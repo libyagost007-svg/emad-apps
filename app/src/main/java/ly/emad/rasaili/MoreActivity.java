@@ -43,13 +43,18 @@ public class MoreActivity extends Activity {
             case "summary": summary(); break;
             case "quick": quick(); break;
             case "commands": commands(); break;
+            case "chat": chatSettings(); break;
+            case "extra": extraSettings(); break;
+            case "cats": cats(); break;
+            case "starred": starred(); break;
+            case "blocked": blocked(); break;
             default: settings();
         }
     }
 
     private void go(String s) { startActivity(new Intent(this, MoreActivity.class).putExtra("screen", s)); }
 
-    // ---------------- الضبط ----------------
+    // ---------------- الضبط: نفس ترتيب سامسونق، والمزايا الإضافية داخل «ضبط الدردشة» و«مزيد من الضبط» ----------------
     private void settings() {
         LinearLayout body = Ui.settingsScreen(this, "ضبط الرسائل");
         if (!Sms.isDefault(this)) {
@@ -59,10 +64,81 @@ public class MoreActivity extends Activity {
             body.addView(c0);
         }
         LinearLayout c1 = Ui.card(this);
-        c1.addView(Ui.toggle(this, "فئات المحادثة", "صندوق الوارد، المصارف، الأكواد، الشركات، الأشخاص، العروض، وفئاتك", Prefs.on(this, Prefs.CATS, true), v -> Prefs.set(this, Prefs.CATS, v)));
-        c1.addView(Ui.toggle(this, "سلة المحذوفات", "احتفظ بالرسائل المحذوفة لمدة 30 يوماً.", Prefs.on(this, Prefs.TRASH, true), v -> Prefs.set(this, Prefs.TRASH, v)));
+        c1.addView(Ui.item(this, "ضبط الدردشة", null, v -> go("chat")));
         body.addView(c1);
+        LinearLayout c2 = Ui.card(this);
+        c2.addView(Ui.toggle(this, "فئات المحادثة", null, Prefs.on(this, Prefs.CATS, true), v -> Prefs.set(this, Prefs.CATS, v), v -> go("cats")));
+        body.addView(c2);
+        LinearLayout c3 = Ui.card(this);
+        c3.addView(Ui.toggle(this, "سلة المحذوفات", "احتفظ بالرسائل المحذوفة لمدة 30 يوماً.", Prefs.on(this, Prefs.TRASH, true), v -> Prefs.set(this, Prefs.TRASH, v), v -> go("trash")));
+        body.addView(c3);
+        LinearLayout c4 = Ui.card(this);
+        List<Sims.Line> lines = Sims.lines(this);
+        if (lines.isEmpty()) c4.addView(Ui.item(this, "الإشعارات", null, v -> notifSettings()));
+        for (int i = 0; i < lines.size(); i++) {
+            if (i > 0) c4.addView(Ui.divider(this));
+            c4.addView(Ui.item(this, "الإشعارات (" + lines.get(i).name + ")", null, v -> notifSettings()));
+        }
+        c4.addView(Ui.divider(this));
+        c4.addView(Ui.item(this, "حظر الأرقام والأرقام العشوائية", null, v -> {
+            try { startActivity(((android.telecom.TelecomManager) getSystemService(TELECOM_SERVICE)).createManageBlockedNumbersIntent()); }
+            catch (Exception e) { Ui.toast(this, "غير متاح"); }
+        }));
+        c4.addView(Ui.divider(this));
+        c4.addView(Ui.item(this, "مزيد من الضبط", null, v -> go("extra")));
+        c4.addView(Ui.divider(this));
+        c4.addView(Ui.item(this, "سجل التحذير الطارئ", null, v -> {
+            Intent[] tries = {new Intent("android.telephony.action.SHOW_EMERGENCY_ALERTS"),
+                    new Intent().setClassName("com.google.android.cellbroadcastreceiver", "com.android.cellbroadcastreceiver.CellBroadcastListActivity"),
+                    new Intent().setClassName("com.android.cellbroadcastreceiver", "com.android.cellbroadcastreceiver.CellBroadcastListActivity"),
+                    new Intent("android.settings.WIRELESS_SETTINGS")};
+            for (Intent t : tries) { try { startActivity(t); return; } catch (Exception ignored) { } }
+            Ui.toast(this, "غير متاح على هذا الجهاز");
+        }));
+        body.addView(c4);
+        body.addView(Ui.section(this, "الخصوصية"));
+        LinearLayout c5 = Ui.card(this);
+        c5.addView(Ui.item(this, "الأذونات", null, v -> {
+            try { startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); } catch (Exception ignored) { }
+        }));
+        body.addView(c5);
+        LinearLayout c6 = Ui.card(this);
+        String ver = "";
+        try { ver = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception ignored) { }
+        c6.addView(Ui.item(this, "حول الرسائل", "رسائلي " + ver, null));
+        body.addView(c6);
+    }
 
+    private void notifSettings() {
+        startActivity(new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, getPackageName()));
+    }
+
+    /** ضبط الدردشة: الخط، الجدولة، الردود السريعة، الفقاعات. */
+    private void chatSettings() {
+        LinearLayout body = Ui.settingsScreen(this, "ضبط الدردشة");
+        LinearLayout c3 = Ui.card(this);
+        c3.addView(Ui.item(this, "خط الإرسال الافتراضي", Sims.name(this, Sims.roamingLine(this)) + " (خط التجوال)", v -> {
+            List<Sims.Line> lines = Sims.lines(this);
+            if (lines.isEmpty()) { Ui.toast(this, "لا توجد خطوط أو لم يُمنح إذن الهاتف"); return; }
+            String[] n = new String[lines.size()];
+            for (int i = 0; i < n.length; i++) n[i] = lines.get(i).name;
+            Ui.choose(this, "خط التجوال", n, i -> { Prefs.get(this).edit().putInt("roam_sub", lines.get(i).id).apply(); show(); });
+        }));
+        c3.addView(Ui.divider(this));
+        c3.addView(Ui.item(this, "الرسائل المجدولة", "مرة واحدة أو تتكرر يومياً وأسبوعياً وشهرياً", v -> go("scheduled")));
+        c3.addView(Ui.divider(this));
+        c3.addView(Ui.item(this, "الردود السريعة", "تظهر في الإشعار وفي زر + داخل المحادثة", v -> go("quick")));
+        c3.addView(Ui.divider(this));
+        c3.addView(Ui.item(this, "إرسال جماعي", "رسالة واحدة لعدة أشخاص، كل واحد على حدة", v -> startActivity(new Intent(this, ComposeActivity.class).putExtra("bulk", true))));
+        body.addView(c3);
+        LinearLayout c4 = Ui.card(this);
+        c4.addView(Ui.toggle(this, "فقاعات عائمة", "المحادثات الجديدة تظهر كفقاعة فوق التطبيقات", Prefs.on(this, Prefs.BUBBLES, false), v -> Prefs.set(this, Prefs.BUBBLES, v)));
+        body.addView(c4);
+    }
+
+    /** مزيد من الضبط: كل المزايا الإضافية. */
+    private void extraSettings() {
+        LinearLayout body = Ui.settingsScreen(this, "مزيد من الضبط");
         body.addView(Ui.section(this, "الأكواد والمصارف"));
         LinearLayout c2 = Ui.card(this);
         c2.addView(Ui.toggle(this, "نسخ رمز التحقق تلقائياً", "أول ما يصل الرمز يتنسخ، وتلصقه في أي تطبيق", Prefs.on(this, Prefs.AUTO_COPY, true), v -> Prefs.set(this, Prefs.AUTO_COPY, v)));
@@ -81,22 +157,8 @@ public class MoreActivity extends Activity {
             }, "إلغاء");
         }));
         c2.addView(Ui.item(this, "ملخص الحسابات", "الدخل والمصروف لكل شهر، وآخر رصيد لكل مصرف", v -> go("summary")));
+        c2.addView(Ui.item(this, "أزرار الشركات", "استعلام رصيد وشراء باقات بلمسة", v -> go("commands")));
         body.addView(c2);
-
-        body.addView(Ui.section(this, "الإرسال"));
-        LinearLayout c3 = Ui.card(this);
-        c3.addView(Ui.item(this, "خط الإرسال الافتراضي", Sims.name(this, Sims.roamingLine(this)) + " (خط التجوال)", v -> {
-            List<Sims.Line> lines = Sims.lines(this);
-            if (lines.isEmpty()) { Ui.toast(this, "لا توجد خطوط أو لم يُمنح إذن الهاتف"); return; }
-            String[] n = new String[lines.size()];
-            for (int i = 0; i < n.length; i++) n[i] = lines.get(i).name;
-            Ui.choose(this, "خط التجوال", n, i -> { Prefs.get(this).edit().putInt("roam_sub", lines.get(i).id).apply(); show(); });
-        }));
-        c3.addView(Ui.item(this, "الرسائل المجدولة", "مرة واحدة أو تتكرر يومياً وأسبوعياً وشهرياً", v -> go("scheduled")));
-        c3.addView(Ui.item(this, "الردود السريعة", "تظهر في الإشعار وفي زر + داخل المحادثة", v -> go("quick")));
-        c3.addView(Ui.item(this, "أزرار الشركات", "استعلام رصيد وشراء باقات بلمسة", v -> go("commands")));
-        c3.addView(Ui.toggle(this, "فقاعات عائمة", "المحادثات الجديدة تظهر كفقاعة فوق التطبيقات", Prefs.on(this, Prefs.BUBBLES, false), v -> Prefs.set(this, Prefs.BUBBLES, v)));
-        body.addView(c3);
 
         body.addView(Ui.section(this, "الخصوصية"));
         LinearLayout c4 = Ui.card(this);
@@ -105,10 +167,6 @@ public class MoreActivity extends Activity {
         c4.addView(Ui.item(this, "تغيير رمز المحادثات المخفية", null, v -> {
             if (!Prefs.get(this).contains("hidden_pin")) { Lock.pin(this, () -> Ui.toast(this, "تم حفظ الرمز")); return; }
             Lock.pin(this, () -> { Prefs.get(this).edit().remove("hidden_pin").apply(); Lock.pin(this, () -> Ui.toast(this, "تم تغيير الرمز")); });
-        }));
-        c4.addView(Ui.item(this, "حظر الأرقام والأرقام العشوائية", null, v -> {
-            try { startActivity(((android.telecom.TelecomManager) getSystemService(TELECOM_SERVICE)).createManageBlockedNumbersIntent()); }
-            catch (Exception e) { Ui.toast(this, "غير متاح"); }
         }));
         body.addView(c4);
 
@@ -132,14 +190,71 @@ public class MoreActivity extends Activity {
             startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), REQ_RESTORE_FILE);
         }));
         body.addView(c5);
+    }
 
-        LinearLayout c6 = Ui.card(this);
-        c6.addView(Ui.item(this, "سلة المحذوفات", null, v -> go("trash")));
-        c6.addView(Ui.item(this, "الإشعارات", null, v -> startActivity(new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, getPackageName()))));
-        String ver = "";
-        try { ver = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception ignored) { }
-        c6.addView(Ui.item(this, "حول رسائلي", "الإصدار " + ver, null));
-        body.addView(c6);
+    /** تعديل الفئات: إضافة وحذف الفئات الخاصة. */
+    private void cats() {
+        LinearLayout body = Ui.settingsScreen(this, "تعديل الفئات");
+        TextView note = Ui.text(this, "الفئات التلقائية (المصارف، الأكواد، الشركات، الأشخاص، العروض) تظهر دائماً. أضف فئاتك، ثم اضغط مطولاً على أي محادثة ← نقل إلى فئة.", 13, Ui.SUB, false);
+        note.setPadding(Ui.dp(this, 28), 0, Ui.dp(this, 28), Ui.dp(this, 12));
+        body.addView(note);
+        LinearLayout c = Ui.card(this);
+        List<String> cats = Db.get(this).customCategories(this);
+        for (String cat : cats) c.addView(Ui.item(this, cat, null, v -> Ui.dialog(this, "حذف الفئة «" + cat + "»؟", Ui.text(this, "المحادثات ترجع لصندوق الوارد.", 15, Ui.SUB, false), "حذف", () -> {
+            List<String> n = new ArrayList<>(cats); n.remove(cat);
+            Prefs.get(this).edit().putString("custom_cats", String.join("\n", n)).apply();
+            show();
+        }, "إلغاء")));
+        c.addView(Ui.item(this, "+ فئة جديدة", null, v -> {
+            EditText e = field("اسم الفئة");
+            Ui.dialog(this, "فئة جديدة", e, "إضافة", () -> {
+                String n = e.getText().toString().trim().replace("\n", " ");
+                if (n.isEmpty()) return;
+                String cur = Prefs.get(this).getString("custom_cats", "");
+                Prefs.get(this).edit().putString("custom_cats", cur + (cur.isEmpty() ? "" : "\n") + n).apply();
+                show();
+            }, "إلغاء");
+        }));
+        body.addView(c);
+    }
+
+    /** الرسائل المميزة بعلامة النجمة. */
+    private void starred() {
+        LinearLayout body = Ui.settingsScreen(this, "الرسائل المميزة");
+        LinearLayout c = Ui.card(this);
+        int n = 0;
+        try (Cursor cur = Db.get(this).getReadableDatabase().query("starred", null, null, null, null, null, "date DESC")) {
+            while (cur.moveToNext()) {
+                n++;
+                long msg = cur.getLong(0), thread = cur.getLong(1), date = cur.getLong(4);
+                String addr = cur.getString(2), text = cur.getString(3);
+                c.addView(Ui.item(this, Contacts.display(this, addr) + " · " + Rows.when(this, date), text,
+                        v -> startActivity(new Intent(this, ChatActivity.class).putExtra("thread", thread).putExtra("address", addr))));
+            }
+        }
+        if (n == 0) { body.addView(empty("لا توجد رسائل مميزة.\nاضغط مطولاً على رسالة ← تمييز بنجمة")); return; }
+        body.addView(c);
+    }
+
+    /** رسائل الأرقام المحظورة: تُحفظ هنا بدون إشعار. */
+    private void blocked() {
+        LinearLayout body = Ui.settingsScreen(this, "الرسائل المحظورة");
+        LinearLayout c = Ui.card(this);
+        int n = 0;
+        try (Cursor cur = Db.get(this).getReadableDatabase().query("blocked", null, null, null, null, null, "date DESC", "300")) {
+            while (cur.moveToNext()) {
+                n++;
+                long id = cur.getLong(0), date = cur.getLong(3);
+                String addr = cur.getString(1), text = cur.getString(2);
+                c.addView(Ui.item(this, addr + " · " + Rows.when(this, date), text, v -> Ui.choose(this, addr, new String[]{"حذف", "إلغاء الحظر"}, k -> {
+                    if (k == 1) { try { android.provider.BlockedNumberContract.unblock(this, addr); } catch (Exception ignored) { } }
+                    Db.get(this).getWritableDatabase().delete("blocked", "_id=" + id, null);
+                    show();
+                })));
+            }
+        }
+        if (n == 0) { body.addView(empty("لا توجد رسائل محظورة")); return; }
+        body.addView(c);
     }
 
     private void pickBackupFile() {

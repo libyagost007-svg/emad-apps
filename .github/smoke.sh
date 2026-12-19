@@ -56,7 +56,7 @@ UI tap "19564" && sleep 3
 alive "chat opens"
 UI has "نسخ الرمز 482913" && pass "copy-code chip under message" || fail "copy-code chip missing"
 shot 05-chat-code
-UI tap "desc:رسالة" 3 >/dev/null 2>&1 || UI tap "رسالة عبر خط التجوال" 3 >/dev/null 2>&1 || UI tap "رسالة" 3 >/dev/null 2>&1
+UI tap "desc:رسالة عبر خط التجوال" 6 >/dev/null 2>&1
 adb shell input text "hello%sfrom%stest"; sleep 1
 UI tap "desc:إرسال" && sleep 2
 # النظام يطلب تأكيداً عند الإرسال لأرقام قصيرة مثل 19564 (نفس سلوك أي تطبيق رسائل)
@@ -67,8 +67,15 @@ alive "after sending"
 home
 
 UI tap "desc:المزيد" && sleep 1 && UI tap "الضبط" && sleep 2
-UI has "ضبط الرسائل" && UI has "فئات المحادثة" && pass "settings screen" || fail "settings screen"
+UI has "ضبط الرسائل" && UI has "فئات المحادثة" && UI has "مزيد من الضبط" && pass "settings screen" || fail "settings screen"
 shot 07-settings
+UI tap "مزيد من الضبط" && sleep 2 && UI has "نسخ رمز التحقق تلقائياً" && pass "extra settings screen" || fail "extra settings screen"
+home
+UI tap "desc:المزيد" && sleep 1 && UI tap "الرسائل المميزة بعلامة النجمة" && sleep 2 && UI has "الرسائل المميزة" && pass "starred screen" || fail "starred screen"
+home
+UI tap "desc:المزيد" && sleep 1 && UI tap "الرسائل المحظورة" && sleep 2 && UI has "لا توجد رسائل محظورة" && pass "blocked screen" || fail "blocked screen"
+home
+UI tap "desc:المزيد" && sleep 1 && UI tap "تعديل الفئات" && sleep 2 && UI has "+ فئة جديدة" && pass "categories screen" || fail "categories screen"
 home
 UI tap "desc:المزيد" && sleep 1 && UI tap "ملخص الحسابات" && sleep 3
 UI has "مجموع الشهر" 8 && pass "accounts summary" || fail "accounts summary"
@@ -87,7 +94,7 @@ UI has "نتيجة" 6 && pass "search finds message" || fail "search"
 shot 09-search
 home
 
-UI tap "desc:محادثة جديدة" && sleep 2 && UI has "رسالة جديدة" && pass "compose screen" || fail "compose screen"
+UI tap "desc:محادثة جديدة" && sleep 2 && UI has 'text="محادثة جديدة"' && pass "compose screen" || fail "compose screen"
 shot 10-compose
 home
 

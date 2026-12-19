@@ -28,7 +28,10 @@ public final class Receivers {
     /** معالجة رسالة واردة واحدة (مشتركة بين المستقبل والاختبار). */
     static void handleIncoming(Context c, String address, String body, long date, long sent, int sub) {
         try {
-            if (BlockedNumberContract.canCurrentUserBlockNumbers(c) && BlockedNumberContract.isBlocked(c, address)) return;
+            if (BlockedNumberContract.canCurrentUserBlockNumbers(c) && BlockedNumberContract.isBlocked(c, address)) {
+                Db.get(c).blockedMsg(address, body, date); // تظهر في «الرسائل المحظورة» بدون إشعار
+                return;
+            }
         } catch (Exception ignored) { }
         boolean known = Contacts.name(c, address) != null;
         int cat = Parse.category(address, body, known);

@@ -69,30 +69,34 @@ final class Rows {
 
         LinearLayout body = Ui.col(c);
         LinearLayout top = Ui.row(c);
-        h.name = Ui.oneLine(Ui.text(c, "", 17, Ui.TEXT, true));
+        h.name = Ui.oneLine(Ui.text(c, "", 14, Ui.TEXT, false));
+        h.name.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
+        h.name.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG_LTR);
+        h.name.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         top.addView(h.name, Ui.lpw(1));
         h.lock = new Icons(c, Icons.LOCK, Ui.SUB);
         h.lock.setVisibility(View.GONE);
         top.addView(h.lock, Ui.lp(Ui.dp(c, 16), Ui.dp(c, 16)));
-        h.date = Ui.text(c, "", 12.5f, Ui.DATE, false);
+        h.date = Ui.text(c, "", 10.5f, Ui.DATE, false);
         h.date.setPadding(Ui.dp(c, 8), 0, 0, 0);
         top.addView(h.date);
         body.addView(top);
 
         LinearLayout bottom = Ui.row(c);
         bottom.setGravity(Gravity.BOTTOM);
-        h.snippet = Ui.text(c, "", 14, Ui.SUB, false);
+        h.snippet = Ui.text(c, "", 11.5f, Ui.SUB, false);
+        h.snippet.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         h.snippet.setMaxLines(2);
         h.snippet.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        h.snippet.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG_RTL);
+        h.snippet.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG_LTR);
         h.snippet.setLineSpacing(0, 1.05f);
         bottom.addView(h.snippet, Ui.lpw(1));
-        h.badge = Ui.text(c, "", 11, 0xFFFFFFFF, false);
+        h.badge = Ui.text(c, "", 9.5f, 0xFFFFFFFF, false);
         h.badge.setGravity(Gravity.CENTER);
-        h.badge.setMinWidth(Ui.dp(c, 19));
+        h.badge.setMinWidth(Ui.dp(c, 16));
         h.badge.setPadding(Ui.dp(c, 5), 0, Ui.dp(c, 5), 0);
-        h.badge.setBackground(Ui.round(Ui.BADGE, Ui.dp(c, 10)));
-        LinearLayout.LayoutParams bp = Ui.lp(Ui.WRAP, Ui.dp(c, 19));
+        h.badge.setBackground(Ui.round(Ui.BADGE, Ui.dp(c, 8)));
+        LinearLayout.LayoutParams bp = Ui.lp(Ui.WRAP, Ui.dp(c, 16));
         bp.setMarginStart(Ui.dp(c, 10));
         bottom.addView(h.badge, bp);
         body.addView(bottom);
@@ -114,7 +118,6 @@ final class Rows {
         String s = locked ? "محادثة مقفلة بالبصمة" : t.snippet.replace('\n', ' ');
         if (t.lastType == Sms.FAILED) s = "⚠ لم تُرسل: " + s;
         h.snippet.setText(s);
-        h.name.setTypeface(h.name.getTypeface(), t.unread > 0 ? android.graphics.Typeface.BOLD : android.graphics.Typeface.BOLD);
         h.badge.setVisibility(t.unread > 0 ? View.VISIBLE : View.GONE);
         h.badge.setText(t.unread > 99 ? "99+" : String.valueOf(t.unread));
     }

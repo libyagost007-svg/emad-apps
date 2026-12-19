@@ -66,7 +66,7 @@ public class ComposeActivity extends Activity {
         LinearLayout head = Ui.row(this);
         head.setPadding(Ui.dp(this, 4), Ui.dp(this, 6), Ui.dp(this, 4), Ui.dp(this, 6));
         head.addView(Ui.iconButton(this, Icons.BACK, "رجوع", v -> finish()));
-        head.addView(Ui.text(this, bulk ? "إرسال جماعي" : "رسالة جديدة", 20, Ui.TEXT, true), Ui.lpw(1));
+        head.addView(Ui.text(this, bulk ? "إرسال جماعي" : "محادثة جديدة", 20, Ui.TEXT, true), Ui.lpw(1));
         col.addView(head);
         if (bulk) {
             TextView note = Ui.text(this, "تُرسل لكل شخص رسالة مستقلة، وليس مجموعة.", 13, Ui.SUB, false);
@@ -83,10 +83,9 @@ public class ComposeActivity extends Activity {
 
         LinearLayout toRow = Ui.row(this);
         toRow.setPadding(Ui.dp(this, 20), 0, Ui.dp(this, 14), 0);
-        toRow.addView(Ui.text(this, "إلى", 15, Ui.SUB, false));
         to = new AutoCompleteTextView(this);
         to.setBackground(null);
-        to.setHint("الاسم أو الرقم");
+        to.setHint("المستقبل");
         to.setHintTextColor(Ui.SUB);
         to.setTextColor(Ui.TEXT);
         to.setTextSize(16);
@@ -109,23 +108,42 @@ public class ComposeActivity extends Activity {
             return false;
         });
         toRow.addView(to, Ui.lpw(1));
-        toRow.addView(Ui.iconButton(this, Icons.PLUS, "إضافة", v -> add(to.getText().toString())));
+        Icons plusR = new Icons(this, Icons.PLUS, Ui.ICON);
+        plusR.setContentDescription("إضافة مستلم");
+        int pr = Ui.dp(this, 7);
+        plusR.setPadding(pr, pr, pr, pr);
+        plusR.setBackground(Ui.oval(Ui.dark ? 0xFF2A2A2C : 0xFFE9E9EB));
+        plusR.setOnClickListener(v -> add(to.getText().toString()));
+        toRow.addView(plusR, Ui.lp(Ui.dp(this, 30), Ui.dp(this, 30)));
         col.addView(toRow);
         View div = new View(this);
-        div.setBackgroundColor(Ui.DIVIDER);
-        col.addView(div, Ui.lp(Ui.MATCH, 1));
+        div.setBackgroundColor(Ui.dark ? 0xFF55545A : 0xFF8E8D92);
+        LinearLayout.LayoutParams dvp = Ui.lp(Ui.MATCH, Math.max(1, Ui.dp(this, 1)));
+        dvp.setMargins(Ui.dp(this, 20), 0, Ui.dp(this, 20), 0);
+        col.addView(div, dvp);
         col.addView(new View(this), new LinearLayout.LayoutParams(Ui.MATCH, 0, 1f));
 
         LinearLayout bar = Ui.row(this);
         bar.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
-        bar.setPadding(Ui.dp(this, 8), Ui.dp(this, 6), Ui.dp(this, 8), Ui.dp(this, 10));
+        bar.setPadding(Ui.dp(this, 8), Ui.dp(this, 6), Ui.dp(this, 6), Ui.dp(this, 10));
+        Icons send = new Icons(this, Icons.SEND, 0xFFFFFFFF);
+        send.setContentDescription("إرسال");
+        int p = Ui.dp(this, 10);
+        send.setPadding(p, p, p, p);
+        send.setBackground(Ui.oval(Ui.SENT));
+        send.setOnClickListener(v -> send());
+        send.setOnLongClickListener(v -> { schedule(); return true; });
+        LinearLayout.LayoutParams sbp = Ui.lp(Ui.dp(this, 42), Ui.dp(this, 42));
+        sbp.setMarginEnd(Ui.dp(this, 6));
+        bar.addView(send, sbp);
         LinearLayout field = Ui.row(this);
         field.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         field.setBackground(Ui.round(Ui.dark ? 0xFF1F1F21 : 0xFFF3F3F3, Ui.dp(this, 22)));
         field.setPadding(Ui.dp(this, 14), 0, Ui.dp(this, 14), 0);
         body = new EditText(this);
         body.setBackground(null);
-        body.setHint("رسالة عبر خط التجوال");
+        body.setHint("");
+        body.setContentDescription("رسالة عبر خط التجوال");
         body.setHintTextColor(Ui.SUB);
         body.setTextColor(Ui.TEXT);
         body.setTextSize(16);
@@ -135,27 +153,26 @@ public class ComposeActivity extends Activity {
         if (preBody != null) body.setText(preBody);
         field.addView(body, Ui.lpw(1));
         LinearLayout.LayoutParams fp = new LinearLayout.LayoutParams(0, Ui.WRAP, 1f);
-        fp.setMarginEnd(Ui.dp(this, 6));
+        fp.setMarginEnd(Ui.dp(this, 4));
         bar.addView(field, fp);
-        Icons clock = Ui.iconButton(this, Icons.CLOCK, "جدولة", v -> {
-            if (recipients.isEmpty() && to.length() > 0) add(to.getText().toString());
-            if (recipients.isEmpty()) { Ui.toast(this, "أضف مستلماً"); return; }
-            Schedule.ask(this, String.join(",", recipients), body.getText().toString(), this::finish);
-        });
-        bar.addView(clock);
-        Icons send = new Icons(this, Icons.SEND, 0xFFFFFFFF);
-        send.setContentDescription("إرسال");
-        int p = Ui.dp(this, 10);
-        send.setPadding(p, p, p, p);
-        send.setBackground(Ui.oval(Ui.SENT));
-        send.setOnClickListener(v -> send());
-        bar.addView(send, Ui.lp(Ui.dp(this, 44), Ui.dp(this, 44)));
+        bar.addView(Ui.iconButton(this, Icons.PLUS, "المزيد", v -> Ui.popup(v, new String[]{"رسالة مجدولة", "رد سريع"}, k -> {
+            if (k == 0) schedule();
+            else { List<String> q = Db.get(this).quick(); Ui.choose(this, "رد سريع", q.toArray(new String[0]), j -> body.setText(q.get(j))); }
+        })));
+        bar.addView(Ui.iconButton(this, Icons.CAMERA, "الكاميرا", v -> Ui.toast(this, "إرسال الصور (MMS) غير مدعوم في هذا الإصدار")));
+        bar.addView(Ui.iconButton(this, Icons.GALLERY, "المعرض", v -> Ui.toast(this, "إرسال الصور (MMS) غير مدعوم في هذا الإصدار")));
         col.addView(bar);
 
         root.addView(col);
         setContentView(root);
         for (String r : new ArrayList<>(recipients)) { recipients.remove(r); add(r); }
         to.requestFocus();
+    }
+
+    private void schedule() {
+        if (recipients.isEmpty() && to.length() > 0) add(to.getText().toString());
+        if (recipients.isEmpty()) { Ui.toast(this, "أضف مستلماً"); return; }
+        Schedule.ask(this, String.join(",", recipients), body.getText().toString(), this::finish);
     }
 
     private void add(String raw) {

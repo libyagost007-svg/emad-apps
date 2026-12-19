@@ -37,7 +37,7 @@ public class ChatActivity extends Activity {
     private ListView list;
     private EditText input;
     private LinearLayout tools;
-    private Icons sendBtn;
+    private Icons sendBtn, voiceBtn;
     private TextView sticky, nameView, simBadge;
     private final List<Object> items = new ArrayList<>(); // String = فاصل يوم، Sms.Msg = رسالة
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -104,7 +104,7 @@ public class ChatActivity extends Activity {
         ap.setMarginEnd(Ui.dp(this, 10));
         head.addView(av, ap);
         nameView = Ui.oneLine(Ui.text(this, name, 20, Ui.TEXT, true));
-        nameView.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG_RTL);
+        nameView.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG_LTR);
         nameView.setOnClickListener(v -> contactMenu(v));
         head.addView(nameView, new LinearLayout.LayoutParams(Ui.WRAP, Ui.WRAP, 0f));
         simBadge = Ui.text(this, "", 9.5f, 0xFFFFFFFF, true);
@@ -164,7 +164,19 @@ public class ChatActivity extends Activity {
         LinearLayout bar = Ui.row(this);
         bar.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         bar.setPadding(Ui.dp(this, 4), Ui.dp(this, 6), Ui.dp(this, 6), Ui.dp(this, 10));
-        bar.addView(Ui.iconButton(this, Icons.VOICE, "كتابة بالصوت", v -> voice()));
+        voiceBtn = Ui.iconButton(this, Icons.VOICE, "كتابة بالصوت", v -> voice());
+        bar.addView(voiceBtn);
+        sendBtn = new Icons(this, Icons.SEND, 0xFFFFFFFF);
+        sendBtn.setContentDescription("إرسال");
+        int sp0 = Ui.dp(this, 10);
+        sendBtn.setPadding(sp0, sp0, sp0, sp0);
+        sendBtn.setBackground(Ui.oval(Ui.SENT));
+        sendBtn.setVisibility(View.GONE);
+        sendBtn.setOnClickListener(v -> send());
+        sendBtn.setOnLongClickListener(v -> { scheduleText(input.getText().toString()); return true; });
+        LinearLayout.LayoutParams sbp = Ui.lp(Ui.dp(this, 42), Ui.dp(this, 42));
+        sbp.setMargins(Ui.dp(this, 2), 0, Ui.dp(this, 2), 0);
+        bar.addView(sendBtn, sbp);
 
         LinearLayout field = Ui.row(this);
         field.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
@@ -172,7 +184,8 @@ public class ChatActivity extends Activity {
         field.setPadding(Ui.dp(this, 14), 0, Ui.dp(this, 6), 0);
         input = new EditText(this);
         input.setBackground(null);
-        input.setHint(Sims.isRoamLine(this, Sims.forAddress(this, address)) ? "رسالة عبر خط التجوال" : "رسالة");
+        input.setHint("");
+        input.setMinWidth(Ui.dp(this, 120));
         input.setHintTextColor(Ui.SUB);
         input.setTextColor(Ui.TEXT);
         input.setTextSize(16);
@@ -196,15 +209,6 @@ public class ChatActivity extends Activity {
         tools.addView(Ui.iconButton(this, Icons.GALLERY, "المعرض", v -> noMms()));
         bar.addView(tools);
 
-        sendBtn = new Icons(this, Icons.SEND, 0xFFFFFFFF);
-        sendBtn.setContentDescription("إرسال");
-        int p = Ui.dp(this, 10);
-        sendBtn.setPadding(p, p, p, p);
-        sendBtn.setBackground(Ui.oval(Ui.SENT));
-        sendBtn.setVisibility(View.GONE);
-        sendBtn.setOnClickListener(v -> send());
-        sendBtn.setOnLongClickListener(v -> { scheduleText(input.getText().toString()); return true; });
-        bar.addView(sendBtn, Ui.lp(Ui.dp(this, 44), Ui.dp(this, 44)));
 
         input.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
@@ -212,7 +216,7 @@ public class ChatActivity extends Activity {
             public void afterTextChanged(Editable e) {
                 boolean has = e.toString().trim().length() > 0;
                 sendBtn.setVisibility(has ? View.VISIBLE : View.GONE);
-                tools.setVisibility(has ? View.GONE : View.VISIBLE);
+                voiceBtn.setVisibility(has ? View.GONE : View.VISIBLE);
             }
         });
         return bar;
@@ -303,7 +307,7 @@ public class ChatActivity extends Activity {
         row.setGravity((in ? Gravity.START : Gravity.END) | Gravity.BOTTOM);
 
         TextView b = Ui.text(c, m.body, 16.5f, in ? Ui.RECV_TEXT : Ui.SENT_TEXT, false);
-        b.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG_RTL);
+        b.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG_LTR);
         b.setBackground(Ui.round(in ? Ui.RECV : Ui.SENT, Ui.dp(c, 20)));
         b.setPadding(Ui.dp(c, 15), Ui.dp(c, 9), Ui.dp(c, 15), Ui.dp(c, 10));
         b.setLineSpacing(0, 1.1f);
@@ -376,6 +380,8 @@ public class ChatActivity extends Activity {
         List<String> it = new ArrayList<>();
         it.add("نسخ النص");
         if (code != null) it.add("نسخ الرمز " + code);
+        boolean starred = Db.get(this).isStarred(m.id);
+        it.add(starred ? "إزالة النجمة" : "تمييز بنجمة");
         it.add("ترجمة");
         it.add("إعادة توجيه");
         it.add("مشاركة");
@@ -384,6 +390,7 @@ public class ChatActivity extends Activity {
             String s = it.get(i);
             if (s.equals("نسخ النص")) { Notify.copy(this, "رسالة", m.body); Ui.toast(this, "تم النسخ"); }
             else if (s.startsWith("نسخ الرمز")) { Notify.copy(this, "رمز", code); Ui.toast(this, "تم نسخ " + code); }
+            else if (s.equals("تمييز بنجمة") || s.equals("إزالة النجمة")) { Db.get(this).star(m, !starred); Ui.toast(this, starred ? "أُزيلت النجمة" : "أُضيفت للرسائل المميزة"); }
             else if (s.equals("ترجمة")) translate(m.body);
             else if (s.equals("إعادة توجيه")) startActivity(new Intent(this, ComposeActivity.class).putExtra("body", m.body));
             else if (s.equals("مشاركة")) startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, m.body), "مشاركة"));
@@ -427,7 +434,7 @@ public class ChatActivity extends Activity {
         simBadge.setText(roam ? "ت" : String.valueOf(idx + 1));
         simBadge.setBackground(Ui.round(roam ? 0xFFE0832B : (idx == 0 ? 0xFF1AAB93 : 0xFF7A5CD6), Ui.dp(this, 3)));
         simBadge.setVisibility(lines.size() > 1 || roam ? View.VISIBLE : View.GONE);
-        if (input != null) input.setHint(roam ? "رسالة عبر خط التجوال" : "رسالة عبر " + Sims.name(this, sub));
+        if (input != null) input.setContentDescription(roam ? "رسالة عبر خط التجوال" : "رسالة عبر " + Sims.name(this, sub));
     }
 
     private void chooseLine() {

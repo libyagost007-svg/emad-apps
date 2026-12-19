@@ -22,7 +22,7 @@ final class Db extends SQLiteOpenHelper {
         return inst;
     }
 
-    private Db(Context c) { super(c, "rasaili.db", null, 1); }
+    private Db(Context c) { super(c, "rasaili.db", null, 2); }
 
     @Override public void onCreate(SQLiteDatabase d) {
         d.execSQL("CREATE TABLE trash(_id INTEGER PRIMARY KEY, address TEXT, body TEXT, date INTEGER, type INTEGER, sub INTEGER, deleted INTEGER)");
@@ -30,12 +30,35 @@ final class Db extends SQLiteOpenHelper {
         d.execSQL("CREATE TABLE flags(address TEXT PRIMARY KEY, locked INTEGER DEFAULT 0, hidden INTEGER DEFAULT 0, pinned INTEGER DEFAULT 0, favorite INTEGER DEFAULT 0, sub INTEGER DEFAULT -1, cat TEXT)");
         d.execSQL("CREATE TABLE quick(_id INTEGER PRIMARY KEY, text TEXT)");
         d.execSQL("CREATE TABLE commands(_id INTEGER PRIMARY KEY, label TEXT, number TEXT, text TEXT)");
+        v2(d);
         for (String q : new String[]{"تمام", "حاضر، شوية ونكلمك", "مشغول توا، نرجعلك", "وصلت", "شكراً"}) {
             ContentValues v = new ContentValues(); v.put("text", q); d.insert("quick", null, v);
         }
     }
 
-    @Override public void onUpgrade(SQLiteDatabase d, int o, int n) { }
+    @Override public void onUpgrade(SQLiteDatabase d, int o, int n) { if (o < 2) v2(d); }
+
+    private static void v2(SQLiteDatabase d) {
+        d.execSQL("CREATE TABLE IF NOT EXISTS starred(msg INTEGER PRIMARY KEY, thread INTEGER, address TEXT, body TEXT, date INTEGER)");
+        d.execSQL("CREATE TABLE IF NOT EXISTS blocked(_id INTEGER PRIMARY KEY, address TEXT, body TEXT, date INTEGER)");
+    }
+
+    boolean isStarred(long msg) {
+        try (Cursor c = getReadableDatabase().query("starred", new String[]{"msg"}, "msg=" + msg, null, null, null, null)) { return c.moveToFirst(); }
+    }
+
+    void star(Sms.Msg m, boolean on) {
+        if (!on) { getWritableDatabase().delete("starred", "msg=" + m.id, null); return; }
+        ContentValues v = new ContentValues();
+        v.put("msg", m.id); v.put("thread", m.thread); v.put("address", m.address); v.put("body", m.body); v.put("date", m.date);
+        getWritableDatabase().insertWithOnConflict("starred", null, v, SQLiteDatabase.CONFLICT_REPLACE);
+    }
+
+    void blockedMsg(String address, String body, long date) {
+        ContentValues v = new ContentValues();
+        v.put("address", address); v.put("body", body); v.put("date", date);
+        getWritableDatabase().insert("blocked", null, v);
+    }
 
     static String key(String address) {
         if (address == null) return "";

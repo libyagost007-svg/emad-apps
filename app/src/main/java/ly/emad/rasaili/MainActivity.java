@@ -87,11 +87,11 @@ public class MainActivity extends Activity {
         int screenH = (int) (getResources().getDisplayMetrics().heightPixels / getResources().getDisplayMetrics().density);
         LinearLayout tb = Ui.col(this);
         tb.setGravity(Gravity.CENTER);
-        bigTitle = Ui.text(this, "الرسائل", 34, Ui.TEXT, false);
+        bigTitle = Ui.text(this, "الرسائل", 31, Ui.TEXT, false);
         bigTitle.setGravity(Gravity.CENTER);
         bigTitle.setPadding(Ui.dp(this, 24), 0, Ui.dp(this, 24), 0);
         tb.addView(bigTitle, Ui.lp(Ui.MATCH, Ui.WRAP));
-        pill = Ui.text(this, "عرض", 14, Ui.PILL_TEXT, false);
+        pill = Ui.text(this, "عرض", 12.5f, Ui.PILL_TEXT, false);
         pill.setGravity(Gravity.CENTER);
         pill.setBackground(Ui.round(Ui.PILL, Ui.dp(this, 16)));
         pill.setPadding(Ui.dp(this, 24), Ui.dp(this, 5), Ui.dp(this, 24), Ui.dp(this, 5));
@@ -206,7 +206,7 @@ public class MainActivity extends Activity {
             }
             View selected = null;
             for (String[] t : tabs) {
-                TextView tv = Ui.text(this, t[1], 16, tab.equals(t[0]) ? Ui.TEXT : Ui.SUB, false);
+                TextView tv = Ui.text(this, t[1], 14, tab.equals(t[0]) ? Ui.TEXT : Ui.SUB, false);
                 tv.setGravity(Gravity.CENTER);
                 tv.setPadding(Ui.dp(this, 9), 0, Ui.dp(this, 9), 0);
                 if (tab.equals(t[0])) { tv.setBackground(underline()); selected = tv; }
@@ -555,18 +555,52 @@ public class MainActivity extends Activity {
     }
 
     private void mainMenu(View anchor) {
-        String[] items = {"وضع علامة مقروء على الكل", "الرسائل المجدولة", "إرسال جماعي", "ملخص الحسابات", "المحادثات المخفية", "سلة المحذوفات", "الضبط"};
+        // نفس قائمة سامسونق، والمزايا الإضافية بعدها
+        String[] items = {"حذف", "وضع علامة مقروء على الكل", "تعديل الفئات", "الرسائل المميزة بعلامة النجمة", "الرسائل المحظورة",
+                "سلة المحذوفات", "الرسائل المجدولة", "إرسال جماعي", "ملخص الحسابات", "المحادثات المخفية", "الضبط"};
         Ui.popup(anchor, items, i -> {
             switch (i) {
-                case 0: Receivers.BG.execute(() -> { Sms.markAllRead(this); ui.post(this::load); }); break;
-                case 1: startActivity(new Intent(this, MoreActivity.class).putExtra("screen", "scheduled")); break;
-                case 2: startActivity(new Intent(this, ComposeActivity.class).putExtra("bulk", true)); break;
-                case 3: startActivity(new Intent(this, MoreActivity.class).putExtra("screen", "summary")); break;
-                case 4: Lock.pin(this, () -> startActivity(new Intent(this, MoreActivity.class).putExtra("screen", "hidden"))); break;
-                case 5: startActivity(new Intent(this, MoreActivity.class).putExtra("screen", "trash")); break;
-                case 6: startActivity(new Intent(this, MoreActivity.class).putExtra("screen", "settings")); break;
+                case 0: deleteMany(); break;
+                case 1: Receivers.BG.execute(() -> { Sms.markAllRead(this); ui.post(this::load); }); break;
+                case 2: more("cats"); break;
+                case 3: more("starred"); break;
+                case 4: more("blocked"); break;
+                case 5: more("trash"); break;
+                case 6: more("scheduled"); break;
+                case 7: startActivity(new Intent(this, ComposeActivity.class).putExtra("bulk", true)); break;
+                case 8: more("summary"); break;
+                case 9: Lock.pin(this, () -> more("hidden")); break;
+                case 10: more("settings"); break;
             }
         });
+    }
+
+    private void more(String screen) { startActivity(new Intent(this, MoreActivity.class).putExtra("screen", screen)); }
+
+    /** «حذف»: اختيار عدة محادثات. */
+    private void deleteMany() {
+        if (shown.isEmpty()) return;
+        LinearLayout box = Ui.col(this);
+        List<android.widget.CheckBox> boxes = new ArrayList<>();
+        for (Sms.Thread t : shown) {
+            android.widget.CheckBox cb = new android.widget.CheckBox(this);
+            cb.setText(t.name);
+            cb.setTextColor(Ui.TEXT);
+            cb.setTextSize(15);
+            cb.setPadding(0, Ui.dp(this, 6), 0, Ui.dp(this, 6));
+            box.addView(cb);
+            boxes.add(cb);
+        }
+        android.widget.ScrollView sv = new android.widget.ScrollView(this);
+        sv.addView(box);
+        sv.setLayoutParams(new LinearLayout.LayoutParams(Ui.MATCH, Ui.dp(this, 360)));
+        Ui.dialog(this, "حذف المحادثات", sv, "حذف", () -> {
+            List<Long> ids = new ArrayList<>();
+            for (int k = 0; k < boxes.size(); k++) if (boxes.get(k).isChecked()) ids.add(shown.get(k).id);
+            if (ids.isEmpty()) return;
+            Receivers.BG.execute(() -> { for (long id : ids) Sms.deleteThread(this, id); ui.post(this::load); });
+            Ui.toast(this, "حُذفت " + ids.size() + (Prefs.on(this, Prefs.TRASH, true) ? " — في سلة المحذوفات 30 يوماً" : ""));
+        }, "إلغاء");
     }
 
     // ---------------- الإعداد الأول ----------------

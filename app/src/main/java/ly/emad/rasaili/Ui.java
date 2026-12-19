@@ -141,7 +141,15 @@ final class Ui {
         box.setBackground(round(dark ? 0xFF252527 : 0xFFFFFFFF, dp(c, 22)));
         box.setElevation(dp(c, 8));
         box.setPadding(0, dp(c, 8), 0, dp(c, 8));
-        PopupWindow p = new PopupWindow(box, dp(c, 230), WRAP, true);
+        ScrollView sc = new ScrollView(c);
+        sc.setBackground(round(dark ? 0xFF252527 : 0xFFFFFFFF, dp(c, 22)));
+        sc.setElevation(dp(c, 8));
+        sc.setClipToOutline(true);
+        box.setBackground(null);
+        sc.addView(box);
+        int maxH = (int) (c.getResources().getDisplayMetrics().heightPixels * 0.8f);
+        box.measure(View.MeasureSpec.makeMeasureSpec(dp(c, 250), View.MeasureSpec.EXACTLY), View.MeasureSpec.UNSPECIFIED);
+        PopupWindow p = new PopupWindow(sc, dp(c, 250), Math.min(maxH, box.getMeasuredHeight()), true);
         for (int i = 0; i < items.length; i++) {
             final int idx = i;
             TextView t = text(c, items[i], 15.5f, TEXT, false);
@@ -155,7 +163,13 @@ final class Ui {
         p.setElevation(dp(c, 8));
         p.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
         p.setOutsideTouchable(true);
-        p.showAsDropDown(anchor, 0, -anchor.getHeight());
+        int[] loc = new int[2];
+        anchor.getLocationInWindow(loc);
+        int screenH = c.getResources().getDisplayMetrics().heightPixels;
+        int h = Math.min(maxH, box.getMeasuredHeight());
+        int y = Math.max(dp(c, 24), Math.min(loc[1], screenH - h - dp(c, 24)));
+        boolean leftSide = loc[0] < c.getResources().getDisplayMetrics().widthPixels / 2;
+        p.showAtLocation(anchor, Gravity.TOP | (leftSide ? Gravity.LEFT : Gravity.RIGHT), dp(c, 12), y);
     }
 
     /** حوار بشكل One UI: عنوان، محتوى، وأزرار نصية. */
@@ -240,35 +254,82 @@ final class Ui {
 
     static View item(Context c, String title, String sub, View.OnClickListener l) {
         LinearLayout r = col(c);
-        r.setPadding(dp(c, 22), dp(c, 13), dp(c, 22), dp(c, 13));
-        r.setMinimumHeight(dp(c, 52));
+        r.setPadding(dp(c, 22), dp(c, 14), dp(c, 22), dp(c, 14));
+        r.setMinimumHeight(dp(c, 54));
         r.setGravity(Gravity.CENTER_VERTICAL);
-        r.addView(text(c, title, 16, TEXT, false));
+        r.addView(text(c, title, 16.5f, TEXT, false));
         if (sub != null && !sub.isEmpty()) r.addView(text(c, sub, 12.5f, SUB, false));
         if (l != null) { ripple(r, true); r.setOnClickListener(l); }
         return r;
     }
 
-    /** صف بمفتاح تشغيل مثل «فئات المحادثة». */
+    /** مفتاح One UI: مسار أزرق ودائرة بيضاء، وفي الواجهة العربية «مفعّل» = الدائرة على اليسار. */
+    static final class Toggle extends View {
+        boolean on; private float pos; private final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        Toggle(Context c, boolean on) { super(c); this.on = on; pos = on ? 1 : 0; setContentDescription(on ? "مفعّل" : "متوقف"); }
+        void set(boolean v) {
+            on = v;
+            setContentDescription(v ? "مفعّل" : "متوقف");
+            android.animation.ValueAnimator an = android.animation.ValueAnimator.ofFloat(pos, v ? 1 : 0).setDuration(160);
+            an.addUpdateListener(x -> { pos = (float) x.getAnimatedValue(); invalidate(); });
+            an.start();
+        }
+        @Override protected void onDraw(android.graphics.Canvas c) {
+            float w = getWidth(), h = getHeight(), th = dp(getContext(), 22), tw = dp(getContext(), 40);
+            float l = (w - tw) / 2, t = (h - th) / 2;
+            int onC = TOGGLE_ON, offC = dark ? 0xFF3A3A3C : 0xFFFFFFFF;
+            p.setStyle(android.graphics.Paint.Style.FILL);
+            p.setColor(android.graphics.Color.rgb(
+                    (int) (Color.red(offC) + (Color.red(onC) - Color.red(offC)) * pos),
+                    (int) (Color.green(offC) + (Color.green(onC) - Color.green(offC)) * pos),
+                    (int) (Color.blue(offC) + (Color.blue(onC) - Color.blue(offC)) * pos)));
+            c.drawRoundRect(l, t, l + tw, t + th, th / 2, th / 2, p);
+            if (pos < 1) {
+                p.setStyle(android.graphics.Paint.Style.STROKE);
+                p.setStrokeWidth(dp(getContext(), 1.6f));
+                p.setColor(dark ? 0xFF8E8D92 : 0xFF8E8D92);
+                p.setAlpha((int) (255 * (1 - pos)));
+                c.drawRoundRect(l, t, l + tw, t + th, th / 2, th / 2, p);
+                p.setAlpha(255);
+            }
+            // متوقف: الدائرة يمين، مفعّل: الدائرة يسار (اتجاه عربي)
+            float r = th / 2 - dp(getContext(), 4);
+            float cxOff = l + tw - th / 2, cxOn = l + th / 2;
+            float cx = cxOff + (cxOn - cxOff) * pos;
+            p.setStyle(android.graphics.Paint.Style.FILL);
+            p.setColor(pos > 0.5f ? 0xFFFFFFFF : (dark ? 0xFFBDBCC2 : 0xFF8E8D92));
+            c.drawCircle(cx, t + th / 2, r, p);
+        }
+    }
+
+    /** صف بمفتاح تشغيل مثل «فئات المحادثة». مع onOpen يظهر خط فاصل قبل المفتاح والنص يفتح شاشة. */
     static View toggle(Context c, String title, String sub, boolean on, java.util.function.Consumer<Boolean> changed) {
+        return toggle(c, title, sub, on, changed, null);
+    }
+
+    static View toggle(Context c, String title, String sub, boolean on, java.util.function.Consumer<Boolean> changed, View.OnClickListener onOpen) {
         LinearLayout r = row(c);
-        r.setPadding(dp(c, 22), dp(c, 11), dp(c, 16), dp(c, 11));
-        r.setMinimumHeight(dp(c, 56));
+        r.setPadding(dp(c, 22), dp(c, 12), dp(c, 14), dp(c, 12));
+        r.setMinimumHeight(dp(c, 58));
         LinearLayout tx = col(c);
-        tx.addView(text(c, title, 16, TEXT, false));
+        tx.addView(text(c, title, 16.5f, TEXT, false));
         if (sub != null) tx.addView(text(c, sub, 12.5f, SUB, false));
         r.addView(tx, lpw(1));
-        Switch s = new Switch(c);
-        s.setChecked(on);
-        s.setContentDescription(title);
-        int[][] st = {{android.R.attr.state_checked}, {}};
-        s.setThumbTintList(new ColorStateList(st, new int[]{Color.WHITE, Color.WHITE}));
-        s.setTrackTintList(new ColorStateList(st, new int[]{TOGGLE_ON, TOGGLE_OFF}));
-        s.setTrackTintMode(android.graphics.PorterDuff.Mode.SRC);
-        s.setOnCheckedChangeListener((b, v) -> changed.accept(v));
-        r.addView(s);
-        ripple(r, true);
-        r.setOnClickListener(v -> s.toggle());
+        Toggle t = new Toggle(c, on);
+        if (onOpen != null) {
+            View bar = new View(c);
+            bar.setBackgroundColor(DIVIDER == 0 ? 0xFFDDDDDD : (dark ? 0xFF3A3A3C : 0xFFD9D8DD));
+            LinearLayout.LayoutParams bp = lp(dp(c, 1), dp(c, 26));
+            bp.setMarginStart(dp(c, 10));
+            r.addView(bar, bp);
+            tx.setOnClickListener(onOpen);
+            t.setOnClickListener(v -> { t.set(!t.on); changed.accept(t.on); });
+            r.addView(t, lp(dp(c, 62), dp(c, 44)));
+        } else {
+            r.addView(t, lp(dp(c, 62), dp(c, 44)));
+            ripple(r, true);
+            r.setOnClickListener(v -> { t.set(!t.on); changed.accept(t.on); });
+        }
         return r;
     }
 
@@ -294,9 +355,17 @@ final class Ui {
         sv.addView(body);
         root.addView(sv);
         LinearLayout bar = row(a);
-        bar.setPadding(dp(a, 6), dp(a, 4), dp(a, 6), 0);
+        bar.setPadding(dp(a, 6), dp(a, 4), dp(a, 6), dp(a, 4));
         bar.addView(iconButton(a, Icons.BACK, "رجوع", v -> a.finish()));
+        TextView small = text(a, title, 20, TEXT, true);
+        small.setAlpha(0f);
+        bar.addView(small, lpw(1));
         root.addView(bar, new FrameLayout.LayoutParams(MATCH, WRAP));
+        sv.setOnScrollChangeListener((v, x, y, ox, oy) -> {
+            float k = Math.max(0f, Math.min(1f, (y - dp(a, 60)) / (float) dp(a, 50)));
+            small.setAlpha(k);
+            bar.setBackgroundColor(k > 0.05f ? SET_BG : 0);
+        });
         root.setFitsSystemWindows(true);
         a.setContentView(root);
         return body;
