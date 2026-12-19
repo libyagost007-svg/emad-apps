@@ -9,14 +9,25 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-      - name: Signing key
-        env: { K: "${{ secrets.SIGNING_KEYSTORE }}" }
-        run: echo "$K" | base64 -d > app/app.keystore
+      - name: Free disk
+        run: chmod +x gradlew ci.sh; rm -rf out; mkdir -p out; sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/share/swift /usr/local/share/boost; df -h /
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
-      - name: Free disk
-        run: chmod +x gradlew ci.sh; rm -rf out; mkdir -p out; sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/share/swift /usr/local/share/boost; df -h /
+      # مفتاح احتياطي ثابت لو سر التوقيع غير صالح، حتى تُثبَّت التحديثات فوق بعضها
+      - uses: actions/cache@v4
+        with: { path: /tmp/fallback.keystore, key: jalib-fallback-keystore-v1 }
+      - name: Signing key
+        env: { K: "${{ secrets.SIGNING_KEYSTORE }}" }
+        run: |
+          printf %s "$K" | tr -d '[:space:]' | base64 -d > app/app.keystore 2>/dev/null || true
+          if keytool -list -keystore app/app.keystore -storepass android -alias androiddebugkey > /dev/null 2>&1; then echo "secret" > out/key.txt
+          else
+            echo "::warning::SIGNING_KEYSTORE is not a valid keystore, using the fallback key"
+            [ -s /tmp/fallback.keystore ] || keytool -genkeypair -keystore /tmp/fallback.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 12000 -dname "CN=Jalib, O=Emad Bkkar, C=LY"
+            cp /tmp/fallback.keystore app/app.keystore; echo "fallback" > out/key.txt
+          fi
+          keytool -list -v -keystore app/app.keystore -storepass android | grep -m1 SHA256 >> out/key.txt
       - name: Build phone APK
         if: contains(github.event.head_commit.message, '[apk]')
         run: |
