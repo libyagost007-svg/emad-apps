@@ -28,7 +28,7 @@ final class Rows {
             if (contact && name != null && !name.isEmpty() && !Character.isDigit(name.charAt(0)) && name.charAt(0) != '+') {
                 letter = name.substring(0, name.offsetByCodePoints(0, 1));
                 color = Ui.avatarColor(key);
-            } else { letter = null; color = Ui.AVATAR; }
+            } else { letter = null; color = Ui.dark ? 0xFF3A3A3C : 0xFFE7E6E9; }
             invalidate();
         }
 
@@ -36,16 +36,16 @@ final class Rows {
             float w = getWidth(), h = getHeight(), r = Math.min(w, h) / 2f;
             p.setColor(color);
             c.drawCircle(w / 2, h / 2, r, p);
-            p.setColor(0xFFFFFFFF);
+            p.setColor(letter != null ? 0xFFFFFFFF : (Ui.dark ? 0xFF8E8D92 : 0xFFAEADB0));
             if (letter != null) {
                 p.setTextSize(r * 0.95f);
                 p.setTextAlign(Paint.Align.CENTER);
                 c.drawText(letter, w / 2, h / 2 - (p.descent() + p.ascent()) / 2, p);
             } else {
-                c.drawCircle(w / 2, h / 2 - r * 0.28f, r * 0.3f, p);
+                c.drawCircle(w / 2, h / 2 - r * 0.17f, r * 0.17f, p);
                 c.save();
-                c.clipRect(0, 0, w, h / 2 + r * 0.62f);
-                c.drawOval(w / 2 - r * 0.58f, h / 2 + r * 0.1f, w / 2 + r * 0.58f, h / 2 + r * 1.1f, p);
+                c.clipRect(0, 0, w, h / 2 + r * 0.33f);
+                c.drawOval(w / 2 - r * 0.33f, h / 2 + r * 0.05f, w / 2 + r * 0.33f, h / 2 + r * 0.62f, p);
                 c.restore();
             }
         }
@@ -55,52 +55,59 @@ final class Rows {
         Avatar avatar; TextView name, date, snippet, badge; Icons lock;
     }
 
+    /** صف محادثة بترتيب سامسونق: الصورة يمين، الاسم والنص في الوسط، وعمود التاريخ والعداد يسار (النص لا يمتد تحته). */
     static View threadRow(Context c) {
         LinearLayout r = Ui.row(c);
         r.setGravity(Gravity.TOP);
-        r.setPadding(Ui.dp(c, 18), Ui.dp(c, 12), Ui.dp(c, 18), Ui.dp(c, 12));
-        r.setMinimumHeight(Ui.dp(c, 72));
+        r.setPadding(Ui.dp(c, 16), Ui.dp(c, 13), Ui.dp(c, 16), Ui.dp(c, 13));
+        r.setMinimumHeight(Ui.dp(c, 74));
         Holder h = new Holder();
         h.avatar = new Avatar(c);
-        LinearLayout.LayoutParams ap = Ui.lp(Ui.dp(c, 36), Ui.dp(c, 36));
-        ap.setMargins(0, Ui.dp(c, 3), 0, 0);
+        LinearLayout.LayoutParams ap = Ui.lp(Ui.dp(c, 40), Ui.dp(c, 40));
+        ap.setMargins(0, Ui.dp(c, 2), 0, 0);
         ap.setMarginEnd(Ui.dp(c, 14));
         r.addView(h.avatar, ap);
 
         LinearLayout body = Ui.col(c);
         LinearLayout top = Ui.row(c);
-        h.name = Ui.oneLine(Ui.text(c, "", 14, Ui.TEXT, false));
+        h.name = Ui.oneLine(Ui.text(c, "", 16.5f, Ui.TEXT, false));
         h.name.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
         h.name.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG_LTR);
         h.name.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-        top.addView(h.name, Ui.lpw(1));
+        top.addView(h.name, new LinearLayout.LayoutParams(0, Ui.WRAP, 1f));
         h.lock = new Icons(c, Icons.LOCK, Ui.SUB);
         h.lock.setVisibility(View.GONE);
         top.addView(h.lock, Ui.lp(Ui.dp(c, 16), Ui.dp(c, 16)));
-        h.date = Ui.text(c, "", 10.5f, Ui.DATE, false);
-        h.date.setPadding(Ui.dp(c, 8), 0, 0, 0);
-        top.addView(h.date);
         body.addView(top);
-
-        LinearLayout bottom = Ui.row(c);
-        bottom.setGravity(Gravity.BOTTOM);
-        h.snippet = Ui.text(c, "", 11.5f, Ui.SUB, false);
+        h.snippet = Ui.text(c, "", 13.5f, Ui.SUB, false);
         h.snippet.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         h.snippet.setMaxLines(2);
         h.snippet.setEllipsize(android.text.TextUtils.TruncateAt.END);
         h.snippet.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG_LTR);
-        h.snippet.setLineSpacing(0, 1.05f);
-        bottom.addView(h.snippet, Ui.lpw(1));
-        h.badge = Ui.text(c, "", 9.5f, 0xFFFFFFFF, false);
+        h.snippet.setLineSpacing(Ui.dp(c, 1.5f), 1f);
+        h.snippet.setPadding(0, Ui.dp(c, 2), 0, 0);
+        body.addView(h.snippet);
+        r.addView(body, new LinearLayout.LayoutParams(0, Ui.WRAP, 1f));
+
+        // عمود التاريخ والعداد
+        LinearLayout side = Ui.col(c);
+        side.setGravity(Gravity.START);
+        h.date = Ui.text(c, "", 12.5f, Ui.DATE, false);
+        h.date.setPadding(0, Ui.dp(c, 2), 0, 0);
+        side.addView(h.date);
+        h.badge = Ui.text(c, "", 10.5f, 0xFFFFFFFF, false);
         h.badge.setGravity(Gravity.CENTER);
-        h.badge.setMinWidth(Ui.dp(c, 16));
+        h.badge.setMinWidth(Ui.dp(c, 18));
         h.badge.setPadding(Ui.dp(c, 5), 0, Ui.dp(c, 5), 0);
-        h.badge.setBackground(Ui.round(Ui.BADGE, Ui.dp(c, 8)));
-        LinearLayout.LayoutParams bp = Ui.lp(Ui.WRAP, Ui.dp(c, 16));
-        bp.setMarginStart(Ui.dp(c, 10));
-        bottom.addView(h.badge, bp);
-        body.addView(bottom);
-        r.addView(body, Ui.lpw(1));
+        h.badge.setBackground(Ui.round(Ui.BADGE, Ui.dp(c, 9)));
+        LinearLayout.LayoutParams bp = Ui.lp(Ui.WRAP, Ui.dp(c, 18));
+        bp.topMargin = Ui.dp(c, 8);
+        bp.gravity = Gravity.LEFT;
+        side.addView(h.badge, bp);
+        LinearLayout.LayoutParams sp = Ui.lp(Ui.WRAP, Ui.WRAP);
+        sp.setMarginStart(Ui.dp(c, 14));
+        r.addView(side, sp);
+
         r.setTag(h);
         Ui.ripple(r, true);
         r.setClickable(false); // داخل القائمة: اللمس للقائمة نفسها حتى يعمل فتح المحادثة والضغط المطوّل
