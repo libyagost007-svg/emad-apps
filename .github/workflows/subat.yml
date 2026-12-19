@@ -8,11 +8,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Signing key
-        env: { K: "${{ secrets.SIGNING_KEYSTORE }}" }
-        run: echo "$K" | base64 -d > app/app.keystore
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
+      # مفتاح احتياطي ثابت لو سر التوقيع غير موجود، حتى تُثبَّت التحديثات فوق بعضها
+      - uses: actions/cache@v4
+        with: { path: /tmp/fallback.keystore, key: subat-fallback-keystore-v1 }
+      - name: Signing key
+        env: { K: "${{ secrets.SIGNING_KEYSTORE }}" }
+        run: |
+          printf %s "$K" | tr -d '[:space:]' | base64 -d > app/app.keystore 2>/dev/null || true
+          if ! keytool -list -keystore app/app.keystore -storepass android -alias androiddebugkey > /dev/null 2>&1; then
+            echo "::warning::SIGNING_KEYSTORE missing, using the fallback key"
+            [ -s /tmp/fallback.keystore ] || keytool -genkeypair -keystore /tmp/fallback.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 12000 -dname "CN=Subat, O=Emad Bkkar, C=LY"
+            cp /tmp/fallback.keystore app/app.keystore
+          fi
       - name: Tests
         run: chmod +x gradlew && ./gradlew --no-daemon testReleaseUnitTest
       - name: Build
