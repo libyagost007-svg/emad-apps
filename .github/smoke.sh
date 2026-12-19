@@ -53,10 +53,10 @@ shot 04-banks-tab
 UI tap "صندوق الوارد"; sleep 2
 
 # السحب بين التصنيفات: إصبع لليمين = التالي (المصارف)، لليسار = السابق (صندوق الوارد)
-adb shell input swipe 40 590 290 590 250; sleep 3
+adb shell input swipe 90 520 300 520 250; sleep 3
 UI has "1,240.500" 6 && pass "swipe right goes to next category (banks)" || fail "swipe right to next category"
 shot 04b-swiped-banks
-adb shell input swipe 290 590 40 590 250; sleep 3
+adb shell input swipe 300 520 90 520 250; sleep 3
 UI has "See you after Asr" 6 && pass "swipe left goes back to inbox" || fail "swipe left back to inbox"
 UI tap "19564" && sleep 3
 alive "chat opens"
