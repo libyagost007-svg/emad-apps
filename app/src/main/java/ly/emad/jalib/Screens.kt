@@ -1,0 +1,442 @@
+package ly.emad.jalib
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.net.Uri
+import android.provider.OpenableColumns
+import android.view.ViewGroup
+import android.webkit.CookieManager
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.*
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.List
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.MediaItem
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.PlayerView
+import coil.compose.AsyncImage
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+
+// ———————————————————— الطابور ————————————————————
+
+@Composable
+fun QueueScreen(a: MainActivity) {
+    val c = LocalContext.current
+    val jobs = Queue.jobs
+    Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 10.dp)) {
+            Text("الطابور", fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            if (jobs.any { it.state == St.DONE || it.state == St.CANCELLED }) Text("مسح المكتمل", color = Royal, fontWeight = FontWeight.Medium, modifier = Modifier.press { Queue.clearFinished() }.padding(6.dp))
+        }
+        if (jobs.isEmpty()) Empty(Icons.AutoMirrored.Rounded.List, "الطابور فاضي", "كل ما تضيفه للتحميل يظهر هنا، ويكمل حتى لو قفلت التطبيق")
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 16.dp)) {
+            items(jobs, key = { it.id }) { j -> JobRow(c, a, j) }
+        }
+    }
+}
+
+@Composable
+private fun JobRow(c: Context, a: MainActivity, j: Job) {
+    Card(pad = 14) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(54.dp, 40.dp).clip(RoundedCornerShape(10.dp)).background(Ice), contentAlignment = Alignment.Center) {
+                if (j.thumb != null) AsyncImage(j.thumb, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                else Icon(if (j.kind == Kind.VIDEO) Icons.Rounded.Movie else Icons.Rounded.MusicNote, null, tint = Royal)
+            }
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text(j.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
+                val what = when (j.kind) { Kind.VIDEO -> "فيديو · ${Engine.qualityLabel(j.height)}"; Kind.AUDIO -> "صوت · ${j.audioFmt.uppercase()}"; Kind.CONVERT -> "تحويل إلى ${j.audioFmt.uppercase()}" }
+                val cut = if (j.from != null && j.to != null) " · مقصوص ${clock(j.from)}–${clock(j.to)}" else ""
+                Text(siteName(j.site) + " · " + what + cut, color = Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            when (j.state) {
+                St.QUEUED, St.RUNNING, St.WAITING -> IconBtn(Icons.Rounded.Close, "إلغاء") { DownloadService.cancel(c, j.id) }
+                St.FAILED, St.CANCELLED -> {
+                    IconBtn(Icons.Rounded.Refresh, "إعادة") { Queue.update(j.id) { it.copy(state = St.QUEUED, msg = "", tries = 0, progress = 0f) }; DownloadService.kick(c) }
+                    IconBtn(Icons.Rounded.DeleteOutline, "حذف") { Queue.remove(j.id) }
+                }
+                St.DONE -> IconBtn(Icons.Rounded.PlayArrow, "تشغيل") { Library.items.firstOrNull { it.id == j.recId }?.let { a.playing = it; a.page = "player" } }
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        when (j.state) {
+            St.RUNNING -> {
+                Progress(j.progress, indeterminate = j.progress <= 0f || j.msg.isNotEmpty())
+                Spacer(Modifier.height(6.dp))
+                Row {
+                    Text(j.msg.ifEmpty { "${(j.progress * 100).toInt()}%" }, color = Royal, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    if (j.eta > 0 && j.msg.isEmpty()) Text("باقي ${clock(j.eta.toInt())}", color = Muted, fontSize = 12.sp)
+                }
+            }
+            St.QUEUED -> Status(Icons.Rounded.Schedule, "في الطابور", Muted)
+            St.WAITING -> Status(Icons.Rounded.WifiOff, j.msg.ifEmpty { "بانتظار الاتصال" }, Color(0xFFB7791F))
+            St.DONE -> Status(Icons.Rounded.CheckCircle, "اكتمل · في المكتبة", Good)
+            St.FAILED -> Status(Icons.Rounded.ErrorOutline, j.msg.ifEmpty { "تعذّر التحميل" }, Danger)
+            St.CANCELLED -> Status(Icons.Rounded.Block, "أُلغي", Muted)
+        }
+    }
+}
+
+@Composable private fun Status(i: ImageVector, t: String, col: Color) {
+    Row(verticalAlignment = Alignment.CenterVertically) { Icon(i, null, tint = col, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(6.dp)); Text(t, color = col, fontSize = 13.sp) }
+}
+
+@Composable fun IconBtn(i: ImageVector, desc: String, tint: Color = Muted, onClick: () -> Unit) {
+    Box(Modifier.size(40.dp).clip(CircleShape).press(onClick = onClick), contentAlignment = Alignment.Center) { Icon(i, desc, tint = tint, modifier = Modifier.size(22.dp)) }
+}
+
+@Composable fun Empty(i: ImageVector, t: String, sub: String) {
+    Column(Modifier.fillMaxWidth().padding(top = 70.dp, start = 24.dp, end = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.size(84.dp).clip(CircleShape).background(Ice), contentAlignment = Alignment.Center) { Icon(i, null, tint = Royal, modifier = Modifier.size(40.dp)) }
+        Spacer(Modifier.height(14.dp)); Text(t, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        Text(sub, color = Muted, fontSize = 14.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+    }
+}
+
+// ———————————————————— المكتبة ————————————————————
+
+@Composable
+fun LibraryScreen(a: MainActivity) {
+    val c = LocalContext.current
+    LaunchedEffect(Unit) { withContext(Dispatchers.IO) { Library.prune(c) } }
+    var filter by remember { mutableStateOf("all") }
+    val sites = Library.items.map { it.site }.distinct()
+    val shown = Library.items.filter { when (filter) { "all" -> true; "video" -> !it.audio; "audio" -> it.audio; else -> it.site == filter } }
+    var ask by remember { mutableStateOf<Rec?>(null) }
+    Column(Modifier.fillMaxSize()) {
+        Text("المكتبة", fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 18.dp))
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Chip("الكل", filter == "all") { filter = "all" }
+            Chip("فيديو", filter == "video", Icons.Rounded.Movie) { filter = "video" }
+            Chip("صوت", filter == "audio", Icons.Rounded.MusicNote) { filter = "audio" }
+            sites.forEach { s -> Chip(siteName(s), filter == s, siteIcon(s)) { filter = s } }
+        }
+        if (shown.isEmpty()) Empty(Icons.Rounded.VideoLibrary, "المكتبة فاضية", "الفيديوهات والصوتيات اللي تحملها تظهر هنا مرتبة حسب المنصة")
+        LazyColumn(Modifier.padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 16.dp)) {
+            items(shown, key = { it.id }) { r ->
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).border(1.dp, Line, RoundedCornerShape(16.dp)).press { a.playing = r; a.page = "player" }.padding(10.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Thumb(r, Modifier.size(96.dp, 60.dp))
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(r.title, maxLines = 2, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium, fontSize = 14.sp)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(siteIcon(r.site), null, tint = siteColor(r.site), modifier = Modifier.size(13.dp)); Spacer(Modifier.width(4.dp))
+                            Text(listOfNotNull(siteName(r.site), size(r.size), r.duration.takeIf { it > 0 }?.let { clock(it) }).joinToString(" · "), color = Muted, fontSize = 12.sp)
+                        }
+                    }
+                    IconBtn(Icons.Rounded.Share, "مشاركة") { share(c, r) }
+                    IconBtn(Icons.Rounded.DeleteOutline, "حذف من المكتبة") { ask = r }
+                }
+            }
+        }
+    }
+    ask?.let { r ->
+        AlertDialog(onDismissRequest = { ask = null }, containerColor = Snow,
+            title = { Text("حذف الملف؟", fontWeight = FontWeight.Bold) }, text = { Text("«${r.title}» بينحذف من الجهاز نهائيًا.") },
+            confirmButton = { TextButton({ Library.delete(c, r); ask = null }) { Text("حذف", color = Danger, fontWeight = FontWeight.Bold) } },
+            dismissButton = { TextButton({ ask = null }) { Text("إلغاء", color = Royal) } })
+    }
+}
+
+@Composable
+private fun Thumb(r: Rec, m: Modifier) {
+    val c = LocalContext.current
+    val bmp by produceState<Bitmap?>(null, r.uri) {
+        value = if (r.audio) null else withContext(Dispatchers.IO) { runCatching { c.contentResolver.loadThumbnail(Uri.parse(r.uri), android.util.Size(320, 200), null) }.getOrNull() }
+    }
+    Box(m.clip(RoundedCornerShape(12.dp)).background(Ice), contentAlignment = Alignment.Center) {
+        when {
+            bmp != null -> Image(bmp!!.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            r.thumb != null && !r.audio -> AsyncImage(r.thumb, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            else -> Icon(if (r.audio) Icons.Rounded.MusicNote else Icons.Rounded.Movie, null, tint = Royal, modifier = Modifier.size(28.dp))
+        }
+        if (!r.audio) Icon(Icons.Rounded.PlayCircle, null, tint = Snow.copy(alpha = .9f), modifier = Modifier.size(24.dp))
+    }
+}
+
+fun share(c: Context, r: Rec) {
+    val i = Intent(Intent.ACTION_SEND).setType(r.mime).putExtra(Intent.EXTRA_STREAM, Uri.parse(r.uri)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    c.startActivity(Intent.createChooser(i, "مشاركة").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+}
+
+// ———————————————————— المشغّل ————————————————————
+
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+@Composable
+fun PlayerScreen(r: Rec, back: () -> Unit) {
+    val c = LocalContext.current
+    val player = remember(r.uri) { ExoPlayer.Builder(c).build().apply { setMediaItem(MediaItem.fromUri(r.uri)); prepare(); playWhenReady = true } }
+    DisposableEffect(player) { onDispose { player.release() } }
+    Column(Modifier.fillMaxSize().background(Color(0xFF050A14)).statusBarsPadding().navigationBarsPadding()) {
+        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconBtn(Icons.AutoMirrored.Rounded.ArrowBack, "رجوع", Snow, back)
+            Text(r.title, color = Snow, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(horizontal = 8.dp), fontWeight = FontWeight.Medium)
+            IconBtn(Icons.Rounded.Share, "مشاركة", Snow) { share(c, r) }
+        }
+        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            if (r.audio) Box(Modifier.size(180.dp).clip(RoundedCornerShape(36.dp)).background(Royal), contentAlignment = Alignment.Center) {
+                Icon(Icons.Rounded.MusicNote, null, tint = Snow, modifier = Modifier.size(90.dp))
+            }
+            AndroidView({ PlayerView(it).apply {
+                this.player = player; layoutParams = ViewGroup.LayoutParams(-1, -1); setShowNextButton(false); setShowPreviousButton(false)
+                if (r.audio) { controllerShowTimeoutMs = 0; controllerHideOnTouch = false; setBackgroundColor(0) }
+            } }, Modifier.fillMaxSize())
+        }
+    }
+}
+
+// ———————————————————— تحويل فيديو إلى صوت ————————————————————
+
+@Composable
+fun ConvertScreen(a: MainActivity) {
+    val c = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var picked by remember { mutableStateOf<Pair<Uri, String>?>(null) }
+    var fmt by remember { mutableStateOf(Prefs.audioFmt) }
+    var busy by remember { mutableStateOf(false) }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { u -> if (u != null) picked = u to displayName(c, u) }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text("تحويل فيديو إلى صوت", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Text("اختار أي فيديو من جوالك ويطلع لك ملف صوت.", color = Muted)
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Frost).border(1.5.dp, if (picked != null) Royal else Line, RoundedCornerShape(22.dp))
+            .press { pick.launch("video/*") }.padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.size(70.dp).clip(CircleShape).background(Snow), contentAlignment = Alignment.Center) {
+                Icon(if (picked == null) Icons.Rounded.VideoFile else Icons.Rounded.CheckCircle, null, tint = Royal, modifier = Modifier.size(36.dp))
+            }
+            Spacer(Modifier.height(12.dp))
+            Text(picked?.second ?: "اختيار فيديو", fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(if (picked == null) "من المعرض أو الملفات" else "المس لتغيير الفيديو", color = Muted, fontSize = 13.sp)
+        }
+        SectionTitle("صيغة الصوت")
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Chip("MP3 · 320", fmt == "mp3", Icons.Rounded.MusicNote) { fmt = "mp3" }
+            Chip("M4A · أصلي", fmt == "m4a", Icons.Rounded.GraphicEq) { fmt = "m4a" }
+        }
+        BigButton(if (busy) "يجهّز…" else "تحويل", Icons.Rounded.Transform, Modifier.fillMaxWidth().height(56.dp), enabled = picked != null && !busy) {
+            val (u, name) = picked ?: return@BigButton
+            busy = true
+            scope.launch {
+                val ok = runCatching {
+                    withContext(Dispatchers.IO) {
+                        val title = name.substringBeforeLast('.').ifBlank { "صوت" }
+                        val ext = name.substringAfterLast('.', "mp4").lowercase().take(5)
+                        val job = Job(url = "", title = title, site = "local", kind = Kind.CONVERT, audioFmt = fmt)
+                        val f = File(c.cacheDir, "jobs/${job.id}/in.$ext").apply { parentFile!!.mkdirs() }
+                        c.contentResolver.openInputStream(u)!!.use { i -> f.outputStream().use { i.copyTo(it, 1 shl 16) } }
+                        Queue.add(c, job.copy(url = Uri.fromFile(f).toString()))
+                    }
+                }.isSuccess
+                busy = false
+                if (ok) { picked = null; Toast.makeText(c, "بدأ التحويل", Toast.LENGTH_SHORT).show(); a.tab = 1 }
+                else Toast.makeText(c, "تعذّرت قراءة الفيديو", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+}
+
+fun displayName(c: Context, u: Uri): String = runCatching {
+    c.contentResolver.query(u, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }
+}.getOrNull() ?: u.lastPathSegment ?: "فيديو.mp4"
+
+// ———————————————————— الإعدادات ————————————————————
+
+@Composable
+fun SettingsScreen(a: MainActivity) {
+    val c = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var ver by remember { mutableStateOf("…") }
+    var updating by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { ver = withContext(Dispatchers.IO) { Engine.version(c) } }
+    // نرجع من شاشة إذن الظهور فوق التطبيقات
+    val overlay = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        if (android.provider.Settings.canDrawOverlays(c)) { Prefs.setBubble(true); BubbleService.start(c) }
+        else Toast.makeText(c, "لازم تسمح لجالب بالظهور فوق التطبيقات", Toast.LENGTH_LONG).show()
+    }
+    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+        Header("الإعدادات") { a.page = null }
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            SectionTitle("التحميل")
+            Toggle(Icons.Rounded.Wifi, "التحميل على الواي فاي فقط", "توفير البيانات: ينتظر الواي فاي بدل ما يستهلك رصيدك", Prefs.wifiOnly) { Prefs.setWifi(it); if (!it) DownloadService.kick(c) }
+            Toggle(Icons.Rounded.ClosedCaption, "تحميل الترجمة تلقائيًا", "عربي وإنجليزي لو موجودة، داخل ملف الفيديو", Prefs.subs) { Prefs.setSubs(it) }
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).border(1.dp, Line, RoundedCornerShape(16.dp)).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.MusicNote, null, tint = Royal); Spacer(Modifier.width(12.dp))
+                Text("صيغة الصوت المفضلة", Modifier.weight(1f), fontWeight = FontWeight.Medium)
+                Chip("MP3", Prefs.audioFmt == "mp3") { Prefs.setAudio("mp3") }; Spacer(Modifier.width(6.dp))
+                Chip("M4A", Prefs.audioFmt == "m4a") { Prefs.setAudio("m4a") }
+            }
+            SectionTitle("الراحة والخصوصية")
+            Toggle(Icons.Rounded.BubbleChart, "الفقاعة العائمة", "انسخ رابط في أي تطبيق ثم المس الفقاعة. الضغط المطوّل عليها يوقفها", Prefs.bubble) { on ->
+                if (!on) { Prefs.setBubble(false); BubbleService.stop(c) }
+                else if (android.provider.Settings.canDrawOverlays(c)) { Prefs.setBubble(true); BubbleService.start(c) }
+                else overlay.launch(Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${c.packageName}")))
+            }
+            Toggle(Icons.Rounded.Fingerprint, "قفل المكتبة بالبصمة", "ما تنفتح المكتبة إلا ببصمتك", Prefs.lock) { on ->
+                if (on) { a.unlocked = false; Prefs.setLock(true); a.unlock { } } else a.unlock { Prefs.setLock(false) }
+            }
+            Nav(Icons.Rounded.AccountCircle, "حسابات المواقع", "تسجيل الدخول لتحميل المحتوى الخاص في إنستقرام وفيسبوك وغيرها") { a.page = "accounts" }
+            SectionTitle("محرك التحميل")
+            Card(pad = 14) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.Memory, null, tint = Royal); Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("yt-dlp", fontWeight = FontWeight.Bold)
+                        Text("الإصدار $ver", color = Muted, fontSize = 13.sp)
+                    }
+                    if (updating) CircularProgressIndicator(Modifier.size(22.dp), color = Royal, strokeWidth = 2.5.dp)
+                }
+                Spacer(Modifier.height(8.dp))
+                Text("المواقع تغيّر أنظمتها باستمرار. لو موقع وقف يحمّل، حدّث المحرك.", color = Muted, fontSize = 13.sp)
+                Spacer(Modifier.height(10.dp))
+                BigButton("تحديث المحرك", Icons.Rounded.SystemUpdate, Modifier.fillMaxWidth(), primary = false, enabled = !updating) {
+                    updating = true
+                    scope.launch {
+                        val r = runCatching { withContext(Dispatchers.IO) { Engine.update(c) } }
+                        ver = withContext(Dispatchers.IO) { Engine.version(c) }; updating = false
+                        Toast.makeText(c, r.fold({ if (it.contains("ALREADY")) "المحرك محدّث أصلًا" else "تم تحديث المحرك" }, { "تعذّر التحديث، تأكد من الإنترنت" }), Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            Text("جالب 1.0 · تطوير: م. عماد بكار", color = Muted, fontSize = 12.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
+            Text("حمّل للاستخدام الشخصي واحترم حقوق أصحاب المحتوى", color = Muted, fontSize = 12.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
+        }
+    }
+}
+
+@Composable fun Header(t: String, back: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconBtn(Icons.AutoMirrored.Rounded.ArrowBack, "رجوع", Ink, back)
+        Text(t, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable private fun Toggle(i: ImageVector, t: String, sub: String, v: Boolean, set: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).border(1.dp, Line, RoundedCornerShape(16.dp)).press { set(!v) }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(i, null, tint = Royal); Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) { Text(t, fontWeight = FontWeight.Medium); Text(sub, color = Muted, fontSize = 12.sp, lineHeight = 17.sp) }
+        Spacer(Modifier.width(8.dp)); Switch(v, set, colors = switchColors())
+    }
+}
+
+@Composable private fun Nav(i: ImageVector, t: String, sub: String, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).border(1.dp, Line, RoundedCornerShape(16.dp)).press(onClick = onClick).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(i, null, tint = Royal); Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) { Text(t, fontWeight = FontWeight.Medium); Text(sub, color = Muted, fontSize = 12.sp, lineHeight = 17.sp) }
+        Icon(Icons.Rounded.ChevronLeft, null, tint = Muted)
+    }
+}
+
+// ———————————————————— حسابات المواقع ————————————————————
+
+private data class Site(val key: String, val login: String, val hosts: List<String>, val domain: String)
+private val sitesList = listOf(
+    Site("instagram", "https://www.instagram.com/accounts/login/", listOf("https://www.instagram.com"), ".instagram.com"),
+    Site("facebook", "https://m.facebook.com/login/", listOf("https://www.facebook.com", "https://m.facebook.com"), ".facebook.com"),
+    Site("tiktok", "https://www.tiktok.com/login", listOf("https://www.tiktok.com"), ".tiktok.com"),
+    Site("x", "https://x.com/i/flow/login", listOf("https://x.com"), ".x.com"),
+    Site("snapchat", "https://accounts.snapchat.com/accounts/v2/login", listOf("https://www.snapchat.com", "https://accounts.snapchat.com"), ".snapchat.com"),
+)
+
+object Cookies {
+    private fun dir(c: Context) = File(c.filesDir, "cookies").apply { mkdirs() }
+    fun has(c: Context, k: String) = File(dir(c), "$k.txt").length() > 10
+    fun save(c: Context, k: String, lines: List<String>) { File(dir(c), "$k.txt").writeText(lines.joinToString("\n")); merge(c) }
+    fun remove(c: Context, k: String) { File(dir(c), "$k.txt").delete(); merge(c) }
+    private fun merge(c: Context) {
+        val all = dir(c).listFiles()?.filter { it.extension == "txt" }?.joinToString("\n") { it.readText() } ?: ""
+        Engine.cookieFile(c).writeText("# Netscape HTTP Cookie File\n$all\n")
+    }
+}
+
+@SuppressLint("SetJavaScriptEnabled")
+@Composable
+fun AccountsScreen(a: MainActivity) {
+    val c = LocalContext.current
+    var open by remember { mutableStateOf<Site?>(null) }
+    var tick by remember { mutableIntStateOf(0) }
+    val s = open
+    if (s != null) {
+        var web by remember { mutableStateOf<WebView?>(null) }
+        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+            Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconBtn(Icons.Rounded.Close, "إلغاء", Ink) { open = null }
+                Text("سجّل دخولك في ${siteName(s.key)}", Modifier.weight(1f), fontWeight = FontWeight.Bold)
+                BigButton("تم", Icons.Rounded.Check, Modifier.width(96.dp)) {
+                    val cm = CookieManager.getInstance(); cm.flush()
+                    val exp = System.currentTimeMillis() / 1000 + 365L * 86400
+                    val lines = s.hosts.flatMap { h -> (cm.getCookie(h) ?: "").split(";").mapNotNull { kv ->
+                        val p = kv.trim().split("=", limit = 2); if (p.size == 2 && p[0].isNotBlank()) "${s.domain}\tTRUE\t/\tTRUE\t$exp\t${p[0]}\t${p[1]}" else null } }.distinct()
+                    if (lines.isEmpty()) Toast.makeText(c, "ما تم تسجيل الدخول", Toast.LENGTH_SHORT).show()
+                    else { Cookies.save(c, s.key, lines); Toast.makeText(c, "تم حفظ حساب ${siteName(s.key)}", Toast.LENGTH_SHORT).show() }
+                    open = null; tick++
+                }
+            }
+            AndroidView({ WebView(it).apply {
+                settings.javaScriptEnabled = true; settings.domStorageEnabled = true
+                settings.userAgentString = settings.userAgentString.replace("; wv", "").replace(Regex("Version/[\\d.]+ "), "")
+                CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
+                webViewClient = WebViewClient(); loadUrl(s.login); web = this
+            } }, Modifier.fillMaxSize())
+        }
+        DisposableEffect(Unit) { onDispose { web?.destroy() } }
+        return
+    }
+    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+        Header("حسابات المواقع") { a.page = "settings" }
+        Column(Modifier.padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("المحتوى العام يتحمّل بدون تسجيل. سجّل دخولك هنا لو تبي تحمّل من حسابات خاصة أو لو الموقع طلب تسجيل دخول. بياناتك تبقى في جوالك.", color = Muted, fontSize = 13.sp)
+            key(tick) {
+                sitesList.forEach { st ->
+                    val on = Cookies.has(c, st.key)
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).border(1.dp, Line, RoundedCornerShape(16.dp)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(siteIcon(st.key), null, tint = siteColor(st.key)); Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(siteName(st.key), fontWeight = FontWeight.Medium)
+                            Text(if (on) "مسجّل" else "غير مسجّل", color = if (on) Good else Muted, fontSize = 12.sp)
+                        }
+                        if (on) TextButton({ Cookies.remove(c, st.key); tick++ }) { Text("خروج", color = Danger) }
+                        else TextButton({ open = st }) { Text("تسجيل الدخول", color = Royal, fontWeight = FontWeight.Bold) }
+                    }
+                }
+            }
+        }
+    }
+}
