@@ -215,8 +215,8 @@ fun PlayerScreen(r: Rec, back: () -> Unit) {
             if (r.audio) Box(Modifier.size(180.dp).clip(RoundedCornerShape(36.dp)).background(Royal), contentAlignment = Alignment.Center) {
                 Icon(Icons.Rounded.MusicNote, null, tint = Snow, modifier = Modifier.size(90.dp))
             }
-            AndroidView({ PlayerView(it).apply {
-                this.player = player; layoutParams = ViewGroup.LayoutParams(-1, -1); setShowNextButton(false); setShowPreviousButton(false)
+            AndroidView({ (android.view.LayoutInflater.from(it).inflate(R.layout.player, null) as PlayerView).apply {
+                this.player = player; layoutParams = ViewGroup.LayoutParams(-1, -1); setShowNextButton(false); setShowPreviousButton(false); showController()
                 if (r.audio) { controllerShowTimeoutMs = 0; controllerHideOnTouch = false; setBackgroundColor(0) }
             } }, Modifier.fillMaxSize())
         }
