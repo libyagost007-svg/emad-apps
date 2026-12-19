@@ -44,8 +44,17 @@ object Engine {
 
     fun update(c: Context): String {
         init(c)
-        val st = YoutubeDL.getInstance().updateYoutubeDL(c.applicationContext)
+        val st = synchronized(lock) { YoutubeDL.getInstance().updateYoutubeDL(c.applicationContext) }
         return st?.name ?: "DONE"
+    }
+
+    /** المحرك المدمج في التطبيق يقدم بسرعة، فيتحدّث تلقائيًا مرة في اليوم. */
+    fun autoUpdate(c: Context) {
+        val sp = c.getSharedPreferences("engine", Context.MODE_PRIVATE)
+        if (System.currentTimeMillis() - sp.getLong("upd", 0) < 20 * 3600_000L) return
+        // نمسك نفس القفل حتى لا يبدأ تحميل والمحرك يُستبدل
+        synchronized(lock) { runCatching { update(c) } }.onSuccess { sp.edit().putLong("upd", System.currentTimeMillis()).apply(); android.util.Log.i("jalib", "engine auto-update: $it") }
+            .onFailure { android.util.Log.w("jalib", "engine auto-update failed: ${it.message}") }
     }
 
     fun cookieFile(c: Context) = File(c.filesDir, "cookies.txt")
@@ -186,6 +195,7 @@ object Engine {
     fun friendly(msg: String?): String {
         val m = msg ?: return "تعذّر التحميل"
         return when {
+            m.contains("not a bot", true) -> "يوتيوب رفض الطلب مؤقتًا. حدّث المحرك من الإعدادات أو جرّب بعد شوي"
             m.contains("Sign in to confirm", true) || m.contains("login required", true) || m.contains("log in", true) ->
                 "الموقع يطلب تسجيل دخول. سجّل من الإعدادات ← حسابات المواقع"
             m.contains("Private", true) -> "المقطع خاص ولا يمكن الوصول إليه"

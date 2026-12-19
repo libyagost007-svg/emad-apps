@@ -21,7 +21,7 @@ class App : Application() {
         nm.createNotificationChannel(NotificationChannel(CH_DONE, "اكتمال التحميل", NotificationManager.IMPORTANCE_DEFAULT))
         nm.createNotificationChannel(NotificationChannel(CH_BUBBLE, "الفقاعة العائمة", NotificationManager.IMPORTANCE_MIN))
         // تجهيز المحرك من البداية حتى يكون أول جلب سريعًا
-        thread(name = "engine-init") { Engine.init(this) }
+        thread(name = "engine-init") { runCatching { Engine.init(this) }; Engine.autoUpdate(this) }
         if (Queue.jobs.any { it.state == St.QUEUED || it.state == St.WAITING }) DownloadService.kick(this)
         if (Prefs.bubble && android.provider.Settings.canDrawOverlays(this)) BubbleService.start(this)
     }

@@ -92,6 +92,7 @@ class DownloadService : Service() {
         wake?.acquire(3 * 60 * 60 * 1000L)
         var last = 0L
         try {
+            Engine.init(this) // ينتظر لو المحرك يتحدّث الآن
             val req = Engine.request(this, j, dir)
             YoutubeDL.getInstance().execute(req, processId = j.id, callback = { p: Float, eta: Long, line: String ->
                 val now = System.currentTimeMillis()

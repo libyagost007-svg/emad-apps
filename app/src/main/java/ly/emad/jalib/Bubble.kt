@@ -171,7 +171,7 @@ private fun QuickSheet(clip: String?, asked: Boolean, close: () -> Unit) {
                         }
                         if (inf.playlist) Text("قائمة فيها ${inf.entries.size} مقطع", color = Muted)
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            BigButton("فيديو · أفضل جودة", Icons.Rounded.Movie, Modifier.weight(1f)) { enqueue(c, inf, Kind.VIDEO); close() }
+                            BigButton("فيديو", Icons.Rounded.Movie, Modifier.weight(1f)) { enqueue(c, inf, Kind.VIDEO); close() }
                             BigButton(if (Prefs.audioFmt == "mp3") "صوت MP3" else "صوت M4A", Icons.Rounded.MusicNote, Modifier.weight(1f), primary = false) { enqueue(c, inf, Kind.AUDIO); close() }
                         }
                     }

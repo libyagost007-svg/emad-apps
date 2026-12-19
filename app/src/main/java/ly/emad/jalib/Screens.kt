@@ -83,7 +83,7 @@ private fun JobRow(c: Context, a: MainActivity, j: Job) {
             Column(Modifier.weight(1f)) {
                 Text(j.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
                 val what = when (j.kind) { Kind.VIDEO -> "فيديو · ${Engine.qualityLabel(j.height)}"; Kind.AUDIO -> "صوت · ${j.audioFmt.uppercase()}"; Kind.CONVERT -> "تحويل إلى ${j.audioFmt.uppercase()}" }
-                val cut = if (j.from != null && j.to != null) " · مقصوص ${clock(j.from)}–${clock(j.to)}" else ""
+                val cut = if (j.from != null && j.to != null) " · من ${clock(j.from)} إلى ${clock(j.to)}" else ""
                 Text(siteName(j.site) + " · " + what + cut, color = Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             when (j.state) {
@@ -204,7 +204,7 @@ fun share(c: Context, r: Rec) {
 fun PlayerScreen(r: Rec, back: () -> Unit) {
     val c = LocalContext.current
     val player = remember(r.uri) { ExoPlayer.Builder(c).build().apply { setMediaItem(MediaItem.fromUri(r.uri)); prepare(); playWhenReady = true } }
-    DisposableEffect(player) { onDispose { player.release() } }
+    DisposableEffect(player) { PlayerProbe.p = player; onDispose { PlayerProbe.p = null; player.release() } }
     Column(Modifier.fillMaxSize().background(Color(0xFF050A14)).statusBarsPadding().navigationBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             IconBtn(Icons.AutoMirrored.Rounded.ArrowBack, "رجوع", Snow, back)
@@ -222,6 +222,8 @@ fun PlayerScreen(r: Rec, back: () -> Unit) {
         }
     }
 }
+
+object PlayerProbe { @Volatile var p: ExoPlayer? = null }
 
 // ———————————————————— تحويل فيديو إلى صوت ————————————————————
 

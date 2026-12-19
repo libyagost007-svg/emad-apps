@@ -72,7 +72,7 @@ class FlowTest {
             dev.findObject(By.desc("الطابور"))?.click(); Thread.sleep(1500); shot("queue")
             dev.findObject(By.desc("المكتبة"))?.click(); Thread.sleep(2000); shot("library")
             tap("صوت"); Thread.sleep(800); shot("library_audio"); tap("الكل"); Thread.sleep(600)
-            tap(v.title.take(4)); Thread.sleep(3500); shot("player"); dev.pressBack(); Thread.sleep(1000)
+            tap(v.title.take(4)); Thread.sleep(3500); shot("player"); PlayerProbe.p?.let { pl -> ins.runOnMainSync { note("player state=${pl.playbackState} pos=${pl.currentPosition} playing=${pl.isPlaying} err=${pl.playerError?.message} size=${pl.videoSize.width}x${pl.videoSize.height}") } } ?: note("player missing"); dev.pressBack(); Thread.sleep(1000)
 
             // 5) تحويل فيديو موجود إلى MP3 (نفس طريق شاشة التحويل)
             dev.findObject(By.desc("تحويل"))?.click(); Thread.sleep(1200); shot("convert")
@@ -103,14 +103,18 @@ class FlowTest {
             tap("صوت MP3"); waitDone(5); note("bubble: ${Library.items[0].name}")
             BubbleService.stop(c); ins.runOnMainSync { Prefs.saveBubble(false) }
 
-            // 9) المواقع الحقيقية: النتيجة تُسجَّل فقط
-            for ((name, u) in listOf("youtube" to "https://www.youtube.com/watch?v=jNQXAC9IVRw", "youtube-playlist" to "https://www.youtube.com/playlist?list=PLFgquLnL59alCl_2TQvOiD5Vgm1hCaGSI",
+            // 9) المواقع الحقيقية بعد تحديث المحرك: النتيجة تُسجَّل فقط
+            runCatching { Engine.update(c) }.onSuccess { note("update: $it -> ${Engine.version(c)}") }.onFailure { note("update fail: ${it.message?.take(200)}") }
+            for ((name, u) in listOf("youtube" to "https://www.youtube.com/watch?v=jNQXAC9IVRw", "youtube-playlist" to "https://www.youtube.com/playlist?list=PLzMcBGfZo4-kCLWnGmK0jUBmGLaJxvi4j",
                     "tiktok" to "https://www.tiktok.com/@scout2015/video/6718335390845095173", "vimeo" to "https://vimeo.com/76979871")) {
                 val s = System.currentTimeMillis()
                 runCatching { Engine.info(c, u) }.onSuccess { i -> note("REAL $name ok ${System.currentTimeMillis() - s}ms: ${i.title} site=${i.site} q=${i.qualities.map { it.height to it.size }} playlist=${i.playlist} entries=${i.entries.size}") }
                     .onFailure { e -> note("REAL $name fail: ${Engine.friendly(e.message)} | ${e.message?.lines()?.lastOrNull { it.contains("ERROR") }}") }
             }
-            runCatching { Engine.update(c) }.onSuccess { note("update: $it -> ${Engine.version(c)}") }.onFailure { note("update fail: ${it.message?.take(200)}") }
+            val before = Library.items.size
+            Queue.add(c, Job(url = "https://www.tiktok.com/@scout2015/video/6718335390845095173", title = "تيك توك حقيقي", site = "tiktok", kind = Kind.VIDEO))
+            runCatching { until(150000, "تيك توك") { Library.items.size > before || Queue.jobs.any { it.title == "تيك توك حقيقي" && it.state == St.FAILED } } }
+            note("REAL tiktok download: " + (Library.items.firstOrNull()?.takeIf { Library.items.size > before }?.let { "${it.name} ${it.size}B" } ?: Queue.jobs.first { it.title == "تيك توك حقيقي" }.let { "${it.state} ${it.msg}" }))
             launch(); Thread.sleep(2500); shot("end")
         } catch (t: Throwable) { log.append(t.stackTraceToString()); throw t } finally { File(out, "log.txt").writeText(log.toString()) }
     }
