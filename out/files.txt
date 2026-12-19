@@ -1,10 +1,9 @@
 /sdcard/Movies/جالب:
 total 348
--rwxrwx--- 1 u0_a182 media_rw  67153 2026-12-19 05:39 clip (1).mp4
--rwxrwx--- 1 u0_a182 media_rw 276122 2026-12-19 05:38 clip.mp4
+-rwxrwx--- 1 u0_a184 media_rw  67153 2026-12-19 05:54 clip (1).mp4
+-rwxrwx--- 1 u0_a184 media_rw 276122 2026-12-19 05:52 clip.mp4
 
 /sdcard/Music/جالب:
-total 1428
--rwxrwx--- 1 u0_a182 media_rw 483128 2026-12-19 05:41 clip (1).mp3
--rwxrwx--- 1 u0_a182 media_rw 483128 2026-12-19 05:39 clip.mp3
--rwxrwx--- 1 u0_a182 media_rw 483216 2026-12-19 05:40 تحويل تجريبي.mp3
+total 952
+-rwxrwx--- 1 u0_a184 media_rw 483128 2026-12-19 05:53 clip.mp3
+-rwxrwx--- 1 u0_a184 media_rw 483216 2026-12-19 05:54 تحويل تجريبي.mp3
