@@ -94,7 +94,8 @@ final class Rows {
         side.setGravity(Gravity.START);
         h.date = Ui.text(c, "", 12.5f, Ui.DATE, false);
         h.date.setPadding(0, Ui.dp(c, 2), 0, 0);
-        side.addView(h.date);
+        h.date.setSingleLine(true);
+        side.addView(h.date, Ui.lp(Ui.WRAP, Ui.WRAP));
         h.badge = Ui.text(c, "", 10.5f, 0xFFFFFFFF, false);
         h.badge.setGravity(Gravity.CENTER);
         h.badge.setMinWidth(Ui.dp(c, 18));
