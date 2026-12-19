@@ -83,7 +83,7 @@ public class ChatActivity extends Activity {
         super.onResume();
         if (thread >= 0) {
             Notify.cancel(this, thread);
-            Receivers.BG.execute(() -> Sms.markRead(this, thread));
+            Receivers.FAST.execute(() -> Sms.markRead(this, thread));
         }
     }
 
@@ -246,7 +246,7 @@ public class ChatActivity extends Activity {
         if (text.isEmpty()) return;
         input.setText("");
         int sub = Sims.forAddress(this, address);
-        Receivers.BG.execute(() -> {
+        Receivers.FAST.execute(() -> {
             long t = Sms.send(this, address, text, sub);
             if (thread < 0) thread = t;
             ui.post(() -> load(true));
@@ -255,8 +255,15 @@ public class ChatActivity extends Activity {
 
     void load(boolean scroll) {
         if (thread < 0) return;
-        Receivers.BG.execute(() -> {
+        if (items.isEmpty()) show(Sms.messages(this, thread, 60), true); // فوري مثل سامسونق
+        Receivers.FAST.execute(() -> {
             List<Sms.Msg> m = Sms.messages(this, thread);
+            ui.post(() -> show(m, scroll));
+        });
+    }
+
+    private void show(List<Sms.Msg> m, boolean scroll) {
+        {
             List<Object> out = new ArrayList<>();
             Calendar prev = null;
             for (Sms.Msg x : m) {
@@ -266,12 +273,11 @@ public class ChatActivity extends Activity {
                 prev = d;
                 out.add(x);
             }
-            ui.post(() -> {
-                items.clear(); items.addAll(out);
-                adapter.notifyDataSetChanged();
-                if (scroll) list.setSelection(items.size() - 1);
-            });
-        });
+            boolean atBottom = list.getLastVisiblePosition() >= items.size() - 2;
+            items.clear(); items.addAll(out);
+            adapter.notifyDataSetChanged();
+            if (scroll || atBottom) list.setSelection(items.size() - 1);
+        }
     }
 
     private final BaseAdapter adapter = new BaseAdapter() {
@@ -368,7 +374,7 @@ public class ChatActivity extends Activity {
     }
 
     private void resend(Sms.Msg m) {
-        Receivers.BG.execute(() -> {
+        Receivers.FAST.execute(() -> {
             try { getContentResolver().delete(Uri.withAppendedPath(Sms.ALL, "" + m.id), null, null); } catch (Exception ignored) { }
             Sms.send(this, address, m.body, Sims.forAddress(this, address));
             ui.post(() -> load(true));
@@ -394,7 +400,7 @@ public class ChatActivity extends Activity {
             else if (s.equals("ترجمة")) translate(m.body);
             else if (s.equals("إعادة توجيه")) startActivity(new Intent(this, ComposeActivity.class).putExtra("body", m.body));
             else if (s.equals("مشاركة")) startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, m.body), "مشاركة"));
-            else if (s.equals("حذف")) Receivers.BG.execute(() -> { Sms.delete(this, m); ui.post(() -> load(false)); });
+            else if (s.equals("حذف")) Receivers.FAST.execute(() -> { Sms.delete(this, m); ui.post(() -> load(false)); });
         });
     }
 
@@ -485,7 +491,7 @@ public class ChatActivity extends Activity {
                 case "فتح كفقاعة عائمة": bubbleNow(); break;
                 case "حظر الرقم": blockNumber(); break;
                 case "حذف المحادثة":
-                    Ui.dialog(this, "حذف المحادثة؟", null, "حذف", () -> Receivers.BG.execute(() -> { Sms.deleteThread(this, thread); ui.post(this::finish); }), "إلغاء");
+                    Ui.dialog(this, "حذف المحادثة؟", null, "حذف", () -> Receivers.FAST.execute(() -> { Sms.deleteThread(this, thread); ui.post(this::finish); }), "إلغاء");
                     break;
                 default:
                     Lock.auth(this, f.locked ? "إلغاء القفل" : "قفل المحادثة", () -> { db.setFlag(address, "locked", !f.locked); Ui.toast(this, f.locked ? "أُلغي القفل" : "المحادثة مقفلة"); }, null);

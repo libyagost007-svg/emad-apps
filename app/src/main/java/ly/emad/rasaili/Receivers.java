@@ -24,6 +24,8 @@ public final class Receivers {
     private Receivers() { }
 
     static final ExecutorService BG = Executors.newSingleThreadExecutor();
+    /** خيط مستقل لفتح المحادثة والإرسال: لا ينتظر خلف تحميل القائمة والأرصدة. */
+    static final ExecutorService FAST = Executors.newFixedThreadPool(2);
 
     /** معالجة رسالة واردة واحدة (مشتركة بين المستقبل والاختبار). */
     static void handleIncoming(Context c, String address, String body, long date, long sent, int sub) {

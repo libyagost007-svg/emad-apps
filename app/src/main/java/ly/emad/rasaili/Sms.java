@@ -103,6 +103,15 @@ final class Sms {
         return pinned;
     }
 
+    /** آخر limit رسالة فقط (للعرض الفوري عند فتح المحادثة). */
+    static List<Msg> messages(Context c, long thread, int limit) {
+        List<Msg> l = new ArrayList<>();
+        try (Cursor cur = query(c, "thread_id=? AND type IN (1,2,4,5,6)", new String[]{"" + thread}, "date DESC LIMIT " + limit)) {
+            while (cur != null && cur.moveToNext()) l.add(0, msg(cur));
+        } catch (Exception ignored) { }
+        return l;
+    }
+
     static List<Msg> messages(Context c, long thread) {
         List<Msg> l = new ArrayList<>();
         try (Cursor cur = query(c, "thread_id=? AND type IN (1,2,4,5,6)", new String[]{"" + thread}, "date ASC")) {

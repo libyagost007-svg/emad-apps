@@ -60,7 +60,7 @@ adb shell input swipe 300 520 90 520 250; sleep 3
 UI has "See you after Asr" 6 && pass "swipe left goes back to inbox" || fail "swipe left back to inbox"
 UI tap "19564" && sleep 3
 alive "chat opens"
-UI has "نسخ الرمز 482913" && pass "copy-code chip under message" || fail "copy-code chip missing"
+UI has "نسخ الرمز 482913" 2 && pass "chat shows messages within 2 seconds" || fail "copy-code chip missing"
 shot 05-chat-code
 UI tap "desc:رسالة عبر خط التجوال" 6 >/dev/null 2>&1
 adb shell input text "hello%sfrom%stest"; sleep 1
