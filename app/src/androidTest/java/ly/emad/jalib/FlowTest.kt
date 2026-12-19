@@ -72,7 +72,7 @@ class FlowTest {
             dev.findObject(By.desc("الطابور"))?.click(); Thread.sleep(1500); shot("queue")
             dev.findObject(By.desc("المكتبة"))?.click(); Thread.sleep(2000); shot("library")
             tap("صوت"); Thread.sleep(800); shot("library_audio"); tap("الكل"); Thread.sleep(600)
-            tap(v.title.take(4)); Thread.sleep(3500); shot("player"); PlayerProbe.p?.let { pl -> ins.runOnMainSync { note("player state=${pl.playbackState} pos=${pl.currentPosition} playing=${pl.isPlaying} err=${pl.playerError?.message} size=${pl.videoSize.width}x${pl.videoSize.height}") } } ?: note("player missing"); dev.pressBack(); Thread.sleep(1000)
+            tap("مقطع مقصوص"); Thread.sleep(3500); shot("player"); PlayerProbe.p?.let { pl -> ins.runOnMainSync { note("player state=${pl.playbackState} pos=${pl.currentPosition} playing=${pl.isPlaying} err=${pl.playerError?.message} size=${pl.videoSize.width}x${pl.videoSize.height}") } } ?: note("player missing"); dev.pressBack(); Thread.sleep(1000)
 
             // 5) تحويل فيديو موجود إلى MP3 (نفس طريق شاشة التحويل)
             dev.findObject(By.desc("تحويل"))?.click(); Thread.sleep(1200); shot("convert")
