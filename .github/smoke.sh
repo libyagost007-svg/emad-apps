@@ -52,14 +52,16 @@ UI has "نسخ الرمز 482913" && pass "copy-code chip under message" || fail
 shot 05-chat-code
 UI tap "desc:رسالة" 3 >/dev/null 2>&1 || UI tap "رسالة عبر خط التجوال" 3 >/dev/null 2>&1 || UI tap "رسالة" 3 >/dev/null 2>&1
 adb shell input text "hello%sfrom%stest"; sleep 1
-UI tap "desc:إرسال" && sleep 4
+UI tap "desc:إرسال" && sleep 2
+# النظام يطلب تأكيداً عند الإرسال لأرقام قصيرة مثل 19564 (نفس سلوك أي تطبيق رسائل)
+UI tap "Send" 5 >/dev/null 2>&1 || UI tap "إرسال" 3 >/dev/null 2>&1; sleep 4
 adb shell content query --uri content://sms --projection type:body | grep -q "hello from test" && pass "outgoing message saved" || fail "outgoing message not saved"
 shot 06-chat-sent
 alive "after sending"
 home
 
 UI tap "desc:المزيد" && sleep 1 && UI tap "الضبط" && sleep 2
-UI has "ضبط الرسائل" && UI has "خط الإرسال الافتراضي" && pass "settings screen" || fail "settings screen"
+UI has "ضبط الرسائل" && UI has "فئات المحادثة" && pass "settings screen" || fail "settings screen"
 shot 07-settings
 home
 UI tap "desc:المزيد" && sleep 1 && UI tap "ملخص الحسابات" && sleep 3
