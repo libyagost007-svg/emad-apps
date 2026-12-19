@@ -1,14 +1,14 @@
-engine init 1447ms, yt-dlp 2024.09.27
+engine init 4255ms, yt-dlp ؟
 video: clip.mp4 276122B video/mp4 audio=false
 trim box hidden: clip has no duration from the server
 audio: clip.mp3 483128B audio/mpeg
 trim: clip.mp4 67153B dur=4
-player state=3 pos=3147 playing=true err=null size=0x0
+player state=3 pos=1562 playing=true err=null size=640x360
 convert: تحويل تجريبي.mp3 483216B site=local
 bubble: clip.mp3
 update: ALREADY_UP_TO_DATE -> 2026.12.12
 REAL youtube fail: يوتيوب رفض الطلب مؤقتًا. حدّث المحرك من الإعدادات أو جرّب بعد شوي | ERROR: [youtube] jNQXAC9IVRw: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp  for how to manually pass cookies. Also see  https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies  for tips on effectively exporting YouTube cookies
-REAL youtube-playlist ok 3176ms: Django & React - Full Stack Web App Tutorial site=youtube q=[] playlist=true entries=17
-REAL tiktok ok 2280ms: Scramble up ur name & I’ll try to guess it😍❤️ #foryoupage #petsoftikt... site=tiktok q=[(1080, 2953029)] playlist=false entries=0
+REAL youtube-playlist ok 3506ms: Django & React - Full Stack Web App Tutorial site=youtube q=[] playlist=true entries=17
+REAL tiktok ok 2568ms: Scramble up ur name & I’ll try to guess it😍❤️ #foryoupage #petsoftikt... site=tiktok q=[(1080, 2953029)] playlist=false entries=0
 REAL vimeo fail: [vimeo] 76979871: The web client only works when logged-in. Use --cookies, --cookies-from-browser, --username and --password, --netrc-cmd, or --netrc (vimeo) to | ERROR: [vimeo] 76979871: The web client only works when logged-in. Use --cookies, --cookies-from-browser, --username and --password, --netrc-cmd, or --netrc (vimeo) to provide account credentials. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp  for how to manually pass cookies
 REAL tiktok download: Scramble up ur name & I’ll try to guess it😍❤️ #foryoupage #petsoftikt....mp4 1542130B
