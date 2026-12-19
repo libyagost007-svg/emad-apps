@@ -1,0 +1,16 @@
+package ly.emad.nasikh
+
+import android.graphics.Bitmap
+import java.nio.ByteBuffer
+
+object Native {
+    init { System.loadLibrary("nasikh") }
+    /** ثماني إحداثيات بالبكسل ثم درجة الثقة (صفر = لم يُعثر على مستند). */
+    @JvmStatic external fun detect(b: Bitmap): FloatArray
+    @JvmStatic external fun detectLive(buf: ByteBuffer, w: Int, h: Int, stride: Int): FloatArray
+    @JvmStatic external fun outSize(quad: FloatArray, w: Int, h: Int, maxLong: Int, up: Boolean): IntArray
+    @JvmStatic external fun render(src: Bitmap, quad: FloatArray, dst: Bitmap, mode: Int): Boolean
+    @JvmStatic external fun textDir(b: Bitmap): Int
+    @JvmStatic external fun g4(b: Bitmap, path: String): Boolean
+    @JvmStatic external fun pdf(paths: Array<String>, wh: IntArray, out: String, title: String): Boolean
+}

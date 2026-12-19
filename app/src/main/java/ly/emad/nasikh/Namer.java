@@ -1,0 +1,64 @@
+package ly.emad.nasikh;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/** يستخرج اسم الملف من موضوع المستند بعد قراءة نصّه. */
+public final class Namer {
+    private Namer() {}
+
+    private static final Pattern SUBJECT = Pattern.compile("^[^\\p{L}\\p{N}]{0,3}(?:ال)?(?:موضوع|موضوغ|موصوع)\\s*[:/;؛.\\-/]*\\s*(.*)$");
+    private static final Pattern SUBJECT_IN = Pattern.compile("(?:^|\\s)الموضوع\\s*[:/؛]\\s*(.+)$");
+    private static final Pattern ABOUT = Pattern.compile("^[^\\p{L}\\p{N}]{0,3}((?:بشان|بخصوص)\\s+.+)$");
+    private static final Pattern SUBJECT_EN = Pattern.compile("^[^\\p{L}\\p{N}]{0,3}(?:subject|re)\\s*[:\\-]\\s*(.+)$", Pattern.CASE_INSENSITIVE);
+    private static final String[] TYPES = {
+        "كشف حساب", "فاتوره", "ايصال", "عقد", "شهاده", "قرار", "محضر", "تقرير", "تعميم", "منشور", "مذكره", "بطاقه", "رخصه", "جواز سفر",
+        "توكيل", "افاده", "اقرار", "تعهد", "كشف", "استماره", "نموذج", "السيره الذاتيه", "سيره ذاتيه", "اذن", "امر", "تكليف", "اخطار", "انذار",
+        "عرض سعر", "عرض اسعار", "قائمه", "جدول", "وصفه", "خطاب", "طلب", "اشعار", "سند", "ميزانيه", "خطه", "اتفاقيه", "تفويض",
+        "invoice", "receipt", "contract", "certificate", "report", "statement", "curriculum vitae", "resume", "passport", "agreement", "quotation", "purchase order", "memo"};
+    private static final Pattern SKIP = Pattern.compile("^[^\\p{L}\\p{N}]*(?:بسم الله|دوله ليبيا|ليبيا|التاريخ|الموافق|السيد|السيده|الساده|الاخ|السلام عليكم|بعد التحيه|تحيه|الرقم|رقم|الاشاري|الرقم الاشاري|ص\\s*\\.?\\s*ب|هاتف|page|date|tel|صفحه).*", Pattern.CASE_INSENSITIVE);
+
+    static String norm(String s) {
+        return s.replaceAll("[\\u064B-\\u0652\\u0640\\u200E\\u200F\\u202A-\\u202E\\u2066-\\u2069]", "")
+                .replaceAll("[أإآٱ]", "ا").replace('ة', 'ه').replace('ى', 'ي').toLowerCase().trim();
+    }
+
+    static String clean(String s) {
+        String t = s.replaceAll("[\\u0640\\u200E\\u200F\\u202A-\\u202E\\u2066-\\u2069]", "").replaceAll("[\\\\/:*?\"<>|\\r\\n\\t_«»\\[\\]{}~^=+•©®]+", " ").replaceAll("\\s+", " ").trim();
+        t = t.replaceAll("^[\\s.,،؛;:\\-–—'`|!]+|[\\s.,،؛;:\\-–—'`|!]+$", "");
+        if (t.length() > 60) { int k = t.lastIndexOf(' ', 60); t = t.substring(0, k > 20 ? k : 60).trim(); }
+        return t;
+    }
+
+    static int letters(String s) { int n = 0; for (int i = 0; i < s.length(); i++) if (Character.isLetter(s.charAt(i))) n++; return n; }
+    static boolean good(String s) { int l = letters(s); return l >= 4 && l * 10 >= s.replace(" ", "").length() * 6; }
+
+    /** @return الاسم المقترح، أو null إن لم يوجد موضوع واضح. */
+    public static String suggest(List<String> raw, List<Integer> height) {
+        List<String> ls = new ArrayList<>(); List<Integer> hs = new ArrayList<>();
+        for (int i = 0; i < raw.size(); i++) { String t = raw.get(i).trim(); if (t.length() > 1) { ls.add(t); hs.add(i < height.size() ? height.get(i) : 0); } }
+        for (int i = 0; i < ls.size(); i++) {
+            String o = ls.get(i).replaceAll("[\\u064B-\\u0652\\u0640\\u200E\\u200F\\u202A-\\u202E]", "").trim(), n = norm(o);
+            // التطبيع لا يغيّر الطول بعد حذف التشكيل، فمواضع المطابقة صالحة على الأصل
+            for (Pattern p : new Pattern[]{SUBJECT, SUBJECT_IN, ABOUT, SUBJECT_EN}) {
+                Matcher m = p.matcher(n); boolean hit = p == SUBJECT_IN ? m.find() : m.matches(); if (!hit) continue;
+                String v = n.length() == o.length() ? clean(o.substring(m.start(1))) : clean(m.group(1));
+                if (good(v)) return v;
+                if (p == SUBJECT && i + 1 < ls.size() && good(clean(ls.get(i + 1)))) return clean(ls.get(i + 1));
+            }
+        }
+        int top = Math.max(6, ls.size() / 2);
+        for (int i = 0; i < Math.min(ls.size(), top); i++) {
+            String n = norm(ls.get(i)).replaceAll("^[^\\p{L}\\p{N}]+", ""); if (n.split("\\s+").length > 8) continue;
+            for (String t : TYPES) if ((n.equals(t) || n.startsWith(t + " ") || n.startsWith("ال" + t)) && good(clean(ls.get(i)))) return clean(ls.get(i));
+        }
+        int best = -1; double bs = 0, avg = 0; for (int h : hs) avg += h; avg /= Math.max(1, hs.size());
+        for (int i = 0; i < Math.min(ls.size(), top); i++) {
+            String c = clean(ls.get(i)); int w = c.split(" ").length; if (!good(c) || SKIP.matcher(norm(c)).matches() || w > 9 || w < 2) continue;
+            double s = hs.get(i) / Math.max(1, avg) - i * .03; if (s > bs) { bs = s; best = i; }
+        }
+        return best >= 0 ? clean(ls.get(best)) : null;
+    }
+}

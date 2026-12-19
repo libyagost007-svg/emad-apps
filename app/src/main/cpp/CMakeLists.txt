@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.18)
+project(nasikh CXX)
+set(CMAKE_CXX_STANDARD 17)
+add_library(nasikh SHARED scan.cpp jni.cpp)
+target_compile_options(nasikh PRIVATE -O3 -ffast-math -fvisibility=hidden)
+target_link_options(nasikh PRIVATE -Wl,-z,max-page-size=16384 -Wl,--gc-sections)
+target_link_libraries(nasikh jnigraphics)

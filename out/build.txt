@@ -1,0 +1,132 @@
+Downloading https://services.gradle.org/distributions/gradle-8.14.3-bin.zip
+.............10%.............20%.............30%.............40%.............50%.............60%.............70%.............80%.............90%..............100%
+
+Welcome to Gradle 8.14.3!
+
+Here are the highlights of this release:
+ - Java 24 support
+ - GraalVM Native Image toolchain selection
+ - Enhancements to test reporting
+ - Build Authoring improvements
+
+For more details see https://docs.gradle.org/8.14.3/release-notes.html
+
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.3/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+
+> Configure project :app
+Checking the license for package NDK (Side by side) 27.0.12077973 in /usr/local/lib/android/sdk/licenses
+License for package NDK (Side by side) 27.0.12077973 accepted.
+Preparing "Install NDK (Side by side) 27.0.12077973 v.27.0.12077973".
+"Install NDK (Side by side) 27.0.12077973 v.27.0.12077973" ready.
+Installing NDK (Side by side) 27.0.12077973 in /usr/local/lib/android/sdk/ndk/27.0.12077973
+"Install NDK (Side by side) 27.0.12077973 v.27.0.12077973" complete.
+"Install NDK (Side by side) 27.0.12077973 v.27.0.12077973" finished.
+
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preReleaseBuild UP-TO-DATE
+
+> Task :app:configureCMakeRelWithDebInfo[arm64-v8a]
+Checking the license for package CMake 3.22.1 in /usr/local/lib/android/sdk/licenses
+License for package CMake 3.22.1 accepted.
+Preparing "Install CMake 3.22.1 v.3.22.1".
+"Install CMake 3.22.1 v.3.22.1" ready.
+Installing CMake 3.22.1 in /usr/local/lib/android/sdk/cmake/3.22.1
+"Install CMake 3.22.1 v.3.22.1" complete.
+"Install CMake 3.22.1 v.3.22.1" finished.
+
+> Task :app:buildCMakeRelWithDebInfo[arm64-v8a]
+C/C++: ninja: Entering directory `/home/runner/work/Card-buyer-/Card-buyer-/app/.cxx/RelWithDebInfo/3a594t3b/arm64-v8a'
+C/C++: /home/runner/work/Card-buyer-/Card-buyer-/app/src/main/cpp/scan.cpp:91:94: warning: using floating point absolute value function 'fabsf' when argument is of integer type [-Wabsolute-value]
+C/C++:    91 |             int r = (int)lroundf(x * cs[tt] + y * sn[tt]) + R; acc[tt * RB + r] += wt * (1 - fabsf(k) * .12f); }
+C/C++:       |                                                                                              ^
+C/C++: /home/runner/work/Card-buyer-/Card-buyer-/app/src/main/cpp/scan.cpp:91:94: note: use function 'std::abs' instead
+C/C++:    91 |             int r = (int)lroundf(x * cs[tt] + y * sn[tt]) + R; acc[tt * RB + r] += wt * (1 - fabsf(k) * .12f); }
+C/C++:       |                                                                                              ^~~~~
+C/C++:       |                                                                                              std::abs
+C/C++: 1 warning generated.
+
+> Task :app:configureCMakeRelWithDebInfo[armeabi-v7a]
+
+> Task :app:buildCMakeRelWithDebInfo[armeabi-v7a]
+C/C++: ninja: Entering directory `/home/runner/work/Card-buyer-/Card-buyer-/app/.cxx/RelWithDebInfo/3a594t3b/armeabi-v7a'
+C/C++: /home/runner/work/Card-buyer-/Card-buyer-/app/src/main/cpp/scan.cpp:91:94: warning: using floating point absolute value function 'fabsf' when argument is of integer type [-Wabsolute-value]
+C/C++:    91 |             int r = (int)lroundf(x * cs[tt] + y * sn[tt]) + R; acc[tt * RB + r] += wt * (1 - fabsf(k) * .12f); }
+C/C++:       |                                                                                              ^
+C/C++: /home/runner/work/Card-buyer-/Card-buyer-/app/src/main/cpp/scan.cpp:91:94: note: use function 'std::abs' instead
+C/C++:    91 |             int r = (int)lroundf(x * cs[tt] + y * sn[tt]) + R; acc[tt * RB + r] += wt * (1 - fabsf(k) * .12f); }
+C/C++:       |                                                                                              ^~~~~
+C/C++:       |                                                                                              std::abs
+C/C++: 1 warning generated.
+
+> Task :app:mergeReleaseJniLibFolders
+> Task :app:buildKotlinToolingMetadata
+> Task :app:mergeReleaseNativeLibs
+> Task :app:checkReleaseDuplicateClasses
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:checkReleaseAarMetadata
+> Task :app:generateReleaseResValues
+> Task :app:stripReleaseDebugSymbols
+> Task :app:mapReleaseSourceSetPaths
+> Task :app:generateReleaseResources
+> Task :app:extractReleaseNativeSymbolTables
+> Task :app:mergeReleaseNativeDebugMetadata
+> Task :app:createReleaseCompatibleScreenManifests
+> Task :app:extractDeepLinksRelease
+
+> Task :app:processReleaseMainManifest
+/home/runner/work/Card-buyer-/Card-buyer-/app/src/main/AndroidManifest.xml:5:5-87 Warning:
+	uses-permission#android.permission.INTERNET was tagged at AndroidManifest.xml:5 to remove other declarations but no other declaration present
+
+> Task :app:processReleaseManifest
+> Task :app:processReleaseManifestForPackage
+> Task :app:javaPreCompileRelease
+> Task :app:mergeReleaseResources
+> Task :app:mergeReleaseArtProfile
+> Task :app:packageReleaseResources
+> Task :app:extractProguardFiles
+> Task :app:mergeReleaseStartupProfile
+> Task :app:mergeReleaseShaders
+> Task :app:compileReleaseShaders NO-SOURCE
+> Task :app:generateReleaseAssets UP-TO-DATE
+> Task :app:parseReleaseLocalResources
+> Task :app:mergeReleaseAssets
+> Task :app:compressReleaseAssets
+> Task :app:extractReleaseVersionControlInfo
+> Task :app:collectReleaseDependencies
+> Task :app:processReleaseResources
+> Task :app:sdkReleaseDependencyData
+> Task :app:convertLinkedResourcesToProtoRelease
+> Task :app:validateSigningRelease
+> Task :app:writeReleaseAppMetadata
+> Task :app:writeReleaseSigningConfigVersions
+> Task :app:compileReleaseKotlin
+w: file:///home/runner/work/Card-buyer-/Card-buyer-/app/src/main/java/ly/emad/nasikh/DocScreens.kt:144:36 'val Icons.Rounded.RotateRight: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.RotateRight.
+w: file:///home/runner/work/Card-buyer-/Card-buyer-/app/src/main/java/ly/emad/nasikh/Home.kt:75:49 'val Icons.Rounded.ArrowForward: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.ArrowForward.
+
+> Task :app:compileReleaseJavaWithJavac
+> Task :app:mergeReleaseGeneratedProguardFiles
+> Task :app:processReleaseJavaRes
+> Task :app:expandReleaseArtProfileWildcards
+> Task :app:mergeReleaseJavaResource
+> Task :app:minifyReleaseWithR8
+> Task :app:compileReleaseArtProfile
+> Task :app:shrinkReleaseRes
+> Task :app:convertShrunkResourcesToBinaryRelease
+> Task :app:optimizeReleaseResources
+> Task :app:packageRelease
+> Task :app:createReleaseApkListingFileRedirect
+> Task :app:assembleRelease
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1797649935136.json
+
+[Incubating] Problems report is available at: file:///home/runner/work/Card-buyer-/Card-buyer-/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.14.3/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 5m 41s
+51 actionable tasks: 51 executed
+-rw-r--r-- 1 runner runner 21204232 Dec 19 03:17 /tmp/Nasikh-1.1.apk

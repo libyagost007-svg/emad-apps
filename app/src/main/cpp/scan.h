@@ -1,0 +1,17 @@
+// محرّك «ناسخ»: كشف المستند وتسويته وتنقيته وكتابة PDF. بلا مكتبات خارجية.
+#pragma once
+#include <cstdint>
+#include <string>
+#include <vector>
+struct P2 { float x, y; };
+struct Quad { P2 p[4]; };           // أعلى يسار، أعلى يمين، أسفل يمين، أسفل يسار (بالبكسل)
+enum Mode { COLOR = 0, GRAY = 1, BW = 2, RAW = 3 };
+// img: RGBA
+float sc_detect(const uint8_t* img, int w, int h, int stride, Quad& out, bool refine);
+void sc_outsize(const Quad& q, int w, int h, int maxLong, bool allowUp, int& ow, int& oh);
+void sc_warp(const uint8_t* img, int w, int h, int stride, const Quad& q, uint8_t* out, int ow, int oh, int ostride);
+void sc_enhance(uint8_t* img, int w, int h, int stride, int mode);
+int sc_textdir(const uint8_t* img, int w, int h, int stride); // 0 أفقي، 1 عمودي
+bool sc_g4(const uint8_t* img, int w, int h, int stride, const char* path);
+struct Page { char kind; std::string path; int w, h; };
+bool sc_pdf(const std::vector<Page>& pages, const char* out, const std::u16string& title);

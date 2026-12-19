@@ -1,0 +1,103 @@
+package ly.emad.nasikh
+
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.*
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+sealed interface Scr {
+    data object Home : Scr
+    data object Library : Scr
+    data class Cam(val doc: Doc, val replace: PageItem? = null) : Scr
+    data class Docu(val doc: Doc, val fresh: Boolean) : Scr
+    data class View(val doc: Doc, val start: PageItem) : Scr
+}
+
+object Nav {
+    val stack = mutableStateListOf<Scr>(Scr.Home)
+    var back by mutableStateOf(false)
+    var note by mutableStateOf<Pair<String, Boolean>?>(null)
+    fun go(s: Scr) { back = false; stack.add(s) }
+    fun swap(s: Scr) { back = false; stack[stack.lastIndex] = s }
+    fun pop() { back = true; if (stack.size > 1) stack.removeAt(stack.lastIndex) }
+    fun home() { back = true; while (stack.size > 1) stack.removeAt(stack.lastIndex) }
+    fun say(t: String, bad: Boolean = false) { note = t to bad }
+}
+
+/** حفظ ومشاركة، بنفس السلوك من المكتبة ومن شاشة المستند. */
+class Actions(val save: (Doc) -> Unit, val share: (Doc) -> Unit, val working: String?)
+
+@Composable fun rememberActions(): Actions {
+    val c = LocalContext.current; var working by remember { mutableStateOf<String?>(null) }; var pending by remember { mutableStateOf<Doc?>(null) }
+    val scope = Engine.scope
+    fun run(tag: String, f: suspend () -> Unit) { if (working != null) return; working = tag; scope.launchSafe({ working = null }) { f() } }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { u: Uri? -> val d = pending; pending = null; if (u != null && d != null) run("save" + d.id) { Engine.copyTo(d, u); Nav.say("انحفظ الملف") } }
+    return Actions(
+        save = { d -> if (Build.VERSION.SDK_INT >= 29) run("save" + d.id) { Engine.download(d); Nav.say("انحفظ في التنزيلات، مجلد «ناسخ»") } else { pending = d; pick.launch(Namer.clean(d.shownTitle) + ".pdf") } },
+        share = { d -> run("share" + d.id) { c.startActivity(Engine.shareIntent(d)) } }, working = working)
+}
+
+fun CoroutineScope.launchSafe(end: () -> Unit, f: suspend () -> Unit) = launch {
+    try { f() } catch (e: CancellationException) { throw e } catch (e: Throwable) { android.util.Log.e("nasikh", "action", e); Nav.say(e.message?.takeIf { m -> m.any { it in 'ء'..'ي' } } ?: "ما كملتش العملية، عاود المحاولة", true) } finally { end() }
+}
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(b: Bundle?) {
+        super.onCreate(b)
+        enableEdgeToEdge(SystemBarStyle.dark(0), SystemBarStyle.dark(0))
+        val firstRun = !started; started = true
+        Engine.init(this); Store.init(this); Sound.warm(); if (firstRun) Engine.resume()
+        setContent { AppTheme { Root() } }
+    }
+    companion object { private var started = false }
+}
+
+@Composable fun Root() {
+    val top = Nav.stack.last()
+    BackHandler(Nav.stack.size > 1) { if (top is Scr.Cam && top.doc.pages.isEmpty()) { Nav.pop(); Store.delete(top.doc) } else Nav.pop() }
+    Box(Modifier.fillMaxSize().background(Night)) {
+        AnimatedContent(top, transitionSpec = {
+            if (Nav.back) (fadeIn(tween(260)) + scaleIn(tween(320), 1.06f)) togetherWith (fadeOut(tween(200)) + slideOutVertically(tween(300)) { it / 6 })
+            else (fadeIn(tween(260)) + slideInVertically(spring(.82f, 320f)) { it / 5 }) togetherWith (fadeOut(tween(220)) + scaleOut(tween(320), .94f))
+        }, label = "nav") { s ->
+            when (s) {
+                is Scr.Home -> HomeScreen()
+                is Scr.Library -> LibraryScreen()
+                is Scr.Cam -> CameraScreen(s.doc, s.replace)
+                is Scr.Docu -> DocScreen(s.doc, s.fresh)
+                is Scr.View -> ViewScreen(s.doc, s.start)
+            }
+        }
+        val n = Nav.note; var last by remember { mutableStateOf("" to false) }; if (n != null) last = n
+        LaunchedEffect(n) { if (n != null) { delay(2600); Nav.note = null } }
+        AnimatedVisibility(n != null, Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 8.dp, start = 24.dp, end = 24.dp), enter = slideInVertically(spring(.6f, 420f)) { -it * 2 } + fadeIn(), exit = slideOutVertically { -it * 2 } + fadeOut()) {
+            Text(last.first, Modifier.clip(RoundedCornerShape(16.dp)).background(if (last.second) Alarm else Paper).padding(horizontal = 20.dp, vertical = 13.dp), color = Night, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        }
+    }
+}

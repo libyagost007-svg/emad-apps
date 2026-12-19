@@ -1,0 +1,2 @@
+-keep class com.googlecode.** { *; }
+-keep class ly.emad.nasikh.Native { *; }

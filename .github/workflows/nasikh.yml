@@ -1,0 +1,48 @@
+name: Build Nasikh APK
+on:
+  push: { branches: [scanner] }
+permissions: { contents: write }
+concurrency: { group: nasikh, cancel-in-progress: true }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - name: Signing key
+        env: { K: "${{ secrets.SIGNING_KEYSTORE }}" }
+        run: echo "$K" | base64 -d > app/app.keystore
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Free disk
+        run: chmod +x gradlew ci.sh; rm -rf out; mkdir -p out; sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/share/swift /usr/local/share/boost; df -h /
+      - name: Build phone APK
+        if: contains(github.event.head_commit.message, '[apk]')
+        run: |
+          set -o pipefail; ./gradlew --no-daemon assembleRelease 2>&1 | tee out/build.txt
+          V=$(grep -oP 'versionName "\K[^"]+' app/build.gradle); echo "V=$V" >> "$GITHUB_ENV"
+          cp app/build/outputs/apk/release/app-release.apk "/tmp/Nasikh-$V.apk"; ls -la /tmp/*.apk >> out/build.txt
+          $ANDROID_HOME/build-tools/*/aapt dump permissions "/tmp/Nasikh-$V.apk" | sort -u >> out/build.txt || true
+      - name: Publish release
+        if: contains(github.event.head_commit.message, '[apk]')
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release delete "nasikh-v$V" -y --cleanup-tag || true
+          gh release create "nasikh-v$V" "/tmp/Nasikh-$V.apk" --target scanner --title "ناسخ $V" --notes "ملف التثبيت: Nasikh-$V.apk" --latest=false
+      - name: Build emulator APKs
+        run: set -o pipefail; rm -rf app/build app/.cxx; ./gradlew --no-daemon -Pemu assembleRelease assembleDebug assembleDebugAndroidTest 2>&1 | tee out/build2.txt
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with: { api-level: 34, arch: x86_64, target: google_apis, profile: pixel_6, cores: 2, emulator-boot-timeout: 400, disk-size: 4096M, ram-size: 4096M, disable-animations: false, emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back virtualscene", script: ./ci.sh }
+      - name: Keep results on this branch
+        if: always()
+        run: |
+          grep -E "^e: |error:|FAILED|What went wrong" -A3 out/build*.txt > out/errors.txt || true; tail -c 60000 out/build.txt > t && mv t out/build.txt
+          which mogrify || sudo apt-get install -y imagemagick > /dev/null
+          find out -name '*.png' -exec mogrify -format jpg -quality 82 {} +; find out -name '*.png' -delete
+          git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
+          git add -f out; git commit -qm "نتائج البناء والاختبار"; git push -q origin HEAD:scanner
