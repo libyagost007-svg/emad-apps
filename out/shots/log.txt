@@ -1,10 +1,16 @@
-engine init 2576ms, yt-dlp ؟
+engine init 1554ms, yt-dlp ؟
 video: clip.mp4 276122B video/mp4 audio=false
-java.lang.AssertionError: لم يظهر: قص المقطع
+trim box hidden: clip has no duration from the server
+audio: clip.mp3 483148B audio/mpeg
+java.lang.AssertionError: لم يكتمل التحميل رقم 3
+مقطع مقصوص FAILED ffmpeg exited with code 183
+clip DONE 
+clip DONE 
 	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.jalib.FlowTest.tap(FlowTest.kt:30)
-	at ly.emad.jalib.FlowTest.tap$default(FlowTest.kt:30)
-	at ly.emad.jalib.FlowTest.flow(FlowTest.kt:62)
+	at ly.emad.jalib.FlowTest.until(FlowTest.kt:31)
+	at ly.emad.jalib.FlowTest.waitDone(FlowTest.kt:40)
+	at ly.emad.jalib.FlowTest.waitDone$default(FlowTest.kt:40)
+	at ly.emad.jalib.FlowTest.flow(FlowTest.kt:68)
 	at java.lang.reflect.Method.invoke(Native Method)
 	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
 	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)

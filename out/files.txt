@@ -1,3 +1,7 @@
-ls: /sdcard/Music/جالب: No such file or directory
+/sdcard/Movies/جالب:
 total 276
--rwxrwx--- 1 u0_a191 media_rw 276122 2026-12-19 04:27 clip.mp4
+-rwxrwx--- 1 u0_a187 media_rw 276122 2026-12-19 05:26 clip.mp4
+
+/sdcard/Music/جالب:
+total 476
+-rwxrwx--- 1 u0_a187 media_rw 483148 2026-12-19 05:26 clip.mp3
