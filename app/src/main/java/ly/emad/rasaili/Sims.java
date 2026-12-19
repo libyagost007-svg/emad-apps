@@ -1,0 +1,68 @@
+package ly.emad.rasaili;
+
+import android.Manifest;
+import android.content.Context;
+import android.content.pm.PackageManager;
+import android.telephony.SubscriptionInfo;
+import android.telephony.SubscriptionManager;
+import android.telephony.TelephonyManager;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** الخطوط. الخط الافتراضي للإرسال هو خط التجوال. */
+final class Sims {
+    private Sims() { }
+
+    static final class Line { int id; String name; boolean roaming; int slot; }
+
+    static boolean can(Context c) {
+        return c.checkSelfPermission(Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    static List<Line> lines(Context c) {
+        List<Line> out = new ArrayList<>();
+        if (!can(c)) return out;
+        try {
+            SubscriptionManager sm = c.getSystemService(SubscriptionManager.class);
+            List<SubscriptionInfo> l = sm.getActiveSubscriptionInfoList();
+            if (l == null) return out;
+            TelephonyManager tm = c.getSystemService(TelephonyManager.class);
+            for (SubscriptionInfo i : l) {
+                Line x = new Line();
+                x.id = i.getSubscriptionId();
+                x.slot = i.getSimSlotIndex();
+                CharSequence dn = i.getDisplayName();
+                x.name = dn != null && dn.length() > 0 ? dn.toString() : (i.getCarrierName() != null ? i.getCarrierName().toString() : "خط " + (x.slot + 1));
+                try { x.roaming = tm.createForSubscriptionId(x.id).isNetworkRoaming(); } catch (Exception ignored) { }
+                out.add(x);
+            }
+        } catch (Exception ignored) { }
+        return out;
+    }
+
+    /** خط التجوال: المختار في الضبط، وإلا الخط الذي في وضع تجوال الآن، وإلا خط الرسائل الافتراضي. */
+    static int roamingLine(Context c) {
+        List<Line> l = lines(c);
+        int chosen = Prefs.get(c).getInt("roam_sub", -1);
+        for (Line x : l) if (x.id == chosen) return chosen;
+        for (Line x : l) if (x.roaming) return x.id;
+        int def = SubscriptionManager.getDefaultSmsSubscriptionId();
+        if (def != SubscriptionManager.INVALID_SUBSCRIPTION_ID) return def;
+        return l.isEmpty() ? -1 : l.get(0).id;
+    }
+
+    /** خط الإرسال لهذا الرقم: المخصص للمحادثة، وإلا خط التجوال. */
+    static int forAddress(Context c, String address) {
+        int s = Db.get(c).flags(address).sub;
+        if (s >= 0) for (Line x : lines(c)) if (x.id == s) return s;
+        return roamingLine(c);
+    }
+
+    static String name(Context c, int subId) {
+        for (Line x : lines(c)) if (x.id == subId) return x.name;
+        return "الخط الافتراضي";
+    }
+
+    static boolean isRoamLine(Context c, int subId) { return subId >= 0 && subId == roamingLine(c); }
+}

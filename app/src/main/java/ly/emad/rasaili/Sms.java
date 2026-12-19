@@ -1,0 +1,226 @@
+package ly.emad.rasaili;
+
+import android.app.PendingIntent;
+import android.app.role.RoleManager;
+import android.content.ContentValues;
+import android.content.Context;
+import android.content.Intent;
+import android.database.Cursor;
+import android.net.Uri;
+import android.os.Build;
+import android.provider.Telephony;
+import android.telephony.SmsManager;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/** قراءة الرسائل وكتابتها وإرسالها من مخزن رسائل أندرويد. */
+final class Sms {
+    private Sms() { }
+
+    static final Uri ALL = Telephony.Sms.CONTENT_URI;
+    static final int INBOX = 1, SENT = 2, OUTBOX = 4, FAILED = 5, QUEUED = 6;
+
+    static final class Msg {
+        long id, thread, date; String address, body; int type, sub, status; boolean read;
+        boolean incoming() { return type == INBOX; }
+    }
+
+    static final class Thread {
+        long id, date; String address, name, snippet; int unread, category, lastType; boolean known;
+        Db.Flags flags;
+    }
+
+    static boolean isDefault(Context c) {
+        if (Build.VERSION.SDK_INT >= 29) {
+            RoleManager rm = c.getSystemService(RoleManager.class);
+            return rm != null && rm.isRoleHeld(RoleManager.ROLE_SMS);
+        }
+        return c.getPackageName().equals(Telephony.Sms.getDefaultSmsPackage(c));
+    }
+
+    static boolean canRead(Context c) {
+        return c.checkSelfPermission(android.Manifest.permission.READ_SMS) == android.content.pm.PackageManager.PERMISSION_GRANTED;
+    }
+
+    private static final String[] COLS = {"_id", "thread_id", "address", "body", "date", "type", "read", "sub_id", "status"};
+
+    private static Msg msg(Cursor c) {
+        Msg m = new Msg();
+        m.id = c.getLong(0); m.thread = c.getLong(1); m.address = c.getString(2); m.body = c.getString(3);
+        m.date = c.getLong(4); m.type = c.getInt(5); m.read = c.getInt(6) == 1;
+        m.sub = c.isNull(7) ? -1 : c.getInt(7); m.status = c.isNull(8) ? -1 : c.getInt(8);
+        if (m.body == null) m.body = "";
+        return m;
+    }
+
+    private static Cursor query(Context c, String sel, String[] args, String order) {
+        try {
+            return c.getContentResolver().query(ALL, COLS, sel, args, order);
+        } catch (Exception e) {
+            // بعض الأجهزة لا تعرف عمود sub_id
+            String[] cols = {"_id", "thread_id", "address", "body", "date", "type", "read", "-1 AS sub_id", "status"};
+            try { return c.getContentResolver().query(ALL, cols, sel, args, order); } catch (Exception e2) { return null; }
+        }
+    }
+
+    /** كل المحادثات، الأحدث أولاً. */
+    static List<Thread> threads(Context c) {
+        Map<Long, Thread> map = new LinkedHashMap<>();
+        if (!canRead(c)) return new ArrayList<>();
+        Map<String, Db.Flags> flags = Db.get(c).allFlags();
+        try (Cursor cur = query(c, "type IN (1,2,4,5,6)", null, "date DESC")) {
+            while (cur != null && cur.moveToNext()) {
+                long tid = cur.getLong(1);
+                Thread t = map.get(tid);
+                boolean unread = cur.getInt(5) == INBOX && cur.getInt(6) == 0;
+                if (t == null) {
+                    t = new Thread();
+                    t.id = tid; t.address = cur.getString(2); t.snippet = cur.getString(3); t.date = cur.getLong(4);
+                    t.lastType = cur.getInt(5);
+                    if (t.address == null) t.address = "";
+                    if (t.snippet == null) t.snippet = "";
+                    map.put(tid, t);
+                }
+                if (unread) t.unread++;
+            }
+        }
+        List<Thread> out = new ArrayList<>(map.values());
+        for (Thread t : out) {
+            String n = Contacts.name(c, t.address);
+            t.known = n != null;
+            t.name = n != null ? n : t.address;
+            t.category = Parse.category(t.address, t.snippet, t.known);
+            Db.Flags f = flags.get(Db.key(t.address));
+            t.flags = f != null ? f : new Db.Flags();
+        }
+        // المثبتة أولاً
+        List<Thread> pinned = new ArrayList<>(), rest = new ArrayList<>();
+        for (Thread t : out) (t.flags.pinned ? pinned : rest).add(t);
+        pinned.addAll(rest);
+        return pinned;
+    }
+
+    static List<Msg> messages(Context c, long thread) {
+        List<Msg> l = new ArrayList<>();
+        try (Cursor cur = query(c, "thread_id=? AND type IN (1,2,4,5,6)", new String[]{"" + thread}, "date ASC")) {
+            while (cur != null && cur.moveToNext()) l.add(msg(cur));
+        }
+        return l;
+    }
+
+    /** رسائل لبحث أو ملخص: كل الرسائل الواردة (أو الكل). */
+    static List<Msg> all(Context c, boolean inboxOnly) {
+        List<Msg> l = new ArrayList<>();
+        try (Cursor cur = query(c, inboxOnly ? "type=1" : "type IN (1,2,4,5,6)", null, "date DESC")) {
+            while (cur != null && cur.moveToNext()) l.add(msg(cur));
+        }
+        return l;
+    }
+
+    static long threadId(Context c, String address) {
+        try { return Telephony.Threads.getOrCreateThreadId(c, address); } catch (Exception e) { return -1; }
+    }
+
+    static long threadOf(Context c, Uri msg) {
+        if (msg == null) return -1;
+        try (Cursor cur = c.getContentResolver().query(msg, new String[]{"thread_id"}, null, null, null)) {
+            if (cur != null && cur.moveToFirst()) return cur.getLong(0);
+        } catch (Exception ignored) { }
+        return -1;
+    }
+
+    static Uri insertIncoming(Context c, String address, String body, long date, long sent, int sub, boolean read) {
+        ContentValues v = new ContentValues();
+        v.put("address", address); v.put("body", body); v.put("date", date); v.put("date_sent", sent);
+        v.put("read", read ? 1 : 0); v.put("seen", read ? 1 : 0); v.put("type", INBOX);
+        if (sub >= 0) v.put("sub_id", sub);
+        try { return c.getContentResolver().insert(Telephony.Sms.Inbox.CONTENT_URI, v); }
+        catch (Exception e) { v.remove("sub_id"); try { return c.getContentResolver().insert(Telephony.Sms.Inbox.CONTENT_URI, v); } catch (Exception e2) { return null; } }
+    }
+
+    static void markRead(Context c, long thread) {
+        ContentValues v = new ContentValues(); v.put("read", 1); v.put("seen", 1);
+        try { c.getContentResolver().update(ALL, v, "thread_id=? AND read=0", new String[]{"" + thread}); } catch (Exception ignored) { }
+    }
+
+    static void markAllRead(Context c) {
+        ContentValues v = new ContentValues(); v.put("read", 1); v.put("seen", 1);
+        try { c.getContentResolver().update(ALL, v, "read=0", null); } catch (Exception ignored) { }
+    }
+
+    /** إرسال رسالة نصية من خط معيّن، وتسجيلها في المرسلة. يرجع رقم المحادثة. */
+    static long send(Context c, String address, String body, int sub) {
+        ContentValues v = new ContentValues();
+        v.put("address", address); v.put("body", body); v.put("date", System.currentTimeMillis());
+        v.put("read", 1); v.put("seen", 1); v.put("type", OUTBOX);
+        if (sub >= 0) v.put("sub_id", sub);
+        Uri uri = null;
+        try { uri = c.getContentResolver().insert(Telephony.Sms.Sent.CONTENT_URI, v); } catch (Exception ignored) { }
+        if (uri == null) {
+            v.remove("sub_id");
+            try { uri = c.getContentResolver().insert(ALL, v); } catch (Exception ignored) { }
+        }
+        if (uri != null) {
+            ContentValues t = new ContentValues(); t.put("type", OUTBOX);
+            try { c.getContentResolver().update(uri, t, null, null); } catch (Exception ignored) { }
+        }
+        try {
+            SmsManager sm;
+            if (Build.VERSION.SDK_INT >= 31) {
+                sm = c.getSystemService(SmsManager.class);
+                if (sub >= 0) sm = sm.createForSubscriptionId(sub);
+            } else {
+                sm = sub >= 0 ? SmsManager.getSmsManagerForSubscriptionId(sub) : SmsManager.getDefault();
+            }
+            ArrayList<String> parts = sm.divideMessage(body);
+            ArrayList<PendingIntent> sentPi = new ArrayList<>();
+            for (int i = 0; i < parts.size(); i++) {
+                Intent si = new Intent(c, Receivers.Sent.class).setAction("ly.emad.rasaili.SENT")
+                        .setData(uri != null ? uri : Uri.parse("rasaili://nouri/" + System.nanoTime()))
+                        .putExtra("part", i).putExtra("parts", parts.size()).putExtra("address", address);
+                sentPi.add(PendingIntent.getBroadcast(c, (int) (System.nanoTime() & 0xffffff) + i, si,
+                        PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE));
+            }
+            if (parts.size() == 1) sm.sendTextMessage(address, null, body, sentPi.get(0), null);
+            else sm.sendMultipartTextMessage(address, null, parts, sentPi, null);
+        } catch (Exception e) {
+            if (uri != null) setType(c, uri, FAILED);
+        }
+        long tid = threadOf(c, uri);
+        return tid >= 0 ? tid : threadId(c, address);
+    }
+
+    static void setType(Context c, Uri uri, int type) {
+        ContentValues v = new ContentValues(); v.put("type", type);
+        try { c.getContentResolver().update(uri, v, null, null); } catch (Exception ignored) { }
+    }
+
+    /** حذف رسالة (إلى سلة المحذوفات إن كانت مفعلة). */
+    static void delete(Context c, Msg m) {
+        if (Prefs.on(c, Prefs.TRASH, true)) Db.get(c).trash(m.address, m.body, m.date, m.type, m.sub);
+        try { c.getContentResolver().delete(Uri.withAppendedPath(ALL, "" + m.id), null, null); } catch (Exception ignored) { }
+    }
+
+    static void deleteThread(Context c, long thread) {
+        if (Prefs.on(c, Prefs.TRASH, true)) for (Msg m : messages(c, thread)) Db.get(c).trash(m.address, m.body, m.date, m.type, m.sub);
+        try { c.getContentResolver().delete(ALL, "thread_id=?", new String[]{"" + thread}); } catch (Exception ignored) { }
+    }
+
+    /** إرجاع رسالة من السلة. */
+    static void restore(Context c, String address, String body, long date, int type, int sub) {
+        ContentValues v = new ContentValues();
+        v.put("address", address); v.put("body", body); v.put("date", date); v.put("type", type); v.put("read", 1); v.put("seen", 1);
+        if (sub >= 0) v.put("sub_id", sub);
+        try { c.getContentResolver().insert(ALL, v); } catch (Exception e) { v.remove("sub_id"); try { c.getContentResolver().insert(ALL, v); } catch (Exception ignored) { } }
+    }
+
+    static boolean exists(Context c, String address, long date, String body) {
+        try (Cursor cur = c.getContentResolver().query(ALL, new String[]{"_id"}, "address=? AND date=? AND body=?",
+                new String[]{address, "" + date, body}, null)) {
+            return cur != null && cur.moveToFirst();
+        } catch (Exception e) { return false; }
+    }
+}

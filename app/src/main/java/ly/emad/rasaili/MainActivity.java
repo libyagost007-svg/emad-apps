@@ -1,0 +1,613 @@
+package ly.emad.rasaili;
+
+import android.Manifest;
+import android.app.Activity;
+import android.app.role.RoleManager;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.provider.Settings;
+import android.provider.Telephony;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.AbsListView;
+import android.widget.BaseAdapter;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
+import android.widget.LinearLayout;
+import android.widget.ListView;
+import android.widget.TextView;
+
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/** قائمة المحادثات: نفس شاشة رسائل سامسونق (عنوان كبير يطوى، تبويبات، صفوف، زر محادثة جديدة). */
+public class MainActivity extends Activity {
+    static final String REFRESH = "ly.emad.rasaili.REFRESH";
+    private static final int REQ_ROLE = 1, REQ_PERMS = 2;
+
+    private ListView list;
+    private LinearLayout header, overlay, headerTabs, overlayTabs, extras;
+    private View titleBlock;
+    private TextView bigTitle, smallTitle, pill;
+    private Icons up;
+    private final List<Sms.Thread> all = new ArrayList<>();
+    private final List<Sms.Thread> shown = new ArrayList<>();
+    private String tab = "inbox";
+    private boolean unreadOnly;
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    private final BroadcastReceiver refresh = new BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent i) { load(); }
+    };
+
+    @Override protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        Ui.init(this);
+        Ui.window(this, Ui.BG);
+        Notify.channels(this);
+        Services.Maint.schedule(this);
+        build();
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(refresh, new IntentFilter(REFRESH), Context.RECEIVER_NOT_EXPORTED);
+        else registerReceiver(refresh, new IntentFilter(REFRESH));
+        setup();
+    }
+
+    @Override protected void onDestroy() { super.onDestroy(); try { unregisterReceiver(refresh); } catch (Exception ignored) { } }
+
+    @Override protected void onResume() { super.onResume(); Contacts.clear(); load(); }
+
+    @Override protected void onStop() { super.onStop(); if (!isChangingConfigurations()) Lock.unlocked.clear(); }
+
+    // ---------------- البناء ----------------
+    private void build() {
+        FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(Ui.BG);
+        root.setFitsSystemWindows(true);
+
+        list = new ListView(this);
+        list.setDivider(null);
+        list.setSelector(new android.graphics.drawable.ColorDrawable(0));
+        list.setVerticalScrollBarEnabled(true);
+        list.setClipToPadding(false);
+        list.setPadding(0, 0, 0, Ui.dp(this, 90));
+
+        header = Ui.col(this);
+        int screenH = (int) (getResources().getDisplayMetrics().heightPixels / getResources().getDisplayMetrics().density);
+        LinearLayout tb = Ui.col(this);
+        tb.setGravity(Gravity.CENTER);
+        bigTitle = Ui.text(this, "الرسائل", 34, Ui.TEXT, false);
+        bigTitle.setGravity(Gravity.CENTER);
+        bigTitle.setPadding(Ui.dp(this, 24), 0, Ui.dp(this, 24), 0);
+        tb.addView(bigTitle, Ui.lp(Ui.MATCH, Ui.WRAP));
+        pill = Ui.text(this, "عرض", 14, Ui.PILL_TEXT, false);
+        pill.setGravity(Gravity.CENTER);
+        pill.setBackground(Ui.round(Ui.PILL, Ui.dp(this, 16)));
+        pill.setPadding(Ui.dp(this, 24), Ui.dp(this, 5), Ui.dp(this, 24), Ui.dp(this, 5));
+        Ui.ripple(pill, true);
+        pill.setOnClickListener(v -> { unreadOnly = !unreadOnly; pill.setText(unreadOnly ? "الكل" : "عرض"); filter(); });
+        LinearLayout.LayoutParams pp = Ui.lp(Ui.WRAP, Ui.WRAP);
+        pp.topMargin = Ui.dp(this, 12);
+        tb.addView(pill, pp);
+        tb.setPadding(0, Ui.dp(this, 40), 0, Ui.dp(this, 40));
+        titleBlock = tb;
+        header.addView(tb, Ui.lp(Ui.MATCH, Ui.dp(this, Math.max(230, (int) (screenH * 0.36f)))));
+
+        header.addView(toolbar(false), Ui.lp(Ui.MATCH, Ui.dp(this, 56)));
+        headerTabs = tabsRow();
+        header.addView(headerTabs);
+        extras = Ui.col(this);
+        header.addView(extras);
+        list.addHeaderView(header, null, false);
+        list.setAdapter(adapter);
+        list.setOnItemClickListener((p, v, pos, id) -> {
+            int i = pos - list.getHeaderViewsCount();
+            if (i >= 0 && i < shown.size()) open(shown.get(i));
+        });
+        list.setOnItemLongClickListener((p, v, pos, id) -> {
+            int i = pos - list.getHeaderViewsCount();
+            if (i >= 0 && i < shown.size()) threadMenu(v, shown.get(i));
+            return true;
+        });
+        list.setOnScrollListener(new AbsListView.OnScrollListener() {
+            @Override public void onScrollStateChanged(AbsListView v, int s) { }
+            @Override public void onScroll(AbsListView v, int first, int count, int total) { onScrolled(first); }
+        });
+        root.addView(list);
+
+        overlay = Ui.col(this);
+        overlay.setBackgroundColor(Ui.BG);
+        overlay.addView(toolbar(true), Ui.lp(Ui.MATCH, Ui.dp(this, 56)));
+        overlayTabs = tabsRow();
+        overlay.addView(overlayTabs);
+        overlay.setAlpha(0f);
+        overlay.setVisibility(View.INVISIBLE);
+        root.addView(overlay, new FrameLayout.LayoutParams(Ui.MATCH, Ui.WRAP, Gravity.TOP));
+
+        // زر محادثة جديدة: دائرة بيضاء أسفل اليسار
+        Icons fab = new Icons(this, Icons.NEW_CHAT, Ui.ICON);
+        fab.setContentDescription("محادثة جديدة");
+        int f = Ui.dp(this, 15);
+        fab.setPadding(f, f, f, f);
+        fab.setBackground(Ui.oval(Ui.dark ? 0xFF2A2A2C : 0xFFFFFFFF));
+        fab.setElevation(Ui.dp(this, 5));
+        Ui.ripple(fab, false);
+        fab.setOnClickListener(v -> startActivity(new Intent(this, ComposeActivity.class)));
+        FrameLayout.LayoutParams fp = new FrameLayout.LayoutParams(Ui.dp(this, 56), Ui.dp(this, 56), Gravity.BOTTOM | Gravity.LEFT);
+        fp.setMargins(Ui.dp(this, 18), 0, 0, Ui.dp(this, 26));
+        root.addView(fab, fp);
+
+        up = new Icons(this, Icons.UP, Ui.ICON);
+        up.setContentDescription("إلى الأعلى");
+        int u = Ui.dp(this, 9);
+        up.setPadding(u, u, u, u);
+        up.setBackground(Ui.oval(Ui.dark ? 0xFF2A2A2C : 0xFFFFFFFF));
+        up.setElevation(Ui.dp(this, 3));
+        up.setVisibility(View.GONE);
+        up.setOnClickListener(v -> list.smoothScrollToPosition(0));
+        FrameLayout.LayoutParams upp = new FrameLayout.LayoutParams(Ui.dp(this, 38), Ui.dp(this, 38), Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        upp.bottomMargin = Ui.dp(this, 34);
+        root.addView(up, upp);
+
+        setContentView(root);
+    }
+
+    /** شريط الأدوات: الأيقونات على اليسار، والعنوان الصغير على اليمين عند الطي. */
+    private View toolbar(boolean withTitle) {
+        LinearLayout bar = Ui.row(this);
+        bar.setPadding(Ui.dp(this, 18), 0, Ui.dp(this, 6), 0);
+        TextView t = Ui.text(this, withTitle ? "الرسائل" : "", 21, Ui.TEXT, false);
+        if (withTitle) smallTitle = t;
+        bar.addView(t, Ui.lpw(1));
+        bar.addView(Ui.iconButton(this, Icons.FILTER, "تصفية", v -> Ui.popup(v, new String[]{"غير المقروءة فقط", "الكل", "المصارف", "الأكواد", "الشركات", "الأشخاص", "العروض"}, i -> {
+            unreadOnly = i == 0;
+            if (i >= 2) tab = new String[]{"bank", "code", "telecom", "person", "promo"}[i - 2]; else if (i == 1) tab = "inbox";
+            refreshTabs(); filter();
+        })));
+        bar.addView(Ui.iconButton(this, Icons.SEARCH, "بحث", v -> startActivity(new Intent(this, SearchActivity.class))));
+        bar.addView(Ui.iconButton(this, Icons.MORE, "المزيد", this::mainMenu));
+        return bar;
+    }
+
+    private static final String[] TAB_KEYS = {"inbox", "bank", "code", "telecom", "person", "promo"};
+    private static final String[] TAB_NAMES = {"صندوق الوارد", "المصارف", "الأكواد", "الشركات", "الأشخاص", "العروض"};
+
+    private LinearLayout tabsRow() {
+        LinearLayout wrap = Ui.col(this);
+        HorizontalScrollView hs = new HorizontalScrollView(this);
+        hs.setHorizontalScrollBarEnabled(false);
+        LinearLayout r = Ui.row(this);
+        r.setPadding(Ui.dp(this, 14), 0, Ui.dp(this, 14), 0);
+        hs.addView(r);
+        wrap.addView(hs, Ui.lp(Ui.MATCH, Ui.dp(this, 46)));
+        return wrap;
+    }
+
+    private void refreshTabs() {
+        for (LinearLayout wrap : new LinearLayout[]{headerTabs, overlayTabs}) {
+            LinearLayout r = (LinearLayout) ((HorizontalScrollView) wrap.getChildAt(0)).getChildAt(0);
+            r.removeAllViews();
+            List<String[]> tabs = new ArrayList<>();
+            tabs.add(new String[]{"inbox", TAB_NAMES[0]});
+            if (Prefs.on(this, Prefs.CATS, true)) {
+                for (int i = 1; i < TAB_KEYS.length; i++) tabs.add(new String[]{TAB_KEYS[i], TAB_NAMES[i]});
+                for (String cc : Db.get(this).customCategories(this)) tabs.add(new String[]{"c:" + cc, cc});
+            }
+            for (String[] t : tabs) {
+                TextView tv = Ui.text(this, t[1], 16, tab.equals(t[0]) ? Ui.TEXT : Ui.SUB, false);
+                tv.setGravity(Gravity.CENTER);
+                tv.setPadding(Ui.dp(this, 9), 0, Ui.dp(this, 9), 0);
+                if (tab.equals(t[0])) {
+                    android.graphics.drawable.GradientDrawable line = new android.graphics.drawable.GradientDrawable();
+                    line.setColor(Ui.TEXT);
+                    android.graphics.drawable.LayerDrawable ld = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{line});
+                    ld.setLayerInsetTop(0, Ui.dp(this, 36));
+                    ld.setLayerInsetBottom(0, Ui.dp(this, 7));
+                    ld.setLayerInsetLeft(0, Ui.dp(this, 9));
+                    ld.setLayerInsetRight(0, Ui.dp(this, 9));
+                    tv.setBackground(ld);
+                }
+                tv.setOnClickListener(v -> { tab = t[0]; refreshTabs(); filter(); });
+                r.addView(tv, Ui.lp(Ui.WRAP, Ui.MATCH));
+            }
+            if (Prefs.on(this, Prefs.CATS, true)) {
+                Icons plus = new Icons(this, Icons.PLUS, Ui.SUB);
+                plus.setContentDescription("فئة جديدة");
+                int pd = Ui.dp(this, 12);
+                plus.setPadding(pd, pd, pd, pd);
+                plus.setOnClickListener(v -> newCategory());
+                r.addView(plus, Ui.lp(Ui.dp(this, 44), Ui.dp(this, 44)));
+            }
+        }
+    }
+
+    private void onScrolled(int first) {
+        int off;
+        if (first == 0 && header.getParent() != null) off = -header.getTop();
+        else off = 100000;
+        int tbh = titleBlock.getHeight();
+        if (tbh == 0) return;
+        float a = Math.max(0f, Math.min(1f, (off - (tbh - Ui.dp(this, 56))) / (float) Ui.dp(this, 56)));
+        overlay.setAlpha(a);
+        overlay.setVisibility(a > 0.01f ? View.VISIBLE : View.INVISIBLE);
+        bigTitle.setAlpha(Math.max(0f, 1f - off / (tbh * 0.55f)));
+        pill.setAlpha(bigTitle.getAlpha());
+        up.setVisibility(first > 6 ? View.VISIBLE : View.GONE);
+    }
+
+    // ---------------- البيانات ----------------
+    private void load() {
+        Receivers.BG.execute(() -> {
+            List<Sms.Thread> t = Sms.threads(this);
+            ui.post(() -> {
+                all.clear(); all.addAll(t);
+                refreshTabs();
+                filter();
+            });
+        });
+    }
+
+    private void filter() {
+        shown.clear();
+        boolean mutePromo = Prefs.on(this, Prefs.MUTE_PROMO, true) && Prefs.on(this, Prefs.CATS, true);
+        int unread = 0;
+        for (Sms.Thread t : all) {
+            if (t.flags.hidden) continue;
+            unread += t.unread;
+            boolean ok;
+            switch (tab) {
+                case "inbox": ok = !(mutePromo && t.category == Parse.PROMO); break;
+                case "bank": ok = t.category == Parse.BANK; break;
+                case "code": ok = t.category == Parse.CODE; break;
+                case "telecom": ok = t.category == Parse.TELECOM; break;
+                case "person": ok = t.category == Parse.PERSON; break;
+                case "promo": ok = t.category == Parse.PROMO; break;
+                default: ok = tab.startsWith("c:") && tab.substring(2).equals(t.flags.cat);
+            }
+            if (ok && unreadOnly) ok = t.unread > 0;
+            if (ok) shown.add(t);
+        }
+        bigTitle.setText(unread > 0 ? Rows.latinDigits(unread + " رسالة غير مقروءة") : "الرسائل");
+        pill.setVisibility(unread > 0 || unreadOnly ? View.VISIBLE : View.INVISIBLE);
+        buildExtras();
+        adapter.notifyDataSetChanged();
+    }
+
+    /** محتوى أعلى القائمة حسب التبويب: إعداد التطبيق، الأرصدة، آخر رمز، رصيد الخطوط. */
+    private void buildExtras() {
+        extras.removeAllViews();
+        if (!Sms.isDefault(this)) extras.addView(setupCard());
+        if (tab.equals("bank")) extras.addView(bankCards());
+        else if (tab.equals("code")) { View v = codeCard(); if (v != null) extras.addView(v); }
+        else if (tab.equals("telecom")) extras.addView(telecomCards());
+        if (shown.isEmpty()) {
+            TextView e = Ui.text(this, all.isEmpty() && !Sms.canRead(this) ? "اجعل «رسائلي» تطبيق الرسائل الافتراضي لعرض رسائلك" : "لا توجد محادثات", 15, Ui.SUB, false);
+            e.setGravity(Gravity.CENTER);
+            e.setPadding(Ui.dp(this, 30), Ui.dp(this, 60), Ui.dp(this, 30), Ui.dp(this, 60));
+            extras.addView(e);
+        }
+    }
+
+    private View setupCard() {
+        LinearLayout card = Ui.card(this);
+        card.setPadding(Ui.dp(this, 20), Ui.dp(this, 16), Ui.dp(this, 20), Ui.dp(this, 16));
+        card.setBackground(Ui.round(Ui.dark ? 0xFF1C1C1E : 0xFFF2F1F4, Ui.dp(this, 22)));
+        card.addView(Ui.text(this, "اجعل «رسائلي» تطبيق الرسائل الافتراضي", 16, Ui.TEXT, true));
+        TextView s = Ui.text(this, "حتى يستقبل الرسائل ويرسلها ويحذفها مكان تطبيق سامسونق.", 13.5f, Ui.SUB, false);
+        s.setPadding(0, Ui.dp(this, 4), 0, Ui.dp(this, 10));
+        card.addView(s);
+        LinearLayout btns = Ui.row(this);
+        TextView set = Ui.text(this, "تعيين", 15, 0xFFFFFFFF, true);
+        set.setGravity(Gravity.CENTER);
+        set.setBackground(Ui.round(Ui.SENT, Ui.dp(this, 20)));
+        set.setPadding(Ui.dp(this, 22), Ui.dp(this, 9), Ui.dp(this, 22), Ui.dp(this, 9));
+        set.setOnClickListener(v -> requestRole());
+        btns.addView(set);
+        TextView help = Ui.text(this, "ما ظهر الطلب؟", 14, Ui.LINK, false);
+        help.setPadding(Ui.dp(this, 16), Ui.dp(this, 9), Ui.dp(this, 16), Ui.dp(this, 9));
+        help.setOnClickListener(v -> restrictedGuide());
+        btns.addView(help);
+        card.addView(btns);
+        return card;
+    }
+
+    private HorizontalScrollView hscroll(LinearLayout inner) {
+        HorizontalScrollView hs = new HorizontalScrollView(this);
+        hs.setHorizontalScrollBarEnabled(false);
+        inner.setPadding(Ui.dp(this, 10), Ui.dp(this, 4), Ui.dp(this, 10), Ui.dp(this, 10));
+        hs.addView(inner);
+        return hs;
+    }
+
+    private View miniCard(String title, String big, String sub, View.OnClickListener l) {
+        LinearLayout c = Ui.col(this);
+        c.setBackground(Ui.round(Ui.dark ? 0xFF1C1C1E : 0xFFF2F1F4, Ui.dp(this, 20)));
+        c.setPadding(Ui.dp(this, 16), Ui.dp(this, 12), Ui.dp(this, 16), Ui.dp(this, 12));
+        c.addView(Ui.oneLine(Ui.text(this, title, 13, Ui.SUB, false)));
+        TextView b = Ui.text(this, big, 21, Ui.TEXT, true);
+        b.setTextDirection(View.TEXT_DIRECTION_LTR);
+        b.setGravity(Gravity.END);
+        c.addView(b);
+        if (sub != null) c.addView(Ui.oneLine(Ui.text(this, sub, 12, Ui.SUB, false)));
+        if (l != null) { c.setOnClickListener(l); }
+        LinearLayout.LayoutParams p = Ui.lp(Ui.dp(this, 170), Ui.WRAP);
+        p.setMarginEnd(Ui.dp(this, 8));
+        c.setLayoutParams(p);
+        return c;
+    }
+
+    /** بطاقات الأرصدة لكل مصرف: آخر رصيد ومصروف الشهر ودخله. */
+    private View bankCards() {
+        LinearLayout row = Ui.row(this);
+        Map<String, double[]> m = new LinkedHashMap<>(); // رصيد، خصم الشهر، إيداع الشهر
+        Calendar now = Calendar.getInstance();
+        for (Sms.Thread t : all) {
+            if (t.category != Parse.BANK) continue;
+            m.put(t.name, new double[]{Double.NaN, 0, 0});
+        }
+        if (m.isEmpty()) return new View(this);
+        Receivers.BG.execute(() -> {
+            List<Sms.Msg> msgs = Sms.all(this, true);
+            for (Sms.Msg x : msgs) {
+                String name = Contacts.display(this, x.address);
+                double[] v = m.get(name);
+                if (v == null) continue;
+                if (Double.isNaN(v[0])) { double bal = Parse.balance(x.body); if (!Double.isNaN(bal)) v[0] = bal; }
+                Calendar d = Calendar.getInstance(); d.setTimeInMillis(x.date);
+                if (d.get(Calendar.YEAR) == now.get(Calendar.YEAR) && d.get(Calendar.MONTH) == now.get(Calendar.MONTH)) {
+                    double a = Parse.amount(x.body); int dir = Parse.direction(x.body);
+                    if (!Double.isNaN(a)) { if (dir < 0) v[1] += a; else if (dir > 0) v[2] += a; }
+                }
+            }
+            ui.post(() -> {
+                row.removeAllViews();
+                for (Map.Entry<String, double[]> e : m.entrySet()) {
+                    double[] v = e.getValue();
+                    row.addView(miniCard(e.getKey(), Ui.money(v[0]), "هذا الشهر: −" + Ui.money(v[1]) + "  +" + Ui.money(v[2]),
+                            x -> startActivity(new Intent(this, MoreActivity.class).putExtra("screen", "summary"))));
+                }
+            });
+        });
+        return hscroll(row);
+    }
+
+    private View codeCard() {
+        String code = Prefs.get(this).getString("last_code", null);
+        if (code == null) return null;
+        LinearLayout c = Ui.card(this);
+        c.setBackground(Ui.round(Ui.dark ? 0xFF1C1C1E : 0xFFF2F1F4, Ui.dp(this, 22)));
+        c.setPadding(Ui.dp(this, 20), Ui.dp(this, 14), Ui.dp(this, 20), Ui.dp(this, 14));
+        LinearLayout top = Ui.row(this);
+        top.addView(Ui.text(this, "آخر رمز تحقق · " + Prefs.get(this).getString("last_code_from", ""), 13, Ui.SUB, false), Ui.lpw(1));
+        TextView copy = Ui.text(this, "نسخ", 13, Ui.dark ? 0xFF7FD3B6 : 0xFF11604F, false);
+        copy.setBackground(Ui.round(Ui.dark ? 0xFF143D35 : 0xFFE4F4F0, Ui.dp(this, 14)));
+        copy.setPadding(Ui.dp(this, 14), Ui.dp(this, 4), Ui.dp(this, 14), Ui.dp(this, 4));
+        copy.setOnClickListener(v -> { Notify.copy(this, "رمز", code); Ui.toast(this, "تم نسخ " + code); });
+        top.addView(copy);
+        c.addView(top);
+        TextView big = Ui.text(this, code, 34, Ui.TEXT, true);
+        big.setLetterSpacing(0.15f);
+        big.setTextDirection(View.TEXT_DIRECTION_LTR);
+        big.setGravity(Gravity.END);
+        c.addView(big);
+        return c;
+    }
+
+    /** رصيد الخطوط من رسائل ليبيانا والمدار + أزرار الشركات. */
+    private View telecomCards() {
+        LinearLayout col = Ui.col(this);
+        LinearLayout row = Ui.row(this);
+        for (Sms.Thread t : all) {
+            if (t.category != Parse.TELECOM) continue;
+            double bal = Parse.balance(t.snippet);
+            if (Double.isNaN(bal)) continue;
+            row.addView(miniCard(t.name, Ui.money(bal), "آخر رصيد · " + Rows.when(this, t.date), null));
+        }
+        if (row.getChildCount() > 0) col.addView(hscroll(row));
+        LinearLayout btns = Ui.row(this);
+        for (Db.Cmd cmd : Db.get(this).commands()) {
+            TextView b = Ui.text(this, cmd.label, 14, Ui.CHIP_TEXT, false);
+            b.setBackground(Ui.round(Ui.CHIP, Ui.dp(this, 18)));
+            b.setPadding(Ui.dp(this, 16), Ui.dp(this, 8), Ui.dp(this, 16), Ui.dp(this, 8));
+            LinearLayout.LayoutParams p = Ui.lp(Ui.WRAP, Ui.WRAP); p.setMarginEnd(Ui.dp(this, 8));
+            b.setOnClickListener(v -> runCommand(cmd));
+            btns.addView(b, p);
+        }
+        TextView add = Ui.text(this, "+ زر جديد", 14, Ui.LINK, false);
+        add.setPadding(Ui.dp(this, 12), Ui.dp(this, 8), Ui.dp(this, 12), Ui.dp(this, 8));
+        add.setOnClickListener(v -> startActivity(new Intent(this, MoreActivity.class).putExtra("screen", "commands")));
+        btns.addView(add);
+        col.addView(hscroll(btns));
+        return col;
+    }
+
+    void runCommand(Db.Cmd cmd) {
+        if (cmd.number.startsWith("*") || cmd.number.startsWith("#")) {
+            startActivity(new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(cmd.number))));
+            return;
+        }
+        Ui.dialog(this, cmd.label, Ui.text(this, "إرسال «" + cmd.text + "» إلى " + cmd.number + " من " + Sims.name(this, Sims.forAddress(this, cmd.number)), 15, Ui.TEXT, false),
+                "إرسال", () -> Receivers.BG.execute(() -> {
+                    long t = Sms.send(this, cmd.number, cmd.text, Sims.forAddress(this, cmd.number));
+                    ui.post(() -> startActivity(new Intent(this, ChatActivity.class).putExtra("thread", t).putExtra("address", cmd.number)));
+                }), "إلغاء");
+    }
+
+    private final BaseAdapter adapter = new BaseAdapter() {
+        @Override public int getCount() { return shown.size(); }
+        @Override public Object getItem(int i) { return shown.get(i); }
+        @Override public long getItemId(int i) { return shown.get(i).id; }
+        @Override public View getView(int i, View v, ViewGroup p) {
+            if (v == null) v = Rows.threadRow(MainActivity.this);
+            Rows.bind(MainActivity.this, v, shown.get(i));
+            return v;
+        }
+    };
+
+    // ---------------- الأفعال ----------------
+    private void open(Sms.Thread t) {
+        Lock.openLocked(this, t.address, () -> startActivity(new Intent(this, ChatActivity.class).putExtra("thread", t.id).putExtra("address", t.address)));
+    }
+
+    private void threadMenu(View anchor, Sms.Thread t) {
+        Db db = Db.get(this);
+        List<String> cats = db.customCategories(this);
+        String[] items = {
+                t.flags.pinned ? "إلغاء التثبيت" : "تثبيت في الأعلى",
+                t.flags.favorite ? "إزالة من المفضلة" : "إضافة للمفضلة",
+                t.flags.locked ? "إلغاء القفل بالبصمة" : "قفل بالبصمة",
+                "إخفاء المحادثة",
+                "نقل إلى فئة",
+                "وضع علامة مقروءة",
+                "حظر الرقم",
+                "حذف"};
+        Ui.popup(anchor, items, i -> {
+            switch (i) {
+                case 0: db.setFlag(t.address, "pinned", !t.flags.pinned); load(); break;
+                case 1: db.setFlag(t.address, "favorite", !t.flags.favorite); Widgets.updateAll(this); load(); break;
+                case 2: Lock.auth(this, t.flags.locked ? "إلغاء القفل" : "قفل المحادثة", () -> { db.setFlag(t.address, "locked", !t.flags.locked); load(); }, null); break;
+                case 3:
+                    Lock.pin(this, () -> { db.setFlag(t.address, "hidden", true); load(); Ui.toast(this, "أُخفيت. تجدها في ⋮ ← المحادثات المخفية"); });
+                    break;
+                case 4: {
+                    List<String> opts = new ArrayList<>(cats);
+                    opts.add("بدون فئة");
+                    opts.add("+ فئة جديدة");
+                    Ui.choose(this, "نقل إلى فئة", opts.toArray(new String[0]), k -> {
+                        if (k < cats.size()) db.setFlag(t.address, "cat", cats.get(k));
+                        else if (k == cats.size()) db.setFlag(t.address, "cat", null);
+                        else newCategory();
+                        load();
+                    });
+                    break;
+                }
+                case 5: Receivers.BG.execute(() -> { Sms.markRead(this, t.id); ui.post(this::load); }); break;
+                case 6: block(t.address); break;
+                case 7:
+                    Ui.dialog(this, "حذف المحادثة؟", Ui.text(this, Prefs.on(this, Prefs.TRASH, true) ? "تنتقل الرسائل إلى سلة المحذوفات لمدة 30 يوماً." : "سيتم حذفها نهائياً.", 15, Ui.SUB, false),
+                            "حذف", () -> Receivers.BG.execute(() -> { Sms.deleteThread(this, t.id); ui.post(this::load); }), "إلغاء");
+                    break;
+            }
+        });
+    }
+
+    void block(String address) {
+        try {
+            android.content.ContentValues v = new android.content.ContentValues();
+            v.put(android.provider.BlockedNumberContract.BlockedNumbers.COLUMN_ORIGINAL_NUMBER, address);
+            getContentResolver().insert(android.provider.BlockedNumberContract.BlockedNumbers.CONTENT_URI, v);
+            Ui.toast(this, "تم حظر " + address);
+        } catch (Exception e) {
+            try { startActivity(((android.telecom.TelecomManager) getSystemService(TELECOM_SERVICE)).createManageBlockedNumbersIntent()); }
+            catch (Exception ignored) { Ui.toast(this, "تعذّر الحظر"); }
+        }
+    }
+
+    private void newCategory() {
+        EditText e = new EditText(this);
+        e.setHint("اسم الفئة");
+        e.setTextColor(Ui.TEXT);
+        e.setHintTextColor(Ui.SUB);
+        Ui.dialog(this, "فئة جديدة", e, "إضافة", () -> {
+            String n = e.getText().toString().trim().replace("\n", " ");
+            if (n.isEmpty()) return;
+            String cur = Prefs.get(this).getString("custom_cats", "");
+            Prefs.get(this).edit().putString("custom_cats", cur + (cur.isEmpty() ? "" : "\n") + n).apply();
+            Ui.toast(this, "اضغط مطولاً على أي محادثة ← نقل إلى فئة");
+            refreshTabs();
+        }, "إلغاء");
+    }
+
+    private void mainMenu(View anchor) {
+        String[] items = {"وضع علامة مقروء على الكل", "الرسائل المجدولة", "إرسال جماعي", "ملخص الحسابات", "المحادثات المخفية", "سلة المحذوفات", "الضبط"};
+        Ui.popup(anchor, items, i -> {
+            switch (i) {
+                case 0: Receivers.BG.execute(() -> { Sms.markAllRead(this); ui.post(this::load); }); break;
+                case 1: startActivity(new Intent(this, MoreActivity.class).putExtra("screen", "scheduled")); break;
+                case 2: startActivity(new Intent(this, ComposeActivity.class).putExtra("bulk", true)); break;
+                case 3: startActivity(new Intent(this, MoreActivity.class).putExtra("screen", "summary")); break;
+                case 4: Lock.pin(this, () -> startActivity(new Intent(this, MoreActivity.class).putExtra("screen", "hidden"))); break;
+                case 5: startActivity(new Intent(this, MoreActivity.class).putExtra("screen", "trash")); break;
+                case 6: startActivity(new Intent(this, MoreActivity.class).putExtra("screen", "settings")); break;
+            }
+        });
+    }
+
+    // ---------------- الإعداد الأول ----------------
+    private void setup() {
+        if (!Sms.isDefault(this) && !Prefs.get(this).getBoolean("asked_role", false)) {
+            Prefs.get(this).edit().putBoolean("asked_role", true).apply();
+            requestRole();
+        } else askPerms();
+    }
+
+    void requestRole() {
+        try {
+            Intent i;
+            if (Build.VERSION.SDK_INT >= 29) i = getSystemService(RoleManager.class).createRequestRoleIntent(RoleManager.ROLE_SMS);
+            else i = new Intent(Telephony.Sms.Intents.ACTION_CHANGE_DEFAULT).putExtra(Telephony.Sms.Intents.EXTRA_PACKAGE_NAME, getPackageName());
+            startActivityForResult(i, REQ_ROLE);
+        } catch (Exception e) { restrictedGuide(); }
+    }
+
+    @Override protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req == REQ_ROLE) {
+            if (Sms.isDefault(this)) askPerms();
+            else restrictedGuide();
+            load();
+        }
+    }
+
+    /** على جوالات أندرويد 13 فما فوق، التطبيق المثبت من ملف يحتاج «السماح بالإعدادات المقيدة». */
+    void restrictedGuide() {
+        TextView t = Ui.text(this, "إذا لم يظهر طلب «تطبيق الرسائل الافتراضي» أو ظهرت رسالة «إعداد مقيد»:\n\n" +
+                "1. افتح الإعدادات ← التطبيقات ← رسائلي\n" +
+                "2. اضغط ⋮ في الأعلى ← «السماح بالإعدادات المقيدة» وأكد بالبصمة\n" +
+                "3. ارجع هنا واضغط «تعيين»\n\n" +
+                "أو من الإعدادات ← التطبيقات ← اختيار التطبيقات الافتراضية ← تطبيق الرسائل ← رسائلي", 15, Ui.TEXT, false);
+        t.setLineSpacing(0, 1.2f);
+        Ui.dialog(this, "تعيين رسائلي", t, "فتح إعدادات التطبيق", () -> {
+            try { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); }
+            catch (Exception ignored) { }
+        }, "لاحقاً");
+    }
+
+    private void askPerms() {
+        List<String> need = new ArrayList<>();
+        String[] want = Build.VERSION.SDK_INT >= 33
+                ? new String[]{Manifest.permission.READ_CONTACTS, Manifest.permission.READ_PHONE_STATE, Manifest.permission.POST_NOTIFICATIONS, Manifest.permission.READ_SMS, Manifest.permission.SEND_SMS}
+                : new String[]{Manifest.permission.READ_CONTACTS, Manifest.permission.READ_PHONE_STATE, Manifest.permission.READ_SMS, Manifest.permission.SEND_SMS};
+        for (String p : want) if (checkSelfPermission(p) != PackageManager.PERMISSION_GRANTED) need.add(p);
+        if (!need.isEmpty()) requestPermissions(need.toArray(new String[0]), REQ_PERMS);
+        else chooseRoamLine();
+    }
+
+    @Override public void onRequestPermissionsResult(int req, String[] p, int[] r) {
+        super.onRequestPermissionsResult(req, p, r);
+        Contacts.clear();
+        load();
+        chooseRoamLine();
+    }
+
+    /** أول مرة: اختيار خط التجوال (هو الافتراضي للإرسال). */
+    private void chooseRoamLine() {
+        if (Prefs.get(this).contains("roam_sub")) return;
+        List<Sims.Line> lines = Sims.lines(this);
+        if (lines.size() < 2) { if (lines.size() == 1) Prefs.get(this).edit().putInt("roam_sub", lines.get(0).id).apply(); return; }
+        String[] names = new String[lines.size()];
+        for (int i = 0; i < names.length; i++) names[i] = lines.get(i).name + (lines.get(i).roaming ? "  (في وضع التجوال)" : "");
+        Ui.choose(this, "اختر خط التجوال — منه تُرسل كل الرسائل", names, i -> Prefs.get(this).edit().putInt("roam_sub", lines.get(i).id).apply());
+    }
+}

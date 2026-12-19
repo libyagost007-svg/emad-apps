@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">رسائلي</string>
+    <string name="w_code">آخر رمز تحقق</string>
+    <string name="w_fav">المحادثات المفضلة</string>
+</resources>

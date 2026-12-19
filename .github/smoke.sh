@@ -1,0 +1,103 @@
+#!/bin/bash
+# اختبار «رسائلي» على محاكي أندرويد: تثبيت، تعيينه تطبيق الرسائل الافتراضي، استقبال رسائل حقيقية من المحاكي،
+# فتح المحادثة، الإرسال، كل الشاشات، الوضع الليلي، والتأكد من عدم وجود أي انهيار.
+set -u
+APK="$1"; PKG=ly.emad.rasaili; FAIL=0
+fail() { echo "FAIL: $*"; FAIL=1; }
+pass() { echo "PASS: $*"; }
+UI() { python3 .github/ui.py "$@"; }
+shot() { adb exec-out screencap -p > "shot-$1.png"; }
+alive() { adb shell pidof $PKG >/dev/null && pass "$1" || fail "$1 (crashed)"; }
+
+adb install -r "$APK" && pass "install" || { fail "install"; exit 1; }
+adb logcat -c
+for p in READ_CONTACTS READ_PHONE_STATE POST_NOTIFICATIONS; do adb shell pm grant $PKG android.permission.$p; done
+adb shell cmd role add-role-holder android.app.role.SMS $PKG 0; sleep 2
+adb shell cmd role get-role-holders android.app.role.SMS | grep -q $PKG && pass "default SMS app role" || fail "default SMS app role"
+
+adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 4
+alive "main screen opens"
+shot 01-main-empty
+
+# رسائل حقيقية عبر شبكة المحاكي (تصل لتطبيق الرسائل الافتراضي فقط)
+adb emu sms send 19564 "Your verification code is 482913"; sleep 4
+adb emu sms send 15555 "Your account was debited 750.000 LYD. Balance 1240.500 LYD"; sleep 4
+adb emu sms send 0912345678 "See you after Asr"; sleep 4
+
+Q=$(adb shell content query --uri content://sms/inbox --projection address:body)
+echo "$Q" | grep -q 482913 && pass "incoming code SMS saved by the app" || fail "incoming code SMS not saved"
+echo "$Q" | grep -q "750.000" && pass "incoming bank SMS saved" || fail "incoming bank SMS not saved"
+echo "$Q" | grep -q "Asr" && pass "incoming person SMS saved" || fail "incoming person SMS not saved"
+N=$(adb shell dumpsys notification --noredact)
+echo "$N" | grep -q "482913" && pass "code notification with copy button" || fail "no code notification"
+echo "$N" | grep -q "bank_alert" && pass "big amount alert (750 >= 500)" || fail "no big amount alert"
+echo "$N" | grep -q "رسالة جديدة من المصرف" && pass "bank notification content hidden" || fail "bank content not hidden"
+
+adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 3
+UI has "19564" 10 && pass "conversation list shows new threads" || fail "list missing thread"
+UI has "صندوق الوارد" && pass "tabs shown" || fail "tabs missing"
+UI has "رسالة غير مقروءة" && pass "big unread title" || fail "big unread title missing"
+shot 02-main-list
+
+UI tap "الأكواد" && sleep 2 && UI has "آخر رمز تحقق" && pass "codes tab shows last code card" || fail "codes tab"
+shot 03-codes-tab
+UI tap "المصارف" && sleep 3 && UI has "1,240.500" 8 && pass "banks tab shows balance card" || fail "banks balance card"
+shot 04-banks-tab
+UI tap "صندوق الوارد"; sleep 2
+
+UI tap "19564" && sleep 3
+alive "chat opens"
+UI has "نسخ الرمز 482913" && pass "copy-code chip under message" || fail "copy-code chip missing"
+shot 05-chat-code
+UI tap "desc:رسالة" 3 >/dev/null 2>&1 || UI tap "رسالة عبر خط التجوال" 3 >/dev/null 2>&1 || UI tap "رسالة" 3 >/dev/null 2>&1
+adb shell input text "hello%sfrom%stest"; sleep 1
+UI tap "desc:إرسال" && sleep 4
+adb shell content query --uri content://sms --projection type:body | grep -q "hello from test" && pass "outgoing message saved" || fail "outgoing message not saved"
+shot 06-chat-sent
+alive "after sending"
+adb shell input keyevent BACK; sleep 2
+
+UI tap "desc:المزيد" && sleep 1 && UI tap "الضبط" && sleep 2
+UI has "ضبط الرسائل" && UI has "خط الإرسال الافتراضي" && pass "settings screen" || fail "settings screen"
+shot 07-settings
+adb shell input keyevent BACK; sleep 2
+UI tap "desc:المزيد" && sleep 1 && UI tap "ملخص الحسابات" && sleep 3
+UI has "مجموع الشهر" 8 && pass "accounts summary" || fail "accounts summary"
+UI has "750.000" && pass "summary counts the debit" || fail "summary missing debit"
+shot 08-summary
+adb shell input keyevent BACK; sleep 2
+UI tap "desc:المزيد" && sleep 1 && UI tap "الرسائل المجدولة" && sleep 2
+UI has "+ رسالة مجدولة جديدة" && pass "scheduled screen" || fail "scheduled screen"
+adb shell input keyevent BACK; sleep 2
+UI tap "desc:المزيد" && sleep 1 && UI tap "سلة المحذوفات" && sleep 2
+UI has "سلة المحذوفات" && pass "trash screen" || fail "trash screen"
+adb shell input keyevent BACK; sleep 2
+
+UI tap "desc:بحث" && sleep 2 && adb shell input text "debited" && sleep 3
+UI has "نتيجة" 6 && pass "search finds message" || fail "search"
+shot 09-search
+adb shell input keyevent BACK; sleep 1; adb shell input keyevent BACK; sleep 2
+
+UI tap "desc:محادثة جديدة" && sleep 2 && UI has "رسالة جديدة" && pass "compose screen" || fail "compose screen"
+shot 10-compose
+adb shell input keyevent BACK; sleep 1; adb shell input keyevent BACK; sleep 2
+
+# مستقبل الرسالة من شاشة المكالمة (الرد برسالة)
+adb shell am start-foreground-service -a android.intent.action.RESPOND_VIA_MESSAGE -d smsto:0912345678 --es android.intent.extra.TEXT "busy-now" -n $PKG/.Services\$HeadlessSend >/dev/null 2>&1 || true
+
+# الوضع الليلي
+adb shell cmd uimode night yes; sleep 2
+adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 3
+alive "dark mode"
+shot 11-main-dark
+UI tap "See you after Asr" 6 >/dev/null 2>&1 || UI tap "0912345678" 6 >/dev/null 2>&1; sleep 3
+shot 12-chat-dark
+adb shell cmd uimode night no
+
+# ويدجت ونشاط مقفول: يجب ألا ينهار شيء
+adb shell am broadcast -a android.appwidget.action.APPWIDGET_UPDATE -n $PKG/.Widgets\$CodeWidget >/dev/null 2>&1 || true
+sleep 2
+if adb logcat -d | grep -A3 "FATAL EXCEPTION" | grep -q "$PKG"; then
+  adb logcat -d | grep -A40 "FATAL EXCEPTION"; fail "crash in log"
+else pass "no crash in log"; fi
+[ $FAIL = 0 ] && echo "ALL TESTS PASSED" || { echo "TESTS FAILED"; exit 1; }

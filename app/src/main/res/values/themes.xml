@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="App" parent="android:Theme.DeviceDefault.Light.NoActionBar">
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:colorAccent">#1AAB93</item>
+        <item name="android:statusBarColor">@color/bg</item>
+        <item name="android:navigationBarColor">@color/bg</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+    <style name="App.Bubble" parent="App">
+        <item name="android:windowIsTranslucent">false</item>
+    </style>
+    <color name="bg">#FCFBFE</color>
+    <color name="wbg">#FFFFFFFF</color>
+    <color name="wtext">#FF000000</color>
+    <color name="wsub">#FF77767A</color>
+</resources>

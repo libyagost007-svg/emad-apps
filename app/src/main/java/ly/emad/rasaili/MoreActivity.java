@@ -1,0 +1,405 @@
+package ly.emad.rasaili;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.database.Cursor;
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.text.InputType;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/** الشاشات الثانوية بشكل ضبط One UI: الضبط، المجدولة، السلة، المخفية، ملخص الحسابات، الردود السريعة، أزرار الشركات. */
+public class MoreActivity extends Activity {
+    private static final int REQ_BACKUP_FILE = 11, REQ_RESTORE_FILE = 12;
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    private String screen;
+    private int monthOffset;
+
+    @Override protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        screen = getIntent().getStringExtra("screen");
+        if (screen == null) screen = "settings";
+    }
+
+    @Override protected void onResume() { super.onResume(); show(); }
+
+    private void show() {
+        switch (screen) {
+            case "scheduled": scheduled(); break;
+            case "trash": trash(); break;
+            case "hidden": hidden(); break;
+            case "summary": summary(); break;
+            case "quick": quick(); break;
+            case "commands": commands(); break;
+            default: settings();
+        }
+    }
+
+    private void go(String s) { startActivity(new Intent(this, MoreActivity.class).putExtra("screen", s)); }
+
+    // ---------------- الضبط ----------------
+    private void settings() {
+        LinearLayout body = Ui.settingsScreen(this, "ضبط الرسائل");
+        if (!Sms.isDefault(this)) {
+            LinearLayout c0 = Ui.card(this);
+            c0.addView(Ui.item(this, "تعيين رسائلي كتطبيق الرسائل الافتراضي", "مطلوب لاستقبال الرسائل وإرسالها وحذفها",
+                    v -> startActivity(new Intent(this, MainActivity.class))));
+            body.addView(c0);
+        }
+        LinearLayout c1 = Ui.card(this);
+        c1.addView(Ui.toggle(this, "فئات المحادثة", "صندوق الوارد، المصارف، الأكواد، الشركات، الأشخاص، العروض، وفئاتك", Prefs.on(this, Prefs.CATS, true), v -> Prefs.set(this, Prefs.CATS, v)));
+        c1.addView(Ui.toggle(this, "سلة المحذوفات", "احتفظ بالرسائل المحذوفة لمدة 30 يوماً.", Prefs.on(this, Prefs.TRASH, true), v -> Prefs.set(this, Prefs.TRASH, v)));
+        body.addView(c1);
+
+        body.addView(Ui.section(this, "الأكواد والمصارف"));
+        LinearLayout c2 = Ui.card(this);
+        c2.addView(Ui.toggle(this, "نسخ رمز التحقق تلقائياً", "أول ما يصل الرمز يتنسخ، وتلصقه في أي تطبيق", Prefs.on(this, Prefs.AUTO_COPY, true), v -> Prefs.set(this, Prefs.AUTO_COPY, v)));
+        c2.addView(Ui.toggle(this, "حذف الرموز بعد 24 ساعة", "رسائل رموز التحقق القديمة تنحذف وحدها", Prefs.on(this, Prefs.PURGE_CODES, false), v -> Prefs.set(this, Prefs.PURGE_CODES, v)));
+        c2.addView(Ui.toggle(this, "إخفاء محتوى إشعارات المصرف", "يظهر «رسالة جديدة من المصرف» فقط", Prefs.on(this, Prefs.HIDE_BANK, true), v -> Prefs.set(this, Prefs.HIDE_BANK, v)));
+        float limit = Prefs.get(this).getFloat("big_limit", 500f);
+        c2.addView(Ui.toggle(this, "تنبيه المبالغ الكبيرة", "إشعار مميز لأي خصم من " + Ui.money(limit) + " د.ل فما فوق", Prefs.on(this, Prefs.BIG_ALERT, true), v -> Prefs.set(this, Prefs.BIG_ALERT, v)));
+        c2.addView(Ui.item(this, "حد المبلغ الكبير", Ui.money(limit) + " د.ل", v -> {
+            EditText e = new EditText(this);
+            e.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+            e.setText(String.valueOf((int) limit));
+            e.setTextColor(Ui.TEXT);
+            Ui.dialog(this, "حد المبلغ الكبير (د.ل)", e, "حفظ", () -> {
+                try { Prefs.get(this).edit().putFloat("big_limit", Float.parseFloat(e.getText().toString())).apply(); } catch (Exception ignored) { }
+                show();
+            }, "إلغاء");
+        }));
+        c2.addView(Ui.item(this, "ملخص الحسابات", "الدخل والمصروف لكل شهر، وآخر رصيد لكل مصرف", v -> go("summary")));
+        body.addView(c2);
+
+        body.addView(Ui.section(this, "الإرسال"));
+        LinearLayout c3 = Ui.card(this);
+        c3.addView(Ui.item(this, "خط الإرسال الافتراضي", Sims.name(this, Sims.roamingLine(this)) + " (خط التجوال)", v -> {
+            List<Sims.Line> lines = Sims.lines(this);
+            if (lines.isEmpty()) { Ui.toast(this, "لا توجد خطوط أو لم يُمنح إذن الهاتف"); return; }
+            String[] n = new String[lines.size()];
+            for (int i = 0; i < n.length; i++) n[i] = lines.get(i).name;
+            Ui.choose(this, "خط التجوال", n, i -> { Prefs.get(this).edit().putInt("roam_sub", lines.get(i).id).apply(); show(); });
+        }));
+        c3.addView(Ui.item(this, "الرسائل المجدولة", "مرة واحدة أو تتكرر يومياً وأسبوعياً وشهرياً", v -> go("scheduled")));
+        c3.addView(Ui.item(this, "الردود السريعة", "تظهر في الإشعار وفي زر + داخل المحادثة", v -> go("quick")));
+        c3.addView(Ui.item(this, "أزرار الشركات", "استعلام رصيد وشراء باقات بلمسة", v -> go("commands")));
+        c3.addView(Ui.toggle(this, "فقاعات عائمة", "المحادثات الجديدة تظهر كفقاعة فوق التطبيقات", Prefs.on(this, Prefs.BUBBLES, false), v -> Prefs.set(this, Prefs.BUBBLES, v)));
+        body.addView(c3);
+
+        body.addView(Ui.section(this, "الخصوصية"));
+        LinearLayout c4 = Ui.card(this);
+        c4.addView(Ui.toggle(this, "كتم رسائل العروض", "رسائل العروض والتقييم تنتقل لتبويب «العروض» بدون صوت", Prefs.on(this, Prefs.MUTE_PROMO, true), v -> Prefs.set(this, Prefs.MUTE_PROMO, v)));
+        c4.addView(Ui.item(this, "المحادثات المخفية", "تفتح برمز خاص بك", v -> Lock.pin(this, () -> go("hidden"))));
+        c4.addView(Ui.item(this, "تغيير رمز المحادثات المخفية", null, v -> {
+            if (!Prefs.get(this).contains("hidden_pin")) { Lock.pin(this, () -> Ui.toast(this, "تم حفظ الرمز")); return; }
+            Lock.pin(this, () -> { Prefs.get(this).edit().remove("hidden_pin").apply(); Lock.pin(this, () -> Ui.toast(this, "تم تغيير الرمز")); });
+        }));
+        c4.addView(Ui.item(this, "حظر الأرقام والأرقام العشوائية", null, v -> {
+            try { startActivity(((android.telecom.TelecomManager) getSystemService(TELECOM_SERVICE)).createManageBlockedNumbersIntent()); }
+            catch (Exception e) { Ui.toast(this, "غير متاح"); }
+        }));
+        body.addView(c4);
+
+        body.addView(Ui.section(this, "النسخ الاحتياطي"));
+        LinearLayout c5 = Ui.card(this);
+        long at = Prefs.get(this).getLong("backup_at", 0);
+        boolean hasFile = Prefs.get(this).getString("backup_uri", null) != null;
+        c5.addView(Ui.item(this, hasFile ? "نسخ احتياطي الآن" : "اختيار مكان النسخة الاحتياطية",
+                hasFile ? (at > 0 ? "آخر نسخة: " + Rows.when(this, at) + " " + Rows.time(at) : "لم تُنسخ بعد") : "اختر Google Drive من نافذة الحفظ",
+                v -> {
+                    if (hasFile) backupNow(Uri.parse(Prefs.get(this).getString("backup_uri", "")));
+                    else pickBackupFile();
+                }));
+        c5.addView(Ui.toggle(this, "نسخ احتياطي تلقائي يومي", "يحدّث نفس الملف كل يوم", Prefs.on(this, Prefs.BACKUP_AUTO, false), v -> {
+            Prefs.set(this, Prefs.BACKUP_AUTO, v);
+            if (v && Prefs.get(this).getString("backup_uri", null) == null) pickBackupFile();
+        }));
+        if (hasFile) c5.addView(Ui.item(this, "تغيير مكان الملف", null, v -> pickBackupFile()));
+        c5.addView(Ui.item(this, "استرجاع من نسخة", "يضيف الرسائل غير الموجودة فقط", v -> {
+            if (!Sms.isDefault(this)) { Ui.toast(this, "الاسترجاع يحتاج أن يكون رسائلي التطبيق الافتراضي"); return; }
+            startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), REQ_RESTORE_FILE);
+        }));
+        body.addView(c5);
+
+        LinearLayout c6 = Ui.card(this);
+        c6.addView(Ui.item(this, "سلة المحذوفات", null, v -> go("trash")));
+        c6.addView(Ui.item(this, "الإشعارات", null, v -> startActivity(new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, getPackageName()))));
+        String ver = "";
+        try { ver = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception ignored) { }
+        c6.addView(Ui.item(this, "حول رسائلي", "الإصدار " + ver, null));
+        body.addView(c6);
+    }
+
+    private void pickBackupFile() {
+        Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/json")
+                .putExtra(Intent.EXTRA_TITLE, "rasaili-backup.json");
+        startActivityForResult(i, REQ_BACKUP_FILE);
+    }
+
+    private void backupNow(Uri u) {
+        Ui.toast(this, "جارٍ النسخ…");
+        Receivers.BG.execute(() -> {
+            String msg;
+            try { msg = "تم نسخ " + Backup.write(this, u) + " رسالة"; } catch (Exception e) { msg = "تعذّر النسخ: اختر الملف من جديد"; }
+            final String m = msg;
+            ui.post(() -> { Ui.toast(this, m); show(); });
+        });
+    }
+
+    @Override protected void onActivityResult(int req, int res, Intent d) {
+        super.onActivityResult(req, res, d);
+        if (res != RESULT_OK || d == null || d.getData() == null) return;
+        Uri u = d.getData();
+        if (req == REQ_BACKUP_FILE) {
+            try { getContentResolver().takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION); } catch (Exception ignored) { }
+            Prefs.get(this).edit().putString("backup_uri", u.toString()).apply();
+            backupNow(u);
+        } else if (req == REQ_RESTORE_FILE) {
+            Receivers.BG.execute(() -> {
+                String msg;
+                try { msg = "تمت إضافة " + Backup.restore(this, u) + " رسالة"; } catch (Exception e) { msg = "الملف غير صالح"; }
+                final String m = msg;
+                ui.post(() -> Ui.toast(this, m));
+            });
+        }
+    }
+
+    // ---------------- الرسائل المجدولة ----------------
+    private void scheduled() {
+        LinearLayout body = Ui.settingsScreen(this, "الرسائل المجدولة");
+        LinearLayout c = Ui.card(this);
+        c.addView(Ui.item(this, "+ رسالة مجدولة جديدة", "لشخص أو أكثر", v -> startActivity(new Intent(this, ComposeActivity.class).putExtra("bulk", true))));
+        body.addView(c);
+        List<Db.Sched> l = Db.get(this).scheduled();
+        if (l.isEmpty()) { body.addView(empty("لا توجد رسائل مجدولة")); return; }
+        LinearLayout c2 = Ui.card(this);
+        for (Db.Sched s : l) {
+            List<String> names = new ArrayList<>();
+            for (String a : s.addresses.split(",")) names.add(Contacts.display(this, a.trim()));
+            String sub = Rows.when(this, s.at) + " " + Rows.time(s.at) + " · " + Schedule.REPEAT[Math.max(0, Math.min(3, s.repeat))] + "\n" + s.body;
+            c2.addView(Ui.item(this, String.join("، ", names), sub, v -> Ui.dialog(this, "حذف الرسالة المجدولة؟", null, "حذف", () -> {
+                Receivers.cancel(this, s.id); Db.get(this).deleteSched(s.id); show();
+            }, "إلغاء")));
+        }
+        body.addView(c2);
+    }
+
+    // ---------------- سلة المحذوفات ----------------
+    private void trash() {
+        LinearLayout body = Ui.settingsScreen(this, "سلة المحذوفات");
+        TextView note = Ui.text(this, "تُحذف نهائياً بعد 30 يوماً. المس رسالة لإرجاعها.", 13, Ui.SUB, false);
+        note.setPadding(Ui.dp(this, 28), 0, Ui.dp(this, 28), Ui.dp(this, 10));
+        body.addView(note);
+        LinearLayout c = Ui.card(this);
+        int n = 0;
+        try (Cursor cur = Db.get(this).getReadableDatabase().query("trash", null, null, null, null, null, "deleted DESC", "300")) {
+            while (cur.moveToNext()) {
+                n++;
+                long id = cur.getLong(0); String addr = cur.getString(1), text = cur.getString(2);
+                long date = cur.getLong(3); int type = cur.getInt(4), sub = cur.getInt(5);
+                c.addView(Ui.item(this, Contacts.display(this, addr), text, v -> Ui.choose(this, "الرسالة", new String[]{"إرجاع", "حذف نهائي"}, k -> {
+                    if (k == 0) {
+                        if (!Sms.isDefault(this)) { Ui.toast(this, "الإرجاع يحتاج أن يكون رسائلي التطبيق الافتراضي"); return; }
+                        Sms.restore(this, addr, text, date, type, sub);
+                    }
+                    Db.get(this).getWritableDatabase().delete("trash", "_id=" + id, null);
+                    show();
+                })));
+            }
+        }
+        if (n == 0) { body.addView(empty("السلة فارغة")); return; }
+        body.addView(c);
+        LinearLayout c2 = Ui.card(this);
+        c2.addView(Ui.item(this, "إفراغ السلة", null, v -> Ui.dialog(this, "إفراغ السلة؟", Ui.text(this, "لا يمكن التراجع عن هذا.", 15, Ui.SUB, false), "إفراغ", () -> {
+            Db.get(this).getWritableDatabase().delete("trash", null, null); show();
+        }, "إلغاء")));
+        body.addView(c2);
+    }
+
+    // ---------------- المحادثات المخفية ----------------
+    private void hidden() {
+        LinearLayout body = Ui.settingsScreen(this, "المحادثات المخفية");
+        LinearLayout c = Ui.card(this);
+        Receivers.BG.execute(() -> {
+            List<Sms.Thread> l = new ArrayList<>();
+            for (Sms.Thread t : Sms.threads(this)) if (t.flags.hidden) l.add(t);
+            ui.post(() -> {
+                if (l.isEmpty()) { body.addView(empty("لا توجد محادثات مخفية")); return; }
+                for (Sms.Thread t : l) {
+                    View row = Rows.threadRow(this);
+                    Rows.bind(this, row, t);
+                    row.setOnClickListener(v -> startActivity(new Intent(this, ChatActivity.class).putExtra("thread", t.id).putExtra("address", t.address)));
+                    row.setOnLongClickListener(v -> {
+                        Ui.choose(this, t.name, new String[]{"إظهار في القائمة"}, k -> { Db.get(this).setFlag(t.address, "hidden", false); show(); });
+                        return true;
+                    });
+                    c.addView(row);
+                }
+                body.addView(c);
+                TextView hint = Ui.text(this, "اضغط مطولاً على محادثة لإظهارها.", 13, Ui.SUB, false);
+                hint.setPadding(Ui.dp(this, 28), 0, Ui.dp(this, 28), 0);
+                body.addView(hint);
+            });
+        });
+    }
+
+    // ---------------- ملخص الحسابات ----------------
+    private void summary() {
+        LinearLayout body = Ui.settingsScreen(this, "ملخص الحسابات");
+        Calendar month = Calendar.getInstance();
+        month.add(Calendar.MONTH, monthOffset);
+        LinearLayout nav = Ui.row(this);
+        nav.setGravity(Gravity.CENTER);
+        nav.setPadding(0, 0, 0, Ui.dp(this, 10));
+        TextView prev = Ui.text(this, "‹ السابق", 15, Ui.LINK, false);
+        prev.setPadding(Ui.dp(this, 16), Ui.dp(this, 8), Ui.dp(this, 16), Ui.dp(this, 8));
+        prev.setOnClickListener(v -> { monthOffset--; show(); });
+        TextView next = Ui.text(this, "التالي ›", 15, monthOffset < 0 ? Ui.LINK : Ui.DIVIDER, false);
+        next.setPadding(Ui.dp(this, 16), Ui.dp(this, 8), Ui.dp(this, 16), Ui.dp(this, 8));
+        next.setOnClickListener(v -> { if (monthOffset < 0) { monthOffset++; show(); } });
+        TextView title = Ui.text(this, Rows.latinDigits(new java.text.SimpleDateFormat("MMMM yyyy", new java.util.Locale("ar")).format(month.getTime())), 17, Ui.TEXT, true);
+        nav.addView(next); nav.addView(title); nav.addView(prev);
+        body.addView(nav);
+        LinearLayout host = Ui.col(this);
+        body.addView(host);
+        Receivers.BG.execute(() -> {
+            Map<String, double[]> banks = new LinkedHashMap<>(); // رصيد، خصم، إيداع
+            List<Sms.Msg> tx = new ArrayList<>();
+            for (Sms.Msg m : Sms.all(this, true)) {
+                String name = Contacts.display(this, m.address);
+                if (Parse.category(m.address, m.body, Contacts.name(this, m.address) != null) != Parse.BANK) continue;
+                double[] v = banks.computeIfAbsent(name, k -> new double[]{Double.NaN, 0, 0});
+                if (Double.isNaN(v[0])) { double bal = Parse.balance(m.body); if (!Double.isNaN(bal)) v[0] = bal; }
+                Calendar d = Calendar.getInstance(); d.setTimeInMillis(m.date);
+                if (d.get(Calendar.YEAR) != month.get(Calendar.YEAR) || d.get(Calendar.MONTH) != month.get(Calendar.MONTH)) continue;
+                double a = Parse.amount(m.body); int dir = Parse.direction(m.body);
+                if (Double.isNaN(a) || dir == 0) continue;
+                if (dir < 0) v[1] += a; else v[2] += a;
+                tx.add(m);
+            }
+            ui.post(() -> {
+                double out = 0, in = 0;
+                for (double[] v : banks.values()) { out += v[1]; in += v[2]; }
+                LinearLayout tot = Ui.card(this);
+                tot.setPadding(Ui.dp(this, 22), Ui.dp(this, 16), Ui.dp(this, 22), Ui.dp(this, 16));
+                tot.addView(Ui.text(this, "مجموع الشهر", 13, Ui.SUB, false));
+                LinearLayout r = Ui.row(this);
+                r.addView(stat("الدخل", "+" + Ui.money(in), 0xFF1AAB93), Ui.lpw(1));
+                r.addView(stat("المصروف", "−" + Ui.money(out), Ui.BADGE), Ui.lpw(1));
+                r.addView(stat("الصافي", Ui.money(in - out), Ui.TEXT), Ui.lpw(1));
+                tot.addView(r);
+                host.addView(tot);
+                if (banks.isEmpty()) { host.addView(empty("لا توجد رسائل مصارف")); return; }
+                host.addView(Ui.section(this, "المصارف"));
+                LinearLayout bc = Ui.card(this);
+                for (Map.Entry<String, double[]> e : banks.entrySet())
+                    bc.addView(Ui.item(this, e.getKey(), "آخر رصيد: " + Ui.money(e.getValue()[0]) + " · خصم " + Ui.money(e.getValue()[1]) + " · إيداع " + Ui.money(e.getValue()[2]), null));
+                host.addView(bc);
+                if (!tx.isEmpty()) {
+                    host.addView(Ui.section(this, "الحركات"));
+                    LinearLayout tc = Ui.card(this);
+                    for (Sms.Msg m : tx) {
+                        double a = Parse.amount(m.body); boolean neg = Parse.direction(m.body) < 0;
+                        LinearLayout row = Ui.row(this);
+                        row.setPadding(Ui.dp(this, 22), Ui.dp(this, 11), Ui.dp(this, 22), Ui.dp(this, 11));
+                        LinearLayout tcol = Ui.col(this);
+                        tcol.addView(Ui.text(this, Contacts.display(this, m.address), 15, Ui.TEXT, false));
+                        tcol.addView(Ui.text(this, Rows.when(this, m.date) + " " + Rows.time(m.date), 12, Ui.SUB, false));
+                        row.addView(tcol, Ui.lpw(1));
+                        TextView amt = Ui.text(this, (neg ? "−" : "+") + Ui.money(a), 15.5f, neg ? Ui.BADGE : 0xFF1AAB93, true);
+                        amt.setTextDirection(View.TEXT_DIRECTION_LTR);
+                        row.addView(amt);
+                        row.setOnClickListener(v -> startActivity(new Intent(this, ChatActivity.class).putExtra("thread", m.thread).putExtra("address", m.address)));
+                        tc.addView(row);
+                    }
+                    host.addView(tc);
+                }
+            });
+        });
+    }
+
+    private View stat(String label, String value, int color) {
+        LinearLayout c = Ui.col(this);
+        c.setGravity(Gravity.CENTER);
+        c.addView(Ui.text(this, label, 12.5f, Ui.SUB, false));
+        TextView v = Ui.text(this, value, 15, color, true);
+        v.setTextDirection(View.TEXT_DIRECTION_LTR);
+        c.addView(v);
+        return c;
+    }
+
+    // ---------------- الردود السريعة ----------------
+    private void quick() {
+        LinearLayout body = Ui.settingsScreen(this, "الردود السريعة");
+        List<String> q = Db.get(this).quick();
+        LinearLayout c = Ui.card(this);
+        for (int i = 0; i < q.size(); i++) {
+            final int idx = i;
+            c.addView(Ui.item(this, q.get(i), null, v -> Ui.dialog(this, "حذف الرد؟", Ui.text(this, q.get(idx), 15, Ui.TEXT, false), "حذف", () -> {
+                List<String> n = new ArrayList<>(q); n.remove(idx); Db.get(this).setQuick(n); show();
+            }, "إلغاء")));
+        }
+        c.addView(Ui.item(this, "+ إضافة رد", null, v -> {
+            EditText e = new EditText(this);
+            e.setTextColor(Ui.TEXT);
+            Ui.dialog(this, "رد سريع جديد", e, "إضافة", () -> {
+                String s = e.getText().toString().trim();
+                if (s.isEmpty()) return;
+                List<String> n = new ArrayList<>(q); n.add(s); Db.get(this).setQuick(n); show();
+            }, "إلغاء");
+        }));
+        body.addView(c);
+    }
+
+    // ---------------- أزرار الشركات ----------------
+    private void commands() {
+        LinearLayout body = Ui.settingsScreen(this, "أزرار الشركات");
+        TextView note = Ui.text(this, "أضف أزراراً تظهر في تبويب «الشركات»: رسالة لرقم (مثل استعلام رصيد أو شراء باقة)، أو كود يبدأ بـ * يُفتح في لوحة الاتصال.", 13.5f, Ui.SUB, false);
+        note.setPadding(Ui.dp(this, 28), 0, Ui.dp(this, 28), Ui.dp(this, 12));
+        body.addView(note);
+        LinearLayout c = Ui.card(this);
+        for (Db.Cmd m : Db.get(this).commands())
+            c.addView(Ui.item(this, m.label, m.number + (m.text == null || m.text.isEmpty() ? "" : " ← «" + m.text + "»"),
+                    v -> Ui.dialog(this, "حذف الزر؟", null, "حذف", () -> { Db.get(this).deleteCommand(m.id); show(); }, "إلغاء")));
+        c.addView(Ui.item(this, "+ زر جديد", null, v -> {
+            LinearLayout f = Ui.col(this);
+            EditText label = field("اسم الزر (مثلاً: رصيد ليبيانا)"), num = field("الرقم أو الكود (مثلاً 1515 أو *111#)"), text = field("نص الرسالة (اتركه فارغاً للكود)");
+            f.addView(label); f.addView(num); f.addView(text);
+            Ui.dialog(this, "زر جديد", f, "إضافة", () -> {
+                String l = label.getText().toString().trim(), n = num.getText().toString().trim();
+                if (l.isEmpty() || n.isEmpty()) { Ui.toast(this, "الاسم والرقم مطلوبان"); return; }
+                Db.get(this).addCommand(l, n, text.getText().toString().trim());
+                show();
+            }, "إلغاء");
+        }));
+        body.addView(c);
+    }
+
+    private EditText field(String hint) {
+        EditText e = new EditText(this);
+        e.setHint(hint);
+        e.setHintTextColor(Ui.SUB);
+        e.setTextColor(Ui.TEXT);
+        e.setTextSize(15);
+        return e;
+    }
+
+    private View empty(String s) {
+        TextView t = Ui.text(this, s, 15, Ui.SUB, false);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(0, Ui.dp(this, 40), 0, Ui.dp(this, 40));
+        return t;
+    }
+}

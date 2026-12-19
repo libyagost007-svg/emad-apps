@@ -1,0 +1,176 @@
+package ly.emad.rasaili;
+
+import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/** قراءة محتوى الرسائل: الفئة، رمز التحقق، المبالغ، الرصيد، كروت الشحن. كود جافا خالص قابل للاختبار. */
+final class Parse {
+    private Parse() { }
+
+    static final int OTHER = 0, PERSON = 1, BANK = 2, CODE = 3, TELECOM = 4, PROMO = 5;
+    static final String[] CAT_NAMES = {"أخرى", "الأشخاص", "المصارف", "الأكواد", "الشركات", "العروض"};
+
+    /** الأرقام العربية والفارسية إلى أرقام لاتينية، وفاصلة الآلاف العربية. */
+    static String norm(String s) {
+        if (s == null) return "";
+        StringBuilder b = new StringBuilder(s.length());
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c >= '\u0660' && c <= '\u0669') c = (char) ('0' + (c - '\u0660'));
+            else if (c >= '\u06F0' && c <= '\u06F9') c = (char) ('0' + (c - '\u06F0'));
+            else if (c == '\u066B') c = '.';
+            else if (c == '\u066C') c = ',';
+            else if (c == '\u200F' || c == '\u200E' || c == '\u061C') continue;
+            b.append(c);
+        }
+        return b.toString();
+    }
+
+    private static final String[] BANK_SENDERS = {"bank", "مصرف", "wahda", "waha", "jumhouria", "jumhuria", "sahara", "tadamon",
+            "atib", "nab", "yaqeen", "aman", "lcb", "bcd", "nuran", "andalus", "mediterranean", "assaray", "alwafa", "ubci", "ncb", "myBank", "moamalat", "tadawul", "edfali", "sadad", "mobicash", "cbl"};
+    private static final String[] TELECOM_SENDERS = {"libyana", "ليبيانا", "almadar", "madar", "المدار", "ltt", "lttnet", "libyatelecom", "hatif", "aljeel", "10110", "151", "111", "1515"};
+
+    private static boolean containsAny(String hay, String[] needles) {
+        String h = hay.toLowerCase(Locale.ROOT);
+        for (String n : needles) if (h.contains(n.toLowerCase(Locale.ROOT))) return true;
+        return false;
+    }
+
+    static boolean isPhoneNumber(String addr) {
+        if (addr == null) return false;
+        String a = norm(addr).replaceAll("[\\s\\-()]", "");
+        return a.matches("\\+?\\d{9,15}");
+    }
+
+    // ---------------- رمز التحقق ----------------
+    private static final Pattern CODE_WORD = Pattern.compile(
+            "(رمز|الرمز|كود|الكود|التحقق|تحقق|التفعيل|كلمة المرور|كلمة السر|لمرة واحدة|code|otp|passcode|verification|pin|password)",
+            Pattern.CASE_INSENSITIVE);
+    private static final Pattern DIGITS = Pattern.compile("(?<![\\d.,*#+\\-/:])(\\d{4,8})(?![\\d.,*#/:]\\d|\\d)");
+    private static final Pattern DATE_LIKE = Pattern.compile("\\d{1,4}[-/]\\d{1,2}[-/]\\d{1,4}");
+
+    /** يرجع رمز التحقق إن كانت الرسالة رسالة رمز، وإلا null. */
+    static String otp(String body) {
+        String t = norm(body);
+        Matcher kw = CODE_WORD.matcher(t);
+        if (!kw.find()) return null;
+        // لا نعتبر رسائل الخصم والإيداع رموزًا حتى لو احتوت كلمة "رمز"
+        if (t.matches("(?s).*(خصم|إيداع|ايداع|راتب|debited|credited).*") && !t.matches("(?s).*(رمز التحقق|كود التحقق|otp|verification code).*")) return null;
+        String cleaned = DATE_LIKE.matcher(t).replaceAll(" ");
+        int kwPos = kw.start();
+        String best = null; int bestDist = Integer.MAX_VALUE;
+        Matcher m = DIGITS.matcher(cleaned);
+        while (m.find()) {
+            String d = m.group(1);
+            if (d.length() == 4 && (d.startsWith("19") || d.startsWith("20")) && cleaned.substring(Math.max(0, m.start() - 6), m.start()).matches("(?s).*(عام|سنة|year).*")) continue;
+            int dist = Math.abs(m.start() - kwPos);
+            if (dist < bestDist) { bestDist = dist; best = d; }
+        }
+        return best;
+    }
+
+    // ---------------- المبالغ ----------------
+    private static final Pattern AMOUNT = Pattern.compile("(\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d+(?:\\.\\d+)?)\\s*(?:د\\.?\\s?ل|دينار|lyd|ld)?", Pattern.CASE_INSENSITIVE);
+    private static final Pattern BALANCE = Pattern.compile(
+            "(?:رصيدك الحالي|رصيدكم الحالي|الرصيد الحالي|رصيدك الأساسي|رصيدك الاساسي|الرصيد المتاح|رصيدك|رصيدكم|الرصيد|balance|available)[^\\d]{0,25}?(\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d+(?:\\.\\d+)?)",
+            Pattern.CASE_INSENSITIVE);
+    private static final Pattern CURRENCY_AMOUNT = Pattern.compile(
+            "(\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d+(?:\\.\\d+)?)\\s*(?:د\\.?\\s?ل|دينار|lyd|ld)|(?:lyd|د\\.ل)\\s*(\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d+(?:\\.\\d+)?)",
+            Pattern.CASE_INSENSITIVE);
+
+    static double num(String s) {
+        try { return Double.parseDouble(s.replace(",", "")); } catch (Exception e) { return Double.NaN; }
+    }
+
+    static double balance(String body) {
+        Matcher m = BALANCE.matcher(norm(body));
+        double last = Double.NaN;
+        while (m.find()) last = num(m.group(1));
+        return last;
+    }
+
+    /** نوع الحركة: 1 إيداع، -1 خصم، 0 غير معروف. */
+    static int direction(String body) {
+        String t = norm(body).toLowerCase(Locale.ROOT);
+        boolean credit = t.matches("(?s).*(إيداع|ايداع|أودع|اودع|راتب|تحويل وارد|استلام|credited|deposit|received|إضافة|اضافة).*");
+        boolean debit = t.matches("(?s).*(خصم|سحب|شراء|دفع|سداد|تحويل صادر|تم تحويل|debited|withdraw|purchase|payment).*");
+        if (credit && !debit) return 1;
+        if (debit && !credit) return -1;
+        if (debit) return t.indexOf("خصم") >= 0 || t.contains("debited") ? -1 : 1;
+        return 0;
+    }
+
+    /** مبلغ الحركة (أول مبلغ بعملة وليس هو الرصيد). */
+    static double amount(String body) {
+        String t = norm(body);
+        double bal = balance(t);
+        Matcher m = CURRENCY_AMOUNT.matcher(t);
+        while (m.find()) {
+            double v = num(m.group(1) != null ? m.group(1) : m.group(2));
+            if (Double.isNaN(v)) continue;
+            int s = m.start();
+            String before = t.substring(Math.max(0, s - 25), s);
+            if (before.matches("(?s).*(رصيد|balance|الرصيد).*") && v == bal) continue;
+            return v;
+        }
+        // بدون عملة: رقم عشري بعد كلمة خصم/إيداع/مبلغ
+        Matcher k = Pattern.compile("(?:خصم|إيداع|ايداع|المبلغ|مبلغ|بقيمة|قيمة)[^\\d]{0,12}(\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d+\\.\\d+|\\d+)").matcher(t);
+        if (k.find()) return num(k.group(1));
+        return Double.NaN;
+    }
+
+    // ---------------- كروت الشحن ----------------
+    static final String[] OPERATORS = {"المدار", "ليبيانا", "ليبيا للاتصالات"};
+    private static final String[] RECHARGE = {"*112*V#", "*120*V#", "*116*V#"};
+    private static final Pattern CARD = Pattern.compile("(?<!\\d)(\\d{12,16})(?!\\d)");
+
+    /** يرجع رقم الكرت إن كانت الرسالة تحمل كرت شحن. */
+    static String cardCode(String body) {
+        String t = norm(body);
+        if (!t.matches("(?s).*(كرت|الكرت|بطاقة الشحن|كارت|رقم الشحن|رقم البطاقة|كود الشحن|voucher|recharge|pin).*")) return null;
+        Matcher m = CARD.matcher(t.replaceAll("(?<=\\d)[ -](?=\\d)", ""));
+        return m.find() ? m.group(1) : null;
+    }
+
+    /** 0 المدار، 1 ليبيانا، 2 LTT، -1 غير معروف. */
+    static int operator(String body) {
+        String t = norm(body).toLowerCase(Locale.ROOT);
+        if (t.contains("ليبيانا") || t.contains("libyana")) return 1;
+        if (t.contains("المدار") || t.contains("مدار") || t.contains("madar")) return 0;
+        if (t.contains("ليبيا للاتصالات") || t.contains("ltt") || t.contains("هاتف ليبيا")) return 2;
+        return -1;
+    }
+
+    static String rechargeUssd(int op, String card) {
+        if (op < 0 || op > 2 || card == null) return null;
+        return RECHARGE[op].replace("V", card);
+    }
+
+    // ---------------- الفئة ----------------
+    private static final Pattern PROMO_WORDS = Pattern.compile(
+            "(عرض|عروض|استمتع|اشترك الآن|اشترك الان|شاركنا|تقييم|قيم تجربتك|جائزة|اربح|سحب على|مجانا|مجاناً|مجانًا|تخفيض|خصم \\d+%|\\d+%|promo|offer|win|زيارتك|لزيارتك|المعرض|تهنئ|يسعدنا|ندعوك)",
+            Pattern.CASE_INSENSITIVE);
+
+    static int category(String address, String body, boolean knownContact) {
+        String a = address == null ? "" : address;
+        String t = norm(body);
+        if (otp(t) != null) return CODE;
+        if (knownContact) return PERSON;
+        boolean bankSender = containsAny(a, BANK_SENDERS);
+        boolean money = t.matches("(?s).*(خصم|إيداع|ايداع|حساب|رصيد|حوالة|تحويل|بطاقة|debited|credited|account).*")
+                && CURRENCY_AMOUNT.matcher(t).find();
+        if (bankSender || (money && !containsAny(a, TELECOM_SENDERS) && !isPhoneNumber(a))) return BANK;
+        boolean telSender = containsAny(a, TELECOM_SENDERS);
+        if (PROMO_WORDS.matcher(t).find() && !t.matches("(?s).*(تم تعبئة|تمت تعبئة|رصيدك الأساسي|رصيدك الاساسي|تنتهي).*") && !isPhoneNumber(a)) return PROMO;
+        if (telSender || t.matches("(?s).*(باقة|باقتك|ميجابايت|جيجابايت|تم تعبئة|رصيدك الأساسي|رصيدك الاساسي|مكالمة فائتة|دقائق).*")) {
+            if (t.contains("لديك مكالمة فائتة") && isPhoneNumber(a)) return PERSON;
+            return TELECOM;
+        }
+        if (isPhoneNumber(a)) return PERSON;
+        return OTHER;
+    }
+
+    /** اسم البنك أو الشركة الظاهر في بطاقات الأرصدة. */
+    static String shortSender(String address) { return address == null ? "" : address.trim(); }
+}

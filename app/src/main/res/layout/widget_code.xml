@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/w_root"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical"
+    android:gravity="center" android:padding="14dp" android:background="@drawable/w_bg" android:layoutDirection="rtl">
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/w_code"
+        android:textColor="@color/wsub" android:textSize="12sp"/>
+    <TextView android:id="@+id/w_code" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:textColor="@color/wtext" android:textSize="30sp" android:letterSpacing="0.15" android:textStyle="bold"
+        android:layoutDirection="ltr" android:text="— — —"/>
+    <TextView android:id="@+id/w_from" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:textColor="@color/wsub" android:textSize="11sp" android:maxLines="1" android:ellipsize="end"/>
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp"
+        android:text="المس للنسخ" android:textColor="#FF1AAB93" android:textSize="11sp"/>
+</LinearLayout>
