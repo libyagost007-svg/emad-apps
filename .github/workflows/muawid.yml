@@ -1,0 +1,26 @@
+name: Build Muawid APK
+on:
+  push: { branches: [muawid] }
+permissions: { contents: write }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Signing key
+        env: { K: "${{ secrets.SIGNING_KEYSTORE }}" }
+        run: echo "$K" | base64 -d > app/app.keystore
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: chmod +x gradlew && ./gradlew --no-daemon assembleRelease
+      - run: |
+          V=$(grep -oP 'versionName "\K[^"]+' app/build.gradle)
+          echo "V=$V" >> "$GITHUB_ENV"
+          cp app/build/outputs/apk/release/app-release.apk "Muawid-$V.apk"
+      - uses: actions/upload-artifact@v4
+        with: { name: Muawid-APK, path: "Muawid-*.apk" }
+      - name: Publish release
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release delete "muawid-v$V" -y --cleanup-tag || true
+          gh release create "muawid-v$V" "Muawid-$V.apk" --target muawid --title "معاود $V" --notes "ملف التثبيت: Muawid-$V.apk" --latest=false
