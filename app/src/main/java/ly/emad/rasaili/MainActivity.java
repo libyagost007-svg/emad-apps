@@ -204,20 +204,12 @@ public class MainActivity extends Activity {
                 for (int i = 1; i < TAB_KEYS.length; i++) tabs.add(new String[]{TAB_KEYS[i], TAB_NAMES[i]});
                 for (String cc : Db.get(this).customCategories(this)) tabs.add(new String[]{"c:" + cc, cc});
             }
+            View selected = null;
             for (String[] t : tabs) {
                 TextView tv = Ui.text(this, t[1], 16, tab.equals(t[0]) ? Ui.TEXT : Ui.SUB, false);
                 tv.setGravity(Gravity.CENTER);
                 tv.setPadding(Ui.dp(this, 9), 0, Ui.dp(this, 9), 0);
-                if (tab.equals(t[0])) {
-                    android.graphics.drawable.GradientDrawable line = new android.graphics.drawable.GradientDrawable();
-                    line.setColor(Ui.TEXT);
-                    android.graphics.drawable.LayerDrawable ld = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{line});
-                    ld.setLayerInsetTop(0, Ui.dp(this, 36));
-                    ld.setLayerInsetBottom(0, Ui.dp(this, 7));
-                    ld.setLayerInsetLeft(0, Ui.dp(this, 9));
-                    ld.setLayerInsetRight(0, Ui.dp(this, 9));
-                    tv.setBackground(ld);
-                }
+                if (tab.equals(t[0])) { tv.setBackground(underline()); selected = tv; }
                 tv.setOnClickListener(v -> { tab = t[0]; refreshTabs(); filter(); });
                 r.addView(tv, Ui.lp(Ui.WRAP, Ui.MATCH));
             }
@@ -229,7 +221,39 @@ public class MainActivity extends Activity {
                 plus.setOnClickListener(v -> newCategory());
                 r.addView(plus, Ui.lp(Ui.dp(this, 44), Ui.dp(this, 44)));
             }
+            reveal((HorizontalScrollView) wrap.getChildAt(0), r, selected);
         }
+    }
+
+    /** في الواجهة العربية: نبدأ من اليمين ونُظهر التبويب المختار. */
+    static void reveal(HorizontalScrollView hs, View row, View target) {
+        Runnable go = () -> {
+            int max = Math.max(0, row.getWidth() - hs.getWidth());
+            int x = target == null ? max : target.getLeft() - (hs.getWidth() - target.getWidth()) / 2;
+            hs.scrollTo(Math.max(0, Math.min(max, x)), 0);
+        };
+        hs.post(go);
+        row.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+            @Override public void onLayoutChange(View v, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
+                if (r - l != or - ol) { v.removeOnLayoutChangeListener(this); hs.post(go); }
+            }
+        });
+    }
+
+    /** خط تحت التبويب المختار، بدون أن يغيّر حشوة النص. */
+    private android.graphics.drawable.Drawable underline() {
+        int h = Ui.dp(this, 2), inset = Ui.dp(this, 9), bottom = Ui.dp(this, 8);
+        return new android.graphics.drawable.Drawable() {
+            final android.graphics.Paint p = new android.graphics.Paint();
+            @Override public void draw(android.graphics.Canvas c) {
+                p.setColor(Ui.TEXT);
+                android.graphics.Rect b = getBounds();
+                c.drawRect(b.left + inset, b.bottom - bottom - h, b.right - inset, b.bottom - bottom, p);
+            }
+            @Override public void setAlpha(int a) { }
+            @Override public void setColorFilter(android.graphics.ColorFilter f) { }
+            @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
+        };
     }
 
     private void onScrolled(int first) {
@@ -327,6 +351,7 @@ public class MainActivity extends Activity {
         hs.setHorizontalScrollBarEnabled(false);
         inner.setPadding(Ui.dp(this, 10), Ui.dp(this, 4), Ui.dp(this, 10), Ui.dp(this, 10));
         hs.addView(inner);
+        reveal(hs, inner, null);
         return hs;
     }
 
@@ -374,7 +399,7 @@ public class MainActivity extends Activity {
                 row.removeAllViews();
                 for (Map.Entry<String, double[]> e : m.entrySet()) {
                     double[] v = e.getValue();
-                    row.addView(miniCard(e.getKey(), Ui.money(v[0]), "هذا الشهر: −" + Ui.money(v[1]) + "  +" + Ui.money(v[2]),
+                    row.addView(miniCard(e.getKey(), Ui.money(v[0]), "خصم الشهر " + Ui.money(v[1]),
                             x -> startActivity(new Intent(this, MoreActivity.class).putExtra("screen", "summary"))));
                 }
             });
