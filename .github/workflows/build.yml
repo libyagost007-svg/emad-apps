@@ -1,0 +1,35 @@
+name: Build DirectChat
+on: [push, workflow_dispatch]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Signing key
+        env: { K: "${{ secrets.SIGNING_KEYSTORE }}" }
+        run: echo "$K" | base64 -d > app/app.keystore
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - name: Build
+        run: chmod +x gradlew && ./gradlew --no-daemon assembleDebug
+      - name: Publish release
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          V=$(grep -oP 'versionName "\K[^"]+' app/build.gradle)
+          cp app/build/outputs/apk/debug/app-debug.apk "DirectChat-$V.apk"
+          gh release delete "directchat-v$V" -y --cleanup-tag || true
+          gh release create "directchat-v$V" "DirectChat-$V.apk" --target directchat --title "واتس مباشر $V" --notes "ملف التثبيت: DirectChat-$V.apk" --latest=false
+      - name: Keep APK on the directchat-apk branch
+        run: |
+          V=$(grep -oP 'versionName "\K[^"]+' app/build.gradle)
+          mkdir -p /tmp/out && cp app/build/outputs/apk/debug/app-debug.apk "/tmp/out/DirectChat-$V.apk"
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git checkout --orphan directchat-apk
+          git rm -rfq .
+          cp /tmp/out/*.apk .
+          git add ./*.apk
+          git commit -qm "DirectChat APK $V"
+          git push -fq origin directchat-apk

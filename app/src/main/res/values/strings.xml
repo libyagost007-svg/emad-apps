@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">واتس مباشر</string>
+    <string name="number_label">رقم الهاتف</string>
+    <string name="number_hint">اضغط هنا للصق الرقم المنسوخ</string>
+    <string name="clear">مسح</string>
+    <string name="hint_paste">انسخ أي رقم، بكود الدولة أو من دونه</string>
+    <string name="unknown_country">لم أتعرف على الدولة، اخترها يدويًا</string>
+    <string name="other_country">اختيار دولة أخرى</string>
+    <string name="clone_label">%1$s (النسخة الثانية)</string>
+    <string name="clone_note">يُنسخ الرقم كاملًا، الصقه في بحث واتساب</string>
+    <string name="clone_copied">نُسخ الرقم، الصقه في بحث واتساب</string>
+    <string name="no_whatsapp">لم أجد واتساب على هذا الجهاز</string>
+    <string name="enter_number">أدخل رقمًا صحيحًا أو اختر الدولة</string>
+    <string name="wrong_length">طول الرقم لا يناسب هذه الدولة</string>
+    <string name="no_number_in_text">لا يوجد رقم هاتف في النص</string>
+    <string name="cannot_open">تعذّر فتح هذه النسخة</string>
+    <string name="open_with">افتح المحادثة في</string>
+    <string name="choose_second">اختر واتساب ذا العلامة الزرقاء</string>
+    <string name="original">واتساب العادي</string>
+    <string name="original_note">النسخة الأصلية</string>
+    <string name="business">واتساب أعمال</string>
+    <string name="business_note">WhatsApp Business</string>
+    <string name="dual">واتساب المكرر</string>
+    <string name="dual_note">يفتح النسخة المكررة والرقم منسوخ، الصقه في البحث</string>
+    <string name="dual_hidden">هاتفك يخفيها عن التطبيق، اخترها من قائمة النظام</string>
+    <string name="second_not_found">هاتفك يخفي النسخة المكررة، اخترها من القائمة إن ظهرت</string>
+    <string name="system_list">تجربة قائمة النظام (دون لصق)</string>
+    <string name="dual_auto">يفتح المحادثة مباشرة</string>
+    <string name="auto_title">فتح المحادثة مباشرة</string>
+    <string name="auto_message">حتى تُفتح المحادثة في النسخة المكررة دون لصق، فعّل «واتس مباشر» من إعدادات إمكانية الوصول، ضمن التطبيقات المثبتة.\n\nيقرأ المساعد شاشة واتساب فقط، ويعمل ثواني بعد ضغطك على الزر، ولا يرسل رسائل ولا يتصل بأحد.\n\nإن رفض الهاتف التفعيل: افتح معلومات تطبيق «واتس مباشر»، ثم النقاط الثلاث، ثم «السماح بالإعدادات المقيدة».</string>
+    <string name="auto_enable">تفعيل</string>
+    <string name="auto_manual">ألصقه بنفسي</string>
+    <string name="auto_description">يكمل فتح المحادثة في نسخة واتساب المكررة بعد ضغطك على الزر في «واتس مباشر»: يفتح محادثة جديدة ويكتب الرقم ويفتح نتيجته. لا يعمل في غير واتساب، ولا يرسل رسائل، وليس للتطبيق إذن إنترنت.</string>
+    <string name="auto_stopped">توقف الفتح المباشر عند الخطوة %1$d. ارجع إلى التطبيق وحاول مرة أخرى.</string>
+    <string name="report_title">توقف الفتح المباشر</string>
+    <string name="report_message">انسخ التقرير وأرسله لمن يصلح التطبيق. فيه أسماء أزرار الشاشة وأماكنها فقط، دون محادثات أو أسماء أو أرقام.</string>
+    <string name="report_copy">نسخ التقرير</string>
+    <string name="close">إغلاق</string>
+    <string name="opening">جارٍ فتح المحادثة…</string>
+    <string name="search_country">ابحث بالحرف أو بكود الدولة</string>
+    <string name="no_country">لا توجد دولة مطابقة</string>
+    <string name="has_code">الرقم مكتوب بكود دولته، اكتبه دون الكود لتغيير الدولة</string>
+    <string name="version">الإصدار %1$s</string>
+</resources>
