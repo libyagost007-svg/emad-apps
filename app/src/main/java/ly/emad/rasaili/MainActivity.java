@@ -39,6 +39,12 @@ public class MainActivity extends Activity {
     private static final int REQ_ROLE = 1, REQ_PERMS = 2;
 
     private ListView list;
+    private SwipeFrame swipe;
+    private final List<String> tabOrder = new ArrayList<>();
+    private final List<List<View>> tabViews = new ArrayList<>();
+    private final View[] indicators = new View[2];
+    private float dragX;
+    private android.animation.ValueAnimator settleAnim;
     private LinearLayout header, overlay, headerTabs, overlayTabs, extras;
     private View titleBlock;
     private TextView bigTitle, smallTitle, pill;
@@ -124,7 +130,9 @@ public class MainActivity extends Activity {
             @Override public void onScrollStateChanged(AbsListView v, int s) { }
             @Override public void onScroll(AbsListView v, int first, int count, int total) { onScrolled(first); }
         });
-        root.addView(list);
+        swipe = new SwipeFrame(this);
+        swipe.addView(list);
+        root.addView(swipe);
 
         overlay = Ui.col(this);
         overlay.setBackgroundColor(Ui.BG);
@@ -187,16 +195,32 @@ public class MainActivity extends Activity {
         LinearLayout wrap = Ui.col(this);
         HorizontalScrollView hs = new HorizontalScrollView(this);
         hs.setHorizontalScrollBarEnabled(false);
+        FrameLayout fr = new FrameLayout(this);
         LinearLayout r = Ui.row(this);
         r.setPadding(Ui.dp(this, 14), 0, Ui.dp(this, 14), 0);
-        hs.addView(r);
+        fr.addView(r, new FrameLayout.LayoutParams(Ui.WRAP, Ui.MATCH));
+        r.addOnLayoutChangeListener((v, l, t, rr, b, ol, ot, or, ob) -> { if (dragX == 0) placeIndicators(0); });
+        View ind = new View(this);
+        ind.setBackgroundColor(Ui.TEXT);
+        FrameLayout.LayoutParams ip = new FrameLayout.LayoutParams(0, Ui.dp(this, 2), Gravity.BOTTOM | Gravity.LEFT);
+        ip.bottomMargin = Ui.dp(this, 8);
+        fr.addView(ind, ip);
+        hs.addView(fr);
         wrap.addView(hs, Ui.lp(Ui.MATCH, Ui.dp(this, 46)));
         return wrap;
     }
 
     private void refreshTabs() {
-        for (LinearLayout wrap : new LinearLayout[]{headerTabs, overlayTabs}) {
-            LinearLayout r = (LinearLayout) ((HorizontalScrollView) wrap.getChildAt(0)).getChildAt(0);
+        tabOrder.clear();
+        tabViews.clear();
+        LinearLayout[] wraps = {headerTabs, overlayTabs};
+        for (int k = 0; k < 2; k++) {
+            LinearLayout wrap = wraps[k];
+            FrameLayout fr = (FrameLayout) ((HorizontalScrollView) wrap.getChildAt(0)).getChildAt(0);
+            LinearLayout r = (LinearLayout) fr.getChildAt(0);
+            indicators[k] = fr.getChildAt(1);
+            List<View> views = new ArrayList<>();
+            tabViews.add(views);
             r.removeAllViews();
             List<String[]> tabs = new ArrayList<>();
             tabs.add(new String[]{"inbox", TAB_NAMES[0]});
@@ -209,7 +233,9 @@ public class MainActivity extends Activity {
                 TextView tv = Ui.text(this, t[1], 14, tab.equals(t[0]) ? Ui.TEXT : Ui.SUB, false);
                 tv.setGravity(Gravity.CENTER);
                 tv.setPadding(Ui.dp(this, 9), 0, Ui.dp(this, 9), 0);
-                if (tab.equals(t[0])) { tv.setBackground(underline()); selected = tv; }
+                if (tab.equals(t[0])) selected = tv;
+                if (k == 0) tabOrder.add(t[0]);
+                views.add(tv);
                 tv.setOnClickListener(v -> { tab = t[0]; refreshTabs(); filter(); });
                 r.addView(tv, Ui.lp(Ui.WRAP, Ui.MATCH));
             }
@@ -222,6 +248,135 @@ public class MainActivity extends Activity {
                 r.addView(plus, Ui.lp(Ui.dp(this, 44), Ui.dp(this, 44)));
             }
             reveal((HorizontalScrollView) wrap.getChildAt(0), r, selected);
+        }
+        headerTabs.post(() -> placeIndicators(0));
+    }
+
+    /** مكان الخط تحت التبويب: frac من -1 إلى 1 نحو التبويب السابق أو التالي أثناء السحب. */
+    private void placeIndicators(float frac) {
+        int idx = tabOrder.indexOf(tab);
+        if (idx < 0) return;
+        int inset = Ui.dp(this, 9);
+        for (int k = 0; k < tabViews.size() && k < 2; k++) {
+            List<View> views = tabViews.get(k);
+            if (idx >= views.size() || indicators[k] == null) continue;
+            View cur = views.get(idx);
+            int ni = idx + (frac > 0 ? 1 : -1);
+            View nb = ni >= 0 && ni < views.size() ? views.get(ni) : cur;
+            float f = Math.min(1f, Math.abs(frac));
+            float left = cur.getLeft() + (nb.getLeft() - cur.getLeft()) * f;
+            float w = cur.getWidth() + (nb.getWidth() - cur.getWidth()) * f;
+            if (w <= 0) continue;
+            ViewGroup.LayoutParams lp = indicators[k].getLayoutParams();
+            int width = Math.max(0, (int) (w - 2 * inset));
+            if (lp.width != width) { lp.width = width; indicators[k].setLayoutParams(lp); }
+            indicators[k].setTranslationX(left + inset);
+        }
+    }
+
+    // ---------------- السحب بين التصنيفات (الخيار أ: يمين = التالي، يسار = السابق) ----------------
+    private void setDrag(float dx, boolean moveIndicator) {
+        dragX = dx;
+        int first = list.getFirstVisiblePosition(), hc = list.getHeaderViewsCount();
+        for (int i = 0; i < list.getChildCount(); i++) if (first + i >= hc) list.getChildAt(i).setTranslationX(dx);
+        if (moveIndicator && swipe.getWidth() > 0) placeIndicators(dx / swipe.getWidth());
+    }
+
+    private void animateDrag(float to, long ms, boolean moveIndicator, Runnable end) {
+        if (settleAnim != null) settleAnim.cancel();
+        settleAnim = android.animation.ValueAnimator.ofFloat(dragX, to).setDuration(ms);
+        settleAnim.setInterpolator(new android.view.animation.DecelerateInterpolator());
+        settleAnim.addUpdateListener(a -> setDrag((float) a.getAnimatedValue(), moveIndicator));
+        settleAnim.addListener(new android.animation.AnimatorListenerAdapter() {
+            boolean cancelled;
+            @Override public void onAnimationCancel(android.animation.Animator a) { cancelled = true; }
+            @Override public void onAnimationEnd(android.animation.Animator a) { if (!cancelled && end != null) end.run(); }
+        });
+        settleAnim.start();
+    }
+
+    private void settle(float dx, float vx) {
+        int w = swipe.getWidth();
+        int idx = tabOrder.indexOf(tab);
+        int dir = dx > 0 ? 1 : -1;
+        int target = idx + dir;
+        boolean far = Math.abs(dx) > w * 0.25f || (Math.abs(vx) > 900 && Math.signum(vx) == dir);
+        if (far && target >= 0 && target < tabOrder.size()) {
+            animateDrag(dir * w, 140, true, () -> {
+                tab = tabOrder.get(target);
+                refreshTabs();
+                filter();
+                list.setSelection(0);
+                setDrag(-dir * w * 0.35f, false);
+                animateDrag(0, 200, false, null);
+            });
+        } else {
+            animateDrag(0, 180, true, null);
+        }
+    }
+
+    /** حاوية القائمة: تلتقط السحب الأفقي فقط، وتترك التمرير العادي والصفوف الأفقية في الرأس. */
+    private final class SwipeFrame extends FrameLayout {
+        private float sx, sy;
+        private boolean dragging, blocked;
+        private android.view.VelocityTracker vt;
+        private final int slop;
+
+        SwipeFrame(Context c) {
+            super(c);
+            slop = android.view.ViewConfiguration.get(c).getScaledTouchSlop();
+        }
+
+        private boolean inHeader(float y) {
+            return list.getFirstVisiblePosition() == 0 && header.getParent() != null && y < header.getBottom();
+        }
+
+        @Override public boolean onInterceptTouchEvent(android.view.MotionEvent e) {
+            switch (e.getActionMasked()) {
+                case android.view.MotionEvent.ACTION_DOWN:
+                    sx = e.getX(); sy = e.getY(); dragging = false;
+                    blocked = inHeader(e.getY()) || tabOrder.size() < 2;
+                    if (vt != null) vt.recycle();
+                    vt = android.view.VelocityTracker.obtain();
+                    vt.addMovement(e);
+                    if (settleAnim != null && settleAnim.isRunning()) settleAnim.end();
+                    return false;
+                case android.view.MotionEvent.ACTION_MOVE:
+                    if (vt != null) vt.addMovement(e);
+                    if (blocked) return false;
+                    float dx = e.getX() - sx, dy = e.getY() - sy;
+                    if (Math.abs(dx) > slop * 1.5f && Math.abs(dx) > Math.abs(dy) * 1.7f) {
+                        dragging = true;
+                        sx = e.getX() - (dx > 0 ? slop : -slop) * 0.5f;
+                        getParent().requestDisallowInterceptTouchEvent(true);
+                        return true;
+                    }
+                    return false;
+                default:
+                    return false;
+            }
+        }
+
+        @Override public boolean onTouchEvent(android.view.MotionEvent e) {
+            if (!dragging) return super.onTouchEvent(e);
+            if (vt != null) vt.addMovement(e);
+            float dx = e.getX() - sx;
+            int idx = tabOrder.indexOf(tab);
+            boolean edge = (dx > 0 && idx >= tabOrder.size() - 1) || (dx < 0 && idx <= 0);
+            switch (e.getActionMasked()) {
+                case android.view.MotionEvent.ACTION_MOVE:
+                    setDrag(edge ? dx * 0.25f : dx, !edge);
+                    return true;
+                case android.view.MotionEvent.ACTION_UP:
+                case android.view.MotionEvent.ACTION_CANCEL:
+                    float vx = 0;
+                    if (vt != null) { vt.computeCurrentVelocity(1000); vx = vt.getXVelocity(); vt.recycle(); vt = null; }
+                    dragging = false;
+                    if (edge) { performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY); animateDrag(0, 220, false, null); }
+                    else settle(dx, vx);
+                    return true;
+            }
+            return true;
         }
     }
 
@@ -476,6 +631,7 @@ public class MainActivity extends Activity {
         @Override public View getView(int i, View v, ViewGroup p) {
             if (v == null) v = Rows.threadRow(MainActivity.this);
             Rows.bind(MainActivity.this, v, shown.get(i));
+            v.setTranslationX(dragX);
             return v;
         }
     };
