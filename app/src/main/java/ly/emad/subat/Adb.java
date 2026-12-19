@@ -105,21 +105,41 @@ final class Adb {
         return b.toString().trim();
     }
 
-    /** يشغّل الأمر بصلاحية shell ويمرّر المخرجات سطرًا سطرًا. */
+    /** يشغّل الأمر بصلاحية shell ويمرّر المخرجات سطرًا سطرًا (مهلة افتراضية ٢٠ ثانية). */
     static void stream(Context c, String cmd, Shell.Lines sink) throws Exception {
-        AdbStream s;
+        stream(c, cmd, sink, 20000);
+    }
+
+    /**
+     * يقرأ كل المخرجات حتى نهايتها حتى لو اكتفى المستهلك، لأن قطع القناة والجوال ما زال يرسل
+     * يعلّق مكتبة ADB. ومراقب يغلق القناة إن تجاوز الأمر المهلة، فلا يعلق شيء للأبد.
+     */
+    static void stream(Context c, String cmd, Shell.Lines sink, long timeoutMs) throws Exception {
+        final AdbStream s;
         try {
             s = AdbMgr.get(c).openStream("exec:" + cmd);
         } catch (Throwable t) {
             live = false;
             throw t instanceof Exception ? (Exception) t : new Exception(t);
         }
+        final java.util.concurrent.atomic.AtomicBoolean done = new java.util.concurrent.atomic.AtomicBoolean(false);
+        final java.util.concurrent.atomic.AtomicBoolean timedOut = new java.util.concurrent.atomic.AtomicBoolean(false);
+        Thread dog = new Thread(() -> {
+            try { Thread.sleep(timeoutMs); } catch (InterruptedException e) { return; }
+            if (!done.get()) {
+                timedOut.set(true);
+                try { s.close(); } catch (Throwable ignored) { }
+            }
+        });
+        dog.setDaemon(true);
+        dog.start();
         boolean go = true;
         java.io.ByteArrayOutputStream pending = new java.io.ByteArrayOutputStream();
         try (InputStream in = s.openInputStream()) {
-            byte[] buf = new byte[8192];
+            byte[] buf = new byte[16384];
             int n;
-            while (go && (n = in.read(buf)) > 0) {
+            while ((n = in.read(buf)) > 0) {
+                if (!go) continue; // نستمر في التفريغ دون معالجة
                 for (int i = 0; i < n && go; i++) {
                     if (buf[i] == '\n') {
                         go = sink.line(pending.toString("UTF-8"));
@@ -130,9 +150,12 @@ final class Adb {
         } catch (IOException eof) {
             // libadb يغلق القناة عند نهاية الأمر بدل إرجاع -1: نهاية طبيعية
         } finally {
+            done.set(true);
+            dog.interrupt();
             try { s.close(); } catch (Throwable ignored) { }
         }
         if (go && pending.size() > 0) sink.line(pending.toString("UTF-8"));
+        if (timedOut.get()) throw new java.util.concurrent.TimeoutException("انتهت مهلة الأمر (" + (timeoutMs / 1000) + " ث)");
         live = true;
     }
 }

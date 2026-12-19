@@ -84,6 +84,7 @@ public class MainActivity extends Activity {
             Shizuku.removeRequestPermissionResultListener(onPerm);
         } catch (Throwable ignored) { }
         bg.shutdownNow();
+        bgUsage.shutdownNow();
         super.onDestroy();
     }
 
@@ -236,7 +237,7 @@ public class MainActivity extends Activity {
         pb.setMarginStart(dp(10));
         r.addView(b, pb);
         f.addView(r, lp(-1, -2, 10));
-        TextView credit = Ui.text(this, "سُبات 1.2 · تطوير م. عماد بكار", 11.5f, Ui.reg, Ui.OFF);
+        TextView credit = Ui.text(this, "سُبات 1.3 · تطوير م. عماد بكار", 11.5f, Ui.reg, Ui.OFF);
         credit.setGravity(Gravity.CENTER);
         f.addView(credit, lp(-1, -2, 22));
         return f;
@@ -267,40 +268,79 @@ public class MainActivity extends Activity {
 
     private volatile boolean connecting;
 
+    private final ExecutorService bgUsage = Executors.newSingleThreadExecutor();
+    private final java.util.concurrent.atomic.AtomicBoolean listBusy = new java.util.concurrent.atomic.AtomicBoolean(),
+            usageBusy = new java.util.concurrent.atomic.AtomicBoolean();
+
+    /** القائمة أولًا وتظهر فورًا، ثم قراءة البطارية منفصلة حتى لا تؤخرها. */
     private void refresh() {
         renderSetup();
+        if (!listBusy.compareAndSet(false, true)) return;
         bg.execute(() -> {
-            if (!Shell.ready() || Adb.live) {
-                connecting = Adb.paired(this);
-                if (connecting) ui.post(this::renderSetup);
-                Shell.ensure(this);
-                connecting = false;
+            try {
+                if (!Shell.ready() || Adb.live) {
+                    connecting = Adb.paired(this);
+                    if (connecting) ui.post(this::renderSetup);
+                    try { Shell.ensure(this); } catch (Throwable t) { Engine.diagApps = "تعذر الاتصال: " + t; }
+                    connecting = false;
+                }
+                Engine.diagApps = "جارِ جلب القائمة…";
+                ui.post(this::render);
+                List<Engine.App> apps;
+                try { apps = Engine.apps(this); }
+                catch (Throwable t) { apps = new ArrayList<>(); Engine.diagApps = "تعذر جلب القائمة: " + t; }
+                final List<Engine.App> fa = apps;
+                ui.post(() -> {
+                    if (isFinishing()) return;
+                    // نحافظ على أرقام الاستهلاك السابقة إن وُجدت
+                    if (usage != null) applyUsage(fa, usage);
+                    sortApps(fa);
+                    all.clear();
+                    all.addAll(fa);
+                    renderSetup();
+                    filter();
+                    loadUsage();
+                });
+            } finally {
+                listBusy.set(false);
             }
-            List<Engine.App> apps;
-            try { apps = Engine.apps(this); }
-            catch (Throwable t) { apps = new ArrayList<>(); Engine.diagApps = "تعذر جلب القائمة: " + t; }
+        });
+    }
+
+    private void loadUsage() {
+        if (!Shell.ready()) { Engine.diagUsage = "المحرك غير متصل"; render(); return; }
+        if (!usageBusy.compareAndSet(false, true)) return;
+        Engine.diagUsage = "جارِ قراءة إحصائيات البطارية…";
+        render();
+        bgUsage.execute(() -> {
             Engine.Usage u = null;
-            if (Shell.ready()) {
-                try { u = Engine.usage(this); } catch (Throwable t) { Engine.diagUsage = "تعذر قراءة البطارية: " + t; }
-            } else Engine.diagUsage = "المحرك غير متصل";
-            if (u != null) for (Engine.App a : apps) {
-                Double v = u.byUid.get(a.uid);
-                a.mah = v == null ? 0 : v;
-            }
-            final List<Engine.App> fa = apps;
-            fa.sort((x, y) -> {
-                int c = Double.compare(y.mah, x.mah);
-                return c != 0 ? c : x.label.compareToIgnoreCase(y.label);
-            });
+            try { u = Engine.usage(this); }
+            catch (Throwable t) { Engine.diagUsage = "تعذر قراءة البطارية: " + t.getMessage(); }
+            finally { usageBusy.set(false); }
             final Engine.Usage fu = u;
             ui.post(() -> {
                 if (isFinishing()) return;
-                all.clear();
-                all.addAll(fa);
-                usage = fu;
-                renderSetup();
+                if (fu != null) {
+                    usage = fu;
+                    applyUsage(all, fu);
+                    sortApps(all);
+                }
                 filter();
             });
+        });
+    }
+
+    private static void applyUsage(List<Engine.App> apps, Engine.Usage u) {
+        for (Engine.App a : apps) {
+            Double v = u.byUid.get(a.uid);
+            a.mah = v == null ? 0 : v;
+        }
+    }
+
+    private static void sortApps(List<Engine.App> apps) {
+        apps.sort((x, y) -> {
+            int c = Double.compare(y.mah, x.mah);
+            return c != 0 ? c : x.label.compareToIgnoreCase(y.label);
         });
     }
 
@@ -446,7 +486,7 @@ public class MainActivity extends Activity {
         boolean allSel = !shown.isEmpty();
         for (Engine.App a : shown) if (!a.selected) { allSel = false; break; }
         selAll.setText(allSel ? "إلغاء الكل" : "اختيار الكل");
-        boolean showDiag = Shell.ready() && (all.isEmpty() || usage == null || usage.total <= 0);
+        boolean showDiag = all.isEmpty() || usage == null || usage.total <= 0;
         diag.setVisibility(showDiag ? View.VISIBLE : View.GONE);
         diag.setText("تشخيص (اضغط للنسخ)\nالتطبيقات ← " + Engine.diagApps + "\nالبطارية ← " + Engine.diagUsage);
         adapter.notifyDataSetChanged();

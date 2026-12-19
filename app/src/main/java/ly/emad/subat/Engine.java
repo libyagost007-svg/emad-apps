@@ -59,7 +59,7 @@ final class Engine {
     }
 
     /** سطر تشخيص يظهر في الواجهة حين لا تظهر تطبيقات أو قراءة. */
-    static volatile String diagApps = "", diagUsage = "";
+    static volatile String diagApps = "لم تبدأ بعد", diagUsage = "لم تبدأ بعد";
 
     static List<App> apps(Context c) {
         PackageManager pm = c.getPackageManager();
@@ -126,12 +126,12 @@ final class Engine {
     /** الاستهلاك منذ آخر شحن كامل، من إحصائيات البطارية في النظام. */
     static Usage usage(Context c) throws Exception {
         BatteryParser p = new BatteryParser();
-        Shell.stream(c, "dumpsys batterystats", p::feed);
+        Shell.stream(c, "dumpsys batterystats", p::feed, 45000);
         String d1 = "نص:" + p.lines + " سطر" + (p.sawSection ? " (وجدت القسم)" : " (بدون القسم)") + " uid:" + p.byUid.size();
         BatteryParser q = p;
         if (p.byUid.isEmpty()) {
             q = new BatteryParser();
-            Shell.stream(c, "dumpsys batterystats --checkin", q::feed);
+            Shell.stream(c, "dumpsys batterystats --checkin", q::feed, 45000);
             d1 += " · checkin:" + q.lines + " سطر uid:" + q.byUid.size();
         }
         diagUsage = d1;

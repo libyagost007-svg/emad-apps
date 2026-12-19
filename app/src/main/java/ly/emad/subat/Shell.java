@@ -74,8 +74,12 @@ final class Shell {
     }
 
     static void stream(Context c, String cmd, Lines sink) throws Exception {
+        stream(c, cmd, sink, 20000);
+    }
+
+    static void stream(Context c, String cmd, Lines sink, long timeoutMs) throws Exception {
         if (Adb.live) {
-            try { Adb.stream(c, cmd, sink); return; } catch (Exception e) { if (!shizukuGranted()) throw e; }
+            try { Adb.stream(c, cmd, sink, timeoutMs); return; } catch (Exception e) { if (!shizukuGranted()) throw e; }
         }
         if (!shizukuGranted()) throw new IllegalStateException("المحرك غير متصل");
         Process p = shizukuStart(cmd);
