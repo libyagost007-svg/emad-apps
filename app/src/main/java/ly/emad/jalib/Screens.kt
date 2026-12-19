@@ -250,7 +250,7 @@ fun ConvertScreen(a: MainActivity) {
             Chip("MP3 · 320", fmt == "mp3", Icons.Rounded.MusicNote) { fmt = "mp3" }
             Chip("M4A · أصلي", fmt == "m4a", Icons.Rounded.GraphicEq) { fmt = "m4a" }
         }
-        BigButton(if (busy) "يجهّز…" else "تحويل", Icons.Rounded.Transform, Modifier.fillMaxWidth().height(56.dp), enabled = picked != null && !busy) {
+        BigButton(if (busy) "يجهّز…" else "تحويل", Icons.Rounded.AudioFile, Modifier.fillMaxWidth().height(56.dp), enabled = picked != null && !busy) {
             val (u, name) = picked ?: return@BigButton
             busy = true
             scope.launch {

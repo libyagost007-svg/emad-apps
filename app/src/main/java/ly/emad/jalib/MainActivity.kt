@@ -126,7 +126,7 @@ private fun BottomBar(a: MainActivity) {
             NavItem("تحميل", Icons.Rounded.Download, a.tab == 0) { a.tab = 0 }
             NavItem("الطابور", Icons.AutoMirrored.Rounded.List, a.tab == 1, badge = active) { a.tab = 1 }
             NavItem("المكتبة", Icons.Rounded.VideoLibrary, a.tab == 2) { a.tab = 2 }
-            NavItem("تحويل", Icons.Rounded.Transform, a.tab == 3) { a.tab = 3 }
+            NavItem("تحويل", Icons.Rounded.AudioFile, a.tab == 3) { a.tab = 3 }
         }
     }
 }

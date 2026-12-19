@@ -36,7 +36,11 @@ object Engine {
         }
     }
 
-    fun version(c: Context): String = runCatching { init(c); YoutubeDL.getInstance().version(c.applicationContext) ?: "؟" }.getOrDefault("؟")
+    fun version(c: Context): String = runCatching {
+        init(c)
+        val r = YoutubeDLRequest(emptyList<String>()); r.addOption("--version")
+        YoutubeDL.getInstance().execute(r).out.trim().lines().last().trim()
+    }.getOrDefault("؟")
 
     fun update(c: Context): String {
         init(c)
