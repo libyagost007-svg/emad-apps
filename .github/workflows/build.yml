@@ -1,0 +1,44 @@
+name: Build APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Signing key
+        env: { K: "${{ secrets.SIGNING_KEYSTORE }}" }
+        run: echo "$K" | base64 -d > app/app.keystore
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - name: Build
+        run: chmod +x gradlew && ./gradlew --no-daemon assembleRelease
+      - name: Name the APK
+        run: |
+          V=$(grep -oP 'versionName "\K[^"]+' app/build.gradle)
+          echo "V=$V" >> "$GITHUB_ENV"
+          cp app/build/outputs/apk/release/app-release.apk "Jisr-$V.apk"
+      - uses: actions/upload-artifact@v4
+        with: { name: Jisr-APK, path: "Jisr-*.apk" }
+      # إصدار فيه ملف APK مباشر للتحميل من الجوال
+      - name: Publish release
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release delete "v$V" -y --cleanup-tag || true
+          gh release create "v$V" "Jisr-$V.apk" --title "جسر $V" --notes "ملف التثبيت: Jisr-$V.apk" --latest
+      # نسخة من الملف في فرع apk ليصل إليها Claude
+      - name: Keep APK on the apk branch
+        run: |
+          mkdir -p /tmp/out && cp "Jisr-$V.apk" /tmp/out/
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git checkout --orphan apk
+          git rm -rfq .
+          cp /tmp/out/*.apk .
+          git add ./*.apk
+          git commit -qm "APK $V"
+          git push -fq origin apk
