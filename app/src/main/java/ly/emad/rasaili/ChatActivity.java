@@ -118,7 +118,7 @@ public class ChatActivity extends Activity {
         down.setPadding(Ui.dp(this, 6), Ui.dp(this, 6), Ui.dp(this, 6), Ui.dp(this, 6));
         down.setOnClickListener(v -> contactMenu(v));
         head.addView(down, Ui.lp(Ui.dp(this, 30), Ui.dp(this, 30)));
-        head.addView(new View(this), Ui.lpw(1));
+        head.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
         head.addView(Ui.iconButton(this, Icons.MORE, "المزيد", this::chatMenu));
         col.addView(head);
 
