@@ -1,46 +1,12 @@
-engine init 1554ms, yt-dlp ؟
+engine init 392ms, yt-dlp 2024.09.27
 video: clip.mp4 276122B video/mp4 audio=false
 trim box hidden: clip has no duration from the server
-audio: clip.mp3 483148B audio/mpeg
-java.lang.AssertionError: لم يكتمل التحميل رقم 3
-مقطع مقصوص FAILED ffmpeg exited with code 183
-clip DONE 
-clip DONE 
-	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.jalib.FlowTest.until(FlowTest.kt:31)
-	at ly.emad.jalib.FlowTest.waitDone(FlowTest.kt:40)
-	at ly.emad.jalib.FlowTest.waitDone$default(FlowTest.kt:40)
-	at ly.emad.jalib.FlowTest.flow(FlowTest.kt:68)
-	at java.lang.reflect.Method.invoke(Native Method)
-	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
-	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
-	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
-	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
-	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
-	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
-	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
-	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
-	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
-	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
-	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
-	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
-	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
-	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
-	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
-	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
-	at androidx.test.ext.junit.runners.AndroidJUnit4.run(AndroidJUnit4.java:162)
-	at org.junit.runners.Suite.runChild(Suite.java:128)
-	at org.junit.runners.Suite.runChild(Suite.java:27)
-	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
-	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
-	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
-	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
-	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
-	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
-	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
-	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
-	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
-	at androidx.test.internal.runner.TestExecutor.execute(TestExecutor.java:68)
-	at androidx.test.internal.runner.TestExecutor.execute(TestExecutor.java:59)
-	at androidx.test.runner.AndroidJUnitRunner.onStart(AndroidJUnitRunner.java:463)
-	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2402)
+audio: clip.mp3 483128B audio/mpeg
+trim: clip.mp4 67153B dur=4
+convert: تحويل تجريبي.mp3 483216B site=local
+bubble: clip.mp3
+REAL youtube fail: الموقع يطلب تسجيل دخول. سجّل من الإعدادات ← حسابات المواقع | ERROR: [youtube] jNQXAC9IVRw: Sign in to confirm you’re not a bot
+REAL youtube-playlist ok 2891ms: Popular Music Videos site=youtube q=[] playlist=true entries=0
+REAL tiktok ok 2823ms: Scramble up ur name & I’ll try to guess it😍❤️ #foryoupage #petsoftiktok #aesthetic site=tiktok q=[(1080, 2953029)] playlist=false entries=0
+REAL vimeo fail: 76979871: An extractor error has occurred. (caused by KeyError('config_url')); please report this issue on  https://github.com/yt-dlp/yt-dlp/issues?q= , filling | ERROR: 76979871: An extractor error has occurred. (caused by KeyError('config_url')); please report this issue on  https://github.com/yt-dlp/yt-dlp/issues?q= , filling out the appropriate issue template. Confirm you are on the latest version using  yt-dlp -U
+update: DONE -> 2026.12.12

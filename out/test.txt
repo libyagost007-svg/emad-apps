@@ -1,31 +1,8 @@
 
-ly.emad.jalib.FlowTest:
-Error in flow(ly.emad.jalib.FlowTest):
-java.lang.AssertionError: لم يكتمل التحميل رقم 3
-مقطع مقصوص FAILED ffmpeg exited with code 183
-clip DONE 
-clip DONE 
-	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.jalib.FlowTest.until(FlowTest.kt:31)
-	at ly.emad.jalib.FlowTest.waitDone(FlowTest.kt:40)
-	at ly.emad.jalib.FlowTest.waitDone$default(FlowTest.kt:40)
-	at ly.emad.jalib.FlowTest.flow(FlowTest.kt:68)
+ly.emad.jalib.FlowTest:.
 
+Time: 183.662
 
-Time: 249.584
-There was 1 failure:
-1) flow(ly.emad.jalib.FlowTest)
-java.lang.AssertionError: لم يكتمل التحميل رقم 3
-مقطع مقصوص FAILED ffmpeg exited with code 183
-clip DONE 
-clip DONE 
-	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.jalib.FlowTest.until(FlowTest.kt:31)
-	at ly.emad.jalib.FlowTest.waitDone(FlowTest.kt:40)
-	at ly.emad.jalib.FlowTest.waitDone$default(FlowTest.kt:40)
-	at ly.emad.jalib.FlowTest.flow(FlowTest.kt:68)
-
-FAILURES!!!
-Tests run: 1,  Failures: 1
+OK (1 test)
 
 
