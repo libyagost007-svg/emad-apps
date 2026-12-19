@@ -1,0 +1,69 @@
+name: Build and test Miqat
+on:
+  push: { branches: [miqat] }
+permissions: { contents: write }
+concurrency: { group: miqat, cancel-in-progress: true }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Signing key
+        env: { K: "${{ secrets.SIGNING_KEYSTORE }}" }
+        run: echo "$K" | base64 -d > app/app.keystore
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - name: Build
+        run: |
+          set -o pipefail
+          chmod +x gradlew && ./gradlew --no-daemon assembleRelease assembleDebug assembleDebugAndroidTest 2>&1 | tee build.log
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run all tests on an Android 14 emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            adb install -r app/build/outputs/apk/debug/app-debug.apk
+            adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            adb shell appwidget grantbind --package ly.emad.miqat
+            adb shell settings put global hide_error_dialogs 1 || true
+            sleep 20
+            adb shell am instrument -w ly.emad.miqat.test/androidx.test.runner.AndroidJUnitRunner > test-output.txt 2>&1 || true
+            adb exec-out run-as ly.emad.miqat tar c -C files shots > shots.tar || true
+            adb logcat -d > logcat.txt || true
+      - name: Report
+        if: always()
+        run: |
+          touch test-output.txt shots.tar logcat.txt build.log
+          cat test-output.txt
+          if grep -q "^OK (" test-output.txt; then echo PASS > status.txt; else echo FAIL > status.txt; fi
+          mkdir -p ci/shots
+          tar xf shots.tar -C ci 2>/dev/null || true
+          cp test-output.txt status.txt ci/
+          grep -E "error|FAILED|What went wrong" -A4 build.log | head -150 > ci/build-errors.txt || true
+          grep -E "MiqatTest|AndroidRuntime|FATAL|ly.emad.miqat|RemoteViews|AppWidget" logcat.txt | tail -400 > ci/logcat.txt || true
+          echo "${{ github.sha }}" > ci/sha.txt
+          git config user.name "Miqat CI"; git config user.email "ci@users.noreply.github.com"
+          git checkout --orphan miqat-ci
+          git rm -rq --cached . || true
+          git add -f ci
+          git commit -qm "نتائج الاختبار ${{ github.sha }}"
+          git push -qf origin miqat-ci
+          test "$(cat ci/status.txt)" = PASS
+      - name: Publish release
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          V=$(grep -oP 'versionName "\K[^"]+' app/build.gradle)
+          cp app/build/outputs/apk/release/app-release.apk "Miqat-$V.apk"
+          gh release delete "miqat-v$V" -y --cleanup-tag || true
+          gh release create "miqat-v$V" "Miqat-$V.apk" --target miqat --title "ميقات $V" --notes "ملف التثبيت: Miqat-$V.apk — نجحت كل الاختبارات على محاكي أندرويد 14" --latest=false
