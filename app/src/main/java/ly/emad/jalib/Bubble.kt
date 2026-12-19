@@ -89,7 +89,7 @@ class BubbleService : Service() {
                     v.animate().scaleX(1f).scaleY(1f).setDuration(120).start()
                     val w = resources.displayMetrics.widthPixels
                     if (moved) { lp.x = if (lp.x + size / 2 < w / 2) (8 * d).toInt() else w - size - (8 * d).toInt(); wm.updateViewLayout(v, lp) }
-                    else if (System.currentTimeMillis() - downAt > 700) { Toast.makeText(this, "تم إيقاف الفقاعة", Toast.LENGTH_SHORT).show(); Prefs.setBubble(false); stopSelf() }
+                    else if (System.currentTimeMillis() - downAt > 700) { Toast.makeText(this, "تم إيقاف الفقاعة", Toast.LENGTH_SHORT).show(); Prefs.saveBubble(false); stopSelf() }
                     else startActivity(Intent(this, QuickActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
                 }
             }

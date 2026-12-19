@@ -95,13 +95,13 @@ class FlowTest {
             tap("حسابات المواقع"); Thread.sleep(1200); shot("accounts"); dev.pressBack(); Thread.sleep(800); dev.pressBack(); Thread.sleep(800)
 
             // 8) الفقاعة: ننسخ رابط، نروح للشاشة الرئيسية للجهاز، نلمس الفقاعة ونختار صوت
-            ins.runOnMainSync { Prefs.setBubble(true) }; BubbleService.start(c); Thread.sleep(2500)
+            ins.runOnMainSync { Prefs.saveBubble(true) }; BubbleService.start(c); Thread.sleep(2500)
             dev.pressHome(); Thread.sleep(1500); clip(clipUrl); shot("bubble")
             val b = dev.wait(Until.findObject(By.desc("فقاعة جالب")), 8000)
             if (b != null) b.click() else { val d = c.resources.displayMetrics.density; dev.click(dev.displayWidth - (37 * d).toInt(), (dev.displayHeight * 0.35f + 29 * d).toInt()) }
             assertNotNull("نافذة الفقاعة", dev.wait(Until.findObject(By.textContains("أفضل جودة")), 90000)); Thread.sleep(800); shot("quick")
             tap("صوت MP3"); waitDone(5); note("bubble: ${Library.items[0].name}")
-            BubbleService.stop(c); ins.runOnMainSync { Prefs.setBubble(false) }
+            BubbleService.stop(c); ins.runOnMainSync { Prefs.saveBubble(false) }
 
             // 9) المواقع الحقيقية: النتيجة تُسجَّل فقط
             for ((name, u) in listOf("youtube" to "https://www.youtube.com/watch?v=jNQXAC9IVRw", "youtube-playlist" to "https://www.youtube.com/playlist?list=PLFgquLnL59alCl_2TQvOiD5Vgm1hCaGSI",

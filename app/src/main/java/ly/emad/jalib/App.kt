@@ -48,9 +48,9 @@ object Prefs {
         wifiOnly = sp.getBoolean("wifi", false); subs = sp.getBoolean("subs", true)
         audioFmt = sp.getString("afmt", "mp3")!!; bubble = sp.getBoolean("bubble", false); lock = sp.getBoolean("lock", false)
     }
-    fun setWifi(v: Boolean) { wifiOnly = v; sp.edit().putBoolean("wifi", v).apply() }
-    fun setSubs(v: Boolean) { subs = v; sp.edit().putBoolean("subs", v).apply() }
-    fun setAudio(v: String) { audioFmt = v; sp.edit().putString("afmt", v).apply() }
-    fun setBubble(v: Boolean) { bubble = v; sp.edit().putBoolean("bubble", v).apply() }
-    fun setLock(v: Boolean) { lock = v; sp.edit().putBoolean("lock", v).apply() }
+    fun saveWifi(v: Boolean) { wifiOnly = v; sp.edit().putBoolean("wifi", v).apply() }
+    fun saveSubs(v: Boolean) { subs = v; sp.edit().putBoolean("subs", v).apply() }
+    fun saveAudio(v: String) { audioFmt = v; sp.edit().putString("afmt", v).apply() }
+    fun saveBubble(v: Boolean) { bubble = v; sp.edit().putBoolean("bubble", v).apply() }
+    fun saveLock(v: Boolean) { lock = v; sp.edit().putBoolean("lock", v).apply() }
 }

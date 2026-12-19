@@ -287,29 +287,29 @@ fun SettingsScreen(a: MainActivity) {
     LaunchedEffect(Unit) { ver = withContext(Dispatchers.IO) { Engine.version(c) } }
     // نرجع من شاشة إذن الظهور فوق التطبيقات
     val overlay = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        if (android.provider.Settings.canDrawOverlays(c)) { Prefs.setBubble(true); BubbleService.start(c) }
+        if (android.provider.Settings.canDrawOverlays(c)) { Prefs.saveBubble(true); BubbleService.start(c) }
         else Toast.makeText(c, "لازم تسمح لجالب بالظهور فوق التطبيقات", Toast.LENGTH_LONG).show()
     }
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
         Header("الإعدادات") { a.page = null }
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             SectionTitle("التحميل")
-            Toggle(Icons.Rounded.Wifi, "التحميل على الواي فاي فقط", "توفير البيانات: ينتظر الواي فاي بدل ما يستهلك رصيدك", Prefs.wifiOnly) { Prefs.setWifi(it); if (!it) DownloadService.kick(c) }
-            Toggle(Icons.Rounded.ClosedCaption, "تحميل الترجمة تلقائيًا", "عربي وإنجليزي لو موجودة، داخل ملف الفيديو", Prefs.subs) { Prefs.setSubs(it) }
+            Toggle(Icons.Rounded.Wifi, "التحميل على الواي فاي فقط", "توفير البيانات: ينتظر الواي فاي بدل ما يستهلك رصيدك", Prefs.wifiOnly) { Prefs.saveWifi(it); if (!it) DownloadService.kick(c) }
+            Toggle(Icons.Rounded.ClosedCaption, "تحميل الترجمة تلقائيًا", "عربي وإنجليزي لو موجودة، داخل ملف الفيديو", Prefs.subs) { Prefs.saveSubs(it) }
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).border(1.dp, Line, RoundedCornerShape(16.dp)).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.MusicNote, null, tint = Royal); Spacer(Modifier.width(12.dp))
                 Text("صيغة الصوت المفضلة", Modifier.weight(1f), fontWeight = FontWeight.Medium)
-                Chip("MP3", Prefs.audioFmt == "mp3") { Prefs.setAudio("mp3") }; Spacer(Modifier.width(6.dp))
-                Chip("M4A", Prefs.audioFmt == "m4a") { Prefs.setAudio("m4a") }
+                Chip("MP3", Prefs.audioFmt == "mp3") { Prefs.saveAudio("mp3") }; Spacer(Modifier.width(6.dp))
+                Chip("M4A", Prefs.audioFmt == "m4a") { Prefs.saveAudio("m4a") }
             }
             SectionTitle("الراحة والخصوصية")
             Toggle(Icons.Rounded.BubbleChart, "الفقاعة العائمة", "انسخ رابط في أي تطبيق ثم المس الفقاعة. الضغط المطوّل عليها يوقفها", Prefs.bubble) { on ->
-                if (!on) { Prefs.setBubble(false); BubbleService.stop(c) }
-                else if (android.provider.Settings.canDrawOverlays(c)) { Prefs.setBubble(true); BubbleService.start(c) }
+                if (!on) { Prefs.saveBubble(false); BubbleService.stop(c) }
+                else if (android.provider.Settings.canDrawOverlays(c)) { Prefs.saveBubble(true); BubbleService.start(c) }
                 else overlay.launch(Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${c.packageName}")))
             }
             Toggle(Icons.Rounded.Fingerprint, "قفل المكتبة بالبصمة", "ما تنفتح المكتبة إلا ببصمتك", Prefs.lock) { on ->
-                if (on) { a.unlocked = false; Prefs.setLock(true); a.unlock { } } else a.unlock { Prefs.setLock(false) }
+                if (on) { a.unlocked = false; Prefs.saveLock(true); a.unlock { } } else a.unlock { Prefs.saveLock(false) }
             }
             Nav(Icons.Rounded.AccountCircle, "حسابات المواقع", "تسجيل الدخول لتحميل المحتوى الخاص في إنستقرام وفيسبوك وغيرها") { a.page = "accounts" }
             SectionTitle("محرك التحميل")
