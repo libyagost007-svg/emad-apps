@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Default locale: Arabic (RTL). English override in values-en/. -->
+<resources>
+    <string name="app_name">مراقب الحالة</string>
+
+    <!-- Navigation / titles -->
+    <string name="title_services">الخدمات</string>
+    <string name="title_stats">الإحصائيات</string>
+    <string name="title_detail">تفاصيل الخدمة</string>
+    <string name="title_settings">الإعدادات</string>
+
+    <!-- Services list -->
+    <string name="add_service">إضافة خدمة</string>
+    <string name="service_name">اسم الخدمة</string>
+    <string name="service_endpoint">العنوان (URL/المضيف)</string>
+    <string name="service_interval">فترة الفحص (ثانية)</string>
+    <string name="no_services">لا توجد خدمات بعد. أضف خدمة لبدء المراقبة.</string>
+    <string name="status_online">متصل</string>
+    <string name="status_offline">غير متصل</string>
+    <string name="status_unknown">غير معروف</string>
+    <string name="last_checked">آخر فحص: %1$s</string>
+    <string name="uptime_percent">نسبة التوفّر: %1$s٪</string>
+
+    <!-- Actions -->
+    <string name="action_save">حفظ</string>
+    <string name="action_cancel">إلغاء</string>
+    <string name="action_delete">حذف</string>
+    <string name="action_check_now">فحص الآن</string>
+    <string name="action_export_csv">تصدير CSV</string>
+    <string name="action_export_pdf">تصدير PDF</string>
+    <string name="action_pause">إيقاف مؤقت</string>
+    <string name="action_resume">استئناف</string>
+    <string name="action_use_mock">استخدام بيانات المحاكاة</string>
+
+    <!-- Stats -->
+    <string name="stats_daily">يومي</string>
+    <string name="stats_weekly">أسبوعي</string>
+    <string name="stats_monthly">شهري</string>
+    <string name="stats_total_uptime">إجمالي زمن التوفّر</string>
+    <string name="stats_total_downtime">إجمالي زمن الانقطاع</string>
+    <string name="stats_outages">عدد الانقطاعات</string>
+    <string name="stats_avg_session">متوسط مدة الجلسة</string>
+    <string name="stats_longest_session">أطول جلسة توفّر</string>
+    <string name="stats_sessions">الجلسات</string>
+    <string name="stats_no_data">لا توجد بيانات في هذه الفترة.</string>
+
+    <!-- Notifications -->
+    <string name="notif_channel_status">تغيّر الحالة</string>
+    <string name="notif_channel_status_desc">إشعارات عند تغيّر توفّر الخدمات</string>
+    <string name="notif_channel_worker">المراقبة في الخلفية</string>
+    <string name="notif_channel_worker_desc">يعمل أثناء فحص الخدمات</string>
+    <string name="notif_went_online">%1$s عادت للعمل</string>
+    <string name="notif_went_offline">%1$s أصبحت غير متصلة</string>
+    <string name="notif_worker_running">جارٍ فحص الخدمات…</string>
+
+    <!-- Export -->
+    <string name="export_done">تم التصدير: %1$s</string>
+    <string name="export_share">مشاركة التقرير</string>
+
+    <!-- Units -->
+    <string name="unit_seconds">ث</string>
+    <string name="unit_minutes">د</string>
+    <string name="unit_hours">س</string>
+    <string name="unit_days">ي</string>
+
+    <!-- Data source -->
+    <string name="source_mock">محاكاة</string>
+    <string name="source_http">HTTP حقيقي</string>
+    <string name="data_source">مصدر البيانات</string>
+</resources>

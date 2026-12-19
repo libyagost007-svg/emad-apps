@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Status Monitor</string>
+
+    <string name="title_services">Services</string>
+    <string name="title_stats">Statistics</string>
+    <string name="title_detail">Service details</string>
+    <string name="title_settings">Settings</string>
+
+    <string name="add_service">Add service</string>
+    <string name="service_name">Service name</string>
+    <string name="service_endpoint">Endpoint (URL/host)</string>
+    <string name="service_interval">Check interval (seconds)</string>
+    <string name="no_services">No services yet. Add one to start monitoring.</string>
+    <string name="status_online">Online</string>
+    <string name="status_offline">Offline</string>
+    <string name="status_unknown">Unknown</string>
+    <string name="last_checked">Last checked: %1$s</string>
+    <string name="uptime_percent">Uptime: %1$s%%</string>
+
+    <string name="action_save">Save</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_check_now">Check now</string>
+    <string name="action_export_csv">Export CSV</string>
+    <string name="action_export_pdf">Export PDF</string>
+    <string name="action_pause">Pause</string>
+    <string name="action_resume">Resume</string>
+    <string name="action_use_mock">Use simulated data</string>
+
+    <string name="stats_daily">Daily</string>
+    <string name="stats_weekly">Weekly</string>
+    <string name="stats_monthly">Monthly</string>
+    <string name="stats_total_uptime">Total uptime</string>
+    <string name="stats_total_downtime">Total downtime</string>
+    <string name="stats_outages">Outages</string>
+    <string name="stats_avg_session">Average session</string>
+    <string name="stats_longest_session">Longest uptime session</string>
+    <string name="stats_sessions">Sessions</string>
+    <string name="stats_no_data">No data for this period.</string>
+
+    <string name="notif_channel_status">Status changes</string>
+    <string name="notif_channel_status_desc">Alerts when a service\'s availability changes</string>
+    <string name="notif_channel_worker">Background monitoring</string>
+    <string name="notif_channel_worker_desc">Runs while checking services</string>
+    <string name="notif_went_online">%1$s is back online</string>
+    <string name="notif_went_offline">%1$s went offline</string>
+    <string name="notif_worker_running">Checking services…</string>
+
+    <string name="export_done">Exported: %1$s</string>
+    <string name="export_share">Share report</string>
+
+    <string name="unit_seconds">s</string>
+    <string name="unit_minutes">m</string>
+    <string name="unit_hours">h</string>
+    <string name="unit_days">d</string>
+
+    <string name="source_mock">Simulated</string>
+    <string name="source_http">Real HTTP</string>
+    <string name="data_source">Data source</string>
+</resources>
