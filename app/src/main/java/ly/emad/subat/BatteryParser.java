@@ -20,6 +20,8 @@ final class BatteryParser {
     final Map<Integer, Double> byUid = new HashMap<>();
     double capacity;
 
+    boolean sawSection;
+    int lines;
     private boolean inSection;
     private int sectionIndent = -1;
 
@@ -39,6 +41,7 @@ final class BatteryParser {
     /** يُغذّى سطرًا سطرًا. يرجع false حين ينتهي القسم المطلوب ولا حاجة لمزيد. */
     boolean feed(String line) {
         if (line == null) return true;
+        lines++;
         // صيغة checkin: 9,0,l,pwi,uid,10245,45.2,...
         if (line.indexOf(",pwi,uid,") > 0) {
             String[] f = line.split(",");
@@ -58,6 +61,7 @@ final class BatteryParser {
         if (!inSection) {
             if (low.contains("estimated power use")) {
                 inSection = true;
+                sawSection = true;
                 sectionIndent = indent(line);
             }
             return true;

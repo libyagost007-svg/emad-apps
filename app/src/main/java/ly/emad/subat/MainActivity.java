@@ -46,7 +46,7 @@ public class MainActivity extends Activity {
     private boolean busy;
 
     private LinearLayout setupCard;
-    private TextView status, statFrozen, statUsage, statUsageSub, mainBtn, modeFreeze, modeSleep, note, listTitle, selAll;
+    private TextView diag, status, statFrozen, statUsage, statUsageSub, mainBtn, modeFreeze, modeSleep, note, listTitle, selAll;
     private Adapter adapter;
 
     private final Shizuku.OnBinderReceivedListener onBinder = () -> ui.post(this::refresh);
@@ -185,6 +185,17 @@ public class MainActivity extends Activity {
         selAll.setOnClickListener(v -> toggleAll());
         row.addView(selAll);
         root.addView(row, lp(-1, -2, 16));
+
+        diag = Ui.text(this, "", 11.5f, Ui.reg, Ui.MUTED);
+        diag.setPadding(dp(12), dp(10), dp(12), dp(10));
+        diag.setBackground(Ui.round(this, Ui.NAVY, Ui.LINE, 1, 12));
+        diag.setTextDirection(View.TEXT_DIRECTION_RTL);
+        diag.setOnClickListener(v -> {
+            android.content.ClipboardManager cm = getSystemService(android.content.ClipboardManager.class);
+            if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("subat", diag.getText()));
+            toast("نُسخ التشخيص — أرسله لـClaude");
+        });
+        root.addView(diag, lp(-1, -2, 8));
         return root;
     }
 
@@ -225,7 +236,7 @@ public class MainActivity extends Activity {
         pb.setMarginStart(dp(10));
         r.addView(b, pb);
         f.addView(r, lp(-1, -2, 10));
-        TextView credit = Ui.text(this, "سُبات 1.1 · تطوير م. عماد بكار", 11.5f, Ui.reg, Ui.OFF);
+        TextView credit = Ui.text(this, "سُبات 1.2 · تطوير م. عماد بكار", 11.5f, Ui.reg, Ui.OFF);
         credit.setGravity(Gravity.CENTER);
         f.addView(credit, lp(-1, -2, 22));
         return f;
@@ -265,16 +276,19 @@ public class MainActivity extends Activity {
                 Shell.ensure(this);
                 connecting = false;
             }
-            List<Engine.App> apps = Engine.apps(this);
+            List<Engine.App> apps;
+            try { apps = Engine.apps(this); }
+            catch (Throwable t) { apps = new ArrayList<>(); Engine.diagApps = "تعذر جلب القائمة: " + t; }
             Engine.Usage u = null;
             if (Shell.ready()) {
-                try { u = Engine.usage(this); } catch (Throwable ignored) { }
-            }
+                try { u = Engine.usage(this); } catch (Throwable t) { Engine.diagUsage = "تعذر قراءة البطارية: " + t; }
+            } else Engine.diagUsage = "المحرك غير متصل";
             if (u != null) for (Engine.App a : apps) {
                 Double v = u.byUid.get(a.uid);
                 a.mah = v == null ? 0 : v;
             }
-            apps.sort((x, y) -> {
+            final List<Engine.App> fa = apps;
+            fa.sort((x, y) -> {
                 int c = Double.compare(y.mah, x.mah);
                 return c != 0 ? c : x.label.compareToIgnoreCase(y.label);
             });
@@ -282,7 +296,7 @@ public class MainActivity extends Activity {
             ui.post(() -> {
                 if (isFinishing()) return;
                 all.clear();
-                all.addAll(apps);
+                all.addAll(fa);
                 usage = fu;
                 renderSetup();
                 filter();
@@ -432,6 +446,9 @@ public class MainActivity extends Activity {
         boolean allSel = !shown.isEmpty();
         for (Engine.App a : shown) if (!a.selected) { allSel = false; break; }
         selAll.setText(allSel ? "إلغاء الكل" : "اختيار الكل");
+        boolean showDiag = Shell.ready() && (all.isEmpty() || usage == null || usage.total <= 0);
+        diag.setVisibility(showDiag ? View.VISIBLE : View.GONE);
+        diag.setText("تشخيص (اضغط للنسخ)\nالتطبيقات ← " + Engine.diagApps + "\nالبطارية ← " + Engine.diagUsage);
         adapter.notifyDataSetChanged();
     }
 

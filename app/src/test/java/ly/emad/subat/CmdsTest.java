@@ -64,4 +64,15 @@ public class CmdsTest {
         assertFalse(Cmds.isShell("uid=10245(u0_a245)"));
         assertFalse(Cmds.isShell(""));
     }
+
+    @Test public void pkgListParsing() {
+        java.util.Map<String, Integer> m = Cmds.pkgList("package:com.facebook.katana uid:10245\npackage:com.whatsapp uid:10120,1010120\n\npackage:com.x.y\njunk line\n");
+        assertEquals(Integer.valueOf(10245), m.get("com.facebook.katana"));
+        assertEquals(Integer.valueOf(10120), m.get("com.whatsapp"));
+        assertEquals(Integer.valueOf(-1), m.get("com.x.y"));
+        assertFalse(m.containsKey("junk"));
+        java.util.Map<String, Integer> w = Cmds.pkgList("package:com.whatsapp uid:10120");
+        assertEquals(Integer.valueOf(10120), w.get("com.whatsapp"));
+        assertTrue(Cmds.pkgList(null).isEmpty());
+    }
 }

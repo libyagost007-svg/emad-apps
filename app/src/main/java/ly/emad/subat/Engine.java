@@ -58,35 +58,84 @@ final class Engine {
         return s;
     }
 
+    /** سطر تشخيص يظهر في الواجهة حين لا تظهر تطبيقات أو قراءة. */
+    static volatile String diagApps = "", diagUsage = "";
+
     static List<App> apps(Context c) {
         PackageManager pm = c.getPackageManager();
         Set<String> sel = selected(c), sl = slept(c), prot = protectedNow(c);
         int flags = PackageManager.MATCH_DISABLED_COMPONENTS | PackageManager.MATCH_DISABLED_UNTIL_USED_COMPONENTS;
+
+        // ١) ما يسمح به أندرويد لسُبات مباشرة
+        Map<String, ApplicationInfo> infos = new java.util.HashMap<>();
+        String pmErr = "";
+        try {
+            for (ApplicationInfo ai : pm.getInstalledApplications(flags))
+                if ((ai.flags & ApplicationInfo.FLAG_SYSTEM) == 0) infos.put(ai.packageName, ai);
+        } catch (Throwable t) { pmErr = " خطأ:" + t.getClass().getSimpleName(); }
+
+        // ٢) القائمة الكاملة من المحرك (يرى كل التطبيقات حتى لو أخفاها أندرويد)
+        Map<String, Integer> shellAll = new java.util.LinkedHashMap<>();
+        Set<String> shellOff = new HashSet<>();
+        String shErr = "";
+        if (Shell.ready()) {
+            try {
+                shellAll = Cmds.pkgList(Shell.run(c, "pm list packages -3 -U"));
+                shellOff = Cmds.pkgList(Shell.run(c, "pm list packages -3 -d")).keySet();
+            } catch (Throwable t) { shErr = " خطأ:" + t.getMessage(); }
+        }
+
+        Set<String> pkgs = new java.util.LinkedHashSet<>(shellAll.keySet());
+        pkgs.addAll(infos.keySet());
         List<App> out = new ArrayList<>();
-        for (ApplicationInfo ai : pm.getInstalledApplications(flags)) {
-            if ((ai.flags & ApplicationInfo.FLAG_SYSTEM) != 0) continue;
-            if (!Cmds.safe(ai.packageName) || prot.contains(ai.packageName)) continue;
+        int hidden = 0;
+        for (String pkg : pkgs) {
+            if (!Cmds.safe(pkg) || prot.contains(pkg)) continue;
+            ApplicationInfo ai = infos.get(pkg);
+            if (ai == null) {
+                try { ai = pm.getApplicationInfo(pkg, flags); } catch (Throwable t) { ai = null; }
+            }
+            if (ai == null) hidden++;
             App a = new App();
-            a.pkg = ai.packageName;
-            a.uid = ai.uid;
-            try { a.label = String.valueOf(pm.getApplicationLabel(ai)); } catch (RuntimeException e) { a.label = a.pkg; }
-            try { a.icon = pm.getApplicationIcon(ai); } catch (RuntimeException e) { a.icon = null; }
-            int st;
-            try { st = pm.getApplicationEnabledSetting(a.pkg); } catch (RuntimeException e) { st = 0; }
-            a.frozen = !ai.enabled || st == PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER
-                    || st == PackageManager.COMPONENT_ENABLED_STATE_DISABLED;
-            a.slept = !a.frozen && sl.contains(a.pkg);
-            a.selected = sel.contains(a.pkg);
+            a.pkg = pkg;
+            Integer su = shellAll.get(pkg);
+            a.uid = ai != null ? ai.uid : (su == null ? -1 : su);
+            a.label = pkg;
+            if (ai != null) {
+                try { a.label = String.valueOf(pm.getApplicationLabel(ai)); } catch (Throwable ignored) { }
+                try { a.icon = pm.getApplicationIcon(ai); } catch (Throwable ignored) { }
+            }
+            if (a.icon == null) a.icon = c.getDrawable(R.drawable.ic_app);
+            boolean off = shellOff.contains(pkg);
+            if (!off && ai != null) {
+                int st;
+                try { st = pm.getApplicationEnabledSetting(pkg); } catch (Throwable t) { st = 0; }
+                off = !ai.enabled || st == PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER
+                        || st == PackageManager.COMPONENT_ENABLED_STATE_DISABLED;
+            }
+            a.frozen = off;
+            a.slept = !a.frozen && sl.contains(pkg);
+            a.selected = sel.contains(pkg);
             out.add(a);
         }
+        diagApps = "أندرويد:" + infos.size() + pmErr + " · المحرك:" + shellAll.size() + shErr
+                + " · مخفية:" + hidden + " · المعروضة:" + out.size();
         return out;
     }
 
     /** الاستهلاك منذ آخر شحن كامل، من إحصائيات البطارية في النظام. */
     static Usage usage(Context c) throws Exception {
-        final BatteryParser p = new BatteryParser();
+        BatteryParser p = new BatteryParser();
         Shell.stream(c, "dumpsys batterystats", p::feed);
-        if (p.byUid.isEmpty()) Shell.stream(c, "dumpsys batterystats --checkin", p::feed);
+        String d1 = "نص:" + p.lines + " سطر" + (p.sawSection ? " (وجدت القسم)" : " (بدون القسم)") + " uid:" + p.byUid.size();
+        BatteryParser q = p;
+        if (p.byUid.isEmpty()) {
+            q = new BatteryParser();
+            Shell.stream(c, "dumpsys batterystats --checkin", q::feed);
+            d1 += " · checkin:" + q.lines + " سطر uid:" + q.byUid.size();
+        }
+        diagUsage = d1;
+        p = q;
         Usage u = new Usage();
         u.byUid = p.byUid;
         u.total = p.total();

@@ -98,4 +98,21 @@ final class Cmds {
     static boolean isShell(String idOutput) {
         return idOutput != null && (idOutput.contains("uid=2000") || idOutput.contains("uid=0("));
     }
+
+    /** يحلل مخرجات «pm list packages -U»: كل سطر package:الحزمة uid:الرقم. يرجع الحزمة ← uid (أو -1). */
+    static java.util.Map<String, Integer> pkgList(String out) {
+        java.util.Map<String, Integer> m = new java.util.LinkedHashMap<>();
+        if (out == null) return m;
+        java.util.regex.Pattern p = java.util.regex.Pattern.compile("^package:(\\S+?)(?:\\s+uid:(\\d+)\\S*)?\\s*$");
+        for (String l : out.split("\n")) {
+            java.util.regex.Matcher x = p.matcher(l.trim());
+            if (!x.matches()) continue;
+            int uid = -1;
+            if (x.group(2) != null) {
+                try { uid = Integer.parseInt(x.group(2)); } catch (NumberFormatException ignored) { }
+            }
+            m.put(x.group(1), uid);
+        }
+        return m;
+    }
 }
