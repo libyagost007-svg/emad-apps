@@ -11,7 +11,9 @@ jobs:
       - uses: actions/checkout@v4
       - name: Signing key
         env: { K: "${{ secrets.SIGNING_KEYSTORE }}" }
-        run: echo "$K" | base64 -d > app/app.keystore
+        run: |
+          printf %s "$K" | tr -d '[:space:]' | base64 -d --ignore-garbage > app/app.keystore || true
+          echo "keystore bytes=$(wc -c < app/app.keystore) sha=$(sha256sum app/app.keystore | cut -c1-12)" | tee keystore-check.txt
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - name: Build
@@ -44,12 +46,13 @@ jobs:
       - name: Report
         if: always()
         run: |
-          touch test-output.txt shots.tar logcat.txt build.log
+          touch test-output.txt shots.tar logcat.txt build.log keystore-check.txt
           cat test-output.txt
           if grep -q "^OK (" test-output.txt; then echo PASS > status.txt; else echo FAIL > status.txt; fi
           mkdir -p ci/shots
           tar xf shots.tar -C ci 2>/dev/null || true
-          cp test-output.txt status.txt ci/
+          cp test-output.txt status.txt keystore-check.txt ci/
+          tail -60 build.log > ci/build-tail.txt
           grep -E "error|FAILED|What went wrong" -A4 build.log | head -150 > ci/build-errors.txt || true
           grep -E "MiqatTest|AndroidRuntime|FATAL|ly.emad.miqat|RemoteViews|AppWidget" logcat.txt | tail -400 > ci/logcat.txt || true
           echo "${{ github.sha }}" > ci/sha.txt
