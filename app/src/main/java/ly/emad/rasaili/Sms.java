@@ -67,10 +67,55 @@ final class Sms {
     }
 
     /** كل المحادثات، الأحدث أولاً. */
+    /** طريقة سريعة: جدول المحادثات الجاهز في أندرويد بدل قراءة كل الرسائل. */
+    private static List<Thread> threadsFast(Context c) {
+        Map<Long, String> addr = new java.util.HashMap<>();
+        try (Cursor cur = c.getContentResolver().query(Uri.parse("content://mms-sms/canonical-addresses"), new String[]{"_id", "address"}, null, null, null)) {
+            while (cur != null && cur.moveToNext()) addr.put(cur.getLong(0), cur.getString(1));
+        }
+        Map<Long, Integer> unread = new java.util.HashMap<>();
+        try (Cursor cur = c.getContentResolver().query(ALL, new String[]{"thread_id"}, "type=1 AND read=0", null, null)) {
+            while (cur != null && cur.moveToNext()) unread.merge(cur.getLong(0), 1, Integer::sum);
+        }
+        Map<Long, Long> failed = new java.util.HashMap<>();
+        try (Cursor cur = c.getContentResolver().query(ALL, new String[]{"thread_id", "date"}, "type=5", null, null)) {
+            while (cur != null && cur.moveToNext()) failed.merge(cur.getLong(0), cur.getLong(1), Math::max);
+        }
+        List<Thread> out = new ArrayList<>();
+        try (Cursor cur = c.getContentResolver().query(Uri.parse("content://mms-sms/conversations?simple=true"),
+                new String[]{"_id", "date", "recipient_ids", "snippet", "message_count"}, null, null, "date DESC")) {
+            if (cur == null) return null;
+            while (cur.moveToNext()) {
+                if (cur.getInt(4) <= 0) continue;
+                Thread t = new Thread();
+                t.id = cur.getLong(0); t.date = cur.getLong(1); t.snippet = cur.getString(3);
+                String ids = cur.getString(2);
+                String a0 = null;
+                if (ids != null) {
+                    StringBuilder b = new StringBuilder();
+                    for (String id : ids.trim().split(" ")) {
+                        try { String x = addr.get(Long.parseLong(id)); if (x != null) { if (b.length() > 0) b.append(", "); b.append(x); if (a0 == null) a0 = x; } } catch (Exception ignored) { }
+                    }
+                }
+                t.address = a0 == null ? "" : a0;
+                if (t.snippet == null) t.snippet = "";
+                Integer u = unread.get(t.id);
+                t.unread = u == null ? 0 : u;
+                Long fd = failed.get(t.id);
+                t.lastType = fd != null && fd >= t.date ? FAILED : INBOX;
+                out.add(t);
+            }
+        }
+        return out;
+    }
+
     static List<Thread> threads(Context c) {
-        Map<Long, Thread> map = new LinkedHashMap<>();
         if (!canRead(c)) return new ArrayList<>();
         Map<String, Db.Flags> flags = Db.get(c).allFlags();
+        List<Thread> fast = null;
+        try { fast = threadsFast(c); } catch (Exception ignored) { }
+        if (fast != null && !fast.isEmpty()) return finish(c, fast, flags);
+        Map<Long, Thread> map = new LinkedHashMap<>();
         try (Cursor cur = query(c, "type IN (1,2,4,5,6)", null, "date DESC")) {
             while (cur != null && cur.moveToNext()) {
                 long tid = cur.getLong(1);
@@ -87,7 +132,11 @@ final class Sms {
                 if (unread) t.unread++;
             }
         }
-        List<Thread> out = new ArrayList<>(map.values());
+        return finish(c, new ArrayList<>(map.values()), flags);
+    }
+
+    private static List<Thread> finish(Context c, List<Thread> out, Map<String, Db.Flags> flags) {
+        Contacts.preload(c);
         for (Thread t : out) {
             String n = Contacts.name(c, t.address);
             t.known = n != null;

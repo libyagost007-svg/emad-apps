@@ -426,9 +426,52 @@ public class MainActivity extends Activity {
     }
 
     // ---------------- البيانات ----------------
+    private static final String CACHE = "threads.json";
+
+    /** آخر قائمة محفوظة: تظهر فوراً عند فتح التطبيق، ثم تتحدث من المخزن. */
+    private List<Sms.Thread> readCache() {
+        List<Sms.Thread> l = new ArrayList<>();
+        try {
+            java.io.File f = new java.io.File(getFilesDir(), CACHE);
+            if (!f.exists()) return l;
+            byte[] data = java.nio.file.Files.readAllBytes(f.toPath());
+            org.json.JSONArray a = new org.json.JSONArray(new String(data, java.nio.charset.StandardCharsets.UTF_8));
+            java.util.Map<String, Db.Flags> flags = Db.get(this).allFlags();
+            for (int i = 0; i < a.length(); i++) {
+                org.json.JSONObject o = a.getJSONObject(i);
+                Sms.Thread t = new Sms.Thread();
+                t.id = o.getLong("i"); t.address = o.optString("a"); t.name = o.optString("n"); t.snippet = o.optString("s");
+                t.date = o.optLong("d"); t.unread = o.optInt("u"); t.category = o.optInt("c"); t.known = o.optBoolean("k"); t.lastType = o.optInt("t", 1);
+                Db.Flags fl = flags.get(Db.key(t.address));
+                t.flags = fl != null ? fl : new Db.Flags();
+                l.add(t);
+            }
+        } catch (Exception ignored) { }
+        return l;
+    }
+
+    private void writeCache(List<Sms.Thread> l) {
+        try {
+            org.json.JSONArray a = new org.json.JSONArray();
+            for (int i = 0; i < Math.min(l.size(), 300); i++) {
+                Sms.Thread t = l.get(i);
+                org.json.JSONObject o = new org.json.JSONObject();
+                o.put("i", t.id); o.put("a", t.address); o.put("n", t.name); o.put("s", t.snippet.length() > 300 ? t.snippet.substring(0, 300) : t.snippet);
+                o.put("d", t.date); o.put("u", t.unread); o.put("c", t.category); o.put("k", t.known); o.put("t", t.lastType);
+                a.put(o);
+            }
+            java.nio.file.Files.write(new java.io.File(getFilesDir(), CACHE).toPath(), a.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        } catch (Exception ignored) { }
+    }
+
     private void load() {
-        Receivers.BG.execute(() -> {
+        if (all.isEmpty()) {
+            List<Sms.Thread> cached = readCache();
+            if (!cached.isEmpty()) { all.addAll(cached); refreshTabs(); filter(); }
+        }
+        Receivers.FAST.execute(() -> {
             List<Sms.Thread> t = Sms.threads(this);
+            writeCache(t);
             ui.post(() -> {
                 all.clear(); all.addAll(t);
                 refreshTabs();

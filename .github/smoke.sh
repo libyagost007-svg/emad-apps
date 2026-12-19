@@ -46,6 +46,10 @@ UI has "صندوق الوارد" && pass "tabs shown" || fail "tabs missing"
 UI has "رسالة غير مقروءة" && pass "big unread title" || fail "big unread title missing"
 shot 02-main-list
 
+# فتح التطبيق من جديد (بارد): القائمة لازم تظهر خلال 3 ثوانٍ
+adb shell am force-stop $PKG; sleep 1
+adb shell am start -n $PKG/.MainActivity >/dev/null
+UI has "19564" 3 && pass "cold start shows the list within 3 seconds" || fail "cold start list too slow"
 UI tap "الأكواد" && sleep 2 && UI has "آخر رمز تحقق" && pass "codes tab shows last code card" || fail "codes tab"
 shot 03-codes-tab
 UI tap "المصارف" && sleep 3 && UI has "1,240.500" 8 && pass "banks tab shows balance card" || fail "banks balance card"
