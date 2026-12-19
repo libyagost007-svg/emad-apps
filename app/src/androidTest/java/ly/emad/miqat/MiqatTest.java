@@ -277,8 +277,13 @@ public class MiqatTest {
         assertNotNull(ctx.getPackageManager().resolveActivity(Tap.intent(ctx, Cfg.TAP_SETTINGS, 1), 0));
         // المسار الحقيقي: نفس ما يحدث عند لمس الساعة على الشاشة الرئيسية
         String clockPkg = ri.activityInfo.packageName;
+        // مثل المشغّل: اللمسة تأتي من تطبيق ظاهر في المقدمة
+        ActivityScenario<MainActivity> front = ActivityScenario.launch(MainActivity.class);
+        SystemClock.sleep(1500);
         try {
-            Tap.pending(ctx, Cfg.of(Face.PHOTO), 1).send();
+            android.app.ActivityOptions o = android.app.ActivityOptions.makeBasic();
+            o.setPendingIntentBackgroundActivityStartMode(android.app.ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED);
+            Tap.pending(ctx, Cfg.of(Face.PHOTO), 1).send(ctx, 0, null, null, null, null, o.toBundle());
         } catch (Exception e) { throw new AssertionError(e); }
         String fg = null;
         for (int i = 0; i < 20 && !clockPkg.equals(fg); i++) {
@@ -287,6 +292,7 @@ public class MiqatTest {
             fg = n == null || n.getPackageName() == null ? null : n.getPackageName().toString();
         }
         shot("tap_alarm.png");
+        front.close();
         assertEquals("tapping the clock did not open the alarm app", clockPkg, fg);
         ins.getUiAutomation().performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME);
         SystemClock.sleep(800);

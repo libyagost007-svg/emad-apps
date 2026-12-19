@@ -107,7 +107,8 @@ final class Clock {
         // العرض المتاح: لا يُقص الوقت أبدًا مهما كبر الحجم أو ظهرت الثواني
         float wAvail = Math.max(30f, wDp * cfg.size / 100f - 14f);
         // عرض الوقت بوحدة em: أرقام + نقطتان
-        float units = sec ? 6 * digit(face) + 2 * 0.32f : 4 * digit(face) + 0.32f;
+        float colon = face == Face.D_MONO ? digit(face) : 0.32f; // في الخط أحادي العرض النقطتان بعرض رقم
+        float units = sec ? 6 * digit(face) + 2 * colon : 4 * digit(face) + colon;
         if (face == Face.D_THIN && cfg.seconds) units += 2 * digit(face) * 0.34f;
         float timeCap = wAvail / units;
         dateCap = wAvail / (fmtLen(face) * 0.52f);
