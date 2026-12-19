@@ -13,8 +13,10 @@ home() { adb shell input keyevent BACK; sleep 1; adb shell am start -W -n $PKG/.
 adb install -r "$APK" && pass "install" || { fail "install"; exit 1; }
 adb logcat -c
 for p in READ_CONTACTS READ_PHONE_STATE POST_NOTIFICATIONS; do adb shell pm grant $PKG android.permission.$p; done
-adb shell cmd role add-role-holder android.app.role.SMS $PKG 0; sleep 2
-adb shell cmd role get-role-holders android.app.role.SMS | grep -q $PKG && pass "default SMS app role" || fail "default SMS app role"
+adb shell cmd role add-role-holder android.app.role.SMS $PKG 0
+ROLE=no
+for i in $(seq 1 15); do adb shell cmd role get-role-holders android.app.role.SMS | grep -q $PKG && { ROLE=yes; break; }; sleep 1; done
+[ $ROLE = yes ] && pass "default SMS app role" || fail "default SMS app role"
 
 adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 4
 alive "main screen opens"
