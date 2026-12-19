@@ -27,7 +27,11 @@ adb emu sms send 19564 "Your verification code is 482913"; sleep 4
 adb emu sms send 15555 "Your account was debited 750.000 LYD. Balance 1240.500 LYD"; sleep 4
 adb emu sms send 0912345678 "See you after Asr"; sleep 4
 
-Q=$(adb shell content query --uri content://sms/inbox --projection address:body)
+# المحاكي بطيء أحياناً في تسليم الرسائل: ننتظر حتى 25 ثانية
+for i in $(seq 1 25); do
+  Q=$(adb shell content query --uri content://sms/inbox --projection address:body)
+  echo "$Q" | grep -q 482913 && echo "$Q" | grep -q "750.000" && echo "$Q" | grep -q "Asr" && break; sleep 1
+done
 echo "$Q" | grep -q 482913 && pass "incoming code SMS saved by the app" || fail "incoming code SMS not saved"
 echo "$Q" | grep -q "750.000" && pass "incoming bank SMS saved" || fail "incoming bank SMS not saved"
 echo "$Q" | grep -q "Asr" && pass "incoming person SMS saved" || fail "incoming person SMS not saved"
