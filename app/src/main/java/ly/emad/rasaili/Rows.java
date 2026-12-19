@@ -99,6 +99,8 @@ final class Rows {
         r.addView(body, Ui.lpw(1));
         r.setTag(h);
         Ui.ripple(r, true);
+        r.setClickable(false); // داخل القائمة: اللمس للقائمة نفسها حتى يعمل فتح المحادثة والضغط المطوّل
+        r.setLongClickable(false);
         return r;
     }
 

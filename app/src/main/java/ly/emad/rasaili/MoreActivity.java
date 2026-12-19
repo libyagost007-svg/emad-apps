@@ -240,6 +240,7 @@ public class MoreActivity extends Activity {
                 for (Sms.Thread t : l) {
                     View row = Rows.threadRow(this);
                     Rows.bind(this, row, t);
+                    row.setClickable(true);
                     row.setOnClickListener(v -> startActivity(new Intent(this, ChatActivity.class).putExtra("thread", t.id).putExtra("address", t.address)));
                     row.setOnLongClickListener(v -> {
                         Ui.choose(this, t.name, new String[]{"إظهار في القائمة"}, k -> { Db.get(this).setFlag(t.address, "hidden", false); show(); });
