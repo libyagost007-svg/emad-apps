@@ -148,8 +148,7 @@ final class Ui {
         box.setBackground(null);
         sc.addView(box);
         int maxH = (int) (c.getResources().getDisplayMetrics().heightPixels * 0.8f);
-        box.measure(View.MeasureSpec.makeMeasureSpec(dp(c, 250), View.MeasureSpec.EXACTLY), View.MeasureSpec.UNSPECIFIED);
-        PopupWindow p = new PopupWindow(sc, dp(c, 250), Math.min(maxH, box.getMeasuredHeight()), true);
+        PopupWindow p = new PopupWindow(sc, dp(c, 250), WRAP, true);
         for (int i = 0; i < items.length; i++) {
             final int idx = i;
             TextView t = text(c, items[i], 15.5f, TEXT, false);
@@ -163,6 +162,8 @@ final class Ui {
         p.setElevation(dp(c, 8));
         p.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
         p.setOutsideTouchable(true);
+        box.measure(View.MeasureSpec.makeMeasureSpec(dp(c, 250), View.MeasureSpec.EXACTLY), View.MeasureSpec.UNSPECIFIED);
+        p.setHeight(Math.min(maxH, box.getMeasuredHeight()));
         int[] loc = new int[2];
         anchor.getLocationInWindow(loc);
         int screenH = c.getResources().getDisplayMetrics().heightPixels;
