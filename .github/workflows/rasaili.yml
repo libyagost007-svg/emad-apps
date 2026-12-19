@@ -28,10 +28,14 @@ jobs:
           target: google_apis
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: bash .github/smoke.sh "Rasaili-${{ env.V }}.apk"
-      - uses: actions/upload-artifact@v4
+          script: bash .github/smoke.sh "Rasaili-${{ env.V }}.apk" 2>&1 | tee smoke.log; adb logcat -d > dump-logcat.txt; grep -q "ALL TESTS PASSED" smoke.log
+      - name: Save test screens to branch rasaili-ci
         if: always()
-        with: { name: Rasaili-test-shots, path: "shot-*.png" }
+        run: |
+          mkdir -p /tmp/ci && cp shot-*.png dump-* /tmp/ci/ 2>/dev/null || true
+          cd /tmp/ci && git init -q && git checkout -q -b rasaili-ci
+          git add -A && git -c user.name=ci -c user.email=ci@local commit -qm "نتائج الاختبار ${{ github.sha }}" || exit 0
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" rasaili-ci
       - uses: actions/upload-artifact@v4
         with: { name: Rasaili-APK, path: "Rasaili-*.apk" }
       - name: Publish release

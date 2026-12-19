@@ -36,6 +36,9 @@ while True:
             subprocess.run(["adb", "shell", "input", "tap", str(p[0]), str(p[1])])
             print("tapped", key, p); sys.exit(0)
     if time.time() > deadline:
-        open("last-dump.xml", "w", encoding="utf-8").write(x)
+        import glob
+        n = len(glob.glob("dump-*.xml")) + 1
+        open(f"dump-{n:02d}.xml", "w", encoding="utf-8").write("<!-- " + cmd + " " + key + " -->\n" + x)
+        subprocess.run(f"adb exec-out screencap -p > dump-{n:02d}.png", shell=True)
         print("not found:", key); sys.exit(1)
     time.sleep(1)
