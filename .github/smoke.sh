@@ -8,6 +8,7 @@ pass() { echo "PASS: $*"; }
 UI() { python3 .github/ui.py "$@"; }
 shot() { adb exec-out screencap -p > "shot-$1.png"; }
 alive() { adb shell pidof $PKG >/dev/null && pass "$1" || fail "$1 (crashed)"; }
+home() { adb shell input keyevent BACK; sleep 1; adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 2; }
 
 adb install -r "$APK" && pass "install" || { fail "install"; exit 1; }
 adb logcat -c
@@ -55,32 +56,32 @@ UI tap "desc:إرسال" && sleep 4
 adb shell content query --uri content://sms --projection type:body | grep -q "hello from test" && pass "outgoing message saved" || fail "outgoing message not saved"
 shot 06-chat-sent
 alive "after sending"
-adb shell input keyevent BACK; sleep 2
+home
 
 UI tap "desc:المزيد" && sleep 1 && UI tap "الضبط" && sleep 2
 UI has "ضبط الرسائل" && UI has "خط الإرسال الافتراضي" && pass "settings screen" || fail "settings screen"
 shot 07-settings
-adb shell input keyevent BACK; sleep 2
+home
 UI tap "desc:المزيد" && sleep 1 && UI tap "ملخص الحسابات" && sleep 3
 UI has "مجموع الشهر" 8 && pass "accounts summary" || fail "accounts summary"
 UI has "750.000" && pass "summary counts the debit" || fail "summary missing debit"
 shot 08-summary
-adb shell input keyevent BACK; sleep 2
+home
 UI tap "desc:المزيد" && sleep 1 && UI tap "الرسائل المجدولة" && sleep 2
 UI has "+ رسالة مجدولة جديدة" && pass "scheduled screen" || fail "scheduled screen"
-adb shell input keyevent BACK; sleep 2
+home
 UI tap "desc:المزيد" && sleep 1 && UI tap "سلة المحذوفات" && sleep 2
 UI has "سلة المحذوفات" && pass "trash screen" || fail "trash screen"
-adb shell input keyevent BACK; sleep 2
+home
 
 UI tap "desc:بحث" && sleep 2 && adb shell input text "debited" && sleep 3
 UI has "نتيجة" 6 && pass "search finds message" || fail "search"
 shot 09-search
-adb shell input keyevent BACK; sleep 1; adb shell input keyevent BACK; sleep 2
+home
 
 UI tap "desc:محادثة جديدة" && sleep 2 && UI has "رسالة جديدة" && pass "compose screen" || fail "compose screen"
 shot 10-compose
-adb shell input keyevent BACK; sleep 1; adb shell input keyevent BACK; sleep 2
+home
 
 # مستقبل الرسالة من شاشة المكالمة (الرد برسالة)
 adb shell am start-foreground-service -a android.intent.action.RESPOND_VIA_MESSAGE -d smsto:0912345678 --es android.intent.extra.TEXT "busy-now" -n $PKG/.Services\$HeadlessSend >/dev/null 2>&1 || true
