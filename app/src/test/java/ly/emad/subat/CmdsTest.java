@@ -41,4 +41,27 @@ public class CmdsTest {
         assertEquals("", Cmds.batch(Arrays.asList("ly.emad.subat"), true, true));
         assertEquals(Cmds.wake("com.a.b"), Cmds.batch(Arrays.asList("com.a.b"), false, false));
     }
+
+    @Test public void pairCodes() {
+        assertEquals("123456", Cmds.pairCode("123456"));
+        assertEquals("123456", Cmds.pairCode(" 123 456 "));
+        assertEquals("123456", Cmds.pairCode("\u0661\u0662\u0663\u0664\u0665\u0666"));
+        assertNull(Cmds.pairCode("12345"));
+        assertNull(Cmds.pairCode("1234567"));
+        assertNull(Cmds.pairCode("12a456"));
+        assertNull(Cmds.pairCode(null));
+    }
+
+    @Test public void lanIps() {
+        assertEquals("192.168.1.5", Cmds.lanIp(Arrays.asList("100.64.2.1", "192.168.1.5")));
+        assertEquals("10.0.0.7", Cmds.lanIp(Arrays.asList("10.0.0.7")));
+        assertEquals("172.20.1.2", Cmds.lanIp(Arrays.asList("172.50.1.1", "172.20.1.2")));
+        assertNull(Cmds.lanIp(Arrays.asList("100.64.2.1", "8.8.8.8")));
+    }
+
+    @Test public void shellId() {
+        assertTrue(Cmds.isShell("uid=2000(shell) gid=2000(shell) groups=..."));
+        assertFalse(Cmds.isShell("uid=10245(u0_a245)"));
+        assertFalse(Cmds.isShell(""));
+    }
 }

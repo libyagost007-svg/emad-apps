@@ -65,4 +65,37 @@ final class Cmds {
         }
         return b.toString();
     }
+
+    /** رمز الإقران: ستة أرقام بالضبط (يقبل الأرقام العربية ويحوّلها). يرجع null إن لم يكن صالحًا. */
+    static String pairCode(String raw) {
+        if (raw == null) return null;
+        StringBuilder b = new StringBuilder();
+        for (char ch : raw.toCharArray()) {
+            if (ch >= '0' && ch <= '9') b.append(ch);
+            else if (ch >= '\u0660' && ch <= '\u0669') b.append((char) ('0' + ch - '\u0660'));
+            else if (ch >= '\u06F0' && ch <= '\u06F9') b.append((char) ('0' + ch - '\u06F0'));
+            else if (!Character.isWhitespace(ch) && ch != '-') return null;
+        }
+        return b.length() == 6 ? b.toString() : null;
+    }
+
+    /** يختار عنوان الشبكة المحلية (واي فاي) من قائمة عناوين IPv4. */
+    static String lanIp(java.util.List<String> ips) {
+        for (String ip : ips) {
+            if (ip == null) continue;
+            if (ip.startsWith("192.168.") || ip.startsWith("10.")) return ip;
+            if (ip.startsWith("172.")) {
+                try {
+                    int second = Integer.parseInt(ip.split("\\.")[1]);
+                    if (second >= 16 && second <= 31) return ip;
+                } catch (RuntimeException ignored) { }
+            }
+        }
+        return null;
+    }
+
+    /** هل مخرجات الأمر id تثبت صلاحية shell؟ */
+    static boolean isShell(String idOutput) {
+        return idOutput != null && (idOutput.contains("uid=2000") || idOutput.contains("uid=0("));
+    }
 }

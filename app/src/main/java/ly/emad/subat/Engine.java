@@ -83,10 +83,10 @@ final class Engine {
     }
 
     /** الاستهلاك منذ آخر شحن كامل، من إحصائيات البطارية في النظام. */
-    static Usage usage() throws Exception {
+    static Usage usage(Context c) throws Exception {
         final BatteryParser p = new BatteryParser();
-        Shell.stream("dumpsys batterystats", p::feed);
-        if (p.byUid.isEmpty()) Shell.stream("dumpsys batterystats --checkin", p::feed);
+        Shell.stream(c, "dumpsys batterystats", p::feed);
+        if (p.byUid.isEmpty()) Shell.stream(c, "dumpsys batterystats --checkin", p::feed);
         Usage u = new Usage();
         u.byUid = p.byUid;
         u.total = p.total();
@@ -102,11 +102,11 @@ final class Engine {
         if (ok.isEmpty()) return 0;
         Set<String> sl = slept(c);
         if (on) {
-            Shell.run(Cmds.batch(ok, fm, true));
+            Shell.run(c, Cmds.batch(ok, fm, true));
             if (fm) sl.removeAll(ok); else sl.addAll(ok);
         } else {
             // الإيقاظ يفك الحالتين معًا حتى لا يبقى تطبيق عالقًا
-            Shell.run(Cmds.batch(ok, true, false) + "; " + Cmds.batch(ok, false, false));
+            Shell.run(c, Cmds.batch(ok, true, false) + "; " + Cmds.batch(ok, false, false));
             sl.removeAll(ok);
         }
         setSlept(c, sl);

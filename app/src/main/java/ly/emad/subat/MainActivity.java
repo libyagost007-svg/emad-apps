@@ -8,7 +8,6 @@ import android.content.pm.ShortcutInfo;
 import android.content.pm.ShortcutManager;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.Icon;
-import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -226,7 +225,7 @@ public class MainActivity extends Activity {
         pb.setMarginStart(dp(10));
         r.addView(b, pb);
         f.addView(r, lp(-1, -2, 10));
-        TextView credit = Ui.text(this, "سُبات 1.0 · تطوير م. عماد بكار", 11.5f, Ui.reg, Ui.OFF);
+        TextView credit = Ui.text(this, "سُبات 1.1 · تطوير م. عماد بكار", 11.5f, Ui.reg, Ui.OFF);
         credit.setGravity(Gravity.CENTER);
         f.addView(credit, lp(-1, -2, 22));
         return f;
@@ -255,13 +254,21 @@ public class MainActivity extends Activity {
         render();
     }
 
+    private volatile boolean connecting;
+
     private void refresh() {
         renderSetup();
         bg.execute(() -> {
+            if (!Shell.ready() || Adb.live) {
+                connecting = Adb.paired(this);
+                if (connecting) ui.post(this::renderSetup);
+                Shell.ensure(this);
+                connecting = false;
+            }
             List<Engine.App> apps = Engine.apps(this);
             Engine.Usage u = null;
-            if (Shell.granted()) {
-                try { u = Engine.usage(); } catch (Throwable ignored) { }
+            if (Shell.ready()) {
+                try { u = Engine.usage(this); } catch (Throwable ignored) { }
             }
             if (u != null) for (Engine.App a : apps) {
                 Double v = u.byUid.get(a.uid);
@@ -277,6 +284,7 @@ public class MainActivity extends Activity {
                 all.clear();
                 all.addAll(apps);
                 usage = fu;
+                renderSetup();
                 filter();
             });
         });
@@ -289,33 +297,112 @@ public class MainActivity extends Activity {
         render();
     }
 
+    private TextView goldBtn(String label) {
+        TextView b = Ui.text(this, label, 15, Ui.bold, Ui.INK);
+        b.setGravity(Gravity.CENTER);
+        b.setBackground(Ui.grad(this, Ui.GOLD1, Ui.GOLD2, 14, GradientDrawable.Orientation.TL_BR));
+        return b;
+    }
+
+    private TextView lineBtn(String label) {
+        TextView b = Ui.text(this, label, 14, Ui.med, Ui.GOLD1);
+        b.setGravity(Gravity.CENTER);
+        b.setBackground(Ui.round(this, Ui.NAVY, Ui.GOLD3, 1, 14));
+        return b;
+    }
+
+    private void startPairing() {
+        if (!Pairing.canNotify(this)) { requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 9); return; }
+        Pairing.start(this);
+    }
+
+    @Override public void onRequestPermissionsResult(int code, String[] p, int[] r) {
+        super.onRequestPermissionsResult(code, p, r);
+        if (code == 9) {
+            if (Pairing.canNotify(this)) Pairing.start(this);
+            else toast("بدون إذن الإشعارات استخدم الطريقة البديلة: اكتب الرمز هنا بتقسيم الشاشة");
+        }
+    }
+
     private void renderSetup() {
         setupCard.removeAllViews();
-        boolean run = Shell.running(), ok = Shell.granted();
-        status.setText(ok ? "متصل بـ Shizuku · جاهز" : run ? "Shizuku يعمل · بانتظار الإذن" : "Shizuku غير مشغّل");
-        status.setTextColor(ok ? Ui.GREEN : Ui.RED);
-        setupCard.setVisibility(ok ? View.GONE : View.VISIBLE);
-        if (ok) return;
-        setupCard.addView(Ui.text(this, run ? "امنح سُبات إذن Shizuku" : "خطوة واحدة قبل البدء", 16, Ui.bold, Ui.TEXT));
-        String body = run
-                ? "اضغط الزر ثم اختر «السماح دائمًا»."
-                : "سُبات يحتاج تطبيق Shizuku حتى يجمّد التطبيقات بدون روت.\n"
-                + "١. ثبّت Shizuku وافتحه.\n"
-                + "٢. فعّل «تصحيح الأخطاء اللاسلكي» من خيارات المطوّر واتصل بشبكة واي فاي.\n"
-                + "٣. في Shizuku اضغط «إقران» ثم «بدء».\n"
-                + "بعد إعادة تشغيل الجوال كرّر الخطوة ٣ فقط.";
-        TextView t = Ui.text(this, body, 13.5f, Ui.reg, Ui.MUTED);
-        setupCard.addView(t, lp(-1, -2, 8));
-        TextView btn = Ui.text(this, run ? "منح الإذن" : "فتح Shizuku أو تحميله", 15, Ui.bold, Ui.INK);
-        btn.setGravity(Gravity.CENTER);
-        btn.setBackground(Ui.grad(this, Ui.GOLD1, Ui.GOLD2, 14, GradientDrawable.Orientation.TL_BR));
-        btn.setOnClickListener(v -> {
-            if (run) { Shell.ask(); return; }
-            Intent i = getPackageManager().getLaunchIntentForPackage("moe.shizuku.privileged.api");
-            if (i == null) i = new Intent(Intent.ACTION_VIEW, Uri.parse("https://shizuku.rikka.app/download/"));
-            try { startActivity(i); } catch (RuntimeException e) { toast("تعذر الفتح"); }
+        String engine = Shell.engineName();
+        boolean ok = engine != null;
+        if (ok) { status.setText("متصل · " + engine); status.setTextColor(Ui.GREEN); }
+        else if (connecting) { status.setText("جارِ الاتصال بالمحرك الداخلي…"); status.setTextColor(Ui.GOLD1); }
+        else { status.setText("المحرك غير متصل"); status.setTextColor(Ui.RED); }
+        setupCard.setVisibility(ok || connecting ? View.GONE : View.VISIBLE);
+        if (ok || connecting) return;
+
+        if (Adb.paired(this)) {
+            setupCard.addView(Ui.text(this, "المحرك الداخلي غير متصل", 16, Ui.bold, Ui.TEXT));
+            String body = Adb.canAutoEnable(this)
+                    ? "سُبات يشغّل «تصحيح الأخطاء اللاسلكي» بنفسه. يكفي أن يكون الجوال متصلًا بشبكة واي فاي، ثم اضغط «إعادة الاتصال»."
+                    : "تأكد أن الجوال متصل بشبكة واي فاي وأن «تصحيح الأخطاء اللاسلكي» مفعّل في خيارات المطوّر، ثم اضغط «إعادة الاتصال».";
+            setupCard.addView(Ui.text(this, body, 13.5f, Ui.reg, Ui.MUTED), lp(-1, -2, 8));
+            TextView re = goldBtn("إعادة الاتصال");
+            re.setOnClickListener(v -> refresh());
+            setupCard.addView(re, lp(-1, dp(46), 14));
+            LinearLayout row = new LinearLayout(this);
+            TextView dev = lineBtn("خيارات المطوّر");
+            dev.setOnClickListener(v -> {
+                try { startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)); }
+                catch (RuntimeException e) { toast("تعذر الفتح"); }
+            });
+            TextView again = lineBtn("إقران من جديد");
+            again.setOnClickListener(v -> startPairing());
+            row.addView(dev, new LinearLayout.LayoutParams(0, dp(42), 1));
+            LinearLayout.LayoutParams p2 = new LinearLayout.LayoutParams(0, dp(42), 1);
+            p2.setMarginStart(dp(10));
+            row.addView(again, p2);
+            setupCard.addView(row, lp(-1, -2, 10));
+        } else {
+            setupCard.addView(Ui.text(this, "تفعيل المحرك الداخلي — مرة واحدة فقط", 16, Ui.bold, Ui.TEXT));
+            String body = "سُبات فيه محرك مدمج بدل تطبيق Shizuku، بدون روت.\n"
+                    + "١. فعّل «خيارات المطوّر»: الإعدادات ← حول الهاتف ← معلومات البرنامج ← اضغط «رقم الإصدار» سبع مرات.\n"
+                    + "٢. اتصل بأي شبكة واي فاي.\n"
+                    + "٣. اضغط «بدء الإقران» ← فعّل «تصحيح الأخطاء اللاسلكي» ← «إقران الجهاز برمز إقران».\n"
+                    + "٤. اسحب إشعار سُبات من الأعلى واكتب الرمز. وانتهى، ما تحتاجه مرة ثانية.";
+            setupCard.addView(Ui.text(this, body, 13.5f, Ui.reg, Ui.MUTED), lp(-1, -2, 8));
+            TextView go = goldBtn("بدء الإقران");
+            go.setOnClickListener(v -> startPairing());
+            setupCard.addView(go, lp(-1, dp(46), 14));
+        }
+
+        // طريقة بديلة: كتابة الرمز داخل سُبات مع تقسيم الشاشة
+        setupCard.addView(Ui.text(this, "طريقة بديلة: افتح الإعدادات وسُبات بتقسيم الشاشة واكتب الرمز هنا", 12, Ui.reg, Ui.MUTED), lp(-1, -2, 16));
+        LinearLayout row = new LinearLayout(this);
+        EditText code = new EditText(this);
+        code.setHint("رمز الإقران");
+        code.setHintTextColor(Ui.OFF);
+        code.setTextColor(Ui.TEXT);
+        code.setTypeface(Ui.bold);
+        code.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        code.setGravity(Gravity.CENTER);
+        code.setBackground(Ui.round(this, Ui.NAVY, Ui.LINE, 1, 12));
+        row.addView(code, new LinearLayout.LayoutParams(0, dp(44), 1));
+        TextView pairNow = lineBtn("إقران");
+        pairNow.setOnClickListener(v -> {
+            String k = code.getText().toString();
+            if (Cmds.pairCode(k) == null) { toast("الرمز ستة أرقام"); return; }
+            toast("جارِ الإقران…");
+            bg.execute(() -> {
+                String err = Adb.pair(this, k);
+                boolean ok2 = err == null && Adb.ensure(this);
+                ui.post(() -> { toast(err != null ? err : ok2 ? "سُبات جاهز ✓" : "تم الإقران — جارِ إكمال الاتصال"); refresh(); });
+            });
         });
-        setupCard.addView(btn, lp(-1, dp(46), 14));
+        LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(dp(90), dp(44));
+        pp.setMarginStart(dp(10));
+        row.addView(pairNow, pp);
+        setupCard.addView(row, lp(-1, -2, 8));
+
+        if (Shell.shizukuRunning()) {
+            TextView sh = Ui.text(this, "عندك تطبيق Shizuku مشغّل؟ اضغط هنا لاستخدامه بدلًا من ذلك", 12.5f, Ui.med, Ui.GOLD2);
+            sh.setPadding(0, dp(12), 0, 0);
+            sh.setOnClickListener(v -> Shell.askShizuku());
+            setupCard.addView(sh);
+        }
     }
 
     private void render() {
@@ -339,7 +426,7 @@ public class MainActivity extends Activity {
                     ? String.format(Locale.US, "تطبيقاتك من %,.0f mAh للجهاز كله", usage.total) : "تطبيقاتك المثبّتة");
         } else {
             statUsage.setText("—");
-            statUsageSub.setText(Shell.granted() ? "لا توجد قراءة بعد" : "يحتاج Shizuku");
+            statUsageSub.setText(Shell.ready() ? "لا توجد قراءة بعد" : "يحتاج تفعيل المحرك");
         }
         listTitle.setText("تطبيقاتك (" + shown.size() + ") · الأكثر استهلاكًا أولًا");
         boolean allSel = !shown.isEmpty();
@@ -383,7 +470,7 @@ public class MainActivity extends Activity {
 
     private void act(List<String> pkgs, boolean on) {
         if (busy) return;
-        if (!Shell.granted()) { toast("فعّل Shizuku وامنح الإذن أولًا"); return; }
+        if (!Shell.ready()) { toast("فعّل المحرك الداخلي أولًا"); return; }
         if (pkgs.isEmpty()) { toast("اختر تطبيقًا واحدًا على الأقل"); return; }
         busy = true;
         Ui.buzz(this, true);
@@ -409,7 +496,7 @@ public class MainActivity extends Activity {
                     List<String> one = new ArrayList<>();
                     one.add(a.pkg);
                     if (w == 0) {
-                        if (!Shell.granted() && a.frozen) { toast("يحتاج Shizuku لفك التجميد"); return; }
+                        if (!Shell.ready() && a.frozen) { toast("يحتاج المحرك لفك التجميد"); return; }
                         bg.execute(() -> {
                             try { if (a.frozen || a.slept) Engine.open(this, a.pkg);
                                   else { Intent i = getPackageManager().getLaunchIntentForPackage(a.pkg);
@@ -495,7 +582,7 @@ public class MainActivity extends Activity {
             if (a.frozen) { badge.setText("مجمّد"); badge.setTextColor(0xFF85B7EB); badge.setBackground(Ui.round(root.getContext(), 0x2285B7EB, 0, 0, 10)); }
             else if (a.slept) { badge.setText("نائم"); badge.setTextColor(Ui.GOLD1); badge.setBackground(Ui.round(root.getContext(), 0x22C79A3E, 0, 0, 10)); }
             else { badge.setText("نشط"); badge.setTextColor(Ui.GREEN); badge.setBackground(Ui.round(root.getContext(), 0x223DDC97, 0, 0, 10)); }
-            if (a.mah < 0) mah.setText("الاستهلاك: يحتاج Shizuku");
+            if (a.mah < 0) mah.setText("الاستهلاك: يحتاج تفعيل المحرك");
             else {
                 double tot = appsTotal();
                 mah.setText(String.format(Locale.US, "%.1f mAh · %.0f%%", a.mah, tot > 0 ? a.mah * 100 / tot : 0));
