@@ -1,0 +1,191 @@
+package ly.emad.roam;
+
+import android.Manifest;
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.os.Build;
+import android.telephony.SignalStrength;
+import android.telephony.SubscriptionInfo;
+import android.telephony.SubscriptionManager;
+import android.telephony.TelephonyManager;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * الخطوط في الهاتف. أندرويد لا يعطي التطبيقات إلا الخطوط المفعّلة،
+ * لذلك يحفظ التطبيق كل خط رآه أو قرأه من صفحة الإعدادات، فيبقى ظاهرًا وهو موقوف.
+ */
+final class Lines {
+    static final class Line {
+        String name, carrier = "", sub = "", number = "", network = "";
+        boolean esim, active, roaming, known;
+        Boolean scannedOn;
+        int slot = -1, id = -1, signal = -1, section = -1; // section: 0 فعلية، 1 eSIM، -1 غير معروف
+        boolean voice, sms, data;
+
+        boolean on() { return active || (!known && scannedOn != null && scannedOn); }
+    }
+
+    private static SharedPreferences prefs(Context c) { return c.getSharedPreferences("roam", Context.MODE_PRIVATE); }
+
+    static boolean canRead(Context c) {
+        return c.checkSelfPermission(Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private static Map<String, Line> stored(Context c) {
+        Map<String, Line> all = new LinkedHashMap<>();
+        try {
+            JSONArray a = new JSONArray(prefs(c).getString("lines", "[]"));
+            for (int i = 0; i < a.length(); i++) {
+                JSONObject o = a.getJSONObject(i);
+                Line l = new Line();
+                l.name = o.getString("n");
+                l.carrier = o.optString("c", "");
+                l.sub = o.optString("u", "");
+                l.esim = o.optBoolean("e");
+                l.slot = o.optInt("s", -1);
+                l.section = o.optInt("x", -1);
+                if (o.has("o")) l.scannedOn = o.optBoolean("o");
+                all.put(l.name, l);
+            }
+        } catch (Exception ignored) { }
+        return all;
+    }
+
+    static List<Line> load(Context c) {
+        Map<String, Line> all = stored(c);
+        boolean read = canRead(c);
+        if (read) {
+            SubscriptionManager sm = c.getSystemService(SubscriptionManager.class);
+            TelephonyManager tm = c.getSystemService(TelephonyManager.class);
+            int dv = SubscriptionManager.getDefaultVoiceSubscriptionId();
+            int ds = SubscriptionManager.getDefaultSmsSubscriptionId();
+            int dd = SubscriptionManager.getDefaultDataSubscriptionId();
+            List<SubscriptionInfo> act = null;
+            try { act = sm.getActiveSubscriptionInfoList(); } catch (RuntimeException ignored) { }
+            if (act != null) {
+                for (SubscriptionInfo s : act) {
+                    String n = clean(s.getDisplayName());
+                    if (n.isEmpty()) n = clean(s.getCarrierName());
+                    if (n.isEmpty()) continue;
+                    Line l = all.containsKey(n) ? all.get(n) : new Line();
+                    l.name = n;
+                    l.carrier = clean(s.getCarrierName());
+                    l.esim = s.isEmbedded();
+                    l.section = l.esim ? 1 : 0;
+                    l.slot = s.getSimSlotIndex();
+                    l.id = s.getSubscriptionId();
+                    l.active = true;
+                    l.scannedOn = true;
+                    l.voice = l.id == dv; l.sms = l.id == ds; l.data = l.id == dd;
+                    try {
+                        TelephonyManager t = tm.createForSubscriptionId(l.id);
+                        l.roaming = t.isNetworkRoaming();
+                        l.network = clean(t.getNetworkOperatorName());
+                        SignalStrength ss = t.getSignalStrength();
+                        if (ss != null) l.signal = ss.getLevel();
+                    } catch (RuntimeException ignored) { }
+                    try {
+                        if (Build.VERSION.SDK_INT >= 33
+                                && c.checkSelfPermission(Manifest.permission.READ_PHONE_NUMBERS) == PackageManager.PERMISSION_GRANTED)
+                            l.number = clean(sm.getPhoneNumber(l.id));
+                    } catch (RuntimeException ignored) { }
+                    all.put(n, l);
+                }
+            }
+            save(c, all.values());
+        }
+        for (Line l : all.values()) l.known = read;
+
+        List<Line> out = new ArrayList<>(all.values());
+        out.sort((x, y) -> {
+            if (x.roaming != y.roaming) return x.roaming ? -1 : 1;
+            if (x.on() != y.on()) return x.on() ? -1 : 1;
+            return 0;
+        });
+        pickRoaming(c, out);
+        return out;
+    }
+
+    private static String clean(CharSequence s) { return s == null ? "" : GuardService.norm(s); }
+
+    private static void save(Context c, Iterable<Line> ls) {
+        JSONArray a = new JSONArray();
+        try {
+            for (Line l : ls) {
+                JSONObject o = new JSONObject();
+                o.put("n", l.name); o.put("c", l.carrier); o.put("u", l.sub); o.put("e", l.esim);
+                o.put("s", l.slot); o.put("x", l.section);
+                if (l.scannedOn != null) o.put("o", l.scannedOn);
+                a.put(o);
+            }
+        } catch (Exception ignored) { }
+        prefs(c).edit().putString("lines", a.toString()).apply();
+    }
+
+    /** بطاقة قُرئت من صفحة الشرائح في الإعدادات. */
+    static final class Scanned {
+        String name, sub;
+        boolean on;
+        int section;
+    }
+
+    static void mergeScan(Context c, List<Scanned> found) {
+        Map<String, Line> all = stored(c);
+        for (Scanned s : found) {
+            Line l = all.containsKey(s.name) ? all.get(s.name) : new Line();
+            l.name = s.name;
+            l.sub = s.sub == null ? "" : s.sub;
+            l.scannedOn = s.on;
+            if (s.section >= 0) { l.section = s.section; l.esim = s.section == 1; }
+            all.put(s.name, l);
+        }
+        save(c, all.values());
+        prefs(c).edit().putLong("scannedAt", System.currentTimeMillis()).apply();
+    }
+
+    static long scannedAt(Context c) { return prefs(c).getLong("scannedAt", 0); }
+
+    static void setOn(Context c, String name, boolean on) {
+        Map<String, Line> all = stored(c);
+        Line l = all.get(name);
+        if (l == null) return;
+        l.scannedOn = on;
+        save(c, all.values());
+    }
+
+    static List<String> knownNames(Context c) { return new ArrayList<>(stored(c).keySet()); }
+
+    /** عندما يدخل خط جديد في التجوال يصبح هو الخط المستهدف تلقائيًا. */
+    private static void pickRoaming(Context c, List<Line> ls) {
+        String roam = null;
+        for (Line l : ls) if (l.roaming) { roam = l.name; break; }
+        SharedPreferences p = prefs(c);
+        if (roam != null && !roam.equals(p.getString("lastRoam", null)))
+            p.edit().putString("lastRoam", roam).putString("target", roam).apply();
+    }
+
+    static String target(Context c, List<Line> ls) {
+        String t = prefs(c).getString("target", null);
+        if (t != null) for (Line l : ls) if (l.name.equals(t)) return t;
+        for (Line l : ls) if (l.roaming) return l.name;
+        for (Line l : ls) if (l.esim) return l.name;
+        return ls.isEmpty() ? null : ls.get(0).name;
+    }
+
+    static String target(Context c) { return target(c, load(c)); }
+
+    static void setTarget(Context c, String n) { prefs(c).edit().putString("target", n).apply(); }
+
+    static Line find(Context c, String n) {
+        for (Line l : load(c)) if (l.name.equals(n)) return l;
+        return null;
+    }
+}

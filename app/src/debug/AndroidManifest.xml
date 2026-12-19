@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- نسخ مقلّدة من صفحات الشرائح، تُستعمل في الاختبارات فقط ولا تدخل في ملف التثبيت -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <activity android:name=".FakeSimActivity" android:exported="false" android:label="إدارة SIM"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar"/>
+        <activity android:name=".FakeAospActivity" android:exported="false" android:label="شرائح SIM"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar"/>
+        <activity android:name=".FakeAospDetail" android:exported="false"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar"/>
+    </application>
+</manifest>
