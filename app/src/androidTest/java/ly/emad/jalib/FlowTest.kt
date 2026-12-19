@@ -59,7 +59,7 @@ class FlowTest {
             // 2) صوت MP3
             enterUrl(clipUrl); assertNotNull(dev.wait(Until.findObject(By.text("تحميل الفيديو")), 90000))
             tap("صوت"); Thread.sleep(700); shot("audio_opts")
-            tap("قص المقطع"); Thread.sleep(700); shot("trim_on"); tap("قص المقطع"); Thread.sleep(400)
+            if (find("قص المقطع", 3000) != null) { tap("قص المقطع"); Thread.sleep(700); shot("trim_on"); tap("قص المقطع"); Thread.sleep(400) } else note("trim box hidden: clip has no duration from the server")
             tap("تحميل الصوت"); waitDone(2); val au = Library.items[0]; note("audio: ${au.name} ${au.size}B ${au.mime}")
             assertTrue("ملف mp3", au.name.endsWith(".mp3")); assertTrue(au.audio); assertTrue(au.size > 20_000)
 
