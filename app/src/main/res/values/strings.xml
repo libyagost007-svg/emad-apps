@@ -1,6 +1,3 @@
 <resources>
-    <string name="app_name">لمسة</string>
-    <string name="w_wifi">لمسة · واي فاي</string>
-    <string name="w_bt">لمسة · بلوتوث</string>
-    <string name="flip_desc">تستخدمه «لمسة» احتياطًا فقط، إذا رفض هاتفك التبديل المباشر: يفتح صفحة الواي فاي أو البلوتوث تحت واجهة التطبيق ويضغط مفتاح التشغيل نيابة عنك. لا يقرأ أي محتوى آخر ولا يرسل أي بيانات.</string>
+    <string name="app_name">سُبات</string>
 </resources>

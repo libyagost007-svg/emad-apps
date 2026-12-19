@@ -1,6 +1,7 @@
-name: Build Lamsa APK
+name: Build Subat APK
 on:
-  push: { branches: [lamsa] }
+  push: { branches: [subat] }
+  workflow_dispatch:
 permissions: { contents: write }
 jobs:
   build:
@@ -12,15 +13,18 @@ jobs:
         run: echo "$K" | base64 -d > app/app.keystore
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
-      - run: chmod +x gradlew && ./gradlew --no-daemon assembleRelease
+      - name: Tests
+        run: chmod +x gradlew && ./gradlew --no-daemon testReleaseUnitTest
+      - name: Build
+        run: ./gradlew --no-daemon assembleRelease
       - run: |
           V=$(grep -oP 'versionName "\K[^"]+' app/build.gradle)
           echo "V=$V" >> "$GITHUB_ENV"
-          cp app/build/outputs/apk/release/app-release.apk "Lamsa-$V.apk"
+          cp app/build/outputs/apk/release/app-release.apk "Subat-$V.apk"
       - uses: actions/upload-artifact@v4
-        with: { name: Lamsa-APK, path: "Lamsa-*.apk" }
+        with: { name: Subat-APK, path: "Subat-*.apk" }
       - name: Publish release
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          gh release delete "lamsa-v$V" -y --cleanup-tag || true
-          gh release create "lamsa-v$V" "Lamsa-$V.apk" --target lamsa --title "لمسة $V" --notes "ملف التثبيت: Lamsa-$V.apk" --latest=false
+          gh release delete "subat-v$V" -y --cleanup-tag || true
+          gh release create "subat-v$V" "Subat-$V.apk" --target subat --title "سُبات $V" --notes "ملف التثبيت: Subat-$V.apk" --latest=false

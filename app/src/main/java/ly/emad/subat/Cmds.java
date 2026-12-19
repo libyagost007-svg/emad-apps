@@ -1,0 +1,68 @@
+package ly.emad.subat;
+
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.regex.Pattern;
+
+/** أوامر الشِل لكل وضع. منطق خالص يُختبر على الحاسوب. */
+final class Cmds {
+    private Cmds() { }
+
+    /** أسماء حزم آمنة فقط: تمنع إدخال أي أمر غريب في الشِل. */
+    private static final Pattern PKG = Pattern.compile("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+");
+
+    /** حزم لا تُجمَّد أبدًا مهما اختار المستخدم. */
+    static final Set<String> NEVER = new HashSet<>();
+    static {
+        NEVER.add("ly.emad.subat");
+        NEVER.add("moe.shizuku.privileged.api");
+        NEVER.add("com.android.systemui");
+        NEVER.add("com.android.settings");
+        NEVER.add("com.android.phone");
+        NEVER.add("com.android.shell");
+        NEVER.add("com.sec.android.app.launcher");
+        NEVER.add("com.samsung.android.honeyboard");
+        NEVER.add("com.google.android.gms");
+        NEVER.add("com.android.vending");
+    }
+
+    static boolean safe(String pkg) {
+        return pkg != null && PKG.matcher(pkg).matches() && !NEVER.contains(pkg);
+    }
+
+    /** تجميد كامل: يتوقف التطبيق كليًا وتختفي أيقونته، فلا يستهلك شيئًا. */
+    static String freeze(String pkg) {
+        return "am force-stop " + pkg + "; pm disable-user --user 0 " + pkg;
+    }
+
+    static String unfreeze(String pkg) {
+        return "pm enable --user 0 " + pkg;
+    }
+
+    /** سكون عميق: إيقاف إجباري ومنع العمل في الخلفية ووضعه في الفئة المقيّدة. */
+    static String sleep(String pkg) {
+        return "am force-stop " + pkg
+                + "; cmd appops set " + pkg + " RUN_ANY_IN_BACKGROUND ignore"
+                + "; cmd appops set " + pkg + " RUN_IN_BACKGROUND ignore"
+                + "; am set-standby-bucket " + pkg + " restricted";
+    }
+
+    static String wake(String pkg) {
+        return "cmd appops set " + pkg + " RUN_ANY_IN_BACKGROUND allow"
+                + "; cmd appops set " + pkg + " RUN_IN_BACKGROUND allow"
+                + "; am set-standby-bucket " + pkg + " active";
+    }
+
+    /** يجمع أوامر عدة حزم في سكربت واحد، ويتجاهل غير الآمن منها. */
+    static String batch(Collection<String> pkgs, boolean freezeMode, boolean on) {
+        StringBuilder b = new StringBuilder();
+        for (String p : pkgs) {
+            if (!safe(p)) continue;
+            String c = freezeMode ? (on ? freeze(p) : unfreeze(p)) : (on ? sleep(p) : wake(p));
+            if (b.length() > 0) b.append("; ");
+            b.append(c);
+        }
+        return b.toString();
+    }
+}

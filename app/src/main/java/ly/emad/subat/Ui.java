@@ -1,4 +1,4 @@
-package ly.emad.lamsa;
+package ly.emad.subat;
 
 import android.content.Context;
 import android.content.res.ColorStateList;
