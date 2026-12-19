@@ -1,0 +1,23 @@
+
+ly.emad.jalib.FlowTest:
+Error in flow(ly.emad.jalib.FlowTest):
+java.lang.AssertionError: لم يظهر: قص المقطع
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.jalib.FlowTest.tap(FlowTest.kt:30)
+	at ly.emad.jalib.FlowTest.tap$default(FlowTest.kt:30)
+	at ly.emad.jalib.FlowTest.flow(FlowTest.kt:62)
+
+
+Time: 109.149
+There was 1 failure:
+1) flow(ly.emad.jalib.FlowTest)
+java.lang.AssertionError: لم يظهر: قص المقطع
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.jalib.FlowTest.tap(FlowTest.kt:30)
+	at ly.emad.jalib.FlowTest.tap$default(FlowTest.kt:30)
+	at ly.emad.jalib.FlowTest.flow(FlowTest.kt:62)
+
+FAILURES!!!
+Tests run: 1,  Failures: 1
+
+
