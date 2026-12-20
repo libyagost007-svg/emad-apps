@@ -99,11 +99,13 @@ public class DeviceTest {
         assertNotNull(s);
         s.mon.setGrace(1500);
         int sub = s.subId;
+        Store.clear(ctx);
+        ins.runOnMainSync(() -> WatchService.self.onReg(sub, Monitor.Reg.IN, System.currentTimeMillis()));
         ins.runOnMainSync(() -> WatchService.self.onReg(sub, Monitor.Reg.OUT, System.currentTimeMillis()));
         long end = SystemClock.uptimeMillis() + 8000;
-        while (!s.mon.isLost() && SystemClock.uptimeMillis() < end) SystemClock.sleep(100);
-        assertTrue("لم يُعلن الضياع بعد مهلة السماح", s.mon.isLost());
         List<Outage> l = Store.load(ctx);
+        while ((!s.mon.isLost() || l.isEmpty()) && SystemClock.uptimeMillis() < end) { SystemClock.sleep(100); l = Store.load(ctx); }
+        assertTrue("لم يُعلن الضياع بعد مهلة السماح", s.mon.isLost());
         assertEquals(1, l.size());
         assertTrue(l.get(0).open());
         SystemClock.sleep(1200);
@@ -120,8 +122,10 @@ public class DeviceTest {
     @Test public void d_shortBlinkIsNotLogged() {
         WatchService.LineState s = waitForLine(30000);
         s.mon.setGrace(5000);
-        int before = Store.load(ctx).size();
         int sub = s.subId;
+        ins.runOnMainSync(() -> WatchService.self.onReg(sub, Monitor.Reg.IN, System.currentTimeMillis()));
+        SystemClock.sleep(500);
+        int before = Store.load(ctx).size();
         ins.runOnMainSync(() -> WatchService.self.onReg(sub, Monitor.Reg.OUT, System.currentTimeMillis()));
         SystemClock.sleep(1500);
         ins.runOnMainSync(() -> WatchService.self.onReg(sub, Monitor.Reg.IN, System.currentTimeMillis()));

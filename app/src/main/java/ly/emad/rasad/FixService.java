@@ -112,8 +112,12 @@ public class FixService extends AccessibilityService {
         AccessibilityNodeInfo n = null;
         for (int attempt = 0; attempt < 3 && n == null; attempt++) {
             performGlobalAction(GLOBAL_ACTION_QUICK_SETTINGS);
-            SystemClock.sleep(attempt == 0 ? 900 : 1300);
-            n = find();
+            // ننتظر حتى تنفتح اللوحة (قد تتأخر على جوال مشغول)
+            long until = SystemClock.uptimeMillis() + 3000;
+            while (n == null && SystemClock.uptimeMillis() < until) {
+                SystemClock.sleep(250);
+                n = find();
+            }
             if (n == null) {
                 // قد يكون الزر في صفحة ثانية من اللوحة
                 AccessibilityNodeInfo sc = scrollable();
@@ -124,7 +128,11 @@ public class FixService extends AccessibilityService {
                 }
             }
         }
-        if (n == null) { r.msg = "لم أجد زر «وضع الطيران» في اللوحة السريعة"; step(r, "الزر غير موجود"); return false; }
+        if (n == null) {
+            r.msg = "لم أجد زر «وضع الطيران» في اللوحة السريعة";
+            step(r, "الزر غير موجود؛ ما ظهر: " + seen());
+            return false;
+        }
         AccessibilityNodeInfo c = n;
         while (c != null && !c.isClickable()) c = c.getParent();
         if (c == null) c = n;
@@ -156,6 +164,21 @@ public class FixService extends AccessibilityService {
             if (n != null) return n;
         }
         return null;
+    }
+
+    /** نصوص اللوحة الظاهرة — تُكتب في التقرير لو لم نجد الزر. */
+    private String seen() {
+        StringBuilder sb = new StringBuilder();
+        for (AccessibilityNodeInfo root : roots()) collect(root, sb);
+        String t = sb.toString();
+        return t.length() > 400 ? t.substring(0, 400) + "…" : (t.isEmpty() ? "(لا شيء)" : t);
+    }
+
+    private static void collect(AccessibilityNodeInfo n, StringBuilder sb) {
+        if (n == null || sb.length() > 450) return;
+        CharSequence t = n.getText() != null ? n.getText() : n.getContentDescription();
+        if (t != null && t.length() > 0) sb.append(t).append(" | ");
+        for (int i = 0; i < n.getChildCount(); i++) collect(n.getChild(i), sb);
     }
 
     private java.util.ArrayList<AccessibilityNodeInfo> roots() {
