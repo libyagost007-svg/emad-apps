@@ -3,14 +3,22 @@
 import re, subprocess, sys, time
 
 def dump():
-    for _ in range(3):
+    for _ in range(4):
         subprocess.run(["adb", "shell", "uiautomator", "dump", "/sdcard/u.xml"], capture_output=True)
         r = subprocess.run(["adb", "shell", "cat", "/sdcard/u.xml"], capture_output=True)
         x = r.stdout.decode("utf-8", "replace")
         if "<hierarchy" in x:
+            # نافذة «تطبيق لا يستجيب» من نظام المحاكي (مش من تطبيقنا): نضغط «انتظار» ونكمل
+            if "isn&apos;t responding" in x or "isn't responding" in x or "لا يستجيب" in x:
+                m = re.search(r'text="(Wait|انتظار)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', x)
+                if m:
+                    subprocess.run(["adb", "shell", "input", "tap", str((int(m[2]) + int(m[4])) // 2), str((int(m[3]) + int(m[5])) // 2)])
+                    print("dismissed a system 'not responding' dialog")
+                    time.sleep(2)
+                    continue
             return x
         time.sleep(1)
-    return ""
+    return x if "<hierarchy" in x else ""
 
 def find(x, key):
     attr, val = ("content-desc", key[5:]) if key.startswith("desc:") else ("text", key)
