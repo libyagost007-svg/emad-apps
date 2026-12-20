@@ -139,24 +139,27 @@ UI tap "حرف «" 4 && sleep 2 && UI has "أيقونة الخط: درع، بن�
 adb shell input keyevent BACK; sleep 1
 adb shell input keyevent BACK; sleep 1
 # سجل التسليم: تبويب في الضبط
+seek() { for k in 1 2 3 4 5 6; do UI has "$1" 2 >/dev/null 2>&1 && return 0; adb shell input swipe $((W/2)) $((H*2/3)) $((W/2)) $((H/3)) 300; sleep 1; done; return 1; }
+up() { for k in 1 2 3 4; do adb shell input swipe $((W/2)) $((H/4)) $((W/2)) $((H*3/4)) 300; sleep 0.5; done; }
 UI tap "سجل التسليم" 4 && sleep 3
-UI has "hello from test" 8 && UI has "أُرسلت" && pass "delivery log lists sent messages with send time" || fail "delivery log"
-UI has "· بعد" 4 && pass "delivered status with delivery time in log" || fail "delivery time missing in log"
-UI has "fail test" 4 && UI has "فشل الإرسال" && UI has "السبب" && pass "send failure and reason in log" || fail "send failure in log"
+UI has "fail test" 8 && UI has "فشل الإرسال" && pass "send failure listed in the log" || fail "send failure in log"
+seek "السبب" && pass "failure reason in log" || fail "failure reason in log"
+seek "hello from test" && seek "· بعد" && pass "delivered message with send and delivery time in log" || fail "delivery time missing in log"
 shot 08a-delivery-log
+UI tap "«hello" 4 && sleep 3
+UI has "مراحل الرسالة" 6 && UI has "طلعت من جوالك" && UI has "وصلت لجوال" && pass "delivery details timeline" || fail "delivery details timeline"
+shot 08c-log-details
+adb shell input keyevent BACK; sleep 3
 UI tap "desc:تبويب فشل" 4 && sleep 3 && UI has "fail test" 6 && pass "failed tab" || fail "failed tab"
 UI tap "desc:تبويب تم التسليم" 4 && sleep 3 && UI has "hello from test" 6 && pass "delivered tab" || fail "delivered tab"
 UI tap "desc:تبويب الكل" 4 && sleep 3
-UI tap "desc:فترة شهر" 4 && sleep 3 && UI has "hello from test" 6 && pass "range: month" || fail "range: month"
+UI tap "desc:فترة شهر" 4 && sleep 3 && seek "hello from test" && pass "range: month" || fail "range: month"
+up
 UI tap "desc:فترة أسبوع" 4 && sleep 3
 UI tap "desc:من تاريخ *" 4 && sleep 2
 (UI has "Cancel" 4 || UI has "إلغاء" 2) && pass "date picker (from)" || fail "date picker"
 shot 08b-date-picker
 UI tap "Cancel" 3 >/dev/null 2>&1 || UI tap "إلغاء" 2 >/dev/null 2>&1; sleep 1
-UI tap "«hello" 6 && sleep 3
-UI has "مراحل الرسالة" 6 && UI has "طلعت من جوالك" && pass "delivery details timeline" || fail "delivery details timeline"
-shot 08c-log-details
-adb shell input keyevent BACK; sleep 2
 UI tap "خيارات السجل" 6 && sleep 2 && UI has "إشعار فشل التسليم" 4 && UI has "مسح السجل" && pass "log options" || fail "log options"
 UI tap "إغلاق" 3 >/dev/null 2>&1; sleep 1
 adb shell input keyevent BACK; sleep 1

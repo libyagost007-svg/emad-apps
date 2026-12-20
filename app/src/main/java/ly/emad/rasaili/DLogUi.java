@@ -112,7 +112,7 @@ final class DLogUi {
 
         // خيارات السجل
         LinearLayout oc = Ui.card(a);
-        oc.addView(Ui.item(a, "خيارات السجل", "تقرير التسليم، إشعار الفشل ونغمته، مسح السجل", v -> options(a)));
+        oc.addView(Ui.item(a, "خيارات السجل", null, v -> options(a)));
         body.addView(oc);
 
         LinearLayout listBox = Ui.col(a);
