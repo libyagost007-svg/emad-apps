@@ -108,15 +108,34 @@ public class FixService extends AccessibilityService {
     }
 
     /** يضغط زر الطيران وينتظر حتى يصبح بالحالة المطلوبة. */
+    /** للاختبار: تجاوز اللوحة السريعة وتجربة صفحة الإعدادات مباشرة. */
+    static volatile boolean skipPanel = false;
+    private volatile boolean preferSettings = false;
+
+    /** يضغط زر الطيران (من اللوحة السريعة، وإلا من صفحة الإعدادات) وينتظر الحالة المطلوبة. */
     private boolean toggle(Result r, boolean wantOn) {
+        if (preferSettings || skipPanel) {
+            if (viaSettings(r, wantOn)) return true;
+            if (skipPanel) return false;
+            return viaPanel(r, wantOn);
+        }
+        if (viaPanel(r, wantOn)) return true;
+        if (airplane() == wantOn) return true;
+        closePanel(r);
+        boolean ok = viaSettings(r, wantOn);
+        if (ok) preferSettings = true;
+        return ok;
+    }
+
+    private boolean viaPanel(Result r, boolean wantOn) {
         AccessibilityNodeInfo n = null;
-        for (int attempt = 0; attempt < 3 && n == null; attempt++) {
+        for (int attempt = 0; attempt < 2 && n == null; attempt++) {
             performGlobalAction(GLOBAL_ACTION_QUICK_SETTINGS);
             // ننتظر حتى تنفتح اللوحة (قد تتأخر على جوال مشغول)
             long until = SystemClock.uptimeMillis() + 3000;
             while (n == null && SystemClock.uptimeMillis() < until) {
                 SystemClock.sleep(250);
-                n = find();
+                n = find(true);
             }
             if (n == null) {
                 // قد يكون الزر في صفحة ثانية من اللوحة
@@ -124,19 +143,52 @@ public class FixService extends AccessibilityService {
                 if (sc != null) {
                     sc.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD);
                     SystemClock.sleep(600);
-                    n = find();
+                    n = find(true);
                 }
             }
         }
         if (n == null) {
             r.msg = "لم أجد زر «وضع الطيران» في اللوحة السريعة";
-            step(r, "الزر غير موجود؛ ما ظهر: " + seen());
+            step(r, "اللوحة: الزر غير موجود؛ ما ظهر: " + seen());
             return false;
         }
+        return press(r, n, wantOn, "اللوحة");
+    }
+
+    /** الطريق الثاني: صفحة «الاتصالات» في الإعدادات، فيها مفتاح وضع الطيران. */
+    private boolean viaSettings(Result r, boolean wantOn) {
+        try {
+            startActivity(new android.content.Intent(Settings.ACTION_AIRPLANE_MODE_SETTINGS)
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_ACTIVITY_NO_HISTORY));
+        } catch (RuntimeException e) {
+            step(r, "الإعدادات: تعذّر فتحها");
+            return false;
+        }
+        AccessibilityNodeInfo n = null;
+        long until = SystemClock.uptimeMillis() + 4000;
+        while (n == null && SystemClock.uptimeMillis() < until) {
+            SystemClock.sleep(250);
+            n = find(false);
+        }
+        if (n == null) {
+            step(r, "الإعدادات: لم تظهر صفحة فيها وضع الطيران");
+            if (r.msg.isEmpty() || r.msg.contains("اللوحة")) r.msg = "لم أجد مفتاح «وضع الطيران» لا في اللوحة ولا في الإعدادات";
+            performGlobalAction(GLOBAL_ACTION_BACK);
+            return false;
+        }
+        boolean ok = press(r, n, wantOn, "الإعدادات");
+        if (ok) r.msg = "";
+        return ok;
+    }
+
+    private boolean press(Result r, AccessibilityNodeInfo n, boolean wantOn, String where) {
         AccessibilityNodeInfo c = n;
         while (c != null && !c.isClickable()) c = c.getParent();
         if (c == null) c = n;
-        step(r, "ضغط «" + label(n) + "»");
+        // في صفحة الإعدادات: المفتاح نفسه أضمن من السطر (بعض الصفحات تفتح صفحة فرعية عند ضغط السطر)
+        AccessibilityNodeInfo sw = "اللوحة".equals(where) ? null : checkable(c);
+        if (sw != null && sw.isClickable()) c = sw;
+        step(r, where + ": ضغط «" + label(n) + "»");
         c.performAction(AccessibilityNodeInfo.ACTION_CLICK);
         long end = SystemClock.uptimeMillis() + 6000;
         while (airplane() != wantOn && SystemClock.uptimeMillis() < end) SystemClock.sleep(150);
@@ -144,6 +196,25 @@ public class FixService extends AccessibilityService {
         step(r, ok ? (wantOn ? "الطيران شغّال" : "الطيران مطفأ") : "لم تتغير الحالة");
         if (!ok && wantOn) r.msg = "ضُغط الزر لكن وضع الطيران لم يتغير";
         return ok;
+    }
+
+    /** المفتاح (Switch) داخل نفس السطر فقط — لا نخرج للقائمة حتى لا نضغط مفتاح سطر آخر. */
+    private static AccessibilityNodeInfo checkable(AccessibilityNodeInfo row) {
+        AccessibilityNodeInfo f = findCheckable(row);
+        if (f != null) return f;
+        AccessibilityNodeInfo p = row.getParent();
+        return p != null && p.getChildCount() <= 3 ? findCheckable(p) : null;
+    }
+
+    private static AccessibilityNodeInfo findCheckable(AccessibilityNodeInfo n) {
+        if (n == null) return null;
+        CharSequence cls = n.getClassName();
+        if (n.isCheckable() || (cls != null && cls.toString().contains("Switch"))) return n;
+        for (int i = 0; i < n.getChildCount(); i++) {
+            AccessibilityNodeInfo f = findCheckable(n.getChild(i));
+            if (f != null) return f;
+        }
+        return null;
     }
 
     private void closePanel(Result r) {
@@ -158,8 +229,8 @@ public class FixService extends AccessibilityService {
         return root != null && root.getPackageName() != null && root.getPackageName().toString().contains("systemui");
     }
 
-    private AccessibilityNodeInfo find() {
-        for (AccessibilityNodeInfo root : roots()) {
+    private AccessibilityNodeInfo find(boolean systemUiOnly) {
+        for (AccessibilityNodeInfo root : systemUiOnly ? roots() : allRoots()) {
             AccessibilityNodeInfo n = search(root);
             if (n != null) return n;
         }
@@ -179,6 +250,20 @@ public class FixService extends AccessibilityService {
         CharSequence t = n.getText() != null ? n.getText() : n.getContentDescription();
         if (t != null && t.length() > 0) sb.append(t).append(" | ");
         for (int i = 0; i < n.getChildCount(); i++) collect(n.getChild(i), sb);
+    }
+
+    private java.util.ArrayList<AccessibilityNodeInfo> allRoots() {
+        java.util.ArrayList<AccessibilityNodeInfo> out = new java.util.ArrayList<>();
+        try {
+            for (AccessibilityWindowInfo w : getWindows()) {
+                AccessibilityNodeInfo r = w.getRoot();
+                if (r == null || r.getPackageName() == null) continue;
+                String pkg = r.getPackageName().toString();
+                // صفحة الإعدادات فقط — لا نضغط شيئًا في تطبيقات أخرى
+                if (pkg.contains("settings")) out.add(r);
+            }
+        } catch (RuntimeException ignored) { }
+        return out;
     }
 
     private java.util.ArrayList<AccessibilityNodeInfo> roots() {

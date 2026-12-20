@@ -164,6 +164,19 @@ public class DeviceTest {
     }
 
     @Test public void g_airplaneCycleTurnsOnThenOff() {
+        // سامسونج فيها زر «وضع الطيران» في اللوحة السريعة افتراضيًا؛ المحاكي لا، فنضيفه مثلها
+        shell("settings put secure sysui_qs_tiles airplane,internet,bt,flashlight,dnd,rotation,battery,cast");
+        SystemClock.sleep(1500);
+        FixService.skipPanel = false;
+        runCycle();
+    }
+
+    @Test public void g2_settingsPathWhenPanelHasNoButton() {
+        FixService.skipPanel = true;
+        try { runCycle(); } finally { FixService.skipPanel = false; }
+    }
+
+    private void runCycle() {
         shell("input keyevent KEYCODE_WAKEUP");
         shell("wm dismiss-keyguard");
         shell("settings put secure enabled_accessibility_services ly.emad.rasad/ly.emad.rasad.FixService");
