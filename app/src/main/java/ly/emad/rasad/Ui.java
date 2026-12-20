@@ -1,4 +1,4 @@
-package ly.emad.subat;
+package ly.emad.rasad;
 
 import android.content.Context;
 import android.content.res.ColorStateList;
@@ -12,7 +12,7 @@ import android.view.Gravity;
 import android.widget.SeekBar;
 import android.widget.TextView;
 
-/** ألوان وخطوط مشتركة: كحلي وذهبي بخط تجوال. */
+/** ألوان وخطوط مشتركة: كحلي وذهبي بخط تجوال (Tajawal). */
 final class Ui {
     static final int GOLD1 = 0xFFF7E3A6, GOLD2 = 0xFFC79A3E, GOLD3 = 0xFFA8772A, INK = 0xFF1A1307;
     static final int BG = 0xFF07090F, NAVY = 0xFF0B0F1A, NAVY2 = 0xFF1D2A44, LINE = 0xFF2B3550;

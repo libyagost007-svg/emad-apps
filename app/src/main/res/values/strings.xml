@@ -1,3 +1,5 @@
 <resources>
-    <string name="app_name">سُبات</string>
+    <string name="app_name">رَصَد</string>
+    <string name="fix_label">رَصَد — الإرجاع</string>
+    <string name="fix_desc">يستعملها رَصَد لشيء واحد فقط: حين تضيع التغطية مدة طويلة يفتح اللوحة السريعة ويشغّل وضع الطيران ثواني ثم يطفئه حتى يعيد الجوال الاتصال بالشبكة. لا يقرأ ولا يرسل أي محتوى.</string>
 </resources>

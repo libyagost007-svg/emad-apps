@@ -1,7 +1,11 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="48dp" android:height="48dp" android:viewportWidth="48" android:viewportHeight="48">
     <path android:fillColor="#0B0F1A" android:pathData="M24,0a24,24 0,1 1,0 48a24,24 0,1 1,0 -48z"/>
     <path android:strokeColor="#C79A3E" android:strokeWidth="1.6" android:fillColor="#00000000" android:pathData="M24,2.5a21.5,21.5 0,1 1,0 43a21.5,21.5 0,1 1,0 -43z"/>
-    <path android:fillColor="#E8C77E" android:pathData="M27,10a14,14 0,1 0,11 22a11,11 0,1 1,-11 -22z"/>
-    <path android:strokeColor="#85B7EB" android:strokeWidth="1.6" android:strokeLineCap="round" android:fillColor="#00000000"
-        android:pathData="M33,13v10M28.7,15.5l8.6,5M28.7,20.5l8.6,-5"/>
+    <!-- برج إشارة وموجات ذهبية -->
+    <path android:strokeColor="#F7E3A6" android:strokeWidth="2.2" android:strokeLineCap="round" android:fillColor="#00000000"
+        android:pathData="M24,24L18,37M24,24L30,37M20.2,32h7.6"/>
+    <path android:fillColor="#F7E3A6" android:pathData="M24,21.2a2.8,2.8 0,1 1,0 5.6a2.8,2.8 0,1 1,0 -5.6z"/>
+    <path android:strokeColor="#C79A3E" android:strokeWidth="2" android:strokeLineCap="round" android:fillColor="#00000000"
+        android:pathData="M18.5,18.5a7.8,7.8 0,0 0,0 11M29.5,18.5a7.8,7.8 0,0 1,0 11M14.6,14.6a13.3,13.3 0,0 0,0 18.8M33.4,14.6a13.3,13.3 0,0 1,0 18.8"/>
+    <path android:fillColor="#3DDC97" android:pathData="M35.5,9.5a3,3 0,1 1,0 6a3,3 0,1 1,0 -6z"/>
 </vector>

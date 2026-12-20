@@ -1,12 +1,8 @@
 <resources>
     <style name="App" parent="android:Theme.Material.NoActionBar">
         <item name="android:colorAccent">#C79A3E</item>
-        <item name="android:statusBarColor">#07090F</item>
+        <item name="android:statusBarColor">#0E1526</item>
         <item name="android:navigationBarColor">#07090F</item>
         <item name="android:windowBackground">@android:color/black</item>
-    </style>
-    <style name="Invisible" parent="android:Theme.Translucent.NoTitleBar">
-        <item name="android:windowAnimationStyle">@null</item>
-        <item name="android:windowNoDisplay">false</item>
     </style>
 </resources>
