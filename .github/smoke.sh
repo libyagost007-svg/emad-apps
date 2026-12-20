@@ -87,11 +87,13 @@ UI has "ضبط الرسائل" && UI has "فئات المحادثة" && UI has "
 shot 07-settings
 UI tap "ضبط الدردشة" && sleep 2
 UI has "تأكيد الخط قبل الإرسال" 4 && UI has "صوت الإرسال" && pass "send and delivery settings" || fail "send and delivery settings"
-adb shell input swipe 540 1700 540 700 300; sleep 1
+WH=$(adb shell wm size | grep -oE "[0-9]+x[0-9]+" | tail -1); W=${WH%x*}; H=${WH#*x}
+for k in 1 2 3; do adb shell input swipe $((W/2)) $((H*3/4)) $((W/2)) $((H/5)) 400; sleep 1; done
 shot 07a-delivery-settings
 UI has "نغمة الرسائل لكل خط" 4 && pass "per-line tone settings" || fail "per-line tone settings"
 UI tap "معاينة إشعار التسليم" 4 && sleep 3
 adb shell dumpsys notification --noredact | grep -q "تقرير التوصيل" && pass "delivery notification (تقرير التوصيل) posted" || fail "no delivery notification"
+adb shell dumpsys notification --noredact | grep -q "تجربة : تم التسليم" && pass "delivery notification preview from settings" || fail "delivery preview"
 adb shell cmd statusbar expand-notifications; sleep 2
 shot 07b-shade-delivery
 adb shell cmd statusbar collapse; sleep 1
