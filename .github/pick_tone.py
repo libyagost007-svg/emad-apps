@@ -34,10 +34,14 @@ if "Pixel Sounds" in x:
             tap(b); break
     time.sleep(3)
     x = dump()
+    open("dump-tone-list.xml", "w", encoding="utf-8").write(x)
+    subprocess.run("adb exec-out screencap -p > dump-tone-list.png", shell=True)
     for t, c, b in nodes(x):
-        if c.endswith("TextView") and t not in SKIP and not re.match(r"^\d+ Sounds?$", t) and b[1] > 250:
+        if (c.endswith("TextView") and t not in SKIP and not t.startswith("Select") and "Sounds" not in t
+                and not re.match(r"^\d+ Sounds?$", t) and b[1] > 300):
             chosen = t; tap(b); break
-    time.sleep(2)
+    time.sleep(3)
+    subprocess.run("adb exec-out screencap -p > dump-tone-picked.png", shell=True)
 else:
     k = 0
     for t, c, b in nodes(x):
