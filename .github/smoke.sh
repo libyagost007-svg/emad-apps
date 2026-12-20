@@ -110,6 +110,17 @@ adb shell input keyevent BACK; sleep 1
 UI tap "الإشعارات (" 5 && sleep 2
 UI has "الرسائل الواردة على" 4 && UI has "نغمة الإشعار" && UI has "نغمة الإرسال" && UI has "مستوى صوت الإرسال" && pass "per-line notifications page" || fail "per-line notifications page"
 shot 07a-line-notifications
+# نغمة خاصة للخط: نختار نغمة من قائمة الجوال، ولازم القناة تستعمل نسخة التطبيق مش النغمة الافتراضية
+adb logcat -c
+UI tap "نغمة الإشعار" 4 && sleep 3
+shot 07a0-tone-picker
+UI tap "class:android.widget.CheckedTextView#3" 6 && sleep 1
+UI tap "OK" 4 >/dev/null 2>&1 || UI tap "حسناً" 2 >/dev/null 2>&1 || UI tap "موافق" 2 >/dev/null 2>&1
+sleep 2
+UI tap "Allow" 3 >/dev/null 2>&1; sleep 2
+adb emu sms send 0911555444 "tone check"; sleep 8
+adb shell dumpsys notification --noredact | grep -q "ly.emad.rasaili.tones" && pass "line tone is played from the app's copy" || fail "line tone not applied"
+adb logcat -d | grep -q "Replacing content://ly.emad.rasaili.tones" && fail "system replaced the line tone with the default" || pass "system kept the line tone"
 down
 shot 07b-line-notifications-2
 UI has "شكل إشعار التسليم" 4 && UI has "أيقونة الخط ولونها" && UI has "اسم الخط" && pass "delivery style and line icon rows" || fail "delivery style and line icon rows"

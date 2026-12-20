@@ -111,6 +111,7 @@ final class Notify {
 
         String code = cat == Parse.CODE ? Parse.otp(body) : null;
         String channel = promoMuted ? CH_QUIET : code != null ? CH_CODE : Tones.msgChannel(c, sub);
+        Tones.grantChannel(c, channel);
 
         Person me = new Person.Builder().setName("أنا").build();
         Person who = new Person.Builder().setName(shownName).setKey(address)

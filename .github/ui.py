@@ -21,6 +21,19 @@ def dump():
     return x if "<hierarchy" in x else ""
 
 def find(x, key):
+    if key.startswith("class:"):  # class:android.widget.CheckedTextView#3 = ثالث عنصر من النوع هذا
+        cls, _, nth = key[6:].partition("#")
+        k = 0
+        for m in re.finditer(r'<node [^>]*>', x):
+            n = m.group(0)
+            if 'class="' + cls + '"' not in n:
+                continue
+            k += 1
+            if k == int(nth or 1):
+                b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n)
+                if b:
+                    return (int(b[1]) + int(b[3])) // 2, (int(b[2]) + int(b[4])) // 2
+        return None
     attr, val = ("content-desc", key[5:]) if key.startswith("desc:") else ("text", key)
     for m in re.finditer(r'<node [^>]*>', x):
         n = m.group(0)

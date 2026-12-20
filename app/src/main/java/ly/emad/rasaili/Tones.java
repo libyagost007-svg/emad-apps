@@ -95,7 +95,14 @@ final class Tones {
         return Uri.parse(s);
     }
 
-    static String toneName(Context c, String key) { return nameOf(c, toneOf(c, key)); }
+    static String toneName(Context c, String key) {
+        String s = toneOf(c, key);
+        if (s != null && !s.isEmpty()) {
+            String t = p(c).getString(key + "_title", null);
+            if (t != null && !t.isEmpty()) return t;
+        }
+        return nameOf(c, s);
+    }
 
     static String nameOf(Context c, String s) {
         if (s == null) return "نغمة الجوال الافتراضية";
@@ -112,7 +119,9 @@ final class Tones {
         return p(c).getString(DELIVERY_TONE, null); // من نسخة 1.6
     }
 
-    static String deliveryToneName(Context c, int sub) { return nameOf(c, deliveryToneRaw(c, sub)); }
+    static String deliveryToneName(Context c, int sub) {
+        return p(c).contains(dKey(sub)) ? toneName(c, dKey(sub)) : toneName(c, DELIVERY_TONE);
+    }
 
     static boolean deliveryNotifOn(Context c, int sub) { return p(c).getBoolean("dnotif_" + sub, Prefs.on(c, DELIVERY_NOTIF, true)); }
     static void setDeliveryNotif(Context c, int sub, boolean v) { p(c).edit().putBoolean("dnotif_" + sub, v).apply(); }
@@ -150,7 +159,10 @@ final class Tones {
         if (nm.getNotificationChannel(id) == null) {
             NotificationChannel ch = new NotificationChannel(id, "رسائل " + lineTitle(c, sub), NotificationManager.IMPORTANCE_HIGH);
             ch.setDescription("الرسائل الواردة على هذا الخط");
-            ch.setSound(uriOf(toneOf(c, inKey(sub))), audio());
+            ensureOurs(c, inKey(sub));
+            Uri snd = uriOf(toneOf(c, inKey(sub)));
+            grantSound(c, snd);
+            ch.setSound(snd, audio());
             boolean vib = vibOn(c, sub);
             ch.enableVibration(vib);
             if (vib) ch.setVibrationPattern(pattern(vibPattern(c, sub)));
@@ -167,7 +179,10 @@ final class Tones {
         if (nm.getNotificationChannel(id) == null) {
             NotificationChannel ch = new NotificationChannel(id, "تقارير التسليم · " + lineTitle(c, sub), NotificationManager.IMPORTANCE_HIGH);
             ch.setDescription("إشعار «تقرير التوصيل» لما تتسلّم رسالتك");
-            ch.setSound(uriOf(deliveryToneRaw(c, sub)), audio());
+            ensureOurs(c, p(c).contains(dKey(sub)) ? dKey(sub) : DELIVERY_TONE);
+            Uri snd = uriOf(deliveryToneRaw(c, sub));
+            grantSound(c, snd);
+            ch.setSound(snd, audio());
             nm.createNotificationChannel(ch);
         }
         return id;
@@ -193,16 +208,32 @@ final class Tones {
     }
 
     /** نتيجة قائمة النغمات: def = المستخدم اختار «الافتراضية». */
-    static void onPicked(Context c, String key, Uri uri, boolean def) {
+    static final int PICK_OK = 0, PICK_NEEDS_PERMISSION = 1;
+
+    /** نتيجة قائمة النغمات: def = المستخدم اختار «الافتراضية». ترجع PICK_NEEDS_PERMISSION لو لازم إذن الملفات الصوتية. */
+    static int onPicked(Context c, String key, Uri uri, boolean def) {
+        String copy = null;
+        if (uri != null && !def) {
+            try { copy = store(c, key, uri); }
+            catch (SecurityException se) { return PICK_NEEDS_PERMISSION; }
+            catch (Exception ex) { copy = null; }
+        }
         SharedPreferences.Editor e = p(c).edit();
+        String old = p(c).getString(key, null);
         if (key.startsWith("send_uri_")) {
             int sub = Integer.parseInt(key.substring(9));
-            if (uri != null && !def) e.putString(key, uri.toString()).putInt("send_sound_" + sub, 3);
-            else if (uri == null) e.putInt("send_sound_" + sub, 0);
+            if (uri != null && !def) {
+                e.putString(key, copy != null ? copy : uri.toString()).putString(key + "_src", uri.toString())
+                        .putString(key + "_title", titleOf(c, uri)).putInt("send_sound_" + sub, 3);
+            } else if (uri == null) e.putInt("send_sound_" + sub, 0);
             e.apply();
-            return;
+            if (copy != null) dropCopy(c, old);
+            return PICK_OK;
         }
-        if (def) e.remove(key); else e.putString(key, uri == null ? "" : uri.toString());
+        if (def) e.remove(key).remove(key + "_src").remove(key + "_title");
+        else if (uri == null) e.putString(key, "").remove(key + "_src").remove(key + "_title");
+        else e.putString(key, copy != null ? copy : uri.toString()).putString(key + "_src", uri.toString()).putString(key + "_title", titleOf(c, uri));
+        dropCopy(c, old);
         if (key.startsWith("tone_sub_")) {
             e.apply();
             bumpLine(c, Integer.parseInt(key.substring(9)));
@@ -213,10 +244,109 @@ final class Tones {
             e.apply();
             if (FAIL_TONE.equals(key)) bumpFail(c);
         }
+        return PICK_OK;
+    }
+
+    // ---------------- نسخة النغمة داخل التطبيق ----------------
+
+    static boolean isOurs(String s) { return s != null && s.startsWith("content://" + ToneProvider.AUTH + "/"); }
+
+    static String titleOf(Context c, Uri u) {
+        try {
+            Ringtone r = RingtoneManager.getRingtone(c, u);
+            if (r != null) { String t = r.getTitle(c); if (t != null && !t.isEmpty()) return t; }
+        } catch (Exception ignored) { }
+        return "نغمة مختارة";
+    }
+
+    /** ينسخ النغمة لملف داخل التطبيق ويرجع رابطه. SecurityException لو ما عندناش إذن قراءة. */
+    static String store(Context c, String key, Uri src) throws java.io.IOException {
+        String type = null;
+        try { type = c.getContentResolver().getType(src); } catch (Exception ignored) { }
+        String ext = type == null ? ".ogg" : type.contains("mpeg") || type.contains("mp3") ? ".mp3"
+                : type.contains("mp4") || type.contains("m4a") || type.contains("aac") ? ".m4a"
+                : type.contains("wav") ? ".wav" : type.contains("flac") ? ".flac" : type.contains("amr") ? ".amr" : ".ogg";
+        String name = key.replaceAll("[^A-Za-z0-9_-]", "_") + "_" + System.currentTimeMillis() + ext;
+        java.io.File out = new java.io.File(ToneProvider.dir(c), name);
+        long total = 0;
+        try (java.io.InputStream in = c.getContentResolver().openInputStream(src);
+             java.io.OutputStream os = new java.io.FileOutputStream(out)) {
+            if (in == null) throw new java.io.IOException("no stream");
+            byte[] buf = new byte[16384];
+            int n;
+            while ((n = in.read(buf)) > 0) {
+                os.write(buf, 0, n);
+                total += n;
+                if (total > 20L * 1024 * 1024) throw new java.io.IOException("too big");
+            }
+        } catch (java.io.IOException | RuntimeException ex) {
+            out.delete();
+            throw ex;
+        }
+        if (total == 0) { out.delete(); throw new java.io.IOException("empty"); }
+        return ToneProvider.uriFor(name).toString();
+    }
+
+    private static void dropCopy(Context c, String s) {
+        if (!isOurs(s)) return;
+        java.io.File f = ToneProvider.fileOf(c, Uri.parse(s));
+        if (f != null) f.delete();
+    }
+
+    /** نغمة محفوظة برابط الجوال (نسخ قبل 1.9): نحوّلها لنسخة داخل التطبيق لو نقدر. */
+    static void ensureOurs(Context c, String key) {
+        String s = p(c).getString(key, null);
+        if (s == null || s.isEmpty() || isOurs(s)) return;
+        try {
+            Uri src = Uri.parse(s);
+            String copy = store(c, key, src);
+            p(c).edit().putString(key, copy).putString(key + "_src", s)
+                    .putString(key + "_title", p(c).getString(key + "_title", titleOf(c, src))).apply();
+        } catch (Exception ignored) { }
+    }
+
+    /** كل النغمات المحفوظة من النسخ القديمة تتحوّل مرة وحدة، وقنواتها تتجدد. */
+    static void upgradeTones(Context c) {
+        if (p(c).getBoolean("tones_v3", false)) return;
+        for (String k : new java.util.ArrayList<>(p(c).getAll().keySet())) {
+            if (k.endsWith("_src") || k.endsWith("_title")) continue;
+            boolean line = k.startsWith("tone_sub_"), dl = k.startsWith("dtone_") || k.equals(DELIVERY_TONE),
+                    fail = k.equals(FAIL_TONE), send = k.startsWith("send_uri_");
+            if (!line && !dl && !fail && !send) continue;
+            Object v = p(c).getAll().get(k);
+            if (!(v instanceof String) || ((String) v).isEmpty() || isOurs((String) v)) continue;
+            ensureOurs(c, k);
+            if (!isOurs(p(c).getString(k, null))) continue;
+            try {
+                if (line) bumpLine(c, Integer.parseInt(k.substring(9)));
+                else if (k.startsWith("dtone_")) bumpDelivery(c, Integer.parseInt(k.substring(6)));
+                else if (fail) bumpFail(c);
+                else if (k.equals(DELIVERY_TONE)) for (int s : subsOrAll(c)) if (!p(c).contains(dKey(s))) bumpDelivery(c, s);
+            } catch (Exception ignored) { }
+        }
+        p(c).edit().putBoolean("tones_v3", true).apply();
+    }
+
+    /** نخلي واجهة النظام تقدر تقرا نسختنا وتشغّلها. */
+    static void grantSound(Context c, Uri u) {
+        if (u == null || !isOurs(u.toString())) return;
+        for (String pkg : new String[]{"com.android.systemui", "android"}) {
+            try { c.grantUriPermission(pkg, u, Intent.FLAG_GRANT_READ_URI_PERMISSION); } catch (Exception ignored) { }
+        }
+    }
+
+    /** قبل كل إشعار: نجدد إذن قراءة نغمة القناة (الأذونات تروح بعد إعادة تشغيل الجوال). */
+    static void grantChannel(Context c, String channelId) {
+        try {
+            NotificationChannel ch = c.getSystemService(NotificationManager.class).getNotificationChannel(channelId);
+            if (ch != null) grantSound(c, ch.getSound());
+        } catch (Exception ignored) { }
     }
 
     static Intent picker(Context c, String key, String title) {
         String cur = key.startsWith("dtone_") ? deliveryToneRaw(c, Integer.parseInt(key.substring(6))) : toneOf(c, key);
+        String src = p(c).getString((key.startsWith("dtone_") && !p(c).contains(key) ? DELIVERY_TONE : key) + "_src", null);
+        if (src != null && cur != null && !cur.isEmpty()) cur = src;
         Intent i = new Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
                 .putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_NOTIFICATION)
                 .putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, title)
@@ -243,11 +373,14 @@ final class Tones {
 
     static String sendName(Context c, int sub) {
         int t = sendType(c, sub);
-        if (t == 3) return nameOf(c, p(c).getString(sendUriKey(sub), null));
+        if (t == 3) return toneName(c, sendUriKey(sub));
         return SEND_NAMES[t];
     }
 
-    static void playSend(Context c, int sub) { play(c, sendType(c, sub), p(c).getString(sendUriKey(sub), null), sendVolume(c, sub), true); }
+    static void playSend(Context c, int sub) {
+        if (sendType(c, sub) == 3) ensureOurs(c, sendUriKey(sub));
+        play(c, sendType(c, sub), p(c).getString(sendUriKey(sub), null), sendVolume(c, sub), true);
+    }
 
     /** يشغّل صوت الإرسال بالمستوى المختار. respectSilent: ما يطلعش صوت والجوال صامت أو هزاز. */
     static void play(Context c, int type, String uri, int volume, boolean respectSilent) {
@@ -347,7 +480,9 @@ final class Tones {
         String text = name + " : تم التسليم";
         long now = System.currentTimeMillis();
         int style = deliveryStyle(c);
-        Notification.Builder b = new Notification.Builder(c, deliveryChannel(c, sub))
+        String chId = deliveryChannel(c, sub);
+        grantChannel(c, chId);
+        Notification.Builder b = new Notification.Builder(c, chId)
                 .setSmallIcon(R.drawable.ic_stat_delivered)
                 .setContentTitle("تقرير التوصيل")
                 .setContentText(text)
@@ -409,7 +544,10 @@ final class Tones {
         if (nm.getNotificationChannel(id) == null) {
             NotificationChannel ch = new NotificationChannel(id, "فشل الإرسال والتسليم", NotificationManager.IMPORTANCE_HIGH);
             ch.setDescription("لما رسالتك ما تطلعش من الجوال أو الشبكة ترجّع إنها ما وصلتش");
-            ch.setSound(uriOf(toneOf(c, FAIL_TONE)), audio());
+            ensureOurs(c, FAIL_TONE);
+            Uri snd = uriOf(toneOf(c, FAIL_TONE));
+            grantSound(c, snd);
+            ch.setSound(snd, audio());
             nm.createNotificationChannel(ch);
         }
         return id;
@@ -446,7 +584,9 @@ final class Tones {
                 .setData(Uri.parse("rasaili://resend/" + lid));
         PendingIntent resend = PendingIntent.getBroadcast(c, 50000 + (int) (Math.abs(lid) % 40000), ri,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        Notification.Builder b = new Notification.Builder(c, failChannel(c))
+        String chId = failChannel(c);
+        grantChannel(c, chId);
+        Notification.Builder b = new Notification.Builder(c, chId)
                 .setSmallIcon(R.drawable.ic_stat_failed)
                 .setContentTitle(title)
                 .setContentText(text)

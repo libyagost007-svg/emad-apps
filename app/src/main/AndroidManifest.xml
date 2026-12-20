@@ -3,6 +3,8 @@
 
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
 
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.READ_SMS" />
     <uses-permission android:name="android.permission.SEND_SMS" />
     <uses-permission android:name="android.permission.RECEIVE_SMS" />
@@ -74,6 +76,8 @@
         </receiver>
         <receiver android:name=".Receivers$Sent" android:exported="false" />
         <receiver android:name=".Receivers$Delivered" android:exported="false" />
+        <provider android:name=".ToneProvider" android:authorities="ly.emad.rasaili.tones"
+            android:exported="false" android:grantUriPermissions="true" />
         <receiver android:name=".Receivers$Action" android:exported="false" />
         <receiver android:name=".Receivers$Alarm" android:exported="false" />
         <receiver android:name=".Receivers$Boot" android:exported="true">

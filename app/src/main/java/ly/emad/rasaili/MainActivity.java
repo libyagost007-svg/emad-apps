@@ -63,6 +63,7 @@ public class MainActivity extends Activity {
         Ui.init(this);
         Ui.window(this, Ui.BG);
         Notify.channels(this);
+        Receivers.BG.execute(() -> Tones.upgradeTones(getApplicationContext())); // نغمات النسخ القديمة تتحول لنسخ داخل التطبيق
         Services.Maint.schedule(this);
         build();
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(refresh, new IntentFilter(REFRESH), Context.RECEIVER_NOT_EXPORTED);

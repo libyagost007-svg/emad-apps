@@ -22,7 +22,8 @@ import java.util.Map;
 
 /** الشاشات الثانوية بشكل ضبط One UI: الضبط، المجدولة، السلة، المخفية، ملخص الحسابات، الردود السريعة، أزرار الشركات. */
 public class MoreActivity extends Activity {
-    private static final int REQ_BACKUP_FILE = 11, REQ_RESTORE_FILE = 12, REQ_TONE = 21;
+    private static final int REQ_BACKUP_FILE = 11, REQ_RESTORE_FILE = 12, REQ_TONE = 21, REQ_AUDIO = 22;
+    private Uri pendingTone; private boolean pendingDef;
     private String toneKey;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private String screen;
@@ -156,6 +157,16 @@ public class MoreActivity extends Activity {
         LinearLayout c4 = Ui.card(this);
         c4.addView(Ui.toggle(this, "فقاعات عائمة", "المحادثات الجديدة تظهر كفقاعة فوق التطبيقات", Prefs.on(this, Prefs.BUBBLES, false), v -> Prefs.set(this, Prefs.BUBBLES, v)));
         body.addView(c4);
+    }
+
+    @Override public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
+        super.onRequestPermissionsResult(req, perms, res);
+        if (req != REQ_AUDIO || toneKey == null || pendingTone == null) return;
+        boolean ok = res.length > 0 && res[0] == android.content.pm.PackageManager.PERMISSION_GRANTED;
+        if (ok && Tones.onPicked(this, toneKey, pendingTone, pendingDef) == Tones.PICK_OK) Ui.toast(this, "تم حفظ النغمة");
+        else Ui.toast(this, "ما قدرتش نقرا النغمة هذي. اختار نغمة ثانية.");
+        pendingTone = null;
+        show();
     }
 
     void pickTone(String key, String title) {
@@ -564,7 +575,13 @@ public class MoreActivity extends Activity {
             if (res == RESULT_OK && d != null && toneKey != null) {
                 Uri t = d.getParcelableExtra(android.media.RingtoneManager.EXTRA_RINGTONE_PICKED_URI);
                 boolean def = t != null && android.media.RingtoneManager.isDefault(t);
-                Tones.onPicked(this, toneKey, t, def);
+                if (Tones.onPicked(this, toneKey, t, def) == Tones.PICK_NEEDS_PERMISSION) {
+                    // النغمة في ملفات الجوال: نطلب إذن قراءة الملفات الصوتية ثم نعيد النسخ
+                    pendingTone = t; pendingDef = def;
+                    requestPermissions(new String[]{android.os.Build.VERSION.SDK_INT >= 33 ? "android.permission.READ_MEDIA_AUDIO"
+                            : "android.permission.READ_EXTERNAL_STORAGE"}, REQ_AUDIO);
+                    return;
+                }
                 if (toneKey.startsWith("send_uri_")) {
                     int sub = Integer.parseInt(toneKey.substring(9));
                     Tones.play(this, Tones.sendType(this, sub), Prefs.get(this).getString(toneKey, null), Tones.sendVolume(this, sub), false);
