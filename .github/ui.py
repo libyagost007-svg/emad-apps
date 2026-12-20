@@ -1,0 +1,44 @@
+#!/usr/bin/env python3
+"""أداة صغيرة للاختبار: تقرأ شاشة المحاكي وتلمس عنصراً بنصه أو وصفه، أو تتحقق من وجود نص."""
+import re, subprocess, sys, time
+
+def dump():
+    for _ in range(3):
+        subprocess.run(["adb", "shell", "uiautomator", "dump", "/sdcard/u.xml"], capture_output=True)
+        r = subprocess.run(["adb", "shell", "cat", "/sdcard/u.xml"], capture_output=True)
+        x = r.stdout.decode("utf-8", "replace")
+        if "<hierarchy" in x:
+            return x
+        time.sleep(1)
+    return ""
+
+def find(x, key):
+    attr, val = ("content-desc", key[5:]) if key.startswith("desc:") else ("text", key)
+    for m in re.finditer(r'<node [^>]*>', x):
+        n = m.group(0)
+        a = re.search(attr + r'="([^"]*)"', n)
+        if a and (a.group(1) == val or (attr == "text" and val in a.group(1) and key.startswith("~") is False and a.group(1).startswith(val))):
+            b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n)
+            if b and int(b[3]) > int(b[1]) and int(b[4]) > int(b[2]):
+                return (int(b[1]) + int(b[3])) // 2, (int(b[2]) + int(b[4])) // 2
+    return None
+
+cmd, key = sys.argv[1], sys.argv[2]
+deadline = time.time() + (float(sys.argv[3]) if len(sys.argv) > 3 else 8)
+while True:
+    x = dump()
+    if cmd == "has":
+        if key in x:
+            print("found"); sys.exit(0)
+    else:
+        p = find(x, key)
+        if p:
+            subprocess.run(["adb", "shell", "input", "tap", str(p[0]), str(p[1])])
+            print("tapped", key, p); sys.exit(0)
+    if time.time() > deadline:
+        import glob
+        n = len(glob.glob("dump-*.xml")) + 1
+        open(f"dump-{n:02d}.xml", "w", encoding="utf-8").write("<!-- " + cmd + " " + key + " -->\n" + x)
+        subprocess.run(f"adb exec-out screencap -p > dump-{n:02d}.png", shell=True)
+        print("not found:", key); sys.exit(1)
+    time.sleep(1)

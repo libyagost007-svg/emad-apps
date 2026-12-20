@@ -1,0 +1,6 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- لوحة مفاتيح ذهبية وقطرة حبر -->
+    <path android:fillColor="#FFD4AF37" android:pathData="M30,44h48a5,5 0,0 1,5 5v20a5,5 0,0 1,-5 5h-48a5,5 0,0 1,-5 -5v-20a5,5 0,0 1,5 -5z"/>
+    <path android:fillColor="#FF0B1226" android:pathData="M33,49h6v5h-6zM42,49h6v5h-6zM51,49h6v5h-6zM60,49h6v5h-6zM69,49h6v5h-6zM33,57h6v5h-6zM42,57h6v5h-6zM51,57h6v5h-6zM60,57h6v5h-6zM69,57h6v5h-6zM40,65h28v4h-28z"/>
+    <path android:fillColor="#FFF3DFA2" android:pathData="M54,22c0,0 -7,8.5 -7,13a7,7 0,0 0,14 0c0,-4.5 -7,-13 -7,-13z"/>
+</vector>
