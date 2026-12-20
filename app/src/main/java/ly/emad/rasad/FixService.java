@@ -165,9 +165,9 @@ public class FixService extends AccessibilityService {
             return false;
         }
         AccessibilityNodeInfo n = null;
-        long until = SystemClock.uptimeMillis() + 4000;
+        long until = SystemClock.uptimeMillis() + 9000;
         while (n == null && SystemClock.uptimeMillis() < until) {
-            SystemClock.sleep(250);
+            SystemClock.sleep(300);
             n = find(false);
         }
         if (n == null) {
@@ -175,7 +175,7 @@ public class FixService extends AccessibilityService {
             try { for (AccessibilityWindowInfo w : getWindows()) { AccessibilityNodeInfo x = w.getRoot(); if (x != null) pk.append(x.getPackageName()).append(' '); } }
             catch (RuntimeException ignored) { }
             AccessibilityNodeInfo act = getRootInActiveWindow();
-            step(r, "الإعدادات: لم تظهر صفحة فيها وضع الطيران؛ النوافذ: " + pk + "؛ في الواجهة: " + (act == null ? "?" : act.getPackageName()));
+            step(r, "الإعدادات: لم تظهر صفحة فيها وضع الطيران؛ النوافذ: " + pk + "؛ في الواجهة: " + (act == null ? "?" : act.getPackageName()) + "؛ النصوص: " + seenIn(allRoots()));
             if (r.msg.isEmpty() || r.msg.contains("اللوحة")) r.msg = "لم أجد مفتاح «وضع الطيران» لا في اللوحة ولا في الإعدادات";
             performGlobalAction(GLOBAL_ACTION_BACK);
             return false;
@@ -247,6 +247,12 @@ public class FixService extends AccessibilityService {
         for (AccessibilityNodeInfo root : roots()) collect(root, sb);
         String t = sb.toString();
         return t.length() > 400 ? t.substring(0, 400) + "…" : (t.isEmpty() ? "(لا شيء)" : t);
+    }
+
+    private static String seenIn(java.util.List<AccessibilityNodeInfo> roots) {
+        StringBuilder sb = new StringBuilder();
+        for (AccessibilityNodeInfo root : roots) collect(root, sb);
+        return sb.length() == 0 ? "(لا شيء)" : sb.toString();
     }
 
     private static void collect(AccessibilityNodeInfo n, StringBuilder sb) {
