@@ -13,6 +13,9 @@ clear_field() { for i in $(seq 1 40); do adb shell input keyevent KEYCODE_DEL; d
 
 adb install -r "$APK" && pass "install" || { fail "install"; exit 1; }
 adb logcat -c
+# أندرويد يحتاج ثواني ليتعرف على الكيبورد الجديد بعد التثبيت
+for i in $(seq 1 20); do adb shell ime list -a -s | grep -q "$PKG" && break; sleep 1; done
+adb shell ime list -a -s
 adb shell ime enable $IME; adb shell ime set $IME; sleep 1
 adb shell settings get secure default_input_method | grep -q $PKG && pass "set as the keyboard" || fail "set as the keyboard"
 
