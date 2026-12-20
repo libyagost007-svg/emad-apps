@@ -215,9 +215,10 @@ final class Tones {
         String copy = null;
         if (uri != null && !def) {
             try { copy = store(c, key, uri); }
-            catch (SecurityException se) { return PICK_NEEDS_PERMISSION; }
-            catch (Exception ex) { copy = null; }
+            catch (SecurityException se) { android.util.Log.w("Rasaili", "tone needs permission: " + uri); return PICK_NEEDS_PERMISSION; }
+            catch (Exception ex) { android.util.Log.w("Rasaili", "tone copy failed: " + uri + " " + ex); copy = null; }
         }
+        android.util.Log.i("Rasaili", "tone picked for " + key + ": " + uri + " -> " + copy);
         SharedPreferences.Editor e = p(c).edit();
         String old = p(c).getString(key, null);
         if (key.startsWith("send_uri_")) {

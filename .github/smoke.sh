@@ -114,10 +114,10 @@ shot 07a-line-notifications
 adb logcat -c
 UI tap "نغمة الإشعار" 4 && sleep 3
 shot 07a0-tone-picker
-UI tap "class:android.widget.CheckedTextView#3" 6 && sleep 1
-UI tap "OK" 4 >/dev/null 2>&1 || UI tap "حسناً" 2 >/dev/null 2>&1 || UI tap "موافق" 2 >/dev/null 2>&1
-sleep 2
-UI tap "Allow" 3 >/dev/null 2>&1; sleep 2
+python3 .github/pick_tone.py; sleep 2
+shot 07a1-after-tone
+UI has "الرسائل الواردة على" 4 && pass "back on the line page after picking a tone" || fail "stuck in the tone picker"
+adb logcat -d | grep "Rasaili" | grep -i "tone" | tail -5
 adb emu sms send 0911555444 "tone check"; sleep 8
 adb shell dumpsys notification --noredact | grep -q "ly.emad.rasaili.tones" && pass "line tone is played from the app's copy" || fail "line tone not applied"
 adb logcat -d | grep -q "Replacing content://ly.emad.rasaili.tones" && fail "system replaced the line tone with the default" || pass "system kept the line tone"
