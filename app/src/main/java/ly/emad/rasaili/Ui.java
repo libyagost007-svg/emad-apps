@@ -264,6 +264,33 @@ final class Ui {
         return r;
     }
 
+    /** صف بقيمة زرقاء تحت العنوان، زي «الافتراضي (إخفاء عند القفل)» في ضبط سامسونق. */
+    static View value(Context c, String title, String value, View.OnClickListener l) {
+        LinearLayout r = col(c);
+        r.setPadding(dp(c, 22), dp(c, 14), dp(c, 22), dp(c, 14));
+        r.setMinimumHeight(dp(c, 54));
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.addView(text(c, title, 16.5f, TEXT, false));
+        if (value != null && !value.isEmpty()) r.addView(text(c, value, 13.5f, dark ? 0xFF7DA6FF : TOGGLE_ON, false));
+        if (l != null) { ripple(r, true); r.setOnClickListener(l); }
+        return r;
+    }
+
+    /** نفس الصف وفي طرفه أيقونة (أيقونة الخط مثلاً). */
+    static View valueWithIcon(Context c, String title, String value, android.graphics.drawable.Drawable icon, String iconDesc, View.OnClickListener l) {
+        LinearLayout r = row(c);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.addView(value(c, title, value, null), lpw(1));
+        View ic = new View(c);
+        ic.setBackground(icon);
+        ic.setContentDescription(iconDesc);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(c, 30), dp(c, 32));
+        p.setMarginEnd(dp(c, 22));
+        r.addView(ic, p);
+        if (l != null) { ripple(r, true); r.setOnClickListener(l); }
+        return r;
+    }
+
     /** مفتاح One UI: مسار أزرق ودائرة بيضاء، وفي الواجهة العربية «مفعّل» = الدائرة على اليسار. */
     static final class Toggle extends View {
         boolean on; private float pos; private final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);

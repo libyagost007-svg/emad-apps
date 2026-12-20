@@ -125,15 +125,16 @@ public final class Receivers {
             int part = i.getIntExtra("part", 0), parts = i.getIntExtra("parts", 1);
             if (part != parts - 1 && !failed) return;
             String address = i.getStringExtra("address");
+            int sub = i.getIntExtra("sub", -1);
             PendingResult pr = goAsync();
             FAST.execute(() -> {
-                try { delivered(c, uri, address, done ? 0 : failed ? 64 : 32); } finally { pr.finish(); }
+                try { delivered(c, uri, address, done ? 0 : failed ? 64 : 32, sub); } finally { pr.finish(); }
             });
         }
     }
 
     /** حفظ حالة التسليم وإظهار الإشعار (مشتركة مع معاينة الضبط). */
-    static void delivered(Context c, Uri uri, String address, int status) {
+    static void delivered(Context c, Uri uri, String address, int status, int sub) {
         long thread = -1;
         if (uri != null && "content".equals(uri.getScheme())) {
             android.content.ContentValues v = new android.content.ContentValues(); v.put("status", status);
@@ -141,7 +142,7 @@ public final class Receivers {
             thread = Sms.threadOf(c, uri);
         }
         if (thread < 0 && address != null) thread = Sms.threadId(c, address);
-        if (status == 0) Tones.deliveredNotice(c, thread, address);
+        if (status == 0) Tones.deliveredNotice(c, thread, address, sub);
         c.sendBroadcast(new Intent(MainActivity.REFRESH).setPackage(c.getPackageName()));
     }
 

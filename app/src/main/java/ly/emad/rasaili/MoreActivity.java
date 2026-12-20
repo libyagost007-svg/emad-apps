@@ -49,11 +49,14 @@ public class MoreActivity extends Activity {
             case "cats": cats(); break;
             case "starred": starred(); break;
             case "blocked": blocked(); break;
+            case "line": lineScreen(); break;
+            case "lineicon": lineIconScreen(); break;
             default: settings();
         }
     }
 
     private void go(String s) { startActivity(new Intent(this, MoreActivity.class).putExtra("screen", s)); }
+    private void go(String s, int sub) { startActivity(new Intent(this, MoreActivity.class).putExtra("screen", s).putExtra("sub", sub)); }
 
     // ---------------- الضبط: نفس ترتيب سامسونق، والمزايا الإضافية داخل «ضبط الدردشة» و«مزيد من الضبط» ----------------
     private void settings() {
@@ -75,10 +78,11 @@ public class MoreActivity extends Activity {
         body.addView(c3);
         LinearLayout c4 = Ui.card(this);
         List<Sims.Line> lines = Sims.lines(this);
-        if (lines.isEmpty()) c4.addView(Ui.item(this, "الإشعارات", null, v -> notifSettings()));
+        if (lines.isEmpty()) c4.addView(Ui.item(this, "الإشعارات", null, v -> go("line", -1)));
         for (int i = 0; i < lines.size(); i++) {
             if (i > 0) c4.addView(Ui.divider(this));
-            c4.addView(Ui.item(this, "الإشعارات (" + lines.get(i).name + ")", null, v -> notifSettings()));
+            final int sub = lines.get(i).id;
+            c4.addView(Ui.item(this, "الإشعارات (" + lines.get(i).name + ")", null, v -> go("line", sub)));
         }
         c4.addView(Ui.divider(this));
         c4.addView(Ui.item(this, "حظر الأرقام والأرقام العشوائية", null, v -> {
@@ -136,34 +140,14 @@ public class MoreActivity extends Activity {
         LinearLayout cs = Ui.card(this);
         cs.addView(Ui.toggle(this, "تأكيد الخط قبل الإرسال", "يسألك «الإرسال بأي خط؟» قبل كل رسالة", Prefs.on(this, Tones.CONFIRM, true), v -> Prefs.set(this, Tones.CONFIRM, v)));
         cs.addView(Ui.divider(this));
-        cs.addView(Ui.item(this, "صوت الإرسال", Tones.sendSoundName(Tones.sendSound(this)), v -> {
-            String[] n = {Tones.sendSoundName(1), Tones.sendSoundName(2), Tones.sendSoundName(0)};
-            int[] val = {1, 2, 0};
-            Ui.choose(this, "صوت الإرسال", n, i -> { Prefs.get(this).edit().putInt(Tones.SEND_SOUND, val[i]).apply(); Tones.play(this, val[i]); show(); });
-        }));
-        cs.addView(Ui.divider(this));
         cs.addView(Ui.toggle(this, "تقارير التسليم", "تعرف إذا وصلت رسالتك للطرف الثاني", Prefs.on(this, Tones.DELIVERY, true), v -> Prefs.set(this, Tones.DELIVERY, v)));
-        cs.addView(Ui.divider(this));
-        cs.addView(Ui.toggle(this, "إشعار التسليم", "«تقرير التوصيل» في شريط الإشعارات بعد التسليم", Prefs.on(this, Tones.DELIVERY_NOTIF, true), v -> Prefs.set(this, Tones.DELIVERY_NOTIF, v)));
-        cs.addView(Ui.divider(this));
-        cs.addView(Ui.item(this, "نغمة التسليم", Tones.toneName(this, Tones.DELIVERY_TONE), v -> pickTone(Tones.DELIVERY_TONE, "نغمة التسليم")));
-        cs.addView(Ui.divider(this));
-        cs.addView(Ui.item(this, "معاينة إشعار التسليم", "يطلع لك إشعار تجريبي بنغمة التسليم", v ->
-                Receivers.FAST.execute(() -> Tones.deliveredNotice(this, 0, "تجربة"))));
-        body.addView(cs);
-
-        body.addView(Ui.section(this, "نغمة الرسائل لكل خط"));
-        LinearLayout cl = Ui.card(this);
-        List<Sims.Line> sl = Sims.lines(this);
-        if (sl.isEmpty()) cl.addView(Ui.item(this, "لا توجد خطوط", "امنح إذن الهاتف ليظهر كل خط", null));
-        for (int k = 0; k < sl.size(); k++) {
-            Sims.Line l = sl.get(k);
-            if (k > 0) cl.addView(Ui.divider(this));
-            String key = Tones.lineKey(l.id);
-            String cur = Prefs.get(this).contains(key) ? Tones.toneName(this, key) : "نفس نغمة الرسائل العامة";
-            cl.addView(Ui.item(this, "نغمة رسائل " + l.name + (Sims.isRoamLine(this, l.id) ? " (تجوال)" : ""), cur, v -> pickTone(key, "نغمة رسائل " + l.name)));
+        for (int sub : Tones.subsOrAll(this)) {
+            cs.addView(Ui.divider(this));
+            String nm = sub >= 0 ? Sims.name(this, sub) : null;
+            cs.addView(Ui.item(this, nm == null ? "النغمات والإشعارات" : "النغمات والإشعارات (" + nm + ")",
+                    "نغمة الواردة والإرسال والتسليم" + (sub >= 0 ? "، وأيقونة الخط" : ""), v -> go("line", sub)));
         }
-        body.addView(cl);
+        body.addView(cs);
 
         LinearLayout c4 = Ui.card(this);
         c4.addView(Ui.toggle(this, "فقاعات عائمة", "المحادثات الجديدة تظهر كفقاعة فوق التطبيقات", Prefs.on(this, Prefs.BUBBLES, false), v -> Prefs.set(this, Prefs.BUBBLES, v)));
@@ -174,6 +158,263 @@ public class MoreActivity extends Activity {
         toneKey = key;
         try { startActivityForResult(Tones.picker(this, key, title), REQ_TONE); }
         catch (Exception e) { Ui.toast(this, "قائمة النغمات غير متاحة"); }
+    }
+
+    // ---------------- إشعارات الخط (نفس فكرة صفحة الخط في رسائل سامسونق) ----------------
+    private int subExtra() { return getIntent().getIntExtra("sub", -1); }
+
+    private void lineScreen() {
+        final int sub = subExtra();
+        final String nm = sub >= 0 ? Sims.name(this, sub) : null;
+        LinearLayout body = Ui.settingsScreen(this, nm == null ? "الإشعارات" : "الإشعارات (" + nm + ")");
+
+        LinearLayout c1 = Ui.card(this);
+        c1.addView(Ui.toggle(this, "إظهار الإشعارات", nm == null ? null : "للرسائل الواردة على " + nm, Tones.notifOn(this, sub), v -> Tones.setNotifOn(this, sub, v)));
+        body.addView(c1);
+
+        body.addView(Ui.section(this, nm == null ? "الرسائل الواردة" : "الرسائل الواردة على " + nm));
+        LinearLayout c2 = Ui.card(this);
+        boolean own = Prefs.get(this).contains(Tones.inKey(sub));
+        c2.addView(Ui.value(this, "نغمة الإشعار", own ? Tones.toneName(this, Tones.inKey(sub)) : "نغمة الجوال الافتراضية",
+                v -> pickTone(Tones.inKey(sub), "نغمة الرسائل الواردة" + (nm == null ? "" : " (" + nm + ")"))));
+        c2.addView(Ui.divider(this));
+        c2.addView(Ui.toggle(this, "الاهتزاز", null, Tones.vibOn(this, sub), v -> { Tones.setVib(this, sub, v); if (v) Tones.vibrate(this, Tones.vibPattern(this, sub)); }));
+        c2.addView(Ui.divider(this));
+        c2.addView(Ui.value(this, "نمط الاهتزاز", Tones.VIB_NAMES[Tones.vibPattern(this, sub)], v ->
+                Ui.choose(this, "نمط الاهتزاز", Tones.VIB_NAMES, i -> { Tones.setVibPattern(this, sub, i); Tones.vibrate(this, i); show(); })));
+        body.addView(c2);
+
+        body.addView(Ui.section(this, nm == null ? "الرسائل الصادرة" : "الرسائل الصادرة من " + nm));
+        LinearLayout c3 = Ui.card(this);
+        c3.addView(Ui.value(this, "نغمة الإرسال", Tones.sendName(this, sub), v -> sendToneDialog(sub, nm)));
+        c3.addView(Ui.divider(this));
+        c3.addView(Tones.volumeRow(this, sub, vol -> {
+            Tones.setSendVolume(this, sub, vol);
+            Tones.play(this, Tones.sendType(this, sub), Prefs.get(this).getString(Tones.sendUriKey(sub), null), vol, false);
+        }));
+        body.addView(c3);
+
+        body.addView(Ui.section(this, "تقرير التسليم"));
+        LinearLayout c4 = Ui.card(this);
+        c4.addView(Ui.value(this, "نغمة التسليم", Tones.deliveryToneName(this, sub), v -> pickTone(Tones.dKey(sub), "نغمة التسليم")));
+        c4.addView(Ui.divider(this));
+        c4.addView(Ui.toggle(this, "إشعار «تقرير التوصيل»", "في شريط الإشعارات بعد ما تتسلّم رسالتك", Tones.deliveryNotifOn(this, sub), v -> Tones.setDeliveryNotif(this, sub, v)));
+        c4.addView(Ui.divider(this));
+        c4.addView(Ui.value(this, "شكل إشعار التسليم", Tones.STYLE_NAMES[Tones.deliveryStyle(this) - 1] + " · لكل الخطوط", v -> {
+            String[] n = new String[3];
+            for (int i = 0; i < 3; i++) n[i] = (i + 1) + ". " + Tones.STYLE_NAMES[i];
+            Ui.choose(this, "شكل إشعار التسليم", n, i -> {
+                Tones.setDeliveryStyle(this, i + 1);
+                show();
+                Receivers.FAST.execute(() -> Tones.deliveredNotice(this, 0, "تجربة", sub));
+                Ui.toast(this, "نزّل الستار وشوف الشكل " + (i + 1));
+            });
+        }));
+        c4.addView(Ui.divider(this));
+        c4.addView(Ui.item(this, "معاينة إشعار التسليم", "يطلع لك إشعار تجريبي بنغمة وشكل التسليم", v -> {
+            Receivers.FAST.execute(() -> Tones.deliveredNotice(this, 0, "تجربة", sub));
+            Ui.toast(this, "نزّل الستار وشوف الإشعار");
+        }));
+        body.addView(c4);
+
+        if (sub >= 0) {
+            body.addView(Ui.section(this, "الخط"));
+            LinearLayout c5 = Ui.card(this);
+            c5.addView(Ui.valueWithIcon(this, "أيقونة الخط ولونها", LineIcon.describe(this, sub), LineIcon.of(this, sub),
+                    "أيقونة الخط", v -> go("lineicon", sub)));
+            c5.addView(Ui.divider(this));
+            c5.addView(Ui.value(this, "اسم الخط", nm, v -> rename(sub)));
+            body.addView(c5);
+        }
+
+        LinearLayout c6 = Ui.card(this);
+        c6.addView(Ui.item(this, "إعدادات الإشعارات في النظام", "صفحة سامسونق لإشعارات التطبيق", v -> notifSettings()));
+        body.addView(c6);
+    }
+
+    /** نغمة الإرسال: الصوت 1، الصوت 2، من نغمات الجوال، بدون — ومستوى الصوت وزر تسمعها. */
+    private void sendToneDialog(int sub, String nm) {
+        LinearLayout box = Ui.col(this);
+        int[] pick = {Tones.sendType(this, sub)};
+        int[] order = {1, 2, 3, 0};
+        String[] subs = {"انسياب خفيف", "نقرة قصيرة", "أي نغمة موجودة في جوالك", null};
+        java.util.List<View> dots = new java.util.ArrayList<>();
+        for (int k = 0; k < order.length; k++) {
+            final int type = order[k];
+            LinearLayout r = Ui.row(this);
+            r.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            r.setPadding(0, Ui.dp(this, 11), 0, Ui.dp(this, 11));
+            View dot = new View(this);
+            dots.add(dot);
+            r.addView(dot, new LinearLayout.LayoutParams(Ui.dp(this, 22), Ui.dp(this, 22)));
+            LinearLayout tx = Ui.col(this);
+            tx.setPadding(Ui.dp(this, 14), 0, Ui.dp(this, 14), 0);
+            String title = type == 3 && pick[0] == 3 ? "من نغمات الجوال: " + Tones.sendName(this, sub) : type == 3 ? "من نغمات الجوال…" : Tones.SEND_NAMES[type].replace(" (انسياب)", "").replace(" (نقرة)", "");
+            tx.addView(Ui.text(this, title, 16.5f, Ui.TEXT, false));
+            if (subs[k] != null) tx.addView(Ui.text(this, subs[k], 12.5f, Ui.SUB, false));
+            r.addView(tx, Ui.lpw(1));
+            r.setContentDescription(title);
+            Ui.ripple(r, true);
+            r.setOnClickListener(v -> {
+                pick[0] = type;
+                paintDots(dots, order, type);
+                if (type == 3) { toneKey = Tones.sendUriKey(sub); pickTone(Tones.sendUriKey(sub), "نغمة الإرسال"); }
+                else Tones.play(this, type, null, Tones.sendVolume(this, sub), false);
+            });
+            box.addView(r, Ui.lp(Ui.MATCH, Ui.WRAP));
+        }
+        paintDots(dots, order, pick[0]);
+        Ui.dialog(this, "نغمة الإرسال" + (nm == null ? "" : " (" + nm + ")"), box, "تم", () -> {
+            if (pick[0] != 3) Tones.setSendType(this, sub, pick[0]);
+            show();
+        }, "إلغاء");
+    }
+
+    private void paintDots(java.util.List<View> dots, int[] order, int sel) {
+        for (int k = 0; k < dots.size(); k++) {
+            android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+            g.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+            boolean on = order[k] == sel;
+            g.setStroke(Ui.dp(this, on ? 6 : 2), on ? Ui.TOGGLE_ON : 0xFF8E8E93);
+            g.setColor(on ? 0xFFFFFFFF : 0x00000000);
+            dots.get(k).setBackground(g);
+        }
+    }
+
+    private void rename(int sub) {
+        EditText e = field("اسم الخط (مثلاً: تجوال)");
+        e.setText(Prefs.get(this).getString("li_name_" + sub, ""));
+        Ui.dialog(this, "اسم الخط في التطبيق", e, "حفظ", () -> {
+            String t = e.getText().toString().trim();
+            if (t.isEmpty()) Prefs.get(this).edit().remove("li_name_" + sub).apply();
+            else Prefs.get(this).edit().putString("li_name_" + sub, t).apply();
+            show();
+        }, "إلغاء");
+    }
+
+    // ---------------- أيقونة الخط: الشكل وما بداخلها واللون ----------------
+    private void lineIconScreen() {
+        final int sub = subExtra();
+        final String nm = Sims.name(this, sub);
+        LinearLayout body = Ui.settingsScreen(this, "أيقونة الخط (" + nm + ")");
+        LineIcon.Style st = LineIcon.style(this, sub);
+        int number = LineIcon.slotOf(this, sub) + 1;
+
+        LinearLayout pc = Ui.card(this);
+        pc.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+        pc.setPadding(Ui.dp(this, 18), Ui.dp(this, 22), Ui.dp(this, 18), Ui.dp(this, 18));
+        View big = new View(this);
+        big.setBackground(LineIcon.of(this, sub));
+        big.setContentDescription("أيقونة الخط: " + st.describe(number, nm));
+        pc.addView(big, new LinearLayout.LayoutParams(Ui.dp(this, 60), Ui.dp(this, 64)));
+        TextView t = Ui.text(this, nm, 17, Ui.TEXT, true);
+        t.setPadding(0, Ui.dp(this, 10), 0, Ui.dp(this, 4));
+        pc.addView(t);
+        TextView where = Ui.text(this, "تطلع في رأس المحادثة، وجنب وقت كل رسالة، وفي نافذة «الإرسال بأي خط؟»", 12.5f, Ui.SUB, false);
+        where.setGravity(android.view.Gravity.CENTER);
+        pc.addView(where);
+        body.addView(pc);
+
+        body.addView(Ui.section(this, "الشكل"));
+        LinearLayout sc = Ui.card(this);
+        sc.setPadding(Ui.dp(this, 8), Ui.dp(this, 12), Ui.dp(this, 8), Ui.dp(this, 12));
+        LinearLayout rowL = null;
+        for (int i = 0; i < LineIcon.SHAPES.length; i++) {
+            if (i % 4 == 0) { rowL = Ui.row(this); sc.addView(rowL, Ui.lp(Ui.MATCH, Ui.WRAP)); }
+            final int shape = i;
+            boolean sel = st.shape == i;
+            LinearLayout cell = Ui.col(this);
+            cell.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+            cell.setPadding(0, Ui.dp(this, 6), 0, Ui.dp(this, 6));
+            android.widget.FrameLayout tile = new android.widget.FrameLayout(this);
+            android.graphics.drawable.GradientDrawable bg = Ui.round(sel ? (Ui.dark ? 0xFF1E2A45 : 0xFFEEF3FF) : (Ui.dark ? 0xFF2E2E31 : 0xFFF2F2F5), Ui.dp(this, 18));
+            if (sel) bg.setStroke(Ui.dp(this, 2.5f), Ui.TOGGLE_ON);
+            tile.setBackground(bg);
+            View ic = new View(this);
+            ic.setBackground(new LineIcon(i, sel ? st.color : 0xFF9A9AA2, st.content == LineIcon.PLANE, st.label(number, nm)));
+            android.widget.FrameLayout.LayoutParams ip = new android.widget.FrameLayout.LayoutParams(Ui.dp(this, 32), Ui.dp(this, 34), android.view.Gravity.CENTER);
+            tile.addView(ic, ip);
+            cell.addView(tile, new LinearLayout.LayoutParams(Ui.dp(this, 60), Ui.dp(this, 60)));
+            TextView lb = Ui.text(this, LineIcon.SHAPES[i], 12.5f, sel ? Ui.TEXT : Ui.SUB, sel);
+            lb.setPadding(0, Ui.dp(this, 5), 0, 0);
+            cell.addView(lb);
+            cell.setContentDescription("شكل " + LineIcon.SHAPES[i]);
+            Ui.ripple(cell, true);
+            cell.setOnClickListener(v -> { st.shape = shape; LineIcon.save(this, sub, st); show(); });
+            rowL.addView(cell, Ui.lpw(1));
+        }
+        body.addView(sc);
+
+        body.addView(Ui.section(this, "داخل الأيقونة"));
+        LinearLayout cc = Ui.card(this);
+        cc.setPadding(Ui.dp(this, 14), Ui.dp(this, 12), Ui.dp(this, 14), Ui.dp(this, 12));
+        String[] labels = {"الرقم " + number, "حرف «" + LineIcon.firstLetter(nm) + "»", "طائرة ✈",
+                st.content == LineIcon.CUSTOM && st.text != null && !st.text.isEmpty() ? "نص: " + st.text : "نص مخصص"};
+        LinearLayout chipRow = null;
+        for (int i = 0; i < labels.length; i++) {
+            if (i % 2 == 0) { chipRow = Ui.row(this); cc.addView(chipRow, Ui.lp(Ui.MATCH, Ui.WRAP)); }
+            final int content = i;
+            boolean sel = st.content == i;
+            TextView ch = Ui.text(this, labels[i], 14.5f, sel ? 0xFFFFFFFF : Ui.TEXT, sel);
+            ch.setGravity(android.view.Gravity.CENTER);
+            ch.setPadding(Ui.dp(this, 12), Ui.dp(this, 10), Ui.dp(this, 12), Ui.dp(this, 10));
+            ch.setBackground(Ui.round(sel ? Ui.TOGGLE_ON : (Ui.dark ? 0xFF2E2E31 : 0xFFEFEFF3), Ui.dp(this, 20)));
+            Ui.ripple(ch, true);
+            ch.setOnClickListener(v -> {
+                if (content == LineIcon.CUSTOM) {
+                    EditText e = field("حرف أو رقمين (مثلاً: ت أو 2)");
+                    e.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(2)});
+                    e.setText(st.text == null ? "" : st.text);
+                    Ui.dialog(this, "النص داخل الأيقونة", e, "حفظ", () -> {
+                        st.text = e.getText().toString().trim();
+                        st.content = st.text.isEmpty() ? LineIcon.NUMBER : LineIcon.CUSTOM;
+                        LineIcon.save(this, sub, st);
+                        show();
+                    }, "إلغاء");
+                } else { st.content = content; LineIcon.save(this, sub, st); show(); }
+            });
+            LinearLayout.LayoutParams lp = Ui.lpw(1);
+            lp.setMargins(Ui.dp(this, 4), Ui.dp(this, 4), Ui.dp(this, 4), Ui.dp(this, 4));
+            chipRow.addView(ch, lp);
+        }
+        body.addView(cc);
+
+        body.addView(Ui.section(this, "اللون"));
+        LinearLayout colC = Ui.card(this);
+        colC.setPadding(Ui.dp(this, 10), Ui.dp(this, 14), Ui.dp(this, 10), Ui.dp(this, 14));
+        LinearLayout colRow = null;
+        for (int i = 0; i < LineIcon.COLORS.length; i++) {
+            if (i % 6 == 0) { colRow = Ui.row(this); colC.addView(colRow, Ui.lp(Ui.MATCH, Ui.dp(this, 54))); }
+            final int color = LineIcon.COLORS[i];
+            boolean sel = st.color == color;
+            android.widget.FrameLayout f = new android.widget.FrameLayout(this);
+            TextView sw = Ui.text(this, sel ? "✓" : "", 16, 0xFFFFFFFF, true);
+            sw.setGravity(android.view.Gravity.CENTER);
+            android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+            g.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+            g.setColor(color);
+            if (sel) g.setStroke(Ui.dp(this, 3), Ui.dark ? 0xFFFFFFFF : 0xFFFCFCFE);
+            sw.setBackground(g);
+            if (sel) {
+                android.graphics.drawable.GradientDrawable ring = new android.graphics.drawable.GradientDrawable();
+                ring.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+                ring.setStroke(Ui.dp(this, 2), color);
+                f.setBackground(ring);
+            }
+            f.addView(sw, new android.widget.FrameLayout.LayoutParams(Ui.dp(this, 36), Ui.dp(this, 36), android.view.Gravity.CENTER));
+            f.setContentDescription("لون " + LineIcon.COLOR_NAMES[i] + (sel ? "، مختار" : ""));
+            f.setOnClickListener(v -> { st.color = color; LineIcon.save(this, sub, st); show(); });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Ui.dp(this, 46), Ui.dp(this, 46));
+            android.widget.FrameLayout holder = new android.widget.FrameLayout(this);
+            holder.addView(f, new android.widget.FrameLayout.LayoutParams(Ui.dp(this, 46), Ui.dp(this, 46), android.view.Gravity.CENTER));
+            colRow.addView(holder, Ui.lpw(1));
+        }
+        body.addView(colC);
+
+        body.addView(Ui.section(this, "الاسم"));
+        LinearLayout nc = Ui.card(this);
+        nc.addView(Ui.value(this, "اسم الخط في التطبيق", nm, v -> rename(sub)));
+        body.addView(nc);
     }
 
     /** مزيد من الضبط: كل المزايا الإضافية. */
@@ -318,9 +559,12 @@ public class MoreActivity extends Activity {
         if (req == REQ_TONE) {
             if (res == RESULT_OK && d != null && toneKey != null) {
                 Uri t = d.getParcelableExtra(android.media.RingtoneManager.EXTRA_RINGTONE_PICKED_URI);
-                if (t != null && android.media.RingtoneManager.isDefault(t)) {
-                    Prefs.get(this).edit().remove(toneKey).putInt(toneKey + "_v", Prefs.get(this).getInt(toneKey + "_v", 0) + 1).apply();
-                } else Tones.setTone(this, toneKey, t);
+                boolean def = t != null && android.media.RingtoneManager.isDefault(t);
+                Tones.onPicked(this, toneKey, t, def);
+                if (toneKey.startsWith("send_uri_")) {
+                    int sub = Integer.parseInt(toneKey.substring(9));
+                    Tones.play(this, Tones.sendType(this, sub), Prefs.get(this).getString(toneKey, null), Tones.sendVolume(this, sub), false);
+                }
                 Ui.toast(this, "تم حفظ النغمة");
                 show();
             }

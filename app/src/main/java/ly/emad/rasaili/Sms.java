@@ -247,7 +247,7 @@ final class Sms {
                 dlvPi = new ArrayList<>();
                 for (int i = 0; i < parts.size(); i++) {
                     Intent di = new Intent(c, Receivers.Delivered.class).setAction("ly.emad.rasaili.DELIVERED")
-                            .setData(uri).putExtra("part", i).putExtra("parts", parts.size()).putExtra("address", address);
+                            .setData(uri).putExtra("part", i).putExtra("parts", parts.size()).putExtra("address", address).putExtra("sub", sub);
                     dlvPi.add(PendingIntent.getBroadcast(c, (int) (System.nanoTime() & 0xffffff) + 100 + i, di,
                             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE));
                 }

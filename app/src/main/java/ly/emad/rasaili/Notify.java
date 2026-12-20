@@ -100,6 +100,7 @@ final class Notify {
     static void incoming(Context c, long thread, String address, String body, long date, int cat) { incoming(c, thread, address, body, date, cat, -1); }
 
     static void incoming(Context c, long thread, String address, String body, long date, int cat, int sub) {
+        if (!Tones.notifOn(c, sub)) return; // إشعارات هذا الخط مطفأة من الضبط
         Db.Flags f = Db.get(c).flags(address);
         String name = Contacts.display(c, address);
         boolean hideAll = f.hidden || f.locked;

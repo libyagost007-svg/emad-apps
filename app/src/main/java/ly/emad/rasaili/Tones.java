@@ -4,37 +4,89 @@ import android.app.Activity;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
+import android.app.Person;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.ShortcutInfo;
+import android.content.pm.ShortcutManager;
+import android.content.res.AssetFileDescriptor;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RectF;
+import android.graphics.drawable.Icon;
 import android.media.AudioAttributes;
+import android.media.AudioManager;
 import android.media.MediaPlayer;
 import android.media.Ringtone;
 import android.media.RingtoneManager;
 import android.net.Uri;
+import android.os.Build;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
 import android.view.Gravity;
+import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import java.util.Collections;
 import java.util.List;
 
-/** نغمة لكل خط، تقارير التسليم وإشعارها، صوت الإرسال، وتأكيد الخط قبل الإرسال. */
+/**
+ * إشعارات كل خط: نغمة الواردة والاهتزاز، نغمة الإرسال ومستواها، نغمة التسليم وشكل إشعاره،
+ * وتأكيد الخط قبل الإرسال. sub = -1 معناه «كل الرسائل» لما ما فيش إذن لقراءة الخطوط.
+ */
 final class Tones {
     private Tones() { }
 
-    // مفاتيح الضبط
+    // عامة
     static final String CONFIRM = "confirm_line", DELIVERY = "delivery_reports", DELIVERY_NOTIF = "delivery_notif",
-            SEND_SOUND = "send_sound", DELIVERY_TONE = "delivery_tone";
+            SEND_SOUND = "send_sound", DELIVERY_TONE = "delivery_tone", DELIVERY_STYLE = "delivery_style";
 
-    static final String CH_DELIVERY = "delivery";
+    static final int DELIVERY_ID = 777000;
+    static final String[] VIB_NAMES = {"أساسي", "قصير", "نبضتين", "طويل"};
+    static final String[] STYLE_NAMES = {"أيقونة التطبيق يمين والظرف يسار", "الظرف يمين (أقرب للأصلي)", "أيقونة التطبيق بس"};
+    static final String[] SEND_NAMES = {"بدون صوت", "الصوت 1 (انسياب)", "الصوت 2 (نقرة)", "نغمة من الجوال"};
 
-    // ---------------- النغمات ----------------
+    private static SharedPreferences p(Context c) { return Prefs.get(c); }
+
+    // مفاتيح كل خط
+    static String inKey(int sub) { return "tone_sub_" + sub; }
+    static String dKey(int sub) { return "dtone_" + sub; }
+    static String sendUriKey(int sub) { return "send_uri_" + sub; }
+    static String lineKey(int sub) { return inKey(sub); }
+
+    // ---------------- قراءة الإعدادات ----------------
+
+    static boolean notifOn(Context c, int sub) { return p(c).getBoolean("notif_on_" + sub, true); }
+    static void setNotifOn(Context c, int sub, boolean v) { p(c).edit().putBoolean("notif_on_" + sub, v).apply(); }
+
+    static boolean vibOn(Context c, int sub) { return p(c).getBoolean("vib_" + sub, true); }
+    static int vibPattern(Context c, int sub) { int v = p(c).getInt("vibpat_" + sub, 0); return v < 0 || v > 3 ? 0 : v; }
+
+    static void setVib(Context c, int sub, boolean v) { p(c).edit().putBoolean("vib_" + sub, v).apply(); bumpLine(c, sub); }
+    static void setVibPattern(Context c, int sub, int v) { p(c).edit().putInt("vibpat_" + sub, v).apply(); bumpLine(c, sub); }
+
+    static long[] pattern(int v) {
+        switch (v) {
+            case 1: return new long[]{0, 120};
+            case 2: return new long[]{0, 180, 120, 180};
+            case 3: return new long[]{0, 650};
+            default: return new long[]{0, 280};
+        }
+    }
+
+    /** يهز الجوال بالنمط المختار وقت الاختيار. */
+    static void vibrate(Context c, int v) {
+        try {
+            Vibrator vb = c.getSystemService(Vibrator.class);
+            if (vb != null) vb.vibrate(VibrationEffect.createWaveform(pattern(v), -1));
+        } catch (Exception ignored) { }
+    }
 
     /** null = نغمة الجوال الافتراضية، "" = صامت. */
-    static String toneOf(Context c, String key) { return Prefs.get(c).getString(key, null); }
+    static String toneOf(Context c, String key) { return p(c).getString(key, null); }
 
     static Uri uriOf(String s) {
         if (s == null) return RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
@@ -42,8 +94,9 @@ final class Tones {
         return Uri.parse(s);
     }
 
-    static String toneName(Context c, String key) {
-        String s = toneOf(c, key);
+    static String toneName(Context c, String key) { return nameOf(c, toneOf(c, key)); }
+
+    static String nameOf(Context c, String s) {
         if (s == null) return "نغمة الجوال الافتراضية";
         if (s.isEmpty()) return "صامت";
         try {
@@ -53,35 +106,67 @@ final class Tones {
         return "نغمة مختارة";
     }
 
-    static String lineKey(int sub) { return "tone_sub_" + sub; }
+    static String deliveryToneRaw(Context c, int sub) {
+        if (p(c).contains(dKey(sub))) return p(c).getString(dKey(sub), null);
+        return p(c).getString(DELIVERY_TONE, null); // من نسخة 1.6
+    }
 
-    /** قناة الرسائل الواردة لهذا الخط. تُنشأ قناة جديدة كلما تغيّرت النغمة (أندرويد لا يسمح بتغيير صوت قناة موجودة). */
+    static String deliveryToneName(Context c, int sub) { return nameOf(c, deliveryToneRaw(c, sub)); }
+
+    static boolean deliveryNotifOn(Context c, int sub) { return p(c).getBoolean("dnotif_" + sub, Prefs.on(c, DELIVERY_NOTIF, true)); }
+    static void setDeliveryNotif(Context c, int sub, boolean v) { p(c).edit().putBoolean("dnotif_" + sub, v).apply(); }
+
+    static int deliveryStyle(Context c) { int s = p(c).getInt(DELIVERY_STYLE, 2); return s < 1 || s > 3 ? 2 : s; }
+    static void setDeliveryStyle(Context c, int s) { p(c).edit().putInt(DELIVERY_STYLE, s).apply(); }
+
+    // ---------------- القنوات ----------------
+
+    /** أول تشغيل بعد 1.6: نمسح قنوات النسخة القديمة باش ما تتلخبطش مع الجديدة. */
+    private static void migrate(Context c, NotificationManager nm) {
+        if (p(c).getBoolean("tones_v2", false)) return;
+        try {
+            for (NotificationChannel ch : nm.getNotificationChannels()) {
+                String id = ch.getId();
+                if (id.startsWith("msg_sub_") || id.startsWith("delivery_")) nm.deleteNotificationChannel(id);
+            }
+        } catch (Exception ignored) { }
+        p(c).edit().putBoolean("tones_v2", true).apply();
+    }
+
+    private static boolean lineCustom(Context c, int sub) {
+        SharedPreferences s = p(c);
+        return s.contains(inKey(sub)) || s.contains("vib_" + sub) || s.contains("vibpat_" + sub);
+    }
+
+    private static String lineTitle(Context c, int sub) { return sub >= 0 ? Sims.name(c, sub) : "كل الخطوط"; }
+
+    /** قناة الرسائل الواردة لهذا الخط. أندرويد ما يسمحش بتغيير صوت قناة موجودة، فكل تعديل يعمل قناة جديدة. */
     static String msgChannel(Context c, int sub) {
-        if (sub < 0) return Notify.CH_MSG;
-        String key = lineKey(sub);
-        if (!Prefs.get(c).contains(key)) return Notify.CH_MSG; // بدون نغمة خاصة: القناة العامة
-        int v = Prefs.get(c).getInt(key + "_v", 0);
-        String id = "msg_sub_" + sub + "_" + v;
         NotificationManager nm = c.getSystemService(NotificationManager.class);
+        migrate(c, nm);
+        if (!lineCustom(c, sub)) return Notify.CH_MSG;
+        String id = "line_" + sub + "_" + p(c).getInt("chv_" + sub, 0);
         if (nm.getNotificationChannel(id) == null) {
-            NotificationChannel ch = new NotificationChannel(id, "رسائل " + Sims.name(c, sub), NotificationManager.IMPORTANCE_HIGH);
+            NotificationChannel ch = new NotificationChannel(id, "رسائل " + lineTitle(c, sub), NotificationManager.IMPORTANCE_HIGH);
             ch.setDescription("الرسائل الواردة على هذا الخط");
-            ch.setSound(uriOf(toneOf(c, key)), audio());
-            ch.enableVibration(true);
-            if (android.os.Build.VERSION.SDK_INT >= 29) ch.setAllowBubbles(true);
+            ch.setSound(uriOf(toneOf(c, inKey(sub))), audio());
+            boolean vib = vibOn(c, sub);
+            ch.enableVibration(vib);
+            if (vib) ch.setVibrationPattern(pattern(vibPattern(c, sub)));
+            if (Build.VERSION.SDK_INT >= 29) ch.setAllowBubbles(true);
             nm.createNotificationChannel(ch);
         }
         return id;
     }
 
-    static String deliveryChannel(Context c) {
-        int v = Prefs.get(c).getInt(DELIVERY_TONE + "_v", 0);
-        String id = CH_DELIVERY + "_" + v;
+    static String deliveryChannel(Context c, int sub) {
         NotificationManager nm = c.getSystemService(NotificationManager.class);
+        migrate(c, nm);
+        String id = "dlv_" + sub + "_" + p(c).getInt("dchv_" + sub, 0);
         if (nm.getNotificationChannel(id) == null) {
-            NotificationChannel ch = new NotificationChannel(id, "تقارير التسليم", NotificationManager.IMPORTANCE_HIGH);
-            ch.setDescription("إشعار لما تتسلّم رسالتك");
-            ch.setSound(uriOf(toneOf(c, DELIVERY_TONE)), audio());
+            NotificationChannel ch = new NotificationChannel(id, "تقارير التسليم · " + lineTitle(c, sub), NotificationManager.IMPORTANCE_HIGH);
+            ch.setDescription("إشعار «تقرير التوصيل» لما تتسلّم رسالتك");
+            ch.setSound(uriOf(deliveryToneRaw(c, sub)), audio());
             nm.createNotificationChannel(ch);
         }
         return id;
@@ -92,21 +177,46 @@ final class Tones {
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
     }
 
-    /** حفظ نغمة جديدة وإعادة إنشاء القناة. */
-    static void setTone(Context c, String key, Uri uri) {
+    private static void bumpLine(Context c, int sub) {
         NotificationManager nm = c.getSystemService(NotificationManager.class);
-        int v = Prefs.get(c).getInt(key + "_v", 0);
-        String old = key.equals(DELIVERY_TONE) ? CH_DELIVERY + "_" + v : key.startsWith("tone_sub_") ? "msg_sub_" + key.substring(9) + "_" + v : null;
-        if (old != null) try { nm.deleteNotificationChannel(old); } catch (Exception ignored) { }
-        Prefs.get(c).edit().putString(key, uri == null ? "" : uri.toString()).putInt(key + "_v", v + 1).apply();
+        int v = p(c).getInt("chv_" + sub, 0);
+        try { nm.deleteNotificationChannel("line_" + sub + "_" + v); } catch (Exception ignored) { }
+        p(c).edit().putInt("chv_" + sub, v + 1).apply();
+    }
+
+    private static void bumpDelivery(Context c, int sub) {
+        NotificationManager nm = c.getSystemService(NotificationManager.class);
+        int v = p(c).getInt("dchv_" + sub, 0);
+        try { nm.deleteNotificationChannel("dlv_" + sub + "_" + v); } catch (Exception ignored) { }
+        p(c).edit().putInt("dchv_" + sub, v + 1).apply();
+    }
+
+    /** نتيجة قائمة النغمات: def = المستخدم اختار «الافتراضية». */
+    static void onPicked(Context c, String key, Uri uri, boolean def) {
+        SharedPreferences.Editor e = p(c).edit();
+        if (key.startsWith("send_uri_")) {
+            int sub = Integer.parseInt(key.substring(9));
+            if (uri != null && !def) e.putString(key, uri.toString()).putInt("send_sound_" + sub, 3);
+            else if (uri == null) e.putInt("send_sound_" + sub, 0);
+            e.apply();
+            return;
+        }
+        if (def) e.remove(key); else e.putString(key, uri == null ? "" : uri.toString());
+        if (key.startsWith("tone_sub_")) {
+            e.apply();
+            bumpLine(c, Integer.parseInt(key.substring(9)));
+        } else if (key.startsWith("dtone_")) {
+            e.apply();
+            bumpDelivery(c, Integer.parseInt(key.substring(6)));
+        } else e.apply();
     }
 
     static Intent picker(Context c, String key, String title) {
-        String cur = toneOf(c, key);
+        String cur = key.startsWith("dtone_") ? deliveryToneRaw(c, Integer.parseInt(key.substring(6))) : toneOf(c, key);
         Intent i = new Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
                 .putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_NOTIFICATION)
                 .putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, title)
-                .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, true)
+                .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, !key.startsWith("send_uri_"))
                 .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
                 .putExtra(RingtoneManager.EXTRA_RINGTONE_DEFAULT_URI, RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION));
         if (cur != null) i.putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, cur.isEmpty() ? null : Uri.parse(cur));
@@ -115,33 +225,63 @@ final class Tones {
 
     // ---------------- صوت الإرسال ----------------
 
-    /** 1 أو 2 أو 0 (بدون). */
-    static int sendSound(Context c) { return Prefs.get(c).getInt(SEND_SOUND, 1); }
+    /** 0 بدون، 1 الصوت 1، 2 الصوت 2، 3 نغمة من الجوال. */
+    static int sendType(Context c, int sub) {
+        int t = p(c).getInt("send_sound_" + sub, p(c).getInt(SEND_SOUND, 1));
+        if (t == 3 && p(c).getString(sendUriKey(sub), null) == null) t = 1;
+        return t < 0 || t > 3 ? 1 : t;
+    }
 
-    static String sendSoundName(int s) { return s == 0 ? "بدون صوت" : s == 1 ? "الصوت 1 (انسياب)" : "الصوت 2 (نقرة)"; }
+    static void setSendType(Context c, int sub, int t) { p(c).edit().putInt("send_sound_" + sub, t).apply(); }
 
-    static void playSend(Context c) { play(c, sendSound(c)); }
+    static int sendVolume(Context c, int sub) { return Math.max(0, Math.min(100, p(c).getInt("send_vol_" + sub, 80))); }
+    static void setSendVolume(Context c, int sub, int v) { p(c).edit().putInt("send_vol_" + sub, v).apply(); }
 
-    static void play(Context c, int which) {
-        if (which == 0) return;
+    static String sendName(Context c, int sub) {
+        int t = sendType(c, sub);
+        if (t == 3) return nameOf(c, p(c).getString(sendUriKey(sub), null));
+        return SEND_NAMES[t];
+    }
+
+    static void playSend(Context c, int sub) { play(c, sendType(c, sub), p(c).getString(sendUriKey(sub), null), sendVolume(c, sub), true); }
+
+    /** يشغّل صوت الإرسال بالمستوى المختار. respectSilent: ما يطلعش صوت والجوال صامت أو هزاز. */
+    static void play(Context c, int type, String uri, int volume, boolean respectSilent) {
+        if (type == 0 || volume <= 0) return;
         try {
-            MediaPlayer mp = MediaPlayer.create(c.getApplicationContext(), which == 2 ? R.raw.send_2 : R.raw.send_1,
-                    new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
-                            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build(), 0);
-            if (mp == null) return;
+            if (respectSilent) {
+                AudioManager am = c.getSystemService(AudioManager.class);
+                if (am != null && am.getRingerMode() != AudioManager.RINGER_MODE_NORMAL) return;
+            }
+            Context app = c.getApplicationContext();
+            MediaPlayer mp = new MediaPlayer();
+            mp.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
+            if (type == 3 && uri != null) mp.setDataSource(app, Uri.parse(uri));
+            else {
+                AssetFileDescriptor fd = app.getResources().openRawResourceFd(type == 2 ? R.raw.send_2 : R.raw.send_1);
+                mp.setDataSource(fd.getFileDescriptor(), fd.getStartOffset(), fd.getLength());
+                fd.close();
+            }
+            float v = volume / 100f;
+            mp.setVolume(v, v);
+            mp.setOnPreparedListener(MediaPlayer::start);
             mp.setOnCompletionListener(MediaPlayer::release);
-            mp.start();
+            mp.setOnErrorListener((m, a, b) -> { m.release(); return true; });
+            mp.prepareAsync();
+            if (type == 3) new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+                try { if (mp.isPlaying()) mp.stop(); mp.release(); } catch (Exception ignored) { }
+            }, 2500); // نغمات الجوال قد تكون طويلة
         } catch (Exception ignored) { }
     }
 
     // ---------------- تأكيد الخط قبل الإرسال ----------------
 
-    /** يسأل «الإرسال بأي خط؟» ثم يرجع الخط المختار. خط التجوال أول خيار ومميّز. */
+    /** يسأل «الإرسال بأي خط؟» ثم يرجع الخط المختار. خط المحادثة (أو التجوال) أول خيار ومميّز. */
     static void confirmLine(Activity a, String address, java.util.function.IntConsumer go) {
         int def = Sims.forAddress(a, address);
         List<Sims.Line> lines = Sims.lines(a);
         if (!Prefs.on(a, CONFIRM, true) || lines.isEmpty()) { go.accept(def); return; }
-        // خط المحادثة أو خط التجوال في الأعلى
         lines.sort((x, y) -> Boolean.compare(y.id == def, x.id == def));
         LinearLayout list = Ui.col(a);
         android.app.AlertDialog[] h = new android.app.AlertDialog[1];
@@ -151,10 +291,9 @@ final class Tones {
             r.setGravity(Gravity.CENTER_VERTICAL);
             r.setPadding(Ui.dp(a, 16), Ui.dp(a, 12), Ui.dp(a, 16), Ui.dp(a, 12));
             r.setBackground(Ui.round(l.id == def ? (Ui.dark ? 0xFF143D35 : 0xFFE4F4F0) : (Ui.dark ? 0xFF2E2E31 : 0xFFF3F3F5), Ui.dp(a, 18)));
-            TextView slot = Ui.text(a, "" + (l.slot + 1), 14, 0xFFFFFFFF, true);
-            slot.setGravity(Gravity.CENTER);
-            slot.setBackground(Ui.round(l.id == roam ? 0xFFE35A16 : 0xFF1AAB93, Ui.dp(a, 8)));
-            r.addView(slot, new LinearLayout.LayoutParams(Ui.dp(a, 28), Ui.dp(a, 28)));
+            View icon = new View(a);
+            icon.setBackground(LineIcon.of(a, l.id));
+            r.addView(icon, new LinearLayout.LayoutParams(Ui.dp(a, 30), Ui.dp(a, 32)));
             LinearLayout tx = Ui.col(a);
             tx.setPadding(Ui.dp(a, 12), 0, Ui.dp(a, 12), 0);
             tx.addView(Ui.text(a, l.name, 16.5f, Ui.TEXT, true));
@@ -164,52 +303,139 @@ final class Tones {
             Ui.ripple(r, true);
             final int id = l.id;
             r.setOnClickListener(v -> { if (h[0] != null) h[0].dismiss(); go.accept(id); });
-            LinearLayout.LayoutParams p = Ui.lp(Ui.MATCH, Ui.WRAP);
-            p.bottomMargin = Ui.dp(a, 8);
-            list.addView(r, p);
+            LinearLayout.LayoutParams lp = Ui.lp(Ui.MATCH, Ui.WRAP);
+            lp.bottomMargin = Ui.dp(a, 8);
+            list.addView(r, lp);
         }
         h[0] = Ui.dialog(a, "الإرسال بأي خط؟", list, null, null, "إلغاء");
     }
 
-    // ---------------- إشعار التسليم بشكل سامسونق ----------------
+    // ---------------- إشعار التسليم ----------------
 
-    /** الظرف الأبيض اللي يظهر يمين البطاقة. */
+    /** الظرف الأبيض. */
     static Bitmap envelope(Context c) {
         int w = Ui.dp(c, 48), h = Ui.dp(c, 48);
         Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas cv = new Canvas(b);
-        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        p.setStyle(Paint.Style.STROKE);
-        p.setStrokeJoin(Paint.Join.ROUND);
-        p.setStrokeCap(Paint.Cap.ROUND);
+        Paint pt = new Paint(Paint.ANTI_ALIAS_FLAG);
+        pt.setStyle(Paint.Style.STROKE);
+        pt.setStrokeJoin(Paint.Join.ROUND);
+        pt.setStrokeCap(Paint.Cap.ROUND);
         float sw = Ui.dp(c, 2.6f);
-        p.setStrokeWidth(sw);
-        p.setColor(0xFFFFFFFF);
+        pt.setStrokeWidth(sw);
+        pt.setColor(0xFFFFFFFF);
         RectF r = new RectF(sw, h * 0.2f, w - sw, h * 0.8f);
-        cv.drawRoundRect(r, Ui.dp(c, 4), Ui.dp(c, 4), p);
+        cv.drawRoundRect(r, Ui.dp(c, 4), Ui.dp(c, 4), pt);
         android.graphics.Path v = new android.graphics.Path();
         v.moveTo(r.left + sw, r.top + sw);
         v.lineTo(w / 2f, h * 0.52f);
         v.lineTo(r.right - sw, r.top + sw);
-        cv.drawPath(v, p);
+        cv.drawPath(v, pt);
         return b;
     }
 
-    /** «تقرير التوصيل — الاسم : تم التسليم.» */
-    static void deliveredNotice(Context c, long thread, String address) {
-        if (!Prefs.on(c, DELIVERY_NOTIF, true)) return;
+    private static final String SHORTCUT = "delivery_report";
+
+    /** «تقرير التوصيل — الاسم : تم التسليم». إشعار واحد يتحدّث مع كل تسليم، وينمسح لما تفتح المحادثة. */
+    static void deliveredNotice(Context c, long thread, String address, int sub) {
+        if (!deliveryNotifOn(c, sub)) return;
         String name = Contacts.display(c, address);
-        Notification n = new Notification.Builder(c, deliveryChannel(c))
+        String text = name + " : تم التسليم";
+        long now = System.currentTimeMillis();
+        int style = deliveryStyle(c);
+        Notification.Builder b = new Notification.Builder(c, deliveryChannel(c, sub))
                 .setSmallIcon(R.drawable.ic_stat_delivered)
-                .setLargeIcon(envelope(c))
                 .setContentTitle("تقرير التوصيل")
-                .setContentText(name + " : تم التسليم")
-                .setWhen(System.currentTimeMillis()).setShowWhen(true)
-                .setCategory(Notification.CATEGORY_STATUS)
+                .setContentText(text)
+                .setWhen(now).setShowWhen(true)
                 .setColor(0xFF1AAB93)
                 .setAutoCancel(true)
-                .setContentIntent(Notify.openChat(c, thread, address))
-                .build();
-        try { c.getSystemService(NotificationManager.class).notify(Notify.idFor(thread) + 300000, n); } catch (Exception ignored) { }
+                .setContentIntent(Notify.openChat(c, thread, address));
+        if (style == 2 && Build.VERSION.SDK_INT >= 30 && conversation(c, b, text, now)) {
+            // الظرف في خانة المحادثة (يمين)
+        } else if (style == 3) {
+            b.setCategory(Notification.CATEGORY_STATUS);
+        } else {
+            b.setLargeIcon(envelope(c)).setCategory(Notification.CATEGORY_STATUS);
+        }
+        try {
+            c.getSystemService(NotificationManager.class).notify(DELIVERY_ID, b.build());
+            p(c).edit().putLong("dlv_thread", thread).apply();
+        } catch (Exception ignored) { }
+    }
+
+    /** شكل 2: نخلي «تقرير التوصيل» محادثة أيقونتها الظرف، فيحطها النظام في الخانة اليمين. */
+    @android.annotation.TargetApi(30)
+    private static boolean conversation(Context c, Notification.Builder b, String text, long now) {
+        try {
+            Icon env = Icon.createWithBitmap(envelope(c));
+            Person rep = new Person.Builder().setName("تقرير التوصيل").setKey(SHORTCUT).setIcon(env).build();
+            ShortcutManager sm = c.getSystemService(ShortcutManager.class);
+            boolean have = false;
+            for (ShortcutInfo s : sm.getShortcuts(ShortcutManager.FLAG_MATCH_DYNAMIC)) if (SHORTCUT.equals(s.getId())) have = true;
+            if (!have || !p(c).getBoolean("dlv_shortcut_v1", false)) {
+                ShortcutInfo si = new ShortcutInfo.Builder(c, SHORTCUT)
+                        .setShortLabel("تقرير التوصيل").setLongLived(true).setPerson(rep).setIcon(env)
+                        .setIntent(new Intent(c, MainActivity.class).setAction(Intent.ACTION_VIEW))
+                        .build();
+                sm.pushDynamicShortcut(si);
+                p(c).edit().putBoolean("dlv_shortcut_v1", true).apply();
+            }
+            Person me = new Person.Builder().setName("أنا").setKey("me").build();
+            Notification.MessagingStyle ms = new Notification.MessagingStyle(me);
+            ms.addMessage(new Notification.MessagingStyle.Message(text, now, rep));
+            b.setStyle(ms).setShortcutId(SHORTCUT).setCategory(Notification.CATEGORY_MESSAGE);
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    static void cancelDelivery(Context c, long thread) {
+        if (p(c).getLong("dlv_thread", -2) != thread) return;
+        try { c.getSystemService(NotificationManager.class).cancel(DELIVERY_ID); } catch (Exception ignored) { }
+    }
+
+    // ---------------- واجهة: صف مستوى الصوت ----------------
+
+    /** شريط مستوى صوت الإرسال بشكل One UI، يحفظ ويسمّعك الصوت لما ترفع إصبعك. */
+    static View volumeRow(Activity a, int sub, java.util.function.IntConsumer changed) {
+        LinearLayout box = Ui.col(a);
+        box.setPadding(Ui.dp(a, 22), Ui.dp(a, 14), Ui.dp(a, 22), Ui.dp(a, 10));
+        box.addView(Ui.text(a, "مستوى صوت الإرسال", 16.5f, Ui.TEXT, false));
+        LinearLayout r = Ui.row(a);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        Icons spk = new Icons(a, Icons.SPEAKER, Ui.ICON);
+        r.addView(spk, new LinearLayout.LayoutParams(Ui.dp(a, 24), Ui.dp(a, 24)));
+        android.widget.SeekBar sb = new android.widget.SeekBar(a);
+        sb.setMax(100);
+        sb.setProgress(sendVolume(a, sub));
+        sb.setContentDescription("مستوى صوت الإرسال");
+        int blue = Ui.TOGGLE_ON;
+        sb.setProgressTintList(android.content.res.ColorStateList.valueOf(blue));
+        sb.setThumbTintList(android.content.res.ColorStateList.valueOf(blue));
+        sb.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(Ui.dark ? 0xFF4A4A4E : 0xFFD9D9DF));
+        r.addView(sb, Ui.lpw(1));
+        TextView pct = Ui.text(a, sendVolume(a, sub) + "%", 13.5f, Ui.SUB, false);
+        pct.setMinWidth(Ui.dp(a, 42));
+        pct.setGravity(Gravity.CENTER);
+        r.addView(pct);
+        sb.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(android.widget.SeekBar s, int v, boolean user) { pct.setText(v + "%"); }
+            @Override public void onStartTrackingTouch(android.widget.SeekBar s) { }
+            @Override public void onStopTrackingTouch(android.widget.SeekBar s) {
+                if (changed != null) changed.accept(s.getProgress());
+            }
+        });
+        box.addView(r, Ui.lp(Ui.MATCH, Ui.dp(a, 44)));
+        return box;
+    }
+
+    static List<Integer> subsOrAll(Context c) {
+        List<Sims.Line> l = Sims.lines(c);
+        if (l.isEmpty()) return Collections.singletonList(-1);
+        java.util.ArrayList<Integer> out = new java.util.ArrayList<>();
+        for (Sims.Line x : l) out.add(x.id);
+        return out;
     }
 }

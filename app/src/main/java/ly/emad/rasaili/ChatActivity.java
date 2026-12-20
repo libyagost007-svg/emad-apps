@@ -39,6 +39,9 @@ public class ChatActivity extends Activity {
     private LinearLayout tools;
     private Icons sendBtn, voiceBtn;
     private TextView sticky, nameView, simBadge;
+    private int lineCount = -1;
+    private final java.util.Map<Integer, LineIcon> iconCache = new java.util.HashMap<>();
+    private final java.util.Map<Integer, String> lineNames = new java.util.HashMap<>();
     private final List<Object> items = new ArrayList<>(); // String = فاصل يوم، Sms.Msg = رسالة
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final Runnable hideSticky = () -> sticky.animate().alpha(0f).setDuration(250).start();
@@ -81,8 +84,12 @@ public class ChatActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        iconCache.clear();
+        lineCount = -1;
+        if (simBadge != null) { updateSimBadge(); adapter.notifyDataSetChanged(); }
         if (thread >= 0) {
             Notify.cancel(this, thread);
+            Tones.cancelDelivery(this, thread);
             Receivers.FAST.execute(() -> Sms.markRead(this, thread));
         }
     }
@@ -249,7 +256,7 @@ public class ChatActivity extends Activity {
 
     private void sendVia(String text, int sub) {
         input.setText("");
-        Tones.playSend(this);
+        Tones.playSend(this, sub);
         Receivers.FAST.execute(() -> {
             long t = Sms.send(this, address, text, sub);
             if (thread < 0) thread = t;
@@ -336,8 +343,19 @@ public class ChatActivity extends Activity {
         }
         TextView t = Ui.text(c, showTime ? Rows.time(m.date) : "", 11.5f, Ui.DATE, false);
         t.setPadding(Ui.dp(c, 7), 0, Ui.dp(c, 7), Ui.dp(c, 2));
-        if (in) { row.addView(b); row.addView(t); }
-        else { row.addView(t); row.addView(b); }
+        View meta = t;
+        View mark = showTime ? lineMark(m.sub) : null;
+        if (mark != null) { // أيقونة الخط فوق الوقت، تعرف الرسالة على أي خط
+            LinearLayout mc = Ui.col(c);
+            mc.setGravity(Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM);
+            LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(Ui.dp(c, 12), Ui.dp(c, 13));
+            mp.bottomMargin = Ui.dp(c, 2);
+            mc.addView(mark, mp);
+            mc.addView(t);
+            meta = mc;
+        }
+        if (in) { row.addView(b); row.addView(meta); }
+        else { row.addView(meta); row.addView(b); }
         outer.addView(row, Ui.lp(Ui.MATCH, Ui.WRAP));
 
         if (!in && m.type == Sms.SENT && isLastOut(pos)) {
@@ -373,6 +391,23 @@ public class ChatActivity extends Activity {
             }
         }
         return outer;
+    }
+
+    /** أيقونة الخط الصغيرة جنب وقت الرسالة (لما يكون في الجوال أكثر من خط). */
+    private View lineMark(int sub) {
+        if (lineCount < 0) {
+            List<Sims.Line> ls = Sims.lines(this);
+            lineCount = ls.size();
+            lineNames.clear();
+            for (Sims.Line l : ls) lineNames.put(l.id, l.name);
+        }
+        if (lineCount < 2 || sub < 0 || !lineNames.containsKey(sub)) return null;
+        LineIcon proto = iconCache.get(sub);
+        if (proto == null) { proto = LineIcon.of(this, sub); iconCache.put(sub, proto); }
+        View v = new View(this);
+        v.setBackground(proto.copy());
+        v.setContentDescription("على خط " + lineNames.get(sub));
+        return v;
     }
 
     /** آخر رسالة مرسلة في المحادثة (حالة التسليم تظهر تحتها فقط، مثل سامسونق). */
@@ -457,8 +492,9 @@ public class ChatActivity extends Activity {
         List<Sims.Line> lines = Sims.lines(this);
         int idx = 0;
         for (int k = 0; k < lines.size(); k++) if (lines.get(k).id == sub) idx = k;
-        simBadge.setText(roam ? "ت" : String.valueOf(idx + 1));
-        simBadge.setBackground(Ui.round(roam ? 0xFFE0832B : (idx == 0 ? 0xFF1AAB93 : 0xFF7A5CD6), Ui.dp(this, 3)));
+        simBadge.setText("");
+        simBadge.setBackground(LineIcon.of(this, sub));
+        simBadge.setContentDescription("خط الإرسال: " + Sims.name(this, sub) + (roam ? " (خط التجوال)" : ""));
         simBadge.setVisibility(lines.size() > 1 || roam ? View.VISIBLE : View.GONE);
         if (input != null) input.setContentDescription(roam ? "رسالة عبر خط التجوال" : "رسالة عبر " + Sims.name(this, sub));
     }

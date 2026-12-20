@@ -204,7 +204,7 @@ public class ComposeActivity extends Activity {
     }
 
     private void sendVia(List<String> rs, String text, int sub) {
-        Tones.playSend(this);
+        Tones.playSend(this, sub);
         Receivers.BG.execute(() -> {
             long last = -1;
             for (String r : rs) last = Sms.send(this, r, text, sub);

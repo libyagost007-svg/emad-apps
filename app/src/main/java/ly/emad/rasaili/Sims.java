@@ -14,7 +14,7 @@ import java.util.List;
 final class Sims {
     private Sims() { }
 
-    static final class Line { int id; String name; boolean roaming; int slot; }
+    static final class Line { int id; String name, simName; boolean roaming; int slot; }
 
     static boolean can(Context c) {
         return c.checkSelfPermission(Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED;
@@ -34,6 +34,9 @@ final class Sims {
                 x.slot = i.getSimSlotIndex();
                 CharSequence dn = i.getDisplayName();
                 x.name = dn != null && dn.length() > 0 ? dn.toString() : (i.getCarrierName() != null ? i.getCarrierName().toString() : "خط " + (x.slot + 1));
+                x.simName = x.name;
+                String custom = Prefs.get(c).getString("li_name_" + x.id, "");
+                if (custom != null && !custom.trim().isEmpty()) x.name = custom.trim();
                 try { x.roaming = tm.createForSubscriptionId(x.id).isNetworkRoaming(); } catch (Exception ignored) { }
                 out.add(x);
             }

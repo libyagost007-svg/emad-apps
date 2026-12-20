@@ -86,17 +86,37 @@ UI tap "desc:المزيد" && sleep 1 && UI tap "الضبط" && sleep 2
 UI has "ضبط الرسائل" && UI has "فئات المحادثة" && UI has "مزيد من الضبط" && pass "settings screen" || fail "settings screen"
 shot 07-settings
 UI tap "ضبط الدردشة" && sleep 2
-UI has "تأكيد الخط قبل الإرسال" 4 && UI has "صوت الإرسال" && pass "send and delivery settings" || fail "send and delivery settings"
+UI has "تأكيد الخط قبل الإرسال" 4 && UI has "تقارير التسليم" && UI has "النغمات والإشعارات" && pass "send and delivery settings" || fail "send and delivery settings"
+adb shell input keyevent BACK; sleep 1
 WH=$(adb shell wm size | grep -oE "[0-9]+x[0-9]+" | tail -1); W=${WH%x*}; H=${WH#*x}
-for k in 1 2 3; do adb shell input swipe $((W/2)) $((H*3/4)) $((W/2)) $((H/5)) 400; sleep 1; done
-shot 07a-delivery-settings
-UI has "نغمة الرسائل لكل خط" 4 && pass "per-line tone settings" || fail "per-line tone settings"
+down() { for k in 1 2 3; do adb shell input swipe $((W/2)) $((H*3/4)) $((W/2)) $((H/5)) 400; sleep 0.6; done; }
+# الضبط ← «الإشعارات (الخط)» يفتح صفحة التطبيق نفسه، مش صفحة النظام
+UI tap "الإشعارات (" 5 && sleep 2
+UI has "الرسائل الواردة على" 4 && UI has "نغمة الإشعار" && UI has "نغمة الإرسال" && UI has "مستوى صوت الإرسال" && pass "per-line notifications page" || fail "per-line notifications page"
+shot 07a-line-notifications
+down
+shot 07b-line-notifications-2
+UI has "شكل إشعار التسليم" 4 && UI has "أيقونة الخط ولونها" && UI has "اسم الخط" && pass "delivery style and line icon rows" || fail "delivery style and line icon rows"
 UI tap "معاينة إشعار التسليم" 4 && sleep 3
-adb shell dumpsys notification --noredact | grep -q "تقرير التوصيل" && pass "delivery notification (تقرير التوصيل) posted" || fail "no delivery notification"
-adb shell dumpsys notification --noredact | grep -q "تجربة : تم التسليم" && pass "delivery notification preview from settings" || fail "delivery preview"
+adb shell dumpsys notification --noredact | grep -q "تجربة : تم التسليم" && pass "delivery preview (style 2: envelope on the right)" || fail "delivery preview style 2"
+echo "conversation shortcut mentions: $(adb shell dumpsys notification --noredact | grep -c delivery_report)"
 adb shell cmd statusbar expand-notifications; sleep 2
-shot 07b-shade-delivery
+shot 07c-shade-style2
 adb shell cmd statusbar collapse; sleep 1
+for st in 1 3 2; do
+  down
+  UI tap "شكل إشعار التسليم" 4 && sleep 1 && UI tap "$st. " 4 && sleep 3 || fail "choose delivery style $st"
+  adb shell dumpsys notification --noredact | grep -q "تجربة : تم التسليم" && pass "delivery preview style $st" || fail "delivery preview style $st"
+  if [ "$st" != "2" ]; then adb shell cmd statusbar expand-notifications; sleep 2; shot 07d-shade-style$st; adb shell cmd statusbar collapse; sleep 1; fi
+done
+down
+UI tap "أيقونة الخط ولونها" 4 && sleep 2
+UI has "الشكل" 4 && UI has "اللون" && UI has "داخل الأيقونة" && pass "line icon page" || fail "line icon page"
+UI tap "desc:شكل درع" 4 && sleep 2 && down && UI tap "desc:لون بنفسجي" 4 && sleep 2
+UI has "أيقونة الخط: درع، بنفسجي" 4 && pass "line icon shape and color saved" || fail "line icon shape and color not saved"
+shot 07e-line-icon
+UI tap "حرف «" 4 && sleep 2 && UI has "أيقونة الخط: درع، بنفسجي، حرف" 4 && pass "line icon content letter" || fail "line icon content letter"
+adb shell input keyevent BACK; sleep 1
 adb shell input keyevent BACK; sleep 1
 UI tap "مزيد من الضبط" && sleep 2 && UI has "نسخ رمز التحقق تلقائياً" && pass "extra settings screen" || fail "extra settings screen"
 home
