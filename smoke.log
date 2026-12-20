@@ -1,0 +1,44 @@
+Performing Streamed Install
+Success
+PASS: install
+com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME
+com.google.android.tts/com.google.android.apps.speech.tts.googletts.settings.asr.voiceime.VoiceInputMethodService
+ly.emad.midad/.MidadIME
+Input method ly.emad.midad/.MidadIME: now enabled for user #0
+Input method ly.emad.midad/.MidadIME selected for user #0
+PASS: set as the keyboard
+found
+found
+PASS: settings screen
+tapped desc:خانة التجربة (160, 223)
+PASS: keyboard opens on the field
+typed 3
+field: السلام عليكم ورحمة الله وبركاته 
+PASS: shortcut expands (سع)
+typed 3
+PASS: Arabic suggestion (مرحبا)
+picked مرحبا
+PASS: picking a suggestion writes the word
+typed 2
+PASS: delete key
+typed 1
+PASS: switch to English
+typed 5
+PASS: autocorrect teh -> the
+typed 3
+PASS: English suggestion (hello)
+typed 1
+typed 2
+PASS: symbols and numbers
+typed 2
+held تبديل اللغة
+PASS: emoji panel
+tapped desc:خانة التجربة (160, 233)
+typed 1
+tool الحافظة
+PASS: clipboard panel
+tapped desc:كحلي ذهبي (164, 421)
+tapped desc:خانة التجربة (160, 223)
+PASS: keyboard with navy-gold theme
+PASS: no crash in log
+ALL TESTS PASSED
