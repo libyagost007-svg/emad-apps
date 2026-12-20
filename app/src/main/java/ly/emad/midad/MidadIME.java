@@ -109,6 +109,8 @@ public class MidadIME extends InputMethodService implements KeyboardView.Listene
             t.setOnClickListener(v -> pickSuggestion(idx));
             sug[i] = t;
         }
+        // زر صغير يفتح الأدوات حتى والاقتراحات ظاهرة
+        sugRow.addView(iconBtn(Ico.TOOLS, "الأدوات", v -> { toolsForced = true; sugRow.setVisibility(View.INVISIBLE); toolRow.setVisibility(View.VISIBLE); writeState("keyboard"); }));
         // الترتيب على الشاشة: [2][0][1] — الأفضل في الوسط مثل سامسونق
         int[] order = {2, 0, 1};
         for (int k = 0; k < 3; k++) {
@@ -256,6 +258,7 @@ public class MidadIME extends InputMethodService implements KeyboardView.Listene
 
     // ---------------- مستمع المفاتيح ----------------
     @Override public void onPress() {
+        toolsForced = false;
         if (P.on(this, P.VIBRATE, true)) {
             int ms = P.i(this, P.VIB_MS, 0);
             if (ms <= 0) kbd.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
@@ -401,6 +404,7 @@ public class MidadIME extends InputMethodService implements KeyboardView.Listene
 
     // ---------------- الاقتراحات ----------------
     private String currentWordCache = "";
+    private boolean toolsForced;
 
     private void updateSuggestions() {
         InputConnection ic = getCurrentInputConnection();
@@ -424,7 +428,7 @@ public class MidadIME extends InputMethodService implements KeyboardView.Listene
                 if (!word.isEmpty() && Character.isUpperCase(word.charAt(0)) && !s.isEmpty()) list.set(i, Character.toUpperCase(s.charAt(0)) + s.substring(1));
             }
         }
-        boolean show = !list.isEmpty();
+        boolean show = !list.isEmpty() && !toolsForced;
         for (int i = 0; i < 3; i++) {
             sug[i].setText(i < list.size() ? list.get(i) : "");
             sug[i].setTypeface(i == 0 ? Typeface.create("sans-serif-medium", Typeface.BOLD) : Typeface.DEFAULT);
@@ -716,8 +720,10 @@ public class MidadIME extends InputMethodService implements KeyboardView.Listene
                     t.getLocationOnScreen(loc);
                     b.append("sug\t").append(t.getText()).append('\t').append(loc[0] + t.getWidth() / 2).append('\t').append(loc[1] + t.getHeight() / 2).append('\n');
                 }
-                for (int i = 0; toolRow != null && i < toolRow.getChildCount(); i++) {
-                    View v = toolRow.getChildAt(i);
+                List<View> tools = new ArrayList<>();
+                for (int i = 0; toolRow != null && i < toolRow.getChildCount(); i++) if (toolRow.getVisibility() == View.VISIBLE) tools.add(toolRow.getChildAt(i));
+                if (sugRow.getVisibility() == View.VISIBLE) tools.add(sugRow.getChildAt(0));
+                for (View v : tools) {
                     if (v.getContentDescription() == null) continue;
                     v.getLocationOnScreen(loc);
                     b.append("tool\t").append(v.getContentDescription()).append('\t').append(loc[0] + v.getWidth() / 2).append('\t').append(loc[1] + v.getHeight() / 2).append('\n');

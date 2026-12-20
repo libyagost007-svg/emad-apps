@@ -66,9 +66,8 @@ UI tap "desc:خانة التجربة"; sleep 2
 
 # الحافظة
 KB keys "مسافة"; sleep 1
-KB state; adb shell dumpsys window | grep -i "mInputMethodWindow\|InputMethod.*frame" | head -3
+KB tool "الأدوات" >/dev/null 2>&1; sleep 1
 KB tool "الحافظة"; sleep 2
-KB state
 KB state | grep -q "panel	clips" && pass "clipboard panel" || fail "clipboard panel"
 shot 06-clipboard
 adb shell input keyevent BACK; sleep 1

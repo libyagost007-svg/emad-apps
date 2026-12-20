@@ -10,7 +10,7 @@ final class Ico {
     private Ico() { }
 
     static final int SHIFT = 0, SHIFT_ON = 1, CAPS = 2, DEL = 3, ENTER = 4, GLOBE = 5, GEAR = 6, CLIP = 7, EMOJI = 8, HAND = 9, MIC = 10,
-            HIDE = 11, BACK = 12, PIN = 13, TRASH = 14, SEARCH = 15, CODE = 16, CURSOR = 17, SEND = 18, NEXT = 19;
+            HIDE = 11, BACK = 12, PIN = 13, TRASH = 14, SEARCH = 15, CODE = 16, CURSOR = 17, SEND = 18, NEXT = 19, TOOLS = 20;
 
     static void draw(Canvas c, int icon, float cx, float cy, float size, int color) {
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -98,6 +98,10 @@ final class Ico {
                 c.drawRoundRect(new RectF(3.5f, 7, 20.5f, 17), 3, 3, p);
                 p.setStyle(Paint.Style.FILL);
                 c.drawCircle(8, 12, 1.2f, p); c.drawCircle(12, 12, 1.2f, p); c.drawCircle(16, 12, 1.2f, p);
+                break;
+            case TOOLS:
+                p.setStyle(Paint.Style.FILL);
+                c.drawCircle(8, 8, 2, p); c.drawCircle(16, 8, 2, p); c.drawCircle(8, 16, 2, p); c.drawCircle(16, 16, 2, p);
                 break;
             case CURSOR:
                 c.drawLine(12, 4, 12, 20, p);
