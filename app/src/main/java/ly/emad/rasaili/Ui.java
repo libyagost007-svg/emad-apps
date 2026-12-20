@@ -258,10 +258,17 @@ final class Ui {
         r.setPadding(dp(c, 22), dp(c, 14), dp(c, 22), dp(c, 14));
         r.setMinimumHeight(dp(c, 54));
         r.setGravity(Gravity.CENTER_VERTICAL);
-        r.addView(text(c, title, 16.5f, TEXT, false));
-        if (sub != null && !sub.isEmpty()) r.addView(text(c, sub, 12.5f, SUB, false));
+        r.addView(start(text(c, title, 16.5f, TEXT, false)));
+        if (sub != null && !sub.isEmpty()) r.addView(start(text(c, sub, 12.5f, SUB, false)));
         if (l != null) { ripple(r, true); r.setOnClickListener(l); }
         return r;
+    }
+
+    /** النص يبدأ من يمين السطر حتى لو كان إنجليزي (اسم الخط مثلاً). */
+    static TextView start(TextView t) {
+        t.setTextDirection(View.TEXT_DIRECTION_RTL);
+        t.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        return t;
     }
 
     /** صف بقيمة زرقاء تحت العنوان، زي «الافتراضي (إخفاء عند القفل)» في ضبط سامسونق. */
@@ -270,8 +277,8 @@ final class Ui {
         r.setPadding(dp(c, 22), dp(c, 14), dp(c, 22), dp(c, 14));
         r.setMinimumHeight(dp(c, 54));
         r.setGravity(Gravity.CENTER_VERTICAL);
-        r.addView(text(c, title, 16.5f, TEXT, false));
-        if (value != null && !value.isEmpty()) r.addView(text(c, value, 13.5f, dark ? 0xFF7DA6FF : TOGGLE_ON, false));
+        r.addView(start(text(c, title, 16.5f, TEXT, false)));
+        if (value != null && !value.isEmpty()) r.addView(start(text(c, value, 13.5f, dark ? 0xFF7DA6FF : TOGGLE_ON, false)));
         if (l != null) { ripple(r, true); r.setOnClickListener(l); }
         return r;
     }

@@ -85,11 +85,13 @@ home
 UI tap "desc:المزيد" && sleep 1 && UI tap "الضبط" && sleep 2
 UI has "ضبط الرسائل" && UI has "فئات المحادثة" && UI has "مزيد من الضبط" && pass "settings screen" || fail "settings screen"
 shot 07-settings
-UI tap "ضبط الدردشة" && sleep 2
-UI has "تأكيد الخط قبل الإرسال" 4 && UI has "تقارير التسليم" && UI has "النغمات والإشعارات" && pass "send and delivery settings" || fail "send and delivery settings"
-adb shell input keyevent BACK; sleep 1
 WH=$(adb shell wm size | grep -oE "[0-9]+x[0-9]+" | tail -1); W=${WH%x*}; H=${WH#*x}
 down() { for k in 1 2 3; do adb shell input swipe $((W/2)) $((H*3/4)) $((W/2)) $((H/5)) 400; sleep 0.6; done; }
+UI tap "ضبط الدردشة" && sleep 2
+UI has "تأكيد الخط قبل الإرسال" 4 && UI has "تقارير التسليم" && pass "send and delivery settings" || fail "send and delivery settings"
+down
+UI has "النغمات والإشعارات (" 4 && pass "chat settings link to each line's page" || fail "chat settings link to each line's page"
+adb shell input keyevent BACK; sleep 1
 # الضبط ← «الإشعارات (الخط)» يفتح صفحة التطبيق نفسه، مش صفحة النظام
 UI tap "الإشعارات (" 5 && sleep 2
 UI has "الرسائل الواردة على" 4 && UI has "نغمة الإشعار" && UI has "نغمة الإرسال" && UI has "مستوى صوت الإرسال" && pass "per-line notifications page" || fail "per-line notifications page"
@@ -111,10 +113,14 @@ for st in 1 3 2; do
 done
 down
 UI tap "أيقونة الخط ولونها" 4 && sleep 2
-UI has "الشكل" 4 && UI has "اللون" && UI has "داخل الأيقونة" && pass "line icon page" || fail "line icon page"
-UI tap "desc:شكل درع" 4 && sleep 2 && down && UI tap "desc:لون بنفسجي" 4 && sleep 2
+UI has "الشكل" 4 && UI has "داخل الأيقونة" && pass "line icon page" || fail "line icon page"
+UI tap "desc:شكل درع" 4 && sleep 2 && down
+UI has "اللون" 4 && pass "line icon colors" || fail "line icon colors"
+UI tap "desc:لون بنفسجي" 4 && sleep 2
 UI has "أيقونة الخط: درع، بنفسجي" 4 && pass "line icon shape and color saved" || fail "line icon shape and color not saved"
 shot 07e-line-icon
+adb shell input swipe $((W/2)) $((H*3/4)) $((W/2)) $((H/3)) 400; sleep 1
+shot 07f-line-icon-2
 UI tap "حرف «" 4 && sleep 2 && UI has "أيقونة الخط: درع، بنفسجي، حرف" 4 && pass "line icon content letter" || fail "line icon content letter"
 adb shell input keyevent BACK; sleep 1
 adb shell input keyevent BACK; sleep 1
