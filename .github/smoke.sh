@@ -80,6 +80,20 @@ ST=$(adb shell content query --uri content://sms --projection body:status | grep
 echo "delivery status row: $ST"
 echo "$ST" | grep -qE "status=(32|0)" && pass "delivery report requested for sent message" || fail "delivery report not requested"
 alive "after sending"
+# فشل الإرسال: وضع الطيران، لازم يطلع إشعار «فشل الإرسال» بزر إعادة الإرسال ويتسجّل في السجل
+adb shell cmd connectivity airplane-mode enable; sleep 4
+UI tap "desc:رسالة عبر خط التجوال" 6 >/dev/null 2>&1
+adb shell input text "fail%stest"; sleep 1
+UI tap "desc:إرسال" && sleep 2
+UI tap "desc:إرسال عبر *" 5 && sleep 2
+UI tap "Send" 4 >/dev/null 2>&1 || UI tap "إرسال" 2 >/dev/null 2>&1; sleep 6
+adb shell dumpsys notification --noredact | grep -q "فشل الإرسال" && pass "send failure notification (airplane mode)" || fail "no send failure notification"
+adb shell dumpsys notification --noredact | grep -q "إعادة الإرسال" && pass "failure notification has a resend button" || fail "failure notification without resend button"
+adb shell cmd statusbar expand-notifications; sleep 2
+shot 06b-fail-notification
+adb shell cmd statusbar collapse; sleep 1
+adb shell cmd connectivity airplane-mode disable; sleep 8
+alive "after send failure"
 home
 
 UI tap "desc:المزيد" && sleep 1 && UI tap "الضبط" && sleep 2
@@ -123,6 +137,28 @@ adb shell input swipe $((W/2)) $((H*3/4)) $((W/2)) $((H/3)) 400; sleep 1
 shot 07f-line-icon-2
 UI tap "حرف «" 4 && sleep 2 && UI has "أيقونة الخط: درع، بنفسجي، حرف" 4 && pass "line icon content letter" || fail "line icon content letter"
 adb shell input keyevent BACK; sleep 1
+adb shell input keyevent BACK; sleep 1
+# سجل التسليم: تبويب في الضبط
+UI tap "سجل التسليم" 4 && sleep 3
+UI has "hello from test" 8 && UI has "أُرسلت" && pass "delivery log lists sent messages with send time" || fail "delivery log"
+UI has "· بعد" 4 && pass "delivered status with delivery time in log" || fail "delivery time missing in log"
+UI has "fail test" 4 && UI has "فشل الإرسال" && UI has "السبب" && pass "send failure and reason in log" || fail "send failure in log"
+shot 08a-delivery-log
+UI tap "desc:تبويب فشل" 4 && sleep 3 && UI has "fail test" 6 && pass "failed tab" || fail "failed tab"
+UI tap "desc:تبويب تم التسليم" 4 && sleep 3 && UI has "hello from test" 6 && pass "delivered tab" || fail "delivered tab"
+UI tap "desc:تبويب الكل" 4 && sleep 3
+UI tap "desc:فترة شهر" 4 && sleep 3 && UI has "hello from test" 6 && pass "range: month" || fail "range: month"
+UI tap "desc:فترة أسبوع" 4 && sleep 3
+UI tap "desc:من تاريخ *" 4 && sleep 2
+(UI has "Cancel" 4 || UI has "إلغاء" 2) && pass "date picker (from)" || fail "date picker"
+shot 08b-date-picker
+UI tap "Cancel" 3 >/dev/null 2>&1 || UI tap "إلغاء" 2 >/dev/null 2>&1; sleep 1
+UI tap "«hello" 6 && sleep 3
+UI has "مراحل الرسالة" 6 && UI has "طلعت من جوالك" && pass "delivery details timeline" || fail "delivery details timeline"
+shot 08c-log-details
+adb shell input keyevent BACK; sleep 2
+UI tap "خيارات السجل" 6 && sleep 2 && UI has "إشعار فشل التسليم" 4 && UI has "مسح السجل" && pass "log options" || fail "log options"
+UI tap "إغلاق" 3 >/dev/null 2>&1; sleep 1
 adb shell input keyevent BACK; sleep 1
 UI tap "مزيد من الضبط" && sleep 2 && UI has "نسخ رمز التحقق تلقائياً" && pass "extra settings screen" || fail "extra settings screen"
 home

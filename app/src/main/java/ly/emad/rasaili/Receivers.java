@@ -97,14 +97,29 @@ public final class Receivers {
     public static class Sent extends BroadcastReceiver {
         @Override public void onReceive(Context c, Intent i) {
             Uri uri = i.getData();
-            boolean ok = getResultCode() == Activity.RESULT_OK;
+            int result = getResultCode();
+            boolean ok = result == Activity.RESULT_OK;
+            int part = i.getIntExtra("part", 0), parts = i.getIntExtra("parts", 1);
             if (uri != null && "content".equals(uri.getScheme())) {
-                int part = i.getIntExtra("part", 0), parts = i.getIntExtra("parts", 1);
                 if (!ok) Sms.setType(c, uri, Sms.FAILED);
                 else if (part == parts - 1) Sms.setType(c, uri, Sms.SENT);
             }
-            if (!ok) Notify.simple(c, 99002, "تعذّر الإرسال", "لم تُرسل الرسالة إلى " + Contacts.display(c, i.getStringExtra("address")) + ". افتح المحادثة لإعادة المحاولة.");
-            c.sendBroadcast(new Intent(MainActivity.REFRESH).setPackage(c.getPackageName()));
+            long lid = i.getLongExtra("log", -1);
+            boolean report = i.getBooleanExtra("report", false);
+            if (!ok || part == parts - 1) {
+                PendingResult pr = goAsync();
+                FAST.execute(() -> {
+                    try {
+                        // سجل التسليم: وقت خروج الرسالة، أو فشل الإرسال وسببه
+                        boolean first = DLog.sent(c, lid, ok, report, result);
+                        if (!ok && (first || lid < 0)) {
+                            if (lid >= 0) Tones.failNotice(c, lid, true);
+                            else Notify.simple(c, 99002, "فشل الإرسال", Contacts.display(c, i.getStringExtra("address")) + " : الرسالة ما طلعتش من الجوال");
+                        }
+                        c.sendBroadcast(new Intent(MainActivity.REFRESH).setPackage(c.getPackageName()));
+                    } finally { pr.finish(); }
+                });
+            } else c.sendBroadcast(new Intent(MainActivity.REFRESH).setPackage(c.getPackageName()));
         }
     }
 
@@ -126,9 +141,15 @@ public final class Receivers {
             if (part != parts - 1 && !failed) return;
             String address = i.getStringExtra("address");
             int sub = i.getIntExtra("sub", -1);
+            long lid = i.getLongExtra("log", -1);
+            final int tp = status;
             PendingResult pr = goAsync();
             FAST.execute(() -> {
-                try { delivered(c, uri, address, done ? 0 : failed ? 64 : 32, sub); } finally { pr.finish(); }
+                try {
+                    delivered(c, uri, address, done ? 0 : failed ? 64 : 32, sub);
+                    // سجل التسليم: وقت الوصول، أو فشل التسليم وسببه من الشبكة
+                    if (DLog.delivered(c, lid, tp) == DLog.FAILED) Tones.failNotice(c, lid, false);
+                } finally { pr.finish(); }
             });
         }
     }
@@ -164,6 +185,18 @@ public final class Receivers {
                 Intent d = new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(i.getStringExtra("extra")))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 try { c.startActivity(d); } catch (Exception ignored) { }
                 Notify.cancel(c, thread);
+            } else if ("resend".equals(a)) {
+                long lid = i.getLongExtra("log", -1);
+                PendingResult pr = goAsync();
+                BG.execute(() -> {
+                    try {
+                        DLog.E e = DLog.get(c, lid);
+                        if (e != null && e.address != null) {
+                            Sms.send(c, e.address, e.body, e.sub >= 0 ? e.sub : Sims.forAddress(c, e.address));
+                            Tones.cancelFail(c, lid);
+                        }
+                    } finally { pr.finish(); }
+                });
             } else if ("read".equals(a)) {
                 Sms.markRead(c, thread);
                 Notify.cancel(c, thread);

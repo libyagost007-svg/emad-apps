@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.app.Person;
 import android.content.Context;
 import android.content.Intent;
@@ -208,7 +209,10 @@ final class Tones {
         } else if (key.startsWith("dtone_")) {
             e.apply();
             bumpDelivery(c, Integer.parseInt(key.substring(6)));
-        } else e.apply();
+        } else {
+            e.apply();
+            if (FAIL_TONE.equals(key)) bumpFail(c);
+        }
     }
 
     static Intent picker(Context c, String key, String title) {
@@ -351,7 +355,7 @@ final class Tones {
                 .setColor(0xFF1AAB93)
                 .setAutoCancel(true)
                 .setContentIntent(Notify.openChat(c, thread, address));
-        if (style == 2 && Build.VERSION.SDK_INT >= 30 && conversation(c, b, text, now)) {
+        if (style == 2 && Build.VERSION.SDK_INT >= 30 && conversation(c, b, SHORTCUT, "تقرير التوصيل", envelope(c), text, now)) {
             // الظرف في خانة المحادثة (يمين)
         } else if (style == 3) {
             b.setCategory(Notification.CATEGORY_STATUS);
@@ -366,29 +370,117 @@ final class Tones {
 
     /** شكل 2: نخلي «تقرير التوصيل» محادثة أيقونتها الظرف، فيحطها النظام في الخانة اليمين. */
     @android.annotation.TargetApi(30)
-    private static boolean conversation(Context c, Notification.Builder b, String text, long now) {
+    private static boolean conversation(Context c, Notification.Builder b, String shortcut, String title, Bitmap icon, String text, long now) {
         try {
-            Icon env = Icon.createWithBitmap(envelope(c));
-            Person rep = new Person.Builder().setName("تقرير التوصيل").setKey(SHORTCUT).setIcon(env).build();
+            Icon env = Icon.createWithBitmap(icon);
+            Person rep = new Person.Builder().setName(title).setKey(shortcut).setIcon(env).build();
             ShortcutManager sm = c.getSystemService(ShortcutManager.class);
             boolean have = false;
-            for (ShortcutInfo s : sm.getShortcuts(ShortcutManager.FLAG_MATCH_DYNAMIC)) if (SHORTCUT.equals(s.getId())) have = true;
-            if (!have || !p(c).getBoolean("dlv_shortcut_v1", false)) {
-                ShortcutInfo si = new ShortcutInfo.Builder(c, SHORTCUT)
-                        .setShortLabel("تقرير التوصيل").setLongLived(true).setPerson(rep).setIcon(env)
+            for (ShortcutInfo s : sm.getShortcuts(ShortcutManager.FLAG_MATCH_DYNAMIC)) if (shortcut.equals(s.getId())) have = true;
+            if (!have || !p(c).getBoolean(shortcut + "_v1", false)) {
+                ShortcutInfo si = new ShortcutInfo.Builder(c, shortcut)
+                        .setShortLabel(title).setLongLived(true).setPerson(rep).setIcon(env)
                         .setIntent(new Intent(c, MainActivity.class).setAction(Intent.ACTION_VIEW))
                         .build();
                 sm.pushDynamicShortcut(si);
-                p(c).edit().putBoolean("dlv_shortcut_v1", true).apply();
+                p(c).edit().putBoolean(shortcut + "_v1", true).apply();
             }
             Person me = new Person.Builder().setName("أنا").setKey("me").build();
             Notification.MessagingStyle ms = new Notification.MessagingStyle(me);
             ms.addMessage(new Notification.MessagingStyle.Message(text, now, rep));
-            b.setStyle(ms).setShortcutId(SHORTCUT).setCategory(Notification.CATEGORY_MESSAGE);
+            b.setStyle(ms).setShortcutId(shortcut).setCategory(Notification.CATEGORY_MESSAGE);
             return true;
         } catch (Exception e) {
             return false;
         }
+    }
+
+    // ---------------- إشعار فشل الإرسال أو التسليم ----------------
+
+    static final String FAIL_NOTIF = "fail_notif", FAIL_TONE = "fail_tone";
+    private static final String FAIL_SHORTCUT = "delivery_fail";
+
+    static boolean failNotifOn(Context c) { return Prefs.on(c, FAIL_NOTIF, true); }
+
+    static String failChannel(Context c) {
+        NotificationManager nm = c.getSystemService(NotificationManager.class);
+        migrate(c, nm);
+        String id = "fail_" + p(c).getInt("fchv", 0);
+        if (nm.getNotificationChannel(id) == null) {
+            NotificationChannel ch = new NotificationChannel(id, "فشل الإرسال والتسليم", NotificationManager.IMPORTANCE_HIGH);
+            ch.setDescription("لما رسالتك ما تطلعش من الجوال أو الشبكة ترجّع إنها ما وصلتش");
+            ch.setSound(uriOf(toneOf(c, FAIL_TONE)), audio());
+            nm.createNotificationChannel(ch);
+        }
+        return id;
+    }
+
+    private static void bumpFail(Context c) {
+        NotificationManager nm = c.getSystemService(NotificationManager.class);
+        int v = p(c).getInt("fchv", 0);
+        try { nm.deleteNotificationChannel("fail_" + v); } catch (Exception ignored) { }
+        p(c).edit().putInt("fchv", v + 1).apply();
+    }
+
+    static int failId(long lid) { return 778000 + (int) (Math.abs(lid) % 1000); }
+
+    static void cancelFail(Context c, long lid) {
+        try { c.getSystemService(NotificationManager.class).cancel(failId(lid)); } catch (Exception ignored) { }
+    }
+
+    /** «فشل التسليم» أو «فشل الإرسال» بزرين: إعادة الإرسال وفتح المحادثة. */
+    static void failNotice(Context c, long lid, boolean sendFailure) {
+        if (!failNotifOn(c)) return;
+        DLog.E e = DLog.get(c, lid);
+        if (e == null || e.address == null) return;
+        String name = Contacts.display(c, e.address);
+        String title = sendFailure ? "فشل الإرسال" : "فشل التسليم";
+        String text = name + " : " + (sendFailure ? "الرسالة ما طلعتش من الجوال" : "لم تُسلَّم الرسالة");
+        String reason = DLog.reason(e);
+        String body = e.body == null ? "" : e.body.length() > 40 ? e.body.substring(0, 40) + "…" : e.body;
+        String detail = "«" + body + "» · " + reason + (e.sub >= 0 ? " · " + Sims.name(c, e.sub) : "");
+        long thread = Sms.threadId(c, e.address);
+        long now = System.currentTimeMillis();
+        PendingIntent open = Notify.openChat(c, thread, e.address);
+        Intent ri = new Intent(c, Receivers.Action.class).setAction("resend").putExtra("log", lid)
+                .setData(Uri.parse("rasaili://resend/" + lid));
+        PendingIntent resend = PendingIntent.getBroadcast(c, 50000 + (int) (Math.abs(lid) % 40000), ri,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        Notification.Builder b = new Notification.Builder(c, failChannel(c))
+                .setSmallIcon(R.drawable.ic_stat_failed)
+                .setContentTitle(title)
+                .setContentText(text)
+                .setStyle(new Notification.BigTextStyle().bigText(text + "\n" + detail))
+                .setWhen(now).setShowWhen(true)
+                .setColor(0xFFD93A3A)
+                .setAutoCancel(true)
+                .setContentIntent(open)
+                .addAction(new Notification.Action.Builder((Icon) null, "إعادة الإرسال", resend).build())
+                .addAction(new Notification.Action.Builder((Icon) null, "فتح المحادثة", open).build());
+        int style = deliveryStyle(c);
+        if (style == 2 && Build.VERSION.SDK_INT >= 30 && conversation(c, b, FAIL_SHORTCUT, title, envelopeFail(c), text + " — " + reason, now)) {
+            // الظرف الأحمر في خانة المحادثة (يمين)
+        } else if (style != 3) {
+            b.setLargeIcon(envelopeFail(c)).setCategory(Notification.CATEGORY_ERROR);
+        } else b.setCategory(Notification.CATEGORY_ERROR);
+        try { c.getSystemService(NotificationManager.class).notify(failId(lid), b.build()); } catch (Exception ignored) { }
+    }
+
+    /** الظرف الأبيض وعليه دائرة حمراء فيها ×. */
+    static Bitmap envelopeFail(Context c) {
+        Bitmap b = envelope(c).copy(Bitmap.Config.ARGB_8888, true);
+        Canvas cv = new Canvas(b);
+        float r = Ui.dp(c, 8.5f), cx = r + Ui.dp(c, 1), cy = b.getHeight() - r - Ui.dp(c, 4);
+        Paint pt = new Paint(Paint.ANTI_ALIAS_FLAG);
+        pt.setColor(0xFFD93A3A);
+        cv.drawCircle(cx, cy, r, pt);
+        pt.setColor(0xFFFFFFFF);
+        pt.setStrokeWidth(Ui.dp(c, 2f));
+        pt.setStrokeCap(Paint.Cap.ROUND);
+        float d = r * 0.45f;
+        cv.drawLine(cx - d, cy - d, cx + d, cy + d, pt);
+        cv.drawLine(cx + d, cy - d, cx - d, cy + d, pt);
+        return b;
     }
 
     static void cancelDelivery(Context c, long thread) {

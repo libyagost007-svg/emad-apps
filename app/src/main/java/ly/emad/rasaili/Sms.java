@@ -225,6 +225,7 @@ final class Sms {
             ContentValues t = new ContentValues(); t.put("type", OUTBOX);
             try { c.getContentResolver().update(uri, t, null, null); } catch (Exception ignored) { }
         }
+        long lid = -1;
         try {
             SmsManager sm;
             if (Build.VERSION.SDK_INT >= 31) {
@@ -234,20 +235,23 @@ final class Sms {
                 sm = sub >= 0 ? SmsManager.getSmsManagerForSubscriptionId(sub) : SmsManager.getDefault();
             }
             ArrayList<String> parts = sm.divideMessage(body);
+            boolean report = Prefs.on(c, Tones.DELIVERY, true) && uri != null;
+            lid = DLog.start(c, uri, address, body, sub, parts.size());
             ArrayList<PendingIntent> sentPi = new ArrayList<>();
             for (int i = 0; i < parts.size(); i++) {
                 Intent si = new Intent(c, Receivers.Sent.class).setAction("ly.emad.rasaili.SENT")
                         .setData(uri != null ? uri : Uri.parse("rasaili://nouri/" + System.nanoTime()))
-                        .putExtra("part", i).putExtra("parts", parts.size()).putExtra("address", address);
+                        .putExtra("part", i).putExtra("parts", parts.size()).putExtra("address", address)
+                        .putExtra("log", lid).putExtra("report", report).putExtra("sub", sub);
                 sentPi.add(PendingIntent.getBroadcast(c, (int) (System.nanoTime() & 0xffffff) + i, si,
                         PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE));
             }
             ArrayList<PendingIntent> dlvPi = null;
-            if (Prefs.on(c, Tones.DELIVERY, true) && uri != null) {
+            if (report) {
                 dlvPi = new ArrayList<>();
                 for (int i = 0; i < parts.size(); i++) {
                     Intent di = new Intent(c, Receivers.Delivered.class).setAction("ly.emad.rasaili.DELIVERED")
-                            .setData(uri).putExtra("part", i).putExtra("parts", parts.size()).putExtra("address", address).putExtra("sub", sub);
+                            .setData(uri).putExtra("part", i).putExtra("parts", parts.size()).putExtra("address", address).putExtra("sub", sub).putExtra("log", lid);
                     dlvPi.add(PendingIntent.getBroadcast(c, (int) (System.nanoTime() & 0xffffff) + 100 + i, di,
                             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE));
                 }
@@ -258,6 +262,8 @@ final class Sms {
             else sm.sendMultipartTextMessage(address, null, parts, sentPi, dlvPi);
         } catch (Exception e) {
             if (uri != null) setType(c, uri, FAILED);
+            if (lid < 0) lid = DLog.start(c, uri, address, body, sub, 1);
+            if (DLog.sent(c, lid, false, false, -1)) Tones.failNotice(c, lid, true);
         }
         long tid = threadOf(c, uri);
         return tid >= 0 ? tid : threadId(c, address);

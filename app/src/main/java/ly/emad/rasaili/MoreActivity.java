@@ -36,7 +36,7 @@ public class MoreActivity extends Activity {
 
     @Override protected void onResume() { super.onResume(); show(); }
 
-    private void show() {
+    void show() {
         switch (screen) {
             case "scheduled": scheduled(); break;
             case "trash": trash(); break;
@@ -51,12 +51,14 @@ public class MoreActivity extends Activity {
             case "blocked": blocked(); break;
             case "line": lineScreen(); break;
             case "lineicon": lineIconScreen(); break;
+            case "dlog": DLogUi.list(this); break;
+            case "dlogitem": DLogUi.item(this, getIntent().getLongExtra("lid", -1), getIntent().getLongExtra("mid", -1)); break;
             default: settings();
         }
     }
 
-    private void go(String s) { startActivity(new Intent(this, MoreActivity.class).putExtra("screen", s)); }
-    private void go(String s, int sub) { startActivity(new Intent(this, MoreActivity.class).putExtra("screen", s).putExtra("sub", sub)); }
+    void go(String s) { startActivity(new Intent(this, MoreActivity.class).putExtra("screen", s)); }
+    void go(String s, int sub) { startActivity(new Intent(this, MoreActivity.class).putExtra("screen", s).putExtra("sub", sub)); }
 
     // ---------------- الضبط: نفس ترتيب سامسونق، والمزايا الإضافية داخل «ضبط الدردشة» و«مزيد من الضبط» ----------------
     private void settings() {
@@ -84,6 +86,8 @@ public class MoreActivity extends Activity {
             final int sub = lines.get(i).id;
             c4.addView(Ui.item(this, "الإشعارات (" + lines.get(i).name + ")", null, v -> go("line", sub)));
         }
+        c4.addView(Ui.divider(this));
+        c4.addView(Ui.item(this, "سجل التسليم", "كل الرسائل المرسلة بوقت الإرسال والحالة ووقت التسليم", v -> { DLogUi.reset(); go("dlog"); }));
         c4.addView(Ui.divider(this));
         c4.addView(Ui.item(this, "حظر الأرقام والأرقام العشوائية", null, v -> {
             try { startActivity(((android.telecom.TelecomManager) getSystemService(TELECOM_SERVICE)).createManageBlockedNumbersIntent()); }
@@ -154,7 +158,7 @@ public class MoreActivity extends Activity {
         body.addView(c4);
     }
 
-    private void pickTone(String key, String title) {
+    void pickTone(String key, String title) {
         toneKey = key;
         try { startActivityForResult(Tones.picker(this, key, title), REQ_TONE); }
         catch (Exception e) { Ui.toast(this, "قائمة النغمات غير متاحة"); }
@@ -798,7 +802,7 @@ public class MoreActivity extends Activity {
         body.addView(c);
     }
 
-    private EditText field(String hint) {
+    EditText field(String hint) {
         EditText e = new EditText(this);
         e.setHint(hint);
         e.setHintTextColor(Ui.SUB);

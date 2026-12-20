@@ -22,7 +22,7 @@ final class Db extends SQLiteOpenHelper {
         return inst;
     }
 
-    private Db(Context c) { super(c, "rasaili.db", null, 2); }
+    private Db(Context c) { super(c, "rasaili.db", null, 3); }
 
     @Override public void onCreate(SQLiteDatabase d) {
         d.execSQL("CREATE TABLE trash(_id INTEGER PRIMARY KEY, address TEXT, body TEXT, date INTEGER, type INTEGER, sub INTEGER, deleted INTEGER)");
@@ -31,12 +31,13 @@ final class Db extends SQLiteOpenHelper {
         d.execSQL("CREATE TABLE quick(_id INTEGER PRIMARY KEY, text TEXT)");
         d.execSQL("CREATE TABLE commands(_id INTEGER PRIMARY KEY, label TEXT, number TEXT, text TEXT)");
         v2(d);
+        DLog.create(d);
         for (String q : new String[]{"تمام", "حاضر، شوية ونكلمك", "مشغول توا، نرجعلك", "وصلت", "شكراً"}) {
             ContentValues v = new ContentValues(); v.put("text", q); d.insert("quick", null, v);
         }
     }
 
-    @Override public void onUpgrade(SQLiteDatabase d, int o, int n) { if (o < 2) v2(d); }
+    @Override public void onUpgrade(SQLiteDatabase d, int o, int n) { if (o < 2) v2(d); if (o < 3) DLog.create(d); }
 
     private static void v2(SQLiteDatabase d) {
         d.execSQL("CREATE TABLE IF NOT EXISTS starred(msg INTEGER PRIMARY KEY, thread INTEGER, address TEXT, body TEXT, date INTEGER)");
