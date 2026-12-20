@@ -26,6 +26,7 @@ shot 01-main-empty
 adb emu sms send 19564 "Your verification code is 482913"; sleep 4
 adb emu sms send 15555 "Your account was debited 750.000 LYD. Balance 1240.500 LYD"; sleep 4
 adb emu sms send 0912345678 "See you after Asr"; sleep 4
+adb emu sms send 16666 "تم خصم 120.500 د.ل من حسابكم لصالح شركة ليبيانا. رصيدكم 1120.000 د.ل"; sleep 4
 
 # المحاكي بطيء أحياناً في تسليم الرسائل: ننتظر حتى 25 ثانية
 for i in $(seq 1 25); do
@@ -184,7 +185,9 @@ UI tap "desc:المزيد" && sleep 1 && UI tap "تعديل الفئات" && sle
 home
 UI tap "desc:المزيد" && sleep 1 && UI tap "ملخص الحسابات" && sleep 3
 UI has "مجموع الشهر" 8 && pass "accounts summary" || fail "accounts summary"
-UI has "750.000" && pass "summary counts the debit" || fail "summary missing debit"
+adb shell content query --uri content://sms --projection body | grep -q "لصالح" && pass "arabic bank SMS saved" || fail "arabic bank SMS not saved"
+UI has "120.500" 4 && pass "summary counts a debit that has لصالح" || fail "summary missing the لصالح debit"
+UI has "750.000" 2 >/dev/null 2>&1 && fail "summary counted a debit without لصالح" || pass "summary ignores debits without لصالح"
 shot 08-summary
 home
 UI tap "desc:المزيد" && sleep 1 && UI tap "الرسائل المجدولة" && sleep 2

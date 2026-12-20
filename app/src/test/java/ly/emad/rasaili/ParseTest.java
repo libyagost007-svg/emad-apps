@@ -93,4 +93,14 @@ public class ParseTest {
         assertEquals(1, l.direction);
         assertEquals(11, l.month);
     }
+
+    @Test public void summaryCountsExpenseOnlyWithLasalih() {
+        assertEquals(-1, Parse.summaryDirection("تم خصم 25.000 د.ل من حسابكم لصالح شركة ليبيانا"));
+        assertEquals(0, Parse.summaryDirection("تم سحب 200 د.ل من الصراف"));
+        assertEquals(0, Parse.summaryDirection("Your account was debited 750.000 LYD"));
+        assertEquals(1, Parse.summaryDirection("تم إيداع 1,500 د.ل في حسابكم"));
+        assertEquals(-1, Parse.summaryDirection("تم تحويل 100 د.ل لصالح حسابكم"));
+        assertEquals(0, Parse.summaryDirection("تم شراء بقيمة 30 د.ل"));
+        assertEquals(25.0, Parse.amount("تم خصم 25.000 د.ل من حسابكم لصالح شركة ليبيانا. رصيدكم 900.000 د.ل"), 0.0001);
+    }
 }

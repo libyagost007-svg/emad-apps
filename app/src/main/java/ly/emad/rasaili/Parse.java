@@ -101,6 +101,16 @@ final class Parse {
         return 0;
     }
 
+    /**
+     * ملخص الحسابات: المصروف بس للرسائل اللي فيها «لصالح» (طلب عماد)، والدخل زي ما هو.
+     * 1 دخل، -1 مصروف، 0 ما تنحسبش.
+     */
+    static int summaryDirection(String body) {
+        String t = norm(body);
+        if (t.contains("لصالح")) return -1;
+        return direction(body) > 0 ? 1 : 0;
+    }
+
     /** مبلغ الحركة (أول مبلغ بعملة وليس هو الرصيد). */
     static double amount(String body) {
         String t = norm(body);

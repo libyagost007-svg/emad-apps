@@ -590,7 +590,7 @@ public class MainActivity extends Activity {
                 if (Double.isNaN(v[0])) { double bal = Parse.balance(x.body); if (!Double.isNaN(bal)) v[0] = bal; }
                 Calendar d = Calendar.getInstance(); d.setTimeInMillis(x.date);
                 if (d.get(Calendar.YEAR) == now.get(Calendar.YEAR) && d.get(Calendar.MONTH) == now.get(Calendar.MONTH)) {
-                    double a = Parse.amount(x.body); int dir = Parse.direction(x.body);
+                    double a = Parse.amount(x.body); int dir = Parse.summaryDirection(x.body);
                     if (!Double.isNaN(a)) { if (dir < 0) v[1] += a; else if (dir > 0) v[2] += a; }
                 }
             }

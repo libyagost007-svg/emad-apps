@@ -716,7 +716,7 @@ public class MoreActivity extends Activity {
                 if (Double.isNaN(v[0])) { double bal = Parse.balance(m.body); if (!Double.isNaN(bal)) v[0] = bal; }
                 Calendar d = Calendar.getInstance(); d.setTimeInMillis(m.date);
                 if (d.get(Calendar.YEAR) != month.get(Calendar.YEAR) || d.get(Calendar.MONTH) != month.get(Calendar.MONTH)) continue;
-                double a = Parse.amount(m.body); int dir = Parse.direction(m.body);
+                double a = Parse.amount(m.body); int dir = Parse.summaryDirection(m.body);
                 if (Double.isNaN(a) || dir == 0) continue;
                 if (dir < 0) v[1] += a; else v[2] += a;
                 tx.add(m);
@@ -743,7 +743,7 @@ public class MoreActivity extends Activity {
                     host.addView(Ui.section(this, "الحركات"));
                     LinearLayout tc = Ui.card(this);
                     for (Sms.Msg m : tx) {
-                        double a = Parse.amount(m.body); boolean neg = Parse.direction(m.body) < 0;
+                        double a = Parse.amount(m.body); boolean neg = Parse.summaryDirection(m.body) < 0;
                         LinearLayout row = Ui.row(this);
                         row.setPadding(Ui.dp(this, 22), Ui.dp(this, 11), Ui.dp(this, 22), Ui.dp(this, 11));
                         LinearLayout tcol = Ui.col(this);
