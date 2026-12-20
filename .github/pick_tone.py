@@ -42,6 +42,10 @@ if "Pixel Sounds" in x:
             chosen = t; tap(b); break
     time.sleep(3)
     subprocess.run("adb exec-out screencap -p > dump-tone-picked.png", shell=True)
+    for t, c, b in nodes(dump()):
+        if t in ("SAVE", "Save", "حفظ"):
+            tap(b); print("saved"); break
+    time.sleep(3)
 else:
     k = 0
     for t, c, b in nodes(x):
