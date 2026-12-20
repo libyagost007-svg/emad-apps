@@ -244,8 +244,12 @@ public class ChatActivity extends Activity {
     private void send() {
         String text = input.getText().toString().trim();
         if (text.isEmpty()) return;
+        Tones.confirmLine(this, address, sub -> sendVia(text, sub));
+    }
+
+    private void sendVia(String text, int sub) {
         input.setText("");
-        int sub = Sims.forAddress(this, address);
+        Tones.playSend(this);
         Receivers.FAST.execute(() -> {
             long t = Sms.send(this, address, text, sub);
             if (thread < 0) thread = t;
@@ -336,6 +340,15 @@ public class ChatActivity extends Activity {
         else { row.addView(t); row.addView(b); }
         outer.addView(row, Ui.lp(Ui.MATCH, Ui.WRAP));
 
+        if (!in && m.type == Sms.SENT && isLastOut(pos)) {
+            String st = m.status == 0 ? "تم التسليم" : m.status == 32 ? "أُرسلت" : m.status >= 64 ? "لم تُسلَّم" : null;
+            if (st != null) {
+                TextView s = Ui.text(c, st, 11.5f, m.status >= 64 ? Ui.RED : Ui.DATE, false);
+                s.setGravity(Gravity.END);
+                s.setPadding(0, Ui.dp(c, 2), Ui.dp(c, 4), 0);
+                outer.addView(s, Ui.lp(Ui.MATCH, Ui.WRAP));
+            }
+        }
         if (m.type == Sms.FAILED || m.type == Sms.OUTBOX || m.type == Sms.QUEUED) {
             TextView s = Ui.text(c, m.type == Sms.FAILED ? "لم تُرسل · المس الرسالة لإعادة الإرسال" : "جارٍ الإرسال…", 11.5f, m.type == Sms.FAILED ? Ui.RED : Ui.DATE, false);
             s.setGravity(Gravity.END);
@@ -360,6 +373,13 @@ public class ChatActivity extends Activity {
             }
         }
         return outer;
+    }
+
+    /** آخر رسالة مرسلة في المحادثة (حالة التسليم تظهر تحتها فقط، مثل سامسونق). */
+    private boolean isLastOut(int pos) {
+        for (int k = pos + 1; k < items.size(); k++)
+            if (items.get(k) instanceof Sms.Msg && !((Sms.Msg) items.get(k)).incoming()) return false;
+        return true;
     }
 
     private TextView chip(String s, boolean accent, View.OnClickListener l) {

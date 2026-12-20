@@ -73,6 +73,7 @@
             </intent-filter>
         </receiver>
         <receiver android:name=".Receivers$Sent" android:exported="false" />
+        <receiver android:name=".Receivers$Delivered" android:exported="false" />
         <receiver android:name=".Receivers$Action" android:exported="false" />
         <receiver android:name=".Receivers$Alarm" android:exported="false" />
         <receiver android:name=".Receivers$Boot" android:exported="true">

@@ -69,16 +69,33 @@ shot 05-chat-code
 UI tap "desc:رسالة عبر خط التجوال" 6 >/dev/null 2>&1
 adb shell input text "hello%sfrom%stest"; sleep 1
 UI tap "desc:إرسال" && sleep 2
+UI has "الإرسال بأي خط؟" 5 && pass "asks which line before sending" || fail "no line confirmation before send"
+shot 06a-confirm-line
+UI tap "desc:إرسال عبر *" 5 && sleep 2 || fail "could not pick the line"
 # النظام يطلب تأكيداً عند الإرسال لأرقام قصيرة مثل 19564 (نفس سلوك أي تطبيق رسائل)
 UI tap "Send" 5 >/dev/null 2>&1 || UI tap "إرسال" 3 >/dev/null 2>&1; sleep 4
 adb shell content query --uri content://sms --projection type:body | grep -q "hello from test" && pass "outgoing message saved" || fail "outgoing message not saved"
 shot 06-chat-sent
+ST=$(adb shell content query --uri content://sms --projection body:status | grep "hello from test")
+echo "delivery status row: $ST"
+echo "$ST" | grep -qE "status=(32|0)" && pass "delivery report requested for sent message" || fail "delivery report not requested"
 alive "after sending"
 home
 
 UI tap "desc:المزيد" && sleep 1 && UI tap "الضبط" && sleep 2
 UI has "ضبط الرسائل" && UI has "فئات المحادثة" && UI has "مزيد من الضبط" && pass "settings screen" || fail "settings screen"
 shot 07-settings
+UI tap "ضبط الدردشة" && sleep 2
+UI has "تأكيد الخط قبل الإرسال" 4 && UI has "صوت الإرسال" && pass "send and delivery settings" || fail "send and delivery settings"
+adb shell input swipe 540 1700 540 700 300; sleep 1
+shot 07a-delivery-settings
+UI has "نغمة الرسائل لكل خط" 4 && pass "per-line tone settings" || fail "per-line tone settings"
+UI tap "معاينة إشعار التسليم" 4 && sleep 3
+adb shell dumpsys notification --noredact | grep -q "تقرير التوصيل" && pass "delivery notification (تقرير التوصيل) posted" || fail "no delivery notification"
+adb shell cmd statusbar expand-notifications; sleep 2
+shot 07b-shade-delivery
+adb shell cmd statusbar collapse; sleep 1
+adb shell input keyevent BACK; sleep 1
 UI tap "مزيد من الضبط" && sleep 2 && UI has "نسخ رمز التحقق تلقائياً" && pass "extra settings screen" || fail "extra settings screen"
 home
 UI tap "desc:المزيد" && sleep 1 && UI tap "الرسائل المميزة بعلامة النجمة" && sleep 2 && UI has "الرسائل المميزة" && pass "starred screen" || fail "starred screen"

@@ -22,7 +22,8 @@ import java.util.Map;
 
 /** الشاشات الثانوية بشكل ضبط One UI: الضبط، المجدولة، السلة، المخفية، ملخص الحسابات، الردود السريعة، أزرار الشركات. */
 public class MoreActivity extends Activity {
-    private static final int REQ_BACKUP_FILE = 11, REQ_RESTORE_FILE = 12;
+    private static final int REQ_BACKUP_FILE = 11, REQ_RESTORE_FILE = 12, REQ_TONE = 21;
+    private String toneKey;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private String screen;
     private int monthOffset;
@@ -131,9 +132,48 @@ public class MoreActivity extends Activity {
         c3.addView(Ui.divider(this));
         c3.addView(Ui.item(this, "إرسال جماعي", "رسالة واحدة لعدة أشخاص، كل واحد على حدة", v -> startActivity(new Intent(this, ComposeActivity.class).putExtra("bulk", true))));
         body.addView(c3);
+        body.addView(Ui.section(this, "الإرسال والتسليم"));
+        LinearLayout cs = Ui.card(this);
+        cs.addView(Ui.toggle(this, "تأكيد الخط قبل الإرسال", "يسألك «الإرسال بأي خط؟» قبل كل رسالة", Prefs.on(this, Tones.CONFIRM, true), v -> Prefs.set(this, Tones.CONFIRM, v)));
+        cs.addView(Ui.divider(this));
+        cs.addView(Ui.item(this, "صوت الإرسال", Tones.sendSoundName(Tones.sendSound(this)), v -> {
+            String[] n = {Tones.sendSoundName(1), Tones.sendSoundName(2), Tones.sendSoundName(0)};
+            int[] val = {1, 2, 0};
+            Ui.choose(this, "صوت الإرسال", n, i -> { Prefs.get(this).edit().putInt(Tones.SEND_SOUND, val[i]).apply(); Tones.play(this, val[i]); show(); });
+        }));
+        cs.addView(Ui.divider(this));
+        cs.addView(Ui.toggle(this, "تقارير التسليم", "تعرف إذا وصلت رسالتك للطرف الثاني", Prefs.on(this, Tones.DELIVERY, true), v -> Prefs.set(this, Tones.DELIVERY, v)));
+        cs.addView(Ui.divider(this));
+        cs.addView(Ui.toggle(this, "إشعار التسليم", "«تقرير التوصيل» في شريط الإشعارات بعد التسليم", Prefs.on(this, Tones.DELIVERY_NOTIF, true), v -> Prefs.set(this, Tones.DELIVERY_NOTIF, v)));
+        cs.addView(Ui.divider(this));
+        cs.addView(Ui.item(this, "نغمة التسليم", Tones.toneName(this, Tones.DELIVERY_TONE), v -> pickTone(Tones.DELIVERY_TONE, "نغمة التسليم")));
+        cs.addView(Ui.divider(this));
+        cs.addView(Ui.item(this, "معاينة إشعار التسليم", "يطلع لك إشعار تجريبي بنغمة التسليم", v ->
+                Receivers.FAST.execute(() -> Tones.deliveredNotice(this, 0, "تجربة"))));
+        body.addView(cs);
+
+        body.addView(Ui.section(this, "نغمة الرسائل لكل خط"));
+        LinearLayout cl = Ui.card(this);
+        List<Sims.Line> sl = Sims.lines(this);
+        if (sl.isEmpty()) cl.addView(Ui.item(this, "لا توجد خطوط", "امنح إذن الهاتف ليظهر كل خط", null));
+        for (int k = 0; k < sl.size(); k++) {
+            Sims.Line l = sl.get(k);
+            if (k > 0) cl.addView(Ui.divider(this));
+            String key = Tones.lineKey(l.id);
+            String cur = Prefs.get(this).contains(key) ? Tones.toneName(this, key) : "نفس نغمة الرسائل العامة";
+            cl.addView(Ui.item(this, "نغمة رسائل " + l.name + (Sims.isRoamLine(this, l.id) ? " (تجوال)" : ""), cur, v -> pickTone(key, "نغمة رسائل " + l.name)));
+        }
+        body.addView(cl);
+
         LinearLayout c4 = Ui.card(this);
         c4.addView(Ui.toggle(this, "فقاعات عائمة", "المحادثات الجديدة تظهر كفقاعة فوق التطبيقات", Prefs.on(this, Prefs.BUBBLES, false), v -> Prefs.set(this, Prefs.BUBBLES, v)));
         body.addView(c4);
+    }
+
+    private void pickTone(String key, String title) {
+        toneKey = key;
+        try { startActivityForResult(Tones.picker(this, key, title), REQ_TONE); }
+        catch (Exception e) { Ui.toast(this, "قائمة النغمات غير متاحة"); }
     }
 
     /** مزيد من الضبط: كل المزايا الإضافية. */
@@ -275,6 +315,17 @@ public class MoreActivity extends Activity {
 
     @Override protected void onActivityResult(int req, int res, Intent d) {
         super.onActivityResult(req, res, d);
+        if (req == REQ_TONE) {
+            if (res == RESULT_OK && d != null && toneKey != null) {
+                Uri t = d.getParcelableExtra(android.media.RingtoneManager.EXTRA_RINGTONE_PICKED_URI);
+                if (t != null && android.media.RingtoneManager.isDefault(t)) {
+                    Prefs.get(this).edit().remove(toneKey).putInt(toneKey + "_v", Prefs.get(this).getInt(toneKey + "_v", 0) + 1).apply();
+                } else Tones.setTone(this, toneKey, t);
+                Ui.toast(this, "تم حفظ النغمة");
+                show();
+            }
+            return;
+        }
         if (res != RESULT_OK || d == null || d.getData() == null) return;
         Uri u = d.getData();
         if (req == REQ_BACKUP_FILE) {

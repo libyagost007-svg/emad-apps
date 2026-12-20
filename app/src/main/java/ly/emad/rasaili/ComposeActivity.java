@@ -200,9 +200,14 @@ public class ComposeActivity extends Activity {
         if (recipients.isEmpty()) { Ui.toast(this, "أضف مستلماً"); return; }
         if (text.isEmpty()) { Ui.toast(this, "اكتب الرسالة"); return; }
         List<String> rs = new ArrayList<>(recipients);
+        Tones.confirmLine(this, rs.get(0), sub -> sendVia(rs, text, sub));
+    }
+
+    private void sendVia(List<String> rs, String text, int sub) {
+        Tones.playSend(this);
         Receivers.BG.execute(() -> {
             long last = -1;
-            for (String r : rs) last = Sms.send(this, r, text, Sims.forAddress(this, r));
+            for (String r : rs) last = Sms.send(this, r, text, sub);
             final long t = last;
             runOnUiThread(() -> {
                 if (rs.size() == 1) startActivity(new Intent(this, ChatActivity.class).putExtra("thread", t).putExtra("address", rs.get(0)));

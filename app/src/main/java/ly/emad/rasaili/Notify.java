@@ -97,7 +97,9 @@ final class Notify {
     }
 
     /** إشعار رسالة واردة. */
-    static void incoming(Context c, long thread, String address, String body, long date, int cat) {
+    static void incoming(Context c, long thread, String address, String body, long date, int cat) { incoming(c, thread, address, body, date, cat, -1); }
+
+    static void incoming(Context c, long thread, String address, String body, long date, int cat, int sub) {
         Db.Flags f = Db.get(c).flags(address);
         String name = Contacts.display(c, address);
         boolean hideAll = f.hidden || f.locked;
@@ -107,7 +109,7 @@ final class Notify {
         boolean promoMuted = cat == Parse.PROMO && Prefs.on(c, Prefs.MUTE_PROMO, true);
 
         String code = cat == Parse.CODE ? Parse.otp(body) : null;
-        String channel = promoMuted ? CH_QUIET : code != null ? CH_CODE : CH_MSG;
+        String channel = promoMuted ? CH_QUIET : code != null ? CH_CODE : Tones.msgChannel(c, sub);
 
         Person me = new Person.Builder().setName("أنا").build();
         Person who = new Person.Builder().setName(shownName).setKey(address)

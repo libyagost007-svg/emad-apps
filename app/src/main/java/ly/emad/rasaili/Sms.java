@@ -242,8 +242,20 @@ final class Sms {
                 sentPi.add(PendingIntent.getBroadcast(c, (int) (System.nanoTime() & 0xffffff) + i, si,
                         PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE));
             }
-            if (parts.size() == 1) sm.sendTextMessage(address, null, body, sentPi.get(0), null);
-            else sm.sendMultipartTextMessage(address, null, parts, sentPi, null);
+            ArrayList<PendingIntent> dlvPi = null;
+            if (Prefs.on(c, Tones.DELIVERY, true) && uri != null) {
+                dlvPi = new ArrayList<>();
+                for (int i = 0; i < parts.size(); i++) {
+                    Intent di = new Intent(c, Receivers.Delivered.class).setAction("ly.emad.rasaili.DELIVERED")
+                            .setData(uri).putExtra("part", i).putExtra("parts", parts.size()).putExtra("address", address);
+                    dlvPi.add(PendingIntent.getBroadcast(c, (int) (System.nanoTime() & 0xffffff) + 100 + i, di,
+                            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE));
+                }
+                ContentValues st = new ContentValues(); st.put("status", 32); // بانتظار التسليم
+                try { c.getContentResolver().update(uri, st, null, null); } catch (Exception ignored) { }
+            }
+            if (parts.size() == 1) sm.sendTextMessage(address, null, body, sentPi.get(0), dlvPi == null ? null : dlvPi.get(0));
+            else sm.sendMultipartTextMessage(address, null, parts, sentPi, dlvPi);
         } catch (Exception e) {
             if (uri != null) setType(c, uri, FAILED);
         }

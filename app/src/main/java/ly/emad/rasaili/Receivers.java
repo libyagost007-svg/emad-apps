@@ -54,7 +54,7 @@ public final class Receivers {
             float limit = Prefs.get(c).getFloat("big_limit", 500f);
             if (!Double.isNaN(a) && a >= limit && Parse.direction(body) == -1) Notify.bigAmount(c, thread, address, a);
         }
-        Notify.incoming(c, thread, address, body, date, cat); // العروض تذهب لقناة صامتة
+        Notify.incoming(c, thread, address, body, date, cat, sub); // العروض تذهب لقناة صامتة
         Widgets.updateAll(c);
         c.sendBroadcast(new Intent(MainActivity.REFRESH).setPackage(c.getPackageName()));
     }
@@ -106,6 +106,43 @@ public final class Receivers {
             if (!ok) Notify.simple(c, 99002, "تعذّر الإرسال", "لم تُرسل الرسالة إلى " + Contacts.display(c, i.getStringExtra("address")) + ". افتح المحادثة لإعادة المحاولة.");
             c.sendBroadcast(new Intent(MainActivity.REFRESH).setPackage(c.getPackageName()));
         }
+    }
+
+    /** تقرير التسليم من الشبكة: «تم التسليم» تحت الرسالة + إشعار «تقرير التوصيل» بنغمة التسليم. */
+    public static class Delivered extends BroadcastReceiver {
+        @Override public void onReceive(Context c, Intent i) {
+            Uri uri = i.getData();
+            int status = 0;
+            try {
+                byte[] pdu = i.getByteArrayExtra("pdu");
+                if (pdu != null) {
+                    SmsMessage m = SmsMessage.createFromPdu(pdu, i.getStringExtra("format"));
+                    if (m != null) status = m.getStatus();
+                }
+            } catch (Exception ignored) { }
+            // GSM: أقل من 0x20 = تم، 0x20..0x3F = لسه، أكثر = فشل
+            boolean done = status < 0x20, failed = status >= 0x40;
+            int part = i.getIntExtra("part", 0), parts = i.getIntExtra("parts", 1);
+            if (part != parts - 1 && !failed) return;
+            String address = i.getStringExtra("address");
+            PendingResult pr = goAsync();
+            FAST.execute(() -> {
+                try { delivered(c, uri, address, done ? 0 : failed ? 64 : 32); } finally { pr.finish(); }
+            });
+        }
+    }
+
+    /** حفظ حالة التسليم وإظهار الإشعار (مشتركة مع معاينة الضبط). */
+    static void delivered(Context c, Uri uri, String address, int status) {
+        long thread = -1;
+        if (uri != null && "content".equals(uri.getScheme())) {
+            android.content.ContentValues v = new android.content.ContentValues(); v.put("status", status);
+            try { c.getContentResolver().update(uri, v, null, null); } catch (Exception ignored) { }
+            thread = Sms.threadOf(c, uri);
+        }
+        if (thread < 0 && address != null) thread = Sms.threadId(c, address);
+        if (status == 0) Tones.deliveredNotice(c, thread, address);
+        c.sendBroadcast(new Intent(MainActivity.REFRESH).setPackage(c.getPackageName()));
     }
 
     /** أزرار الإشعار: رد، مقروءة، نسخ الرمز، اشحن. وأيضاً ويدجت الرمز. */

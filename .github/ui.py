@@ -17,7 +17,11 @@ def find(x, key):
     for m in re.finditer(r'<node [^>]*>', x):
         n = m.group(0)
         a = re.search(attr + r'="([^"]*)"', n)
-        if a and (a.group(1) == val or (attr == "text" and val in a.group(1) and key.startswith("~") is False and a.group(1).startswith(val))):
+        if a and attr == "content-desc" and val.endswith("*") and a.group(1).startswith(val[:-1]):
+            pass
+        elif not a or not (a.group(1) == val or (attr == "text" and val in a.group(1) and key.startswith("~") is False and a.group(1).startswith(val))):
+            continue
+        if True:
             b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n)
             if b and int(b[3]) > int(b[1]) and int(b[4]) > int(b[2]):
                 return (int(b[1]) + int(b[3])) // 2, (int(b[2]) + int(b[4])) // 2
