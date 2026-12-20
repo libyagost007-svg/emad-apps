@@ -48,7 +48,15 @@ public class SettingsActivity extends Activity {
 
     @Override protected void onResume() { super.onResume(); show(); }
 
-    @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f && "main".equals(screen)) show(); }
+    private String setupState = "";
+
+    /** بعد نافذة اختيار الكيبورد: نحدّث الصفحة فقط إذا تغيّرت خطوات التفعيل (حتى لا تُمسح خانة التجربة). */
+    @Override public void onWindowFocusChanged(boolean f) {
+        super.onWindowFocusChanged(f);
+        if (!f || !"main".equals(screen)) return;
+        String st = enabled() + "/" + selected();
+        if (!st.equals(setupState)) show();
+    }
 
     private void show() {
         ScrollView sv = new ScrollView(this);
@@ -92,6 +100,7 @@ public class SettingsActivity extends Activity {
         body.addView(tag);
 
         boolean en = enabled(), sel = selected();
+        setupState = en + "/" + sel;
         if (!en || !sel) {
             LinearLayout c = card("لنبدأ — خطوتان فقط");
             c.addView(step(1, "فعّل مِداد", "من قائمة لوحات المفاتيح في الإعدادات", en, v -> startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))));
