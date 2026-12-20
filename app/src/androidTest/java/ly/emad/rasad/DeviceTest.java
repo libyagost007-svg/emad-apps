@@ -171,9 +171,28 @@ public class DeviceTest {
         runCycle();
     }
 
-    @Test public void g2_settingsPathWhenPanelHasNoButton() {
+    /**
+     * صفحة إعدادات المحاكي لا تعرض مفتاح الطيران (سامسونج تعرضه في «الاتصالات»)،
+     * فهنا نتحقق من الأمان: الطريق الثاني يفشل بهدوء ولا يترك الطيران شغّالًا ولا يضغط شيئًا آخر.
+     */
+    @Test public void g2_settingsPathFailsSafelyWhenNoSwitch() {
         FixService.skipPanel = true;
-        try { runCycle(); } finally { FixService.skipPanel = false; }
+        try {
+            shell("input keyevent KEYCODE_WAKEUP");
+            shell("wm dismiss-keyguard");
+            assertFalse(airplane());
+            AtomicReference<FixService.Result> res = new AtomicReference<>();
+            ins.runOnMainSync(() -> FixService.cycle(1500, res::set));
+            long end = SystemClock.uptimeMillis() + 60000;
+            while (res.get() == null && SystemClock.uptimeMillis() < end) SystemClock.sleep(100);
+            assertNotNull(res.get());
+            assertFalse(res.get().ok);
+            assertTrue(res.get().trail.toString().contains("الإعدادات"));
+            assertFalse("وضع الطيران يجب ألا يُترك شغّالًا", airplane());
+            assertEquals("الواي فاي لم يُلمس", "1", shell("settings get global wifi_on").trim());
+        } finally {
+            FixService.skipPanel = false;
+        }
     }
 
     private void runCycle() {
