@@ -178,8 +178,7 @@ public class DeviceTest {
     @Test public void g2_settingsPathFailsSafelyWhenNoSwitch() {
         FixService.skipPanel = true;
         try {
-            shell("input keyevent KEYCODE_WAKEUP");
-            shell("wm dismiss-keyguard");
+            enableFix();
             assertFalse("الطيران شغّال قبل البدء", airplane());
             AtomicReference<FixService.Result> res = new AtomicReference<>();
             ins.runOnMainSync(() -> FixService.cycle(1500, res::set));
@@ -198,7 +197,7 @@ public class DeviceTest {
         }
     }
 
-    private void runCycle() {
+    private static void enableFix() {
         shell("input keyevent KEYCODE_WAKEUP");
         shell("wm dismiss-keyguard");
         shell("settings put secure enabled_accessibility_services ly.emad.rasad/ly.emad.rasad.FixService");
@@ -206,6 +205,11 @@ public class DeviceTest {
         long end = SystemClock.uptimeMillis() + 30000;
         while (!FixService.ready() && SystemClock.uptimeMillis() < end) SystemClock.sleep(200);
         assertTrue("خدمة الإرجاع لم تعمل", FixService.ready());
+    }
+
+    private void runCycle() {
+        enableFix();
+        long end;
         assertFalse(airplane());
         AtomicReference<FixService.Result> res = new AtomicReference<>();
         AtomicBoolean sawOn = new AtomicBoolean();
