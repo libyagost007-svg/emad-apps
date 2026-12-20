@@ -166,9 +166,19 @@ public class FixService extends AccessibilityService {
         }
         AccessibilityNodeInfo n = null;
         long until = SystemClock.uptimeMillis() + 9000;
+        int scrolls = 0;
         while (n == null && SystemClock.uptimeMillis() < until) {
             SystemClock.sleep(300);
             n = find(false);
+            if (n == null && scrolls < 5) {
+                // المفتاح قد يكون أسفل الصفحة: ننزل بالقائمة
+                AccessibilityNodeInfo sc = null;
+                for (AccessibilityNodeInfo root : allRoots()) { sc = findScrollable(root); if (sc != null) break; }
+                if (sc != null && sc.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)) {
+                    scrolls++;
+                    SystemClock.sleep(400);
+                }
+            }
         }
         if (n == null) {
             StringBuilder pk = new StringBuilder();
