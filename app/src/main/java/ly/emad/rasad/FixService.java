@@ -171,7 +171,11 @@ public class FixService extends AccessibilityService {
             n = find(false);
         }
         if (n == null) {
-            step(r, "الإعدادات: لم تظهر صفحة فيها وضع الطيران");
+            StringBuilder pk = new StringBuilder();
+            try { for (AccessibilityWindowInfo w : getWindows()) { AccessibilityNodeInfo x = w.getRoot(); if (x != null) pk.append(x.getPackageName()).append(' '); } }
+            catch (RuntimeException ignored) { }
+            AccessibilityNodeInfo act = getRootInActiveWindow();
+            step(r, "الإعدادات: لم تظهر صفحة فيها وضع الطيران؛ النوافذ: " + pk + "؛ في الواجهة: " + (act == null ? "?" : act.getPackageName()));
             if (r.msg.isEmpty() || r.msg.contains("اللوحة")) r.msg = "لم أجد مفتاح «وضع الطيران» لا في اللوحة ولا في الإعدادات";
             performGlobalAction(GLOBAL_ACTION_BACK);
             return false;
