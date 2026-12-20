@@ -710,7 +710,7 @@ public class MidadIME extends InputMethodService implements KeyboardView.Listene
             try {
                 java.io.File dir = getExternalFilesDir(null);
                 if (dir == null) return;
-                StringBuilder b = new StringBuilder("panel\t").append(panel).append("\n").append("lang\t").append(arabic ? "ar" : "en").append("\n");
+                StringBuilder b = new StringBuilder("panel\t").append(panel).append("\n").append("lang\t").append(arabic ? "ar" : "en").append("\n").append("theme\t").append(theme.name).append("\n");
                 int[] loc = new int[2];
                 for (TextView t : sug) {
                     t.getLocationOnScreen(loc);

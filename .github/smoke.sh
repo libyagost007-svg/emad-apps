@@ -65,6 +65,7 @@ adb shell input keyevent BACK; sleep 1
 UI tap "desc:خانة التجربة"; sleep 2
 
 # الحافظة
+KB keys "مسافة"; sleep 1
 KB tool "الحافظة"; sleep 2
 KB state | grep -q "panel	clips" && pass "clipboard panel" || fail "clipboard panel"
 shot 06-clipboard
@@ -74,7 +75,7 @@ adb shell input keyevent BACK; sleep 1
 adb shell am start -W -n $PKG/.SettingsActivity >/dev/null; sleep 2
 UI tap "desc:كحلي ذهبي"; sleep 2
 UI tap "desc:خانة التجربة"; sleep 3
-KB state | grep -q "panel	keyboard" && pass "keyboard with navy-gold theme" || fail "theme keyboard"
+KB state | grep -q "theme	كحلي ذهبي" && pass "keyboard with navy-gold theme" || fail "theme keyboard"
 shot 07-navy-gold
 
 if adb logcat -d | grep -A3 "FATAL EXCEPTION" | grep -q "$PKG"; then
