@@ -5,6 +5,7 @@ permissions: { contents: write }
 jobs:
   proof17:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -26,9 +27,12 @@ jobs:
           IMG="system-images;android-${{ matrix.img }};google_apis;x86_64"
           yes | sdkmanager --install "$IMG" emulator platform-tools > /dev/null
           echo no | avdmanager create avd -n a17 -k "$IMG" -d pixel_6 --force
-          nohup emulator -avd a17 -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none > emu.log 2>&1 &
-          adb wait-for-device
-          for i in $(seq 1 200); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 3; done
+          emulator -version | head -1
+          nohup emulator -avd a17 -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -memory 4096 -cores 4 > emu.log 2>&1 &
+          timeout 300 adb wait-for-device || { echo "EMULATOR DID NOT START"; tail -40 emu.log; exit 1; }
+          BOOT=no
+          for i in $(seq 1 240); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && { BOOT=yes; break; }; sleep 3; done
+          echo "boot completed: $BOOT after $((i*3)) s"; [ $BOOT = yes ] || { tail -40 emu.log; exit 1; }
           adb shell getprop ro.build.version.release
           for s in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $s 0; done
           adb shell input keyevent 82; sleep 5
