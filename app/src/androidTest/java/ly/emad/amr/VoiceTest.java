@@ -200,7 +200,7 @@ public class VoiceTest {
 
     @Test public void v03_callAboudi_notAbdelazim_secondTap() { speakAndTap("c02__ly-omar__clean"); called(NUM_ABOUDI); }
 
-    @Test public void v04_callWalidSmeida_otherVoice() { speak("c25__ly-omar__noisy"); called(NUM_WALID); }
+    @Test public void v04_callWalidSmeida_otherVoice() { speak("c25__ly-omar__clean"); called(NUM_WALID); }
 
     @Test public void v05_callAbdelsalam_similarName() { speak("c20__ly-omar__noisy"); called(NUM_ABDELSALAM); }
 

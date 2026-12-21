@@ -992,7 +992,7 @@ public class Tap extends Activity {
             tr("جواب التأكيد: " + (s == null ? "ما فيش" : "«" + s + "» → " + Cmd.answer(s)));
             if (s == null) {
                 if (confirmTries++ < 1) { confirm(); return; }
-                cancel("ما بعتش — ما جاوبتش");
+                cancel(call ? "ما اتصلتش — ما جاوبتش" : "ما بعتش — ما جاوبتش");
                 return;
             }
             switch (Cmd.answer(s)) {
@@ -1010,7 +1010,7 @@ public class Tap extends Activity {
                 }
                 default:
                     if (confirmTries++ < 1) { confirm(); return; }
-                    cancel("ما بعتش — ما فهمتش الجواب");
+                    cancel(call ? "ما اتصلتش — ما فهمتش الجواب" : "ما بعتش — ما فهمتش الجواب");
             }
         });
     }
