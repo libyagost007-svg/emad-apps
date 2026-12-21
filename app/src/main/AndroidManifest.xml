@@ -39,8 +39,15 @@
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
         </activity>
 
-        <activity android:name=".Setup" android:exported="true" android:label="@string/settings_label"
+        <activity android:name=".Setup" android:exported="true" android:label="@string/settings_app"
+            android:icon="@drawable/ic_settings_app" android:roundIcon="@drawable/ic_settings_app"
+            android:taskAffinity="ly.emad.amr.settings"
             android:launchMode="singleTask" android:windowSoftInputMode="adjustResize">
+            <!-- أيقونة ثانية في قائمة التطبيقات: «إعدادات أمر» -->
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.APPLICATION_PREFERENCES"/>
                 <category android:name="android.intent.category.DEFAULT"/>

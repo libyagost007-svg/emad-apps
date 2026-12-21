@@ -15,7 +15,7 @@ import java.util.Set;
 final class Cmd {
 
     enum Type { SEND, REPLY, READ, MISSED_CALLS, CALL, CALL_BACK, ALARM, REMIND, TIME, DATE, BATTERY,
-        OPEN, TOGGLE, VOLUME, SCREENSHOT, LOCK, HOME, BACK, UNKNOWN }
+        OPEN, TOGGLE, VOLUME, SCREENSHOT, LOCK, HOME, BACK, SETTINGS, UNKNOWN }
 
     enum Channel { ANY, WHATSAPP, SMS, TELEGRAM, MESSENGER, PHONE, WHATSAPP_CALL }
 
@@ -158,6 +158,11 @@ final class Cmd {
                     return inner;
                 }
             }
+        }
+
+        // --- إعدادات «أمر» نفسه (مش إعدادات الجوال)
+        if (n.matches(".*(اعدادات امر|ضبط امر|اعداداتك|اعدادات التطبيق هذا|الاعدادات حقتك|الاعدادات حقك|الاعدادات متاعك|اعداداتي في امر|افتح امر).*")) {
+            c.type = Type.SETTINGS; return c;
         }
 
         // --- أسئلة بسيطة
@@ -618,6 +623,7 @@ final class Cmd {
             case LOCK: return "نقفل الشاشة";
             case HOME: return "الشاشة الرئيسية";
             case BACK: return "رجوع";
+            case SETTINGS: return "إعدادات أمر";
             default: return "ما فهمتش الأمر";
         }
     }

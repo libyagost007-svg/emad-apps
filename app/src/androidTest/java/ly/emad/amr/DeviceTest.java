@@ -258,13 +258,29 @@ public class DeviceTest {
         assertEquals("ألغيت لأنك سكتت", Tap.lastResult);
     }
 
-    @Test public void t06_emptyTapCancels() {
+    @Test public void t06_emptySecondTapOpensSettings() {
         Rect icon = icon(0.3f, 0.55f);
         launchAt(icon);
         SystemClock.sleep(900);
         tapScreen(icon.centerX(), icon.centerY());
         finished(5000);
-        assertEquals("ما سمعتش حاجة", Tap.lastResult);
+        assertEquals("الإعدادات", Tap.lastResult);
+        assertTrue("الإعدادات ما انفتحتش", waitFor(() -> findSetup() != null, 6000));
+        Setup st = findSetup();
+        ins.runOnMainSync(st::finish);
+        // بالصوت كمان
+        typed("افتح إعدادات أمر");
+        finished(10000);
+        assertTrue(Tap.lastResult, Tap.lastOk);
+        assertTrue("الإعدادات ما انفتحتش بالصوت", waitFor(() -> findSetup() != null, 6000));
+        Setup st2 = findSetup();
+        ins.runOnMainSync(st2::finish);
+        // أيقونة «إعدادات أمر» في قائمة التطبيقات
+        boolean listed = false;
+        for (android.content.pm.ResolveInfo r : ctx.getPackageManager().queryIntentActivities(
+                new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(PKG), 0))
+            if (r.activityInfo.name.endsWith(".Setup")) listed = true;
+        assertTrue("ما فيش أيقونة إعدادات في قائمة التطبيقات", listed);
     }
 
     // ------------------------------------------------ التأكيد بالصوت

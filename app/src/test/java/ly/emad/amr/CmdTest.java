@@ -280,6 +280,13 @@ public class CmdTest {
         assertEquals("نتأخر نص ساعة", Cmd.answerText("بدل الكلام نتأخر نص ساعة"));
     }
 
+    @Test public void ownSettingsNotPhoneSettings() {
+        assertEquals(Cmd.Type.SETTINGS, p("افتح إعدادات أمر").type);
+        assertEquals(Cmd.Type.SETTINGS, p("الإعدادات حقتك").type);
+        Cmd o = p("افتح الإعدادات");
+        assertEquals(Cmd.Type.OPEN, o.type);
+    }
+
     @Test public void normalization() {
         assertEquals("اني", Cmd.norm("إنّي"));
         assertEquals("ساعه", Cmd.norm("ساعة"));

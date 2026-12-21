@@ -205,6 +205,11 @@ final class Runner {
                     return;
                 }
                 case OPEN: open(a, cmd.app, done); return;
+                case SETTINGS: {
+                    a.startActivity(new Intent(a, Setup.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                    done.done(true, "فتحت إعدادات أمر");
+                    return;
+                }
                 case TOGGLE: toggle(a, cmd, done); return;
                 case VOLUME: {
                     AudioManager am = c.getSystemService(AudioManager.class);

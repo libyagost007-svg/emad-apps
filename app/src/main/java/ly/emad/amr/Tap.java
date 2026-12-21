@@ -260,7 +260,14 @@ public class Tap extends Activity {
             case LISTEN: {
                 String said = (heard + " " + partial).trim();
                 stopMic();
-                if (said.isEmpty()) { cancel("ما سمعتش حاجة"); return; }
+                if (said.isEmpty()) {
+                    // ضغطتين بدون كلام = الإعدادات
+                    lastOk = true; lastResult = "الإعدادات";
+                    phase = Phase.END;
+                    startActivity(new Intent(this, Setup.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                    finish();
+                    return;
+                }
                 process(said);
                 return;
             }
@@ -283,7 +290,7 @@ public class Tap extends Activity {
         orb.setState(Orb.State.LISTEN);
         Speaker.chime(this, Speaker.START);
         lastVoice = SystemClock.uptimeMillis();
-        show("نسمع فيك…");
+        show("نسمع فيك… (ضغطة بدون كلام = الإعدادات)");
         once = false;
         h.postDelayed(this::listen, Prefs.on(this, Prefs.SOUNDS) ? 260 : 0);
     }
