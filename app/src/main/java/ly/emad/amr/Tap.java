@@ -113,7 +113,7 @@ public class Tap extends Activity {
         tr("بداية · مكان من الشاشة الرئيسية: " + (in.getSourceBounds() == null ? "لا" : in.getSourceBounds().toShortString())
                 + " · إمكانية الوصول: " + (Acc.me != null ? "شغالة" : "مطفية"));
         heard.setLength(0); partial = ""; queue.clear(); qi = 0; results.clear(); anyFail = false;
-        once = false; onceCb = null; job = null; confirmTries = 0;
+        once = false; onceCb = null; job = null; confirmTries = 0; googleOpen = false;
         langIdx = 0; quietErrors = 0; errorCount = 0; maxRms = -10f; lastPartialLogged = ""; bestPartial = "";
         micTest = in.getBooleanExtra(EXTRA_MICTEST, false);
         phase = Phase.LISTEN;
@@ -137,14 +137,21 @@ public class Tap extends Activity {
     }
 
     /** الطريقة البديلة: نافذة قوقل للكلام (مضمونة على أي جهاز فيه تطبيق قوقل). ضغطة وحدة، وتنفّذ لما تسكت. */
+    /** للاختبار: نافذة كلام بديلة. */
+    static volatile android.content.ComponentName googleOverride;
+    private boolean googleOpen;
+
     private void googleDialog() {
         phase = Phase.LISTEN;
+        googleOpen = true;
+        lastVoice = SystemClock.uptimeMillis();
         orb.setState(Orb.State.LISTEN);
         tr("نافذة قوقل للكلام");
         Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
                 .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                 .putExtra(RecognizerIntent.EXTRA_LANGUAGE, Prefs.lang(this))
                 .putExtra(RecognizerIntent.EXTRA_PROMPT, "قول أمرك…");
+        if (googleOverride != null) i.setComponent(googleOverride);
         try { startActivityForResult(i, 77); }
         catch (RuntimeException e) { end(false, "نافذة قوقل للكلام مش موجودة في الجهاز"); }
     }
@@ -152,6 +159,7 @@ public class Tap extends Activity {
     @Override protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
         if (req != 77) return;
+        googleOpen = false;
         java.util.ArrayList<String> l = data == null ? null : data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
         String said = l != null && !l.isEmpty() ? l.get(0) : null;
         tr("قوقل سمع: " + (said == null ? "ما فيش" : "«" + said + "»") + " (نتيجة " + res + ")");
@@ -337,7 +345,7 @@ public class Tap extends Activity {
     }
 
     private void outside() {
-        if (!Prefs.on(this, Prefs.CANCEL_OUTSIDE)) return;
+        if (!Prefs.on(this, Prefs.CANCEL_OUTSIDE) || googleOpen) return;
         // نستنى شوية: لو اللمسة كانت على الأيقونة الحقيقية، الشاشة الرئيسية تبعتلنا الضغطة وننفّذ بدل ما نلغي
         if (phase == Phase.LISTEN || phase == Phase.ASK || phase == Phase.CONFIRM) {
             h.removeCallbacks(outsideCancel);
@@ -408,6 +416,7 @@ public class Tap extends Activity {
         orb.setState(Orb.State.LISTEN);
         Speaker.chime(this, Speaker.START);
         lastVoice = SystemClock.uptimeMillis();
+        googleOpen = false;
         show("نسمع فيك… (ضغطة بدون كلام = الإعدادات)");
         once = false;
         h.postDelayed(this::listen, Prefs.on(this, Prefs.SOUNDS) ? 260 : 0);
@@ -417,6 +426,7 @@ public class Tap extends Activity {
         @Override public void run() {
             if (isFinishing()) return;
             long now = SystemClock.uptimeMillis();
+            if (googleOpen) { h.postDelayed(this, 400); return; } // نافذة قوقل هي اللي تستنى كلامك وتقرر
             if (phase == Phase.LISTEN && Prefs.on(Tap.this, Prefs.AUTO_CANCEL) && now - lastVoice > Prefs.silenceSec(Tap.this) * 1000L
                     && heard.length() == 0 && partial.isEmpty()) {
                 cancel("ألغيت لأنك سكتت");

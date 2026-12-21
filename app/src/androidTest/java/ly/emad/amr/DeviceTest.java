@@ -727,6 +727,32 @@ public class DeviceTest {
         }
     }
 
+    /** تقرير 1.6: طريقة «نافذة قوقل» كانت تلغي بعد نص ثانية «لأنك سكتت». */
+    @Test public void t26_googleDialogModeWaitsForAnswer() {
+        Prefs.of(ctx).edit().putString("listenMode", "google").putBoolean(Prefs.OFFLINE, true).apply();
+        Tap.googleOverride = new android.content.ComponentName(PKG, PKG + ".FakeGoogle");
+        try {
+            FakeGoogle.answer = "الساعة كم";
+            Rect ic = icon(0.4f, 0.6f);
+            Intent i = new Intent(ctx, Tap.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            i.setSourceBounds(ic);
+            ctx.startActivity(i);
+            assertTrue(waitFor(() -> Tap.live != null, 6000));
+            finished(15000);
+            assertTrue(Tap.lastResult + "\n" + Tap.lastTrail, Tap.lastOk);
+            assertTrue(Tap.lastResult, Tap.lastResult.startsWith("الساعة"));
+            assertFalse(Tap.lastTrail, Tap.lastTrail.contains("سكتت"));
+            // لو قفلت النافذة بدون كلام
+            FakeGoogle.answer = null;
+            ctx.startActivity(i);
+            assertTrue(waitFor(() -> Tap.live != null, 6000));
+            finished(15000);
+            assertEquals("ما سمعتش حاجة", Tap.lastResult);
+        } finally {
+            Tap.googleOverride = null;
+        }
+    }
+
     static Setup findSetup() {
         AtomicReference<Setup> s = new AtomicReference<>();
         ins.runOnMainSync(() -> {
