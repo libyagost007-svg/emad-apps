@@ -7,8 +7,8 @@ android {
         applicationId "ly.emad.nasikh"
         minSdk 26
         targetSdk 35
-        versionCode 10
-        versionName "1.9"
+        versionCode 11
+        versionName "2.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         externalNativeBuild { cmake { arguments "-DANDROID_STL=c++_static" } }
         ndk { abiFilters(*(emu ? ["x86_64"] : ["arm64-v8a", "armeabi-v7a"])) }
@@ -41,4 +41,6 @@ dependencies {
     androidTestImplementation "androidx.test:runner:1.6.2"
     androidTestImplementation "androidx.test.ext:junit:1.2.1"
     androidTestImplementation "androidx.test.uiautomator:uiautomator:2.3.0"
+    // قراءة رموز QR في الاختبارات فقط
+    androidTestImplementation "com.google.zxing:core:3.5.3"
 }

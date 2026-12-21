@@ -282,4 +282,10 @@ class ScenarioTest {
         val l = dev.wait(Until.findObject(By.text("المستندات الممسوحة")), 6000)!!.visibleBounds; dev.click(l.centerX(), l.centerY()); Thread.sleep(120); dev.click(l.centerX(), l.centerY()); Thread.sleep(1500)
         assertEquals("مكتبة وحدة", 2, Nav.stack.size); main { Nav.home() }
     }
+
+    @Test fun s22_fillFormFromCameraPhoto() = scenario("s22", "تعبئة نموذج: النموذج صورة من كاميرا التلفون العادية مش ممسوح") {
+        launch(); val u = uri(inShare("p2.jpg")); val pg = run("فتح الصورة") { FillLoad.fromUri(c, u) }; val b = pg.pics[0]
+        val r = b.height.toFloat() / b.width; note("form ${b.width}x${b.height} ratio=$r"); assertTrue("الصورة اتسوّت كأنها ممسوحة (ورقة A4 مش صورة 4:3)", kotlin.math.abs(r - 1.414f) < .08f)
+        var dark = 0; var n = 0; for (y in 0 until b.height step 20) for (x in listOf(2, b.width - 3)) { n++; if ((b.getPixel(x, y) shr 8 and 255) < 90) dark++ }; assertTrue("ما فيش طاولة على الأطراف", dark < n / 5)
+    }
 }

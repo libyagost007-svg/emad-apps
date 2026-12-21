@@ -81,12 +81,12 @@ object FillPrefs {
     private var sp: android.content.SharedPreferences? = null
     private var _key by mutableStateOf("")
     private var _paid by mutableStateOf(false)
-    private var _blue by mutableStateOf(true)
+    private var _blue by mutableStateOf(false)
     var key: String get() = _key; set(v) { _key = v.trim(); sp?.edit()?.putString("key", _key)?.apply() }
     /** المفتاح عليه فوترة: Google ما تستخدمش البيانات، فما نحذّروش. */
     var paid: Boolean get() = _paid; set(v) { _paid = v; sp?.edit()?.putBoolean("paid", v)?.apply() }
-    var blue: Boolean get() = _blue; set(v) { _blue = v; sp?.edit()?.putBoolean("blue", v)?.apply() }
-    fun init(c: Context) { if (sp != null) return; sp = c.getSharedPreferences("fill", Context.MODE_PRIVATE).also { _key = it.getString("key", "") ?: ""; _paid = it.getBoolean("paid", false); _blue = it.getBoolean("blue", true) } }
+    var blue: Boolean get() = _blue; set(v) { _blue = v; sp?.edit()?.putBoolean("ink_blue", v)?.apply() }
+    fun init(c: Context) { if (sp != null) return; sp = c.getSharedPreferences("fill", Context.MODE_PRIVATE).also { _key = it.getString("key", "") ?: ""; _paid = it.getBoolean("paid", false); _blue = it.getBoolean("ink_blue", false) // الافتراضي: كأنه مطبوع (اختيار «أ») } }
 }
 
 /** خانة في النموذج. box: يسار، فوق، يمين، تحت، بنسب من 0 إلى 1 داخل صفحتها. */
@@ -95,6 +95,18 @@ class Field(val page: Int, val label: String, value: String, val box: RectF, val
     var on by mutableStateOf(value.isNotBlank())
     /** مشكلة تمنع الكتابة التلقائية: كتابة مطبوعة داخل الخانة، أو نص أطول منها. */
     var problem by mutableStateOf<String?>(null)
+}
+
+/** عنصر ينقل كصورة من المستند الأول للنموذج: رمز QR، باركود، صورة شخصية، جدول، صورة أو رسم، فقرة مطبوعة. المربعات بنسب من 0 إلى 1.
+ *  الختم والدمغة والتوقيع ما ينقلوش أبدا: يخلّوا الورقة تبان مختومة أو موقّعة وهي مش كذا. */
+class Element(val kind: String, val srcPage: Int, val src: RectF, val page: Int, val box: RectF) {
+    var on by mutableStateOf(true)
+    val label get() = when (kind) { "qr" -> "رمز QR"; "barcode" -> "باركود"; "photo" -> "الصورة الشخصية"; "table" -> "جدول"; "image" -> "صورة"; "text" -> "فقرة مطبوعة"; else -> "عنصر" }
+    /** الرموز تتكبّر بلا تنعيم وتنقص لحدود الحبر، والصور تقعد كاملة. */
+    val sharp get() = kind == "qr" || kind == "barcode"
+    val whole get() = kind == "photo" || kind == "image"
+
+    companion object { val KINDS = listOf("qr", "barcode", "photo", "table", "image", "text") }
 }
 
 /** صفحات مستند: صور جاهزة للإرسال والرسم، ونصها إن كان معروف. */
@@ -130,12 +142,19 @@ For each one return:
 - box: [ymin, xmin, ymax, xmax] on that FORM page, integers 0-1000, covering only the EMPTY writing area (not the printed label). For a dotted or underlined blank the box should reach from the line up to about one text line above it.
 - from: the few words in the SOURCE where you found the value ("" if none).
 Also return title: a short Arabic name for the form (for example "طلب فتح حساب").
+Also return elements: visual items on the SOURCE that should be COPIED as images into an empty place on the FORM: QR codes (kind "qr"), barcodes ("barcode"), a personal photo of the person ("photo"), a table ("table"), a picture, map or drawing ("image"), a printed text block such as an address block or a list ("text").
+NEVER return stamps, seals, revenue stamps (دمغة), signatures, initials, logos or emblems of any organization, even if the FORM has a place for them.
+Include one ONLY when the FORM has a clear empty place meant for that item (for example an empty box labeled QR / رمز التحقق / باركود / صورة شخصية, an empty table area, or an empty frame for an attachment).
+Also return font: the style of the PRINTED Arabic text on the FORM: "naskh" (like Times New Roman, Simplified Arabic, Traditional Arabic), "sans" (like Arial, Tahoma, Segoe UI), or "geometric" (modern like Cairo, Dubai, Tajawal).
+For each: kind; src_page (1-based SOURCE page); src_box [ymin, xmin, ymax, xmax] 0-1000 tightly around the item on the SOURCE page; page (1-based FORM page); box [ymin, xmin, ymax, xmax] 0-1000 of the empty place on the FORM. If nothing fits, return an empty list.
 """.trimIndent()
 
     private val schema = JSONObject("""
 {"type":"OBJECT","properties":{"title":{"type":"STRING"},"fields":{"type":"ARRAY","items":{"type":"OBJECT","properties":{
 "page":{"type":"INTEGER"},"label":{"type":"STRING"},"value":{"type":"STRING"},"box":{"type":"ARRAY","items":{"type":"INTEGER"}},"from":{"type":"STRING"}},
-"required":["page","label","value","box"]}}},"required":["title","fields"]}
+"required":["page","label","value","box"]}},
+"elements":{"type":"ARRAY","items":{"type":"OBJECT","properties":{"kind":{"type":"STRING"},"src_page":{"type":"INTEGER"},"src_box":{"type":"ARRAY","items":{"type":"INTEGER"}},"page":{"type":"INTEGER"},"box":{"type":"ARRAY","items":{"type":"INTEGER"}}},
+"required":["kind","src_page","src_box","page","box"]}},"font":{"type":"STRING"}},"required":["title","fields"]}
 """)
 
     private fun jpeg(b: Bitmap): String {
@@ -182,12 +201,38 @@ Also return title: a short Arabic name for the form (for example "طلب فتح 
 
     /** يرسل المستندين ويرجّع اسم النموذج وخاناته. */
     suspend fun ask(key: String, src: Pages, form: Pages): Pair<String, List<Field>> = withContext(Dispatchers.IO) {
-        fake?.let { at("ننتظروا رد Gemini"); return@withContext parse(it(src.pics.size, form.pics.size), form.pics.size) }
+        elements = emptyList()
+        fake?.let { at("ننتظروا رد Gemini"); val r = it(src.pics.size, form.pics.size); elements = elements(r, src.pics.size, form.pics.size); font = fontOf(r); return@withContext parse(r, form.pics.size) }
         check(key.isNotBlank()) { "حط مفتاح Gemini في الإعدادات أول" }
         val parts = JSONArray().put(JSONObject().put("text", prompt))
         src.pics.forEachIndexed { i, b -> parts.put(JSONObject().put("text", "SOURCE page ${i + 1}")); parts.put(JSONObject().put("inlineData", JSONObject().put("mimeType", "image/jpeg").put("data", jpeg(b)))) }
         form.pics.forEachIndexed { i, b -> parts.put(JSONObject().put("text", "FORM page ${i + 1}")); parts.put(JSONObject().put("inlineData", JSONObject().put("mimeType", "image/jpeg").put("data", jpeg(b)))) }
-        return@withContext parse(call(key, parts, true, 90).second, form.pics.size)
+        val r = call(key, parts, true, 90).second; elements = elements(r, src.pics.size, form.pics.size); font = fontOf(r)
+        return@withContext parse(r, form.pics.size)
+    }
+
+    /** العناصر اللي لقاها Gemini في آخر طلب (QR وغيره). */
+    @Volatile var elements: List<Element> = emptyList()
+    /** شكل خط النموذج المطبوع: naskh أو sans أو geometric. */
+    @Volatile var font: String = "sans"
+    fun fontOf(json: String) = runCatching { JSONObject(json.trim().removePrefix("```json").removePrefix("```").removeSuffix("```").trim()).optString("font").lowercase().trim() }.getOrDefault("").let { if (it in listOf("naskh", "sans", "geometric")) it else "sans" }
+
+    private fun box(b: JSONArray?): RectF? {
+        if (b == null || b.length() != 4) return null
+        val y0 = b.optDouble(0) / 1000; val x0 = b.optDouble(1) / 1000; val y1 = b.optDouble(2) / 1000; val x1 = b.optDouble(3) / 1000
+        val r = RectF(minOf(x0, x1).toFloat().coerceIn(0f, 1f), minOf(y0, y1).toFloat().coerceIn(0f, 1f), maxOf(x0, x1).toFloat().coerceIn(0f, 1f), maxOf(y0, y1).toFloat().coerceIn(0f, 1f))
+        return if (r.width() < .02f || r.height() < .01f) null else r
+    }
+
+    fun elements(json: String, srcPages: Int, formPages: Int): List<Element> {
+        val o = runCatching { JSONObject(json.trim().removePrefix("```json").removePrefix("```").removeSuffix("```").trim()) }.getOrNull() ?: return emptyList()
+        val a = o.optJSONArray("elements") ?: return emptyList(); val out = ArrayList<Element>()
+        for (i in 0 until a.length()) {
+            val e = a.optJSONObject(i) ?: continue; val s = box(e.optJSONArray("src_box")) ?: continue; val f = box(e.optJSONArray("box")) ?: continue
+            val k = e.optString("kind").lowercase().trim(); if (k !in Element.KINDS) continue // ختم أو دمغة أو توقيع أو شعار: ما ينقلش
+            out.add(Element(k, (e.optInt("src_page", 1) - 1).coerceIn(0, maxOf(0, srcPages - 1)), s, (e.optInt("page", 1) - 1).coerceIn(0, maxOf(0, formPages - 1)), f))
+        }
+        return out.take(6)
     }
 
     private fun post(model: String, key: String, json: String, wait: Int): Pair<Int, String> {
@@ -284,18 +329,87 @@ object FillInk {
         return null
     }
 
-    /** يكتب الخانات المفعّلة على نسخة من الصفحة. يرجّع الصفحة الجديدة. */
-    fun write(c: Context, page: Bitmap, fields: List<Field>, blue: Boolean): Bitmap {
-        val out = page.copy(Bitmap.Config.ARGB_8888, true); val cv = Canvas(out); val p = paint(c, if (blue) BLUE else BLACK)
+    private val faces = HashMap<String, Typeface>()
+    /** خط قريب من خط النموذج المطبوع. */
+    fun face(c: Context, kind: String): Typeface = faces.getOrPut(kind) {
+        val id = when (kind) { "naskh" -> R.font.amiri_regular; "geometric" -> R.font.tajawal_medium; else -> R.font.noto_sans_arabic }
+        runCatching { c.resources.getFont(id) }.getOrNull() ?: font(c)
+    }
+
+    private fun lum(c: Int) = ((c shr 16 and 255) * 30 + (c shr 8 and 255) * 59 + (c and 255) * 11) / 100
+
+    /** صف الخط المنقّط أو المسطّر اللي ينكتب فوقه، بالبكسل، أو -1. */
+    fun lineY(b: Bitmap, r: RectF): Float {
+        val x0 = r.left.toInt().coerceIn(0, b.width - 1); val x1 = r.right.toInt().coerceIn(x0 + 1, b.width); val w = x1 - x0
+        val y0 = (r.top + r.height() * .3f).toInt().coerceIn(0, b.height - 1); val y1 = (r.bottom + r.height() * .6f).toInt().coerceIn(y0 + 1, b.height)
+        val row = IntArray(w); var best = -1; var bn = 0
+        for (y in y0 until y1) { b.getPixels(row, 0, w, x0, y, w, 1); var n = 0; for (v in row) if (lum(v) < 130) n++; if (n > bn) { bn = n; best = y } }
+        return if (bn > w * .12f) best.toFloat() else -1f
+    }
+
+    /** ارتفاع كتابة عنوان الخانة المطبوع جنبها (يمين أو يسار)، بالبكسل، أو 0. */
+    fun labelInk(b: Bitmap, r: RectF, skipY: Float): Float {
+        fun side(xa: Float, xb: Float): Float {
+            val x0 = xa.toInt().coerceIn(0, b.width - 1); val x1 = xb.toInt().coerceIn(x0 + 1, b.width); val w = x1 - x0; if (w < 8) return 0f
+            val y0 = (r.top - r.height() * .6f).toInt().coerceIn(0, b.height - 1); val y1 = (r.bottom + r.height() * .3f).toInt().coerceIn(y0 + 1, b.height)
+            val row = IntArray(w); val ink = BooleanArray(y1 - y0) { k -> val y = y0 + k; if (skipY >= 0 && kotlin.math.abs(y - skipY) < 3) false else { b.getPixels(row, 0, w, x0, y, w, 1); var n = 0; for (v in row) if (lum(v) < 120) n++; n in 2..(w * 6 / 10) } }
+            var bestLen = 0; var i = 0
+            while (i < ink.size) { if (!ink[i]) { i++; continue }; var j = i; var gap = 0; while (j + 1 < ink.size && gap <= 2) { j++; if (ink[j]) gap = 0 else gap++ }; val len = j - gap - i + 1; if (len > bestLen) bestLen = len; i = j + 1 }
+            return bestLen.toFloat()
+        }
+        val span = r.height() * 7
+        return maxOf(side(r.right + 3, r.right + span), side(r.left - span, r.left - 3))
+    }
+
+    /** حجم الخط اللي يخلّي الكتابة بنفس ارتفاع عنوان الخانة المطبوع. */
+    fun matchSize(p: TextPaint, label: String, inkH: Float, pageH: Int): Float? {
+        if (inkH < pageH * .006f || label.isBlank()) return null
+        val save = p.textSize; p.textSize = 100f; val rb = Rect(); p.getTextBounds(label, 0, label.length, rb); p.textSize = save
+        if (rb.height() <= 0) return null
+        return (inkH / rb.height() * 100f).coerceIn(pageH * .009f, pageH * .03f)
+    }
+
+    /** نسخة من العنصر داخل حدوده بس، بهامش أبيض صغير (منطقة هادية لرمز QR). */
+    fun cut(src: Bitmap, e: Element): Bitmap {
+        val pad = .03f; val x0 = ((e.src.left - pad * e.src.width()) * src.width).toInt().coerceIn(0, src.width - 2); val y0 = ((e.src.top - pad * e.src.height()) * src.height).toInt().coerceIn(0, src.height - 2)
+        val x1 = ((e.src.right + pad * e.src.width()) * src.width).toInt().coerceIn(x0 + 2, src.width); val y1 = ((e.src.bottom + pad * e.src.height()) * src.height).toInt().coerceIn(y0 + 2, src.height)
+        val w = x1 - x0; val h = y1 - y0; val px = IntArray(w * h); src.getPixels(px, 0, w, x0, y0, w, h)
+        var l = w; var t = h; var rr = -1; var bb = -1
+        for (y in 0 until h) for (x in 0 until w) if (lum(px[y * w + x]) < 110) { if (x < l) l = x; if (x > rr) rr = x; if (y < t) t = y; if (y > bb) bb = y }
+        if (rr < l || bb < t || e.whole) { l = 0; t = 0; rr = w - 1; bb = h - 1 }
+        val q = if (e.whole) 0 else ((maxOf(rr - l, bb - t)) * (if (e.sharp) .06f else .02f)).toInt()
+        val out = Bitmap.createBitmap(rr - l + 1 + 2 * q, bb - t + 1 + 2 * q, Bitmap.Config.ARGB_8888); out.eraseColor(android.graphics.Color.WHITE)
+        Canvas(out).drawBitmap(Bitmap.createBitmap(src, x0 + l, y0 + t, rr - l + 1, bb - t + 1), q.toFloat(), q.toFloat(), null); return out
+    }
+
+    /** يكتب الخانات المفعّلة ويحط العناصر المنقولة على نسخة من الصفحة. الحبر يتضرب في الورقة كأنه مطبوع، والصفحة تتنقّى بعدها كأنها ممسوحة. */
+    fun write(c: Context, page: Bitmap, fields: List<Field>, blue: Boolean, kind: String = "sans", elements: List<Element> = emptyList(), src: List<Bitmap> = emptyList()): Bitmap {
+        val out = page.copy(Bitmap.Config.ARGB_8888, true); val ink = Bitmap.createBitmap(out.width, out.height, Bitmap.Config.ARGB_8888); val cv = Canvas(ink)
+        val p = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply { typeface = face(c, kind); color = if (blue) BLUE else 0xFF1A1A1A.toInt(); maskFilter = android.graphics.BlurMaskFilter(maxOf(.4f, out.height / 2900f), android.graphics.BlurMaskFilter.Blur.NORMAL) }
         for (f in fields) {
             val t = f.value.trim(); if (!f.on || t.isEmpty()) continue
-            val r = area(f, out.width, out.height); val s = fit(c, t, r, out.height) ?: continue
-            p.textSize = s; val w = r.width().roundToInt().coerceAtLeast(1)
+            val r = area(f, out.width, out.height); val line = lineY(page, r)
+            val fitted = fit(c, t, r, out.height) ?: continue
+            p.textSize = 100f; val k = (r.width() * .96f) / maxOf(1f, p.measureText(t)) * 100f   // أكبر حجم يخش في العرض
+            val want = matchSize(p, f.label, labelInk(page, r, line), out.height) ?: fitted
+            val s = minOf(want, k, r.height().coerceAtLeast(out.height * .012f) * 1.15f).coerceAtLeast(out.height * .008f); p.textSize = s
+            val w = r.width().roundToInt().coerceAtLeast(1)
             val l = StaticLayout.Builder.obtain(t, 0, t.length, p, w).setAlignment(Layout.Alignment.ALIGN_NORMAL).setTextDirection(TextDirectionHeuristics.FIRSTSTRONG_RTL).setIncludePad(false).setMaxLines(1).build()
-            val base = r.bottom - s * .2f
+            // فوق الخط المنقّط بشوية، وفي خانة جدول عالية: في نصها
+            val base = if (r.height() > s * 2.2f || line < 0) r.centerY() + s * .35f else line - maxOf(3f, s * .18f)
             cv.save(); cv.translate(r.left, base - l.getLineBaseline(0)); l.draw(cv); cv.restore()
         }
-        return out
+        val pp = Paint(Paint.FILTER_BITMAP_FLAG)
+        for (e in elements) {
+            if (!e.on) continue; val sb = src.getOrNull(e.srcPage) ?: continue; val piece = cut(sb, e)
+            val bx = RectF(e.box.left * out.width, e.box.top * out.height, e.box.right * out.width, e.box.bottom * out.height); val m = minOf(bx.width(), bx.height()) * .06f; bx.inset(m, m)
+            val sc = minOf(bx.width() / piece.width, bx.height() / piece.height); val dw = piece.width * sc; val dh = piece.height * sc
+            val d = RectF(bx.centerX() - dw / 2, bx.centerY() - dh / 2, bx.centerX() + dw / 2, bx.centerY() + dh / 2)
+            pp.isFilterBitmap = !e.sharp || sc < 1f // الرموز تتكبّر بلا تنعيم باش تقعد حادة
+            Canvas(ink).drawBitmap(piece, null, d, pp); piece.recycle()
+        }
+        val blend = Paint(); if (android.os.Build.VERSION.SDK_INT >= 29) blend.blendMode = android.graphics.BlendMode.MULTIPLY // الحبر يتضرب في لون الورقة
+        Canvas(out).drawBitmap(ink, 0f, 0f, blend); ink.recycle(); return out
     }
 
     /** يحدد المشاكل قبل المراجعة: كتابة مطبوعة داخل الخانة، أو نص طويل. */
@@ -348,7 +462,8 @@ object FillLoad {
             return@withContext Pages(name, List(minOf(n, 8)) { Tools.renderPage(u, it, LONG) }, null)
         }
         val f = File(c.cacheDir, "fill" + System.nanoTime()); checkNotNull(c.contentResolver.openInputStream(u)) { "ما قدرناش نفتح الصورة" }.use { i -> f.outputStream().use { i.copyTo(it) } }
-        try { Pages(name, listOf(checkNotNull(decode(f, LONG)) { "الصورة ما انفتحتش" }), null) } finally { f.delete() }
+        // صورة نموذج متصوّرة بالكاميرا العادية: نسوّوها كأنها ممسوحة قبل ما نكتبوا فيها
+        try { Pages(name, listOf(Engine.flatten(f, LONG) ?: checkNotNull(decode(f, LONG)) { "الصورة ما انفتحتش" }), null) } finally { f.delete() }
     }
 
     fun decode(f: File, px: Int): Bitmap? {
@@ -376,9 +491,11 @@ object FillState {
     var step by mutableStateOf(Step.PICK)
     var title by mutableStateOf("")
     val fields = mutableStateListOf<Field>()
+    val elements = mutableStateListOf<Element>()
+    var font = "sans"
     var warn by mutableStateOf(false)
     var job: kotlinx.coroutines.Job? = null
-    fun reset() { src = null; form = null; step = Step.PICK; title = ""; fields.clear(); warn = false }
+    fun reset() { src = null; form = null; step = Step.PICK; title = ""; fields.clear(); elements.clear(); font = "sans"; warn = false }
 }
 
 @Composable fun FillScreen() {
@@ -398,9 +515,9 @@ object FillState {
         FillState.step = Step.ASKING
         FillState.job = Engine.scope.launchSafe({ if (FillState.step == Step.ASKING) FillState.step = Step.PICK }) {
             val (t, fs) = FillAi.ask(FillPrefs.key, s, f)
-            if (fs.isEmpty()) error("ما لقيناش خانات فارغة في النموذج")
+            if (fs.isEmpty() && FillAi.elements.isEmpty()) error("ما لقيناش خانات فارغة في النموذج")
             withContext(Dispatchers.Default) { FillInk.check(c, f.pics, fs) }
-            FillState.title = t; FillState.fields.clear(); FillState.fields.addAll(fs); FillState.step = Step.REVIEW
+            FillState.title = t; FillState.fields.clear(); FillState.fields.addAll(fs); FillState.elements.clear(); FillState.elements.addAll(FillAi.elements); FillState.font = FillAi.font; FillState.step = Step.REVIEW
         }
     }
     fun start() {
@@ -516,7 +633,8 @@ object FillState {
     val form = FillState.form ?: return; val fs = FillState.fields
     var page by remember { mutableIntStateOf(0) }; var focus by remember { mutableStateOf<Field?>(null) }
     val list = rememberLazyListState()
-    val on = fs.count { it.on && it.value.isNotBlank() }; val empty = fs.count { it.value.isBlank() }; val bad = fs.count { it.problem != null }
+    val els = FillState.elements
+    val on = fs.count { it.on && it.value.isNotBlank() } + els.count { it.on }; val empty = fs.count { it.value.isBlank() }; val bad = fs.count { it.problem != null }
     Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), Arrangement.spacedBy(8.dp)) {
         Pill("$on تنكتب", Beam, Night); if (empty > 0) Pill("$empty فاضية", Raised, Mist); if (bad > 0) Pill("$bad تحتاج نظرة", Alarm.copy(alpha = .22f), Alarm)
     }
@@ -528,6 +646,10 @@ object FillState {
             Image(b.asImageBitmap(), "صفحة النموذج", Modifier.fillMaxSize().clip(RoundedCornerShape(4.dp)))
             val pulse by rememberInfiniteTransition(label = "p").animateFloat(.35f, 1f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "a")
             UiCanvas(Modifier.fillMaxSize()) {
+                els.filter { it.page == page }.forEach { e ->
+                    val tl = Offset(e.box.left * size.width, e.box.top * size.height); val sz = Size(e.box.width() * size.width, e.box.height() * size.height)
+                    val col = if (e.on) Color(0xFF9B7BFF) else Mist; drawRect(col.copy(alpha = .16f), tl, sz); drawRect(col, tl, sz, style = DStroke(1.6.dp.toPx()))
+                }
                 fs.filter { it.page == page }.forEach { f ->
                     val col = when { f.problem != null -> Alarm; !f.on || f.value.isBlank() -> Mist; else -> Color(0xFF1C9BE0) }
                     val tl = Offset(f.box.left * size.width, f.box.top * size.height); val sz = Size(f.box.width() * size.width, maxOf(f.box.height() * size.height, 3f))
@@ -541,6 +663,7 @@ object FillState {
         }
     }
     LazyColumn(Modifier.fillMaxWidth().weight(1.1f).padding(top = 10.dp), list, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        items(els) { e -> ElementRow(e) { page = e.page } }
         items(fs) { f -> FieldRow(f, f === focus, { focus = f; page = f.page }) { FillInk.recheck(c, form.pics, f) } }
     }
     Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
@@ -552,8 +675,8 @@ object FillState {
             FillState.step = Step.WRITING
             Engine.scope.launchSafe({ if (FillState.step == Step.WRITING) FillState.step = Step.REVIEW }) {
                 val d = withContext(Dispatchers.Default) {
-                    val files = form.pics.mapIndexed { i, b -> val o = FillInk.write(c, b, fs.filter { it.page == i }, FillPrefs.blue); File(c.cacheDir, "filled_$i.jpg").also { f -> f.outputStream().use { o.compress(Bitmap.CompressFormat.JPEG, 92, it) }; o.recycle() } }
-                    Store.create(Mode.RAW).also { it.title = Namer.clean(FillState.title).ifEmpty { form.name } + " - معبّأ"; it.autoTitle = false } to files
+                    val files = form.pics.mapIndexed { i, b -> val o = FillInk.write(c, b, fs.filter { it.page == i }, FillPrefs.blue, FillState.font, FillState.elements.filter { it.page == i }, FillState.src?.pics.orEmpty()); File(c.cacheDir, "filled_$i.jpg").also { f -> f.outputStream().use { o.compress(Bitmap.CompressFormat.JPEG, 92, it) }; o.recycle() } }
+                    Store.create(if (FillPrefs.blue) Mode.COLOR else Mode.GRAY).also { it.title = Namer.clean(FillState.title).ifEmpty { form.name } + " - معبّأ"; it.autoTitle = false } to files
                 }
                 Engine.importAll(d.first, d.second.map { Uri.fromFile(it) }, plain = true); d.second.forEach { it.delete() }
                 FillState.reset(); Nav.say("انكتب النموذج، والأصلي ما تغيّرش"); Nav.swap(Scr.Docu(d.first, false))
@@ -563,6 +686,21 @@ object FillState {
 }
 
 @Composable private fun Pill(t: String, bg: Color, fg: Color) = Text(t, Modifier.clip(CircleShape).background(bg).padding(horizontal = 12.dp, vertical = 5.dp), color = fg, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+
+/** عنصر منقول من المستند الأول (QR، صورة، جدول): معاينته وزر تشغيله. */
+@Composable private fun ElementRow(e: Element, select: () -> Unit) {
+    val src = FillState.src; val piece = remember(e) { src?.pics?.getOrNull(e.srcPage)?.let { runCatching { FillInk.cut(it, e) }.getOrNull() } }
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(if (e.on) Raised else Deep).border(1.4.dp, Color(0xFF9B7BFF).copy(alpha = if (e.on) .8f else .3f), RoundedCornerShape(18.dp)).press(onClick = select).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(52.dp).clip(RoundedCornerShape(10.dp)).background(Color.White), Alignment.Center) { piece?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize().padding(3.dp)) } }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text("${e.label} من المستند الأول", fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text("ينحط في مربعه في النموذج، صفحة ${e.page + 1}", color = Mist, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Spacer(Modifier.width(10.dp))
+        Box(Modifier.press { e.on = !e.on }.semantics { contentDescription = "انقل ${e.label}" }) { Switch(e.on) }
+    }
+}
 
 @Composable private fun FieldRow(f: Field, focused: Boolean, select: () -> Unit, changed: () -> Unit) {
     val border = when { f.problem != null -> Alarm; focused -> Beam; else -> Color.Transparent }

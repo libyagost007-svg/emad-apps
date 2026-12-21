@@ -200,6 +200,18 @@ object Engine {
         return recognize(b).also { b.recycle() }
     }
 
+    /** صورة فيها ورقة متصوّرة بزاوية: نرجّعوها مستوية ومقصوصة (بلا تنقية)، أو null لو ما فيهاش ورقة واضحة. */
+    fun flatten(f: File, long: Int): Bitmap? = runCatching {
+        val src = upright(f, maxOf(long, 2600)); val r = Native.detect(src)
+        if (r[8] <= .7f) { src.recycle(); return@runCatching null }
+        val w = src.width.toFloat(); val h = src.height.toFloat(); val q = r.copyOf(8)
+        // الورقة مالية الصورة تقريبا (سكان جاهز): ما نلمسوهاش
+        var area = 0f; for (i in 0..3) { val j = (i + 1) % 4; area += q[i * 2] * q[j * 2 + 1] - q[j * 2] * q[i * 2 + 1] }
+        if (kotlin.math.abs(area) / 2 > w * h * .93f) { src.recycle(); return@runCatching null }
+        val px = Native.tighten(src, q); val s = Native.outSize(px, src.width, src.height, long, false)
+        Bitmap.createBitmap(s[0], s[1], Bitmap.Config.ARGB_8888).also { o -> if (!Native.render(src, px, o, Mode.RAW.native, true, null)) { o.recycle(); src.recycle(); return@runCatching null } }.also { src.recycle() }
+    }.getOrNull()
+
     private class Line(val text: String, val conf: Float, val top: Int, val height: Int)
     private var tess: TessBaseAPI? = null
 
