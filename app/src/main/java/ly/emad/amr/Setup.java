@@ -281,6 +281,12 @@ public class Setup extends Activity {
         EditText label = field(Prefs.label(this), false);
         label.addTextChangedListener(new After(s -> { Prefs.of(this).edit().putString(Prefs.LABEL, s).apply(); refreshShortcut(this); }));
         c.addView(label);
+        c.addView(sub("مكان الحركة فوق الأيقونة"));
+        String last = Prefs.of(this).getString("lastPlace", null);
+        c.addView(Ui.text(this, last == null ? "اضغط الأيقونة مرة باش نعرف مكانها." : "آخر مرة: " + last, 12, Ui.reg, Ui.DIM));
+        c.addView(slider("زحزحة يمين/يسار", Prefs.of(this).getInt(Prefs.NUDGE_X, 0), -40, 40, v -> Prefs.of(this).edit().putInt(Prefs.NUDGE_X, v).apply(), " dp"));
+        c.addView(slider("زحزحة فوق/تحت", Prefs.of(this).getInt(Prefs.NUDGE_Y, 0), -40, 40, v -> Prefs.of(this).edit().putInt(Prefs.NUDGE_Y, v).apply(), " dp"));
+        c.addView(slider("حجم الحركة", Prefs.of(this).getInt(Prefs.NUDGE_SIZE, 100), 60, 160, v -> Prefs.of(this).edit().putInt(Prefs.NUDGE_SIZE, v).apply(), "%"));
         TextView note = Ui.text(this, "بعض واجهات سامسونج تحط إطار للأيقونات. لو ظهر إطار: الإعدادات ← الشاشة الرئيسية ← «إطارات الأيقونات» ← بدون.", 12, Ui.reg, Ui.DIM);
         c.addView(note, Ui.margins(this, -1, -2, 0, 10, 0, 0));
     }

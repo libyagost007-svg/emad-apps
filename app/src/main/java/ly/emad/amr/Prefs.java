@@ -26,7 +26,8 @@ final class Prefs {
 
     // ----- شكل الأيقونة
     static final String SHAPE = "shape", SYMBOL = "symbol", BG = "bgColor", FG = "fgColor", RING = "ringColor",
-            BG_ALPHA = "bgAlpha", FG_ALPHA = "fgAlpha", LABEL = "label", SIZE = "symSize", BORDER = "border";
+            BG_ALPHA = "bgAlpha", FG_ALPHA = "fgAlpha", LABEL = "label", SIZE = "symSize", BORDER = "border",
+            NUDGE_X = "nudgeX", NUDGE_Y = "nudgeY", NUDGE_SIZE = "nudgeSize";
 
     static boolean on(Context c, String key) {
         boolean def = !key.equals(OFFLINE);

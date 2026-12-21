@@ -124,9 +124,24 @@ public class Tap extends Activity {
         Rect screen = getWindowManager().getCurrentWindowMetrics().getBounds();
         int dp = Ui.dp(this, 1);
         Rect icon = src != null && !src.isEmpty() ? new Rect(src) : null;
+        placedBy = icon != null ? "الشاشة الرئيسية" : null;
         // أيقونة برا الشاشة (أو مقاس غريب): نرجع للمكان الاحتياطي
         if (icon != null && (!screen.contains(icon) || icon.width() > screen.width() / 2 || icon.height() > screen.height() / 3)) icon = null;
+        // سامسونج ما تبعتش مكان الأيقونة مع الاختصارات: نلقوها بخدمة إمكانية الوصول
+        if (icon == null && Acc.me != null) {
+            Rect found = null;
+            try { found = Acc.me.findIcon(Prefs.label(this)); } catch (RuntimeException ignored) { }
+            if (found != null && screen.contains(found) && found.width() < screen.width() / 2) { icon = found; placedBy = "إمكانية الوصول"; }
+        }
+        if (icon != null) {
+            // ضبط يدوي من الإعدادات (لو الحركة مزحزحة شوية)
+            int dx = Prefs.of(this).getInt(Prefs.NUDGE_X, 0) * dp, dy = Prefs.of(this).getInt(Prefs.NUDGE_Y, 0) * dp;
+            float k = Prefs.of(this).getInt(Prefs.NUDGE_SIZE, 100) / 100f;
+            int cx = icon.centerX() + dx, cy = icon.centerY() + dy, half = Math.round(icon.width() * k / 2f);
+            icon = new Rect(cx - half, cy - half, cx + half, cy + half);
+        }
         if (icon == null) {
+            placedBy = "المكان الاحتياطي";
             int s = 64 * dp;
             int y = Math.max(screen.top + s, Math.min(screen.bottom - 230 * dp, (int) (screen.height() * 0.62f)));
             icon = new Rect(screen.centerX() - s / 2, y, screen.centerX() + s / 2, y + s);
@@ -144,6 +159,7 @@ public class Tap extends Activity {
         bottom = Math.min(screen.bottom, bottom);
         if (bottom - top < ih * 2) { top = Math.max(screen.top, icon.top - ih / 2); bottom = Math.min(screen.bottom, icon.bottom + ih / 2); }
         windowRect.set(left, top, left + w, bottom);
+        Prefs.of(this).edit().putString("lastPlace", placedBy + " · " + icon.left + "," + icon.top + " · " + icon.width() + "×" + icon.height()).apply();
         iconInWindow.set(icon.left - left, icon.top - top, icon.right - left, icon.bottom - top);
 
         Window win = getWindow();
@@ -164,6 +180,8 @@ public class Tap extends Activity {
     }
 
     private boolean bubbleBelow = true;
+    String placedBy;
+    private final Runnable outsideCancel = () -> cancel("ألغيت الأمر");
 
     private void build() {
         FrameLayout root = new FrameLayout(this);
@@ -207,7 +225,11 @@ public class Tap extends Activity {
 
     private void outside() {
         if (!Prefs.on(this, Prefs.CANCEL_OUTSIDE)) return;
-        if (phase == Phase.LISTEN || phase == Phase.ASK || phase == Phase.CONFIRM) cancel("ألغيت الأمر");
+        // نستنى شوية: لو اللمسة كانت على الأيقونة الحقيقية، الشاشة الرئيسية تبعتلنا الضغطة وننفّذ بدل ما نلغي
+        if (phase == Phase.LISTEN || phase == Phase.ASK || phase == Phase.CONFIRM) {
+            h.removeCallbacks(outsideCancel);
+            h.postDelayed(outsideCancel, 550);
+        }
     }
 
     @SuppressWarnings("deprecation")
@@ -219,6 +241,7 @@ public class Tap extends Activity {
 
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        h.removeCallbacks(outsideCancel);
         if (phase == Phase.END || intent.hasExtra(EXTRA_TEXT) || intent.hasExtra(EXTRA_JOB)) {
             // الأمر اللي قبل كمل وهو يقفل: نبدأ من جديد بدل ما تضيع ضغطتك
             setIntent(intent);
@@ -232,6 +255,7 @@ public class Tap extends Activity {
 
     /** الضغطة التانية على الأيقونة. */
     void iconTapped() {
+        h.removeCallbacks(outsideCancel);
         switch (phase) {
             case LISTEN: {
                 String said = (heard + " " + partial).trim();

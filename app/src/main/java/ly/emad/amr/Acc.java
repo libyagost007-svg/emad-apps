@@ -245,6 +245,77 @@ public class Acc extends AccessibilityService {
 
     static boolean pillShowing() { return me != null && me.pill != null; }
 
+    // ------------------------------------------------ مكان الأيقونة في الشاشة الرئيسية
+
+    /** للاختبار: شاشة رئيسية شبيهة. */
+    static volatile String homeOverride;
+
+    String homePackage() {
+        if (homeOverride != null) return homeOverride;
+        try {
+            android.content.pm.ResolveInfo r = getPackageManager().resolveActivity(
+                    new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), android.content.pm.PackageManager.MATCH_DEFAULT_ONLY);
+            if (r != null && r.activityInfo != null) return r.activityInfo.packageName;
+        } catch (RuntimeException ignored) { }
+        return "com.sec.android.app.launcher";
+    }
+
+    /**
+     * يلقى أيقونة «أمر» في الشاشة الرئيسية بنفس الطريقة اللي يقرا بيها TalkBack الأيقونات،
+     * ويرجع مربع الصورة نفسها (بدون الاسم اللي تحتها). null لو ما لقاهاش.
+     */
+    android.graphics.Rect findIcon(String label) {
+        String want = Cmd.norm(label);
+        String home = homePackage();
+        AccessibilityNodeInfo best = null;
+        for (AccessibilityNodeInfo n : all(home)) {
+            if (!n.isVisibleToUser()) continue;
+            String l = Cmd.norm(label(n));
+            if (l.isEmpty()) continue;
+            boolean hit = l.equals(want) || l.startsWith(want + " ") || l.endsWith(" " + want) || l.equals(want + " " + want);
+            if (!hit) continue;
+            android.graphics.Rect r = new android.graphics.Rect();
+            n.getBoundsInScreen(r);
+            if (r.width() <= 0 || r.height() <= 0) continue;
+            if (best == null) best = n;
+            else {
+                android.graphics.Rect b = new android.graphics.Rect();
+                best.getBoundsInScreen(b);
+                if (r.width() * r.height() < b.width() * b.height()) best = n; // الأصغر = الأيقونة نفسها مش الصفحة
+            }
+        }
+        if (best == null) return null;
+        android.graphics.Rect b = new android.graphics.Rect();
+        best.getBoundsInScreen(b);
+        // لو فيه عنصر داخلي مربع (صورة الأيقونة) ناخذه بالضبط
+        android.graphics.Rect sq = null;
+        List<AccessibilityNodeInfo> kids = new ArrayList<>();
+        walk(best, kids, 0);
+        for (AccessibilityNodeInfo k : kids) {
+            if (k == best) continue;
+            android.graphics.Rect r = new android.graphics.Rect();
+            k.getBoundsInScreen(r);
+            float ratio = r.height() == 0 ? 0 : r.width() / (float) r.height();
+            if (ratio > 0.8f && ratio < 1.25f && r.width() > b.width() * 0.4f && (sq == null || r.width() > sq.width())) sq = r;
+        }
+        if (sq != null) return sq;
+        return iconFromCell(b);
+    }
+
+    /** خلية الأيقونة (صورة + اسم تحتها) → مربع الصورة. */
+    static android.graphics.Rect iconFromCell(android.graphics.Rect b) {
+        int bw = b.width(), bh = b.height();
+        if (bh <= bw * 1.1f) {
+            // الخلية تقريباً مربعة: الصورة تاخذ أغلبها
+            int s = (int) (Math.min(bw, bh) * 0.82f);
+            return new android.graphics.Rect(b.centerX() - s / 2, b.centerY() - s / 2, b.centerX() + s / 2, b.centerY() + s / 2);
+        }
+        int s = (int) Math.min(bw * 0.74f, bh * 0.62f);
+        int label = (int) (bh * 0.24f);
+        int top = b.top + Math.max(0, (bh - label - s) / 2);
+        return new android.graphics.Rect(b.centerX() - s / 2, top, b.centerX() + s / 2, top + s);
+    }
+
     // ------------------------------------------------ متفرقات
 
     boolean global(int action) { return performGlobalAction(action); }

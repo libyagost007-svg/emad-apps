@@ -101,6 +101,7 @@ public class DeviceTest {
         Prefs.of(ctx).edit().clear().putBoolean("setupSeen", true).putBoolean(Prefs.SOUNDS, false)
                 .putBoolean(Prefs.SPEAK_RESULTS, false).putBoolean(Prefs.GO_HOME, false).apply();
         Tap.fakeHeard.clear();
+        Acc.homeOverride = null;
         Tap.lastResult = null;
         Tap.lastOk = false;
         if (Tap.live != null) { Tap t = Tap.live; ins.runOnMainSync(t::finish); waitFor(() -> Tap.live == null, 3000); }
@@ -457,6 +458,45 @@ public class DeviceTest {
         assertTrue(lp.width > 0 && lp.width < screen().width());
         assertNull("ما لازمش يكون فيه شاشة الإعدادات", findSetup());
         ins.runOnMainSync(t::finish);
+    }
+
+    @Test public void t20_findsIconWhenLauncherSendsNoBounds() {
+        assertTrue("خدمة إمكانية الوصول", waitFor(() -> Acc.me != null, 15000));
+        Acc.homeOverride = PKG;
+        FakeHome.icon = null;
+        ctx.startActivity(new Intent().setClassName(PKG, PKG + ".FakeHome").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        assertTrue(waitFor(() -> FakeHome.icon != null && FakeHome.icon.isShown(), 8000));
+        SystemClock.sleep(800);
+        int[] loc = new int[2];
+        int[] size = new int[2];
+        ins.runOnMainSync(() -> { FakeHome.icon.getLocationOnScreen(loc); size[0] = FakeHome.icon.getWidth(); size[1] = FakeHome.icon.getHeight(); });
+        // مثل سامسونج: الضغطة توصل بدون مكان الأيقونة
+        ctx.startActivity(new Intent(ctx, Tap.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        assertTrue(waitFor(() -> Tap.live != null && Tap.live.phase() == Tap.Phase.LISTEN, 8000));
+        Tap t = Tap.live;
+        assertEquals("إمكانية الوصول", t.placedBy);
+        float density = ctx.getResources().getDisplayMetrics().density;
+        int[] w = new int[2];
+        ins.runOnMainSync(() -> t.orb().getLocationOnScreen(w));
+        float cx = w[0] + t.iconInWindow.centerX(), cy = w[1] + t.iconInWindow.centerY();
+        float iconCx = loc[0] + size[0] / 2f, iconCy = loc[1] + 8 * density + 28 * density; // مركز الصورة (فوق الاسم)
+        assertEquals("مركز الحركة أفقياً", iconCx, cx, 6 * density);
+        assertEquals("مركز الحركة عمودياً", iconCy, cy, 14 * density);
+        ins.runOnMainSync(t::finish);
+        Acc.homeOverride = null;
+    }
+
+    @Test public void t21_tapOnRealIconOutsideWindowExecutes() {
+        Rect scr = screen();
+        Tap t = launchAt(icon(0.5f, 0.62f));
+        Tap.fakeHeard.add("الساعة كم");
+        SystemClock.sleep(900);
+        // لمسة برا نافذتنا، والشاشة الرئيسية تعيد فتح الاختصار (هكي تجي الضغطة على الأيقونة الحقيقية)
+        tapScreen(scr.width() / 2f, Math.min(scr.height() * 0.3f, t.windowRect.top - 120));
+        ctx.startActivity(new Intent(ctx, Tap.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        finished(10000);
+        assertTrue(Tap.lastResult, Tap.lastOk);
+        assertTrue(Tap.lastResult, Tap.lastResult.startsWith("الساعة"));
     }
 
     static Setup findSetup() {

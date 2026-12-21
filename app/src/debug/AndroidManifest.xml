@@ -3,5 +3,6 @@
     <application>
         <!-- للاختبار فقط: شاشة محادثة شبيهة بواتساب (خانة كتابة + زر إرسال) -->
         <activity android:name=".FakeChat" android:exported="false" android:taskAffinity="ly.emad.amr.fake" android:theme="@style/App"/>
+        <activity android:name=".FakeHome" android:exported="false" android:taskAffinity="ly.emad.amr.home" android:theme="@style/App"/>
     </application>
 </manifest>
