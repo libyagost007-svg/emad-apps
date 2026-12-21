@@ -291,7 +291,7 @@ Return the facts in reading order.
             t0 = System.currentTimeMillis()
             try {
                 var think = true; var r: Pair<Int, String>
-                while (true) { r = post(m, key, body(m, JSONArray().put(JSONObject().put("text", "Reply with the single word OK")), false, think), 30); if (r.first == 400 && think && r.second.contains("thinking", true)) { think = false; continue }; break }
+                while (true) { r = post(m, key, body(m, JSONArray().put(JSONObject().put("text", "Reply with the single word OK")), null, think, "minimal"), 30); if (r.first == 400 && think && r.second.contains("thinking", true)) { think = false; continue }; break }
                 val dt = System.currentTimeMillis() - t0
                 if (r.first == 200) { each(Check(m, "شغال · ${sec(t0)}", true)); if (best == null) best = m to dt } else each(Check(m, why(r.first, r.second) + " (كود ${r.first})", false))
             } catch (e: java.util.concurrent.CancellationException) { throw e } catch (e: Throwable) { each(Check(m, e.message ?: "فشل", false)) }
