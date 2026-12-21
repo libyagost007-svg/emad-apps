@@ -1,16 +1,15 @@
 name: Publish tested Amr APK
 on:
-  workflow_dispatch:
-    inputs:
-      run_id: { description: "رقم التشغيل اللي اجتاز كل الاختبارات", required: true }
+  push: { branches: [amr-publish] }
 permissions: { contents: write, actions: read }
 jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - run: echo "RUN_ID=$(cat .publish-run-id)" >> "$GITHUB_ENV"
       - uses: actions/download-artifact@v4
-        with: { name: apk, path: out, run-id: "${{ inputs.run_id }}", github-token: "${{ github.token }}" }
+        with: { name: apk, path: out, run-id: "${{ env.RUN_ID }}", github-token: "${{ github.token }}" }
       - name: Publish release (نفس الملف اللي اجتاز الاختبارات بالضبط)
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
