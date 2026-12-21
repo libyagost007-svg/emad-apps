@@ -146,6 +146,10 @@ public class Tap extends Activity {
         // أيقونة برا الشاشة (أو مقاس غريب): نرجع للمكان الاحتياطي
         if (icon != null && (!screen.contains(icon) || icon.width() > screen.width() / 2 || icon.height() > screen.height() / 3)) icon = null;
         // سامسونج ما تبعتش مكان الأيقونة مع الاختصارات: نلقوها بخدمة إمكانية الوصول
+        if (icon == null && Acc.me != null && !Prefs.of(this).getBoolean("dbgNoFind", false)) {
+            Rect clicked = Acc.recentIconClick();
+            if (clicked != null && screen.contains(clicked)) { icon = clicked; placedBy = "إمكانية الوصول"; }
+        }
         if (icon == null) {
             Rect found = findIconNow(screen);
             if (found != null) { icon = found; placedBy = "إمكانية الوصول"; }

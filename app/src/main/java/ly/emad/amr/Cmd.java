@@ -419,6 +419,14 @@ final class Cmd {
         return s.trim();
     }
 
+    /** الاسم بدون حرف الجر مطابق، والكلمة بالحرف مطابقة بس بالتقريب («بعبد» ≈ «عبد»). */
+    private static boolean exactName(Names names, List<String> stripped, int i, List<String> raw) {
+        if (names == NO_NAMES) return false;
+        int a = names.match(stripped, i), b = names.match(raw, i);
+        return a > 0 && a >= b && raw.get(i).length() > stripped.get(i).length()
+                && (raw.get(i).startsWith("ب") || raw.get(i).startsWith("ل")) && Match.skeleton(raw.get(i)).equals(Match.skeleton(stripped.get(i)));
+    }
+
     /** آخر حرف جر انشال من أول الاسم («ل»، «لل»، «ب»…) في آخر نداء لـ nameAtPrefixed. */
     static String lastPrefix = "";
 
@@ -445,10 +453,23 @@ final class Cmd {
     static int nameAtPrefixed(List<String> nw, int i, Names names) {
         lastPrefix = "";
         if (i >= nw.size()) return 0;
-        int k = names.match(nw, i);
-        if (k > 0) return k;
         String w = nw.get(i);
         String[] prefixes = {"لـ", "لل", "ل", "ب", "ع", "علي"};
+        // «بعبد العظيم» / «لخالد»: حرف الجر الملتصق أول (لو بدونه فيه اسم مطابق)
+        for (String p : prefixes) {
+            if (w.startsWith(p) && w.length() > p.length() + 1) {
+                List<String> tmp = new ArrayList<>(nw);
+                String rest = w.substring(p.length());
+                if (p.equals("لل")) rest = "ال" + rest;
+                tmp.set(i, rest);
+                if (names != NO_NAMES && names.match(tmp, i) > 0 && names.match(nw, i) == 0 || exactName(names, tmp, i, nw)) {
+                    lastPrefix = p;
+                    return names.match(tmp, i);
+                }
+            }
+        }
+        int k = names.match(nw, i);
+        if (k > 0) return k;
         for (String p : prefixes) {
             if (w.startsWith(p) && w.length() > p.length() + 1) {
                 List<String> tmp = new ArrayList<>(nw);

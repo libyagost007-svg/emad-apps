@@ -29,6 +29,15 @@ public class MatchTest {
         assertEquals(0, Match.words(Cmd.words(Cmd.norm("نتأخر شوية")), 0, contacts));
     }
 
+    @Test public void prefixedArabicNameStripped() {
+        List<String> contacts = Arrays.asList("عبد العظيم", "بلال", "بشير");
+        Cmd.Names n = (w, f) -> Match.words(w, f, contacts);
+        assertEquals("عبد العظيم", Cmd.parse("اتصل بعبد العظيم", n, 0).get(0).who);
+        assertEquals("عبد العظيم", Cmd.parse("ابعت لعبد العظيم وصلت", n, 0).get(0).who);
+        assertEquals("بلال", Cmd.parse("دق على بلال", n, 0).get(0).who);
+        assertEquals("بشير", Cmd.parse("كلم بشير", n, 0).get(0).who);
+    }
+
     @Test public void parserUsesContactsInEnglish() {
         List<String> contacts = Arrays.asList("Khaled Alsharif", "Mama");
         Cmd c = Cmd.parse("ابعت لخالد على الواتس إني نتأخر", (n, f) -> Match.words(n, f, contacts), System.currentTimeMillis()).get(0);

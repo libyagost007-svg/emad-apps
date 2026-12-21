@@ -36,7 +36,32 @@ public class Acc extends AccessibilityService {
 
     @Override public void onDestroy() { if (me == this) me = null; hidePill(); super.onDestroy(); }
 
-    @Override public void onAccessibilityEvent(AccessibilityEvent event) { }
+    /** آخر ضغطة على أيقونة «أمر» في الشاشة الرئيسية: مكانها بالضبط، قبل ما تظهر نافذتنا. */
+    static volatile android.graphics.Rect lastIconClick;
+    static volatile long lastIconClickAt;
+
+    @Override public void onAccessibilityEvent(AccessibilityEvent event) {
+        if (event == null || event.getEventType() != AccessibilityEvent.TYPE_VIEW_CLICKED) return;
+        CharSequence pkg = event.getPackageName();
+        if (pkg == null || !pkg.toString().equals(homePackage())) return;
+        StringBuilder t = new StringBuilder();
+        for (CharSequence x : event.getText()) t.append(x).append(' ');
+        if (event.getContentDescription() != null) t.append(event.getContentDescription());
+        String want = Cmd.norm(Prefs.label(this)), got = Cmd.norm(t.toString());
+        if (!(got.equals(want) || got.startsWith(want + " ") || got.endsWith(" " + want))) return;
+        AccessibilityNodeInfo src = event.getSource();
+        if (src == null) return;
+        android.graphics.Rect r = new android.graphics.Rect();
+        src.getBoundsInScreen(r);
+        if (r.isEmpty()) return;
+        lastIconClick = iconFromCell(r);
+        lastIconClickAt = SystemClock.uptimeMillis();
+    }
+
+    /** مكان آخر ضغطة على الأيقونة لو كانت توا (أقل من ثانيتين). */
+    static android.graphics.Rect recentIconClick() {
+        return lastIconClick != null && SystemClock.uptimeMillis() - lastIconClickAt < 2000 ? new android.graphics.Rect(lastIconClick) : null;
+    }
 
     @Override public void onInterrupt() { }
 

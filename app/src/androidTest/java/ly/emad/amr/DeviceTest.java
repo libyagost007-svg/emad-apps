@@ -579,6 +579,7 @@ public class DeviceTest {
         String trail = Tap.lastTrail;
         assertTrue("ما نفّذش (" + placed + "): " + Tap.lastResult + "\n" + trail, Tap.lastOk);
         assertTrue("المكالمة ما طلعتش (" + placed + ")\n" + trail, waitFor(DeviceTest::inCall, 10000));
+        assertTrue("الاسم في التنفيذ: " + Tap.lastResult, Tap.lastResult.contains("عبد العظيم") && !Tap.lastResult.contains("بعبد"));
         sh("input keyevent KEYCODE_ENDCALL");
         waitFor(() -> !inCall(), 8000);
         SystemClock.sleep(1200);
