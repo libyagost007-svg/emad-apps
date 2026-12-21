@@ -647,6 +647,27 @@ public class DeviceTest {
         android.util.Log.i("AmrTest", "مكان 1=" + p1 + " 2=" + p2 + " 3=" + p3);
     }
 
+    @Test public void t24_micTestAndSpeechSettings() {
+        Tap.fakeHeard.add("اتصل بعبد العظيم");
+        ctx.startActivity(new Intent(ctx, Tap.class).putExtra(Tap.EXTRA_MICTEST, true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        finished(20000);
+        assertTrue(Tap.lastResult, Tap.lastOk);
+        assertEquals("سمعت: «اتصل بعبد العظيم»", Tap.lastResult);
+        // تجربة الميكروفون ما تنفّذش الأمر
+        assertFalse(inCall());
+        // الإعدادات فيها قسم التعرّف
+        ctx.startActivity(new Intent(ctx, Setup.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        assertTrue(waitFor(() -> findSetup() != null, 8000));
+        List<String> texts = new ArrayList<>();
+        Setup st = findSetup();
+        ins.runOnMainSync(() -> collect(st.getWindow().getDecorView(), texts));
+        String all = String.join("|", texts);
+        for (String must : new String[]{"التعرّف على كلامك", "جرّب الميكروفون", "طريقة الاستماع", "محرك التعرّف", "نافذة قوقل"})
+            assertTrue("ناقص: " + must, all.contains(must));
+        assertTrue(Setup.report(ctx).contains("المحرك:"));
+        ins.runOnMainSync(st::finish);
+    }
+
     static Setup findSetup() {
         AtomicReference<Setup> s = new AtomicReference<>();
         ins.runOnMainSync(() -> {

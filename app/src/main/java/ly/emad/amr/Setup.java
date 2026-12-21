@@ -75,6 +75,7 @@ public class Setup extends Activity {
         iconCard();
         extrasCard();
         confirmCard();
+        speechCard();
         linesCard();
         nicksCard();
         tryCard();
@@ -441,7 +442,29 @@ public class Setup extends Activity {
         int auto = People.subFor(this, null);
         for (SubscriptionInfo s : lines) if (s.getSubscriptionId() == auto)
             c.addView(Ui.text(this, "توا: " + People.lineName(s), 12, Ui.med, Ui.GOLD), Ui.margins(this, -2, -2, 0, 6, 0, 0));
-        c.addView(sub("لغة التعرّف على الكلام"));
+    }
+
+    private void speechCard() {
+        LinearLayout c = card("التعرّف على كلامك", "لو «أمر» ما يسمعكش، جرّب الميكروفون هنا، وبدّل المحرك أو الطريقة.");
+        TextView test = Ui.button(this, "جرّب الميكروفون (تكلم 5 ثواني)", Ui.GOLD, Ui.INK, 0);
+        test.setOnClickListener(v -> startActivity(new Intent(this, Tap.class).putExtra(Tap.EXTRA_MICTEST, true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)));
+        c.addView(test, Ui.margins(this, -1, -2, 0, 6, 0, 4));
+        c.addView(sub("طريقة الاستماع"));
+        boolean google = "google".equals(Prefs.of(this).getString("listenMode", "silent"));
+        c.addView(chips(new String[]{"صامتة فوق الأيقونة (ضغطتين)", "نافذة قوقل (ضغطة وحدة)"}, google ? 1 : 0,
+                i -> Prefs.of(this).edit().putString("listenMode", i == 1 ? "google" : "silent").apply()));
+        c.addView(sub("محرك التعرّف"));
+        List<android.content.ComponentName> eng = Ears.engines(this);
+        List<String> names = new ArrayList<>();
+        List<String> keys = new ArrayList<>();
+        names.add("تلقائي (قوقل لو موجود)"); keys.add("");
+        names.add("افتراضي الجهاز"); keys.add("system");
+        for (android.content.ComponentName cn : eng) { names.add(Ears.name(this, cn)); keys.add(cn.flattenToString()); }
+        int sel = Math.max(0, keys.indexOf(Prefs.of(this).getString("engine", "")));
+        c.addView(chips(names.toArray(new String[0]), sel, i -> Prefs.of(this).edit().putString("engine", keys.get(i)).apply()));
+        c.addView(Ui.text(this, "المستعمل توّا: " + Ears.name(this, Ears.pick(this)) + " · المحركات في الجهاز: " + eng.size(), 12, Ui.reg, Ui.DIM),
+                Ui.margins(this, -2, -2, 0, 6, 0, 0));
+        c.addView(sub("لغة التعرّف"));
         String[] langs = {"ar-LY", "ar-EG", "ar-SA", "ar"};
         String[] langNames = {"ليبي", "مصري", "سعودي", "عربي عام"};
         int li = 0;
@@ -532,6 +555,8 @@ public class Setup extends Activity {
                 .append(" · أندرويد ").append(Build.VERSION.RELEASE).append('\n');
         b.append("إمكانية الوصول: ").append(Prefs.accessibilityOn(c) ? "مفعّلة" : "مطفية").append(Acc.me != null ? " (متصلة)" : " (مش متصلة)")
                 .append(" · قارئ الإشعارات: ").append(Prefs.listenerOn(c) ? "مفعّل" : "مطفي").append('\n');
+        b.append("المحرك: ").append(Ears.name(c, Ears.pick(c))).append(" · افتراضي الجهاز: ").append(Ears.systemDefault(c))
+                .append(" · المحركات: ").append(Ears.engines(c).size()).append(" · الطريقة: ").append(Prefs.of(c).getString("listenMode", "silent")).append('\n');
         b.append("التعرّف على الكلام: ").append(android.speech.SpeechRecognizer.isRecognitionAvailable(c) ? "موجود" : "مش موجود")
                 .append(" · اللغة ").append(Prefs.lang(c)).append(" · بدون نت: ").append(Prefs.on(c, Prefs.OFFLINE) ? "نعم" : "لا").append('\n');
         StringBuilder miss = new StringBuilder();
