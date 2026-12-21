@@ -116,7 +116,7 @@ object FillAi {
     const val HOST = "generativelanguage.googleapis.com"
 
     /** IPv4 أول: لو طريق IPv6 في الشبكة عاطل ما يتعلقش الطلب. */
-    private val v4first = okhttp3.Dns { h -> okhttp3.Dns.SYSTEM.lookup(h).sortedBy { if (it is java.net.Inet4Address) 0 else 1 } }
+    private val v4first = object : okhttp3.Dns { override fun lookup(hostname: String): List<java.net.InetAddress> = okhttp3.Dns.SYSTEM.lookup(hostname).sortedBy { if (it is java.net.Inet4Address) 0 else 1 } }
     private val http: okhttp3.OkHttpClient by lazy {
         okhttp3.OkHttpClient.Builder().dns(v4first).connectTimeout(15, java.util.concurrent.TimeUnit.SECONDS).writeTimeout(60, java.util.concurrent.TimeUnit.SECONDS).retryOnConnectionFailure(true).build()
     }
