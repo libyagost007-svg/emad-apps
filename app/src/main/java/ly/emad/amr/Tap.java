@@ -57,6 +57,26 @@ public class Tap extends Activity {
     private boolean anyPartial;
     /** بعد الضغطة الثانية: نستنو المحرك يكمّل الجملة (آخر كلمة) بدل ما نقطعوه. */
     private boolean awaitingFinal;
+    /** آخر مرة تغيّر فيها الكلام اللي سمعناه، وهل آخر حاجة كانت نتيجة نهائية من المحرك. */
+    private long lastTextAt; private boolean finalGot, openLast; private String lastSeenText = "";
+    private void textChanged(boolean isFinal) {
+        String now = (heard + " " + partial).trim();
+        if (!now.equals(lastSeenText) || isFinal) { lastSeenText = now; lastTextAt = SystemClock.uptimeMillis(); }
+        finalGot = isFinal;
+    }
+    /** الكلام اللي سمعناه أمر مفهوم؟ (عشان ننفذو بمجرد ما تكمل كلامك) */
+    private boolean looksComplete(String said) {
+        try {
+            List<Cmd> l = Cmd.parse(said, People.matcher(this), System.currentTimeMillis());
+            if (l.isEmpty()) return false;
+            for (Cmd c : l) if (c.type == Cmd.Type.UNKNOWN) return false;
+            Cmd last = l.get(l.size() - 1);
+            if (last.type == Cmd.Type.CALL && (last.who == null || last.who.isEmpty())) return false;
+            if (last.type == Cmd.Type.OPEN && (last.app == null || last.app.isEmpty())) return false;
+            openLast = last.type == Cmd.Type.OPEN;
+            return true;
+        } catch (RuntimeException e) { return false; }
+    }
     private final Runnable finalTimeout = () -> { if (awaitingFinal) { tr("المحرك ما رجّعش الجملة في وقتها — نعتمد اللي عندنا"); finishAwait(); } };
     private float maxRms = -10f;
     private String lastPartialLogged = "";
@@ -118,7 +138,7 @@ public class Tap extends Activity {
         trail.setLength(0); t0 = SystemClock.uptimeMillis(); logged = false;
         tr("بداية · مكان من الشاشة الرئيسية: " + (in.getSourceBounds() == null ? "لا" : in.getSourceBounds().toShortString())
                 + " · إمكانية الوصول: " + (Acc.me != null ? "شغالة" : "مطفية"));
-        heard.setLength(0); partial = ""; queue.clear(); qi = 0; results.clear(); anyFail = false;
+        heard.setLength(0); partial = ""; lastSeenText = ""; lastTextAt = SystemClock.uptimeMillis(); finalGot = false; queue.clear(); qi = 0; results.clear(); anyFail = false;
         once = false; onceCb = null; job = null; confirmTries = 0; googleOpen = false; googleBroken = false; answerCb = null;
         langIdx = 0; quietErrors = 0; errorCount = 0; maxRms = -10f; lastPartialLogged = ""; bestPartial = "";
         engineIdx = 0; clientErrors = 0; anyPartial = false; awaitingFinal = false;
@@ -458,7 +478,7 @@ public class Tap extends Activity {
                     tr("الضغطة الثانية — نستنو المحرك يكمّل الجملة");
                     show(soFar.isEmpty() ? "لحظة…" : soFar);
                     if (sr != null) try { sr.stopListening(); } catch (RuntimeException ignored) { }
-                    h.postDelayed(finalTimeout, soFar.isEmpty() ? 2500 : 1300);
+                    h.postDelayed(finalTimeout, soFar.isEmpty() ? 2000 : 800);
                     return;
                 }
                 finishAwait();
@@ -536,6 +556,16 @@ public class Tap extends Activity {
                 return;
             }
             if (micTest && phase == Phase.LISTEN && now - t0 > 9000) { iconTapped(); return; }
+            if (phase == Phase.LISTEN && !micTest && !once && !awaitingFinal && Prefs.on(Tap.this, Prefs.AUTO_RUN)) {
+                String said = (heard + " " + (partial.isEmpty() ? bestPartial : partial)).trim();
+                long quiet = now - lastTextAt;
+                if (!said.isEmpty() && quiet > (finalGot ? 800 : 1400) && looksComplete(said)
+                        && (!openLast || quiet > 2000)) { // «افتح واتساب…» ممكن يكملها «واتصل بفلان»
+                    tr("كمّلت كلامك (" + quiet + " ملي ثانية بدون كلام جديد) — ننفذ على طول");
+                    finishAwait();
+                    return;
+                }
+            }
             if (once && onceCb != null && now > onceDeadline) {
                 // المهلة خلصت: لو المحرك طلّع كلام جزئي نعتمده بدل «ما جاوبتش»
                 String got = (partial.isEmpty() ? bestPartial : partial).trim();
@@ -544,12 +574,13 @@ public class Tap extends Activity {
                 partial = ""; bestPartial = "";
                 cb.heard(got.isEmpty() ? null : got);
             }
-            h.postDelayed(this, 400);
+            h.postDelayed(this, 200);
         }
     };
 
     private void listen() {
         if (isFinishing() || phase == Phase.RUN || phase == Phase.END) return;
+        if (awaitingFinal) return; // الضغطة الثانية وقفت الميكروفون: ما نرجعوش نفتحوه
         if (fakeMic) {
             h.postDelayed(() -> {
                 if (isFinishing() || phase == Phase.RUN || phase == Phase.END) return;
@@ -557,7 +588,7 @@ public class Tap extends Activity {
                 if (s == null) { listen(); return; }
                 lastVoice = SystemClock.uptimeMillis();
                 if (once) { if (onceCb != null) { OnceAnswer cb = onceCb; onceCb = null; cb.heard(s); } }
-                else { heard.append(heard.length() > 0 ? " " : "").append(s); show(heard.toString()); tr("سمعت: «" + s + "»"); }
+                else { heard.append(heard.length() > 0 ? " " : "").append(s); show(heard.toString()); tr("سمعت: «" + s + "»"); textChanged(true); }
             }, 250);
             return;
         }
@@ -585,8 +616,8 @@ public class Tap extends Activity {
                 .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
                 .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
                 .putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, getPackageName())
-                .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 2500)
-                .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 2000);
+                .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1200)
+                .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 900);
         if (Prefs.on(this, Prefs.OFFLINE) && engines.size() > 0 && "ondevice".equals(engines.get(Math.min(engineIdx, engines.size() - 1))))
             i.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true);
         try { sr.startListening(i); } catch (RuntimeException e) { h.postDelayed(this::listen, 400); }
@@ -621,6 +652,7 @@ public class Tap extends Activity {
                 heard.append(heard.length() > 0 ? " " : "").append(got);
                 lastVoice = SystemClock.uptimeMillis();
                 show(heard.toString());
+                textChanged(true);
                 if (awaitingFinal) { finishAwait(); return; }
                 if (phase == Phase.LISTEN) h.postDelayed(Tap.this::listen, 60);
                 return;
@@ -684,6 +716,7 @@ public class Tap extends Activity {
                 heard.append(heard.length() > 0 ? " " : "").append(s);
                 lastVoice = SystemClock.uptimeMillis();
                 show(heard.toString());
+                textChanged(true);
             }
             if (awaitingFinal) { tr("المحرك رجّع الجملة كاملة"); finishAwait(); return; }
             if (phase == Phase.LISTEN) h.postDelayed(Tap.this::listen, 60);
@@ -703,6 +736,7 @@ public class Tap extends Activity {
             if (!partial.isEmpty()) {
                 lastVoice = SystemClock.uptimeMillis();
                 show((heard + " " + partial).trim());
+                textChanged(false);
             }
         }
 

@@ -394,6 +394,7 @@ public class Setup extends Activity {
 
     private void extrasCard() {
         LinearLayout c = card("الإضافات", "كل وحدة تقدر تشغلها أو تطفيها.");
+        c.addView(pref("ينفذ بمجرد ما تكمل كلامك (بدون ضغطة ثانية)", Prefs.AUTO_RUN));
         c.addView(pref("الإلغاء بزر الرجوع", Prefs.CANCEL_BACK));
         c.addView(pref("الإلغاء بالضغط برا الأيقونة", Prefs.CANCEL_OUTSIDE));
         c.addView(pref("الإلغاء لو سكتت", Prefs.AUTO_CANCEL));

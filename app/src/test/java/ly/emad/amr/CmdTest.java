@@ -299,4 +299,24 @@ public class CmdTest {
         assertEquals("نبعت لـخالد على واتساب: نتأخر", p("ابعت لخالد على الواتس نتأخر").describe());
         assertNotNull(p("طفي الواي فاي").describe());
     }
+
+    @Test public void openThenCallWithoutWaw() {
+        java.util.List<Cmd> l = Cmd.parse("افتح واتساب اتصل بوليد اصميدة", Cmd.NO_NAMES, System.currentTimeMillis());
+        assertEquals(l.toString(), 1, l.size());
+        assertEquals(Cmd.Type.CALL, l.get(0).type);
+        assertEquals(Cmd.Channel.WHATSAPP_CALL, l.get(0).channel);
+        l = Cmd.parse("افتح واتساب واتصل بوليد اصميدة", Cmd.NO_NAMES, System.currentTimeMillis());
+        assertEquals(1, l.size());
+        assertEquals(Cmd.Channel.WHATSAPP_CALL, l.get(0).channel);
+        l = Cmd.parse("افتح الواتساب ابعت رسالة لخالد قوله انا جاي", Cmd.NO_NAMES, System.currentTimeMillis());
+        assertEquals(1, l.size());
+        assertEquals(Cmd.Type.SEND, l.get(0).type);
+        assertEquals(Cmd.Channel.WHATSAPP, l.get(0).channel);
+        l = Cmd.parse("طفي الواي فاي شغل البلوتوث", Cmd.NO_NAMES, System.currentTimeMillis());
+        assertEquals(2, l.size());
+        // رسالة فيها فعل ما تتقسمش
+        l = Cmd.parse("ابعت لخالد قوله اتصل بيا", Cmd.NO_NAMES, System.currentTimeMillis());
+        assertEquals(1, l.size());
+        assertEquals(Cmd.Type.SEND, l.get(0).type);
+    }
 }

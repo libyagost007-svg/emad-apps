@@ -101,7 +101,8 @@ public class DeviceTest {
 
     @Before public void each() {
         Prefs.of(ctx).edit().clear().putBoolean("setupSeen", true).putBoolean(Prefs.SOUNDS, false)
-                .putBoolean(Prefs.SPEAK_RESULTS, false).putBoolean(Prefs.GO_HOME, false).apply();
+                .putBoolean(Prefs.SPEAK_RESULTS, false).putBoolean(Prefs.GO_HOME, false)
+                .putBoolean(Prefs.AUTO_RUN, false).apply();
         Tap.fakeHeard.clear();
         Acc.homeOverride = null;
         Tap.lastResult = null;
@@ -1058,6 +1059,69 @@ public class DeviceTest {
         // «أمر» يحسب اتصالاته هو كمان: بعد أوامر لرقم ثاني يولي هو الأكثر
         for (int i = 0; i < 12; i++) People.used(ctx, "0924444444");
         assertEquals("0924444444", People.find(ctx, "وليد اختبار").number);
+    }
+
+    /** فيديو 2.3: سمع «اتصل بوليد سميده» وقعد معلّق. توا ينفذ بمجرد ما تكمل كلامك، بدون ضغطة. */
+    @Test public void t34_autoRunCallsWithoutSecondTap() throws Exception {
+        Prefs.set(ctx, Prefs.AUTO_RUN, true);
+        addContact("وليد اختبار التنفيذ", "0926666666");
+        People.reset();
+        assertTrue(waitFor(() -> { People.reset(); return People.find(ctx, "وليد اختبار التنفيذ") != null; }, 8000));
+        Rect ic = icon(0.5f, 0.5f);
+        Tap.fakeHeard.add("اتصل بوليد اختبار التنفيذ");
+        launchAt(ic);
+        finished(12000); // ما فيش أي ضغطة
+        assertTrue(Tap.lastResult + "\n" + Tap.lastTrail, Tap.lastOk);
+        assertTrue(Tap.lastTrail, Tap.lastTrail.contains("ننفذ على طول"));
+        assertTrue("المكالمة ما طلعتش", waitFor(DeviceTest::inCall, 10000));
+        sh("input keyevent KEYCODE_ENDCALL");
+        waitFor(() -> !inCall(), 8000);
+    }
+
+    /** نفس سلوك محرك جوالك: يطلّع كلام جزئي وبعدين يقعد يسمع ضجة بدون نتيجة نهائية — لازم ينفذ برضو. */
+    @Test public void t35_autoRunWhenEngineHangsOnPartials() {
+        Prefs.set(ctx, Prefs.AUTO_RUN, true);
+        Tap.fakeMic = false;
+        Tap.noEngine = true;
+        try {
+            Rect ic = icon(0.4f, 0.6f);
+            Tap t = launchAt(ic);
+            android.speech.RecognitionListener l = t.listenerForTest();
+            ins.runOnMainSync(() -> { l.onReadyForSpeech(new Bundle()); l.onPartialResults(results("الساعة")); });
+            SystemClock.sleep(300);
+            ins.runOnMainSync(() -> l.onPartialResults(results("الساعة كم")));
+            long t0 = SystemClock.uptimeMillis();
+            // ضجة مستمرة (المحرك ما يقفلش الجملة)
+            while (Tap.live != null && SystemClock.uptimeMillis() - t0 < 6000) {
+                ins.runOnMainSync(() -> { Tap x = Tap.live; if (x != null) x.listenerForTest().onRmsChanged(8f); });
+                SystemClock.sleep(100);
+            }
+            finished(4000);
+            long took = SystemClock.uptimeMillis() - t0;
+            assertTrue(Tap.lastResult + "\n" + Tap.lastTrail, Tap.lastOk);
+            assertTrue(Tap.lastResult, Tap.lastResult.startsWith("الساعة"));
+            assertTrue("خذا " + took + " ملي ثانية", took < 3000);
+        } finally { Tap.noEngine = false; Tap.fakeMic = true; }
+    }
+
+    /** «افتح واتساب» وبعدين سكتة قصيرة و«اتصل بفلان»: ما ينفذش الفتح بروحه بدري. */
+    @Test public void t36_autoRunWaitsForRestAfterOpen() {
+        Prefs.set(ctx, Prefs.AUTO_RUN, true);
+        Tap.fakeMic = false;
+        Tap.noEngine = true;
+        try {
+            Rect ic = icon(0.4f, 0.6f);
+            Tap t = launchAt(ic);
+            android.speech.RecognitionListener l = t.listenerForTest();
+            ins.runOnMainSync(() -> { l.onPartialResults(results("افتح واتساب")); l.onResults(results("افتح واتساب")); });
+            SystemClock.sleep(1300);
+            assertNotNull("نفّذ الفتح بدري", Tap.live);
+            ins.runOnMainSync(() -> { l.onPartialResults(results("اتصل بوليد اختبار التنفيذ")); l.onResults(results("اتصل بوليد اختبار التنفيذ")); });
+            finished(8000);
+            assertTrue(Tap.lastTrail, Tap.lastTrail.contains("ننفذ على طول"));
+            assertTrue(Tap.lastTrail, Tap.lastTrail.contains("اتصل بوليد"));
+            assertFalse("ما فهمهاش أمر واحد\n" + Tap.lastTrail, Tap.lastResult != null && Tap.lastResult.contains("ما لقيتش تطبيق"));
+        } finally { Tap.noEngine = false; Tap.fakeMic = true; }
     }
 
     static Setup findSetup() {

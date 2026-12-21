@@ -138,14 +138,16 @@ final class Cmd {
         int start = 0;
         for (int j = 1; j < ow.size(); j++) {
             String nj = norm(ow.get(j));
-            if (!nj.startsWith("و") || nj.length() < 3) continue;
-            String verb = nj.substring(1);
-            if (!commandVerb(verb)) continue;
+            boolean withWa = nj.startsWith("و") && nj.length() >= 3 && commandVerb(nj.substring(1));
+            // بدون «و»: «افتح واتساب اتصل بخالد» — المحرك ساعات يبلع الواو
+            boolean bare = !withWa && j - start >= 2 && commandVerb(nj);
+            if (!withWa && !bare) continue;
             String left = join(ow, start, j);
             Cmd lc = parseOne(left, names, nowMs);
             if (lc.type == Type.SEND || lc.type == Type.REPLY || lc.type == Type.REMIND || lc.type == Type.UNKNOWN) continue;
+            if (bare && !(lc.type == Type.OPEN || lc.type == Type.TOGGLE)) continue;
             out.add(left);
-            ow.set(j, ow.get(j).substring(ow.get(j).indexOf('و') + 1));
+            if (withWa) ow.set(j, ow.get(j).substring(ow.get(j).indexOf('و') + 1));
             start = j;
         }
         out.add(join(ow, start, ow.size()));

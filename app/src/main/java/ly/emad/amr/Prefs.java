@@ -22,7 +22,7 @@ final class Prefs {
             SILENCE_SEC = "silenceSec", SOUNDS = "sounds", TRANSCRIPT = "transcript", DONE_NOTIF = "doneNotif",
             CONFIRM = "confirm", CONFIRM_READ = "confirmRead", CONFIRM_WAIT = "confirmWait", CONFIRM_TAP = "confirmTap",
             CONFIRM_SKIP = "confirmSkip", GO_HOME = "goHome", SPEAK_RESULTS = "speakResults", STATUS_PILL = "statusPill",
-            OFFLINE = "offline", LANG = "lang", DEFAULT_CHANNEL = "channel", SUB_ID = "subId", NICKS = "nicks";
+            OFFLINE = "offline", AUTO_RUN = "autoRun", LANG = "lang", DEFAULT_CHANNEL = "channel", SUB_ID = "subId", NICKS = "nicks";
 
     // ----- شكل الأيقونة
     static final String SHAPE = "shape", SYMBOL = "symbol", BG = "bgColor", FG = "fgColor", RING = "ringColor",
