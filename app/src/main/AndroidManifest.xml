@@ -24,6 +24,10 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-feature android:name="android.hardware.location" android:required="false" />
+    <!-- «رفض مع رسالة» من رسائلي: رقم المتصل، رفض المكالمة، وزر صغير فوق شاشة المكالمة -->
+    <uses-permission android:name="android.permission.READ_CALL_LOG" />
+    <uses-permission android:name="android.permission.ANSWER_PHONE_CALLS" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
     <queries>
         <intent><action android:name="android.intent.action.PROCESS_TEXT" /><data android:mimeType="text/plain" /></intent>
@@ -81,6 +85,13 @@
                 <data android:mimeType="application/vnd.wap.mms-message" />
             </intent-filter>
         </receiver>
+        <receiver android:name=".Receivers$CallState" android:exported="true">
+            <intent-filter><action android:name="android.intent.action.PHONE_STATE" /></intent-filter>
+        </receiver>
+        <activity android:name=".CallReplyActivity" android:exported="false" android:theme="@style/App.CallSheet"
+            android:showWhenLocked="true" android:turnScreenOn="true" android:excludeFromRecents="true"
+            android:launchMode="singleTask" android:taskAffinity="ly.emad.rasaili.callreply"
+            android:windowSoftInputMode="adjustResize" />
         <receiver android:name=".Receivers$Sent" android:exported="false" />
         <receiver android:name=".Receivers$Delivered" android:exported="false" />
         <provider android:name=".ToneProvider" android:authorities="ly.emad.rasaili.tones"

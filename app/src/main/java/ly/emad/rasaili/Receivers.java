@@ -7,6 +7,7 @@ import android.app.RemoteInput;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.util.Log;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.BlockedNumberContract;
@@ -128,6 +129,22 @@ public final class Receivers {
     }
 
     /** تقرير التسليم من الشبكة: «تم التسليم» تحت الرسالة + إشعار «تقرير التوصيل» بنغمة التسليم. */
+    /**
+     * حالة المكالمات (رن/رد/انتهى): لزر «رفض مع رسالة» من رسائلي. رقم المتصل يجي في البث بإذن «سجل المكالمات»،
+     * والبث يجي مرتين وقت الرنين (مرة بالرقم ومرة من غيره).
+     */
+    public static class CallState extends BroadcastReceiver {
+        @SuppressWarnings("deprecation")
+        @Override public void onReceive(Context c, Intent i) {
+            String st = i.getStringExtra(android.telephony.TelephonyManager.EXTRA_STATE);
+            String num = i.getStringExtra(android.telephony.TelephonyManager.EXTRA_INCOMING_NUMBER);
+            int sub = i.getIntExtra("android.telephony.extra.SUBSCRIPTION_INDEX", i.getIntExtra("subscription", -1));
+            Log.i("Rasaili", "call state " + st + " number=" + (num != null) + " sub=" + sub);
+            if (android.telephony.TelephonyManager.EXTRA_STATE_RINGING.equals(st)) CallReply.ringing(c, num, sub);
+            else if (st != null) CallReply.idle(c);
+        }
+    }
+
     public static class Delivered extends BroadcastReceiver {
         @Override public void onReceive(Context c, Intent i) {
             Uri uri = i.getData();

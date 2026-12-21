@@ -1,0 +1,158 @@
+package ly.emad.rasaili;
+
+import android.app.Activity;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Bundle;
+import android.text.InputType;
+import android.view.Gravity;
+import android.view.View;
+import android.view.Window;
+import android.view.WindowManager;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+import java.lang.ref.WeakReference;
+
+/**
+ * ورقة «رفض مع رسالة»: تطلع من الزر اللي فوق المكالمة، حتى والجوال مقفول (من غير ما تفتح القفل).
+ * تختار رد جاهز أو تكتب رد، فيرفض التطبيق المكالمة ويبعت الرد بتقرير تسليم.
+ */
+public class CallReplyActivity extends Activity {
+    private static WeakReference<CallReplyActivity> current = new WeakReference<>(null);
+    private String number;
+    private int sub;
+
+    static void closeAll() {
+        CallReplyActivity a = current.get();
+        if (a != null && !a.isFinishing()) a.finish();
+    }
+
+    @Override protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        setShowWhenLocked(true);
+        setTurnScreenOn(true);
+        current = new WeakReference<>(this);
+        number = getIntent().getStringExtra("number");
+        sub = getIntent().getIntExtra("sub", -1);
+        if (number == null) { finish(); return; }
+        Ui.init(this);
+
+        Window w = getWindow();
+        w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+        w.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+        w.setDimAmount(0.45f);
+        w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+
+        FrameLayout root = new FrameLayout(this);
+        root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        root.setOnClickListener(v -> finish());
+
+        LinearLayout sheet = Ui.col(this);
+        sheet.setClickable(true);
+        int r = Ui.dp(this, 26);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(Ui.CARD);
+        bg.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
+        sheet.setBackground(bg);
+        sheet.setPadding(Ui.dp(this, 20), Ui.dp(this, 10), Ui.dp(this, 20), Ui.dp(this, 18));
+
+        View handle = new View(this);
+        handle.setBackground(Ui.round(Ui.TOGGLE_OFF, Ui.dp(this, 3)));
+        LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(Ui.dp(this, 40), Ui.dp(this, 5));
+        hl.gravity = Gravity.CENTER_HORIZONTAL;
+        hl.bottomMargin = Ui.dp(this, 12);
+        sheet.addView(handle, hl);
+
+        TextView title = Ui.text(this, "رفض مع رسالة", 21, Ui.TEXT, true);
+        title.setGravity(Gravity.START);
+        sheet.addView(title);
+        String who = Contacts.display(this, number);
+        String line = sub >= 0 ? Sims.name(this, sub) : null;
+        TextView to = Ui.text(this, "إلى " + who + (line != null && !line.isEmpty() ? " · من خط " + line : ""), 14, Ui.SUB, false);
+        to.setPadding(0, Ui.dp(this, 2), 0, Ui.dp(this, 12));
+        sheet.addView(to);
+
+        LinearLayout list = Ui.col(this);
+        LinearLayout card = Ui.col(this);
+        card.setBackground(Ui.round(Ui.dark ? 0xFF242426 : 0xFFF2F1F4, Ui.dp(this, 20)));
+        boolean first = true;
+        for (String reply : CallReply.replies(this)) {
+            if (!first) card.addView(Ui.divider(this));
+            first = false;
+            TextView t = Ui.text(this, reply, 16, Ui.TEXT, false);
+            t.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+            t.setMinHeight(Ui.dp(this, 54));
+            t.setPadding(Ui.dp(this, 18), Ui.dp(this, 12), Ui.dp(this, 18), Ui.dp(this, 12));
+            t.setContentDescription("الرد: " + reply);
+            Ui.ripple(t, true);
+            t.setOnClickListener(v -> send(reply));
+            card.addView(t);
+        }
+        list.addView(card);
+
+        LinearLayout own = Ui.row(this);
+        own.setBackground(Ui.round(Ui.dark ? 0xFF242426 : 0xFFF2F1F4, Ui.dp(this, 26)));
+        own.setPadding(Ui.dp(this, 16), Ui.dp(this, 2), Ui.dp(this, 4), Ui.dp(this, 2));
+        EditText input = new EditText(this);
+        input.setHint("اكتب رد…");
+        input.setHintTextColor(Ui.SUB);
+        input.setTextColor(Ui.TEXT);
+        input.setTextSize(16);
+        input.setBackground(null);
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        input.setMaxLines(3);
+        input.setContentDescription("اكتب رد");
+        own.addView(input, Ui.lpw(1));
+        Icons go = new Icons(this, Icons.SEND, Color.WHITE);
+        go.setBackground(Ui.oval(0xFF1AAB93));
+        go.setPadding(Ui.dp(this, 10), Ui.dp(this, 10), Ui.dp(this, 10), Ui.dp(this, 10));
+        go.setContentDescription("إرسال الرد");
+        go.setOnClickListener(v -> {
+            String s = input.getText().toString().trim();
+            if (!s.isEmpty()) send(s);
+        });
+        own.addView(go, new LinearLayout.LayoutParams(Ui.dp(this, 44), Ui.dp(this, 44)));
+        LinearLayout.LayoutParams ol = Ui.lp(Ui.MATCH, Ui.WRAP);
+        ol.topMargin = Ui.dp(this, 12);
+        list.addView(own, ol);
+
+        ScrollView sv = new ScrollView(this);
+        sv.addView(list);
+        sheet.addView(sv, new LinearLayout.LayoutParams(Ui.MATCH, 0, 1f));
+
+        TextView note = Ui.text(this, "نرفض المكالمة ونبعت الرد من رسائلي بطلب تقرير تسليم", 12.5f, Ui.SUB, false);
+        note.setGravity(Gravity.CENTER);
+        note.setPadding(0, Ui.dp(this, 12), 0, Ui.dp(this, 6));
+        sheet.addView(note);
+
+        TextView cancel = Ui.text(this, "إلغاء", 16, Ui.TEXT, true);
+        cancel.setGravity(Gravity.CENTER);
+        cancel.setMinHeight(Ui.dp(this, 48));
+        Ui.ripple(cancel, true);
+        cancel.setOnClickListener(v -> finish());
+        sheet.addView(cancel, Ui.lp(Ui.MATCH, Ui.WRAP));
+
+        FrameLayout.LayoutParams sl = new FrameLayout.LayoutParams(Ui.MATCH, Ui.WRAP, Gravity.BOTTOM);
+        int maxH = (int) (getResources().getDisplayMetrics().heightPixels * 0.82f);
+        sheet.setMinimumHeight(0);
+        root.addView(sheet, sl);
+        sheet.post(() -> {
+            if (sheet.getHeight() > maxH) { sl.height = maxH; sheet.setLayoutParams(sl); }
+        });
+        setContentView(root);
+    }
+
+    private void send(String text) {
+        CallReply.rejectAndReply(this, number, sub, text);
+        finish();
+    }
+
+    @Override protected void onDestroy() {
+        if (current.get() == this) current = new WeakReference<>(null);
+        super.onDestroy();
+    }
+}

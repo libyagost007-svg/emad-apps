@@ -1,0 +1,227 @@
+package ly.emad.rasaili;
+
+import android.Manifest;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.graphics.PixelFormat;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Handler;
+import android.os.Looper;
+import android.provider.Settings;
+import android.telecom.TelecomManager;
+import android.util.Log;
+import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.WindowManager;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
+/**
+ * «رفض مع رسالة» من رسائلي.
+ *
+ * «رفض مع رسالة» متاع شاشة الاتصال يبعتها الجوال نفسه (Telecom) من غير طلب تقرير تسليم، فما يجيش لها تقرير.
+ * هنا: لما تجي مكالمة يطلع زر صغير فوق شاشتها؛ تضغطه وتختار الرد، والتطبيق يرفض المكالمة
+ * (TelecomManager.endCall بإذن «الرد على المكالمات») ويبعت الرد بنفسه من نفس خط المكالمة بطلب تقرير تسليم.
+ * رقم المتصل يجي من بث حالة الهاتف (PHONE_STATE) بإذن «سجل المكالمات».
+ */
+final class CallReply {
+    private CallReply() { }
+
+    static final String ON = "call_reply", LIST = "call_replies", POS = "call_reply_y";
+    static final String[] DEFAULTS = {
+            "لا يمكنني التحدث الآن. اتصل بي لاحقاً؟",
+            "سأعاود الاتصال بك.",
+            "أنا في اجتماع، نكلمك بعد شوية.",
+            "نسوق توا، نكلمك أول ما نوقف.",
+            "في الطريق."};
+
+    private static final Handler UI = new Handler(Looper.getMainLooper());
+    private static View pill;
+    private static WindowManager.LayoutParams pillLp;
+    static volatile String number;
+    static volatile int sub = -1;
+
+    static boolean enabled(Context c) { return Prefs.on(c, ON, true); }
+
+    static boolean canReject(Context c) {
+        return c.checkSelfPermission(Manifest.permission.ANSWER_PHONE_CALLS) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    static boolean canSeeNumber(Context c) {
+        return c.checkSelfPermission(Manifest.permission.READ_CALL_LOG) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    static boolean canOverlay(Context c) { return Settings.canDrawOverlays(c); }
+
+    static boolean ready(Context c) { return canReject(c) && canSeeNumber(c) && canOverlay(c); }
+
+    static List<String> replies(Context c) {
+        String s = Prefs.get(c).getString(LIST, null);
+        if (s == null) return new ArrayList<>(Arrays.asList(DEFAULTS));
+        List<String> out = new ArrayList<>();
+        for (String r : s.split("\n")) if (!r.trim().isEmpty()) out.add(r.trim());
+        return out;
+    }
+
+    static void saveReplies(Context c, List<String> list) {
+        StringBuilder b = new StringBuilder();
+        for (String r : list) if (r != null && !r.trim().isEmpty()) b.append(r.trim().replace('\n', ' ')).append('\n');
+        Prefs.get(c).edit().putString(LIST, b.toString()).apply();
+    }
+
+    /** المكالمة ترن: البث يجي مرتين (مرة بالرقم ومرة من غيره)، نحفظ الرقم والخط ونطلّع الزر. */
+    static void ringing(Context c, String num, int s) {
+        if (num != null && !num.trim().isEmpty()) number = num.trim();
+        if (s >= 0) sub = s;
+        boolean on = enabled(c), ok = ready(c);
+        Log.i("Rasaili", "call ringing number=" + (number != null) + " sub=" + sub + " on=" + on + " ready=" + ok);
+        if (number == null || !on || !ok) return;
+        Context app = c.getApplicationContext();
+        UI.post(() -> showPill(app));
+    }
+
+    /** انتهى الرنين (رد أو رفض أو قفل المتصل). */
+    static void idle(Context c) {
+        number = null;
+        sub = -1;
+        Context app = c.getApplicationContext();
+        UI.post(() -> { hidePill(app); CallReplyActivity.closeAll(); });
+    }
+
+    private static void showPill(Context c) {
+        if (pill != null) return;
+        Ui.init(c);
+        WindowManager wm = c.getSystemService(WindowManager.class);
+        int h = c.getResources().getDisplayMetrics().heightPixels;
+
+        LinearLayout v = new LinearLayout(c);
+        v.setOrientation(LinearLayout.HORIZONTAL);
+        v.setGravity(Gravity.CENTER_VERTICAL);
+        v.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        int p = Ui.dp(c, 14);
+        v.setPadding(Ui.dp(c, 18), p - 4, Ui.dp(c, 14), p - 4);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(0xF01C1C1E);
+        bg.setCornerRadius(Ui.dp(c, 30));
+        bg.setStroke(Ui.dp(c, 1), 0x40FFFFFF);
+        v.setBackground(bg);
+        v.setElevation(Ui.dp(c, 10));
+
+        View dot = new Icons(c, Icons.SEND, 0xFF1C1C1E);
+        GradientDrawable ring = new GradientDrawable();
+        ring.setShape(GradientDrawable.OVAL);
+        ring.setColor(0xFF1AAB93);
+        dot.setBackground(ring);
+        int d = Ui.dp(c, 36);
+        dot.setPadding(Ui.dp(c, 8), Ui.dp(c, 8), Ui.dp(c, 8), Ui.dp(c, 8));
+        v.addView(dot, new LinearLayout.LayoutParams(d, d));
+
+        LinearLayout col = new LinearLayout(c);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setPadding(Ui.dp(c, 12), 0, Ui.dp(c, 4), 0);
+        TextView t = new TextView(c);
+        t.setText("رفض مع رسالة");
+        t.setTextColor(0xFFFFFFFF);
+        t.setTextSize(15);
+        t.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        TextView s = new TextView(c);
+        s.setText("من رسائلي · بتقرير تسليم");
+        s.setTextColor(0xFF8FE3D3);
+        s.setTextSize(11.5f);
+        col.addView(t);
+        col.addView(s);
+        v.addView(col);
+        v.setContentDescription("رفض مع رسالة من رسائلي");
+
+        WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
+                WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
+                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                PixelFormat.TRANSLUCENT);
+        lp.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
+        lp.y = Prefs.get(c).getInt(POS, (int) (h * 0.30f));
+        lp.setTitle("RasailiCallReply");
+
+        // ضغطة: تفتح الردود. سحب لفوق/لتحت: يبعد الزر عن أزرار المكالمة، ويتذكر مكانه
+        final float slop = Ui.dp(c, 8);
+        v.setOnTouchListener(new View.OnTouchListener() {
+            float y0; int lp0; boolean drag;
+            @Override public boolean onTouch(View view, MotionEvent e) {
+                switch (e.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN: y0 = e.getRawY(); lp0 = lp.y; drag = false; return true;
+                    case MotionEvent.ACTION_MOVE:
+                        float dy = e.getRawY() - y0;
+                        if (!drag && Math.abs(dy) > slop) drag = true;
+                        if (drag) {
+                            lp.y = Math.max(0, Math.min(h - Ui.dp(c, 120), lp0 - (int) dy));
+                            try { wm.updateViewLayout(view, lp); } catch (Exception ignored) { }
+                        }
+                        return true;
+                    case MotionEvent.ACTION_UP:
+                        if (drag) Prefs.get(c).edit().putInt(POS, lp.y).apply();
+                        else { view.performClick(); open(c); }
+                        return true;
+                }
+                return false;
+            }
+        });
+        try {
+            wm.addView(v, lp);
+            pill = v;
+            pillLp = lp;
+            Log.i("Rasaili", "call reply button shown");
+        } catch (Exception e) {
+            Log.w("Rasaili", "call reply button failed: " + e);
+        }
+    }
+
+    private static void hidePill(Context c) {
+        if (pill == null) return;
+        try { c.getSystemService(WindowManager.class).removeViewImmediate(pill); } catch (Exception ignored) { }
+        pill = null;
+        pillLp = null;
+        Log.i("Rasaili", "call reply button hidden");
+    }
+
+    private static void open(Context c) {
+        String num = number;
+        if (num == null) return;
+        Intent i = new Intent(c, CallReplyActivity.class)
+                .putExtra("number", num).putExtra("sub", sub)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        try { c.startActivity(i); } catch (Exception e) { Log.w("Rasaili", "call reply sheet failed: " + e); }
+    }
+
+    /** يرفض المكالمة اللي ترن (بإذن «الرد على المكالمات»). */
+    @SuppressWarnings("deprecation")
+    static boolean reject(Context c) {
+        try {
+            TelecomManager tm = c.getSystemService(TelecomManager.class);
+            boolean ok = tm != null && tm.endCall();
+            Log.i("Rasaili", "call reject endCall=" + ok);
+            return ok;
+        } catch (Exception e) {
+            Log.w("Rasaili", "call reject failed: " + e);
+            return false;
+        }
+    }
+
+    /** يرفض المكالمة ويبعت الرد من رسائلي (من نفس خط المكالمة) بطلب تقرير تسليم. */
+    static void rejectAndReply(Context c, String num, int s, String text) {
+        Context app = c.getApplicationContext();
+        boolean rejected = reject(app);
+        int line = s >= 0 ? s : Sims.forAddress(app, num);
+        Receivers.BG.execute(() -> {
+            long id = Sms.send(app, num, text, line);
+            Log.i("Rasaili", "call reply sent id=" + id + " sub=" + line + " rejected=" + rejected);
+        });
+        Ui.toast(app, rejected ? "رفضنا المكالمة وانبعت الرد · تقرير التسليم يجيك"
+                : "انبعت الرد · ما قدرناش نرفض المكالمة، ارفضها من الشاشة");
+    }
+}
