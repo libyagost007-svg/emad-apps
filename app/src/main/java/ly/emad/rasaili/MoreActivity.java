@@ -3,6 +3,7 @@ package ly.emad.rasaili;
 import android.app.Activity;
 import android.content.Intent;
 import android.database.Cursor;
+import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
@@ -58,6 +59,7 @@ public class MoreActivity extends Activity {
             case "line": lineScreen(); break;
             case "lineicon": lineIconScreen(); break;
             case "dlog": DLogUi.list(this); break;
+            case "callreply": callReplyScreen(); break;
             case "dlogitem": DLogUi.item(this, getIntent().getLongExtra("lid", -1), getIntent().getLongExtra("mid", -1)); break;
             default: settings();
         }
@@ -94,6 +96,9 @@ public class MoreActivity extends Activity {
         }
         c4.addView(Ui.divider(this));
         c4.addView(Ui.item(this, "سجل التسليم", "كل الرسائل المرسلة بوقت الإرسال والحالة ووقت التسليم", v -> { DLogUi.reset(); go("dlog"); }));
+        c4.addView(Ui.divider(this));
+        String crState = !Prefs.on(this, CallReply.ON, true) ? "مطفي" : CallReply.ready(this) ? "شغّال · بتقرير تسليم" : "يحتاج أذونات";
+        c4.addView(Ui.item(this, "رفض المكالمات برسالة", "زر فوق المكالمة الواردة يرفضها ويبعت الرد من رسائلي · " + crState, v -> go("callreply")));
         c4.addView(Ui.divider(this));
         c4.addView(Ui.item(this, "عدّاد الرسائل", "المرسلة والواردة والفاشلة لكل خط في الشهر", v -> go("counter")));
         c4.addView(Ui.divider(this));
@@ -705,6 +710,119 @@ public class MoreActivity extends Activity {
                 body.addView(hint);
             });
         });
+    }
+
+    // ---------------- رفض المكالمات برسالة ----------------
+    private static final int REQ_CALL_PERM = 41, REQ_CALL_ROLE = 42;
+
+    private void callReplyScreen() {
+        LinearLayout body = Ui.settingsScreen(this, "رفض المكالمات برسالة");
+        LinearLayout c1 = Ui.card(this);
+        c1.addView(Ui.toggle(this, "زر «رفض مع رسالة» وقت المكالمة", "يطلع فوق شاشة المكالمة الواردة",
+                Prefs.on(this, CallReply.ON, true), v -> Prefs.set(this, CallReply.ON, v)));
+        body.addView(c1);
+
+        body.addView(Ui.section(this, "الأذونات (مرة وحدة)"));
+        LinearLayout c2 = Ui.card(this);
+        c2.addView(permRow("معرّف المتصل", "باش يعرف رقم المتصل في نفس اللحظة", CallReply.screeningRole(this), () -> {
+            try {
+                android.app.role.RoleManager rm = getSystemService(android.app.role.RoleManager.class);
+                startActivityForResult(rm.createRequestRoleIntent(android.app.role.RoleManager.ROLE_CALL_SCREENING), REQ_CALL_ROLE);
+            } catch (Exception e) { Ui.toast(this, "الجوال ما يدعمش معرّف المتصل"); }
+        }));
+        c2.addView(Ui.divider(this));
+        c2.addView(permRow("المكالمات", "باش يرفض المكالمة", CallReply.canReject(this),
+                () -> requestPermissions(new String[]{android.Manifest.permission.ANSWER_PHONE_CALLS}, REQ_CALL_PERM)));
+        c2.addView(Ui.divider(this));
+        c2.addView(permRow("الظهور فوق التطبيقات", "باش يطلع الزر فوق شاشة المكالمة", CallReply.canOverlay(this), () -> {
+            try { startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()))); }
+            catch (Exception e) { Ui.toast(this, "افتح الإعدادات ← التطبيقات ← رسائلي ← الظهور فوق التطبيقات"); }
+        }));
+        body.addView(c2);
+
+        body.addView(Ui.section(this, "الردود الجاهزة"));
+        LinearLayout c3 = Ui.card(this);
+        List<String> replies = CallReply.replies(this);
+        for (int i = 0; i < replies.size(); i++) {
+            final int k = i;
+            View r = Ui.item(this, replies.get(i), null, v -> editReply(k));
+            r.setContentDescription("الرد الجاهز: " + replies.get(i));
+            c3.addView(r);
+            c3.addView(Ui.divider(this));
+        }
+        TextView add = Ui.start(Ui.text(this, "+ إضافة رد", 16.5f, Ui.TOGGLE_ON, true));
+        add.setPadding(Ui.dp(this, 22), Ui.dp(this, 15), Ui.dp(this, 22), Ui.dp(this, 15));
+        Ui.ripple(add, true);
+        add.setOnClickListener(v -> editReply(-1));
+        c3.addView(add);
+        body.addView(c3);
+
+        body.addView(Ui.section(this, "الخط"));
+        LinearLayout c4 = Ui.card(this);
+        c4.addView(Ui.value(this, "يرد من", "نفس الخط اللي جات عليه المكالمة", null));
+        body.addView(c4);
+        TextView note = Ui.start(Ui.text(this, "مكان الزر: اسحبه لفوق أو لتحت وقت المكالمة، ويتذكر مكانه. «رفض مع رسالة» متاع شاشة الاتصال يقعد زي ما هو، "
+                + "لكن الجوال يبعته بدون طلب تقرير تسليم.", 12.5f, Ui.SUB, false));
+        note.setPadding(Ui.dp(this, 28), Ui.dp(this, 6), Ui.dp(this, 28), Ui.dp(this, 12));
+        body.addView(note);
+    }
+
+    /** صف إذن: «✓ مسموح» بالأخضر، أو زر «اسمح». */
+    private View permRow(String title, String sub, boolean ok, Runnable ask) {
+        LinearLayout r = Ui.row(this);
+        r.setPadding(Ui.dp(this, 22), Ui.dp(this, 12), Ui.dp(this, 18), Ui.dp(this, 12));
+        r.setMinimumHeight(Ui.dp(this, 60));
+        LinearLayout t = Ui.col(this);
+        t.addView(Ui.start(Ui.text(this, title, 16.5f, Ui.TEXT, false)));
+        t.addView(Ui.start(Ui.text(this, sub, 12.5f, Ui.SUB, false)));
+        r.addView(t, Ui.lpw(1));
+        TextView b;
+        if (ok) {
+            b = Ui.text(this, "✓ مسموح", 14, Ui.dark ? 0xFF5FD38D : 0xFF1F9D55, true);
+        } else {
+            b = Ui.text(this, "اسمح", 14, Color.WHITE, true);
+            b.setBackground(Ui.round(Ui.TOGGLE_ON, Ui.dp(this, 16)));
+            b.setPadding(Ui.dp(this, 16), Ui.dp(this, 7), Ui.dp(this, 16), Ui.dp(this, 7));
+            Ui.ripple(b, true);
+            b.setOnClickListener(v -> ask.run());
+        }
+        b.setContentDescription("إذن " + title + ": " + (ok ? "مسموح" : "اسمح"));
+        r.addView(b);
+        return r;
+    }
+
+    /** تعديل رد جاهز (k >= 0) أو إضافة رد جديد (k = -1). */
+    private void editReply(int k) {
+        List<String> replies = CallReply.replies(this);
+        android.widget.EditText in = new android.widget.EditText(this);
+        in.setText(k >= 0 ? replies.get(k) : "");
+        in.setHint("الرد");
+        in.setTextColor(Ui.TEXT);
+        in.setContentDescription("نص الرد");
+        LinearLayout box = Ui.col(this);
+        box.addView(in, Ui.lp(Ui.MATCH, Ui.WRAP));
+        TextView del = null;
+        if (k >= 0) {
+            del = Ui.start(Ui.text(this, "حذف الرد", 15, Ui.RED, true));
+            del.setPadding(0, Ui.dp(this, 14), 0, Ui.dp(this, 4));
+            box.addView(del);
+        }
+        android.app.AlertDialog d = Ui.dialog(this, k >= 0 ? "تعديل الرد" : "رد جديد", box, "حفظ", () -> {
+            String s = in.getText().toString().trim();
+            if (s.isEmpty()) return;
+            if (k >= 0) replies.set(k, s); else replies.add(s);
+            CallReply.saveReplies(this, replies);
+            show();
+        }, "إلغاء");
+        if (del != null) {
+            Ui.ripple(del, true);
+            del.setOnClickListener(v -> {
+                d.dismiss();
+                replies.remove(k);
+                CallReply.saveReplies(this, replies);
+                show();
+            });
+        }
     }
 
     // ---------------- رصيد الخطوط ----------------

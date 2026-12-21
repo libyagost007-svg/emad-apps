@@ -210,7 +210,10 @@ final class Sms {
     }
 
     /** إرسال رسالة نصية من خط معيّن، وتسجيلها في المرسلة. يرجع رقم المحادثة. */
-    static long send(Context c, String address, String body, int sub) {
+    static long send(Context c, String address, String body, int sub) { return send(c, address, body, sub, false); }
+
+    /** callReply: الرد على مكالمة رفضتها من زر «رفض مع رسالة»؛ يتعلّم في السجل والمحادثة. */
+    static long send(Context c, String address, String body, int sub, boolean callReply) {
         ContentValues v = new ContentValues();
         v.put("address", address); v.put("body", body); v.put("date", System.currentTimeMillis());
         v.put("read", 1); v.put("seen", 1); v.put("type", OUTBOX);
@@ -237,6 +240,7 @@ final class Sms {
             ArrayList<String> parts = sm.divideMessage(body);
             boolean report = Prefs.on(c, Tones.DELIVERY, true) && uri != null;
             lid = DLog.start(c, uri, address, body, sub, parts.size());
+            if (callReply) CallReply.mark(c, lid, uri);
             ArrayList<PendingIntent> sentPi = new ArrayList<>();
             for (int i = 0; i < parts.size(); i++) {
                 Intent si = new Intent(c, Receivers.Sent.class).setAction("ly.emad.rasaili.SENT")

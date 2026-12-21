@@ -446,6 +446,42 @@ UI hasnt "شغّل «طلب تقرير تسليم»" 3 && pass "no wrong advice 
 shot 18c-outside-reply-details
 home
 
+# ===================== 1.15: «رفض مع رسالة» من رسائلي (زر فوق المكالمة، يرفضها ويبعت الرد بتقرير) =====================
+adb shell cmd role add-role-holder android.app.role.CALL_SCREENING $PKG 0
+for i in $(seq 1 15); do adb shell cmd role get-role-holders android.app.role.CALL_SCREENING | grep -q $PKG && break; sleep 1; done
+adb shell pm grant $PKG android.permission.ANSWER_PHONE_CALLS
+adb shell appops set $PKG SYSTEM_ALERT_WINDOW allow
+UI tap "desc:المزيد" && sleep 1 && UI tap "الضبط" && sleep 2 && seek "رفض المكالمات برسالة" && UI tap "رفض المكالمات برسالة" 4 && sleep 3
+UI has "إذن معرّف المتصل: مسموح" 6 && UI has "إذن المكالمات: مسموح" 2 && UI has "إذن الظهور فوق التطبيقات: مسموح" 2 \
+  && pass "reject-with-message settings: all permissions allowed" || fail "reject-with-message settings: permissions not shown as allowed"
+UI has "سأعاود الاتصال بك." 3 && pass "ready replies listed" || fail "ready replies missing"
+shot 19a-callreply-settings
+seek "+ إضافة رد" && UI tap "+ إضافة رد" 4 && sleep 2 && UI tap "class:android.widget.EditText#1" 4 && sleep 1 && adb shell input text "test%sreply%s15" && sleep 1 && UI tap "حفظ" 4 && sleep 2
+seek "test reply 15" && pass "new ready reply saved" || fail "new ready reply not saved"
+home; adb shell input keyevent HOME; sleep 2
+cpill() { adb shell dumpsys window windows | python3 .github/overlay.py RasailiCallReply 2>/dev/null; }
+adb emu gsm call 0911333777
+P=""; for i in $(seq 1 15); do P=$(cpill); [ -n "$P" ] && break; sleep 1; done
+[ -n "$P" ] && pass "رسائلي button over the incoming call" || fail "no رسائلي button over the incoming call"
+sleep 1; shot 19b-call-button
+[ -n "$P" ] && adb shell input tap $P; sleep 3
+UI has "رفض مع رسالة" 8 && UI has "test reply 15" 3 && pass "reply sheet shows the ready replies" || fail "reply sheet did not open"
+shot 19c-call-sheet
+UI tap "سأعاود الاتصال بك." 5; sleep 2
+for i in $(seq 1 15); do adb emu gsm list | grep -q 0911333777 || break; sleep 1; done
+adb emu gsm list | grep -q 0911333777 && { fail "call not rejected by رسائلي"; adb emu gsm cancel 0911333777; } || pass "call rejected by رسائلي"
+S=""; for i in $(seq 1 40); do S=$(adb shell content query --uri content://sms --projection address:body:type:status | grep 0911333777); echo "$S" | grep -q "status=0" && break; sleep 1; done
+echo "$S"
+echo "$S" | grep -q "status=0" && pass "reply to the rejected call delivered (report came back)" || fail "reply to the rejected call has no delivery report"
+UI tap "desc:المزيد" && sleep 1 && UI tap "الضبط" && sleep 2 && seek "سجل التسليم" && UI tap "سجل التسليم" 4 && sleep 3
+UI tap "«سأعاود" 6 && sleep 3
+UI has "رفضت المكالمة واخترت الرد" 6 && UI has "رد على مكالمة رفضتها" 3 && pass "delivery log marks the reply to a rejected call" || fail "delivery log does not mark the call reply"
+shot 19d-call-log
+home
+UI tap "0911333777" 6 && sleep 3 && UI has "رد على مكالمة رفضتها" 6 && pass "chat shows the call-reply tag" || fail "chat without the call-reply tag"
+shot 19e-call-chat
+home
+
 # ويدجت ونشاط مقفول: يجب ألا ينهار شيء
 adb shell am broadcast -a android.appwidget.action.APPWIDGET_UPDATE -n $PKG/.Widgets\$CodeWidget >/dev/null 2>&1 || true
 sleep 2

@@ -402,7 +402,9 @@ final class DLogUi {
         c2.setPadding(Ui.dp(a, 18), Ui.dp(a, 18), Ui.dp(a, 18), Ui.dp(a, 10));
         int blue = Ui.TOGGLE_ON, gray = 0xFFC9C9D1;
         long now = System.currentTimeMillis();
-        if (!e.legacy) c2.addView(step(a, "ضغطت إرسال", clock(e.queued), null, gray, false));
+        boolean callReply = !e.legacy && CallReply.isReplyLog(a, e.id);
+        if (callReply) c2.addView(step(a, "رفضت المكالمة واخترت الرد", clock(e.queued), "من زر «رفض مع رسالة» في رسائلي", gray, false));
+        else if (!e.legacy) c2.addView(step(a, "ضغطت إرسال", clock(e.queued), null, gray, false));
         switch (e.status) {
             case DLog.SEND_FAILED:
                 c2.addView(step(a, "فشل الإرسال", e.done > 0 ? clockOn(e.done, e.queued) : null, "السبب: " + DLog.reason(e), RED, true));
@@ -431,6 +433,7 @@ final class DLogUi {
 
         body.addView(Ui.section(a, "التفاصيل"));
         LinearLayout c3 = Ui.card(a);
+        if (callReply) c3.addView(trow(a, "النوع", "رد على مكالمة رفضتها", Ui.TEXT));
         if (e.sub >= 0) c3.addView(trow(a, "الخط", Sims.name(a, e.sub), Ui.TEXT));
         int len = e.body == null ? 0 : e.body.length();
         c3.addView(trow(a, "عدد الأجزاء", e.parts + " (" + len + " حرف)", Ui.TEXT));

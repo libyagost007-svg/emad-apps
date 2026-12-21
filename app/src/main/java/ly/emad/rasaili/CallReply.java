@@ -275,6 +275,32 @@ final class CallReply {
         try { c.startActivity(i); } catch (Exception e) { Log.w("Rasaili", "call reply sheet failed: " + e); }
     }
 
+    // ---------- علامة «رد على مكالمة رفضتها» في سجل التسليم والمحادثة ----------
+    private static final String MARK_LOG = "call_reply_logs", MARK_MSG = "call_reply_msgs";
+
+    static void mark(Context c, long lid, android.net.Uri uri) {
+        long mid = -1;
+        try { if (uri != null) mid = android.content.ContentUris.parseId(uri); } catch (Exception ignored) { }
+        add(c, MARK_LOG, lid);
+        add(c, MARK_MSG, mid);
+    }
+
+    private static void add(Context c, String key, long id) {
+        if (id < 0) return;
+        java.util.Set<String> s = new java.util.LinkedHashSet<>(Prefs.get(c).getStringSet(key, new java.util.HashSet<>()));
+        s.add(String.valueOf(id));
+        while (s.size() > 300) s.remove(s.iterator().next());
+        Prefs.get(c).edit().putStringSet(key, s).apply();
+    }
+
+    static boolean isReplyLog(Context c, long lid) {
+        return lid >= 0 && Prefs.get(c).getStringSet(MARK_LOG, java.util.Collections.emptySet()).contains(String.valueOf(lid));
+    }
+
+    static boolean isReplyMsg(Context c, long mid) {
+        return mid >= 0 && Prefs.get(c).getStringSet(MARK_MSG, java.util.Collections.emptySet()).contains(String.valueOf(mid));
+    }
+
     /** يرفض المكالمة اللي ترن (بإذن «الرد على المكالمات»). */
     @SuppressWarnings("deprecation")
     static boolean reject(Context c) {
@@ -298,7 +324,7 @@ final class CallReply {
         boolean rejected = reject(app);
         int line = s >= 0 ? s : Sims.forAddress(app, num);
         Receivers.BG.execute(() -> {
-            long id = Sms.send(app, num, text, line);
+            long id = Sms.send(app, num, text, line, true);
             Log.i("Rasaili", "call reply sent id=" + id + " sub=" + line + " rejected=" + rejected);
         });
         Ui.toast(app, rejected ? "رفضنا المكالمة وانبعت الرد · تقرير التسليم يجيك"

@@ -661,6 +661,15 @@ public class ChatActivity extends Activity {
         boolean in = m.incoming();
         LinearLayout outer = Ui.col(c);
         outer.setPadding(Ui.dp(c, 12), Ui.dp(c, 3), Ui.dp(c, 12), Ui.dp(c, 3));
+        if (!in && CallReply.isReplyMsg(c, m.id)) {
+            TextView tag = Ui.text(c, "رد على مكالمة رفضتها", 12, Ui.dark ? 0xFF8FE3D3 : 0xFF0D7D6B, true);
+            tag.setBackground(Ui.round(Ui.dark ? 0xFF16332D : 0xFFE9F7F4, Ui.dp(c, 10)));
+            tag.setPadding(Ui.dp(c, 9), Ui.dp(c, 2), Ui.dp(c, 9), Ui.dp(c, 3));
+            LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(Ui.WRAP, Ui.WRAP);
+            tl.gravity = Gravity.END;
+            tl.bottomMargin = Ui.dp(c, 4);
+            outer.addView(tag, tl);
+        }
         LinearLayout row = Ui.row(c);
         row.setGravity((in ? Gravity.START : Gravity.END) | Gravity.BOTTOM);
 
