@@ -86,7 +86,7 @@ object FillPrefs {
     /** المفتاح عليه فوترة: Google ما تستخدمش البيانات، فما نحذّروش. */
     var paid: Boolean get() = _paid; set(v) { _paid = v; sp?.edit()?.putBoolean("paid", v)?.apply() }
     var blue: Boolean get() = _blue; set(v) { _blue = v; sp?.edit()?.putBoolean("ink_blue", v)?.apply() }
-    fun init(c: Context) { if (sp != null) return; sp = c.getSharedPreferences("fill", Context.MODE_PRIVATE).also { _key = it.getString("key", "") ?: ""; _paid = it.getBoolean("paid", false); _blue = it.getBoolean("ink_blue", false) // الافتراضي: كأنه مطبوع (اختيار «أ») } }
+    fun init(c: Context) { if (sp != null) return; sp = c.getSharedPreferences("fill", Context.MODE_PRIVATE).also { _key = it.getString("key", "") ?: ""; _paid = it.getBoolean("paid", false); _blue = it.getBoolean("ink_blue", false) /* الافتراضي: كأنه مطبوع (اختيار «أ») */ } }
 }
 
 /** خانة في النموذج. box: يسار، فوق، يمين، تحت، بنسب من 0 إلى 1 داخل صفحتها. */
