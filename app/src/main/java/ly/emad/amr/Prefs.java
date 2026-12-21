@@ -22,7 +22,7 @@ final class Prefs {
             SILENCE_SEC = "silenceSec", SOUNDS = "sounds", TRANSCRIPT = "transcript", DONE_NOTIF = "doneNotif",
             CONFIRM = "confirm", CONFIRM_READ = "confirmRead", CONFIRM_WAIT = "confirmWait", CONFIRM_TAP = "confirmTap",
             CONFIRM_SKIP = "confirmSkip", GO_HOME = "goHome", SPEAK_RESULTS = "speakResults", STATUS_PILL = "statusPill",
-            OFFLINE = "offline", AUTO_RUN = "autoRun", LANG = "lang", DEFAULT_CHANNEL = "channel", SUB_ID = "subId", NICKS = "nicks";
+            OFFLINE = "offline", AUTO_RUN = "autoRun", AUTO_RUN_MS = "autoRunMs", LANG = "lang", DEFAULT_CHANNEL = "channel", SUB_ID = "subId", NICKS = "nicks";
 
     // ----- شكل الأيقونة
     static final String SHAPE = "shape", SYMBOL = "symbol", BG = "bgColor", FG = "fgColor", RING = "ringColor",
@@ -39,6 +39,19 @@ final class Prefs {
     static int silenceSec(Context c) { return of(c).getInt(SILENCE_SEC, 10); }
 
     static int confirmWait(Context c) { return of(c).getInt(CONFIRM_WAIT, 8); }
+
+    /** «ينفّذ لما تسكت»: كم ملي ثانية سكوت بعد كلامك وينفّذ بروحه (بدون الضغطة الثانية). */
+    static int autoRunMs(Context c) { return of(c).getInt(AUTO_RUN_MS, 1300); }
+
+    /**
+     * طريقة السماع: «inside» المحرك الداخلي (الافتراضي من 3.0)، «silent» محرك التلفون، «google» نافذة قوقل.
+     * مفتاح جديد عمداً: اللي اختار «نافذة قوقل» قبل 3.0 يرجع للمحرك الداخلي.
+     */
+    static String listen(Context c) {
+        String m = of(c).getString("listen2", "inside");
+        if (m.equals("inside") && !Asr.bundled(c)) return "silent";
+        return m;
+    }
 
     static String lang(Context c) { return of(c).getString(LANG, "ar-LY"); }
 

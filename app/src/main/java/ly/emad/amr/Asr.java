@@ -1,0 +1,112 @@
+package ly.emad.amr;
+
+import android.content.Context;
+import android.os.SystemClock;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+
+/**
+ * محرك الكلام الداخلي: نموذج Whisper عربي داخل التطبيق نفسه (whisper.cpp).
+ * ما يعتمدش على محرك قوقل ولا سامسونج ولا النت: نفس النتيجة على أي تلفون.
+ */
+final class Asr {
+    private Asr() {}
+
+    static final String ASSET = "asr.bin";
+    static final int RATE = 16000;
+
+    private static native long nInit(String path);
+    private static native void nFree(long ctx);
+    private static native String nInfo();
+
+    /** قدرات المعالج اللي يستعملها المحرك (للتقرير والاختبار). */
+    static String info() { return libOk() ? nInfo() + " · threads " + threads() : "المكتبة مش محمّلة"; }
+    private static native byte[] nFull(long ctx, float[] pcm, int n, String prompt, int threads, int beam, int audioCtx);
+
+    private static boolean loaded;
+    private static long ctx;
+    static volatile String lastError;
+    static volatile long loadMs, lastMs;
+
+    static synchronized boolean libOk() {
+        if (loaded) return true;
+        try { System.loadLibrary("amrjni"); loaded = true; }
+        catch (Throwable t) { lastError = "المكتبة: " + t; }
+        return loaded;
+    }
+
+    /** النموذج موجود داخل التطبيق؟ */
+    static boolean bundled(Context c) {
+        try (InputStream in = c.getAssets().open(ASSET)) { return in.read() >= 0; } catch (Exception e) { return false; }
+    }
+
+    /** ننسخوا النموذج من داخل التطبيق لذاكرته مرة وحدة، ونحمّلوه في الذاكرة ويقعد جاهز. */
+    static synchronized boolean ready(Context c) {
+        if (ctx != 0) return true;
+        if (!libOk()) return false;
+        long t = SystemClock.uptimeMillis();
+        try {
+            File f = new File(c.getApplicationContext().getNoBackupFilesDir(), ASSET);
+            long want = c.getAssets().openFd(ASSET).getLength();
+            if (!f.exists() || f.length() != want) {
+                File tmp = new File(f.getPath() + ".tmp");
+                try (InputStream in = c.getAssets().open(ASSET); OutputStream out = new FileOutputStream(tmp)) {
+                    byte[] b = new byte[1 << 20]; int r;
+                    while ((r = in.read(b)) > 0) out.write(b, 0, r);
+                }
+                if (!tmp.renameTo(f)) { lastError = "ما قدرتش نجهز ملف النموذج"; return false; }
+            }
+            ctx = nInit(f.getPath());
+            if (ctx == 0) { lastError = "النموذج ما تحمّلش"; return false; }
+        } catch (Exception e) { lastError = "النموذج: " + e; return false; }
+        loadMs = SystemClock.uptimeMillis() - t;
+        return true;
+    }
+
+    /** نجهزوا المحرك في الخلفية (أول ما تضغط، وانت تتكلم). */
+    static void warm(Context c) {
+        final Context app = c.getApplicationContext();
+        new Thread(() -> { try { ready(app); } catch (Throwable ignored) { } }, "asr-warm").start();
+    }
+
+    static int threads() {
+        int n = Runtime.getRuntime().availableProcessors();
+        // نخليو أنوية فاضية للشاشة والنظام: خيوط ggml تستنى بعضها، ولو نواة وحدة انشغلت يتعطل الكل
+        return n <= 4 ? Math.max(1, n - 2) : Math.min(6, n - 2);
+    }
+
+    static final String PROMPT_CMD = "اتصل بعبد العظيم. ابعت لخالد على الواتس قوله نجي بعد شوية. افتح الواتساب. شغل الكشاف. ارسل.";
+    static final String PROMPT_ANSWER = "ارسل. لا. باهي. ابعت.";
+
+    /** الصوت ← كلام. يرجع "" لو ما فيش كلام. */
+    static synchronized String hear(Context c, float[] pcm, int n, String prompt) {
+        lastMs = 0;
+        int[] cut = Vad.trim(pcm, n);
+        if (cut == null) return "";
+        if (!ready(c)) return null;
+        int len = cut[1] - cut[0];
+        float[] seg = new float[Math.max(len, RATE)]; // أقل من ثانية: نكمّلوها سكوت
+        System.arraycopy(pcm, cut[0], seg, 0, len);
+        long t = SystemClock.uptimeMillis();
+        // أوامر قصيرة: نافذة 10 ثواني بدل 30 (المختبر: أسرع وأدق)، والأطول بالنافذة الكاملة
+        int ac = seg.length <= RATE * 95 / 10 ? 512 : 0;
+        byte[] b = nFull(ctx, seg, seg.length, prompt, threads(), 1, ac);
+        lastMs = SystemClock.uptimeMillis() - t;
+        android.util.Log.i("AmrAsr", "hear " + (seg.length / 16) + "ms audio → " + lastMs + "ms (ac " + ac + ", " + threads() + " threads)");
+        return clean(new String(b, StandardCharsets.UTF_8));
+    }
+
+    /** نشيلوا التنقيط والجمل اللي يخترعها Whisper لما يكون فيه سكوت أو ضجة. */
+    static String clean(String s) {
+        if (s == null) return "";
+        String t = s.replaceAll("\\[[^\\]]*\\]|\\([^)]*\\)|♪", " ");
+        for (String junk : new String[]{"ترجمة نانسي قنقر", "نانسي قنقر", "اشتركوا في القناة", "اشترك في القناة", "شكرا للمشاهدة", "شكراً للمشاهدة",
+                "شكرا على المشاهدة", "موسيقى", "تابعونا", "لا تنسوا الاشتراك", "Thank you", "thank you", "Subtitles by"}) t = t.replace(junk, " ");
+        t = t.replaceAll("[.،,!؟?؛:«»\"…]", " ").replaceAll("\\s+", " ").trim();
+        return t;
+    }
+}

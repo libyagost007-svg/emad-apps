@@ -397,6 +397,8 @@ public class Setup extends Activity {
         c.addView(pref("ينفذ بمجرد ما تكمل كلامك (بدون ضغطة ثانية)", Prefs.AUTO_RUN));
         c.addView(pref("الإلغاء بزر الرجوع", Prefs.CANCEL_BACK));
         c.addView(pref("الإلغاء بالضغط برا الأيقونة", Prefs.CANCEL_OUTSIDE));
+        c.addView(slider("السكوت اللي يعتبره نهاية الأمر (بأعشار الثانية: 13 = ثانية وثلث)", Prefs.autoRunMs(this) / 100, 7, 30,
+                v -> Prefs.of(this).edit().putInt(Prefs.AUTO_RUN_MS, v * 100).apply(), ""));
         c.addView(pref("الإلغاء لو سكتت", Prefs.AUTO_CANCEL));
         c.addView(slider("مدة السكوت قبل الإلغاء", Prefs.silenceSec(this), 5, 30, v -> Prefs.of(this).edit().putInt(Prefs.SILENCE_SEC, v).apply(), " ث"));
         c.addView(pref("صوت بداية الاستماع وبداية التنفيذ", Prefs.SOUNDS));
@@ -451,9 +453,13 @@ public class Setup extends Activity {
         test.setOnClickListener(v -> startActivity(new Intent(this, Tap.class).putExtra(Tap.EXTRA_MICTEST, true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)));
         c.addView(test, Ui.margins(this, -1, -2, 0, 6, 0, 4));
         c.addView(sub("طريقة الاستماع"));
-        boolean google = "google".equals(Prefs.of(this).getString("listenMode", "silent"));
-        c.addView(chips(new String[]{"صامتة فوق الأيقونة (ضغطتين)", "نافذة قوقل (ضغطة وحدة)"}, google ? 1 : 0,
-                i -> Prefs.of(this).edit().putString("listenMode", i == 1 ? "google" : "silent").apply()));
+        String mode = Prefs.listen(this);
+        String[] modes = {"inside", "silent", "google"};
+        c.addView(chips(new String[]{"المحرك الداخلي — بدون نت (الأفضل)", "محرك التلفون فوق الأيقونة", "نافذة قوقل"},
+                mode.equals("google") ? 2 : mode.equals("silent") ? 1 : 0,
+                i -> Prefs.of(this).edit().putString("listen2", modes[i]).apply()));
+        c.addView(Ui.text(this, "المحرك الداخلي جوّا «أمر» نفسه: ما يحتاجش قوقل ولا نت، ويسجّل كلامك كامل من الضغطة الأولى للثانية. الخيارات اللي تحته تخص محرك التلفون بس.", 12, Ui.reg, Ui.DIM),
+                Ui.margins(this, -2, -2, 0, 6, 0, 0));
         c.addView(sub("محرك التعرّف"));
         List<android.content.ComponentName> eng = Ears.engines(this);
         List<String> names = new ArrayList<>();
@@ -562,7 +568,9 @@ public class Setup extends Activity {
         for (String k : Ears.chain(c)) chain.append(chain.length() > 0 ? " ← " : "").append(Ears.keyName(c, k));
         b.append("المحركات بالترتيب: ").append(chain).append('\n');
         b.append("المحرك: ").append(Ears.name(c, Ears.pick(c))).append(" · افتراضي الجهاز: ").append(Ears.systemDefault(c))
-                .append(" · المحركات: ").append(Ears.engines(c).size()).append(" · الطريقة: ").append(Prefs.of(c).getString("listenMode", "silent")).append('\n');
+                .append(" · المحركات: ").append(Ears.engines(c).size()).append(" · الطريقة: ").append(Prefs.listen(c)).append('\n');
+        b.append("المحرك الداخلي: ").append(Asr.bundled(c) ? "موجود" : "مش موجود").append(" · آخر تحميل ").append(Asr.loadMs).append("ms · آخر فهم ").append(Asr.lastMs).append("ms")
+                .append(Asr.lastError != null ? " · خطأ: " + Asr.lastError : "").append(" · ").append(Asr.info()).append('\n');
         b.append("التعرّف على الكلام: ").append(android.speech.SpeechRecognizer.isRecognitionAvailable(c) ? "موجود" : "مش موجود")
                 .append(" · اللغة ").append(Prefs.lang(c)).append(" · بدون نت: ").append(Prefs.on(c, Prefs.OFFLINE) ? "نعم" : "لا").append('\n');
         StringBuilder miss = new StringBuilder();

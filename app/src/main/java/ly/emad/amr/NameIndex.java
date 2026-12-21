@@ -18,7 +18,7 @@ final class NameIndex {
     private final Set<String> prefixNorm = new HashSet<>(), prefixSkel = new HashSet<>();
     /** بدون مسافات: «عبدالعظيم» و«عبد العظيم» نفس الشي. */
     private final Set<String> noSpace = new HashSet<>(), noSpaceSkel = new HashSet<>();
-    private final Map<String, List<String>> byNoSpace = new HashMap<>();
+    private final Map<String, List<String>> byNoSpace = new HashMap<>(), byNoSpaceSkel = new HashMap<>();
     private final Set<String> anyWordNoAl = new HashSet<>(), anyWordSkel = new HashSet<>(), firstWordSkel = new HashSet<>();
     /** للبحث: الهيكل الكامل → الأسماء. */
     private final Map<String, List<String>> bySkelPrefix = new HashMap<>(), byWord = new HashMap<>();
@@ -58,6 +58,7 @@ final class NameIndex {
             anyWordSkel.add(sk);
             byWord.computeIfAbsent(noAl(w.get(i)), k -> new ArrayList<>()).add(name);
             byWord.computeIfAbsent("#" + sk, k -> new ArrayList<>()).add(name);
+            if (i == w.size() - 1) byNoSpaceSkel.computeIfAbsent(ps.toString().replace(" ", ""), k -> new ArrayList<>()).add(name);
             if (i == 0) firstWordSkel.add(sk);
         }
     }
@@ -78,6 +79,7 @@ final class NameIndex {
             if (!qs.isEmpty() && fullSkel.contains(qs)) return k;
             if (k > 1) {
                 if (prefixSkel.contains(sk.toString()) && !sk.toString().contains("  ")) return k;
+                if (nearPrefix(qw)) return k;
                 continue;
             }
             String w = qw.get(0), s = sk.toString();
@@ -87,6 +89,19 @@ final class NameIndex {
             if (s.length() >= 3 && anyWordSkel.contains(s)) return 1;
         }
         return 0;
+    }
+
+    /** «وليد سالمن» ≈ «وليد سالم»، «خالد شريف» ≈ «خالد الشريف»: نفس Match.score (76/84) بالفهرس. */
+    private boolean nearPrefix(List<String> qw) {
+        String firstSk = Match.skeleton(qw.get(0));
+        List<String> cand = bySkelPrefix.get(firstSk);
+        if (cand == null || cand.size() > 600) return false;
+        String q = String.join(" ", qw);
+        for (String c : cand) {
+            if (Cmd.words(Cmd.norm(c)).size() < qw.size()) continue;
+            if (Match.score(q, c) >= 78) return true;
+        }
+        return false;
     }
 
     /** المرشحين لاسم منطوق (باش ما نحسبوش الدرجة على كل الأسماء). */
@@ -103,6 +118,11 @@ final class NameIndex {
         }
         List<String> ns = byNoSpace.get(n.replace(" ", ""));
         if (ns != null) out.addAll(ns);
+        // «عبد العظيمي» (المحرك الداخلي يزيد حرف علة) ← «عبدالعظيم»
+        StringBuilder qs = new StringBuilder();
+        for (String x : w) qs.append(Match.skeleton(x));
+        List<String> nss = byNoSpaceSkel.get(qs.toString().replace(" ", ""));
+        if (nss != null && nss.size() < 400) out.addAll(nss);
         for (String x : w) {
             List<String> a = byWord.get(noAl(x));
             if (a != null) out.addAll(a);

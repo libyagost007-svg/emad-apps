@@ -2,3 +2,10 @@
 build/
 local.properties
 app/app.keystore
+
+# المحرك الداخلي: ينزل وقت البناء
+app/src/main/cpp/whisper.cpp/
+app/src/main/assets/asr.bin
+app/src/androidTest/assets/voice/
+.cxx/
+app/.cxx/

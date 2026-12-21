@@ -1,17 +1,40 @@
 name: Build Amr APK
 on:
-  push: { branches: [amr] }
+  push: { branches: [amr, amr-dev] }
   workflow_dispatch:
+    inputs:
+      only: { description: "اختبار واحد بس (اسم الكلاس)", required: false, default: "" }
 permissions: { contents: write }
+env:
+  # المحرك الداخلي (اختيار مختبر الصوت، انظر lab/)
+  WHISPER_TAG: v1.7.6
+  ASR_MODEL: ggml-small-q8_0.bin
 jobs:
   test:
     name: كل الاختبارات (فهم الكلام + محاكي حقيقي)
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
+      - name: المحرك الداخلي (whisper.cpp + النموذج العربي)
+        run: |
+          git clone -q --depth 1 --branch "$WHISPER_TAG" https://github.com/ggml-org/whisper.cpp app/src/main/cpp/whisper.cpp
+          mkdir -p app/src/main/assets
+          curl -sSLf --retry 3 -o app/src/main/assets/asr.bin "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/$ASR_MODEL"
+          ls -la app/src/main/assets
+          echo "AMR_NDK=$(ls "$ANDROID_HOME/ndk" | sort -V | tail -1)" >> "$GITHUB_ENV"
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: تسجيلات صوتية للتجارب (أصوات ليبية وعربية، نظيفة وبضجة)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          pip install -q edge-tts gTTS piper-tts
+          mkdir -p piper && (cd piper && curl -sSLf -O https://huggingface.co/rhasspy/piper-voices/resolve/main/ar/ar_JO/kareem/medium/ar_JO-kareem-medium.onnx && curl -sSLf -O https://huggingface.co/rhasspy/piper-voices/resolve/main/ar/ar_JO/kareem/medium/ar_JO-kareem-medium.onnx.json) || true
+          cat lab/cases.tsv lab/e2e_extra.tsv | grep -E "^(c01|c02|c03|c04|c05|c06|c07|c09|c17|c20|c24|c25|n01|n03|n04|n05|n08|f01|f02|f03|a01|a02|a03|a04|a05|a06|a07)\b" > /tmp/e2e.tsv
+          python lab/make_audio.py /tmp/e2e.tsv app/src/androidTest/assets/voice
+          ls app/src/androidTest/assets/voice | wc -l
       - uses: actions/cache@v4
         with: { path: /tmp/fallback.keystore, key: amr-fallback-keystore-v1 }
       - name: Signing key
@@ -39,11 +62,14 @@ jobs:
           target: google_apis
           profile: pixel_6
           arch: x86_64
+          cores: 4
+          ram-size: 4096M
+          disk-size: 8000M
           disable-animations: true
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           script: |
             adb logcat -c || true
-            ./gradlew --no-daemon connectedDebugAndroidTest || (adb logcat -d -b crash > crash.txt; adb logcat -d -v brief | grep -E "AndroidRuntime|ly.emad.amr|TestRunner|Amr" | tail -300 > logcat.txt; echo "==== CRASH ===="; cat crash.txt | tail -80; echo "==== LOG ===="; tail -150 logcat.txt; exit 1)
+            ./gradlew --no-daemon connectedDebugAndroidTest ${{ inputs.only && format('-Pandroid.testInstrumentationRunnerArguments.class=ly.emad.amr.{0}', inputs.only) || '' }} && (adb logcat -d -v brief | grep -E "AmrVoice|AmrAsr" | tail -120 > logcat.txt; cat logcat.txt; true) || (adb logcat -d -b crash > crash.txt; adb logcat -d -v brief | grep -E "AndroidRuntime|AmrVoice|AmrAsr|AmrMic|AmrTrail|TestRunner" | tail -600 > logcat.txt; echo "==== CRASH ===="; cat crash.txt | tail -80; echo "==== LOG ===="; cat logcat.txt; exit 1)
       - if: always()
         name: Summary
         run: |
@@ -57,32 +83,29 @@ jobs:
                   if fail is not None: print("   ", (fail.get('message') or fail.text or '')[:600])
           PY
       - if: always()
+        name: سرعة المحرك الداخلي على المحاكي
+        run: grep -h "AmrVoice\|المحرك الداخلي سمع\|الجواب:" logcat.txt 2>/dev/null | tail -40 || true
+      - if: always()
         uses: actions/upload-artifact@v4
         with: { name: test-report, path: "app/build/reports/" }
+      - uses: actions/upload-artifact@v4
+        with: { name: apk, path: app/build/outputs/apk/release/app-release.apk }
 
   release:
     needs: test
+    if: github.ref == 'refs/heads/amr'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 17 }
-      - uses: actions/cache@v4
-        with: { path: /tmp/fallback.keystore, key: amr-fallback-keystore-v1 }
-      - name: Signing key
-        env: { K: "${{ secrets.SIGNING_KEYSTORE }}" }
-        run: |
-          printf %s "$K" | tr -d '[:space:]' | base64 -d > app/app.keystore 2>/dev/null || true
-          if ! keytool -list -keystore app/app.keystore -storepass android -alias androiddebugkey > /dev/null 2>&1; then
-            cp /tmp/fallback.keystore app/app.keystore
-          fi
-      - run: chmod +x gradlew && ./gradlew --no-daemon assembleRelease
+      - uses: actions/download-artifact@v4
+        with: { name: apk, path: out }
       - run: |
           V=$(grep -oP 'versionName "\K[^"]+' app/build.gradle)
           echo "V=$V" >> "$GITHUB_ENV"
-          cp app/build/outputs/apk/release/app-release.apk "Amr-$V.apk"
+          cp out/app-release.apk "Amr-$V.apk"
+          ls -la "Amr-$V.apk"
       - name: Publish release
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           gh release delete "amr-v$V" -y --cleanup-tag || true
-          gh release create "amr-v$V" "Amr-$V.apk" --target amr --title "أمر $V" --notes "اجتاز كل الاختبارات: فهم الكلام الليبي، النافذة فوق الأيقونة، الإلغاء، التأكيد بالصوت، واتساب، الرد من الإشعار، الصامت، التذكير. ملف التثبيت: Amr-$V.apk" --latest=false
+          gh release create "amr-v$V" "Amr-$V.apk" --target amr --title "أمر $V" --notes "محرك كلام داخلي (بدون نت ولا قوقل). اجتاز كل الاختبارات: تسجيلات صوتية حقيقية بأصوات ليبية وعربية من الميكروفون للتنفيذ (مكالمات، واتساب، مسج، التأكيد بالصوت) مع 2500 جهة اتصال، وكل اختبارات الفهم والأيقونة. ملف التثبيت: Amr-$V.apk" --latest=false

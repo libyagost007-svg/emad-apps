@@ -92,14 +92,18 @@ final class Cmd {
     static final Set<String> SAY_V = set("قول", "قوله", "قولها", "قولهم", "قله", "قلها", "قولي", "قللو", "قولو");
     static final Set<String> REPLY_V = set("رد", "رده", "ردي", "جاوب", "جاوبه", "جاوبها", "ردله", "ردلها", "رودله");
     static final Set<String> CALL_V = set("دق", "رن", "اتصل", "كلم", "اتصلي", "دقي", "رني", "دقله", "دقلها", "رنله", "رنلها",
-            "كلمه", "كلمها", "اطلب", "اطلبه", "اطلبها");
+            "كلمه", "كلمها", "اطلب", "اطلبه", "اطلبها",
+            // «عيّط لـ…» بالليبي = اتصل، و«دقلي/كلملي/رنلي على…» = اتصلي أنا بـ…
+            "عيط", "عيطله", "عيطلها", "عيطلي", "دقلي", "رنلي", "كلملي", "اتصللي", "اطلبلي", "اتصلي");
     static final Set<String> OFF_V = set("طفي", "اطفي", "طفيه", "سكر", "سكره", "قفل", "قفله", "بطل", "بطله", "وقف", "وقفه",
             "الغي", "شيل", "اقفل", "طفّي");
     static final Set<String> ON_V = set("شغل", "شغله", "ولع", "ولعه", "حل", "فعل", "فعله", "افتح", "شعل", "دير", "حط", "رجع");
     static final Set<String> OPEN_V = set("افتح", "حل", "طلع", "طلعلي", "خش", "ادخل", "شغل", "افتحلي", "حللي", "ورني", "وريني");
     static final Set<String> TO_PRON = set("عليه", "عليها", "عليهم", "له", "لها", "لهم", "ليه", "ليها", "معاه", "معاها", "بيه", "بيها");
     static final Set<String> FILLER = set("يا", "لو", "سمحت", "بالله", "توا", "هلبا", "الحين", "عاد", "خويا", "ياخي",
-            "تكفي", "معليش", "باهي", "هيا", "يلا", "يالله", "من", "فضلك", "بليز", "الله", "يخليك", "يرحم", "والديك");
+            "تكفي", "معليش", "باهي", "هيا", "يلا", "يالله", "من", "فضلك", "بليز", "الله", "يخليك", "يرحم", "والديك",
+            // تردد في أول الكلام
+            "امم", "اممم", "ام", "اه", "اهه", "يعني", "طيب", "اوكي", "شوف", "اسمع", "خوي", "يا خوي", "حبيبي");
 
     // ---------------------------------------------------------------- entry
 
@@ -128,7 +132,7 @@ final class Cmd {
     private static boolean commandVerb(String w) {
         return SEND_V.contains(w) || SAY_V.contains(w) || CALL_V.contains(w) || REPLY_V.contains(w) || OPEN_V.contains(w)
                 || ON_V.contains(w) || OFF_V.contains(w) || w.startsWith("ابعت") || w.startsWith("ابعث") || w.startsWith("ارسل")
-                || w.matches("(ذكرني|فكرني|صحيني|اتصل|دق|رن|كلم|قرالي|اقرالي)");
+                || w.matches("(ذكرني|فكرني|صحيني|اتصل|دق|رن|كلم|قرالي|اقرالي|عيط)");
     }
 
     /** يقسم «… و<فعل> …» لأمرين، بس لو اللي قبل «و» أمر كامل مش رسالة (الرسالة ممكن فيها «و»). */
@@ -139,8 +143,8 @@ final class Cmd {
         for (int j = 1; j < ow.size(); j++) {
             String nj = norm(ow.get(j));
             boolean withWa = nj.startsWith("و") && nj.length() >= 3 && commandVerb(nj.substring(1));
-            // بدون «و»: «افتح واتساب اتصل بخالد» — المحرك ساعات يبلع الواو
-            boolean bare = !withWa && j - start >= 2 && commandVerb(nj);
+            // بدون «و»: «افتح واتساب اتصل بخالد» — المحرك ساعات يبلع الواو (وفعل داخل الرسالة ما يقسمش)
+            boolean bare = !withWa && j - start >= 2 && commandVerb(nj) && !SAY_V.contains(nj);
             if (!withWa && !bare) continue;
             String left = join(ow, start, j);
             Cmd lc = parseOne(left, names, nowMs);
@@ -183,7 +187,7 @@ final class Cmd {
         List<String> nw = new ArrayList<>();
         for (String w : orig) nw.add(norm(w));
         // حذف المجاملات من البداية
-        while (!nw.isEmpty() && (FILLER.contains(nw.get(0)) || nw.get(0).isEmpty())) { nw.remove(0); orig.remove(0); }
+        while (!nw.isEmpty() && (FILLER.contains(nw.get(0)) || nw.get(0).isEmpty() || nw.get(0).matches("ا*م{2,}|ا+ه+|ا+"))) { nw.remove(0); orig.remove(0); }
         if (nw.isEmpty()) return c;
         String n = String.join(" ", nw);
 
@@ -513,7 +517,9 @@ final class Cmd {
                 String rest = w.substring(p.length());
                 if (p.equals("لل")) rest = "ال" + rest;
                 tmp.set(i, rest);
-                if (names != NO_NAMES && names.match(tmp, i) > 0 && names.match(nw, i) == 0 || exactName(names, tmp, i, nw)) {
+                int ka = names == NO_NAMES ? 0 : names.match(tmp, i), kb = names == NO_NAMES ? 0 : names.match(nw, i);
+                // «لعبد العظيم»: بدون الحرف = اسم من كلمتين، وبالحرف «لعبد» تشبه كلمة وحدة بالتقريب (العبيدي) → الأطول يغلب
+                if (ka > 0 && (kb == 0 || ka > kb) || exactName(names, tmp, i, nw)) {
                     lastPrefix = p;
                     return names.match(tmp, i);
                 }

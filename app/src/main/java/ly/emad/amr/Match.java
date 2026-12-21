@@ -81,6 +81,17 @@ final class Match {
             for (int i = 0; i < qw.size(); i++) if (!skeleton(qw.get(i)).equals(cskel.get(i))) { all = false; break; }
             if (all) return 85;
         }
+        // كلام المحرك الداخلي: «خالد شريف» = «خالد الشريف»، «وليد سالمن» ≈ «وليد سالم» (كلمة وحدة بحرف زايد/ناقص)
+        if (qw.size() > 1 && qw.size() <= cw.size()) {
+            int exact = 0, near = 0;
+            for (int i = 0; i < qw.size(); i++) {
+                String a = skeleton(noAl(qw.get(i))), b = skeleton(noAl(cw.get(i)));
+                if (a.equals(b) && !a.isEmpty()) exact++;
+                else if (Math.min(a.length(), b.length()) >= 3 && Math.max(a.length(), b.length()) >= 4 && a.charAt(0) == b.charAt(0) && lev(a, b) <= 1) near++;
+            }
+            if (exact == qw.size()) return 84;
+            if (exact == qw.size() - 1 && near == 1 && exact >= 1) return 78;
+        }
         for (String w : cw) if (noAl(w).equals(noAl(q))) return 65;
         if (qw.size() == 1) for (String s : cskel) if (q0.length() >= 3 && s.equals(q0)) return 60;
         if (q.length() >= 4 && c.length() >= 4 && lev(q, c) <= 1) return 55;

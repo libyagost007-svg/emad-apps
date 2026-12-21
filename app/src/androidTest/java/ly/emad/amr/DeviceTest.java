@@ -102,7 +102,8 @@ public class DeviceTest {
     @Before public void each() {
         Prefs.of(ctx).edit().clear().putBoolean("setupSeen", true).putBoolean(Prefs.SOUNDS, false)
                 .putBoolean(Prefs.SPEAK_RESULTS, false).putBoolean(Prefs.GO_HOME, false)
-                .putBoolean(Prefs.AUTO_RUN, false).apply();
+                .putBoolean(Prefs.AUTO_RUN, false)
+                .putString("listen2", "silent").apply(); // اختبارات محرك التلفون؛ المحرك الداخلي في VoiceTest
         Tap.fakeHeard.clear();
         Acc.homeOverride = null;
         Tap.lastResult = null;
@@ -731,7 +732,7 @@ public class DeviceTest {
 
     /** تقرير 1.6: طريقة «نافذة قوقل» كانت تلغي بعد نص ثانية «لأنك سكتت». */
     @Test public void t26_googleDialogModeWaitsForAnswer() {
-        Prefs.of(ctx).edit().putString("listenMode", "google").putBoolean(Prefs.OFFLINE, true).apply();
+        Prefs.of(ctx).edit().putString("listen2", "google").putBoolean(Prefs.OFFLINE, true).apply();
         Tap.googleOverride = new android.content.ComponentName(PKG, PKG + ".FakeGoogle");
         try {
             FakeGoogle.answer = "الساعة كم";
@@ -951,7 +952,7 @@ public class DeviceTest {
      */
     @Test public void t31_googleModeFullFlowWithQuestions() throws Exception {
         assertTrue(waitFor(() -> Acc.me != null, 15000));
-        Prefs.of(ctx).edit().putString("listenMode", "google").apply();
+        Prefs.of(ctx).edit().putString("listen2", "google").apply();
         Tap.googleOverride = new android.content.ComponentName(PKG, PKG + ".FakeGoogle");
         Runner.waPackageOverride = PKG;
         Runner.waIntentOverride = new Intent().setClassName(PKG, PKG + ".FakeChat");

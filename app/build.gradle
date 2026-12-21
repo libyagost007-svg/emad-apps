@@ -6,14 +6,26 @@ android {
         applicationId "ly.emad.amr"
         minSdk 31
         targetSdk 34
-        versionCode 24
-        versionName "2.4"
+        versionCode 30
+        versionName "3.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        // المحرك الداخلي: arm64 للتلفون، x86_64 للمحاكي (الاختبارات)
+        ndk { abiFilters "arm64-v8a", "x86_64" }
+        externalNativeBuild { cmake { arguments "-DANDROID_STL=c++_static" } }
     }
+    ndkVersion System.getenv("AMR_NDK") ?: "27.2.12479018"
+    externalNativeBuild { cmake { path "src/main/cpp/CMakeLists.txt"; version "3.22.1" } }
+    // النموذج يقعد بدون ضغط داخل التطبيق (أسرع في النسخ)
+    androidResources { noCompress += ["bin"] }
+    packaging { jniLibs { useLegacyPackaging false } }
     signingConfigs {
         debug { storeFile file("app.keystore"); storePassword "android"; keyAlias "androiddebugkey"; keyPassword "android" }
     }
-    buildTypes { release { signingConfig signingConfigs.debug; minifyEnabled false; debuggable false } }
+    buildTypes {
+        release { signingConfig signingConfigs.debug; minifyEnabled false; debuggable false }
+        // المحرك الداخلي محسّن حتى في نسخة الاختبار (وإلا يكون أبطأ بمئات المرات)
+        debug { externalNativeBuild { cmake { arguments "-DCMAKE_BUILD_TYPE=Release" } } }
+    }
     lint { checkReleaseBuilds false; abortOnError false }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
     testOptions { unitTests.returnDefaultValues = true }

@@ -111,6 +111,7 @@ public class Tap extends Activity {
 
     void tr(String s) {
         trail.append('+').append(SystemClock.uptimeMillis() - t0).append("ms ").append(s).append('\n');
+        android.util.Log.i("AmrTrail", "+" + (SystemClock.uptimeMillis() - t0) + "ms " + s);
         lastTrail = trail.toString();
     }
 
@@ -165,7 +166,11 @@ public class Tap extends Activity {
             } catch (Exception e) { end(false, "الأمر المجدول تالف"); }
             return;
         }
-        if (!micTest && "google".equals(Prefs.of(this).getString("listenMode", "silent"))) { googleDialog(); return; }
+        inside = Prefs.listen(this).equals("inside");
+        if (mic != null) mic.stop();
+        thinking = false;
+        if (inside) { Asr.warm(this); tr("المحرك الداخلي (بدون نت)" + (Asr.bundled(this) ? "" : " — النموذج مش موجود!")); }
+        if (!micTest && !inside && "google".equals(Prefs.listen(this))) { googleDialog(); return; }
         startListening();
     }
 
@@ -180,7 +185,7 @@ public class Tap extends Activity {
     /** نافذة قوقل ما اشتغلتش في الضغطة هذي: باقي الأسئلة بالطريقة الصامتة. */
     private boolean googleBroken;
 
-    private boolean googleMode() { return "google".equals(Prefs.of(this).getString("listenMode", "silent")); }
+    private boolean googleMode() { return "google".equals(Prefs.listen(this)); }
 
     private boolean openGoogle(int req, String prompt) {
         googleOpen = true;
@@ -469,6 +474,7 @@ public class Tap extends Activity {
         h.removeCallbacks(outsideCancel);
         switch (phase) {
             case LISTEN: {
+                if (inside && !fakeMic) { insideSecondTap(); return; }
                 if (awaitingFinal) return;
                 String soFar = (heard + " " + (partial.isEmpty() ? bestPartial : partial)).trim();
                 if ((sr != null || noEngine) && !fakeMic && (!soFar.isEmpty() || maxRms > 5f)) {
@@ -517,11 +523,14 @@ public class Tap extends Activity {
     private void iconTappedRest() {
         switch (phase) {
             case ASK: {
+                if (inside && !fakeMic) { finishOnceInside("ضغطة على الأيقونة"); return; }
                 String said = (partial.isEmpty() ? bestPartial : partial).trim();
                 if (!said.isEmpty() && onceCb != null) { OnceAnswer cb = onceCb; onceCb = null; stopMic(); cb.heard(said); }
                 return;
             }
             case CONFIRM:
+                // ضغطة متأخرة (كانت للتنفيذ) ما تأكدش الإرسال بالغلط
+                if (SystemClock.uptimeMillis() - askedAt < 1500) { tr("ضغطة بعد السؤال مباشرة — ما نعتبروهاش تأكيد"); return; }
                 if (Prefs.on(this, Prefs.CONFIRM_TAP)) { onceCb = null; stopMic(); Speaker.stop(); execute(); }
                 return;
             default:
@@ -546,8 +555,10 @@ public class Tap extends Activity {
             if (isFinishing()) return;
             long now = SystemClock.uptimeMillis();
             if (googleOpen) { h.postDelayed(this, 400); return; } // نافذة قوقل هي اللي تستنى كلامك وتقرر
+            if (thinking) { h.postDelayed(this, 400); return; }
+            boolean insideSpoke = inside && mic != null && mic.spoke();
             if (phase == Phase.LISTEN && Prefs.on(Tap.this, Prefs.AUTO_CANCEL) && now - lastVoice > Prefs.silenceSec(Tap.this) * 1000L
-                    && heard.length() == 0 && partial.isEmpty()) {
+                    && heard.length() == 0 && partial.isEmpty() && !insideSpoke) {
                 cancel("ألغيت لأنك سكتت");
                 return;
             }
@@ -556,7 +567,7 @@ public class Tap extends Activity {
                 return;
             }
             if (micTest && phase == Phase.LISTEN && now - t0 > 9000) { iconTapped(); return; }
-            if (phase == Phase.LISTEN && !micTest && !once && !awaitingFinal && Prefs.on(Tap.this, Prefs.AUTO_RUN)) {
+            if (!inside && phase == Phase.LISTEN && !micTest && !once && !awaitingFinal && Prefs.on(Tap.this, Prefs.AUTO_RUN)) {
                 String said = (heard + " " + (partial.isEmpty() ? bestPartial : partial)).trim();
                 long quiet = now - lastTextAt;
                 if (!said.isEmpty() && quiet > (finalGot ? 800 : 1400) && looksComplete(said)
@@ -565,6 +576,13 @@ public class Tap extends Activity {
                     finishAwait();
                     return;
                 }
+            }
+            if (inside && !fakeMic && once && onceCb != null && now > onceDeadline) {
+                // لو لسه تتكلم نستنوك شوية (لين 6 ثواني زيادة)
+                if (mic != null && now - lastVoice < 700 && now < onceDeadline + 6000) { h.postDelayed(this, 300); return; }
+                finishOnceInside("خلصت مهلة الجواب");
+                h.postDelayed(this, 400);
+                return;
             }
             if (once && onceCb != null && now > onceDeadline) {
                 // المهلة خلصت: لو المحرك طلّع كلام جزئي نعتمده بدل «ما جاوبتش»
@@ -592,6 +610,7 @@ public class Tap extends Activity {
             }, 250);
             return;
         }
+        if (inside) { listenInside(); return; }
         if (noEngine) return;
         if (!SpeechRecognizer.isRecognitionAvailable(this)) { end(false, "ما فيش خدمة تعرّف على الكلام في الجهاز"); return; }
         if (sr == null) {
@@ -624,6 +643,7 @@ public class Tap extends Activity {
     }
 
     private void stopMic() {
+        if (mic != null) mic.stop();
         if (sr != null) {
             try { sr.cancel(); } catch (RuntimeException ignored) { }
         }
@@ -743,6 +763,105 @@ public class Tap extends Activity {
         @Override public void onEvent(int t, Bundle p) { }
     };
 
+
+    // ------------------------------------------------ المحرك الداخلي (Whisper داخل التطبيق)
+
+    /** المحرك الداخلي شغال في الضغطة هذي (اختيار الإعدادات، والافتراضي). */
+    private boolean inside;
+    private Mic mic;
+    /** المحرك الداخلي يفهم في الكلام توا (ثانية أو ثنتين). */
+    private volatile boolean thinking;
+
+    private void listenInside() {
+        if (mic == null) mic = new Mic();
+        final boolean answer = once;
+        if (trail.indexOf("الميكروفون جاهز") < 0 || answer) tr(answer ? "نسمع الجواب" : "الميكروفون جاهز (تسجيل مباشر)");
+        boolean ok = mic.start(new Mic.Events() {
+            @Override public void level(float v, boolean voice) {
+                h.post(() -> {
+                    if (orb != null && (phase == Phase.LISTEN || phase == Phase.ASK || phase == Phase.CONFIRM) && !thinking) orb.setLevel(v);
+                    if (voice) lastVoice = SystemClock.uptimeMillis();
+                });
+            }
+            @Override public void endOfSpeech() {
+                h.post(() -> {
+                    if (once && onceCb != null) finishOnceInside("تكلمت وسكتّ");
+                    else if (!once && phase == Phase.LISTEN && !micTest) { tr("خلصت كلامك (سكوت " + Prefs.autoRunMs(Tap.this) + "ms) — ننفّذ بدون ضغطة"); insideSecondTap(); }
+                });
+            }
+        }, answer || (Prefs.on(this, Prefs.AUTO_RUN) && !micTest), answer ? 900 : Prefs.autoRunMs(this));
+        if (!ok) end(false, "الميكروفون ما اشتغلش" + (mic.error != null ? " (" + mic.error + ")" : ""));
+    }
+
+    /** الضغطة الثانية: نوقفوا التسجيل، والمحرك الداخلي يفهم الكلام كامل، وبعدين ننفّذوا. */
+    private void insideSecondTap() {
+        if (thinking || awaitingFinal) return;
+        if (mic == null) { finishAwait(); return; }
+        mic.stop();
+        final float[] pcm = mic.take();
+        maxRms = mic.peak * 100f;
+        tr("الضغطة الثانية · تسجيل " + (pcm.length / 16) + "ms · أعلى مستوى " + Math.round(mic.peak * 1000) / 10f + "%" + (mic.spoke() ? " · فيه كلام" : " · ما فيش كلام"));
+        if (!mic.spoke()) { finishAwait(); return; } // ضغطتين بدون كلام = الإعدادات (أو نتيجة تجربة الميكروفون)
+        thinking = true;
+        orb.setState(Orb.State.RUN);
+        show("لحظة… نفهم في كلامك");
+        final android.content.Context app = getApplicationContext();
+        new Thread(() -> {
+            String s;
+            try { s = Asr.hear(app, pcm, pcm.length, Asr.PROMPT_CMD); } catch (Throwable t) { Asr.lastError = String.valueOf(t); s = null; }
+            final String got = s;
+            h.post(() -> {
+                thinking = false;
+                if (isFinishing() || phase != Phase.LISTEN) return;
+                if (got == null) { end(false, "المحرك الداخلي ما اشتغلش: " + Asr.lastError); return; }
+                tr("المحرك الداخلي سمع: «" + got + "» (" + Asr.lastMs + "ms" + (Asr.loadMs > 0 ? " · تحميل " + Asr.loadMs + "ms" : "") + ")");
+                // تصليح إملاء المحرك قبل الفهم («التصل» ← «اتصل»، «افتحوا تساب» ← «افتح واتساب»)
+                String fixed = got.isEmpty() ? got : Heal.fix(got, People.matcher(Tap.this));
+                if (!fixed.equals(got)) tr("بعد التصليح: «" + fixed + "»");
+                heard.setLength(0); heard.append(fixed); partial = ""; bestPartial = "";
+                if (got.isEmpty()) {
+                    if (micTest) { finishAwait(); return; }
+                    cancel("ما فهمتش الكلام — عاود");
+                    return;
+                }
+                show(fixed);
+                finishAwait();
+            });
+        }, "asr").start();
+    }
+
+    /** نهاية جواب (تأكيد أو سؤال): المحرك الداخلي يفهمه ويرجّعه. */
+    private void finishOnceInside(String why) {
+        if (mic == null || onceCb == null || thinking) return;
+        final OnceAnswer cb = onceCb; onceCb = null;
+        mic.stop();
+        final float[] pcm = mic.take();
+        tr("نهاية الجواب: " + why + (mic.spoke() ? "" : " · ما فيش كلام"));
+        if (!mic.spoke()) { cb.heard(null); return; }
+        thinking = true;
+        final Phase ph = phase;
+        final String prompt = ph == Phase.CONFIRM ? Asr.PROMPT_ANSWER : "";
+        final android.content.Context app = getApplicationContext();
+        new Thread(() -> {
+            String s;
+            try { s = Asr.hear(app, pcm, pcm.length, prompt); } catch (Throwable t) { Asr.lastError = String.valueOf(t); s = null; }
+            final String got = s;
+            h.post(() -> {
+                thinking = false;
+                if (isFinishing() || phase != ph) return;
+                tr("الجواب: «" + (got == null ? "خطأ " + Asr.lastError : got) + "» (" + Asr.lastMs + "ms)");
+                String ans = got;
+                if (ph == Phase.CONFIRM && ans != null && !ans.isEmpty() && Cmd.answer(ans) == Cmd.Answer.UNCLEAR) {
+                    // كلمة قصيرة طلعت ناقصة من المحرك («ل.»، «بح»): نصلحوها لـ«لا»/«ارسل» لو واضحة
+                    Cmd.Answer fa = Heal.answer(ans);
+                    if (fa == Cmd.Answer.YES) ans = "ارسل"; else if (fa == Cmd.Answer.NO) ans = "لا";
+                    if (!ans.equals(got)) tr("فهمت الجواب: " + fa);
+                }
+                cb.heard(ans == null || ans.isEmpty() ? null : ans);
+            });
+        }, "asr-answer").start();
+    }
+
     /** ننتقلوا للمحرك اللي بعده. false لو خلصوا كلهم (وينتهي الأمر برسالة واضحة). */
     private boolean nextEngine(String why) {
         String cur = engines.isEmpty() ? "system" : engines.get(Math.min(engineIdx, engines.size() - 1));
@@ -777,8 +896,11 @@ public class Tap extends Activity {
     }
 
     /** يسأل بالصوت ويستنى جواب واحد. */
+    private long askedAt;
+
     private void ask(String question, Orb.State look, Phase ph, int waitSec, OnceAnswer cb) {
         phase = ph;
+        askedAt = SystemClock.uptimeMillis();
         orb.setState(look);
         stopMic();
         show(question);
@@ -955,6 +1077,7 @@ public class Tap extends Activity {
 
     @Override protected void onDestroy() {
         h.removeCallbacksAndMessages(null);
+        if (mic != null) mic.stop();
         if (sr != null) { try { sr.destroy(); } catch (RuntimeException ignored) { } sr = null; }
         if (live == this) live = null;
         super.onDestroy();
