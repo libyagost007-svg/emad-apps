@@ -402,7 +402,7 @@ public class Tap extends Activity {
                 if (s == null) { listen(); return; }
                 lastVoice = SystemClock.uptimeMillis();
                 if (once) { if (onceCb != null) { OnceAnswer cb = onceCb; onceCb = null; cb.heard(s); } }
-                else { heard.append(heard.length() > 0 ? " " : "").append(s); show(heard.toString()); }
+                else { heard.append(heard.length() > 0 ? " " : "").append(s); show(heard.toString()); tr("سمعت: «" + s + "»"); }
             }, 250);
             return;
         }

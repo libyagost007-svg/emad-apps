@@ -214,7 +214,7 @@ public class DeviceTest {
         assertEquals(Orb.State.LISTEN, t.orb().state());
         // كلام، وبعدين الضغطة الثانية على نفس الأيقونة
         Tap.fakeHeard.add("الساعة كم");
-        SystemClock.sleep(900);
+        assertTrue("ما سمعش", waitFor(() -> Tap.lastTrail != null && Tap.lastTrail.contains("سمعت"), 6000));
         tapScreen(icon.centerX(), icon.centerY());
         finished(10000);
         assertTrue(Tap.lastResult, Tap.lastOk);
@@ -521,7 +521,7 @@ public class DeviceTest {
         Rect scr = screen();
         Tap t = launchAt(icon(0.5f, 0.62f));
         Tap.fakeHeard.add("الساعة كم");
-        SystemClock.sleep(900);
+        assertTrue("ما سمعش", waitFor(() -> Tap.lastTrail != null && Tap.lastTrail.contains("سمعت"), 6000));
         // لمسة برا نافذتنا، والشاشة الرئيسية تعيد فتح الاختصار (هكي تجي الضغطة على الأيقونة الحقيقية)
         tapScreen(scr.width() / 2f, Math.min(scr.height() * 0.3f, t.windowRect.top - 120));
         ctx.startActivity(new Intent(ctx, Tap.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
@@ -571,7 +571,7 @@ public class DeviceTest {
         Tap.fakeHeard.add("اتصل بعبد العظيم");
         tapScreen(icon.centerX(), icon.centerY());
         assertTrue("الضغطة الأولى على الأيقونة ما فتحتش الاستماع", waitFor(() -> Tap.live != null && Tap.live.placedBy != null, 10000));
-        assertTrue("ما سمعش الكلام", waitFor(() -> Tap.lastTrail != null && Tap.lastTrail.contains("بداية"), 3000));
+        assertTrue("ما سمعش الكلام", waitFor(() -> Tap.lastTrail != null && Tap.lastTrail.contains("سمعت"), 6000));
         SystemClock.sleep(2200);
         // المكان النهائي (بعد إعادة البحث لو الشاشة الرئيسية كانت في حركة الانتقال)
         String placed = Tap.live.placedBy;
