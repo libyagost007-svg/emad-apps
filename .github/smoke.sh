@@ -437,8 +437,16 @@ home
 # 1.15: رسالة انبعتت من برا «رسائلي» (زي «رفض مع رسالة» من شاشة الاتصال، اللي يبعتها الجوال بدون طلب تقرير):
 # تفاصيلها في السجل تقول السبب الصحيح، مش «شغّل طلب تقرير تسليم»
 NOW=$(( $(adb shell date +%s | tr -d '\r') * 1000 ))
-adb shell appops set com.android.shell WRITE_SMS allow   # غير تطبيق الرسائل الافتراضي، الكتابة في الرسائل تنتجاهل بصمت
+# الكتابة في الرسائل من برا تطبيق الرسائل الافتراضي تنتجاهل بصمت: نرجعو مستخدم الاختبار العادي (مش root) ونعطوه إذن الكتابة
+adb unroot >/dev/null 2>&1; sleep 4; adb wait-for-device; sleep 2; adb shell id | cut -c1-40
+adb shell appops set com.android.shell WRITE_SMS allow
 adb shell content insert --uri content://sms/sent --bind address:s:0911222333 --bind body:s:call-reject-reply --bind date:l:$NOW --bind type:i:2 --bind read:i:1
+if ! adb shell content query --uri content://sms --projection body | grep -q "call-reject-reply"; then
+  echo "content insert ignored; trying the messages database directly"
+  adb root >/dev/null 2>&1; sleep 4; adb wait-for-device; sleep 2
+  DB=$(adb shell "ls /data/user_de/0/com.android.providers.telephony/databases/mmssms.db /data/data/com.android.providers.telephony/databases/mmssms.db 2>/dev/null" | head -1 | tr -d '\r')
+  adb shell "sqlite3 $DB \"INSERT INTO sms(address,body,date,date_sent,type,read,seen,status,thread_id) VALUES('0911222333','call-reject-reply',$NOW,$NOW,2,1,1,-1,0);\"" 2>&1 | head -3
+fi
 adb shell content query --uri content://sms --projection body | grep -q "call-reject-reply" && pass "reply sent outside the app is in the phone's messages" || fail "could not add the outside reply"
 UI tap "desc:المزيد" && sleep 1 && UI tap "الضبط" && sleep 2 && seek "سجل التسليم" && UI tap "سجل التسليم" 4 && sleep 3
 UI tap "«call-reject-reply" 6 && sleep 3
