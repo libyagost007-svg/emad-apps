@@ -64,6 +64,7 @@ public class MainActivity extends Activity {
         Ui.window(this, Ui.BG);
         Notify.channels(this);
         Receivers.BG.execute(() -> Tones.upgradeTones(getApplicationContext())); // نغمات النسخ القديمة تتحول لنسخ داخل التطبيق
+        Receivers.BG.execute(() -> { try { Lines.scheduleAll(getApplicationContext()); Remind.rescheduleAll(getApplicationContext()); } catch (Exception ignored) { } });
         Services.Maint.schedule(this);
         build();
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(refresh, new IntentFilter(REFRESH), Context.RECEIVER_NOT_EXPORTED);
@@ -571,36 +572,19 @@ public class MainActivity extends Activity {
         return c;
     }
 
-    /** بطاقات الأرصدة لكل مصرف: آخر رصيد ومصروف الشهر ودخله. */
+    /** بطاقات الأرصدة لكل مصرف: آخر رصيد ومصروف الشهر (بنفس حساب الملخص الدقيق). */
     private View bankCards() {
         LinearLayout row = Ui.row(this);
-        Map<String, double[]> m = new LinkedHashMap<>(); // رصيد، خصم الشهر، إيداع الشهر
-        Calendar now = Calendar.getInstance();
-        for (Sms.Thread t : all) {
-            if (t.category != Parse.BANK) continue;
-            m.put(t.name, new double[]{Double.NaN, 0, 0});
-        }
-        if (m.isEmpty()) return new View(this);
+        boolean any = false;
+        for (Sms.Thread t : all) if (t.category == Parse.BANK) { any = true; break; }
+        if (!any) return new View(this);
         Receivers.BG.execute(() -> {
-            List<Sms.Msg> msgs = Sms.all(this, true);
-            for (Sms.Msg x : msgs) {
-                String name = Contacts.display(this, x.address);
-                double[] v = m.get(name);
-                if (v == null) continue;
-                if (Double.isNaN(v[0])) { double bal = Parse.balance(x.body); if (!Double.isNaN(bal)) v[0] = bal; }
-                Calendar d = Calendar.getInstance(); d.setTimeInMillis(x.date);
-                if (d.get(Calendar.YEAR) == now.get(Calendar.YEAR) && d.get(Calendar.MONTH) == now.get(Calendar.MONTH)) {
-                    double a = Parse.amount(x.body); int dir = Parse.summaryDirection(x.body);
-                    if (!Double.isNaN(a)) { if (dir < 0) v[1] += a; else if (dir > 0) v[2] += a; }
-                }
-            }
+            Map<String, Ledger.Bank> m = Money.bankCards(this);
             ui.post(() -> {
                 row.removeAllViews();
-                for (Map.Entry<String, double[]> e : m.entrySet()) {
-                    double[] v = e.getValue();
-                    row.addView(miniCard(e.getKey(), Ui.money(v[0]), "خصم الشهر " + Ui.money(v[1]),
+                for (Ledger.Bank b : m.values())
+                    row.addView(miniCard(b.name, Ui.money(b.balance), "خصم الشهر " + Ui.money(b.out),
                             x -> startActivity(new Intent(this, MoreActivity.class).putExtra("screen", "summary"))));
-                }
             });
         });
         return hscroll(row);
@@ -632,13 +616,23 @@ public class MainActivity extends Activity {
     private View telecomCards() {
         LinearLayout col = Ui.col(this);
         LinearLayout row = Ui.row(this);
-        for (Sms.Thread t : all) {
-            if (t.category != Parse.TELECOM) continue;
-            double bal = Parse.balance(t.snippet);
-            if (Double.isNaN(bal)) continue;
-            row.addView(miniCard(t.name, Ui.money(bal), "آخر رصيد · " + Rows.when(this, t.date), null));
-        }
-        if (row.getChildCount() > 0) col.addView(hscroll(row));
+        HorizontalScrollView hs = hscroll(row);
+        col.addView(hs);
+        hs.setVisibility(View.GONE);
+        // رصيد وباقات كل خط (من رسائل الشركات)، وتلمسها تفتح «رصيد الخطوط»
+        Receivers.BG.execute(() -> {
+            List<Lines.L> ls = Lines.compute(this);
+            ui.post(() -> {
+                row.removeAllViews();
+                for (Lines.L l : ls) {
+                    View mc = miniCard(l.line.name + (l.roam ? " · تجوال" : ""), Double.isNaN(l.info.balance) ? "—" : Ui.money(l.info.balance) + " د.ل",
+                            Lines.miniSub(this, l), x -> startActivity(new Intent(this, MoreActivity.class).putExtra("screen", "lines")));
+                    mc.setContentDescription("رصيد " + l.line.name);
+                    row.addView(mc);
+                }
+                hs.setVisibility(ls.isEmpty() ? View.GONE : View.VISIBLE);
+            });
+        });
         LinearLayout btns = Ui.row(this);
         for (Db.Cmd cmd : Db.get(this).commands()) {
             TextView b = Ui.text(this, cmd.label, 14, Ui.CHIP_TEXT, false);

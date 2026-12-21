@@ -424,6 +424,7 @@ final class Tones {
         LinearLayout list = Ui.col(a);
         android.app.AlertDialog[] h = new android.app.AlertDialog[1];
         int roam = Sims.roamingLine(a);
+        java.util.Map<Integer, android.widget.TextView> subs = new java.util.HashMap<>();
         for (Sims.Line l : lines) {
             LinearLayout r = Ui.row(a);
             r.setGravity(Gravity.CENTER_VERTICAL);
@@ -435,7 +436,10 @@ final class Tones {
             LinearLayout tx = Ui.col(a);
             tx.setPadding(Ui.dp(a, 12), 0, Ui.dp(a, 12), 0);
             tx.addView(Ui.text(a, l.name, 16.5f, Ui.TEXT, true));
-            if (l.id == roam) tx.addView(Ui.text(a, "خط التجوال", 12.5f, 0xFFE35A16, false));
+            android.widget.TextView sub = Ui.text(a, l.id == roam ? "خط التجوال" : "", 12.5f, l.id == roam ? 0xFFE35A16 : Ui.SUB, false);
+            if (l.id != roam) sub.setVisibility(View.GONE);
+            subs.put(l.id, sub);
+            tx.addView(sub);
             r.addView(tx, Ui.lpw(1));
             r.setContentDescription("إرسال عبر " + l.name);
             Ui.ripple(r, true);
@@ -444,8 +448,36 @@ final class Tones {
             LinearLayout.LayoutParams lp = Ui.lp(Ui.MATCH, Ui.WRAP);
             lp.bottomMargin = Ui.dp(a, 8);
             list.addView(r, lp);
+            if (l.id == roam && lines.size() > 1) { // تحذير: التجوال ممكن يكلّف أكثر
+                android.widget.TextView w = Ui.text(a, "⚠ الإرسال من خط التجوال ممكن يكلّف أكثر", 13, Ui.dark ? 0xFFF2C36B : 0xFF7A4E00, false);
+                w.setBackground(Ui.round(Ui.dark ? 0xFF3A3020 : 0xFFFFF4DF, Ui.dp(a, 14)));
+                w.setPadding(Ui.dp(a, 14), Ui.dp(a, 8), Ui.dp(a, 14), Ui.dp(a, 8));
+                w.setContentDescription("تحذير: الإرسال من خط التجوال ممكن يكلّف أكثر");
+                LinearLayout.LayoutParams wp = Ui.lp(Ui.MATCH, Ui.WRAP);
+                wp.bottomMargin = Ui.dp(a, 8);
+                list.addView(w, wp);
+            }
         }
         h[0] = Ui.dialog(a, "الإرسال بأي خط؟", list, null, null, "إلغاء");
+        // عدّاد هذا الشهر لكل خط
+        Receivers.FAST.execute(() -> {
+            java.util.Map<Integer, Integer> n = Lines.sentThisMonth(a, lines);
+            a.runOnUiThread(() -> {
+                for (java.util.Map.Entry<Integer, android.widget.TextView> e : subs.entrySet()) {
+                    Integer k = n.get(e.getKey());
+                    String c = sentText(k == null ? 0 : k);
+                    e.getValue().setText(e.getKey() == roam ? "خط التجوال · " + c : c);
+                    e.getValue().setVisibility(View.VISIBLE);
+                }
+            });
+        });
+    }
+
+    static String sentText(int n) {
+        if (n == 0) return "ما بعتتش منه رسائل هذا الشهر";
+        if (n == 1) return "بعتت منه رسالة وحدة هذا الشهر";
+        if (n == 2) return "بعتت منه رسالتين هذا الشهر";
+        return "بعتت منه " + n + (n <= 10 ? " رسائل" : " رسالة") + " هذا الشهر";
     }
 
     // ---------------- إشعار التسليم ----------------

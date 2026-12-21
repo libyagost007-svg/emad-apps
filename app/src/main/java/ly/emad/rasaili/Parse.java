@@ -111,6 +111,54 @@ final class Parse {
         return direction(body) > 0 ? 1 : 0;
     }
 
+    // ---------------- الجهة والراتب ----------------
+    private static final String[] PAYEE_STOP = {" رصيد", " الرصيد", " بتاريخ", " تاريخ", " بمبلغ", " بقيمة", " المبلغ", " مبلغ", " بتوقيت",
+            " الساعة", " رقم المرجع", " مرجع", " المرجع", " ref", " بالرقم", " يوم ", " في يوم", " عبر ", " من حساب", " من خلال", " للمزيد",
+            " شكرا", " شكراً", " مع تحيات", " http", " على الرقم", "\n"};
+
+    /** الجهة اللي بعد «لصالح» في رسالة المصرف: «شركة ليبيانا». null لو ما فيش. */
+    static String payee(String body) {
+        String t = norm(body);
+        int i = t.indexOf("لصالح");
+        if (i < 0) return null;
+        String s = t.substring(i + 5).replace('\r', '\n');
+        s = s.replaceFirst("^[\\s:：\\-–ـ/]+", "");
+        int cut = s.length();
+        for (String stop : PAYEE_STOP) {
+            int k = s.toLowerCase(Locale.ROOT).indexOf(stop);
+            if (k >= 0 && k < cut) cut = k;
+        }
+        // نقطة أو فاصلة آخر الجملة (مش نقطة «ش.م.ل» ولا «د.ل»)
+        Matcher end = Pattern.compile("[،,؛;]|\\.(?=\\s|$)").matcher(s);
+        while (end.find()) {
+            if (end.start() >= cut) break;
+            if (s.charAt(end.start()) == '.') {
+                int w = end.start() - 1;
+                while (w >= 0 && s.charAt(w) != ' ' && s.charAt(w) != '.') w--;
+                if (end.start() - w - 1 <= 1) continue; // حرف واحد قبل النقطة: اختصار
+            }
+            cut = end.start();
+            break;
+        }
+        s = s.substring(0, cut).trim().replaceAll("\\s+", " ");
+        s = s.replaceAll("[\\s.:،,\\-]+$", "").trim();
+        if (s.length() > 48) s = s.substring(0, 48).trim();
+        return s.isEmpty() ? null : s;
+    }
+
+    static final String[] SALARY_WORDS = {"راتب", "مرتب", "رواتب", "مرتبات"};
+
+    /** إيداع راتب: إيداع وفيه كلمة من كلمات الراتب (راتبك، مرتب شهر…). */
+    static boolean isSalary(String body, String[] words) {
+        if (direction(body) <= 0) return false;
+        String t = ArSearch.key(body);
+        for (String w : words == null || words.length == 0 ? SALARY_WORDS : words) {
+            String k = ArSearch.key(w);
+            if (!k.isEmpty() && t.contains(k)) return true;
+        }
+        return false;
+    }
+
     /** مبلغ الحركة (أول مبلغ بعملة وليس هو الرصيد). */
     static double amount(String body) {
         String t = norm(body);

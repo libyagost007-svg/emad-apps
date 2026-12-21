@@ -54,6 +54,8 @@ public final class Receivers {
             float limit = Prefs.get(c).getFloat("big_limit", 500f);
             if (!Double.isNaN(a) && a >= limit && Parse.direction(body) == -1) Notify.bigAmount(c, thread, address, a);
         }
+        if (cat == Parse.BANK) { try { Money.onBankSms(c, address, body, date); } catch (Exception ignored) { } }
+        if (cat == Parse.TELECOM) { try { Lines.scheduleAll(c); } catch (Exception ignored) { } }
         Notify.incoming(c, thread, address, body, date, cat, sub); // العروض تذهب لقناة صامتة
         Widgets.updateAll(c);
         c.sendBroadcast(new Intent(MainActivity.REFRESH).setPackage(c.getPackageName()));
@@ -197,6 +199,32 @@ public final class Receivers {
                         }
                     } finally { pr.finish(); }
                 });
+            } else if ("remind_snooze".equals(a)) {
+                long id = i.getLongExtra("id", -1);
+                Notify.cancelId(c, Notify.remindId(id));
+                PendingResult pr = goAsync();
+                BG.execute(() -> {
+                    try { Remind.snooze(c, id, 3600_000L); } finally { pr.finish(); }
+                });
+                return;
+            } else if ("sched_postpone".equals(a)) {
+                long id = i.getLongExtra("id", -1);
+                Notify.cancelId(c, Notify.eveId(id));
+                PendingResult pr = goAsync();
+                BG.execute(() -> {
+                    try {
+                        Db.Sched s = Db.get(c).sched(id);
+                        if (s != null) {
+                            s.at += 24L * 3600 * 1000;
+                            Db.get(c).updateSchedAt(id, s.at);
+                            schedule(c, s);
+                            long at = s.at;
+                            new android.os.Handler(android.os.Looper.getMainLooper()).post(() ->
+                                    Ui.toast(c, "تأجلت لـ " + Rows.when(c, at) + " " + Rows.time(at)));
+                        }
+                    } finally { pr.finish(); }
+                });
+                return;
             } else if ("read".equals(a)) {
                 Sms.markRead(c, thread);
                 Notify.cancel(c, thread);
@@ -219,22 +247,27 @@ public final class Receivers {
         }
     }
 
-    /** موعد رسالة مجدولة. */
+    /** المواعيد: رسالة مجدولة، إشعار ليلة قبلها، تذكير برسالة، وانتهاء باقة. */
     public static class Alarm extends BroadcastReceiver {
         @Override public void onReceive(Context c, Intent i) {
             long id = i.getLongExtra("id", -1);
+            String kind = i.getStringExtra("kind");
             PendingResult pr = goAsync();
             BG.execute(() -> {
                 try {
+                    if ("eve".equals(kind)) { eve(c, id); return; }
+                    if ("remind".equals(kind)) { Remind.fire(c, id); return; }
+                    if ("bundle".equals(kind)) { Lines.fire(c, (int) id); return; }
                     Db.Sched s = Db.get(c).sched(id);
                     if (s == null || !s.enabled) return;
                     for (String addr : s.addresses.split(",")) {
                         if (addr.trim().isEmpty()) continue;
                         Sms.send(c, addr.trim(), s.body, s.sub >= 0 ? s.sub : Sims.forAddress(c, addr.trim()));
                     }
-                    if (s.repeat == 0) Db.get(c).deleteSched(id);
+                    Notify.cancelId(c, Notify.eveId(id));
+                    if (s.repeat == Repeat.ONCE) Db.get(c).deleteSched(id);
                     else {
-                        long next = next(s.at, s.repeat);
+                        long next = next(s);
                         Db.get(c).updateSchedAt(id, next);
                         s.at = next;
                         schedule(c, s);
@@ -245,23 +278,41 @@ public final class Receivers {
         }
     }
 
-    static long next(long at, int repeat) {
-        Calendar cal = Calendar.getInstance();
-        cal.setTimeInMillis(at);
-        long now = System.currentTimeMillis();
-        do {
-            if (repeat == 1) cal.add(Calendar.DAY_OF_MONTH, 1);
-            else if (repeat == 2) cal.add(Calendar.WEEK_OF_YEAR, 1);
-            else cal.add(Calendar.MONTH, 1);
-        } while (cal.getTimeInMillis() <= now);
-        return cal.getTimeInMillis();
+    /** ليلة قبل الرسالة الهجرية: الحساب ممكن يفرق يوم عن الرؤية، فنسأل. */
+    static void eve(Context c, long id) {
+        Db.Sched s = Db.get(c).sched(id);
+        if (s == null || !s.enabled || s.repeat != Repeat.HIJRI) return;
+        java.util.List<String> names = new java.util.ArrayList<>();
+        for (String a : s.addresses.split(",")) if (!a.trim().isEmpty()) names.add(Contacts.display(c, a.trim()));
+        String who = names.size() > 2 ? names.get(0) + " و" + (names.size() - 1) + " آخرين" : String.join(" و", names);
+        String h = HijriIcu.label(s.at);
+        String title = "رسالتك المجدولة تطلع بكرة الساعة " + Rows.time(s.at) + (h.isEmpty() ? "" : " · " + h);
+        Notify.schedEve(c, s, title, "«" + s.body + "» لـ" + who + ". لو العيد تأجل، أجّلها يوم.");
     }
+
+    static long next(Db.Sched s) {
+        return Repeat.next(s.at, s.repeat, s.anchor, System.currentTimeMillis(), HijriIcu.I);
+    }
+
+    static long next(long at, int repeat) { return Repeat.next(at, repeat, -1, System.currentTimeMillis(), HijriIcu.I); }
 
     static void schedule(Context c, Db.Sched s) {
         AlarmManager am = c.getSystemService(AlarmManager.class);
         Intent i = new Intent(c, Alarm.class).putExtra("id", s.id).setData(Uri.parse("rasaili://sched/" + s.id));
         PendingIntent pi = PendingIntent.getBroadcast(c, (int) s.id, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         long at = Math.max(s.at, System.currentTimeMillis() + 2000);
+        exact(c, at, pi);
+        PendingIntent eve = PendingIntent.getBroadcast(c, (int) (s.id % 100000) + 500000,
+                new Intent(c, Alarm.class).putExtra("id", s.id).putExtra("kind", "eve").setData(Uri.parse("rasaili://eve/" + s.id)),
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        long eveAt = Repeat.eveOf(s.at);
+        if (s.repeat == Repeat.HIJRI && eveAt > System.currentTimeMillis() + 60_000) exact(c, eveAt, eve);
+        else am.cancel(eve);
+    }
+
+    /** منبه في وقته بالضبط لو مسموح، وإلا قريب منه. */
+    static void exact(Context c, long at, PendingIntent pi) {
+        AlarmManager am = c.getSystemService(AlarmManager.class);
         try {
             if (android.os.Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
             else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
@@ -274,10 +325,17 @@ public final class Receivers {
         Intent i = new Intent(c, Alarm.class).putExtra("id", id).setData(Uri.parse("rasaili://sched/" + id));
         PendingIntent pi = PendingIntent.getBroadcast(c, (int) id, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         c.getSystemService(AlarmManager.class).cancel(pi);
+        PendingIntent eve = PendingIntent.getBroadcast(c, (int) (id % 100000) + 500000,
+                new Intent(c, Alarm.class).putExtra("id", id).putExtra("kind", "eve").setData(Uri.parse("rasaili://eve/" + id)),
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        c.getSystemService(AlarmManager.class).cancel(eve);
+        Notify.cancelId(c, Notify.eveId(id));
     }
 
     static void rescheduleAll(Context c) {
         for (Db.Sched s : Db.get(c).scheduled()) if (s.enabled) schedule(c, s);
+        try { Remind.rescheduleAll(c); } catch (Exception ignored) { }
+        try { Lines.scheduleAll(c); } catch (Exception ignored) { }
         Services.Maint.schedule(c);
     }
 

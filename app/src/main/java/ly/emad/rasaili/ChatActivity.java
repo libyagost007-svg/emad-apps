@@ -10,10 +10,22 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.speech.RecognizerIntent;
 import android.text.Editable;
+import android.text.Layout;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.TextPaint;
 import android.text.TextWatcher;
+import android.text.style.BackgroundColorSpan;
+import android.text.style.ClickableSpan;
+import android.text.style.ForegroundColorSpan;
 import android.text.util.Linkify;
+import android.view.MotionEvent;
+import android.view.ViewConfiguration;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -32,6 +44,21 @@ import java.util.List;
 /** داخل المحادثة: فقاعات رمادية للوارد، خضراء فيروزية للمرسل، وشريط الكتابة نفسه. */
 public class ChatActivity extends Activity {
     private static final int REQ_VOICE = 5;
+    static final String UNDO_SECS = "undo_secs";
+    private LinearLayout head, inputBarView, undoBar, searchBar, navBar;
+    // التراجع عن الإرسال
+    private Sms.Msg pending; private long pendingStart; private int pendingSecs; private boolean pendingFromInput;
+    private Ring undoRing, pendingRing; private TextView undoText, undoLine, pendingSecsText; private View undoIcon;
+    private final Runnable undoTick = this::tickUndo;
+    private List<Sms.Msg> loaded = new ArrayList<>();
+    // البحث داخل المحادثة
+    private boolean searching; private EditText searchField; private TextView navCount, navSub; private Icons navUp, navDown;
+    private final List<long[]> hits = new ArrayList<>(); // {رقم الرسالة، البداية، النهاية}
+    private int hit = -1; private String query = "";
+    private final Runnable runSearch = this::doSearch;
+    // فتح المحادثة على رسالة (تذكير أو ملخص)
+    private long focusMsg = -1, flashMsg = -1; private String startQuery;
+    private long downAt, linkTapAt; private boolean fullLoaded;
     long thread = -1;
     String address;
     private ListView list;
@@ -66,6 +93,8 @@ public class ChatActivity extends Activity {
     private void readIntent(Intent i) {
         thread = i.getLongExtra("thread", -1);
         address = i.getStringExtra("address");
+        focusMsg = i.getLongExtra("focus", -1);
+        startQuery = i.getStringExtra("q");
         if (address == null && thread >= 0) {
             List<Sms.Msg> m = Sms.messages(this, thread);
             if (!m.isEmpty()) address = m.get(0).address;
@@ -101,7 +130,7 @@ public class ChatActivity extends Activity {
         LinearLayout col = Ui.col(this);
 
         // الرأس: رجوع، الصورة، الاسم، شارة الخط، سهم، ثم ⋮ على اليسار
-        LinearLayout head = Ui.row(this);
+        head = Ui.row(this);
         head.setPadding(Ui.dp(this, 4), Ui.dp(this, 6), Ui.dp(this, 4), Ui.dp(this, 6));
         head.addView(Ui.iconButton(this, Icons.BACK, "رجوع", v -> finish()));
         Rows.Avatar av = new Rows.Avatar(this);
@@ -128,6 +157,9 @@ public class ChatActivity extends Activity {
         head.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
         head.addView(Ui.iconButton(this, Icons.MORE, "المزيد", this::chatMenu));
         col.addView(head);
+        searchBar = buildSearchBar();
+        searchBar.setVisibility(View.GONE);
+        col.addView(searchBar);
 
         FrameLayout mid = new FrameLayout(this);
         list = new ListView(this);
@@ -160,7 +192,14 @@ public class ChatActivity extends Activity {
         mid.addView(sticky, stp);
         col.addView(mid, new LinearLayout.LayoutParams(Ui.MATCH, 0, 1f));
 
-        col.addView(inputBar());
+        undoBar = buildUndoBar();
+        undoBar.setVisibility(View.GONE);
+        col.addView(undoBar);
+        inputBarView = (LinearLayout) inputBar();
+        col.addView(inputBarView);
+        navBar = buildNavBar();
+        navBar.setVisibility(View.GONE);
+        col.addView(navBar);
         root.addView(col);
         setContentView(root);
         updateSimBadge();
@@ -211,7 +250,7 @@ public class ChatActivity extends Activity {
         bar.addView(field, fp);
 
         tools = Ui.row(this);
-        tools.addView(Ui.iconButton(this, Icons.PLUS, "المزيد", this::plusMenu));
+        tools.addView(Ui.iconButton(this, Icons.PLUS, "خيارات الإرسال", this::plusMenu));
         tools.addView(Ui.iconButton(this, Icons.CAMERA, "الكاميرا", v -> noMms()));
         tools.addView(Ui.iconButton(this, Icons.GALLERY, "المعرض", v -> noMms()));
         bar.addView(tools);
@@ -251,11 +290,75 @@ public class ChatActivity extends Activity {
     private void send() {
         String text = input.getText().toString().trim();
         if (text.isEmpty()) return;
-        Tones.confirmLine(this, address, sub -> sendVia(text, sub));
+        Tones.confirmLine(this, address, sub -> sendVia(text, sub, true));
     }
 
-    private void sendVia(String text, int sub) {
-        input.setText("");
+    /** إرسال نص من غير خانة الكتابة (الموقع مثلاً): نفس تأكيد الخط والتراجع. */
+    void sendText(String text) { Tones.confirmLine(this, address, sub -> sendVia(text, sub, false)); }
+
+    /** بعد اختيار الخط: الرسالة تستنى مهلة التراجع، وبعدها تطلع ويطلع صوت الإرسال. */
+    private void sendVia(String text, int sub, boolean fromInput) {
+        if (fromInput) input.setText("");
+        int secs = Prefs.get(this).getInt(UNDO_SECS, 5);
+        if (secs <= 0 || searching) { doSend(text, sub); return; }
+        flushPending();
+        Sms.Msg p = new Sms.Msg();
+        p.id = -2; p.thread = thread; p.address = address; p.body = text; p.date = System.currentTimeMillis();
+        p.type = Sms.QUEUED; p.sub = sub; p.status = -1;
+        pending = p; pendingSecs = secs; pendingFromInput = fromInput; pendingStart = SystemClock.uptimeMillis();
+        undoLine.setText("عبر " + Sims.name(this, sub));
+        undoIcon.setBackground(LineIcon.of(this, sub));
+        undoRing.set(1f);
+        undoText.setText(waitText(secs));
+        undoBar.setVisibility(View.VISIBLE);
+        show(loaded, true);
+        ui.removeCallbacks(undoTick);
+        ui.postDelayed(undoTick, 100);
+    }
+
+    private static String waitText(int left) {
+        return "تُرسل بعد " + (left == 1 ? "ثانية" : left == 2 ? "ثانيتين" : left + " ثوانٍ");
+    }
+
+    private void tickUndo() {
+        if (pending == null) return;
+        long el = SystemClock.uptimeMillis() - pendingStart, total = pendingSecs * 1000L;
+        if (el >= total) { flushPending(); return; }
+        float f = 1f - el / (float) total;
+        int left = (int) Math.ceil((total - el) / 1000.0);
+        undoRing.set(f);
+        undoText.setText(waitText(left));
+        if (pendingRing != null) pendingRing.set(f);
+        if (pendingSecsText != null) pendingSecsText.setText(left + " ث");
+        ui.postDelayed(undoTick, 100);
+    }
+
+    /** المهلة خلصت (أو قفلت المحادثة): الرسالة تطلع توا. */
+    private void flushPending() {
+        if (pending == null) return;
+        Sms.Msg p = pending;
+        pending = null;
+        ui.removeCallbacks(undoTick);
+        if (undoBar != null) undoBar.setVisibility(View.GONE);
+        doSend(p.body, p.sub);
+    }
+
+    private void undo() {
+        if (pending == null) return;
+        Sms.Msg p = pending;
+        pending = null;
+        ui.removeCallbacks(undoTick);
+        undoBar.setVisibility(View.GONE);
+        show(loaded, false);
+        if (pendingFromInput) {
+            input.setText(p.body);
+            input.setSelection(input.length());
+            input.requestFocus();
+        }
+        Ui.toast(this, "ما انبعتتش");
+    }
+
+    private void doSend(String text, int sub) {
         Tones.playSend(this, sub);
         Receivers.FAST.execute(() -> {
             long t = Sms.send(this, address, text, sub);
@@ -264,17 +367,239 @@ public class ChatActivity extends Activity {
         });
     }
 
+    @Override protected void onStop() { super.onStop(); flushPending(); }
+
+    @Override public void onBackPressed() {
+        if (searching) { exitSearch(); return; }
+        super.onBackPressed();
+    }
+
+    @Override public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
+        super.onRequestPermissionsResult(req, perms, res);
+        if (req != LocSend.REQ) return;
+        if (LocSend.allowed(this)) LocSend.start(this, this::sendText);
+        else Ui.toast(this, "ما نقدرش نجيب موقعك بدون إذن الموقع");
+    }
+
+    /** شريط «تُرسل بعد 4 ثوانٍ · تراجع» فوق خانة الكتابة. */
+    private LinearLayout buildUndoBar() {
+        LinearLayout bar = Ui.row(this);
+        bar.setBackground(Ui.round(0xFF2A2A2E, Ui.dp(this, 20)));
+        bar.setElevation(Ui.dp(this, 4));
+        bar.setPadding(Ui.dp(this, 14), Ui.dp(this, 10), Ui.dp(this, 10), Ui.dp(this, 10));
+        undoRing = new Ring(this, 0xFF5FD3BD, 0xFF4A4A50);
+        bar.addView(undoRing, new LinearLayout.LayoutParams(Ui.dp(this, 24), Ui.dp(this, 24)));
+        LinearLayout tx = Ui.col(this);
+        tx.setPadding(Ui.dp(this, 12), 0, Ui.dp(this, 8), 0);
+        undoText = Ui.text(this, "", 15, 0xFFFFFFFF, false);
+        tx.addView(undoText);
+        LinearLayout ln = Ui.row(this);
+        undoLine = Ui.text(this, "", 12.5f, 0xFFB9B9C0, false);
+        ln.addView(undoLine);
+        undoIcon = new View(this);
+        LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(Ui.dp(this, 11), Ui.dp(this, 12));
+        ip.setMarginStart(Ui.dp(this, 5));
+        ln.addView(undoIcon, ip);
+        tx.addView(ln);
+        bar.addView(tx, Ui.lpw(1));
+        TextView u = Ui.text(this, "تراجع", 16.5f, 0xFF8DB6FF, true);
+        u.setPadding(Ui.dp(this, 12), Ui.dp(this, 8), Ui.dp(this, 12), Ui.dp(this, 8));
+        u.setContentDescription("تراجع عن الإرسال");
+        Ui.ripple(u, true);
+        u.setOnClickListener(v -> undo());
+        bar.addView(u);
+        LinearLayout wrap = Ui.row(this);
+        wrap.setPadding(Ui.dp(this, 10), Ui.dp(this, 4), Ui.dp(this, 10), Ui.dp(this, 4));
+        wrap.addView(bar, Ui.lpw(1));
+        return wrap;
+    }
+
+    /** دائرة العد التنازلي. */
+    static final class Ring extends View {
+        private float frac = 1f; private final int color, track;
+        private final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        Ring(Context c, int color, int track) { super(c); this.color = color; this.track = track; }
+        void set(float f) { frac = Math.max(0, Math.min(1, f)); invalidate(); }
+        @Override protected void onDraw(android.graphics.Canvas cv) {
+            float s = Math.min(getWidth(), getHeight()), sw = s * 0.12f;
+            android.graphics.RectF r = new android.graphics.RectF(sw / 2 + (getWidth() - s) / 2, sw / 2 + (getHeight() - s) / 2,
+                    (getWidth() + s) / 2 - sw / 2, (getHeight() + s) / 2 - sw / 2);
+            p.setStyle(android.graphics.Paint.Style.STROKE);
+            p.setStrokeWidth(sw);
+            p.setStrokeCap(android.graphics.Paint.Cap.ROUND);
+            p.setColor(track);
+            cv.drawOval(r, p);
+            p.setColor(color);
+            cv.drawArc(r, -90, 360 * frac, false, p);
+        }
+    }
+
+    // ---------------- البحث داخل المحادثة ----------------
+    private LinearLayout buildSearchBar() {
+        LinearLayout bar = Ui.row(this);
+        bar.setPadding(Ui.dp(this, 4), Ui.dp(this, 6), Ui.dp(this, 12), Ui.dp(this, 6));
+        bar.addView(Ui.iconButton(this, Icons.BACK, "إغلاق البحث", v -> exitSearch()));
+        LinearLayout f = Ui.row(this);
+        f.setBackground(Ui.round(Ui.dark ? 0xFF1F1F21 : 0xFFF0F0F2, Ui.dp(this, 22)));
+        f.setPadding(Ui.dp(this, 12), 0, Ui.dp(this, 6), 0);
+        Icons mag = new Icons(this, Icons.SEARCH, Ui.SUB);
+        f.addView(mag, new LinearLayout.LayoutParams(Ui.dp(this, 20), Ui.dp(this, 20)));
+        searchField = new EditText(this);
+        searchField.setBackground(null);
+        searchField.setHint("بحث في المحادثة");
+        searchField.setHintTextColor(Ui.SUB);
+        searchField.setTextColor(Ui.TEXT);
+        searchField.setTextSize(16.5f);
+        searchField.setSingleLine(true);
+        searchField.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
+        searchField.setPadding(Ui.dp(this, 8), Ui.dp(this, 9), Ui.dp(this, 8), Ui.dp(this, 9));
+        searchField.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG_RTL);
+        searchField.setContentDescription("خانة البحث في المحادثة");
+        searchField.addTextChangedListener(new TextWatcher() {
+            public void beforeTextChanged(CharSequence x, int a, int b, int c) { }
+            public void onTextChanged(CharSequence x, int a, int b, int c) { }
+            public void afterTextChanged(Editable e) { ui.removeCallbacks(runSearch); ui.postDelayed(runSearch, 220); }
+        });
+        searchField.setOnEditorActionListener((v, id, ev) -> { ui.removeCallbacks(runSearch); doSearch(); hideKeyboard(); return true; });
+        f.addView(searchField, Ui.lpw(1));
+        Icons clear = new Icons(this, Icons.CLOSE, Ui.SUB);
+        clear.setPadding(Ui.dp(this, 8), Ui.dp(this, 8), Ui.dp(this, 8), Ui.dp(this, 8));
+        clear.setContentDescription("مسح البحث");
+        clear.setOnClickListener(v -> searchField.setText(""));
+        f.addView(clear, new LinearLayout.LayoutParams(Ui.dp(this, 36), Ui.dp(this, 36)));
+        bar.addView(f, Ui.lpw(1));
+        return bar;
+    }
+
+    private LinearLayout buildNavBar() {
+        LinearLayout bar = Ui.row(this);
+        bar.setPadding(Ui.dp(this, 18), Ui.dp(this, 10), Ui.dp(this, 14), Ui.dp(this, 14));
+        LinearLayout tx = Ui.col(this);
+        navCount = Ui.text(this, "", 17, Ui.TEXT, true);
+        navCount.setContentDescription("عدد النتائج");
+        tx.addView(navCount);
+        navSub = Ui.text(this, "", 12.5f, Ui.SUB, false);
+        tx.addView(navSub);
+        bar.addView(tx, Ui.lpw(1));
+        navUp = navButton(Icons.UP, "النتيجة اللي قبل", v -> { if (hit > 0) { hit--; afterHitChange(); } });
+        navDown = navButton(Icons.DOWN, "النتيجة اللي بعد", v -> { if (hit < hits.size() - 1) { hit++; afterHitChange(); } });
+        bar.addView(navUp);
+        LinearLayout.LayoutParams dp = new LinearLayout.LayoutParams(Ui.dp(this, 44), Ui.dp(this, 44));
+        dp.setMarginStart(Ui.dp(this, 10));
+        bar.addView(navDown, dp);
+        return bar;
+    }
+
+    private Icons navButton(int icon, String desc, View.OnClickListener l) {
+        Icons b = new Icons(this, icon, Ui.TOGGLE_ON);
+        b.setPadding(Ui.dp(this, 11), Ui.dp(this, 11), Ui.dp(this, 11), Ui.dp(this, 11));
+        b.setBackground(Ui.oval(Ui.dark ? 0xFF1E2A45 : 0xFFE9EFFD));
+        b.setContentDescription(desc);
+        b.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this, 44), Ui.dp(this, 44)));
+        b.setOnClickListener(l);
+        return b;
+    }
+
+    void enterSearch(String q) {
+        flushPending();
+        searching = true;
+        head.setVisibility(View.GONE);
+        searchBar.setVisibility(View.VISIBLE);
+        inputBarView.setVisibility(View.GONE);
+        navBar.setVisibility(View.VISIBLE);
+        searchField.setText(q == null ? "" : q);
+        searchField.setSelection(searchField.length());
+        searchField.requestFocus();
+        if (q == null || q.isEmpty()) ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(searchField, 0);
+        doSearch();
+    }
+
+    private void exitSearch() {
+        searching = false;
+        hits.clear(); hit = -1; query = "";
+        hideKeyboard();
+        searchBar.setVisibility(View.GONE);
+        navBar.setVisibility(View.GONE);
+        head.setVisibility(View.VISIBLE);
+        inputBarView.setVisibility(View.VISIBLE);
+        adapter.notifyDataSetChanged();
+    }
+
+    private void hideKeyboard() {
+        ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(searchField.getWindowToken(), 0);
+    }
+
+    private void doSearch() {
+        if (!searching) return;
+        query = searchField.getText().toString().trim();
+        hits.clear();
+        if (!query.isEmpty()) {
+            for (Object o : items) {
+                if (!(o instanceof Sms.Msg)) continue;
+                Sms.Msg m = (Sms.Msg) o;
+                for (int[] r : ArSearch.find(m.body, query)) hits.add(new long[]{m.id, r[0], r[1]});
+            }
+        }
+        hit = hits.size() - 1; // الأحدث أولاً
+        afterHitChange();
+    }
+
+    /** رسائل جديدة وصلت والبحث مفتوح: نعيد البحث ونبقى على نفس النتيجة. */
+    private void searchAgain() {
+        if (query.isEmpty()) return;
+        long[] cur = hit >= 0 && hit < hits.size() ? hits.get(hit) : null;
+        hits.clear();
+        for (Object o : items) {
+            if (!(o instanceof Sms.Msg)) continue;
+            Sms.Msg m = (Sms.Msg) o;
+            for (int[] r : ArSearch.find(m.body, query)) hits.add(new long[]{m.id, r[0], r[1]});
+        }
+        hit = hits.size() - 1;
+        if (cur != null) for (int k = 0; k < hits.size(); k++) if (hits.get(k)[0] == cur[0] && hits.get(k)[1] == cur[1]) hit = k;
+        navCount.setText(hits.isEmpty() ? "ما فيش نتائج" : (hit + 1) + " من " + hits.size());
+        navUp.setAlpha(hit > 0 ? 1f : 0.35f);
+        navDown.setAlpha(hit >= 0 && hit < hits.size() - 1 ? 1f : 0.35f);
+        adapter.notifyDataSetChanged();
+    }
+
+    private void afterHitChange() {
+        if (hits.isEmpty()) {
+            navCount.setText(query.isEmpty() ? "اكتب كلمة" : "ما فيش نتائج");
+            navSub.setText(query.isEmpty() ? "تتلوّن في المحادثة نفسها" : "«" + query + "» مش موجودة في المحادثة");
+        } else {
+            navCount.setText((hit + 1) + " من " + hits.size());
+            navSub.setText("نتائج «" + query + "» في المحادثة");
+        }
+        navUp.setAlpha(hit > 0 ? 1f : 0.35f);
+        navDown.setAlpha(hit >= 0 && hit < hits.size() - 1 ? 1f : 0.35f);
+        adapter.notifyDataSetChanged();
+        if (hit >= 0) scrollToMsg(hits.get(hit)[0]);
+    }
+
+    private void scrollToMsg(long id) {
+        for (int i = 0; i < items.size(); i++) {
+            Object o = items.get(i);
+            if (o instanceof Sms.Msg && ((Sms.Msg) o).id == id) {
+                final int pos = i;
+                list.post(() -> list.setSelectionFromTop(pos, Math.max(0, list.getHeight() / 3)));
+                return;
+            }
+        }
+    }
+
     void load(boolean scroll) {
         if (thread < 0) return;
         if (items.isEmpty()) show(Sms.messages(this, thread, 60), true); // فوري مثل سامسونق
         Receivers.FAST.execute(() -> {
             List<Sms.Msg> m = Sms.messages(this, thread);
-            ui.post(() -> show(m, scroll));
+            ui.post(() -> { fullLoaded = true; show(m, scroll); });
         });
     }
 
     private void show(List<Sms.Msg> m, boolean scroll) {
         {
+            loaded = m;
+            if (pending != null) { m = new ArrayList<>(m); m.add(pending); }
             List<Object> out = new ArrayList<>();
             Calendar prev = null;
             for (Sms.Msg x : m) {
@@ -287,7 +612,24 @@ public class ChatActivity extends Activity {
             boolean atBottom = list.getLastVisiblePosition() >= items.size() - 2;
             items.clear(); items.addAll(out);
             adapter.notifyDataSetChanged();
-            if (scroll || atBottom) list.setSelection(items.size() - 1);
+            boolean focused = false;
+            if (focusMsg >= 0 && fullLoaded) { // فتح المحادثة على رسالة معيّنة (تذكير، ملخص، بحث)
+                for (Object o : items) if (o instanceof Sms.Msg && ((Sms.Msg) o).id == focusMsg) focused = true;
+                if (focused) {
+                    flashMsg = focusMsg;
+                    scrollToMsg(focusMsg);
+                    ui.postDelayed(() -> { flashMsg = -1; adapter.notifyDataSetChanged(); }, 2500);
+                }
+                focusMsg = -1;
+            }
+            if (!focused && !searching && focusMsg < 0 && (scroll || atBottom)) list.setSelection(items.size() - 1);
+            if (searching) searchAgain();
+            else if (startQuery != null && fullLoaded) {
+                String q = startQuery; startQuery = null;
+                long want = flashMsg;
+                enterSearch(q);
+                if (want >= 0) for (int k = 0; k < hits.size(); k++) if (hits.get(k)[0] == want) { hit = k; afterHitChange(); break; }
+            }
         }
     }
 
@@ -323,17 +665,49 @@ public class ChatActivity extends Activity {
         LinearLayout row = Ui.row(c);
         row.setGravity((in ? Gravity.START : Gravity.END) | Gravity.BOTTOM);
 
-        TextView b = Ui.text(c, m.body, 16.5f, in ? Ui.RECV_TEXT : Ui.SENT_TEXT, false);
+        TextView b = Ui.text(c, decorate(m, in), 16.5f, in ? Ui.RECV_TEXT : Ui.SENT_TEXT, false);
         b.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG_LTR);
-        b.setBackground(Ui.round(in ? Ui.RECV : Ui.SENT, Ui.dp(c, 20)));
+        boolean current = searching && hit >= 0 && hits.get(hit)[0] == m.id;
+        android.graphics.drawable.GradientDrawable bg = Ui.round(in ? Ui.RECV : Ui.SENT, Ui.dp(c, 20));
+        if (current || m.id == flashMsg) bg.setStroke(Ui.dp(c, 2.5f), 0xFFFF9F1C);
         b.setPadding(Ui.dp(c, 15), Ui.dp(c, 9), Ui.dp(c, 15), Ui.dp(c, 10));
         b.setLineSpacing(0, 1.1f);
         b.setMaxWidth((int) (getResources().getDisplayMetrics().widthPixels * 0.72f));
         b.setTextIsSelectable(false);
         b.setLinkTextColor(in ? Ui.LINK : 0xFFFFFFFF);
-        Linkify.addLinks(b, Linkify.PHONE_NUMBERS | Linkify.WEB_URLS);
-        b.setOnLongClickListener(v -> { msgMenu(v, m); return true; });
-        b.setOnClickListener(v -> { if (m.type == Sms.FAILED) resend(m); });
+        b.setHighlightColor(0x00000000);
+        b.setOnTouchListener(this::linkTouch);
+        b.setOnLongClickListener(v -> { if (m != pending) msgMenu(v, m); return true; });
+        b.setOnClickListener(v -> { if (m.type == Sms.FAILED && SystemClock.uptimeMillis() - linkTapAt > 600) resend(m); });
+        View bubbleView = b;
+        double[] loc = m == pending ? null : Find.location(m.body);
+        if (loc != null) { // موقع: خريطة صغيرة فوق الرابط
+            LinearLayout card = Ui.col(c);
+            card.setBackground(bg);
+            card.setPadding(Ui.dp(c, 6), Ui.dp(c, 6), Ui.dp(c, 6), Ui.dp(c, 6));
+            MapThumb map = new MapThumb(c, 16);
+            map.set(loc[0], loc[1], -1, false);
+            map.setContentDescription("خريطة الموقع");
+            map.setOnClickListener(v -> LocSend.open(this, loc[0], loc[1]));
+            map.setOnLongClickListener(v -> { msgMenu(v, m); return true; });
+            card.addView(map, new LinearLayout.LayoutParams(Ui.dp(c, 236), Ui.dp(c, 120)));
+            b.setPadding(Ui.dp(c, 8), Ui.dp(c, 7), Ui.dp(c, 8), Ui.dp(c, 3));
+            b.setMaxWidth(Ui.dp(c, 236));
+            card.addView(b, new LinearLayout.LayoutParams(Ui.dp(c, 236), Ui.WRAP));
+            if (in) {
+                View line = new View(c);
+                line.setBackgroundColor(Ui.dark ? 0xFF3A3A3C : 0xFFDCDCE0);
+                LinearLayout.LayoutParams lp0 = new LinearLayout.LayoutParams(Ui.MATCH, 1);
+                lp0.setMargins(Ui.dp(c, 4), Ui.dp(c, 6), Ui.dp(c, 4), 0);
+                card.addView(line, lp0);
+                TextView open = Ui.text(c, "فتح في الخرائط", 14.5f, Ui.LINK, true);
+                open.setPadding(Ui.dp(c, 8), Ui.dp(c, 8), Ui.dp(c, 8), Ui.dp(c, 4));
+                open.setOnClickListener(v -> LocSend.open(this, loc[0], loc[1]));
+                card.addView(open, new LinearLayout.LayoutParams(Ui.dp(c, 236), Ui.WRAP));
+            }
+            bubbleView = card;
+        } else b.setBackground(bg);
+        if (m == pending) bubbleView.setAlpha(0.5f);
 
         // الوقت يظهر مع آخر رسالة في المجموعة
         boolean showTime = true;
@@ -345,17 +719,23 @@ public class ChatActivity extends Activity {
         t.setPadding(Ui.dp(c, 7), 0, Ui.dp(c, 7), Ui.dp(c, 2));
         View meta = t;
         View mark = showTime ? lineMark(m.sub) : null;
+        if (m == pending) { // دائرة العد التنازلي مكان الوقت
+            t.setText(Math.max(1, (int) Math.ceil((pendingSecs * 1000L - (SystemClock.uptimeMillis() - pendingStart)) / 1000.0)) + " ث");
+            pendingSecsText = t;
+            pendingRing = new Ring(c, Ui.SENT, Ui.dark ? 0xFF3A3A3C : 0xFFD9D9DE);
+            mark = pendingRing;
+        }
         if (mark != null) { // أيقونة الخط فوق الوقت، تعرف الرسالة على أي خط
             LinearLayout mc = Ui.col(c);
             mc.setGravity(Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM);
-            LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(Ui.dp(c, 12), Ui.dp(c, 13));
+            LinearLayout.LayoutParams mp = m == pending ? new LinearLayout.LayoutParams(Ui.dp(c, 16), Ui.dp(c, 16)) : new LinearLayout.LayoutParams(Ui.dp(c, 12), Ui.dp(c, 13));
             mp.bottomMargin = Ui.dp(c, 2);
             mc.addView(mark, mp);
             mc.addView(t);
             meta = mc;
         }
-        if (in) { row.addView(b); row.addView(meta); }
-        else { row.addView(meta); row.addView(b); }
+        if (in) { row.addView(bubbleView); row.addView(meta); }
+        else { row.addView(meta); row.addView(bubbleView); }
         outer.addView(row, Ui.lp(Ui.MATCH, Ui.WRAP));
 
         if (!in && m.type == Sms.SENT && isLastOut(pos)) {
@@ -367,7 +747,7 @@ public class ChatActivity extends Activity {
                 outer.addView(s, Ui.lp(Ui.MATCH, Ui.WRAP));
             }
         }
-        if (m.type == Sms.FAILED || m.type == Sms.OUTBOX || m.type == Sms.QUEUED) {
+        if (m != pending && (m.type == Sms.FAILED || m.type == Sms.OUTBOX || m.type == Sms.QUEUED)) {
             TextView s = Ui.text(c, m.type == Sms.FAILED ? "لم تُرسل · المس الرسالة لإعادة الإرسال" : "جارٍ الإرسال…", 11.5f, m.type == Sms.FAILED ? Ui.RED : Ui.DATE, false);
             s.setGravity(Gravity.END);
             s.setPadding(0, Ui.dp(c, 2), 0, 0);
@@ -391,6 +771,106 @@ public class ChatActivity extends Activity {
             }
         }
         return outer;
+    }
+
+    /** نص الرسالة: الروابط، والأرقام اللي تنضغط (حساب، تلفون، مبلغ)، وتلوين نتائج البحث. */
+    private CharSequence decorate(Sms.Msg m, boolean in) {
+        SpannableString sp = new SpannableString(m.body);
+        if (m == pending) return sp;
+        Linkify.addLinks(sp, Linkify.WEB_URLS);
+        int color = in ? Ui.LINK : 0xFFFFFFFF;
+        for (Find.Item it : Find.items(m.body)) {
+            sp.setSpan(new ClickableSpan() {
+                @Override public void onClick(View w) { itemSheet(it, m); }
+                @Override public void updateDrawState(TextPaint ds) { ds.setUnderlineText(true); ds.setColor(color); }
+            }, it.start, it.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        if (searching && !query.isEmpty()) {
+            for (int k = 0; k < hits.size(); k++) {
+                long[] h = hits.get(k);
+                if (h[0] != m.id) continue;
+                boolean cur = k == hit;
+                sp.setSpan(new BackgroundColorSpan(cur ? 0xFFFF9F1C : 0xFFFFE47A), (int) h[1], (int) h[2], Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                sp.setSpan(new ForegroundColorSpan(0xFF111111), (int) h[1], (int) h[2], Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
+        }
+        return sp;
+    }
+
+    /** لمسة قصيرة على رقم أو رابط تفتحه، والضغط المطوّل يبقى لقائمة الرسالة. */
+    private boolean linkTouch(View v, MotionEvent e) {
+        if (e.getAction() == MotionEvent.ACTION_DOWN) downAt = e.getEventTime();
+        else if (e.getAction() == MotionEvent.ACTION_UP && e.getEventTime() - downAt < ViewConfiguration.getLongPressTimeout()) {
+            TextView t = (TextView) v;
+            Layout l = t.getLayout();
+            if (l != null && t.getText() instanceof Spanned) {
+                int x = (int) e.getX() - t.getTotalPaddingLeft() + t.getScrollX();
+                int y = (int) e.getY() - t.getTotalPaddingTop() + t.getScrollY();
+                int line = l.getLineForVertical(y);
+                if (x >= l.getLineLeft(line) && x <= l.getLineRight(line)) {
+                    int off = l.getOffsetForHorizontal(line, x);
+                    ClickableSpan[] cs = ((Spanned) t.getText()).getSpans(off, off, ClickableSpan.class);
+                    if (cs.length > 0) { linkTapAt = SystemClock.uptimeMillis(); cs[0].onClick(t); }
+                }
+            }
+        }
+        return false;
+    }
+
+    /** نافذة الرقم: نسخ ومشاركة، وللتلفون اتصال ورسالة وحفظ. */
+    private void itemSheet(Find.Item it, Sms.Msg m) {
+        LinearLayout box = Ui.col(this);
+        TextView v = Ui.text(this, it.type == Find.AMOUNT ? it.value + " د.ل" : it.value, 23, Ui.TEXT, true);
+        v.setTextDirection(it.type == Find.AMOUNT ? View.TEXT_DIRECTION_RTL : View.TEXT_DIRECTION_LTR);
+        v.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        v.setTextIsSelectable(true);
+        box.addView(v, Ui.lp(Ui.MATCH, Ui.WRAP));
+        LinearLayout row = Ui.row(this);
+        TextView copy = Lines.button(this, "نسخ", true);
+        copy.setContentDescription("نسخ " + it.label());
+        TextView share = Lines.button(this, "مشاركة", false);
+        LinearLayout.LayoutParams p1 = Ui.lpw(1);
+        p1.setMarginEnd(Ui.dp(this, 8));
+        row.addView(copy, p1);
+        row.addView(share, Ui.lpw(1));
+        LinearLayout.LayoutParams rp = Ui.lp(Ui.MATCH, Ui.WRAP);
+        rp.topMargin = Ui.dp(this, 14);
+        box.addView(row, rp);
+        android.app.AlertDialog[] d = new android.app.AlertDialog[1];
+        if (it.type == Find.PHONE) {
+            LinearLayout r2 = Ui.row(this);
+            String[] acts = {"اتصال", "رسالة", "حفظ"};
+            for (int k = 0; k < acts.length; k++) {
+                final int idx = k;
+                TextView a = Lines.button(this, acts[k], false);
+                a.setContentDescription(acts[k] + " " + it.value);
+                a.setOnClickListener(x -> {
+                    d[0].dismiss();
+                    try {
+                        if (idx == 0) startActivity(new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(it.value))));
+                        else if (idx == 1) startActivity(new Intent(this, ChatActivity.class).putExtra("address", it.value));
+                        else startActivity(new Intent(android.provider.ContactsContract.Intents.SHOW_OR_CREATE_CONTACT, Uri.parse("tel:" + it.value)));
+                    } catch (Exception ignored) { }
+                });
+                LinearLayout.LayoutParams lp = Ui.lpw(1);
+                if (k < acts.length - 1) lp.setMarginEnd(Ui.dp(this, 8));
+                r2.addView(a, lp);
+            }
+            LinearLayout.LayoutParams r2p = Ui.lp(Ui.MATCH, Ui.WRAP);
+            r2p.topMargin = Ui.dp(this, 8);
+            box.addView(r2, r2p);
+        }
+        if (it.type == Find.AMOUNT) {
+            TextView n = Ui.start(Ui.text(this, "ينسخ الرقم بدون «د.ل»", 12.5f, Ui.SUB, false));
+            n.setPadding(0, Ui.dp(this, 8), 0, 0);
+            box.addView(n);
+        }
+        copy.setOnClickListener(x -> { d[0].dismiss(); Notify.copy(this, it.label(), it.value); Ui.toast(this, "تم نسخ " + it.label()); });
+        share.setOnClickListener(x -> {
+            d[0].dismiss();
+            startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, it.value), "مشاركة"));
+        });
+        d[0] = Ui.dialog(this, it.label(), box, null, null, "إغلاق");
     }
 
     /** أيقونة الخط الصغيرة جنب وقت الرسالة (لما يكون في الجوال أكثر من خط). */
@@ -443,6 +923,8 @@ public class ChatActivity extends Activity {
         if (code != null) it.add("نسخ الرمز " + code);
         boolean starred = Db.get(this).isStarred(m.id);
         it.add(starred ? "إزالة النجمة" : "تمييز بنجمة");
+        Db.Rem rem = Remind.pending(this, m.id);
+        it.add(rem != null ? "إلغاء التذكير (" + Rows.when(this, rem.at) + ")" : "ذكّرني بعدين");
         it.add("ترجمة");
         it.add("إعادة توجيه");
         it.add("مشاركة");
@@ -452,6 +934,8 @@ public class ChatActivity extends Activity {
             if (s.equals("نسخ النص")) { Notify.copy(this, "رسالة", m.body); Ui.toast(this, "تم النسخ"); }
             else if (s.startsWith("نسخ الرمز")) { Notify.copy(this, "رمز", code); Ui.toast(this, "تم نسخ " + code); }
             else if (s.equals("تمييز بنجمة") || s.equals("إزالة النجمة")) { Db.get(this).star(m, !starred); Ui.toast(this, starred ? "أُزيلت النجمة" : "أُضيفت للرسائل المميزة"); }
+            else if (s.equals("ذكّرني بعدين")) Remind.sheet(this, m);
+            else if (s.startsWith("إلغاء التذكير") && rem != null) { Receivers.FAST.execute(() -> Remind.cancel(this, rem.id)); Ui.toast(this, "أُلغي التذكير"); }
             else if (s.equals("ترجمة")) translate(m.body);
             else if (s.equals("إعادة توجيه")) startActivity(new Intent(this, ComposeActivity.class).putExtra("body", m.body));
             else if (s.equals("مشاركة")) startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, m.body), "مشاركة"));
@@ -469,16 +953,16 @@ public class ChatActivity extends Activity {
     }
 
     private void plusMenu(View anchor) {
-        String[] it = {"رسالة مجدولة", "رد سريع", "إدراج آخر رمز تحقق"};
+        String[] it = {"رسالة مجدولة", "رد سريع", "إدراج آخر رمز تحقق", "إرسال موقعي"};
         Ui.popup(anchor, it, i -> {
             if (i == 0) scheduleText(input.getText().toString());
             else if (i == 1) {
                 List<String> q = Db.get(this).quick();
                 Ui.choose(this, "رد سريع", q.toArray(new String[0]), k -> { input.setText(q.get(k)); input.setSelection(input.length()); });
-            } else {
+            } else if (i == 2) {
                 String code = Prefs.get(this).getString("last_code", null);
                 if (code != null) input.append(code); else Ui.toast(this, "لا يوجد رمز");
-            }
+            } else LocSend.start(this, this::sendText);
         });
     }
 
@@ -539,7 +1023,7 @@ public class ChatActivity extends Activity {
             String s = it.get(i);
             Db db = Db.get(this);
             switch (s) {
-                case "بحث في المحادثة": startActivity(new Intent(this, SearchActivity.class).putExtra("thread", thread)); break;
+                case "بحث في المحادثة": enterSearch(""); break;
                 case "جدولة رسالة": scheduleText(input.getText().toString()); break;
                 case "خط هذه المحادثة": chooseLine(); break;
                 case "إضافة للمفضلة": case "إزالة من المفضلة": db.setFlag(address, "favorite", !f.favorite); Widgets.updateAll(this); Ui.toast(this, "تم"); break;

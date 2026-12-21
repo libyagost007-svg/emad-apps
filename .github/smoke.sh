@@ -17,6 +17,12 @@ adb shell cmd role add-role-holder android.app.role.SMS $PKG 0
 ROLE=no
 for i in $(seq 1 15); do adb shell cmd role get-role-holders android.app.role.SMS | grep -q $PKG && { ROLE=yes; break; }; sleep 1; done
 [ $ROLE = yes ] && pass "default SMS app role" || fail "default SMS app role"
+for p in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION; do adb shell pm grant $PKG android.permission.$p; done
+adb shell appops set $PKG SCHEDULE_EXACT_ALARM allow >/dev/null 2>&1 || true
+WH=$(adb shell wm size | grep -oE "[0-9]+x[0-9]+" | tail -1); W=${WH%x*}; H=${WH#*x}
+down() { for k in 1 2 3; do adb shell input swipe $((W/2)) $((H*3/4)) $((W/2)) $((H/5)) 400; sleep 0.6; done; }
+seek() { for k in 1 2 3 4 5 6; do UI has "$1" 2 >/dev/null 2>&1 && return 0; adb shell input swipe $((W/2)) $((H*2/3)) $((W/2)) $((H/3)) 300; sleep 1; done; return 1; }
+up() { for k in 1 2 3 4; do adb shell input swipe $((W/2)) $((H/4)) $((W/2)) $((H*3/4)) 300; sleep 0.5; done; }
 
 adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 4
 alive "main screen opens"
@@ -71,10 +77,13 @@ UI tap "desc:رسالة عبر خط التجوال" 6 >/dev/null 2>&1
 adb shell input text "hello%sfrom%stest"; sleep 1
 UI tap "desc:إرسال" && sleep 2
 UI has "الإرسال بأي خط؟" 5 && pass "asks which line before sending" || fail "no line confirmation before send"
+UI has "بعتت منه" 5 && pass "line dialog shows this month's sent count" || fail "line dialog without monthly count"
 shot 06a-confirm-line
-UI tap "desc:إرسال عبر *" 5 && sleep 2 || fail "could not pick the line"
-# النظام يطلب تأكيداً عند الإرسال لأرقام قصيرة مثل 19564 (نفس سلوك أي تطبيق رسائل)
-UI tap "Send" 5 >/dev/null 2>&1 || UI tap "إرسال" 3 >/dev/null 2>&1; sleep 4
+UI tap "desc:إرسال عبر *" 5 && sleep 1 || fail "could not pick the line"
+UI has "تراجع" 4 && pass "undo bar after choosing the line" || fail "no undo bar after choosing the line"
+shot 06a2-undo-bar
+# النظام يطلب تأكيداً عند الإرسال لأرقام قصيرة مثل 19564 (نفس سلوك أي تطبيق رسائل) — بعد مهلة التراجع
+UI tap "Send" 14 >/dev/null 2>&1 || UI tap "إرسال" 3 >/dev/null 2>&1; sleep 4
 adb shell content query --uri content://sms --projection type:body | grep -q "hello from test" && pass "outgoing message saved" || fail "outgoing message not saved"
 shot 06-chat-sent
 ST=$(adb shell content query --uri content://sms --projection body:status | grep "hello from test")
@@ -87,7 +96,7 @@ UI tap "desc:رسالة عبر خط التجوال" 6 >/dev/null 2>&1
 adb shell input text "fail%stest"; sleep 1
 UI tap "desc:إرسال" && sleep 2
 UI tap "desc:إرسال عبر *" 5 && sleep 2
-UI tap "Send" 4 >/dev/null 2>&1 || UI tap "إرسال" 2 >/dev/null 2>&1; sleep 6
+UI tap "Send" 12 >/dev/null 2>&1 || UI tap "إرسال" 2 >/dev/null 2>&1; sleep 6
 adb shell dumpsys notification --noredact | grep -q "فشل الإرسال" && pass "send failure notification (airplane mode)" || fail "no send failure notification"
 adb shell dumpsys notification --noredact | grep -q "إعادة الإرسال" && pass "failure notification has a resend button" || fail "failure notification without resend button"
 adb shell cmd statusbar expand-notifications; sleep 2
@@ -98,8 +107,9 @@ alive "after send failure"
 home
 
 UI tap "desc:المزيد" && sleep 1 && UI tap "الضبط" && sleep 2
-UI has "ضبط الرسائل" && UI has "فئات المحادثة" && UI has "مزيد من الضبط" && pass "settings screen" || fail "settings screen"
+UI has "ضبط الرسائل" && UI has "فئات المحادثة" && seek "عدّاد الرسائل" && seek "مزيد من الضبط" && pass "settings screen" || fail "settings screen"
 shot 07-settings
+up
 WH=$(adb shell wm size | grep -oE "[0-9]+x[0-9]+" | tail -1); W=${WH%x*}; H=${WH#*x}
 down() { for k in 1 2 3; do adb shell input swipe $((W/2)) $((H*3/4)) $((W/2)) $((H/5)) 400; sleep 0.6; done; }
 UI tap "ضبط الدردشة" && sleep 2
@@ -175,7 +185,7 @@ UI tap "Cancel" 3 >/dev/null 2>&1 || UI tap "إلغاء" 2 >/dev/null 2>&1; slee
 UI tap "خيارات السجل" 6 && sleep 2 && UI has "إشعار فشل التسليم" 4 && UI has "مسح السجل" && pass "log options" || fail "log options"
 UI tap "إغلاق" 3 >/dev/null 2>&1; sleep 1
 adb shell input keyevent BACK; sleep 1
-UI tap "مزيد من الضبط" && sleep 2 && UI has "نسخ رمز التحقق تلقائياً" && pass "extra settings screen" || fail "extra settings screen"
+seek "مزيد من الضبط"; UI tap "مزيد من الضبط" && sleep 2 && UI has "نسخ رمز التحقق تلقائياً" && pass "extra settings screen" || fail "extra settings screen"
 home
 UI tap "desc:المزيد" && sleep 1 && UI tap "الرسائل المميزة بعلامة النجمة" && sleep 2 && UI has "الرسائل المميزة" && pass "starred screen" || fail "starred screen"
 home
@@ -206,6 +216,132 @@ UI tap "desc:محادثة جديدة" && sleep 2 && UI has 'text="محادثة �
 shot 10-compose
 home
 
+# ===================== مزايا 1.11 =====================
+TODAY=$(adb shell date +%d/%m/%Y | tr -d '\r')
+adb emu sms send 16666 "تم خصم 95.000 د.ل من حسابكم لصالح محطة وقود الهواري. رصيدكم 905.000 د.ل"; sleep 3
+adb emu sms send 16666 "تم خصم 95.000 د.ل من حسابكم لصالح محطة وقود الهواري. رصيدكم 905.000 د.ل"; sleep 3
+adb emu sms send 16666 "تم خصم 500.000 د.ل لصالح حساب رقم 0011004521. رصيدكم 405.000 د.ل"; sleep 3
+adb emu sms send 16666 "تم إيداع راتبك بقيمة 3250.000 LYD رصيدك الحالي: 3655.000LYD"; sleep 3
+adb emu sms send 10110 "رصيدك الحالي هو 12.350 د.ل"; sleep 3
+adb emu sms send 10110 "متبقي في باقتك 4.2 جيجا من 10 جيجا، تنتهي بتاريخ $TODAY"; sleep 3
+adb emu sms send 0912345678 "0123456789012"; sleep 2
+adb emu sms send 0912345678 "0925112349"; sleep 2
+adb emu sms send 0912345678 "Asr prayer then coffee"; sleep 2
+adb emu sms send 0912345678 "هذا موقع المحل: https://maps.google.com/?q=32.12031,20.08114"; sleep 2
+for i in $(seq 1 30); do
+  Q=$(adb shell content query --uri content://sms/inbox --projection body)
+  echo "$Q" | grep -q "32.12031" && echo "$Q" | grep -q "3250.000" && echo "$Q" | grep -q "باقتك" && break; sleep 1
+done
+sleep 5
+N=$(adb shell dumpsys notification --noredact)
+echo "$N" | grep -q "نزل الراتب" && pass "salary notification" || fail "no salary notification"
+echo "$N" | grep -q "تنتهي اليوم" && pass "bundle expiry reminder" || fail "no bundle expiry reminder"
+adb shell cmd statusbar expand-notifications; sleep 2; shot 14-salary-bundle-notifications; adb shell cmd statusbar collapse; sleep 1
+
+# ملخص أدق: المكررة، حسب الجهة، حساباتي، الراتب
+home
+UI tap "desc:المزيد" && sleep 1 && UI tap "ملخص الحسابات" && sleep 5
+UI has "ما حسبناش" 8 && UI has "مكررة" && pass "duplicate bank SMS not counted" || fail "duplicate bank SMS counted"
+shot 14a-summary
+seek "المصروف حسب الجهة" && seek "محطة وقود الهواري" && pass "expense grouped by payee" || fail "expense by payee missing"
+shot 14b-summary-payees
+UI tap "desc:جهة محطة وقود الهواري" 4 && sleep 4 && UI has "حركات الجهة" 6 && UI has "95.000" && pass "payee movements screen" || fail "payee movements screen"
+shot 14c-payee
+adb shell input keyevent BACK; sleep 3
+seek "حساباتي" && UI tap "desc:إضافة حساب" 4 && sleep 2 && UI tap "class:android.widget.EditText#1" 4 && sleep 1 && adb shell input text "4521" && sleep 1 && UI tap "إضافة" 4 && sleep 6 || fail "add my account"
+up
+UI has "تحويل لحساباتك 500.000" 8 && pass "transfer to my own account not counted" || fail "own-account transfer still counted"
+shot 14d-own-accounts
+UI tap "عرض الحركات اللي ما انحسبتش" 4 && sleep 4 && UI has "مكررة" 6 && UI has "تحويل لحسابك" && pass "excluded movements screen" || fail "excluded movements screen"
+shot 14e-excluded
+adb shell input keyevent BACK; sleep 3
+seek "راتب " && UI tap "راتب " 4 && sleep 4 && UI has "آخر 6 شهور" 6 && UI has "كيف يعرف الراتب" && UI has "3,250.000" && pass "salary screen with 6-month chart" || fail "salary screen"
+shot 14f-salary
+home
+
+# رصيد الخطوط وعدّاد الرسائل
+UI tap "desc:المزيد" && sleep 1 && UI tap "الضبط" && sleep 2
+seek "رصيد الخطوط"; UI tap "رصيد الخطوط" 4 && sleep 4
+UI has "12.350" 8 && UI has "4.2 جيجا من 10" && pass "line balance and bundle card" || fail "line balance card"
+UI has "تنتهي" 2 && UI has "تعبئة كرت" && pass "bundle expiry and recharge button" || fail "bundle expiry or recharge button"
+shot 15a-lines
+UI tap "تعبئة كرت" 4 && sleep 2 && UI has "تعبئة كرت ·" 4 && pass "recharge dialog" || fail "recharge dialog"
+UI tap "إلغاء" 3 >/dev/null 2>&1; sleep 1
+adb shell input keyevent BACK; sleep 2
+seek "عدّاد الرسائل"; UI tap "عدّاد الرسائل" 4 && sleep 4
+UI has "مرسلة" 6 && UI has "واردة" && UI has "فشلت" && pass "message counter per line" || fail "message counter"
+shot 15b-counter
+home
+(UI tap "الشركات" 4 || { UI tap "الأكواد" 4; sleep 2; adb shell input swipe 90 520 300 520 250; }) >/dev/null 2>&1; sleep 4
+UI has "12.350 د.ل" 8 && pass "telecom tab shows the line balance" || fail "telecom tab line balance"
+shot 15c-telecom-tab
+UI tap "صندوق الوارد" 4 >/dev/null 2>&1; sleep 1
+
+# داخل المحادثة: خريطة الموقع، النسخ بلمسة، البحث، ذكّرني بعدين، التراجع، إرسال موقعي
+adb shell am start -W -n $PKG/.ChatActivity --es address 0912345678 >/dev/null; sleep 4
+alive "chat with a person opens"
+UI has "فتح في الخرائط" 8 && pass "incoming location shows a map card" || fail "no map card for incoming location"
+shot 16a-chat-location-in
+UI tap "0123456789012" 6 && sleep 2
+UI has "رقم حساب" 4 && UI has 'content-desc="نسخ رقم حساب"' && pass "tap account number opens copy sheet" || fail "account number sheet"
+shot 16b-account-sheet
+UI tap "desc:نسخ رقم حساب" 4 >/dev/null 2>&1; sleep 1
+UI tap "0925112349" 6 && sleep 2
+UI has "رقم تلفون" 4 && UI has 'text="اتصال"' && pass "tap phone number opens call/copy sheet" || fail "phone number sheet"
+UI tap "إغلاق" 3 >/dev/null 2>&1; sleep 1
+UI tap "desc:المزيد" 4 && sleep 1 && UI tap "بحث في المحادثة" 4 && sleep 2
+adb shell input text "asr"; sleep 3
+UI has "2 من 2" 6 && pass "search inside the chat counts matches" || fail "in-chat search count"
+shot 16c-chat-search
+UI tap "desc:النتيجة اللي قبل" 4 && sleep 2 && UI has "1 من 2" 4 && pass "search arrows move between matches" || fail "search arrows"
+shot 16d-chat-search-prev
+UI tap "desc:إغلاق البحث" 4; sleep 2
+UI has 'content-desc="خيارات الإرسال"' 4 && pass "search closes back to the chat" || fail "search did not close"
+UI long "See you after Asr" 6 && sleep 2 && UI tap "ذكّرني بعدين" 4 && sleep 2
+UI has "ذكّرني بالرسالة" 4 && pass "remind-me-later sheet" || fail "remind-me-later sheet"
+shot 16e-remind-sheet
+UI tap "desc:بعد ساعة" 4 && sleep 2
+UI long "See you after Asr" 6 && sleep 2
+UI has "إلغاء التذكير" 4 && pass "reminder saved on the message" || fail "reminder not saved"
+adb shell input keyevent BACK; sleep 1
+UI tap "desc:رسالة عبر خط التجوال" 6 >/dev/null 2>&1
+adb shell input text "undo%sme"; sleep 1
+UI tap "desc:إرسال" 4 && sleep 2 && UI tap "desc:إرسال عبر *" 5 && sleep 1
+UI tap "desc:تراجع عن الإرسال" 4 && sleep 2 || fail "undo button"
+UI has 'text="undo me"' 4 && pass "undo puts the text back in the box" || fail "undo did not restore the text"
+sleep 6
+adb shell content query --uri content://sms --projection body | grep -q "undo me" && fail "message was sent after undo" || pass "undo stopped the message"
+UI tap "desc:إرسال" 4 && sleep 2 && UI tap "desc:إرسال عبر *" 5 && sleep 9
+adb shell content query --uri content://sms --projection body | grep -q "undo me" && pass "message goes out after the undo time" || fail "message not sent after the undo time"
+adb shell cmd location set-location-enabled true >/dev/null 2>&1
+adb emu geo fix 20.06893 32.11712; sleep 2
+UI tap "desc:خيارات الإرسال" 4 && sleep 1 && UI tap "إرسال موقعي" 4 && sleep 3
+adb emu geo fix 20.06893 32.11712; sleep 3
+UI has "32.11712, 20.06893" 20 && pass "location sheet shows the current position" || fail "location sheet without position"
+sleep 4; shot 16f-location-sheet
+UI tap "desc:إرسال الموقع" 4 && sleep 2 && UI tap "desc:إرسال عبر *" 5 && sleep 9
+adb shell content query --uri content://sms --projection body | grep -q "maps.google.com/?q=32.11712,20.06893" && pass "location sent as a maps link" || fail "location not sent"
+UI has 'content-desc="خريطة الموقع"' 6 && pass "sent location shows a map" || fail "no map on the sent location"
+sleep 3; shot 16g-location-sent
+# جدولة كل سنة بالهجري
+UI tap "desc:رسالة عبر خط التجوال" 6 >/dev/null 2>&1
+adb shell input text "eid%stest"; sleep 1
+UI tap "desc:المزيد" 4 && sleep 1 && UI tap "جدولة رسالة" 4 && sleep 2
+UI tap "اختيار الوقت" 4 && sleep 2
+UI tap "OK" 5 && sleep 2 && UI tap "OK" 5 && sleep 2
+UI has "موعد الرسالة" 5 && pass "schedule dialog with repeat choices" || fail "schedule repeat dialog"
+HL=$(python3 .github/hijri.py 2>/dev/null)
+echo "expected hijri date: $HL"
+[ -n "$HL" ] && UI has "التاريخ الهجري $HL" 4 && pass "hijri date under the date ($HL)" || fail "hijri date (expected $HL)"
+shot 17a-schedule-hijri
+UI tap "desc:كل سنة بالهجري" 4 && sleep 1 && UI tap "جدولة" 4 && sleep 2
+UI tap "لاحقاً" 3 >/dev/null 2>&1; sleep 1
+home
+UI tap "desc:المزيد" && sleep 1 && UI tap "الرسائل المجدولة" && sleep 3
+UI has "كل سنة هجري" 6 && UI has "$HL" && pass "hijri yearly message in the scheduled list" || fail "hijri yearly message not listed"
+shot 17b-scheduled-list
+home
+
 # مستقبل الرسالة من شاشة المكالمة (الرد برسالة)
 adb shell am start-foreground-service -a android.intent.action.RESPOND_VIA_MESSAGE -d smsto:0912345678 --es android.intent.extra.TEXT "busy-now" -n $PKG/.Services\$HeadlessSend >/dev/null 2>&1 || true
 
@@ -217,6 +353,27 @@ shot 11-main-dark
 UI tap "See you after Asr" 6 >/dev/null 2>&1 || UI tap "0912345678" 6 >/dev/null 2>&1; sleep 3
 shot 12-chat-dark
 adb shell cmd uimode night no
+
+# التذكير بعد ساعة والرسالة المجدولة: نقدّم ساعة المحاكي ساعتين ونشوف
+adb shell settings put global auto_time 0 >/dev/null 2>&1
+T0=$(adb shell date +%s | tr -d '\r')
+adb shell cmd alarm set-time $(( (T0 + 7300) * 1000 )) >/dev/null 2>&1
+T1=$(adb shell date +%s | tr -d '\r')
+if [ $((T1 - T0)) -lt 3000 ]; then
+  adb root >/dev/null 2>&1; sleep 4; adb wait-for-device
+  adb shell date @$((T0 + 7300)) >/dev/null 2>&1 || adb shell date -s @$((T0 + 7300)) >/dev/null 2>&1
+  T1=$(adb shell date +%s | tr -d '\r')
+fi
+echo "emulator clock moved by $((T1 - T0)) seconds"
+if [ $((T1 - T0)) -ge 3000 ]; then
+  for i in $(seq 1 20); do adb shell dumpsys notification --noredact | grep -q "تذكير ·" && break; sleep 2; done
+  N=$(adb shell dumpsys notification --noredact)
+  echo "$N" | grep -q "تذكير ·" && pass "reminder notification after an hour" || fail "reminder notification did not fire"
+  echo "$N" | grep -q "بعد ساعة" && pass "reminder has the «بعد ساعة» button" || fail "reminder without «بعد ساعة»"
+  for i in $(seq 1 15); do adb shell content query --uri content://sms --projection body:type | grep "eid test" | grep -qE "type=(2|4|5)" && break; sleep 2; done
+  adb shell content query --uri content://sms --projection body:type | grep "eid test" | grep -qE "type=(2|4)" && pass "scheduled hijri message sent on time" || fail "scheduled message not sent"
+  adb shell cmd statusbar expand-notifications; sleep 2; shot 18-reminder-notification; adb shell cmd statusbar collapse; sleep 1
+else echo "SKIP: could not move the emulator clock"; fi
 
 # ويدجت ونشاط مقفول: يجب ألا ينهار شيء
 adb shell am broadcast -a android.appwidget.action.APPWIDGET_UPDATE -n $PKG/.Widgets\$CodeWidget >/dev/null 2>&1 || true

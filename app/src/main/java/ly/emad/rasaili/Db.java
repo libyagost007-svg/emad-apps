@@ -22,7 +22,7 @@ final class Db extends SQLiteOpenHelper {
         return inst;
     }
 
-    private Db(Context c) { super(c, "rasaili.db", null, 3); }
+    private Db(Context c) { super(c, "rasaili.db", null, 4); }
 
     @Override public void onCreate(SQLiteDatabase d) {
         d.execSQL("CREATE TABLE trash(_id INTEGER PRIMARY KEY, address TEXT, body TEXT, date INTEGER, type INTEGER, sub INTEGER, deleted INTEGER)");
@@ -32,12 +32,19 @@ final class Db extends SQLiteOpenHelper {
         d.execSQL("CREATE TABLE commands(_id INTEGER PRIMARY KEY, label TEXT, number TEXT, text TEXT)");
         v2(d);
         DLog.create(d);
+        v4(d);
         for (String q : new String[]{"تمام", "حاضر، شوية ونكلمك", "مشغول توا، نرجعلك", "وصلت", "شكراً"}) {
             ContentValues v = new ContentValues(); v.put("text", q); d.insert("quick", null, v);
         }
     }
 
-    @Override public void onUpgrade(SQLiteDatabase d, int o, int n) { if (o < 2) v2(d); if (o < 3) DLog.create(d); }
+    @Override public void onUpgrade(SQLiteDatabase d, int o, int n) { if (o < 2) v2(d); if (o < 3) DLog.create(d); if (o < 4) v4(d); }
+
+    /** 1.11: التذكير بالرسائل، ومرساة التكرار (يوم الشهر أو اليوم الهجري). */
+    private static void v4(SQLiteDatabase d) {
+        d.execSQL("CREATE TABLE IF NOT EXISTS reminders(_id INTEGER PRIMARY KEY, msg INTEGER, thread INTEGER, address TEXT, body TEXT, at INTEGER)");
+        try { d.execSQL("ALTER TABLE scheduled ADD COLUMN anchor INTEGER DEFAULT -1"); } catch (Exception ignored) { }
+    }
 
     private static void v2(SQLiteDatabase d) {
         d.execSQL("CREATE TABLE IF NOT EXISTS starred(msg INTEGER PRIMARY KEY, thread INTEGER, address TEXT, body TEXT, date INTEGER)");
@@ -123,7 +130,7 @@ final class Db extends SQLiteOpenHelper {
     void purgeTrash(long olderThan) { getWritableDatabase().delete("trash", "deleted<?", new String[]{"" + olderThan}); }
 
     // ---------- الرسائل المجدولة ----------
-    static final class Sched { long id, at; String addresses, body; int repeat, sub; boolean enabled; }
+    static final class Sched { long id, at; String addresses, body; int repeat, sub, anchor = -1; boolean enabled; }
 
     List<Sched> scheduled() {
         List<Sched> l = new ArrayList<>();
@@ -132,6 +139,8 @@ final class Db extends SQLiteOpenHelper {
                 Sched s = new Sched();
                 s.id = c.getLong(0); s.addresses = c.getString(1); s.body = c.getString(2); s.at = c.getLong(3);
                 s.repeat = c.getInt(4); s.sub = c.getInt(5); s.enabled = c.getInt(6) == 1;
+                int ai = c.getColumnIndex("anchor");
+                s.anchor = ai >= 0 && !c.isNull(ai) ? c.getInt(ai) : -1;
                 l.add(s);
             }
         }
@@ -143,9 +152,11 @@ final class Db extends SQLiteOpenHelper {
         return null;
     }
 
-    long addSched(String addresses, String body, long at, int repeat, int sub) {
+    long addSched(String addresses, String body, long at, int repeat, int sub) { return addSched(addresses, body, at, repeat, sub, -1); }
+
+    long addSched(String addresses, String body, long at, int repeat, int sub, int anchor) {
         ContentValues v = new ContentValues();
-        v.put("addresses", addresses); v.put("body", body); v.put("at", at); v.put("repeat", repeat); v.put("sub", sub);
+        v.put("addresses", addresses); v.put("body", body); v.put("at", at); v.put("repeat", repeat); v.put("sub", sub); v.put("anchor", anchor);
         return getWritableDatabase().insert("scheduled", null, v);
     }
 
@@ -155,6 +166,35 @@ final class Db extends SQLiteOpenHelper {
     }
 
     void deleteSched(long id) { getWritableDatabase().delete("scheduled", "_id=" + id, null); }
+
+    // ---------- ذكّرني بعدين ----------
+    static final class Rem { long id, msg, thread, at; String address, body; }
+
+    long addReminder(long msg, long thread, String address, String body, long at) {
+        getWritableDatabase().delete("reminders", "msg=?", new String[]{"" + msg});
+        ContentValues v = new ContentValues();
+        v.put("msg", msg); v.put("thread", thread); v.put("address", address); v.put("body", body); v.put("at", at);
+        return getWritableDatabase().insert("reminders", null, v);
+    }
+
+    List<Rem> reminders() {
+        List<Rem> l = new ArrayList<>();
+        try (Cursor c = getReadableDatabase().query("reminders", new String[]{"_id", "msg", "thread", "address", "body", "at"}, null, null, null, null, "at")) {
+            while (c.moveToNext()) {
+                Rem r = new Rem(); r.id = c.getLong(0); r.msg = c.getLong(1); r.thread = c.getLong(2); r.address = c.getString(3); r.body = c.getString(4); r.at = c.getLong(5);
+                l.add(r);
+            }
+        }
+        return l;
+    }
+
+    Rem reminder(long id) { for (Rem r : reminders()) if (r.id == id) return r; return null; }
+
+    Rem reminderForMsg(long msg) { for (Rem r : reminders()) if (r.msg == msg) return r; return null; }
+
+    void deleteReminder(long id) { getWritableDatabase().delete("reminders", "_id=" + id, null); }
+
+    void setReminderAt(long id, long at) { ContentValues v = new ContentValues(); v.put("at", at); getWritableDatabase().update("reminders", v, "_id=" + id, null); }
 
     // ---------- الردود السريعة ----------
     List<String> quick() {

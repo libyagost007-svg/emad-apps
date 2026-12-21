@@ -58,6 +58,9 @@ while True:
     else:
         p = find(x, key)
         if p:
+            if cmd == "long":  # ضغط مطوّل
+                subprocess.run(["adb", "shell", "input", "swipe", str(p[0]), str(p[1]), str(p[0]), str(p[1]), "1000"])
+                print("long-pressed", key, p); sys.exit(0)
             subprocess.run(["adb", "shell", "input", "tap", str(p[0]), str(p[1])])
             print("tapped", key, p); sys.exit(0)
     if time.time() > deadline:

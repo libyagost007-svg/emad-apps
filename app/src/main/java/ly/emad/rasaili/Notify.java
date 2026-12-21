@@ -27,6 +27,7 @@ final class Notify {
     private Notify() { }
 
     static final String CH_MSG = "messages", CH_CODE = "codes", CH_ALERT = "bank_alert", CH_QUIET = "quiet";
+    static final String CH_REMIND = "reminders", CH_SALARY = "salary", CH_BUNDLE = "bundles", CH_SCHED = "scheduled_eve";
     static final String KEY_REPLY = "reply_text";
 
     static void channels(Context c) {
@@ -41,6 +42,99 @@ final class Notify {
         a.setVibrationPattern(new long[]{0, 300, 150, 300, 150, 300});
         nm.createNotificationChannel(a);
         nm.createNotificationChannel(new NotificationChannel(CH_QUIET, "العروض والرسائل الصامتة", NotificationManager.IMPORTANCE_MIN));
+        nm.createNotificationChannel(new NotificationChannel(CH_REMIND, "التذكير بالرسائل", NotificationManager.IMPORTANCE_HIGH));
+        nm.createNotificationChannel(new NotificationChannel(CH_SALARY, "وصول الراتب", NotificationManager.IMPORTANCE_HIGH));
+        nm.createNotificationChannel(new NotificationChannel(CH_BUNDLE, "انتهاء الباقات", NotificationManager.IMPORTANCE_DEFAULT));
+        nm.createNotificationChannel(new NotificationChannel(CH_SCHED, "الرسائل المجدولة بالهجري", NotificationManager.IMPORTANCE_DEFAULT));
+    }
+
+    private static void post(Context c, int id, Notification n) {
+        try { c.getSystemService(NotificationManager.class).notify(id, n); } catch (Exception ignored) { }
+    }
+
+    static void cancelId(Context c, int id) {
+        try { c.getSystemService(NotificationManager.class).cancel(id); } catch (Exception ignored) { }
+    }
+
+    /** فتح المحادثة على رسالة معيّنة (التذكير). */
+    static PendingIntent openChatAt(Context c, long thread, String address, long msg, int req) {
+        Intent i = new Intent(c, ChatActivity.class).putExtra("thread", thread).putExtra("address", address).putExtra("focus", msg)
+                .setData(Uri.parse("rasaili://focus/" + thread + "/" + msg))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        return PendingIntent.getActivity(c, req, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    static PendingIntent openScreen(Context c, String screen, int req) {
+        Intent i = new Intent(c, MoreActivity.class).putExtra("screen", screen).setData(Uri.parse("rasaili://screen/" + screen))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        return PendingIntent.getActivity(c, req, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    static PendingIntent idAction(Context c, String action, long id) {
+        Intent i = new Intent(c, Receivers.Action.class).setAction(action).putExtra("id", id).setData(Uri.parse("rasaili://" + action + "/" + id));
+        return PendingIntent.getBroadcast(c, (int) (id % 100000) + 300000, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    static int remindId(long id) { return 700000 + (int) (id % 100000); }
+
+    /** «تذكير · خوي محمد» و«خلي الباب مفتوح»، بزر «فتح المحادثة» و«بعد ساعة». */
+    static void reminder(Context c, Db.Rem r) {
+        channels(c);
+        String name = Contacts.display(c, r.address);
+        String body = r.body == null ? "" : r.body.length() > 160 ? r.body.substring(0, 160) + "…" : r.body;
+        int id = remindId(r.id);
+        PendingIntent open = openChatAt(c, r.thread, r.address, r.msg, id);
+        Notification.Builder b = new Notification.Builder(c, CH_REMIND).setSmallIcon(R.drawable.ic_stat)
+                .setContentTitle("تذكير · " + name).setContentText("«" + body + "»")
+                .setStyle(new Notification.BigTextStyle().bigText("«" + body + "»"))
+                .setLargeIcon(avatar(c, name, r.address))
+                .setWhen(System.currentTimeMillis()).setShowWhen(true).setAutoCancel(true).setColor(0xFF1AAB93)
+                .setCategory(Notification.CATEGORY_REMINDER).setContentIntent(open)
+                .addAction(new Notification.Action.Builder(null, "فتح المحادثة", open).build())
+                .addAction(new Notification.Action.Builder(null, "بعد ساعة", idAction(c, "remind_snooze", r.id)).build());
+        post(c, id, b.build());
+    }
+
+    /** «نزل الراتب: 3,250.000 د.ل في AlwahaBank · أكثر من الشهر اللي فات بـ 150.000». */
+    static void salary(Context c, String bank, double amount, double diff) {
+        channels(c);
+        String text = Ui.money(amount) + " د.ل في " + bank;
+        if (!Double.isNaN(diff)) {
+            if (Math.abs(diff) < 0.0005) text += " · نفس الشهر اللي فات";
+            else text += " · " + (diff > 0 ? "أكثر" : "أقل") + " من الشهر اللي فات بـ " + Ui.money(Math.abs(diff));
+        }
+        PendingIntent open = openScreen(c, "salary", 650001);
+        Notification.Builder b = new Notification.Builder(c, CH_SALARY).setSmallIcon(R.drawable.ic_stat)
+                .setContentTitle("نزل الراتب").setContentText(text).setStyle(new Notification.BigTextStyle().bigText(text))
+                .setWhen(System.currentTimeMillis()).setShowWhen(true).setAutoCancel(true).setColor(0xFF1AAB93).setContentIntent(open);
+        if (Prefs.on(c, Prefs.HIDE_BANK, true)) {
+            b.setVisibility(Notification.VISIBILITY_PRIVATE);
+            b.setPublicVersion(new Notification.Builder(c, CH_SALARY).setSmallIcon(R.drawable.ic_stat).setContentTitle("نزل الراتب").setColor(0xFF1AAB93).build());
+        }
+        post(c, 650000, b.build());
+    }
+
+    /** «باقة Libyana تنتهي بكرة» و«متبقي 1.1 جيجا · المس للتعبئة». */
+    static void bundle(Context c, int sub, String title, String text) {
+        channels(c);
+        Notification.Builder b = new Notification.Builder(c, CH_BUNDLE).setSmallIcon(R.drawable.ic_stat)
+                .setContentTitle(title).setContentText(text).setAutoCancel(true).setColor(0xFF1AAB93)
+                .setWhen(System.currentTimeMillis()).setShowWhen(true).setContentIntent(openScreen(c, "lines", 660000 + Math.max(0, sub % 1000)));
+        post(c, 660000 + Math.max(0, sub % 1000), b.build());
+    }
+
+    static int eveId(long id) { return 600000 + (int) (id % 100000); }
+
+    /** ليلة قبل الرسالة الهجرية: «تطلع بكرة الساعة 9:00 ص»، بزر «أجّلها يوم» و«فتح». */
+    static void schedEve(Context c, Db.Sched s, String title, String text) {
+        channels(c);
+        Notification.Builder b = new Notification.Builder(c, CH_SCHED).setSmallIcon(R.drawable.ic_stat)
+                .setContentTitle(title).setContentText(text).setStyle(new Notification.BigTextStyle().bigText(text))
+                .setAutoCancel(true).setColor(0xFF1AAB93).setWhen(System.currentTimeMillis()).setShowWhen(true)
+                .setContentIntent(openScreen(c, "scheduled", 670000 + (int) (s.id % 1000)))
+                .addAction(new Notification.Action.Builder(null, "أجّلها يوم", idAction(c, "sched_postpone", s.id)).build())
+                .addAction(new Notification.Action.Builder(null, "فتح", openScreen(c, "scheduled", 670000 + (int) (s.id % 1000))).build());
+        post(c, eveId(s.id), b.build());
     }
 
     static int idFor(long thread) { return (int) (thread % 100000) + 1000; }

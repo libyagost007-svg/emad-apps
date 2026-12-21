@@ -60,7 +60,11 @@ public class SearchActivity extends Activity {
         list.setAdapter(adapter);
         list.setOnItemClickListener((p, v, pos, id) -> {
             Sms.Msg m = results.get(pos);
-            Lock.openLocked(this, m.address, () -> startActivity(new Intent(this, ChatActivity.class).putExtra("thread", m.thread).putExtra("address", m.address)));
+            // النص العادي: المحادثة تفتح على الرسالة والكلمة ملوّنة داخلها
+            SearchQuery sq = SearchQuery.parse(q.getText().toString());
+            Intent ci = new Intent(this, ChatActivity.class).putExtra("thread", m.thread).putExtra("address", m.address).putExtra("focus", m.id);
+            if (!sq.isSmart() && !sq.text.trim().isEmpty() && ArSearch.contains(m.body, sq.text)) ci.putExtra("q", sq.text.trim());
+            Lock.openLocked(this, m.address, () -> startActivity(ci));
         });
         col.addView(list, new LinearLayout.LayoutParams(Ui.MATCH, 0, 1f));
         root.addView(col);

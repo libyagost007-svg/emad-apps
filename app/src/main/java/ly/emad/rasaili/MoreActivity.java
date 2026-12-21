@@ -27,7 +27,7 @@ public class MoreActivity extends Activity {
     private String toneKey;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private String screen;
-    private int monthOffset;
+    int monthOffset;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -42,7 +42,12 @@ public class MoreActivity extends Activity {
             case "scheduled": scheduled(); break;
             case "trash": trash(); break;
             case "hidden": hidden(); break;
-            case "summary": summary(); break;
+            case "summary": Money.summary(this); break;
+            case "payee": Money.payee(this); break;
+            case "excluded": Money.excluded(this); break;
+            case "salary": Money.salary(this); break;
+            case "lines": linesScreen(); break;
+            case "counter": counterScreen(); break;
             case "quick": quick(); break;
             case "commands": commands(); break;
             case "chat": chatSettings(); break;
@@ -90,6 +95,10 @@ public class MoreActivity extends Activity {
         c4.addView(Ui.divider(this));
         c4.addView(Ui.item(this, "سجل التسليم", "كل الرسائل المرسلة بوقت الإرسال والحالة ووقت التسليم", v -> { DLogUi.reset(); go("dlog"); }));
         c4.addView(Ui.divider(this));
+        c4.addView(Ui.item(this, "عدّاد الرسائل", "المرسلة والواردة والفاشلة لكل خط في الشهر", v -> go("counter")));
+        c4.addView(Ui.divider(this));
+        c4.addView(Ui.item(this, "رصيد الخطوط", "الرصيد والباقات وتذكير قبل ما تنتهي", v -> go("lines")));
+        c4.addView(Ui.divider(this));
         c4.addView(Ui.item(this, "حظر الأرقام والأرقام العشوائية", null, v -> {
             try { startActivity(((android.telecom.TelecomManager) getSystemService(TELECOM_SERVICE)).createManageBlockedNumbersIntent()); }
             catch (Exception e) { Ui.toast(this, "غير متاح"); }
@@ -135,7 +144,7 @@ public class MoreActivity extends Activity {
             Ui.choose(this, "خط التجوال", n, i -> { Prefs.get(this).edit().putInt("roam_sub", lines.get(i).id).apply(); show(); });
         }));
         c3.addView(Ui.divider(this));
-        c3.addView(Ui.item(this, "الرسائل المجدولة", "مرة واحدة أو تتكرر يومياً وأسبوعياً وشهرياً", v -> go("scheduled")));
+        c3.addView(Ui.item(this, "الرسائل المجدولة", "مرة واحدة، أو تتكرر كل يوم وأسبوع وشهر وسنة، وبالهجري", v -> go("scheduled")));
         c3.addView(Ui.divider(this));
         c3.addView(Ui.item(this, "الردود السريعة", "تظهر في الإشعار وفي زر + داخل المحادثة", v -> go("quick")));
         c3.addView(Ui.divider(this));
@@ -144,6 +153,13 @@ public class MoreActivity extends Activity {
         body.addView(Ui.section(this, "الإرسال والتسليم"));
         LinearLayout cs = Ui.card(this);
         cs.addView(Ui.toggle(this, "تأكيد الخط قبل الإرسال", "يسألك «الإرسال بأي خط؟» قبل كل رسالة", Prefs.on(this, Tones.CONFIRM, true), v -> Prefs.set(this, Tones.CONFIRM, v)));
+        cs.addView(Ui.divider(this));
+        int undo = Prefs.get(this).getInt(ChatActivity.UNDO_SECS, 5);
+        cs.addView(Ui.value(this, "مهلة التراجع عن الإرسال", undo <= 0 ? "بدون" : undo + " ثوانٍ", v ->
+                Ui.choose(this, "مهلة التراجع عن الإرسال", new String[]{"بدون", "3 ثوانٍ", "5 ثوانٍ", "10 ثوانٍ"}, k -> {
+                    Prefs.get(this).edit().putInt(ChatActivity.UNDO_SECS, new int[]{0, 3, 5, 10}[k]).apply();
+                    show();
+                })));
         cs.addView(Ui.divider(this));
         cs.addView(Ui.toggle(this, "تقارير التسليم", "تعرف إذا وصلت رسالتك للطرف الثاني", Prefs.on(this, Tones.DELIVERY, true), v -> Prefs.set(this, Tones.DELIVERY, v)));
         for (int sub : Tones.subsOrAll(this)) {
@@ -452,7 +468,8 @@ public class MoreActivity extends Activity {
                 show();
             }, "إلغاء");
         }));
-        c2.addView(Ui.item(this, "ملخص الحسابات", "الدخل والمصروف لكل شهر، وآخر رصيد لكل مصرف", v -> go("summary")));
+        c2.addView(Ui.item(this, "ملخص الحسابات", "الدخل والمصروف لكل شهر، والمصروف حسب الجهة، وآخر رصيد لكل مصرف", v -> go("summary")));
+        c2.addView(Ui.item(this, "الراتب", "إشعار لما ينزل، والفرق عن الشهر اللي فات", v -> go("salary")));
         c2.addView(Ui.item(this, "أزرار الشركات", "استعلام رصيد وشراء باقات بلمسة", v -> go("commands")));
         body.addView(c2);
 
@@ -619,7 +636,9 @@ public class MoreActivity extends Activity {
         for (Db.Sched s : l) {
             List<String> names = new ArrayList<>();
             for (String a : s.addresses.split(",")) names.add(Contacts.display(this, a.trim()));
-            String sub = Rows.when(this, s.at) + " " + Rows.time(s.at) + " · " + Schedule.REPEAT[Math.max(0, Math.min(3, s.repeat))] + "\n" + s.body;
+            String hij = s.repeat == Repeat.HIJRI ? " · " + HijriIcu.label(s.at) : "";
+            String sub = (s.repeat == Repeat.ONCE ? "" : "الجاية: ") + Rows.when(this, s.at) + " " + Rows.time(s.at) + hij
+                    + " · " + Repeat.SHORT[Math.max(0, Math.min(Repeat.SHORT.length - 1, s.repeat))] + "\n" + s.body;
             c2.addView(Ui.item(this, String.join("، ", names), sub, v -> Ui.dialog(this, "حذف الرسالة المجدولة؟", null, "حذف", () -> {
                 Receivers.cancel(this, s.id); Db.get(this).deleteSched(s.id); show();
             }, "إلغاء")));
@@ -687,86 +706,81 @@ public class MoreActivity extends Activity {
         });
     }
 
-    // ---------------- ملخص الحسابات ----------------
-    private void summary() {
-        LinearLayout body = Ui.settingsScreen(this, "ملخص الحسابات");
-        Calendar month = Calendar.getInstance();
-        month.add(Calendar.MONTH, monthOffset);
-        LinearLayout nav = Ui.row(this);
-        nav.setGravity(Gravity.CENTER);
-        nav.setPadding(0, 0, 0, Ui.dp(this, 10));
-        TextView prev = Ui.text(this, "‹ السابق", 15, Ui.LINK, false);
-        prev.setPadding(Ui.dp(this, 16), Ui.dp(this, 8), Ui.dp(this, 16), Ui.dp(this, 8));
-        prev.setOnClickListener(v -> { monthOffset--; show(); });
-        TextView next = Ui.text(this, "التالي ›", 15, monthOffset < 0 ? Ui.LINK : Ui.DIVIDER, false);
-        next.setPadding(Ui.dp(this, 16), Ui.dp(this, 8), Ui.dp(this, 16), Ui.dp(this, 8));
-        next.setOnClickListener(v -> { if (monthOffset < 0) { monthOffset++; show(); } });
-        TextView title = Ui.text(this, Rows.latinDigits(new java.text.SimpleDateFormat("MMMM yyyy", new java.util.Locale("ar")).format(month.getTime())), 17, Ui.TEXT, true);
-        nav.addView(next); nav.addView(title); nav.addView(prev);
-        body.addView(nav);
+    // ---------------- رصيد الخطوط ----------------
+    private void linesScreen() {
+        LinearLayout body = Ui.settingsScreen(this, "رصيد الخطوط");
         LinearLayout host = Ui.col(this);
         body.addView(host);
         Receivers.BG.execute(() -> {
-            Map<String, double[]> banks = new LinkedHashMap<>(); // رصيد، خصم، إيداع
-            List<Sms.Msg> tx = new ArrayList<>();
-            for (Sms.Msg m : Sms.all(this, true)) {
-                String name = Contacts.display(this, m.address);
-                if (Parse.category(m.address, m.body, Contacts.name(this, m.address) != null) != Parse.BANK) continue;
-                double[] v = banks.computeIfAbsent(name, k -> new double[]{Double.NaN, 0, 0});
-                if (Double.isNaN(v[0])) { double bal = Parse.balance(m.body); if (!Double.isNaN(bal)) v[0] = bal; }
-                Calendar d = Calendar.getInstance(); d.setTimeInMillis(m.date);
-                if (d.get(Calendar.YEAR) != month.get(Calendar.YEAR) || d.get(Calendar.MONTH) != month.get(Calendar.MONTH)) continue;
-                double a = Parse.amount(m.body); int dir = Parse.summaryDirection(m.body);
-                if (Double.isNaN(a) || dir == 0) continue;
-                if (dir < 0) v[1] += a; else v[2] += a;
-                tx.add(m);
-            }
+            List<Lines.L> l = Lines.compute(this);
             ui.post(() -> {
-                double out = 0, in = 0;
-                for (double[] v : banks.values()) { out += v[1]; in += v[2]; }
-                LinearLayout tot = Ui.card(this);
-                tot.setPadding(Ui.dp(this, 22), Ui.dp(this, 16), Ui.dp(this, 22), Ui.dp(this, 16));
-                tot.addView(Ui.text(this, "مجموع الشهر", 13, Ui.SUB, false));
-                LinearLayout r = Ui.row(this);
-                r.addView(stat("الدخل", "+" + Ui.money(in), 0xFF1AAB93), Ui.lpw(1));
-                r.addView(stat("المصروف", "−" + Ui.money(out), Ui.BADGE), Ui.lpw(1));
-                r.addView(stat("الصافي", Ui.money(in - out), Ui.TEXT), Ui.lpw(1));
-                tot.addView(r);
-                host.addView(tot);
-                if (banks.isEmpty()) { host.addView(empty("لا توجد رسائل مصارف")); return; }
-                host.addView(Ui.section(this, "المصارف"));
-                LinearLayout bc = Ui.card(this);
-                for (Map.Entry<String, double[]> e : banks.entrySet())
-                    bc.addView(Ui.item(this, e.getKey(), "آخر رصيد: " + Ui.money(e.getValue()[0]) + " · خصم " + Ui.money(e.getValue()[1]) + " · إيداع " + Ui.money(e.getValue()[2]), null));
-                host.addView(bc);
-                if (!tx.isEmpty()) {
-                    host.addView(Ui.section(this, "الحركات"));
-                    LinearLayout tc = Ui.card(this);
-                    for (Sms.Msg m : tx) {
-                        double a = Parse.amount(m.body); boolean neg = Parse.summaryDirection(m.body) < 0;
-                        LinearLayout row = Ui.row(this);
-                        row.setPadding(Ui.dp(this, 22), Ui.dp(this, 11), Ui.dp(this, 22), Ui.dp(this, 11));
-                        LinearLayout tcol = Ui.col(this);
-                        tcol.addView(Ui.text(this, Contacts.display(this, m.address), 15, Ui.TEXT, false));
-                        tcol.addView(Ui.text(this, Rows.when(this, m.date) + " " + Rows.time(m.date), 12, Ui.SUB, false));
-                        row.addView(tcol, Ui.lpw(1));
-                        TextView amt = Ui.text(this, (neg ? "−" : "+") + Ui.money(a), 15.5f, neg ? Ui.BADGE : 0xFF1AAB93, true);
-                        amt.setTextDirection(View.TEXT_DIRECTION_LTR);
-                        row.addView(amt);
-                        row.setOnClickListener(v -> startActivity(new Intent(this, ChatActivity.class).putExtra("thread", m.thread).putExtra("address", m.address)));
-                        tc.addView(row);
-                    }
-                    host.addView(tc);
-                }
+                if (l.isEmpty()) { host.addView(empty("ما فيش خطوط، أو ما فيش إذن الهاتف")); return; }
+                for (Lines.L x : l) host.addView(Lines.card(this, x, this::show));
+                TextView note = Ui.start(Ui.text(this, "تتحدّث لحالها من رسائل ليبيانا والمدار اللي تجيك. وتلقاها فوق تبويب «الشركات».", 12.5f, Ui.SUB, false));
+                note.setPadding(Ui.dp(this, 28), Ui.dp(this, 2), Ui.dp(this, 28), Ui.dp(this, 12));
+                host.addView(note);
             });
         });
     }
 
-    private View stat(String label, String value, int color) {
+    // ---------------- عدّاد الرسائل ----------------
+    private void counterScreen() {
+        LinearLayout body = Ui.settingsScreen(this, "عدّاد الرسائل");
+        Calendar month = Calendar.getInstance();
+        month.add(Calendar.MONTH, monthOffset);
+        body.addView(Money.monthNav(this, month));
+        LinearLayout host = Ui.col(this);
+        body.addView(host);
+        Receivers.BG.execute(() -> {
+            List<Sims.Line> lines = Sims.lines(this);
+            java.util.Map<Integer, int[]> m = Lines.counts(this, Lines.monthStart(monthOffset), Lines.monthStart(monthOffset + 1));
+            int roam = Sims.roamingLine(this);
+            ui.post(() -> {
+                int[] unknown = m.get(-1);
+                for (Sims.Line l : lines) {
+                    int[] v = m.get(l.id);
+                    if (v == null) v = new int[3];
+                    if (lines.size() == 1 && unknown != null) { v = new int[]{v[0] + unknown[0], v[1] + unknown[1], v[2] + unknown[2]}; }
+                    host.addView(counterCard(l.name, l.id, l.id == roam, v));
+                }
+                if (lines.size() != 1 && unknown != null && (unknown[0] + unknown[1] + unknown[2]) > 0) host.addView(counterCard("خط غير معروف", -1, false, unknown));
+                if (lines.isEmpty() && unknown == null) host.addView(empty("ما فيش رسائل في الشهر هذا"));
+                TextView note = Ui.start(Ui.text(this, "المرسلة والواردة والفاشلة لكل خط في الشهر. وقت الإرسال من خط التجوال يطلعلك تحذير في «الإرسال بأي خط؟».", 12.5f, Ui.SUB, false));
+                note.setPadding(Ui.dp(this, 28), Ui.dp(this, 2), Ui.dp(this, 28), Ui.dp(this, 12));
+                host.addView(note);
+            });
+        });
+    }
+
+    private View counterCard(String name, int sub, boolean roam, int[] v) {
+        LinearLayout card = Ui.card(this);
+        card.setPadding(Ui.dp(this, 16), Ui.dp(this, 14), Ui.dp(this, 16), Ui.dp(this, 14));
+        LinearLayout head = Ui.row(this);
+        if (sub >= 0) {
+            View ic = new View(this);
+            ic.setBackground(LineIcon.of(this, sub));
+            head.addView(ic, new LinearLayout.LayoutParams(Ui.dp(this, 20), Ui.dp(this, 22)));
+        }
+        TextView nm = Ui.text(this, name, 17, Ui.TEXT, true);
+        nm.setPadding(Ui.dp(this, 8), 0, Ui.dp(this, 8), 0);
+        head.addView(nm);
+        if (roam) head.addView(Ui.text(this, "خط التجوال", 12.5f, 0xFFE35A16, false));
+        card.addView(head);
+        LinearLayout r = Ui.row(this);
+        r.setPadding(0, Ui.dp(this, 10), 0, 0);
+        r.addView(stat("مرسلة", String.valueOf(v[0]), Ui.TEXT), Ui.lpw(1));
+        r.addView(stat("واردة", String.valueOf(v[1]), Ui.TEXT), Ui.lpw(1));
+        r.addView(stat("فشلت", String.valueOf(v[2]), v[2] > 0 ? Ui.RED : Ui.TEXT), Ui.lpw(1));
+        card.addView(r);
+        card.setContentDescription(name + ": مرسلة " + v[0] + "، واردة " + v[1] + "، فشلت " + v[2]);
+        return card;
+    }
+
+    View stat(String label, String value, int color) {
         LinearLayout c = Ui.col(this);
         c.setGravity(Gravity.CENTER);
         c.addView(Ui.text(this, label, 12.5f, Ui.SUB, false));
-        TextView v = Ui.text(this, value, 15, color, true);
+        TextView v = Ui.text(this, value, value.length() <= 5 ? 21 : 15, color, true);
         v.setTextDirection(View.TEXT_DIRECTION_LTR);
         c.addView(v);
         return c;
@@ -828,7 +842,7 @@ public class MoreActivity extends Activity {
         return e;
     }
 
-    private View empty(String s) {
+    View empty(String s) {
         TextView t = Ui.text(this, s, 15, Ui.SUB, false);
         t.setGravity(Gravity.CENTER);
         t.setPadding(0, Ui.dp(this, 40), 0, Ui.dp(this, 40));
