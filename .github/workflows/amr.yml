@@ -47,7 +47,8 @@ jobs:
             cp /tmp/fallback.keystore app/app.keystore
           fi
       - name: Unit tests
-        run: chmod +x gradlew && ./gradlew --no-daemon testDebugUnitTest
+        # تحميل المكتبات من الإنترنت ساعات يتعثر: نعاودوا مرتين
+        run: chmod +x gradlew && (./gradlew --no-daemon testDebugUnitTest || (sleep 30 && ./gradlew --no-daemon testDebugUnitTest) || (sleep 60 && ./gradlew --no-daemon --refresh-dependencies testDebugUnitTest))
       - name: Build
         run: ./gradlew --no-daemon assembleDebug assembleDebugAndroidTest assembleRelease
       - name: Enable KVM
