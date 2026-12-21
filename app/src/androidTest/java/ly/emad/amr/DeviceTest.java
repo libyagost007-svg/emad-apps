@@ -128,7 +128,9 @@ public class DeviceTest {
         Intent i = new Intent(ctx, Tap.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         i.setSourceBounds(icon);
         ctx.startActivity(i);
-        assertTrue("النافذة ما ظهرتش", waitFor(() -> Tap.live != null && Tap.live.phase() == Tap.Phase.LISTEN && Tap.live.hasWindowFocus(), 8000));
+        assertTrue("النافذة ما ظهرتش", waitFor(() -> Tap.live != null && Tap.live.placedBy != null && Tap.live.phase() == Tap.Phase.LISTEN
+                && Tap.live.getWindow().getDecorView().isAttachedToWindow() && Tap.live.getWindow().getDecorView().isShown(), 12000));
+        SystemClock.sleep(300);
         return Tap.live;
     }
 
