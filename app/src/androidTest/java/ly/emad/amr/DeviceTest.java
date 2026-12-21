@@ -86,6 +86,7 @@ public class DeviceTest {
         ctx = ins.getTargetContext();
         for (String p : Setup.RUNTIME) sh("pm grant " + PKG + " " + p);
         sh("pm grant " + PKG + " android.permission.WRITE_CONTACTS");
+        sh("pm grant " + PKG + " android.permission.WRITE_CALL_LOG");
         sh("appops set " + PKG + " SCHEDULE_EXACT_ALARM allow");
         sh("cmd notification allow_dnd " + PKG);
         sh("cmd notification allow_listener " + PKG + "/" + PKG + ".Notif");
@@ -1014,6 +1015,49 @@ public class DeviceTest {
             Tap.fakeMic = true;
             Tap.noEngine = false;
         }
+    }
+
+    static void addCallLog(String number, int type, long when) {
+        android.content.ContentValues v = new android.content.ContentValues();
+        v.put(android.provider.CallLog.Calls.NUMBER, number);
+        v.put(android.provider.CallLog.Calls.TYPE, type);
+        v.put(android.provider.CallLog.Calls.DATE, when);
+        v.put(android.provider.CallLog.Calls.DURATION, 60);
+        v.put(android.provider.CallLog.Calls.NEW, 0);
+        ctx.getContentResolver().insert(android.provider.CallLog.Calls.CONTENT_URI, v);
+    }
+
+    /** خمس جهات اتصال «وليد اختبار …»: يتصل مباشرة باللي تتصل بيه أكثر، بدون سؤال. */
+    @Test public void t33_samePrefixCallsMostUsed() throws Exception {
+        addContact("وليد اختبار الشغل", "0921111111");
+        addContact("وليد اختبار البيت", "0922222222");
+        addContact("وليد اختبار 3", "0923333333");
+        addContact("وليد اختبار المصرف ليبيانا", "0924444444");
+        addContact("وليد اختبار", "0925555555");
+        long now = System.currentTimeMillis();
+        for (int i = 0; i < 6; i++) addCallLog("0922222222", android.provider.CallLog.Calls.OUTGOING_TYPE, now - i * 86400_000L);
+        addCallLog("0921111111", android.provider.CallLog.Calls.OUTGOING_TYPE, now - 200L * 86400_000L);
+        People.reset();
+        synchronized (People.class) { }
+        assertTrue(waitFor(() -> { People.reset(); return People.find(ctx, "وليد اختبار البيت") != null; }, 8000));
+        People.Person p = People.find(ctx, "وليد اختبار");
+        assertEquals("0922222222", p.number);
+        assertTrue("الدرجة " + p.score, p.score >= 85);
+        // من الأيقونة: بدون سؤال، المكالمة للرقم الأكثر استعمالاً
+        typed("اتصل بوليد اختبار");
+        finished(20000);
+        assertTrue(Tap.lastResult + "\n" + Tap.lastTrail, Tap.lastOk);
+        assertTrue(Tap.lastTrail, Tap.lastTrail.contains("0922222222"));
+        assertFalse("سأل رغم إن الاسم واضح\n" + Tap.lastTrail, Tap.lastTrail.contains("سؤال"));
+        assertTrue("المكالمة ما طلعتش", waitFor(DeviceTest::inCall, 10000));
+        sh("input keyevent KEYCODE_ENDCALL");
+        waitFor(() -> !inCall(), 8000);
+        // اسم كامل محدد يتصل بيه هو حتى لو مش الأكثر
+        People.Person q = People.find(ctx, "وليد اختبار الشغل");
+        assertEquals("0921111111", q.number);
+        // «أمر» يحسب اتصالاته هو كمان: بعد أوامر لرقم ثاني يولي هو الأكثر
+        for (int i = 0; i < 12; i++) People.used(ctx, "0924444444");
+        assertEquals("0924444444", People.find(ctx, "وليد اختبار").number);
     }
 
     static Setup findSetup() {

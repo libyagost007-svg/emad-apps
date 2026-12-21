@@ -159,7 +159,7 @@ final class Runner {
     static boolean needsConfirm(Context c, Job j) {
         if (j.error != null) return false;
         // مكالمة لاسم مش مطابق تماماً: نسألوا دايماً قبل ما نتصلوا («عبد» ≠ «عبودي»)
-        if ((j.cmd.type == Cmd.Type.CALL) && j.person != null && j.person.score < 90) return true;
+        if ((j.cmd.type == Cmd.Type.CALL) && j.person != null && j.person.score < 85) return true;
         if (!j.cmd.sends() || !Prefs.on(c, Prefs.CONFIRM)) return false;
         String name = j.person != null ? j.person.name : j.msg != null ? j.msg.title : null;
         if (name != null) for (String s : Prefs.skipConfirm(c)) if (Match.score(s, name) >= 80) return false;
@@ -295,6 +295,7 @@ final class Runner {
             if (Acc.me != null) Acc.me.hidePill();
             if (ok && Prefs.on(c, Prefs.GO_HOME) && Acc.me != null)
                 H.postDelayed(() -> { if (Acc.me != null) Acc.me.global(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME); }, 700);
+            if (ok) People.used(c, j.person.number);
             done.done(ok, ok ? "انبعتت رسالة لـ" + j.person.name + " على واتساب" : why);
         });
     }
@@ -314,6 +315,7 @@ final class Runner {
                 if (!fired.compareAndSet(false, true)) return;
                 try { ctx.unregisterReceiver(this); } catch (RuntimeException ignored) { }
                 boolean ok = getResultCode() == Activity.RESULT_OK;
+                if (ok) People.used(ctx, j.person.number);
                 done.done(ok, ok ? "انبعتت رسالة نصية لـ" + j.person.name : "الشبكة رفضت الرسالة (كود " + getResultCode() + ")");
             }
         };
@@ -355,6 +357,7 @@ final class Runner {
         PhoneAccountHandle h = People.account(c, j.sub);
         if (h != null) extras.putParcelable(TelecomManager.EXTRA_PHONE_ACCOUNT_HANDLE, h);
         tm.placeCall(Uri.fromParts("tel", j.person.number.replaceAll("[^0-9+*#]", ""), null), extras);
+        People.used(c, j.person.number);
         done.done(true, "نتصل بـ" + j.person.name);
     }
 

@@ -2,6 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- للاختبار فقط: نضيف جهة اتصال حقيقية («عبد العظيم») -->
     <uses-permission android:name="android.permission.WRITE_CONTACTS"/>
+    <uses-permission android:name="android.permission.WRITE_CALL_LOG"/>
     <application>
         <!-- للاختبار فقط: شاشة محادثة شبيهة بواتساب (خانة كتابة + زر إرسال) -->
         <activity android:name=".FakeChat" android:exported="false" android:taskAffinity="ly.emad.amr.fake" android:theme="@style/App"/>

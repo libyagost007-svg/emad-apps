@@ -34,16 +34,78 @@ final class People {
 
     static synchronized void reset() { cache = null; index = null; norms = null; }
 
-    private static java.util.Map<String, Person> norms;
+    private static java.util.Map<String, List<Person>> norms;
     private static List<Person> normsFor;
 
-    static synchronized java.util.Map<String, Person> byNorm(Context c) {
+    static synchronized java.util.Map<String, List<Person>> byNorm(Context c) {
         List<Person> p = all(c);
         if (norms != null && normsFor == p) return norms;
-        java.util.Map<String, Person> m = new java.util.HashMap<>();
-        for (Person x : p) { String n = Cmd.norm(x.name); m.putIfAbsent(n, x); m.putIfAbsent("#" + n.replace(" ", ""), x); }
+        java.util.Map<String, List<Person>> m = new java.util.HashMap<>();
+        for (Person x : p) {
+            String n = Cmd.norm(x.name);
+            m.computeIfAbsent(n, k -> new ArrayList<>()).add(x);
+            m.computeIfAbsent("#" + n.replace(" ", ""), k -> new ArrayList<>()).add(x);
+        }
         norms = m; normsFor = p;
         return m;
+    }
+
+    // ------------------------------------------------ الأكثر استعمالاً
+
+    private static java.util.Map<String, Double> usage;
+    private static long usageAt;
+
+    static String key(String number) {
+        String d = number == null ? "" : number.replaceAll("[^0-9]", "");
+        return d.length() > 9 ? d.substring(d.length() - 9) : d;
+    }
+
+    /** قداش تتصل/تراسل كل رقم: سجل مكالمات الجوال (الصادرة أكثر، والأحدث أكثر) + اللي نفذه «أمر». */
+    static synchronized java.util.Map<String, Double> usage(Context c) {
+        if (usage != null && System.currentTimeMillis() - usageAt < 10 * 60_000L) return usage;
+        java.util.Map<String, Double> u = new java.util.HashMap<>();
+        if (can(c, Manifest.permission.READ_CALL_LOG)) {
+            long now = System.currentTimeMillis(), since = now - 365L * 86400_000L;
+            try (Cursor cur = c.getContentResolver().query(android.provider.CallLog.Calls.CONTENT_URI,
+                    new String[]{android.provider.CallLog.Calls.NUMBER, android.provider.CallLog.Calls.TYPE, android.provider.CallLog.Calls.DATE},
+                    android.provider.CallLog.Calls.DATE + ">?", new String[]{String.valueOf(since)}, null)) {
+                if (cur != null) while (cur.moveToNext()) {
+                    String k = key(cur.getString(0));
+                    if (k.length() < 6) continue;
+                    int type = cur.getInt(1);
+                    double w = type == android.provider.CallLog.Calls.OUTGOING_TYPE ? 3 : type == android.provider.CallLog.Calls.INCOMING_TYPE ? 1.5 : 0.5;
+                    double days = (now - cur.getLong(2)) / 86400_000.0;
+                    w *= Math.exp(-days / 120.0) + 0.15;
+                    u.merge(k, w, Double::sum);
+                }
+            } catch (RuntimeException ignored) { }
+        }
+        for (java.util.Map.Entry<String, ?> e : Prefs.of(c).getAll().entrySet()) {
+            if (e.getKey().startsWith("use_") && e.getValue() instanceof Integer)
+                u.merge(e.getKey().substring(4), ((Integer) e.getValue()) * 4.0, Double::sum);
+        }
+        usage = u; usageAt = System.currentTimeMillis();
+        return u;
+    }
+
+    /** «أمر» اتصل/بعت لهذا الرقم: يزيد وزنه في المرات الجاية. */
+    static void used(Context c, String number) {
+        String k = key(number);
+        if (k.length() < 6) return;
+        android.content.SharedPreferences p = Prefs.of(c);
+        p.edit().putInt("use_" + k, p.getInt("use_" + k, 0) + 1).apply();
+        synchronized (People.class) { usage = null; }
+    }
+
+    /** من بين المرشحين: الأكثر استعمالاً. لو ما فيش استعمال: الأقرب للاسم. */
+    static Person pickByUsage(Context c, List<Person> group) {
+        java.util.Map<String, Double> u = usage(c);
+        Person best = null; double bu = -1;
+        for (Person p : group) {
+            double v = u.getOrDefault(key(p.number), 0.0);
+            if (v > bu || (v == bu && best != null && p.score > best.score)) { best = p; bu = v; }
+        }
+        return best;
     }
 
     private static NameIndex index;
@@ -104,25 +166,45 @@ final class People {
         Map<String, String> nicks = Prefs.nicknames(c);
         String target = nicks.containsKey(Cmd.norm(spoken)) ? nicks.get(Cmd.norm(spoken)) : spoken;
         List<Person> people = all(c);
-        // تطابق كامل بالاسم المطبّع: فوري بدون حساب درجات
-        Person exact = byNorm(c).get(Cmd.norm(target));
-        if (exact == null) exact = byNorm(c).get(NameIndex.noAl(Cmd.norm(target)));
-        if (exact == null) exact = byNorm(c).get("#" + Cmd.norm(target).replace(" ", ""));
-        if (exact != null) return withScore(exact, 100);
-        Person best = bestOf(c, people, target);
+        List<Person> scored = new ArrayList<>(scoreAll(c, people, target));
         // «بعبد العظيم» / «لوليد»: نجربوا بدون حرف الجر الملتصق
         String nt = Cmd.norm(target);
         for (String pre : new String[]{"ب", "ل", "لل"}) {
             if (nt.startsWith(pre) && nt.length() > pre.length() + 2) {
                 String stripped = (pre.equals("لل") ? "ال" : "") + target.trim().substring(pre.length());
-                Person e2 = byNorm(c).get(Cmd.norm(stripped));
-                if (e2 == null) e2 = byNorm(c).get("#" + Cmd.norm(stripped).replace(" ", ""));
-                if (e2 != null) return withScore(e2, 100);
-                Person b2 = bestOf(c, people, stripped);
-                if (b2 != null && (best == null || b2.score > best.score)) best = b2;
+                scored.addAll(scoreAll(c, people, stripped));
             }
         }
-        return best;
+        if (scored.isEmpty()) return null;
+        int top = 0;
+        for (Person p : scored) top = Math.max(top, p.score);
+        if (top < 60) return null;
+        // كل اللي قريبين من أحسن تطابق (مثلاً خمس «وليد اصميدة …»): ناخذو اللي تتصل بيه أكثر
+        List<Person> group = new ArrayList<>();
+        java.util.Set<Long> seen = new java.util.HashSet<>();
+        for (Person p : scored) {
+            boolean in = top >= 85 ? p.score >= 85 : p.score >= top - 6;
+            if (in && seen.add(p.contactId != 0 ? p.contactId : (long) key(p.number).hashCode())) group.add(p);
+        }
+        return pickByUsage(c, group);
+    }
+
+    /** كل جهات الاتصال المطابقة مع درجاتها. */
+    private static List<Person> scoreAll(Context c, List<Person> people, String target) {
+        List<Person> out = new ArrayList<>();
+        String n = Cmd.norm(target);
+        java.util.Map<String, List<Person>> bn = byNorm(c);
+        for (String k : new String[]{n, NameIndex.noAl(n), "#" + n.replace(" ", "")}) {
+            List<Person> l = bn.get(k);
+            if (l != null) for (Person p : l) out.add(withScore(p, 100));
+        }
+        java.util.Set<String> cand = new java.util.HashSet<>(index(c).candidates(target));
+        for (Person p : people) {
+            if (people.size() > 800 && !cand.contains(p.name)) continue;
+            int sc = Match.score(target, p.name);
+            if (sc >= 60) out.add(withScore(p, sc));
+        }
+        return out;
     }
 
     private static Person withScore(Person p, int s) {
@@ -131,16 +213,7 @@ final class People {
         return q;
     }
 
-    private static Person bestOf(Context c, List<Person> people, String target) {
-        java.util.Set<String> cand = new java.util.HashSet<>(index(c).candidates(target));
-        Person best = null; int bestScore = 0;
-        for (Person p : people) {
-            if (people.size() > 800 && !cand.contains(p.name)) continue;
-            int s = Match.score(target, p.name);
-            if (s > bestScore) { best = p; bestScore = s; }
-        }
-        return bestScore >= 60 ? withScore(best, bestScore) : null;
-    }
+
 
     /** 0912345678 → 218912345678 (للواتساب). */
     static String intl(String number) {
