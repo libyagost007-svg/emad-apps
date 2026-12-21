@@ -30,7 +30,19 @@ final class People {
 
     static boolean can(Context c, String perm) { return c.checkSelfPermission(perm) == PackageManager.PERMISSION_GRANTED; }
 
-    static synchronized void reset() { cache = null; index = null; }
+    static synchronized void reset() { cache = null; index = null; norms = null; }
+
+    private static java.util.Map<String, Person> norms;
+    private static List<Person> normsFor;
+
+    static synchronized java.util.Map<String, Person> byNorm(Context c) {
+        List<Person> p = all(c);
+        if (norms != null && normsFor == p) return norms;
+        java.util.Map<String, Person> m = new java.util.HashMap<>();
+        for (Person x : p) { String n = Cmd.norm(x.name); m.putIfAbsent(n, x); }
+        norms = m; normsFor = p;
+        return m;
+    }
 
     private static NameIndex index;
     private static long indexAt;
@@ -90,6 +102,10 @@ final class People {
         Map<String, String> nicks = Prefs.nicknames(c);
         String target = nicks.containsKey(Cmd.norm(spoken)) ? nicks.get(Cmd.norm(spoken)) : spoken;
         List<Person> people = all(c);
+        // تطابق كامل بالاسم المطبّع: فوري بدون حساب درجات
+        Person exact = byNorm(c).get(Cmd.norm(target));
+        if (exact == null) exact = byNorm(c).get(NameIndex.noAl(Cmd.norm(target)));
+        if (exact != null) return exact;
         java.util.Set<String> cand = new java.util.HashSet<>(index(c).candidates(target));
         Person best = null; int bestScore = 0;
         for (Person p : people) {
