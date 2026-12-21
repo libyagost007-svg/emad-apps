@@ -19,7 +19,7 @@ import java.io.File
 @RunWith(AndroidJUnit4::class)
 class FillTest {
     private val ins = InstrumentationRegistry.getInstrumentation(); private val c = ins.targetContext; private val dev = UiDevice.getInstance(ins)
-    private val out = File(c.getExternalFilesDir(null), "shots").apply { mkdirs() }; private var n = 0
+    private val out = File(c.getExternalFilesDir(null), "fillshots").apply { mkdirs() }; private var n = 0
     private fun shot(s: String) { dev.takeScreenshot(File(out, "fill_%02d_%s.png".format(java.util.Locale.US, n++, s)), 1f, 90) }
     private fun tap(t: String) {
         repeat(4) {
@@ -101,6 +101,6 @@ class FillTest {
             dev.pressBack(); Thread.sleep(1000); dev.wait(Until.findObject(By.desc("الإعدادات")), 8000)?.click(); Thread.sleep(1200)
             assertTrue("قسم المفتاح", dev.wait(Until.hasObject(By.textContains("مفتاح Gemini")), 8000)); shot("settings")
             ins.runOnMainSync { Store.delete(d) }
-        } finally { FillAi.fake = null; FillPrefs.key = ""; FillState.reset() }
+        } finally { FillAi.fake = null; FillPrefs.key = ""; FillState.reset(); ins.runOnMainSync { Nav.home() } }
     }
 }

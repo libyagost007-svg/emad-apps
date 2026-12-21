@@ -5,7 +5,7 @@ O=$PWD/out; adb root; sleep 4; adb wait-for-device; adb logcat -c
 adb shell settings put global hide_error_dialogs 1; adb shell settings put secure anr_show_background 0; adb shell wm size 720x1600; adb shell wm density 280; sleep 45; adb shell input keyevent 4; adb shell input keyevent 3
 adb install -r app/build/outputs/apk/debug/app-debug.apk; adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 timeout 1500 adb shell am instrument -w -e debug false ly.emad.nasikh.test/androidx.test.runner.AndroidJUnitRunner | tee $O/test.txt
-adb pull /sdcard/Android/data/ly.emad.nasikh/files/shots $O/; adb pull /sdcard/Download $O/saved
+adb pull /sdcard/Android/data/ly.emad.nasikh/files/shots $O/; adb pull /sdcard/Android/data/ly.emad.nasikh/files/fillshots $O/; adb pull /sdcard/Download $O/saved
 adb logcat -d | grep -E "nasikh|AndroidRuntime|DEBUG  " | tail -150 > $O/logcat.txt
 # النسخة النهائية المضغوطة مع كاميرا المحاكي الحقيقية
 adb uninstall ly.emad.nasikh.test; adb uninstall ly.emad.nasikh; adb logcat -c
