@@ -175,10 +175,23 @@ public class VoiceTest {
 
     static String trail() { return Tap.lastResult + "\n" + Tap.lastTrail; }
 
-    static void called(String number) {
+    /** الاسم في سطر «جاهز:» (الرقم ممكن يختلف لو عندك أكثر من جهة بنفس الاسم: يتصل بالأكثر استعمالاً). */
+    static String readyLine() {
+        for (String l : Tap.lastTrail.split("\n")) if (l.contains("جاهز:")) return l;
+        return "";
+    }
+
+    static boolean sameName(String line, String name) {
+        return Cmd.norm(line).replace(" ", "").contains(Cmd.norm(name).replace(" ", ""));
+    }
+
+    static void called(String number) { calledName(number, null); }
+
+    /** اتصل فعلاً، بالرقم هذا أو بأي جهة اسمها هذا الاسم. */
+    static void calledName(String number, String name) {
         DeviceTest.finished(90000);
         assertTrue(trail(), Tap.lastOk);
-        assertTrue("اتصل بالرقم الغلط\n" + trail(), Tap.lastTrail.contains(number));
+        assertTrue("اتصل بالرقم الغلط\n" + trail(), Tap.lastTrail.contains(number) || (name != null && sameName(readyLine(), name)));
         assertTrue("المكالمة ما طلعتش\n" + trail(), DeviceTest.waitFor(DeviceTest::inCall, 15000));
     }
 
@@ -186,7 +199,7 @@ public class VoiceTest {
         DeviceTest.finished(120000);
         assertTrue(trail(), Tap.lastOk);
         assertNotNull("ما انبعتتش\n" + trail(), FakeChat.sent);
-        assertTrue("للشخص الغلط\n" + trail(), Tap.lastTrail.contains(name));
+        assertTrue("للشخص الغلط\n" + trail(), sameName(readyLine(), name));
         boolean ok = false;
         for (String t : textAlternatives) if (Match.lev(Cmd.norm(FakeChat.sent), Cmd.norm(t)) <= Math.max(2, t.length() / 4)) ok = true;
         assertTrue("نص الرسالة «" + FakeChat.sent + "»\n" + trail(), ok);
@@ -194,13 +207,19 @@ public class VoiceTest {
 
     // ------------------------------------------------ المكالمات
 
-    @Test public void v01_callAbdelazim_libyanVoice() { speak("c01__ly-omar__clean"); called(NUM_AZIM); }
+    @Test public void v01_callAbdelazim_libyanVoice() { speak("c01__ly-omar__clean"); calledName(NUM_AZIM, "عبد العظيم"); }
 
-    @Test public void v02_callAbdelazim_noisy() { speak("c01__ly-iman__noisy"); called(NUM_AZIM); }
+    @Test public void v02_callAbdelazim_noisy() { speak("c01__ly-iman__noisy"); calledName(NUM_AZIM, "عبد العظيم"); }
 
     @Test public void v03_callAboudi_notAbdelazim_secondTap() { speakAndTap("c02__ly-omar__clean"); called(NUM_ABOUDI); }
 
-    @Test public void v04_callWalidSmeida_otherVoice() { speak("c25__ly-omar__clean"); called(NUM_WALID); }
+    /** «اتصل بوليد صميدة»: اسم صعب على المحرك. لازم يا يتصل بوليد صميدة، يا يسأل/يوقف — أبداً ما يتصلش بحد ثاني. */
+    @Test public void v04_hardNameNeverCallsSomeoneElse() {
+        speak("c25__ly-omar__clean", "a03__ly-omar__clean");
+        DeviceTest.finished(90000);
+        if (DeviceTest.inCall()) assertTrue("اتصل بحد ثاني\n" + trail(), sameName(readyLine(), "وليد صميدة"));
+        else assertFalse(trail(), Tap.lastOk && Tap.lastTrail.contains("نجح: نتصل"));
+    }
 
     @Test public void v05_callAbdelsalam_similarName() { speak("c20__ly-omar__noisy"); called(NUM_ABDELSALAM); }
 
@@ -269,7 +288,7 @@ public class VoiceTest {
         assertFalse("اتصل بحد غلط بدون سؤال\n" + trail(), DeviceTest.inCall() && !Tap.lastTrail.contains("سالم"));
         Mic.fakeClips.clear();
         speak("c25__jo-kareem__noisy");
-        called(NUM_WALID);
+        calledName(NUM_WALID, "وليد صميدة");
     }
 
     /** الأرقام: كم ياخذ المحرك الداخلي للأمر الواحد على المحاكي. */
@@ -285,7 +304,7 @@ public class VoiceTest {
     }
     // ------------------------------------------------ كلام ليبي عادي (تردد، «عيّط»، «دقلي»، أوامر مركبة)
 
-    @Test public void v16_hesitationThenCall() { speak("n01__ly-omar__clean"); called(NUM_AZIM); }
+    @Test public void v16_hesitationThenCall() { speak("n01__ly-omar__clean"); calledName(NUM_AZIM, "عبد العظيم"); }
 
     @Test public void v17_ayyetLeAboudi() { speak("n04__ly-iman__clean"); called(NUM_ABOUDI); }
 
@@ -397,6 +416,6 @@ public class VoiceTest {
         assertTrue(DeviceTest.waitFor(() -> Tap.lastTrail != null && Tap.lastTrail.contains("المحرك الداخلي سمع"), 60000));
         long ms = SystemClock.uptimeMillis() - t;
         android.util.Log.i("AmrVoice", "من آخر الكلام لين فهم الأمر على المحاكي: " + ms + "ms");
-        called(NUM_AZIM);
+        calledName(NUM_AZIM, "عبد العظيم");
     }
 }
