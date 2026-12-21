@@ -20,14 +20,22 @@ adb shell dumpsys activity services $PKG | grep -q "MicService" && pass "monitor
 call() { # $1 number, $2 seconds in call
   adb shell input keyevent HOME; sleep 2
   adb emu gsm call "$1"; sleep 4
-  adb shell input keyevent KEYCODE_CALL; sleep 2
-  M=$(adb shell dumpsys audio | grep -oE "mode: ?[A-Z_]+|AudioMode[^ ]*" | head -1)
+  A=no
+  for t in 1 2 3 4 5; do
+    adb shell input keyevent KEYCODE_CALL; sleep 2
+    adb shell dumpsys telecom | grep -q "state=ACTIVE" && { A=yes; break; }
+    sleep 2
+  done
+  echo "   call $1 answered: $A"
+  [ $A = yes ] || echo "HARNESS: emulator did not answer call $1"
   shot "call-$1"
   sleep "$2"
   adb emu gsm cancel "$1"; sleep 5
 }
 diag() { adb logcat -d -s SadaDiag | sed 's/^.*SadaDiag: //'; }
 
+echo "## 0) مكالمة تسخين للمحاكي (ما تنحسبش)"
+call 0911222111 3
 echo "## 1) مكالمة بدون الموصّل"
 adb logcat -c
 call 0911222333 8

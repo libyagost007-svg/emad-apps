@@ -253,7 +253,8 @@ public class Recorder {
 
     /** يفتح MediaRecorder على مصدر معيّن (يجرّب ما يليه إن فشل الفتح نفسه). */
     private boolean openSource(int wantIdx, boolean persist) {
-        String stamp = (String) DateFormat.format("yyyyMMdd_HHmmss_SSS", System.currentTimeMillis());
+        long nowMs = System.currentTimeMillis();
+        String stamp = DateFormat.format("yyyyMMdd_HHmmss", nowMs) + String.format(java.util.Locale.US, "_%03d", nowMs % 1000);
         out = new File(store.recDir(), "rec_" + stamp + "." + ext());
         for (int off = 0; off < Store.SOURCES.length; off++) {
             int idx = (wantIdx + off) % Store.SOURCES.length;
