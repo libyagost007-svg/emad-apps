@@ -86,12 +86,20 @@ class FillTest {
             FillAi.transport = { m, j -> calls.add(m + if (j.contains("thinkingConfig")) "+t" else ""); when {
                 m == FillAi.models[0] -> 404 to """{"error":{"code":404,"message":"models/x is not found","status":"NOT_FOUND"}}"""
                 j.contains("thinkingConfig") -> 400 to """{"error":{"code":400,"message":"Thinking budget is not supported for this model.","status":"INVALID_ARGUMENT"}}"""
-                else -> ok(reply)
+                // الخطوة 1: قراءة المستند الأول. الخطوة 2: المطابقة، ولازم يوصلها اللي انقرا
+                j.contains("EXTRACT_FACTS") -> ok("""{"facts":[{"label":"الاسم الكامل","value":"عماد سالم بكار"},{"label":"الهاتف","value":"0912345678"},{"label":"فاضي","value":""}]}""")
+                else -> { assertTrue("المعلومات وصلت للمطابقة", j.contains("عماد سالم بكار") && j.contains("FACTS")); ok(reply) }
             } }
             val r = kotlinx.coroutines.runBlocking { FillAi.ask("k", Pages("s", listOf(source()), null), Pages("f", listOf(form()), null)) }
-            assertEquals(listOf(FillAi.models[0] + "+t", FillAi.models[1] + "+t", FillAi.models[1]), calls); assertEquals(4, r.second.size); assertEquals("طلب خدمة مصرفية", r.first)
+            // القراءة: الأول مش موجود، الثاني يرفض التفكير ثم ينجح. المطابقة: تبدا مباشرة بالنموذج اللي نجح
+            assertEquals(listOf(FillAi.models[0] + "+t", FillAi.models[1] + "+t", FillAi.models[1], FillAi.models[1] + "+t", FillAi.models[1]), calls)
+            assertEquals(4, r.second.size); assertEquals("طلب خدمة مصرفية", r.first); assertEquals("المعلومة الفاضية تنرمى", 2, r.third.size)
+            // ورقة ما انقرا منها شي: رسالة واضحة بدل نموذج فاضي
+            FillAi.transport = { _, j -> if (j.contains("EXTRACT_FACTS")) ok("""{"facts":[]}""") else ok(reply) }
+            val empty = runCatching { kotlinx.coroutines.runBlocking { FillAi.ask("k", Pages("s", listOf(source()), null), Pages("f", listOf(form()), null)) } }.exceptionOrNull()?.message ?: ""
+            assertTrue(empty, empty.contains("ما قدرش يقرا"))
             // اختبار المفتاح: رد سريع بالنموذج والوقت
-            calls.clear(); FillAi.transport = { m, _ -> calls.add(m); ok("OK") }
+            calls.clear(); FillPrefs.model = ""; FillAi.transport = { m, _ -> calls.add(m); ok("OK") }
             val p = kotlinx.coroutines.runBlocking { FillAi.ping("k") }; assertTrue(p, p.startsWith("المفتاح شغال") && p.contains(FillAi.models[0]))
             // حد الاستخدام: رسالة واضحة فيها الكود
             FillAi.transport = { _, _ -> 429 to """{"error":{"code":429,"message":"Resource has been exhausted","status":"RESOURCE_EXHAUSTED"}}""" }
@@ -129,7 +137,7 @@ class FillTest {
             FillAi.transport = { m, _ -> if (m == "models") 200 to """{"models":[{"name":"models/${FillAi.models[1]}"},{"name":"models/${FillAi.models[2]}"}]}""" else 200 to """{"candidates":[{"content":{"parts":[{"text":"OK"}]}}]}""" }
             tap("اختبار المفتاح"); assertTrue("نتيجة الفحص", dev.wait(Until.hasObject(By.textContains("التعبئة تستعمل")), 15000)); shot("settings")
             assertNotNull("النموذج الناقص معلّم", dev.findObject(By.textContains("مش متاح لمفتاحك"))); assertNotNull(dev.findObject(By.textContains("نسخ التقرير")))
-            assertTrue("الأسرع المتاح صار الأول", FillPrefs.model == FillAi.models[1] || FillPrefs.model == FillAi.models[2]); FillAi.transport = null
+            assertEquals("الأقوى المتاح صار الأول", FillAi.models[1], FillPrefs.model); FillAi.transport = null
             ins.runOnMainSync { Store.delete(d) }
         } finally { FillAi.fake = null; FillAi.transport = null; FillPrefs.key = ""; FillPrefs.model = ""; FillState.reset(); ins.runOnMainSync { Nav.home() } }
     }

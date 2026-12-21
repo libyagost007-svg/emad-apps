@@ -111,8 +111,11 @@ object FillAi {
     /** للاختبار: بدل الشبكة، يستقبل النموذج والطلب ويرجّع (الكود، الرد). */
     @Volatile var transport: ((String, String) -> Pair<Int, String>)? = null
     /** نماذج 3.x الحالية، الأسرع أول. النموذج اللي نجح في الفحص يتقدّم عليهم. */
-    val models = listOf("gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.5-flash", "gemini-flash-latest")
+    /** بالترتيب من الأقوى للأخف: التعبئة تحتاج قراءة دقيقة للخط العربي، مش سرعة. */
+    val models = listOf("gemini-3.5-flash", "gemini-3.6-flash", "gemini-flash-latest", "gemini-3.1-flash-lite", "gemini-3.5-flash-lite")
     private fun order(): List<String> = FillPrefs.model.let { m -> if (m.isBlank()) models else listOf(m) + (models - m) }
+    /** المرحلة من التعبئة: 1 قراءة المستند الأول، 2 المطابقة مع النموذج. */
+    var phase by mutableIntStateOf(0)
     const val HOST = "generativelanguage.googleapis.com"
 
     /** IPv4 أول: لو طريق IPv6 في الشبكة عاطل ما يتعلقش الطلب. */
@@ -134,14 +137,14 @@ object FillAi {
 
     private val prompt = """
 You fill in a scanned PAPER FORM using information from a SOURCE document. Both are mostly in Arabic (Libya), sometimes English.
-Images marked SOURCE hold the information. Images marked FORM are the blank scanned form.
+The information is given as a FACTS list (read from the SOURCE document). Images marked FORM are the blank scanned form.
 Find EVERY empty place on the FORM where a person is expected to write: dotted lines (.....), underscores (____), empty boxes, empty table cells, blanks after a printed label such as "الاسم:".
 For each one return:
 - page: 1-based FORM page number.
 - label: the printed label that names this blank, exactly as printed on the form.
-- value: the matching information copied EXACTLY from the SOURCE (same spelling, same digits, same language). Dates and numbers exactly as in the source. If the source does not contain it, use "". Never guess or invent. Leave signature, stamp, and "for office use" blanks as "".
+- value: the matching information copied EXACTLY from the FACTS (same spelling, same digits, same language). Match by meaning, not exact label text: e.g. "اسم المولود" = "الاسم", "اسم الأب" may need the father part of a full name, a date may need splitting into day / month / year blanks. Dates and numbers exactly as in the source. If the source does not contain it, use "". Never guess or invent. Leave signature, stamp, and "for office use" blanks as "".
 - box: [ymin, xmin, ymax, xmax] on that FORM page, integers 0-1000, covering only the EMPTY writing area (not the printed label). For a dotted or underlined blank the box should reach from the line up to about one text line above it.
-- from: the few words in the SOURCE where you found the value ("" if none).
+- from: the FACTS label you used ("" if none).
 Also return title: a short Arabic name for the form (for example "طلب فتح حساب").
 """.trimIndent()
 
@@ -158,21 +161,21 @@ Also return title: a short Arabic name for the form (for example "طلب فتح 
         return Base64.encodeToString(o.toByteArray(), Base64.NO_WRAP)
     }
 
-    private fun body(model: String, parts: JSONArray, json: Boolean, think: Boolean): String {
+    private fun body(model: String, parts: JSONArray, shape: JSONObject?, think: Boolean, level: String): String {
         val g = JSONObject().put("temperature", 0)
-        if (json) g.put("responseMimeType", "application/json").put("responseSchema", schema)
-        // أقل تفكير ممكن: نماذج 3.x تفهم المستوى، و2.5 تفهم الميزانية
-        if (think) g.put("thinkingConfig", if (model.startsWith("gemini-2")) JSONObject().put("thinkingBudget", 0) else JSONObject().put("thinkingLevel", "minimal"))
+        if (shape != null) g.put("responseMimeType", "application/json").put("responseSchema", shape)
+        // تفكير قليل: نماذج 3.x تفهم المستوى، و2.5 تفهم الميزانية
+        if (think) g.put("thinkingConfig", if (model.startsWith("gemini-2")) JSONObject().put("thinkingBudget", if (level == "minimal") 0 else 1024) else JSONObject().put("thinkingLevel", level))
         return JSONObject().put("contents", JSONArray().put(JSONObject().put("role", "user").put("parts", parts))).put("generationConfig", g).toString()
     }
 
     /** يجرب النماذج بالترتيب، والتفكير مطفي. يرجّع (النموذج، نص الرد). */
-    private fun call(key: String, parts: JSONArray, json: Boolean, wait: Int): Pair<String, String> {
+    private fun call(key: String, parts: JSONArray, shape: JSONObject?, wait: Int, level: String = "low", list: List<String> = order()): Pair<String, String> {
         var last: String? = null
-        for (m in order()) {
+        for (m in list) {
             var think = true
             while (true) {
-                val r = post(m, key, body(m, parts, json, think), wait)
+                val r = post(m, key, body(m, parts, shape, think, level), wait)
                 // نموذج ما يقبلش إطفاء التفكير: نعاودوا بدون الإعداد
                 if (r.first == 400 && think && (r.second.contains("thinking", true) || r.second.contains("budget", true))) { think = false; continue }
                 if (r.first == 404 || (r.first == 400 && r.second.contains("not found", true))) { last = "النموذج $m مش متاح"; break }
@@ -190,18 +193,43 @@ Also return title: a short Arabic name for the form (for example "طلب فتح 
     suspend fun ping(key: String): String = withContext(Dispatchers.IO) {
         check(key.isNotBlank()) { "حط المفتاح أول" }
         val t0 = System.currentTimeMillis()
-        val (m, _) = call(key, JSONArray().put(JSONObject().put("text", "Reply with the single word OK")), false, 30)
+        val (m, _) = call(key, JSONArray().put(JSONObject().put("text", "Reply with the single word OK")), null, 30, "minimal")
         "المفتاح شغال، ردّ خلال " + String.format(java.util.Locale.US, "%.1f", (System.currentTimeMillis() - t0) / 1000f) + " ثانية ($m)"
     }
 
-    /** يرسل المستندين ويرجّع اسم النموذج وخاناته. */
-    suspend fun ask(key: String, src: Pages, form: Pages): Pair<String, List<Field>> = withContext(Dispatchers.IO) {
-        fake?.let { at("ننتظروا رد Gemini"); return@withContext parse(it(src.pics.size, form.pics.size), form.pics.size) }
+    private val extractPrompt = """
+EXTRACT_FACTS. The images are a scanned SOURCE document, mostly Arabic (Libya). Read ALL of it carefully, printed and handwritten.
+List EVERY piece of information it contains as label/value pairs: full names and each name part (first name, father, grandfather, family name, mother's name), dates (birth, issue, expiry, marriage…), places, national/registration/ID/record/account numbers, nationality, gender, religion, job, address, phone numbers, and anything else written.
+- label: the printed label next to it as written, or a short Arabic description if there is no label.
+- value: exactly as written (same spelling, same digits). Do not translate, do not guess. Skip empty labels.
+Return the facts in reading order.
+""".trimIndent()
+    private val factsShape = JSONObject("""{"type":"OBJECT","properties":{"facts":{"type":"ARRAY","items":{"type":"OBJECT","properties":{"label":{"type":"STRING"},"value":{"type":"STRING"}},"required":["label","value"]}}},"required":["facts"]}""")
+
+    fun parseFacts(json: String): List<Pair<String, String>> {
+        val t = json.trim().removePrefix("```json").removePrefix("```").removeSuffix("```").trim()
+        val a = try { JSONObject(t).optJSONArray("facts") ?: JSONArray() } catch (e: Exception) { error("رد Gemini مش مفهوم، عاود المحاولة") }
+        return (0 until a.length()).mapNotNull { i -> a.optJSONObject(i)?.let { it.optString("label").trim() to it.optString("value").trim() } }.filter { it.second.isNotEmpty() }
+    }
+
+    /** على خطوتين: يقرا المستند الأول لقائمة معلومات، وبعدها يحطها في خانات النموذج. يرجّع (الاسم، الخانات، المعلومات). */
+    suspend fun ask(key: String, src: Pages, form: Pages): Triple<String, List<Field>, List<Pair<String, String>>> = withContext(Dispatchers.IO) {
+        fake?.let { phase = 2; at("ننتظروا رد Gemini"); val (t, f) = parse(it(src.pics.size, form.pics.size), form.pics.size); return@withContext Triple(t, f, emptyList()) }
         check(key.isNotBlank()) { "حط مفتاح Gemini في الإعدادات أول" }
-        val parts = JSONArray().put(JSONObject().put("text", prompt))
-        src.pics.forEachIndexed { i, b -> parts.put(JSONObject().put("text", "SOURCE page ${i + 1}")); parts.put(JSONObject().put("inlineData", JSONObject().put("mimeType", "image/jpeg").put("data", jpeg(b)))) }
-        form.pics.forEachIndexed { i, b -> parts.put(JSONObject().put("text", "FORM page ${i + 1}")); parts.put(JSONObject().put("inlineData", JSONObject().put("mimeType", "image/jpeg").put("data", jpeg(b)))) }
-        return@withContext parse(call(key, parts, true, 90).second, form.pics.size)
+        // 1) قراءة المستند الأول
+        phase = 1
+        val p1 = JSONArray().put(JSONObject().put("text", extractPrompt))
+        src.pics.forEachIndexed { i, b -> p1.put(JSONObject().put("text", "SOURCE page ${i + 1}")); p1.put(JSONObject().put("inlineData", JSONObject().put("mimeType", "image/jpeg").put("data", jpeg(b)))) }
+        val (m, r1) = call(key, p1, factsShape, 90)
+        val facts = parseFacts(r1)
+        if (facts.isEmpty()) error("Gemini ما قدرش يقرا أي معلومة من المستند الأول ($m)، جرّب صورة أوضح")
+        // 2) المطابقة مع النموذج، بنفس النموذج اللي نجح
+        phase = 2
+        val list = facts.joinToString("\n") { "- ${it.first}: ${it.second}" }
+        val p2 = JSONArray().put(JSONObject().put("text", prompt)).put(JSONObject().put("text", "FACTS (everything read from the SOURCE document):\n$list"))
+        form.pics.forEachIndexed { i, b -> p2.put(JSONObject().put("text", "FORM page ${i + 1}")); p2.put(JSONObject().put("inlineData", JSONObject().put("mimeType", "image/jpeg").put("data", jpeg(b)))) }
+        val (t, f) = parse(call(key, p2, schema, 90, "low", listOf(m) + (order() - m)).second, form.pics.size)
+        Triple(t, f, facts)
     }
 
     private fun post(model: String, key: String, json: String, wait: Int): Pair<Int, String> {
@@ -265,7 +293,7 @@ Also return title: a short Arabic name for the form (for example "طلب فتح 
                 var think = true; var r: Pair<Int, String>
                 while (true) { r = post(m, key, body(m, JSONArray().put(JSONObject().put("text", "Reply with the single word OK")), false, think), 30); if (r.first == 400 && think && r.second.contains("thinking", true)) { think = false; continue }; break }
                 val dt = System.currentTimeMillis() - t0
-                if (r.first == 200) { each(Check(m, "شغال · ${sec(t0)}", true)); if (best == null || dt < best!!.second) best = m to dt } else each(Check(m, why(r.first, r.second) + " (كود ${r.first})", false))
+                if (r.first == 200) { each(Check(m, "شغال · ${sec(t0)}", true)); if (best == null) best = m to dt } else each(Check(m, why(r.first, r.second) + " (كود ${r.first})", false))
             } catch (e: java.util.concurrent.CancellationException) { throw e } catch (e: Throwable) { each(Check(m, e.message ?: "فشل", false)) }
         }
         best?.let { FillPrefs.model = it.first; each(Check("النتيجة", "التعبئة تستعمل ${it.first}", true)) } ?: each(Check("النتيجة", "ولا نموذج ردّ", false))
@@ -434,9 +462,10 @@ object FillState {
     var step by mutableStateOf(Step.PICK)
     var title by mutableStateOf("")
     val fields = mutableStateListOf<Field>()
+    val facts = mutableStateListOf<Pair<String, String>>()
     var warn by mutableStateOf(false)
     var job: kotlinx.coroutines.Job? = null
-    fun reset() { src = null; form = null; step = Step.PICK; title = ""; fields.clear(); warn = false }
+    fun reset() { src = null; form = null; step = Step.PICK; title = ""; fields.clear(); facts.clear(); warn = false }
 }
 
 @Composable fun FillScreen() {
@@ -455,7 +484,8 @@ object FillState {
         val s = FillState.src ?: return; val f = FillState.form ?: return
         FillState.step = Step.ASKING
         FillState.job = Engine.scope.launchSafe({ if (FillState.step == Step.ASKING) FillState.step = Step.PICK }) {
-            val (t, fs) = FillAi.ask(FillPrefs.key, s, f)
+            val (t, fs, facts) = FillAi.ask(FillPrefs.key, s, f)
+            FillState.facts.clear(); FillState.facts.addAll(facts)
             if (fs.isEmpty()) error("ما لقيناش خانات فارغة في النموذج")
             withContext(Dispatchers.Default) { FillInk.check(c, f.pics, fs) }
             FillState.title = t; FillState.fields.clear(); FillState.fields.addAll(fs); FillState.step = Step.REVIEW
@@ -559,7 +589,9 @@ object FillState {
     val (head, sub) = when {
         checking -> "نفحص المستند قبل الإرسال" to "نشوفوا لو فيه أرقام حسابات أو هويات"
         st.startsWith("نرفعوا") -> "نرفعوا المستندين" to String.format(java.util.Locale.US, "%.1f م.ب · %d%%", FillAi.mb, (FillAi.sent * 100).toInt())
-        st.startsWith("ننتظروا") -> "ننتظروا رد Gemini" to "$secs ثانية · عادة أقل من 30"
+        st.startsWith("ننتظروا") && FillAi.phase == 1 -> "نقروا المستند الأول" to "الخطوة 1 من 2 · $secs ثانية"
+        st.startsWith("ننتظروا") && FillAi.phase == 2 -> "نطابقوا مع النموذج" to "الخطوة 2 من 2 · $secs ثانية"
+        st.startsWith("ننتظروا") -> "ننتظروا رد Gemini" to "$secs ثانية"
         else -> "نتصلوا بـ Gemini" to "$secs ثانية"
     }
     Text(head, Modifier.fillMaxWidth().padding(top = 28.dp), fontWeight = FontWeight.Bold, fontSize = 19.sp, textAlign = TextAlign.Center)
@@ -599,6 +631,7 @@ object FillState {
         }
     }
     LazyColumn(Modifier.fillMaxWidth().weight(1.1f).padding(top = 10.dp), list, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (FillState.facts.isNotEmpty()) item { FactsCard() }
         items(fs) { f -> FieldRow(f, f === focus, { focus = f; page = f.page }) { FillInk.recheck(c, form.pics, f) } }
     }
     Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
@@ -617,6 +650,19 @@ object FillState {
                 FillState.reset(); Nav.say("انكتب النموذج، والأصلي ما تغيّرش"); Nav.swap(Scr.Docu(d.first, false))
             }
         }
+    }
+}
+
+/** اللي قراه Gemini من المستند الأول: يبيّن هل المشكلة في القراءة ولا في المطابقة. */
+@Composable private fun FactsCard() {
+    var open by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Deep).border(1.dp, Beam.copy(alpha = .4f), RoundedCornerShape(18.dp)).press { open = !open }.padding(14.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.Description, null, Modifier.size(20.dp), tint = Beam); Spacer(Modifier.width(8.dp))
+            Text("اللي قريناه من المستند الأول (${FillState.facts.size})", Modifier.weight(1f), fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            Icon(if (open) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, if (open) "إخفاء" else "عرض", Modifier.size(22.dp), tint = Mist)
+        }
+        if (open) FillState.facts.forEach { (l, v) -> Row(Modifier.padding(top = 8.dp)) { Text("$l: ", color = Mist, fontSize = 14.sp); Text(v, fontSize = 14.sp, fontWeight = FontWeight.Medium) } }
     }
 }
 
