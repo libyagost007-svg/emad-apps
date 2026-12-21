@@ -790,9 +790,9 @@ public class DeviceTest {
         String[] first = {"محمد", "أحمد", "علي", "عبد الله", "خالد", "سالم", "عمر", "يوسف", "مصطفى", "طارق", "Mohamed", "Ahmed"};
         String[] last = {"الشريف", "العبيدي", "المسماري", "الفيتوري", "البرعصي", "Alsharif", "بن علي"};
         java.util.Random r = new java.util.Random(3);
-        for (int batch = 0; batch < 6; batch++) {
+        for (int batch = 0; batch < 16; batch++) {
             ArrayList<android.content.ContentProviderOperation> ops = new ArrayList<>();
-            for (int i = 0; i < 400; i++) {
+            for (int i = 0; i < 160; i++) {
                 int base = ops.size();
                 ops.add(android.content.ContentProviderOperation.newInsert(android.provider.ContactsContract.RawContacts.CONTENT_URI)
                         .withValue(android.provider.ContactsContract.RawContacts.ACCOUNT_TYPE, null)
