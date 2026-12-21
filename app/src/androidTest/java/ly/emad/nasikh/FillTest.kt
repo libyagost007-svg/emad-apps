@@ -151,4 +151,47 @@ class FillTest {
             ins.runOnMainSync { Store.delete(d) }
         } finally { FillAi.fake = null; FillPrefs.key = ""; FillState.reset(); ins.runOnMainSync { Nav.home() } }
     }
+
+    /** نماذج بأشكال مختلفة: مسطّر إنجليزي، مربعات للرقم الوطني، خط نسخ، خط صغير مزحوم. الكتابة في مكانها وبحجم قريب من المطبوع. */
+    @Test fun layouts() {
+        val log = StringBuilder()
+        fun page() = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.WHITE) }
+        fun pen(face: android.graphics.Typeface, size: Float, align: Paint.Align) = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.BLACK; textSize = size; typeface = face; textAlign = align }
+        val line = Paint().apply { color = android.graphics.Color.BLACK; strokeWidth = 3f }
+        fun inkIn(b: Bitmap, r: RectF, x0: Float = r.left, x1: Float = r.right): Int { var k = 0; for (yy in r.top.toInt() until r.bottom.toInt()) for (xx in x0.toInt() until x1.toInt() step 2) if ((b.getPixel(xx, yy) shr 8 and 255) < 120) k++; return k }
+        fun rows(b: Bitmap, x0: Int, x1: Int, y0: Int, y1: Int): Int { var a = -1; var z = -1; for (yy in y0 until y1) { var n = 0; for (xx in x0 until x1 step 2) if ((b.getPixel(xx, yy) shr 8 and 255) < 120) n++; if (n in 2..((x1 - x0) / 3)) { if (a < 0) a = yy; z = yy } }; return if (a < 0) 0 else z - a }
+        fun box(x0: Float, y0: Float, x1: Float, y1: Float) = RectF(x0 / W, y0 / H, x1 / W, y1 / H)
+        // 1) إنجليزي: العنوان يسار والخط المسطّر يمينه
+        run {
+            val f = page(); val cv = Canvas(f); cv.drawText("Full name:", 120f, 300f, pen(android.graphics.Typeface.SERIF, 38f, Paint.Align.LEFT)); cv.drawLine(330f, 305f, 1100f, 305f, line)
+            val fld = Field(0, "Full name", "Emad Salem Bkkar", box(330f, 245f, 1100f, 303f), "")
+            val o = FillInk.write(c, f, listOf(fld), false, "sans"); val lab = rows(o, 120, 320, 250, 320); val wr = rows(o, 340, 1090, 240, 302)
+            log.append("english label=$lab written=$wr\n"); assertTrue("الإنجليزي انكتب فوق الخط", inkIn(o, RectF(330f, 245f, 1100f, 301f)) > 150); assertTrue("حجم قريب ($lab/$wr)", wr > lab * .55f && wr < lab * 1.5f)
+        }
+        // 2) الرقم الوطني: 12 مربع، كل رقم في مربعه
+        run {
+            val f = page(); val cv = Canvas(f); cv.drawText("الرقم الوطني:", 1150f, 520f, pen(FillInk.font(c), 38f, Paint.Align.RIGHT))
+            val cw = 56f; val x0 = 150f; for (i in 0..12) cv.drawLine(x0 + i * cw, 470f, x0 + i * cw, 540f, line); cv.drawLine(x0, 470f, x0 + 12 * cw, 470f, line); cv.drawLine(x0, 540f, x0 + 12 * cw, 540f, line)
+            val fld = Field(0, "الرقم الوطني", "119880123456", box(x0, 470f, x0 + 12 * cw, 540f), "")
+            val o = FillInk.write(c, f, listOf(fld), false, "sans"); File(out, "fill_comb.png").outputStream().use { o.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            val filled = (0 until 12).count { i -> inkIn(o, RectF(x0 + i * cw + 8, 478f, x0 + (i + 1) * cw - 8, 532f)) > 12 }
+            log.append("comb cells with digit=$filled\n"); assertEquals("كل رقم في مربعه", 12, filled)
+        }
+        // 3) نموذج بخط نسخ: الكتابة بخط نسخ وبنفس الحجم
+        run {
+            val naskh = c.resources.getFont(R.font.amiri_regular); val f = page(); val cv = Canvas(f)
+            cv.drawText("اسم الأب:", 1150f, 700f, pen(naskh, 40f, Paint.Align.RIGHT)); var x = 150f; while (x < 900f) { cv.drawCircle(x, 712f, 2.5f, line); x += 12f }
+            val fld = Field(0, "اسم الأب", "سالم بكار", box(150f, 650f, 900f, 710f), "")
+            val o = FillInk.write(c, f, listOf(fld), false, "naskh"); val lab = rows(o, 960, 1160, 640, 720); val wr = rows(o, 160, 890, 640, 708)
+            log.append("naskh label=$lab written=$wr\n"); assertTrue("النسخ انكتب", inkIn(o, RectF(150f, 650f, 900f, 708f)) > 100); assertTrue("حجم قريب ($lab/$wr)", wr > lab * .55f && wr < lab * 1.5f)
+        }
+        // 4) خط صغير مزحوم: الكتابة صغيرة زيه، مش ضخمة
+        run {
+            val f = page(); val cv = Canvas(f); cv.drawText("المؤهل العلمي:", 1150f, 900f, pen(FillInk.font(c), 22f, Paint.Align.RIGHT)); var x = 150f; while (x < 950f) { cv.drawCircle(x, 906f, 1.8f, line); x += 9f }
+            val fld = Field(0, "المؤهل العلمي", "بكالوريوس محاسبة", box(150f, 860f, 960f, 905f), "")
+            val o = FillInk.write(c, f, listOf(fld), false, "geometric"); val lab = rows(o, 990, 1160, 870, 912); val wr = rows(o, 160, 950, 855, 904)
+            log.append("small label=$lab written=$wr\n"); assertTrue("الخط الصغير ما يتضخّمش ($lab/$wr)", wr < lab * 1.6f && wr > lab * .5f)
+        }
+        File(out, "layouts.txt").writeText(log.toString())
+    }
 }

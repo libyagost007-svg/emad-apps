@@ -369,6 +369,18 @@ object FillInk {
         return (inkH / rb.height() * 100f).coerceIn(pageH * .009f, pageH * .03f)
     }
 
+    /** خانة مقسومة مربعات لكل حرف (الرقم الوطني مثلا): حدود المربعات من اليسار لليمين، أو null. */
+    fun combCells(b: Bitmap, r: RectF): List<ClosedFloatingPointRange<Float>>? {
+        val x0 = r.left.toInt().coerceIn(0, b.width - 1); val x1 = r.right.toInt().coerceIn(x0 + 1, b.width); val y0 = r.top.toInt().coerceIn(0, b.height - 1); val y1 = r.bottom.toInt().coerceIn(y0 + 1, b.height)
+        val w = x1 - x0; val h = y1 - y0; if (w < 40 || h < 8) return null
+        val col = IntArray(h); val dark = BooleanArray(w) { x -> b.getPixels(col, 0, 1, x0 + x, y0, 1, h); var n = 0; for (v in col) if (lum(v) < 130) n++; n > h * .6f }
+        val lines = ArrayList<Float>(); var i = 0; while (i < w) { if (!dark[i]) { i++; continue }; var j = i; while (j + 1 < w && dark[j + 1]) j++; lines.add(x0 + (i + j) / 2f); i = j + 1 }
+        if (lines.size < 5) return null
+        val gaps = lines.zipWithNext { a, c -> c - a }; val mean = gaps.average().toFloat(); if (mean < 8) return null
+        if (gaps.any { kotlin.math.abs(it - mean) > mean * .25f }) return null
+        return lines.zipWithNext { a, c -> a..c }
+    }
+
     /** نسخة من العنصر داخل حدوده بس، بهامش أبيض صغير (منطقة هادية لرمز QR). */
     fun cut(src: Bitmap, e: Element): Bitmap {
         val pad = .03f; val x0 = ((e.src.left - pad * e.src.width()) * src.width).toInt().coerceIn(0, src.width - 2); val y0 = ((e.src.top - pad * e.src.height()) * src.height).toInt().coerceIn(0, src.height - 2)
@@ -388,7 +400,17 @@ object FillInk {
         val p = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply { typeface = face(c, kind); color = if (blue) BLUE else 0xFF1A1A1A.toInt(); maskFilter = android.graphics.BlurMaskFilter(maxOf(.4f, out.height / 2900f), android.graphics.BlurMaskFilter.Blur.NORMAL) }
         for (f in fields) {
             val t = f.value.trim(); if (!f.on || t.isEmpty()) continue
-            val r = area(f, out.width, out.height); val line = lineY(page, r)
+            val r = area(f, out.width, out.height)
+            // مربعات حرف حرف: كل رقم في مربعه
+            val comb = if (t.none { it.isWhitespace() }) combCells(page, r) else null
+            if (comb != null && t.length <= comb.size) {
+                val cw = comb[0].endInclusive - comb[0].start; p.textSize = minOf(r.height() * .62f, cw * 1.05f)
+                val start = comb.size - t.length // الأرقام تتعبّى من اليمين لو المربعات أكثر من الأرقام
+                val digitsLtr = t.all { it.isDigit() || it in "/-." || it in 'A'..'Z' || it in 'a'..'z' }
+                t.forEachIndexed { k, ch -> val cell = comb[if (digitsLtr) start + k else comb.size - 1 - k]; val cs = ch.toString(); val tw = p.measureText(cs); cv.drawText(cs, (cell.start + cell.endInclusive) / 2 - tw / 2, r.centerY() + p.textSize * .35f, p) }
+                continue
+            }
+            val line = lineY(page, r)
             val fitted = fit(c, t, r, out.height) ?: continue
             p.textSize = 100f; val k = (r.width() * .96f) / maxOf(1f, p.measureText(t)) * 100f   // أكبر حجم يخش في العرض
             val want = matchSize(p, f.label, labelInk(page, r, line), out.height) ?: fitted
