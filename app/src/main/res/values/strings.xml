@@ -1,0 +1,6 @@
+<resources>
+    <string name="app_name">ظِل</string>
+    <string name="ocr_label">نص الصورة</string>
+    <string name="extract_label">استخراج الرقم</string>
+    <string name="tile_label">رقم من الحافظة</string>
+</resources>

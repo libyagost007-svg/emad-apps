@@ -1,0 +1,30 @@
+plugins { id "com.android.application" }
+android {
+    namespace "ly.emad.zil"
+    compileSdk 34
+    defaultConfig {
+        applicationId "ly.emad.zil"
+        minSdk 31
+        targetSdk 34
+        versionCode 1
+        versionName "1.0"
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+    }
+    signingConfigs {
+        debug { storeFile file("app.keystore"); storePassword "android"; keyAlias "androiddebugkey"; keyPassword "android" }
+    }
+    buildTypes { release { signingConfig signingConfigs.debug; minifyEnabled false; debuggable false } }
+    lint { checkReleaseBuilds false; abortOnError false }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    testOptions { unitTests.returnDefaultValues = true }
+}
+dependencies {
+    implementation "com.googlecode.libphonenumber:libphonenumber:8.13.50"
+    implementation "com.google.mlkit:text-recognition:16.0.1"
+    testImplementation "junit:junit:4.13.2"
+    testImplementation "org.json:json:20240303"
+    androidTestImplementation "androidx.test:runner:1.6.2"
+    androidTestImplementation "androidx.test:rules:1.6.1"
+    androidTestImplementation "androidx.test:core:1.6.1"
+    androidTestImplementation "androidx.test.ext:junit:1.2.1"
+}

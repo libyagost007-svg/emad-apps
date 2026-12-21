@@ -1,0 +1,19 @@
+<resources>
+    <style name="App" parent="android:Theme.Material.NoActionBar">
+        <item name="android:colorAccent">#D9B66E</item>
+        <item name="android:colorPrimary">#0B1D15</item>
+        <item name="android:statusBarColor">#0B1D15</item>
+        <item name="android:navigationBarColor">#0B1D15</item>
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:textColorHighlight">#66D9B66E</item>
+        <item name="android:colorControlActivated">#1FA855</item>
+    </style>
+    <style name="Dialog" parent="android:Theme.Material.Dialog.NoActionBar">
+        <item name="android:colorAccent">#D9B66E</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowIsFloating">true</item>
+        <item name="android:windowCloseOnTouchOutside">true</item>
+        <item name="android:backgroundDimAmount">0.6</item>
+    </style>
+    <color name="bg">#07130E</color>
+</resources>
