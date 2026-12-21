@@ -80,7 +80,8 @@ UI has "الإرسال بأي خط؟" 5 && pass "asks which line before sending"
 UI has "هذا الشهر" 5 && pass "line dialog shows this month's sent count" || fail "line dialog without monthly count"
 shot 06a-confirm-line
 UI tap "desc:إرسال عبر *" 5 || fail "could not pick the line"
-UI has 'content-desc="تراجع عن الإرسال"' 4 && pass "undo bar after choosing the line" || fail "no undo bar after choosing the line"
+sleep 1
+UI has 'content-desc="تراجع عن الإرسال"' 3 && pass "undo bar after choosing the line" || fail "no undo bar after choosing the line"
 shot 06a2-undo-bar
 # النظام يطلب تأكيداً عند الإرسال لأرقام قصيرة مثل 19564 (نفس سلوك أي تطبيق رسائل) — بعد مهلة التراجع
 UI tap "Send" 14 >/dev/null 2>&1 || UI tap "إرسال" 3 >/dev/null 2>&1; sleep 4
@@ -355,30 +356,27 @@ UI tap "See you after Asr" 6 >/dev/null 2>&1 || UI tap "0912345678" 6 >/dev/null
 shot 12-chat-dark
 adb shell cmd uimode night no
 
-# التذكير بعد ساعة والرسالة المجدولة: نقدّم ساعة المحاكي ساعتين ونشوف
-adb shell settings put global auto_time 0 >/dev/null 2>&1
-echo "--- app alarms before the clock change"; adb shell dumpsys alarm | grep -A3 "ly.emad.rasaili" | head -30
-adb logcat -d -s Rasaili | tail -15
-T0=$(adb shell date +%s | tr -d '\r')
-adb shell cmd alarm set-time $(( (T0 + 7300) * 1000 )) >/dev/null 2>&1
-T1=$(adb shell date +%s | tr -d '\r')
-if [ $((T1 - T0)) -lt 3000 ]; then
-  adb root >/dev/null 2>&1; sleep 4; adb wait-for-device
-  adb shell date @$((T0 + 7300)) >/dev/null 2>&1 || adb shell date -s @$((T0 + 7300)) >/dev/null 2>&1
-  T1=$(adb shell date +%s | tr -d '\r')
-fi
-echo "emulator clock moved by $((T1 - T0)) seconds"
-if [ $((T1 - T0)) -ge 3000 ]; then
-  for i in $(seq 1 20); do adb shell dumpsys notification --noredact | grep -q "تذكير ·" && break; sleep 2; done
-  echo "--- app alarms after the clock change"; adb shell dumpsys alarm | grep -A3 "ly.emad.rasaili" | head -30
-  adb logcat -d -s Rasaili | tail -15
-  N=$(adb shell dumpsys notification --noredact)
-  echo "$N" | grep -q "تذكير ·" && pass "reminder notification after an hour" || fail "reminder notification did not fire"
-  echo "$N" | grep -q "بعد ساعة" && pass "reminder has the «بعد ساعة» button" || fail "reminder without «بعد ساعة»"
-  for i in $(seq 1 15); do adb shell content query --uri content://sms --projection body:type | grep "eid test" | grep -qE "type=(2|4|5)" && break; sleep 2; done
-  adb shell content query --uri content://sms --projection body:type | grep "eid test" | grep -qE "type=(2|4)" && pass "scheduled hijri message sent on time" || fail "scheduled message not sent"
-  adb shell cmd statusbar expand-notifications; sleep 2; shot 18-reminder-notification; adb shell cmd statusbar collapse; sleep 1
-else echo "SKIP: could not move the emulator clock"; fi
+# المنبهات: التذكير والرسالة المجدولة مسجّلين كمنبه دقيق في وقتهم، وصاحي المنبه نفسه يطلع الإشعار ويبعت الرسالة
+A=$(adb shell dumpsys alarm | grep -A3 "ly.emad.rasaili/.Receivers")
+echo "$A" | grep "origWhen=" | head -5
+C=$(echo "$A" | grep "type=RTC_WAKEUP" | grep -c "exactAllowReason=")
+[ "$C" -ge 2 ] && pass "reminder and scheduled message are set as exact alarms ($C)" || fail "exact alarms not set ($C)"
+adb root >/dev/null 2>&1; sleep 4; adb wait-for-device; sleep 2
+for id in 1 2 3; do adb shell am broadcast -n $PKG/.Receivers\$Alarm --el id $id --es kind remind >/dev/null 2>&1; done
+for i in $(seq 1 10); do adb shell dumpsys notification --noredact | grep -q "تذكير ·" && break; sleep 2; done
+N=$(adb shell dumpsys notification --noredact)
+echo "$N" | grep -q "تذكير ·" && pass "reminder notification when its alarm fires" || fail "reminder notification"
+echo "$N" | grep -q "بعد ساعة" && pass "reminder has the «بعد ساعة» button" || fail "reminder without «بعد ساعة»"
+adb shell cmd statusbar expand-notifications; sleep 2; shot 18-reminder-notification; adb shell cmd statusbar collapse; sleep 1
+adb shell am broadcast -n $PKG/.Receivers\$Alarm --el id 1 >/dev/null 2>&1
+for i in $(seq 1 15); do adb shell content query --uri content://sms --projection body:type | grep "eid test" | grep -qE "type=(2|4)" && break; sleep 2; done
+adb shell content query --uri content://sms --projection body:type | grep "eid test" | grep -qE "type=(2|4)" && pass "scheduled message sends when its alarm fires" || fail "scheduled message not sent"
+adb logcat -d -s Rasaili | tail -8
+home
+UI tap "desc:المزيد" && sleep 1 && UI tap "الرسائل المجدولة" && sleep 3
+UI has "1449" 6 && UI has "كل سنة هجري" && pass "next send moves to the same hijri day next year" || fail "next hijri year not computed"
+shot 18b-scheduled-next-year
+home
 
 # ويدجت ونشاط مقفول: يجب ألا ينهار شيء
 adb shell am broadcast -a android.appwidget.action.APPWIDGET_UPDATE -n $PKG/.Widgets\$CodeWidget >/dev/null 2>&1 || true

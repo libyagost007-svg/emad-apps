@@ -312,6 +312,7 @@ public class ChatActivity extends Activity {
         undoText.setText(waitText(secs));
         undoBar.setVisibility(View.VISIBLE);
         show(loaded, true);
+        list.post(() -> list.setSelection(items.size() - 1)); // الشريط صغّر القائمة: نرجع لآخر رسالة
         ui.removeCallbacks(undoTick);
         ui.postDelayed(undoTick, 100);
     }
