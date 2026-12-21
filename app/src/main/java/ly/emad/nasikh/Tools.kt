@@ -94,7 +94,7 @@ object Tools {
 
     /** نفس الصفحات للمشاركة. */
     suspend fun shareIntent(u: Uri, pages: List<Int>, base: String): Intent = withContext(Dispatchers.IO) {
-        val dir = File(app.cacheDir, "share").apply { deleteRecursively(); mkdirs() }
+        val dir = Engine.shareDir()
         val uris = ArrayList<Uri>()
         withPdf(u) { r -> for (i in pages) { val b = renderOne(r, i, 3300); val f = File(dir, "${Namer.clean(base)} - ${i + 1}.jpg"); f.outputStream().use { b.compress(Bitmap.CompressFormat.JPEG, 92, it) }; b.recycle(); uris.add(FileProvider.getUriForFile(app, "ly.emad.nasikh.files", f)) } }
         val s = Intent(Intent.ACTION_SEND_MULTIPLE).setType("image/jpeg").putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)

@@ -9,7 +9,7 @@ enum Mode { COLOR = 0, GRAY = 1, BW = 2, RAW = 3 };
 // img: RGBA
 float sc_detect(const uint8_t* img, int w, int h, int stride, Quad& out, bool refine);
 void sc_outsize(const Quad& q, int w, int h, int maxLong, bool allowUp, int& ow, int& oh);
-void sc_warp(const uint8_t* img, int w, int h, int stride, const Quad& q, uint8_t* out, int ow, int oh, int ostride);
+bool sc_warp(const uint8_t* img, int w, int h, int stride, const Quad& q, uint8_t* out, int ow, int oh, int ostride);
 void sc_enhance(uint8_t* img, int w, int h, int stride, int mode);
 int sc_textdir(const uint8_t* img, int w, int h, int stride); // 0 أفقي، 1 عمودي
 bool sc_tighten(const uint8_t* img, int w, int h, int stride, float out[8]);

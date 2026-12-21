@@ -21,8 +21,11 @@ public final class Namer {
     private static final Pattern SKIP = Pattern.compile("^[^\\p{L}\\p{N}]*(?:بسم الله|دوله ليبيا|ليبيا|التاريخ|الموافق|السيد|السيده|الساده|الاخ|السلام عليكم|بعد التحيه|تحيه|الرقم|رقم|الاشاري|الرقم الاشاري|ص\\s*\\.?\\s*ب|هاتف|page|date|tel|صفحه).*", Pattern.CASE_INSENSITIVE);
 
     static String norm(String s) {
-        return s.replaceAll("[\\u064B-\\u0652\\u0640\\u200E\\u200F\\u202A-\\u202E\\u2066-\\u2069]", "")
-                .replaceAll("[أإآٱ]", "ا").replace('ة', 'ه').replace('ى', 'ي').toLowerCase().trim();
+        String t = s.replaceAll("[\\u064B-\\u0652\\u0640\\u200E\\u200F\\u202A-\\u202E\\u2066-\\u2069]", "")
+                .replaceAll("[أإآٱ]", "ا").replace('ة', 'ه').replace('ى', 'ي').replace('ئ', 'ي').replace('ؤ', 'و').toLowerCase().trim();
+        // الأرقام الهندية (١٢٣ و۱۲۳) نفس الأرقام العادية في البحث
+        StringBuilder b = new StringBuilder(t.length()); for (int i = 0; i < t.length(); i++) { char c = t.charAt(i); b.append(c >= '\u0660' && c <= '\u0669' ? (char) ('0' + c - '\u0660') : c >= '\u06F0' && c <= '\u06F9' ? (char) ('0' + c - '\u06F0') : c); }
+        return b.toString();
     }
 
     static String clean(String s) {
