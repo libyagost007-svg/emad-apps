@@ -61,7 +61,8 @@ public class CallReplyActivity extends Activity {
         caller.setPadding(0, Ui.dp(this, 64), 0, 0);
         String who0 = Contacts.display(this, number);
         TextView ring = Ui.text(this, "مكالمة واردة · ترن الآن", 14, 0xFFB9C6D3, false);
-        caller.addView(ring);
+        ring.setGravity(Gravity.CENTER);
+        caller.addView(ring, Ui.lp(Ui.MATCH, Ui.WRAP));
         TextView av = Ui.text(this, who0.isEmpty() ? "؟" : who0.substring(0, 1), 34, Color.WHITE, true);
         av.setGravity(Gravity.CENTER);
         av.setBackground(Ui.oval(0xFF1AAB93));
@@ -75,7 +76,8 @@ public class CallReplyActivity extends Activity {
         if (!who0.equals(number)) {
             TextView nb = Ui.text(this, number, 15, 0xFFCFD8E2, false);
             nb.setTextDirection(View.TEXT_DIRECTION_LTR);
-            caller.addView(nb);
+            nb.setGravity(Gravity.CENTER);
+            caller.addView(nb, Ui.lp(Ui.MATCH, Ui.WRAP));
         }
         root.addView(caller, new FrameLayout.LayoutParams(Ui.MATCH, Ui.WRAP, Gravity.TOP));
 

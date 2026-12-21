@@ -12,8 +12,9 @@ API=$(adb shell getprop ro.build.version.sdk | tr -d '\r'); REL=$(adb shell getp
 echo "== Android $REL (API $API) =="
 adb install -r -g "$APK" && pass "install on Android $REL" || { fail "install"; exit 1; }
 adb shell cmd role add-role-holder android.app.role.SMS $PKG 0
-adb shell cmd role add-role-holder android.app.role.CALL_SCREENING $PKG 0; sleep 2
-adb shell cmd role get-role-holders android.app.role.CALL_SCREENING | grep -q $PKG && pass "caller-ID role held" || fail "caller-ID role not held"
+adb shell cmd role add-role-holder android.app.role.CALL_SCREENING $PKG 0
+R=no; for i in $(seq 1 15); do adb shell cmd role get-role-holders android.app.role.CALL_SCREENING | grep -q $PKG && { R=yes; break; }; sleep 1; done
+[ $R = yes ] && pass "caller-ID role held" || fail "caller-ID role not held"
 for p in READ_CONTACTS READ_PHONE_STATE POST_NOTIFICATIONS ANSWER_PHONE_CALLS; do adb shell pm grant $PKG android.permission.$p 2>&1 | head -1; done
 adb shell pm revoke $PKG android.permission.READ_CALL_LOG 2>&1 | head -1   # الرقم لازم يجي من الدور
 adb shell appops set $PKG SYSTEM_ALERT_WINDOW allow
