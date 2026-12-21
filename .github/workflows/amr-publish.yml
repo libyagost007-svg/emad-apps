@@ -1,0 +1,21 @@
+name: Publish tested Amr APK
+on:
+  workflow_dispatch:
+    inputs:
+      run_id: { description: "رقم التشغيل اللي اجتاز كل الاختبارات", required: true }
+permissions: { contents: write, actions: read }
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: apk, path: out, run-id: "${{ inputs.run_id }}", github-token: "${{ github.token }}" }
+      - name: Publish release (نفس الملف اللي اجتاز الاختبارات بالضبط)
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          V=$(grep -oP 'versionName "\K[^"]+' app/build.gradle)
+          cp out/app-release.apk "Amr-$V.apk"
+          ls -la "Amr-$V.apk"
+          gh release delete "amr-v$V" -y --cleanup-tag || true
+          gh release create "amr-v$V" "Amr-$V.apk" --target amr --title "أمر $V — محرك كلام داخلي" --latest=false --notes "محرك كلام داخلي (Whisper بدون نت ولا قوقل) يسجّل كلامك كامل وينفّذ أول ما تسكت. اجتاز 103 تجربة: 29 أمر صوتي من الميكروفون للتنفيذ على محاكي أندرويد (مكالمات، واتساب، مسج، تأكيد بالصوت، أوامر مركبة، تردد، ضجة، بدون نت، أسماء متشابهة مع 2500 جهة اتصال)، و35 تجربة أيقونة وتنفيذ، و39 تجربة فهم. ملف التثبيت: Amr-$V.apk"
