@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">صدى</string>
+    <string name="a11y_desc">يتيح لِـ«صدى» تسجيل المكالمات في الخلفية دون إشعار دائم.</string>
+    <string name="tagline">مسجّل المكالمات</string>
+    <string name="connector_desc">يفعّل التقاط صوت المكالمة (الطرفين) لـ«صدى» دون روت. يجب تفعيله ليعمل التسجيل.</string>
+</resources>

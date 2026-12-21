@@ -1,0 +1,48 @@
+package ly.emad.sada;
+
+import android.content.Context;
+
+/** محرّك مركزي: مصدر واحد للحقيقة لبدء/إيقاف التسجيل من أي خدمة. */
+public class CallEngine {
+
+    private static CallEngine INSTANCE;
+    private final Recorder recorder;
+    private final Store store;
+    private String activeKey; // يمنع تسجيلين في آن واحد
+
+    private CallEngine(Context c) {
+        this.recorder = new Recorder(c);
+        this.store = new Store(c);
+    }
+
+    public static synchronized CallEngine get(Context c) {
+        if (INSTANCE == null) INSTANCE = new CallEngine(c.getApplicationContext());
+        return INSTANCE;
+    }
+
+    public boolean isRecording() { return recorder.isActive(); }
+
+    /** بداية مكالمة. key يميّز المصدر لمنع التكرار. */
+    public synchronized void onCallStart(String key, String name, String number,
+                                         String source, String line, boolean incoming) {
+        onCallStart(key, name, number, source, line, incoming, false);
+    }
+
+    public synchronized void onCallStart(String key, String name, String number,
+                                         String source, String line, boolean incoming, boolean forceMic) {
+        if (recorder.isActive()) return;
+        activeKey = key;
+        recorder.setForceMic(forceMic);
+        recorder.setMeta(name, number, source, line, incoming);
+        recorder.start();
+    }
+
+    public synchronized Rec onCallEnd(String key) {
+        if (!recorder.isActive()) return null;
+        if (key != null && activeKey != null && !key.equals(activeKey)) return null;
+        activeKey = null;
+        return recorder.stop();
+    }
+
+    public long elapsed() { return recorder.elapsed(); }
+}

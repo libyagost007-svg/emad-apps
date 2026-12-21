@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@color/bg"
+    android:layoutDirection="rtl"
+    android:padding="20dp">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="✂️ قص التسجيل"
+        android:textColor="@color/gold"
+        android:textSize="22sp"
+        android:textStyle="bold"
+        android:gravity="center"
+        android:paddingBottom="6dp" />
+
+    <TextView
+        android:id="@+id/hint"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="اسحب المقبضين لتحديد المقطع. اضغط على الموجة للانتقال."
+        android:textColor="@color/sub"
+        android:textSize="13sp"
+        android:gravity="center"
+        android:paddingBottom="16dp" />
+
+    <ly.emad.sada.WaveformView
+        android:id="@+id/wave"
+        android:layout_width="match_parent"
+        android:layout_height="180dp"
+        android:background="@color/card" />
+
+    <TextView
+        android:id="@+id/sel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:paddingTop="12dp"
+        android:text="المحدّد: 00:00 ← 00:00"
+        android:textColor="@color/ink"
+        android:textSize="15sp" />
+
+    <Button
+        android:id="@+id/play"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:layout_marginTop="12dp"
+        android:minWidth="140dp"
+        android:text="▶ تشغيل"
+        android:textColor="@color/bg"
+        android:backgroundTint="@color/gold" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+    <Button
+        android:id="@+id/keep"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="احفظ المقطع المحدّد"
+        android:textColor="@color/bg"
+        android:backgroundTint="@color/gold" />
+
+    <Button
+        android:id="@+id/cut"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="احذف المحدّد ودمج الباقي"
+        android:textColor="@color/gold"
+        android:backgroundTint="@color/card" />
+
+    <Button
+        android:id="@+id/shareClip"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="مشاركة المقطع المحدّد"
+        android:textColor="@color/ink"
+        android:backgroundTint="@color/card" />
+</LinearLayout>

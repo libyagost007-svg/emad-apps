@@ -1,0 +1,80 @@
+name: Build Sada APK
+on:
+  push:
+    branches: [sada]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs: { v: "${{ steps.name.outputs.v }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - name: Install NDK + CMake
+        run: |
+          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          SM="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          [ -x "$SM" ] || SM="$(command -v sdkmanager)"
+          yes | "$SM" --licenses >/dev/null 2>&1 || true
+          "$SM" "ndk;27.0.12077973" "cmake;3.22.1" >/dev/null
+      - name: Build
+        run: chmod +x gradlew && (./gradlew --no-daemon assembleRelease || (sleep 30 && ./gradlew --no-daemon assembleRelease))
+      - name: Name the APK
+        id: name
+        run: |
+          V=$(grep -oP 'versionName "\K[^"]+' app/build.gradle)
+          echo "v=$V" >> "$GITHUB_OUTPUT"
+          cp app/build/outputs/apk/release/app-release.apk "Sada-$V.apk"
+      - uses: actions/upload-artifact@v4
+        with: { name: Sada-APK, path: "Sada-*.apk" }
+
+  # فحص على المحاكي بمكالمة خط وهمية قبل النشر
+  test:
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [35, 36]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: Sada-APK }
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Call test on API ${{ matrix.api }}
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim
+          script: bash .github/sada-test.sh Sada-${{ needs.build.outputs.v }}.apk 2>&1 | tee test.log; adb logcat -d > logcat.txt; grep -q "ALL TESTS PASSED" test.log
+      - name: Save results to branch sada-ci-${{ matrix.api }}
+        if: always()
+        run: |
+          mkdir -p /tmp/ci && cp test.log logcat.txt shot-*.png /tmp/ci/ 2>/dev/null || true
+          cd /tmp/ci && git init -q && git checkout -q -b "sada-ci-${{ matrix.api }}"
+          git add -A && git -c user.name=ci -c user.email=ci@local commit -qm "test ${{ github.sha }}" || exit 0
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "sada-ci-${{ matrix.api }}"
+
+  release:
+    needs: [build, test]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: Sada-APK }
+      # إصدار فيه ملف APK مباشر للتحميل من الجوال — بس لو نجحت كل الفحوصات
+      - name: Publish release
+        env: { GH_TOKEN: "${{ github.token }}", V: "${{ needs.build.outputs.v }}" }
+        run: |
+          gh release delete "sada-v$V" -y --cleanup-tag || true
+          gh release create "sada-v$V" "Sada-$V.apk" --title "صدى $V" --notes "ملف التثبيت: Sada-$V.apk — مكالمات الخط بطريقة كيوب/ACR (الموصّل + مصدر التعرف على الصوت). فُحصت على محاكي أندرويد 15 و16 بمكالمة خط وهمية." --latest

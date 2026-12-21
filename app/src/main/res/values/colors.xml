@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#FF0B1426</color>
+    <color name="bg2">#FF0E1830</color>
+    <color name="card">#FF13203A</color>
+    <color name="card2">#FF1E2E4F</color>
+    <color name="line">#FF1E2E4F</color>
+    <color name="stroke">#FF24365A</color>
+    <color name="gold">#FFD4AF6A</color>
+    <color name="gold_soft">#FFF0D49A</color>
+    <color name="ink">#FFF3EEE2</color>
+    <color name="sub">#FFA9B3C7</color>
+    <color name="green">#FF3FBF7F</color>
+    <color name="red">#FFE5484D</color>
+    <color name="wa">#FF3FBF7F</color>
+    <color name="tg">#FF4BA3E3</color>
+    <color name="ms">#FF8FA8FF</color>
+    <color name="vb">#FFC49BF5</color>
+    <color name="cube">#FFE0608A</color>
+    <color name="samsung">#FF4B8FE3</color>
+    <color name="ic_launcher_bg">#FF0B1426</color>
+</resources>
