@@ -26,7 +26,9 @@ jobs:
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
           IMG="system-images;android-${{ matrix.img }};google_apis;x86_64"
           yes | sdkmanager --install "$IMG" emulator platform-tools > /dev/null
-          echo no | avdmanager create avd -n a17 -k "$IMG" -d pixel_6 --force
+          export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd -n a17 -k "$IMG" --force -p "$ANDROID_AVD_HOME/a17.avd" 2>&1 | tail -5
+          ls "$ANDROID_AVD_HOME"; emulator -list-avds
           emulator -version | head -1
           nohup emulator -avd a17 -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -memory 4096 -cores 4 > emu.log 2>&1 &
           timeout 300 adb wait-for-device || { echo "EMULATOR DID NOT START"; tail -40 emu.log; exit 1; }
