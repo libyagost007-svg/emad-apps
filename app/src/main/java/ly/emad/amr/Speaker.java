@@ -56,7 +56,7 @@ final class Speaker {
             int r = tts.speak(text, TextToSpeech.QUEUE_FLUSH, b, id);
             if (r != TextToSpeech.SUCCESS) { once.run(); return; }
             // حد أقصى عشان ما نعلقش لو المحرك ما بلغش
-            H.postDelayed(once, 2500 + text.length() * 110L);
+            H.postDelayed(once, 1500 + text.length() * 90L);
         }, wait);
     }
 

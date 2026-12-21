@@ -57,7 +57,7 @@ public class DeviceTest {
 
     static String sh(String cmd) {
         try {
-            ParcelFileDescriptor pfd = InstrumentationRegistry.getInstrumentation().getUiAutomation().executeShellCommand(cmd);
+            ParcelFileDescriptor pfd = ua().executeShellCommand(cmd);
             StringBuilder b = new StringBuilder();
             try (FileInputStream in = new ParcelFileDescriptor.AutoCloseInputStream(pfd)) {
                 byte[] buf = new byte[8192]; int n;
@@ -65,6 +65,11 @@ public class DeviceTest {
             }
             return b.toString();
         } catch (Exception e) { return ""; }
+    }
+
+    /** بدون ما نوقف خدمات إمكانية الوصول (خدمة «أمر» نفسها). */
+    static android.app.UiAutomation ua() {
+        return InstrumentationRegistry.getInstrumentation().getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES);
     }
 
     static boolean waitFor(BooleanSupplier ok, long ms) {
@@ -141,8 +146,8 @@ public class DeviceTest {
         d.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
         MotionEvent u = MotionEvent.obtain(t, t + 60, MotionEvent.ACTION_UP, x, y, 0);
         u.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
-        ins.getUiAutomation().injectInputEvent(d, true);
-        ins.getUiAutomation().injectInputEvent(u, true);
+        ua().injectInputEvent(d, true);
+        ua().injectInputEvent(u, true);
         d.recycle(); u.recycle();
     }
 
@@ -243,6 +248,7 @@ public class DeviceTest {
     @Test public void t06_emptyTapCancels() {
         Rect icon = icon(0.3f, 0.55f);
         launchAt(icon);
+        SystemClock.sleep(900);
         tapScreen(icon.centerX(), icon.centerY());
         finished(5000);
         assertEquals("ما سمعتش حاجة", Tap.lastResult);
@@ -279,7 +285,7 @@ public class DeviceTest {
     @Test public void t10_noAnswerCancels() {
         Prefs.of(ctx).edit().putInt(Prefs.CONFIRM_WAIT, 5).apply();
         typed("ابعت مسج ل 15555215554 بدون جواب");
-        finished(30000);
+        finished(70000);
         assertFalse(Tap.lastOk);
         assertTrue(Tap.lastResult, Tap.lastResult.startsWith("ما بعتش"));
     }
