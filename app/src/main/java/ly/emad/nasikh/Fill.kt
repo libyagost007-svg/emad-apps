@@ -379,7 +379,7 @@ object FillInk {
         cv.drawText(label, 20f, 220f, q)
         val row = IntArray(w); var top = -1; var bot = -1
         for (y in 0 until hh) { bm.getPixels(row, 0, w, 0, y, w, 1); var n = 0; for (v in row) if (lum(v) < 120) n++; if (n >= 2) { if (top < 0) top = y; bot = y } }
-        bm.recycle(); return if (top < 0) 0f else (bot - top + 1).toFloat()
+        lastProbe?.recycle(); lastProbe = bm; return if (top < 0) 0f else (bot - top + 1).toFloat()
     }
 
     /** خانة مقسومة مربعات لكل حرف (الرقم الوطني مثلا): حدود المربعات من اليسار لليمين، أو null. */
@@ -409,6 +409,7 @@ object FillInk {
 
     /** للاختبار: قياسات آخر خانة انكتبت. */
     @Volatile var debug = ""
+    @Volatile var lastProbe: Bitmap? = null
 
     /** يكتب الخانات المفعّلة ويحط العناصر المنقولة على نسخة من الصفحة. الحبر يتضرب في الورقة كأنه مطبوع، والصفحة تتنقّى بعدها كأنها ممسوحة. */
     fun write(c: Context, page: Bitmap, fields: List<Field>, blue: Boolean, kind: String = "sans", elements: List<Element> = emptyList(), src: List<Bitmap> = emptyList()): Bitmap {
@@ -429,14 +430,14 @@ object FillInk {
             val line = lineY(page, r)
             val fitted = fit(c, t, r, out.height) ?: continue
             p.textSize = 100f; val k = (r.width() * .96f) / maxOf(1f, p.measureText(t)) * 100f   // أكبر حجم يخش في العرض
-            val want = matchSize(p, f.label, labelInk(page, r, line), out.height) ?: fitted
+            val inkH = labelInk(page, r, line); val want = matchSize(p, f.label, inkH, out.height) ?: fitted
             val s = minOf(want, k, r.height().coerceAtLeast(out.height * .012f) * 1.15f).coerceAtLeast(out.height * .008f); p.textSize = s
             val w = r.width().roundToInt().coerceAtLeast(1)
             val l = StaticLayout.Builder.obtain(t, 0, t.length, p, w).setAlignment(Layout.Alignment.ALIGN_NORMAL).setTextDirection(TextDirectionHeuristics.FIRSTSTRONG_RTL).setIncludePad(false).setMaxLines(1).build()
             // فوق الخط المنقّط بشوية، وفي خانة جدول عالية: في نصها
             val base = if (r.height() > s * 2.2f || line < 0) r.centerY() + s * .35f else line - maxOf(3f, s * .18f)
             cv.save(); cv.translate(r.left, base - l.getLineBaseline(0)); l.draw(cv); cv.restore()
-            debug = "kind=$kind want=$want fitted=$fitted k=$k s=$s line=$line base=$base lb=${l.getLineBaseline(0)} w=${l.getLineWidth(0)} r=$r"
+            debug = "kind=$kind inkH=$inkH h100=${inkHeightAt100(p, f.label)} label=${f.label} want=$want fitted=$fitted k=$k s=$s line=$line base=$base lb=${l.getLineBaseline(0)} w=${l.getLineWidth(0)} r=$r"
         }
         val pp = Paint(Paint.FILTER_BITMAP_FLAG)
         for (e in elements) {
