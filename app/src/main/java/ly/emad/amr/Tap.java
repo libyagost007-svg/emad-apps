@@ -172,6 +172,11 @@ public class Tap extends Activity {
         top = Math.max(screen.top, top);
         bottom = Math.min(screen.bottom, bottom);
         if (bottom - top < ih * 2) { top = Math.max(screen.top, icon.top - ih / 2); bottom = Math.min(screen.bottom, icon.bottom + ih / 2); }
+        fallback = "المكان الاحتياطي".equals(placedBy);
+        if (fallback) {
+            // ما عرفناش مكان الأيقونة: النافذة الشفافة تغطي الشاشة كلها، وأي ضغطة (حتى على الأيقونة الحقيقية) = تنفيذ
+            left = screen.left; top = screen.top; w = screen.width(); bottom = screen.bottom;
+        }
         windowRect.set(left, top, left + w, bottom);
         if (t0 > 0) tr("المكان: " + placedBy + " " + icon.toShortString() + " · النافذة " + windowRect.toShortString());
         Prefs.of(this).edit().putString("lastPlace", placedBy + " · " + icon.left + "," + icon.top + " · " + icon.width() + "×" + icon.height()).apply();
@@ -196,6 +201,7 @@ public class Tap extends Activity {
 
     private boolean bubbleBelow = true;
     String placedBy;
+    boolean fallback;
     private final Runnable outsideCancel = () -> cancel("ألغيت الأمر");
 
     private void build() {
@@ -219,7 +225,8 @@ public class Tap extends Activity {
         root.setOnTouchListener((v, e) -> {
             if (e.getActionMasked() == MotionEvent.ACTION_OUTSIDE) { tr("لمسة برا النافذة"); outside(); return true; }
             if (e.getActionMasked() != MotionEvent.ACTION_UP) return true;
-            if (orb.hit(e.getX(), e.getY())) { tr("ضغطة على الأيقونة (النافذة)"); iconTapped(); }
+            if (fallback) { tr("ضغطة (الشاشة كلها)"); iconTapped(); }
+            else if (orb.hit(e.getX(), e.getY())) { tr("ضغطة على الأيقونة (النافذة)"); iconTapped(); }
             else { tr("ضغطة في النافذة برا الأيقونة"); outside(); }
             return true;
         });
