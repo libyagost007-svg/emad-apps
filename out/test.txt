@@ -1,9 +1,38 @@
 
-ly.emad.nasikh.FillTest:..
-ly.emad.nasikh.FlowTest:.
+ly.emad.nasikh.FillTest:...
+ly.emad.nasikh.FlowTest:
+Error in flow(ly.emad.nasikh.FlowTest):
+java.lang.NullPointerException: Attempt to invoke virtual method 'void androidx.test.uiautomator.UiObject2.click()' on a null object reference
+	at ly.emad.nasikh.FlowTest.flow(FlowTest.kt:137)
 
-Time: 279.391
+ly.emad.nasikh.ScenarioTest:
+Error in s01_cameraPermissionDenied(ly.emad.nasikh.ScenarioTest):
+java.lang.AssertionError: لم يظهر: اسمح بالكاميرا
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.ScenarioTest.tap(ScenarioTest.kt:46)
+	at ly.emad.nasikh.ScenarioTest.s01_cameraPermissionDenied$lambda$20(ScenarioTest.kt:75)
+	at ly.emad.nasikh.ScenarioTest.$r8$lambda$zPMksXVpkJpyT1fze724Zb-VqdE(Unknown Source:0)
+	at ly.emad.nasikh.ScenarioTest$$ExternalSyntheticLambda47.invoke(D8$$SyntheticClass:0)
+	at ly.emad.nasikh.ScenarioTest.scenario(ScenarioTest.kt:61)
+	at ly.emad.nasikh.ScenarioTest.s01_cameraPermissionDenied(ScenarioTest.kt:69)
+...................
 
-OK (3 tests)
+Time: 696.62
+There were 2 failures:
+1) flow(ly.emad.nasikh.FlowTest)
+java.lang.NullPointerException: Attempt to invoke virtual method 'void androidx.test.uiautomator.UiObject2.click()' on a null object reference
+	at ly.emad.nasikh.FlowTest.flow(FlowTest.kt:137)
+2) s01_cameraPermissionDenied(ly.emad.nasikh.ScenarioTest)
+java.lang.AssertionError: لم يظهر: اسمح بالكاميرا
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.ScenarioTest.tap(ScenarioTest.kt:46)
+	at ly.emad.nasikh.ScenarioTest.s01_cameraPermissionDenied$lambda$20(ScenarioTest.kt:75)
+	at ly.emad.nasikh.ScenarioTest.$r8$lambda$zPMksXVpkJpyT1fze724Zb-VqdE(Unknown Source:0)
+	at ly.emad.nasikh.ScenarioTest$$ExternalSyntheticLambda47.invoke(D8$$SyntheticClass:0)
+	at ly.emad.nasikh.ScenarioTest.scenario(ScenarioTest.kt:61)
+	at ly.emad.nasikh.ScenarioTest.s01_cameraPermissionDenied(ScenarioTest.kt:69)
+
+FAILURES!!!
+Tests run: 24,  Failures: 2
 
 
