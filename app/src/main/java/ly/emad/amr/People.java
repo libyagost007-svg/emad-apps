@@ -32,7 +32,7 @@ final class People {
 
     static boolean can(Context c, String perm) { return c.checkSelfPermission(perm) == PackageManager.PERMISSION_GRANTED; }
 
-    static synchronized void reset() { cache = null; index = null; norms = null; }
+    static synchronized void reset() { cache = null; index = null; norms = null; usage = null; }
 
     private static java.util.Map<String, List<Person>> norms;
     private static List<Person> normsFor;
