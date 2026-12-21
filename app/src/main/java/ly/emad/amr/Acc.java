@@ -42,7 +42,22 @@ public class Acc extends AccessibilityService {
     static volatile String lastClickDebug;
 
     @Override public void onAccessibilityEvent(AccessibilityEvent event) {
-        if (event == null || event.getEventType() != AccessibilityEvent.TYPE_VIEW_CLICKED) return;
+        if (event == null) return;
+        int type = event.getEventType();
+        if (type == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED || type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+            // نحفظ مكان الأيقونة كل ما الشاشة الرئيسية تتغير (بحد أقصى مرة كل 400 ملي ثانية)
+            CharSequence p = event.getPackageName();
+            long now = SystemClock.uptimeMillis();
+            if (p != null && p.toString().equals(homePackage()) && now - lastScan > 400) {
+                lastScan = now;
+                try {
+                    android.graphics.Rect r = findIcon(Prefs.label(this));
+                    if (r != null) { cachedIcon = r; cachedAt = now; }
+                } catch (RuntimeException ignored) { }
+            }
+            return;
+        }
+        if (type != AccessibilityEvent.TYPE_VIEW_CLICKED) return;
         CharSequence pkg = event.getPackageName();
         lastClickDebug = pkg + " «" + event.getText() + "|" + event.getContentDescription() + "» @" + SystemClock.uptimeMillis();
         if (pkg == null || !pkg.toString().equals(homePackage())) return;
@@ -58,6 +73,14 @@ public class Acc extends AccessibilityService {
         if (r.isEmpty()) return;
         lastIconClick = iconFromCell(r);
         lastIconClickAt = SystemClock.uptimeMillis();
+    }
+
+    static volatile android.graphics.Rect cachedIcon;
+    static volatile long cachedAt, lastScan;
+
+    /** آخر مكان شفنا فيه الأيقونة في الشاشة الرئيسية (لو في آخر 30 دقيقة). */
+    static android.graphics.Rect cachedIconRect() {
+        return cachedIcon != null && SystemClock.uptimeMillis() - cachedAt < 30 * 60_000L ? new android.graphics.Rect(cachedIcon) : null;
     }
 
     /** مكان آخر ضغطة على الأيقونة لو كانت توا (أقل من ثانيتين). */

@@ -148,6 +148,7 @@ public class Tap extends Activity {
         // سامسونج ما تبعتش مكان الأيقونة مع الاختصارات: نلقوها بخدمة إمكانية الوصول
         if (icon == null && Acc.me != null && !Prefs.of(this).getBoolean("dbgNoFind", false)) {
             Rect clicked = Acc.recentIconClick();
+            if (clicked == null) clicked = Acc.cachedIconRect();
             if (clicked != null && screen.contains(clicked)) { icon = clicked; placedBy = "إمكانية الوصول"; }
         }
         if (icon == null) {
@@ -223,14 +224,12 @@ public class Tap extends Activity {
             Rect found = Prefs.of(this).getBoolean("dbgNoFind", false) ? null : Acc.recentIconClick();
             if (found != null && !screen.contains(found)) found = null;
             if (attempt == 1) tr("آخر ضغطة شافتها الخدمة: " + Acc.lastClickDebug + " (الآن " + SystemClock.uptimeMillis() + ")");
-            if (found != null || Acc.me == null || Prefs.of(this).getBoolean("dbgNoFind", false)) { relocate(found, attempt); return; }
-            // نافذتنا تغطي الشاشة وتخبي الشاشة الرئيسية على خدمة إمكانية الوصول: نخليها شفافة للمس لحظة باش نشوفوا الأيقونة
-            getWindow().addFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE);
-            h.postDelayed(() -> {
-                Rect f2 = findIconNow(getWindowManager().getCurrentWindowMetrics().getBounds());
-                getWindow().clearFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE);
-                relocate(f2, attempt);
-            }, 120);
+            if (found == null && !Prefs.of(this).getBoolean("dbgNoFind", false)) {
+                Rect c = Acc.cachedIconRect();
+                if (c != null && screen.contains(c)) found = c;
+            }
+            if (found == null) found = findIconNow(screen);
+            relocate(found, attempt);
         }, 200L + attempt * 150L);
     }
 
