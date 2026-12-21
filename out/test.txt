@@ -1,22 +1,9 @@
 
-ly.emad.nasikh.FillTest:
-Error in flow(ly.emad.nasikh.FillTest):
-java.lang.AssertionError: المرحلة والعدّاد ظاهرين
-	at org.junit.Assert.fail(Assert.java:89)
-	at org.junit.Assert.assertTrue(Assert.java:42)
-	at ly.emad.nasikh.FillTest.flow(FillTest.kt:122)
-..
+ly.emad.nasikh.FillTest:...
 ly.emad.nasikh.FlowTest:.
 
-Time: 274.905
-There was 1 failure:
-1) flow(ly.emad.nasikh.FillTest)
-java.lang.AssertionError: المرحلة والعدّاد ظاهرين
-	at org.junit.Assert.fail(Assert.java:89)
-	at org.junit.Assert.assertTrue(Assert.java:42)
-	at ly.emad.nasikh.FillTest.flow(FillTest.kt:122)
+Time: 328.941
 
-FAILURES!!!
-Tests run: 4,  Failures: 1
+OK (4 tests)
 
 
