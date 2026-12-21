@@ -39,10 +39,12 @@ public class Acc extends AccessibilityService {
     /** آخر ضغطة على أيقونة «أمر» في الشاشة الرئيسية: مكانها بالضبط، قبل ما تظهر نافذتنا. */
     static volatile android.graphics.Rect lastIconClick;
     static volatile long lastIconClickAt;
+    static volatile String lastClickDebug;
 
     @Override public void onAccessibilityEvent(AccessibilityEvent event) {
         if (event == null || event.getEventType() != AccessibilityEvent.TYPE_VIEW_CLICKED) return;
         CharSequence pkg = event.getPackageName();
+        lastClickDebug = pkg + " «" + event.getText() + "|" + event.getContentDescription() + "» @" + SystemClock.uptimeMillis();
         if (pkg == null || !pkg.toString().equals(homePackage())) return;
         StringBuilder t = new StringBuilder();
         for (CharSequence x : event.getText()) t.append(x).append(' ');

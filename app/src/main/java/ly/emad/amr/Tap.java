@@ -222,7 +222,21 @@ public class Tap extends Activity {
             // حدث الضغطة على الأيقونة ممكن يوصل بعد ما تنفتح نافذتنا بشوية
             Rect found = Prefs.of(this).getBoolean("dbgNoFind", false) ? null : Acc.recentIconClick();
             if (found != null && !screen.contains(found)) found = null;
-            if (found == null) found = findIconNow(screen);
+            if (attempt == 1) tr("آخر ضغطة شافتها الخدمة: " + Acc.lastClickDebug + " (الآن " + SystemClock.uptimeMillis() + ")");
+            if (found != null || Acc.me == null || Prefs.of(this).getBoolean("dbgNoFind", false)) { relocate(found, attempt); return; }
+            // نافذتنا تغطي الشاشة وتخبي الشاشة الرئيسية على خدمة إمكانية الوصول: نخليها شفافة للمس لحظة باش نشوفوا الأيقونة
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE);
+            h.postDelayed(() -> {
+                Rect f2 = findIconNow(getWindowManager().getCurrentWindowMetrics().getBounds());
+                getWindow().clearFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE);
+                relocate(f2, attempt);
+            }, 120);
+        }, 200L + attempt * 150L);
+    }
+
+    private void relocate(Rect found, int attempt) {
+        if (isFinishing() || !fallback) return;
+        {
             if (found == null) { retryFind(attempt + 1); return; }
             tr("لقيت الأيقونة في المحاولة " + attempt);
             place(null, found);
@@ -230,7 +244,7 @@ public class Tap extends Activity {
             FrameLayout.LayoutParams bl = (FrameLayout.LayoutParams) bubble.getLayoutParams();
             bl.gravity = (bubbleBelow ? Gravity.BOTTOM : Gravity.TOP) | Gravity.CENTER_HORIZONTAL;
             bubble.setLayoutParams(bl);
-        }, 200L + attempt * 150L);
+        }
     }
 
     private boolean bubbleBelow = true;

@@ -130,7 +130,8 @@ public class DeviceTest {
         i.setSourceBounds(icon);
         ctx.startActivity(i);
         assertTrue("النافذة ما ظهرتش", waitFor(() -> Tap.live != null && Tap.live.placedBy != null && Tap.live.phase() == Tap.Phase.LISTEN
-                && Tap.live.getWindow().getDecorView().isAttachedToWindow() && Tap.live.getWindow().getDecorView().isShown(), 12000));
+                && Tap.live.getWindow().peekDecorView() != null && Tap.live.getWindow().peekDecorView().isAttachedToWindow()
+                && Tap.live.getWindow().peekDecorView().isShown(), 12000));
         SystemClock.sleep(300);
         return Tap.live;
     }
