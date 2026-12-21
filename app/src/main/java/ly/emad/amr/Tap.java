@@ -55,6 +55,9 @@ public class Tap extends Activity {
     private int langIdx, quietErrors, errorCount, engineIdx, clientErrors;
     private List<String> engines = new ArrayList<>();
     private boolean anyPartial;
+    /** بعد الضغطة الثانية: نستنو المحرك يكمّل الجملة (آخر كلمة) بدل ما نقطعوه. */
+    private boolean awaitingFinal;
+    private final Runnable finalTimeout = () -> { if (awaitingFinal) { tr("المحرك ما رجّعش الجملة في وقتها — نعتمد اللي عندنا"); finishAwait(); } };
     private float maxRms = -10f;
     private String lastPartialLogged = "";
     /** أحسن كلام جزئي في الجملة الحالية: بعض المحركات تطلع الكلام وانت تحكي وترجع النتيجة النهائية فاضية. */
@@ -118,7 +121,7 @@ public class Tap extends Activity {
         heard.setLength(0); partial = ""; queue.clear(); qi = 0; results.clear(); anyFail = false;
         once = false; onceCb = null; job = null; confirmTries = 0; googleOpen = false;
         langIdx = 0; quietErrors = 0; errorCount = 0; maxRms = -10f; lastPartialLogged = ""; bestPartial = "";
-        engineIdx = 0; clientErrors = 0; anyPartial = false;
+        engineIdx = 0; clientErrors = 0; anyPartial = false; awaitingFinal = false;
         engines = enginesOverride != null ? new ArrayList<>(enginesOverride) : Ears.chain(this);
         tr("المحركات: " + engines.size());
         if (sr != null) { try { sr.destroy(); } catch (RuntimeException ignored) { } sr = null; }
@@ -406,6 +409,32 @@ public class Tap extends Activity {
         h.removeCallbacks(outsideCancel);
         switch (phase) {
             case LISTEN: {
+                if (awaitingFinal) return;
+                String soFar = (heard + " " + (partial.isEmpty() ? bestPartial : partial)).trim();
+                if ((sr != null || noEngine) && !fakeMic && (!soFar.isEmpty() || maxRms > 5f)) {
+                    // نطلبوا من المحرك يقفل الجملة ويرجّعها كاملة (ما نقطعوش آخر كلمة)
+                    awaitingFinal = true;
+                    lastVoice = SystemClock.uptimeMillis();
+                    tr("الضغطة الثانية — نستنو المحرك يكمّل الجملة");
+                    show(soFar.isEmpty() ? "لحظة…" : soFar);
+                    if (sr != null) try { sr.stopListening(); } catch (RuntimeException ignored) { }
+                    h.postDelayed(finalTimeout, soFar.isEmpty() ? 2500 : 1300);
+                    return;
+                }
+                finishAwait();
+                return;
+            }
+            default:
+                iconTappedRest();
+        }
+    }
+
+    /** الجملة كاملة جاهزة (أو خلصت المهلة): نفهموا وننفّذوا. */
+    private void finishAwait() {
+        awaitingFinal = false;
+        h.removeCallbacks(finalTimeout);
+        {
+            {
                 String said = (heard + " " + (partial.isEmpty() ? bestPartial : partial)).trim();
                 stopMic();
                 tr("أعلى مستوى صوت: " + Math.round(maxRms));
@@ -421,8 +450,12 @@ public class Tap extends Activity {
                     return;
                 }
                 process(said);
-                return;
             }
+        }
+    }
+
+    private void iconTappedRest() {
+        switch (phase) {
             case ASK: {
                 String said = (partial.isEmpty() ? bestPartial : partial).trim();
                 if (!said.isEmpty() && onceCb != null) { OnceAnswer cb = onceCb; onceCb = null; stopMic(); cb.heard(said); }
@@ -543,9 +576,11 @@ public class Tap extends Activity {
                 heard.append(heard.length() > 0 ? " " : "").append(got);
                 lastVoice = SystemClock.uptimeMillis();
                 show(heard.toString());
+                if (awaitingFinal) { finishAwait(); return; }
                 if (phase == Phase.LISTEN) h.postDelayed(Tap.this::listen, 60);
                 return;
             }
+            if (awaitingFinal) { tr("المحرك قفل الجملة (" + errName(error) + ")"); finishAwait(); return; }
             if (error != SpeechRecognizer.ERROR_NO_MATCH && error != SpeechRecognizer.ERROR_SPEECH_TIMEOUT) tr("خطأ التعرّف " + error + " (" + errName(error) + ")");
             else {
                 quietErrors++;
@@ -605,6 +640,7 @@ public class Tap extends Activity {
                 lastVoice = SystemClock.uptimeMillis();
                 show(heard.toString());
             }
+            if (awaitingFinal) { tr("المحرك رجّع الجملة كاملة"); finishAwait(); return; }
             if (phase == Phase.LISTEN) h.postDelayed(Tap.this::listen, 60);
         }
 

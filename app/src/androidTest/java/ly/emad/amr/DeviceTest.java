@@ -834,6 +834,54 @@ public class DeviceTest {
         waitFor(() -> !inCall(), 8000);
     }
 
+    /** الضغطة الثانية بسرعة بعد آخر كلمة: نستنو المحرك يكمّل الجملة، وما نفتحوش الإعدادات لو فيه صوت. */
+    @Test public void t29_secondTapWaitsForLastWord() {
+        Tap.fakeMic = false;
+        Tap.noEngine = true;
+        try {
+            Rect ic = icon(0.4f, 0.6f);
+            // 1) الجزئي «الساعة» فقط وقت الضغطة، والمحرك يرجّع «الساعة كم» بعدها
+            Tap t = launchAt(ic);
+            android.speech.RecognitionListener l = t.listenerForTest();
+            ins.runOnMainSync(() -> { l.onRmsChanged(9f); l.onPartialResults(results("الساعة")); });
+            tapScreen(ic.centerX(), ic.centerY());
+            SystemClock.sleep(300);
+            assertNotNull("انقفل قبل ما يكمّل الجملة", Tap.live);
+            ins.runOnMainSync(() -> l.onResults(results("الساعة كم")));
+            finished(10000);
+            assertTrue(Tap.lastResult + "\n" + Tap.lastTrail, Tap.lastOk);
+            assertTrue(Tap.lastTrail, Tap.lastTrail.contains("الكلام كامل: «الساعة كم»"));
+            // 2) ما طلعش جزئي بعد لكن فيه صوت: ما يفتحش الإعدادات، يستنى الجملة
+            t = launchAt(ic);
+            android.speech.RecognitionListener l2 = t.listenerForTest();
+            ins.runOnMainSync(() -> l2.onRmsChanged(9f));
+            tapScreen(ic.centerX(), ic.centerY());
+            SystemClock.sleep(300);
+            ins.runOnMainSync(() -> l2.onResults(results("الساعة كم")));
+            finished(10000);
+            assertTrue(Tap.lastResult + "\n" + Tap.lastTrail, Tap.lastOk);
+            assertTrue(Tap.lastResult, Tap.lastResult.startsWith("الساعة"));
+            // 3) المحرك ما رجّعش شي: بعد المهلة نعتمد الجزئي
+            t = launchAt(ic);
+            android.speech.RecognitionListener l3 = t.listenerForTest();
+            ins.runOnMainSync(() -> { l3.onRmsChanged(9f); l3.onPartialResults(results("الساعة كم")); });
+            tapScreen(ic.centerX(), ic.centerY());
+            finished(10000);
+            assertTrue(Tap.lastResult + "\n" + Tap.lastTrail, Tap.lastOk);
+            assertTrue(Tap.lastTrail, Tap.lastTrail.contains("نعتمد اللي عندنا"));
+            // 4) ما فيش صوت ولا كلام: الضغطتين = الإعدادات (زي قبل)
+            t = launchAt(ic);
+            tapScreen(ic.centerX(), ic.centerY());
+            finished(6000);
+            assertEquals("الإعدادات", Tap.lastResult);
+            Setup st = null;
+            if (waitFor(() -> findSetup() != null, 4000)) { st = findSetup(); Setup f = st; ins.runOnMainSync(f::finish); }
+        } finally {
+            Tap.fakeMic = true;
+            Tap.noEngine = false;
+        }
+    }
+
     static Setup findSetup() {
         AtomicReference<Setup> s = new AtomicReference<>();
         ins.runOnMainSync(() -> {
