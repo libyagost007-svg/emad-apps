@@ -12,9 +12,19 @@ fold wood=0.0
 fold ink=0.028910598
 pen before=0.097990505 after=0.0 strokes=1
 card 1626x2300
-order before=[fe91d442-241, 0ef7f705-9e8] after=[0ef7f705-9e8, fe91d442-241]
-java.lang.NullPointerException: Attempt to invoke virtual method 'void androidx.test.uiautomator.UiObject2.click()' on a null object reference
-	at ly.emad.nasikh.FlowTest.flow(FlowTest.kt:137)
+order before=[964074bb-221, 181492cc-dd6] after=[181492cc-dd6, 964074bb-221]
+undo text w=70 need=70.0
+plain 1500x2000 failed=false
+plain 1500x2000 failed=false
+pdf page0 600x800 dark=2722
+gallery images=2
+pdf text chars=1580 has=true
+image text chars=747
+java.lang.AssertionError
+	at org.junit.Assert.fail(Assert.java:87)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at org.junit.Assert.assertTrue(Assert.java:53)
+	at ly.emad.nasikh.FlowTest.flow(FlowTest.kt:175)
 	at java.lang.reflect.Method.invoke(Native Method)
 	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
 	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
