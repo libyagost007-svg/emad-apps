@@ -142,7 +142,7 @@ public class DeviceTest {
     }
 
     static void finished(long ms) {
-        assertTrue("الأمر ما كملش: " + Tap.lastResult, waitFor(() -> Tap.live == null && Tap.lastResult != null, ms));
+        assertTrue("الأمر ما كملش: " + Tap.lastResult + "\n" + Tap.lastTrail, waitFor(() -> Tap.live == null && Tap.lastResult != null, ms));
     }
 
     static void tapScreen(float x, float y) {
