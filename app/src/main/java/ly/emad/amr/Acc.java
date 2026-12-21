@@ -159,7 +159,10 @@ public class Acc extends AccessibilityService {
     void pressSend(String pkg, long timeoutMs, Done cb) {
         long end = SystemClock.uptimeMillis() + timeoutMs;
         Runnable[] step = new Runnable[1];
+        boolean[] chooserDone = {false};
         step[0] = () -> {
+            // واتساب مزدوج (Dual Messenger): سامسونج تسأل «أي واتساب؟» — ناخذو الأول (الأساسي)
+            if (!chooserDone[0] && pickWhatsAppChooser()) { chooserDone[0] = true; h.postDelayed(step[0], 600); return; }
             AccessibilityNodeInfo send = findSend(pkg);
             if (send != null && entryHasText(pkg)) {
                 boolean ok = click(send);
@@ -182,6 +185,28 @@ public class Acc extends AccessibilityService {
             h.postDelayed(step[0], 220);
         };
         h.postDelayed(step[0], 350);
+    }
+
+    /** نافذة اختيار التطبيق (واتساب مزدوج): نضغطوا أول «واتساب». */
+    private boolean pickWhatsAppChooser() {
+        try {
+            for (AccessibilityWindowInfo w : getWindows()) {
+                AccessibilityNodeInfo r = w.getRoot();
+                if (r == null || r.getPackageName() == null) continue;
+                String p = r.getPackageName().toString();
+                if (!(p.equals("android") || p.contains("intentresolver") || p.contains("resolver") || p.equals("com.android.systemui"))) continue;
+                List<AccessibilityNodeInfo> l = new ArrayList<>();
+                walk(r, l, 0);
+                boolean isChooser = false;
+                for (AccessibilityNodeInfo n : l) { String t = Cmd.norm(label(n)); if (t.contains("فتح باستخدام") || t.contains("open with") || t.contains("اختر") || t.contains("choose")) isChooser = true; }
+                if (!isChooser) continue;
+                for (AccessibilityNodeInfo n : l) {
+                    String t = Cmd.norm(label(n));
+                    if ((t.contains("whatsapp") || t.contains("واتساب")) && n.isVisibleToUser()) { if (click(n)) return true; }
+                }
+            }
+        } catch (RuntimeException ignored) { }
+        return false;
     }
 
     private AccessibilityNodeInfo findSend(String pkg) {

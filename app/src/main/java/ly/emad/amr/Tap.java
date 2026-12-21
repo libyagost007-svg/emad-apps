@@ -119,7 +119,7 @@ public class Tap extends Activity {
         tr("بداية · مكان من الشاشة الرئيسية: " + (in.getSourceBounds() == null ? "لا" : in.getSourceBounds().toShortString())
                 + " · إمكانية الوصول: " + (Acc.me != null ? "شغالة" : "مطفية"));
         heard.setLength(0); partial = ""; queue.clear(); qi = 0; results.clear(); anyFail = false;
-        once = false; onceCb = null; job = null; confirmTries = 0; googleOpen = false;
+        once = false; onceCb = null; job = null; confirmTries = 0; googleOpen = false; googleBroken = false; answerCb = null;
         langIdx = 0; quietErrors = 0; errorCount = 0; maxRms = -10f; lastPartialLogged = ""; bestPartial = "";
         engineIdx = 0; clientErrors = 0; anyPartial = false; awaitingFinal = false;
         engines = enginesOverride != null ? new ArrayList<>(enginesOverride) : Ears.chain(this);
@@ -155,29 +155,68 @@ public class Tap extends Activity {
     private boolean googleOpen;
     private long googleAt;
 
-    private void googleDialog() {
-        phase = Phase.LISTEN;
+    private OnceAnswer answerCb;
+    private Phase answerPhase;
+    /** نافذة قوقل ما اشتغلتش في الضغطة هذي: باقي الأسئلة بالطريقة الصامتة. */
+    private boolean googleBroken;
+
+    private boolean googleMode() { return "google".equals(Prefs.of(this).getString("listenMode", "silent")); }
+
+    private boolean openGoogle(int req, String prompt) {
         googleOpen = true;
         googleAt = SystemClock.uptimeMillis();
         lastVoice = SystemClock.uptimeMillis();
-        orb.setState(Orb.State.LISTEN);
-        tr("نافذة قوقل للكلام");
         Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
                 .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                 .putExtra(RecognizerIntent.EXTRA_LANGUAGE, Prefs.lang(this))
-                .putExtra(RecognizerIntent.EXTRA_PROMPT, "قول أمرك…");
+                .putExtra(RecognizerIntent.EXTRA_PROMPT, prompt);
         if (googleOverride != null) i.setComponent(googleOverride);
-        try { startActivityForResult(i, 77); }
+        try { startActivityForResult(i, req); return true; }
         catch (RuntimeException e) {
-            // ما فيش نافذة قوقل في الجهاز: نكملوا بالطريقة الصامتة بدون ما نوقفوك
             googleOpen = false;
-            tr("نافذة قوقل مش موجودة — نسمع بالطريقة الصامتة");
-            startListening();
+            googleBroken = true;
+            tr("نافذة قوقل مش موجودة — نكمّلوا بالطريقة الصامتة");
+            if (req == 79) askSilently(); else startListening();
+            return false;
         }
+    }
+
+    /** نفس السؤال بالميكروفون الصامت (لو نافذة قوقل ما اشتغلتش). */
+    private void askSilently() {
+        OnceAnswer cb = answerCb; answerCb = null;
+        if (cb == null) return;
+        phase = answerPhase;
+        once = true;
+        partial = ""; bestPartial = "";
+        onceCb = cb;
+        onceDeadline = SystemClock.uptimeMillis() + Prefs.confirmWait(this) * 1000L;
+        listen();
+    }
+
+    private void googleDialog() {
+        phase = Phase.LISTEN;
+        orb.setState(Orb.State.LISTEN);
+        tr("نافذة قوقل للكلام");
+        openGoogle(77, "قول أمرك…");
     }
 
     @Override protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
+        if (req == 79) {
+            googleOpen = false;
+            java.util.ArrayList<String> l = data == null ? null : data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+            String ans = l != null && !l.isEmpty() ? l.get(0) : null;
+            tr("جواب بنافذة قوقل: " + (ans == null ? "ما فيش" : "«" + ans + "»"));
+            if ((ans == null || ans.trim().isEmpty()) && SystemClock.uptimeMillis() - googleAt < 1500 && googleOverride == null) {
+                googleBroken = true;
+                tr("نافذة قوقل قفلت فوراً — الجواب بالطريقة الصامتة");
+                askSilently();
+                return;
+            }
+            OnceAnswer cb = answerCb; answerCb = null;
+            if (cb != null && !isFinishing()) cb.heard(ans == null || ans.trim().isEmpty() ? null : ans.trim());
+            return;
+        }
         if (req != 77) return;
         googleOpen = false;
         java.util.ArrayList<String> l = data == null ? null : data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
@@ -187,6 +226,7 @@ public class Tap extends Activity {
             if (SystemClock.uptimeMillis() - googleAt < 1500 && googleOverride == null) {
                 // النافذة قفلت فوراً (عطل فيها): نكملوا بالطريقة الصامتة
                 tr("نافذة قوقل قفلت فوراً — نسمع بالطريقة الصامتة");
+                googleBroken = true;
                 startListening();
                 return;
             }
@@ -497,7 +537,12 @@ public class Tap extends Activity {
             }
             if (micTest && phase == Phase.LISTEN && now - t0 > 9000) { iconTapped(); return; }
             if (once && onceCb != null && now > onceDeadline) {
-                OnceAnswer cb = onceCb; onceCb = null; stopMic(); cb.heard(null);
+                // المهلة خلصت: لو المحرك طلّع كلام جزئي نعتمده بدل «ما جاوبتش»
+                String got = (partial.isEmpty() ? bestPartial : partial).trim();
+                OnceAnswer cb = onceCb; onceCb = null; stopMic();
+                if (!got.isEmpty()) tr("خلصت مهلة الجواب — نعتمد الكلام الجزئي: «" + got + "»");
+                partial = ""; bestPartial = "";
+                cb.heard(got.isEmpty() ? null : got);
             }
             h.postDelayed(this, 400);
         }
@@ -703,8 +748,17 @@ public class Tap extends Activity {
         orb.setState(look);
         stopMic();
         show(question);
+        partial = ""; bestPartial = "";
+        tr("سؤال: " + question);
         Speaker.say(this, question, () -> {
             if (isFinishing() || phase != ph) return;
+            if (googleMode() && !googleBroken) {
+                // في طريقة «نافذة قوقل» الجواب كمان بنافذة قوقل (نفس الطريقة اللي اشتغلت عندك)
+                answerCb = cb;
+                answerPhase = ph;
+                openGoogle(79, question);
+                return;
+            }
             once = true;
             partial = "";
             onceCb = cb;

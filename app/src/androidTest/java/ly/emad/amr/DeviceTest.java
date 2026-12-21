@@ -943,6 +943,79 @@ public class DeviceTest {
         }
     }
 
+    /**
+     * الطريقة اللي يستعملها عماد («نافذة قوقل») من أول لآخر: الأمر، سؤال «شن نقوله؟»، والتأكيد «نرسل ولا لا؟»
+     * كلهم بنافذة قوقل، والرسالة تنبعت فعلاً.
+     */
+    @Test public void t31_googleModeFullFlowWithQuestions() throws Exception {
+        assertTrue(waitFor(() -> Acc.me != null, 15000));
+        Prefs.of(ctx).edit().putString("listenMode", "google").apply();
+        Tap.googleOverride = new android.content.ComponentName(PKG, PKG + ".FakeGoogle");
+        Runner.waPackageOverride = PKG;
+        Runner.waIntentOverride = new Intent().setClassName(PKG, PKG + ".FakeChat");
+        FakeChat.sent = null;
+        try {
+            if (People.find(ctx, "وليد صميدة") == null) addContact("وليد صميدة", "0915556677");
+            FakeGoogle.answers.clear();
+            FakeGoogle.answers.add("افتح وتساب وابعت رساله لوليد صميده");
+            FakeGoogle.answers.add("انا في الطريق");
+            FakeGoogle.answers.add("ارسل");
+            FakeGoogle.opened = 0;
+            Rect ic = icon(0.4f, 0.6f);
+            Intent i = new Intent(ctx, Tap.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            i.setSourceBounds(ic);
+            ctx.startActivity(i);
+            assertTrue(waitFor(() -> Tap.live != null, 6000));
+            finished(60000);
+            assertTrue(Tap.lastResult + "\n" + Tap.lastTrail, Tap.lastOk);
+            assertEquals("انا في الطريق", FakeChat.sent);
+            assertEquals("نافذة قوقل انفتحت للأمر والسؤال والتأكيد\n" + Tap.lastTrail, 3, FakeGoogle.opened);
+            // «لا» في التأكيد: ما ينبعتش
+            FakeChat.sent = null;
+            FakeGoogle.answers.clear();
+            FakeGoogle.answers.add("ابعت لوليد صميده جاي");
+            FakeGoogle.answers.add("لا");
+            ctx.startActivity(i);
+            assertTrue(waitFor(() -> Tap.live != null, 6000));
+            finished(40000);
+            assertFalse(Tap.lastOk);
+            assertNull(FakeChat.sent);
+            // مكالمة لاسم مش أكيد: يسأل بنافذة قوقل، و«اتصل» = موافقة
+            FakeGoogle.answers.clear();
+            FakeGoogle.answers.add("اتصل بعبد الحميد");
+            FakeGoogle.answers.add("لا");
+            ctx.startActivity(i);
+            assertTrue(waitFor(() -> Tap.live != null, 6000));
+            finished(40000);
+            assertFalse(Tap.lastResult, Tap.lastOk);
+            assertFalse(inCall());
+        } finally {
+            Tap.googleOverride = null;
+            Runner.waPackageOverride = null;
+            Runner.waIntentOverride = null;
+            FakeGoogle.answers.clear();
+        }
+    }
+
+    /** المحرك الصامت: المهلة خلصت والكلام جزئي بس → نعتمده بدل «ما جاوبتش». */
+    @Test public void t32_answerTimeoutUsesPartial() {
+        Tap.fakeMic = false;
+        Tap.noEngine = true;
+        Prefs.of(ctx).edit().putInt(Prefs.CONFIRM_WAIT, 5).apply();
+        try {
+            typed("ابعت مسج ل 15555215554 تجربة مهلة");
+            assertTrue(waitFor(() -> Tap.live != null && Tap.live.phase() == Tap.Phase.CONFIRM && Tap.lastTrail != null && Tap.lastTrail.contains("سؤال"), 15000));
+            SystemClock.sleep(2500);
+            android.speech.RecognitionListener l = Tap.live.listenerForTest();
+            ins.runOnMainSync(() -> l.onPartialResults(results("ارسل")));
+            finished(40000);
+            assertTrue(Tap.lastResult + "\n" + Tap.lastTrail, Tap.lastOk);
+        } finally {
+            Tap.fakeMic = true;
+            Tap.noEngine = false;
+        }
+    }
+
     static Setup findSetup() {
         AtomicReference<Setup> s = new AtomicReference<>();
         ins.runOnMainSync(() -> {
