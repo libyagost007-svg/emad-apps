@@ -76,6 +76,29 @@ class FillTest {
         assertEquals("Gemini مش متاح من منطقتك", FillAi.why(400, """{"error":{"code":400,"message":"User location is not supported for the API use.","status":"FAILED_PRECONDITION"}}"""))
     }
 
+    /** الشبكة: النموذج الأول مش موجود، والثاني يرفض إطفاء التفكير، فيعاود بدونه وينجح. */
+    @Test fun network() {
+        val calls = mutableListOf<String>()
+        fun ok(t: String) = 200 to org.json.JSONObject().put("candidates", org.json.JSONArray().put(org.json.JSONObject().put("content", org.json.JSONObject().put("parts",
+            org.json.JSONArray().put(org.json.JSONObject().put("text", "نفكر…").put("thought", true)).put(org.json.JSONObject().put("text", t)))))).toString()
+        try {
+            FillAi.transport = { m, j -> calls.add(m + if (j.contains("thinkingConfig")) "+t" else ""); when {
+                m == FillAi.models[0] -> 404 to """{"error":{"code":404,"message":"models/x is not found","status":"NOT_FOUND"}}"""
+                j.contains("thinkingConfig") -> 400 to """{"error":{"code":400,"message":"Thinking budget is not supported for this model.","status":"INVALID_ARGUMENT"}}"""
+                else -> ok(reply)
+            } }
+            val r = kotlinx.coroutines.runBlocking { FillAi.ask("k", Pages("s", listOf(source()), null), Pages("f", listOf(form()), null)) }
+            assertEquals(listOf(FillAi.models[0] + "+t", FillAi.models[1] + "+t", FillAi.models[1]), calls); assertEquals(4, r.second.size); assertEquals("طلب خدمة مصرفية", r.first)
+            // اختبار المفتاح: رد سريع بالنموذج والوقت
+            calls.clear(); FillAi.transport = { m, _ -> calls.add(m); ok("OK") }
+            val p = kotlinx.coroutines.runBlocking { FillAi.ping("k") }; assertTrue(p, p.startsWith("المفتاح شغال") && p.contains(FillAi.models[0]))
+            // حد الاستخدام: رسالة واضحة فيها الكود
+            FillAi.transport = { _, _ -> 429 to """{"error":{"code":429,"message":"Resource has been exhausted","status":"RESOURCE_EXHAUSTED"}}""" }
+            val e = runCatching { kotlinx.coroutines.runBlocking { FillAi.ping("k") } }.exceptionOrNull()?.message ?: ""
+            assertTrue(e, e.contains("حد الاستخدام") && e.contains("429"))
+        } finally { FillAi.transport = null }
+    }
+
     @Test fun flow() {
         androidx.test.uiautomator.Configurator.getInstance().waitForIdleTimeout = 0L
         FillPrefs.init(c); FillPrefs.key = "test-key"; FillPrefs.paid = false
@@ -87,6 +110,7 @@ class FillTest {
             ins.runOnMainSync { FillState.src = Pages("بيانات الزبون", listOf(source()), "الاسم الكامل: عماد سالم بكار\nالهاتف: 0912345678"); FillState.form = Pages("طلب خدمة", listOf(form()), null) }
             Thread.sleep(900); shot("pick_ready")
             tap("عبّي النموذج"); Thread.sleep(700); shot("asking")
+            assertTrue("المرحلة والعدّاد ظاهرين", dev.wait(Until.hasObject(By.textContains("ننتظروا رد Gemini")), 3000)); assertNotNull("زر الإلغاء", dev.findObject(By.text("إلغاء")))
             assertTrue("شاشة المراجعة", dev.wait(Until.hasObject(By.textContains("راجع قبل الكتابة")), 30000)); Thread.sleep(1200); shot("review")
             assertNotNull("تنبيه المطبوع ظاهر", dev.findObject(By.textContains("كتابة مطبوعة")))
             val before = Store.docs.size
@@ -99,7 +123,9 @@ class FillTest {
             assertTrue("الحبر الأزرق في النسخة المحفوظة ($k)", k > 80)
             // المفتاح في الإعدادات
             dev.pressBack(); Thread.sleep(1000); dev.wait(Until.findObject(By.desc("الإعدادات")), 8000)?.click(); Thread.sleep(1200)
-            assertTrue("قسم المفتاح", dev.wait(Until.hasObject(By.textContains("مفتاح Gemini")), 8000)); shot("settings")
+            assertTrue("قسم المفتاح", dev.wait(Until.hasObject(By.textContains("مفتاح Gemini")), 8000))
+            FillAi.transport = { _, _ -> 200 to """{"candidates":[{"content":{"parts":[{"text":"OK"}]}}]}""" }
+            tap("اختبار المفتاح"); assertTrue("نتيجة الاختبار", dev.wait(Until.hasObject(By.textContains("المفتاح شغال")), 8000)); shot("settings"); FillAi.transport = null
             ins.runOnMainSync { Store.delete(d) }
         } finally { FillAi.fake = null; FillPrefs.key = ""; FillState.reset(); ins.runOnMainSync { Nav.home() } }
     }

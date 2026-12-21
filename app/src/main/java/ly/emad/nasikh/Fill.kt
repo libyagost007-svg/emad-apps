@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.exifinterface.media.ExifInterface
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -102,7 +103,21 @@ class Pages(val name: String, val pics: List<Bitmap>, val text: String?)
 object FillAi {
     /** للاختبار: يرجّع رد Gemini بدل الإنترنت. */
     @Volatile var fake: ((Int, Int) -> String)? = null
-    private val models = listOf("gemini-flash-latest", "gemini-2.5-flash", "gemini-2.0-flash")
+    /** للاختبار: بدل الشبكة، يستقبل النموذج والطلب ويرجّع (الكود، الرد). */
+    @Volatile var transport: ((String, String) -> Pair<Int, String>)? = null
+    /** الأسرع أول: 2.5 Flash يقبل إطفاء التفكير كاملا، وهو اللي كان يطوّل. */
+    val models = listOf("gemini-2.5-flash", "gemini-flash-latest", "gemini-flash-lite-latest")
+
+    /** المرحلة الحالية، تعرضها الشاشة مع العدّاد. */
+    var stage by mutableStateOf("")
+    var sent by mutableFloatStateOf(0f)
+    var mb by mutableFloatStateOf(0f)
+    var since by mutableLongStateOf(0L)
+    @Volatile private var live: HttpURLConnection? = null
+    @Volatile private var cancelled = false
+    /** يقطع الطلب الجاري فورا. */
+    fun cancel() { cancelled = true; runCatching { live?.disconnect() } }
+    private fun at(s: String) { stage = s; since = System.currentTimeMillis() }
 
     private val prompt = """
 You fill in a scanned PAPER FORM using information from a SOURCE document. Both are mostly in Arabic (Libya), sometimes English.
@@ -130,41 +145,72 @@ Also return title: a short Arabic name for the form (for example "طلب فتح 
         return Base64.encodeToString(o.toByteArray(), Base64.NO_WRAP)
     }
 
-    /** يرسل المستندين ويرجّع اسم النموذج وخاناته. */
-    suspend fun ask(key: String, src: Pages, form: Pages): Pair<String, List<Field>> = withContext(Dispatchers.IO) {
-        fake?.let { return@withContext parse(it(src.pics.size, form.pics.size), form.pics.size) }
-        check(key.isNotBlank()) { "حط مفتاح Gemini في الإعدادات أول" }
-        val parts = JSONArray().put(JSONObject().put("text", prompt))
-        src.pics.forEachIndexed { i, b -> parts.put(JSONObject().put("text", "SOURCE page ${i + 1}")); parts.put(JSONObject().put("inlineData", JSONObject().put("mimeType", "image/jpeg").put("data", jpeg(b)))) }
-        form.pics.forEachIndexed { i, b -> parts.put(JSONObject().put("text", "FORM page ${i + 1}")); parts.put(JSONObject().put("inlineData", JSONObject().put("mimeType", "image/jpeg").put("data", jpeg(b)))) }
-        val body = JSONObject().put("contents", JSONArray().put(JSONObject().put("role", "user").put("parts", parts)))
-            .put("generationConfig", JSONObject().put("temperature", 0).put("responseMimeType", "application/json").put("responseSchema", schema)).toString().toByteArray()
+    private fun body(parts: JSONArray, json: Boolean, think: Boolean): String {
+        val g = JSONObject().put("temperature", 0)
+        if (json) g.put("responseMimeType", "application/json").put("responseSchema", schema)
+        if (think) g.put("thinkingConfig", JSONObject().put("thinkingBudget", 0))
+        return JSONObject().put("contents", JSONArray().put(JSONObject().put("role", "user").put("parts", parts))).put("generationConfig", g).toString()
+    }
+
+    /** يجرب النماذج بالترتيب، والتفكير مطفي. يرجّع (النموذج، نص الرد). */
+    private fun call(key: String, parts: JSONArray, json: Boolean, wait: Int): Pair<String, String> {
         var last: String? = null
         for (m in models) {
-            val r = post(m, key, body)
-            if (r.first == 404) { last = "النموذج $m مش متاح"; continue }
-            if (r.first != 200) error(why(r.first, r.second))
-            val o = JSONObject(r.second); val c = o.optJSONArray("candidates")?.optJSONObject(0) ?: error("Gemini ما رجّعش رد، عاود المحاولة")
-            val text = StringBuilder(); c.optJSONObject("content")?.optJSONArray("parts")?.let { a -> for (i in 0 until a.length()) { val p = a.getJSONObject(i); if (!p.optBoolean("thought")) text.append(p.optString("text")) } }
-            if (text.isBlank()) error(if (c.optString("finishReason") == "SAFETY") "Gemini رفض المستند" else "Gemini ما رجّعش رد، عاود المحاولة")
-            return@withContext parse(text.toString(), form.pics.size)
+            var think = true
+            while (true) {
+                val r = post(m, key, body(parts, json, think), wait)
+                // نموذج ما يقبلش إطفاء التفكير: نعاودوا بدون الإعداد
+                if (r.first == 400 && think && (r.second.contains("thinking", true) || r.second.contains("budget", true))) { think = false; continue }
+                if (r.first == 404) { last = "النموذج $m مش متاح"; break }
+                if (r.first != 200) error(why(r.first, r.second) + " (كود ${r.first}، $m)")
+                val o = JSONObject(r.second); val c = o.optJSONArray("candidates")?.optJSONObject(0) ?: error("Gemini ما رجّعش رد ($m)")
+                val text = StringBuilder(); c.optJSONObject("content")?.optJSONArray("parts")?.let { a -> for (i in 0 until a.length()) { val p = a.getJSONObject(i); if (!p.optBoolean("thought")) text.append(p.optString("text")) } }
+                if (text.isBlank()) error(if (c.optString("finishReason") == "SAFETY") "Gemini رفض المستند" else "Gemini رجّع رد فاضي ($m)")
+                return m to text.toString()
+            }
         }
         error(last ?: "ما قدرناش نوصلوا لـ Gemini")
     }
 
-    private fun post(model: String, key: String, body: ByteArray): Pair<Int, String> {
+    /** اختبار المفتاح: كلمة وحدة بلا صور، ويرجّع النتيجة والوقت. */
+    suspend fun ping(key: String): String = withContext(Dispatchers.IO) {
+        check(key.isNotBlank()) { "حط المفتاح أول" }
+        val t0 = System.currentTimeMillis()
+        val (m, _) = call(key, JSONArray().put(JSONObject().put("text", "Reply with the single word OK")), false, 30)
+        "المفتاح شغال، ردّ خلال " + String.format(java.util.Locale.US, "%.1f", (System.currentTimeMillis() - t0) / 1000f) + " ثانية ($m)"
+    }
+
+    /** يرسل المستندين ويرجّع اسم النموذج وخاناته. */
+    suspend fun ask(key: String, src: Pages, form: Pages): Pair<String, List<Field>> = withContext(Dispatchers.IO) {
+        fake?.let { at("ننتظروا رد Gemini"); return@withContext parse(it(src.pics.size, form.pics.size), form.pics.size) }
+        check(key.isNotBlank()) { "حط مفتاح Gemini في الإعدادات أول" }
+        val parts = JSONArray().put(JSONObject().put("text", prompt))
+        src.pics.forEachIndexed { i, b -> parts.put(JSONObject().put("text", "SOURCE page ${i + 1}")); parts.put(JSONObject().put("inlineData", JSONObject().put("mimeType", "image/jpeg").put("data", jpeg(b)))) }
+        form.pics.forEachIndexed { i, b -> parts.put(JSONObject().put("text", "FORM page ${i + 1}")); parts.put(JSONObject().put("inlineData", JSONObject().put("mimeType", "image/jpeg").put("data", jpeg(b)))) }
+        return@withContext parse(call(key, parts, true, 90).second, form.pics.size)
+    }
+
+    private fun post(model: String, key: String, json: String, wait: Int): Pair<Int, String> {
+        cancelled = false; sent = 0f; at("نتصلوا بـ Gemini")
+        transport?.let { return it(model, json) }
+        val body = json.toByteArray(); mb = body.size / 1048576f
         val c = try { (URL("https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent").openConnection() as HttpURLConnection) } catch (e: Exception) { error("ما فيش إنترنت") }
+        live = c
         try {
-            c.requestMethod = "POST"; c.connectTimeout = 20000; c.readTimeout = 150000; c.doOutput = true
+            c.requestMethod = "POST"; c.connectTimeout = 15000; c.readTimeout = wait * 1000; c.doOutput = true; c.setFixedLengthStreamingMode(body.size)
             c.setRequestProperty("Content-Type", "application/json; charset=utf-8"); c.setRequestProperty("x-goog-api-key", key)
-            c.outputStream.use { it.write(body) }
+            c.outputStream.use { o -> at("نرفعوا"); var i = 0; while (i < body.size) { val n = minOf(16384, body.size - i); o.write(body, i, n); i += n; sent = i.toFloat() / body.size } }
+            at("ننتظروا رد Gemini")
             val code = c.responseCode
             val text = (if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.use { it.readText() } ?: ""
             return code to text
-        } catch (e: java.net.UnknownHostException) { error("ما فيش إنترنت")
-        } catch (e: java.net.SocketTimeoutException) { error("Gemini طوّل في الرد، عاود المحاولة")
-        } catch (e: java.io.IOException) { error("انقطع الاتصال، عاود المحاولة")
-        } finally { c.disconnect() }
+        } catch (e: java.net.UnknownHostException) { error("ما فيش إنترنت، أو خوادم Google مش واصلة")
+        } catch (e: java.net.SocketTimeoutException) {
+            error(when { stage.startsWith("نتصلوا") -> "ما قدرناش نتصلوا بخوادم Google خلال 15 ثانية"; stage.startsWith("نرفعوا") -> "الرفع وقف عند ${(sent * 100).toInt()}%، الإنترنت ضعيف"; else -> "Gemini ما ردّش خلال $wait ثانية ($model)" })
+        } catch (e: java.io.IOException) {
+            if (cancelled) throw java.util.concurrent.CancellationException("انلغى")
+            error("انقطع الاتصال أثناء «${stage}» ($model)")
+        } finally { live = null; c.disconnect() }
     }
 
     /** رسالة مفهومة لكل خطأ من Gemini. */
@@ -331,6 +377,7 @@ object FillState {
     var title by mutableStateOf("")
     val fields = mutableStateListOf<Field>()
     var warn by mutableStateOf(false)
+    var job: kotlinx.coroutines.Job? = null
     fun reset() { src = null; form = null; step = Step.PICK; title = ""; fields.clear(); warn = false }
 }
 
@@ -349,7 +396,7 @@ object FillState {
     fun send() {
         val s = FillState.src ?: return; val f = FillState.form ?: return
         FillState.step = Step.ASKING
-        Engine.scope.launchSafe({ if (FillState.step == Step.ASKING) FillState.step = Step.PICK }) {
+        FillState.job = Engine.scope.launchSafe({ if (FillState.step == Step.ASKING) FillState.step = Step.PICK }) {
             val (t, fs) = FillAi.ask(FillPrefs.key, s, f)
             if (fs.isEmpty()) error("ما لقيناش خانات فارغة في النموذج")
             withContext(Dispatchers.Default) { FillInk.check(c, f.pics, fs) }
@@ -448,9 +495,20 @@ object FillState {
             if (i == 0) UiCanvas(Modifier.size(54.dp, 20.dp)) { drawLine(Beam.copy(alpha = .3f), Offset(0f, size.height / 2), Offset(size.width, size.height / 2), 2.dp.toPx()); drawCircle(Beam, 5.dp.toPx(), Offset(size.width * (1 - t), size.height / 2)) }
         }
     }
-    Text(if (checking) "نفحص المستند قبل الإرسال" else "Gemini يقرا ويطابق الخانات", Modifier.fillMaxWidth().padding(top = 28.dp), fontWeight = FontWeight.Bold, fontSize = 19.sp, textAlign = TextAlign.Center)
-    Text(if (checking) "نشوفوا لو فيه أرقام حسابات أو هويات" else "عادة ياخذ من 10 إلى 40 ثانية", Modifier.fillMaxWidth().padding(top = 6.dp), color = Mist, fontSize = 14.sp, textAlign = TextAlign.Center)
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(250); now = System.currentTimeMillis() } }
+    val st = FillAi.stage; val secs = ((now - FillAi.since) / 1000).coerceAtLeast(0)
+    val (head, sub) = when {
+        checking -> "نفحص المستند قبل الإرسال" to "نشوفوا لو فيه أرقام حسابات أو هويات"
+        st.startsWith("نرفعوا") -> "نرفعوا المستندين" to String.format(java.util.Locale.US, "%.1f م.ب · %d%%", FillAi.mb, (FillAi.sent * 100).toInt())
+        st.startsWith("ننتظروا") -> "ننتظروا رد Gemini" to "$secs ثانية · عادة أقل من 30"
+        else -> "نتصلوا بـ Gemini" to "$secs ثانية"
+    }
+    Text(head, Modifier.fillMaxWidth().padding(top = 28.dp), fontWeight = FontWeight.Bold, fontSize = 19.sp, textAlign = TextAlign.Center)
+    Text(sub, Modifier.fillMaxWidth().padding(top = 6.dp), color = Mist, fontSize = 15.sp, textAlign = TextAlign.Center)
+    if (!checking && st.startsWith("نرفعوا")) Box(Modifier.padding(top = 14.dp, start = 40.dp, end = 40.dp).fillMaxWidth().height(6.dp).clip(CircleShape).background(Raised)) { Box(Modifier.fillMaxWidth(FillAi.sent.coerceIn(0f, 1f)).fillMaxHeight().clip(CircleShape).background(Beam)) }
     Spacer(Modifier.weight(1.3f))
+    if (!checking) WideButton("إلغاء", Icons.Rounded.Close, Modifier.fillMaxWidth().padding(bottom = 16.dp), primary = false) { FillAi.cancel(); FillState.job?.cancel(); FillState.step = Step.PICK }
 }
 
 @Composable private fun ColumnScope.ReviewPart() {
@@ -562,6 +620,12 @@ object FillState {
             }
             Icon(if (show) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility, if (show) "إخفاء" else "إظهار", Modifier.size(22.dp).press { show = !show }, tint = Mist)
         }
+        var test by remember { mutableStateOf<Pair<String, Boolean>?>(null) }; var testing by remember { mutableStateOf(false) }
+        WideButton(if (testing) "نجربوا المفتاح…" else "اختبار المفتاح", Icons.Rounded.NetworkCheck, Modifier.padding(top = 10.dp).fillMaxWidth(), primary = false, enabled = k.isNotBlank(), busy = testing) {
+            testing = true; test = null
+            Engine.scope.launch { test = try { FillAi.ping(FillPrefs.key) to true } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Throwable) { (e.message ?: "فشل الاختبار") to false } finally { testing = false } }
+        }
+        test?.let { (t, ok) -> Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) { Icon(if (ok) Icons.Rounded.CheckCircle else Icons.Rounded.ErrorOutline, null, Modifier.size(18.dp), tint = if (ok) Beam else Alarm); Spacer(Modifier.width(8.dp)); Text(t, color = if (ok) Beam else Alarm, fontSize = 14.sp, lineHeight = 20.sp) } }
         Row(Modifier.padding(top = 8.dp).fillMaxWidth().heightIn(min = 64.dp).press { FillPrefs.paid = !FillPrefs.paid }, verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("المفتاح عليه فوترة", fontWeight = FontWeight.Bold, fontSize = 15.sp)
