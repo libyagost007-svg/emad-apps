@@ -12,7 +12,7 @@ fold wood=0.0
 fold ink=0.028910598
 pen before=0.097990505 after=0.0 strokes=1
 card 1626x2300
-order before=[069dd196-78d, 2eb98ff0-d3a] after=[2eb98ff0-d3a, 069dd196-78d]
+order before=[9d81d836-28c, 7eea3d4c-547] after=[7eea3d4c-547, 9d81d836-28c]
 undo text w=70 need=70.0
 plain 1500x2000 failed=false
 plain 1500x2000 failed=false
