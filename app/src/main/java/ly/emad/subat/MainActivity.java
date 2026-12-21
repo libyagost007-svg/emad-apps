@@ -48,6 +48,9 @@ public class MainActivity extends Activity {
     private LinearLayout setupCard;
     private TextView diag, status, statFrozen, statUsage, statUsageSub, mainBtn, modeFreeze, modeSleep, note, listTitle, selAll;
     private Adapter adapter;
+    /** 0 الساكنة · 1 النشطة · 2 الأكثر استنزافًا */
+    private int listTab = 1;
+    private final TextView[] tabViews = new TextView[3];
     private Set<String> neverSet = new HashSet<>();
 
     private final Shizuku.OnBinderReceivedListener onBinder = () -> ui.post(this::refresh);
@@ -163,19 +166,23 @@ public class MainActivity extends Activity {
         mainBtn = Ui.text(this, "", 17, Ui.bold, Ui.INK);
         mainBtn.setGravity(Gravity.CENTER);
         mainBtn.setBackground(Ui.grad(this, Ui.GOLD1, Ui.GOLD2, 18, GradientDrawable.Orientation.TL_BR));
-        mainBtn.setOnClickListener(v -> act(new ArrayList<>(Engine.selected(this)), true));
+        mainBtn.setOnClickListener(v -> bulk());
         root.addView(mainBtn, lp(-1, dp(56), 16));
 
-        TextView wakeAll = Ui.text(this, "إيقاظ كل التطبيقات المجمّدة والنائمة", 14.5f, Ui.med, Ui.GOLD1);
-        wakeAll.setGravity(Gravity.CENTER);
-        wakeAll.setBackground(Ui.round(this, Ui.NAVY, Ui.GOLD3, 1, 18));
-        wakeAll.setOnClickListener(v -> {
-            List<String> p = new ArrayList<>();
-            for (Engine.App a : all) if (a.frozen || a.slept) p.add(a.pkg);
-            if (p.isEmpty()) toast("لا يوجد تطبيق مجمّد أو نائم");
-            else act(p, false);
-        });
-        root.addView(wakeAll, lp(-1, dp(48), 10));
+        // تبويبات: الساكنة · النشطة · الأكثر استنزافًا
+        LinearLayout tb = new LinearLayout(this);
+        tb.setPadding(dp(4), dp(4), dp(4), dp(4));
+        tb.setBackground(Ui.round(this, Ui.NAVY, Ui.LINE, 1, 18));
+        for (int i = 0; i < 3; i++) {
+            final int k = i;
+            TextView t = Ui.text(this, "", 13.5f, Ui.bold, Ui.MUTED);
+            t.setGravity(Gravity.CENTER);
+            t.setLineSpacing(0, 1.05f);
+            t.setOnClickListener(v -> { listTab = k; Ui.buzz(this, false); filter(); });
+            tabViews[i] = t;
+            tb.addView(t, new LinearLayout.LayoutParams(0, dp(54), 1));
+        }
+        root.addView(tb, lp(-1, -2, 18));
 
         EditText search = new EditText(this);
         search.setHint("ابحث عن تطبيق");
@@ -191,7 +198,7 @@ public class MainActivity extends Activity {
             public void onTextChanged(CharSequence s, int a, int b2, int c) { }
             public void afterTextChanged(Editable e) { query = e.toString().trim().toLowerCase(Locale.ROOT); filter(); }
         });
-        root.addView(search, lp(-1, dp(48), 22));
+        root.addView(search, lp(-1, dp(48), 12));
 
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -265,7 +272,7 @@ public class MainActivity extends Activity {
         pb.setMarginStart(dp(10));
         r.addView(b, pb);
         f.addView(r, lp(-1, -2, 10));
-        TextView credit = Ui.text(this, "سُبات 1.4 · تطوير م. عماد بكار", 11.5f, Ui.reg, Ui.OFF);
+        TextView credit = Ui.text(this, "سُبات 1.5 · تطوير م. عماد بكار", 11.5f, Ui.reg, Ui.OFF);
         credit.setGravity(Gravity.CENTER);
         f.addView(credit, lp(-1, -2, 22));
         return f;
@@ -372,11 +379,47 @@ public class MainActivity extends Activity {
         });
     }
 
+    private static boolean dormant(Engine.App a) { return a.frozen || a.slept; }
+
     private void filter() {
         shown.clear();
-        for (Engine.App a : all)
-            if (query.isEmpty() || a.label.toLowerCase(Locale.ROOT).contains(query) || a.pkg.contains(query)) shown.add(a);
+        for (Engine.App a : all) {
+            if (!query.isEmpty() && !a.label.toLowerCase(Locale.ROOT).contains(query) && !a.pkg.contains(query)) continue;
+            if (listTab == 0 && !dormant(a)) continue;
+            if (listTab == 1 && dormant(a)) continue;
+            if (listTab == 2 && a.mah <= 0) continue;
+            shown.add(a);
+        }
+        if (listTab == 0) shown.sort((x, y) -> x.label.compareToIgnoreCase(y.label));
+        else shown.sort((x, y) -> {
+            int c = Double.compare(y.mah, x.mah);
+            return c != 0 ? c : x.label.compareToIgnoreCase(y.label);
+        });
+        if (listTab == 2 && shown.size() > 10) shown.subList(10, shown.size()).clear();
         render();
+    }
+
+    /** الزر الكبير يتغير حسب التبويب. */
+    private void bulk() {
+        if (listTab == 0) {
+            List<String> p = new ArrayList<>();
+            for (Engine.App a : all) if (dormant(a)) p.add(a.pkg);
+            if (p.isEmpty()) toast("لا يوجد تطبيق ساكن");
+            else act(p, false);
+        } else if (listTab == 1) {
+            act(new ArrayList<>(Engine.selected(this)), true);
+        } else {
+            List<String> p = topDrainers();
+            if (p.isEmpty()) toast("لا توجد تطبيقات نشطة مستنزفة");
+            else act(p, true);
+        }
+    }
+
+    private List<String> topDrainers() {
+        Set<String> nv = Engine.never(this);
+        List<String> p = new ArrayList<>();
+        for (Engine.App a : shown) if (!dormant(a) && !nv.contains(a.pkg) && p.size() < 3) p.add(a.pkg);
+        return p;
     }
 
     private TextView goldBtn(String label) {
@@ -497,10 +540,23 @@ public class MainActivity extends Activity {
                 ? "صفر استهلاك: التطبيق يتوقف كليًا وتختفي أيقونته وتتوقف إشعاراته حتى تفكّه."
                 : "يتوقف التطبيق ويُمنع من الخلفية، وتبقى أيقونته. يعمل فقط حين تفتحه أنت.");
 
-        int sel = 0, sleeping = 0;
-        for (Engine.App a : all) { if (a.selected) sel++; if (a.frozen || a.slept) sleeping++; }
-        mainBtn.setText(busy ? "جارٍ التنفيذ…" : sel == 0 ? "اختر تطبيقات من القائمة"
-                : (fm ? "جمّد المختارة (" : "نوّم المختارة (") + sel + ")");
+        int sel = 0, sleeping = 0, drainers = 0;
+        for (Engine.App a : all) { if (a.selected && !dormant(a)) sel++; if (dormant(a)) sleeping++; if (a.mah > 0) drainers++; }
+        String[] tn = {"الساكنة", "النشطة", "الأكثر استنزافًا"};
+        String[] tc = {String.valueOf(sleeping), String.valueOf(all.size() - sleeping), drainers == 0 ? "—" : "أعلى " + Math.min(10, drainers)};
+        for (int i = 0; i < 3; i++) {
+            boolean on = i == listTab;
+            android.text.SpannableStringBuilder sb = new android.text.SpannableStringBuilder(tn[i] + "\n" + tc[i]);
+            sb.setSpan(new android.text.style.RelativeSizeSpan(0.8f), tn[i].length() + 1, sb.length(), 0);
+            tabViews[i].setText(sb);
+            tabViews[i].setBackground(on ? Ui.grad(this, Ui.GOLD1, Ui.GOLD2, 14, GradientDrawable.Orientation.TL_BR) : null);
+            tabViews[i].setTextColor(on ? Ui.INK : Ui.MUTED);
+        }
+        String verb = fm ? "جمّد" : "نوّم";
+        if (busy) mainBtn.setText("جارٍ التنفيذ…");
+        else if (listTab == 0) mainBtn.setText(sleeping == 0 ? "لا يوجد تطبيق ساكن" : "أيقظ الكل (" + sleeping + ")");
+        else if (listTab == 1) mainBtn.setText(sel == 0 ? "اختر تطبيقات من القائمة" : verb + " المختارة (" + sel + ")");
+        else { int n = topDrainers().size(); mainBtn.setText(n == 0 ? "لا توجد قراءة استنزاف بعد" : verb + " أعلى " + n + " مستنزفين"); }
         statFrozen.setText(String.valueOf(sleeping));
         if (usage != null && usage.total > 0) {
             statUsage.setText(String.format(Locale.US, "%,.0f mAh", appsTotal()));
@@ -510,7 +566,10 @@ public class MainActivity extends Activity {
             statUsage.setText("—");
             statUsageSub.setText(Shell.ready() ? "لا توجد قراءة بعد" : "يحتاج تفعيل المحرك");
         }
-        listTitle.setText("تطبيقاتك (" + shown.size() + ") · الأكثر استهلاكًا أولًا");
+        listTitle.setText(listTab == 0 ? "مجمّدة ونائمة — لا تستهلك بطارية · المس «فتح» لفتحها مؤقتًا"
+                : listTab == 1 ? "تشتغل الآن (" + shown.size() + ") · اختر وجمّد"
+                : "مرتّبة من الأعلى استهلاكًا منذ آخر شحن كامل");
+        selAll.setVisibility(listTab == 1 ? View.VISIBLE : View.GONE);
         boolean allSel = !shown.isEmpty();
         for (Engine.App a : shown) if (!a.selected) { allSel = false; break; }
         selAll.setText(allSel ? "إلغاء الكل" : "اختيار الكل");
@@ -680,7 +739,10 @@ public class MainActivity extends Activity {
             open.setGravity(Gravity.CENTER);
             open.setPadding(dp(10), dp(6), dp(10), dp(6));
             open.setBackground(Ui.grad(c, Ui.GOLD1, Ui.GOLD2, 12, GradientDrawable.Orientation.TL_BR));
-            open.setOnClickListener(v -> openTemp(app));
+            open.setOnClickListener(v -> {
+                if (dormant(app)) openTemp(app);
+                else act(java.util.Collections.singletonList(app.pkg), true);
+            });
             LinearLayout.LayoutParams op = new LinearLayout.LayoutParams(-2, -2);
             op.setMarginEnd(dp(10));
             root.addView(open, op);
@@ -689,7 +751,7 @@ public class MainActivity extends Activity {
             check.setGravity(Gravity.CENTER);
             root.addView(check, new LinearLayout.LayoutParams(dp(30), dp(30)));
 
-            root.setOnClickListener(v -> toggle(app));
+            root.setOnClickListener(v -> { if (listTab == 1) toggle(app); else if (listTab == 0) openTemp(app); });
             root.setOnLongClickListener(v -> { menu(app); return true; });
         }
 
@@ -698,7 +760,12 @@ public class MainActivity extends Activity {
             icon.setImageDrawable(a.icon);
             icon.setAlpha(a.frozen ? 0.4f : 1f);
             name.setText(a.label);
-            open.setVisibility(a.frozen || a.slept ? View.VISIBLE : View.GONE);
+            if (listTab == 2) name.setText((shown.indexOf(a) + 1) + ".  " + a.label);
+            boolean exc = neverSet.contains(a.pkg);
+            if (dormant(a)) { open.setText("فتح"); open.setVisibility(View.VISIBLE); }
+            else if (listTab == 2 && !exc) { open.setText(Engine.freezeMode(root.getContext()) ? "تجميد" : "تنويم"); open.setVisibility(View.VISIBLE); }
+            else open.setVisibility(View.GONE);
+            check.setVisibility(listTab == 1 ? View.VISIBLE : View.GONE);
             if (neverSet.contains(a.pkg)) { badge.setText("مستثنى"); badge.setTextColor(Ui.GREEN); badge.setBackground(Ui.round(root.getContext(), 0x223DDC97, Ui.GREEN, 0.6f, 10)); }
             else if (a.frozen) { badge.setText("مجمّد"); badge.setTextColor(0xFF85B7EB); badge.setBackground(Ui.round(root.getContext(), 0x2285B7EB, 0, 0, 10)); }
             else if (a.slept) { badge.setText("نائم"); badge.setTextColor(Ui.GOLD1); badge.setBackground(Ui.round(root.getContext(), 0x22C79A3E, 0, 0, 10)); }
