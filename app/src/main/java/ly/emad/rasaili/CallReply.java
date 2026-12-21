@@ -12,6 +12,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
 import android.telecom.TelecomManager;
+import android.telephony.TelephonyManager;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.MotionEvent;
@@ -133,7 +134,7 @@ final class CallReply {
             boolean seen;
             @Override public void run() {
                 boolean ring;
-                try { ring = c.getSystemService(TelecomManager.class).isRinging(); } catch (Exception e) { ring = true; }
+                try { ring = callState(c) == TelephonyManager.CALL_STATE_RINGING; } catch (Exception e) { ring = true; }
                 if (ring) seen = true;
                 // من معرّف المتصل نجيو قبل الرنين بشوية: ما نحسبوش «ما ترنش» قبل ما نشوفوها ترن (أقصى 8 ثواني)
                 if (!seen && System.currentTimeMillis() - t0 < 8000) { UI.postDelayed(this, 600); return; }
@@ -149,8 +150,12 @@ final class CallReply {
         }, 800);
     }
 
+    /** حالة كل المكالمات في الجوال (كل الخطوط)، بإذن «حالة الهاتف». */
+    @SuppressWarnings("deprecation")
+    static int callState(Context c) { return c.getSystemService(TelephonyManager.class).getCallState(); }
+
     static boolean stillRinging(Context c) {
-        try { return c.getSystemService(TelecomManager.class).isRinging(); } catch (Exception e) { return false; }
+        try { return callState(c) == TelephonyManager.CALL_STATE_RINGING; } catch (Exception e) { return false; }
     }
 
     /** الورقة تسكرت من غير رد والمكالمة لسه ترن: الزر يرجع. */
