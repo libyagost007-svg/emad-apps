@@ -241,11 +241,11 @@ object Tools {
 
 /** شريط الأدوات في الشاشة الأولى. */
 @Composable fun ToolStrip(modifier: Modifier = Modifier) {
-    Row(modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
+    Row(modifier.fillMaxWidth().height(IntrinsicSize.Min), Arrangement.spacedBy(10.dp)) {
         listOf(Triple(Icons.Rounded.PhotoLibrary, "صور إلى PDF", Scr.ToPdf), Triple(Icons.Rounded.Collections, "PDF إلى صور", Scr.Split), Triple(Icons.Rounded.TextFields, "نسخ النص", Scr.ReadText), Triple(Icons.Rounded.EditNote, "تعبئة نموذج", Scr.Fill)).forEach { (icon, t, s) ->
-            Column(Modifier.weight(1f).press { if (s == Scr.Fill) FillState.reset(); Nav.go(s) }.clip(RoundedCornerShape(20.dp)).background(Deep).padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.weight(1f).fillMaxHeight().press { if (s == Scr.Fill) FillState.reset(); Nav.go(s) }.clip(RoundedCornerShape(20.dp)).background(Deep).padding(vertical = 12.dp, horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(Beam.copy(alpha = .14f)), Alignment.Center) { Icon(icon, null, Modifier.size(24.dp), tint = Beam) }
-                Text(t, Modifier.padding(top = 6.dp), fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, textAlign = TextAlign.Center)
+                Text(t, Modifier.padding(top = 6.dp), fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold, maxLines = 2, textAlign = TextAlign.Center) // الخط الكبير: الاسم ينزل سطرين بدل ما ينقص
             }
         }
     }

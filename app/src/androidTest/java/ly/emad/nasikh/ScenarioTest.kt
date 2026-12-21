@@ -72,8 +72,13 @@ class ScenarioTest {
         val deny = Pattern.compile("com.android.permissioncontroller:id/permission_deny.*")
         val d1 = dev.wait(Until.findObject(By.res(deny)), 15000); shot("dialog1"); assertNotNull("طلب إذن الكاميرا ظهر", d1); d1!!.click(); Thread.sleep(1500); shot("denied1")
         assertNotNull("رسالة الإذن تظهر بعد الرفض", find("ناسخ محتاج إذن الكاميرا", 6000))
+        assertNotNull("بعد الرفض الأول يقدر يطلبه من التطبيق", find("اسمح بالكاميرا", 6000))
         tap("اسمح بالكاميرا"); val d2 = dev.wait(Until.findObject(By.res(deny)), 15000); assertNotNull("الطلب يرجع يظهر", d2); d2!!.click(); Thread.sleep(1500); shot("denied2")
         assertNotNull("بعد الرفض الثاني: زر إعدادات التطبيق", find("افتح إعدادات التطبيق", 6000))
+        // سمح من الإعدادات ورجع: الكاميرا تشتغل على طول
+        sh("pm grant ${c.packageName} android.permission.CAMERA"); dev.pressHome(); Thread.sleep(1500)
+        c.startActivity(c.packageManager.getLaunchIntentForPackage(c.packageName)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); Thread.sleep(3000); shot("granted")
+        assertNull("رسالة الإذن راحت بعد ما سمح", dev.findObject(By.textContains("ناسخ محتاج إذن الكاميرا")))
         tap("إغلاق"); Thread.sleep(1200); shot("closed")
         assertEquals("ما انضافش مستند فاضي", before, Store.docs.size); assertEquals("ما قعدش مجلد فاضي", dirs, File(c.filesDir, "docs").list()!!.size)
         assertTrue("رجع للشاشة الأولى", dev.hasObject(By.text("مسح مستند")))
@@ -267,5 +272,14 @@ class ScenarioTest {
         dev.wait(Until.findObject(By.desc("ابحث في مستنداتك")), 5000)!!.let { it.click(); it.text = "اجازه" }; Thread.sleep(1500); shot("search")
         assertTrue("البحث بدون همزة يلقى", dev.hasObject(By.textContains(d.shownTitle.take(6))) || dev.hasObject(By.textContains("إجازة")))
         main { Nav.home() }; main { Store.delete(d) }
+    }
+
+    @Test fun s21_doubleTap() = scenario("s21", "يضغط مرتين ورا بعض على «مسح مستند» وعلى «المستندات الممسوحة»") {
+        CamTest.photo = photo("s_wood.jpg"); launch(); val dirs = File(c.filesDir, "docs").list()!!.size
+        val o = dev.wait(Until.findObject(By.text("مسح مستند")), 6000)!!; val r = o.visibleBounds; dev.click(r.centerX(), r.centerY()); Thread.sleep(120); dev.click(r.centerX(), r.centerY()); Thread.sleep(1500)
+        note("stack=${Nav.stack.map { it::class.simpleName }}"); assertEquals("كاميرا وحدة بس", 2, Nav.stack.size)
+        dev.pressBack(); Thread.sleep(1200); assertEquals(1, Nav.stack.size); assertEquals("ما قعدش مجلد فاضي", dirs, File(c.filesDir, "docs").list()!!.size)
+        val l = dev.wait(Until.findObject(By.text("المستندات الممسوحة")), 6000)!!.visibleBounds; dev.click(l.centerX(), l.centerY()); Thread.sleep(120); dev.click(l.centerX(), l.centerY()); Thread.sleep(1500)
+        assertEquals("مكتبة وحدة", 2, Nav.stack.size); main { Nav.home() }
     }
 }

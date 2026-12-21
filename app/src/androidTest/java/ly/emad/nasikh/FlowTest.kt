@@ -134,7 +134,7 @@ class FlowTest {
             ins.runOnMainSync { Nav.home(); Nav.go(Scr.Docu(d, false)) }; Thread.sleep(1200)
             assertFalse("زر أوتلوك ما يطلعش وأوتلوك مش مثبّت", dev.hasObject(By.text("أوتلوك")))
             // شاشة الممحاة من الواجهة
-            dev.findObject(By.text("1")).click(); Thread.sleep(1200); tap("ممحاة"); Thread.sleep(1500); shot("eraser")
+            dev.wait(Until.findObject(By.text("1")), 10000).also { if (it == null) { shot("no_page1"); dev.dumpWindowHierarchy(File(out, "no_page1.xml")) } }!!.click(); Thread.sleep(1200); tap("ممحاة"); Thread.sleep(1500); shot("eraser")
             val area = dev.wait(Until.findObject(By.desc("منطقة المسح")), 5000)!!.visibleBounds
             dev.swipe(area.left + area.width() / 4, area.centerY(), area.right - area.width() / 4, area.centerY() + 30, 40); Thread.sleep(600); shot("eraser2")
             // كلمة «تراجع» كاملة داخل زرها: عرض النص يتّسع للكلمة

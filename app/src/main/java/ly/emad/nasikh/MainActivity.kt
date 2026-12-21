@@ -48,7 +48,13 @@ object Nav {
     val stack = mutableStateListOf<Scr>(Scr.Home)
     var back by mutableStateOf(false)
     var note by mutableStateOf<Pair<String, Boolean>?>(null)
-    fun go(s: Scr) { back = false; stack.add(s) }
+    private var lastGo = 0L
+    /** ضغطتين ورا بعض (كبار السن يضغطوا مرتين) ما يفتحوش نفس الشاشة مرتين. */
+    fun go(s: Scr) {
+        val now = android.os.SystemClock.uptimeMillis()
+        if (now - lastGo < 700 && stack.last()::class == s::class) { if (s is Scr.Cam && s.doc.pages.isEmpty()) Store.delete(s.doc); return }
+        lastGo = now; back = false; stack.add(s)
+    }
     fun swap(s: Scr) { back = false; stack[stack.lastIndex] = s }
     fun pop() { back = true; if (stack.size > 1) stack.removeAt(stack.lastIndex) }
     fun home() { back = true; while (stack.size > 1) stack.removeAt(stack.lastIndex) }
