@@ -114,9 +114,12 @@ public class Tap extends Activity {
         Rect screen = getWindowManager().getCurrentWindowMetrics().getBounds();
         int dp = Ui.dp(this, 1);
         Rect icon = src != null && !src.isEmpty() ? new Rect(src) : null;
+        // أيقونة برا الشاشة (أو مقاس غريب): نرجع للمكان الاحتياطي
+        if (icon != null && (!screen.contains(icon) || icon.width() > screen.width() / 2 || icon.height() > screen.height() / 3)) icon = null;
         if (icon == null) {
             int s = 64 * dp;
-            icon = new Rect(screen.centerX() - s / 2, screen.bottom - 230 * dp, screen.centerX() + s / 2, screen.bottom - 230 * dp + s);
+            int y = Math.max(screen.top + s, Math.min(screen.bottom - 230 * dp, (int) (screen.height() * 0.62f)));
+            icon = new Rect(screen.centerX() - s / 2, y, screen.centerX() + s / 2, y + s);
         }
         int iw = icon.width(), ih = icon.height();
         int bubbleH = Prefs.on(this, Prefs.TRANSCRIPT) ? 96 * dp : 0;
@@ -129,6 +132,7 @@ public class Tap extends Activity {
         else { top = icon.top - pad - bubbleH; bottom = icon.bottom + (int) (ih * 0.55f); }
         top = Math.max(screen.top, top);
         bottom = Math.min(screen.bottom, bottom);
+        if (bottom - top < ih * 2) { top = Math.max(screen.top, icon.top - ih / 2); bottom = Math.min(screen.bottom, icon.bottom + ih / 2); }
         windowRect.set(left, top, left + w, bottom);
         iconInWindow.set(icon.left - left, icon.top - top, icon.right - left, icon.bottom - top);
 

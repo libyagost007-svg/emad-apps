@@ -110,6 +110,14 @@ public class DeviceTest {
         return new Rect(0, 0, p.x, p.y);
     }
 
+    /** أيقونة مقاسها 56dp في مكان نسبي من الشاشة. */
+    static Rect icon(float fx, float fy) {
+        Rect scr = screen();
+        int s = (int) (56 * ctx.getResources().getDisplayMetrics().density);
+        int x = (int) (scr.width() * fx) - s / 2, y = (int) (scr.height() * fy) - s / 2;
+        return new Rect(x, y, x + s, y + s);
+    }
+
     static Tap launchAt(Rect icon) {
         Intent i = new Intent(ctx, Tap.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         i.setSourceBounds(icon);
@@ -210,14 +218,14 @@ public class DeviceTest {
     }
 
     @Test public void t04_backCancelsAndSwitchOff() {
-        launchAt(new Rect(200, 900, 360, 1060));
+        launchAt(icon(0.3f, 0.55f));
         ins.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
         finished(5000);
         assertEquals("ألغيت الأمر", Tap.lastResult);
         // لو الإضافة مطفية، الرجوع ما يلغيش
         Prefs.set(ctx, Prefs.CANCEL_BACK, false);
         Tap.lastResult = null;
-        Tap t = launchAt(new Rect(200, 900, 360, 1060));
+        Tap t = launchAt(icon(0.3f, 0.55f));
         ins.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
         SystemClock.sleep(1200);
         assertNotNull("انلغى رغم إن الإضافة مطفية", Tap.live);
@@ -227,13 +235,13 @@ public class DeviceTest {
 
     @Test public void t05_silenceAutoCancel() {
         Prefs.of(ctx).edit().putInt(Prefs.SILENCE_SEC, 2).apply();
-        launchAt(new Rect(200, 900, 360, 1060));
+        launchAt(icon(0.3f, 0.55f));
         finished(8000);
         assertEquals("ألغيت لأنك سكتت", Tap.lastResult);
     }
 
     @Test public void t06_emptyTapCancels() {
-        Rect icon = new Rect(200, 900, 360, 1060);
+        Rect icon = icon(0.3f, 0.55f);
         launchAt(icon);
         tapScreen(icon.centerX(), icon.centerY());
         finished(5000);
@@ -436,7 +444,7 @@ public class DeviceTest {
 
     @Test public void t19_noScreenOfItsOwnOnTap() {
         // الضغطة على الأيقونة ما تفتحش شاشة التطبيق: النافذة صغيرة وشفافة والشاشة الرئيسية ظاهرة وراها
-        Tap t = launchAt(new Rect(300, 1000, 460, 1160));
+        Tap t = launchAt(icon(0.6f, 0.6f));
         WindowManager.LayoutParams lp = t.getWindow().getAttributes();
         assertTrue((lp.flags & WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL) != 0);
         assertTrue((lp.flags & WindowManager.LayoutParams.FLAG_DIM_BEHIND) == 0);
