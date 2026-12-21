@@ -1,7 +1,9 @@
 /sdcard/Download:
 total 8
-drwxrws--- 2 u0_a189 media_rw 4096 2026-12-21 18:56 ناسخ
+drwxrws--- 2 u0_a181 media_rw 4096 2026-12-21 19:10 ناسخ
 
 /sdcard/Download/ناسخ:
-total 24
--rwxrwx--- 1 u0_a189 media_rw 20037 2026-12-21 18:56 مستند 2026-12-21 18.55.pdf
+total 460
+-rwxrwx--- 1 u0_a181 media_rw  58281 2026-12-21 19:07 طلب إجازة سنوية (1).pdf
+-rwxrwx--- 1 u0_a181 media_rw 388655 2026-12-21 19:07 طلب إجازة سنوية.pdf
+-rwxrwx--- 1 u0_a181 media_rw   7607 2026-12-21 19:10 مستند 2026-12-21 19.10.pdf

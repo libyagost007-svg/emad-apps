@@ -1,5 +1,23 @@
-java.lang.NullPointerException: Attempt to invoke virtual method 'void androidx.test.uiautomator.UiObject2.click()' on a null object reference
-	at ly.emad.nasikh.FlowTest.flow(FlowTest.kt:58)
+title=طلب إجازة سنوية
+rot=1 1626x2300 126KB
+rot=0 1626x2300 130KB
+rot=2 1626x2300 120KB
+bw 2333x3300 18KB
+bw 2333x3300 18KB
+bw 2333x3300 18KB
+dark rejected ok
+wood edge darkest=252
+finger rot=0 skin=0.0
+fold wood=0.0
+fold ink=0.028916173
+pen before=0.097990505 after=0.0 strokes=1
+card 1626x2300
+order before=[111f0ce0-746, c859cd90-1a3] after=[c859cd90-1a3, 111f0ce0-746]
+undo text w=70 need=70.0
+java.lang.AssertionError: أداة صور إلى PDF في الشاشة الأولى
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at ly.emad.nasikh.FlowTest.flow(FlowTest.kt:147)
 	at java.lang.reflect.Method.invoke(Native Method)
 	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
 	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
