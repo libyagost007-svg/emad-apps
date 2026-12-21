@@ -437,6 +437,7 @@ home
 # 1.15: رسالة انبعتت من برا «رسائلي» (زي «رفض مع رسالة» من شاشة الاتصال، اللي يبعتها الجوال بدون طلب تقرير):
 # تفاصيلها في السجل تقول السبب الصحيح، مش «شغّل طلب تقرير تسليم»
 NOW=$(( $(adb shell date +%s | tr -d '\r') * 1000 ))
+adb shell appops set com.android.shell WRITE_SMS allow   # غير تطبيق الرسائل الافتراضي، الكتابة في الرسائل تنتجاهل بصمت
 adb shell content insert --uri content://sms/sent --bind address:s:0911222333 --bind body:s:call-reject-reply --bind date:l:$NOW --bind type:i:2 --bind read:i:1
 adb shell content query --uri content://sms --projection body | grep -q "call-reject-reply" && pass "reply sent outside the app is in the phone's messages" || fail "could not add the outside reply"
 UI tap "desc:المزيد" && sleep 1 && UI tap "الضبط" && sleep 2 && seek "سجل التسليم" && UI tap "سجل التسليم" 4 && sleep 3
@@ -473,6 +474,7 @@ adb emu gsm list | grep -q 0911333777 && { fail "call not rejected by رسائل
 S=""; for i in $(seq 1 40); do S=$(adb shell content query --uri content://sms --projection address:body:type:status | grep 0911333777); echo "$S" | grep -q "status=0" && break; sleep 1; done
 echo "$S"
 echo "$S" | grep -q "status=0" && pass "reply to the rejected call delivered (report came back)" || fail "reply to the rejected call has no delivery report"
+home
 UI tap "desc:المزيد" && sleep 1 && UI tap "الضبط" && sleep 2 && seek "سجل التسليم" && UI tap "سجل التسليم" 4 && sleep 3
 UI tap "«سأعاود" 6 && sleep 3
 UI has "رفضت المكالمة واخترت الرد" 6 && UI has "رد على مكالمة رفضتها" 3 && pass "delivery log marks the reply to a rejected call" || fail "delivery log does not mark the call reply"
