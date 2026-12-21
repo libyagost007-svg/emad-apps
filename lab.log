@@ -1,0 +1,76 @@
+== Android 16 (API 36) ==
+Success
+## A) بدون مكالمة
+   proc: curProcState=4 setProcState=4 
+## مكالمة خط وهمية
+KO: no current call to/from number '0911000111'
+   outgoing not active, trying incoming
+OK
+OK
+   gsm: 
+   audio mode: Ringer mode:  - zen mode:ZEN_MODE_OFF Audio mode:  
+   proc: curProcState=4 setProcState=4 
+## B) أثناء المكالمة — تطبيق عادي (خدمة أمامية ميكروفون، بدون إتاحة)
+## C) نفس المكالمة — بعد تفعيل خدمة الإتاحة في نفس التطبيق
+   a11y bound: yes
+   proc: curProcState=4 setProcState=4 
+   gsm: 
+   audio mode: Ringer mode:  - zen mode:ZEN_MODE_OFF Audio mode:  
+## D) نفس المكالمة — الإتاحة بس (بدون خدمة أمامية)، التسجيل من داخل خدمة الإتاحة
+   proc: curProcState=5 setProcState=5 
+## E) تعطيل الإتاحة من جديد (تأكيد إنها هي السبب)
+Deleted 1 rows
+   gsm: 
+   audio mode: Ringer mode:  - zen mode:ZEN_MODE_OFF Audio mode:  
+OK
+## F) بعد انتهاء المكالمة
+
+===== النتائج =====
+12-21 23:22:33.028  2053  2053 I SADALAB : main started fgs
+12-21 23:22:33.164  2053  2053 I SADALAB : fgs started
+12-21 23:22:41.121  2053  2627 I SADALAB : STATE tag=A-MIC where=fgs src=1 silenced=false recState=3 mode=0
+12-21 23:22:43.457  2053  2627 I SADALAB : RESULT tag=A-MIC where=fgs src=1 comm=false params=false modeBefore=0 modeDuring=0 init=OK silenced=false cfgSrc=1 peak=8 frames=56000 recState=3
+12-21 23:22:52.331  2053  3084 I SADALAB : STATE tag=A-VR where=fgs src=6 silenced=false recState=3 mode=0
+12-21 23:22:54.638  2053  3084 I SADALAB : RESULT tag=A-VR where=fgs src=6 comm=false params=false modeBefore=0 modeDuring=0 init=OK silenced=false cfgSrc=6 peak=8 frames=56000 recState=3
+12-21 23:23:18.984  2053  3757 I SADALAB : STATE tag=B-src1 where=fgs src=1 silenced=true recState=3 mode=2
+12-21 23:23:21.276  2053  3757 I SADALAB : RESULT tag=B-src1 where=fgs src=1 comm=false params=false modeBefore=2 modeDuring=2 init=OK silenced=true cfgSrc=1 peak=0 frames=54400 recState=3
+12-21 23:23:25.303  2053  4028 I SADALAB : STATE tag=B-src6 where=fgs src=6 silenced=true recState=3 mode=2
+12-21 23:23:27.610  2053  4028 I SADALAB : RESULT tag=B-src6 where=fgs src=6 comm=false params=false modeBefore=2 modeDuring=2 init=OK silenced=true cfgSrc=6 peak=0 frames=54400 recState=3
+12-21 23:23:31.234  2053  4184 I SADALAB : STATE tag=B-src7 where=fgs src=7 silenced=true recState=3 mode=2
+12-21 23:23:33.537  2053  4184 I SADALAB : RESULT tag=B-src7 where=fgs src=7 comm=false params=false modeBefore=2 modeDuring=2 init=OK silenced=true cfgSrc=7 peak=0 frames=56000 recState=3
+12-21 23:23:36.576  2053  4298 I SADALAB : STATE tag=B-src9 where=fgs src=9 silenced=true recState=3 mode=2
+12-21 23:23:38.899  2053  4298 I SADALAB : RESULT tag=B-src9 where=fgs src=9 comm=false params=false modeBefore=2 modeDuring=2 init=OK silenced=true cfgSrc=9 peak=0 frames=56000 recState=3
+12-21 23:23:41.006  2053  4385 I SADALAB : RESULT tag=B-src4 where=fgs src=4 comm=false params=false modeBefore=2 modeDuring=2 init=FAIL
+12-21 23:23:48.192  2053  4487 I SADALAB : STATE tag=B-VR-params where=fgs src=6 silenced=true recState=3 mode=2
+12-21 23:23:50.524  2053  4487 I SADALAB : RESULT tag=B-VR-params where=fgs src=6 comm=false params=true modeBefore=2 modeDuring=2 init=OK silenced=true cfgSrc=6 peak=0 frames=56000 recState=3
+12-21 23:23:54.038  2053  4603 I SADALAB : STATE tag=B-VR-comm where=fgs src=6 silenced=true recState=3 mode=2
+12-21 23:23:56.408  2053  4603 I SADALAB : RESULT tag=B-VR-comm where=fgs src=6 comm=true params=false modeBefore=2 modeDuring=2 init=OK silenced=true cfgSrc=6 peak=0 frames=54400 recState=3
+12-21 23:23:59.005  2053  2053 I SADALAB : a11y connected
+12-21 23:24:03.234  2053  4752 I SADALAB : STATE tag=C-src1 where=fgs src=1 silenced=true recState=3 mode=2
+12-21 23:24:05.555  2053  4752 I SADALAB : RESULT tag=C-src1 where=fgs src=1 comm=false params=false modeBefore=2 modeDuring=2 init=OK silenced=true cfgSrc=1 peak=0 frames=56000 recState=3
+12-21 23:24:08.554  2053  4794 I SADALAB : STATE tag=C-src6 where=fgs src=6 silenced=false recState=3 mode=2
+12-21 23:24:10.919  2053  4794 I SADALAB : RESULT tag=C-src6 where=fgs src=6 comm=false params=false modeBefore=2 modeDuring=2 init=OK silenced=false cfgSrc=6 peak=8 frames=56000 recState=3
+12-21 23:24:13.824  2053  4825 I SADALAB : STATE tag=C-src7 where=fgs src=7 silenced=true recState=3 mode=2
+12-21 23:24:16.152  2053  4825 I SADALAB : RESULT tag=C-src7 where=fgs src=7 comm=false params=false modeBefore=2 modeDuring=2 init=OK silenced=true cfgSrc=7 peak=0 frames=56000 recState=3
+12-21 23:24:19.081  2053  4848 I SADALAB : STATE tag=C-src9 where=fgs src=9 silenced=true recState=3 mode=2
+12-21 23:24:21.409  2053  4848 I SADALAB : RESULT tag=C-src9 where=fgs src=9 comm=false params=false modeBefore=2 modeDuring=2 init=OK silenced=true cfgSrc=9 peak=0 frames=56000 recState=3
+12-21 23:24:23.132  2053  4867 I SADALAB : RESULT tag=C-src4 where=fgs src=4 comm=false params=false modeBefore=2 modeDuring=2 init=FAIL
+12-21 23:24:29.602  2053  4879 I SADALAB : STATE tag=C-VR-params where=fgs src=6 silenced=false recState=3 mode=2
+12-21 23:24:31.928  2053  4879 I SADALAB : RESULT tag=C-VR-params where=fgs src=6 comm=false params=true modeBefore=2 modeDuring=2 init=OK silenced=false cfgSrc=6 peak=8 frames=56000 recState=3
+12-21 23:24:34.946  2053  4898 I SADALAB : STATE tag=C-VR-comm where=fgs src=6 silenced=false recState=3 mode=2
+12-21 23:24:37.259  2053  4898 I SADALAB : RESULT tag=C-VR-comm where=fgs src=6 comm=true params=false modeBefore=2 modeDuring=2 init=OK silenced=false cfgSrc=6 peak=8 frames=56000 recState=3
+12-21 23:24:38.990  2053  2053 I SADALAB : fgs stopping
+12-21 23:24:43.262  2053  5238 I SADALAB : STATE tag=D-src1 where=a11y src=1 silenced=true recState=3 mode=2
+12-21 23:24:45.590  2053  5238 I SADALAB : RESULT tag=D-src1 where=a11y src=1 comm=false params=false modeBefore=2 modeDuring=2 init=OK silenced=true cfgSrc=1 peak=0 frames=56000 recState=3
+12-21 23:24:48.515  2053  5252 I SADALAB : STATE tag=D-src6 where=a11y src=6 silenced=false recState=3 mode=2
+12-21 23:24:50.842  2053  5252 I SADALAB : RESULT tag=D-src6 where=a11y src=6 comm=false params=false modeBefore=2 modeDuring=2 init=OK silenced=false cfgSrc=6 peak=8 frames=56000 recState=3
+12-21 23:24:53.784  2053  5275 I SADALAB : STATE tag=D-src7 where=a11y src=7 silenced=true recState=3 mode=2
+12-21 23:24:56.108  2053  5275 I SADALAB : RESULT tag=D-src7 where=a11y src=7 comm=false params=false modeBefore=2 modeDuring=2 init=OK silenced=true cfgSrc=7 peak=0 frames=56000 recState=3
+12-21 23:25:00.950  2053  2053 I SADALAB : main started fgs
+12-21 23:25:01.016  2053  2053 I SADALAB : fgs started
+12-21 23:25:09.345  2053  5352 I SADALAB : STATE tag=E-VR where=fgs src=6 silenced=true recState=3 mode=2
+12-21 23:25:11.670  2053  5352 I SADALAB : RESULT tag=E-VR where=fgs src=6 comm=false params=false modeBefore=2 modeDuring=2 init=OK silenced=true cfgSrc=6 peak=0 frames=56000 recState=3
+12-21 23:25:14.606  2053  5367 I SADALAB : STATE tag=E-MIC where=fgs src=1 silenced=true recState=3 mode=2
+12-21 23:25:16.932  2053  5367 I SADALAB : RESULT tag=E-MIC where=fgs src=1 comm=false params=false modeBefore=2 modeDuring=2 init=OK silenced=true cfgSrc=1 peak=0 frames=56000 recState=3
+12-21 23:25:22.880  2053  5400 I SADALAB : STATE tag=F-VR where=fgs src=6 silenced=true recState=3 mode=2
+12-21 23:25:25.190  2053  5400 I SADALAB : RESULT tag=F-VR where=fgs src=6 comm=false params=false modeBefore=2 modeDuring=2 init=OK silenced=true cfgSrc=6 peak=0 frames=56000 recState=3
