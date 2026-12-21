@@ -361,14 +361,14 @@ A=$(adb shell dumpsys alarm | grep -A3 "ly.emad.rasaili/.Receivers")
 echo "$A" | grep "origWhen=" | head -5
 C=$(echo "$A" | grep "type=RTC_WAKEUP" | grep -c "exactAllowReason=")
 [ "$C" -ge 2 ] && pass "reminder and scheduled message are set as exact alarms ($C)" || fail "exact alarms not set ($C)"
-adb root >/dev/null 2>&1; sleep 4; adb wait-for-device; sleep 2
-for id in 1 2 3; do adb shell am broadcast -n $PKG/.Receivers\$Alarm --el id $id --es kind remind >/dev/null 2>&1; done
+adb root; sleep 4; adb wait-for-device; sleep 2; adb shell id
+for id in 1 2 3; do adb shell 'am broadcast -n ly.emad.rasaili/.Receivers\$Alarm --el id '$id' --es kind remind' 2>&1 | tail -2; done
 for i in $(seq 1 10); do adb shell dumpsys notification --noredact | grep -q "تذكير ·" && break; sleep 2; done
 N=$(adb shell dumpsys notification --noredact)
 echo "$N" | grep -q "تذكير ·" && pass "reminder notification when its alarm fires" || fail "reminder notification"
 echo "$N" | grep -q "بعد ساعة" && pass "reminder has the «بعد ساعة» button" || fail "reminder without «بعد ساعة»"
 adb shell cmd statusbar expand-notifications; sleep 2; shot 18-reminder-notification; adb shell cmd statusbar collapse; sleep 1
-adb shell am broadcast -n $PKG/.Receivers\$Alarm --el id 1 >/dev/null 2>&1
+adb shell 'am broadcast -n ly.emad.rasaili/.Receivers\$Alarm --el id 1' 2>&1 | tail -2
 for i in $(seq 1 15); do adb shell content query --uri content://sms --projection body:type | grep "eid test" | grep -qE "type=(2|4)" && break; sleep 2; done
 adb shell content query --uri content://sms --projection body:type | grep "eid test" | grep -qE "type=(2|4)" && pass "scheduled message sends when its alarm fires" || fail "scheduled message not sent"
 adb logcat -d -s Rasaili | tail -8

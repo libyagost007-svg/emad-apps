@@ -317,8 +317,8 @@ public class ChatActivity extends Activity {
         ui.postDelayed(undoTick, 100);
     }
 
-    private static String waitText(int left) {
-        return "تُرسل بعد " + (left == 1 ? "ثانية" : left == 2 ? "ثانيتين" : left + " ثوانٍ");
+    private static String waitText(int secs) {
+        return "تُرسل خلال " + (secs == 1 ? "ثانية" : secs == 2 ? "ثانيتين" : secs + " ثوانٍ");
     }
 
     private void tickUndo() {
@@ -326,14 +326,9 @@ public class ChatActivity extends Activity {
         long el = SystemClock.uptimeMillis() - pendingStart, total = pendingSecs * 1000L;
         if (el >= total) { flushPending(); return; }
         float f = 1f - el / (float) total;
-        int left = (int) Math.ceil((total - el) / 1000.0);
+        // الدائرة بس تتحرك؛ النص ثابت، باش قارئ الشاشة ما يتلخبطش بتحديث كل لحظة
         undoRing.set(f);
         if (pendingRing != null) pendingRing.set(f);
-        String w = waitText(left); // النص يتغيّر مرة في الثانية بس (أهدأ لقارئ الشاشة)
-        if (!w.contentEquals(undoText.getText())) {
-            undoText.setText(w);
-            if (pendingSecsText != null) pendingSecsText.setText(left + " ث");
-        }
         ui.postDelayed(undoTick, 100);
     }
 
@@ -724,7 +719,7 @@ public class ChatActivity extends Activity {
         View meta = t;
         View mark = showTime ? lineMark(m.sub) : null;
         if (m == pending) { // دائرة العد التنازلي مكان الوقت
-            t.setText(Math.max(1, (int) Math.ceil((pendingSecs * 1000L - (SystemClock.uptimeMillis() - pendingStart)) / 1000.0)) + " ث");
+            t.setText("");
             pendingSecsText = t;
             pendingRing = new Ring(c, Ui.SENT, Ui.dark ? 0xFF3A3A3C : 0xFFD9D9DE);
             mark = pendingRing;
