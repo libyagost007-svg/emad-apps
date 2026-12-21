@@ -472,7 +472,7 @@ public class DeviceTest {
         ins.runOnMainSync(() -> { FakeHome.icon.getLocationOnScreen(loc); size[0] = FakeHome.icon.getWidth(); size[1] = FakeHome.icon.getHeight(); });
         // مثل سامسونج: الضغطة توصل بدون مكان الأيقونة
         ctx.startActivity(new Intent(ctx, Tap.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-        assertTrue(waitFor(() -> Tap.live != null && Tap.live.phase() == Tap.Phase.LISTEN, 8000));
+        assertTrue(waitFor(() -> Tap.live != null && Tap.live.placedBy != null && Tap.live.hasWindowFocus(), 8000));
         Tap t = Tap.live;
         assertEquals("إمكانية الوصول", t.placedBy);
         float density = ctx.getResources().getDisplayMetrics().density;
