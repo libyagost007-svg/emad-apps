@@ -22,6 +22,8 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas as UiCanvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -62,6 +64,7 @@ import androidx.compose.ui.unit.sp
 import androidx.exifinterface.media.ExifInterface
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import okhttp3.MediaType.Companion.toMediaType
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -82,6 +85,8 @@ object FillPrefs {
     private var _key by mutableStateOf("")
     private var _paid by mutableStateOf(false)
     private var _blue by mutableStateOf(true)
+    /** أسرع نموذج نجح في آخر فحص. */
+    var model: String get() = sp?.getString("model", "") ?: ""; set(v) { sp?.edit()?.putString("model", v)?.apply() }
     var key: String get() = _key; set(v) { _key = v.trim(); sp?.edit()?.putString("key", _key)?.apply() }
     /** المفتاح عليه فوترة: Google ما تستخدمش البيانات، فما نحذّروش. */
     var paid: Boolean get() = _paid; set(v) { _paid = v; sp?.edit()?.putBoolean("paid", v)?.apply() }
@@ -105,18 +110,26 @@ object FillAi {
     @Volatile var fake: ((Int, Int) -> String)? = null
     /** للاختبار: بدل الشبكة، يستقبل النموذج والطلب ويرجّع (الكود، الرد). */
     @Volatile var transport: ((String, String) -> Pair<Int, String>)? = null
-    /** الأسرع أول: 2.5 Flash يقبل إطفاء التفكير كاملا، وهو اللي كان يطوّل. */
-    val models = listOf("gemini-2.5-flash", "gemini-flash-latest", "gemini-flash-lite-latest")
+    /** نماذج 3.x الحالية، الأسرع أول. النموذج اللي نجح في الفحص يتقدّم عليهم. */
+    val models = listOf("gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.5-flash", "gemini-flash-latest")
+    private fun order(): List<String> = FillPrefs.model.let { m -> if (m.isBlank()) models else listOf(m) + (models - m) }
+    const val HOST = "generativelanguage.googleapis.com"
+
+    /** IPv4 أول: لو طريق IPv6 في الشبكة عاطل ما يتعلقش الطلب. */
+    private val v4first = okhttp3.Dns { h -> okhttp3.Dns.SYSTEM.lookup(h).sortedBy { if (it is java.net.Inet4Address) 0 else 1 } }
+    private val http: okhttp3.OkHttpClient by lazy {
+        okhttp3.OkHttpClient.Builder().dns(v4first).connectTimeout(15, java.util.concurrent.TimeUnit.SECONDS).writeTimeout(60, java.util.concurrent.TimeUnit.SECONDS).retryOnConnectionFailure(true).build()
+    }
 
     /** المرحلة الحالية، تعرضها الشاشة مع العدّاد. */
     var stage by mutableStateOf("")
     var sent by mutableFloatStateOf(0f)
     var mb by mutableFloatStateOf(0f)
     var since by mutableLongStateOf(0L)
-    @Volatile private var live: HttpURLConnection? = null
+    @Volatile private var live: okhttp3.Call? = null
     @Volatile private var cancelled = false
     /** يقطع الطلب الجاري فورا. */
-    fun cancel() { cancelled = true; runCatching { live?.disconnect() } }
+    fun cancel() { cancelled = true; runCatching { live?.cancel() } }
     private fun at(s: String) { stage = s; since = System.currentTimeMillis() }
 
     private val prompt = """
@@ -145,23 +158,24 @@ Also return title: a short Arabic name for the form (for example "طلب فتح 
         return Base64.encodeToString(o.toByteArray(), Base64.NO_WRAP)
     }
 
-    private fun body(parts: JSONArray, json: Boolean, think: Boolean): String {
+    private fun body(model: String, parts: JSONArray, json: Boolean, think: Boolean): String {
         val g = JSONObject().put("temperature", 0)
         if (json) g.put("responseMimeType", "application/json").put("responseSchema", schema)
-        if (think) g.put("thinkingConfig", JSONObject().put("thinkingBudget", 0))
+        // أقل تفكير ممكن: نماذج 3.x تفهم المستوى، و2.5 تفهم الميزانية
+        if (think) g.put("thinkingConfig", if (model.startsWith("gemini-2")) JSONObject().put("thinkingBudget", 0) else JSONObject().put("thinkingLevel", "minimal"))
         return JSONObject().put("contents", JSONArray().put(JSONObject().put("role", "user").put("parts", parts))).put("generationConfig", g).toString()
     }
 
     /** يجرب النماذج بالترتيب، والتفكير مطفي. يرجّع (النموذج، نص الرد). */
     private fun call(key: String, parts: JSONArray, json: Boolean, wait: Int): Pair<String, String> {
         var last: String? = null
-        for (m in models) {
+        for (m in order()) {
             var think = true
             while (true) {
-                val r = post(m, key, body(parts, json, think), wait)
+                val r = post(m, key, body(m, parts, json, think), wait)
                 // نموذج ما يقبلش إطفاء التفكير: نعاودوا بدون الإعداد
                 if (r.first == 400 && think && (r.second.contains("thinking", true) || r.second.contains("budget", true))) { think = false; continue }
-                if (r.first == 404) { last = "النموذج $m مش متاح"; break }
+                if (r.first == 404 || (r.first == 400 && r.second.contains("not found", true))) { last = "النموذج $m مش متاح"; break }
                 if (r.first != 200) error(why(r.first, r.second) + " (كود ${r.first}، $m)")
                 val o = JSONObject(r.second); val c = o.optJSONArray("candidates")?.optJSONObject(0) ?: error("Gemini ما رجّعش رد ($m)")
                 val text = StringBuilder(); c.optJSONObject("content")?.optJSONArray("parts")?.let { a -> for (i in 0 until a.length()) { val p = a.getJSONObject(i); if (!p.optBoolean("thought")) text.append(p.optString("text")) } }
@@ -193,24 +207,68 @@ Also return title: a short Arabic name for the form (for example "طلب فتح 
     private fun post(model: String, key: String, json: String, wait: Int): Pair<Int, String> {
         cancelled = false; sent = 0f; at("نتصلوا بـ Gemini")
         transport?.let { return it(model, json) }
-        val body = json.toByteArray(); mb = body.size / 1048576f
-        val c = try { (URL("https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent").openConnection() as HttpURLConnection) } catch (e: Exception) { error("ما فيش إنترنت") }
-        live = c
+        val bytes = json.toByteArray(); mb = bytes.size / 1048576f
+        val body = object : okhttp3.RequestBody() {
+            override fun contentType() = "application/json; charset=utf-8".toMediaType()
+            override fun contentLength() = bytes.size.toLong()
+            override fun writeTo(sink: okio.BufferedSink) { at("نرفعوا"); var i = 0; while (i < bytes.size) { val n = minOf(16384, bytes.size - i); sink.write(bytes, i, n); sink.flush(); i += n; sent = i.toFloat() / bytes.size }; at("ننتظروا رد Gemini") }
+        }
+        val req = okhttp3.Request.Builder().url("https://$HOST/v1beta/models/$model:generateContent").header("x-goog-api-key", key).post(body).build()
+        val c = http.newBuilder().readTimeout(wait.toLong(), java.util.concurrent.TimeUnit.SECONDS).build().newCall(req); live = c
         try {
-            c.requestMethod = "POST"; c.connectTimeout = 15000; c.readTimeout = wait * 1000; c.doOutput = true; c.setFixedLengthStreamingMode(body.size)
-            c.setRequestProperty("Content-Type", "application/json; charset=utf-8"); c.setRequestProperty("x-goog-api-key", key)
-            c.outputStream.use { o -> at("نرفعوا"); var i = 0; while (i < body.size) { val n = minOf(16384, body.size - i); o.write(body, i, n); i += n; sent = i.toFloat() / body.size } }
-            at("ننتظروا رد Gemini")
-            val code = c.responseCode
-            val text = (if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.use { it.readText() } ?: ""
-            return code to text
+            c.execute().use { r -> return r.code to (r.body?.string() ?: "") }
         } catch (e: java.net.UnknownHostException) { error("ما فيش إنترنت، أو خوادم Google مش واصلة")
         } catch (e: java.net.SocketTimeoutException) {
             error(when { stage.startsWith("نتصلوا") -> "ما قدرناش نتصلوا بخوادم Google خلال 15 ثانية"; stage.startsWith("نرفعوا") -> "الرفع وقف عند ${(sent * 100).toInt()}%، الإنترنت ضعيف"; else -> "Gemini ما ردّش خلال $wait ثانية ($model)" })
         } catch (e: java.io.IOException) {
-            if (cancelled) throw java.util.concurrent.CancellationException("انلغى")
+            if (cancelled || c.isCanceled()) throw java.util.concurrent.CancellationException("انلغى")
             error("انقطع الاتصال أثناء «${stage}» ($model)")
-        } finally { live = null; c.disconnect() }
+        } finally { live = null }
+    }
+
+    /** سطر في تقرير الفحص: الخطوة، النتيجة، ونجحت ولا لا (null: معلومة). */
+    class Check(val step: String, val result: String, val ok: Boolean?)
+
+    /** فحص كامل خطوة بخطوة: العنوان، الاتصال، التشفير، قائمة النماذج، وكل نموذج بروحه. */
+    suspend fun diagnose(key: String, each: (Check) -> Unit): Unit = withContext(Dispatchers.IO) {
+        check(key.isNotBlank()) { "حط المفتاح أول" }
+        fun ms(t0: Long) = "${System.currentTimeMillis() - t0} م.ث"
+        fun sec(t0: Long) = String.format(java.util.Locale.US, "%.1f ث", (System.currentTimeMillis() - t0) / 1000f)
+        if (transport == null) {
+            var t0 = System.currentTimeMillis()
+            val ips = try { java.net.InetAddress.getAllByName(HOST).toList() } catch (e: Exception) { each(Check("البحث عن العنوان", "فشل: ${e.javaClass.simpleName}", false)); return@withContext }
+            val v4 = ips.filterIsInstance<java.net.Inet4Address>(); val v6 = ips.filterIsInstance<java.net.Inet6Address>()
+            each(Check("البحث عن العنوان", "${ms(t0)} · IPv4: ${v4.size} · IPv6: ${v6.size}", true))
+            for ((name, ip) in listOfNotNull(v4.firstOrNull()?.let { "IPv4" to it }, v6.firstOrNull()?.let { "IPv6" to it })) {
+                t0 = System.currentTimeMillis()
+                try {
+                    java.net.Socket().use { so -> so.connect(java.net.InetSocketAddress(ip, 443), 8000); val tcp = ms(t0); t0 = System.currentTimeMillis()
+                        val ssl = (javax.net.ssl.SSLSocketFactory.getDefault() as javax.net.ssl.SSLSocketFactory).createSocket(so, HOST, 443, false) as javax.net.ssl.SSLSocket
+                        ssl.soTimeout = 8000; ssl.startHandshake(); each(Check("الاتصال $name", "اتصال $tcp · تشفير ${ms(t0)}", true)) }
+                } catch (e: Exception) { each(Check("الاتصال $name", "فشل بعد ${sec(t0)}: ${e.javaClass.simpleName}", false)) }
+            }
+        }
+        // قائمة النماذج: طلب بلا توليد، يفحص الطريق والمفتاح
+        var t0 = System.currentTimeMillis(); val have = HashSet<String>()
+        try {
+            val r = transport?.invoke("models", "") ?: http.newBuilder().readTimeout(20, java.util.concurrent.TimeUnit.SECONDS).build().newCall(okhttp3.Request.Builder().url("https://$HOST/v1beta/models?pageSize=200").header("x-goog-api-key", key).build()).execute().use { it.code to (it.body?.string() ?: "") }
+            if (r.first != 200) { each(Check("المفتاح وقائمة النماذج", why(r.first, r.second) + " (كود ${r.first})", false)); return@withContext }
+            JSONObject(r.second).optJSONArray("models")?.let { a -> for (i in 0 until a.length()) have.add(a.getJSONObject(i).optString("name").removePrefix("models/")) }
+            each(Check("المفتاح وقائمة النماذج", "${sec(t0)} · ${have.size} نموذج متاح", true))
+        } catch (e: Exception) { each(Check("المفتاح وقائمة النماذج", "ما ردّش خلال ${sec(t0)} (${e.javaClass.simpleName})", false)); return@withContext }
+        // كل نموذج بروحه، والأسرع اللي نجح يصير الأول في التعبئة
+        var best: Pair<String, Long>? = null
+        for (m in models) {
+            if (have.isNotEmpty() && m !in have && m != "gemini-flash-latest") { each(Check(m, "مش متاح لمفتاحك", null)); continue }
+            t0 = System.currentTimeMillis()
+            try {
+                var think = true; var r: Pair<Int, String>
+                while (true) { r = post(m, key, body(m, JSONArray().put(JSONObject().put("text", "Reply with the single word OK")), false, think), 30); if (r.first == 400 && think && r.second.contains("thinking", true)) { think = false; continue }; break }
+                val dt = System.currentTimeMillis() - t0
+                if (r.first == 200) { each(Check(m, "شغال · ${sec(t0)}", true)); if (best == null || dt < best!!.second) best = m to dt } else each(Check(m, why(r.first, r.second) + " (كود ${r.first})", false))
+            } catch (e: java.util.concurrent.CancellationException) { throw e } catch (e: Throwable) { each(Check(m, e.message ?: "فشل", false)) }
+        }
+        best?.let { FillPrefs.model = it.first; each(Check("النتيجة", "التعبئة تستعمل ${it.first}", true)) } ?: each(Check("النتيجة", "ولا نموذج ردّ", false))
     }
 
     /** رسالة مفهومة لكل خطأ من Gemini. */
@@ -620,12 +678,26 @@ object FillState {
             }
             Icon(if (show) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility, if (show) "إخفاء" else "إظهار", Modifier.size(22.dp).press { show = !show }, tint = Mist)
         }
-        var test by remember { mutableStateOf<Pair<String, Boolean>?>(null) }; var testing by remember { mutableStateOf(false) }
-        WideButton(if (testing) "نجربوا المفتاح…" else "اختبار المفتاح", Icons.Rounded.NetworkCheck, Modifier.padding(top = 10.dp).fillMaxWidth(), primary = false, enabled = k.isNotBlank(), busy = testing) {
-            testing = true; test = null
-            Engine.scope.launch { test = try { FillAi.ping(FillPrefs.key) to true } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Throwable) { (e.message ?: "فشل الاختبار") to false } finally { testing = false } }
+        val checks = remember { mutableStateListOf<FillAi.Check>() }; var testing by remember { mutableStateOf(false) }
+        val clip = androidx.compose.ui.platform.LocalClipboardManager.current
+        WideButton(if (testing) "نفحصوا خطوة بخطوة…" else "اختبار المفتاح", Icons.Rounded.NetworkCheck, Modifier.padding(top = 10.dp).fillMaxWidth(), primary = false, enabled = k.isNotBlank(), busy = testing) {
+            testing = true; checks.clear()
+            Engine.scope.launch {
+                try { FillAi.diagnose(FillPrefs.key) { c -> Engine.scope.launch { checks.add(c) } } }
+                catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Throwable) { checks.add(FillAi.Check("الفحص", e.message ?: "فشل", false)) }
+                finally { testing = false }
+            }
         }
-        test?.let { (t, ok) -> Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) { Icon(if (ok) Icons.Rounded.CheckCircle else Icons.Rounded.ErrorOutline, null, Modifier.size(18.dp), tint = if (ok) Beam else Alarm); Spacer(Modifier.width(8.dp)); Text(t, color = if (ok) Beam else Alarm, fontSize = 14.sp, lineHeight = 20.sp) } }
+        if (checks.isNotEmpty()) Column(Modifier.padding(top = 10.dp).fillMaxWidth().heightIn(max = 300.dp).clip(RoundedCornerShape(14.dp)).background(Night.copy(alpha = .45f)).verticalScroll(rememberScrollState()).padding(12.dp), Arrangement.spacedBy(8.dp)) {
+            checks.forEach { c ->
+                Row(verticalAlignment = Alignment.Top) {
+                    Icon(when (c.ok) { true -> Icons.Rounded.CheckCircle; false -> Icons.Rounded.ErrorOutline; null -> Icons.Rounded.RemoveCircleOutline }, null, Modifier.padding(top = 2.dp).size(18.dp), tint = when (c.ok) { true -> Beam; false -> Alarm; null -> Mist })
+                    Spacer(Modifier.width(8.dp))
+                    Column { Text(c.step, fontWeight = FontWeight.Bold, fontSize = 14.sp); Text(c.result, color = when (c.ok) { true -> Mist; false -> Alarm; null -> Mist }, fontSize = 13.sp, lineHeight = 18.sp) }
+                }
+            }
+            if (!testing) Text("نسخ التقرير", Modifier.press { clip.setText(androidx.compose.ui.text.AnnotatedString(checks.joinToString("\n") { (if (it.ok == true) "✓ " else if (it.ok == false) "✗ " else "• ") + it.step + ": " + it.result })); Nav.say("انسخ التقرير") }.padding(top = 4.dp), color = Beam, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+        }
         Row(Modifier.padding(top = 8.dp).fillMaxWidth().heightIn(min = 64.dp).press { FillPrefs.paid = !FillPrefs.paid }, verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("المفتاح عليه فوترة", fontWeight = FontWeight.Bold, fontSize = 15.sp)

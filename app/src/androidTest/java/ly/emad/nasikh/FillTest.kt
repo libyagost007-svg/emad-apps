@@ -78,6 +78,7 @@ class FillTest {
 
     /** الشبكة: النموذج الأول مش موجود، والثاني يرفض إطفاء التفكير، فيعاود بدونه وينجح. */
     @Test fun network() {
+        FillPrefs.init(c); FillPrefs.model = ""
         val calls = mutableListOf<String>()
         fun ok(t: String) = 200 to org.json.JSONObject().put("candidates", org.json.JSONArray().put(org.json.JSONObject().put("content", org.json.JSONObject().put("parts",
             org.json.JSONArray().put(org.json.JSONObject().put("text", "نفكر…").put("thought", true)).put(org.json.JSONObject().put("text", t)))))).toString()
@@ -124,9 +125,12 @@ class FillTest {
             // المفتاح في الإعدادات
             dev.pressBack(); Thread.sleep(1000); dev.wait(Until.findObject(By.desc("الإعدادات")), 8000)?.click(); Thread.sleep(1200)
             assertTrue("قسم المفتاح", dev.wait(Until.hasObject(By.textContains("مفتاح Gemini")), 8000))
-            FillAi.transport = { _, _ -> 200 to """{"candidates":[{"content":{"parts":[{"text":"OK"}]}}]}""" }
-            tap("اختبار المفتاح"); assertTrue("نتيجة الاختبار", dev.wait(Until.hasObject(By.textContains("المفتاح شغال")), 8000)); shot("settings"); FillAi.transport = null
+            // الفحص خطوة بخطوة: قائمة النماذج فيها نموذجين بس، الأول مش موجود عند المفتاح
+            FillAi.transport = { m, _ -> if (m == "models") 200 to """{"models":[{"name":"models/${FillAi.models[1]}"},{"name":"models/${FillAi.models[2]}"}]}""" else 200 to """{"candidates":[{"content":{"parts":[{"text":"OK"}]}}]}""" }
+            tap("اختبار المفتاح"); assertTrue("نتيجة الفحص", dev.wait(Until.hasObject(By.textContains("التعبئة تستعمل")), 15000)); shot("settings")
+            assertNotNull("النموذج الناقص معلّم", dev.findObject(By.textContains("مش متاح لمفتاحك"))); assertNotNull(dev.findObject(By.textContains("نسخ التقرير")))
+            assertTrue("الأسرع المتاح صار الأول", FillPrefs.model == FillAi.models[1] || FillPrefs.model == FillAi.models[2]); FillAi.transport = null
             ins.runOnMainSync { Store.delete(d) }
-        } finally { FillAi.fake = null; FillPrefs.key = ""; FillState.reset(); ins.runOnMainSync { Nav.home() } }
+        } finally { FillAi.fake = null; FillAi.transport = null; FillPrefs.key = ""; FillPrefs.model = ""; FillState.reset(); ins.runOnMainSync { Nav.home() } }
     }
 }

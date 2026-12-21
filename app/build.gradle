@@ -9,8 +9,8 @@ android {
         manifestPlaceholders = [appLabel: emu ? "ناسخ" : "ناسخ ٢"]
         minSdk 26
         targetSdk 35
-        versionCode 10
-        versionName "1.9"
+        versionCode 11
+        versionName "2.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         externalNativeBuild { cmake { arguments "-DANDROID_STL=c++_static" } }
         ndk { abiFilters(*(emu ? ["x86_64"] : ["arm64-v8a", "armeabi-v7a"])) }
@@ -39,6 +39,8 @@ dependencies {
     implementation "androidx.camera:camera-lifecycle:1.4.1"
     implementation "androidx.camera:camera-view:1.4.1"
     // قراءة نص المستند داخل الهاتف بلا إنترنت (Apache-2.0)
+    // اتصال أقوى بخوادم Gemini: HTTP/2 وIPv4 أول
+    implementation "com.squareup.okhttp3:okhttp:4.12.0"
     implementation "cz.adaptech.tesseract4android:tesseract4android:4.8.0"
     androidTestImplementation "androidx.test:runner:1.6.2"
     androidTestImplementation "androidx.test.ext:junit:1.2.1"
