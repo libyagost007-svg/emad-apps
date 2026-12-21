@@ -352,7 +352,9 @@ object FillInk {
         fun side(xa: Float, xb: Float): Float {
             val x0 = xa.toInt().coerceIn(0, b.width - 1); val x1 = xb.toInt().coerceIn(x0 + 1, b.width); val w = x1 - x0; if (w < 8) return 0f
             val y0 = (r.top - r.height() * .6f).toInt().coerceIn(0, b.height - 1); val y1 = (r.bottom + r.height() * .3f).toInt().coerceIn(y0 + 1, b.height)
-            val row = IntArray(w); val ink = BooleanArray(y1 - y0) { k -> val y = y0 + k; if (skipY >= 0 && kotlin.math.abs(y - skipY) < 3) false else { b.getPixels(row, 0, w, x0, y, w, 1); var n = 0; for (v in row) if (lum(v) < 120) n++; n in 2..(w * 6 / 10) } }
+            // صف فيه خط طويل (المنقّط أو المسطّر لو امتدّ تحت العنوان) ما يتحسبش كتابة، لكنه ما يقطعش الكتابة اللي فوقه وتحته
+            val row = IntArray(w); val st = IntArray(y1 - y0) { k -> b.getPixels(row, 0, w, x0, y0 + k, w, 1); var n = 0; for (v in row) if (lum(v) < 120) n++; when { n > w * 6 / 10 -> 2; n >= 2 -> 1; else -> 0 } }
+            val ink = BooleanArray(st.size) { k -> st[k] == 1 || (st[k] == 2 && k > 0 && k < st.size - 1 && st[k - 1] == 1 && st[k + 1] == 1) }
             var bestLen = 0; var i = 0
             while (i < ink.size) { if (!ink[i]) { i++; continue }; var j = i; var gap = 0; while (j + 1 < ink.size && gap <= 2) { j++; if (ink[j]) gap = 0 else gap++ }; val len = j - gap - i + 1; if (len > bestLen) bestLen = len; i = j + 1 }
             return bestLen.toFloat()

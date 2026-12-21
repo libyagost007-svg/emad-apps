@@ -70,10 +70,12 @@ class ScenarioTest {
         CamTest.photo = null; launch(); val before = Store.docs.size; val dirs = File(c.filesDir, "docs").list()!!.size
         tap("مسح مستند")
         val deny = Pattern.compile("com.android.permissioncontroller:id/permission_deny.*")
-        val d1 = dev.wait(Until.findObject(By.res(deny)), 15000); shot("dialog1"); assertNotNull("طلب إذن الكاميرا ظهر", d1); d1!!.click(); Thread.sleep(1500); shot("denied1")
+        fun refuse(what: String) { assertNotNull(what, dev.wait(Until.findObject(By.res(deny)), 15000)); Thread.sleep(700) // الطلب يكمّل ظهوره قبل الضغط
+            repeat(4) { dev.findObject(By.res(deny))?.click(); if (dev.wait(Until.gone(By.res(deny)), 2500)) return }; shot("stuck"); fail("زر الرفض ما اشتغلش") }
+        refuse("طلب إذن الكاميرا ظهر"); Thread.sleep(1200); shot("denied1")
         assertNotNull("رسالة الإذن تظهر بعد الرفض", find("ناسخ محتاج إذن الكاميرا", 6000))
         assertNotNull("بعد الرفض الأول يقدر يطلبه من التطبيق", find("اسمح بالكاميرا", 6000))
-        tap("اسمح بالكاميرا"); val d2 = dev.wait(Until.findObject(By.res(deny)), 15000); assertNotNull("الطلب يرجع يظهر", d2); d2!!.click(); Thread.sleep(1500); shot("denied2")
+        tap("اسمح بالكاميرا"); refuse("الطلب يرجع يظهر"); Thread.sleep(1200); shot("denied2")
         assertNotNull("بعد الرفض الثاني: زر إعدادات التطبيق", find("افتح إعدادات التطبيق", 6000))
         // سمح من الإعدادات ورجع: الكاميرا تشتغل على طول
         sh("pm grant ${c.packageName} android.permission.CAMERA"); dev.pressHome(); Thread.sleep(1500)
