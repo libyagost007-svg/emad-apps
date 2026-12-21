@@ -166,7 +166,7 @@ class FillTest {
             val f = page(); val cv = Canvas(f); cv.drawText("Full name:", 120f, 300f, pen(android.graphics.Typeface.SERIF, 38f, Paint.Align.LEFT)); cv.drawLine(330f, 305f, 1100f, 305f, line)
             val fld = Field(0, "Full name", "Emad Salem Bkkar", box(330f, 245f, 1100f, 303f), "")
             val o = FillInk.write(c, f, listOf(fld), false, "sans"); val lab = rows(o, 120, 320, 250, 320); val wr = rows(o, 340, 1090, 240, 302)
-            log.append("english label=$lab written=$wr\n"); assertTrue("الإنجليزي انكتب فوق الخط", inkIn(o, RectF(330f, 245f, 1100f, 301f)) > 150); assertTrue("حجم قريب ($lab/$wr)", wr > lab * .55f && wr < lab * 1.5f)
+            log.append("english label=$lab written=$wr ${FillInk.debug}\n"); File(out, "layouts.txt").writeText(log.toString()); assertTrue("الإنجليزي انكتب فوق الخط", inkIn(o, RectF(330f, 245f, 1100f, 301f)) > 150); assertTrue("حجم قريب ($lab/$wr)", wr > lab * .55f && wr < lab * 1.5f)
         }
         // 2) الرقم الوطني: 12 مربع، كل رقم في مربعه
         run {
@@ -183,7 +183,8 @@ class FillTest {
             cv.drawText("اسم الأب:", 1150f, 700f, pen(naskh, 40f, Paint.Align.RIGHT)); var x = 150f; while (x < 900f) { cv.drawCircle(x, 712f, 2.5f, line); x += 12f }
             val fld = Field(0, "اسم الأب", "سالم بكار", box(150f, 650f, 900f, 710f), "")
             val o = FillInk.write(c, f, listOf(fld), false, "naskh"); val lab = rows(o, 960, 1160, 640, 720); val wr = rows(o, 160, 890, 640, 708)
-            log.append("naskh label=$lab written=$wr\n"); assertTrue("النسخ انكتب", inkIn(o, RectF(150f, 650f, 900f, 708f)) > 100); assertTrue("حجم قريب ($lab/$wr)", wr > lab * .55f && wr < lab * 1.5f)
+            File(out, "fill_naskh.png").outputStream().use { o.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            log.append("naskh label=$lab written=$wr ink=${inkIn(o, RectF(150f, 650f, 900f, 708f))} ${FillInk.debug}\n"); File(out, "layouts.txt").writeText(log.toString()); assertTrue("النسخ انكتب", inkIn(o, RectF(150f, 650f, 900f, 708f)) > 100); assertTrue("حجم قريب ($lab/$wr)", wr > lab * .55f && wr < lab * 1.5f)
         }
         // 4) خط صغير مزحوم: الكتابة صغيرة زيه، مش ضخمة
         run {

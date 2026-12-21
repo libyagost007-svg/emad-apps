@@ -396,6 +396,9 @@ object FillInk {
         Canvas(out).drawBitmap(Bitmap.createBitmap(src, x0 + l, y0 + t, rr - l + 1, bb - t + 1), q.toFloat(), q.toFloat(), null); return out
     }
 
+    /** للاختبار: قياسات آخر خانة انكتبت. */
+    @Volatile var debug = ""
+
     /** يكتب الخانات المفعّلة ويحط العناصر المنقولة على نسخة من الصفحة. الحبر يتضرب في الورقة كأنه مطبوع، والصفحة تتنقّى بعدها كأنها ممسوحة. */
     fun write(c: Context, page: Bitmap, fields: List<Field>, blue: Boolean, kind: String = "sans", elements: List<Element> = emptyList(), src: List<Bitmap> = emptyList()): Bitmap {
         val out = page.copy(Bitmap.Config.ARGB_8888, true); val ink = Bitmap.createBitmap(out.width, out.height, Bitmap.Config.ARGB_8888); val cv = Canvas(ink)
@@ -422,6 +425,7 @@ object FillInk {
             // فوق الخط المنقّط بشوية، وفي خانة جدول عالية: في نصها
             val base = if (r.height() > s * 2.2f || line < 0) r.centerY() + s * .35f else line - maxOf(3f, s * .18f)
             cv.save(); cv.translate(r.left, base - l.getLineBaseline(0)); l.draw(cv); cv.restore()
+            debug = "kind=$kind want=$want fitted=$fitted k=$k s=$s line=$line base=$base lb=${l.getLineBaseline(0)} w=${l.getLineWidth(0)} r=$r"
         }
         val pp = Paint(Paint.FILTER_BITMAP_FLAG)
         for (e in elements) {

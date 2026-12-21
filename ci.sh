@@ -4,7 +4,8 @@ set -x
 O=$PWD/out; adb root; sleep 4; adb wait-for-device; adb logcat -c
 adb shell settings put global hide_error_dialogs 1; adb shell settings put secure anr_show_background 0; adb shell wm size 720x1600; adb shell wm density 280; sleep 45; adb shell input keyevent 4; adb shell input keyevent 3
 adb install -r app/build/outputs/apk/debug/app-debug.apk; adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-timeout 2400 adb shell am instrument -w -e debug false -e notClass ly.emad.nasikh.EdgeTest ly.emad.nasikh.test/androidx.test.runner.AndroidJUnitRunner | tee $O/test.txt
+ONLY=$(cat ci_only.txt 2>/dev/null); if [ -n "$ONLY" ]; then timeout 1200 adb shell am instrument -w -e debug false -e class $ONLY ly.emad.nasikh.test/androidx.test.runner.AndroidJUnitRunner | tee $O/test.txt; else
+timeout 2400 adb shell am instrument -w -e debug false -e notClass ly.emad.nasikh.EdgeTest ly.emad.nasikh.test/androidx.test.runner.AndroidJUnitRunner | tee $O/test.txt; fi
 # حالات من خارج التطبيق: ذاكرة مليانة، وسكّير بالغصب أثناء المعالجة
 I="adb shell am instrument -w -e debug false -e class"; R=ly.emad.nasikh.test/androidx.test.runner.AndroidJUnitRunner
 timeout 600 $I ly.emad.nasikh.EdgeTest#prepLowStorage $R | tee $O/edge.txt
