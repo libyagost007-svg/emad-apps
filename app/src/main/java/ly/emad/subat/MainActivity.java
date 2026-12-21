@@ -48,6 +48,7 @@ public class MainActivity extends Activity {
     private LinearLayout setupCard;
     private TextView diag, status, statFrozen, statUsage, statUsageSub, mainBtn, modeFreeze, modeSleep, note, listTitle, selAll;
     private Adapter adapter;
+    private Set<String> neverSet = new HashSet<>();
 
     private final Shizuku.OnBinderReceivedListener onBinder = () -> ui.post(this::refresh);
     private final Shizuku.OnBinderDeadListener onDead = () -> ui.post(this::refresh);
@@ -75,7 +76,11 @@ public class MainActivity extends Activity {
         } catch (Throwable ignored) { }
     }
 
-    @Override protected void onResume() { super.onResume(); refresh(); }
+    @Override protected void onResume() {
+        super.onResume();
+        refresh();
+        if (Adb.paired(this) || Shell.shizukuGranted()) MonitorService.kick(this, MonitorService.ACT_START);
+    }
 
     @Override protected void onDestroy() {
         try {
@@ -129,6 +134,17 @@ public class MainActivity extends Activity {
         statUsage = u[0];
         statUsageSub = u[1];
         root.addView(stats, lp(-1, -2, 18));
+
+        LinearLayout nav = new LinearLayout(this);
+        TextView mon = navBtn("مراقبة الاستهلاك", "الشاشة مطفأة · مفتوحة · من يصحّيه");
+        mon.setOnClickListener(v -> startActivity(new Intent(this, MonitorActivity.class)));
+        TextView aut = navBtn("الأتمتة", "تجميد تلقائي · تنبيهات · تقرير");
+        aut.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
+        nav.addView(mon, new LinearLayout.LayoutParams(0, -2, 1));
+        LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(0, -2, 1);
+        np.setMarginStart(dp(12));
+        nav.addView(aut, np);
+        root.addView(nav, lp(-1, -2, 12));
 
         LinearLayout modes = new LinearLayout(this);
         modes.setPadding(dp(4), dp(4), dp(4), dp(4));
@@ -216,6 +232,18 @@ public class MainActivity extends Activity {
         return new TextView[]{v, sub};
     }
 
+    private TextView navBtn(String title, String sub) {
+        TextView t = Ui.text(this, "", 14, Ui.bold, Ui.GOLD1);
+        android.text.SpannableStringBuilder b = new android.text.SpannableStringBuilder(title + "\n" + sub);
+        b.setSpan(new android.text.style.RelativeSizeSpan(0.78f), title.length() + 1, b.length(), 0);
+        b.setSpan(new android.text.style.ForegroundColorSpan(Ui.MUTED), title.length() + 1, b.length(), 0);
+        t.setText(b);
+        t.setLineSpacing(dp(3), 1f);
+        t.setPadding(dp(14), dp(12), dp(14), dp(12));
+        t.setBackground(Ui.round(this, Ui.NAVY, Ui.GOLD3, 1, 16));
+        return t;
+    }
+
     private TextView chip(String s) {
         TextView t = Ui.text(this, s, 14.5f, Ui.bold, Ui.MUTED);
         t.setGravity(Gravity.CENTER);
@@ -237,7 +265,7 @@ public class MainActivity extends Activity {
         pb.setMarginStart(dp(10));
         r.addView(b, pb);
         f.addView(r, lp(-1, -2, 10));
-        TextView credit = Ui.text(this, "سُبات 1.3 · تطوير م. عماد بكار", 11.5f, Ui.reg, Ui.OFF);
+        TextView credit = Ui.text(this, "سُبات 1.4 · تطوير م. عماد بكار", 11.5f, Ui.reg, Ui.OFF);
         credit.setGravity(Gravity.CENTER);
         f.addView(credit, lp(-1, -2, 22));
         return f;
@@ -489,6 +517,7 @@ public class MainActivity extends Activity {
         boolean showDiag = all.isEmpty() || usage == null || usage.total <= 0;
         diag.setVisibility(showDiag ? View.VISIBLE : View.GONE);
         diag.setText("تشخيص (اضغط للنسخ)\nالتطبيقات ← " + Engine.diagApps + "\nالبطارية ← " + Engine.diagUsage);
+        neverSet = Engine.never(this);
         adapter.notifyDataSetChanged();
     }
 
@@ -514,7 +543,8 @@ public class MainActivity extends Activity {
     private void toggleAll() {
         boolean allSel = true;
         for (Engine.App a : shown) if (!a.selected) { allSel = false; break; }
-        for (Engine.App a : shown) a.selected = !allSel;
+        Set<String> nv = Engine.never(this);
+        for (Engine.App a : shown) a.selected = !allSel && !nv.contains(a.pkg);
         saveSel();
         render();
     }
@@ -546,13 +576,16 @@ public class MainActivity extends Activity {
 
     private void menu(Engine.App a) {
         boolean fm = Engine.freezeMode(this);
-        String[] items = {"فك وفتح التطبيق", fm ? "تجميد الآن" : "تنويم الآن", "إيقاظ"};
+        boolean nv = Engine.never(this).contains(a.pkg);
+        String[] items = {"فتح مؤقت (يرجع يتجمّد بعد خروجك)", "فك وفتح دائمًا", fm ? "تجميد الآن" : "تنويم الآن", "إيقاظ",
+                nv ? "إلغاء الاستثناء (يسمح بتجميده)" : "لا تُجمَّد أبدًا (استثناء)"};
         new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle(a.label)
                 .setItems(items, (d, w) -> {
                     List<String> one = new ArrayList<>();
                     one.add(a.pkg);
-                    if (w == 0) {
+                    if (w == 0) openTemp(a);
+                    else if (w == 1) {
                         if (!Shell.ready() && a.frozen) { toast("يحتاج المحرك لفك التجميد"); return; }
                         bg.execute(() -> {
                             try { if (a.frozen || a.slept) Engine.open(this, a.pkg);
@@ -560,8 +593,28 @@ public class MainActivity extends Activity {
                                          if (i != null) startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } }
                             catch (Throwable e) { ui.post(() -> toast("تعذر الفتح")); }
                         });
-                    } else act(one, w == 1);
+                    } else if (w == 4) {
+                        Set<String> s2 = Engine.never(this);
+                        if (nv) s2.remove(a.pkg); else { s2.add(a.pkg); a.selected = false; saveSel(); }
+                        Engine.setNever(this, s2);
+                        toast(nv ? "أُلغي الاستثناء" : "لن يُجمَّد " + a.label + " أبدًا");
+                        render();
+                    } else act(one, w == 2);
                 }).show();
+    }
+
+    private void openTemp(Engine.App a) {
+        if (!a.frozen && !a.slept) {
+            Intent i = getPackageManager().getLaunchIntentForPackage(a.pkg);
+            if (i != null) startActivity(i);
+            return;
+        }
+        if (!Shell.ready()) { toast("يحتاج المحرك لفك التجميد"); return; }
+        toast("جارِ الفتح…");
+        bg.execute(() -> {
+            try { Engine.openTemp(this, a.pkg); }
+            catch (Throwable e) { ui.post(() -> toast("تعذر الفتح")); }
+        });
     }
 
     private void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_SHORT).show(); }
@@ -584,7 +637,7 @@ public class MainActivity extends Activity {
     private final class Holder {
         final LinearLayout root;
         final ImageView icon;
-        final TextView name, badge, mah, check;
+        final TextView name, badge, mah, check, open;
         final FrameLayout track;
         final View bar;
         Engine.App app;
@@ -623,6 +676,15 @@ public class MainActivity extends Activity {
             mp.setMarginEnd(dp(14));
             root.addView(mid, mp);
 
+            open = Ui.text(c, "فتح", 12.5f, Ui.bold, Ui.INK);
+            open.setGravity(Gravity.CENTER);
+            open.setPadding(dp(10), dp(6), dp(10), dp(6));
+            open.setBackground(Ui.grad(c, Ui.GOLD1, Ui.GOLD2, 12, GradientDrawable.Orientation.TL_BR));
+            open.setOnClickListener(v -> openTemp(app));
+            LinearLayout.LayoutParams op = new LinearLayout.LayoutParams(-2, -2);
+            op.setMarginEnd(dp(10));
+            root.addView(open, op);
+
             check = Ui.text(c, "", 16, Ui.bold, Ui.INK);
             check.setGravity(Gravity.CENTER);
             root.addView(check, new LinearLayout.LayoutParams(dp(30), dp(30)));
@@ -636,7 +698,9 @@ public class MainActivity extends Activity {
             icon.setImageDrawable(a.icon);
             icon.setAlpha(a.frozen ? 0.4f : 1f);
             name.setText(a.label);
-            if (a.frozen) { badge.setText("مجمّد"); badge.setTextColor(0xFF85B7EB); badge.setBackground(Ui.round(root.getContext(), 0x2285B7EB, 0, 0, 10)); }
+            open.setVisibility(a.frozen || a.slept ? View.VISIBLE : View.GONE);
+            if (neverSet.contains(a.pkg)) { badge.setText("مستثنى"); badge.setTextColor(Ui.GREEN); badge.setBackground(Ui.round(root.getContext(), 0x223DDC97, Ui.GREEN, 0.6f, 10)); }
+            else if (a.frozen) { badge.setText("مجمّد"); badge.setTextColor(0xFF85B7EB); badge.setBackground(Ui.round(root.getContext(), 0x2285B7EB, 0, 0, 10)); }
             else if (a.slept) { badge.setText("نائم"); badge.setTextColor(Ui.GOLD1); badge.setBackground(Ui.round(root.getContext(), 0x22C79A3E, 0, 0, 10)); }
             else { badge.setText("نشط"); badge.setTextColor(Ui.GREEN); badge.setBackground(Ui.round(root.getContext(), 0x223DDC97, 0, 0, 10)); }
             if (a.mah < 0) mah.setText("الاستهلاك: يحتاج تفعيل المحرك");

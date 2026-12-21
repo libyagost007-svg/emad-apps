@@ -39,6 +39,17 @@ final class Engine {
     static Set<String> slept(Context c) { return new HashSet<>(prefs(c).getStringSet("slept", new HashSet<>())); }
     static boolean freezeMode(Context c) { return prefs(c).getBoolean("freeze", true); }
 
+    // ───── الاستثناءات والإعدادات ─────
+    static Set<String> never(Context c) { return new HashSet<>(prefs(c).getStringSet("never", new HashSet<>())); }
+    static void setNever(Context c, Set<String> s) { prefs(c).edit().putStringSet("never", new HashSet<>(s)).apply(); }
+    static boolean flag(Context c, String k, boolean d) { return prefs(c).getBoolean(k, d); }
+    static int num(Context c, String k, int d) { return prefs(c).getInt(k, d); }
+    static void setFlag(Context c, String k, boolean v) { prefs(c).edit().putBoolean(k, v).apply(); }
+    static void setNum(Context c, String k, int v) { prefs(c).edit().putInt(k, v).apply(); }
+
+    static final String AUTO = "auto_freeze", AUTO_MIN = "auto_min", TEMP_MIN = "temp_min",
+            DRAIN = "drain_on", DRAIN_MAH = "drain_mah", REPORT = "report_on", REPORT_HOUR = "report_hour";
+
     static void setSelected(Context c, Set<String> s) { prefs(c).edit().putStringSet("sel", new HashSet<>(s)).apply(); }
     static void setFreezeMode(Context c, boolean f) { prefs(c).edit().putBoolean("freeze", f).apply(); }
     private static void setSlept(Context c, Set<String> s) { prefs(c).edit().putStringSet("slept", new HashSet<>(s)).apply(); }
@@ -146,8 +157,10 @@ final class Engine {
     /** on=true: تجميد/تنويم. on=false: فك/إيقاظ. يرجع عدد الحزم التي نُفّذ عليها الأمر. */
     static int apply(Context c, Collection<String> pkgs, boolean on) throws Exception {
         boolean fm = freezeMode(c);
+        Set<String> nv = never(c);
         List<String> ok = new ArrayList<>();
-        for (String p : pkgs) if (Cmds.safe(p)) ok.add(p);
+        // الاستثناءات لا تُجمَّد أبدًا، لكن الإيقاظ يشملها
+        for (String p : pkgs) if (Cmds.safe(p) && (!on || !nv.contains(p))) ok.add(p);
         if (ok.isEmpty()) return 0;
         Set<String> sl = slept(c);
         if (on) {
@@ -160,6 +173,38 @@ final class Engine {
         }
         setSlept(c, sl);
         return ok.size();
+    }
+
+    /** يفتح تطبيقًا مجمّدًا مؤقتًا: يفكه ويفتحه، وخدمة المراقبة تعيد تجميده بعد خروجك منه. */
+    static void openTemp(Context c, String pkg) throws Exception {
+        open(c, pkg);
+        Set<String> t = new HashSet<>(prefs(c).getStringSet("temp", new HashSet<>()));
+        t.add(pkg);
+        prefs(c).edit().putStringSet("temp", t).apply();
+        MonitorService.kick(c, MonitorService.ACT_TEMP);
+    }
+
+    static Set<String> temp(Context c) { return new HashSet<>(prefs(c).getStringSet("temp", new HashSet<>())); }
+    static void setTemp(Context c, Set<String> t) { prefs(c).edit().putStringSet("temp", new HashSet<>(t)).apply(); }
+
+    /** لقطة استهلاك كل uid الآن (null عند الفشل). */
+    static Map<Integer, Double> snapshot(Context c) {
+        try {
+            if (!Shell.ensure(c)) { Tracker.err(c, "المحرك غير متصل (واي فاي؟)"); return null; }
+            Usage u = usage(c);
+            if (u.byUid.isEmpty()) { Tracker.err(c, "لم تُقرأ إحصائيات: " + diagUsage); return null; }
+            return u.byUid;
+        } catch (Throwable t) {
+            Tracker.err(c, "تعذرت القراءة: " + t.getMessage());
+            return null;
+        }
+    }
+
+    /** «مين يصحّي الجوال» منذ آخر شحن كامل. */
+    static WakeParser wake(Context c) throws Exception {
+        WakeParser p = new WakeParser();
+        Shell.stream(c, "dumpsys batterystats --checkin", p::feed, 45000);
+        return p;
     }
 
     /** يفك التطبيق إن كان مجمّدًا ثم يفتحه. */

@@ -68,7 +68,7 @@ final class Adb {
 
     /** يتصل إن لم يكن متصلًا. يرجع true إذا صارت صلاحية shell متاحة. */
     static synchronized boolean ensure(Context c) {
-        if (live && probe(c)) return true;
+        if (live && probe(c)) { setup(c); return true; }
         if (!paired(c)) return false;
         if (canAutoEnable(c)) {
             try {
@@ -84,12 +84,27 @@ final class Adb {
             AdbMgr.get(c).connect(host(r.host), r.port);
         } catch (Throwable t) { live = false; return false; }
         if (!probe(c)) return false;
-        // مرة واحدة: صلاحية تشغيل التصحيح اللاسلكي تلقائيًا بعد إعادة تشغيل الجوال
-        if (!canAutoEnable(c)) {
-            try { exec(c, "pm grant " + c.getPackageName() + " android.permission.WRITE_SECURE_SETTINGS"); }
-            catch (Throwable ignored) { }
-        }
+        setup(c);
         return true;
+    }
+
+    private static volatile boolean setupDone;
+
+    /**
+     * مرة في كل تشغيل: صلاحيات يمنحها سُبات لنفسه عبر المحرك —
+     * تشغيل التصحيح اللاسلكي تلقائيًا، معرفة التطبيق الظاهر (للفتح المؤقت)،
+     * الإشعارات، والاستثناء من تحسين البطارية حتى تعمل المراقبة والشاشة مطفأة.
+     */
+    static void setup(Context c) {
+        if (setupDone) return;
+        String p = c.getPackageName();
+        try {
+            exec(c, "pm grant " + p + " android.permission.WRITE_SECURE_SETTINGS"
+                    + "; appops set " + p + " GET_USAGE_STATS allow"
+                    + "; pm grant " + p + " android.permission.POST_NOTIFICATIONS"
+                    + "; dumpsys deviceidle whitelist +" + p);
+            setupDone = true;
+        } catch (Throwable ignored) { }
     }
 
     private static boolean probe(Context c) {
