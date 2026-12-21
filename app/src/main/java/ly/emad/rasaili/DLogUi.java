@@ -420,6 +420,10 @@ final class DLogUi {
                             "السبب: " + DLog.reason(e) + (e.legacy ? "" : String.format(Locale.ROOT, " (رمز الشبكة 0x%02X)", e.code)), RED, true));
                 else if (e.status == DLog.PENDING)
                     c2.addView(step(a, "قيد التسليم", null, "ينتظر منذ " + DLog.dur(now - sentAt) + "، الشبكة لسه تحاول توصلها", gray, true));
+                else if (e.legacy) // ما تسجلتش وقت الإرسال: «رسائلي» ما بعتهاش (أو قبل السجل)، فالإعداد ما يخصهاش
+                    c2.addView(step(a, "أُرسلت من غير طلب تقرير تسليم", null,
+                            "ما انبعتتش من «رسائلي»: بعتها الجوال أو تطبيق ثاني، زي «رفض مع رسالة» من شاشة الاتصال، "
+                                    + "أو انبعتت قبل سجل التسليم. ما انطلبش لها تقرير، فالشبكة ما تبعتش تقرير تسليم ليها", gray, true));
                 else
                     c2.addView(step(a, "أُرسلت بدون طلب تقرير تسليم", null, "شغّل «طلب تقرير تسليم» من خيارات السجل", gray, true));
         }

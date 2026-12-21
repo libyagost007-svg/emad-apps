@@ -434,6 +434,18 @@ UI has "1449" 6 && UI has "كل سنة هجري" && pass "next send moves to the
 shot 18b-scheduled-next-year
 home
 
+# 1.15: رسالة انبعتت من برا «رسائلي» (زي «رفض مع رسالة» من شاشة الاتصال، اللي يبعتها الجوال بدون طلب تقرير):
+# تفاصيلها في السجل تقول السبب الصحيح، مش «شغّل طلب تقرير تسليم»
+NOW=$(( $(adb shell date +%s | tr -d '\r') * 1000 ))
+adb shell content insert --uri content://sms/sent --bind address:s:0911222333 --bind body:s:call-reject-reply --bind date:l:$NOW --bind type:i:2 --bind read:i:1
+adb shell content query --uri content://sms --projection body | grep -q "call-reject-reply" && pass "reply sent outside the app is in the phone's messages" || fail "could not add the outside reply"
+UI tap "desc:المزيد" && sleep 1 && UI tap "الضبط" && sleep 2 && seek "سجل التسليم" && UI tap "سجل التسليم" 4 && sleep 3
+UI tap "«call-reject-reply" 6 && sleep 3
+UI has "مراحل الرسالة" 6 && UI has "رفض مع رسالة" 4 && pass "log explains a reply sent outside the app has no report" || fail "log does not explain the outside reply"
+UI hasnt "شغّل «طلب تقرير تسليم»" 3 && pass "no wrong advice to turn on delivery reports" || fail "wrong advice to turn on delivery reports"
+shot 18c-outside-reply-details
+home
+
 # ويدجت ونشاط مقفول: يجب ألا ينهار شيء
 adb shell am broadcast -a android.appwidget.action.APPWIDGET_UPDATE -n $PKG/.Widgets\$CodeWidget >/dev/null 2>&1 || true
 sleep 2
