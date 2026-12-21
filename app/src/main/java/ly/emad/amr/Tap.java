@@ -108,6 +108,7 @@ public class Tap extends Activity {
         phase = Phase.LISTEN;
         place(in.getSourceBounds());
         build();
+        retryFind(1);
         h.postDelayed(watchdog, 500);
         String jobJson = in.getStringExtra(EXTRA_JOB);
         String typed = in.getStringExtra(EXTRA_TEXT);
@@ -134,18 +135,20 @@ public class Tap extends Activity {
 
     // ------------------------------------------------ النافذة فوق الأيقونة
 
-    private void place(Rect src) {
+    private void place(Rect src) { place(src, null); }
+
+    private void place(Rect src, Rect forced) {
         Rect screen = getWindowManager().getCurrentWindowMetrics().getBounds();
         int dp = Ui.dp(this, 1);
         Rect icon = src != null && !src.isEmpty() && !Prefs.of(this).getBoolean("dbgIgnoreBounds", false) ? new Rect(src) : null;
         placedBy = icon != null ? "الشاشة الرئيسية" : null;
+        if (forced != null) { icon = new Rect(forced); placedBy = "إمكانية الوصول"; }
         // أيقونة برا الشاشة (أو مقاس غريب): نرجع للمكان الاحتياطي
         if (icon != null && (!screen.contains(icon) || icon.width() > screen.width() / 2 || icon.height() > screen.height() / 3)) icon = null;
         // سامسونج ما تبعتش مكان الأيقونة مع الاختصارات: نلقوها بخدمة إمكانية الوصول
-        if (icon == null && Acc.me != null && !Prefs.of(this).getBoolean("dbgNoFind", false)) {
-            Rect found = null;
-            try { found = Acc.me.findIcon(Prefs.label(this)); } catch (RuntimeException ignored) { }
-            if (found != null && screen.contains(found) && found.width() < screen.width() / 2) { icon = found; placedBy = "إمكانية الوصول"; }
+        if (icon == null) {
+            Rect found = findIconNow(screen);
+            if (found != null) { icon = found; placedBy = "إمكانية الوصول"; }
         }
         if (icon != null) {
             // ضبط يدوي من الإعدادات (لو الحركة مزحزحة شوية)
@@ -197,6 +200,29 @@ public class Tap extends Activity {
         win.setAttributes(lp);
         win.setBackgroundDrawableResource(android.R.color.transparent);
         bubbleBelow = below;
+    }
+
+    private Rect findIconNow(Rect screen) {
+        if (Acc.me == null || Prefs.of(this).getBoolean("dbgNoFind", false)) return null;
+        Rect found = null;
+        try { found = Acc.me.findIcon(Prefs.label(this)); } catch (RuntimeException ignored) { }
+        return found != null && screen.contains(found) && found.width() < screen.width() / 2 ? found : null;
+    }
+
+    /** وقت فتح الاختصار، الشاشة الرئيسية ممكن تكون لسه في حركة الانتقال: نعاودوا ندوروا على الأيقونة شوية. */
+    private void retryFind(int attempt) {
+        if (!fallback || attempt > 8) return;
+        h.postDelayed(() -> {
+            if (isFinishing() || !fallback || (phase != Phase.LISTEN && phase != Phase.ASK && phase != Phase.CONFIRM)) return;
+            Rect found = findIconNow(getWindowManager().getCurrentWindowMetrics().getBounds());
+            if (found == null) { retryFind(attempt + 1); return; }
+            tr("لقيت الأيقونة في المحاولة " + attempt);
+            place(null, found);
+            orb.setIcon(iconInWindow);
+            FrameLayout.LayoutParams bl = (FrameLayout.LayoutParams) bubble.getLayoutParams();
+            bl.gravity = (bubbleBelow ? Gravity.BOTTOM : Gravity.TOP) | Gravity.CENTER_HORIZONTAL;
+            bubble.setLayoutParams(bl);
+        }, 200L + attempt * 150L);
     }
 
     private boolean bubbleBelow = true;
