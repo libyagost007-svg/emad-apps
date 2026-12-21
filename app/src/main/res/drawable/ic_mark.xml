@@ -1,8 +1,0 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="64dp" android:height="64dp" android:viewportWidth="24" android:viewportHeight="24">
-    <!-- فقاعة محادثة ذهبية وظلها الأخضر -->
-    <path android:fillColor="#1FA855" android:fillAlpha="0.55"
-        android:pathData="M13.6,4.2a7.4,7.4 0,0 1,6.2 11.4l0.9,3.6 -3.7,-1A7.4,7.4 0,1 1,13.6 4.2z"/>
-    <path android:fillColor="#00000000" android:strokeColor="#F0D493" android:strokeWidth="1.6" android:strokeLineJoin="round"
-        android:pathData="M10.4,3a7.4,7.4 0,0 0,-6.2 11.4l-0.9,3.6 3.7,-1A7.4,7.4 0,1 0,10.4 3z"/>
-    <path android:fillColor="#F0D493" android:pathData="M6.6,10.4a1,1 0,1 0,2 0a1,1 0,1 0,-2 0zM9.4,10.4a1,1 0,1 0,2 0a1,1 0,1 0,-2 0zM12.2,10.4a1,1 0,1 0,2 0a1,1 0,1 0,-2 0z"/>
-</vector>

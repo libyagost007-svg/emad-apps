@@ -1,6 +1,7 @@
 <resources>
-    <string name="app_name">ظِل</string>
-    <string name="ocr_label">نص الصورة</string>
-    <string name="extract_label">استخراج الرقم</string>
-    <string name="tile_label">رقم من الحافظة</string>
+    <string name="app_name">أمر</string>
+    <string name="settings_label">الإعدادات</string>
+    <string name="settings_long">إعدادات «أمر» وشكل الأيقونة</string>
+    <string name="acc_desc">«أمر» يستعمل هذي الخدمة باش ينفّذ كلامك قدامك: يضغط زر الإرسال في واتساب بعد ما يكتب الرسالة اللي وافقت عليها، ويقلب مفاتيح اللوحة السريعة (الواي فاي، البلوتوث…)، ويعرض شريط «جاري التنفيذ». ما يقراش ولا يرسل أي حاجة من غير أمرك.</string>
+    <string name="acc_summary">ينفّذ أوامرك الصوتية بتطبيقاتك</string>
 </resources>

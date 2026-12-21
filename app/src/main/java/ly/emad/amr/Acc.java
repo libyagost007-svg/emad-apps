@@ -1,0 +1,268 @@
+package ly.emad.amr;
+
+import android.accessibilityservice.AccessibilityService;
+import android.content.Intent;
+import android.graphics.PixelFormat;
+import android.graphics.RectF;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.view.Gravity;
+import android.view.View;
+import android.view.WindowManager;
+import android.view.accessibility.AccessibilityEvent;
+import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.accessibility.AccessibilityWindowInfo;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** «اليد»: تضغط زر الإرسال في واتساب، تقلب مفاتيح اللوحة السريعة، وتعرض شريط «جاري التنفيذ» وانت تتفرج. */
+public class Acc extends AccessibilityService {
+    static volatile Acc me;
+    private final Handler h = new Handler(Looper.getMainLooper());
+    private View pill;
+    private TextView pillText;
+
+    interface Done { void done(boolean ok, String why); }
+
+    @Override protected void onServiceConnected() { me = this; }
+
+    @Override public boolean onUnbind(Intent intent) { if (me == this) me = null; return super.onUnbind(intent); }
+
+    @Override public void onDestroy() { if (me == this) me = null; hidePill(); super.onDestroy(); }
+
+    @Override public void onAccessibilityEvent(AccessibilityEvent event) { }
+
+    @Override public void onInterrupt() { }
+
+    // ------------------------------------------------ أدوات البحث
+
+    private List<AccessibilityNodeInfo> roots(String pkg) {
+        List<AccessibilityNodeInfo> out = new ArrayList<>();
+        try {
+            for (AccessibilityWindowInfo w : getWindows()) {
+                AccessibilityNodeInfo r = w.getRoot();
+                if (r == null) continue;
+                if (pkg == null || pkg.contentEquals(r.getPackageName() == null ? "" : r.getPackageName())) out.add(r);
+            }
+        } catch (RuntimeException ignored) { }
+        if (out.isEmpty()) {
+            AccessibilityNodeInfo r = getRootInActiveWindow();
+            if (r != null && (pkg == null || (r.getPackageName() != null && pkg.contentEquals(r.getPackageName())))) out.add(r);
+        }
+        return out;
+    }
+
+    private static void walk(AccessibilityNodeInfo n, List<AccessibilityNodeInfo> out, int depth) {
+        if (n == null || depth > 40) return;
+        out.add(n);
+        for (int i = 0; i < n.getChildCount(); i++) walk(n.getChild(i), out, depth + 1);
+    }
+
+    private List<AccessibilityNodeInfo> all(String pkg) {
+        List<AccessibilityNodeInfo> out = new ArrayList<>();
+        for (AccessibilityNodeInfo r : roots(pkg)) walk(r, out, 0);
+        return out;
+    }
+
+    private static String label(AccessibilityNodeInfo n) {
+        CharSequence d = n.getContentDescription(), t = n.getText();
+        return ((d == null ? "" : d) + " " + (t == null ? "" : t)).trim();
+    }
+
+    private static boolean click(AccessibilityNodeInfo n) {
+        AccessibilityNodeInfo x = n;
+        for (int i = 0; x != null && i < 5; i++) {
+            if (x.isClickable() && x.isEnabled()) return x.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+            x = x.getParent();
+        }
+        return n.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+    }
+
+    // ------------------------------------------------ واتساب: زر الإرسال
+
+    /** بعد ما تنفتح المحادثة والنص مكتوب، يضغط إرسال ويتأكد إن الرسالة طلعت. */
+    void pressSend(String pkg, long timeoutMs, Done cb) {
+        long end = SystemClock.uptimeMillis() + timeoutMs;
+        Runnable[] step = new Runnable[1];
+        step[0] = () -> {
+            AccessibilityNodeInfo send = findSend(pkg);
+            if (send != null && entryHasText(pkg)) {
+                boolean ok = click(send);
+                if (!ok) { cb.done(false, "زر الإرسال ما استجابش"); return; }
+                // نتأكد إن الخانة فضيت
+                long until = SystemClock.uptimeMillis() + 3000;
+                Runnable[] verify = new Runnable[1];
+                verify[0] = () -> {
+                    if (!entryHasText(pkg)) cb.done(true, null);
+                    else if (SystemClock.uptimeMillis() > until) cb.done(false, "الرسالة ما طلعتش من خانة الكتابة");
+                    else h.postDelayed(verify[0], 200);
+                };
+                h.postDelayed(verify[0], 250);
+                return;
+            }
+            if (SystemClock.uptimeMillis() > end) {
+                cb.done(false, send == null ? "ما لقيتش زر الإرسال في " + pkg : "خانة الكتابة فاضية");
+                return;
+            }
+            h.postDelayed(step[0], 220);
+        };
+        h.postDelayed(step[0], 350);
+    }
+
+    private AccessibilityNodeInfo findSend(String pkg) {
+        for (AccessibilityNodeInfo r : roots(pkg)) {
+            List<AccessibilityNodeInfo> l = r.findAccessibilityNodeInfosByViewId(pkg + ":id/send");
+            if (l != null) for (AccessibilityNodeInfo n : l) if (n.isVisibleToUser()) return n;
+        }
+        for (AccessibilityNodeInfo n : all(pkg)) {
+            String d = Cmd.norm(label(n));
+            if (!n.isVisibleToUser()) continue;
+            if (d.equals("ارسال") || d.equals("send") || d.equals("ارسل") || d.startsWith("ارسال ") || d.equals("إرسال")) return n;
+        }
+        return null;
+    }
+
+    private boolean entryHasText(String pkg) {
+        for (AccessibilityNodeInfo r : roots(pkg)) {
+            List<AccessibilityNodeInfo> l = r.findAccessibilityNodeInfosByViewId(pkg + ":id/entry");
+            if (l != null && !l.isEmpty()) {
+                CharSequence t = l.get(0).getText();
+                return t != null && t.length() > 0 && !l.get(0).isShowingHintText();
+            }
+        }
+        for (AccessibilityNodeInfo n : all(pkg)) {
+            if (n.isEditable()) {
+                CharSequence t = n.getText();
+                return t != null && t.length() > 0 && !n.isShowingHintText();
+            }
+        }
+        return false;
+    }
+
+    // ------------------------------------------------ اللوحة السريعة
+
+    static String[] tileWords(Cmd.Toggle t) {
+        switch (t) {
+            case WIFI: return new String[]{"wi-fi", "wifi", "wi‑fi", "واي فاي", "الواي فاي", "wlan", "internet", "الانترنت"};
+            case BLUETOOTH: return new String[]{"bluetooth", "بلوتوث", "البلوتوث"};
+            case DATA: return new String[]{"بيانات الجوال", "بيانات الهاتف", "البيانات الخلويه", "mobile data", "بيانات الهاتف المحمول", "البيانات"};
+            case AIRPLANE: return new String[]{"وضع الطيران", "airplane", "flight mode", "aeroplane"};
+            case HOTSPOT: return new String[]{"نقطه اتصال", "hotspot", "نقطه الاتصال", "الشبكه المحموله"};
+            case ROTATE: return new String[]{"تدوير", "auto rotate", "rotate", "عمودي", "portrait"};
+            default: return new String[0];
+        }
+    }
+
+    private static boolean looksOn(AccessibilityNodeInfo n) {
+        if (n.isCheckable()) return n.isChecked();
+        CharSequence st = Build.VERSION.SDK_INT >= 30 ? n.getStateDescription() : null;
+        String s = Cmd.norm((st == null ? "" : st) + " " + label(n));
+        if (s.matches(".*(\\boff\\b|ايقاف|متوقف|مغلق|غير مفعل|مطفي).*")) return false;
+        return s.matches(".*(\\bon\\b|تشغيل|مفعل|مشغل|متصل|connected).*");
+    }
+
+    void tile(Cmd.Toggle t, boolean on, Done cb) {
+        performGlobalAction(GLOBAL_ACTION_QUICK_SETTINGS);
+        String[] words = tileWords(t);
+        long end = SystemClock.uptimeMillis() + 3500;
+        Runnable[] step = new Runnable[1];
+        step[0] = () -> {
+            AccessibilityNodeInfo hit = null;
+            for (AccessibilityNodeInfo n : all("com.android.systemui")) {
+                String l = Cmd.norm(label(n)).toLowerCase();
+                if (l.isEmpty() || !n.isVisibleToUser()) continue;
+                for (String w : words) if (l.startsWith(Cmd.norm(w)) || l.contains(" " + Cmd.norm(w))) { hit = n; break; }
+                if (hit != null) break;
+            }
+            if (hit == null) {
+                if (SystemClock.uptimeMillis() > end) { closeShade(); cb.done(false, "ما لقيتش زر " + Cmd.toggleName(t) + " في اللوحة السريعة"); }
+                else h.postDelayed(step[0], 250);
+                return;
+            }
+            // نوصل للعنصر اللي يتقلب
+            AccessibilityNodeInfo target = hit;
+            for (int i = 0; target != null && i < 3 && !target.isCheckable() && !target.isClickable(); i++) target = target.getParent();
+            if (target == null) target = hit;
+            boolean now = looksOn(target);
+            if (now != on) click(target);
+            h.postDelayed(() -> { closeShade(); cb.done(true, null); }, 650);
+        };
+        h.postDelayed(step[0], 450);
+    }
+
+    void closeShade() {
+        if (Build.VERSION.SDK_INT >= 31) performGlobalAction(GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE);
+        else { performGlobalAction(GLOBAL_ACTION_BACK); h.postDelayed(() -> performGlobalAction(GLOBAL_ACTION_BACK), 150); }
+    }
+
+    // ------------------------------------------------ شريط «جاري التنفيذ»
+
+    void showPill(String text) {
+        h.post(() -> {
+            if (!Prefs.on(this, Prefs.STATUS_PILL)) return;
+            Ui.init(this);
+            if (pill == null) {
+                WindowManager wm = getSystemService(WindowManager.class);
+                LinearLayout row = Ui.row(this);
+                row.setPadding(Ui.dp(this, 10), Ui.dp(this, 8), Ui.dp(this, 16), Ui.dp(this, 8));
+                row.setBackground(Ui.round(this, 0xF20A1020, Ui.GOLD, 24));
+                Orb spin = new Orb(this);
+                int s = Ui.dp(this, 26);
+                spin.setIcon(new RectF(s * 0.2f, s * 0.2f, s * 0.8f, s * 0.8f));
+                spin.setState(Orb.State.RUN);
+                row.addView(spin, new LinearLayout.LayoutParams(s, s));
+                pillText = Ui.text(this, "", 14, Ui.bold, Ui.GOLD_HI);
+                pillText.setPadding(Ui.dp(this, 8), 0, 0, 0);
+                row.addView(pillText);
+                FrameLayout f = new FrameLayout(this);
+                f.addView(row, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
+                WindowManager.LayoutParams lp = new WindowManager.LayoutParams(-2, -2,
+                        WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                                | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, PixelFormat.TRANSLUCENT);
+                lp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
+                lp.y = Ui.dp(this, 46);
+                try { wm.addView(f, lp); pill = f; } catch (RuntimeException e) { pill = null; return; }
+            }
+            pillText.setText(text);
+        });
+    }
+
+    void hidePill() {
+        h.post(() -> {
+            if (pill != null) {
+                try { getSystemService(WindowManager.class).removeView(pill); } catch (RuntimeException ignored) { }
+                pill = null;
+            }
+        });
+    }
+
+    static boolean pillShowing() { return me != null && me.pill != null; }
+
+    // ------------------------------------------------ متفرقات
+
+    boolean global(int action) { return performGlobalAction(action); }
+
+    /** يفتح شاشة من الخدمة (يسمح بيها أندرويد لأن الخدمة مربوطة بالنظام وشريط التنفيذ ظاهر). */
+    boolean launch(Intent i) {
+        try {
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(i);
+            return true;
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    /** اسم التطبيق اللي قدام توا. */
+    String foreground() {
+        AccessibilityNodeInfo r = getRootInActiveWindow();
+        return r == null || r.getPackageName() == null ? "" : r.getPackageName().toString();
+    }
+}

@@ -1,0 +1,513 @@
+package ly.emad.amr;
+
+import android.Manifest;
+import android.app.Activity;
+import android.content.Intent;
+import android.graphics.Rect;
+import android.graphics.RectF;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.speech.RecognitionListener;
+import android.speech.RecognizerIntent;
+import android.speech.SpeechRecognizer;
+import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowManager;
+import android.widget.FrameLayout;
+import android.widget.TextView;
+import android.window.OnBackInvokedDispatcher;
+
+import org.json.JSONObject;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.List;
+
+/**
+ * الضغطة على الأيقونة: ما تفتحش أي شاشة. نافذة شفافة صغيرة بالضبط فوق الأيقونة،
+ * تسمع كلامك، والضغطة الثانية على نفس الأيقونة تنفّذ.
+ */
+public class Tap extends Activity {
+    static final String EXTRA_JOB = "job", EXTRA_TEXT = "text";
+
+    enum Phase { LISTEN, ASK, CONFIRM, RUN, END }
+
+    // ---- للاختبار: كلام جاهز بدل الميكروفون
+    static final Deque<String> fakeHeard = new ArrayDeque<>();
+    static volatile boolean fakeMic;
+    static volatile Tap live;
+    static volatile String lastResult;
+    static volatile boolean lastOk;
+
+    private final Handler h = new Handler(Looper.getMainLooper());
+    private Phase phase = Phase.LISTEN;
+    private Orb orb;
+    private TextView bubble;
+    private SpeechRecognizer sr;
+    private final StringBuilder heard = new StringBuilder();
+    private String partial = "";
+    private long lastVoice;
+    private boolean once;                // وضع «جواب واحد» (تأكيد أو سؤال)
+    private OnceAnswer onceCb;
+    private long onceDeadline;
+    private int confirmTries;
+    private final List<Cmd> queue = new ArrayList<>();
+    private int qi;
+    private Runner.Job job;
+    private final List<String> results = new ArrayList<>();
+    private boolean anyFail;
+    final RectF iconInWindow = new RectF();
+    Rect windowRect = new Rect();
+
+    interface OnceAnswer { void heard(String s); }
+
+    @Override protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        noAnimation();
+        live = this;
+        Ui.init(this);
+        Speaker.warm(this);
+        String jobJson = getIntent().getStringExtra(EXTRA_JOB);
+        if (jobJson == null && getIntent().getStringExtra(EXTRA_TEXT) == null && (!People.can(this, Manifest.permission.RECORD_AUDIO) || !Prefs.of(this).getBoolean("setupSeen", false))) {
+            startActivity(new Intent(this, Setup.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            finish();
+            return;
+        }
+        place(getIntent().getSourceBounds());
+        build();
+        if (Build.VERSION.SDK_INT >= 33) {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::backPressed);
+        }
+        h.postDelayed(watchdog, 500);
+        String typed = getIntent().getStringExtra(EXTRA_TEXT);
+        if (typed != null) { phase = Phase.RUN; orb.setState(Orb.State.RUN); show(typed); h.post(() -> process(typed)); return; }
+        if (jobJson != null) {
+            try {
+                job = Runner.fromJson(new JSONObject(jobJson));
+                job.cmd.at = 0;
+                afterPrepare();
+            } catch (Exception e) { end(false, "الأمر المجدول تالف"); }
+            return;
+        }
+        startListening();
+    }
+
+    private void noAnimation() {
+        if (Build.VERSION.SDK_INT >= 34) {
+            overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, 0, 0);
+            overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, 0, 0);
+        } else {
+            overridePendingTransition(0, 0);
+        }
+    }
+
+    // ------------------------------------------------ النافذة فوق الأيقونة
+
+    private void place(Rect src) {
+        Rect screen = getWindowManager().getCurrentWindowMetrics().getBounds();
+        int dp = Ui.dp(this, 1);
+        Rect icon = src != null && !src.isEmpty() ? new Rect(src) : null;
+        if (icon == null) {
+            int s = 64 * dp;
+            icon = new Rect(screen.centerX() - s / 2, screen.bottom - 230 * dp, screen.centerX() + s / 2, screen.bottom - 230 * dp + s);
+        }
+        int iw = icon.width(), ih = icon.height();
+        int bubbleH = Prefs.on(this, Prefs.TRANSCRIPT) ? 96 * dp : 0;
+        int w = Math.min(screen.width() - 16 * dp, Math.max((int) (iw * 3.2f), 300 * dp));
+        int left = Math.max(screen.left + 8 * dp, Math.min(icon.centerX() - w / 2, screen.right - w - 8 * dp));
+        int pad = (int) (ih * 0.75f);
+        boolean below = icon.bottom + ih * 0.5f + bubbleH < screen.bottom - 24 * dp;
+        int top, bottom;
+        if (below) { top = icon.top - pad; bottom = icon.bottom + (int) (ih * 0.55f) + bubbleH; }
+        else { top = icon.top - pad - bubbleH; bottom = icon.bottom + (int) (ih * 0.55f); }
+        top = Math.max(screen.top, top);
+        bottom = Math.min(screen.bottom, bottom);
+        windowRect.set(left, top, left + w, bottom);
+        iconInWindow.set(icon.left - left, icon.top - top, icon.right - left, icon.bottom - top);
+
+        Window win = getWindow();
+        win.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+        win.addFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH
+                | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN);
+        WindowManager.LayoutParams lp = win.getAttributes();
+        lp.gravity = Gravity.TOP | Gravity.LEFT;
+        lp.x = left; lp.y = top;
+        lp.width = w; lp.height = bottom - top;
+        lp.dimAmount = 0f;
+        lp.windowAnimations = 0;
+        lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
+        if (Build.VERSION.SDK_INT >= 30) lp.setFitInsetsTypes(0);
+        win.setAttributes(lp);
+        win.setBackgroundDrawableResource(android.R.color.transparent);
+        bubbleBelow = below;
+    }
+
+    private boolean bubbleBelow = true;
+
+    private void build() {
+        FrameLayout root = new FrameLayout(this);
+        root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        orb = new Orb(this);
+        orb.setIcon(iconInWindow);
+        root.addView(orb, new FrameLayout.LayoutParams(-1, -1));
+        bubble = Ui.text(this, "", 15, Ui.bold, Ui.GOLD_HI);
+        bubble.setGravity(Gravity.CENTER);
+        bubble.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
+        bubble.setMaxLines(3);
+        bubble.setPadding(Ui.dp(this, 14), Ui.dp(this, 9), Ui.dp(this, 14), Ui.dp(this, 9));
+        bubble.setBackground(Ui.round(this, 0xF00A1020, 0x99D9B66E, 18));
+        bubble.setVisibility(View.INVISIBLE);
+        FrameLayout.LayoutParams bl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                (bubbleBelow ? Gravity.BOTTOM : Gravity.TOP) | Gravity.CENTER_HORIZONTAL);
+        bl.leftMargin = bl.rightMargin = Ui.dp(this, 6);
+        bl.bottomMargin = bl.topMargin = Ui.dp(this, 6);
+        root.addView(bubble, bl);
+        root.setOnTouchListener((v, e) -> {
+            if (e.getActionMasked() == MotionEvent.ACTION_OUTSIDE) { outside(); return true; }
+            if (e.getActionMasked() != MotionEvent.ACTION_UP) return true;
+            if (orb.hit(e.getX(), e.getY())) iconTapped();
+            else outside();
+            return true;
+        });
+        setContentView(root);
+    }
+
+    private void show(String s) {
+        if (bubble == null) return;
+        if (!Prefs.on(this, Prefs.TRANSCRIPT) || s == null || s.isEmpty()) { bubble.setVisibility(View.INVISIBLE); return; }
+        bubble.setText(s);
+        bubble.setVisibility(View.VISIBLE);
+    }
+
+    @Override public boolean onTouchEvent(MotionEvent e) {
+        if (e.getActionMasked() == MotionEvent.ACTION_OUTSIDE) { outside(); return true; }
+        return super.onTouchEvent(e);
+    }
+
+    private void outside() {
+        if (!Prefs.on(this, Prefs.CANCEL_OUTSIDE)) return;
+        if (phase == Phase.LISTEN || phase == Phase.ASK || phase == Phase.CONFIRM) cancel("ألغيت الأمر");
+    }
+
+    @SuppressWarnings("deprecation")
+    @Override public void onBackPressed() { backPressed(); }
+
+    private void backPressed() {
+        if (Prefs.on(this, Prefs.CANCEL_BACK) && phase != Phase.RUN) cancel("ألغيت الأمر");
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        iconTapped();
+    }
+
+    /** الضغطة التانية على الأيقونة. */
+    void iconTapped() {
+        switch (phase) {
+            case LISTEN: {
+                String said = (heard + " " + partial).trim();
+                stopMic();
+                if (said.isEmpty()) { cancel("ما سمعتش حاجة"); return; }
+                process(said);
+                return;
+            }
+            case ASK: {
+                String said = (partial).trim();
+                if (!said.isEmpty() && onceCb != null) { OnceAnswer cb = onceCb; onceCb = null; stopMic(); cb.heard(said); }
+                return;
+            }
+            case CONFIRM:
+                if (Prefs.on(this, Prefs.CONFIRM_TAP)) { onceCb = null; stopMic(); Speaker.stop(); execute(); }
+                return;
+            default:
+        }
+    }
+
+    // ------------------------------------------------ الميكروفون
+
+    private void startListening() {
+        phase = Phase.LISTEN;
+        orb.setState(Orb.State.LISTEN);
+        Speaker.chime(this, Speaker.START);
+        lastVoice = SystemClock.uptimeMillis();
+        show("نسمع فيك…");
+        once = false;
+        h.postDelayed(this::listen, Prefs.on(this, Prefs.SOUNDS) ? 260 : 0);
+    }
+
+    private final Runnable watchdog = new Runnable() {
+        @Override public void run() {
+            if (isFinishing()) return;
+            long now = SystemClock.uptimeMillis();
+            if (phase == Phase.LISTEN && Prefs.on(Tap.this, Prefs.AUTO_CANCEL) && now - lastVoice > Prefs.silenceSec(Tap.this) * 1000L
+                    && heard.length() == 0 && partial.isEmpty()) {
+                cancel("ألغيت لأنك سكتت");
+                return;
+            }
+            if (phase == Phase.LISTEN && Prefs.on(Tap.this, Prefs.AUTO_CANCEL) && now - lastVoice > Prefs.silenceSec(Tap.this) * 1000L * 3) {
+                cancel("ألغيت لأنك سكتت");
+                return;
+            }
+            if (once && onceCb != null && now > onceDeadline) {
+                OnceAnswer cb = onceCb; onceCb = null; stopMic(); cb.heard(null);
+            }
+            h.postDelayed(this, 400);
+        }
+    };
+
+    private void listen() {
+        if (isFinishing() || phase == Phase.RUN || phase == Phase.END) return;
+        if (fakeMic) {
+            h.postDelayed(() -> {
+                String s = fakeHeard.poll();
+                if (s == null) return;
+                lastVoice = SystemClock.uptimeMillis();
+                if (once) { if (onceCb != null) { OnceAnswer cb = onceCb; onceCb = null; cb.heard(s); } }
+                else { heard.append(heard.length() > 0 ? " " : "").append(s); show(heard.toString()); }
+            }, 250);
+            return;
+        }
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) { end(false, "ما فيش خدمة تعرّف على الكلام في الجهاز"); return; }
+        if (sr == null) {
+            boolean offline = Prefs.on(this, Prefs.OFFLINE) && Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(this);
+            sr = offline ? SpeechRecognizer.createOnDeviceSpeechRecognizer(this) : SpeechRecognizer.createSpeechRecognizer(this);
+            sr.setRecognitionListener(listener);
+        }
+        Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE, Prefs.lang(this))
+                .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+                .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+                .putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, getPackageName())
+                .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 2500)
+                .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 2000);
+        if (Prefs.on(this, Prefs.OFFLINE)) i.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true);
+        try { sr.startListening(i); } catch (RuntimeException e) { h.postDelayed(this::listen, 400); }
+    }
+
+    private void stopMic() {
+        if (sr != null) {
+            try { sr.cancel(); } catch (RuntimeException ignored) { }
+        }
+    }
+
+    private final RecognitionListener listener = new RecognitionListener() {
+        @Override public void onReadyForSpeech(Bundle p) { }
+        @Override public void onBeginningOfSpeech() { lastVoice = SystemClock.uptimeMillis(); }
+        @Override public void onRmsChanged(float rms) {
+            orb.setLevel((rms + 2f) / 12f);
+            if (rms > 4f) lastVoice = SystemClock.uptimeMillis();
+        }
+        @Override public void onBufferReceived(byte[] buffer) { }
+        @Override public void onEndOfSpeech() { }
+
+        @Override public void onError(int error) {
+            if (isFinishing() || phase == Phase.RUN || phase == Phase.END) return;
+            if (error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) { end(false, "ناقص إذن الميكروفون"); return; }
+            if ((error == SpeechRecognizer.ERROR_NETWORK || error == SpeechRecognizer.ERROR_NETWORK_TIMEOUT || error == SpeechRecognizer.ERROR_SERVER)
+                    && heard.length() == 0 && !once) {
+                end(false, "التعرّف على الكلام يحتاج نت، أو نزّل حزمة العربي للتعرّف بدون نت من إعدادات الجهاز");
+                return;
+            }
+            if (Build.VERSION.SDK_INT >= 31 && (error == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED || error == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE)) {
+                end(false, "لغة التعرّف «" + Prefs.lang(Tap.this) + "» مش متوفرة. غيّرها من الإعدادات");
+                return;
+            }
+            h.postDelayed(Tap.this::listen, error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY ? 350 : 80);
+        }
+
+        @Override public void onResults(Bundle r) {
+            List<String> l = r.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+            String s = l != null && !l.isEmpty() ? l.get(0).trim() : "";
+            partial = "";
+            if (once) {
+                if (!s.isEmpty() && onceCb != null) { OnceAnswer cb = onceCb; onceCb = null; cb.heard(s); return; }
+                h.postDelayed(Tap.this::listen, 80);
+                return;
+            }
+            if (!s.isEmpty()) {
+                heard.append(heard.length() > 0 ? " " : "").append(s);
+                lastVoice = SystemClock.uptimeMillis();
+                show(heard.toString());
+            }
+            if (phase == Phase.LISTEN) h.postDelayed(Tap.this::listen, 60);
+        }
+
+        @Override public void onPartialResults(Bundle r) {
+            List<String> l = r.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+            partial = l != null && !l.isEmpty() ? l.get(0).trim() : "";
+            if (!partial.isEmpty()) {
+                lastVoice = SystemClock.uptimeMillis();
+                show((heard + " " + partial).trim());
+            }
+        }
+
+        @Override public void onEvent(int t, Bundle p) { }
+    };
+
+    /** يسأل بالصوت ويستنى جواب واحد. */
+    private void ask(String question, Orb.State look, Phase ph, int waitSec, OnceAnswer cb) {
+        phase = ph;
+        orb.setState(look);
+        stopMic();
+        show(question);
+        Speaker.say(this, question, () -> {
+            if (isFinishing() || phase != ph) return;
+            once = true;
+            partial = "";
+            onceCb = cb;
+            onceDeadline = SystemClock.uptimeMillis() + waitSec * 1000L;
+            listen();
+        });
+    }
+
+    // ------------------------------------------------ الفهم والتنفيذ
+
+    private void process(String said) {
+        lastResult = null;
+        List<Cmd> cmds = Cmd.parse(said, People.matcher(this), System.currentTimeMillis());
+        queue.clear();
+        for (Cmd c : cmds) if (c.type != Cmd.Type.UNKNOWN) queue.add(c);
+        if (queue.isEmpty()) { end(false, "ما فهمتش: «" + said + "»"); return; }
+        qi = 0;
+        next();
+    }
+
+    private void next() {
+        if (qi >= queue.size()) { end(!anyFail, String.join("\n", results)); return; }
+        Cmd c = queue.get(qi);
+        String miss = c.missing();
+        if (miss != null) { askMissing(c, miss); return; }
+        job = Runner.prepare(this, c);
+        afterPrepare();
+    }
+
+    private void askMissing(Cmd c, String miss) {
+        String q;
+        switch (miss) {
+            case "who": q = c.type == Cmd.Type.CALL ? "بمين نتصل؟" : "لمين نبعت؟"; break;
+            case "text": q = c.type == Cmd.Type.REMIND ? "بشن نذكرك؟" : "شن نقوله؟"; break;
+            case "at": q = "إمتى؟"; break;
+            case "app": q = "شن نفتح؟"; break;
+            default: q = "كمّل كلامك";
+        }
+        ask(q, Orb.State.ASK, Phase.ASK, 12, s -> {
+            if (s == null) { cancel("ألغيت لأنك ما جاوبتش"); return; }
+            switch (miss) {
+                case "who": c.who = s; break;
+                case "text": c.text = Cmd.tidyMessage(s); break;
+                case "at": {
+                    java.util.Calendar t = When.parse(Cmd.words(Cmd.norm("الساعه " + s)), System.currentTimeMillis(), c.type == Cmd.Type.ALARM);
+                    if (t == null) t = When.parse(Cmd.words(Cmd.norm(s)), System.currentTimeMillis(), c.type == Cmd.Type.ALARM);
+                    if (t == null) { end(false, "ما فهمتش الوقت: «" + s + "»"); return; }
+                    c.at = t.getTimeInMillis();
+                    break;
+                }
+                case "app": c.app = s; break;
+                default:
+            }
+            next();
+        });
+    }
+
+    private void afterPrepare() {
+        if (job.error != null) { results.add(job.error); anyFail = true; end(false, String.join("\n", results)); return; }
+        if (Runner.needsConfirm(this, job)) { confirmTries = 0; confirm(); }
+        else execute();
+    }
+
+    private void confirm() {
+        String q = (Prefs.on(this, Prefs.CONFIRM_READ) ? job.summary + ". " : "") + "نرسل ولا لا؟";
+        if (confirmTries > 0) q = "ما فهمتش. " + q;
+        ask(q, Orb.State.ASK, Phase.CONFIRM, Prefs.confirmWait(this), s -> {
+            show(job.summary);
+            if (s == null) {
+                if (confirmTries++ < 1) { confirm(); return; }
+                cancel("ما بعتش — ما جاوبتش");
+                return;
+            }
+            switch (Cmd.answer(s)) {
+                case YES: execute(); return;
+                case NO: cancel("ما بعتش"); return;
+                case EDIT: {
+                    String t = Cmd.answerText(s);
+                    if (t != null) { job.cmd.text = t; job = Runner.prepare(this, job.cmd); }
+                    confirmTries = 0; confirm(); return;
+                }
+                case APPEND: {
+                    String t = Cmd.answerText(s);
+                    if (t != null) { job.cmd.text = (job.cmd.text == null ? "" : job.cmd.text + " ") + t; job = Runner.prepare(this, job.cmd); }
+                    confirmTries = 0; confirm(); return;
+                }
+                default:
+                    if (confirmTries++ < 1) { confirm(); return; }
+                    cancel("ما بعتش — ما فهمتش الجواب");
+            }
+        });
+    }
+
+    private void execute() {
+        phase = Phase.RUN;
+        once = false;
+        onceCb = null;
+        stopMic();
+        orb.setState(Orb.State.RUN);
+        Speaker.chime(this, Speaker.EXECUTE);
+        show("جاري التنفيذ…");
+        Runner.run(this, job, this::show, (ok, why) -> {
+            Memory.log(this, job.cmd.raw == null ? job.summary : job.cmd.raw, why == null ? "" : why, ok);
+            if (why != null) results.add(why);
+            if (!ok) { anyFail = true; end(false, String.join("\n", results)); return; }
+            qi++;
+            next();
+        });
+    }
+
+    private void cancel(String why) {
+        if (phase == Phase.END) return;
+        phase = Phase.END;
+        stopMic();
+        Speaker.stop();
+        Speaker.chime(this, Speaker.CANCEL);
+        lastOk = false; lastResult = why;
+        show(why);
+        orb.setState(Orb.State.IDLE);
+        h.postDelayed(this::finish, 650);
+    }
+
+    private void end(boolean ok, String text) {
+        if (phase == Phase.END) return;
+        phase = Phase.END;
+        stopMic();
+        lastOk = ok; lastResult = text;
+        orb.setState(ok ? Orb.State.DONE : Orb.State.FAIL);
+        Speaker.chime(this, ok ? Speaker.DONE : Speaker.FAIL);
+        show(text);
+        if (Acc.me != null) Acc.me.hidePill();
+        Notes.done(this, ok, ok ? "تم التنفيذ" : "تعذّر التنفيذ", text == null || text.isEmpty() ? "تم" : text);
+        h.postDelayed(this::finish, ok ? 1100 : 2200);
+    }
+
+    @Override public void finish() {
+        super.finish();
+        noAnimation();
+    }
+
+    @Override protected void onDestroy() {
+        h.removeCallbacksAndMessages(null);
+        if (sr != null) { try { sr.destroy(); } catch (RuntimeException ignored) { } sr = null; }
+        if (live == this) live = null;
+        super.onDestroy();
+    }
+
+    Phase phase() { return phase; }
+
+    Orb orb() { return orb; }
+}

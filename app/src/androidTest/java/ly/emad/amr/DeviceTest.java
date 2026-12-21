@@ -1,0 +1,456 @@
+package ly.emad.amr;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+import android.app.Instrumentation;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.RemoteInput;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.graphics.Bitmap;
+import android.graphics.Color;
+import android.graphics.Rect;
+import android.media.AudioManager;
+import android.os.Bundle;
+import android.os.ParcelFileDescriptor;
+import android.os.SystemClock;
+import android.service.notification.StatusBarNotification;
+import android.view.KeyEvent;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.WindowManager;
+import android.widget.TextView;
+
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
+
+import org.junit.Before;
+import org.junit.BeforeClass;
+import org.junit.FixMethodOrder;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.junit.runners.MethodSorters;
+
+import java.io.FileInputStream;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BooleanSupplier;
+
+/** على محاكي أندرويد حقيقي: النافذة فوق الأيقونة، الإلغاء، التأكيد بالصوت، واتساب، الرد من الإشعار، الصامت، التذكير، فتح التطبيقات. */
+@RunWith(AndroidJUnit4.class)
+@FixMethodOrder(MethodSorters.NAME_ASCENDING)
+public class DeviceTest {
+    static Instrumentation ins;
+    static Context ctx;
+    static final String PKG = "ly.emad.amr";
+
+    static String sh(String cmd) {
+        try {
+            ParcelFileDescriptor pfd = InstrumentationRegistry.getInstrumentation().getUiAutomation().executeShellCommand(cmd);
+            StringBuilder b = new StringBuilder();
+            try (FileInputStream in = new ParcelFileDescriptor.AutoCloseInputStream(pfd)) {
+                byte[] buf = new byte[8192]; int n;
+                while ((n = in.read(buf)) > 0) b.append(new String(buf, 0, n));
+            }
+            return b.toString();
+        } catch (Exception e) { return ""; }
+    }
+
+    static boolean waitFor(BooleanSupplier ok, long ms) {
+        long end = SystemClock.uptimeMillis() + ms;
+        while (SystemClock.uptimeMillis() < end) {
+            if (ok.getAsBoolean()) return true;
+            SystemClock.sleep(100);
+        }
+        return ok.getAsBoolean();
+    }
+
+    @BeforeClass public static void setUp() {
+        ins = InstrumentationRegistry.getInstrumentation();
+        ctx = ins.getTargetContext();
+        for (String p : Setup.RUNTIME) sh("pm grant " + PKG + " " + p);
+        sh("appops set " + PKG + " SCHEDULE_EXACT_ALARM allow");
+        sh("cmd notification allow_dnd " + PKG);
+        sh("cmd notification allow_listener " + PKG + "/" + PKG + ".Notif");
+        sh("settings put secure enabled_accessibility_services " + PKG + "/" + PKG + ".Acc");
+        sh("settings put secure accessibility_enabled 1");
+        sh("input keyevent KEYCODE_WAKEUP");
+        sh("wm dismiss-keyguard");
+        Ui.init(ctx);
+        Runner.testMode = true;
+        Tap.fakeMic = true;
+    }
+
+    @Before public void each() {
+        Prefs.of(ctx).edit().clear().putBoolean("setupSeen", true).putBoolean(Prefs.SOUNDS, false)
+                .putBoolean(Prefs.SPEAK_RESULTS, false).putBoolean(Prefs.GO_HOME, false).apply();
+        Tap.fakeHeard.clear();
+        Tap.lastResult = null;
+        Tap.lastOk = false;
+        if (Tap.live != null) { Tap t = Tap.live; ins.runOnMainSync(t::finish); waitFor(() -> Tap.live == null, 3000); }
+        sh("input keyevent KEYCODE_HOME");
+        SystemClock.sleep(400);
+    }
+
+    @SuppressWarnings("deprecation")
+    static Rect screen() {
+        android.graphics.Point p = new android.graphics.Point();
+        ctx.getSystemService(android.hardware.display.DisplayManager.class).getDisplay(android.view.Display.DEFAULT_DISPLAY).getRealSize(p);
+        return new Rect(0, 0, p.x, p.y);
+    }
+
+    static Tap launchAt(Rect icon) {
+        Intent i = new Intent(ctx, Tap.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        i.setSourceBounds(icon);
+        ctx.startActivity(i);
+        assertTrue("النافذة ما ظهرتش", waitFor(() -> Tap.live != null && Tap.live.phase() == Tap.Phase.LISTEN && Tap.live.hasWindowFocus(), 8000));
+        return Tap.live;
+    }
+
+    static void typed(String text) {
+        ctx.startActivity(new Intent(ctx, Tap.class).putExtra(Tap.EXTRA_TEXT, text).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        assertTrue("الأمر ما بداش", waitFor(() -> Tap.live != null, 6000));
+    }
+
+    static void finished(long ms) {
+        assertTrue("الأمر ما كملش: " + Tap.lastResult, waitFor(() -> Tap.live == null && Tap.lastResult != null, ms));
+    }
+
+    static void tapScreen(float x, float y) {
+        long t = SystemClock.uptimeMillis();
+        MotionEvent d = MotionEvent.obtain(t, t, MotionEvent.ACTION_DOWN, x, y, 0);
+        d.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
+        MotionEvent u = MotionEvent.obtain(t, t + 60, MotionEvent.ACTION_UP, x, y, 0);
+        u.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
+        ins.getUiAutomation().injectInputEvent(d, true);
+        ins.getUiAutomation().injectInputEvent(u, true);
+        d.recycle(); u.recycle();
+    }
+
+    static StatusBarNotification note(int id) {
+        for (StatusBarNotification s : ctx.getSystemService(NotificationManager.class).getActiveNotifications()) if (s.getId() == id) return s;
+        return null;
+    }
+
+    // ------------------------------------------------ الأيقونة والرسم
+
+    @Test public void t01_iconArtAllShapesAndSymbols() {
+        for (int sh = 0; sh < Art.SHAPES.length; sh++) for (int sy = 0; sy < Art.SYMBOLS.length; sy++) {
+            Art.Style s = new Art.Style();
+            s.shape = sh; s.symbol = sy;
+            Bitmap b = Art.bitmap(s, 96, Ui.bold);
+            int painted = 0;
+            for (int x = 0; x < 96; x += 3) for (int y = 0; y < 96; y += 3) if (Color.alpha(b.getPixel(x, y)) > 40) painted++;
+            assertTrue(Art.SHAPES[sh] + " / " + Art.SYMBOLS[sy] + " فاضية", painted > 20);
+        }
+        // الشفافية: خلفية 0% = ما فيش لون في الزاوية الداخلية، والرمز باقي
+        Art.Style t = new Art.Style();
+        t.shape = 2; t.symbol = 8; t.bgAlpha = 0; t.border = false;
+        Bitmap b = Art.bitmap(t, 100, Ui.bold);
+        assertEquals(0, Color.alpha(b.getPixel(12, 12)));
+        assertTrue(Color.alpha(b.getPixel(50, 50)) > 200);
+        Art.Style half = new Art.Style();
+        half.shape = 2; half.bgAlpha = 128; half.border = false;
+        int a = Color.alpha(Art.bitmap(half, 100, Ui.bold).getPixel(12, 12));
+        assertTrue("نص شفافية: " + a, a > 100 && a < 160);
+    }
+
+    // ------------------------------------------------ النافذة فوق الأيقونة
+
+    @Test public void t02_windowSitsOnIconAndSecondTapExecutes() {
+        Rect scr = screen();
+        int s = (int) (64 * ctx.getResources().getDisplayMetrics().density);
+        Rect icon = new Rect(scr.width() / 3, scr.height() / 3, scr.width() / 3 + s, scr.height() / 3 + s);
+        Tap t = launchAt(icon);
+        // مش شاشة كاملة، وفوق الأيقونة بالضبط
+        assertTrue("النافذة عرضها شاشة كاملة", t.windowRect.width() < scr.width());
+        assertTrue("النافذة طولها كبير", t.windowRect.height() < scr.height() / 2);
+        assertTrue("النافذة ما تغطيش الأيقونة", t.windowRect.contains(icon));
+        int[] loc = new int[2];
+        ins.runOnMainSync(() -> t.orb().getLocationOnScreen(loc));
+        assertEquals("مكان النافذة أفقياً", t.windowRect.left, loc[0], 3);
+        assertEquals("مكان النافذة عمودياً", t.windowRect.top, loc[1], 3);
+        assertEquals(icon.centerX(), loc[0] + t.iconInWindow.centerX(), 3);
+        assertEquals(icon.centerY(), loc[1] + t.iconInWindow.centerY(), 3);
+        assertEquals(Orb.State.LISTEN, t.orb().state());
+        // كلام، وبعدين الضغطة الثانية على نفس الأيقونة
+        Tap.fakeHeard.add("الساعة كم");
+        SystemClock.sleep(900);
+        tapScreen(icon.centerX(), icon.centerY());
+        finished(10000);
+        assertTrue(Tap.lastResult, Tap.lastOk);
+        assertTrue(Tap.lastResult, Tap.lastResult.startsWith("الساعة"));
+        StatusBarNotification n = note(Notes.DONE_ID);
+        assertNotNull("ما فيش إشعار «تم التنفيذ»", n);
+        assertEquals("تم التنفيذ", n.getNotification().extras.getString(Notification.EXTRA_TITLE));
+    }
+
+    @Test public void t03_tapOutsideCancels() {
+        Rect scr = screen();
+        int s = (int) (64 * ctx.getResources().getDisplayMetrics().density);
+        Rect icon = new Rect(scr.width() / 2 - s / 2, scr.height() / 2, scr.width() / 2 + s / 2, scr.height() / 2 + s);
+        Tap t = launchAt(icon);
+        Rect w = t.windowRect;
+        // نقطة برا النافذة
+        tapScreen(scr.width() / 2f, Math.min(scr.height() * 0.3f, w.top - 120));
+        finished(5000);
+        assertFalse(Tap.lastOk);
+        assertEquals("ألغيت الأمر", Tap.lastResult);
+    }
+
+    @Test public void t04_backCancelsAndSwitchOff() {
+        launchAt(new Rect(200, 900, 360, 1060));
+        ins.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
+        finished(5000);
+        assertEquals("ألغيت الأمر", Tap.lastResult);
+        // لو الإضافة مطفية، الرجوع ما يلغيش
+        Prefs.set(ctx, Prefs.CANCEL_BACK, false);
+        Tap.lastResult = null;
+        Tap t = launchAt(new Rect(200, 900, 360, 1060));
+        ins.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
+        SystemClock.sleep(1200);
+        assertNotNull("انلغى رغم إن الإضافة مطفية", Tap.live);
+        assertEquals(Tap.Phase.LISTEN, t.phase());
+        ins.runOnMainSync(t::finish);
+    }
+
+    @Test public void t05_silenceAutoCancel() {
+        Prefs.of(ctx).edit().putInt(Prefs.SILENCE_SEC, 2).apply();
+        launchAt(new Rect(200, 900, 360, 1060));
+        finished(8000);
+        assertEquals("ألغيت لأنك سكتت", Tap.lastResult);
+    }
+
+    @Test public void t06_emptyTapCancels() {
+        Rect icon = new Rect(200, 900, 360, 1060);
+        launchAt(icon);
+        tapScreen(icon.centerX(), icon.centerY());
+        finished(5000);
+        assertEquals("ما سمعتش حاجة", Tap.lastResult);
+    }
+
+    // ------------------------------------------------ التأكيد بالصوت
+
+    @Test public void t07_smsWithVoiceConfirmYes() {
+        Tap.fakeHeard.add("ارسل");
+        typed("ابعت مسج ل 15555215554 تجربة أمر");
+        finished(40000);
+        assertTrue(Tap.lastResult, Tap.lastOk);
+        assertTrue(Tap.lastResult, Tap.lastResult.contains("انبعتت رسالة نصية"));
+    }
+
+    @Test public void t08_voiceConfirmNo() {
+        Tap.fakeHeard.add("لا خلاص");
+        typed("ابعت مسج ل 15555215554 ما تنبعتش");
+        finished(20000);
+        assertFalse(Tap.lastOk);
+        assertEquals("ما بعتش", Tap.lastResult);
+    }
+
+    @Test public void t09_voiceConfirmEditThenSend() {
+        Tap.fakeHeard.add("بدل الكلام تجربة معدلة");
+        Tap.fakeHeard.add("ابعت");
+        typed("ابعت مسج ل 15555215554 تجربة أولى");
+        finished(40000);
+        assertTrue(Tap.lastResult, Tap.lastOk);
+        List<Memory.Entry> log = Memory.log(ctx);
+        assertTrue(log.get(0).ok);
+    }
+
+    @Test public void t10_noAnswerCancels() {
+        Prefs.of(ctx).edit().putInt(Prefs.CONFIRM_WAIT, 5).apply();
+        typed("ابعت مسج ل 15555215554 بدون جواب");
+        finished(30000);
+        assertFalse(Tap.lastOk);
+        assertTrue(Tap.lastResult, Tap.lastResult.startsWith("ما بعتش"));
+    }
+
+    @Test public void t11_missingTextIsAsked() {
+        Prefs.set(ctx, Prefs.CONFIRM, false);
+        Tap.fakeHeard.add("وصلت بالسلامة");
+        typed("ابعت مسج ل 15555215554");
+        finished(30000);
+        assertTrue(Tap.lastResult, Tap.lastOk);
+    }
+
+    // ------------------------------------------------ واتساب (شاشة شبيهة)
+
+    @Test public void t12_whatsappTypesAndPressesSend() {
+        assertTrue("خدمة إمكانية الوصول ما اشتغلتش", waitFor(() -> Acc.me != null, 15000));
+        Prefs.set(ctx, Prefs.CONFIRM, false);
+        FakeChat.sent = null;
+        Runner.waPackageOverride = PKG;
+        Runner.waIntentOverride = new Intent().setClassName(PKG, PKG + ".FakeChat");
+        try {
+            typed("ابعت ل 0912345678 على الواتس إني نتأخر ربع ساعة");
+            finished(30000);
+            assertTrue(Tap.lastResult, Tap.lastOk);
+            assertEquals("نتأخر ربع ساعة", FakeChat.sent);
+            assertTrue(Tap.lastResult.contains("واتساب"));
+        } finally {
+            Runner.waPackageOverride = null;
+            Runner.waIntentOverride = null;
+        }
+    }
+
+    // ------------------------------------------------ الرد من الإشعار
+
+    @Test public void t13_replyFromNotification() throws Exception {
+        assertTrue("قارئ الإشعارات ما اشتغلش", waitFor(() -> Notif.me != null, 15000));
+        Prefs.set(ctx, Prefs.CONFIRM, false);
+        String action = PKG + ".TEST_REPLY";
+        AtomicReference<String> got = new AtomicReference<>();
+        BroadcastReceiver r = new BroadcastReceiver() {
+            @Override public void onReceive(Context c, Intent i) {
+                Bundle b = RemoteInput.getResultsFromIntent(i);
+                if (b != null) got.set(String.valueOf(b.getCharSequence("reply")));
+            }
+        };
+        ctx.registerReceiver(r, new IntentFilter(action), Context.RECEIVER_NOT_EXPORTED);
+        NotificationManager nm = ctx.getSystemService(NotificationManager.class);
+        nm.createNotificationChannel(new NotificationChannel("t", "t", NotificationManager.IMPORTANCE_DEFAULT));
+        PendingIntent pi = PendingIntent.getBroadcast(ctx, 5, new Intent(action).setPackage(PKG), PendingIntent.FLAG_MUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        Notification.Action act = new Notification.Action.Builder(null, "رد", pi)
+                .addRemoteInput(new RemoteInput.Builder("reply").setLabel("رد").build()).build();
+        Notification n = new Notification.Builder(ctx, "t").setSmallIcon(R.drawable.ic_stat)
+                .setContentTitle("سالم التجربة").setContentText("وينك؟").setCategory(Notification.CATEGORY_MESSAGE).addAction(act).build();
+        nm.notify(4242, n);
+        assertTrue("الإشعار ما وصلش للقارئ", waitFor(() -> Notif.find("سالم التجربة", true) != null, 10000));
+        try {
+            typed("رد عليه باهي توا نجيك");
+            finished(20000);
+            assertTrue(Tap.lastResult, Tap.lastOk);
+            assertTrue("الرد ما وصلش", waitFor(() -> got.get() != null, 5000));
+            assertEquals("باهي توا نجيك", got.get());
+        } finally {
+            ctx.unregisterReceiver(r);
+            nm.cancel(4242);
+        }
+    }
+
+    // ------------------------------------------------ الصامت وعدم الإزعاج
+
+    @Test public void t14_dndAndRinger() {
+        NotificationManager nm = ctx.getSystemService(NotificationManager.class);
+        AudioManager am = ctx.getSystemService(AudioManager.class);
+        assertTrue("إذن عدم الإزعاج", waitFor(nm::isNotificationPolicyAccessGranted, 5000));
+        typed("ما نبيش حد يزعجني");
+        finished(10000);
+        assertTrue(Tap.lastResult, Tap.lastOk);
+        assertEquals(NotificationManager.INTERRUPTION_FILTER_PRIORITY, nm.getCurrentInterruptionFilter());
+        typed("طفي عدم الإزعاج");
+        finished(10000);
+        assertEquals(NotificationManager.INTERRUPTION_FILTER_ALL, nm.getCurrentInterruptionFilter());
+        typed("خليه هزاز");
+        finished(10000);
+        assertEquals(AudioManager.RINGER_MODE_VIBRATE, am.getRingerMode());
+        typed("رجع الصوت");
+        finished(10000);
+        assertEquals(AudioManager.RINGER_MODE_NORMAL, am.getRingerMode());
+    }
+
+    // ------------------------------------------------ التذكير
+
+    @Test public void t15_reminderFires() {
+        long at = System.currentTimeMillis() + 3000;
+        Alarms.scheduleReminder(ctx, at, "اختبار التذكير");
+        boolean shown = waitFor(() -> {
+            for (StatusBarNotification s : ctx.getSystemService(NotificationManager.class).getActiveNotifications())
+                if ("اختبار التذكير".equals(String.valueOf(s.getNotification().extras.getCharSequence(Notification.EXTRA_TEXT)))) return true;
+            return false;
+        }, 30000);
+        assertTrue("التذكير ما طلعش", shown);
+        // من الكلام: «ذكرني … بعد دقيقة» ينحفظ بوقته
+        typed("ذكرني نشرب مية بعد دقيقة");
+        finished(10000);
+        assertTrue(Tap.lastResult, Tap.lastOk);
+        assertTrue(Tap.lastResult, Tap.lastResult.contains("نشرب مية"));
+    }
+
+    // ------------------------------------------------ فتح تطبيق
+
+    @Test public void t16_openAppByArabicName() {
+        typed("افتح الإعدادات");
+        finished(10000);
+        assertTrue(Tap.lastResult, Tap.lastOk);
+        assertTrue("الإعدادات ما انفتحتش", waitFor(() -> sh("dumpsys activity activities").contains("com.android.settings"), 6000));
+        sh("input keyevent KEYCODE_HOME");
+    }
+
+    // ------------------------------------------------ أوامر مش مفهومة وأوامر مركبة
+
+    @Test public void t17_unknownAndCompound() {
+        typed("يا ريت");
+        finished(8000);
+        assertFalse(Tap.lastOk);
+        assertTrue(Tap.lastResult, Tap.lastResult.startsWith("ما فهمتش"));
+        typed("خليه هزاز وبعدين رجع الصوت");
+        finished(10000);
+        assertTrue(Tap.lastResult, Tap.lastOk);
+        assertEquals(AudioManager.RINGER_MODE_NORMAL, ctx.getSystemService(AudioManager.class).getRingerMode());
+        assertTrue(Tap.lastResult, Tap.lastResult.contains("هزاز") && Tap.lastResult.contains("رجّعت"));
+    }
+
+    // ------------------------------------------------ شاشة الإعدادات والاختصار
+
+    @Test public void t18_settingsScreenAndShortcut() {
+        ctx.startActivity(new Intent(ctx, Setup.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        AtomicReference<Setup> act = new AtomicReference<>();
+        assertTrue(waitFor(() -> {
+            ins.runOnMainSync(() -> {
+                for (android.app.Activity a : androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance()
+                        .getActivitiesInStage(androidx.test.runner.lifecycle.Stage.RESUMED)) if (a instanceof Setup) act.set((Setup) a);
+            });
+            return act.get() != null;
+        }, 8000));
+        List<String> texts = new ArrayList<>();
+        ins.runOnMainSync(() -> collect(act.get().getWindow().getDecorView(), texts));
+        String all = String.join("|", texts);
+        for (String must : new String[]{"التجهيز", "شكل الأيقونة", "الإضافات", "التأكيد قبل الإرسال", "الإرسال والخطوط", "الألقاب", "جرّب أمر بالكتابة", "السجل",
+                "شفافية الخلفية", "شفافية الرمز", "الإلغاء بزر الرجوع", "اسألني قبل الإرسال", "أضف الأيقونة للشاشة الرئيسية"})
+            assertTrue("ناقص: " + must, all.contains(must));
+        // الاختصار يتبني بالشكل المختار
+        Art.Style s = new Art.Style(); s.shape = 3; s.symbol = 2; s.bgAlpha = 60;
+        Art.save(ctx, s);
+        assertEquals(3, Art.load(ctx).shape);
+        assertNotNull(Setup.shortcut(ctx).getShortLabel());
+        Setup.refreshShortcut(ctx);
+        ins.runOnMainSync(() -> act.get().finish());
+    }
+
+    static void collect(View v, List<String> out) {
+        if (v instanceof TextView) out.add(((TextView) v).getText().toString());
+        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) collect(((ViewGroup) v).getChildAt(i), out);
+    }
+
+    @Test public void t19_noScreenOfItsOwnOnTap() {
+        // الضغطة على الأيقونة ما تفتحش شاشة التطبيق: النافذة صغيرة وشفافة والشاشة الرئيسية ظاهرة وراها
+        Tap t = launchAt(new Rect(300, 1000, 460, 1160));
+        WindowManager.LayoutParams lp = t.getWindow().getAttributes();
+        assertTrue((lp.flags & WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL) != 0);
+        assertTrue((lp.flags & WindowManager.LayoutParams.FLAG_DIM_BEHIND) == 0);
+        assertTrue(lp.width > 0 && lp.width < screen().width());
+        assertNull("ما لازمش يكون فيه شاشة الإعدادات", findSetup());
+        ins.runOnMainSync(t::finish);
+    }
+
+    static Setup findSetup() {
+        AtomicReference<Setup> s = new AtomicReference<>();
+        ins.runOnMainSync(() -> {
+            for (android.app.Activity a : androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance()
+                    .getActivitiesInStage(androidx.test.runner.lifecycle.Stage.RESUMED)) if (a instanceof Setup) s.set((Setup) a);
+        });
+        return s.get();
+    }
+}

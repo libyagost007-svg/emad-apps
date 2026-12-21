@@ -1,9 +1,9 @@
 plugins { id "com.android.application" }
 android {
-    namespace "ly.emad.zil"
+    namespace "ly.emad.amr"
     compileSdk 34
     defaultConfig {
-        applicationId "ly.emad.zil"
+        applicationId "ly.emad.amr"
         minSdk 31
         targetSdk 34
         versionCode 1
@@ -19,8 +19,6 @@ android {
     testOptions { unitTests.returnDefaultValues = true }
 }
 dependencies {
-    implementation "com.googlecode.libphonenumber:libphonenumber:8.13.50"
-    implementation "com.google.mlkit:text-recognition:16.0.1"
     testImplementation "junit:junit:4.13.2"
     testImplementation "org.json:json:20240303"
     androidTestImplementation "androidx.test:runner:1.6.2"
