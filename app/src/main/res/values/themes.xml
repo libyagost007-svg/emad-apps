@@ -11,13 +11,17 @@
     <style name="App.Bubble" parent="App">
         <item name="android:windowIsTranslucent">false</item>
     </style>
+    <!-- ورقة «رفض مع رسالة»: نافذة كاملة غير شفافة فوق شاشة المكالمة (حتى والجوال مقفول)، باش أشرطة النظام
+         تقعد ظاهرة وما يطلعش تنبيه «عرض بملء الشاشة» من شاشة المكالمة اللي تحتها -->
     <style name="App.CallSheet" parent="App">
-        <item name="android:windowIsTranslucent">true</item>
-        <item name="android:windowBackground">@android:color/transparent</item>
-        <item name="android:backgroundDimEnabled">true</item>
-        <item name="android:statusBarColor">@android:color/transparent</item>
-        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowIsTranslucent">false</item>
+        <item name="android:windowBackground">@color/call_bg</item>
+        <item name="android:statusBarColor">@color/call_bg</item>
+        <item name="android:navigationBarColor">@color/call_bg</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
     </style>
+    <color name="call_bg">#FF0E141B</color>
     <color name="bg">#FCFBFE</color>
     <color name="wbg">#FFFFFFFF</color>
     <color name="wtext">#FF000000</color>
