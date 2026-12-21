@@ -52,7 +52,7 @@ public class Acc extends AccessibilityService {
             // نحفظ مكان الأيقونة كل ما الشاشة الرئيسية تتغير (بحد أقصى مرة كل 400 ملي ثانية)
             CharSequence p = event.getPackageName();
             long now = SystemClock.uptimeMillis();
-            if (p != null && p.toString().equals(homePackage()) && now - lastScan > 400) {
+            if (p != null && isHome(p.toString()) && now - lastScan > 400) {
                 lastScan = now;
                 try {
                     List<Object[]> l = findIcons(Prefs.label(this));
@@ -64,7 +64,7 @@ public class Acc extends AccessibilityService {
         if (type != AccessibilityEvent.TYPE_VIEW_CLICKED) return;
         CharSequence pkg = event.getPackageName();
         lastClickDebug = pkg + " «" + event.getText() + "|" + event.getContentDescription() + "» @" + SystemClock.uptimeMillis();
-        if (pkg == null || !pkg.toString().equals(homePackage())) return;
+        if (pkg == null || !isHome(pkg.toString())) return;
         String want = Cmd.norm(Prefs.label(this)), got = eventLabel(event);
         if (!(got.equals(want) || got.contains(want))) return;
         lastMatchedClickAt = SystemClock.uptimeMillis();
@@ -319,6 +319,36 @@ public class Acc extends AccessibilityService {
     /** للاختبار: شاشة رئيسية شبيهة. */
     static volatile String homeOverride;
 
+    private java.util.Set<String> homes;
+
+    /** كل تطبيقات الشاشة الرئيسية في الجهاز (ممكن أكثر من وحدة). */
+    boolean isHome(String pkg) {
+        if (homeOverride != null) return homeOverride.equals(pkg);
+        if (homes == null) {
+            java.util.Set<String> h = new java.util.HashSet<>();
+            try {
+                for (android.content.pm.ResolveInfo r : getPackageManager().queryIntentActivities(
+                        new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0))
+                    if (r.activityInfo != null && !"android".equals(r.activityInfo.packageName)) h.add(r.activityInfo.packageName);
+            } catch (RuntimeException ignored) { }
+            h.add("com.sec.android.app.launcher");
+            homes = h;
+        }
+        return homes.contains(pkg);
+    }
+
+    /** كل العناصر في نوافذ الشاشة الرئيسية. */
+    private List<AccessibilityNodeInfo> homeNodes() {
+        List<AccessibilityNodeInfo> out = new ArrayList<>();
+        try {
+            for (AccessibilityWindowInfo w : getWindows()) {
+                AccessibilityNodeInfo r = w.getRoot();
+                if (r != null && r.getPackageName() != null && isHome(r.getPackageName().toString())) walk(r, out, 0);
+            }
+        } catch (RuntimeException ignored) { }
+        return out;
+    }
+
     String homePackage() {
         if (homeOverride != null) return homeOverride;
         try {
@@ -337,7 +367,7 @@ public class Acc extends AccessibilityService {
     List<Object[]> findIcons(String label) {
         String want = Cmd.norm(label);
         List<Object[]> out = new ArrayList<>();
-        for (AccessibilityNodeInfo n : all(homePackage())) {
+        for (AccessibilityNodeInfo n : homeNodes()) {
             if (!n.isVisibleToUser()) continue;
             String l = Cmd.norm(label(n));
             if (!(l.equals(want) || l.startsWith(want + " ") || l.endsWith(" " + want) || l.equals(want + " " + want))) continue;
@@ -361,9 +391,8 @@ public class Acc extends AccessibilityService {
 
     android.graphics.Rect findIcon(String label) {
         String want = Cmd.norm(label);
-        String home = homePackage();
         AccessibilityNodeInfo best = null;
-        for (AccessibilityNodeInfo n : all(home)) {
+        for (AccessibilityNodeInfo n : homeNodes()) {
             if (!n.isVisibleToUser()) continue;
             String l = Cmd.norm(label(n));
             if (l.isEmpty()) continue;
