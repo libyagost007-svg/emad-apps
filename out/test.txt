@@ -7,7 +7,7 @@ java.lang.AssertionError: النسخ انكتب
 	at ly.emad.nasikh.FillTest.layouts(FillTest.kt:187)
 ...
 
-Time: 27.74
+Time: 24.017
 There was 1 failure:
 1) layouts(ly.emad.nasikh.FillTest)
 java.lang.AssertionError: النسخ انكتب

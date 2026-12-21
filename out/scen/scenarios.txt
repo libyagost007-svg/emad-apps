@@ -8,7 +8,7 @@ edge: save -> (ذاكرة الهاتف مليانة. فضّي شوية مساح�
 e1 الذاكرة مليانة: PASS
 
 == e2_prep
-edge: prepared mxxvn9wk raw=3557271
+edge: prepared mxxw0r6g raw=3557271
 e2_prep: PASS
 
 == e2 التطبيق تسكّر بالغصب وهو يعالج
