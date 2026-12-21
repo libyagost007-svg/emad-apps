@@ -266,8 +266,9 @@ public class Tap extends Activity {
         if (isFinishing() || phase == Phase.RUN || phase == Phase.END) return;
         if (fakeMic) {
             h.postDelayed(() -> {
+                if (isFinishing() || phase == Phase.RUN || phase == Phase.END) return;
                 String s = fakeHeard.poll();
-                if (s == null) return;
+                if (s == null) { listen(); return; }
                 lastVoice = SystemClock.uptimeMillis();
                 if (once) { if (onceCb != null) { OnceAnswer cb = onceCb; onceCb = null; cb.heard(s); } }
                 else { heard.append(heard.length() > 0 ? " " : "").append(s); show(heard.toString()); }

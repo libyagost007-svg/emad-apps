@@ -40,7 +40,9 @@ jobs:
           arch: x86_64
           disable-animations: true
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
-          script: ./gradlew --no-daemon connectedDebugAndroidTest
+          script: |
+            adb logcat -c || true
+            ./gradlew --no-daemon connectedDebugAndroidTest || (adb logcat -d -b crash > crash.txt; adb logcat -d -v brief | grep -E "AndroidRuntime|ly.emad.amr|TestRunner|Amr" | tail -300 > logcat.txt; echo "==== CRASH ===="; cat crash.txt | tail -80; echo "==== LOG ===="; tail -150 logcat.txt; exit 1)
       - if: always()
         name: Summary
         run: |
