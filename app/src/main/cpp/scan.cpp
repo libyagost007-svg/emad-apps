@@ -318,3 +318,109 @@ bool sc_pdf(const vector<Page>& pg, const char* out, const std::u16string& title
     long x = ftell(f); fprintf(f, "xref\n0 %zu\n0000000000 65535 f \n", off.size()); for (size_t i = 1; i < off.size(); i++) fprintf(f, "%010ld 00000 n \n", off[i]);
     fprintf(f, "trailer\n<</Size %zu/Root 1 0 R/Info 3 0 R>>\nstartxref\n%ld\n%%%%EOF\n", off.size(), x); if (ferror(f)) ok = false; return fclose(f) == 0 && ok;
 }
+
+// ---------- شدّ الحواف: يقصّ أي شي مش من الورقة (طاولة، أرضية، ظل) ملتصق بحافة الصفحة ----------
+// يرجع لكل ضلع عمق القص عند بدايته ونهايته بالبكسل: أعلى (x=0,x=W)، يمين (y=0,y=H)، أسفل (x=0,x=W)، يسار (y=0,y=H)
+bool sc_tighten(const uint8_t* im, int w, int h, int st, float out[8]) {
+    // لون الورقة من وسط الصفحة
+    int hist[256] = {0}, n = 0;
+    for (int y = h / 5; y < h * 4 / 5; y += 3) for (int x = w / 5; x < w * 4 / 5; x += 3) { const uint8_t* p = im + (size_t)y * st + x * 4; hist[(p[0] * 77 + p[1] * 150 + p[2] * 29) >> 8]++; n++; }
+    int Lp = 255, a = 0; while (Lp > 0 && a < n / 4) a += hist[Lp--];
+    double cr = 0, cb = 0; int k = 0;
+    for (int y = h / 5; y < h * 4 / 5; y += 3) for (int x = w / 5; x < w * 4 / 5; x += 3) { const uint8_t* p = im + (size_t)y * st + x * 4; int l = (p[0] * 77 + p[1] * 150 + p[2] * 29) >> 8; if (l >= Lp * 95 / 100) { cr += p[0] - p[1]; cb += p[2] - p[1]; k++; } }
+    if (k < 50 || Lp < 60) return false; cr /= k; cb /= k;
+    auto paper = [&](int x, int y) { const uint8_t* p = im + (size_t)y * st + x * 4; int l = (p[0] * 77 + p[1] * 150 + p[2] * 29) >> 8;
+        return l > Lp * .70f && fabsf(p[0] - p[1] - cr) < 24 && fabsf(p[2] - p[1] - cb) < 24; };
+    bool any = false;
+    for (int s = 0; s < 4; s++) {
+        int len = (s & 1) ? h : w, across = (s & 1) ? w : h, maxD = max(4, (int)(across * .07f));
+        vector<P2> pt; // (الموضع على الضلع، العمق)
+        for (int i = len / 40; i < len - len / 40; i += max(1, len / 160)) {
+            int bad = 0, depth = 0;
+            for (int d = 0; d < maxD; d++) {
+                int x, y; if (s == 0) { x = i; y = d; } else if (s == 1) { x = w - 1 - d; y = i; } else if (s == 2) { x = i; y = h - 1 - d; } else { x = d; y = i; }
+                if (!paper(x, y)) { bad++; if (bad * 2 >= d + 1) depth = d + 1; }
+            }
+            pt.push_back({(float)i, (float)depth});
+        }
+        if (pt.size() < 10) { out[s * 2] = out[s * 2 + 1] = 0; continue; }
+        // خط متين يمر بأغلب النقاط (عمق يتغيّر خطيا لأن الطاولة تكون مائلة شوية)
+        float tol = max(2.f, across * .004f), bm = 0, bq = 0; int bc = 0;
+        for (size_t i = 0; i < pt.size(); i += 2) for (size_t j = i + pt.size() / 4; j < pt.size(); j += 3) {
+            float m = (pt[j].y - pt[i].y) / (pt[j].x - pt[i].x), q = pt[i].y - m * pt[i].x; int c = 0;
+            for (auto& p : pt) if (fabsf(p.y - (m * p.x + q)) < tol) c++;
+            if (c > bc || (c == bc && q + m * len / 2 < bq + bm * len / 2)) { bc = c; bm = m; bq = q; } }
+        float d0 = bq, d1 = bm * len + bq;
+        bool ok = bc >= (int)pt.size() * 55 / 100 && max(d0, d1) > max(2.f, across * .003f) && min(d0, d1) >= -tol && max(d0, d1) < maxD;
+        out[s * 2] = ok ? max(0.f, d0) : 0; out[s * 2 + 1] = ok ? max(0.f, d1) : 0; any |= ok;
+    }
+    return any;
+}
+
+// يطبّق القص على الرباعي الأصلي في الصورة المصدر
+bool sc_tighten_quad(const uint8_t* src, int w, int h, int st, Quad& q) {
+    int W, H; sc_outsize(q, w, h, 1100, true, W, H);
+    vector<uint8_t> o((size_t)W * H * 4); sc_warp(src, w, h, st, q, o.data(), W, H, W * 4);
+    float d[8]; if (!sc_tighten(o.data(), W, H, W * 4, d)) return false;
+    // الأضلاع الجديدة في فضاء الصفحة: كل ضلع خط يمرّ بنقطتين
+    P2 L[4][2] = {{{0, d[0]}, {(float)W, d[1]}}, {{W - d[2], 0}, {W - d[3], (float)H}}, {{0, H - d[4]}, {(float)W, H - d[5]}}, {{d[6], 0}, {d[7], (float)H}}};
+    auto X = [](P2 a, P2 b, P2 c, P2 e, P2& r) { float a1 = b.y - a.y, b1 = a.x - b.x, c1 = a1 * a.x + b1 * a.y, a2 = e.y - c.y, b2 = c.x - e.x, c2 = a2 * c.x + b2 * c.y, D = a1 * b2 - a2 * b1; if (fabsf(D) < 1e-6f) return false; r = {(c1 * b2 - c2 * b1) / D, (a1 * c2 - a2 * c1) / D}; return true; };
+    P2 c[4]; if (!X(L[3][0], L[3][1], L[0][0], L[0][1], c[0]) || !X(L[0][0], L[0][1], L[1][0], L[1][1], c[1]) || !X(L[1][0], L[1][1], L[2][0], L[2][1], c[2]) || !X(L[2][0], L[2][1], L[3][0], L[3][1], c[3])) return false;
+    double m[9]; homography(q, W, H, m); Quad r;
+    for (int i = 0; i < 4; i++) { double x = c[i].x, y = c[i].y, z = m[6] * x + m[7] * y + m[8]; r.p[i] = {(float)((m[0] * x + m[1] * y + m[2]) / z), (float)((m[3] * x + m[4] * y + m[5]) / z)}; }
+    q = r; return true;
+}
+
+// ---------- إزالة ما يغطي الورقة: صبع، يد، زاوية مطوية، أو منطقة يرسمها المستخدم بالممحاة ----------
+// تملأ المنطقة بلون الورقة المحيط بها. mask (اختياري): 255 = امسح هنا.
+static void paperField(const uint8_t* im, int w, int h, int st, const vector<uint8_t>& skip, int cell, vector<float> f[3], int& gw, int& gh, int Lp, float cr, float cb) {
+    gw = (w + cell - 1) / cell; gh = (h + cell - 1) / cell; int n = gw * gh; for (int c = 0; c < 3; c++) f[c].assign(n, 0); vector<int> cnt(n, 0);
+    for (int y = 0; y < h; y += 2) for (int x = 0; x < w; x += 2) { if (skip[(size_t)y * w + x]) continue; const uint8_t* p = im + (size_t)y * st + x * 4; int l = (p[0] * 77 + p[1] * 150 + p[2] * 29) >> 8;
+        if (l < Lp * .6f || fabsf(p[0] - p[1] - cr) > 30 || fabsf(p[2] - p[1] - cb) > 30) continue; int i = (y / cell) * gw + x / cell; for (int c = 0; c < 3; c++) f[c][i] += p[c]; cnt[i]++; }
+    vector<uint8_t> ok(n); for (int i = 0; i < n; i++) if (cnt[i] > cell * cell / 16) { ok[i] = 1; for (int c = 0; c < 3; c++) f[c][i] /= cnt[i]; }
+    for (bool left = true; left;) { left = false; vector<uint8_t> no = ok; for (int y = 0; y < gh; y++) for (int x = 0; x < gw; x++) { int i = y * gw + x; if (ok[i]) continue; float s[3] = {0, 0, 0}; int k = 0;
+        for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) { int X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= gw || Y >= gh || !ok[Y * gw + X]) continue; for (int c = 0; c < 3; c++) s[c] += f[c][Y * gw + X]; k++; }
+        if (k) { for (int c = 0; c < 3; c++) f[c][i] = s[c] / k; no[i] = 1; } else left = true; } if (no == ok) break; ok.swap(no); }
+}
+static void fillMask(uint8_t* im, int w, int h, int st, const vector<uint8_t>& m) {
+    int hist[256] = {0}, n = 0; for (int y = 0; y < h; y += 3) for (int x = 0; x < w; x += 3) if (!m[(size_t)y * w + x]) { const uint8_t* p = im + (size_t)y * st + x * 4; hist[(p[0] * 77 + p[1] * 150 + p[2] * 29) >> 8]++; n++; }
+    int Lp = 255, a = 0; while (Lp > 0 && a < n / 4) a += hist[Lp--]; double cr = 0, cb = 0; int k = 0;
+    for (int y = 0; y < h; y += 3) for (int x = 0; x < w; x += 3) if (!m[(size_t)y * w + x]) { const uint8_t* p = im + (size_t)y * st + x * 4; if (((p[0] * 77 + p[1] * 150 + p[2] * 29) >> 8) >= Lp * 95 / 100) { cr += p[0] - p[1]; cb += p[2] - p[1]; k++; } }
+    if (k) { cr /= k; cb /= k; }
+    int cell = max(12, max(w, h) / 60), gw, gh; vector<float> f[3]; paperField(im, w, h, st, m, cell, f, gw, gh, Lp, cr, cb);
+    for (int y = 0; y < h; y++) { uint8_t* p = im + (size_t)y * st; float fy = min(max((y + .5f) / cell - .5f, 0.f), gh - 1.f); int j = min((int)fy, max(0, gh - 2)), j1 = min(j + 1, gh - 1); float v = fy - j;
+        for (int x = 0; x < w; x++, p += 4) { if (!m[(size_t)y * w + x]) continue; float fx = min(max((x + .5f) / cell - .5f, 0.f), gw - 1.f); int i = min((int)fx, max(0, gw - 2)), i1 = min(i + 1, gw - 1); float u = fx - i;
+            for (int c = 0; c < 3; c++) { const vector<float>& F = f[c]; p[c] = (uint8_t)((F[j * gw + i] * (1 - u) + F[j * gw + i1] * u) * (1 - v) + (F[j1 * gw + i] * (1 - u) + F[j1 * gw + i1] * u) * v); } } }
+}
+// تلقائي: كتل عريضة مش من لون الورقة وملتصقة بالحافة (الحبر رفيع، فيتشال بالفتح قبل الفحص)
+int sc_clean_edges(uint8_t* im, int w, int h, int st) {
+    int hist[256] = {0}, n = 0; for (int y = h / 5; y < h * 4 / 5; y += 3) for (int x = w / 5; x < w * 4 / 5; x += 3) { const uint8_t* p = im + (size_t)y * st + x * 4; hist[(p[0] * 77 + p[1] * 150 + p[2] * 29) >> 8]++; n++; }
+    int Lp = 255, a = 0; while (Lp > 0 && a < n / 4) a += hist[Lp--]; double cr = 0, cb = 0; int k = 0;
+    for (int y = h / 5; y < h * 4 / 5; y += 3) for (int x = w / 5; x < w * 4 / 5; x += 3) { const uint8_t* p = im + (size_t)y * st + x * 4; if (((p[0] * 77 + p[1] * 150 + p[2] * 29) >> 8) >= Lp * 95 / 100) { cr += p[0] - p[1]; cb += p[2] - p[1]; k++; } }
+    if (k < 50) return 0; cr /= k; cb /= k;
+    // نشتغل على نسخة مصغّرة
+    int s = max(1, max(w, h) / 600), W = w / s, H = h / s; vector<uint8_t> bad((size_t)W * H), sm((size_t)W * H);
+    for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) { const uint8_t* p = im + (size_t)(y * s) * st + (x * s) * 4; int l = (p[0] * 77 + p[1] * 150 + p[2] * 29) >> 8;
+        bool ink = l < 110 && max(p[0], max(p[1], p[2])) - min(p[0], min(p[1], p[2])) < 90; // الحبر الغامق والأزرق يبقى (لو كان رفيع يختفي بالفتح)
+        bad[(size_t)y * W + x] = fabsf(p[0] - p[1] - cr) > 22 || fabsf(p[2] - p[1] - cb) > 22 || l < Lp * .30f; (void)ink; }
+    int r = max(3, max(W, H) / 120); // فتح: يشيل الخطوط والكتابة ويخلي الكتل العريضة
+    auto erode = [&](vector<uint8_t>& a, bool mx) { vector<uint8_t> t(a.size()); for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) { uint8_t v = a[(size_t)y * W + x]; for (int d = -r; d <= r; d++) { uint8_t q = a[(size_t)y * W + clampi(x + d, 0, W - 1)]; v = mx ? max(v, q) : min(v, q); } t[(size_t)y * W + x] = v; }
+        for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) { uint8_t v = t[(size_t)y * W + x]; for (int d = -r; d <= r; d++) { uint8_t q = t[(size_t)clampi(y + d, 0, H - 1) * W + x]; v = mx ? max(v, q) : min(v, q); } a[(size_t)y * W + x] = v; } };
+    sm = bad; erode(sm, false); erode(sm, true);
+    // الكتل الملتصقة بالحافة فقط
+    vector<int> lab((size_t)W * H, 0); vector<int> stk; int found = 0; vector<uint8_t> M((size_t)w * h, 0);
+    for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) { if (!(x == 0 || y == 0 || x == W - 1 || y == H - 1) || !sm[(size_t)y * W + x] || lab[(size_t)y * W + x]) continue;
+        int id = ++found; vector<int> px; stk.push_back(y * W + x); lab[(size_t)y * W + x] = id; int maxIn = 0;
+        while (!stk.empty()) { int i = stk.back(); stk.pop_back(); px.push_back(i); int X = i % W, Y = i / W; maxIn = max(maxIn, min(min(X, W - 1 - X), min(Y, H - 1 - Y)));
+            const int dx[4] = {1, -1, 0, 0}, dy[4] = {0, 0, 1, -1}; for (int d = 0; d < 4; d++) { int nx = X + dx[d], ny = Y + dy[d]; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue; int j = ny * W + nx; if (sm[j] && !lab[j]) { lab[j] = id; stk.push_back(j); } } }
+        if ((int)px.size() < W * H / 2000 || maxIn > max(W, H) * .35f) continue; // صغيرة جدا أو داخلة لنص الصفحة: نخليها
+        for (int i : px) { int X = i % W, Y = i / W; for (int yy = max(0, (Y - 2) * s); yy < min(h, (Y + 3) * s); yy++) for (int xx = max(0, (X - 2) * s); xx < min(w, (X + 3) * s); xx++) M[(size_t)yy * w + xx] = 255; }
+    }
+    // الحواف الناعمة: كل بكسل مش ورقة ملاصق للقناع يدخل معاه
+    int filled = 0; for (auto v : M) filled += v != 0; if (!filled) return 0;
+    for (int it = 0; it < r * s * 3; it++) { vector<uint8_t> M2 = M; for (int y = 1; y < h - 1; y++) for (int x = 1; x < w - 1; x++) { size_t i = (size_t)y * w + x; if (M[i]) continue; if (!(M[i - 1] | M[i + 1] | M[i - w] | M[i + w])) continue;
+            const uint8_t* p = im + (size_t)y * st + x * 4; int l = (p[0] * 77 + p[1] * 150 + p[2] * 29) >> 8; if (fabsf(p[0] - p[1] - cr) > 14 || fabsf(p[2] - p[1] - cb) > 14) M2[i] = 255; } bool ch = M2 != M; M.swap(M2); if (!ch) break; }
+    for (int it = 0; it < 3; it++) { vector<uint8_t> M2 = M; for (int y = 1; y < h - 1; y++) for (int x = 1; x < w - 1; x++) { size_t i = (size_t)y * w + x; if (!M[i] && (M[i - 1] | M[i + 1] | M[i - w] | M[i + w])) M2[i] = 255; } M.swap(M2); } // هامش ناعم حول الجسم
+    fillMask(im, w, h, st, M); return filled;
+}
+void sc_erase(uint8_t* im, int w, int h, int st, const uint8_t* mask) { vector<uint8_t> m(mask, mask + (size_t)w * h); fillMask(im, w, h, st, m); }

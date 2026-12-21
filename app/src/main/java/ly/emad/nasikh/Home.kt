@@ -29,6 +29,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 
 /** الشاشة الأولى: بطاقة مسح عريضة، وجنبها بطاقة المستندات الممسوحة. */
 @Composable fun HomeScreen() {
@@ -36,16 +39,19 @@ import androidx.compose.ui.unit.sp
     val scan = { Nav.go(Scr.Cam(Store.create(docs.firstOrNull()?.mode ?: Mode.COLOR))) }
     Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF12305A), Night), endY = 1100f)).systemBarsPadding().padding(horizontal = 22.dp)) {
         Spacer(Modifier.height(18.dp))
-        Text("ناسخ", fontSize = 42.sp, lineHeight = 52.sp, fontWeight = FontWeight.Bold)
-        Text("صوّر الورقة من أي زاوية، وتطلع كأنها من ماسحة ضوئية", color = Mist, fontSize = 16.sp)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("ناسخ", Modifier.weight(1f), fontSize = 42.sp, lineHeight = 60.sp, fontWeight = FontWeight.Bold)
+            RoundIcon(Icons.Rounded.Settings, "الإعدادات") { Nav.go(Scr.Settings) }
+        }
+        Text("صوّر الورقة من أي زاوية، وتطلع كأنها من ماسحة ضوئية", Modifier.padding(top = 10.dp), color = Mist, fontSize = 16.sp)
         Hero(Modifier.weight(1f).fillMaxWidth().padding(vertical = 18.dp))
-        Row(Modifier.fillMaxWidth().height(220.dp).padding(bottom = 18.dp), Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.fillMaxWidth().height(196.dp).padding(bottom = 12.dp), Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(1.6f).fillMaxHeight().press(onClick = scan).shadow(18.dp, RoundedCornerShape(28.dp), spotColor = Beam, ambientColor = Beam).clip(RoundedCornerShape(28.dp)).background(Beam).sweep(Color.White, 2200), Arrangement.Center, Alignment.CenterHorizontally) {
                 Icon(Icons.Rounded.DocumentScanner, null, Modifier.size(54.dp), tint = Night)
                 Text("مسح مستند", Modifier.padding(top = 12.dp), color = Night, fontSize = 22.sp, fontWeight = FontWeight.Bold)
             }
             Column(Modifier.weight(1f).fillMaxHeight().press { Nav.go(Scr.Library) }.clip(RoundedCornerShape(28.dp)).background(Raised).padding(12.dp), Arrangement.Center, Alignment.CenterHorizontally) {
-                Box(Modifier.size(62.dp, 80.dp)) {
+                Box(Modifier.size(54.dp, 70.dp)) {
                     val last = docs.take(3).mapNotNull { it.pages.firstOrNull() }
                     for (i in 2 downTo 0) {
                         val m = Modifier.fillMaxSize().graphicsLayer { rotationZ = listOf(0f, 6f, -8f)[i]; scaleX = 1f - i * .05f; scaleY = scaleX }.shadow(6.dp, RoundedCornerShape(5.dp))
@@ -53,10 +59,14 @@ import androidx.compose.ui.unit.sp
                         if (p != null) Sheet(p, 200, m, 5.dp) else Box(m.clip(RoundedCornerShape(5.dp)).background(listOf(Paper, Color(0xFFC6D5E8), Color(0xFF8FA8C8))[i]))
                     }
                 }
-                Text("المستندات الممسوحة", Modifier.padding(top = 14.dp), fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-                Text(if (n == 0) "ما فيش بعد" else pagesOf(n), Modifier.padding(top = 6.dp).clip(RoundedCornerShape(12.dp)).background(if (n == 0) Night.copy(alpha = .4f) else Beam).padding(horizontal = 10.dp), color = if (n == 0) Mist else Night, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Text("المستندات الممسوحة", Modifier.padding(top = 10.dp), fontSize = 15.sp, lineHeight = 19.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                Box(Modifier.padding(top = 8.dp).height(26.dp).clip(RoundedCornerShape(13.dp)).background(if (n == 0) Night.copy(alpha = .4f) else Beam).padding(horizontal = 12.dp), Alignment.Center) {
+                    Text(if (n == 0) "ما فيش بعد" else pagesOf(n), Modifier.padding(top = 3.dp), color = if (n == 0) Mist else Night, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                        style = TextStyle(fontFamily = Tajawal, lineHeight = 13.sp, lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center, androidx.compose.ui.text.style.LineHeightStyle.Trim.Both)))
+                }
             }
         }
+        ToolStrip(Modifier.padding(bottom = 16.dp))
     }
 }
 
@@ -67,7 +77,8 @@ fun pagesOf(n: Int) = when { n == 1 -> "مستند واحد"; n == 2 -> "مست�
     val docs = Store.docs; val act = rememberActions(); var menu by remember { mutableStateOf<Doc?>(null) }; var find by remember { mutableStateOf("") }
     val scan = { Nav.go(Scr.Cam(Store.create(docs.firstOrNull()?.mode ?: Mode.COLOR))) }
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF12305A), Night), endY = 900f))) {
-        val shown = if (find.isBlank()) docs.toList() else docs.filter { Namer.norm(it.shownTitle).contains(Namer.norm(find)) }
+        val hits = remember(find, docs.size) { if (find.isBlank()) docs.map { it to null } else docs.mapNotNull { d -> Search.match(d, find)?.let { d to it.ifEmpty { null } } } }
+        val shown = hits.map { it.first }; val snip = hits.toMap()
         LazyVerticalGrid(GridCells.Fixed(2), Modifier.fillMaxSize().statusBarsPadding(), contentPadding = PaddingValues(20.dp, 10.dp, 20.dp, 130.dp), horizontalArrangement = Arrangement.spacedBy(18.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
             item(span = { GridItemSpan(2) }, key = "head") {
                 Column {
@@ -79,12 +90,12 @@ fun pagesOf(n: Int) = when { n == 1 -> "مستند واحد"; n == 2 -> "مست�
                         Icon(Icons.Rounded.Search, null, Modifier.size(22.dp), tint = Mist); Spacer(Modifier.width(10.dp))
                         Box(Modifier.weight(1f)) {
                             if (find.isEmpty()) Text("ابحث في مستنداتك", color = Mist)
-                            BasicTextField(find, { find = it }, Modifier.fillMaxWidth(), singleLine = true, textStyle = TextStyle(fontFamily = Tajawal, color = Paper, fontSize = 16.sp), cursorBrush = SolidColor(Beam))
+                            BasicTextField(find, { find = it }, Modifier.fillMaxWidth().semantics { contentDescription = "ابحث في مستنداتك" }, singleLine = true, textStyle = TextStyle(fontFamily = Tajawal, color = Paper, fontSize = 16.sp), cursorBrush = SolidColor(Beam))
                         }
                     }
                 }
             }
-            items(shown, key = { it.id }) { d -> DocCard(d, act, Modifier.animateItem(placementSpec = spring(.75f, 300f)), { Nav.go(Scr.Docu(d, false)) }) { menu = d } }
+            items(shown, key = { it.id }) { d -> DocCard(d, act, Modifier.animateItem(placementSpec = spring(.75f, 300f)), { Nav.go(Scr.Docu(d, false)) }, snip[d], find) { menu = d } }
             if (shown.isEmpty()) item(span = { GridItemSpan(2) }, key = "none") { Text(if (docs.isEmpty()) "ما فيش مستندات بعد. امسح أول ورقة وتلقاها هنا." else "ما فيش مستند بهذا الاسم", Modifier.fillMaxWidth().padding(top = 60.dp), color = Mist, textAlign = TextAlign.Center) }
         }
         Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, Night))).navigationBarsPadding().padding(20.dp, 26.dp, 20.dp, 18.dp)) {
@@ -96,7 +107,7 @@ fun pagesOf(n: Int) = when { n == 1 -> "مستند واحد"; n == 2 -> "مست�
     }
 }
 
-@Composable private fun DocCard(d: Doc, act: Actions, modifier: Modifier, open: () -> Unit, more: () -> Unit) {
+@Composable private fun DocCard(d: Doc, act: Actions, modifier: Modifier, open: () -> Unit, snippet: String?, q: String, more: () -> Unit) {
     Column(modifier) {
         Box(Modifier.press(onClick = open).fillMaxWidth().aspectRatio(.74f).padding(top = 6.dp)) {
             for (i in minOf(d.pages.size - 1, 2) downTo 1) Box(Modifier.fillMaxSize().graphicsLayer { rotationZ = if (i == 1) -3.2f else 3.4f; scaleX = .96f; scaleY = .96f }.clip(RoundedCornerShape(8.dp)).background(if (i == 1) Color(0xFFC6D5E8) else Color(0xFF8FA8C8)))
@@ -104,6 +115,7 @@ fun pagesOf(n: Int) = when { n == 1 -> "مستند واحد"; n == 2 -> "مست�
         }
         Text(d.shownTitle, Modifier.padding(top = 12.dp), fontWeight = FontWeight.Bold, fontSize = 15.sp, lineHeight = 21.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Text("${pagesWord(d.pages.size)}، ${size(d.bytes())}", color = Mist, fontSize = 13.sp, lineHeight = 20.sp)
+        if (snippet != null) Text(Search.highlight(snippet, q), Modifier.padding(top = 4.dp).clip(RoundedCornerShape(10.dp)).background(Raised.copy(alpha = .6f)).padding(8.dp, 4.dp), fontSize = 13.sp, lineHeight = 19.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
         Row(Modifier.padding(top = 8.dp), Arrangement.spacedBy(8.dp)) {
             Mini(Icons.Rounded.Download, "حفظ في الهاتف", act.working == "save" + d.id) { act.save(d) }
             Mini(Icons.Rounded.Share, "مشاركة", act.working == "share" + d.id) { act.share(d) }
@@ -138,5 +150,48 @@ fun pagesOf(n: Int) = when { n == 1 -> "مستند واحد"; n == 2 -> "مست�
     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(RoundedCornerShape(16.dp)).background(Raised).then(if (naming) Modifier.sweep() else Modifier).padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         BasicTextField(if (naming) "نقرا في الموضوع…" else value, { if (!naming) onChange(it.replace("\n", " ").take(80)) }, Modifier.weight(1f), readOnly = naming, maxLines = 2, textStyle = TextStyle(fontFamily = Tajawal, color = if (naming) Mist else Paper, fontSize = 18.sp, lineHeight = 26.sp, fontWeight = FontWeight.Bold), cursorBrush = SolidColor(Beam))
         Spacer(Modifier.width(10.dp)); Icon(Icons.Rounded.Edit, null, Modifier.size(20.dp), tint = Mist)
+    }
+}
+
+@Composable fun SettingsScreen() {
+    val has = remember { Engine.hasOutlook() }
+    Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF12305A), Night), endY = 900f)).systemBarsPadding().padding(20.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) { RoundIcon(Icons.Rounded.ArrowForward, "رجوع") { Nav.pop() }; Spacer(Modifier.width(14.dp)); Text("الإعدادات", fontSize = 26.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold) }
+        Column(Modifier.padding(top = 22.dp).clip(RoundedCornerShape(22.dp)).background(Deep).padding(horizontal = 18.dp, vertical = 8.dp)) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 72.dp).press { Prefs.outlook = !Prefs.outlook }.semantics(mergeDescendants = true) { contentDescription = "إرسال مباشر لأوتلوك" ; stateDescription = if (Prefs.outlook) "مفعّل" else "طافي" }, verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("إرسال مباشر لأوتلوك", fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    Text(if (has) "زر يفتح رسالة جديدة فيها الملف مرفق، والموضوع اسم المستند" else "أوتلوك مش مثبّت في الهاتف، فالزر ما يطلعش حتى لو التفعيل شغّال", color = Mist, fontSize = 14.sp, lineHeight = 20.sp)
+                }
+                Spacer(Modifier.width(12.dp)); Switch(Prefs.outlook)
+            }
+        }
+        FillSettings()
+        Spacer(Modifier.weight(1f))
+        Text("ناسخ ${BuildConfig.VERSION_NAME}", Modifier.fillMaxWidth(), color = Mist, fontSize = 13.sp, textAlign = TextAlign.Center)
+    }
+}
+
+@Composable fun Switch(on: Boolean) {
+    val bias by androidx.compose.animation.core.animateFloatAsState(if (on) 1f else -1f, spring(.55f, 500f), label = "sw")
+    val bg by androidx.compose.animation.animateColorAsState(if (on) Beam else Color(0xFF2A4269), label = "swb")
+    Box(Modifier.size(56.dp, 32.dp).clip(RoundedCornerShape(16.dp)).background(bg).padding(4.dp)) { Box(Modifier.align(androidx.compose.ui.BiasAlignment(bias, 0f)).size(24.dp).clip(RoundedCornerShape(12.dp)).background(Paper)) }
+}
+
+/** البحث في الاسم وفي كتابة كل الصفحات. */
+object Search {
+    /** null: ما فيش تطابق. "": التطابق في الاسم. غير ذلك: سطر فيه الكلمة. */
+    fun match(d: Doc, q: String): String? {
+        val n = Namer.norm(q.trim()); if (n.isEmpty()) return ""
+        if (Namer.norm(d.shownTitle).contains(n)) return ""
+        for (p in d.pages) { val t = p.text ?: continue; for (line in t.lines()) if (Namer.norm(line).contains(n)) return line.trim() }
+        return null
+    }
+    fun highlight(line: String, q: String) = androidx.compose.ui.text.buildAnnotatedString {
+        val n = Namer.norm(q.trim()); val nl = Namer.norm(line); val i = if (nl.length == line.length) nl.indexOf(n) else -1
+        if (i < 0 || n.isEmpty()) { append(line); return@buildAnnotatedString }
+        val a = maxOf(0, i - 30); if (a > 0) append("…"); append(line.substring(a, i))
+        pushStyle(androidx.compose.ui.text.SpanStyle(color = Night, background = Beam, fontWeight = FontWeight.Bold)); append(line.substring(i, i + n.length)); pop()
+        append(line.substring(i + n.length))
     }
 }

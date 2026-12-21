@@ -32,6 +32,12 @@ public final class Namer {
         return t;
     }
 
+    /** لو السطر فيه عربي: نشيل الكلمات اللاتينية والأرقام القصيرة الشاردة (مربعات الاختيار تنقرا 2 أو 0). */
+    static String arabicOnly(String s) {
+        if (!s.matches("(?s).*[\\u0600-\\u06FF].*")) return s;
+        return s.replaceAll("[A-Za-z][A-Za-z.&'-]*", " ").replaceAll("(?<![\\p{N}/.-])\\p{N}{1,2}(?![\\p{N}/.-])", " ").replaceAll("(?<=[\\u0600-\\u06FF])\\p{N}{1,2}\\b", " ").replaceAll("\\s+", " ").trim();
+    }
+
     static int letters(String s) { int n = 0; for (int i = 0; i < s.length(); i++) if (Character.isLetter(s.charAt(i))) n++; return n; }
     static boolean good(String s) { int l = letters(s); return l >= 4 && l * 10 >= s.replace(" ", "").length() * 6; }
 
@@ -52,6 +58,9 @@ public final class Namer {
         int top = Math.max(6, ls.size() / 2);
         for (int i = 0; i < Math.min(ls.size(), top); i++) {
             String n = norm(ls.get(i)).replaceAll("^[^\\p{L}\\p{N}]+", ""); if (n.split("\\s+").length > 8) continue;
+            // السطر قد يبدأ بكلام لاتيني (اسم الجهة) قبل نوع المستند: نشيله ونفحص من جديد
+            String ar = arabicOnly(ls.get(i)), na = norm(ar).replaceAll("^[^\\p{L}\\p{N}]+", "");
+            for (String t : TYPES) if ((na.equals(t) || na.startsWith(t + " ") || na.startsWith("ال" + t)) && good(clean(ar))) return clean(ar);
             for (String t : TYPES) if ((n.equals(t) || n.startsWith(t + " ") || n.startsWith("ال" + t)) && good(clean(ls.get(i)))) return clean(ls.get(i));
         }
         int best = -1; double bs = 0, avg = 0; for (int h : hs) avg += h; avg /= Math.max(1, hs.size());

@@ -1,12 +1,12 @@
 name: Build Nasikh APK
 on:
-  push: { branches: [scanner] }
+  push: { branches: [nasikh] }
 permissions: { contents: write }
-concurrency: { group: nasikh, cancel-in-progress: true }
+concurrency: { group: nasikh-public, cancel-in-progress: true }
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - name: Signing key
@@ -24,12 +24,6 @@ jobs:
           V=$(grep -oP 'versionName "\K[^"]+' app/build.gradle); echo "V=$V" >> "$GITHUB_ENV"
           cp app/build/outputs/apk/release/app-release.apk "/tmp/Nasikh-$V.apk"; ls -la /tmp/*.apk >> out/build.txt
           $ANDROID_HOME/build-tools/*/aapt dump permissions "/tmp/Nasikh-$V.apk" | sort -u >> out/build.txt || true
-      - name: Publish release
-        if: contains(github.event.head_commit.message, '[apk]')
-        env: { GH_TOKEN: "${{ github.token }}" }
-        run: |
-          gh release delete "nasikh-v$V" -y --cleanup-tag || true
-          gh release create "nasikh-v$V" "/tmp/Nasikh-$V.apk" --target scanner --title "ناسخ $V" --notes "ملف التثبيت: Nasikh-$V.apk" --latest=false
       - name: Build emulator APKs
         run: set -o pipefail; rm -rf app/build app/.cxx; ./gradlew --no-daemon -Pemu assembleRelease assembleDebug assembleDebugAndroidTest 2>&1 | tee out/build2.txt
       - name: Enable KVM
@@ -38,11 +32,21 @@ jobs:
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
         with: { api-level: 34, arch: x86_64, target: google_apis, profile: pixel_6, cores: 2, emulator-boot-timeout: 400, disk-size: 4096M, ram-size: 4096M, disable-animations: false, emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back virtualscene", script: ./ci.sh }
+      - name: Tests passed?
+        run: |
+          cat out/test.txt | tail -30
+          grep -q "^OK (" out/test.txt && ! grep -q "FAILURES" out/test.txt || { echo "::error::tests failed"; exit 1; }
+      - name: Publish release (بس لو الاختبارات نجحت)
+        if: contains(github.event.head_commit.message, '[apk]')
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release delete "nasikh-v$V" -y --cleanup-tag || true
+          gh release create "nasikh-v$V" "/tmp/Nasikh-$V.apk" --target nasikh --title "ناسخ $V" --notes "اجتاز كل الاختبارات. ملف التثبيت: Nasikh-$V.apk" --latest=false
       - name: Keep results on this branch
         if: always()
         run: |
-          grep -E "^e: |error:|FAILED|What went wrong" -A3 out/build*.txt > out/errors.txt || true; tail -c 60000 out/build.txt > t && mv t out/build.txt
+          grep -E "^e: |error:|FAILED|What went wrong" -A3 out/build*.txt > out/errors.txt || true; [ -f out/build.txt ] && tail -c 60000 out/build.txt > t && mv t out/build.txt || true
           which mogrify || sudo apt-get install -y imagemagick > /dev/null
           find out -name '*.png' -exec mogrify -format jpg -quality 82 {} +; find out -name '*.png' -delete
           git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
-          git add -f out; git commit -qm "نتائج البناء والاختبار"; git push -q origin HEAD:scanner
+          git add -f out; git commit -qm "نتائج البناء والاختبار [skip ci]"; git pull -q --rebase origin nasikh || true; git push -q origin HEAD:nasikh

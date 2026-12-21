@@ -89,14 +89,21 @@ class Tracker {
     /** الورقة كلها داخل الإطار. */
     val whole get() = target?.all { it.x in .012f..0.988f && it.y in .012f..0.988f } ?: false
     var dim by mutableStateOf(false)
-    var steady = false; var armed = true; var lastShot: List<Offset>? = null; private var missing = 0
+    private var streak = 0
+    var steady = false; var armed = true; var lastShot: List<Offset>? = null; private var missing = 0; private var goneSince = 0L; var calmUntil = 0L
     fun feed(v: FloatArray, deg: Int, w: Int, h: Int) {
-        if (v[8] < .6f) { if (++missing >= 4) { target = null; steady = false; armed = true }; return }
+        val now = System.currentTimeMillis()
+        if (v[8] < .6f) { if (++missing >= 4) { target = null; steady = false; if (goneSince == 0L) goneSince = now }; return }
         missing = 0
+        // نفس الورقة ما تنلقطش مرتين: نرجع نلتقط إذا تغيّر مكان الورقة، أو غابت عن الكاميرا ثانية ونص على الأقل
+        if (goneSince != 0L && now - goneSince > 1500) armed = true
+        goneSince = 0L
         var q = List(4) { Offset(v[it * 2] / w, v[it * 2 + 1] / h) }.map { when (deg) { 90 -> Offset(1 - it.y, it.x); 180 -> Offset(1 - it.x, 1 - it.y); 270 -> Offset(it.y, 1 - it.x); else -> it } }
         val old = target
         q = (0..3).map { turned(q, it) }.minBy { c -> if (old != null) far(c, old) else c[0].x + c[0].y }
-        steady = old != null && far(q, old) < .016f && v[8] > .68f
+        // بدون انتظار ثبات اليد: يكفي أن تظهر الورقة في 3 إطارات متتالية تقريبا في نفس المكان
+        streak = if (old != null && far(q, old) < .06f) streak + 1 else 0
+        steady = streak >= 2
         lastShot?.let { s -> if ((0..3).minOf { far(turned(q, it), s) } > .07f) armed = true }
         target = if (old != null && far(q, old) < .05f) List(4) { mix(old[it], q[it], .6f) } else q
     }
@@ -115,6 +122,8 @@ private class Fx(val bmp: Bitmap, val quad: List<Offset>)
     var auto by remember { mutableStateOf(prefs.getBoolean("auto", true)) }; var torch by remember { mutableStateOf(false) }
     val track = remember { Tracker() }; var taking by remember { mutableStateOf(false) }; var hold by remember { mutableFloatStateOf(0f) }
     var fx by remember { mutableStateOf<Fx?>(null) }; val fxT = remember { Animatable(0f) }
+    // وضع البطاقة: لقطتان (الوجه ثم الظهر) تصيران صفحة وحدة
+    var card by remember { mutableStateOf(replace?.card ?: Prefs.cardMode) }; var front by remember { mutableStateOf<File?>(null) }
     var box by remember { mutableStateOf(Rect.Zero) }; var thumb by remember { mutableStateOf(Rect.Zero) }; var root by remember { mutableStateOf(Offset.Zero) }
     val preview = remember { if (test == null) PreviewView(ctx).apply { implementationMode = PreviewView.ImplementationMode.COMPATIBLE; scaleType = PreviewView.ScaleType.FILL_CENTER } else null }
     var still by remember { mutableStateOf<Bitmap?>(null) }
@@ -122,6 +131,7 @@ private class Fx(val bmp: Bitmap, val quad: List<Offset>)
     var camera by remember { mutableStateOf<Camera?>(null) }
 
     fun finish() {
+        if (front != null) { Nav.say("صوّر ظهر البطاقة أول", true); return }
         if (doc.pages.isEmpty()) return
         val under = Nav.stack.getOrNull(Nav.stack.size - 2)
         if (under is Scr.Docu && under.doc === doc) Nav.pop() else Nav.swap(Scr.Docu(doc, true))
@@ -136,9 +146,14 @@ private class Fx(val bmp: Bitmap, val quad: List<Offset>)
         scope.launch {
             fxT.snapTo(0f); if (freeze != null) { fx = Fx(freeze, track.shown ?: full); fxT.animateTo(1f, tween(1900 * CamTest.slow, easing = LinearEasing)) }
             while (taking) delay(16)
-            fx = null; if (replace != null && !replace.failed) Nav.pop()
+            fx = null; track.calmUntil = System.currentTimeMillis() + 1200; if (replace != null && !replace.failed && front == null) Nav.pop()
         }
-        fun saved() { taking = false; if (f.exists() && (doc in Store.docs || doc.pages.isEmpty())) Engine.add(doc, f, replace) }
+        fun saved() {
+            taking = false; if (!f.exists() || !(doc in Store.docs || doc.pages.isEmpty())) return
+            if (!card) Engine.add(doc, f, replace)
+            else if (front == null) { front = f; Nav.say("اقلب البطاقة وصوّر الظهر") }
+            else { val a = front!!; front = null; Engine.addCard(doc, a, f, replace) }
+        }
         fun lost() { f.delete(); taking = false; Nav.say("ما تمش الالتقاط، عاود المحاولة", true) }
         if (test != null) { (CamTest.photo ?: test).copyTo(f, true); saved() }
         else capture.takePicture(ImageCapture.OutputFileOptions.Builder(f).build(), ContextCompat.getMainExecutor(ctx), object : ImageCapture.OnImageSavedCallback {
@@ -172,7 +187,7 @@ private class Fx(val bmp: Bitmap, val quad: List<Offset>)
             val dt = if (last == 0L) 0f else ((now - last) / 1e9f).coerceAtMost(.1f); last = now
             val t = track.target; val s = track.shown
             track.shown = if (t == null) null else if (s == null) t else List(4) { mix(s[it], t[it], (dt * 13f).coerceAtMost(1f)) }
-            if (auto && !taking && fx == null && track.armed && t != null && track.steady && track.whole && !track.dim) { hold += dt / 1.05f; if (hold >= 1f) shoot() } else hold = (hold - dt * 3f).coerceAtLeast(0f)
+            if (auto && !taking && fx == null && System.currentTimeMillis() > track.calmUntil && track.armed && t != null && track.steady && track.whole && !track.dim) { hold += dt / .3f; if (hold >= 1f) shoot() } else hold = (hold - dt * 3f).coerceAtLeast(0f)
         }
     }
     val import = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(60)) { l: List<Uri> -> if (l.isNotEmpty()) Engine.scope.launchSafe({}) { doc.dir.mkdirs(); val bad = Engine.importAll(doc, l); if (bad > 0) Nav.say("$bad صور ما انفتحتش", true) } }
@@ -185,11 +200,17 @@ private class Fx(val bmp: Bitmap, val quad: List<Offset>)
                 RoundIcon(if (auto) Icons.Rounded.MotionPhotosAuto else Icons.Rounded.MotionPhotosOff, if (auto) "إيقاف الالتقاط التلقائي" else "تشغيل الالتقاط التلقائي", on = auto) { auto = !auto; prefs.edit().putBoolean("auto", auto).apply(); Nav.say(if (auto) "الالتقاط التلقائي شغّال" else "الالتقاط بالزر فقط") }
                 RoundIcon(if (torch) Icons.Rounded.FlashlightOn else Icons.Rounded.FlashlightOff, "الكشاف", on = torch) { camera?.let { if (it.cameraInfo.hasFlashUnit()) { torch = !torch; it.cameraControl.enableTorch(torch) } } }
             }
+            if (replace == null) Row(Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp).clip(RoundedCornerShape(14.dp)).background(Raised.copy(alpha = .7f)).padding(3.dp)) {
+                listOf(false to "مستند", true to "بطاقة").forEach { (c, t) ->
+                    val on = card == c
+                    Text(t, Modifier.press { if (card != c) { card = c; Prefs.cardMode = c; front?.delete(); front = null } }.clip(RoundedCornerShape(11.dp)).background(if (on) Paper else Color.Transparent).padding(horizontal = 22.dp, vertical = 6.dp), color = if (on) Night else Paper, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                }
+            }
             Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 10.dp), Alignment.Center) {
                 Box(Modifier.aspectRatio(3f / 4f).clip(RoundedCornerShape(26.dp)).background(Color(0xFF030A16)).onGloballyPositioned { box = it.boundsInRoot() }) {
                     if (preview != null && granted) AndroidView({ preview }, Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { o -> camera?.cameraControl?.startFocusAndMetering(FocusMeteringAction.Builder(preview.meteringPointFactory.createPoint(o.x, o.y)).build()) } })
                     still?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds) }
-                    if (granted) LiveScan(track, hold)
+                    if (granted) LiveScan(track, hold, if (!card) null else if (front == null) "وجّه الكاميرا لوجه البطاقة" else "اقلب البطاقة وصوّر الظهر")
                     else Column(Modifier.align(Alignment.Center).padding(28.dp), Arrangement.spacedBy(16.dp), Alignment.CenterHorizontally) {
                         Text("ناسخ محتاج إذن الكاميرا باش يمسح الورق", textAlign = TextAlign.Center, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                         WideButton(if (refused) "افتح إعدادات التطبيق" else "اسمح بالكاميرا", Icons.Rounded.PhotoCamera) { if (refused) ctx.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", ctx.packageName, null))) else ask.launch(Manifest.permission.CAMERA) }
@@ -229,7 +250,7 @@ private class Fx(val bmp: Bitmap, val quad: List<Offset>)
 }
 
 /** تأثير المسح الحي: شعاع يمشي على الورقة نفسها ما دامت الكاميرا موجّهة لها. */
-@Composable private fun LiveScan(track: Tracker, hold: Float) {
+@Composable private fun LiveScan(track: Tracker, hold: Float, cardHint: String?) {
     val inf = rememberInfiniteTransition(label = "live"); val t by inf.animateFloat(0f, 2f, infiniteRepeatable(tween(2600, easing = LinearEasing)), label = "t")
     val seen by animateFloatAsState(if (track.target != null) 1f else 0f, tween(260), label = "seen"); var keep by remember { mutableStateOf<List<Offset>?>(null) }; track.shown?.let { keep = it }
     Canvas(Modifier.fillMaxSize()) {
@@ -247,7 +268,7 @@ private class Fx(val bmp: Bitmap, val quad: List<Offset>)
         }
     }
     Box(Modifier.fillMaxSize().padding(14.dp), Alignment.BottomCenter) {
-        val msg = if (track.dim) "الإضاءة ضعيفة. شغّل الكشاف" else if (track.target == null) "وجّه الكاميرا للورقة" else if (hold > .05f) "ثبّت يدك" else if (!track.armed) "اقلب للورقة التالية" else if (!track.whole) "خلّي الورقة كلها داخل الإطار" else ""
+        val msg = if (track.dim) "الإضاءة ضعيفة. شغّل الكشاف" else if (track.target == null) cardHint ?: "وجّه الكاميرا للورقة" else if (hold > .05f) "جاري الالتقاط" else if (!track.armed) cardHint ?: "اقلب للورقة التالية" else if (!track.whole) "خلّي الورقة كلها داخل الإطار" else ""
         AnimatedVisibility(msg.isNotEmpty(), enter = fadeIn(), exit = fadeOut()) { Text(msg, Modifier.clip(RoundedCornerShape(14.dp)).background(Night.copy(alpha = .8f)).padding(horizontal = 16.dp, vertical = 8.dp), fontWeight = FontWeight.Medium) }
     }
 }
