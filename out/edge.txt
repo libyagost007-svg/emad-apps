@@ -1,0 +1,36 @@
+
+ly.emad.nasikh.EdgeTest:.
+
+Time: 39.248
+
+OK (1 test)
+
+
+Filesystem       Size Used Avail Use% Mounted on
+/dev/block/dm-40 5.8G 5.7G   16M 100% /mnt/pass_through/0/emulated
+
+ly.emad.nasikh.EdgeTest:.
+
+Time: 8.492
+
+OK (1 test)
+
+
+Filesystem       Size Used Avail Use% Mounted on
+/dev/block/dm-40 5.8G 0.9G  4.8G  17% /mnt/pass_through/0/emulated
+
+ly.emad.nasikh.EdgeTest:.
+
+Time: 7.56
+
+OK (1 test)
+
+
+
+ly.emad.nasikh.EdgeTest:.
+
+Time: 12.026
+
+OK (1 test)
+
+
