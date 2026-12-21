@@ -42,6 +42,11 @@ public class CallReplyActivity extends Activity {
         Ui.init(this);
 
         Window w = getWindow();
+        // أشرطة النظام تقعد ظاهرة: شاشة المكالمة تحتنا تخبيها، ولو ورثنا هذا يطلع تنبيه «عرض بملء الشاشة»
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            w.setDecorFitsSystemWindows(true);
+            try { w.getInsetsController().show(android.view.WindowInsets.Type.systemBars()); } catch (Exception ignored) { }
+        }
         w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
         w.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
         w.setDimAmount(0.45f);
@@ -144,6 +149,9 @@ public class CallReplyActivity extends Activity {
             if (sheet.getHeight() > maxH) { sl.height = maxH; sheet.setLayoutParams(sl); }
         });
         setContentView(root);
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            root.post(() -> { try { w.getInsetsController().show(android.view.WindowInsets.Type.systemBars()); } catch (Exception ignored) { } });
+        }
     }
 
     private boolean sent;

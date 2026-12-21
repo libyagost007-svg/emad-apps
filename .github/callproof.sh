@@ -95,6 +95,7 @@ latency locked
 sleep 1; shot "locked-1-ringing"
 if [ -n "$P" ]; then
   adb shell input tap $P; sleep 3
+  if UI has "Got it" 2 >/dev/null 2>&1; then echo "NOTE: system «Viewing full screen» tip appeared"; fail "locked: full-screen tip covers the sheet"; UI tap "Got it" 3; sleep 1; fi
   shot "locked-2-sheet"
   UI has "رفض مع رسالة" 8 && UI has "في الطريق." 3 && pass "locked: reply sheet opens without unlocking" || fail "locked: reply sheet did not open"
   UI tap "في الطريق." 5; sleep 2

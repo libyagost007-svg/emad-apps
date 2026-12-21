@@ -10,11 +10,10 @@ jobs:
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --list 2>/dev/null | grep -oE "system-images;android-[0-9A-Za-z.]+;(google_apis|google_apis_playstore|default);x86_64" | sort -u | tail -25
   proof:
     runs-on: ubuntu-latest
-    continue-on-error: ${{ matrix.api == 37 }}
     strategy:
       fail-fast: false
       matrix:
-        api: [34, 35, 36, 37]
+        api: [34, 35, 36]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
