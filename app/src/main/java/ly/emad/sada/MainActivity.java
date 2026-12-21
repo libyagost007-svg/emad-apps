@@ -76,12 +76,16 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private boolean connectorPrompted;
+    private AlertDialog connectorDialog;
     /** تنبيه لتفعيل خدمة الإتاحة «الموصّل» — ضرورية ليلتقط التسجيل صوت المكالمة. */
     private void maybePromptConnector() {
+        if (CallConnectorService.isEnabled(this)) {
+            if (connectorDialog != null && connectorDialog.isShowing()) connectorDialog.dismiss();
+            return;
+        }
         if (connectorPrompted) return;
-        if (CallConnectorService.isEnabled(this)) return;
         connectorPrompted = true;
-        new AlertDialog.Builder(this)
+        connectorDialog = new AlertDialog.Builder(this)
                 .setTitle("تفعيل التقاط صوت المكالمة")
                 .setMessage("ليسجّل «صدى» مكالمات الخط، فعّل خدمة «الموصّل» (نفس طريقة كيوب وACR):\n\n1) إذا طلعتلك «إعداد مقيّد»: معلومات التطبيق ← ⋮ فوق ← السماح بالإعدادات المقيدة.\n2) الإعدادات ← إمكانية الوصول ← التطبيقات المثبتة ← صدى ← تشغيل.\n\nبدونها أندرويد يكتم تسجيل مكالمات الخط.")
                 .setNeutralButton("معلومات التطبيق", (d, w) -> {
