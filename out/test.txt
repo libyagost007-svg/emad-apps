@@ -1,22 +1,9 @@
 
 ly.emad.nasikh.FillTest:..
-ly.emad.nasikh.FlowTest:
-Error in flow(ly.emad.nasikh.FlowTest):
-java.lang.AssertionError: أداة صور إلى PDF في الشاشة الأولى
-	at org.junit.Assert.fail(Assert.java:89)
-	at org.junit.Assert.assertTrue(Assert.java:42)
-	at ly.emad.nasikh.FlowTest.flow(FlowTest.kt:147)
+ly.emad.nasikh.FlowTest:.
 
+Time: 294.259
 
-Time: 233.092
-There was 1 failure:
-1) flow(ly.emad.nasikh.FlowTest)
-java.lang.AssertionError: أداة صور إلى PDF في الشاشة الأولى
-	at org.junit.Assert.fail(Assert.java:89)
-	at org.junit.Assert.assertTrue(Assert.java:42)
-	at ly.emad.nasikh.FlowTest.flow(FlowTest.kt:147)
-
-FAILURES!!!
-Tests run: 3,  Failures: 1
+OK (3 tests)
 
 
