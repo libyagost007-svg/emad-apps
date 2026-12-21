@@ -11,7 +11,10 @@ jobs:
       - uses: actions/checkout@v4
       - name: Signing key
         env: { K: "${{ secrets.SIGNING_KEYSTORE }}" }
-        run: echo "$K" | base64 -d > app/app.keystore
+        run: |
+          printf %s "$K" | tr -d '[:space:]' | base64 -d > app/app.keystore
+          # لازم نفس مفتاح النسخ السابقة، وإلا التحديث ما يتركّبش فوق النسخة الموجودة في الهاتف
+          echo "ee785953d6e2245d481355608c61896b00aed5a4  app/app.keystore" | sha1sum -c -
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4

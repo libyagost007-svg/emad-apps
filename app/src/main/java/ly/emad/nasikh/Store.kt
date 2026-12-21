@@ -18,6 +18,15 @@ enum class Mode(val label: String, val native: Int, val long: Int) {
     COLOR("ملوّن", 0, 2300), GRAY("رمادي", 1, 2300), BW("أبيض وأسود", 2, 3300), RAW("بلا تعديل", 3, 2300)
 }
 
+/** خط ممحاة: عرضه نسبة من أطول ضلع، ونقاطه x,y بنسب من 0 إلى 1. */
+class Stroke(val width: Float, val pts: FloatArray)
+
+/** تحويل نقطة بين إطار الصفحة الأصلي وإطارها بعد rot تدويرات. */
+object Frame {
+    fun toBase(x: Float, y: Float, rot: Int): Pair<Float, Float> { var a = x; var b = y; repeat(rot) { val u = b; val v = 1 - a; a = u; b = v }; return a to b }
+    fun fromBase(u: Float, v: Float, rot: Int): Pair<Float, Float> { var a = u; var b = v; repeat(rot) { val x = 1 - b; val y = a; a = x; b = y }; return a to b }
+}
+
 class PageItem(val doc: Doc, val id: String = UUID.randomUUID().toString().take(12)) {
     /** زوايا الورقة بنسب من 0 إلى 1. */
     var quad by mutableStateOf<FloatArray?>(null)
@@ -30,6 +39,14 @@ class PageItem(val doc: Doc, val id: String = UUID.randomUUID().toString().take(
     /** فشلت لأن الصورة مظلمة. */
     var dark by mutableStateOf(false)
     var reading by mutableStateOf(false)
+    /** خطوط الممحاة في إطار الصفحة قبل أي تدوير. */
+    var strokes = listOf<Stroke>()
+    /** نص الصفحة كما قراه التطبيق. */
+    var text: String? = null
+    /** صفحة بطاقة: وجه وظهر مركّبين على A4. */
+    var card = false
+    /** صورة كما هي: بلا قص ولا تنظيف، بأبعادها الأصلية. */
+    var plain = false
     val done get() = !busy && !reading
     @Volatile var token = 0
     val raw get() = File(doc.dir, "$id.raw")
@@ -49,6 +66,15 @@ class Doc(val id: String, val dir: File, val created: Long) {
     fun bytes() = pages.sumOf { it.ver; it.out().length() }
 }
 
+/** إعدادات المستخدم. */
+object Prefs {
+    private lateinit var sp: android.content.SharedPreferences
+    private var _outlook by mutableStateOf(true)
+    var outlook: Boolean get() = _outlook; set(v) { _outlook = v; sp.edit().putBoolean("outlook", v).apply() }
+    var cardMode by mutableStateOf(false)
+    fun init(c: Context) { sp = c.getSharedPreferences("settings", Context.MODE_PRIVATE); _outlook = sp.getBoolean("outlook", true) }
+}
+
 object Store {
     val docs = mutableStateListOf<Doc>()
     private lateinit var root: File
@@ -57,6 +83,7 @@ object Store {
     fun init(c: Context) {
         if (ready) return
         ready = true
+        Prefs.init(c)
         root = File(c.filesDir, "docs").apply { mkdirs() }
         val found = root.listFiles().orEmpty().mapNotNull { d -> runCatching { load(d) }.getOrNull() }
         docs.addAll(found.filter { it.pages.isNotEmpty() }.sortedByDescending { it.created })
@@ -77,7 +104,8 @@ object Store {
         o.put("pages", JSONArray().apply {
             d.pages.forEach { p ->
                 put(JSONObject().put("id", p.id).put("rot", p.rot).put("w", p.w).put("h", p.h).put("bw", p.bw).put("up", p.upright)
-                    .put("q", p.quad?.let { q -> JSONArray().apply { q.forEach { put(it.toDouble()) } } }))
+                    .put("q", p.quad?.let { q -> JSONArray().apply { q.forEach { put(it.toDouble()) } } }).put("text", p.text).put("card", p.card).put("plain", p.plain)
+                    .put("er", JSONArray().apply { p.strokes.forEach { s -> put(JSONObject().put("w", s.width.toDouble()).put("p", JSONArray().apply { s.pts.forEach { put(it.toDouble()) } })) } }))
             }
         })
         val tmp = File(d.dir, "doc.tmp")
@@ -93,6 +121,8 @@ object Store {
             val j = a.getJSONObject(i); val p = PageItem(d, j.getString("id"))
             p.rot = j.getInt("rot"); p.w = j.getInt("w"); p.h = j.getInt("h"); p.bw = j.getBoolean("bw"); p.upright = j.getBoolean("up")
             j.optJSONArray("q")?.let { q -> p.quad = FloatArray(8) { q.getDouble(it).toFloat() } }
+            p.text = if (j.isNull("text")) null else j.optString("text"); p.card = j.optBoolean("card"); p.plain = j.optBoolean("plain")
+            j.optJSONArray("er")?.let { a2 -> p.strokes = List(a2.length()) { k -> val s = a2.getJSONObject(k); val pa = s.getJSONArray("p"); Stroke(s.getDouble("w").toFloat(), FloatArray(pa.length()) { pa.getDouble(it).toFloat() }) } }
             if (p.src.exists() || p.raw.exists()) d.pages.add(p)
         }
         return d

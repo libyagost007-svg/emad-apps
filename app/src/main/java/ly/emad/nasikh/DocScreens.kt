@@ -53,9 +53,43 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.layout.onSizeChanged
 import kotlinx.coroutines.delay
 import kotlin.math.hypot
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.zIndex
+
+/** سحب صفحة لمكان جديد: نتابع موضع كل صفحة، ونبدّل لما يدخل مركز المسحوبة على صفحة أخرى. */
+class Dragger {
+    var id by mutableStateOf<String?>(null)
+    var off by mutableStateOf(Offset.Zero)
+    val bounds = mutableMapOf<String, Rect>()
+    /** أماكن الخانات وقت بداية السحب: ثابتة طول السحب، فما ترجعش الصفحة لمكانها بسبب مواضع قديمة. */
+    private var slots = listOf<Rect>()
+    fun start(d: Doc) { slots = d.pages.map { bounds[it.id] ?: Rect.Zero } }
+    fun move(d: Doc, p: PageItem, a: Offset) {
+        off += a; val cur = d.pages.indexOf(p); if (cur < 0 || slots.size != d.pages.size) return
+        val c = slots[cur].center + off; val t = slots.indexOfFirst { it.contains(c) }; if (t < 0 || t == cur) return
+        android.util.Log.i("nasikh", "drag move ${p.id} $cur -> $t")
+        d.pages.removeAt(cur); d.pages.add(t, p); off += slots[cur].topLeft - slots[t].topLeft
+    }
+}
 
 @Composable fun DocScreen(d: Doc, fresh: Boolean) {
     val act = rememberActions(); var merging by remember { mutableStateOf(fresh) }; var menu by remember { mutableStateOf(false) }
+    val drag = remember { Dragger() }; val haptic = LocalHapticFeedback.current
+    val ctx = LocalContext.current; val outlook = remember { Prefs.outlook && Engine.hasOutlook() }
     LaunchedEffect(d.pages.size) { if (d.pages.isEmpty()) { Store.delete(d); Nav.home() } }
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF12305A), Night), endY = 900f))) {
         LazyVerticalGrid(GridCells.Fixed(3), Modifier.fillMaxSize().statusBarsPadding(), contentPadding = PaddingValues(18.dp, 8.dp, 18.dp, 150.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -69,10 +103,18 @@ import kotlin.math.hypot
                     var draft by remember(d.title, d.naming) { mutableStateOf(if (d.title.isBlank()) d.shownTitle else d.title) }
                     NameField(draft, d.naming) { draft = it; d.title = it; d.autoTitle = it.isBlank(); Store.save(d) }
                     ModePick(d.mode) { Engine.setMode(d, it) }
+                    if (d.pages.size > 1) Text("اضغط مطوّل على صفحة واسحبها لتبدّل ترتيبها", color = Mist, fontSize = 13.sp)
                 }
             }
             itemsIndexed(d.pages, key = { _, p -> p.id }) { i, p ->
-                Column(Modifier.animateItem(placementSpec = spring(.75f, 300f)).press { Nav.go(Scr.View(d, p)) }, horizontalAlignment = Alignment.CenterHorizontally) {
+                val lifted = drag.id == p.id
+                Column(Modifier.animateItem(placementSpec = if (lifted) null else spring(.75f, 300f)).zIndex(if (lifted) 2f else 0f)
+                    .onGloballyPositioned { if (drag.id == null) drag.bounds[p.id] = it.boundsInRoot() }
+                    .pointerInput(p.id) { detectDragGesturesAfterLongPress(
+                        onDragStart = { android.util.Log.i("nasikh", "drag start ${p.id}"); drag.start(d); drag.id = p.id; drag.off = Offset.Zero; haptic.performHapticFeedback(HapticFeedbackType.LongPress) },
+                        onDragEnd = { drag.id = null; drag.off = Offset.Zero; Store.save(d) }, onDragCancel = { drag.id = null; drag.off = Offset.Zero; Store.save(d) }) { c, a -> c.consume(); drag.move(d, p, a) } }
+                    .graphicsLayer { if (lifted) { translationX = drag.off.x; translationY = drag.off.y; scaleX = 1.08f; scaleY = 1.08f; shadowElevation = 24.dp.toPx() } }
+                    .press { Nav.go(Scr.View(d, p)) }, horizontalAlignment = Alignment.CenterHorizontally) {
                     Sheet(p, 320, Modifier.fillMaxWidth().aspectRatio(.707f).shadow(8.dp, RoundedCornerShape(6.dp))); Text("${i + 1}", Modifier.padding(top = 6.dp), color = Mist, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                 }
             }
@@ -85,6 +127,7 @@ import kotlin.math.hypot
         Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, Night, Night))).navigationBarsPadding().padding(18.dp, 34.dp, 18.dp, 18.dp), Arrangement.spacedBy(12.dp)) {
             WideButton("حفظ", Icons.Rounded.Download, Modifier.weight(1f), busy = act.working == "save" + d.id) { act.save(d) }
             WideButton("مشاركة", Icons.Rounded.Share, Modifier.weight(1f), primary = false, busy = act.working == "share" + d.id) { act.share(d) }
+            if (outlook) WideButton("أوتلوك", Icons.Rounded.Email, Modifier.weight(1f), primary = false, busy = act.working == "ol" + d.id) { act.run("ol" + d.id) { ctx.startActivity(Engine.outlookIntent(d)) } }
         }
         Confirm(menu, "نحذف المستند كله؟", "ينحذف من التطبيق بكل صفحاته نهائيا.", "حذف المستند", { menu = false }) { menu = false; Nav.home(); Store.delete(d); Nav.say("انحذف المستند") }
         AnimatedVisibility(merging, enter = fadeIn(), exit = fadeOut(tween(420)) + scaleOut(tween(420), 1.08f)) { Merging(d) { merging = false } }
@@ -129,7 +172,7 @@ import kotlin.math.hypot
 
 // ---------- صفحة واحدة ----------
 @Composable fun ViewScreen(d: Doc, start: PageItem) {
-    val pager = rememberPagerState(d.pages.indexOf(start).coerceAtLeast(0)) { d.pages.size }; var crop by remember { mutableStateOf<PageItem?>(null) }; var ask by remember { mutableStateOf(false) }; var zoomed by remember { mutableStateOf(false) }
+    val pager = rememberPagerState(d.pages.indexOf(start).coerceAtLeast(0)) { d.pages.size }; var crop by remember { mutableStateOf<PageItem?>(null) }; var erase by remember { mutableStateOf<PageItem?>(null) }; val clip = LocalClipboardManager.current; var ask by remember { mutableStateOf(false) }; var zoomed by remember { mutableStateOf(false) }
     val p = d.pages.getOrNull(pager.currentPage.coerceAtMost(d.pages.lastIndex.coerceAtLeast(0)))
     LaunchedEffect(d.pages.size) { if (d.pages.isEmpty()) Nav.pop() }
     Box(Modifier.fillMaxSize().background(Night)) {
@@ -139,19 +182,22 @@ import kotlin.math.hypot
             }
             HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth(), userScrollEnabled = !zoomed, key = { d.pages.getOrNull(it)?.id ?: it }) { i -> d.pages.getOrNull(i)?.let { ZoomPage(it) { z -> if (i == pager.currentPage) zoomed = z } } }
             if (p != null) Row(Modifier.fillMaxWidth().padding(12.dp, 14.dp), Arrangement.SpaceEvenly) {
-                Tool(Icons.Rounded.CameraAlt, "إعادة التقاط") { Nav.go(Scr.Cam(d, p)) }
-                Tool(Icons.Rounded.Crop, "ضبط الحواف") { if (p.quad != null) crop = p }
+                Tool(Icons.Rounded.CameraAlt, "إعادة") { Nav.go(Scr.Cam(d, p)) }
+                Tool(Icons.Rounded.Crop, "الحواف") { if (p.quad != null && !p.card) crop = p }
                 Tool(Icons.Rounded.RotateRight, "تدوير") { Engine.rotate(p) }
+                Tool(Icons.Rounded.AutoFixHigh, "ممحاة") { if (p.done && !p.failed) erase = p }
+                Tool(Icons.Rounded.ContentCopy, "نسخ النص") { val t = p.text?.trim(); if (t.isNullOrEmpty()) Nav.say(if (p.reading) "لسه نقرا في الصفحة، ثواني" else "ما لقيناش كتابة في الصفحة", true) else { clip.setText(AnnotatedString(t)); Nav.say("انسخ نص الصفحة") } }
                 Tool(Icons.Rounded.Delete, "حذف", Alarm) { ask = true }
             }
         }
         Confirm(ask, "نحذف الصفحة ${pager.currentPage + 1}؟", "باقي الصفحات تقعد كما هي.", "حذف الصفحة", { ask = false }) { ask = false; p?.let { it.token++; d.pages.remove(it); it.wipe(); Store.save(d); if (d.pages.isEmpty() && Nav.stack.none { s -> s is Scr.Cam }) Store.delete(d) } }
+        AnimatedVisibility(erase != null, enter = fadeIn(), exit = fadeOut()) { var last by remember { mutableStateOf(erase) }; if (erase != null) last = erase; last?.let { EraseEditor(it) { s -> erase = null; if (s == null) {} else if (s.isEmpty()) Engine.clearErase(it) else Engine.erase(it, s) } } }
         AnimatedVisibility(crop != null, enter = fadeIn(), exit = fadeOut()) { var last by remember { mutableStateOf(crop) }; if (crop != null) last = crop; last?.let { CropEditor(it) { q -> crop = null; if (q != null) Engine.recrop(it, q) } } }
     }
 }
 
 @Composable private fun Tool(icon: ImageVector, text: String, tint: Color = Paper, onClick: () -> Unit) =
-    Column(Modifier.press(onClick = onClick).width(82.dp), horizontalAlignment = Alignment.CenterHorizontally) { Box(Modifier.size(54.dp).clip(RoundedCornerShape(18.dp)).background(Raised), Alignment.Center) { Icon(icon, null, Modifier.size(25.dp), tint = tint) }; Text(text, Modifier.padding(top = 6.dp), color = tint, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1) }
+    Column(Modifier.press(onClick = onClick).width(62.dp), horizontalAlignment = Alignment.CenterHorizontally) { Box(Modifier.size(50.dp).clip(RoundedCornerShape(17.dp)).background(Raised), Alignment.Center) { Icon(icon, text, Modifier.size(24.dp), tint = tint) }; Text(text, Modifier.padding(top = 6.dp), color = tint, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1) }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable private fun ZoomPage(p: PageItem, onZoom: (Boolean) -> Unit) {
@@ -188,6 +234,46 @@ import kotlin.math.hypot
         Row(Modifier.fillMaxWidth().padding(18.dp), Arrangement.spacedBy(12.dp)) {
             WideButton("تطبيق", Icons.Rounded.Check, Modifier.weight(1f)) { done(FloatArray(8) { if (it % 2 == 0) q[it / 2].x else q[it / 2].y }) }
             WideButton("إلغاء", null, Modifier.weight(1f), primary = false) { done(null) }
+        }
+    }
+}
+
+/** الممحاة: تمرّر صبعك على أي شي زايد (قلم، ورقة لاصقة، بقعة)، والتطبيق يغطيه بلون الورقة. */
+@Composable private fun EraseEditor(p: PageItem, done: (List<Stroke>?) -> Unit) {
+    androidx.activity.compose.BackHandler { done(null) }
+    var b by remember { mutableStateOf<Bitmap?>(null) }; LaunchedEffect(p) { b = picture(p.view, p.ver, 1500) }
+    val lines = remember { mutableStateListOf<Stroke>() }; var cur by remember { mutableStateOf<List<Offset>>(emptyList()) }; var wide by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxSize().background(Night).pointerInput(Unit) { detectTapGestures { } }.systemBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text("مرّر صبعك على اللي تبي تمسحه", Modifier.padding(18.dp, 18.dp, 18.dp, 4.dp), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        Text("الكتابة اللي حوله تقعد كما هي", color = Mist, fontSize = 14.sp)
+        Row(Modifier.padding(top = 12.dp), Arrangement.spacedBy(8.dp)) {
+            listOf(false to "رفيعة", true to "عريضة").forEach { (w, t) ->
+                val on = wide == w
+                Text(t, Modifier.press { wide = w }.clip(RoundedCornerShape(12.dp)).background(if (on) Paper else Raised).padding(horizontal = 18.dp, vertical = 8.dp), color = if (on) Night else Paper, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            }
+        }
+        Box(Modifier.weight(1f).fillMaxWidth().padding(22.dp, 12.dp), Alignment.Center) {
+            b?.let { bm -> Box(Modifier.aspectRatio(bm.width.toFloat() / bm.height)) {
+                Image(bm.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
+                Canvas(Modifier.fillMaxSize().semantics { contentDescription = "منطقة المسح" }.pointerInput(wide) {
+                    val bw = (if (wide) 34.dp else 18.dp).toPx()
+                    fun norm(o: Offset) = Offset((o.x / size.width).coerceIn(0f, 1f), (o.y / size.height).coerceIn(0f, 1f))
+                    detectDragGestures(onDragStart = { cur = listOf(norm(it)) }, onDragEnd = {
+                        if (cur.isNotEmpty()) lines.add(Stroke(bw / maxOf(size.width, size.height), FloatArray(cur.size * 2) { i -> if (i % 2 == 0) cur[i / 2].x else cur[i / 2].y })); cur = emptyList()
+                    }, onDragCancel = { cur = emptyList() }) { c, _ -> c.consume(); cur = cur + norm(c.position) }
+                }) {
+                    val k = maxOf(size.width, size.height)
+                    fun path(pts: List<Offset>) = Path().apply { pts.forEachIndexed { i, o -> val x = o.x * size.width; val y = o.y * size.height; if (i == 0) { moveTo(x, y); lineTo(x + .1f, y) } else lineTo(x, y) } }
+                    val style = { w: Float -> androidx.compose.ui.graphics.drawscope.Stroke(w, cap = StrokeCap.Round, join = StrokeJoin.Round) }
+                    lines.forEach { s -> drawPath(path(List(s.pts.size / 2) { Offset(s.pts[2 * it], s.pts[2 * it + 1]) }), Beam.copy(alpha = .55f), style = style(s.width * k)) }
+                    if (cur.isNotEmpty()) drawPath(path(cur), Beam.copy(alpha = .55f), style = style((if (wide) 34.dp else 18.dp).toPx()))
+                }
+            } } ?: Box(Modifier.fillMaxSize().sweep())
+        }
+        Row(Modifier.fillMaxWidth().padding(18.dp, 4.dp, 18.dp, 18.dp), Arrangement.spacedBy(10.dp)) {
+            WideButton("مسح", Icons.Rounded.Check, Modifier.weight(1.15f), enabled = lines.isNotEmpty()) { done(lines.toList()) }
+            WideButton("تراجع", null, Modifier.weight(1f), primary = false, enabled = lines.isNotEmpty()) { lines.removeAt(lines.lastIndex) }
+            if (p.strokes.isNotEmpty()) WideButton("الأصل", null, Modifier.weight(1f), primary = false) { done(emptyList()) } else WideButton("إلغاء", null, Modifier.weight(1f), primary = false) { done(null) }
         }
     }
 }

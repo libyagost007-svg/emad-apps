@@ -34,6 +34,10 @@ import kotlinx.coroutines.launch
 sealed interface Scr {
     data object Home : Scr
     data object Library : Scr
+    data object Settings : Scr
+    data object ToPdf : Scr
+    data object Split : Scr
+    data object ReadText : Scr
     data class Cam(val doc: Doc, val replace: PageItem? = null) : Scr
     data class Docu(val doc: Doc, val fresh: Boolean) : Scr
     data class View(val doc: Doc, val start: PageItem) : Scr
@@ -51,7 +55,7 @@ object Nav {
 }
 
 /** حفظ ومشاركة، بنفس السلوك من المكتبة ومن شاشة المستند. */
-class Actions(val save: (Doc) -> Unit, val share: (Doc) -> Unit, val working: String?)
+class Actions(val save: (Doc) -> Unit, val share: (Doc) -> Unit, val working: String?, val run: (String, suspend () -> Unit) -> Unit)
 
 @Composable fun rememberActions(): Actions {
     val c = LocalContext.current; var working by remember { mutableStateOf<String?>(null) }; var pending by remember { mutableStateOf<Doc?>(null) }
@@ -60,7 +64,7 @@ class Actions(val save: (Doc) -> Unit, val share: (Doc) -> Unit, val working: St
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { u: Uri? -> val d = pending; pending = null; if (u != null && d != null) run("save" + d.id) { Engine.copyTo(d, u); Nav.say("انحفظ الملف") } }
     return Actions(
         save = { d -> if (Build.VERSION.SDK_INT >= 29) run("save" + d.id) { Engine.download(d); Nav.say("انحفظ في التنزيلات، مجلد «ناسخ»") } else { pending = d; pick.launch(Namer.clean(d.shownTitle) + ".pdf") } },
-        share = { d -> run("share" + d.id) { c.startActivity(Engine.shareIntent(d)) } }, working = working)
+        share = { d -> run("share" + d.id) { c.startActivity(Engine.shareIntent(d)) } }, working = working, run = { t, f -> run(t, f) })
 }
 
 fun CoroutineScope.launchSafe(end: () -> Unit, f: suspend () -> Unit) = launch {
@@ -72,7 +76,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(b)
         enableEdgeToEdge(SystemBarStyle.dark(0), SystemBarStyle.dark(0))
         val firstRun = !started; started = true
-        Engine.init(this); Store.init(this); Sound.warm(); if (firstRun) Engine.resume()
+        Engine.init(this); Tools.init(this); Store.init(this); Sound.warm(); if (firstRun) Engine.resume()
         setContent { AppTheme { Root() } }
     }
     companion object { private var started = false }
@@ -89,6 +93,10 @@ class MainActivity : ComponentActivity() {
             when (s) {
                 is Scr.Home -> HomeScreen()
                 is Scr.Library -> LibraryScreen()
+                is Scr.Settings -> SettingsScreen()
+                is Scr.ToPdf -> ImagesToPdfScreen()
+                is Scr.Split -> PdfToImagesScreen()
+                is Scr.ReadText -> CopyTextScreen()
                 is Scr.Cam -> CameraScreen(s.doc, s.replace)
                 is Scr.Docu -> DocScreen(s.doc, s.fresh)
                 is Scr.View -> ViewScreen(s.doc, s.start)

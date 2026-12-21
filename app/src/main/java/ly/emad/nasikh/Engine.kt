@@ -36,19 +36,60 @@ object Engine {
     fun init(c: Context) { app = c.applicationContext }
 
     /** يكمل أي صفحة قُطعت معالجتها عند إغلاق التطبيق. */
-    fun resume() { Store.docs.forEach { d -> d.pages.filter { it.raw.exists() || !it.out().exists() }.forEach { p -> scope.launch { full(p) } } } }
+    fun resume() {
+        Store.docs.forEach { d -> d.pages.filter { it.raw.exists() || !it.out().exists() }.forEach { p -> scope.launch { full(p) } } }
+        // صفحات من نسخ قديمة ما عندهاش نص محفوظ للبحث
+        Store.docs.forEach { d -> d.pages.filter { it.text == null && it.out().exists() && it.quad != null }.forEach { p -> scope.launch { readText(p, rotate = false) } } }
+    }
 
-    fun add(d: Doc, photo: File, replace: PageItem?): PageItem {
+    fun add(d: Doc, photo: File, replace: PageItem?, plain: Boolean = false): PageItem {
         val p = replace ?: PageItem(d)
         if (!photo.renameTo(p.raw)) { photo.copyTo(p.raw, true); photo.delete() }
-        p.quad = null; p.rot = 0; p.upright = false; p.failed = false; p.dark = false
+        p.quad = null; p.rot = 0; p.upright = false; p.failed = false; p.dark = false; p.strokes = listOf(); p.text = null; p.card = false; p.plain = plain
+        if (plain) { p.quad = floatArrayOf(0f, 0f, 1f, 0f, 1f, 1f, 0f, 1f); p.upright = true }
         if (replace == null) d.pages.add(p)
         Store.keep(d); Store.save(d)
         scope.launch { full(p) }
         return p
     }
 
-    private suspend fun full(p: PageItem) { render(p); if (!p.upright && !p.failed) readText(p) }
+    /** بطاقة: الوجه فوق والظهر تحته على صفحة A4 بالحجم الحقيقي (85.6 × 54 مم). */
+    fun addCard(d: Doc, front: File, back: File, replace: PageItem?): PageItem {
+        val p = replace ?: PageItem(d)
+        p.quad = null; p.rot = 0; p.upright = true; p.failed = false; p.dark = false; p.strokes = listOf(); p.text = null; p.card = true
+        p.busy = true
+        if (replace == null) d.pages.add(p)
+        Store.keep(d); Store.save(d)
+        scope.launch {
+            try {
+                withContext(work) {
+                    val W = 2480; val H = 3508; val cw = 1011; val ch = 638 // 300 نقطة في البوصة
+                    val page = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888); page.eraseColor(android.graphics.Color.WHITE)
+                    val cv = android.graphics.Canvas(page); val paint = android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG)
+                    listOf(front, back).forEachIndexed { i, f ->
+                        val src = upright(f, 3000)
+                        if (brightness(src) < 26) { src.recycle(); throw Dark() }
+                        val r = Native.detect(src); val w = src.width.toFloat(); val h = src.height.toFloat()
+                        var q = if (r[8] > 0f) r.copyOf(8) else floatArrayOf(0f, 0f, w, 0f, w, h, 0f, h)
+                        val s = Native.outSize(q, src.width, src.height, 1200, true)
+                        if (s[1] > s[0]) q = FloatArray(8) { q[(it + 6) % 8] } // البطاقة عرضية دايما
+                        val card = Bitmap.createBitmap(cw, ch, Bitmap.Config.ARGB_8888)
+                        check(Native.render(src, q, card, Mode.RAW.native, false, null)); src.recycle()
+                        val top = if (i == 0) 700 else 700 + ch + 380; val left = (W - cw) / 2
+                        cv.drawBitmap(card, null, android.graphics.Rect(left, top, left + cw, top + ch), paint); card.recycle(); f.delete()
+                    }
+                    write(p.src, page, 92); page.recycle(); p.raw.delete()
+                }
+                p.quad = floatArrayOf(0f, 0f, 1f, 0f, 1f, 1f, 0f, 1f)
+                full(p)
+            } catch (e: CancellationException) { throw e
+            } catch (e: Dark) { p.failed = true; p.dark = true; p.busy = false; Nav.say("الصورة مظلمة. شغّل الكشاف وعاود التقاطها", true)
+            } catch (e: Throwable) { android.util.Log.e("nasikh", "card", e); p.failed = true; p.busy = false }
+        }
+        return p
+    }
+
+    private suspend fun full(p: PageItem) { render(p); if (!p.failed && p.text == null) readText(p, rotate = !p.upright) }
 
     suspend fun render(p: PageItem) {
         val t = ++p.token; p.busy = true; p.failed = false; p.dark = false
@@ -62,15 +103,20 @@ object Engine {
                     write(p.src, b, 88); b.recycle(); p.raw.delete()
                 }
                 val src = upright(p.src, 3700)
-                if (brightness(src) < 26) { src.recycle(); throw Dark() }
+                if (!p.plain && brightness(src) < 26) { src.recycle(); throw Dark() }
                 if (q == null) {
                     val r = Native.detect(src)
-                    q = if (r[8] > 0f) FloatArray(8) { r[it] / if (it % 2 == 0) src.width else src.height } else floatArrayOf(0f, 0f, 1f, 0f, 1f, 1f, 0f, 1f)
+                    // بعد الكشف: قص أي شي ملتصق بالحافة مش من الورقة (طاولة، أرضية، ظل)
+                    // ولو الورقة مالية الصورة كلها وما لقيناش حوافها، نبدأ من الصورة كاملة ونقص منها برضو
+                    val w = src.width.toFloat(); val h = src.height.toFloat()
+                    val px = Native.tighten(src, if (r[8] > 0f) r.copyOf(8) else floatArrayOf(0f, 0f, w, 0f, w, h, 0f, h))
+                    q = FloatArray(8) { px[it] / if (it % 2 == 0) w else h }
                 }
                 val px = pixels(q!!, rot, src.width, src.height)
-                val s = Native.outSize(px, src.width, src.height, mode.long, mode == Mode.BW)
+                val s = if (p.plain) { val o = if (rot % 2 == 0) intArrayOf(src.width, src.height) else intArrayOf(src.height, src.width); val k = minOf(1f, mode.long.toFloat() / max(o[0], o[1])); intArrayOf(maxOf(16, (o[0] * k).roundToInt()), maxOf(16, (o[1] * k).roundToInt())) }
+                    else Native.outSize(px, src.width, src.height, mode.long, mode == Mode.BW)
                 val dst = Bitmap.createBitmap(s[0], s[1], Bitmap.Config.ARGB_8888)
-                check(Native.render(src, px, dst, mode.native)); src.recycle()
+                check(Native.render(src, px, dst, mode.native, !p.card && !p.plain, mask(p.strokes, rot, s[0], s[1]))); src.recycle()
                 val bw = mode == Mode.BW
                 if (bw) { val tmp = File(d.dir, p.id + ".tmp"); check(Native.g4(dst, tmp.path)); check(tmp.renameTo(p.out(true))) } else write(p.out(false), dst, 64)
                 val k = 1500f / max(s[0], s[1])
@@ -110,9 +156,46 @@ object Engine {
 
     fun rotate(p: PageItem) { p.rot = (p.rot + 1) % 4; p.upright = true; scope.launch { render(p) } }
 
-    fun recrop(p: PageItem, q: FloatArray) { p.quad = q; scope.launch { render(p) } }
+    fun recrop(p: PageItem, q: FloatArray) { p.quad = q; p.strokes = listOf(); scope.launch { render(p) } }
+
+    /** يضيف خطوط ممحاة مرسومة على الصفحة كما تظهر الآن. */
+    fun erase(p: PageItem, drawn: List<Stroke>) {
+        p.strokes = p.strokes + drawn.map { s -> Stroke(s.width, FloatArray(s.pts.size).also { o -> for (i in 0 until s.pts.size / 2) { val (u, v) = Frame.toBase(s.pts[2 * i], s.pts[2 * i + 1], p.rot); o[2 * i] = u; o[2 * i + 1] = v } }) }
+        scope.launch { render(p) }
+    }
+
+    fun clearErase(p: PageItem) { if (p.strokes.isEmpty()) return; p.strokes = listOf(); scope.launch { render(p) } }
+
+    /** قناع الممحاة بحجم الصفحة الناتجة. */
+    private fun mask(st: List<Stroke>, rot: Int, w: Int, h: Int): ByteArray? {
+        if (st.isEmpty()) return null
+        val b = Bitmap.createBitmap(w, h, Bitmap.Config.ALPHA_8); val c = android.graphics.Canvas(b)
+        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { style = android.graphics.Paint.Style.STROKE; strokeCap = android.graphics.Paint.Cap.ROUND; strokeJoin = android.graphics.Paint.Join.ROUND; color = android.graphics.Color.BLACK }
+        for (s in st) {
+            paint.strokeWidth = s.width * max(w, h); val path = android.graphics.Path()
+            for (i in 0 until s.pts.size / 2) { val (x, y) = Frame.fromBase(s.pts[2 * i], s.pts[2 * i + 1], rot); if (i == 0) { path.moveTo(x * w, y * h); path.lineTo(x * w + .1f, y * h) } else path.lineTo(x * w, y * h) }
+            c.drawPath(path, paint)
+        }
+        val buf = java.nio.ByteBuffer.allocate(b.rowBytes * h); b.copyPixelsToBuffer(buf); b.recycle()
+        val all = buf.array(); if (b.rowBytes == w) return all
+        return ByteArray(w * h).also { o -> for (y in 0 until h) System.arraycopy(all, y * b.rowBytes, o, y * w, w) }
+    }
 
     // ---------- قراءة النص: عدل الاتجاه واقتراح الاسم ----------
+    /** قراءة نص صورة جاهزة (صفحة PDF أو صورة) للأداة «نسخ النص». */
+    suspend fun recognize(b: Bitmap): String = withContext(read) { ocr(b).filter { it.conf > 30 }.joinToString("\n") { it.text } }
+
+    /** صورة من الهاتف: نعدلها لو فيها ورقة مصوّرة، وإلا نقراها كما هي. */
+    suspend fun recognizePhoto(f: File): String {
+        val b = withContext(work) {
+            val src = upright(f, 2600); val r = Native.detect(src)
+            if (r[8] <= 0f) return@withContext src
+            val q = r.copyOf(8); val s = Native.outSize(q, src.width, src.height, 1800, false)
+            Bitmap.createBitmap(s[0], s[1], Bitmap.Config.ARGB_8888).also { Native.render(src, q, it, Mode.GRAY.native, true, null); src.recycle() }
+        }
+        return recognize(b).also { b.recycle() }
+    }
+
     private class Line(val text: String, val conf: Float, val top: Int, val height: Int)
     private var tess: TessBaseAPI? = null
 
@@ -133,32 +216,31 @@ object Engine {
         api.clear(); return out.sortedBy { l -> l.top }
     }
 
-    private suspend fun readText(p: PageItem) {
+    private suspend fun readText(p: PageItem, rotate: Boolean = true) {
         val d = p.doc; val first = d.pages.firstOrNull() === p
         if (first && d.autoTitle) d.naming = true
         p.reading = true
         try {
             val q = p.quad ?: return; val t = p.token; val rot0 = p.rot
-            val (rot, name) = withContext(read) {
+            val (rot, name, text) = withContext(read) {
                 val src = upright(p.src, 2600); val px = pixels(q, rot0, src.width, src.height)
                 val s = Native.outSize(px, src.width, src.height, 1500, false); var b = Bitmap.createBitmap(s[0], s[1], Bitmap.Config.ARGB_8888)
-                Native.render(src, px, b, Mode.GRAY.native); src.recycle()
+                Native.render(src, px, b, Mode.GRAY.native, !p.card, mask(p.strokes, rot0, s[0], s[1])); src.recycle()
                 var r = 0
-                if (Native.textDir(b) == 1) { b = turn(b, 270); r = 3 }
-                // الصفحة الأولى تُقرأ كاملة لأجل الاسم، وغيرها يكفي وسطها لمعرفة الاتجاه
-                if (!first && b.height > 700) b = Bitmap.createBitmap(b, 0, b.height / 4, b.width, b.height / 2)
+                if (rotate && Native.textDir(b) == 1) { b = turn(b, 270); r = 3 }
                 fun chars(l: List<Line>) = l.sumOf { it.text.length }
                 fun mean(l: List<Line>) = l.sumOf { (it.text.length * it.conf).toDouble() } / maxOf(1, chars(l))
                 fun score(l: List<Line>) = l.sumOf { if (it.conf > 55) (it.text.length * it.conf).toDouble() else 0.0 }
                 var best = ocr(b)
-                if (chars(best) < 50 || mean(best) < 76) {
+                if (rotate && (chars(best) < 50 || mean(best) < 76)) {
                     val other = ocr(turn(b, 180))
                     if (score(other) > score(best) * 1.3 && score(other) > 900) { best = other; r = (r + 2) % 4 } else if (score(best) < 900) r = 0 // لا نص كافيا للحكم
                 }
-                Pair(r, Namer.suggest(best.filter { it.conf > 30 }.map { it.text }, best.filter { it.conf > 30 }.map { it.height }))
+                val good = best.filter { it.conf > 30 }
+                Triple(r, Namer.suggest(good.map { it.text }, good.map { it.height }), good.joinToString("\n") { it.text })
             }
             if (p.token != t || p !in d.pages) return
-            p.upright = true
+            p.upright = true; p.text = text
             if (d.autoTitle && d.pages.firstOrNull() === p && name != null) d.title = name
             if (rot != 0) { p.rot = (rot0 + rot) % 4; render(p) } else Store.save(d)
         } catch (e: CancellationException) { throw e
@@ -207,6 +289,16 @@ object Engine {
         return Intent.createChooser(s, d.shownTitle).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
 
+    const val OUTLOOK = "com.microsoft.office.outlook"
+    fun hasOutlook() = runCatching { app.packageManager.getPackageInfo(OUTLOOK, 0); true }.getOrDefault(false)
+
+    /** رسالة جديدة في أوتلوك: الملف مرفق والموضوع اسم المستند. */
+    suspend fun outlookIntent(d: Doc): Intent {
+        val u = FileProvider.getUriForFile(app, "ly.emad.nasikh.files", pdf(d))
+        return Intent(Intent.ACTION_SEND).setPackage(OUTLOOK).setType("application/pdf").putExtra(Intent.EXTRA_STREAM, u).putExtra(Intent.EXTRA_SUBJECT, d.shownTitle)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION).also { it.clipData = android.content.ClipData.newRawUri(d.shownTitle, u) }
+    }
+
     /** أندرويد 10 فما فوق: مباشرة إلى مجلد التنزيلات. */
     suspend fun download(d: Doc) {
         val f = pdf(d)
@@ -220,12 +312,12 @@ object Engine {
 
     suspend fun copyTo(d: Doc, u: Uri) { val f = pdf(d); withContext(Dispatchers.IO) { checkNotNull(app.contentResolver.openOutputStream(u)).use { o -> f.inputStream().use { it.copyTo(o) } } } }
 
-    suspend fun importAll(d: Doc, uris: List<Uri>): Int {
+    suspend fun importAll(d: Doc, uris: List<Uri>, plain: Boolean = false): Int {
         var bad = 0
         for (u in uris) {
             val f = File(d.dir, "in" + System.nanoTime())
             val ok = withContext(Dispatchers.IO) { runCatching { checkNotNull(app.contentResolver.openInputStream(u)).use { i -> f.outputStream().use { i.copyTo(it) } } }.isSuccess }
-            if (ok) add(d, f, null) else bad++
+            if (ok) add(d, f, null, plain) else bad++
         }
         return bad
     }
