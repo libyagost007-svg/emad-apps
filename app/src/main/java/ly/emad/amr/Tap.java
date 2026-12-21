@@ -148,7 +148,6 @@ public class Tap extends Activity {
         // سامسونج ما تبعتش مكان الأيقونة مع الاختصارات: نلقوها بخدمة إمكانية الوصول
         if (icon == null && Acc.me != null && !Prefs.of(this).getBoolean("dbgNoFind", false)) {
             Rect clicked = Acc.recentIconClick();
-            if (clicked == null) clicked = Acc.cachedIconRect();
             if (clicked != null && screen.contains(clicked)) { icon = clicked; placedBy = "إمكانية الوصول"; }
         }
         if (icon == null) {
@@ -226,7 +225,12 @@ public class Tap extends Activity {
             Rect found = Prefs.of(this).getBoolean("dbgNoFind", false) ? null : Acc.recentIconClick();
             if (found != null && !screen.contains(found)) found = null;
             if (attempt == 1) tr("آخر ضغطة شافتها الخدمة: " + Acc.lastClickDebug + " (الآن " + SystemClock.uptimeMillis() + ")");
-            if (found == null && !Prefs.of(this).getBoolean("dbgNoFind", false)) {
+            if (found == null && Acc.clickedRecently()) {
+                // شفنا الضغطة لكن ما عرفناش أي أيقونة: ما نخمّنوش، نقعدوا على الشاشة كلها (أي ضغطة = تنفيذ)
+                tr("الضغطة على أيقونة «أمر» بس مكانها مش أكيد: نقعد على الشاشة كلها");
+                return;
+            }
+            if (found == null && attempt >= 3 && !Prefs.of(this).getBoolean("dbgNoFind", false)) {
                 Rect c = Acc.cachedIconRect();
                 if (c != null && screen.contains(c)) found = c;
             }

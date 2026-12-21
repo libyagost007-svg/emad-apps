@@ -40,6 +40,10 @@ public class Acc extends AccessibilityService {
     static volatile android.graphics.Rect lastIconClick;
     static volatile long lastIconClickAt;
     static volatile String lastClickDebug;
+    /** آخر ضغطة على أيقونة اسمها «أمر» (حتى لو ما عرفناش مكانها). */
+    static volatile long lastMatchedClickAt;
+
+    static boolean clickedRecently() { return SystemClock.uptimeMillis() - lastMatchedClickAt < 3500; }
 
     @Override public void onAccessibilityEvent(AccessibilityEvent event) {
         if (event == null) return;
@@ -63,6 +67,7 @@ public class Acc extends AccessibilityService {
         if (pkg == null || !pkg.toString().equals(homePackage())) return;
         String want = Cmd.norm(Prefs.label(this)), got = eventLabel(event);
         if (!(got.equals(want) || got.contains(want))) return;
+        lastMatchedClickAt = SystemClock.uptimeMillis();
         android.graphics.Rect rect = null;
         AccessibilityNodeInfo src = event.getSource();
         if (src != null) {
