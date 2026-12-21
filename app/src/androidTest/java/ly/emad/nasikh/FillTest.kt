@@ -185,7 +185,7 @@ class FillTest {
             val o = FillInk.write(c, f, listOf(fld), false, "naskh"); val lab = rows(o, 960, 1160, 640, 720); val wr = rows(o, 160, 890, 640, 708)
             FillInk.lastProbe?.let { pb -> File(out, "probe_naskh.png").outputStream().use { pb.compress(Bitmap.CompressFormat.PNG, 100, it) } }
             File(out, "fill_naskh.png").outputStream().use { o.compress(Bitmap.CompressFormat.PNG, 100, it) }
-            log.append("naskh label=$lab written=$wr ink=${inkIn(o, RectF(150f, 650f, 900f, 708f))} ${FillInk.debug}\n"); File(out, "layouts.txt").writeText(log.toString()); assertTrue("النسخ انكتب", inkIn(o, RectF(150f, 650f, 900f, 708f)) > 100); assertTrue("حجم قريب ($lab/$wr)", wr > lab * .55f && wr < lab * 1.5f)
+            log.append("naskh label=$lab written=$wr ink=${inkIn(o, RectF(150f, 650f, 900f, 708f))} ${FillInk.debug}\n"); File(out, "layouts.txt").writeText(log.toString()); assertTrue("النسخ انكتب: $log", inkIn(o, RectF(150f, 650f, 900f, 708f)) > 100); assertTrue("حجم قريب ($lab/$wr)", wr > lab * .55f && wr < lab * 1.5f)
         }
         // 4) خط صغير مزحوم: الكتابة صغيرة زيه، مش ضخمة
         run {

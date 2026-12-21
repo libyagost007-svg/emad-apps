@@ -59,4 +59,5 @@ jobs:
           which mogrify || sudo apt-get install -y imagemagick > /dev/null
           find out -name '*.png' -exec mogrify -format jpg -quality 82 {} +; find out -name '*.png' -delete
           git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
-          git add -f out; git commit -qm "نتائج البناء والاختبار [skip ci]"; git pull -q --rebase origin ${{ github.ref_name }} || true; git push -q origin HEAD:${{ github.ref_name }}
+          rm -rf /tmp/res && cp -r out /tmp/res; git stash -u -q || true; git fetch -q origin ${{ github.ref_name }}; git checkout -q -f FETCH_HEAD; rm -rf out; cp -r /tmp/res out
+          git add -f out; git commit -qm "نتائج البناء والاختبار [skip ci]"; git push -q origin HEAD:${{ github.ref_name }}
