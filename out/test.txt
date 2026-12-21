@@ -5,51 +5,19 @@ java.lang.AssertionError: النسخ انكتب
 	at org.junit.Assert.fail(Assert.java:89)
 	at org.junit.Assert.assertTrue(Assert.java:42)
 	at ly.emad.nasikh.FillTest.layouts(FillTest.kt:186)
-.
-Error in logic(ly.emad.nasikh.FillTest):
-java.lang.AssertionError: حجم الكتابة قريب من المطبوع (0.54285717)
-	at org.junit.Assert.fail(Assert.java:89)
-	at org.junit.Assert.assertTrue(Assert.java:42)
-	at ly.emad.nasikh.FillTest.logic(FillTest.kt:92)
-.
+...
 ly.emad.nasikh.FlowTest:.
-ly.emad.nasikh.ScenarioTest:
-Error in s01_cameraPermissionDenied(ly.emad.nasikh.ScenarioTest):
-java.lang.AssertionError: رسالة الإذن تظهر بعد الرفض
-	at org.junit.Assert.fail(Assert.java:89)
-	at org.junit.Assert.assertTrue(Assert.java:42)
-	at org.junit.Assert.assertNotNull(Assert.java:713)
-	at ly.emad.nasikh.ScenarioTest.s01_cameraPermissionDenied$lambda$20(ScenarioTest.kt:74)
-	at ly.emad.nasikh.ScenarioTest.$r8$lambda$zPMksXVpkJpyT1fze724Zb-VqdE(Unknown Source:0)
-	at ly.emad.nasikh.ScenarioTest$$ExternalSyntheticLambda48.invoke(D8$$SyntheticClass:0)
-	at ly.emad.nasikh.ScenarioTest.scenario(ScenarioTest.kt:61)
-	at ly.emad.nasikh.ScenarioTest.s01_cameraPermissionDenied(ScenarioTest.kt:69)
-.....................
+ly.emad.nasikh.ScenarioTest:......................
 
-Time: 633.989
-There were 3 failures:
+Time: 756.27
+There was 1 failure:
 1) layouts(ly.emad.nasikh.FillTest)
 java.lang.AssertionError: النسخ انكتب
 	at org.junit.Assert.fail(Assert.java:89)
 	at org.junit.Assert.assertTrue(Assert.java:42)
 	at ly.emad.nasikh.FillTest.layouts(FillTest.kt:186)
-2) logic(ly.emad.nasikh.FillTest)
-java.lang.AssertionError: حجم الكتابة قريب من المطبوع (0.54285717)
-	at org.junit.Assert.fail(Assert.java:89)
-	at org.junit.Assert.assertTrue(Assert.java:42)
-	at ly.emad.nasikh.FillTest.logic(FillTest.kt:92)
-3) s01_cameraPermissionDenied(ly.emad.nasikh.ScenarioTest)
-java.lang.AssertionError: رسالة الإذن تظهر بعد الرفض
-	at org.junit.Assert.fail(Assert.java:89)
-	at org.junit.Assert.assertTrue(Assert.java:42)
-	at org.junit.Assert.assertNotNull(Assert.java:713)
-	at ly.emad.nasikh.ScenarioTest.s01_cameraPermissionDenied$lambda$20(ScenarioTest.kt:74)
-	at ly.emad.nasikh.ScenarioTest.$r8$lambda$zPMksXVpkJpyT1fze724Zb-VqdE(Unknown Source:0)
-	at ly.emad.nasikh.ScenarioTest$$ExternalSyntheticLambda48.invoke(D8$$SyntheticClass:0)
-	at ly.emad.nasikh.ScenarioTest.scenario(ScenarioTest.kt:61)
-	at ly.emad.nasikh.ScenarioTest.s01_cameraPermissionDenied(ScenarioTest.kt:69)
 
 FAILURES!!!
-Tests run: 27,  Failures: 3
+Tests run: 27,  Failures: 1
 
 
