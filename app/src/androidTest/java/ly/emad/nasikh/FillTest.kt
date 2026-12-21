@@ -119,7 +119,7 @@ class FillTest {
             ins.runOnMainSync { FillState.src = Pages("بيانات الزبون", listOf(source()), "الاسم الكامل: عماد سالم بكار\nالهاتف: 0912345678"); FillState.form = Pages("طلب خدمة", listOf(form()), null) }
             Thread.sleep(900); shot("pick_ready")
             tap("عبّي النموذج"); Thread.sleep(700); shot("asking")
-            assertTrue("المرحلة والعدّاد ظاهرين", dev.wait(Until.hasObject(By.textContains("ننتظروا رد Gemini")), 3000)); assertNotNull("زر الإلغاء", dev.findObject(By.text("إلغاء")))
+            assertTrue("المرحلة والعدّاد ظاهرين", dev.wait(Until.hasObject(By.textContains("نطابقوا مع النموذج")), 3000)); assertNotNull("زر الإلغاء", dev.findObject(By.text("إلغاء")))
             assertTrue("شاشة المراجعة", dev.wait(Until.hasObject(By.textContains("راجع قبل الكتابة")), 30000)); Thread.sleep(1200); shot("review")
             assertNotNull("تنبيه المطبوع ظاهر", dev.findObject(By.textContains("كتابة مطبوعة")))
             val before = Store.docs.size
