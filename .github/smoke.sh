@@ -493,11 +493,14 @@ shot 19e-call-chat
 home
 
 # ===================== 1.16: ترتيب التبويبات (ضغطة طويلة، صفحة الترتيب، السحب بالمقبض، الإخفاء) =====================
+# الشاشة 320×640: التبويبات الأخيرة برا الشاشة، فنفتحوها من قائمة «تصفية» (التبويب المختار يبان في الشريط)
+pick() { UI tap "desc:تصفية" 4 && sleep 2 && UI tap "=$1" 4; sleep 2; }
 adb emu sms send 17777 "عرض خاص: اشترك الان واربح جائزة"; sleep 6
 home
 UI tap "=صندوق الوارد" 6; sleep 2
 UI hasnt "17777" 3 && pass "offers chat stays out of the inbox while its tab is shown" || fail "offers chat in the inbox while its tab is shown"
-UI tap "=العروض" 5 && sleep 2 && UI has "17777" 8 && pass "offers chat in the offers tab" || fail "offers chat missing from the offers tab"
+pick "العروض"
+UI has "17777" 8 && pass "offers chat in the offers tab" || fail "offers chat missing from the offers tab"
 shot 20a-offers-tab
 UI tap "=صندوق الوارد" 5; sleep 2
 # ضغطة طويلة على «المصارف» ← «خلّيه الأول»
@@ -507,7 +510,7 @@ shot 20b-tab-menu
 UI tap "=خلّيه الأول" 4; sleep 2
 UI before "المصارف" "صندوق الوارد" 5 && pass "bank tab moved first" || fail "bank tab not moved first"
 shot 20c-bank-first
-# قائمة «تصفية» بنفس الترتيب، ومنها نفتح «العروض» (التبويب يبان في الشريط)
+# قائمة «تصفية» بنفس الترتيب، ومنها نفتح «العروض»
 UI tap "desc:تصفية" 4 && sleep 2 && UI before "المصارف" "الكل" 4 && pass "filter menu follows the new order" || fail "filter menu order"
 UI tap "=العروض" 4; sleep 2
 # ضغطة طويلة على «العروض» ← «إخفاء التبويب»: يختفي ومحادثاته ترجع لصندوق الوارد
@@ -517,49 +520,52 @@ UI hasnt "العروض" 3 && pass "offers tab hidden" || fail "offers tab still 
 UI tap "=صندوق الوارد" 4; sleep 2
 UI has "17777" 6 && pass "hidden offers tab: its chats show in the inbox" || fail "offers chats lost after hiding the tab"
 shot 20d-offers-hidden
-# السحب بين التبويبات يمشي بالترتيب الجديد: من «المصارف» (الأول) سحبة لليمين = «صندوق الوارد»
+# السحب بين التبويبات يمشي بالترتيب الجديد: من «المصارف» (الأول) إصبع لليمين = التالي «صندوق الوارد»
 UI tap "=المصارف" 4; sleep 2
 UI sel "المصارف" 4 && pass "bank tab selected" || fail "bank tab not selected"
-adb shell input swipe $((W/5)) $((H*3/4)) $((W*4/5)) $((H*3/4)) 220; sleep 3
+adb shell input swipe 90 520 300 520 250; sleep 3
 UI sel "صندوق الوارد" 5 && pass "swiping goes to the next tab in the new order" || fail "swiping does not follow the new order"
 # صفحة «ترتيب التبويبات» من الضبط
 UI tap "desc:المزيد" && sleep 1 && UI tap "الضبط" && sleep 2
 UI has "يبدأ بـ«المصارف» · تبويب واحد مخفي" 5 && pass "settings summary shows the new order" || fail "settings summary"
 UI tap "=ترتيب التبويبات" 4 && sleep 3
-UI has "دايماً ظاهر" 5 && UI has "مخفي · محادثاته في صندوق الوارد" 3 && UI has "يفتح التطبيق على" 3 && pass "tab order screen" || fail "tab order screen"
-sleep 3; UI hasnt "فئة تلقائية" 3 && pass "chat counts under the tab names" || fail "no chat counts under the tab names"
+UI has "دايماً ظاهر" 5 && seek "مخفي · محادثاته في صندوق الوارد" && pass "tab order screen with the hidden tab" || fail "tab order screen"
 shot 20e-taborder
+sleep 2; UI hasnt "فئة تلقائية" 3 && pass "chat counts under the tab names" || fail "no chat counts under the tab names"
+seek "يفتح التطبيق على" && pass "open-on choices shown" || fail "open-on choices missing"
 # السحب بالمقبض ≡: «الأكواد» فوق «المصارف»
+up; sleep 1
 read X1 Y1 <<< "$(UI pos "desc:اسحب لترتيب الأكواد" 5)"
 read X2 Y2 <<< "$(UI pos "desc:اسحب لترتيب المصارف" 3)"
-echo "drag from $X1,$Y1 to above $Y2"
-[[ "${Y1:-}" =~ ^[0-9]+$ && "${Y2:-}" =~ ^[0-9]+$ ]] && adb shell input swipe $X1 $Y1 $X1 $((Y2 - 40)) 1800; sleep 2
+echo "drag from $X1,$Y1 to above ${Y2:-?}"
+[[ "${Y1:-}" =~ ^[0-9]+$ && "${Y2:-}" =~ ^[0-9]+$ ]] && adb shell input swipe $X1 $Y1 $X1 $((Y2 - 30)) 1800; sleep 2
 UI before "الأكواد" "المصارف" 4 && pass "drag by the handle reorders the tabs" || fail "drag by the handle did not reorder"
 shot 20f-dragged
 # «آخر تبويب فتحته»
-UI tap "=آخر تبويب فتحته" 4; sleep 1
+seek "آخر تبويب فتحته" && UI tap "=آخر تبويب فتحته" 4; sleep 1
 UI sel "آخر تبويب فتحته" 3 && pass "open-on choice saved" || fail "open-on choice"
 home
 UI before "الأكواد" "المصارف" 5 && pass "main tabs follow the dragged order" || fail "main tabs do not follow the dragged order"
-UI tap "=الأشخاص" 4; sleep 2
+pick "الأشخاص"
 adb shell input keyevent HOME; sleep 2; adb shell am force-stop $PKG; sleep 1
 adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 3
 UI sel "الأشخاص" 6 && pass "opens on the last tab opened" || fail "does not open on the last tab opened"
 shot 20g-open-last
 # «أول تبويب في الترتيب»
 UI tap "desc:المزيد" && sleep 1 && UI tap "الضبط" && sleep 2 && UI tap "=ترتيب التبويبات" 4 && sleep 3
-UI tap "=أول تبويب في الترتيب" 4; sleep 1
+seek "أول تبويب في الترتيب" && UI tap "=أول تبويب في الترتيب" 4; sleep 1
 adb shell input keyevent HOME; sleep 2; adb shell am force-stop $PKG; sleep 1
 adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 3
 UI sel "الأكواد" 6 && pass "opens on the first tab in the order" || fail "does not open on the first tab"
 # «رجّع الترتيب الأصلي»: الترتيب يرجع وكل التبويبات تظهر
 UI tap "desc:المزيد" && sleep 1 && UI tap "الضبط" && sleep 2 && UI tap "=ترتيب التبويبات" 4 && sleep 3
-seek "رجّع الترتيب الأصلي" && UI tap "=رجّع الترتيب الأصلي" 4 && sleep 2 && UI tap "=رجّع" 4; sleep 2
-UI before "صندوق الوارد" "المصارف" 4 && UI hasnt "مخفي · محادثاته في صندوق الوارد" 3 && pass "reset restores the original order" || fail "reset did not restore the order"
+seek "رجّع الترتيب الأصلي" && UI tap "=رجّع الترتيب الأصلي" 4 && sleep 2 && UI tap "=رجّع" 4; sleep 3
+UI before "صندوق الوارد" "المصارف" 4 && pass "reset restores the original order" || fail "reset did not restore the order"
+seek "يفتح التطبيق على"; UI hasnt "مخفي · محادثاته في صندوق الوارد" 3 && pass "reset shows every tab again" || fail "a tab is still hidden after reset"
 shot 20h-reset
 home
 UI tap "=صندوق الوارد" 4; sleep 2
-UI has "العروض" 4 && UI hasnt "17777" 3 && pass "offers tab back and its chats out of the inbox again" || fail "offers tab not back after reset"
+UI hasnt "17777" 3 && pass "offers tab back: its chats out of the inbox again" || fail "offers chats still in the inbox after reset"
 home
 
 # ويدجت ونشاط مقفول: يجب ألا ينهار شيء
