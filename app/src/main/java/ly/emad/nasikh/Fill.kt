@@ -355,31 +355,38 @@ object FillInk {
             // صف فيه خط طويل (المنقّط أو المسطّر لو امتدّ تحت العنوان) ما يتحسبش كتابة، لكنه ما يقطعش الكتابة اللي فوقه وتحته
             val row = IntArray(w); val st = IntArray(y1 - y0) { k -> b.getPixels(row, 0, w, x0, y0 + k, w, 1); var n = 0; for (v in row) if (lum(v) < 120) n++; when { n > w * 6 / 10 -> 2; n >= 2 -> 1; else -> 0 } }
             val ink = BooleanArray(st.size) { k -> st[k] == 1 || (st[k] == 2 && k > 0 && k < st.size - 1 && st[k - 1] == 1 && st[k + 1] == 1) }
-            var bestLen = 0; var i = 0
-            while (i < ink.size) { if (!ink[i]) { i++; continue }; var j = i; var gap = 0; while (j + 1 < ink.size && gap <= 2) { j++; if (ink[j]) gap = 0 else gap++ }; val len = j - gap - i + 1; if (len > bestLen) bestLen = len; i = j + 1 }
-            return bestLen.toFloat()
+            return longestRun(ink).toFloat()
         }
         val span = r.height() * 7
         return maxOf(side(r.right + 3, r.right + span), side(r.left - span, r.left - 3))
     }
 
-    /** حجم الخط اللي يخلّي الكتابة بنفس ارتفاع عنوان الخانة المطبوع. */
+    /** حجم الخط اللي يخلّي الكتابة بنفس ارتفاع عنوان الخانة المطبوع.
+     *  العنوان يتقاس في الصفحة بأطول كتلة صفوف (الهمزة والنقط المنفصلة بفراغ ممكن تطيح منها)،
+     *  فنرسم نفس العنوان بخطنا ونقيسه بنفس القاعدة وبحجم قريب من حجمه في الصفحة، باش المقارنة عادلة. */
     fun matchSize(p: TextPaint, label: String, inkH: Float, pageH: Int): Float? {
         if (inkH < pageH * .006f || label.isBlank()) return null
-        val h = inkHeightAt100(p, label); if (h <= 0) return null
-        return (inkH / h * 100f).coerceIn(pageH * .009f, pageH * .03f)
+        var s = 100f; var best = s; var err = Float.MAX_VALUE
+        repeat(4) { val h = probeInk(p, label, s); if (h <= 0) return null; val e = kotlin.math.abs(h - inkH); if (e < err) { err = e; best = s }; s = (s * inkH / h).coerceIn(pageH * .009f, pageH * .03f) }
+        return best.coerceIn(pageH * .009f, pageH * .03f)
     }
 
-    /** ارتفاع حبر النص فعليا بحجم 100 (مرسوم ومقاس بنفس طريقة قياس الصفحة).
-     *  getTextBounds يعطي حدود غلط لبعض الخطوط زي أميري، فيطلع الكلام صغير. */
-    fun inkHeightAt100(p: TextPaint, label: String): Float {
-        val q = TextPaint(p); q.textSize = 100f; q.maskFilter = null; q.color = android.graphics.Color.BLACK; q.isAntiAlias = true
-        val w = (q.measureText(label) + 40).toInt().coerceIn(40, 4000); val hh = 320
+    /** أطول كتلة صفوف فيها حبر. الفراغ المسموح يكبر مع الكتلة (خُمسها، وأقله صفين)
+     *  باش الهمزة والنقط تنحسب مع الكلمة في أي حجم. */
+    fun longestRun(ink: BooleanArray): Int {
+        var best = 0; var i = 0
+        while (i < ink.size) { if (!ink[i]) { i++; continue }; var j = i; var gap = 0; while (j + 1 < ink.size && gap <= maxOf(2, (j - i) / 5)) { j++; if (ink[j]) gap = 0 else gap++ }; val len = j - gap - i + 1; if (len > best) best = len; i = j + 1 }
+        return best
+    }
+
+    /** ارتفاع حبر النص مرسوم بحجم معيّن، مقاس بنفس قاعدة الصفحة. */
+    fun probeInk(p: TextPaint, label: String, size: Float): Float {
+        val q = TextPaint(p); q.textSize = size; q.maskFilter = null; q.color = android.graphics.Color.BLACK; q.isAntiAlias = true
+        val w = (q.measureText(label) + 40).toInt().coerceIn(40, 4000); val hh = (size * 3.2f).toInt().coerceAtLeast(40)
         val bm = Bitmap.createBitmap(w, hh, Bitmap.Config.ARGB_8888); val cv = Canvas(bm); cv.drawColor(android.graphics.Color.WHITE)
-        cv.drawText(label, 20f, 220f, q)
-        val row = IntArray(w); var top = -1; var bot = -1
-        for (y in 0 until hh) { bm.getPixels(row, 0, w, 0, y, w, 1); var n = 0; for (v in row) if (lum(v) < 120) n++; if (n >= 2) { if (top < 0) top = y; bot = y } }
-        lastProbe?.recycle(); lastProbe = bm; return if (top < 0) 0f else (bot - top + 1).toFloat()
+        cv.drawText(label, 20f, size * 2.2f, q)
+        val row = IntArray(w); val ink = BooleanArray(hh) { y -> bm.getPixels(row, 0, w, 0, y, w, 1); var n = 0; for (v in row) if (lum(v) < 120) n++; n >= 2 }
+        lastProbe?.recycle(); lastProbe = bm; return longestRun(ink).toFloat()
     }
 
     /** خانة مقسومة مربعات لكل حرف (الرقم الوطني مثلا): حدود المربعات من اليسار لليمين، أو null. */
@@ -437,7 +444,7 @@ object FillInk {
             // فوق الخط المنقّط بشوية، وفي خانة جدول عالية: في نصها
             val base = if (r.height() > s * 2.2f || line < 0) r.centerY() + s * .35f else line - maxOf(3f, s * .18f)
             cv.save(); cv.translate(r.left, base - l.getLineBaseline(0)); l.draw(cv); cv.restore()
-            debug = "kind=$kind inkH=$inkH h100=${inkHeightAt100(p, f.label)} label=${f.label} want=$want fitted=$fitted k=$k s=$s line=$line base=$base lb=${l.getLineBaseline(0)} w=${l.getLineWidth(0)} r=$r"
+            debug = "kind=$kind inkH=$inkH h100=${probeInk(p, f.label, 100f)} label=${f.label} want=$want fitted=$fitted k=$k s=$s line=$line base=$base lb=${l.getLineBaseline(0)} w=${l.getLineWidth(0)} r=$r"
         }
         val pp = Paint(Paint.FILTER_BITMAP_FLAG)
         for (e in elements) {
