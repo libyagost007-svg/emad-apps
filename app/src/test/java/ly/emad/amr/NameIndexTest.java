@@ -35,6 +35,43 @@ public class NameIndexTest {
         }
     }
 
+    /** من فيديو عماد: «اتصل بعبد العظيم» اتصل بـ«عبودي». */
+    @Test public void videoCases() {
+        List<String> c = Arrays.asList("عبدالعظيم", "عبودي", "وليد صميدة", "بلال", "ابوبكر الفيتوري");
+        NameIndex ix = new NameIndex(c);
+        Cmd.Names n = ix::words;
+        Cmd call = Cmd.parse("اتصل بعبد العظيم", n, 0).get(0);
+        assertEquals(Cmd.Type.CALL, call.type);
+        assertEquals("عبد العظيم", call.who);
+        assertEquals(96, Match.score("عبد العظيم", "عبدالعظيم"));
+        assertTrue(Match.score("عبد العظيم", "عبودي") < 60);
+        assertEquals("ابو بكر", Cmd.parse("دق على ابو بكر", n, 0).get(0).who);
+        assertTrue(Match.score("ابو بكر", "ابوبكر الفيتوري") >= 80);
+        // بدون «عبدالعظيم» في جهات الاتصال: ما يقصّش الاسم لـ«عبد»
+        NameIndex only = new NameIndex(Arrays.asList("عبودي"));
+        Cmd c2 = Cmd.parse("اتصل بعبد العظيم", only::words, 0).get(0);
+        assertTrue(c2.whoFull, c2.whoFull != null && c2.whoFull.contains("العظيم"));
+        // «افتح وتساب وابعت رساله لوليد صميده»
+        List<Cmd> l = Cmd.parse("افتح وتساب وابعت رساله لوليد صميده", n, 0);
+        assertEquals(1, l.size());
+        assertEquals(Cmd.Type.SEND, l.get(0).type);
+        assertEquals(Cmd.Channel.WHATSAPP, l.get(0).channel);
+        assertEquals("وليد صميده", l.get(0).who);
+        assertEquals("text", l.get(0).missing());
+        List<Cmd> l2 = Cmd.parse("افتح الواتساب وابعت لوليد صميده انا جاي", n, 0);
+        assertEquals(1, l2.size());
+        assertEquals("انا جاي", l2.get(0).text);
+        // الرسالة اللي فيها «و» ما تتقسمش
+        List<Cmd> l3 = Cmd.parse("ابعت لبلال نجيك ونكلمك", n, 0);
+        assertEquals(1, l3.size());
+        assertEquals("نجيك ونكلمك", l3.get(0).text);
+        // أمرين حقيقيين
+        List<Cmd> l4 = Cmd.parse("طفي الواي فاي وشغل البلوتوث", n, 0);
+        assertEquals(2, l4.size());
+        assertTrue(l4.get(1).on);
+        assertEquals(Cmd.Answer.YES, Cmd.answer("اتصل"));
+    }
+
     @Test public void fastWithThousandsOfContacts() {
         List<String> c = contacts(5000);
         NameIndex ix = new NameIndex(c);

@@ -121,6 +121,12 @@ final class Runner {
             }
             case CALL: {
                 j.person = People.find(c, cmd.who);
+                if (cmd.whoFull != null) {
+                    // الكلام كامل («عبد العظيم») مقابل الجزء اللي تطابق («عبد»): ناخذو الأقرب
+                    People.Person full = People.find(c, cmd.whoFull);
+                    if (full != null && (j.person == null || full.score >= j.person.score)) j.person = full;
+                    else if (j.person != null && full == null && j.person.score < 100) j.person.score = Math.min(j.person.score, 70);
+                }
                 if (j.person == null) { j.error = cmd.who == null ? "منو نتصل بيه؟" : "ما لقيتش «" + (Cmd.LAST.equals(cmd.who) ? "آخر واحد" : cmd.who) + "» في جهات الاتصال"; return j; }
                 j.sub = People.subFor(c, cmd.sim);
                 j.summary = "نتصل بـ" + j.person.name + (cmd.channel == Cmd.Channel.WHATSAPP_CALL ? " على واتساب" : "");
@@ -151,7 +157,10 @@ final class Runner {
 
     /** هل يحتاج تأكيد بصوتك قبل التنفيذ؟ */
     static boolean needsConfirm(Context c, Job j) {
-        if (j.error != null || !j.cmd.sends() || !Prefs.on(c, Prefs.CONFIRM)) return false;
+        if (j.error != null) return false;
+        // مكالمة لاسم مش مطابق تماماً: نسألوا دايماً قبل ما نتصلوا («عبد» ≠ «عبودي»)
+        if ((j.cmd.type == Cmd.Type.CALL) && j.person != null && j.person.score < 90) return true;
+        if (!j.cmd.sends() || !Prefs.on(c, Prefs.CONFIRM)) return false;
         String name = j.person != null ? j.person.name : j.msg != null ? j.msg.title : null;
         if (name != null) for (String s : Prefs.skipConfirm(c)) if (Match.score(s, name) >= 80) return false;
         return true;
@@ -428,7 +437,7 @@ final class Runner {
     // ---- التطبيقات
 
     static final String[][] APP_ALIASES = {
-            {"واتساب", "واتس", "الواتس", "الواتساب", "whatsapp"},
+            {"واتساب", "واتس", "الواتس", "الواتساب", "وتساب", "واتس اب", "whatsapp"},
             {"الكاميرا", "كاميرا", "الكاميره", "camera"},
             {"يوتيوب", "اليوتيوب", "youtube"},
             {"فيسبوك", "الفيس", "فيس", "facebook"},

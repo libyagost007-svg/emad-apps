@@ -882,6 +882,67 @@ public class DeviceTest {
         }
     }
 
+    static void addContact(String name, String number) throws Exception {
+        ArrayList<android.content.ContentProviderOperation> ops = new ArrayList<>();
+        ops.add(android.content.ContentProviderOperation.newInsert(android.provider.ContactsContract.RawContacts.CONTENT_URI)
+                .withValue(android.provider.ContactsContract.RawContacts.ACCOUNT_TYPE, null)
+                .withValue(android.provider.ContactsContract.RawContacts.ACCOUNT_NAME, null).build());
+        ops.add(android.content.ContentProviderOperation.newInsert(android.provider.ContactsContract.Data.CONTENT_URI)
+                .withValueBackReference(android.provider.ContactsContract.Data.RAW_CONTACT_ID, 0)
+                .withValue(android.provider.ContactsContract.Data.MIMETYPE, android.provider.ContactsContract.CommonDataKinds.StructuredName.CONTENT_ITEM_TYPE)
+                .withValue(android.provider.ContactsContract.CommonDataKinds.StructuredName.DISPLAY_NAME, name).build());
+        ops.add(android.content.ContentProviderOperation.newInsert(android.provider.ContactsContract.Data.CONTENT_URI)
+                .withValueBackReference(android.provider.ContactsContract.Data.RAW_CONTACT_ID, 0)
+                .withValue(android.provider.ContactsContract.Data.MIMETYPE, android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_ITEM_TYPE)
+                .withValue(android.provider.ContactsContract.CommonDataKinds.Phone.NUMBER, number)
+                .withValue(android.provider.ContactsContract.CommonDataKinds.Phone.TYPE, 1).build());
+        ctx.getContentResolver().applyBatch(android.provider.ContactsContract.AUTHORITY, ops);
+        People.reset();
+    }
+
+    /** فيديو عماد (2.0): «اتصل بعبد العظيم» اتصل بـ«عبودي»، و«افتح وتساب وابعت رسالة لوليد» ما انفهمش. */
+    @Test public void t30_videoCasesWithRealContacts() throws Exception {
+        addContact("عبدالرزاق", "0913334455");
+        addContact("عبودي", "0914445566");
+        addContact("وليد صميدة", "0915556677");
+        assertTrue(waitFor(() -> { People.reset(); return People.find(ctx, "عبودي") != null && People.find(ctx, "وليد صميدة") != null; }, 8000));
+        // 1) الاسم محفوظ ملصوق ومنطوق بمسافة: لازم يتصل بعبدالرزاق مش عبودي، وبدون سؤال (تطابق كامل)
+        typed("اتصل بعبد الرزاق");
+        finished(20000);
+        assertTrue(Tap.lastResult + "\n" + Tap.lastTrail, Tap.lastOk);
+        assertTrue(Tap.lastTrail, Tap.lastTrail.contains("0913334455") && !Tap.lastTrail.contains("0914445566"));
+        assertTrue("المكالمة ما طلعتش", waitFor(DeviceTest::inCall, 10000));
+        sh("input keyevent KEYCODE_ENDCALL");
+        waitFor(() -> !inCall(), 8000);
+        SystemClock.sleep(1500);
+        // 2) اسم مش موجود («عبد الحميد»): ما يتصلش بعبودي من غير ما يسأل؛ نقوله «لا»
+        Tap.fakeHeard.clear();
+        Tap.fakeHeard.add("لا");
+        typed("اتصل بعبد الحميد");
+        finished(30000);
+        assertFalse(Tap.lastResult + "\n" + Tap.lastTrail, Tap.lastOk);
+        assertFalse("اتصل بالغلط", inCall());
+        assertFalse(Tap.lastTrail, Tap.lastTrail.contains("نجح"));
+        // 3) «افتح وتساب وابعت رساله لوليد صميده»: يسأل «شن نقوله؟»، ويبعت على واتساب
+        assertTrue(waitFor(() -> Acc.me != null, 15000));
+        Runner.waPackageOverride = PKG;
+        Runner.waIntentOverride = new Intent().setClassName(PKG, PKG + ".FakeChat");
+        FakeChat.sent = null;
+        try {
+            Tap.fakeHeard.clear();
+            Tap.fakeHeard.add("جاي في الطريق");
+            Tap.fakeHeard.add("ارسل");
+            typed("افتح وتساب وابعت رساله لوليد صميده");
+            finished(40000);
+            assertTrue(Tap.lastResult + "\n" + Tap.lastTrail, Tap.lastOk);
+            assertEquals("جاي في الطريق", FakeChat.sent);
+            assertTrue(Tap.lastTrail, Tap.lastTrail.contains("وليد صميدة"));
+        } finally {
+            Runner.waPackageOverride = null;
+            Runner.waIntentOverride = null;
+        }
+    }
+
     static Setup findSetup() {
         AtomicReference<Setup> s = new AtomicReference<>();
         ins.runOnMainSync(() -> {

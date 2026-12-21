@@ -30,6 +30,8 @@ final class Cmd {
     Type type = Type.UNKNOWN;
     Channel channel = Channel.ANY;
     String who;          // اسم كما انقال، أو LAST، أو رقم
+    /** في المكالمة: كل الكلام بعد الفعل («عبد العظيم») لو أطول من الاسم اللي تطابق («عبد»). */
+    String whoFull;
     String text;         // نص الرسالة أو التذكير
     boolean location;    // ابعتله موقعي
     String sim;          // «2» للخط التاني، أو اسم خط (ليبيانا، المدار، تجوال)، أو null = الافتراضي
@@ -108,8 +110,45 @@ final class Cmd {
         String[] parts = spoken.split("\\s+(?:و\\s*بعدين|وبعدها|و\\s*بعدها|وبعد\\s+كذا|وبعد\\s+هكي|ثم|و\\s*من\\s+بعد)\\s+");
         for (String p : parts) {
             if (p.trim().isEmpty()) continue;
-            out.addAll(parseSimpleAll(p.trim(), names, nowMs));
+            for (String q : splitOnAndVerb(p.trim(), names, nowMs)) out.addAll(parseSimpleAll(q, names, nowMs));
         }
+        // «افتح واتساب وابعت لـ…»: الفتح جزء من الإرسال
+        for (int i = 0; i + 1 < out.size(); i++) {
+            Cmd a = out.get(i), b = out.get(i + 1);
+            if (a.type != Type.OPEN || a.app == null) continue;
+            Channel ch = channelIn(norm(a.app));
+            if (ch == Channel.ANY) continue;
+            if (b.type == Type.SEND || b.type == Type.REPLY) { if (b.channel == Channel.ANY) b.channel = ch; out.remove(i); i--; }
+            else if (b.type == Type.CALL && ch == Channel.WHATSAPP) { b.channel = Channel.WHATSAPP_CALL; out.remove(i); i--; }
+        }
+        return out;
+    }
+
+    /** أفعال الأوامر اللي ممكن تجي بعد «و»: «افتح واتساب وابعت…»، «طفي الواي فاي وشغل البلوتوث». */
+    private static boolean commandVerb(String w) {
+        return SEND_V.contains(w) || SAY_V.contains(w) || CALL_V.contains(w) || REPLY_V.contains(w) || OPEN_V.contains(w)
+                || ON_V.contains(w) || OFF_V.contains(w) || w.startsWith("ابعت") || w.startsWith("ابعث") || w.startsWith("ارسل")
+                || w.matches("(ذكرني|فكرني|صحيني|اتصل|دق|رن|كلم|قرالي|اقرالي)");
+    }
+
+    /** يقسم «… و<فعل> …» لأمرين، بس لو اللي قبل «و» أمر كامل مش رسالة (الرسالة ممكن فيها «و»). */
+    private static List<String> splitOnAndVerb(String p, Names names, long nowMs) {
+        List<String> out = new ArrayList<>();
+        List<String> ow = words(p);
+        int start = 0;
+        for (int j = 1; j < ow.size(); j++) {
+            String nj = norm(ow.get(j));
+            if (!nj.startsWith("و") || nj.length() < 3) continue;
+            String verb = nj.substring(1);
+            if (!commandVerb(verb)) continue;
+            String left = join(ow, start, j);
+            Cmd lc = parseOne(left, names, nowMs);
+            if (lc.type == Type.SEND || lc.type == Type.REPLY || lc.type == Type.REMIND || lc.type == Type.UNKNOWN) continue;
+            out.add(left);
+            ow.set(j, ow.get(j).substring(ow.get(j).indexOf('و') + 1));
+            start = j;
+        }
+        out.add(join(ow, start, ow.size()));
         return out;
     }
 
@@ -266,8 +305,18 @@ final class Cmd {
                     String num = numberIn(nw, i);
                     if (num != null) c.who = num;
                     else {
+                        // في المكالمة كل اللي بعد الفعل هو الاسم (ما فيش رسالة)، فما نقصّوش «عبد العظيم» لـ«عبد»
+                        int end = i;
+                        while (end < nw.size() && end - i < 4 && !nw.get(end).matches("(واتس|واتساب|وتساب|الواتس|الواتساب|بالواتس|ع|علي|بالخط|بخط|الخط|التاني|الثاني|بالتاني|ليبيانا|بليبيانا|المدار|بالمدار|تجوال|بالتجوال|مكالمه|فيديو|صوتيه|توا|الحين|لو|سمحت|من)")) end++;
                         int k = nameAtPrefixed(nw, i, names);
+                        String prefix = lastPrefix;
                         if (k > 0) c.who = takeName(orig, nw, i, k);
+                        if (end > i && end - i > Math.max(k, 0)) {
+                            lastPrefix = prefix;
+                            String first = takeName(orig, nw, i, 1); // يشيل حرف الجر الملتصق لو انعرف
+                            c.whoFull = (first + (end - i > 1 ? " " + join(orig, i + 1, end) : "")).trim();
+                            if (c.who == null) c.who = c.whoFull;
+                        }
                     }
                 }
             }
@@ -371,7 +420,7 @@ final class Cmd {
         if (n.matches("^(بدل|بدّل|غير|عدل|خليها|خليه|اكتب بدالها|لا خليها|لا بدل)( .*)?") && words(n).size() > 1) return Answer.EDIT;
         if (n.matches("^(زيد|زيد عليها|زيدلها|ضيف|ضيفلها)( .*)?") && words(n).size() > 1) return Answer.APPEND;
         if (n.matches("^(لا|لاء|خلاص|بلاش|الغي|الغيه|الغيها|استني|لا لا|مش هكي|لا تبعت|ما تبعتش|ما تبعثش|ما ترسلش|امسحها|كنسل|وقف|لا خلاص|بطل)( .*)?$")) return Answer.NO;
-        if (n.matches("^(ارسل|ارسلها|ارسله|ابعت|ابعتها|ابعث|ابعثها|باهي|تم|هيا|ايه|اي|اكيد|نعم|اوكي|اوك|ماشي|يلا|يالله|دير|سيبها|ايوه|ايوا|اه|سند|صح|تمام|خلاص ابعت|بعت|ابعتلي)( .*)?$")) return Answer.YES;
+        if (n.matches("^(ارسل|ارسلها|ارسله|ابعت|ابعتها|ابعث|ابعثها|باهي|تم|هيا|ايه|اي|اكيد|نعم|اوكي|اوك|ماشي|يلا|يالله|دير|سيبها|ايوه|ايوا|اه|سند|صح|تمام|خلاص ابعت|بعت|ابعتلي|اتصل|اتصل بيه|دق|دق عليه|كلمه|هو|هو هو|ايوه هو)( .*)?$")) return Answer.YES;
         return Answer.UNCLEAR;
     }
 
@@ -518,7 +567,8 @@ final class Cmd {
         if (three.matches("(برساله|رساله|مسج) (عاديه|عادي|نصيه) ?.*") && three.split(" ").length >= 2) return i + 2;
         if (two.matches("(ع|علي|في|عل) (الواتس|واتس|الواتساب|واتساب|التليجرام|تيليجرام|الماسنجر|ماسنجر|وتس|الوتس)")) return i + 2;
         if (two.matches("(ع|علي|في) (الخط|خط) .*")) return i; // الخط يتعامل معاه simOf
-        if (w.matches("(بالواتس|بالواتساب|واتس|واتساب|الواتس|الواتساب|بالتليجرام|تيليجرام|ماسنجر|بالماسنجر|مسج|بمسج|sms|برساله)")) return i + 1;
+        if (w.matches("(بالواتس|بالواتساب|واتس|واتساب|وتساب|الواتس|الواتساب|بالتليجرام|تيليجرام|ماسنجر|بالماسنجر|مسج|بمسج|sms|برساله)")) return i + 1;
+        if (w.matches("(رساله|رسالة|مسجه|مسيج|ميسج|رسايل)")) return i + 1; // «ابعت رسالة لوليد» = إرسال عادي
         if (w.matches("(بالخط|بخط)") && i + 1 < nw.size()) return i + 2;
         if (two.matches("(من) (الخط|خط) .*") && i + 2 < nw.size()) return i + 3;
         return i;
@@ -534,7 +584,7 @@ final class Cmd {
         String t = join(orig, i, orig.size()).trim();
         // «إني نتأخر» → «نتأخر» (الرسالة بلسانك)
         String n0 = nw.get(i);
-        if ((n0.equals("اني") || n0.equals("انني") || n0.equals("انا")) && i + 1 < orig.size()) t = join(orig, i + 1, orig.size());
+        if ((n0.equals("اني") || n0.equals("انني")) && i + 1 < orig.size()) t = join(orig, i + 1, orig.size());
         // ما فيه كلام بعد الاسم
         if (t.isEmpty()) return null;
         return t;

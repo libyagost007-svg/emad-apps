@@ -22,6 +22,8 @@ final class People {
     static final class Person {
         String name, number;
         long contactId;
+        /** قداش الاسم المنطوق قريب منه (100 = نفسه بالضبط). */
+        int score = 100;
         Person(String n, String num, long id) { name = n; number = num; contactId = id; }
     }
 
@@ -39,7 +41,7 @@ final class People {
         List<Person> p = all(c);
         if (norms != null && normsFor == p) return norms;
         java.util.Map<String, Person> m = new java.util.HashMap<>();
-        for (Person x : p) { String n = Cmd.norm(x.name); m.putIfAbsent(n, x); }
+        for (Person x : p) { String n = Cmd.norm(x.name); m.putIfAbsent(n, x); m.putIfAbsent("#" + n.replace(" ", ""), x); }
         norms = m; normsFor = p;
         return m;
     }
@@ -105,7 +107,31 @@ final class People {
         // تطابق كامل بالاسم المطبّع: فوري بدون حساب درجات
         Person exact = byNorm(c).get(Cmd.norm(target));
         if (exact == null) exact = byNorm(c).get(NameIndex.noAl(Cmd.norm(target)));
-        if (exact != null) return exact;
+        if (exact == null) exact = byNorm(c).get("#" + Cmd.norm(target).replace(" ", ""));
+        if (exact != null) return withScore(exact, 100);
+        Person best = bestOf(c, people, target);
+        // «بعبد العظيم» / «لوليد»: نجربوا بدون حرف الجر الملتصق
+        String nt = Cmd.norm(target);
+        for (String pre : new String[]{"ب", "ل", "لل"}) {
+            if (nt.startsWith(pre) && nt.length() > pre.length() + 2) {
+                String stripped = (pre.equals("لل") ? "ال" : "") + target.trim().substring(pre.length());
+                Person e2 = byNorm(c).get(Cmd.norm(stripped));
+                if (e2 == null) e2 = byNorm(c).get("#" + Cmd.norm(stripped).replace(" ", ""));
+                if (e2 != null) return withScore(e2, 100);
+                Person b2 = bestOf(c, people, stripped);
+                if (b2 != null && (best == null || b2.score > best.score)) best = b2;
+            }
+        }
+        return best;
+    }
+
+    private static Person withScore(Person p, int s) {
+        Person q = new Person(p.name, p.number, p.contactId);
+        q.score = s;
+        return q;
+    }
+
+    private static Person bestOf(Context c, List<Person> people, String target) {
         java.util.Set<String> cand = new java.util.HashSet<>(index(c).candidates(target));
         Person best = null; int bestScore = 0;
         for (Person p : people) {
@@ -113,7 +139,7 @@ final class People {
             int s = Match.score(target, p.name);
             if (s > bestScore) { best = p; bestScore = s; }
         }
-        return bestScore >= 60 ? best : null;
+        return bestScore >= 60 ? withScore(best, bestScore) : null;
     }
 
     /** 0912345678 → 218912345678 (للواتساب). */

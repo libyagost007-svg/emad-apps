@@ -56,12 +56,21 @@ final class Match {
         String q = Cmd.norm(spoken), c = Cmd.norm(contact);
         if (q.isEmpty() || c.isEmpty()) return 0;
         if (q.equals(c)) return 100;
+        // «عبد العظيم» = «عبدالعظيم»، «ابو بكر» = «ابوبكر»
+        String qn = q.replace(" ", ""), cn = c.replace(" ", "");
+        if (qn.equals(cn)) return 96;
+        if (cn.startsWith(qn) && Cmd.words(q).size() > 1 && c.replace(" ", "").length() > qn.length()) {
+            // «عبد العظيم» من «عبدالعظيم بكار»: الكلمات المنطوقة كلها = أول الاسم
+            String firstJoined = "";
+            for (String w : Cmd.words(c)) { firstJoined += w; if (firstJoined.equals(qn)) return 86; if (firstJoined.length() > qn.length()) break; }
+        }
         List<String> cw = Cmd.words(c), qw = Cmd.words(q);
         if (c.startsWith(q + " ")) return 85;
         if (c.contains(" " + q + " ") || c.endsWith(" " + q)) return 70;
         if (noAl(q).equals(noAl(c))) return 95;
         String qs = skeleton(q), cs = skeleton(c);
         if (!qs.isEmpty() && qs.equals(cs)) return 90;
+        if (qs.replace(" ", "").length() >= 3 && qs.replace(" ", "").equals(cs.replace(" ", ""))) return 88;
         List<String> cskel = new ArrayList<>();
         for (String w : cw) cskel.add(skeleton(w));
         String q0 = skeleton(qw.get(0));

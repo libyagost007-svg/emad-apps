@@ -773,7 +773,9 @@ public class Tap extends Activity {
     }
 
     private void confirm() {
-        String q = (Prefs.on(this, Prefs.CONFIRM_READ) ? job.summary + ". " : "") + "نرسل ولا لا؟";
+        boolean call = job.cmd.type == Cmd.Type.CALL;
+        String q = call ? "تقصد " + job.person.name + "؟ نتصل ولا لا؟"
+                : (Prefs.on(this, Prefs.CONFIRM_READ) ? job.summary + ". " : "") + "نرسل ولا لا؟";
         if (confirmTries > 0) q = "ما فهمتش. " + q;
         ask(q, Orb.State.ASK, Phase.CONFIRM, Prefs.confirmWait(this), s -> {
             show(job.summary);
@@ -785,7 +787,7 @@ public class Tap extends Activity {
             }
             switch (Cmd.answer(s)) {
                 case YES: execute(); return;
-                case NO: cancel("ما بعتش"); return;
+                case NO: cancel(job.cmd.type == Cmd.Type.CALL ? "ما اتصلتش" : "ما بعتش"); return;
                 case EDIT: {
                     String t = Cmd.answerText(s);
                     if (t != null) { job.cmd.text = t; job = Runner.prepare(this, job.cmd); }

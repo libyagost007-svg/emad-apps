@@ -16,6 +16,9 @@ final class NameIndex {
     private final Set<String> fullNorm = new HashSet<>(), fullNoAl = new HashSet<>(), fullSkel = new HashSet<>();
     /** بادئات بالكلمات: «خالد»، «خالد الشريف» من «خالد الشريف المحامي». */
     private final Set<String> prefixNorm = new HashSet<>(), prefixSkel = new HashSet<>();
+    /** بدون مسافات: «عبدالعظيم» و«عبد العظيم» نفس الشي. */
+    private final Set<String> noSpace = new HashSet<>(), noSpaceSkel = new HashSet<>();
+    private final Map<String, List<String>> byNoSpace = new HashMap<>();
     private final Set<String> anyWordNoAl = new HashSet<>(), anyWordSkel = new HashSet<>(), firstWordSkel = new HashSet<>();
     /** للبحث: الهيكل الكامل → الأسماء. */
     private final Map<String, List<String>> bySkelPrefix = new HashMap<>(), byWord = new HashMap<>();
@@ -36,6 +39,13 @@ final class NameIndex {
         for (String x : w) na.append(na.length() > 0 ? " " : "").append(noAl(x));
         fullNoAl.add(na.toString());
         fullSkel.add(Match.skeleton(n));
+        StringBuilder joined = new StringBuilder();
+        for (String x : w) {
+            joined.append(x);
+            noSpace.add(joined.toString());
+            noSpaceSkel.add(Match.skeleton(joined.toString()));
+            byNoSpace.computeIfAbsent(joined.toString(), k -> new ArrayList<>()).add(name);
+        }
         StringBuilder pn = new StringBuilder(), ps = new StringBuilder();
         for (int i = 0; i < w.size(); i++) {
             String sk = Match.skeleton(w.get(i));
@@ -58,6 +68,9 @@ final class NameIndex {
             List<String> qw = norm.subList(from, from + k);
             String q = String.join(" ", qw);
             if (fullNorm.contains(q) || prefixNorm.contains(q)) return k;
+            String qn = q.replace(" ", "");
+            if (k > 1 && noSpace.contains(qn)) return k;
+            if (k > 1 && qn.length() >= 6 && noSpaceSkel.contains(Match.skeleton(qn)) && Match.skeleton(qn).length() >= 4) return k;
             StringBuilder na = new StringBuilder(), sk = new StringBuilder();
             for (String x : qw) { na.append(na.length() > 0 ? " " : "").append(noAl(x)); sk.append(sk.length() > 0 ? " " : "").append(Match.skeleton(x)); }
             if (fullNoAl.contains(na.toString())) return k;
@@ -88,6 +101,8 @@ final class NameIndex {
             List<String> l = bySkelPrefix.get(ps.toString());
             if (l != null) out.addAll(l);
         }
+        List<String> ns = byNoSpace.get(n.replace(" ", ""));
+        if (ns != null) out.addAll(ns);
         for (String x : w) {
             List<String> a = byWord.get(noAl(x));
             if (a != null) out.addAll(a);
