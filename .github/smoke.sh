@@ -219,6 +219,7 @@ home
 
 # ===================== مزايا 1.11 =====================
 TODAY=$(adb shell date +%d/%m/%Y | tr -d '\r')
+MUTE0=$(adb logcat -d | grep "Muting recently noisy" | grep -c "ly.emad.rasaili")
 # 1.12: مرسل اسمه فيه bank، وآخر رسالة منه رمز تحقق فيه مبلغ كبير و«لصالح» (ورمز من مرسل عادي قبله)
 adb emu sms send Google "Your Google verification code is 552211"; sleep 3
 adb emu sms send AlwahaBank "تم إيداع 200.000 د.ل في حسابكم. رصيدكم 1400.000 د.ل"; sleep 3
@@ -242,6 +243,13 @@ N=$(adb shell dumpsys notification --noredact)
 echo "$N" | grep -q "نزل الراتب" && pass "salary notification" || fail "no salary notification"
 echo "$N" | grep -q "تنتهي اليوم" && pass "bundle expiry reminder" || fail "no bundle expiry reminder"
 adb shell cmd statusbar expand-notifications; sleep 2; shot 14-salary-bundle-notifications; adb shell cmd statusbar collapse; sleep 1
+# 1.14: الراتب والخصم الكبير والباقة يطلعوا بدون صوت بعد إشعار الرسالة، فنغمة الرسالة ما تنكتمش
+MUTE1=$(adb logcat -d | grep "Muting recently noisy" | grep -c "ly.emad.rasaili")
+adb logcat -d | grep "Muting recently noisy" | grep "ly.emad.rasaili" | tail -3
+[ "$MUTE1" = "$MUTE0" ] && pass "no message tone muted by the salary, big-debit or bundle alerts" || fail "a message tone was muted by a companion alert ($MUTE0 -> $MUTE1)"
+for t in "نزل الراتب" "تنبيه: خصم كبير" "تنتهي اليوم"; do
+  echo "$N" | python3 .github/notif.py silent "$t" | grep -q yes && pass "«$t» shows without a sound of its own" || fail "«$t» still makes its own sound"
+done
 
 # ===================== 1.12: أي مرسل فيه bank في «المصارف» =====================
 adb shell content query --uri content://sms/inbox --projection address:body | grep 731845 | grep -q "address=AlwahaBank" \
@@ -271,6 +279,11 @@ N=$(adb shell dumpsys notification --noredact)
 echo "$N" | grep -q "نسخ 918273" && pass "code from WAHDA keeps its copy button" || fail "code from WAHDA without copy button"
 echo "$N" | grep -q "نسخ 552299" && pass "Google G- code recognised with copy button" || fail "Google G- code not recognised"
 echo "$N" | grep -q "نسخ 123456" && pass "WhatsApp 123-456 code recognised with copy button" || fail "WhatsApp 123-456 code not recognised"
+# 1.14: رموز التحقق (من المصرف أو غيره) على قناة الخط بنغمته، مش قناة «رموز التحقق» بالصوت الافتراضي
+for t in "نسخ 918273" "نسخ 552299" "نسخ 123456"; do
+  ch=$(echo "$N" | python3 .github/notif.py channel "$t")
+  case "$ch" in line_*) pass "code notification «$t» plays the line tone ($ch)";; *) fail "code notification «$t» not on the line tone ($ch)";; esac
+done
 home
 UI tap "المصارف" 4 && sleep 3 && UI has "WAHDA" 6 && pass "bank named without the word bank stays in banks" || fail "WAHDA not in the banks tab"
 shot 14i-banks-wahda

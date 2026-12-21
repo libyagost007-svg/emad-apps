@@ -81,7 +81,10 @@ final class Lines {
         return best;
     }
 
-    static void scheduleAll(Context c) {
+    static void scheduleAll(Context c) { scheduleAll(c, false); }
+
+    /** withSms: جات رسالة من الشركة توا، فتذكير الباقة (لو حان) يطلع بدون صوت والصوت لنغمة الرسالة. */
+    static void scheduleAll(Context c, boolean withSms) {
         long now = System.currentTimeMillis();
         for (L l : compute(c)) {
             int sub = l.line.id;
@@ -94,11 +97,13 @@ final class Lines {
             at.add(Calendar.DAY_OF_MONTH, -days);
             at.set(Calendar.HOUR_OF_DAY, 9); at.set(Calendar.MINUTE, 0); at.set(Calendar.SECOND, 0); at.set(Calendar.MILLISECOND, 0);
             if (at.getTimeInMillis() > now) Receivers.exact(c, at.getTimeInMillis(), p);
-            else if (Prefs.get(c).getLong("bundle_done_" + sub, -1) != b.expiry) fire(c, sub); // الموعد فات والباقة لسه ما انتهتش
+            else if (Prefs.get(c).getLong("bundle_done_" + sub, -1) != b.expiry) fire(c, sub, withSms); // الموعد فات والباقة لسه ما انتهتش
         }
     }
 
-    static void fire(Context c, int sub) {
+    static void fire(Context c, int sub) { fire(c, sub, false); }
+
+    static void fire(Context c, int sub, boolean withSms) {
         for (L l : compute(c)) {
             if (l.line.id != sub) continue;
             LineParse.Bundle b = soonest(l);
@@ -106,7 +111,7 @@ final class Lines {
             if (Prefs.get(c).getLong("bundle_done_" + sub, -1) == b.expiry) return;
             Prefs.get(c).edit().putLong("bundle_done_" + sub, b.expiry).apply();
             String left = Double.isNaN(b.left) ? "" : "متبقي " + LineParse.amount(b, b.left) + " · ";
-            Notify.bundle(c, sub, "باقة " + l.line.name + " " + endsIn(b.expiry), left + "المس للتعبئة");
+            Notify.bundle(c, sub, "باقة " + l.line.name + " " + endsIn(b.expiry), left + "المس للتعبئة", withSms);
             return;
         }
     }

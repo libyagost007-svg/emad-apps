@@ -48,6 +48,9 @@ public final class Receivers {
                     .putLong("last_code_at", date).apply();
             if (Prefs.on(c, Prefs.AUTO_COPY, true)) Notify.copy(c, "رمز التحقق", code);
         }
+        // أول شي إشعار الرسالة نفسها بنغمة الخط (العروض تذهب لقناة صامتة)…
+        Notify.incoming(c, thread, address, body, date, cat, sub);
+        // …وبعده الإشعارات المرافقة بدون صوت، باش ما تسبقهاش وتكتم نغمتها
         boolean bankTx = cat == Parse.BANK && code == null; // رمز التحقق ما هوش حركة على الحساب
         if (bankTx && Prefs.on(c, Prefs.BIG_ALERT, true)) {
             double a = Parse.amount(body);
@@ -55,8 +58,7 @@ public final class Receivers {
             if (!Double.isNaN(a) && a >= limit && Parse.direction(body) == -1) Notify.bigAmount(c, thread, address, a);
         }
         if (bankTx) { try { Money.onBankSms(c, address, body, date); } catch (Exception ignored) { } }
-        if (cat == Parse.TELECOM) { try { Lines.scheduleAll(c); } catch (Exception ignored) { } }
-        Notify.incoming(c, thread, address, body, date, cat, sub); // العروض تذهب لقناة صامتة
+        if (cat == Parse.TELECOM) { try { Lines.scheduleAll(c, true); } catch (Exception ignored) { } }
         Widgets.updateAll(c);
         c.sendBroadcast(new Intent(MainActivity.REFRESH).setPackage(c.getPackageName()));
     }

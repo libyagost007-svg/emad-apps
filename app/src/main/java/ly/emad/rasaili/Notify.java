@@ -36,7 +36,8 @@ final class Notify {
         m.setDescription("الرسائل الجديدة");
         if (Build.VERSION.SDK_INT >= 29) m.setAllowBubbles(true);
         nm.createNotificationChannel(m);
-        nm.createNotificationChannel(new NotificationChannel(CH_CODE, "رموز التحقق", NotificationManager.IMPORTANCE_HIGH));
+        // رموز التحقق صارت على قناة الخط نفسها (بنغمته)، فقناة «رموز التحقق» القديمة ما عادش لها لزوم
+        try { nm.deleteNotificationChannel(CH_CODE); } catch (Exception ignored) { }
         NotificationChannel a = new NotificationChannel(CH_ALERT, "تنبيه المبالغ الكبيرة", NotificationManager.IMPORTANCE_HIGH);
         a.enableVibration(true);
         a.setVibrationPattern(new long[]{0, 300, 150, 300, 150, 300});
@@ -46,6 +47,16 @@ final class Notify {
         nm.createNotificationChannel(new NotificationChannel(CH_SALARY, "وصول الراتب", NotificationManager.IMPORTANCE_HIGH));
         nm.createNotificationChannel(new NotificationChannel(CH_BUNDLE, "انتهاء الباقات", NotificationManager.IMPORTANCE_DEFAULT));
         nm.createNotificationChannel(new NotificationChannel(CH_SCHED, "الرسائل المجدولة بالهجري", NotificationManager.IMPORTANCE_DEFAULT));
+    }
+
+    /**
+     * إشعار مرافق لرسالة (الراتب، الخصم الكبير، الباقة): يطلع بدون صوت ولا اهتزاز.
+     * الصوت لإشعار الرسالة نفسها بنغمة الخط؛ أندرويد يكتم أي صوت ثاني من نفس التطبيق خلال ثانية
+     * («Muting recently noisy»)، فلو المرافق صوّت قبلها كانت نغمة الرسالة تنكتم.
+     */
+    static Notification.Builder quiet(Notification.Builder b) {
+        // نفس اللي يديره setSilent في AndroidX: عضو في مجموعة تنبّه بالملخص بس، فأندرويد ما يصوّتش له
+        return b.setGroup("silent").setGroupAlertBehavior(Notification.GROUP_ALERT_SUMMARY);
     }
 
     private static void post(Context c, int id, Notification n) {
@@ -104,9 +115,9 @@ final class Notify {
             else text += " · " + (diff > 0 ? "أكثر" : "أقل") + " من الشهر اللي فات بـ " + Ui.money(Math.abs(diff));
         }
         PendingIntent open = openScreen(c, "salary", 650001);
-        Notification.Builder b = new Notification.Builder(c, CH_SALARY).setSmallIcon(R.drawable.ic_stat)
+        Notification.Builder b = quiet(new Notification.Builder(c, CH_SALARY).setSmallIcon(R.drawable.ic_stat)
                 .setContentTitle("نزل الراتب").setContentText(text).setStyle(new Notification.BigTextStyle().bigText(text))
-                .setWhen(System.currentTimeMillis()).setShowWhen(true).setAutoCancel(true).setColor(0xFF1AAB93).setContentIntent(open);
+                .setWhen(System.currentTimeMillis()).setShowWhen(true).setAutoCancel(true).setColor(0xFF1AAB93).setContentIntent(open));
         if (Prefs.on(c, Prefs.HIDE_BANK, true)) {
             b.setVisibility(Notification.VISIBILITY_PRIVATE);
             b.setPublicVersion(new Notification.Builder(c, CH_SALARY).setSmallIcon(R.drawable.ic_stat).setContentTitle("نزل الراتب").setColor(0xFF1AAB93).build());
@@ -115,11 +126,15 @@ final class Notify {
     }
 
     /** «باقة Libyana تنتهي بكرة» و«متبقي 1.1 جيجا · المس للتعبئة». */
-    static void bundle(Context c, int sub, String title, String text) {
+    static void bundle(Context c, int sub, String title, String text) { bundle(c, sub, title, text, false); }
+
+    /** withSms: جا مع رسالة من الشركة، فيطلع بدون صوت والصوت لنغمة الرسالة. */
+    static void bundle(Context c, int sub, String title, String text, boolean withSms) {
         channels(c);
         Notification.Builder b = new Notification.Builder(c, CH_BUNDLE).setSmallIcon(R.drawable.ic_stat)
                 .setContentTitle(title).setContentText(text).setAutoCancel(true).setColor(0xFF1AAB93)
                 .setWhen(System.currentTimeMillis()).setShowWhen(true).setContentIntent(openScreen(c, "lines", 660000 + Math.max(0, sub % 1000)));
+        if (withSms) quiet(b);
         post(c, 660000 + Math.max(0, sub % 1000), b.build());
     }
 
@@ -204,7 +219,8 @@ final class Notify {
         String shownBody = hideAll ? "رسالة جديدة" : hideBank ? "رسالة جديدة من المصرف" : body;
         boolean promoMuted = cat == Parse.PROMO && Prefs.on(c, Prefs.MUTE_PROMO, true);
 
-        String channel = promoMuted ? CH_QUIET : code != null ? CH_CODE : Tones.msgChannel(c, sub);
+        // كل رسالة واردة (شخص، مصرف، رمز تحقق…) على قناة خطها وبنغمته؛ العروض المكتومة بس على القناة الصامتة
+        String channel = promoMuted ? CH_QUIET : Tones.msgChannel(c, sub);
         Tones.grantChannel(c, channel);
 
         Person me = new Person.Builder().setName("أنا").build();
@@ -252,10 +268,10 @@ final class Notify {
     }
 
     static void bigAmount(Context c, long thread, String address, double amount) {
-        Notification n = new Notification.Builder(c, CH_ALERT).setSmallIcon(R.drawable.ic_stat)
+        Notification n = quiet(new Notification.Builder(c, CH_ALERT).setSmallIcon(R.drawable.ic_stat)
                 .setContentTitle("تنبيه: خصم كبير")
                 .setContentText("خصم " + Ui.money(amount) + " د.ل — " + Contacts.display(c, address))
-                .setAutoCancel(true).setColor(0xFFE35A16).setContentIntent(openChat(c, thread, address)).build();
+                .setAutoCancel(true).setColor(0xFFE35A16).setContentIntent(openChat(c, thread, address))).build();
         try { c.getSystemService(NotificationManager.class).notify(idFor(thread) + 500000, n); } catch (Exception ignored) { }
     }
 
