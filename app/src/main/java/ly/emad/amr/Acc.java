@@ -51,8 +51,8 @@ public class Acc extends AccessibilityService {
             if (p != null && p.toString().equals(homePackage()) && now - lastScan > 400) {
                 lastScan = now;
                 try {
-                    android.graphics.Rect r = findIcon(Prefs.label(this));
-                    if (r != null) { cachedIcon = r; cachedAt = now; }
+                    List<Object[]> l = findIcons(Prefs.label(this));
+                    if (!l.isEmpty()) { cachedIcons = l; cachedAt = now; }
                 } catch (RuntimeException ignored) { }
             }
             return;
@@ -61,26 +61,40 @@ public class Acc extends AccessibilityService {
         CharSequence pkg = event.getPackageName();
         lastClickDebug = pkg + " «" + event.getText() + "|" + event.getContentDescription() + "» @" + SystemClock.uptimeMillis();
         if (pkg == null || !pkg.toString().equals(homePackage())) return;
-        StringBuilder t = new StringBuilder();
-        for (CharSequence x : event.getText()) t.append(x).append(' ');
-        if (event.getContentDescription() != null) t.append(event.getContentDescription());
-        String want = Cmd.norm(Prefs.label(this)), got = Cmd.norm(t.toString());
-        if (!(got.equals(want) || got.startsWith(want + " ") || got.endsWith(" " + want))) return;
+        String want = Cmd.norm(Prefs.label(this)), got = eventLabel(event);
+        if (!(got.equals(want) || got.contains(want))) return;
+        android.graphics.Rect rect = null;
         AccessibilityNodeInfo src = event.getSource();
-        if (src == null) return;
-        android.graphics.Rect r = new android.graphics.Rect();
-        src.getBoundsInScreen(r);
-        if (r.isEmpty()) return;
-        lastIconClick = iconFromCell(r);
+        if (src != null) {
+            android.graphics.Rect r = new android.graphics.Rect();
+            src.getBoundsInScreen(r);
+            if (!r.isEmpty()) rect = iconFromCell(r);
+        }
+        if (rect == null) {
+            // بدون مصدر: نطابقوا وصف الضغطة مع الأيقونات المحفوظة («Predicted app: أمر» غير «أمر»)
+            List<Object[]> l = cachedIcons;
+            if (l != null) {
+                List<android.graphics.Rect> same = new ArrayList<>();
+                for (Object[] o : l) {
+                    String cl = (String) o[0];
+                    String gotFlat = got.replace(" ", ""), clFlat = cl.replace(" ", "");
+                    if (gotFlat.contains(clFlat) && clFlat.length() >= gotFlat.length() - want.length() - 1) same.add((android.graphics.Rect) o[1]);
+                }
+                if (same.size() == 1) rect = same.get(0);
+            }
+        }
+        if (rect == null) return;
+        lastIconClick = rect;
         lastIconClickAt = SystemClock.uptimeMillis();
     }
 
-    static volatile android.graphics.Rect cachedIcon;
+    static volatile List<Object[]> cachedIcons;
     static volatile long cachedAt, lastScan;
 
-    /** آخر مكان شفنا فيه الأيقونة في الشاشة الرئيسية (لو في آخر 30 دقيقة). */
+    /** آخر مكان شفنا فيه الأيقونة (لو أيقونة وحدة بس، وفي آخر 30 دقيقة). لو فيه أكثر من وحدة ما نخمّنوش. */
     static android.graphics.Rect cachedIconRect() {
-        return cachedIcon != null && SystemClock.uptimeMillis() - cachedAt < 30 * 60_000L ? new android.graphics.Rect(cachedIcon) : null;
+        List<Object[]> l = cachedIcons;
+        return l != null && l.size() == 1 && SystemClock.uptimeMillis() - cachedAt < 30 * 60_000L ? new android.graphics.Rect((android.graphics.Rect) l.get(0)[1]) : null;
     }
 
     /** مكان آخر ضغطة على الأيقونة لو كانت توا (أقل من ثانيتين). */
@@ -314,6 +328,32 @@ public class Acc extends AccessibilityService {
      * يلقى أيقونة «أمر» في الشاشة الرئيسية بنفس الطريقة اللي يقرا بيها TalkBack الأيقونات،
      * ويرجع مربع الصورة نفسها (بدون الاسم اللي تحتها). null لو ما لقاهاش.
      */
+    /** كل أيقونات «أمر» الظاهرة: {الوصف الكامل، المربع}. ممكن تكون أكثر من وحدة (الاختصار + اقتراحات التطبيقات). */
+    List<Object[]> findIcons(String label) {
+        String want = Cmd.norm(label);
+        List<Object[]> out = new ArrayList<>();
+        for (AccessibilityNodeInfo n : all(homePackage())) {
+            if (!n.isVisibleToUser()) continue;
+            String l = Cmd.norm(label(n));
+            if (!(l.equals(want) || l.startsWith(want + " ") || l.endsWith(" " + want) || l.equals(want + " " + want))) continue;
+            android.graphics.Rect r = new android.graphics.Rect();
+            n.getBoundsInScreen(r);
+            if (r.width() <= 0 || r.height() <= 0) continue;
+            boolean inside = false;
+            for (Object[] o : out) { android.graphics.Rect q = (android.graphics.Rect) o[1]; if (q.contains(r) || r.contains(q)) { inside = true; if (r.width() < q.width()) { o[1] = r; o[0] = l; } } }
+            if (!inside) out.add(new Object[]{l, r});
+        }
+        for (Object[] o : out) o[1] = iconFromCell((android.graphics.Rect) o[1]);
+        return out;
+    }
+
+    static String eventLabel(AccessibilityEvent e) {
+        StringBuilder t = new StringBuilder();
+        for (CharSequence x : e.getText()) t.append(x).append(' ');
+        if (e.getContentDescription() != null) t.append(e.getContentDescription());
+        return Cmd.norm(t.toString());
+    }
+
     android.graphics.Rect findIcon(String label) {
         String want = Cmd.norm(label);
         String home = homePackage();

@@ -209,9 +209,11 @@ public class Tap extends Activity {
 
     private Rect findIconNow(Rect screen) {
         if (Acc.me == null || Prefs.of(this).getBoolean("dbgNoFind", false)) return null;
-        Rect found = null;
-        try { found = Acc.me.findIcon(Prefs.label(this)); } catch (RuntimeException ignored) { }
-        return found != null && screen.contains(found) && found.width() < screen.width() / 2 ? found : null;
+        List<Object[]> l = null;
+        try { l = Acc.me.findIcons(Prefs.label(this)); } catch (RuntimeException ignored) { }
+        if (l == null || l.size() != 1) return null; // أكثر من أيقونة: ما نخمّنوش
+        Rect found = (Rect) l.get(0)[1];
+        return screen.contains(found) && found.width() < screen.width() / 2 ? found : null;
     }
 
     /** وقت فتح الاختصار، الشاشة الرئيسية ممكن تكون لسه في حركة الانتقال: نعاودوا ندوروا على الأيقونة شوية. */
