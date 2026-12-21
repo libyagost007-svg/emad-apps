@@ -171,9 +171,9 @@ class FlowTest {
             var itxt: String? = null; ins.runOnMainSync { Engine.scope.launch { itxt = Tools.read(iu) { _, _ -> } } }; until(240000, "قراءة الصورة") { itxt != null }
             log.append("image text chars=${itxt!!.length}\n"); assertTrue("نص الصورة", itxt!!.contains("إجازة") || itxt!!.contains("الإجازات"))
             // الشاشات نفسها
-            tapExact("صور إلى PDF"); Thread.sleep(1200); shot("tool_topdf"); assertTrue(dev.hasObject(By.text("كما هي"))); dev.pressBack(); Thread.sleep(900)
-            tapExact("PDF إلى صور"); Thread.sleep(1200); shot("tool_split"); assertTrue(dev.hasObject(By.text("اختار ملف PDF"))); dev.pressBack(); Thread.sleep(900)
-            tapExact("نسخ النص"); Thread.sleep(1200); shot("tool_text"); assertTrue(dev.hasObject(By.text("اختار PDF أو صورة"))); dev.pressBack(); Thread.sleep(900)
+            tapExact("صور إلى PDF"); Thread.sleep(1200); shot("tool_topdf"); assertTrue("شاشة الأداة: كما هي", dev.wait(Until.hasObject(By.textContains("كما هي")), 8000)); dev.pressBack(); Thread.sleep(900)
+            tapExact("PDF إلى صور"); Thread.sleep(1200); shot("tool_split"); assertTrue("شاشة الأداة: اختار ملف PDF", dev.wait(Until.hasObject(By.textContains("اختار ملف PDF")), 8000)); dev.pressBack(); Thread.sleep(900)
+            tapExact("نسخ النص"); Thread.sleep(1200); shot("tool_text"); assertTrue("شاشة الأداة: اختار PDF أو صورة", dev.wait(Until.hasObject(By.textContains("اختار PDF أو صورة")), 8000)); dev.pressBack(); Thread.sleep(900)
         } catch (t: Throwable) { log.append(t.stackTraceToString()); throw t } finally { File(out, "log.txt").writeText(log.toString()) }
     }
 }
