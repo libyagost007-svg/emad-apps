@@ -570,9 +570,10 @@ public class DeviceTest {
         Tap.fakeHeard.add("اتصل بعبد العظيم");
         tapScreen(icon.centerX(), icon.centerY());
         assertTrue("الضغطة الأولى على الأيقونة ما فتحتش الاستماع", waitFor(() -> Tap.live != null && Tap.live.placedBy != null, 10000));
-        String placed = Tap.live.placedBy;
         assertTrue("ما سمعش الكلام", waitFor(() -> Tap.lastTrail != null && Tap.lastTrail.contains("بداية"), 3000));
-        SystemClock.sleep(1500);
+        SystemClock.sleep(2200);
+        // المكان النهائي (بعد إعادة البحث لو الشاشة الرئيسية كانت في حركة الانتقال)
+        String placed = Tap.live.placedBy;
         tapScreen(icon.centerX(), icon.centerY());
         finished(25000);
         String trail = Tap.lastTrail;
@@ -628,7 +629,7 @@ public class DeviceTest {
         // 2) زي سامسونج: ما تبعتش المكان → نلقوها بإمكانية الوصول
         Prefs.of(ctx).edit().putBoolean("dbgIgnoreBounds", true).apply();
         String p2 = realRun(icon);
-        assertEquals("إمكانية الوصول", p2);
+        assertEquals("ما لقاش الأيقونة بإمكانية الوصول\n" + Tap.lastTrail, "إمكانية الوصول", p2);
         // 3) أسوأ حالة: ما لقيناش المكان أبداً → الضغطة على الأيقونة الحقيقية برا نافذتنا لازم تنفّذ برضو
         Prefs.of(ctx).edit().putBoolean("dbgNoFind", true).apply();
         String p3 = realRun(icon);
