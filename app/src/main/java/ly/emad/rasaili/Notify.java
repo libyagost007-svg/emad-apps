@@ -198,12 +198,12 @@ final class Notify {
         Db.Flags f = Db.get(c).flags(address);
         String name = Contacts.display(c, address);
         boolean hideAll = f.hidden || f.locked;
-        boolean hideBank = cat == Parse.BANK && Prefs.on(c, Prefs.HIDE_BANK, true);
+        String code = Parse.otp(body); // رموز المصارف كمان: زر النسخ يبقى وما تتخباش
+        boolean hideBank = cat == Parse.BANK && code == null && Prefs.on(c, Prefs.HIDE_BANK, true);
         String shownName = f.hidden ? "رسائلي" : name;
         String shownBody = hideAll ? "رسالة جديدة" : hideBank ? "رسالة جديدة من المصرف" : body;
         boolean promoMuted = cat == Parse.PROMO && Prefs.on(c, Prefs.MUTE_PROMO, true);
 
-        String code = cat == Parse.CODE ? Parse.otp(body) : null;
         String channel = promoMuted ? CH_QUIET : code != null ? CH_CODE : Tones.msgChannel(c, sub);
         Tones.grantChannel(c, channel);
 

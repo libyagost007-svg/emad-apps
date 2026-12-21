@@ -52,7 +52,15 @@ cmd, key = sys.argv[1], sys.argv[2]
 deadline = time.time() + (float(sys.argv[3]) if len(sys.argv) > 3 else 8)
 while True:
     x = dump()
-    if cmd == "has":
+    if cmd == "hasnt":  # النص لازم يكون مش موجود في شاشة انقرت كاملة
+        if "<hierarchy" in x:
+            if key not in x:
+                print("absent"); sys.exit(0)
+            import glob
+            n = len(glob.glob("dump-*.xml")) + 1
+            open(f"dump-{n:02d}.xml", "w", encoding="utf-8").write("<!-- hasnt " + key + " -->\n" + x)
+            print("present:", key); sys.exit(1)
+    elif cmd == "has":
         if key in x:
             print("found"); sys.exit(0)
     else:

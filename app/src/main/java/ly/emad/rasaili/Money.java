@@ -54,7 +54,7 @@ final class Money {
     static List<Ledger.Tx> bankTx(Context c) {
         List<Ledger.Tx> l = new ArrayList<>();
         for (Sms.Msg m : Sms.all(c, true)) {
-            if (Parse.category(m.address, m.body, Contacts.name(c, m.address) != null) != Parse.BANK) continue;
+            if (!Parse.bankTx(m.address, m.body, Contacts.name(c, m.address) != null)) continue;
             l.add(new Ledger.Tx(m.id, m.thread, m.date, Contacts.display(c, m.address), m.address, m.body));
         }
         return l;

@@ -41,20 +41,20 @@ public final class Receivers {
         long thread = Sms.threadOf(c, uri);
         if (thread < 0) thread = Sms.threadId(c, address);
 
-        if (cat == Parse.CODE) {
-            String code = Parse.otp(body);
-            if (code != null) {
-                Prefs.get(c).edit().putString("last_code", code).putString("last_code_from", Contacts.display(c, address))
-                        .putLong("last_code_at", date).apply();
-                if (Prefs.on(c, Prefs.AUTO_COPY, true)) Notify.copy(c, "رمز التحقق", code);
-            }
+        // رمز التحقق يتنسخ حتى لو جا من مصرف (محادثة المصرف تقعد في «المصارف»)
+        String code = Parse.otp(body);
+        if (code != null) {
+            Prefs.get(c).edit().putString("last_code", code).putString("last_code_from", Contacts.display(c, address))
+                    .putLong("last_code_at", date).apply();
+            if (Prefs.on(c, Prefs.AUTO_COPY, true)) Notify.copy(c, "رمز التحقق", code);
         }
-        if (cat == Parse.BANK && Prefs.on(c, Prefs.BIG_ALERT, true)) {
+        boolean bankTx = cat == Parse.BANK && code == null; // رمز التحقق ما هوش حركة على الحساب
+        if (bankTx && Prefs.on(c, Prefs.BIG_ALERT, true)) {
             double a = Parse.amount(body);
             float limit = Prefs.get(c).getFloat("big_limit", 500f);
             if (!Double.isNaN(a) && a >= limit && Parse.direction(body) == -1) Notify.bigAmount(c, thread, address, a);
         }
-        if (cat == Parse.BANK) { try { Money.onBankSms(c, address, body, date); } catch (Exception ignored) { } }
+        if (bankTx) { try { Money.onBankSms(c, address, body, date); } catch (Exception ignored) { } }
         if (cat == Parse.TELECOM) { try { Lines.scheduleAll(c); } catch (Exception ignored) { } }
         Notify.incoming(c, thread, address, body, date, cat, sub); // العروض تذهب لقناة صامتة
         Widgets.updateAll(c);

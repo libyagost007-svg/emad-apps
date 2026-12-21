@@ -219,6 +219,10 @@ home
 
 # ===================== مزايا 1.11 =====================
 TODAY=$(adb shell date +%d/%m/%Y | tr -d '\r')
+# 1.12: مرسل اسمه فيه bank، وآخر رسالة منه رمز تحقق فيه مبلغ كبير و«لصالح» (ورمز من مرسل عادي قبله)
+adb emu sms send Google "Your Google verification code is 552211"; sleep 3
+adb emu sms send AlwahaBank "تم إيداع 200.000 د.ل في حسابكم. رصيدكم 1400.000 د.ل"; sleep 3
+adb emu sms send AlwahaBank "رمز التحقق لعملية شراء بقيمة 600.000 د.ل لصالح متجر النور هو 731845"; sleep 3
 adb emu sms send 16666 "تم خصم 95.000 د.ل من حسابكم لصالح محطة وقود الهواري. رصيدكم 905.000 د.ل"; sleep 3
 adb emu sms send 16666 "تم خصم 95.000 د.ل من حسابكم لصالح محطة وقود الهواري. رصيدكم 905.000 د.ل"; sleep 3
 adb emu sms send 16666 "تم خصم 500.000 د.ل لصالح حساب رقم 0011004521. رصيدكم 405.000 د.ل"; sleep 3
@@ -231,7 +235,7 @@ adb emu sms send 0912345678 "Asr prayer then coffee"; sleep 2
 adb emu sms send 0912345678 "هذا موقع المحل: https://maps.google.com/?q=32.12031,20.08114"; sleep 2
 for i in $(seq 1 30); do
   Q=$(adb shell content query --uri content://sms/inbox --projection body)
-  echo "$Q" | grep -q "32.12031" && echo "$Q" | grep -q "3250.000" && echo "$Q" | grep -q "باقتك" && break; sleep 1
+  echo "$Q" | grep -q "32.12031" && echo "$Q" | grep -q "3250.000" && echo "$Q" | grep -q "باقتك" && echo "$Q" | grep -q "731845" && break; sleep 1
 done
 sleep 5
 N=$(adb shell dumpsys notification --noredact)
@@ -239,11 +243,28 @@ echo "$N" | grep -q "نزل الراتب" && pass "salary notification" || fail 
 echo "$N" | grep -q "تنتهي اليوم" && pass "bundle expiry reminder" || fail "no bundle expiry reminder"
 adb shell cmd statusbar expand-notifications; sleep 2; shot 14-salary-bundle-notifications; adb shell cmd statusbar collapse; sleep 1
 
+# ===================== 1.12: أي مرسل فيه bank في «المصارف» =====================
+adb shell content query --uri content://sms/inbox --projection address:body | grep 731845 | grep -q "address=AlwahaBank" \
+  && pass "SMS from the AlwahaBank sender saved" || fail "SMS from the AlwahaBank sender not saved"
+echo "$N" | grep -q "نسخ 731845" && pass "bank code notification keeps its copy button" || fail "bank code notification has no copy button"
+echo "$N" | grep -q "خصم 600.000" && fail "bank code raised a big debit alert" || pass "bank code raised no big debit alert"
+home
+UI tap "المصارف" 4 && sleep 3 && UI has "AlwahaBank" 6 && UI has "لعملية شراء" 4 \
+  && pass "bank sender stays in the banks tab when its last message is a code" || fail "bank sender with a code left the banks tab"
+shot 14g-banks-alwaha
+UI tap "الأكواد" 4 && sleep 3 && UI has "731845" 6 && pass "last code card shows the bank code" || fail "bank code missing from the last code card"
+UI hasnt "لعملية شراء" 4 && pass "bank conversation not listed under codes" || fail "bank conversation still listed under codes"
+UI has "Google" 3 && pass "other code senders stay under codes" || fail "codes tab lost other senders"
+shot 14h-codes-tab
+UI tap "صندوق الوارد" 4 >/dev/null 2>&1; sleep 1
+
 # ملخص أدق: المكررة، حسب الجهة، حساباتي، الراتب
 home
 UI tap "desc:المزيد" && sleep 1 && UI tap "ملخص الحسابات" && sleep 5
 UI has "ما حسبناش" 8 && UI has "مكررة" && pass "duplicate bank SMS not counted" || fail "duplicate bank SMS counted"
 shot 14a-summary
+SEEN=no; for k in 1 2 3 4 5; do UI hasnt "متجر النور" 4 >/dev/null || SEEN=yes; adb shell input swipe $((W/2)) $((H*2/3)) $((W/2)) $((H/3)) 300; sleep 1; done; up
+[ $SEEN = no ] && pass "bank code not counted in the summary" || fail "bank code counted in the summary"
 seek "المصروف حسب الجهة" && seek "محطة وقود الهواري" && pass "expense grouped by payee" || fail "expense by payee missing"
 shot 14b-summary-payees
 UI tap "desc:جهة محطة وقود الهواري" 4 && sleep 4 && UI has "حركات الجهة" 6 && UI has "95.000" && pass "payee movements screen" || fail "payee movements screen"

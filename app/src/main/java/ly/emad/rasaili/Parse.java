@@ -210,8 +210,17 @@ final class Parse {
             "(عرض|عروض|استمتع|اشترك الآن|اشترك الان|شاركنا|تقييم|قيم تجربتك|جائزة|اربح|سحب على|مجانا|مجاناً|مجانًا|تخفيض|خصم \\d+%|\\d+%|promo|offer|win|زيارتك|لزيارتك|المعرض|تهنئ|يسعدنا|ندعوك)",
             Pattern.CASE_INSENSITIVE);
 
+    /** أي مرسل اسمه فيه كلمة bank: محادثته في «المصارف» دائمًا، حتى لو آخر رسالة منه رمز تحقق أو كان محفوظًا في الأسماء. */
+    static boolean bankName(String address) { return address != null && address.toLowerCase(Locale.ROOT).contains("bank"); }
+
+    /** حركة مصرفية تنحسب في الملخص والتنبيهات: من فئة المصارف وما هيش رمز تحقق. */
+    static boolean bankTx(String address, String body, boolean knownContact) {
+        return category(address, body, knownContact) == BANK && otp(body) == null;
+    }
+
     static int category(String address, String body, boolean knownContact) {
         String a = address == null ? "" : address;
+        if (bankName(a)) return BANK;
         String t = norm(body);
         if (otp(t) != null) return CODE;
         if (knownContact) return PERSON;
