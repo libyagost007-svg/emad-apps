@@ -129,13 +129,13 @@ public class Setup extends Activity {
     static ShortcutInfo shortcut(Context c) {
         Art.Style s = Art.load(c);
         Ui.init(c);
-        Bitmap bmp = Art.bitmap(s, 192, Ui.bold);
+        Bitmap bmp = Art.adaptive(s, 432, Ui.bold);
         Intent i = new Intent(Intent.ACTION_MAIN).setComponent(new ComponentName(c, Tap.class))
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         return new ShortcutInfo.Builder(c, SHORTCUT_ID)
                 .setShortLabel(Prefs.label(c))
                 .setLongLabel(Prefs.label(c) + " — اضغط وتكلّم")
-                .setIcon(Icon.createWithBitmap(bmp))
+                .setIcon(Icon.createWithAdaptiveBitmap(bmp))
                 .setIntent(i)
                 .build();
     }
@@ -242,6 +242,9 @@ public class Setup extends Activity {
         redraw.run();
         Runnable save = () -> { Art.save(this, style); redraw.run(); refreshShortcut(this); };
 
+        TextView logoOnly = Ui.button(this, "شعار فقط — بدون دائرة ولا لون خلفية", 0, Ui.GOLD, Ui.GOLD);
+        logoOnly.setOnClickListener(v -> { style.shape = 5; style.border = false; style.bgAlpha = 0; save.run(); build(); });
+        c.addView(logoOnly, Ui.margins(this, -1, -2, 0, 4, 0, 4));
         c.addView(sub("الشكل"));
         c.addView(chips(Art.SHAPES, style.shape, i -> { style.shape = i; save.run(); }));
         c.addView(sub("الرمز"));

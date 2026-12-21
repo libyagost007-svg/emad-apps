@@ -14,7 +14,7 @@ import android.graphics.Typeface;
 final class Art {
     private Art() {}
 
-    static final String[] SHAPES = {"دائرة", "مربع ناعم", "مربع", "جوهرة", "قطرة", "بدون خلفية"};
+    static final String[] SHAPES = {"دائرة", "مربع ناعم", "مربع", "جوهرة", "قطرة", "شعار فقط (شفاف)"};
     static final String[] SYMBOLS = {"ميكروفون", "موجة صوت", "نجمة", "برق", "حرف أ", "أمر ›", "حلقة", "هلال", "نقطة ذهبية"};
 
     /** {الاسم، الخلفية، الرمز، الحلقة} */
@@ -64,6 +64,17 @@ final class Art {
     static Bitmap bitmap(Style s, int px, Typeface font) {
         Bitmap b = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888);
         draw(new Canvas(b), s, new RectF(0, 0, px, px), 1f, font);
+        return b;
+    }
+
+    /**
+     * أيقونة «متكيفة» للشاشة الرئيسية: الرسم في المنطقة الآمنة والباقي شفاف،
+     * فسامسونج ما تحطش حولها إطار أبيض، والشفافية تبقى شفافة.
+     */
+    static Bitmap adaptive(Style s, int px, Typeface font) {
+        Bitmap b = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888);
+        float inset = px * 21f / 108f;
+        draw(new Canvas(b), s, new RectF(inset, inset, px - inset, px - inset), 1f, font);
         return b;
     }
 

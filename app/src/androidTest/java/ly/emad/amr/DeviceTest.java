@@ -175,6 +175,16 @@ public class DeviceTest {
         t.shape = 2; t.symbol = 8; t.bgAlpha = 0; t.border = false;
         Bitmap b = Art.bitmap(t, 100, Ui.bold);
         assertEquals(0, Color.alpha(b.getPixel(12, 12)));
+        // «شعار فقط»: ما فيش أي لون غير الرمز، والأيقونة المتكيفة شفافة حواليه
+        Art.Style logo = new Art.Style();
+        logo.shape = 5; logo.symbol = 0; logo.border = false;
+        Bitmap ad = Art.adaptive(logo, 432, Ui.bold);
+        assertEquals(0, Color.alpha(ad.getPixel(5, 5)));
+        assertEquals(0, Color.alpha(ad.getPixel(100, 100)));
+        assertEquals(0, Color.alpha(ad.getPixel(330, 330)));
+        int painted = 0;
+        for (int x = 150; x < 282; x += 4) for (int y = 120; y < 312; y += 4) if (Color.alpha(ad.getPixel(x, y)) > 200) painted++;
+        assertTrue("الشعار مش ظاهر", painted > 30);
         assertTrue(Color.alpha(b.getPixel(50, 50)) > 200);
         Art.Style half = new Art.Style();
         half.shape = 2; half.bgAlpha = 128; half.border = false;
@@ -442,6 +452,7 @@ public class DeviceTest {
         Art.save(ctx, s);
         assertEquals(3, Art.load(ctx).shape);
         assertNotNull(Setup.shortcut(ctx).getShortLabel());
+        assertTrue("الشعار فقط", all.contains("شعار فقط"));
         Setup.refreshShortcut(ctx);
         ins.runOnMainSync(() -> act.get().finish());
     }
