@@ -1,0 +1,77 @@
+== Android 17 (API 37) ==
+Performing Streamed Install
+Success
+PASS: install on Android 17
+PASS: caller-ID role held
+android.permission.READ_CALL_LOG: granted=true, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED|RESTRICTION_INSTALLER_EXEMPT|RESTRICTION_SYSTEM_EXEMPT|GRANTED_BY_ROLE]
+android.permission.ANSWER_PHONE_CALLS: granted=true, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+OK
+PASS: unlocked: رسائلي button over the incoming call
+unlocked: timing not found (ring=0 shown=1)
+found
+found
+PASS: unlocked: reply sheet opens
+PASS: unlocked: button hides under the sheet
+tapped سأعاود الاتصال بك. (160, 287)
+PASS: unlocked: call rejected by رسائلي
+PASS: unlocked: button gone right after the reply
+Row: 0 address=0911222333, body=سأعاود الاتصال بك., type=2, status=0
+PASS: unlocked: reply sent from رسائلي
+PASS: unlocked: delivery report came back
+PASS: unlocked: «تم التسليم» notification
+Row: 0 number=0911222333, type=5
+12-21 18:33:15.605  2781  2781 I Rasaili : call ringing number=true sub=-1 on=true ready=true handled=false
+12-21 18:33:15.613  2781  2781 I Rasaili : call reply button shown
+12-21 18:33:17.369  2781  2781 I Rasaili : call reply button hidden
+12-21 18:33:17.699  2781  2781 I Rasaili : call state RINGING number=false sub=-1
+12-21 18:33:17.710  2781  2781 I Rasaili : call ringing number=true sub=-1 on=true ready=true handled=false
+12-21 18:33:17.731  2781  2781 I Rasaili : call state RINGING number=true sub=-1
+12-21 18:33:17.734  2781  2781 I Rasaili : call ringing number=true sub=-1 on=true ready=true handled=false
+12-21 18:33:29.436  2781  2781 I Rasaili : call reject endCall=true
+12-21 18:33:31.058  2781  2838 I Rasaili : call reply sent id=1 sub=1 rejected=true
+12-21 18:33:33.455  2781  2781 I Rasaili : call state IDLE number=false sub=-1
+12-21 18:33:33.481  2781  2781 I Rasaili : call state IDLE number=true sub=-1
+12-21 18:33:33.763  2781  2781 I Rasaili : call no longer ringing
+OK
+PASS: cancel: button over the call
+found
+tapped إلغاء (160, 598)
+PASS: cancel: button comes back after closing the sheet
+OK
+PASS: cancel: button gone when the caller hangs up
+PASS: cancel: call ended by the caller, nothing sent
+12-21 18:33:44.178  2781  2781 I Rasaili : call reply button hidden
+12-21 18:33:44.302  2781  2781 I Rasaili : call state RINGING number=true sub=-1
+12-21 18:33:44.317  2781  2781 I Rasaili : call ringing number=true sub=-1 on=true ready=true handled=false
+12-21 18:33:52.182  2781  2781 I Rasaili : call reply button shown
+12-21 18:33:54.567  2781  2781 I Rasaili : call state IDLE number=false sub=-1
+12-21 18:33:54.617  2781  2781 I Rasaili : call reply button hidden
+12-21 18:33:54.622  2781  2781 I Rasaili : call state IDLE number=true sub=-1
+12-21 18:33:55.311  2781  2781 I Rasaili : call no longer ringing
+OK
+    mKeyguardOccluded=false mPendingKeyguardOccluded=true
+    isKeyguardShowing=true
+PASS: locked: رسائلي button over the lock-screen call
+locked: timing not found (ring=0 shown=1)
+found
+found
+PASS: locked: reply sheet opens without unlocking
+tapped في الطريق. (160, 452)
+PASS: locked: call rejected by رسائلي
+PASS: locked: button gone after the reply
+Row: 0 address=0911222444, body=في الطريق., type=2, status=0
+PASS: locked: reply sent from رسائلي
+PASS: locked: delivery report came back
+PASS: locked: «تم التسليم» notification
+Row: 2 number=0911222444, type=5
+12-21 18:34:01.057  2781  2781 I Rasaili : call state RINGING number=false sub=-1
+12-21 18:34:01.062  2781  2781 I Rasaili : call ringing number=true sub=-1 on=true ready=true handled=false
+12-21 18:34:01.125  2781  2781 I Rasaili : call state RINGING number=true sub=-1
+12-21 18:34:01.128  2781  2781 I Rasaili : call ringing number=true sub=-1 on=true ready=true handled=false
+12-21 18:34:04.047  2781  2781 I Rasaili : call reply button hidden
+12-21 18:34:16.091  2781  2781 I Rasaili : call reject endCall=true
+12-21 18:34:16.437  2781  2838 I Rasaili : call reply sent id=2 sub=1 rejected=true
+12-21 18:34:16.499  2781  2781 I Rasaili : call state IDLE number=false sub=-1
+12-21 18:34:16.514  2781  2781 I Rasaili : call state IDLE number=true sub=-1
+12-21 18:34:17.541  2781  2781 I Rasaili : call no longer ringing
+ALL TESTS PASSED
