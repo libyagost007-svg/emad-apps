@@ -30,6 +30,8 @@ final class People {
 
     static boolean can(Context c, String perm) { return c.checkSelfPermission(perm) == PackageManager.PERMISSION_GRANTED; }
 
+    static synchronized void reset() { cache = null; }
+
     static synchronized List<Person> all(Context c) {
         if (cache != null && System.currentTimeMillis() - cacheAt < 60_000) return cache;
         List<Person> out = new ArrayList<>();

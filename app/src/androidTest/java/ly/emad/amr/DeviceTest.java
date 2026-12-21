@@ -85,6 +85,7 @@ public class DeviceTest {
         ins = InstrumentationRegistry.getInstrumentation();
         ctx = ins.getTargetContext();
         for (String p : Setup.RUNTIME) sh("pm grant " + PKG + " " + p);
+        sh("pm grant " + PKG + " android.permission.WRITE_CONTACTS");
         sh("appops set " + PKG + " SCHEDULE_EXACT_ALARM allow");
         sh("cmd notification allow_dnd " + PKG);
         sh("cmd notification allow_listener " + PKG + "/" + PKG + ".Notif");
@@ -526,6 +527,113 @@ public class DeviceTest {
         finished(10000);
         assertTrue(Tap.lastResult, Tap.lastOk);
         assertTrue(Tap.lastResult, Tap.lastResult.startsWith("الساعة"));
+    }
+
+    // ------------------------------------------------ تجربة حقيقية: الأيقونة في الشاشة الرئيسية + مكالمة لجهة اتصال
+
+    static android.view.accessibility.AccessibilityNodeInfo findOnHome(String label) {
+        List<android.view.accessibility.AccessibilityNodeInfo> stack = new ArrayList<>();
+        for (android.view.accessibility.AccessibilityWindowInfo w : ua().getWindows()) if (w.getRoot() != null) stack.add(w.getRoot());
+        if (stack.isEmpty() && ua().getRootInActiveWindow() != null) stack.add(ua().getRootInActiveWindow());
+        while (!stack.isEmpty()) {
+            android.view.accessibility.AccessibilityNodeInfo n = stack.remove(stack.size() - 1);
+            if (n == null) continue;
+            CharSequence pk = n.getPackageName();
+            String t = (n.getText() == null ? "" : n.getText().toString()) + "|" + (n.getContentDescription() == null ? "" : n.getContentDescription().toString());
+            if (pk != null && !PKG.contentEquals(pk) && (t.startsWith(label + "|") || t.endsWith("|" + label)) && n.isVisibleToUser()) return n;
+            for (int i = 0; i < n.getChildCount(); i++) stack.add(n.getChild(i));
+        }
+        return null;
+    }
+
+    static boolean clickText(String... texts) {
+        for (String t : texts) {
+            android.view.accessibility.AccessibilityNodeInfo r = ua().getRootInActiveWindow();
+            if (r == null) continue;
+            for (android.view.accessibility.AccessibilityNodeInfo n : r.findAccessibilityNodeInfosByText(t)) {
+                android.view.accessibility.AccessibilityNodeInfo x = n;
+                while (x != null && !x.isClickable()) x = x.getParent();
+                if (x != null && x.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK)) return true;
+            }
+        }
+        return false;
+    }
+
+    static boolean inCall() {
+        try { return ctx.getSystemService(android.telecom.TelecomManager.class).isInCall(); } catch (SecurityException e) { return false; }
+    }
+
+    /** ضغطة على الأيقونة الحقيقية، كلام، ضغطة ثانية على نفس الأيقونة → لازم المكالمة تطلع. */
+    static String realRun(Rect icon) {
+        Tap.lastResult = null;
+        Tap.fakeHeard.clear();
+        Tap.fakeHeard.add("اتصل بعبد العظيم");
+        tapScreen(icon.centerX(), icon.centerY());
+        assertTrue("الضغطة الأولى على الأيقونة ما فتحتش الاستماع", waitFor(() -> Tap.live != null && Tap.live.placedBy != null, 10000));
+        String placed = Tap.live.placedBy;
+        assertTrue("ما سمعش الكلام", waitFor(() -> Tap.lastTrail != null && Tap.lastTrail.contains("بداية"), 3000));
+        SystemClock.sleep(1500);
+        tapScreen(icon.centerX(), icon.centerY());
+        finished(25000);
+        String trail = Tap.lastTrail;
+        assertTrue("ما نفّذش (" + placed + "): " + Tap.lastResult + "\n" + trail, Tap.lastOk);
+        assertTrue("المكالمة ما طلعتش (" + placed + ")\n" + trail, waitFor(DeviceTest::inCall, 10000));
+        sh("input keyevent KEYCODE_ENDCALL");
+        waitFor(() -> !inCall(), 8000);
+        SystemClock.sleep(1200);
+        sh("input keyevent KEYCODE_HOME");
+        SystemClock.sleep(1200);
+        return placed;
+    }
+
+    @Test public void t23_realHomeScreenIconCallsContact() throws Exception {
+        assertTrue("خدمة إمكانية الوصول", waitFor(() -> Acc.me != null, 15000));
+        // جهة اتصال حقيقية
+        ArrayList<android.content.ContentProviderOperation> ops = new ArrayList<>();
+        ops.add(android.content.ContentProviderOperation.newInsert(android.provider.ContactsContract.RawContacts.CONTENT_URI)
+                .withValue(android.provider.ContactsContract.RawContacts.ACCOUNT_TYPE, null)
+                .withValue(android.provider.ContactsContract.RawContacts.ACCOUNT_NAME, null).build());
+        ops.add(android.content.ContentProviderOperation.newInsert(android.provider.ContactsContract.Data.CONTENT_URI)
+                .withValueBackReference(android.provider.ContactsContract.Data.RAW_CONTACT_ID, 0)
+                .withValue(android.provider.ContactsContract.Data.MIMETYPE, android.provider.ContactsContract.CommonDataKinds.StructuredName.CONTENT_ITEM_TYPE)
+                .withValue(android.provider.ContactsContract.CommonDataKinds.StructuredName.DISPLAY_NAME, "عبد العظيم").build());
+        ops.add(android.content.ContentProviderOperation.newInsert(android.provider.ContactsContract.Data.CONTENT_URI)
+                .withValueBackReference(android.provider.ContactsContract.Data.RAW_CONTACT_ID, 0)
+                .withValue(android.provider.ContactsContract.Data.MIMETYPE, android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_ITEM_TYPE)
+                .withValue(android.provider.ContactsContract.CommonDataKinds.Phone.NUMBER, "0912223344")
+                .withValue(android.provider.ContactsContract.CommonDataKinds.Phone.TYPE, 2).build());
+        ctx.getContentResolver().applyBatch(android.provider.ContactsContract.AUTHORITY, ops);
+        People.reset();
+        assertTrue("جهة الاتصال ما انضافتش", waitFor(() -> { People.reset(); return People.find(ctx, "عبد العظيم") != null; }, 8000));
+
+        // نضيف الأيقونة للشاشة الرئيسية الحقيقية (زي زر «أضف الأيقونة»)
+        ctx.startActivity(new Intent(ctx, Setup.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        assertTrue(waitFor(() -> findSetup() != null, 8000));
+        Setup st = findSetup();
+        ins.runOnMainSync(() -> Setup.pin(st));
+        assertTrue("نافذة الإضافة للشاشة الرئيسية ما ظهرتش", waitFor(() -> clickText("Add to home screen", "Add automatically", "ADD AUTOMATICALLY", "Add"), 10000));
+        SystemClock.sleep(1500);
+        ins.runOnMainSync(st::finish);
+        sh("input keyevent KEYCODE_HOME");
+        SystemClock.sleep(2000);
+        android.view.accessibility.AccessibilityNodeInfo node = null;
+        for (int i = 0; i < 10 && node == null; i++) { node = findOnHome("أمر"); if (node == null) SystemClock.sleep(500); }
+        assertNotNull("الأيقونة ما ظهرتش في الشاشة الرئيسية", node);
+        Rect b = new Rect();
+        node.getBoundsInScreen(b);
+        Rect icon = Acc.iconFromCell(b);
+
+        // 1) الشاشة الرئيسية تبعت مكان الأيقونة
+        String p1 = realRun(icon);
+        // 2) زي سامسونج: ما تبعتش المكان → نلقوها بإمكانية الوصول
+        Prefs.of(ctx).edit().putBoolean("dbgIgnoreBounds", true).apply();
+        String p2 = realRun(icon);
+        assertEquals("إمكانية الوصول", p2);
+        // 3) أسوأ حالة: ما لقيناش المكان أبداً → الضغطة على الأيقونة الحقيقية برا نافذتنا لازم تنفّذ برضو
+        Prefs.of(ctx).edit().putBoolean("dbgNoFind", true).apply();
+        String p3 = realRun(icon);
+        assertEquals("المكان الاحتياطي", p3);
+        android.util.Log.i("AmrTest", "مكان 1=" + p1 + " 2=" + p2 + " 3=" + p3);
     }
 
     static Setup findSetup() {

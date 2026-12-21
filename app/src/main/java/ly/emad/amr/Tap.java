@@ -68,6 +68,17 @@ public class Tap extends Activity {
 
     interface OnceAnswer { void heard(String s); }
 
+    // ---- سجل المراحل (للتقرير): كل خطوة من الضغطة للتنفيذ
+    private final StringBuilder trail = new StringBuilder();
+    private long t0;
+    private boolean logged;
+    static volatile String lastTrail;
+
+    void tr(String s) {
+        trail.append('+').append(SystemClock.uptimeMillis() - t0).append("ms ").append(s).append('\n');
+        lastTrail = trail.toString();
+    }
+
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         noAnimation();
@@ -89,6 +100,9 @@ public class Tap extends Activity {
     /** بداية جديدة: أول ضغطة، أو ضغطة جت والأمر اللي قبلها يقفل. */
     private void begin(Intent in) {
         h.removeCallbacksAndMessages(null);
+        trail.setLength(0); t0 = SystemClock.uptimeMillis(); logged = false;
+        tr("بداية · مكان من الشاشة الرئيسية: " + (in.getSourceBounds() == null ? "لا" : in.getSourceBounds().toShortString())
+                + " · إمكانية الوصول: " + (Acc.me != null ? "شغالة" : "مطفية"));
         heard.setLength(0); partial = ""; queue.clear(); qi = 0; results.clear(); anyFail = false;
         once = false; onceCb = null; job = null; confirmTries = 0;
         phase = Phase.LISTEN;
@@ -123,12 +137,12 @@ public class Tap extends Activity {
     private void place(Rect src) {
         Rect screen = getWindowManager().getCurrentWindowMetrics().getBounds();
         int dp = Ui.dp(this, 1);
-        Rect icon = src != null && !src.isEmpty() ? new Rect(src) : null;
+        Rect icon = src != null && !src.isEmpty() && !Prefs.of(this).getBoolean("dbgIgnoreBounds", false) ? new Rect(src) : null;
         placedBy = icon != null ? "الشاشة الرئيسية" : null;
         // أيقونة برا الشاشة (أو مقاس غريب): نرجع للمكان الاحتياطي
         if (icon != null && (!screen.contains(icon) || icon.width() > screen.width() / 2 || icon.height() > screen.height() / 3)) icon = null;
         // سامسونج ما تبعتش مكان الأيقونة مع الاختصارات: نلقوها بخدمة إمكانية الوصول
-        if (icon == null && Acc.me != null) {
+        if (icon == null && Acc.me != null && !Prefs.of(this).getBoolean("dbgNoFind", false)) {
             Rect found = null;
             try { found = Acc.me.findIcon(Prefs.label(this)); } catch (RuntimeException ignored) { }
             if (found != null && screen.contains(found) && found.width() < screen.width() / 2) { icon = found; placedBy = "إمكانية الوصول"; }
@@ -159,6 +173,7 @@ public class Tap extends Activity {
         bottom = Math.min(screen.bottom, bottom);
         if (bottom - top < ih * 2) { top = Math.max(screen.top, icon.top - ih / 2); bottom = Math.min(screen.bottom, icon.bottom + ih / 2); }
         windowRect.set(left, top, left + w, bottom);
+        if (t0 > 0) tr("المكان: " + placedBy + " " + icon.toShortString() + " · النافذة " + windowRect.toShortString());
         Prefs.of(this).edit().putString("lastPlace", placedBy + " · " + icon.left + "," + icon.top + " · " + icon.width() + "×" + icon.height()).apply();
         iconInWindow.set(icon.left - left, icon.top - top, icon.right - left, icon.bottom - top);
 
@@ -202,10 +217,10 @@ public class Tap extends Activity {
         bl.bottomMargin = bl.topMargin = Ui.dp(this, 6);
         root.addView(bubble, bl);
         root.setOnTouchListener((v, e) -> {
-            if (e.getActionMasked() == MotionEvent.ACTION_OUTSIDE) { outside(); return true; }
+            if (e.getActionMasked() == MotionEvent.ACTION_OUTSIDE) { tr("لمسة برا النافذة"); outside(); return true; }
             if (e.getActionMasked() != MotionEvent.ACTION_UP) return true;
-            if (orb.hit(e.getX(), e.getY())) iconTapped();
-            else outside();
+            if (orb.hit(e.getX(), e.getY())) { tr("ضغطة على الأيقونة (النافذة)"); iconTapped(); }
+            else { tr("ضغطة في النافذة برا الأيقونة"); outside(); }
             return true;
         });
         setContentView(root);
@@ -219,7 +234,7 @@ public class Tap extends Activity {
     }
 
     @Override public boolean onTouchEvent(MotionEvent e) {
-        if (e.getActionMasked() == MotionEvent.ACTION_OUTSIDE) { outside(); return true; }
+        if (e.getActionMasked() == MotionEvent.ACTION_OUTSIDE) { tr("لمسة برا النافذة"); outside(); return true; }
         return super.onTouchEvent(e);
     }
 
@@ -242,6 +257,7 @@ public class Tap extends Activity {
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         h.removeCallbacks(outsideCancel);
+        tr("ضغطة من الشاشة الرئيسية (فتح الاختصار مرة ثانية) · المرحلة " + phase);
         if (phase == Phase.END || intent.hasExtra(EXTRA_TEXT) || intent.hasExtra(EXTRA_JOB)) {
             // الأمر اللي قبل كمل وهو يقفل: نبدأ من جديد بدل ما تضيع ضغطتك
             setIntent(intent);
@@ -263,6 +279,8 @@ public class Tap extends Activity {
                 if (said.isEmpty()) {
                     // ضغطتين بدون كلام = الإعدادات
                     lastOk = true; lastResult = "الإعدادات";
+                    tr("ضغطتين بدون كلام → الإعدادات");
+                    record(true, "فتح الإعدادات");
                     phase = Phase.END;
                     startActivity(new Intent(this, Setup.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
                     finish();
@@ -353,7 +371,7 @@ public class Tap extends Activity {
     }
 
     private final RecognitionListener listener = new RecognitionListener() {
-        @Override public void onReadyForSpeech(Bundle p) { }
+        @Override public void onReadyForSpeech(Bundle p) { if (trail.indexOf("الميكروفون جاهز") < 0) tr("الميكروفون جاهز"); }
         @Override public void onBeginningOfSpeech() { lastVoice = SystemClock.uptimeMillis(); }
         @Override public void onRmsChanged(float rms) {
             orb.setLevel((rms + 2f) / 12f);
@@ -364,6 +382,7 @@ public class Tap extends Activity {
 
         @Override public void onError(int error) {
             if (isFinishing() || phase == Phase.RUN || phase == Phase.END) return;
+            if (error != SpeechRecognizer.ERROR_NO_MATCH && error != SpeechRecognizer.ERROR_SPEECH_TIMEOUT) tr("خطأ التعرّف " + error);
             if (error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) { end(false, "ناقص إذن الميكروفون"); return; }
             if ((error == SpeechRecognizer.ERROR_NETWORK || error == SpeechRecognizer.ERROR_NETWORK_TIMEOUT || error == SpeechRecognizer.ERROR_SERVER)
                     && heard.length() == 0 && !once) {
@@ -381,6 +400,7 @@ public class Tap extends Activity {
             List<String> l = r.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
             String s = l != null && !l.isEmpty() ? l.get(0).trim() : "";
             partial = "";
+            if (!s.isEmpty()) tr("سمعت: «" + s + "»");
             if (once) {
                 if (!s.isEmpty() && onceCb != null) { OnceAnswer cb = onceCb; onceCb = null; cb.heard(s); return; }
                 h.postDelayed(Tap.this::listen, 80);
@@ -426,7 +446,9 @@ public class Tap extends Activity {
 
     private void process(String said) {
         lastResult = null;
+        tr("الكلام كامل: «" + said + "»");
         List<Cmd> cmds = Cmd.parse(said, People.matcher(this), System.currentTimeMillis());
+        for (Cmd c : cmds) tr("فهمت: " + c.describe() + " [" + c.type + (c.who != null ? " · " + (Cmd.LAST.equals(c.who) ? "الأخير" : c.who) : "") + "]");
         queue.clear();
         for (Cmd c : cmds) if (c.type != Cmd.Type.UNKNOWN) queue.add(c);
         if (queue.isEmpty()) { end(false, "ما فهمتش: «" + said + "»"); return; }
@@ -472,6 +494,8 @@ public class Tap extends Activity {
     }
 
     private void afterPrepare() {
+        tr(job.error != null ? "تعذّر التجهيز: " + job.error : "جاهز: " + job.summary
+                + (job.person != null ? " · " + job.person.name + " " + job.person.number : "") + (job.sub > 0 ? " · خط " + job.sub : ""));
         if (job.error != null) { results.add(job.error); anyFail = true; end(false, String.join("\n", results)); return; }
         if (Runner.needsConfirm(this, job)) { confirmTries = 0; confirm(); }
         else execute();
@@ -482,6 +506,7 @@ public class Tap extends Activity {
         if (confirmTries > 0) q = "ما فهمتش. " + q;
         ask(q, Orb.State.ASK, Phase.CONFIRM, Prefs.confirmWait(this), s -> {
             show(job.summary);
+            tr("جواب التأكيد: " + (s == null ? "ما فيش" : "«" + s + "» → " + Cmd.answer(s)));
             if (s == null) {
                 if (confirmTries++ < 1) { confirm(); return; }
                 cancel("ما بعتش — ما جاوبتش");
@@ -515,8 +540,9 @@ public class Tap extends Activity {
         orb.setState(Orb.State.RUN);
         Speaker.chime(this, Speaker.EXECUTE);
         show("جاري التنفيذ…");
-        Runner.run(this, job, this::show, (ok, why) -> {
-            Memory.log(this, job.cmd.raw == null ? job.summary : job.cmd.raw, why == null ? "" : why, ok);
+        tr("تنفيذ…");
+        Runner.run(this, job, s -> { tr(s); show(s); }, (ok, why) -> {
+            tr((ok ? "نجح: " : "فشل: ") + why);
             if (why != null) results.add(why);
             if (!ok) { anyFail = true; end(false, String.join("\n", results)); return; }
             qi++;
@@ -531,6 +557,8 @@ public class Tap extends Activity {
         Speaker.stop();
         Speaker.chime(this, Speaker.CANCEL);
         lastOk = false; lastResult = why;
+        tr("إلغاء: " + why);
+        record(false, why);
         show(why);
         orb.setState(Orb.State.IDLE);
         h.postDelayed(() -> { if (phase == Phase.END) finish(); }, 650);
@@ -541,12 +569,22 @@ public class Tap extends Activity {
         phase = Phase.END;
         stopMic();
         lastOk = ok; lastResult = text;
+        tr((ok ? "انتهى بنجاح: " : "انتهى بفشل: ") + text);
+        record(ok, text);
         orb.setState(ok ? Orb.State.DONE : Orb.State.FAIL);
         Speaker.chime(this, ok ? Speaker.DONE : Speaker.FAIL);
         show(text);
         if (Acc.me != null) Acc.me.hidePill();
         Notes.done(this, ok, ok ? "تم التنفيذ" : "تعذّر التنفيذ", text == null || text.isEmpty() ? "تم" : text);
         h.postDelayed(() -> { if (phase == Phase.END) finish(); }, ok ? 1100 : 2200);
+    }
+
+    private void record(boolean ok, String result) {
+        if (logged) return;
+        logged = true;
+        String said = (heard + " " + partial).trim();
+        if (said.isEmpty() && getIntent() != null && getIntent().getStringExtra(EXTRA_TEXT) != null) said = getIntent().getStringExtra(EXTRA_TEXT);
+        Memory.log(this, said.isEmpty() ? "(بدون كلام)" : said, result == null ? "" : result, ok, trail.toString());
     }
 
     @Override public void finish() {

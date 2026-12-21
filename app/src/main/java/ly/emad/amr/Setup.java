@@ -506,7 +506,45 @@ public class Setup extends Activity {
             top.addView(Ui.text(this, Ui.when(e.at) + " " + Ui.clock(e.at).split(" ")[0], 12, Ui.reg, Ui.DIM));
             r.addView(top);
             r.addView(Ui.text(this, (e.ok ? "✓ " : "✗ ") + e.did, 13, Ui.reg, e.ok ? Ui.MINT : Ui.RED));
+            if (e.trail != null && !e.trail.isEmpty()) {
+                TextView tv = Ui.text(this, "▸ تفاصيل المراحل", 12, Ui.bold, Ui.GOLD);
+                TextView det = Ui.text(this, e.trail.trim(), 11, Ui.reg, Ui.DIM);
+                det.setVisibility(View.GONE);
+                det.setTextIsSelectable(true);
+                tv.setPadding(0, dp(4), 0, 0);
+                tv.setOnClickListener(v -> { boolean open = det.getVisibility() != View.VISIBLE; det.setVisibility(open ? View.VISIBLE : View.GONE); tv.setText(open ? "▾ تفاصيل المراحل" : "▸ تفاصيل المراحل"); });
+                r.addView(tv);
+                r.addView(det);
+            }
             c.addView(r);
         }
+        TextView rep = Ui.button(this, "انسخ التقرير (ابعته لـ Claude)", 0, Ui.GOLD, Ui.GOLD);
+        rep.setOnClickListener(v -> Ui.copy(this, "تقرير أمر", report(this)));
+        c.addView(rep, Ui.margins(this, -1, -2, 0, 10, 0, 0));
+    }
+
+    /** كل اللي نحتاجوه باش نعرفوا وين وقف الأمر. */
+    static String report(Context c) {
+        StringBuilder b = new StringBuilder();
+        String ver = "?";
+        try { ver = c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName; } catch (Exception ignored) { }
+        b.append("تقرير «أمر» ").append(ver).append(" · ").append(Build.MANUFACTURER).append(' ').append(Build.MODEL)
+                .append(" · أندرويد ").append(Build.VERSION.RELEASE).append('\n');
+        b.append("إمكانية الوصول: ").append(Prefs.accessibilityOn(c) ? "مفعّلة" : "مطفية").append(Acc.me != null ? " (متصلة)" : " (مش متصلة)")
+                .append(" · قارئ الإشعارات: ").append(Prefs.listenerOn(c) ? "مفعّل" : "مطفي").append('\n');
+        b.append("التعرّف على الكلام: ").append(android.speech.SpeechRecognizer.isRecognitionAvailable(c) ? "موجود" : "مش موجود")
+                .append(" · اللغة ").append(Prefs.lang(c)).append(" · بدون نت: ").append(Prefs.on(c, Prefs.OFFLINE) ? "نعم" : "لا").append('\n');
+        StringBuilder miss = new StringBuilder();
+        for (String p : RUNTIME) if (!People.can(c, p)) miss.append(p.substring(p.lastIndexOf('.') + 1)).append(' ');
+        b.append("أذونات ناقصة: ").append(miss.length() == 0 ? "ما فيش" : miss.toString()).append('\n');
+        b.append("آخر مكان للأيقونة: ").append(Prefs.of(c).getString("lastPlace", "-")).append('\n');
+        b.append("جهات الاتصال: ").append(People.all(c).size()).append(" · الخطوط: ").append(People.lines(c).size()).append('\n');
+        int n = 0;
+        for (Memory.Entry e : Memory.log(c)) {
+            if (n++ >= 5) break;
+            b.append("\n— «").append(e.said).append("» → ").append(e.ok ? "✓ " : "✗ ").append(e.did).append('\n');
+            if (e.trail != null) b.append(e.trail);
+        }
+        return b.toString();
     }
 }
