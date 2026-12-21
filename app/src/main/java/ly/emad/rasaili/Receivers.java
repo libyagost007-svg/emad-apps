@@ -140,8 +140,9 @@ public final class Receivers {
             String num = i.getStringExtra(android.telephony.TelephonyManager.EXTRA_INCOMING_NUMBER);
             int sub = i.getIntExtra("android.telephony.extra.SUBSCRIPTION_INDEX", i.getIntExtra("subscription", -1));
             Log.i("Rasaili", "call state " + st + " number=" + (num != null) + " sub=" + sub);
-            if (android.telephony.TelephonyManager.EXTRA_STATE_RINGING.equals(st)) CallReply.ringing(c, num, sub);
-            else if (st != null) CallReply.idle(c);
+            // البث هذا ممكن يوصل متأخر ثواني: نصدقوه بس لو يتفق مع حالة المكالمة توا
+            if (android.telephony.TelephonyManager.EXTRA_STATE_RINGING.equals(st)) CallReply.ringing(c, num, sub, false);
+            else if (st != null && !CallReply.stillRinging(c)) CallReply.idle(c);
         }
     }
 

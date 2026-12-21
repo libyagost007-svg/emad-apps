@@ -3,7 +3,9 @@ package ly.emad.rasaili;
 import android.Manifest;
 import android.content.Context;
 import android.content.Intent;
+import android.app.role.RoleManager;
 import android.content.pm.PackageManager;
+import android.os.Build;
 import android.graphics.PixelFormat;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
@@ -46,6 +48,11 @@ final class CallReply {
     private static WindowManager.LayoutParams pillLp;
     static volatile String number;
     static volatile int sub = -1;
+    /** اخترت رد للمكالمة هذي: الزر ما يرجعش لين تنتهي. */
+    private static volatile boolean handled;
+    /** ورقة الردود مفتوحة: الزر يتخبى عشان ما يغطيهاش. */
+    static volatile boolean sheetOpen;
+    private static long shownAt;
 
     static boolean enabled(Context c) { return Prefs.on(c, ON, true); }
 
@@ -53,8 +60,17 @@ final class CallReply {
         return c.checkSelfPermission(Manifest.permission.ANSWER_PHONE_CALLS) == PackageManager.PERMISSION_GRANTED;
     }
 
+    /** دور «معرّف المتصل والبريد العشوائي»: تيليكوم يعطينا المكالمة ورقمها في نفس اللحظة، قبل ما ترن. */
+    static boolean screeningRole(Context c) {
+        try {
+            RoleManager rm = c.getSystemService(RoleManager.class);
+            return rm != null && rm.isRoleAvailable(RoleManager.ROLE_CALL_SCREENING) && rm.isRoleHeld(RoleManager.ROLE_CALL_SCREENING);
+        } catch (Exception e) { return false; }
+    }
+
+    /** رقم المتصل: من الدور (فوري)، وإلا من بث حالة الهاتف بإذن «سجل المكالمات» (ممكن يتأخر). */
     static boolean canSeeNumber(Context c) {
-        return c.checkSelfPermission(Manifest.permission.READ_CALL_LOG) == PackageManager.PERMISSION_GRANTED;
+        return screeningRole(c) || c.checkSelfPermission(Manifest.permission.READ_CALL_LOG) == PackageManager.PERMISSION_GRANTED;
     }
 
     static boolean canOverlay(Context c) { return Settings.canDrawOverlays(c); }
@@ -76,26 +92,77 @@ final class CallReply {
     }
 
     /** المكالمة ترن: البث يجي مرتين (مرة بالرقم ومرة من غيره)، نحفظ الرقم والخط ونطلّع الزر. */
-    static void ringing(Context c, String num, int s) {
+    static void ringing(Context c, String num, int s) { ringing(c, num, s, false); }
+
+    /**
+     * fromScreening: جا من خدمة معرّف المتصل قبل ما ترن، فما نتأكدوش من الرنين. من بث حالة الهاتف
+     * (ممكن يوصل متأخر): نطلّع الزر بس لو فيه مكالمة ترن فعلاً توا.
+     */
+    static void ringing(Context c, String num, int s, boolean fromScreening) {
+        if (!fromScreening && !stillRinging(c)) { Log.i("Rasaili", "call ringing ignored (late, nothing rings now)"); return; }
         if (num != null && !num.trim().isEmpty()) number = num.trim();
         if (s >= 0) sub = s;
         boolean on = enabled(c), ok = ready(c);
-        Log.i("Rasaili", "call ringing number=" + (number != null) + " sub=" + sub + " on=" + on + " ready=" + ok);
-        if (number == null || !on || !ok) return;
+        Log.i("Rasaili", "call ringing number=" + (number != null) + " sub=" + sub + " on=" + on + " ready=" + ok + " handled=" + handled);
+        if (number == null || !on || !ok || handled) return;
         Context app = c.getApplicationContext();
-        UI.post(() -> showPill(app));
+        UI.post(() -> { if (!sheetOpen) showPill(app); watch(app); });
     }
 
     /** انتهى الرنين (رد أو رفض أو قفل المتصل). */
     static void idle(Context c) {
         number = null;
         sub = -1;
+        handled = false;
         Context app = c.getApplicationContext();
         UI.post(() -> { hidePill(app); CallReplyActivity.closeAll(); });
     }
 
+    /**
+     * طول ما الزر ظاهر: نتأكد كل شوية إن المكالمة لسه ترن (كل الخطوط)، باش يختفي أول ما ترد أو تنتهي،
+     * من غير ما نستنى بث حالة الهاتف اللي ممكن يتأخر.
+     */
+    private static boolean watching;
+    @SuppressWarnings("deprecation")
+    private static void watch(Context c) {
+        if (watching) return;
+        watching = true;
+        final long t0 = System.currentTimeMillis();
+        UI.postDelayed(new Runnable() {
+            int misses;
+            boolean seen;
+            @Override public void run() {
+                boolean ring;
+                try { ring = c.getSystemService(TelecomManager.class).isRinging(); } catch (Exception e) { ring = true; }
+                if (ring) seen = true;
+                // من معرّف المتصل نجيو قبل الرنين بشوية: ما نحسبوش «ما ترنش» قبل ما نشوفوها ترن (أقصى 8 ثواني)
+                if (!seen && System.currentTimeMillis() - t0 < 8000) { UI.postDelayed(this, 600); return; }
+                misses = ring ? 0 : misses + 1;
+                if (misses >= 2 || System.currentTimeMillis() - shownAt > 3 * 60 * 1000L) {
+                    watching = false;
+                    Log.i("Rasaili", "call no longer ringing");
+                    idle(c);
+                    return;
+                }
+                UI.postDelayed(this, 600);
+            }
+        }, 800);
+    }
+
+    static boolean stillRinging(Context c) {
+        try { return c.getSystemService(TelecomManager.class).isRinging(); } catch (Exception e) { return false; }
+    }
+
+    /** الورقة تسكرت من غير رد والمكالمة لسه ترن: الزر يرجع. */
+    static void sheetClosed(Context c) {
+        sheetOpen = false;
+        Context app = c.getApplicationContext();
+        if (!handled && number != null && stillRinging(app)) UI.post(() -> showPill(app));
+    }
+
+    @SuppressWarnings("deprecation")
     private static void showPill(Context c) {
-        if (pill != null) return;
+        if (pill != null || handled || number == null) return;
         Ui.init(c);
         WindowManager wm = c.getSystemService(WindowManager.class);
         int h = c.getResources().getDisplayMetrics().heightPixels;
@@ -142,7 +209,9 @@ final class CallReply {
         WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
                 WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
                 WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                // FLAG_SHOW_WHEN_LOCKED: يطلع فوق شاشة المكالمة حتى والجوال مقفول (لما شاشة المكالمة تغطي القفل)
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+                        | WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED,
                 PixelFormat.TRANSLUCENT);
         lp.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
         lp.y = Prefs.get(c).getInt(POS, (int) (h * 0.30f));
@@ -175,6 +244,7 @@ final class CallReply {
             wm.addView(v, lp);
             pill = v;
             pillLp = lp;
+            shownAt = System.currentTimeMillis();
             Log.i("Rasaili", "call reply button shown");
         } catch (Exception e) {
             Log.w("Rasaili", "call reply button failed: " + e);
@@ -192,6 +262,8 @@ final class CallReply {
     private static void open(Context c) {
         String num = number;
         if (num == null) return;
+        sheetOpen = true;
+        hidePill(c);
         Intent i = new Intent(c, CallReplyActivity.class)
                 .putExtra("number", num).putExtra("sub", sub)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
@@ -215,6 +287,9 @@ final class CallReply {
     /** يرفض المكالمة ويبعت الرد من رسائلي (من نفس خط المكالمة) بطلب تقرير تسليم. */
     static void rejectAndReply(Context c, String num, int s, String text) {
         Context app = c.getApplicationContext();
+        handled = true;
+        sheetOpen = false;
+        UI.post(() -> hidePill(app));
         boolean rejected = reject(app);
         int line = s >= 0 ? s : Sims.forAddress(app, num);
         Receivers.BG.execute(() -> {

@@ -146,13 +146,17 @@ public class CallReplyActivity extends Activity {
         setContentView(root);
     }
 
+    private boolean sent;
+
     private void send(String text) {
+        sent = true;
         CallReply.rejectAndReply(this, number, sub, text);
         finish();
     }
 
     @Override protected void onDestroy() {
         if (current.get() == this) current = new WeakReference<>(null);
+        if (!sent) CallReply.sheetClosed(this);
         super.onDestroy();
     }
 }

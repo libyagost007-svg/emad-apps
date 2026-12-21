@@ -88,6 +88,9 @@
         <receiver android:name=".Receivers$CallState" android:exported="true">
             <intent-filter><action android:name="android.intent.action.PHONE_STATE" /></intent-filter>
         </receiver>
+        <service android:name=".CallScreen" android:exported="true" android:permission="android.permission.BIND_SCREENING_SERVICE">
+            <intent-filter><action android:name="android.telecom.CallScreeningService" /></intent-filter>
+        </service>
         <activity android:name=".CallReplyActivity" android:exported="false" android:theme="@style/App.CallSheet"
             android:showWhenLocked="true" android:turnScreenOn="true" android:excludeFromRecents="true"
             android:launchMode="singleTask" android:taskAffinity="ly.emad.rasaili.callreply"
