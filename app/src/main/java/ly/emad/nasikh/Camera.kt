@@ -117,7 +117,10 @@ private class Fx(val bmp: Bitmap, val quad: List<Offset>)
     val test = remember { CamTest.photo }
     var granted by remember { mutableStateOf(test != null || ContextCompat.checkSelfPermission(ctx, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) }; var refused by remember { mutableStateOf(false) }
     // الرفض الأول: نقدروا نطلبوه مرة ثانية من التطبيق. لو رفض نهائيا (أو «ما تسألنيش») نوديوه للإعدادات
-    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it; refused = !it && !((ctx as? android.app.Activity)?.shouldShowRequestPermissionRationale(Manifest.permission.CAMERA) ?: false) }
+    var denials by remember { mutableIntStateOf(0) }
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> granted = ok; if (!ok) denials++
+        // رفض مرتين، أو أندرويد ما عادش يسأل: الطريق الوحيد إعدادات التطبيق
+        refused = !ok && (denials >= 2 || !((ctx as? android.app.Activity)?.shouldShowRequestPermissionRationale(Manifest.permission.CAMERA) ?: false)) }
     LaunchedEffect(Unit) { if (!granted) ask.launch(Manifest.permission.CAMERA) }
     // رجع من الإعدادات بعد ما سمح بالكاميرا: نشغّلوها على طول بلا ما يسكّر ويعاود
     val life = (ctx as LifecycleOwner).lifecycle

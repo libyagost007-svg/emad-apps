@@ -77,7 +77,7 @@ fun pagesWord(n: Int) = when { n == 1 -> "صفحة واحدة"; n == 2 -> "صف�
 fun Modifier.press(enabled: Boolean = true, onClick: () -> Unit): Modifier = composed {
     val src = remember { MutableInteractionSource() }; val down by src.collectIsPressedAsState(); val h = LocalHapticFeedback.current
     val s by animateFloatAsState(if (down) .93f else 1f, spring(.42f, 700f), label = "press")
-    graphicsLayer { scaleX = s; scaleY = s }.clickable(src, null, enabled, role = Role.Button) { h.performHapticFeedback(HapticFeedbackType.TextHandleMove); onClick() }
+    graphicsLayer { scaleX = s; scaleY = s }.clickable(src, null, enabled, role = Role.Button) { if (Nav.calm()) { h.performHapticFeedback(HapticFeedbackType.TextHandleMove); onClick() } }
 }
 
 @Composable fun RoundIcon(icon: ImageVector, label: String, modifier: Modifier = Modifier, on: Boolean = false, tint: Color = Paper, onClick: () -> Unit) {

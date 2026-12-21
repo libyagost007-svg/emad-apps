@@ -49,15 +49,18 @@ object Nav {
     var back by mutableStateOf(false)
     var note by mutableStateOf<Pair<String, Boolean>?>(null)
     private var lastGo = 0L
+    /** آخر تنقّل: الضغطة الثانية من ضغطتين سريعتين ما تنزلش على الشاشة الجديدة. */
+    @Volatile var moved = 0L
+    fun calm() = android.os.SystemClock.uptimeMillis() - moved > 380
     /** ضغطتين ورا بعض (كبار السن يضغطوا مرتين) ما يفتحوش نفس الشاشة مرتين. */
     fun go(s: Scr) {
         val now = android.os.SystemClock.uptimeMillis()
         if (now - lastGo < 700 && stack.last()::class == s::class) { if (s is Scr.Cam && s.doc.pages.isEmpty()) Store.delete(s.doc); return }
-        lastGo = now; back = false; stack.add(s)
+        lastGo = now; moved = now; back = false; stack.add(s)
     }
-    fun swap(s: Scr) { back = false; stack[stack.lastIndex] = s }
-    fun pop() { back = true; if (stack.size > 1) stack.removeAt(stack.lastIndex) }
-    fun home() { back = true; while (stack.size > 1) stack.removeAt(stack.lastIndex) }
+    fun swap(s: Scr) { moved = android.os.SystemClock.uptimeMillis(); back = false; stack[stack.lastIndex] = s }
+    fun pop() { moved = android.os.SystemClock.uptimeMillis(); back = true; if (stack.size > 1) stack.removeAt(stack.lastIndex) }
+    fun home() { moved = android.os.SystemClock.uptimeMillis(); back = true; while (stack.size > 1) stack.removeAt(stack.lastIndex) }
     fun say(t: String, bad: Boolean = false) { note = t to bad }
 }
 
