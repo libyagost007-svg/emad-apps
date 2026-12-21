@@ -753,6 +753,87 @@ public class DeviceTest {
         }
     }
 
+    /** محرك ما يدعمش اللغة أو يعلق: ننتقلوا للمحرك اللي بعده في نفس الضغطة، والأمر يكمل. */
+    @Test public void t27_engineFallsBackAndCommandStillRuns() {
+        Tap.fakeMic = false;
+        Tap.noEngine = true;
+        Tap.enginesOverride = java.util.Arrays.asList("ondevice", "com.example/.Fake", "system");
+        try {
+            Rect ic = icon(0.4f, 0.6f);
+            Tap t = launchAt(ic);
+            android.speech.RecognitionListener l = t.listenerForTest();
+            ins.runOnMainSync(() -> l.onError(13));
+            ins.runOnMainSync(() -> { l.onError(11); });
+            assertTrue(Tap.lastTrail, Tap.lastTrail.contains("نبدّل لـ افتراضي الجهاز"));
+            assertEquals(Tap.Phase.LISTEN, t.phase());
+            ins.runOnMainSync(() -> { l.onPartialResults(results("الساعة كم")); l.onError(android.speech.SpeechRecognizer.ERROR_NO_MATCH); });
+            SystemClock.sleep(400);
+            tapScreen(ic.centerX(), ic.centerY());
+            finished(10000);
+            assertTrue(Tap.lastResult + "\n" + Tap.lastTrail, Tap.lastOk);
+            // لو خلصت كل المحركات: رسالة واضحة، مش سكوت
+            t = launchAt(ic);
+            android.speech.RecognitionListener l2 = t.listenerForTest();
+            ins.runOnMainSync(() -> { l2.onError(13); l2.onError(13); l2.onError(13); });
+            finished(8000);
+            assertFalse(Tap.lastOk);
+            assertTrue(Tap.lastResult, Tap.lastResult.contains("نافذة قوقل"));
+        } finally {
+            Tap.fakeMic = true;
+            Tap.noEngine = false;
+            Tap.enginesOverride = null;
+        }
+    }
+
+    /** عند عماد 2509 جهة اتصال: الفهم والتجهيز لازم يكونوا سريعين. */
+    @Test public void t28_fastWithThousandsOfContacts() throws Exception {
+        String[] first = {"محمد", "أحمد", "علي", "عبد الله", "خالد", "سالم", "عمر", "يوسف", "مصطفى", "طارق", "Mohamed", "Ahmed"};
+        String[] last = {"الشريف", "العبيدي", "المسماري", "الفيتوري", "البرعصي", "Alsharif", "بن علي"};
+        java.util.Random r = new java.util.Random(3);
+        for (int batch = 0; batch < 6; batch++) {
+            ArrayList<android.content.ContentProviderOperation> ops = new ArrayList<>();
+            for (int i = 0; i < 400; i++) {
+                int base = ops.size();
+                ops.add(android.content.ContentProviderOperation.newInsert(android.provider.ContactsContract.RawContacts.CONTENT_URI)
+                        .withValue(android.provider.ContactsContract.RawContacts.ACCOUNT_TYPE, null)
+                        .withValue(android.provider.ContactsContract.RawContacts.ACCOUNT_NAME, null).build());
+                ops.add(android.content.ContentProviderOperation.newInsert(android.provider.ContactsContract.Data.CONTENT_URI)
+                        .withValueBackReference(android.provider.ContactsContract.Data.RAW_CONTACT_ID, base)
+                        .withValue(android.provider.ContactsContract.Data.MIMETYPE, android.provider.ContactsContract.CommonDataKinds.StructuredName.CONTENT_ITEM_TYPE)
+                        .withValue(android.provider.ContactsContract.CommonDataKinds.StructuredName.DISPLAY_NAME,
+                                first[r.nextInt(first.length)] + " " + last[r.nextInt(last.length)] + " " + batch + i).build());
+                ops.add(android.content.ContentProviderOperation.newInsert(android.provider.ContactsContract.Data.CONTENT_URI)
+                        .withValueBackReference(android.provider.ContactsContract.Data.RAW_CONTACT_ID, base)
+                        .withValue(android.provider.ContactsContract.Data.MIMETYPE, android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_ITEM_TYPE)
+                        .withValue(android.provider.ContactsContract.CommonDataKinds.Phone.NUMBER, "09" + (10000000 + batch * 1000 + i))
+                        .withValue(android.provider.ContactsContract.CommonDataKinds.Phone.TYPE, 2).build());
+            }
+            ctx.getContentResolver().applyBatch(android.provider.ContactsContract.AUTHORITY, ops);
+        }
+        People.reset();
+        assertTrue("جهات الاتصال: " + People.all(ctx).size(), People.all(ctx).size() >= 2400);
+        People.reset();
+        long t0 = SystemClock.uptimeMillis();
+        People.index(ctx);
+        long build = SystemClock.uptimeMillis() - t0;
+        t0 = SystemClock.uptimeMillis();
+        for (int i = 0; i < 20; i++) {
+            List<Cmd> l = Cmd.parse("اتصل بعبد العظيم", People.matcher(ctx), System.currentTimeMillis());
+            assertEquals("عبد العظيم", l.get(0).who);
+            assertNotNull(People.find(ctx, l.get(0).who));
+        }
+        long per = (SystemClock.uptimeMillis() - t0) / 20;
+        assertTrue("بناء الفهرس " + build + " ملي ثانية", build < 6000);
+        assertTrue("كل أمر " + per + " ملي ثانية", per < 150);
+        // ومن الأيقونة: الأمر يتنفذ والمكالمة تطلع
+        typed("اتصل بعبد العظيم");
+        finished(20000);
+        assertTrue(Tap.lastResult + "\n" + Tap.lastTrail, Tap.lastOk);
+        assertTrue("المكالمة ما طلعتش", waitFor(DeviceTest::inCall, 10000));
+        sh("input keyevent KEYCODE_ENDCALL");
+        waitFor(() -> !inCall(), 8000);
+    }
+
     static Setup findSetup() {
         AtomicReference<Setup> s = new AtomicReference<>();
         ins.runOnMainSync(() -> {

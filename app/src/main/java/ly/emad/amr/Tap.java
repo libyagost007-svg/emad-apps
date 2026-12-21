@@ -52,13 +52,16 @@ public class Tap extends Activity {
     private TextView bubble;
     private SpeechRecognizer sr;
     private final StringBuilder heard = new StringBuilder();
-    private int langIdx, quietErrors, errorCount;
+    private int langIdx, quietErrors, errorCount, engineIdx, clientErrors;
+    private List<String> engines = new ArrayList<>();
+    private boolean anyPartial;
     private float maxRms = -10f;
     private String lastPartialLogged = "";
     /** أحسن كلام جزئي في الجملة الحالية: بعض المحركات تطلع الكلام وانت تحكي وترجع النتيجة النهائية فاضية. */
     private String bestPartial = "";
     /** للاختبار: ما نشغلوش محرك حقيقي، والاختبار يبعت أحداث المحرك بنفسه. */
     static volatile boolean noEngine;
+    static volatile List<String> enginesOverride;
     private boolean micTest;
     static final String EXTRA_MICTEST = "mictest";
     private String partial = "";
@@ -115,6 +118,13 @@ public class Tap extends Activity {
         heard.setLength(0); partial = ""; queue.clear(); qi = 0; results.clear(); anyFail = false;
         once = false; onceCb = null; job = null; confirmTries = 0; googleOpen = false;
         langIdx = 0; quietErrors = 0; errorCount = 0; maxRms = -10f; lastPartialLogged = ""; bestPartial = "";
+        engineIdx = 0; clientErrors = 0; anyPartial = false;
+        engines = enginesOverride != null ? new ArrayList<>(enginesOverride) : Ears.chain(this);
+        tr("المحركات: " + engines.size());
+        if (sr != null) { try { sr.destroy(); } catch (RuntimeException ignored) { } sr = null; }
+        // نحمّلوا جهات الاتصال ونبنيوا الفهرس وانت تتكلم، مش بعد الضغطة الثانية
+        final android.content.Context app = getApplicationContext();
+        new Thread(() -> { try { People.index(app); } catch (RuntimeException ignored) { } }, "contacts").start();
         micTest = in.getBooleanExtra(EXTRA_MICTEST, false);
         phase = Phase.LISTEN;
         place(in.getSourceBounds());
@@ -140,10 +150,12 @@ public class Tap extends Activity {
     /** للاختبار: نافذة كلام بديلة. */
     static volatile android.content.ComponentName googleOverride;
     private boolean googleOpen;
+    private long googleAt;
 
     private void googleDialog() {
         phase = Phase.LISTEN;
         googleOpen = true;
+        googleAt = SystemClock.uptimeMillis();
         lastVoice = SystemClock.uptimeMillis();
         orb.setState(Orb.State.LISTEN);
         tr("نافذة قوقل للكلام");
@@ -153,7 +165,12 @@ public class Tap extends Activity {
                 .putExtra(RecognizerIntent.EXTRA_PROMPT, "قول أمرك…");
         if (googleOverride != null) i.setComponent(googleOverride);
         try { startActivityForResult(i, 77); }
-        catch (RuntimeException e) { end(false, "نافذة قوقل للكلام مش موجودة في الجهاز"); }
+        catch (RuntimeException e) {
+            // ما فيش نافذة قوقل في الجهاز: نكملوا بالطريقة الصامتة بدون ما نوقفوك
+            googleOpen = false;
+            tr("نافذة قوقل مش موجودة — نسمع بالطريقة الصامتة");
+            startListening();
+        }
     }
 
     @Override protected void onActivityResult(int req, int res, Intent data) {
@@ -163,7 +180,16 @@ public class Tap extends Activity {
         java.util.ArrayList<String> l = data == null ? null : data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
         String said = l != null && !l.isEmpty() ? l.get(0) : null;
         tr("قوقل سمع: " + (said == null ? "ما فيش" : "«" + said + "»") + " (نتيجة " + res + ")");
-        if (said == null || said.trim().isEmpty()) { cancel("ما سمعتش حاجة"); return; }
+        if (said == null || said.trim().isEmpty()) {
+            if (SystemClock.uptimeMillis() - googleAt < 1500 && googleOverride == null) {
+                // النافذة قفلت فوراً (عطل فيها): نكملوا بالطريقة الصامتة
+                tr("نافذة قوقل قفلت فوراً — نسمع بالطريقة الصامتة");
+                startListening();
+                return;
+            }
+            cancel("ما سمعتش حاجة");
+            return;
+        }
         heard.setLength(0); heard.append(said);
         phase = Phase.RUN;
         orb.setState(Orb.State.RUN);
@@ -460,12 +486,19 @@ public class Tap extends Activity {
         if (noEngine) return;
         if (!SpeechRecognizer.isRecognitionAvailable(this)) { end(false, "ما فيش خدمة تعرّف على الكلام في الجهاز"); return; }
         if (sr == null) {
-            boolean offline = Prefs.on(this, Prefs.OFFLINE) && Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(this);
-            android.content.ComponentName eng = offline ? null : Ears.pick(this);
-            sr = offline ? SpeechRecognizer.createOnDeviceSpeechRecognizer(this)
-                    : eng != null ? SpeechRecognizer.createSpeechRecognizer(this, eng) : SpeechRecognizer.createSpeechRecognizer(this);
+            String key = engines.isEmpty() ? "system" : engines.get(Math.min(engineIdx, engines.size() - 1));
+            try {
+                if ("ondevice".equals(key)) sr = SpeechRecognizer.createOnDeviceSpeechRecognizer(this);
+                else if ("system".equals(key)) sr = SpeechRecognizer.createSpeechRecognizer(this);
+                else sr = SpeechRecognizer.createSpeechRecognizer(this, android.content.ComponentName.unflattenFromString(key));
+            } catch (RuntimeException e) {
+                tr("ما قدرتش نشغل المحرك " + Ears.keyName(this, key));
+                if (!nextEngine("ما اشتغلش")) return;
+                listen();
+                return;
+            }
             sr.setRecognitionListener(listener);
-            tr("محرك التعرّف: " + (offline ? "على الجهاز" : Ears.name(this, eng)) + (eng == null && !offline ? " " + Ears.systemDefault(this) : ""));
+            tr("محرك التعرّف: " + Ears.keyName(this, key) + " (" + (engineIdx + 1) + " من " + engines.size() + ")");
         }
         Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
                 .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
@@ -476,7 +509,8 @@ public class Tap extends Activity {
                 .putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, getPackageName())
                 .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 2500)
                 .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 2000);
-        if (Prefs.on(this, Prefs.OFFLINE)) i.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true);
+        if (Prefs.on(this, Prefs.OFFLINE) && engines.size() > 0 && "ondevice".equals(engines.get(Math.min(engineIdx, engines.size() - 1))))
+            i.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true);
         try { sr.startListening(i); } catch (RuntimeException e) { h.postDelayed(this::listen, 400); }
     }
 
@@ -523,20 +557,30 @@ public class Tap extends Activity {
                     tr("نجرب لغة " + Ears.langs(Tap.this)[langIdx]);
                 }
             }
-            if (error == SpeechRecognizer.ERROR_CLIENT || error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY && errorCount > 6) {
-                // المحرك علق: نبنيوه من جديد
+            if (error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) { end(false, "ناقص إذن الميكروفون"); return; }
+            String switchWhy = null;
+            if (error == 12 || error == 13) {
+                switchWhy = "اللغة مش متوفرة فيه";
+                if (Build.VERSION.SDK_INT >= 33 && sr != null) {
+                    // نطلبوا تنزيل حزمة العربي للمرة الجاية
+                    try { sr.triggerModelDownload(new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE, Prefs.lang(Tap.this))); } catch (RuntimeException ignored) { }
+                }
+            } else if (error == 11) switchWhy = "انقطع";
+            else if (error == SpeechRecognizer.ERROR_CLIENT && ++clientErrors >= 3) switchWhy = "علق";
+            else if (error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY && errorCount > 8) switchWhy = "مشغول";
+            else if ((error == SpeechRecognizer.ERROR_NETWORK || error == SpeechRecognizer.ERROR_NETWORK_TIMEOUT || error == SpeechRecognizer.ERROR_SERVER)
+                    && heard.length() == 0) switchWhy = "يحتاج نت";
+            else if (error == SpeechRecognizer.ERROR_AUDIO && errorCount >= 3) switchWhy = "الميكروفون ما اشتغلش معاه";
+            else if ((error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT)
+                    && quietErrors >= 6 && maxRms > 6f && !anyPartial && heard.length() == 0) switchWhy = "يسمع صوت وما يطلّع كلام";
+            if (switchWhy != null) {
+                if (!nextEngine(switchWhy)) return;
+                h.postDelayed(Tap.this::listen, 120);
+                return;
+            }
+            if (error == SpeechRecognizer.ERROR_CLIENT) {
                 try { sr.destroy(); } catch (RuntimeException ignored) { }
                 sr = null;
-            }
-            if (error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) { end(false, "ناقص إذن الميكروفون"); return; }
-            if ((error == SpeechRecognizer.ERROR_NETWORK || error == SpeechRecognizer.ERROR_NETWORK_TIMEOUT || error == SpeechRecognizer.ERROR_SERVER)
-                    && heard.length() == 0 && !once) {
-                end(false, "التعرّف على الكلام يحتاج نت، أو نزّل حزمة العربي للتعرّف بدون نت من إعدادات الجهاز");
-                return;
-            }
-            if (Build.VERSION.SDK_INT >= 31 && (error == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED || error == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE)) {
-                end(false, "لغة التعرّف «" + Prefs.lang(Tap.this) + "» مش متوفرة. غيّرها من الإعدادات");
-                return;
             }
             h.postDelayed(Tap.this::listen, error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY ? 350 : 80);
         }
@@ -568,6 +612,7 @@ public class Tap extends Activity {
             List<String> l = r.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
             String p = l != null && !l.isEmpty() && l.get(0) != null ? l.get(0).trim() : "";
             if (p.isEmpty()) return; // جزء فاضي ما يمسحش اللي قبله
+            anyPartial = true;
             partial = p;
             bestPartial = p;
             if (partial.length() >= lastPartialLogged.length() + 6 || (lastPartialLogged.isEmpty() && !partial.isEmpty())) {
@@ -583,6 +628,21 @@ public class Tap extends Activity {
         @Override public void onEvent(int t, Bundle p) { }
     };
 
+    /** ننتقلوا للمحرك اللي بعده. false لو خلصوا كلهم (وينتهي الأمر برسالة واضحة). */
+    private boolean nextEngine(String why) {
+        String cur = engines.isEmpty() ? "system" : engines.get(Math.min(engineIdx, engines.size() - 1));
+        if (sr != null) { try { sr.destroy(); } catch (RuntimeException ignored) { } sr = null; }
+        if (engineIdx + 1 >= engines.size()) {
+            tr("المحرك " + Ears.keyName(this, cur) + ": " + why + " — وما فيش محرك ثاني");
+            if (heard.length() == 0) end(false, "محركات التعرّف في الجهاز ما قدرتش تفهم الكلام (" + why + "). جرّب «نافذة قوقل» من الإعدادات");
+            return false;
+        }
+        engineIdx++;
+        langIdx = 0; quietErrors = 0; errorCount = 0; clientErrors = 0;
+        tr("المحرك " + Ears.keyName(this, cur) + ": " + why + " — نبدّل لـ " + Ears.keyName(this, engines.get(engineIdx)));
+        return true;
+    }
+
     static String errName(int e) {
         switch (e) {
             case SpeechRecognizer.ERROR_NO_MATCH: return "ما تطابقش";
@@ -596,6 +656,7 @@ public class Tap extends Activity {
             case SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS: return "إذن";
             case 12: return "اللغة مش مدعومة";
             case 13: return "اللغة مش متوفرة";
+            case 11: return "انقطع المحرك";
             default: return String.valueOf(e);
         }
     }

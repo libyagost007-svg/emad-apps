@@ -462,7 +462,9 @@ public class Setup extends Activity {
         for (android.content.ComponentName cn : eng) { names.add(Ears.name(this, cn)); keys.add(cn.flattenToString()); }
         int sel = Math.max(0, keys.indexOf(Prefs.of(this).getString("engine", "")));
         c.addView(chips(names.toArray(new String[0]), sel, i -> Prefs.of(this).edit().putString("engine", keys.get(i)).apply()));
-        c.addView(Ui.text(this, "المستعمل توّا: " + Ears.name(this, Ears.pick(this)) + " · المحركات في الجهاز: " + eng.size(), 12, Ui.reg, Ui.DIM),
+        StringBuilder ch = new StringBuilder();
+        for (String k : Ears.chain(this)) ch.append(ch.length() > 0 ? " ← " : "").append(Ears.keyName(this, k));
+        c.addView(Ui.text(this, "الترتيب (لو واحد ما فهمش ينتقل للي بعده بروحه): " + ch, 12, Ui.reg, Ui.DIM),
                 Ui.margins(this, -2, -2, 0, 6, 0, 0));
         c.addView(sub("لغة التعرّف"));
         String[] langs = {"ar-LY", "ar-EG", "ar-SA", "ar"};
@@ -555,6 +557,9 @@ public class Setup extends Activity {
                 .append(" · أندرويد ").append(Build.VERSION.RELEASE).append('\n');
         b.append("إمكانية الوصول: ").append(Prefs.accessibilityOn(c) ? "مفعّلة" : "مطفية").append(Acc.me != null ? " (متصلة)" : " (مش متصلة)")
                 .append(" · قارئ الإشعارات: ").append(Prefs.listenerOn(c) ? "مفعّل" : "مطفي").append('\n');
+        StringBuilder chain = new StringBuilder();
+        for (String k : Ears.chain(c)) chain.append(chain.length() > 0 ? " ← " : "").append(Ears.keyName(c, k));
+        b.append("المحركات بالترتيب: ").append(chain).append('\n');
         b.append("المحرك: ").append(Ears.name(c, Ears.pick(c))).append(" · افتراضي الجهاز: ").append(Ears.systemDefault(c))
                 .append(" · المحركات: ").append(Ears.engines(c).size()).append(" · الطريقة: ").append(Prefs.of(c).getString("listenMode", "silent")).append('\n');
         b.append("التعرّف على الكلام: ").append(android.speech.SpeechRecognizer.isRecognitionAvailable(c) ? "موجود" : "مش موجود")

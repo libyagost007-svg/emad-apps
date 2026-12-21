@@ -30,7 +30,18 @@ final class People {
 
     static boolean can(Context c, String perm) { return c.checkSelfPermission(perm) == PackageManager.PERMISSION_GRANTED; }
 
-    static synchronized void reset() { cache = null; }
+    static synchronized void reset() { cache = null; index = null; }
+
+    private static NameIndex index;
+    private static long indexAt;
+
+    /** فهرس الأسماء (جهات الاتصال + الألقاب)، يتبني مرة وحدة كل دقيقة. */
+    static synchronized NameIndex index(Context c) {
+        if (index != null && System.currentTimeMillis() - indexAt < 60_000) return index;
+        index = new NameIndex(names(c));
+        indexAt = System.currentTimeMillis();
+        return index;
+    }
 
     static synchronized List<Person> all(Context c) {
         if (cache != null && System.currentTimeMillis() - cacheAt < 60_000) return cache;
@@ -61,8 +72,8 @@ final class People {
     }
 
     static Cmd.Names matcher(Context c) {
-        List<String> names = names(c);
-        return (norm, from) -> Match.words(norm, from, names);
+        NameIndex ix = index(c);
+        return ix::words;
     }
 
     /** أحسن جهة اتصال للاسم المنطوق (مع الألقاب). */
@@ -78,8 +89,11 @@ final class People {
             return new Person(spoken, digits, 0);
         Map<String, String> nicks = Prefs.nicknames(c);
         String target = nicks.containsKey(Cmd.norm(spoken)) ? nicks.get(Cmd.norm(spoken)) : spoken;
+        List<Person> people = all(c);
+        java.util.Set<String> cand = new java.util.HashSet<>(index(c).candidates(target));
         Person best = null; int bestScore = 0;
-        for (Person p : all(c)) {
+        for (Person p : people) {
+            if (people.size() > 800 && !cand.contains(p.name)) continue;
             int s = Match.score(target, p.name);
             if (s > bestScore) { best = p; bestScore = s; }
         }
@@ -124,6 +138,7 @@ final class People {
         if (want == null) {
             if (def != -1) for (SubscriptionInfo s : l) if (s.getSubscriptionId() == def) return def;
             for (SubscriptionInfo s : l) if (isRoaming(s)) return s.getSubscriptionId();
+            for (SubscriptionInfo s : l) if (isNetworkRoaming(c, s)) return s.getSubscriptionId();
             return SubscriptionManager.getDefaultSmsSubscriptionId() != SubscriptionManager.INVALID_SUBSCRIPTION_ID
                     ? SubscriptionManager.getDefaultSmsSubscriptionId() : l.get(0).getSubscriptionId();
         }
@@ -151,29 +166,28 @@ final class People {
         return n.contains("تجوال") || n.contains("roam") || n.contains("رومنج");
     }
 
+    /** الخط اللي فعلاً في تجوال توّا (لو الاسم ما فيهش «تجوال»). */
+    static boolean isNetworkRoaming(Context c, SubscriptionInfo s) {
+        try { return c.getSystemService(SubscriptionManager.class).isNetworkRoaming(s.getSubscriptionId()); }
+        catch (RuntimeException e) { return false; }
+    }
+
     static SmsManager sms(Context c, int sub) {
         SmsManager base = c.getSystemService(SmsManager.class);
         try { return sub > 0 ? base.createForSubscriptionId(sub) : base; } catch (RuntimeException e) { return base; }
     }
 
+    /** حساب الاتصال للخط: الربط الرسمي (أندرويد 11+) بدل التخمين بالترتيب. */
     static PhoneAccountHandle account(Context c, int sub) {
+        if (sub <= 0) return null;
         try {
             TelecomManager tm = c.getSystemService(TelecomManager.class);
-            SubscriptionManager sm = c.getSystemService(SubscriptionManager.class);
+            android.telephony.TelephonyManager tel = c.getSystemService(android.telephony.TelephonyManager.class);
             for (PhoneAccountHandle h : tm.getCallCapablePhoneAccounts()) {
-                // على أغلب الأجهزة معرّف الحساب = رقم الخط أو الـ ICCID
-                for (SubscriptionInfo s : lines(c)) {
-                    if (s.getSubscriptionId() != sub) continue;
-                    String id = h.getId();
-                    if (id.equals(String.valueOf(sub)) || (s.getIccId() != null && !s.getIccId().isEmpty() && id.startsWith(s.getIccId()))) return h;
-                }
-            }
-            if (sm != null && tm.getCallCapablePhoneAccounts().size() > 0) {
-                List<SubscriptionInfo> l = lines(c);
-                for (int i = 0; i < l.size(); i++) if (l.get(i).getSubscriptionId() == sub && i < tm.getCallCapablePhoneAccounts().size())
-                    return tm.getCallCapablePhoneAccounts().get(i);
+                try { if (tel.getSubscriptionId(h) == sub) return h; } catch (RuntimeException ignored) { }
             }
         } catch (SecurityException | NullPointerException ignored) { }
         return null;
     }
+
 }

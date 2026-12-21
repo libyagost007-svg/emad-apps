@@ -272,7 +272,14 @@ final class Runner {
                         + "&text=" + enc(j.text))).setPackage(pkg);
         if (waIntentOverride != null) i.putExtra("text", j.text);
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        try { a.startActivity(i); } catch (RuntimeException e) { done.done(false, "ما قدرتش نفتح واتساب"); return; }
+        try { a.startActivity(i); }
+        catch (RuntimeException e) {
+            // بعض النسخ ما تفتحش الرابط: نجربوا رابط واتساب المباشر
+            try {
+                a.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("whatsapp://send?phone=" + People.intl(j.person.number) + "&text=" + enc(j.text)))
+                        .setPackage(pkg).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            } catch (RuntimeException e2) { done.done(false, "ما قدرتش نفتح واتساب"); return; }
+        }
         if (Acc.me == null) { done.done(false, "المحادثة انفتحت والنص مكتوب — فعّل خدمة «أمر» في إمكانية الوصول باش يضغط إرسال بروحه"); return; }
         Acc.me.showPill("نكتب لـ" + j.person.name + "…");
         Acc.me.pressSend(pkg, 12_000, (ok, why) -> {

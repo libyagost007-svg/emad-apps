@@ -54,6 +54,34 @@ final class Ears {
         return null;
     }
 
+    /**
+     * سلسلة المحركات بالترتيب. لو واحد فشل (لغة مش مدعومة، علق، أو يسمع صوت وما يطلّع كلام)
+     * ننتقلوا للي بعده في نفس الضغطة بدون ما توقف. «ondevice» = التعرّف على الجهاز، «system» = افتراضي الجهاز.
+     */
+    static List<String> chain(Context c) {
+        List<String> out = new ArrayList<>();
+        List<ComponentName> all = engines(c);
+        if (Prefs.on(c, Prefs.OFFLINE) && android.os.Build.VERSION.SDK_INT >= 31) {
+            try { if (android.speech.SpeechRecognizer.isOnDeviceRecognitionAvailable(c)) out.add("ondevice"); } catch (RuntimeException ignored) { }
+        }
+        String chosen = Prefs.of(c).getString("engine", "");
+        if (chosen.equals("system")) out.add("system");
+        else if (!chosen.isEmpty()) for (ComponentName cn : all) if (cn.flattenToString().equals(chosen)) out.add(chosen);
+        for (ComponentName cn : all) if (cn.getPackageName().equals(GOOGLE) && !out.contains(cn.flattenToString())) out.add(cn.flattenToString());
+        for (ComponentName cn : all) if (cn.getPackageName().equals("com.google.android.tts") && !out.contains(cn.flattenToString())) out.add(cn.flattenToString());
+        ComponentName def = systemDefault(c);
+        if (def != null && !out.contains(def.flattenToString())) out.add(def.flattenToString());
+        for (ComponentName cn : all) if (!out.contains(cn.flattenToString())) out.add(cn.flattenToString());
+        if (out.isEmpty() || (!out.contains("system") && def == null)) out.add("system");
+        return out;
+    }
+
+    static String keyName(Context c, String key) {
+        if ("ondevice".equals(key)) return "على الجهاز (بدون نت)";
+        if ("system".equals(key)) return "افتراضي الجهاز";
+        return name(c, ComponentName.unflattenFromString(key));
+    }
+
     /** اللغات اللي نجربوها بالترتيب لو المحرك ما فهمش. */
     static String[] langs(Context c) {
         String first = Prefs.lang(c);
