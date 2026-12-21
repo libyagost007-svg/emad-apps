@@ -32,6 +32,7 @@ final class Ears {
             CharSequence l = c.getPackageManager().getApplicationLabel(c.getPackageManager().getApplicationInfo(cn.getPackageName(), 0));
             String n = l.toString();
             if (cn.getPackageName().equals(GOOGLE)) n = "قوقل";
+            else if (cn.getPackageName().equals("com.google.android.tts")) n = "خدمات قوقل للكلام";
             else if (cn.getPackageName().startsWith("com.samsung")) n = "سامسونج (" + n + ")";
             return n;
         } catch (Exception e) { return cn.getPackageName(); }
@@ -49,6 +50,7 @@ final class Ears {
         if (chosen.equals("system")) return null;
         if (!chosen.isEmpty()) for (ComponentName cn : all) if (cn.flattenToString().equals(chosen)) return cn;
         for (ComponentName cn : all) if (cn.getPackageName().equals(GOOGLE)) return cn;
+        for (ComponentName cn : all) if (cn.getPackageName().equals("com.google.android.tts")) return cn;
         return null;
     }
 

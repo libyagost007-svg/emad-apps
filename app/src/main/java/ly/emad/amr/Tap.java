@@ -55,6 +55,10 @@ public class Tap extends Activity {
     private int langIdx, quietErrors, errorCount;
     private float maxRms = -10f;
     private String lastPartialLogged = "";
+    /** أحسن كلام جزئي في الجملة الحالية: بعض المحركات تطلع الكلام وانت تحكي وترجع النتيجة النهائية فاضية. */
+    private String bestPartial = "";
+    /** للاختبار: ما نشغلوش محرك حقيقي، والاختبار يبعت أحداث المحرك بنفسه. */
+    static volatile boolean noEngine;
     private boolean micTest;
     static final String EXTRA_MICTEST = "mictest";
     private String partial = "";
@@ -110,7 +114,7 @@ public class Tap extends Activity {
                 + " · إمكانية الوصول: " + (Acc.me != null ? "شغالة" : "مطفية"));
         heard.setLength(0); partial = ""; queue.clear(); qi = 0; results.clear(); anyFail = false;
         once = false; onceCb = null; job = null; confirmTries = 0;
-        langIdx = 0; quietErrors = 0; errorCount = 0; maxRms = -10f; lastPartialLogged = "";
+        langIdx = 0; quietErrors = 0; errorCount = 0; maxRms = -10f; lastPartialLogged = ""; bestPartial = "";
         micTest = in.getBooleanExtra(EXTRA_MICTEST, false);
         phase = Phase.LISTEN;
         place(in.getSourceBounds());
@@ -251,7 +255,7 @@ public class Tap extends Activity {
 
     /** وقت فتح الاختصار، الشاشة الرئيسية ممكن تكون لسه في حركة الانتقال: نعاودوا ندوروا على الأيقونة شوية. */
     private void retryFind(int attempt) {
-        if (!fallback || attempt > 8) return;
+        if (!fallback || attempt > 8 || micTest) return;
         h.postDelayed(() -> {
             if (isFinishing() || !fallback || (phase != Phase.LISTEN && phase != Phase.ASK && phase != Phase.CONFIRM)) return;
             Rect screen = getWindowManager().getCurrentWindowMetrics().getBounds();
@@ -368,7 +372,7 @@ public class Tap extends Activity {
         h.removeCallbacks(outsideCancel);
         switch (phase) {
             case LISTEN: {
-                String said = (heard + " " + partial).trim();
+                String said = (heard + " " + (partial.isEmpty() ? bestPartial : partial)).trim();
                 stopMic();
                 tr("أعلى مستوى صوت: " + Math.round(maxRms));
                 if (micTest) { end(!said.isEmpty(), said.isEmpty() ? "ما سمعتش حاجة (أعلى صوت " + Math.round(maxRms) + ")" : "سمعت: «" + said + "»"); return; }
@@ -386,7 +390,7 @@ public class Tap extends Activity {
                 return;
             }
             case ASK: {
-                String said = (partial).trim();
+                String said = (partial.isEmpty() ? bestPartial : partial).trim();
                 if (!said.isEmpty() && onceCb != null) { OnceAnswer cb = onceCb; onceCb = null; stopMic(); cb.heard(said); }
                 return;
             }
@@ -443,6 +447,7 @@ public class Tap extends Activity {
             }, 250);
             return;
         }
+        if (noEngine) return;
         if (!SpeechRecognizer.isRecognitionAvailable(this)) { end(false, "ما فيش خدمة تعرّف على الكلام في الجهاز"); return; }
         if (sr == null) {
             boolean offline = Prefs.on(this, Prefs.OFFLINE) && Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(this);
@@ -485,6 +490,18 @@ public class Tap extends Activity {
         @Override public void onError(int error) {
             if (isFinishing() || phase == Phase.RUN || phase == Phase.END) return;
             errorCount++;
+            if ((error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) && !bestPartial.isEmpty()) {
+                // المحرك طلّع كلام وانت تحكي وبعدين قال «ما تطابقش»: نعتمد الكلام اللي طلّعه
+                String got = bestPartial;
+                bestPartial = ""; partial = "";
+                tr("المحرك قال «" + errName(error) + "» بعد ما طلّع كلام — نعتمد: «" + got + "»");
+                if (once) { if (onceCb != null) { OnceAnswer cb = onceCb; onceCb = null; cb.heard(got); } return; }
+                heard.append(heard.length() > 0 ? " " : "").append(got);
+                lastVoice = SystemClock.uptimeMillis();
+                show(heard.toString());
+                if (phase == Phase.LISTEN) h.postDelayed(Tap.this::listen, 60);
+                return;
+            }
             if (error != SpeechRecognizer.ERROR_NO_MATCH && error != SpeechRecognizer.ERROR_SPEECH_TIMEOUT) tr("خطأ التعرّف " + error + " (" + errName(error) + ")");
             else {
                 quietErrors++;
@@ -516,8 +533,13 @@ public class Tap extends Activity {
 
         @Override public void onResults(Bundle r) {
             List<String> l = r.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
-            String s = l != null && !l.isEmpty() ? l.get(0).trim() : "";
+            String s = l != null && !l.isEmpty() && l.get(0) != null ? l.get(0).trim() : "";
+            if (s.isEmpty() && !bestPartial.isEmpty()) {
+                tr("النتيجة النهائية فاضية — نعتمد آخر كلام سمعته: «" + bestPartial + "»");
+                s = bestPartial;
+            }
             partial = "";
+            bestPartial = "";
             if (!s.isEmpty()) tr("سمعت: «" + s + "»");
             if (once) {
                 if (!s.isEmpty() && onceCb != null) { OnceAnswer cb = onceCb; onceCb = null; cb.heard(s); return; }
@@ -534,7 +556,10 @@ public class Tap extends Activity {
 
         @Override public void onPartialResults(Bundle r) {
             List<String> l = r.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
-            partial = l != null && !l.isEmpty() ? l.get(0).trim() : "";
+            String p = l != null && !l.isEmpty() && l.get(0) != null ? l.get(0).trim() : "";
+            if (p.isEmpty()) return; // جزء فاضي ما يمسحش اللي قبله
+            partial = p;
+            bestPartial = p;
             if (partial.length() >= lastPartialLogged.length() + 6 || (lastPartialLogged.isEmpty() && !partial.isEmpty())) {
                 lastPartialLogged = partial;
                 tr("جزء: «" + partial + "»");
@@ -741,4 +766,6 @@ public class Tap extends Activity {
     Phase phase() { return phase; }
 
     Orb orb() { return orb; }
+
+    RecognitionListener listenerForTest() { return listener; }
 }

@@ -668,6 +668,65 @@ public class DeviceTest {
         ins.runOnMainSync(st::finish);
     }
 
+    static Bundle results(String... t) {
+        Bundle b = new Bundle();
+        b.putStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION, new ArrayList<>(java.util.Arrays.asList(t)));
+        return b;
+    }
+
+    /** نفس اللي صار في جوال عماد (تقرير 1.5): المحرك يطلّع الكلام جزئي، وبعدين نتيجة نهائية فاضية أو «ما تطابقش». */
+    @Test public void t25_engineGivesPartialsThenEmptyOrNoMatch() {
+        Tap.fakeMic = false;
+        Tap.noEngine = true;
+        try {
+            Rect ic = icon(0.4f, 0.6f);
+            // 1) جزئي ثم «ما تطابقش» (السطر 47 في التقرير)
+            Tap t = launchAt(ic);
+            android.speech.RecognitionListener l = t.listenerForTest();
+            ins.runOnMainSync(() -> {
+                l.onReadyForSpeech(new Bundle());
+                l.onPartialResults(results("اتصل"));
+                l.onPartialResults(results("الساعة كم"));
+                l.onPartialResults(results(""));
+                l.onError(android.speech.SpeechRecognizer.ERROR_NO_MATCH);
+            });
+            SystemClock.sleep(400);
+            tapScreen(ic.centerX(), ic.centerY());
+            finished(10000);
+            assertTrue(Tap.lastResult + "\n" + Tap.lastTrail, Tap.lastOk);
+            assertTrue(Tap.lastResult, Tap.lastResult.startsWith("الساعة"));
+            // 2) جزئي ثم نتيجة نهائية فاضية
+            t = launchAt(ic);
+            android.speech.RecognitionListener l2 = t.listenerForTest();
+            ins.runOnMainSync(() -> {
+                l2.onPartialResults(results("الساعة كم"));
+                l2.onResults(results(""));
+            });
+            SystemClock.sleep(400);
+            tapScreen(ic.centerX(), ic.centerY());
+            finished(10000);
+            assertTrue(Tap.lastResult + "\n" + Tap.lastTrail, Tap.lastOk);
+            // 3) الضغطة وهو لسه في الجزئي (قبل أي نتيجة)
+            t = launchAt(ic);
+            android.speech.RecognitionListener l3 = t.listenerForTest();
+            ins.runOnMainSync(() -> { l3.onPartialResults(results("الساعة كم")); l3.onPartialResults(results("")); });
+            SystemClock.sleep(400);
+            tapScreen(ic.centerX(), ic.centerY());
+            finished(10000);
+            assertTrue(Tap.lastResult + "\n" + Tap.lastTrail, Tap.lastOk);
+            // 4) تجربة الميكروفون بنفس السلوك
+            ctx.startActivity(new Intent(ctx, Tap.class).putExtra(Tap.EXTRA_MICTEST, true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            assertTrue(waitFor(() -> Tap.live != null && Tap.live.placedBy != null, 8000));
+            android.speech.RecognitionListener l4 = Tap.live.listenerForTest();
+            ins.runOnMainSync(() -> { l4.onPartialResults(results("اتصل بعبد العظيم")); l4.onError(android.speech.SpeechRecognizer.ERROR_NO_MATCH); });
+            finished(15000);
+            assertEquals("سمعت: «اتصل بعبد العظيم»", Tap.lastResult);
+        } finally {
+            Tap.fakeMic = true;
+            Tap.noEngine = false;
+        }
+    }
+
     static Setup findSetup() {
         AtomicReference<Setup> s = new AtomicReference<>();
         ins.runOnMainSync(() -> {
