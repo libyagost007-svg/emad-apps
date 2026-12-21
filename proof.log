@@ -1,0 +1,87 @@
+== Android 15 (API 35) ==
+Performing Streamed Install
+Success
+PASS: install on Android 15
+PASS: caller-ID role held
+android.permission.READ_CALL_LOG: granted=false, flags=[ RESTRICTION_INSTALLER_EXEMPT|RESTRICTION_SYSTEM_EXEMPT]
+android.permission.ANSWER_PHONE_CALLS: granted=true
+OK
+PASS: unlocked: رسائلي button over the incoming call
+<stdin>:3: DeprecationWarning: Parsing dates involving a day of month without a year specified is ambiguous
+and fails to parse leap day. The default behavior will change in Python 3.15
+to either always raise an exception or to use a different default year (TBD).
+To avoid trouble, add a specific year to the input & format.
+See https://github.com/python/cpython/issues/70647.
+unlocked: call ringing at 18:32:19.131, screened 18:32:19.107, button shown at 18:32:19.149 -> 0.02 s
+found
+found
+PASS: unlocked: reply sheet opens
+PASS: unlocked: button hides under the sheet
+tapped سأعاود الاتصال بك. (160, 282)
+PASS: unlocked: call rejected by رسائلي
+PASS: unlocked: button gone right after the reply
+Row: 0 address=0911222333, body=سأعاود الاتصال بك., type=2, status=0
+PASS: unlocked: reply sent from رسائلي
+PASS: unlocked: delivery report came back
+PASS: unlocked: «تم التسليم» notification
+Row: 0 number=0911222333, type=5
+12-21 18:32:19.111  1960  1960 I Rasaili : call ringing number=true sub=-1 on=true ready=true handled=false
+12-21 18:32:19.149  1960  1960 I Rasaili : call reply button shown
+12-21 18:32:22.343  1960  1960 I Rasaili : call reply button hidden
+12-21 18:32:23.391  1960  1960 I Rasaili : call state RINGING number=false sub=-1
+12-21 18:32:23.412  1960  1960 I Rasaili : call ringing number=true sub=-1 on=true ready=true handled=false
+12-21 18:32:23.471  1960  1960 I Rasaili : call state RINGING number=true sub=-1
+12-21 18:32:23.488  1960  1960 I Rasaili : call ringing number=true sub=-1 on=true ready=true handled=false
+12-21 18:32:36.001  1960  1960 I Rasaili : call reject endCall=true
+12-21 18:32:37.738  1960  1960 I Rasaili : call state IDLE number=false sub=-1
+12-21 18:32:37.848  1960  1960 I Rasaili : call state IDLE number=true sub=-1
+12-21 18:32:38.333  1960  1960 I Rasaili : call no longer ringing
+12-21 18:32:38.342  1960  2031 I Rasaili : call reply sent id=1 sub=1 rejected=true
+OK
+PASS: cancel: button over the call
+found
+tapped إلغاء (160, 574)
+PASS: cancel: button comes back after closing the sheet
+OK
+PASS: cancel: button gone when the caller hangs up
+PASS: cancel: call ended by the caller, nothing sent
+12-21 18:32:51.692  1960  1960 I Rasaili : call state RINGING number=true sub=-1
+12-21 18:32:51.705  1960  1960 I Rasaili : call ringing number=true sub=-1 on=true ready=true handled=false
+12-21 18:32:51.768  1960  1960 I Rasaili : call reply button hidden
+12-21 18:33:00.242  1960  1960 I Rasaili : call reply button shown
+12-21 18:33:02.538  1960  1960 I Rasaili : call state IDLE number=false sub=-1
+12-21 18:33:02.804  1960  1960 I Rasaili : call reply button hidden
+12-21 18:33:02.815  1960  1960 I Rasaili : call state IDLE number=true sub=-1
+12-21 18:33:03.233  1960  1960 I Rasaili : call no longer ringing
+OK
+    mKeyguardOccluded=true mKeyguardOccludedChanged=false mPendingKeyguardOccluded=true
+    isKeyguardShowing=true
+PASS: locked: رسائلي button over the lock-screen call
+<stdin>:3: DeprecationWarning: Parsing dates involving a day of month without a year specified is ambiguous
+and fails to parse leap day. The default behavior will change in Python 3.15
+to either always raise an exception or to use a different default year (TBD).
+To avoid trouble, add a specific year to the input & format.
+See https://github.com/python/cpython/issues/70647.
+locked: call ringing at 18:33:09.726, screened 18:33:09.707, button shown at 18:33:09.739 -> 0.01 s
+found
+found
+PASS: locked: reply sheet opens without unlocking
+tapped في الطريق. (160, 447)
+PASS: locked: call rejected by رسائلي
+PASS: locked: button gone after the reply
+Row: 0 address=0911222444, body=في الطريق., type=2, status=0
+PASS: locked: reply sent from رسائلي
+PASS: locked: delivery report came back
+PASS: locked: «تم التسليم» notification
+Row: 2 number=0911222444, type=5
+12-21 18:33:10.558  1960  1960 I Rasaili : call state RINGING number=false sub=-1
+12-21 18:33:10.578  1960  1960 I Rasaili : call ringing number=true sub=-1 on=true ready=true handled=false
+12-21 18:33:10.582  1960  1960 I Rasaili : call state RINGING number=true sub=-1
+12-21 18:33:10.607  1960  1960 I Rasaili : call ringing number=true sub=-1 on=true ready=true handled=false
+12-21 18:33:14.038  1960  1960 I Rasaili : call reply button hidden
+12-21 18:33:28.154  1960  1960 I Rasaili : call reject endCall=true
+12-21 18:33:28.871  1960  1960 I Rasaili : call state IDLE number=false sub=-1
+12-21 18:33:29.002  1960  1960 I Rasaili : call state IDLE number=true sub=-1
+12-21 18:33:29.479  1960  1960 I Rasaili : call no longer ringing
+12-21 18:33:30.323  1960  2031 I Rasaili : call reply sent id=2 sub=1 rejected=true
+ALL TESTS PASSED
