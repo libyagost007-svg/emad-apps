@@ -151,7 +151,7 @@ final class Money {
             bang.setBackground(Ui.oval(Ui.dark ? 0xFF3A3020 : 0xFFFFF4DF));
             top.addView(bang, new LinearLayout.LayoutParams(Ui.dp(a, 28), Ui.dp(a, 28)));
             LinearLayout tx = Ui.col(a);
-            tx.setPadding(Ui.dp(a, 12), 0, 0, 0);
+            tx.setPaddingRelative(Ui.dp(a, 12), 0, 0, 0);
             int n = m.excluded.size();
             tx.addView(Ui.start(Ui.text(a, "ما حسبناش " + (n == 1 ? "حركة وحدة" : n == 2 ? "حركتين" : n <= 10 ? n + " حركات" : n + " حركة") + " هذا الشهر:", 15, Ui.TEXT, false)));
             int dup = m.excludedCount(Ledger.DUPLICATE), oo = m.excludedCount(Ledger.OWN_OUT), oi = m.excludedCount(Ledger.OWN_IN);
@@ -245,7 +245,7 @@ final class Money {
         row.setPadding(Ui.dp(a, 22), Ui.dp(a, 11), Ui.dp(a, 22), Ui.dp(a, 11));
         LinearLayout tcol = Ui.col(a);
         tcol.addView(Ui.start(Ui.text(a, t.payee != null ? t.payee + " · " + t.bank : t.bank, 15, Ui.TEXT, false)));
-        tcol.addView(Ui.start(Ui.text(a, Rows.when(a, t.date) + " " + Rows.time(t.date) + (tag == null ? "" : " · " + tag), 12, tag == null ? Ui.SUB : 0xFFE0A12B, false)));
+        tcol.addView(Ui.start(Ui.text(a, whenTime(a, t.date) + (tag == null ? "" : " · " + tag), 12, tag == null ? Ui.SUB : 0xFFE0A12B, false)));
         row.addView(tcol, Ui.lpw(1));
         TextView amt = Ui.text(a, (neg ? "−" : "+") + Ui.money(t.amount), 15.5f, tag != null ? Ui.SUB : neg ? Ui.BADGE : GREEN, true);
         amt.setTextDirection(View.TEXT_DIRECTION_LTR);
@@ -253,6 +253,11 @@ final class Money {
         Ui.ripple(row, true);
         row.setOnClickListener(v -> a.startActivity(new Intent(a, ChatActivity.class).putExtra("thread", t.thread).putExtra("address", t.address).putExtra("focus", t.id)));
         return row;
+    }
+
+    /** «1:56 ص» لليوم، و«20 ديسمبر 1:56 ص» لغيره. */
+    static String whenTime(Context c, long t) {
+        return android.text.format.DateUtils.isToday(t) ? Rows.time(t) : Rows.when(c, t) + " " + Rows.time(t);
     }
 
     // ---------------- حساباتي ----------------

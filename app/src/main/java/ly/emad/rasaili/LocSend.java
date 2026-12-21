@@ -104,7 +104,7 @@ final class LocSend {
             acc.setTextColor(l.getAccuracy() <= 50 ? 0xFF1A8F5A : 0xFFE0A12B);
             map.set(l.getLatitude(), l.getLongitude(), l.getAccuracy(), true);
             coords.setText(String.format(Locale.US, "%.5f, %.5f", l.getLatitude(), l.getLongitude()));
-            preview.setText(Find.locationMessage(l.getLatitude(), l.getLongitude()));
+            preview.setText(ChatActivity.shownText(Find.locationMessage(l.getLatitude(), l.getLongitude())));
             go.setAlpha(1f);
         };
         Runnable request = () -> {

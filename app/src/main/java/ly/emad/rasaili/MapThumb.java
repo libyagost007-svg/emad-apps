@@ -46,7 +46,7 @@ final class MapThumb extends View {
     }
 
     void set(double lat, double lng, float accuracy, boolean dot) {
-        this.lat = lat; this.lng = lng; this.accuracy = accuracy; this.dot = dot; has = true;
+        this.lat = Math.max(-85.05, Math.min(85.05, lat)); this.lng = lng; this.accuracy = accuracy; this.dot = dot; has = true;
         invalidate();
     }
 

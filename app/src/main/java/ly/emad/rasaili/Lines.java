@@ -193,7 +193,7 @@ final class Lines {
         t.addView(Ui.start(Ui.text(a, label, 12.5f, Ui.SUB, false)));
         LinearLayout r = Ui.row(a);
         r.setGravity(Gravity.BOTTOM | Gravity.START);
-        TextView b = Ui.text(a, big, 20, Ui.TEXT, true);
+        TextView b = Ui.text(a, big, big.length() > 9 ? 17 : 20, Ui.TEXT, true);
         b.setTextDirection(View.TEXT_DIRECTION_RTL);
         r.addView(b);
         if (unit != null) {

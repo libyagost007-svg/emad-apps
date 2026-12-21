@@ -77,10 +77,10 @@ UI tap "desc:رسالة عبر خط التجوال" 6 >/dev/null 2>&1
 adb shell input text "hello%sfrom%stest"; sleep 1
 UI tap "desc:إرسال" && sleep 2
 UI has "الإرسال بأي خط؟" 5 && pass "asks which line before sending" || fail "no line confirmation before send"
-UI has "بعتت منه" 5 && pass "line dialog shows this month's sent count" || fail "line dialog without monthly count"
+UI has "هذا الشهر" 5 && pass "line dialog shows this month's sent count" || fail "line dialog without monthly count"
 shot 06a-confirm-line
-UI tap "desc:إرسال عبر *" 5 && sleep 1 || fail "could not pick the line"
-UI has "تراجع" 4 && pass "undo bar after choosing the line" || fail "no undo bar after choosing the line"
+UI tap "desc:إرسال عبر *" 5 || fail "could not pick the line"
+UI has 'content-desc="تراجع عن الإرسال"' 4 && pass "undo bar after choosing the line" || fail "no undo bar after choosing the line"
 shot 06a2-undo-bar
 # النظام يطلب تأكيداً عند الإرسال لأرقام قصيرة مثل 19564 (نفس سلوك أي تطبيق رسائل) — بعد مهلة التراجع
 UI tap "Send" 14 >/dev/null 2>&1 || UI tap "إرسال" 3 >/dev/null 2>&1; sleep 4
@@ -248,7 +248,7 @@ shot 14b-summary-payees
 UI tap "desc:جهة محطة وقود الهواري" 4 && sleep 4 && UI has "حركات الجهة" 6 && UI has "95.000" && pass "payee movements screen" || fail "payee movements screen"
 shot 14c-payee
 adb shell input keyevent BACK; sleep 3
-seek "حساباتي" && UI tap "desc:إضافة حساب" 4 && sleep 2 && UI tap "class:android.widget.EditText#1" 4 && sleep 1 && adb shell input text "4521" && sleep 1 && UI tap "إضافة" 4 && sleep 6 || fail "add my account"
+seek "حساباتي" && seek 'content-desc="إضافة حساب"' && UI tap "desc:إضافة حساب" 4 && sleep 2 && UI tap "class:android.widget.EditText#1" 4 && sleep 1 && adb shell input text "4521" && sleep 1 && UI tap "إضافة" 4 && sleep 6 || fail "add my account"
 up
 UI has "تحويل لحساباتك 500.000" 8 && pass "transfer to my own account not counted" || fail "own-account transfer still counted"
 shot 14d-own-accounts
@@ -306,7 +306,8 @@ UI has "إلغاء التذكير" 4 && pass "reminder saved on the message" || 
 adb shell input keyevent BACK; sleep 1
 UI tap "desc:رسالة عبر خط التجوال" 6 >/dev/null 2>&1
 adb shell input text "undo%sme"; sleep 1
-UI tap "desc:إرسال" 4 && sleep 2 && UI tap "desc:إرسال عبر *" 5 && sleep 1
+UI tap "desc:إرسال" 4 && sleep 2 && UI tap "desc:إرسال عبر *" 5
+shot 16x-undo-bar
 UI tap "desc:تراجع عن الإرسال" 4 && sleep 2 || fail "undo button"
 UI has 'text="undo me"' 4 && pass "undo puts the text back in the box" || fail "undo did not restore the text"
 sleep 6
@@ -356,6 +357,8 @@ adb shell cmd uimode night no
 
 # التذكير بعد ساعة والرسالة المجدولة: نقدّم ساعة المحاكي ساعتين ونشوف
 adb shell settings put global auto_time 0 >/dev/null 2>&1
+echo "--- app alarms before the clock change"; adb shell dumpsys alarm | grep -A3 "ly.emad.rasaili" | head -30
+adb logcat -d -s Rasaili | tail -15
 T0=$(adb shell date +%s | tr -d '\r')
 adb shell cmd alarm set-time $(( (T0 + 7300) * 1000 )) >/dev/null 2>&1
 T1=$(adb shell date +%s | tr -d '\r')
@@ -367,6 +370,8 @@ fi
 echo "emulator clock moved by $((T1 - T0)) seconds"
 if [ $((T1 - T0)) -ge 3000 ]; then
   for i in $(seq 1 20); do adb shell dumpsys notification --noredact | grep -q "تذكير ·" && break; sleep 2; done
+  echo "--- app alarms after the clock change"; adb shell dumpsys alarm | grep -A3 "ly.emad.rasaili" | head -30
+  adb logcat -d -s Rasaili | tail -15
   N=$(adb shell dumpsys notification --noredact)
   echo "$N" | grep -q "تذكير ·" && pass "reminder notification after an hour" || fail "reminder notification did not fire"
   echo "$N" | grep -q "بعد ساعة" && pass "reminder has the «بعد ساعة» button" || fail "reminder without «بعد ساعة»"

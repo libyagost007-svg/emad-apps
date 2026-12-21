@@ -252,6 +252,7 @@ public final class Receivers {
         @Override public void onReceive(Context c, Intent i) {
             long id = i.getLongExtra("id", -1);
             String kind = i.getStringExtra("kind");
+            android.util.Log.i("Rasaili", "alarm fired: " + (kind == null ? "sched" : kind) + " " + id);
             PendingResult pr = goAsync();
             BG.execute(() -> {
                 try {
@@ -313,6 +314,7 @@ public final class Receivers {
     /** منبه في وقته بالضبط لو مسموح، وإلا قريب منه. */
     static void exact(Context c, long at, PendingIntent pi) {
         AlarmManager am = c.getSystemService(AlarmManager.class);
+        android.util.Log.i("Rasaili", "alarm set at " + at + " (in " + (at - System.currentTimeMillis()) / 1000 + "s) exact=" + (android.os.Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()));
         try {
             if (android.os.Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
             else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);

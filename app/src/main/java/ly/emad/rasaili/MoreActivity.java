@@ -153,6 +153,9 @@ public class MoreActivity extends Activity {
         body.addView(Ui.section(this, "الإرسال والتسليم"));
         LinearLayout cs = Ui.card(this);
         cs.addView(Ui.toggle(this, "تأكيد الخط قبل الإرسال", "يسألك «الإرسال بأي خط؟» قبل كل رسالة", Prefs.on(this, Tones.CONFIRM, true), v -> Prefs.set(this, Tones.CONFIRM, v)));
+
+        cs.addView(Ui.divider(this));
+        cs.addView(Ui.toggle(this, "تقارير التسليم", "تعرف إذا وصلت رسالتك للطرف الثاني", Prefs.on(this, Tones.DELIVERY, true), v -> Prefs.set(this, Tones.DELIVERY, v)));
         cs.addView(Ui.divider(this));
         int undo = Prefs.get(this).getInt(ChatActivity.UNDO_SECS, 5);
         cs.addView(Ui.value(this, "مهلة التراجع عن الإرسال", undo <= 0 ? "بدون" : undo + " ثوانٍ", v ->
@@ -160,8 +163,6 @@ public class MoreActivity extends Activity {
                     Prefs.get(this).edit().putInt(ChatActivity.UNDO_SECS, new int[]{0, 3, 5, 10}[k]).apply();
                     show();
                 })));
-        cs.addView(Ui.divider(this));
-        cs.addView(Ui.toggle(this, "تقارير التسليم", "تعرف إذا وصلت رسالتك للطرف الثاني", Prefs.on(this, Tones.DELIVERY, true), v -> Prefs.set(this, Tones.DELIVERY, v)));
         for (int sub : Tones.subsOrAll(this)) {
             cs.addView(Ui.divider(this));
             String nm = sub >= 0 ? Sims.name(this, sub) : null;
@@ -637,7 +638,7 @@ public class MoreActivity extends Activity {
             List<String> names = new ArrayList<>();
             for (String a : s.addresses.split(",")) names.add(Contacts.display(this, a.trim()));
             String hij = s.repeat == Repeat.HIJRI ? " · " + HijriIcu.label(s.at) : "";
-            String sub = (s.repeat == Repeat.ONCE ? "" : "الجاية: ") + Rows.when(this, s.at) + " " + Rows.time(s.at) + hij
+            String sub = (s.repeat == Repeat.ONCE ? "" : "الجاية: ") + Money.whenTime(this, s.at) + hij
                     + " · " + Repeat.SHORT[Math.max(0, Math.min(Repeat.SHORT.length - 1, s.repeat))] + "\n" + s.body;
             c2.addView(Ui.item(this, String.join("، ", names), sub, v -> Ui.dialog(this, "حذف الرسالة المجدولة؟", null, "حذف", () -> {
                 Receivers.cancel(this, s.id); Db.get(this).deleteSched(s.id); show();

@@ -327,9 +327,12 @@ public class ChatActivity extends Activity {
         float f = 1f - el / (float) total;
         int left = (int) Math.ceil((total - el) / 1000.0);
         undoRing.set(f);
-        undoText.setText(waitText(left));
         if (pendingRing != null) pendingRing.set(f);
-        if (pendingSecsText != null) pendingSecsText.setText(left + " ث");
+        String w = waitText(left); // النص يتغيّر مرة في الثانية بس (أهدأ لقارئ الشاشة)
+        if (!w.contentEquals(undoText.getText())) {
+            undoText.setText(w);
+            if (pendingSecsText != null) pendingSecsText.setText(left + " ث");
+        }
         ui.postDelayed(undoTick, 100);
     }
 
@@ -774,24 +777,40 @@ public class ChatActivity extends Activity {
     }
 
     /** نص الرسالة: الروابط، والأرقام اللي تنضغط (حساب، تلفون، مبلغ)، وتلوين نتائج البحث. */
+    /** رسالة موقع: الرابط في سطر لحاله ومن اليسار لليمين، باش ما يتكسرش وسط الكلام العربي. */
+    static String shownText(String body) {
+        if (Find.location(body) == null) return body;
+        java.util.regex.Matcher u = java.util.regex.Pattern.compile("(?i)(?:https?://|www\\.|geo:)\\S+").matcher(body);
+        if (!u.find()) return body;
+        String before = body.substring(0, u.start()).replaceAll("\\s+$", "");
+        return (before.isEmpty() ? "" : before + "\n") + "\u2066" + u.group() + "\u2069" + body.substring(u.end());
+    }
+
     private CharSequence decorate(Sms.Msg m, boolean in) {
-        SpannableString sp = new SpannableString(m.body);
+        String shown = m == pending ? m.body : shownText(m.body);
+        SpannableString sp = new SpannableString(shown);
         if (m == pending) return sp;
         Linkify.addLinks(sp, Linkify.WEB_URLS);
         int color = in ? Ui.LINK : 0xFFFFFFFF;
-        for (Find.Item it : Find.items(m.body)) {
+        for (Find.Item it : Find.items(shown)) {
             sp.setSpan(new ClickableSpan() {
                 @Override public void onClick(View w) { itemSheet(it, m); }
                 @Override public void updateDrawState(TextPaint ds) { ds.setUnderlineText(true); ds.setColor(color); }
             }, it.start, it.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         }
         if (searching && !query.isEmpty()) {
+            // رقم النتيجة الحالية داخل هذه الرسالة (أول، ثاني…)
+            int curK = -1, k0 = 0;
             for (int k = 0; k < hits.size(); k++) {
-                long[] h = hits.get(k);
-                if (h[0] != m.id) continue;
-                boolean cur = k == hit;
-                sp.setSpan(new BackgroundColorSpan(cur ? 0xFFFF9F1C : 0xFFFFE47A), (int) h[1], (int) h[2], Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                sp.setSpan(new ForegroundColorSpan(0xFF111111), (int) h[1], (int) h[2], Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                if (hits.get(k)[0] != m.id) continue;
+                if (k == hit) curK = k0;
+                k0++;
+            }
+            List<int[]> rs = ArSearch.find(shown, query);
+            for (int k = 0; k < rs.size(); k++) {
+                int[] h = rs.get(k);
+                sp.setSpan(new BackgroundColorSpan(k == curK ? 0xFFFF9F1C : 0xFFFFE47A), h[0], h[1], Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                sp.setSpan(new ForegroundColorSpan(0xFF111111), h[0], h[1], Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             }
         }
         return sp;
