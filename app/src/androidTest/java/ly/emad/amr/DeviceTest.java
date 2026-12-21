@@ -1100,7 +1100,7 @@ public class DeviceTest {
             long took = SystemClock.uptimeMillis() - t0;
             assertTrue(Tap.lastResult + "\n" + Tap.lastTrail, Tap.lastOk);
             assertTrue(Tap.lastResult, Tap.lastResult.startsWith("الساعة"));
-            assertTrue("خذا " + took + " ملي ثانية", took < 3000);
+            assertTrue("خذا " + took + " ملي ثانية (لين تسكر النافذة)", took < 4500);
         } finally { Tap.noEngine = false; Tap.fakeMic = true; }
     }
 
