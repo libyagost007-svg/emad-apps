@@ -66,6 +66,7 @@ public class MainActivity extends Activity {
         Receivers.BG.execute(() -> Tones.upgradeTones(getApplicationContext())); // نغمات النسخ القديمة تتحول لنسخ داخل التطبيق
         Receivers.BG.execute(() -> { try { Lines.scheduleAll(getApplicationContext()); Remind.rescheduleAll(getApplicationContext()); } catch (Exception ignored) { } });
         Services.Maint.schedule(this);
+        tab = startTab();
         build();
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(refresh, new IntentFilter(REFRESH), Context.RECEIVER_NOT_EXPORTED);
         else registerReceiver(refresh, new IntentFilter(REFRESH));
@@ -75,6 +76,9 @@ public class MainActivity extends Activity {
     @Override protected void onDestroy() { super.onDestroy(); try { unregisterReceiver(refresh); } catch (Exception ignored) { } }
 
     @Override protected void onResume() { super.onResume(); Contacts.clear(); load(); }
+
+    /** آخر تبويب فتحته: يفتح عليه التطبيق لو اخترت «آخر تبويب فتحته» في «ترتيب التبويبات». */
+    @Override protected void onPause() { super.onPause(); Prefs.get(this).edit().putString(Tabs.LAST, tab).apply(); }
 
     @Override protected void onStop() { super.onStop(); if (!isChangingConfigurations()) Lock.unlocked.clear(); }
 
@@ -180,18 +184,72 @@ public class MainActivity extends Activity {
         TextView t = Ui.text(this, withTitle ? "الرسائل" : "", 21, Ui.TEXT, false);
         if (withTitle) smallTitle = t;
         bar.addView(t, Ui.lpw(1));
-        bar.addView(Ui.iconButton(this, Icons.FILTER, "تصفية", v -> Ui.popup(v, new String[]{"غير المقروءة فقط", "الكل", "المصارف", "الأكواد", "الشركات", "الأشخاص", "العروض"}, i -> {
-            unreadOnly = i == 0;
-            if (i >= 2) tab = new String[]{"bank", "code", "telecom", "person", "promo"}[i - 2]; else if (i == 1) tab = "inbox";
-            refreshTabs(); filter();
-        })));
+        // قائمة التصفية بنفس ترتيب التبويبات، ومن غير المخفية
+        bar.addView(Ui.iconButton(this, Icons.FILTER, "تصفية", v -> {
+            List<String> keys = orderedTabs();
+            String[] items = new String[keys.size() + 1];
+            items[0] = "غير المقروءة فقط";
+            for (int i = 0; i < keys.size(); i++) items[i + 1] = Tabs.INBOX.equals(keys.get(i)) ? "الكل" : Tabs.name(keys.get(i));
+            Ui.popup(v, items, i -> {
+                unreadOnly = i == 0;
+                if (i >= 1) tab = keys.get(i - 1);
+                refreshTabs(); filter();
+            });
+        }));
         bar.addView(Ui.iconButton(this, Icons.SEARCH, "بحث", v -> startActivity(new Intent(this, SearchActivity.class))));
         bar.addView(Ui.iconButton(this, Icons.MORE, "المزيد", this::mainMenu));
         return bar;
     }
 
-    private static final String[] TAB_KEYS = {"inbox", "bank", "code", "telecom", "person", "promo"};
-    private static final String[] TAB_NAMES = {"صندوق الوارد", "المصارف", "الأكواد", "الشركات", "الأشخاص", "العروض"};
+    // ---------------- ترتيب التبويبات (1.16) ----------------
+    /** التبويبات الظاهرة بالترتيب اللي اختاره من «ترتيب التبويبات». */
+    private List<String> orderedTabs() {
+        android.content.SharedPreferences p = Prefs.get(this);
+        return Tabs.visible(p.getString(Tabs.ORDER, ""), p.getString(Tabs.HIDDEN, ""), Db.get(this).customCategories(this));
+    }
+
+    /** يفتح على أول تبويب في الترتيب، أو على آخر تبويب فتحته لو اختار هكي. */
+    private String startTab() {
+        if (!Prefs.on(this, Prefs.CATS, true)) return Tabs.INBOX;
+        android.content.SharedPreferences p = Prefs.get(this);
+        return Tabs.start(p.getString(Tabs.ORDER, ""), p.getString(Tabs.HIDDEN, ""), Db.get(this).customCategories(this),
+                "last".equals(p.getString(Tabs.OPEN, "first")), p.getString(Tabs.LAST, ""));
+    }
+
+    /** ضغطة طويلة على تبويب: خلّيه الأول، حرّكه لليمين أو لليسار، أخفيه، أو افتح صفحة الترتيب. */
+    private void tabMenu(View anchor, String key) {
+        android.content.SharedPreferences p = Prefs.get(this);
+        String saved = p.getString(Tabs.ORDER, ""), hidden = p.getString(Tabs.HIDDEN, "");
+        List<String> customs = Db.get(this).customCategories(this);
+        List<String> vis = Tabs.visible(saved, hidden, customs);
+        int i = vis.indexOf(key);
+        List<String> items = new ArrayList<>();
+        List<Runnable> acts = new ArrayList<>();
+        if (i > 0) {
+            items.add("خلّيه الأول");
+            acts.add(() -> p.edit().putString(Tabs.ORDER, Tabs.first(saved, customs, key)).apply());
+            items.add("حرّكه لليمين");
+            acts.add(() -> p.edit().putString(Tabs.ORDER, Tabs.move(saved, hidden, customs, key, -1)).apply());
+        }
+        if (i >= 0 && i < vis.size() - 1) {
+            items.add("حرّكه لليسار");
+            acts.add(() -> p.edit().putString(Tabs.ORDER, Tabs.move(saved, hidden, customs, key, 1)).apply());
+        }
+        if (!Tabs.INBOX.equals(key)) {
+            items.add("إخفاء التبويب");
+            acts.add(() -> {
+                p.edit().putString(Tabs.HIDDEN, Tabs.setHidden(hidden, key, true)).apply();
+                Ui.toast(this, "انخفى «" + Tabs.name(key) + "» ومحادثاته في صندوق الوارد. ترجّعه من الضبط ← ترتيب التبويبات");
+            });
+        }
+        items.add("ترتيب التبويبات…");
+        acts.add(() -> startActivity(new Intent(this, MoreActivity.class).putExtra("screen", "taborder")));
+        Ui.popup(anchor, items.toArray(new String[0]), k -> {
+            acts.get(k).run();
+            refreshTabs();
+            filter();
+        });
+    }
 
     private LinearLayout tabsRow() {
         LinearLayout wrap = Ui.col(this);
@@ -215,6 +273,10 @@ public class MainActivity extends Activity {
     private void refreshTabs() {
         tabOrder.clear();
         tabViews.clear();
+        boolean cats = Prefs.on(this, Prefs.CATS, true);
+        List<String> keys = cats ? orderedTabs() : java.util.Collections.singletonList(Tabs.INBOX);
+        // التبويب المفتوح انخفى أو انحذفت فئته: نرجع لأول تبويب
+        if (cats && !keys.contains(tab)) tab = keys.get(0);
         LinearLayout[] wraps = {headerTabs, overlayTabs};
         for (int k = 0; k < 2; k++) {
             LinearLayout wrap = wraps[k];
@@ -224,24 +286,20 @@ public class MainActivity extends Activity {
             List<View> views = new ArrayList<>();
             tabViews.add(views);
             r.removeAllViews();
-            List<String[]> tabs = new ArrayList<>();
-            tabs.add(new String[]{"inbox", TAB_NAMES[0]});
-            if (Prefs.on(this, Prefs.CATS, true)) {
-                for (int i = 1; i < TAB_KEYS.length; i++) tabs.add(new String[]{TAB_KEYS[i], TAB_NAMES[i]});
-                for (String cc : Db.get(this).customCategories(this)) tabs.add(new String[]{"c:" + cc, cc});
-            }
             View selected = null;
-            for (String[] t : tabs) {
-                TextView tv = Ui.text(this, t[1], 14, tab.equals(t[0]) ? Ui.TEXT : Ui.SUB, false);
+            for (String key : keys) {
+                TextView tv = Ui.text(this, Tabs.name(key), 14, tab.equals(key) ? Ui.TEXT : Ui.SUB, false);
                 tv.setGravity(Gravity.CENTER);
                 tv.setPadding(Ui.dp(this, 9), 0, Ui.dp(this, 9), 0);
-                if (tab.equals(t[0])) selected = tv;
-                if (k == 0) tabOrder.add(t[0]);
+                tv.setSelected(tab.equals(key));
+                if (tab.equals(key)) selected = tv;
+                if (k == 0) tabOrder.add(key);
                 views.add(tv);
-                tv.setOnClickListener(v -> { tab = t[0]; refreshTabs(); filter(); });
+                tv.setOnClickListener(v -> { tab = key; refreshTabs(); filter(); });
+                if (cats) tv.setOnLongClickListener(v -> { tabMenu(v, key); return true; });
                 r.addView(tv, Ui.lp(Ui.WRAP, Ui.MATCH));
             }
-            if (Prefs.on(this, Prefs.CATS, true)) {
+            if (cats) {
                 Icons plus = new Icons(this, Icons.PLUS, Ui.SUB);
                 plus.setContentDescription("فئة جديدة");
                 int pd = Ui.dp(this, 12);
@@ -484,7 +542,9 @@ public class MainActivity extends Activity {
 
     private void filter() {
         shown.clear();
-        boolean mutePromo = Prefs.on(this, Prefs.MUTE_PROMO, true) && Prefs.on(this, Prefs.CATS, true);
+        // العروض تنشال من صندوق الوارد بس لو تبويبها ظاهر، ولو خفاه ترجع لصندوق الوارد عشان ما تضيعش
+        boolean mutePromo = Prefs.on(this, Prefs.MUTE_PROMO, true) && Prefs.on(this, Prefs.CATS, true)
+                && !Tabs.hidden(Prefs.get(this).getString(Tabs.HIDDEN, ""), Tabs.PROMO);
         int unread = 0;
         for (Sms.Thread t : all) {
             if (t.flags.hidden) continue;

@@ -34,13 +34,16 @@ def find(x, key):
                 if b:
                     return (int(b[1]) + int(b[3])) // 2, (int(b[2]) + int(b[4])) // 2
         return None
+    exact = key.startswith("=")  # =نص: النص نفسه بالضبط (مش أي نص يبدأ بيه)
+    if exact:
+        key = key[1:]
     attr, val = ("content-desc", key[5:]) if key.startswith("desc:") else ("text", key)
     for m in re.finditer(r'<node [^>]*>', x):
         n = m.group(0)
         a = re.search(attr + r'="([^"]*)"', n)
         if a and attr == "content-desc" and val.endswith("*") and a.group(1).startswith(val[:-1]):
             pass
-        elif not a or not (a.group(1) == val or (attr == "text" and val in a.group(1) and key.startswith("~") is False and a.group(1).startswith(val))):
+        elif not a or not (a.group(1) == val or (not exact and attr == "text" and val in a.group(1) and key.startswith("~") is False and a.group(1).startswith(val))):
             continue
         if True:
             b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n)
@@ -48,11 +51,46 @@ def find(x, key):
                 return (int(b[1]) + int(b[3])) // 2, (int(b[2]) + int(b[4])) // 2
     return None
 
+def node(x, text):
+    """أول عنصر نصه بالضبط text: (x, y, النص الخام للعنصر)."""
+    for m in re.finditer(r'<node [^>]*>', x):
+        n = m.group(0)
+        a = re.search(r' text="([^"]*)"', n)
+        if a and a.group(1) == text:
+            b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n)
+            if b and int(b[3]) > int(b[1]) and int(b[4]) > int(b[2]):
+                return (int(b[1]) + int(b[3])) // 2, (int(b[2]) + int(b[4])) // 2, n
+    return None
+
 cmd, key = sys.argv[1], sys.argv[2]
+if cmd == "before":  # before A B [ثواني]: A قبل B في القراءة العربية (نفس السطر: A يمين B، وإلا A فوق B)
+    other = sys.argv[3]
+    deadline = time.time() + (float(sys.argv[4]) if len(sys.argv) > 4 else 8)
+    while True:
+        x = dump()
+        a, b = node(x, key), node(x, other)
+        if a and b:
+            ok = a[0] > b[0] if abs(a[1] - b[1]) < 30 else a[1] < b[1]
+            if ok:
+                print("before:", key, a[:2], other, b[:2]); sys.exit(0)
+        if time.time() > deadline:
+            import glob
+            n = len(glob.glob("dump-*.xml")) + 1
+            open(f"dump-{n:02d}.xml", "w", encoding="utf-8").write("<!-- before " + key + " | " + other + " -->\n" + x)
+            print("not before:", key, a[:2] if a else None, other, b[:2] if b else None); sys.exit(1)
+        time.sleep(1)
 deadline = time.time() + (float(sys.argv[3]) if len(sys.argv) > 3 else 8)
 while True:
     x = dump()
-    if cmd == "hasnt":  # النص لازم يكون مش موجود في شاشة انقرت كاملة
+    if cmd == "sel":  # العنصر بالنص هذا مختار (selected)
+        a = node(x, key)
+        if a and 'selected="true"' in a[2]:
+            print("selected"); sys.exit(0)
+    elif cmd == "pos":  # يطبع مكان العنصر «x y» من غير ما يلمسه
+        p = find(x, key)
+        if p:
+            print(p[0], p[1]); sys.exit(0)
+    elif cmd == "hasnt":  # النص لازم يكون مش موجود في شاشة انقرت كاملة
         if "<hierarchy" in x:
             if key not in x:
                 print("absent"); sys.exit(0)

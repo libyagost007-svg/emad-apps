@@ -492,6 +492,76 @@ UI tap "0911333777" 6 && sleep 3 && UI has "رد على مكالمة رفضته�
 shot 19e-call-chat
 home
 
+# ===================== 1.16: ترتيب التبويبات (ضغطة طويلة، صفحة الترتيب، السحب بالمقبض، الإخفاء) =====================
+adb emu sms send 17777 "عرض خاص: اشترك الان واربح جائزة"; sleep 6
+home
+UI tap "=صندوق الوارد" 6; sleep 2
+UI hasnt "17777" 3 && pass "offers chat stays out of the inbox while its tab is shown" || fail "offers chat in the inbox while its tab is shown"
+UI tap "=العروض" 5 && sleep 2 && UI has "17777" 8 && pass "offers chat in the offers tab" || fail "offers chat missing from the offers tab"
+shot 20a-offers-tab
+UI tap "=صندوق الوارد" 5; sleep 2
+# ضغطة طويلة على «المصارف» ← «خلّيه الأول»
+UI long "=المصارف" 5; sleep 2
+UI has "حرّكه لليسار" 4 && UI has "إخفاء التبويب" 2 && UI has "ترتيب التبويبات…" 2 && pass "long-press tab menu" || fail "long-press tab menu"
+shot 20b-tab-menu
+UI tap "=خلّيه الأول" 4; sleep 2
+UI before "المصارف" "صندوق الوارد" 5 && pass "bank tab moved first" || fail "bank tab not moved first"
+shot 20c-bank-first
+# قائمة «تصفية» بنفس الترتيب، ومنها نفتح «العروض» (التبويب يبان في الشريط)
+UI tap "desc:تصفية" 4 && sleep 2 && UI before "المصارف" "الكل" 4 && pass "filter menu follows the new order" || fail "filter menu order"
+UI tap "=العروض" 4; sleep 2
+# ضغطة طويلة على «العروض» ← «إخفاء التبويب»: يختفي ومحادثاته ترجع لصندوق الوارد
+UI long "=العروض" 5; sleep 2
+UI tap "=إخفاء التبويب" 4; sleep 4
+UI hasnt "العروض" 3 && pass "offers tab hidden" || fail "offers tab still shown"
+UI tap "=صندوق الوارد" 4; sleep 2
+UI has "17777" 6 && pass "hidden offers tab: its chats show in the inbox" || fail "offers chats lost after hiding the tab"
+shot 20d-offers-hidden
+# السحب بين التبويبات يمشي بالترتيب الجديد: من «المصارف» (الأول) سحبة لليمين = «صندوق الوارد»
+UI tap "=المصارف" 4; sleep 2
+UI sel "المصارف" 4 && pass "bank tab selected" || fail "bank tab not selected"
+adb shell input swipe $((W/5)) $((H*3/4)) $((W*4/5)) $((H*3/4)) 220; sleep 3
+UI sel "صندوق الوارد" 5 && pass "swiping goes to the next tab in the new order" || fail "swiping does not follow the new order"
+# صفحة «ترتيب التبويبات» من الضبط
+UI tap "desc:المزيد" && sleep 1 && UI tap "الضبط" && sleep 2
+UI has "يبدأ بـ«المصارف» · تبويب واحد مخفي" 5 && pass "settings summary shows the new order" || fail "settings summary"
+UI tap "=ترتيب التبويبات" 4 && sleep 3
+UI has "دايماً ظاهر" 5 && UI has "مخفي · محادثاته في صندوق الوارد" 3 && UI has "يفتح التطبيق على" 3 && pass "tab order screen" || fail "tab order screen"
+sleep 3; UI hasnt "فئة تلقائية" 3 && pass "chat counts under the tab names" || fail "no chat counts under the tab names"
+shot 20e-taborder
+# السحب بالمقبض ≡: «الأكواد» فوق «المصارف»
+read X1 Y1 <<< "$(UI pos "desc:اسحب لترتيب الأكواد" 5)"
+read X2 Y2 <<< "$(UI pos "desc:اسحب لترتيب المصارف" 3)"
+echo "drag from $X1,$Y1 to above $Y2"
+[[ "${Y1:-}" =~ ^[0-9]+$ && "${Y2:-}" =~ ^[0-9]+$ ]] && adb shell input swipe $X1 $Y1 $X1 $((Y2 - 40)) 1800; sleep 2
+UI before "الأكواد" "المصارف" 4 && pass "drag by the handle reorders the tabs" || fail "drag by the handle did not reorder"
+shot 20f-dragged
+# «آخر تبويب فتحته»
+UI tap "=آخر تبويب فتحته" 4; sleep 1
+UI sel "آخر تبويب فتحته" 3 && pass "open-on choice saved" || fail "open-on choice"
+home
+UI before "الأكواد" "المصارف" 5 && pass "main tabs follow the dragged order" || fail "main tabs do not follow the dragged order"
+UI tap "=الأشخاص" 4; sleep 2
+adb shell input keyevent HOME; sleep 2; adb shell am force-stop $PKG; sleep 1
+adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 3
+UI sel "الأشخاص" 6 && pass "opens on the last tab opened" || fail "does not open on the last tab opened"
+shot 20g-open-last
+# «أول تبويب في الترتيب»
+UI tap "desc:المزيد" && sleep 1 && UI tap "الضبط" && sleep 2 && UI tap "=ترتيب التبويبات" 4 && sleep 3
+UI tap "=أول تبويب في الترتيب" 4; sleep 1
+adb shell input keyevent HOME; sleep 2; adb shell am force-stop $PKG; sleep 1
+adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 3
+UI sel "الأكواد" 6 && pass "opens on the first tab in the order" || fail "does not open on the first tab"
+# «رجّع الترتيب الأصلي»: الترتيب يرجع وكل التبويبات تظهر
+UI tap "desc:المزيد" && sleep 1 && UI tap "الضبط" && sleep 2 && UI tap "=ترتيب التبويبات" 4 && sleep 3
+seek "رجّع الترتيب الأصلي" && UI tap "=رجّع الترتيب الأصلي" 4 && sleep 2 && UI tap "=رجّع" 4; sleep 2
+UI before "صندوق الوارد" "المصارف" 4 && UI hasnt "مخفي · محادثاته في صندوق الوارد" 3 && pass "reset restores the original order" || fail "reset did not restore the order"
+shot 20h-reset
+home
+UI tap "=صندوق الوارد" 4; sleep 2
+UI has "العروض" 4 && UI hasnt "17777" 3 && pass "offers tab back and its chats out of the inbox again" || fail "offers tab not back after reset"
+home
+
 # ويدجت ونشاط مقفول: يجب ألا ينهار شيء
 adb shell am broadcast -a android.appwidget.action.APPWIDGET_UPDATE -n $PKG/.Widgets\$CodeWidget >/dev/null 2>&1 || true
 sleep 2

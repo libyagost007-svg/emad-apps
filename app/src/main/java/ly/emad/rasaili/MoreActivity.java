@@ -54,6 +54,7 @@ public class MoreActivity extends Activity {
             case "chat": chatSettings(); break;
             case "extra": extraSettings(); break;
             case "cats": cats(); break;
+            case "taborder": tabOrderScreen(); break;
             case "starred": starred(); break;
             case "blocked": blocked(); break;
             case "line": lineScreen(); break;
@@ -82,6 +83,9 @@ public class MoreActivity extends Activity {
         body.addView(c1);
         LinearLayout c2 = Ui.card(this);
         c2.addView(Ui.toggle(this, "فئات المحادثة", null, Prefs.on(this, Prefs.CATS, true), v -> Prefs.set(this, Prefs.CATS, v), v -> go("cats")));
+        c2.addView(Ui.divider(this));
+        c2.addView(Ui.value(this, "ترتيب التبويبات", Tabs.summary(Prefs.get(this).getString(Tabs.ORDER, ""),
+                Prefs.get(this).getString(Tabs.HIDDEN, ""), Db.get(this).customCategories(this)), v -> go("taborder")));
         body.addView(c2);
         LinearLayout c3 = Ui.card(this);
         c3.addView(Ui.toggle(this, "سلة المحذوفات", "احتفظ بالرسائل المحذوفة لمدة 30 يوماً.", Prefs.on(this, Prefs.TRASH, true), v -> Prefs.set(this, Prefs.TRASH, v), v -> go("trash")));
@@ -535,6 +539,225 @@ public class MoreActivity extends Activity {
             }, "إلغاء");
         }));
         body.addView(c);
+    }
+
+    // ---------------- ترتيب التبويبات (1.16) ----------------
+    private final Map<String, TextView> tabSubs = new LinkedHashMap<>();
+    private Map<String, Integer> tabCounts;
+
+    /** ترتيب التبويبات: اسحب ≡ للترتيب، والمفتاح يظهّر أو يخفي. صندوق الوارد دايماً ظاهر، ومحادثات المخفي تقعد فيه. */
+    private void tabOrderScreen() {
+        LinearLayout body = Ui.settingsScreen(this, "ترتيب التبويبات");
+        android.content.SharedPreferences p = Prefs.get(this);
+        TextView note = Ui.text(this, "اسحب ≡ باش ترتب التبويبات، والمفتاح يظهّر أو يخفي التبويب. السحب يمين ويسار في الشاشة الرئيسية يمشي بنفس الترتيب، ومحادثات التبويب المخفي تلقاها في «صندوق الوارد».", 13, Ui.SUB, false);
+        note.setPadding(Ui.dp(this, 28), 0, Ui.dp(this, 28), Ui.dp(this, 12));
+        body.addView(note);
+        if (!Prefs.on(this, Prefs.CATS, true)) {
+            LinearLayout c0 = Ui.card(this);
+            c0.addView(Ui.toggle(this, "فئات المحادثة", "مطفية: الشاشة الرئيسية فيها «صندوق الوارد» بس. شغّلها باش تظهر التبويبات بالترتيب هذا.", false,
+                    v -> { Prefs.set(this, Prefs.CATS, v); show(); }));
+            body.addView(c0);
+        }
+        List<String> customs = Db.get(this).customCategories(this);
+        List<String> keys = Tabs.order(p.getString(Tabs.ORDER, ""), customs);
+        LinearLayout list = Ui.card(this);
+        tabSubs.clear();
+        for (String k : keys) list.addView(tabCell(list, keys, k));
+        tabDividers(list);
+        body.addView(list);
+
+        body.addView(Ui.section(this, "يفتح التطبيق على"));
+        LinearLayout c2 = Ui.card(this);
+        boolean last = "last".equals(p.getString(Tabs.OPEN, "first"));
+        LinearLayout r1 = choiceRow("أول تبويب في الترتيب", !last), r2 = choiceRow("آخر تبويب فتحته", last);
+        r1.setOnClickListener(v -> { p.edit().putString(Tabs.OPEN, "first").apply(); setChoice(r1, true); setChoice(r2, false); });
+        r2.setOnClickListener(v -> { p.edit().putString(Tabs.OPEN, "last").apply(); setChoice(r1, false); setChoice(r2, true); });
+        c2.addView(r1);
+        c2.addView(Ui.divider(this));
+        c2.addView(r2);
+        body.addView(c2);
+
+        TextView reset = Ui.text(this, "رجّع الترتيب الأصلي", 16, Ui.dark ? 0xFF7DA6FF : Ui.TOGGLE_ON, true);
+        reset.setGravity(Gravity.CENTER);
+        reset.setPadding(Ui.dp(this, 20), Ui.dp(this, 14), Ui.dp(this, 20), Ui.dp(this, 14));
+        Ui.ripple(reset, true);
+        reset.setOnClickListener(v -> Ui.dialog(this, "ترجّع الترتيب الأصلي؟", Ui.text(this, "التبويبات ترجع لمكانها الأصلي وكلها تظهر.", 15, Ui.SUB, false), "رجّع", () -> {
+            p.edit().remove(Tabs.ORDER).remove(Tabs.HIDDEN).apply();
+            show();
+        }, "إلغاء"));
+        body.addView(reset, Ui.lp(Ui.MATCH, Ui.WRAP));
+
+        // عدد المحادثات في كل تبويب: يتحسب في الخلفية ويتحط تحت الأسماء
+        if (tabCounts != null) showTabCounts();
+        Receivers.FAST.execute(() -> {
+            Map<String, Integer> m = new LinkedHashMap<>();
+            try {
+                for (Sms.Thread t : Sms.threads(this)) {
+                    if (t.flags != null && t.flags.hidden) continue;
+                    String k = Tabs.keyOf(t.category);
+                    if (k != null) m.put(k, m.getOrDefault(k, 0) + 1);
+                    if (t.flags != null && t.flags.cat != null && !t.flags.cat.isEmpty()) m.put("c:" + t.flags.cat, m.getOrDefault("c:" + t.flags.cat, 0) + 1);
+                }
+            } catch (Exception e) { return; }
+            ui.post(() -> { tabCounts = m; showTabCounts(); });
+        });
+    }
+
+    private void showTabCounts() {
+        String hidden = Prefs.get(this).getString(Tabs.HIDDEN, "");
+        for (Map.Entry<String, TextView> e : tabSubs.entrySet()) {
+            String k = e.getKey();
+            e.getValue().setText(Tabs.sub(k, Tabs.hidden(hidden, k), tabCounts == null ? -1 : tabCounts.getOrDefault(k, 0)));
+        }
+    }
+
+    /** صف تبويب: الاسم والوصف، المفتاح (أو «دايماً ظاهر» لصندوق الوارد)، ومقبض السحب ≡. */
+    private View tabCell(LinearLayout list, List<String> keys, String k) {
+        android.content.SharedPreferences p = Prefs.get(this);
+        LinearLayout cell = Ui.col(this);
+        cell.setTag(k);
+        cell.addView(Ui.divider(this));
+        LinearLayout r = Ui.row(this);
+        r.setPadding(Ui.dp(this, 22), Ui.dp(this, 6), Ui.dp(this, 6), Ui.dp(this, 6));
+        r.setMinimumHeight(Ui.dp(this, 62));
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout tx = Ui.col(this);
+        boolean hid = Tabs.hidden(p.getString(Tabs.HIDDEN, ""), k);
+        TextView name = Ui.start(Ui.text(this, Tabs.name(k), 16.5f, hid ? Ui.SUB : Ui.TEXT, false));
+        TextView sub = Ui.start(Ui.text(this, Tabs.sub(k, hid, -1), 12.5f, Ui.SUB, false));
+        tabSubs.put(k, sub);
+        tx.addView(name);
+        tx.addView(sub);
+        r.addView(tx, Ui.lpw(1));
+        if (Tabs.INBOX.equals(k)) {
+            TextView always = Ui.text(this, "دايماً ظاهر", 12.5f, Ui.SUB, false);
+            always.setPadding(Ui.dp(this, 8), 0, Ui.dp(this, 8), 0);
+            r.addView(always, Ui.lp(Ui.WRAP, Ui.WRAP));
+        } else {
+            Ui.Toggle t = new Ui.Toggle(this, !hid);
+            r.addView(t, Ui.lp(Ui.dp(this, 62), Ui.dp(this, 44)));
+            Ui.ripple(r, true);
+            r.setOnClickListener(v -> {
+                t.set(!t.on);
+                boolean nowHidden = !t.on;
+                p.edit().putString(Tabs.HIDDEN, Tabs.setHidden(p.getString(Tabs.HIDDEN, ""), k, nowHidden)).apply();
+                name.setTextColor(nowHidden ? Ui.SUB : Ui.TEXT);
+                sub.setText(Tabs.sub(k, nowHidden, tabCounts == null ? -1 : tabCounts.getOrDefault(k, 0)));
+            });
+        }
+        Icons h = new Icons(this, Icons.HANDLE, Ui.SUB);
+        int pd = Ui.dp(this, 11);
+        h.setPadding(pd, pd, pd, pd);
+        h.setContentDescription("اسحب لترتيب " + Tabs.name(k));
+        r.addView(h, Ui.lp(Ui.dp(this, 48), Ui.dp(this, 48)));
+        dragByHandle(h, cell, list, keys);
+        cell.addView(r);
+        return cell;
+    }
+
+    /** الخط الفاصل فوق كل صف إلا الأول (يتعاود بعد كل سحب). */
+    private static void tabDividers(LinearLayout list) {
+        for (int i = 0; i < list.getChildCount(); i++)
+            ((LinearLayout) list.getChildAt(i)).getChildAt(0).setVisibility(i == 0 ? View.GONE : View.VISIBLE);
+    }
+
+    /**
+     * السحب من المقبض ≡: الصف يتبع الإصبع، ولما يعدّي نص الصف اللي جنبه يتبدلوا (والثاني يتزحلق لمكانه).
+     * عند الإفلات يتحفظ الترتيب كامل (حتى المخفي) وترجع الخطوط الفاصلة لمكانها.
+     */
+    @android.annotation.SuppressLint("ClickableViewAccessibility")
+    private void dragByHandle(View handle, LinearLayout cell, LinearLayout list, List<String> keys) {
+        final float[] lastY = new float[1];
+        handle.setOnTouchListener((v, e) -> {
+            switch (e.getActionMasked()) {
+                case android.view.MotionEvent.ACTION_DOWN:
+                    lastY[0] = e.getRawY();
+                    v.getParent().requestDisallowInterceptTouchEvent(true);
+                    cell.animate().cancel();
+                    cell.setBackground(Ui.round(Ui.CARD, Ui.dp(this, 18)));
+                    cell.setTranslationZ(Ui.dp(this, 8));
+                    cell.getChildAt(0).setVisibility(View.INVISIBLE);
+                    return true;
+                case android.view.MotionEvent.ACTION_MOVE: {
+                    float dy = e.getRawY() - lastY[0];
+                    lastY[0] = e.getRawY();
+                    float ty = cell.getTranslationY() + dy;
+                    int i = list.indexOfChild(cell);
+                    if (ty > 0 && i < list.getChildCount() - 1) {
+                        View next = list.getChildAt(i + 1);
+                        if (ty > next.getHeight() / 2f) {
+                            list.removeView(next);
+                            list.addView(next, i);
+                            java.util.Collections.swap(keys, i, i + 1);
+                            ty -= next.getHeight();
+                            next.setTranslationY(cell.getHeight());
+                            next.animate().translationY(0).setDuration(140).start();
+                        }
+                    } else if (ty < 0 && i > 0) {
+                        View prev = list.getChildAt(i - 1);
+                        if (-ty > prev.getHeight() / 2f) {
+                            list.removeView(prev);
+                            list.addView(prev, i);
+                            java.util.Collections.swap(keys, i - 1, i);
+                            ty += prev.getHeight();
+                            prev.setTranslationY(-cell.getHeight());
+                            prev.animate().translationY(0).setDuration(140).start();
+                        }
+                    }
+                    cell.setTranslationY(ty);
+                    return true;
+                }
+                case android.view.MotionEvent.ACTION_UP:
+                case android.view.MotionEvent.ACTION_CANCEL:
+                    Prefs.get(this).edit().putString(Tabs.ORDER, Tabs.join(keys)).apply();
+                    cell.animate().translationY(0).translationZ(0).setDuration(150).withEndAction(() -> {
+                        cell.setBackground(null);
+                        tabDividers(list);
+                    }).start();
+                    tabDividers(list);
+                    cell.getChildAt(0).setVisibility(list.indexOfChild(cell) == 0 ? View.GONE : View.INVISIBLE);
+                    return true;
+            }
+            return false;
+        });
+    }
+
+    /** صف اختيار بدائرة One UI. */
+    private LinearLayout choiceRow(String title, boolean on) {
+        LinearLayout r = Ui.row(this);
+        r.setPadding(Ui.dp(this, 22), Ui.dp(this, 12), Ui.dp(this, 16), Ui.dp(this, 12));
+        r.setMinimumHeight(Ui.dp(this, 54));
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.addView(Ui.start(Ui.text(this, title, 16.5f, Ui.TEXT, false)), Ui.lpw(1));
+        r.addView(new Dot(this, on), Ui.lp(Ui.dp(this, 34), Ui.dp(this, 34)));
+        Ui.ripple(r, true);
+        setChoice(r, on);
+        return r;
+    }
+
+    private static void setChoice(LinearLayout r, boolean on) {
+        ((Dot) r.getChildAt(1)).set(on);
+        r.getChildAt(0).setSelected(on);
+        r.setSelected(on);
+    }
+
+    /** دائرة الاختيار: زرقاء ومعبّاية لما تكون مختارة. */
+    private static final class Dot extends View {
+        private boolean on;
+        private final android.graphics.Paint pt = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        Dot(android.content.Context c, boolean on) { super(c); this.on = on; }
+        void set(boolean v) { on = v; invalidate(); }
+        @Override protected void onDraw(android.graphics.Canvas c) {
+            float cx = getWidth() / 2f, cy = getHeight() / 2f;
+            pt.setStyle(android.graphics.Paint.Style.STROKE);
+            pt.setStrokeWidth(Ui.dp(getContext(), 2));
+            pt.setColor(on ? Ui.TOGGLE_ON : 0xFF9A9AA0);
+            c.drawCircle(cx, cy, Ui.dp(getContext(), 9), pt);
+            if (on) {
+                pt.setStyle(android.graphics.Paint.Style.FILL);
+                c.drawCircle(cx, cy, Ui.dp(getContext(), 5), pt);
+            }
+        }
     }
 
     /** الرسائل المميزة بعلامة النجمة. */

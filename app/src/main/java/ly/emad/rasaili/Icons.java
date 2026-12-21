@@ -11,7 +11,7 @@ import android.view.View;
 class Icons extends View {
     static final int MORE = 0, SEARCH = 1, FILTER = 2, PLUS = 3, BACK = 4, DOWN = 5, VOICE = 6, EMOJI = 7, CAMERA = 8,
             GALLERY = 9, SEND = 10, NEW_CHAT = 11, LOCK = 12, STAR = 13, TRASH = 14, CLOCK = 15, COPY = 16, PERSON = 17,
-            CHECK = 18, CLOSE = 19, UP = 20, SIM = 21, PHONE = 22, EYE_OFF = 23, SPEAKER = 24;
+            CHECK = 18, CLOSE = 19, UP = 20, SIM = 21, PHONE = 22, EYE_OFF = 23, SPEAKER = 24, HANDLE = 25;
 
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path path = new Path();
@@ -163,6 +163,10 @@ class Icons extends View {
                 c.drawPath(path, p);
                 c.drawArc(new RectF(11, 8.5f, 18, 15.5f), -55, 110, false, p);
                 c.drawArc(new RectF(11, 5, 21.5f, 19), -55, 110, false, p);
+                break;
+            case HANDLE: // مقبض السحب ≡ في «ترتيب التبويبات»
+                p.setStrokeWidth(2f);
+                c.drawLine(5, 8, 19, 8, p); c.drawLine(5, 12, 19, 12, p); c.drawLine(5, 16, 19, 16, p);
                 break;
         }
         c.restore();
