@@ -60,7 +60,7 @@ public class Acc extends AccessibilityService {
 
     /** مكان آخر ضغطة على الأيقونة لو كانت توا (أقل من ثانيتين). */
     static android.graphics.Rect recentIconClick() {
-        return lastIconClick != null && SystemClock.uptimeMillis() - lastIconClickAt < 2000 ? new android.graphics.Rect(lastIconClick) : null;
+        return lastIconClick != null && SystemClock.uptimeMillis() - lastIconClickAt < 3500 ? new android.graphics.Rect(lastIconClick) : null;
     }
 
     @Override public void onInterrupt() { }

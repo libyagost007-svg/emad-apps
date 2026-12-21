@@ -218,7 +218,11 @@ public class Tap extends Activity {
         if (!fallback || attempt > 8) return;
         h.postDelayed(() -> {
             if (isFinishing() || !fallback || (phase != Phase.LISTEN && phase != Phase.ASK && phase != Phase.CONFIRM)) return;
-            Rect found = findIconNow(getWindowManager().getCurrentWindowMetrics().getBounds());
+            Rect screen = getWindowManager().getCurrentWindowMetrics().getBounds();
+            // حدث الضغطة على الأيقونة ممكن يوصل بعد ما تنفتح نافذتنا بشوية
+            Rect found = Prefs.of(this).getBoolean("dbgNoFind", false) ? null : Acc.recentIconClick();
+            if (found != null && !screen.contains(found)) found = null;
+            if (found == null) found = findIconNow(screen);
             if (found == null) { retryFind(attempt + 1); return; }
             tr("لقيت الأيقونة في المحاولة " + attempt);
             place(null, found);
