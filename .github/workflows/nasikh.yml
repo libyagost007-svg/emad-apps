@@ -1,12 +1,12 @@
 name: Build Nasikh APK
 on:
-  push: { branches: [nasikh] }
+  push: { branches: [nasikh, nasikh-qa] }
 permissions: { contents: write }
-concurrency: { group: nasikh-public, cancel-in-progress: true }
+concurrency: { group: "nasikh-${{ github.ref_name }}", cancel-in-progress: true }
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 100
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -44,8 +44,10 @@ jobs:
         run: |
           cat out/test.txt | tail -30
           grep -q "^OK (" out/test.txt && ! grep -q "FAILURES" out/test.txt || { echo "::error::tests failed"; exit 1; }
+          cat out/edge.txt | grep -E "^OK|FAIL|Error" || true
+          [ "$(grep -c '^OK (' out/edge.txt)" = 4 ] || { echo "::error::edge tests failed"; exit 1; }
       - name: Publish release (بس لو الاختبارات نجحت)
-        if: contains(github.event.head_commit.message, '[apk]')
+        if: contains(github.event.head_commit.message, '[apk]') && github.ref_name == 'nasikh'
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           gh release delete "nasikh-v$V" -y --cleanup-tag || true
@@ -57,4 +59,4 @@ jobs:
           which mogrify || sudo apt-get install -y imagemagick > /dev/null
           find out -name '*.png' -exec mogrify -format jpg -quality 82 {} +; find out -name '*.png' -delete
           git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
-          git add -f out; git commit -qm "نتائج البناء والاختبار [skip ci]"; git pull -q --rebase origin nasikh || true; git push -q origin HEAD:nasikh
+          git add -f out; git commit -qm "نتائج البناء والاختبار [skip ci]"; git pull -q --rebase origin ${{ github.ref_name }} || true; git push -q origin HEAD:${{ github.ref_name }}

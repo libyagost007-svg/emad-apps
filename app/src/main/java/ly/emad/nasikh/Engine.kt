@@ -131,11 +131,15 @@ object Engine {
             }
         } catch (e: CancellationException) { throw e
         } catch (e: Dark) { if (p.token == t) { p.failed = true; p.dark = true; Nav.say("الصورة مظلمة. شغّل الكشاف وعاود التقاطها", true) }
-        } catch (e: Throwable) { android.util.Log.e("nasikh", "render", e); if (p.token == t) p.failed = true
+        } catch (e: Throwable) { android.util.Log.e("nasikh", "render", e); if (p.token == t) { p.failed = true; if (lowSpace()) Nav.say(FULL, true) }
         } finally { if (p.token == t) p.busy = false }
     }
 
     class Dark : Exception()
+
+    const val FULL = "ذاكرة الهاتف مليانة. فضّي شوية مساحة وعاود"
+    /** أقل من 40 ميغا فاضية: الكتابة تفشل وأغلب السبب المساحة. */
+    fun lowSpace() = runCatching { app.filesDir.usableSpace < 40L * 1024 * 1024 }.getOrDefault(false)
 
     /** متوسط الإضاءة من 0 إلى 255. */
     fun brightness(b: Bitmap): Int {
@@ -277,7 +281,7 @@ object Engine {
         val ps = d.pages.toList(); val title = d.shownTitle
         return withContext(work) {
             val dir = Engine.shareDir(); val f = File(dir, fileName(d))
-            check(Native.pdf(Array(ps.size) { ps[it].out().path }, IntArray(ps.size * 2) { val p = ps[it / 2]; if (it % 2 == 0) p.w else p.h }, f.path, title)) { "المساحة غير كافية لكتابة الملف" }
+            check(Native.pdf(Array(ps.size) { ps[it].out().path }, IntArray(ps.size * 2) { val p = ps[it / 2]; if (it % 2 == 0) p.w else p.h }, f.path, title)) { if (lowSpace()) FULL else "ما قدرناش نكتبوا الملف، عاود المحاولة" }
             f
         }
     }

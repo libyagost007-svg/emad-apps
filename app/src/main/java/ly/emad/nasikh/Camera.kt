@@ -154,7 +154,7 @@ private class Fx(val bmp: Bitmap, val quad: List<Offset>)
             else if (front == null) { front = f; Nav.say("اقلب البطاقة وصوّر الظهر") }
             else { val a = front!!; front = null; Engine.addCard(doc, a, f, replace) }
         }
-        fun lost() { f.delete(); taking = false; Nav.say("ما تمش الالتقاط، عاود المحاولة", true) }
+        fun lost() { f.delete(); taking = false; Nav.say(if (Engine.lowSpace()) Engine.FULL else "ما تمش الالتقاط، عاود المحاولة", true) }
         if (test != null) { (CamTest.photo ?: test).copyTo(f, true); saved() }
         else capture.takePicture(ImageCapture.OutputFileOptions.Builder(f).build(), ContextCompat.getMainExecutor(ctx), object : ImageCapture.OnImageSavedCallback {
             override fun onImageSaved(r: ImageCapture.OutputFileResults) = saved()

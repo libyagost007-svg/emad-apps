@@ -69,7 +69,7 @@ class Actions(val save: (Doc) -> Unit, val share: (Doc) -> Unit, val working: St
 }
 
 fun CoroutineScope.launchSafe(end: () -> Unit, f: suspend () -> Unit) = launch {
-    try { f() } catch (e: CancellationException) { throw e } catch (e: Throwable) { android.util.Log.e("nasikh", "action", e); Nav.say(e.message?.takeIf { m -> m.any { it in 'ء'..'ي' } } ?: "ما كملتش العملية، عاود المحاولة", true) } finally { end() }
+    try { f() } catch (e: CancellationException) { throw e } catch (e: Throwable) { android.util.Log.e("nasikh", "action", e); Nav.say(e.message?.takeIf { m -> m.any { it in 'ء'..'ي' } } ?: if (Engine.lowSpace()) Engine.FULL else "ما كملتش العملية، عاود المحاولة", true) } finally { end() }
 }
 
 class MainActivity : ComponentActivity() {
