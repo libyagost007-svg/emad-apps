@@ -5,14 +5,14 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-feature android:name="android.hardware.camera.any" android:required="false" />
     <queries><package android:name="com.microsoft.office.outlook" /></queries>
-    <application android:label="@string/app_name" android:icon="@mipmap/ic_launcher" android:theme="@style/App" android:supportsRtl="true" android:allowBackup="false" android:largeHeap="true">
+    <application android:label="${appLabel}" android:icon="@mipmap/ic_launcher" android:theme="@style/App" android:supportsRtl="true" android:allowBackup="false" android:largeHeap="true">
         <activity android:name=".MainActivity" android:exported="true" android:screenOrientation="portrait" android:windowSoftInputMode="adjustResize" android:configChanges="orientation|screenSize|keyboardHidden|uiMode|layoutDirection|locale" tools:ignore="LockedOrientationActivity,DiscouragedApi">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <provider android:name="androidx.core.content.FileProvider" android:authorities="ly.emad.nasikh.files" android:exported="false" android:grantUriPermissions="true">
+        <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.files" android:exported="false" android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/paths" />
         </provider>
     </application>

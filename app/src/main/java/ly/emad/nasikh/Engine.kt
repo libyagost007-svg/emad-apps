@@ -283,7 +283,7 @@ object Engine {
     }
 
     suspend fun shareIntent(d: Doc): Intent {
-        val u = FileProvider.getUriForFile(app, "ly.emad.nasikh.files", pdf(d))
+        val u = FileProvider.getUriForFile(app, BuildConfig.APPLICATION_ID + ".files", pdf(d))
         val s = Intent(Intent.ACTION_SEND).setType("application/pdf").putExtra(Intent.EXTRA_STREAM, u).putExtra(Intent.EXTRA_SUBJECT, d.shownTitle).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         s.clipData = android.content.ClipData.newRawUri(d.shownTitle, u)
         return Intent.createChooser(s, d.shownTitle).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -294,7 +294,7 @@ object Engine {
 
     /** رسالة جديدة في أوتلوك: الملف مرفق والموضوع اسم المستند. */
     suspend fun outlookIntent(d: Doc): Intent {
-        val u = FileProvider.getUriForFile(app, "ly.emad.nasikh.files", pdf(d))
+        val u = FileProvider.getUriForFile(app, BuildConfig.APPLICATION_ID + ".files", pdf(d))
         return Intent(Intent.ACTION_SEND).setPackage(OUTLOOK).setType("application/pdf").putExtra(Intent.EXTRA_STREAM, u).putExtra(Intent.EXTRA_SUBJECT, d.shownTitle)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION).also { it.clipData = android.content.ClipData.newRawUri(d.shownTitle, u) }
     }

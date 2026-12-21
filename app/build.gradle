@@ -4,7 +4,9 @@ android {
     namespace "ly.emad.nasikh"
     compileSdk 35
     defaultConfig {
-        applicationId "ly.emad.nasikh"
+        // الهاتف: حزمة مستقلة «ناسخ ٢» تتثبت بجنب أي نسخة قديمة. المحاكي: نفس حزمة الاختبارات
+        applicationId emu ? "ly.emad.nasikh" : "ly.emad.nasikh2"
+        manifestPlaceholders = [appLabel: emu ? "ناسخ" : "ناسخ ٢"]
         minSdk 26
         targetSdk 35
         versionCode 10
