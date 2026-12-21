@@ -366,9 +366,20 @@ object FillInk {
     /** حجم الخط اللي يخلّي الكتابة بنفس ارتفاع عنوان الخانة المطبوع. */
     fun matchSize(p: TextPaint, label: String, inkH: Float, pageH: Int): Float? {
         if (inkH < pageH * .006f || label.isBlank()) return null
-        val save = p.textSize; p.textSize = 100f; val rb = Rect(); p.getTextBounds(label, 0, label.length, rb); p.textSize = save
-        if (rb.height() <= 0) return null
-        return (inkH / rb.height() * 100f).coerceIn(pageH * .009f, pageH * .03f)
+        val h = inkHeightAt100(p, label); if (h <= 0) return null
+        return (inkH / h * 100f).coerceIn(pageH * .009f, pageH * .03f)
+    }
+
+    /** ارتفاع حبر النص فعليا بحجم 100 (مرسوم ومقاس بنفس طريقة قياس الصفحة).
+     *  getTextBounds يعطي حدود غلط لبعض الخطوط زي أميري، فيطلع الكلام صغير. */
+    fun inkHeightAt100(p: TextPaint, label: String): Float {
+        val q = TextPaint(p); q.textSize = 100f; q.maskFilter = null; q.color = android.graphics.Color.BLACK; q.isAntiAlias = true
+        val w = (q.measureText(label) + 40).toInt().coerceIn(40, 4000); val hh = 320
+        val bm = Bitmap.createBitmap(w, hh, Bitmap.Config.ARGB_8888); val cv = Canvas(bm); cv.drawColor(android.graphics.Color.WHITE)
+        cv.drawText(label, 20f, 220f, q)
+        val row = IntArray(w); var top = -1; var bot = -1
+        for (y in 0 until hh) { bm.getPixels(row, 0, w, 0, y, w, 1); var n = 0; for (v in row) if (lum(v) < 120) n++; if (n >= 2) { if (top < 0) top = y; bot = y } }
+        bm.recycle(); return if (top < 0) 0f else (bot - top + 1).toFloat()
     }
 
     /** خانة مقسومة مربعات لكل حرف (الرقم الوطني مثلا): حدود المربعات من اليسار لليمين، أو null. */
