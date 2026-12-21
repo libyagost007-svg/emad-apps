@@ -1,0 +1,6 @@
+* What went wrong:
+A problem occurred configuring root project 'Nasikh'.
+> Could not resolve all artifacts for configuration 'classpath'.
+   > Could not resolve org.jetbrains.kotlin:kotlin-gradle-plugin:2.0.21.
+--
+BUILD FAILED in 2m 48s
