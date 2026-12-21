@@ -94,7 +94,7 @@ final class People {
         if (k.length() < 6) return;
         android.content.SharedPreferences p = Prefs.of(c);
         p.edit().putInt("use_" + k, p.getInt("use_" + k, 0) + 1).apply();
-        synchronized (People.class) { usage = null; }
+        synchronized (People.class) { if (usage != null) usage.merge(k, 4.0, Double::sum); }
     }
 
     /** من بين المرشحين: الأكثر استعمالاً. لو ما فيش استعمال: الأقرب للاسم. */
@@ -166,6 +166,9 @@ final class People {
         Map<String, String> nicks = Prefs.nicknames(c);
         String target = nicks.containsKey(Cmd.norm(spoken)) ? nicks.get(Cmd.norm(spoken)) : spoken;
         List<Person> people = all(c);
+        // تطابق كامل: سريع، ونضيفو بس اللي اسمهم نفس الاسم وزيادة (وليد اصميدة البيت / الشغل …)
+        List<Person> ex = exactGroup(c, people, target);
+        if (!ex.isEmpty()) return pickByUsage(c, ex);
         List<Person> scored = new ArrayList<>(scoreAll(c, people, target));
         // «بعبد العظيم» / «لوليد»: نجربوا بدون حرف الجر الملتصق
         String nt = Cmd.norm(target);
@@ -187,6 +190,27 @@ final class People {
             if (in && seen.add(p.contactId != 0 ? p.contactId : (long) key(p.number).hashCode())) group.add(p);
         }
         return pickByUsage(c, group);
+    }
+
+    private static List<Person> exactGroup(Context c, List<Person> people, String target) {
+        List<Person> out = new ArrayList<>();
+        String n = Cmd.norm(target);
+        java.util.Map<String, List<Person>> bn = byNorm(c);
+        List<Person> hit = null;
+        for (String k : new String[]{n, NameIndex.noAl(n), "#" + n.replace(" ", "")}) {
+            hit = bn.get(k);
+            if (hit != null) break;
+        }
+        if (hit == null) return out;
+        java.util.Set<Person> took = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        for (Person p : hit) { out.add(withScore(p, 100)); took.add(p); }
+        String base = Cmd.norm(hit.get(0).name) + " ";
+        java.util.Set<String> cand = new java.util.HashSet<>(index(c).candidates(target));
+        for (Person p : people) {
+            if (people.size() > 800 && !cand.contains(p.name)) continue;
+            if (!took.contains(p) && Cmd.norm(p.name).startsWith(base)) out.add(withScore(p, 92));
+        }
+        return out;
     }
 
     /** كل جهات الاتصال المطابقة مع درجاتها. */
