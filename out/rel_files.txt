@@ -1,7 +1,7 @@
 /sdcard/Download:
 total 8
-drwxrws--- 2 u0_a170 media_rw 4096 2026-12-21 23:45 ناسخ
+drwxrws--- 2 u0_a189 media_rw 4096 2026-12-21 23:58 ناسخ
 
 /sdcard/Download/ناسخ:
 total 12
--rwxrwx--- 1 u0_a170 media_rw 7605 2026-12-21 23:45 مستند 2026-12-21 23.44.pdf
+-rwxrwx--- 1 u0_a189 media_rw 7470 2026-12-21 23:58 مستند 2026-12-21 23.58.pdf
