@@ -80,13 +80,23 @@ public class Tap extends Activity {
             finish();
             return;
         }
-        place(getIntent().getSourceBounds());
-        build();
         if (Build.VERSION.SDK_INT >= 33) {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::backPressed);
         }
+        begin(getIntent());
+    }
+
+    /** بداية جديدة: أول ضغطة، أو ضغطة جت والأمر اللي قبلها يقفل. */
+    private void begin(Intent in) {
+        h.removeCallbacksAndMessages(null);
+        heard.setLength(0); partial = ""; queue.clear(); qi = 0; results.clear(); anyFail = false;
+        once = false; onceCb = null; job = null; confirmTries = 0;
+        phase = Phase.LISTEN;
+        place(in.getSourceBounds());
+        build();
         h.postDelayed(watchdog, 500);
-        String typed = getIntent().getStringExtra(EXTRA_TEXT);
+        String jobJson = in.getStringExtra(EXTRA_JOB);
+        String typed = in.getStringExtra(EXTRA_TEXT);
         if (typed != null) { phase = Phase.RUN; orb.setState(Orb.State.RUN); show(typed); h.post(() -> process(typed)); return; }
         if (jobJson != null) {
             try {
@@ -209,6 +219,14 @@ public class Tap extends Activity {
 
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        if (phase == Phase.END || intent.hasExtra(EXTRA_TEXT) || intent.hasExtra(EXTRA_JOB)) {
+            // الأمر اللي قبل كمل وهو يقفل: نبدأ من جديد بدل ما تضيع ضغطتك
+            setIntent(intent);
+            stopMic();
+            if (!isFinishing()) { live = this; begin(intent); return; }
+            startActivity(new Intent(intent).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            return;
+        }
         iconTapped();
     }
 
@@ -484,7 +502,7 @@ public class Tap extends Activity {
         lastOk = false; lastResult = why;
         show(why);
         orb.setState(Orb.State.IDLE);
-        h.postDelayed(this::finish, 650);
+        h.postDelayed(() -> { if (phase == Phase.END) finish(); }, 650);
     }
 
     private void end(boolean ok, String text) {
@@ -497,7 +515,7 @@ public class Tap extends Activity {
         show(text);
         if (Acc.me != null) Acc.me.hidePill();
         Notes.done(this, ok, ok ? "تم التنفيذ" : "تعذّر التنفيذ", text == null || text.isEmpty() ? "تم" : text);
-        h.postDelayed(this::finish, ok ? 1100 : 2200);
+        h.postDelayed(() -> { if (phase == Phase.END) finish(); }, ok ? 1100 : 2200);
     }
 
     @Override public void finish() {
