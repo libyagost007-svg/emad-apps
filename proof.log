@@ -1,0 +1,77 @@
+== Android 17 (API 37) ==
+Performing Streamed Install
+Success
+PASS: install on Android 17
+PASS: caller-ID role held
+android.permission.READ_CALL_LOG: granted=false, flags=[ RESTRICTION_INSTALLER_EXEMPT|RESTRICTION_SYSTEM_EXEMPT]
+android.permission.ANSWER_PHONE_CALLS: granted=true
+OK
+PASS: unlocked: رسائلي button over the incoming call
+unlocked: timing not found (ring=0 shown=1)
+found
+found
+PASS: unlocked: reply sheet opens
+PASS: unlocked: button hides under the sheet
+tapped سأعاود الاتصال بك. (160, 287)
+PASS: unlocked: call rejected by رسائلي
+PASS: unlocked: button gone right after the reply
+Row: 0 address=0911222333, body=سأعاود الاتصال بك., type=2, status=0
+PASS: unlocked: reply sent from رسائلي
+PASS: unlocked: delivery report came back
+PASS: unlocked: «تم التسليم» notification
+Row: 0 number=0911222333, type=5
+12-21 18:33:15.696  2865  2865 I Rasaili : call ringing number=true sub=-1 on=true ready=true handled=false
+12-21 18:33:15.705  2865  2865 I Rasaili : call reply button shown
+12-21 18:33:17.473  2865  2865 I Rasaili : call reply button hidden
+12-21 18:33:18.033  2865  2865 I Rasaili : call state RINGING number=false sub=-1
+12-21 18:33:18.036  2865  2865 I Rasaili : call ringing number=true sub=-1 on=true ready=true handled=false
+12-21 18:33:18.062  2865  2865 I Rasaili : call state RINGING number=true sub=-1
+12-21 18:33:18.224  2865  2865 I Rasaili : call ringing number=true sub=-1 on=true ready=true handled=false
+12-21 18:33:28.590  2865  2865 I Rasaili : call reject endCall=true
+12-21 18:33:31.247  2865  2955 I Rasaili : call reply sent id=1 sub=1 rejected=true
+12-21 18:33:32.198  2865  2865 I Rasaili : call state IDLE number=false sub=-1
+12-21 18:33:32.266  2865  2865 I Rasaili : call state IDLE number=true sub=-1
+12-21 18:33:32.709  2865  2865 I Rasaili : call no longer ringing
+OK
+PASS: cancel: button over the call
+found
+tapped إلغاء (160, 598)
+PASS: cancel: button comes back after closing the sheet
+OK
+PASS: cancel: button gone when the caller hangs up
+PASS: cancel: call ended by the caller, nothing sent
+12-21 18:33:42.348  2865  2865 I Rasaili : call state RINGING number=true sub=-1
+12-21 18:33:42.353  2865  2865 I Rasaili : call ringing number=true sub=-1 on=true ready=true handled=false
+12-21 18:33:42.578  2865  2865 I Rasaili : call reply button hidden
+12-21 18:33:50.952  2865  2865 I Rasaili : call reply button shown
+12-21 18:33:53.298  2865  2865 I Rasaili : call state IDLE number=false sub=-1
+12-21 18:33:53.355  2865  2865 I Rasaili : call reply button hidden
+12-21 18:33:53.358  2865  2865 I Rasaili : call state IDLE number=true sub=-1
+12-21 18:33:54.228  2865  2865 I Rasaili : call no longer ringing
+OK
+    mKeyguardOccluded=true mPendingKeyguardOccluded=true
+    isKeyguardShowing=true
+PASS: locked: رسائلي button over the lock-screen call
+locked: timing not found (ring=0 shown=1)
+found
+found
+PASS: locked: reply sheet opens without unlocking
+tapped في الطريق. (160, 452)
+PASS: locked: call rejected by رسائلي
+PASS: locked: button gone after the reply
+Row: 0 address=0911222444, body=في الطريق., type=2, status=0
+PASS: locked: reply sent from رسائلي
+PASS: locked: delivery report came back
+PASS: locked: «تم التسليم» notification
+Row: 2 number=0911222444, type=5
+12-21 18:33:59.659  2865  2865 I Rasaili : call state RINGING number=false sub=-1
+12-21 18:33:59.660  2865  2865 I Rasaili : call ringing number=true sub=-1 on=true ready=true handled=false
+12-21 18:33:59.666  2865  2865 I Rasaili : call state RINGING number=true sub=-1
+12-21 18:33:59.666  2865  2865 I Rasaili : call ringing number=true sub=-1 on=true ready=true handled=false
+12-21 18:34:01.559  2865  2865 I Rasaili : call reply button hidden
+12-21 18:34:15.889  2865  2865 I Rasaili : call reject endCall=true
+12-21 18:34:16.133  2865  2865 I Rasaili : call state IDLE number=false sub=-1
+12-21 18:34:16.169  2865  2865 I Rasaili : call state IDLE number=true sub=-1
+12-21 18:34:16.497  2865  2955 I Rasaili : call reply sent id=2 sub=1 rejected=true
+12-21 18:34:16.840  2865  2865 I Rasaili : call no longer ringing
+ALL TESTS PASSED
