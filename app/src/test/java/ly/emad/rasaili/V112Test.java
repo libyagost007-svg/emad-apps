@@ -26,7 +26,7 @@ public class V112Test {
         assertTrue(Parse.bankName("ALWAHABANK"));
         assertTrue(Parse.bankName("Alwaha-Bank"));
         assertTrue(Parse.bankName("bankABC"));
-        assertFalse(Parse.bankName("Wahda"));
+        assertTrue(Parse.bankName("Wahda")); // 1.13: اسم مصرف من غير bank
         assertFalse(Parse.bankName("19564"));
         assertFalse(Parse.bankName(null));
         // عروض ودعوات المصرف كمان في «المصارف» مش «العروض»
@@ -43,8 +43,8 @@ public class V112Test {
         assertEquals(Parse.PERSON, Parse.category("0912345678", "See you after Asr", true));
         assertEquals(Parse.TELECOM, Parse.category("Libyana", "رصيدك الحالي هو 12.350 د.ل", false));
         assertEquals(Parse.BANK, Parse.category("16666", "تم خصم 120.500 د.ل من حسابكم لصالح شركة ليبيانا. رصيدكم 1120.000 د.ل", false));
-        // اسم مصرف بدون كلمة bank: على القاعدة القديمة
-        assertEquals(Parse.CODE, Parse.category("Wahda", "رمز التحقق 5521", false));
+        // 1.13: اسم مصرف بدون كلمة bank كمان في «المصارف»
+        assertEquals(Parse.BANK, Parse.category("Wahda", "رمز التحقق 5521", false));
         assertEquals(Parse.BANK, Parse.category("Wahda", "تم إيداع 100.000 د.ل", false));
     }
 

@@ -59,6 +59,20 @@ final class Parse {
         if (t.matches("(?s).*(خصم|إيداع|ايداع|راتب|debited|credited).*") && !t.matches("(?s).*(رمز التحقق|كود التحقق|otp|verification code).*")) return null;
         String cleaned = DATE_LIKE.matcher(t).replaceAll(" ");
         int kwPos = kw.start();
+        String best = nearest(cleaned, kwPos);
+        // ما لقيناش رمز عادي: نجربو الصيغ اللي فيها شرطة أو مسافة (G-123456، FB-12345، 123-456، 123 456)
+        if (best == null) best = nearest(SPLIT_CODE.matcher(PREFIX_CODE.matcher(cleaned).replaceAll("$1 ")).replaceAll("$1$2"), kwPos);
+        return best;
+    }
+
+    /** Google وFacebook: G-123456 وFB-12345. */
+    private static final Pattern PREFIX_CODE = Pattern.compile("(?<![A-Za-z0-9])(G|FB)-(?=\\d{4,8}(?!\\d))");
+    /** واتساب وإنستغرام: 123-456 و123 456 (مجموعتين بس، مش رقم تلفون ولا مبلغ). */
+    private static final Pattern SPLIT_CODE = Pattern.compile(
+            "(?<![\\d\\-.,/:])(?<!\\d[ \\-])(\\d{3})[ \\-](\\d{3})(?!\\d)(?![\\-.,/:]\\d)(?![ \\-]\\d)");
+
+    /** أقرب رقم من 4 إلى 8 خانات لكلمة الرمز. */
+    private static String nearest(String cleaned, int kwPos) {
         String best = null; int bestDist = Integer.MAX_VALUE;
         Matcher m = DIGITS.matcher(cleaned);
         while (m.find()) {
@@ -210,8 +224,28 @@ final class Parse {
             "(عرض|عروض|استمتع|اشترك الآن|اشترك الان|شاركنا|تقييم|قيم تجربتك|جائزة|اربح|سحب على|مجانا|مجاناً|مجانًا|تخفيض|خصم \\d+%|\\d+%|promo|offer|win|زيارتك|لزيارتك|المعرض|تهنئ|يسعدنا|ندعوك)",
             Pattern.CASE_INSENSITIVE);
 
-    /** أي مرسل اسمه فيه كلمة bank: محادثته في «المصارف» دائمًا، حتى لو آخر رسالة منه رمز تحقق أو كان محفوظًا في الأسماء. */
-    static boolean bankName(String address) { return address != null && address.toLowerCase(Locale.ROOT).contains("bank"); }
+    /** مصارف تبعت باسمها من غير كلمة bank (WAHDA، NCB، AMAN…): الاسم وحده، أو قبله al، أو بعده لاحقة معروفة. */
+    private static final String[] BANK_NAMES = {"wahda", "waha", "jumhouria", "jumhuria", "sahara", "tadamon", "atib", "nab", "yaqeen",
+            "aman", "lcb", "bcd", "nuran", "andalus", "mediterranean", "assaray", "wafa", "ubci", "ncb", "cbl"};
+    private static final String[] NAME_TAILS = {"", "sms", "alert", "alerts", "otp", "info", "ly", "libya", "online", "notify",
+            "mobile", "digital", "card", "cards"};
+
+    /**
+     * المرسل مصرف: اسمه فيه كلمة bank، أو هو اسم مصرف معروف (WAHDA، Wahda-SMS، AlWaha، NCB…).
+     * محادثته في «المصارف» دائمًا، حتى لو آخر رسالة منه رمز تحقق أو كان محفوظًا في الأسماء.
+     * اسم فيه كلمة زيادة (WahaOil، Alnaba) ما يتحسبش.
+     */
+    static boolean bankName(String address) {
+        if (address == null) return false;
+        String a = address.toLowerCase(Locale.ROOT);
+        if (a.contains("bank")) return true;
+        String n = a.replaceAll("[^a-z0-9]", "");
+        if (n.isEmpty()) return false;
+        for (String b : BANK_NAMES)
+            for (String tail : NAME_TAILS)
+                if (n.equals(b + tail) || n.equals("al" + b + tail)) return true;
+        return false;
+    }
 
     /** حركة مصرفية تنحسب في الملخص والتنبيهات: من فئة المصارف وما هيش رمز تحقق. */
     static boolean bankTx(String address, String body, boolean knownContact) {

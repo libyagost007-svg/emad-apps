@@ -145,7 +145,7 @@ final class MapThumb extends View {
             HttpURLConnection h = (HttpURLConnection) new URL("https://tile.openstreetmap.org/" + z + "/" + x + "/" + y + ".png").openConnection();
             h.setConnectTimeout(8000);
             h.setReadTimeout(8000);
-            h.setRequestProperty("User-Agent", "Rasaili/1.12 (Android SMS app; ly.emad.rasaili)");
+            h.setRequestProperty("User-Agent", "Rasaili/1.13 (Android SMS app; ly.emad.rasaili)");
             if (h.getResponseCode() != 200) return f.exists() ? BitmapFactory.decodeFile(f.getPath()) : null;
             dir.mkdirs();
             File tmp = new File(dir, f.getName() + ".tmp");

@@ -258,6 +258,28 @@ UI has "Google" 3 && pass "other code senders stay under codes" || fail "codes t
 shot 14h-codes-tab
 UI tap "صندوق الوارد" 4 >/dev/null 2>&1; sleep 1
 
+# ===================== 1.13: أسماء المصارف من غير bank، ورموز G- و123-456 =====================
+adb emu sms send WAHDA "رمز التحقق الخاص بك هو 918273"; sleep 3
+adb emu sms send Google "G-552299 is your Google verification code."; sleep 3
+adb emu sms send WhatsApp "Your WhatsApp code: 123-456 Do not share this code with others"; sleep 3
+for i in $(seq 1 20); do
+  Q=$(adb shell content query --uri content://sms/inbox --projection body)
+  echo "$Q" | grep -q "918273" && echo "$Q" | grep -q "G-552299" && echo "$Q" | grep -q "123-456" && break; sleep 1
+done
+sleep 3
+N=$(adb shell dumpsys notification --noredact)
+echo "$N" | grep -q "نسخ 918273" && pass "code from WAHDA keeps its copy button" || fail "code from WAHDA without copy button"
+echo "$N" | grep -q "نسخ 552299" && pass "Google G- code recognised with copy button" || fail "Google G- code not recognised"
+echo "$N" | grep -q "نسخ 123456" && pass "WhatsApp 123-456 code recognised with copy button" || fail "WhatsApp 123-456 code not recognised"
+home
+UI tap "المصارف" 4 && sleep 3 && UI has "WAHDA" 6 && pass "bank named without the word bank stays in banks" || fail "WAHDA not in the banks tab"
+shot 14i-banks-wahda
+UI tap "الأكواد" 4 && sleep 3 && UI has "Google" 6 && UI has "WhatsApp" 3 && pass "Google and WhatsApp codes listed under codes" || fail "Google or WhatsApp missing under codes"
+UI hasnt "WAHDA" 4 && pass "WAHDA not listed under codes" || fail "WAHDA still listed under codes"
+UI has "123456" 3 && pass "last code card shows the WhatsApp code" || fail "last code card without the WhatsApp code"
+shot 14j-codes-google-whatsapp
+UI tap "صندوق الوارد" 4 >/dev/null 2>&1; sleep 1
+
 # ملخص أدق: المكررة، حسب الجهة، حساباتي، الراتب
 home
 UI tap "desc:المزيد" && sleep 1 && UI tap "ملخص الحسابات" && sleep 5
