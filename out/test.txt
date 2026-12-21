@@ -4,20 +4,18 @@ Error in layouts(ly.emad.nasikh.FillTest):
 java.lang.AssertionError: النسخ انكتب
 	at org.junit.Assert.fail(Assert.java:89)
 	at org.junit.Assert.assertTrue(Assert.java:42)
-	at ly.emad.nasikh.FillTest.layouts(FillTest.kt:186)
+	at ly.emad.nasikh.FillTest.layouts(FillTest.kt:187)
 ...
-ly.emad.nasikh.FlowTest:.
-ly.emad.nasikh.ScenarioTest:......................
 
-Time: 756.27
+Time: 27.74
 There was 1 failure:
 1) layouts(ly.emad.nasikh.FillTest)
 java.lang.AssertionError: النسخ انكتب
 	at org.junit.Assert.fail(Assert.java:89)
 	at org.junit.Assert.assertTrue(Assert.java:42)
-	at ly.emad.nasikh.FillTest.layouts(FillTest.kt:186)
+	at ly.emad.nasikh.FillTest.layouts(FillTest.kt:187)
 
 FAILURES!!!
-Tests run: 27,  Failures: 1
+Tests run: 4,  Failures: 1
 
 

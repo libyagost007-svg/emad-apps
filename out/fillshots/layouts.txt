@@ -1,0 +1,3 @@
+english label=28 written=27 kind=sans want=37.662334 fitted=46.4 k=84.479996 s=37.662334 line=303.0 base=296.22076 lb=52 w=327.0 r=RectF(330.00003, 245.0, 1100.0, 303.0)
+comb cells with digit=12
+naskh label=48 written=21 ink=55 kind=naskh want=23.780487 fitted=48.0 k=253.52113 s=23.780487 line=712.0 base=688.3232 lb=27 w=64.0 r=RectF(150.0, 650.0, 900.0, 710.0)
