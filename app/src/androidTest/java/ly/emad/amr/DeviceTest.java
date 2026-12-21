@@ -582,9 +582,17 @@ public class DeviceTest {
         assertTrue("الاسم في التنفيذ: " + Tap.lastResult, Tap.lastResult.contains("عبد العظيم") && !Tap.lastResult.contains("بعبد"));
         sh("input keyevent KEYCODE_ENDCALL");
         waitFor(() -> !inCall(), 8000);
-        SystemClock.sleep(1200);
-        sh("input keyevent KEYCODE_HOME");
-        SystemClock.sleep(1200);
+        // شاشة «انتهت المكالمة» تقعد ثواني فوق كل شي: نستنو لين الشاشة الرئيسية ترجع قدام
+        waitFor(() -> {
+            sh("input keyevent KEYCODE_HOME");
+            SystemClock.sleep(700);
+            String top = sh("dumpsys activity activities");
+            int i = top.indexOf("topResumedActivity");
+            if (i < 0) i = top.indexOf("mResumedActivity");
+            String line = i < 0 ? "" : top.substring(i, Math.min(top.length(), i + 200));
+            return line.contains("launcher") || line.contains("Launcher");
+        }, 15000);
+        SystemClock.sleep(1500);
         return placed;
     }
 
