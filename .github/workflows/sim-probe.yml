@@ -42,4 +42,6 @@ jobs:
             adb shell dumpsys isub | grep -i -E 'uiccApplicationsEnabled|areUiccApp' | head -5 || true
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: probe-${{ matrix.api }}, path: "probe-*.txt" }
+        with:
+          name: probe-${{ matrix.api }}
+          path: probe-*.txt
