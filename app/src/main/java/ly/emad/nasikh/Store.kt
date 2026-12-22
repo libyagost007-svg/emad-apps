@@ -63,6 +63,9 @@ class Doc(val id: String, val dir: File, val created: Long) {
     /** عناوين مقترحة من نص أول صفحة، يختار منها المستخدم (التطبيق ما يسمّيش من راسه). */
     var suggestions by mutableStateOf<List<String>>(emptyList())
     var mode by mutableStateOf(Mode.COLOR)
+    /** «مستنداتي الخاصة»: القسم (الهوية، السيارة…)، والوثيقة المربوطة في «صلاحية وثائق». */
+    var category by mutableStateOf("")
+    var due by mutableStateOf<String?>(null)
     val pages = mutableStateListOf<PageItem>()
     val shownTitle get() = title.trim().ifEmpty { "مستند " + SimpleDateFormat("yyyy-MM-dd HH.mm", Locale.US).format(Date(created)) }
     fun bytes() = pages.sumOf { it.ver; it.out().length() }
@@ -93,10 +96,15 @@ object Store {
         ready = true
         Prefs.init(c)
         root = File(c.filesDir, "docs").apply { mkdirs() }
-        val found = root.listFiles().orEmpty().mapNotNull { d -> runCatching { load(d) }.getOrNull().also { r ->
+        Vault.root = File(c.filesDir, "private").apply { mkdirs() }
+        docs.addAll(scan(root)); Vault.docs.addAll(scan(Vault.root))
+    }
+
+    fun scan(dir: File): List<Doc> {
+        val found = dir.listFiles().orEmpty().filter { it.isDirectory }.mapNotNull { d -> runCatching { load(d) }.getOrNull().also { r ->
             // مجلد كاميرا تسكّرت بلا صفحات: نمسحوه باش ما يتجمّعوش
             if ((r == null || r.pages.isEmpty()) && System.currentTimeMillis() - d.lastModified() > 60_000) d.deleteRecursively() } }
-        docs.addAll(found.filter { it.pages.isNotEmpty() }.sortedByDescending { it.created })
+        return found.filter { it.pages.isNotEmpty() }.sortedByDescending { it.created }
     }
 
     fun create(mode: Mode): Doc {
@@ -104,13 +112,13 @@ object Store {
         return Doc(t.toString(36), File(root, t.toString(36)).apply { mkdirs() }, t).also { it.mode = mode }
     }
 
-    fun keep(d: Doc) { if (d !in docs) docs.add(0, d) }
+    fun keep(d: Doc) { if (Vault.owns(d)) { if (d !in Vault.docs) { Vault.docs.add(0, d); Vault.changed() } } else if (d !in docs) docs.add(0, d) }
 
-    fun delete(d: Doc) { d.pages.forEach { it.token++ }; docs.remove(d); d.dir.deleteRecursively() }
+    fun delete(d: Doc) { d.pages.forEach { it.token++ }; docs.remove(d); val v = Vault.docs.remove(d); d.dir.deleteRecursively(); if (v) Vault.changed() }
 
     fun save(d: Doc) {
         if (!d.dir.exists()) return
-        val o = JSONObject().put("t", d.created).put("title", d.title).put("auto", d.autoTitle).put("mode", d.mode.name).put("sugg", JSONArray(d.suggestions))
+        val o = JSONObject().put("t", d.created).put("title", d.title).put("auto", d.autoTitle).put("mode", d.mode.name).put("sugg", JSONArray(d.suggestions)).put("cat", d.category).put("due", d.due ?: "")
         o.put("pages", JSONArray().apply {
             d.pages.forEach { p ->
                 put(JSONObject().put("id", p.id).put("rot", p.rot).put("w", p.w).put("h", p.h).put("bw", p.bw).put("up", p.upright)
@@ -120,13 +128,15 @@ object Store {
         })
         val tmp = File(d.dir, "doc.tmp")
         runCatching { tmp.writeText(o.toString()); tmp.renameTo(File(d.dir, "doc.json")) }
+        if (Vault.owns(d)) Vault.changed()
     }
 
-    private fun load(dir: File): Doc {
+    fun load(dir: File): Doc {
         val o = JSONObject(File(dir, "doc.json").readText())
         val d = Doc(dir.name, dir, o.getLong("t"))
         d.title = o.getString("title"); d.autoTitle = o.getBoolean("auto"); d.mode = Mode.valueOf(o.getString("mode"))
         o.optJSONArray("sugg")?.let { a -> d.suggestions = List(a.length()) { a.getString(it) } }
+        d.category = o.optString("cat"); d.due = o.optString("due").ifEmpty { null }
         val a = o.getJSONArray("pages")
         for (i in 0 until a.length()) {
             val j = a.getJSONObject(i); val p = PageItem(d, j.getString("id"))

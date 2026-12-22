@@ -63,7 +63,7 @@ class ScenarioTest {
 
     @Before fun reset() {
         androidx.test.uiautomator.Configurator.getInstance().waitForIdleTimeout = 0L
-        Store.init(c); CamTest.photo = null; CamTest.slow = 1; Prefs.cardMode = false; Prefs.multi = false; Prefs.images = false; Pick.stop(); ins.runOnMainSync { Share.close() }
+        Store.init(c); Muhla.init(c); Kart.init(c); Backup.init(c); CamTest.photo = null; CamTest.slow = 1; Prefs.cardMode = false; Prefs.multi = false; Prefs.images = false; Pick.stop(); ins.runOnMainSync { Share.close(); Tabs.cur = 0; Snaps.clear(); Muhla.clear(); Kart.clear(); Vault.clear(); Vault.unlocked = false; Vault.noLock = false; Backup.stop() }; Kart.lastIntent = null; Engine.snapDebug = File(out, "snapdbg")
     }
 
     @Test fun s01_cameraPermissionDenied() = scenario("s01", "أول مرة يفتح الكاميرا ويرفض الإذن مرتين") {
@@ -399,5 +399,194 @@ class ScenarioTest {
         assertTrue("الورقة الثانية تنلقط في أقل من 3.5 ثانية على المحاكي ($gap)", gap < 3500)
         Thread.sleep(4000); assertEquals("نفس الورقة ما تنلقطش مرتين", 2, d.pages.size)
         tapText("إنهاء"); until(300000, "المعالجة") { d.pages.all { it.done } }
+    }
+
+    // ---------- «صلاحية وثائق» و«كَرت» ----------
+    private fun desc(t: String, ms: Long = 15000) = dev.wait(Until.findObject(By.descContains(t)), ms)
+    private fun tapDesc(t: String) { repeat(5) { try { (desc(t) ?: run { shot("missing"); fail("لم يظهر: $t"); return }).click(); return } catch (e: androidx.test.uiautomator.StaleObjectException) { Thread.sleep(400) } }; fail("ما قدرناش نضغط: $t") }
+    private fun day(y: Int, m: Int, d: Int) = java.time.LocalDate.of(y, m, d).toEpochDay()
+    private fun waitRead() { until(180000, "قراية الصورة") { Snaps.lines != null || Snaps.failed }; assertFalse("الصورة انقرت", Snaps.failed); note("lines=${Snaps.lines}"); note("ocr=${Engine.snapLog}"); Thread.sleep(1200) }
+    private fun allowNotify(ms: Long = 6000) { dev.wait(Until.findObject(By.res(Pattern.compile("com.android.permissioncontroller:id/permission_allow_button"))), ms)?.let { Thread.sleep(600); it.click(); Thread.sleep(800) } }
+    private fun home(): Boolean = Nav.stack.size == 1 && Nav.stack[0] is Scr.Home
+    /** الزر تحت الشاشة: يسحب لفوق لين يبان كامل، زي ما يدير الإنسان. */
+    private fun reveal(t: String) {
+        val h = dev.displayHeight; val w = dev.displayWidth
+        repeat(6) { val o = dev.findObject(By.textContains(t)); if (o != null) { val b = o.visibleBounds; if (b.height() > 30 && b.bottom < h - 140 && b.top > 120) return }; dev.swipe(w / 2, h * 3 / 4, w / 2, h / 3, 25); Thread.sleep(500) }
+    }
+    private fun tapR(t: String) { reveal(t); tap(t) }
+
+    @Test fun s29_muhlaCarLicence() = scenario("s29", "يفتح «صلاحية وثائق» أول مرة، يصوّر رخصة السيارة، يتأكد من التاريخ ويحفظ، ويسمح بالتنبيهات") {
+        sh("pm revoke ${c.packageName} android.permission.POST_NOTIFICATIONS"); sh("pm clear-permission-flags ${c.packageName} android.permission.POST_NOTIFICATIONS user-set user-fixed")
+        launch(); tapDesc("تبويب صلاحية وثائق"); assertNotNull("الشاشة الفاضية تشرح", find("صوّر رخصة السيارة")); shot("empty")
+        CamTest.photo = photo("x1.jpg"); tap("صوّر وثيقة جديدة")
+        waitRead(); shot("read")
+        assertNotNull("النوع: رخصة سيارة", desc("نوع: رخصة سيارة، مختار"))
+        assertNotNull("التاريخ مقري", find("14 / 01 / 2027")); assertNotNull("الاسم", find("رخصة السيارة"))
+        tapR("حفظ وتنبيه"); allowNotify(8000); until(8000, "رجع للقائمة") { home() && Tabs.cur == 1 }; Thread.sleep(800); shot("list")
+        assertEquals(1, Muhla.items.size); val it = Muhla.items[0]
+        assertEquals(0, it.kind); assertEquals(day(2027, 1, 14), it.day); assertEquals("رخصة السيارة", it.name); assertTrue("الصورة محفوظة", it.photo.length() > 10000)
+        assertEquals("قبل شهر فات وقتها، ما تجيش توا", setOf("30"), it.sent)
+        assertEquals("إذن التنبيهات", android.content.pm.PackageManager.PERMISSION_GRANTED, c.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS))
+        assertNotNull("القائمة فيها الرخصة", find("رخصة السيارة")); assertNotNull("الباقي ظاهر", find("باقي"))
+        val alarms = sh("dumpsys alarm"); assertTrue("التنبيه اليومي متسجل", alarms.contains(c.packageName)); note("alarm ok")
+        // يسكّر التطبيق ويرجع: الوثيقة لسا موجودة
+        val saved = java.io.File(Muhla.dir, "items.json").readText(); assertTrue(saved.contains("رخصة السيارة"))
+    }
+
+    @Test fun s30_muhlaPassportEditDelete() = scenario("s30", "يصوّر الجواز (فيه ميلاد وإصدار وانتهاء)، يعدّل الاسم، ويفتح التقويم، وبعدين يحذفه") {
+        sh("pm grant ${c.packageName} android.permission.POST_NOTIFICATIONS")
+        launch(); tapDesc("تبويب صلاحية وثائق"); CamTest.photo = photo("x2.jpg"); tap("صوّر وثيقة جديدة")
+        waitRead(); shot("read")
+        assertNotNull("النوع: جواز", desc("نوع: جواز سفر، مختار")); assertNotNull("تاريخ الانتهاء مش الميلاد ولا الإصدار", find("03 / 09 / 2031"))
+        tapR("حفظ وتنبيه قبل شهر"); allowNotify(2500); until(8000, "رجع للقائمة") { home() && Tabs.cur == 1 }
+        val it = Muhla.items.single(); assertEquals(day(2031, 9, 3), it.day); assertEquals(2, it.kind); assertTrue("ما فيش تنبيه فات", it.sent.isEmpty())
+        tapDesc("جواز السفر"); Thread.sleep(900); shot("open")
+        val f = dev.wait(Until.findObject(By.desc("الاسم")), 6000); assertNotNull("خانة الاسم", f); f!!.text = "جواز سفري"; Thread.sleep(500)
+        tapDesc("تاريخ الانتهاء"); val ok = dev.wait(Until.findObject(By.res("android:id/button1")), 6000); assertNotNull("التقويم انفتح", ok); shot("picker"); ok!!.click(); Thread.sleep(600)
+        tapR("حفظ التعديل"); Thread.sleep(800)
+        assertEquals("جواز سفري", it.name); assertEquals("التاريخ ما تغيّرش", day(2031, 9, 3), it.day)
+        tapDesc("جواز سفري"); Thread.sleep(800); tapR("حذف من القائمة"); assertNotNull(find("نحذفوا")); shot("confirm"); tapText("احذف"); Thread.sleep(800)
+        assertTrue("انحذف", Muhla.items.isEmpty()); assertFalse("صورته انمسحت", it.photo.exists()); assertTrue(home())
+    }
+
+    @Test fun s31_muhlaInsurance() = scenario("s31", "وثيقة تأمين فيها «من … إلى …»: ياخذ التاريخ الثاني") {
+        sh("pm grant ${c.packageName} android.permission.POST_NOTIFICATIONS")
+        launch(); tapDesc("تبويب صلاحية وثائق"); CamTest.photo = photo("x3.jpg"); tap("صوّر وثيقة جديدة")
+        waitRead(); shot("read")
+        assertNotNull("النوع: تأمين", desc("نوع: تأمين، مختار")); assertNotNull("آخر المدة", find("28 / 02 / 2027")); assertNotNull(find("تأمين السيارة")); assertNull("متأكد من التاريخ", dev.findObject(By.textContains("مش متأكد")))
+        tapR("حفظ وتنبيه"); until(8000, "رجع للقائمة") { home() && Tabs.cur == 1 }
+        assertEquals(day(2027, 2, 28), Muhla.items.single().day)
+    }
+
+    @Test fun s32_muhlaNoDate() = scenario("s32", "يصوّر بطاقة ما فيهاش تاريخ: التطبيق يقوله، وهو يحدد التاريخ من التقويم") {
+        sh("pm grant ${c.packageName} android.permission.POST_NOTIFICATIONS")
+        launch(); tapDesc("تبويب صلاحية وثائق"); CamTest.photo = photo("c1.jpg"); tap("صوّر وثيقة جديدة")
+        waitRead(); assertNotNull("يقوله ما لقاش", find("ما لقيتش تاريخ الانتهاء")); shot("nodate")
+        tapR("حفظ وتنبيه"); Thread.sleep(800); assertTrue("ما ينحفظش بلا تاريخ", Muhla.items.isEmpty())
+        tapDesc("تاريخ الانتهاء"); val ok = dev.wait(Until.findObject(By.res("android:id/button1")), 6000); assertNotNull("التقويم", ok); ok!!.click(); Thread.sleep(700); shot("picked")
+        tapR("حفظ وتنبيه"); until(8000, "انحفظ") { Muhla.items.size == 1 }
+        assertEquals("سنة من اليوم", Muhla.today() + 365, Muhla.items[0].day)
+    }
+
+    @Test fun s33_muhlaReminders() = scenario("s33", "التنبيهات: قبل شهر وأسبوع ويوم الانتهاء، وحدة بس لكل وقت، وما تتكررش") {
+        sh("pm grant ${c.packageName} android.permission.POST_NOTIFICATIONS")
+        val nm = c.getSystemService(android.app.NotificationManager::class.java); nm.cancelAll()
+        val t = Muhla.today()
+        val a = Muhla.create(0, "رخصة السيارة", t + 30); val b = Muhla.create(3, "التأمين", t + 7); val d0 = Muhla.create(2, "جواز السفر", t)
+        val far = Muhla.create(4, "البطاقة الشخصية", t + 200); val old = Muhla.create(1, "رخصة القيادة", t - 3)
+        main { Muhla.items.addAll(listOf(a, b, d0, far, old)); Muhla.save() }
+        val n1 = Remind.check(c, t); Thread.sleep(1500); val shown = nm.activeNotifications.map { it.notification.extras.getCharSequence("android.text").toString() }; note("n1=$n1 $shown")
+        assertEquals("أربعة توصل، والبعيدة لا", 4, n1); assertTrue(shown.any { it.contains("بعد 30 يوم") }); assertTrue(shown.any { it.contains("بعد 7 أيام") }); assertTrue(shown.any { it.contains("تنتهي اليوم") }); assertTrue(shown.any { it.contains("انتهت") })
+        dev.openNotification(); Thread.sleep(1500); shot("shade"); dev.pressBack(); Thread.sleep(600)
+        assertEquals("نفس اليوم ما تتكررش", 0, Remind.check(c, t))
+        main { Muhla.items.retainAll(listOf(far)) } // الباقيات خلصت تنبيهاتها في أيامها
+        assertEquals("بعد 171 يوم: البعيدة باقيلها 29 يوم", 1, Remind.check(c, t + 171))
+        assertEquals("الأسبوع للبعيدة", 1, Remind.check(c, t + 193)); assertEquals("يوم انتهائها", 1, Remind.check(c, t + 200)); assertEquals(0, Remind.check(c, t + 201))
+        // ما وصلش التلفون شهر ولا أسبوع (مطفي): يوصله تنبيه وحده بس
+        main { Muhla.items.clear() }; val z = Muhla.create(0, "رخصة", t + 5); main { Muhla.items.add(z) }; nm.cancelAll()
+        assertEquals(1, Remind.check(c, t)); assertEquals(setOf("30", "7"), z.sent)
+        // الضغط على التنبيه يفتح «صلاحية وثائق»
+        launch(); c.startActivity(android.content.Intent(c, MainActivity::class.java).putExtra("tab", 1).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP or android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP))
+        until(6000, "تبويب صلاحية وثائق") { Tabs.cur == 1 }; Thread.sleep(800); shot("opened"); assertNotNull(find("رخصة"))
+        assertTrue("التنبيه اليومي متسجل", sh("dumpsys alarm").contains(c.packageName)); nm.cancelAll()
+    }
+
+    @Test fun s34_kartArabic() = scenario("s34", "يصوّر كرت محاسب عربي، يصلّح الاسم، ويحفظه في الأسماء") {
+        launch(); tapDesc("تبويب كَرت"); shot("tab"); CamTest.photo = photo("k1.jpg"); tapText("صوّر كرت")
+        waitRead(); shot("read")
+        assertNotNull("الجوال", find("+218 91 234 5678")); assertNotNull("الإيميل", find("info@example.ly")); note("name shown: ${dev.findObject(By.desc("الاسم"))?.text}")
+        val f = dev.wait(Until.findObject(By.desc("الاسم")), 6000)!!; f.text = "أحمد المصراتي"; Thread.sleep(500)
+        tapR("حفظ في الأسماء")
+        until(15000, "تطبيق الأسماء انفتح") { dev.currentPackageName != c.packageName }; Thread.sleep(2500); shot("contacts"); note("opened ${dev.currentPackageName}")
+        val i = Kart.lastIntent!!; assertEquals("أحمد المصراتي", i.getStringExtra(android.provider.ContactsContract.Intents.Insert.NAME)); assertEquals("+218 91 234 5678", i.getStringExtra(android.provider.ContactsContract.Intents.Insert.PHONE)); assertEquals("info@example.ly", i.getStringExtra(android.provider.ContactsContract.Intents.Insert.EMAIL))
+        repeat(4) { if (dev.currentPackageName != c.packageName) { dev.findObject(By.text(Pattern.compile("(?i)discard|تجاهل|إلغاء|cancel")))?.click() ?: dev.pressBack(); Thread.sleep(1200) } }
+        until(10000, "رجع لناسخ") { dev.currentPackageName == c.packageName }; Thread.sleep(800); shot("back")
+        assertEquals(2, Tabs.cur); assertEquals(1, Kart.cards.size); assertNotNull("الكرت في القائمة", find("أحمد المصراتي")); assertTrue(Kart.cards[0].photo.length() > 5000)
+    }
+
+    @Test fun s35_kartEnglish() = scenario("s35", "كرت إنجليزي: الاسم والوظيفة والشركة ورقمين والإيميل والموقع") {
+        launch(); tapDesc("تبويب كَرت"); CamTest.photo = photo("k2.jpg"); tapText("صوّر كرت")
+        waitRead(); shot("read")
+        assertNotNull(find("Sara Ben Ali")); assertNotNull(find("Sales Manager")); assertNotNull(find("TRADING")); assertNotNull(find("+218 92 765 4321")); assertNotNull(find("sara@example.ly")); assertNotNull(find("www.example.ly"))
+        dev.pressBack(); Thread.sleep(800); assertTrue("رجع بلا حفظ", home() && Kart.cards.isEmpty() && Snaps.lines == null)
+    }
+
+    @Test fun s36_kartShopSign() = scenario("s36", "لافتة صيدلية على حيط: يضغط الزر، والاسم والرقمين ينقروا") {
+        launch(); tapDesc("تبويب كَرت"); CamTest.photo = photo("k3.jpg"); tapText("صوّر كرت"); Thread.sleep(4000)
+        if (Snaps.lines == null && Nav.stack.last() is Scr.Cam) tapDesc("التقاط")
+        waitRead(); shot("read")
+        assertNotNull("اسم المحل", find("صيدلية")); assertNotNull("الرقم الأول", find("092 555 6677")); assertNotNull("الرقم الثاني", find("091 444 3322"))
+        tapR("حفظ في الأسماء"); until(15000, "تطبيق الأسماء") { dev.currentPackageName != c.packageName }
+        assertTrue("اسم المحل في الأسماء", Kart.lastIntent!!.getStringExtra(android.provider.ContactsContract.Intents.Insert.NAME)!!.contains("صيدلية"))
+        repeat(4) { if (dev.currentPackageName != c.packageName) { dev.findObject(By.text(Pattern.compile("(?i)discard|تجاهل|إلغاء|cancel")))?.click() ?: dev.pressBack(); Thread.sleep(1200) } }
+    }
+
+    // ---------- «مستنداتي الخاصة» والنسخة على درايف ----------
+    private fun typePin(pin: String) {
+        val f = dev.wait(Until.findObject(By.res(Pattern.compile("com.android.systemui:id/lockPassword|com.android.settings:id/password_entry|.*:id/(lockPassword|password_entry|pin_entry)"))), 10000)
+        if (f != null) { f.click(); Thread.sleep(300); f.text = pin; Thread.sleep(400); dev.pressEnter() } else { shot("nopin"); dev.executeShellCommand("input text $pin"); dev.pressEnter() }
+        Thread.sleep(1500)
+    }
+
+    @Test fun s37_vaultLockScan() = scenario("s37", "التلفون عليه رقم سري: يفتح «مستنداتي» بالرقم، يصوّر بطاقته، ما تظهرش في المستندات العادية، وتتقفل لما يطلع") {
+        sh("svc power stayon true"); dev.wakeUp(); sh("locksettings set-pin 1234"); Thread.sleep(1500)
+        try {
+            launch(); tapDesc("تبويب مستنداتي"); assertNotNull("شاشة القفل", find("افتح ببصمتك")); shot("locked")
+            tapText("افتح"); Thread.sleep(2500); shot("prompt"); typePin("1234")
+            until(15000, "انفتحت") { Vault.unlocked }; assertFalse("مقفولة صح، مش بلا قفل", Vault.noLock); Thread.sleep(800); shot("open")
+            CamTest.photo = photo("x2.jpg"); val before = Store.docs.size; tapR("صوّر مستند خاص")
+            until(30000, "التقاط") { Vault.docs.isNotEmpty() }; Thread.sleep(1500); tapText("إنهاء")
+            val d = Vault.docs[0]; until(300000, "المعالجة") { d.pages.all { it.done } }; Thread.sleep(1500); shot("doc")
+            assertEquals("ما دخلتش للمستندات العادية", before, Store.docs.size); assertTrue("في مجلد خاص", d.dir.absolutePath.contains("/private/"))
+            until(15000, "القسم") { d.category.isNotEmpty() }; assertEquals("الجواز في الهوية", "الهوية", d.category)
+            main { Nav.home() }; Thread.sleep(800); assertNotNull("في القائمة الخاصة", desc("خاص: ")); shot("list")
+            // المشاركة تطلب القفل مرة ثانية
+            main { Nav.go(Scr.Docu(d, false)) }; Thread.sleep(1200); reveal("مشاركة"); tap("مشاركة"); Thread.sleep(2000); shot("share_prompt"); typePin("1234")
+            until(10000, "نافذة الإرسال") { Share.docs != null }; main { Share.close() }; Thread.sleep(600)
+            // يطلع من التطبيق ويرجع: مقفولة ورجعت لشاشة القفل
+            dev.pressHome(); Thread.sleep(2000); until(5000, "انقفلت") { !Vault.unlocked }
+            c.startActivity(c.packageManager.getLaunchIntentForPackage(c.packageName)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); Thread.sleep(2500); shot("relocked")
+            assertTrue("رجع لشاشة القفل", home() && Tabs.cur == 3); assertNotNull(find("افتح ببصمتك"))
+        } finally { sh("locksettings clear --old 1234"); Thread.sleep(1000) }
+    }
+
+    @Test fun s38_vaultMoveRemind() = scenario("s38", "ينقل رخصة السيارة من المستندات العادية للخاصة، يشغّل التنبيه، ويرجّعها") {
+        launch(); val d = docOf("x1.jpg"); main { Store.keep(d); d.title = "رخصة السيارة"; d.autoTitle = false; Store.save(d) }
+        main { Nav.go(Scr.Library) }; Thread.sleep(1200)
+        var moved: Doc? = null; main { moved = Vault.move(d, true) }; val v = moved!!
+        assertTrue("طلع من المكتبة", Store.docs.none { it.id == d.id }); assertTrue(Vault.docs.contains(v)); assertEquals("رخصة السيارة في السيارة", "السيارة", v.category)
+        main { Nav.home(); Tabs.cur = 3 }; Thread.sleep(800); assertNotNull("مقفولة أول", find("افتح ببصمتك"))
+        tapText("افتح"); until(8000, "بلا قفل للتلفون تنفتح") { Vault.unlocked }; assertTrue(Vault.noLock); assertNotNull("ينبهه يحط قفل", find("ما عليهش قفل")); shot("nolock")
+        tapDesc("خاص: رخصة السيارة"); Thread.sleep(1200); shot("doc")
+        reveal("نبهني قبل ما تنتهي"); tapDesc("نبهني قبل ما تنتهي"); until(8000, "انربطت") { v.due != null }
+        val it = Muhla.items.single { x -> x.id == v.due }; assertEquals(java.time.LocalDate.of(2027, 1, 14).toEpochDay(), it.day); assertFalse("صورتها ما تتنسخش برا", it.photo.exists())
+        Thread.sleep(800); shot("linked"); reveal("رجّعه للمستندات العادية"); tap("رجّعه للمستندات العادية"); Thread.sleep(1000)
+        assertTrue("رجعت للعادية", Store.docs.any { x -> x.id == d.id } && Vault.docs.isEmpty()); assertTrue("التنبيه انشال", Muhla.items.isEmpty())
+    }
+
+    @Test fun s39_vaultDriveBackup() = scenario("s39", "يشغّل النسخة المشفرة (يختار مكانها من نافذة الملفات)، تتحدث لحالها، ويرجّعها في «تلفون جديد» بكلمة السر") {
+        launch(); val d = docOf("x2.jpg", "x3.jpg"); var v: Doc? = null; main { Store.keep(d); v = Vault.move(d, true) }; assertNotNull(v)
+        main { Tabs.cur = 3; Vault.unlocked = true }; Thread.sleep(1000); reveal("شغّل النسخ على درايف"); shot("card"); tap("شغّل النسخ على درايف")
+        val p1 = dev.wait(Until.findObject(By.desc("كلمة السر")), 6000)!!; p1.text = "Emad-2027"; dev.findObject(By.desc("عاود كلمة السر")).text = "Emad-2027"; Thread.sleep(500); shot("password")
+        tapText("اختار مكانها في درايف"); Thread.sleep(3500); shot("picker"); note("picker pkg ${dev.currentPackageName}")
+        val save = dev.wait(Until.findObject(By.text(Pattern.compile("(?i)save|حفظ"))), 10000) ?: dev.findObject(By.res("android:id/button1")); assertNotNull("زر الحفظ في نافذة الملفات", save); save.click()
+        until(60000, "النسخة انكتبت") { Backup.last > 0 }; Thread.sleep(1500); shot("synced")
+        assertTrue(Backup.on); assertEquals(1, Backup.count); val u = Backup.uri!!; note("uri $u")
+        val bytes = c.contentResolver.openInputStream(u)!!.use { it.readBytes() }; note("size ${bytes.size}")
+        assertEquals("NSKV1", String(bytes, 0, 5)); val txt = String(bytes, Charsets.ISO_8859_1)
+        assertFalse("مشفّرة: ما فيش صور مكشوفة", txt.contains("JFIF") || txt.contains("Exif") || txt.contains("doc.json")); assertTrue("فيها الصفحات", bytes.size > 100_000)
+        // يزيد مستند خاص: النسخة تتحدث لحالها
+        val first = Backup.last; val e = docOf("c1.jpg"); main { Store.keep(e); Vault.move(e, true) }
+        until(60000, "التحديث التلقائي") { Backup.last > first && Backup.count == 2 }; note("auto sync ok")
+        // تلفون جديد: ما فيش مستندات ولا مفتاح، يرجّعها من نفس الملف
+        main { Backup.stop(); Vault.clear() }; Thread.sleep(500)
+        val bad = runCatching { run("كلمة غلط") { Backup.restore(c, u, "غلط-123") } }.exceptionOrNull(); assertEquals("كلمة السر غلط", bad?.message)
+        val n = run("الرجوع") { Backup.restore(c, u, "Emad-2027") }; assertEquals(2, n); assertEquals(2, Vault.docs.size); assertTrue(Backup.on)
+        assertTrue("الصفحات رجعت سليمة", Vault.docs.all { x -> x.pages.isNotEmpty() && x.pages.all { p -> p.out().length() > 1000 } })
+        main { Nav.home(); Tabs.cur = 3 }; Thread.sleep(1200); shot("restored")
+        // نفس الملف مرة ثانية: ما يتكررش
+        assertEquals(0, run("مرة ثانية") { Backup.restore(c, u, "Emad-2027") })
+        // ملف مش نسخة
+        val junk = inShare("junk.nsk", ByteArray(500) { 7 }); assertEquals("هذا مش ملف نسخة من ناسخ", runCatching { run("ملف غلط") { Backup.restore(c, uri(junk), "x") } }.exceptionOrNull()?.message)
     }
 }

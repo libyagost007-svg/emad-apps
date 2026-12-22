@@ -36,11 +36,41 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 
-/** الشاشة الأولى: بطاقة مسح عريضة، وجنبها بطاقة المستندات الممسوحة. */
+/** التبويب المفتوح تحت: 0 مسح، 1 صلاحية وثائق، 2 كَرت، 3 مستنداتي الخاصة. */
+object Tabs { var cur by mutableIntStateOf(0) }
+
+/** الشاشة الأولى: التبويب المفتوح، وتحته شريط التبويبات. */
 @Composable fun HomeScreen() {
+    Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF12305A), Night), endY = 1100f))) {
+        Box(Modifier.weight(1f)) {
+            androidx.compose.animation.Crossfade(Tabs.cur, animationSpec = androidx.compose.animation.core.tween(220), label = "tab") { t -> when (t) { 1 -> MuhlaTab(); 2 -> KartTab(); 3 -> VaultTab(); else -> ScanTab() } }
+        }
+        TabBar()
+    }
+}
+
+@Composable fun TabBar() {
+    val today = Muhla.today(); val near = Muhla.items.count { it.day - today <= 30 }
+    Row(Modifier.fillMaxWidth().background(Deep).navigationBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp)) {
+        listOf(Triple(Icons.Rounded.DocumentScanner, "مسح", 0), Triple(Icons.Rounded.EventAvailable, "صلاحية وثائق", 1), Triple(Icons.Rounded.ContactPage, "كَرت", 2), Triple(Icons.Rounded.Lock, "مستنداتي", 3)).forEach { (icon, t, i) ->
+            val on = Tabs.cur == i
+            val bg by androidx.compose.animation.animateColorAsState(if (on) Raised else Color.Transparent, label = "tabbg")
+            Column(Modifier.weight(1f).press { Tabs.cur = i }.semantics(mergeDescendants = true) { contentDescription = "تبويب $t"; stateDescription = if (on) "مفتوح" else "" }, horizontalAlignment = Alignment.CenterHorizontally) {
+                Box {
+                    Box(Modifier.width(62.dp).height(34.dp).clip(RoundedCornerShape(17.dp)).background(bg), Alignment.Center) { Icon(icon, null, Modifier.size(24.dp), tint = if (on) Beam else Mist) }
+                    if (i == 1 && near > 0) Text("$near", Modifier.align(Alignment.TopEnd).clip(CircleShape).background(Color(0xFFFF7A70)).padding(horizontal = 6.dp), color = Night, fontSize = 11.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold)
+                }
+                Text(t, Modifier.padding(top = 3.dp), color = if (on) Beam else Mist, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium)
+            }
+        }
+    }
+}
+
+/** تبويب «مسح»: بطاقة مسح عريضة، وجنبها بطاقة المستندات الممسوحة. */
+@Composable fun ScanTab() {
     val docs = Store.docs; val n = docs.size
     val scan = { Nav.go(Scr.Cam(Store.create(docs.firstOrNull()?.mode ?: Mode.COLOR))) }
-    Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF12305A), Night), endY = 1100f)).systemBarsPadding().padding(horizontal = 22.dp)) {
+    Column(Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 22.dp)) {
         Spacer(Modifier.height(18.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("ناسخ", Modifier.weight(1f), fontSize = 42.sp, lineHeight = 60.sp, fontWeight = FontWeight.Bold)
@@ -172,6 +202,7 @@ object Pick {
             }
             NameField(name, false) { name = it }
             WideButton("حفظ الاسم", Icons.Rounded.Check, Modifier.fillMaxWidth(), enabled = name.isNotBlank()) { d.title = name.trim(); d.autoTitle = false; Store.save(d); close() }
+            WideButton("نقل لمستنداتي الخاصة", Icons.Rounded.Lock, Modifier.fillMaxWidth(), primary = false) { val n = Vault.move(d, true); close(); Nav.say(if (n == null) "استنى لين تكمل معالجة الصفحات" else "انتقل لمستنداتي الخاصة، ومقفول ببصمتك", n == null) }
             WideButton("حذف المستند", Icons.Rounded.Delete, Modifier.fillMaxWidth(), primary = false) { sure = true }
         }
     }

@@ -39,7 +39,11 @@ sealed interface Scr {
     data object Split : Scr
     data object ReadText : Scr
     data object Fill : Scr
-    data class Cam(val doc: Doc, val replace: PageItem? = null) : Scr
+    data class Cam(val doc: Doc, val replace: PageItem? = null, val purpose: Purpose? = null) : Scr
+    /** «صلاحية وثائق» ولا «كَرت»: الصورة اللي توا تصوّرت تنقرا. */
+    data class Read(val purpose: Purpose) : Scr
+    data class Due(val item: Item) : Scr
+    data class Contact(val card: Card) : Scr
     data class Docu(val doc: Doc, val fresh: Boolean) : Scr
     data class View(val doc: Doc, val start: PageItem) : Scr
 }
@@ -75,13 +79,15 @@ object Nav {
 class Actions(val save: (Doc) -> Unit, val share: (Doc) -> Unit, val working: String?, val run: (String, suspend () -> Unit) -> Unit)
 
 @Composable fun rememberActions(): Actions {
+    val auth = rememberAuth()
     val c = LocalContext.current; var working by remember { mutableStateOf<String?>(null) }; var pending by remember { mutableStateOf<Doc?>(null) }
     val scope = Engine.scope
     fun run(tag: String, f: suspend () -> Unit) { if (working != null) return; working = tag; scope.launchSafe({ working = null }) { f() } }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { u: Uri? -> val d = pending; pending = null; if (u != null && d != null) run("save" + d.id) { Engine.copyTo(d, u); Nav.say("انحفظ الملف") } }
+    fun save(d: Doc) { if (Build.VERSION.SDK_INT >= 29) run("save" + d.id) { val im = Prefs.images; val fs = Engine.export(listOf(d), im); Engine.saveFiles(fs); Nav.say(if (im) "انحفظت ${fs.size} ${if (fs.size == 1) "صورة" else "صور"} في التنزيلات، مجلد «ناسخ»" else "انحفظ في التنزيلات، مجلد «ناسخ»") } else { pending = d; pick.launch(Namer.clean(d.shownTitle) + ".pdf") }  }
     return Actions(
-        save = { d -> if (Build.VERSION.SDK_INT >= 29) run("save" + d.id) { val im = Prefs.images; val fs = Engine.export(listOf(d), im); Engine.saveFiles(fs); Nav.say(if (im) "انحفظت ${fs.size} ${if (fs.size == 1) "صورة" else "صور"} في التنزيلات، مجلد «ناسخ»" else "انحفظ في التنزيلات، مجلد «ناسخ»") } else { pending = d; pick.launch(Namer.clean(d.shownTitle) + ".pdf") } },
-        share = { d -> Share.open(listOf(d)) }, working = working, run = { t, f -> run(t, f) })
+        save = { d -> if (Vault.owns(d)) auth("احفظ المستند الخاص") { save(d) } else save(d) },
+        share = { d -> if (Vault.owns(d)) auth("شارك المستند الخاص") { Share.open(listOf(d)) } else Share.open(listOf(d)) }, working = working, run = { t, f -> run(t, f) })
 }
 
 fun CoroutineScope.launchSafe(end: () -> Unit, f: suspend () -> Unit) = launch {
@@ -93,9 +99,15 @@ class MainActivity : ComponentActivity() {
         super.onCreate(b)
         enableEdgeToEdge(SystemBarStyle.dark(0), SystemBarStyle.dark(0))
         val firstRun = !started; started = true
-        Engine.init(this); Tools.init(this); Store.init(this); FillPrefs.init(this); Sound.warm(); if (firstRun) Engine.resume()
+        Engine.init(this); Tools.init(this); Store.init(this); FillPrefs.init(this); Muhla.init(this); Kart.init(this); Backup.init(this); Sound.warm(); if (firstRun) Engine.resume()
+        if (firstRun) runCatching { Remind.schedule(this); Remind.check(this) }
+        tab(intent)
         setContent { AppTheme { Root() } }
     }
+    override fun onStop() { super.onStop(); Vault.lock() }
+    override fun onNewIntent(i: android.content.Intent) { super.onNewIntent(i); tab(i) }
+    /** من تنبيه «صلاحية وثائق»: نفتحوا التبويب على طول. */
+    private fun tab(i: android.content.Intent?) { val t = i?.getIntExtra("tab", -1) ?: -1; if (t in 0..3) { Tabs.cur = t; Nav.home(); i?.removeExtra("tab") } }
     override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
         if (ev.actionMasked == android.view.MotionEvent.ACTION_DOWN) Nav.lastDown = ev.downTime
         return super.dispatchTouchEvent(ev)
@@ -106,7 +118,10 @@ class MainActivity : ComponentActivity() {
 @Composable fun Root() {
     val top = Nav.stack.last()
     BackHandler(Share.docs != null) { if (Share.busy == null) Share.close() }
-    BackHandler(Nav.stack.size > 1 && Share.docs == null) { if (top is Scr.Cam && top.doc.pages.isEmpty()) { Nav.pop(); Store.delete(top.doc) } else Nav.pop() }
+    BackHandler(Nav.stack.size > 1 && Share.docs == null) { if (top is Scr.Cam && top.doc.pages.isEmpty()) { Nav.pop(); Store.delete(top.doc) } else { if (top is Scr.Read) Snaps.clear(); Nav.pop() } }
+    BackHandler(Nav.stack.size == 1 && Share.docs == null && Tabs.cur != 0) { Tabs.cur = 0 }
+    // انقفلت (طلع من التطبيق): ما تقعدش شاشة مستند خاص مفتوحة
+    LaunchedEffect(Vault.unlocked) { if (!Vault.unlocked && Nav.stack.any { s -> (s is Scr.Docu && Vault.owns(s.doc)) || (s is Scr.View && Vault.owns(s.doc)) || (s is Scr.Cam && Vault.owns(s.doc)) }) { Share.close(); Nav.home(); Tabs.cur = 3 } }
     Box(Modifier.fillMaxSize().background(Night)) {
         AnimatedContent(top, transitionSpec = {
             if (Nav.back) (fadeIn(tween(260)) + scaleIn(tween(320), 1.06f)) togetherWith (fadeOut(tween(200)) + slideOutVertically(tween(300)) { it / 6 })
@@ -120,7 +135,10 @@ class MainActivity : ComponentActivity() {
                 is Scr.Split -> PdfToImagesScreen()
                 is Scr.ReadText -> CopyTextScreen()
                 is Scr.Fill -> FillScreen()
-                is Scr.Cam -> CameraScreen(s.doc, s.replace)
+                is Scr.Cam -> CameraScreen(s.doc, s.replace, s.purpose)
+                is Scr.Read -> if (s.purpose == Purpose.EXPIRY) DueScreen(null) else ContactScreen(null)
+                is Scr.Due -> DueScreen(s.item)
+                is Scr.Contact -> ContactScreen(s.card)
                 is Scr.Docu -> DocScreen(s.doc, s.fresh)
                 is Scr.View -> ViewScreen(s.doc, s.start)
             }

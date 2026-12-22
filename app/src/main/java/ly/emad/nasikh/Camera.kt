@@ -112,10 +112,10 @@ class Tracker {
 private class Fx(val bmp: Bitmap, val quad: List<Offset>)
 
 @SuppressLint("ClickableViewAccessibility")
-@Composable fun CameraScreen(first: Doc, replace: PageItem?) {
+@Composable fun CameraScreen(first: Doc, replace: PageItem?, purpose: Purpose? = null) {
     // عدة مستندات: الكاميرا تكمّل على مستند جديد بلا ما تتسكّر، وفي الآخر يتجمّعوا في PDF واحد
     var doc by remember { mutableStateOf(first) }; val batch = remember { mutableStateListOf<Doc>() }
-    val canMulti = remember { replace == null && first.pages.isEmpty() }
+    val canMulti = remember { replace == null && first.pages.isEmpty() && purpose == null && !Vault.owns(first) }
     val ctx = LocalContext.current; val view = LocalView.current; val scope = rememberCoroutineScope()
     val test = remember { CamTest.photo }
     var granted by remember { mutableStateOf(test != null || ContextCompat.checkSelfPermission(ctx, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) }; var refused by remember { mutableStateOf(false) }
@@ -133,7 +133,7 @@ private class Fx(val bmp: Bitmap, val quad: List<Offset>)
     val track = remember { Tracker() }; var taking by remember { mutableStateOf(false) }; var hold by remember { mutableFloatStateOf(0f) }
     var fx by remember { mutableStateOf<Fx?>(null) }; val fxT = remember { Animatable(0f) }
     // وضع البطاقة: لقطتان (الوجه ثم الظهر) تصيران صفحة وحدة
-    var card by remember { mutableStateOf(replace?.card ?: Prefs.cardMode) }; var front by remember { mutableStateOf<File?>(null) }
+    var card by remember { mutableStateOf(if (purpose != null) false else replace?.card ?: Prefs.cardMode) }; var front by remember { mutableStateOf<File?>(null) }
     var box by remember { mutableStateOf(Rect.Zero) }; var thumb by remember { mutableStateOf(Rect.Zero) }; var root by remember { mutableStateOf(Offset.Zero) }
     val preview = remember { if (test == null) PreviewView(ctx).apply { implementationMode = PreviewView.ImplementationMode.COMPATIBLE; scaleType = PreviewView.ScaleType.FILL_CENTER } else null }
     var still by remember { mutableStateOf<Bitmap?>(null) }
@@ -152,6 +152,12 @@ private class Fx(val bmp: Bitmap, val quad: List<Offset>)
         val under = Nav.stack.getOrNull(Nav.stack.size - 2)
         if (under is Scr.Docu && under.doc === doc) Nav.pop() else Nav.swap(Scr.Docu(doc, true))
     }
+    /** «صلاحية وثائق» ولا «كَرت»: صورة وحدة تكفي، ونمشوا نقروها. */
+    fun snapped(f: File) {
+        if (!f.exists()) return
+        val g = Engine.snapFile(); if (!f.renameTo(g)) { f.copyTo(g, true); f.delete() }
+        Store.delete(doc); Snaps.start(g, purpose == Purpose.CARD); Nav.swap(Scr.Read(purpose!!))
+    }
     fun shoot() {
         if (taking || !granted) return
         taking = true; hold = 0f; track.armed = false; track.lastShot = track.target
@@ -165,7 +171,8 @@ private class Fx(val bmp: Bitmap, val quad: List<Offset>)
             fx = null; track.calmUntil = System.currentTimeMillis() + 300; if (replace != null && !replace.failed && front == null) Nav.pop()
         }
         fun saved() {
-            taking = false; if (!f.exists() || !(into in Store.docs || into.pages.isEmpty())) return
+            taking = false; if (purpose != null) { snapped(f); return }
+            if (!f.exists() || !(into in Store.docs || into.pages.isEmpty())) return
             if (!card) Engine.add(into, f, replace)
             else if (front == null) { front = f; Nav.say("اقلب البطاقة وصوّر الظهر") }
             else { val a = front!!; front = null; Engine.addCard(into, a, f, replace) }
@@ -207,12 +214,13 @@ private class Fx(val bmp: Bitmap, val quad: List<Offset>)
         }
     }
     val import = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(60)) { l: List<Uri> -> if (l.isNotEmpty()) Engine.scope.launchSafe({}) { doc.dir.mkdirs(); val bad = Engine.importAll(doc, l); if (bad > 0) Nav.say("$bad صور ما انفتحتش", true) } }
+    val importOne = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { u: Uri? -> if (u != null) Engine.scope.launchSafe({}) { val f = Engine.snapFile(); withContext(Dispatchers.IO) { checkNotNull(ctx.contentResolver.openInputStream(u)).use { i -> f.outputStream().use { i.copyTo(it) } } }; snapped(f) } }
 
     Box(Modifier.fillMaxSize().background(Night).onGloballyPositioned { root = it.boundsInRoot().topLeft }) {
         Column(Modifier.fillMaxSize().systemBarsPadding()) {
             Row(Modifier.fillMaxWidth().padding(16.dp, 8.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
                 RoundIcon(Icons.Rounded.Close, "إغلاق") { Nav.pop(); if (doc.pages.isEmpty()) Store.delete(doc); if (batch.isNotEmpty()) Nav.say("المستندات اللي صورتها في المكتبة") }
-                Text(if (replace != null) "إعادة التقاط الصفحة ${doc.pages.indexOf(replace) + 1}" else if (canMulti && Prefs.multi && batch.isNotEmpty()) "المستند ${batch.size + 1}" + (if (doc.pages.isEmpty()) "" else "، " + pagesWord(doc.pages.size)) else if (doc.pages.isEmpty()) "" else pagesWord(doc.pages.size), Modifier.weight(1f), fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                Text(if (purpose == Purpose.EXPIRY) "صوّر الوثيقة" else if (purpose == Purpose.CARD) "صوّر الكرت ولا اللافتة" else if (replace != null) "إعادة التقاط الصفحة ${doc.pages.indexOf(replace) + 1}" else if (canMulti && Prefs.multi && batch.isNotEmpty()) "المستند ${batch.size + 1}" + (if (doc.pages.isEmpty()) "" else "، " + pagesWord(doc.pages.size)) else if (doc.pages.isEmpty()) "" else pagesWord(doc.pages.size), Modifier.weight(1f), fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                 RoundIcon(if (auto) Icons.Rounded.MotionPhotosAuto else Icons.Rounded.MotionPhotosOff, if (auto) "إيقاف الالتقاط التلقائي" else "تشغيل الالتقاط التلقائي", on = auto) { auto = !auto; prefs.edit().putBoolean("auto", auto).apply(); Nav.say(if (auto) "الالتقاط التلقائي شغّال" else "الالتقاط بالزر فقط") }
                 RoundIcon(if (torch) Icons.Rounded.FlashlightOn else Icons.Rounded.FlashlightOff, "الكشاف", on = torch) { camera?.let { if (it.cameraInfo.hasFlashUnit()) { torch = !torch; it.cameraControl.enableTorch(torch) } } }
             }
@@ -222,7 +230,7 @@ private class Fx(val bmp: Bitmap, val quad: List<Offset>)
                     Text(t, Modifier.press { if (Prefs.multi != m) { if (!m && batch.isNotEmpty()) { Nav.say("كمّل المستندات اللي بديتها، وبعدين اضغط إنهاء", true) } else Prefs.multi = m } }.clip(RoundedCornerShape(11.dp)).background(if (on) Paper else Color.Transparent).padding(horizontal = 18.dp, vertical = 6.dp), color = if (on) Night else Paper, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                 }
             }
-            if (replace == null) Row(Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp).clip(RoundedCornerShape(14.dp)).background(Raised.copy(alpha = .7f)).padding(3.dp)) {
+            if (replace == null && purpose == null) Row(Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp).clip(RoundedCornerShape(14.dp)).background(Raised.copy(alpha = .7f)).padding(3.dp)) {
                 listOf(false to "مستند", true to "بطاقة").forEach { (c, t) ->
                     val on = card == c
                     Text(t, Modifier.press { if (card != c) { card = c; Prefs.cardMode = c; front?.delete(); front = null } }.clip(RoundedCornerShape(11.dp)).background(if (on) Paper else Color.Transparent).padding(horizontal = 22.dp, vertical = 6.dp), color = if (on) Night else Paper, fontWeight = FontWeight.Bold, fontSize = 15.sp)
@@ -232,7 +240,7 @@ private class Fx(val bmp: Bitmap, val quad: List<Offset>)
                 Box(Modifier.aspectRatio(3f / 4f).clip(RoundedCornerShape(26.dp)).background(Color(0xFF030A16)).onGloballyPositioned { box = it.boundsInRoot() }) {
                     if (preview != null && granted) AndroidView({ preview }, Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { o -> camera?.cameraControl?.startFocusAndMetering(FocusMeteringAction.Builder(preview.meteringPointFactory.createPoint(o.x, o.y)).build()) } })
                     still?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds) }
-                    if (granted) LiveScan(track, hold, if (!card) null else if (front == null) "وجّه الكاميرا لوجه البطاقة" else "اقلب البطاقة وصوّر الظهر")
+                    if (granted) LiveScan(track, hold, if (purpose == Purpose.EXPIRY) "وجّه الكاميرا للوثيقة، والتاريخ باين" else if (purpose == Purpose.CARD) "وجّه الكاميرا للكرت، ولو لافتة اضغط الزر" else if (!card) null else if (front == null) "وجّه الكاميرا لوجه البطاقة" else "اقلب البطاقة وصوّر الظهر")
                     else Column(Modifier.align(Alignment.Center).padding(28.dp), Arrangement.spacedBy(16.dp), Alignment.CenterHorizontally) {
                         Text("ناسخ محتاج إذن الكاميرا باش يمسح الورق", textAlign = TextAlign.Center, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                         WideButton(if (refused) "افتح إعدادات التطبيق" else "اسمح بالكاميرا", Icons.Rounded.PhotoCamera) { if (refused) ctx.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", ctx.packageName, null))) else ask.launch(Manifest.permission.CAMERA) }
@@ -254,11 +262,12 @@ private class Fx(val bmp: Bitmap, val quad: List<Offset>)
                     if (canMulti && Prefs.multi && doc.pages.isNotEmpty()) WideButton("مستند جديد", Icons.Rounded.NoteAdd, primary = false, enabled = !taking && front == null) {
                         Store.keep(doc); if (doc !in batch) batch.add(doc); doc = Store.create(doc.mode); Nav.say("المستند ${batch.size + 1}: صوّر أول ورقة")
                     }
+                    else if (purpose != null) RoundIcon(Icons.Rounded.PhotoLibrary, "اختار صورة من الصور", Modifier.padding(start = 12.dp)) { importOne.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
                     else if (replace == null) RoundIcon(Icons.Rounded.PhotoLibrary, "إضافة من الصور", Modifier.padding(start = 12.dp)) { import.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
                 }
                 Shutter(taking || fx != null, hold) { shoot() }
                 Box(Modifier.weight(1f), Alignment.CenterEnd) {
-                    androidx.compose.animation.AnimatedVisibility(replace == null && (doc.pages.isNotEmpty() || batch.isNotEmpty()), enter = scaleIn(spring(.5f, 400f)) + fadeIn(), exit = fadeOut()) { WideButton("إنهاء", Icons.Rounded.DoneAll, enabled = !taking) { finish() } }
+                    androidx.compose.animation.AnimatedVisibility(replace == null && purpose == null && (doc.pages.isNotEmpty() || batch.isNotEmpty()), enter = scaleIn(spring(.5f, 400f)) + fadeIn(), exit = fadeOut()) { WideButton("إنهاء", Icons.Rounded.DoneAll, enabled = !taking) { finish() } }
                 }
             }
         }

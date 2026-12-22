@@ -40,7 +40,7 @@ object Engine {
 
     /** يكمل أي صفحة قُطعت معالجتها عند إغلاق التطبيق. */
     fun resume() {
-        Store.docs.forEach { d -> d.pages.filter { it.raw.exists() || !it.out().exists() }.forEach { p -> scope.launch { full(p) } } }
+        (Store.docs + Vault.docs).forEach { d -> d.pages.filter { it.raw.exists() || !it.out().exists() }.forEach { p -> scope.launch { full(p) } } }
         // صفحات من نسخ قديمة ما عندهاش نص محفوظ للبحث
         Store.docs.forEach { d -> d.pages.filter { it.text == null && it.out().exists() && it.quad != null }.forEach { p -> scope.launch { readText(p, rotate = false) } } }
     }
@@ -203,6 +203,72 @@ object Engine {
         return recognize(b).also { b.recycle() }
     }
 
+    class Snap(val lines: List<String>, val view: File)
+    /** للاختبارات: كل سطر انقرا وثقته. */
+    @Volatile var snapLog = ""
+    /** للاختبارات: مجلد نحطوا فيه الصور اللي انقرت بالضبط، باش نقارنوها برا. */
+    @Volatile var snapDebug: File? = null
+    fun snapFile(): File = File(app.cacheDir, "snap").apply { mkdirs() }.let { File(it, "s" + System.nanoTime() + ".jpg") }
+
+    /** «صلاحية وثائق» و«كَرت»: صورة وثيقة ولا كرت ولا لافتة. نقصّوها ونعدلوها، ونقروا نصها مهما كان اتجاهها. */
+    suspend fun readSnap(f: File, view: File, latin: Boolean = false): Snap = withContext(read) {
+        val src = upright(f, 2600); val w = src.width.toFloat(); val h = src.height.toFloat(); val r = Native.detect(src)
+        val found = r[8] > .5f
+        var q = if (found) r.copyOf(8) else floatArrayOf(0f, 0f, w, 0f, w, h, 0f, h)
+        val sv = Native.outSize(q, src.width, src.height, 1600, false); var shown = Bitmap.createBitmap(sv[0], sv[1], Bitmap.Config.ARGB_8888)
+        Native.render(src, q, shown, Mode.RAW.native, false, null)
+        // نفس مقاس وتنظيف قراية المستندات (1500 والتنظيف شغّال): يشيل الظل ويخلي الكتابة العادية واضحة
+        fun gray(qq: FloatArray): Bitmap { val so = Native.outSize(qq, src.width, src.height, 1500, false); return Bitmap.createBitmap(so[0], so[1], Bitmap.Config.ARGB_8888).also { Native.render(src, qq, it, Mode.GRAY.native, true, null) } }
+        fun plain(qq: FloatArray): Bitmap { val so = Native.outSize(qq, src.width, src.height, 1500, false); return Bitmap.createBitmap(so[0], so[1], Bitmap.Config.ARGB_8888).also { Native.render(src, qq, it, Mode.RAW.native, false, null) } }
+        fun chars(l: List<Line>) = l.sumOf { it.text.length }
+        fun mean(l: List<Line>) = l.sumOf { (it.text.length * it.conf).toDouble() } / maxOf(1, chars(l))
+        fun score(l: List<Line>) = l.sumOf { if (it.conf > 50) (it.text.length * it.conf).toDouble() else 0.0 }
+        class Seen(val lines: List<Line>, val rot: Int, val img: Bitmap)
+        fun look(b0: Bitmap): Seen {
+            var b = b0; var rot = 0
+            if (Native.textDir(b) == 1) { b = turn(b, 270); rot = 270 }
+            var best = ocr(b)
+            if (chars(best) < 40 || mean(best) < 72) { val t = turn(b, 180); val o = ocr(t); if (score(o) > score(best) * 1.3 && score(o) > 300) { best = o; rot = (rot + 180) % 360; b = t } }
+            return Seen(best, rot, b)
+        }
+        var seen = look(gray(q))
+        // لافتة ولا صورة بلا حواف واضحة: لو القص طلّع كلام قليل، نقروا الصورة كاملة
+        if (found && chars(seen.lines.filter { it.conf > 20 }) < 25) {
+            val all = floatArrayOf(0f, 0f, w, 0f, w, h, 0f, h); val s2 = look(gray(all))
+            if (score(s2.lines) > score(seen.lines)) { seen = s2; q = all; shown.recycle(); val o = Native.outSize(all, src.width, src.height, 1600, false); shown = Bitmap.createBitmap(o[0], o[1], Bitmap.Config.ARGB_8888); Native.render(src, all, shown, Mode.RAW.native, false, null) }
+        }
+        val rot = seen.rot
+        fun key(t: String) = Namer.norm(t).filter { it.isLetterOrDigit() }
+        val merged = ArrayList<Pair<Float, Line>>(); seen.lines.forEach { merged.add(it.top / seen.img.height.toFloat() to it) }
+        fun add(ls: List<Line>, hgt: Int, keep: (Line) -> Boolean) {
+            for (l in ls) {
+                val kk = key(l.text); if (kk.length < 3 || !keep(l)) continue
+                if (merged.any { (_, o) -> val ko = key(o.text); ko.isNotEmpty() && (ko.contains(kk) || kk.contains(ko) && ko.length >= kk.length * .7) }) continue
+                merged.add(l.top / hgt.toFloat() to l)
+            }
+        }
+        // الكلام العريض الكبير (عنوان الوثيقة، اسم المحل) التنظيف يفرّغ حروفه الغليظة فما ينقراش:
+        // نقروا الصورة كما هي بلا تنظيف، ونزيدوا السطور الناقصة
+        var raw = plain(q); if (rot != 0) raw = turn(raw, rot)
+        val second = ocr(raw)
+        snapDebug?.let { d -> d.mkdirs(); val n = System.currentTimeMillis(); runCatching { write(File(d, "snap_${n}_gray.jpg"), seen.img, 95); write(File(d, "snap_${n}_raw.jpg"), raw, 95) }
+            File(d, "snap_${n}.txt").writeText("full2:\n" + lastFull + "\npass1:\n" + seen.lines.joinToString("\n") { "${it.conf.toInt()} [${it.left},${it.top},${it.width}x${it.height}] ${it.text}" } + "\npass2:\n" + second.joinToString("\n") { "${it.conf.toInt()} [${it.left},${it.top},${it.width}x${it.height}] ${it.text}" }) }
+        add(second, raw.height) { it.conf >= 50 }
+        // أكبر كلام عربي في الصورة (اسم المحل في اللافتة) محرك التلفون ساعات يحسبه رسمة ويتخطاه:
+        // نقروا الصورة كتلة وحدة بلا تحليل للصفحة، وناخذوا منها السطور العربية بس (الأرقام فيها تنقلب)
+        val third = ocr(raw, TessBaseAPI.PageSegMode.PSM_SINGLE_BLOCK)
+        add(third, raw.height) { l -> l.conf >= 60 && l.text.count { it in '\u0600'..'\u06FF' } >= 3 }
+        snapDebug?.let { d -> File(d, "snap_extra_${System.currentTimeMillis()}.txt").writeText("block:\n" + third.joinToString("\n") { "${it.conf.toInt()} ${it.text}" }) }
+        // الأرقام والإيميل بالإنجليزي: القراية العربية تطيّح أرقام من آخر الرقم، فنقروهم بالإنجليزي وحده
+        if (latin) add(ocrEn(raw), raw.height) { l -> l.conf >= 60 && (l.text.contains('@') || l.text.contains("www", true) || l.text.count { it.isDigit() } >= 7) && l.text.none { it in '\u0600'..'\u06FF' } }
+        raw.recycle(); src.recycle()
+        val best = merged.sortedBy { it.first }.map { it.second }
+        if (rot != 0) shown = turn(shown, rot)
+        write(view, shown, 90); shown.recycle()
+        snapLog = best.joinToString(" | ") { "${it.conf.toInt()}:${it.text}" }
+        Snap(best.filter { it.conf > 20 }.map { it.text }, view)
+    }
+
     /** صورة فيها ورقة متصوّرة بزاوية: نرجّعوها مستوية ومقصوصة (بلا تنقية)، أو null لو ما فيهاش ورقة واضحة. */
     fun flatten(f: File, long: Int): Bitmap? = runCatching {
         val src = upright(f, maxOf(long, 2600)); val r = Native.detect(src)
@@ -215,24 +281,51 @@ object Engine {
         Bitmap.createBitmap(s[0], s[1], Bitmap.Config.ARGB_8888).also { o -> if (!Native.render(src, px, o, Mode.RAW.native, true, null)) { o.recycle(); src.recycle(); return@runCatching null } }.also { src.recycle() }
     }.getOrNull()
 
-    private class Line(val text: String, val conf: Float, val top: Int, val height: Int)
+    private class Line(val text: String, val conf: Float, val top: Int, val height: Int, val left: Int = 0, val width: Int = 0)
     private var tess: TessBaseAPI? = null
 
-    private fun ocr(b: Bitmap): List<Line> {
+    private var tessEn: TessBaseAPI? = null
+    /** قراية بالإنجليزي بس: للأرقام والإيميلات في الكروت. */
+    private fun ocrEn(b: Bitmap): List<Line> {
+        val api = tessEn ?: TessBaseAPI().also { a -> ocr(Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888)); check(a.init(File(app.filesDir, "ocr").path, "eng", TessBaseAPI.OEM_LSTM_ONLY)); tessEn = a }
+        api.pageSegMode = TessBaseAPI.PageSegMode.PSM_AUTO; api.setImage(b); api.utF8Text
+        val out = ArrayList<Line>(); val it = api.resultIterator
+        if (it != null) { val lv = TessBaseAPI.PageIteratorLevel.RIL_TEXTLINE; it.begin()
+            do { val s = it.getUTF8Text(lv)?.trim(); if (!s.isNullOrEmpty()) { val r = it.getBoundingRect(lv); out.add(Line(s, it.confidence(lv), r.top, r.height(), r.left, r.width())) } } while (it.next(lv))
+            it.delete() }
+        api.clear(); return out.sortedBy { l -> l.top }
+    }
+
+    private fun ocr(b: Bitmap, psm: Int = TessBaseAPI.PageSegMode.PSM_AUTO): List<Line> {
         val api = tess ?: TessBaseAPI().also { a ->
             val dir = File(app.filesDir, "ocr/tessdata").apply { mkdirs() }
             for (l in listOf("ara", "eng")) { val f = File(dir, "$l.traineddata"); if (!f.exists()) { val t = File(dir, "$l.tmp"); app.assets.open("tessdata/$l.traineddata").use { i -> t.outputStream().use { i.copyTo(it) } }; t.renameTo(f) } }
             check(a.init(dir.parentFile!!.path, "ara+eng", TessBaseAPI.OEM_LSTM_ONLY)); tess = a
         }
-        api.pageSegMode = TessBaseAPI.PageSegMode.PSM_AUTO
-        api.setImage(b); api.utF8Text
+        api.pageSegMode = psm
+        api.setImage(b); val full = api.utF8Text.orEmpty(); lastFull = full
         val out = ArrayList<Line>(); val it = api.resultIterator
         if (it != null) {
             val lv = TessBaseAPI.PageIteratorLevel.RIL_TEXTLINE; it.begin()
-            do { val s = it.getUTF8Text(lv)?.trim(); if (!s.isNullOrEmpty()) { val r = it.getBoundingRect(lv); out.add(Line(s, it.confidence(lv), r.top, r.height())) } } while (it.next(lv))
+            do { val s = it.getUTF8Text(lv)?.trim(); if (!s.isNullOrEmpty()) { val r = it.getBoundingRect(lv); out.add(Line(s, it.confidence(lv), r.top, r.height(), r.left, r.width())) } } while (it.next(lv))
             it.delete()
         }
-        api.clear(); return out.sortedBy { l -> l.top }
+        api.clear(); return withFull(out, full).sortedBy { l -> l.top }
+    }
+    @Volatile private var lastFull = ""
+
+    /** المرور سطر سطر على المحاكي كان يفوّت أول كتلة (عنوان الوثيقة، اسم المحل)، والنص الكامل فيها:
+     *  نزيدوا من النص الكامل أي سطر ناقص، في مكانه بين السطور اللي قبله واللي بعده. */
+    private fun withFull(out: List<Line>, full: String): List<Line> {
+        fun key(t: String) = Namer.norm(t).filter { it.isLetterOrDigit() }
+        val res = ArrayList(out); var lastTop = -1
+        for (raw in full.lines()) {
+            val t = raw.trim(); val k = key(t); if (k.length < 3) continue
+            val hit = out.firstOrNull { o -> val ko = key(o.text); ko == k || ko.contains(k) || k.contains(ko) && ko.length >= k.length * .8 }
+            if (hit != null) { lastTop = hit.top; continue }
+            res.add(Line(t, 70f, lastTop + 1, 0)); lastTop += 1
+        }
+        return res
     }
 
     private suspend fun readText(p: PageItem, rotate: Boolean = true) {

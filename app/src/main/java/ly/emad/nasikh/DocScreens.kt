@@ -104,6 +104,7 @@ class Dragger {
                     }
                     TitlePicker(d)
                     ModePick(d.mode) { Engine.setMode(d, it) }
+                    if (Vault.owns(d)) VaultPanel(d)
                     if (d.pages.size > 1) Text("اضغط مطوّل على صفحة واسحبها لتبدّل ترتيبها", color = Mist, fontSize = 13.sp)
                 }
             }
@@ -128,7 +129,7 @@ class Dragger {
         Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, Night, Night))).navigationBarsPadding().padding(18.dp, 34.dp, 18.dp, 18.dp), Arrangement.spacedBy(12.dp)) {
             WideButton("حفظ", Icons.Rounded.Download, Modifier.weight(1f), busy = act.working == "save" + d.id) { act.save(d) }
             WideButton("مشاركة", Icons.Rounded.Share, Modifier.weight(1f), primary = false, busy = act.working == "share" + d.id) { act.share(d) }
-            if (outlook) WideButton("أوتلوك", Icons.Rounded.Email, Modifier.weight(1f), primary = false, busy = act.working == "ol" + d.id) { act.run("ol" + d.id) { ctx.startActivity(Engine.outlookIntent(d)) } }
+            if (outlook && !Vault.owns(d)) WideButton("أوتلوك", Icons.Rounded.Email, Modifier.weight(1f), primary = false, busy = act.working == "ol" + d.id) { act.run("ol" + d.id) { ctx.startActivity(Engine.outlookIntent(d)) } }
         }
         Confirm(menu, "نحذف المستند كله؟", "ينحذف من التطبيق بكل صفحاته نهائيا.", "حذف المستند", { menu = false }) { menu = false; Nav.home(); Store.delete(d); Nav.say("انحذف المستند") }
         AnimatedVisibility(merging, enter = fadeIn(), exit = fadeOut(tween(420)) + scaleOut(tween(420), 1.08f)) { Merging(d) { merging = false } }
