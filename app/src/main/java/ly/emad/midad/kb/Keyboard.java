@@ -1778,7 +1778,8 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
     @Override public void onMore() {
         fb.key(Feedback.TOOLBAR);
         if (grid != null && panel == grid) { closePanel(); return; }
-        List<String> on = toolbarTools();
+        // while suggestions cover the bar its tools are out of sight, so «كل الأدوات» lists them too
+        List<String> on = bar != null && bar.mode() != TopBar.TOOLS ? new ArrayList<>() : toolbarTools();
         Set<String> hidden = new HashSet<>(split(Prefs.s(ims, "hidden_tools", "")));
         List<String> ids = new ArrayList<>();
         for (String id : Tools.IDS) if (!on.contains(id) && !hidden.contains(id) && !("decorate".equals(id) && !Prefs.b(ims, "deco_enabled", false))) ids.add(id);

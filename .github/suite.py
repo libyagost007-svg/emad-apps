@@ -602,6 +602,8 @@ def s_typing():
     s_libyan_and_picks()
 
     # delete
+    if not (ui.field_text() or "").strip():
+        kb.type_keys(["ب", "ي", "ت"])
     before = ui.field_text() or ""
     kb.press("حذف")
     kb.press("حذف")
@@ -1550,7 +1552,7 @@ def s_default_layout(rooted):
         st = kb.wait_state(lambda t: t.page == "numpad", 4)
         check(st, "«لوحة الأرقام» opens the number pad", repr(kb.state()))
         shot("number-pad")
-        rows = rows_of(kb.keys())
+        rows = [r for r in rows_of(kb.keys()) if r != ["تبديل اللغة"]]  # the hidden corner key the tests use to switch language
         say("   numpad: " + " | ".join(" ".join(r) for r in rows))
         check(len(rows) == 4 and all(len(r) == 4 for r in rows) and rows[0][:3] == list("123") and rows[3][0] == "الحروف",
               "number pad is 4 × 3 digits with ⌫ . ↵ and «أبج»", repr(rows))
