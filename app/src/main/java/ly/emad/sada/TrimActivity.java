@@ -252,7 +252,7 @@ public class TrimActivity extends AppCompatActivity {
         int fmt = store.format();
         String stamp = String.valueOf(System.currentTimeMillis());
         File f = new File(store.recDir(), "rec_edit_" + stamp + "." + AudioEdit.ext(fmt));
-        AudioEdit.encode(out, f, fmt, store.quality() == Store.Q_NORMAL ? 16000 : (store.quality() == Store.Q_HIGH ? 24000 : 32000));
+        AudioEdit.encode(out, f, fmt, store.quality() == Store.Q_NORMAL ? 14000 : (store.quality() == Store.Q_HIGH ? Store.OPUS_BITRATE : 32000));
         Rec r = new Rec();
         r.file = f.getAbsolutePath();
         r.number = src.number;

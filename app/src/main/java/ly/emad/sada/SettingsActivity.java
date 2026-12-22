@@ -104,7 +104,7 @@ public class SettingsActivity extends AppCompatActivity {
         header("الجودة");
         RadioGroup qg = new RadioGroup(this);
         qg.setOrientation(RadioGroup.HORIZONTAL);
-        final String[] qs = {"عادية", "عالية", "عالية جدًا"};
+        final String[] qs = {"عادية", "HD · موصى بها", "عالية جدًا"};
         for (int i = 0; i < qs.length; i++) {
             RadioButton rb = new RadioButton(this);
             rb.setId(2000 + i);

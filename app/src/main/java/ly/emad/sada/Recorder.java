@@ -96,8 +96,9 @@ public class Recorder {
                     r.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4);
                     r.setAudioEncoder(MediaRecorder.AudioEncoder.AAC);
                 }
-                r.setAudioSamplingRate(q == Store.Q_MAX ? 48000 : 24000);
-                r.setAudioEncodingBitRate(q == Store.Q_NORMAL ? 16000 : (q == Store.Q_HIGH ? 24000 : 32000));
+                // Opus: أحادي، 24 كيلوهرتز = صوت HD أعرض من مكالمة VoLTE، و20 كيلوبت = أصغر حجم بدون ما يبان فرق
+                r.setAudioSamplingRate(q == Store.Q_MAX ? 48000 : (q == Store.Q_NORMAL ? 16000 : Store.OPUS_RATE));
+                r.setAudioEncodingBitRate(q == Store.Q_NORMAL ? 14000 : (q == Store.Q_HIGH ? Store.OPUS_BITRATE : 32000));
                 break;
         }
     }

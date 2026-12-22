@@ -19,6 +19,8 @@ public class Store {
     public static final int FMT_OPUS = 0, FMT_AMR_WB = 1, FMT_AMR_NB = 2, FMT_AAC = 3;
     // الجودة
     public static final int Q_NORMAL = 0, Q_HIGH = 1, Q_MAX = 2;
+    /** Opus الافتراضي (جودة عالية): 24 كيلوهرتز (صوت HD عريض) و20 كيلوبت — حوالي 150 ك.ب في الدقيقة. */
+    public static final int OPUS_RATE = 24000, OPUS_BITRATE = 20000;
     // ترتيب مصادر الصوت — MIC أولًا (وضع ميكروفون كيوب المُثبت أنه يسجّل على S25).
     // VOICE_COMMUNICATION يُكتَم على S25 أثناء المكالمة، فأُخّر. VOICE_CALL أخيرًا (يحتاج صلاحية).
     // مع خدمة الإتاحة (الإعفاء من الكتم): VOICE_RECOGNITION أولًا (مصدر Cube مع الموصّل).
