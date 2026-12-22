@@ -142,9 +142,9 @@ seek "رقم الخط"; UI tap "رقم الخط" 4 && sleep 2
 UI tap "class:android.widget.EditText#1" 3 >/dev/null 2>&1; sleep 1
 adb shell input text "0925123456"; sleep 1
 UI tap "حفظ" 4 && sleep 2
-UI has "0925123456" 4 && pass "line number saved on the line page" || fail "line number not saved"
+seek "0925123456" && pass "line number saved on the line page" || fail "line number not saved"
 shot 07b1-line-number
-UI tap "معاينة إشعار التسليم" 4 && sleep 3
+seek "معاينة إشعار التسليم"; UI tap "معاينة إشعار التسليم" 4 && sleep 3
 adb shell dumpsys notification --noredact | grep -q "تجربة : تم التسليم" && pass "delivery preview (style 2: envelope on the right)" || fail "delivery preview style 2"
 echo "conversation shortcut mentions: $(adb shell dumpsys notification --noredact | grep -c delivery_report)"
 adb shell cmd statusbar expand-notifications; sleep 2
@@ -337,7 +337,7 @@ seek "التقارير والإحصائيات"; UI tap "التقارير وال�
 UI has "مجموع الشهر" 8 && UI has "مرسلة" && UI has "واردة" && UI has "فشلت" && pass "reports: month totals" || fail "reports: month totals"
 UI has "0925123456" 3 && pass "reports: line shows its number" || fail "reports: line without its number"
 shot 15b-reports
-seek "الفئات" && UI has "المصارف" 3 && UI has "الأكواد" && UI has "الأشخاص" && pass "reports: categories" || fail "reports: categories"
+seek "المصارف" && seek "الأكواد" && seek "الأشخاص" && pass "reports: categories" || fail "reports: categories"
 shot 15b2-reports-cats
 seek "حسب اليوم" && pass "reports: by day" || fail "reports: by day"
 down; shot 15b3-reports-days
@@ -402,6 +402,8 @@ shot 16y2-send-now
 UI tap "desc:أرسل الآن" 3; sleep 1.5
 adb shell content query --uri content://sms --projection body:type | grep "now me" | grep -qE "type=(2|4|5|6)" && pass "send-now sent at once (before the 5 seconds)" || fail "send-now did not send at once"
 UI has 'content-desc="تراجع عن الإرسال"' 1 >/dev/null 2>&1 && fail "undo bar still showing after send-now" || pass "undo bar gone after send-now"
+sleep 5
+adb shell dumpsys input_method | grep -q "mInputShown=true" && { adb shell input keyevent BACK; sleep 2; }
 adb shell cmd location set-location-enabled true >/dev/null 2>&1
 adb emu geo fix 20.06893 32.11712; sleep 2
 UI tap "desc:خيارات الإرسال" 4 && sleep 1 && UI tap "إرسال موقعي" 4 && sleep 3
