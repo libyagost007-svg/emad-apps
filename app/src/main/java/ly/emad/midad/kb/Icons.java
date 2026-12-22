@@ -72,8 +72,10 @@ public final class Icons {
         Path face = new Path(); face.addCircle(12f, 12f, 10f, Path.Direction.CW);
         Path holes = new Path(); holes.addCircle(9.1f, 9.75f, 1.3f, Path.Direction.CW); holes.addCircle(14.9f, 9.75f, 1.3f, Path.Direction.CW);
         holes.addPath(mouth());
-        face.op(holes, Path.Op.DIFFERENCE);
-        FILL[EMOJI_FILL].addPath(face);
+        // even-odd fill cuts the eyes and smile out reliably (Path.op left a plain disc on the emulator)
+        face.addPath(holes);
+        face.setFillType(Path.FillType.EVEN_ODD);
+        FILL[EMOJI_FILL].set(face);
         // mic
         p = STROKE[MIC];
         p.addRoundRect(new RectF(9f, 3f, 15f, 14.2f), 3f, 3f, Path.Direction.CW);
