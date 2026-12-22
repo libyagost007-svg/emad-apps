@@ -35,6 +35,8 @@ adb push ext1.wav /sdcard/Download/bulk.wav >/dev/null
 adb shell 'i=0; while [ $i -lt 2500 ]; do n=$((10000000+i)); cp /sdcard/Download/bulk.wav "'$CUBEDOC'/زبون $i (09$n) 2026-11-20 10-00-00.wav"; i=$((i+1)); done'
 adb shell "ls '$CUBEDOC' | wc -l"
 adb shell am force-stop $P
+adb shell settings put secure enabled_accessibility_services $P/$P.CallConnectorService
+adb shell settings put secure accessibility_enabled 1
 adb logcat -c
 T0=$(date +%s)
 adb shell am start -W -n $P/.MainActivity >/dev/null
@@ -49,6 +51,10 @@ echo "$DONE"
 if [ -n "$DONE" ] && [ $((T1-T0)) -le 30 ]; then echo "PASS: 2500 Cube files read in $((T1-T0)) s"; else echo "FAIL: 2500 Cube files not read within 30 s ($((T1-T0)) s)"; BULK=1; fi
 sleep 2
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; UIX=$(adb shell cat /sdcard/ui.xml)
+if echo "$UIX" | grep -q "لاحقًا"; then   # إيقاف التطبيق بالقوة يطفّي الموصّل، فتطلع رسالة تفعيله فوق القائمة
+  adb shell input keyevent KEYCODE_BACK; sleep 1
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; UIX=$(adb shell cat /sdcard/ui.xml)
+fi
 echo "$UIX" | grep -oE "كيوب [0-9]+" | head -2
 N=$(echo "$UIX" | grep -oE "كيوب [0-9]+" | head -1 | grep -oE "[0-9]+")
 if [ -n "$N" ] && [ "$N" -ge 2500 ]; then echo "PASS: Cube tab shows $N"; else echo "FAIL: Cube tab count '$N'"; BULK=1; fi
