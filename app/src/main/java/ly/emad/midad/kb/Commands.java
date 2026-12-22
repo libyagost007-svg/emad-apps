@@ -19,7 +19,7 @@ public final class Commands {
             {"c:home", "⇤", "بداية السطر"}, {"c:end", "⇥", "نهاية السطر"}, {"start", "⇱", "المؤشر إلى بداية النص"},
             {"end", "⇲", "المؤشر إلى نهاية النص"}, {"c:select", "", "وضع التحديد"}, {"tab", "Tab", "مسافة جدولة (Tab)"},
             {"k:lang", "", "تبديل اللغة"}, {"k:symbols", "?123", "صفحة الرموز (?123)"}, {"k:numpad", "123", "لوحة الأرقام"},
-            {"k:syms", "#+=", "الرموز"}, {"k:picker", "", "قائمة لوحات المفاتيح"},
+            {"k:syms", "#+=", "الرموز"}, {"k:text_menu", "", "قائمة التحديد والنسخ"}, {"k:picker", "", "قائمة لوحات المفاتيح"},
             {"d:date", "", "التاريخ"}, {"d:hijri", "", "التاريخ الهجري"}, {"d:time", "", "الوقت"}};
     static final String[][] EDIT = {
             {"copy", "نسخ"}, {"cut", "قص"}, {"paste", "لصق"}, {"select_all", "تحديد الكل"}, {"select_word", "تحديد الكلمة"},
@@ -27,7 +27,7 @@ public final class Commands {
             {"delete_all", "حذف الكل"}, {"undo", "تراجع"}, {"redo", "إعادة"}};
 
     /** Commands offered first for a key's long press («الضغط المطوّل» in the key editor). */
-    public static final String[] LONG_PRESS = {"copy", "paste", "cut", "select_all", "select_word", "k:numpad", "k:syms"};
+    public static final String[] LONG_PRESS = {"copy", "paste", "cut", "select_all", "select_word", "k:text_menu", "k:numpad", "k:syms"};
 
     /** Page a keyboard-page command opens (k:numpad, k:syms, k:symbols), or -1. */
     public static int pageOf(String id) {

@@ -84,7 +84,7 @@ public final class Overlay extends View {
 
     /** speed pref preview_speed: 0 instant, 1 fast (x0.5), 2 normal (x1) (the old three choices), or a slider speed
      *  25..400 % (100 = normal, 200 = fast, 400 = instant). */
-    void setSpeed(int speed) {
+    public void setSpeed(int speed) {
         float f = previewFactor(speed);
         pOpenMs = (theme.ios ? 150 : 150) * f;
         pCloseMs = (theme.ios ? 100 : 120) * f;
@@ -101,7 +101,7 @@ public final class Overlay extends View {
 
     /** Long-press popup motion: speed % (pref popup_anim_speed, 100 = the original 260 / 130 ms) and effect
      *  (pref popup_effect: expand = grows with a small overshoot (default), slide, fade, bounce). */
-    void setPopupMotion(int speedPct, String effect) {
+    public void setPopupMotion(int speedPct, String effect) {
         float f = 100f / Math.max(25, Math.min(400, speedPct <= 0 ? 100 : speedPct));
         uOpenMs = 260 * f;
         uCloseMs = 130 * f;

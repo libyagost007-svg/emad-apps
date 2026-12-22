@@ -208,6 +208,7 @@ final class LiveKeyboard extends FrameLayout implements KeyView.Listener, TopBar
         Context c = a;
         try { theme = KTheme.current(c); } catch (Throwable e) { theme = new KTheme(); }
         try { fb.reload(); } catch (Throwable ignored) { }
+        try { overlay.setSpeed(Prefs.i(c, "preview_speed", 1)); overlay.setPopupMotion(Prefs.i(c, "popup_anim_speed", 100), Prefs.s(c, "popup_effect", "expand")); } catch (Throwable ignored) { }
         List<String> all = ly.emad.midad.kb.Langs.enabled(c);
         if (all.isEmpty()) all = new ArrayList<>(Arrays.asList("ar"));
         langs = Langs.cycle(c, all);
@@ -309,6 +310,7 @@ final class LiveKeyboard extends FrameLayout implements KeyView.Listener, TopBar
         c.numberRow = Prefs.b(x, "number_row", true);
         c.arDigits = Prefs.b(x, "ar_digits", false);
         c.letterDigits = Prefs.b(x, "letter_digits", true);
+        c.symbolHints = Prefs.b(x, "symbol_hints", true); // same as Keyboard.cfg()
         c.dateStamps = Prefs.b(x, "date_stamps", true);
         c.emojiKey = Prefs.b(x, "emoji_key", true);
         boolean iosBarOn = Prefs.b(x, "ios_bottom_bar", false);
