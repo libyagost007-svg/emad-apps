@@ -55,6 +55,7 @@ public class MainActivity extends Activity {
     int tab = HOME;
     String sub;
     int range = 30;
+    String chequeCity = Parser.BGZ;
     boolean busy, discovering;
     String progress = "";
     static volatile MainActivity current;
@@ -187,72 +188,62 @@ public class MainActivity extends Activity {
     // ───────────── الرئيسية ─────────────
 
     void home(LinearLayout b) {
-        Map<String, Double> p = Store.nowParallel(this), o = Store.nowOfficial(this);
-        Double usd = p.get(Parser.USD), chq = p.get(Parser.CHQ), ousd = o.get(Parser.USD);
+        Map<String, Double> p = Store.nowParallel(this), pt = Store.nowTripoli(this), o = Store.nowOfficial(this);
+        Double usd = p.get(Parser.USD), tusd = pt.get(Parser.USD), ousd = o.get(Parser.USD);
         TextView ref = circle(busy ? "…" : "↻");
         ref.setTag("refresh");
         ref.setOnClickListener(v -> refresh(true));
-        header(b, "سوق", "سعر الدولار في بنغازي · " + dateLabel(System.currentTimeMillis()), ref, false);
+        header(b, "سوق", "بنغازي وطرابلس · " + dateLabel(System.currentTimeMillis()), ref, false);
 
-        // الكرت الكبير: الكاش
+        // الكرت الكبير: كاش بنغازي وكاش المشير جنب بعض
         LinearLayout hero = Ui.col(this);
         hero.setBackground(Ui.card(this, 28, true));
-        hero.setPadding(Ui.dpi(this, 20), Ui.dpi(this, 18), Ui.dpi(this, 20), Ui.dpi(this, 16));
+        hero.setPadding(Ui.dpi(this, 18), Ui.dpi(this, 16), Ui.dpi(this, 18), Ui.dpi(this, 14));
         hero.setElevation(Ui.dp(this, 8));
         LinearLayout top = Ui.row(this);
         top.addView(Ui.text(this, "الدولار كاش · الموازي", 14, Ui.med, Ui.SUB), Ui.lp(0, -2, 1));
-        Double y = yesterday(Parser.USD);
-        if (usd != null && y != null && Math.abs(usd - y) >= 0.005) {
-            double d = usd - y;
-            top.addView(Ui.pill(this, (d > 0 ? "▲ " : "▼ ") + String.format(Locale.US, "%.2f  %+.1f%%", Math.abs(d), d / y * 100), d > 0 ? Ui.UP : Ui.DOWN, 11.5f));
-        }
+        Double gap = Agg.gapPercent(usd != null ? usd : tusd, ousd);
+        if (gap != null) top.addView(Ui.pill(this, "فوق المركزي " + Math.round(gap) + "%", Ui.GOLD, 11.5f));
         hero.addView(top);
-        LinearLayout big = Ui.row(this);
-        big.setPadding(0, Ui.dpi(this, 10), 0, 0);
-        TextView price = Ui.num(this, usd == null ? "—" : Notify.f2(usd), 62, Ui.GOLD_L);
-        price.setTag("hero_usd");
-        big.addView(price);
-        TextView unit = Ui.text(this, "  د.ل", 20, Ui.bold, Ui.GOLD);
-        big.addView(unit);
-        hero.addView(big);
+        LinearLayout cities = Ui.row(this);
+        cities.setPadding(0, Ui.dpi(this, 12), 0, Ui.dpi(this, 4));
+        cities.addView(cityCol(Parser.BGZ, p), Ui.lp(0, -2, 1));
+        View div = new View(this);
+        div.setBackgroundColor(Ui.TRACK);
+        cities.addView(div, Ui.margins(this, Ui.dpi(this, 1), Ui.dpi(this, 96), 6, 0, 6, 0));
+        cities.addView(cityCol(Parser.TIP, pt), Ui.lp(0, -2, 1));
+        hero.addView(cities);
         Views.Chart sp = new Views.Chart(this, true);
         List<Views.Series> ss = new ArrayList<>();
         ss.add(new Views.Series(series(Parser.USD, 14), Ui.GOLD, false, true));
+        ss.add(new Views.Series(series(Parser.TIP + "." + Parser.USD, 14), Ui.CREAM, true, false));
         sp.set(ss, "", "");
-        hero.addView(sp, Ui.margins(this, -1, Ui.dpi(this, 56), 0, 8, 0, 8));
+        hero.addView(sp, Ui.margins(this, -1, Ui.dpi(this, 48), 0, 6, 0, 6));
         LinearLayout foot = Ui.row(this);
         long t = Store.nowTime(this);
-        String upd = usd == null ? (busy ? "يجيب الأسعار…" : "ما وصلش سعر بعد · اضغط ↻")
-                : "آخر تحديث " + hm(Store.getLong(this, "last_fetch", t)) + " · " + sourcesLabel(Store.nowCount(this));
+        String upd;
+        if (usd == null && tusd == null) upd = busy ? "يجيب الأسعار…" : "ما وصلش سعر بعد · اضغط ↻";
+        else if (usd != null && tusd != null && Math.abs(usd - tusd) >= 0.005) upd = "الفرق بين المدينتين " + Notify.f2(Math.abs(usd - tusd)) + " · " + hm(Store.getLong(this, "last_fetch", t));
+        else upd = "آخر تحديث " + hm(Store.getLong(this, "last_fetch", t)) + " · " + sourcesLabel(Store.nowCount(this));
         foot.addView(Ui.text(this, upd, 11.5f, Ui.reg, Ui.SUB), Ui.lp(0, -2, 1));
-        Double gap = Agg.gapPercent(usd, ousd);
-        if (gap != null) foot.addView(Ui.pill(this, "فوق المركزي " + Math.round(gap) + "%", Ui.GOLD, 11.5f));
+        foot.addView(Ui.text(this, "● بنغازي  ", 10.5f, Ui.reg, Ui.GOLD));
+        foot.addView(Ui.text(this, "┅ المشير", 10.5f, Ui.reg, Ui.CREAM));
         hero.addView(foot);
+        hero.setTag("hero");
+        hero.setOnClickListener(v -> converter(Parser.USD));
         b.addView(hero);
 
-        // الصك والرسمي
-        LinearLayout two = Ui.row(this);
-        two.setPadding(0, Ui.dpi(this, 12), 0, 0);
-        LinearLayout c1 = Ui.col(this);
-        c1.setBackground(Ui.warm(this, 22));
-        c1.setPadding(Ui.dpi(this, 16), Ui.dpi(this, 14), Ui.dpi(this, 16), Ui.dpi(this, 14));
-        c1.addView(Ui.text(this, "الدولار بالصك", 13, Ui.bold, Ui.GOLD));
-        c1.addView(Ui.num(this, chq == null ? "—" : Notify.f2(chq), 28, Ui.GOLD_L), Ui.margins(this, -2, -2, 0, 8, 0, 6));
-        c1.addView(Ui.text(this, chq != null && usd != null ? "فوق الكاش بـ " + Notify.f2(chq - usd) + " ›" : "حسب المصرف ›", 11, Ui.reg, Ui.SUB));
-        c1.setTag("cheque_card");
-        c1.setOnClickListener(v -> { sub = SUB_CHEQUE; render(); });
-        LinearLayout c2 = Ui.col(this);
-        c2.setBackground(Ui.card(this, 22, false));
-        c2.setPadding(Ui.dpi(this, 16), Ui.dpi(this, 14), Ui.dpi(this, 16), Ui.dpi(this, 14));
-        c2.addView(Ui.text(this, "سعر المركزي", 13, Ui.med, Ui.SUB));
-        c2.addView(Ui.num(this, ousd == null ? "—" : Notify.f2(ousd), 28, Ui.BLUE), Ui.margins(this, -2, -2, 0, 8, 0, 6));
+        // الرسمي
+        LinearLayout c2 = Ui.row(this);
+        c2.setBackground(Ui.card(this, 20, false));
+        c2.setPadding(Ui.dpi(this, 18), Ui.dpi(this, 12), Ui.dpi(this, 18), Ui.dpi(this, 12));
+        LinearLayout c2t = Ui.col(this);
+        c2t.addView(Ui.text(this, "سعر المركزي", 13, Ui.med, Ui.SUB));
         Agg.Reading off = freshestOfficial();
-        c2.addView(Ui.text(this, off == null ? "الرسمي" : "الرسمي · " + ago(off.time), 11, Ui.reg, Ui.MUTE));
-        two.addView(c1, Ui.lp(0, -2, 1));
-        View gapv = new View(this);
-        two.addView(gapv, Ui.lp(Ui.dpi(this, 10), 1));
-        two.addView(c2, Ui.lp(0, -2, 1));
-        b.addView(two);
+        c2t.addView(Ui.text(this, off == null ? "الرسمي" : "الرسمي · " + ago(off.time), 10.5f, Ui.reg, Ui.MUTE), Ui.margins(this, -2, -2, 0, 4, 0, 0));
+        c2.addView(c2t, Ui.lp(0, -2, 1));
+        c2.addView(Ui.num(this, ousd == null ? "—" : Notify.f2(ousd), 26, Ui.BLUE));
+        b.addView(c2, Ui.margins(this, -1, -2, 0, 12, 0, 0));
 
         // تنبيه الكاش
         Agg.Rule up = null;
@@ -270,7 +261,7 @@ public class MainActivity extends Activity {
             b.addView(al, Ui.margins(this, -1, -2, 0, 12, 0, 0));
         }
 
-        // عملات تانية
+        // عملات تانية: عمود الموازي وعمود الرسمي، والجنيه والتونسي موازي بس
         LinearLayout ch = Ui.row(this);
         ch.setPaddingRelative(Ui.dpi(this, 16), Ui.dpi(this, 18), Ui.dpi(this, 12), Ui.dpi(this, 8));
         ch.addView(Ui.text(this, "عملات تانية", 15, Ui.bold, Ui.TXT), Ui.lp(0, -2, 1));
@@ -281,9 +272,8 @@ public class MainActivity extends Activity {
         b.addView(ch);
         String[][] rows = {{Parser.EUR, "يورو", "€"}, {Parser.GBP, "باوند", "£"}, {Parser.EGP, "جنيه مصري", "E£"}, {Parser.TND, "دينار تونسي", "DT"}};
         for (String[] r : rows) {
-            Double pv = p.get(r[0]), ov = o.get(r[0]);
-            boolean egp = Parser.EGP.equals(r[0]);
-            if (egp) { if (pv != null) pv *= 100; if (ov != null) ov *= 100; }
+            boolean parOnly = Parser.EGP.equals(r[0]) || Parser.TND.equals(r[0]);
+            Double pv = p.get(r[0]), ov = parOnly ? null : o.get(r[0]);
             LinearLayout row = Ui.row(this);
             row.setBackground(Ui.round(this, Ui.CARD, 0xFF222B3B, 1, 14));
             row.setPaddingRelative(Ui.dpi(this, 12), Ui.dpi(this, 10), Ui.dpi(this, 12), Ui.dpi(this, 10));
@@ -293,28 +283,219 @@ public class MainActivity extends Activity {
             sym.setBackground(Ui.round(this, 0xFF232C3D, 0, 0, 14));
             row.addView(sym, Ui.lp(Ui.dpi(this, 28), Ui.dpi(this, 28)));
             LinearLayout nm = Ui.col(this);
-            nm.setPadding(Ui.dpi(this, 10), 0, Ui.dpi(this, 10), 0);
+            nm.setPaddingRelative(Ui.dpi(this, 10), 0, Ui.dpi(this, 6), 0);
             nm.addView(Ui.text(this, r[1], 14, Ui.med, Ui.TXT));
-            if (egp) nm.addView(Ui.text(this, "لكل 100 جنيه" + (ov != null ? " · الرسمي محسوب" : ""), 10, Ui.reg, Ui.MUTE));
+            if (Parser.EGP.equals(r[0]) && pv != null && pv > 0) {
+                TextView n = Ui.text(this, "100 د.ل = " + String.format(Locale.US, "%,.0f", 100 / pv) + " جنيه", 10.5f, Ui.med, Ui.GOLD);
+                n.setTag("egp_100");
+                nm.addView(n, Ui.margins(this, -2, -2, 0, 3, 0, 0));
+            }
             row.addView(nm, Ui.lp(0, -2, 1));
-            // عمودين ثابتين ومنفصلين: الموازي ثم الرسمي، كل رقم في خانته
-            TextView pt = Ui.num(this, pv == null ? "—" : Notify.f2(pv), 15, Ui.GOLD_L), ot = Ui.num(this, ov == null ? "—" : Notify.f2(ov), 13, Ui.BLUE);
-            pt.setGravity(Gravity.CENTER); ot.setGravity(Gravity.CENTER);
-            pt.setSingleLine(true); ot.setSingleLine(true);
-            pt.setTag("cur_p_" + r[0]); ot.setTag("cur_o_" + r[0]);
-            row.addView(pt, Ui.margins(this, Ui.dpi(this, COL_P), -2, 0, 0, COL_GAP, 0));
+            row.addView(Ui.text(this, "⇄", 12, Ui.reg, Ui.MUTE), Ui.margins(this, -2, -2, 0, 0, 10, 0));
+            TextView pt2 = Ui.num(this, pv == null ? "—" : Notify.f2(pv), 15, Ui.GOLD_L), ot = Ui.num(this, ov == null ? "" : Notify.f2(ov), 13, Ui.BLUE);
+            pt2.setGravity(Gravity.CENTER); ot.setGravity(Gravity.CENTER);
+            pt2.setSingleLine(true); ot.setSingleLine(true);
+            pt2.setTag("cur_p_" + r[0]); ot.setTag("cur_o_" + r[0]);
+            row.addView(pt2, Ui.margins(this, Ui.dpi(this, COL_P), -2, 0, 0, COL_GAP, 0));
             row.addView(ot, Ui.lp(Ui.dpi(this, COL_O), -2));
+            row.setTag("cur_row_" + r[0]);
+            final String key = r[0];
+            row.setOnClickListener(v -> converter(key));
             b.addView(row, Ui.margins(this, -1, -2, 0, 0, 0, 8));
         }
+        TextView tip = Ui.text(this, "اضغط على أي عملة عشان تحوّل من وإلى الدينار.", 11, Ui.reg, Ui.MUTE);
+        tip.setPadding(0, Ui.dpi(this, 4), 0, 0);
+        b.addView(tip);
+    }
 
-        // مصدر بعيد عن الباقي
-        List<String> outl = Agg.outliers(parallelReadings(), p, Parser.USD, System.currentTimeMillis(), Agg.FRESH_PARALLEL);
-        if (!outl.isEmpty()) {
-            Store.Source s = Store.source(this, outl.get(0));
-            TextView w = Ui.text(this, "«" + (s != null ? s.name : outl.get(0)) + "» سعره بعيد عن باقي المصادر، وما دخلش في الحساب لو كان وحده.", 11.5f, Ui.reg, Ui.UP);
-            w.setPadding(0, Ui.dpi(this, 6), 0, 0);
-            b.addView(w);
+    /** عمود مدينة في الكرت الكبير: الاسم، الكاش، التغيير، والصك. */
+    View cityCol(String city, Map<String, Double> m) {
+        LinearLayout c = Ui.col(this);
+        c.setGravity(Gravity.CENTER_HORIZONTAL);
+        boolean bgz = Parser.BGZ.equals(city);
+        TextView name = Ui.text(this, bgz ? "بنغازي" : "سوق المشير · طرابلس", 13, Ui.bold, bgz ? Ui.GOLD : Ui.CREAM);
+        name.setGravity(Gravity.CENTER);
+        c.addView(name);
+        Double usd = m.get(Parser.USD), chq = m.get(Parser.CHQ);
+        TextView price = Ui.num(this, usd == null ? "—" : Notify.f2(usd), 38, Ui.GOLD_L);
+        price.setGravity(Gravity.CENTER);
+        price.setTag(bgz ? "hero_bgz" : "hero_tip");
+        c.addView(price, Ui.margins(this, -2, -2, 0, 8, 0, 4));
+        Double y = yesterday(bgz ? Parser.USD : Parser.TIP + "." + Parser.USD);
+        String chg = "";
+        int col = Ui.MUTE;
+        if (usd != null && y != null && Math.abs(usd - y) >= 0.005) { chg = (usd > y ? "▲ " : "▼ ") + Notify.f2(Math.abs(usd - y)); col = usd > y ? Ui.UP : Ui.DOWN; }
+        else if (usd != null && Store.fromGeneral(this, city, Parser.USD)) { chg = "ليبيا عامة"; }
+        TextView ch = Ui.num(this, chg, 11, col);
+        ch.setGravity(Gravity.CENTER);
+        c.addView(ch);
+        TextView q = Ui.text(this, chq == null ? "صك —" : "صك " + Notify.f2(chq), 12.5f, Ui.med, Ui.SUB);
+        q.setGravity(Gravity.CENTER);
+        q.setPadding(Ui.dpi(this, 8), Ui.dpi(this, 6), Ui.dpi(this, 8), Ui.dpi(this, 2));
+        q.setTag(bgz ? "chq_bgz" : "chq_tip");
+        q.setOnClickListener(v -> { chequeCity = city; sub = SUB_CHEQUE; render(); });
+        c.addView(q);
+        return c;
+    }
+
+    // ───────────── التحويل: أي عملة من وإلى الدينار ─────────────
+
+    static volatile View lastConverter;
+    static volatile android.app.Dialog lastDialog;
+
+    void converter(String key) {
+        final String[] state = {Parser.USD.equals(key) ? "cash" : "", Parser.BGZ};
+        final boolean[] lock = {false};
+        LinearLayout v = Ui.col(this);
+        v.setPadding(Ui.dpi(this, 20), Ui.dpi(this, 18), Ui.dpi(this, 20), Ui.dpi(this, 18));
+        v.setBackground(Ui.round(this, 0xFF131A27, 0x59D9B46C, 1, 26));
+        v.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        String name = currencyName(key);
+        v.addView(Ui.text(this, name + " ⇄ دينار ليبي", 20, Ui.bold, Ui.GOLD_L));
+        v.addView(Ui.text(this, "اكتب في أي خانة، والثانية تتحسب", 11.5f, Ui.reg, Ui.SUB), Ui.margins(this, -2, -2, 0, 6, 0, 10));
+        LinearLayout chips = Ui.row(this);
+        EditText a = amountField("conv_a"), bb = amountField("conv_b");
+        TextView rate = Ui.text(this, "", 12, Ui.reg, Ui.SUB), extra = Ui.text(this, "", 12, Ui.reg, Ui.MUTE), back = Ui.text(this, "", 12, Ui.med, Ui.CREAM);
+        rate.setTag("conv_rate");
+        Runnable[] upd = new Runnable[2];
+        java.util.function.Supplier<Double> rateNow = () -> {
+            Map<String, Double> m = Parser.TIP.equals(state[1]) ? Store.nowTripoli(this) : Store.nowParallel(this);
+            return m.get("chq".equals(state[0]) ? Parser.CHQ : key);
+        };
+        upd[0] = () -> { // من العملة للدينار
+            if (lock[0]) return;
+            Double r = rateNow.get(), x = num(a.getText().toString());
+            lock[0] = true;
+            bb.setText(r == null || x == null ? "" : amount(x * r));
+            lock[0] = false;
+            info(key, state, r, x, rate, extra, back);
+        };
+        upd[1] = () -> { // من الدينار للعملة
+            if (lock[0]) return;
+            Double r = rateNow.get(), y = num(bb.getText().toString());
+            lock[0] = true;
+            a.setText(r == null || y == null || r == 0 ? "" : amount(y / r));
+            lock[0] = false;
+            info(key, state, r, num(a.getText().toString()), rate, extra, back);
+        };
+        if (Parser.USD.equals(key)) {
+            String[][] cs = {{"cash", "كاش"}, {"chq", "صك"}, {Parser.BGZ, "بنغازي"}, {Parser.TIP, "المشير"}};
+            List<TextView> views = new ArrayList<>();
+            for (String[] c : cs) {
+                TextView t = Ui.text(this, c[1], 13, Ui.bold, Ui.SUB);
+                t.setGravity(Gravity.CENTER);
+                t.setPadding(Ui.dpi(this, 14), Ui.dpi(this, 7), Ui.dpi(this, 14), Ui.dpi(this, 7));
+                t.setTag("conv_" + c[0]);
+                views.add(t);
+                chips.addView(t, Ui.margins(this, -2, -2, 0, 0, 8, 0));
+            }
+            Runnable paint = () -> {
+                for (int i = 0; i < cs.length; i++) {
+                    boolean act = cs[i][0].equals(state[0]) || cs[i][0].equals(state[1]);
+                    views.get(i).setTextColor(act ? Ui.INK : Ui.SUB);
+                    views.get(i).setBackground(act ? Ui.goldFill(this, 16) : Ui.round(this, Ui.CARD, Ui.LINE, 1, 16));
+                }
+            };
+            paint.run();
+            for (int i = 0; i < cs.length; i++) {
+                final int idx = i;
+                views.get(i).setOnClickListener(x -> { if (idx < 2) state[0] = cs[idx][0]; else state[1] = cs[idx][0]; paint.run(); upd[0].run(); });
+            }
+            v.addView(chips, Ui.margins(this, -2, -2, 0, 0, 0, 12));
         }
+        v.addView(fieldBox(name, a, true));
+        TextView swap = Ui.text(this, "⇅", 16, Ui.bold, Ui.GOLD);
+        swap.setGravity(Gravity.CENTER);
+        swap.setBackground(Ui.round(this, Ui.CARD, 0x99D9B46C, 1, 17));
+        LinearLayout sw = Ui.row(this);
+        sw.setGravity(Gravity.CENTER);
+        sw.addView(swap, Ui.lp(Ui.dpi(this, 34), Ui.dpi(this, 34)));
+        v.addView(sw, Ui.margins(this, -1, -2, 0, 6, 0, 6));
+        v.addView(fieldBox("دينار ليبي", bb, false));
+        v.addView(rate, Ui.margins(this, -2, -2, 0, 14, 0, 0));
+        v.addView(extra, Ui.margins(this, -2, -2, 0, 6, 0, 0));
+        v.addView(back, Ui.margins(this, -2, -2, 0, 6, 0, 0));
+        a.addTextChangedListener(watcher(upd[0]));
+        bb.addTextChangedListener(watcher(upd[1]));
+        swap.setOnClickListener(x -> { bb.requestFocus(); bb.setSelection(bb.getText().length()); });
+        a.setText(Parser.USD.equals(key) ? "1000" : Parser.EGP.equals(key) ? "1000" : "100");
+        android.app.Dialog d = new android.app.Dialog(this);
+        d.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
+        d.setContentView(v);
+        if (d.getWindow() != null) {
+            d.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+            d.getWindow().setGravity(Gravity.BOTTOM);
+            d.getWindow().setLayout(-1, -2);
+            d.getWindow().setDimAmount(0.62f);
+        }
+        d.setOnDismissListener(x -> lastConverter = null);
+        d.show();
+        lastConverter = v;
+        lastDialog = d;
+    }
+
+    void info(String key, String[] state, Double r, Double x, TextView rate, TextView extra, TextView back) {
+        if (r == null) { rate.setText("ما فيش سعر لهالعملة الآن"); extra.setText(""); back.setText(""); return; }
+        String where = Parser.USD.equals(key) ? (Parser.TIP.equals(state[1]) ? " · المشير" : " · بنغازي") : "";
+        String kind = Parser.USD.equals(key) ? ("chq".equals(state[0]) ? " صك" : " كاش") : " موازي";
+        rate.setText("السعر: " + Notify.f2(r) + kind + where + " · آخر تحديث " + hm(Store.nowTime(this)));
+        if (Parser.USD.equals(key) && x != null) {
+            Map<String, Double> m = Parser.TIP.equals(state[1]) ? Store.nowTripoli(this) : Store.nowParallel(this);
+            Double other = m.get("chq".equals(state[0]) ? Parser.USD : Parser.CHQ), off = Store.nowOfficial(this).get(Parser.USD);
+            StringBuilder s = new StringBuilder();
+            if (other != null) s.append("chq".equals(state[0]) ? "بالكاش " : "بالصك ").append(String.format(Locale.US, "%,.0f", x * other)).append(" د.ل");
+            if (off != null) s.append(s.length() > 0 ? " · " : "").append("بالرسمي ").append(String.format(Locale.US, "%,.0f", x * off)).append(" د.ل");
+            extra.setText(s);
+        } else extra.setText("");
+        String unit = Parser.EGP.equals(key) ? "جنيه" : Parser.USD.equals(key) ? "$" : currencyName(key);
+        back.setText("ولو عندك 100 د.ل تطلع " + amount(100 / r) + " " + unit);
+    }
+
+    static String currencyName(String key) {
+        switch (key) {
+            case Parser.EUR: return "اليورو";
+            case Parser.GBP: return "الباوند";
+            case Parser.EGP: return "الجنيه المصري";
+            case Parser.TND: return "الدينار التونسي";
+            default: return "الدولار";
+        }
+    }
+
+    /** رقم للخانة: بدون فواصل الآلاف عشان يتعدّل بسهولة. */
+    static String amount(double v) {
+        if (Math.abs(v - Math.rint(v)) < 0.005) return String.format(Locale.US, "%d", Math.round(v));
+        return String.format(Locale.US, "%.2f", v);
+    }
+
+    EditText amountField(String tag) {
+        EditText e = new EditText(this);
+        e.setTag(tag);
+        e.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        e.setTextColor(Ui.TXT);
+        e.setTypeface(Ui.bold);
+        e.setTextSize(24);
+        e.setTextDirection(View.TEXT_DIRECTION_LTR);
+        e.setGravity(Gravity.CENTER_VERTICAL | Gravity.LEFT);
+        e.setBackground(null);
+        e.setSingleLine(true);
+        return e;
+    }
+
+    View fieldBox(String label, EditText e, boolean gold) {
+        LinearLayout box = Ui.col(this);
+        box.setBackground(Ui.round(this, 0xFF0F1520, gold ? 0xCCD9B46C : Ui.LINE, 1, 18));
+        box.setPadding(Ui.dpi(this, 16), Ui.dpi(this, 10), Ui.dpi(this, 16), Ui.dpi(this, 4));
+        box.addView(Ui.text(this, label, 12, Ui.med, gold ? Ui.GOLD : Ui.SUB));
+        box.addView(e, Ui.lp(-1, -2));
+        return box;
+    }
+
+    static TextWatcher watcher(Runnable r) {
+        return new TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int a, int c, int d) { }
+            public void onTextChanged(CharSequence s, int a, int c, int d) { }
+            public void afterTextChanged(Editable e) { r.run(); }
+        };
     }
 
     View progressBar(double f) {
@@ -333,9 +514,21 @@ public class MainActivity extends Activity {
     // ───────────── الصك حسب المصرف ─────────────
 
     void cheque(LinearLayout b) {
-        Map<String, Double> p = Store.nowParallel(this);
+        Map<String, Double> p = Store.nowCity(this, chequeCity);
         Double usd = p.get(Parser.USD), chq = p.get(Parser.CHQ);
         header(b, "الدولار بالصك", "سعر الصك يختلف حسب المصرف اللي عليه الصك", null, true);
+        LinearLayout cc = Ui.row(this);
+        for (String c : new String[]{Parser.BGZ, Parser.TIP}) {
+            boolean act = c.equals(chequeCity);
+            TextView t = Ui.text(this, Parser.BGZ.equals(c) ? "بنغازي" : "سوق المشير", 13, Ui.bold, act ? Ui.INK : Ui.SUB);
+            t.setGravity(Gravity.CENTER);
+            t.setPadding(Ui.dpi(this, 16), Ui.dpi(this, 8), Ui.dpi(this, 16), Ui.dpi(this, 8));
+            t.setBackground(act ? Ui.goldFill(this, 17) : Ui.round(this, Ui.CARD, Ui.LINE, 1, 17));
+            t.setTag("chq_city_" + c);
+            t.setOnClickListener(v -> { chequeCity = c; render(); });
+            cc.addView(t, Ui.margins(this, -2, -2, 0, 0, 8, 0));
+        }
+        b.addView(cc, Ui.margins(this, -1, -2, 0, 0, 0, 12));
         LinearLayout cmp = Ui.row(this);
         cmp.setBackground(Ui.card(this, 26, true));
         cmp.setPadding(Ui.dpi(this, 8), Ui.dpi(this, 18), Ui.dpi(this, 8), Ui.dpi(this, 18));
@@ -385,7 +578,7 @@ public class MainActivity extends Activity {
     // ───────────── الرسم ─────────────
 
     void chart(LinearLayout b) {
-        header(b, "الرسم البياني", "الكاش والصك مقابل المركزي", null, false);
+        header(b, "الرسم البياني", "بنغازي والمشير مقابل المركزي", null, false);
         LinearLayout tabs = Ui.row(this);
         int[] days = {7, 30, 90, 365};
         String[] names = {"أسبوع", "شهر", "3 شهور", "سنة"};
@@ -406,9 +599,9 @@ public class MainActivity extends Activity {
         card.setBackground(Ui.card(this, 26, true));
         card.setPadding(Ui.dpi(this, 14), Ui.dpi(this, 14), Ui.dpi(this, 14), Ui.dpi(this, 10));
         LinearLayout leg = Ui.row(this);
-        leg.addView(Ui.text(this, "الدولار", 13, Ui.med, Ui.SUB), Ui.lp(0, -2, 1));
-        leg.addView(Ui.text(this, "● كاش   ", 11.5f, Ui.reg, Ui.GOLD));
-        leg.addView(Ui.text(this, "┅ صك   ", 11.5f, Ui.reg, Ui.CREAM));
+        leg.addView(Ui.text(this, "الدولار كاش", 13, Ui.med, Ui.SUB), Ui.lp(0, -2, 1));
+        leg.addView(Ui.text(this, "● بنغازي   ", 11.5f, Ui.reg, Ui.GOLD));
+        leg.addView(Ui.text(this, "┅ المشير   ", 11.5f, Ui.reg, Ui.CREAM));
         leg.addView(Ui.text(this, "● رسمي", 11.5f, Ui.reg, Ui.BLUE));
         card.addView(leg);
         Views.Chart ch = new Views.Chart(this, false);
@@ -416,7 +609,7 @@ public class MainActivity extends Activity {
         List<Views.Series> ss = new ArrayList<>();
         double[] usd = series(Parser.USD, range);
         ss.add(new Views.Series(usd, Ui.GOLD, false, true));
-        ss.add(new Views.Series(series(Parser.CHQ, range), Ui.CREAM, true, false));
+        ss.add(new Views.Series(series(Parser.TIP + "." + Parser.USD, range), Ui.CREAM, true, false));
         ss.add(new Views.Series(series("o_" + Parser.USD, range), Ui.BLUE, false, false));
         String[] ends = rangeEnds(range);
         ch.set(ss, ends[0], ends[1]);
@@ -522,8 +715,9 @@ public class MainActivity extends Activity {
             LinearLayout row = Ui.row(this);
             row.setBackground(Ui.card(this, 20, false));
             row.setPadding(Ui.dpi(this, 14), Ui.dpi(this, 14), Ui.dpi(this, 16), Ui.dpi(this, 14));
-            int col = "gap".equals(r.key) ? Ui.GOLD : Parser.CHQ.equals(r.key) ? Ui.CREAM : r.above ? Ui.UP : Ui.DOWN;
-            String sym = "gap".equals(r.key) ? "%" : Parser.CHQ.equals(r.key) ? "ص" : r.above ? "▲" : "▼";
+            String rk = Notify.base(r);
+            int col = "gap".equals(rk) ? Ui.GOLD : Parser.CHQ.equals(rk) ? Ui.CREAM : r.above ? Ui.UP : Ui.DOWN;
+            String sym = "gap".equals(rk) ? "%" : Parser.CHQ.equals(rk) ? "ص" : r.above ? "▲" : "▼";
             TextView s = Ui.text(this, sym, 14, Ui.bold, col);
             s.setGravity(Gravity.CENTER);
             s.setBackground(Ui.round(this, (col & 0x00FFFFFF) | 0x24000000, 0, 0, 17));
@@ -531,7 +725,7 @@ public class MainActivity extends Activity {
             LinearLayout t = Ui.col(this);
             t.setPadding(Ui.dpi(this, 12), 0, Ui.dpi(this, 8), 0);
             t.addView(Ui.text(this, ruleLabel(r), 13, Ui.med, Ui.SUB));
-            String val = "gap".equals(r.key) ? Math.round(r.threshold) + "%" : Notify.f2(r.threshold) + " د.ل";
+            String val = "gap".equals(rk) ? Math.round(r.threshold) + "%" : Notify.f2(r.threshold) + " د.ل";
             t.addView(Ui.text(this, val, 19, Ui.bold, r.enabled ? Ui.TXT : Ui.MUTE), Ui.margins(this, -2, -2, 0, 5, 0, 0));
             row.addView(t, Ui.lp(0, -2, 1));
             Views.Toggle tg = new Views.Toggle(this, r.enabled);
@@ -580,9 +774,10 @@ public class MainActivity extends Activity {
     }
 
     static String ruleLabel(Agg.Rule r) {
-        if ("gap".equals(r.key)) return r.above ? "لو الفرق عن المركزي فات" : "لو الفرق عن المركزي نزل تحت";
-        String w = Parser.CHQ.equals(r.key) ? "الصك" : "الكاش";
-        return "لو " + w + (r.above ? " طلع فوق" : " نزل تحت");
+        String k = Notify.base(r), where = Notify.tip(r) ? " في المشير" : " في بنغازي";
+        if ("gap".equals(k)) return (r.above ? "لو الفرق عن المركزي فات" : "لو الفرق عن المركزي نزل تحت") + (Notify.tip(r) ? " (المشير)" : "");
+        String w = Parser.CHQ.equals(k) ? "الصك" : "الكاش";
+        return "لو " + w + where + (r.above ? " طلع فوق" : " نزل تحت");
     }
 
     static String sourcesLabel(int n) { return n == 1 ? "مصدر واحد" : n == 2 ? "مصدرين" : n + " مصادر"; }
@@ -635,12 +830,13 @@ public class MainActivity extends Activity {
     }
 
     void newRule() {
-        String[] labels = {"الكاش فوق", "الكاش تحت", "الصك فوق", "الصك تحت", "الفرق عن المركزي فات"};
-        String[] keys = {Parser.USD, Parser.USD, Parser.CHQ, Parser.CHQ, "gap"};
-        boolean[] above = {true, false, true, false, true};
+        String[] labels = {"الكاش في بنغازي فوق", "الكاش في بنغازي تحت", "الكاش في المشير فوق", "الكاش في المشير تحت",
+                "الصك في بنغازي فوق", "الصك في المشير فوق", "الفرق عن المركزي فات"};
+        String[] keys = {Parser.USD, Parser.USD, "tip.usd", "tip.usd", Parser.CHQ, "tip.chq", "gap"};
+        boolean[] above = {true, false, true, false, true, true, true};
         new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle("نبهني لو…").setItems(labels, (d, w) -> {
             Double cur = "gap".equals(keys[w]) ? Agg.gapPercent(Store.nowParallel(this).get(Parser.USD), Store.nowOfficial(this).get(Parser.USD))
-                    : Store.nowParallel(this).get(keys[w]);
+                    : keys[w].startsWith("tip.") ? Store.nowTripoli(this).get(keys[w].substring(4)) : Store.nowParallel(this).get(keys[w]);
             EditText e = numberField(cur == null ? "" : "gap".equals(keys[w]) ? String.valueOf(Math.round(cur)) : Notify.f2(cur));
             new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle(labels[w]).setView(pad(e))
                     .setPositiveButton("حفظ", (d2, w2) -> {
@@ -747,7 +943,18 @@ public class MainActivity extends Activity {
         t.setPadding(Ui.dpi(this, 12), 0, Ui.dpi(this, 8), 0);
         t.addView(Ui.text(this, s.name, 14.5f, Ui.bold, s.on ? Ui.TXT : Ui.SUB));
         String st = Store.status(this, s.id);
-        TextView d = Ui.text(this, outlier ? "سعره بعيد عن باقي المصادر" : st.isEmpty() ? s.desc : st, 11, Ui.reg, outlier || !st.isEmpty() ? Ui.UP : Ui.MUTE);
+        String cityTxt = off ? "" : Parser.cityName(s.city) + " · ";
+        TextView d = Ui.text(this, outlier ? "سعره بعيد عن باقي المصادر" : st.isEmpty() ? cityTxt + s.desc : st, 11, Ui.reg, outlier || !st.isEmpty() ? Ui.UP : Ui.MUTE);
+        if (!off && !"manual".equals(s.id)) {
+            badge.setTag("city_" + s.id);
+            badge.setOnClickListener(v -> {
+                String next = Parser.BGZ.equals(s.city) ? Parser.TIP : Parser.TIP.equals(s.city) ? "" : Parser.BGZ;
+                Store.setCity(this, s.id, next, true);
+                Refresh.recompute(this);
+                Toast.makeText(this, s.name + ": " + Parser.cityName(next), Toast.LENGTH_SHORT).show();
+                render();
+            });
+        }
         d.setMaxLines(2);
         t.addView(d, Ui.margins(this, -2, -2, 0, 5, 0, 0));
         row.addView(t, Ui.lp(0, -2, 1));
@@ -756,8 +963,8 @@ public class MainActivity extends Activity {
         if (r != null && s.on) {
             LinearLayout v = Ui.col(this);
             v.setGravity(Gravity.END);
-            Double val = r.values.get(Parser.USD);
-            if (val == null) val = r.values.get(Parser.CHQ);
+            Double val = GroupListener.first(r.values, Parser.USD);
+            if (val == null) val = GroupListener.first(r.values, Parser.CHQ);
             v.addView(Ui.num(this, val == null ? "—" : Notify.f2(val), 16, off ? Ui.BLUE : outlier ? Ui.UP : Ui.GOLD_L));
             v.addView(Ui.text(this, ago(r.time), 10.5f, Ui.reg, Ui.MUTE), Ui.margins(this, -2, -2, 0, 4, 0, 0));
             row.addView(v, Ui.margins(this, -2, -2, 0, 0, 10, 0));
@@ -805,7 +1012,7 @@ public class MainActivity extends Activity {
                 .setPositiveButton("حفظ", (d, w) -> {
                     for (int i = 0; i < seen.size(); i++) {
                         Store.Seen s = seen.get(i);
-                        if (boxes.get(i).isChecked()) Store.addSource(this, new Store.Source(s.id(), Store.T_GROUP, s.title, GroupListener.appName(s.pkg) + " · من الإشعارات", true));
+                        if (boxes.get(i).isChecked()) Store.addSource(this, new Store.Source(s.id(), Store.T_GROUP, s.title, GroupListener.appName(s.pkg) + " · من الإشعارات", true, Parser.cityOf(s.title)));
                         else if (Store.source(this, s.id()) != null) Store.removeSource(this, s.id());
                     }
                     Refresh.recompute(this);
@@ -820,13 +1027,22 @@ public class MainActivity extends Activity {
         EditText cash = numberField(""); cash.setTag("manual_cash"); cash.setHint("مثلاً 11.60"); l.addView(cash);
         TextView b2 = new TextView(this); b2.setText("الدولار بالصك (لو تعرفه)"); l.addView(b2);
         EditText chq = numberField(""); chq.setTag("manual_chq"); chq.setHint("مثلاً 11.90"); l.addView(chq);
+        android.widget.RadioGroup rg = new android.widget.RadioGroup(this);
+        rg.setOrientation(LinearLayout.HORIZONTAL);
+        android.widget.RadioButton rb = new android.widget.RadioButton(this), rt = new android.widget.RadioButton(this);
+        rb.setText("بنغازي"); rt.setText("سوق المشير");
+        rb.setId(View.generateViewId()); rt.setId(View.generateViewId());
+        rg.addView(rb); rg.addView(rt);
+        rb.setChecked(true);
+        l.addView(rg);
         new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle("سعر سمعته من السوق").setView(l)
                 .setPositiveButton("ضيفه", (d, w) -> {
                     Map<String, Double> v = new java.util.LinkedHashMap<>();
                     Double c = num(cash.getText().toString()), q = num(chq.getText().toString());
                     double[] r = Parser.range(Parser.USD, false);
-                    if (c != null && c >= r[0] && c <= r[1]) v.put(Parser.USD, c);
-                    if (q != null && q >= r[0] && q <= r[1]) v.put(Parser.CHQ, q);
+                    String pre = (rt.isChecked() ? Parser.TIP : Parser.BGZ) + ".";
+                    if (c != null && c >= r[0] && c <= r[1]) v.put(pre + Parser.USD, c);
+                    if (q != null && q >= r[0] && q <= r[1]) v.put(pre + Parser.CHQ, q);
                     if (v.isEmpty()) { Toast.makeText(this, "الرقم مش منطقي", Toast.LENGTH_SHORT).show(); return; }
                     addManual(this, v);
                     render();
@@ -837,7 +1053,7 @@ public class MainActivity extends Activity {
         Store.Source s = Store.source(c, "manual");
         if (s == null) Store.addSource(c, new Store.Source("manual", Store.T_MANUAL, "سعر من السوق", "تدخله انت لما تسمع سعر", true));
         else if (!s.on) Store.setOn(c, "manual", true);
-        Store.saveReading(c, new Agg.Reading("manual", System.currentTimeMillis(), v), false);
+        Store.saveReading(c, new Agg.Reading("manual", System.currentTimeMillis(), v), true);
         Refresh.recompute(c);
     }
 

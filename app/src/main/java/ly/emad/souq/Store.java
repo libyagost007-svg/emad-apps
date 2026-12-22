@@ -26,7 +26,10 @@ final class Store {
     /** مصدر سعر. id: ean, wasat, cbl, tg:<handle>, grp:<pkg>|<title>, manual */
     static final class Source {
         String id, type, name, desc; boolean on;
+        /** bgz أو tip أو "" (ليبيا عامة). cityUser=true لو عماد اختارها بيده. */
+        String city = ""; boolean cityUser;
         Source(String id, String type, String name, String desc, boolean on) { this.id = id; this.type = type; this.name = name; this.desc = desc; this.on = on; }
+        Source(String id, String type, String name, String desc, boolean on, String city) { this(id, type, name, desc, on); this.city = city == null ? "" : city; }
     }
 
     static final class Seen {
@@ -74,7 +77,9 @@ final class Store {
         for (int i = 0; i < a.length(); i++) {
             JSONObject o = a.optJSONObject(i);
             if (o == null) continue;
-            out.add(new Source(o.optString("id"), o.optString("type"), o.optString("name"), o.optString("desc"), o.optBoolean("on", true)));
+            Source s = new Source(o.optString("id"), o.optString("type"), o.optString("name"), o.optString("desc"), o.optBoolean("on", true), o.optString("city", ""));
+            s.cityUser = o.optBoolean("cu", false);
+            out.add(s);
         }
         return out;
     }
@@ -82,7 +87,8 @@ final class Store {
     static synchronized void saveSources(Context c, List<Source> l) {
         JSONArray a = new JSONArray();
         try {
-            for (Source s : l) a.put(new JSONObject().put("id", s.id).put("type", s.type).put("name", s.name).put("desc", s.desc).put("on", s.on));
+            for (Source s : l) a.put(new JSONObject().put("id", s.id).put("type", s.type).put("name", s.name).put("desc", s.desc).put("on", s.on)
+                    .put("city", s.city).put("cu", s.cityUser));
         } catch (JSONException ignored) { }
         put(c, "sources", a);
     }
@@ -104,6 +110,12 @@ final class Store {
     static synchronized void setOn(Context c, String id, boolean on) {
         List<Source> l = sources(c);
         for (Source s : l) if (s.id.equals(id)) s.on = on;
+        saveSources(c, l);
+    }
+
+    static synchronized void setCity(Context c, String id, String city, boolean byUser) {
+        List<Source> l = sources(c);
+        for (Source s : l) if (s.id.equals(id) && (byUser || !s.cityUser)) { s.city = city == null ? "" : city; if (byUser) s.cityUser = true; }
         saveSources(c, l);
     }
 
@@ -167,18 +179,36 @@ final class Store {
     // ───────── آخر نتيجة محسوبة ─────────
 
     static synchronized void saveNow(Context c, Map<String, Double> parallel, Map<String, Double> official, int count, long time) {
+        saveNow(c, parallel, new LinkedHashMap<>(), official, new java.util.HashSet<>(), new java.util.HashSet<>(), count, time);
+    }
+
+    /** بنغازي (p) والمشير (pt) والرسمي (o)، والمفاتيح اللي جات من مصادر عامة مش خاصة بالمدينة. */
+    static synchronized void saveNow(Context c, Map<String, Double> bgz, Map<String, Double> tip, Map<String, Double> official,
+                                     java.util.Set<String> bgzGeneral, java.util.Set<String> tipGeneral, int count, long time) {
         try {
             JSONObject o = new JSONObject();
-            JSONObject a = new JSONObject(), b = new JSONObject();
-            for (Map.Entry<String, Double> e : parallel.entrySet()) a.put(e.getKey(), e.getValue());
+            JSONObject a = new JSONObject(), t = new JSONObject(), b = new JSONObject();
+            for (Map.Entry<String, Double> e : bgz.entrySet()) a.put(e.getKey(), e.getValue());
+            for (Map.Entry<String, Double> e : tip.entrySet()) t.put(e.getKey(), e.getValue());
             for (Map.Entry<String, Double> e : official.entrySet()) b.put(e.getKey(), e.getValue());
-            o.put("p", a).put("o", b).put("n", count).put("t", time);
+            o.put("p", a).put("pt", t).put("o", b).put("n", count).put("t", time)
+                    .put("gb", new JSONArray(bgzGeneral)).put("gt", new JSONArray(tipGeneral));
             put(c, "now", o);
         } catch (JSONException ignored) { }
     }
 
     static Map<String, Double> nowParallel(Context c) { return map(obj(c, "now").optJSONObject("p")); }
     static Map<String, Double> nowOfficial(Context c) { return map(obj(c, "now").optJSONObject("o")); }
+    static Map<String, Double> nowTripoli(Context c) { return map(obj(c, "now").optJSONObject("pt")); }
+    static Map<String, Double> nowCity(Context c, String city) { return Parser.TIP.equals(city) ? nowTripoli(c) : nowParallel(c); }
+
+    /** هل سعر المدينة لهالمفتاح جاي من مصدر عام (ليبيا كلها) مش من مصدر خاص بيها؟ */
+    static boolean fromGeneral(Context c, String city, String key) {
+        JSONArray a = obj(c, "now").optJSONArray(Parser.TIP.equals(city) ? "gt" : "gb");
+        if (a == null) return false;
+        for (int i = 0; i < a.length(); i++) if (key.equals(a.optString(i))) return true;
+        return false;
+    }
     static int nowCount(Context c) { return obj(c, "now").optInt("n"); }
     static long nowTime(Context c) { return obj(c, "now").optLong("t"); }
 

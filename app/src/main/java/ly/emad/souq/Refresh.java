@@ -40,24 +40,16 @@ final class Refresh {
                             Agg.Reading[] r = Sources.wasat(now);
                             if (r[0] != null) Store.saveReading(app, r[0], false);
                             if (r[1] != null) Store.saveReading(app, r[1], false);
-                        } else Store.saveReading(app, Sources.telegram(id.substring(3), now), false);
+                        } else {
+                            Store.saveReading(app, Sources.telegram(id.substring(3), now), false);
+                            String city = Parser.cityOf(String.valueOf(Sources.lastTitle.get()));
+                            if (city != null) Store.setCity(app, id, city, false);
+                        }
                         Store.saveStatus(app, id, "");
                         synchronized (ok) { ok[0]++; }
                     } catch (Exception e) {
                         Log.w(TAG, "source " + id + " failed: " + e);
                         Store.saveStatus(app, id, "ما قدرناش نقروه آخر مرة");
-                    }
-                });
-            }
-            // الجنيه الرسمي: نحسبه من السعر العالمي مرة كل 12 ساعة
-            Agg.Reading fx = Store.reading(app, "fx");
-            if (fx == null || now - fx.time > 12 * Agg.HOUR) {
-                ex.submit(() -> {
-                    Double r = Sources.usdToEgp();
-                    if (r != null) {
-                        Map<String, Double> m = new LinkedHashMap<>();
-                        m.put("usd_egp", r);
-                        Store.saveReading(app, new Agg.Reading("fx", now, m), false);
                     }
                 });
             }
@@ -71,45 +63,65 @@ final class Refresh {
 
     static boolean isOfficial(String id) { return id.equals("cbl") || id.equals("wasat_o"); }
 
-    /** يحسب الأسعار المعروضة من القرايات المحفوظة، بدون إنترنت. */
+    /** يحسب الأسعار المعروضة من القرايات المحفوظة، بدون إنترنت: لكل مدينة لحالها، والمصادر العامة تكمّل الناقص. */
     static void recompute(Context c) {
         long now = System.currentTimeMillis();
+        Map<String, String> city = new java.util.HashMap<>();
         Set<String> on = new HashSet<>();
-        for (Store.Source s : Store.sources(c)) if (s.on) on.add(s.id);
-        if (on.contains("wasat")) on.add("wasat_o");
-        List<Agg.Reading> par = new ArrayList<>(), off = new ArrayList<>();
-        Double usdEgp = null;
+        for (Store.Source s : Store.sources(c)) if (s.on) { on.add(s.id); city.put(s.id, s.city); }
+        if (on.contains("wasat")) { on.add("wasat_o"); city.put("wasat_o", ""); }
+        List<Agg.Reading> bz = new ArrayList<>(), tp = new ArrayList<>(), gen = new ArrayList<>(), off = new ArrayList<>();
         for (Agg.Reading r : Store.readings(c)) {
-            if (r.source.equals("fx")) { usdEgp = r.values.get("usd_egp"); continue; }
             if (!on.contains(r.source)) continue;
-            if (isOfficial(r.source)) { if (now - r.time <= Agg.FRESH_OFFICIAL) off.add(r); }
-            else par.add(r);
+            if (isOfficial(r.source)) { if (now - r.time <= Agg.FRESH_OFFICIAL) off.add(r); continue; }
+            String sc = city.get(r.source);
+            Map<String, Double> b = new LinkedHashMap<>(), t = new LinkedHashMap<>(), g = new LinkedHashMap<>();
+            for (Map.Entry<String, Double> e : r.values.entrySet()) {
+                String k = e.getKey();
+                if (k.startsWith(Parser.BGZ + ".")) b.put(k.substring(4), e.getValue());
+                else if (k.startsWith(Parser.TIP + ".")) t.put(k.substring(4), e.getValue());
+                else if (Parser.BGZ.equals(sc)) b.putIfAbsent(k, e.getValue());
+                else if (Parser.TIP.equals(sc)) t.putIfAbsent(k, e.getValue());
+                else g.put(k, e.getValue());
+            }
+            if (!b.isEmpty()) bz.add(new Agg.Reading(r.source, r.time, b));
+            if (!t.isEmpty()) tp.add(new Agg.Reading(r.source, r.time, t));
+            if (!g.isEmpty()) gen.add(new Agg.Reading(r.source, r.time, g));
         }
-        Map<String, Double> p = Agg.combine(par, now, Agg.FRESH_PARALLEL);
+        Map<String, Double> pb = Agg.combine(bz, now, Agg.FRESH_PARALLEL), pt = Agg.combine(tp, now, Agg.FRESH_PARALLEL), pg = Agg.combine(gen, now, Agg.FRESH_PARALLEL);
+        Set<String> gb = new HashSet<>(), gt = new HashSet<>();
+        for (Map.Entry<String, Double> e : pg.entrySet()) {
+            if (!pb.containsKey(e.getKey())) { pb.put(e.getKey(), e.getValue()); gb.add(e.getKey()); }
+            if (!pt.containsKey(e.getKey())) { pt.put(e.getKey(), e.getValue()); gt.add(e.getKey()); }
+        }
         // الرسمي: الأحدث أول، ونكمل الناقص من الثاني
         off.sort((a, b) -> Long.compare(b.time, a.time));
         Map<String, Double> o = new LinkedHashMap<>();
         for (Agg.Reading r : off) for (Map.Entry<String, Double> e : r.values.entrySet()) if (!o.containsKey(e.getKey())) o.put(e.getKey(), e.getValue());
-        if (o.containsKey(Parser.USD) && usdEgp != null) o.put(Parser.EGP, o.get(Parser.USD) / usdEgp);
         int count = 0;
-        for (Agg.Reading r : par) if (now - r.time <= Agg.FRESH_PARALLEL && r.values.containsKey(Parser.USD)) count++;
-        Store.saveNow(c, p, o, count, now);
-        if (!p.isEmpty() || !o.isEmpty()) {
-            Map<String, Double> day = new LinkedHashMap<>(p);
+        for (List<Agg.Reading> l : java.util.Arrays.asList(bz, tp, gen))
+            for (Agg.Reading r : l) if (now - r.time <= Agg.FRESH_PARALLEL && r.values.containsKey(Parser.USD)) count++;
+        Store.saveNow(c, pb, pt, o, gb, gt, count, now);
+        if (!pb.isEmpty() || !pt.isEmpty() || !o.isEmpty()) {
+            Map<String, Double> day = new LinkedHashMap<>(pb);
+            for (Map.Entry<String, Double> e : pt.entrySet()) if (e.getKey().equals(Parser.USD) || e.getKey().startsWith("chq")) day.put(Parser.TIP + "." + e.getKey(), e.getValue());
             for (Map.Entry<String, Double> e : o.entrySet()) day.put("o_" + e.getKey(), e.getValue());
             Store.saveDay(c, now, day);
         }
-        checkAlerts(c, p, o);
+        checkAlerts(c, pb, pt, o);
     }
 
-    static void checkAlerts(Context c, Map<String, Double> p, Map<String, Double> o) {
+    static void checkAlerts(Context c, Map<String, Double> p, Map<String, Double> pt, Map<String, Double> o) {
         List<Agg.Rule> rules = Store.rules(c);
         Double gap = Agg.gapPercent(p.get(Parser.USD), o.get(Parser.USD));
         boolean changed = false;
         for (Agg.Rule r : rules) {
-            Double v = "gap".equals(r.key) ? gap : p.get(r.key);
+            boolean tip = r.key.startsWith(Parser.TIP + ".");
+            String k = tip ? r.key.substring(4) : r.key;
+            Map<String, Double> src = tip ? pt : p;
+            Double v = "gap".equals(k) ? Agg.gapPercent(src.get(Parser.USD), o.get(Parser.USD)) : src.get(k);
             boolean was = r.armed;
-            if (Agg.check(r, v)) Notify.alert(c, r, v, p, gap);
+            if (Agg.check(r, v)) Notify.alert(c, r, v, src, tip ? Agg.gapPercent(src.get(Parser.USD), o.get(Parser.USD)) : gap);
             if (was != r.armed) changed = true;
         }
         if (changed) Store.saveRules(c, rules);

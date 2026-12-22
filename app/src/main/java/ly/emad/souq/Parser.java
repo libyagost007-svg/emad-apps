@@ -242,4 +242,57 @@ final class Parser {
         }
         return 0;
     }
+    // ───────── المدينة: بنغازي ولا سوق المشير في طرابلس ─────────
+
+    static final String BGZ = "bgz", TIP = "tip";
+    private static final String[] BGZ_WORDS = {"بنغازي", "فينيسيا", "فينسيا"};
+    private static final String[] TIP_WORDS = {"طرابلس", "المشير"};
+
+    static String cityName(String city) { return BGZ.equals(city) ? "بنغازي" : TIP.equals(city) ? "المشير" : "ليبيا عامة"; }
+
+    /** المدينة اللي يحكي عليها النص (اسم قناة أو قروب). null لو ما فيش أو فيه الثنتين. */
+    static String cityOf(String text) {
+        String t = norm(text);
+        boolean b = false, p = false;
+        for (String w : BGZ_WORDS) if (t.contains(norm(w))) b = true;
+        for (String w : TIP_WORDS) if (t.contains(norm(w))) p = true;
+        return b == p ? null : b ? BGZ : TIP;
+    }
+
+    /**
+     * يقرا منشور ممكن يكون فيه سعر بنغازي وسعر المشير مع بعض.
+     * الجزء اللي بعد اسم المدينة يتحسب ليها (مفاتيح مثل bgz.usd و tip.chq)،
+     * والجزء اللي ما فيهوش مدينة يرجع بمفاتيح عادية.
+     */
+    static Map<String, Double> parseCities(String text) {
+        String t = norm(text);
+        List<int[]> marks = new ArrayList<>(); // {مكان، 0=بنغازي 1=المشير}
+        for (String w : BGZ_WORDS) { String nw = norm(w); int i = -1; while ((i = t.indexOf(nw, i + 1)) >= 0) marks.add(new int[]{i, 0}); }
+        for (String w : TIP_WORDS) { String nw = norm(w); int i = -1; while ((i = t.indexOf(nw, i + 1)) >= 0) marks.add(new int[]{i, 1}); }
+        if (marks.isEmpty()) return parse(text);
+        Collections.sort(marks, (a, b) -> Integer.compare(a[0], b[0]));
+        Map<String, Double> out = new LinkedHashMap<>();
+        boolean both = false;
+        for (int[] m : marks) if (m[1] != marks.get(0)[1]) { both = true; break; }
+        if (!both) {
+            String city = marks.get(0)[1] == 0 ? BGZ : TIP;
+            for (Map.Entry<String, Double> e : parse(text).entrySet()) out.put(city + "." + e.getKey(), e.getValue());
+            return out;
+        }
+        // قبل أول مدينة: عام
+        for (Map.Entry<String, Double> e : parse(t.substring(0, marks.get(0)[0])).entrySet()) out.put(e.getKey(), e.getValue());
+        int i = 0;
+        while (i < marks.size()) {
+            int kind = marks.get(i)[1], start = marks.get(i)[0], j = i + 1;
+            while (j < marks.size() && marks.get(j)[1] == kind) j++;
+            int end = j < marks.size() ? marks.get(j)[0] : t.length();
+            String city = kind == 0 ? BGZ : TIP;
+            for (Map.Entry<String, Double> e : parse(t.substring(start, end)).entrySet()) {
+                String k = city + "." + e.getKey();
+                if (!out.containsKey(k)) out.put(k, e.getValue());
+            }
+            i = j;
+        }
+        return out;
+    }
 }

@@ -82,22 +82,23 @@ public class DeviceTest {
         return r;
     }
 
-    /** بيانات تجريبية زي اللي في الأمثلة: كاش 11.59، صك حسب المصرف، رسمي 6.55، وتاريخ شهر. */
+    /** بيانات تجريبية زي اللي في الأمثلة: بنغازي 11.62، المشير 11.59، صك حسب المصرف، رسمي 6.55، وتاريخ شهر. */
     static void seed() {
         Store.reset(ctx);
         long now = System.currentTimeMillis();
-        Store.addSource(ctx, new Store.Source("tg:benghazi_fx", Store.T_TG, "صرافة بنغازي", "قناة تيليجرام · @benghazi_fx", true));
+        Store.addSource(ctx, new Store.Source("tg:lydollar", Store.T_TG, "أسعار الدولار سوق المشير", "قناة تيليجرام · @lydollar", true, Parser.TIP));
+        Store.addSource(ctx, new Store.Source("grp:com.whatsapp|صرافة بنغازي", Store.T_GROUP, "صرافة بنغازي", "واتساب · من الإشعارات", true, Parser.BGZ));
         Store.saveReading(ctx, new Agg.Reading("ean", now - Agg.HOUR, m(Parser.USD, 11.59, Parser.EUR, 12.39, Parser.GBP, 14.55, Parser.EGP, 0.20, Parser.TND, 3.44)), false);
         Store.saveReading(ctx, new Agg.Reading("wasat", now - 20 * Agg.HOUR, m(Parser.USD, 11.55, Parser.EUR, 12.53, Parser.GBP, 14.55)), false);
-        Store.saveReading(ctx, new Agg.Reading("tg:benghazi_fx", now - 30 * 60_000L, m(Parser.USD, 11.60, Parser.JUM, 11.87, Parser.WAH, 11.88, Parser.TAN, 11.89, Parser.NCB, 11.87)), false);
+        Store.saveReading(ctx, new Agg.Reading("tg:lydollar", now - 30 * 60_000L, m(Parser.USD, 11.59, Parser.CHQ, 11.88, Parser.JUM, 11.87, Parser.WAH, 11.88, Parser.TAN, 11.89, Parser.NCB, 11.87)), false);
+        Store.saveReading(ctx, new Agg.Reading("grp:com.whatsapp|صرافة بنغازي", now - 20 * 60_000L, m(Parser.USD, 11.62, Parser.CHQ, 11.91, Parser.JUM, 11.90, Parser.WAH, 11.91, Parser.TAN, 11.92, Parser.NCB, 11.90)), false);
         Store.saveReading(ctx, new Agg.Reading("wasat_o", now - 2 * Agg.DAY, m(Parser.USD, 6.55, Parser.EUR, 6.98, Parser.GBP, 8.36, Parser.TND, 2.09)), false);
-        Store.saveReading(ctx, new Agg.Reading("fx", now, m("usd_egp", 53.86)), false);
         double[] month = {10.86, 10.92, 10.97, 11.03, 11.01, 11.08, 11.15, 11.12, 11.21, 11.28, 11.24, 11.33, 11.40, 11.47, 11.52, 11.61,
                 11.70, 11.78, 11.72, 11.66, 11.61, 11.63, 11.58, 11.61, 11.55, 11.57, 11.55, 11.61, 11.55};
         for (int i = 0; i < month.length; i++) {
             long t = now - (long) (month.length - i) * Agg.DAY;
-            Store.saveDay(ctx, t, m(Parser.USD, month[i], Parser.CHQ, month[i] + 0.29, Parser.JUM, month[i] + 0.29, Parser.WAH, month[i] + 0.27,
-                    Parser.TAN, month[i] + 0.26, Parser.NCB, month[i] + 0.28, "o_usd", 6.55));
+            Store.saveDay(ctx, t, m(Parser.USD, month[i] + 0.03, Parser.CHQ, month[i] + 0.32, Parser.JUM, month[i] + 0.31, Parser.WAH, month[i] + 0.30,
+                    Parser.TAN, month[i] + 0.29, Parser.NCB, month[i] + 0.31, "tip.usd", month[i], "tip.chq", month[i] + 0.29, "o_usd", 6.55));
         }
         Store.putLong(ctx, "last_fetch", now);
         Refresh.recompute(ctx);
@@ -121,18 +122,49 @@ public class DeviceTest {
 
     @Test public void a_screensWithSeededData() {
         seed();
-        Map<String, Double> p = Store.nowParallel(ctx);
-        assertEquals(11.59, p.get(Parser.USD), 1e-9);
-        assertEquals(11.875, p.get(Parser.CHQ), 1e-9);
+        Map<String, Double> p = Store.nowParallel(ctx), t = Store.nowTripoli(ctx);
+        assertEquals(11.62, p.get(Parser.USD), 1e-9);   // بنغازي من قروب بنغازي بس
+        assertEquals(11.91, p.get(Parser.CHQ), 1e-9);
+        assertEquals(11.59, t.get(Parser.USD), 1e-9);   // المشير من قناة المشير بس
+        assertEquals(11.88, t.get(Parser.CHQ), 1e-9);
+        assertEquals(12.46, p.get(Parser.EUR), 1e-9);   // اليورو من المصادر العامة
+        assertTrue(Store.fromGeneral(ctx, Parser.BGZ, Parser.EUR));
         assertEquals(6.55, Store.nowOfficial(ctx).get(Parser.USD), 1e-9);
-        assertEquals(6.55 / 53.86, Store.nowOfficial(ctx).get(Parser.EGP), 1e-9);
+        assertEquals(null, Store.nowOfficial(ctx).get(Parser.EGP)); // الجنيه ما عندهش رسمي
         try (ActivityScenario<MainActivity> sc = ActivityScenario.launch(MainActivity.class)) {
             SystemClock.sleep(1500);
-            TextView hero = find(sc, "hero_usd");
-            assertNotNull(hero);
-            assertEquals("11.59", hero.getText().toString());
+            TextView hb = find(sc, "hero_bgz"), ht = find(sc, "hero_tip");
+            assertEquals("11.62", hb.getText().toString());
+            assertEquals("11.59", ht.getText().toString());
+            TextView e100 = find(sc, "egp_100");
+            assertEquals("100 د.ل = 500 جنيه", e100.getText().toString());
+            assertEquals("", ((TextView) find(sc, "cur_o_" + Parser.EGP)).getText().toString());
+            assertEquals("", ((TextView) find(sc, "cur_o_" + Parser.TND)).getText().toString());
             shot("1-home");
-            click(sc, "cheque_card");
+            click(sc, "cur_row_" + Parser.EUR);
+            SystemClock.sleep(800);
+            View cv = MainActivity.lastConverter;
+            assertNotNull("التحويل ما فتحش", cv);
+            ins.runOnMainSync(() -> ((android.widget.EditText) cv.findViewWithTag("conv_a")).setText("100"));
+            SystemClock.sleep(300);
+            assertEquals("1246", ((android.widget.EditText) cv.findViewWithTag("conv_b")).getText().toString());
+            ins.runOnMainSync(() -> ((android.widget.EditText) cv.findViewWithTag("conv_b")).setText("1246"));
+            SystemClock.sleep(300);
+            assertEquals("100", ((android.widget.EditText) cv.findViewWithTag("conv_a")).getText().toString());
+            ins.runOnMainSync(() -> MainActivity.lastDialog.dismiss());
+            SystemClock.sleep(400);
+            click(sc, "hero");
+            SystemClock.sleep(800);
+            View uv = MainActivity.lastConverter;
+            assertEquals("11620", ((android.widget.EditText) uv.findViewWithTag("conv_b")).getText().toString()); // 1000$ كاش بنغازي
+            ins.runOnMainSync(() -> uv.findViewWithTag("conv_" + Parser.TIP).performClick());
+            ins.runOnMainSync(() -> uv.findViewWithTag("conv_chq").performClick());
+            SystemClock.sleep(300);
+            assertEquals("11880", ((android.widget.EditText) uv.findViewWithTag("conv_b")).getText().toString()); // صك المشير
+            shot("10-converter");
+            ins.runOnMainSync(() -> MainActivity.lastDialog.dismiss());
+            SystemClock.sleep(400);
+            click(sc, "chq_bgz");
             assertNotNull(find(sc, "screen_cheque"));
             shot("5-cheque");
             click(sc, "back");
@@ -296,7 +328,7 @@ public class DeviceTest {
                 });
                 SystemClock.sleep(800);
                 float d = ctx.getResources().getDisplayMetrics().density;
-                for (String k : new String[]{Parser.EUR, Parser.GBP, Parser.EGP, Parser.TND}) {
+                for (String k : new String[]{Parser.EUR, Parser.GBP}) {
                     TextView p = find(sc, "cur_p_" + k), o = find(sc, "cur_o_" + k);
                     assertNotNull(k, p);
                     assertNotNull(k, o);
@@ -307,6 +339,14 @@ public class DeviceTest {
                     assertTrue(k + " gap=" + gap + " at scale " + scale, gap >= 6 * d);
                     assertTrue(k + " parallel text cut at " + scale, p.getLayout() != null && p.getLayout().getLineWidth(0) <= p.getWidth() + 1);
                     assertTrue(k + " official text cut at " + scale, o.getLayout() != null && o.getLayout().getLineWidth(0) <= o.getWidth() + 1);
+                }
+                for (String k : new String[]{Parser.EGP, Parser.TND}) {
+                    TextView p = find(sc, "cur_p_" + k);
+                    assertTrue(k + " parallel text cut at " + scale, p.getLayout() != null && p.getLayout().getLineWidth(0) <= p.getWidth() + 1);
+                }
+                for (String k : new String[]{"hero_bgz", "hero_tip"}) {
+                    TextView h = find(sc, k);
+                    assertTrue(k + " cut at " + scale, h.getLayout() != null && h.getLayout().getLineWidth(0) <= h.getWidth() + 1);
                 }
                 shot("9-currencies-font-" + scale);
             }

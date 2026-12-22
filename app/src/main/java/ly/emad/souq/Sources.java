@@ -1,7 +1,5 @@
 package ly.emad.souq;
 
-import org.json.JSONObject;
-
 import java.io.IOException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -16,7 +14,6 @@ final class Sources {
     static final String EAN_URL = "https://www.eanlibya.com/exchangerate/";
     static final String WASAT_TAG = "https://alwasat.ly/news/tags?tag=" + enc("أسعار الصرف");
     static final String CBL_URL = "https://cbl.gov.ly/currency-exchange-rates/";
-    static final String FX_URL = "https://open.er-api.com/v6/latest/USD";
 
     static String enc(String s) {
         try { return URLEncoder.encode(s, StandardCharsets.UTF_8.name()); } catch (Exception e) { return s; }
@@ -66,18 +63,13 @@ final class Sources {
         return new Agg.Reading("cbl", t > 0 && t <= now + Agg.HOUR ? t : now, v);
     }
 
-    /** السعر العالمي للدولار مقابل الجنيه المصري، عشان نحسب الجنيه الرسمي (المركزي ما ينشرهش). */
-    static Double usdToEgp() {
-        try {
-            JSONObject o = new JSONObject(Net.get(FX_URL));
-            double r = o.getJSONObject("rates").optDouble("EGP", 0);
-            return r > 1 ? r : null;
-        } catch (Exception e) { return null; }
-    }
+    /** اسم آخر قناة تيليجرام انقرت، عشان نعرف مدينتها. */
+    static final ThreadLocal<String> lastTitle = new ThreadLocal<>();
 
-    /** قناة تيليجرام عامة: آخر سعر لكل عملة من منشورات آخر 36 ساعة. */
+    /** قناة تيليجرام عامة: آخر سعر لكل عملة (ولكل مدينة) من منشورات آخر 36 ساعة. */
     static Agg.Reading telegram(String handle, long now) throws IOException {
         String html = Net.get("https://t.me/s/" + handle);
+        lastTitle.set(Html.telegramTitle(html));
         List<Html.Post> posts = Html.telegramPosts(html);
         if (posts.isEmpty()) throw new IOException("القناة ما فيهاش منشورات عامة");
         Map<String, Double> v = new LinkedHashMap<>();
@@ -86,7 +78,7 @@ final class Sources {
             Html.Post p = posts.get(i);
             if (p.time > 0 && now - p.time > Agg.FRESH_PARALLEL) break;
             if (Parser.foreignHits(p.text) > 0) continue;
-            Map<String, Double> pv = Parser.parse(p.text);
+            Map<String, Double> pv = Parser.parseCities(p.text);
             if (pv.isEmpty()) continue;
             if (newest == 0) newest = p.time > 0 ? p.time : now;
             for (Map.Entry<String, Double> e : pv.entrySet()) if (!v.containsKey(e.getKey())) v.put(e.getKey(), e.getValue());

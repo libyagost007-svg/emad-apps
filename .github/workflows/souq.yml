@@ -96,8 +96,16 @@ jobs:
           V=$(grep -oP 'versionName "\K[^"]+' app/build.gradle)
           echo "V=$V" >> "$GITHUB_ENV"
           cp app/build/outputs/apk/release/app-release.apk "Souq-$V.apk"
+      - name: Installs over the previous release (same key, higher version)
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: python3 .github/release-guard.py souq-v "Souq-$V.apk"
+      - name: Runs on arm64 phones (no native code, or arm64 included)
+        run: |
+          L=$(unzip -l "Souq-$V.apk" | awk '{print $4}' | grep '^lib/' || true)
+          if [ -z "$L" ]; then echo "Java only, no native libraries: runs on arm64-v8a and every other phone CPU"; \
+          else echo "$L" | grep -q '^lib/arm64-v8a/' || { echo "::error::no arm64-v8a libraries"; exit 1; }; fi
       - name: Publish release
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           gh release delete "souq-v$V" -y --cleanup-tag || true
-          gh release create "souq-v$V" "Souq-$V.apk" --target souq --title "سوق $V" --notes "اجتاز كل الاختبارات (منطق، محاكي، إشعارات القروبات، مصادر حقيقية). ملف التثبيت: Souq-$V.apk" --latest=false
+          gh release create "souq-v$V" "Souq-$V.apk" --target souq --title "سوق $V" --notes "اجتاز كل الاختبارات (منطق، محاكي، إشعارات القروبات، مصادر حقيقية)، ويتثبت فوق النسخة اللي قبله. ملف التثبيت: Souq-$V.apk" --latest=false

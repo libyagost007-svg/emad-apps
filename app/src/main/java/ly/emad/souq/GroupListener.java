@@ -72,6 +72,12 @@ public class GroupListener extends NotificationListenerService {
         return t.replaceAll("\\s*\\(\\d+[^)]*\\)\\s*$", "").replaceAll("\\s*:\\s*[^:]{1,40}$", "").trim();
     }
 
+    static Double first(Map<String, Double> v, String key) {
+        if (v.containsKey(key)) return v.get(key);
+        if (v.containsKey(Parser.BGZ + "." + key)) return v.get(Parser.BGZ + "." + key);
+        return v.get(Parser.TIP + "." + key);
+    }
+
     /** يرجع true لو لقى سعر وحفظه كقراية (يعني القروب مختار). */
     static boolean handle(Context c, String pkg, String rawTitle, List<String> texts) {
         String title = cleanTitle(rawTitle);
@@ -79,14 +85,15 @@ public class GroupListener extends NotificationListenerService {
         Map<String, Double> v = null;
         for (String t : texts) {
             if (Parser.foreignHits(t) > 0) continue;
-            Map<String, Double> m = Parser.parse(t);
+            Map<String, Double> m = Parser.parseCities(t);
             if (!m.isEmpty()) { v = m; break; }
         }
         if (v == null) return false;
         long now = System.currentTimeMillis();
         StringBuilder pv = new StringBuilder();
-        if (v.containsKey(Parser.USD)) pv.append("كاش ").append(Notify.f2(v.get(Parser.USD)));
-        if (v.containsKey(Parser.CHQ)) pv.append(pv.length() > 0 ? " · " : "").append("صك ").append(Notify.f2(v.get(Parser.CHQ)));
+        Double cash = first(v, Parser.USD), chq = first(v, Parser.CHQ);
+        if (cash != null) pv.append("كاش ").append(Notify.f2(cash));
+        if (chq != null) pv.append(pv.length() > 0 ? " · " : "").append("صك ").append(Notify.f2(chq));
         if (pv.length() == 0) pv.append("أسعار عملات");
         Store.addSeen(c, pkg, title, now, pv.toString());
         String id = "grp:" + pkg + "|" + title;

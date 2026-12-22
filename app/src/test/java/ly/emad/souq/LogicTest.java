@@ -254,4 +254,24 @@ public class LogicTest {
         assertEquals(java.time.ZonedDateTime.of(2026, 11, 3, 10, 0, 0, 0, java.time.ZoneId.of("Africa/Tripoli")).toInstant().toEpochMilli(), c);
         assertEquals(0, Parser.date("بدون تاريخ 15:47", 12));
     }
+    @Test public void citiesInOnePost() {
+        Map<String, Double> v = Parser.parseCities("أسعار اليوم:\nبنغازي: الدولار كاش 11.62 صك 11.91\nطرابلس سوق المشير: الدولار 11.59 والصكوك 11.88\nاليورو 12.40");
+        assertEquals(11.62, v.get("bgz.usd"), E);
+        assertEquals(11.91, v.get("bgz.chq"), E);
+        assertEquals(11.59, v.get("tip.usd"), E);
+        assertEquals(11.88, v.get("tip.chq"), E);
+        Map<String, Double> one = Parser.parseCities("سعر الدولار في سوق المشير 11.59 دينار");
+        assertEquals(11.59, one.get("tip.usd"), E);
+        assertNull(one.get("usd"));
+        Map<String, Double> none = Parser.parseCities("دولار 💵= 11.59 دينار 🔺 صُكـوك 💸= 11.73 دينار");
+        assertEquals(11.59, none.get("usd"), E);
+        assertEquals(11.73, none.get("chq"), E);
+    }
+
+    @Test public void cityOfName() {
+        assertEquals(Parser.TIP, Parser.cityOf("اسعار الدولار و العملات الاجنبية في ليبيا سوق المشير"));
+        assertEquals(Parser.BGZ, Parser.cityOf("قروب صرافة بنغازي"));
+        assertNull(Parser.cityOf("سعر الدولار في ليبيا"));
+        assertNull(Parser.cityOf("بنغازي وطرابلس"));
+    }
 }

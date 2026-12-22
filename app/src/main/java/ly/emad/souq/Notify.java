@@ -36,10 +36,15 @@ final class Notify {
 
     static String f2(Double v) { return v == null ? "—" : String.format(Locale.US, "%.2f", v); }
 
+    static boolean tip(Agg.Rule r) { return r.key.startsWith(Parser.TIP + "."); }
+    static String base(Agg.Rule r) { return tip(r) ? r.key.substring(4) : r.key; }
+
     static String title(Agg.Rule r) {
-        String what = "gap".equals(r.key) ? "الفرق عن المركزي" : Parser.CHQ.equals(r.key) ? "الدولار بالصك" : "الدولار كاش";
-        String dir = r.above ? (r.key.equals("gap") ? "فات" : "طلع فوق") : "نزل تحت";
-        String thr = "gap".equals(r.key) ? Math.round(r.threshold) + "%" : f2(r.threshold);
+        String k = base(r);
+        String what = "gap".equals(k) ? "الفرق عن المركزي" : Parser.CHQ.equals(k) ? "الدولار بالصك" : "الدولار كاش";
+        if (tip(r)) what += " في المشير";
+        String dir = r.above ? (k.equals("gap") ? "فات" : "طلع فوق") : "نزل تحت";
+        String thr = "gap".equals(k) ? Math.round(r.threshold) + "%" : f2(r.threshold);
         return what + " " + dir + " " + thr;
     }
 
@@ -48,8 +53,9 @@ final class Notify {
         NotificationManager nm = c.getSystemService(NotificationManager.class);
         if (nm == null) return;
         String body;
-        if ("gap".equals(r.key)) body = "الفرق صار " + Math.round(v) + "% · الكاش " + f2(p.get(Parser.USD)) + " د.ل";
-        else body = f2(v) + " د.ل في بنغازي" + (gap != null ? " · الفرق عن المركزي " + Math.round(gap) + "%" : "");
+        String where = tip(r) ? "في سوق المشير" : "في بنغازي";
+        if ("gap".equals(base(r))) body = "الفرق صار " + Math.round(v) + "% · الكاش " + f2(p.get(Parser.USD)) + " د.ل " + where;
+        else body = f2(v) + " د.ل " + where + (gap != null ? " · الفرق عن المركزي " + Math.round(gap) + "%" : "");
         PendingIntent pi = PendingIntent.getActivity(c, 0, new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         Notification n = new Notification.Builder(c, CH)

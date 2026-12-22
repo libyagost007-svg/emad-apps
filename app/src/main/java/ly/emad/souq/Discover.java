@@ -122,7 +122,8 @@ final class Discover {
     /** يضيف مصدر مقترح بعد موافقة عماد. */
     static void accept(Context c, Store.Candidate k) {
         if ("tg".equals(k.platform)) {
-            Store.addSource(c, new Store.Source("tg:" + k.handle, Store.T_TG, k.title, "قناة تيليجرام · @" + k.handle, true));
+            String city = Parser.cityOf(k.title);
+            Store.addSource(c, new Store.Source("tg:" + k.handle, Store.T_TG, k.title, "قناة تيليجرام · @" + k.handle, true, city));
         }
         List<Store.Candidate> l = Store.candidates(c);
         l.removeIf(x -> x.id().equals(k.id()));
