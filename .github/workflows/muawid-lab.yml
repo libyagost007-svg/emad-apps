@@ -34,3 +34,5 @@ jobs:
             adb logcat -c
             ./gradlew --no-daemon connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=ly.emad.retry.LabTest || true
             adb logcat -d -s LAB:I | tee lab.txt
+            echo "===BS-BEGIN"; adb shell "dumpsys batterystats --charged" | sed -n '/Estimated power use/,/^  [A-Z]/p' | head -150; echo "===BS-END"
+            adb shell dumpsys batterystats --charged | grep -n -i -E "cell standby|mobile_radio|signal|phone_on|wifi" | head -40
