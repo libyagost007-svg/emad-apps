@@ -292,9 +292,9 @@ public final class KeyView extends View implements Transition.Content {
             case Key.EMOJI: k.icon = Icons.EMOJI; k.iconSize = iconBase * 0.9f; return;
             case Key.ENTER:
                 if (enterLabel != null) {
-                    k.drawLabel = enterLabel; k.bold = true;
+                    k.drawLabel = enterLabel; k.bold = false; // the original draws the Enter word in the regular weight
                     float s = 0.34f * q;
-                    tp.setTypeface(theme.boldFont); tp.setTextScaleX(1f); tp.setTextSize(s);
+                    tp.setTypeface(arabicText(enterLabel) ? theme.arFont : theme.enFont); tp.setTextScaleX(1f); tp.setTextSize(s);
                     float maxW = k.vis.width() * 0.86f;
                     int g = 0;
                     while (tp.measureText(enterLabel) > maxW && s > 6 * d && g++ < 40) { s *= 0.92f; tp.setTextSize(s); }
@@ -305,7 +305,8 @@ public final class KeyView extends View implements Transition.Content {
             case Key.SPACE: {
                 k.drawLabel = spaceLabel;
                 k.textSize = 0.30f * q;
-                tp.setTypeface(theme.boldFont); tp.setTextScaleX(1f); tp.setTextSize(k.textSize);
+                k.bold = false; // language name on the space bar: regular weight, hint colour
+                tp.setTypeface(arabicText(spaceLabel) ? theme.arFont : theme.enFont); tp.setTextScaleX(1f); tp.setTextSize(k.textSize);
                 fit(k, spaceLabel, k.vis.width() * 0.9f, false);
                 k.baseY = baseline(k, spaceLabel, arabicText(spaceLabel), false);
                 return;
@@ -354,9 +355,11 @@ public final class KeyView extends View implements Transition.Content {
         if (arabic && optical) cy -= 0.04f * k.vis.height();
         float base = cy - (tp.ascent() + tp.descent()) / 2f;
         if (arabic && optical && s.length() > 0) {
+            // 75 % of the way from the metric baseline (centre raised 4 %) to the baseline that puts the glyph's
+            // ink centre exactly on the key's centre
             tp.getTextBounds(s, 0, s.length(), bounds);
-            float vis = base + (bounds.top + bounds.bottom) / 2f;
-            base += (cy - vis) * 0.75f;
+            float exact = k.vis.centerY() - (bounds.top + bounds.bottom) / 2f;
+            base += (exact - base) * 0.75f;
         }
         return base;
     }
@@ -452,7 +455,7 @@ public final class KeyView extends View implements Transition.Content {
             if (k.type == Key.SPACE) col = theme.hint;
             col = (col & 0x00FFFFFF) | ((((col >>> 24) * a) / 255) << 24);
             if (k.icon >= 0) {
-                Icons.draw(c, k.icon, v.centerX(), v.centerY(), k.iconSize, col, k.icon == Icons.SHIFT_ON || k.icon == Icons.CAPS ? 1.2f : 1.75f);
+                Icons.draw(c, k.icon, v.centerX(), v.centerY(), k.iconSize, col, Icons.STROKE_UNITS);
             } else if (k.drawLabel != null && k.drawLabel.length() > 0 && a > 0) {
                 tp.setColor(col);
                 theme.styleLabel(tp, role);
@@ -461,11 +464,12 @@ public final class KeyView extends View implements Transition.Content {
                 tp.setTypeface(k.bold ? theme.boldFont : arabicText(k.drawLabel) ? theme.arFont : theme.enFont);
                 c.drawText(k.drawLabel, v.centerX(), k.baseY, tp);
             }
-            if (layout.page == Key.P_LETTERS && showHints && !iosLayout && a > 0) {
-                float hx = v.right - 0.2f * v.width(), hy = v.top + 0.2f * v.height();
-                if (k.hintSmiley) {
-                    Icons.draw(c, Icons.EMOJI, hx, hy + k.hintSize * 0.1f, k.hintSize * 1.05f, (theme.hint & 0x00FFFFFF) | (a << 24), 2.2f);
-                } else if (k.hint != null) {
+            float hx = v.right - 0.2f * v.width(), hy = v.top + 0.2f * v.height();
+            if (k.hintSmiley && k.hint == null && a > 0) {
+                // a key whose long-press opens the emoji panel always shows a small face in its corner (any page, hints on or off)
+                Icons.draw(c, Icons.EMOJI, hx, hy + 0.02f * v.height(), k.hintSize / 0.22f * 0.26f, (theme.hint & 0x00FFFFFF) | (a << 24), Icons.STROKE_UNITS);
+            } else if (layout.page == Key.P_LETTERS && showHints && !iosLayout && a > 0) {
+                if (k.hint != null) {
                     hp.setTextSize(k.hintSize);
                     hp.setTypeface(theme.arFont);
                     hp.setColor((theme.hint & 0x00FFFFFF) | (a << 24));

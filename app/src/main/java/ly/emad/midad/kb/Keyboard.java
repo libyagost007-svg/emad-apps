@@ -82,7 +82,7 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
     private FrameLayout outer, keyArea, panelHost;
     private Parts.Card card;
     private Parts.DragStrip strip;
-    private Parts.QuickRow quick;
+    private QuickBar quick;
     private Parts.ResizeLayer resizeLayer;
     private Parts.IosBar iosBar;
     private View gapView;
@@ -186,7 +186,7 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
             @Override public void onResize(float dx, float dy, boolean end) { resizeFloating(dx, dy, end); }
         };
         card.addView(strip, new LinearLayout.LayoutParams(-1, (int) (22 * d)));
-        quick = new Parts.QuickRow(c);
+        quick = new QuickBar(c);
         quick.setLayoutDirection(View.LAYOUT_DIRECTION_LOCALE);
         card.addView(quick, new LinearLayout.LayoutParams(-1, (int) (40 * d)));
         bar = new TopBar(c);
@@ -309,7 +309,10 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
             List<String> items;
             try { items = new ArrayList<>(Arrays.asList(Tools.quickRowItems(c))); }
             catch (Throwable e) { items = split(Prefs.s(c, "quick_row_items", "copy,paste,select_all,cut,delete_all,undo,redo")); }
-            quick.set(theme, items, this::onQuick);
+            quick.set(theme, items, tsize, this::onQuick);
+            ViewGroup.LayoutParams ql = quick.getLayoutParams();
+            ql.height = QuickBar.rowHeight(d, tsize);
+            quick.setLayoutParams(ql);
         }
         // ---- ios bar
         boolean ib = Prefs.b(c, "ios_bottom_bar", false) && !fl;
