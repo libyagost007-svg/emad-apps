@@ -1,86 +1,35 @@
 
 ly.emad.nasikh.FillTest:......
 ly.emad.nasikh.FlowTest:.
-ly.emad.nasikh.ScenarioTest:.......................
-Error in s23_titleSuggestions(ly.emad.nasikh.ScenarioTest):
-org.junit.ComparisonFailure: expected:<طلب إجازة [عماد]> but was:<طلب إجازة [سنوية 17-12-2026]>
-	at org.junit.Assert.assertEquals(Assert.java:117)
-	at org.junit.Assert.assertEquals(Assert.java:146)
-	at ly.emad.nasikh.ScenarioTest.s23_titleSuggestions$lambda$142(ScenarioTest.kt:327)
-	at ly.emad.nasikh.ScenarioTest.$r8$lambda$h9XrANyrkcHnOQdHmTNMBgwn3vk(Unknown Source:0)
-	at ly.emad.nasikh.ScenarioTest$$ExternalSyntheticLambda0.invoke(D8$$SyntheticClass:0)
-	at ly.emad.nasikh.ScenarioTest.scenario(ScenarioTest.kt:61)
-	at ly.emad.nasikh.ScenarioTest.s23_titleSuggestions(ScenarioTest.kt:317)
-..
-Error in s26_libraryMerge(ly.emad.nasikh.ScenarioTest):
-java.lang.NullPointerException
-	at ly.emad.nasikh.ScenarioTest.s26_libraryMerge$lambda$159(ScenarioTest.kt:369)
-	at ly.emad.nasikh.ScenarioTest.$r8$lambda$NFghXPURmaP6DySAciy00eeuz3g(Unknown Source:0)
-	at ly.emad.nasikh.ScenarioTest$$ExternalSyntheticLambda68.invoke(D8$$SyntheticClass:0)
-	at ly.emad.nasikh.ScenarioTest.scenario(ScenarioTest.kt:61)
-	at ly.emad.nasikh.ScenarioTest.s26_libraryMerge(ScenarioTest.kt:366)
-
+ly.emad.nasikh.ScenarioTest:...........................
 Error in s27_cameraMultiDocs(ly.emad.nasikh.ScenarioTest):
-java.lang.AssertionError
-	at org.junit.Assert.fail(Assert.java:87)
-	at org.junit.Assert.assertTrue(Assert.java:42)
-	at org.junit.Assert.assertTrue(Assert.java:53)
-	at ly.emad.nasikh.ScenarioTest.s27_cameraMultiDocs$lambda$163(ScenarioTest.kt:381)
-	at ly.emad.nasikh.ScenarioTest.$r8$lambda$eWz7WGUZ9xHJcz13BPwfF7taUFM(Unknown Source:0)
-	at ly.emad.nasikh.ScenarioTest$$ExternalSyntheticLambda72.invoke(D8$$SyntheticClass:0)
-	at ly.emad.nasikh.ScenarioTest.scenario(ScenarioTest.kt:61)
-	at ly.emad.nasikh.ScenarioTest.s27_cameraMultiDocs(ScenarioTest.kt:379)
-
-Error in s28_fasterCapture(ly.emad.nasikh.ScenarioTest):
-java.lang.AssertionError: الورقة الثانية تنلقط في أقل من ثانيتين ونص (2953)
+java.lang.AssertionError: expected:<1> but was:<2>
 	at org.junit.Assert.fail(Assert.java:89)
-	at org.junit.Assert.assertTrue(Assert.java:42)
-	at ly.emad.nasikh.ScenarioTest.s28_fasterCapture$lambda$168(ScenarioTest.kt:396)
-	at ly.emad.nasikh.ScenarioTest.$r8$lambda$ikkLHZ7jw1aSd3E1zm37uET6LqQ(Unknown Source:0)
-	at ly.emad.nasikh.ScenarioTest$$ExternalSyntheticLambda28.invoke(D8$$SyntheticClass:0)
-	at ly.emad.nasikh.ScenarioTest.scenario(ScenarioTest.kt:61)
-	at ly.emad.nasikh.ScenarioTest.s28_fasterCapture(ScenarioTest.kt:391)
-
-
-Time: 1,194.419
-There were 4 failures:
-1) s23_titleSuggestions(ly.emad.nasikh.ScenarioTest)
-org.junit.ComparisonFailure: expected:<طلب إجازة [عماد]> but was:<طلب إجازة [سنوية 17-12-2026]>
-	at org.junit.Assert.assertEquals(Assert.java:117)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:120)
 	at org.junit.Assert.assertEquals(Assert.java:146)
-	at ly.emad.nasikh.ScenarioTest.s23_titleSuggestions$lambda$142(ScenarioTest.kt:327)
-	at ly.emad.nasikh.ScenarioTest.$r8$lambda$h9XrANyrkcHnOQdHmTNMBgwn3vk(Unknown Source:0)
-	at ly.emad.nasikh.ScenarioTest$$ExternalSyntheticLambda0.invoke(D8$$SyntheticClass:0)
-	at ly.emad.nasikh.ScenarioTest.scenario(ScenarioTest.kt:61)
-	at ly.emad.nasikh.ScenarioTest.s23_titleSuggestions(ScenarioTest.kt:317)
-2) s26_libraryMerge(ly.emad.nasikh.ScenarioTest)
-java.lang.NullPointerException
-	at ly.emad.nasikh.ScenarioTest.s26_libraryMerge$lambda$159(ScenarioTest.kt:369)
-	at ly.emad.nasikh.ScenarioTest.$r8$lambda$NFghXPURmaP6DySAciy00eeuz3g(Unknown Source:0)
-	at ly.emad.nasikh.ScenarioTest$$ExternalSyntheticLambda68.invoke(D8$$SyntheticClass:0)
-	at ly.emad.nasikh.ScenarioTest.scenario(ScenarioTest.kt:61)
-	at ly.emad.nasikh.ScenarioTest.s26_libraryMerge(ScenarioTest.kt:366)
-3) s27_cameraMultiDocs(ly.emad.nasikh.ScenarioTest)
-java.lang.AssertionError
-	at org.junit.Assert.fail(Assert.java:87)
-	at org.junit.Assert.assertTrue(Assert.java:42)
-	at org.junit.Assert.assertTrue(Assert.java:53)
-	at ly.emad.nasikh.ScenarioTest.s27_cameraMultiDocs$lambda$163(ScenarioTest.kt:381)
+	at ly.emad.nasikh.ScenarioTest.s27_cameraMultiDocs$lambda$163(ScenarioTest.kt:388)
 	at ly.emad.nasikh.ScenarioTest.$r8$lambda$eWz7WGUZ9xHJcz13BPwfF7taUFM(Unknown Source:0)
 	at ly.emad.nasikh.ScenarioTest$$ExternalSyntheticLambda72.invoke(D8$$SyntheticClass:0)
 	at ly.emad.nasikh.ScenarioTest.scenario(ScenarioTest.kt:61)
-	at ly.emad.nasikh.ScenarioTest.s27_cameraMultiDocs(ScenarioTest.kt:379)
-4) s28_fasterCapture(ly.emad.nasikh.ScenarioTest)
-java.lang.AssertionError: الورقة الثانية تنلقط في أقل من ثانيتين ونص (2953)
+	at ly.emad.nasikh.ScenarioTest.s27_cameraMultiDocs(ScenarioTest.kt:380)
+.
+
+Time: 1,068.414
+There was 1 failure:
+1) s27_cameraMultiDocs(ly.emad.nasikh.ScenarioTest)
+java.lang.AssertionError: expected:<1> but was:<2>
 	at org.junit.Assert.fail(Assert.java:89)
-	at org.junit.Assert.assertTrue(Assert.java:42)
-	at ly.emad.nasikh.ScenarioTest.s28_fasterCapture$lambda$168(ScenarioTest.kt:396)
-	at ly.emad.nasikh.ScenarioTest.$r8$lambda$ikkLHZ7jw1aSd3E1zm37uET6LqQ(Unknown Source:0)
-	at ly.emad.nasikh.ScenarioTest$$ExternalSyntheticLambda28.invoke(D8$$SyntheticClass:0)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:120)
+	at org.junit.Assert.assertEquals(Assert.java:146)
+	at ly.emad.nasikh.ScenarioTest.s27_cameraMultiDocs$lambda$163(ScenarioTest.kt:388)
+	at ly.emad.nasikh.ScenarioTest.$r8$lambda$eWz7WGUZ9xHJcz13BPwfF7taUFM(Unknown Source:0)
+	at ly.emad.nasikh.ScenarioTest$$ExternalSyntheticLambda72.invoke(D8$$SyntheticClass:0)
 	at ly.emad.nasikh.ScenarioTest.scenario(ScenarioTest.kt:61)
-	at ly.emad.nasikh.ScenarioTest.s28_fasterCapture(ScenarioTest.kt:391)
+	at ly.emad.nasikh.ScenarioTest.s27_cameraMultiDocs(ScenarioTest.kt:380)
 
 FAILURES!!!
-Tests run: 36,  Failures: 4
+Tests run: 36,  Failures: 1
 
 
