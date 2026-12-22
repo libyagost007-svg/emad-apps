@@ -273,35 +273,35 @@ public final class Themes {
     /** Applies the user's look prefs (shape, glass, image, fonts, press light) onto t. Used by the keyboard and by every preview. */
     public static void decorate(Context c, KTheme t) {
         SharedPreferences p = Prefs.get(c);
-        t.keyBorders = p.getBoolean("key_borders", true);
-        t.roundCustom = p.getBoolean("key_round_custom", true);
+        t.keyBorders = gb(p, "key_borders", true);
+        t.roundCustom = gb(p, "key_round_custom", true);
         t.keyRound = gi(p, "key_round", 50);
-        t.squircle = p.getBoolean("key_squircle", true);
-        t.userOutline = p.getBoolean("key_outline", false);
+        t.squircle = gb(p, "key_squircle", true);
+        t.userOutline = gb(p, "key_outline", false);
         t.userOutlineW = gi(p, "key_outline_w", 1);
-        t.user3d = p.getBoolean("key_3d", false);
+        t.user3d = gb(p, "key_3d", false);
         t.userDepth = gi(p, "key_depth", 2);
         t.transparency = gi(p, "key_transparency", 0);
-        t.glassKeys = p.getBoolean("glass_keys", false);
+        t.glassKeys = gb(p, "glass_keys", false);
         t.glassKeysEdge = gi(p, "glass_keys_edge", 0x99FFFFFF);
         t.glassKeysSheen = gi(p, "glass_keys_sheen", 0x38FFFFFF);
-        t.glassBlur = p.getBoolean("glass_blur", true);
+        t.glassBlur = gb(p, "glass_blur", true);
         t.glassTint = gi(p, "glass_tint", 14);
-        t.seeThrough = Build.VERSION.SDK_INT >= 31 && p.getBoolean("blur_behind", false);
+        t.seeThrough = Build.VERSION.SDK_INT >= 31 && gb(p, "blur_behind", false);
         t.behindBlur = gi(p, "behind_blur", 30);
         t.bgOpacity = gi(p, "bg_opacity", 55);
         t.behindKeyOpacity = gi(p, "behind_key_opacity", 100);
         t.userBgDim = gi(p, "bg_dim", 35);
-        t.bgContrast = p.getBoolean("bg_contrast", true);
+        t.bgContrast = gb(p, "bg_contrast", true);
         t.pressLight = gi(p, "press_light", 0);
         t.pressSpread = gi(p, "press_spread", 2);
         t.pressStrength = gi(p, "press_strength", 70);
-        t.pressAll = p.getBoolean("press_all", false);
-        t.pressRainbow = p.getBoolean("press_rainbow", false);
-        t.keyAura = p.getBoolean("key_aura", false);
+        t.pressAll = gb(p, "press_all", false);
+        t.pressRainbow = gb(p, "press_rainbow", false);
+        t.keyAura = gb(p, "key_aura", false);
         t.pressShapes = gi(p, "press_shapes", 0);
         // fonts
-        boolean linked = p.getBoolean("font_linked", true);
+        boolean linked = gb(p, "font_linked", true);
         String ar = gs(p, "font_ar", "system"), la = linked ? ar : gs(p, "font_latin", "app");
         if (t.font != null) { ar = t.font; la = t.font; }
         t.arFont = Fonts.get(c, ar, false);
@@ -313,7 +313,7 @@ public final class Themes {
             if (t.bgImage.startsWith("gen:")) t.bgBitmap = Scenes.gen(t.bgImage);
             else if (t.bgImage.startsWith("file:")) t.bgBitmap = Img.load(t.bgImage.substring(5), 1280);
             if (t.bgBitmap != null && t.bgBlur > 0) t.bgBitmap = blurCached(t.bgBitmap, t.bgBlur);
-        } else if (t.bgScene == 0 && p.getBoolean("bg_image", false)) {
+        } else if (t.bgScene == 0 && gb(p, "bg_image", false)) {
             Bitmap b = Img.load(userBgFile(c).getPath(), 1280);
             if (b != null) {
                 t.bgBitmap = b;
@@ -342,6 +342,7 @@ public final class Themes {
 
     public static File userBgFile(Context c) { return new File(c.getFilesDir(), "theme/kb_bg.jpg"); }
 
+    static boolean gb(SharedPreferences p, String k, boolean d) { try { return p.getBoolean(k, d); } catch (ClassCastException e) { return d; } }
     static int gi(SharedPreferences p, String k, int d) { try { return p.getInt(k, d); } catch (ClassCastException e) { return d; } }
     static String gs(SharedPreferences p, String k, String d) { try { String s = p.getString(k, d); return s == null ? d : s; } catch (ClassCastException e) { return d; } }
 

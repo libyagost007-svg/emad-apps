@@ -377,7 +377,7 @@ public class KTheme implements Cloneable {
         f.clearShadowLayer();
 
         // enter halo
-        if (accentKey && (enterGlow || Col.a(ledColor) > 0 && false)) {
+        if (accentKey && enterGlow) {
             f.setColor(Col.alpha(accent, alphaMul));
             f.setShadowLayer(px(9), 0, px(2), Col.alpha(accent, 0.55f));
             cv.drawPath(cap, f);
@@ -513,7 +513,6 @@ public class KTheme implements Cloneable {
                 s.setColor(0xFFFFFFFF);
             } else { s.setShader(null); s.setColor(oc); }
             cv.save();
-            float ins = ow / 2;
             cv.scale((w - ow) / w, (capH - ow) / capH, w / 2, capH / 2);
             cv.drawPath(cap, s);
             cv.restore();
@@ -575,6 +574,19 @@ public class KTheme implements Cloneable {
         Render R = r();
         float inset = Math.min(r.width(), r.height()) * 0.12f;
         R.tmp.set(r.left + inset, r.top + inset, r.right - inset, r.bottom - inset);
+        if (pic.startsWith("file:")) {
+            android.graphics.Bitmap b = Img.load(pic.substring(5), 256);
+            if (b != null) {
+                float s = Math.min(R.tmp.width() / b.getWidth(), R.tmp.height() / b.getHeight());
+                float bw = b.getWidth() * s, bh = b.getHeight() * s;
+                R.tmp.set(R.tmp.centerX() - bw / 2, R.tmp.centerY() - bh / 2, R.tmp.centerX() + bw / 2, R.tmp.centerY() + bh / 2);
+                R.fill.setShader(null);
+                R.fill.setColor(0xFFFFFFFF);
+                R.fill.setFilterBitmap(true);
+                cv.drawBitmap(b, null, R.tmp, R.fill);
+            }
+            return;
+        }
         Art.sticker(cv, pic, R.tmp, Col.alpha(text, 0.85f));
     }
 
