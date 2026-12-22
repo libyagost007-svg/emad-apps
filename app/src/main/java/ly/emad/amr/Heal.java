@@ -63,7 +63,7 @@ final class Heal {
     static {
         String[][] a = {{"تفي", "طفي"}, {"تف", "طفي"}, {"طف", "طفي"}, {"طفى", "طفي"}, {"تفى", "طفي"}, {"شعر", "شعل"}, {"شعيل", "شعل"}, {"شعي", "شعل"},
                 {"شاعل", "شعل"}, {"قفر", "قفل"}, {"صكر", "سكر"}, {"سكره", "سكر"}, {"حلق", "حل"}, {"ابعف", "ابعت"}, {"امعت", "ابعت"}, {"معت", "ابعت"},
-                {"ابعد", "ابعت"}, {"عيت", "عيط"}, {"والع", "ولع"}, {"ولاع", "ولع"}, {"بتل", "بطل"}, {"دطلي", "دقلي"}, {"دقى", "دق"}, {"اندقى", "دق"},
+                {"ابعد", "ابعت"}, {"عيت", "عيط"}, {"اعت", "عيط"}, {"اعط", "عيط"}, {"اعطل", "عيطلي"}, {"والع", "ولع"}, {"ولاع", "ولع"}, {"بتل", "بطل"}, {"دطلي", "دقلي"}, {"دقى", "دق"}, {"اندقى", "دق"},
                 {"اطوبلي", "اطلبلي"}, {"اطوب", "اطلب"}, {"طبعني", "طلعلي"}, {"طبعا", "طلع"}};
         for (String[] x : a) ALIAS.put(x[0], x[1]);
     }
@@ -157,6 +157,23 @@ final class Heal {
         // «اممم»، «يعني»، «طيب»، «يا خوي»، «اسمع»… في البداية (تردد ومجاملات)، حتى لو المحرك كتبها غلط أو لصقها بالفعل
         stripLead(w);
         if (w.isEmpty()) return spoken;
+        // «اعتلعبودي» ← «عيط لعبودي»: الفعل والاسم ملصوقين في أول كلمة
+        if (names != null && !w.isEmpty()) {
+            String f = Cmd.norm(w.get(0));
+            if (f.length() >= 6 && !VERBS.contains(f) && !isName(f, names)) {
+                for (int k = 2; k < f.length() - 2; k++) {
+                    if (f.charAt(k) != 'ل' && f.charAt(k) != 'ب') continue;
+                    String pre = f.substring(0, k), cand = f.substring(k + 1);
+                    String v = verbLike(pre);
+                    if (v == null) v = verbLike(f.substring(0, k + 1)); // «اتصل» نفسها تخلص بلام
+                    if (v == null || cand.length() < 3) continue;
+                    List<String> nw = new ArrayList<>();
+                    nw.add(cand);
+                    for (int j = 1; j < Math.min(w.size(), 3); j++) nw.add(Cmd.norm(w.get(j)));
+                    if (names.match(nw, 0) > 0) { w.set(0, v); w.add(1, f.charAt(k) + cand); break; }
+                }
+            }
+        }
         int body = Integer.MAX_VALUE; // من وين يبدا نص الرسالة (ما نصلحوش كلام الرسالة)
         for (int i = 0; i < w.size(); i++) {
             String n = Cmd.norm(w.get(i));
@@ -221,7 +238,7 @@ final class Heal {
             String a = Cmd.norm(w.get(i)), b = Cmd.norm(w.get(i + 1));
             String j = a + b, js = j.startsWith("لل") ? "ال" + j.substring(2) : (j.startsWith("ل") || j.startsWith("ب")) ? j.substring(1) : j;
             // بس لما الثانية قطعة قصيرة («ما») والأولى حرف جر + بداية اسم
-            if (b.length() > 2 || a.length() < 3 || !(a.startsWith("ل") || a.startsWith("ب"))) continue;
+            if (b.length() > 2 || a.length() < 3 || !(a.startsWith("ل") || a.startsWith("ب")) || isName(a, names) || b.equals("لا")) continue;
             List<String> one = new ArrayList<>();
             one.add(js);
             if (js.length() >= 4 && names.match(one, 0) > 0) { w.set(i, w.get(i) + w.get(i + 1)); w.remove(i + 1); break; }
@@ -232,10 +249,11 @@ final class Heal {
         return out;
     }
 
-    static final Set<String> SEND_GARBLE = new HashSet<>(Arrays.asList("الت", "ابت", "ابعت", "بعت", "ابع", "ات", "الب", "ابعث", "بعث", "امعت", "معت"));
+    static final Set<String> SEND_GARBLE = new HashSet<>(Arrays.asList("الت", "الط", "اط", "الد", "ابت", "ابعت", "بعت", "ابع", "ات", "الب", "ابعث", "بعث", "امعت", "معت"));
 
     /** «والتلخالد» + «الشريف» → {«وابعت»، «لخالد»} لو بعد اللام اسم جهة اتصال. */
     private static String[] gluedSend(String n, List<String> w, int i, Cmd.Names names) {
+        if (VERBS.contains(n.substring(1)) || verbLike(n.substring(1)) != null) return null; // «واطلبلي» فعل كامل
         for (int k = 3; k < n.length() - 2; k++) {
             if (n.charAt(k) != 'ل') continue;
             String verb = n.substring(1, k), cand = n.substring(k + 1);

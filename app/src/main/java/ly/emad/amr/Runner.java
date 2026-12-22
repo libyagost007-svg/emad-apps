@@ -168,11 +168,19 @@ final class Runner {
         return null;
     }
 
+    static boolean partialName(String spoken) {
+        if (spoken == null) return false;
+        String n = Cmd.norm(spoken).replaceAll("^(ب|ل|لل)(?=عبد|ابو|بن|ام)", "");
+        return n.matches("(عبد|عبدال|ابو|بو|بن|ام|ال)");
+    }
+
     /** هل يحتاج تأكيد بصوتك قبل التنفيذ؟ */
     static boolean needsConfirm(Context c, Job j) {
         if (j.error != null) return false;
         // مكالمة لاسم مش مطابق تماماً: نسألوا دايماً قبل ما نتصلوا («عبد» ≠ «عبودي»)
         if ((j.cmd.type == Cmd.Type.CALL) && j.person != null && j.person.score < 85) return true;
+        // نص اسم بس («عبد»، «ابو»، «بن»): أسماء كثيرة تبدا بيه، نسألوا دايماً قبل ما نتصلوا
+        if (j.cmd.type == Cmd.Type.CALL && j.person != null && partialName(j.cmd.whoFull != null ? j.cmd.whoFull : j.cmd.who)) return true;
         if (!j.cmd.sends() || !Prefs.on(c, Prefs.CONFIRM)) return false;
         String name = j.person != null ? j.person.name : j.msg != null ? j.msg.title : null;
         if (name != null) for (String s : Prefs.skipConfirm(c)) if (Match.score(s, name) >= 80) return false;

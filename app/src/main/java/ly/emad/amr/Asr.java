@@ -96,7 +96,9 @@ final class Asr {
     }
 
     /** المختبر يقرر: أسماء اللي تكلمهم في جملة التوجيه. */
-    static boolean PROMPT_NAMES = true;
+    // المختبر: الأسماء في التوجيه زادت شوية (46% ← 49%) لكن خلت المحرك يسمع «عبودي» «عبد» ويتصل بغلط على المحاكي.
+    // الاتصال بشخص غلط أخطر من «ما فهمتش»، فمطفية.
+    static boolean PROMPT_NAMES = false;
 
     static final String PROMPT_ANSWER = "ارسل. لا. باهي. ابعت. نفذ.";
 
