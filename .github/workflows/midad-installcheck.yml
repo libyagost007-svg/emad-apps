@@ -31,10 +31,13 @@ jobs:
             adb root || true; sleep 3; for i in $(seq 1 60); do F=$(adb shell dumpsys window | grep -m1 mCurrentFocus); I=$(adb shell top -b -n 1 -m 1 | grep -oE '[0-9]+%idle' | grep -oE '[0-9]+'); echo "$i idle=$I $F"; case "$F" in *"Not Responding"*) adb shell input keyevent KEYCODE_ENTER; adb shell am force-stop com.google.android.apps.nexuslauncher;; *) [ "${I:-0}" -ge 110 ] && break;; esac; sleep 3; done
             adb install Midad-2.3.apk || true; sleep 5; adb shell ime enable ly.emad.midad/.MidadIME || true; adb shell ime set ly.emad.midad/.MidadIME || true
             adb shell am start -n ly.emad.midad/.app.MainActivity --ei tab 1 || true; sleep 6
-            adb shell am start -n ly.emad.midad/.app.MainActivity --es page key_order || true; sleep 8
+            P=$(adb shell pidof ly.emad.midad); echo "pid $P"
+            adb shell am start -n ly.emad.midad/.app.MainActivity --es page key_order || true
+            for i in 1 2 3 4 5 6 7 8; do adb shell kill -3 $P || true; sleep 0.4; done; sleep 6
             adb exec-out screencap -p > s1.png || true
-            adb shell dumpsys activity top | sed -n '/View Hierarchy/,$p' | grep -v -E '^\s*$' | cut -c1-200 | head -260 || true
-            adb logcat -d | grep -E " (E|W) " | grep -E "ly.emad|AndroidRuntime|$(adb shell pidof ly.emad.midad)" | tail -40 || true
+            adb shell 'for f in /data/anr/trace*; do echo "#### $f"; sed -n "/^\"main\"/,/^$/p" $f | head -40; done' || true
+            echo "#### HIERARCHY"
+            adb shell dumpsys activity ly.emad.midad | sed -n '/View Hierarchy/,/Looper/p' | cut -c1-200 | grep -v -E "TextView|ImageView" | head -150 || true
             echo "STACK DONE"
       - name: Push screenshot
         if: always()
