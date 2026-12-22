@@ -155,8 +155,19 @@ final class Tones {
         NotificationManager nm = c.getSystemService(NotificationManager.class);
         migrate(c, nm);
         if (!lineCustom(c, sub)) return Notify.CH_MSG;
+        ensureOurs(c, inKey(sub));
+        healCopy(c, sub);
         String id = "line_" + sub + "_" + p(c).getInt("chv_" + sub, 0);
-        if (nm.getNotificationChannel(id) == null) {
+        NotificationChannel had = nm.getNotificationChannel(id);
+        if (had != null && !sameSound(had.getSound(), uriOf(toneOf(c, inKey(sub)))) && !p(c).getBoolean("healed_" + id, false)) {
+            // القناة موجودة لكن صوتها مش النغمة المختارة (رجعت قناة قديمة، أو النظام بدّلها بالافتراضية): نعملها من جديد مرة وحدة
+            android.util.Log.w("Rasaili", "line channel " + id + " sound " + had.getSound() + " is not the chosen tone; recreating");
+            p(c).edit().putBoolean("healed_" + id, true).apply();
+            bumpLine(c, sub);
+            id = "line_" + sub + "_" + p(c).getInt("chv_" + sub, 0);
+            had = null;
+        }
+        if (had == null && nm.getNotificationChannel(id) == null) {
             NotificationChannel ch = new NotificationChannel(id, "رسائل " + lineTitle(c, sub), NotificationManager.IMPORTANCE_HIGH);
             ch.setDescription("الرسائل الواردة على هذا الخط");
             ensureOurs(c, inKey(sub));
@@ -170,6 +181,39 @@ final class Tones {
             nm.createNotificationChannel(ch);
         }
         return id;
+    }
+
+    static boolean sameSound(Uri a, Uri b) {
+        String x = a == null ? "" : a.toString(), y = b == null ? "" : b.toString();
+        return x.equals(y);
+    }
+
+    /**
+     * نسخة النغمة اللي داخل التطبيق ضاعت (انمسحت أو ما انقلتش): نعاود ننسخها من النغمة الأصلية ونجدد القناة.
+     * من غير الملف، النظام ما يلقاش شي يشغله.
+     */
+    static void healCopy(Context c, int sub) {
+        String key = inKey(sub), s = toneOf(c, key);
+        if (!isOurs(s)) return;
+        java.io.File f = ToneProvider.fileOf(c, Uri.parse(s));
+        if (f != null && f.exists() && f.length() > 0) return;
+        String src = p(c).getString(key + "_src", null);
+        android.util.Log.w("Rasaili", "tone copy missing for " + key + ", source " + src);
+        if (src == null) return;
+        try {
+            String copy = store(c, key, Uri.parse(src));
+            p(c).edit().putString(key, copy).apply();
+            bumpLine(c, sub);
+        } catch (Exception e) { android.util.Log.w("Rasaili", "tone re-copy failed: " + e); }
+    }
+
+    /** سطر في السجل لكل إشعار وارد: أي خط وأي قناة وأي نغمة (للاختبار ولمعرفة السبب لو صار شي). */
+    static void logTone(Context c, String kind, int sub, String channel) {
+        try {
+            NotificationChannel ch = c.getSystemService(NotificationManager.class).getNotificationChannel(channel);
+            android.util.Log.i("Rasaili", "incoming tone: kind=" + kind + " sub=" + sub + " channel=" + channel
+                    + " sound=" + (ch == null ? "?" : ch.getSound()));
+        } catch (Exception ignored) { }
     }
 
     static String deliveryChannel(Context c, int sub) {

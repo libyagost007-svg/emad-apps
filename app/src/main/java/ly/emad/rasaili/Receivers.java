@@ -69,7 +69,6 @@ public final class Receivers {
         @Override public void onReceive(Context c, Intent i) {
             SmsMessage[] parts = Telephony.Sms.Intents.getMessagesFromIntent(i);
             if (parts == null || parts.length == 0) return;
-            int sub = i.getIntExtra("android.telephony.extra.SUBSCRIPTION_INDEX", i.getIntExtra("subscription", -1));
             Map<String, StringBuilder> bodies = new LinkedHashMap<>();
             Map<String, Long> sentAt = new LinkedHashMap<>();
             for (SmsMessage m : parts) {
@@ -84,8 +83,11 @@ public final class Receivers {
             long now = System.currentTimeMillis();
             BG.execute(() -> {
                 try {
-                    for (Map.Entry<String, StringBuilder> e : bodies.entrySet())
+                    for (Map.Entry<String, StringBuilder> e : bodies.entrySet()) {
+                        // الخط: من البث، وإلا من رقم الشريحة أو آخر رسالة من نفس المرسل (مش القناة العامة بالنغمة الافتراضية)
+                        int sub = LineOf.resolve(c, i, e.getKey());
                         handleIncoming(c, e.getKey(), e.getValue().toString(), now, sentAt.get(e.getKey()), sub);
+                    }
                 } finally { pr.finish(); }
             });
         }
@@ -94,7 +96,40 @@ public final class Receivers {
     /** WAP_PUSH_DELIVER: رسائل الوسائط. */
     public static class MmsIn extends BroadcastReceiver {
         @Override public void onReceive(Context c, Intent i) {
-            Notify.simple(c, 99001, "رسالة وسائط (MMS)", "وصلتك رسالة صورة أو صوت. هذا الإصدار يدعم الرسائل النصية فقط.");
+            String from = mmsFrom(i.getByteArrayExtra("data"));
+            PendingResult pr = goAsync();
+            BG.execute(() -> {
+                try {
+                    // رسالة الوسائط كمان بنغمة خطها (كانت على القناة العامة بنغمة الجوال الافتراضية)
+                    int sub = LineOf.resolve(c, i, from);
+                    Notify.mms(c, from, sub);
+                } finally { pr.finish(); }
+            });
+        }
+
+        /** رقم المرسل من إشعار رسالة الوسائط (الحقل From = 0x89)، أو null. */
+        static String mmsFrom(byte[] d) {
+            if (d == null) return null;
+            try {
+                for (int k = 0; k + 3 < d.length; k++) {
+                    if ((d[k] & 0xFF) != 0x89) continue;
+                    int len = d[k + 1] & 0xFF, at = k + 2;
+                    if (len == 31) return null;
+                    if ((d[at] & 0xFF) != 0x80) continue;
+                    StringBuilder b = new StringBuilder();
+                    for (int j = at + 1; j < Math.min(d.length, k + 2 + len); j++) {
+                        int ch = d[j] & 0xFF;
+                        if (ch == 0) break;
+                        if (ch < 0x20 || ch > 0x7E) return null;
+                        b.append((char) ch);
+                    }
+                    String s = b.toString();
+                    int slash = s.indexOf('/');
+                    if (slash > 0) s = s.substring(0, slash);
+                    return s.isEmpty() ? null : s;
+                }
+            } catch (Exception ignored) { }
+            return null;
         }
     }
 

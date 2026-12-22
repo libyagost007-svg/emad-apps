@@ -1076,7 +1076,9 @@ public class ChatActivity extends Activity {
         Prefs.set(this, Prefs.BUBBLES, true);
         List<Sms.Msg> m = Sms.messages(this, thread);
         String last = m.isEmpty() ? "" : m.get(m.size() - 1).body;
-        Notify.incoming(this, thread, address, last, System.currentTimeMillis(), Parse.PERSON);
+        int sub = m.isEmpty() ? -1 : m.get(m.size() - 1).sub;
+        if (sub < 0) sub = Sims.forAddress(this, address);
+        Notify.incoming(this, thread, address, last, System.currentTimeMillis(), Parse.PERSON, sub);
         Ui.toast(this, "المس الفقاعة لفتح المحادثة فوق أي تطبيق");
         finish();
     }

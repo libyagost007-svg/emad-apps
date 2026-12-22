@@ -26,8 +26,11 @@ import java.util.List;
 final class Notify {
     private Notify() { }
 
-    static final String CH_MSG = "messages", CH_CODE = "codes", CH_ALERT = "bank_alert", CH_QUIET = "quiet";
-    static final String CH_REMIND = "reminders", CH_SALARY = "salary", CH_BUNDLE = "bundles", CH_SCHED = "scheduled_eve";
+    static final String CH_MSG = "messages", CH_CODE = "codes", CH_ALERT = "bank_alert_q", CH_QUIET = "quiet";
+    static final String CH_REMIND = "reminders", CH_SALARY = "salary_q", CH_BUNDLE = "bundles", CH_BUNDLE_SMS = "bundles_sms_q",
+            CH_SCHED = "scheduled_eve";
+    /** قنوات 1.16 القديمة للتنبيهات المرافقة: كانت بالنغمة الافتراضية وتسكت بحيلة المجموعة بس. */
+    static final String[] OLD_LOUD = {"bank_alert", "salary"};
     static final String KEY_REPLY = "reply_text";
 
     static void channels(Context c) {
@@ -38,15 +41,23 @@ final class Notify {
         nm.createNotificationChannel(m);
         // رموز التحقق صارت على قناة الخط نفسها (بنغمته)، فقناة «رموز التحقق» القديمة ما عادش لها لزوم
         try { nm.deleteNotificationChannel(CH_CODE); } catch (Exception ignored) { }
-        NotificationChannel a = new NotificationChannel(CH_ALERT, "تنبيه المبالغ الكبيرة", NotificationManager.IMPORTANCE_HIGH);
-        a.enableVibration(true);
-        a.setVibrationPattern(new long[]{0, 300, 150, 300, 150, 300});
-        nm.createNotificationChannel(a);
+        // التنبيهات اللي تطلع مع الرسالة (خصم كبير، راتب، باقة) قنواتها بدون صوت ولا اهتزاز خالص:
+        // الصوت لنغمة خط الرسالة بس. قبل كانت بالنغمة الافتراضية وتسكت بحيلة المجموعة، وهذي مش مضمونة في كل نسخ أندرويد.
+        for (String old : OLD_LOUD) { try { nm.deleteNotificationChannel(old); } catch (Exception ignored) { } }
+        nm.createNotificationChannel(silent(CH_ALERT, "تنبيه المبالغ الكبيرة", NotificationManager.IMPORTANCE_HIGH));
         nm.createNotificationChannel(new NotificationChannel(CH_QUIET, "العروض والرسائل الصامتة", NotificationManager.IMPORTANCE_MIN));
         nm.createNotificationChannel(new NotificationChannel(CH_REMIND, "التذكير بالرسائل", NotificationManager.IMPORTANCE_HIGH));
-        nm.createNotificationChannel(new NotificationChannel(CH_SALARY, "وصول الراتب", NotificationManager.IMPORTANCE_HIGH));
+        nm.createNotificationChannel(silent(CH_SALARY, "وصول الراتب", NotificationManager.IMPORTANCE_HIGH));
         nm.createNotificationChannel(new NotificationChannel(CH_BUNDLE, "انتهاء الباقات", NotificationManager.IMPORTANCE_DEFAULT));
+        nm.createNotificationChannel(silent(CH_BUNDLE_SMS, "انتهاء الباقات (مع رسالة الشركة)", NotificationManager.IMPORTANCE_DEFAULT));
         nm.createNotificationChannel(new NotificationChannel(CH_SCHED, "الرسائل المجدولة بالهجري", NotificationManager.IMPORTANCE_DEFAULT));
+    }
+
+    static NotificationChannel silent(String id, String name, int importance) {
+        NotificationChannel ch = new NotificationChannel(id, name, importance);
+        ch.setSound(null, null);
+        ch.enableVibration(false);
+        return ch;
     }
 
     /**
@@ -131,7 +142,7 @@ final class Notify {
     /** withSms: جا مع رسالة من الشركة، فيطلع بدون صوت والصوت لنغمة الرسالة. */
     static void bundle(Context c, int sub, String title, String text, boolean withSms) {
         channels(c);
-        Notification.Builder b = new Notification.Builder(c, CH_BUNDLE).setSmallIcon(R.drawable.ic_stat)
+        Notification.Builder b = new Notification.Builder(c, withSms ? CH_BUNDLE_SMS : CH_BUNDLE).setSmallIcon(R.drawable.ic_stat)
                 .setContentTitle(title).setContentText(text).setAutoCancel(true).setColor(0xFF1AAB93)
                 .setWhen(System.currentTimeMillis()).setShowWhen(true).setContentIntent(openScreen(c, "lines", 660000 + Math.max(0, sub % 1000)));
         if (withSms) quiet(b);
@@ -222,6 +233,7 @@ final class Notify {
         // كل رسالة واردة (شخص، مصرف، رمز تحقق…) على قناة خطها وبنغمته؛ العروض المكتومة بس على القناة الصامتة
         String channel = promoMuted ? CH_QUIET : Tones.msgChannel(c, sub);
         Tones.grantChannel(c, channel);
+        Tones.logTone(c, "sms", sub, channel);
 
         Person me = new Person.Builder().setName("أنا").build();
         Person who = new Person.Builder().setName(shownName).setKey(address)
@@ -267,7 +279,26 @@ final class Notify {
         try { c.getSystemService(NotificationManager.class).notify(idFor(thread), b.build()); } catch (Exception ignored) { }
     }
 
+    /** رسالة وسائط (MMS): على قناة خطها وبنغمته زي الرسائل النصية. */
+    static void mms(Context c, String from, int sub) {
+        if (!Tones.notifOn(c, sub)) return;
+        channels(c);
+        String channel = Tones.msgChannel(c, sub);
+        Tones.grantChannel(c, channel);
+        Tones.logTone(c, "mms", sub, channel);
+        String who = from == null ? null : Contacts.display(c, from);
+        String title = who == null ? "رسالة وسائط (MMS)" : "رسالة وسائط من " + who;
+        String text = "وصلتك رسالة صورة أو صوت. رسائلي يعرض الرسائل النصية بس لحد الآن.";
+        Notification.Builder b = new Notification.Builder(c, channel).setSmallIcon(R.drawable.ic_stat)
+                .setContentTitle(title).setContentText(text).setStyle(new Notification.BigTextStyle().bigText(text))
+                .setWhen(System.currentTimeMillis()).setShowWhen(true).setAutoCancel(true)
+                .setColor(Ui.SENT == 0 ? 0xFF1AAB93 : Ui.SENT).setCategory(Notification.CATEGORY_MESSAGE)
+                .setContentIntent(PendingIntent.getActivity(c, 99001, new Intent(c, MainActivity.class), PendingIntent.FLAG_IMMUTABLE));
+        post(c, 99100 + (int) ((System.currentTimeMillis() / 1000) % 800), b.build()); // كل رسالة وسائط إشعارها
+    }
+
     static void bigAmount(Context c, long thread, String address, double amount) {
+        channels(c);
         Notification n = quiet(new Notification.Builder(c, CH_ALERT).setSmallIcon(R.drawable.ic_stat)
                 .setContentTitle("تنبيه: خصم كبير")
                 .setContentText("خصم " + Ui.money(amount) + " د.ل — " + Contacts.display(c, address))

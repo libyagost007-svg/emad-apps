@@ -40,6 +40,12 @@ if "Pixel Sounds" in x:
         if (c.endswith("TextView") and t not in SKIP and not t.startswith("Select") and "Sounds" not in t
                 and not re.match(r"^\d+ Sounds?$", t) and b[1] > 300):
             chosen = t; tap(b); break
+    if chosen is None:
+        # أندرويد 17: قائمة النغمات ما تبانش في شجرة الشاشة؛ نلمس أول نغمة بمكانها (تحت «Select a notification sound»)
+        wh = subprocess.run(["adb", "shell", "wm", "size"], capture_output=True).stdout.decode()
+        w, h = [int(v) for v in re.findall(r"(\d+)x(\d+)", wh)[-1]]
+        subprocess.run(["adb", "shell", "input", "tap", str(int(w * 0.3)), str(int(h * 0.62))])
+        chosen = "first tone (by position)"
     time.sleep(3)
     subprocess.run("adb exec-out screencap -p > dump-tone-picked.png", shell=True)
     for t, c, b in nodes(dump()):

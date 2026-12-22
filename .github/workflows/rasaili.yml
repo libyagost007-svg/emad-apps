@@ -11,9 +11,11 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - name: Unit tests and build
         run: chmod +x gradlew && ./gradlew --no-daemon testReleaseUnitTest assembleRelease
-      - run: |
+      - id: ver
+        run: |
           V=$(grep -oP 'versionName "\K[^"]+' app/build.gradle)
           echo "V=$V" >> "$GITHUB_ENV"
+          echo "v=$V" >> "$GITHUB_OUTPUT"
           cp app/build/outputs/apk/release/app-release.apk "Rasaili-$V.apk"
       - name: Enable KVM
         run: |
@@ -40,8 +42,61 @@ jobs:
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" rasaili-ci
       - uses: actions/upload-artifact@v4
         with: { name: Rasaili-APK, path: "Rasaili-*.apk" }
+    outputs:
+      v: ${{ steps.ver.outputs.v }}
+
+  # 1.17: نغمة الخط لكل رسالة واردة، على أندرويد 14 و17 (جوال عماد أندرويد 17)
+  tones:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        img: ["34", "37.2"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: Rasaili-APK }
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/local/.ghcup /opt/hostedtoolcache/CodeQL "$ANDROID_HOME/ndk" /usr/local/share/chromium /usr/local/lib/node_modules || true
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Tone tests on Android ${{ matrix.img }}
+        run: |
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          IMG="system-images;android-${{ matrix.img }};google_apis;x86_64"
+          yes | sdkmanager --install "$IMG" emulator platform-tools > /dev/null
+          export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd -n a -k "$IMG" --force -p "$ANDROID_AVD_HOME/a.avd" 2>&1 | tail -2
+          CFG="$ANDROID_AVD_HOME/a.avd/config.ini"
+          grep -q '^disk.dataPartition.size' "$CFG" && sed -i 's/^disk.dataPartition.size=.*/disk.dataPartition.size=4096M/' "$CFG" || echo "disk.dataPartition.size=4096M" >> "$CFG"
+          nohup emulator -avd a -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -memory 4096 -partition-size 4096 > emu.log 2>&1 &
+          timeout 300 adb wait-for-device || { tail -40 emu.log; exit 1; }
+          for i in $(seq 1 240); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 3; done
+          adb shell getprop ro.build.version.release
+          for s in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $s 0; done
+          adb shell input keyevent 82; sleep 5
+          bash .github/tonetest.sh Rasaili-*.apk 2>&1 | tee tones.log; adb logcat -d > dump-logcat.txt; grep -q "ALL TESTS PASSED" tones.log
+      - name: Save results to branch rasaili-tones-ci-${{ matrix.img }}
+        if: always()
+        run: |
+          mkdir -p /tmp/ci && cp shot-*.png dump-* log-* tones.log /tmp/ci/ 2>/dev/null || true
+          cd /tmp/ci && git init -q && git checkout -q -b "rasaili-tones-ci-${{ matrix.img }}"
+          git add -A && git -c user.name=ci -c user.email=ci@local commit -qm "tones ${{ github.sha }}" || exit 0
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "rasaili-tones-ci-${{ matrix.img }}"
+
+  publish:
+    needs: [build, tones]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: Rasaili-APK }
       - name: Publish release
-        env: { GH_TOKEN: "${{ github.token }}" }
+        env: { GH_TOKEN: "${{ github.token }}", V: "${{ needs.build.outputs.v }}", GH_REPO: "${{ github.repository }}" }
         run: |
           gh release delete "rasaili-v$V" -y --cleanup-tag || true
           gh release create "rasaili-v$V" "Rasaili-$V.apk" --target rasaili --title "رسائلي $V" --notes "ملف التثبيت: Rasaili-$V.apk — نجحت كل الاختبارات" --latest=false
