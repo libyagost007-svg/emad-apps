@@ -1262,6 +1262,7 @@ def s_live_test(rooted):
                   "row %s, keyboard top %s" % ((row.y1, row.y2) if row else None, kbn.y1 if kbn else None))
         fold_live_kb()
         hit = ui.tap("desc:العربية 2 (PC)", 8, scrolls=6)
+        say("   tapped «العربية 2 (PC)»: %s" % bool(hit))
         unfold_live_kb()
         after = before
         end = time.time() + 5
@@ -1300,7 +1301,9 @@ def s_live_test(rooted):
     no_crash("live test discard")
     # again, and this time «حفظ»
     before, after = open_and_pick()
-    check(after and "ث" in after, "test keyboard shows «العربية 2 (PC)» again")
+    if not check(after and "ث" in after, "test keyboard shows «العربية 2 (PC)» again", "%r -> %r" % (before, after)):
+        shot("live-test-second")
+        ui.save_dump("live-second")
     check(save_page(), "«حفظ» saves the edits")
     time.sleep(1)
     if v0 is not None:
