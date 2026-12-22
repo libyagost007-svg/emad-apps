@@ -35,13 +35,12 @@ jobs:
           set +e
           OLD="مكالمة هاتفية باللهجة الليبية. السلام عليكم، كيف حالك، باهي، توا، الحوالة، المصرف."
           NEW="مكالمة هاتفية باللهجة الليبية الشرقية من بنغازي. السلام عليكم، شن الأخبار، شن أحوالك، باهي، توا، هلبا، نبي، نبيك، زعما، لين توا، ما فيش، معليش، ساهل، غدوة، العشية، الحوش، قداش، كان فيه، يا راجل، المصرف، الفرع، الحوالة، المنظومة، السيولة، كشف الحساب، دينار."
-          run() { name=$1; f=$2; shift 2; s=$(date +%s%3N); ./b/bin/whisper-cli "$@" -f $f -l ar -t 4 -bs 1 -bo 1 -np -nt > out_$name.txt 2> err.txt || { echo "== $name FAILED"; tail -5 err.txt; return 0; }; e=$(date +%s%3N); echo "== $name: $((e-s)) ms"; python3 lab/score.py lab/call.txt out_$name.txt; }
-          for f in call line; do
-            run ${f}_small_old $f.wav -m small-q8_0.bin -nf --prompt "$OLD"
-            run ${f}_small_new $f.wav -m small-q8_0.bin --prompt "$NEW" -sns --vad -vm vad.bin
-            run ${f}_medium_q5 $f.wav -m medium-q5_0.bin --prompt "$NEW" -sns --vad -vm vad.bin
-            run ${f}_medium_q8 $f.wav -m medium-q8_0.bin --prompt "$NEW" -sns --vad -vm vad.bin
-            run ${f}_turbo_q8 $f.wav -m large-v3-turbo-q8_0.bin --prompt "$NEW" -sns --vad -vm vad.bin
-            run ${f}_large_q5 $f.wav -m large-v3-q5_0.bin --prompt "$NEW" -sns --vad -vm vad.bin
+          run() { local name=$1; local wav=$2; shift 2; s=$(date +%s%3N); ./b/bin/whisper-cli "$@" -f $wav -l ar -t 4 -bs 1 -bo 1 -np -nt > out_$name.txt 2> err.txt || { echo "== $name FAILED"; tail -5 err.txt; return 0; }; e=$(date +%s%3N); echo "== $name: $((e-s)) ms"; python3 lab/score.py lab/call.txt out_$name.txt; }
+          for src in call line; do
+                        run ${src}_small_new $src.wav -m small-q8_0.bin --prompt "$NEW" -sns --vad -vm vad.bin
+            run ${src}_medium_q5 $src.wav -m medium-q5_0.bin --prompt "$NEW" -sns --vad -vm vad.bin
+            run ${src}_medium_q8 $src.wav -m medium-q8_0.bin --prompt "$NEW" -sns --vad -vm vad.bin
+            run ${src}_turbo_q8 $src.wav -m large-v3-turbo-q8_0.bin --prompt "$NEW" -sns --vad -vm vad.bin
+            run ${src}_large_q5 $src.wav -m large-v3-q5_0.bin --prompt "$NEW" -sns --vad -vm vad.bin
           done
           for f in out_line_medium_q5.txt out_line_large_q5.txt; do echo "---- $f"; head -c 1500 $f; echo; done
