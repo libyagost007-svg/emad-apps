@@ -299,6 +299,9 @@ public class DeviceTest {
         assertNotNull("قناة المشير ما رجعتش سعر دولار\n" + rep, usd);
         assertTrue(rep.toString(), usd > 7 && usd < 20);
         assertEquals("@lydollar", Store.citySource(ctx, Parser.TIP));
+        Double tnd = pt.get(Parser.TND), egp = pt.get(Parser.EGP);
+        if (tnd != null) assertTrue("التونسي غلط " + tnd, tnd > 2 && tnd < 5);
+        if (egp != null) assertTrue("الجنيه غلط " + egp, egp > 0.1 && egp < 0.4);
         assertEquals("بنغازي من غير مصدر خاص بيها لازم تبقى فاضية، مش من مواقع عامة", null, p.get(Parser.USD));
         try (ActivityScenario<MainActivity> sc = ActivityScenario.launch(MainActivity.class)) {
             SystemClock.sleep(1500);

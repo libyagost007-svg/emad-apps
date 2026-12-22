@@ -100,8 +100,25 @@ final class Parser {
     private static final class Hit { final int start, end, kind; Hit(int s, int e, int k) { start = s; end = e; kind = k; } }
 
     /** يقرا النص ويرجع أول سعر لكل مفتاح. official=true يستعمل حدود السعر الرسمي. */
+    /** «دينار ليبي = 4.70 جنيه مصري»: كم وحدة من العملة في الدينار، فالسعر بالدينار هو المقلوب. */
+    private static final Pattern PER_LYD = Pattern.compile("دينار[\\s.]*ليبي\\s*[=:]?\\s*(\\d{1,3}(?:[.,]\\d{1,4})?)\\s*(جنيه[\\s.]*مصري|جنيه|دينار[\\s.]*تونسي|ليره[\\s.]*تركي[ه]?|ليره)");
+
     static Map<String, Double> parse(String text, boolean official) {
         String t = norm(text);
+        Map<String, Double> inv = new LinkedHashMap<>();
+        Matcher pm = PER_LYD.matcher(t);
+        StringBuilder masked = new StringBuilder(t);
+        while (pm.find()) {
+            double x = Double.parseDouble(pm.group(1).replace(',', '.'));
+            String cur = pm.group(2), key = cur.startsWith("جنيه") ? EGP : cur.contains("تونس") ? TND : TRY;
+            if (x > 0) {
+                double v = 1.0 / x;
+                double[] r = range(key, official);
+                if (v >= r[0] && v <= r[1] && !inv.containsKey(key)) inv.put(key, v);
+            }
+            for (int j = pm.start(); j < pm.end(); j++) masked.setCharAt(j, '#'); // ما يتقراش مرة ثانية بالغلط
+        }
+        t = masked.toString();
         for (String m : MASK) {
             String nm = norm(m);
             int i;
@@ -165,6 +182,7 @@ final class Parser {
             if (v == null) continue;
             if (!out.containsKey(key)) out.put(key, v);
         }
+        for (Map.Entry<String, Double> e : inv.entrySet()) out.put(e.getKey(), e.getValue());
         // سعر الشراء والبيع للدولار لو المنشور يذكرهم
         if (!official && t.contains("دولار")) {
             String[][] bs = {{"شراء", BUY}, {"بيع", SELL}};

@@ -304,4 +304,13 @@ public class LogicTest {
         posts.remove(1);
         assertEquals(null, Sources.fromPosts("tg:x", posts, now).values.get(Parser.EUR)); // اليورو الوحيد قديم
     }
+
+    @Test public void dinarPerCurrencyIsInverted() {
+        String t = "🟢 (اليوم الثلاثاء)2026/12/22{اخر تحديث}\n⏰ 12:25\n💵 الدولار=11.44دينار 🔻 🔥\n💰 دينار.ليبي=0.29 دينار.تونسي\n💰 دينار.ليبي=4.70جنيه.مصري\n💎 أونصة الذهب عالمياً=3,645.22$ 🔻 ⚡️";
+        java.util.Map<String, Double> m = Parser.parseCities(t);
+        assertEquals(11.44, m.get(Parser.USD), 1e-9);
+        assertEquals(1 / 4.70, m.get(Parser.EGP), 1e-9);   // 100 دينار = 470 جنيه
+        assertEquals(1 / 0.29, m.get(Parser.TND), 1e-9);   // مش 4.70
+        assertEquals(null, m.get(Parser.EUR));
+    }
 }
