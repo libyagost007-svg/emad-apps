@@ -1,0 +1,40 @@
+12-22 00:02:46.825  3926  3953 D UiDevice: Retrieving node with selector: BySelector [RES='\Qly.emad.cards:id/banks\E'].
+12-22 00:02:46.829  3926  3953 D UiDevice: Node not found with selector: BySelector [RES='\Qly.emad.cards:id/banks\E'].
+12-22 00:02:46.930  3926  3953 D UiDevice: Retrieving node with selector: BySelector [RES='\Qly.emad.cards:id/banks\E'].
+12-22 00:02:46.933  3926  3953 D UiDevice: Node not found with selector: BySelector [RES='\Qly.emad.cards:id/banks\E'].
+12-22 00:02:47.034  3926  3953 D UiDevice: Retrieving node with selector: BySelector [RES='\Qly.emad.cards:id/banks\E'].
+12-22 00:02:47.037  3926  3953 D UiDevice: Node not found with selector: BySelector [RES='\Qly.emad.cards:id/banks\E'].
+12-22 00:02:47.138  3926  3953 D UiDevice: Retrieving node with selector: BySelector [RES='\Qly.emad.cards:id/banks\E'].
+12-22 00:02:47.141  3926  3953 D UiDevice: Node not found with selector: BySelector [RES='\Qly.emad.cards:id/banks\E'].
+12-22 00:02:47.242  3926  3953 D UiDevice: Retrieving node with selector: BySelector [RES='\Qly.emad.cards:id/banks\E'].
+12-22 00:02:47.245  3926  3953 D UiDevice: Node not found with selector: BySelector [RES='\Qly.emad.cards:id/banks\E'].
+12-22 00:02:47.345  3926  3953 D UiDevice: Retrieving node with selector: BySelector [RES='\Qly.emad.cards:id/banks\E'].
+12-22 00:02:47.349  3926  3953 D UiDevice: Node not found with selector: BySelector [RES='\Qly.emad.cards:id/banks\E'].
+12-22 00:02:47.449  3926  3953 D UiDevice: Retrieving node with selector: BySelector [RES='\Qly.emad.cards:id/banks\E'].
+12-22 00:02:47.452  3926  3953 D UiDevice: Node not found with selector: BySelector [RES='\Qly.emad.cards:id/banks\E'].
+12-22 00:02:47.553  3926  3953 D UiDevice: Retrieving node with selector: BySelector [RES='\Qly.emad.cards:id/banks\E'].
+12-22 00:02:47.556  3926  3953 D UiDevice: Node not found with selector: BySelector [RES='\Qly.emad.cards:id/banks\E'].
+12-22 00:02:47.656  3926  3953 D UiDevice: Retrieving node with selector: BySelector [RES='\Qly.emad.cards:id/banks\E'].
+12-22 00:02:47.660  3926  3953 D UiDevice: Node not found with selector: BySelector [RES='\Qly.emad.cards:id/banks\E'].
+12-22 00:02:47.761  3926  3953 D UiDevice: Retrieving node with selector: BySelector [RES='\Qly.emad.cards:id/banks\E'].
+12-22 00:02:47.764  3926  3953 D UiDevice: Node not found with selector: BySelector [RES='\Qly.emad.cards:id/banks\E'].
+12-22 00:02:47.865  3926  3953 D UiDevice: Retrieving node with selector: BySelector [RES='\Qly.emad.cards:id/banks\E'].
+12-22 00:02:47.868  3926  3953 D UiDevice: Node not found with selector: BySelector [RES='\Qly.emad.cards:id/banks\E'].
+12-22 00:02:47.968  3926  3953 D UiDevice: Retrieving node with selector: BySelector [RES='\Qly.emad.cards:id/banks\E'].
+12-22 00:02:47.972  3926  3953 D UiDevice: Node not found with selector: BySelector [RES='\Qly.emad.cards:id/banks\E'].
+12-22 00:02:47.973  3926  3953 E TestRunner: failed: a1_welcomeAndEnter(ly.emad.cards.JisrTest)
+12-22 00:02:47.975  3926  3953 E TestRunner: 	at ly.emad.cards.JisrTest.a1_welcomeAndEnter(JisrTest.java:42)
+12-22 00:02:47.977  3926  3953 I TestRunner: finished: a1_welcomeAndEnter(ly.emad.cards.JisrTest)
+12-22 00:02:47.981  3926  3926 I MonitoringInstr: Finishing activity: ly.emad.cards.MainActivity@a67dc5f
+12-22 00:02:48.186   556   578 V WindowManager:         {null m=CLOSE f=FILLS_TASK leash=Surface(name=ActivityRecord{11aa250 u0 ly.emad.cards/.MainActivity)/@0xe8d3e67 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0 bc=fff1f0f7 component=ly.emad.cards/.MainActivity},
+12-22 00:02:48.221   912   967 V WindowManagerShell: onTransitionReady (#29) android.os.BinderProxy@5fef3ac: {id=29 t=CLOSE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{null m=CLOSE f=FILLS_TASK leash=Surface(name=ActivityRecord{11aa250 u0 ly.emad.cards/.MainActivity)/@0xed45875 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0 bc=fff1f0f7 component=ly.emad.cards/.MainActivity},{WCT{android.window.IWindowContainerToken$Stub$Proxy@7b992d6} m=TO_FRONT f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0x2db800a sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0 taskParent=-1},{null m=TO_FRONT f=IS_WALLPAPER leash=Surface(name=WallpaperWindowToken{4e1c63e token=android.os.Binder@153c6f9})/@0xa34c07b sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0}]}
+12-22 00:02:48.222   912   967 V WindowManagerShell: Transition doesn't have explicit remote, search filters for match for {id=29 t=CLOSE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{null m=CLOSE f=FILLS_TASK leash=Surface(name=ActivityRecord{11aa250 u0 ly.emad.cards/.MainActivity)/@0xed45875 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0 bc=fff1f0f7 component=ly.emad.cards/.MainActivity},{WCT{android.window.IWindowContainerToken$Stub$Proxy@7b992d6} m=TO_FRONT f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0x2db800a sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0 taskParent=-1},{null m=TO_FRONT f=IS_WALLPAPER leash=Surface(name=WallpaperWindowToken{4e1c63e token=android.os.Binder@153c6f9})/@0xa34c07b sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0}]}
+12-22 00:02:48.222   912   967 V WindowManagerShell: start default transition animation, info = {id=29 t=CLOSE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{null m=CLOSE f=FILLS_TASK leash=Surface(name=ActivityRecord{11aa250 u0 ly.emad.cards/.MainActivity)/@0xed45875 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0 bc=fff1f0f7 component=ly.emad.cards/.MainActivity},{WCT{android.window.IWindowContainerToken$Stub$Proxy@7b992d6} m=TO_FRONT f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0x2db800a sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0 taskParent=-1},{null m=TO_FRONT f=IS_WALLPAPER leash=Surface(name=WallpaperWindowToken{4e1c63e token=android.os.Binder@153c6f9})/@0xa34c07b sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0}]}
+12-22 00:02:48.583  3926  3926 D LifecycleMonitor: Lifecycle status change: ly.emad.cards.MainActivity@a67dc5f in: STOPPED
+12-22 00:02:48.584  3926  3926 D LifecycleMonitor: Lifecycle status change: ly.emad.cards.MainActivity@a67dc5f in: DESTROYED
+12-22 00:02:48.585   556  1197 D CoreBackPreview: Window{23eae37 u0 ly.emad.cards/ly.emad.cards.MainActivity}: Setting back callback null
+12-22 00:02:48.705   556  1197 W InputManager-JNI: Input channel object '23eae37 ly.emad.cards/ly.emad.cards.MainActivity (client)' was disposed without first being removed with the input manager!
+12-22 00:02:48.747   556  1980 I ActivityManager: Force stopping ly.emad.cards appid=10209 user=0: finished inst
+12-22 00:02:48.758   556  1980 I ActivityManager: Killing 3926:ly.emad.cards/u0a209 (adj 0): stop ly.emad.cards due to finished inst
+12-22 00:02:48.779  3892  3892 I AndroidRuntime: VM exiting with result code 0.
+12-22 00:02:48.908   556  1804 V ActivityManager: Got obituary of 3926:ly.emad.cards

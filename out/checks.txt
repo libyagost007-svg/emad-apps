@@ -1,0 +1,66 @@
+   (skip) fx.js page tests: set CHROME to a Chrome binary to run them
+PASS reply type: card reply after a later inquiry is a card
+PASS reply type: statement reply stays an inquiry
+PASS reply type: statement after a later card request is an inquiry
+PASS reply type: balance with account number is not a card
+PASS reply type: balance after a later card request is an inquiry
+PASS reply type: card failure stays with the card request
+PASS reply type: deduction notice with no inquiry stays with the card
+PASS reply type: plain card reply
+PASS reply type: card reply while a PIN request is latest
+PASS reply type: no card pending: card-looking text keeps latest type
+PASS statement: 3 transactions
+PASS statement: amounts
+PASS statement: balances
+PASS statement: dates
+PASS statement: all debits
+PASS statement: description
+PASS balance reply is not a statement
+PASS card code found
+PASS no card code in statement
+PASS card words: card reply
+PASS card words: balance reply has none
+PASS failure detected
+PASS success is not failure
+PASS PIN 1234 valid
+PASS PIN 123 incomplete
+PASS PIN 12345 too long
+PASS PIN with letter rejected
+PASS CBL code in Arabic message
+PASS CBL code in English message
+PASS CBL code not taken from a longer number
+PASS no code in a message without numbers
+PASS device family: Samsung Galaxy A54
+PASS device family: Redmi MIUI
+PASS device family: Poco HyperOS
+PASS device family: Redmi by brand only
+PASS device family: Oppo ColorOS
+PASS device family: realme
+PASS device family: OnePlus
+PASS device family: vivo Funtouch
+PASS device family: iQOO
+PASS device family: Tecno HiOS
+PASS device family: Infinix
+PASS device family: itel
+PASS device family: Huawei EMUI
+PASS device family: Honor MagicOS
+PASS device family: Pixel stock
+PASS device family: Motorola stock
+PASS device family: Nokia stock
+PASS device family: unknown brand with MIUI prop
+PASS fx.js: syntax
+PASS resources: all XML well-formed
+PASS strings: every Arabic text has an English twin
+PASS strings: every R.string used exists
+PASS sounds: every R.raw used exists
+PASS views: every R.id used exists in a layout
+PASS images: every R.drawable used exists
+PASS custom view exists: TipsCard
+PASS custom view exists: PinField
+PASS custom view exists: DrawCheck
+PASS custom view exists: HeaderWaves
+PASS custom view exists: SignalTower
+PASS custom view exists: LogoShine
+PASS custom view exists: BridgeLogo
+
+63 checks, 0 failed

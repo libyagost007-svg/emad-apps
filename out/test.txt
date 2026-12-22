@@ -1,0 +1,357 @@
+=== a1_welcomeAndEnter
+
+ly.emad.cards.JisrTest:
+Error in a1_welcomeAndEnter(ly.emad.cards.JisrTest):
+java.lang.AssertionError: الصفحة الرئيسية ما ظهرتش بعد السحب
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at org.junit.Assert.assertNotNull(Assert.java:713)
+	at ly.emad.cards.JisrTest.a1_welcomeAndEnter(JisrTest.java:42)
+
+
+Time: ٦٦٫٥٤٣
+There was 1 failure:
+1) a1_welcomeAndEnter(ly.emad.cards.JisrTest)
+java.lang.AssertionError: الصفحة الرئيسية ما ظهرتش بعد السحب
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at org.junit.Assert.assertNotNull(Assert.java:713)
+	at ly.emad.cards.JisrTest.a1_welcomeAndEnter(JisrTest.java:42)
+
+FAILURES!!!
+Tests run: 1,  Failures: 1
+
+
+=== a3_buyWithoutSmsPermission
+
+ly.emad.cards.JisrTest:
+Error in a3_buyWithoutSmsPermission(ly.emad.cards.JisrTest):
+java.lang.AssertionError: ما لقيتش: فئة 10
+	at ly.emad.cards.Ui.click(Ui.java:66)
+	at ly.emad.cards.Ui.order(Ui.java:137)
+	at ly.emad.cards.JisrTest.a3_buyWithoutSmsPermission(JisrTest.java:57)
+
+
+Time: ٤٧٫٨٥٦
+There was 1 failure:
+1) a3_buyWithoutSmsPermission(ly.emad.cards.JisrTest)
+java.lang.AssertionError: ما لقيتش: فئة 10
+	at ly.emad.cards.Ui.click(Ui.java:66)
+	at ly.emad.cards.Ui.order(Ui.java:137)
+	at ly.emad.cards.JisrTest.a3_buyWithoutSmsPermission(JisrTest.java:57)
+
+FAILURES!!!
+Tests run: 1,  Failures: 1
+
+
+=== a4_buyDeniedTwiceShowsGuide
+
+ly.emad.cards.JisrTest:
+Error in a4_buyDeniedTwiceShowsGuide(ly.emad.cards.JisrTest):
+java.lang.AssertionError: ما لقيتش: فئة 10
+	at ly.emad.cards.Ui.click(Ui.java:66)
+	at ly.emad.cards.Ui.order(Ui.java:137)
+	at ly.emad.cards.JisrTest.a4_buyDeniedTwiceShowsGuide(JisrTest.java:77)
+
+
+Time: ٤٥٫٨٤٣
+There was 1 failure:
+1) a4_buyDeniedTwiceShowsGuide(ly.emad.cards.JisrTest)
+java.lang.AssertionError: ما لقيتش: فئة 10
+	at ly.emad.cards.Ui.click(Ui.java:66)
+	at ly.emad.cards.Ui.order(Ui.java:137)
+	at ly.emad.cards.JisrTest.a4_buyDeniedTwiceShowsGuide(JisrTest.java:77)
+
+FAILURES!!!
+Tests run: 1,  Failures: 1
+
+
+=== a5_pinDialogEyeToggles
+
+ly.emad.cards.JisrTest:
+Error in a5_pinDialogEyeToggles(ly.emad.cards.JisrTest):
+java.lang.AssertionError: نافذة الرقم السري ما ظهرتش
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at org.junit.Assert.assertNotNull(Assert.java:713)
+	at ly.emad.cards.JisrTest.a5_pinDialogEyeToggles(JisrTest.java:101)
+
+
+Time: ٢٢٫٠٦٢
+There was 1 failure:
+1) a5_pinDialogEyeToggles(ly.emad.cards.JisrTest)
+java.lang.AssertionError: نافذة الرقم السري ما ظهرتش
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at org.junit.Assert.assertNotNull(Assert.java:713)
+	at ly.emad.cards.JisrTest.a5_pinDialogEyeToggles(JisrTest.java:101)
+
+FAILURES!!!
+Tests run: 1,  Failures: 1
+
+
+=== a6_clearCardsAsksFirst
+
+ly.emad.cards.JisrTest:
+Error in a6_clearCardsAsksFirst(ly.emad.cards.JisrTest):
+java.lang.AssertionError: ما لقيتش: سجل الكروت
+	at ly.emad.cards.Ui.click(Ui.java:66)
+	at ly.emad.cards.JisrTest.a6_clearCardsAsksFirst(JisrTest.java:122)
+
+
+Time: ٤٢٫٠٩
+There was 1 failure:
+1) a6_clearCardsAsksFirst(ly.emad.cards.JisrTest)
+java.lang.AssertionError: ما لقيتش: سجل الكروت
+	at ly.emad.cards.Ui.click(Ui.java:66)
+	at ly.emad.cards.JisrTest.a6_clearCardsAsksFirst(JisrTest.java:122)
+
+FAILURES!!!
+Tests run: 1,  Failures: 1
+
+
+=== a7_backFromEverywhere
+
+ly.emad.cards.JisrTest:
+Error in a7_backFromEverywhere(ly.emad.cards.JisrTest):
+java.lang.AssertionError: ما لقيتش: سجل الطلبات
+	at ly.emad.cards.Ui.click(Ui.java:66)
+	at ly.emad.cards.JisrTest.a7_backFromEverywhere(JisrTest.java:141)
+
+
+Time: ٣٩٫٦٥٨
+There was 1 failure:
+1) a7_backFromEverywhere(ly.emad.cards.JisrTest)
+java.lang.AssertionError: ما لقيتش: سجل الطلبات
+	at ly.emad.cards.Ui.click(Ui.java:66)
+	at ly.emad.cards.JisrTest.a7_backFromEverywhere(JisrTest.java:141)
+
+FAILURES!!!
+Tests run: 1,  Failures: 1
+
+
+=== b1_buyAndWait
+
+ly.emad.cards.JisrTest:
+Error in b1_buyAndWait(ly.emad.cards.JisrTest):
+java.lang.AssertionError: ما لقيتش: فئة 10
+	at ly.emad.cards.Ui.click(Ui.java:66)
+	at ly.emad.cards.Ui.order(Ui.java:137)
+	at ly.emad.cards.JisrTest.b1_buyAndWait(JisrTest.java:160)
+
+
+Time: ٤٦٫٦٧
+There was 1 failure:
+1) b1_buyAndWait(ly.emad.cards.JisrTest)
+java.lang.AssertionError: ما لقيتش: فئة 10
+	at ly.emad.cards.Ui.click(Ui.java:66)
+	at ly.emad.cards.Ui.order(Ui.java:137)
+	at ly.emad.cards.JisrTest.b1_buyAndWait(JisrTest.java:160)
+
+FAILURES!!!
+Tests run: 1,  Failures: 1
+
+
+=== b2_realSmsReplyShown
+
+ly.emad.cards.JisrTest:
+Error in b2_realSmsReplyShown(ly.emad.cards.JisrTest):
+java.lang.AssertionError: رد المصرف ما ظهرش
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at org.junit.Assert.assertNotNull(Assert.java:713)
+	at ly.emad.cards.JisrTest.b2_realSmsReplyShown(JisrTest.java:178)
+
+
+Time: ٢٩٫٥٢٨
+There was 1 failure:
+1) b2_realSmsReplyShown(ly.emad.cards.JisrTest)
+java.lang.AssertionError: رد المصرف ما ظهرش
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at org.junit.Assert.assertNotNull(Assert.java:713)
+	at ly.emad.cards.JisrTest.b2_realSmsReplyShown(JisrTest.java:178)
+
+FAILURES!!!
+Tests run: 1,  Failures: 1
+
+
+=== b4_debitNoticeKeepsCard
+
+ly.emad.cards.JisrTest:
+Error in b4_debitNoticeKeepsCard(ly.emad.cards.JisrTest):
+org.junit.ComparisonFailure: إشعار الخصم غطّى رقم الكرت المعروض expected:<[12345678901234]> but was:<[0012345678901]>
+	at org.junit.Assert.assertEquals(Assert.java:117)
+	at ly.emad.cards.JisrTest.b4_debitNoticeKeepsCard(JisrTest.java:208)
+
+
+Time: ١٣٫٩١٢
+There was 1 failure:
+1) b4_debitNoticeKeepsCard(ly.emad.cards.JisrTest)
+org.junit.ComparisonFailure: إشعار الخصم غطّى رقم الكرت المعروض expected:<[12345678901234]> but was:<[0012345678901]>
+	at org.junit.Assert.assertEquals(Assert.java:117)
+	at ly.emad.cards.JisrTest.b4_debitNoticeKeepsCard(JisrTest.java:208)
+
+FAILURES!!!
+Tests run: 1,  Failures: 1
+
+
+=== b5_failureWithPhoneIsNotCard
+
+ly.emad.cards.JisrTest:
+Error in b5_failureWithPhoneIsNotCard(ly.emad.cards.JisrTest):
+java.lang.AssertionError: رقم الهاتف في رسالة الخطأ انعرض كرقم كرت expected null, but was:<0913456789>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotNull(Assert.java:756)
+	at org.junit.Assert.assertNull(Assert.java:738)
+	at ly.emad.cards.JisrTest.b5_failureWithPhoneIsNotCard(JisrTest.java:222)
+
+
+Time: ١٣٫٧٧٨
+There was 1 failure:
+1) b5_failureWithPhoneIsNotCard(ly.emad.cards.JisrTest)
+java.lang.AssertionError: رقم الهاتف في رسالة الخطأ انعرض كرقم كرت expected null, but was:<0913456789>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotNull(Assert.java:756)
+	at org.junit.Assert.assertNull(Assert.java:738)
+	at ly.emad.cards.JisrTest.b5_failureWithPhoneIsNotCard(JisrTest.java:222)
+
+FAILURES!!!
+Tests run: 1,  Failures: 1
+
+
+=== b6_statementRows
+
+ly.emad.cards.JisrTest:.
+
+Time: ١٣٫١٦٦
+
+OK (1 test)
+
+
+=== b7_pinReplyUse
+
+ly.emad.cards.JisrTest:.
+
+Time: ١٥٫٦٠٣
+
+OK (1 test)
+
+
+=== b8_balanceWithAccountNumber
+
+ly.emad.cards.JisrTest:
+Error in b8_balanceWithAccountNumber(ly.emad.cards.JisrTest):
+java.lang.AssertionError: الرصيد المقروء غلط expected:<150250> but was:<1234567890000>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:647)
+	at ly.emad.cards.JisrTest.b8_balanceWithAccountNumber(JisrTest.java:267)
+
+
+Time: ١٣٫٤٤٤
+There was 1 failure:
+1) b8_balanceWithAccountNumber(ly.emad.cards.JisrTest)
+java.lang.AssertionError: الرصيد المقروء غلط expected:<150250> but was:<1234567890000>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:647)
+	at ly.emad.cards.JisrTest.b8_balanceWithAccountNumber(JisrTest.java:267)
+
+FAILURES!!!
+Tests run: 1,  Failures: 1
+
+
+=== b9_buyLeaveForKill
+
+ly.emad.cards.JisrTest:
+Error in b9_buyLeaveForKill(ly.emad.cards.JisrTest):
+java.lang.AssertionError: ما لقيتش: فئة 10
+	at ly.emad.cards.Ui.click(Ui.java:66)
+	at ly.emad.cards.Ui.order(Ui.java:137)
+	at ly.emad.cards.JisrTest.b9_buyLeaveForKill(JisrTest.java:278)
+
+
+Time: ٤٣٫٣٠٥
+There was 1 failure:
+1) b9_buyLeaveForKill(ly.emad.cards.JisrTest)
+java.lang.AssertionError: ما لقيتش: فئة 10
+	at ly.emad.cards.Ui.click(Ui.java:66)
+	at ly.emad.cards.Ui.order(Ui.java:137)
+	at ly.emad.cards.JisrTest.b9_buyLeaveForKill(JisrTest.java:278)
+
+FAILURES!!!
+Tests run: 1,  Failures: 1
+
+
+=== b10_replyAfterProcessDeath
+
+ly.emad.cards.JisrTest:
+Error in b10_replyAfterProcessDeath(ly.emad.cards.JisrTest):
+java.lang.AssertionError: الرد اللي وصل والتطبيق مقفول ضاع
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at ly.emad.cards.JisrTest.b10_replyAfterProcessDeath(JisrTest.java:288)
+
+
+Time: 0.012
+There was 1 failure:
+1) b10_replyAfterProcessDeath(ly.emad.cards.JisrTest)
+java.lang.AssertionError: الرد اللي وصل والتطبيق مقفول ضاع
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at ly.emad.cards.JisrTest.b10_replyAfterProcessDeath(JisrTest.java:288)
+
+FAILURES!!!
+Tests run: 1,  Failures: 1
+
+
+=== b11_airplaneSendFails
+
+ly.emad.cards.JisrTest:
+Error in b11_airplaneSendFails(ly.emad.cards.JisrTest):
+java.lang.AssertionError: ما لقيتش: فئة 5
+	at ly.emad.cards.Ui.click(Ui.java:66)
+	at ly.emad.cards.Ui.order(Ui.java:137)
+	at ly.emad.cards.JisrTest.b11_airplaneSendFails(JisrTest.java:302)
+
+
+Time: ٤٢٫٩٣١
+There was 1 failure:
+1) b11_airplaneSendFails(ly.emad.cards.JisrTest)
+java.lang.AssertionError: ما لقيتش: فئة 5
+	at ly.emad.cards.Ui.click(Ui.java:66)
+	at ly.emad.cards.Ui.order(Ui.java:137)
+	at ly.emad.cards.JisrTest.b11_airplaneSendFails(JisrTest.java:302)
+
+FAILURES!!!
+Tests run: 1,  Failures: 1
+
+
+=== c3_fxOffline
+
+ly.emad.cards.JisrTest:.
+
+Time: 24.783
+
+OK (1 test)
+
+
+=== c1_englishAndBigFont
+
+ly.emad.cards.JisrTest:.
+
+Time: ٢٣٫٢٢٣
+
+OK (1 test)
+
+
+=== c2_fxOpensAndBack
+
+ly.emad.cards.JisrTest:.
+
+Time: 33.465
+
+OK (1 test)
+
+
