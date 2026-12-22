@@ -23,7 +23,7 @@ final class Mini {
 
     private static final String[][] ROWS = {{"ض", "ص", "ث", "ق", "ف", "غ", "ع"}, {"ش", "س", "ي", "ب", "ل", "ا", "ت"}, {"ذ", "ء", "ر", "ى", "ة", "و"}};
 
-    /** Lays out 4 rows inside box (RTL: first letter at the right). */
+    /** Lays out 4 rows inside box, left to right like the real keyboard (ض at the left, delete and Enter at the right). */
     static List<Slot> layout(RectF box, KTheme t, float density) {
         List<Slot> out = new ArrayList<>();
         float top = box.top + box.height() * 0.04f, bottom = box.bottom - box.height() * 0.03f;
@@ -36,15 +36,15 @@ final class Mini {
             String[] keys = ROWS[r];
             for (int i = 0; i < keys.length; i++) {
                 Slot s = new Slot();
-                float right = box.right - side - i * unit;
-                s.r.set(right - unit + gx, top + r * rowH + gy, right - gx, top + (r + 1) * rowH - gy);
+                float left = box.left + side + i * unit;
+                s.r.set(left + gx, top + r * rowH + gy, left + unit - gx, top + (r + 1) * rowH - gy);
                 s.role = KTheme.ROLE_LETTER; s.row = r; s.col = i; s.label = keys[i];
                 out.add(s);
             }
             if (r == 2) {
                 Slot s = new Slot();
-                float right = box.right - side - 6 * unit;
-                s.r.set(right - unit + gx, top + r * rowH + gy, right - gx, top + (r + 1) * rowH - gy);
+                float left = box.left + side + 6 * unit;
+                s.r.set(left + gx, top + r * rowH + gy, left + unit - gx, top + (r + 1) * rowH - gy);
                 s.role = KTheme.ROLE_DELETE; s.row = r; s.col = 6; s.label = "⌫";
                 out.add(s);
             }
@@ -52,11 +52,11 @@ final class Mini {
         float[] w = {1.5f, 1f, 3f, 1.5f};
         int[] roles = {KTheme.ROLE_MODE, KTheme.ROLE_EMOJI, KTheme.ROLE_SPACE, KTheme.ROLE_ACCENT};
         String[] labels = {"١٢٣", "☺", "", "↵"};
-        float x = box.right - side;
+        float x = box.left + side;
         for (int i = 0; i < 4; i++) {
             Slot s = new Slot();
-            s.r.set(x - w[i] * unit + gx, top + 3 * rowH + gy, x - gx, bottom - gy);
-            x -= w[i] * unit;
+            s.r.set(x + gx, top + 3 * rowH + gy, x + w[i] * unit - gx, bottom - gy);
+            x += w[i] * unit;
             s.role = roles[i]; s.row = 3; s.col = i; s.label = labels[i];
             out.add(s);
         }

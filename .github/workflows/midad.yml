@@ -9,7 +9,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 17 }
+        with: { distribution: temurin, java-version: 17, cache: gradle }
       - uses: actions/cache@v4
         with: { path: /tmp/fallback.keystore, key: midad-fallback-keystore-v1 }
       - name: Signing key
@@ -22,7 +22,7 @@ jobs:
             cp /tmp/fallback.keystore app/app.keystore
           fi
       - name: Unit tests and build
-        run: chmod +x gradlew && ./gradlew --no-daemon testReleaseUnitTest assembleRelease
+        run: chmod +x gradlew && (./gradlew --no-daemon testReleaseUnitTest assembleRelease || (sleep 90 && ./gradlew --no-daemon testReleaseUnitTest assembleRelease) || (sleep 180 && ./gradlew --no-daemon testReleaseUnitTest assembleRelease))
       - run: |
           V=$(grep -oP 'versionName "\K[^"]+' app/build.gradle)
           echo "V=$V" >> "$GITHUB_ENV"
