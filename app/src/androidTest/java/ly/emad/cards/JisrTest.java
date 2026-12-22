@@ -302,6 +302,46 @@ public class JisrTest {
         assertFalse(st.waiting());
     }
 
+    @Test public void c4_purchasePinBoxes() {
+        launch(true);
+        pickBank(WAHDA);
+        UiObject2 opTile = dev().findObject(By.res(PKG, "name").text(Banks.OPERATORS[Banks.LIBYANA]));
+        if (opTile == null) click(By.res(PKG, "shop_banner"), "شراء كروت");
+        click(By.res(PKG, "name").text(Banks.OPERATORS[Banks.LIBYANA]), "ليبيانا");
+        click(money(10), "فئة 10");
+        typePin("1234");
+        shot("c4_pin_stars");
+        assertTrue("النجوم ما ظهرتش في خانات الشراء", dev().findObjects(By.text("\u2731")).size() == 4);
+        UiObject2 pinBox = dev().findObject(By.res(PKG, "pin"));
+        UiObject2 eye = pinBox.findObject(By.clazz("android.widget.ImageView"));
+        assertNotNull("عين خانات الشراء مش موجودة", eye);
+        eye.click();
+        sleep(700);
+        shot("c4_pin_shown");
+        assertTrue("العين ما أظهرتش الأرقام", dev().hasObject(By.text("1")) && dev().hasObject(By.text("4")));
+        hideKeyboard();
+        UiObject2 buy = scrollTo(By.res(PKG, "buy"), 5);
+        assertNotNull(buy);
+        shot("c4_ready_to_buy");
+    }
+
+    @Test public void c5_purchasePinIncompleteShakes() {
+        store().stopWaiting();
+        launch(true);
+        pickBank(WAHDA);
+        UiObject2 opTile = dev().findObject(By.res(PKG, "name").text(Banks.OPERATORS[Banks.LIBYANA]));
+        if (opTile == null) click(By.res(PKG, "shop_banner"), "شراء كروت");
+        click(By.res(PKG, "name").text(Banks.OPERATORS[Banks.LIBYANA]), "ليبيانا");
+        click(money(10), "فئة 10");
+        typePin("12");
+        hideKeyboard();
+        click(By.res(PKG, "buy"), "زر الشراء");
+        sleep(300);
+        shot("c5_pin_error");
+        assertNotNull("ما طلعش تنبيه الرقم الناقص", res("pin_err", 3000));
+        assertFalse("انبعت طلب برقم ناقص", store().waiting());
+    }
+
     @Test public void c1_englishAndBigFont() {
         launch(true);
         dismissSafety();

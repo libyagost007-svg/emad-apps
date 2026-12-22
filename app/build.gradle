@@ -7,8 +7,8 @@ android {
         applicationId "ly.emad.cards"
         minSdk 26
         targetSdk 34
-        versionCode 109
-        versionName "8.41"
+        versionCode 110
+        versionName "8.42"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
     // مفتاح ثابت حتى تُثبَّت التحديثات فوق النسخة القديمة

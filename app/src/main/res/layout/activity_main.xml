@@ -294,17 +294,9 @@
     android:textSize="18sp"
     android:textColor="@color/ink"
     android:textStyle="bold" />
-<ly.emad.cards.PinField android:id="@+id/pin" android:layout_width="match_parent" android:layout_height="68dp"
+<ly.emad.cards.PinBoxes android:id="@+id/pin" android:layout_width="match_parent" android:layout_height="72dp"
     android:layout_marginTop="8dp"
-    android:hint="@string/pin_hint"
-    android:contentDescription="@string/pin_hint"
-    android:inputType="numberPassword"
-    android:maxLength="4"
-    android:paddingStart="4dp"
-    android:paddingEnd="8dp"
-    android:importantForAutofill="no"
-    android:gravity="center"
-    android:textSize="22sp" />
+    android:contentDescription="@string/pin_hint" />
 <TextView android:id="@+id/pin_err" android:layout_width="match_parent" android:layout_height="wrap_content"
     android:text="@string/pin_four"
     android:textSize="13sp"

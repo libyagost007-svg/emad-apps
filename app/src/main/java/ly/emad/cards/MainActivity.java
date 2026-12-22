@@ -62,7 +62,7 @@ public class MainActivity extends Activity {
     private Runnable typing;
     private boolean shopOpen;
     private int value;
-    private PinField pin;
+    private PinBoxes pin;
     private String logoFor;
     private boolean listShown;
     private boolean sending;
@@ -101,7 +101,6 @@ public class MainActivity extends Activity {
         if (state == null && store.hasReply() && store.replySeen()) store.clearReply();
         if (state != null) logoFor = state.getString("logoFor");
         pin = findViewById(R.id.pin);
-        addEye(pin);
         pin.setOnEdit(() -> findViewById(R.id.pin_err).setVisibility(View.GONE));
         if (sounds == null) sounds = new Sounds(this); // تتحمّل الأصوات من البداية عشان ما تتأخرش أول مرة
 
@@ -658,7 +657,7 @@ public class MainActivity extends Activity {
         if (sending) return;
         if (!Order.validPin(Order.digits(pin.getText()))) {
             // الرقم ناقص: الخانات تهتز بالأحمر والعبارة تحتها
-            pin.requestFocus();
+            pin.focusAndShowKeyboard();
             pin.error();
             findViewById(R.id.pin_err).setVisibility(View.VISIBLE);
             return;

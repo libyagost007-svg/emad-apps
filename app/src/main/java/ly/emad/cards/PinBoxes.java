@@ -33,8 +33,11 @@ public final class PinBoxes extends FrameLayout {
     private int lastN = 0;
     private Runnable onEdit;
 
-    public PinBoxes(Context c) {
-        super(c);
+    public PinBoxes(Context c) { this(c, null); }
+
+    /** للاستعمال من ملف الواجهة (خانة الشراء) بنفس شكل خانات الاستعلام. */
+    public PinBoxes(Context c, android.util.AttributeSet a) {
+        super(c, a);
         d = getResources().getDisplayMetrics().density;
 
         LinearLayout rowWrap = new LinearLayout(c);
@@ -76,6 +79,8 @@ public final class PinBoxes extends FrameLayout {
         input.setTextSize(1);
         input.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
         input.setFilters(new InputFilter[]{new InputFilter.LengthFilter(4)});
+        input.setImportantForAutofill(IMPORTANT_FOR_AUTOFILL_NO);
+        input.setContentDescription(c.getString(R.string.pin_hint));
         addView(input, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         // الخانات فوق الحقل الشفاف: ضغطة العين تفتح/تخفي، وضغطة الخانات تعدّي للحقل وتفتح لوحة المفاتيح
@@ -106,6 +111,19 @@ public final class PinBoxes extends FrameLayout {
     public void setOnEdit(Runnable r) { onEdit = r; }
 
     public String getPin() { return input.getText() == null ? "" : input.getText().toString(); }
+
+    /** نفس واجهة الخانة القديمة عشان باقي الشاشة ما يتغيرش. */
+    public CharSequence getText() { return getPin(); }
+
+    public void setText(CharSequence t) { input.setText(t == null ? "" : t); input.setSelection(input.length()); }
+
+    /** يركّز على الخانة ويفتح لوحة الأرقام. */
+    public void focusAndShowKeyboard() {
+        input.requestFocus();
+        android.view.inputmethod.InputMethodManager imm = (android.view.inputmethod.InputMethodManager)
+                getContext().getSystemService(Context.INPUT_METHOD_SERVICE);
+        if (imm != null) imm.showSoftInput(input, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
+    }
 
     /** الحقل الخفي — لطلب التركيز وإظهار لوحة المفاتيح من الخارج. */
     public EditText field() { return input; }

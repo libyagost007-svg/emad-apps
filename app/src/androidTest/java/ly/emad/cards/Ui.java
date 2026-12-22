@@ -172,18 +172,20 @@ final class Ui {
         if (opTile == null) click(By.res(PKG, "shop_banner"), "شراء كروت");
         click(By.res(PKG, "name").text(Banks.OPERATORS[op]), Banks.OPERATORS[op]);
         click(money(value), "فئة " + value);
-        UiObject2 p = scrollTo(By.res(PKG, "pin"), 6);
-        if (p == null) throw new AssertionError("خانة الرقم السري مش ظاهرة");
-        p.click();
-        sleep(400);
-        p.setText(pin);
-        sleep(500);
-        if (Order.digits(p.getText() == null ? "" : p.getText()).length() < 4 && !"••••".equals(p.getText())) {
-            try { dev().executeShellCommand("input text " + pin); } catch (java.io.IOException ignored) { }
-            sleep(600);
-        }
+        typePin(pin);
         hideKeyboard();
         click(By.res(PKG, "buy"), "زر الشراء");
+    }
+
+    /** خانات الرقم السري في الشراء: ضغطة على الخانات تفتح لوحة الأرقام، ونكتب بالكيبورد. */
+    static void typePin(String pin) {
+        UiObject2 p = scrollTo(By.res(PKG, "pin"), 6);
+        if (p == null) throw new AssertionError("خانات الرقم السري مش ظاهرة");
+        Rect r = p.getVisibleBounds();
+        dev().click(r.centerX() + r.width() / 6, r.centerY()); // على الخانات، بعيد عن العين
+        sleep(700);
+        try { dev().executeShellCommand("input text " + pin); } catch (java.io.IOException ignored) { }
+        sleep(700);
     }
 
     static Store store() { return new Store(ctx()); }

@@ -36,5 +36,7 @@ adb shell settings put system font_scale 1.3; sleep 2
 run c1_englishAndBigFont
 adb shell settings put system font_scale 1.0
 run c2_fxOpensAndBack
+run c4_purchasePinBoxes
+run c5_purchasePinIncompleteShakes
 adb pull /sdcard/Android/data/$P/files/shots $O/
 exit 0
