@@ -1,7 +1,7 @@
 
 ly.emad.nasikh.EdgeTest:.
 
-Time: 15.511
+Time: 22.643
 
 OK (1 test)
 
@@ -11,7 +11,7 @@ Filesystem       Size Used Avail Use% Mounted on
 
 ly.emad.nasikh.EdgeTest:.
 
-Time: 5.688
+Time: 7.553
 
 OK (1 test)
 
@@ -21,7 +21,7 @@ Filesystem       Size Used Avail Use% Mounted on
 
 ly.emad.nasikh.EdgeTest:.
 
-Time: 4.841
+Time: 6.052
 
 OK (1 test)
 
@@ -29,7 +29,7 @@ OK (1 test)
 
 ly.emad.nasikh.EdgeTest:.
 
-Time: 7.102
+Time: 10.007
 
 OK (1 test)
 
