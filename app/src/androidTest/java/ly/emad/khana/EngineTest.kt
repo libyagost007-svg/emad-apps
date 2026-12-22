@@ -50,6 +50,8 @@ class EngineTest {
 
     private fun dump(t: Template) {
         note("== ${t.name}: ${t.items.size} نص")
+        note(Ocr.last)
+        if (t.kind != Kind.DOCX) runCatching { save(Ocr.prepare(Store.pageBitmap(t, 0)), "prep_${t.name}.png") }
         t.items.forEach { note("  [${it.id}] ${it.role} «${it.text}» conf=${it.conf.toInt()} font=${it.font} size=${"%.1f".format(it.size)} box=${it.box.toShortString()}") }
         note("  حروف للنسخ: ${t.glyphs.groupBy { it.ch }.map { (k, v) -> "$k×${v.size}" }.joinToString(" ")}")
     }

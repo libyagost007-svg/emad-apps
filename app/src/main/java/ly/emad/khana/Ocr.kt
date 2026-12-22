@@ -16,6 +16,8 @@ class OPage(val lines: List<OLine>, val syms: List<OSym>)
 /** قراية نصوص الصفحة داخل التلفون (Tesseract بالعربي والإنجليزي). */
 object Ocr {
     private var api: TessBaseAPI? = null
+    /** آخر قراية كاملة (للاختبارات والتشخيص). */
+    @Volatile var last = ""
 
     @Synchronized private fun api(c: Context): TessBaseAPI = api ?: TessBaseAPI().also { a ->
         val dir = File(c.filesDir, "ocr/tessdata").apply { mkdirs() }
@@ -140,11 +142,12 @@ object Ocr {
         val (w2, s2) = pass(a, img, k, TessBaseAPI.PageSegMode.PSM_SPARSE_TEXT)
         if (img !== prep) img.recycle(); prep.recycle()
         // الكلمات من القرايتين: الأوثق أول، واللي تتداخل مع كلمة مقبولة تنرمى
+        // الأوثق أول؛ الضعيفة (تحت 30) تدخل بس لو مكانها فاضي
         val words = ArrayList<OWord>()
-        for (w in (w1 + w2).filter { it.conf > 20 || it.text.any { ch -> ch.isLetterOrDigit() } && it.conf > 5 }.sortedByDescending { it.conf + it.text.length * 2 }) {
-            if (w.box.width() < 2 || w.box.height() < 4) continue
-            if (words.none { overlap(it.box, w.box) > .35f }) words += w
-        }
+        val all = (w1 + w2).filter { it.box.width() >= 2 && it.box.height() >= 4 && it.text.any { ch -> ch.isLetterOrDigit() } }
+        for (w in all.filter { it.conf >= 30 }.sortedByDescending { it.conf }) if (words.none { overlap(it.box, w.box) > .35f }) words += w
+        for (w in all.filter { it.conf in 12f..29.99f }.sortedByDescending { it.conf }) if (words.none { overlap(it.box, w.box) > .1f }) words += w
+        last = "قراية عادية: " + w1.joinToString(" | ") { "${it.text}(${it.conf.toInt()})" } + "\nقراية متفرقة: " + w2.joinToString(" | ") { "${it.text}(${it.conf.toInt()})" }
         val syms = ArrayList<OSym>()
         for (s in (s1 + s2).sortedByDescending { it.conf }) if (syms.none { overlap(it.box, s.box) > .5f }) syms += s
         return OPage(words.map { OLine(RectF(it.box), mutableListOf(it)) }, syms)

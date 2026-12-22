@@ -80,7 +80,8 @@ class EditorState(val tpl: Template, blank: Boolean) {
     /** خانة جديدة في مكان فاضي: نفس حجم وخط ولون قيم النموذج، وفوق السطر لو ضغطت على سطر كتابة. */
     fun addAt(x: Float, y: Float): Item {
         val all = items.filter { !it.added && it.page == page }
-        val vals = all.filter { it.role == Role.VALUE }.ifEmpty { all }
+        // قيم الخانات اللي جنبها عنوان (مش أرقام الجداول) هي اللي تشبه اللي بيتعبّى
+        val vals = all.filter { v -> v.role == Role.VALUE && all.any { l -> l.role == Role.LABEL && l.line == v.line } }.ifEmpty { all.filter { it.role == Role.VALUE } }.ifEmpty { all }
         val near = vals.filter { abs(it.box.cy() - y) < it.box.height() * 1.5f }.minByOrNull { abs(it.box.cy() - y) }
         fun <T> major(l: List<T>): T? = l.groupBy { it }.maxByOrNull { it.value.size }?.key
         val size = near?.size ?: vals.map { it.size }.sorted().let { if (it.isEmpty()) 34f else it[it.size / 2] }
@@ -96,7 +97,8 @@ class EditorState(val tpl: Template, blank: Boolean) {
             var run = 0; for (dx in -40..40) { val xx = xi + dx; if (xx in 0 until p.w && p.lumAt(xx, yy) < bg - 60) run++ }
             if (run > 24) { lineY = yy; break }
         }
-        val baseline = if (lineY > 0) lineY - h * .18f else y + h * .45f
+        // فوق سطر الكتابة بمسافة تكفي للحروف النازلة (ج، ل، ر)
+        val baseline = if (lineY > 0) lineY - size * .33f else y + h * .45f
         val box = if (rtl) RectF(x - h * 3, baseline - h, x, baseline) else RectF(x, baseline - h, x + h * 3, baseline)
         val id = (items.maxOfOrNull { it.id } ?: 0) + 1 + 500000
         val it = Item(id, page, "", box, 100f, Role.VALUE, font, size, baseline, ink, rtl, -1, added = true)

@@ -71,7 +71,9 @@ object Analyze {
         val glyphs = ArrayList<Glyph>()
         for (sy in o.syms) {
             if (sy.conf < 70 || !(sy.ch[0].isLetterOrDigit() || sy.ch[0] in "/.-,:()+%")) continue
+            // الحرف لازم يكون فعلًا من نص النص اللي فيه (القارئ أحيانًا يسمّي حرف عربي رقم)
             val owner = out.firstOrNull { RectF(it.box).apply { inset(-3f, -3f) }.contains(sy.box.cx(), sy.box.cy()) } ?: continue
+            if (!owner.text.contains(sy.ch) || hasArabic(owner.text)) continue
             val bg = Ink.ringColor(p, owner.box, 2, 3)
             val t = Ink.tight(p, RectF(sy.box).apply { intersect(RectF(owner.box).apply { inset(-2f, -2f) }) }, bg) ?: continue
             if (t.height() < 4 || t.width() < 1) continue
@@ -115,6 +117,8 @@ object Analyze {
                 if (t.endsWith(":") || t.endsWith("：") || t.startsWith(":") && t.length == 1) { r[i] = Role.LABEL; sawLabel = true }
                 else if (sawLabel) r[i] = Role.VALUE
             }
+            // سطر فيه مقطعين بس من غير نقطتين (القارئ ضيّع النقطتين): الأول عنوان والثاني قيمته
+            if (!sawLabel && idx.size == 2) { r[idx[0]] = Role.LABEL; r[idx[1]] = Role.VALUE; continue }
             // سطر فيه أرقام بس (جدول، تاريخ) من غير عنوان: قيمة
             if (!sawLabel) for (i in idx) { val t = segs[i].words.joinToString("") { it.text }; if (t.any { it.isDigit() } && t.count { it.isDigit() } * 2 >= t.length) r[i] = Role.VALUE }
         }
