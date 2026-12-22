@@ -80,6 +80,24 @@ final class Asr {
     }
 
     static final String PROMPT_CMD = "اتصل بعبد العظيم. ابعت لخالد على الواتس قوله نجي بعد شوية. افتح الواتساب. شغل الكشاف. ارسل.";
+    /** نفس الجملة + تردد ومجاملات ليبية (يخلي المحرك يكتب «امم» و«طيب» لوحدهم مش ملصوقين بالفعل). */
+    static final String PROMPT_LEAD = "امم، طيب، اسمع يا خوي. ";
+    static final String PROMPT_TAIL = " طفي الواي فاي. دقلي على ماما لو سمحت.";
+
+    /** جملة التوجيه للأوامر: الأساس + أسماء اللي تكلمهم أكثر (لو MODE يسمح). */
+    static String promptFor(Context c) {
+        String p = PROMPT_LEAD + PROMPT_CMD + PROMPT_TAIL;
+        if (!PROMPT_NAMES) return p;
+        try {
+            String names = People.topNames(c, 16);
+            if (!names.isEmpty()) p = p + " " + names + ".";
+        } catch (RuntimeException ignored) { }
+        return p;
+    }
+
+    /** المختبر يقرر: أسماء اللي تكلمهم في جملة التوجيه. */
+    static boolean PROMPT_NAMES = true;
+
     static final String PROMPT_ANSWER = "ارسل. لا. باهي. ابعت. نفذ.";
 
     /** الصوت ← كلام. يرجع "" لو ما فيش كلام. */

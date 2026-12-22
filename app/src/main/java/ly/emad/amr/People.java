@@ -32,7 +32,7 @@ final class People {
 
     static boolean can(Context c, String perm) { return c.checkSelfPermission(perm) == PackageManager.PERMISSION_GRANTED; }
 
-    static synchronized void reset() { cache = null; index = null; norms = null; usage = null; }
+    static synchronized void reset() { cache = null; index = null; norms = null; usage = null; topCache = null; }
 
     private static java.util.Map<String, List<Person>> norms;
     private static List<Person> normsFor;
@@ -101,6 +101,28 @@ final class People {
         }
         usage = u; usageAt = System.currentTimeMillis();
         return u;
+    }
+
+    private static String topCache;
+    private static long topAt;
+
+    /** أسماء اللي تكلمهم أكثر (سجل المكالمات + رسايل واتساب + «أمر»)، للمحرك باش يكتبهم صح. */
+    static synchronized String topNames(Context c, int max) {
+        if (topCache != null && System.currentTimeMillis() - topAt < 10 * 60_000L) return topCache;
+        java.util.Map<String, Double> u = usage(c);
+        List<Person> ps = new ArrayList<>(all(c));
+        ps.sort((a, b) -> Double.compare(u.getOrDefault(key(b.number), 0.0), u.getOrDefault(key(a.number), 0.0)));
+        java.util.LinkedHashSet<String> out = new java.util.LinkedHashSet<>();
+        int len = 0;
+        for (Person p : ps) {
+            if (u.getOrDefault(key(p.number), 0.0) <= 0 || out.size() >= max) break;
+            String n = p.name.trim();
+            if (n.isEmpty() || n.matches(".*[0-9].*") || len + n.length() > 220) continue;
+            if (out.add(n)) len += n.length() + 2;
+        }
+        topCache = String.join("، ", out);
+        topAt = System.currentTimeMillis();
+        return topCache;
     }
 
     /** «أمر» اتصل/بعت لهذا الرقم: يزيد وزنه في المرات الجاية. */

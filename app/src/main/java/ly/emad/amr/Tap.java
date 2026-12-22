@@ -808,7 +808,7 @@ public class Tap extends Activity {
         final android.content.Context app = getApplicationContext();
         new Thread(() -> {
             String s;
-            try { s = Asr.hear(app, pcm, pcm.length, Asr.PROMPT_CMD); } catch (Throwable t) { Asr.lastError = String.valueOf(t); s = null; }
+            try { s = Asr.hear(app, pcm, pcm.length, Asr.promptFor(app)); } catch (Throwable t) { Asr.lastError = String.valueOf(t); s = null; }
             final String got = s;
             h.post(() -> {
                 thinking = false;

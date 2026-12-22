@@ -86,6 +86,12 @@ final class Heal {
         if (w.startsWith("و") && w.length() >= 4) tries.add("ا" + w.substring(1));                                // «وبعت» ← «ابعت» (بعد الواو)
         if (w.startsWith("ا") && w.length() >= 3) tries.add(w.substring(1));                                      // «ارن» ← «رن»
         for (String x : tries) if (VERBS.contains(x)) return x;
+        // تحويلتين مع بعض: «التصله» ← «اتصله» ← «اتصل»
+        for (String x : new ArrayList<>(tries)) {
+            String y = x.replaceAll("[اىهي]+$", "");
+            if (y.length() >= 2 && VERBS.contains(y)) return y;
+            if (ALIAS.containsKey(y)) return ALIAS.get(y);
+        }
         // نفس الحروف الساكنة («ابعط»، «ابعات») مع نفس الطول تقريباً
         String sk = Match.skeleton(w);
         if (sk.replace(" ", "").length() >= 2) {
@@ -318,7 +324,11 @@ final class Heal {
         String sk = Match.skeleton(f);
         // «أفسل»/«أسل» = «ارسل» (حرف واحد غلط، ونفس النهاية)
         boolean rsl = sk.length() == 3 && sk.endsWith("sl") && Match.lev(sk, "rsl") <= 1;
-        if (sk.equals("rsl") || sk.equals("rsln") || rsl || f.matches("ايو.*|اي+ه*|ايوا|ايوه|اه") || (f.startsWith("ب") && f.length() <= 4 && !f.startsWith("بط"))
+        // «أيها الرسل» = «ايوه ارسل»
+        boolean anyRsl = false;
+        for (String x : w) { String xs = Match.skeleton(NameIndex.noAl(x)); if (xs.equals("rsl") || xs.equals("rslh")) anyRsl = true; }
+        if (anyRsl && !n.matches(".*(ما|لا) .*")) return Cmd.Answer.YES;
+        if (sk.equals("rsl") || sk.equals("rsln") || rsl || f.matches("ايو.*|اي+ه*|ايوا|ايوه|اه|ايها|اوه") || (f.startsWith("ب") && f.length() <= 4 && !f.startsWith("بط"))
                 || sk.equals("bt") || sk.equals("btt") || sk.equals("btth") || n.matches(".*(ابعت|ابعث|بعت|ارسل).*"))
             return Cmd.Answer.YES;
         return Cmd.Answer.UNCLEAR;
