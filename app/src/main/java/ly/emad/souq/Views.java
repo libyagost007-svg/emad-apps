@@ -45,9 +45,11 @@ final class Views {
                 n = Math.max(n, s.v.length);
                 for (double x : s.v) if (!Double.isNaN(x)) { lo = Math.min(lo, x); hi = Math.max(hi, x); }
             }
-            if (n < 2 || lo == Double.MAX_VALUE) {
-                p.setColor(Ui.MUTE); p.setTextSize(12 * d); p.setTypeface(Ui.reg); p.setTextAlign(Paint.Align.CENTER);
-                cv.drawText("الرسم يبان لما يتجمع تاريخ يومين أو أكثر", w / 2, h / 2, p);
+            int points = 0;
+            if (!series.isEmpty()) for (double x : series.get(0).v) if (!Double.isNaN(x)) points++;
+            if (n < 2 || lo == Double.MAX_VALUE || points < 2) {
+                p.setColor(Ui.MUTE); p.setTextSize((spark ? 11 : 12) * d); p.setTypeface(Ui.reg); p.setTextAlign(Paint.Align.CENTER);
+                cv.drawText("الرسم يبان لما يتجمع سعر يومين أو أكثر", w / 2, h / 2 + 4 * d, p);
                 return;
             }
             float padL = spark ? 0 : 30 * d, padB = spark ? 2 * d : 22 * d, padT = spark ? 6 * d : 10 * d;
@@ -65,8 +67,10 @@ final class Views {
                     p.setPathEffect(null); p.setColor(Ui.MUTE); p.setStyle(Paint.Style.FILL);
                     cv.drawText(fmt(y, step), padL - 6 * d, yy + 4 * d, p);
                 }
-                p.setTextAlign(Paint.Align.LEFT); cv.drawText(left, padL, h - 4 * d, p);
-                p.setTextAlign(Paint.Align.RIGHT); cv.drawText(right, w, h - 4 * d, p);
+                // المحاذاة يمين/شمال تنقلب مع النص العربي، فنوسّط كل تاريخ في مكانه
+                p.setTextAlign(Paint.Align.CENTER);
+                cv.drawText(left, padL + p.measureText(left) / 2, h - 4 * d, p);
+                cv.drawText(right, w - p.measureText(right) / 2, h - 4 * d, p);
             }
             float gw = w - padL, gh = h - padT - padB;
             for (int si = series.size() - 1; si >= 0; si--) {

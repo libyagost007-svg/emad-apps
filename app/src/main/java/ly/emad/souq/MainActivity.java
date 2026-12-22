@@ -146,14 +146,13 @@ public class MainActivity extends Activity {
     View header(LinearLayout b, String title, String subtitle, View side, boolean back) {
         LinearLayout r = Ui.row(this);
         if (back) {
-            TextView bk = circle("›");
+            TextView bk = circle("→");
             bk.setTag("back");
             bk.setOnClickListener(v -> { sub = null; render(); });
             r.addView(bk, Ui.margins(this, Ui.dpi(this, 40), Ui.dpi(this, 40), 0, 0, 0, 12));
         }
         LinearLayout tcol = Ui.col(this);
         TextView t = Ui.text(this, title, back ? 25 : 30, Ui.bold, Ui.GOLD_L);
-        t.setShadowLayer(18, 0, 0, 0x66D9B46C);
         tcol.addView(t);
         r.addView(tcol, Ui.lp(0, -2, 1));
         if (side != null) r.addView(side, Ui.lp(Ui.dpi(this, 40), Ui.dpi(this, 40)));
@@ -199,7 +198,7 @@ public class MainActivity extends Activity {
         hero.setPadding(Ui.dpi(this, 20), Ui.dpi(this, 18), Ui.dpi(this, 20), Ui.dpi(this, 16));
         hero.setElevation(Ui.dp(this, 8));
         LinearLayout top = Ui.row(this);
-        top.addView(Ui.text(this, "الدولار كاش · السوق الموازي", 14, Ui.med, Ui.SUB), Ui.lp(0, -2, 1));
+        top.addView(Ui.text(this, "الدولار كاش · الموازي", 14, Ui.med, Ui.SUB), Ui.lp(0, -2, 1));
         Double y = yesterday(Parser.USD);
         if (usd != null && y != null && Math.abs(usd - y) >= 0.005) {
             double d = usd - y;
@@ -210,7 +209,6 @@ public class MainActivity extends Activity {
         big.setPadding(0, Ui.dpi(this, 10), 0, 0);
         TextView price = Ui.num(this, usd == null ? "—" : Notify.f2(usd), 62, Ui.GOLD_L);
         price.setTag("hero_usd");
-        price.setShadowLayer(24, 0, 0, 0x55D9B46C);
         big.addView(price);
         TextView unit = Ui.text(this, "  د.ل", 20, Ui.bold, Ui.GOLD);
         big.addView(unit);
@@ -891,6 +889,7 @@ public class MainActivity extends Activity {
         t.setPadding(Ui.dpi(this, 12), 0, Ui.dpi(this, 8), 0);
         TextView name = Ui.text(this, k.title, 14, Ui.bold, k.rejected ? Ui.SUB : Ui.TXT);
         name.setMaxLines(1);
+        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
         t.addView(name);
         boolean fb = "fb".equals(k.platform);
         TextView chip = Ui.pill(this, fb ? "فيسبوك" : "تيليجرام", fb ? 0xFF7C93E0 : 0xFF5FA8E8, 10.5f);
@@ -943,6 +942,10 @@ public class MainActivity extends Activity {
         if (tab == HOME && sub == null) render();
         bg.execute(() -> {
             int ok = Refresh.fetchAll(this);
+            // أول مرة: يدوّر على مصادر موثوقة ويخليها اقتراحات جاهزة (ما يضيفهاش)
+            if (Store.getLong(this, "last_discover", 0) == 0 && Store.nowParallel(this).get(Parser.USD) != null) {
+                try { Discover.run(this, null); } catch (Exception ignored) { }
+            }
             h.post(() -> {
                 busy = false;
                 if (manual && ok == 0) Toast.makeText(this, "ما قدرناش نوصل للمصادر، تأكد من النت", Toast.LENGTH_SHORT).show();
