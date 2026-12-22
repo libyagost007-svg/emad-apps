@@ -1,0 +1,1137 @@
+package ly.emad.roam;
+
+import android.accessibilityservice.AccessibilityService;
+import android.accessibilityservice.GestureDescription;
+import android.hardware.HardwareBuffer;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.Path;
+import android.graphics.PixelFormat;
+import android.graphics.Rect;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.provider.Settings;
+import android.service.quicksettings.TileService;
+import android.view.WindowManager;
+import android.view.accessibility.AccessibilityEvent;
+import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.accessibility.AccessibilityWindowInfo;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+
+/**
+ * يفتح صفحة الشرائح في الإعدادات تحت غطاء التطبيق المتحرك،
+ * يجد الخط بالاسم ويضغط مفتاحه، ثم يرجع.
+ */
+public class GuardService extends AccessibilityService {
+    static final int LOCK = 0, UNLOCK = 1, TOGGLE = 2, SET_DATA = 3, SET_NET = 4;
+    static volatile GuardService self;
+
+    // صفوف صفحة الشرائح لاختيار خط البيانات، وصفحة الشبكة لاختيار نوع التغطية
+    private static final String[] DATA_ROW = {
+            "بيانات الهاتف المحمول", "بيانات الجوّال", "بيانات الجوال", "بيانات SIM",
+            "Mobile data", "Cellular data", "Data SIM", "Mobile data SIM"};
+
+    // فقط عناوين إدارة الشرائح — لا نضغط أبدًا على واي فاي/اتصالات/إعدادات عامة
+    private static final String[] NAV = {
+            "إدارة SIM", "إدارة بطاقات SIM", "إدارة بطاقة SIM", "بطاقات SIM", "شرائح SIM", "مدير بطاقة SIM", "مدير SIM",
+            "SIM card manager", "SIM manager", "Manage SIM", "SIM cards"};
+    // نوافذ سامسونج التي تظهر على صفحة الشرائح ونريد تجاهلها/إغلاقها دون «تحديث»
+    private static final String[] DISMISS_TITLES = {"تحديث بطاقات SIM", "update SIM", "Update SIM"};
+    private static final String[] DISMISS_BTNS = {"ليس الآن", "لاحقًا", "لاحقاً", "إلغاء", "Not now", "Later", "Cancel", "Skip", "تخطي"};
+    private static final String[] USE = {
+            "استخدام", "تشغيل", "تفعيل", "Use SIM", "Use this SIM", "Turn on", "Enable"};
+    private static final String[] CONFIRM = {
+            "إيقاف التشغيل", "إيقاف", "تعطيل", "نعم", "موافق", "تأكيد", "متابعة", "تشغيل", "تفعيل",
+            "Turn off", "Disable", "Yes", "OK", "Confirm", "Continue", "Turn on", "Enable"};
+    private static final String[] AVOID = {"قفل", "PIN", "lock", "Lock", "رمز", "إضافة", "Add", "المفضل", "Preferred", "تبديل", "تنزيل", "Download", "تحديث", "Update", "واي فاي", "Wi-Fi", "بلوتوث", "Bluetooth", "الطيران", "طيران"};
+
+    // للاختبارات فقط
+    static volatile Intent settingsOverride;
+    static volatile Intent[] settingsOverrideList;
+    static volatile boolean includeOwn;
+    static volatile long timeoutMs = 24000;
+    static volatile String lastResult;
+    static volatile boolean trace;
+
+    static final java.util.ArrayDeque<String> trail = new java.util.ArrayDeque<>();
+    private long t0() { return SystemClock.elapsedRealtime() - start; }
+
+    private void tr(String m) {
+        String line = t0() + "ms " + m;
+        synchronized (trail) { trail.addLast(line); while (trail.size() > 80) trail.removeFirst(); }
+        if (trace) android.util.Log.e("RoamTest", line);
+    }
+
+    private final Handler h = new Handler(Looper.getMainLooper());
+    private LockView ov;
+    private boolean busy, scanning, selecting;
+    private String netArg;        // نوع التغطية المطلوب لـ SET_NET
+    private boolean selPicked;    // ضُغط خيار البيانات/الشبكة
+    private int selNav;           // عدد مرات الانتقال لصفحة الشبكة
+    private Class<?> back;
+    private final java.util.LinkedHashMap<String, Lines.Scanned> found = new java.util.LinkedHashMap<>();
+    private int section = -1, stillPages;
+    private String target;
+    private int op;
+    private long start, toggledAt, lostAt;
+    private boolean toggled, entered, desiredSet, desired;
+    private int scrolls, confirms, wizardClicks;
+    private long lastSysCheck;
+    private Boolean sysBefore;
+    private final Set<String> clickedNav = new HashSet<>();
+    private boolean sawSimPage;
+    private int navClicks, dismissClicks;
+
+    @Override protected void onServiceConnected() { self = this; }
+    private long watchUntil;
+    static volatile int lateClosed; // للاختبارات
+
+    /** بعد انتهاء العملية: إذا ظهرت صفحة سامسونج متأخرة نغلقها فور ظهورها. */
+    @Override public void onAccessibilityEvent(AccessibilityEvent e) {
+        if (busy || SystemClock.elapsedRealtime() > watchUntil) return;
+        h.removeCallbacks(lateCheck);
+        h.post(lateCheck);
+    }
+
+    private final Runnable lateCheck = () -> {
+        if (busy || SystemClock.elapsedRealtime() > watchUntil) return;
+        List<AccessibilityNodeInfo> roots = new ArrayList<>();
+        for (AccessibilityNodeInfo r : roots()) if (settingsLike(r) && isSamsungSetupPage(r)) roots.add(r);
+        if (roots.isEmpty()) return;
+        List<AccessibilityNodeInfo> bs = wizardButtons(roots);
+        if (bs.isEmpty()) return;
+        click(bs.get(0));
+        lateClosed++;
+        h.postDelayed(this.lateCheck2, 350);
+    };
+    private final Runnable lateCheck2 = () -> h.post(lateCheck);
+
+    /** صفحة إعداد سامسونج بعد التفعيل فقط — لا نلمس أي صفحة أخرى خارج العملية. */
+    private boolean isSamsungSetupPage(AccessibilityNodeInfo root) {
+        List<AccessibilityNodeInfo> t = new ArrayList<>();
+        collect(root, n -> {
+            String x = txt(n);
+            return x.contains("تعديل أسماء SIM") || x.contains("بطاقات SIM المفضلة") || x.contains("Edit SIM names")
+                    || x.contains("Preferred SIM");
+        }, t, 0);
+        return !t.isEmpty();
+    }
+    @Override public void onInterrupt() { }
+    @Override public boolean onUnbind(Intent i) { self = null; return false; }
+    @Override public void onDestroy() { self = null; super.onDestroy(); }
+
+    static int bgMode(Context c) { return c.getSharedPreferences("roam", Context.MODE_PRIVATE).getInt("bgmode", LockView.DISP_SNAPSHOT); }
+    static void setBgMode(Context c, int m) { c.getSharedPreferences("roam", Context.MODE_PRIVATE).edit().putInt("bgmode", m).apply(); }
+
+    static boolean enabled(Context c) {
+        String s = Settings.Secure.getString(c.getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+        if (s == null) return false;
+        String me = new ComponentName(c, GuardService.class).flattenToString();
+        String shortMe = new ComponentName(c, GuardService.class).flattenToShortString();
+        for (String x : s.split(":")) if (x.equalsIgnoreCase(me) || x.equalsIgnoreCase(shortMe)) return true;
+        return false;
+    }
+
+    boolean busy() { return busy; }
+
+    void run(String name, int operation, Class<?> backTo) { run(name, operation, backTo, false); }
+
+    void run(String name, int operation, Class<?> backTo, boolean preOpened) {
+        h.post(() -> {
+            if (busy || name == null) return;
+            Lines.Line l = Lines.find(this, name);
+            if (operation == TOGGLE && l != null) op = l.on() ? LOCK : UNLOCK; else op = operation;
+            if (op == TOGGLE) op = LOCK;
+            h.removeCallbacksAndMessages(null); // لا تتداخل مؤقتات عملية سابقة مع هذه
+            intentIdx = 0; trail.clear(); choosing = false; maxDone = false; pendingChoices = null;
+            busy = true; scanning = false; selecting = false; target = name; back = backTo;
+            toggled = entered = desiredSet = false; scrolls = 0; confirms = 0; wizardClicks = 0; lostAt = 0; lastSysCheck = 0; sysBefore = null; settled = false; clickedNav.clear(); sawSimPage = false; navClicks = 0; dismissClicks = 0; sawSimPage = false; navClicks = 0; dismissClicks = 0; lastSig = null;
+            start = SystemClock.elapsedRealtime();
+            Ui.buzz(this, false);
+            if (Build.VERSION.SDK_INT >= 31) performGlobalAction(GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE);
+            showOverlay(op == LOCK ? LockView.LOCK : LockView.UNLOCK, name);
+            ov.setStep("فتح إعدادات الشرائح", 1);
+            if (preOpened) { openedAt = SystemClock.elapsedRealtime(); intentIdx = 1; tr("settings pre-opened by activity"); }
+            else openSettings();
+            h.postDelayed(this::tick, preOpened ? 700 : 500);
+        });
+    }
+
+    /** قراءة كل البطاقات من صفحة الشرائح في الإعدادات. */
+    void scan(Class<?> backTo) {
+        h.post(() -> {
+            if (busy) return;
+            h.removeCallbacksAndMessages(null);
+            intentIdx = 0; trail.clear();
+            busy = true; scanning = true; selecting = false; back = backTo; target = null;
+            toggled = entered = desiredSet = false; scrolls = 0; confirms = 0; wizardClicks = 0; lostAt = 0; lastSysCheck = 0; sysBefore = null; settled = false; clickedNav.clear(); sawSimPage = false; navClicks = 0; dismissClicks = 0;
+            found.clear(); section = -1; stillPages = 0; lastSig = null;
+            start = SystemClock.elapsedRealtime();
+            Ui.buzz(this, false);
+            showOverlay(LockView.SCAN, "بطاقاتي");
+            ov.setStep("فتح إعدادات الشرائح", 1);
+            openSettings();
+            h.postDelayed(this::tick, 600);
+        });
+    }
+
+    /** اختيار خط البيانات (SET_DATA) أو نوع التغطية (SET_NET) لخط معيّن. */
+    void select(String name, int operation, String arg, Class<?> backTo, boolean preOpened) {
+        h.post(() -> {
+            if (busy || name == null) return;
+            op = operation; netArg = arg;
+            h.removeCallbacksAndMessages(null);
+            intentIdx = 0; trail.clear();
+            busy = true; scanning = false; selecting = true; target = name; back = backTo;
+            entered = false; selPicked = false; selNav = 0; clickedNav.clear(); dismissClicks = 0;
+            scrolls = 0; lastSig = null; toggled = false; desiredSet = false; lostAt = 0; confirms = 0;
+            start = SystemClock.elapsedRealtime();
+            Ui.buzz(this, false);
+            if (Build.VERSION.SDK_INT >= 31) performGlobalAction(GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE);
+            showOverlay(LockView.UNLOCK, name);
+            ov.setTitle(op == SET_DATA ? "جارٍ ضبط خط البيانات" : "جارٍ ضبط شبكة 2G");
+            ov.setStep(op == SET_DATA ? "فتح إعدادات البيانات" : "فتح إعدادات الشبكة", 1);
+            if (preOpened) { openedAt = SystemClock.elapsedRealtime(); intentIdx = 1; tr("settings pre-opened by activity"); }
+            else openSettings();
+            h.postDelayed(this::tick, preOpened ? 700 : 500);
+        });
+    }
+
+    private int display;
+
+    private void showOverlay(int mode, String name) {
+        removeOverlay();
+        // خلفية معتمة دائمًا (بطاقة تقدّم صغيرة فوق خلفية التطبيق) — لا تظهر صفحة الإعدادات أبدًا، وبلا لقطة شاشة
+        display = scanning ? LockView.DISP_FULL : LockView.DISP_SNAPSHOT;
+        ov = new LockView(this, mode, name);
+        ov.setDisplay(display, null);
+        WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
+                WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
+                WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                        | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
+                        | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON,
+                PixelFormat.TRANSLUCENT);
+        lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
+        olp = lp;
+        try { getSystemService(WindowManager.class).addView(ov, lp); } catch (RuntimeException e) { ov = null; }
+    }
+
+    /** يلتقط صورة للشاشة الحالية ويضعها خلف المؤشر الصغير (الوضع الخفيّ). */
+    private void grabScreenshot() {
+        try {
+            takeScreenshot(android.view.Display.DEFAULT_DISPLAY, getMainExecutor(), new TakeScreenshotCallback() {
+                @Override public void onSuccess(ScreenshotResult r) {
+                    try {
+                        android.graphics.Bitmap bm = android.graphics.Bitmap.wrapHardwareBuffer(r.getHardwareBuffer(), r.getColorSpace());
+                        if (bm != null && ov != null) ov.setDisplay(LockView.DISP_SNAPSHOT, bm.copy(android.graphics.Bitmap.Config.ARGB_8888, false));
+                        if (bm != null) bm.recycle();
+                        try { r.getHardwareBuffer().close(); } catch (Throwable ignored) { }
+                    } catch (Throwable ignored) { }
+                }
+                @Override public void onFailure(int e) { tr("screenshot failed " + e); }
+            });
+        } catch (Throwable t) { tr("screenshot ex " + t); }
+    }
+
+    private WindowManager.LayoutParams olp;
+
+    private void touchable(boolean on) {
+        if (ov == null || olp == null) return;
+        if (on) olp.flags &= ~WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
+        else olp.flags |= WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
+        try { getSystemService(WindowManager.class).updateViewLayout(ov, olp); } catch (RuntimeException ignored) { }
+    }
+
+    // ===== حد الخطين المفعّلين =====
+
+    private boolean choosing, maxDone;
+    static volatile int asks; // للاختبارات
+    static volatile List<String> pendingChoices; // للاختبارات
+
+    private static String offName(AccessibilityNodeInfo b) {
+        String t = txt(b);
+        for (String pre : new String[]{"إيقاف تشغيل ", "إيقاف ", "Turn off ", "Disable "})
+            if (t.startsWith(pre) && t.length() > pre.length()) return t.substring(pre.length()).trim();
+        return null;
+    }
+
+    private List<AccessibilityNodeInfo> offButtons(List<AccessibilityNodeInfo> roots) {
+        List<AccessibilityNodeInfo> bs = new ArrayList<>();
+        for (AccessibilityNodeInfo r : roots) collect(r, n -> {
+            CharSequence c = n.getClassName();
+            return c != null && c.toString().contains("Button") && n.isClickable() && offName(n) != null && !same(offName(n), target);
+        }, bs, 0);
+        return bs;
+    }
+
+    /** يغلق نافذة «هل تريد تحديث بطاقات SIM؟» بالضغط على «ليس الآن» دون تحديث (تجنّبًا لقطع الاتصال). */
+    private boolean dismissUpdateDialog(List<AccessibilityNodeInfo> roots) {
+        if (dismissClicks >= 3) return false;
+        boolean present = false;
+        List<AccessibilityNodeInfo> texts = new ArrayList<>();
+        for (AccessibilityNodeInfo r : roots) collect(r, n -> !txt(n).isEmpty(), texts, 0);
+        for (AccessibilityNodeInfo n : texts) {
+            String x = txt(n);
+            for (String k : DISMISS_TITLES) if (x.contains(k)) { present = true; break; }
+            if (present) break;
+        }
+        if (!present) return false;
+        List<AccessibilityNodeInfo> bs = new ArrayList<>();
+        for (AccessibilityNodeInfo r : roots) collect(r, n -> {
+            CharSequence c = n.getClassName();
+            return c != null && c.toString().contains("Button") && n.isClickable();
+        }, bs, 0);
+        for (String k : DISMISS_BTNS)
+            for (AccessibilityNodeInfo b : bs) if (txt(b).equalsIgnoreCase(k)) {
+                dismissClicks++;
+                tr("dismiss update-dialog -> " + k);
+                click(b);
+                return true;
+            }
+        return false;
+    }
+
+    private static final String[] WIZARD = {"التالي", "تم", "إنهاء", "Next", "Done", "Finish"};
+
+    /** صفحات سامسونج بعد تفعيل خط (تعديل الأسماء، الخط المفضّل): نضغط «التالي»/«تم» دون تغيير أي شيء. */
+    private boolean wizardNext(List<AccessibilityNodeInfo> roots) {
+        if (wizardClicks >= 6) return false;
+        List<AccessibilityNodeInfo> bs = wizardButtons(roots);
+        if (bs.isEmpty()) return false;
+        wizardClicks++;
+        tr("wizard " + txt(bs.get(0)));
+        ov.setStep("إنهاء صفحات سامسونج", 3);
+        click(bs.get(0));
+        again(450);
+        return true;
+    }
+
+    private List<AccessibilityNodeInfo> wizardButtons(List<AccessibilityNodeInfo> roots) {
+        List<AccessibilityNodeInfo> bs = new ArrayList<>();
+        for (AccessibilityNodeInfo r : roots) collect(r, n -> {
+            CharSequence c = n.getClassName();
+            if (c == null || !c.toString().contains("Button") || !n.isClickable() || !n.isEnabled()) return false;
+            String t = txt(n);
+            for (String w : WIZARD) if (t.equalsIgnoreCase(w)) return true;
+            return false;
+        }, bs, 0);
+        return bs;
+    }
+
+    /** النظام نفسه يؤكد أن الخط صار بالحالة المطلوبة. */
+    private boolean systemConfirms() {
+        long now = SystemClock.elapsedRealtime();
+        // نعتمد على النظام فقط إذا كان يرى الخط بحالته السابقة قبل الضغط، حتى لا ننجح خطأً
+        if (sysBefore == null || sysBefore == (op != LOCK)) return false;
+        if (now - toggledAt < 500 || now - lastSysCheck < 400) return false;
+        lastSysCheck = now;
+        Boolean a = Lines.activeNow(this, target);
+        if (a == null || a != (op != LOCK)) return false;
+        tr("system confirms " + (a ? "active" : "inactive"));
+        Lines.setOn(this, target, a);
+        finish(true, op == LOCK ? "تم قفل الخط" : "تم تفعيل الخط", target);
+        return true;
+    }
+
+    /** يتعامل مع رسالة «الحد الأقصى لعدد بطاقات SIM النشطة». يرجع true إذا تولّى هذه الخطوة. */
+    private boolean handleMaxSims(List<AccessibilityNodeInfo> roots) {
+        if (op != UNLOCK) return false;
+        List<AccessibilityNodeInfo> offs = offButtons(roots);
+        if (offs.isEmpty()) return false;
+        if (maxDone) {
+            // سامسونج تُبقي الرسالة ظاهرة لحظات أثناء التبديل: لا نسأل مرة ثانية، ننتظر فقط
+            if (systemConfirms()) return true;
+            again(250);
+            return true;
+        }
+        List<String> names = new ArrayList<>();
+        for (AccessibilityNodeInfo b : offs) names.add(canonical(offName(b)));
+        tr("ask which to turn off " + names);
+        asks++;
+        choosing = true;
+        pendingChoices = names;
+        Ui.buzz(this, true);
+        touchable(true);
+        ov.choose(target, names, (pick, remember) -> h.post(() -> onChoice(pick, remember)));
+        // لا تبقى الشاشة مغطاة إذا لم يختر المستخدم
+        h.postDelayed(() -> { if (choosing) onChoice(null, false); }, 25000);
+        watchWhileChoosing();
+        return true;
+    }
+
+    /** أثناء انتظار الاختيار: إذا صار الخط مفعّلًا فعلًا (حسب النظام) نغلق السؤال وننجح. */
+    private void watchWhileChoosing() {
+        h.postDelayed(() -> {
+            if (!choosing) return;
+            if (Boolean.FALSE.equals(sysBefore) && Boolean.TRUE.equals(Lines.activeNow(this, target))) {
+                tr("system shows active while asking");
+                choosing = false; pendingChoices = null;
+                ov.cancelChoice();
+                touchable(false);
+                Lines.setOn(this, target, true);
+                finish(true, "تم تفعيل الخط", target);
+                return;
+            }
+            watchWhileChoosing();
+        }, 500);
+    }
+
+    /** يرجع اسم الخط كما هو محفوظ عندنا (بغض النظر عن حالة الأحرف في الزر). */
+    private String canonical(String n) {
+        for (String k : Lines.knownNames(this)) if (same(k, n)) return k;
+        return n;
+    }
+
+    void onChoice(String pick, boolean remember) {
+        if (!choosing) return;
+        choosing = false;
+        pendingChoices = null;
+        touchable(false);
+        start = SystemClock.elapsedRealtime();
+        List<AccessibilityNodeInfo> roots = settingsRoots(roots());
+        tr("choice " + pick + (remember ? " (remember)" : ""));
+        maxDone = true;
+        if (pick == null) {
+            Boolean now = Lines.activeNow(this, target);
+            if (Boolean.TRUE.equals(now) && Boolean.FALSE.equals(sysBefore)) {
+                Lines.setOn(this, target, true);
+                finish(true, "تم تفعيل الخط", target);
+                return;
+            }
+            List<AccessibilityNodeInfo> bs = new ArrayList<>();
+            for (AccessibilityNodeInfo r : roots) collect(r, n -> {
+                String t = txt(n);
+                return n.isClickable() && (t.equals("إلغاء") || t.equalsIgnoreCase("Cancel"));
+            }, bs, 0);
+            if (!bs.isEmpty()) click(bs.get(0));
+            finish(false, "أُلغيت العملية", "لم يتغيّر أي خط");
+            return;
+        }
+        for (AccessibilityNodeInfo b : offButtons(roots))
+            if (same(offName(b), pick)) { ov.setStep("إيقاف " + pick, 3); click(b); break; }
+        again(300);
+    }
+
+    private void removeOverlay() {
+        if (ov == null) return;
+        try { getSystemService(WindowManager.class).removeView(ov); } catch (RuntimeException ignored) { }
+        ov = null;
+    }
+
+    private int intentIdx;
+    private long openedAt;
+
+    /** قائمة صفحات الإعدادات الحقيقية (للتشغيل من نشاط في المقدمة — يتجاوز حظر أندرويد للتشغيل من الخلفية). */
+    static Intent[] realCandidates() { return realCandidates(LOCK); }
+
+    static Intent[] realCandidates(int op) {
+        List<Intent> l = new ArrayList<>();
+        if (op == SET_NET) {
+            if (Build.MANUFACTURER.equalsIgnoreCase("samsung"))
+                l.add(new Intent().setClassName("com.samsung.android.app.telephonyui",
+                        "com.samsung.android.app.telephonyui.netsettings.ui.NetworkSettingsActivity"));
+            l.add(new Intent("android.settings.NETWORK_OPERATOR_SETTINGS"));
+            l.add(new Intent().setClassName("com.android.settings", "com.android.settings.Settings$MobileNetworkListActivity"));
+            l.add(new Intent().setClassName("com.android.settings", "com.android.settings.Settings$MobileNetworkActivity"));
+            l.add(new Intent(Settings.ACTION_WIRELESS_SETTINGS));
+            l.add(new Intent(Settings.ACTION_SETTINGS));
+            return l.toArray(new Intent[0]);
+        }
+        if (Build.MANUFACTURER.equalsIgnoreCase("samsung"))
+            l.add(new Intent().setClassName("com.samsung.android.app.telephonyui",
+                    "com.samsung.android.app.telephonyui.netsettings.ui.simcardmanager.SimCardMgrActivity"));
+        l.add(new Intent("android.settings.MANAGE_ALL_SIM_PROFILES_SETTINGS"));
+        l.add(new Intent().setClassName("com.android.settings", "com.android.settings.Settings$SimSettingsActivity"));
+        l.add(new Intent().setClassName("com.android.settings", "com.android.settings.Settings$MobileNetworkListActivity"));
+        l.add(new Intent(Settings.ACTION_WIRELESS_SETTINGS));
+        l.add(new Intent(Settings.ACTION_SETTINGS));
+        return l.toArray(new Intent[0]);
+    }
+
+    /** يفتح صفحة الشرائح من سياق نشاط (المقدمة) — هذا ما يسمح به أندرويد 14+، بخلاف التشغيل من الخدمة. */
+    public static boolean openSettingsFrom(Context a) { return openSettingsFrom(a, LOCK); }
+
+    public static boolean openSettingsFrom(Context a, int op) {
+        Intent[] cands = settingsOverrideList != null ? settingsOverrideList
+                : settingsOverride != null ? new Intent[]{settingsOverride} : realCandidates(op);
+        for (Intent base : cands) {
+            try {
+                Intent i = new Intent(base).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION);
+                a.startActivity(i);
+                return true;
+            } catch (RuntimeException ignored) { }
+        }
+        return false;
+    }
+
+    private Intent[] candidates() {
+        if (settingsOverrideList != null) return settingsOverrideList;
+        if (settingsOverride != null) return new Intent[]{settingsOverride};
+        return realCandidates(selecting && op == SET_NET ? SET_NET : LOCK);
+    }
+
+    /** يفتح أول صفحة تنجح من القائمة، ويكمل من التالية إذا أُغلقت الصفحة أو لم تظهر. */
+    private boolean openSettings() {
+        Intent[] tries = candidates();
+        while (intentIdx < tries.length) {
+            Intent i = new Intent(tries[intentIdx++]);
+            try {
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION);
+                startActivity(i);
+                openedAt = SystemClock.elapsedRealtime();
+                tr("open " + (i.getComponent() != null ? i.getComponent().flattenToShortString() : i.getAction()));
+                return true;
+            } catch (RuntimeException e) { tr("open failed " + e.getClass().getSimpleName()); }
+        }
+        return false;
+    }
+
+    /** هل الصفحة الظاهرة من الإعدادات؟ لا نلمس الشاشة الرئيسية أو أي تطبيق آخر أبدًا. */
+    private boolean settingsLike(AccessibilityNodeInfo r) {
+        CharSequence pc = r.getPackageName();
+        String p = pc == null ? "" : pc.toString().toLowerCase(Locale.ROOT);
+        if (includeOwn && p.equals(getPackageName())) return true;
+        return p.contains("settings") || p.contains("telephony") || p.contains("phone") || p.contains("sim");
+    }
+
+    /** يتأكد أن صفحة إعدادات ظاهرة؛ وإلا يجرب الصفحة التالية. يرجع الصفحات الصالحة فقط. */
+    private List<AccessibilityNodeInfo> settingsRoots(List<AccessibilityNodeInfo> all) {
+        List<AccessibilityNodeInfo> ok = new ArrayList<>();
+        for (AccessibilityNodeInfo r : all) if (settingsLike(r)) ok.add(r);
+        if (ok.isEmpty() && SystemClock.elapsedRealtime() - openedAt > 2200) {
+            tr("no settings window (" + pkgs(all) + ") -> next page");
+            if (!openSettings()) tr("no more pages");
+        }
+        return ok;
+    }
+
+    private static String pkgs(List<AccessibilityNodeInfo> all) {
+        StringBuilder sb = new StringBuilder();
+        for (AccessibilityNodeInfo r : all) sb.append(r.getPackageName()).append(' ');
+        return sb.toString().trim();
+    }
+
+    private void again(long ms) { h.postDelayed(this::tick, ms); }
+
+    private void tick() {
+        if (!busy || ov == null) { busy = false; return; }
+        if (scanning) { scanTick(); return; }
+        if (selecting) { selectTick(); return; }
+        long t = SystemClock.elapsedRealtime() - start;
+        if (t > timeoutMs) { finish(false, "تعذّر إكمال العملية", "لم أصل لمفتاح «" + target + "» في الإعدادات"); return; }
+        if (Build.VERSION.SDK_INT >= 33) clearCache();
+        List<AccessibilityNodeInfo> roots = settingsRoots(roots());
+        if (roots.isEmpty()) { again(200); return; }
+
+        if (choosing) return;
+        if (dismissUpdateDialog(roots)) { again(350); return; }
+        if (toggled && handleMaxSims(roots)) return;
+        if (toggled && wizardNext(roots)) return;
+        if (toggled && systemConfirms()) return;
+        if (toggled) {
+            AccessibilityNodeInfo b = confirms < 2 ? findButton(roots) : null;
+            if (b != null) { confirms++; ov.setStep("تأكيد العملية", 3); click(b); again(350); return; }
+        }
+
+        AccessibilityNodeInfo sw = targetSwitch(roots);
+        if (sw == null && entered) sw = pageSwitch(roots);
+        if (sw != null) {
+            lostAt = 0;
+            boolean on = sw.isChecked();
+            if (!desiredSet) { desired = op != LOCK; desiredSet = true; }
+            if (on == desired) {
+                Lines.setOn(this, target, desired);
+                if (toggled) finish(true, op == LOCK ? "تم قفل الخط" : "تم تفعيل الخط", target);
+                else finish(true, op == LOCK ? "الخط موقوف أصلًا" : "الخط مفعّل أصلًا", target);
+                return;
+            }
+            if (!toggled) {
+                tr("switch found checked=" + on + " class=" + sw.getClassName());
+                ov.setStep(desired ? "تشغيل المفتاح" : "إيقاف المفتاح", 3);
+                sysBefore = Lines.activeNow(this, target);
+                click(sw);
+                toggled = true;
+                toggledAt = SystemClock.elapsedRealtime();
+            }
+            again(180);
+            return;
+        }
+
+        if (toggled) {
+            // بعض الهواتف تُخفي الخط بعد قفله؛ اختفاؤه ثلاث ثوانٍ يعني أن القفل تم.
+            if (op == LOCK) {
+                if (lostAt == 0) lostAt = SystemClock.elapsedRealtime();
+                else if (SystemClock.elapsedRealtime() - lostAt > 3000) { Lines.setOn(this, target, false); finish(true, "تم قفل الخط", target); return; }
+            }
+            again(180);
+            return;
+        }
+
+        if (!entered) {
+            AccessibilityNodeInfo row = targetRow(roots);
+            if (row != null && t > 700) {
+                tr("click row");
+                ov.setStep("فتح صفحة الخط", 2);
+                click(row); entered = true; again(450); return;
+            }
+            if (row == null) {
+                List<Row> rows = harvest(roots);
+                tr("page " + pkgs(roots) + " rows=" + rows.size() + " scrolls=" + scrolls);
+                boolean sim = !rows.isEmpty() && simPage(rows, roots);
+                if (sim) sawSimPage = true;
+                if (sim) {
+                    AccessibilityNodeInfo sc = scrollable(roots);
+                    if (sc != null && scrolls < 8) { ov.setStep("البحث عن الخط", 2); scrollDown(sc, roots); scrolls++; }
+                    again(350);
+                    return;
+                }
+                // لا ننتقل لأي قائمة إن سبق أن رأينا صفحة الشرائح، ولا نضغط أكثر من مرتين
+                AccessibilityNodeInfo nav = (sawSimPage || navClicks >= 2) ? null : findNav(roots);
+                if (nav != null) { navClicks++; tr("nav " + txt(nav)); ov.setStep("الوصول لإدارة الشرائح", 2); click(nav); again(500); return; }
+                AccessibilityNodeInfo sc = scrollable(roots);
+                if (sc != null && scrolls < 6 && t > 1500) { scrollDown(sc, roots); scrolls++; }
+            }
+        }
+        again(180);
+    }
+
+    private boolean settled;
+    private long settleUntil;
+
+    /**
+     * بعد نجاح القفل أو التفعيل تفتح سامسونج أحيانًا صفحة «تعديل أسماء SIM ورموزها» بعد لحظات.
+     * نبقى تحت الغطاء فترة قصيرة، نغلقها بـ«التالي»/«تم» إن ظهرت، ثم نرجع.
+     */
+    private void settle(String title, String sub) {
+        // التفعيل: صفحة سامسونج تظهر دائمًا تقريبًا، فننتظرها حتى 6 ثوانٍ وننهي فور إغلاقها
+        settleUntil = SystemClock.elapsedRealtime() + (op == UNLOCK ? 6000 : 1200);
+        ov.setStep("إنهاء صفحات سامسونج", 3);
+        settleTick(title, sub);
+    }
+
+    private void settleTick(String title, String sub) {
+        if (!busy || ov == null) return;
+        long now = SystemClock.elapsedRealtime();
+        List<AccessibilityNodeInfo> roots = new ArrayList<>();
+        for (AccessibilityNodeInfo r : roots()) if (settingsLike(r)) roots.add(r);
+        if (wizardClicks < 8) {
+            List<AccessibilityNodeInfo> bs = wizardButtons(roots);
+            if (!bs.isEmpty()) {
+                wizardClicks++;
+                tr("settle wizard " + txt(bs.get(0)));
+                click(bs.get(0));
+                settleUntil = now + 900; // بعد آخر ضغطة: نكمل فقط إذا ظهرت صفحة تالية
+                h.postDelayed(() -> settleTick(title, sub), 400);
+                return;
+            }
+        }
+        if (now >= settleUntil) { settled = true; finish(true, title, sub); return; }
+        h.postDelayed(() -> settleTick(title, sub), 200);
+    }
+
+    private void finish(boolean ok, String title, String sub) {
+        // القفل سريع: لا ننتظر صفحة سامسونج (نادرة بعد القفل، ويغلقها المراقب إن ظهرت). التفعيل فقط ينتظرها.
+        if (ok && !scanning && !settled && ov != null && op == UNLOCK) { settle(title, sub); return; }
+        lastResult = (ok ? "ok:" : "fail:") + title;
+        if (!ok) Diag.save(this, (scanning ? "قراءة البطاقات"
+                : op == SET_DATA ? "خط البيانات " + target
+                : op == SET_NET ? "نوع الشبكة " + target
+                : (op == LOCK ? "قفل " : "تفعيل ") + target) + " — " + sub, roots());
+        if (ov == null) { busy = false; return; }
+        Ui.buzz(this, true);
+        Runnable end = () -> {
+            removeOverlay(); busy = false;
+            watchUntil = SystemClock.elapsedRealtime() + 15000;
+            h.post(lateCheck);
+            RoamWidget.refreshAll(this);
+            TileService.requestListeningState(this, new ComponentName(this, RoamTile.class));
+        };
+        if (ok) ov.succeed(title, sub, end); else ov.fail(title, sub, end);
+        h.postDelayed(() -> {
+            if (back != null) {
+                Intent i = new Intent(this, back);
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT | Intent.FLAG_ACTIVITY_NO_ANIMATION);
+                try { startActivity(i); } catch (RuntimeException e) { performGlobalAction(GLOBAL_ACTION_HOME); }
+            } else performGlobalAction(GLOBAL_ACTION_HOME);
+        }, ok ? 350 : 1200);
+        // احتياط: لا يبقى الغطاء أبدًا
+        h.postDelayed(() -> { if (busy) { removeOverlay(); busy = false; } }, 6000);
+    }
+
+    // ===== قراءة كل البطاقات =====
+
+    private void scanTick() {
+        long t = SystemClock.elapsedRealtime() - start;
+        if (t > timeoutMs && found.isEmpty()) { finish(false, "تعذّرت القراءة", "لم أصل لصفحة الشرائح في الإعدادات"); return; }
+        if (Build.VERSION.SDK_INT >= 33) clearCache();
+        List<AccessibilityNodeInfo> roots = settingsRoots(roots());
+        if (roots.isEmpty()) { again(200); return; }
+        List<Row> rows = harvest(roots);
+        if (!rows.isEmpty() && simPage(rows, roots)) {
+            entered = true;
+            int before = found.size();
+            for (Row r : rows) {
+                if (r.name.isEmpty()) continue;
+                Lines.Scanned s = new Lines.Scanned();
+                s.name = r.name; s.sub = r.sub; s.on = r.on; s.section = r.section;
+                found.put(r.name, s);
+            }
+            ov.setStep("قراءة البطاقات (" + found.size() + ")", 3);
+            stillPages = found.size() == before ? stillPages + 1 : 0;
+            AccessibilityNodeInfo sc = scrollable(roots);
+            if (sc != null && scrolls < 4 && stillPages < 2) {
+                scrollDown(sc, roots);
+                scrolls++;
+                again(400);
+                return;
+            }
+            Lines.mergeScan(this, new ArrayList<>(found.values()));
+            finish(true, "تمت قراءة البطاقات", "وجدت " + found.size() + (found.size() > 10 ? " بطاقة" : " بطاقات"));
+            return;
+        }
+        if (t > timeoutMs) {
+            if (!found.isEmpty()) { Lines.mergeScan(this, new ArrayList<>(found.values())); finish(true, "تمت قراءة البطاقات", "وجدت " + found.size()); }
+            else finish(false, "تعذّرت القراءة", "لم أصل لصفحة الشرائح في الإعدادات");
+            return;
+        }
+        if (!entered) {
+            AccessibilityNodeInfo nav = findNav(roots);
+            if (nav != null) { ov.setStep("الوصول لإدارة الشرائح", 2); click(nav); again(500); return; }
+            AccessibilityNodeInfo sc = scrollable(roots);
+            if (sc != null && scrolls < 6 && t > 1500) { scrollDown(sc, roots); scrolls++; }
+        }
+        again(220);
+    }
+
+    // ===== اختيار خط البيانات / نوع التغطية =====
+
+    private void selectTick() {
+        long t = SystemClock.elapsedRealtime() - start;
+        if (t > timeoutMs) {
+            finish(false, "تعذّر إكمال العملية",
+                    op == SET_DATA ? "لم أتمكّن من اختيار خط البيانات" : "لم أتمكّن من ضبط نوع الشبكة لـ «" + target + "»");
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= 33) clearCache();
+        List<AccessibilityNodeInfo> roots = settingsRoots(roots());
+        if (roots.isEmpty()) { again(200); return; }
+        if (dismissUpdateDialog(roots)) { again(350); return; }
+        if (op == SET_DATA) selectDataTick(roots, t); else selectNetTick(roots, t);
+    }
+
+    /** SET_DATA: على صفحة الشرائح، صف «بيانات الهاتف المحمول» ثم اختيار الخط من القائمة. */
+    private void selectDataTick(List<AccessibilityNodeInfo> roots, long t) {
+        if (entered) {
+            if (!selPicked) {
+                AccessibilityNodeInfo opt = chooserOption(roots, target);
+                if (opt != null) { ov.setStep("اختيار " + target, 3); click(opt); selPicked = true; again(550); return; }
+            } else {
+                if (rowValueContains(roots, DATA_ROW, new String[]{target}) || Boolean.TRUE.equals(Lines.isDataLine(this, target))) {
+                    finish(true, "تم تعيين خط البيانات", target); return;
+                }
+                AccessibilityNodeInfo b = findButton(roots);
+                if (b != null) { click(b); again(400); return; }
+                again(300); return;
+            }
+        }
+        AccessibilityNodeInfo row = findRow(roots, DATA_ROW);
+        if (row != null && t > 500) { ov.setStep("فتح اختيار خط البيانات", 2); click(row); entered = true; again(600); return; }
+        AccessibilityNodeInfo sc = scrollable(roots);
+        if (sc != null && scrolls < 6 && t > 900) { scrollDown(sc, roots); scrolls++; }
+        again(250);
+    }
+
+    /**
+     * SET_NET: على صفحة «الشبكات المحمولة» صفٌّ «السماح بخدمة 2G (اسم الخط)» بجواره مفتاح.
+     * (هواتف One UI الحديثة لا تعرض اختيار 5G/4G/3G، فقط مفتاح 2G لكل خط.)
+     */
+    private void selectNetTick(List<AccessibilityNodeInfo> roots, long t) {
+        boolean desiredOn = "2G_ON".equals(netArg);
+        AccessibilityNodeInfo sw = twoGSwitch(roots, target);
+        if (sw != null) {
+            boolean on = sw.isChecked();
+            if (!desiredSet) { desired = desiredOn; desiredSet = true; }
+            if (on == desiredOn) {
+                finish(true, desiredOn ? "تم تشغيل شبكة 2G" : "تم إيقاف شبكة 2G", target);
+                return;
+            }
+            if (!toggled) {
+                tr("2G switch for " + target + " checked=" + on + " -> " + desiredOn);
+                ov.setStep(desiredOn ? "تشغيل 2G" : "إيقاف 2G", 3);
+                click(sw); toggled = true; toggledAt = SystemClock.elapsedRealtime();
+            } else {
+                // ربما ظهرت نافذة تأكيد (بعض الهواتف تؤكّد إيقاف 2G)
+                AccessibilityNodeInfo b = confirms < 2 ? findButton(roots) : null;
+                if (b != null) { confirms++; tr("2G confirm " + txt(b)); click(b); }
+            }
+            again(260);
+            return;
+        }
+        // لم يظهر بعد: قد نحتاج دخول صفحة الخط، ثم التمرير للعثور على مفتاح 2G
+        if (!entered) {
+            AccessibilityNodeInfo lineRow = targetRow(roots);
+            if (lineRow != null && selNav < 2) { selNav++; tr("net: open line " + target); ov.setStep("فتح صفحة الخط", 2); click(lineRow); entered = true; again(600); return; }
+        }
+        AccessibilityNodeInfo sc = scrollable(roots);
+        if (sc != null && scrolls < 8 && t > 700) { ov.setStep("البحث عن خيار 2G", 2); scrollDown(sc, roots); scrolls++; }
+        again(250);
+    }
+
+    /** مفتاح «السماح بخدمة 2G» الخاص بخط معيّن (صفّه يحوي «2G» واسم الخط معًا). */
+    private AccessibilityNodeInfo twoGSwitch(List<AccessibilityNodeInfo> roots, String line) {
+        List<AccessibilityNodeInfo> sws = new ArrayList<>();
+        for (AccessibilityNodeInfo r : roots) collect(r, GuardService::isSwitch, sws, 0);
+        for (AccessibilityNodeInfo sw : sws) {
+            AccessibilityNodeInfo a = sw;
+            for (int up = 0; up < 4 && a != null; up++) {
+                AccessibilityNodeInfo pa = a.getParent();
+                if (pa == null || pa.isScrollable()) break;
+                a = pa;
+                List<AccessibilityNodeInfo> tx = new ArrayList<>();
+                collect(a, n -> !txt(n).isEmpty(), tx, 0);
+                List<AccessibilityNodeInfo> inner = new ArrayList<>();
+                collect(a, GuardService::isSwitch, inner, 0);
+                if (inner.size() > 1) break; // صعدنا فوق أكثر من مفتاح
+                boolean has2g = false, hasLine = false;
+                for (AccessibilityNodeInfo n : tx) {
+                    String s = txt(n);
+                    if (s.contains("2G")) has2g = true;
+                    if (s.contains(line) || same(s, line)) hasLine = true;
+                }
+                if (has2g && hasLine) return sw;
+            }
+        }
+        return null;
+    }
+
+    /** صف قابل للضغط يحتوي نصّه إحدى الكلمات (دون قائمة التجنّب — الكلمات محدّدة بما يكفي). */
+    private AccessibilityNodeInfo findRow(List<AccessibilityNodeInfo> roots, String[] keys) {
+        List<AccessibilityNodeInfo> texts = new ArrayList<>();
+        for (AccessibilityNodeInfo r : roots) collect(r, n -> !txt(n).isEmpty(), texts, 0);
+        for (String k : keys)
+            for (AccessibilityNodeInfo n : texts) {
+                String s = txt(n);
+                if (s.length() > 44 || !s.contains(k)) continue;
+                AccessibilityNodeInfo c = n;
+                for (int up = 0; up < 5 && c != null && !c.isClickable(); up++) c = c.getParent();
+                if (c != null && c.isClickable()) return c;
+            }
+        return null;
+    }
+
+    /** خيار الخط في قائمة اختيار خط البيانات (نص يطابق اسم الخط داخل عنصر قابل للضغط). */
+    private AccessibilityNodeInfo chooserOption(List<AccessibilityNodeInfo> roots, String name) {
+        List<AccessibilityNodeInfo> texts = new ArrayList<>();
+        for (AccessibilityNodeInfo r : roots) collect(r, n -> same(txt(n), name), texts, 0);
+        for (AccessibilityNodeInfo n : texts) {
+            AccessibilityNodeInfo c = n;
+            for (int up = 0; up < 5 && c != null && !c.isClickable(); up++) c = c.getParent();
+            if (c != null && c.isClickable()) return c;
+        }
+        return null;
+    }
+
+    /** هل يعرض صفُّ المفتاح (data) القيمة المطلوبة كعنوان فرعي بجواره؟ */
+    private boolean rowValueContains(List<AccessibilityNodeInfo> roots, String[] rowKeys, String[] wanted) {
+        List<AccessibilityNodeInfo> texts = new ArrayList<>();
+        for (AccessibilityNodeInfo r : roots) collect(r, n -> !txt(n).isEmpty(), texts, 0);
+        for (String rk : rowKeys)
+            for (AccessibilityNodeInfo n : texts) {
+                if (!txt(n).contains(rk)) continue;
+                AccessibilityNodeInfo a = n;
+                for (int up = 0; up < 4 && a != null; up++) {
+                    AccessibilityNodeInfo pa = a.getParent();
+                    if (pa == null || pa.isScrollable()) break;
+                    a = pa;
+                    List<AccessibilityNodeInfo> sub = new ArrayList<>();
+                    collect(a, x -> !txt(x).isEmpty(), sub, 0);
+                    for (AccessibilityNodeInfo x : sub) {
+                        String s = txt(x);
+                        for (String w : wanted) if (same(s, w) || (s.length() <= 40 && s.contains(w))) return true;
+                    }
+                }
+            }
+        return false;
+    }
+
+    private static final class Row { String name = "", sub = ""; boolean on; int top, section = -1; }
+
+    /** صفوف الصفحة التي بجانبها مفتاح، مع القسم (فعلية / eSIM) حسب العنوان الذي فوقها. */
+    private List<Row> harvest(List<AccessibilityNodeInfo> roots) {
+        List<AccessibilityNodeInfo> sws = new ArrayList<>();
+        for (AccessibilityNodeInfo r : roots) collect(r, GuardService::isSwitch, sws, 0);
+        List<Row> rows = new ArrayList<>();
+        for (AccessibilityNodeInfo sw : sws) {
+            AccessibilityNodeInfo a = sw;
+            List<AccessibilityNodeInfo> texts = null;
+            for (int up = 0; up < 4; up++) {
+                AccessibilityNodeInfo pa = a.getParent();
+                if (pa == null || pa.isScrollable()) break;
+                a = pa;
+                List<AccessibilityNodeInfo> tx = new ArrayList<>();
+                collect(a, n -> !txt(n).isEmpty() && !isSwitch(n), tx, 0);
+                List<AccessibilityNodeInfo> inner = new ArrayList<>();
+                collect(a, GuardService::isSwitch, inner, 0);
+                if (inner.size() > 1) break;
+                if (!tx.isEmpty()) texts = tx;
+                if (tx.size() >= 2) break;
+            }
+            if (texts == null || texts.size() < 2) continue;
+            Row row = new Row();
+            row.name = txt(texts.get(0));
+            StringBuilder sb = new StringBuilder();
+            for (int i = 1; i < texts.size() && i < 3; i++) { if (sb.length() > 0) sb.append(" · "); sb.append(txt(texts.get(i))); }
+            row.sub = sb.toString();
+            row.on = sw.isChecked();
+            Rect r = new Rect(); a.getBoundsInScreen(r); row.top = r.top;
+            if (row.name.length() > 40) continue;
+            rows.add(row);
+        }
+        // العناوين: eSIM أو SIM
+        List<AccessibilityNodeInfo> heads = new ArrayList<>();
+        for (AccessibilityNodeInfo r : roots) collect(r, n -> {
+            String s = txt(n);
+            return s.length() < 26 && s.contains("SIM") && !n.isClickable() && !s.contains("إضافة") && !s.contains("Add")
+                    && !s.contains("إدارة") && !s.contains("المفضل") && !s.contains("Preferred");
+        }, heads, 0);
+        List<int[]> hs = new ArrayList<>();
+        for (AccessibilityNodeInfo hd : heads) {
+            Rect r = new Rect(); hd.getBoundsInScreen(r);
+            hs.add(new int[]{r.top, txt(hd).contains("eSIM") ? 1 : 0});
+        }
+        rows.sort((x, y) -> x.top - y.top);
+        hs.sort((x, y) -> x[0] - y[0]);
+        int hi = 0;
+        for (Row row : rows) {
+            while (hi < hs.size() && hs.get(hi)[0] < row.top) { section = hs.get(hi)[1]; hi++; }
+            row.section = section;
+        }
+        return rows;
+    }
+
+    /** هل هذه صفحة الشرائح؟ يجب أن يظهر فيها اسم خط نعرفه، أو كلمة eSIM. */
+    private boolean simPage(List<Row> rows, List<AccessibilityNodeInfo> roots) {
+        List<String> known = Lines.knownNames(this);
+        for (Row r : rows) for (String k : known) if (same(r.name, k)) return true;
+        // أو عنوان قسم شرائح ظاهر في الصفحة
+        List<AccessibilityNodeInfo> e = new ArrayList<>();
+        for (AccessibilityNodeInfo r : roots) collect(r, n -> {
+            String s = txt(n);
+            return s.length() < 30 && !n.isClickable() && (s.contains("eSIM") || s.contains("بطاقات SIM") || s.contains("SIM cards") || s.contains("شرائح SIM"));
+        }, e, 0);
+        return !e.isEmpty();
+    }
+
+    // ===== البحث في عناصر الإعدادات =====
+
+    private List<AccessibilityNodeInfo> roots() {
+        List<AccessibilityNodeInfo> out = new ArrayList<>();
+        String me = getPackageName();
+        try {
+            for (AccessibilityWindowInfo w : getWindows()) {
+                if (w.getType() == AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY) continue;
+                if (w.getType() == AccessibilityWindowInfo.TYPE_SYSTEM && !isDialog(w)) continue;
+                AccessibilityNodeInfo r = w.getRoot();
+                if (r != null && (includeOwn || r.getPackageName() == null || !me.contentEquals(r.getPackageName()))) out.add(r);
+            }
+        } catch (RuntimeException ignored) { }
+        if (out.isEmpty()) {
+            AccessibilityNodeInfo r = getRootInActiveWindow();
+            if (r != null) out.add(r);
+        }
+        return out;
+    }
+
+    private static boolean isDialog(AccessibilityWindowInfo w) {
+        AccessibilityNodeInfo r = w.getRoot();
+        return r != null && r.getPackageName() != null && r.getPackageName().toString().contains("settings");
+    }
+
+    private interface Test { boolean ok(AccessibilityNodeInfo n); }
+
+    private static void collect(AccessibilityNodeInfo n, Test t, List<AccessibilityNodeInfo> out, int depth) {
+        if (n == null || depth > 40) return;
+        if (t.ok(n)) out.add(n);
+        for (int i = 0; i < n.getChildCount(); i++) collect(n.getChild(i), t, out, depth + 1);
+    }
+
+    private static String txt(AccessibilityNodeInfo n) {
+        CharSequence s = n.getText();
+        if (s == null || s.length() == 0) s = n.getContentDescription();
+        return s == null ? "" : norm(s);
+    }
+
+    /** سامسونج تحيط الأرقام بعلامات اتجاه خفية في الواجهة العربية؛ نزيلها قبل المقارنة. */
+    static String norm(CharSequence s) {
+        return s.toString().replaceAll("[\u200E\u200F\u202A-\u202E\u2066-\u2069\u061C\uFEFF]", "")
+                .replace('\u00A0', ' ').replaceAll("\\s+", " ").trim();
+    }
+
+    static boolean same(String a, String b) {
+        if (a.equalsIgnoreCase(b)) return true;
+        String da = a.replaceAll("[\\s\\-()]", ""), db = b.replaceAll("[\\s\\-()]", "");
+        return da.length() >= 6 && da.matches("\\+?[0-9]+") && da.equals(db);
+    }
+
+    private static boolean isSwitch(AccessibilityNodeInfo n) {
+        CharSequence c = n.getClassName();
+        String cls = c == null ? "" : c.toString();
+        // شاومي تعرض مفتاحها المنزلق كـ CheckBox أو CompoundButton
+        return cls.contains("Switch") || cls.contains("Toggle") || cls.contains("Sliding") || cls.contains("CheckBox")
+                || cls.contains("CompoundButton") || (n.isCheckable() && !cls.contains("RadioButton"));
+    }
+
+    private boolean isTargetText(AccessibilityNodeInfo n) {
+        String s = txt(n);
+        return !s.isEmpty() && same(s, target);
+    }
+
+    /** المفتاح في نفس صف اسم الخط. */
+    private AccessibilityNodeInfo targetSwitch(List<AccessibilityNodeInfo> roots) {
+        List<AccessibilityNodeInfo> names = new ArrayList<>();
+        for (AccessibilityNodeInfo r : roots) collect(r, this::isTargetText, names, 0);
+        for (AccessibilityNodeInfo n : names) {
+            AccessibilityNodeInfo a = n;
+            for (int up = 0; up < 4 && a != null; up++) {
+                AccessibilityNodeInfo parent = a.getParent();
+                if (parent == null || parent.isScrollable()) break;
+                a = parent;
+                List<AccessibilityNodeInfo> sws = new ArrayList<>();
+                collect(a, GuardService::isSwitch, sws, 0);
+                if (sws.size() == 1) return sws.get(0);
+                if (sws.size() > 1) break;
+            }
+        }
+        return null;
+    }
+
+    /** صف الخط نفسه (إن لم يكن بجانبه مفتاح) لفتح صفحته. */
+    private AccessibilityNodeInfo targetRow(List<AccessibilityNodeInfo> roots) {
+        List<AccessibilityNodeInfo> names = new ArrayList<>();
+        for (AccessibilityNodeInfo r : roots) collect(r, this::isTargetText, names, 0);
+        for (AccessibilityNodeInfo n : names) {
+            AccessibilityNodeInfo a = n;
+            for (int up = 0; up < 5 && a != null; up++) {
+                if (a.isClickable()) return a;
+                a = a.getParent();
+            }
+        }
+        return null;
+    }
+
+    /** داخل صفحة الخط: مفتاح «استخدام الشريحة». */
+    private AccessibilityNodeInfo pageSwitch(List<AccessibilityNodeInfo> roots) {
+        List<AccessibilityNodeInfo> sws = new ArrayList<>();
+        for (AccessibilityNodeInfo r : roots) collect(r, GuardService::isSwitch, sws, 0);
+        for (AccessibilityNodeInfo sw : sws) {
+            AccessibilityNodeInfo a = sw.getParent();
+            for (int up = 0; up < 3 && a != null && !a.isScrollable(); up++) {
+                List<AccessibilityNodeInfo> texts = new ArrayList<>();
+                collect(a, n -> !txt(n).isEmpty(), texts, 0);
+                for (AccessibilityNodeInfo x : texts) {
+                    String s = txt(x);
+                    if (s.length() > 40) continue;
+                    for (String k : USE) if (s.contains(k)) return sw;
+                }
+                a = a.getParent();
+            }
+        }
+        return sws.size() == 1 ? sws.get(0) : null;
+    }
+
+    private AccessibilityNodeInfo findNav(List<AccessibilityNodeInfo> roots) {
+        List<AccessibilityNodeInfo> texts = new ArrayList<>();
+        for (AccessibilityNodeInfo r : roots) collect(r, n -> !txt(n).isEmpty(), texts, 0);
+        for (String k : NAV) {
+            if (clickedNav.contains(k)) continue;
+            for (AccessibilityNodeInfo n : texts) {
+                String s = txt(n);
+                if (s.length() > 32 || !s.toLowerCase(Locale.ROOT).contains(k.toLowerCase(Locale.ROOT))) continue;
+                boolean bad = false;
+                for (String x : AVOID) if (s.contains(x)) { bad = true; break; }
+                if (bad) continue;
+                AccessibilityNodeInfo c = n;
+                for (int up = 0; up < 5 && c != null && !c.isClickable(); up++) c = c.getParent();
+                if (c == null || !c.isClickable()) continue; // لا نضغط أبدًا على مكان غير قابل للضغط
+                clickedNav.add(k);
+                return c;
+            }
+        }
+        return null;
+    }
+
+    private AccessibilityNodeInfo findButton(List<AccessibilityNodeInfo> roots) {
+        List<AccessibilityNodeInfo> bs = new ArrayList<>();
+        for (AccessibilityNodeInfo r : roots) collect(r, n -> {
+            CharSequence c = n.getClassName();
+            return c != null && c.toString().contains("Button") && !isSwitch(n) && n.isEnabled();
+        }, bs, 0);
+        for (String k : CONFIRM)
+            for (AccessibilityNodeInfo b : bs) if (txt(b).equalsIgnoreCase(k)) return b;
+        return null;
+    }
+
+    private String lastSig;
+
+    /** تمرير للأسفل؛ إن لم تتحرك القائمة نسحبها بإصبع. */
+    private void scrollDown(AccessibilityNodeInfo sc, List<AccessibilityNodeInfo> roots) {
+        String sig = signature(roots);
+        boolean same = sig.equals(lastSig);
+        lastSig = sig;
+        if (!same) {
+            boolean ok = sc.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD);
+            tr("scroll action=" + ok + " actions=" + sc.getActionList());
+            if (ok) return;
+        }
+        tr("swipe");
+        Rect r = new Rect();
+        sc.getBoundsInScreen(r);
+        if (r.height() < 100) return;
+        Path p = new Path();
+        p.moveTo(r.exactCenterX(), r.top + r.height() * 0.85f);
+        p.lineTo(r.exactCenterX(), r.top + r.height() * 0.15f);
+        dispatchGesture(new GestureDescription.Builder()
+                .addStroke(new GestureDescription.StrokeDescription(p, 0, 350)).build(), null, null);
+    }
+
+    /** بصمة لما يظهر على الشاشة لمعرفة هل تحركت القائمة. */
+    private static String signature(List<AccessibilityNodeInfo> roots) {
+        StringBuilder sb = new StringBuilder();
+        List<AccessibilityNodeInfo> all = new ArrayList<>();
+        for (AccessibilityNodeInfo r : roots) collect(r, x -> true, all, 0);
+        for (AccessibilityNodeInfo x : all) {
+            Rect b = new Rect();
+            x.getBoundsInScreen(b);
+            sb.append(txt(x)).append(b.top).append(b.bottom).append('|');
+        }
+        return sb.toString();
+    }
+
+    private AccessibilityNodeInfo scrollable(List<AccessibilityNodeInfo> roots) {
+        List<AccessibilityNodeInfo> s = new ArrayList<>();
+        for (AccessibilityNodeInfo r : roots) collect(r, AccessibilityNodeInfo::isScrollable, s, 0);
+        return s.isEmpty() ? null : s.get(0);
+    }
+
+    private void click(AccessibilityNodeInfo n) {
+        AccessibilityNodeInfo c = n;
+        for (int up = 0; up < 5 && c != null && !c.isClickable(); up++) c = c.getParent();
+        if (c != null && c.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return;
+        Rect r = new Rect();
+        n.getBoundsInScreen(r);
+        if (r.isEmpty()) return;
+        Path p = new Path();
+        p.moveTo(r.exactCenterX(), r.exactCenterY());
+        dispatchGesture(new GestureDescription.Builder()
+                .addStroke(new GestureDescription.StrokeDescription(p, 0, 60)).build(), null, null);
+    }
+}

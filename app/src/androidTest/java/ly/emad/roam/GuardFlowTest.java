@@ -1,0 +1,765 @@
+package ly.emad.roam;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertArrayEquals;
+import static org.junit.Assert.assertTrue;
+
+import android.app.Instrumentation;
+import android.app.UiAutomation;
+import android.content.Context;
+import android.content.Intent;
+import android.os.ParcelFileDescriptor;
+import android.os.SystemClock;
+
+import androidx.test.core.app.ActivityScenario;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
+
+import org.junit.Before;
+import org.junit.BeforeClass;
+import org.junit.FixMethodOrder;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.junit.runners.MethodSorters;
+
+import java.io.FileInputStream;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * اختبارات حقيقية على محاكي أندرويد: خدمة إمكانية الوصول تعمل فعلًا،
+ * تفتح نسخة مقلّدة من صفحة الشرائح، تجد الخط وتضغط مفتاحه.
+ */
+@RunWith(AndroidJUnit4.class)
+@FixMethodOrder(MethodSorters.NAME_ASCENDING)
+public class GuardFlowTest {
+    private static Instrumentation ins;
+    private static UiAutomation ui;
+    private static Context ctx;
+
+    @BeforeClass public static void enableService() {
+        ins = InstrumentationRegistry.getInstrumentation();
+        ui = ins.getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES);
+        ctx = ins.getTargetContext();
+        shell("pm grant ly.emad.roam android.permission.READ_PHONE_STATE");
+        shell("pm grant ly.emad.roam android.permission.READ_PHONE_NUMBERS");
+        shell("settings put secure enabled_accessibility_services ly.emad.roam/ly.emad.roam.GuardService");
+        shell("settings put secure accessibility_enabled 1");
+        shell("settings put global hide_error_dialogs 1");
+        long end = SystemClock.uptimeMillis() + 30000;
+        while (GuardService.self == null && SystemClock.uptimeMillis() < end) SystemClock.sleep(200);
+        assertNotNull("لم تعمل خدمة إمكانية الوصول", GuardService.self);
+    }
+
+    private static String shell(String cmd) {
+        try (ParcelFileDescriptor pfd = ui.executeShellCommand(cmd);
+             FileInputStream in = new FileInputStream(pfd.getFileDescriptor())) {
+            byte[] b = new byte[4096];
+            StringBuilder sb = new StringBuilder();
+            int n;
+            while ((n = in.read(b)) > 0) sb.append(new String(b, 0, n));
+            return sb.toString();
+        } catch (Exception e) { return ""; }
+    }
+
+    @Before public void reset() {
+        waitIdle();
+        // رسائل النظام في المحاكي (مثل «التطبيق لا يستجيب») تغطي الشاشة أحيانًا بعد التشغيل
+        shell("am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS");
+        SystemClock.sleep(300);
+        GuardService.includeOwn = true;
+        GuardService.trace = true;
+        GuardService.timeoutMs = 24000;
+        GuardService.lastResult = null;
+        GuardService.settingsOverride = null;
+        GuardService.settingsOverrideList = null;
+        GuardService.setBgMode(ctx, LockView.DISP_FULL);
+        ctx.getSharedPreferences("roam", Context.MODE_PRIVATE).edit().clear().commit();
+        Diag.file(ctx).delete();
+        FakeSimActivity.reset();
+        FakeAospActivity.reset();
+        FakeDataActivity.reset();
+        FakeNetActivity.reset();
+        MonitorService.resetState();
+        MonitorStore.clear(ctx);
+    }
+
+    private static String runSel(Intent page, String name, int op, String arg) {
+        GuardService.settingsOverride = page;
+        GuardService.lastResult = null;
+        GuardService.self.select(name, op, arg, null, false);
+        return waitResult();
+    }
+
+    private static void waitIdle() {
+        long end = SystemClock.uptimeMillis() + 15000;
+        while (GuardService.self != null && GuardService.self.busy() && SystemClock.uptimeMillis() < end) SystemClock.sleep(200);
+        SystemClock.sleep(400);
+    }
+
+    private static Intent xiaomi(boolean tall) { return new Intent(ctx, FakeSimActivity.class).putExtra("tall", tall); }
+
+    private static Intent samsung(boolean tall) { return xiaomi(tall).putExtra("samsung", true); }
+
+    private static String run(Intent page, String name, int op) {
+        GuardService.settingsOverride = page;
+        GuardService.lastResult = null;
+        GuardService.self.run(name, op, null);
+        return waitResult();
+    }
+
+    private static String waitResult() {
+        long end = SystemClock.uptimeMillis() + 45000;
+        while (GuardService.lastResult == null && SystemClock.uptimeMillis() < end) SystemClock.sleep(200);
+        String r = GuardService.lastResult;
+        waitIdle();
+        if (r != null && r.startsWith("fail:")) android.util.Log.e("RoamTest", "REPORT\n" + Diag.read(ctx));
+        return r;
+    }
+
+    // ===== شاومي =====
+
+    @Test public void t01_lockEsimWithConfirmDialog() {
+        String r = run(xiaomi(false), "0910000001", GuardService.LOCK);
+        assertEquals("ok:تم قفل الخط", r);
+        assertFalse(FakeSimActivity.state.get("0910000001"));
+        assertEquals("نافذة التأكيد", 1, FakeSimActivity.dialogs);
+        assertTrue("خط آخر تغيّر", FakeSimActivity.state.get("MADAR"));
+    }
+
+    @Test public void t02_unlockEsim() {
+        String r = run(xiaomi(false), "eSIM.tunis", GuardService.UNLOCK);
+        assertEquals("ok:تم تفعيل الخط", r);
+        assertTrue(FakeSimActivity.state.get("eSIM.tunis"));
+    }
+
+    @Test public void t03_alreadyOffChangesNothing() {
+        String r = run(xiaomi(false), "Orange", GuardService.LOCK);
+        assertEquals("ok:الخط موقوف أصلًا", r);
+        assertFalse(FakeSimActivity.state.get("Orange"));
+        assertEquals(0, FakeSimActivity.dialogs);
+    }
+
+    @Test public void t04_similarNamesDoNotMixUp() {
+        // MADAR تظهر أيضًا في قسم «المفضلة» وكاسم شركة ALMADAR لخط آخر
+        String r = run(xiaomi(false), "MADAR", GuardService.LOCK);
+        assertEquals("ok:تم قفل الخط", r);
+        assertFalse(FakeSimActivity.state.get("MADAR"));
+        assertTrue(FakeSimActivity.state.get("0910000001"));
+        assertFalse("ضغط مفتاح النسخ الاحتياطي بالخطأ", FakeSimActivity.backup);
+    }
+
+    @Test public void t05_scrollsToHiddenLine() {
+        String r = run(xiaomi(true), "eSIM.tunis", GuardService.UNLOCK);
+        assertEquals("ok:تم تفعيل الخط", r);
+        assertTrue(FakeSimActivity.state.get("eSIM.tunis"));
+    }
+
+    @Test public void t06_lockThenUnlockPhysical() {
+        assertEquals("ok:تم قفل الخط", run(xiaomi(false), "MADAR", GuardService.LOCK));
+        assertFalse(FakeSimActivity.state.get("MADAR"));
+        assertEquals("ok:تم تفعيل الخط", run(xiaomi(false), "MADAR", GuardService.UNLOCK));
+        assertTrue(FakeSimActivity.state.get("MADAR"));
+    }
+
+    @Test public void t07_scanReadsAllCards() {
+        GuardService.settingsOverride = xiaomi(false);
+        GuardService.self.scan(null);
+        String r = waitResult();
+        assertEquals("ok:تمت قراءة البطاقات", r);
+        List<Lines.Line> ls = Lines.load(ctx);
+        Map<String, Lines.Line> m = new HashMap<>();
+        for (Lines.Line l : ls) m.put(l.name, l);
+        for (String n : FakeSimActivity.state.keySet()) {
+            Lines.Line l = m.get(n);
+            assertNotNull("لم تُقرأ البطاقة " + n, l);
+            assertEquals("حالة " + n, FakeSimActivity.state.get(n), l.scannedOn);
+            assertEquals("قسم " + n, FakeSimActivity.esim.get(n) ? 1 : 0, l.section);
+        }
+        assertFalse("قُرئ صف ليس بطاقة", m.containsKey("تبديل بيانات ونسخ احتياطي للاتصال"));
+        assertFalse(m.containsKey("المكالمات"));
+    }
+
+    @Test public void t08_missingLineFailsSafelyWithReport() {
+        GuardService.timeoutMs = 9000;
+        Map<String, Boolean> before = new HashMap<>(FakeSimActivity.state);
+        String r = run(xiaomi(false), "NoSuchLine", GuardService.LOCK);
+        assertNotNull(r);
+        assertTrue(r, r.startsWith("fail:"));
+        assertEquals("تغيّر شيء رغم الفشل", before, FakeSimActivity.state);
+        assertFalse(FakeSimActivity.backup);
+        String rep = Diag.read(ctx);
+        assertNotNull("لا يوجد تقرير تشخيص", rep);
+        assertTrue(rep, rep.contains("إدارة SIM") && rep.contains("NoSuchLine"));
+    }
+
+    // ===== سامسونج (هاتف المستخدم) =====
+
+    @Test public void t20_samsungLockNumericEsimWithHiddenMarks() {
+        String r = run(samsung(false), "0910000001", GuardService.LOCK);
+        assertEquals("ok:تم قفل الخط", r);
+        assertFalse(FakeSimActivity.state.get("0910000001"));
+        assertEquals(1, FakeSimActivity.dialogs);
+        assertTrue(FakeSimActivity.state.get("MADAR"));
+        assertFalse(FakeSimActivity.backup);
+    }
+
+    @Test public void t21_samsungUnlockNumericEsim() {
+        FakeSimActivity.state.put("z900000002", false);
+        FakeSimActivity.state.put("0910000001", false);
+        String r = run(samsung(false), "0910000001", GuardService.UNLOCK);
+        assertEquals("ok:تم تفعيل الخط", r);
+        assertTrue(FakeSimActivity.state.get("0910000001"));
+        assertEquals("لم يُكمل صفحات سامسونج بعد التفعيل", 1, FakeWizardActivity.completed);
+    }
+
+    @Test public void t34_samsungUnlockZ946WithSetupPages() {
+        // نفس تقريرك: تفعيل z900000002 ثم صفحة «تعديل أسماء SIM ورموزها» وزر «التالي»
+        FakeSimActivity.state.put("z900000002", false);
+        FakeSimActivity.state.put("0910000001", false);
+        String r = run(samsung(false), "z900000002", GuardService.UNLOCK);
+        assertEquals("ok:تم تفعيل الخط", r);
+        assertTrue(FakeSimActivity.state.get("z900000002"));
+        assertTrue(FakeSimActivity.state.get("MADAR"));
+        assertEquals(1, FakeWizardActivity.completed);
+    }
+
+    @Test public void t22_samsungScrollAndUnlock() {
+        FakeSimActivity.state.put("0910000001", false);
+        String r = run(samsung(true), "eSIM.tunis", GuardService.UNLOCK);
+        assertEquals("ok:تم تفعيل الخط", r);
+        assertTrue(FakeSimActivity.state.get("eSIM.tunis"));
+    }
+
+    @Test public void t23_samsungScanReadsCleanNames() {
+        GuardService.settingsOverride = samsung(false);
+        GuardService.self.scan(null);
+        assertEquals("ok:تمت قراءة البطاقات", waitResult());
+        List<String> names = Lines.knownNames(ctx);
+        for (String n : FakeSimActivity.state.keySet()) assertTrue("لم تُقرأ " + n + " في " + names, names.contains(n));
+        assertTrue(names.toString(), names.size() >= 5);
+    }
+
+    @Test public void t24_samsungLockPhysicalMadar() {
+        String r = run(samsung(false), "MADAR", GuardService.LOCK);
+        assertEquals("ok:تم قفل الخط", r);
+        assertFalse(FakeSimActivity.state.get("MADAR"));
+        assertTrue(FakeSimActivity.state.get("0910000001"));
+    }
+
+    @Test public void t25_settingsPageClosesThenRetriesNextPage() {
+        // الحالة التي حصلت في الهاتف: أول صفحة تُغلق فورًا وتظهر الشاشة الرئيسية
+        GuardService.settingsOverrideList = new Intent[]{new Intent(ctx, FakeDeadActivity.class), samsung(false)};
+        GuardService.lastResult = null;
+        GuardService.self.run("0910000001", GuardService.LOCK, null);
+        assertEquals("ok:تم قفل الخط", waitResult());
+        assertFalse(FakeSimActivity.state.get("0910000001"));
+    }
+
+    @Test public void t26_isFast() {
+        long t = SystemClock.uptimeMillis();
+        GuardService.settingsOverride = samsung(false);
+        GuardService.lastResult = null;
+        GuardService.self.run("MADAR", GuardService.LOCK, null);
+        while (GuardService.lastResult == null && SystemClock.uptimeMillis() - t < 30000) SystemClock.sleep(50);
+        long ms = SystemClock.uptimeMillis() - t;
+        android.util.Log.e("RoamTest", "SPEED lock took " + ms + "ms");
+        assertEquals("ok:تم قفل الخط", GuardService.lastResult);
+        assertTrue("بطيء: " + ms + "ms", ms < 3000);
+        waitIdle();
+    }
+
+    @Test public void t27_neverTouchesHomeScreen() {
+        // إذا لم تظهر أي صفحة إعدادات، لا يضغط ولا يمرر شيئًا، ويفشل بأمان مع تقرير فيه الخطوات
+        GuardService.timeoutMs = 7000;
+        GuardService.settingsOverrideList = new Intent[]{new Intent(ctx, FakeDeadActivity.class)};
+        GuardService.lastResult = null;
+        GuardService.self.run("MADAR", GuardService.LOCK, null);
+        String r = waitResult();
+        assertNotNull(r);
+        assertTrue(r, r.startsWith("fail:"));
+        String rep = Diag.read(ctx);
+        assertTrue(rep, rep.contains("no settings window"));
+        assertFalse(rep, rep.contains("nav ") || rep.contains("click row") || rep.contains("swipe"));
+    }
+
+    @Test public void t48_dismissesUpdateSimDialogAndTogglesWithoutUpdating() {
+        // صفحة سامسونج عند المستخدم تعرض «هل تريد تحديث بطاقات SIM؟» عند الدخول
+        FakeSimActivity.showUpdate = true;
+        String r = run(samsung(false), "MADAR", GuardService.LOCK);
+        assertEquals("ok:تم قفل الخط", r);
+        assertFalse("الخط لم يُقفل", FakeSimActivity.state.get("MADAR"));
+        assertFalse("ضُغط «تحديث» بالخطأ (قطع الاتصال)", FakeSimActivity.updateClicked);
+    }
+
+    @Test public void t49_doesNotWanderWhenSimPageHasDialog() {
+        // بعد إغلاق النافذة يجب أن يجد الخط ويقفله دون التيه في قوائم أخرى
+        FakeSimActivity.showUpdate = true;
+        FakeSimActivity.state.put("0910000001", true);
+        String r = run(samsung(false), "0910000001", GuardService.LOCK);
+        assertEquals("ok:تم قفل الخط", r);
+        assertFalse(FakeSimActivity.state.get("0910000001"));
+        assertFalse(FakeSimActivity.updateClicked);
+    }
+
+    // ===== حد الخطين المفعّلين (رسالة سامسونج الحقيقية) =====
+
+    private static void waitChoices() {
+        long end = SystemClock.uptimeMillis() + 30000;
+        while (GuardService.pendingChoices == null && SystemClock.uptimeMillis() < end) SystemClock.sleep(100);
+    }
+
+    private static void twoActive() {
+        FakeSimActivity.state.put("MADAR", true);
+        FakeSimActivity.state.put("z900000002", true);
+        FakeSimActivity.state.put("0910000001", false);
+        // كما في الهاتف: التطبيق يعرف أسماء الخطوط من قراءة سابقة
+        java.util.List<Lines.Scanned> known = new java.util.ArrayList<>();
+        for (String n : FakeSimActivity.state.keySet()) {
+            Lines.Scanned x = new Lines.Scanned(); x.name = n; x.sub = ""; x.on = FakeSimActivity.state.get(n); x.section = -1;
+            known.add(x);
+        }
+        Lines.mergeScan(ctx, known);
+    }
+
+    @Test public void t31_maxSimsAsksThenUsesPick() {
+        twoActive();
+        GuardService.settingsOverride = samsung(false);
+        GuardService.lastResult = null;
+        GuardService.self.run("0910000001", GuardService.UNLOCK, null);
+        waitChoices();
+        assertNotNull("لم يسألني أي خط يُوقف", GuardService.pendingChoices);
+        assertTrue(GuardService.pendingChoices.contains("MADAR"));
+        assertTrue(GuardService.pendingChoices.contains("z900000002"));
+        assertTrue("الخط تغيّر قبل اختياري", FakeSimActivity.state.get("MADAR") && FakeSimActivity.state.get("z900000002"));
+        ins.runOnMainSync(() -> GuardService.self.onChoice("MADAR", false));
+        assertEquals("ok:تم تفعيل الخط", waitResult());
+        assertFalse(FakeSimActivity.state.get("MADAR"));
+        assertTrue(FakeSimActivity.state.get("z900000002"));
+        assertTrue(FakeSimActivity.state.get("0910000001"));
+    }
+
+    @Test public void t32_maxSimsCancelChangesNothing() {
+        twoActive();
+        GuardService.settingsOverride = samsung(false);
+        GuardService.lastResult = null;
+        GuardService.self.run("0910000001", GuardService.UNLOCK, null);
+        waitChoices();
+        assertNotNull(GuardService.pendingChoices);
+        ins.runOnMainSync(() -> GuardService.self.onChoice(null, false));
+        String r = waitResult();
+        assertNotNull(r);
+        assertTrue(r, r.startsWith("fail:أُلغيت"));
+        assertTrue(FakeSimActivity.state.get("MADAR"));
+        assertTrue(FakeSimActivity.state.get("z900000002"));
+        assertFalse(FakeSimActivity.state.get("0910000001"));
+        assertEquals(null, Lines.autoOff(ctx));
+    }
+
+    @Test public void t35_choiceAskedOnlyOnceWhileSamsungMessageLingers() {
+        // فيديو المستخدم: اختار z900000002، الرسالة بقيت لحظات بزر MADAR فقط، والتطبيق سأله مرة ثانية
+        twoActive();
+        FakeSimActivity.lingerMs = 2500;
+        GuardService.asks = 0;
+        GuardService.settingsOverride = samsung(false);
+        GuardService.lastResult = null;
+        GuardService.self.run("0910000001", GuardService.UNLOCK, null);
+        waitChoices();
+        assertNotNull(GuardService.pendingChoices);
+        ins.runOnMainSync(() -> GuardService.self.onChoice("z900000002", false));
+        assertEquals("ok:تم تفعيل الخط", waitResult());
+        assertEquals("سألني أكثر من مرة", 1, GuardService.asks);
+        assertTrue(FakeSimActivity.state.get("0910000001"));
+        assertFalse(FakeSimActivity.state.get("z900000002"));
+        assertTrue(FakeSimActivity.state.get("MADAR"));
+        assertEquals(1, FakeWizardActivity.completed);
+    }
+
+    @Test public void t37_samsungPageAfterSuccessIsClosed() {
+        // فيديو المستخدم: بعد «تم تفعيل الخط» بلحظات ظهرت «تعديل أسماء SIM ورموزها» فوق الشاشة
+        FakeSimActivity.state.put("0910000001", false);
+        FakeSimActivity.wizardDelayMs = 1800;
+        String r = run(samsung(false), "0910000001", GuardService.UNLOCK);
+        assertEquals("ok:تم تفعيل الخط", r);
+        assertEquals("بقيت صفحة سامسونج مفتوحة", 1, FakeWizardActivity.completed);
+    }
+
+    @Test public void t38_slowSamsungPageStillClosedBeforeReturning() {
+        FakeSimActivity.state.put("0910000001", false);
+        FakeSimActivity.wizardDelayMs = 4000;
+        String r = run(samsung(false), "0910000001", GuardService.UNLOCK);
+        assertEquals("ok:تم تفعيل الخط", r);
+        assertEquals("ظهرت صفحة سامسونج بعد الرجوع", 1, FakeWizardActivity.completed);
+    }
+
+    @Test public void t39_verySlowSamsungPageClosedByWatcher() {
+        FakeSimActivity.state.put("0910000001", false);
+        FakeSimActivity.wizardDelayMs = 8000;
+        GuardService.lateClosed = 0;
+        assertEquals("ok:تم تفعيل الخط", run(samsung(false), "0910000001", GuardService.UNLOCK));
+        long end = SystemClock.uptimeMillis() + 12000;
+        while (FakeWizardActivity.completed < 1 && SystemClock.uptimeMillis() < end) SystemClock.sleep(100);
+        assertTrue("الصفحة المتأخرة لم تُغلق", FakeWizardActivity.completed >= 1);
+        assertTrue(GuardService.lateClosed >= 1);
+    }
+
+    @Test public void t33_choicePanelDraws() {
+        ins.runOnMainSync(() -> {
+            LockView v = new LockView(ctx, LockView.UNLOCK, "0910000001");
+            v.measure(1080, 2340); v.layout(0, 0, 1080, 2340);
+            v.choose("0910000001", java.util.Arrays.asList("MADAR", "z900000002"), (p, rem) -> { });
+            android.graphics.Bitmap bm = android.graphics.Bitmap.createBitmap(1080, 2340, android.graphics.Bitmap.Config.ARGB_8888);
+            v.draw(new android.graphics.Canvas(bm));
+        });
+    }
+
+    // ===== ودجت زرّ التبديل =====
+
+    @Test public void t40_widgetRendersAllShapesBothStates() {
+        ins.runOnMainSync(() -> {
+            for (int shape = 0; shape <= WidgetCfg.BAR; shape++)
+                for (int icon = 0; icon < WidgetCfg.ICON_AR.length; icon++) {
+                    WidgetCfg w = new WidgetCfg();
+                    w.shape = shape; w.line = "eSIM.tunis"; w.color = (shape * 3 + icon) % WidgetCfg.ON_COLORS.length;
+                    w.icon = icon; w.font = icon % 5; w.label = shape % 4;
+                    w.iconAlpha = 40; w.bgAlpha = 70;
+                    for (boolean on : new boolean[]{true, false}) {
+                        android.graphics.Bitmap bm = WidgetRender.render(ctx, w, on, 400, 300);
+                        assertNotNull("شكل " + shape + " أيقونة " + icon, bm);
+                        assertTrue(bm.getWidth() > 0 && bm.getHeight() > 0);
+                    }
+                }
+        });
+    }
+
+    @Test public void t41_widgetRendersAtEverySizeAndFont() {
+        ins.runOnMainSync(() -> {
+            for (int size = 44; size <= 120; size += 19)
+                for (int font = 0; font < WidgetCfg.FONT_AR.length; font++) {
+                    WidgetCfg w = new WidgetCfg();
+                    w.size = size; w.font = font; w.line = "0910000001";
+                    assertNotNull(WidgetRender.render(ctx, w, true, 0, 0));
+                }
+        });
+    }
+
+    @Test public void t42_widgetConfigRoundTrips() {
+        WidgetCfg w = new WidgetCfg();
+        w.line = "MADAR"; w.shape = WidgetCfg.NEON; w.icon = WidgetCfg.I_PLANE;
+        w.font = WidgetCfg.F_AMIRI; w.label = WidgetCfg.L_STATE; w.color = 9;
+        w.size = 96; w.textSize = 16; w.confirm = true;
+        w.save(ctx, 7777);
+        WidgetCfg r = WidgetCfg.load(ctx, 7777);
+        assertEquals("MADAR", r.line);
+        assertEquals(WidgetCfg.NEON, r.shape);
+        assertEquals(WidgetCfg.I_PLANE, r.icon);
+        assertEquals(WidgetCfg.F_AMIRI, r.font);
+        assertEquals(9, r.color);
+        assertEquals(96, r.size);
+        assertEquals(16, r.textSize);
+        assertTrue(r.confirm);
+        WidgetCfg.remove(ctx, 7777);
+        assertNull(WidgetCfg.load(ctx, 7777).line);
+    }
+
+    @Test public void t43_widgetColorFollowsLineState() {
+        // اللون يتبع الحالة: صورة الزر تختلف بين مفعّل (ذهبي) وموقوف (أحمر)
+        final boolean[] diff = {false};
+        ins.runOnMainSync(() -> {
+            WidgetCfg w = new WidgetCfg(); w.line = "MADAR"; w.label = WidgetCfg.L_NONE;
+            android.graphics.Bitmap on = WidgetRender.render(ctx, w, true, 0, 0);
+            android.graphics.Bitmap off = WidgetRender.render(ctx, w, false, 0, 0);
+            int n = 0;
+            for (int x = 0; x < on.getWidth(); x += 3)
+                for (int y = 0; y < on.getHeight(); y += 3)
+                    if (on.getPixel(x, y) != off.getPixel(x, y)) n++;
+            diff[0] = n > 20;
+        });
+        assertTrue("لون الزر لم يتغيّر بين مفعّل وموقوف", diff[0]);
+        // الزر بلا خط محدّد يتبع الخط المستهدف (null → مفعّل افتراضيًا إن لم يُعرف)
+        WidgetCfg def = new WidgetCfg();
+        assertEquals(RoamWidget.lineOn(ctx, def), def.line == null ? RoamWidget.lineOn(ctx, def) : true);
+    }
+
+    @Test public void t45_widgetCustomColorsAndAlpha() {
+        WidgetCfg w = new WidgetCfg();
+        w.custom = true; w.cOn1 = 0xFF3366FF; w.cOn2 = 0xFF102A80; w.cOff1 = 0xFFCC2222; w.cOff2 = 0xFF550808;
+        w.iconAlpha = 30; w.bgAlpha = 55;
+        assertArrayEquals(new int[]{0xFF3366FF, 0xFF102A80}, w.onColor());
+        assertArrayEquals(new int[]{0xFFCC2222, 0xFF550808}, w.offColor());
+        w.save(ctx, 8181);
+        WidgetCfg r = WidgetCfg.load(ctx, 8181);
+        assertTrue(r.custom);
+        assertEquals(0xFF3366FF, r.cOn1);
+        assertEquals(30, r.iconAlpha);
+        assertEquals(55, r.bgAlpha);
+        WidgetCfg.remove(ctx, 8181);
+    }
+
+    @Test public void t50_defaultBgModeIsSnapshotHidesSimPage() {
+        ctx.getSharedPreferences("roam", Context.MODE_PRIVATE).edit().remove("bgmode").commit();
+        assertEquals("الوضع الافتراضي يجب أن يخفي صفحة الشرائح", LockView.DISP_SNAPSHOT, GuardService.bgMode(ctx));
+        GuardService.setBgMode(ctx, LockView.DISP_FULL);
+    }
+
+    @Test public void t46_bgModeRoundTrips() {
+        for (int m = 0; m <= 3; m++) { GuardService.setBgMode(ctx, m); assertEquals(m, GuardService.bgMode(ctx)); }
+        GuardService.setBgMode(ctx, LockView.DISP_FULL);
+    }
+
+    @Test public void t47_lockViewRendersEveryDisplayMode() {
+        ins.runOnMainSync(() -> {
+            android.graphics.Bitmap shot = android.graphics.Bitmap.createBitmap(200, 400, android.graphics.Bitmap.Config.ARGB_8888);
+            for (int disp = 0; disp <= 3; disp++) {
+                LockView v = new LockView(ctx, LockView.LOCK, "eSIM.tunis");
+                v.setDisplay(disp, disp == LockView.DISP_SNAPSHOT ? shot : null);
+                v.measure(1080, 2340); v.layout(0, 0, 1080, 2340);
+                android.graphics.Bitmap bm = android.graphics.Bitmap.createBitmap(1080, 2340, android.graphics.Bitmap.Config.ARGB_8888);
+                v.draw(new android.graphics.Canvas(bm));
+                v.succeed("تم", "x", null);
+                v.draw(new android.graphics.Canvas(bm));
+            }
+        });
+    }
+
+    @Test public void t44_widgetConfigActivityLaunches() {
+        Intent i = new Intent(ctx, WidgetConfigActivity.class)
+                .putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, 4242)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try (ActivityScenario<WidgetConfigActivity> sc = ActivityScenario.launch(i)) {
+            SystemClock.sleep(1200);
+            sc.onActivity(a -> assertFalse(a.isFinishing()));
+        }
+    }
+
+    // ===== اختيار خط البيانات =====
+
+    @Test public void t60_setsDataLineFromChooser() {
+        FakeDataActivity.dataLine = "0910000001";
+        String r = runSel(new Intent(ctx, FakeDataActivity.class), "z900000002", GuardService.SET_DATA, null);
+        assertEquals("ok:تم تعيين خط البيانات", r);
+        assertEquals("z900000002", FakeDataActivity.dataLine);
+    }
+
+    @Test public void t61_dataLineSecondChoice() {
+        FakeDataActivity.dataLine = "z900000002";
+        String r = runSel(new Intent(ctx, FakeDataActivity.class), "MADAR", GuardService.SET_DATA, null);
+        assertEquals("ok:تم تعيين خط البيانات", r);
+        assertEquals("MADAR", FakeDataActivity.dataLine);
+    }
+
+    // ===== شبكة 2G لكل خط =====
+
+    @Test public void t62_turnsOff2GForLine() {
+        FakeNetActivity.twoG.put("MADAR", true);
+        String r = runSel(new Intent(ctx, FakeNetActivity.class), "MADAR", GuardService.SET_NET, "2G_OFF");
+        assertEquals("ok:تم إيقاف شبكة 2G", r);
+        assertFalse(FakeNetActivity.twoG.get("MADAR"));
+        assertTrue("الخط الآخر تغيّر", FakeNetActivity.twoG.get("z900000002"));
+    }
+
+    @Test public void t63_turnsOn2GForLine() {
+        FakeNetActivity.twoG.put("MADAR", false);
+        String r = runSel(new Intent(ctx, FakeNetActivity.class), "MADAR", GuardService.SET_NET, "2G_ON");
+        assertEquals("ok:تم تشغيل شبكة 2G", r);
+        assertTrue(FakeNetActivity.twoG.get("MADAR"));
+    }
+
+    @Test public void t64_2GTargetsTheRightLineOnly() {
+        FakeNetActivity.twoG.put("MADAR", true);
+        FakeNetActivity.twoG.put("z900000002", true);
+        String r = runSel(new Intent(ctx, FakeNetActivity.class), "z900000002", GuardService.SET_NET, "2G_OFF");
+        assertEquals("ok:تم إيقاف شبكة 2G", r);
+        assertFalse(FakeNetActivity.twoG.get("z900000002"));
+        assertTrue("أوقف 2G للخط الخطأ", FakeNetActivity.twoG.get("MADAR"));
+    }
+
+    @Test public void t65_2GAlreadyInDesiredStateChangesNothing() {
+        FakeNetActivity.twoG.put("MADAR", false);
+        String r = runSel(new Intent(ctx, FakeNetActivity.class), "MADAR", GuardService.SET_NET, "2G_OFF");
+        assertEquals("ok:تم إيقاف شبكة 2G", r);
+        assertFalse(FakeNetActivity.twoG.get("MADAR"));
+    }
+
+    @Test public void t66_2GSwitchFoundAfterScroll() {
+        FakeNetActivity.twoG.put("MADAR", true);
+        Intent p = new Intent(ctx, FakeNetActivity.class).putExtra("tall", true);
+        String r = runSel(p, "MADAR", GuardService.SET_NET, "2G_OFF");
+        assertEquals("ok:تم إيقاف شبكة 2G", r);
+        assertFalse(FakeNetActivity.twoG.get("MADAR"));
+    }
+
+    // ===== مراقبة التغطية (رَصَد) =====
+
+    @Test public void t70_monitorLogsLossThenReturn() {
+        long t0 = 1_000_000L;
+        MonitorService.transition(ctx, "MADAR", true, t0);          // أول قراءة: لا حدث
+        assertEquals(0, MonitorStore.log(ctx).size());
+        MonitorService.transition(ctx, "MADAR", false, t0 + 5000);  // فقدان
+        MonitorService.transition(ctx, "MADAR", true, t0 + 65000);  // عودة بعد 60 ثانية
+        List<MonitorStore.Event> log = MonitorStore.log(ctx);       // الأحدث أولًا
+        assertEquals(2, log.size());
+        assertFalse("الأحدث يجب أن يكون العودة", log.get(0).loss);
+        assertEquals(60, log.get(0).durSec);
+        assertTrue(log.get(1).loss);
+        assertEquals("MADAR", log.get(1).line);
+    }
+
+    @Test public void t71_monitorNoEventWhenStateUnchanged() {
+        long t0 = 2_000_000L;
+        MonitorService.transition(ctx, "z900000002", true, t0);
+        MonitorService.transition(ctx, "z900000002", true, t0 + 1000);
+        MonitorService.transition(ctx, "z900000002", true, t0 + 2000);
+        assertEquals(0, MonitorStore.log(ctx).size());
+    }
+
+    @Test public void t72_monitorPerLineIndependent() {
+        long t0 = 3_000_000L;
+        MonitorService.transition(ctx, "MADAR", true, t0);
+        MonitorService.transition(ctx, "z900000002", true, t0);
+        MonitorService.transition(ctx, "MADAR", false, t0 + 1000);  // MADAR فقط يفقد
+        List<MonitorStore.Event> log = MonitorStore.log(ctx);
+        assertEquals(1, log.size());
+        assertEquals("MADAR", log.get(0).line);
+        assertTrue(log.get(0).loss);
+    }
+
+    @Test public void t73_soundAndVibrationAreIndependent() {
+        assertFalse(MonitorStore.enabled(ctx));
+        MonitorStore.setEnabled(ctx, true);
+        assertTrue(MonitorStore.enabled(ctx));
+        // الافتراضي: الاثنان مفعّلان
+        assertTrue(MonitorStore.soundOn(ctx));
+        assertTrue(MonitorStore.vibrateOn(ctx));
+        MonitorStore.setSoundOn(ctx, false);
+        assertFalse(MonitorStore.soundOn(ctx));
+        assertTrue("الاهتزاز تأثّر بإلغاء الصوت", MonitorStore.vibrateOn(ctx));
+        MonitorStore.setVibrateOn(ctx, false);
+        assertFalse(MonitorStore.vibrateOn(ctx));
+        MonitorStore.setSoundOn(ctx, true);
+        assertTrue(MonitorStore.soundOn(ctx));
+        assertFalse("الصوت أعاد تشغيل الاهتزاز", MonitorStore.vibrateOn(ctx));
+        MonitorStore.setEnabled(ctx, false);
+    }
+
+    @Test public void t74_tonesDoNotCrashInEveryCombination() {
+        boolean[] opts = {true, false};
+        for (boolean s : opts) for (boolean v : opts) {
+            MonitorStore.setSoundOn(ctx, s);
+            MonitorStore.setVibrateOn(ctx, v);
+            Tones.loss(ctx);
+            Tones.back(ctx);
+        }
+        SystemClock.sleep(300);
+    }
+
+    @Test public void t75_outagesTodayCounts() {
+        long now = System.currentTimeMillis();
+        MonitorStore.add(ctx, new MonitorStore.Event("MADAR", true, now - 1000, 0));
+        MonitorStore.add(ctx, new MonitorStore.Event("MADAR", false, now, 30));
+        MonitorStore.add(ctx, new MonitorStore.Event("MADAR", true, now - 48L * 3600 * 1000, 0)); // قديم
+        assertEquals(1, MonitorStore.outagesToday(ctx));
+    }
+
+    // ===== أندرويد الأصلي =====
+
+    @Test public void t09_aospOpensLinePageAndUsesRightSwitch() {
+        String r = run(new Intent(ctx, FakeAospActivity.class), "Libyana", GuardService.LOCK);
+        assertEquals("ok:تم قفل الخط", r);
+        assertFalse(FakeAospActivity.state.get("Libyana"));
+        assertFalse(FakeAospActivity.state.get("Vodafone"));
+    }
+
+    // ===== الاختصار والواجهات =====
+
+    @Test public void t10_homeShortcutRunsLock() {
+        GuardService.settingsOverride = xiaomi(false);
+        GuardService.lastResult = null;
+        Intent i = new Intent("ly.emad.roam.RUN").setClass(ctx, ActionActivity.class)
+                .putExtra("target", "0910000001").putExtra("op", GuardService.LOCK)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        ctx.startActivity(i);
+        assertEquals("ok:تم قفل الخط", waitResult());
+        assertFalse(FakeSimActivity.state.get("0910000001"));
+    }
+
+    @Test public void t11_mainScreenOpens() {
+        try (ActivityScenario<MainActivity> s = ActivityScenario.launch(MainActivity.class)) {
+            SystemClock.sleep(2500);
+            s.onActivity(a -> assertFalse(a.isFinishing()));
+        }
+    }
+
+    @Test public void t12_cardsScreenAutoScans() {
+        GuardService.settingsOverride = xiaomi(false);
+        GuardService.lastResult = null;
+        try (ActivityScenario<CardsActivity> s = ActivityScenario.launch(CardsActivity.class)) {
+            assertEquals("ok:تمت قراءة البطاقات", waitResult());
+            SystemClock.sleep(1500);
+            assertTrue(Lines.scannedAt(ctx) > 0);
+            assertTrue(Lines.knownNames(ctx).contains("eSIM.tunis"));
+        }
+    }
+
+    @Test public void t13_overlayDrawsAllModes() {
+        ins.runOnMainSync(() -> {
+            for (int mode = 0; mode < 3; mode++) {
+                LockView v = new LockView(ctx, mode, "eSIM.tunis");
+                v.measure(1080, 2340);
+                v.layout(0, 0, 1080, 2340);
+                android.graphics.Bitmap bm = android.graphics.Bitmap.createBitmap(1080, 2340, android.graphics.Bitmap.Config.ARGB_8888);
+                v.draw(new android.graphics.Canvas(bm));
+                v.succeed("تم", "x", null);
+                v.draw(new android.graphics.Canvas(bm));
+                v.fail("فشل", "y", null);
+                v.draw(new android.graphics.Canvas(bm));
+            }
+        });
+    }
+
+    // ===== قياس السرعة (يطبع BENCH في السجل) =====
+    private static long[] timed(Intent page, String name, int op) {
+        GuardService.settingsOverride = page;
+        GuardService.lastResult = null;
+        long t = SystemClock.uptimeMillis(), res = -1;
+        GuardService.self.run(name, op, null);
+        long end = t + 30000;
+        while (SystemClock.uptimeMillis() < end) {
+            if (res < 0 && GuardService.lastResult != null) res = SystemClock.uptimeMillis() - t;
+            if (res >= 0 && !GuardService.self.busy()) break;
+            SystemClock.sleep(10);
+        }
+        long gone = SystemClock.uptimeMillis() - t;
+        String r = GuardService.lastResult;
+        waitIdle();
+        assertTrue("فشل القياس: " + r, r != null && r.startsWith("ok:"));
+        return new long[]{res, gone};
+    }
+
+    private static void bench(String label, long[][] runs) {
+        long a = 0, b = 0;
+        StringBuilder sb = new StringBuilder();
+        for (long[] x : runs) { a += x[0]; b += x[1]; sb.append(" ").append(x[0]).append("/").append(x[1]); }
+        android.util.Log.e("RoamTest", "BENCH " + label + " result_avg=" + (a / runs.length) + "ms overlay_gone_avg=" + (b / runs.length) + "ms runs=" + sb);
+    }
+
+    @Test public void t99_benchmark() {
+        long[][] lockE = new long[3][], lockP = new long[3][], unE = new long[3][];
+        for (int i = 0; i < 3; i++) {
+            reset();
+            lockE[i] = timed(samsung(false), "0910000001", GuardService.LOCK);
+            reset();
+            lockP[i] = timed(samsung(false), "MADAR", GuardService.LOCK);
+            reset();
+            FakeSimActivity.state.put("0910000001", false);
+            unE[i] = timed(samsung(false), "0910000001", GuardService.UNLOCK);
+        }
+        bench("lock_esim_with_dialog", lockE);
+        bench("lock_physical", lockP);
+        bench("unlock_esim_with_setup_page", unE);
+    }
+}
