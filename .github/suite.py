@@ -570,6 +570,8 @@ def s_typing():
         t = ui.field_text() or ""
         check("مرحبا" in t, "picking a suggestion writes it", repr(t))
 
+    s_libyan_and_picks()
+
     # delete
     before = ui.field_text() or ""
     kb.press("حذف")
@@ -679,6 +681,38 @@ def s_typing():
     check(kb.state().lang == "ar", "language key returns to Arabic")
     no_crash("English typing")
     return True
+
+
+def s_libyan_and_picks():
+    """2.3: Libyan words in the bar (ه ل → هلبا), and a word picked after two letters comes first the next time (مص)."""
+    clear_field()
+    kb.type_keys(["ه", "ل"])
+    st = kb.wait_state(lambda t: t.sug("هلبا"), 5)
+    check(st, "Libyan word offered: هل → هلبا", repr(kb.state()))
+    clear_field()
+    kb.type_keys(["م", "ص"])
+    st = kb.wait_state(lambda t: len([w for w, _, _ in t.sugs if w.startswith("مص") and w != "مص"]) >= 2, 5)
+    if not check(st, "suggestions for «مص»", repr(kb.state())):
+        return
+    cands = [w for w, _, _ in st.sugs if w.startswith("مص") and w != "مص" and len(w) > 2]
+    target = cands[1] if len(cands) > 1 else cands[0]   # not the one that is first now
+    kb.pick_sug(target)
+    t = ui.field_text() or ""
+    check(target in t, "picked «%s» after «مص»" % target, repr(t))
+    clear_field()
+    time.sleep(0.4)
+    kb.type_keys(["م", "ص"])
+    st = kb.wait_state(lambda t: [w for w, _, _ in t.sugs if w != "مص" and w.startswith("مص")][:1] == [target], 5)
+    shot("picks-first")
+    check(st, "the same two letters show «%s» first next time" % target, repr(kb.state()))
+    # long-press it in the bar: forgotten
+    s2 = kb.state()
+    hit = s2.sug(target) if s2 else None
+    if hit:
+        kb.hold(hit[1], hit[2], 900)
+        time.sleep(0.6)
+        no_crash("long-press a suggestion forgets it")
+    clear_field()
 
 
 # ====================================================================== 5. tools

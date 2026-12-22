@@ -843,7 +843,7 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
         String fin = typed;
         if (bySpace && autoTarget != null && !autoTarget.equals(typed)) {
             fin = autoTarget;
-            lastAutocorrect = new String[]{typed, fin};
+            lastAutocorrect = new String[]{typed, fin, "ac"}; // smart hook: "ac" = an auto-correction (not a shortcut), counted when undone
             fb.key(Feedback.AUTOCORRECT);
         }
         boolean expanded = false;
@@ -1004,6 +1004,11 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
             if (b != null && b.toString().equals(lastAutocorrect[1] + " ")) {
                 ic.deleteSurroundingText(b.length(), 0);
                 ic.commitText(lastAutocorrect[0], 1);
+                // smart hook: the second undo of the same word puts it in «كلمات ما يلمسهاش»
+                if (lastAutocorrect.length > 2 && !incognito()) {
+                    String back = lastAutocorrect[0];
+                    try { if (Store.restored(ims, back)) toast("«" + back + "» زدتها لكلمات ما يلمسهاش، ما عاد نصلّحها"); } catch (Throwable ignored) { }
+                }
                 lastAutocorrect = null;
                 lastEditT = SystemClock.uptimeMillis();
                 updateBar();
@@ -1454,9 +1459,9 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
         }
         // auto-correct target
         if (pAutocorrect && dict != null && !incognito()) {
-            boolean known = dict.contains(word);
+            boolean known = dict.contains(word) || dict.keepAsTyped(word); // smart hook: Libyan / learned / protected words stay as typed
             if (!known) {
-                String c = "en".equals(lang) ? dict.correction(word) : null;
+                String c = "en".equals(lang) ? dict.correction(word) : "ar".equals(lang) ? dict.correctionAr(word) : null; // smart hook: Arabic typos
                 if (c == null && "ar".equals(lang) && pHamza && !words.isEmpty() && Dict.loose(words.get(0)).equals(Dict.loose(word))) c = words.get(0);
                 if (c != null) {
                     c = allUpper ? c.toUpperCase(Locale.ROOT) : upper ? cap(c) : c;
@@ -1600,7 +1605,10 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
             String typed = composing.toString();
             composing.setLength(0);
             if (emoji) { ic.commitText(deco(typed) + " " + w, 1); learn(typed); prevWord = typed; recordEmoji(w); }
-            else { ic.commitText(deco(w), 1); learn(w); prevWord = w; }
+            else {
+                ic.commitText(deco(w), 1); learn(w); prevWord = w;
+                if (pLearn && !incognito()) try { Store.picked(ims, lang, typed, w); } catch (Throwable ignored) { } // smart hook: first letters → this word
+            }
         } else {
             if (pendingSpace) ic.commitText(" ", 1);
             ic.commitText(emoji ? w : deco(w), 1);
@@ -1621,6 +1629,11 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
         if (s.typed || (composing.length() > 0 && s.word.equals(composing.toString()))) {
             Store.get(ims).addWord(ims, s.word);
             toast("أضيفت «" + s.word + "» إلى القاموس");
+        } else if (!s.emoji && !s.phrase && !s.aiFix && s.tool == null && s.label == null) { // smart hook: long-press forgets a learned word
+            boolean gone = false;
+            try { gone = Store.forgetSuggestion(ims, lang, s.word); } catch (Throwable ignored) { }
+            toast(gone ? "مسحت «" + s.word + "» من الكلمات المتعلّمة" : "«" + s.word + "» من القاموس الأساسي، ما تنمسحش");
+            updateBar();
         }
     }
 

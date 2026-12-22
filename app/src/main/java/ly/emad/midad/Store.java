@@ -38,6 +38,12 @@ public final class Store extends SQLiteOpenHelper {
 
     @Override public void onUpgrade(SQLiteDatabase d, int o, int n) { }
 
+    /** Picks from the suggestion bar per first letters (2.3); made here too so an older database or a restored backup gets it. */
+    @Override public void onOpen(SQLiteDatabase d) {
+        super.onOpen(d);
+        if (!d.isReadOnly()) d.execSQL("CREATE TABLE IF NOT EXISTS picks(lang TEXT, prefix TEXT, word TEXT, count INTEGER, PRIMARY KEY(lang, prefix, word))");
+    }
+
     // ---------------- القاموس ----------------
     /** Dictionary for a typing language, or null when there is none (only ar and en are bundled). */
     public static Dict dictFor(Context c, String lang) {
@@ -72,8 +78,170 @@ public final class Store extends SQLiteOpenHelper {
             Integer cur = d.user.get(n);
             if (cur == null || cur < 3) d.user.put(n, 3);
         }
+        // Libyan dialect words (east / west, prefs libyan_east and libyan_west, both on by default)
+        if (arabic) {
+            try { d.loadDialect(new InputStreamReader(c.getAssets().open("dict_ly.txt"), StandardCharsets.UTF_8)); } catch (Exception ignored) { }
+            d.setDialects(dialectMask(c));
+        }
+        try (Cursor cur = db.query("picks", new String[]{"prefix", "word", "count"}, "lang=?", new String[]{lang}, null, null, null)) {
+            while (cur.moveToNext()) d.picks.computeIfAbsent(cur.getString(0), k -> new java.util.concurrent.ConcurrentHashMap<>()).put(cur.getString(1), cur.getInt(2));
+        } catch (Exception ignored) { }
+        d.setKeep(keepWords(c));
+        d.pickFirst = settings(c).getBoolean(PREFIX_LEARN, true);
+        watch(c);
         if (arabic) ar = d; else en = d;
         return d;
+    }
+
+    // ---------------- Libyan words, protected words, picks (smart typing, 2.3) ----------------
+    /** Prefs (file "settings"): Libyan dictionary regions, picks first, the words auto-correct leaves alone, restore counts. */
+    public static final String LY_EAST = "libyan_east", LY_WEST = "libyan_west", PREFIX_LEARN = "prefix_learn", KEEP_WORDS = "ac_keep_words",
+            RESTORES = "ac_restores";
+
+    static SharedPreferences settings(Context c) { return c.getApplicationContext().getSharedPreferences("settings", Context.MODE_PRIVATE); }
+
+    static int dialectMask(Context c) {
+        SharedPreferences p = settings(c);
+        return (p.getBoolean(LY_EAST, true) ? Dict.EAST : 0) | (p.getBoolean(LY_WEST, true) ? Dict.WEST : 0);
+    }
+
+    private static SharedPreferences.OnSharedPreferenceChangeListener watcher; // held here: prefs keep listeners weakly
+
+    /** Settings changed in the app reach the loaded dictionaries at once (rebuilt off the main thread). */
+    private static synchronized void watch(Context c) {
+        if (watcher != null) return;
+        final Context app = c.getApplicationContext();
+        watcher = (sp, key) -> {
+            if (key == null) return;
+            if (LY_EAST.equals(key) || LY_WEST.equals(key)) {
+                final Dict d = ar;
+                if (d != null) new Thread(() -> d.setDialects(dialectMask(app)), "midad-dialect").start();
+            } else if (KEEP_WORDS.equals(key)) {
+                List<String> k = keepWords(app);
+                Dict a = ar, e = en;
+                if (a != null) a.setKeep(k);
+                if (e != null) e.setKeep(k);
+            } else if (PREFIX_LEARN.equals(key)) {
+                boolean on = sp.getBoolean(PREFIX_LEARN, true);
+                Dict a = ar, e = en;
+                if (a != null) a.pickFirst = on;
+                if (e != null) e.pickFirst = on;
+            }
+        };
+        settings(app).registerOnSharedPreferenceChangeListener(watcher);
+    }
+
+    /** «كلمات ما يلمسهاش»: words auto-correct never changes (pref ac_keep_words, a word a line). */
+    public static List<String> keepWords(Context c) {
+        List<String> l = new ArrayList<>();
+        String s;
+        try { s = settings(c).getString(KEEP_WORDS, ""); } catch (ClassCastException e) { s = ""; }
+        if (s != null) for (String w : s.split("\n")) { w = w.trim(); if (!w.isEmpty() && !l.contains(w)) l.add(w); }
+        return l;
+    }
+
+    public static void saveKeepWords(Context c, List<String> words) {
+        StringBuilder b = new StringBuilder();
+        for (String w : words) { w = w.trim(); if (!w.isEmpty()) { if (b.length() > 0) b.append('\n'); b.append(w); } }
+        settings(c).edit().putString(KEEP_WORDS, b.toString()).apply();
+        Dict a, e;
+        synchronized (Store.class) { a = ar; e = en; }
+        if (a != null) a.setKeep(words);
+        if (e != null) e.setKeep(words);
+    }
+
+    /** Adds a word to «كلمات ما يلمسهاش»; false when it was there already. */
+    public static boolean addKeepWord(Context c, String word) {
+        if (word == null || word.trim().isEmpty()) return false;
+        List<String> l = keepWords(c);
+        for (String w : l) if (Dict.norm(w).equals(Dict.norm(word.trim()))) return false;
+        l.add(word.trim());
+        saveKeepWords(c, l);
+        return true;
+    }
+
+    public static void removeKeepWord(Context c, String word) {
+        List<String> l = keepWords(c);
+        List<String> out = new ArrayList<>();
+        for (String w : l) if (!Dict.norm(w).equals(Dict.norm(word))) out.add(w);
+        saveKeepWords(c, out);
+    }
+
+    /**
+     * He pressed delete right after auto-correct changed «typed» and got it back. The second time for the same word it goes into
+     * «كلمات ما يلمسهاش» and true is returned (the keyboard tells him).
+     */
+    public static boolean restored(Context c, String typed) {
+        String w = Dict.norm(typed == null ? "" : typed.trim());
+        if (w.length() < 2) return false;
+        SharedPreferences p = settings(c);
+        String s;
+        try { s = p.getString(RESTORES, ""); } catch (ClassCastException e) { s = ""; }
+        Map<String, Integer> m = new LinkedHashMap<>();
+        if (s != null) for (String line : s.split("\n")) {
+            int t = line.indexOf('\t');
+            if (t <= 0) continue;
+            try { m.put(line.substring(0, t), Integer.parseInt(line.substring(t + 1))); } catch (NumberFormatException ignored) { }
+        }
+        int n = m.getOrDefault(w, 0) + 1;
+        m.remove(w);
+        boolean added = false;
+        if (n >= 2) added = addKeepWord(c, typed.trim());
+        else m.put(w, n);
+        while (m.size() > 200) m.remove(m.keySet().iterator().next()); // oldest first
+        StringBuilder b = new StringBuilder();
+        for (Map.Entry<String, Integer> e : m.entrySet()) b.append(e.getKey()).append('\t').append(e.getValue()).append('\n');
+        p.edit().putString(RESTORES, b.toString()).apply();
+        return added;
+    }
+
+    /** He tapped word in the suggestion bar while typed was written: next time the same first two letters show it first. */
+    public static void picked(Context c, String lang, String typed, String word) {
+        if (word == null || lang == null || (!"ar".equals(lang) && !"en".equals(lang))) return;
+        Dict d = "ar".equals(lang) ? ar : en;
+        if (d == null) return;
+        String w = Dict.norm(word);
+        if (w.length() < 3 || w.matches(".*\\d.*")) return;
+        d.pick(typed, word);
+        SQLiteDatabase db = get(c).getWritableDatabase();
+        for (String k : Dict.pickKeys(typed, word))
+            db.execSQL("INSERT INTO picks(lang,prefix,word,count) VALUES(?,?,?,1) ON CONFLICT(lang,prefix,word) DO UPDATE SET count=count+1", new Object[]{lang, k, w});
+    }
+
+    /**
+     * Long-press on a suggestion: forgets the picks of the word and, when the keyboard learned it from his typing, the word itself
+     * (words in «القاموس الشخصي» stay). Returns true when something was forgotten.
+     */
+    public static boolean forgetSuggestion(Context c, String lang, String word) {
+        if (word == null) return false;
+        String w = Dict.norm(word);
+        Dict d = "ar".equals(lang) ? ar : "en".equals(lang) ? en : null;
+        boolean any = d != null && d.unpick(w);
+        SQLiteDatabase db = get(c).getWritableDatabase();
+        any |= db.delete("picks", "word=?", new String[]{w}) > 0;
+        boolean mine = false;
+        for (String m : myWords(c)) if (Dict.norm(m).equals(w)) mine = true;
+        if (!mine) {
+            boolean learned = d != null && d.user.containsKey(w);
+            try (Cursor cur = db.rawQuery("SELECT 1 FROM words WHERE word=?", new String[]{w})) { learned |= cur.moveToFirst(); }
+            if (learned) { get(c).forget(w); any = true; }
+        }
+        return any;
+    }
+
+    /** Clears every pick (the settings page button). */
+    public static void clearPicks(Context c) {
+        get(c).getWritableDatabase().delete("picks", null, null);
+        Dict a, e;
+        synchronized (Store.class) { a = ar; e = en; }
+        if (a != null) a.picks.clear();
+        if (e != null) e.picks.clear();
+    }
+
+    public static int pickCount(Context c) {
+        try (Cursor cur = get(c).getReadableDatabase().rawQuery("SELECT COUNT(DISTINCT word) FROM picks", null)) {
+            return cur.moveToFirst() ? cur.getInt(0) : 0;
+        } catch (Exception e) { return 0; }
     }
 
     static List<String> myWords(Context c) {
@@ -143,13 +311,16 @@ public final class Store extends SQLiteOpenHelper {
     public void forget(String word) {
         getWritableDatabase().delete("words", "word=?", new String[]{word});
         getWritableDatabase().delete("bigrams", "word=? OR prev=?", new String[]{word, word});
-        if (ar != null) ar.user.remove(word);
+        getWritableDatabase().delete("picks", "word=?", new String[]{word});
+        if (ar != null) { ar.user.remove(word); ar.unpick(word); }
+        if (en != null) en.unpick(word);
         if (en != null) en.user.remove(word);
     }
 
     public void clearUserWords() {
         getWritableDatabase().delete("words", null, null);
         getWritableDatabase().delete("bigrams", null, null);
+        getWritableDatabase().delete("picks", null, null);
         synchronized (Store.class) { ar = null; en = null; }
     }
 

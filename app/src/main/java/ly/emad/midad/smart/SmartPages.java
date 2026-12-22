@@ -47,6 +47,7 @@ public final class SmartPages {
         Pages.register("voice", "الكتابة بالصوت", SmartPages::voice);
         Pages.register("passwords", "Keyboard Pass", SmartPages::passwords);
         Pages.register("my_stickers", "ملصقاتي", SmartPages::myStickers);
+        LibyanPages.register(); // «كلمات ما يلمسهاش» (2.3)
     }
 
     // ================================================================ translate
