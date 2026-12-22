@@ -55,7 +55,6 @@ import ly.emad.midad.core.Host;
 import ly.emad.midad.core.Prefs;
 import ly.emad.midad.smart.AiCheck;
 import ly.emad.midad.smart.ReadAloud;
-import ly.emad.midad.smart.Smart;
 import ly.emad.midad.smart.SmartBus;
 import ly.emad.midad.smart.Translator;
 import ly.emad.midad.smart.TypeSink;
@@ -749,7 +748,10 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
         if (lastGlide != null) { lastGlide = null; glideAlts = null; }
         InputConnection ic = ic();
         if (ic == null) return;
-        if (text.codePointAt(0) >= 0x2190 && !wordChar(text)) { try { Tools.onClip(this, text); } catch (Throwable ignored) { } }
+        if (text.codePointAt(0) >= 0x2190 && !wordChar(text) && !incognito()) { // an emoji typed from a key: remembered in recents
+            final String em = text;
+            bg.execute(() -> { try { Tools.onClip(this, em); } catch (Throwable ignored) { } });
+        }
         boolean letterPage = page == Key.P_LETTERS || page == Key.P_TASHKEEL;
         lastAutocorrect = null;
         deleted.setLength(0);
