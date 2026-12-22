@@ -271,7 +271,10 @@ public final class Themes {
     }
 
     /** Applies the user's look prefs (shape, glass, image, fonts, press light) onto t. Used by the keyboard and by every preview. */
-    public static void decorate(Context c, KTheme t) {
+    public static void decorate(Context c, KTheme t) { decorate(c, t, true); }
+
+    /** userImage = false for previews that must show the theme without the user's own picture. */
+    public static void decorate(Context c, KTheme t, boolean userImage) {
         SharedPreferences p = Prefs.get(c);
         t.keyBorders = gb(p, "key_borders", true);
         t.roundCustom = gb(p, "key_round_custom", true);
@@ -313,7 +316,7 @@ public final class Themes {
             if (t.bgImage.startsWith("gen:")) t.bgBitmap = Scenes.gen(t.bgImage);
             else if (t.bgImage.startsWith("file:")) t.bgBitmap = Img.load(t.bgImage.substring(5), 1280);
             if (t.bgBitmap != null && t.bgBlur > 0) t.bgBitmap = blurCached(t.bgBitmap, t.bgBlur);
-        } else if (t.bgScene == 0 && gb(p, "bg_image", false)) {
+        } else if (userImage && t.bgScene == 0 && gb(p, "bg_image", false)) {
             Bitmap b = Img.load(userBgFile(c).getPath(), 1280);
             if (b != null) {
                 t.bgBitmap = b;

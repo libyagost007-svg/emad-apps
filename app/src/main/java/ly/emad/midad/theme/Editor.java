@@ -109,8 +109,7 @@ final class Editor {
     private void refresh() {
         KTheme t = draft.copy();
         if (editNight && draft.nightColors != null) t.apply(draft.nightColors.colorsJson());
-        Themes.decorate(a, t);
-        if (t.userImage) { t.userImage = false; t.bgBitmap = null; t.bgBlurred = null; Themes.decorate(a, t); }
+        Themes.decorate(a, t, false);
         if (draft.radiusPct >= 0) t.roundCustom = false;
         t.seeThrough = false;
         live.selectedGroup = tab == 0 ? group : -1;

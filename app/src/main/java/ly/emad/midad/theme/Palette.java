@@ -31,7 +31,18 @@ public final class Palette {
     }
 
     /** Wallpaper palette on Android 12+, else generated from #6750A4. */
-    public static Palette system(Context c) {
+    private static Palette sysCache;
+    private static long sysAt;
+
+    public static synchronized Palette system(Context c) {
+        long now = android.os.SystemClock.uptimeMillis();
+        if (sysCache != null && now - sysAt < 3000) return sysCache;
+        sysCache = systemNow(c);
+        sysAt = now;
+        return sysCache;
+    }
+
+    private static Palette systemNow(Context c) {
         if (Build.VERSION.SDK_INT < 31) return fromSeed(0xFF6750A4);
         try {
             Resources r = c.getResources();

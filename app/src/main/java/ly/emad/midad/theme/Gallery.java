@@ -53,6 +53,7 @@ final class Gallery extends FrameLayout {
     private String chip = "الكل", query = "";
     private boolean searching, pinnedShown;
     private List<KTheme> builtins;
+    static View header;
 
     Gallery(Activity a) {
         super(a);
@@ -68,6 +69,10 @@ final class Gallery extends FrameLayout {
         scroll.addView(content);
         addView(scroll, new LayoutParams(-1, -1));
 
+        if (header != null) {
+            if (header.getParent() instanceof ViewGroup) ((ViewGroup) header.getParent()).removeView(header);
+            content.addView(header, new LinearLayout.LayoutParams(-1, -2));
+        }
         // search field (46 dp pill)
         searchBox = new FrameLayout(a);
         searchBox.setBackground(ui.roundStroke(Col.alpha(ui.ink, 0.08f), 100, Col.alpha(ui.ink, 0.10f), 1));
@@ -158,6 +163,27 @@ final class Gallery extends FrameLayout {
     @Override protected void onAttachedToWindow() {
         super.onAttachedToWindow();
         requestApplyInsets();
+        refreshIfChanged();
+    }
+
+    private String stamp;
+
+    /** Rebuilds when the theme, the custom themes or the look history changed while another screen was shown. */
+    private void refreshIfChanged() {
+        String s = Prefs.s(a, "theme", "ios") + "|" + Themes.customs(a).size() + "|" + Prefs.get(a).getLong("theme_edited", 0) + "|"
+                + History.canUndo(a) + History.canRedo(a) + "|" + History.snapshot(a).toString().hashCode();
+        if (stamp != null && !stamp.equals(s)) { builtins = null; rebuild(); }
+        stamp = s;
+    }
+
+    @Override public void onWindowFocusChanged(boolean f) {
+        super.onWindowFocusChanged(f);
+        if (f) refreshIfChanged();
+    }
+
+    @Override public void onVisibilityAggregated(boolean v) {
+        super.onVisibilityAggregated(v);
+        if (v && stamp != null) refreshIfChanged();
     }
 
     private void enterSearch() {
@@ -211,6 +237,7 @@ final class Gallery extends FrameLayout {
 
     void rebuild() {
         Themes.customs(a);
+        stamp = null;
         // tabs
         tabsHolder.removeAllViews();
         tabsHolder.addView(ui.segmented(new String[]{"الثيمات", "برو", "ثيماتي", "المستخدمين"}, tab, k -> { tab = k; chip = "الكل"; rebuild(); }));
@@ -370,8 +397,7 @@ final class Gallery extends FrameLayout {
 
     /** Previews use the user's key shape settings but not their own picture or the see-through mode. */
     void decoratePreview(KTheme t) {
-        Themes.decorate(a, t);
-        if (t.userImage) { t.userImage = false; t.bgBitmap = null; t.bgBlurred = null; }
+        Themes.decorate(a, t, false);
         t.seeThrough = false;
         t.pressLight = 0; t.pressShapes = 0; t.keyAura = false;
     }
@@ -632,34 +658,48 @@ final class Gallery extends FrameLayout {
     // ------------------------------------------------------------------ frosted bar
     /** Blurred copy of what scrolls under the status bar and the pinned chips (13 % tint). */
     private final class Frost extends View {
-        private Bitmap small;
-        private final Paint p = new Paint(Paint.FILTER_BITMAP_FLAG);
+        private Bitmap small, blurred;
+        private final Paint p = new Paint(Paint.FILTER_BITMAP_FLAG), line = new Paint();
         private final Rect src = new Rect();
         private final RectF dst = new RectF();
-        Frost(Context c) { super(c); }
+        private int lastY = Integer.MIN_VALUE, lastH = -1;
+        Frost(Context c) {
+            super(c);
+            getViewTreeObserver().addOnPreDrawListener(() -> { capture(); return true; });
+        }
 
-        @Override protected void onDraw(Canvas cv) {
+        /** Renders what is under the bar into a small bitmap and blurs it (outside the draw pass). */
+        private void capture() {
             int w = getWidth(), h = getHeight();
             if (w <= 0 || h <= 0) return;
+            int y = scroll.getScrollY();
+            if (y == lastY && h == lastH && blurred != null) return;
+            lastY = y; lastH = h;
             int sw = Math.max(1, w / 8), sh = Math.max(1, h / 8);
             if (small == null || small.getWidth() != sw || small.getHeight() != sh) small = Bitmap.createBitmap(sw, sh, Bitmap.Config.ARGB_8888);
             small.eraseColor(ui.bg);
             Canvas c = new Canvas(small);
             c.scale(sw / (float) w, sh / (float) h);
-            c.translate(0, -scroll.getScrollY());
+            c.translate(0, -y);
             try { content.draw(c); } catch (Throwable ignored) { }
-            Bitmap bl = Img.blur(small, sw, 2);
-            src.set(0, 0, bl.getWidth(), bl.getHeight());
-            dst.set(0, 0, w, h);
-            cv.drawBitmap(bl, src, dst, p);
+            blurred = Img.blur(small, sw, 2);
+            invalidate();
+        }
+
+        @Override protected void onDraw(Canvas cv) {
+            int w = getWidth(), h = getHeight();
+            if (w <= 0 || h <= 0) return;
+            if (blurred != null) {
+                src.set(0, 0, blurred.getWidth(), blurred.getHeight());
+                dst.set(0, 0, w, h);
+                cv.drawBitmap(blurred, src, dst, p);
+            } else cv.drawColor(ui.bg);
             cv.drawColor(Col.alpha(ui.bg, 0.55f));
             cv.drawColor(Col.alpha(ui.accent, 0.13f * 0.5f));
             if (pinnedShown) {
-                Paint l = new Paint();
-                l.setColor(Col.alpha(ui.ink, 0.06f));
-                cv.drawRect(0, h - Math.max(1, ui.dp(0.7f)), w, h, l);
+                line.setColor(Col.alpha(ui.ink, 0.06f));
+                cv.drawRect(0, h - Math.max(1, ui.dp(0.7f)), w, h, line);
             }
         }
     }
-
 }

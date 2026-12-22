@@ -42,6 +42,7 @@ final class ThemePages {
     // =====================================================================================================
     static void appearance(Page p) {
         Activity a = p.act;
+        History.watch(a);
         Ui ui = new Ui(a);
         p.section("جدولة الثيم");
         p.view(scheduleView(a, ui));
@@ -211,6 +212,7 @@ final class ThemePages {
     // Night schedule (§2.7)
     // =====================================================================================================
     static void schedule(Page p) {
+        History.watch(p.act);
         Ui ui = new Ui(p.act);
         p.section("جدولة الثيم التلقائي");
         p.view(scheduleView(p.act, ui));
@@ -260,6 +262,7 @@ final class ThemePages {
     // =====================================================================================================
     static void motion(Page p) {
         Activity a = p.act;
+        History.watch(a);
         Ui ui = new Ui(a);
         p.section("معاينة الحروف");
         p.toggle("key_popup", "معاينة المفتاح عند الضغط", null, true);
@@ -487,6 +490,7 @@ final class ThemePages {
     // =====================================================================================================
     static void fonts(Page p) {
         Activity a = p.act;
+        History.watch(a);
         Ui ui = new Ui(a);
         p.toggle("font_linked", "خط واحد للعربي والإنجليزي", null, true);
         LinearLayout holder = new LinearLayout(a);
@@ -529,7 +533,7 @@ final class ThemePages {
             holder.addView(ui.note("الخطوط المضافة تُحفظ داخل التطبيق فقط ويمكنك حذفها في أي وقت."));
         };
         build[0].run();
-        p.view(holder);
+        p.fullView(holder);
         p.section("الحجم");
         p.slider("text_scale", "حجم الأحرف", null, 60, 170, 100, "%");
         p.toggle("lang_text_scale", "حجم خاص لكل لغة", null, false);
@@ -751,6 +755,7 @@ final class ThemePages {
     // =====================================================================================================
     static void suggestionColors(Page p) {
         Activity a = p.act;
+        History.watch(a);
         Ui ui = new Ui(a);
         LinearLayout holder = new LinearLayout(a);
         holder.setOrientation(LinearLayout.VERTICAL);
