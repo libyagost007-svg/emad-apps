@@ -1,7 +1,7 @@
 name: Midad page stack check
 on:
   push: { branches: [midad-installcheck] }
-permissions: { contents: read, actions: read }
+permissions: { contents: write, actions: read }
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -9,8 +9,7 @@ jobs:
       - name: Download 2.3 test APK
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          gh run download 51097718589 -R "${{ github.repository }}" -n apk
-          gh release download midad-v2.2 -R "${{ github.repository }}" -p 'Midad-2.2.apk'
+          gh run download 51107788852 -R "${{ github.repository }}" -n apk
           ls -l
       - name: Enable KVM
         run: |
@@ -29,6 +28,15 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: |
-            adb root || true; sleep 3
-            for V in 2.2 2.3; do echo "######## VERSION $V"; adb uninstall ly.emad.midad >/dev/null 2>&1; adb install Midad-$V.apk; adb shell ime enable ly.emad.midad/.MidadIME; adb shell ime set ly.emad.midad/.MidadIME; adb logcat -c; adb shell am start -n ly.emad.midad/.app.MainActivity --ei tab 1; sleep 10; adb shell dumpsys gfxinfo ly.emad.midad reset >/dev/null; adb shell am start -n ly.emad.midad/.app.MainActivity --es page appearance; sleep 4; adb shell top -b -n 1 -m 8 | tail -10; sleep 6; adb shell top -b -n 1 -m 8 | tail -10; adb shell dumpsys gfxinfo ly.emad.midad | grep -E "Total frames|Janky|percentile"; adb shell dumpsys window | grep -E "mCurrentFocus"; adb logcat -d | grep -E "Choreographer|not responding|ANR in" | tail -8; adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb shell cat /sdcard/u.xml | grep -o 'text="[^"]*"' | head -25 | tr '\n' ' '; echo; done
+            adb root || true; sleep 3; for i in $(seq 1 60); do F=$(adb shell dumpsys window | grep -m1 mCurrentFocus); I=$(adb shell top -b -n 1 -m 1 | grep -oE '[0-9]+%idle' | grep -oE '[0-9]+'); echo "$i idle=$I $F"; case "$F" in *"Not Responding"*) adb shell input keyevent KEYCODE_ENTER; adb shell am force-stop com.google.android.apps.nexuslauncher;; *) [ "${I:-0}" -ge 110 ] && break;; esac; sleep 3; done
+            adb install Midad-2.3.apk; adb shell ime enable ly.emad.midad/.MidadIME; adb shell ime set ly.emad.midad/.MidadIME
+            adb shell am start -n ly.emad.midad/.app.MainActivity --ei tab 1; sleep 6
+            adb shell am start -n ly.emad.midad/.app.MainActivity --es page key_order; sleep 8
+            adb exec-out screencap -p > s1.png
+            adb shell dumpsys activity top | sed -n '/View Hierarchy/,$p' | grep -v -E '^\s*$' | cut -c1-200 | head -260
+            adb logcat -d | grep -E " (E|W) " | grep -E "ly.emad|AndroidRuntime|$(adb shell pidof ly.emad.midad)" | tail -40
             echo "STACK DONE"
+      - name: Push screenshot
+        if: always()
+        run: |
+          mkdir -p /tmp/o && cp s1.png /tmp/o/ 2>/dev/null; cd /tmp/o && git init -q && git checkout -q -b diag-shots && git add -A && git -c user.name=ci -c user.email=ci@local commit -qm shot && git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" diag-shots
