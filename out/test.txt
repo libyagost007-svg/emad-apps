@@ -1,96 +1,81 @@
 
 ly.emad.khana.EngineTest:
 Error in a1_cleanForm_read(ly.emad.khana.EngineTest):
-java.lang.AssertionError: ما لقيناش «الخزينة» في: مستلزمات | رقم النموذج: | م-12 | الاسم | عماد بكار | القسم: | التاريخ: | 22/12/2026 | الصنف: | دفاتر إيصالات | الكمية: | 7 | ملاحظات | البيان | العدد | السعر | 350 | 12 | أقلام | 120 | 5 | ودق | توقيع مقدم الطلب:
-	at ly.emad.khana.EngineTest.find(EngineTest.kt:58)
-	at ly.emad.khana.EngineTest.a1_cleanForm_read(EngineTest.kt:83)
+java.lang.AssertionError: ما لقيناش «الخزينة» في: نموذج طلب | رقم النموذج: | م-12 | الاسم | عماد بكار | القسم: | التاريخ | 22/12/2026 | الصنف | دفاتر إيصالات | الكمية: | 7 | ملاحظات | البيان | العدد | السعر | 350 | 12 | أقلام | 120 | 5 | ودق | توقيع مقدم الطلب:
+	at ly.emad.khana.EngineTest.find(EngineTest.kt:60)
+	at ly.emad.khana.EngineTest.a1_cleanForm_read(EngineTest.kt:85)
 
 Error in a2_cleanForm_edit(ly.emad.khana.EngineTest):
-java.lang.AssertionError: ما لقيناش «الخزينة» في: مستلزمات | رقم النموذج: | م-12 | الاسم | عماد بكار | القسم: | التاريخ: | 22/12/2026 | الصنف: | دفاتر إيصالات | الكمية: | 7 | ملاحظات | البيان | العدد | السعر | 350 | 12 | أقلام | 120 | 5 | ودق | توقيع مقدم الطلب:
-	at ly.emad.khana.EngineTest.find(EngineTest.kt:58)
-	at ly.emad.khana.EngineTest.a2_cleanForm_edit(EngineTest.kt:91)
+java.lang.AssertionError: ما لقيناش «الخزينة» في: نموذج طلب | رقم النموذج: | م-12 | الاسم | عماد بكار | القسم: | التاريخ | 22/12/2026 | الصنف | دفاتر إيصالات | الكمية: | 7 | ملاحظات | البيان | العدد | السعر | 350 | 12 | أقلام | 120 | 5 | ودق | توقيع مقدم الطلب:
+	at ly.emad.khana.EngineTest.find(EngineTest.kt:60)
+	at ly.emad.khana.EngineTest.a2_cleanForm_edit(EngineTest.kt:93)
 
 Error in a3_blank(ly.emad.khana.EngineTest):
-java.lang.AssertionError: ما انمسحش «عماد بكار»: عمادبكار
-	at org.junit.Assert.fail(Assert.java:89)
-	at org.junit.Assert.assertTrue(Assert.java:42)
-	at ly.emad.khana.EngineTest.a3_blank(EngineTest.kt:119)
+java.lang.AssertionError: ما لقيناش «الخزينة» في: نموذج طلب | رقم النموذج: | م-12 | الاسم | عماد بكار | القسم: | التاريخ | 22/12/2026 | الصنف | دفاتر إيصالات | الكمية: | 7 | ملاحظات | البيان | العدد | السعر | 350 | 12 | أقلام | 120 | 5 | ودق | توقيع مقدم الطلب:
+	at ly.emad.khana.EngineTest.find(EngineTest.kt:60)
+	at ly.emad.khana.EngineTest.a3_blank(EngineTest.kt:121)
 
 Error in a4_addField(ly.emad.khana.EngineTest):
 java.lang.AssertionError
 	at org.junit.Assert.fail(Assert.java:87)
 	at org.junit.Assert.assertTrue(Assert.java:42)
 	at org.junit.Assert.assertTrue(Assert.java:53)
-	at ly.emad.khana.EngineTest.a4_addField(EngineTest.kt:136)
+	at ly.emad.khana.EngineTest.a4_addField(EngineTest.kt:138)
 
 Error in b1_photoForm(ly.emad.khana.EngineTest):
 java.lang.AssertionError: ما لقيناش «الخزينة» في: رقم النموذج: | م-12 | عماد بكار | القسم | التاريخ | 22/12/2026 | الصنف | دفاتر إيصالات | الكمية | 7 | البيان | العدد | 350 | 12 | أقلام | ورق | 120 | R99) ‏مقدم الطل‎
-	at ly.emad.khana.EngineTest.find(EngineTest.kt:58)
-	at ly.emad.khana.EngineTest.b1_photoForm(EngineTest.kt:143)
-
-Error in c1_pdf(ly.emad.khana.EngineTest):
-java.lang.AssertionError
-	at org.junit.Assert.fail(Assert.java:87)
-	at org.junit.Assert.assertTrue(Assert.java:42)
-	at org.junit.Assert.assertTrue(Assert.java:53)
-	at ly.emad.khana.EngineTest.c1_pdf(EngineTest.kt:164)
-.
+	at ly.emad.khana.EngineTest.find(EngineTest.kt:60)
+	at ly.emad.khana.EngineTest.b1_photoForm(EngineTest.kt:145)
+..
 Error in e1_imageToWord(ly.emad.khana.EngineTest):
 java.lang.AssertionError
 	at org.junit.Assert.fail(Assert.java:87)
 	at org.junit.Assert.assertTrue(Assert.java:42)
 	at org.junit.Assert.assertTrue(Assert.java:53)
-	at ly.emad.khana.EngineTest.e1_imageToWord(EngineTest.kt:186)
+	at ly.emad.khana.EngineTest.e1_imageToWord(EngineTest.kt:188)
 .
 Error in g1_edges(ly.emad.khana.EngineTest):
-java.lang.AssertionError: ما لقيناش «الخزينة» في: مستلزمات | رقم النموذج: | م-12 | الاسم: | عماد بكار | القسم: | التاريخ: | 22/12/2026 | الصنف: | دفاتر إيصالات | الكمية: | 7 | ملاحظات | البيان | العدد | السعر | 350 | 12 | أقلام | 120 | 5 | ودق | توقيع مقدم الطلب:
-	at ly.emad.khana.EngineTest.find(EngineTest.kt:58)
-	at ly.emad.khana.EngineTest.g1_edges(EngineTest.kt:219)
+java.lang.AssertionError: ما لقيناش «الخزينة» في: مستلزمات | رقم النموذج: | م-12 | الاسم: | عماد بكار | القسم: | التاريخ: | 22/12/2026 | الصنف | دفاتر إيصالات | الكمية: | 7 | ملاحظات | البيان | العدد | السعر | 350 | 12 | أقلام | 120 | 5 | ودق | توقيع مقدم الطلب:
+	at ly.emad.khana.EngineTest.find(EngineTest.kt:60)
+	at ly.emad.khana.EngineTest.g1_edges(EngineTest.kt:221)
 .
 
-Time: 14.169
-There were 8 failures:
+Time: 16.908
+There were 7 failures:
 1) a1_cleanForm_read(ly.emad.khana.EngineTest)
-java.lang.AssertionError: ما لقيناش «الخزينة» في: مستلزمات | رقم النموذج: | م-12 | الاسم | عماد بكار | القسم: | التاريخ: | 22/12/2026 | الصنف: | دفاتر إيصالات | الكمية: | 7 | ملاحظات | البيان | العدد | السعر | 350 | 12 | أقلام | 120 | 5 | ودق | توقيع مقدم الطلب:
-	at ly.emad.khana.EngineTest.find(EngineTest.kt:58)
-	at ly.emad.khana.EngineTest.a1_cleanForm_read(EngineTest.kt:83)
+java.lang.AssertionError: ما لقيناش «الخزينة» في: نموذج طلب | رقم النموذج: | م-12 | الاسم | عماد بكار | القسم: | التاريخ | 22/12/2026 | الصنف | دفاتر إيصالات | الكمية: | 7 | ملاحظات | البيان | العدد | السعر | 350 | 12 | أقلام | 120 | 5 | ودق | توقيع مقدم الطلب:
+	at ly.emad.khana.EngineTest.find(EngineTest.kt:60)
+	at ly.emad.khana.EngineTest.a1_cleanForm_read(EngineTest.kt:85)
 2) a2_cleanForm_edit(ly.emad.khana.EngineTest)
-java.lang.AssertionError: ما لقيناش «الخزينة» في: مستلزمات | رقم النموذج: | م-12 | الاسم | عماد بكار | القسم: | التاريخ: | 22/12/2026 | الصنف: | دفاتر إيصالات | الكمية: | 7 | ملاحظات | البيان | العدد | السعر | 350 | 12 | أقلام | 120 | 5 | ودق | توقيع مقدم الطلب:
-	at ly.emad.khana.EngineTest.find(EngineTest.kt:58)
-	at ly.emad.khana.EngineTest.a2_cleanForm_edit(EngineTest.kt:91)
+java.lang.AssertionError: ما لقيناش «الخزينة» في: نموذج طلب | رقم النموذج: | م-12 | الاسم | عماد بكار | القسم: | التاريخ | 22/12/2026 | الصنف | دفاتر إيصالات | الكمية: | 7 | ملاحظات | البيان | العدد | السعر | 350 | 12 | أقلام | 120 | 5 | ودق | توقيع مقدم الطلب:
+	at ly.emad.khana.EngineTest.find(EngineTest.kt:60)
+	at ly.emad.khana.EngineTest.a2_cleanForm_edit(EngineTest.kt:93)
 3) a3_blank(ly.emad.khana.EngineTest)
-java.lang.AssertionError: ما انمسحش «عماد بكار»: عمادبكار
-	at org.junit.Assert.fail(Assert.java:89)
-	at org.junit.Assert.assertTrue(Assert.java:42)
-	at ly.emad.khana.EngineTest.a3_blank(EngineTest.kt:119)
+java.lang.AssertionError: ما لقيناش «الخزينة» في: نموذج طلب | رقم النموذج: | م-12 | الاسم | عماد بكار | القسم: | التاريخ | 22/12/2026 | الصنف | دفاتر إيصالات | الكمية: | 7 | ملاحظات | البيان | العدد | السعر | 350 | 12 | أقلام | 120 | 5 | ودق | توقيع مقدم الطلب:
+	at ly.emad.khana.EngineTest.find(EngineTest.kt:60)
+	at ly.emad.khana.EngineTest.a3_blank(EngineTest.kt:121)
 4) a4_addField(ly.emad.khana.EngineTest)
 java.lang.AssertionError
 	at org.junit.Assert.fail(Assert.java:87)
 	at org.junit.Assert.assertTrue(Assert.java:42)
 	at org.junit.Assert.assertTrue(Assert.java:53)
-	at ly.emad.khana.EngineTest.a4_addField(EngineTest.kt:136)
+	at ly.emad.khana.EngineTest.a4_addField(EngineTest.kt:138)
 5) b1_photoForm(ly.emad.khana.EngineTest)
 java.lang.AssertionError: ما لقيناش «الخزينة» في: رقم النموذج: | م-12 | عماد بكار | القسم | التاريخ | 22/12/2026 | الصنف | دفاتر إيصالات | الكمية | 7 | البيان | العدد | 350 | 12 | أقلام | ورق | 120 | R99) ‏مقدم الطل‎
-	at ly.emad.khana.EngineTest.find(EngineTest.kt:58)
-	at ly.emad.khana.EngineTest.b1_photoForm(EngineTest.kt:143)
-6) c1_pdf(ly.emad.khana.EngineTest)
+	at ly.emad.khana.EngineTest.find(EngineTest.kt:60)
+	at ly.emad.khana.EngineTest.b1_photoForm(EngineTest.kt:145)
+6) e1_imageToWord(ly.emad.khana.EngineTest)
 java.lang.AssertionError
 	at org.junit.Assert.fail(Assert.java:87)
 	at org.junit.Assert.assertTrue(Assert.java:42)
 	at org.junit.Assert.assertTrue(Assert.java:53)
-	at ly.emad.khana.EngineTest.c1_pdf(EngineTest.kt:164)
-7) e1_imageToWord(ly.emad.khana.EngineTest)
-java.lang.AssertionError
-	at org.junit.Assert.fail(Assert.java:87)
-	at org.junit.Assert.assertTrue(Assert.java:42)
-	at org.junit.Assert.assertTrue(Assert.java:53)
-	at ly.emad.khana.EngineTest.e1_imageToWord(EngineTest.kt:186)
-8) g1_edges(ly.emad.khana.EngineTest)
-java.lang.AssertionError: ما لقيناش «الخزينة» في: مستلزمات | رقم النموذج: | م-12 | الاسم: | عماد بكار | القسم: | التاريخ: | 22/12/2026 | الصنف: | دفاتر إيصالات | الكمية: | 7 | ملاحظات | البيان | العدد | السعر | 350 | 12 | أقلام | 120 | 5 | ودق | توقيع مقدم الطلب:
-	at ly.emad.khana.EngineTest.find(EngineTest.kt:58)
-	at ly.emad.khana.EngineTest.g1_edges(EngineTest.kt:219)
+	at ly.emad.khana.EngineTest.e1_imageToWord(EngineTest.kt:188)
+7) g1_edges(ly.emad.khana.EngineTest)
+java.lang.AssertionError: ما لقيناش «الخزينة» في: مستلزمات | رقم النموذج: | م-12 | الاسم: | عماد بكار | القسم: | التاريخ: | 22/12/2026 | الصنف | دفاتر إيصالات | الكمية: | 7 | ملاحظات | البيان | العدد | السعر | 350 | 12 | أقلام | 120 | 5 | ودق | توقيع مقدم الطلب:
+	at ly.emad.khana.EngineTest.find(EngineTest.kt:60)
+	at ly.emad.khana.EngineTest.g1_edges(EngineTest.kt:221)
 
 FAILURES!!!
-Tests run: 11,  Failures: 8
+Tests run: 11,  Failures: 7
 
 
