@@ -246,9 +246,12 @@ public class MainActivity extends AppCompatActivity {
     private void showChip(int pos) {
         final View chip = ((android.widget.LinearLayout) findViewById(R.id.filters)).getChildAt(pos);
         if (chip == null) return;
+        final android.widget.HorizontalScrollView box = findViewById(R.id.filtersBox);
+        // نحسبوا المكان بأيدينا: requestRectangleOnScreen في الواجهة العربية يرمي الشريط للطرف الثاني
         chip.post(() -> {
-            if (chip.getWidth() == 0) return;
-            chip.requestRectangleOnScreen(new android.graphics.Rect(0, 0, chip.getWidth(), chip.getHeight()), false);
+            if (chip.getWidth() == 0 || box.getWidth() == 0) return;
+            int x = box.getPaddingLeft() + chip.getLeft() - (box.getWidth() - chip.getWidth()) / 2;
+            box.smoothScrollTo(Math.max(0, x), 0);
         });
     }
 
