@@ -93,13 +93,14 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim
           script: |
+            bash .github/upgrade-test.sh Sada-${{ needs.build.outputs.v }}.apk 2>&1 | tee upgrade.log
             bash .github/sada-test.sh Sada-${{ needs.build.outputs.v }}.apk 2>&1 | tee test.log; adb logcat -d > logcat.txt
             bash .github/sada-ui.sh 2>&1 | tee ui.log
-            grep -q "ALL TESTS PASSED" test.log && grep -q "UI TESTS PASSED" ui.log
+            grep -q "ALL TESTS PASSED" test.log && grep -q "UI TESTS PASSED" ui.log && grep -q "UPGRADE PASSED" upgrade.log
       - name: Save results to branch sada-ci-${{ matrix.api }}
         if: always()
         run: |
-          mkdir -p /tmp/ci && cp test.log ui.log inst.log logcat.txt ui-logcat.txt shot-*.png /tmp/ci/ 2>/dev/null || true
+          mkdir -p /tmp/ci && cp upgrade.log test.log ui.log inst.log logcat.txt ui-logcat.txt shot-*.png /tmp/ci/ 2>/dev/null || true
           cp -r shots /tmp/ci/ 2>/dev/null || true
           cd /tmp/ci && git init -q && git checkout -q -b "sada-ci-${{ matrix.api }}"
           git add -A && git -c user.name=ci -c user.email=ci@local commit -qm "test ${{ github.sha }}" || exit 0
@@ -117,4 +118,4 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}", V: "${{ needs.build.outputs.v }}" }
         run: |
           gh release delete "sada-v$V" -y --cleanup-tag || true
-          gh release create "sada-v$V" "Sada-$V.apk" --title "صدى $V" --notes "ملف التثبيت: Sada-$V.apk — التسجيل يبدأ لحظة الرد (الرنين يتقص)، بدون إشعار مع الموصّل، فتح فوري، تفريغ أسرع يطلع أول بأول مع صندوق نص ينسخ ويتعدل، وحذف أجزاء من التسجيل في تبويب المعدلة. فُحصت على محاكي أندرويد 15 و16." --latest
+          gh release create "sada-v$V" "Sada-$V.apk" --title "صدى $V" --notes "ملف التثبيت: Sada-$V.apk — تبويب لتسجيلات صدى وتبويب لكيوب وتبويب لسامسونج بعدد تسجيلات كل واحد، وأيقونة التطبيق الحقيقية لكل تسجيل (كيوب، الهاتف، واتساب...). يتثبت فوق 0.91 والموصّل يقعد شغال. فُحصت على محاكي أندرويد 15 و16." --latest
