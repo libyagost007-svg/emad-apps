@@ -403,6 +403,34 @@ def builtin_themes():
 
 
 # ====================================================================== 1. setup
+def settle_system(limit=300):
+    """A fresh emulator keeps Play services and the launcher busy for minutes after boot; on a slow runner the
+    launcher then hangs («Pixel Launcher isn't responding») and takes focus from whatever app is tested.
+    Wait until the system is mostly idle and nothing is «Not Responding» before testing."""
+    t0, calm = time.time(), 0
+    idle = -1
+    while time.time() - t0 < limit:
+        top = ui.sh("top -b -n 1 -m 1 | head -5")
+        m = re.search(r"(\d+)%idle", top)
+        idle = int(m.group(1)) if m else -1
+        cpus = re.search(r"(\d+)%cpu", top)
+        ncpu = int(cpus.group(1)) if cpus else 100
+        foc = ui.sh("dumpsys window | grep -m1 mCurrentFocus")
+        if "Not Responding" in foc:
+            ui.sh("input keyevent KEYCODE_ENTER")
+            ui.sh("am force-stop com.google.android.apps.nexuslauncher")
+            calm = 0
+        elif idle >= ncpu * 0.55:
+            calm += 1
+            if calm >= 3:
+                break
+        else:
+            calm = 0
+        time.sleep(3)
+    ui.sh("input keyevent KEYCODE_HOME")
+    say("   system settled after %ds (idle %d%%)" % (time.time() - t0, idle))
+
+
 def s_setup(apk):
     ui.run(["wait-for-device"], timeout=120)
     for _ in range(90):
@@ -416,6 +444,7 @@ def s_setup(apk):
         time.sleep(1)
     rooted = ui.sh("id -u").strip() == "0"
     say("   adb root: %s" % rooted)
+    settle_system()
     ui.sh("input keyevent 224; wm dismiss-keyguard; svc power stayon true; settings put system screen_off_timeout 1800000; "
           "settings put secure show_ime_with_hard_keyboard 1")
     say("   screen %s, density %.2f, config: %s" % (ui.screen_size(), ui.density(), ui.sh("am get-config | grep -m1 -E '^config:'").strip()))
