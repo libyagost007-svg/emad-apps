@@ -321,7 +321,7 @@ class ScenarioTest {
         assertTrue("الموضوع من ضمن الاقتراحات", d.suggestions.any { it.contains("إجازة") }); assertTrue("آخر اقتراح بالتاريخ", d.suggestions.last().startsWith("مستند "))
         main { Store.keep(d); Nav.go(Scr.Docu(d, false)) }; assertNotNull("بطاقة الاقتراحات", find("اختار عنوان للمستند")); shot("pick")
         val second = d.suggestions.getOrElse(1) { d.suggestions[0] }; tapText(second); Thread.sleep(900)
-        assertEquals("اختار الاقتراح", second, d.title); assertFalse(d.autoTitle); assertNull("البطاقة تسكرت", dev.findObject(By.text("اختار عنوان للمستند"))); shot("picked")
+        assertEquals("اختار الاقتراح", second, d.title); assertFalse(d.autoTitle); assertTrue("البطاقة تسكرت", dev.wait(Until.gone(By.text("اختار عنوان للمستند")), 4000) == true); shot("picked")
         tap("عناوين مقترحة"); assertNotNull(find("اختار عنوان للمستند")); tap("اكتب عنوان بنفسك"); Thread.sleep(800); shot("edit")
         val field = dev.wait(Until.findObject(By.clazz("android.widget.EditText")), 5000); assertNotNull("خانة الكتابة", field)
         assertTrue("الخانة جاهزة للكتابة", field!!.isFocused); field.text = "طلب إجازة عماد"; Thread.sleep(800); note("typed title=${d.title}"); assertEquals("طلب إجازة عماد", d.title)
