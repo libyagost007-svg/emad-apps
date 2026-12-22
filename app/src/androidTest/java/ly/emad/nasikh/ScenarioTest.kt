@@ -291,6 +291,8 @@ class ScenarioTest {
         main { Nav.home() }
     }
 
+    private fun downloads(): Int { val q = c.contentResolver.query(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, arrayOf(android.provider.MediaStore.Downloads._ID), "${android.provider.MediaStore.Downloads.RELATIVE_PATH} LIKE ?", arrayOf("%ناسخ%"), null); return q?.use { it.count } ?: 0 }
+
     @Test fun s23_titleSuggestions() = scenario("s23", "التطبيق ما يسمّيش من راسه: يقترح عناوين من الورقة وهو يختار أو يكتب") {
         launch(); val d = docOf("p5.jpg"); until(120000, "قراية الورقة") { !d.naming && d.suggestions.isNotEmpty() }
         note("suggestions=${d.suggestions} title='${d.title}'")
