@@ -1,7 +1,7 @@
 
 ly.emad.nasikh.EdgeTest:.
 
-Time: 17.763
+Time: 16.155
 
 OK (1 test)
 
@@ -9,19 +9,60 @@ OK (1 test)
 Filesystem       Size Used Avail Use% Mounted on
 /dev/block/dm-40 5.8G 5.7G   16M 100% /mnt/pass_through/0/emulated
 
-ly.emad.nasikh.EdgeTest:.
+ly.emad.nasikh.EdgeTest:
+Error in e1_lowStorage(ly.emad.nasikh.EdgeTest):
+java.io.IOException: write failed: ENOSPC (No space left on device)
+	at libcore.io.IoBridge.write(IoBridge.java:651)
+	at java.io.FileOutputStream.write(FileOutputStream.java:406)
+	at java.io.FileOutputStream.write(FileOutputStream.java:384)
+	at kotlin.io.FilesKt__FileReadWriteKt.writeTextImpl(FileReadWrite.kt:156)
+	at kotlin.io.FilesKt__FileReadWriteKt.appendText(FileReadWrite.kt:150)
+	at kotlin.io.FilesKt__FileReadWriteKt.appendText$default(FileReadWrite.kt:149)
+	at ly.emad.nasikh.EdgeTest.wrap(EdgeTest.kt:27)
+	at ly.emad.nasikh.EdgeTest.e1_lowStorage(EdgeTest.kt:35)
+	... 32 trimmed
+Caused by: android.system.ErrnoException: write failed: ENOSPC (No space left on device)
+	at libcore.io.Linux.writeBytes(Native Method)
+	at libcore.io.Linux.write(Linux.java:296)
+	at libcore.io.ForwardingOs.write(ForwardingOs.java:943)
+	at libcore.io.BlockGuardOs.write(BlockGuardOs.java:448)
+	at libcore.io.ForwardingOs.write(ForwardingOs.java:943)
+	at libcore.io.IoBridge.write(IoBridge.java:646)
+	... 40 more
 
-Time: 10.605
 
-OK (1 test)
+Time: 0.045
+There was 1 failure:
+1) e1_lowStorage(ly.emad.nasikh.EdgeTest)
+java.io.IOException: write failed: ENOSPC (No space left on device)
+	at libcore.io.IoBridge.write(IoBridge.java:651)
+	at java.io.FileOutputStream.write(FileOutputStream.java:406)
+	at java.io.FileOutputStream.write(FileOutputStream.java:384)
+	at kotlin.io.FilesKt__FileReadWriteKt.writeTextImpl(FileReadWrite.kt:156)
+	at kotlin.io.FilesKt__FileReadWriteKt.appendText(FileReadWrite.kt:150)
+	at kotlin.io.FilesKt__FileReadWriteKt.appendText$default(FileReadWrite.kt:149)
+	at ly.emad.nasikh.EdgeTest.wrap(EdgeTest.kt:27)
+	at ly.emad.nasikh.EdgeTest.e1_lowStorage(EdgeTest.kt:35)
+	... 32 trimmed
+Caused by: android.system.ErrnoException: write failed: ENOSPC (No space left on device)
+	at libcore.io.Linux.writeBytes(Native Method)
+	at libcore.io.Linux.write(Linux.java:296)
+	at libcore.io.ForwardingOs.write(ForwardingOs.java:943)
+	at libcore.io.BlockGuardOs.write(BlockGuardOs.java:448)
+	at libcore.io.ForwardingOs.write(ForwardingOs.java:943)
+	at libcore.io.IoBridge.write(IoBridge.java:646)
+	... 40 more
+
+FAILURES!!!
+Tests run: 1,  Failures: 1
 
 
 Filesystem       Size Used Avail Use% Mounted on
-/dev/block/dm-40 5.8G 1.0G  4.7G  18% /mnt/pass_through/0/emulated
+/dev/block/dm-40 5.8G 1.0G  4.7G  19% /mnt/pass_through/0/emulated
 
 ly.emad.nasikh.EdgeTest:.
 
-Time: 5.462
+Time: 6.009
 
 OK (1 test)
 
@@ -29,7 +70,7 @@ OK (1 test)
 
 ly.emad.nasikh.EdgeTest:.
 
-Time: 7.944
+Time: 8.657
 
 OK (1 test)
 
