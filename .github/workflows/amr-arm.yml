@@ -14,6 +14,7 @@ jobs:
           cmake -S whisper.cpp -B b -DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=OFF -DGGML_CPU_ARM_ARCH=armv8.2-a+dotprod+fp16+i8mm -DGGML_OPENMP=OFF > /dev/null
           cmake --build b -j4 --target whisper-cli > /dev/null
           curl -sSLf -o m.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small-q8_0.bin
+          sudo rm -f /var/lib/man-db/auto-update  # بدون تحديث فهارس man: تثبيت apt من دقايق لثواني
           sudo apt-get install -y -qq ffmpeg > /dev/null
           pip install -q edge-tts
           for t in "اتصل بعبد العظيم" "افتح واتساب وابعت رسالة لوليد صميدة قوله نجي بعد شوية"; do
