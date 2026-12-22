@@ -159,6 +159,11 @@ def show_kb(fresh=True, quiet=False):
         if sf:
             ui.tap_xy(*sf.center)
             time.sleep(0.8)
+            # hide the keyboard again and bring the tab back to its top, so the test field is not under the top bar
+            ui.sh("input keyevent 4")
+            time.sleep(0.8)
+            launch(tab=1)
+            time.sleep(0.8)
             f = ui.wait(FIELD, 4, save=False) or f
     kb.reset()
     ui.tap_xy(*f.center)
