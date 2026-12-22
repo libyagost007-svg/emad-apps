@@ -37,6 +37,7 @@ class EngineTest {
             c = InstrumentationRegistry.getInstrumentation().targetContext
             Store.init(c)
             out = File(c.getExternalFilesDir(null), "engine").apply { deleteRecursively(); mkdirs() }
+            Ocr.dumpDir = File(out, "bands").apply { mkdirs() }
         }
         fun note(s: String) { log.append(s).append('\n'); File(out, "log.txt").writeText(log.toString()); android.util.Log.i("khana", s) }
     }
@@ -96,6 +97,7 @@ class EngineTest {
     }
 
     @Test fun a2_cleanForm_edit() {
+        Ocr.dumpDir = null
         val t = Store.templates.first { it.name == "form_naskh" }
         val seven = find(t, "7"); val dep = find(t, "الخزينة"); val date = find(t, "22/12/2026"); val pens = find(t, "12")
         val edits = mapOf(seven.id to Edit("8"), dep.id to Edit("المحاسبة"), date.id to Edit("23/12/2026"), pens.id to Edit("15"))

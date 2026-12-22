@@ -27,6 +27,7 @@ object Ocr {
         }
         check(a.init(dir.parentFile!!.path, "ara+eng", TessBaseAPI.OEM_LSTM_ONLY)) { "ما قدرناش نشغّلوا قارئ النصوص" }
         a.setVariable("preserve_interword_spaces", "1")
+        a.setVariable("user_defined_dpi", "300")
         api = a
     }
 
@@ -101,7 +102,7 @@ object Ocr {
         for (x in 0 until w) { var y = 0; while (y < h) { if (!ink[y * w + x]) { y++; continue }; var e = y; while (e + 1 < h && ink[(e + 1) * w + x]) e++
             if (e - y + 1 >= longV) for (yy in maxOf(0, y - 1)..minOf(h - 1, e + 1)) for (xx in maxOf(0, x - 1)..minOf(w - 1, x + 1)) kill[yy * w + xx] = true
             y = e + 1 } }
-        val px = IntArray(n) { val v = if (kill[it]) 255 else o[it]; (0xFF shl 24) or (v shl 16) or (v shl 8) or v }
+        val px = IntArray(n) { val v = if (kill[it] || o[it] > 215) 255 else o[it]; (0xFF shl 24) or (v shl 16) or (v shl 8) or v }
         return Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888)
     }
 
@@ -126,6 +127,14 @@ object Ocr {
         return words to syms
     }
 
+    /** قطعة من الصورة بحاشية بيضاء حواليها (القارئ يقرا أحسن لما الكلام ما يلمسش الحافة). */
+    private const val PAD = 24
+    private fun padded(img: Bitmap, l: Int, t: Int, r: Int, b: Int): Bitmap {
+        val o = Bitmap.createBitmap(r - l + PAD * 2, b - t + PAD * 2, Bitmap.Config.ARGB_8888); o.eraseColor(android.graphics.Color.WHITE)
+        android.graphics.Canvas(o).drawBitmap(img, android.graphics.Rect(l, t, r, b), android.graphics.Rect(PAD, PAD, PAD + r - l, PAD + b - t), null); return o
+    }
+    @Volatile var dumpDir: java.io.File? = null
+
     /** صفوف الحبر (من مجموع الحبر في كل صف بكسلات)، وكل صف يتقرا سطر واحد. */
     private fun rows(a: TessBaseAPI, img: Bitmap, k: Float): Pair<List<OWord>, List<OSym>> {
         val w = img.width; val h = img.height; val px = IntArray(w * h); img.getPixels(px, 0, w, 0, 0, w, h)
@@ -141,10 +150,13 @@ object Ocr {
             y = e + 1
         }
         val ws = ArrayList<OWord>(); val ss = ArrayList<OSym>()
-        for (b in bands.take(80)) {
-            val crop = Bitmap.createBitmap(img, b[0], b[1], b[2] - b[0], b[3] - b[1])
-            val (cw, cs) = pass(a, crop, 1f, TessBaseAPI.PageSegMode.PSM_SINGLE_LINE); crop.recycle()
-            fun off(r: RectF) = RectF((r.left + b[0]) / k, (r.top + b[1]) / k, (r.right + b[0]) / k, (r.bottom + b[1]) / k)
+        for ((bi, b) in bands.take(80).withIndex()) {
+            val crop = padded(img, b[0], b[1], b[2], b[3])
+            var (cw, cs) = pass(a, crop, 1f, TessBaseAPI.PageSegMode.PSM_SINGLE_LINE)
+            if (cw.none { it.conf >= 45 }) { val (bw, bs) = pass(a, crop, 1f, TessBaseAPI.PageSegMode.PSM_SINGLE_BLOCK); if (bw.sumOf { it.conf.toDouble() } > cw.sumOf { it.conf.toDouble() }) { cw = bw; cs = bs } }
+            dumpDir?.let { d -> runCatching { java.io.File(d, "band_$bi.png").outputStream().use { crop.compress(Bitmap.CompressFormat.PNG, 100, it) }; java.io.File(d, "band_$bi.txt").writeText(b.joinToString(",") + " " + cw.joinToString(" ") { "${it.text}(${it.conf.toInt()})" }) } }
+            crop.recycle()
+            fun off(r: RectF) = RectF((r.left - PAD + b[0]) / k, (r.top - PAD + b[1]) / k, (r.right - PAD + b[0]) / k, (r.bottom - PAD + b[1]) / k)
             cw.filter { it.text.any { ch -> ch.isLetterOrDigit() } }.forEach { ws += OWord(it.text, off(it.box), it.conf) }
             cs.forEach { ss += OSym(it.ch, off(it.box), it.conf) }
         }
@@ -177,9 +189,9 @@ object Ocr {
         }
         val ws = ArrayList<OWord>(); val ss = ArrayList<OSym>()
         for (bx in boxes.sortedByDescending { it.width() * it.height() }.take(40)) {
-            val crop = Bitmap.createBitmap(img, bx.left, bx.top, bx.width(), bx.height())
+            val crop = padded(img, bx.left, bx.top, bx.right, bx.bottom)
             val (cw, cs) = pass(a, crop, 1f, TessBaseAPI.PageSegMode.PSM_SINGLE_LINE); crop.recycle()
-            fun off(r: RectF) = RectF((r.left + bx.left) / k, (r.top + bx.top) / k, (r.right + bx.left) / k, (r.bottom + bx.top) / k)
+            fun off(r: RectF) = RectF((r.left - PAD + bx.left) / k, (r.top - PAD + bx.top) / k, (r.right - PAD + bx.left) / k, (r.bottom - PAD + bx.top) / k)
             cw.filter { it.text.any { ch -> ch.isLetterOrDigit() } }.forEach { ws += OWord(it.text, off(it.box), it.conf) }
             cs.forEach { ss += OSym(it.ch, off(it.box), it.conf) }
         }
@@ -225,8 +237,8 @@ object Ocr {
     /** قراية سريعة لنص مستطيل واحد (للتأكد بعد الكتابة، وفي الاختبارات). */
     @Synchronized fun line(c: Context, b: Bitmap): Pair<String, Float> {
         val a = api(c); val k = if (b.height < 60) 60f / b.height else 1f
-        val clean = prepare(b)
-        val img = if (k > 1f) Bitmap.createScaledBitmap(clean, (b.width * k).toInt().coerceAtLeast(1), (b.height * k).toInt().coerceAtLeast(1), true).also { clean.recycle() } else clean
+        val clean0 = prepare(b); val clean = padded(clean0, 0, 0, clean0.width, clean0.height); clean0.recycle()
+        val img = if (k > 1f) Bitmap.createScaledBitmap(clean, (clean.width * k).toInt().coerceAtLeast(1), (clean.height * k).toInt().coerceAtLeast(1), true).also { clean.recycle() } else clean
         a.pageSegMode = TessBaseAPI.PageSegMode.PSM_SINGLE_LINE
         a.setImage(img); val t = a.utF8Text?.trim() ?: ""; val conf = a.meanConfidence().toFloat()
         a.clear(); img.recycle()

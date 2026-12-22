@@ -6,7 +6,8 @@ concurrency: { group: "khana-${{ github.ref_name }}", cancel-in-progress: true }
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 110
+    timeout-minutes: 60
+    outputs: { v: "${{ steps.v.outputs.v }}" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -23,55 +24,75 @@ jobs:
             cp /tmp/fallback.keystore app/app.keystore
           fi
       - uses: gradle/actions/setup-gradle@v4
-      - name: Free disk
-        run: chmod +x gradlew ci.sh; rm -rf out; mkdir -p out; sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/share/swift /usr/local/share/boost; df -h /
-      - name: Unit tests (Word)
-        run: set -o pipefail; ./gradlew --no-daemon testDebugUnitTest 2>&1 | tee out/unit.txt; mkdir -p out/unit; cp app/build/test-out/* out/unit/ 2>/dev/null || true; cp -r app/build/reports/tests out/unit/report 2>/dev/null || true
-      - name: Build phone APK
-        if: contains(github.event.head_commit.message, '[apk]')
+      - id: v
+        run: echo "v=$(grep -oP 'versionName "\K[^"]+' app/build.gradle)" >> "$GITHUB_OUTPUT"
+      - name: Unit tests (Word) + phone APK
         run: |
-          set -o pipefail; ./gradlew --no-daemon assembleRelease 2>&1 | tee out/build.txt
-          V=$(grep -oP 'versionName "\K[^"]+' app/build.gradle); echo "V=$V" >> "$GITHUB_ENV"
-          cp app/build/outputs/apk/release/app-release.apk "/tmp/Khana-$V.apk"; ls -la /tmp/*.apk >> out/build.txt
-      - name: Build emulator APKs
-        run: set -o pipefail; rm -rf app/build/outputs; ./gradlew --no-daemon -Pemu assembleRelease assembleDebug assembleDebugAndroidTest 2>&1 | tee out/build2.txt
+          chmod +x gradlew; mkdir -p out apks; set -o pipefail
+          ./gradlew --no-daemon testDebugUnitTest assembleRelease 2>&1 | tee out/build.txt
+          cp app/build/outputs/apk/release/app-release.apk "apks/Khana-${{ steps.v.outputs.v }}.apk"
+          mkdir -p out/unit; cp app/build/test-out/* out/unit/ 2>/dev/null || true
+      - name: Emulator APKs
+        run: |
+          set -o pipefail; rm -rf app/build/outputs; ./gradlew --no-daemon -Pemu assembleRelease assembleDebug assembleDebugAndroidTest 2>&1 | tee out/build2.txt
+          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk app/build/outputs/apk/release/app-release.apk apks/
+      - uses: actions/upload-artifact@v4
+        with: { name: apks, path: apks/, retention-days: 3 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: out-build, path: out/, retention-days: 3 }
+  test:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy: { fail-fast: false, matrix: { part: [engine, flow] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: apks, path: apks }
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm; chmod +x ci.sh
       - uses: reactivecircus/android-emulator-runner@v2
-        with: { api-level: 34, arch: x86_64, target: google_apis, profile: pixel_6, cores: 2, emulator-boot-timeout: 400, disk-size: 4096M, ram-size: 4096M, disable-animations: true, emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim", script: ./ci.sh }
-      - name: Word files as pictures (LibreOffice)
+        with: { api-level: 34, arch: x86_64, target: google_apis, profile: pixel_6, cores: 3, emulator-boot-timeout: 400, disk-size: 4096M, ram-size: 4096M, disable-animations: true, emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim", script: "./ci.sh ${{ matrix.part }}" }
+      - uses: actions/upload-artifact@v4
         if: always()
+        with: { name: "out-${{ matrix.part }}", path: out/, retention-days: 3 }
+      - name: Passed?
         run: |
+          f=out/test.txt; [ "${{ matrix.part }}" = flow ] && f=out/flow.txt
+          tail -40 $f; grep -q "^OK (" $f && ! grep -q "FAILURES\|RELEASE CRASH" $f || { echo "::error::${{ matrix.part }} tests failed"; exit 1; }
+  publish:
+    needs: [build, test]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: arts }
+      - name: Collect results
+        run: |
+          rm -rf out; mkdir -p out; for d in arts/out-*; do [ -d "$d" ] && cp -r "$d"/. out/; done; ls -R out | head -80
           sudo apt-get install -y -q libreoffice-writer-nogui fonts-noto-core poppler-utils > /dev/null 2>&1 || true
           mkdir -p out/word; for f in out/engine/*.docx out/unit/*.docx; do [ -f "$f" ] && cp "$f" out/word/; done
-          cd out/word && for f in *.docx; do timeout 120 soffice --headless --convert-to pdf "$f" > /dev/null 2>&1; pdftoppm -r 70 -png "${f%.docx}.pdf" "${f%.docx}" || true; done; ls -la
-      - name: Tests passed?
-        run: |
-          tail -30 out/test.txt; tail -30 out/flow.txt
-          grep -q "^OK (" out/test.txt && ! grep -q "FAILURES" out/test.txt || { echo "::error::engine tests failed"; exit 1; }
-          grep -q "^OK (" out/flow.txt && ! grep -q "FAILURES" out/flow.txt || { echo "::error::flow test failed"; exit 1; }
-          ! grep -q "RELEASE CRASH" out/test.txt || { echo "::error::release build crashed"; exit 1; }
-          grep -q "BUILD SUCCESSFUL" out/unit.txt || { echo "::error::unit tests failed"; exit 1; }
+          (cd out/word && for f in *.docx; do timeout 120 soffice --headless --convert-to pdf "$f" > /dev/null 2>&1; pdftoppm -r 70 -png "${f%.docx}.pdf" "${f%.docx}" || true; done) || true
       - name: Release guard (نفس المفتاح، رقم أعلى)
-        if: contains(github.event.head_commit.message, '[apk]') && github.ref_name == 'khana'
-        env: { GH_TOKEN: "${{ github.token }}" }
+        if: needs.build.result == 'success' && needs.test.result == 'success' && contains(github.event.head_commit.message, '[apk]') && github.ref_name == 'khana'
+        env: { GH_TOKEN: "${{ github.token }}", V: "${{ needs.build.outputs.v }}" }
         run: |
-          python3 .github/tools/release-guard.py khana-v "/tmp/Khana-$V.apk"
-          python3 .github/tools/abicheck.py "/tmp/Khana-$V.apk" | tee out/abi.txt; tail -1 out/abi.txt | grep -qx OK
-      - name: Publish release (بس لو الاختبارات نجحت)
-        if: contains(github.event.head_commit.message, '[apk]') && github.ref_name == 'khana'
-        env: { GH_TOKEN: "${{ github.token }}" }
-        run: |
+          python3 .github/tools/release-guard.py khana-v "arts/apks/Khana-$V.apk"
+          python3 .github/tools/abicheck.py "arts/apks/Khana-$V.apk" | tee out/abi.txt; tail -1 out/abi.txt | grep -qx OK
           gh release delete "khana-v$V" -y --cleanup-tag || true
-          gh release create "khana-v$V" "/tmp/Khana-$V.apk" --target khana --title "خانة $V" --notes "اجتاز كل الاختبارات. ملف التثبيت: Khana-$V.apk" --latest=false
+          gh release create "khana-v$V" "arts/apks/Khana-$V.apk" --target khana --title "خانة $V" --notes "اجتاز كل الاختبارات. ملف التثبيت: Khana-$V.apk" --latest=false
+          echo "PUBLISHED khana-v$V" > out/published.txt
       - name: Keep results on this branch
         if: always()
         run: |
-          grep -E "^e: |error:|FAILED|What went wrong" -A3 out/build*.txt out/unit.txt > out/errors.txt || true; for f in out/build*.txt; do [ -f $f ] && tail -c 60000 $f > t && mv t $f; done
+          echo "build=${{ needs.build.result }} test=${{ needs.test.result }}" > out/summary.txt
+          grep -E "^e: |error:|FAILED|What went wrong" -A3 out/build*.txt > out/errors.txt 2>/dev/null || true; for f in out/build*.txt; do [ -f $f ] && tail -c 60000 $f > t && mv t $f; done
           which mogrify || sudo apt-get install -y imagemagick > /dev/null
           find out -name '*.png' -size +150k -exec mogrify -format jpg -quality 80 {} + ; find out -name '*.png' -size +150k -delete
           git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
-          rm -rf /tmp/res && cp -r out /tmp/res; git stash -u -q || true; git fetch -q origin ${{ github.ref_name }}; git checkout -q -f FETCH_HEAD; rm -rf out; cp -r /tmp/res out
+          rm -rf /tmp/res && cp -r out /tmp/res; git fetch -q origin ${{ github.ref_name }}; git checkout -q -f FETCH_HEAD; rm -rf out; cp -r /tmp/res out
           git add -f out; git commit -qm "نتائج البناء والاختبار [skip ci]"; git push -q origin HEAD:${{ github.ref_name }}
