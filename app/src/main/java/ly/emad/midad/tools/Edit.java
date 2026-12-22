@@ -99,7 +99,7 @@ final class Edit {
     static void paste(Host h) {
         String s = clipText(h.ctx());
         InputConnection ic = h.ic();
-        if (s != null) h.commit(s);
+        if (s != null) { h.commit(s); try { TDb.get(h.ctx()).pastedText(s); } catch (Exception ignored) { } }
         else if (ic != null && !ic.performContextMenuAction(android.R.id.paste)) h.toast("الحافظة فارغة");
     }
 

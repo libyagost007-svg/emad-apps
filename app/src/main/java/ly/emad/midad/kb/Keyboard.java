@@ -1790,7 +1790,11 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
         InputConnection ic = ic();
         if (ic == null) return;
         if (which == TopBar.CHIP_SMS && smsCode != null) { finishComposing(); ic.commitText(smsCode, 1); usedCode = smsCode; smsCode = null; }
-        else if (which == TopBar.CHIP_CLIP && clipText != null) { finishComposing(); ic.commitText(clipText, 1); clipText = null; clipActs = new String[0]; }
+        else if (which == TopBar.CHIP_CLIP && clipText != null) {
+            finishComposing(); ic.commitText(clipText, 1);
+            final String pasted = clipText; bg.execute(() -> Tools.onClipPasted(ims, pasted)); // [tools] «آخر نسخ» drops into the list once pasted
+            clipText = null; clipActs = new String[0];
+        }
         else if (which == TopBar.CHIP_UNDO && deleted.length() > 0) { finishComposing(); ic.commitText(deleted.toString(), 1); deleted.setLength(0); showUndo = false; }
         lastEditT = SystemClock.uptimeMillis();
         updateBar();

@@ -11,12 +11,23 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import ly.emad.midad.core.Prefs;
+
 /** The tools' own data ("tools.db"): clipboard history, clipboard folders and text shortcuts. */
 final class TDb extends SQLiteOpenHelper {
-    static final int MAX_UNPINNED = 500;
-    static final long EXPIRE_MS = 259_200_000L; // 3 days
+    /** «مدة بقاء المنسوخ» (pref clip_keep): values and labels in the order shown in settings. */
+    static final String[] KEEP_VALUES = {"1h", "1d", "3d", "7d", "30d", "forever"};
+    static final String[] KEEP_LABELS = {"ساعة", "يوم", "3 أيام", "أسبوع", "شهر", "ديما"};
+    private static final long[] KEEP_MS = {3_600_000L, 86_400_000L, 259_200_000L, 604_800_000L, 2_592_000_000L, 0};
+    /** «أقصى عدد للمقاطع» (pref clip_max, default 100): when full, the newest copy takes the place of the oldest unpinned one. */
+    static final int[] MAX_VALUES = {20, 50, 100, 200, 500};
+    static final String[] MAX_LABELS = {"20", "50", "100", "200", "500"};
+    static final int MAX_DEFAULT = 100;
+    /** Id of the latest copied clip while it is not pasted yet (shown on top as «آخر نسخ»); -1 when none. */
+    static final String TOP = "tools_clip_top";
 
     private static TDb inst;
+    private final Context ctx;
     private static volatile Map<String, Sc> scCache;
 
     static synchronized TDb get(Context c) {
@@ -24,7 +35,31 @@ final class TDb extends SQLiteOpenHelper {
         return inst;
     }
 
-    private TDb(Context c) { super(c, "tools.db", null, 1); }
+    private TDb(Context c) { super(c, "tools.db", null, 1); ctx = c; }
+
+    /** clip_keep, migrated once from the old switch clip_expire («حذف تلقائي بعد 3 أيام»): on → 3 days, off → ديما. */
+    static String keep(Context c) {
+        String v = Prefs.s(c, "clip_keep", null);
+        if (v == null || indexOf(KEEP_VALUES, v) < 0) {
+            v = Prefs.b(c, "clip_expire", false) ? "3d" : "forever";
+            Prefs.put(c, "clip_keep", v);
+        }
+        return v;
+    }
+
+    static void setKeep(Context c, String v) {
+        Prefs.put(c, "clip_keep", v);
+        Prefs.put(c, "clip_expire", !"forever".equals(v)); // the old switch follows, for older readers and backups
+    }
+
+    static long keepMs(Context c) { return KEEP_MS[indexOf(KEEP_VALUES, keep(c))]; }
+
+    static int maxCount(Context c) {
+        int m = Prefs.i(c, "clip_max", MAX_DEFAULT);
+        return m < 5 ? MAX_DEFAULT : m;
+    }
+
+    static int indexOf(String[] a, String v) { for (int i = 0; i < a.length; i++) if (a[i].equals(v)) return i; return -1; }
 
     static final String[][] DEFAULT_SHORTCUTS = {
             {"سع", "السلام عليكم ورحمة الله وبركاته"},
@@ -72,16 +107,52 @@ final class TDb extends SQLiteOpenHelper {
         long now = System.currentTimeMillis();
         try (Cursor c = d.query("clips", new String[]{"_id", "pinned"}, "text=?", new String[]{text}, null, null, null)) {
             if (c.moveToFirst()) {
+                long id = c.getLong(0);
                 if (c.getInt(1) == 0) {
                     ContentValues v = new ContentValues(); v.put("at", now);
-                    d.update("clips", v, "_id=?", new String[]{"" + c.getLong(0)});
-                }
+                    d.update("clips", v, "_id=?", new String[]{"" + id});
+                    Prefs.put(ctx, TOP, id);
+                } else Prefs.put(ctx, TOP, -1L); // a pinned text copied again stays in its pinned place
                 return;
             }
         }
         ContentValues v = new ContentValues(); v.put("text", text); v.put("at", now);
-        d.insert("clips", null, v);
-        d.execSQL("DELETE FROM clips WHERE pinned=0 AND _id NOT IN (SELECT _id FROM clips WHERE pinned=0 ORDER BY at DESC LIMIT " + MAX_UNPINNED + ")");
+        long id = d.insert("clips", null, v);
+        Prefs.put(ctx, TOP, id);
+        purgeOld();
+        trimToMax();
+    }
+
+    /** Rolling overwrite: keeps the newest clip_max unpinned clips (pinned ones never count and are never removed). */
+    synchronized void trimToMax() {
+        getWritableDatabase().execSQL("DELETE FROM clips WHERE pinned=0 AND _id NOT IN (SELECT _id FROM clips WHERE pinned=0 ORDER BY at DESC, _id DESC LIMIT "
+                + maxCount(ctx) + ")");
+    }
+
+    /** The latest copied clip while it is not pasted yet and not pinned, else null. */
+    synchronized Clip top() {
+        long id = Prefs.get(ctx).getLong(TOP, -1L);
+        if (id < 0) return null;
+        try (Cursor c = getReadableDatabase().query("clips", new String[]{"_id", "text", "at", "pinned", "pos", "folder"}, "_id=?", new String[]{"" + id}, null, null, null)) {
+            if (c.moveToFirst() && c.getInt(3) == 0) {
+                Clip x = new Clip();
+                x.id = c.getLong(0); x.text = c.getString(1); x.at = c.getLong(2); x.pinned = false; x.pos = c.getInt(4); x.folder = c.getLong(5);
+                return x;
+            }
+        }
+        return null;
+    }
+
+    /** A clip was pasted: when it is the «آخر نسخ» one it drops into its normal place in the list. */
+    void pasted(long id) {
+        try { if (Prefs.get(ctx).getLong(TOP, -1L) == id) Prefs.put(ctx, TOP, -1L); } catch (ClassCastException ignored) { }
+    }
+
+    /** Same, by text (paste from the bar's copied-text chip or the paste action). */
+    void pastedText(String text) {
+        if (text == null) return;
+        Clip x = top();
+        if (x != null && x.text.equals(text)) Prefs.put(ctx, TOP, -1L);
     }
 
     synchronized List<Clip> clips() {
@@ -106,6 +177,7 @@ final class TDb extends SQLiteOpenHelper {
     synchronized void pin(long id, boolean pin) {
         ContentValues v = new ContentValues(); v.put("pinned", pin ? 1 : 0);
         if (pin) {
+            pasted(id); // a pinned clip lives in the pinned section, not on top
             int min = 0;
             try (Cursor c = getReadableDatabase().rawQuery("SELECT MIN(pos) FROM clips WHERE pinned=1", null)) { if (c.moveToFirst()) min = c.getInt(0); }
             v.put("pos", min - 1);
@@ -130,6 +202,19 @@ final class TDb extends SQLiteOpenHelper {
         }
     }
 
+    /** Saves the pinned order given by the panel after a drag (ids first to last). */
+    synchronized void setPinnedOrder(List<Long> ids) {
+        SQLiteDatabase d = getWritableDatabase();
+        d.beginTransaction();
+        try {
+            for (int k = 0; k < ids.size(); k++) {
+                ContentValues v = new ContentValues(); v.put("pos", k);
+                d.update("clips", v, "_id=? AND pinned=1", new String[]{"" + ids.get(k)});
+            }
+            d.setTransactionSuccessful();
+        } finally { d.endTransaction(); }
+    }
+
     synchronized void updateClip(long id, String text) {
         ContentValues v = new ContentValues(); v.put("text", text);
         getWritableDatabase().update("clips", v, "_id=?", new String[]{"" + id});
@@ -143,7 +228,12 @@ final class TDb extends SQLiteOpenHelper {
     synchronized void deleteClip(long id) { getWritableDatabase().delete("clips", "_id=?", new String[]{"" + id}); }
     synchronized void clearUnpinned() { getWritableDatabase().delete("clips", "pinned=0", null); }
     synchronized void clearAll() { getWritableDatabase().delete("clips", null, null); }
-    synchronized void purgeOld() { getWritableDatabase().delete("clips", "pinned=0 AND at<?", new String[]{"" + (System.currentTimeMillis() - EXPIRE_MS)}); }
+    /** Removes unpinned clips older than «مدة بقاء المنسوخ» (nothing when it is ديما). */
+    synchronized void purgeOld() {
+        long ms = keepMs(ctx);
+        if (ms <= 0) return;
+        getWritableDatabase().delete("clips", "pinned=0 AND at<?", new String[]{"" + (System.currentTimeMillis() - ms)});
+    }
 
     // ======================================================== folders
     static final class Folder { long id; String name; }

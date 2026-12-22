@@ -63,7 +63,10 @@ final class ToolPages {
         p.section("سجل الحافظة")
                 .toggle("clip_history", "حفظ سجل الحافظة", "افتحه من زر الحافظة في شريط الأدوات", true)
                 .toggle("clip_folders_enabled", "تفعيل مجلدات الحافظة", null, false)
-                .toggle("clip_expire", "حذف تلقائي بعد 3 أيام", "المقاطع المثبّتة لا تُحذف", false)
+                .chipsCustom("مدة بقاء المنسوخ", "بعدها يُحذف المقطع من السجل. المقاطع المثبّتة لا تُحذف أبداً", TDb.KEEP_LABELS,
+                        () -> TDb.indexOf(TDb.KEEP_VALUES, TDb.keep(a)), i -> TDb.setKeep(a, TDb.KEEP_VALUES[i]))
+                .choiceInt("clip_max", "أقصى عدد للمقاطع", "لما يتعبّى السجل، المنسوخ الجديد يحل محل أقدم مقطع غير مثبّت",
+                        TDb.MAX_VALUES, TDb.MAX_LABELS, TDb.MAX_DEFAULT)
                 .toggle("clip_sections", "فصل المثبّتة عن الأحدث", "قسمان منفصلان: الأحدث والمثبّتة، مثل كيبورد سامسونج", true)
                 .toggle("clip_pinned_on_top", "قسم المثبّتة في الأعلى", "اضغط مطوّلاً على مقطع مثبّت واسحبه لتغيير مكانه", false)
                 .when(() -> Prefs.b(a, "clip_sections", true))
@@ -91,7 +94,7 @@ final class ToolPages {
                     Sheets.toast(a, "تم مسح سجل الحافظة");
                 }))));
         p.owns("clip_history", "clip_suggest", "clip_full_bar", "clip_sections", "clip_pinned_on_top", "clip_pinned_first", "clip_oldest_first",
-                "clip_confirm_clear", "clip_expire", "clip_screenshots", "clip_folders_enabled");
+                "clip_confirm_clear", "clip_expire", "clip_keep", "clip_max", "clip_screenshots", "clip_folders_enabled");
     }
 
     // ================================================================= shortcuts
