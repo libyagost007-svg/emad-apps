@@ -1,41 +1,40 @@
-name: Midad update-install check
+name: Midad page stack check
 on:
   push: { branches: [midad-installcheck] }
-permissions: { contents: read }
+permissions: { contents: read, actions: read }
 jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - name: Download released APKs
+      - name: Download 2.3 test APK
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          for v in 2.0 2.1; do gh release download "midad-v$v" -R "${{ github.repository }}" -p "Midad-$v.apk"; done
+          gh run download 51097718589 -R "${{ github.repository }}" -n apk
           ls -l
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Install on Android 14 with Google Play (Play Protect present)
+      - name: Open a staged page and dump the main thread
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
           arch: x86_64
-          target: google_apis_playstore
+          target: google_apis
           profile: pixel_6
           ram-size: 4096M
           disk-size: 6000M
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: |
-            adb shell pm list packages | grep -E 'vending|gms$' || true
-            adb shell settings put global verifier_verify_adb_installs 1 || true
-            adb shell settings put global package_verifier_enable 1 || true
-            adb shell settings get global verifier_verify_adb_installs || true
-            sleep 30
-            echo "== 2.0 fresh"; adb install Midad-2.0.apk || true
-            adb uninstall ly.emad.midad || true
-            echo "== 2.1 fresh"; adb install Midad-2.1.apk || true
-            adb shell dumpsys package ly.emad.midad | grep -m1 versionName || true
-            adb logcat -d | grep -iE 'verif|PlayProtect|Finsky.*(scan|harm|verify)|INSTALL_FAILED' | tail -40 || true
-            echo "CHECK DONE"
+            adb root || true; sleep 3
+            adb install Midad-2.3.apk
+            adb shell am start -n ly.emad.midad/.app.MainActivity --ei tab 1; sleep 8
+            adb shell am start -n ly.emad.midad/.app.MainActivity --es page appearance; sleep 6
+            for i in 1 2 3; do P=$(adb shell pidof ly.emad.midad); echo "pid $P"; adb shell kill -3 $P; sleep 4; done
+            adb shell ls -l /data/anr/ || true
+            adb shell 'for f in /data/anr/trace*; do echo "#### $f"; sed -n "/\"main\"/,/^$/p" $f; done' | head -300 || true
+            adb shell dumpsys gfxinfo ly.emad.midad | head -20 || true
+            adb logcat -d | grep -E 'Choreographer|ly.emad.midad|AndroidRuntime' | tail -40 || true
+            echo "STACK DONE"
