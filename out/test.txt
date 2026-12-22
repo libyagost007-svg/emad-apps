@@ -1,0 +1,207 @@
+=== a1_welcomeAndEnter
+
+ly.emad.cards.JisrTest:.
+
+Time: ٤٣٫١٤٥
+
+OK (1 test)
+
+
+=== a3_buyWithoutSmsPermission
+
+ly.emad.cards.JisrTest:.
+
+Time: ٤٨٫١٩
+
+OK (1 test)
+
+
+=== a4_buyDeniedTwiceShowsGuide
+
+ly.emad.cards.JisrTest:.
+
+Time: ٤٠٫٦٥٣
+
+OK (1 test)
+
+
+=== a5_pinDialogEyeToggles
+
+ly.emad.cards.JisrTest:.
+
+Time: ٢١٫٤٤٣
+
+OK (1 test)
+
+
+=== a7_backFromEverywhere
+
+ly.emad.cards.JisrTest:.
+
+Time: ٢٣٫٦٦٣
+
+OK (1 test)
+
+
+=== b1_buyAndWait
+
+ly.emad.cards.JisrTest:.
+
+Time: ٥١٫٨٨٤
+
+OK (1 test)
+
+
+=== b2_realSmsReplyShown
+
+ly.emad.cards.JisrTest:.
+
+Time: ٥٩٫٢٨٨
+
+OK (1 test)
+
+
+=== b4_debitNoticeKeepsCard
+
+ly.emad.cards.JisrTest:.
+
+Time: ١١٫٣٦١
+
+OK (1 test)
+
+
+=== b5_failureWithPhoneIsNotCard
+
+ly.emad.cards.JisrTest:.
+
+Time: ١١٫٥٠١
+
+OK (1 test)
+
+
+=== b6_statementRows
+
+ly.emad.cards.JisrTest:.
+
+Time: ١٢٫٩٠٩
+
+OK (1 test)
+
+
+=== b7_pinReplyUse
+
+ly.emad.cards.JisrTest:.
+
+Time: ١٣٫٣٢٩
+
+OK (1 test)
+
+
+=== b8_balanceWithAccountNumber
+
+ly.emad.cards.JisrTest:.
+
+Time: ١٤٫٧٥٧
+
+OK (1 test)
+
+
+=== b9_buyLeaveForKill
+
+ly.emad.cards.JisrTest:.
+
+Time: ٣٢٫٤١٦
+
+OK (1 test)
+
+
+=== b10_replyAfterProcessDeath
+
+ly.emad.cards.JisrTest:.
+
+Time: ١١٫٨٥٧
+
+OK (1 test)
+
+
+=== b11_airplaneSendFails
+
+ly.emad.cards.JisrTest:.
+
+Time: ٢٨٫٢٥٥
+
+OK (1 test)
+
+
+=== c3_fxOffline
+
+ly.emad.cards.JisrTest:.
+
+Time: 22.622
+
+OK (1 test)
+
+
+=== c1_englishAndBigFont
+
+ly.emad.cards.JisrTest:.
+
+Time: ٢١٫٧٥٥
+
+OK (1 test)
+
+
+=== c2_fxOpensAndBack
+
+ly.emad.cards.JisrTest:.
+
+Time: 29.99
+
+OK (1 test)
+
+
+=== c4_purchasePinBoxes
+
+ly.emad.cards.JisrTest:.
+
+Time: ٢٩٫١٣١
+
+OK (1 test)
+
+
+=== c5_purchasePinIncompleteShakes
+
+ly.emad.cards.JisrTest:.
+
+Time: ٢٩٫٢٢٦
+
+OK (1 test)
+
+
+=== c6_purchaseWrongPinShakes
+
+ly.emad.cards.JisrTest:.
+
+Time: ٣١٫٤٢٧
+
+OK (1 test)
+
+
+=== c7_inquiryWrongPinReopensDialog
+
+ly.emad.cards.JisrTest:.
+
+Time: ٢٥٫٧٥٩
+
+OK (1 test)
+
+
+=== c8_wrongPinTypingClearsAndDuplicateIgnored
+
+ly.emad.cards.JisrTest:.
+
+Time: ٣٨٫٨٣
+
+OK (1 test)
+
+
