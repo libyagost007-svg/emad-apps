@@ -869,7 +869,8 @@ public class GuardService extends AccessibilityService {
     // في صفحة «شبكات الهواتف المحمولة» في سامسونج: صف وضع الشبكة، ضغطة تفتح قائمة
     // «شبكة 5G المفضلة / شبكة LTE المفضلة / 3G المفضل»، نضغط الخيار المطلوب، وتنقفل القائمة.
 
-    static final String[] MODE_ROW = {"وضع الشبكة", "نوع الشبكة", "الشبكة المفضلة", "Network mode", "Preferred network"};
+    // سامسونج (One UI 7/8 عربي) تسميه «نمط الشبكة (اسم الخط)» — كما في تسجيل شاشة المستخدم
+    static final String[] MODE_ROW = {"نمط الشبكة", "وضع الشبكة", "نوع الشبكة", "الشبكة المفضلة", "Network mode", "Preferred network", "Network type"};
 
     static boolean isMode(String arg) { return arg != null && arg.startsWith("MODE_"); }
 
@@ -922,7 +923,8 @@ public class GuardService extends AccessibilityService {
                 List<AccessibilityNodeInfo> inner = new ArrayList<>();
                 collect(c, x -> leadTech(txt(x)) != null, inner, 0);
                 if (inner.size() != 1) continue;
-                if (isOptionList(c)) continue;
+                // صف فيه اسم خط مش خيار في قائمة، حتى لو جنبه صفوف تشبهه (صف لكل خط)
+                if (!namesAnyLine(c) && isOptionList(c)) continue;
             }
             boolean dup = false;
             for (AccessibilityNodeInfo r : rows) if (r.equals(c)) { dup = true; break; }
@@ -1071,8 +1073,18 @@ public class GuardService extends AccessibilityService {
             again(140);
             return;
         }
-        if (rows.size() > 1 && selNav >= 2) {
-            finish(false, "ما عرفتش صف «" + target + "»", "الصفحة فيها أكثر من صف لنوع الشبكة وما فيهمش اسم الخط");
+        // الصفحة الصحيحة ظاهرة (فيها صفوف نمط الشبكة لخطوط ثانية) والخط مش فيها: سامسونج تعرضه للخطوط المفعّلة بس
+        if (!rows.isEmpty() && (listEnd || scrolls >= 3 || t > 4000)) {
+            finish(false, "«" + target + "» مش في صفحة الشبكة", "سامسونج تعرض نمط الشبكة للخطوط المفعّلة بس. فعّل الخط وعاود");
+            return;
+        }
+        // وصلنا آخر الصفحة وما فيش نمط الشبكة أصلًا
+        if (rows.isEmpty() && (listEnd || scrolls >= 6) && t > 2500) {
+            finish(false, "ما لقيتش «نمط الشبكة»", "الصفحة ما فيهاش اختيار نوع الشبكة لهذا الخط");
+            return;
+        }
+        if (t > 12000) {
+            finish(false, "ما لقيتش «نمط الشبكة»", "لم أتمكّن من ضبط نوع الشبكة لـ «" + target + "»");
             return;
         }
         AccessibilityNodeInfo lineRow = targetRow(roots);

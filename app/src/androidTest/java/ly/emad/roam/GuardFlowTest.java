@@ -636,10 +636,39 @@ public class GuardFlowTest {
     }
 
     @Test public void t78_modeMissingFailsSafely() {
+        long t0 = SystemClock.uptimeMillis();
         String r = runSel(netPage("none"), "MADAR", GuardService.SET_NET, "MODE_LTE");
         assertTrue("لازم يفشل بأمان: " + r, r != null && r.startsWith("fail:"));
+        assertTrue("طوّل قبل ما يفشل", SystemClock.uptimeMillis() - t0 < 16000);
         assertEquals(0, FakeNetActivity.optionClicks);
         assertTrue("2G تغيّر", FakeNetActivity.twoG.get("MADAR"));
+    }
+
+    // صفحة سامسونج كما في تسجيل الشاشة (1.18 علق هنا لأن «نمط الشبكة» ما كانش معروف)
+    @Test public void t58_modeOneUiNamatAlShabakaFirstLine() {
+        String r = runSel(netPage("oneui"), "MADAR", GuardService.SET_NET, "MODE_LTE");
+        assertTrue("النتيجة: " + r, r != null && r.startsWith("ok:"));
+        assertEquals("LTE", FakeNetActivity.mode.get("MADAR"));
+        assertEquals("5G", FakeNetActivity.mode.get("z900000002"));
+    }
+
+    @Test public void t97_modeOneUiNamatAlShabakaSecondLine() {
+        long t0 = SystemClock.uptimeMillis();
+        String r = runSel(netPage("oneui"), "z900000002", GuardService.SET_NET, "MODE_3G");
+        assertTrue("النتيجة: " + r, r != null && r.startsWith("ok:"));
+        assertEquals("3G", FakeNetActivity.mode.get("z900000002"));
+        assertEquals("5G", FakeNetActivity.mode.get("MADAR"));
+        android.util.Log.e("RoamTest", "SPEED mode took " + (SystemClock.uptimeMillis() - t0) + "ms");
+    }
+
+    @Test public void t98_modeLineNotOnPageFailsFastAndClear() {
+        long t0 = SystemClock.uptimeMillis();
+        String r = runSel(netPage("oneui"), "0910000001", GuardService.SET_NET, "MODE_LTE");
+        long took = SystemClock.uptimeMillis() - t0;
+        assertTrue("لازم يفشل: " + r, r != null && r.startsWith("fail:"));
+        assertTrue("الرسالة: " + r, r.contains("مش في صفحة الشبكة"));
+        assertTrue("طوّل قبل ما يفشل: " + took + "ms", took < 12000);
+        assertEquals(0, FakeNetActivity.optionClicks);
     }
 
     @Test public void t79_leadTechReadsSamsungTexts() {

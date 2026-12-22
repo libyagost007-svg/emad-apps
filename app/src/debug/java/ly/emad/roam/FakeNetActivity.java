@@ -56,7 +56,14 @@ public class FakeNetActivity extends Activity {
         title.setPadding(40, 60, 40, 30);
         root.addView(title);
 
-        if (layout.equals("perLine")) {
+        if (layout.equals("oneui")) {
+            // نسخة من صفحة المستخدم (S25 Ultra، أندرويد 17): بطاقة فيها «نمط الشبكة (الخط)» لكل خط مفعّل، والقيمة تحته
+            LinearLayout cardBox = new LinearLayout(this);
+            cardBox.setOrientation(LinearLayout.VERTICAL);
+            cardBox.addView(modeRow("نمط الشبكة (MADAR)", "MADAR", false));
+            cardBox.addView(modeRow("نمط الشبكة (z900000002)", "z900000002", false));
+            root.addView(cardBox);
+        } else if (layout.equals("perLine")) {
             root.addView(modeRow("وضع الشبكة (MADAR)", "MADAR", false));
             root.addView(modeRow("وضع الشبكة (z900000002)", "z900000002", false));
         } else if (layout.equals("single")) {
