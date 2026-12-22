@@ -1,0 +1,45 @@
+name: Sada dialect transcription lab (ARM)
+on:
+  push: { branches: [sada-lab-dialect] }
+jobs:
+  arm:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build whisper v1.7.6 (phone flags)
+        run: |
+          git clone -q --depth 1 --branch v1.7.6 https://github.com/ggml-org/whisper.cpp
+          cmake -S whisper.cpp -B b -DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=OFF -DGGML_CPU_ARM_ARCH=armv8.2-a+dotprod+fp16+i8mm -DGGML_OPENMP=OFF > /dev/null
+          cmake --build b -j4 --target whisper-cli > /dev/null
+          for m in small-q8_0 large-v3-turbo-q5_0 medium-q5_0; do curl -sSLf -o $m.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-$m.bin; done
+          curl -sSLf -o vad.bin https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin
+          ls -la *.bin
+          ./b/bin/whisper-cli -h 2>&1 | grep -iE "vad|nst|suppress" | head
+      - name: Eastern Libyan phone call (Libyan TTS voices, phone band, noise, silences)
+        run: |
+          sudo apt-get install -y -qq ffmpeg > /dev/null
+          pip install -q edge-tts
+          i=0
+          while IFS= read -r line; do
+            i=$((i+1))
+            if [ "$line" = SILENCE ]; then ffmpeg -loglevel error -y -f lavfi -i "anoisesrc=c=pink:a=0.003:d=12" -ar 16000 -ac 1 p$i.wav
+            else v=$([ $((i%2)) = 0 ] && echo ar-LY-OmarNeural || echo ar-LY-ImanNeural)
+              edge-tts --voice $v --text "$line" --write-media p$i.mp3
+              ffmpeg -loglevel error -y -i p$i.mp3 -af "highpass=f=200,lowpass=f=7000,apad=pad_dur=0.8" -ar 16000 -ac 1 p$i.wav; fi
+            echo "file 'p$i.wav'" >> list.txt
+          done < lab/call.txt
+          ffmpeg -loglevel error -y -f concat -safe 0 -i list.txt -ar 16000 -ac 1 clean.wav
+          ffmpeg -loglevel error -y -i clean.wav -f lavfi -i "anoisesrc=c=pink:a=0.004" -filter_complex "amix=inputs=2:duration=first:weights=1 1" -ar 16000 -ac 1 call.wav
+          ffprobe -v error -show_entries format=duration -of csv=p=0 call.wav
+      - name: Compare
+        run: |
+          OLD="مكالمة هاتفية باللهجة الليبية. السلام عليكم، كيف حالك، باهي، توا، الحوالة، المصرف."
+          NEW="مكالمة هاتفية باللهجة الليبية الشرقية من بنغازي. السلام عليكم، شن الأخبار، شن أحوالك، باهي، توا، هلبا، نبي، نبيك، زعما، لين توا، ما فيش، معليش، ساهل، غدوة، العشية، الحوش، قداش، كان فيه، يا راجل، المصرف، الفرع، الحوالة، المنظومة، السيولة، كشف الحساب، دينار."
+          run() { name=$1; shift; s=$(date +%s%3N); ./b/bin/whisper-cli "$@" -f call.wav -l ar -t 4 -bs 1 -bo 1 -np -nt > out_$name.txt 2> err.txt; e=$(date +%s%3N); echo "== $name: $((e-s)) ms"; python3 lab/score.py lab/call.txt out_$name.txt; }
+          run small_old -m small-q8_0.bin -nf --prompt "$OLD"
+          run small_new -m small-q8_0.bin --prompt "$NEW" -sns --vad -vm vad.bin
+          run turbo_new -m large-v3-turbo-q5_0.bin --prompt "$NEW" -sns --vad -vm vad.bin
+          run turbo_new_nf -m large-v3-turbo-q5_0.bin -nf --prompt "$NEW" -sns --vad -vm vad.bin
+          run medium_new -m medium-q5_0.bin --prompt "$NEW" -sns --vad -vm vad.bin
+          for f in out_*.txt; do echo "---- $f"; head -c 1600 $f; echo; done
