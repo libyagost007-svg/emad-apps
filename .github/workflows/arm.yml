@@ -1,0 +1,43 @@
+name: Sada transcription speed on ARM
+on:
+  push: { branches: [sada-lab-arm] }
+  workflow_dispatch:
+jobs:
+  arm:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build whisper (same flags as the phone build)
+        run: |
+          lscpu | grep -E "Model name|^CPU\(s\)|Flags" | cut -c1-300
+          git clone -q --depth 1 --branch v1.7.6 https://github.com/ggml-org/whisper.cpp
+          cmake -S whisper.cpp -B b -DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=OFF -DGGML_CPU_ARM_ARCH=armv8.2-a+dotprod+fp16+i8mm -DGGML_OPENMP=OFF > /dev/null
+          cmake --build b -j4 --target whisper-cli > /dev/null
+          for m in small-q8_0 base-q8_0 small-q5_1; do curl -sSLf -o $m.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-$m.bin; done
+          ls -la *.bin
+      - name: A 3-minute phone-call-like Arabic recording
+        run: |
+          sudo apt-get install -y -qq ffmpeg > /dev/null
+          pip install -q edge-tts gTTS
+          i=0
+          while IFS= read -r line; do
+            i=$((i+1)); v=$([ $((i%2)) = 0 ] && echo ar-LY-OmarNeural || echo ar-LY-ImanNeural)
+            edge-tts --voice $v --text "$line" --write-media p$i.mp3 || gtts-cli -l ar "$line" -o p$i.mp3
+            ffmpeg -loglevel error -y -i p$i.mp3 -af "highpass=f=300,lowpass=f=3400,apad=pad_dur=1.2" -ar 8000 -ac 1 p$i.wav
+            echo "file 'p$i.wav'" >> list.txt
+          done < lab/call.txt
+          ffmpeg -loglevel error -y -f concat -safe 0 -i list.txt -ar 16000 -ac 1 call1.wav
+          ffmpeg -loglevel error -y -stream_loop 2 -i call1.wav -ar 16000 -ac 1 call.wav
+          ffprobe -v error -show_entries format=duration -of csv=p=0 call.wav
+      - name: Speed
+        run: |
+          P="مكالمة هاتفية باللهجة الليبية. السلام عليكم، كيف حالك، باهي، توا، الحوالة، المصرف."
+          run() { s=$(date +%s%3N); ./b/bin/whisper-cli "$@" -f call.wav -l ar -bs 1 -bo 1 -np --prompt "$P" > out.txt 2> err.txt; e=$(date +%s%3N); echo "$* => $((e-s)) ms"; grep -E "fallbacks|total time" err.txt | tr -s ' ' | head -3; }
+          run -m small-q8_0.bin -t 4
+          run -m small-q8_0.bin -t 4 -fa
+          run -m small-q8_0.bin -t 4 -fa -nf
+          run -m small-q8_0.bin -t 4 -fa -nf -mc 0
+          head -c 1500 out.txt; echo
+          run -m small-q5_1.bin -t 4 -fa -nf
+          run -m base-q8_0.bin -t 4 -fa -nf
+          head -c 1500 out.txt; echo
