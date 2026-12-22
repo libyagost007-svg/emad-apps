@@ -51,6 +51,9 @@ jobs:
         run: chmod +x gradlew && (./gradlew --no-daemon testDebugUnitTest || (sleep 30 && ./gradlew --no-daemon testDebugUnitTest) || (sleep 60 && ./gradlew --no-daemon --refresh-dependencies testDebugUnitTest))
       - name: Build
         run: ./gradlew --no-daemon assembleDebug assembleDebugAndroidTest assembleRelease
+      - name: نفس مفتاح التوقيع اللي على تلفونه (التحديث فوق آخر نسخة)
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: ./ci/upgrade_check.sh sign
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -69,6 +72,7 @@ jobs:
           disable-animations: true
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           script: |
+            ./ci/upgrade_check.sh install
             adb logcat -c || true
             ./gradlew --no-daemon connectedDebugAndroidTest ${{ inputs.only && format('-Pandroid.testInstrumentationRunnerArguments.class=ly.emad.amr.{0}', inputs.only) || '' }} && (adb logcat -d -v brief | grep -E "AmrVoice|AmrAsr" | tail -120 > logcat.txt; cat logcat.txt; true) || (adb logcat -d -b crash > crash.txt; adb logcat -d -v brief | grep -E "AndroidRuntime|AmrVoice|AmrAsr|AmrMic|AmrTrail|TestRunner" | tail -600 > logcat.txt; echo "==== CRASH ===="; cat crash.txt | tail -80; echo "==== LOG ===="; cat logcat.txt; exit 1)
       - if: always()
