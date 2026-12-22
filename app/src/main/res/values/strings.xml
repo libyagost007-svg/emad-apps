@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">مثبّت صدى</string>
+    <string name="subtitle">يثبّت صدى بطريقة النظام، ولو رفض الجوال يكتبلك السبب بالضبط</string>
+</resources>
