@@ -51,6 +51,7 @@ Java_ly_emad_amr_Asr_nFull(JNIEnv *env, jclass, jlong jctx, jfloatArray jpcm, ji
     const char *prompt = jprompt ? env->GetStringUTFChars(jprompt, nullptr) : nullptr;
     if (prompt && prompt[0]) p.initial_prompt = prompt;
     jfloat *pcm = env->GetFloatArrayElements(jpcm, nullptr);
+    whisper_reset_timings(ctx);
     int rc = whisper_full(ctx, p, pcm, n);
     env->ReleaseFloatArrayElements(jpcm, pcm, JNI_ABORT);
     std::string out;
@@ -80,5 +81,18 @@ Java_ly_emad_amr_Asr_nFull(JNIEnv *env, jclass, jlong jctx, jfloatArray jpcm, ji
     if (prompt) env->ReleaseStringUTFChars(jprompt, prompt);
     jbyteArray arr = env->NewByteArray((jsize) out.size());
     env->SetByteArrayRegion(arr, 0, (jsize) out.size(), (const jbyte *) out.data());
+    return arr;
+}
+
+extern "C" JNIEXPORT jfloatArray JNICALL
+Java_ly_emad_amr_Asr_nTimings(JNIEnv *env, jclass, jlong jctx) {
+    auto *ctx = (whisper_context *) jctx;
+    jfloatArray arr = env->NewFloatArray(4);
+    if (!ctx) return arr;
+    whisper_timings *t = whisper_get_timings(ctx);
+    if (!t) return arr;
+    float v[4] = {t->encode_ms, t->decode_ms, t->batchd_ms, t->prompt_ms};
+    delete t;
+    env->SetFloatArrayRegion(arr, 0, 4, v);
     return arr;
 }

@@ -22,6 +22,11 @@ final class Asr {
     private static native long nInit(String path);
     private static native void nFree(long ctx);
     private static native String nInfo();
+    /** توقيت آخر فهم من المحرك نفسه: {encode, decode, batchd, prompt} بالملي ثانية. */
+    private static native float[] nTimings(long ctx);
+    static float[] timings() { return ctx == 0 ? null : nTimings(ctx); }
+    /** للتجارب: عدد خيوط ثابت بدل الحساب التلقائي (0 = تلقائي). */
+    static volatile int forceThreads;
 
     /** قدرات المعالج اللي يستعملها المحرك (للتقرير والاختبار). */
     static String info() { return libOk() ? nInfo() + " · threads " + threads() : "المكتبة مش محمّلة"; }
@@ -74,6 +79,7 @@ final class Asr {
     }
 
     static int threads() {
+        if (forceThreads > 0) return forceThreads;
         int n = Runtime.getRuntime().availableProcessors();
         // نخليو أنوية فاضية للشاشة والنظام: خيوط ggml تستنى بعضها، ولو نواة وحدة انشغلت يتعطل الكل
         return n <= 4 ? Math.max(1, n - 2) : Math.min(6, n - 2);
