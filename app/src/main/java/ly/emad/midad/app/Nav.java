@@ -205,6 +205,7 @@ public final class Nav {
                 dock = new LiveKeyboard(a);
                 dock.onStaged = this::updateStaged;
                 addView(dock, new LayoutParams(Ui.MATCH, Ui.WRAP, Gravity.BOTTOM));
+                setClipChildren(false);
                 dock.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> { if (b - t != ob - ot) post(this::placeScroll); });
             }
             setOnApplyWindowInsetsListener((v, ins) -> {

@@ -132,9 +132,23 @@ final class LiveKeyboard extends FrameLayout implements KeyView.Listener, TopBar
         overlay = new Overlay(act);
         kv.overlay = overlay;
         addView(overlay, new FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH));
+        setClipChildren(false);
         fb = new Feedback(act);
         applyFold();
         refresh();
+    }
+
+    /** The dock is as tall as its keyboard column. The popup overlay (MATCH) must not make it fill the page:
+     *  under a WRAP parent it would measure to the whole screen and leave the page's settings with no room. */
+    @Override protected void onMeasure(int widthSpec, int heightSpec) {
+        measureChildWithMargins(column, widthSpec, 0, heightSpec, 0);
+        int w = MeasureSpec.getSize(widthSpec);
+        if (MeasureSpec.getMode(widthSpec) == MeasureSpec.UNSPECIFIED) w = column.getMeasuredWidth();
+        int h = column.getMeasuredHeight() + getPaddingTop() + getPaddingBottom();
+        if (MeasureSpec.getMode(heightSpec) != MeasureSpec.UNSPECIFIED) h = Math.min(h, MeasureSpec.getSize(heightSpec));
+        if (overlay.getVisibility() != GONE)
+            overlay.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY));
+        setMeasuredDimension(w, h);
     }
 
     // ------------------------------------------------------------------ fold

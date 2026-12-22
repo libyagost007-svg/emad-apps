@@ -1157,7 +1157,7 @@ def s_translate():
 
 
 # ====================================================================== 7. themes
-LIVE_KB = "~كيبורد التجربة:"   # the live test keyboard on staged pages (desc «كيبورد التجربة: ض ص ث …»)
+LIVE_KB = "~كيبورد التجربة:"   # the live test keyboard on staged pages (desc «كيبورد التجربة: ض ص ث …»)
 SAVE_BTN = "desc:حفظ الإعدادات"  # «حفظ» in the top bar of staged pages
 
 
@@ -1254,6 +1254,12 @@ def s_live_test(rooted):
         if not n:
             return None, None
         before = n.desc
+        if not seen_rows:
+            x = ui.dump()
+            row, kbn = ui.find("text:تخطيطات جاهزة", x), ui.find(LIVE_KB, x)
+            seen_rows.append(bool(row and kbn and 0 < row.y1 < row.y2 <= kbn.y1))
+            check(seen_rows[0], "the page's settings show above the test keyboard",
+                  "row %s, keyboard top %s" % ((row.y1, row.y2) if row else None, kbn.y1 if kbn else None))
         fold_live_kb()
         hit = ui.tap("desc:العربية 2 (PC)", 8, scrolls=6)
         unfold_live_kb()
@@ -1267,6 +1273,7 @@ def s_live_test(rooted):
             time.sleep(0.4)
         return before, after
 
+    seen_rows = []
     v0 = key_design_pref(rooted)
     before, after = open_and_pick()
     if not check(before, "«ترتيب الأزرار» shows the live test keyboard (%s)" % (before or "")[:60]):
