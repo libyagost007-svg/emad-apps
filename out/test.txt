@@ -6,21 +6,22 @@ java.lang.AssertionError
 	at org.junit.Assert.assertTrue(Assert.java:42)
 	at org.junit.Assert.assertTrue(Assert.java:53)
 	at ly.emad.khana.EngineTest.a4_addField(EngineTest.kt:147)
-
-Error in a5_grabUnframedText(ly.emad.khana.EngineTest):
-java.lang.AssertionError: قرا «»
-	at org.junit.Assert.fail(Assert.java:89)
-	at org.junit.Assert.assertTrue(Assert.java:42)
-	at ly.emad.khana.EngineTest.a5_grabUnframedText(EngineTest.kt:159)
-
+.
 Error in b1_photoForm(ly.emad.khana.EngineTest):
-java.lang.AssertionError: الخزينة→المحاسبة: 
+java.lang.AssertionError: 7→8: كصيه:5
 	at org.junit.Assert.fail(Assert.java:89)
 	at org.junit.Assert.assertTrue(Assert.java:42)
-	at ly.emad.khana.EngineTest.b1_photoForm(EngineTest.kt:178)
-......
+	at ly.emad.khana.EngineTest.b1_photoForm(EngineTest.kt:180)
+..
+Error in e1_imageToWord(ly.emad.khana.EngineTest):
+java.lang.AssertionError
+	at org.junit.Assert.fail(Assert.java:87)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at org.junit.Assert.assertTrue(Assert.java:53)
+	at ly.emad.khana.EngineTest.e1_imageToWord(EngineTest.kt:217)
+...
 
-Time: 33.166
+Time: 30.458
 There were 3 failures:
 1) a4_addField(ly.emad.khana.EngineTest)
 java.lang.AssertionError
@@ -28,16 +29,17 @@ java.lang.AssertionError
 	at org.junit.Assert.assertTrue(Assert.java:42)
 	at org.junit.Assert.assertTrue(Assert.java:53)
 	at ly.emad.khana.EngineTest.a4_addField(EngineTest.kt:147)
-2) a5_grabUnframedText(ly.emad.khana.EngineTest)
-java.lang.AssertionError: قرا «»
+2) b1_photoForm(ly.emad.khana.EngineTest)
+java.lang.AssertionError: 7→8: كصيه:5
 	at org.junit.Assert.fail(Assert.java:89)
 	at org.junit.Assert.assertTrue(Assert.java:42)
-	at ly.emad.khana.EngineTest.a5_grabUnframedText(EngineTest.kt:159)
-3) b1_photoForm(ly.emad.khana.EngineTest)
-java.lang.AssertionError: الخزينة→المحاسبة: 
-	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.khana.EngineTest.b1_photoForm(EngineTest.kt:180)
+3) e1_imageToWord(ly.emad.khana.EngineTest)
+java.lang.AssertionError
+	at org.junit.Assert.fail(Assert.java:87)
 	at org.junit.Assert.assertTrue(Assert.java:42)
-	at ly.emad.khana.EngineTest.b1_photoForm(EngineTest.kt:178)
+	at org.junit.Assert.assertTrue(Assert.java:53)
+	at ly.emad.khana.EngineTest.e1_imageToWord(EngineTest.kt:217)
 
 FAILURES!!!
 Tests run: 12,  Failures: 3

@@ -14,7 +14,7 @@ There are no existing nodes for that selector.
 	at ly.emad.khana.FlowTest.a_flow(FlowTest.kt:67)
 
 
-Time: 21.717
+Time: 20.615
 There was 1 failure:
 1) a_flow(ly.emad.khana.FlowTest)
 java.lang.AssertionError: Failed to perform text input.
