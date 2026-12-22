@@ -8,13 +8,21 @@ import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.os.SystemClock;
+import android.graphics.LinearGradient;
+import android.graphics.Shader;
+import android.text.Layout;
+import android.text.StaticLayout;
+import android.text.TextDirectionHeuristics;
+import android.text.TextPaint;
 import android.view.View;
+import android.view.animation.BounceInterpolator;
 import android.view.animation.OvershootInterpolator;
 import android.view.animation.PathInterpolator;
 
 import ly.emad.midad.theme.KTheme;
 
-/** Transparent layer over the whole keyboard: iPhone balloon key previews and long-press popups (spec §2.11, §2.12). Owner: surface. */
+/** Transparent layer over the whole keyboard: iPhone balloon key previews, long-press popups (spec §2.11, §2.12) and the
+ *  space-bar cursor lens (pref cursor_lens). Owner: surface. */
 public final class Overlay extends View {
     static final String EMOJI_ITEM = "\u0001emoji";
     private final float d;
@@ -45,6 +53,21 @@ public final class Overlay extends View {
     private int sel, count, perRow;
     private float cellW, cellH, uPivotX, uPivotY, fingerX, fingerY, uText;
     private Typeface uFace;
+    private float uOpenMs = 260, uCloseMs = 130;
+    private String uEffect = "expand";
+    private static final OvershootInterpolator OVER3 = new OvershootInterpolator(3f);
+    private static final BounceInterpolator BOUNCE = new BounceInterpolator();
+
+    // ---- cursor lens
+    private boolean lOn, lClosing;
+    private long lT;
+    private StaticLayout lLayout;
+    private float lCursorX, lTextSize;
+    private boolean lRtl;
+    private final RectF lBox = new RectF();
+    private final TextPaint lPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint lEdge = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Path lClip = new Path();
 
     public Overlay(Context c) {
         super(c);
@@ -59,11 +82,30 @@ public final class Overlay extends View {
     void setTheme(KTheme t) { theme = t; }
     void setOrigin(float x, float y) { ox = x; oy = y; }
 
-    /** speed pref preview_speed: 0 instant, 1 fast (x0.5), 2 normal (x1). */
+    /** speed pref preview_speed: 0 instant, 1 fast (x0.5), 2 normal (x1) (the old three choices), or a slider speed
+     *  25..400 % (100 = normal, 200 = fast, 400 = instant). */
     void setSpeed(int speed) {
-        float f = speed <= 0 ? 0f : speed == 1 ? 0.5f : 1f;
+        float f = previewFactor(speed);
         pOpenMs = (theme.ios ? 150 : 150) * f;
         pCloseMs = (theme.ios ? 100 : 120) * f;
+    }
+
+    /** Duration factor of the key preview for a preview_speed value (0 = instant). */
+    public static float previewFactor(int v) {
+        if (v <= 0) return 0f;
+        if (v == 1) return 0.5f;
+        if (v < 10) return 1f;
+        if (v >= 400) return 0f;
+        return 100f / Math.max(25, v);
+    }
+
+    /** Long-press popup motion: speed % (pref popup_anim_speed, 100 = the original 260 / 130 ms) and effect
+     *  (pref popup_effect: expand = grows with a small overshoot (default), slide, fade, bounce). */
+    void setPopupMotion(int speedPct, String effect) {
+        float f = 100f / Math.max(25, Math.min(400, speedPct <= 0 ? 100 : speedPct));
+        uOpenMs = 260 * f;
+        uCloseMs = 130 * f;
+        uEffect = effect == null ? "expand" : effect;
     }
 
     // ======================================================================= preview
@@ -207,6 +249,7 @@ public final class Overlay extends View {
         boolean more = false;
         if (pOn) more |= drawPreview(c, now);
         if (uOn) more |= drawPopup(c, now);
+        if (lOn) more |= drawLens(c, now);
         if (more) postInvalidateOnAnimation();
     }
 
@@ -259,21 +302,41 @@ public final class Overlay extends View {
     }
 
     private boolean drawPopup(Canvas c, long now) {
-        float sc, alpha = 1f;
+        float sc, alpha = 1f, dy = 0f;
         boolean more;
         if (!uClosing) {
-            float t = Math.min(1f, (now - uT) / 260f);
-            sc = 0.55f + 0.45f * OVER.getInterpolation(t);
-            alpha = EASE.getInterpolation(Math.min(1f, t * 1.8f));
+            float dur = "bounce".equals(uEffect) ? uOpenMs * 1.6f : uOpenMs;
+            float t = dur <= 0 ? 1f : Math.min(1f, (now - uT) / dur);
+            switch (uEffect) {
+                case "slide": // rises out of the pressed key
+                    sc = 1f;
+                    dy = (1f - EASE.getInterpolation(t)) * 0.45f * popBox.height();
+                    alpha = EASE.getInterpolation(Math.min(1f, t * 1.6f));
+                    break;
+                case "fade":
+                    sc = 1f;
+                    alpha = EASE.getInterpolation(t);
+                    break;
+                case "bounce": // drops a little from above and settles with small hops
+                    sc = 0.92f + 0.08f * OVER3.getInterpolation(Math.min(1f, t * 1.4f));
+                    dy = -(1f - BOUNCE.getInterpolation(t)) * 0.35f * cellH;
+                    alpha = EASE.getInterpolation(Math.min(1f, t * 2.5f));
+                    break;
+                default: // expand (the original look)
+                    sc = 0.55f + 0.45f * OVER.getInterpolation(t);
+                    alpha = EASE.getInterpolation(Math.min(1f, t * 1.8f));
+            }
             more = t < 1f;
         } else {
-            float t = Math.min(1f, (now - uT) / 130f);
-            sc = 1f - 0.06f * t;
-            alpha = 1f - EASE.getInterpolation(t);
+            float t = uCloseMs <= 0 ? 1f : Math.min(1f, (now - uT) / uCloseMs);
             if (t >= 1f) { uOn = false; uClosing = false; return false; }
+            sc = "fade".equals(uEffect) || "slide".equals(uEffect) ? 1f : 1f - 0.06f * t;
+            if ("slide".equals(uEffect)) dy = EASE.getInterpolation(t) * 0.25f * popBox.height();
+            alpha = 1f - EASE.getInterpolation(t);
             more = true;
         }
         int s = c.save();
+        if (dy != 0f) c.translate(0, dy);
         c.scale(sc, sc, uPivotX, uPivotY);
         int a = (int) (255 * Math.max(0f, Math.min(1f, alpha)));
         float r = 14 * d;
@@ -327,6 +390,102 @@ public final class Overlay extends View {
         }
         c.restoreToCount(s);
         return more;
+    }
+
+    // ======================================================================= cursor lens
+    boolean lensOn() { return lOn && !lClosing; }
+
+    /** Shows (or updates) the cursor lens above the keys: the text around the cursor, enlarged, with the cursor bar in the
+     *  middle. before / after = text before and after the cursor, rtl = paragraph direction. */
+    void showLens(CharSequence before, CharSequence after, boolean rtl) {
+        float W = getWidth();
+        if (W <= 0) return;
+        boolean fresh = !lOn || lClosing;
+        float bh = 62 * d, bw = Math.min(W - 24 * d, Math.max(220 * d, W * 0.62f));
+        float top = Math.max(4 * d, oy + 6 * d - bh);
+        lBox.set((W - bw) / 2f, top, (W + bw) / 2f, top + bh);
+        String b = flat(before), a = flat(after);
+        String all = b + a;
+        lRtl = rtl;
+        lTextSize = 0.44f * bh;
+        lPaint.setTextSize(lTextSize);
+        lPaint.setTypeface(isArabic(all) ? theme.arFont : theme.enFont);
+        try {
+            int w = Math.max(1, (int) Math.ceil(Layout.getDesiredWidth(all, lPaint)) + 2);
+            lLayout = StaticLayout.Builder.obtain(all, 0, all.length(), lPaint, w)
+                    .setTextDirection(rtl ? TextDirectionHeuristics.RTL : TextDirectionHeuristics.LTR)
+                    .setIncludePad(false)
+                    .build();
+            lCursorX = lLayout.getPrimaryHorizontal(b.length());
+        } catch (Throwable e) { lLayout = null; }
+        if (fresh) {
+            lOn = true; lClosing = false;
+            lT = SystemClock.uptimeMillis();
+            hidePreviewNow();
+        }
+        postInvalidateOnAnimation();
+    }
+
+    void hideLens() {
+        if (!lOn || lClosing) return;
+        lClosing = true;
+        lT = SystemClock.uptimeMillis();
+        postInvalidateOnAnimation();
+    }
+
+    private static String flat(CharSequence s) {
+        if (s == null) return "";
+        StringBuilder b = new StringBuilder(s.length());
+        for (int i = 0; i < s.length(); i++) { char ch = s.charAt(i); b.append(ch == '\n' || ch == '\t' || ch == '\r' ? ' ' : ch); }
+        return b.toString();
+    }
+
+    private boolean drawLens(Canvas c, long now) {
+        float t = Math.min(1f, (now - lT) / (lClosing ? 120f : 170f));
+        if (lClosing && t >= 1f) { lOn = false; lClosing = false; lLayout = null; return false; }
+        float e = EASE.getInterpolation(t);
+        float alpha = lClosing ? 1f - e : e;
+        float sc = lClosing ? 1f - 0.06f * e : 0.82f + 0.18f * OVER.getInterpolation(t);
+        int a = (int) (255 * Math.max(0f, Math.min(1f, alpha)));
+        int s = c.save();
+        c.scale(sc, sc, lBox.centerX(), lBox.bottom);
+        float r = lBox.height() / 2f;
+        shadow.setColor(theme.dark ? 0x80000000 : 0x48000000);
+        shadow.setAlpha(shadow.getAlpha() * a / 255);
+        shadow.setShadowLayer(9 * d, 0, 3 * d, shadow.getColor());
+        c.drawRoundRect(lBox, r, r, shadow);
+        shadow.clearShadowLayer();
+        fill.setColor(theme.preview);
+        fill.setAlpha(a);
+        c.drawRoundRect(lBox, r, r, fill);
+        lClip.reset();
+        lClip.addRoundRect(lBox, r, r, Path.Direction.CW);
+        c.clipPath(lClip);
+        if (lLayout != null && lLayout.getLineCount() > 0) {
+            int s2 = c.save();
+            float cy = (lLayout.getLineTop(0) + lLayout.getLineBottom(0)) / 2f;
+            c.translate(lBox.centerX() - lCursorX, lBox.centerY() - cy);
+            lPaint.setColor(theme.previewText);
+            lPaint.setAlpha(a * (theme.previewText >>> 24) / 255);
+            lLayout.draw(c);
+            c.restoreToCount(s2);
+        }
+        // soft ends: the text fades into the bubble at both sides
+        float fw = Math.min(34 * d, lBox.width() / 5f);
+        int solid = (theme.preview & 0x00FFFFFF) | (a << 24), clear = theme.preview & 0x00FFFFFF;
+        lEdge.setShader(new LinearGradient(lBox.left, 0, lBox.left + fw, 0, solid, clear, Shader.TileMode.CLAMP));
+        c.drawRect(lBox.left, lBox.top, lBox.left + fw, lBox.bottom, lEdge);
+        lEdge.setShader(new LinearGradient(lBox.right - fw, 0, lBox.right, 0, clear, solid, Shader.TileMode.CLAMP));
+        c.drawRect(lBox.right - fw, lBox.top, lBox.right, lBox.bottom, lEdge);
+        lEdge.setShader(null);
+        // the cursor bar
+        float bw = 2.5f * d, bh = 0.6f * lBox.height();
+        fill.setColor(theme.accent);
+        fill.setAlpha(a);
+        tmp.set(lBox.centerX() - bw / 2f, lBox.centerY() - bh / 2f, lBox.centerX() + bw / 2f, lBox.centerY() + bh / 2f);
+        c.drawRoundRect(tmp, bw / 2f, bw / 2f, fill);
+        c.restoreToCount(s);
+        return t < 1f;
     }
 
     private final RectF hl = new RectF();

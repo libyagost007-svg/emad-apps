@@ -41,6 +41,10 @@ public final class KeyView extends View implements Transition.Content {
         void onOneHand(int action);
         void onLayoutReady();
         void onSecretLang();
+        /** Fast drag in cursor mode: n whole words, visually to the right (n > 0) or left (n < 0). */
+        default void onCursorWord(int n) { }
+        /** Two fingers held still on the space bar: the text selection menu. */
+        default void onTextMenu() { }
         /** Smart touch: relative likelihood of a letter key (1 = neutral). */
         float touchBias(Key k);
     }
@@ -84,6 +88,8 @@ public final class KeyView extends View implements Transition.Content {
     private String tType;
     private long tStart;
     private int tMs, tDir;
+    /** Duration factor for the next layout transition only (language switch speed, pref layout_transition_speed). */
+    public float nextTransitionScale = 1f;
 
     // ---------------------------------------------------------------- touch
     private static final int MAXP = 10;
@@ -92,6 +98,8 @@ public final class KeyView extends View implements Transition.Content {
     private Ptr lpPtr;
     private final Runnable longPress = this::fireLongPress;
     private final Runnable delRepeat = this::fireDelRepeat;
+    private final Runnable twoHold = this::fireTwoHold;
+    private boolean twoHoldPending;
     private int delCount;
     private boolean momentary;
 
@@ -107,8 +115,8 @@ public final class KeyView extends View implements Transition.Content {
     private static final class Ptr {
         int id = -1;
         Key key;
-        float downX, downY, x, y, lastCurX, lastCurY;
-        long downT;
+        float downX, downY, x, y, lastCurX, lastCurY, velX, lastMoveX;
+        long downT, lastMoveT;
         boolean longFired, consumed, glide, spaceMoved, cursor, cursor2d, delSwipe, popup, moved, onColumn, secret;
         int delWords;
     }
@@ -139,6 +147,7 @@ public final class KeyView extends View implements Transition.Content {
     /** Replaces the layout. transition: null = none, otherwise a transition id; dir = swipe direction. */
     public void setLayout(KLayout l, String transitionType, int dir) {
         if (transitionType != null && layout != null && getWidth() > 0 && contentH > 0 && !previewMode) snapshot(transitionType, dir);
+        nextTransitionScale = 1f;
         float oldH = contentH;
         layout = l;
         if (!momentary) cancelTouches();
@@ -160,7 +169,7 @@ public final class KeyView extends View implements Transition.Content {
             Canvas c = new Canvas(snap);
             drawContent(c);
             tType = type;
-            tMs = Transition.duration(type);
+            tMs = Math.round(Transition.duration(type) * nextTransitionScale);
             tDir = dir == 0 ? 1 : dir;
             tStart = SystemClock.uptimeMillis();
         } catch (Throwable e) { tType = null; }
@@ -572,11 +581,12 @@ public final class KeyView extends View implements Transition.Content {
     private Ptr newPtr(int id) { for (Ptr p : ptrs) if (p.id == -1) { reset(p); p.id = id; return p; } return null; }
     private void reset(Ptr p) {
         p.id = -1; p.key = null; p.longFired = p.consumed = p.glide = p.spaceMoved = p.cursor = p.cursor2d = p.delSwipe = p.popup = p.moved = p.onColumn = p.secret = false;
-        p.delWords = 0;
+        p.delWords = 0; p.velX = 0; p.lastMoveT = 0;
     }
     private int active() { int n = 0; for (Ptr p : ptrs) if (p.id != -1) n++; return n; }
 
     public void cancelTouches() {
+        cancelTwoHold();
         h.removeCallbacks(longPress);
         h.removeCallbacks(delRepeat);
         for (Ptr p : ptrs) {
@@ -653,6 +663,7 @@ public final class KeyView extends View implements Transition.Content {
         else if (Math.abs(dx) > th * 1.4f && Math.abs(dx) > Math.abs(dy) * 1.5f) dir = dx > 0 ? 2 : 3;
         if (dir >= 0) {
             tfDone = true;
+            cancelTwoHold();
             for (Ptr p : ptrs) if (p.id != -1) { p.consumed = true; if (p.key != null) release(p.key); }
             h.removeCallbacks(longPress);
             h.removeCallbacks(delRepeat);
@@ -691,6 +702,35 @@ public final class KeyView extends View implements Transition.Content {
         lpPtr = p;
         if (k.type == Key.DEL) { delCount = 0; h.postDelayed(delRepeat, 380); }
         else h.postDelayed(longPress, k.type == Key.SPACE ? 450 : longPressMs);
+        // two fingers resting on the space bar: the text selection menu after the space long-press time
+        h.removeCallbacks(twoHold);
+        twoHoldPending = false;
+        if (k.type == Key.SPACE && active() == 2) {
+            boolean both = true;
+            for (Ptr o : ptrs) if (o.id != -1 && (o.key == null || o.key.type != Key.SPACE || o.consumed || o.cursor || o.longFired)) both = false;
+            if (both) {
+                h.removeCallbacks(longPress);
+                twoHoldPending = true;
+                h.postDelayed(twoHold, 450);
+            }
+        }
+    }
+
+    private void cancelTwoHold() {
+        if (!twoHoldPending) return;
+        twoHoldPending = false;
+        h.removeCallbacks(twoHold);
+    }
+
+    private void fireTwoHold() {
+        if (!twoHoldPending) return;
+        twoHoldPending = false;
+        if (active() != 2 || tfDone) return;
+        tfActive = true; tfDone = true; // no two-finger swipe after this
+        for (Ptr o : ptrs) if (o.id != -1) { o.consumed = true; if (o.key != null) release(o.key); }
+        h.removeCallbacks(longPress);
+        if (overlay != null) overlay.hidePreviewNow();
+        listener.onTextMenu();
     }
 
     private Typeface previewFace(Key k) { return arabicText(k.drawLabel) ? theme.arFont : theme.enFont; }
@@ -699,6 +739,7 @@ public final class KeyView extends View implements Transition.Content {
         Ptr p = ptr(id);
         if (p == null || p.consumed || p.secret || p.onColumn) return;
         p.x = x; p.y = y;
+        if (twoHoldPending && (float) Math.hypot(x - p.downX, y - p.downY) > 0.4f * unit) cancelTwoHold();
         Key k = p.key;
         if (p.popup) { if (overlay != null) overlay.popupMove(x, y); return; }
         if (momentary && p.longFired && k != null && k.type == Key.MODE) {
@@ -715,7 +756,7 @@ public final class KeyView extends View implements Transition.Content {
             if (p.cursor) { cursorMove(p, x, y); return; }
             if (spaceSwipe == 2 && Math.abs(dx) > 0.6f * unit) {
                 h.removeCallbacks(longPress);
-                p.cursor = true; p.cursor2d = false; p.lastCurX = x; p.lastCurY = y;
+                p.cursor = true; p.cursor2d = false; p.lastCurX = x; p.lastCurY = y; p.lastMoveX = x; p.lastMoveT = SystemClock.uptimeMillis(); p.velX = 0;
                 setLabelAlpha(0f);
                 listener.onCursorMode(true);
                 return;
@@ -774,8 +815,22 @@ public final class KeyView extends View implements Transition.Content {
     private void cursorMove(Ptr p, float x, float y) {
         float stepX = 0.3f * unit, stepY = 0.8f * rowH;
         int sx = 0, sy = 0;
-        while (x - p.lastCurX > stepX) { sx++; p.lastCurX += stepX; }
-        while (p.lastCurX - x > stepX) { sx--; p.lastCurX -= stepX; }
+        // speed of the finger (px per ms, smoothed): a fast drag jumps whole words, a slow one moves char by char
+        long now = SystemClock.uptimeMillis();
+        long dt = Math.max(1, now - p.lastMoveT);
+        float v = dt > 120 ? 0f : (x - p.lastMoveX) / dt;
+        p.velX = 0.55f * p.velX + 0.45f * v;
+        p.lastMoveT = now; p.lastMoveX = x;
+        if (Math.abs(p.velX) > 0.0065f * unit) {
+            float wordStep = 0.75f * unit;
+            int words = 0;
+            while (x - p.lastCurX > wordStep) { words++; p.lastCurX += wordStep; }
+            while (p.lastCurX - x > wordStep) { words--; p.lastCurX -= wordStep; }
+            if (words != 0) listener.onCursorWord(words);
+        } else {
+            while (x - p.lastCurX > stepX) { sx++; p.lastCurX += stepX; }
+            while (p.lastCurX - x > stepX) { sx--; p.lastCurX -= stepX; }
+        }
         if (p.cursor2d) {
             while (y - p.lastCurY > stepY) { sy++; p.lastCurY += stepY; }
             while (p.lastCurY - y > stepY) { sy--; p.lastCurY -= stepY; }
@@ -794,6 +849,7 @@ public final class KeyView extends View implements Transition.Content {
     private void up(int id, float x, float y) {
         Ptr p = ptr(id);
         if (p == null) return;
+        cancelTwoHold();
         if (p == lpPtr) { h.removeCallbacks(longPress); h.removeCallbacks(delRepeat); }
         Key k = p.key;
         try {
@@ -856,7 +912,7 @@ public final class KeyView extends View implements Transition.Content {
             else listener.onFunction(k);
         } finally {
             reset(p);
-            if (active() == 0) { tfActive = false; }
+            if (active() == 0) { tfActive = false; tfDone = false; }
         }
     }
 
@@ -867,7 +923,7 @@ public final class KeyView extends View implements Transition.Content {
         if (k.type == Key.SPACE) {
             if (p.spaceMoved && spaceSwipe == 1) return;
             p.longFired = true;
-            p.cursor = true; p.cursor2d = true; p.lastCurX = p.x; p.lastCurY = p.y;
+            p.cursor = true; p.cursor2d = true; p.lastCurX = p.x; p.lastCurY = p.y; p.lastMoveX = p.x; p.lastMoveT = SystemClock.uptimeMillis(); p.velX = 0;
             setLabelAlpha(0f);
             listener.onCursorMode(true);
             return;

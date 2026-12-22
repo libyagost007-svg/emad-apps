@@ -83,6 +83,8 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
     private Parts.Card card;
     private Parts.DragStrip strip;
     private QuickBar quick;
+    private QuickBar textMenu;   // surface: text selection menu (k:text_menu, two fingers held on space)
+    private boolean pCursorLens = true;
     private Parts.ResizeLayer resizeLayer;
     private Parts.IosBar iosBar;
     private View gapView;
@@ -193,6 +195,9 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
         bar = new TopBar(c);
         bar.listener = this;
         card.addView(bar, new LinearLayout.LayoutParams(-1, (int) (46 * d)));
+        textMenu = new QuickBar(c);
+        textMenu.setVisibility(View.GONE);
+        card.addView(textMenu, new LinearLayout.LayoutParams(-1, (int) (46 * d)));
         keyArea = new FrameLayout(c);
         kv = new KeyView(c);
         kv.setForceDarkAllowed(false);
@@ -298,6 +303,9 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
         kv.keyRoundPct = Prefs.i(c, "key_round", 50);
         overlay.setTheme(theme);
         overlay.setSpeed(Prefs.i(c, "preview_speed", 1));
+        overlay.setPopupMotion(Prefs.i(c, "popup_anim_speed", 100), Prefs.s(c, "popup_effect", "expand"));
+        pCursorLens = Prefs.b(c, "cursor_lens", true);
+        if (textMenu != null && textMenu.getVisibility() == View.VISIBLE) hideTextMenu();
         // ---- bar
         float tsize = Prefs.i(c, "toolbar_size", 100) / 100f;
         bar.clipFull = Prefs.b(c, "clip_full_bar", false); // tools hook: «عرض آخر نص منسوخ: كامل»
@@ -555,6 +563,7 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
 
     public void finishInputView() {
         if (kv != null) kv.cancelTouches();
+        hideTextMenu();
         finishComposing();
         closePanelNow();
         barShownTemp = false;
@@ -600,6 +609,7 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
     public void updateSelection(int ns, int ne, int cs, int ce) {
         boolean moved = ns != selStart || ne != selEnd;
         selStart = ns; selEnd = ne; candStart = cs; candEnd = ce;
+        if (moved && overlay != null && overlay.lensOn()) { updateLens(); scheduleTest(); }
         if (!moved || swipeBase >= 0) return;
         boolean ours = SystemClock.uptimeMillis() - lastEditT < 350;
         boolean inconsistent = composing.length() > 0 && cs != -1 && (ce != ns || ne != ns);
@@ -1084,6 +1094,7 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
 
     // ------------------------------------------------------------------- functions
     @Override public void onPress(Key k) {
+        if (textMenu != null && textMenu.getVisibility() == View.VISIBLE) hideTextMenu();
         String ev;
         switch (k.type) {
             case Key.CHAR: ev = Feedback.KEYS; break;
@@ -1145,6 +1156,7 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
             case "k:numpad": setPage(Key.P_NUMPAD); return; // kb hook: number pad / symbol pages on long press
             case "k:syms": setPage(Key.P_SYMS); return;
             case "k:picker": picker(); return;
+            case "k:text_menu": case "text_menu": toggleTextMenu(); return;
             case "d:date": stamp(Key.STAMP_DATE); return;
             case "d:hijri": stamp(Key.STAMP_HIJRI); return;
             case "d:time": stamp(Key.STAMP_TIME); return;
@@ -1186,9 +1198,121 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
         for (int i = 0; i < n; i++) ims.sendDownUpKeyEvents(dx > 0 ? KeyEvent.KEYCODE_DPAD_RIGHT : KeyEvent.KEYCODE_DPAD_LEFT);
         int m = Math.abs(dy);
         for (int i = 0; i < m; i++) ims.sendDownUpKeyEvents(dy > 0 ? KeyEvent.KEYCODE_DPAD_DOWN : KeyEvent.KEYCODE_DPAD_UP);
+        if (overlay != null && overlay.lensOn()) { updateLens(); scheduleTest(); }
     }
 
-    @Override public void onCursorMode(boolean on) { cursorStarted = false; if (on) finishComposing(); else { autoCaps(); updateBar(); } }
+    @Override public void onCursorMode(boolean on) {
+        cursorStarted = false;
+        if (on) {
+            finishComposing();
+            hideTextMenu();
+            if (pCursorLens && overlay != null && !passwordField) { updateLens(); fb.key(Feedback.LONG_PRESS); }
+        } else {
+            if (overlay != null) overlay.hideLens();
+            autoCaps(); updateBar();
+        }
+        scheduleTest();
+    }
+
+    // ---- surface: space-bar cursor lens and word jumps
+    /** Fast drag on the space bar: whole words, n > 0 = visually to the right. Sent as arrow keys, like the char steps. */
+    @Override public void onCursorWord(int n) {
+        if (!cursorStarted) { finishComposing(); cursorStarted = true; }
+        InputConnection ic = ic();
+        if (ic == null || n == 0) return;
+        CharSequence b = ic.getTextBeforeCursor(400, 0), a = ic.getTextAfterCursor(400, 0);
+        String before = b == null ? "" : b.toString(), after = a == null ? "" : a.toString();
+        // right arrow moves backwards in a right-to-left line
+        boolean back = (n > 0) == lineRtl(before, after);
+        String full = before + after;
+        int pos = before.length(), total = 0;
+        for (int i = 0; i < Math.abs(n); i++) {
+            int k = back ? Actions.wordBack(full.substring(0, pos)) : wordForward(full, pos);
+            if (k <= 0) break;
+            pos += back ? -k : k;
+            total += k;
+        }
+        for (int i = 0; i < total; i++) ims.sendDownUpKeyEvents(n > 0 ? KeyEvent.KEYCODE_DPAD_RIGHT : KeyEvent.KEYCODE_DPAD_LEFT);
+        if (overlay != null && overlay.lensOn()) { updateLens(); scheduleTest(); }
+    }
+
+    /** Chars from pos to the end of the next word (spaces first, then the word). */
+    static int wordForward(CharSequence s, int pos) {
+        int i = pos, n = s.length();
+        while (i < n && Character.isWhitespace(s.charAt(i))) i++;
+        if (i < n && !Actions.isWord(s.charAt(i))) i++;
+        else while (i < n && Actions.isWord(s.charAt(i))) i++;
+        return i - pos;
+    }
+
+    /** Direction of the line around the cursor: its first strong character (like a text field), else the keyboard language. */
+    private boolean lineRtl(String before, String after) {
+        int st = before.lastIndexOf('\n') + 1;
+        int en = after.indexOf('\n');
+        String line = before.substring(st) + (en < 0 ? after : after.substring(0, en));
+        for (int i = 0; i < line.length(); i++) {
+            byte dir = Character.getDirectionality(line.charAt(i));
+            if (dir == Character.DIRECTIONALITY_RIGHT_TO_LEFT || dir == Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC) return true;
+            if (dir == Character.DIRECTIONALITY_LEFT_TO_RIGHT) return false;
+        }
+        return Langs.arabicScript(lang);
+    }
+
+    private int lensChars = 40;
+
+    private void updateLens() {
+        InputConnection ic = ic();
+        if (ic == null || overlay == null) return;
+        CharSequence b = ic.getTextBeforeCursor(lensChars, 0), a = ic.getTextAfterCursor(lensChars, 0), sel = ic.getSelectedText(0);
+        String before = (b == null ? "" : b.toString()) + (sel == null ? "" : sel.toString());
+        String after = a == null ? "" : a.toString();
+        overlay.showLens(before, after, lineRtl(before, after));
+    }
+
+    // ---- surface: text selection menu
+    static final String[] TEXT_MENU = {"select_all", "select_word", "copy", "cut", "paste", "copy_all", "x:close"};
+    static final String[] TEXT_MENU_LABELS = {"تحديد الكل", "تحديد كلمة", "نسخ", "قص", "لصق", "نسخ الكل", ""};
+
+    @Override public void onTextMenu() { finishComposing(); showTextMenu(); }
+
+    private void toggleTextMenu() {
+        if (textMenu != null && textMenu.getVisibility() == View.VISIBLE) hideTextMenu(); else showTextMenu();
+    }
+
+    private void showTextMenu() {
+        if (textMenu == null) return;
+        if (panelOpen()) closePanelNow();
+        fb.key(Feedback.LONG_PRESS);
+        float tsize = Prefs.i(ims, "toolbar_size", 100) / 100f;
+        boolean rtl = (android.text.TextUtils.getLayoutDirectionFromLocale(Locale.getDefault()) == View.LAYOUT_DIRECTION_RTL)
+                ^ Prefs.b(ims, "toolbar_mirror", false);
+        textMenu.set(theme, Arrays.asList(TEXT_MENU), TEXT_MENU_LABELS, tsize, rtl, this::onTextMenuItem);
+        ViewGroup.LayoutParams lp = textMenu.getLayoutParams();
+        int h = Math.max(bar.getLayoutParams().height, QuickBar.rowHeight(d, tsize));
+        if (lp.height != h) { lp.height = h; textMenu.setLayoutParams(lp); }
+        textMenu.scrollTo(0, 0);
+        bar.setVisibility(View.GONE);
+        textMenu.setVisibility(View.VISIBLE);
+        scheduleTest();
+    }
+
+    private void hideTextMenu() {
+        if (textMenu == null || textMenu.getVisibility() != View.VISIBLE) return;
+        textMenu.setVisibility(View.GONE);
+        bar.setVisibility(View.VISIBLE);
+        scheduleTest();
+    }
+
+    private void onTextMenuItem(String id) {
+        fb.key(Feedback.TOOLBAR);
+        if ("x:close".equals(id)) { hideTextMenu(); return; }
+        finishComposing();
+        Actions.run(ims, ic(), id);
+        // after selecting, the menu stays for copy / cut; the other items close it
+        if (!"select_all".equals(id) && !"select_word".equals(id)) hideTextMenu();
+        updateBar();
+        scheduleTest();
+    }
 
     @Override public void onTwoFinger(int dir) {
         String key;
@@ -1285,7 +1409,10 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
         ui.removeCallbacks(refreshRun);
         shift = 0;
         if (page != Key.P_NUM && page != Key.P_PHONE) page = Key.P_LETTERS;
-        rebuild(Prefs.s(ims, "layout_transition", "slide"), dir);
+        String tr = Prefs.s(ims, "layout_transition", "slide");
+        int trSpeed = Math.max(25, Math.min(400, Prefs.i(ims, "layout_transition_speed", 100))); // surface: speed %, 100 = as designed
+        kv.nextTransitionScale = 100f / trSpeed;
+        rebuild("none".equals(tr) ? null : tr, dir);
         autoCaps();
         updateBar();
     }
@@ -1853,6 +1980,7 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
 
     @Override public void showPanel(View v, String title) {
         if (v == null) return;
+        hideTextMenu();
         finishComposing();
         kv.cancelTouches();
         boolean anim = Prefs.b(ims, "panel_animation", true);
@@ -2062,6 +2190,11 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
             st.append("shift\t").append(shift).append('\n');
             bar.appendState(st);
             if (grid != null && panel == grid) grid.appendState(st);
+            st.append("lens\t").append(overlay != null && overlay.lensOn() ? 1 : 0).append('\n');
+            st.append("cursor_pos\t").append(selStart).append('\n');
+            boolean tm = textMenu != null && textMenu.getVisibility() == View.VISIBLE;
+            st.append("text_menu\t").append(tm ? 1 : 0).append('\n');
+            if (tm) textMenu.appendState(st, "tm:");
             for (String m : new String[]{"one_handed", "split", "floating", "resize", "hide_bar", "ios_bar", "bottom_gap", "top_row", "quick_row", "incognito", "mute"})
                 st.append(m).append('\t').append(mode(m)).append('\n');
             testSeq++;

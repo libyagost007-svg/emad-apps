@@ -335,13 +335,27 @@ final class ThemePages {
         Ui ui = new Ui(a);
         p.section("معاينة الحروف");
         p.toggle("key_popup", "معاينة المفتاح عند الضغط", null, true);
-        p.choiceInt("preview_speed", "سرعة ظهور الحرف", "سرعة ظهور فقاعة الحرف ونافذة الضغط المطوّل واختفائهما", new int[]{0, 1, 2}, new String[]{"فوري", "سريع", "عادي"}, 1);
+        // surface (round 3): preview speed is a slider. Old values 0 / 1 / 2 (instant / fast / normal) read as 400 / 200 / 100 %.
+        java.util.function.IntSupplier pvSpeed = () -> {
+            int v = Prefs.i(a, "preview_speed", 1);
+            return v <= 0 ? 400 : v == 1 ? 200 : v < 10 ? 100 : Math.max(25, Math.min(400, v));
+        };
+        p.sliderCustom("سرعة ظهور الحرف", null, 25, 400, pvSpeed, v -> Prefs.put(a, "preview_speed", v), "%")
+                .sub(() -> { int v = pvSpeed.getAsInt(); return "فقاعة الحرف لما تضغطه: " + (v >= 400 ? "فوري" : v >= 200 ? "سريع" : v >= 100 ? "عادي" : "بطيء"); });
+
+        p.section("الحروف المنبثقة (الضغط المطوّل)");
+        p.sliderCustom("بعد كم يظهر", "مدة الضغط المطوّل قبل ما تطلع الحروف المنبثقة", 150, 700,
+                () -> Prefs.i(a, "long_press", 300), v -> Prefs.put(a, "long_press", v), " ms");
+        p.slider("popup_anim_speed", "سرعة الانبثاق", "100% هي الحركة العادية، أكثر أسرع وأقل أبطأ", 50, 300, 100, "%");
+        p.chips("popup_effect", "تأثير الانبثاق", null, new String[]{"slide", "expand", "fade", "bounce"},
+                new String[]{"ينزلق", "يتمدد", "يتلاشى", "نطّة خفيفة"}, "expand");
 
         p.section("شريط الأدوات");
         p.toggle("toolbar_animation", "حركة شريط الاختصارات", "تلاشي الاختصارات والاقتراحات وحركة ظهور سطر الإجراءات السريعة", true);
         p.toggle("panel_animation", "حركة لوحات الكيبورد", "حركة الانتقال بين الحروف والرموز وعند فتح لوحات الحافظة والإيموجي", true);
         p.link("تأثير تبديل اللغة والأرقام", null, "motion", "motion_transitions")
                 .sub(() -> Motion.NAMES[Motion.index(Prefs.s(a, "layout_transition", "slide"))]);
+        p.slider("layout_transition_speed", "سرعة تأثير تبديل اللغة", "100% هي السرعة العادية، أكثر أسرع وأقل أبطأ", 50, 300, 100, "%");
 
         p.section("حركة الزر عند الضغط");
         p.view(pressMotionGrid(a, ui));
@@ -382,7 +396,7 @@ final class ThemePages {
         p.onChange(Themes::invalidate);
         p.owns("key_popup", "preview_speed", "toolbar_animation", "panel_animation", "layout_transition", "press_motion", "press_light", "key_aura",
                 "press_all", "press_spread", "press_strength", "press_rainbow", "press_shapes", "emoji_wheel", "gesture_trail", "cursor_label_fade",
-                "high_refresh", "splash_intro");
+                "high_refresh", "splash_intro", "popup_anim_speed", "popup_effect", "layout_transition_speed");
     }
 
     /** 3 × 3 grid of tiles, each an «A» key that plays its press motion; tapping selects it (press_motion). */
