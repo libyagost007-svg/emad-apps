@@ -14,12 +14,12 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** التخزين: الإعدادات، كلمات المستخدم، الاختصارات، وسجل الحافظة. */
-final class Store extends SQLiteOpenHelper {
+/** التخزين: كلمات المستخدم وتتابعها، الاختصارات، وسجل الحافظة القديم. Owner: kb. */
+public final class Store extends SQLiteOpenHelper {
     private static Store inst;
     private static Dict ar, en;
 
-    static synchronized Store get(Context c) {
+    public static synchronized Store get(Context c) {
         if (inst == null) inst = new Store(c.getApplicationContext());
         return inst;
     }
@@ -39,7 +39,17 @@ final class Store extends SQLiteOpenHelper {
     @Override public void onUpgrade(SQLiteDatabase d, int o, int n) { }
 
     // ---------------- القاموس ----------------
-    static synchronized Dict dict(Context c, boolean arabic) {
+    /** Dictionary for a typing language, or null when there is none (only ar and en are bundled). */
+    public static Dict dictFor(Context c, String lang) {
+        if ("ar".equals(lang)) return dict(c, true);
+        if ("en".equals(lang)) return dict(c, false);
+        return null;
+    }
+
+    /** True once the dictionary of lang is in memory. */
+    public static synchronized boolean loaded(String lang) { return "ar".equals(lang) ? ar != null : "en".equals(lang) && en != null; }
+
+    public static synchronized Dict dict(Context c, boolean arabic) {
         Dict d = arabic ? ar : en;
         if (d != null) return d;
         try {
@@ -59,7 +69,7 @@ final class Store extends SQLiteOpenHelper {
         return d;
     }
 
-    void learn(Context c, boolean arabic, String word, String prev) {
+    public void learn(Context c, boolean arabic, String word, String prev) {
         Dict d = dict(c, arabic);
         String w = Dict.norm(word);
         if (w.length() < 2 || w.matches(".*\\d.*")) return;
@@ -71,7 +81,7 @@ final class Store extends SQLiteOpenHelper {
             db.execSQL("INSERT INTO bigrams(lang,prev,word,count) VALUES(?,?,?,1) ON CONFLICT(lang,prev,word) DO UPDATE SET count=count+1", new Object[]{lang, Dict.norm(prev), w});
     }
 
-    List<String[]> userWords() {
+    public List<String[]> userWords() {
         List<String[]> l = new ArrayList<>();
         try (Cursor cur = getReadableDatabase().query("words", new String[]{"word", "count", "lang"}, null, null, null, null, "count DESC", "300")) {
             while (cur.moveToNext()) l.add(new String[]{cur.getString(0), "" + cur.getInt(1), cur.getString(2)});
@@ -79,26 +89,26 @@ final class Store extends SQLiteOpenHelper {
         return l;
     }
 
-    void forget(String word) {
+    public void forget(String word) {
         getWritableDatabase().delete("words", "word=?", new String[]{word});
         getWritableDatabase().delete("bigrams", "word=? OR prev=?", new String[]{word, word});
         if (ar != null) ar.user.remove(word);
         if (en != null) en.user.remove(word);
     }
 
-    void clearUserWords() {
+    public void clearUserWords() {
         getWritableDatabase().delete("words", null, null);
         getWritableDatabase().delete("bigrams", null, null);
         ar = null; en = null;
     }
 
-    void addWord(Context c, String word) {
+    public void addWord(Context c, String word) {
         boolean arabic = Text.isArabic(word);
         for (int i = 0; i < 3; i++) learn(c, arabic, word, null);
     }
 
     // ---------------- الاختصارات ----------------
-    Map<String, String> shortcuts() {
+    public Map<String, String> shortcuts() {
         Map<String, String> m = new LinkedHashMap<>();
         try (Cursor cur = getReadableDatabase().query("shortcuts", null, null, null, null, null, "key")) {
             while (cur.moveToNext()) m.put(cur.getString(0), cur.getString(1));
@@ -106,12 +116,12 @@ final class Store extends SQLiteOpenHelper {
         return m;
     }
 
-    void putShortcut(String key, String phrase) {
+    public void putShortcut(String key, String phrase) {
         ContentValues v = new ContentValues(); v.put("key", key); v.put("phrase", phrase);
         getWritableDatabase().insertWithOnConflict("shortcuts", null, v, SQLiteDatabase.CONFLICT_REPLACE);
     }
 
-    void deleteShortcut(String key) { getWritableDatabase().delete("shortcuts", "key=?", new String[]{key}); }
+    public void deleteShortcut(String key) { getWritableDatabase().delete("shortcuts", "key=?", new String[]{key}); }
 
     // ---------------- الحافظة ----------------
     static final class Clip { long id, at; String text; boolean pinned; }

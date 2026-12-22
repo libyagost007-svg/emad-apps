@@ -5,7 +5,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /** أدوات نص قابلة للاختبار: الاختصارات، رمز التحقق، الأرقام، والكلمة الحالية. */
-final class Text {
+public final class Text {
     private Text() { }
 
     static final String[][] DEFAULT_SHORTCUTS = {
@@ -20,13 +20,13 @@ final class Text {
     };
 
     /** إن كانت الكلمة الأخيرة اختصاراً يرجع العبارة، وإلا null. */
-    static String expand(Map<String, String> shortcuts, String word) {
+    public static String expand(Map<String, String> shortcuts, String word) {
         if (word == null || word.isEmpty()) return null;
         return shortcuts.get(word);
     }
 
     /** الكلمة قبل المؤشر (حروف عربية/لاتينية/أرقام فقط). */
-    static String currentWord(CharSequence before) {
+    public static String currentWord(CharSequence before) {
         if (before == null) return "";
         int i = before.length();
         while (i > 0 && isWordChar(before.charAt(i - 1))) i--;
@@ -34,7 +34,7 @@ final class Text {
     }
 
     /** الكلمة السابقة للكلمة الحالية. */
-    static String previousWord(CharSequence before) {
+    public static String previousWord(CharSequence before) {
         if (before == null) return null;
         String s = before.toString();
         int i = s.length();
@@ -45,16 +45,16 @@ final class Text {
         return end > i ? s.substring(i, end) : null;
     }
 
-    static boolean isWordChar(char c) {
+    public static boolean isWordChar(char c) {
         return Character.isLetterOrDigit(c) || c == '\'' || (c >= '\u064B' && c <= '\u0652') || c == '\u0640';
     }
 
-    static boolean isArabic(String s) {
+    public static boolean isArabic(String s) {
         for (int i = 0; i < s.length(); i++) { char c = s.charAt(i); if (c >= '\u0600' && c <= '\u06FF') return true; }
         return false;
     }
 
-    static String arabicDigits(String s) {
+    public static String arabicDigits(String s) {
         StringBuilder b = new StringBuilder();
         for (char c : s.toCharArray()) b.append(c >= '0' && c <= '9' ? (char) ('٠' + (c - '0')) : c);
         return b.toString();
@@ -65,7 +65,7 @@ final class Text {
             "(رمز|الرمز|كود|الكود|التحقق|تحقق|التفعيل|كلمة المرور|لمرة واحدة|code|otp|passcode|verification|pin)", Pattern.CASE_INSENSITIVE);
     private static final Pattern DIGITS = Pattern.compile("(?<![\\d.,*#+\\-/:])(\\d{4,8})(?![\\d.,*#/:]\\d|\\d)");
 
-    static String otp(String body) {
+    public static String otp(String body) {
         if (body == null) return null;
         StringBuilder n = new StringBuilder();
         for (char c : body.toCharArray()) n.append(c >= '٠' && c <= '٩' ? (char) ('0' + (c - '٠')) : c);

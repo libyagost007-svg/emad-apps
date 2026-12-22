@@ -15,7 +15,7 @@ import java.util.Map;
  * قاموس الاقتراحات: كلمات مرتبة أبجدياً مع تكرارها، بحث بالبادئة، وكلمات المستخدم وتتابعها (الكلمة التالية).
  * جافا خالصة قابلة للاختبار بدون أندرويد.
  */
-final class Dict {
+public final class Dict {
     private String[] words = new String[0];
     private int[] freq = new int[0];
     /** كلمات تعلّمها من المستخدم: الكلمة ← عدد مرات الاستعمال. */
@@ -23,7 +23,7 @@ final class Dict {
     /** الكلمة السابقة ← (الكلمة التالية ← العدد). */
     final Map<String, Map<String, Integer>> next = new HashMap<>();
 
-    static Dict load(Reader r) throws IOException {
+    public static Dict load(Reader r) throws IOException {
         Dict d = new Dict();
         List<String[]> rows = new ArrayList<>();
         try (BufferedReader br = new BufferedReader(r)) {
@@ -31,6 +31,7 @@ final class Dict {
             while ((line = br.readLine()) != null) {
                 int t = line.indexOf('\t');
                 if (t <= 0) continue;
+                if (line.indexOf('\u0640') >= 0) continue; // tatweel variants are noise
                 rows.add(new String[]{line.substring(0, t), line.substring(t + 1)});
             }
         }
@@ -44,12 +45,28 @@ final class Dict {
         return d;
     }
 
-    int size() { return words.length; }
+    public int size() { return words.length; }
+    public String word(int i) { return words[i]; }
+    public int freq(int i) { return freq[i]; }
+    /** Index of the first word >= p. */
+    public int lowerBound(String p) { return lower(p); }
+    /** Number of dictionary words that start with p (cheap, two binary searches). */
+    public int prefixCount(String p) { return lower(p + '\uffff') - lower(p); }
+    public java.util.Set<Map.Entry<String, Integer>> userWords() { return user.entrySet(); }
+    /** Frequency of an exact word (0 when unknown); learned words count high. */
+    public int frequency(String w) {
+        String n = norm(w);
+        int k = Arrays.binarySearch(words, n);
+        int f = k >= 0 ? freq[k] : 0;
+        Integer u = user.get(n);
+        if (u != null) f = Math.max(f, 50000 * u);
+        return f;
+    }
 
-    boolean contains(String w) { return Arrays.binarySearch(words, norm(w)) >= 0 || user.containsKey(norm(w)); }
+    public boolean contains(String w) { return Arrays.binarySearch(words, norm(w)) >= 0 || user.containsKey(norm(w)); }
 
     /** توحيد بسيط: أحرف صغيرة للإنجليزي، وإزالة التشكيل والتطويل للعربي. */
-    static String norm(String w) {
+    public static String norm(String w) {
         if (w == null) return "";
         StringBuilder b = new StringBuilder(w.length());
         for (int i = 0; i < w.length(); i++) {
@@ -61,12 +78,12 @@ final class Dict {
     }
 
     /** يحذف الهمزات حتى «اسم» تطابق «إسم» عند البحث. */
-    static String loose(String w) {
+    public static String loose(String w) {
         return norm(w).replace('أ', 'ا').replace('إ', 'ا').replace('آ', 'ا').replace('ى', 'ي').replace('ة', 'ه');
     }
 
     /** أفضل n اقتراحات للبادئة، مع أولوية لكلمات المستخدم والكلمة التالية بعد prev. */
-    List<String> suggest(String prefix, String prev, int n) {
+    public List<String> suggest(String prefix, String prev, int n) {
         String p = norm(prefix);
         Map<String, Double> score = new HashMap<>();
         Map<String, Integer> after = prev == null ? null : next.get(norm(prev));
@@ -118,7 +135,7 @@ final class Dict {
     }
 
     /** تصحيح إنجليزي محافظ: كلمة غير معروفة بحرف واحد مختلف عن كلمة شائعة جداً. */
-    String correction(String typed) {
+    public String correction(String typed) {
         String t = norm(typed);
         if (t.length() < 3 || contains(t) || !t.matches("[a-z']+")) return null;
         String best = null; int bestF = 0;
