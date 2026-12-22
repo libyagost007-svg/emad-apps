@@ -55,6 +55,10 @@ jobs:
           cd /tmp/ci && git init -q && git checkout -q -b "ci-${GITHUB_REF_NAME}"
           git add -A && git -c user.name=ci -c user.email=ci@local commit -qm "نتائج الاختبار ${{ github.sha }}" || exit 0
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "ci-${GITHUB_REF_NAME}"
+      - name: Release guard (same key and a higher versionCode than the last release)
+        if: github.ref == 'refs/heads/midad'
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: python3 .github/release-guard.py midad-v "Midad-$V.apk"
       - name: Publish release
         if: github.ref == 'refs/heads/midad'
         env: { GH_TOKEN: "${{ github.token }}" }
