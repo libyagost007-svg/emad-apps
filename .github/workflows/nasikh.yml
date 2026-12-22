@@ -6,7 +6,7 @@ concurrency: { group: "nasikh-${{ github.ref_name }}", cancel-in-progress: true 
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 100
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -34,26 +34,85 @@ jobs:
           $ANDROID_HOME/build-tools/*/aapt dump permissions "/tmp/Nasikh-$V.apk" | sort -u >> out/build.txt || true
       - name: Build emulator APKs
         run: set -o pipefail; rm -rf app/build app/.cxx; ./gradlew --no-daemon -Pemu assembleRelease assembleDebug assembleDebugAndroidTest 2>&1 | tee out/build2.txt
+      - name: Keep the APKs for the test jobs
+        run: |
+          mkdir -p /tmp/phone; [ -n "${V:-}" ] && cp "/tmp/Nasikh-$V.apk" /tmp/phone/ || true
+          echo "${V:-}" > /tmp/phone/version.txt
+      - uses: actions/upload-artifact@v4
+        with: { name: emu-apks, path: app/build/outputs/apk/, retention-days: 3 }
+      - uses: actions/upload-artifact@v4
+        with: { name: phone-apk, path: /tmp/phone/, retention-days: 3 }
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: out-build, path: out/, retention-days: 3, if-no-files-found: ignore }
+
+  # الاختبارات مقسومة على 3 محاكيات تخدم في نفس الوقت (نفس الاختبارات؛ EdgeTest والنسخة النهائية على الجزء 0)
+  test:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2]
+    env: { SHARDS: 3, SHARD: "${{ matrix.shard }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: emu-apks, path: app/build/outputs/apk/ }
+      - name: Free disk
+        run: chmod +x ci.sh; rm -rf out; mkdir -p out; sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/share/swift /usr/local/share/boost; ls -R app/build/outputs/apk | head
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
         with: { api-level: 34, arch: x86_64, target: google_apis, profile: pixel_6, cores: 2, emulator-boot-timeout: 400, disk-size: 4096M, ram-size: 4096M, disable-animations: false, emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back virtualscene", script: ./ci.sh }
-      - name: Tests passed?
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "out-${{ matrix.shard }}", path: out/, retention-days: 3, if-no-files-found: ignore }
+
+  # بعد الأجزاء الثلاثة: نتأكدوا إنها نجحت كلها وإن ما فيش اختبار نقص، بعدين النشر وحفظ النتائج زي قبل
+  finish:
+    needs: [build, test]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { pattern: "out-*", path: parts }
+      - uses: actions/download-artifact@v4
+        with: { name: phone-apk, path: /tmp/ }
+        continue-on-error: true
+      - name: Collect results
         run: |
-          cat out/test.txt | tail -30
-          grep -q "^OK (" out/test.txt && ! grep -q "FAILURES" out/test.txt || { echo "::error::tests failed"; exit 1; }
-          cat out/edge.txt | grep -E "^OK|FAIL|Error" || true
-          [ "$(grep -c '^OK (' out/edge.txt)" = 4 ] || { echo "::error::edge tests failed"; exit 1; }
+          rm -rf out; mkdir -p out; [ -d parts/out-build ] && cp -r parts/out-build/. out/
+          [ -d parts/out-0 ] && cp -r parts/out-0/. out/
+          for s in 1 2; do d=parts/out-$s; [ -d $d ] || continue; for f in $d/*; do b=$(basename "$f"); if [ -d "$f" ]; then mkdir -p "out/$b"; cp -r "$f"/. "out/$b/"; else cp "$f" "out/part$s-$b"; fi; done; done
+          : > out/test-all.txt; for s in 0 1 2; do echo "=== part $s ===" >> out/test-all.txt; cat parts/out-$s/test.txt >> out/test-all.txt 2>/dev/null || echo "(missing)" >> out/test-all.txt; done
+          V=$(cat /tmp/version.txt 2>/dev/null); echo "V=$V" >> "$GITHUB_ENV"
+      - name: Tests passed?
+        if: needs.build.result == 'success'
+        run: |
+          F=0; GOT=0
+          for s in 0 1 2; do t=parts/out-$s/test.txt; echo "--- part $s"; tail -6 $t 2>/dev/null
+            grep -q "^OK (" $t 2>/dev/null && ! grep -q "FAILURES" $t || { echo "::error::tests failed in part $s"; F=1; }
+            n=$(grep -oE "^OK \(([0-9]+) tests?\)" $t 2>/dev/null | grep -oE "[0-9]+"); GOT=$((GOT+${n:-0})); done
+          cat parts/out-0/edge.txt 2>/dev/null | grep -E "^OK|FAIL|Error" || true
+          [ "$(grep -c '^OK (' parts/out-0/edge.txt 2>/dev/null)" = 4 ] || { echo "::error::edge tests failed"; F=1; }
+          if [ ! -s ci_only.txt ]; then
+            WANT=$(cat $(ls app/src/androidTest/java/ly/emad/nasikh/*.kt | grep -v EdgeTest) | grep -cE "@Test\b")
+            echo "tests run in the 3 parts: $GOT of $WANT"; [ "$GOT" = "$WANT" ] || { echo "::error::the parts did not run every test"; F=1; }
+          fi
+          [ $F = 0 ]
       - name: Release guard (نفس المفتاح، رقم أعلى، arm64 بمحاذاة 16KB)
-        if: contains(github.event.head_commit.message, '[apk]') && github.ref_name == 'nasikh'
+        if: needs.build.result == 'success' && needs.test.result == 'success' && contains(github.event.head_commit.message, '[apk]') && github.ref_name == 'nasikh'
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           python3 .github/tools/release-guard.py nasikh-v "/tmp/Nasikh-$V.apk"
           python3 .github/tools/abicheck.py "/tmp/Nasikh-$V.apk" | tee out/abi.txt; tail -1 out/abi.txt | grep -qx OK
       - name: Publish release (بس لو الاختبارات نجحت)
-        if: contains(github.event.head_commit.message, '[apk]') && github.ref_name == 'nasikh'
+        if: needs.build.result == 'success' && needs.test.result == 'success' && contains(github.event.head_commit.message, '[apk]') && github.ref_name == 'nasikh'
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           gh release delete "nasikh-v$V" -y --cleanup-tag || true
