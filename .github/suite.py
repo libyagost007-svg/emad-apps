@@ -1090,6 +1090,10 @@ def write_prefs(rooted, xml):
         ui.sh("run-as %s sh -c 'cat /data/local/tmp/midad-settings.xml > shared_prefs/settings.xml'" % PKG)
     ui.sh("rm -f /data/local/tmp/midad-settings.xml")
     back = read_prefs(rooted)
+    # force-stop drops our keyboard and Android falls back to another one: make ours the keyboard again
+    ui.sh("ime enable " + IME)
+    ui.sh("ime set " + IME)
+    time.sleep(1)
     return back is not None and back.strip() == xml.strip()
 
 
@@ -1118,18 +1122,17 @@ def s_match(rooted):
     if before is None:
         warn("cannot read settings.xml (no adb root and no run-as): his-phone comparison skipped")
         return False
-    if not write_prefs(rooted, with_prefs(before, HIS_PHONE)):
+    vals = dict(HIS_PHONE)
+    # his system is Arabic (right-to-left bar); on a left-to-right emulator the bar is mirrored to match
+    rtl_sys = "ar" in ui.sh("getprop persist.sys.locale").strip() or "ar" in ui.sh("settings get system system_locales").strip()
+    if not rtl_sys:
+        vals["toolbar_mirror"] = True
+    if not write_prefs(rooted, with_prefs(before, vals)):
         warn("cannot write settings.xml: his-phone comparison skipped")
         write_prefs(rooted, before)
         return False
     ui.sh("ime set " + IME)
     try:
-        # his system is Arabic (right-to-left bar); on a left-to-right emulator the bar is mirrored to match
-        rtl_sys = "ar" in ui.sh("getprop persist.sys.locale").strip() or "ar" in ui.sh("settings get system system_locales").strip()
-        if not rtl_sys:
-            ok_m = write_prefs(rooted, with_prefs(read_prefs(rooted), {"toolbar_mirror": True}))
-            if not ok_m:
-                warn("could not mirror the bar for the comparison")
         s = show_kb(fresh=True)
         if not check(s, "keyboard opens with his settings"):
             return False

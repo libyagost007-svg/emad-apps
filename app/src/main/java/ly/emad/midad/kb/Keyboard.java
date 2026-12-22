@@ -2035,7 +2035,7 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
     @Override public void onLayoutReady() { scheduleTest(); }
 
     private final Runnable testRun = this::writeTest;
-    private static int testSeq;
+    private static long testSeq = System.currentTimeMillis(); // grows across restarts, so the tests never skip a new process
 
     public void windowShown() { scheduleTest(); }
 
