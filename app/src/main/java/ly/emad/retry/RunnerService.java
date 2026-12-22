@@ -45,7 +45,23 @@ public class RunnerService extends Service {
     private PowerManager.WakeLock wake;
     private SharedPreferences sp;
     private final Retry retry = new Retry();
-    private boolean started, warned, jump, hidden;
+    private boolean started, warned, jump, hidden, fellBack;
+    /** آخر مرة رجع فيها للقفز بدل المخفي، وليش (للواجهة والاختبار). */
+    static volatile String fallback = "";
+
+    static boolean wifi(android.content.Context c) {
+        try {
+            android.net.ConnectivityManager cm = c.getSystemService(android.net.ConnectivityManager.class);
+            android.net.NetworkCapabilities nc = cm.getNetworkCapabilities(cm.getActiveNetwork());
+            return nc != null && nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI);
+        } catch (RuntimeException e) { return false; }
+    }
+
+    /** المخفي يقدر يخدم توا: مقترن، ويقدر يشعّل التصحيح وحده أو مشعول، وعلى واي فاي. */
+    static boolean hiddenReady(android.content.Context c) {
+        SharedPreferences p = c.getSharedPreferences("s", MODE_PRIVATE);
+        return p.getBoolean("paired", false) && (Adb.canToggle(c) || Adb.wireless(c)) && wifi(c);
+    }
     private long pausedAt;
     private volatile boolean finished;
 
@@ -105,7 +121,14 @@ public class RunnerService extends Service {
         }
     }
 
+    private volatile boolean jumpAfter;
+
     private void session() {
+        session0();
+        if (jumpAfter && !finished) { hidden = false; jump = true; fallback = "ما قدرش يتصل، فكمّل بالقفز تحت الغطاء"; visibleSession(); }
+    }
+
+    private void session0() {
         boolean turnedOn = false;
         String state = "error", why = null, stray = "";
         try {
@@ -118,6 +141,7 @@ public class RunnerService extends Service {
                 sp.edit().putBoolean("paired", false).apply();
                 throw new Exception("نسي الهاتف الاقتران. أعد الإعداد من الخطوة 1.");
             } catch (InterruptedException | IOException e) {
+                if (ClickService.self != null) { fellBack = true; jumpAfter = true; return; }
                 throw new Exception("تعذر الاتصال. تأكد أن الواي فاي متصل وأن «تصحيح الأخطاء اللاسلكي» مفعّل، ووافق إن سألك الهاتف عن الشبكة.");
             }
             if (finished) return; // أُوقف أثناء الاتصال
@@ -198,8 +222,13 @@ public class RunnerService extends Service {
         running = true;
         wake = getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "muawid:run");
         wake.acquire((sp.getInt("max", 60) + 5) * 60_000L);
-        hidden = sp.getBoolean("hidden", false);
+        hidden = sp.getBoolean("hidden", true);
         jump = !hidden && sp.getBoolean("jump", false);
+        // المخفي هو الأساسي؛ لو مش جاهز (بلا اقتران أو بلا واي فاي) يكمّل بالقفز تحت الغطاء بدل ما يوقف
+        if (hidden && !hiddenReady(this) && ClickService.self != null) {
+            hidden = false; jump = true; fellBack = true;
+            fallback = !wifi(this) ? "ما فيش واي فاي، فكمّل بالقفز تحت الغطاء" : "المخفي مش مُعدّ بعد، فكمّل بالقفز تحت الغطاء";
+        } else fallback = "";
         new Thread(hidden ? this::session : this::visibleSession, "session").start();
         return START_NOT_STICKY;
     }

@@ -87,7 +87,8 @@ public class DeviceTest {
                 .putString("pkg", c.getPackageName()).putString("comp", FakePresto.comp(c).flattenToString())
                 .putString("label", "اختبار").putString("busy", MainActivity.BUSY).putString("button", MainActivity.BUTTON)
                 .putString("accept", MainActivity.ACCEPT).putInt("interval", 3).putInt("max", 3).putInt("tries", 0)
-                .putBoolean("jump", false).commit();
+                .putBoolean("hidden", false).putBoolean("jump", false).commit();
+        ClickService.covers = 0;
     }
 
     @After public void after() {
@@ -236,6 +237,51 @@ public class DeviceTest {
         assertTrue("النتيجة: " + RunnerService.line, RunnerService.line.contains("قُبل"));
         assertEquals(3, FakePresto.clicks);
         assertTrue("ما رجّعش المستخدم لتطبيقه بين المحاولات: " + ClickService.backs, ClickService.backs >= 2);
+        assertTrue("الغطاء ما ظهرش وقت القفز: " + ClickService.covers, ClickService.covers >= 2);
+        assertFalse("الغطاء قعد بعد ما كمّل", ClickService.coverUp);
+        assertEquals("لمس التصحيح اللاسلكي", "0", sh("settings get global adb_wifi_enabled"));
+    }
+
+    /** وقت القفز الغطاء يغطي التطبيق: اللي في نص الشاشة شاشة مُعاوِد مش التطبيق، والضغط يصير من تحتها. */
+    @Test public void jumpCoversTheAppWhilePressing() {
+        FakePresto.acceptAfter = 3;
+        c.getSharedPreferences("s", Context.MODE_PRIVATE).edit().putBoolean("jump", true).putInt("interval", 5).commit();
+        openFake();
+        start();
+        SystemClock.sleep(800);
+        sh("am start -W -a android.settings.SETTINGS");
+        final boolean[] sawCover = {false};
+        waitFor(() -> {
+            if (ClickService.coverUp) {
+                android.graphics.Bitmap bm = in.getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).takeScreenshot();
+                if (bm != null) {
+                    int px = bm.getPixel(bm.getWidth() / 2, bm.getHeight() / 4);
+                    if (android.graphics.Color.red(px) < 30 && android.graphics.Color.green(px) < 40
+                            && android.graphics.Color.blue(px) > 15 && android.graphics.Color.blue(px) < 60) sawCover[0] = true;
+                }
+            }
+            return sawCover[0] || !RunnerService.running;
+        }, 90_000);
+        finished("الغطاء", 120_000);
+        assertTrue("ما شفتش الغطاء فوق التطبيق وقت القفز", sawCover[0]);
+        assertTrue("النتيجة: " + RunnerService.line, RunnerService.line.contains("قُبل"));
+        assertEquals(3, FakePresto.clicks);
+    }
+
+    /** المخفي هو الأساسي من أول تثبيت؛ وبلا اقتران (زي المحاكي) يكمّل بالقفز تحت الغطاء بدل ما يوقف، وما يلمسش التصحيح اللاسلكي. */
+    @Test public void hiddenIsDefaultAndFallsBackToJump() {
+        FakePresto.acceptAfter = 3;
+        c.getSharedPreferences("s", Context.MODE_PRIVATE).edit().remove("hidden").remove("jump").putInt("interval", 5).commit();
+        assertTrue("المخفي مش الأساسي", c.getSharedPreferences("s", Context.MODE_PRIVATE).getBoolean("hidden", true));
+        openFake();
+        start();
+        SystemClock.sleep(800);
+        sh("am start -W -a android.settings.SETTINGS");
+        finished("الأساسي", 120_000);
+        assertTrue("ما رجعش للقفز: " + RunnerService.fallback, RunnerService.fallback.contains("القفز"));
+        assertTrue("النتيجة: " + RunnerService.line, RunnerService.line.contains("قُبل"));
+        assertEquals(3, FakePresto.clicks);
+        assertTrue(ClickService.covers >= 1);
         assertEquals("لمس التصحيح اللاسلكي", "0", sh("settings get global adb_wifi_enabled"));
     }
 

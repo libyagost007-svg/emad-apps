@@ -24,7 +24,7 @@ public class ClickService extends AccessibilityService {
     @Override protected void onServiceConnected() { self = this; }
     @Override public void onAccessibilityEvent(AccessibilityEvent e) {}
     @Override public void onInterrupt() {}
-    @Override public boolean onUnbind(Intent i) { self = null; keepAwake(false); return false; }
+    @Override public boolean onUnbind(Intent i) { self = null; keepAwake(false); cover(false); return false; }
     @Override public void onDestroy() { self = null; }
 
     /** نقطة شفافة تمنع انطفاء الشاشة أثناء العمل. */
@@ -40,6 +40,61 @@ public class ClickService extends AccessibilityService {
                     awake = v;
                 } else if (!on && awake != null) { wm.removeView(awake); awake = null; }
             } catch (RuntimeException ignored) { awake = null; }
+        });
+    }
+
+    // ───────────── غطاء القفز: شاشة مُعاوِد فوق التطبيق، فما تشوفش بريستو والضغط يصير من تحتها ─────────────
+    private View cover;
+    /** كم مرة ظهر الغطاء (للاختبار). */
+    static volatile int covers;
+    static volatile boolean coverUp;
+
+    private WindowManager.LayoutParams coverLp(boolean touchable) {
+        WindowManager.LayoutParams lp = new WindowManager.LayoutParams(WindowManager.LayoutParams.MATCH_PARENT,
+                WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+                        | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON | (touchable ? 0 : WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE),
+                PixelFormat.OPAQUE);
+        return lp;
+    }
+
+    /** يظهر الغطاء أو يشيله، وينتظر لين يتم (حتى لا يبان التطبيق ولا لحظة). */
+    void cover(boolean on) {
+        java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
+        h.post(() -> {
+            WindowManager wm = getSystemService(WindowManager.class);
+            try {
+                if (on && cover == null) {
+                    android.widget.LinearLayout v = new android.widget.LinearLayout(this);
+                    v.setOrientation(android.widget.LinearLayout.VERTICAL);
+                    v.setGravity(android.view.Gravity.CENTER);
+                    v.setBackgroundColor(0xFF0B1220);
+                    android.widget.TextView t = new android.widget.TextView(this);
+                    t.setText("مُعاوِد يحاول من جديد");
+                    t.setTextColor(0xFFF3EAD6);
+                    t.setTextSize(22);
+                    t.setGravity(android.view.Gravity.CENTER);
+                    android.widget.TextView s2 = new android.widget.TextView(this);
+                    s2.setText("يرجعك لتطبيقك بعد لحظة");
+                    s2.setTextColor(0xFF8F9BB5);
+                    s2.setTextSize(14);
+                    s2.setGravity(android.view.Gravity.CENTER);
+                    s2.setPadding(0, 18, 0, 0);
+                    v.addView(t); v.addView(s2);
+                    wm.addView(v, coverLp(true));
+                    cover = v; covers++; coverUp = true;
+                } else if (!on && cover != null) { wm.removeView(cover); cover = null; coverUp = false; }
+            } catch (RuntimeException e) { cover = null; coverUp = false; }
+            done.countDown();
+        });
+        try { done.await(2, java.util.concurrent.TimeUnit.SECONDS); } catch (InterruptedException ignored) { Thread.currentThread().interrupt(); }
+    }
+
+    /** لمسة حقيقية لازم تعدّي الغطاء: نخليه شفاف للمس لحظتها. */
+    private void coverTouch(boolean touchable) {
+        h.post(() -> {
+            if (cover == null) return;
+            try { getSystemService(WindowManager.class).updateViewLayout(cover, coverLp(touchable)); } catch (RuntimeException ignored) { }
         });
     }
 
@@ -140,6 +195,8 @@ public class ClickService extends AccessibilityService {
                         fronted = false;
                         jumpLine = "رجعتك لتطبيقك";
                         if (!pkg.equals(prev)) goBack(prev);
+                        Thread.sleep(500); // نخلي تطبيقك يرجع تحت الغطاء قبل ما نشيله
+                        cover(false);
                     }
                     return f;
                 }
@@ -151,6 +208,7 @@ public class ClickService extends AccessibilityService {
                 jumpAt = now;
                 lastJump = now;
                 jumpLine = "قفزت للتطبيق للمحاولة";
+                cover(true); // الغطاء قبل ما يطلع التطبيق، فما يبانش
                 bringFront(pkg, comp);
                 for (int i = 0; i < 15; i++) {
                     Thread.sleep(200);
@@ -167,8 +225,11 @@ public class ClickService extends AccessibilityService {
                 if (rc.isEmpty() || rc.left < 0 || rc.top < 0) return;
                 Path p = new Path();
                 p.moveTo(rc.exactCenterX(), rc.exactCenterY());
+                boolean covered = cover != null;
+                if (covered) { coverTouch(false); try { Thread.sleep(150); } catch (InterruptedException ignored) { } }
                 dispatchGesture(new GestureDescription.Builder()
                         .addStroke(new GestureDescription.StrokeDescription(p, 0, 60)).build(), null, null);
+                if (covered) h.postDelayed(() -> coverTouch(true), 300);
             }
             @Override public void idle(long ms) throws InterruptedException { tick.run(); Thread.sleep(ms); }
             @Override public long now() { return SystemClock.elapsedRealtime(); }
