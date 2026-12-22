@@ -1,0 +1,89 @@
+name: Sada HQ lab (8 kbps that sounds like MP3)
+on:
+  push: { branches: [sada-lab-hq] }
+permissions:
+  contents: write
+jobs:
+  lab:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 180
+    strategy: { fail-fast: false, matrix: { kind: [wa, line] } }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg autoconf automake libtool > /dev/null
+          pip install -q edge-tts pesq pystoi soundfile numpy webrtcvad-wheels onnxruntime
+          pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          pip install -q encodec descript-audio-codec || echo "neural codecs not installed"
+          # Opus 1.5.2 (اللي في التطبيق) مع NoLACE
+          curl -sSLf -o o152.tgz https://downloads.xiph.org/releases/opus/opus-1.5.2.tar.gz && tar xzf o152.tgz
+          (cd opus-1.5.2 && ./configure -q --enable-osce --disable-shared > /dev/null && make -j4 > /dev/null)
+          gcc -O2 -o s8/sada8enc s8/sada8enc.c -Iopus-1.5.2/include opus-1.5.2/.libs/libopus.a -lm
+          gcc -O2 -o s8/dec_152 s8/sada8dec2.c -Iopus-1.5.2/include opus-1.5.2/.libs/libopus.a -lm
+          # Opus الأحدث (فيه توسيع النطاق بالذكاء الاصطناعي لو موجود)
+          (curl -sSLf -o o16.tgz https://downloads.xiph.org/releases/opus/opus-1.6.tar.gz && mkdir o16 && tar xzf o16.tgz -C o16 --strip-components=1) || (git clone -q --depth 1 https://github.com/xiph/opus o16 && cd o16 && ./autogen.sh > /dev/null 2>&1)
+          (cd o16 && ./configure -q --enable-osce --enable-osce-bwe --disable-shared > /dev/null 2>&1 || ./configure -q --enable-osce --disable-shared > /dev/null) && (cd o16 && make -j4 > /dev/null) || echo "newer opus failed"
+          grep -n "BWE" o16/include/opus_defines.h || true
+          BWE=$(grep -oE '#define +OPUS_SET_[A-Z_]*BWE[A-Z_]*\(x\)' o16/include/opus_defines.h | head -1 | sed -E 's/#define +//; s/\(x\)//')
+          echo "BWE ctl: ${BWE:-none}"
+          if [ -f o16/.libs/libopus.a ]; then gcc -O2 ${BWE:+-DBWE_CTL=$BWE} -o s8/dec_16 s8/sada8dec2.c -Io16/include o16/.libs/libopus.a -lm && ./s8/dec_16 /dev/null /dev/null 20 0 16000 0 || true; fi
+          # مقاييس بدون مرجع قريبة من حكم الأذن
+          curl -sSLf -o sig_bak_ovr.onnx https://media.githubusercontent.com/media/microsoft/DNS-Challenge/master/DNSMOS/DNSMOS/sig_bak_ovr.onnx || curl -sSLf -o sig_bak_ovr.onnx https://raw.githubusercontent.com/microsoft/DNS-Challenge/master/DNSMOS/DNSMOS/sig_bak_ovr.onnx || true
+          ls -la sig_bak_ovr.onnx s8/ || true
+          git clone -q --depth 1 --branch v1.7.6 https://github.com/ggml-org/whisper.cpp
+          cmake -S whisper.cpp -B b -DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=OFF -DGGML_CPU_ARM_ARCH=armv8.2-a+dotprod+fp16+i8mm -DGGML_OPENMP=OFF > /dev/null
+          cmake --build b -j4 --target whisper-cli > /dev/null
+          curl -sSLf -o turbo.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q8_0.bin
+          curl -sSLf -o vad.bin https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin
+      - name: Test call (Benghazi dialect, WhatsApp wideband / line narrowband)
+        env: { LC_ALL: C.UTF-8, PYTHONUTF8: "1" }
+        run: |
+          python3 lab/make.py
+          ffmpeg -loglevel error -y -f concat -safe 0 -i list.txt -ar 16000 -ac 1 clean.wav
+          # واتساب: الصوت يوصل مضغوط Opus من الطرف الثاني + ضجة غرفة خفيفة
+          ffmpeg -loglevel error -y -i clean.wav -f lavfi -i "anoisesrc=c=pink:a=0.003" -filter_complex "amix=inputs=2:duration=first:weights=1 1" -ar 16000 -ac 1 mix.wav
+          ffmpeg -loglevel error -y -i mix.wav -c:a libopus -b:a 24k -application voip wa_net.ogg && ffmpeg -loglevel error -y -i wa_net.ogg -ar 16000 -ac 1 call.wav
+          ffmpeg -loglevel error -y -i mix.wav -af "highpass=f=300,lowpass=f=3400,acompressor=threshold=-18dB:ratio=3" -ar 8000 -ac 1 nb8.wav && ffmpeg -loglevel error -y -i nb8.wav -ar 16000 -ac 1 line.wav
+      - name: Encode, decode, enhance, measure
+        env: { LC_ALL: C.UTF-8, PYTHONUTF8: "1", TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD: "1" }
+        run: python3 lab/hq.py ${{ matrix.kind }}
+      - name: Transcription accuracy
+        env: { LC_ALL: C.UTF-8, PYTHONUTF8: "1" }
+        shell: bash
+        run: |
+          set +e
+          P="مكالمة هاتفية باللهجة الليبية الشرقية من بنغازي. السلام عليكم، شن الأخبار، باهي، توا، هلبا، نبي، المصرف، الفرع، الحوالة، دينار."
+          for f in mp3_192.mp3 s8_152_plain.wav s8_152_nolace.wav s8_16_bwe.wav encodec6.wav dac8.wav; do
+            [ -f "$f" ] || continue
+            ffmpeg -loglevel error -y -i $f -ar 16000 -ac 1 t.wav
+            ./b/bin/whisper-cli -m turbo.bin -f t.wav -l ar -t 4 -bs 1 -bo 1 -np -nt -sns -fa --prompt "$P" --vad -vm vad.bin > o.txt 2>/dev/null
+            echo "== $f: $(python3 lab/score.py lab/call.txt o.txt)"
+          done
+      - name: Listening files (40 s each)
+        run: |
+          K=${{ matrix.kind }}; n=$([ $K = wa ] && echo whatsapp || echo line)
+          mkdir -p out
+          ffmpeg -loglevel error -y -ss 0 -t 40 -i mp3_192.mp3 -c:a libmp3lame -b:a 192k out/$n-1-mp3-192kbps.mp3
+          ffmpeg -loglevel error -y -ss 0 -t 40 -i opus20.ogg -c copy out/$n-2-opus-20kbps.ogg
+          ffmpeg -loglevel error -y -ss 0 -t 40 -i s8.ogg -c copy out/$n-3-sada8-now-8kbps.ogg
+          i=4; for f in s8_152_nolace s8_16_nolace s8_16_bwe s8_16_bwe_eq encodec6 dac8; do
+            [ -f $f.wav ] && ffmpeg -loglevel error -y -ss 0 -t 40 -i $f.wav -c:a flac out/$n-$i-$f.flac && i=$((i+1))
+          done
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with: { name: "hq-${{ matrix.kind }}", path: "out/\nhq_*.json" }
+  publish:
+    needs: lab
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: art }
+      - name: Publish
+        env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
+        run: |
+          mkdir out && find art -type f \( -name "*.ogg" -o -name "*.mp3" -o -name "*.flac" -o -name "*.json" \) -exec cp {} out/ \;
+          ls -la out
+          gh release delete sada-hq -y --cleanup-tag 2>/dev/null || true
+          gh release create sada-hq out/* --title "صدى: 8 كيلوبت مقابل MP3 192" --notes "نفس المكالمة (لهجة بنغازي، أصوات ليبية مركبة)، 40 ثانية. 1 MP3 192 مرجع. 2 Opus 20. 3 صدى 8 الحالي (الملف نفسه 8 كيلوبت). الباقي: نفس ملف صدى 8 بس مفكوك بطرق أحسن (تحسين بالذكاء الاصطناعي وقت التشغيل)، ومرمّزات عصبية بنفس الحجم. ملفات flac هي اللي تسمعه أذنك بالضبط." --prerelease --target sada-lab-hq
