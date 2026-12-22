@@ -9,9 +9,18 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with: { path: /tmp/fallback.keystore, key: roam-fallback-keystore-v1 }
       - name: Signing key
         env: { K: "${{ secrets.SIGNING_KEYSTORE }}" }
-        run: echo "$K" | base64 -d > app/app.keystore
+        run: |
+          printf %s "$K" | tr -d '[:space:]' | base64 -d > app/app.keystore 2>/dev/null || true
+          if ! keytool -list -keystore app/app.keystore -storepass android -alias androiddebugkey > /dev/null 2>&1; then
+            echo "::warning::SIGNING_KEYSTORE unusable, using the fallback key"
+            [ -s /tmp/fallback.keystore ] || keytool -genkeypair -keystore /tmp/fallback.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 12000 -dname "CN=RoamGuard, C=LY"
+            cp /tmp/fallback.keystore app/app.keystore
+          fi
+          keytool -list -v -keystore app/app.keystore -storepass android -alias androiddebugkey | grep -m1 SHA256 | sed 's/^/KEY /'
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - name: Enable KVM
