@@ -1,5 +1,5 @@
 title= suggestions=[طلب إجازة سنوية, طلب إجازة سنوية 17-12-2026, مستند 22-12-2026]
-rot=1 1626x2300 124KB
+rot=1 1626x2300 125KB
 rot=0 1626x2300 128KB
 rot=2 1626x2300 120KB
 bw 2333x3300 18KB
@@ -9,14 +9,14 @@ dark rejected ok
 wood edge darkest=252
 finger rot=0 skin=0.0
 fold wood=0.0
-fold ink=0.028916173
+fold ink=0.028910598
 pen before=0.097990505 after=0.0 strokes=1
 card 1626x2300
-order before=[40c348b8-207, 7d84dd00-c01] after=[7d84dd00-c01, 40c348b8-207]
+order before=[031063c7-a03, b086c2a3-ea0] after=[b086c2a3-ea0, 031063c7-a03]
 undo text w=70 need=70.0
 plain 1500x2000 failed=false
 plain 1500x2000 failed=false
 pdf page0 600x800 dark=2722
 gallery images=2
-pdf text chars=1581 has=true
+pdf text chars=1580 has=true
 image text chars=747
