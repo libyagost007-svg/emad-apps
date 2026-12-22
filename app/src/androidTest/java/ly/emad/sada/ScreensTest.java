@@ -274,8 +274,28 @@ public class ScreensTest {
             Seed.shot("21-sada-tab");
             chip("تطبيقات ").click();
             waitText("مكالمة واتساب");
+            waitText("سارة");
             assertNull("كيوب ظاهر في التطبيقات", dev.wait(Until.findObject(By.text("علي")), 1500));
             assertNull("الخط ظاهر في التطبيقات", dev.findObject(By.text("خالد الشريف")));
+            // فرز حسب التطبيق: صف صغير تحت «تطبيقات»
+            UiObject2 allApps = dev.wait(Until.findObject(By.desc("app-chip:all")), 4000);
+            assertNotNull("صف فرز التطبيقات ما ظهرش", allApps);
+            assertEquals("الكل 2", allApps.getText());
+            UiObject2 waChip = dev.wait(Until.findObject(By.desc("app-chip:واتساب")), 3000);
+            assertNotNull("تبويب واتساب الصغير ما ظهرش", waChip);
+            assertEquals("واتساب 1", waChip.getText());
+            Seed.shot("22a-apps-sort");
+            waChip.click();
+            waitText("مكالمة واتساب");
+            assertNull("تيلجرام ظاهر تحت واتساب", dev.wait(Until.findObject(By.text("سارة")), 1500));
+            Seed.shot("22b-apps-whatsapp");
+            UiObject2 tgChip = dev.findObject(By.desc("app-chip:تيلجرام"));
+            assertNotNull("تبويب تيلجرام الصغير ما ظهرش", tgChip);
+            tgChip.click();
+            waitText("سارة");
+            assertNull("واتساب ظاهر تحت تيلجرام", dev.wait(Until.findObject(By.text("مكالمة واتساب")), 1500));
+            chip("كيوب ").click();
+            assertTrue("صف فرز التطبيقات لازم يختفي برا «تطبيقات»", dev.wait(Until.gone(By.desc("app-chip:all")), 3000));
         }
         // تسجيل كيوب يفتح في المشغل
         Rec cubeRec = null;
@@ -287,7 +307,7 @@ public class ScreensTest {
         try (ActivityScenario<PlayerActivity> s = ActivityScenario.launch(it)) {
             waitId("toolTrim");
             waitText("علي");
-            Seed.shot("22-cube-player");
+            Seed.shot("23-cube-player");
         }
     }
 }

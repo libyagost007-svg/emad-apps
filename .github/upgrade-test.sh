@@ -15,7 +15,7 @@ r=$(adb install -r -g "$APK" | tail -1); echo "install over 0.91: $r"
 echo "$r" | grep -q Success || { echo "FAIL upgrade install"; F=1; }
 after=$(adb shell dumpsys package $P | grep -m1 versionCode | tr -s ' ')
 echo "before: $before"; echo "after: $after"
-echo "$after" | grep -q "versionCode=92" || { echo "FAIL version"; F=1; }
+echo "$after" | grep -q "versionCode=93" || { echo "FAIL version"; F=1; }
 adb shell settings get secure enabled_accessibility_services | grep -q "$P/$P.CallConnectorService" && echo "PASS connector still on after update" || { echo "FAIL connector off after update"; F=1; }
 adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 6
 adb shell pidof $P >/dev/null && echo "PASS opens after update" || { echo "FAIL not running"; F=1; }

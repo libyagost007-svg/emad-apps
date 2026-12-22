@@ -54,10 +54,15 @@ public class CallEngine {
         final boolean outgoingLine = r != null && "خط".equals(r.source) && !r.incoming && CallWatch.outgoing;
         final long ans = CallWatch.answerAt;
         CallWatch.end();
+        final boolean appCall = key != null && key.startsWith("app:");
+        final boolean appRinging = AppCallWatch.ringingSeen;
+        final long appAns = AppCallWatch.answerAt;
+        if (appCall) AppCallWatch.pkg = null;
         if (r == null) return null;
         // بعد المكالمة في الخلفية: قص الرنين (يستنى سجل المكالمات ثانيتين)، وبعدين التفريغ والتنظيف
         new Thread(() -> {
-            Rec x = outgoingLine ? CallWatch.finishOutgoing(ctxApp, store, r, recStart, recEnd, ans) : r;
+            Rec x = outgoingLine ? CallWatch.finishOutgoing(ctxApp, store, r, recStart, recEnd, ans)
+                    : appCall ? AppCallWatch.finish(ctxApp, store, r, recStart, appRinging, appAns) : r;
             if (x != null && store.autoTranscribe() && Asr.modelReady(ctxApp)) Transcripts.enqueue(ctxApp, x, null);
             try { store.cleanup(); } catch (Throwable ignore) {}
         }, "sada-after-call").start();

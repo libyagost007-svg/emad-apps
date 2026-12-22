@@ -98,5 +98,16 @@ public final class Kind {
         v.setContentDescription(s);
     }
 
+    /** أيقونة التطبيق الحقيقية لنوع مكالمة (للتبويبات الصغار)، أو null لو التطبيق مش مثبت. */
+    static Drawable iconFor(Context c, String s) {
+        String[] pk = ("خط".equals(s) || "سامسونج".equals(s)) ? dialers(c) : packages(s);
+        for (String pkg : pk) {
+            if (pkg == null) continue;
+            Drawable d = appIcon(c, pkg);
+            if (d != null) return d;
+        }
+        return null;
+    }
+
     static int ink(Context c) { return ContextCompat.getColor(c, R.color.ink); }
 }

@@ -150,6 +150,61 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    /** داخل «تطبيقات»: تطبيق واحد (null = كلهم). */
+    private String appFilter = null;
+
+    /** صف التبويبات الصغار تحت «تطبيقات»: كل تطبيق عنده تسجيل، بأيقونته الحقيقية وعدده. */
+    private void refreshAppChips() {
+        android.widget.HorizontalScrollView box = findViewById(R.id.appFiltersBox);
+        android.widget.LinearLayout row = findViewById(R.id.appFilters);
+        if (box == null || row == null) return;
+        if (filter != 5) { box.setVisibility(View.GONE); return; }
+        java.util.LinkedHashMap<String, Integer> counts = new java.util.LinkedHashMap<>();
+        int total = 0;
+        for (Rec r : allData) {
+            if (!Tabs.inTab(r, 5)) continue;
+            String k = Kind.label(r);
+            counts.put(k, (counts.containsKey(k) ? counts.get(k) : 0) + 1);
+            total++;
+        }
+        java.util.List<java.util.Map.Entry<String, Integer>> apps = new java.util.ArrayList<>(counts.entrySet());
+        java.util.Collections.sort(apps, (a, b) -> b.getValue() - a.getValue());
+        if (appFilter != null && !counts.containsKey(appFilter)) appFilter = null;
+        row.removeAllViews();
+        float dn = getResources().getDisplayMetrics().density;
+        addAppChip(row, null, "الكل " + total, null, dn);
+        for (java.util.Map.Entry<String, Integer> e : apps)
+            addAppChip(row, e.getKey(), e.getKey() + " " + e.getValue(), Kind.iconFor(this, e.getKey()), dn);
+        box.setVisibility(apps.isEmpty() ? View.GONE : View.VISIBLE);
+    }
+
+    private void addAppChip(android.widget.LinearLayout row, String app, String text, android.graphics.drawable.Drawable icon, float dn) {
+        android.widget.TextView t = new android.widget.TextView(this);
+        t.setText(text);
+        t.setTextSize(13);
+        int pad = (int) (10 * dn);
+        t.setPadding(pad, (int) (5 * dn), pad, (int) (5 * dn));
+        t.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        if (icon != null) {
+            int sz = (int) (18 * dn);
+            icon.setBounds(0, 0, sz, sz);
+            t.setCompoundDrawablesRelative(icon, null, null, null);
+            t.setCompoundDrawablePadding((int) (6 * dn));
+        }
+        boolean on = app == null ? appFilter == null : app.equals(appFilter);
+        t.setBackgroundResource(R.drawable.bg_pill_gold);
+        t.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
+                ContextCompat.getColor(this, on ? R.color.gold_soft : R.color.card)));
+        t.setTextColor(ContextCompat.getColor(this, on ? R.color.bg : R.color.sub));
+        t.setContentDescription("app-chip:" + (app == null ? "all" : app));
+        android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(
+                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.setMarginEnd((int) (6 * dn));
+        t.setLayoutParams(lp);
+        t.setOnClickListener(v -> { appFilter = app; refreshAppChips(); apply(); });
+        row.addView(t);
+    }
+
     private void refreshChips() {
         android.widget.LinearLayout row = findViewById(R.id.filters);
         for (int i = 0; i < row.getChildCount(); i++) {
@@ -157,6 +212,7 @@ public class MainActivity extends AppCompatActivity {
             t.setText(chipText(i));
             styleChip(t, i == filter);
         }
+        refreshAppChips();
     }
 
     private void styleChip(android.widget.TextView t, boolean on) {
@@ -228,7 +284,11 @@ public class MainActivity extends AppCompatActivity {
 
     private List<Rec> filtered(String unused) {
         List<Rec> out = new java.util.ArrayList<>();
-        for (Rec r : allData) if (inTab(r, filter)) out.add(r);
+        for (Rec r : allData) {
+            if (!inTab(r, filter)) continue;
+            if (filter == 5 && appFilter != null && !appFilter.equals(Kind.label(r))) continue;
+            out.add(r);
+        }
         return out;
     }
 
@@ -237,7 +297,13 @@ public class MainActivity extends AppCompatActivity {
                 == PackageManager.PERMISSION_GRANTED;
         boolean notif = isNotifEnabled();
         String[] fmt = {"Opus", "AMR-WB", "AMR-NB", "AAC"};
-        if (mic) {
+        boolean conn = CallConnectorService.isEnabled(this);
+        boolean calls = ContextCompat.checkSelfPermission(this, Manifest.permission.READ_CALL_LOG) == PackageManager.PERMISSION_GRANTED;
+        if (mic && (!conn || !calls)) {
+            bannerState.setText("● ناقص خطوة");
+            bannerState.setTextColor(ContextCompat.getColor(this, R.color.gold_soft));
+            bannerSub.setText(!conn ? "«الموصّل» مطفي: صوت الطرف الثاني في الخط ما يتسجّلش · اضغط" : "إذن سجل المكالمات ناقص: الرنين ما يتقصّش · اضغط");
+        } else if (mic) {
             bannerState.setText("● يعمل");
             bannerState.setTextColor(ContextCompat.getColor(this, R.color.green));
             bannerSub.setText("الخط" + (notif ? " + التطبيقات" : "") + " · " + fmt[store.format()] + " · جودة عالية");
@@ -286,8 +352,10 @@ public class MainActivity extends AppCompatActivity {
         msg.append(CallConnectorService.isEnabled(this) ? "✓ " : "• ").append("خدمة «الموصّل» في إمكانية الوصول (أساسية لمكالمات الخط، بدون خيارات مطور)\n");
         msg.append(mic ? "✓ " : "• ").append("الميكروفون (أساسي للتسجيل)\n");
         msg.append(isNotifEnabled() ? "✓ " : "• ").append("الوصول للإشعارات (لمكالمات واتساب وتيلجرام)\n");
-        msg.append(hasFilesAccess() ? "✓ " : "• ").append("قراءة الملفات (لعرض تسجيلات سامسونج)\n\n");
-        msg.append("صدى يسجّل تلقائيًا عبر خدمة أمامية (يظهر إشعار صغير أثناء التسجيل — ضروري لالتقاط الصوت).");
+        boolean calls = ContextCompat.checkSelfPermission(this, Manifest.permission.READ_CALL_LOG) == PackageManager.PERMISSION_GRANTED;
+        msg.append(calls ? "✓ " : "• ").append("سجل المكالمات (يعرف لحظة الرد ويشيل الرنين من التسجيل)\n");
+        msg.append(hasFilesAccess() ? "✓ " : "• ").append("قراءة الملفات (لعرض تسجيلات كيوب وسامسونج)\n\n");
+        msg.append("التسجيل يبدأ من لحظة الرد، والمكالمة اللي ما يتردّش عليها ما تنحفظش.");
         new AlertDialog.Builder(this)
                 .setTitle("إكمال التفعيل")
                 .setMessage(msg.toString())

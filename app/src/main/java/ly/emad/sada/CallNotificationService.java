@@ -20,6 +20,7 @@ public class CallNotificationService extends NotificationListenerService {
         APPS.put("com.whatsapp", "واتساب");
         APPS.put("com.whatsapp.w4b", "واتساب");
         APPS.put("org.telegram.messenger", "تيلجرام");
+        APPS.put("org.telegram.messenger.web", "تيلجرام");
         APPS.put("com.facebook.orca", "ماسنجر");
         APPS.put("com.viber.voip", "فايبر");
     }
@@ -28,13 +29,12 @@ public class CallNotificationService extends NotificationListenerService {
         KEYS.put("com.whatsapp", "wa");
         KEYS.put("com.whatsapp.w4b", "wa");
         KEYS.put("org.telegram.messenger", "tg");
+        KEYS.put("org.telegram.messenger.web", "tg");
         KEYS.put("com.facebook.orca", "ms");
         KEYS.put("com.viber.voip", "vb");
     }
 
     private Store store;
-    private String activePkg;
-
     @Override
     public void onListenerConnected() {
         store = new Store(this);
@@ -45,56 +45,78 @@ public class CallNotificationService extends NotificationListenerService {
         if (store == null) store = new Store(this);
         String pkg = sbn.getPackageName();
         if (!APPS.containsKey(pkg)) return;
-        if (!isOngoingCall(sbn)) return;
+        Notification n = sbn.getNotification();
+        if (!isCallNotification(n)) return;
+        long now = System.currentTimeMillis();
+
+        // مكالمة شغّالة لنفس التطبيق: بس نحدّثوا حالة الرد
+        if (AppCallWatch.active(pkg) && pkg.equals(activePkg)) {
+            track(n, now);
+            return;
+        }
         if (!store.recordApp(KEYS.get(pkg), true)) return;
         if (CallEngine.get(this).isRecording()) return;
 
         String name = contactName(sbn);
         activePkg = pkg;
         final String appLabel = APPS.get(pkg);
-        // المسار المفضّل: shell (VOICE_COMMUNICATION) — يستبعد الرنين ويلتقط صوت المكالمة
-        if (store.useAdbLine()) {
-            appName = name; appLabelStr = appLabel; appStart = System.currentTimeMillis(); appViaAdb = false;
-            String stamp = (String) android.text.format.DateFormat.format("yyyyMMdd_HHmmss", appStart);
-            appDevicePath = "/data/local/tmp/sada_app_" + stamp + ".wav";
-            appLocalPath = new java.io.File(store.recDir(), "rec_app_" + stamp + ".wav").getAbsolutePath();
-            new Thread(() -> {
-                if (AdbRec.ensureConnected(this) && AdbRec.startApp(this, appDevicePath)) {
-                    appViaAdb = true;
-                    Diag.log(this, appLabel, "بدأ تسجيل مكالمة تطبيق عبر shell");
-                } else {
-                    // رجوع للمايك إن تعذّر ADB
-                    Diag.log(this, appLabel, "تعذّر ADB — تسجيل بالمايك");
-                    CallEngine.get(this).onCallStart("app:" + pkg, name, null, appLabel, null, true);
-                }
-            }).start();
-            return;
-        }
-        CallEngine.get(this).onCallStart("app:" + pkg, name, null, appLabel, null, true);
+        // التسجيل يبدأ من أول إشعار (حتى لو رنين)، والرنين يتقص في الآخر حسب لحظة الرد
+        AppCallWatch.begin(pkg, now);
+        boolean incoming = AppCallWatch.classify(notifText(n), false, callType(n), actions(n)) == AppCallWatch.RINGING
+                && (callType(n) == 1 || hasAnswerAction(n) || notifText(n).contains("وارد") || notifText(n).toLowerCase().contains("incoming"));
+        CallEngine.get(this).onCallStart("app:" + pkg, name, null, appLabel, null, incoming);
+        track(n, now);
     }
 
-    private volatile boolean appViaAdb;
-    private String appDevicePath, appLocalPath, appName, appLabelStr;
-    private long appStart;
+    private void track(Notification n, long now) {
+        boolean chrono = n.extras != null && n.extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER, false);
+        int type = callType(n);
+        String[] acts = actions(n);
+        String text = notifText(n);
+        int state = AppCallWatch.classify(text, chrono, type, acts);
+        String snap = "«" + text.trim() + "» عدّاد=" + chrono + " نوع=" + type + " أزرار=" + java.util.Arrays.toString(acts);
+        AppCallWatch.update(this, state, chrono, n.when, now, snap);
+    }
+
+    private static int callType(Notification n) {
+        return n.extras == null ? 0 : n.extras.getInt("android.callType", 0);
+    }
+
+    private static String[] actions(Notification n) {
+        if (n.actions == null) return new String[0];
+        String[] a = new String[n.actions.length];
+        for (int i = 0; i < a.length; i++) a[i] = n.actions[i].title == null ? "" : n.actions[i].title.toString();
+        return a;
+    }
+
+    private static boolean hasAnswerAction(Notification n) {
+        return AppCallWatch.classify("", false, 0, actions(n)) == AppCallWatch.RINGING;
+    }
+
+    private String activePkg;
+    private final android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
 
     @Override
     public void onNotificationRemoved(StatusBarNotification sbn) {
         String pkg = sbn.getPackageName();
         if (!APPS.containsKey(pkg)) return;
         if (!pkg.equals(activePkg)) return;
-        activePkg = null;
-        if (appViaAdb) {
-            appViaAdb = false;
-            final String localPath = appLocalPath, name = appName, label = appLabelStr;
-            final long start = appStart;
-            new Thread(() -> {
-                java.io.File lf = new java.io.File(localPath);
-                AdbRec.stopAndPull(this, lf);
-                AdbRec.saveRec(this, lf, name, null, label, null, true, start);
-            }).start();
-            return;
-        }
-        CallEngine.get(this).onCallEnd("app:" + pkg);
+        // واتساب يشيل إشعار «مكالمة واردة» ويحط إشعار «مكالمة جارية» لما ترد: نستنوا شوية قبل ما نقفلوا
+        main.postDelayed(() -> {
+            if (!pkg.equals(activePkg)) return;
+            if (stillInCall(pkg)) return;
+            activePkg = null;
+            CallEngine.get(this).onCallEnd("app:" + pkg);
+        }, 1500);
+    }
+
+    private boolean stillInCall(String pkg) {
+        try {
+            StatusBarNotification[] all = getActiveNotifications();
+            if (all != null) for (StatusBarNotification x : all)
+                if (pkg.equals(x.getPackageName()) && isCallNotification(x.getNotification())) return true;
+        } catch (Throwable ignore) {}
+        return false;
     }
 
     // كلمات تدل على مكالمة فعلية (دقيقة، لتفادي إشعارات مثل النسخ الاحتياطي)
@@ -114,30 +136,16 @@ public class CallNotificationService extends NotificationListenerService {
             "calling", "تصل", "مكالمة واردة"
     };
 
-    /** يميّز إشعار مكالمة جارية **بعد الرد** (لتفادي تسجيل نغمة الرنين). */
-    private boolean isOngoingCall(StatusBarNotification sbn) {
-        Notification n = sbn.getNotification();
+    /** إشعار مكالمة (رنين أو جارية)، مش نسخ احتياطي ولا رسالة. */
+    private boolean isCallNotification(Notification n) {
         if (n == null) return false;
         String text = notifText(n).toLowerCase();
         for (String bad : NOT_CALL) if (text.contains(bad)) return false;
-
-        boolean isCall = Notification.CATEGORY_CALL.equals(n.category);
-        if (!isCall) {
-            boolean ongoing = (n.flags & Notification.FLAG_ONGOING_EVENT) != 0;
-            if (!ongoing) return false;
-            for (String hint : CALL_HINTS) if (text.contains(hint)) { isCall = true; break; }
-        }
-        if (!isCall) return false;
-
-        // تم الرد؟ أقوى إشارة: عرض مؤقّت مدة المكالمة (chronometer)
-        boolean answered = n.extras != null && n.extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER, false);
-        if (!answered) {
-            // غير ذلك: نعتبرها مردودة فقط إن لم تكن نصوص رنين/اتصال جارٍ
-            boolean ringing = false;
-            for (String r : RINGING_HINTS) if (text.contains(r)) { ringing = true; break; }
-            answered = !ringing;
-        }
-        return answered;
+        if (Notification.CATEGORY_CALL.equals(n.category)) return true;
+        boolean ongoing = (n.flags & Notification.FLAG_ONGOING_EVENT) != 0;
+        if (!ongoing) return false;
+        for (String hint : CALL_HINTS) if (text.contains(hint)) return true;
+        return false;
     }
 
     private String contactName(StatusBarNotification sbn) {

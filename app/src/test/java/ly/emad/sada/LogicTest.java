@@ -143,4 +143,27 @@ public class LogicTest {
         Rec b = new Rec(); b.file = "content://com.android.externalstorage.documents/tree/primary%3ACube/document/primary%3ACube%2FAll%2Fx.amr"; b.sizeBytes = 100; b.external = true;
         assertEquals(Store.extKey(a), Store.extKey(b));
     }
+
+    @Test public void appCallStates() {
+        int R = AppCallWatch.RINGING, A = AppCallWatch.ANSWERED, U = AppCallWatch.UNKNOWN;
+        // واتساب صادر قبل الرد
+        assertEquals(R, AppCallWatch.classify("خالد جارٍ الاتصال…", false, 0, new String[]{"إنهاء"}));
+        assertEquals(R, AppCallWatch.classify("Khaled Ringing…", false, 2, new String[]{"Hang up"}));
+        // وارد يرن: CallStyle وارد أو زر «رد»
+        assertEquals(R, AppCallWatch.classify("مكالمة صوتية عبر واتساب", false, 1, new String[]{"رفض", "رد"}));
+        assertEquals(R, AppCallWatch.classify("WhatsApp voice call", false, 0, new String[]{"Decline", "Answer"}));
+        // بعد الرد: عدّاد المدة
+        assertEquals(A, AppCallWatch.classify("مكالمة صوتية جارية", true, 2, new String[]{"إنهاء"}));
+        // «مكالمة واردة جارية» بعد الرد مش رنين
+        assertEquals(U, AppCallWatch.classify("مكالمة صوتية واردة جارية", false, 2, new String[]{"إنهاء"}));
+        assertEquals(U, AppCallWatch.classify("Ongoing voice call", false, 0, new String[]{"Hang up"}));
+    }
+
+    @Test public void appCallCut() {
+        long st = 1_000_000;
+        assertEquals("ما ردّوش = احذف", Long.MIN_VALUE, AppCallWatch.decideCut(true, 0, st));
+        assertEquals("ما فيش إشارات = خليه كامل", -1, AppCallWatch.decideCut(false, 0, st));
+        assertEquals(9_700, AppCallWatch.decideCut(true, st + 10_000, st));
+        assertEquals("رد فوري = ما نقصوش", 0, AppCallWatch.decideCut(true, st + 500, st));
+    }
 }
