@@ -1,7 +1,0 @@
-/sdcard/Download:
-total 8
-drwxrws--- 2 u0_a174 media_rw 4096 2026-12-22 05:52 ناسخ
-
-/sdcard/Download/ناسخ:
-total 12
--rwxrwx--- 1 u0_a174 media_rw 7589 2026-12-22 05:52 مستند 2026-12-22 05.52.pdf
