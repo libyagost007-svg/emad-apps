@@ -1,0 +1,83 @@
+name: Speed lab Sada build (no tests on device, no release)
+on:
+  push:
+    branches: [speed-lab-sada]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  WHISPER_TAG: v1.7.6
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs: { v: "${{ steps.name.outputs.v }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - name: Install NDK + CMake
+        run: |
+          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          SM="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          [ -x "$SM" ] || SM="$(command -v sdkmanager)"
+          yes | "$SM" --licenses >/dev/null 2>&1 || true
+          "$SM" "ndk;27.0.12077973" "cmake;3.22.1" >/dev/null
+      - name: محرك التفريغ (whisper.cpp)
+        run: |
+          git clone -q --depth 1 --branch "$WHISPER_TAG" https://github.com/ggml-org/whisper.cpp app/src/main/cpp/whisper.cpp
+          curl -sSLf --retry 3 -o /tmp/opus.tgz https://downloads.xiph.org/releases/opus/opus-1.5.2.tar.gz
+          mkdir -p app/src/main/cpp/opus && tar xzf /tmp/opus.tgz -C app/src/main/cpp/opus --strip-components=1
+          ls app/src/main/cpp/opus/CMakeLists.txt
+          mkdir -p app/src/main/assets
+          curl -sSLf --retry 3 -o app/src/main/assets/vad.bin https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin
+          ls -la app/src/main/assets/vad.bin
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      # أصوات الاختبار تتولد مرة وحدة وتنحفظ؛ تتولد من جديد بس لو تغيّر make-audio.sh
+      - uses: actions/cache@v4
+        id: audio
+        with:
+          path: |
+            app/src/androidTest/assets/sample.*
+            app/src/androidTest/assets/speech.mp3
+            app/src/main/assets/asr_test.ogg
+          key: sada-test-audio-${{ hashFiles('.github/make-audio.sh') }}
+      - name: أصوات الاختبار (كل الصيغ + كلام عربي)
+        if: steps.audio.outputs.cache-hit != 'true'
+        run: |
+          # بدون تحديث فهارس الـ man (هي اللي كانت تاخذ أغلب الـ 11 دقيقة)
+          sudo rm -f /var/lib/man-db/auto-update
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          pip install -q gTTS edge-tts
+          bash .github/make-audio.sh
+      - name: Test sounds in place
+        run: ls -la app/src/androidTest/assets app/src/main/assets
+      - name: Unit tests
+        run: chmod +x gradlew && (./gradlew --no-daemon testDebugUnitTest || (sleep 30 && ./gradlew --no-daemon testDebugUnitTest))
+      - name: Build
+        run: ./gradlew --no-daemon assembleRelease assembleDebug assembleDebugAndroidTest || (sleep 30 && ./gradlew --no-daemon assembleRelease assembleDebug assembleDebugAndroidTest)
+      - name: Name the APK
+        id: name
+        run: |
+          V=$(grep -oP 'versionName "\K[^"]+' app/build.gradle)
+          echo "v=$V" >> "$GITHUB_OUTPUT"
+          cp app/build/outputs/apk/release/app-release.apk "Sada-$V.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk app-debug.apk
+          cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk app-debug-androidTest.apk
+          ls -la *.apk
+      - if: always()
+        name: Unit test summary
+        run: |
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          for f in glob.glob('app/build/test-results/**/*.xml', recursive=True):
+              for tc in ET.parse(f).getroot().iter('testcase'):
+                  fl = tc.find('failure')
+                  print(("FAIL " if fl is not None else "PASS ") + tc.get('name'))
+                  if fl is not None: print("   ", (fl.get('message') or '')[:400])
+          PY
+      - uses: actions/upload-artifact@v4
+        with: { name: Sada-APK, path: "Sada-*.apk" }
+      - uses: actions/upload-artifact@v4
+        with: { name: Sada-Test, path: "app-debug*.apk" }
