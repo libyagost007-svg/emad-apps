@@ -1,23 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <data-extraction-rules>
-    <cloud-backup>
-        <exclude domain="file" path="vault.bin" />
-        <exclude domain="file" path="cloud_translation_key.bin" />
-        <exclude domain="file" path="ai_key_gemini.bin" />
-        <exclude domain="file" path="ai_key_groq.bin" />
-        <exclude domain="file" path="ai_key_openrouter.bin" />
-        <exclude domain="file" path="ai_key_openai.bin" />
-        <exclude domain="file" path="ai_key_deepseek.bin" />
-        <exclude domain="file" path="ai_key_custom.bin" />
-    </cloud-backup>
-    <device-transfer>
-        <exclude domain="file" path="vault.bin" />
-        <exclude domain="file" path="cloud_translation_key.bin" />
-        <exclude domain="file" path="ai_key_gemini.bin" />
-        <exclude domain="file" path="ai_key_groq.bin" />
-        <exclude domain="file" path="ai_key_openrouter.bin" />
-        <exclude domain="file" path="ai_key_openai.bin" />
-        <exclude domain="file" path="ai_key_deepseek.bin" />
-        <exclude domain="file" path="ai_key_custom.bin" />
-    </device-transfer>
+    <cloud-backup />
+    <device-transfer />
 </data-extraction-rules>

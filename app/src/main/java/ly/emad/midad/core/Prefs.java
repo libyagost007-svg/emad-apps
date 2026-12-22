@@ -3,23 +3,75 @@ package ly.emad.midad.core;
 import android.content.Context;
 import android.content.SharedPreferences;
 
-/** One SharedPreferences file "settings" for everything. Keys and defaults follow docs/spec (original key names). */
+/** مِداد 3: every setting lives in one SharedPreferences file "midad3" (2.x used "settings"; it is never read).
+ *  Keys and defaults: see docs/m3/SPEC.md §Settings. Read through a {@link Src} so the app's live test keyboard can see unsaved values. */
 public final class Prefs {
     private Prefs() { }
-    public static SharedPreferences get(Context c) { return c.getApplicationContext().getSharedPreferences("settings", Context.MODE_PRIVATE); }
-    public static boolean b(Context c, String k, boolean d) { return get(c).getBoolean(k, d); }
-    public static int i(Context c, String k, int d) { try { return get(c).getInt(k, d); } catch (ClassCastException e) { return d; } }
-    public static float f(Context c, String k, float d) { try { return get(c).getFloat(k, d); } catch (ClassCastException e) { return d; } }
-    public static String s(Context c, String k, String d) { try { return get(c).getString(k, d); } catch (ClassCastException e) { return d; } }
+
+    public static final String FILE = "midad3";
+
+    public static SharedPreferences get(Context c) { return c.getApplicationContext().getSharedPreferences(FILE, Context.MODE_PRIVATE); }
+
+    /** A read-only view of the settings. {@link #real(Context)} reads the saved file; the app's draft reads unsaved edits first. */
+    public interface Src {
+        String s(String k, String d);
+        int i(String k, int d);
+        boolean b(String k, boolean d);
+    }
+
+    public static Src real(Context c) {
+        final SharedPreferences p = get(c);
+        return new Src() {
+            @Override public String s(String k, String d) { try { return p.getString(k, d); } catch (ClassCastException e) { return d; } }
+            @Override public int i(String k, int d) { try { return p.getInt(k, d); } catch (ClassCastException e) { return d; } }
+            @Override public boolean b(String k, boolean d) { try { return p.getBoolean(k, d); } catch (ClassCastException e) { return d; } }
+        };
+    }
+
+    public static boolean b(Context c, String k, boolean d) { return real(c).b(k, d); }
+    public static int i(Context c, String k, int d) { return real(c).i(k, d); }
+    public static String s(Context c, String k, String d) { return real(c).s(k, d); }
+
     public static void put(Context c, String k, Object v) {
         SharedPreferences.Editor e = get(c).edit();
+        putRaw(e, k, v);
+        e.apply();
+    }
+
+    public static void putRaw(SharedPreferences.Editor e, String k, Object v) {
         if (v == null) e.remove(k);
         else if (v instanceof Boolean) e.putBoolean(k, (Boolean) v);
         else if (v instanceof Integer) e.putInt(k, (Integer) v);
-        else if (v instanceof Float) e.putFloat(k, (Float) v);
-        else if (v instanceof Long) e.putLong(k, (Long) v);
         else e.putString(k, String.valueOf(v));
-        e.apply();
     }
-    public static float dp(Context c, float v) { return v * c.getResources().getDisplayMetrics().density; }
+
+    // ---------------------------------------------------------------- keys (all of them; nothing else is stored)
+    public static final String DESIGN = "design";                 // JSON of the keyboard design (kb.Design), "" = built-in default
+    public static final String NUMBER_ROW = "number_row";         // bool, default true
+    public static final String SYMBOL_HINTS = "symbol_hints";     // bool, default true: corner symbols on Arabic letters
+    public static final String LANG_SWITCH = "lang_switch";       // "both" (default) | "swipe" | "key"
+    public static final String LANGS = "langs";                   // "ar,en" (default) | "ar"
+    public static final String SUG_COUNT = "sug_count";           // int 1..7, default 3
+    public static final String LY_EAST = "ly_east";               // bool true
+    public static final String LY_WEST = "ly_west";               // bool true
+    public static final String AUTOCORRECT = "autocorrect";       // bool true (Libyan-safe)
+    public static final String PREFIX_LEARN = "prefix_learn";     // bool true
+    public static final String PHRASES = "phrases";               // JSON array [{"k":"سع","v":"السلام عليكم ورحمة الله وبركاته"}]
+    public static final String CLIP_KEEP = "clip_keep";           // "1h" | "1d" | "3d" | "7d" (default) | "30d" | "forever"
+    public static final String CLIP_MAX = "clip_max";             // int 10..200, default 50 (oldest unpinned item overwritten)
+    public static final String CLIP_SCREENS = "clip_screens";     // bool true: new screenshots show in the clipboard
+    public static final String EMOJI_STYLE = "emoji_style";       // "system" (default) | "noto" | "twemoji" | "openmoji" | "fluent" | "blob"
+    public static final String PREVIEW = "preview";               // bool true: letter preview above the key
+    public static final String PREVIEW_SPEED = "preview_speed";   // int % 25..400, default 100 (how fast the preview appears/leaves)
+    public static final String LONG_MS = "long_ms";               // int ms 150..900, default 350 (long-press delay)
+    public static final String POPUP_SPEED = "popup_speed";       // int % 50..300, default 100 (long-press popup animation)
+    public static final String POPUP_EFFECT = "popup_effect";     // "expand" (default) | "slide" | "fade" | "bounce" | "none"
+    public static final String LANG_EFFECT = "lang_effect";       // "slide" (default) | "fade" | "flip" | "none"
+    public static final String LANG_SPEED = "lang_speed";         // int % 50..300, default 100
+    public static final String LENS = "lens";                     // bool true: space long-press magnifier
+    public static final String FLOAT_TRANSLATE = "float_translate"; // bool false: floating translate button after copying
+    public static final String TRANSLATE_TO = "translate_to";     // "en" (default) | "ar" | "fr" | "it" | "tr"
+    public static final String SOUND = "sound";                   // bool false
+    public static final String VIBRATE = "vibrate";               // bool true
+    public static final String PROFILE = "profile";               // name of the saved settings in use, default "إعداداتي"
 }

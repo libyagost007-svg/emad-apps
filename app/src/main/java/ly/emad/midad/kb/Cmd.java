@@ -1,0 +1,42 @@
+package ly.emad.midad.kb;
+
+/** Commands a key can run (tap or long press). Names are what keys.tsv shows for command keys. */
+public final class Cmd {
+    private Cmd() { }
+    public static final String SHIFT = "k:shift";
+    public static final String DELETE = "k:delete";
+    public static final String ENTER = "k:enter";
+    public static final String SPACE = "k:space";
+    public static final String LANG = "k:lang";            // next language
+    public static final String SYMBOLS = "k:symbols";      // symbol pages (sym1)
+    public static final String NUMPAD = "k:numpad";        // 4×3 calculator number pad
+    public static final String LETTERS = "k:letters";      // back to letters (the fixed «أبج» key)
+    public static final String NEXT = "k:next";            // next symbol page
+    public static final String PREV = "k:prev";            // previous symbol page
+    public static final String EMOJI = "k:emoji";
+    public static final String CLIPBOARD = "k:clipboard";
+    public static final String TASHKEEL = "k:tashkeel";    // iPhone-style harakat key: tap = fatha, long press = all harakat
+    public static final String COPY = "k:copy";
+    public static final String PASTE = "k:paste";
+    public static final String CUT = "k:cut";
+    public static final String SELECT_ALL = "k:select_all";
+    public static final String SELECT_WORD = "k:select_word";
+    public static final String TEXT_MENU = "k:text_menu";  // chooser: select all / select word / copy / cut / paste
+    public static final String SETTINGS = "k:settings";
+
+    /** Commands offered in the key editor, with their Arabic names (order = menu order). */
+    public static final String[][] EDITABLE = {
+            {COPY, "نسخ"}, {PASTE, "لصق"}, {CUT, "قص"}, {SELECT_ALL, "تحديد الكل"}, {SELECT_WORD, "تحديد كلمة"},
+            {TEXT_MENU, "قائمة التحديد والنسخ"}, {TASHKEEL, "التشكيل"}, {NUMPAD, "لوحة الأرقام"}, {SYMBOLS, "الرموز"},
+            {LETTERS, "الحروف"}, {LANG, "تبديل اللغة"}, {EMOJI, "إيموجي"}, {CLIPBOARD, "الحافظة"}, {SETTINGS, "الإعدادات"},
+            {SHIFT, "شفت"}, {DELETE, "حذف"}, {ENTER, "إدخال"}, {SPACE, "مسافة"}};
+
+    /** Arabic name of a command (keys.tsv name of a command key), or the command itself. */
+    public static String name(String cmd) {
+        if (cmd == null) return "";
+        for (String[] e : EDITABLE) if (e[0].equals(cmd)) return e[1];
+        if (NEXT.equals(cmd)) return "التالي";
+        if (PREV.equals(cmd)) return "السابق";
+        return cmd;
+    }
+}

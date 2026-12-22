@@ -1,6 +1,6 @@
 name: Build Midad APK
 on:
-  push: { branches: [midad, midad-dev] }
+  push: { branches: [midad, midad-dev, m3-dev] }
   workflow_dispatch:
 permissions: { contents: write }
 jobs:

@@ -1,3 +1,0 @@
-Hisn al-Muslim sections (athkar.json "sections" and "sleep") come from github.com/Alsarmad/Adhkar-json (rn0x/Adhkar-json).
-Its README states (licence section): "هذه الملفات بدون رخصة استخدام، يحق لك فعل ما تريد بها مجانا وبدون أي مسائلة قانونية"
-(the files carry no usage restrictions and may be used freely). Morning/evening lists come from Seen-Arabic/Morning-And-Evening-Adhkar-DB (MIT).

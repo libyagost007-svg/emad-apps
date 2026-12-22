@@ -1,0 +1,20 @@
+package ly.emad.midad.kb;
+
+import android.content.Context;
+
+import ly.emad.midad.core.Prefs;
+
+/** What a panel may use: the keyboard's context, settings source, editor, colours, and a way back to the keys. */
+public interface PanelHost {
+    Context ctx();
+    Prefs.Src src();
+    Editor editor();
+    /** Back to the letters. */
+    void close();
+    /** Keyboard colours: {background, key, keyText, accent}. */
+    int[] colors();
+    /** Tells the test files something changed inside the panel (writes state.tsv again). */
+    void changed();
+    /** Lines the panel adds to state.tsv (e.g. "clip 1 <x> <y> <text>"). Called on every state write. */
+    default void stateLines(StringBuilder out) { }
+}

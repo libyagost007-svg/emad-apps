@@ -6,8 +6,8 @@ android {
         applicationId "ly.emad.midad"
         minSdk 30
         targetSdk 34
-        versionCode 5
-        versionName "2.3"
+        versionCode 6
+        versionName "3.0"
         // release for his phone: -Pabis=arm64-v8a (half the size); tests use both so the x86_64 emulator runs natively
         ndk { abiFilters.addAll(project.hasProperty("abis") ? project.property("abis").toString().split(",").toList() : ["arm64-v8a", "x86_64"]) }
     }
@@ -24,10 +24,6 @@ android {
 dependencies {
     implementation "com.google.mlkit:translate:17.0.3"
     implementation "com.google.mlkit:language-id:17.0.6"
-    implementation "com.google.mlkit:text-recognition:16.0.1"
-    implementation "com.google.mlkit:digital-ink-recognition:18.1.0"
-    implementation "com.google.android.gms:play-services-mlkit-subject-segmentation:16.0.0-beta1"
-    implementation "com.rmtheis:tess-two:9.1.0"
     testImplementation "junit:junit:4.13.2"
     testImplementation "org.json:json:20231013"
 }

@@ -1,0 +1,32 @@
+package ly.emad.midad.kb;
+
+import java.io.File;
+
+/** Where the keyboard's text goes: the IME's InputConnection (MidadIME) or the app's live test field (app.LiveDock).
+ *  The keyboard engine talks only to this, so the test keyboard in the settings behaves exactly like the real one. */
+public interface Editor {
+    /** Up to n chars before the cursor ("" when none). */
+    CharSequence before(int n);
+    /** Up to n chars after the cursor. */
+    CharSequence after(int n);
+    /** Selected text, or "" . */
+    CharSequence selected();
+    /** Types s (replacing the selection). */
+    void commit(CharSequence s);
+    /** Deletes the selection, or n chars before the cursor. */
+    void deleteBefore(int n);
+    /** Replaces the n chars before the cursor with s (suggestions, autocorrect, phrases). */
+    void replaceBefore(int n, CharSequence s);
+    /** Enter: the field's action (search/send/next) or a new line. */
+    void enter();
+    /** Moves the cursor by chars (negative = left in memory order). */
+    void moveCursor(int chars);
+    /** Selects [start, end) of the field (absolute). Returns false when the field can't. */
+    boolean select(int start, int end);
+    /** {selStart, selEnd} absolute, or {-1,-1}. */
+    int[] selection();
+    /** android.R.id.copy / cut / paste / selectAll through the field. */
+    boolean contextAction(int id);
+    /** Sends an image (clipboard screenshot) when the field takes images; false otherwise. */
+    boolean commitImage(File f, String mime);
+}
