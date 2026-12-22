@@ -46,6 +46,12 @@ jobs:
           grep -q "^OK (" out/test.txt && ! grep -q "FAILURES" out/test.txt || { echo "::error::tests failed"; exit 1; }
           cat out/edge.txt | grep -E "^OK|FAIL|Error" || true
           [ "$(grep -c '^OK (' out/edge.txt)" = 4 ] || { echo "::error::edge tests failed"; exit 1; }
+      - name: Release guard (نفس المفتاح، رقم أعلى، arm64 بمحاذاة 16KB)
+        if: contains(github.event.head_commit.message, '[apk]') && github.ref_name == 'nasikh'
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          python3 .github/tools/release-guard.py nasikh-v "/tmp/Nasikh-$V.apk"
+          python3 .github/tools/abicheck.py "/tmp/Nasikh-$V.apk" | tee out/abi.txt; tail -1 out/abi.txt | grep -qx OK
       - name: Publish release (بس لو الاختبارات نجحت)
         if: contains(github.event.head_commit.message, '[apk]') && github.ref_name == 'nasikh'
         env: { GH_TOKEN: "${{ github.token }}" }
