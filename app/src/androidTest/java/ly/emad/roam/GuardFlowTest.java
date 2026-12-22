@@ -269,7 +269,7 @@ public class GuardFlowTest {
         long ms = SystemClock.uptimeMillis() - t;
         android.util.Log.e("RoamTest", "SPEED lock took " + ms + "ms");
         assertEquals("ok:تم قفل الخط", GuardService.lastResult);
-        assertTrue("بطيء: " + ms + "ms", ms < 3000);
+        assertTrue("بطيء: " + ms + "ms", ms < 1500); // 1.14 كان ~850ms، 1.15 ~410ms على المحاكي
         waitIdle();
     }
 

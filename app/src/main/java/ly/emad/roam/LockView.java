@@ -252,9 +252,9 @@ final class LockView extends View {
         // ظهور واختفاء الغطاء
         if (goneAt < 0) shown = 1f; // معتم من أول إطار: لا تظهر صفحة الإعدادات ولو لحظة
         long endRef = doneAt > 0 ? doneAt : failAt;
-        if (endRef > 0 && goneAt < 0 && t - endRef > (doneAt > 0 ? 480 : 2000)) goneAt = t;
-        float alpha = goneAt > 0 ? 1 - clamp((t - goneAt) / 260f) : ease(shown);
-        if (goneAt > 0 && t - goneAt > 280) {
+        if (endRef > 0 && goneAt < 0 && t - endRef > (doneAt > 0 ? 300 : 2000)) goneAt = t;
+        float alpha = goneAt > 0 ? 1 - clamp((t - goneAt) / 200f) : ease(shown);
+        if (goneAt > 0 && t - goneAt > 220) {
             Runnable e = end; end = null;
             if (e != null) post(e);
             return;
@@ -278,7 +278,7 @@ final class LockView extends View {
         }
 
         float R = dp(92), stroke = dp(5);
-        float done = doneAt > 0 ? ease((t - doneAt) / 360f) : 0;
+        float done = doneAt > 0 ? ease((t - doneAt) / 260f) : 0;
         float fail = failAt > 0 ? ease((t - failAt) / 400f) : 0;
 
         // توهج خلف الحلقة

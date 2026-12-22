@@ -155,7 +155,7 @@ public class GuardService extends AccessibilityService {
             h.removeCallbacksAndMessages(null); // لا تتداخل مؤقتات عملية سابقة مع هذه
             intentIdx = 0; trail.clear(); choosing = false; maxDone = false; pendingChoices = null;
             busy = true; scanning = false; selecting = false; target = name; back = backTo;
-            toggled = entered = desiredSet = false; scrolls = 0; confirms = 0; wizardClicks = 0; lostAt = 0; lastSysCheck = 0; sysBefore = null; settled = false; settling = false; lastClickAt = 0; clickedNav.clear(); sawSimPage = false; navClicks = 0; dismissClicks = 0; sawSimPage = false; navClicks = 0; dismissClicks = 0; lastSig = null;
+            toggled = entered = desiredSet = false; scrolls = 0; confirms = 0; wizardClicks = 0; lostAt = 0; lastSysCheck = 0; sysBefore = null; settled = false; settling = false; lastClickAt = 0; lastScrollAt = 0; clickedNav.clear(); sawSimPage = false; navClicks = 0; dismissClicks = 0; sawSimPage = false; navClicks = 0; dismissClicks = 0; lastSig = null;
             start = SystemClock.elapsedRealtime();
             Ui.buzz(this, false);
             if (Build.VERSION.SDK_INT >= 31) performGlobalAction(GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE);
@@ -174,7 +174,7 @@ public class GuardService extends AccessibilityService {
             h.removeCallbacksAndMessages(null);
             intentIdx = 0; trail.clear();
             busy = true; scanning = true; selecting = false; back = backTo; target = null;
-            toggled = entered = desiredSet = false; scrolls = 0; confirms = 0; wizardClicks = 0; lostAt = 0; lastSysCheck = 0; sysBefore = null; settled = false; settling = false; lastClickAt = 0; clickedNav.clear(); sawSimPage = false; navClicks = 0; dismissClicks = 0;
+            toggled = entered = desiredSet = false; scrolls = 0; confirms = 0; wizardClicks = 0; lostAt = 0; lastSysCheck = 0; sysBefore = null; settled = false; settling = false; lastClickAt = 0; lastScrollAt = 0; clickedNav.clear(); sawSimPage = false; navClicks = 0; dismissClicks = 0;
             found.clear(); section = -1; stillPages = 0; lastSig = null;
             start = SystemClock.elapsedRealtime();
             Ui.buzz(this, false);
@@ -613,7 +613,7 @@ public class GuardService extends AccessibilityService {
                 if (sim) sawSimPage = true;
                 if (sim) {
                     AccessibilityNodeInfo sc = scrollable(roots);
-                    if (sc != null && scrolls < 8) { ov.setStep("البحث عن الخط", 2); scrollDown(sc, roots); scrolls++; }
+                    if (sc != null && scrolls < 8) { ov.setStep("البحث عن الخط", 2); if (scrollDown(sc, roots)) scrolls++; }
                     again(350);
                     return;
                 }
@@ -621,7 +621,7 @@ public class GuardService extends AccessibilityService {
                 AccessibilityNodeInfo nav = (sawSimPage || navClicks >= 2) ? null : findNav(roots);
                 if (nav != null) { navClicks++; tr("nav " + txt(nav)); ov.setStep("الوصول لإدارة الشرائح", 2); click(nav); again(500); return; }
                 AccessibilityNodeInfo sc = scrollable(roots);
-                if (sc != null && scrolls < 6 && t > 1500) { scrollDown(sc, roots); scrolls++; }
+                if (sc != null && scrolls < 6 && t > 1500) { if (scrollDown(sc, roots)) scrolls++; }
             }
         }
         again(180);
@@ -734,7 +734,7 @@ public class GuardService extends AccessibilityService {
             AccessibilityNodeInfo nav = findNav(roots);
             if (nav != null) { ov.setStep("الوصول لإدارة الشرائح", 2); click(nav); again(500); return; }
             AccessibilityNodeInfo sc = scrollable(roots);
-            if (sc != null && scrolls < 6 && t > 1500) { scrollDown(sc, roots); scrolls++; }
+            if (sc != null && scrolls < 6 && t > 1500) { if (scrollDown(sc, roots)) scrolls++; }
         }
         again(220);
     }
@@ -773,7 +773,7 @@ public class GuardService extends AccessibilityService {
         AccessibilityNodeInfo row = findRow(roots, DATA_ROW);
         if (row != null && t > 500) { ov.setStep("فتح اختيار خط البيانات", 2); click(row); entered = true; again(600); return; }
         AccessibilityNodeInfo sc = scrollable(roots);
-        if (sc != null && scrolls < 6 && t > 900) { scrollDown(sc, roots); scrolls++; }
+        if (sc != null && scrolls < 6 && t > 900) { if (scrollDown(sc, roots)) scrolls++; }
         again(250);
     }
 
@@ -809,7 +809,7 @@ public class GuardService extends AccessibilityService {
             if (lineRow != null && selNav < 2) { selNav++; tr("net: open line " + target); ov.setStep("فتح صفحة الخط", 2); click(lineRow); entered = true; again(600); return; }
         }
         AccessibilityNodeInfo sc = scrollable(roots);
-        if (sc != null && scrolls < 8 && t > 700) { ov.setStep("البحث عن خيار 2G", 2); scrollDown(sc, roots); scrolls++; }
+        if (sc != null && scrolls < 8 && t > 700) { ov.setStep("البحث عن خيار 2G", 2); if (scrollDown(sc, roots)) scrolls++; }
         again(250);
     }
 
@@ -1110,7 +1110,19 @@ public class GuardService extends AccessibilityService {
     private String lastSig;
 
     /** تمرير للأسفل؛ إن لم تتحرك القائمة نسحبها بإصبع. */
-    private void scrollDown(AccessibilityNodeInfo sc, List<AccessibilityNodeInfo> roots) {
+    private long lastScrollAt;
+    static final long SCROLL_GAP = 320; // حركة التمرير تاخذ وقت: لا نمرّر فوق تمرير لم يكتمل
+
+    /** يرجع false إن تأجّل التمرير لأن التمرير السابق لم يكتمل بعد. */
+    private boolean scrollDown(AccessibilityNodeInfo sc, List<AccessibilityNodeInfo> roots) {
+        long now = SystemClock.elapsedRealtime();
+        if (!scanning && now - lastScrollAt < SCROLL_GAP) { again(SCROLL_GAP - (now - lastScrollAt)); return false; }
+        lastScrollAt = now;
+        scrollDown0(sc, roots);
+        return true;
+    }
+
+    private void scrollDown0(AccessibilityNodeInfo sc, List<AccessibilityNodeInfo> roots) {
         String sig = signature(roots);
         boolean same = sig.equals(lastSig);
         lastSig = sig;
