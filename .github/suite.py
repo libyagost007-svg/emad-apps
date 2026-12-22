@@ -868,12 +868,19 @@ def s_tools():
             say("   pref: " + pref.strip())
         shot("decorate-after-tap")
         if 'value="true"' not in pref:
-            warn("«تفعيل الزخرفة» did not save; writing the pref directly to test the tool")
-            F = "/data/data/ly.emad.midad/shared_prefs/settings.xml"
-            ui.sh("am force-stop " + PKG)
-            ui.sh("sed -i 's#</map>#    <boolean name=\"deco_enabled\" value=\"true\" />\\n</map>#' " + F)
-            say("   pref: " + ui.sh("grep deco_enabled " + F).strip())
-            ui.sh("ime set " + IME)
+            x = ui.dump()
+            cands = [n for n in ui.find_all("desc:تفعيل الزخرفة", x)]
+            for n in cands:
+                say("   DIAG node %s %s checked=%s" % (n.cls, (n.x1, n.y1, n.x2, n.y2), n.checked))
+            say("   DIAG ime: " + ui.sh("dumpsys input_method | grep -m2 -E 'mInputShown|mServedView'").strip()[:300])
+            sw = [n for n in cands if n.cls.endswith("View") and not n.cls.endswith("LinearLayout")]
+            if sw:
+                ui.tap_xy(*sw[-1].center)
+                time.sleep(1.0)
+                pref = ui.sh("cat /data/data/ly.emad.midad/shared_prefs/settings.xml | grep deco_enabled")
+                say("   pref after tapping the switch itself: " + pref.strip())
+        if 'value="true"' not in pref:
+            warn("«تفعيل الزخرفة» did not save")
         ok("decorate page: «تفعيل الزخرفة» switched on")
     else:
         warn("could not switch on «تفعيل الزخرفة»; tool decorate may be missing from the grid")
