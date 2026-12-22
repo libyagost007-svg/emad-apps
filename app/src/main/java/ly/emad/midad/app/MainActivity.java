@@ -80,7 +80,17 @@ public final class MainActivity extends Activity {
             WindowInsets wi = root.getRootWindowInsets();
             dock.setImeUp(wi != null && wi.isVisible(WindowInsets.Type.ime()));
         });
+        // test trace: every focus move in the settings window (what a tap on a field really focused)
+        root.getViewTreeObserver().addOnGlobalFocusChangeListener((o, n) -> android.util.Log.i("MidadFocus",
+                desc(o) + " -> " + desc(n) + " ime " + (root.getRootWindowInsets() != null
+                        && root.getRootWindowInsets().isVisible(WindowInsets.Type.ime()))));
         handle(getIntent());
+    }
+
+    private static String desc(View v) {
+        if (v == null) return "null";
+        CharSequence d = v.getContentDescription();
+        return v.getClass().getSimpleName() + "(" + (d == null ? "" : d) + ")";
     }
 
     @Override protected void onNewIntent(Intent i) {
