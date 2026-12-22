@@ -54,7 +54,7 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - name: Real signing key (from secret, must match the key of installed Jisr copies)
-        env: { K: "${{ secrets.SIGNING_KEYSTORE }}" }
+        env: { K: "${{ secrets.JISR_KEYSTORE }}" }
         run: |
           printf %s "$K" | tr -d '[:space:]' | base64 -d > app/app.keystore
           FP=$(keytool -list -v -keystore app/app.keystore -storepass android -alias androiddebugkey | grep -m1 'SHA256:' | awk '{print $2}')
