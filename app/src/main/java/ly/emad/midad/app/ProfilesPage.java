@@ -1,0 +1,88 @@
+package ly.emad.midad.app;
+
+import android.view.View;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+/** «الإعدادات المحفوظة»: his named copies of all settings. Use one (applies all its settings), rename, delete (not the one in use). */
+final class ProfilesPage extends Page {
+    private LinearLayout list;
+
+    ProfilesPage(MainActivity a) { super(a); }
+
+    @Override String id() { return "profiles"; }
+
+    @Override String title() { return "الإعدادات المحفوظة"; }
+
+    @Override View build() {
+        LinearLayout col = column();
+        col.addView(Ui.section(c, "إعداداتك"));
+        col.addView(noteBox("كل واحدة نسخة كاملة من كل الإعدادات والترتيب. «استعمل» يطبّقها على الكيبورد على طول."));
+        list = Ui.vbox(c);
+        col.addView(list, Ui.lpm(Ui.MATCH, Ui.WRAP, c, 14, 4, 14, 6));
+        fill();
+        return scroll(col);
+    }
+
+    void fill() {
+        if (list == null) return;
+        list.removeAllViews();
+        String cur = a.saver.inUse();
+        for (Profiles.Profile p : a.saver.profiles().list) {
+            final String name = p.name;
+            boolean inUse = name.equals(cur);
+            LinearLayout card = Ui.cardBox(c);
+            LinearLayout head = Ui.hbox(c);
+            TextView t = Ui.text(c, name, 16, 700, inUse ? Ui.GOLD2 : Ui.TEXT);
+            head.addView(t, Ui.lp(0, Ui.WRAP, 1));
+            if (inUse) {
+                TextView badge = Ui.text(c, "المستعملة الآن", 12, 700, Ui.ON_GOLD);
+                badge.setPadding(Ui.dp(c, 10), Ui.dp(c, 3), Ui.dp(c, 10), Ui.dp(c, 3));
+                badge.setBackground(Ui.goldGradient(Ui.dp(c, 12)));
+                head.addView(badge);
+            }
+            card.addView(head);
+            TextView sub = Ui.note(c, p.values.size() + " إعداد متغيّر عن الافتراضي");
+            card.addView(sub);
+            LinearLayout btns = Ui.hbox(c);
+            btns.setPadding(0, Ui.dp(c, 8), 0, 0);
+            if (!inUse) {
+                TextView use = Ui.secondary(c, "استعمل", v -> a.whenSettled(() -> {
+                    a.saver.switchTo(name);
+                    a.toast("صارت «" + name + "» هي المستعملة");
+                    fill();
+                }));
+                use.setContentDescription("استعمل " + name);
+                btns.addView(use);
+            }
+            TextView ren = Ui.secondary(c, "تغيير الاسم", v -> a.askName("اسم جديد لـ«" + name + "»", name, "تغيير الاسم", n -> {
+                String err = a.saver.rename(name, n);
+                if (err == null) { a.toast("تغيّر الاسم"); fill(); a.refreshBar(); }
+                return err;
+            }));
+            ren.setContentDescription("تغيير اسم " + name);
+            btns.addView(ren, margin());
+            if (!inUse) {
+                TextView del = Ui.danger(c, "حذف", v -> a.confirm("تحذف «" + name + "»؟", "احذف", () -> {
+                    String err = a.saver.delete(name);
+                    a.toast(err == null ? "انحذفت «" + name + "»" : err);
+                    fill();
+                }));
+                del.setContentDescription("حذف " + name);
+                btns.addView(del, margin());
+            }
+            card.addView(btns);
+            LinearLayout.LayoutParams l = Ui.lp(Ui.MATCH, Ui.WRAP);
+            l.bottomMargin = Ui.dp(c, 10);
+            list.addView(card, l);
+        }
+    }
+
+    private LinearLayout.LayoutParams margin() {
+        LinearLayout.LayoutParams l = Ui.lp(Ui.WRAP, Ui.WRAP);
+        l.setMarginStart(Ui.dp(c, 8));
+        return l;
+    }
+
+    @Override void onResume() { fill(); }
+}
