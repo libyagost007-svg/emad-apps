@@ -250,6 +250,8 @@ public final class ToolIcons {
                 p("M7.5 4V20"); p("M4.5 7L7.5 4L10.5 7"); p("M16.5 20V4"); p("M13.5 17L16.5 20L19.5 17"); return true;
             case "list":
                 p("M9 6.5H20"); p("M9 12H20"); p("M9 17.5H20"); dot(5, 6.5); dot(5, 12); dot(5, 17.5); return true;
+            case "drag": // ≡ handle for reordering pinned clips
+                p("M5 8H19"); p("M5 12H19"); p("M5 16H19"); return true;
             case "grid":
                 rr(4, 4, 7, 7, 1.8); rr(13, 4, 7, 7, 1.8); rr(4, 13, 7, 7, 1.8); rr(13, 13, 7, 7, 1.8); return true;
             case "shuffle":

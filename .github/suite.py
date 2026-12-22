@@ -927,6 +927,85 @@ def s_tools():
         check('value="true"' not in pref, "decorate page: «تفعيل الزخرفة» switched off again", pref.strip())
 
 
+def clip_top_pref(rooted):
+    """tools_clip_top from settings.xml: id of the «آخر نسخ» clip, -1 when none, None when unreadable."""
+    x = read_prefs(rooted)
+    if x is None:
+        return None
+    m = re.search(r'<long name="tools_clip_top" value="(-?\d+)"', x)
+    return int(m.group(1)) if m else -1
+
+
+def s_clipboard(rooted):
+    """Copy a word from «خانة التجربة», open the clipboard panel: the copy shows on top as «آخر نسخ»; pasting it
+    drops it into the list (tools_clip_top back to -1)."""
+    s = show_kb(fresh=True)
+    if not check(s, "keyboard for the clipboard test", repr(kb.state())):
+        return
+    clear_field()
+    kb.type_keys(["ن", "س", "خ"])
+    word = (ui.field_text() or "").strip()
+    if not check(word, "typed a word to copy", repr(word)):
+        return
+    ui.sh("input keycombination 113 29")  # select all
+    time.sleep(0.3)
+    ui.sh("input keycombination 113 31")  # copy
+    top = None
+    for _ in range(10):
+        top = clip_top_pref(rooted)
+        if top is None or top >= 0:
+            break
+        time.sleep(0.5)
+    if top is None:
+        warn("cannot read settings.xml: «آخر نسخ» pref not checked")
+    else:
+        check(top >= 0, "a copy is remembered as «آخر نسخ» (tools_clip_top=%s)" % top)
+    ui.key(123)  # cursor to the end, so the paste below goes after the word
+    time.sleep(0.3)
+    via = reach_tool("clipboard")
+    st = kb.wait_state(lambda t: t.panel not in ("keyboard", "كل الأدوات"), 6) if via else None
+    if not check(st, "clipboard panel opens (via %s)" % via, repr(kb.state())):
+        back_to_keys()
+        return
+    time.sleep(0.8)
+    shot("clipboard-latest")
+    no_crash("clipboard panel with «آخر نسخ»")
+    x = ui.dump(windows=True)
+    head = ui.find("text:آخر نسخ", x)
+    if not head:
+        warn("«آخر نسخ» not visible to uiautomator in the keyboard window (see shot clipboard-latest)")
+        back_to_keys()
+        return
+    ok("«آخر نسخ» shows in the clipboard panel")
+    pinned = ui.find("~المثبّتة", x)
+    if pinned:
+        check(head.y1 < pinned.y1, "«آخر نسخ» sits above the pinned section", "%r / %r" % (head, pinned))
+    cards = [n for n in ui.find_all("text:" + word, x) if n.y1 > head.y1]
+    if not cards:
+        warn("copied word %r not found under «آخر نسخ»" % word)
+        back_to_keys()
+        return
+    card = min(cards, key=lambda n: n.y1)
+    check(card.y1 - head.y2 < ui.dp(60), "the copied word is the card right under «آخر نسخ»", "%r / %r" % (head, card))
+    ui.tap_xy(*card.center)
+    time.sleep(1.0)
+    no_crash("pasting «آخر نسخ»")
+    t = ui.field_text() or ""
+    check(t.count(word) >= 2, "tapping «آخر نسخ» pastes it", repr(t))
+    if top is not None:
+        after = None
+        for _ in range(6):
+            after = clip_top_pref(rooted)
+            if after == -1:
+                break
+            time.sleep(0.5)
+        check(after == -1, "after pasting, «آخر نسخ» drops into the list (tools_clip_top=%s)" % after)
+    x = ui.dump(windows=True)
+    check(not ui.find("text:آخر نسخ", x), "«آخر نسخ» is gone from the panel after pasting")
+    shot("clipboard-after-paste")
+    back_to_keys()
+
+
 # ====================================================================== 6. translate
 def s_translate():
     if not show_kb(fresh=True):
@@ -1204,6 +1283,7 @@ def main():
         section("settings pages", s_pages, rooted)
         section("typing", s_typing)
         section("tools", s_tools)
+        section("clipboard", s_clipboard, rooted)
         section("translate", s_translate)
         section("themes", s_themes)
         section("key designs", s_key_designs)

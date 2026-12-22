@@ -36,6 +36,9 @@ final class ClipPanel {
     private boolean expandedRecent;
     private long folder; // -1 = all
     private Ui.IconView sortIcon, viewIcon;
+    /** Pinned clips that can be dragged into a new order (in their shown order) and their card views. */
+    private final List<TDb.Clip> dragOrder = new ArrayList<>();
+    private final java.util.Map<Long, View> dragViews = new java.util.HashMap<>();
 
     static void open(Host h, boolean folders) {
         ClipPanel p = new ClipPanel(h, folders);
@@ -52,7 +55,9 @@ final class ClipPanel {
         }
         captureSystemClip();
         ClipImages.watchScreenshots(c);
-        if (Prefs.b(c, "clip_expire", false)) { db.purgeOld(); ClipImages.trim(c); }
+        db.purgeOld(); // «مدة بقاء المنسوخ» (clip_keep)
+        db.trimToMax(); // «أقصى عدد للمقاطع» (clip_max), after a smaller choice in settings
+        ClipImages.trim(c);
         root = new Ui.PanelRoot(h);
         root.setContent(build());
         render();
@@ -73,7 +78,9 @@ final class ClipPanel {
             ClipData cd = cm.getPrimaryClip();
             if (cd == null || cd.getItemCount() == 0) return;
             CharSequence s = cd.getItemAt(0).getText();
-            if (s != null && s.toString().trim().length() > 0) db.addClip(s.toString());
+            TDb.Clip last = db.latest();
+            // already the newest (the keyboard saw the copy): adding it again would bring a pasted clip back on top
+            if (s != null && s.toString().trim().length() > 0 && (last == null || !last.text.equals(s.toString()))) db.addClip(s.toString());
             Prefs.put(c, "tools_clip_seen", ts);
         } catch (Exception ignored) { }
     }
@@ -184,24 +191,73 @@ final class ClipPanel {
     private void render() {
         renderFolders();
         body.removeAllViews();
+        dragViews.clear(); dragOrder.clear();
+        body.setClipChildren(false);
         List<TDb.Clip> list = visible();
+        // «آخر نسخ»: the latest copy, until it is pasted or a newer one comes, sits above everything (pinned too)
+        TDb.Clip top = db.top();
+        if (top != null) {
+            boolean in = false;
+            for (int i = 0; i < list.size(); i++) if (list.get(i).id == top.id) { list.remove(i); in = true; break; }
+            if (!in) top = null; // another folder is shown
+        }
         List<TDb.Clip> pinned = new ArrayList<>(), recent = new ArrayList<>();
         for (TDb.Clip x : list) (x.pinned ? pinned : recent).add(x);
         pinned.sort((a, b) -> a.pos != b.pos ? Integer.compare(a.pos, b.pos) : Long.compare(b.at, a.at));
-        if (list.isEmpty()) {
+        if (list.isEmpty() && top == null) {
             body.addView(Sheets.empty(h, "الحافظة فارغة", "انسخ أي نص أو صورة وستظهر هنا. ثبّت المقاطع المهمة لتبقى دائماً."), Ui.lp(Ui.MP, Ui.px(c, 150)));
             return;
         }
+        if (top != null) latestSection(top);
         if (Prefs.b(c, "clip_sections", true)) {
+            dragOrder.addAll(pinned);
             boolean pinnedTop = Prefs.b(c, "clip_pinned_on_top", false);
             if (pinnedTop) { section("المثبّتة", pinned, false); section("الأحدث", recent, true); }
             else { section("الأحدث", recent, true); section("المثبّتة", pinned, false); }
         } else {
             List<TDb.Clip> one = new ArrayList<>();
-            if (Prefs.b(c, "clip_pinned_first", true)) { one.addAll(pinned); one.addAll(recent); }
+            if (Prefs.b(c, "clip_pinned_first", true)) { one.addAll(pinned); one.addAll(recent); dragOrder.addAll(pinned); }
             else one.addAll(list);
             cards(one);
         }
+    }
+
+    /** The «آخر نسخ» card: one wide card with an accent edge and the time it was copied. */
+    private void latestSection(TDb.Clip x) {
+        LinearLayout head = Ui.row(c);
+        head.setPadding(Ui.px(c, 6), Ui.px(c, 6), Ui.px(c, 6), Ui.px(c, 4));
+        TextView tt = Ui.text(c, t, "آخر نسخ", 12.5f, t.accent, true);
+        tt.setContentDescription("آخر نسخ");
+        head.addView(tt, Ui.lp(0, Ui.WC, 1));
+        head.addView(Ui.text(c, t, ago(x.at), 12f, Ui.sub(t), false));
+        body.addView(head);
+        View card = card(x, true);
+        android.graphics.drawable.GradientDrawable edge = new android.graphics.drawable.GradientDrawable();
+        edge.setCornerRadius(Ui.dp(c, 12));
+        edge.setStroke(Ui.px(c, 1.5f), Ui.alpha(t.accent, 0.85f));
+        card.setForeground(edge);
+        card.setTag("clip_latest");
+        body.addView(card, Ui.lpm(Ui.MP, Ui.WC, 0, 0, 0, Ui.px(c, 6)));
+    }
+
+    static String ago(long at) {
+        long m = Math.max(0, (System.currentTimeMillis() - at) / 60_000L);
+        if (m < 1) return "توا";
+        if (m < 2) return "قبل دقيقة";
+        if (m < 60) return "قبل " + m + (m <= 10 ? " دقائق" : " دقيقة");
+        long hr = m / 60;
+        if (hr < 2) return "قبل ساعة";
+        if (hr < 24) return "قبل " + hr + (hr <= 10 ? " ساعات" : " ساعة");
+        long d = hr / 24;
+        return d < 2 ? "أمس" : "قبل " + d + (d <= 10 ? " أيام" : " يوم");
+    }
+
+    /** Pastes a clip and, when it was the «آخر نسخ» one, lets it drop into its normal place. */
+    private void paste(TDb.Clip x) {
+        TDb.Clip top = db.top();
+        if (ClipImages.isImage(x.text)) ClipImages.paste(h, ClipImages.file(c, x.text)); else h.commit(x.text);
+        db.pasted(x.id);
+        if (top != null && top.id == x.id) render();
     }
 
     private void section(String title, List<TDb.Clip> items, boolean collapsible) {
@@ -210,6 +266,8 @@ final class ClipPanel {
         head.setPadding(Ui.px(c, 6), Ui.px(c, 6), Ui.px(c, 6), Ui.px(c, 4));
         TextView tt = Ui.text(c, t, title + "  " + items.size(), 12.5f, Ui.sub(t), true);
         head.addView(tt, Ui.lp(0, Ui.WC, 1));
+        if (!collapsible && items.size() > 1 && !dragOrder.isEmpty())
+            head.addView(Ui.text(c, t, "اسحب ≡ باش ترتّب", 11.5f, Ui.sub(t), false));
         int limit = Prefs.b(c, "clip_list", false) ? 5 : 6;
         boolean more = collapsible && items.size() > limit;
         if (more) {
@@ -231,6 +289,7 @@ final class ClipPanel {
         for (int i = 0; i < items.size(); i += 2) {
             LinearLayout r = Ui.row(c);
             r.setBaselineAligned(false);
+            r.setClipChildren(false);
             r.addView(card(items.get(i), false), Ui.lpm(0, Ui.px(c, 76), 0, 0, Ui.px(c, 3), 0));
             ((LinearLayout.LayoutParams) r.getChildAt(0).getLayoutParams()).weight = 1;
             if (i + 1 < items.size()) {
@@ -261,15 +320,16 @@ final class ClipPanel {
             Ui.IconView pin = new Ui.IconView(c, "pin", t.accent, 13);
             f.addView(pin, new FrameLayout.LayoutParams(Ui.px(c, 20), Ui.px(c, 20), Gravity.TOP | Gravity.START));
         }
-        f.setOnClickListener(v -> { Ui.tap(v); ClipImages.paste(h, file); });
+        f.setOnClickListener(v -> { Ui.tap(v); paste(x); });
         f.setOnLongClickListener(v -> { Ui.tap(v); imageMenu(x, file); return true; });
+        draggable(f, x, list, () -> imageMenu(x, file));
         return f;
     }
 
     private void imageMenu(TDb.Clip x, java.io.File file) {
         List<String> labels = new ArrayList<>(), icons = new ArrayList<>();
         List<Runnable> acts = new ArrayList<>();
-        labels.add("لصق"); icons.add("paste"); acts.add(() -> ClipImages.paste(h, file));
+        labels.add("لصق"); icons.add("paste"); acts.add(() -> paste(x));
         labels.add(x.pinned ? "إلغاء التثبيت" : "تثبيت"); icons.add(x.pinned ? "pin_off" : "pin"); acts.add(() -> { db.pin(x.id, !x.pinned); render(); });
         if (Prefs.b(c, "clip_folders_enabled", false)) { labels.add("نقل إلى مجلد"); icons.add("folder"); acts.add(() -> moveToFolder(x)); }
         labels.add("حذف"); icons.add("trash"); acts.add(() -> { db.deleteClip(x.id); ClipImages.trim(c); render(); });
@@ -286,22 +346,183 @@ final class ClipPanel {
         tv.setEllipsize(TextUtils.TruncateAt.END);
         tv.setLineSpacing(0, 1.04f);
         tv.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG_RTL);
-        tv.setPadding(Ui.px(c, 11), Ui.px(c, 9), Ui.px(c, x.pinned ? 24 : 11), Ui.px(c, 9));
+        tv.setPaddingRelative(Ui.px(c, x.pinned ? 24 : 11), Ui.px(c, 9), Ui.px(c, canDrag(x) ? 28 : 11), Ui.px(c, 9));
         f.addView(tv, new FrameLayout.LayoutParams(Ui.MP, list ? Ui.WC : Ui.MP));
         if (list) f.setMinimumHeight(Ui.px(c, 44));
         if (x.pinned) {
             Ui.IconView pin = new Ui.IconView(c, "pin", t.accent, 13);
             f.addView(pin, new FrameLayout.LayoutParams(Ui.px(c, 20), Ui.px(c, 20), Gravity.TOP | Gravity.START));
         }
-        f.setOnClickListener(v -> { Ui.tap(v); h.commit(x.text); });
+        f.setOnClickListener(v -> { Ui.tap(v); paste(x); });
         f.setOnLongClickListener(v -> { Ui.tap(v); menu(x); return true; });
+        draggable(f, x, list, () -> menu(x));
         return f;
+    }
+
+    // ================================================================= reordering pinned clips by drag
+    private boolean canDrag(TDb.Clip x) {
+        if (!x.pinned || dragOrder.size() < 2) return false;
+        for (TDb.Clip y : dragOrder) if (y.id == x.id) return true;
+        return false;
+    }
+
+    /** Pinned cards: hold then drag (or drag the ≡ handle at once) to move the clip; the new order is saved on release.
+     *  A hold without moving opens the menu as before; a tap pastes. */
+    private void draggable(FrameLayout f, TDb.Clip x, boolean list, Runnable menu) {
+        if (!canDrag(x)) return;
+        dragViews.put(x.id, f);
+        Ui.IconView handle = new Ui.IconView(c, "drag", Ui.sub(t), 16);
+        handle.setContentDescription("اسحب لترتيب المثبّتة");
+        f.addView(handle, new FrameLayout.LayoutParams(Ui.px(c, 26), Ui.px(c, 30), Gravity.CENTER_VERTICAL | Gravity.END));
+        Drag d = new Drag(f, x, menu);
+        f.setOnTouchListener(d.on(false));
+        handle.setOnTouchListener(d.on(true));
+    }
+
+    private final class Drag {
+        final FrameLayout card; final TDb.Clip clip; final Runnable menu;
+        final int slop, holdMs = android.view.ViewConfiguration.getLongPressTimeout();
+        final android.os.Handler hd = new android.os.Handler(android.os.Looper.getMainLooper());
+        float downX, downY; int downScroll; boolean armed, dragging, moved; long target = -1;
+        final Runnable hold;
+
+        Drag(FrameLayout card, TDb.Clip clip, Runnable menu) {
+            this.card = card; this.clip = clip; this.menu = menu;
+            slop = android.view.ViewConfiguration.get(c).getScaledTouchSlop();
+            hold = () -> { arm(); Ui.tap(card); };
+        }
+
+        View.OnTouchListener on(boolean handle) {
+            return (v, e) -> {
+                switch (e.getActionMasked()) {
+                    case android.view.MotionEvent.ACTION_DOWN:
+                        downX = e.getRawX(); downY = e.getRawY(); downScroll = scroll.getScrollY();
+                        armed = dragging = moved = false; target = -1;
+                        if (handle) arm();
+                        else { card.setPressed(true); hd.postDelayed(hold, holdMs); }
+                        return true;
+                    case android.view.MotionEvent.ACTION_MOVE: {
+                        float dx = e.getRawX() - downX, dy = e.getRawY() - downY;
+                        boolean far = Math.abs(dx) > slop || Math.abs(dy) > slop;
+                        if (!armed) {
+                            if (far) { moved = true; hd.removeCallbacks(hold); card.setPressed(false); }
+                            return true;
+                        }
+                        if (far) dragging = true;
+                        if (dragging) follow(e.getRawX(), e.getRawY());
+                        return true;
+                    }
+                    case android.view.MotionEvent.ACTION_UP: {
+                        hd.removeCallbacks(hold);
+                        card.setPressed(false);
+                        if (dragging) drop();
+                        else {
+                            lift(false);
+                            if (armed && !handle) menu.run();
+                            else if (!armed && !moved) card.performClick();
+                        }
+                        armed = dragging = false;
+                        return true;
+                    }
+                    case android.view.MotionEvent.ACTION_CANCEL:
+                        hd.removeCallbacks(hold);
+                        card.setPressed(false);
+                        armed = dragging = false;
+                        lift(false); mark(-1);
+                        return true;
+                }
+                return false;
+            };
+        }
+
+        void arm() {
+            armed = true;
+            card.setPressed(false);
+            if (card.getParent() != null) card.getParent().requestDisallowInterceptTouchEvent(true); // the panel stops scrolling
+            lift(true);
+        }
+
+        void lift(boolean up) {
+            View row = (View) card.getParent();
+            float z = up ? Ui.dp(c, 8) : 0;
+            card.setTranslationZ(z);
+            if (row != null && row != body) row.setTranslationZ(z);
+            card.animate().scaleX(up ? 1.04f : 1f).scaleY(up ? 1.04f : 1f).alpha(up ? 0.92f : 1f).setDuration(120).start();
+            if (!up) { card.setTranslationX(0); card.setTranslationY(0); }
+        }
+
+        void follow(float rx, float ry) {
+            // keep the panel scrolling while the finger is near its top or bottom edge
+            int[] sl = new int[2]; scroll.getLocationOnScreen(sl);
+            int edge = Ui.px(c, 36);
+            if (ry < sl[1] + edge) scroll.scrollBy(0, -Ui.px(c, 10));
+            else if (ry > sl[1] + scroll.getHeight() - edge) scroll.scrollBy(0, Ui.px(c, 10));
+            card.setTranslationX(rx - downX);
+            card.setTranslationY(ry - downY + (scroll.getScrollY() - downScroll));
+            long best = -1; double bd = Double.MAX_VALUE;
+            int[] p = new int[2];
+            for (java.util.Map.Entry<Long, View> en : dragViews.entrySet()) {
+                if (en.getKey() == clip.id) continue;
+                View o = en.getValue();
+                o.getLocationOnScreen(p);
+                double cx = p[0] + o.getWidth() / 2.0, cy = p[1] + o.getHeight() / 2.0;
+                boolean inside = rx >= p[0] && rx <= p[0] + o.getWidth() && ry >= p[1] && ry <= p[1] + o.getHeight();
+                double dd = inside ? -1 : Math.hypot(rx - cx, ry - cy);
+                if (dd < bd) { bd = dd; best = en.getKey(); }
+            }
+            // only snap to a card the finger is on or close to
+            mark(bd <= Ui.px(c, 60) ? best : -1);
+        }
+
+        void mark(long id) {
+            if (id == target) return;
+            View old = dragViews.get(target);
+            if (old != null) old.setForeground(null);
+            target = id;
+            View n = dragViews.get(id);
+            if (n != null) {
+                android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+                g.setCornerRadius(Ui.dp(c, 12));
+                g.setStroke(Ui.px(c, 2), t.accent);
+                g.setColor(Ui.alpha(t.accent, 0.12f));
+                n.setForeground(g);
+            }
+        }
+
+        void drop() {
+            long to = target;
+            mark(-1);
+            lift(false);
+            if (to < 0) return;
+            List<Long> shown = new ArrayList<>();
+            for (TDb.Clip y : dragOrder) shown.add(y.id);
+            int from = shown.indexOf(clip.id), at = shown.indexOf(to);
+            if (from < 0 || at < 0 || from == at) return;
+            List<Long> moved = new ArrayList<>(shown);
+            moved.remove(from);
+            moved.add(at, clip.id);
+            db.setPinnedOrder(mergeOrder(shown, moved));
+            Ui.tap(card);
+            render();
+        }
+    }
+
+    /** The full pinned order with the shown ones (maybe one folder's) replaced in their own places by their new order. */
+    private List<Long> mergeOrder(List<Long> shown, List<Long> moved) {
+        List<TDb.Clip> all = new ArrayList<>();
+        for (TDb.Clip y : db.clips()) if (y.pinned) all.add(y);
+        all.sort((a, b) -> a.pos != b.pos ? Integer.compare(a.pos, b.pos) : Long.compare(b.at, a.at));
+        java.util.Set<Long> set = new java.util.HashSet<>(shown);
+        List<Long> out = new ArrayList<>();
+        int k = 0;
+        for (TDb.Clip y : all) out.add(set.contains(y.id) ? moved.get(k++) : y.id);
+        return out;
     }
 
     private void menu(TDb.Clip x) {
         List<String> labels = new ArrayList<>(), icons = new ArrayList<>();
         List<Runnable> acts = new ArrayList<>();
-        labels.add("لصق"); icons.add("paste"); acts.add(() -> h.commit(x.text));
+        labels.add("لصق"); icons.add("paste"); acts.add(() -> paste(x));
         labels.add("معاينة"); icons.add("eye"); acts.add(() -> preview(x));
         labels.add(x.pinned ? "إلغاء التثبيت" : "تثبيت"); icons.add(x.pinned ? "pin_off" : "pin"); acts.add(() -> { db.pin(x.id, !x.pinned); render(); });
         if (x.pinned) {
@@ -339,7 +560,7 @@ final class ClipPanel {
         top.addView(Ui.iconBtn(h, "back~", 34, 20, "رجوع", v -> root.closeOverlay()));
         top.addView(Ui.text(c, t, "معاينة المقطع", 14.5f, t.text, true), Ui.lp(0, Ui.WC, 1));
         top.addView(Ui.button(h, "نسخ", false, v -> { Edit.setClip(c, x.text, false); h.toast("نُسخ"); }), Ui.lpm(Ui.WC, Ui.px(c, 30), 0, 0, Ui.px(c, 6), 0));
-        top.addView(Ui.button(h, "لصق", true, v -> { root.closeOverlay(); h.commit(x.text); }), Ui.lp(Ui.WC, Ui.px(c, 30)));
+        top.addView(Ui.button(h, "لصق", true, v -> { root.closeOverlay(); paste(x); }), Ui.lp(Ui.WC, Ui.px(c, 30)));
         col.addView(top, Ui.lp(Ui.MP, Ui.px(c, 40)));
         ScrollView sv = new ScrollView(c);
         TextView tv = Ui.text(c, t, x.text, 15, t.text, false);
@@ -403,7 +624,7 @@ final class ClipPanel {
                 card.setPadding(Ui.px(c, 10), Ui.px(c, 6), Ui.px(c, 10), Ui.px(c, 6));
                 card.setGravity(Gravity.CENTER_VERTICAL);
                 card.setBackground(Ui.press(Ui.card(t), Ui.cardPressed(t), Ui.dp(c, 10)));
-                card.setOnClickListener(v -> { Ui.tap(v); h.commit(x.text); });
+                card.setOnClickListener(v -> { Ui.tap(v); h.commit(x.text); db.pasted(x.id); });
                 LinearLayout.LayoutParams p = Ui.lp(Ui.px(c, 150), Ui.px(c, 48)); p.setMarginEnd(Ui.px(c, 6));
                 res.addView(card, p);
                 if (++n >= 60) break;

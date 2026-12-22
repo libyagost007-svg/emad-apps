@@ -156,6 +156,13 @@ public final class Tools {
         try { TDb.get(c).addClip(s); } catch (Exception ignored) { }
     }
 
+    /** Called by the keyboard after it pasted text from its copied-text chip: the clipboard's «آخر نسخ» card then drops
+     *  into its normal place in the list. Cheap; safe on any thread. */
+    public static void onClipPasted(Context c, CharSequence text) {
+        if (c == null || text == null) return;
+        try { TDb.get(c).pastedText(text.toString()); } catch (Exception ignored) { }
+    }
+
     /** Called by the keyboard when it starts: background jobs of the tools (screenshots into the clipboard history). */
     public static void start(Context c) {
         try { ClipImages.watchScreenshots(c); } catch (Throwable ignored) { }

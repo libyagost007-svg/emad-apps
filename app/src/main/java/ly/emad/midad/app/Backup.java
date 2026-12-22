@@ -462,7 +462,7 @@ public final class Backup {
             "ar_dialects:set", "ar_digits:b", "arabizi:b", "athkar_suggest:b", "athkar_tab:i", "autocap:b", "autocorrect:b", "autocorrect_off:set",
             "backup_clipboard:b", "backup_emoji_fonts:b", "bar_emoji_button:b", "bar_keep_suggestions:b", "behind_blur:i", "behind_glass:b",
             "behind_key_opacity:i", "bg_contrast:b", "bg_dim:i", "bg_image:b", "bg_opacity:i", "big_letters:b", "blur_behind:b", "blur_radius:i",
-            "bottom_gap:i", "calc:b", "calc_first:b", "calc_grid:b", "calc_pad:b", "capital_i:b", "clip_confirm_clear:b", "clip_expire:b",
+            "bottom_gap:i", "calc:b", "calc_first:b", "calc_grid:b", "calc_pad:b", "capital_i:b", "clip_confirm_clear:b", "clip_expire:b", "clip_keep:s", "clip_max:i",
             "clip_folders_enabled:b", "clip_full_bar:b", "clip_history:b", "clip_list:b", "clip_oldest_first:b", "clip_pinned_first:b",
             "clip_pinned_on_top:b", "clip_screenshots:b", "clip_sections:b", "clip_show_all:b", "clip_suggest:b", "cur_lang:s",
             "cursor_label_fade:b", "cursor_lens:b", "date_ar_digits:b", "date_format:i", "date_stamps:b", "deco_active:b", "deco_ar:s",
