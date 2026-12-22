@@ -288,7 +288,21 @@ class ScenarioTest {
         note("stack=${Nav.stack.map { it::class.simpleName }}"); assertEquals("كاميرا وحدة بس", 2, Nav.stack.size)
         dev.pressBack(); Thread.sleep(1200); assertEquals(1, Nav.stack.size); assertEquals("ما قعدش مجلد فاضي", dirs, File(c.filesDir, "docs").list()!!.size)
         val l = boundsOf("المستندات الممسوحة"); dev.click(l.centerX(), l.centerY()); Thread.sleep(120); dev.click(l.centerX(), l.centerY()); Thread.sleep(1500)
-        assertEquals("مكتبة وحدة", 2, Nav.stack.size); main { Nav.home() }
+        note("stack=${Nav.stack.map { it::class.simpleName }}"); assertEquals("مكتبة وحدة", 2, Nav.stack.size); main { Nav.home() }
+    }
+
+    @Test fun s21b_doubleTapSlowPhone() = scenario("s21b", "تلفون تقيل: الضغطة الثانية توصل للتطبيق متأخرة بعد ما المكتبة فتحت") {
+        launch(); val l = boundsOf("المستندات الممسوحة")
+        // نفس اللي صار: لمستين ورا بعض، لكن الثانية توصل للتطبيق بعد 600 ملي ثانية (والشاشة الجديدة ظاهرة)
+        val t0 = android.os.SystemClock.uptimeMillis(); val ins = InstrumentationRegistry.getInstrumentation()
+        fun ev(a: Int, down: Long, at: Long) = android.view.MotionEvent.obtain(down, at, a, l.centerX().toFloat(), l.centerY().toFloat(), 0).also { it.source = android.view.InputDevice.SOURCE_TOUCHSCREEN }
+        ins.sendPointerSync(ev(android.view.MotionEvent.ACTION_DOWN, t0, t0)); ins.sendPointerSync(ev(android.view.MotionEvent.ACTION_UP, t0, t0 + 40))
+        Thread.sleep(600)
+        ins.sendPointerSync(ev(android.view.MotionEvent.ACTION_DOWN, t0 + 120, t0 + 120)); ins.sendPointerSync(ev(android.view.MotionEvent.ACTION_UP, t0 + 120, t0 + 160))
+        Thread.sleep(1500); note("stack=${Nav.stack.map { it::class.simpleName }}")
+        assertEquals("الضغطة الثانية القديمة ما فتحتش حاجة في المكتبة", 2, Nav.stack.size)
+        // ضغطة جديدة عادية بعد ما المكتبة فتحت تخدم
+        main { Nav.home() }
     }
 
     @Test fun s22_fillFormFromCameraPhoto() = scenario("s22", "تعبئة نموذج: النموذج صورة من كاميرا التلفون العادية مش ممسوح") {

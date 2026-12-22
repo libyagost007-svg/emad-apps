@@ -51,7 +51,14 @@ object Nav {
     private var lastGo = 0L
     /** آخر تنقّل: الضغطة الثانية من ضغطتين سريعتين ما تنزلش على الشاشة الجديدة. */
     @Volatile var moved = 0L
-    fun calm() = android.os.SystemClock.uptimeMillis() - moved > 380
+    /** وقت نزول آخر لمسة على الشاشة (وقت اللمسة نفسها من النظام، مش وقت ما وصلت للتطبيق). */
+    @Volatile var lastDown = 0L
+    /** الضغطة تنحسب لو صارت بعد ما الشاشة تغيّرت بـ 380 ملي ثانية. نقارنوا بوقت اللمسة نفسها:
+     *  لو التلفون تقيل والضغطة الثانية وصلت متأخرة، تبقى محسوبة إنها ضغطة على الشاشة القديمة. */
+    fun calm(): Boolean {
+        val now = android.os.SystemClock.uptimeMillis(); val d = lastDown
+        return if (d > 0 && now - d < 1500) d - moved > 380 else now - moved > 380
+    }
     /** ضغطتين ورا بعض (كبار السن يضغطوا مرتين) ما يفتحوش نفس الشاشة مرتين. */
     fun go(s: Scr) {
         val now = android.os.SystemClock.uptimeMillis()
@@ -88,6 +95,10 @@ class MainActivity : ComponentActivity() {
         val firstRun = !started; started = true
         Engine.init(this); Tools.init(this); Store.init(this); FillPrefs.init(this); Sound.warm(); if (firstRun) Engine.resume()
         setContent { AppTheme { Root() } }
+    }
+    override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
+        if (ev.actionMasked == android.view.MotionEvent.ACTION_DOWN) Nav.lastDown = ev.downTime
+        return super.dispatchTouchEvent(ev)
     }
     companion object { private var started = false }
 }
