@@ -399,7 +399,7 @@ public class MainActivity extends Activity {
         dot.setBackground(Ui.round(this, l.op == Codes.MADAR ? 0xFF6FBF8E : 0xFFB98BE0, 0, 0, 5));
         r1.addView(dot, Ui.margins(this, dp(10), dp(10), 0, 0, 8, 0));
         r1.addView(Ui.text(this, l.title(), 15, Ui.bold, Ui.TXT), Ui.lp(0, -2, 1));
-        r1.addView(Ui.num(this, s.r.balance == null ? "—" : Alerts.money(s.r.balance) + " د.ل", 16, Ui.TXT));
+        r1.addView(Ui.text(this, s.r.balance == null ? "—" : Ui.ltr(Alerts.money(s.r.balance)) + " د.ل", 16, Ui.bold, Ui.TXT));
         b.addView(r1);
         LinearLayout r2 = Ui.row(this);
         r2.addView(Ui.text(this, s.r.dataMb == null ? (s.error.isEmpty() ? "اضغط تحديث" : s.error) : "إنترنت: " + Alerts.size(s.r.dataMb), 13, Ui.reg, Ui.SUB), Ui.lp(0, -2, 1));
@@ -429,9 +429,14 @@ public class MainActivity extends Activity {
         top.addView(ring, Ui.lp(dp(124), dp(124)));
         LinearLayout info = Ui.col(this);
         info.addView(Ui.text(this, "الرصيد", 13, Ui.reg, Ui.SUB));
-        TextView bal = Ui.num(this, s.r.balance == null ? "—" : Alerts.money(s.r.balance) + " د.ل", 26, Ui.TXT);
+        LinearLayout br = Ui.row(this);
+        br.setGravity(Gravity.BOTTOM);
+        TextView bal = Ui.num(this, s.r.balance == null ? "—" : Alerts.money(s.r.balance), 24, Ui.TXT);
         bal.setTag("detail.balance");
-        info.addView(bal, Ui.margins(this, -2, -2, 0, 2, 0, 10));
+        bal.setMaxLines(1);
+        br.addView(bal);
+        br.addView(Ui.text(this, " د.ل", 13, Ui.reg, Ui.SUB), Ui.margins(this, -2, -2, 0, 0, 0, 3));
+        info.addView(br, Ui.margins(this, -2, -2, 0, 2, 0, 10));
         info.addView(Ui.text(this, "الباقة", 13, Ui.reg, Ui.SUB));
         info.addView(Ui.text(this, total > 0 ? Alerts.size(total) : "—", 15, Ui.bold, Ui.TXT));
         top.addView(info, Ui.margins(this, 0, -2, 16, 0, 0, 0));
@@ -477,7 +482,7 @@ public class MainActivity extends Activity {
         if (!s.raw.isEmpty() || !s.error.isEmpty()) {
             LinearLayout raw = box(false);
             raw.setBackground(Ui.round(this, 0xFF12161C, 0xFF3A3223, 1, 16));
-            raw.addView(Ui.text(this, s.error.isEmpty() ? "آخر رد · " + s.rawCode : s.error, 13, Ui.bold, s.error.isEmpty() ? Ui.GOLD : 0xFFFF9A8B));
+            raw.addView(Ui.text(this, s.error.isEmpty() ? "آخر رد · " + Ui.ltr(s.rawCode) : s.error, 13, Ui.bold, s.error.isEmpty() ? Ui.GOLD : 0xFFFF9A8B));
             if (!s.raw.isEmpty()) {
                 TextView rt = Ui.text(this, s.raw, 14, Ui.reg, 0xFFD8D2C6);
                 rt.setTag("detail.raw");
@@ -546,14 +551,15 @@ public class MainActivity extends Activity {
         e.setTag("charge.card");
         e.setInputType(InputType.TYPE_CLASS_NUMBER);
         e.setFilters(new InputFilter[]{new InputFilter.LengthFilter(20)});
-        e.setTextDirection(View.TEXT_DIRECTION_LTR);
+        e.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        e.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG_LTR);
         e.setGravity(Gravity.CENTER);
         e.setTextSize(22);
         e.setTypeface(Ui.bold);
         e.setLetterSpacing(0.08f);
         e.setTextColor(Ui.TXT);
         e.setHintTextColor(Ui.MUTE);
-        e.setHint("13 رقم");
+        e.setHint("الرقم السري · 13 رقم");
         e.setBackground(Ui.round(this, 0xFF12151B, 0xFF5A4A2C, 1, 16));
         e.setPadding(dp(12), dp(14), dp(12), dp(14));
         e.setText(card);
@@ -623,7 +629,7 @@ public class MainActivity extends Activity {
 
     private String codeFor(Lines.Line l, String card) {
         String code = Store.code(this, l.op, Codes.RECH);
-        String shown = card.isEmpty() ? "رقم الكرت" : card;
+        String shown = card.isEmpty() ? "•••••••••••••" : card;
         return Codes.build(code, shown);
     }
 
@@ -635,7 +641,7 @@ public class MainActivity extends Activity {
         String last4 = card.substring(card.length() - 4);
         lastDialog = new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
                 .setTitle("نشحن " + l.title() + "؟")
-                .setMessage("بالكرت المنتهي بـ " + last4 + "\nالكود: " + Codes.build(code, card))
+                .setMessage("بالكرت المنتهي بـ " + Ui.ltr(last4) + "\nالكود: " + Ui.ltr(Codes.build(code, card)))
                 .setPositiveButton("اشحن", (d, w) -> doCharge(l, Codes.build(code, card)))
                 .setNegativeButton("إلغاء", null).show();
     }
@@ -845,6 +851,7 @@ public class MainActivity extends Activity {
             e.setTag("codes.in." + k);
             e.setSingleLine(true);
             e.setInputType(InputType.TYPE_CLASS_PHONE);
+            e.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
             e.setTextDirection(View.TEXT_DIRECTION_LTR);
             e.setGravity(Gravity.CENTER);
             e.setTextSize(18);
@@ -929,7 +936,7 @@ public class MainActivity extends Activity {
         else for (Lines.Line l : ls) if (l.op == codesOp) { line = l; break; }
         if (line == null) { toast("ما فيش خط " + Codes.OP_NAME[codesOp] + " مفعّل للتجربة"); return; }
         testing = k;
-        testText = "نطلبو " + code + " من " + line.title() + "…";
+        testText = "نطلبو " + Ui.ltr(code) + " من " + line.title() + "…";
         testRaw = null;
         render();
         Ussd.run(this, line.subId, code, (reply, err) -> {
