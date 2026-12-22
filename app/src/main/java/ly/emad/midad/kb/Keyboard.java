@@ -209,7 +209,16 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
 
     private boolean isRtlLang() { return "ar".equals(lang); }
 
-    private boolean swipeOn() { return !"key".equals(src.s(Prefs.LANG_SWITCH, "both")); }
+    private boolean swipeOn() {
+        if (!"key".equals(src.s(Prefs.LANG_SWITCH, "both"))) return true;
+        // «زر اللغة» chosen but this letter page has no language key: keep the space swipe, or he could be stuck in one language
+        return !hasLangKey(page);
+    }
+
+    private boolean hasLangKey(String pg) {
+        for (java.util.List<KeyDef> r : design.rows(pg)) for (KeyDef k : r) if (Cmd.LANG.equals(k.cmd) || Cmd.LANG.equals(k.longCmd)) return true;
+        return false;
+    }
 
     private String spaceText() {
         String name = "en".equals(lang) ? "English" : "العربية";
@@ -495,6 +504,12 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     @Override public void onVisualChange() { out.schedule(); }
 
     // ================================================================== suggestions
+    @Override public void onTool(String cmd) {
+        KeyDef k = new KeyDef();
+        k.cmd = cmd;
+        onCommand(k, cmd, false);
+    }
+
     @Override public void onPick(Suggester.Sug s) {
         if (s == null || s.text == null) return;
         fb.key(null);
@@ -631,6 +646,14 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
                 s.append("sug ").append(KeyboardView.clean(items.get(i).text)).append(' ')
                         .append(Math.round(loc[0] + r.centerX())).append(' ').append(Math.round(loc[1] + r.centerY())).append('\n');
             }
+        }
+        for (int i = 0; i < SugBar.TOOLS.length; i++) {
+            RectF r = bar.toolCell(i);
+            if (r == null) continue;
+            int[] loc = new int[2];
+            bar.getLocationOnScreen(loc);
+            s.append("bar_tool ").append(Cmd.name(SugBar.TOOLS[i])).append(' ')
+                    .append(Math.round(loc[0] + r.centerX())).append(' ').append(Math.round(loc[1] + r.centerY())).append('\n');
         }
         if (lastEffect != null) s.append("effect ").append(lastEffect).append(' ').append(lastEffectMs).append('\n');
         s.append("long_ms ").append(kv.longMs()).append('\n');

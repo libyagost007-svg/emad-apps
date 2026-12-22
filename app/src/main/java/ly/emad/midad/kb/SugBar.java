@@ -17,7 +17,15 @@ import ly.emad.midad.text.Suggester;
 /** The suggestions bar above the keys: up to sug_count cells; the first suggestion on the right for Arabic, on the left for
  *  English; a phrase is shown in the accent colour. Tap = pick. */
 public final class SugBar extends View {
-    public interface Listener { void onPick(Suggester.Sug s); }
+    public interface Listener { void onPick(Suggester.Sug s); default void onTool(String cmd) { } }
+
+    /** When there is no suggestion the bar shows these so the clipboard, emoji and settings he asked for are always one tap away
+     *  (the default layout of his screenshot has no key for them). */
+    static final String[] TOOLS = {Cmd.CLIPBOARD, Cmd.EMOJI, Cmd.SETTINGS};
+    private final List<RectF> toolCells = new ArrayList<>();
+    private final Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF t2 = new RectF();
+    private int pressedTool = -1;
 
     static final float HEIGHT_DP = 42f;
 
@@ -68,6 +76,17 @@ public final class SugBar extends View {
 
     private void layoutCells() {
         cells.clear();
+        toolCells.clear();
+        {
+            float w = getWidth() > 0 ? getWidth() : getMeasuredWidth();
+            float h = getHeight() > 0 ? getHeight() : look.dp(HEIGHT_DP);
+            float cw = look.dp(52), pad = look.dp(6);
+            for (int i = 0; i < TOOLS.length && w > 0; i++) {
+                // RTL: tools start at the right edge; LTR: at the left edge
+                float l = rtl ? w - pad - (i + 1) * cw : pad + i * cw;
+                toolCells.add(new RectF(l, 0, l + cw, h));
+            }
+        }
         int n = items.size();
         float w = getWidth() > 0 ? getWidth() : getMeasuredWidth();
         float h = getHeight() > 0 ? getHeight() : look.dp(HEIGHT_DP);
@@ -79,12 +98,16 @@ public final class SugBar extends View {
         }
     }
 
+    /** Tool i's cell while the bar shows tools (no suggestions), else null. */
+    RectF toolCell(int i) { return items.isEmpty() && i >= 0 && i < toolCells.size() ? toolCells.get(i) : null; }
+
     /** Centre of suggestion i in this view's coordinates. */
     RectF cell(int i) { return i >= 0 && i < cells.size() ? cells.get(i) : null; }
 
     @Override protected void onDraw(Canvas c) {
         if (!look.themed()) c.drawColor(look.bg); // a theme's background is the keyboard column's background
         if (cells.size() != items.size()) layoutCells();
+        if (items.isEmpty()) { drawTools(c); return; }
         float ts = look.dp(17);
         for (int i = 0; i < items.size() && i < cells.size(); i++) {
             Suggester.Sug s = items.get(i);
@@ -110,6 +133,61 @@ public final class SugBar extends View {
         }
     }
 
+    private void drawTools(Canvas c) {
+        if (toolCells.size() != TOOLS.length) layoutCells();
+        stroke.setStyle(Paint.Style.STROKE);
+        stroke.setStrokeCap(Paint.Cap.ROUND);
+        fill.setStyle(Paint.Style.FILL);
+        for (int i = 0; i < toolCells.size(); i++) {
+            RectF r = toolCells.get(i);
+            if (i == pressedTool) {
+                tmp.set(r.left + look.dp(4), r.top + look.dp(5), r.right - look.dp(4), r.bottom - look.dp(5));
+                fill.setColor(look.pressed & 0x66FFFFFF);
+                c.drawRoundRect(tmp, look.dp(10), look.dp(10), fill);
+            }
+            int fg = look.barText;
+            stroke.setColor(fg);
+            fill.setColor(fg);
+            float s = look.dp(18), cx = r.centerX(), cy = r.centerY();
+            stroke.setStrokeWidth(Math.max(1.5f, s * 0.11f));
+            switch (TOOLS[i]) {
+                case Cmd.CLIPBOARD: {
+                    float w = s * 0.8f, hh = s;
+                    t2.set(cx - w / 2f, cy - hh / 2f + s * 0.08f, cx + w / 2f, cy + hh / 2f + s * 0.08f);
+                    c.drawRoundRect(t2, s * 0.1f, s * 0.1f, stroke);
+                    t2.set(cx - w / 4f, cy - hh / 2f - s * 0.06f, cx + w / 4f, cy - hh / 2f + s * 0.18f);
+                    c.drawRoundRect(t2, s * 0.06f, s * 0.06f, fill);
+                    break;
+                }
+                case Cmd.EMOJI: {
+                    float rr = s * 0.5f;
+                    c.drawCircle(cx, cy, rr, stroke);
+                    c.drawCircle(cx - rr * 0.35f, cy - rr * 0.2f, rr * 0.1f, fill);
+                    c.drawCircle(cx + rr * 0.35f, cy - rr * 0.2f, rr * 0.1f, fill);
+                    t2.set(cx - rr * 0.5f, cy - rr * 0.25f, cx + rr * 0.5f, cy + rr * 0.55f);
+                    c.drawArc(t2, 20, 140, false, stroke);
+                    break;
+                }
+                default: {
+                    float rr = s * 0.38f;
+                    c.drawCircle(cx, cy, rr, stroke);
+                    c.drawCircle(cx, cy, rr * 0.35f, stroke);
+                    for (int a = 0; a < 8; a++) {
+                        double t = a * Math.PI / 4;
+                        c.drawLine(cx + (float) Math.cos(t) * rr, cy + (float) Math.sin(t) * rr,
+                                cx + (float) Math.cos(t) * rr * 1.4f, cy + (float) Math.sin(t) * rr * 1.4f, stroke);
+                    }
+                }
+            }
+        }
+    }
+
+    private int toolAt(float x) {
+        if (!items.isEmpty()) return -1;
+        for (int i = 0; i < toolCells.size(); i++) { RectF r = toolCells.get(i); if (x >= r.left && x < r.right) return i; }
+        return -1;
+    }
+
     private int at(float x) {
         for (int i = 0; i < cells.size(); i++) { RectF r = cells.get(i); if (x >= r.left && x < r.right) return i; }
         return -1;
@@ -118,13 +196,18 @@ public final class SugBar extends View {
     @Override public boolean onTouchEvent(MotionEvent e) {
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
+                pressedTool = toolAt(e.getX());
                 pressed = at(e.getX());
                 invalidate();
                 return true;
             case MotionEvent.ACTION_MOVE:
                 if (pressed >= 0 && at(e.getX()) != pressed) { pressed = -1; invalidate(); }
+                if (pressedTool >= 0 && toolAt(e.getX()) != pressedTool) { pressedTool = -1; invalidate(); }
                 return true;
             case MotionEvent.ACTION_UP: {
+                int ti = pressedTool;
+                pressedTool = -1;
+                if (ti >= 0 && toolAt(e.getX()) == ti && listener != null) { invalidate(); listener.onTool(TOOLS[ti]); return true; }
                 int i = pressed;
                 pressed = -1;
                 invalidate();
@@ -133,6 +216,7 @@ public final class SugBar extends View {
             }
             case MotionEvent.ACTION_CANCEL:
                 pressed = -1;
+                pressedTool = -1;
                 invalidate();
                 return true;
         }

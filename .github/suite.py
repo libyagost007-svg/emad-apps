@@ -2324,6 +2324,35 @@ def s_clipboard():
 
 
 # ====================================================================== 18. emoji
+def s_bar_tools():
+    """No suggestions → the bar shows «الحافظة», «إيموجي», «الإعدادات» (the default layout has no key for the clipboard or emoji)."""
+    if not ensure_kb():
+        bad("keyboard for the bar tools")
+        return
+    clear_field()
+    st = kb.wait_state(lambda s: len(s.all("bar_tool")) == 3, 4)
+    if not check(st, "empty bar shows 3 tools (الحافظة، إيموجي، الإعدادات)", repr(kb.state().all("bar_tool"))):
+        return
+    tools = {}
+    for v in st.all("bar_tool"):
+        p = v.split()
+        tools[" ".join(p[:-2])] = (int(p[-2]), int(p[-1]))
+    for name, panel in (("الحافظة", "clipboard"), ("إيموجي", "emoji")):
+        if name not in tools:
+            bad("bar tool «%s»" % name)
+            continue
+        kb.tap(*tools[name])
+        s2 = kb.wait_state(lambda s: s.panel == panel, 4)
+        check(s2, "bar tool «%s» opens the %s panel" % (name, panel), repr(kb.state().panel))
+        close_panel()
+        kb.wait_state(lambda s: s.panel == "keyboard", 3)
+    kb.type_text("مر")
+    st = kb.wait_state(lambda s: s.all("sug"), 3)
+    check(st and not st.all("bar_tool"), "typing a word replaces the bar tools with suggestions", repr(kb.state().all("bar_tool")))
+    clear_field()
+    no_crash("bar tools")
+
+
 def s_emoji():
     if not ensure_kb():
         bad("keyboard for emoji")
@@ -2631,6 +2660,7 @@ def main():
         section("his phrases page", s_phrases)
         if heavy:
             section("copy / paste / cut / select keys and the text menu", s_text_keys)
+            section("bar tools when there are no suggestions", s_bar_tools)
             section("emoji", s_emoji)
             section("language switch by key only + emoji style", s_lang_key)
             section("clipboard", s_clipboard, need=120)

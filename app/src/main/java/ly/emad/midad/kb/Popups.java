@@ -129,6 +129,8 @@ public final class Popups extends View {
         float bottom = key.top - look.dp(4);
         box.set(left, bottom - bh, left + bw, bottom);
         sel = 0;
+        anchorX = Float.NaN;
+        tracking = false;
         uShown = true;
         uT = SystemClock.uptimeMillis();
         invalidate();
@@ -137,6 +139,13 @@ public final class Popups extends View {
     /** Finger at (x, y): selects the nearest choice (the row nearest the key is the first row). */
     void track(float x, float y) {
         if (!uShown || items.isEmpty()) return;
+        // the first choice (the corner symbol) stays selected until the finger really moves: near the screen edge the list is
+        // pushed sideways and the finger may rest over another cell, which a plain long-press must not type
+        if (!tracking) {
+            if (Float.isNaN(anchorX)) { anchorX = x; anchorY = y; return; }
+            if (Math.hypot(x - anchorX, y - anchorY) < cellW * 0.45f) return;
+            tracking = true;
+        }
         int col = (int) Math.floor((x - box.left - pad) / cellW);
         col = Math.max(0, Math.min(perRow - 1, col));
         int row = (int) Math.floor((box.bottom - pad - y) / cellH);
@@ -145,6 +154,9 @@ public final class Popups extends View {
         if (i >= items.size()) i = items.size() - 1;
         if (i != sel) { sel = i; invalidate(); }
     }
+
+    private float anchorX = Float.NaN, anchorY;
+    private boolean tracking;
 
     String chosen() { return uShown && sel >= 0 && sel < items.size() ? items.get(sel) : null; }
 
