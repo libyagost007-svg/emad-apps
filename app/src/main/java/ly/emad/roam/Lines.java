@@ -128,7 +128,7 @@ final class Lines {
                     l.section = l.esim ? 1 : 0;
                     l.slot = s.getSimSlotIndex();
                     l.id = s.getSubscriptionId();
-                    try { l.uicc = s.areUiccApplicationsEnabled(); } catch (Throwable ignored) { l.uicc = true; }
+                    l.uicc = uiccOn(s);
                     l.inService = inService(tm, l.id);
                     l.active = decideOn(c, n, l.uicc, l.inService);
                     l.scannedOn = l.active;
@@ -225,13 +225,18 @@ final class Lines {
             TelephonyManager tm = c.getSystemService(TelephonyManager.class);
             for (SubscriptionInfo s : act)
                 if (GuardService.same(clean(s.getDisplayName()), name) || GuardService.same(clean(s.getCarrierName()), name)) {
-                    boolean uicc = true;
-                    try { uicc = s.areUiccApplicationsEnabled(); } catch (Throwable ignored) { }
+                    boolean uicc = uiccOn(s);
                     // «نشط» عند سامسونج لا يعني مفعّل: نفس قاعدة load بدون مسح العلامة
                     return uicc && !stillOff(c, name, inService(tm, s.getSubscriptionId()));
                 }
             return false;
         } catch (RuntimeException e) { return null; }
+    }
+
+    /** هل تطبيقات الشريحة مفعّلة («استخدام SIM»)؟ واجهة مخفية في أندرويد، لو انمنعت نعتمد على علامة القفل. */
+    static boolean uiccOn(SubscriptionInfo s) {
+        try { return (Boolean) SubscriptionInfo.class.getMethod("areUiccApplicationsEnabled").invoke(s); }
+        catch (Throwable t) { return true; }
     }
 
     static boolean inService(TelephonyManager tm, int id) {

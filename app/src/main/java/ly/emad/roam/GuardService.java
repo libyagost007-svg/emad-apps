@@ -105,7 +105,7 @@ public class GuardService extends AccessibilityService {
     }
 
     private final Runnable lateCheck = () -> {
-        if ((busy && !finishing) || SystemClock.elapsedRealtime() > watchUntil) return;
+        if ((busy && !this.finishing) || SystemClock.elapsedRealtime() > watchUntil) return;
         List<AccessibilityNodeInfo> roots = new ArrayList<>();
         for (AccessibilityNodeInfo r : roots()) if (settingsLike(r) && isSamsungSetupPage(r)) roots.add(r);
         if (roots.isEmpty()) return;
