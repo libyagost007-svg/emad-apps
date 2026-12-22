@@ -534,6 +534,11 @@ def s_pages(rooted):
 # ====================================================================== 4. typing
 def s_typing():
     s = show_kb(fresh=True)
+    if not s:
+        say("   DIAG file: " + repr(kb.cat.__wrapped__("state.tsv") if hasattr(kb.cat, "__wrapped__") else ui.run(["exec-out", "cat " + kb.D + "state.tsv"], timeout=20))[:300])
+        say("   DIAG ls: " + ui.sh("ls -la " + kb.D)[:400])
+        say("   DIAG log: " + repr(ui.run(["exec-out", "logcat -d -v raw -s MidadTest:I"], timeout=20))[-600:])
+        say("   DIAG floor: %s" % kb._LOG_FLOOR[0])
     if not check(s, "keyboard opens on «خانة التجربة» (state panel keyboard)", repr(kb.state())):
         return False
     check(kb.keys(), "keys.tsv lists the keys")

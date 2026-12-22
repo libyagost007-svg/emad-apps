@@ -32,6 +32,8 @@ public class MidadIME extends InputMethodService {
         kb.startInputView(info, restarting);
     }
 
+    @Override public void onWindowShown() { super.onWindowShown(); kb.windowShown(); }
+
     @Override public void onFinishInputView(boolean finishing) { kb.finishInputView(); super.onFinishInputView(finishing); }
 
     @Override public void onFinishInput() { kb.finishInput(); super.onFinishInput(); }

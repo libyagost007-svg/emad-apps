@@ -1951,6 +1951,8 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
     private final Runnable testRun = this::writeTest;
     private static int testSeq;
 
+    public void windowShown() { scheduleTest(); }
+
     private void scheduleTest() { ui.removeCallbacks(testRun); ui.postDelayed(testRun, 150); }
 
     private void writeTest() {
