@@ -1,16 +1,16 @@
-name: Sada dialect transcription lab (ARM)
+name: Sada dialect transcription lab (x86 emulator flags)
 on:
   push: { branches: [sada-lab-dialect] }
 jobs:
-  arm:
-    runs-on: ubuntu-24.04-arm
+  x86:
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - name: Build whisper v1.7.6 (phone flags)
         run: |
           git clone -q --depth 1 --branch v1.7.6 https://github.com/ggml-org/whisper.cpp
-          cmake -S whisper.cpp -B b -DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=OFF -DGGML_CPU_ARM_ARCH=armv8.2-a+dotprod+fp16+i8mm -DGGML_OPENMP=OFF > /dev/null
+          cmake -S whisper.cpp -B b -DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=OFF -DGGML_AVX=ON -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON -DGGML_OPENMP=OFF -DGGML_LLAMAFILE=OFF > /dev/null
           cmake --build b -j4 --target whisper-cli > /dev/null
           curl -sSLf -o turbo.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q8_0.bin
           curl -sSLf -o vad.bin https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin
@@ -35,5 +35,7 @@ jobs:
           run "ac=$AC vad (what the app does now)" -ac $AC --vad -vm vad.bin
           run "ac=$AC novad" -ac $AC
           run "ac=0 novad"
-          run "ac=768 vad" -ac 768 --vad -vm vad.bin
-          run "ac=1000 vad" -ac 1000 --vad -vm vad.bin
+          run "ac=$AC vad no-fa" -ac $AC --vad -vm vad.bin -nfa
+          run "ac=$AC vad t2" -ac $AC --vad -vm vad.bin -t 2
+          run "ac=$AC vad fallback-off" -ac $AC --vad -vm vad.bin -nf
+          grep -m1 -i "system_info\|AVX" err.txt
