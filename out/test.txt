@@ -1,33 +1,4 @@
 
 ly.emad.nasikh.FillTest:......
 ly.emad.nasikh.FlowTest:.
-ly.emad.nasikh.ScenarioTest:..................................
-Error in s34_kartArabic(ly.emad.nasikh.ScenarioTest):
-java.lang.AssertionError: لم يظهر: حفظ في الأسماء
-	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.ScenarioTest.tap(ScenarioTest.kt:46)
-	at ly.emad.nasikh.ScenarioTest.tapR(ScenarioTest.kt:416)
-	at ly.emad.nasikh.ScenarioTest.s34_kartArabic$lambda$196(ScenarioTest.kt:499)
-	at ly.emad.nasikh.ScenarioTest.$r8$lambda$e9VZ9zT3nqD8oAq5W8SGS9blS2c(Unknown Source:0)
-	at ly.emad.nasikh.ScenarioTest$$ExternalSyntheticLambda127.invoke(D8$$SyntheticClass:0)
-	at ly.emad.nasikh.ScenarioTest.scenario(ScenarioTest.kt:61)
-	at ly.emad.nasikh.ScenarioTest.s34_kartArabic(ScenarioTest.kt:494)
-.....
-
-Time: 1,483.478
-There was 1 failure:
-1) s34_kartArabic(ly.emad.nasikh.ScenarioTest)
-java.lang.AssertionError: لم يظهر: حفظ في الأسماء
-	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.ScenarioTest.tap(ScenarioTest.kt:46)
-	at ly.emad.nasikh.ScenarioTest.tapR(ScenarioTest.kt:416)
-	at ly.emad.nasikh.ScenarioTest.s34_kartArabic$lambda$196(ScenarioTest.kt:499)
-	at ly.emad.nasikh.ScenarioTest.$r8$lambda$e9VZ9zT3nqD8oAq5W8SGS9blS2c(Unknown Source:0)
-	at ly.emad.nasikh.ScenarioTest$$ExternalSyntheticLambda127.invoke(D8$$SyntheticClass:0)
-	at ly.emad.nasikh.ScenarioTest.scenario(ScenarioTest.kt:61)
-	at ly.emad.nasikh.ScenarioTest.s34_kartArabic(ScenarioTest.kt:494)
-
-FAILURES!!!
-Tests run: 47,  Failures: 1
-
-
+ly.emad.nasikh.ScenarioTest:.....................................
