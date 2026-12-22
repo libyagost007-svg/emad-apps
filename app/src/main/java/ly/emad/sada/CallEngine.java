@@ -49,11 +49,18 @@ public class CallEngine {
         if (key != null && activeKey != null && !key.equals(activeKey)) return null;
         activeKey = null;
         long recStart = recorder.startedAt();
-        Rec r = recorder.stop();
-        if (r != null && "خط".equals(r.source) && !r.incoming && CallWatch.outgoing) r = CallWatch.finishOutgoing(ctxApp, store, r, recStart);
+        final Rec r = recorder.stop();
+        final long recEnd = System.currentTimeMillis();
+        final boolean outgoingLine = r != null && "خط".equals(r.source) && !r.incoming && CallWatch.outgoing;
+        final long ans = CallWatch.answerAt;
         CallWatch.end();
-        if (r != null && store.autoTranscribe() && Asr.modelReady(ctxApp)) Transcripts.enqueue(ctxApp, r, null);
-        if (r != null) { try { store.cleanup(); } catch (Throwable ignore) {} }
+        if (r == null) return null;
+        // بعد المكالمة في الخلفية: قص الرنين (يستنى سجل المكالمات ثانيتين)، وبعدين التفريغ والتنظيف
+        new Thread(() -> {
+            Rec x = outgoingLine ? CallWatch.finishOutgoing(ctxApp, store, r, recStart, recEnd, ans) : r;
+            if (x != null && store.autoTranscribe() && Asr.modelReady(ctxApp)) Transcripts.enqueue(ctxApp, x, null);
+            try { store.cleanup(); } catch (Throwable ignore) {}
+        }, "sada-after-call").start();
         return r;
     }
 

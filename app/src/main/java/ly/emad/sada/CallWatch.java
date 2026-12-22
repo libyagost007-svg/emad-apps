@@ -24,7 +24,7 @@ public final class CallWatch {
     private static volatile long lastScan;
     private static final Pattern TIMER = Pattern.compile("^(?:(\\d{1,2}):)?(\\d{1,2}):(\\d{2})$");
 
-    public static void beginOutgoing() { outgoing = true; answerAt = 0; sawCallUi = false; lastScan = 0; }
+    public static void beginOutgoing() { outgoing = true; answerAt = 0; sawCallUi = false; lastScan = 0; seenTexts.clear(); }
     public static void end() { outgoing = false; }
 
     static boolean isCallUi(CharSequence pkg) {
@@ -53,7 +53,11 @@ public final class CallWatch {
         return s <= 86400 ? s : -1;
     }
 
+    private static final java.util.Set<String> seenTexts = java.util.Collections.synchronizedSet(new java.util.LinkedHashSet<>());
+
     private static boolean take(Context c, CharSequence t) {
+        if (t != null && t.length() > 0 && t.length() <= 40 && seenTexts.size() < 12 && seenTexts.add(t.toString()))
+            Diag.log(c, "رد", "شاشة المكالمة: «" + t + "»");
         int s = timerSeconds(t);
         if (s < 0 || s > 20) return false; // عداد قديم/ساعة ثانية
         answerAt = System.currentTimeMillis() - s * 1000L;
@@ -94,24 +98,46 @@ public final class CallWatch {
     }
 
     /**
-     * آخر المكالمة الصادرة: ينقص الرنين من أول الملف (يبقي 0.3 ث قبل الرد احتياطاً).
-     * لو ما شفناش رد أبداً وعرفنا إن الجهاز يورّي العدّاد → المكالمة ما تمّش الرد عليها فننسوها.
-     * يرجع null لو التسجيل انمسح.
+     * مدة الكلام الحقيقية من سجل المكالمات (أندرويد يكتبها بعد ما تخلص المكالمة؛ صفر = ما ردّوش).
+     * يرجع -1 لو ما لقيناش السجل.
      */
-    static Rec finishOutgoing(Context c, Store st, Rec r, long recStartMs) {
-        outgoing = false;
-        if (r == null) return null;
-        long ans = answerAt;
-        if (ans == 0) {
-            if (sawCallUi && st.answerSeenEver()) {
-                Diag.log(c, "رد", "مكالمة صادرة ما تمّش الرد عليها — ما انحفظتش (كانت رنين بس)");
-                st.delete(r);
-                return null;
-            }
-            Diag.log(c, "رد", "ما قدرتش نحدد لحظة الرد — التسجيل كامل من الطلب");
-            return r;
+    static long callLogTalkMs(Context c, String number, long since) {
+        String want = Rules.digits(number);
+        for (int i = 0; i < 12; i++) {
+            try (android.database.Cursor cur = c.getContentResolver().query(android.provider.CallLog.Calls.CONTENT_URI,
+                    new String[]{android.provider.CallLog.Calls.NUMBER, android.provider.CallLog.Calls.DURATION, android.provider.CallLog.Calls.DATE},
+                    android.provider.CallLog.Calls.TYPE + "=? AND " + android.provider.CallLog.Calls.DATE + ">=?",
+                    new String[]{String.valueOf(android.provider.CallLog.Calls.OUTGOING_TYPE), String.valueOf(since - 60_000)},
+                    android.provider.CallLog.Calls.DATE + " DESC")) {
+                if (cur != null) while (cur.moveToNext()) {
+                    String n = Rules.digits(cur.getString(0));
+                    if (want.isEmpty() || n.equals(want)) return cur.getLong(1) * 1000L;
+                }
+            } catch (Throwable t) { return -1; }
+            try { Thread.sleep(250); } catch (InterruptedException e) { return -1; }
         }
-        long cut = ans - recStartMs - 300;
+        return -1;
+    }
+
+    /**
+     * آخر المكالمة الصادرة: ينقص الرنين من أول الملف.
+     * لحظة الرد من عدّاد شاشة المكالمة (دقيق)، أو من مدة الكلام في سجل المكالمات (احتياط).
+     * مكالمة مدتها في السجل صفر = ما ردّوش → التسجيل (رنين بس) ينمسح.
+     */
+    static Rec finishOutgoing(Context c, Store st, Rec r, long recStartMs, long recEndMs, long ans) {
+        if (r == null) return null;
+        long recLen = Math.max(0, recEndMs - recStartMs);
+        long talk = callLogTalkMs(c, r.number, recStartMs);
+        Diag.log(c, "رد", "سجل المكالمات: مدة الكلام " + (talk < 0 ? "غير معروفة" : talk + "مل") + "، التسجيل " + recLen + "مل");
+        if (talk == 0 && ans == 0) {
+            Diag.log(c, "رد", "مكالمة صادرة ما تمّش الرد عليها — ما انحفظتش (كانت رنين بس)");
+            st.delete(r);
+            return null;
+        }
+        long cut;
+        if (ans > 0) cut = ans - recStartMs - 300;
+        else if (talk > 0) cut = recLen - talk - 1200; // السجل بالثواني: نخلّوا هامش
+        else { Diag.log(c, "رد", "ما قدرتش نحدد لحظة الرد — التسجيل كامل من الطلب"); return r; }
         if (cut < 800) return r;
         File f = new File(r.file);
         long before = r.durationMs;
