@@ -1,0 +1,49 @@
+name: Midad update-install check
+on:
+  push: { branches: [midad-installcheck] }
+permissions: { contents: read }
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download released APKs
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          for v in 1.0 2.0 2.1; do gh release download "midad-v$v" -R "${{ github.repository }}" -p "Midad-$v.apk"; done
+          ls -l
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install as updates on Android 14
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          ram-size: 4096M
+          disk-size: 6000M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: |
+            adb shell df -h /data | tail -1
+            echo "== fresh 1.0"; adb install Midad-1.0.apk
+            adb shell dumpsys package ly.emad.midad | grep -m1 versionName
+            echo "== 1.0 -> 2.1 (update)"; adb install -r Midad-2.1.apk
+            adb shell dumpsys package ly.emad.midad | grep -m1 versionName
+            adb uninstall ly.emad.midad
+            echo "== fresh 2.0"; adb install Midad-2.0.apk
+            adb shell ime enable ly.emad.midad/.MidadIME; adb shell ime set ly.emad.midad/.MidadIME
+            echo "== 2.0 -> 2.1 (update while it is the active keyboard)"; adb install -r Midad-2.1.apk
+            adb shell dumpsys package ly.emad.midad | grep -m1 versionName
+            echo "== 2.1 again over itself"; adb install -r Midad-2.1.apk
+            echo "== session install like the phone's installer (pm install-create/write/commit)"
+            adb uninstall ly.emad.midad; adb install Midad-2.0.apk
+            S=$(stat -c %s Midad-2.1.apk); adb push Midad-2.1.apk /data/local/tmp/m.apk
+            SID=$(adb shell pm install-create -r -S $S | grep -o '[0-9]\+'); echo "session $SID"
+            adb shell pm install-write -S $S $SID base /data/local/tmp/m.apk
+            adb shell pm install-commit $SID
+            adb shell dumpsys package ly.emad.midad | grep -m1 versionName
+            echo "ALL INSTALLS DONE"
