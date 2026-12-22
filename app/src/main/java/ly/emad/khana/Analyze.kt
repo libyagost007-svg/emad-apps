@@ -22,8 +22,17 @@ object Analyze {
         var o = Ocr.read(c, bmp)
         // نموذج فيه نصوص متفرّقة (خانات بعيدة عن بعض): القراية المتفرّقة تلقى أكثر
         if (o.lines.sumOf { it.words.size } < 6) { val s = Ocr.read(c, bmp, sparse = true); if (s.lines.sumOf { it.words.size } > o.lines.sumOf { it.words.size }) o = s }
+        // الصفوف من مكان الكلمات نفسها: العنوان وقيمته ممكن القارئ يحسبهم عمودين، لكن هما في نفس السطر
+        val rows = ArrayList<MutableList<OWord>>()
+        for (w in o.lines.flatMap { it.words }.sortedBy { it.box.cy() }) {
+            val r = rows.lastOrNull { row ->
+                val top = row.minOf { it.box.top }; val bot = row.maxOf { it.box.bottom }
+                min(bot, w.box.bottom) - max(top, w.box.top) > .5f * min(bot - top, w.box.height())
+            }
+            if (r != null) r += w else rows += mutableListOf(w)
+        }
         val segs = ArrayList<Seg>()
-        o.lines.forEachIndexed { li, line -> segs += split(line, li) }
+        rows.forEachIndexed { li, ws -> segs += split(OLine(RectF(ws[0].box).also { u -> ws.forEach { u.union(it.box) } }, ws.toMutableList()), li) }
         val items = ArrayList<Item>()
         var id = idStart
         val fits = HashMap<Int, FontFit>()

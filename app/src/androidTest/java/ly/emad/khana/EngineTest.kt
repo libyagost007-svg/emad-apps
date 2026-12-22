@@ -65,14 +65,15 @@ class EngineTest {
         return Ocr.line(c, crop).first
     }
 
-    /** فرق البكسلات برّا مستطيلات التعديل: لازم يكون تقريبًا صفر (الباقي ما يتلمسش). */
+    /** نسبة البكسلات اللي تبدّلت برّا أماكن التعديل (مع مساحة الكتابة في اتجاهها): لازم تكون تقريبًا صفر. */
     private fun diffOutside(a: Bitmap, b: Bitmap, boxes: List<RectF>): Double {
-        var s = 0.0; var n = 0
+        var ch = 0; var n = 0
+        val zones = boxes.map { r -> val h = r.height(); RectF(r.left - h * 5 - 8, r.top - h * .5f - 8, r.right + h * .5f + 8, r.bottom + h * .5f + 8) }
         for (y in 0 until a.height step 2) for (x in 0 until a.width step 2) {
-            if (boxes.any { r -> x >= r.left - r.height() * .4f - 8 && x <= r.right + r.height() * .4f + 8 && y >= r.top - r.height() * .4f - 8 && y <= r.bottom + r.height() * .4f + 8 }) continue
-            val p = a.getPixel(x, y); val q = b.getPixel(x, y); s += abs(lum(p) - lum(q)); n++
+            if (zones.any { it.contains(x.toFloat(), y.toFloat()) }) continue
+            if (abs(lum(a.getPixel(x, y)) - lum(b.getPixel(x, y))) > 24) ch++; n++
         }
-        return s / max(1, n)
+        return ch * 100.0 / max(1, n)
     }
 
     private fun save(b: Bitmap, n: String) = File(out, n).outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
@@ -99,9 +100,10 @@ class EngineTest {
         assertTrue("7→8: $r8", norm(r8).contains("8") && !norm(r8).contains("7"))
         assertTrue("الخزينة→المحاسبة: $rd", dist(norm(rd).replace(" ", ""), norm("المحاسبة")) <= 2)
         assertTrue("التاريخ: $rdate", norm(rdate).replace(" ", "").contains("23/12/2026"))
-        assertEquals(How.COPY, how[seven.id]); assertEquals(How.COPY, how[date.id])
+        // 8 مش موجودة في الورقة، فتنكتب بأقرب خط؛ التاريخ أرقامه كلها موجودة فتتنسخ من الورقة نفسها
+        assertEquals(How.COPY, how[date.id]); assertEquals(How.COPY, how[pens.id])
         val d = diffOutside(src, res, listOf(seven.box, dep.box, date.box, pens.box)); note("فرق برّا التعديلات: $d")
-        assertTrue("تغيّر شي برّا التعديلات: $d", d < .3)
+        assertTrue("تغيّر شي برّا التعديلات: $d٪", d < .05)
         // السطر المنقط تحت الـ 7 لازم يقعد: نعدّوا الحبر في صف السطر يمين وشمال الرقم
         val o = runBlocking { Store.make(t, edits) }
         assertTrue(o.page(0).exists()); assertEquals(4, o.changes.size)
@@ -146,7 +148,7 @@ class EngineTest {
         note("صورة متصوّرة: «$r8» «$rd» طريقة: $how خط القيم: ${dep.font}")
         assertTrue("7→8: $r8", norm(r8).contains("8") && !norm(r8).contains("7"))
         assertTrue("الخزينة→المحاسبة: $rd", dist(norm(rd).replace(" ", ""), norm("المحاسبة")) <= 2)
-        val d = diffOutside(src, res, listOf(seven.box, dep.box)); note("فرق برّا التعديلات (صورة): $d"); assertTrue(d < .3)
+        val d = diffOutside(src, res, listOf(seven.box, dep.box)); note("فرق برّا التعديلات (صورة): $d"); assertTrue(d < .05)
     }
 
     @Test fun c1_pdf() {

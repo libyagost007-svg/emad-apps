@@ -92,7 +92,12 @@ object Docx {
         var s = 0; while (s < old.length - p && s < new.length - p && old[old.length - 1 - s] == new[new.length - 1 - s]) s++
         val q = old.length - s; val mid = new.substring(p, new.length - s)
         val starts = IntArray(texts.size); var acc = 0; texts.forEachIndexed { i, t -> starts[i] = acc; acc += t.length }
-        val anchor = if (p == 0) 0 else texts.indices.first { i -> starts[i] < p && p <= starts[i] + texts[i].length }
+        // تبديل: الجديد يمشي لقطعة أول حرف تبدّل (ياخذ تنسيقها). إضافة بس: يمشي للقطعة اللي قبله
+        val anchor = when {
+            q > p -> texts.indices.first { i -> starts[i] <= p && p < starts[i] + texts[i].length }
+            p == 0 -> texts.indices.firstOrNull { texts[it].isNotEmpty() } ?: 0
+            else -> texts.indices.first { i -> starts[i] < p && p <= starts[i] + texts[i].length }
+        }
         return texts.mapIndexed { i, t ->
             val st = starts[i]
             val before = t.substring(0, (p - st).coerceIn(0, t.length))

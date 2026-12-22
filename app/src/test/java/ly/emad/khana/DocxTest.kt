@@ -21,7 +21,7 @@ class DocxTest {
         // نفس النص
         assertEquals(listOf("x", "y"), Docx.replaceIn(listOf("x", "y"), "xy", "xy"))
         // إضافة في الأول
-        assertEquals(listOf("ال", "قسم"), Docx.replaceIn(listOf("", "قسم"), "قسم", "القسم").let { listOf(it[0], it[1]) })
+        assertEquals(listOf("", "القسم"), Docx.replaceIn(listOf("", "قسم"), "قسم", "القسم"))
     }
 
     @Test fun editWordFile() {
