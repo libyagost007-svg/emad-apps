@@ -5,30 +5,19 @@ java.lang.AssertionError
 	at org.junit.Assert.fail(Assert.java:87)
 	at org.junit.Assert.assertTrue(Assert.java:42)
 	at org.junit.Assert.assertTrue(Assert.java:53)
-	at ly.emad.khana.EngineTest.a4_addField(EngineTest.kt:152)
-.
-Error in b1_photoForm(ly.emad.khana.EngineTest):
-java.lang.AssertionError: 7→8: كصيه:5
-	at org.junit.Assert.fail(Assert.java:89)
-	at org.junit.Assert.assertTrue(Assert.java:42)
-	at ly.emad.khana.EngineTest.b1_photoForm(EngineTest.kt:191)
-.......
+	at ly.emad.khana.EngineTest.a4_addField(EngineTest.kt:163)
+.........
 
-Time: 25.585
-There were 2 failures:
+Time: 33.03
+There was 1 failure:
 1) a4_addField(ly.emad.khana.EngineTest)
 java.lang.AssertionError
 	at org.junit.Assert.fail(Assert.java:87)
 	at org.junit.Assert.assertTrue(Assert.java:42)
 	at org.junit.Assert.assertTrue(Assert.java:53)
-	at ly.emad.khana.EngineTest.a4_addField(EngineTest.kt:152)
-2) b1_photoForm(ly.emad.khana.EngineTest)
-java.lang.AssertionError: 7→8: كصيه:5
-	at org.junit.Assert.fail(Assert.java:89)
-	at org.junit.Assert.assertTrue(Assert.java:42)
-	at ly.emad.khana.EngineTest.b1_photoForm(EngineTest.kt:191)
+	at ly.emad.khana.EngineTest.a4_addField(EngineTest.kt:163)
 
 FAILURES!!!
-Tests run: 13,  Failures: 2
+Tests run: 13,  Failures: 1
 
 
