@@ -71,7 +71,7 @@ public class CallEngine {
             if ("خط".equals(r.source)) CallWatch.fillFromCallLog(ctxApp, store, r, recStart);
             Rec x = outgoingLine ? CallWatch.finishOutgoing(ctxApp, store, r, recStart, recEnd, ans)
                     : appCall ? AppCallWatch.finish(ctxApp, store, r, recStart, appRinging, appAns) : r;
-            if (x != null && store.autoTranscribe() && Asr.modelReady(ctxApp)) Transcripts.enqueue(ctxApp, x, null);
+            if (x != null && store.autoTranscribe() && Transcripts.available(ctxApp)) Transcripts.enqueue(ctxApp, x, null);
             try { store.cleanup(); } catch (Throwable ignore) {}
         }, "sada-after-call").start();
         return r;

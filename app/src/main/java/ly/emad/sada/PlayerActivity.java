@@ -209,7 +209,7 @@ public class PlayerActivity extends AppCompatActivity {
         renderTranscript();
         // التسجيل المفتوح يتفرّغ قبل أي تسجيل ثاني في الطابور
         if (Transcripts.isPending(rec)) Transcripts.enqueueNow(this, rec, null);
-        else if (!Transcripts.has(this, rec) && Asr.modelReady(this) && !rec.silent) startTranscribe();
+        else if (!Transcripts.has(this, rec) && Transcripts.available(this) && !rec.silent) startTranscribe();
     }
 
     private void addSegRow(LinearLayout list, Asr.Seg s, float d) {
@@ -268,7 +268,7 @@ public class PlayerActivity extends AppCompatActivity {
             String err = Transcripts.lastError(rec);
             st.setText(err != null ? "ما زبطش التفريغ: " + err :
                     Transcripts.has(this, rec) ? "ما فيش كلام واضح في التسجيل." :
-                    (Asr.modelReady(this) ? "اضغط «فرّغ لنص» وتقرا المكالمة بدل ما تسمعها." : "نزّل محرك التفريغ مرة وحدة من الإعدادات، وبعدها يخدم بدون نت."));
+                    (Transcripts.available(this) ? "اضغط «فرّغ لنص» وتقرا المكالمة بدل ما تسمعها." : "نزّل محرك التفريغ مرة وحدة من الإعدادات، وبعدها يخدم بدون نت."));
             return;
         }
         act.setVisibility(View.GONE);
@@ -319,7 +319,7 @@ public class PlayerActivity extends AppCompatActivity {
     }
 
     private void startTranscribe() {
-        if (!Asr.modelReady(this)) {
+        if (!Transcripts.available(this)) {
             new AlertDialog.Builder(this)
                     .setTitle("محرك التفريغ")
                     .setMessage("التفريغ يخدم داخل جوالك بدون نت. يحتاج تنزيل المحرك مرة وحدة (قرابة 540 م.ب) من الإعدادات.")

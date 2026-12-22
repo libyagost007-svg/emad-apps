@@ -193,4 +193,15 @@ public class LogicTest {
         assertEquals("نبي نمشي نبي نمشي", Asr.collapse("نبي نمشي نبي نمشي"));
         assertEquals("يجب أن يأتي", Asr.collapse("يجب أن يأتي يجب أن يأتي يجب أن يأتي"));
     }
+
+    @Test public void geminiReplyToSegments() {
+        java.util.List<Asr.Seg> a = GeminiAsr.parseSegments("```json\n[{\"start\":\"01:05\",\"end\":\"01:09\",\"speaker\":1,\"text\":\"شن الأخبار\"},"
+                + "{\"start\":\"1:10\",\"end\":\"1:12\",\"speaker\":2,\"text\":\"باهي\"}]\n```");
+        assertEquals(2, a.size());
+        assertEquals(65_000, a.get(0).t0);
+        assertEquals("— باهي", a.get(1).text);
+        assertEquals(0, GeminiAsr.parseSegments("[]").size());
+        assertNull(GeminiAsr.parseSegments("ما فيش"));
+        assertEquals(3_723_000, GeminiAsr.mmss("1:02:03"));
+    }
 }

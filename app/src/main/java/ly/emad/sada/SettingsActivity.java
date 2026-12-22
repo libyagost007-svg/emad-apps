@@ -173,7 +173,7 @@ public class SettingsActivity extends AppCompatActivity {
         card(rules);
 
         // التفريغ النصي
-        header("تحويل المكالمة لنص (بدون إنترنت)");
+        header("تحويل المكالمة لنص (في الجوال، بدون إنترنت)");
         LinearLayout tx = col();
         asrStatus = new TextView(this);
         asrStatus.setTextColor(ContextCompat.getColor(this, R.color.ink));
@@ -205,6 +205,45 @@ public class SettingsActivity extends AppCompatActivity {
         tx.addView(toggle("فرّغ كل مكالمة تلقائياً بعد ما تخلص", store.autoTranscribe(), (bv, on) -> store.setAutoTranscribe(on)));
         card(tx);
         paintAsr();
+
+        // Gemini: أدق للهجة لما فيه نت، والمحرك الداخلي لما ما فيش
+        header("التفريغ الأدق بـ Gemini (لما فيه نت)");
+        LinearLayout gm = col();
+        TextView gHint = new TextView(this);
+        gHint.setTextColor(ContextCompat.getColor(this, R.color.sub));
+        gHint.setTextSize(12);
+        gHint.setText("لما فيه نت يتفرّغ التسجيل بـ Gemini (أدق للهجة)، ولما ما فيش نت أو فشل يخدم المحرك اللي في الجوال. "
+                + "صوت المكالمة يمشي لقوقل بس في هذي الحالة. الصق مفتاحك (نفس اللي في ناسخ):");
+        gm.addView(gHint);
+        final android.widget.EditText gKey = new android.widget.EditText(this);
+        gKey.setId(View.generateViewId());
+        gKey.setContentDescription("geminiKey");
+        gKey.setSingleLine(true);
+        gKey.setHint("مفتاح Gemini (يبدأ بـ AIza)");
+        gKey.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        gKey.setTextColor(ContextCompat.getColor(this, R.color.ink));
+        gKey.setHintTextColor(ContextCompat.getColor(this, R.color.sub));
+        gKey.setText(store.geminiKey());
+        gKey.addTextChangedListener(new android.text.TextWatcher() {
+            public void beforeTextChanged(CharSequence a, int b, int c2, int d) {}
+            public void onTextChanged(CharSequence a, int b, int c2, int d) {}
+            public void afterTextChanged(android.text.Editable e) { store.setGeminiKey(e.toString()); paintGem(); }
+        });
+        gm.addView(gKey);
+        gemStatus = new TextView(this);
+        gemStatus.setTextColor(ContextCompat.getColor(this, R.color.ink));
+        gemStatus.setTextSize(13);
+        gm.addView(gemStatus);
+        gm.addView(toggle("استعمل Gemini لما فيه نت", store.geminiOn(), (bv, on) -> { store.setGeminiOn(on); paintGem(); }));
+        final Button gTest = new Button(this);
+        gTest.setText("جرّب Gemini على جملة جاهزة");
+        gTest.setAllCaps(false);
+        gTest.setTextColor(ContextCompat.getColor(this, R.color.gold));
+        gTest.setBackgroundResource(R.drawable.bg_btn_dark);
+        gTest.setOnClickListener(v -> testGemini(gTest));
+        gm.addView(gTest);
+        card(gm);
+        paintGem();
 
         // التنظيف التلقائي
         header("التنظيف التلقائي");
@@ -391,6 +430,44 @@ public class SettingsActivity extends AppCompatActivity {
             } catch (Throwable t) { msg = "ما زبطش: " + t.getClass().getSimpleName() + " " + t.getMessage(); }
             final String m = msg;
             runOnUiThread(() -> { b.setEnabled(true); asrStatus.setText(m); });
+        }).start();
+    }
+
+    private TextView gemStatus;
+
+    private void paintGem() {
+        if (gemStatus == null) return;
+        boolean key = !store.geminiKey().isEmpty();
+        gemStatus.setText(!key ? "ما فيش مفتاح: التفريغ بالمحرك اللي في الجوال بس"
+                : !store.geminiOn() ? "Gemini مطفي: التفريغ بالمحرك اللي في الجوال بس"
+                : GeminiAsr.online(this) ? "✓ فيه نت: التفريغ بـ Gemini، وبدون نت بالمحرك اللي في الجوال"
+                : "✓ المفتاح محفوظ. توا ما فيش نت، فالتفريغ بالمحرك اللي في الجوال");
+    }
+
+    private void testGemini(Button b) {
+        if (store.geminiKey().isEmpty()) { Toast.makeText(this, "الصق المفتاح أول", Toast.LENGTH_SHORT).show(); return; }
+        b.setEnabled(false);
+        gemStatus.setText("نجرّب Gemini…");
+        new Thread(() -> {
+            String msg;
+            try {
+                java.io.File f = new java.io.File(getCacheDir(), "asr_test.ogg");
+                try (java.io.InputStream in = getAssets().open("asr_test.ogg"); java.io.OutputStream o = new java.io.FileOutputStream(f)) {
+                    byte[] buf = new byte[8192]; int r; while ((r = in.read(buf)) > 0) o.write(buf, 0, r);
+                }
+                long t = System.currentTimeMillis();
+                java.util.List<Asr.Seg> segs = GeminiAsr.transcribe(this, f.getPath());
+                long took = System.currentTimeMillis() - t;
+                if (segs == null) msg = "ما زبطش: " + GeminiAsr.lastError;
+                else {
+                    StringBuilder sb = new StringBuilder();
+                    for (Asr.Seg s2 : segs) sb.append(s2.text).append(' ');
+                    msg = "✓ Gemini في " + String.format(java.util.Locale.US, "%.1f", took / 1000f) + " ث:\n" + sb.toString().trim();
+                }
+                Diag.log(this, "تفريغ", "تجربة Gemini: " + msg.replace('\n', ' '));
+            } catch (Throwable t) { msg = "ما زبطش: " + t.getClass().getSimpleName(); }
+            final String m = msg;
+            runOnUiThread(() -> { b.setEnabled(true); gemStatus.setText(m); });
         }).start();
     }
 

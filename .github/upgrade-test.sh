@@ -19,7 +19,7 @@ r=$(adb install -r -g "$APK" | tail -1); echo "install over 0.91: $r"
 echo "$r" | grep -q Success || { echo "FAIL upgrade install"; F=1; }
 after=$(adb shell dumpsys package $P | grep -m1 versionCode | tr -s ' ')
 echo "before: $before"; echo "after: $after"
-echo "$after" | grep -q "versionCode=95" || { echo "FAIL version"; F=1; }
+echo "$after" | grep -q "versionCode=96" || { echo "FAIL version"; F=1; }
 acc=$(adb shell settings get secure enabled_accessibility_services); echo "accessibility after update: $acc"
 if echo "$BEFORE" | grep -q CallConnectorService; then
   echo "$acc" | grep -qE "$P/(\.|$P\.)CallConnectorService" && echo "PASS connector still on after update" || { echo "FAIL connector off after update"; F=1; }

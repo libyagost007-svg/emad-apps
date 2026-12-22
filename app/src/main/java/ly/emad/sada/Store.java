@@ -91,6 +91,13 @@ public class Store {
     public boolean shouldRecord(String number, String name) { return Rules.shouldRecord(ruleMode(), ruleList(), number, name); }
 
     // ----- التفريغ لنص -----
+    /** مفتاح Gemini الخاص بالمستخدم (يلصقه في الإعدادات، نفس اللي في ناسخ). ما يطلعش من الجوال إلا لقوقل. */
+    public String geminiKey() { return sp.getString("gemKey", "").trim(); }
+    public void setGeminiKey(String k) { sp.edit().putString("gemKey", k == null ? "" : k.trim()).apply(); }
+    /** تفريغ بـ Gemini لما فيه نت (اختيار المستخدم)، وإلا المحرك الداخلي. */
+    public boolean geminiOn() { return sp.getBoolean("gemOn", true); }
+    public void setGeminiOn(boolean on) { sp.edit().putBoolean("gemOn", on).apply(); }
+
     public boolean autoTranscribe() { return sp.getBoolean("autoTx", true); }
     public void setAutoTranscribe(boolean on) { sp.edit().putBoolean("autoTx", on).apply(); }
 

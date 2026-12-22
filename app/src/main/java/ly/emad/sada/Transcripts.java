@@ -76,6 +76,9 @@ public final class Transcripts {
     /** يحط التسجيل في آخر الطابور (تفريغ تلقائي في الخلفية). */
     public static void enqueue(Context ctx, Rec r, Done done) { add(ctx, r, done, 0); }
 
+    /** فيه طريقة للتفريغ؟ (Gemini بمفتاح، أو المحرك الداخلي منزّل) */
+    public static boolean available(Context c) { return Asr.modelReady(c) || GeminiAsr.enabled(c); }
+
     /** المستخدم طلبه توا: يتقدّم لأول الطابور. */
     public static void enqueueNow(Context ctx, Rec r, Done done) { add(ctx, r, done, 10); }
 
@@ -149,8 +152,17 @@ public final class Transcripts {
         List<Asr.Seg> segs = null;
         long t0 = System.currentTimeMillis();
         long audioMs = 0;
+        String engine = "داخلي";
         try {
-            if (!Asr.modelReady(c)) err = "محرك التفريغ مش منزّل";
+            boolean gem = GeminiAsr.enabled(c) && GeminiAsr.online(c);
+            if (gem) {
+                progress.put(r.file, 0.05f);
+                segs = GeminiAsr.transcribe(c, r.file);
+                if (segs != null) { save(c, r.file, segs); engine = "Gemini"; }
+                else Diag.log(c, "تفريغ", "Gemini ما زبطش (" + GeminiAsr.lastError + ") — نكملوا بالمحرك الداخلي");
+            }
+            if (segs != null) { /* تم بـ Gemini */ }
+            else if (!Asr.modelReady(c)) err = gem ? "Gemini: " + GeminiAsr.lastError + "، والمحرك الداخلي مش منزّل" : "محرك التفريغ مش منزّل";
             else {
                 AudioEdit.Pcm p = AudioEdit.decode(c, r.file);
                 audioMs = p.durationMs();
@@ -171,7 +183,7 @@ public final class Transcripts {
         pending.remove(r.file);
         running = null;
         long took = System.currentTimeMillis() - t0;
-        Diag.log(c, "تفريغ", (err == null ? "تم: " + segs.size() + " مقطع، " + (audioMs / 1000) + " ث صوت في " + (took / 1000) + " ث" : "فشل: " + err)
+        Diag.log(c, "تفريغ", (err == null ? "تم (" + engine + "): " + segs.size() + " مقطع، " + (audioMs / 1000) + " ث صوت في " + (took / 1000) + " ث" : "فشل: " + err)
                 + " — " + new File(r.file).getName());
         for (Done d : j.done) { try { d.on(segs, err); } catch (Throwable ignore) {} }
     }
