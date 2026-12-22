@@ -73,7 +73,11 @@ public class MainActivity extends BaseActivity {
     @Override protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
         setIntent(i);
-        if (i.hasExtra("tab")) selectTab(i.getIntExtra("tab", 0));
+        if (i.hasExtra("tab")) {
+            int t = i.getIntExtra("tab", 0);
+            selectTab(t);
+            if (t >= 0 && t < tabViews.length && tabViews[t] instanceof TabView) ((TabView) tabViews[t]).scrollTop();
+        }
         if ("requests".equals(i.getStringExtra("open"))) selectTab(2);
         handleOpen(i);
     }

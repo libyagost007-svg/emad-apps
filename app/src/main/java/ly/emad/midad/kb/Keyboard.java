@@ -609,6 +609,7 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
     // =================================================================== hardware keyboard
     private boolean hardware() {
         Configuration c = ims.getResources().getConfiguration();
+        if (android.provider.Settings.Secure.getInt(ims.getContentResolver(), "show_ime_with_hard_keyboard", 0) == 1) return false;
         return c.keyboard != Configuration.KEYBOARD_NOKEYS && c.hardKeyboardHidden == Configuration.HARDKEYBOARDHIDDEN_NO;
     }
 
@@ -1954,7 +1955,7 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
     private void writeTest() {
         try {
             File dir = ims.getExternalFilesDir(null);
-            if (dir == null || outer == null || !outer.isAttachedToWindow()) return;
+            if (dir == null || outer == null) { android.util.Log.w("MidadTest", "no dir/outer " + dir); return; }
             StringBuilder keys = new StringBuilder();
             if (kv.getVisibility() == View.VISIBLE && keyArea.getVisibility() == View.VISIBLE && (panel == null || sinkLayout)) {
                 kv.secretKey = true;
@@ -1972,6 +1973,6 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
                 st.append(m).append('\t').append(mode(m)).append('\n');
             java.nio.file.Files.write(new File(dir, "keys.tsv").toPath(), keys.toString().getBytes(StandardCharsets.UTF_8));
             java.nio.file.Files.write(new File(dir, "state.tsv").toPath(), st.toString().getBytes(StandardCharsets.UTF_8));
-        } catch (Throwable ignored) { }
+        } catch (Throwable t) { android.util.Log.w("MidadTest", "state write failed", t); }
     }
 }
