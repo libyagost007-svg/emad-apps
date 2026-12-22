@@ -1,41 +1,10 @@
 
 ly.emad.nasikh.FillTest:......
 ly.emad.nasikh.FlowTest:.
-ly.emad.nasikh.ScenarioTest:.......................
-Error in s23_titleSuggestions(ly.emad.nasikh.ScenarioTest):
-androidx.test.uiautomator.StaleObjectException
-	at androidx.test.uiautomator.UiObject2.getAccessibilityNodeInfo(UiObject2.java:1018)
-	at androidx.test.uiautomator.UiObject2.hashCode(UiObject2.java:139)
-	at java.lang.Object.toString(Object.java:299)
-	at java.lang.String.valueOf(String.java:4092)
-	at java.lang.StringBuilder.append(StringBuilder.java:179)
-	at org.junit.Assert.failNotNull(Assert.java:756)
-	at org.junit.Assert.assertNull(Assert.java:738)
-	at ly.emad.nasikh.ScenarioTest.s23_titleSuggestions$lambda$142(ScenarioTest.kt:324)
-	at ly.emad.nasikh.ScenarioTest.$r8$lambda$h9XrANyrkcHnOQdHmTNMBgwn3vk(Unknown Source:0)
-	at ly.emad.nasikh.ScenarioTest$$ExternalSyntheticLambda0.invoke(D8$$SyntheticClass:0)
-	at ly.emad.nasikh.ScenarioTest.scenario(ScenarioTest.kt:61)
-	at ly.emad.nasikh.ScenarioTest.s23_titleSuggestions(ScenarioTest.kt:317)
-.....
+ly.emad.nasikh.ScenarioTest:.............................
 
-Time: 988.212
-There was 1 failure:
-1) s23_titleSuggestions(ly.emad.nasikh.ScenarioTest)
-androidx.test.uiautomator.StaleObjectException
-	at androidx.test.uiautomator.UiObject2.getAccessibilityNodeInfo(UiObject2.java:1018)
-	at androidx.test.uiautomator.UiObject2.hashCode(UiObject2.java:139)
-	at java.lang.Object.toString(Object.java:299)
-	at java.lang.String.valueOf(String.java:4092)
-	at java.lang.StringBuilder.append(StringBuilder.java:179)
-	at org.junit.Assert.failNotNull(Assert.java:756)
-	at org.junit.Assert.assertNull(Assert.java:738)
-	at ly.emad.nasikh.ScenarioTest.s23_titleSuggestions$lambda$142(ScenarioTest.kt:324)
-	at ly.emad.nasikh.ScenarioTest.$r8$lambda$h9XrANyrkcHnOQdHmTNMBgwn3vk(Unknown Source:0)
-	at ly.emad.nasikh.ScenarioTest$$ExternalSyntheticLambda0.invoke(D8$$SyntheticClass:0)
-	at ly.emad.nasikh.ScenarioTest.scenario(ScenarioTest.kt:61)
-	at ly.emad.nasikh.ScenarioTest.s23_titleSuggestions(ScenarioTest.kt:317)
+Time: 903.51
 
-FAILURES!!!
-Tests run: 36,  Failures: 1
+OK (36 tests)
 
 
