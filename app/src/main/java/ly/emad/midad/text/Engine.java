@@ -1,0 +1,312 @@
+package ly.emad.midad.text;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+
+import ly.emad.midad.core.Prefs;
+import ly.emad.midad.kb.TextLogic;
+
+/** The suggestion logic, free of Android calls so it is unit-tested on the JVM; {@link Suggest} feeds it the word lists from the
+ *  app's assets and saves what it learns. Word lists may arrive later ({@link #setLists}); until then it answers with his phrases
+ *  and what he taught it.
+ *
+ *  <p>Order of the bar for a word being typed: his phrases whose shortcut equals the word (kind PHRASE) → words he picked before
+ *  for the same first letters (prefix learning) → the typo fix when the word starts no known word (kind CORRECTION) → dictionary
+ *  and his own words by score. After a space: the next word, from what he wrote before and from the Libyan phrases — nothing when
+ *  neither knows the previous word. */
+public final class Engine implements Suggester {
+    private volatile Lex ar = Lex.EMPTY, en = Lex.EMPTY;
+    final Learn learn = new Learn();
+    private final Phrases phrases = new Phrases();
+    private volatile Runnable onChange;
+    /** The text before the cursor at the last call, to find the word before the one he finished or picked. */
+    private volatile String lastBefore = "";
+    /** The phrase setting at the last call (null = not set: his example only). */
+    private volatile String lastPhrases;
+
+    private String phrasesOf(Prefs.Src src) {
+        String raw = src.s(Prefs.PHRASES, null);
+        lastPhrases = raw;
+        return raw;
+    }
+
+    void setLists(Lex arabic, Lex english) {
+        if (arabic != null) ar = arabic;
+        if (english != null) en = english;
+    }
+
+    Lex arabic() { return ar; }
+
+    Lex english() { return en; }
+
+    /** Called after anything was learned (the wrapper saves learn.json a moment later). */
+    public void setOnChange(Runnable r) { onChange = r; }
+
+    public String saveJson() { return learn.toJson(); }
+
+    public void loadJson(String json) { learn.load(json); }
+
+    private void changed() {
+        Runnable r = onChange;
+        if (r != null) try { r.run(); } catch (Throwable ignored) { }
+    }
+
+    static int mask(Prefs.Src src) {
+        return (src.b(Prefs.LY_EAST, true) ? Lex.EAST : 0) | (src.b(Prefs.LY_WEST, true) ? Lex.WEST : 0);
+    }
+
+    private Lex lexFor(String w) { return Norm.latinFirst(w) ? en : ar; }
+
+    // ================================================================== suggestions
+    private static final class Cand {
+        final String word;
+        double score;
+        Cand(String word, double score) { this.word = word; this.score = score; }
+    }
+
+    @Override public List<Sug> suggest(Prefs.Src src, CharSequence before, String lang) {
+        String b = before == null ? "" : before.toString();
+        lastBefore = b;
+        int max = Math.max(1, Math.min(7, src.i(Prefs.SUG_COUNT, 3)));
+        List<Sug> out = new ArrayList<>(max);
+        HashSet<String> seen = new HashSet<>();
+        String typed = TextLogic.currentWord(b);
+        if (typed.isEmpty()) {
+            nextWords(src, b, max, out, seen);
+            return out;
+        }
+        for (String p : phrases.match(phrasesOf(src), typed)) {
+            if (out.size() >= max) return out;
+            out.add(new Sug(p, Sug.PHRASE));
+        }
+        String n = Norm.norm(typed), l = Norm.fold(n);
+        if (l.isEmpty() || out.size() >= max) return out;
+        seen.add(l); // never offer exactly what he typed
+        Lex lex = lexFor(n);
+        // prefix learning: what he tapped before for these first letters comes first
+        if (src.b(Prefs.PREFIX_LEARN, true) && l.length() >= 2)
+            for (String w : learn.picksFor(l)) {
+                if (out.size() >= max) return out;
+                if (seen.add(Norm.fold(w))) out.add(new Sug(Norm.matchCase(typed, w), Sug.WORD));
+            }
+        int mask = mask(src);
+        // a clear typo (it starts no word): show the fix that space will make
+        if (src.b(Prefs.AUTOCORRECT, true) && !lex.hasPrefix(l, true) && !learn.hasUserPrefix(l)) {
+            String c = correction(src, typed, lex, mask);
+            if (c != null && seen.add(Norm.fold(c))) {
+                out.add(new Sug(Norm.matchCase(typed, c), Sug.CORRECTION));
+                if (out.size() >= max) return out;
+            }
+        }
+        for (Cand c : ranked(lex, n, l, prevWord(b, typed.length()), mask, max + 8)) {
+            if (out.size() >= max) break;
+            if (seen.add(Norm.fold(c.word))) out.add(new Sug(Norm.matchCase(typed, c.word), Sug.WORD));
+        }
+        return out;
+    }
+
+    /** Words starting with the typed word (loose l), best first: frequency, his own words higher, the word that usually follows
+     *  the previous one much higher. */
+    private List<Cand> ranked(Lex lex, String n, String l, String prev, int mask, int k) {
+        HashMap<String, Cand> m = new HashMap<>();
+        // the k most common dictionary words with this prefix
+        String[] topW = new String[k];
+        double[] topS = new double[k];
+        int cnt = 0;
+        int[] few = l.length() <= 2 ? lex.top(l, mask) : null; // a short prefix: its most common words, cached
+        int from = few != null ? 0 : lex.lower(l);
+        for (int q = from; ; q++) {
+            int i;
+            if (few != null) { if (q >= few.length) break; i = few[q]; }
+            else { if (q >= lex.size() || !lex.key[q].startsWith(l)) break; i = q; }
+            int f = lex.freq(i, mask);
+            if (f < 0) continue;
+            double s = Math.log1p(f) - (lex.word[i].startsWith(n) ? 0 : 0.3);
+            if (cnt == k && s <= topS[k - 1]) continue;
+            int j = cnt < k ? cnt++ : k - 1;
+            while (j > 0 && topS[j - 1] < s) { topS[j] = topS[j - 1]; topW[j] = topW[j - 1]; j--; }
+            topS[j] = s; topW[j] = lex.word[i];
+        }
+        for (int i = 0; i < cnt; i++) {
+            String key = Norm.fold(topW[i]);
+            Cand c = m.get(key);
+            if (c == null || c.score < topS[i]) m.put(key, new Cand(topW[i], topS[i]));
+        }
+        // his own words rank higher
+        for (Learn.W w : learn.userWords(l, 60)) {
+            String key = Norm.fold(w.word);
+            Cand c = m.get(key);
+            if (c == null) m.put(key, c = new Cand(w.word, Math.log1p(lex.freqOf(w.word, mask))));
+            c.score += 1 + Math.log1p(w.count);
+        }
+        if (prev != null) {
+            String pl = Norm.loose(prev);
+            for (Learn.W w : learn.after(pl)) {
+                String key = Norm.fold(w.word);
+                if (!key.startsWith(l)) continue;
+                Cand c = m.get(key);
+                if (c == null) m.put(key, c = new Cand(w.word, Math.log1p(lex.freqOf(w.word, mask))));
+                c.score += 14 + 2 * Math.log1p(w.count);
+            }
+            Lex.Next[] nx = lex.next(pl);
+            if (nx != null) for (Lex.Next x : nx) {
+                if ((x.reg & mask) == 0) continue;
+                String key = Norm.fold(x.word);
+                if (!key.startsWith(l)) continue;
+                Cand c = m.get(key);
+                if (c == null) m.put(key, c = new Cand(x.word, Math.log1p(lex.freqOf(x.word, mask))));
+                c.score += 3 + Math.log1p(x.weight);
+            }
+        }
+        List<Cand> l2 = new ArrayList<>(m.values());
+        l2.sort((a, b) -> a.score != b.score ? Double.compare(b.score, a.score) : a.word.compareTo(b.word));
+        return l2;
+    }
+
+    /** After a space: the words that follow the previous word (his own pairs first, then the Libyan phrases). */
+    private void nextWords(Prefs.Src src, String b, int max, List<Sug> out, HashSet<String> seen) {
+        int end = b.length();
+        int i = end;
+        while (i > 0 && b.charAt(i - 1) == ' ') i--;
+        if (i == end || i == 0) return; // not right after a space, or nothing before
+        String prev = TextLogic.currentWord(b.substring(0, i));
+        if (prev.isEmpty() || !Norm.learnable(prev)) return;
+        String prev2 = prevWord(b.substring(0, i), prev.length());
+        String pl = Norm.loose(prev);
+        Lex lex = lexFor(prev);
+        int mask = mask(src);
+        HashMap<String, Cand> m = new HashMap<>();
+        for (Learn.W w : learn.after(pl)) {
+            Cand c = new Cand(w.word, 20 + 2 * Math.log1p(w.count) + w.seq * 1e-12);
+            m.put(Norm.fold(w.word), c);
+        }
+        if (prev2 != null) {
+            Lex.Next[] nx2 = lex.next2(Norm.loose(prev2), pl);
+            if (nx2 != null) for (Lex.Next x : nx2) {
+                if ((x.reg & mask) == 0) continue;
+                Cand c = m.computeIfAbsent(Norm.fold(x.word), k -> new Cand(x.word, 0));
+                c.score += 12 + Math.log1p(x.weight);
+            }
+        }
+        Lex.Next[] nx = lex.next(pl);
+        if (nx != null) for (Lex.Next x : nx) {
+            if ((x.reg & mask) == 0) continue;
+            Cand c = m.computeIfAbsent(Norm.fold(x.word), k -> new Cand(x.word, 0));
+            c.score += 8 + Math.log1p(x.weight) + Math.log1p(lex.freqOf(x.word, mask)) * 0.05;
+        }
+        List<Cand> l = new ArrayList<>(m.values());
+        l.sort((a, c) -> a.score != c.score ? Double.compare(c.score, a.score) : a.word.compareTo(c.word));
+        for (Cand c : l) {
+            if (out.size() >= max) break;
+            if (seen.add(Norm.fold(c.word))) out.add(new Sug(Norm.matchCase(null, c.word), Sug.WORD));
+        }
+    }
+
+    /** The word before the word being typed (typedLen chars at the end of b), when only spaces separate them; else null. */
+    static String prevWord(String b, int typedLen) {
+        int i = b.length() - typedLen;
+        if (i <= 0) return null;
+        int j = i;
+        while (j > 0 && b.charAt(j - 1) == ' ') j--;
+        if (j == i || j == 0) return null;
+        String p = TextLogic.currentWord(b.substring(0, j));
+        return p.isEmpty() || !Norm.learnable(p) ? null : p;
+    }
+
+    // ================================================================== autocorrect
+    @Override public String autocorrect(Prefs.Src src, String word, CharSequence before, String lang) {
+        if (before != null) lastBefore = before.toString();
+        if (word == null || !src.b(Prefs.AUTOCORRECT, true)) return null;
+        String n = Norm.norm(word);
+        String fix = correction(src, word, lexFor(n), mask(src));
+        return fix == null ? null : Norm.matchCase(word, fix);
+    }
+
+    /** The fix for word, or null: only Arabic-only or English-only words of 3+ letters that are not Libyan, not his, not a
+     *  shortcut and not rejected before. */
+    private String correction(Prefs.Src src, String word, Lex lex, int mask) {
+        boolean arabic = Norm.isArabicWord(word);
+        if (!arabic && !Norm.isLatinWord(word)) return null;
+        if (!arabic) { // English: lower case or Capitalised only (no acronyms, no iPhone)
+            for (int i = 1; i < word.length(); i++) if (Character.isUpperCase(word.charAt(i))) return null;
+        }
+        String n = Norm.norm(word), l = Norm.fold(n);
+        if (l.length() < 3) return null;
+        if (lex != (arabic ? ar : en) || lex.size() == 0) return null;
+        if (phrases.isTrigger(phrasesOf(src), word)) return null;
+        if (learn.isUserWord(l) || learn.isRejected(l) || learn.isPicked(l)) return null;
+        if (lex.isLibyan(l)) return null;
+        // a word of the lists, in any hamza/ة/ى spelling, is left alone (spelling is not a typo)
+        if (lex.hasLoose(l)) return null;
+        int own = 0;
+        if (arabic) {
+            Correct.Known k = s -> {
+                if (lex.isLibyan(s) || learn.isUserWord(s)) return Integer.MAX_VALUE;
+                int f = 0;
+                for (int i = lex.lower(s); i < lex.size() && lex.key[i].equals(s); i++) f = Math.max(f, lex.gen[i]);
+                return f;
+            };
+            int ff = Correct.formFreq(l, k);
+            if (ff == Integer.MAX_VALUE) return null;
+            own = ff;
+        }
+        return Correct.fix(lex, n, mask, arabic, own);
+    }
+
+    // ================================================================== learning
+    @Override public void picked(Prefs.Src src, String typed, String word, String lang) {
+        if (word == null) return;
+        String w = Norm.norm(word).trim();
+        if (w.isEmpty() || w.indexOf(' ') >= 0 || !Norm.learnable(w)) return;
+        if (phrases.isTrigger(phrasesOf(src), w)) return;
+        String t = typed == null ? "" : typed;
+        String b = lastBefore;
+        String prev;
+        if (t.isEmpty()) {
+            int i = b.length();
+            while (i > 0 && b.charAt(i - 1) == ' ') i--;
+            prev = i < b.length() && i > 0 ? TextLogic.currentWord(b.substring(0, i)) : null;
+            if (prev != null && (prev.isEmpty() || !Norm.learnable(prev))) prev = null;
+        } else {
+            prev = TextLogic.currentWord(b).equals(t) ? prevWord(b, t.length()) : null;
+        }
+        learn.typed(w);
+        if (src.b(Prefs.PREFIX_LEARN, true)) learn.pick(pickKeys(t, w), w);
+        if (prev != null) learn.pair(Norm.norm(prev), w);
+        lastBefore = "";
+        changed();
+    }
+
+    /** Keys a pick is kept under: the word's first two letters, and the longer prefix he had typed. */
+    static List<String> pickKeys(String typed, String word) {
+        List<String> l = new ArrayList<>(2);
+        String w = Norm.loose(word), t = Norm.loose(typed == null ? "" : typed);
+        if (w.length() < 2) return l;
+        l.add(w.substring(0, 2));
+        if (t.length() > 2 && t.length() < w.length() && w.startsWith(t)) l.add(t);
+        return l;
+    }
+
+    @Override public void typed(String word, String lang) {
+        if (word == null || !Norm.learnable(word)) return;
+        String b = lastBefore;
+        String w = Norm.norm(word);
+        // a shortcut of his is not a word to learn (typed() gets no settings: the phrase setting seen last decides)
+        if (phrases.isTrigger(lastPhrases, word)) return;
+        String prev = TextLogic.currentWord(b).equals(word) ? prevWord(b, word.length()) : null;
+        learn.typed(w);
+        if (prev != null) learn.pair(Norm.norm(prev), w);
+        lastBefore = "";
+        changed();
+    }
+
+    @Override public void rejected(String word, String lang) {
+        if (word == null || word.isEmpty()) return;
+        String w = Norm.norm(word);
+        learn.reject(w);
+        if (Norm.learnable(w)) learn.typed(w);
+        changed();
+    }
+}
