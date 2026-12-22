@@ -342,7 +342,10 @@ public class CardsActivity extends Activity {
             Toast.makeText(this, "فعّل «حارس التجوال» في إمكانية الوصول أولًا", Toast.LENGTH_LONG).show();
             return;
         }
-        g.run(l.name, l.on() ? GuardService.LOCK : GuardService.UNLOCK, CardsActivity.class);
+        final int opn = l.on() ? GuardService.LOCK : GuardService.UNLOCK;
+        g.run(l.name, opn, CardsActivity.class, true);
+        final android.content.Context c = this;
+        new android.os.Handler(getMainLooper()).postDelayed(() -> GuardService.openSettingsFrom(c), 50);
     }
 
     private void pin(Lines.Line l) {

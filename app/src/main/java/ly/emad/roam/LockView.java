@@ -1,6 +1,7 @@
 package ly.emad.roam;
 
 import android.content.Context;
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.LinearGradient;
@@ -32,6 +33,11 @@ final class LockView extends View {
     private final float[] px = new float[22], py = new float[22], ps = new float[22];
 
     static final int LOCK = 0, UNLOCK = 1, SCAN = 2;
+    static final int DISP_FULL = 0, DISP_SNAPSHOT = 1, DISP_NOTIF = 2, DISP_TOPBAR = 3;
+    private int display = DISP_FULL;
+    private Bitmap shot;
+    void setDisplay(int d, Bitmap s) { this.display = d; this.shot = s; }
+    int display() { return display; }
 
     LockView(Context c, int mode, String name) {
         super(c);
@@ -49,6 +55,88 @@ final class LockView extends View {
     }
 
     void setStep(String s, int n) { sub = s; step = Math.max(step, n); }
+
+    void setTitle(String t) { title = t; }
+
+    // ===== اختيار الخط الذي يُوقف =====
+    interface Pick { void on(String pick, boolean remember); }
+
+    private java.util.List<String> choices;
+    private String forName;
+    private Pick pick;
+    private final boolean remember = false;
+    private long choiceAt;
+    private final java.util.List<RectF> boxes = new java.util.ArrayList<>();
+    private RectF remBox, cancelBox;
+
+    void choose(String target, java.util.List<String> names, Pick p) {
+        forName = target; choices = new java.util.ArrayList<>(names); pick = p; choiceAt = now();
+    }
+
+    @Override public boolean onTouchEvent(android.view.MotionEvent e) {
+        if (choices == null) return false;
+        if (e.getAction() != android.view.MotionEvent.ACTION_UP) return true;
+        float x = e.getX(), y = e.getY();
+        for (int i = 0; i < boxes.size(); i++)
+            if (boxes.get(i).contains(x, y)) { done(choices.get(i)); return true; }
+        if (cancelBox != null && cancelBox.contains(x, y)) { done(null); return true; }
+        return true;
+    }
+
+    void cancelChoice() { choices = null; pick = null; }
+
+    private void done(String n) {
+        Pick p = pick;
+        choices = null; pick = null;
+        Ui.buzz(getContext(), true);
+        if (p != null) p.on(n, remember);
+    }
+
+    private void drawChoice(Canvas cv, float w, float h) {
+        float k = ease((now() - choiceAt) / 380f);
+        p.setColor(Color.argb((int) (215 * k), 5, 6, 8));
+        cv.drawRect(0, 0, w, h, p);
+        float pw = w - dp(36), px0 = dp(18), top = h * 0.24f + (1 - k) * dp(40);
+        int n = choices.size();
+        float ph = dp(160) + n * dp(66);
+        RectF panel = new RectF(px0, top, px0 + pw, top + ph);
+        p.setShader(new LinearGradient(0, panel.top, 0, panel.bottom, 0xFF1B1A22, 0xFF0D0E14, Shader.TileMode.CLAMP));
+        cv.drawRoundRect(panel, dp(28), dp(28), p);
+        p.setShader(null);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(dp(1.2f)); p.setColor(0x99C79A3E);
+        cv.drawRoundRect(panel, dp(28), dp(28), p);
+        p.setStyle(Paint.Style.FILL);
+
+        float cx = w / 2, y = top + dp(44);
+        tp.setTextAlign(Paint.Align.CENTER);
+        tp.setTypeface(Ui.bold); tp.setTextSize(dp(19)); tp.setColor(Ui.GOLD1);
+        cv.drawText("الهاتف يسمح بخطين مفعّلين فقط", cx, y, tp);
+        tp.setTypeface(Ui.reg); tp.setTextSize(dp(14)); tp.setColor(Ui.MUTED);
+        cv.drawText(fit("اختر الخط الذي يُوقف لتفعيل " + forName, pw - dp(30)), cx, y + dp(28), tp);
+
+        boxes.clear();
+        float by = y + dp(52);
+        for (int i = 0; i < n; i++) {
+            float d = ease((now() - choiceAt - 120 - i * 90) / 350f);
+            RectF b = new RectF(px0 + dp(16), by + (1 - d) * dp(16), px0 + pw - dp(16), by + dp(54) + (1 - d) * dp(16));
+            p.setShader(new LinearGradient(b.left, 0, b.right, 0, 0x33FF5A6E, 0x14FF5A6E, Shader.TileMode.CLAMP));
+            cv.drawRoundRect(b, dp(18), dp(18), p);
+            p.setShader(null);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(dp(1)); p.setColor(0x88FF5A6E);
+            cv.drawRoundRect(b, dp(18), dp(18), p);
+            p.setStyle(Paint.Style.FILL);
+            Ui.power(cv, b.right - dp(30), b.centerY() + dp(1), dp(8), Ui.RED1, dp(2.2f));
+            tp.setTypeface(Ui.bold); tp.setTextSize(dp(16)); tp.setColor(Ui.TEXT);
+            cv.drawText("إيقاف " + choices.get(i), b.centerX(), b.centerY() + dp(6), tp);
+            boxes.add(b);
+            by += dp(66);
+        }
+
+        cancelBox = new RectF(px0 + dp(16), by + dp(4), px0 + pw - dp(16), by + dp(48));
+        tp.setTextAlign(Paint.Align.CENTER);
+        tp.setTypeface(Ui.med); tp.setTextSize(dp(15)); tp.setColor(0xFFCDBB92);
+        cv.drawText("إلغاء", cancelBox.centerX(), cancelBox.centerY() + dp(5), tp);
+    }
 
     void succeed(String t, String s, Runnable e) { title = t; sub = s; step = 3; doneAt = now(); end = e; }
 
@@ -71,23 +159,110 @@ final class LockView extends View {
 
     private float dp(float v) { return Ui.dp(getContext(), v); }
 
+    /** أوضاع العرض الخفيفة: لقطة مجمّدة + مؤشر زاوية، أو إشعار علوي، أو شريط علوي. */
+    private void drawCompact(Canvas cv, float w, float h, long t) {
+        boolean done = doneAt > 0, fail = failAt > 0;
+        int[] g = lock ? new int[]{0xFFF7E3A6, 0xFFA8772A} : new int[]{0xFFF7E3A6, 0xFFA8772A};
+        int accent = fail ? 0xFFFF6B7D : 0xFFC79A3E;
+
+        if (display == DISP_SNAPSHOT) {
+            if (shot != null) {
+                p.setShader(null);
+                android.graphics.Rect src = new android.graphics.Rect(0, 0, shot.getWidth(), shot.getHeight());
+                android.graphics.RectF dst = new android.graphics.RectF(0, 0, w, h);
+                cv.drawBitmap(shot, src, dst, p);
+                p.setColor(0x33070910);
+                cv.drawRect(0, 0, w, h, p);
+            } else {
+                // خلفية معتمة بالكامل (كحلي) — لا تظهر صفحة الإعدادات خلفها
+                p.setShader(new RadialGradient(w * 0.82f, h * 0.12f, Math.max(w, h) * 0.95f,
+                        new int[]{0xFF1D2A44, 0xFF0B0F1A, 0xFF07090F}, new float[]{0, 0.55f, 1}, Shader.TileMode.CLAMP));
+                cv.drawRect(0, 0, w, h, p); p.setShader(null);
+                // وهج ذهبي خافت
+                p.setShader(new RadialGradient(w * 0.15f, h * 0.1f, w * 0.8f, 0x30C79A3E, 0x00C79A3E, Shader.TileMode.CLAMP));
+                cv.drawRect(0, 0, w, h, p); p.setShader(null);
+            }
+            // بطاقة زاوية صغيرة
+            float cardW = Math.min(dp(230), w - dp(32)), cardH = dp(62), x = dp(16), y = dp(44);
+            RectF card = new RectF(x, y, x + cardW, y + cardH);
+            p.setColor(0xF21B1A22);
+            cv.drawRoundRect(card, dp(18), dp(18), p);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(dp(1)); p.setColor((accent & 0xFFFFFF) | 0x66000000);
+            cv.drawRoundRect(card, dp(18), dp(18), p); p.setStyle(Paint.Style.FILL);
+            spinner(cv, x + cardW - dp(30), card.centerY(), dp(11), accent, t, done, fail);
+            tp.setTextAlign(Paint.Align.RIGHT);
+            tp.setTypeface(Ui.bold); tp.setTextSize(dp(14)); tp.setColor(0xFFF3EAD6);
+            cv.drawText(fit(title, cardW - dp(70)), x + cardW - dp(52), card.centerY() - dp(2), tp);
+            tp.setTypeface(Ui.reg); tp.setTextSize(dp(11)); tp.setColor(0xFF8F9BB5);
+            cv.drawText(fit(sub, cardW - dp(70)), x + cardW - dp(52), card.centerY() + dp(16), tp);
+            return;
+        }
+
+        // NOTIF و TOPBAR: خلفية شفافة (تظهر الإعدادات أسفلها)
+        float barH = display == DISP_TOPBAR ? dp(44) : dp(70);
+        float margin = display == DISP_TOPBAR ? 0 : dp(12);
+        float topY = display == DISP_TOPBAR ? 0 : dp(36);
+        RectF bar = new RectF(margin, topY, w - margin, topY + barH);
+        p.setColor(0xF21B1A22);
+        float rad = display == DISP_TOPBAR ? 0 : dp(20);
+        cv.drawRoundRect(bar, rad, rad, p);
+        if (display == DISP_TOPBAR) {
+            p.setColor((accent & 0xFFFFFF) | 0x55000000);
+            cv.drawRect(margin, barH - dp(1.5f), w - margin, barH, p);
+        } else {
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(dp(1)); p.setColor((accent & 0xFFFFFF) | 0x66000000);
+            cv.drawRoundRect(bar, rad, rad, p); p.setStyle(Paint.Style.FILL);
+        }
+        float iconX = w - margin - dp(28);
+        spinner(cv, iconX, bar.centerY(), dp(11), accent, t, done, fail);
+        tp.setTextAlign(Paint.Align.RIGHT);
+        tp.setTypeface(Ui.bold); tp.setTextSize(dp(14)); tp.setColor(0xFFF7E3A6);
+        cv.drawText(fit(title, w - dp(90)), iconX - dp(22), bar.centerY() + (display == DISP_TOPBAR ? dp(5) : dp(-2)), tp);
+        if (display == DISP_NOTIF) {
+            tp.setTypeface(Ui.reg); tp.setTextSize(dp(11)); tp.setColor(0xFF8F9BB5);
+            cv.drawText(fit(sub, w - dp(90)), iconX - dp(22), bar.centerY() + dp(16), tp);
+        }
+    }
+
+    private void spinner(Canvas cv, float cx, float cy, float r, int color, long t, boolean done, boolean fail) {
+        if (done || fail) {
+            p.setColor(fail ? 0xFFFF6B7D : 0xFF6CE0A6);
+            cv.drawCircle(cx, cy, r, p);
+            p.setColor(fail ? 0xFFFFFFFF : 0xFF06281B);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(dp(2.2f)); p.setStrokeCap(Paint.Cap.ROUND);
+            if (fail) { float q = r * 0.5f; cv.drawLine(cx - q, cy - q, cx + q, cy + q, p); cv.drawLine(cx + q, cy - q, cx - q, cy + q, p); }
+            else { Path ck = new Path(); ck.moveTo(cx - r * 0.5f, cy); ck.lineTo(cx - r * 0.1f, cy + r * 0.4f); ck.lineTo(cx + r * 0.55f, cy - r * 0.4f); cv.drawPath(ck, p); }
+            p.setStyle(Paint.Style.FILL);
+        } else {
+            float sweep = (t % 900) / 900f * 360f;
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(dp(2.4f)); p.setStrokeCap(Paint.Cap.ROUND);
+            p.setColor(0xFF2B3550);
+            cv.drawCircle(cx, cy, r, p);
+            p.setColor(color);
+            cv.drawArc(new RectF(cx - r, cy - r, cx + r, cy + r), sweep, 90, false, p);
+            p.setStyle(Paint.Style.FILL);
+        }
+    }
+
     @Override protected void onDraw(Canvas cv) {
         long t = now();
         float age = (t - born) / 1000f;
         float w = getWidth(), h = getHeight(), cx = w / 2, cy = h * 0.40f;
 
         // ظهور واختفاء الغطاء
-        if (goneAt < 0) shown = Math.min(1, shown + 0.08f);
+        if (goneAt < 0) shown = 1f; // معتم من أول إطار: لا تظهر صفحة الإعدادات ولو لحظة
         long endRef = doneAt > 0 ? doneAt : failAt;
-        if (endRef > 0 && goneAt < 0 && t - endRef > (doneAt > 0 ? 1500 : 2200)) goneAt = t;
-        float alpha = goneAt > 0 ? 1 - clamp((t - goneAt) / 450f) : ease(shown);
-        if (goneAt > 0 && t - goneAt > 470) {
+        if (endRef > 0 && goneAt < 0 && t - endRef > (doneAt > 0 ? 480 : 2000)) goneAt = t;
+        float alpha = goneAt > 0 ? 1 - clamp((t - goneAt) / 260f) : ease(shown);
+        if (goneAt > 0 && t - goneAt > 280) {
             Runnable e = end; end = null;
             if (e != null) post(e);
             return;
         }
         int a255 = (int) (alpha * 255);
         cv.saveLayerAlpha(0, 0, w, h, a255);
+
+        if (display != DISP_FULL) { drawCompact(cv, w, h, t); if (choices != null) drawChoice(cv, w, h); cv.restore(); postInvalidateOnAnimation(); return; }
 
         // الخلفية
         int tint = failAt > 0 ? 0xFF2A0A0E : (lock ? 0xFF1A0A10 : 0xFF1D1608);
@@ -103,7 +278,7 @@ final class LockView extends View {
         }
 
         float R = dp(92), stroke = dp(5);
-        float done = doneAt > 0 ? ease((t - doneAt) / 600f) : 0;
+        float done = doneAt > 0 ? ease((t - doneAt) / 360f) : 0;
         float fail = failAt > 0 ? ease((t - failAt) / 400f) : 0;
 
         // توهج خلف الحلقة
@@ -249,6 +424,8 @@ final class LockView extends View {
         tp.setTextSize(dp(13));
         tp.setColor(0x99A8946A);
         cv.drawText("حارس التجوال", cx, h - dp(48), tp);
+
+        if (choices != null) drawChoice(cv, w, h);
 
         cv.restore();
         postInvalidateOnAnimation();

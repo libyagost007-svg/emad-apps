@@ -30,18 +30,20 @@ public class FakeSimActivity extends Activity {
     public static final Map<String, Boolean> esim = new LinkedHashMap<>();
     public static volatile int dialogs;
     public static volatile boolean backup;
+    public static volatile boolean showUpdate;     // محاكاة نافذة «تحديث بطاقات SIM؟»
+    public static volatile boolean updateClicked;  // هل ضُغط «تحديث» بالخطأ؟
 
     public static void reset() {
         state.clear(); esim.clear();
         put("MADAR", true, false); put("Orange", false, false);
-        put("z946419373", false, true); put("0916595174", true, true); put("eSIM.tunis", false, true);
-        dialogs = 0; backup = false;
+        put("z900000002", false, true); put("0910000001", true, true); put("eSIM.tunis", false, true);
+        dialogs = 0; backup = false; maxDialogs = 0; lingerMs = 1500; wizardDelayMs = 600; showUpdate = false; updateClicked = false; FakeWizardActivity.completed = 0;
     }
 
     private static void put(String n, boolean on, boolean e) { state.put(n, on); esim.put(n, e); }
 
     private static final String[][] CARRIER = {
-            {"MADAR", "ALMADAR"}, {"Orange", "غير معروف"}, {"z946419373", "Libyana"}, {"0916595174", "ALMADAR"}, {"eSIM.tunis", "Plus"}};
+            {"MADAR", "ALMADAR"}, {"Orange", "غير معروف"}, {"z900000002", "Libyana"}, {"0910000001", "ALMADAR"}, {"eSIM.tunis", "Plus"}};
 
     private final List<Object[]> items = new ArrayList<>();
     private RecyclerView rv;
@@ -50,19 +52,21 @@ public class FakeSimActivity extends Activity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         samsung = getIntent().getBooleanExtra("samsung", false);
-        if (getIntent().getBooleanExtra("tall", false)) items.add(new Object[]{"space"});
+        // صفحة طويلة: صفوف إعدادات حقيقية فوق البطاقات، فلا تظهر البطاقات إلا بالتمرير
+        if (getIntent().getBooleanExtra("tall", false))
+            for (int i = 1; i <= 14; i++) items.add(new Object[]{"pref", "خيار عام " + i, "وصف الخيار " + i});
         items.add(new Object[]{"head", "بطاقات SIM"});
         items.add(new Object[]{"sim", "MADAR"});
         items.add(new Object[]{"sim", "Orange"});
         items.add(new Object[]{"head", "بطاقات eSIM"});
-        items.add(new Object[]{"sim", "z946419373"});
-        items.add(new Object[]{"sim", "0916595174"});
+        items.add(new Object[]{"sim", "z900000002"});
+        items.add(new Object[]{"sim", "0910000001"});
         items.add(new Object[]{"sim", "eSIM.tunis"});
         items.add(new Object[]{"add", "إضافة eSIM"});
         items.add(new Object[]{"head", "بطاقات SIM المفضلة"});
         items.add(new Object[]{"pref", "المكالمات", "MADAR"});
         items.add(new Object[]{"pref", "الرسائل", "MADAR"});
-        items.add(new Object[]{"pref", "بيانات الهاتف المحمول", "0916595174"});
+        items.add(new Object[]{"pref", "بيانات الهاتف المحمول", "0910000001"});
         items.add(new Object[]{"switch", "تبديل بيانات ونسخ احتياطي للاتصال"});
         items.add(new Object[]{"pref", "مزيد من ضبط SIM", ""});
 
@@ -79,6 +83,15 @@ public class FakeSimActivity extends Activity {
         rv.setAdapter(new Ad());
         root.addView(rv, new LinearLayout.LayoutParams(-1, 0, 1));
         setContentView(root);
+        if (showUpdate) {
+            showUpdate = false; // مرة واحدة
+            rv.post(() -> new AlertDialog.Builder(this)
+                    .setTitle("هل تريد تحديث بطاقات SIM؟")
+                    .setMessage("سيقوم هذا بالتحقق من بطاقات SIM الجديدة. سيتم قطع اتصال z900000002 بضع ثوانٍ.")
+                    .setPositiveButton("تحديث", (d, w) -> updateClicked = true)
+                    .setNegativeButton("ليس الآن", null)
+                    .show());
+        }
     }
 
     private final class Ad extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
@@ -153,7 +166,43 @@ public class FakeSimActivity extends Activity {
 
     private TextView tv(String s, float sp) { TextView t = new TextView(this); t.setText(s); t.setTextSize(sp); return t; }
 
+    public static volatile int maxDialogs;
+    public static volatile long lingerMs = 1500, wizardDelayMs = 600;
+
     private void change(String n, boolean on) {
+        int active = 0;
+        for (Map.Entry<String, Boolean> e : state.entrySet()) if (e.getValue() && !e.getKey().equals(n)) active++;
+        if (on && samsung && active >= 2) {
+            // مثل سامسونج: حد أقصى خطان مفعّلان
+            rv.post(() -> rv.getAdapter().notifyDataSetChanged());
+            maxDialogs++;
+            List<String> act = new ArrayList<>();
+            for (Map.Entry<String, Boolean> e : state.entrySet()) if (e.getValue()) act.add(e.getKey());
+            // مثل سامسونج الحقيقي (من فيديو المستخدم): بعد الاختيار يختفي الزر المختار
+            // لكن الرسالة تبقى ظاهرة لحظات بالزر الآخر قبل أن يتم التبديل
+            AlertDialog dlg = new AlertDialog.Builder(this).setTitle("الحد الأقصى لعدد بطاقات SIM النشطة")
+                    .setMessage("لديك بالفعل بطاقتي SIM مفعلتين. لاستخدام " + n + "، يجب إيقاف تشغيل إحدى بطاقتي SIM الحالية لديك.")
+                    .setPositiveButton("إيقاف تشغيل " + act.get(0), null)
+                    .setNeutralButton("إيقاف تشغيل " + act.get(1), null)
+                    .setNegativeButton("إلغاء", null)
+                    .create();
+            dlg.show();
+            android.widget.Button b0 = dlg.getButton(AlertDialog.BUTTON_POSITIVE), b1 = dlg.getButton(AlertDialog.BUTTON_NEUTRAL);
+            View.OnClickListener pick = v -> {
+                String off = v == b0 ? act.get(0) : act.get(1);
+                v.setVisibility(View.GONE);
+                rv.postDelayed(() -> {
+                    state.put(off, false); state.put(n, true);
+                    dlg.dismiss();
+                    rv.getAdapter().notifyDataSetChanged();
+                    wizard(n);
+                }, lingerMs);
+            };
+            b0.setAllCaps(false); b1.setAllCaps(false);
+            b0.setOnClickListener(pick);
+            b1.setOnClickListener(pick);
+            return;
+        }
         if (!on && esim.get(n)) {
             // مثل شاومي: إيقاف eSIM يحتاج تأكيدًا، والمفتاح يرجع حتى التأكيد
             rv.post(() -> rv.getAdapter().notifyDataSetChanged());
@@ -166,5 +215,12 @@ public class FakeSimActivity extends Activity {
             return;
         }
         state.put(n, on);
+        if (on) wizard(n);
+    }
+
+    /** سامسونج تفتح صفحات إعداد بعد تفعيل الخط */
+    private void wizard(String n) {
+        // سامسونج تفتح الصفحة بعد لحظات من التفعيل، لا فورًا
+        if (samsung) rv.postDelayed(() -> startActivity(new android.content.Intent(this, FakeWizardActivity.class).putExtra("n", n)), wizardDelayMs);
     }
 }

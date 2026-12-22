@@ -6,7 +6,15 @@
             android:theme="@android:style/Theme.Material.Light.NoActionBar"/>
         <activity android:name=".FakeAospActivity" android:exported="false" android:label="شرائح SIM"
             android:theme="@android:style/Theme.Material.Light.NoActionBar"/>
+        <activity android:name=".FakeDeadActivity" android:exported="false"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
+        <activity android:name=".FakeWizardActivity" android:exported="false"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar"/>
         <activity android:name=".FakeAospDetail" android:exported="false"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar"/>
+        <activity android:name=".FakeDataActivity" android:exported="false" android:label="إدارة SIM"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar"/>
+        <activity android:name=".FakeNetActivity" android:exported="false" android:label="الشبكات المحمولة"
             android:theme="@android:style/Theme.Material.Light.NoActionBar"/>
     </application>
 </manifest>

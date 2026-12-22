@@ -161,7 +161,49 @@ final class Lines {
         save(c, all.values());
     }
 
+    /** هل الخط مفعّل الآن حسب النظام نفسه؟ null إذا لا نعرف (لا صلاحية). */
+    static Boolean activeNow(Context c, String name) {
+        if (!canRead(c)) return null;
+        try {
+            List<SubscriptionInfo> act = c.getSystemService(SubscriptionManager.class).getActiveSubscriptionInfoList();
+            if (act == null) return false;
+            for (SubscriptionInfo s : act)
+                if (GuardService.same(clean(s.getDisplayName()), name) || GuardService.same(clean(s.getCarrierName()), name)) return true;
+            return false;
+        } catch (RuntimeException e) { return null; }
+    }
+
     static List<String> knownNames(Context c) { return new ArrayList<>(stored(c).keySet()); }
+
+    /** هل هذا الخط هو خط بيانات الإنترنت الآن؟ null إذا لا نعرف. */
+    static Boolean isDataLine(Context c, String name) {
+        if (!canRead(c)) return null;
+        try {
+            int dd = SubscriptionManager.getDefaultDataSubscriptionId();
+            if (dd < 0) return null;
+            List<SubscriptionInfo> act = c.getSystemService(SubscriptionManager.class).getActiveSubscriptionInfoList();
+            if (act == null) return false;
+            for (SubscriptionInfo s : act)
+                if (s.getSubscriptionId() == dd)
+                    return GuardService.same(clean(s.getDisplayName()), name) || GuardService.same(clean(s.getCarrierName()), name);
+            return false;
+        } catch (RuntimeException e) { return null; }
+    }
+
+    /** اسم خط البيانات الحالي (أو null). */
+    static String dataLineName(Context c) {
+        if (!canRead(c)) return null;
+        try {
+            int dd = SubscriptionManager.getDefaultDataSubscriptionId();
+            List<SubscriptionInfo> act = c.getSystemService(SubscriptionManager.class).getActiveSubscriptionInfoList();
+            if (act == null) return null;
+            for (SubscriptionInfo s : act) if (s.getSubscriptionId() == dd) {
+                String n = clean(s.getDisplayName());
+                return n.isEmpty() ? clean(s.getCarrierName()) : n;
+            }
+        } catch (RuntimeException ignored) { }
+        return null;
+    }
 
     /** عندما يدخل خط جديد في التجوال يصبح هو الخط المستهدف تلقائيًا. */
     private static void pickRoaming(Context c, List<Line> ls) {
@@ -183,6 +225,13 @@ final class Lines {
     static String target(Context c) { return target(c, load(c)); }
 
     static void setTarget(Context c, String n) { prefs(c).edit().putString("target", n).apply(); }
+
+    /** الخط الذي يُوقف تلقائيًا حين يمنع الهاتف أكثر من خطين مفعّلين (null = اسأل كل مرة). */
+    static String autoOff(Context c) { return prefs(c).getString("autoOff", null); }
+
+    static void setAutoOff(Context c, String n) {
+        if (n == null) prefs(c).edit().remove("autoOff").apply(); else prefs(c).edit().putString("autoOff", n).apply();
+    }
 
     static Line find(Context c, String n) {
         for (Line l : load(c)) if (l.name.equals(n)) return l;

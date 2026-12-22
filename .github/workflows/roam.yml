@@ -28,10 +28,10 @@ jobs:
           arch: x86_64
           disable-animations: true
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
-          script: ./gradlew --no-daemon connectedDebugAndroidTest
+          script: adb logcat -c && (adb logcat -s RoamTest:E > logcat.txt &) && ./gradlew --no-daemon connectedDebugAndroidTest
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: test-report, path: app/build/reports/androidTests/ }
+        with: { name: test-report, path: "app/build/reports/androidTests/\nlogcat.txt" }
       - if: always()
         name: Summary
         run: |
@@ -45,6 +45,7 @@ jobs:
                   print(("FAIL " if fail is not None else "PASS ") + tc.get('name'))
                   if fail is not None: print("   ", (fail.get('message') or fail.text or '')[:400])
           PY
+          cat logcat.txt 2>/dev/null | head -300 || true
 
   release:
     needs: test

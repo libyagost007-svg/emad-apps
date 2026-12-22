@@ -24,7 +24,9 @@ final class Diag {
         sb.append(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.ROOT).format(new Date())).append('\n');
         sb.append(Build.MANUFACTURER).append(' ').append(Build.MODEL).append(" · Android ").append(Build.VERSION.RELEASE)
                 .append(" · ").append(Build.DISPLAY).append('\n');
-        sb.append("العملية: ").append(what).append("\n\n");
+        sb.append("العملية: ").append(what).append("\n\nالخطوات:\n");
+        synchronized (GuardService.trail) { for (String t : GuardService.trail) sb.append(t).append('\n'); }
+        sb.append('\n');
         int[] lines = {0};
         for (AccessibilityNodeInfo r : roots) {
             sb.append("== ").append(r.getPackageName()).append(" ==\n");

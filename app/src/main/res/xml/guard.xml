@@ -5,4 +5,4 @@
     android:canPerformGestures="true"
     android:canRetrieveWindowContent="true"
     android:description="@string/guard_desc"
-    android:notificationTimeout="200"/>
+    android:notificationTimeout="30"/>
