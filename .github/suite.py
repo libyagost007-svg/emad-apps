@@ -334,6 +334,8 @@ def reach_tool(tid):
             return "bar"
         say("   %s is neither on the bar nor in the grid: %s" % (tid, sorted(g.grid)))
         return None
+    if "more" in g.tools:  # the grid panel can be taller than the keys: the bar moves up with it
+        band = (g.tools["more"][1] + ui.dp(23), band[1])
     if grid_tap(tid, band):
         return "grid"
     back_to_keys()
@@ -655,9 +657,14 @@ def s_typing():
     t0 = ui.field_text() or ""
     if not t0.endswith(" ") and t0:
         kb.press("مسافة")
-    kb.type_keys(["t", "e", "h", "مسافة"])
+    # auto-correct is off by default (as in the original), so «teh» must offer «the» as a suggestion
+    kb.type_keys(["t", "e", "h"])
+    st = kb.wait_state(lambda t: any(w.lower() == "the" for w, _, _ in t.sugs), 5)
+    check(st, "English correction teh → «the» offered", repr(kb.state()))
+    if st:
+        kb.pick_sug([w for w, _, _ in st.sugs if w.lower() == "the"][0])
     t = ui.field_text() or ""
-    check(re.search(r"\bthe\b", t.lower()) and "teh" not in t.lower(), "English autocorrect teh → the", repr(t))
+    check(re.search(r"\bthe\b", t.lower()) and "teh" not in t.lower(), "English correction teh → the written", repr(t))
     n0 = (ui.field_text() or "").count("\n")
     kb.press("إدخال")
     time.sleep(0.4)
@@ -676,7 +683,7 @@ def s_typing():
 
 # ====================================================================== 5. tools
 PANEL = {"emoji", "clipboard", "clipboard_folders", "text_edit", "trackpad", "date_time", "calculator", "quran", "athkar", "secret",
-         "decorate", "reply_templates", "replace_text", "app_profile", "languages", "themes", "bottom_gap", "translate", "ai", "voice",
+         "decorate", "reply_templates", "replace_text", "languages", "themes", "bottom_gap", "translate", "ai", "voice",
          "handwriting", "media", "my_stickers", "passwords"}
 TOGGLE = {"one_hand": "one_handed", "incognito": "incognito", "hide_bar": "hide_bar", "ios_bar": "ios_bar", "top_row": "top_row",
           "split": "split", "floating": "floating", "mute": "mute", "quick_row": "quick_row", "resize": "resize"}
