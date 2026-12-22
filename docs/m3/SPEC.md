@@ -43,7 +43,9 @@ for proven algorithms, but write clean code for 3.0; never pull in a 2.x feature
     ?123 opens symbol pages with ‹ › between pages; the «أبج» key on every non-letter page goes back to letters.
 Also kept: shift/caps for English, delete with repeat, enter action, sound/vibration toggles, premium look (keyboard light grey like
 Gboard in light mode, dark in dark mode; app UI dark navy + gold accents like 2.x).
-NOT in 3.0: themes gallery, toolbar tools, AI, translation panel, voice, OCR, stickers, GIFs, vault/autofill, zakhrafa, glide typing,
+Themes: all 2.x built-in themes (package theme/, setting `theme`), picked in a gallery; a key's own colours win for that key.
+Key height is NOT editable (owner's call decision). Phrases: his own shortcuts only, prefilled «الس» → «السلام عليكم ورحمة الله وبركاته».
+NOT in 3.0: theme editor, toolbar tools, AI, translation panel, voice, OCR, stickers, GIFs, vault/autofill, zakhrafa, glide typing,
 one-handed/floating modes, backup files, requests/developer tabs.
 
 ## Architecture and ownership (one owner per package; do not edit other packages — note needed changes in your report)
