@@ -80,7 +80,7 @@ final class Asr {
     }
 
     static final String PROMPT_CMD = "اتصل بعبد العظيم. ابعت لخالد على الواتس قوله نجي بعد شوية. افتح الواتساب. شغل الكشاف. ارسل.";
-    static final String PROMPT_ANSWER = "ارسل. لا. باهي. ابعت.";
+    static final String PROMPT_ANSWER = "ارسل. لا. باهي. ابعت. نفذ.";
 
     /** الصوت ← كلام. يرجع "" لو ما فيش كلام. */
     static synchronized String hear(Context c, float[] pcm, int n, String prompt) {
@@ -88,16 +88,24 @@ final class Asr {
         int[] cut = Vad.trim(pcm, n);
         if (cut == null) return "";
         if (!ready(c)) return null;
-        int len = cut[1] - cut[0];
-        float[] seg = new float[Math.max(len, RATE)]; // أقل من ثانية: نكمّلوها سكوت
-        System.arraycopy(pcm, cut[0], seg, 0, len);
         long t = SystemClock.uptimeMillis();
-        // أوامر قصيرة: نافذة 10 ثواني بدل 30 (المختبر: أسرع وأدق)، والأطول بالنافذة الكاملة
-        int ac = seg.length <= RATE * 95 / 10 ? 512 : 0;
-        byte[] b = nFull(ctx, seg, seg.length, prompt, threads(), 1, ac);
+        // كلام طويل (مهام كثيرة): نقطعوه عند الوقفات، كل قطعة لوحدها (نافذة المحرك 30 ثانية)
+        java.util.List<int[]> parts = Vad.chunks(pcm, cut[0], cut[1], RATE * 95 / 10, RATE * 25);
+        StringBuilder all = new StringBuilder();
+        for (int[] pt : parts) {
+            int len = pt[1] - pt[0];
+            float[] seg = new float[Math.max(len, RATE)]; // أقل من ثانية: نكمّلوها سكوت
+            System.arraycopy(pcm, pt[0], seg, 0, len);
+            // أوامر قصيرة: نافذة 10 ثواني بدل 30 (المختبر: أسرع وأدق)، والأطول بالنافذة الكاملة
+            int ac = seg.length <= RATE * 95 / 10 ? 512 : 0;
+            byte[] b = nFull(ctx, seg, seg.length, prompt, threads(), 1, ac);
+            String piece = clean(new String(b, StandardCharsets.UTF_8));
+            if (!piece.isEmpty()) all.append(all.length() > 0 ? " " : "").append(piece);
+            android.util.Log.i("AmrAsr", "hear part " + (seg.length / 16) + "ms (ac " + ac + ") → «" + piece + "»");
+        }
         lastMs = SystemClock.uptimeMillis() - t;
-        android.util.Log.i("AmrAsr", "hear " + (seg.length / 16) + "ms audio → " + lastMs + "ms (ac " + ac + ", " + threads() + " threads)");
-        return clean(new String(b, StandardCharsets.UTF_8));
+        android.util.Log.i("AmrAsr", "hear " + ((cut[1] - cut[0]) / 16) + "ms audio in " + parts.size() + " parts → " + lastMs + "ms (" + threads() + " threads)");
+        return all.toString();
     }
 
     /** نشيلوا التنقيط والجمل اللي يخترعها Whisper لما يكون فيه سكوت أو ضجة. */

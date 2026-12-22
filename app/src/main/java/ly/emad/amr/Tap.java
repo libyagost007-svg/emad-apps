@@ -139,7 +139,7 @@ public class Tap extends Activity {
         trail.setLength(0); t0 = SystemClock.uptimeMillis(); logged = false;
         tr("بداية · مكان من الشاشة الرئيسية: " + (in.getSourceBounds() == null ? "لا" : in.getSourceBounds().toShortString())
                 + " · إمكانية الوصول: " + (Acc.me != null ? "شغالة" : "مطفية"));
-        heard.setLength(0); partial = ""; lastSeenText = ""; lastTextAt = SystemClock.uptimeMillis(); finalGot = false; queue.clear(); qi = 0; results.clear(); anyFail = false;
+        heard.setLength(0); partial = ""; lastSeenText = ""; lastTextAt = SystemClock.uptimeMillis(); finalGot = false; queue.clear(); qi = 0; results.clear(); anyFail = false; batch = false; jobs.clear();
         once = false; onceCb = null; job = null; confirmTries = 0; googleOpen = false; googleBroken = false; answerCb = null;
         langIdx = 0; quietErrors = 0; errorCount = 0; maxRms = -10f; lastPartialLogged = ""; bestPartial = "";
         engineIdx = 0; clientErrors = 0; anyPartial = false; awaitingFinal = false;
@@ -933,17 +933,113 @@ public class Tap extends Activity {
         queue.clear();
         for (Cmd c : cmds) if (c.type != Cmd.Type.UNKNOWN) queue.add(c);
         if (queue.isEmpty()) { end(false, "ما فهمتش: «" + said + "»"); return; }
+        batch = queue.size() > 1;
+        if (batch) {
+            // المكالمة تاخذ الشاشة: نخلوها آخر شي (بنفس ترتيبها بين المكالمات)
+            List<Cmd> calls = new ArrayList<>();
+            for (java.util.Iterator<Cmd> it = queue.iterator(); it.hasNext(); ) {
+                Cmd c = it.next();
+                if (c.type == Cmd.Type.CALL || c.type == Cmd.Type.CALL_BACK) { calls.add(c); it.remove(); }
+            }
+            queue.addAll(calls);
+            jobs.clear();
+            tr("مهام كثيرة: " + queue.size());
+        }
         qi = 0;
         next();
     }
 
     private void next() {
+        if (batch) { prepareNext(); return; }
         if (qi >= queue.size()) { end(!anyFail, String.join("\n", results)); return; }
         Cmd c = queue.get(qi);
         String miss = c.missing();
         if (miss != null) { askMissing(c, miss); return; }
         job = Runner.prepare(this, c);
         afterPrepare();
+    }
+
+    // ------------------------------------------------ مهام كثيرة في جملة وحدة
+
+    private boolean batch;
+    private final List<Runner.Job> jobs = new ArrayList<>();
+    private int bi, batchOk;
+
+    /** نجهزوا المهام كلها قبل التنفيذ (ونسألوا على الناقص)، ونوريوك القائمة. */
+    private void prepareNext() {
+        if (qi >= queue.size()) { batchReady(); return; }
+        Cmd c = queue.get(qi);
+        String miss = c.missing();
+        if (miss != null) { askMissing(c, miss); return; }
+        Runner.Job j = Runner.prepare(this, c);
+        tr((qi + 1) + ") " + (j.error != null ? "تعذّر: " + j.error : "جاهز: " + j.summary
+                + (j.person != null ? " · " + j.person.name + " " + j.person.number : "")));
+        if (j.error != null) { results.add("✗ " + j.error); anyFail = true; }
+        else jobs.add(j);
+        qi++;
+        prepareNext();
+    }
+
+    static String batchList(List<Runner.Job> js) {
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < js.size(); i++) b.append(i == 0 ? "" : "\n").append(i + 1).append(". ").append(js.get(i).summary);
+        return b.toString();
+    }
+
+    private void batchReady() {
+        if (jobs.isEmpty()) { end(false, String.join("\n", results)); return; }
+        boolean need = false;
+        for (Runner.Job j : jobs) if (Runner.needsConfirm(this, j)) need = true;
+        String head = "فهمت " + jobs.size() + (jobs.size() <= 10 ? " مهام" : " مهمة");
+        show(head + ":\n" + batchList(jobs));
+        tr(head + (need ? " — نسألوا مرة وحدة" : " — ننفذ على طول"));
+        if (!need) { runBatch(); return; }
+        confirmTries = 0;
+        confirmBatch(head);
+    }
+
+    private void confirmBatch(String head) {
+        String q = (confirmTries > 0 ? "ما فهمتش. " : "") + head + ". ننفذهم ولا لا؟";
+        ask(q, Orb.State.ASK, Phase.CONFIRM, Prefs.confirmWait(this) + 2, s -> {
+            show(head + ":\n" + batchList(jobs));
+            tr("جواب التأكيد: " + (s == null ? "ما فيش" : "«" + s + "» → " + Cmd.answer(s)));
+            Cmd.Answer a = s == null ? Cmd.Answer.UNCLEAR : Cmd.answer(s);
+            if (a == Cmd.Answer.YES) { runBatch(); return; }
+            if (a == Cmd.Answer.NO) { cancel("ما نفذتش ولا مهمة"); return; }
+            if (confirmTries++ < 1) { confirmBatch(head); return; }
+            cancel(s == null ? "ما نفذتش — ما جاوبتش" : "ما نفذتش — ما فهمتش الجواب");
+        });
+    }
+
+    private void runBatch() {
+        phase = Phase.RUN;
+        once = false;
+        onceCb = null;
+        stopMic();
+        orb.setState(Orb.State.RUN);
+        Speaker.chime(this, Speaker.EXECUTE);
+        bi = 0; batchOk = 0;
+        runOne();
+    }
+
+    private void runOne() {
+        if (bi >= jobs.size()) {
+            String head = batchOk == jobs.size() && !anyFail ? "تمت " + jobs.size() + " مهام" : "نفذت " + batchOk + " من " + (queue.size());
+            results.add(0, head);
+            end(!anyFail, String.join("\n", results));
+            return;
+        }
+        job = jobs.get(bi);
+        show((bi + 1) + " من " + jobs.size() + ": " + job.summary);
+        tr("تنفيذ " + (bi + 1) + ": " + job.summary);
+        Runner.run(this, job, s -> { tr(s); show((bi + 1) + " من " + jobs.size() + ": " + s); }, (ok, why) -> {
+            tr((ok ? "نجح: " : "فشل: ") + why);
+            results.add((ok ? "✓ " : "✗ ") + (why != null ? why : job.summary));
+            if (ok) batchOk++; else anyFail = true;
+            bi++;
+            // بعد الواتساب/الإعدادات نعطيو الشاشة لحظة ترجع
+            h.postDelayed(this::runOne, bi < jobs.size() ? 1200 : 0);
+        });
     }
 
     private void askMissing(Cmd c, String miss) {
@@ -1059,7 +1155,7 @@ public class Tap extends Activity {
         show(text);
         if (Acc.me != null) Acc.me.hidePill();
         Notes.done(this, ok, ok ? "تم التنفيذ" : "تعذّر التنفيذ", text == null || text.isEmpty() ? "تم" : text);
-        h.postDelayed(() -> { if (phase == Phase.END) finish(); }, ok ? 1100 : 2200);
+        h.postDelayed(() -> { if (phase == Phase.END) finish(); }, batch ? 4000 : ok ? 1100 : 2200);
     }
 
     private void record(boolean ok, String result) {

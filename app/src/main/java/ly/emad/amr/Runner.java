@@ -64,6 +64,8 @@ final class Runner {
         /** «نبعت لخالد على واتساب: نتأخر» */
         String summary;
         String waPkg;
+        /** أي نسخة واتساب (WaCopy.MAIN/DUAL/BIZ). */
+        String waCopy;
     }
 
     // ------------------------------------------------ التجهيز
@@ -94,12 +96,9 @@ final class Runner {
                 }
                 if (j.person != null) {
                     if (j.channel == Cmd.Channel.ANY) j.channel = Prefs.channel(c).equals("sms") ? Cmd.Channel.SMS : Cmd.Channel.WHATSAPP;
-                    if (j.channel == Cmd.Channel.WHATSAPP) {
-                        j.waPkg = waPackage(c);
-                        if (j.waPkg == null) { j.channel = Cmd.Channel.SMS; }
-                    }
+                    if (j.channel == Cmd.Channel.WHATSAPP) pickWa(c, j);
                     if (j.channel == Cmd.Channel.SMS) j.sub = People.subFor(c, cmd.sim);
-                    String via = j.channel == Cmd.Channel.WHATSAPP ? " على واتساب" : " برسالة نصية";
+                    String via = j.channel == Cmd.Channel.WHATSAPP ? " على " + waLabel(c, j) : " برسالة نصية";
                     j.summary = "نبعت لـ" + j.person.name + via + ": " + (cmd.location ? "موقعك" : j.text);
                 } else {
                     j.summary = "نرد على " + j.msg.title + (j.msg.app().isEmpty() ? "" : " في " + j.msg.app()) + ": " + (cmd.location ? "موقعك" : j.text);
@@ -129,7 +128,8 @@ final class Runner {
                 }
                 if (j.person == null) { j.error = cmd.who == null ? "منو نتصل بيه؟" : "ما لقيتش «" + (Cmd.LAST.equals(cmd.who) ? "آخر واحد" : cmd.who) + "» في جهات الاتصال"; return j; }
                 j.sub = People.subFor(c, cmd.sim);
-                j.summary = "نتصل بـ" + j.person.name + (cmd.channel == Cmd.Channel.WHATSAPP_CALL ? " على واتساب" : "");
+                if (cmd.channel == Cmd.Channel.WHATSAPP_CALL) pickWa(c, j);
+                j.summary = "نتصل بـ" + j.person.name + (cmd.channel == Cmd.Channel.WHATSAPP_CALL ? " على " + waLabel(c, j) : "");
                 return j;
             }
             case CALL_BACK: {
@@ -144,6 +144,19 @@ final class Runner {
                 j.summary = cmd.describe();
                 return j;
         }
+    }
+
+    /** نسخة الواتساب اللي تكلم بيها هذا الشخص عادة (لو ما فيش واتساب: رسالة نصية). */
+    static void pickWa(Context c, Job j) {
+        if (waPackageOverride != null) { j.waPkg = waPackageOverride; j.waCopy = WaCopy.MAIN; return; }
+        j.waCopy = WaCopy.choose(c, j.person.name, j.person.number);
+        if (j.waCopy == null) { j.waPkg = null; if (j.channel == Cmd.Channel.WHATSAPP) j.channel = Cmd.Channel.SMS; return; }
+        j.waPkg = WaCopy.pkg(j.waCopy);
+    }
+
+    static String waLabel(Context c, Job j) {
+        if (j.waCopy == null || waPackageOverride != null) return "واتساب";
+        return WaCopy.available(c).size() > 1 ? WaCopy.label(j.waCopy) : "واتساب";
     }
 
     static String waPackage(Context c) {
@@ -291,12 +304,12 @@ final class Runner {
         }
         if (Acc.me == null) { done.done(false, "المحادثة انفتحت والنص مكتوب — فعّل خدمة «أمر» في إمكانية الوصول باش يضغط إرسال بروحه"); return; }
         Acc.me.showPill("نكتب لـ" + j.person.name + "…");
-        Acc.me.pressSend(pkg, 12_000, (ok, why) -> {
+        Acc.me.pressSend(pkg, j.waCopy, 12_000, (ok, why) -> {
             if (Acc.me != null) Acc.me.hidePill();
             if (ok && Prefs.on(c, Prefs.GO_HOME) && Acc.me != null)
                 H.postDelayed(() -> { if (Acc.me != null) Acc.me.global(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME); }, 700);
-            if (ok) People.used(c, j.person.number);
-            done.done(ok, ok ? "انبعتت رسالة لـ" + j.person.name + " على واتساب" : why);
+            if (ok) { People.used(c, j.person.number); WaCopy.used(c, j.person.name, j.person.number, j.waCopy); }
+            done.done(ok, ok ? "انبعتت رسالة لـ" + j.person.name + " على " + waLabel(c, j) : why);
         });
     }
 
@@ -345,10 +358,14 @@ final class Runner {
             if (id == null) { done.done(false, "ما لقيتش " + j.person.name + " في واتساب"); return; }
             Intent i = new Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse("content://com.android.contacts/data/" + id),
                     "vnd.android.cursor.item/vnd.com.whatsapp.voip.call").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            String pkg = waPackage(c);
+            if (j.waPkg == null) pickWa(c, j);
+            String pkg = j.waPkg != null ? j.waPkg : waPackage(c);
             if (pkg != null) i.setPackage(pkg);
             a.startActivity(i);
-            done.done(true, "نتصل بـ" + j.person.name + " على واتساب");
+            // واتساب مزدوج: سامسونج تسأل «أي واتساب؟» — نختاروا النسخة اللي تكلمه بيها
+            if (Acc.me != null && !WaCopy.BIZ.equals(j.waCopy)) Acc.me.pickChooserSoon(j.waCopy, 5000);
+            WaCopy.used(c, j.person.name, j.person.number, j.waCopy);
+            done.done(true, "نتصل بـ" + j.person.name + " على " + waLabel(c, j));
             return;
         }
         if (!People.can(c, Manifest.permission.CALL_PHONE)) { done.done(false, "ناقص إذن الاتصال"); return; }
@@ -569,6 +586,7 @@ final class Runner {
             o.put("raw", j.cmd.raw);
             if (j.person != null) { o.put("name", j.person.name); o.put("number", j.person.number); }
             if (j.waPkg != null) o.put("wa", j.waPkg);
+            if (j.waCopy != null) o.put("waCopy", j.waCopy);
         } catch (Exception ignored) { }
         return o;
     }
@@ -586,6 +604,7 @@ final class Runner {
         j.sub = o.optInt("sub", -1);
         j.summary = o.optString("summary");
         j.waPkg = o.optString("wa", null);
+        j.waCopy = o.optString("waCopy", null);
         if (o.has("number")) j.person = new People.Person(o.optString("name"), o.optString("number"), 0);
         return j;
     }

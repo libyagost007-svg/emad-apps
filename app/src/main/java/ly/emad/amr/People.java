@@ -45,6 +45,9 @@ final class People {
             String n = Cmd.norm(x.name);
             m.computeIfAbsent(n, k -> new ArrayList<>()).add(x);
             m.computeIfAbsent("#" + n.replace(" ", ""), k -> new ArrayList<>()).add(x);
+            // «الحاج سالم» تلقاها بـ«سالم» بس لو ما فيش سالم ثاني بنفس الاسم (المفتاح & للأسماء بدون لقب)
+            String b = Heal.bareTitle(n);
+            if (!b.equals(n) && !b.isEmpty()) m.computeIfAbsent("&" + b, k -> new ArrayList<>()).add(x);
         }
         norms = m; normsFor = p;
         return m;
@@ -83,6 +86,18 @@ final class People {
         for (java.util.Map.Entry<String, ?> e : Prefs.of(c).getAll().entrySet()) {
             if (e.getKey().startsWith("use_") && e.getValue() instanceof Integer)
                 u.merge(e.getKey().substring(4), ((Integer) e.getValue()) * 4.0, Double::sum);
+        }
+        // رسايل واتساب (من الإشعارات، بالاسم المحفوظ): اللي تراسله أكثر
+        java.util.Map<String, Double> byName = new java.util.HashMap<>();
+        for (java.util.Map.Entry<String, ?> e : c.getSharedPreferences("wacopy", Context.MODE_PRIVATE).getAll().entrySet()) {
+            String k = e.getKey();
+            if (!k.startsWith("t:") || !(e.getValue() instanceof Float)) continue;
+            int bar = k.lastIndexOf('|');
+            if (bar > 2) byName.merge(k.substring(2, bar), ((Float) e.getValue()).doubleValue(), Double::sum);
+        }
+        if (!byName.isEmpty()) for (Person p : all(c)) {
+            Double v = byName.get(Cmd.norm(p.name));
+            if (v != null) u.merge(key(p.number), v * 1.5, Double::sum);
         }
         usage = u; usageAt = System.currentTimeMillis();
         return u;
@@ -197,7 +212,8 @@ final class People {
         String n = Cmd.norm(target);
         java.util.Map<String, List<Person>> bn = byNorm(c);
         List<Person> hit = null;
-        for (String k : new String[]{n, NameIndex.noAl(n), "#" + n.replace(" ", "")}) {
+        String bare = Heal.bareTitle(n);
+        for (String k : new String[]{n, NameIndex.noAl(n), "#" + n.replace(" ", ""), bare, "&" + bare, "&" + n}) {
             hit = bn.get(k);
             if (hit != null) break;
         }

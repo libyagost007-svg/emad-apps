@@ -41,4 +41,37 @@ final class Vad {
         int s = Math.max(0, (first - pad) * FRAME), e = Math.min(n, (last + 1 + pad) * FRAME);
         return new int[]{s, e};
     }
+
+    /**
+     * كلام طويل (مهام كثيرة): نقسموه عند الوقفات لقطع أقصر.
+     * كل قطعة ≤ maxLen، ونحاولوا تكون ≤ fastLen (أسرع في المحرك). يرجّع [بداية، نهاية] لكل قطعة.
+     */
+    static java.util.List<int[]> chunks(float[] a, int from, int to, int fastLen, int maxLen) {
+        java.util.List<int[]> out = new java.util.ArrayList<>();
+        if (to - from <= fastLen) { out.add(new int[]{from, to}); return out; }
+        int frames = (to - from) / FRAME;
+        float th = threshold(floor(java.util.Arrays.copyOfRange(a, from, to), to - from));
+        boolean[] quiet = new boolean[frames];
+        for (int i = 0; i < frames; i++) quiet[i] = rms(a, from + i * FRAME, FRAME) <= th;
+        // وسط كل وقفة طولها ≥ 300ms نقطة قطع ممكنة
+        java.util.List<Integer> cuts = new java.util.ArrayList<>();
+        for (int i = 0; i < frames; ) {
+            if (!quiet[i]) { i++; continue; }
+            int j = i; while (j < frames && quiet[j]) j++;
+            if (j - i >= 10 && i > 0 && j < frames) cuts.add(from + ((i + j) / 2) * FRAME);
+            i = j;
+        }
+        int start = from;
+        while (to - start > fastLen) {
+            int best = -1;
+            // أبعد نقطة قطع داخل fastLen، وإلا داخل maxLen
+            for (int c : cuts) if (c > start + FRAME * 10 && c - start <= fastLen) best = c;
+            if (best < 0) for (int c : cuts) if (c > start + FRAME * 10 && c - start <= maxLen) best = c;
+            if (best < 0) { if (to - start <= maxLen) break; best = start + maxLen; }
+            out.add(new int[]{start, best});
+            start = best;
+        }
+        out.add(new int[]{start, to});
+        return out;
+    }
 }

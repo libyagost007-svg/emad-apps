@@ -70,6 +70,20 @@ final class NameIndex {
             String q = String.join(" ", qw);
             if (fullNorm.contains(q) || prefixNorm.contains(q)) return k;
             String qn = q.replace(" ", "");
+            // الكلمات الأولى (بدون الأخيرة) اسم كامل بالضبط: الكلمة الزايدة لازم تطابق بالضبط، مش تقريباً
+            // («حمودة كلمني» = حمودة + رسالة، مش «حمودة الكيلاني»)
+            if (k > 1 && exactBase(norm, from, k)) {
+                StringBuilder na0 = new StringBuilder();
+                for (String x : qw) na0.append(na0.length() > 0 ? " " : "").append(noAl(x));
+                if (fullNorm.contains(q) || prefixNorm.contains(q) || fullNoAl.contains(na0.toString()) || noSpace.contains(qn)) return k;
+                // نفس الحروف بالضبط (الشريف = Alsharif) مقبول، التقريب لا
+                StringBuilder sk0 = new StringBuilder();
+                for (String x : qw) sk0.append(sk0.length() > 0 ? " " : "").append(Match.skeleton(x));
+                String qs0 = Match.skeleton(q);
+                boolean longLast = Match.skeleton(qw.get(k - 1)).length() >= 3;
+                if (longLast && ((!qs0.isEmpty() && fullSkel.contains(qs0)) || (prefixSkel.contains(sk0.toString()) && !sk0.toString().contains("  ")))) return k;
+                continue;
+            }
             if (k > 1 && noSpace.contains(qn)) return k;
             if (k > 1 && qn.length() >= 6 && noSpaceSkel.contains(Match.skeleton(qn)) && Match.skeleton(qn).length() >= 4) return k;
             StringBuilder na = new StringBuilder(), sk = new StringBuilder();
@@ -89,6 +103,32 @@ final class NameIndex {
             if (s.length() >= 3 && anyWordSkel.contains(s)) return 1;
         }
         return 0;
+    }
+
+    /** أول j كلمات (j أقل من k) اسم كامل بالضبط (بحرف الجر ولا بدونه)؟ */
+    private boolean exactBase(List<String> norm, int from, int k) {
+        for (int j = 1; j < k; j++) {
+            List<String> sub = norm.subList(from, from + j);
+            if (exactFull(sub) || exactFullStripped(sub)) return true;
+        }
+        return false;
+    }
+
+    /** «لماما» / «بخالد»: بعد شيل حرف الجر اسم كامل بالضبط. */
+    private boolean exactFullStripped(List<String> qw) {
+        String f = qw.get(0);
+        if (f.length() < 4 || !(f.startsWith("ل") || f.startsWith("ب"))) return false;
+        List<String> t = new ArrayList<>(qw);
+        t.set(0, f.startsWith("لل") ? "ال" + f.substring(2) : f.substring(1));
+        return exactFull(t);
+    }
+
+    private boolean exactFull(List<String> qw) {
+        String q = String.join(" ", qw);
+        if (fullNorm.contains(q)) return true;
+        StringBuilder na = new StringBuilder();
+        for (String x : qw) na.append(na.length() > 0 ? " " : "").append(noAl(x));
+        return fullNoAl.contains(na.toString()) || (qw.size() > 1 && noSpace.contains(q.replace(" ", "")));
     }
 
     /** «وليد سالمن» ≈ «وليد سالم»، «خالد شريف» ≈ «خالد الشريف»: نفس Match.score (76/84) بالفهرس. */

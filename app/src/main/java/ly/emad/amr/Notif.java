@@ -85,6 +85,8 @@ public class Notif extends NotificationListenerService {
         m.key = sbn.getKey();
         m.when = sbn.getPostTime();
         m.reply = reply;
+        // أي نسخة واتساب جات منها (الأساسي ولا النسخة الثانية في مستخدم ثاني)
+        try { WaCopy.sawNotif(this, m.pkg, !sbn.getUser().equals(android.os.Process.myUserHandle()), m.title); } catch (RuntimeException ignored) { }
         synchronized (recent) {
             for (int i = recent.size() - 1; i >= 0; i--) {
                 Msg o = recent.get(i);

@@ -48,4 +48,25 @@ public class AsrTest {
         float[] a = tone(3000, 0.2f);
         assertArrayEquals(new int[]{0, a.length}, Vad.trim(a, a.length));
     }
+
+    @Test public void longSpeechSplitsAtPauses() {
+        // 6 مهام كل وحدة 4 ثواني ووقفة نص ثانية بينهم = 26.5 ثانية
+        java.util.List<float[]> ps = new java.util.ArrayList<>();
+        ps.add(new float[8000]);
+        for (int i = 0; i < 6; i++) { ps.add(tone(4000, 0.2f)); ps.add(new float[8000]); }
+        float[] a = cat(ps.toArray(new float[0][]));
+        java.util.List<int[]> c = Vad.chunks(a, 0, a.length, 16000 * 95 / 10, 16000 * 25);
+        assertTrue("قطع: " + c.size(), c.size() >= 3);
+        int prev = 0;
+        for (int[] x : c) {
+            assertEquals(prev, x[0]);
+            assertTrue("قطعة طويلة: " + (x[1] - x[0]), x[1] - x[0] <= 16000 * 95 / 10);
+            // القطع في الوقفة، مش في نص الكلام
+            if (x[1] < a.length) assertTrue("قطع وسط كلام", Math.abs(a[x[1]]) < 1e-6);
+            prev = x[1];
+        }
+        assertEquals(a.length, prev);
+        // قصير: قطعة وحدة
+        assertEquals(1, Vad.chunks(a, 0, 16000 * 5, 16000 * 95 / 10, 16000 * 25).size());
+    }
 }

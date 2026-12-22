@@ -6,8 +6,8 @@ android {
         applicationId "ly.emad.amr"
         minSdk 31
         targetSdk 34
-        versionCode 31
-        versionName "3.0.1"
+        versionCode 32
+        versionName "3.1"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         // المحرك الداخلي: arm64 للتلفون، x86_64 للمحاكي (الاختبارات)
         ndk { abiFilters "arm64-v8a", "x86_64" }

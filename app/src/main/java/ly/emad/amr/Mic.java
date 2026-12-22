@@ -41,6 +41,8 @@ final class Mic {
 
     @SuppressLint("MissingPermission")
     private int silenceMs = 900;
+    /** بعد 4 ثواني كلام نستنوا وقفة 2.2 ثانية بدل 1.3 (تتنفس بين المهام). */
+    static final int LONG_MS = 4000, LONG_SILENCE_MS = 2200;
     /** أقل مدة كلام قبل ما نعتبروا السكوت نهاية (باش «اممم» ما تنهيش الأمر). */
     private int minSpeechMs = 350;
     private long speechMs;
@@ -117,7 +119,9 @@ final class Mic {
         else if (spoke && silentSince == 0) silentSince = now;
         Events e = ev;
         if (e != null) e.level(Math.min(1f, v * 12f), voice);
-        if (endOnSilence && spoke && speechMs >= minSpeechMs && silentSince > 0 && now - silentSince > silenceMs && e != null) {
+        // كلام طويل (مهام كثيرة): الوقفة بين مهمة ومهمة أطول، ما نقطعوكش
+        int need = speechMs > LONG_MS ? Math.max(silenceMs, LONG_SILENCE_MS) : silenceMs;
+        if (endOnSilence && spoke && speechMs >= minSpeechMs && silentSince > 0 && now - silentSince > need && e != null) {
             android.util.Log.i("AmrMic", "end of speech after " + speechMs + "ms speech");
             endOnSilence = false;
             e.endOfSpeech();

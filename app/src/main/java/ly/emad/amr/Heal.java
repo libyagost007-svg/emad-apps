@@ -17,7 +17,7 @@ final class Heal {
     private Heal() {}
 
     static final Set<String> APPS = new HashSet<>(Arrays.asList("واتساب", "الواتساب", "الواتس", "واتس", "تيليجرام", "ماسنجر", "يوتيوب", "اليوتيوب",
-            "فيسبوك", "الفيسبوك", "انستقرام", "الانستقرام", "تيك", "توك", "سناب", "الكاميرا", "الاعدادات", "الرسايل", "الرسائل", "المعرض", "الخرائط"));
+            "فيسبوك", "الفيسبوك", "انستقرام", "الانستقرام", "انستا", "الانستا", "انستغرام", "تيك", "توك", "سناب", "الكاميرا", "الاعدادات", "الرسايل", "الرسائل", "المعرض", "الخرائط"));
     static final Set<String> HEAD = new HashSet<>(Arrays.asList("مسج", "رساله", "رسالة", "علي", "ع", "منبه", "الكشاف", "البلوتوث", "الواي", "فاي",
             "الوايفاي", "النت", "البيانات", "صامت", "الصامت", "هزاز", "منبه", "ذكرني", "فكرني", "صحيني", "اقرالي", "قرالي", "الساعه", "البطاريه",
             "الصوت", "علي", "وطي", "نزل", "طلع", "عل", "صوره", "سكرين", "الشاشه"));
@@ -81,14 +81,19 @@ final class Heal {
 
     static String fix(String spoken, Cmd.Names names) {
         if (spoken == null) return null;
+        spoken = Cmd.phrases(spoken);
         List<String> w = new ArrayList<>(Cmd.words(spoken.replaceAll("[،,.؟?!؛\"«»…]", " ")));
         if (w.isEmpty()) return spoken;
         // «اممم»، «يعني»، «اه» في البداية (تردد)
         while (!w.isEmpty() && Cmd.norm(w.get(0)).matches("(ا+م+|ام+|اه+|يعني|اوه+|ايه+ه|طيب|خلي)")) w.remove(0);
         if (w.isEmpty()) return spoken;
+        int body = Integer.MAX_VALUE; // من وين يبدا نص الرسالة (ما نصلحوش كلام الرسالة)
         for (int i = 0; i < w.size(); i++) {
             String n = Cmd.norm(w.get(i));
             boolean head = i == 0 || (n.startsWith("و") && n.length() >= 4 && i > 0) || (i > 0 && Cmd.norm(w.get(i - 1)).equals("و"));
+            if (i >= body && !(head && VERBS.contains(n.startsWith("و") ? n.substring(1) : n))) continue;
+            if (i >= body) body = Integer.MAX_VALUE;
+            if (names != null && head) body = bodyStart(w, i, names);
             // 1) أول كلمة أو أول أمر بعد «و»: فعل
             if (head && !VERBS.contains(n) && !(n.startsWith("و") && VERBS.contains(n.substring(1)))) {
                 String core = n.startsWith("و") && i > 0 ? n.substring(1) : n;
@@ -142,6 +147,21 @@ final class Heal {
         return out;
     }
 
+    /** بعد «ابعت لخالد» / «قول لماما»: الرسالة تبدا بعد الاسم. */
+    private static int bodyStart(List<String> w, int h, Cmd.Names names) {
+        String v = Cmd.norm(w.get(h));
+        if (v.startsWith("و")) v = v.substring(1);
+        boolean send = v.startsWith("ابعت") || v.startsWith("ابعث") || v.startsWith("ارسل") || v.startsWith("راسل") || v.startsWith("قول") || v.equals("قل") || v.startsWith("خبر") || v.startsWith("بلغ");
+        if (!send) return Integer.MAX_VALUE;
+        List<String> nw = new ArrayList<>();
+        for (String x : w) nw.add(Cmd.norm(x));
+        for (int j = h + 1; j <= Math.min(h + 4, nw.size() - 1); j++) {
+            int k = Cmd.nameAtPrefixed(nw, j, names);
+            if (k > 0) return j + k;
+        }
+        return Integer.MAX_VALUE;
+    }
+
     /** نقسموا الكلمة الملصوقة لكلمتين معروفتين (فعل/تطبيق/قناة + اسم أو كلمة أوامر). */
     private static String[] resplit(String joined, Cmd.Names names) {
         for (int k = 2; k <= joined.length() - 2; k++) {
@@ -192,5 +212,15 @@ final class Heal {
                 || sk.equals("bt") || sk.equals("btt") || sk.equals("btth") || n.matches(".*(ابعت|ابعث|بعت|ارسل).*"))
             return Cmd.Answer.YES;
         return Cmd.Answer.UNCLEAR;
+    }
+
+    static final Set<String> TITLES = new HashSet<>(Arrays.asList("الحاج", "الحاجه", "حاج", "حاجه", "الدكتور", "دكتور", "الدكتوره", "دكتوره", "د",
+            "الاستاذ", "استاذ", "الاستاذه", "استاذه", "المهندس", "مهندس", "م", "الشيخ", "شيخ", "عمي", "خالي", "عمتي", "خالتي", "السيد", "سيد", "ابو", "ام"));
+
+    /** «الحاج سالم بوزيد» → «سالم بوزيد» (الألقاب اللي في أول الاسم). «ابو» و«ام» يبقوا لو ما بعدهمش اسم. */
+    static String bareTitle(String norm) {
+        List<String> w = new ArrayList<>(Arrays.asList(norm.trim().split(" ")));
+        while (w.size() > 1 && TITLES.contains(w.get(0)) && !w.get(0).equals("ابو") && !w.get(0).equals("ام")) w.remove(0);
+        return String.join(" ", w);
     }
 }

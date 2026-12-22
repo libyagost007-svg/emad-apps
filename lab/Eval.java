@@ -54,6 +54,23 @@ public class Eval {
         }
         List<Cmd> l = Cmd.parse(text, who.index::words, NOW);
         if (l.isEmpty()) return "ما فهمش";
+        if (type.equals("MULTI")) {
+            String[] want = e[4].split(";");
+            StringBuilder got = new StringBuilder();
+            for (Cmd c : l) got.append(c.type).append(c.who != null ? ":" + c.who : "").append(" ");
+            if (l.size() != want.length) return want.length + " مهام بدل " + l.size() + " [" + got.toString().trim() + "]";
+            for (int i = 0; i < want.length; i++) {
+                String[] w = want[i].split(":", 2);
+                Cmd c = l.get(i);
+                if (!c.type.name().equals(w[0])) return "المهمة " + (i + 1) + " نوعها " + c.type + " [" + got.toString().trim() + "]";
+                if (w.length > 1 && (w[0].equals("CALL") || w[0].equals("SEND"))) {
+                    Who.Hit h = who.find(c.who);
+                    if (c.whoFull != null) { Who.Hit full = who.find(c.whoFull); if (full != null && (h == null || full.score >= h.score)) h = full; }
+                    if (h == null || !Cmd.norm(h.name).equals(Cmd.norm(w[1]))) return "المهمة " + (i + 1) + " لـ" + h + " بدل " + w[1];
+                }
+            }
+            return "";
+        }
         Cmd c = l.get(0);
         if (!c.type.name().equals(type)) return "النوع " + c.type;
         if (!e[3].equals("-") && !c.channel.name().equals(e[3])) return "القناة " + c.channel;

@@ -110,11 +110,13 @@ final class Cmd {
     static List<Cmd> parse(String spoken, Names names, long nowMs) {
         List<Cmd> out = new ArrayList<>();
         if (spoken == null) return out;
+        // «دير اتصال بخالد» = «اتصل بخالد»
+        spoken = phrases(spoken);
         // أوامر مركّبة: «… وبعدين …»
-        String[] parts = spoken.split("\\s+(?:و\\s*بعدين|وبعدها|و\\s*بعدها|وبعد\\s+كذا|وبعد\\s+هكي|ثم|و\\s*من\\s+بعد)\\s+");
+        String[] parts = spoken.split("\\s+(?:و\\s*بعدين|وبعدها|و\\s*بعدها|وبعد\\s+كذا|وبعد\\s+هكي|ثم|و\\s*من\\s+بعد|وكمان|و\\s*زيد|وكذلك|وبرضو)\\s+");
         for (String p : parts) {
             if (p.trim().isEmpty()) continue;
-            for (String q : splitOnAndVerb(p.trim(), names, nowMs)) out.addAll(parseSimpleAll(q, names, nowMs));
+            for (String q : splitOnAndVerb(p.trim(), names, nowMs)) out.addAll(parseSimpleAll(restart(q, names, nowMs), names, nowMs));
         }
         // «افتح واتساب وابعت لـ…»: الفتح جزء من الإرسال
         for (int i = 0; i + 1 < out.size(); i++) {
@@ -128,11 +130,72 @@ final class Cmd {
         return out;
     }
 
+    /** عبارات بمعنى فعل واحد: «دير اتصال بخالد» = «اتصل بخالد». */
+    static String phrases(String s) {
+        if (s == null) return null;
+        return s.replaceAll("(^|\\s)(و?)(دير|ديرلي|اعمل|اعمللي|سوي|سويلي|اعملي)\\s+(اتصال|مكالمة|مكالمه)\\s+", "$1$2اتصل ");
+    }
+
+    /** نشيلوا المجاملات من آخر الكلام: «… لو سمحت»، «… الله يرضى عليك»، «… توا». */
+    static String tail(String s) {
+        String t = s.trim(), prev;
+        do {
+            prev = t;
+            t = t.replaceAll("\\s+(الله يرضى عليك|الله يرضي عليك|الله يخليك|لو سمحت|من فضلك|يا خوي|يا خويا|توا|الحين|بسرعة|بسرعه|يعطيك العافية|يعطيك العافيه)$", "").trim();
+        } while (!t.equals(prev) && !t.isEmpty());
+        return t.isEmpty() ? s : t;
+    }
+
+    static final java.util.regex.Pattern RESTART = java.util.regex.Pattern.compile("^(.+?)\\s+(?:لا\\s+لا\\s+لا|لا\\s+لا\\s+قصدي|لا\\s+لا|لا\\s+قصدي|لا\\s+نقصد|لا\\s+استني)\\s+(.+)$");
+
+    /**
+     * تصليح وسط الكلام: «اتصل بأحمد لا لا قصدي بسارة» = «اتصل بسارة»، «ابعت لخالد … لا لا اتصل بيه» = الأمر الجديد.
+     * «قوله لا لا ما نجيش» تبقى رسالة (اللي بعد «لا لا» مش اسم ولا أمر).
+     */
+    static String restart(String p, Names names, long nowMs) {
+        java.util.regex.Matcher m = RESTART.matcher(p);
+        if (!m.find()) return p;
+        String left = m.group(1).trim(), right = tail(m.group(2).trim());
+        Cmd rc = parseOne(right, names, nowMs);
+        if (rc.type != Type.UNKNOWN && rc.type != Type.TIME && rc.type != Type.DATE) {
+            if (LAST.equals(rc.who)) {
+                // «ابعتله» بعد التصليح: هو نفسه اللي قبل
+                Cmd lc = parseOne(left, names, nowMs);
+                if (lc.who != null && !LAST.equals(lc.who) && (rc.type == Type.SEND || rc.type == Type.CALL)) {
+                    List<String> rw = words(right);
+                    String v = norm(rw.get(0));
+                    String base = rc.type == Type.CALL ? "اتصل ب" : "ابعت ل";
+                    if (!(v.endsWith("له") || v.endsWith("لها") || v.endsWith("ه") || v.endsWith("ها"))) return right;
+                    rw.set(0, base + lc.who.replace(" ", " "));
+                    String r2 = String.join(" ", rw);
+                    if (rc.type == Type.SEND && !norm(r2).contains(" قوله") && !norm(r2).contains(" قولها")) return r2;
+                    return r2;
+                }
+            }
+            return right;
+        }
+        // اللي بعد «لا لا» اسم: نفس الأمر لشخص ثاني
+        List<String> rw = words(right);
+        List<String> rn = new ArrayList<>();
+        for (String w : rw) rn.add(norm(w));
+        int i = 0;
+        while (i < rn.size() && (rn.get(i).equals("علي") || rn.get(i).equals("ع") || rn.get(i).equals("ل") || rn.get(i).equals("ب"))) i++;
+        int k = nameAtPrefixed(rn, i, names);
+        if (k <= 0 || i + k < rn.size() || rn.get(i).length() < 3) return p; // مش اسم بس: كلام رسالة
+        String nm = takeName(rw, rn, i, k);
+        Cmd lc = parseOne(left, names, nowMs);
+        if (lc.who == null || LAST.equals(lc.who) || !(lc.type == Type.CALL || lc.type == Type.SEND)) return p;
+        String oldWho = lc.whoFull != null && left.contains(lc.whoFull) ? lc.whoFull : lc.who;
+        int at = left.lastIndexOf(oldWho);
+        if (at < 0) return p;
+        return left.substring(0, at) + nm + left.substring(at + oldWho.length());
+    }
+
     /** أفعال الأوامر اللي ممكن تجي بعد «و»: «افتح واتساب وابعت…»، «طفي الواي فاي وشغل البلوتوث». */
     private static boolean commandVerb(String w) {
         return SEND_V.contains(w) || SAY_V.contains(w) || CALL_V.contains(w) || REPLY_V.contains(w) || OPEN_V.contains(w)
                 || ON_V.contains(w) || OFF_V.contains(w) || w.startsWith("ابعت") || w.startsWith("ابعث") || w.startsWith("ارسل")
-                || w.matches("(ذكرني|فكرني|صحيني|اتصل|دق|رن|كلم|قرالي|اقرالي|عيط)");
+                || w.matches("(ذكرني|فكرني|صحيني|نوضني|فيقني|قومني|اتصل|دق|رن|كلم|قرالي|اقرالي|عيط|حطلي|ديرلي|اضبط|ظبط|منبه)");
     }
 
     /** يقسم «… و<فعل> …» لأمرين، بس لو اللي قبل «و» أمر كامل مش رسالة (الرسالة ممكن فيها «و»). */
@@ -148,7 +211,12 @@ final class Cmd {
             if (!withWa && !bare) continue;
             String left = join(ow, start, j);
             Cmd lc = parseOne(left, names, nowMs);
-            if (lc.type == Type.SEND || lc.type == Type.REPLY || lc.type == Type.REMIND || lc.type == Type.UNKNOWN) continue;
+            if (lc.type == Type.UNKNOWN) continue;
+            if (lc.type == Type.SEND || lc.type == Type.REPLY || lc.type == Type.REMIND) {
+                // الرسالة ممكن فيها «و»: نقطعوها بس لو اللي بعد «و» أمر كامل لجهة اتصال/تطبيق معروف
+                // «ابعت لخالد قوله نجي بعد شوية واتصل بأحمد» = مهمتين؛ «قوله نجي ونتصل بيك» = رسالة وحدة
+                if (!withWa || j - start < 3 || !strongNext(ow, j, names, nowMs)) continue;
+            }
             if (bare && !(lc.type == Type.OPEN || lc.type == Type.TOGGLE)) continue;
             out.add(left);
             if (withWa) ow.set(j, ow.get(j).substring(ow.get(j).indexOf('و') + 1));
@@ -156,6 +224,42 @@ final class Cmd {
         }
         out.add(join(ow, start, ow.size()));
         return out;
+    }
+
+    /** اللي بعد «و» في نص رسالة: هل هو مهمة جديدة أكيدة (مش جزء من الكلام)؟ */
+    private static boolean strongNext(List<String> ow, int j, Names names, long nowMs) {
+        String verb = norm(ow.get(j)).substring(1);
+        if (SAY_V.contains(verb)) {
+            // «… وقول لخالد نستناك»: مهمة جديدة لو بعدها «ل»+اسم معروف؛ «… وقوله» تبقى من الرسالة
+            if (!(verb.equals("قول") || verb.equals("قل") || verb.equals("خبر") || verb.equals("بلغ")) || j + 1 >= ow.size()) return false;
+            List<String> nx = new ArrayList<>();
+            for (String w : ow.subList(j + 1, ow.size())) nx.add(norm(w));
+            int i0 = 0;
+            while (i0 < nx.size() && (nx.get(i0).equals("ل") || nx.get(i0).equals("لـ"))) i0++;
+            if (i0 >= nx.size() || !(nx.get(i0).startsWith("ل") || i0 > 0)) return false;
+            return nameAtPrefixed(nx, i0, names) > 0;
+        }
+        List<String> rest = new ArrayList<>(ow.subList(j, ow.size()));
+        rest.set(0, rest.get(0).substring(rest.get(0).indexOf('و') + 1));
+        // نقطعوا قبل المهمة اللي بعدها (لو فيه) باش ما نحكموش على كلام طويل
+        Cmd rc = parseOne(String.join(" ", rest), names, nowMs);
+        switch (rc.type) {
+            case CALL: case SEND: {
+                if (rc.who == null) return false;
+                if (LAST.equals(rc.who)) return false;
+                List<String> w = words(norm(rc.who));
+                if (w.isEmpty()) return false;
+                if (names.match(w, 0) > 0) return true;
+                // «بأحمد» / «لأحمد» ملصوقة
+                String f = w.get(0);
+                if (f.length() > 2 && (f.startsWith("ب") || f.startsWith("ل"))) { w.set(0, f.substring(1)); return names.match(w, 0) > 0; }
+                return false;
+            }
+            case OPEN: return rc.app != null && Heal.APPS.contains(norm(rc.app).split(" ")[0]);
+            case TOGGLE: case ALARM: case VOLUME: case SCREENSHOT: case LOCK: return verb.length() >= 2;
+            case REMIND: return verb.matches("(ذكرني|فكرني)");
+            default: return false;
+        }
     }
 
     /** يفهم «طفي الواي فاي والبلوتوث» كأمرين. */
@@ -375,6 +479,11 @@ final class Cmd {
                     || w0.endsWith("له") || w0.endsWith("لها") || w0.endsWith("لهم") || w0.equals("خبره") || w0.equals("خبرها")
                     || w0.equals("بلغه") || w0.equals("بلغها") || w0.equals("راسله") || w0.equals("راسلها")) {
                 c.who = LAST;
+                // «ابعتله لمحمد بكار …»: الاسم مذكور بعد الفعل → هو المقصود مش «الأخير»
+                if (!SAY_V.contains(w0) && i < nw.size() && nw.get(i).startsWith("ل") && nw.get(i).length() > 2) {
+                    int k0 = nameAtPrefixed(nw, i, names);
+                    if (k0 > 0) c.who = null;
+                }
             }
             i = skipChannel(nw, i, c);
             if (c.who == null) {
@@ -426,7 +535,7 @@ final class Cmd {
         if (n.matches("^(بدل|بدّل|غير|عدل|خليها|خليه|اكتب بدالها|لا خليها|لا بدل)( .*)?") && words(n).size() > 1) return Answer.EDIT;
         if (n.matches("^(زيد|زيد عليها|زيدلها|ضيف|ضيفلها)( .*)?") && words(n).size() > 1) return Answer.APPEND;
         if (n.matches("^(لا|لاء|خلاص|بلاش|الغي|الغيه|الغيها|استني|لا لا|مش هكي|لا تبعت|ما تبعتش|ما تبعثش|ما ترسلش|امسحها|كنسل|وقف|لا خلاص|بطل)( .*)?$")) return Answer.NO;
-        if (n.matches("^(ارسل|ارسلها|ارسله|ابعت|ابعتها|ابعث|ابعثها|باهي|تم|هيا|ايه|اي|اكيد|نعم|اوكي|اوك|ماشي|يلا|يالله|دير|سيبها|ايوه|ايوا|اه|سند|صح|تمام|خلاص ابعت|بعت|ابعتلي|اتصل|اتصل بيه|دق|دق عليه|كلمه|هو|هو هو|ايوه هو)( .*)?$")) return Answer.YES;
+        if (n.matches("^(ارسل|ارسلها|ارسله|ابعت|ابعتها|ابعث|ابعثها|باهي|تم|هيا|ايه|اي|اكيد|نعم|اوكي|اوك|ماشي|يلا|يالله|دير|سيبها|ايوه|ايوا|اه|سند|صح|تمام|خلاص ابعت|بعت|ابعتلي|اتصل|اتصل بيه|دق|دق عليه|كلمه|هو|هو هو|ايوه هو|نفذ|نفذهم|نفذها|نفذ كلهم|نفذهم كلهم|كلهم|دير كلهم)( .*)?$")) return Answer.YES;
         return Answer.UNCLEAR;
     }
 
@@ -519,6 +628,8 @@ final class Cmd {
                 tmp.set(i, rest);
                 int ka = names == NO_NAMES ? 0 : names.match(tmp, i), kb = names == NO_NAMES ? 0 : names.match(nw, i);
                 // «لعبد العظيم»: بدون الحرف = اسم من كلمتين، وبالحرف «لعبد» تشبه كلمة وحدة بالتقريب (العبيدي) → الأطول يغلب
+                // «ع» الملتصقة نادرة وأسماء كثيرة تبدا بـ«ع» (عبودي، علي، عمر): ما نشيلوهاش لو الكلمة نفسها اسم
+                if (p.equals("ع") && kb > 0) continue;
                 if (ka > 0 && (kb == 0 || ka > kb) || exactName(names, tmp, i, nw)) {
                     lastPrefix = p;
                     return names.match(tmp, i);

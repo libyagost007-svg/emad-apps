@@ -155,14 +155,14 @@ public class Acc extends AccessibilityService {
 
     // ------------------------------------------------ واتساب: زر الإرسال
 
-    /** بعد ما تنفتح المحادثة والنص مكتوب، يضغط إرسال ويتأكد إن الرسالة طلعت. */
-    void pressSend(String pkg, long timeoutMs, Done cb) {
+    /** بعد ما تنفتح المحادثة والنص مكتوب، يضغط إرسال ويتأكد إن الرسالة طلعت. copy: أي نسخة واتساب نختاروا لو سامسونج سألت. */
+    void pressSend(String pkg, String copy, long timeoutMs, Done cb) {
         long end = SystemClock.uptimeMillis() + timeoutMs;
         Runnable[] step = new Runnable[1];
         boolean[] chooserDone = {false};
         step[0] = () -> {
-            // واتساب مزدوج (Dual Messenger): سامسونج تسأل «أي واتساب؟» — ناخذو الأول (الأساسي)
-            if (!chooserDone[0] && pickWhatsAppChooser()) { chooserDone[0] = true; h.postDelayed(step[0], 600); return; }
+            // واتساب مزدوج (Dual Messenger): سامسونج تسأل «أي واتساب؟» — نختاروا النسخة اللي تكلمه بيها
+            if (!chooserDone[0] && pickWhatsAppChooser(copy)) { chooserDone[0] = true; h.postDelayed(step[0], 600); return; }
             AccessibilityNodeInfo send = findSend(pkg);
             if (send != null && entryHasText(pkg)) {
                 boolean ok = click(send);
@@ -179,7 +179,9 @@ public class Acc extends AccessibilityService {
                 return;
             }
             if (SystemClock.uptimeMillis() > end) {
-                cb.done(false, send == null ? "ما لقيتش زر الإرسال في " + pkg : "خانة الكتابة فاضية");
+                String seen = chooserDone[0] ? "" : screenSummary();
+                cb.done(false, (send == null ? "ما لقيتش زر الإرسال في " + pkg : "خانة الكتابة فاضية")
+                        + (seen.isEmpty() ? "" : " — على الشاشة: " + seen));
                 return;
             }
             h.postDelayed(step[0], 220);
@@ -187,26 +189,113 @@ public class Acc extends AccessibilityService {
         h.postDelayed(step[0], 350);
     }
 
-    /** نافذة اختيار التطبيق (واتساب مزدوج): نضغطوا أول «واتساب». */
-    private boolean pickWhatsAppChooser() {
+    /** بعد ما نفتحوا مكالمة واتساب: لو طلعت «أي واتساب؟» نختاروا النسخة. */
+    void pickChooserSoon(String copy, long withinMs) {
+        long end = SystemClock.uptimeMillis() + withinMs;
+        Runnable[] r = new Runnable[1];
+        r[0] = () -> { if (pickWhatsAppChooser(copy)) return; if (SystemClock.uptimeMillis() < end) h.postDelayed(r[0], 250); };
+        h.postDelayed(r[0], 300);
+    }
+
+    static volatile String lastChooser;
+
+    static final String[] DUAL_MARK = {"dual", "مزدوج", "ثنائي", "نسخه", "clone", "الثاني", "second", "2"};
+
+    /** فيها علامة النسخة الثانية؟ */
+    static boolean dualMarked(String normLabel) {
+        for (String m : DUAL_MARK) if (normLabel.contains(m)) return true;
+        return false;
+    }
+
+    /**
+     * من بين خيارات «أي واتساب؟» (بترتيبها في الشاشة): أي واحد نضغطوا للنسخة المطلوبة. جافا خالصة، مجرّبة.
+     * labels: نصوص الخيارات. يرجّع الترتيب، أو -1.
+     */
+    static int choose(List<String> labels, String copy) {
+        if (labels.isEmpty()) return -1;
+        int marked = -1, plain = -1;
+        for (int i = 0; i < labels.size(); i++) {
+            String t = Cmd.norm(labels.get(i));
+            if (!(t.contains("whatsapp") || t.contains("واتساب") || t.contains("واتس"))) continue;
+            if (dualMarked(t)) { if (marked < 0) marked = i; }
+            else if (plain < 0) plain = i;
+        }
+        boolean dual = WaCopy.DUAL.equals(copy);
+        if (dual) {
+            if (marked >= 0) return marked;
+            // ما فيش علامة: الثانية بالترتيب
+            int n = 0;
+            for (int i = 0; i < labels.size(); i++) { String t = Cmd.norm(labels.get(i)); if (t.contains("whatsapp") || t.contains("واتساب") || t.contains("واتس")) { if (++n == 2) return i; } }
+            return plain;
+        }
+        if (plain >= 0) return plain;
+        return marked;
+    }
+
+    /** نافذة اختيار التطبيق (واتساب مزدوج): نضغطوا النسخة المطلوبة، ونسجلوا شن شفنا. */
+    private boolean pickWhatsAppChooser(String copy) {
         try {
             for (AccessibilityWindowInfo w : getWindows()) {
                 AccessibilityNodeInfo r = w.getRoot();
                 if (r == null || r.getPackageName() == null) continue;
                 String p = r.getPackageName().toString();
-                if (!(p.equals("android") || p.contains("intentresolver") || p.contains("resolver") || p.equals("com.android.systemui"))) continue;
+                if (p.equals(WaCopy.PKG) || p.equals(WaCopy.BIZ_PKG) || p.equals(getPackageName())) continue;
                 List<AccessibilityNodeInfo> l = new ArrayList<>();
                 walk(r, l, 0);
-                boolean isChooser = false;
-                for (AccessibilityNodeInfo n : l) { String t = Cmd.norm(label(n)); if (t.contains("فتح باستخدام") || t.contains("open with") || t.contains("اختر") || t.contains("choose")) isChooser = true; }
-                if (!isChooser) continue;
+                // خيارات واتساب المختلفة (نجمعوا على الأب اللي ينضغط)
+                List<AccessibilityNodeInfo> opts = new ArrayList<>();
+                List<String> labels = new ArrayList<>();
+                java.util.Set<AccessibilityNodeInfo> seen = new java.util.HashSet<>();
+                boolean titled = false;
                 for (AccessibilityNodeInfo n : l) {
                     String t = Cmd.norm(label(n));
-                    if ((t.contains("whatsapp") || t.contains("واتساب")) && n.isVisibleToUser()) { if (click(n)) return true; }
+                    if (t.contains("فتح باستخدام") || t.contains("فتح بواسطه") || t.contains("open with") || t.contains("اختر") || t.contains("اختيار") || t.contains("choose") || t.contains("complete action")) titled = true;
+                    if (!n.isVisibleToUser() || !(t.contains("whatsapp") || t.contains("واتساب"))) continue;
+                    AccessibilityNodeInfo x = n;
+                    for (int k = 0; x != null && k < 5 && !x.isClickable(); k++) x = x.getParent();
+                    if (x == null) x = n;
+                    if (!seen.add(x)) { int at = opts.indexOf(x); if (at >= 0) labels.set(at, labels.get(at) + " " + label(n)); continue; }
+                    opts.add(x); labels.add(label(n) + " " + label(x));
                 }
+                if (opts.size() < 2 && !(titled && opts.size() == 1)) continue;
+                Prefs.of(this).edit().putBoolean("wa_dual_seen", opts.size() >= 2).apply();
+                int pick = choose(labels, copy);
+                if (pick < 0) continue;
+                lastChooser = p + ": " + labels + " → " + (pick + 1) + " (" + WaCopy.label(copy) + ")";
+                android.util.Log.i("AmrTrail", "اختيار واتساب: " + lastChooser);
+                Prefs.of(this).edit().putString("last_chooser", lastChooser).apply();
+                boolean ok = click(opts.get(pick));
+                // «مرة واحدة» (مش «دائماً»: كل شخص ونسخته)
+                h.postDelayed(this::justOnce, 350);
+                return ok;
             }
         } catch (RuntimeException ignored) { }
         return false;
+    }
+
+    private void justOnce() {
+        for (AccessibilityNodeInfo n : all(null)) {
+            String t = Cmd.norm(label(n));
+            if ((t.equals("مره واحده") || t.equals("مره واحده فقط") || t.equals("just once") || t.equals("once")) && n.isVisibleToUser()) { click(n); return; }
+        }
+    }
+
+    /** وصف قصير للي على الشاشة (للتقرير لو ما لقيناش زر الإرسال). */
+    private String screenSummary() {
+        StringBuilder b = new StringBuilder();
+        try {
+            for (AccessibilityWindowInfo w : getWindows()) {
+                AccessibilityNodeInfo r = w.getRoot();
+                if (r == null) continue;
+                b.append(b.length() > 0 ? " | " : "").append(r.getPackageName());
+                List<AccessibilityNodeInfo> l = new ArrayList<>();
+                walk(r, l, 0);
+                int k = 0;
+                for (AccessibilityNodeInfo n : l) { String t = label(n); if (!t.isEmpty() && n.isVisibleToUser() && k++ < 6) b.append(" «").append(t.length() > 30 ? t.substring(0, 30) : t).append("»"); }
+            }
+        } catch (RuntimeException ignored) { }
+        String s = b.toString();
+        return s.length() > 300 ? s.substring(0, 300) : s;
     }
 
     private AccessibilityNodeInfo findSend(String pkg) {
