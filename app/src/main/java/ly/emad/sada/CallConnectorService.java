@@ -23,7 +23,8 @@ public class CallConnectorService extends AccessibilityService {
 
     @Override
     public void onAccessibilityEvent(AccessibilityEvent event) {
-        // لا نحتاج قراءة المحتوى للتسجيل؛ الحضور النشط هو ما يمنح الإعفاء.
+        // الحضور النشط هو ما يمنح الإعفاء من الكتم. ونراقب شاشة المكالمة الصادرة لنعرف لحظة رد الطرف الثاني.
+        try { CallWatch.onEvent(this, event); } catch (Throwable ignore) {}
     }
 
     @Override
@@ -32,6 +33,7 @@ public class CallConnectorService extends AccessibilityService {
     @Override
     public boolean onUnbind(android.content.Intent intent) {
         connected = false;
+        try { MicService.loudIfNoConnector(); } catch (Throwable ignore) {}
         return super.onUnbind(intent);
     }
 

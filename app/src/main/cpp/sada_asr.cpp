@@ -25,7 +25,7 @@ Java_ly_emad_sada_Asr_nFree(JNIEnv *, jclass, jlong ctx) {
 
 // يرجع أسطر: بداية_سنتي\tنهاية_سنتي\tالنص\n
 extern "C" JNIEXPORT jbyteArray JNICALL
-Java_ly_emad_sada_Asr_nSegments(JNIEnv *env, jclass, jlong jctx, jfloatArray jpcm, jint n, jstring jprompt, jint threads) {
+Java_ly_emad_sada_Asr_nSegments(JNIEnv *env, jclass, jlong jctx, jfloatArray jpcm, jint n, jstring jprompt, jint threads, jint audioCtx, jboolean fallback) {
     auto *ctx = (whisper_context *) jctx;
     if (!ctx) return env->NewByteArray(0);
     whisper_full_params p = whisper_full_default_params(WHISPER_SAMPLING_GREEDY);
@@ -41,6 +41,10 @@ Java_ly_emad_sada_Asr_nSegments(JNIEnv *env, jclass, jlong jctx, jfloatArray jpc
     p.print_timestamps = false;
     p.suppress_blank = true;
     p.n_threads = threads;
+    if (audioCtx > 0) p.audio_ctx = audioCtx;
+    // بدون إعادة المحاولة بحرارة أعلى: أسرع بكثير على صوت المكالمات المشوّش
+    if (!fallback) p.temperature_inc = 0.0f;
+    p.greedy.best_of = 1;
     const char *prompt = jprompt ? env->GetStringUTFChars(jprompt, nullptr) : nullptr;
     if (prompt && prompt[0]) p.initial_prompt = prompt;
     jfloat *pcm = env->GetFloatArrayElements(jpcm, nullptr);

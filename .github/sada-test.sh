@@ -48,6 +48,9 @@ adb shell settings put secure enabled_accessibility_services $PKG/$PKG.CallConne
 adb shell settings put secure accessibility_enabled 1
 for i in $(seq 1 20); do diag | grep -q "خدمة الإتاحة مفعّلة" && break; sleep 1; done
 diag | grep -q "خدمة الإتاحة مفعّلة" && pass "connector bound" || fail "connector not bound"
+sleep 3
+NOTI=$(adb shell dumpsys notification --noredact | grep -c "NotificationRecord.*pkg=$PKG")
+[ "$NOTI" = 0 ] && pass "no Sada notification once the connector is on" || fail "Sada still shows $NOTI notification(s)"
 
 echo "## 3) مكالمة خط مع الموصّل"
 adb logcat -c
@@ -58,6 +61,11 @@ echo "$D" | grep -q "نجح على المصدر 6" && pass "recording opened on 
 echo "$D" | grep -q "مصدر=6 مكتوم=false" && pass "Android did NOT silence the line-call recording" || fail "recording silenced during the call"
 echo "$D" | grep -q "انحفظ في المكتبة" && pass "recording saved to the library" || fail "recording not saved"
 
+echo "## 3ب) التطبيق في الخلفية دقيقة ونص بدون إشعار، المراقبة لازم تقعد شغالة"
+adb shell input keyevent HOME; sleep 80
+adb shell dumpsys activity services $PKG | grep -q "MicService" && pass "monitoring survives in background without a notification" || fail "monitoring stopped in background"
+NOTI=$(adb shell dumpsys notification --noredact | grep -c "NotificationRecord.*pkg=$PKG")
+[ "$NOTI" = 0 ] && pass "still no notification in background" || fail "notification appeared in background"
 echo "## 4) مكالمة ثانية من رقم محفوظ (يتأكد إنه يكرر بروحه ويحط اسم جهة الاتصال)"
 adb shell content insert --uri content://com.android.contacts/raw_contacts --bind account_type:s: --bind account_name:s: >/dev/null 2>&1
 RID=$(adb shell content query --uri content://com.android.contacts/raw_contacts --projection _id | tr -d '\r' | grep -o '_id=[0-9]*' | tail -1 | cut -d= -f2)
@@ -67,6 +75,32 @@ adb logcat -c
 call 0911222555 6
 D=$(diag); echo "$D" | grep -q "مصدر=6 مكتوم=false" && pass "second call also not silenced" || fail "second call silenced"
 echo "$D" | grep -q "انحفظ في المكتبة" && pass "second recording saved" || fail "second recording not saved"
+
+echo "## 5) مكالمة صادرة: رنين 7 ثواني وبعدين الطرف الثاني يرد ويحكي 6 ثواني"
+adb logcat -c
+adb shell input keyevent HOME; sleep 1
+adb shell am start -a android.intent.action.CALL -d tel:0911222777 >/dev/null
+sleep 7
+shot "out-ringing"
+adb emu gsm accept 0911222777
+sleep 6
+shot "out-answered"
+adb emu gsm cancel 0911222777; sleep 7
+D=$(diag); echo "$D" | grep -E "رد|انحفظ|انتهى|خط" | tail -10
+echo "$D" | grep -q "رد الطرف الثاني" && pass "outgoing: answer moment detected from the call timer" || fail "outgoing: answer moment not detected"
+CUT=$(echo "$D" | grep -o "قصّيت الرنين [0-9]*" | grep -o "[0-9]*$" | tail -1)
+KEPT=$(echo "$D" | grep "قصّيت الرنين" | grep -o "← [0-9]*" | grep -o "[0-9]*$" | tail -1)
+echo "   ringing removed=${CUT:-?}ms kept=${KEPT:-?}ms"
+[ -n "$CUT" ] && [ "$CUT" -ge 4000 ] && pass "outgoing: ringing removed from the start" || fail "outgoing: ringing not removed"
+[ -n "$KEPT" ] && [ "$KEPT" -ge 4500 ] && [ "$KEPT" -le 10000 ] && pass "outgoing: recording starts at the answer" || fail "outgoing: kept length wrong"
+
+echo "## 6) مكالمة صادرة ما ردّوش عليها: ما تنحفظش رنين فاضي"
+adb logcat -c
+adb shell am start -a android.intent.action.CALL -d tel:0911222888 >/dev/null
+sleep 8
+adb emu gsm cancel 0911222888; sleep 6
+D=$(diag); echo "$D" | grep -E "رد|انحفظ" | tail -4
+echo "$D" | grep -q "ما تمّش الرد عليها" && pass "unanswered outgoing call not kept" || fail "unanswered outgoing call kept as a recording"
 
 adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 4
 shot "2-library"

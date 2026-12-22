@@ -20,6 +20,7 @@ public class Rec {
     public boolean external;  // من مسجّل سامسونج (وقت التشغيل فقط، لا يُحفظ في الفهرس)
     public String category = "";
     public String note = "";
+    public boolean edited;    // نسخة معدّلة (قص/حذف أجزاء/دمج) — تظهر في تبويب «المعدلة»
 
     public Rec() {}
 
@@ -39,6 +40,7 @@ public class Rec {
         o.put("silent", silent);
         o.put("category", category);
         o.put("note", note);
+        o.put("edited", edited);
         return o;
     }
 
@@ -58,6 +60,7 @@ public class Rec {
         r.silent = o.optBoolean("silent");
         r.category = o.optString("category");
         r.note = o.optString("note");
+        r.edited = o.optBoolean("edited");
         return r;
     }
 }

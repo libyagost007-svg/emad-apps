@@ -259,6 +259,47 @@ public final class AudioEdit {
         return new Pcm(o, rate);
     }
 
+
+    /** يحذف أجزاء من نفس التسجيل ويوصّل الباقي بتداخل ناعم 15 مل عند كل وصلة (بدون طقة). */
+    public static Pcm removeRanges(Pcm p, List<long[]> ranges) {
+        List<long[]> rs = mergeRanges(ranges, p.durationMs());
+        ShortList out = new ShortList(p.s.length);
+        int xf = Math.max(1, p.rate * 15 / 1000);
+        long pos = 0;
+        List<long[]> keep = new ArrayList<>();
+        for (long[] r : rs) { if (r[0] > pos) keep.add(new long[]{pos, r[0]}); pos = Math.max(pos, r[1]); }
+        if (pos < p.durationMs()) keep.add(new long[]{pos, p.durationMs()});
+        for (long[] k : keep) {
+            int a = clampIdx(p, k[0]), b = clampIdx(p, k[1]);
+            if (b <= a) continue;
+            if (out.size() >= xf && b - a > xf * 2) {
+                // تداخل: آخر xf من الموجود مع أول xf من الجديد
+                int base = out.size() - xf;
+                for (int i = 0; i < xf; i++) {
+                    float g = (i + 1f) / (xf + 1f);
+                    out.set(base + i, clip(out.get(base + i) * (1 - g) + p.s[a + i] * g));
+                }
+                a += xf;
+            }
+            for (int i = a; i < b; i++) out.add(p.s[i]);
+        }
+        return new Pcm(out.toArray(), p.rate);
+    }
+
+    /** يرتّب الأجزاء ويدمج المتداخل منها. */
+    public static List<long[]> mergeRanges(List<long[]> ranges, long dur) {
+        List<long[]> rs = new ArrayList<>();
+        for (long[] r : ranges) rs.add(new long[]{Math.max(0, Math.min(r[0], r[1])), Math.min(dur, Math.max(r[0], r[1]))});
+        rs.sort((x, y) -> Long.compare(x[0], y[0]));
+        List<long[]> out = new ArrayList<>();
+        for (long[] r : rs) {
+            if (r[1] <= r[0]) continue;
+            if (!out.isEmpty() && r[0] <= out.get(out.size() - 1)[1]) out.get(out.size() - 1)[1] = Math.max(out.get(out.size() - 1)[1], r[1]);
+            else out.add(r);
+        }
+        return out;
+    }
+
     private static int clampIdx(Pcm p, long ms) {
         long i = ms * p.rate / 1000;
         return (int) Math.max(0, Math.min(p.s.length, i));
@@ -469,6 +510,139 @@ public final class AudioEdit {
         return out;
     }
 
+
+    // ---------------- قص أول الملف بدون إعادة ترميز ----------------
+
+    /**
+     * يشيل أول ms من الملف في مكانه. Opus/OGG و AAC/M4A بالنسخ المباشر للحزم (بدون فقد جودة وفي لحظة)،
+     * AMR بالإطارات، وغيرها بفك وإعادة ترميز. يرجع المدة الباقية بالمل ثانية.
+     */
+    public static long dropHead(Context c, File f, long ms) throws IOException {
+        String n = f.getName().toLowerCase(Locale.ROOT);
+        File tmp = new File(f.getPath() + ".cut");
+        long kept = -1;
+        try {
+            if (n.endsWith(".amr") || n.endsWith(".awb")) kept = dropHeadAmr(f, tmp, ms);
+            else if (n.endsWith(".ogg") || n.endsWith(".opus") || n.endsWith(".m4a") || n.endsWith(".mp4") || n.endsWith(".aac"))
+                kept = dropHeadRemux(f, tmp, ms, n.endsWith(".ogg") || n.endsWith(".opus")
+                        ? MediaMuxer.OutputFormat.MUXER_OUTPUT_OGG : MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4);
+        } catch (Throwable t) { kept = -1; }
+        if (kept <= 0 || !tmp.exists() || tmp.length() < 64) {
+            // احتياط: فك + قص + ترميز
+            tmp.delete();
+            Pcm p = decode(c, f.getPath());
+            Pcm cut = cut(p, ms, p.durationMs(), true, false);
+            String ext = n.substring(n.lastIndexOf('.') + 1);
+            int fmt = ext.equals("amr") ? Store.FMT_AMR_NB : ext.equals("awb") ? Store.FMT_AMR_WB : ext.equals("ogg") ? Store.FMT_OPUS : Store.FMT_AAC;
+            encode(cut, tmp, fmt, 24000);
+            kept = cut.durationMs();
+        }
+        if (!f.delete() || !tmp.renameTo(f)) throw new IOException("ما قدرتش نبدّل الملف");
+        return kept;
+    }
+
+    private static long dropHeadRemux(File in, File out, long ms, int container) throws IOException {
+        if (Build.VERSION.SDK_INT < 29 && container == MediaMuxer.OutputFormat.MUXER_OUTPUT_OGG) return -1;
+        MediaExtractor ex = new MediaExtractor();
+        MediaMuxer mux = null;
+        try {
+            ex.setDataSource(in.getPath());
+            int tr = -1;
+            MediaFormat fmt = null;
+            for (int i = 0; i < ex.getTrackCount(); i++) {
+                MediaFormat f = ex.getTrackFormat(i);
+                String mime = f.getString(MediaFormat.KEY_MIME);
+                if (mime != null && mime.startsWith("audio/")) { tr = i; fmt = f; break; }
+            }
+            if (tr < 0) return -1;
+            ex.selectTrack(tr);
+            mux = new MediaMuxer(out.getPath(), container);
+            int dst = mux.addTrack(fmt);
+            mux.start();
+            ByteBuffer buf = ByteBuffer.allocate(256 * 1024);
+            MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
+            long cutUs = ms * 1000L, first = -1, last = 0;
+            int written = 0;
+            while (true) {
+                int sz = ex.readSampleData(buf, 0);
+                if (sz < 0) break;
+                long t = ex.getSampleTime();
+                if (t >= cutUs) {
+                    if (first < 0) first = t;
+                    info.offset = 0;
+                    info.size = sz;
+                    info.presentationTimeUs = t - first;
+                    info.flags = MediaCodec.BUFFER_FLAG_KEY_FRAME;
+                    mux.writeSampleData(dst, buf, info);
+                    last = t - first;
+                    written++;
+                }
+                ex.advance();
+            }
+            mux.stop();
+            if (written == 0) return -1;
+            return last / 1000 + 20;
+        } finally {
+            ex.release();
+            if (mux != null) try { mux.release(); } catch (Throwable ignore) {}
+        }
+    }
+
+    // أحجام إطارات AMR حسب الوضع (بايت، بدون رأس الإطار)
+    private static final int[] AMR_NB = {12, 13, 15, 17, 19, 20, 26, 31, 5, 0, 0, 0, 0, 0, 0, 0};
+    private static final int[] AMR_WB = {17, 23, 32, 36, 40, 46, 50, 58, 60, 5, 0, 0, 0, 0, 0, 0};
+
+    private static long dropHeadAmr(File in, File out, long ms) throws IOException {
+        byte[] all = java.nio.file.Files.readAllBytes(in.toPath());
+        boolean wb = all.length > 9 && new String(all, 0, 9, "US-ASCII").equals("#!AMR-WB\n");
+        int head = wb ? 9 : 6;
+        int[] tab = wb ? AMR_WB : AMR_NB;
+        long skip = ms / 20, frames = 0;
+        int pos = head, cutAt = -1;
+        while (pos < all.length) {
+            if (frames == skip && cutAt < 0) cutAt = pos;
+            int mode = (all[pos] >> 3) & 0x0F;
+            pos += 1 + tab[mode];
+            frames++;
+        }
+        if (cutAt < 0) return -1;
+        try (FileOutputStream o = new FileOutputStream(out)) {
+            o.write(all, 0, head);
+            o.write(all, cutAt, all.length - cutAt);
+        }
+        return (frames - skip) * 20;
+    }
+
+
+    // ---------------- موجة محفوظة (فتح فوري ثاني مرة) ----------------
+
+    static File peaksFile(Context c, String path) {
+        File d = new File(c.getCacheDir(), "peaks");
+        if (!d.exists()) d.mkdirs();
+        long len = path.startsWith("content://") ? 0 : new File(path).length();
+        return new File(d, Transcripts.sha1(path + "#" + len) + ".pk");
+    }
+
+    /** الموجة من الذاكرة لو محفوظة، وإلا null. */
+    public static float[] cachedPeaks(Context c, String path) {
+        try {
+            File f = peaksFile(c, path);
+            if (!f.exists()) return null;
+            byte[] b = java.nio.file.Files.readAllBytes(f.toPath());
+            float[] out = new float[b.length];
+            for (int i = 0; i < b.length; i++) out[i] = (b[i] & 0xFF) / 255f;
+            return out;
+        } catch (Throwable t) { return null; }
+    }
+
+    public static void savePeaks(Context c, String path, float[] pk) {
+        try {
+            byte[] b = new byte[pk.length];
+            for (int i = 0; i < pk.length; i++) b[i] = (byte) Math.round(Math.max(0, Math.min(1, pk[i])) * 255);
+            java.nio.file.Files.write(peaksFile(c, path).toPath(), b);
+        } catch (Throwable ignore) {}
+    }
+
     /** WAV 16 بت أحادي (للاختبارات وللتحويل). */
     public static File writeWav(Pcm p, File out) throws IOException {
         int dataLen = p.s.length * 2;
@@ -495,8 +669,13 @@ public final class AudioEdit {
 
     /** قائمة قصيرة تتمدد (بدون تغليف كل عينة). */
     static final class ShortList {
-        short[] a = new short[1 << 16];
+        short[] a;
         int size;
+        ShortList() { this(1 << 16); }
+        ShortList(int cap) { a = new short[Math.max(16, cap)]; }
+        int size() { return size; }
+        short get(int i) { return a[i]; }
+        void set(int i, short v) { a[i] = v; }
         void add(short v) {
             if (size == a.length) { short[] n = new short[a.length * 2]; System.arraycopy(a, 0, n, 0, size); a = n; }
             a[size++] = v;

@@ -43,7 +43,11 @@ public class MicService extends Service {
         store = new Store(this);
         store.migrateV80();
         createChannel();
-        startAsForeground();
+        inst = this;
+        // 0.91: مع «الموصّل» مفعّل ما فيش أي إشعار — النظام نفسه يبقي التطبيق شغّال ويعفيه من كتم المايك.
+        // بدون الموصّل نحتاجوا خدمة أمامية (وإشعارها) وإلا أندرويد يوقف المراقبة.
+        if (!CallConnectorService.connected) startAsForeground();
+        Diag.log(this, "خدمة", CallConnectorService.connected ? "المراقبة شغالة بدون إشعار (الموصّل مفعّل)" : "المراقبة شغالة بإشعار (الموصّل مش مفعّل)");
         watchPhone();
         try { if (store.useShizuku()) ShizukuMgr.get(this).bind(); } catch (Throwable ignore) {}
         // بعد الإقلاع: إن فُعّل التشغيل التلقائي، شغّل التصحيح اللاسلكي بنفسه ثم اتصل، وراقب الاتصال باستمرار
@@ -141,6 +145,7 @@ public class MicService extends Service {
                 // الطريقة العادية (سبيكر + مايك)
                 boolean speaker = store.speakerForLine();
                 Diag.log(this, "خط", "بدأت مكالمة خط (سبيكر=" + speaker + ")");
+                if (!incoming) CallWatch.beginOutgoing(); else CallWatch.end();
                 String who = Contacts.nameFor(this, lastNumber);
                 CallEngine.get(this).onCallStart("line", TextUtils.isEmpty(who) ? lastNumber : who, lastNumber, "خط", "خط التجوال", incoming, speaker);
                 break;
@@ -395,20 +400,48 @@ public class MicService extends Service {
         } catch (Exception ignore) {}
     }
 
+    static volatile MicService inst;
+    private static volatile boolean fgRequested;
+
     public static void start(Context c) {
         try {
             Intent it = new Intent(c, MicService.class);
-            if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(it);
-            else c.startService(it);
+            boolean ok = false;
+            if (CallConnectorService.connected || Build.VERSION.SDK_INT < 26) {
+                try { c.startService(it); ok = true; } catch (Exception e) { Diag.log(c, "خدمة", "تشغيل بدون إشعار ما زبطش: " + e.getClass().getSimpleName()); }
+            }
+            if (!ok) { fgRequested = true; c.startForegroundService(it); }
         } catch (Exception ignore) {}
+        quietIfConnector(c);
     }
 
-    @Override public int onStartCommand(Intent intent, int flags, int startId) { return START_STICKY; }
+    /** لو «الموصّل» اشتغل والخدمة كانت بإشعار: نشيلوا الإشعار. */
+    static void quietIfConnector(Context c) {
+        MicService s = inst;
+        if (s != null && CallConnectorService.connected) {
+            try {
+                if (Build.VERSION.SDK_INT >= 24) s.stopForeground(STOP_FOREGROUND_REMOVE); else s.stopForeground(true);
+            } catch (Throwable ignore) {}
+        }
+    }
+
+    /** «الموصّل» انطفى: نرجعوا للإشعار حتى ما يوقفش أندرويد المراقبة. */
+    static void loudIfNoConnector() {
+        MicService s = inst;
+        if (s != null && !CallConnectorService.connected) { try { s.startAsForeground(); } catch (Throwable ignore) {} }
+    }
+
+    @Override public int onStartCommand(Intent intent, int flags, int startId) {
+        // بدأت كخدمة أمامية: لازم إشعار خلال ثواني وإلا أندرويد يقفل التطبيق، وبعدها نشيلوه لو الموصّل مفعّل
+        if (fgRequested) { fgRequested = false; startAsForeground(); quietIfConnector(this); }
+        return START_STICKY;
+    }
 
     @Override public IBinder onBind(Intent intent) { return null; }
 
     @Override
     public void onDestroy() {
+        inst = null;
         watcherRunning = false;
         try { if (tm != null && listener != null) tm.listen(listener, PhoneStateListener.LISTEN_NONE); } catch (Exception ignore) {}
         super.onDestroy();

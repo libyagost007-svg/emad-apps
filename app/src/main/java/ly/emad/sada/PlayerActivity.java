@@ -40,14 +40,17 @@ public class PlayerActivity extends AppCompatActivity {
     private int durMs;
     private float speed = 1f;
 
+    private long openT0;
+
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        openT0 = android.os.SystemClock.uptimeMillis();
         store = new Store(this);
         setContentView(R.layout.activity_player);
 
         String path = getIntent().getStringExtra("file");
-        for (Rec r : store.merged()) if (r.file != null && r.file.equals(path)) { rec = r; break; }
+        rec = store.find(path);
         if (rec == null) { finish(); return; }
         if (!TextUtils.isEmpty(rec.number) && (TextUtils.isEmpty(rec.name) || rec.name.equals(rec.number))) {
             String nm = Contacts.nameFor(this, rec.number);
@@ -99,7 +102,8 @@ public class PlayerActivity extends AppCompatActivity {
             startActivity(it);
         });
         findViewById(R.id.toolMerge).setOnClickListener(v -> {
-            Intent it = new Intent(this, MergeActivity.class);
+            // الأساسي: حذف أجزاء من نفس التسجيل ودمج الباقي (ومن جوّاها خيار دمج تسجيلات مع بعض)
+            Intent it = new Intent(this, CutActivity.class);
             it.putExtra("file", rec.file);
             startActivity(it);
         });
@@ -109,10 +113,15 @@ public class PlayerActivity extends AppCompatActivity {
         findViewById(R.id.del).setOnClickListener(v -> confirmDelete());
 
         wave.setOnSeek(f -> { if (mp != null && durMs > 0) { mp.seekTo((int) (f * durMs)); tickOnce(); } });
-        buildPlayer(false, (int) getIntent().getLongExtra("seekMs", 0), false);
-        setupProximity();
+        long t0 = android.os.SystemClock.uptimeMillis();
         loadWave();
         setupTranscript();
+        // المشغّل يتجهّز بعد أول رسم للشاشة: الفتح يبان فوري
+        wave.post(() -> {
+            buildPlayer(false, (int) getIntent().getLongExtra("seekMs", 0), false);
+            setupProximity();
+            Diag.log(this, "سرعة", "فتح المشغل " + (android.os.SystemClock.uptimeMillis() - openT0) + "مل (التجهيز " + (android.os.SystemClock.uptimeMillis() - t0) + "مل)");
+        });
     }
 
     static String fmtName(String f) {
@@ -174,59 +183,139 @@ public class PlayerActivity extends AppCompatActivity {
     }
 
     private void loadWave() {
-        new Thread(() -> {
+        float[] cached = AudioEdit.cachedPeaks(this, rec.file);
+        if (cached != null) { wave.setSamples(cached); return; }
+        Thread t = new Thread(() -> {
             try {
                 AudioEdit.Pcm p = AudioEdit.decode(this, rec.file);
-                float[] pk = AudioEdit.peaks(p, 160);
+                float[] pk = AudioEdit.peaks(p, 200);
+                AudioEdit.savePeaks(this, rec.file, pk);
                 runOnUiThread(() -> wave.setSamples(pk));
             } catch (Throwable ignore) {}
-        }).start();
+        });
+        t.setPriority(Thread.MIN_PRIORITY);
+        t.start();
     }
 
     // ----- نص المكالمة -----
+    private boolean txEditing;
+
     private void setupTranscript() {
         findViewById(R.id.txAction).setOnClickListener(v -> startTranscribe());
+        findViewById(R.id.txCopy).setOnClickListener(v -> copyTranscript());
+        findViewById(R.id.txEditBtn).setOnClickListener(v -> editTranscript(true));
+        findViewById(R.id.txCancel).setOnClickListener(v -> editTranscript(false));
+        findViewById(R.id.txSave).setOnClickListener(v -> saveTranscript());
         renderTranscript();
+        // التسجيل المفتوح يتفرّغ قبل أي تسجيل ثاني في الطابور
+        if (Transcripts.isPending(rec)) Transcripts.enqueueNow(this, rec, null);
+        else if (!Transcripts.has(this, rec) && Asr.modelReady(this) && !rec.silent) startTranscribe();
+    }
+
+    private void addSegRow(LinearLayout list, Asr.Seg s, float d) {
+        TextView t = new TextView(this);
+        android.text.SpannableStringBuilder b = new android.text.SpannableStringBuilder(MainActivity.fmtDur(s.t0) + "  ");
+        b.setSpan(new android.text.style.ForegroundColorSpan(ContextCompat.getColor(this, R.color.gold)), 0, b.length(), 0);
+        b.append(s.text);
+        t.setText(b);
+        t.setTextColor(ContextCompat.getColor(this, R.color.ink));
+        t.setTextSize(15);
+        t.setLineSpacing(0, 1.2f);
+        t.setPadding(0, (int) (8 * d), 0, (int) (8 * d));
+        t.setMinHeight((int) (44 * d));
+        t.setTextIsSelectable(false);
+        t.setOnClickListener(v -> { if (mp != null) { mp.seekTo((int) s.t0); if (!playing) toggle(); else tickOnce(); } });
+        t.setOnLongClickListener(v -> { copyText(s.text); return true; });
+        list.addView(t);
     }
 
     private void renderTranscript() {
-        if (isFinishing()) return;
+        if (isFinishing() || txEditing) return;
         TextView act = findViewById(R.id.txAction);
         TextView st = findViewById(R.id.txStatus);
+        android.widget.ProgressBar pb = findViewById(R.id.txProgress);
         LinearLayout list = findViewById(R.id.txList);
         list.removeAllViews();
+        float d = getResources().getDisplayMetrics().density;
+        h.removeCallbacks(txTick);
         if (Transcripts.isPending(rec)) {
             act.setVisibility(View.GONE);
+            findViewById(R.id.txCopy).setVisibility(View.GONE);
+            findViewById(R.id.txEditBtn).setVisibility(View.GONE);
             st.setVisibility(View.VISIBLE);
-            st.setText("جاري تفريغ المكالمة لنص…");
-            h.postDelayed(this::renderTranscript, 2000);
+            pb.setVisibility(View.VISIBLE);
+            if (Transcripts.isRunning(rec)) {
+                int pc = Math.round(Transcripts.progress(rec) * 100);
+                pb.setIndeterminate(pc == 0);
+                pb.setProgress(pc);
+                st.setText(pc == 0 ? "جاري التفريغ…" : "جاري التفريغ… " + pc + "%");
+            } else {
+                int ahead = Transcripts.ahead(rec);
+                pb.setIndeterminate(true);
+                st.setText(ahead > 0 ? "يكمّل تسجيل ثاني ويبدأ في هذا…" : "يبدأ التفريغ…");
+            }
+            for (Asr.Seg s : Transcripts.partial(rec)) addSegRow(list, s, d);
+            h.postDelayed(txTick, 600);
             return;
         }
+        pb.setVisibility(View.GONE);
         List<Asr.Seg> segs = Transcripts.load(this, rec.file);
         if (segs.isEmpty()) {
             act.setVisibility(View.VISIBLE);
+            findViewById(R.id.txCopy).setVisibility(View.GONE);
+            findViewById(R.id.txEditBtn).setVisibility(View.GONE);
             st.setVisibility(View.VISIBLE);
-            st.setText(Transcripts.has(this, rec) ? "ما فيش كلام واضح في التسجيل." :
+            String err = Transcripts.lastError(rec);
+            st.setText(err != null ? "ما زبطش التفريغ: " + err :
+                    Transcripts.has(this, rec) ? "ما فيش كلام واضح في التسجيل." :
                     (Asr.modelReady(this) ? "اضغط «فرّغ لنص» وتقرا المكالمة بدل ما تسمعها." : "نزّل محرك التفريغ مرة وحدة من الإعدادات، وبعدها يخدم بدون نت."));
             return;
         }
         act.setVisibility(View.GONE);
+        findViewById(R.id.txCopy).setVisibility(View.VISIBLE);
+        findViewById(R.id.txEditBtn).setVisibility(View.VISIBLE);
         st.setVisibility(View.GONE);
-        float d = getResources().getDisplayMetrics().density;
-        for (Asr.Seg s : segs) {
-            TextView t = new TextView(this);
-            android.text.SpannableStringBuilder b = new android.text.SpannableStringBuilder(MainActivity.fmtDur(s.t0) + "  ");
-            b.setSpan(new android.text.style.ForegroundColorSpan(ContextCompat.getColor(this, R.color.gold)), 0, b.length(), 0);
-            b.append(s.text);
-            t.setText(b);
-            t.setTextColor(ContextCompat.getColor(this, R.color.ink));
-            t.setTextSize(15);
-            t.setLineSpacing(0, 1.2f);
-            t.setPadding(0, (int) (8 * d), 0, (int) (8 * d));
-            t.setMinHeight((int) (44 * d));
-            t.setOnClickListener(v -> { if (mp != null) { mp.seekTo((int) s.t0); if (!playing) toggle(); else tickOnce(); } });
-            list.addView(t);
+        for (Asr.Seg s : segs) addSegRow(list, s, d);
+    }
+
+    private final Runnable txTick = this::renderTranscript;
+
+    private void copyText(String t) {
+        android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+        if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("نص المكالمة", t));
+        Toast.makeText(this, "انسخ النص", Toast.LENGTH_SHORT).show();
+    }
+
+    private void copyTranscript() {
+        StringBuilder b = new StringBuilder();
+        for (Asr.Seg s : Transcripts.load(this, rec.file)) b.append(s.text).append('\n');
+        copyText(b.toString().trim());
+    }
+
+    private void editTranscript(boolean on) {
+        txEditing = on;
+        EditText ed = findViewById(R.id.txEdit);
+        findViewById(R.id.txList).setVisibility(on ? View.GONE : View.VISIBLE);
+        ed.setVisibility(on ? View.VISIBLE : View.GONE);
+        findViewById(R.id.txEditBar).setVisibility(on ? View.VISIBLE : View.GONE);
+        findViewById(R.id.txCopy).setVisibility(on ? View.GONE : View.VISIBLE);
+        findViewById(R.id.txEditBtn).setVisibility(on ? View.GONE : View.VISIBLE);
+        if (on) {
+            ed.setText(Transcripts.asText(Transcripts.load(this, rec.file)));
+            ed.requestFocus();
+        } else {
+            android.view.inputmethod.InputMethodManager im = (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+            if (im != null) im.hideSoftInputFromWindow(ed.getWindowToken(), 0);
+            renderTranscript();
         }
+    }
+
+    private void saveTranscript() {
+        String txt = ((EditText) findViewById(R.id.txEdit)).getText().toString();
+        List<Asr.Seg> segs = Transcripts.fromText(txt, Transcripts.load(this, rec.file));
+        Transcripts.save(this, rec.file, segs);
+        Toast.makeText(this, "انحفظ النص", Toast.LENGTH_SHORT).show();
+        editTranscript(false);
     }
 
     private void startTranscribe() {
@@ -239,10 +328,7 @@ public class PlayerActivity extends AppCompatActivity {
                     .show();
             return;
         }
-        Transcripts.enqueue(this, rec, (segs, err) -> runOnUiThread(() -> {
-            if (err != null) Toast.makeText(this, "تعذّر التفريغ: " + err, Toast.LENGTH_LONG).show();
-            renderTranscript();
-        }));
+        Transcripts.enqueueNow(this, rec, (segs, err) -> runOnUiThread(this::renderTranscript));
         renderTranscript();
     }
 

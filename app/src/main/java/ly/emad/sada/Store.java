@@ -73,6 +73,10 @@ public class Store {
                 .putBoolean("forceComm", false).putInt("srcIdx", 0).putInt("mig", 80).apply();
     }
 
+    /** الجهاز يورّي عدّاد المكالمة للموصّل (عشان نعرفوا المكالمة اللي ما تمّش الرد عليها بثقة). */
+    public boolean answerSeenEver() { return sp.getBoolean("answerSeen", false); }
+    public void setAnswerSeen() { if (!answerSeenEver()) sp.edit().putBoolean("answerSeen", true).apply(); }
+
     // ----- قواعد التسجيل -----
     public int ruleMode() { return sp.getInt("ruleMode", Rules.ALL); }
     public void setRuleMode(int m) { sp.edit().putInt("ruleMode", m).apply(); }
@@ -225,7 +229,32 @@ public class Store {
             if (r.file != null && seen.add(r.file)) dedup.add(r);
         }
         java.util.Collections.sort(dedup, (a, b) -> Long.compare(b.time, a.time));
+        synchronized (CACHE) { CACHE.clear(); for (Rec r : dedup) CACHE.put(r.file, r); }
         return dedup;
+    }
+
+    /** آخر مكتبة مدمجة (حتى يفتح المشغل والقص في لمح البصر بدون فحص مجلدات كيوب/سامسونج من جديد). */
+    private static final java.util.Map<String, Rec> CACHE = new java.util.HashMap<>();
+
+    /** المكتبة كما شافها المستخدم آخر مرة (بدون فحص المجلدات من جديد). */
+    public List<Rec> library() {
+        List<Rec> out;
+        synchronized (CACHE) { out = new ArrayList<>(CACHE.values()); }
+        if (out.isEmpty()) return merged();
+        java.util.HashSet<String> have = new java.util.HashSet<>();
+        for (Rec r : out) have.add(r.file);
+        for (Rec r : all()) if (!have.contains(r.file)) out.add(r);
+        java.util.Collections.sort(out, (a, b) -> Long.compare(b.time, a.time));
+        return out;
+    }
+
+    /** يلقى التسجيل بسرعة: الذاكرة ← فهرس صدى ← (آخر حل) فحص المكتبة كاملة. */
+    public Rec find(String path) {
+        if (path == null) return null;
+        for (Rec r : all()) if (path.equals(r.file)) return r;
+        synchronized (CACHE) { Rec c = CACHE.get(path); if (c != null) return c; }
+        for (Rec r : merged()) if (path.equals(r.file)) return r;
+        return null;
     }
 
     // ----- فهرس التسجيلات -----

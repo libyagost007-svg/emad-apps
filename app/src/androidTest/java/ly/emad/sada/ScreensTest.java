@@ -91,7 +91,12 @@ public class ScreensTest {
             UiObject2 hit = waitText("عند 01:04");
             assertNotNull(hit);
             Seed.shot("02-search-in-call");
+            long t0 = SystemClock.uptimeMillis();
             hit.click();
+            waitId("toolTrim");
+            long open = SystemClock.uptimeMillis() - t0;
+            android.util.Log.i("SadaTest", "فتح التسجيل من المكتبة: " + open + " مل");
+            assertTrue("فتح التسجيل بطيء: " + open + " مل", open < 2500);
             waitId("wave");
             waitText("01:0");
             SystemClock.sleep(4000);
@@ -108,14 +113,35 @@ public class ScreensTest {
             scrollTo("الحوالة وصلت").click();
             waitText("01:0");
             Seed.shot("04b-player-transcript");
+            // تعديل النص وحفظه
+            scrollToId("txEditBtn").click();
+            UiObject2 ed = waitId("txEdit");
+            ed.setText("[00:00] السلام عليكم يا خالد\n[01:04] الحوالة وصلت للمصرف اليوم الصبح، مية ألف دينار");
+            Seed.shot("04c-transcript-edit");
+            scrollToId("txSave").click();
+            waitText("مية ألف دينار");
+            List<Asr.Seg> after = Transcripts.load(Seed.app(), line.file);
+            assertEquals(2, after.size());
+            assertTrue(after.get(1).text.contains("مية ألف دينار"));
+            assertEquals(64000, after.get(1).t0);
+            assertNotNull(dev.findObject(By.res(PKG, "txCopy")));
             dev.findObject(By.scrollable(true)).scroll(androidx.test.uiautomator.Direction.UP, 1f);
             waitId("play").click();
             SystemClock.sleep(1500);
             Seed.shot("05-player-playing");
             waitId("play").click();
             int before = st.all().size();
+            long t1 = SystemClock.uptimeMillis();
             waitId("toolTrim").click();
             waitId("modeKeep");
+            long tOpen = SystemClock.uptimeMillis() - t1;
+            android.util.Log.i("SadaTest", "فتح شاشة القص: " + tOpen + " مل");
+            assertTrue("فتح القص بطيء: " + tOpen, tOpen < 2500);
+            // الأزرار تخدم قبل ما تكمّل الموجة
+            UiObject2 st = waitId("sTime");
+            String before = st.getText();
+            waitId("sPlus").click();
+            assertNotEquals("زر + ما خدمش فوراً", before, waitId("sTime").getText());
             assertTrue("الموجة ما تحمّلتش", dev.wait(Until.gone(By.res(PKG, "waveLoading")), 60_000));
             Seed.shot("06-trim");
             waitId("modeCut").click();
@@ -147,6 +173,47 @@ public class ScreensTest {
             Rec m = st.all().get(0);
             assertTrue("مدة المدموج " + m.durationMs, Math.abs(m.durationMs - (184_000 + 95_000 + 42_000 + 1000)) < 1500);
             Seed.shot("11-merged-player");
+        }
+    }
+
+    @Test public void c2_cut_parts() {
+        Intent it = new Intent(Seed.app(), CutActivity.class).putExtra("file", line.file);
+        try (ActivityScenario<CutActivity> s = ActivityScenario.launch(it)) {
+            waitText("حذف أجزاء ودمج الباقي");
+            assertTrue("الموجة ما تحمّلتش", dev.wait(Until.gone(By.res(PKG, "waveLoading")), 60_000));
+            Seed.shot("14-cut");
+            waitId("addCut").click();
+            waitText("رجّعه");
+            waitId("addCut").click();
+            SystemClock.sleep(400);
+            Seed.shot("15-cut-two-parts");
+            int before = st.all().size();
+            scrollToId("save").click();
+            assertTrue("ما فتحش المشغل بعد الحذف", dev.wait(Until.hasObject(By.res(PKG, "toolTrim")), 180_000));
+            assertEquals(before + 1, st.all().size());
+            Rec r = st.all().get(0);
+            assertTrue("لازم يكون في «المعدلة»", r.edited);
+            assertTrue("الاسم " + r.name, r.name.contains("معدّل"));
+            // التحديد الافتراضي 30%→45% (27.6 ث) والثاني بعده بثانية بنفس الطول: المجموع 55.2 ث
+            long expect = 184_000 - 2 * Math.round(184_000 * 0.15);
+            assertTrue("المدة " + r.durationMs + " والمتوقع " + expect, Math.abs(r.durationMs - expect) < 1500);
+            Seed.shot("16-cut-saved");
+        }
+        try (ActivityScenario<MainActivity> s = ActivityScenario.launch(MainActivity.class)) {
+            waitText("خالد الشريف");
+            UiObject2 chip = dev.wait(Until.findObject(By.text("المعدلة")), 2000);
+            for (androidx.test.uiautomator.Direction d : new androidx.test.uiautomator.Direction[]{androidx.test.uiautomator.Direction.LEFT, androidx.test.uiautomator.Direction.RIGHT}) {
+                if (chip != null) break;
+                for (UiObject2 sc : dev.findObjects(By.scrollable(true))) {
+                    chip = sc.scrollUntil(d, Until.findObject(By.text("المعدلة")));
+                    if (chip != null) break;
+                }
+            }
+            assertNotNull("تبويب «المعدلة» ما ظهرش", chip);
+            chip.click();
+            waitText("(معدّل)");
+            assertNull("تسجيل غير معدّل ظاهر في «المعدلة»", dev.wait(Until.findObject(By.text("سارة")), 1500));
+            Seed.shot("17-edited-tab");
         }
     }
 

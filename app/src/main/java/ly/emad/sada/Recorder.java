@@ -109,8 +109,7 @@ public class Recorder {
                 + " صيغة=" + store.format() + " INCALL=" + store.samsungIncallMode()
                 + " سبيكر=" + store.speakerForLine() + " إذن_مايك=" + micPerm);
         enableCallRecordingMode();
-        // مهلة قصيرة ليتصل الطرف الآخر (مهم للمكالمات الصادرة) ثم ابدأ مباشرة على المصدر المختار (MIC افتراضيًا — وضع كيوب)
-        try { Thread.sleep(600); } catch (InterruptedException ignore) {}
+        // يبدأ فوراً (0.91): الوارد من لحظة الرد، والصادر من لحظة الطلب ويتقص الرنين في الآخر (CallWatch)
         boolean line = "خط".equals(pendingSource);
         int startIdx = line ? 0 : (forceMic ? store.micSourceIndex() : store.sourceIndex());
         if (line) Diag.log(ctx, "خط", "طريقة كيوب: مصدر التعرف على الصوت، الموصّل=" + (CallConnectorService.isEnabled(ctx) ? "مفعّل" : "غير مفعّل"));
@@ -370,6 +369,9 @@ public class Recorder {
         Diag.log(ctx, "حفظ", "انحفظ في المكتبة: " + out.getName() + " " + r.sizeBytes + " بايت");
         return r;
     }
+
+    /** وقت بداية الكتابة الفعلية في الملف. */
+    public long startedAt() { return startAt; }
 
     public long elapsed() { return active ? System.currentTimeMillis() - callStartAt : 0; }
 }

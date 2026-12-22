@@ -68,6 +68,11 @@
             android:screenOrientation="portrait" />
 
         <activity
+            android:name=".CutActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+
+        <activity
             android:name=".MergeActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize"

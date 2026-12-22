@@ -50,15 +50,24 @@
         <LinearLayout android:id="@+id/toolTag" style="@style/Tool" android:layout_marginStart="10dp"><ImageView style="@style/ToolIcon" android:src="@drawable/ic_tag" /><TextView android:id="@+id/tagText" style="@style/ToolText" android:text="تصنيف" /></LinearLayout>
     </LinearLayout>
 
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:orientation="vertical" android:background="@drawable/bg_tile" android:padding="14dp">
+    <LinearLayout android:id="@+id/txCard" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:orientation="vertical" android:background="@drawable/bg_tile" android:padding="14dp">
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
             <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_text" android:tint="@color/gold" />
             <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:text="نص المكالمة" android:textColor="@color/gold" android:textStyle="bold" android:textSize="14sp" />
-            <TextView android:id="@+id/txAction" android:layout_width="wrap_content" android:layout_height="40dp" android:gravity="center" android:background="@drawable/bg_chip" android:paddingHorizontal="14dp" android:textColor="@color/gold_soft" android:textSize="13sp" android:text="فرّغ لنص" />
+            <TextView android:id="@+id/txCopy" android:layout_width="wrap_content" android:layout_height="36dp" android:gravity="center" android:background="@drawable/bg_chip" android:paddingHorizontal="12dp" android:textColor="@color/gold_soft" android:textSize="13sp" android:text="نسخ" android:visibility="gone" />
+            <TextView android:id="@+id/txEditBtn" android:layout_width="wrap_content" android:layout_height="36dp" android:layout_marginStart="6dp" android:gravity="center" android:background="@drawable/bg_chip" android:paddingHorizontal="12dp" android:textColor="@color/gold_soft" android:textSize="13sp" android:text="تعديل" android:visibility="gone" />
+            <TextView android:id="@+id/txAction" android:layout_width="wrap_content" android:layout_height="36dp" android:layout_marginStart="6dp" android:gravity="center" android:background="@drawable/bg_chip" android:paddingHorizontal="14dp" android:textColor="@color/gold_soft" android:textSize="13sp" android:text="فرّغ لنص" />
         </LinearLayout>
         <TextView android:id="@+id/txStatus" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:textColor="@color/sub" android:textSize="13sp" android:text="" />
+        <ProgressBar android:id="@+id/txProgress" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="6dp" android:layout_marginTop="6dp" android:max="100" android:progressTint="@color/gold" android:progressBackgroundTint="@color/stroke" android:visibility="gone" />
         <LinearLayout android:id="@+id/txList" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
+        <EditText android:id="@+id/txEdit" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:minHeight="120dp" android:gravity="top|start" android:background="@drawable/bg_chip" android:padding="12dp" android:textColor="@color/ink" android:textSize="15sp" android:lineSpacingMultiplier="1.2" android:inputType="textMultiLine|textNoSuggestions" android:textIsSelectable="true" android:visibility="gone" />
+        <LinearLayout android:id="@+id/txEditBar" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:orientation="horizontal" android:visibility="gone">
+            <TextView android:id="@+id/txSave" android:layout_width="0dp" android:layout_weight="1" android:layout_height="44dp" android:gravity="center" android:background="@drawable/bg_btn_gold" android:text="حفظ النص" android:textColor="@color/bg" android:textSize="15sp" android:textStyle="bold" />
+            <TextView android:id="@+id/txCancel" android:layout_width="0dp" android:layout_weight="1" android:layout_height="44dp" android:layout_marginStart="8dp" android:gravity="center" android:background="@drawable/bg_btn_dark" android:text="إلغاء" android:textColor="@color/ink" android:textSize="15sp" />
+        </LinearLayout>
     </LinearLayout>
+
 
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:orientation="vertical" android:background="@drawable/bg_tile" android:padding="14dp">
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="ملاحظة" android:textColor="@color/gold" android:textStyle="bold" android:textSize="13sp" android:labelFor="@id/note" />

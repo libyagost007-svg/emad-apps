@@ -16,3 +16,7 @@ TXT="السلام عليكم يا خالد. الحوالة وصلت للمصرف
 # نفس جودة المكالمة تقريباً: 16 كيلوهرتز قناة وحدة
 ffmpeg -loglevel error -y -i /tmp/aud/speech.mp3 -ac 1 -ar 16000 -b:a 64k "$OUT/speech.mp3"
 ls -la "$OUT"
+# عيّنة صغيرة داخل التطبيق لزر «جرّب التفريغ» في الإعدادات
+mkdir -p app/src/main/assets
+ffmpeg -loglevel error -y -i /tmp/aud/speech.mp3 -ac 1 -ar 16000 -c:a libopus -b:a 24k app/src/main/assets/asr_test.ogg
+ls -la app/src/main/assets

@@ -48,7 +48,10 @@ public class CallEngine {
         if (!recorder.isActive()) return null;
         if (key != null && activeKey != null && !key.equals(activeKey)) return null;
         activeKey = null;
+        long recStart = recorder.startedAt();
         Rec r = recorder.stop();
+        if (r != null && "خط".equals(r.source) && !r.incoming && CallWatch.outgoing) r = CallWatch.finishOutgoing(ctxApp, store, r, recStart);
+        CallWatch.end();
         if (r != null && store.autoTranscribe() && Asr.modelReady(ctxApp)) Transcripts.enqueue(ctxApp, r, null);
         if (r != null) { try { store.cleanup(); } catch (Throwable ignore) {} }
         return r;

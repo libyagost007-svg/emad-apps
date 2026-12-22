@@ -25,6 +25,12 @@ public class WaveformView extends View {
     private final Paint shade = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint handle = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint cursor = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint cutShade = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint cutBar = new Paint(Paint.ANTI_ALIAS_FLAG);
+    /** أجزاء محذوفة (كسور من الطول): تنرسم باهتة بخلفية حمراء. */
+    private float[][] cuts = new float[0][];
+    public void setCuts(float[][] c) { cuts = c != null ? c : new float[0][]; invalidate(); }
+    private boolean inCut(float f) { for (float[] c : cuts) if (f >= c[0] && f <= c[1]) return true; return false; }
 
     public WaveformView(Context c, AttributeSet a) {
         super(c, a);
@@ -35,6 +41,8 @@ public class WaveformView extends View {
         handle.setStrokeWidth(dp(2.5f));
         cursor.setColor(Color.parseColor("#FFFFFF"));
         cursor.setStrokeWidth(dp(1.5f));
+        cutShade.setColor(Color.parseColor("#33E5484D"));
+        cutBar.setColor(Color.parseColor("#66E5484D"));
     }
 
     private boolean editable = true;
@@ -67,6 +75,7 @@ public class WaveformView extends View {
         }
 
         float sx = editable ? startF * w : 0, ex = editable ? endF * w : playF * w;
+        for (float[] c : cuts) cv.drawRect(c[0] * w, 0, c[1] * w, h, cutShade);
         if (editable) cv.drawRect(sx, 0, ex, h, shade);
 
         for (int i = 0; i < bars; i++) {
@@ -75,7 +84,7 @@ public class WaveformView extends View {
             if (pi >= peaks.length) pi = peaks.length - 1;
             float amp = peaks[pi];
             float bh = Math.max(dp(1f), amp * (h * 0.46f));
-            Paint pnt = (x >= sx && x <= ex) ? barSel : bar;
+            Paint pnt = inCut(x / w) ? cutBar : (x >= sx && x <= ex) ? barSel : bar;
             cv.drawLine(x, mid - bh, x, mid + bh, pnt == barSel ? thick(pnt) : thick(pnt));
         }
 

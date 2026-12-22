@@ -39,17 +39,17 @@ public class TrimActivity extends AppCompatActivity {
         store = new Store(this);
         setContentView(R.layout.activity_trim);
         String path = getIntent().getStringExtra("file");
-        for (Rec r : store.merged()) if (r.file != null && r.file.equals(path)) { rec = r; break; }
+        rec = store.find(path);
         if (rec == null) { finish(); return; }
 
         wave = findViewById(R.id.wave);
         ((TextView) findViewById(R.id.who)).setText((TextUtils.isEmpty(rec.name) ? "مكالمة" : rec.name)
                 + " · " + (rec.incoming ? "وارد" : "صادر") + " · " + PlayerActivity.fmtName(rec.file));
         findViewById(R.id.close).setOnClickListener(v -> finish());
-        findViewById(R.id.sMinus).setOnClickListener(v -> nudge(true, -100));
-        findViewById(R.id.sPlus).setOnClickListener(v -> nudge(true, 100));
-        findViewById(R.id.eMinus).setOnClickListener(v -> nudge(false, -100));
-        findViewById(R.id.ePlus).setOnClickListener(v -> nudge(false, 100));
+        holdRepeat(findViewById(R.id.sMinus), () -> nudge(true, -100));
+        holdRepeat(findViewById(R.id.sPlus), () -> nudge(true, 100));
+        holdRepeat(findViewById(R.id.eMinus), () -> nudge(false, -100));
+        holdRepeat(findViewById(R.id.ePlus), () -> nudge(false, 100));
         findViewById(R.id.modeKeep).setOnClickListener(v -> { keepMode = true; paint(); });
         findViewById(R.id.modeCut).setOnClickListener(v -> { keepMode = false; paint(); });
         findViewById(R.id.preview).setOnClickListener(v -> togglePreview());
@@ -60,31 +60,50 @@ public class TrimActivity extends AppCompatActivity {
         wave.setOnSelChange((s, e) -> { startMs = (long) (s * durMs); endMs = (long) (e * durMs); paint(); });
         wave.setOnSeek(f -> { if (mp != null) mp.seekTo((int) (f * durMs)); wave.setPlay(f); });
 
-        setBusy(true);
-        new Thread(() -> {
+        // الأزرار تخدم من أول لحظة: المدة من الفهرس، والموجة من الذاكرة لو محفوظة
+        durMs = rec.durationMs;
+        if (durMs > 0) {
+            startMs = Math.round(durMs * 0.15);
+            endMs = Math.round(durMs * 0.85);
+            wave.setSel(startMs / (float) durMs, endMs / (float) durMs);
+            ((TextView) findViewById(R.id.total)).setText(MainActivity.fmtDur(durMs));
+            paint();
+        }
+        float[] cached = AudioEdit.cachedPeaks(this, rec.file);
+        if (cached != null) { wave.setSamples(cached); findViewById(R.id.waveLoading).setVisibility(View.GONE); }
+        wave.post(this::setupPlayer);
+        findViewById(R.id.saveNew).setAlpha(0.5f);
+        findViewById(R.id.saveReplace).setAlpha(0.5f);
+        Thread t = new Thread(() -> {
             try {
                 AudioEdit.Pcm p = AudioEdit.decode(this, rec.file);
-                float[] pk = AudioEdit.peaks(p, 200);
+                float[] pk = cached != null ? null : AudioEdit.peaks(p, 200);
+                if (pk != null) AudioEdit.savePeaks(this, rec.file, pk);
                 runOnUiThread(() -> {
                     pcm = p;
-                    durMs = p.durationMs();
-                    startMs = Math.round(durMs * 0.15);
-                    endMs = Math.round(durMs * 0.85);
-                    wave.setSamples(pk);
+                    long real = p.durationMs();
+                    if (durMs <= 0 || Math.abs(real - durMs) > 300) {
+                        if (durMs <= 0) { startMs = Math.round(real * 0.15); endMs = Math.round(real * 0.85); }
+                        durMs = real;
+                        endMs = Math.min(endMs, durMs);
+                        startMs = Math.min(startMs, Math.max(0, endMs - 100));
+                        ((TextView) findViewById(R.id.total)).setText(MainActivity.fmtDur(durMs));
+                    }
+                    if (pk != null) wave.setSamples(pk);
                     wave.setSel(startMs / (float) durMs, endMs / (float) durMs);
-                    ((TextView) findViewById(R.id.total)).setText(MainActivity.fmtDur(durMs));
-                    setupPlayer();
                     findViewById(R.id.waveLoading).setVisibility(View.GONE);
-                    setBusy(false);
+                    findViewById(R.id.saveNew).setAlpha(1f);
+                    findViewById(R.id.saveReplace).setAlpha(1f);
                     paint();
                 });
-            } catch (Throwable t) {
+            } catch (Throwable t2) {
                 runOnUiThread(() -> {
-                    Toast.makeText(this, "تعذّر فتح الملف للقص: " + t.getMessage(), Toast.LENGTH_LONG).show();
+                    Toast.makeText(this, "تعذّر فتح الملف للقص: " + t2.getMessage(), Toast.LENGTH_LONG).show();
                     finish();
                 });
             }
-        }).start();
+        });
+        t.start();
     }
 
     private void setupPlayer() {
@@ -94,6 +113,35 @@ public class TrimActivity extends AppCompatActivity {
             else mp.setDataSource(rec.file);
             mp.prepare();
         } catch (Exception e) { mp = null; }
+    }
+
+    /** ضغطة = عُشر ثانية، والضغط المطوّل يكرر بسرعة متزايدة. */
+    @android.annotation.SuppressLint("ClickableViewAccessibility")
+    static void holdRepeat(View v, Runnable step) {
+        final android.os.Handler hh = new android.os.Handler(android.os.Looper.getMainLooper());
+        final int[] n = {0};
+        final Runnable rep = new Runnable() { @Override public void run() {
+            step.run();
+            n[0]++;
+            hh.postDelayed(this, n[0] < 8 ? 90 : 35);
+        }};
+        v.setOnTouchListener((view, e) -> {
+            switch (e.getActionMasked()) {
+                case android.view.MotionEvent.ACTION_DOWN:
+                    view.setPressed(true);
+                    n[0] = 0;
+                    step.run();
+                    hh.postDelayed(rep, 400);
+                    return true;
+                case android.view.MotionEvent.ACTION_UP:
+                    view.performClick();
+                case android.view.MotionEvent.ACTION_CANCEL:
+                    view.setPressed(false);
+                    hh.removeCallbacks(rep);
+                    return true;
+            }
+            return false;
+        });
     }
 
     private void nudge(boolean start, long delta) {
@@ -177,7 +225,7 @@ public class TrimActivity extends AppCompatActivity {
     }
 
     private void save(boolean replace) {
-        if (pcm == null) return;
+        if (pcm == null) { Toast.makeText(this, "لحظة، الصوت يتجهّز…", Toast.LENGTH_SHORT).show(); return; }
         stopPreview();
         setBusy(true);
         final boolean fade = ((SwitchCompat) findViewById(R.id.fade)).isChecked();
@@ -216,6 +264,7 @@ public class TrimActivity extends AppCompatActivity {
         r.category = src.category;
         r.note = src.note;
         r.favorite = src.favorite;
+        r.edited = !replace || src.edited;
         if (replace && !src.external) {
             r.name = src.name;
             r.time = src.time;

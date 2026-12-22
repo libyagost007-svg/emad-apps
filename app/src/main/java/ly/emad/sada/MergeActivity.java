@@ -42,7 +42,7 @@ public class MergeActivity extends AppCompatActivity {
         super.onCreate(b);
         store = new Store(this);
         setContentView(R.layout.activity_merge);
-        library = store.merged();
+        library = store.library();
         String first = getIntent().getStringExtra("file");
         for (Rec r : library) if (r.file != null && r.file.equals(first)) { items.add(r); break; }
 

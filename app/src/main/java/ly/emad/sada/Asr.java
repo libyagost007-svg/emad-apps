@@ -27,7 +27,7 @@ public final class Asr {
 
     private static native long nInit(String path);
     private static native void nFree(long ctx);
-    private static native byte[] nSegments(long ctx, float[] pcm, int n, String prompt, int threads);
+    private static native byte[] nSegments(long ctx, float[] pcm, int n, String prompt, int threads, int audioCtx, boolean fallback);
 
     private static boolean loaded;
     private static long ctx;
@@ -102,8 +102,22 @@ public final class Asr {
         }
     }
 
+    /** المحرك مبني لمعالجات ARM فيها dotprod و fp16 و i8mm (زي سنابدراقون 8 إيليت). نتأكدوا قبل التشغيل بدل ما يقفل التطبيق. */
+    static String cpuProblem() {
+        try {
+            String abi = android.os.Build.SUPPORTED_ABIS.length > 0 ? android.os.Build.SUPPORTED_ABIS[0] : "";
+            if (!abi.startsWith("arm64")) return null;
+            String info = new String(java.nio.file.Files.readAllBytes(new File("/proc/cpuinfo").toPath()));
+            StringBuilder miss = new StringBuilder();
+            for (String f : new String[]{"asimddp", "fphp", "i8mm"}) if (!info.contains(" " + f)) miss.append(f).append(' ');
+            return miss.length() == 0 ? null : "معالج الجوال ناقصه: " + miss.toString().trim();
+        } catch (Throwable t) { return null; }
+    }
+
     static synchronized boolean ready(Context c) {
         if (ctx != 0) return true;
+        String cpu = cpuProblem();
+        if (cpu != null) { lastError = cpu; Diag.log(c, "تفريغ", cpu); return false; }
         if (!libOk() || !modelReady(c)) return false;
         ctx = nInit(modelFile(c).getPath());
         if (ctx == 0) lastError = "المحرك ما تحمّلش";
@@ -115,32 +129,72 @@ public final class Asr {
         return n <= 4 ? Math.max(1, n - 1) : Math.min(6, n - 2);
     }
 
-    /** صوت 16 كيلوهرتز ← مقاطع بالتوقيت. يقسم المكالمة الطويلة لأجزاء دقيقتين. */
-    public static synchronized List<Seg> transcribe(Context c, float[] pcm16k, Progress cb) {
+    /** إعادة المحاولة بحرارة أعلى لما يتلخبط Whisper (أبطأ). يتحدد من قياس السرعة. */
+    static boolean FALLBACK = false;
+
+    public interface Partial { void on(List<Seg> newSegs); }
+
+    /** يحافظ على التوافق مع الاستدعاءات القديمة. */
+    public static List<Seg> transcribe(Context c, float[] pcm16k, Progress cb) { return transcribe(c, pcm16k, cb, null); }
+
+    /**
+     * صوت 16 كيلوهرتز ← مقاطع بالتوقيت. يمشي بأجزاء 30 ثانية (نفس نافذة Whisper) عشان الكلام يطلع أول بأول،
+     * والأجزاء الساكتة (ما فيهاش كلام) تتخطى بدون ما تاخذ وقت.
+     */
+    public static synchronized List<Seg> transcribe(Context c, float[] pcm16k, Progress cb, Partial part) {
         if (!ready(c)) return null;
         List<Seg> out = new ArrayList<>();
-        final int chunk = 16000 * 120;
+        final int chunk = 16000 * 30;
         long t = SystemClock.uptimeMillis();
-        for (int at = 0; at < pcm16k.length; at += chunk) {
-            int n = Math.min(chunk, pcm16k.length - at);
+        int skipped = 0;
+        for (int at = 0, n; at < pcm16k.length; at += n) {
+            n = cutPoint(pcm16k, at, chunk);
             if (n < 16000 / 2) break;
-            float[] part = new float[Math.max(n, 16000)];
-            System.arraycopy(pcm16k, at, part, 0, n);
-            byte[] raw = nSegments(ctx, part, part.length, PROMPT, threads());
+            if (quiet(pcm16k, at, n)) { skipped++; if (cb != null) cb.on(at + n, pcm16k.length); continue; }
+            float[] part0 = new float[Math.max(n, 16000)];
+            System.arraycopy(pcm16k, at, part0, 0, n);
+            // الأجزاء القصيرة: نافذة ترميز أصغر = أسرع بكثير (1500 = 30 ث كاملة)
+            int actx = n >= 16000 * 20 ? 0 : Math.min(1500, (int) (n / 16000.0 * 50) + 128);
+            byte[] raw = nSegments(ctx, part0, part0.length, PROMPT, threads(), actx, FALLBACK);
             long off = at * 1000L / 16000;
+            List<Seg> got = new ArrayList<>();
             for (String line : new String(raw, StandardCharsets.UTF_8).split("\n")) {
                 String[] x = line.split("\t", 3);
                 if (x.length < 3) continue;
                 String txt = clean(x[2]);
                 if (txt.isEmpty()) continue;
                 try {
-                    out.add(new Seg(off + Long.parseLong(x[0]) * 10, off + Long.parseLong(x[1]) * 10, txt));
+                    got.add(new Seg(off + Long.parseLong(x[0]) * 10, off + Long.parseLong(x[1]) * 10, txt));
                 } catch (NumberFormatException ignore) {}
             }
+            out.addAll(got);
+            if (part != null && !got.isEmpty()) part.on(got);
             if (cb != null) cb.on(at + n, pcm16k.length);
         }
-        android.util.Log.i("SadaAsr", "transcribed " + (pcm16k.length / 16) + "ms audio in " + (SystemClock.uptimeMillis() - t) + "ms, " + out.size() + " segments");
+        android.util.Log.i("SadaAsr", "transcribed " + (pcm16k.length / 16) + "ms audio in " + (SystemClock.uptimeMillis() - t)
+                + "ms, " + out.size() + " segments, skipped " + skipped + " quiet chunks, threads=" + threads());
         return out;
+    }
+
+    /** نهاية الجزء عند أهدأ لحظة في آخر 4 ثواني من النافذة (حتى ما تنقسمش كلمة بين جزئين). */
+    static int cutPoint(float[] a, int at, int chunk) {
+        int left = a.length - at;
+        if (left <= chunk) return left;
+        int win = 1600, from = at + chunk - 16000 * 4, best = at + chunk;
+        double bestE = Double.MAX_VALUE;
+        for (int s = from; s + win <= at + chunk; s += win / 2) {
+            double e = 0;
+            for (int i = s; i < s + win; i += 2) e += a[i] * a[i];
+            if (e < bestE) { bestE = e; best = s + win / 2; }
+        }
+        return best - at;
+    }
+
+    /** جزء ساكت: أعلى صوت فيه أقل من ~1% من الأقصى. */
+    static boolean quiet(float[] a, int at, int n) {
+        float pk = 0;
+        for (int i = at; i < at + n; i += 4) { float v = Math.abs(a[i]); if (v > pk) pk = v; }
+        return pk < 0.004f;
     }
 
     /** نشيلوا الجمل اللي يخترعها Whisper في السكوت والضجة. */

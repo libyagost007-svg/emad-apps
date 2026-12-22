@@ -2,3 +2,4 @@
 build/
 local.properties
 app/src/main/cpp/whisper.cpp/
+app/src/main/assets/asr_test.ogg

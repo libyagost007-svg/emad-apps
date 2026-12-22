@@ -192,6 +192,16 @@ public class SettingsActivity extends AppCompatActivity {
         asrBtn.setBackgroundTintList(ContextCompat.getColorStateList(this, R.color.gold));
         asrBtn.setOnClickListener(v -> downloadModel());
         tx.addView(asrBtn);
+        final Button asrTest = new Button(this);
+        asrTest.setText("جرّب التفريغ على جملة جاهزة");
+        asrTest.setAllCaps(false);
+        asrTest.setTextColor(ContextCompat.getColor(this, R.color.gold));
+        asrTest.setBackgroundResource(R.drawable.bg_btn_dark);
+        LinearLayout.LayoutParams atp = new LinearLayout.LayoutParams(-1, -2);
+        atp.topMargin = dp(8);
+        asrTest.setLayoutParams(atp);
+        asrTest.setOnClickListener(v -> testAsr(asrTest));
+        tx.addView(asrTest);
         tx.addView(toggle("فرّغ كل مكالمة تلقائياً بعد ما تخلص", store.autoTranscribe(), (bv, on) -> store.setAutoTranscribe(on)));
         card(tx);
         paintAsr();
@@ -355,6 +365,35 @@ public class SettingsActivity extends AppCompatActivity {
     }
 
     // ----- نموذج التفريغ -----
+    /** تجربة حقيقية على الجوال: يفرّغ جملة مسجّلة داخل التطبيق ويقول قداش خذا وقت (أو الخطأ بالضبط). */
+    private void testAsr(Button b) {
+        if (!Asr.modelReady(this)) { Toast.makeText(this, "نزّل نموذج الكلام أول", Toast.LENGTH_SHORT).show(); return; }
+        b.setEnabled(false);
+        asrStatus.setText("نجرّب التفريغ…");
+        new Thread(() -> {
+            String msg;
+            try {
+                java.io.File f = new java.io.File(getCacheDir(), "asr_test.ogg");
+                try (java.io.InputStream in = getAssets().open("asr_test.ogg"); java.io.OutputStream o = new java.io.FileOutputStream(f)) {
+                    byte[] buf = new byte[8192]; int r; while ((r = in.read(buf)) > 0) o.write(buf, 0, r);
+                }
+                AudioEdit.Pcm p = AudioEdit.decode(this, f.getPath());
+                long t = System.currentTimeMillis();
+                java.util.List<Asr.Seg> segs = Asr.transcribe(this, AudioEdit.toFloat16k(p), null, null);
+                long took = System.currentTimeMillis() - t;
+                if (segs == null) msg = "ما زبطش: " + Asr.lastError;
+                else {
+                    StringBuilder sb = new StringBuilder();
+                    for (Asr.Seg s : segs) sb.append(s.text).append(' ');
+                    msg = "✓ " + (p.durationMs() / 1000) + " ث كلام في " + String.format(java.util.Locale.US, "%.1f", took / 1000f) + " ث:\n" + sb.toString().trim();
+                }
+                Diag.log(this, "تفريغ", "تجربة الإعدادات: " + msg.replace('\n', ' '));
+            } catch (Throwable t) { msg = "ما زبطش: " + t.getClass().getSimpleName() + " " + t.getMessage(); }
+            final String m = msg;
+            runOnUiThread(() -> { b.setEnabled(true); asrStatus.setText(m); });
+        }).start();
+    }
+
     private void paintAsr() {
         if (asrStatus == null) return;
         boolean ok = Asr.modelReady(this);

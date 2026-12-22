@@ -40,6 +40,7 @@ public class MainActivity extends AppCompatActivity {
         store = new Store(this);
         store.migrateV80();
         new Thread(() -> { try { store.cleanup(); } catch (Throwable ignore) {} }).start();
+        Transcripts.checkCrashMark(this);
         setContentView(R.layout.activity_main);
 
         list = findViewById(R.id.list);
@@ -111,7 +112,7 @@ public class MainActivity extends AppCompatActivity {
     private List<Rec> allData = new java.util.ArrayList<>();
     private int filter = 0; // 0 الكل، 1 خط، 2 تطبيقات، 3 مفضلة، 4 وارد، 5 صادر
     private String query = "";
-    private final String[] FILTERS = {"الكل", "خط", "تطبيقات", "★ مفضلة", "وارد", "صادر"};
+    private final String[] FILTERS = {"الكل", "خط", "تطبيقات", "★ مفضلة", "المعدلة", "وارد", "صادر"};
 
     private void setupFilters() {
         android.widget.LinearLayout row = findViewById(R.id.filters);
@@ -200,8 +201,9 @@ public class MainActivity extends AppCompatActivity {
             if (filter == 1 && !"خط".equals(r.source)) continue;
             if (filter == 2 && "خط".equals(r.source)) continue;
             if (filter == 3 && !r.favorite) continue;
-            if (filter == 4 && !r.incoming) continue;
-            if (filter == 5 && r.incoming) continue;
+            if (filter == 4 && !r.edited) continue;
+            if (filter == 5 && !r.incoming) continue;
+            if (filter == 6 && r.incoming) continue;
             out.add(r);
         }
         return out;
