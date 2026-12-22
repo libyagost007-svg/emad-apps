@@ -316,7 +316,7 @@ public class KTheme implements Cloneable {
         float w = r.width(), h = r.height();
         if (w < 1 || h < 1) return;
         Render R = r();
-        long now = R.frameTime == 0 ? SystemClock.uptimeMillis() : R.frameTime;
+        long now = SystemClock.uptimeMillis();
         R.lastRow = row; R.lastCol = col; R.lastCx = r.centerX(); R.lastCy = r.centerY();
         Effects.track(this, R, r, role, press, row, col, now);
 

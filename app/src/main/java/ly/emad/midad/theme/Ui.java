@@ -201,7 +201,7 @@ final class Ui {
         t.setGravity(Gravity.CENTER);
         t.setPadding(dp(13), dp(8), dp(13), dp(8));
         t.setSingleLine();
-        if (selected) t.setBackground(roundStroke(Col.alpha(accent, dark ? 0.16f : 0.1f), 100, Col.alpha(accent, 0.55f), 1));
+        if (selected) t.setBackground(round(Col.alpha(dark ? 0xFFFFFFFF : accent, 0.06f * (dark ? 2f : 1.5f)), dp(100)));
         else t.setBackground(roundStroke(0, 100, Col.alpha(ink, 0.13f), 1));
         if (dot != 0) {
             GradientDrawable g = new GradientDrawable();

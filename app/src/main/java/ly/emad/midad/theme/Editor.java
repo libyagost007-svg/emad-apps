@@ -19,11 +19,14 @@ import ly.emad.midad.core.Prefs;
 
 /** Theme editor «تخصيص الثيم» (spec themes §3.2): live preview, tabs المفاتيح · الترتيب · الأبعاد · الخط · الخلفية · صور الأزرار · الشريط. */
 final class Editor {
-    private static KTheme pending;
+    private static KTheme pending, live0;
+    private static boolean pendingNew;
 
     /** Opens the editor on t (a copy is edited); null = new theme starting from the current theme's colours. */
     static void open(Activity a, KTheme t) {
         pending = t == null ? null : t.copy();
+        pendingNew = t == null;
+        live0 = null;
         Pages.open(a, "theme_editor");
     }
 
@@ -43,7 +46,10 @@ final class Editor {
 
     static View build(Activity a) {
         KTheme t = pending;
+        // the page may be rebuilt while open: keep editing the same draft
+        if (t == null && !pendingNew && live0 != null) return new Editor(a, live0, !live0.custom || Themes.custom(a, live0.id) == null).root;
         pending = null;
+        pendingNew = false;
         boolean nw = false;
         if (t == null) {
             t = Themes.resolve(a, Prefs.s(a, "theme", "ios"), Themes.AUTO).copy();
@@ -56,6 +62,7 @@ final class Editor {
             }
         } else nw = !t.custom || Themes.custom(a, t.id) == null;
         t.custom = true;
+        live0 = t;
         return new Editor(a, t, nw).root;
     }
 
@@ -495,6 +502,7 @@ final class Editor {
             String n = in.getText().toString().trim();
             draft.name = n.isEmpty() ? "ثيمي" : n;
             Themes.saveCustom(a, draft);
+            live0 = null;
             dl[0].dismiss();
             new AlertDialog.Builder(a).setTitle("حُفظ «" + draft.name + "»").setMessage("تطبّقه الآن على الكيبورد؟")
                     .setPositiveButton("تطبيق الآن", (d, w) -> { Themes.apply(a, Themes.custom(a, draft.id), 1); a.onBackPressed(); })
