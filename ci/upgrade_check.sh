@@ -9,20 +9,24 @@ cert() { "$BT/apksigner" verify --print-certs "$1" | grep -m1 'certificate SHA-2
 strict() { [ "${GITHUB_REF:-}" = "refs/heads/amr" ]; }
 case "$1" in
 sign)
-  V=$(grep -oP 'versionName "\K[^"]+' app/build.gradle)
-  TAG=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq "[.[] | select(.tag_name|startswith(\"amr-v\")) | select(.tag_name != \"amr-v$V\")] | sort_by(.created_at) | last | .tag_name")
-  echo "آخر نسخة منشورة: $TAG"
-  [ -n "$TAG" ] && [ "$TAG" != null ] || { echo "ما فيش نسخة سابقة"; exit 0; }
-  gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p '*.apk' -O prev.apk --clobber
-  A=$(cert prev.apk); B=$(cert "$NEW")
-  echo "مفتاح $TAG: $A"; echo "مفتاح الجديدة: $B"
-  if [ "$A" = "$B" ]; then echo "same" > upgrade.mode; echo "نفس المفتاح ✓"; exit 0; fi
+  # المفتاح اللي على تلفونه (كل النسخ من 1.0 لين 2.4). أي نسخة بمفتاح غيره التلفون يرفضها.
+  PIN=$(cat ci/amr-cert.sha256); B=$(cert "$NEW")
+  echo "مفتاح الجديدة: $B"; echo "المفتاح المثبّت: $PIN"
   echo "skip" > upgrade.mode
-  if strict; then echo "::error::مفتاح التوقيع مختلف عن $TAG — التلفون يرفض التحديث (التطبيق ليس مثبتًا)"; exit 1; fi
-  echo "::warning::مفتاح التوقيع على هذا الفرع مختلف عن $TAG (عادي في فرع التجارب، ممنوع في النشر)"
+  if [ "$B" != "$PIN" ]; then
+    if strict; then echo "::error::مفتاح التوقيع مختلف عن النسخ اللي على تلفونه — التلفون يرفض التحديث (التطبيق ليس مثبتًا)"; exit 1; fi
+    echo "::warning::مفتاح التوقيع على هذا الفرع مختلف (عادي في فرع التجارب، ممنوع في النشر)"; exit 0
+  fi
+  V=$(grep -oP 'versionName "\K[^"]+' app/build.gradle)
+  # آخر نسخة منشورة بنفس المفتاح (3.0 انبنت بمفتاح غلط فتتخطى)
+  for TAG in $(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq "[.[] | select(.tag_name|startswith(\"amr-v\")) | select(.tag_name != \"amr-v$V\")] | sort_by(.created_at) | reverse | .[].tag_name"); do
+    gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p '*.apk' -O prev.apk --clobber || continue
+    if [ "$(cert prev.apk)" = "$PIN" ]; then echo "نجرب التحديث فوق $TAG"; echo same > upgrade.mode; exit 0; fi
+    echo "$TAG مفتاحها غير — نتخطاها"
+  done
   ;;
 install)
-  [ "$(cat upgrade.mode 2>/dev/null)" = same ] || { echo "تجربة التحديث متخطية"; exit 0; }
+  if [ "$(cat upgrade.mode 2>/dev/null)" != same ]; then strict && { echo "::error::ما لقيتش نسخة سابقة بنفس المفتاح نجرب فوقها"; exit 1; }; echo "تجربة التحديث متخطية"; exit 0; fi
   adb uninstall ly.emad.amr > /dev/null 2>&1
   adb install prev.apk | tail -1
   adb shell dumpsys package ly.emad.amr | grep -m1 versionName
