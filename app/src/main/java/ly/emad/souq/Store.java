@@ -67,11 +67,13 @@ final class Store {
         JSONArray a = arr(c, "sources");
         List<Source> out = new ArrayList<>();
         if (a.length() == 0) {
-            out.add(new Source("ean", T_WEB, "عين ليبيا", "موقع · كاش وعملات منها الجنيه", true));
-            out.add(new Source("wasat", T_WEB, "بوابة الوسط", "نشرة يومية للموازي والرسمي", true));
+            out.add(lydollar());
+            out.add(new Source("ean", T_WEB, "عين ليبيا", "موقع عام · مطفي، مصادرك هي الأساس", false));
+            out.add(new Source("wasat", T_WEB, "بوابة الوسط", "موقع عام · مطفي، مصادرك هي الأساس", false));
             out.add(new Source("cbl", T_OFFICIAL, "مصرف ليبيا المركزي", "السعر الرسمي", true));
             out.add(new Source("manual", T_MANUAL, "سعر من السوق", "تدخله انت لما تسمع سعر", true));
             saveSources(c, out);
+            putBool(c, "v12_sources", true);
             return out;
         }
         for (int i = 0; i < a.length(); i++) {
@@ -81,7 +83,24 @@ final class Store {
             s.cityUser = o.optBoolean("cu", false);
             out.add(s);
         }
+        if (!getBool(c, "v12_sources", false)) {
+            // 1.2: مصادر عماد هي الأساس. قناة المشير تولي مصدر طرابلس، والمواقع العامة تنطفي
+            boolean has = false;
+            for (Source s : out) {
+                if (s.id.equals("tg:lydollar")) { has = true; s.on = true; s.city = Parser.TIP; s.cityUser = true; }
+                if (s.id.equals("ean") || s.id.equals("wasat")) { s.on = false; s.desc = "موقع عام · مطفي، مصادرك هي الأساس"; }
+            }
+            if (!has) out.add(0, lydollar());
+            saveSources(c, out);
+            putBool(c, "v12_sources", true);
+        }
         return out;
+    }
+
+    static Source lydollar() {
+        Source s = new Source("tg:lydollar", T_TG, "أسعار الدولار · سوق المشير", "قناة تيليجرام @lydollar", true, Parser.TIP);
+        s.cityUser = true;
+        return s;
     }
 
     static synchronized void saveSources(Context c, List<Source> l) {
@@ -196,6 +215,19 @@ final class Store {
             put(c, "now", o);
         } catch (JSONException ignored) { }
     }
+
+    /** وقت ومصدر سعر الدولار لكل مدينة، وهل هو سعر قديم (آخر سعر معروف). */
+    static synchronized void saveCityInfo(Context c, String city, long time, String source, boolean old) {
+        try {
+            JSONObject o = obj(c, "now");
+            o.put("i_" + city, new JSONObject().put("t", time).put("s", source).put("old", old));
+            put(c, "now", o);
+        } catch (JSONException ignored) { }
+    }
+
+    static long cityTime(Context c, String city) { JSONObject i = obj(c, "now").optJSONObject("i_" + city); return i == null ? 0 : i.optLong("t"); }
+    static String citySource(Context c, String city) { JSONObject i = obj(c, "now").optJSONObject("i_" + city); return i == null ? "" : i.optString("s"); }
+    static boolean cityOld(Context c, String city) { JSONObject i = obj(c, "now").optJSONObject("i_" + city); return i != null && i.optBoolean("old"); }
 
     static Map<String, Double> nowParallel(Context c) { return map(obj(c, "now").optJSONObject("p")); }
     static Map<String, Double> nowOfficial(Context c) { return map(obj(c, "now").optJSONObject("o")); }

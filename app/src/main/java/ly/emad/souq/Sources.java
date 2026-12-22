@@ -63,6 +63,9 @@ final class Sources {
         return new Agg.Reading("cbl", t > 0 && t <= now + Agg.HOUR ? t : now, v);
     }
 
+    /** المنشورات اللي ناخذ منها سعر: آخر منشور فيه سعر، واللي قبله بثلاث ساعات بالكثير. */
+    static final long POST_WINDOW = 3 * Agg.HOUR;
+
     /** اسم آخر قناة تيليجرام انقرت، عشان نعرف مدينتها. */
     static final ThreadLocal<String> lastTitle = new ThreadLocal<>();
 
@@ -72,18 +75,25 @@ final class Sources {
         lastTitle.set(Html.telegramTitle(html));
         List<Html.Post> posts = Html.telegramPosts(html);
         if (posts.isEmpty()) throw new IOException("القناة ما فيهاش منشورات عامة");
+        Agg.Reading r = fromPosts("tg:" + handle, posts, now);
+        if (r == null) throw new IOException("ما فيش سعر جديد في القناة");
+        return r;
+    }
+
+    /** آخر منشور فيه سعر، واللي قبله في نفس الثلاث ساعات يكملوا الناقص. ما ناخذوش من منشور قديم. */
+    static Agg.Reading fromPosts(String id, List<Html.Post> posts, long now) {
         Map<String, Double> v = new LinkedHashMap<>();
         long newest = 0;
         for (int i = posts.size() - 1; i >= 0; i--) {
             Html.Post p = posts.get(i);
-            if (p.time > 0 && now - p.time > Agg.FRESH_PARALLEL) break;
+            if (newest > 0 && p.time > 0 && newest - p.time > POST_WINDOW) break; // ما نخلطوش سعر قديم مع الجديد
             if (Parser.foreignHits(p.text) > 0) continue;
             Map<String, Double> pv = Parser.parseCities(p.text);
             if (pv.isEmpty()) continue;
             if (newest == 0) newest = p.time > 0 ? p.time : now;
             for (Map.Entry<String, Double> e : pv.entrySet()) if (!v.containsKey(e.getKey())) v.put(e.getKey(), e.getValue());
         }
-        if (v.isEmpty()) throw new IOException("ما فيش سعر جديد في القناة");
-        return new Agg.Reading("tg:" + handle, newest, v);
+        if (v.isEmpty()) return null;
+        return new Agg.Reading(id, newest, v);
     }
 }

@@ -193,7 +193,7 @@ public class MainActivity extends Activity {
         TextView ref = circle(busy ? "…" : "↻");
         ref.setTag("refresh");
         ref.setOnClickListener(v -> refresh(true));
-        header(b, "سوق", "بنغازي وطرابلس · " + dateLabel(System.currentTimeMillis()), ref, false);
+        header(b, "سعر الدولار الآن", "بنغازي وطرابلس · " + dateLabel(System.currentTimeMillis()), ref, false);
 
         // الكرت الكبير: كاش بنغازي وكاش المشير جنب بعض
         LinearLayout hero = Ui.col(this);
@@ -273,7 +273,7 @@ public class MainActivity extends Activity {
         String[][] rows = {{Parser.EUR, "يورو", "€"}, {Parser.GBP, "باوند", "£"}, {Parser.EGP, "جنيه مصري", "E£"}, {Parser.TND, "دينار تونسي", "DT"}};
         for (String[] r : rows) {
             boolean parOnly = Parser.EGP.equals(r[0]) || Parser.TND.equals(r[0]);
-            Double pv = p.get(r[0]), ov = parOnly ? null : o.get(r[0]);
+            Double pv = p.get(r[0]) != null ? p.get(r[0]) : pt.get(r[0]), ov = parOnly ? null : o.get(r[0]); // لو بنغازي ما عندهاش، من طرابلس
             LinearLayout box = Ui.col(this), row = Ui.row(this);
             box.setBackground(Ui.round(this, Ui.CARD, 0xFF222B3B, 1, 14));
             box.setPaddingRelative(Ui.dpi(this, 12), Ui.dpi(this, 10), Ui.dpi(this, 12), Ui.dpi(this, 10));
@@ -338,6 +338,28 @@ public class MainActivity extends Activity {
         q.setTag(bgz ? "chq_bgz" : "chq_tip");
         q.setOnClickListener(v -> { chequeCity = city; sub = SUB_CHEQUE; render(); });
         c.addView(q);
+        Double buy = m.get(Parser.BUY), sell = m.get(Parser.SELL);
+        if (buy != null || sell != null) {
+            String bs = (buy != null ? "شراء " + Notify.f2(buy) : "") + (buy != null && sell != null ? " · " : "") + (sell != null ? "بيع " + Notify.f2(sell) : "");
+            TextView bsv = Ui.text(this, bs, 11.5f, Ui.med, Ui.CREAM);
+            bsv.setGravity(Gravity.CENTER);
+            bsv.setTag(bgz ? "bs_bgz" : "bs_tip");
+            c.addView(bsv, Ui.margins(this, -2, -2, 0, 2, 0, 0));
+        }
+        long when = Store.cityTime(this, city);
+        TextView w;
+        if (usd == null || when == 0) {
+            w = Ui.text(this, "ما فيش مصدر · أضف قناة", 11, Ui.med, Ui.GOLD);
+            w.setOnClickListener(v -> { tab = SOURCES; sub = null; render(); });
+        } else {
+            boolean old = Store.cityOld(this, city);
+            w = Ui.text(this, (old ? "قديم · " : "") + whenLabel(when) + " · " + Store.citySource(this, city), 11, Ui.reg, old ? STALE_COL : Ui.MUTE);
+        }
+        w.setGravity(Gravity.CENTER);
+        w.setSingleLine(true);
+        w.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        w.setTag(bgz ? "when_bgz" : "when_tip");
+        c.addView(w, Ui.margins(this, -1, -2, 0, 6, 0, 0));
         return c;
     }
 
@@ -347,7 +369,7 @@ public class MainActivity extends Activity {
     static volatile android.app.Dialog lastDialog;
 
     void converter(String key) {
-        final String[] state = {Parser.USD.equals(key) ? "cash" : "", Parser.BGZ};
+        final String[] state = {Parser.USD.equals(key) ? "cash" : "", Store.nowParallel(this).get(Parser.USD) == null && Store.nowTripoli(this).get(Parser.USD) != null ? Parser.TIP : Parser.BGZ};
         final boolean[] lock = {false};
         LinearLayout v = Ui.col(this);
         v.setPadding(Ui.dpi(this, 20), Ui.dpi(this, 18), Ui.dpi(this, 20), Ui.dpi(this, 18));
@@ -363,7 +385,10 @@ public class MainActivity extends Activity {
         Runnable[] upd = new Runnable[2];
         java.util.function.Supplier<Double> rateNow = () -> {
             Map<String, Double> m = Parser.TIP.equals(state[1]) ? Store.nowTripoli(this) : Store.nowParallel(this);
-            return m.get("chq".equals(state[0]) ? Parser.CHQ : key);
+            String k = "chq".equals(state[0]) ? Parser.CHQ : key;
+            Double r = m.get(k);
+            if (r == null && !Parser.USD.equals(key)) r = (Parser.TIP.equals(state[1]) ? Store.nowParallel(this) : Store.nowTripoli(this)).get(k);
+            return r;
         };
         upd[0] = () -> { // من العملة للدينار
             if (lock[0]) return;
@@ -1243,6 +1268,16 @@ public class MainActivity extends Activity {
         long now = System.currentTimeMillis();
         ZonedDateTime a = Instant.ofEpochMilli(now - (long) (days - 1) * Agg.DAY).atZone(LY), b = Instant.ofEpochMilli(now).atZone(LY);
         return new String[]{a.getDayOfMonth() + " " + MONTHS[a.getMonthValue() - 1], b.getDayOfMonth() + " " + MONTHS[b.getMonthValue() - 1]};
+    }
+
+    static final int STALE_COL = 0xFFE8A33D;
+
+    /** وقت المنشور: «اليوم 21:40» أو «أمس 19:05» أو «20/12 08:15». */
+    static String whenLabel(long t) {
+        ZonedDateTime z = Instant.ofEpochMilli(t).atZone(LY), n = ZonedDateTime.now(LY);
+        if (z.toLocalDate().equals(n.toLocalDate())) return "اليوم " + hm(t);
+        if (z.toLocalDate().equals(n.toLocalDate().minusDays(1))) return "أمس " + hm(t);
+        return String.format(Locale.US, "%d/%d ", z.getDayOfMonth(), z.getMonthValue()) + hm(t);
     }
 
     static String hm(long t) {

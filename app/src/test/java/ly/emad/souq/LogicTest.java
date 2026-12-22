@@ -274,4 +274,34 @@ public class LogicTest {
         assertNull(Parser.cityOf("سعر الدولار في ليبيا"));
         assertNull(Parser.cityOf("بنغازي وطرابلس"));
     }
+
+    @Test public void lydollarPostFormat() {
+        String t = "🟢 (اليوم الاثنين)2026/12/21{اخر تحديث} ⏰ 💵 الدولار=11.05دينار 🔻 🔥 💰 حوالةدولار تركيا= 11.15 دينار 💎 الذهب الجديد عيار18=1240دينار 🔻 🔥 🪙 فضة نادر تركية=14.70دينار 💳 الصك=11.20دينار 🌐 - @lydollar";
+        java.util.Map<String, Double> m = Parser.parseCities(t);
+        assertEquals(11.05, m.get(Parser.USD), 1e-9);
+        assertEquals(11.20, m.get(Parser.CHQ), 1e-9);
+    }
+
+    @Test public void buyAndSell() {
+        java.util.Map<String, Double> m = Parser.parse("سعر الدولار اليوم في بنغازي: شراء 11.00 بيع 11.10 دينار");
+        assertEquals(11.00, m.get(Parser.BUY), 1e-9);
+        assertEquals(11.10, m.get(Parser.SELL), 1e-9);
+        assertEquals(null, Parser.parse("اليورو شراء 12.10 بيع 12.20").get(Parser.BUY)); // مش دولار
+    }
+
+    @Test public void telegramDoesNotMixOldPosts() {
+        long now = 1_800_000_000_000L, h = Agg.HOUR;
+        java.util.List<Html.Post> posts = new java.util.ArrayList<>();
+        posts.add(new Html.Post("الدولار=11.40دينار اليورو=12.30دينار", now - 9 * h, null)); // قديم: ما ناخذوش منه اليورو
+        posts.add(new Html.Post("الدولار=11.13دينار اليورو=11.92دينار", now - 3 * h, null));
+        posts.add(new Html.Post("تفاصيل الخبر في الرابط", now - 2 * h, null));
+        posts.add(new Html.Post("الدولار=11.05دينار الصك=11.20دينار", now - h, null));
+        Agg.Reading r = Sources.fromPosts("tg:x", posts, now);
+        assertEquals(11.05, r.values.get(Parser.USD), 1e-9);
+        assertEquals(11.20, r.values.get(Parser.CHQ), 1e-9);
+        assertEquals(11.92, r.values.get(Parser.EUR), 1e-9);  // من منشور قبل ساعتين من الأخير
+        assertEquals(now - h, r.time);
+        posts.remove(1);
+        assertEquals(null, Sources.fromPosts("tg:x", posts, now).values.get(Parser.EUR)); // اليورو الوحيد قديم
+    }
 }

@@ -88,6 +88,8 @@ public class DeviceTest {
         long now = System.currentTimeMillis();
         Store.addSource(ctx, new Store.Source("tg:lydollar", Store.T_TG, "أسعار الدولار سوق المشير", "قناة تيليجرام · @lydollar", true, Parser.TIP));
         Store.addSource(ctx, new Store.Source("grp:com.whatsapp|صرافة بنغازي", Store.T_GROUP, "صرافة بنغازي", "واتساب · من الإشعارات", true, Parser.BGZ));
+        Store.setOn(ctx, "ean", true);   // في 1.2 مطفيين من الأول، نشغلوهم هنا عشان نجربوا تكميل الناقص من المصادر العامة
+        Store.setOn(ctx, "wasat", true);
         Store.saveReading(ctx, new Agg.Reading("ean", now - Agg.HOUR, m(Parser.USD, 11.59, Parser.EUR, 12.39, Parser.GBP, 14.55, Parser.EGP, 0.20, Parser.TND, 3.44)), false);
         Store.saveReading(ctx, new Agg.Reading("wasat", now - 20 * Agg.HOUR, m(Parser.USD, 11.55, Parser.EUR, 12.53, Parser.GBP, 14.55)), false);
         Store.saveReading(ctx, new Agg.Reading("tg:lydollar", now - 30 * 60_000L, m(Parser.USD, 11.59, Parser.CHQ, 11.88, Parser.JUM, 11.87, Parser.WAH, 11.88, Parser.TAN, 11.89, Parser.NCB, 11.87)), false);
@@ -290,9 +292,14 @@ public class DeviceTest {
         rep.append("LIVE parallel ").append(p).append("\nLIVE official ").append(o);
         Log.i(T, rep.toString());
         System.out.println(rep);
-        Double usd = p.get(Parser.USD);
-        assertNotNull("ولا مصدر موازي رجع سعر دولار\n" + rep, usd);
+        Map<String, Double> pt = Store.nowTripoli(ctx);
+        rep.append("\nLIVE tripoli ").append(pt).append(" when=").append(MainActivity.whenLabel(Store.cityTime(ctx, Parser.TIP))).append(" src=").append(Store.citySource(ctx, Parser.TIP)).append(" old=").append(Store.cityOld(ctx, Parser.TIP));
+        Log.i(T, rep.toString());
+        Double usd = pt.get(Parser.USD);
+        assertNotNull("قناة المشير ما رجعتش سعر دولار\n" + rep, usd);
         assertTrue(rep.toString(), usd > 7 && usd < 20);
+        assertEquals("@lydollar", Store.citySource(ctx, Parser.TIP));
+        assertEquals("بنغازي من غير مصدر خاص بيها لازم تبقى فاضية، مش من مواقع عامة", null, p.get(Parser.USD));
         try (ActivityScenario<MainActivity> sc = ActivityScenario.launch(MainActivity.class)) {
             SystemClock.sleep(1500);
             shot("7-live-home");
@@ -365,32 +372,55 @@ public class DeviceTest {
         shell("settings put system font_scale 1.0");
     }
 
-    /** المصادر اللي بعتها عماد: نحفظ الصفحة كما هي ونسجل اللي فهمناه منها، باش نبنوا القارئ على شكلها الحقيقي. */
-    @Test public void g_userSources() {
-        File dir = new File(ctx.getExternalFilesDir(null), "shots");
-        dir.mkdirs();
-        String[][] urls = {{"libyaakhbar", "https://www.libyaakhbar.com/latestnews/currency-prices"}, {"lydollar", "https://t.me/s/lydollar"}};
-        for (String[] u : urls) {
-            StringBuilder rep = new StringBuilder("USRC " + u[0] + " ");
-            try {
-                String html = Net.get(u[1]);
-                try (FileOutputStream o = new FileOutputStream(new File(dir, "src-" + u[0] + ".html"))) { o.write(html.getBytes("UTF-8")); }
-                String txt = Html.text(html);
-                try (FileOutputStream o = new FileOutputStream(new File(dir, "src-" + u[0] + ".txt"))) { o.write(txt.getBytes("UTF-8")); }
-                rep.append("len=").append(html.length()).append(" text=").append(txt.length());
-                rep.append(" parse=").append(Parser.parseCities(txt));
-                if (u[0].equals("lydollar")) {
-                    List<Html.Post> posts = Html.telegramPosts(html);
-                    rep.append(" title=").append(Html.telegramTitle(html)).append(" posts=").append(posts.size());
-                    for (int i = Math.max(0, posts.size() - 6); i < posts.size(); i++)
-                        rep.append("\nUSRC post ").append(MainActivity.ago(posts.get(i).time)).append(" ").append(Parser.parseCities(posts.get(i).text))
-                                .append(" | ").append(posts.get(i).text.replaceAll("\\s+", " ").substring(0, Math.min(220, posts.get(i).text.length())));
-                    try { rep.append("\nUSRC reading ").append(Sources.telegram("lydollar", System.currentTimeMillis()).values); }
-                    catch (Exception e) { rep.append("\nUSRC reading error ").append(e.getMessage()); }
-                }
-            } catch (Exception e) { rep.append("error ").append(e); }
-            Log.i(T, rep.toString());
-            System.out.println(rep);
+    /** 1.2: مصادره هي الأساس، والوقت والمصدر يبانوا، والسعر القديم يتكتب عليه قديم. */
+    @Test public void h_ownSourcesAndStale() {
+        Store.reset(ctx);
+        // ترقية من 1.1: عين ليبيا والوسط شغالين وما فيش قناة المشير
+        java.util.List<Store.Source> old11 = new java.util.ArrayList<>();
+        old11.add(new Store.Source("ean", Store.T_WEB, "عين ليبيا", "", true));
+        old11.add(new Store.Source("wasat", Store.T_WEB, "بوابة الوسط", "", true));
+        old11.add(new Store.Source("cbl", Store.T_OFFICIAL, "مصرف ليبيا المركزي", "", true));
+        Store.saveSources(ctx, old11);
+        Store.putBool(ctx, "v12_sources", false);
+        assertTrue(Store.source(ctx, "tg:lydollar").on);
+        assertEquals(Parser.TIP, Store.source(ctx, "tg:lydollar").city);
+        assertTrue(!Store.source(ctx, "ean").on && !Store.source(ctx, "wasat").on);
+        assertTrue(Store.source(ctx, "cbl").on);
+
+        long now = System.currentTimeMillis();
+        Store.saveReading(ctx, new Agg.Reading("ean", now - 10 * 60_000L, m(Parser.USD, 11.59)), false); // مطفي: ما يدخلش
+        Store.saveReading(ctx, new Agg.Reading("tg:lydollar", now - Agg.HOUR, m(Parser.USD, 11.05, Parser.CHQ, 11.20)), false);
+        Store.saveReading(ctx, new Agg.Reading("cbl", now - Agg.DAY, m(Parser.USD, 6.55)), false);
+        Refresh.recompute(ctx);
+        assertEquals(11.05, Store.nowTripoli(ctx).get(Parser.USD), 1e-9);
+        assertEquals(null, Store.nowParallel(ctx).get(Parser.USD));
+        assertTrue(!Store.cityOld(ctx, Parser.TIP));
+        try (ActivityScenario<MainActivity> sc = ActivityScenario.launch(MainActivity.class)) {
+            SystemClock.sleep(1500);
+            String w = ((TextView) find(sc, "when_tip")).getText().toString();
+            assertTrue(w, w.startsWith("اليوم ") && w.endsWith("@lydollar"));
+            assertEquals("ما فيش مصدر · أضف قناة", ((TextView) find(sc, "when_bgz")).getText().toString());
+            assertEquals("—", ((TextView) find(sc, "hero_bgz")).getText().toString());
+            assertEquals("11.05", ((TextView) find(sc, "hero_tip")).getText().toString());
+            shot("11-own-sources");
+        }
+        // آخر سعر من ثلاث أيام: يبان، ومكتوب عليه قديم، وما يدخلش التنبيهات
+        Store.saveReading(ctx, new Agg.Reading("tg:lydollar", now - 3 * Agg.DAY, m(Parser.USD, 11.05)), false);
+        Refresh.recompute(ctx);
+        assertEquals(11.05, Store.nowTripoli(ctx).get(Parser.USD), 1e-9);
+        assertTrue(Store.cityOld(ctx, Parser.TIP));
+        // بنغازي: قناة فيها شراء وبيع
+        Store.addSource(ctx, new Store.Source("tg:bgz_test", Store.T_TG, "صرافة بنغازي", "قناة تيليجرام", true, Parser.BGZ));
+        Store.saveReading(ctx, new Agg.Reading("tg:bgz_test", now - 30 * 60_000L, m(Parser.USD, 11.10, Parser.BUY, 11.05, Parser.SELL, 11.15)), false);
+        Refresh.recompute(ctx);
+        try (ActivityScenario<MainActivity> sc = ActivityScenario.launch(MainActivity.class)) {
+            SystemClock.sleep(1500);
+            String w = ((TextView) find(sc, "when_tip")).getText().toString();
+            assertTrue(w, w.startsWith("قديم · "));
+            assertEquals("شراء 11.05 · بيع 11.15", ((TextView) find(sc, "bs_bgz")).getText().toString());
+            String wb = ((TextView) find(sc, "when_bgz")).getText().toString();
+            assertTrue(wb, wb.endsWith("@bgz_test"));
+            shot("12-stale-and-buy-sell");
         }
     }
 }

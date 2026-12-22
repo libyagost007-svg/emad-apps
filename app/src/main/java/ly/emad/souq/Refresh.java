@@ -101,14 +101,41 @@ final class Refresh {
         int count = 0;
         for (List<Agg.Reading> l : java.util.Arrays.asList(bz, tp, gen))
             for (Agg.Reading r : l) if (now - r.time <= Agg.FRESH_PARALLEL && r.values.containsKey(Parser.USD)) count++;
+        // لو ما فيش سعر جديد لمدينة، نعرضوا آخر سعر معروف ونقولوا إنه قديم
+        boolean oldB = false, oldT = false;
+        Map<String, Double> fb = new LinkedHashMap<>(pb), ft = new LinkedHashMap<>(pt); // الجديد بس، للتاريخ والتنبيهات
+        if (!pb.containsKey(Parser.USD)) { Agg.Reading r = newest(bz, gen); if (r != null) { pb.putAll(r.values); oldB = true; } }
+        if (!pt.containsKey(Parser.USD)) { Agg.Reading r = newest(tp, gen); if (r != null) { pt.putAll(r.values); oldT = true; } }
         Store.saveNow(c, pb, pt, o, gb, gt, count, now);
-        if (!pb.isEmpty() || !pt.isEmpty() || !o.isEmpty()) {
-            Map<String, Double> day = new LinkedHashMap<>(pb);
-            for (Map.Entry<String, Double> e : pt.entrySet()) if (e.getKey().equals(Parser.USD) || e.getKey().startsWith("chq")) day.put(Parser.TIP + "." + e.getKey(), e.getValue());
+        Agg.Reading ib = newest(bz, gen), it = newest(tp, gen);
+        if (ib != null) Store.saveCityInfo(c, Parser.BGZ, ib.time, sourceName(c, ib.source), oldB || now - ib.time > STALE);
+        if (it != null) Store.saveCityInfo(c, Parser.TIP, it.time, sourceName(c, it.source), oldT || now - it.time > STALE);
+        if (!fb.isEmpty() || !ft.isEmpty() || !o.isEmpty()) {
+            Map<String, Double> day = new LinkedHashMap<>(fb);
+            for (Map.Entry<String, Double> e : ft.entrySet()) if (e.getKey().equals(Parser.USD) || e.getKey().startsWith("chq")) day.put(Parser.TIP + "." + e.getKey(), e.getValue());
             for (Map.Entry<String, Double> e : o.entrySet()) day.put("o_" + e.getKey(), e.getValue());
             Store.saveDay(c, now, day);
         }
-        checkAlerts(c, pb, pt, o);
+        checkAlerts(c, fb, ft, o);
+    }
+
+    /** بعد كم ساعة نقولوا على السعر قديم. */
+    static final long STALE = 12 * Agg.HOUR;
+
+    /** أحدث قراية فيها سعر دولار للمدينة، ولو ما فيش، من المصادر العامة. */
+    static Agg.Reading newest(List<Agg.Reading> city, List<Agg.Reading> general) {
+        Agg.Reading best = null;
+        for (Agg.Reading r : city) if (r.values.containsKey(Parser.USD) && (best == null || r.time > best.time)) best = r;
+        if (best != null) return best;
+        for (Agg.Reading r : general) if (r.values.containsKey(Parser.USD) && (best == null || r.time > best.time)) best = r;
+        return best;
+    }
+
+    static String sourceName(Context c, String id) {
+        Store.Source s = Store.source(c, id);
+        if (s == null) return id;
+        if (s.id.startsWith("tg:")) return "@" + s.id.substring(3);
+        return s.name;
     }
 
     static void checkAlerts(Context c, Map<String, Double> p, Map<String, Double> pt, Map<String, Double> o) {

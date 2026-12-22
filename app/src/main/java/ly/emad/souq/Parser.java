@@ -16,6 +16,7 @@ final class Parser {
     private Parser() { }
 
     // مفاتيح الأسعار
+    static final String BUY = "usd_buy", SELL = "usd_sell";
     static final String USD = "usd", CHQ = "chq", EUR = "eur", GBP = "gbp", EGP = "egp", TND = "tnd", TRY = "try";
     static final String JUM = "chq_jum", WAH = "chq_wah", TAN = "chq_tan", NCB = "chq_ncb", TAD = "chq_tad";
     /** المصارف اللي اختارها عماد لسعر الصك، بالترتيب. */
@@ -163,6 +164,18 @@ final class Parser {
             Double v = firstNumber(seg, key, official);
             if (v == null) continue;
             if (!out.containsKey(key)) out.put(key, v);
+        }
+        // سعر الشراء والبيع للدولار لو المنشور يذكرهم
+        if (!official && t.contains("دولار")) {
+            String[][] bs = {{"شراء", BUY}, {"بيع", SELL}};
+            for (String[] b : bs) {
+                int i = t.indexOf(b[0]);
+                while (i >= 0 && !out.containsKey(b[1])) {
+                    Double v = firstNumber(t.substring(i + b[0].length(), Math.min(t.length(), i + b[0].length() + 30)), USD, false);
+                    if (v != null) out.put(b[1], v);
+                    i = t.indexOf(b[0], i + 1);
+                }
+            }
         }
         return out;
     }
