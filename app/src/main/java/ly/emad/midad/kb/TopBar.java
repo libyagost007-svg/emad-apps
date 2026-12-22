@@ -23,7 +23,7 @@ import java.util.Set;
 import ly.emad.midad.theme.KTheme;
 import ly.emad.midad.tools.Tools;
 
-/** The 46 dp bar above the keys: suggestions ⇄ toolbar ⇄ panel header (spec §3). Drawn by hand, no allocation in onDraw. Owner: kb. */
+/** The 46 dp bar above the keys: suggestions ⇄ toolbar ⇄ panel header (spec §3). Drawn by hand, no allocation in onDraw. Owner: surface. */
 public final class TopBar extends View {
     public static final int TOOLS = 0, SUGG = 1, PANEL = 2, HANDLE = 3;
     public static final int CHIP_SMS = 0, CHIP_CLIP = 1, CHIP_UNDO = 2;
@@ -184,18 +184,18 @@ public final class TopBar extends View {
         if (W <= 0) { invalidate(); return; }
         float cy = H / 2f;
         float btnW = 46 * d * size, btnH = 36 * d * size;
-        // grid button at the start side
-        float gx = rtl ? W - btnW - 2 * d : 2 * d;
+        // grid (more tools) button: a 46 dp slot flush with the start edge, shown in the toolbar and next to the suggestions
+        float gx = rtl ? W - btnW : 0;
         gridR.set(gx, cy - btnH / 2, gx + btnW, cy + btnH / 2);
-        float start = btnW + 4 * d; // used width at start side
+        float start = btnW; // used width at start side
         float end = 0;
         // panel back button at the end side
         float bs = 40 * d;
         float bx = rtl ? 6 * d : W - 6 * d - bs;
         backR.set(bx, cy - bs / 2, bx + bs, cy + bs / 2);
-        // emoji button (suggestions mode) at the end side
-        float ex = rtl ? 2 * d : W - 2 * d - 40 * d * size;
-        emojiR.set(ex, cy - btnH / 2, ex + 40 * d * size, cy + btnH / 2);
+        // emoji button (suggestions mode): a 46 dp slot flush with the end edge
+        float ex = rtl ? 0 : W - btnW;
+        emojiR.set(ex, cy - btnH / 2, ex + btnW, cy + btnH / 2);
 
         // ---- tools mode: [grid][undo][chips][tools...]
         float cur = start;
@@ -241,21 +241,21 @@ public final class TopBar extends View {
         }
 
         // ---- suggestions
-        float sl = rtl ? (emojiButton ? emojiR.right + 2 * d : 0) : 0;
-        float sr = rtl ? W : (emojiButton ? emojiR.left - 2 * d : W);
+        // suggestions sit between the grid button (start) and the emoji button (end)
+        float sl = rtl ? (emojiButton ? emojiR.right : 0) : gridR.right;
+        float sr = rtl ? gridR.left : (emojiButton ? emojiR.left : W);
         sugL = sl; sugR = sr;
         float fs = Math.min((count > 3 ? 14 : 16) * getResources().getDisplayMetrics().scaledDensity, 0.68f * H) * sugScale;
         tp.setTextSize(fs);
         float minSlot = Math.max(2.8f * fs, 42 * d);
-        float total = 0;
+        float sw = sr - sl;
         for (Sug s : sugs) {
             s.shown = s.label != null ? s.label : s.typed && quotes ? "«" + s.word + "»" : s.word;
             tp.setTypeface(s.highlight ? semi : regular);
-            s.w = Math.max(minSlot, tp.measureText(s.shown) + 16 * d + (s.tool != null ? 22 * d : 0));
-            total += s.w;
+            // scrolling row: each chip wraps its text with 12 dp each side, at least 56 dp, and a 1 dp divider before it
+            s.w = Math.min(sw, Math.max(Math.min(56 * d, sw), tp.measureText(s.shown) + 24 * d + (s.tool != null ? 22 * d : 0)));
         }
-        float sw = sr - sl;
-        if (count > 0 && !sugs.isEmpty()) {
+        if (count > 0 && !sugs.isEmpty() && sw >= minSlot * Math.min(count, sugs.size())) {
             // fixed N slots, best in the centre
             int N = Math.min(count, sugs.size());
             float weights = 0;
@@ -270,10 +270,13 @@ public final class TopBar extends View {
             for (int i = N; i < sugs.size(); i++) sugs.get(i).r.setEmpty();
             sugContent = sw; sugScrolls = false;
         } else {
-            float extra = total < sw && !sugs.isEmpty() ? (sw - total) / sugs.size() : 0;
+            // packed from the start side (not stretched), like a scrolling row
             float x = 0;
+            boolean first = true;
             for (Sug s : sugs) {
-                float w = s.w + extra;
+                if (!first) x += d; // divider
+                first = false;
+                float w = s.w;
                 s.r.set(rtl ? sr - x - w : sl + x, 0, rtl ? sr - x : sl + x + w, H);
                 x += w;
             }
@@ -450,7 +453,8 @@ public final class TopBar extends View {
                 c.restore();
             } else c.drawText(shown, cx - tw / 2, H / 2 - (tp.ascent() + tp.descent()) / 2, tp);
             if (last != null) {
-                float sx = rtl ? tmp.right : tmp.left;
+                // 1 × 20 dp divider, hint colour at 25 %, in the 1 dp gap before this chip (fixed slots: on the shared edge)
+                float sx = sugScrolls || count == 0 ? (rtl ? tmp.right + 0.5f * d : tmp.left - 0.5f * d) : (rtl ? tmp.right : tmp.left);
                 fill.setColor(theme.hint);
                 fill.setAlpha(64);
                 c.drawRect(sx - 0.5f * d, H / 2 - 10 * d, sx + 0.5f * d, H / 2 + 10 * d, fill);
@@ -460,8 +464,10 @@ public final class TopBar extends View {
         c.restore();
         if (emojiButton) {
             toolBody(c, emojiR, false, downArea == 7 && pressedValid);
-            Icons.draw(c, Icons.EMOJI, emojiR.centerX(), emojiR.centerY(), 21 * d * size, theme.toolbarIcon);
+            Icons.draw(c, Icons.EMOJI_FILL, emojiR.centerX(), emojiR.centerY(), 21 * d * size, theme.toolbarIcon);
         }
+        toolBody(c, gridR, gridOpen, downArea == 3 && pressedValid);
+        Icons.draw(c, Icons.GRID, gridR.centerX(), gridR.centerY(), 21 * d * size, gridOpen ? theme.accentText : theme.toolbarIcon);
     }
 
     private void drawPanel(Canvas c) {
@@ -488,6 +494,7 @@ public final class TopBar extends View {
             case PANEL: return expand(backR, 8 * d, x, y) ? 6 : 0;
             case SUGG: {
                 if (emojiButton && emojiR.contains(x, y)) return 7;
+                if (expand(gridR, 0, x, y) && (rtl ? x >= sugR : x <= sugL)) return 3;
                 float off = sugScrolls ? (rtl ? sugScroll : -sugScroll) : 0;
                 for (int i = 0; i < sugs.size(); i++) {
                     RectF r = sugs.get(i).r;
@@ -634,6 +641,7 @@ public final class TopBar extends View {
                 if (cx < sugL || cx > sugR) continue;
                 b.append("sug\t").append((s.label != null ? s.label : s.word).replace('\n', ' ').replace('\t', ' ')).append('\t').append(Math.round(loc[0] + cx)).append('\t').append(Math.round(loc[1] + s.r.centerY())).append('\n');
             }
+            b.append("tool\tmore\t").append(Math.round(loc[0] + gridR.centerX())).append('\t').append(Math.round(loc[1] + gridR.centerY())).append('\n');
             if (emojiButton) b.append("tool\temoji\t").append(Math.round(loc[0] + emojiR.centerX())).append('\t').append(Math.round(loc[1] + emojiR.centerY())).append('\n');
         } else if (mode == TOOLS) {
             b.append("tool\tmore\t").append(Math.round(loc[0] + gridR.centerX())).append('\t').append(Math.round(loc[1] + gridR.centerY())).append('\n');

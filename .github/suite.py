@@ -1046,6 +1046,120 @@ def s_themes():
         ui.key(4)
 
 
+# ====================================================================== 8. side-by-side with the user's phone
+# His screenshot of the original (Galaxy S25 Ultra, 1080 px wide, density ≈ 2.625 like the pixel_6 emulator) was taken with:
+# number row, Arabic layout «العربية 2», tashkeel key, quick-actions row (تحديد الكل، نسخ، لصق), light iOS theme, no corner hints,
+# keyboard height ≈ 104 %, horizontal key gap ≈ 140 %, small key roundness (≈ 12 %), and an Arabic (right-to-left) system.
+HIS_PHONE = {
+    "number_row": True, "lang_layouts": "ar=arabic2", "tashkeel_key": True, "quick_row": True,
+    "quick_row_items": "select_all,copy,paste", "theme": "ios_light", "show_hints": False, "letter_digits": False,
+    "height": 104, "key_gap_x": 140, "key_round_custom": True, "key_round": 12, "key_squircle": True,
+}
+PREFS_XML = "/data/data/%s/shared_prefs/settings.xml" % PKG
+
+
+def read_prefs(rooted):
+    cmd = ("cat " + PREFS_XML) if rooted else ("run-as %s cat shared_prefs/settings.xml" % PKG)
+    t = ui.run(["exec-out", cmd + " 2>/dev/null"], timeout=20, binary=True).decode("utf-8", "replace")
+    return t if "<map" in t else None
+
+
+def write_prefs(rooted, xml):
+    """Replaces the app's settings.xml (app stopped first so it cannot overwrite it). True when the file reads back."""
+    import tempfile
+    ui.sh("am force-stop " + PKG)
+    time.sleep(0.5)
+    fd, tmp = tempfile.mkstemp(suffix=".xml")
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        fh.write(xml)
+    ui.run(["push", tmp, "/data/local/tmp/midad-settings.xml"], timeout=30)
+    os.unlink(tmp)
+    ui.sh("chmod 644 /data/local/tmp/midad-settings.xml")
+    if rooted:
+        ui.sh("cp /data/local/tmp/midad-settings.xml %s && chown $(stat -c %%u:%%g /data/data/%s) %s && chmod 660 %s; restorecon %s"
+              % (PREFS_XML, PKG, PREFS_XML, PREFS_XML, PREFS_XML))
+    else:
+        ui.sh("run-as %s sh -c 'cat /data/local/tmp/midad-settings.xml > shared_prefs/settings.xml'" % PKG)
+    ui.sh("rm -f /data/local/tmp/midad-settings.xml")
+    back = read_prefs(rooted)
+    return back is not None and back.strip() == xml.strip()
+
+
+def with_prefs(xml, vals):
+    """settings.xml text with vals set (bool → <boolean>, int → <int>, str → <string>)."""
+    from xml.sax.saxutils import escape, quoteattr
+    if not xml or "<map" not in xml:
+        xml = "<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map>\n</map>\n"
+    if "<map />" in xml:
+        xml = xml.replace("<map />", "<map>\n</map>")
+    for k, v in vals.items():
+        xml = re.sub(r'\s*<(boolean|int|long|float|string|set)\s+name="%s"(?:[^>]*/>|.*?</\1>)' % re.escape(k), "", xml, flags=re.S)
+        if isinstance(v, bool):
+            line = '    <boolean name=%s value="%s" />' % (quoteattr(k), "true" if v else "false")
+        elif isinstance(v, int):
+            line = '    <int name=%s value="%d" />' % (quoteattr(k), v)
+        else:
+            line = '    <string name=%s>%s</string>' % (quoteattr(k), escape(v))
+        xml = xml.replace("</map>", line + "\n</map>", 1)
+    return xml
+
+
+def s_match(rooted):
+    """Reproduces his setup, types his sentence and takes shot-…-match-his-phone.png (compare with his screenshot)."""
+    before = read_prefs(rooted)
+    if before is None:
+        warn("cannot read settings.xml (no adb root and no run-as): his-phone comparison skipped")
+        return False
+    if not write_prefs(rooted, with_prefs(before, HIS_PHONE)):
+        warn("cannot write settings.xml: his-phone comparison skipped")
+        write_prefs(rooted, before)
+        return False
+    ui.sh("ime set " + IME)
+    try:
+        # his system is Arabic (right-to-left bar); on a left-to-right emulator the bar is mirrored to match
+        rtl_sys = "ar" in ui.sh("getprop persist.sys.locale").strip() or "ar" in ui.sh("settings get system system_locales").strip()
+        if not rtl_sys:
+            ok_m = write_prefs(rooted, with_prefs(read_prefs(rooted), {"toolbar_mirror": True}))
+            if not ok_m:
+                warn("could not mirror the bar for the comparison")
+        s = show_kb(fresh=True)
+        if not check(s, "keyboard opens with his settings"):
+            return False
+        clear_field()
+        sentence = "لوحة مفاتيح مازلت مش طبق الأصل"
+        typed = True
+        for ch in sentence:
+            if ch == " ":
+                typed &= kb.press("مسافة")
+            elif ch == "أ":
+                p = kb.find_key("ا")
+                if p:
+                    kb.hold(p[0], p[1], 900)
+                    time.sleep(0.4)
+                else:
+                    typed = False
+            else:
+                typed &= kb.press(ch, 0.25)
+        time.sleep(0.8)
+        t = ui.field_text() or ""
+        if sentence in t:
+            ok("typed his sentence «%s» on the arabic2 layout" % sentence)
+        else:
+            warn("his sentence typed as %r" % t)
+        st = kb.state()
+        if st and "more" in st.tools and "emoji" in st.tools:
+            ok("suggestion bar shows the tools button (start) and the emoji button (end) around the suggestions")
+        else:
+            warn("suggestion bar buttons: %r" % (st.tools if st else None))
+        shot("match-his-phone")
+        no_crash("his-phone setup")
+        ui.key(4)
+        return typed
+    finally:
+        write_prefs(rooted, before)
+        ui.sh("ime set " + IME)
+
+
 # ====================================================================== main
 def section(title, fn, *a):
     if time.time() - START > BUDGET:
@@ -1082,6 +1196,7 @@ def main():
         section("translate", s_translate)
         section("themes", s_themes)
         section("key designs", s_key_designs)
+        section("side-by-side with his phone", s_match, rooted)
     say("\n=== crash watch  (%s) ===" % elapsed())
     Crashes.new()
     all_logs = ui.sh("logcat -d -b crash -v threadtime", timeout=40)

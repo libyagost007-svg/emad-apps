@@ -14,7 +14,7 @@ import android.view.animation.PathInterpolator;
 
 import ly.emad.midad.theme.KTheme;
 
-/** Transparent layer over the whole keyboard: iPhone balloon key previews and long-press popups (spec §2.11, §2.12). Owner: kb. */
+/** Transparent layer over the whole keyboard: iPhone balloon key previews and long-press popups (spec §2.11, §2.12). Owner: surface. */
 public final class Overlay extends View {
     static final String EMOJI_ITEM = "\u0001emoji";
     private final float d;
@@ -23,7 +23,7 @@ public final class Overlay extends View {
 
     // ---- preview
     private boolean pOn, pClosing;
-    private long pT;
+    private long pT, pOpenT;
     private float pOpenMs = 75, pCloseMs = 50;
     private final Path balloon = new Path();
     private final RectF box = new RectF(), cap = new RectF(), tmp = new RectF();
@@ -81,24 +81,30 @@ public final class Overlay extends View {
             float left = cap.centerX() - bw / 2;
             left = Math.max(d, Math.min(W - d - bw, left));
             box.set(left, bottom - bh, left + bw, bottom);
+            // outline: key cap (corners 0.3 × short side) → straight sides up to 22 % of the cap → necks (cubic, both
+            // controls at the midpoint height between the box bottom and the neck start) flaring out to the box
+            // sides 0.4 × box corner above the box bottom → box (corners 0.3 × its short side)
             float rc = 0.3f * Math.min(kw, kh), rb = 0.3f * Math.min(bw, bh);
             float neckY = cap.top + 0.22f * kh;
+            float midY = (box.bottom + neckY) / 2f;
+            float sideB = box.bottom - 0.4f * rb;
             Path p = balloon;
-            p.moveTo(cap.left, neckY);
-            p.cubicTo(cap.left, neckY - 0.17f * kh, box.left, box.bottom + 0.14f * kh, box.left, box.bottom - 0.02f * kh);
-            p.lineTo(box.left, box.top + rb);
-            p.quadTo(box.left, box.top, box.left + rb, box.top);
-            p.lineTo(box.right - rb, box.top);
-            p.quadTo(box.right, box.top, box.right, box.top + rb);
-            p.lineTo(box.right, box.bottom - 0.02f * kh);
-            p.cubicTo(box.right, box.bottom + 0.14f * kh, cap.right, neckY - 0.17f * kh, cap.right, neckY);
-            p.lineTo(cap.right, cap.bottom - rc);
-            p.quadTo(cap.right, cap.bottom, cap.right - rc, cap.bottom);
-            p.lineTo(cap.left + rc, cap.bottom);
-            p.quadTo(cap.left, cap.bottom, cap.left, cap.bottom - rc);
+            p.moveTo(cap.left + rc, cap.bottom);
+            p.lineTo(cap.right - rc, cap.bottom);
+            p.quadTo(cap.right, cap.bottom, cap.right, cap.bottom - rc);
+            p.lineTo(cap.right, neckY);
+            p.cubicTo(cap.right, midY, box.right, midY, box.right, sideB);
+            p.lineTo(box.right, box.top + rb);
+            p.quadTo(box.right, box.top, box.right - rb, box.top);
+            p.lineTo(box.left + rb, box.top);
+            p.quadTo(box.left, box.top, box.left, box.top + rb);
+            p.lineTo(box.left, sideB);
+            p.cubicTo(box.left, midY, cap.left, midY, cap.left, neckY);
+            p.lineTo(cap.left, cap.bottom - rc);
+            p.quadTo(cap.left, cap.bottom, cap.left + rc, cap.bottom);
             p.close();
             pTextSize = (pLabel.codePointCount(0, pLabel.length()) > 2 ? 0.34f : 0.60f) * bh;
-            pivotX = cap.centerX(); pivotY = cap.bottom;
+            pivotX = cap.centerX(); pivotY = cap.centerY();
         } else {
             float bw = 1.12f * Math.max(kw, 34 * d), bh = 1.12f * kh;
             float bottom = cap.top + 2 * d;
@@ -106,10 +112,10 @@ public final class Overlay extends View {
             box.set(left, bottom - bh, left + bw, bottom);
             balloon.addRoundRect(box, 14 * d, 14 * d, Path.Direction.CW);
             pTextSize = (pLabel.codePointCount(0, pLabel.length()) > 2 ? 0.32f : 0.5f) * bh;
-            pivotX = box.centerX(); pivotY = box.bottom;
+            pivotX = cap.centerX(); pivotY = cap.centerY();
         }
         pOn = true; pClosing = false;
-        pT = SystemClock.uptimeMillis();
+        pT = pOpenT = SystemClock.uptimeMillis();
         postInvalidateOnAnimation();
     }
 
@@ -160,6 +166,7 @@ public final class Overlay extends View {
             cells[i].set(x, y, x + cellW, y + cellH);
         }
         sel = 0;
+        hl.setEmpty(); hlSnap = true; hlT = SystemClock.uptimeMillis();
         uOn = true; uClosing = false;
         uT = SystemClock.uptimeMillis();
         uPivotX = kx; uPivotY = bottom;
@@ -204,32 +211,36 @@ public final class Overlay extends View {
     }
 
     private boolean drawPreview(Canvas c, long now) {
-        float t;
-        boolean more = false;
-        float sc, alpha = 1f;
-        if (!pClosing) {
-            t = pOpenMs <= 0 ? 1f : Math.min(1f, (now - pT) / pOpenMs);
-            float e = EASE.getInterpolation(t);
-            float from = theme.ios ? 0.48f : 0.64f;
-            sc = from + (1 - from) * e;
-            more = t < 1f;
-        } else {
-            t = pCloseMs <= 0 ? 1f : Math.min(1f, (now - pT) / pCloseMs);
-            float e = EASE.getInterpolation(t);
-            sc = 1f - 0.3f * e;
-            alpha = 1f - e;
-            if (t >= 1f) { pOn = false; pClosing = false; return false; }
+        boolean more;
+        // open: grows from the key (iOS scale 0.48 → 1, others 0.64 → 1 while gliding from the key centre to its place),
+        // fading in from 24 %; close: a plain fade (others also shrink 8 %), keeping the open progress
+        float tOpen = pOpenMs <= 0 ? 1f : Math.min(1f, (now - pOpenT) / pOpenMs);
+        float e = EASE.getInterpolation(tOpen);
+        float close = 0f;
+        if (pClosing) {
+            close = pCloseMs <= 0 ? 1f : Math.min(1f, (now - pT) / pCloseMs);
+            if (close >= 1f) { pOn = false; pClosing = false; return false; }
             more = true;
-        }
+        } else more = tOpen < 1f;
+        float alpha = (0.24f + 0.76f * e) * (1f - close);
+        int a = (int) (255 * Math.max(0f, Math.min(1f, alpha)));
         int s = c.save();
-        c.scale(sc, sc, pivotX, pivotY);
-        int a = (int) (255 * alpha);
         if (theme.ios) {
-            shadow.setColor(theme.preview);
-            shadow.setAlpha(a);
-            shadow.setShadowLayer(4 * d, 0, 1 * d, theme.dark ? 0x66000000 : 0x38000000);
+            float sc = 0.48f + 0.52f * e;
+            c.scale(sc, sc, pivotX, pivotY);
+            shadow.setColor(theme.dark ? 0x66000000 : 0x38000000);
+            shadow.setAlpha((int) (shadow.getAlpha() * Math.max(0f, Math.min(1f, alpha))));
+            shadow.setShadowLayer(4 * d, 0, 1 * d, shadow.getColor());
             c.drawPath(balloon, shadow);
+            shadow.clearShadowLayer();
+            fill.setColor(theme.preview);
+            fill.setAlpha(a);
+            c.drawPath(balloon, fill);
         } else {
+            float cx = pivotX + (box.centerX() - pivotX) * e, cy = pivotY + (box.centerY() - pivotY) * e;
+            float sc = (0.64f + 0.36f * e) * (1f - 0.08f * close);
+            c.translate(cx - box.centerX(), cy - box.centerY());
+            c.scale(sc, sc, box.centerX(), box.centerY());
             fill.setColor(0xFF000000);
             fill.setAlpha(a * 50 / 255);
             c.save(); c.translate(0, 2 * d); c.drawPath(balloon, fill); c.restore();
@@ -242,8 +253,7 @@ public final class Overlay extends View {
         text.setTextSize(pTextSize);
         text.setColor(theme.previewText);
         text.setAlpha(a);
-        fitText(text, pLabel, box.width() * 0.9f);
-        drawCentered(c, pLabel, box.centerX(), box.centerY(), pArabic, text);
+        c.drawText(pLabel, box.centerX(), box.centerY() - (text.ascent() + text.descent()) / 2f, text);
         c.restoreToCount(s);
         return more;
     }
@@ -254,12 +264,12 @@ public final class Overlay extends View {
         if (!uClosing) {
             float t = Math.min(1f, (now - uT) / 260f);
             sc = 0.55f + 0.45f * OVER.getInterpolation(t);
-            alpha = Math.min(1f, t * 3f);
+            alpha = EASE.getInterpolation(Math.min(1f, t * 1.8f));
             more = t < 1f;
         } else {
             float t = Math.min(1f, (now - uT) / 130f);
             sc = 1f - 0.06f * t;
-            alpha = 1f - t;
+            alpha = 1f - EASE.getInterpolation(t);
             if (t >= 1f) { uOn = false; uClosing = false; return false; }
             more = true;
         }
@@ -267,28 +277,39 @@ public final class Overlay extends View {
         c.scale(sc, sc, uPivotX, uPivotY);
         int a = (int) (255 * Math.max(0f, Math.min(1f, alpha)));
         float r = 14 * d;
-        fill.setColor(0xFF000000);
-        fill.setAlpha(a * (theme.dark ? 80 : 40) / 255);
+        // shadow: the same box 2 dp lower in 25 % black (iOS) / 20 % (others), then the box in the preview colour
+        fill.setColor(theme.ios ? 0x40000000 : 0x32000000);
+        fill.setAlpha(fill.getAlpha() * a / 255);
         tmp.set(popBox); tmp.offset(0, 2 * d);
         c.drawRoundRect(tmp, r, r, fill);
         fill.setColor(theme.preview);
         fill.setAlpha(a);
         c.drawRoundRect(popBox, r, r, fill);
+        // the highlight glides to the chosen cell (exponential, ≈42 ms time constant)
+        if (sel >= 0 && sel < count) {
+            RectF target = cells[sel];
+            long dt = Math.max(1, Math.min(50, now - hlT));
+            hlT = now;
+            if (hl.isEmpty() || hlSnap) { hl.set(target); hlSnap = false; }
+            else {
+                float k = 1f - (float) Math.exp(-dt / 42f);
+                hl.set(hl.left + (target.left - hl.left) * k, hl.top + (target.top - hl.top) * k,
+                        hl.right + (target.right - hl.right) * k, hl.bottom + (target.bottom - hl.bottom) * k);
+                if (Math.abs(hl.left - target.left) > 0.5f || Math.abs(hl.top - target.top) > 0.5f) more = true; else hl.set(target);
+            }
+            fill.setColor(theme.selected);
+            fill.setAlpha(a);
+            c.drawRoundRect(hl, 9.8f * d, 9.8f * d, fill);
+        }
+        float hcx = hl.centerX();
         for (int i = 0; i < count; i++) {
             RectF cell = cells[i];
-            boolean on = i == sel;
-            if (on) {
-                fill.setColor(theme.selected);
-                fill.setAlpha(a);
-                c.drawRoundRect(cell, 9.8f * d, 9.8f * d, fill);
-            }
-            int col = on ? theme.accentText : theme.previewText;
+            // closeness to the highlight (same row only): blends the label colour to the accent text and grows it up to 10 %
+            float near = sel >= 0 && sel < count && cell.top == cells[sel].top
+                    ? 1f - Math.max(0f, Math.min(1f, Math.abs(cell.centerX() - hcx) / Math.max(1f, cell.width()))) : 0f;
+            int col = blend(theme.previewText, theme.accentText, near);
             String it = items[i];
-            float grow = 1f;
-            if (!uClosing) {
-                float dist = Math.abs(fingerX - cell.centerX()) / Math.max(1f, cellW);
-                grow = 1f + 0.10f * Math.max(0f, 1f - dist);
-            }
+            float grow = 1f + 0.10f * near;
             int ic = iconFor(it);
             if (ic >= 0) {
                 Icons.draw(c, ic, cell.centerX(), cell.centerY(), Math.min(cell.height() * 0.5f, 24 * d) * grow, (col & 0x00FFFFFF) | (a << 24));
@@ -296,14 +317,37 @@ public final class Overlay extends View {
             }
             text.setTypeface(uFace);
             text.setTextScaleX(1f);
-            text.setTextSize((it.codePointCount(0, it.length()) > 3 ? 0.30f : 0.45f) * cellH * grow);
+            String shown = onlyMarks(it) ? "ـ" + it : it; // a lone diacritic is shown on a tatweel
+            text.setTextSize((shown.length() > 3 ? 0.30f : 0.45f) * cellH * grow);
             text.setColor(col);
-            text.setAlpha(a);
-            fitText(text, it, cell.width() * 0.92f);
-            drawCentered(c, it, cell.centerX(), cell.centerY(), isArabic(it), text);
+            text.setAlpha(a * (col >>> 24) / 255);
+            float tw = text.measureText(shown), maxW = cell.width() * 0.88f;
+            if (tw > maxW) text.setTextSize(text.getTextSize() * maxW / tw);
+            c.drawText(shown, cell.centerX(), cell.centerY() - (text.ascent() + text.descent()) / 2f, text);
         }
         c.restoreToCount(s);
         return more;
+    }
+
+    private final RectF hl = new RectF();
+    private long hlT;
+    private boolean hlSnap;
+
+    static boolean onlyMarks(String s) {
+        if (s == null || s.isEmpty()) return false;
+        for (int i = 0; i < s.length(); i++) if (Character.getType(s.charAt(i)) != Character.NON_SPACING_MARK) return false;
+        return true;
+    }
+
+    private static int blend(int from, int to, float t) {
+        if (t <= 0f) return from;
+        if (t >= 1f) return to;
+        int r = 0;
+        for (int sh = 0; sh <= 24; sh += 8) {
+            int x = (from >>> sh) & 255, y = (to >>> sh) & 255;
+            r |= ((int) (x + (y - x) * t) & 255) << sh;
+        }
+        return r;
     }
 
     static int iconFor(String it) {
