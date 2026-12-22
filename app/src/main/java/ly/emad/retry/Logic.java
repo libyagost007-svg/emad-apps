@@ -1,8 +1,5 @@
 package ly.emad.retry;
 
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
-
 /** منطق خالص بلا أندرويد، ليسهل اختباره. */
 final class Logic {
     private Logic() {}
@@ -31,11 +28,6 @@ final class Logic {
             if (d >= 0) b.append(d);
         }
         return b.toString();
-    }
-
-    static boolean running(String state) {
-        return "idle".equals(state) || "starting".equals(state) || "waiting".equals(state) || "checking".equals(state)
-                || "paused".equals(state) || "ready".equals(state);
     }
 
     static boolean has(CharSequence text, String key) {
@@ -73,19 +65,5 @@ final class Logic {
         for (String w : accept.split("[,،]")) ok |= hasWord(text, w);
         // صفحة طلب مقبول قد تعرض طريقة الدفع أيضًا، فلا نجزم عند اجتماع العلامتين
         return page && ok ? UNKNOWN : page ? CHECKOUT : ok ? ACCEPTED : UNKNOWN;
-    }
-
-    /** رقم المهمة الجذرية للتطبيق من ناتج «am stack list»، أو -1. */
-    static int rootTask(String out, String pkg) {
-        Pattern head = Pattern.compile("(?:RootTask|Stack) id=(\\d+)");
-        Pattern task = Pattern.compile("taskId=(\\d+): " + Pattern.quote(pkg) + "/");
-        int root = -1;
-        for (String line : out.split("\n")) {
-            Matcher m = head.matcher(line);
-            if (m.find()) root = Integer.parseInt(m.group(1));
-            m = task.matcher(line);
-            if (m.find()) return root >= 0 ? root : Integer.parseInt(m.group(1));
-        }
-        return -1;
     }
 }
