@@ -432,4 +432,37 @@ public class DeviceTest {
             shot("12-stale-and-buy-sell");
         }
     }
+
+    /** التنقل بين التبويبات بالسحب، والضغط على التبويب يبقى شغال. */
+    @Test public void i_swipeBetweenTabs() {
+        seed();
+        try (ActivityScenario<MainActivity> sc = ActivityScenario.launch(MainActivity.class)) {
+            SystemClock.sleep(1500);
+            android.util.DisplayMetrics dm = ctx.getResources().getDisplayMetrics();
+            int w = dm.widthPixels, y = dm.heightPixels / 2;
+            int[] tab = new int[1];
+            Runnable read = () -> sc.onActivity(a -> tab[0] = a.tab);
+            read.run();
+            assertEquals(MainActivity.HOME, tab[0]);
+            shell("input swipe " + (int) (w * 0.15) + " " + y + " " + (int) (w * 0.85) + " " + y + " 120"); // لليمين: التبويب اللي بعده
+            SystemClock.sleep(800); read.run();
+            assertEquals(MainActivity.CHART, tab[0]);
+            shot("13-swipe-chart");
+            shell("input swipe " + (int) (w * 0.15) + " " + y + " " + (int) (w * 0.85) + " " + y + " 120");
+            SystemClock.sleep(800); read.run();
+            assertEquals(MainActivity.ALERTS, tab[0]);
+            shell("input swipe " + (int) (w * 0.85) + " " + y + " " + (int) (w * 0.15) + " " + y + " 120"); // لليسار: يرجع
+            SystemClock.sleep(800); read.run();
+            assertEquals(MainActivity.CHART, tab[0]);
+            shell("input swipe " + (int) (w * 0.5) + " " + (int) (dm.heightPixels * 0.7) + " " + (int) (w * 0.5) + " " + (int) (dm.heightPixels * 0.3) + " 200"); // سحب لفوق: ما يبدلش
+            SystemClock.sleep(800); read.run();
+            assertEquals(MainActivity.CHART, tab[0]);
+            click(sc, "tab_sources"); // الضغط
+            SystemClock.sleep(600); read.run();
+            assertEquals(MainActivity.SOURCES, tab[0]);
+            shell("input swipe " + (int) (w * 0.15) + " " + y + " " + (int) (w * 0.85) + " " + y + " 120"); // آخر تبويب: يبقى
+            SystemClock.sleep(800); read.run();
+            assertEquals(MainActivity.SOURCES, tab[0]);
+        }
+    }
 }

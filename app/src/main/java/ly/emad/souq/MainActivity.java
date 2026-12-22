@@ -82,6 +82,28 @@ public class MainActivity extends Activity {
 
     @Override protected void onPause() { super.onPause(); if (current == this) current = null; }
 
+    // ───────────── التنقل بين التبويبات بالسحب ─────────────
+
+    android.view.GestureDetector swipe;
+
+    @Override public boolean dispatchTouchEvent(android.view.MotionEvent e) {
+        if (swipe == null) swipe = new android.view.GestureDetector(this, new android.view.GestureDetector.SimpleOnGestureListener() {
+            @Override public boolean onFling(android.view.MotionEvent a, android.view.MotionEvent b, float vx, float vy) {
+                if (a == null || b == null || sub != null) return false;
+                float dx = b.getX() - a.getX(), dy = b.getY() - a.getY();
+                if (Math.abs(dx) < Ui.dp(MainActivity.this, 70) || Math.abs(dx) < Math.abs(dy) * 1.5f || Math.abs(vx) < Ui.dp(MainActivity.this, 250)) return false;
+                // الواجهة من اليمين للشمال: السحب لليمين يجيب التبويب اللي بعده (على الشمال)
+                int next = tab + (dx > 0 ? 1 : -1);
+                if (next < HOME || next > SOURCES) return false;
+                tab = next;
+                render();
+                return true;
+            }
+        });
+        swipe.onTouchEvent(e);
+        return super.dispatchTouchEvent(e);
+    }
+
     @Override public void onBackPressed() {
         if (sub != null) { sub = null; render(); return; }
         if (tab != HOME) { tab = HOME; render(); return; }

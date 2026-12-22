@@ -66,6 +66,19 @@ final class Sources {
     /** المنشورات اللي ناخذ منها سعر: آخر منشور فيه سعر، واللي قبله بثلاث ساعات بالكثير. */
     static final long POST_WINDOW = 3 * Agg.HOUR;
 
+    static boolean isDollarKey(String k) {
+        int d = k.indexOf('.');
+        String b = d >= 0 && (k.startsWith(Parser.BGZ + ".") || k.startsWith(Parser.TIP + ".")) ? k.substring(d + 1) : k;
+        if (b.startsWith("usd") || b.startsWith("chq")) return true;
+        for (String x : Parser.BANKS) if (x.equals(b)) return true;
+        return false;
+    }
+
+    static boolean dollarKeys(Map<String, Double> m) {
+        for (String k : m.keySet()) if (isDollarKey(k)) return true;
+        return false;
+    }
+
     /** اسم آخر قناة تيليجرام انقرت، عشان نعرف مدينتها. */
     static final ThreadLocal<String> lastTitle = new ThreadLocal<>();
 
@@ -86,13 +99,21 @@ final class Sources {
         long newest = 0;
         for (int i = posts.size() - 1; i >= 0; i--) {
             Html.Post p = posts.get(i);
-            if (newest > 0 && p.time > 0 && newest - p.time > POST_WINDOW) break; // ما نخلطوش سعر قديم مع الجديد
+            if (p.time > 0 && now - p.time > Agg.FRESH_PARALLEL) break;
+            // الدولار والصك: من آخر منشور واللي قبله بثلاث ساعات بس، ما نخلطوش سعر قديم مع الجديد.
+            // العملات الثانية (الجنيه، التونسي…) القناة تنشرها في منشورات غير، فناخذوها من آخر منشور فيه سعرها.
+            boolean inWindow = newest == 0 || p.time == 0 || newest - p.time <= POST_WINDOW;
             if (Parser.foreignHits(p.text) > 0) continue;
             Map<String, Double> pv = Parser.parseCities(p.text);
             if (pv.isEmpty()) continue;
-            if (newest == 0) newest = p.time > 0 ? p.time : now;
-            for (Map.Entry<String, Double> e : pv.entrySet()) if (!v.containsKey(e.getKey())) v.put(e.getKey(), e.getValue());
+            if (newest == 0 && dollarKeys(pv)) newest = p.time > 0 ? p.time : now;
+            for (Map.Entry<String, Double> e : pv.entrySet()) {
+                if (v.containsKey(e.getKey())) continue;
+                if (!inWindow && isDollarKey(e.getKey())) continue;
+                v.put(e.getKey(), e.getValue());
+            }
         }
+        if (newest == 0) return null; // ما فيش منشور فيه سعر دولار
         if (v.isEmpty()) return null;
         return new Agg.Reading(id, newest, v);
     }

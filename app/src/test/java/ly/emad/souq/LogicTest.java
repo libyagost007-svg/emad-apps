@@ -292,7 +292,7 @@ public class LogicTest {
     @Test public void telegramDoesNotMixOldPosts() {
         long now = 1_800_000_000_000L, h = Agg.HOUR;
         java.util.List<Html.Post> posts = new java.util.ArrayList<>();
-        posts.add(new Html.Post("الدولار=11.40دينار اليورو=12.30دينار", now - 9 * h, null)); // قديم: ما ناخذوش منه اليورو
+        posts.add(new Html.Post("الدولار=11.40دينار اليورو=12.30دينار", now - 9 * h, null)); // قديم: الدولار متاعه ما يدخلش
         posts.add(new Html.Post("الدولار=11.13دينار اليورو=11.92دينار", now - 3 * h, null));
         posts.add(new Html.Post("تفاصيل الخبر في الرابط", now - 2 * h, null));
         posts.add(new Html.Post("الدولار=11.05دينار الصك=11.20دينار", now - h, null));
@@ -301,8 +301,16 @@ public class LogicTest {
         assertEquals(11.20, r.values.get(Parser.CHQ), 1e-9);
         assertEquals(11.92, r.values.get(Parser.EUR), 1e-9);  // من منشور قبل ساعتين من الأخير
         assertEquals(now - h, r.time);
-        posts.remove(1);
-        assertEquals(null, Sources.fromPosts("tg:x", posts, now).values.get(Parser.EUR)); // اليورو الوحيد قديم
+        posts.add(0, new Html.Post("💰 دينار.ليبي=4.70جنيه.مصري 💰 دينار.ليبي=0.29 دينار.تونسي", now - 8 * h, null));
+        posts.add(0, new Html.Post("الدولار=10.00دينار دينار.ليبي=9.00جنيه.مصري", now - 40 * h, null)); // فات 36 ساعة
+        Agg.Reading r2 = Sources.fromPosts("tg:x", posts, now);
+        assertEquals(11.05, r2.values.get(Parser.USD), 1e-9);
+        assertEquals(1 / 4.70, r2.values.get(Parser.EGP), 1e-9); // الجنيه من منشوره هو، حتى لو قبل بثماني ساعات
+        assertEquals(1 / 0.29, r2.values.get(Parser.TND), 1e-9);
+        posts.remove(posts.size() - 1); posts.remove(posts.size() - 1); posts.remove(posts.size() - 1);
+        Agg.Reading r3 = Sources.fromPosts("tg:x", posts, now); // آخر دولار في منشور قبل 9 ساعات
+        assertEquals(11.40, r3.values.get(Parser.USD), 1e-9);
+        assertEquals(now - 9 * h, r3.time);
     }
 
     @Test public void dinarPerCurrencyIsInverted() {
