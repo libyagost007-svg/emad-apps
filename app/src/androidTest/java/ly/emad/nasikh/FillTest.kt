@@ -93,7 +93,7 @@ class FillTest {
         // الفحص قبل الإرسال
         assertTrue(Sensitive.found("رقم الحساب: ١٢٣٤٥٦٧٨٩٠١")); assertTrue(Sensitive.found("LY38 0010 2030")); assertTrue(Sensitive.found("0912 345 678 90")); assertFalse(Sensitive.found("الاسم عماد، الهاتف 0912345678"))
         assertEquals("مفتاح Gemini غلط، راجعه في الإعدادات", FillAi.why(400, """{"error":{"code":400,"message":"API key not valid. Please pass a valid API key.","status":"INVALID_ARGUMENT"}}"""))
-        assertEquals("Gemini مش متاح من منطقتك", FillAi.why(400, """{"error":{"code":400,"message":"User location is not supported for the API use.","status":"FAILED_PRECONDITION"}}"""))
+        assertEquals("Google ما تسمحش باستعمال Gemini من موقعك الحالي", FillAi.why(400, """{"error":{"code":400,"message":"User location is not supported for the API use.","status":"FAILED_PRECONDITION"}}"""))
     }
 
     private fun okReply(t: String) = 200 to org.json.JSONObject().put("candidates", org.json.JSONArray().put(org.json.JSONObject().put("content", org.json.JSONObject().put("parts",
@@ -155,7 +155,7 @@ class FillTest {
             assertTrue(p2, p2.startsWith("المفتاح شغال") && p2.contains("gemini-3.6-flash")); assertEquals("gemini-3.6-flash", FillPrefs.models[0])
             // كلهم ما ردّوش: يقول إن الإنترنت والمفتاح تمام والمشكلة في رد النماذج، ويسمّيهم
             FillPrefs.models = emptyList(); FillAi.transport = { m, _ -> if (m == "LIST") 200 to listJson else throw FillAi.Slow("Gemini ما ردّش خلال 20 ثانية ($m)") }
-            val e1 = pingErr(); log.append("all slow: $e1\n"); assertTrue(e1, e1.startsWith("الإنترنت والمفتاح تمام") && e1.contains("gemini-3.8-flash") && e1.contains("ما ردّش"))
+            val e1 = pingErr(); log.append("all slow: $e1\n"); assertTrue(e1, e1.startsWith("الإنترنت والمفتاح تمام") && e1.contains("gemini-3.8-flash") && e1.contains("ما ردّتش") && !e1.contains("gemini-flash-latest"))
             // المنطقة مش مدعومة: Google ترد فورا بـ 400 FAILED_PRECONDITION
             FillAi.transport = { _, _ -> 400 to """{"error":{"code":400,"message":"User location is not supported for the API use.","status":"FAILED_PRECONDITION"}}""" }
             val e2 = pingErr(); log.append("region: $e2\n"); assertTrue(e2, e2.contains("موقعك"))

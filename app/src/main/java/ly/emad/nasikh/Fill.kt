@@ -206,13 +206,13 @@ For each: kind; src_page (1-based SOURCE page); src_box [ymin, xmin, ymax, xmax]
 
     /** يجرب النماذج بالترتيب، بأقل تفكير يقبله كل نموذج. يرجّع (النموذج، نص الرد).
      *  nextOnTimeout: لو نموذج ما ردّش في الوقت نجربوا اللي بعده (في اختبار المفتاح). */
-    private fun call(key: String, parts: JSONArray, json: Boolean, wait: Int, nextOnTimeout: Boolean = false, log: MutableList<String>? = null): Pair<String, String> {
+    private fun call(key: String, parts: JSONArray, json: Boolean, wait: Int, nextOnTimeout: Boolean = false, log: MutableList<String>? = null, slow: MutableList<String>? = null, max: Int = 9): Pair<String, String> {
         var last: String? = null
-        for (m in models) {
+        for (m in models.take(max)) {
             val opts = thinkings(m); var k = 0
             while (true) {
                 val r = try { post(m, key, body(parts, json, opts.getOrNull(k)), wait) } catch (e: Slow) {
-                    last = e.message; log?.add(e.message ?: ""); if (nextOnTimeout) break else error(e.message ?: "")
+                    last = e.message; slow?.add(m); if (nextOnTimeout) break else error(e.message ?: "")
                 }
                 // نموذج ما يقبلش إعداد التفكير هذا: نجربوا الإعداد اللي بعده
                 if (r.first == 400 && k < opts.size - 1 && Regex("think|budget|level", RegexOption.IGNORE_CASE).containsMatchIn(r.second)) { k++; continue }
@@ -246,9 +246,14 @@ For each: kind; src_page (1-based SOURCE page); src_box [ymin, xmin, ymax, xmax]
         val t0 = System.currentTimeMillis()
         at("نقراو النماذج المتاحة لمفتاحك")
         val ms = refresh(key)
-        val log = ArrayList<String>()
-        val (m, _) = try { call(key, JSONArray().put(JSONObject().put("text", "Reply with the single word OK")), false, 20, nextOnTimeout = true, log = log) } catch (e: Slow) { throw e } catch (e: IllegalStateException) {
-            error("الإنترنت والمفتاح تمام" + (if (ms.isNotEmpty()) " (${ms.size} نماذج متاحة)" else "") + "، لكن: " + (if (log.isNotEmpty()) log.joinToString("، ") else e.message))
+        val log = ArrayList<String>(); val slow = ArrayList<String>()
+        val (m, _) = try { call(key, JSONArray().put(JSONObject().put("text", "Reply with the single word OK")), false, 15, nextOnTimeout = true, log = log, slow = slow, max = 3) } catch (e: Slow) { throw e } catch (e: IllegalStateException) {
+            val why = when {
+                slow.isNotEmpty() && log.isEmpty() -> "خوادم Gemini ما ردّتش خلال 15 ثانية على: " + slow.joinToString("، ") + ". عاود بعد شوية"
+                log.isNotEmpty() || slow.isNotEmpty() -> (log + slow.map { "$it ما ردّش" }).joinToString("، ")
+                else -> e.message
+            }
+            error("الإنترنت والمفتاح تمام، لكن $why")
         }
         FillPrefs.models = listOf(m) + models.filter { it != m } // اللي ردّ يولّي الأول في التعبئة
         "المفتاح شغال، ردّ خلال " + String.format(java.util.Locale.US, "%.1f", (System.currentTimeMillis() - t0) / 1000f) + " ثانية ($m)"
