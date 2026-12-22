@@ -54,7 +54,8 @@ jobs:
                   print(("FAIL " if fail is not None else "PASS ") + tc.get('name'))
                   if fail is not None: print("   ", (fail.get('message') or fail.text or '')[:400])
           PY
-          cat logcat.txt 2>/dev/null | head -300 || true
+          grep -E 'BENCH|SPEED' logcat.txt || true
+          awk '/REPORT/{c=220} c&&c--' logcat.txt | sed -E 's/^.{31}//' | head -500 || true
 
   release:
     needs: test
