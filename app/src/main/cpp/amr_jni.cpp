@@ -2,6 +2,7 @@
 #include <jni.h>
 #include <string>
 #include <cstdio>
+#include <chrono>
 #include <android/log.h>
 #include "whisper.h"
 
@@ -29,8 +30,19 @@ Java_ly_emad_amr_Asr_nFree(JNIEnv *, jclass, jlong ctx) {
     if (ctx) whisper_free((whisper_context *) ctx);
 }
 
+// حد للوقت: المحرك يتوقف بعد كل خطوة لو الوقت خلص (ما يعلقش التطبيق)
+struct Deadline { long long at_ms; bool hit; };
+static long long now_ms() {
+    return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+}
+static bool over(void *u) {
+    auto *d = (Deadline *) u;
+    if (d->at_ms > 0 && now_ms() > d->at_ms) { d->hit = true; return true; }
+    return false;
+}
+
 extern "C" JNIEXPORT jbyteArray JNICALL
-Java_ly_emad_amr_Asr_nFull(JNIEnv *env, jclass, jlong jctx, jfloatArray jpcm, jint n, jstring jprompt, jint threads, jint beam, jint audioCtx) {
+Java_ly_emad_amr_Asr_nFull(JNIEnv *env, jclass, jlong jctx, jfloatArray jpcm, jint n, jstring jprompt, jint threads, jint beam, jint audioCtx, jint limitMs) {
     auto *ctx = (whisper_context *) jctx;
     if (!ctx) return env->NewByteArray(0);
     whisper_full_params p = whisper_full_default_params(beam > 1 ? WHISPER_SAMPLING_BEAM_SEARCH : WHISPER_SAMPLING_GREEDY);
@@ -48,6 +60,9 @@ Java_ly_emad_amr_Asr_nFull(JNIEnv *env, jclass, jlong jctx, jfloatArray jpcm, ji
     p.n_threads = threads;
     p.audio_ctx = audioCtx;
     if (beam > 1) p.beam_search.beam_size = beam;
+    Deadline dl = { limitMs > 0 ? now_ms() + limitMs : 0, false };
+    p.abort_callback = over;
+    p.abort_callback_user_data = &dl;
     const char *prompt = jprompt ? env->GetStringUTFChars(jprompt, nullptr) : nullptr;
     if (prompt && prompt[0]) p.initial_prompt = prompt;
     jfloat *pcm = env->GetFloatArrayElements(jpcm, nullptr);
@@ -75,6 +90,9 @@ Java_ly_emad_amr_Asr_nFull(JNIEnv *env, jclass, jlong jctx, jfloatArray jpcm, ji
         char meta[64];
         snprintf(meta, sizeof meta, "\x01%.3f %.3f\x01", nsp, pn ? psum / pn : 0.f);
         out = std::string(meta) + text;
+    } else if (dl.hit) {
+        __android_log_print(ANDROID_LOG_WARN, TAG, "whisper_full stopped: time limit %d ms", limitMs);
+        out = "\x02timeout";
     } else {
         __android_log_print(ANDROID_LOG_ERROR, TAG, "whisper_full rc=%d", rc);
     }

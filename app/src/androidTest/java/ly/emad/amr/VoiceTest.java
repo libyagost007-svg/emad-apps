@@ -145,6 +145,9 @@ public class VoiceTest {
         if (Tap.lastTrail != null) for (String l : Tap.lastTrail.split("\n"))
             if (l.contains("سمع") || l.contains("الجواب") || l.contains("فهمت") || l.contains("جاهز:") || l.contains("انتهى") || l.contains("إلغاء"))
                 android.util.Log.i("AmrVoice", name.getMethodName() + " " + l);
+        busy(0);
+        Asr.forceThreads = 0;
+        Asr.limitOverride = 0;
         Tap.fakeMic = true;
         Mic.fake = false;
         Mic.fakeClips.clear();
@@ -440,5 +443,53 @@ public class VoiceTest {
         DeviceTest.finished(120000);
         assertTrue(trail(), FakeChat.sentAll.isEmpty());
         assertFalse("اتصل وهو قال لا\n" + trail(), DeviceTest.inCall());
+    }
+
+    // ------------------------------------------------ التلفون مشغول (3.1 كانت تعلق على «لحظة… نفهم في كلامك»)
+
+    private static final java.util.List<Thread> busyThreads = new ArrayList<>();
+    private static volatile boolean busyStop;
+
+    /** شغل ثاني على المعالج (زي تسجيل الشاشة أو تطبيق ثاني): n خيوط تحسب بدون وقفة. */
+    static void busy(int n) {
+        busyStop = true;
+        for (Thread t : busyThreads) { try { t.join(); } catch (InterruptedException ignored) { } }
+        busyThreads.clear();
+        busyStop = false;
+        for (int i = 0; i < n; i++) {
+            Thread t = new Thread(() -> { double x = 1; while (!busyStop) for (int k = 0; k < 100000; k++) x = Math.sin(x) + 1.0001; }, "busy" + i);
+            t.start(); busyThreads.add(t);
+        }
+    }
+
+    /** 3 أنوية من 4 مشغولة: الأمر يتفهم وينفذ في وقت معقول (3.1 بنفس الضغط وخيوط أكثر: 16–50 ثانية). */
+    @Test public void v32_busyPhoneStillQuick() {
+        busy(3);
+        speak("c01__ly-omar__clean");
+        long t = SystemClock.uptimeMillis();
+        assertTrue(DeviceTest.waitFor(() -> Tap.lastTrail != null && Tap.lastTrail.contains("المحرك الداخلي سمع"), 20000));
+        long ms = SystemClock.uptimeMillis() - t;
+        android.util.Log.i("AmrVoice", "التلفون مشغول: من آخر الكلام لين فهم الأمر " + ms + "ms · فهم " + Asr.lastMs + "ms · " + Asr.lastTiming);
+        busy(0);
+        assertTrue("المحرك بطيء والتلفون مشغول: " + Asr.lastMs + "ms · " + Asr.lastTiming, Asr.lastMs < 9000);
+        calledName(NUM_AZIM, "عبد العظيم");
+    }
+
+    /** المحرك ثقيل جداً (خيوط أكثر من الأنوية والجهاز مشغول): ما يعلقش أبداً، يقول عاود في وقته، وما يتصلش بحد. */
+    @Test public void v33_slowEngineNeverHangs() {
+        Asr.forceThreads = 6;
+        Asr.limitOverride = 1500;
+        busy(3);
+        long t0 = SystemClock.uptimeMillis();
+        speak("c01__ly-omar__clean");
+        long t = SystemClock.uptimeMillis();
+        DeviceTest.finished(Asr.uiLimitMs() + 8000);
+        long ms = SystemClock.uptimeMillis() - t;
+        busy(0);
+        android.util.Log.i("AmrVoice", "محرك ثقيل: وقف بعد " + ms + "ms · " + Tap.lastResult + " · " + Asr.lastError);
+        assertFalse(trail(), Tap.lastOk);
+        assertEquals(trail(), Tap.SLOW_MSG, Tap.lastResult);
+        assertTrue("طوّل: " + ms + "ms", ms < Asr.uiLimitMs() + 3000);
+        assertFalse("اتصل وهو ما فهمش\n" + trail(), DeviceTest.inCall());
     }
 }

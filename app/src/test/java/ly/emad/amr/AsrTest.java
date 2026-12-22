@@ -98,4 +98,14 @@ public class AsrTest {
         }
         assertTrue("رنة: " + Vad.voicedRatio(v, 0, v.length), Vad.voicedRatio(v, 0, v.length) > 0.5f);
     }
+
+    /** خيوط المحرك ما توصلش لعدد الأنوية: التلفون (8) ياخذ 4 مش 6 (3.1 كانت تعلق لما التلفون مشغول). */
+    @Test public void threadsLeaveCoresFree() {
+        assertEquals(4, Asr.threadsFor(8));
+        assertEquals(4, Asr.threadsFor(12));
+        assertEquals(3, Asr.threadsFor(6));
+        assertEquals(2, Asr.threadsFor(4));
+        assertEquals(1, Asr.threadsFor(2));
+        assertEquals(1, Asr.threadsFor(1));
+    }
 }

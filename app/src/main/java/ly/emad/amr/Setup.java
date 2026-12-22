@@ -570,6 +570,7 @@ public class Setup extends Activity {
         b.append("المحرك: ").append(Ears.name(c, Ears.pick(c))).append(" · افتراضي الجهاز: ").append(Ears.systemDefault(c))
                 .append(" · المحركات: ").append(Ears.engines(c).size()).append(" · الطريقة: ").append(Prefs.listen(c)).append('\n');
         b.append("المحرك الداخلي: ").append(Asr.bundled(c) ? "موجود" : "مش موجود").append(" · آخر تحميل ").append(Asr.loadMs).append("ms · آخر فهم ").append(Asr.lastMs).append("ms")
+                .append(Asr.lastTiming.isEmpty() ? "" : " (" + Asr.lastTiming + ")")
                 .append(Asr.lastError != null ? " · خطأ: " + Asr.lastError : "").append(" · ").append(Asr.info()).append('\n');
         b.append("التعرّف على الكلام: ").append(android.speech.SpeechRecognizer.isRecognitionAvailable(c) ? "موجود" : "مش موجود")
                 .append(" · اللغة ").append(Prefs.lang(c)).append(" · بدون نت: ").append(Prefs.on(c, Prefs.OFFLINE) ? "نعم" : "لا").append('\n');
