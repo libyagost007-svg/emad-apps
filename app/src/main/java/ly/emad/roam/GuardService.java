@@ -92,7 +92,7 @@ public class GuardService extends AccessibilityService {
     private int navClicks, dismissClicks;
 
     @Override protected void onServiceConnected() { self = this; }
-    private long watchUntil;
+    private long watchUntil, lastLateClick;
     static volatile int lateClosed; // للاختبارات
 
     /** بعد انتهاء العملية: إذا ظهرت صفحة سامسونج متأخرة نغلقها فور ظهورها. */
@@ -106,12 +106,15 @@ public class GuardService extends AccessibilityService {
 
     private final Runnable lateCheck = () -> {
         if ((busy && !this.finishing) || SystemClock.elapsedRealtime() > watchUntil) return;
+        long since = SystemClock.elapsedRealtime() - this.lastLateClick;
+        if (since < 450) { h.removeCallbacks(this.lateCheck2); h.postDelayed(this.lateCheck2, 450 - since); return; } // صفحة تتقفل: لا نضغط زرها مرتين
         List<AccessibilityNodeInfo> roots = new ArrayList<>();
         for (AccessibilityNodeInfo r : roots()) if (settingsLike(r) && isSamsungSetupPage(r)) roots.add(r);
         if (roots.isEmpty()) return;
         List<AccessibilityNodeInfo> bs = wizardButtons(roots);
         if (bs.isEmpty()) return;
         coverFlash(); // صفحة سامسونج المتأخرة تتغطى بلون التطبيق لحظة إغلاقها
+        lastLateClick = SystemClock.elapsedRealtime();
         click(bs.get(0));
         lateClosed++;
         h.postDelayed(this.lateCheck2, 350);
