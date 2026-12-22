@@ -75,7 +75,8 @@ final class Ui {
                 if (r.height() > 8 && r.bottom <= dev().getDisplayHeight()) return o;
             }
             int w = dev().getDisplayWidth(), h = dev().getDisplayHeight();
-            dev().swipe(w / 2, h * 3 / 4, w / 2, h / 3, 25);
+            // السحب في النص الفوقاني عشان لو لوحة المفاتيح مفتوحة ما نسحبوش عليها
+            dev().swipe(w / 2, h * 45 / 100, w / 2, h * 15 / 100, 25);
             sleep(500);
         }
         return dev().findObject(sel);
@@ -177,6 +178,10 @@ final class Ui {
         sleep(400);
         p.setText(pin);
         sleep(500);
+        if (Order.digits(p.getText() == null ? "" : p.getText()).length() < 4 && !"••••".equals(p.getText())) {
+            try { dev().executeShellCommand("input text " + pin); } catch (java.io.IOException ignored) { }
+            sleep(600);
+        }
         hideKeyboard();
         click(By.res(PKG, "buy"), "زر الشراء");
     }
