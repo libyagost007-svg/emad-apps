@@ -392,19 +392,19 @@ UI tap "desc:إرسال" 4 && sleep 2 && UI tap "desc:إرسال عبر *" 5 && 
 adb shell content query --uri content://sms --projection body | grep -q "undo me" && pass "message goes out after the undo time" || fail "message not sent after the undo time"
 # 1.18: وقت العد زر الإرسال يبان ويبعث الرسالة توا؛ ونافذة الخط فيها رقم الخط من غير عدد الرسائل
 adb shell input text "now%sme"; sleep 1
+# مكان زر الإرسال قبل نافذة الخط (يقعد في نفس المكان وقت العد)، باش نلمسوه بسرعة قبل ما تخلص الخمس ثواني
+P=$(UI pos "desc:إرسال" 4); echo "send button at: $P"
 UI tap "desc:إرسال" 4 && sleep 2
 UI has "0925123456" 3 && pass "line dialog shows the line number" || fail "line dialog without the line number"
 UI hasnt "هذا الشهر" 2 && pass "line dialog without the monthly count" || fail "line dialog still shows the monthly count"
 shot 16y-line-number
-# مكان زر الإرسال نفسه (يقعد في نفس المكان وقت العد)، باش نلمسوه بسرعة قبل ما تخلص الخمس ثواني
-P=$(UI pos "desc:إرسال" 3)
 UI tap "desc:إرسال عبر *" 5
 UI has 'content-desc="أرسل الآن"' 2 && pass "send button shows during the countdown" || fail "no send button during the countdown"
 T0=$(date +%s); adb shell input tap $P; sleep 1.2
 shot 16y2-send-now
 echo "send-now tapped $(( $(date +%s) - T0 ))s after the check"
 adb shell content query --uri content://sms --projection body:type | grep "now me" | grep -qE "type=(2|4|5|6)" && pass "send-now sent at once (before the 5 seconds)" || fail "send-now did not send at once"
-UI has 'content-desc="تراجع عن الإرسال"' 1 >/dev/null 2>&1 && fail "undo bar still showing after send-now" || pass "undo bar gone after send-now"
+UI hasnt 'content-desc="تراجع عن الإرسال"' 2 && pass "undo bar gone after send-now" || fail "undo bar still showing after send-now"
 sleep 5
 adb shell dumpsys input_method | grep -q "mInputShown=true" && { adb shell input keyevent BACK; sleep 2; }
 adb shell cmd location set-location-enabled true >/dev/null 2>&1
