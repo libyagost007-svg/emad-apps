@@ -276,12 +276,18 @@ class ScenarioTest {
         main { Nav.home() }; main { Store.delete(d) }
     }
 
+    /** مكان زر بالنص، ولو الشاشة اترسمت من جديد وهو يقرا (StaleObject) يعاود يلقاه. */
+    private fun boundsOf(t: String): android.graphics.Rect {
+        repeat(5) { try { return dev.wait(Until.findObject(By.text(t)), 6000)!!.visibleBounds } catch (_: androidx.test.uiautomator.StaleObjectException) { Thread.sleep(300) } }
+        return dev.wait(Until.findObject(By.text(t)), 6000)!!.visibleBounds
+    }
+
     @Test fun s21_doubleTap() = scenario("s21", "يضغط مرتين ورا بعض على «مسح مستند» وعلى «المستندات الممسوحة»") {
         CamTest.photo = photo("s_wood.jpg"); launch(); val dirs = File(c.filesDir, "docs").list()!!.size
-        val o = dev.wait(Until.findObject(By.text("مسح مستند")), 6000)!!; val r = o.visibleBounds; dev.click(r.centerX(), r.centerY()); Thread.sleep(120); dev.click(r.centerX(), r.centerY()); Thread.sleep(1500)
+        val r = boundsOf("مسح مستند"); dev.click(r.centerX(), r.centerY()); Thread.sleep(120); dev.click(r.centerX(), r.centerY()); Thread.sleep(1500)
         note("stack=${Nav.stack.map { it::class.simpleName }}"); assertEquals("كاميرا وحدة بس", 2, Nav.stack.size)
         dev.pressBack(); Thread.sleep(1200); assertEquals(1, Nav.stack.size); assertEquals("ما قعدش مجلد فاضي", dirs, File(c.filesDir, "docs").list()!!.size)
-        val l = dev.wait(Until.findObject(By.text("المستندات الممسوحة")), 6000)!!.visibleBounds; dev.click(l.centerX(), l.centerY()); Thread.sleep(120); dev.click(l.centerX(), l.centerY()); Thread.sleep(1500)
+        val l = boundsOf("المستندات الممسوحة"); dev.click(l.centerX(), l.centerY()); Thread.sleep(120); dev.click(l.centerX(), l.centerY()); Thread.sleep(1500)
         assertEquals("مكتبة وحدة", 2, Nav.stack.size); main { Nav.home() }
     }
 
