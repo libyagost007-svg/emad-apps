@@ -1,0 +1,44 @@
+name: Sada install-over check
+on:
+  push: { branches: [sada-install-check] }
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: { api: [34, 35] }
+    steps:
+      - name: Download both releases from the public links
+        run: |
+          set -x
+          for v in 0.82 0.90 0.91; do curl -sSLf -o Sada-$v.apk "https://github.com/libyagost007-svg/emad-apps/releases/download/sada-v$v/Sada-$v.apk"; done
+          ls -la *.apk; sha256sum *.apk
+          B=$(ls $ANDROID_HOME/build-tools | sort -V | tail -1); echo "BT=$ANDROID_HOME/build-tools/$B" >> $GITHUB_ENV
+      - name: apksigner + aapt
+        run: |
+          for v in 0.90 0.91; do echo "== $v"; $BT/apksigner verify --verbose --print-certs Sada-$v.apk | grep -E "Verified|digest|Number of"; $BT/aapt2 dump badging Sada-$v.apk | grep -E "^package|sdkVersion|native-code"; done
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim
+          script: |
+            adb install Sada-0.90.apk
+            adb shell settings put secure enabled_accessibility_services ly.emad.sada/ly.emad.sada.CallConnectorService
+            adb shell settings put secure accessibility_enabled 1
+            adb shell am start -W -n ly.emad.sada/.MainActivity; sleep 5
+            adb shell dumpsys package ly.emad.sada | grep -E "versionCode|versionName" | head -2
+            echo "== update 0.90 -> 0.91 (adb install -r)"; adb install -r Sada-0.91.apk; echo "rc=$?"
+            adb shell dumpsys package ly.emad.sada | grep -E "versionCode|versionName" | head -2
+            echo "== same through the on-device installer path (pm install from file)"
+            adb install -r Sada-0.90.apk >/dev/null 2>&1 || adb shell pm uninstall ly.emad.sada; adb install Sada-0.90.apk >/dev/null
+            adb push Sada-0.91.apk /data/local/tmp/s.apk; adb shell pm install -r /data/local/tmp/s.apk; echo "rc=$?"
+            adb shell dumpsys package ly.emad.sada | grep -E "versionCode|versionName" | head -2
+            adb shell am start -W -n ly.emad.sada/.MainActivity; sleep 5; adb logcat -d | grep -E "FATAL|AndroidRuntime" | head
