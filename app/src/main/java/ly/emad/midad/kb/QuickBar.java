@@ -66,6 +66,35 @@ public final class QuickBar extends HorizontalScrollView {
         }
     }
 
+    /** Same row with our own labels (labels[i] for items[i]; an empty label draws the icon alone). Used by the text menu. */
+    public void set(KTheme t, List<String> items, String[] labels, float sizePct, boolean rtl, Run run) {
+        size = sizePct;
+        this.rtl = rtl;
+        setLayoutDirection(rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+        row.setLayoutDirection(rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+        row.removeAllViews();
+        int gap = Math.round(6 * d);
+        for (int i = 0; i < items.size(); i++) {
+            String id = items.get(i);
+            Chip chip = new Chip(getContext(), t, id, run, labels != null && i < labels.length ? labels[i] : label(id));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, Math.round(32 * d * size));
+            lp.setMarginStart(i == 0 ? 0 : gap);
+            row.addView(chip, lp);
+        }
+    }
+
+    /** «chip» lines (prefix + id, screen centre) for the test state file. */
+    public void appendState(StringBuilder b, String prefix) {
+        int[] loc = new int[2];
+        for (int i = 0; i < row.getChildCount(); i++) {
+            View v = row.getChildAt(i);
+            if (!(v instanceof Chip) || v.getWidth() == 0) continue;
+            v.getLocationOnScreen(loc);
+            b.append("chip\t").append(prefix).append(((Chip) v).id).append('\t').append(loc[0] + v.getWidth() / 2).append('\t')
+                    .append(loc[1] + v.getHeight() / 2).append('\n');
+        }
+    }
+
     static String label(String id) {
         try { return Tools.quickLabel(id); }
         catch (Throwable e) { return id.startsWith("t:") ? Tools.label(id.substring(2)) : Actions.name(id); }
@@ -77,7 +106,8 @@ public final class QuickBar extends HorizontalScrollView {
             case "copy": case "copy_word": case "copy_all": return Icons.COPY;
             case "cut": case "cut_word": case "cut_all": return Icons.CUT;
             case "paste": return Icons.PASTE_TO;
-            case "select_all": return Icons.SELECT_ALL;
+            case "select_all": case "select_word": return Icons.SELECT_ALL;
+            case "x:close": return Icons.CLOSE;
             case "delete_all": return Icons.CLEAR_ALL;
             case "undo": return Icons.UNDO;
             case "redo": return Icons.REDO;
@@ -93,23 +123,25 @@ public final class QuickBar extends HorizontalScrollView {
         private final RectF r = new RectF();
         private boolean pressed;
 
-        Chip(Context c, KTheme t, String id, Run run) {
+        Chip(Context c, KTheme t, String id, Run run) { this(c, t, id, run, label(id)); }
+
+        Chip(Context c, KTheme t, String id, Run run, String text) {
             super(c);
             this.t = t;
             this.id = id;
-            this.text = label(id);
+            this.text = text == null ? "" : text;
             tp.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 13, c.getResources().getDisplayMetrics()));
             tp.setTypeface(Typeface.DEFAULT);
             tp.setColor(t.text);
             setOnClickListener(v -> run.onQuick(id));
-            setContentDescription(text);
+            setContentDescription(this.text.isEmpty() && "x:close".equals(id) ? "إغلاق" : this.text);
             setTag("quick:" + id);
         }
 
         private float iconSize() { return 16 * d * size; }
 
         @Override protected void onMeasure(int w, int h) {
-            float wd = 12 * d + iconSize() + 6 * d + tp.measureText(text) + 12 * d;
+            float wd = text.isEmpty() ? 12 * d + iconSize() + 12 * d : 12 * d + iconSize() + 6 * d + tp.measureText(text) + 12 * d;
             setMeasuredDimension((int) Math.ceil(wd), MeasureSpec.getSize(h));
         }
 

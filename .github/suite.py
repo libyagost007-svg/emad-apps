@@ -637,6 +637,7 @@ def s_typing():
             ok("long-press ا and slide chooses «%s»" % after.strip()[-1])
         else:
             warn("long-press slide on ا typed %r (before %r)" % (after, before))
+    s_cursor_lens()
     no_crash("Arabic typing")
 
     # English
@@ -679,6 +680,52 @@ def s_typing():
     check(kb.state().lang == "ar", "language key returns to Arabic")
     no_crash("English typing")
     return True
+
+
+def s_cursor_lens():
+    """Space-bar cursor lens (pref cursor_lens, on by default): hold space, slide, release. The lens shows while the finger
+    is down (state «lens 1»), the cursor moves char by char (state «cursor_pos»), nothing is typed, the lens hides on release."""
+    clear_field()
+    if not kb.type_keys(["ب", "ي", "ت", "مسافة", "ب", "ي", "ت"]):
+        warn("cursor lens: could not type the sample text")
+        return
+    time.sleep(0.6)
+    text0 = ui.field_text() or ""
+    sp = kb.find_key("مسافة")
+    if not check(sp, "space key exists (cursor lens)"):
+        return
+    m = kb.keymap()
+    k1, k2 = kb.find_key("ض", m), kb.find_key("ص", m)
+    unit = abs(k1[0] - k2[0]) if k1 and k2 and k1[0] != k2[0] else ui.dp(36)
+    pos0 = kb.state().kv.get("cursor_pos")
+    x, y = sp
+    # DOWN, hold past the space long-press (450 ms), two slow MOVEs to the right (≈ 4 char steps of 0.3 key), hold, UP
+    cmd = ("input motionevent DOWN %d %d; sleep 0.9; input motionevent MOVE %d %d; sleep 0.3; input motionevent MOVE %d %d; sleep 2.2; "
+           "input motionevent UP %d %d" % (x, y, x + unit * 0.5, y, x + unit * 1.25, y, x + unit * 1.25, y))
+    proc = subprocess.Popen([ui.ADB, "shell", cmd], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    st = kb.wait_state(lambda t: t.kv.get("lens") == "1", 3.0, 0.2)
+    shot("cursor-lens")
+    try:
+        out = proc.communicate(timeout=30)[0].decode("utf-8", "replace")
+    except Exception:
+        proc.kill()
+        out = ""
+    if "Error" in out or "Unknown" in out or "usage" in out.lower():
+        warn("input motionevent not available; cursor lens not tested")
+        return
+    check(st, "holding space shows the cursor lens (state lens 1)", repr(kb.state().kv.get("lens")))
+    st2 = kb.wait_state(lambda t: t.kv.get("lens") == "0" and t.kv.get("cursor_pos") not in (None, pos0), 3.0)
+    check(st2, "sliding on space moves the cursor and the lens hides on release",
+          "cursor %s -> %s, lens %s" % (pos0, kb.state().kv.get("cursor_pos"), kb.state().kv.get("lens")))
+    t = ui.field_text() or ""
+    check(t == text0, "the space long-press typed nothing", "%r -> %r" % (text0, t))
+    if st2:
+        try:
+            moved = abs(int(st2.kv.get("cursor_pos")) - int(pos0))
+            say("   cursor moved %d char(s)" % moved)
+        except (TypeError, ValueError):
+            pass
+    no_crash("cursor lens")
 
 
 # ====================================================================== 5. tools

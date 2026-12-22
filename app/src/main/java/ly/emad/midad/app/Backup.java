@@ -91,7 +91,7 @@ public final class Backup {
             "key_borders", "key_depth", "key_outline", "key_outline_w", "key_round", "key_round_custom", "key_squircle", "letter_digits", "popup_blur",
             "show_hints", "side_padding", "hide_key_side", "small_delete", "symbol_hints", "text_scale", "big_letters", "toolbar_borders", "toolbar_hidden",
             "bar_keep_suggestions", "bar_emoji_button", "toolbar_mirror", "toolbar_shape", "toolbar_size", "key_gap_x", "key_row_gap", "key_top_gap",
-            "key_bottom_gap", "key_popup", "preview_speed", "toolbar_animation", "panel_animation", "layout_transition", "press_light", "press_motion",
+            "key_bottom_gap", "key_popup", "preview_speed", "toolbar_animation", "panel_animation", "layout_transition", "layout_transition_speed", "popup_anim_speed", "popup_effect", "press_light", "press_motion",
             "press_rainbow", "press_spread", "press_all", "press_shapes", "press_strength", "key_aura", "emoji_wheel", "gesture_trail", "cursor_label_fade",
             "high_refresh", "splash_intro", "font_ar", "font_latin", "font_linked", "emoji_style", "suggestion_color", "suggestion_highlight_color",
             "suggestion_text_scale", "suggestion_contrast", "new_kb_icons", "lang_text_scales", "enter_emoji_source", "top_emoji_custom", "my_emoji_first"};
