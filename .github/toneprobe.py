@@ -12,6 +12,11 @@ keys = {}
 for b in blocks:
     head = b.split("\n", 1)[0]
     if "pkg=ly.emad.rasaili" not in head: continue
+    if re.search(r"Notification\(channel=(bank_alert|salary|bundles)", b) and key_txt not in ("bank_alert_q", "salary_q"):
+        # التنبيه المرافق (خصم كبير، راتب، باقة) فيه نفس اسم المرسل؛ نبوا إشعار الرسالة نفسها
+        k = re.search(r"key=(\S+?):", head); ch = re.search(r"Notification\(channel=(\S+)", b)
+        if k: keys[k.group(1)] = (k.group(1), ch.group(1) if ch else "?", "?")
+        continue
     k = re.search(r"key=(\S+?):", head)
     ch = re.search(r"Notification\(channel=(\S+)", b)
     snd = re.search(r"\bmSound=(\S+)|\bsound=(\S+)", b)

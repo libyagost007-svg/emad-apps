@@ -8,6 +8,10 @@ fail() { echo "FAIL: $*"; FAIL=1; }
 pass() { echo "PASS: $*"; }
 UI() { python3 .github/ui.py "$@"; }
 adb install -r "$APK" | tail -1
+# أندرويد 15+ فيه «تهدئة الإشعارات»: لو جت إشعارات ورا بعض من نفس التطبيق يوطي صوتها أو يسكتها (مش نغمة افتراضية).
+# نطفوها في الاختبار باش نشوفوا أي نغمة اختارها النظام لكل رسالة
+for k in notification_cooldown_enabled notification_cooldown_all; do adb shell settings put system $k 0 >/dev/null 2>&1; done
+adb shell settings list system | grep -i cooldown
 for p in READ_CONTACTS READ_PHONE_STATE POST_NOTIFICATIONS; do adb shell pm grant $PKG android.permission.$p; done
 adb shell cmd role add-role-holder android.app.role.SMS $PKG 0; sleep 3
 adb shell cmd role get-role-holders android.app.role.SMS | grep -q $PKG && pass "default SMS app" || fail "default SMS app"
@@ -28,8 +32,10 @@ probe() { # name text expect(message|silent)
   adb logcat -d | grep -E "Replacing|Muting recently|Rasaili|WapPush" > "log-t-$n.txt"
   r=$(python3 .github/toneprobe.py "dump-t-$n.txt" "$t" "$PREV"); echo "  $n: $r"
   case "$want" in
-    message) echo "$r" | grep -q "channel=line_" && echo "$r" | grep -q "played=message" \
-               && pass "$n: played the line's own tone" || fail "$n: not played with the line's tone ($r)";;
+    message) grep "incoming tone:" "log-t-$n.txt" | tail -1 | grep -q "channel=line_.* sound=content://ly.emad.rasaili.tones/" \
+               && pass "$n: app put it on the line's channel with the chosen tone" || fail "$n: app did not use the line's tone"
+             echo "$r" | grep -q "channel=line_" && echo "$r" | grep -q "played=message" \
+               && pass "$n: system played the line's own tone" || fail "$n: system did not play the line's tone ($r)";;
     silent)  echo "$r" | grep -q "played=no-new-sound" && pass "$n: stayed silent" || fail "$n: made a sound ($r)";;
   esac
   grep -q "Replacing content://ly.emad.rasaili" "log-t-$n.txt" && fail "$n: system replaced the line tone with the default"
