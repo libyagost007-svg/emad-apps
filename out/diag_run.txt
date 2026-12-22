@@ -1,7 +1,7 @@
 
 ly.emad.khana.DiagTest:.
 
-Time: 6.186
+Time: 2.789
 
 OK (1 test)
 
