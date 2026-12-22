@@ -131,11 +131,15 @@ object Engine {
             }
         } catch (e: CancellationException) { throw e
         } catch (e: Dark) { if (p.token == t) { p.failed = true; p.dark = true; Nav.say("الصورة مظلمة. شغّل الكشاف وعاود التقاطها", true) }
-        } catch (e: Throwable) { android.util.Log.e("nasikh", "render", e); if (p.token == t) p.failed = true
+        } catch (e: Throwable) { android.util.Log.e("nasikh", "render", e); if (p.token == t) { p.failed = true; if (lowSpace()) Nav.say(FULL, true) }
         } finally { if (p.token == t) p.busy = false }
     }
 
     class Dark : Exception()
+
+    const val FULL = "ذاكرة الهاتف مليانة. فضّي شوية مساحة وعاود"
+    /** أقل من 40 ميغا فاضية: الكتابة تفشل وأغلب السبب المساحة. */
+    fun lowSpace() = runCatching { app.filesDir.usableSpace < 40L * 1024 * 1024 }.getOrDefault(false)
 
     /** متوسط الإضاءة من 0 إلى 255. */
     fun brightness(b: Bitmap): Int {
@@ -195,6 +199,18 @@ object Engine {
         }
         return recognize(b).also { b.recycle() }
     }
+
+    /** صورة فيها ورقة متصوّرة بزاوية: نرجّعوها مستوية ومقصوصة (بلا تنقية)، أو null لو ما فيهاش ورقة واضحة. */
+    fun flatten(f: File, long: Int): Bitmap? = runCatching {
+        val src = upright(f, maxOf(long, 2600)); val r = Native.detect(src)
+        if (r[8] <= .7f) { src.recycle(); return@runCatching null }
+        val w = src.width.toFloat(); val h = src.height.toFloat(); val q = r.copyOf(8)
+        // الورقة مالية الصورة تقريبا (سكان جاهز): ما نلمسوهاش
+        var area = 0f; for (i in 0..3) { val j = (i + 1) % 4; area += q[i * 2] * q[j * 2 + 1] - q[j * 2] * q[i * 2 + 1] }
+        if (kotlin.math.abs(area) / 2 > w * h * .93f) { src.recycle(); return@runCatching null }
+        val px = Native.tighten(src, q); val s = Native.outSize(px, src.width, src.height, long, false)
+        Bitmap.createBitmap(s[0], s[1], Bitmap.Config.ARGB_8888).also { o -> if (!Native.render(src, px, o, Mode.RAW.native, true, null)) { o.recycle(); src.recycle(); return@runCatching null } }.also { src.recycle() }
+    }.getOrNull()
 
     private class Line(val text: String, val conf: Float, val top: Int, val height: Int)
     private var tess: TessBaseAPI? = null
@@ -276,10 +292,17 @@ object Engine {
         check(d.pages.isNotEmpty() && d.pages.none { it.failed || !it.out().exists() }) { if (d.pages.any { it.dark }) "فيه صفحة مظلمة، عاود التقاطها" else "فيه صفحة ما انضبطتش، عاود التقاطها" }
         val ps = d.pages.toList(); val title = d.shownTitle
         return withContext(work) {
-            val dir = File(app.cacheDir, "share"); dir.deleteRecursively(); dir.mkdirs(); val f = File(dir, fileName(d))
-            check(Native.pdf(Array(ps.size) { ps[it].out().path }, IntArray(ps.size * 2) { val p = ps[it / 2]; if (it % 2 == 0) p.w else p.h }, f.path, title)) { "المساحة غير كافية لكتابة الملف" }
+            val dir = Engine.shareDir(); val f = File(dir, fileName(d))
+            check(Native.pdf(Array(ps.size) { ps[it].out().path }, IntArray(ps.size * 2) { val p = ps[it / 2]; if (it % 2 == 0) p.w else p.h }, f.path, title)) { if (lowSpace()) FULL else "ما قدرناش نكتبوا الملف، عاود المحاولة" }
             f
         }
+    }
+
+    /** مجلد جديد لكل ملف: المشاركة السابقة (واتساب مثلا) تقعد تلقى ملفها، ونمسحوا اللي فات عليه ساعة. */
+    fun shareDir(): File {
+        val root = File(app.cacheDir, "share"); val now = System.currentTimeMillis()
+        root.listFiles().orEmpty().forEach { if (now - it.lastModified() > 3600_000) it.deleteRecursively() }
+        return File(root, now.toString(36) + System.nanoTime().toString(36).takeLast(4)).apply { mkdirs() }
     }
 
     suspend fun shareIntent(d: Doc): Intent {
@@ -317,7 +340,9 @@ object Engine {
         for (u in uris) {
             val f = File(d.dir, "in" + System.nanoTime())
             val ok = withContext(Dispatchers.IO) { runCatching { checkNotNull(app.contentResolver.openInputStream(u)).use { i -> f.outputStream().use { i.copyTo(it) } } }.isSuccess }
-            if (ok) add(d, f, null, plain) else bad++
+            // الملف لازم يكون صورة تنفتح فعلا، وإلا ما نضيفوهش صفحة خربانة
+            val img = ok && withContext(Dispatchers.IO) { BitmapFactory.Options().apply { inJustDecodeBounds = true }.also { BitmapFactory.decodeFile(f.path, it) }.let { it.outWidth > 0 && it.outHeight > 0 } }
+            if (img) add(d, f, null, plain) else { f.delete(); bad++ }
         }
         return bad
     }

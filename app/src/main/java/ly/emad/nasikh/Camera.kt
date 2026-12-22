@@ -116,8 +116,15 @@ private class Fx(val bmp: Bitmap, val quad: List<Offset>)
     val ctx = LocalContext.current; val view = LocalView.current; val scope = rememberCoroutineScope()
     val test = remember { CamTest.photo }
     var granted by remember { mutableStateOf(test != null || ContextCompat.checkSelfPermission(ctx, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) }; var refused by remember { mutableStateOf(false) }
-    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it; refused = !it }
+    // الرفض الأول: نقدروا نطلبوه مرة ثانية من التطبيق. لو رفض نهائيا (أو «ما تسألنيش») نوديوه للإعدادات
+    var denials by remember { mutableIntStateOf(0) }
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> granted = ok; if (!ok) denials++
+        // رفض مرتين، أو أندرويد ما عادش يسأل: الطريق الوحيد إعدادات التطبيق
+        refused = !ok && (denials >= 2 || !((ctx as? android.app.Activity)?.shouldShowRequestPermissionRationale(Manifest.permission.CAMERA) ?: false)) }
     LaunchedEffect(Unit) { if (!granted) ask.launch(Manifest.permission.CAMERA) }
+    // رجع من الإعدادات بعد ما سمح بالكاميرا: نشغّلوها على طول بلا ما يسكّر ويعاود
+    val life = (ctx as LifecycleOwner).lifecycle
+    DisposableEffect(life) { val o = androidx.lifecycle.LifecycleEventObserver { _, e -> if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME && !granted && ContextCompat.checkSelfPermission(ctx, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) granted = true }; life.addObserver(o); onDispose { life.removeObserver(o) } }
     val prefs = remember { ctx.getSharedPreferences("ui", Context.MODE_PRIVATE) }
     var auto by remember { mutableStateOf(prefs.getBoolean("auto", true)) }; var torch by remember { mutableStateOf(false) }
     val track = remember { Tracker() }; var taking by remember { mutableStateOf(false) }; var hold by remember { mutableFloatStateOf(0f) }
@@ -154,7 +161,7 @@ private class Fx(val bmp: Bitmap, val quad: List<Offset>)
             else if (front == null) { front = f; Nav.say("اقلب البطاقة وصوّر الظهر") }
             else { val a = front!!; front = null; Engine.addCard(doc, a, f, replace) }
         }
-        fun lost() { f.delete(); taking = false; Nav.say("ما تمش الالتقاط، عاود المحاولة", true) }
+        fun lost() { f.delete(); taking = false; Nav.say(if (Engine.lowSpace()) Engine.FULL else "ما تمش الالتقاط، عاود المحاولة", true) }
         if (test != null) { (CamTest.photo ?: test).copyTo(f, true); saved() }
         else capture.takePicture(ImageCapture.OutputFileOptions.Builder(f).build(), ContextCompat.getMainExecutor(ctx), object : ImageCapture.OnImageSavedCallback {
             override fun onImageSaved(r: ImageCapture.OutputFileResults) = saved()

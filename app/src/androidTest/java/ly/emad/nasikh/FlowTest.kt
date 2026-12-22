@@ -134,7 +134,7 @@ class FlowTest {
             ins.runOnMainSync { Nav.home(); Nav.go(Scr.Docu(d, false)) }; Thread.sleep(1200)
             assertFalse("زر أوتلوك ما يطلعش وأوتلوك مش مثبّت", dev.hasObject(By.text("أوتلوك")))
             // شاشة الممحاة من الواجهة
-            dev.findObject(By.text("1")).click(); Thread.sleep(1200); tap("ممحاة"); Thread.sleep(1500); shot("eraser")
+            dev.wait(Until.findObject(By.text("1")), 10000).also { if (it == null) { shot("no_page1"); dev.dumpWindowHierarchy(File(out, "no_page1.xml")) } }!!.click(); Thread.sleep(1200); tap("ممحاة"); Thread.sleep(1500); shot("eraser")
             val area = dev.wait(Until.findObject(By.desc("منطقة المسح")), 5000)!!.visibleBounds
             dev.swipe(area.left + area.width() / 4, area.centerY(), area.right - area.width() / 4, area.centerY() + 30, 40); Thread.sleep(600); shot("eraser2")
             // كلمة «تراجع» كاملة داخل زرها: عرض النص يتّسع للكلمة
@@ -171,9 +171,9 @@ class FlowTest {
             var itxt: String? = null; ins.runOnMainSync { Engine.scope.launch { itxt = Tools.read(iu) { _, _ -> } } }; until(240000, "قراءة الصورة") { itxt != null }
             log.append("image text chars=${itxt!!.length}\n"); assertTrue("نص الصورة", itxt!!.contains("إجازة") || itxt!!.contains("الإجازات"))
             // الشاشات نفسها
-            tapExact("صور إلى PDF"); Thread.sleep(1200); shot("tool_topdf"); assertTrue(dev.hasObject(By.text("كما هي"))); dev.pressBack(); Thread.sleep(900)
-            tapExact("PDF إلى صور"); Thread.sleep(1200); shot("tool_split"); assertTrue(dev.hasObject(By.text("اختار ملف PDF"))); dev.pressBack(); Thread.sleep(900)
-            tapExact("نسخ النص"); Thread.sleep(1200); shot("tool_text"); assertTrue(dev.hasObject(By.text("اختار PDF أو صورة"))); dev.pressBack(); Thread.sleep(900)
+            tapExact("صور إلى PDF"); Thread.sleep(1200); shot("tool_topdf"); assertTrue("كما هي", dev.wait(Until.hasObject(By.text("كما هي")), 6000)); dev.pressBack(); Thread.sleep(900)
+            tapExact("PDF إلى صور"); Thread.sleep(1200); shot("tool_split"); assertTrue("اختار ملف PDF", dev.wait(Until.hasObject(By.text("اختار ملف PDF")), 6000)); dev.pressBack(); Thread.sleep(900)
+            tapExact("نسخ النص"); Thread.sleep(1200); shot("tool_text"); assertTrue("اختار PDF أو صورة", dev.wait(Until.hasObject(By.text("اختار PDF أو صورة")), 6000)); dev.pressBack(); Thread.sleep(900)
         } catch (t: Throwable) { log.append(t.stackTraceToString()); throw t } finally { File(out, "log.txt").writeText(log.toString()) }
     }
 }

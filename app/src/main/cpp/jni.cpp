@@ -12,7 +12,7 @@ FN(jfloatArray, detectLive)(JNIEnv* e, jclass, jobject buf, jint w, jint h, jint
 FN(jintArray, outSize)(JNIEnv* e, jclass, jfloatArray a, jint w, jint h, jint m, jboolean up) { int o[2]; sc_outsize(getQ(e, a), w, h, m, up, o[0], o[1]); jintArray r = e->NewIntArray(2); e->SetIntArrayRegion(r, 0, 2, o); return r; }
 FN(jboolean, render)(JNIEnv* e, jclass, jobject s, jfloatArray a, jobject d, jint mode, jboolean clean, jbyteArray mask) {
     Px x(e, s), y(e, d); if (!x.p || !y.p) return false;
-    sc_warp(x.p, x.i.width, x.i.height, x.i.stride, getQ(e, a), y.p, y.i.width, y.i.height, y.i.stride);
+    if (!sc_warp(x.p, x.i.width, x.i.height, x.i.stride, getQ(e, a), y.p, y.i.width, y.i.height, y.i.stride)) return false;
     if (clean) sc_clean_edges(y.p, y.i.width, y.i.height, y.i.stride);
     if (mask && e->GetArrayLength(mask) == (jsize)(y.i.width * y.i.height)) { jbyte* m = e->GetByteArrayElements(mask, nullptr); sc_erase(y.p, y.i.width, y.i.height, y.i.stride, (const uint8_t*)m); e->ReleaseByteArrayElements(mask, m, JNI_ABORT); }
     sc_enhance(y.p, y.i.width, y.i.height, y.i.stride, mode); return true; }

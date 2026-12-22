@@ -85,7 +85,9 @@ object Store {
         ready = true
         Prefs.init(c)
         root = File(c.filesDir, "docs").apply { mkdirs() }
-        val found = root.listFiles().orEmpty().mapNotNull { d -> runCatching { load(d) }.getOrNull() }
+        val found = root.listFiles().orEmpty().mapNotNull { d -> runCatching { load(d) }.getOrNull().also { r ->
+            // مجلد كاميرا تسكّرت بلا صفحات: نمسحوه باش ما يتجمّعوش
+            if ((r == null || r.pages.isEmpty()) && System.currentTimeMillis() - d.lastModified() > 60_000) d.deleteRecursively() } }
         docs.addAll(found.filter { it.pages.isNotEmpty() }.sortedByDescending { it.created })
     }
 

@@ -7,6 +7,9 @@
 using std::max; using std::min; using std::vector;
 typedef vector<float> F;
 static inline int clampi(int v, int a, int b) { return v < a ? a : v > b ? b : v; }
+// فحص NaN واللانهاية بالبتات: -ffast-math يشيل std::isfinite
+static inline bool finiteBits(double v) { uint64_t b; memcpy(&b, &v, 8); return ((b >> 52) & 0x7ff) != 0x7ff; }
+static inline bool finiteBits(float v) { uint32_t b; memcpy(&b, &v, 4); return ((b >> 23) & 0xff) != 0xff; }
 
 // ---------- أدوات ----------
 static void resizeArea(const uint8_t* s, int w, int h, int st, int W, int H, F out[3]) {
@@ -133,6 +136,7 @@ float sc_detect(const uint8_t* img, int w, int h, int stride, Quad& out, bool re
             if (x < 3 || y < 3 || x > W - 4 || y > H - 4) continue; float lum, d = probe(x, y, lum); en++; if (pos >= neg ? d > 5 : d < -5) eh++; }
         ext = en ? (float)eh / en : 0;
     };
+    float frameLum = 0; for (int i = 0; i < W * H; i++) frameLum += (raw[0][i] + raw[1][i] + raw[2][i]) / 3; frameLum /= W * H;
     float best = 0; Quad bq{};
     for (size_t i = 0; i < ps.size(); i++) for (size_t j = i + 1; j < ps.size(); j++) {
         const Pr &A = ps[i], &B = ps[j]; if (A.a == B.a || A.a == B.b || A.b == B.a || A.b == B.b) continue;
@@ -152,6 +156,14 @@ float sc_detect(const uint8_t* img, int w, int h, int stride, Quad& out, bool re
         for (int k = 0; k < 4; k++) { float s, b, e; if (sl[k]->border) { s = .45f; b = 0; e = 0; } else sideEv(q.p[k], q.p[(k + 1) % 4], ce, s, b, e);
             if (s < .35f) { bad = true; break; } sum += s / 4; mn = min(mn, s); br += min(max(b, -25.f), 25.f) / 100; ex += e / 4; }
         if (bad) continue;
+        // الورقة ما تكونش أغمق من اللي حولها (شاشة، كتاب، مفاتيح، بلاط غامق)، ولا شريط رفيع (لوح خشب بين فاصلين)
+        { // متوسط الإضاءة داخل الشكل مقارنة بالصورة كلها
+            float in = 0; int ni = 0;
+            for (int u = 1; u < 8; u++) for (int v = 1; v < 8; v++) { float s1 = u / 8.f, t1 = v / 8.f;
+                P2 top{q.p[0].x + (q.p[1].x - q.p[0].x) * s1, q.p[0].y + (q.p[1].y - q.p[0].y) * s1}, bot{q.p[3].x + (q.p[2].x - q.p[3].x) * s1, q.p[3].y + (q.p[2].y - q.p[3].y) * s1};
+                float x = top.x + (bot.x - top.x) * t1, y = top.y + (bot.y - top.y) * t1; in += (at(raw[0], W, H, x, y) + at(raw[1], W, H, x, y) + at(raw[2], W, H, x, y)) / 3; ni++; }
+            if (in / ni < .75f * frameLum) continue; }
+        { float a2 = (len[0] + len[2]) / 2, b2 = (len[1] + len[3]) / 2; if (min(a2, b2) < .25f * max(a2, b2)) continue; }
         float sc2 = (sum * .6f + mn * .4f) * (.62f + .38f * sqrtf(min(ar, .8f) / .8f)) + .16f * br - .16f * ex;
         if (sc2 > best) { best = sc2; bq = q; }
     }
@@ -205,18 +217,22 @@ static void homography(const Quad& q, int W, int H, double* m) {
     double t[9] = {x1 - x0 + g * x1, x3 - x0 + h * x3, x0, y1 - y0 + g * y1, y3 - y0 + h * y3, y0, g, h, 1};
     for (int i = 0; i < 3; i++) { m[i * 3] = t[i * 3] / W; m[i * 3 + 1] = t[i * 3 + 1] / H; m[i * 3 + 2] = t[i * 3 + 2]; }
 }
-void sc_warp(const uint8_t* s, int w, int h, int st, const Quad& q0, uint8_t* out, int W, int H, int ost) {
+bool sc_warp(const uint8_t* s, int w, int h, int st, const Quad& q0, uint8_t* out, int W, int H, int ost) {
     Quad q = q0; float cx = 0, cy = 0; for (auto& p : q.p) { cx += p.x / 4; cy += p.y / 4; } for (auto& p : q.p) { p.x += (cx - p.x) * .006f; p.y += (cy - p.y) * .006f; }
     double m[9]; homography(q, W, H, m);
     float area = 0; for (int i = 0; i < 4; i++) { P2 a = q.p[i], b = q.p[(i + 1) % 4]; area += a.x * b.y - b.x * a.y; }
+    // زوايا متلمّة في نقطة وحدة أو على خط: ما فيش ورقة نسوّوها (كانت تطيّح التطبيق)
+    bool fin = true; for (double v : m) if (!finiteBits(v)) fin = false;
+    if (!fin || fabsf(area) / 2 < 64 * 64) { for (int y = 0; y < H; y++) memset(out + (size_t)y * ost, 255, (size_t)W * 4); return false; }
     float ratio = sqrtf(fabsf(area) / 2 / ((float)W * H)); int ss = ratio > 1.9f ? 3 : ratio > 1.25f ? 2 : 1;
     for (int y = 0; y < H; y++) { uint8_t* o = out + (size_t)y * ost;
         for (int x = 0; x < W; x++, o += 4) { float r = 0, g = 0, b = 0;
             for (int j = 0; j < ss; j++) for (int i = 0; i < ss; i++) { double X = x + (i + .5) / ss, Y = y + (j + .5) / ss; double d = 1 / (m[6] * X + m[7] * Y + m[8]);
-                float u = (float)((m[0] * X + m[1] * Y + m[2]) * d) - .5f, v = (float)((m[3] * X + m[4] * Y + m[5]) * d) - .5f; u = min(max(u, 0.f), w - 1.01f); v = min(max(v, 0.f), h - 1.01f);
+                float u = (float)((m[0] * X + m[1] * Y + m[2]) * d) - .5f, v = (float)((m[3] * X + m[4] * Y + m[5]) * d) - .5f; if (!finiteBits(u) || !finiteBits(v)) { u = 0; v = 0; } u = min(max(u, 0.f), w - 1.01f); v = min(max(v, 0.f), h - 1.01f);
                 int iu = (int)u, iv = (int)v; float fu = u - iu, fv = v - iv; const uint8_t *p = s + (size_t)iv * st + iu * 4, *p2 = p + st; float a0 = (1 - fu) * (1 - fv), a1 = fu * (1 - fv), a2 = (1 - fu) * fv, a3 = fu * fv;
                 r += p[0] * a0 + p[4] * a1 + p2[0] * a2 + p2[4] * a3; g += p[1] * a0 + p[5] * a1 + p2[1] * a2 + p2[5] * a3; b += p[2] * a0 + p[6] * a1 + p2[2] * a2 + p2[6] * a3; }
             float k = 1.f / (ss * ss); o[0] = (uint8_t)(r * k + .5f); o[1] = (uint8_t)(g * k + .5f); o[2] = (uint8_t)(b * k + .5f); o[3] = 255; } }
+    return true;
 }
 
 // ---------- التنقية ----------
@@ -230,7 +246,7 @@ static void background(const uint8_t* im, int w, int h, int st, F bg[3], int& gw
     // لون الورق المرجعي من أفتح النصف
     F sl = lum; std::nth_element(sl.begin(), sl.begin() + n * 6 / 10, sl.end()); float P = sl[n * 6 / 10]; F rr, bb; for (int i = 0; i < n; i++) if (lum[i] >= P) { rr.push_back(bg[0][i] / (bg[1][i] + 1)); bb.push_back(bg[2][i] / (bg[1][i] + 1)); }
     std::nth_element(rr.begin(), rr.begin() + rr.size() / 2, rr.end()); std::nth_element(bb.begin(), bb.begin() + bb.size() / 2, bb.end()); float r0 = rr[rr.size() / 2], b0 = bb[bb.size() / 2];
-    for (int i = 0; i < n; i++) { float dr = bg[0][i] / (bg[1][i] + 1) - r0, db = bg[2][i] / (bg[1][i] + 1) - b0; if (lum[i] < .33f * P || fabsf(dr) > .17f || fabsf(db) > .2f) ok[i] = 0; }
+    for (int i = 0; i < n; i++) { float dr = bg[0][i] / (bg[1][i] + 1) - r0, db = bg[2][i] / (bg[1][i] + 1) - b0; if (lum[i] < .2f * P || fabsf(dr) > .17f || fabsf(db) > .2f) ok[i] = 0; }
     // خلية أغمق بكثير من كل جيرانها القريبين = حبر أو صورة لا ورق
     { F d = lum; closing(d, gw, gh, 5); for (int i = 0; i < n; i++) if (lum[i] < .8f * d[i]) ok[i] = 0; }
     int good = 0; for (auto o : ok) good += o; if (good < n / 12) { for (int i = 0; i < n; i++) { ok[i] = lum[i] >= P; } }
@@ -253,12 +269,28 @@ static void cleanBorder(uint8_t* im, int w, int h, int st, int thr) {
 }
 void sc_enhance(uint8_t* im, int w, int h, int st, int mode) {
     if (mode == RAW) return; F bg[3]; int gw, gh; background(im, w, h, st, bg, gw, gh); int s = max(8, max(w, h) / 115);
+    // حافة ظل حادة (ظل التلفون أو اليد): الخلفية الخشنة تنعّمها فيطلع خط على الورقة.
+    // نلقوا الخلايا اللي الخلفية فيها تتغيّر بقوة، وفيها بس نستعملوا خلفية دقيقة تحافظ على حافة الظل (إغلاق مورفولوجي بنصف الدقة).
+    F E((size_t)gw * gh, 0); bool edgy = false;
+    { F G((size_t)gw * gh); for (int i = 0; i < gw * gh; i++) G[i] = (bg[0][i] * 77 + bg[1][i] * 150 + bg[2][i] * 29) / 256;
+      for (int y = 0; y < gh; y++) for (int x = 0; x < gw; x++) { int i = y * gw + x; float c = max(G[i], 12.f);
+          float gx = fabsf(G[y * gw + min(x + 1, gw - 1)] - G[y * gw + max(x - 1, 0)]), gy = fabsf(G[min(y + 1, gh - 1) * gw + x] - G[max(y - 1, 0) * gw + x]);
+          if ((gx + gy) / c > .14f) { E[i] = 1; edgy = true; } }
+      if (edgy) { F t = E; for (int y = 0; y < gh; y++) for (int x = 0; x < gw; x++) { float m = 0; for (int dy = -2; dy <= 2; dy++) for (int dx = -2; dx <= 2; dx++) m = max(m, t[clampi(y + dy, 0, gh - 1) * gw + clampi(x + dx, 0, gw - 1)]); E[y * gw + x] = m; } blur5(E, gw, gh); } }
+    int fw = (w + 1) / 2, fh = (h + 1) / 2; F fine[3];
+    if (edgy) { for (int c = 0; c < 3; c++) fine[c].assign((size_t)fw * fh, 0);
+        for (int y = 0; y < fh; y++) for (int x = 0; x < fw; x++) { int x0 = min(2 * x, w - 1), x1 = min(2 * x + 1, w - 1), y0 = min(2 * y, h - 1), y1 = min(2 * y + 1, h - 1);
+            const uint8_t *a = im + (size_t)y0 * st, *b = im + (size_t)y1 * st; for (int c = 0; c < 3; c++) fine[c][(size_t)y * fw + x] = (a[x0 * 4 + c] + a[x1 * 4 + c] + b[x0 * 4 + c] + b[x1 * 4 + c]) / 4.f; }
+        int rf = max(4, max(w, h) / 300); for (auto& f : fine) { closing(f, fw, fh, rf); blur5(f, fw, fh); } }
     vector<uint8_t> L((size_t)w * h); // إضاءة موحّدة
     vector<float> row[3]; for (auto& r : row) r.resize(w);
     uint8_t lut[512]; for (int i = 0; i < 512; i++) { float v = i / 255.f; float b = mode == COLOR ? .10f : .14f, wh = mode == COLOR ? .88f : .86f; v = (v - b) / (wh - b); v = v < 0 ? 0 : v > 1 ? 1 : v; v = powf(v, 1.25f); lut[i] = (uint8_t)lroundf(v * 255); }
     for (int y = 0; y < h; y++) { uint8_t* p = im + (size_t)y * st; float fy = (y + .5f) / s - .5f; fy = min(max(fy, 0.f), gh - 1.f); int j = min((int)fy, max(0, gh - 2)), j1 = min(j + 1, gh - 1); float v = fy - j;
         for (int x = 0; x < w; x++, p += 4) { float fx = (x + .5f) / s - .5f; fx = min(max(fx, 0.f), gw - 1.f); int i = min((int)fx, max(0, gw - 2)), i1 = min(i + 1, gw - 1); float u = fx - i;
-            for (int c = 0; c < 3; c++) { const F& B = bg[c]; float g = (B[j * gw + i] * (1 - u) + B[j * gw + i1] * u) * (1 - v) + (B[j1 * gw + i] * (1 - u) + B[j1 * gw + i1] * u) * v; p[c] = (uint8_t)min(255.f, p[c] * 250.f / max(g, 12.f)); }
+            float e = edgy ? (E[j * gw + i] * (1 - u) + E[j * gw + i1] * u) * (1 - v) + (E[j1 * gw + i] * (1 - u) + E[j1 * gw + i1] * u) * v : 0; size_t fi = (size_t)min(y / 2, fh - 1) * fw + min(x / 2, fw - 1);
+            for (int c = 0; c < 3; c++) { const F& B = bg[c]; float g = (B[j * gw + i] * (1 - u) + B[j * gw + i1] * u) * (1 - v) + (B[j1 * gw + i] * (1 - u) + B[j1 * gw + i1] * u) * v;
+                if (e > .01f) { float f = fine[c][fi]; if (f > g * .5f && f < g * 1.8f) g += (f - g) * e; }
+                p[c] = (uint8_t)min(255.f, p[c] * 250.f / max(g, 12.f)); }
             L[(size_t)y * w + x] = (p[0] * 77 + p[1] * 150 + p[2] * 29) >> 8; } }
     if (mode != BW) { // حدّة ثم منحنى
         for (int y = 0; y < h; y++) { uint8_t* p = im + (size_t)y * st; const uint8_t *a = &L[(size_t)max(y - 1, 0) * w], *b = &L[(size_t)y * w], *c = &L[(size_t)min(y + 1, h - 1) * w];
@@ -402,7 +434,7 @@ int sc_clean_edges(uint8_t* im, int w, int h, int st) {
     int s = max(1, max(w, h) / 600), W = w / s, H = h / s; vector<uint8_t> bad((size_t)W * H), sm((size_t)W * H);
     for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) { const uint8_t* p = im + (size_t)(y * s) * st + (x * s) * 4; int l = (p[0] * 77 + p[1] * 150 + p[2] * 29) >> 8;
         bool ink = l < 110 && max(p[0], max(p[1], p[2])) - min(p[0], min(p[1], p[2])) < 90; // الحبر الغامق والأزرق يبقى (لو كان رفيع يختفي بالفتح)
-        bad[(size_t)y * W + x] = fabsf(p[0] - p[1] - cr) > 22 || fabsf(p[2] - p[1] - cb) > 22 || l < Lp * .30f; (void)ink; }
+        bad[(size_t)y * W + x] = fabsf(p[0] - p[1] - cr) > 22 || fabsf(p[2] - p[1] - cb) > 22 || l < Lp * .16f; (void)ink; } // الظل على الورقة نادرا ما يوصل 16% من إضاءتها، فما نعتبروهش صبع
     int r = max(3, max(W, H) / 120); // فتح: يشيل الخطوط والكتابة ويخلي الكتل العريضة
     auto erode = [&](vector<uint8_t>& a, bool mx) { vector<uint8_t> t(a.size()); for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) { uint8_t v = a[(size_t)y * W + x]; for (int d = -r; d <= r; d++) { uint8_t q = a[(size_t)y * W + clampi(x + d, 0, W - 1)]; v = mx ? max(v, q) : min(v, q); } t[(size_t)y * W + x] = v; }
         for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) { uint8_t v = t[(size_t)y * W + x]; for (int d = -r; d <= r; d++) { uint8_t q = t[(size_t)clampi(y + d, 0, H - 1) * W + x]; v = mx ? max(v, q) : min(v, q); } a[(size_t)y * W + x] = v; } };
@@ -413,7 +445,7 @@ int sc_clean_edges(uint8_t* im, int w, int h, int st) {
         int id = ++found; vector<int> px; stk.push_back(y * W + x); lab[(size_t)y * W + x] = id; int maxIn = 0;
         while (!stk.empty()) { int i = stk.back(); stk.pop_back(); px.push_back(i); int X = i % W, Y = i / W; maxIn = max(maxIn, min(min(X, W - 1 - X), min(Y, H - 1 - Y)));
             const int dx[4] = {1, -1, 0, 0}, dy[4] = {0, 0, 1, -1}; for (int d = 0; d < 4; d++) { int nx = X + dx[d], ny = Y + dy[d]; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue; int j = ny * W + nx; if (sm[j] && !lab[j]) { lab[j] = id; stk.push_back(j); } } }
-        if ((int)px.size() < W * H / 2000 || maxIn > max(W, H) * .35f) continue; // صغيرة جدا أو داخلة لنص الصفحة: نخليها
+        if ((int)px.size() < W * H / 2000 || maxIn > max(W, H) * .35f || (int)px.size() > W * H * 15 / 100) continue; // كبيرة برشا: ظل مش صبع // صغيرة جدا أو داخلة لنص الصفحة: نخليها
         for (int i : px) { int X = i % W, Y = i / W; for (int yy = max(0, (Y - 2) * s); yy < min(h, (Y + 3) * s); yy++) for (int xx = max(0, (X - 2) * s); xx < min(w, (X + 3) * s); xx++) M[(size_t)yy * w + xx] = 255; }
     }
     // الحواف الناعمة: كل بكسل مش ورقة ملاصق للقناع يدخل معاه

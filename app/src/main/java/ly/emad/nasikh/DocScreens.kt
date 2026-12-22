@@ -232,7 +232,7 @@ class Dragger {
             } }
         }
         Row(Modifier.fillMaxWidth().padding(18.dp), Arrangement.spacedBy(12.dp)) {
-            WideButton("تطبيق", Icons.Rounded.Check, Modifier.weight(1f)) { done(FloatArray(8) { if (it % 2 == 0) q[it / 2].x else q[it / 2].y }) }
+            WideButton("تطبيق", Icons.Rounded.Check, Modifier.weight(1f)) { val f = FloatArray(8) { if (it % 2 == 0) q[it / 2].x else q[it / 2].y }; if (Quads.sane(f)) done(f) else Nav.say("رتّب الزوايا الأربعة على أطراف الورقة", true) }
             WideButton("إلغاء", null, Modifier.weight(1f), primary = false) { done(null) }
         }
     }
@@ -275,5 +275,19 @@ class Dragger {
             WideButton("تراجع", null, Modifier.weight(1f), primary = false, enabled = lines.isNotEmpty()) { lines.removeAt(lines.lastIndex) }
             if (p.strokes.isNotEmpty()) WideButton("الأصل", null, Modifier.weight(1f), primary = false) { done(emptyList()) } else WideButton("إلغاء", null, Modifier.weight(1f), primary = false) { done(null) }
         }
+    }
+}
+
+/** زوايا يدوية معقولة: شكل محدّب مش متلمّ، ومساحته مش صغيرة برشا. */
+object Quads {
+    fun sane(q: FloatArray): Boolean {
+        if (q.size != 8 || q.any { it.isNaN() }) return false
+        var sgn = 0f; var area = 0f
+        for (k in 0..3) {
+            val ax = q[k * 2]; val ay = q[k * 2 + 1]; val bx = q[(k + 1) % 4 * 2]; val by = q[(k + 1) % 4 * 2 + 1]; val cx = q[(k + 2) % 4 * 2]; val cy = q[(k + 2) % 4 * 2 + 1]
+            val cr = (bx - ax) * (cy - by) - (by - ay) * (cx - bx); if (kotlin.math.abs(cr) < 1e-4f || (sgn != 0f && cr * sgn < 0)) return false; sgn = cr
+            area += ax * by - bx * ay
+        }
+        return kotlin.math.abs(area) / 2 > .02f
     }
 }

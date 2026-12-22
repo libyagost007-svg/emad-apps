@@ -41,18 +41,29 @@ class FillTest {
         val l = Paint().apply { color = android.graphics.Color.BLACK; strokeWidth = 3f }
         cv.drawLine(150f, 305f, 920f, 305f, l)
         var x = 150f; while (x < 880f) { cv.drawCircle(x, 425f, 2.5f, l); x += 12f }
+        cv.drawRect(100f, 1250f, 370f, 1520f, Paint().apply { style = Paint.Style.STROKE; strokeWidth = 3f; color = android.graphics.Color.BLACK }); cv.drawText("رمز التحقق QR", 360f, 1560f, p.apply { textSize = 28f })
     }
     private fun source(): Bitmap = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888).apply {
         eraseColor(android.graphics.Color.WHITE); val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 44f; typeface = FillInk.font(c); textAlign = Paint.Align.RIGHT }
-        Canvas(this).apply { drawText("الاسم الكامل: عماد سالم بكار", 1150f, 300f, p); drawText("الهاتف: 0912345678", 1150f, 400f, p) }
+        Canvas(this).apply { drawText("الاسم الكامل: عماد سالم بكار", 1150f, 300f, p); drawText("الهاتف: 0912345678", 1150f, 400f, p); drawBitmap(qr(300), 120f, 1320f, null) }
     }
+    private val QR = "https://verify.example.ly/doc/7F3A-22B9"
+    private fun qr(n: Int): Bitmap { val m = com.google.zxing.qrcode.QRCodeWriter().encode(QR, com.google.zxing.BarcodeFormat.QR_CODE, n, n); return Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888).apply { for (yy in 0 until n) for (xx in 0 until n) setPixel(xx, yy, if (m[xx, yy]) android.graphics.Color.BLACK else android.graphics.Color.WHITE) } }
+    private fun decode(b: Bitmap): String? = runCatching {
+        val px = IntArray(b.width * b.height); b.getPixels(px, 0, b.width, 0, 0, b.width, b.height)
+        com.google.zxing.MultiFormatReader().decode(com.google.zxing.BinaryBitmap(com.google.zxing.common.HybridBinarizer(com.google.zxing.RGBLuminanceSource(b.width, b.height, px))), mapOf(com.google.zxing.DecodeHintType.TRY_HARDER to true)).text
+    }.getOrNull()
     private fun y(v: Float) = (v / H * 1000).toInt(); private fun x(v: Float) = (v / W * 1000).toInt()
     private val reply get() = """{"title":"طلب خدمة مصرفية","fields":[
         {"page":1,"label":"الاسم:","value":"عماد سالم بكار","box":[${y(245f)},${x(150f)},${y(303f)},${x(920f)}],"from":"الاسم الكامل"},
         {"page":1,"label":"رقم الهاتف","value":"0912345678","box":[${y(365f)},${x(150f)},${y(428f)},${x(880f)}],"from":"الهاتف"},
         {"page":1,"label":"عنوان مطبوع","value":"شي","box":[${y(255f)},${x(960f)},${y(310f)},${x(1160f)}],"from":""},
         {"page":1,"label":"التوقيع","value":"","box":[${y(600f)},${x(150f)},${y(660f)},${x(600f)}],"from":""},
-        {"page":1,"label":"غلط","value":"x","box":[1,2,3],"from":""}]}"""
+        {"page":1,"label":"غلط","value":"x","box":[1,2,3],"from":""}],
+        "font":"geometric",
+        "elements":[{"kind":"qr","src_page":1,"src_box":[${y(1300f)},${x(100f)},${y(1640f)},${x(440f)}],"page":1,"box":[${y(1250f)},${x(100f)},${y(1520f)},${x(370f)}]},
+                    {"kind":"stamp","src_page":1,"src_box":[10,10,100,100],"page":1,"box":[10,10,100,100]},
+                    {"kind":"signature","src_page":1,"src_box":[10,10,100,100],"page":1,"box":[10,10,100,100]}]}"""
 
     @Test fun logic() {
         val (t, fs) = FillAi.parse("```json\n$reply\n```", 1)
@@ -70,6 +81,15 @@ class FillTest {
         fun blue(r: RectF): Int { var k = 0; for (yy in (r.top * H).toInt() until (r.bottom * H).toInt()) for (xx in (r.left * W).toInt() until (r.right * W).toInt() step 2) { val p = o.getPixel(xx, yy); if ((p and 255) > (p shr 16 and 255) + 50) k++ }; return k }
         assertTrue("الاسم انكتب", blue(name.box) > 200); assertTrue("الهاتف انكتب", blue(phone.box) > 150); assertEquals("المطبوع ما انكتبش فوقه", 0, blue(printed.box))
         val sf = File(out, "fill_written.png"); sf.outputStream().use { o.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        // العناصر: QR بس، والختم والتوقيع يترموا
+        val els = FillAi.elements(reply, 1, 1); assertEquals("الختم والتوقيع ما ينقلوش", listOf("qr"), els.map { it.kind }); assertEquals("geometric", FillAi.fontOf(reply))
+        val o2 = FillInk.write(c, f, fs, false, "geometric", els, listOf(source())); File(out, "fill_written_qr.png").outputStream().use { o2.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        assertEquals("رمز QR انتقل للمربع وينقرا", QR, decode(Bitmap.createBitmap(o2, 90, 1240, 290, 290)))
+        // حجم الكتابة قريب من حجم «الاسم:» المطبوع، والكتابة فوق الخط مش عليه
+        fun inkRows(b: Bitmap, x0: Int, x1: Int, y0: Int, y1: Int): IntRange? { var a = -1; var z = -1; for (yy in y0 until y1) { var n = 0; for (xx in x0 until x1 step 2) if ((b.getPixel(xx, yy) shr 8 and 255) < 120) n++; if (n in 2..((x1 - x0) / 3)) { if (a < 0) a = yy; z = yy } }; return if (a < 0) null else a..z }
+        val lab = inkRows(o2, 960, 1160, 240, 320)!!; val wr = inkRows(o2, 160, 900, 230, 302)!!
+        val ratio = (wr.last - wr.first).toFloat() / (lab.last - lab.first); android.util.Log.i("nasikh", "label=$lab written=$wr ratio=$ratio")
+        assertTrue("حجم الكتابة قريب من المطبوع ($ratio)", ratio in .6f..1.45f); assertTrue("الكتابة فوق الخط", wr.last <= 303)
         // الفحص قبل الإرسال
         assertTrue(Sensitive.found("رقم الحساب: ١٢٣٤٥٦٧٨٩٠١")); assertTrue(Sensitive.found("LY38 0010 2030")); assertTrue(Sensitive.found("0912 345 678 90")); assertFalse(Sensitive.found("الاسم عماد، الهاتف 0912345678"))
         assertEquals("مفتاح Gemini غلط، راجعه في الإعدادات", FillAi.why(400, """{"error":{"code":400,"message":"API key not valid. Please pass a valid API key.","status":"INVALID_ARGUMENT"}}"""))
@@ -119,8 +139,10 @@ class FillTest {
             val d = Store.docs[0]; until(240000, "الصفحة ما جهزتش") { d.pages.all { it.done } }; Thread.sleep(2500); shot("result")
             assertTrue("الاسم: ${d.title}", d.title.contains("معبّأ"))
             val b = android.graphics.BitmapFactory.decodeFile(d.pages[0].out(false).path); assertNotNull(b)
-            var k = 0; for (yy in (b.height * 245f / H).toInt() until (b.height * 303f / H).toInt()) for (xx in (b.width * 150f / W).toInt() until (b.width * 920f / W).toInt() step 2) { val p = b.getPixel(xx, yy); if ((p and 255) > (p shr 16 and 255) + 50) k++ }
-            assertTrue("الحبر الأزرق في النسخة المحفوظة ($k)", k > 80)
+            var k = 0; for (yy in (b.height * 245f / H).toInt() until (b.height * 303f / H).toInt()) for (xx in (b.width * 150f / W).toInt() until (b.width * 920f / W).toInt() step 2) { val p = b.getPixel(xx, yy); if ((p shr 8 and 255) < 100) k++ }
+            assertTrue("الكتابة في النسخة المحفوظة ($k)", k > 80)
+            assertEquals("الحبر الافتراضي: كأنه مطبوع، والصفحة ممسوحة رمادي", Mode.GRAY, d.mode)
+            assertEquals("رمز QR انتقل وينقرا في النسخة المحفوظة", QR, decode(b))
             // المفتاح في الإعدادات
             dev.pressBack(); Thread.sleep(1000); dev.wait(Until.findObject(By.desc("الإعدادات")), 8000)?.click(); Thread.sleep(1200)
             assertTrue("قسم المفتاح", dev.wait(Until.hasObject(By.textContains("مفتاح Gemini")), 8000))
@@ -128,5 +150,50 @@ class FillTest {
             tap("اختبار المفتاح"); assertTrue("نتيجة الاختبار", dev.wait(Until.hasObject(By.textContains("المفتاح شغال")), 8000)); shot("settings"); FillAi.transport = null
             ins.runOnMainSync { Store.delete(d) }
         } finally { FillAi.fake = null; FillPrefs.key = ""; FillState.reset(); ins.runOnMainSync { Nav.home() } }
+    }
+
+    /** نماذج بأشكال مختلفة: مسطّر إنجليزي، مربعات للرقم الوطني، خط نسخ، خط صغير مزحوم. الكتابة في مكانها وبحجم قريب من المطبوع. */
+    @Test fun layouts() {
+        val log = StringBuilder()
+        fun page() = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.WHITE) }
+        fun pen(face: android.graphics.Typeface, size: Float, align: Paint.Align) = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.BLACK; textSize = size; typeface = face; textAlign = align }
+        val line = Paint().apply { color = android.graphics.Color.BLACK; strokeWidth = 3f }
+        fun inkIn(b: Bitmap, r: RectF, x0: Float = r.left, x1: Float = r.right): Int { var k = 0; for (yy in r.top.toInt() until r.bottom.toInt()) for (xx in x0.toInt() until x1.toInt() step 2) if ((b.getPixel(xx, yy) shr 8 and 255) < 120) k++; return k }
+        fun rows(b: Bitmap, x0: Int, x1: Int, y0: Int, y1: Int): Int { var a = -1; var z = -1; for (yy in y0 until y1) { var n = 0; for (xx in x0 until x1 step 2) if ((b.getPixel(xx, yy) shr 8 and 255) < 120) n++; if (n in 2..((x1 - x0) / 3)) { if (a < 0) a = yy; z = yy } }; return if (a < 0) 0 else z - a }
+        fun box(x0: Float, y0: Float, x1: Float, y1: Float) = RectF(x0 / W, y0 / H, x1 / W, y1 / H)
+        // 1) إنجليزي: العنوان يسار والخط المسطّر يمينه
+        run {
+            val f = page(); val cv = Canvas(f); cv.drawText("Full name:", 120f, 300f, pen(android.graphics.Typeface.SERIF, 38f, Paint.Align.LEFT)); cv.drawLine(330f, 305f, 1100f, 305f, line)
+            val fld = Field(0, "Full name", "Emad Salem Bkkar", box(330f, 245f, 1100f, 303f), "")
+            val o = FillInk.write(c, f, listOf(fld), false, "sans"); val lab = rows(o, 120, 320, 250, 320); val wr = rows(o, 340, 1090, 240, 302)
+            log.append("english label=$lab written=$wr ${FillInk.debug}\n"); File(out, "layouts.txt").writeText(log.toString()); assertTrue("الإنجليزي انكتب فوق الخط", inkIn(o, RectF(330f, 245f, 1100f, 301f)) > 150); assertTrue("حجم قريب ($lab/$wr)", wr > lab * .55f && wr < lab * 1.5f)
+        }
+        // 2) الرقم الوطني: 12 مربع، كل رقم في مربعه
+        run {
+            val f = page(); val cv = Canvas(f); cv.drawText("الرقم الوطني:", 1150f, 520f, pen(FillInk.font(c), 38f, Paint.Align.RIGHT))
+            val cw = 56f; val x0 = 150f; for (i in 0..12) cv.drawLine(x0 + i * cw, 470f, x0 + i * cw, 540f, line); cv.drawLine(x0, 470f, x0 + 12 * cw, 470f, line); cv.drawLine(x0, 540f, x0 + 12 * cw, 540f, line)
+            val fld = Field(0, "الرقم الوطني", "119880123456", box(x0, 470f, x0 + 12 * cw, 540f), "")
+            val o = FillInk.write(c, f, listOf(fld), false, "sans"); File(out, "fill_comb.png").outputStream().use { o.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            val filled = (0 until 12).count { i -> inkIn(o, RectF(x0 + i * cw + 8, 478f, x0 + (i + 1) * cw - 8, 532f)) > 12 }
+            log.append("comb cells with digit=$filled\n"); assertEquals("كل رقم في مربعه", 12, filled)
+        }
+        // 3) نموذج بخط نسخ: الكتابة بخط نسخ وبنفس الحجم
+        run {
+            val naskh = c.resources.getFont(R.font.amiri_regular); val f = page(); val cv = Canvas(f)
+            cv.drawText("اسم الأب:", 1150f, 700f, pen(naskh, 40f, Paint.Align.RIGHT)); var x = 150f; while (x < 900f) { cv.drawCircle(x, 712f, 2.5f, line); x += 12f }
+            val fld = Field(0, "اسم الأب", "سالم بكار", box(150f, 650f, 900f, 710f), "")
+            val o = FillInk.write(c, f, listOf(fld), false, "naskh"); val lab = rows(o, 960, 1160, 640, 720); val wr = rows(o, 160, 890, 640, 708)
+            FillInk.lastProbe?.let { pb -> File(out, "probe_naskh.png").outputStream().use { pb.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+            File(out, "fill_naskh.png").outputStream().use { o.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            log.append("naskh label=$lab written=$wr ink=${inkIn(o, RectF(150f, 650f, 900f, 708f))} ${FillInk.debug}\n"); File(out, "layouts.txt").writeText(log.toString()); assertTrue("النسخ انكتب: $log", inkIn(o, RectF(150f, 650f, 900f, 708f)) > 100); assertTrue("حجم قريب ($lab/$wr)", wr > lab * .55f && wr < lab * 1.5f)
+        }
+        // 4) خط صغير مزحوم: الكتابة صغيرة زيه، مش ضخمة
+        run {
+            val f = page(); val cv = Canvas(f); cv.drawText("المؤهل العلمي:", 1150f, 900f, pen(FillInk.font(c), 22f, Paint.Align.RIGHT)); var x = 150f; while (x < 950f) { cv.drawCircle(x, 906f, 1.8f, line); x += 9f }
+            val fld = Field(0, "المؤهل العلمي", "بكالوريوس محاسبة", box(150f, 860f, 960f, 905f), "")
+            val o = FillInk.write(c, f, listOf(fld), false, "geometric"); val lab = rows(o, 990, 1160, 870, 912); val wr = rows(o, 160, 950, 855, 904)
+            log.append("small label=$lab written=$wr\n"); assertTrue("الخط الصغير ما يتضخّمش ($lab/$wr)", wr < lab * 1.6f && wr > lab * .5f)
+        }
+        File(out, "layouts.txt").writeText(log.toString())
     }
 }
