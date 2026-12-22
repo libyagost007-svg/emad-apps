@@ -200,14 +200,7 @@ public class ScreensTest {
         }
         try (ActivityScenario<MainActivity> s = ActivityScenario.launch(MainActivity.class)) {
             waitText("خالد الشريف");
-            UiObject2 chip = dev.wait(Until.findObject(By.text("المعدلة")), 2000);
-            for (androidx.test.uiautomator.Direction d : new androidx.test.uiautomator.Direction[]{androidx.test.uiautomator.Direction.LEFT, androidx.test.uiautomator.Direction.RIGHT}) {
-                if (chip != null) break;
-                for (UiObject2 sc : dev.findObjects(By.scrollable(true))) {
-                    chip = sc.scrollUntil(d, Until.findObject(By.text("المعدلة")));
-                    if (chip != null) break;
-                }
-            }
+            UiObject2 chip = chip("المعدلة ");
             assertNotNull("تبويب «المعدلة» ما ظهرش", chip);
             chip.click();
             waitText("(معدّل)");
@@ -233,5 +226,68 @@ public class ScreensTest {
             st.setAutoDeleteDays(0);
         }
         Seed.wipe(st);
+    }
+
+    /** تبويب في الشريط الأفقي (نصه يبدأ بالاسم ثم العدد)، ينزلق يمين ويسار لين يلقاه. */
+    private UiObject2 chip(String start) {
+        UiObject2 c = dev.wait(Until.findObject(By.textStartsWith(start)), 4000);
+        for (androidx.test.uiautomator.Direction d : new androidx.test.uiautomator.Direction[]{androidx.test.uiautomator.Direction.LEFT, androidx.test.uiautomator.Direction.RIGHT}) {
+            if (c != null) break;
+            for (UiObject2 sc : dev.findObjects(By.scrollable(true))) {
+                c = sc.scrollUntil(d, Until.findObject(By.textStartsWith(start)));
+                if (c != null) break;
+            }
+        }
+        assertNotNull("تبويب «" + start.trim() + "» ما ظهرش", c);
+        return c;
+    }
+
+    @Test public void f_cube_samsung_tabs() {
+        try (ActivityScenario<MainActivity> s = ActivityScenario.launch(MainActivity.class)) {
+            waitText("خالد الشريف");
+            waitText("علي");   // الكل فيه تسجيلات كيوب وسامسونج كمان
+            Seed.shot("18-all-with-external");
+            UiObject2 cube = chip("كيوب ");
+            assertEquals("عدد كيوب", "كيوب 2", cube.getText());
+            cube.click();
+            waitText("علي");
+            waitText("هدى");
+            assertNull("تسجيل صدى ظاهر في كيوب", dev.wait(Until.findObject(By.text("خالد الشريف")), 1500));
+            assertNull("تسجيل سامسونج ظاهر في كيوب", dev.findObject(By.text("محمد")));
+            Seed.shot("19-cube-tab");
+            UiObject2 sam = chip("سامسونج ");
+            assertEquals("عدد سامسونج", "سامسونج 1", sam.getText());
+            sam.click();
+            waitText("محمد");
+            assertNull("تسجيل كيوب ظاهر في سامسونج", dev.wait(Until.findObject(By.text("علي")), 1500));
+            UiObject2 samIcon = dev.wait(Until.findObject(By.descStartsWith("سامسونج|app:")), 4000);
+            assertNotNull("تسجيل سامسونج بدون أيقونة تطبيق الهاتف", samIcon);
+            Seed.shot("20-samsung-tab");
+            chip("صدى ").click();
+            waitText("خالد الشريف");
+            waitText("مكالمة واتساب");
+            assertNull("تسجيل كيوب ظاهر في صدى", dev.wait(Until.findObject(By.text("علي")), 1500));
+            assertNull("تسجيل سامسونج ظاهر في صدى", dev.findObject(By.text("محمد")));
+            UiObject2 lineIcon = dev.wait(Until.findObject(By.descStartsWith("خط|app:")), 4000);
+            assertNotNull("مكالمة الخط بدون أيقونة تطبيق الهاتف", lineIcon);
+            android.util.Log.i("SadaTest", "أيقونة الخط: " + lineIcon.getContentDescription());
+            Seed.shot("21-sada-tab");
+            chip("تطبيقات ").click();
+            waitText("مكالمة واتساب");
+            assertNull("كيوب ظاهر في التطبيقات", dev.wait(Until.findObject(By.text("علي")), 1500));
+            assertNull("الخط ظاهر في التطبيقات", dev.findObject(By.text("خالد الشريف")));
+        }
+        // تسجيل كيوب يفتح في المشغل
+        Rec cubeRec = null;
+        for (Rec r : st.merged()) if ("كيوب".equals(r.source) && "علي".equals(r.name)) cubeRec = r;
+        assertNotNull("تسجيل علي من كيوب ما انقراش", cubeRec);
+        assertEquals("0912223344", cubeRec.number);
+        assertTrue("مدة كيوب " + cubeRec.durationMs, cubeRec.durationMs > 4000);
+        Intent it = new Intent(Seed.app(), PlayerActivity.class).putExtra("file", cubeRec.file);
+        try (ActivityScenario<PlayerActivity> s = ActivityScenario.launch(it)) {
+            waitId("toolTrim");
+            waitText("علي");
+            Seed.shot("22-cube-player");
+        }
     }
 }

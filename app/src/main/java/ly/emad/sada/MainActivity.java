@@ -110,9 +110,24 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private List<Rec> allData = new java.util.ArrayList<>();
-    private int filter = 0; // 0 الكل، 1 خط، 2 تطبيقات، 3 مفضلة، 4 وارد، 5 صادر
+    private int filter = 0;
     private String query = "";
-    private final String[] FILTERS = {"الكل", "خط", "تطبيقات", "★ مفضلة", "المعدلة", "وارد", "صادر"};
+    // 0 الكل، 1 صدى، 2 كيوب، 3 سامسونج، 4 خط، 5 تطبيقات، 6 مفضلة، 7 المعدلة، 8 وارد، 9 صادر
+    private final String[] FILTERS = {"الكل", "صدى", "كيوب", "سامسونج", "خط", "تطبيقات", "★ مفضلة", "المعدلة", "وارد", "صادر"};
+
+    static boolean inTab(Rec r, int i) { return Tabs.inTab(r, i); }
+
+    /** نص التبويب مع عدد تسجيلاته بخط أصغر. */
+    private CharSequence chipText(int i) {
+        if (allData == null || allData.isEmpty()) return FILTERS[i];
+        int n = 0;
+        for (Rec r : allData) if (inTab(r, i)) n++;
+        android.text.SpannableStringBuilder b = new android.text.SpannableStringBuilder(FILTERS[i]);
+        int st = b.length();
+        b.append(" ").append(String.valueOf(n));
+        b.setSpan(new android.text.style.RelativeSizeSpan(0.82f), st, b.length(), 0);
+        return b;
+    }
 
     private void setupFilters() {
         android.widget.LinearLayout row = findViewById(R.id.filters);
@@ -120,7 +135,7 @@ public class MainActivity extends AppCompatActivity {
         for (int i = 0; i < FILTERS.length; i++) {
             final int idx = i;
             android.widget.TextView chip = new android.widget.TextView(this);
-            chip.setText(FILTERS[i]);
+            chip.setText(chipText(i));
             chip.setTextSize(14);
             int pad = (int) (12 * getResources().getDisplayMetrics().density);
             chip.setPadding(pad, pad / 2, pad, pad / 2);
@@ -137,7 +152,11 @@ public class MainActivity extends AppCompatActivity {
 
     private void refreshChips() {
         android.widget.LinearLayout row = findViewById(R.id.filters);
-        for (int i = 0; i < row.getChildCount(); i++) styleChip((android.widget.TextView) row.getChildAt(i), i == filter);
+        for (int i = 0; i < row.getChildCount(); i++) {
+            android.widget.TextView t = (android.widget.TextView) row.getChildAt(i);
+            t.setText(chipText(i));
+            styleChip(t, i == filter);
+        }
     }
 
     private void styleChip(android.widget.TextView t, boolean on) {
@@ -157,7 +176,7 @@ public class MainActivity extends AppCompatActivity {
                     if (nm != null) r.name = nm;
                 }
             }
-            runOnUiThread(() -> { allData = data; apply(); });
+            runOnUiThread(() -> { allData = data; refreshChips(); apply(); });
         }).start();
     }
 
@@ -186,10 +205,22 @@ public class MainActivity extends AppCompatActivity {
         list.setAdapter(new Adapter(out));
         boolean em = out.isEmpty();
         if (em) {
-            empty.setText(allData.isEmpty()
-                    ? "لا توجد تسجيلات بعد.\n\nمكالمات الخط والتطبيقات يسجّلها صدى تلقائيًا."
-                    : "لا نتائج مطابقة.");
             empty.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
+            if ((filter == 2 || filter == 3) && query.isEmpty()) {
+                String who = filter == 2 ? "كيوب" : "سامسونج";
+                if (!hasFilesAccess()) {
+                    empty.setText("صدى يحتاج «الوصول لكل الملفات» حتى يقرا تسجيلات " + who + ".\n\nاضغط هنا وفعّله لصدى.");
+                    empty.setOnClickListener(v -> requestFilesAccess());
+                } else if (filter == 2) {
+                    empty.setText("ما لقيت تسجيلات كيوب في مجلده المعتاد.\n\nلو كيوب يحفظ في مجلد ثاني، اضغط هنا واختاره من «مجلد تسجيلات كيوب».");
+                } else {
+                    empty.setText("ما لقيت تسجيلات سامسونج في مجلد Recordings/Call.");
+                }
+            } else {
+                empty.setText(allData.isEmpty()
+                        ? "لا توجد تسجيلات بعد.\n\nمكالمات الخط والتطبيقات يسجّلها صدى تلقائيًا."
+                        : "لا نتائج مطابقة.");
+            }
         }
         empty.setVisibility(em ? View.VISIBLE : View.GONE);
         list.setVisibility(em ? View.GONE : View.VISIBLE);
@@ -197,15 +228,7 @@ public class MainActivity extends AppCompatActivity {
 
     private List<Rec> filtered(String unused) {
         List<Rec> out = new java.util.ArrayList<>();
-        for (Rec r : allData) {
-            if (filter == 1 && !"خط".equals(r.source)) continue;
-            if (filter == 2 && "خط".equals(r.source)) continue;
-            if (filter == 3 && !r.favorite) continue;
-            if (filter == 4 && !r.edited) continue;
-            if (filter == 5 && !r.incoming) continue;
-            if (filter == 6 && r.incoming) continue;
-            out.add(r);
-        }
+        for (Rec r : allData) if (inTab(r, filter)) out.add(r);
         return out;
     }
 

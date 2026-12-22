@@ -223,14 +223,26 @@ public class Store {
         }
         Diag.log(ctx, "مكتبة", "صدى=" + own + " سامسونج/مجلدات=" + sam + " مجلد_مختار(كيوب)=" + saf);
         // أزل التكرارات بنفس المسار
+        // ونفس الملف لو وصلناله مرتين (مجلد معتاد + مجلد مختار): بالاسم والحجم
         java.util.HashSet<String> seen = new java.util.HashSet<>();
+        java.util.HashSet<String> seenExt = new java.util.HashSet<>();
         List<Rec> dedup = new ArrayList<>();
         for (Rec r : list) {
-            if (r.file != null && seen.add(r.file)) dedup.add(r);
+            if (r.file == null || !seen.add(r.file)) continue;
+            if (r.external && !seenExt.add(extKey(r))) continue;
+            dedup.add(r);
         }
         java.util.Collections.sort(dedup, (a, b) -> Long.compare(b.time, a.time));
         synchronized (CACHE) { CACHE.clear(); for (Rec r : dedup) CACHE.put(r.file, r); }
         return dedup;
+    }
+
+    /** اسم الملف + حجمه، لمسار عادي أو content:// */
+    static String extKey(Rec r) {
+        String f = r.file;
+        try { if (f.startsWith("content://")) f = java.net.URLDecoder.decode(f, "UTF-8"); } catch (Exception ignore) {}
+        int k = Math.max(f.lastIndexOf('/'), f.lastIndexOf(':'));
+        return f.substring(k + 1).toLowerCase(java.util.Locale.ROOT) + "#" + r.sizeBytes;
     }
 
     /** آخر مكتبة مدمجة (حتى يفتح المشغل والقص في لمح البصر بدون فحص مجلدات كيوب/سامسونج من جديد). */

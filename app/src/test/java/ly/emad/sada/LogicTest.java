@@ -112,4 +112,35 @@ public class LogicTest {
         assertTrue(Asr.quiet(new float[32000], 0, 32000));
         assertFalse(Asr.quiet(a, 0, 16000));
     }
+
+    @Test public void externalFileNames() {
+        String[] a = SamsungLibrary.nameAndNumber("Call recording محمد_241222_101530.m4a");
+        assertEquals("محمد", a[0]); assertNull(a[1]);
+        String[] b = SamsungLibrary.nameAndNumber("علي (0912223344) 2026-12-22 09-00-00.amr");
+        assertEquals("علي", b[0]); assertEquals("0912223344", b[1]);
+        String[] c = SamsungLibrary.nameAndNumber("Call recording 0913334455_241222_101530.m4a");
+        assertEquals("0913334455", c[0]); assertEquals("0913334455", c[1]);
+        String[] d = SamsungLibrary.nameAndNumber("Call@سالم بكار(+218 91 222 3344)_20261222090000.amr");
+        assertEquals("سالم بكار", d[0]); assertEquals("+218912223344", d[1]);
+    }
+
+    @Test public void tabsSplitBySource() {
+        Rec own = new Rec(); own.source = "خط";
+        Rec wa = new Rec(); wa.source = "واتساب";
+        Rec cube = new Rec(); cube.source = "كيوب"; cube.external = true;
+        Rec sam = new Rec(); sam.source = "سامسونج"; sam.external = true;
+        // 1 صدى، 2 كيوب، 3 سامسونج، 4 خط، 5 تطبيقات
+        assertTrue(Tabs.inTab(own, 1) && Tabs.inTab(wa, 1));
+        assertFalse(Tabs.inTab(cube, 1) || Tabs.inTab(sam, 1));
+        assertTrue(Tabs.inTab(cube, 2)); assertFalse(Tabs.inTab(sam, 2) || Tabs.inTab(own, 2));
+        assertTrue(Tabs.inTab(sam, 3)); assertFalse(Tabs.inTab(cube, 3));
+        assertTrue(Tabs.inTab(own, 4)); assertFalse(Tabs.inTab(sam, 4) || Tabs.inTab(wa, 4));
+        assertTrue(Tabs.inTab(wa, 5)); assertFalse(Tabs.inTab(own, 5) || Tabs.inTab(cube, 5));
+    }
+
+    @Test public void sameExternalFileOnce() {
+        Rec a = new Rec(); a.file = "/storage/emulated/0/CubeCallRecorder/All/x.amr"; a.sizeBytes = 100; a.external = true;
+        Rec b = new Rec(); b.file = "content://com.android.externalstorage.documents/tree/primary%3ACube/document/primary%3ACube%2FAll%2Fx.amr"; b.sizeBytes = 100; b.external = true;
+        assertEquals(Store.extKey(a), Store.extKey(b));
+    }
 }

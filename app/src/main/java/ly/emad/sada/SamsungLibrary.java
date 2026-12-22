@@ -80,7 +80,9 @@ public class SamsungLibrary {
         r.source = source;
         r.time = f.lastModified();
         r.sizeBytes = f.length();
-        r.name = parseName(f.getName());
+        String[] nn = SamsungLibrary.nameAndNumber(f.getName());
+        r.name = nn[0];
+        if (nn[1] != null) r.number = nn[1];
         String low = f.getName().toLowerCase();
         r.incoming = f.getName().contains("وارد") || low.contains("incoming") || low.contains("_in_") || low.contains("-in-");
         r.durationMs = duration(f);
@@ -118,5 +120,34 @@ public class SamsungLibrary {
         } finally {
             try { m.release(); } catch (Exception ignore) {}
         }
+    }
+
+    /** من اسم ملف تسجيل (كيوب/سامسونج/ACR): الاسم المقروء ورقم الهاتف لو موجود. */
+    static String[] nameAndNumber(String fileName) {
+        String n = fileName;
+        int dot = n.lastIndexOf('.');
+        if (dot > 0) n = n.substring(0, dot);
+        n = n.replace("Call recording", " ").replace("Call_", " ").replace("تسجيل مكالمة", " ")
+                .replace("Cube_", " ").replace("Call@", " ");
+        String number = null;
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\+?\\d[\\d ]{6,}\\d").matcher(n);
+        while (m.find()) {
+            String d = m.group().replace(" ", "");
+            // الطوابع الزمنية (20261222090000 أو 241222) مش أرقام هواتف
+            if (d.matches("(19|20)\\d{6,12}") || d.matches("\\d{6}")) continue;
+            number = d; break;
+        }
+        String[] parts = n.split("[_\\s@,()\\[\\]\\-]+");
+        StringBuilder sb = new StringBuilder();
+        for (String p : parts) {
+            if (p.isEmpty()) continue;
+            if (!p.matches(".*\\p{L}.*")) continue;  // أرقام وتواريخ وأوقات
+            if (p.matches("(?i)(out|in|outgoing|incoming|cube|call|recording)")) continue;
+            if (sb.length() > 0) sb.append(' ');
+            sb.append(p);
+        }
+        String name = sb.toString().trim();
+        if (name.isEmpty()) name = number != null ? number : "مكالمة";
+        return new String[]{name, number};
     }
 }

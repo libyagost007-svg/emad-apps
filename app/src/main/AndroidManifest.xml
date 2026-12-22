@@ -37,6 +37,14 @@
         <package android:name="org.telegram.messenger" />
         <package android:name="com.facebook.orca" />
         <package android:name="com.viber.voip" />
+        <package android:name="org.telegram.messenger.web" />
+        <package android:name="com.catalinagroup.callrecorder" />
+        <package android:name="com.samsung.android.dialer" />
+        <package android:name="com.google.android.dialer" />
+        <package android:name="com.android.dialer" />
+        <intent>
+            <action android:name="android.intent.action.DIAL" />
+        </intent>
     </queries>
 
     <application

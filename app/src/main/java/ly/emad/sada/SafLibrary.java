@@ -63,7 +63,9 @@ public class SafLibrary {
         r.source = "كيوب";
         r.time = f.lastModified();
         r.sizeBytes = f.length();
-        r.name = parseName(name);
+        String[] nn = SamsungLibrary.nameAndNumber(name);
+        r.name = nn[0];
+        if (nn[1] != null) r.number = nn[1];
         String low = name.toLowerCase();
         r.incoming = name.contains("وارد") || low.contains("incoming") || low.contains("_in_");
         r.durationMs = duration(f.getUri());

@@ -33,23 +33,57 @@ public final class Kind {
         if ("تيلجرام".equals(s) || "تيليجرام".equals(s)) return new String[]{"org.telegram.messenger", "org.telegram.messenger.web"};
         if ("ماسنجر".equals(s)) return new String[]{"com.facebook.orca"};
         if ("فايبر".equals(s)) return new String[]{"com.viber.voip"};
+        if ("كيوب".equals(s)) return new String[]{"com.catalinagroup.callrecorder"};
         return new String[0];
+    }
+
+    /** تطبيق الهاتف (لمكالمات الخط وتسجيلات سامسونج): الافتراضي في الجوال، وإلا هاتف سامسونج/قوقل. */
+    private static String[] dialers(Context c) {
+        String def = null;
+        try {
+            android.telecom.TelecomManager tm = (android.telecom.TelecomManager) c.getSystemService(Context.TELECOM_SERVICE);
+            if (tm != null) def = tm.getDefaultDialerPackage();
+        } catch (Exception ignore) {}
+        return def != null
+                ? new String[]{def, "com.samsung.android.dialer", "com.google.android.dialer", "com.android.dialer"}
+                : new String[]{"com.samsung.android.dialer", "com.google.android.dialer", "com.android.dialer"};
+    }
+
+    private static final java.util.Map<String, Drawable.ConstantState> ICONS = new java.util.HashMap<>();
+    private static final java.util.Set<String> MISSING = new java.util.HashSet<>();
+
+    /** أيقونة التطبيق الحقيقية مع ذاكرة صغيرة (القائمة تنعرض بسرعة). */
+    private static Drawable appIcon(Context c, String pkg) {
+        synchronized (ICONS) {
+            Drawable.ConstantState cs = ICONS.get(pkg);
+            if (cs != null) return cs.newDrawable(c.getResources()).mutate();
+            if (MISSING.contains(pkg)) return null;
+        }
+        try {
+            Drawable d = c.getPackageManager().getApplicationIcon(pkg);
+            synchronized (ICONS) { if (d.getConstantState() != null) ICONS.put(pkg, d.getConstantState()); }
+            return d;
+        } catch (PackageManager.NameNotFoundException e) {
+            synchronized (ICONS) { MISSING.add(pkg); }
+            return null;
+        }
     }
 
     /** يحط الأيقونة المناسبة في دائرة: أيقونة التطبيق الأصلية لو مثبت، وإلا رسمة بلون النوع. */
     static void bind(Context c, ImageView v, Rec r) {
         String s = label(r);
         int col = color(s);
-        for (String pkg : packages(s)) {
-            try {
-                Drawable d = c.getPackageManager().getApplicationIcon(pkg);
-                v.setImageDrawable(d);
-                v.setImageTintList(null);
-                v.setPadding(0, 0, 0, 0);
-                v.setBackground(null);
-                v.setContentDescription(s);
-                return;
-            } catch (PackageManager.NameNotFoundException ignore) {}
+        String[] pk = ("خط".equals(s) || "سامسونج".equals(s)) ? dialers(c) : packages(s);
+        for (String pkg : pk) {
+            if (pkg == null) continue;
+            Drawable d = appIcon(c, pkg);
+            if (d == null) continue;
+            v.setImageDrawable(d);
+            v.setImageTintList(null);
+            v.setPadding(0, 0, 0, 0);
+            v.setBackground(null);
+            v.setContentDescription(s + "|app:" + pkg);
+            return;
         }
         int res = "خط".equals(s) || "كيوب".equals(s) || "سامسونج".equals(s) ? R.drawable.ic_phone
                 : ("تيلجرام".equals(s) || "تيليجرام".equals(s)) ? R.drawable.ic_plane : R.drawable.ic_chat;
