@@ -80,8 +80,8 @@ class Actions(val save: (Doc) -> Unit, val share: (Doc) -> Unit, val working: St
     fun run(tag: String, f: suspend () -> Unit) { if (working != null) return; working = tag; scope.launchSafe({ working = null }) { f() } }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { u: Uri? -> val d = pending; pending = null; if (u != null && d != null) run("save" + d.id) { Engine.copyTo(d, u); Nav.say("انحفظ الملف") } }
     return Actions(
-        save = { d -> if (Build.VERSION.SDK_INT >= 29) run("save" + d.id) { Engine.download(d); Nav.say("انحفظ في التنزيلات، مجلد «ناسخ»") } else { pending = d; pick.launch(Namer.clean(d.shownTitle) + ".pdf") } },
-        share = { d -> run("share" + d.id) { c.startActivity(Engine.shareIntent(d)) } }, working = working, run = { t, f -> run(t, f) })
+        save = { d -> if (Build.VERSION.SDK_INT >= 29) run("save" + d.id) { val im = Prefs.images; val fs = Engine.export(listOf(d), im); Engine.saveFiles(fs); Nav.say(if (im) "انحفظت ${fs.size} ${if (fs.size == 1) "صورة" else "صور"} في التنزيلات، مجلد «ناسخ»" else "انحفظ في التنزيلات، مجلد «ناسخ»") } else { pending = d; pick.launch(Namer.clean(d.shownTitle) + ".pdf") } },
+        share = { d -> Share.open(listOf(d)) }, working = working, run = { t, f -> run(t, f) })
 }
 
 fun CoroutineScope.launchSafe(end: () -> Unit, f: suspend () -> Unit) = launch {
@@ -105,7 +105,8 @@ class MainActivity : ComponentActivity() {
 
 @Composable fun Root() {
     val top = Nav.stack.last()
-    BackHandler(Nav.stack.size > 1) { if (top is Scr.Cam && top.doc.pages.isEmpty()) { Nav.pop(); Store.delete(top.doc) } else Nav.pop() }
+    BackHandler(Share.docs != null) { if (Share.busy == null) Share.close() }
+    BackHandler(Nav.stack.size > 1 && Share.docs == null) { if (top is Scr.Cam && top.doc.pages.isEmpty()) { Nav.pop(); Store.delete(top.doc) } else Nav.pop() }
     Box(Modifier.fillMaxSize().background(Night)) {
         AnimatedContent(top, transitionSpec = {
             if (Nav.back) (fadeIn(tween(260)) + scaleIn(tween(320), 1.06f)) togetherWith (fadeOut(tween(200)) + slideOutVertically(tween(300)) { it / 6 })
@@ -124,6 +125,7 @@ class MainActivity : ComponentActivity() {
                 is Scr.View -> ViewScreen(s.doc, s.start)
             }
         }
+        ShareSheet()
         val n = Nav.note; var last by remember { mutableStateOf("" to false) }; if (n != null) last = n
         LaunchedEffect(n) { if (n != null) { delay(2600); Nav.note = null } }
         AnimatedVisibility(n != null, Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 8.dp, start = 24.dp, end = 24.dp), enter = slideInVertically(spring(.6f, 420f)) { -it * 2 } + fadeIn(), exit = slideOutVertically { -it * 2 } + fadeOut()) {

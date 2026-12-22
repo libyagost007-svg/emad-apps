@@ -18,4 +18,5 @@ int sc_clean_edges(uint8_t* img, int w, int h, int stride);
 void sc_erase(uint8_t* img, int w, int h, int stride, const uint8_t* mask);
 bool sc_g4(const uint8_t* img, int w, int h, int stride, const char* path);
 struct Page { char kind; std::string path; int w, h; };
-bool sc_pdf(const std::vector<Page>& pages, const char* out, const std::u16string& title);
+struct Mark { int page; std::u16string title; };
+bool sc_pdf(const std::vector<Page>& pages, const char* out, const std::u16string& title, const std::vector<Mark>& marks = {});

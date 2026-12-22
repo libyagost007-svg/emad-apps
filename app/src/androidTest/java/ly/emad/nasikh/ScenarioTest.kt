@@ -63,7 +63,7 @@ class ScenarioTest {
 
     @Before fun reset() {
         androidx.test.uiautomator.Configurator.getInstance().waitForIdleTimeout = 0L
-        CamTest.photo = null; CamTest.slow = 1; Prefs.cardMode = false
+        Store.init(c); CamTest.photo = null; CamTest.slow = 1; Prefs.cardMode = false; Prefs.multi = false; Prefs.images = false; Pick.stop(); ins.runOnMainSync { Share.close() }
     }
 
     @Test fun s01_cameraPermissionDenied() = scenario("s01", "أول مرة يفتح الكاميرا ويرفض الإذن مرتين") {
@@ -157,7 +157,7 @@ class ScenarioTest {
     }
 
     @Test fun s08_deleteEveryPage() = scenario("s08", "يحذف كل صفحات المستند وحدة وحدة") {
-        launch(); val d = docOf("p5.jpg", "p6.jpg"); main { Store.keep(d); Nav.go(Scr.Docu(d, false)) }; Thread.sleep(1500)
+        launch(); val d = docOf("p5.jpg", "p6.jpg"); main { d.title = "مستند الحذف"; d.autoTitle = false; Store.keep(d); Nav.go(Scr.Docu(d, false)) }; Thread.sleep(1500)
         dev.wait(Until.findObject(By.text("1")), 6000)!!.click(); Thread.sleep(1200)
         repeat(2) { tap("حذف"); Thread.sleep(700); dev.wait(Until.findObject(By.text("حذف الصفحة")), 6000)!!.click(); Thread.sleep(1500) }
         shot("after"); until(8000, "المستند الفاضي ينحذف") { d !in Store.docs }; assertFalse(d.dir.exists())
@@ -309,5 +309,92 @@ class ScenarioTest {
         launch(); val u = uri(inShare("p2.jpg")); val pg = run("فتح الصورة") { FillLoad.fromUri(c, u) }; val b = pg.pics[0]
         val r = b.height.toFloat() / b.width; note("form ${b.width}x${b.height} ratio=$r"); assertTrue("الصورة اتسوّت كأنها ممسوحة (ورقة A4 مش صورة 4:3)", kotlin.math.abs(r - 1.414f) < .08f)
         var dark = 0; var n = 0; for (y in 0 until b.height step 20) for (x in listOf(2, b.width - 3)) { n++; if ((b.getPixel(x, y) shr 8 and 255) < 90) dark++ }; assertTrue("ما فيش طاولة على الأطراف", dark < n / 5)
+    }
+
+    // ---------- 2.2 ----------
+    private fun downloads(): Int { val q = c.contentResolver.query(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, arrayOf(android.provider.MediaStore.Downloads._ID), "${android.provider.MediaStore.Downloads.RELATIVE_PATH} LIKE ?", arrayOf("%ناسخ%"), null); return q?.use { it.count } ?: 0 }
+
+    @Test fun s23_titleSuggestions() = scenario("s23", "التطبيق ما يسمّيش من راسه: يقترح عناوين من الورقة وهو يختار أو يكتب") {
+        launch(); val d = docOf("p5.jpg"); until(120000, "قراية الورقة") { !d.naming && d.suggestions.isNotEmpty() }
+        note("suggestions=${d.suggestions} title='${d.title}'")
+        assertTrue("ما فيش عنوان تلقائي", d.title.isBlank() && d.autoTitle); assertTrue("الاسم قبل الاختيار بالتاريخ", d.shownTitle.startsWith("مستند "))
+        assertTrue("الموضوع من ضمن الاقتراحات", d.suggestions.any { it.contains("إجازة") }); assertTrue("آخر اقتراح بالتاريخ", d.suggestions.last().startsWith("مستند "))
+        main { Store.keep(d); Nav.go(Scr.Docu(d, false)) }; assertNotNull("بطاقة الاقتراحات", find("اختار عنوان للمستند")); shot("pick")
+        val second = d.suggestions.getOrElse(1) { d.suggestions[0] }; tapText(second); Thread.sleep(900)
+        assertEquals("اختار الاقتراح", second, d.title); assertFalse(d.autoTitle); assertNull("البطاقة تسكرت", dev.findObject(By.text("اختار عنوان للمستند"))); shot("picked")
+        tap("عناوين مقترحة"); assertNotNull(find("اختار عنوان للمستند")); tap("اكتب عنوان بنفسك"); Thread.sleep(800); shot("edit")
+        val field = dev.wait(Until.findObject(By.desc("عنوان المستند")), 5000) ?: dev.wait(Until.findObject(By.clazz("android.widget.EditText")), 5000); assertNotNull("خانة الكتابة", field)
+        field!!.text = "طلب إجازة عماد"; Thread.sleep(800); note("typed title=${d.title}"); assertEquals("طلب إجازة عماد", d.title)
+        val f = run("PDF") { Engine.pdf(d) }; assertEquals("طلب إجازة عماد.pdf", f.name)
+        // اقتراحات تتحفظ وترجع بعد ما التطبيق يتسكر
+        val back = Store.docs.first { it.id == d.id }; assertEquals(d.suggestions, back.suggestions)
+    }
+
+    @Test fun s24_exportPdfOrImages() = scenario("s24", "يحفظ مستند صفحتين صور، وفيهم صفحة أبيض وأسود، ويجمع مستندين في PDF بفهرس") {
+        launch(); val a = docOf("p5.jpg", "p6.jpg"); val b = docOf("p2.jpg", mode = Mode.BW); main { a.title = "طلب إجازة"; a.autoTitle = false; b.title = "إفادة"; b.autoTitle = false; Store.keep(a); Store.keep(b) }
+        val imgs = run("صور") { Engine.images(listOf(a)) }; note("images=${imgs.map { it.name }}")
+        assertEquals(2, imgs.size); assertEquals(listOf("طلب إجازة - 1.jpg", "طلب إجازة - 2.jpg"), imgs.map { it.name })
+        imgs.forEach { val o = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }; android.graphics.BitmapFactory.decodeFile(it.path, o); assertTrue("صورة سليمة ${it.name}", o.outWidth > 1000 && o.outHeight > 1000) }
+        val bw = run("صورة أبيض وأسود") { Engine.images(listOf(b)) }; val bb = android.graphics.BitmapFactory.decodeFile(bw[0].path); note("bw ${bb.width}x${bb.height}")
+        var dark = 0; for (y in 0 until bb.height step 8) for (x in 0 until bb.width step 8) if ((bb.getPixel(x, y) and 0xFF) < 100) dark++
+        assertTrue("صفحة الأبيض والأسود فيها كتابة ($dark)", dark > 200); assertTrue("الخلفية بيضا مش سودا", dark < (bb.width / 8) * (bb.height / 8) / 4)
+        val pdf = run("PDF مجمّع") { Engine.pdfOf(listOf(a, b)) }; note("merged=${pdf.name} ${pdf.length() / 1024}KB")
+        val pages = android.os.ParcelFileDescriptor.open(pdf, android.os.ParcelFileDescriptor.MODE_READ_ONLY).use { android.graphics.pdf.PdfRenderer(it).use { r -> r.pageCount } }; assertEquals("كل الصفحات", 3, pages)
+        val raw = pdf.readBytes().toString(Charsets.ISO_8859_1); fun hex(t: String) = t.map { String.format("%04X", it.code) }.joinToString("")
+        assertTrue("فهرس الملف", raw.contains("/Outlines") && raw.contains(hex("طلب إجازة")) && raw.contains(hex("إفادة")))
+        assertTrue("اسم الملف المجمّع", pdf.name.startsWith("مستندان "))
+        val before = downloads(); run("حفظ الصور") { Engine.saveFiles(imgs) }; val after = downloads(); note("downloads $before -> $after"); assertEquals(before + 2, after)
+    }
+
+    @Test fun s25_shareSheet() = scenario("s25", "يضغط مشاركة: يختار صور، ويحفظ في التلفون من نفس النافذة") {
+        launch(); val d = docOf("p5.jpg", "p6.jpg"); main { d.title = "طلب للمشاركة"; d.autoTitle = false; Store.keep(d); Nav.go(Scr.Docu(d, false)) }; Thread.sleep(1500)
+        tapText("مشاركة"); assertNotNull("نافذة الإرسال", find("احفظ ولا أرسل")); shot("sheet")
+        val found = Share.resolve(c, false, false).map { it.t.label }; note("apps on emulator: $found")
+        assertNotNull(find("حفظ في التلفون")); assertNotNull(find("المزيد"))
+        tap("صور (2)"); Thread.sleep(400); assertTrue("اختار صور", Prefs.images); shot("images")
+        val before = downloads(); tap("حفظ في التلفون"); until(60000, "الحفظ") { downloads() >= before + 2 }; Thread.sleep(800)
+        assertNull("النافذة تسكرت", Share.docs); note("saved images: ${downloads() - before}")
+        // رجوع يسكّر النافذة بس، ما يطلعش من المستند
+        tapText("مشاركة"); assertNotNull(find("احفظ ولا أرسل")); dev.pressBack(); Thread.sleep(800); assertNull(Share.docs); assertTrue(Nav.stack.last() is Scr.Docu)
+        // الإرسال المباشر: النية فيها الملفات والموضوع
+        val files = run("ملفات") { Engine.export(listOf(d), true) }; val i = Engine.sendIntent(files, d.shownTitle)
+        assertEquals(android.content.Intent.ACTION_SEND_MULTIPLE, i.action); assertEquals(2, i.clipData!!.itemCount); assertEquals("طلب للمشاركة", i.getStringExtra(android.content.Intent.EXTRA_SUBJECT))
+        val one = Engine.sendIntent(listOf(run("PDF") { Engine.pdf(d) }), d.shownTitle); assertEquals(android.content.Intent.ACTION_SEND, one.action); assertEquals("application/pdf", one.type)
+        Prefs.images = false
+    }
+
+    @Test fun s26_libraryMerge() = scenario("s26", "يختار مستندين من المكتبة بالترتيب ويجمعهم في PDF واحد") {
+        launch(); val a = docOf("p5.jpg"); val b = docOf("p2.jpg"); main { a.title = "الأول للجمع"; a.autoTitle = false; b.title = "الثاني للجمع"; b.autoTitle = false; Store.keep(a); Store.keep(b); Nav.go(Scr.Library) }; Thread.sleep(1500)
+        tap("اختار عدة مستندات"); Thread.sleep(600); shot("pick_mode")
+        dev.wait(Until.findObject(By.descContains("اختار: الثاني للجمع")), 6000)!!.click(); Thread.sleep(500)
+        dev.wait(Until.findObject(By.descContains("اختار: الأول للجمع")), 6000)!!.click(); Thread.sleep(500); shot("picked")
+        assertEquals("الترتيب بترتيب الاختيار", listOf(b.id, a.id), Pick.ids.toList())
+        tap("اجمع مستندان في PDF واحد"); assertNotNull(find("في ملف واحد")); assertFalse(Prefs.images); shot("sheet")
+        val before = downloads(); tap("حفظ في التلفون"); until(60000, "الحفظ") { downloads() > before }
+        val pdf = run("PDF") { Engine.pdfOf(Pick.docs()) }; val raw = pdf.readBytes().toString(Charsets.ISO_8859_1)
+        val first = raw.indexOf("/Title<FEFF" + "الثاني للجمع".map { String.format("%04X", it.code) }.joinToString("")); assertTrue("فهرس بترتيب الاختيار", first > 0)
+        dev.pressBack(); Thread.sleep(600); assertFalse("رجوع يلغي الاختيار", Pick.on)
+    }
+
+    @Test fun s27_cameraMultiDocs() = scenario("s27", "يختار «عدة مستندات» في الكاميرا: يصوّر مستند، يضغط مستند جديد، يصوّر الثاني، وينهي") {
+        CamTest.photo = photo("p5.jpg"); launch(); val before = Store.docs.size
+        tap("مسح مستند"); tapText("عدة مستندات"); assertTrue(Prefs.multi)
+        until(30000, "الأول ما انلقطش") { Store.docs.size > before }; val first = Store.docs[0]; Thread.sleep(1500)
+        tapText("مستند جديد"); Thread.sleep(600); shot("new_doc"); assertNotNull(find("المستند 2"))
+        CamTest.photo = photo("p2.jpg"); until(30000, "الثاني ما انلقطش") { Store.docs.size > before + 1 }; val second = Store.docs[0]; assertNotSame(first, second)
+        Thread.sleep(1500); tapText("إنهاء"); Thread.sleep(1500); shot("library")
+        assertTrue("المكتبة مفتوحة للاختيار", Pick.on && Nav.stack.last() is Scr.Library); assertEquals(listOf(first.id, second.id), Pick.ids.toList())
+        assertEquals(1, first.pages.size); assertEquals(1, second.pages.size); assertNotNull(find("اجمع مستندان في PDF واحد"))
+        main { Pick.stop() }; Prefs.multi = false
+    }
+
+    @Test fun s28_fasterCapture() = scenario("s28", "يقلب الورقة على طول بعد الالتقاط: الثانية تنلقط بسرعة، ونفس الورقة ما تتعاودش") {
+        CamTest.photo = photo("p5.jpg"); launch(); val before = Store.docs.size
+        tap("مسح مستند"); until(30000, "الأولى") { Store.docs.size > before }; val d = Store.docs[0]; val t1 = System.currentTimeMillis()
+        Thread.sleep(150); CamTest.photo = photo("p2.jpg")
+        until(15000, "الثانية") { d.pages.size == 2 }; val gap = System.currentTimeMillis() - t1; note("between pages ${gap}ms")
+        assertTrue("الورقة الثانية تنلقط في أقل من ثانيتين ونص ($gap)", gap < 2500)
+        Thread.sleep(4000); assertEquals("نفس الورقة ما تنلقطش مرتين", 2, d.pages.size)
+        tapText("إنهاء"); until(300000, "المعالجة") { d.pages.all { it.done } }
     }
 }

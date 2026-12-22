@@ -60,6 +60,8 @@ class Doc(val id: String, val dir: File, val created: Long) {
     var title by mutableStateOf("")
     var autoTitle by mutableStateOf(true)
     var naming by mutableStateOf(false)
+    /** عناوين مقترحة من نص أول صفحة، يختار منها المستخدم (التطبيق ما يسمّيش من راسه). */
+    var suggestions by mutableStateOf<List<String>>(emptyList())
     var mode by mutableStateOf(Mode.COLOR)
     val pages = mutableStateListOf<PageItem>()
     val shownTitle get() = title.trim().ifEmpty { "مستند " + SimpleDateFormat("yyyy-MM-dd HH.mm", Locale.US).format(Date(created)) }
@@ -72,7 +74,13 @@ object Prefs {
     private var _outlook by mutableStateOf(true)
     var outlook: Boolean get() = _outlook; set(v) { _outlook = v; sp.edit().putBoolean("outlook", v).apply() }
     var cardMode by mutableStateOf(false)
-    fun init(c: Context) { sp = c.getSharedPreferences("settings", Context.MODE_PRIVATE); _outlook = sp.getBoolean("outlook", true) }
+    private var _images by mutableStateOf(false)
+    /** الحفظ والإرسال: صورة لكل صفحة بدل PDF واحد. */
+    var images: Boolean get() = _images; set(v) { _images = v; sp.edit().putBoolean("images", v).apply() }
+    private var _multi by mutableStateOf(false)
+    /** الكاميرا: عدة مستندات ورا بعض (كل واحد بعنوانه) تطلع في PDF واحد. */
+    var multi: Boolean get() = _multi; set(v) { _multi = v; sp.edit().putBoolean("multi", v).apply() }
+    fun init(c: Context) { sp = c.getSharedPreferences("settings", Context.MODE_PRIVATE); _outlook = sp.getBoolean("outlook", true); _images = sp.getBoolean("images", false); _multi = sp.getBoolean("multi", false) }
 }
 
 object Store {
@@ -102,7 +110,7 @@ object Store {
 
     fun save(d: Doc) {
         if (!d.dir.exists()) return
-        val o = JSONObject().put("t", d.created).put("title", d.title).put("auto", d.autoTitle).put("mode", d.mode.name)
+        val o = JSONObject().put("t", d.created).put("title", d.title).put("auto", d.autoTitle).put("mode", d.mode.name).put("sugg", JSONArray(d.suggestions))
         o.put("pages", JSONArray().apply {
             d.pages.forEach { p ->
                 put(JSONObject().put("id", p.id).put("rot", p.rot).put("w", p.w).put("h", p.h).put("bw", p.bw).put("up", p.upright)
@@ -118,6 +126,7 @@ object Store {
         val o = JSONObject(File(dir, "doc.json").readText())
         val d = Doc(dir.name, dir, o.getLong("t"))
         d.title = o.getString("title"); d.autoTitle = o.getBoolean("auto"); d.mode = Mode.valueOf(o.getString("mode"))
+        o.optJSONArray("sugg")?.let { a -> d.suggestions = List(a.length()) { a.getString(it) } }
         val a = o.getJSONArray("pages")
         for (i in 0 until a.length()) {
             val j = a.getJSONObject(i); val p = PageItem(d, j.getString("id"))

@@ -13,6 +13,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.rememberTransformableState
@@ -100,8 +102,7 @@ class Dragger {
                         Text("${pagesWord(d.pages.size)}، ${size(d.bytes())}", Modifier.weight(1f), color = Mist, textAlign = TextAlign.Center)
                         RoundIcon(Icons.Rounded.Delete, "حذف المستند", tint = Alarm) { menu = true }
                     }
-                    var draft by remember(d.title, d.naming) { mutableStateOf(if (d.title.isBlank()) d.shownTitle else d.title) }
-                    NameField(draft, d.naming) { draft = it; d.title = it; d.autoTitle = it.isBlank(); Store.save(d) }
+                    TitlePicker(d)
                     ModePick(d.mode) { Engine.setMode(d, it) }
                     if (d.pages.size > 1) Text("اضغط مطوّل على صفحة واسحبها لتبدّل ترتيبها", color = Mist, fontSize = 13.sp)
                 }
@@ -291,3 +292,34 @@ object Quads {
         return kotlin.math.abs(area) / 2 > .02f
     }
 }
+
+/** العنوان: التطبيق يقترح من الورقة والمستخدم يختار، أو يكتب ويعدّل بنفسه. */
+@Composable fun TitlePicker(d: Doc) {
+    var open by remember(d.id) { mutableStateOf(d.autoTitle) }
+    var draft by remember(d.title, d.naming) { mutableStateOf(if (d.title.isBlank()) d.shownTitle else d.title) }
+    val focus = remember { androidx.compose.ui.focus.FocusRequester() }; var wantFocus by remember { mutableStateOf(false) }
+    val list = d.suggestions
+    if (open && !d.naming && list.isNotEmpty()) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Deep).padding(16.dp).semantics { contentDescription = "عناوين مقترحة" }, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("اختار عنوان للمستند", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            list.forEach { t ->
+                val on = !d.autoTitle && d.title == t
+                Row(Modifier.fillMaxWidth().heightIn(min = 54.dp).clip(RoundedCornerShape(16.dp)).background(if (on) Color(0xFF1C4678) else Raised).then(if (on) Modifier.border(2.dp, Beam, RoundedCornerShape(16.dp)) else Modifier)
+                    .press { d.title = t; d.autoTitle = false; Store.save(d); open = false }.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(t, Modifier.weight(1f), fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, fontSize = 16.sp, lineHeight = 23.sp)
+                    Spacer(Modifier.width(10.dp)); Box(Modifier.size(22.dp).clip(CircleShape).border(2.dp, if (on) Beam else Mist, CircleShape), Alignment.Center) { if (on) Box(Modifier.size(11.dp).clip(CircleShape).background(Beam)) }
+                }
+            }
+            Row(Modifier.fillMaxWidth().heightIn(min = 50.dp).clip(RoundedCornerShape(16.dp)).border(1.5.dp, Mist.copy(alpha = .6f), RoundedCornerShape(16.dp)).press { open = false; wantFocus = true }, Arrangement.Center, Alignment.CenterVertically) {
+                Icon(Icons.Rounded.Edit, null, Modifier.size(18.dp), tint = Beam); Spacer(Modifier.width(8.dp)); Text("اكتب عنوان بنفسك أو عدّل المختار", color = Beam, fontWeight = FontWeight.Medium, fontSize = 15.sp)
+            }
+        }
+    } else {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            NameField(draft, d.naming, Modifier.focusRequester(focus)) { draft = it; d.title = it; d.autoTitle = it.isBlank(); Store.save(d) }
+            if (!d.naming && list.isNotEmpty()) Text("عناوين مقترحة", Modifier.press { open = true }.padding(4.dp, 2.dp), color = Beam, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+        }
+        LaunchedEffect(wantFocus) { if (wantFocus) { kotlinx.coroutines.delay(80); runCatching { focus.requestFocus() }; wantFocus = false } }
+    }
+}
+

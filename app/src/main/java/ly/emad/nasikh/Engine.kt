@@ -23,6 +23,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.concurrent.Executors
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -253,11 +256,12 @@ object Engine {
                     if (score(other) > score(best) * 1.3 && score(other) > 900) { best = other; r = (r + 2) % 4 } else if (score(best) < 900) r = 0 // لا نص كافيا للحكم
                 }
                 val good = best.filter { it.conf > 30 }
-                Triple(r, Namer.suggest(good.map { it.text }, good.map { it.height }), good.joinToString("\n") { it.text })
+                Triple(r, Namer.suggestions(good.map { it.text }, good.map { it.height }, SimpleDateFormat("dd-MM-yyyy", Locale.US).format(Date(d.created))), good.joinToString("\n") { it.text })
             }
             if (p.token != t || p !in d.pages) return
             p.upright = true; p.text = text
-            if (d.autoTitle && d.pages.firstOrNull() === p && name != null) d.title = name
+            // ما نسمّيوش من راسنا: نحطوا اقتراحات، والمستخدم يختار
+            if (d.pages.firstOrNull() === p) d.suggestions = name
             if (rot != 0) { p.rot = (rot0 + rot) % 4; render(p) } else Store.save(d)
         } catch (e: CancellationException) { throw e
         } catch (e: Throwable) { android.util.Log.e("nasikh", "ocr", e)
@@ -287,15 +291,90 @@ object Engine {
     // ---------- الملف النهائي ----------
     private fun fileName(d: Doc) = Namer.clean(d.shownTitle).ifEmpty { "مستند" } + ".pdf"
 
-    suspend fun pdf(d: Doc): File {
-        snapshotFlow { d.pages.any { !it.done } }.first { !it }
-        check(d.pages.isNotEmpty() && d.pages.none { it.failed || !it.out().exists() }) { if (d.pages.any { it.dark }) "فيه صفحة مظلمة، عاود التقاطها" else "فيه صفحة ما انضبطتش، عاود التقاطها" }
-        val ps = d.pages.toList(); val title = d.shownTitle
+    suspend fun pdf(d: Doc): File = pdfOf(listOf(d), d.shownTitle)
+
+    /** المستندات لازم تكمّل معالجتها، وما فيهاش صفحة فاشلة. */
+    private suspend fun ready(ds: List<Doc>) {
+        for (d in ds) {
+            snapshotFlow { d.pages.any { !it.done } }.first { !it }
+            check(d.pages.isNotEmpty() && d.pages.none { it.failed || !it.out().exists() }) { if (d.pages.any { it.dark }) "فيه صفحة مظلمة، عاود التقاطها" else "فيه صفحة ما انضبطتش، عاود التقاطها" }
+        }
+    }
+
+    /** عنوان ملف فيه كذا مستند: «3 مستندات 22-12-2026». */
+    fun groupTitle(ds: List<Doc>) = if (ds.size == 1) ds[0].shownTitle else pagesOf(ds.size) + " " + SimpleDateFormat("dd-MM-yyyy", Locale.US).format(Date())
+
+    /** PDF واحد لمستند أو أكثر. لو أكثر من مستند: كل واحد يبدأ من صفحة جديدة، وعنوانه يطلع في فهرس الملف. */
+    suspend fun pdfOf(ds: List<Doc>, title: String = groupTitle(ds)): File {
+        ready(ds)
+        val ps = ds.flatMap { it.pages.toList() }
+        val marks = if (ds.size > 1) ds.runningFold(0) { n, d -> n + d.pages.size }.dropLast(1) else emptyList()
+        val names = ds.map { it.shownTitle }
         return withContext(work) {
-            val dir = Engine.shareDir(); val f = File(dir, fileName(d))
-            check(Native.pdf(Array(ps.size) { ps[it].out().path }, IntArray(ps.size * 2) { val p = ps[it / 2]; if (it % 2 == 0) p.w else p.h }, f.path, title)) { if (lowSpace()) FULL else "ما قدرناش نكتبوا الملف، عاود المحاولة" }
+            val f = File(shareDir(), Namer.clean(title).ifEmpty { "مستند" } + ".pdf")
+            val paths = Array(ps.size) { ps[it].out().path }; val wh = IntArray(ps.size * 2) { val p = ps[it / 2]; if (it % 2 == 0) p.w else p.h }
+            val ok = if (marks.isEmpty()) Native.pdf(paths, wh, f.path, title) else Native.pdfMarked(paths, wh, f.path, title, marks.toIntArray(), names.toTypedArray())
+            check(ok) { if (lowSpace()) FULL else "ما قدرناش نكتبوا الملف، عاود المحاولة" }
             f
         }
+    }
+
+    /** كل صفحة صورة JPG لحالها، باسم المستند ورقم الصفحة. */
+    suspend fun images(ds: List<Doc>): List<File> {
+        ready(ds)
+        val list = ds.map { d -> d to d.pages.toList() }
+        return withContext(work) {
+            val dir = shareDir(); val out = ArrayList<File>()
+            for ((d, ps) in list) for ((i, p) in ps.withIndex()) {
+                val base = Namer.clean(d.shownTitle).ifEmpty { "مستند" } + if (ps.size > 1) " - ${i + 1}" else ""
+                var f = File(dir, "$base.jpg"); var k = 2; while (f.exists()) f = File(dir, "$base (${k++}).jpg")
+                if (!p.bw) p.out(false).copyTo(f) else {
+                    // صفحة أبيض وأسود محفوظة G4: نرسموها من PDF صفحة وحدة
+                    val tmp = File(dir, "bw" + System.nanoTime() + ".pdf")
+                    check(Native.pdf(arrayOf(p.out(true).path), intArrayOf(p.w, p.h), tmp.path, "")) { if (lowSpace()) FULL else "ما قدرناش نجهزوا الصور، عاود المحاولة" }
+                    android.os.ParcelFileDescriptor.open(tmp, android.os.ParcelFileDescriptor.MODE_READ_ONLY).use { fd -> android.graphics.pdf.PdfRenderer(fd).use { r -> r.openPage(0).use { pg ->
+                        val b = Bitmap.createBitmap(p.w, p.h, Bitmap.Config.ARGB_8888); b.eraseColor(android.graphics.Color.WHITE); pg.render(b, null, null, android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_PRINT)
+                        f.outputStream().buffered().use { o -> check(b.compress(Bitmap.CompressFormat.JPEG, 90, o)) { FULL } }; b.recycle() } } }
+                    tmp.delete()
+                }
+                out.add(f)
+            }
+            out
+        }
+    }
+
+    /** الملفات حسب اختيار المستخدم: PDF واحد، ولا صورة لكل صفحة. */
+    suspend fun export(ds: List<Doc>, asImages: Boolean): List<File> = if (asImages) images(ds) else listOf(pdfOf(ds))
+
+    /** يحفظ الملفات في التنزيلات، مجلد «ناسخ» (أندرويد 10 فما فوق). */
+    suspend fun saveFiles(files: List<File>) = withContext(Dispatchers.IO) {
+        check(Build.VERSION.SDK_INT >= 29)
+        for (f in files) {
+            val mime = if (f.name.endsWith(".pdf")) "application/pdf" else "image/jpeg"
+            val v = ContentValues().apply { put(MediaStore.Downloads.DISPLAY_NAME, f.name); put(MediaStore.Downloads.MIME_TYPE, mime); put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/ناسخ"); put(MediaStore.Downloads.IS_PENDING, 1) }
+            val r = app.contentResolver; val u = checkNotNull(r.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v)) { "ما قدرناش نفتح مجلد التنزيلات" }
+            try { checkNotNull(r.openOutputStream(u)).use { o -> f.inputStream().use { it.copyTo(o) } }; r.update(u, ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }, null, null) } catch (e: Throwable) { r.delete(u, null, null); throw if (lowSpace()) IllegalStateException(FULL) else e }
+        }
+    }
+
+    /** يحفظ الملفات في مجلد اختاره المستخدم. */
+    suspend fun saveFilesTo(tree: Uri, files: List<File>) = withContext(Dispatchers.IO) {
+        val r = app.contentResolver; val parent = android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, android.provider.DocumentsContract.getTreeDocumentId(tree))
+        for (f in files) {
+            val mime = if (f.name.endsWith(".pdf")) "application/pdf" else "image/jpeg"
+            val u = checkNotNull(android.provider.DocumentsContract.createDocument(r, parent, mime, f.name)) { "ما قدرناش نكتبوا في المجلد هذا" }
+            checkNotNull(r.openOutputStream(u)).use { o -> f.inputStream().use { it.copyTo(o) } }
+        }
+    }
+
+    /** نية إرسال الملفات: ملف واحد SEND، وأكثر SEND_MULTIPLE، والموضوع اسم المستند. */
+    fun sendIntent(files: List<File>, subject: String): Intent {
+        val uris = files.map { FileProvider.getUriForFile(app, "ly.emad.nasikh.files", it) }
+        val mime = if (files.all { it.name.endsWith(".pdf") }) "application/pdf" else "image/jpeg"
+        val i = if (uris.size == 1) Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, uris[0]) else Intent(Intent.ACTION_SEND_MULTIPLE).putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
+        i.setType(mime).putExtra(Intent.EXTRA_SUBJECT, subject).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        i.clipData = android.content.ClipData.newRawUri(subject, uris[0]).also { c -> uris.drop(1).forEach { c.addItem(android.content.ClipData.Item(it)) } }
+        return i
     }
 
     /** مجلد جديد لكل ملف: المشاركة السابقة (واتساب مثلا) تقعد تلقى ملفها، ونمسحوا اللي فات عليه ساعة. */

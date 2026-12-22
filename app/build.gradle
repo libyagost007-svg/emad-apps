@@ -7,8 +7,8 @@ android {
         applicationId "ly.emad.nasikh"
         minSdk 26
         targetSdk 35
-        versionCode 12
-        versionName "2.1"
+        versionCode 13
+        versionName "2.2"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         externalNativeBuild { cmake { arguments "-DANDROID_STL=c++_static" } }
         ndk { abiFilters(*(emu ? ["x86_64"] : ["arm64-v8a", "armeabi-v7a"])) }

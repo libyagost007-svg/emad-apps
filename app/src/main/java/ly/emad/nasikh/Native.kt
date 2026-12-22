@@ -16,4 +16,5 @@ object Native {
     @JvmStatic external fun textDir(b: Bitmap): Int
     @JvmStatic external fun g4(b: Bitmap, path: String): Boolean
     @JvmStatic external fun pdf(paths: Array<String>, wh: IntArray, out: String, title: String): Boolean
+    @JvmStatic external fun pdfMarked(paths: Array<String>, wh: IntArray, out: String, title: String, markPages: IntArray, markTitles: Array<String>): Boolean
 }

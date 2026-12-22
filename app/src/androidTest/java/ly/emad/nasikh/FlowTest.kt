@@ -63,7 +63,9 @@ class FlowTest {
             assertEquals("لا يكرر نفس الورقة", 3, Store.docs[0].pages.size)
             tap("إنهاء"); repeat(5) { shot("merge$it") }
             val d = Store.docs[0]; until(240000, "المعالجة") { d.pages.all { it.done } }; Thread.sleep(1600); shot("doc")
-            log.append("title=${d.title}\n"); d.pages.forEach { log.append("rot=${it.rot} ${it.w}x${it.h} ${it.out().length() / 1024}KB\n") }
+            until(120000, "الاقتراحات") { !d.naming }; log.append("title=${d.title} suggestions=${d.suggestions}\n")
+            if (d.suggestions.isNotEmpty()) { tapExact(d.suggestions[0]); Thread.sleep(800); assertEquals("اختار العنوان", d.suggestions[0], d.title); shot("titled") }
+            d.pages.forEach { log.append("rot=${it.rot} ${it.w}x${it.h} ${it.out().length() / 1024}KB\n") }
             tap("حفظ"); Thread.sleep(1500); shot("saved")
             tap("أبيض وأسود"); Thread.sleep(250); shot("bw_a"); until(240000, "أبيض وأسود") { d.pages.all { it.done && it.bw } }; Thread.sleep(900); shot("bw_b")
             d.pages.forEach { log.append("bw ${it.w}x${it.h} ${it.out().length() / 1024}KB\n") }

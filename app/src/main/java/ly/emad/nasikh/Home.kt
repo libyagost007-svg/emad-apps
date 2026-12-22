@@ -14,6 +14,9 @@ import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -72,9 +75,21 @@ import androidx.compose.ui.semantics.stateDescription
 
 fun pagesOf(n: Int) = when { n == 1 -> "مستند واحد"; n == 2 -> "مستندان"; n in 3..10 -> "$n مستندات"; else -> "$n مستند" }
 
+/** اختيار عدة مستندات من المكتبة باش يتجمّعوا في PDF واحد (بترتيب الاختيار). */
+object Pick {
+    var on by mutableStateOf(false)
+    val ids = mutableStateListOf<String>()
+    fun start(pre: List<String> = emptyList()) { ids.clear(); ids.addAll(pre); on = true }
+    fun stop() { on = false; ids.clear() }
+    fun toggle(d: Doc) { if (d.id in ids) ids.remove(d.id) else ids.add(d.id) }
+    fun docs() = ids.mapNotNull { id -> Store.docs.firstOrNull { it.id == id } }
+}
+
 /** المستندات الممسوحة، مع البحث والحفظ والمشاركة. */
 @Composable fun LibraryScreen() {
     val docs = Store.docs; val act = rememberActions(); var menu by remember { mutableStateOf<Doc?>(null) }; var find by remember { mutableStateOf("") }
+    BackHandler(Pick.on) { Pick.stop() }
+    LaunchedEffect(docs.size) { Pick.ids.removeAll { id -> docs.none { it.id == id } } }
     val scan = { Nav.go(Scr.Cam(Store.create(docs.firstOrNull()?.mode ?: Mode.COLOR))) }
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF12305A), Night), endY = 900f))) {
         val hits = remember(find, docs.size) { if (find.isBlank()) docs.map { it to null } else docs.mapNotNull { d -> Search.match(d, find)?.let { d to it.ifEmpty { null } } } }
@@ -83,9 +98,11 @@ fun pagesOf(n: Int) = when { n == 1 -> "مستند واحد"; n == 2 -> "مست�
             item(span = { GridItemSpan(2) }, key = "head") {
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        RoundIcon(Icons.Rounded.ArrowForward, "رجوع") { Nav.pop() }; Spacer(Modifier.width(14.dp))
-                        Text("المستندات الممسوحة", fontSize = 26.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold)
+                        RoundIcon(Icons.Rounded.ArrowForward, "رجوع") { if (Pick.on) Pick.stop() else Nav.pop() }; Spacer(Modifier.width(14.dp))
+                        Text(if (Pick.on) "اختار المستندات" else "المستندات الممسوحة", Modifier.weight(1f), fontSize = 26.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold)
+                        if (docs.size > 1) RoundIcon(if (Pick.on) Icons.Rounded.Close else Icons.Rounded.LibraryAddCheck, if (Pick.on) "إلغاء الاختيار" else "اختار عدة مستندات", on = Pick.on) { if (Pick.on) Pick.stop() else Pick.start() }
                     }
+                    if (Pick.on) Text("اضغط على المستند باش تختاره، والترتيب في الملف بترتيب اختيارك", Modifier.padding(top = 8.dp), color = Mist, fontSize = 14.sp, lineHeight = 20.sp)
                     if (docs.isNotEmpty()) Row(Modifier.padding(top = 14.dp).fillMaxWidth().height(50.dp).clip(RoundedCornerShape(16.dp)).background(Raised.copy(alpha = .6f)).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Rounded.Search, null, Modifier.size(22.dp), tint = Mist); Spacer(Modifier.width(10.dp))
                         Box(Modifier.weight(1f)) {
@@ -95,11 +112,17 @@ fun pagesOf(n: Int) = when { n == 1 -> "مستند واحد"; n == 2 -> "مست�
                     }
                 }
             }
-            items(shown, key = { it.id }) { d -> DocCard(d, act, Modifier.animateItem(placementSpec = spring(.75f, 300f)), { Nav.go(Scr.Docu(d, false)) }, snip[d], find) { menu = d } }
+            items(shown, key = { it.id }) { d -> DocCard(d, act, Modifier.animateItem(placementSpec = spring(.75f, 300f)), { if (Pick.on) Pick.toggle(d) else Nav.go(Scr.Docu(d, false)) }, snip[d], find, Pick.ids.indexOf(d.id).takeIf { Pick.on && it >= 0 }?.plus(1)) { menu = d } }
             if (shown.isEmpty()) item(span = { GridItemSpan(2) }, key = "none") { Text(if (docs.isEmpty()) "ما فيش مستندات بعد. امسح أول ورقة وتلقاها هنا." else "ما فيش مستند بهذا الاسم", Modifier.fillMaxWidth().padding(top = 60.dp), color = Mist, textAlign = TextAlign.Center) }
         }
         Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, Night))).navigationBarsPadding().padding(20.dp, 26.dp, 20.dp, 18.dp)) {
-            Row(Modifier.press(onClick = scan).fillMaxWidth().height(60.dp).clip(RoundedCornerShape(20.dp)).background(Beam), Arrangement.Center, Alignment.CenterVertically) {
+            if (Pick.on) {
+                val n = Pick.ids.size
+                Row(Modifier.press(n > 0) { Share.open(Pick.docs()) }.fillMaxWidth().height(60.dp).clip(RoundedCornerShape(20.dp)).background(if (n > 0) Beam else Raised), Arrangement.Center, Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.PictureAsPdf, null, Modifier.size(24.dp), tint = if (n > 0) Night else Mist); Spacer(Modifier.width(12.dp))
+                    Text(when { n == 0 -> "اختار المستندات اللي تبي تجمعها"; n == 1 -> "احفظ ولا أرسل المستند"; else -> "اجمع ${pagesOf(n)} في PDF واحد" }, color = if (n > 0) Night else Mist, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                }
+            } else Row(Modifier.press(onClick = scan).fillMaxWidth().height(60.dp).clip(RoundedCornerShape(20.dp)).background(Beam), Arrangement.Center, Alignment.CenterVertically) {
                 Icon(Icons.Rounded.DocumentScanner, null, Modifier.size(24.dp), tint = Night); Spacer(Modifier.width(12.dp)); Text("مسح مستند", color = Night, fontSize = 18.sp, fontWeight = FontWeight.Bold)
             }
         }
@@ -107,11 +130,15 @@ fun pagesOf(n: Int) = when { n == 1 -> "مستند واحد"; n == 2 -> "مست�
     }
 }
 
-@Composable private fun DocCard(d: Doc, act: Actions, modifier: Modifier, open: () -> Unit, snippet: String?, q: String, more: () -> Unit) {
+@Composable private fun DocCard(d: Doc, act: Actions, modifier: Modifier, open: () -> Unit, snippet: String?, q: String, order: Int? = null, more: () -> Unit) {
     Column(modifier) {
-        Box(Modifier.press(onClick = open).fillMaxWidth().aspectRatio(.74f).padding(top = 6.dp)) {
+        Box(Modifier.press(onClick = open).fillMaxWidth().aspectRatio(.74f).padding(top = 6.dp).semantics { if (Pick.on) contentDescription = (if (order != null) "مختار $order: " else "اختار: ") + d.shownTitle }) {
             for (i in minOf(d.pages.size - 1, 2) downTo 1) Box(Modifier.fillMaxSize().graphicsLayer { rotationZ = if (i == 1) -3.2f else 3.4f; scaleX = .96f; scaleY = .96f }.clip(RoundedCornerShape(8.dp)).background(if (i == 1) Color(0xFFC6D5E8) else Color(0xFF8FA8C8)))
             d.pages.firstOrNull()?.let { Sheet(it, 420, Modifier.fillMaxSize().shadow(10.dp, RoundedCornerShape(8.dp)), 8.dp) }
+            if (order != null) Box(Modifier.fillMaxSize().border(4.dp, Beam, RoundedCornerShape(8.dp)))
+            if (Pick.on) Box(Modifier.align(Alignment.TopEnd).padding(8.dp).size(32.dp).clip(CircleShape).background(if (order != null) Beam else Night.copy(alpha = .55f)).border(2.dp, if (order != null) Beam else Paper, CircleShape), Alignment.Center) {
+                if (order != null) Text("$order", color = Night, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            }
         }
         Text(d.shownTitle, Modifier.padding(top = 12.dp), fontWeight = FontWeight.Bold, fontSize = 15.sp, lineHeight = 21.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Text("${pagesWord(d.pages.size)}، ${size(d.bytes())}", color = Mist, fontSize = 13.sp, lineHeight = 20.sp)
@@ -139,6 +166,10 @@ fun pagesOf(n: Int) = when { n == 1 -> "مستند واحد"; n == 2 -> "مست�
             WideButton("حذف المستند", Icons.Rounded.Delete, Modifier.fillMaxWidth()) { close(); Store.delete(d); Nav.say("انحذف المستند") }
             WideButton("رجوع", null, Modifier.fillMaxWidth(), primary = false) { sure = false }
         } else {
+            if (d.suggestions.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("عناوين مقترحة من الورقة", color = Mist, fontSize = 14.sp)
+                d.suggestions.forEach { t -> Text(t, Modifier.fillMaxWidth().press { name = t }.clip(RoundedCornerShape(14.dp)).background(if (name == t) Color(0xFF1C4678) else Raised).padding(14.dp, 10.dp), fontWeight = if (name == t) FontWeight.Bold else FontWeight.Medium, fontSize = 15.sp, lineHeight = 21.sp) }
+            }
             NameField(name, false) { name = it }
             WideButton("حفظ الاسم", Icons.Rounded.Check, Modifier.fillMaxWidth(), enabled = name.isNotBlank()) { d.title = name.trim(); d.autoTitle = false; Store.save(d); close() }
             WideButton("حذف المستند", Icons.Rounded.Delete, Modifier.fillMaxWidth(), primary = false) { sure = true }
@@ -146,9 +177,9 @@ fun pagesOf(n: Int) = when { n == 1 -> "مستند واحد"; n == 2 -> "مست�
     }
 }
 
-@Composable fun NameField(value: String, naming: Boolean, onChange: (String) -> Unit) {
+@Composable fun NameField(value: String, naming: Boolean, field: Modifier = Modifier, onChange: (String) -> Unit) {
     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(RoundedCornerShape(16.dp)).background(Raised).then(if (naming) Modifier.sweep() else Modifier).padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        BasicTextField(if (naming) "نقرا في الموضوع…" else value, { if (!naming) onChange(it.replace("\n", " ").take(80)) }, Modifier.weight(1f), readOnly = naming, maxLines = 2, textStyle = TextStyle(fontFamily = Tajawal, color = if (naming) Mist else Paper, fontSize = 18.sp, lineHeight = 26.sp, fontWeight = FontWeight.Bold), cursorBrush = SolidColor(Beam))
+        BasicTextField(if (naming) "نقرا في الموضوع…" else value, { if (!naming) onChange(it.replace("\n", " ").take(80)) }, Modifier.weight(1f).then(field).semantics { contentDescription = "عنوان المستند" }, readOnly = naming, maxLines = 2, textStyle = TextStyle(fontFamily = Tajawal, color = if (naming) Mist else Paper, fontSize = 18.sp, lineHeight = 26.sp, fontWeight = FontWeight.Bold), cursorBrush = SolidColor(Beam))
         Spacer(Modifier.width(10.dp)); Icon(Icons.Rounded.Edit, null, Modifier.size(20.dp), tint = Mist)
     }
 }

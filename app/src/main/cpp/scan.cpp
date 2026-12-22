@@ -334,9 +334,14 @@ bool sc_g4(const uint8_t* im, int w, int h, int st, const char* path) {
 }
 
 // ---------- PDF ----------
-bool sc_pdf(const vector<Page>& pg, const char* out, const std::u16string& title) {
+static void u16hex(FILE* f, const std::u16string& t) { fputs("<FEFF", f); for (auto c : t) fprintf(f, "%04X", (unsigned)c); fputs(">", f); }
+bool sc_pdf(const vector<Page>& pg, const char* out, const std::u16string& title, const vector<Mark>& marks) {
     FILE* f = fopen(out, "wb"); if (!f) return false; vector<long> off(3 + pg.size() * 3 + 1, 0); bool ok = true;
-    fputs("%PDF-1.5\n%\xE2\xE3\xCF\xD3\n", f); off[1] = ftell(f); fputs("1 0 obj\n<</Type/Catalog/Pages 2 0 R/ViewerPreferences<</DisplayDocTitle true>>>>\nendobj\n", f);
+    size_t R = 4 + pg.size() * 3; // فهرس الملف (Outlines) بعد الصفحات: جذر وبعده عنصر لكل مستند
+    vector<Mark> mk; for (auto& m : marks) if (m.page >= 0 && (size_t)m.page < pg.size()) mk.push_back(m);
+    fputs("%PDF-1.5\n%\xE2\xE3\xCF\xD3\n", f); off[1] = ftell(f);
+    if (mk.empty()) fputs("1 0 obj\n<</Type/Catalog/Pages 2 0 R/ViewerPreferences<</DisplayDocTitle true>>>>\nendobj\n", f);
+    else fprintf(f, "1 0 obj\n<</Type/Catalog/Pages 2 0 R/Outlines %zu 0 R/PageMode/UseOutlines/ViewerPreferences<</DisplayDocTitle true>>>>\nendobj\n", R);
     off[2] = ftell(f); fputs("2 0 obj\n<</Type/Pages/Kids[", f); for (size_t i = 0; i < pg.size(); i++) fprintf(f, "%zu 0 R ", 4 + i * 3); fprintf(f, "]/Count %zu>>\nendobj\n", pg.size());
     off[3] = ftell(f); fputs("3 0 obj\n<</Producer(Nasikh)/Title<FEFF", f); for (auto c : title) fprintf(f, "%04X", (unsigned)c); fputs(">>>\nendobj\n", f); off.resize(4 + pg.size() * 3, 0);
     for (size_t i = 0; i < pg.size(); i++) { const Page& p = pg[i]; int o = 4 + i * 3; double L = 841.89, W = p.w >= p.h ? L : L * p.w / p.h, H = p.w >= p.h ? L * p.h / p.w : L;
@@ -347,6 +352,13 @@ bool sc_pdf(const vector<Page>& pg, const char* out, const std::u16string& title
         if (p.kind == 'G') fprintf(f, "%d 0 obj\n<</Type/XObject/Subtype/Image/Width %d/Height %d/ColorSpace/DeviceGray/BitsPerComponent 1/Filter/CCITTFaxDecode/DecodeParms<</K -1/Columns %d/Rows %d>>/Length %ld>>stream\n", o + 2, p.w, p.h, p.w, p.h, len);
         else fprintf(f, "%d 0 obj\n<</Type/XObject/Subtype/Image/Width %d/Height %d/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length %ld>>stream\n", o + 2, p.w, p.h, len);
         char buf[16384]; size_t r; while ((r = fread(buf, 1, sizeof buf, g)) > 0) if (fwrite(buf, 1, r, f) != r) ok = false; fclose(g); fputs("\nendstream\nendobj\n", f); }
+    if (ok && !mk.empty()) {
+        off.resize(R + 1 + mk.size(), 0); off[R] = ftell(f);
+        fprintf(f, "%zu 0 obj\n<</Type/Outlines/First %zu 0 R/Last %zu 0 R/Count %zu>>\nendobj\n", R, R + 1, R + mk.size(), mk.size());
+        for (size_t i = 0; i < mk.size(); i++) { size_t o = R + 1 + i; off[o] = ftell(f);
+            fprintf(f, "%zu 0 obj\n<</Title", o); u16hex(f, mk[i].title); fprintf(f, "/Parent %zu 0 R/Dest[%d 0 R/Fit]", R, 4 + mk[i].page * 3);
+            if (i > 0) fprintf(f, "/Prev %zu 0 R", o - 1); if (i + 1 < mk.size()) fprintf(f, "/Next %zu 0 R", o + 1); fputs(">>\nendobj\n", f); }
+    }
     long x = ftell(f); fprintf(f, "xref\n0 %zu\n0000000000 65535 f \n", off.size()); for (size_t i = 1; i < off.size(); i++) fprintf(f, "%010ld 00000 n \n", off[i]);
     fprintf(f, "trailer\n<</Size %zu/Root 1 0 R/Info 3 0 R>>\nstartxref\n%ld\n%%%%EOF\n", off.size(), x); if (ferror(f)) ok = false; return fclose(f) == 0 && ok;
 }

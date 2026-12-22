@@ -44,6 +44,53 @@ public final class Namer {
     static int letters(String s) { int n = 0; for (int i = 0; i < s.length(); i++) if (Character.isLetter(s.charAt(i))) n++; return n; }
     static boolean good(String s) { int l = letters(s); return l >= 4 && l * 10 >= s.replace(" ", "").length() * 6; }
 
+    private static final Pattern ORG = Pattern.compile(".*(?:شركه|مصرف|بنك|وزاره|مؤسسه|جامعه|مستشفي|مدرسه|اداره|مكتب|هيئه|جهاز|مركز|بلديه|نقابه|جمعيه|محكمه|نيابه|company|bank|ministry|university|hospital|corporation|ltd|inc).*", Pattern.CASE_INSENSITIVE);
+    private static final Pattern DATE = Pattern.compile("(?<![\\p{N}])(\\p{N}{1,2})\\s*[/\\-.]\\s*(\\p{N}{1,2})\\s*[/\\-.]\\s*(\\p{N}{4})(?![\\p{N}])|(?<![\\p{N}])(\\p{N}{4})\\s*[/\\-.]\\s*(\\p{N}{1,2})\\s*[/\\-.]\\s*(\\p{N}{1,2})(?![\\p{N}])");
+
+    /** تاريخ الورقة كما هو مكتوب فيها (يوم-شهر-سنة)، أو null. */
+    static String dateIn(List<String> raw) {
+        for (String l : raw) {
+            Matcher m = DATE.matcher(norm(l)); if (!m.find()) continue;
+            int d, mo, y;
+            if (m.group(1) != null) { d = Integer.parseInt(m.group(1)); mo = Integer.parseInt(m.group(2)); y = Integer.parseInt(m.group(3)); }
+            else { y = Integer.parseInt(m.group(4)); mo = Integer.parseInt(m.group(5)); d = Integer.parseInt(m.group(6)); }
+            if (d >= 1 && d <= 31 && mo >= 1 && mo <= 12 && y >= 1950 && y <= 2100) return String.format(java.util.Locale.US, "%02d-%02d-%d", d, mo, y);
+        }
+        return null;
+    }
+
+    /** اسم الجهة: سطر من أول الورقة فيه شركة أو مصرف أو وزارة… */
+    static String orgIn(List<String> raw) {
+        for (int i = 0; i < Math.min(raw.size(), 6); i++) {
+            String c = clean(arabicOnly(raw.get(i))); if (c.isEmpty()) c = clean(raw.get(i));
+            String n = norm(c); int w = c.split(" ").length;
+            if (good(c) && w >= 2 && w <= 6 && ORG.matcher(n).matches() && !SKIP.matcher(n).matches()) return c;
+        }
+        return null;
+    }
+
+    /** عناوين مقترحة يختار منها المستخدم: الموضوع، الموضوع مع الجهة، الموضوع مع تاريخ الورقة، وبالتاريخ بس.
+     *  today: تاريخ المسح (يوم-شهر-سنة) للاقتراح الأخير. */
+    public static List<String> suggestions(List<String> raw, List<Integer> height, String today) {
+        List<String> out = new ArrayList<>();
+        String s = suggest(raw, height), org = orgIn(raw), date = dateIn(raw);
+        if (s != null) {
+            out.add(s);
+            if (org != null && !norm(s).contains(norm(org)) && (s + " - " + org).length() <= 70) out.add(s + " - " + org);
+            if (date != null) out.add(s + " " + date);
+        } else {
+            // ما فيش موضوع واضح: أكبر سطرين في أعلى الورقة
+            List<Integer> idx = new ArrayList<>();
+            for (int i = 0; i < Math.min(raw.size(), 10); i++) { String c = clean(raw.get(i)); int w = c.split(" ").length; if (good(c) && w >= 2 && w <= 9 && !SKIP.matcher(norm(c)).matches()) idx.add(i); }
+            idx.sort((a, b) -> Integer.compare(b < height.size() ? height.get(b) : 0, a < height.size() ? height.get(a) : 0));
+            for (int k = 0; k < Math.min(2, idx.size()); k++) out.add(clean(raw.get(idx.get(k))));
+            if (org != null && !out.contains(org)) out.add(org);
+        }
+        out.add("مستند " + (date != null && s == null ? date : today));
+        List<String> uniq = new ArrayList<>(); for (String t : out) { String c = clean(t); if (!c.isEmpty() && !uniq.contains(c)) uniq.add(c); }
+        return uniq.size() > 4 ? uniq.subList(0, 4) : uniq;
+    }
+
     /** @return الاسم المقترح، أو null إن لم يوجد موضوع واضح. */
     public static String suggest(List<String> raw, List<Integer> height) {
         List<String> ls = new ArrayList<>(); List<Integer> hs = new ArrayList<>();
