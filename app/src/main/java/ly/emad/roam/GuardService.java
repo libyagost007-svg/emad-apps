@@ -889,9 +889,17 @@ public class GuardService extends AccessibilityService {
         return tech;
     }
 
+    /** مفتاح تشغيل/إيقاف حقيقي (مش خيار في قائمة اختيار واحد، اللي يكون CheckedTextView قابل للتأشير). */
+    private static boolean isToggle(AccessibilityNodeInfo n) {
+        CharSequence c = n.getClassName();
+        String cls = c == null ? "" : c.toString();
+        if (cls.contains("CheckedTextView") || cls.contains("RadioButton")) return false;
+        return isSwitch(n);
+    }
+
     private static boolean hasSwitch(AccessibilityNodeInfo a) {
         List<AccessibilityNodeInfo> sws = new ArrayList<>();
-        collect(a, GuardService::isSwitch, sws, 0);
+        collect(a, GuardService::isToggle, sws, 0);
         return !sws.isEmpty();
     }
 

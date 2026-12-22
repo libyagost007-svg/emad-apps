@@ -736,7 +736,7 @@ public class GuardFlowTest {
         return null;
     }
 
-    @Test public void t94_editorOpensExistingIconWithItsSettings() {
+    @Test(timeout = 60000) public void t94_editorOpensExistingIconWithItsSettings() {
         WidgetCfg w = new WidgetCfg();
         w.line = "MADAR"; w.bg = WidgetCfg.BG_NONE; w.icon = WidgetCfg.I_LOCK; w.size = 90; w.bgAlpha = 0;
         w.save(ctx, 7171);
@@ -755,7 +755,7 @@ public class GuardFlowTest {
         } finally { WidgetCfg.remove(ctx, 7171); }
     }
 
-    @Test public void t95_useCustomButtonAppliesColorAndPreviewStaysPinned() {
+    @Test(timeout = 60000) public void t95_useCustomButtonAppliesColorAndPreviewStaysPinned() {
         Intent i = new Intent(ctx, WidgetConfigActivity.class)
                 .putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, 7272)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -778,7 +778,10 @@ public class GuardFlowTest {
 
     // ===== 1.18: التبويبات =====
 
-    @Test public void t96_tabsHaveNoMoreAndSwipeMoves() {
+    private static void step(String s) { android.util.Log.e("RoamTest", "T96 " + s); }
+
+    @Test(timeout = 120000) public void t96_tabsHaveNoMoreAndSwipeMoves() {
+        step("launch");
         try (ActivityScenario<MainActivity> s = ActivityScenario.launch(MainActivity.class)) {
             SystemClock.sleep(2000);
             s.onActivity(a -> {
@@ -794,23 +797,33 @@ public class GuardFlowTest {
             final android.view.View[] frame = new android.view.View[1];
             s.onActivity(a -> frame[0] = findSwipe(a.getWindow().getDecorView()));
             assertNotNull(frame[0]);
+            step("swipe 1");
             swipe(s, frame[0], 1);
             s.onActivity(a -> assertEquals("السحب ما بدّلش التبويب", 1, a.tab));
+            step("swipe 2");
             swipe(s, frame[0], 1);
+            step("swipe 3");
             swipe(s, frame[0], 1);
+            step("swipe 4");
             swipe(s, frame[0], 1);
+            step("at 4");
             s.onActivity(a -> assertEquals(4, a.tab));
             SystemClock.sleep(800);
             s.onActivity(a -> assertNotNull("زر أيقونة جديدة", findText(a.getWindow().getDecorView(), "+  أيقونة جديدة")));
+            step("back 1");
             swipe(s, frame[0], -1);
             s.onActivity(a -> assertEquals(3, a.tab));
+            step("back 2");
             swipe(s, frame[0], -1);
             SystemClock.sleep(600);
+            step("checks");
             s.onActivity(a -> {
                 assertEquals(2, a.tab);
                 assertNotNull("5G في تبويب الشبكة أو رسالة الصلاحية", findText(a.getWindow().getDecorView(), "نوع الشبكة لكل خط"));
             });
+            step("close");
         }
+        step("closed");
     }
 
     private static android.view.View findSwipe(android.view.View v) {
