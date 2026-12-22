@@ -6,7 +6,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      matrix: { api: [34, 35] }
+      matrix: { api: [34] }
     steps:
       - name: Download both releases from the public links
         run: |
@@ -26,19 +26,13 @@ jobs:
         with:
           api-level: ${{ matrix.api }}
           arch: x86_64
-          target: google_apis
+          target: playstore
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim
           script: |
-            adb install Sada-0.90.apk
-            adb shell settings put secure enabled_accessibility_services ly.emad.sada/ly.emad.sada.CallConnectorService
-            adb shell settings put secure accessibility_enabled 1
-            adb shell am start -W -n ly.emad.sada/.MainActivity; sleep 5
-            adb shell dumpsys package ly.emad.sada | grep -E "versionCode|versionName" | head -2
-            echo "== update 0.90 -> 0.91 (adb install -r)"; adb install -r Sada-0.91.apk; echo "rc=$?"
-            adb shell dumpsys package ly.emad.sada | grep -E "versionCode|versionName" | head -2
-            echo "== same through the on-device installer path (pm install from file)"
-            adb install -r Sada-0.90.apk >/dev/null 2>&1 || adb shell pm uninstall ly.emad.sada; adb install Sada-0.90.apk >/dev/null
-            adb push Sada-0.91.apk /data/local/tmp/s.apk; adb shell pm install -r /data/local/tmp/s.apk; echo "rc=$?"
-            adb shell dumpsys package ly.emad.sada | grep -E "versionCode|versionName" | head -2
-            adb shell am start -W -n ly.emad.sada/.MainActivity; sleep 5; adb logcat -d | grep -E "FATAL|AndroidRuntime" | head
+            adb shell settings put global verifier_verify_adb_installs 1
+            adb shell settings put global package_verifier_enable 1
+            adb shell settings get global verifier_verify_adb_installs
+            adb shell pm list packages | grep -iE "vending|gms" | head
+            sleep 30
+            for v in 0.90 0.91 0.90; do echo "== fresh install $v (Play Protect on)"; adb shell pm uninstall ly.emad.sada >/dev/null 2>&1; adb logcat -c; adb install Sada-$v.apk; echo "rc=$?"; adb shell dumpsys package ly.emad.sada | grep -E "versionName" | head -1; adb logcat -d | grep -iE "PackageVerifier|verif|PlayProtect|Finsky.*(scan|harm|block|verdict)|INSTALL_FAILED" | head -15; done
