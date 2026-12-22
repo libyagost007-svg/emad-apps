@@ -196,6 +196,22 @@ public class Store {
         return new JSONObject();
     }
 
+    /** معلومات كل الملفات الخارجية من قراءة وحدة للملف. */
+    public synchronized void applyExtMeta(List<Rec> list) {
+        try {
+            JSONObject root = extRoot();
+            for (Rec r : list) {
+                if (!r.external) continue;
+                JSONObject o = root.optJSONObject(r.file);
+                if (o == null) continue;
+                r.favorite = o.optBoolean("favorite");
+                r.secret = o.optBoolean("secret");
+                r.category = o.optString("category");
+                r.note = o.optString("note");
+            }
+        } catch (Exception ignore) {}
+    }
+
     public synchronized void applyExtMeta(Rec r) {
         try {
             JSONObject root = extRoot();
@@ -232,6 +248,8 @@ public class Store {
             try { List<Rec> x = new SafLibrary(ctx).scan(); saf = x.size(); list.addAll(x); } catch (Exception ignore) {}
         }
         Diag.log(ctx, "مكتبة", "صدى=" + own + " سامسونج/مجلدات=" + sam + " مجلد_مختار(كيوب)=" + saf);
+        applyExtMeta(list);
+        ExtDurations.apply(ctx, list);
         // أزل التكرارات بنفس المسار
         // ونفس الملف لو وصلناله مرتين (مجلد معتاد + مجلد مختار): بالاسم والحجم
         java.util.HashSet<String> seen = new java.util.HashSet<>();

@@ -225,20 +225,57 @@ public class MainActivity extends AppCompatActivity {
     private void refresh() {
         updateBanner();
         new Thread(() -> {
+            // 1) على طول: تسجيلات صدى + ملفات كيوب/سامسونج من آخر قراءة
+            List<Rec> quick = new java.util.ArrayList<>(store.all());
+            List<Rec> prev = lastData;
+            if (prev != null) for (Rec r : prev) if (r.external) quick.add(r);
+            java.util.Collections.sort(quick, (a, b) -> Long.compare(b.time, a.time));
+            names(quick);
+            post(quick);
             if (!oldFixed) {
                 oldFixed = true;
                 try { CallWatch.backfillOld(MainActivity.this, store); } catch (Throwable ignore) {}
                 store.syncAllLater();
             }
-            final List<Rec> data = store.merged();
-            for (Rec r : data) {
-                if (r.number != null && !r.number.isEmpty() && (r.name == null || r.name.isEmpty() || r.name.equals(r.number))) {
-                    String nm = Contacts.nameFor(MainActivity.this, r.number);
-                    if (nm != null) r.name = nm;
-                }
+            // 2) قراءة المجلدات الخارجية (وحدة بس في نفس الوقت)، وبعدها المدد الناقصة في الخلفية
+            if (!scanning.compareAndSet(false, true)) return;
+            try {
+                long t = android.os.SystemClock.uptimeMillis();
+                final List<Rec> data = store.merged();
+                names(data);
+                lastData = data;
+                post(data);
+                Diag.log(MainActivity.this, "مكتبة", "القراءة كاملة: " + data.size() + " تسجيل في " + (android.os.SystemClock.uptimeMillis() - t) + " مل");
+                if (ExtDurations.fill(MainActivity.this, data, 180_000) > 0) post(data);
+            } catch (Throwable e) {
+                Diag.log(MainActivity.this, "مكتبة", "القراءة وقفت: " + e.getClass().getSimpleName());
+            } finally {
+                scanning.set(false);
             }
-            runOnUiThread(() -> { allData = data; refreshChips(); apply(); });
         }).start();
+    }
+
+    private static volatile List<Rec> lastData;
+    private static final java.util.concurrent.atomic.AtomicBoolean scanning = new java.util.concurrent.atomic.AtomicBoolean();
+    private static final java.util.Map<String, String> NAMES = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** اسم الجهة للأرقام اللي بلا اسم (مرة وحدة لكل رقم). */
+    private void names(List<Rec> data) {
+        for (Rec r : data) {
+            if (r.number != null && !r.number.isEmpty() && (r.name == null || r.name.isEmpty() || r.name.equals(r.number))) {
+                String nm = NAMES.get(r.number);
+                if (nm == null) {
+                    nm = Contacts.nameFor(MainActivity.this, r.number);
+                    NAMES.put(r.number, nm == null ? "" : nm);
+                }
+                if (nm != null && !nm.isEmpty()) r.name = nm;
+            }
+        }
+    }
+
+    private void post(List<Rec> data) {
+        final List<Rec> d = new java.util.ArrayList<>(data);
+        runOnUiThread(() -> { if (isFinishing()) return; allData = d; refreshChips(); apply(); });
     }
 
     private static boolean oldFixed;

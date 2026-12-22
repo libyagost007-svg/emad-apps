@@ -117,6 +117,10 @@ shot "2-library"
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; UIX=$(adb shell cat /sdcard/ui.xml)
 echo "$UIX" | grep -q "تفعيل التقاط صوت المكالمة" && fail "connector dialog still shown after enabling" || pass "connector dialog gone once enabled"
 echo "$UIX" | grep -q "0911222444" && pass "line recording listed in the library" || fail "recording not listed in the library"
+if ! echo "$UIX" | grep -q "KhaledSharif"; then
+  adb shell input swipe 160 560 160 200 400; sleep 1
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; UIX="$UIX$(adb shell cat /sdcard/ui.xml)"
+fi
 echo "$UIX" | grep -q "KhaledSharif" && pass "recording named by contact name" || fail "contact name not shown for saved number"
 adb logcat -d | grep -E "FATAL EXCEPTION|AndroidRuntime" -A3 | grep -q "$PKG" && fail "app crashed" || pass "no crash"
 

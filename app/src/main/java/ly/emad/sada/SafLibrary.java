@@ -4,7 +4,6 @@ import android.content.Context;
 import android.media.MediaMetadataRetriever;
 import android.net.Uri;
 
-import androidx.documentfile.provider.DocumentFile;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -30,47 +29,51 @@ public class SafLibrary {
         String s = store.safTree();
         if (s == null) return out;
         try {
-            DocumentFile tree = DocumentFile.fromTreeUri(ctx, Uri.parse(s));
-            if (tree != null && tree.isDirectory()) collect(tree, out, 3);
+            Uri tree = Uri.parse(s);
+            collect(tree, android.provider.DocumentsContract.getTreeDocumentId(tree), out, 3);
         } catch (Exception ignore) {}
         return out;
     }
 
-    private void collect(DocumentFile dir, List<Rec> out, int depth) {
-        DocumentFile[] files;
-        try { files = dir.listFiles(); } catch (Exception e) { return; }
-        if (files == null) return;
-        for (DocumentFile f : files) {
-            if (f.isDirectory()) {
-                if (depth > 0) collect(f, out, depth - 1);
-            } else {
-                String name = f.getName();
-                if (name != null && hasAudioExt(name)) out.add(toRec(f, name));
+    /**
+     * استعلام واحد لكل مجلد (اسم، نوع، حجم، تاريخ لكل الملفات مرة وحدة) بدل استعلامات لكل ملف:
+     * 2500 ملف كيوب كانت تاخذ دقايق بـ DocumentFile.
+     */
+    private void collect(Uri tree, String docId, List<Rec> out, int depth) {
+        Uri kids = android.provider.DocumentsContract.buildChildDocumentsUriUsingTree(tree, docId);
+        String[] cols = {android.provider.DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                android.provider.DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                android.provider.DocumentsContract.Document.COLUMN_MIME_TYPE,
+                android.provider.DocumentsContract.Document.COLUMN_SIZE,
+                android.provider.DocumentsContract.Document.COLUMN_LAST_MODIFIED};
+        List<String> dirs = new ArrayList<>();
+        try (android.database.Cursor c = ctx.getContentResolver().query(kids, cols, null, null, null)) {
+            if (c == null) return;
+            while (c.moveToNext()) {
+                String id = c.getString(0), name = c.getString(1), mime = c.getString(2);
+                if (android.provider.DocumentsContract.Document.MIME_TYPE_DIR.equals(mime)) { if (depth > 0) dirs.add(id); continue; }
+                if (name == null || !hasAudioExt(name)) continue;
+                Rec r = new Rec();
+                r.file = android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, id).toString();
+                r.external = true;
+                r.source = "كيوب";
+                r.sizeBytes = c.isNull(3) ? 0 : c.getLong(3);
+                r.time = c.isNull(4) ? 0 : c.getLong(4);
+                String[] nn = SamsungLibrary.nameAndNumber(name);
+                r.name = nn[0];
+                if (nn[1] != null) r.number = nn[1];
+                String low = name.toLowerCase();
+                r.incoming = name.contains("وارد") || low.contains("incoming") || low.contains("_in_");
+                out.add(r);
             }
-        }
+        } catch (Exception e) { return; }
+        for (String d : dirs) collect(tree, d, out, depth - 1);
     }
 
     private boolean hasAudioExt(String name) {
         String n = name.toLowerCase();
         for (String e : EXTS) if (n.endsWith(e)) return true;
         return false;
-    }
-
-    private Rec toRec(DocumentFile f, String name) {
-        Rec r = new Rec();
-        r.file = f.getUri().toString();
-        r.external = true;
-        r.source = "كيوب";
-        r.time = f.lastModified();
-        r.sizeBytes = f.length();
-        String[] nn = SamsungLibrary.nameAndNumber(name);
-        r.name = nn[0];
-        if (nn[1] != null) r.number = nn[1];
-        String low = name.toLowerCase();
-        r.incoming = name.contains("وارد") || low.contains("incoming") || low.contains("_in_");
-        r.durationMs = duration(f.getUri());
-        store.applyExtMeta(r);
-        return r;
     }
 
     private String parseName(String fileName) {

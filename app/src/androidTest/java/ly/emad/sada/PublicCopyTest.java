@@ -73,6 +73,7 @@ public class PublicCopyTest {
 
         // البحث بالرقم بكل الأشكال، وبالنوع
         List<Rec> recs = new ArrayList<>(st.all());
+        for (Rec x : recs) if (r.file.equals(x.file)) x.video = true;
         for (String q : new String[]{"0912345678", "912345678", "+218912345678", "00218912345678", "2345678", "واتساب", "فيديو", "محمد"})
             assertEquals("بحث «" + q + "»", 1, Transcripts.search(Seed.app(), recs, q).size());
         assertEquals(0, Transcripts.search(Seed.app(), recs, "0923456789").size());

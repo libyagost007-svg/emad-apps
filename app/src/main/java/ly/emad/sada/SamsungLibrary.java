@@ -25,6 +25,7 @@ public class SamsungLibrary {
         FOLDERS.put("Call", "سامسونج");
         FOLDERS.put("Recordings/Voice Recorder/Call", "سامسونج");
         // تطبيق كيوب (مواقع التخزين المعتادة)
+        FOLDERS.put("Documents/CubeCallRecorder/All", "كيوب");
         FOLDERS.put("CubeCallRecorder/All", "كيوب");
         FOLDERS.put("CubeCallRecorder", "كيوب");
         FOLDERS.put("CubeACR", "كيوب");
@@ -85,8 +86,6 @@ public class SamsungLibrary {
         if (nn[1] != null) r.number = nn[1];
         String low = f.getName().toLowerCase();
         r.incoming = f.getName().contains("وارد") || low.contains("incoming") || low.contains("_in_") || low.contains("-in-");
-        r.durationMs = duration(f);
-        store.applyExtMeta(r);
         return r;
     }
 

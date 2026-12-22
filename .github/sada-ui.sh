@@ -27,4 +27,34 @@ cat inst.log | grep -E "INSTRUMENTATION_STATUS: (class|test)=|INSTRUMENTATION_ST
 adb logcat -d -v brief | grep -E "SadaTest|SadaAsr|SadaDiag|AndroidRuntime" | tail -200 > ui-logcat.txt
 cat ui-logcat.txt | grep -E "SadaTest|SadaAsr|AndroidRuntime" | tail -40
 mkdir -p shots && adb pull /sdcard/Android/data/$P/files/shots/. shots/ >/dev/null 2>&1; ls shots
-if grep -q "^OK (" inst.log; then echo "UI TESTS PASSED"; else echo "==== FULL ===="; tail -120 inst.log; exit 1; fi
+BULK=0
+echo "## مجلد كيوب فيه 2500 تسجيل: القائمة لازم تبان وما تتعطلش"
+CUBEDOC=/sdcard/Documents/CubeCallRecorder/All
+adb shell mkdir -p "$CUBEDOC"
+adb push ext1.wav /sdcard/Download/bulk.wav >/dev/null
+adb shell 'i=0; while [ $i -lt 2500 ]; do n=$((10000000+i)); cp /sdcard/Download/bulk.wav "'$CUBEDOC'/زبون $i (09$n) 2026-11-20 10-00-00.wav"; i=$((i+1)); done'
+adb shell "ls '$CUBEDOC' | wc -l"
+adb shell am force-stop $P
+adb logcat -c
+T0=$(date +%s)
+adb shell am start -W -n $P/.MainActivity >/dev/null
+DONE=""
+for k in $(seq 1 90); do
+  L=$(adb logcat -d -s SadaDiag | grep "القراءة كاملة" | tail -1)
+  [ -n "$L" ] && { DONE="$L"; break; }
+  sleep 1
+done
+T1=$(date +%s)
+echo "$DONE"
+if [ -n "$DONE" ] && [ $((T1-T0)) -le 30 ]; then echo "PASS: 2500 Cube files read in $((T1-T0)) s"; else echo "FAIL: 2500 Cube files not read within 30 s ($((T1-T0)) s)"; BULK=1; fi
+sleep 2
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; UIX=$(adb shell cat /sdcard/ui.xml)
+echo "$UIX" | grep -oE "كيوب [0-9]+" | head -2
+N=$(echo "$UIX" | grep -oE "كيوب [0-9]+" | head -1 | grep -oE "[0-9]+")
+if [ -n "$N" ] && [ "$N" -ge 2500 ]; then echo "PASS: Cube tab shows $N"; else echo "FAIL: Cube tab count '$N'"; BULK=1; fi
+echo "$UIX" | grep -q "زبون" && echo "PASS: Cube rows listed" || { echo "FAIL: list empty with 2500 Cube files"; BULK=1; }
+adb shell screencap -p /sdcard/bulk.png; adb pull /sdcard/bulk.png shot-bulk-cube.png >/dev/null 2>&1
+adb logcat -d | grep -E "FATAL EXCEPTION" -A3 | grep -q "$P" && { echo "FAIL: crash with 2500 files"; BULK=1; }
+adb shell rm -rf "$CUBEDOC"
+
+if grep -q "^OK (" inst.log && [ $BULK = 0 ]; then echo "UI TESTS PASSED"; else echo "==== FULL ===="; tail -120 inst.log; exit 1; fi
