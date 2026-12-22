@@ -119,18 +119,27 @@ object Engine {
                 val s = if (p.plain) { val o = if (rot % 2 == 0) intArrayOf(src.width, src.height) else intArrayOf(src.height, src.width); val k = minOf(1f, mode.long.toFloat() / max(o[0], o[1])); intArrayOf(maxOf(16, (o[0] * k).roundToInt()), maxOf(16, (o[1] * k).roundToInt())) }
                     else Native.outSize(px, src.width, src.height, mode.long, mode == Mode.BW)
                 val dst = Bitmap.createBitmap(s[0], s[1], Bitmap.Config.ARGB_8888)
-                check(Native.render(src, px, dst, mode.native, !p.card && !p.plain, mask(p.strokes, rot, s[0], s[1]))); src.recycle()
+                check(Native.render(src, px, dst, mode.native, !p.card && !p.plain, mask(p.strokes, rot, s[0], s[1])))
                 val bw = mode == Mode.BW
+                p.mrcMask.delete(); p.mrcBg.delete()
+                // ورقة كتابة ملونة ولا رمادي: نسخة بدقة عالية للـPDF «طبقتين» (أخف وأوضح)
+                val hi = if (!bw && !p.card && !p.plain && (mode == Mode.COLOR || mode == Mode.GRAY)) runCatching {
+                    val o = Native.outSize(px, src.width, src.height, MRC_LONG, false)
+                    if (max(o[0], o[1]) <= max(s[0], s[1])) null else Bitmap.createBitmap(o[0], o[1], Bitmap.Config.ARGB_8888).also { check(Native.render(src, px, it, mode.native, true, mask(p.strokes, rot, o[0], o[1]))) }
+                }.getOrNull() else null
+                src.recycle()
                 if (bw) { val tmp = File(d.dir, p.id + ".tmp"); check(Native.g4(dst, tmp.path)); check(tmp.renameTo(p.out(true))) } else write(p.out(false), dst, 64)
                 val k = 1500f / max(s[0], s[1])
                 val v = if (k < 1f) halfThen(dst, (s[0] * k).roundToInt(), (s[1] * k).roundToInt()) else dst
                 write(p.view, v, 84); if (v !== dst) v.recycle(); dst.recycle()
                 p.out(!bw).delete()
-                intArrayOf(s[0], s[1], if (bw) 1 else 0)
+                val mm = hi?.let { b -> runCatching { mrc(b, p) }.onFailure { android.util.Log.e("nasikh", "mrc", it) }.getOrNull().also { b.recycle() } }
+                if (mm == null) { p.mrcMask.delete(); p.mrcBg.delete() }
+                intArrayOf(s[0], s[1], if (bw) 1 else 0, mm?.get(0) ?: 0, mm?.get(1) ?: 0)
             }
             if (size != null && p.token == t) {
                 if (p.quad == null) p.quad = q
-                p.w = size[0]; p.h = size[1]; p.bw = size[2] == 1; p.ver++; Store.save(d)
+                p.w = size[0]; p.h = size[1]; p.bw = size[2] == 1; p.mw = size[3]; p.mh = size[4]; p.ver++; Store.save(d)
             }
         } catch (e: CancellationException) { throw e
         } catch (e: Dark) { if (p.token == t) { p.failed = true; p.dark = true; Nav.say("الصورة مظلمة. شغّل الكشاف وعاود التقاطها", true) }
@@ -190,7 +199,62 @@ object Engine {
 
     // ---------- قراءة النص: عدل الاتجاه واقتراح الاسم ----------
     /** قراءة نص صورة جاهزة (صفحة PDF أو صورة) للأداة «نسخ النص». */
-    suspend fun recognize(b: Bitmap): String = withContext(read) { ocr(b).filter { it.conf > 30 }.joinToString("\n") { it.text } }
+    suspend fun recognize(b: Bitmap): String = withContext(read) { readPage(b) }
+
+    /** خطوط الجداول والإطارات تخلي محرك القراية يحسب الجدول رسمة ويتخطى كل اللي فيه (شهادة ميلاد مثلا:
+     *  41% بس من الكلمات انقرت، وبعد شيل الخطوط 95%). نشيلوا أي خط طويل أفقي ولا عمودي، ونخلّوا الكتابة. */
+    private fun noLines(b: Bitmap): Bitmap? {
+        val w = b.width; val h = b.height; val px = IntArray(w * h); b.getPixels(px, 0, w, 0, 0, w, h)
+        val dark = BooleanArray(w * h) { val c = px[it]; ((c shr 16 and 255) * 77 + (c shr 8 and 255) * 150 + (c and 255) * 29) shr 8 < 140 }
+        val kill = BooleanArray(w * h)
+        // نسامحوا ميلان بكسل: الأفقي نقروه على الغامق ومع اللي فوقه وتحته، والعمودي مع اللي يمينه وشماله
+        val dh = BooleanArray(w * h) { val y = it / w; dark[it] || (y > 0 && dark[it - w]) || (y < h - 1 && dark[it + w]) }
+        val dv = BooleanArray(w * h) { val x = it % w; dark[it] || (x > 0 && dark[it - 1]) || (x < w - 1 && dark[it + 1]) }
+        // أفقي: سطر طوله سدس عرض الصفحة على الأقل
+        val L = w / 6
+        for (y in 0 until h) { var x = 0; val o = y * w
+            while (x < w) { if (!dh[o + x]) { x++; continue }; val s0 = x; while (x < w && dh[o + x]) x++
+                if (x - s0 >= L) for (yy in maxOf(0, y - 1)..minOf(h - 1, y + 1)) java.util.Arrays.fill(kill, yy * w + s0, yy * w + x, true) } }
+        // عمودي: طوله جزء من 12 من طول الصفحة (أطول من أي حرف)
+        val L2 = h / 12
+        for (x in 0 until w) { var y = 0
+            while (y < h) { if (!dv[y * w + x]) { y++; continue }; val s0 = y; while (y < h && dv[y * w + x]) y++
+                if (y - s0 >= L2) for (yy in s0 until y) for (xx in maxOf(0, x - 1)..minOf(w - 1, x + 1)) kill[yy * w + xx] = true } }
+        var n = 0; for (i in px.indices) if (kill[i] && dark[i]) { px[i] = -1; n++ }
+        if (n < w * h / 2000) return null // ما فيش جدول ولا إطار: القراية العادية تكفي
+        return Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888)
+    }
+
+    /** «نسخ النص»: نقروا الصفحة ثلاث مرات (بلا خطوط الجدول، كما هي، وكتلة وحدة) وناخذوا كل سطر مرة وحدة،
+     *  وبعدها نرتبوها صفوف: اللي على نفس الارتفاع (خانة الجدول وقيمتها) في سطر واحد من اليمين للشمال. */
+    private fun readPage(b: Bitmap, base: List<Line>? = null): String {
+        val g = noLines(b); val plain = base ?: ocr(b)
+        val passes = if (g == null) listOf(plain) else listOf(ocr(g), plain, ocr(g, TessBaseAPI.PageSegMode.PSM_SINGLE_BLOCK)).also { g.recycle() }
+        fun key(t: String) = Namer.norm(t).filter { it.isLetterOrDigit() }
+        fun arabic(t: String) = t.count { it in '\u0600'..'\u06FF' }
+        fun latin(t: String) = t.count { it in 'a'..'z' || it in 'A'..'Z' }
+        val kept = ArrayList<Line>()
+        for (ls in passes) for (l in ls) {
+            val k = key(l.text); if (l.conf <= 30 || k.length < 2) continue
+            val dup = kept.any { o ->
+                if (l.height > 0 && o.height > 0 && l.width > 0 && o.width > 0) {
+                    val ix = minOf(l.left + l.width, o.left + o.width) - maxOf(l.left, o.left); val iy = minOf(l.top + l.height, o.top + o.height) - maxOf(l.top, o.top)
+                    ix > 0 && iy > 0 && ix.toLong() * iy >= minOf(l.width.toLong() * l.height, o.width.toLong() * o.height) * 6 / 10
+                } else { val ko = key(o.text); ko == k || (ko.length >= 4 && k.contains(ko)) || (k.length >= 4 && ko.contains(k)) } }
+            if (!dup) kept.add(l)
+        }
+        // صفحة عربية: سطر إنجليزي بثقة ضعيفة غالبا شعار ولا زخرفة انقرت غلط
+        val ar = kept.sumOf { arabic(it.text) }; val la = kept.sumOf { latin(it.text) }
+        val clean = if (ar > la * 2) kept.filter { arabic(it.text) > 0 || latin(it.text) == 0 || it.conf >= 75 } else kept
+        // صفوف
+        val rows = ArrayList<MutableList<Line>>()
+        for (l in clean.sortedBy { it.top + it.height / 2 }) {
+            val r = rows.lastOrNull()?.takeIf { row -> l.height > 0 && row.all { o -> o.height > 0 && minOf(l.top + l.height, o.top + o.height) - maxOf(l.top, o.top) >= minOf(l.height, o.height) / 2 } }
+            if (r != null) r.add(l) else rows.add(mutableListOf(l))
+        }
+        return rows.joinToString("\n") { row -> val rtl = row.sumOf { arabic(it.text) } >= row.sumOf { latin(it.text) }
+            (if (rtl) row.sortedByDescending { it.left + it.width } else row.sortedBy { it.left }).joinToString("   ") { it.text } }
+    }
 
     /** صورة من الهاتف: نعدلها لو فيها ورقة مصوّرة، وإلا نقراها كما هي. */
     suspend fun recognizePhoto(f: File): String {
@@ -343,13 +407,15 @@ object Engine {
                 fun chars(l: List<Line>) = l.sumOf { it.text.length }
                 fun mean(l: List<Line>) = l.sumOf { (it.text.length * it.conf).toDouble() } / maxOf(1, chars(l))
                 fun score(l: List<Line>) = l.sumOf { if (it.conf > 55) (it.text.length * it.conf).toDouble() else 0.0 }
-                var best = ocr(b)
+                var best = ocr(b); var seenB = b
                 if (rotate && (chars(best) < 50 || mean(best) < 76)) {
-                    val other = ocr(turn(b, 180))
-                    if (score(other) > score(best) * 1.3 && score(other) > 900) { best = other; r = (r + 2) % 4 } else if (score(best) < 900) r = 0 // لا نص كافيا للحكم
+                    val tb = turn(b, 180); val other = ocr(tb)
+                    if (score(other) > score(best) * 1.3 && score(other) > 900) { best = other; seenB = tb; r = (r + 2) % 4 } else if (score(best) < 900) r = 0 // لا نص كافيا للحكم
                 }
                 val good = best.filter { it.conf > 30 }
-                Triple(r, Namer.suggestions(good.map { it.text }, good.map { it.height }, SimpleDateFormat("dd-MM-yyyy", Locale.US).format(Date(d.created))), good.joinToString("\n") { it.text })
+                // نص الصفحة (للنسخ والبحث): لو فيها جدول نقروها بلا خطوطه زي «نسخ النص»
+                val all = runCatching { readPage(seenB, best) }.getOrElse { good.joinToString("\n") { it.text } }
+                Triple(r, Namer.suggestions(good.map { it.text }, good.map { it.height }, SimpleDateFormat("dd-MM-yyyy", Locale.US).format(Date(d.created))), all)
             }
             if (p.token != t || p !in d.pages) return
             p.upright = true; p.text = text
@@ -375,6 +441,41 @@ object Engine {
         when (ExifInterface(f).getAttributeInt(ExifInterface.TAG_ORIENTATION, 1)) { 3 -> m.postRotate(180f); 6 -> m.postRotate(90f); 8 -> m.postRotate(270f) }
         if (m.isIdentity) return b
         val r = Bitmap.createBitmap(b, 0, 0, b.width, b.height, m, true); if (r !== b) b.recycle(); return r
+    }
+
+    /** أطول ضلع لقناع الكتابة في «الطبقتين»: نفس دقة وضع الأبيض والأسود (حوالي 280 نقطة في البوصة لورقة A4). */
+    const val MRC_LONG = 3300
+
+    /** PDF «طبقتين»: الكتابة السودة قناع أبيض وأسود بدقة عالية (G4)، والباقي (أختام، توقيع، ألوان، ظل)
+     *  صورة JPG بدقة قريبة من الصفحة العادية. يرجع أبعاد القناع، ولا null لو الصفحة مش ورقة كتابة
+     *  (صورة، خلفية ملونة) ولا لو الطبقتين ما طلعوش أخف من الصورة العادية. */
+    private fun mrc(hi: Bitmap, p: PageItem): IntArray? {
+        val w = hi.width; val h = hi.height; val n = w * h
+        val px = IntArray(n); hi.getPixels(px, 0, w, 0, 0, w, h)
+        val m = ByteArray(n); var white = 0L; var ink = 0L
+        for (i in 0 until n) { val c = px[i]; val r = c shr 16 and 255; val g = c shr 8 and 255; val b = c and 255
+            val y = (r * 77 + g * 150 + b * 29) shr 8
+            if (y >= 225) white++ else if (y < 165 && maxOf(r, g, b) - minOf(r, g, b) < 50) { m[i] = 1; ink++ } }
+        if (white < n * 55L / 100 || ink < n / 2000) return null
+        // قطعة فيها صورة ولا تظليل (بلا ورق أبيض بين الكتابة): ما نحولوهاش أبيض وأسود، تقعد في الصورة
+        val T = 32
+        for (ty in 0 until h step T) for (tx in 0 until w step T) {
+            val y1 = minOf(h, ty + T); val x1 = minOf(w, tx + T); var wt = 0; var dk = 0; val cnt = (y1 - ty) * (x1 - tx)
+            for (y in ty until y1) { var i = y * w + tx; for (x in tx until x1) { val c = px[i]; if (((c shr 16 and 255) * 77 + (c shr 8 and 255) * 150 + (c and 255) * 29) shr 8 >= 225) wt++; if (m[i].toInt() == 1) dk++; i++ } }
+            if (dk == 0 || wt * 100 >= cnt * 12 || dk * 100 >= cnt * 85) continue
+            for (y in ty until y1) java.util.Arrays.fill(m, y * w + tx, y * w + x1, 0.toByte())
+        }
+        // الخلفية: نمسحوا الكتابة وحوافها (بكسلين) من الصورة، باش الـJPG يبقى خفيف
+        val t = ByteArray(n)
+        for (y in 0 until h) { val o = y * w; for (x in 0 until w) if (m[o + x].toInt() == 1) { for (k in maxOf(0, x - 2)..minOf(w - 1, x + 2)) t[o + k] = 1 } }
+        for (y in 0 until h) { val o = y * w; for (x in 0 until w) if (t[o + x].toInt() == 1) { for (k in maxOf(0, y - 2)..minOf(h - 1, y + 2)) { val j = k * w + x; val c = px[j]
+            if (maxOf(c shr 16 and 255, c shr 8 and 255, c and 255) - minOf(c shr 16 and 255, c shr 8 and 255, c and 255) < 50) px[j] = -1 } } }
+        val mt = File(p.doc.dir, p.id + ".m.tmp"); check(Native.g4m(m, w, h, mt.path)); check(mt.renameTo(p.mrcMask))
+        hi.setPixels(px, 0, w, 0, 0, w, h)
+        val bg = Bitmap.createScaledBitmap(hi, maxOf(16, w * 2 / 3), maxOf(16, h * 2 / 3), true); write(p.mrcBg, bg, 64); if (bg !== hi) bg.recycle()
+        val plainSize = p.out(false).length()
+        if (plainSize > 0 && p.mrcMask.length() + p.mrcBg.length() >= plainSize) { p.mrcMask.delete(); p.mrcBg.delete(); return null }
+        return intArrayOf(w, h)
     }
 
     private fun write(f: File, b: Bitmap, q: Int) {
@@ -405,7 +506,9 @@ object Engine {
         val names = ds.map { it.shownTitle }
         return withContext(work) {
             val f = File(shareDir(), Namer.clean(title).ifEmpty { "مستند" } + ".pdf")
-            val paths = Array(ps.size) { ps[it].out().path }; val wh = IntArray(ps.size * 2) { val p = ps[it / 2]; if (it % 2 == 0) p.w else p.h }
+            // صفحة «طبقتين» لو موجودة (أخف وأوضح)، وإلا الصورة العادية
+            val paths = Array(ps.size) { val p = ps[it]; if (p.hasMrc) p.mrc.path else p.out().path }
+            val wh = IntArray(ps.size * 2) { val p = ps[it / 2]; if (p.hasMrc) (if (it % 2 == 0) p.mw else p.mh) else if (it % 2 == 0) p.w else p.h }
             val ok = if (marks.isEmpty()) Native.pdf(paths, wh, f.path, title) else Native.pdfMarked(paths, wh, f.path, title, marks.toIntArray(), names.toTypedArray())
             check(ok) { if (lowSpace()) FULL else "ما قدرناش نكتبوا الملف، عاود المحاولة" }
             f

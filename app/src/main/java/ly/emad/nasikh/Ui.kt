@@ -8,6 +8,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
@@ -74,6 +75,13 @@ val Tajawal = FontFamily(Font(R.font.tajawal_regular, FontWeight.Normal), Font(R
 fun size(b: Long): String = if (b < 1024 * 1000) "${(b + 512) / 1024} ك.ب" else String.format(Locale.US, "%.1f م.ب", b / 1048576f)
 fun pagesWord(n: Int) = when { n == 1 -> "صفحة واحدة"; n == 2 -> "صفحتان"; n in 3..10 -> "$n صفحات"; else -> "$n صفحة" }
 
+/** ضغطة عادية، وضغطة مطوّلة (تفتح وضع الاختيار في المكتبة). */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+fun Modifier.press(onLong: () -> Unit, onClick: () -> Unit): Modifier = composed {
+    val src = remember { MutableInteractionSource() }; val down by src.collectIsPressedAsState(); val h = LocalHapticFeedback.current
+    val s by animateFloatAsState(if (down) .93f else 1f, spring(.42f, 700f), label = "press")
+    graphicsLayer { scaleX = s; scaleY = s }.combinedClickable(src, null, role = Role.Button, onLongClick = { h.performHapticFeedback(HapticFeedbackType.LongPress); onLong() }) { if (Nav.calm()) { h.performHapticFeedback(HapticFeedbackType.TextHandleMove); onClick() } }
+}
 fun Modifier.press(enabled: Boolean = true, onClick: () -> Unit): Modifier = composed {
     val src = remember { MutableInteractionSource() }; val down by src.collectIsPressedAsState(); val h = LocalHapticFeedback.current
     val s by animateFloatAsState(if (down) .93f else 1f, spring(.42f, 700f), label = "press")

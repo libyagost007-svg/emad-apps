@@ -213,20 +213,6 @@ class ScenarioTest {
         main { Store.delete(d) }
     }
 
-    @Test fun s14_fillWithoutInternet() = scenario("s14", "تعبئة نموذج: من غير إنترنت، وبمفتاح غلط") {
-        launch()
-        try {
-            sh("cmd connectivity airplane-mode enable"); Thread.sleep(4000)
-            val e = runCatching { run("ping") { FillAi.ping("AIzaSyDUMMYDUMMYDUMMYDUMMYDUMMYDUMMYDUM") } }.exceptionOrNull()
-            note("offline -> ${e?.message}"); assertNotNull(e); assertTrue("رسالة الإنترنت مفهومة", e!!.message!!.contains("إنترنت") || e.message!!.contains("Google"))
-        } finally { sh("cmd connectivity airplane-mode disable"); Thread.sleep(6000) }
-        val e2 = runCatching { run("ping") { FillAi.ping("AIzaSyDUMMYDUMMYDUMMYDUMMYDUMMYDUMMYDUM") } }.exceptionOrNull()
-        note("bad key -> ${e2?.message}"); assertNotNull(e2); assertTrue("رسالة بالعربي", e2!!.message!!.any { it in 'ء'..'ي' })
-        val e3 = runCatching { run("ping") { FillAi.ping("") } }.exceptionOrNull(); assertTrue(e3!!.message!!.contains("المفتاح"))
-        // بلا مفتاح: الزر يوديه للإعدادات
-        val old = FillPrefs.key; try { main { FillPrefs.key = "" }; main { Nav.go(Scr.Fill) }; Thread.sleep(1500); shot("fill_nokey"); assertNotNull(find("مفتاح Gemini", 4000)) } finally { main { FillPrefs.key = old; Nav.home() } }
-    }
-
     @Test fun s15_badFilesInTools() = scenario("s15", "أدوات الملفات: PDF خربان، صورة بلا كتابة") {
         launch()
         val bad = inShare("bad.pdf", "%PDF-1.4 garbage".toByteArray() + ByteArray(3000) { it.toByte() })
@@ -304,15 +290,6 @@ class ScenarioTest {
         // ضغطة جديدة عادية بعد ما المكتبة فتحت تخدم
         main { Nav.home() }
     }
-
-    @Test fun s22_fillFormFromCameraPhoto() = scenario("s22", "تعبئة نموذج: النموذج صورة من كاميرا التلفون العادية مش ممسوح") {
-        launch(); val u = uri(inShare("p2.jpg")); val pg = run("فتح الصورة") { FillLoad.fromUri(c, u) }; val b = pg.pics[0]
-        val r = b.height.toFloat() / b.width; note("form ${b.width}x${b.height} ratio=$r"); assertTrue("الصورة اتسوّت كأنها ممسوحة (ورقة A4 مش صورة 4:3)", kotlin.math.abs(r - 1.414f) < .08f)
-        var dark = 0; var n = 0; for (y in 0 until b.height step 20) for (x in listOf(2, b.width - 3)) { n++; if ((b.getPixel(x, y) shr 8 and 255) < 90) dark++ }; assertTrue("ما فيش طاولة على الأطراف", dark < n / 5)
-    }
-
-    // ---------- 2.2 ----------
-    private fun downloads(): Int { val q = c.contentResolver.query(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, arrayOf(android.provider.MediaStore.Downloads._ID), "${android.provider.MediaStore.Downloads.RELATIVE_PATH} LIKE ?", arrayOf("%ناسخ%"), null); return q?.use { it.count } ?: 0 }
 
     @Test fun s23_titleSuggestions() = scenario("s23", "التطبيق ما يسمّيش من راسه: يقترح عناوين من الورقة وهو يختار أو يكتب") {
         launch(); val d = docOf("p5.jpg"); until(120000, "قراية الورقة") { !d.naming && d.suggestions.isNotEmpty() }
@@ -527,6 +504,68 @@ class ScenarioTest {
         tapR("حفظ في الأسماء"); until(15000, "تطبيق الأسماء") { dev.currentPackageName != c.packageName }
         assertTrue("اسم المحل في الأسماء", Kart.lastIntent!!.getStringExtra(android.provider.ContactsContract.Intents.Insert.NAME)!!.contains("صيدلية"))
         repeat(4) { if (dev.currentPackageName != c.packageName) { dev.findObject(By.text(Pattern.compile("(?i)discard|تجاهل|إلغاء|cancel")))?.click() ?: dev.pressBack(); Thread.sleep(1200) } }
+    }
+
+    @Test fun s40_longPressDelete() = scenario("s40", "يضغط مطوّل على مستند في المكتبة، يختار ثاني، يحذفهم الاثنين مرة وحدة بعد التأكيد، والثالث يقعد") {
+        launch(); val a = docOf("p5.jpg"); val b = docOf("p2.jpg"); val k = docOf("p5.jpg")
+        main { a.title = "قديم أول"; a.autoTitle = false; b.title = "قديم ثاني"; b.autoTitle = false; k.title = "يقعد"; k.autoTitle = false; Store.keep(a); Store.keep(b); Store.keep(k); Nav.go(Scr.Library) }; Thread.sleep(1500)
+        assertNotNull("تلميح الضغط المطوّل", find("اضغط مطوّل"))
+        fun cardAt(t: String): android.graphics.Rect { val r = dev.wait(Until.findObject(By.text(t)), 6000)!!.visibleBounds; return android.graphics.Rect(r.centerX(), r.top - 160, 0, 0) }
+        val ra = cardAt("قديم أول"); dev.swipe(ra.left, ra.top, ra.left, ra.top, 220); Thread.sleep(900); shot("long")
+        assertTrue("الضغط المطوّل يفتح الاختيار", Pick.on); assertEquals(listOf(a.id), Pick.ids.toList())
+        val rb = cardAt("قديم ثاني"); dev.click(rb.left, rb.top); Thread.sleep(700)
+        assertEquals(listOf(a.id, b.id), Pick.ids.toList())
+        // يغيّر رايه في واحد ويرجعه
+        dev.click(rb.left, rb.top); Thread.sleep(600); assertEquals(listOf(a.id), Pick.ids.toList()); dev.click(rb.left, rb.top); Thread.sleep(600)
+        tapDesc("احذف المختارة"); Thread.sleep(800); shot("ask"); assertNotNull(find("نحذف مستندان"))
+        // رجوع من التأكيد: ما ينحذف شي والاختيار يقعد
+        dev.pressBack(); Thread.sleep(700); assertTrue(Pick.on); assertEquals(3, Store.docs.count { it.id in setOf(a.id, b.id, k.id) })
+        tapDesc("احذف المختارة"); Thread.sleep(800); tapText("احذف مستندان"); Thread.sleep(1500); shot("done")
+        assertFalse("الاختيار يتسكّر", Pick.on); val left = Store.docs.map { it.id }
+        assertFalse(a.id in left); assertFalse(b.id in left); assertTrue("اللي ما اخترناهوش يقعد", k.id in left); assertFalse("الملفات انمسحت", a.dir.exists() || b.dir.exists())
+        // «اختار الكل» ورجوع يلغي
+        val rk = cardAt("يقعد"); dev.swipe(rk.left, rk.top, rk.left, rk.top, 220); Thread.sleep(800); assertTrue(Pick.on)
+        dev.pressBack(); Thread.sleep(600); assertFalse(Pick.on); assertTrue(k.id in Store.docs.map { it.id })
+    }
+
+    @Test fun s41_pdfSmallSharp() = scenario("s41", "يحفظ مستند ملوّن PDF: الملف أخف بواضح من الصورة العادية، والصفحة نفسها والكتابة أوضح، والختم الأزرق بلونه") {
+        launch(); val d = docOf("p5.jpg", "p2.jpg"); val g = docOf("p5.jpg", mode = Mode.GRAY)
+        for (x in listOf(d, g)) x.pages.forEach { pg -> note("page ${pg.w}x${pg.h} jpg=${pg.out(false).length() / 1024}KB mrc=${pg.hasMrc} ${pg.mw}x${pg.mh} mask=${pg.mrcMask.length() / 1024}KB bg=${pg.mrcBg.length() / 1024}KB") }
+        assertTrue("ورقة الكتابة طلعت طبقتين", d.pages[0].hasMrc && g.pages[0].hasMrc)
+        val jpgs = d.pages.sumOf { it.out(false).length() }; val pdf = run("PDF") { Engine.pdfOf(listOf(d)) }; val gp = run("PDF") { Engine.pdfOf(listOf(g)) }
+        note("pdf=${pdf.length() / 1024}KB vs pages jpg=${jpgs / 1024}KB gray pdf=${gp.length() / 1024}KB vs ${g.pages[0].out(false).length() / 1024}KB")
+        assertTrue("أخف بربع على الأقل", pdf.length() < jpgs * 3 / 4); assertTrue(gp.length() < g.pages[0].out(false).length() * 3 / 4)
+        // نرسموا الصفحة من الـPDF (زي أي قارئ PDF) ونقارنوها بالصورة العادية
+        val pg = d.pages[0]; val W = pg.w; val H = pg.h
+        val r = android.os.ParcelFileDescriptor.open(pdf, android.os.ParcelFileDescriptor.MODE_READ_ONLY).use { fd -> android.graphics.pdf.PdfRenderer(fd).use { rr -> assertEquals(2, rr.pageCount); rr.openPage(0).use { o -> Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888).also { it.eraseColor(android.graphics.Color.WHITE); o.render(it, null, null, android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY) } } } }
+        val j = BitmapFactory.decodeFile(pg.out(false).path); assertEquals(W, j.width)
+        fun lum(c: Int) = ((c shr 16 and 255) * 77 + (c shr 8 and 255) * 150 + (c and 255) * 29) shr 8
+        var diff = 0L; var inkJ = 0; var inkBoth = 0; var n = 0
+        for (y in 0 until H step 3) for (x in 0 until W step 3) { val a = lum(r.getPixel(x, y)); val b = lum(j.getPixel(x, y)); diff += kotlin.math.abs(a - b); n++; if (b < 110) { inkJ++; if (a < 150) inkBoth++ } }
+        val mean = diff.toDouble() / n; note("mean diff=$mean ink=$inkJ kept=${inkBoth * 100 / maxOf(1, inkJ)}%"); r.compress(Bitmap.CompressFormat.JPEG, 90, File(out, "s41_pdfpage.jpg").outputStream())
+        assertTrue("نفس الصفحة", mean < 10); assertTrue("الكتابة كلها موجودة", inkBoth * 100 >= inkJ * 95)
+        // صفحة أبيض وأسود وصفحة طبقتين ومستندين في ملف واحد بفهرس: كلهم يتفتحوا
+        val b = docOf("p2.jpg", mode = Mode.BW); val all = run("PDF") { Engine.pdfOf(listOf(d, b, g)) }
+        android.os.ParcelFileDescriptor.open(all, android.os.ParcelFileDescriptor.MODE_READ_ONLY).use { fd -> android.graphics.pdf.PdfRenderer(fd).use { rr -> assertEquals(4, rr.pageCount); for (i in 0 until 4) rr.openPage(i).use { o -> assertTrue(o.width > 100) } } }
+        // صورة شخصية (مش ورقة كتابة): تقعد صورة عادية
+        val ph = docOf("p3.jpg"); note("photo-like mrc=${ph.pages[0].hasMrc}")
+    }
+
+    @Test fun s42_copyTextTable() = scenario("s42", "«نسخ النص» من صورة شهادة ميلاد فيها جدول (واتساب، ومسحوبة): الخانات وقيمها تنقرا، بلا كلام إنجليزي غلط") {
+        val gt = "مكتب السجل المدني بنغازي المركز رقم القيد 4417302 الرقم الوطني 119980000417 اسم المولود خالد محمد علي اسم الأب محمد علي حسن اسم الأم فاطمة علي محمد تاريخ الميلاد 14/06/2005 مكان الميلاد بنغازي الجنس ذكر رقم ورقة العائلة 52614 السنة 2005 دولة ليبيا مصلحة الأحوال المدنية شهادة ميلاد نموذج مكرر مستخرج رسمي لإثبات واقعة الميلاد حرر بتاريخ".split(" ")
+        fun n(t: String) = Namer.norm(t).replace('ة', 'ه')
+        for (f in listOf("f1.jpg", "f2.jpg")) {
+            val file = photo(f)
+            val t0 = System.currentTimeMillis(); val t = run("القراية") { Engine.recognizePhoto(file) }; val ms = System.currentTimeMillis() - t0
+            val words = t.split(Regex("\\s+")).map { n(it) }.toSet()
+            val hit = gt.count { g -> val k = n(g); words.any { it.contains(k) } }
+            note("$f ms=$ms recall=${hit * 100 / gt.size}% missing=${gt.filter { g -> val k = n(g); words.none { it.contains(k) } }}\n$t")
+            assertTrue("$f: أغلب الكلام انقرا", hit * 100 >= gt.size * 85)
+            for (v in listOf("4417302", "119980000417", "52614", "14/06/2005")) assertTrue("$f: $v", t.contains(v))
+            assertTrue("$f: الخانة وقيمتها في سطر واحد", t.lines().any { it.contains("4417302") && n(it).contains(n("القيد")) })
+            val junk = t.lines().filter { l -> l.any { it in 'a'..'z' || it in 'A'..'Z' } && l.none { it in '\u0600'..'\u06FF' } && !l.contains("LIBYA") && !l.contains("AUTHORITY") }
+            assertTrue("$f: ما فيش سطور إنجليزي غلط: $junk", junk.size <= 1)
+        }
     }
 
     // ---------- «مستنداتي الخاصة» والنسخة على درايف ----------

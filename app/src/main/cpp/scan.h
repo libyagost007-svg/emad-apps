@@ -16,7 +16,7 @@ bool sc_tighten(const uint8_t* img, int w, int h, int stride, float out[8]);
 bool sc_tighten_quad(const uint8_t* img, int w, int h, int stride, Quad& q);
 int sc_clean_edges(uint8_t* img, int w, int h, int stride);
 void sc_erase(uint8_t* img, int w, int h, int stride, const uint8_t* mask);
-bool sc_g4(const uint8_t* img, int w, int h, int stride, const char* path);
+bool sc_g4(const uint8_t* img, int w, int h, int stride, const char* path, int bpp = 4);
 struct Page { char kind; std::string path; int w, h; };
 struct Mark { int page; std::u16string title; };
 bool sc_pdf(const std::vector<Page>& pages, const char* out, const std::u16string& title, const std::vector<Mark>& marks = {});

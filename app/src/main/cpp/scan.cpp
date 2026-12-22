@@ -319,9 +319,9 @@ int sc_textdir(const uint8_t* im, int w, int h, int st) {
 // ---------- ضغط G4 ----------
 struct Bits { vector<uint8_t> b; uint32_t a = 0; int n = 0; void put(int code, int len) { for (int i = len - 1; i >= 0; i--) { a = a << 1 | (code >> i & 1); if (++n == 8) { b.push_back(a); a = 0; n = 0; } } } void flush() { while (n) put(0, 1); } };
 static void run(Bits& o, int len, int col) { while (len >= 2560) { o.put(0x1F, 12); len -= 2560; } if (len >= 64) { const G4& g = len >= 1792 ? G4X[(len - 1792) / 64] : (col ? G4BM : G4WM)[len / 64 - 1]; o.put(g.c, g.n); len %= 64; } const G4& g = (col ? G4BT : G4WT)[len]; o.put(g.c, g.n); }
-bool sc_g4(const uint8_t* im, int w, int h, int st, const char* path) {
+bool sc_g4(const uint8_t* im, int w, int h, int st, const char* path, int bpp) {
     Bits o; vector<int> ref, cur; // مواضع تغيّر اللون
-    for (int y = 0; y < h; y++) { const uint8_t* p = im + (size_t)y * st; cur.clear(); int c = 0; for (int x = 0; x < w; x++) { int v = p[x * 4] < 128; if (v != c) { cur.push_back(x); c = v; } }
+    for (int y = 0; y < h; y++) { const uint8_t* p = im + (size_t)y * st; cur.clear(); int c = 0; for (int x = 0; x < w; x++) { int v = bpp == 4 ? p[x * 4] < 128 : p[x] != 0; if (v != c) { cur.push_back(x); c = v; } }
         int a0 = -1, col = 0; size_t ci = 0, ri = 0;
         while (a0 < w) { int a1 = ci < cur.size() ? cur[ci] : w; while (ri > 0 && (ri >= ref.size() || ref[ri - 1] > a0)) ri--; 
             size_t k = ri; while (k < ref.size() && (ref[k] <= a0 || (int)(k & 1) != col)) k++; int b1 = k < ref.size() ? ref[k] : w, b2 = k + 1 < ref.size() ? ref[k + 1] : w; ri = k;
@@ -335,28 +335,51 @@ bool sc_g4(const uint8_t* im, int w, int h, int st, const char* path) {
 
 // ---------- PDF ----------
 static void u16hex(FILE* f, const std::u16string& t) { fputs("<FEFF", f); for (auto c : t) fprintf(f, "%04X", (unsigned)c); fputs(">", f); }
+// أبعاد صورة JPG من رأسها (SOF)
+static bool jpgSize(const std::string& path, int& w, int& h) {
+    FILE* g = fopen(path.c_str(), "rb"); if (!g) return false; unsigned char b[65536]; size_t n = fread(b, 1, sizeof b, g); fclose(g);
+    for (size_t i = 2; i + 9 < n;) { if (b[i] != 0xFF) { i++; continue; } int m = b[i + 1]; if (m == 0xFF) { i++; continue; }
+        if (m >= 0xC0 && m <= 0xCF && m != 0xC4 && m != 0xC8 && m != 0xCC) { h = b[i + 5] << 8 | b[i + 6]; w = b[i + 7] << 8 | b[i + 8]; return w > 0 && h > 0; }
+        if (m == 0xD8 || (m >= 0xD0 && m <= 0xD7) || m == 0x01) { i += 2; continue; } i += 2 + (b[i + 2] << 8 | b[i + 3]); }
+    return false;
+}
+static bool copyIn(FILE* f, const std::string& path) { FILE* g = fopen(path.c_str(), "rb"); if (!g) return false; char buf[16384]; size_t r; bool ok = true; while ((r = fread(buf, 1, sizeof buf, g)) > 0) if (fwrite(buf, 1, r, f) != r) ok = false; fclose(g); return ok; }
+static long fsize(const std::string& path) { FILE* g = fopen(path.c_str(), "rb"); if (!g) return -1; fseek(g, 0, SEEK_END); long n = ftell(g); fclose(g); return n; }
+
+// كل صفحة 4 كائنات: الصفحة، محتواها، صورتها، وصورة الخلفية لو الصفحة «طبقتين» (M):
+// الكتابة السودة قناع أبيض وأسود بدقة عالية (G4)، والباقي (أختام، توقيع، ألوان) صورة JPG تحتها
 bool sc_pdf(const vector<Page>& pg, const char* out, const std::u16string& title, const vector<Mark>& marks) {
-    FILE* f = fopen(out, "wb"); if (!f) return false; vector<long> off(3 + pg.size() * 3 + 1, 0); bool ok = true;
-    size_t R = 4 + pg.size() * 3; // فهرس الملف (Outlines) بعد الصفحات: جذر وبعده عنصر لكل مستند
+    const size_t S = 4;
+    FILE* f = fopen(out, "wb"); if (!f) return false; vector<long> off(3 + pg.size() * S + 1, 0); bool ok = true;
+    size_t R = 4 + pg.size() * S; // فهرس الملف (Outlines) بعد الصفحات: جذر وبعده عنصر لكل مستند
     vector<Mark> mk; for (auto& m : marks) if (m.page >= 0 && (size_t)m.page < pg.size()) mk.push_back(m);
     fputs("%PDF-1.5\n%\xE2\xE3\xCF\xD3\n", f); off[1] = ftell(f);
     if (mk.empty()) fputs("1 0 obj\n<</Type/Catalog/Pages 2 0 R/ViewerPreferences<</DisplayDocTitle true>>>>\nendobj\n", f);
     else fprintf(f, "1 0 obj\n<</Type/Catalog/Pages 2 0 R/Outlines %zu 0 R/PageMode/UseOutlines/ViewerPreferences<</DisplayDocTitle true>>>>\nendobj\n", R);
-    off[2] = ftell(f); fputs("2 0 obj\n<</Type/Pages/Kids[", f); for (size_t i = 0; i < pg.size(); i++) fprintf(f, "%zu 0 R ", 4 + i * 3); fprintf(f, "]/Count %zu>>\nendobj\n", pg.size());
-    off[3] = ftell(f); fputs("3 0 obj\n<</Producer(Nasikh)/Title<FEFF", f); for (auto c : title) fprintf(f, "%04X", (unsigned)c); fputs(">>>\nendobj\n", f); off.resize(4 + pg.size() * 3, 0);
-    for (size_t i = 0; i < pg.size(); i++) { const Page& p = pg[i]; int o = 4 + i * 3; double L = 841.89, W = p.w >= p.h ? L : L * p.w / p.h, H = p.w >= p.h ? L * p.h / p.w : L;
+    off[2] = ftell(f); fputs("2 0 obj\n<</Type/Pages/Kids[", f); for (size_t i = 0; i < pg.size(); i++) fprintf(f, "%zu 0 R ", 4 + i * S); fprintf(f, "]/Count %zu>>\nendobj\n", pg.size());
+    off[3] = ftell(f); fputs("3 0 obj\n<</Producer(Nasikh)/Title<FEFF", f); for (auto c : title) fprintf(f, "%04X", (unsigned)c); fputs(">>>\nendobj\n", f); off.resize(4 + pg.size() * S, 0);
+    for (size_t i = 0; i < pg.size() && ok; i++) { const Page& p = pg[i]; int o = 4 + i * S; double L = 841.89, W = p.w >= p.h ? L : L * p.w / p.h, H = p.w >= p.h ? L * p.h / p.w : L;
         if (p.w < p.h ? fabs(p.h / (double)p.w - 1.4142) < .005 : fabs(p.w / (double)p.h - 1.4142) < .005) { W = p.w < p.h ? 595.28 : 841.89; H = p.w < p.h ? 841.89 : 595.28; }
-        off[o] = ftell(f); fprintf(f, "%d 0 obj\n<</Type/Page/Parent 2 0 R/MediaBox[0 0 %.2f %.2f]/Resources<</XObject<</I %d 0 R>>>>/Contents %d 0 R>>\nendobj\n", o, W, H, o + 2, o + 1);
-        char cs[96]; int n = snprintf(cs, sizeof cs, "q %.2f 0 0 %.2f 0 0 cm /I Do Q", W, H); off[o + 1] = ftell(f); fprintf(f, "%d 0 obj\n<</Length %d>>stream\n%s\nendstream\nendobj\n", o + 1, n, cs);
-        FILE* g = fopen(p.path.c_str(), "rb"); if (!g) { ok = false; break; } fseek(g, 0, SEEK_END); long len = ftell(g); rewind(g); off[o + 2] = ftell(f);
-        if (p.kind == 'G') fprintf(f, "%d 0 obj\n<</Type/XObject/Subtype/Image/Width %d/Height %d/ColorSpace/DeviceGray/BitsPerComponent 1/Filter/CCITTFaxDecode/DecodeParms<</K -1/Columns %d/Rows %d>>/Length %ld>>stream\n", o + 2, p.w, p.h, p.w, p.h, len);
+        bool M = p.kind == 'M'; std::string mpath = M ? p.path + ".m.g4" : p.path, bpath = p.path + ".bg.jpg"; int bw = 0, bh = 0;
+        if (M && !jpgSize(bpath, bw, bh)) { ok = false; break; }
+        off[o] = ftell(f);
+        if (M) fprintf(f, "%d 0 obj\n<</Type/Page/Parent 2 0 R/MediaBox[0 0 %.2f %.2f]/Resources<</XObject<</B %d 0 R/I %d 0 R>>>>/Contents %d 0 R>>\nendobj\n", o, W, H, o + 3, o + 2, o + 1);
+        else fprintf(f, "%d 0 obj\n<</Type/Page/Parent 2 0 R/MediaBox[0 0 %.2f %.2f]/Resources<</XObject<</I %d 0 R>>>>/Contents %d 0 R>>\nendobj\n", o, W, H, o + 2, o + 1);
+        char cs[160]; int n = M ? snprintf(cs, sizeof cs, "q %.2f 0 0 %.2f 0 0 cm /B Do Q q 0 g %.2f 0 0 %.2f 0 0 cm /I Do Q", W, H, W, H) : snprintf(cs, sizeof cs, "q %.2f 0 0 %.2f 0 0 cm /I Do Q", W, H);
+        off[o + 1] = ftell(f); fprintf(f, "%d 0 obj\n<</Length %d>>stream\n%s\nendstream\nendobj\n", o + 1, n, cs);
+        long len = fsize(mpath); if (len < 0) { ok = false; break; } off[o + 2] = ftell(f);
+        if (M) fprintf(f, "%d 0 obj\n<</Type/XObject/Subtype/Image/Width %d/Height %d/ImageMask true/BitsPerComponent 1/Filter/CCITTFaxDecode/DecodeParms<</K -1/Columns %d/Rows %d>>/Length %ld>>stream\n", o + 2, p.w, p.h, p.w, p.h, len);
+        else if (p.kind == 'G') fprintf(f, "%d 0 obj\n<</Type/XObject/Subtype/Image/Width %d/Height %d/ColorSpace/DeviceGray/BitsPerComponent 1/Filter/CCITTFaxDecode/DecodeParms<</K -1/Columns %d/Rows %d>>/Length %ld>>stream\n", o + 2, p.w, p.h, p.w, p.h, len);
         else fprintf(f, "%d 0 obj\n<</Type/XObject/Subtype/Image/Width %d/Height %d/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length %ld>>stream\n", o + 2, p.w, p.h, len);
-        char buf[16384]; size_t r; while ((r = fread(buf, 1, sizeof buf, g)) > 0) if (fwrite(buf, 1, r, f) != r) ok = false; fclose(g); fputs("\nendstream\nendobj\n", f); }
+        if (!copyIn(f, mpath)) ok = false; fputs("\nendstream\nendobj\n", f);
+        off[o + 3] = ftell(f);
+        if (M) { long bl = fsize(bpath); fprintf(f, "%d 0 obj\n<</Type/XObject/Subtype/Image/Width %d/Height %d/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length %ld>>stream\n", o + 3, bw, bh, bl); if (!copyIn(f, bpath)) ok = false; fputs("\nendstream\nendobj\n", f); }
+        else fprintf(f, "%d 0 obj\nnull\nendobj\n", o + 3); }
     if (ok && !mk.empty()) {
         off.resize(R + 1 + mk.size(), 0); off[R] = ftell(f);
         fprintf(f, "%zu 0 obj\n<</Type/Outlines/First %zu 0 R/Last %zu 0 R/Count %zu>>\nendobj\n", R, R + 1, R + mk.size(), mk.size());
         for (size_t i = 0; i < mk.size(); i++) { size_t o = R + 1 + i; off[o] = ftell(f);
-            fprintf(f, "%zu 0 obj\n<</Title", o); u16hex(f, mk[i].title); fprintf(f, "/Parent %zu 0 R/Dest[%d 0 R/Fit]", R, 4 + mk[i].page * 3);
+            fprintf(f, "%zu 0 obj\n<</Title", o); u16hex(f, mk[i].title); fprintf(f, "/Parent %zu 0 R/Dest[%zu 0 R/Fit]", R, 4 + mk[i].page * S);
             if (i > 0) fprintf(f, "/Prev %zu 0 R", o - 1); if (i + 1 < mk.size()) fprintf(f, "/Next %zu 0 R", o + 1); fputs(">>\nendobj\n", f); }
     }
     long x = ftell(f); fprintf(f, "xref\n0 %zu\n0000000000 65535 f \n", off.size()); for (size_t i = 1; i < off.size(); i++) fprintf(f, "%010ld 00000 n \n", off[i]);

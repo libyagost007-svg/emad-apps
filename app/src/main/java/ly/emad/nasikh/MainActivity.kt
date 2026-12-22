@@ -38,7 +38,6 @@ sealed interface Scr {
     data object ToPdf : Scr
     data object Split : Scr
     data object ReadText : Scr
-    data object Fill : Scr
     data class Cam(val doc: Doc, val replace: PageItem? = null, val purpose: Purpose? = null) : Scr
     /** «صلاحية وثائق» ولا «كَرت»: الصورة اللي توا تصوّرت تنقرا. */
     data class Read(val purpose: Purpose) : Scr
@@ -99,7 +98,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(b)
         enableEdgeToEdge(SystemBarStyle.dark(0), SystemBarStyle.dark(0))
         val firstRun = !started; started = true
-        Engine.init(this); Tools.init(this); Store.init(this); FillPrefs.init(this); Muhla.init(this); Kart.init(this); Backup.init(this); Sound.warm(); if (firstRun) Engine.resume()
+        Engine.init(this); Tools.init(this); Store.init(this); Muhla.init(this); Kart.init(this); Backup.init(this); Sound.warm(); if (firstRun) Engine.resume()
         if (firstRun) runCatching { Remind.schedule(this); Remind.check(this) }
         tab(intent)
         setContent { AppTheme { Root() } }
@@ -134,7 +133,6 @@ class MainActivity : ComponentActivity() {
                 is Scr.ToPdf -> ImagesToPdfScreen()
                 is Scr.Split -> PdfToImagesScreen()
                 is Scr.ReadText -> CopyTextScreen()
-                is Scr.Fill -> FillScreen()
                 is Scr.Cam -> CameraScreen(s.doc, s.replace, s.purpose)
                 is Scr.Read -> if (s.purpose == Purpose.EXPIRY) DueScreen(null) else ContactScreen(null)
                 is Scr.Due -> DueScreen(s.item)

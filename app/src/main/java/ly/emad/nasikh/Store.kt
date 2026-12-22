@@ -32,6 +32,8 @@ class PageItem(val doc: Doc, val id: String = UUID.randomUUID().toString().take(
     var quad by mutableStateOf<FloatArray?>(null)
     var rot by mutableIntStateOf(0)
     var w = 0; var h = 0; var bw = false
+    /** أبعاد قناع «الطبقتين» للـPDF (0 = الصفحة JPG عادية). */
+    var mw = 0; var mh = 0
     var upright = false
     var ver by mutableIntStateOf(0)
     var busy by mutableStateOf(false)
@@ -53,7 +55,13 @@ class PageItem(val doc: Doc, val id: String = UUID.randomUUID().toString().take(
     val src get() = File(doc.dir, "$id.src.jpg")
     val view get() = File(doc.dir, "$id.view.jpg")
     fun out(b: Boolean = bw) = File(doc.dir, if (b) "$id.g4" else "$id.out.jpg")
-    fun wipe() { listOf(raw, src, view, out(true), out(false)).forEach { it.delete() } }
+    /** «طبقتين» للـPDF: $id.mrc.m.g4 (الكتابة السودة) و$id.mrc.bg.jpg (الباقي). */
+    val mrc get() = File(doc.dir, "$id.mrc")
+    val mrcMask get() = File(doc.dir, "$id.mrc.m.g4")
+    val mrcBg get() = File(doc.dir, "$id.mrc.bg.jpg")
+    val hasMrc get() = !bw && mw > 0 && mh > 0 && mrcMask.exists() && mrcBg.exists()
+    fun dropMrc() { mw = 0; mh = 0; mrcMask.delete(); mrcBg.delete() }
+    fun wipe() { listOf(raw, src, view, out(true), out(false), mrcMask, mrcBg).forEach { it.delete() } }
 }
 
 class Doc(val id: String, val dir: File, val created: Long) {
@@ -121,7 +129,7 @@ object Store {
         val o = JSONObject().put("t", d.created).put("title", d.title).put("auto", d.autoTitle).put("mode", d.mode.name).put("sugg", JSONArray(d.suggestions)).put("cat", d.category).put("due", d.due ?: "")
         o.put("pages", JSONArray().apply {
             d.pages.forEach { p ->
-                put(JSONObject().put("id", p.id).put("rot", p.rot).put("w", p.w).put("h", p.h).put("bw", p.bw).put("up", p.upright)
+                put(JSONObject().put("id", p.id).put("rot", p.rot).put("w", p.w).put("h", p.h).put("mw", p.mw).put("mh", p.mh).put("bw", p.bw).put("up", p.upright)
                     .put("q", p.quad?.let { q -> JSONArray().apply { q.forEach { put(it.toDouble()) } } }).put("text", p.text).put("card", p.card).put("plain", p.plain)
                     .put("er", JSONArray().apply { p.strokes.forEach { s -> put(JSONObject().put("w", s.width.toDouble()).put("p", JSONArray().apply { s.pts.forEach { put(it.toDouble()) } })) } }))
             }
@@ -140,7 +148,7 @@ object Store {
         val a = o.getJSONArray("pages")
         for (i in 0 until a.length()) {
             val j = a.getJSONObject(i); val p = PageItem(d, j.getString("id"))
-            p.rot = j.getInt("rot"); p.w = j.getInt("w"); p.h = j.getInt("h"); p.bw = j.getBoolean("bw"); p.upright = j.getBoolean("up")
+            p.rot = j.getInt("rot"); p.w = j.getInt("w"); p.h = j.getInt("h"); p.mw = j.optInt("mw"); p.mh = j.optInt("mh"); p.bw = j.getBoolean("bw"); p.upright = j.getBoolean("up")
             j.optJSONArray("q")?.let { q -> p.quad = FloatArray(8) { q.getDouble(it).toFloat() } }
             p.text = if (j.isNull("text")) null else j.optString("text"); p.card = j.optBoolean("card"); p.plain = j.optBoolean("plain")
             j.optJSONArray("er")?.let { a2 -> p.strokes = List(a2.length()) { k -> val s = a2.getJSONObject(k); val pa = s.getJSONArray("p"); Stroke(s.getDouble("w").toFloat(), FloatArray(pa.length()) { pa.getDouble(it).toFloat() }) } }

@@ -17,16 +17,18 @@ FN(jboolean, render)(JNIEnv* e, jclass, jobject s, jfloatArray a, jobject d, jin
     if (mask && e->GetArrayLength(mask) == (jsize)(y.i.width * y.i.height)) { jbyte* m = e->GetByteArrayElements(mask, nullptr); sc_erase(y.p, y.i.width, y.i.height, y.i.stride, (const uint8_t*)m); e->ReleaseByteArrayElements(mask, m, JNI_ABORT); }
     sc_enhance(y.p, y.i.width, y.i.height, y.i.stride, mode); return true; }
 FN(jint, textDir)(JNIEnv* e, jclass, jobject b) { Px x(e, b); return x.p ? sc_textdir(x.p, x.i.width, x.i.height, x.i.stride) : 0; }
+// قناع «الطبقتين»: بايت لكل بكسل، 1 = كتابة سودة
+FN(jboolean, g4m)(JNIEnv* e, jclass, jbyteArray m, jint w, jint h, jstring path) { jbyte* b = e->GetByteArrayElements(m, nullptr); if (!b) return false; const char* c = e->GetStringUTFChars(path, nullptr); bool r = sc_g4((const uint8_t*)b, w, h, w, c, 1); e->ReleaseStringUTFChars(path, c); e->ReleaseByteArrayElements(m, b, JNI_ABORT); return r; }
 FN(jboolean, g4)(JNIEnv* e, jclass, jobject b, jstring path) { Px x(e, b); if (!x.p) return false; const char* c = e->GetStringUTFChars(path, nullptr); bool r = sc_g4(x.p, x.i.width, x.i.height, x.i.stride, c); e->ReleaseStringUTFChars(path, c); return r; }
 FN(jboolean, pdf)(JNIEnv* e, jclass, jobjectArray ps, jintArray wh, jstring out, jstring title) {
     int n = e->GetArrayLength(ps); std::vector<int> d(n * 2); e->GetIntArrayRegion(wh, 0, n * 2, d.data()); std::vector<Page> v;
-    for (int i = 0; i < n; i++) { auto s = (jstring)e->GetObjectArrayElement(ps, i); const char* c = e->GetStringUTFChars(s, nullptr); std::string p(c); e->ReleaseStringUTFChars(s, c); e->DeleteLocalRef(s); v.push_back({p.size() > 3 && p.substr(p.size() - 3) == ".g4" ? 'G' : 'J', p, d[2 * i], d[2 * i + 1]}); }
+    for (int i = 0; i < n; i++) { auto s = (jstring)e->GetObjectArrayElement(ps, i); const char* c = e->GetStringUTFChars(s, nullptr); std::string p(c); e->ReleaseStringUTFChars(s, c); e->DeleteLocalRef(s); v.push_back({p.size() > 3 && p.substr(p.size() - 3) == ".g4" ? 'G' : p.size() > 4 && p.substr(p.size() - 4) == ".mrc" ? 'M' : 'J', p, d[2 * i], d[2 * i + 1]}); }
     const jchar* t = e->GetStringChars(title, nullptr); std::u16string ti((const char16_t*)t, e->GetStringLength(title)); e->ReleaseStringChars(title, t);
     const char* o = e->GetStringUTFChars(out, nullptr); bool r = sc_pdf(v, o, ti); e->ReleaseStringUTFChars(out, o); return r; }
 // PDF فيه كذا مستند: marks = أول صفحة لكل مستند، وعناوينهم تطلع في فهرس الملف
 FN(jboolean, pdfMarked)(JNIEnv* e, jclass c, jobjectArray ps, jintArray wh, jstring out, jstring title, jintArray mp, jobjectArray mt) {
     int n = e->GetArrayLength(ps); std::vector<int> d(n * 2); e->GetIntArrayRegion(wh, 0, n * 2, d.data()); std::vector<Page> v;
-    for (int i = 0; i < n; i++) { auto s = (jstring)e->GetObjectArrayElement(ps, i); const char* cc = e->GetStringUTFChars(s, nullptr); std::string p(cc); e->ReleaseStringUTFChars(s, cc); e->DeleteLocalRef(s); v.push_back({p.size() > 3 && p.substr(p.size() - 3) == ".g4" ? 'G' : 'J', p, d[2 * i], d[2 * i + 1]}); }
+    for (int i = 0; i < n; i++) { auto s = (jstring)e->GetObjectArrayElement(ps, i); const char* cc = e->GetStringUTFChars(s, nullptr); std::string p(cc); e->ReleaseStringUTFChars(s, cc); e->DeleteLocalRef(s); v.push_back({p.size() > 3 && p.substr(p.size() - 3) == ".g4" ? 'G' : p.size() > 4 && p.substr(p.size() - 4) == ".mrc" ? 'M' : 'J', p, d[2 * i], d[2 * i + 1]}); }
     auto u16 = [&](jstring s) { const jchar* t = e->GetStringChars(s, nullptr); std::u16string r((const char16_t*)t, e->GetStringLength(s)); e->ReleaseStringChars(s, t); return r; };
     std::u16string ti = u16(title); int m = e->GetArrayLength(mp); std::vector<int> pi(m); if (m) e->GetIntArrayRegion(mp, 0, m, pi.data()); std::vector<Mark> mk;
     for (int i = 0; i < m && i < e->GetArrayLength(mt); i++) { auto s = (jstring)e->GetObjectArrayElement(mt, i); mk.push_back({pi[i], u16(s)}); e->DeleteLocalRef(s); }
