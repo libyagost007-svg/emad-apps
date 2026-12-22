@@ -99,7 +99,8 @@ public class DeviceTest {
         Hand.Out o = Engine.apply(c, Collections.singletonList(target), true, false, false);
         assertEquals("نتيجة: " + o.err, 1, o.done + o.already);
         assertEquals("نتيجة: " + o.err, 0, o.failed);
-        assertTrue("ما توقفش فعليًا", waitFor(() -> pid(target).isEmpty(), 5_000));
+        assertTrue("ما توقفش فعليًا: " + target + " done=" + o.done + " already=" + o.already + " pid=" + pid(target)
+                + " trace=" + Hand.trace, waitFor(() -> pid(target).isEmpty(), 5_000));
 
         // مرة ثانية: الزر معطّل لأنه موقوف أصلًا
         Hand.Out o2 = Engine.apply(c, Collections.singletonList(target), true, false, false);
@@ -149,7 +150,7 @@ public class DeviceTest {
         SystemClock.sleep(800);
         Engine.setSelected(c, Collections.singleton(target));
         c.startActivity(new Intent(QuickActivity.FREEZE).setClass(c, QuickActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-        assertTrue("الاختصار ما نوّمش التطبيق", waitFor(() -> pid(target).isEmpty(), 20_000));
+        assertTrue("الاختصار ما نوّمش التطبيق: " + target + " pid=" + pid(target) + " trace=" + Hand.trace, waitFor(() -> pid(target).isEmpty(), 20_000));
         Engine.setSelected(c, Collections.emptySet());
     }
 }

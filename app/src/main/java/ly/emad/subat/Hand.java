@@ -31,6 +31,14 @@ import java.util.concurrent.TimeUnit;
  */
 public class Hand extends AccessibilityService {
     static volatile Hand self;
+    /** آخر خطوات الدفعة (للتشخيص). */
+    static volatile String trace = "";
+
+    private static void t(String x) {
+        String s = trace + x + " | ";
+        trace = s.length() > 1500 ? s.substring(s.length() - 1500) : s;
+        android.util.Log.i("SubatHand", x);
+    }
 
     /** نتيجة دفعة: كم توقف، كم كان موقوفًا أصلًا، كم فشل، وآخر سبب. */
     static final class Out { int done, already, failed; String err; final List<String> ok = new ArrayList<>(); }
@@ -98,6 +106,8 @@ public class Hand extends AccessibilityService {
         KeyguardManager km = getSystemService(KeyguardManager.class);
         if (km != null && km.isKeyguardLocked()) { Out o = new Out(); o.err = "الشاشة مقفولة: افتح القفل وعاود"; o.failed = apps.size(); d.done(o); return; }
         running = true; enable = en; lock = lk; toSubat = back; cb = d; out = new Out();
+        trace = "";
+        t("بدء " + apps.size() + (en ? " تمكين" : " إيقاف"));
         queue.clear();
         queue.addAll(apps);
         if (Build.VERSION.SDK_INT >= 31) performGlobalAction(GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE);
@@ -110,6 +120,7 @@ public class Hand extends AccessibilityService {
         if (cur == null) { finish(); return; }
         phase = 0;
         phaseAt = SystemClock.uptimeMillis();
+        t("فتح " + cur[0]);
         try {
             startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + cur[0]))
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK
@@ -142,8 +153,10 @@ public class Hand extends AccessibilityService {
             if (btn != null && (mine || el > 2000)) {
                 if (!btn.isEnabled()) {
                     if (el < 1500) { later(tick, 200); return; } // الصفحة أحيانًا تعرض الزر معطّلًا لحظة قبل ما تتحقق
+                    t("الزر معطّل (موقوف أصلًا) mine=" + mine + " el=" + el);
                     out.already++; out.ok.add(cur[0]); phase = 2; later(this::next, 150); return; }
                 if (!press(btn)) { fail("ما قدرتش نضغط الزر في " + cur[1]); return; }
+                t("ضغطت «" + btn.getText() + "» mine=" + mine + " el=" + el);
                 phase = 1;
                 phaseAt = SystemClock.uptimeMillis();
                 later(tick, enable ? 700 : 300);
@@ -181,6 +194,7 @@ public class Hand extends AccessibilityService {
             if (ok != null) break;
         }
         if (ok != null && ok.isEnabled()) {
+            t("تأكيد «" + ok.getText() + "» " + ok.getViewIdResourceName() + " pkg=" + ok.getPackageName());
             press(ok);
             out.done++; out.ok.add(cur[0]);
             phase = 2;
@@ -201,6 +215,7 @@ public class Hand extends AccessibilityService {
     private void later(Runnable r, long ms) { h.removeCallbacks(tick); h.postDelayed(r, ms); }
 
     private void fail(String why) {
+        t("فشل: " + why);
         phase = 2;
         out.failed++;
         out.err = why;
