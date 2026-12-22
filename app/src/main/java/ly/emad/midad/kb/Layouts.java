@@ -375,7 +375,7 @@ public final class Layouts {
         List<List<String>> rows = arabicLayoutRows(c.layoutId);
         if (rows == null) rows = Designs.rowsCopy(d.ar);
         float del = (c.smallDelete ? 1f : 1.35f) * d.mod("ar", "delete").w;
-        float gap = c.iosLayout ? 0f : c.deleteGap;
+        float gap = c.deleteGap;
         float[] rowW = {11f, 11f, 11f - del - gap};
         Float unit = uniformUnit(d, "ar", rows, rowW);
         final int[] order = letterDigitOrder(c);
