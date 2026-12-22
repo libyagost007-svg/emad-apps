@@ -70,6 +70,15 @@ final class Order {
                 "(?s).*(عذر|فشل|خطأ|غير صحيح|غير كاف|غير مشترك|لا يمكن|مرفوض|error|fail|invalid).*");
     }
 
+    /** رد المصرف يقول إن الرقم السري غلط. */
+    static boolean wrongPin(String text) {
+        if (text == null) return false;
+        String low = text.toLowerCase();
+        return low.matches("(?s).*((ال)?(رقم|رمز)\\s*(ال)?سري[^.\\n]{0,20}(غير صحيح|خاطئ|خطأ|خطا|غلط|غير مطابق)"
+                + "|(خطأ|خطا|خاطئ)\\s*(في|ب)\\s*(ال)?(رقم|رمز)\\s*(ال)?سري"
+                + "|(wrong|incorrect|invalid)\\s*(pin|password)|(pin|password)\\s*(is\\s*)?(wrong|incorrect|invalid)).*");
+    }
+
     /** يحوّل الأرقام العربية (٠١٢) إلى لاتينية ليسهل استخراجها. */
     private static String toAscii(String s) {
         StringBuilder b = new StringBuilder(s.length());

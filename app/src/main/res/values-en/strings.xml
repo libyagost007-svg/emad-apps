@@ -244,4 +244,5 @@
     <string name="clear_yes">Clear</string>
     <string name="send_unsure_title">Network didn\'t confirm sending</string>
     <string name="send_unsure">The network didn\'t confirm the request was sent. If the bank replies, it will show here automatically. Check your messages before trying again so you don\'t buy twice.</string>
+    <string name="pin_wrong">Wrong PIN, please type it again</string>
 </resources>

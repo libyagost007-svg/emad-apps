@@ -244,4 +244,5 @@
     <string name="clear_yes">مسح</string>
     <string name="send_unsure_title">الشبكة ما أكدتش الإرسال</string>
     <string name="send_unsure">ما وصلنا تأكيد من الشبكة إن الطلب انبعت. لو وصل رد المصرف حيظهر هنا تلقائيًا. تأكد من سجل الرسائل قبل ما تعيد الطلب، عشان ما يتكررش الشراء.</string>
+    <string name="pin_wrong">الرقم السري غير صحيح، أعد كتابته</string>
 </resources>

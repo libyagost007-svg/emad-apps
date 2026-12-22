@@ -343,6 +343,49 @@ public class JisrTest {
         assertFalse("انبعت طلب برقم ناقص", store().waiting());
     }
 
+    static final String WRONG_PIN = "عذرا، الرقم السري غير صحيح";
+
+    @Test public void c6_purchaseWrongPinShakes() {
+        Store st = store();
+        st.stopWaiting();
+        st.clearReply();
+        launch(true);
+        order(WAHDA, Banks.LIBYANA, 10, "1234");
+        assertTrue("نافذة التأكيد ما ظهرتش", confirmYes());
+        assertNotNull("ما بداش الانتظار", res("waiting_box", 12_000));
+        ReplyReceiver.handle(ctx(), WRONG_PIN); // رد المصرف (داخل التطبيق، ما فيش رسالة حقيقية)
+        sleep(700);
+        shot("c6_wrong_pin_shake");
+        sleep(1200);
+        shot("c6_wrong_pin_after");
+        UiObject2 err = scrollTo(By.text(s(R.string.pin_wrong)), 5);
+        assertNotNull("ما طلعتش «الرقم السري غير صحيح» تحت خانات الشراء", err);
+        assertEquals("الخانات ما تمسحتش", 0, dev().findObjects(By.text("\u2731")).size());
+    }
+
+    @Test public void c7_inquiryWrongPinReopensDialog() throws Exception {
+        Store st = store();
+        st.stopWaiting();
+        st.clearReply();
+        launch(true);
+        pickBank(WAHDA);
+        click(By.res(PKG, "account_services"), "خدمات الحساب");
+        sleep(800);
+        click(By.text(Banks.inquiries("wahda")[0][0]), "رصيدك الحالي");
+        assertNotNull(text(s(R.string.info_pin_title), 4000));
+        dev().executeShellCommand("input text 1234");
+        sleep(600);
+        dev().findObject(By.res("android", "button1")).click();
+        sleep(2500);
+        ReplyReceiver.handle(ctx(), WRONG_PIN);
+        UiObject2 again = text(s(R.string.pin_wrong), 6000);
+        shot("c7_inquiry_wrong_pin");
+        assertNotNull("نافذة الرقم السري ما رجعتش بعد «الرقم السري غلط»", again);
+        assertNotNull(text(s(R.string.info_pin_title), 1000));
+        UiObject2 cancel = text(s(R.string.cancel), 2000);
+        if (cancel != null) cancel.click();
+    }
+
     @Test public void c1_englishAndBigFont() {
         launch(true);
         dismissSafety();

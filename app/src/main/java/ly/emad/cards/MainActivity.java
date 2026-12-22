@@ -657,6 +657,7 @@ public class MainActivity extends Activity {
         if (sending) return;
         if (!Order.validPin(Order.digits(pin.getText()))) {
             // الرقم ناقص: الخانات تهتز بالأحمر والعبارة تحتها
+            ((TextView) findViewById(R.id.pin_err)).setText(R.string.pin_four);
             pin.focusAndShowKeyboard();
             pin.error();
             findViewById(R.id.pin_err).setVisibility(View.VISIBLE);
@@ -960,6 +961,7 @@ public class MainActivity extends Activity {
             // رد بلا رقم كرت (مثل: الفئة غير متوفرة) يُعرض نصه كاملًا مثل ردود الرصيد
             else if (store.replyCode() == null) fillInfoReply(box);
             else fillReply(box);
+            onWrongPin();
             return;
         }
         box.setVisibility(View.GONE);
@@ -1604,7 +1606,7 @@ public class MainActivity extends Activity {
         List<Runnable> acts = new ArrayList<>();
         for (String[] it : q) {
             names.add(it[0]);
-            acts.add(() -> withPin(p -> sendPinRequest(b, store.number(b), p + "*" + it[1], it[0], Store.WAIT_INFO)));
+            acts.add(() -> inquiry(b, "*" + it[1], it[0], false));
         }
         // الرقم السري: تغيير (الصيغة الرسمية القديم*12*الجديد) ونسيان
         if (PinGuide.canChangePin(b.id)) { names.add(getString(R.string.svc_change)); acts.add(() -> askChangePin(b)); }
@@ -1629,10 +1631,49 @@ public class MainActivity extends Activity {
 
     private interface PinUse { void use(String pin); }
 
+    /** استعلام برسالة «الرقم السري + اللاحقة»، ونحفظه عشان نعاوده لو المصرف قال الرقم السري غلط. */
+    private void inquiry(Bank b, String suffix, String label, boolean wrong) {
+        getSharedPreferences("cards", MODE_PRIVATE).edit().putString("inq.bank", b.id)
+                .putString("inq.suffix", suffix).putString("inq.label", label).apply();
+        withPin(p -> sendPinRequest(b, store.number(b), p + suffix, label, Store.WAIT_INFO), wrong);
+    }
+
+    private long wrongShownFor = -1;
+
+    /**
+     * المصرف رد إن الرقم السري غلط: نفس حركة الرقم الناقص.
+     * الشراء: خانات الشاشة تتمسح وتهتز وتحمرّ. الاستعلام: نافذة الرقم السري ترجع بنفس الحالة.
+     */
+    private void onWrongPin() {
+        if (!Order.wrongPin(store.replyText()) || wrongShownFor == store.replyAt()) return;
+        wrongShownFor = store.replyAt();
+        pin.setText("");
+        if (store.replyKind() == Store.WAIT_INFO) {
+            android.content.SharedPreferences sp = getSharedPreferences("cards", MODE_PRIVATE);
+            String bid = sp.getString("inq.bank", ""), suffix = sp.getString("inq.suffix", null);
+            Bank b = null;
+            for (Bank x : banks) if (x.id.equals(bid)) b = x;
+            if (b != null && suffix != null) {
+                Bank fb = b;
+                String label = sp.getString("inq.label", "");
+                findViewById(R.id.page).postDelayed(() -> { if (!isFinishing()) inquiry(fb, suffix, label, true); }, 900);
+            }
+            return;
+        }
+        if (bank == null || operator < 0) return; // ما فيش طلب شراء ظاهر نرجعله
+        TextView err = findViewById(R.id.pin_err);
+        err.setText(R.string.pin_wrong);
+        err.setVisibility(View.VISIBLE);
+        scrollToStep(R.id.pay_box);
+        findViewById(R.id.page).postDelayed(() -> { if (!isFinishing()) pin.error(); }, 450);
+    }
+
     /** يستعمل الرقم السري المكتوب في الخانة، وإلا يطلبه دون حفظه. */
-    private void withPin(PinUse next) {
+    private void withPin(PinUse next) { withPin(next, false); }
+
+    private void withPin(PinUse next, boolean wrong) {
         String typed = Order.digits(pin.getText());
-        if (Order.validPin(typed)) {
+        if (!wrong && Order.validPin(typed)) {
             store.markPinUsed();
             next.use(typed);
             return;
@@ -1647,7 +1688,7 @@ public class MainActivity extends Activity {
         wrap.setPadding(pad, pad / 2, pad, 0);
         wrap.addView(pb, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (int) (72 * den)));
         TextView err = new TextView(this);
-        err.setText(R.string.pin_four);
+        err.setText(wrong ? R.string.pin_wrong : R.string.pin_four);
         err.setTextColor(0xFFD9534F);
         err.setTextSize(13);
         err.setTypeface(Typeface.DEFAULT_BOLD);
@@ -1656,6 +1697,10 @@ public class MainActivity extends Activity {
         err.setVisibility(View.GONE);
         wrap.addView(err);
         pb.setOnEdit(() -> err.setVisibility(View.GONE));
+        if (wrong) {
+            err.setVisibility(View.VISIBLE);
+            pb.postDelayed(pb::error, 350); // نفس اهتزاز الرقم الناقص
+        }
         View body = wrap;
         TextView link = null;
         if (!store.pinUsed()) {
@@ -1677,6 +1722,7 @@ public class MainActivity extends Activity {
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String p = Order.digits(pb.getPin());
             if (!Order.validPin(p)) {
+                err.setText(R.string.pin_four);
                 pb.error();
                 err.setVisibility(View.VISIBLE);
                 return;

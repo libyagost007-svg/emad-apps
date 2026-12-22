@@ -68,6 +68,14 @@ public class AppTests {
         check("card still found next to a phone", "12345678901234".equals(Order.cardCode("رقم الكرت 12345678901234 للاستفسار 0913456789")), "");
         check("CBL code skips sender number", "48213".equals(FxOtp.otpFrom("من 19564: رمز التحقق 48213")), String.valueOf(FxOtp.otpFrom("من 19564: رمز التحقق 48213")));
 
+        // 8.42: رد «الرقم السري غلط» يهز الخانات
+        check("wrong PIN: Arabic", Order.wrongPin("عذرا، الرقم السري غير صحيح"), "");
+        check("wrong PIN: error in PIN", Order.wrongPin("خطأ في الرقم السري، حاول مرة أخرى"), "");
+        check("wrong PIN: English", Order.wrongPin("Invalid PIN. Please try again"), "");
+        check("not wrong PIN: low balance", !Order.wrongPin(FAIL), "");
+        check("not wrong PIN: card reply", !Order.wrongPin(CARD), "");
+        check("not wrong PIN: PIN reply", !Order.wrongPin("الرقم السري الخاص بخدمة الرسائل هو 4821"), "");
+
         // الرقم السري: 4 أرقام بالضبط (نفس شرط الخانات الأربع)
         check("PIN 1234 valid", Order.validPin("1234"), "");
         check("PIN 123 incomplete", !Order.validPin("123"), "");
