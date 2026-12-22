@@ -138,10 +138,9 @@ public class ScreensTest {
             android.util.Log.i("SadaTest", "فتح شاشة القص: " + tOpen + " مل");
             assertTrue("فتح القص بطيء: " + tOpen, tOpen < 2500);
             // الأزرار تخدم قبل ما تكمّل الموجة
-            UiObject2 st = waitId("sTime");
-            String before = st.getText();
+            String sBefore = waitId("sTime").getText();
             waitId("sPlus").click();
-            assertNotEquals("زر + ما خدمش فوراً", before, waitId("sTime").getText());
+            assertNotEquals("زر + ما خدمش فوراً", sBefore, waitId("sTime").getText());
             assertTrue("الموجة ما تحمّلتش", dev.wait(Until.gone(By.res(PKG, "waveLoading")), 60_000));
             Seed.shot("06-trim");
             waitId("modeCut").click();
