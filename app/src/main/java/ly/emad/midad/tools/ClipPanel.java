@@ -51,7 +51,8 @@ final class ClipPanel {
             if (!fs.isEmpty()) folder = fs.get(0).id;
         }
         captureSystemClip();
-        if (Prefs.b(c, "clip_expire", false)) db.purgeOld();
+        ClipImages.watchScreenshots(c);
+        if (Prefs.b(c, "clip_expire", false)) { db.purgeOld(); ClipImages.trim(c); }
         root = new Ui.PanelRoot(h);
         root.setContent(build());
         render();
@@ -68,6 +69,7 @@ final class ClipPanel {
             if (d != null && d.getExtras() != null && d.getExtras().getBoolean(ClipDescription.EXTRA_IS_SENSITIVE, false)) return;
             long ts = d != null ? d.getTimestamp() : 0;
             if (ts != 0 && ts <= Prefs.get(c).getLong("tools_clip_seen", 0)) return;
+            if (d != null && d.hasMimeType("image/*")) { ClipImages.fromClipboard(c); Prefs.put(c, "tools_clip_seen", ts); return; }
             ClipData cd = cm.getPrimaryClip();
             if (cd == null || cd.getItemCount() == 0) return;
             CharSequence s = cd.getItemAt(0).getText();
@@ -187,7 +189,7 @@ final class ClipPanel {
         for (TDb.Clip x : list) (x.pinned ? pinned : recent).add(x);
         pinned.sort((a, b) -> a.pos != b.pos ? Integer.compare(a.pos, b.pos) : Long.compare(b.at, a.at));
         if (list.isEmpty()) {
-            body.addView(Sheets.empty(h, "الحافظة فارغة", "انسخ أي نص وسيظهر هنا. ثبّت المقاطع المهمة لتبقى دائماً."), Ui.lp(Ui.MP, Ui.px(c, 150)));
+            body.addView(Sheets.empty(h, "الحافظة فارغة", "انسخ أي نص أو صورة وستظهر هنا. ثبّت المقاطع المهمة لتبقى دائماً."), Ui.lp(Ui.MP, Ui.px(c, 150)));
             return;
         }
         if (Prefs.b(c, "clip_sections", true)) {
@@ -244,7 +246,38 @@ final class ClipPanel {
         }
     }
 
+    private View imageCard(TDb.Clip x, boolean list) {
+        FrameLayout f = new FrameLayout(c);
+        f.setBackground(Ui.press(Ui.card(t), Ui.cardPressed(t), Ui.dp(c, 12)));
+        f.setClipToOutline(true);
+        android.widget.ImageView iv = new android.widget.ImageView(c);
+        iv.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+        iv.setContentDescription("صورة منسوخة");
+        java.io.File file = ClipImages.file(c, x.text);
+        int px = Ui.px(c, 120);
+        new Thread(() -> { android.graphics.Bitmap b = ClipImages.thumb(file, px); if (b != null) iv.post(() -> iv.setImageBitmap(b)); }).start();
+        f.addView(iv, new FrameLayout.LayoutParams(Ui.MP, list ? Ui.px(c, 70) : Ui.MP));
+        if (x.pinned) {
+            Ui.IconView pin = new Ui.IconView(c, "pin", t.accent, 13);
+            f.addView(pin, new FrameLayout.LayoutParams(Ui.px(c, 20), Ui.px(c, 20), Gravity.TOP | Gravity.START));
+        }
+        f.setOnClickListener(v -> { Ui.tap(v); ClipImages.paste(h, file); });
+        f.setOnLongClickListener(v -> { Ui.tap(v); imageMenu(x, file); return true; });
+        return f;
+    }
+
+    private void imageMenu(TDb.Clip x, java.io.File file) {
+        List<String> labels = new ArrayList<>(), icons = new ArrayList<>();
+        List<Runnable> acts = new ArrayList<>();
+        labels.add("لصق"); icons.add("paste"); acts.add(() -> ClipImages.paste(h, file));
+        labels.add(x.pinned ? "إلغاء التثبيت" : "تثبيت"); icons.add(x.pinned ? "pin_off" : "pin"); acts.add(() -> { db.pin(x.id, !x.pinned); render(); });
+        if (Prefs.b(c, "clip_folders_enabled", false)) { labels.add("نقل إلى مجلد"); icons.add("folder"); acts.add(() -> moveToFolder(x)); }
+        labels.add("حذف"); icons.add("trash"); acts.add(() -> { db.deleteClip(x.id); ClipImages.trim(c); render(); });
+        root.showOverlay(Ui.menu(h, root, "صورة منسوخة", labels.toArray(new String[0]), icons.toArray(new String[0]), k -> acts.get(k).run()), true);
+    }
+
     private View card(TDb.Clip x, boolean list) {
+        if (ClipImages.isImage(x.text)) return imageCard(x, list);
         FrameLayout f = new FrameLayout(c);
         f.setBackground(Ui.press(Ui.card(t), Ui.cardPressed(t), Ui.dp(c, 12)));
         String shown = x.text.length() > 400 ? x.text.substring(0, 400) : x.text;
@@ -358,6 +391,7 @@ final class ClipPanel {
             String q = f.value().trim().toLowerCase(Locale.ROOT);
             int n = 0;
             for (TDb.Clip x : all) {
+                if (ClipImages.isImage(x.text)) continue;
                 if (!q.isEmpty()) {
                     String tx = EmojiData.norm(x.text.toLowerCase(Locale.ROOT));
                     boolean ok = true;

@@ -35,8 +35,10 @@ public final class Translator {
         final String source = src == null || src.isEmpty() ? "auto" : src;
         final Context ac = c.getApplicationContext();
         if (text == null || text.trim().isEmpty()) { d.err("لا يوجد نص للترجمة"); return; }
-        boolean online = !incognito && (keyboard ? Prefs.b(ac, "tr_keyboard_online", false) : Prefs.b(ac, "tr_online", true));
-        boolean useAi = !incognito && Prefs.b(ac, "translate_ai", true) && Ai.hasKey(ac);
+        // as in the original, «ترجمة أدق عبر الإنترنت» gates the keyboard's online translation and the AI translation (both greyed out without it)
+        boolean webOk = Prefs.b(ac, "tr_online", true);
+        boolean online = !incognito && webOk && (!keyboard || Prefs.b(ac, "tr_keyboard_online", false));
+        boolean useAi = !incognito && webOk && Prefs.b(ac, "translate_ai", true) && Ai.hasKey(ac);
         Net.io(() -> {
             String note = null;
             if (useAi) {

@@ -146,7 +146,11 @@ public final class Ai {
         }
     }
 
+    /** Set on each call so check() can record when the key reached its limit. */
+    static volatile Context appCtx;
+
     static String once(Context c, Provider p, String base, String key, String model, String system, String user, byte[] media, String mime) throws AiError {
+        appCtx = c.getApplicationContext();
         try {
             Map<String, String> h = new HashMap<>();
             Net.Resp r;
@@ -218,6 +222,7 @@ public final class Ai {
     /** Maps HTTP errors to our error kinds. */
     static void check(Net.Resp r) throws AiError {
         if (r.ok()) return;
+        if (r.code == 429 || r.code == 402) { Context ac = appCtx; if (ac != null) { Prefs.put(ac, "ai_lim_hit", System.currentTimeMillis()); limits(ac, r); } }
         String b = r.body == null ? "" : r.body;
         String lb = b.toLowerCase(Locale.ROOT);
         String msg = b;
@@ -263,21 +268,54 @@ public final class Ai {
         Prefs.put(c, "ai_usage_req", Prefs.i(c, "ai_usage_req", 0) + 1);
         Prefs.put(c, "ai_usage_in", Prefs.get(c).getLong("ai_usage_in", 0) + in);
         Prefs.put(c, "ai_usage_out", Prefs.get(c).getLong("ai_usage_out", 0) + out);
-        if (r != null) {
-            String rem = r.header("x-ratelimit-remaining-requests"), lim = r.header("x-ratelimit-limit-requests");
-            Prefs.put(c, "ai_rl_remaining", rem);
-            Prefs.put(c, "ai_rl_limit", lim);
-        }
+        if (r != null) limits(c, r);
+    }
+
+    /** What the provider says about its limits (x-ratelimit-* headers), kept with the time it said it. */
+    static void limits(Context c, Net.Resp r) {
+        String remR = r.header("x-ratelimit-remaining-requests"), limR = r.header("x-ratelimit-limit-requests");
+        String remT = r.header("x-ratelimit-remaining-tokens"), limT = r.header("x-ratelimit-limit-tokens");
+        if (remR == null && remT == null) return;
+        Prefs.put(c, "ai_rl_remaining", remR);
+        Prefs.put(c, "ai_rl_limit", limR);
+        Prefs.put(c, "ai_rl_tok_remaining", remT);
+        Prefs.put(c, "ai_rl_tok_limit", limT);
+        Prefs.put(c, "ai_rl_at", System.currentTimeMillis());
+    }
+
+    /** {requests, tokens in, tokens out} for this month on this phone. */
+    public static long[] monthUsage(Context c) {
+        boolean same = month().equals(Prefs.s(c, "ai_usage_month", ""));
+        return new long[]{same ? Prefs.i(c, "ai_usage_req", 0) : 0, same ? Prefs.get(c).getLong("ai_usage_in", 0) : 0, same ? Prefs.get(c).getLong("ai_usage_out", 0) : 0};
+    }
+
+    /** «ما يقوله المزوّد»: remaining tokens / requests and when, or null when the provider never sent its limits. */
+    public static String providerLimits(Context c) {
+        long at = Prefs.get(c).getLong("ai_rl_at", 0);
+        if (at == 0) return null;
+        java.util.List<String> l = new java.util.ArrayList<>();
+        String remT = Prefs.s(c, "ai_rl_tok_remaining", null), limT = Prefs.s(c, "ai_rl_tok_limit", null);
+        String remR = Prefs.s(c, "ai_rl_remaining", null), limR = Prefs.s(c, "ai_rl_limit", null);
+        if (remT != null) l.add("باقي " + remT + " من " + (limT == null ? "?" : limT) + " رمز");
+        if (remR != null) l.add("باقي " + remR + " من " + (limR == null ? "?" : limR) + " طلب");
+        l.add(ago(at));
+        return String.join(" • ", l);
+    }
+
+    /** When the key last hit its limit (0 = never). */
+    public static long limitHitAt(Context c) { return Prefs.get(c).getLong("ai_lim_hit", 0); }
+
+    public static String ago(long t) {
+        long m = Math.max(0, (System.currentTimeMillis() - t) / 60000);
+        if (m < 1) return "الآن";
+        if (m < 60) return "قبل " + m + " دقيقة";
+        if (m < 1440) return "قبل " + (m / 60) + " ساعة";
+        return "قبل " + (m / 1440) + " يوم";
     }
 
     public static String usageText(Context c) {
-        boolean same = month().equals(Prefs.s(c, "ai_usage_month", ""));
-        int req = same ? Prefs.i(c, "ai_usage_req", 0) : 0;
-        long in = same ? Prefs.get(c).getLong("ai_usage_in", 0) : 0, out = same ? Prefs.get(c).getLong("ai_usage_out", 0) : 0;
-        String s = "هذا الشهر على هذا الهاتف: " + req + " طلب • " + in + " رمز مُرسل • " + out + " رمز مُستلم";
-        String rem = Prefs.s(c, "ai_rl_remaining", null), lim = Prefs.s(c, "ai_rl_limit", null);
-        if (rem != null && lim != null) s += "\nمتبقٍ " + rem + " من " + lim + " طلب";
-        return s;
+        long[] u = monthUsage(c);
+        return u[0] + " طلب • " + u[1] + " رمز مُرسل • " + u[2] + " رمز مُستلم";
     }
 
     public static void resetUsage(Context c) {
@@ -286,5 +324,9 @@ public final class Ai {
         Prefs.put(c, "ai_usage_out", 0L);
         Prefs.put(c, "ai_rl_remaining", null);
         Prefs.put(c, "ai_rl_limit", null);
+        Prefs.put(c, "ai_rl_tok_remaining", null);
+        Prefs.put(c, "ai_rl_tok_limit", null);
+        Prefs.put(c, "ai_rl_at", 0L);
+        Prefs.put(c, "ai_lim_hit", 0L);
     }
 }
