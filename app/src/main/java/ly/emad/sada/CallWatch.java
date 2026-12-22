@@ -50,7 +50,7 @@ public final class CallWatch {
         if (!m.matches()) return -1;
         int h = m.group(1) == null ? 0 : Integer.parseInt(m.group(1));
         int s = h * 3600 + Integer.parseInt(m.group(2)) * 60 + Integer.parseInt(m.group(3));
-        return s <= 3600 ? s : -1;
+        return s <= 86400 ? s : -1;
     }
 
     private static boolean take(Context c, CharSequence t) {
