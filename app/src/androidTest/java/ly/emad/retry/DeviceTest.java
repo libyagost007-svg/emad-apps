@@ -33,7 +33,7 @@ public class DeviceTest {
     private final Context c = in.getTargetContext();
 
     private String sh(String cmd) throws Exception {
-        ParcelFileDescriptor pfd = in.getUiAutomation().executeShellCommand(cmd);
+        ParcelFileDescriptor pfd = in.getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).executeShellCommand(cmd);
         StringBuilder b = new StringBuilder();
         try (FileInputStream f = new ParcelFileDescriptor.AutoCloseInputStream(pfd)) {
             byte[] buf = new byte[4096]; int n;
@@ -54,6 +54,8 @@ public class DeviceTest {
         sh("pm grant " + c.getPackageName() + " android.permission.POST_NOTIFICATIONS");
         sh("settings put secure enabled_accessibility_services " + c.getPackageName() + "/" + ClickService.class.getName());
         sh("settings put secure accessibility_enabled 1");
+        sh("input keyevent KEYCODE_WAKEUP");
+        sh("wm dismiss-keyguard");
         for (int i = 0; i < 100 && ClickService.self == null; i++) Thread.sleep(200);
         assertNotNull("لم يتصل إذن إمكانية الوصول", ClickService.self);
 
