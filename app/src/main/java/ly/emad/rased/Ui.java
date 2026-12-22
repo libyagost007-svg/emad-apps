@@ -56,7 +56,7 @@ final class Ui {
     }
 
     /** نص من الشمال لليمين (كود ولا رقم) جوّا جملة عربية، معزول باش ما يتقلبش. */
-    static String ltr(String s) { return "\u2066" + s + "\u2069"; }
+    static String ltr(String s) { return "\u202A" + s + "\u202C"; }
 
     static GradientDrawable round(Context c, int fill, int stroke, float strokeDp, float radiusDp) {
         GradientDrawable g = new GradientDrawable();

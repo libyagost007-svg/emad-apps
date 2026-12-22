@@ -850,7 +850,8 @@ public class MainActivity extends Activity {
             EditText e = new EditText(this);
             e.setTag("codes.in." + k);
             e.setSingleLine(true);
-            e.setInputType(InputType.TYPE_CLASS_PHONE);
+            // مش TYPE_CLASS_PHONE: أندرويد يقلب اتجاه الهاتف حسب أرقام اللغة، فيطلع *121# مقلوب في العربي
+            e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
             e.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
             e.setTextDirection(View.TEXT_DIRECTION_LTR);
             e.setGravity(Gravity.CENTER);

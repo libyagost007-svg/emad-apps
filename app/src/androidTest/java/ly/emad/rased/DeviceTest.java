@@ -329,10 +329,8 @@ public class DeviceTest {
         assertTrue(again.await(20, TimeUnit.SECONDS));
         SystemClock.sleep(500);
         assertEquals(0, nm.getActiveNotifications().length);
-        shell("cmd statusbar expand-notifications");
         replies.put("*111#", "رصيدك الحالي 18.750 د.ل صالح حتى " + date(9));
         replies.put("*155#", "باقة نت: متبقي 7.4 GB من 20 GB، تنتهي في " + date(9));
-        shell("cmd statusbar collapse");
     }
 
     @Test public void t08_alertLimitsEditable() {

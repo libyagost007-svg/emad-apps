@@ -37,6 +37,15 @@ final class Alerts {
         } catch (RuntimeException e) { return null; }
     }
 
+    static final String[] MONTHS = {"يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"};
+
+    static String dayMonth(String iso) {
+        try {
+            String[] p = iso.split("-");
+            return Integer.parseInt(p[2]) + " " + MONTHS[Integer.parseInt(p[1]) - 1];
+        } catch (RuntimeException e) { return iso; }
+    }
+
     static List<Alert> check(String line, Parser.Reading r, Limits l, double avgMbPerDay, long now, TimeZone tz) {
         List<Alert> out = new ArrayList<>();
         if (r == null) return out;
@@ -52,7 +61,7 @@ final class Alerts {
         Long days = daysTo(r.expiry, now, tz);
         if (days != null && l.days > 0 && days >= 0 && days <= l.days)
             out.add(new Alert("exp", "الباقة تخلص " + (days == 0 ? "اليوم" : days == 1 ? "بكرة" : "بعد " + days + " أيام") + " في " + line,
-                    "تاريخ الانتهاء " + r.expiry + "."));
+                    "الباقة تخلص يوم " + dayMonth(r.expiry) + "، جدّدها ولا اشحن قبلها."));
         if (r.minutes != null && l.minutes > 0 && r.minutes < l.minutes)
             out.add(new Alert("min", "الدقايق قربت تخلص في " + line, "باقي " + r.minutes + " دقيقة."));
         return out;

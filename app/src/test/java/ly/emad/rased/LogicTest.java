@@ -221,6 +221,7 @@ public class LogicTest {
         assertTrue(a.get(1).body.contains("ما تكملش يوم"));
         assertTrue(a.get(2).title.contains("بكرة"));
         assertEquals("min", a.get(3).key);
+        assertTrue(a.get(2).body.contains("23 ديسمبر"));
     }
 
     @Test public void alertsQuietWhenFine() {
