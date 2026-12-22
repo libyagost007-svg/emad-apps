@@ -22,12 +22,15 @@ import ly.emad.midad.tools.Tools;
 /** Key designs («ترتيب الأزرار»): a whole keyboard order that the builder (Layouts) follows — Arabic / English letter rows, digit
  *  order, bottom-row order (one per language optional), symbol rows, toolbar order, per-key changes (width, hidden, merged letter,
  *  long-press list, other text, action, long-press command, colours, end-of-word letter), added keys, uniform size, row heights and
- *  extra rows. Built-in presets: الترتيب الأصلي (id ""), آيفون, مايكروسوفت, الكمبيوتر, العربية 2.
+ *  extra rows, per-key height / text size. Built-in presets: مِداد (the default, preset_midad), الترتيب الأصلي (id ""), آيفون,
+ *  مايكروسوفت, الكمبيوتر, العربية 2.
  *  Prefs: "key_design" = id of the design in use (portrait), "key_design_landscape" = "same" or an id, "key_designs" = JSON array of
  *  the user's designs, "theme_design" = optional design of the theme (its "parts" replace the user's). Owner: kb. */
 public final class Designs {
     private Designs() { }
 
+    /** Our default (a fresh install, and anyone who never picked a design): his phone's order (see MIDAD below). */
+    public static final String P_MIDAD = "preset_midad", DEFAULT_ID = P_MIDAD;
     public static final String P_IPHONE = "preset_iphone", P_MICROSOFT = "preset_microsoft", P_PC = "preset_pc", P_ARABIC2 = "preset_arabic2";
     /** Bottom-row slots in their default order. */
     public static final List<String> BOTTOM = Collections.unmodifiableList(Arrays.asList("mode", "comma", "third", "space", "period", "tashkeel", "enter"));
@@ -36,6 +39,10 @@ public final class Designs {
     /** Bottom slots that always stay. */
     public static final Set<String> BOTTOM_FIXED = new LinkedHashSet<>(Arrays.asList("mode", "space", "enter"));
     public static final int ROWH_MIN = 60, ROWH_MAX = 160;
+    /** Per-key height and text size limits (%). */
+    public static final int KEYH_MIN = 50, KEYH_MAX = 160, TEXT_MIN = 50, TEXT_MAX = 200;
+    /** Arabic letter rows a design may have. */
+    public static final int AR_ROWS_MIN = 1, AR_ROWS_MAX = 6;
 
     // ------------------------------------------------------------------ one key's changes
     public static final class KeyMod {
@@ -48,15 +55,19 @@ public final class Designs {
         public String lng;              // command on long press
         public Integer bg, fg;          // colours
         public String end;              // letter at the end of a word
+        public int hgt = 100;           // key height (% of its row)
+        public int ts = 100;            // text size (%)
 
         public boolean isEmpty() {
-            return popup == null && w == 1f && !hidden && merged == null && text == null && action == null && lng == null && bg == null && fg == null && end == null;
+            return popup == null && w == 1f && !hidden && merged == null && text == null && action == null && lng == null && bg == null && fg == null && end == null
+                    && hgt == 100 && ts == 100;
         }
 
         public KeyMod copy() {
             KeyMod m = new KeyMod();
             m.popup = popup == null ? null : new ArrayList<>(popup);
             m.w = w; m.hidden = hidden; m.merged = merged; m.text = text; m.action = action; m.lng = lng; m.bg = bg; m.fg = fg; m.end = end;
+            m.hgt = hgt; m.ts = ts;
             return m;
         }
 
@@ -70,6 +81,8 @@ public final class Designs {
             if (bg != null) o.put("bg", (int) bg);
             if (fg != null) o.put("fg", (int) fg);
             if (end != null) o.put("e", end);
+            if (hgt != 100) o.put("hg", hgt);
+            if (ts != 100) o.put("ts", ts);
             return o;
         }
 
@@ -85,6 +98,8 @@ public final class Designs {
             m.bg = o.has("bg") ? o.optInt("bg") : null;
             m.fg = o.has("fg") ? o.optInt("fg") : null;
             m.end = optStr(o, "e");
+            m.hgt = clamp(o.optInt("hg", 100), KEYH_MIN, KEYH_MAX);
+            m.ts = clamp(o.optInt("ts", 100), TEXT_MIN, TEXT_MAX);
             return m;
         }
     }
@@ -96,11 +111,12 @@ public final class Designs {
         public List<String> popup = new ArrayList<>();
         public float w = 1f;
         public Integer bg, fg;
+        public int hgt = 100, ts = 100;
 
         public Added copy() {
             Added a = new Added();
             a.id = id; a.part = part; a.row = row; a.after = after; a.out = out; a.popup = new ArrayList<>(popup); a.w = w;
-            a.action = action; a.bg = bg; a.fg = fg; a.lng = lng; a.end = end;
+            a.action = action; a.bg = bg; a.fg = fg; a.lng = lng; a.end = end; a.hgt = hgt; a.ts = ts;
             return a;
         }
 
@@ -112,6 +128,8 @@ public final class Designs {
             if (fg != null) o.put("fg", (int) fg);
             if (lng != null) o.put("l", lng);
             if (end != null) o.put("e", end);
+            if (hgt != 100) o.put("hg", hgt);
+            if (ts != 100) o.put("ts", ts);
             return o;
         }
 
@@ -131,6 +149,8 @@ public final class Designs {
             a.fg = o.has("fg") ? o.optInt("fg") : null;
             a.lng = optStr(o, "l");
             a.end = optStr(o, "e");
+            a.hgt = clamp(o.optInt("hg", 100), KEYH_MIN, KEYH_MAX);
+            a.ts = clamp(o.optInt("ts", 100), TEXT_MIN, TEXT_MAX);
             return a;
         }
     }
@@ -151,6 +171,8 @@ public final class Designs {
         public final Map<String, List<String>> bottoms = new LinkedHashMap<>();
         public List<Integer> rowH = new ArrayList<>(Arrays.asList(100, 100, 100, 100, 100));
         public final Map<String, Integer> xrows = new LinkedHashMap<>();
+        /** The tashkeel key (ـَ) stays in the Arabic bottom row even when «زر التشكيل بجانب النقطة» is off. */
+        public boolean tashkeel;
 
         public boolean isPreset() { return id.isEmpty() || id.startsWith("preset_"); }
 
@@ -208,7 +230,11 @@ public final class Designs {
         }
 
         /** Bottom part name for a language: its own bottom row when it has one. */
-        public String bottomPart(String lang) { return bottoms.containsKey(lang) ? "bottom@" + lang : "bottom"; }
+        public String bottomPart(String lang) {
+            if (bottoms.containsKey(lang)) return "bottom@" + lang;
+            if (bottoms.containsKey(LATIN) && !Langs.arabicScript(lang)) return "bottom@" + LATIN;
+            return "bottom";
+        }
 
         public List<String> bottomOrder(String part) {
             if (!"bottom".equals(part) && part.startsWith("bottom@")) {
@@ -233,7 +259,7 @@ public final class Designs {
             if (parts.contains("ar")) d.ar = rowsCopy(ar);
             if (parts.contains("en")) d.en = rowsCopy(en);
             if (parts.contains("digits")) d.digits = digits;
-            if (parts.contains("bottom")) { d.bottom = new ArrayList<>(bottom); d.bottoms.clear(); d.bottoms.putAll(bottoms); }
+            if (parts.contains("bottom")) { d.bottom = new ArrayList<>(bottom); d.bottoms.clear(); d.bottoms.putAll(bottoms); d.tashkeel = tashkeel; }
             if (parts.contains("tools")) d.tools = new ArrayList<>(tools);
             if (parts.contains("sym")) d.sym = rowsCopy(sym);
             for (Iterator<String> it = d.keys.keySet().iterator(); it.hasNext(); ) if (parts.contains(partOf(it.next()))) it.remove();
@@ -259,6 +285,7 @@ public final class Designs {
                 JSONObject b = new JSONObject();
                 for (Map.Entry<String, List<String>> e : bottoms.entrySet()) b.put(e.getKey(), new JSONArray(e.getValue()));
                 o.put("bottoms", b).put("rowH", new JSONArray(rowH));
+                if (tashkeel) o.put("tk", true);
                 if (!xrows.isEmpty() || xad.length() > 0) {
                     JSONObject x = new JSONObject();
                     for (Map.Entry<String, Integer> e : xrows.entrySet()) x.put(e.getKey(), (int) e.getValue());
@@ -274,7 +301,7 @@ public final class Designs {
             d.id = o.optString("id", "");
             d.name = o.optString("name", d.name);
             List<List<String>> r = rowsFrom(o.optJSONArray("ar"));
-            if (r != null && r.size() == 3) d.ar = r;
+            if (r != null && r.size() >= AR_ROWS_MIN && r.size() <= AR_ROWS_MAX) d.ar = r;
             r = rowsFrom(o.optJSONArray("en"));
             if (r != null && r.size() == 3) d.en = r;
             String dg = o.optString("digits", "1234567890");
@@ -295,6 +322,7 @@ public final class Designs {
             addAll(d.added, o.optJSONArray("added"));
             addAll(d.added, o.optJSONArray("xadded"));
             d.uniform = o.optBoolean("uniform", false);
+            d.tashkeel = o.optBoolean("tk", false);
             d.keyScale = Math.max(60, Math.min(160, o.optInt("keyScale", 100)));
             r = rowsFrom(o.optJSONArray("sym"));
             if (r != null && r.size() == SYM_ROWS.length) d.sym = r;
@@ -345,6 +373,8 @@ public final class Designs {
 
     static String basePart(String part) { return part != null && part.startsWith("bottom@") ? "bottom" : part; }
 
+    static int clamp(int v, int min, int max) { return Math.max(min, Math.min(max, v)); }
+
     static String optStr(JSONObject o, String k) { return o.has(k) && !o.isNull(k) ? o.optString(k) : null; }
 
     static List<String> strList(JSONArray a) {
@@ -392,7 +422,9 @@ public final class Designs {
 
     // ------------------------------------------------------------------ presets
     public static final Design ORIGINAL = new Design();
-    public static final Design IPHONE, MICROSOFT, PC, ARABIC2;
+    public static final Design MIDAD, IPHONE, MICROSOFT, PC, ARABIC2;
+    /** bottoms key of the bottom row shared by the non-Arabic languages (a design can keep them on the usual row). */
+    public static final String LATIN = "latin";
     public static final List<Design> PRESETS;
 
     static {
@@ -408,7 +440,35 @@ public final class Designs {
         PC.added.add(la);
         ARABIC2 = preset(P_ARABIC2, "العربية 2", "ض ص ق ف غ ع ه خ ح ج", "ش س ي ب ل ا ت ن م ك", "ظ ط ذ د ز ر و ة ث ء ؤ ى");
         for (String s : sp("ء ؤ ى")) ARABIC2.setMod("ar", s, hiddenMod());
-        PRESETS = Collections.unmodifiableList(Arrays.asList(ORIGINAL, IPHONE, MICROSOFT, PC, ARABIC2));
+        MIDAD = midad();
+        PRESETS = Collections.unmodifiableList(Arrays.asList(MIDAD, ORIGINAL, IPHONE, MICROSOFT, PC, ARABIC2));
+    }
+
+    /** «مِداد (الافتراضي)»: the order of his phone — rows «ض ص ق ف غ ع ه خ ح ج» / «ش س ي ب ل ا ت ن م ك» / «ظ ط ذ د ز ر و ة ث ⌫»
+     *  (ء ؤ ى on long press of ا و ي), a wider ⌫, and the bottom row ?123 · ـَ · - · space · . · ؟ · ↵ (comma and emoji off).
+     *  Other languages keep the usual bottom row. */
+    static Design midad() {
+        Design d = preset(P_MIDAD, "مِداد", "ض ص ق ف غ ع ه خ ح ج", "ش س ي ب ل ا ت ن م ك", "ظ ط ذ د ز ر و ة ث ء ؤ ى");
+        for (String s : sp("ء ؤ ى")) d.setMod("ar", s, hiddenMod());
+        KeyMod del = new KeyMod();
+        del.w = 1.25f;
+        d.setMod("ar", "delete", del);
+        d.tashkeel = true;
+        d.bottom = new ArrayList<>(Arrays.asList("mode", "tashkeel", "comma", "third", "space", "period", "enter"));
+        d.setMod("bottom", "comma", hiddenMod());
+        d.setMod("bottom", "third", hiddenMod());
+        String[][] w = {{"mode", "0.75"}, {"tashkeel", "0.93"}, {"period", "0.93"}, {"enter", "0.875"}};
+        for (String[] x : w) { KeyMod m = new KeyMod(); m.w = Float.parseFloat(x[1]); d.setMod("bottom", x[0], m); }
+        Added dash = new Added();
+        dash.id = "midad_dash"; dash.part = "bottom"; dash.after = "tashkeel"; dash.out = "-"; dash.w = 0.93f;
+        dash.popup.addAll(Arrays.asList("_", "–", "—", "ـ"));
+        Added q = new Added();
+        q.id = "midad_question"; q.part = "bottom"; q.after = "period"; q.out = "؟"; q.w = 0.93f;
+        q.popup.addAll(Arrays.asList("?", "!", "؛", ":"));
+        d.added.add(dash);
+        d.added.add(q);
+        d.bottoms.put(LATIN, new ArrayList<>(BOTTOM));
+        return d;
     }
 
     static KeyMod hiddenMod() { KeyMod m = new KeyMod(); m.hidden = true; return m; }
@@ -475,8 +535,17 @@ public final class Designs {
         List<Design> l = saved(c);
         for (Iterator<Design> it = l.iterator(); it.hasNext(); ) if (it.next().id.equals(id)) it.remove();
         storeSaved(c, l);
-        if (id.equals(Prefs.s(c, "key_design", ""))) Prefs.put(c, "key_design", "");
-        if (id.equals(Prefs.s(c, "key_design_landscape", "same"))) Prefs.put(c, "key_design_landscape", "");
+        if (id.equals(usedId(c))) Prefs.put(c, "key_design", DEFAULT_ID);
+        if (id.equals(Prefs.s(c, "key_design_landscape", "same"))) Prefs.put(c, "key_design_landscape", DEFAULT_ID);
+    }
+
+    /** Id of the portrait design in use: pref key_design, or our default when the user never picked one
+     *  (an empty id stored by the user is «كيبورد برو», the original order). */
+    public static String usedId(Context c) {
+        // an iPhone-style theme that reset the order (removed key_design) keeps the original rows, as before
+        if (!Prefs.get(c).contains("key_design") && Prefs.b(c, "ios_layout", false)) return "";
+        String id = Prefs.s(c, "key_design", DEFAULT_ID);
+        return id == null ? DEFAULT_ID : id;
     }
 
     /** Design by id (the user's, then the presets); unknown ids give the original order. */
@@ -492,8 +561,7 @@ public final class Designs {
         migrate(c);
         String land = Prefs.s(c, "key_design_landscape", "same");
         if (landscape && land != null && !"same".equals(land)) return land;
-        String id = Prefs.s(c, "key_design", "");
-        return id == null ? "" : id;
+        return usedId(c);
     }
 
     public static boolean landscape(Context c) {

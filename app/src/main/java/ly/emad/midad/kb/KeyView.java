@@ -254,6 +254,7 @@ public final class KeyView extends View implements Transition.Content {
                 }
                 k.slot.set(l, y, rr, y + pitch);
                 k.vis.set(l + inset, y + gapPx, rr - inset, y + pitch - gapPx);
+                if (k.hFrac < 1f) k.vis.inset(0, k.vis.height() * (1f - k.hFrac) / 2f); // kb hook: per-key height from the design
                 x += kw;
                 prepareLabel(k);
             }
@@ -325,6 +326,7 @@ public final class KeyView extends View implements Transition.Content {
         else if (cps <= 3) size = (ios ? 0.36f : 0.30f) * q;
         else size = (ios ? 0.30f : 0.26f) * q;
         if (bigLetters && k.type == Key.CHAR && cps <= 2) size *= 1.15f;
+        if (k.tPct != 100) size *= k.tPct / 100f; // kb hook: per-key text size from the design
         k.bold = k.type != Key.CHAR;
         Typeface tf = k.bold ? theme.boldFont : ar ? theme.arFont : theme.enFont;
         tp.setTypeface(tf);

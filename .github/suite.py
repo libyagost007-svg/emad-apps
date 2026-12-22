@@ -621,7 +621,7 @@ def s_typing():
         proc.wait(timeout=30)
         time.sleep(0.6)
         t = ui.field_text() or ""
-        alts = "أإآءٱ"
+        alts = "أإآءٱ" + "]"  # «]» = the corner symbol of ا (symbol hints, on by default)
         check(t.strip() and t.strip()[-1] in alts, "long-press ا then release types its first alternate", repr(t))
         # choose another alternate by sliding (DOWN, hold, MOVE sideways, UP)
         geo = kb.geometry()
@@ -1001,13 +1001,13 @@ def s_key_designs():
         ui.key(4)
     else:
         bad("keyboard after choosing «العربية 2 (PC)»")
-    if pick("كيبورد برو (الافتراضي)"):
+    if pick("كيبورد برو"):
         if show_kb(fresh=True):
             names = [n for n, _, _ in kb.keys()]
             check("ء" in names and "ؤ" in names, "original order back (ء ؤ on the keys)", " ".join(names[:50]))
             ui.key(4)
     else:
-        bad("«كيبورد برو (الافتراضي)» on «ترتيب الأزرار»")
+        bad("«كيبورد برو» on «ترتيب الأزرار»")
     # the design editor and the keyboard maker open
     for page in ("key_design_edit", "keyboard_maker"):
         launch(tab=1, page=page)
@@ -1061,7 +1061,7 @@ def s_themes():
 HIS_PHONE = {
     "number_row": True, "lang_layouts": "ar=arabic2", "tashkeel_key": True, "quick_row": True,
     "quick_row_items": "select_all,copy,paste", "theme": "ios_light", "show_hints": False, "letter_digits": False,
-    "height": 104, "key_gap_x": 140, "key_round_custom": True, "key_round": 12, "key_squircle": True,
+    "height": 104, "key_gap_x": 140, "key_round_custom": True, "key_round": 12, "key_squircle": True, "symbol_hints": False,
 }
 PREFS_XML = "/data/data/%s/shared_prefs/settings.xml" % PKG
 
@@ -1171,6 +1171,115 @@ def s_match(rooted):
         ui.sh("ime set " + IME)
 
 
+# ====================================================================== 9. the default layout, number pad and symbol pages
+def without_prefs(xml, keys):
+    """settings.xml text with the given keys removed (as on a fresh install for them)."""
+    for k in keys:
+        xml = re.sub(r'\s*<(boolean|int|long|float|string|set)\s+name="%s"(?:[^>]*/>|.*?</\1>)' % re.escape(k), "", xml, flags=re.S)
+    return xml
+
+
+# Prefs that decide the Arabic order; removed, the keyboard uses its default («مِداد»: his screenshot's order).
+LAYOUT_PREFS = ["key_design", "key_design_landscape", "key_design_preset", "lang_layouts", "lang_layouts_landscape", "ios_layout",
+                "number_row", "row_digits_switch", "tashkeel_key", "emoji_key", "globe_key", "symbol_hints", "letter_digits", "top_row_emoji",
+                "theme_design", "small_delete", "ar_digits", "pc_dhal_letters"]
+# A design whose bottom row has two added keys: «لوحة الأرقام» and «الرموز».
+PAGES_DESIGN = ('[{"id":"dpages","name":"pages","added":[{"id":"np","lang":"bottom","row":0,"after":"mode","out":"","a":"k:numpad","w":1},'
+                '{"id":"sy","lang":"bottom","row":0,"after":"np","out":"","a":"k:syms","w":1}]}]')
+
+
+def s_default_layout(rooted):
+    """Fresh settings: number row of 10 digits, «ض…ج» / «ش…ك» / «ظ…ث ⌫», bottom ?123 · ـَ · - · space · . · ؟ · ↵, symbols in the
+    letter corners; then a key opens the 4 × 3 number pad and another the symbol pages (التالي / رجوع), «أبج» returns."""
+    def rows_of(ks):
+        ys = sorted(set(y for _, _, y in ks))
+        return [[n for n, x, y in sorted(ks, key=lambda k: k[1]) if y == yy] for yy in ys]
+
+    before = read_prefs(rooted)
+    if before is None:
+        warn("cannot read settings.xml (no adb root and no run-as): default layout test skipped")
+        return False
+    try:
+        if not write_prefs(rooted, without_prefs(before, LAYOUT_PREFS)):
+            warn("cannot write settings.xml: default layout test skipped")
+            return False
+        if not check(show_kb(fresh=True), "keyboard opens with fresh layout settings"):
+            return False
+        if kb.state().lang != "ar":
+            for _ in range(4):
+                kb.press("تبديل اللغة")
+                if kb.wait_state(lambda st: st.lang == "ar", 2):
+                    break
+        ks = kb.keys()
+        rows = rows_of(ks)
+        say("   rows: " + " | ".join(" ".join(r) for r in rows))
+        shot("default-layout")
+        want = [list("1234567890"), "ض ص ق ف غ ع ه خ ح ج".split(), "ش س ي ب ل ا ت ن م ك".split(),
+                "ظ ط ذ د ز ر و ة ث".split() + ["حذف"]]
+        for w in want:
+            check(w in rows, "default row «%s»" % " ".join(w), repr(rows))
+        names = [n for n, _, _ in ks]
+        check("ء" not in names and "ؤ" not in names and "ى" not in names and "١٢٣" not in names and "تبديل الأرقام" not in names,
+              "default: ء ؤ ى only on long press, no ١٢٣ key", " ".join(names))
+        bottom = [r for r in rows if "مسافة" in r]
+        check(bottom and bottom[0] == ["الرموز", "التشكيل", "-", "مسافة", ".", "؟", "إدخال"],
+              "default bottom row ?123 · ـَ · - · space · . · ؟ · ↵", repr(bottom))
+        # a corner symbol is first on long press: ض → !
+        clear_field()
+        p = kb.find_key("ض")
+        if p:
+            kb.hold(p[0], p[1], 1100)
+            time.sleep(0.8)
+            t = (ui.field_text() or "").strip()
+            check(t.endswith("!"), "long-press ض types its corner symbol «!»", repr(t))
+        ui.key(4)
+        # number pad and symbol pages from keys a design adds
+        if not write_prefs(rooted, with_prefs(without_prefs(before, LAYOUT_PREFS), {"key_designs": PAGES_DESIGN, "key_design": "dpages"})):
+            warn("cannot write the test design: number pad test skipped")
+            return False
+        if not check(show_kb(fresh=True), "keyboard opens with the number-pad design"):
+            return False
+        if kb.state().lang != "ar":
+            for _ in range(4):
+                kb.press("تبديل اللغة")
+                if kb.wait_state(lambda st: st.lang == "ar", 2):
+                    break
+        if not check(kb.press("لوحة الأرقام"), "a key with «لوحة الأرقام» is on the keyboard", " ".join(n for n, _, _ in kb.keys())):
+            return False
+        st = kb.wait_state(lambda t: t.page == "numpad", 4)
+        check(st, "«لوحة الأرقام» opens the number pad", repr(kb.state()))
+        shot("number-pad")
+        rows = rows_of(kb.keys())
+        say("   numpad: " + " | ".join(" ".join(r) for r in rows))
+        check(len(rows) == 4 and all(len(r) == 4 for r in rows) and rows[0][:3] == list("123") and rows[3][0] == "الحروف",
+              "number pad is 4 × 3 digits with ⌫ . ↵ and «أبج»", repr(rows))
+        clear_field()
+        kb.type_keys(["4", "2"])
+        t = ui.field_text() or ""
+        check("42" in t, "typing on the number pad", repr(t))
+        kb.press("الحروف")
+        check(kb.wait_state(lambda t: t.page == "letters", 4), "«أبج» on the number pad returns to the letters")
+        if kb.press("صفحات الرموز"):
+            check(kb.wait_state(lambda t: t.page == "syms1", 4), "«الرموز» opens the symbol pages", repr(kb.state()))
+            shot("symbol-pages")
+            names = [n for n, _, _ in kb.keys()]
+            check("1 / 3" in names and "الحروف" in names, "symbol page shows «1 / 3» and «أبج»", " ".join(names))
+            kb.press("التالي ›")
+            check(kb.wait_state(lambda t: t.page == "syms2", 4), "«التالي ›» goes to the next symbol page", repr(kb.state()))
+            kb.press("‹ رجوع")
+            check(kb.wait_state(lambda t: t.page == "syms1", 4), "«‹ رجوع» goes back", repr(kb.state()))
+            kb.press("الحروف")
+            check(kb.wait_state(lambda t: t.page == "letters", 4), "«أبج» on the symbol pages returns to the letters")
+        else:
+            bad("a key with «الرموز» is on the keyboard")
+        no_crash("number pad and symbol pages")
+        ui.key(4)
+        return True
+    finally:
+        write_prefs(rooted, before)
+        ui.sh("ime set " + IME)
+
+
 # ====================================================================== main
 def section(title, fn, *a):
     if time.time() - START > BUDGET:
@@ -1207,6 +1316,7 @@ def main():
         section("translate", s_translate)
         section("themes", s_themes)
         section("key designs", s_key_designs)
+        section("default layout, number pad, symbol pages", s_default_layout, rooted)
         section("side-by-side with his phone", s_match, rooted)
     say("\n=== crash watch  (%s) ===" % elapsed())
     Crashes.new()

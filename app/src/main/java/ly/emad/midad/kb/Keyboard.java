@@ -398,6 +398,7 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
         c.design = Designs.current(x);
         c.pcDhalLetters = Prefs.b(x, "pc_dhal_letters", false);
         c.popupHint = Prefs.b(x, "popup_hint", false);
+        c.symbolHints = Prefs.b(x, "symbol_hints", true); // kb hook: corner symbols on the Arabic letters (default on)
         c.numberRow = Prefs.b(x, "number_row", true);
         c.arDigits = Prefs.b(x, "ar_digits", false) && !(numberField && Prefs.b(x, "field_western_digits", true));
         if (appDigits == 0) c.numberRow = false;
@@ -1141,6 +1142,8 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
         switch (cmd) {
             case "k:lang": switchLang(1); return;
             case "k:symbols": setPage(Key.P_SYM1); return;
+            case "k:numpad": setPage(Key.P_NUMPAD); return; // kb hook: number pad / symbol pages on long press
+            case "k:syms": setPage(Key.P_SYMS); return;
             case "k:picker": picker(); return;
             case "d:date": stamp(Key.STAMP_DATE); return;
             case "d:hijri": stamp(Key.STAMP_HIJRI); return;
@@ -2055,7 +2058,7 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
             st.append("panel\t").append(panel == null ? "keyboard" : panelTitle == null ? "panel" : panelTitle).append('\n');
             st.append("lang\t").append(lang).append('\n');
             st.append("theme\t").append(theme.id).append('\n');
-            st.append("page\t").append(new String[]{"letters", "symbols", "symbols2", "numbers", "phone", "tashkeel"}[Math.max(0, Math.min(5, page))]).append('\n');
+            st.append("page\t").append(Key.pageName(page)).append('\n'); // kb hook: numpad / syms pages
             st.append("shift\t").append(shift).append('\n');
             bar.appendState(st);
             if (grid != null && panel == grid) grid.appendState(st);

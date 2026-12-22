@@ -18,12 +18,24 @@ public final class Commands {
             {"c:left", "←", "المؤشر لليسار"}, {"c:right", "→", "المؤشر لليمين"}, {"c:up", "↑", "سطر للأعلى"}, {"c:down", "↓", "سطر للأسفل"},
             {"c:home", "⇤", "بداية السطر"}, {"c:end", "⇥", "نهاية السطر"}, {"start", "⇱", "المؤشر إلى بداية النص"},
             {"end", "⇲", "المؤشر إلى نهاية النص"}, {"c:select", "", "وضع التحديد"}, {"tab", "Tab", "مسافة جدولة (Tab)"},
-            {"k:lang", "", "تبديل اللغة"}, {"k:symbols", "?123", "صفحة الرموز"}, {"k:picker", "", "قائمة لوحات المفاتيح"},
+            {"k:lang", "", "تبديل اللغة"}, {"k:symbols", "?123", "صفحة الرموز (?123)"}, {"k:numpad", "123", "لوحة الأرقام"},
+            {"k:syms", "#+=", "الرموز"}, {"k:picker", "", "قائمة لوحات المفاتيح"},
             {"d:date", "", "التاريخ"}, {"d:hijri", "", "التاريخ الهجري"}, {"d:time", "", "الوقت"}};
     static final String[][] EDIT = {
             {"copy", "نسخ"}, {"cut", "قص"}, {"paste", "لصق"}, {"select_all", "تحديد الكل"}, {"select_word", "تحديد الكلمة"},
             {"copy_word", "نسخ الكلمة"}, {"cut_word", "قص الكلمة"}, {"copy_all", "نسخ الكل"}, {"cut_all", "قص الكل"},
             {"delete_all", "حذف الكل"}, {"undo", "تراجع"}, {"redo", "إعادة"}};
+
+    /** Commands offered first for a key's long press («الضغط المطوّل» in the key editor). */
+    public static final String[] LONG_PRESS = {"copy", "paste", "cut", "select_all", "select_word", "k:numpad", "k:syms"};
+
+    /** Page a keyboard-page command opens (k:numpad, k:syms, k:symbols), or -1. */
+    public static int pageOf(String id) {
+        if ("k:numpad".equals(id)) return Key.P_NUMPAD;
+        if ("k:syms".equals(id)) return Key.P_SYMS;
+        if ("k:symbols".equals(id)) return Key.P_SYM1;
+        return -1;
+    }
 
     /** Every command id in catalogue order (cursor and keyboard commands, edit actions, then tools). */
     public static List<String> ids() {

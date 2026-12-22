@@ -28,6 +28,8 @@ public final class Layouts {
         public Design design;               // key design in use (null = the original order)
         public boolean numberRow = true, arDigits, letterDigits = true, dateStamps = true, emojiKey = true, globe, emojiWithGlobe,
                 tashkeelKey, iosLayout, smallDelete, rowDigitsSwitch, topRowEmoji, multiLang, upper, pcDhalLetters, popupHint, tallPages;
+        /** «رموز على الحروف» (pref symbol_hints): a small symbol in the corner of each Arabic letter, first on its long press. */
+        public boolean symbolHints;
         public float deleteGap = 0.15f;
         public String[] recentEmoji;
         public int shift;
@@ -38,7 +40,7 @@ public final class Layouts {
     static final String MARKS = "َ ُ ِ ْ ّ ً ٌ ٍ َّ ٔ";
 
     static Design design(Cfg c) {
-        if (c.design == null) c.design = Designs.ORIGINAL.copy();
+        if (c.design == null) c.design = Designs.MIDAD.copy();
         return c.design;
     }
 
@@ -51,7 +53,8 @@ public final class Layouts {
             case Key.P_NUM: l = numpad(c); break;
             case Key.P_PHONE: l = phone(c); break;
             case Key.P_TASHKEEL: l = tashkeel(c); break;
-            default: l = letters(c);
+            case Key.P_NUMPAD: l = calcPad(c); break;
+            default: l = Key.symsPage(c.page) ? symsPage(c, c.page - Key.P_SYMS) : letters(c);
         }
         l.page = c.page;
         l.lang = c.lang;
@@ -61,6 +64,7 @@ public final class Layouts {
             extraRows(l, c);
         }
         if (c.popupHint) popupHints(l);
+        keyHeights(l);
         int r = 0;
         for (KLayout.Row row : l.rows) {
             int col = 0;
@@ -101,8 +105,7 @@ public final class Layouts {
     static Key withMod(Key k, KeyMod m, String id) {
         Key out = k;
         if (m.action != null) {
-            out = Key.fn(Key.ACTION, Commands.label(m.action), k.w);
-            out.action = m.action;
+            out = commandKey(m.action, k.w);
         } else if (m.text != null) {
             out = Key.ch(m.text, k.w);
             out.pop = arr(m.popup);
@@ -113,15 +116,24 @@ public final class Layouts {
         out.color = m.bg != null ? m.bg : 0;
         out.fg = m.fg != null ? m.fg : 0;
         out.end = m.end;
+        out.hPct = m.hgt;
+        out.tPct = m.ts;
         return out;
+    }
+
+    /** A key that runs a command: «لوحة الأرقام» and «الرموز» open their pages (MODE keys), the others are ACTION keys. */
+    static Key commandKey(String action, float w) {
+        int pg = Commands.pageOf(action);
+        Key k = pg == Key.P_NUMPAD || pg == Key.P_SYMS ? Key.fn(Key.MODE, Commands.label(action), w).target(pg) : Key.fn(Key.ACTION, Commands.label(action), w);
+        k.action = action;
+        return k;
     }
 
     /** A key the user added. */
     static Key addedKey(Added a, float wf) {
         Key k;
         if (a.action != null) {
-            k = Key.fn(Key.ACTION, Commands.label(a.action), a.w * wf);
-            k.action = a.action;
+            k = commandKey(a.action, a.w * wf);
         } else {
             k = Key.ch(a.out == null ? "" : a.out, a.w * wf);
             k.pop = arr(a.popup);
@@ -132,6 +144,8 @@ public final class Layouts {
         k.fg = a.fg != null ? a.fg : 0;
         k.lng = a.lng;
         k.end = a.end;
+        k.hPct = a.hgt;
+        k.tPct = a.ts;
         return k;
     }
 
@@ -201,6 +215,8 @@ public final class Layouts {
         k.lng = m.lng;
         k.color = m.bg != null ? m.bg : 0;
         k.fg = m.fg != null ? m.fg : 0;
+        k.hPct = m.hgt;
+        k.tPct = m.ts;
         return k;
     }
 
@@ -352,6 +368,7 @@ public final class Layouts {
     /** Digit indexes shown in the corners of the first letter row, or null. */
     static int[] letterDigitOrder(Cfg c) {
         if (!(c.letterDigits || !c.numberRow || c.topRowEmoji)) return null;
+        if (symbolHintsOn(c) && c.numberRow && c.field != F_EMAIL && !emojiTop(c)) return null; // symbols take the first row's corners
         return digitOrder(design(c));
     }
 
@@ -374,25 +391,73 @@ public final class Layouts {
         final boolean dhal = dhalInNumberRow(c);
         List<List<String>> rows = arabicLayoutRows(c.layoutId);
         if (rows == null) rows = Designs.rowsCopy(d.ar);
+        if (rows.isEmpty()) rows.add(new ArrayList<>());
+        int n = rows.size();
         float del = (c.smallDelete ? 1f : 1.35f) * d.mod("ar", "delete").w;
         float gap = c.deleteGap;
-        float[] rowW = {11f, 11f, 11f - del - gap};
+        float[] rowW = new float[n];
+        for (int i = 0; i < n; i++) rowW[i] = 11f;
+        rowW[n - 1] = 11f - del - gap;
         Float unit = uniformUnit(d, "ar", rows, rowW);
         final int[] order = letterDigitOrder(c);
         final String digits = mainDigits(c);
         if (showNumberRow(c)) numberRow(l, c, 11f, dhal);
-        List<String> r3 = new ArrayList<>(rows.get(2));
-        if (dhal) r3.remove("ذ");
-        KLayout.Row row1 = l.row(1f);
-        for (Key k : fitRow(d, "ar", 0, rows.get(0), rowW[0], unit, (s, i) -> withDigit(arabicKey(c, s, 1f, pc), i, order, digits))) row1.add(k);
-        KLayout.Row row2 = l.row(1f);
-        for (Key k : fitRow(d, "ar", 1, rows.get(1), rowW[1], unit, (s, i) -> arabicKey(c, s, 1f, pc))) row2.add(k);
-        KLayout.Row row3 = l.row(1f);
-        for (Key k : fitRow(d, "ar", 2, r3, rowW[2], unit, (s, i) -> arabicKey(c, s, 1f, pc))) row3.add(k);
-        if (gap > 0) row3.add(Key.spacer(gap));
-        row3.add(delete(d, "ar", del));
+        List<KLayout.Row> letterRows = new ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            List<String> labels = new ArrayList<>(rows.get(i));
+            if (dhal) labels.remove("ذ");
+            KLayout.Row row = l.row(1f);
+            Maker mk = i == 0 ? (s, j) -> withDigit(arabicKey(c, s, 1f, pc), j, order, digits) : (s, j) -> arabicKey(c, s, 1f, pc);
+            for (Key k : fitRow(d, "ar", i, labels, rowW[i], unit, mk)) row.add(k);
+            if (i == n - 1) {
+                if (gap > 0) row.add(Key.spacer(gap));
+                row.add(delete(d, "ar", del));
+            }
+            letterRows.add(row);
+        }
+        if (symbolHintsOn(c)) symbolHints(letterRows, order != null);
         bottomRow(l, c, 11f, false);
         return l;
+    }
+
+    /** Corner symbols of the Arabic letter rows (by place in the row), Samsung-like. Row 1 gets them when it shows no digits. */
+    static final String[][] AR_SYMBOLS = {sp("! @ # $ % ^ & * ( ) « »"), sp("- _ = + [ ] { } \\ | ` •"), sp("~ < > / : ; \" ' ، … ٪ ؛")};
+
+    static boolean symbolHintsOn(Cfg c) { return c.symbolHints && "ar".equals(c.lang) && !c.iosLayout && c.page == Key.P_LETTERS && !pcOrder(c); }
+
+    /** Puts a symbol in the corner of each letter (not on keys with their own long-press list, merged letters or added keys) and
+     *  first on its long press. */
+    static void symbolHints(List<KLayout.Row> rows, boolean firstHasDigits) {
+        for (int r = firstHasDigits ? 1 : 0; r < rows.size() && r < AR_SYMBOLS.length; r++) {
+            String[] sym = AR_SYMBOLS[r];
+            int j = 0;
+            for (Key k : rows.get(r).keys) {
+                if (k.type != Key.CHAR || k.added) continue;
+                int at = j++;
+                if (at >= sym.length || k.hint != null || k.customPop) continue;
+                k.hint = sym[at];
+                k.pop = prepend(sym[at], k.pop);
+            }
+        }
+    }
+
+    /** Per-key heights: a row grows to its tallest key; shorter keys are drawn at their share of the row (hFrac). */
+    static void keyHeights(KLayout l) {
+        for (int i = 0; i < l.rows.size(); i++) {
+            KLayout.Row r = l.rows.get(i);
+            int max = 0;
+            boolean any = false;
+            for (Key k : r.keys) { if (k.type == Key.SPACER) continue; max = Math.max(max, k.hPct); if (k.hPct != 100) any = true; }
+            if (!any) continue;
+            max = Math.max(100, max);
+            if (max > 100) {
+                KLayout.Row nr = new KLayout.Row(r.weight * max / 100f);
+                nr.numberRow = r.numberRow;
+                nr.keys.addAll(r.keys);
+                l.rows.set(i, nr);
+            }
+            for (Key k : r.keys) k.hFrac = Math.max(0.2f, Math.min(1f, k.hPct / (float) max));
+        }
     }
 
     // ---------------------------------------------------------------- Persian / Urdu / Kurdish
@@ -637,7 +702,7 @@ public final class Layouts {
             List<Slot> slots = new ArrayList<>();
             slots.add(new Slot("mode", modeKey(c, back, 1.25f * f)));
             slots.add(new Slot("third", thirdKey(c, 1.25f * f)));
-            if (arabic && c.tashkeelKey && "ar".equals(c.lang) && !back) {
+            if (arabic && (c.tashkeelKey || d.tashkeel) && "ar".equals(c.lang) && !back) {
                 slots.add(new Slot("space", Key.fn(Key.SPACE, "", 3.25f * f)));
                 slots.add(new Slot("period", Key.ch(periodChar(c), f).pop(join(".".equals(periodChar(c)) ? null : ".", "؟ ! : ؛ \" ' - ( ) / … ٪"))));
                 slots.add(new Slot("tashkeel", tashkeelKey(f)));
@@ -678,7 +743,7 @@ public final class Layouts {
         else if (periodMod.popup != null) { period = Key.ch(arabic ? periodChar(c) : ".", 1f); period.pop = arr(periodMod.popup); }
         else if (arabic) period = Key.ch(periodChar(c), 1f).pop(join(".".equals(periodChar(c)) ? null : ".", "؟ ! : ؛ \" ' - ( ) / … ٪"));
         else period = Key.ch(".", 1f).pop(sp("? ! , ' \" : ; - ( ) / … %"));
-        boolean tk = c.tashkeelKey && "ar".equals(c.lang) && !back;
+        boolean tk = (c.tashkeelKey || d.tashkeel) && "ar".equals(c.lang) && !back;
         List<Slot> slots = new ArrayList<>();
         slots.add(new Slot("mode", modeKey(c, back, 1.5f)));
         slots.add(new Slot("comma", comma));
@@ -704,13 +769,17 @@ public final class Layouts {
                 s.key.lng = m.lng;
                 s.key.color = m.bg != null ? m.bg : 0;
                 s.key.fg = m.fg != null ? m.fg : 0;
+                s.key.hPct = m.hgt;
+                s.key.tPct = m.ts;
                 if ("space".equals(s.name) && m.text != null) s.key.label = m.text;
             }
         }
         float freed = 0;
         List<Slot> kept = new ArrayList<>();
         for (Slot s : slots) {
-            if (!Designs.BOTTOM_FIXED.contains(s.name) && d.mod(part, s.name).hidden) freed += s.key.w;
+            // the default order hides the emoji key, but a globe key the user turned on stays
+            boolean keepGlobe = "third".equals(s.name) && s.key.type == Key.GLOBE && Designs.P_MIDAD.equals(d.id);
+            if (!Designs.BOTTOM_FIXED.contains(s.name) && d.mod(part, s.name).hidden && !keepGlobe) freed += s.key.w;
             else kept.add(s);
         }
         final List<String> order = d.bottomOrder(part);
@@ -724,14 +793,25 @@ public final class Layouts {
             seq = new ArrayList<>();
             float addW = 0;
             for (Added a : adds) addW += a.w;
-            for (Added a : adds) if (a.after == null) seq.add(new Slot("+:" + a.id, addedKey(a, 1f)));
             List<String> names = new ArrayList<>();
             for (Slot s : kept) names.add(s.name);
+            // a key added after a slot this page lacks (the tashkeel key on the symbol pages…) goes after the slot before it
+            Map<Added, String> anchor = new HashMap<>();
+            for (Added a : adds) {
+                String at = a.after;
+                if (at != null && !names.contains(at) && order.contains(at)) {
+                    String prev = null;
+                    for (int i = order.indexOf(at) - 1; i >= 0 && prev == null; i--) if (names.contains(order.get(i))) prev = order.get(i);
+                    at = prev;
+                }
+                anchor.put(a, at);
+            }
+            for (Added a : adds) if (anchor.get(a) == null) seq.add(new Slot("+:" + a.id, addedKey(a, 1f)));
             for (Slot s : kept) {
                 seq.add(s);
-                for (Added a : adds) if (s.name.equals(a.after)) seq.add(new Slot("+:" + a.id, addedKey(a, 1f)));
+                for (Added a : adds) if (s.name.equals(anchor.get(a))) seq.add(new Slot("+:" + a.id, addedKey(a, 1f)));
             }
-            for (Added a : adds) if (a.after != null && !names.contains(a.after)) seq.add(new Slot("+:" + a.id, addedKey(a, 1f)));
+            for (Added a : adds) { String at = anchor.get(a); if (at != null && !names.contains(at)) seq.add(new Slot("+:" + a.id, addedKey(a, 1f))); }
             for (Slot s : seq) if ("space".equals(s.name)) s.key.w = Math.max(1.5f, s.key.w - addW);
         }
         boolean any = false;
@@ -928,13 +1008,13 @@ public final class Layouts {
         for (int v : d.rowH) if (v != 100) same = false;
         if (same) return;
         int n = l.rows.size();
-        boolean hasTop = n >= 5;
+        int letter = 0;
         for (int i = 0; i < n; i++) {
+            KLayout.Row r = l.rows.get(i);
             int idx;
             if (i == n - 1) idx = 4;
-            else if (hasTop) idx = Math.min(3, i);
-            else idx = Math.max(1, Math.min(3, i + 1));
-            KLayout.Row r = l.rows.get(i);
+            else if (r.numberRow) idx = 0;
+            else idx = Math.min(3, 1 + letter++);
             KLayout.Row nr = new KLayout.Row(r.weight * d.rowH.get(idx) / 100f);
             nr.numberRow = r.numberRow;
             nr.keys.addAll(r.keys);
@@ -1015,6 +1095,76 @@ public final class Layouts {
             r4.add(Key.ch(",", 0.5f).pop(":", "/"));
         } else r4.add(Key.ch(",").pop(":", "/"));
         r4.add(numKey('0', own), Key.ch(".").pop("٫"), Key.fn(Key.ENTER, "", 1f));
+        return l;
+    }
+
+    /** «لوحة الأرقام» opened by a key: calculator-style 4 × 3 digits with ⌫ . ↵ and a fixed «أبج» back to the letters.
+     *  1 2 3 ⌫ / 4 5 6 . / 7 8 9 ↵ / أبج 0 ، مسافة */
+    static KLayout calcPad(Cfg c) {
+        KLayout l = new KLayout();
+        Design d = design(c);
+        String own = Langs.digits(c.lang, c.arDigits);
+        boolean arabic = Langs.arabicScript(c.lang);
+        KLayout.Row r1 = l.row(1.05f);
+        r1.add(numKey('1', own), numKey('2', own), numKey('3', own), delete(d, "numpad", 1f));
+        KLayout.Row r2 = l.row(1.05f);
+        r2.add(numKey('4', own), numKey('5', own), numKey('6', own), Key.ch(".").pop("٫", ",", "-", "+"));
+        KLayout.Row r3 = l.row(1.05f);
+        r3.add(numKey('7', own), numKey('8', own), numKey('9', own), Key.fn(Key.ENTER, "", 1f));
+        KLayout.Row r4 = l.row(1.05f);
+        Key back = modeKey(c, true, 1f);
+        back.id = "numpad:letters";
+        Key comma = arabic ? Key.ch("،").pop(",", "؛", ":", "/") : Key.ch(",").pop("،", ";", ":", "/");
+        Key space = Key.fn(Key.SPACE, "", 1f);
+        space.id = "numpad:space";
+        r4.add(back, numKey('0', own), comma, space);
+        return l;
+    }
+
+    /** Symbol pages opened by a key («الرموز»): two rows of symbols each, «‹ رجوع» · page n / N · «التالي ›» · ⌫,
+     *  then «أبج» · space · ↵. */
+    static final String[][] SYMS = {
+            {"! @ # $ % ^ & *", "( ) - _ = + / ?"},
+            {"[ ] { } < > \\ |", "~ ` ' \" : ; , …"},
+            {"€ £ ¥ ¢ ° • % §", "© ® ™ ✓ ÷ × π √"}};
+
+    static Key symKey(Cfg c, String s) {
+        boolean ar = Langs.arabicScript(c.lang);
+        Key k;
+        if (ar && ";".equals(s)) k = Key.ch("؛").pop(";");
+        else if (ar && "?".equals(s)) k = Key.ch("؟").pop("?", "¿");
+        else if (ar && ",".equals(s)) k = Key.ch("،").pop(",");
+        else { k = Key.ch(s); String p = SYM_POP.get(s); k.pop = p == null ? null : sp(p); }
+        k.id = "syms:" + s;
+        return k;
+    }
+
+    static KLayout symsPage(Cfg c, int idx) {
+        int n = Key.SYM_PAGES;
+        idx = Math.max(0, Math.min(n - 1, idx));
+        KLayout l = new KLayout();
+        Design d = design(c);
+        for (String r : SYMS[idx]) {
+            KLayout.Row row = l.row(1f);
+            for (String s : sp(r)) row.add(symKey(c, s));
+        }
+        KLayout.Row nav = l.row(1f);
+        Key prev = Key.fn(Key.MODE, "‹ رجوع", 2f).target(Key.P_SYMS + (idx + n - 1) % n);
+        prev.id = "syms:prev";
+        Key ind = Key.fn(Key.ACTION, (idx + 1) + " / " + n, 2f);
+        ind.action = "noop";
+        ind.id = "syms:page";
+        Key next = Key.fn(Key.MODE, "التالي ›", 2f).target(Key.P_SYMS + (idx + 1) % n);
+        next.id = "syms:next";
+        nav.add(prev, ind, next, delete(d, "syms", 2f));
+        KLayout.Row bottom = l.row(1f);
+        Key back = modeKey(c, true, 2f);
+        back.id = "syms:letters";
+        Key space = Key.fn(Key.SPACE, "", 4f);
+        space.id = "syms:space";
+        Key enter = Key.fn(Key.ENTER, "", 2f);
+        enter.id = "syms:enter";
+        bottom.add(back, space, enter);
         return l;
     }
 

@@ -60,9 +60,10 @@ public final class KbPages {
     static boolean editingLandscape;
 
     static final String INTRO = "غيّر أماكن الحروف والأرقام والرموز وأزرار الشريط، وخصّص ما يظهر بالضغط المطوّل على الحروف والرموز، وعرض الأزرار، "
-            + "وأخفِ حرفاً أو أضف زراً جديداً. احفظ كل ذلك كتصميم تختاره متى شئت، ويمكنك دائماً العودة للترتيب الأصلي.";
-    static final String[] PRESET_TITLES = {"كيبورد برو (الافتراضي)", "آيفون", "مايكروسوفت (SwiftKey)", "الكمبيوتر", "العربية 2 (PC)"};
-    static final String[] PRESET_SUBS = {"ترتيب الكيبورد الأصلي",
+            + "وأخفِ حرفاً أو أضف زراً جديداً. احفظ كل ذلك كتصميم تختاره متى شئت، ويمكنك دائماً العودة للترتيب الافتراضي.";
+    static final String[] PRESET_TITLES = {"مِداد (الافتراضي)", "كيبورد برو", "آيفون", "مايكروسوفت (SwiftKey)", "الكمبيوتر", "العربية 2 (PC)"};
+    static final String[] PRESET_SUBS = {"صف أرقام، ض ص ق ف… وث آخر الصف الثالث (ء ؤ ى بالضغط المطوّل)، وتحت: ?123 والتشكيل و- والمسافة ونقطة و؟ والإدخال",
+            "ترتيب الكيبورد الأصلي",
             "حروف الآيفون: ة في الصف الثاني وط في الثالث، مع صفه السفلي وشريط الكرة والمايك",
             "حروف مايكروسوفت: د آخر الصف الأول، ذ آخر الثاني، وط آخر الثالث",
             "حروف كيبورد الكمبيوتر: د آخر الصف الأول، ئ ولا في الثالث، وذ قبل 1 مثل ويندوز. وبالضغط المطوّل ما يكتبه Shift في الكمبيوتر (الحركات، أ، لأ…)",
@@ -262,7 +263,7 @@ public final class KbPages {
     static boolean editLand(Context c) { return landscapeOwn(c) && Prefs.b(c, "layout_edit_landscape", false); }
 
     /** Id in use for the orientation being chosen. */
-    static String usedId(Context c) { return editLand(c) ? Prefs.s(c, "key_design_landscape", "") : Prefs.s(c, "key_design", ""); }
+    static String usedId(Context c) { return editLand(c) ? Prefs.s(c, "key_design_landscape", Designs.DEFAULT_ID) : Designs.usedId(c); }
 
     // ================================================================== key_order
     static void keyOrder(Page p) {
@@ -277,6 +278,14 @@ public final class KbPages {
         p.when(() -> false);
         String[][] idx = {
                 {"تخطيطات جاهزة", "تخطيط ايفون آيفون افتراضي جاهز iphone ios preset layout default"},
+                {"مِداد (الافتراضي)", "مداد الترتيب الافتراضي جوجل صورتي صف ارقام تشكيل علامة استفهام gboard default layout"},
+                {"كيبورد برو", "الترتيب الاصلي كيبورد برو original keyboard pro"},
+                {"لوحة الأرقام", "لوحة ارقام حاسبة 123 numpad number pad calculator"},
+                {"الرموز", "صفحات الرموز التالي رجوع symbols pages"},
+                {"الطول", "طول الزر ارتفاع زر key height"},
+                {"حجم الحرف", "حجم الخط حجم الحرف text size font size key"},
+                {"الحروف المنبثقة", "منبثق منبثقة ضغط مطول ترتيب popup characters reorder"},
+                {"إضافة صف", "صف جديد اضافة صف حذف صف add row remove row"},
                 {"العربية 2 (PC)", "العربيه 2 سامسونج ايفون بي سي تخطيط حروف arabic 2 pc samsung ios layout"},
                 {"الكمبيوتر", "كمبيوتر كومبيوتر حاسوب لابتوب ويندوز تخطيط حروف لا ئ pc computer windows desktop layout"},
                 {"مايكروسوفت (SwiftKey)", "مايكروسوفت سويفت كي microsoft swiftkey layout"},
@@ -322,7 +331,7 @@ public final class KbPages {
             boolean own = landscapeOwn(c);
             pl.addView(switchRow(c, "نفس التخطيط للعمودي والأفقي", "أطفئه لتختار للوضع الأفقي ترتيباً غير ترتيب الوضع العمودي", !own, v -> {
                 if (v) Prefs.put(c, "key_design_landscape", "same");
-                else Prefs.put(c, "key_design_landscape", Prefs.s(c, "key_design", ""));
+                else Prefs.put(c, "key_design_landscape", Designs.usedId(c));
                 Prefs.put(c, "layout_edit_landscape", false);
                 render();
             }));
@@ -360,7 +369,7 @@ public final class KbPages {
                 final int idx = i;
                 pc.addView(radioRow(c, PRESET_TITLES[i], PRESET_SUBS[i], d.id.equals(used), () -> {
                     Designs.use(c, Designs.PRESETS.get(idx).copy(), editLand(c));
-                    if (!editLand(c)) Prefs.put(c, "ios_layout", idx == 1);
+                    if (!editLand(c)) Prefs.put(c, "ios_layout", Designs.P_IPHONE.equals(Designs.PRESETS.get(idx).id));
                     render();
                 }));
                 if (Designs.P_PC.equals(d.id) && Designs.P_PC.equals(used)) {
@@ -400,8 +409,8 @@ public final class KbPages {
 
         void confirmDelete(Design d) {
             Context c = act;
-            boolean inUse = d.id.equals(Prefs.s(c, "key_design", "")) || d.id.equals(Prefs.s(c, "key_design_landscape", "same"));
-            Pages.confirmDanger(c, "حذف التصميم «" + d.name + "»؟", inUse ? "الكيبورد يستخدمه الآن، وسيعود إلى الترتيب الأصلي." : "لا يمكن التراجع عن الحذف.",
+            boolean inUse = d.id.equals(Designs.usedId(c)) || d.id.equals(Prefs.s(c, "key_design_landscape", "same"));
+            Pages.confirmDanger(c, "حذف التصميم «" + d.name + "»؟", inUse ? "الكيبورد يستخدمه الآن، وسيعود إلى الترتيب الافتراضي." : "لا يمكن التراجع عن الحذف.",
                     "حذف", () -> { Designs.delete(c, d.id); render(); });
         }
     }
@@ -436,7 +445,7 @@ public final class KbPages {
         } else {
             d.id = editingId;
             Designs.update(c, d);
-            if (d.id.equals(Prefs.s(c, "key_design", ""))) Designs.orderToolbar(c, d);
+            if (d.id.equals(Designs.usedId(c))) Designs.orderToolbar(c, d);
             Prefs.put(c, "key_design_edited", System.currentTimeMillis());
             toast(c, "حُفظت التعديلات");
         }
@@ -449,7 +458,7 @@ public final class KbPages {
     static final String[] ROW_NAMES = {"الصف الأول", "الصف الثاني", "الصف الثالث"};
 
     static void designEdit(Page p) {
-        if (editing == null) { editing = Designs.ORIGINAL.copy(); editing.id = ""; editing.name = ""; editingId = ""; }
+        if (editing == null) { editing = Designs.byId(p.act, usedId(p.act)).copy(); editing.id = ""; editing.name = ""; editingId = ""; }
         p.fullView(new DesignEditor(p.act));
     }
 
@@ -560,7 +569,7 @@ public final class KbPages {
             String hint;
             if (merging != null) hint = "اضغط على الحرف الذي تريد دمجه مع «" + merging + "»، أو عليه نفسه للإلغاء.";
             else if (tab == 2 || tab == 4) hint = "اضغط مطوّلاً على زر واسحبه لتغيير مكانه.";
-            else hint = "اضغط على زر لتعديله أو حذفه (×)، أو اضغط عليه مطوّلاً واسحبه لتغيير مكانه.";
+            else hint = "اضغط على زر لتعديله أو حذفه (×)، أو اضغط عليه مطوّلاً واسحبه لأي مكان في أي صف (المكان الذي سيقع فيه يتلوّن).";
             LinearLayout hc = card(c, dyn, null);
             TextView ht = note(c, hint);
             ht.setPaddingRelative(dp(c, 18), dp(c, 12), dp(c, 18), dp(c, 12));
@@ -574,6 +583,19 @@ public final class KbPages {
             grid.set(rows, hidden, sel, tab == 4 ? Tools::label : this::display, tab != 2 && tab != 4, tab == 4, merging != null);
             if (grid.getParent() != null) ((ViewGroup) grid.getParent()).removeView(grid);
             gc.addView(grid, Ui.lp(Ui.MATCH, Ui.WRAP));
+            if (tab == 0 && d.ar.size() < Designs.AR_ROWS_MAX) {
+                TextView addRow = Ui.text(c, "+ إضافة صف", 13, 600, Ui.ACCENT);
+                addRow.setGravity(Gravity.CENTER);
+                GradientDrawable g = new GradientDrawable();
+                g.setCornerRadius(dp(c, 10));
+                g.setStroke(dp(c, 1.5f), Ui.alpha(Ui.ACCENT, 0.6f), dp(c, 5), dp(c, 4));
+                addRow.setBackground(g);
+                addRow.setContentDescription("إضافة صف");
+                addRow.setOnClickListener(v -> { List<List<String>> r = Designs.rowsCopy(d.ar); r.add(new ArrayList<>()); d.ar = r; render(); });
+                LinearLayout.LayoutParams al = Ui.lp(Ui.MATCH, dp(c, 36));
+                al.setMargins(dp(c, 12), 0, dp(c, 12), dp(c, 12));
+                gc.addView(addRow, al);
+            }
             // the selected key
             if (sel != null && tab != 2 && tab != 4 && contains(rows, sel)) keyEditor();
             if (tab <= 1) {
@@ -620,19 +642,22 @@ public final class KbPages {
             act.onBackPressed();
         }
 
+        /** «إرجاع «x» كما كان»: this part as in the default order («مِداد»). */
         void resetPart() {
-            Design o = Designs.ORIGINAL;
+            Design o = Designs.MIDAD;
             String p = part();
             switch (tab) {
                 case 0: d.ar = Designs.rowsCopy(o.ar); break;
                 case 1: d.en = Designs.rowsCopy(o.en); break;
                 case 2: d.digits = o.digits; break;
-                case 3: d.bottom = new ArrayList<>(o.bottom); d.bottoms.clear(); break;
+                case 3: d.bottom = new ArrayList<>(o.bottom); d.bottoms.clear(); d.bottoms.putAll(o.copy().bottoms); d.tashkeel = o.tashkeel; break;
                 case 4: d.tools = new ArrayList<>(o.tools); break;
                 default: d.sym = Designs.rowsCopy(o.sym);
             }
             d.keys.keySet().removeIf(k -> Designs.partOf(k).equals(p));
             d.added.removeIf(a -> Designs.basePart(a.part).equals(p));
+            for (java.util.Map.Entry<String, KeyMod> e : o.keys.entrySet()) if (Designs.partOf(e.getKey()).equals(p)) d.keys.put(e.getKey(), e.getValue().copy());
+            for (Added a : o.added) if (Designs.basePart(a.part).equals(p)) d.added.add(a.copy());
             if (tab <= 1) { d.uniform = false; d.keyScale = 100; }
             sel = null;
             merging = null;
@@ -677,12 +702,12 @@ public final class KbPages {
                     : bottom && "comma".equals(label) ? new String[]{"sym", "comma"} : bottom && "period".equals(label) ? new String[]{"sym", "period"} : null;
             if (popTarget != null) {
                 kc.addView(Ui.divider(c));
-                popupEditor(kc, "الضغط المطوّل", d.mod(popTarget[0], popTarget[1]).popup, "الأحرف المعتادة", list -> {
+                popupEditor(kc, "الحروف المنبثقة", d.mod(popTarget[0], popTarget[1]).popup, usualList(popTarget[0], popTarget[1]), "حرف أو رمز أو كلمة", list -> {
                     KeyMod pm = d.mod(popTarget[0], popTarget[1]).copy();
                     pm.popup = list;
                     d.setMod(popTarget[0], popTarget[1], pm);
                 });
-                kc.addView(note(c, "افصل بينها بمسافة، مثل: ى ئ، أو اكتب كل واحد في سطر لتضع كلاماً فيه مسافات. اتركه فارغاً للأحرف المعتادة."));
+                kc.addView(note(c, "تضيف أكثر من واحد مرة واحدة بفصلها بمسافة، مثل: ى ئ."));
             }
             if (letters && !m.hidden) {
                 kc.addView(Ui.divider(c));
@@ -698,31 +723,92 @@ public final class KbPages {
                 }));
                 if (bottom) kc.addView(note(c, "الصف يبقى بعرضه: المسافة تأخذ الفرق، وإذا غيّرت عرضها تتقاسم باقي الأزرار ما يبقى."));
             }
+            if ((letters || bottom || tab == 5) && !m.hidden) {
+                kc.addView(Ui.divider(c));
+                looks(kc, p, label);
+                kc.addView(Ui.divider(c));
+                kc.addView(longPressRow(c, d.mod(p, label).lng, v -> { KeyMod lm = d.mod(p, label).copy(); lm.lng = v; d.setMod(p, label, lm); render(); }));
+            }
         }
 
-        /** Long-press list editor: text field, date / time buttons, «أول ما في الضغط المطوّل يظهر على الزر». */
-        void popupEditor(LinearLayout parent, String title, List<String> list, String hint, Consumer<List<String>> onSet) {
+        /** «الطول» and «حجم الحرف» of a key, and its colours. */
+        void looks(LinearLayout kc, String p, String label) {
             Context c = act;
-            TextView t = Ui.text(c, title, 14, 600, Ui.TEXT);
-            t.setPaddingRelative(dp(c, 18), dp(c, 12), dp(c, 18), dp(c, 2));
-            parent.addView(t);
-            boolean lines = false;
-            if (list != null) for (String s : list) if (s.contains(" ")) lines = true;
-            String joined = list == null ? "" : String.join(lines ? "\n" : " ", showStamps(list));
-            EditText e = field(c, hint, joined, true, s -> onSet.accept(parsePopup(s)));
-            parent.addView(e, fieldLp(c));
+            KeyMod m = d.mod(p, label);
+            kc.addView(sliderRow(c, "الطول", Designs.KEYH_MIN, Designs.KEYH_MAX, m.hgt, "%", v -> {
+                KeyMod hm = d.mod(p, label).copy(); hm.hgt = v; d.setMod(p, label, hm);
+            }));
+            kc.addView(sliderRow(c, "حجم الحرف", Designs.TEXT_MIN, Designs.TEXT_MAX, m.ts, "%", v -> {
+                KeyMod tm = d.mod(p, label).copy(); tm.ts = v; d.setMod(p, label, tm);
+            }));
+            kc.addView(note(c, "زر أطول من صفه يطوّل الصف كله، وزر أقصر يظهر أقصر في مكانه."));
+            kc.addView(Maker.colorRow(c, "لون الزر", m.bg, col -> { KeyMod cm = d.mod(p, label).copy(); cm.bg = col; d.setMod(p, label, cm); render(); }));
+            kc.addView(Maker.colorRow(c, "لون الحرف", m.fg, col -> { KeyMod cm = d.mod(p, label).copy(); cm.fg = col; d.setMod(p, label, cm); render(); }));
+        }
+
+        /** Long-press list editor: the list as keys (× removes, long-press and drag reorders), a field to add, date / time,
+         *  «كما كان», and «أول ما في الضغط المطوّل يظهر على الزر». list null = the usual list (shown, usual = usualList). */
+        void popupEditor(LinearLayout parent, String title, List<String> list, String hint, Consumer<List<String>> onSet) {
+            popupEditor(parent, title, list, null, hint, onSet);
+        }
+
+        void popupEditor(LinearLayout parent, String title, List<String> list, List<String> usual, String hint, Consumer<List<String>> onSet) {
+            Context c = act;
+            LinearLayout head = Ui.hbox(c);
+            head.setPaddingRelative(dp(c, 18), dp(c, 12), dp(c, 12), dp(c, 2));
+            head.addView(Ui.text(c, title, 14, 600, Ui.TEXT), Ui.lp(0, Ui.WRAP, 1));
+            if (list != null && !list.isEmpty()) head.addView(chip(c, "كما كان", Ui.MUTED, () -> { onSet.accept(null); render(); }), wrapM(c, 2));
+            parent.addView(head);
+            final List<String> cur = new ArrayList<>(list != null ? list : usual != null ? usual : new ArrayList<>());
+            if (!cur.isEmpty()) {
+                KeyGrid pg = new KeyGrid(c);
+                List<List<String>> one = new ArrayList<>();
+                one.add(cur);
+                pg.set(one, new HashSet<>(), null, KbPages::stampName, true, false, false);
+                pg.setContentDescription(title);
+                pg.onX = item -> { List<String> n = new ArrayList<>(cur); n.remove(item); onSet.accept(n.isEmpty() ? null : n); render(); };
+                pg.onMove = rows -> { onSet.accept(new ArrayList<>(rows.get(0))); render(); };
+                parent.addView(pg, Ui.lp(Ui.MATCH, Ui.WRAP));
+                parent.addView(note(c, list == null ? "هذه الأحرف المعتادة. احذف (×) أو اضغط مطوّلاً واسحب لترتيبها، وأي تغيير يصير قائمتك."
+                        : "اضغط مطوّلاً على حرف واسحبه لترتيبها، و× يحذفه. الأول يظهر أولاً."));
+            }
+            final String[] typed = {""};
+            LinearLayout addRow = Ui.hbox(c);
+            addRow.setPadding(dp(c, 12), dp(c, 4), dp(c, 12), dp(c, 4));
+            EditText e = field(c, hint, "", false, s2 -> typed[0] = s2);
+            addRow.addView(e, Ui.lp(0, Ui.WRAP, 1));
+            addRow.addView(chip(c, "+ إضافة", Ui.ACCENT, () -> {
+                List<String> add = parsePopup(typed[0]);
+                if (add == null) return;
+                List<String> n = new ArrayList<>(cur);
+                for (String x : add) if (!n.contains(x)) n.add(x);
+                onSet.accept(n);
+                render();
+            }), wrapM(c, 4));
+            parent.addView(addRow);
             LinearLayout stamps = Ui.hbox(c);
             stamps.setPadding(dp(c, 14), dp(c, 4), dp(c, 14), dp(c, 6));
             String[][] st = {{Key.STAMP_TIME, "الوقت"}, {Key.STAMP_DATE, "التاريخ"}, {Key.STAMP_HIJRI, "الهجري"}};
-            for (String[] s : st) stamps.addView(chip(c, s[1], Ui.ACCENT, () -> {
-                String cur = e.getText().toString();
-                e.setText((cur.trim().isEmpty() ? "" : cur.trim() + " ") + stampName(s[0]));
-                e.setSelection(e.getText().length());
+            for (String[] sp : st) stamps.addView(chip(c, sp[1], Ui.ACCENT, () -> {
+                List<String> n = new ArrayList<>(cur);
+                if (!n.contains(sp[0])) n.add(sp[0]);
+                onSet.accept(n);
+                render();
             }), weight1(c));
             parent.addView(stamps);
             parent.addView(switchRow(c, "أول ما في الضغط المطوّل يظهر على الزر",
                     "لكل زر له ضغط مطوّل خاص: أول حرف أو رمز كتبته فيه يصير التلميح الصغير عليه (غير التاريخ والوقت). رتّبها بالترتيب الذي تريده",
                     Prefs.b(c, "popup_hint", false), v -> Prefs.put(c, "popup_hint", v)));
+        }
+
+        /** The usual long-press list of a key (shown before the user changes it). */
+        List<String> usualList(String part, String label) {
+            String p = null;
+            if ("ar".equals(part)) p = Layouts.AR_POP.get(label);
+            else if ("en".equals(part)) p = Layouts.EN_POP.get(label);
+            else if ("sym".equals(part)) p = Layouts.SYM_POP.get(label);
+            if (p == null) return null;
+            return new ArrayList<>(Arrays.asList(Layouts.sp(p)));
         }
 
         void endLetter(LinearLayout parent, String value, Consumer<String> onSet) {
@@ -812,17 +898,30 @@ public final class KbPages {
                 pb.setAlpha(plus == null ? 0.35f : 1f);
                 row.addView(mb, wrapM(c, 3));
                 row.addView(pb, wrapM(c, 3));
+                if (tab == 0 && rows.size() > Designs.AR_ROWS_MIN) row.addView(chip(c, "حذف الصف", Ui.DANGER, () -> { removeRow(r); render(); }), wrapM(c, 3));
                 ac.addView(row);
             }
-            ac.addView(note(c, "− ينقل آخر حرف في الصف إلى الصف الذي يليه، و+ يرجعه. بعدها اسحب الحرف للمكان الذي تريده."));
+            ac.addView(note(c, "− ينقل آخر حرف في الصف إلى الصف الذي يليه، و+ يرجعه. بعدها اسحب الحرف للمكان الذي تريده."
+                    + (tab == 0 ? " «حذف الصف» ينقل حروفه إلى الصف الذي قبله، و«+ إضافة صف» تحت الأزرار يضيف صفاً فارغاً تسحب إليه الحروف." : "")));
             ac.addView(Ui.divider(c));
             ac.addView(switchRow(c, "حجم موحّد للحروف", "كل الأزرار بنفس الحجم مهما اختلف عدد الحروف في الصف، والصفوف الأقصر في المنتصف", d.uniform, v -> { d.uniform = v; render(); }));
             if (d.uniform) ac.addView(sliderRow(c, "حجم الأزرار", 70, 100, Math.min(100, d.keyScale), "%", v -> d.keyScale = v));
         }
 
+        /** Removes Arabic row r: its letters (and added keys) go to the row before it (or the next one for the first row). */
+        void removeRow(int r) {
+            List<List<String>> rows = Designs.rowsCopy(d.ar);
+            if (rows.size() <= Designs.AR_ROWS_MIN || r < 0 || r >= rows.size()) return;
+            List<String> gone = rows.remove(r);
+            int into = r > 0 ? r - 1 : 0;
+            if (r > 0) rows.get(into).addAll(gone); else rows.get(into).addAll(0, gone);
+            for (Added a : d.added) if ("ar".equals(a.part)) { if (a.row == r) a.row = into; else if (a.row > r) a.row--; }
+            d.ar = rows;
+        }
+
         /** Moves the last letter of row from to the start of the next row, or the first letter back (null when not possible). */
         List<List<String>> moveBetween(int from, int to, List<List<String>> rows) {
-            if (rows.get(from).size() <= 3 || rows.get(to).size() >= 14) return null;
+            if (rows.get(from).size() <= (tab == 0 ? 0 : 3) || rows.get(to).size() >= 14) return null;
             List<List<String>> l = Designs.rowsCopy(rows);
             if (to > from) l.get(to).add(0, l.get(from).remove(l.get(from).size() - 1));
             else l.get(to).add(l.get(from).remove(0));
@@ -849,6 +948,25 @@ public final class KbPages {
             }
             dyn.addView(note(c, "صف الأحرف أو الرموز أطول أو أقصر وحده، والكيبورد يطول أو يقصر معه. يُحفظ مع التصميم."));
         }
+    }
+
+    /** «الضغط المطوّل»: the long-press list, or a command (copy, paste, cut, select all, select word, number pad, symbols, others). */
+    static View longPressRow(Context c, String lng, Consumer<String> onSet) {
+        return Maker.navRow(c, "الضغط المطوّل", lng == null ? "الحروف المنبثقة" : Commands.name(lng), () -> {
+            List<String> labels = new ArrayList<>();
+            List<String> values = new ArrayList<>();
+            labels.add("الحروف المنبثقة"); values.add(null);
+            for (String id : Commands.LONG_PRESS) { labels.add(Commands.name(id)); values.add(id); }
+            labels.add("أوامر أخرى…"); values.add("\u0003more");
+            Sheets.pick(c, "الضغط المطوّل", labels.toArray(new String[0]), Math.max(0, values.indexOf(lng)), i -> {
+                String v = values.get(i);
+                if (!"\u0003more".equals(v)) { onSet.accept(v); return; }
+                List<String> ids = Commands.ids();
+                String[] names = new String[ids.size()];
+                for (int k = 0; k < ids.size(); k++) names[k] = Commands.name(ids.get(k));
+                Sheets.pick(c, "أوامر أخرى", names, ids.indexOf(lng), j -> onSet.accept(ids.get(j)));
+            });
+        });
     }
 
     static String stampName(String s) {
@@ -899,6 +1017,11 @@ public final class KbPages {
         int dragRow = -1, dragIdx = -1;
         float dragX, dragY, downX, downY;
         boolean dragging;
+        /** Where the dragged key would land: the nearest cell and which side of it. */
+        Object[] dropCell;
+        boolean dropAfter;
+        /** Text of the place shown for an empty row. */
+        String emptyText = "اسحب حرفاً إلى هنا";
         final Handler h = new Handler(Looper.getMainLooper());
         Runnable lp;
 
@@ -939,6 +1062,12 @@ public final class KbPages {
             float y = 10 * d;
             for (int r = 0; r < rows.size(); r++) {
                 List<String> row = rows.get(r);
+                if (row.isEmpty()) {
+                    // an empty row: one wide place to drop letters into
+                    cells.add(new Object[]{r, -1, new RectF(8 * d, y, w - 8 * d, y + chipH)});
+                    y += chipH + gap + 4 * d;
+                    continue;
+                }
                 for (int start = 0; start < Math.max(1, row.size()); start += per) {
                     int n = Math.min(per, row.size() - start);
                     float total = n * chipW + Math.max(0, n - 1) * gap;
@@ -968,8 +1097,26 @@ public final class KbPages {
         @Override protected void onDraw(Canvas c) {
             for (Object[] cell : cells) {
                 int r = (int) cell[0], i = (int) cell[1];
+                if (i < 0) { drawEmpty(c, (RectF) cell[2], dragging && cell == dropCell); continue; }
                 if (r == dragRow && i == dragIdx && dragging) continue;
                 drawChip(c, rows.get(r).get(i), (RectF) cell[2], 1f);
+            }
+            if (dragging && dropCell != null && (int) dropCell[1] >= 0) {
+                // the drop target: outlined, with a bar on the side where the key goes
+                RectF t = (RectF) dropCell[2];
+                float rad = 12 * d;
+                fill.setColor(Ui.alpha(Ui.ACCENT, 0.16f));
+                c.drawRoundRect(t, rad, rad, fill);
+                line.setColor(Ui.ACCENT);
+                line.setStrokeWidth(2 * d);
+                line.setPathEffect(new DashPathEffect(new float[]{5 * d, 3 * d}, 0));
+                c.drawRoundRect(t, rad, rad, line);
+                line.setPathEffect(null);
+                line.setStrokeWidth(1.5f * d);
+                boolean right = rtl != dropAfter;
+                float bx = right ? t.right + gap / 2f : t.left - gap / 2f;
+                fill.setColor(Ui.ACCENT);
+                c.drawRoundRect(new RectF(bx - 1.5f * d, t.top + 4 * d, bx + 1.5f * d, t.bottom - 4 * d), 2 * d, 2 * d, fill);
             }
             if (dragging && dragRow >= 0) {
                 RectF rr = new RectF(dragX - chipW / 2, dragY - chipH / 2, dragX + chipW / 2, dragY + chipH / 2);
@@ -1009,6 +1156,37 @@ public final class KbPages {
             c.restoreToCount(save);
         }
 
+        void drawEmpty(Canvas c, RectF r, boolean target) {
+            float rad = 10 * d;
+            fill.setColor(target ? Ui.alpha(Ui.ACCENT, 0.16f) : Ui.ink(0.03f));
+            c.drawRoundRect(r, rad, rad, fill);
+            line.setColor(target ? Ui.ACCENT : Ui.ink(0.3f));
+            line.setPathEffect(new DashPathEffect(new float[]{5 * d, 4 * d}, 0));
+            c.drawRoundRect(r, rad, rad, line);
+            line.setPathEffect(null);
+            text.setTextSize(12 * d);
+            text.setColor(target ? Ui.ACCENT : Ui.MUTED);
+            c.drawText(emptyText, r.centerX(), r.centerY() - (text.ascent() + text.descent()) / 2f, text);
+        }
+
+        /** Nearest cell to (x, y) and whether the key goes after it. */
+        Object[] nearest(float x, float y) {
+            Object[] best = null;
+            double bd = Double.MAX_VALUE;
+            for (Object[] cell : cells) {
+                RectF r = (RectF) cell[2];
+                if ((int) cell[1] < 0 && r.contains(x, y)) return cell;
+                if ((int) cell[0] == dragRow && (int) cell[1] == dragIdx) continue;
+                double dd = Math.hypot(r.centerX() - x, (r.centerY() - y) * 1.6);
+                if (dd < bd) { bd = dd; best = cell; }
+            }
+            if (best != null && (int) best[1] >= 0) {
+                RectF br = (RectF) best[2];
+                dropAfter = rtl ? x < br.centerX() : x > br.centerX();
+            }
+            return best;
+        }
+
         Object[] hit(float x, float y) {
             for (Object[] cell : cells) if (((RectF) cell[2]).contains(x, y)) return cell;
             return null;
@@ -1019,13 +1197,16 @@ public final class KbPages {
                 case MotionEvent.ACTION_DOWN: {
                     downX = e.getX(); downY = e.getY();
                     Object[] cell = hit(downX, downY);
+                    if (cell != null && (int) cell[1] < 0) cell = null;
                     dragRow = cell == null ? -1 : (int) cell[0];
                     dragIdx = cell == null ? -1 : (int) cell[1];
+                    dropCell = null;
                     dragging = false;
                     if (cell != null && onMove != null && !merging) {
                         lp = () -> {
                             dragging = true;
                             dragX = downX; dragY = downY;
+                            dropCell = nearest(dragX, dragY);
                             getParent().requestDisallowInterceptTouchEvent(true);
                             performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
                             invalidate();
@@ -1035,7 +1216,7 @@ public final class KbPages {
                     return true;
                 }
                 case MotionEvent.ACTION_MOVE:
-                    if (dragging) { dragX = e.getX(); dragY = e.getY(); invalidate(); }
+                    if (dragging) { dragX = e.getX(); dragY = e.getY(); dropCell = nearest(dragX, dragY); invalidate(); }
                     else if (Math.hypot(e.getX() - downX, e.getY() - downY) > 10 * d && lp != null) { h.removeCallbacks(lp); lp = null; }
                     return true;
                 case MotionEvent.ACTION_UP: {
@@ -1043,6 +1224,7 @@ public final class KbPages {
                     lp = null;
                     if (dragging) { drop(e.getX(), e.getY()); dragging = false; invalidate(); return true; }
                     Object[] cell = hit(e.getX(), e.getY());
+                    if (cell != null && (int) cell[1] < 0) cell = null;
                     if (cell != null && Math.hypot(e.getX() - downX, e.getY() - downY) < 12 * d) {
                         String s = rows.get((int) cell[0]).get((int) cell[1]);
                         RectF r = (RectF) cell[2];
@@ -1055,30 +1237,29 @@ public final class KbPages {
                     if (lp != null) h.removeCallbacks(lp);
                     lp = null;
                     dragging = false;
+                    dropCell = null;
                     invalidate();
                     return true;
                 default: return true;
             }
         }
 
-        /** Drops the dragged key before / after the nearest key. */
+        /** Drops the dragged key before / after the nearest key (or into an empty row). */
         void drop(float x, float y) {
             if (dragRow < 0) return;
-            Object[] best = null;
-            double bd = Double.MAX_VALUE;
-            for (Object[] cell : cells) {
-                RectF r = (RectF) cell[2];
-                double dd = Math.hypot(r.centerX() - x, (r.centerY() - y) * 1.6);
-                if (dd < bd) { bd = dd; best = cell; }
-            }
+            Object[] best = nearest(x, y);
+            dropCell = null;
             if (best == null) return;
             int tr = (int) best[0], ti = (int) best[1];
-            RectF br = (RectF) best[2];
-            boolean afterIt = rtl ? x < br.centerX() : x > br.centerX();
+            boolean afterIt = dropAfter;
             List<List<String>> l = Designs.rowsCopy(rows);
             String s = l.get(dragRow).remove(dragIdx);
-            if (tr == dragRow && ti > dragIdx) ti--;
-            int at = Math.max(0, Math.min(l.get(tr).size(), ti + (afterIt ? 1 : 0)));
+            int at;
+            if (ti < 0) at = 0;
+            else {
+                if (tr == dragRow && ti > dragIdx) ti--;
+                at = Math.max(0, Math.min(l.get(tr).size(), ti + (afterIt ? 1 : 0)));
+            }
             l.get(tr).add(at, s);
             if (onMove != null) onMove.accept(l);
         }
@@ -1145,13 +1326,8 @@ public final class KbPages {
             // live keyboard
             FrameLayout frame = new FrameLayout(c) {
                 @Override public boolean onInterceptTouchEvent(MotionEvent e) { return true; }
-                @Override public boolean onTouchEvent(MotionEvent e) {
-                    if (e.getActionMasked() == MotionEvent.ACTION_UP) {
-                        Key k = kv.keyAt(e.getX() - kv.getLeft(), e.getY() - kv.getTop() - kv.yOffset());
-                        if (k != null && k.type != Key.SPACER) select(k);
-                    }
-                    return true;
-                }
+                @Override public boolean onTouchEvent(MotionEvent e) { return touch(this, e); }
+                @Override protected void dispatchDraw(Canvas cv) { super.dispatchDraw(cv); drawDrag(cv); }
             };
             kv = new KeyView(c);
             kv.previewMode = true;
@@ -1176,6 +1352,157 @@ public final class KbPages {
             }
             panel = Ui.vbox(c);
             addView(panel, Ui.lp(Ui.MATCH, Ui.WRAP));
+            refresh();
+        }
+
+        // ---- drag a letter on the live keyboard (long press, then drag; the key it lands on is outlined)
+        final Handler dh = new Handler(Looper.getMainLooper());
+        Runnable dragStart;
+        Key dragKey, dropKey;
+        boolean dragging, dropAfter;
+        float fx, fy, sx, sy;
+        final Paint dragPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        Key keyAt(View frame, float x, float y) { return kv.keyAt(x - kv.getLeft(), y - kv.getTop() - kv.yOffset()); }
+
+        /** Letters (ar / en rows) and added keys of those rows can be dragged. */
+        boolean draggable(Key k) {
+            if (k == null || k.id == null) return false;
+            if (k.added) { Added a = added(k.id); return a != null && ("ar".equals(a.part) || "en".equals(a.part)); }
+            String[] r = ref(k.id);
+            if (r == null || !("ar".equals(r[0]) || "en".equals(r[0]))) return false;
+            List<List<String>> rows = "en".equals(r[0]) ? d.en : d.ar;
+            for (List<String> row : rows) if (row.contains(r[1])) return true;
+            return false;
+        }
+
+        boolean touch(View frame, MotionEvent e) {
+            float x = e.getX(), y = e.getY();
+            switch (e.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN: {
+                    sx = x; sy = y; fx = x; fy = y;
+                    dragging = false;
+                    dropKey = null;
+                    dragKey = keyAt(frame, x, y);
+                    if (draggable(dragKey)) {
+                        dragStart = () -> {
+                            dragging = true;
+                            frame.getParent().requestDisallowInterceptTouchEvent(true);
+                            frame.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+                            frame.invalidate();
+                        };
+                        dh.postDelayed(dragStart, ViewConfiguration.getLongPressTimeout());
+                    }
+                    return true;
+                }
+                case MotionEvent.ACTION_MOVE:
+                    fx = x; fy = y;
+                    if (dragging) {
+                        Key t = keyAt(frame, x, y);
+                        dropKey = t != null && t != dragKey && t.type != Key.SPACER ? t : null;
+                        if (dropKey != null) dropAfter = x - kv.getLeft() > dropKey.slot.centerX();
+                        frame.invalidate();
+                    } else if (Math.hypot(x - sx, y - sy) > 12 * getResources().getDisplayMetrics().density && dragStart != null) {
+                        dh.removeCallbacks(dragStart);
+                        dragStart = null;
+                    }
+                    return true;
+                case MotionEvent.ACTION_UP: {
+                    if (dragStart != null) dh.removeCallbacks(dragStart);
+                    dragStart = null;
+                    if (dragging) {
+                        dragging = false;
+                        if (dropKey != null) moveKey(dragKey, dropKey, dropAfter);
+                        dropKey = null;
+                        frame.invalidate();
+                        return true;
+                    }
+                    Key k = keyAt(frame, x, y);
+                    if (k != null && k.type != Key.SPACER) select(k);
+                    return true;
+                }
+                case MotionEvent.ACTION_CANCEL:
+                    if (dragStart != null) dh.removeCallbacks(dragStart);
+                    dragStart = null;
+                    dragging = false;
+                    dropKey = null;
+                    frame.invalidate();
+                    return true;
+                default: return true;
+            }
+        }
+
+        void drawDrag(Canvas cv) {
+            if (!dragging || dragKey == null) return;
+            float dd = getResources().getDisplayMetrics().density;
+            float ox = kv.getLeft(), oy = kv.getTop() + kv.yOffset();
+            if (dropKey != null) {
+                RectF t = new RectF(dropKey.vis);
+                t.offset(ox, oy);
+                dragPaint.setStyle(Paint.Style.FILL);
+                dragPaint.setColor(Ui.alpha(Ui.ACCENT, 0.22f));
+                cv.drawRoundRect(t, 8 * dd, 8 * dd, dragPaint);
+                dragPaint.setStyle(Paint.Style.STROKE);
+                dragPaint.setStrokeWidth(2.5f * dd);
+                dragPaint.setColor(Ui.ACCENT);
+                cv.drawRoundRect(t, 8 * dd, 8 * dd, dragPaint);
+                float bx = dropAfter ? t.right + 1.5f * dd : t.left - 1.5f * dd;
+                dragPaint.setStyle(Paint.Style.FILL);
+                cv.drawRect(bx - 1.5f * dd, t.top, bx + 1.5f * dd, t.bottom, dragPaint);
+            }
+            float w = Math.max(44 * dd, dragKey.vis.width() * 1.15f), h = Math.max(48 * dd, dragKey.vis.height() * 1.15f);
+            RectF f = new RectF(fx - w / 2, fy - h - 12 * dd, fx + w / 2, fy - 12 * dd);
+            dragPaint.setStyle(Paint.Style.FILL);
+            dragPaint.setColor(Ui.ACCENT);
+            cv.drawRoundRect(f, 10 * dd, 10 * dd, dragPaint);
+            dragPaint.setColor(0xFFFFFFFF);
+            dragPaint.setTextAlign(Paint.Align.CENTER);
+            dragPaint.setTextSize(22 * dd);
+            String lab = dragKey.label == null ? "" : dragKey.label;
+            cv.drawText(lab, f.centerX(), f.centerY() - (dragPaint.ascent() + dragPaint.descent()) / 2f, dragPaint);
+        }
+
+        /** Moves a dragged letter (or added key) before / after the key it was dropped on, in any letter row of the same language;
+         *  dropped on ⌫ it goes to the end of the last row. */
+        void moveKey(Key from, Key to, boolean after) {
+            String[] fr = from.added ? null : ref(from.id);
+            Added fa = from.added ? added(from.id) : null;
+            String part = fa != null ? fa.part : fr[0];
+            List<List<String>> rows = Designs.rowsCopy("en".equals(part) ? d.en : d.ar);
+            // where it lands: row index + the label it goes after (null = row start)
+            int row = -1;
+            String afterLabel = null;
+            boolean toDelete = to.type == Key.DEL;
+            String[] tr = to.added ? null : ref(to.id);
+            Added ta = to.added ? added(to.id) : null;
+            String toLabel = null;
+            if (toDelete) row = rows.size() - 1;
+            else if (ta != null && part.equals(ta.part)) { row = ta.row; toLabel = null; afterLabel = ta.after; }
+            else if (tr != null && part.equals(tr[0])) {
+                for (int i = 0; i < rows.size(); i++) if (rows.get(i).contains(tr[1])) row = i;
+                toLabel = tr[1];
+            }
+            if (row < 0) { toast(act, "اسحب الحرف إلى صفوف حروف نفس اللغة"); return; }
+            push();
+            if (fa != null) {
+                Added a = added(from.id);
+                a.row = row;
+                if (toDelete) { List<String> last = rows.get(row); a.after = last.isEmpty() ? null : last.get(last.size() - 1); }
+                else if (toLabel != null) {
+                    int i = rows.get(row).indexOf(toLabel);
+                    a.after = after ? toLabel : i > 0 ? rows.get(row).get(i - 1) : null;
+                } else a.after = afterLabel;
+            } else {
+                String s = fr[1];
+                for (List<String> r : rows) r.remove(s);
+                List<String> target = rows.get(row);
+                int at;
+                if (toDelete) at = target.size();
+                else if (toLabel != null) at = Math.max(0, target.indexOf(toLabel)) + (after ? 1 : 0);
+                else at = afterLabel == null ? 0 : target.indexOf(afterLabel) + 1;
+                target.add(Math.max(0, Math.min(target.size(), at)), s);
+                if ("en".equals(part)) d.en = rows; else d.ar = rows;
+            }
             refresh();
         }
 
@@ -1230,6 +1557,7 @@ public final class KbPages {
             cfg.deleteGap = Prefs.i(act, "delete_gap", 15) / 100f;
             cfg.pcDhalLetters = Prefs.b(act, "pc_dhal_letters", false);
             cfg.popupHint = Prefs.b(act, "popup_hint", false);
+            cfg.symbolHints = Prefs.b(act, "symbol_hints", true);
             cfg.rowDigitsSwitch = Prefs.b(act, "row_digits_switch", false);
             return Layouts.build(cfg);
         }
@@ -1274,7 +1602,8 @@ public final class KbPages {
             if (tab == 0) {
                 if (selKey != null) properties();
                 paletteCard();
-                panel.addView(note(c, "اضغط على زر في الكيبورد لتعدّله، ثم اختر عنصراً من اللوحة ليوضع على الزر، أو اضغطه مطوّلاً ليصير زراً جديداً بجانبه."));
+                panel.addView(note(c, "اضغط على زر في الكيبورد لتعدّله، ثم اختر عنصراً من اللوحة ليوضع على الزر، أو اضغطه مطوّلاً ليصير زراً جديداً بجانبه. "
+                        + "لنقل حرف: اضغطه مطوّلاً في الكيبورد واسحبه فوق الزر الذي تريده في أي صف."));
                 longPressFile();
             } else if (tab == 1) rowsCard();
             else deletedCard();
@@ -1330,13 +1659,12 @@ public final class KbPages {
             }
             // long press
             String lng = ad != null ? ad.lng : d.mod(part, label).lng;
-            pc.addView(navRow(c, "أمر أو نص بالضغط المطوّل", lng == null ? "بدون اختصار" : Commands.name(lng), () -> pickCommand("أمر أو نص بالضغط المطوّل", false, cmd -> {
+            pc.addView(longPressRow(c, lng, v -> {
                 push();
-                String v = cmd == null || cmd.isEmpty() ? null : cmd.startsWith("cmd:") ? cmd.substring(4) : null;
                 if (ad != null) added(selId).lng = v;
                 else { KeyMod m = d.mod(part, label).copy(); m.lng = v; d.setMod(part, label, m); }
                 refresh();
-            })));
+            }));
             pc.addView(Ui.divider(c));
             // width
             float w = ad != null ? ad.w : d.mod(part, label).w;
@@ -1344,6 +1672,21 @@ public final class KbPages {
                 push();
                 if (ad != null) added(selId).w = v / 100f;
                 else { KeyMod m = d.mod(part, label).copy(); m.w = v / 100f; d.setMod(part, label, m); }
+                refresh();
+            }));
+            pc.addView(Ui.divider(c));
+            // height and text size
+            int hg = ad != null ? ad.hgt : d.mod(part, label).hgt, tsz = ad != null ? ad.ts : d.mod(part, label).ts;
+            pc.addView(sliderRow(c, "الطول", Designs.KEYH_MIN, Designs.KEYH_MAX, hg, "%", v -> {
+                push();
+                if (ad != null) added(selId).hgt = v;
+                else { KeyMod m = d.mod(part, label).copy(); m.hgt = v; d.setMod(part, label, m); }
+                refresh();
+            }));
+            pc.addView(sliderRow(c, "حجم الحرف", Designs.TEXT_MIN, Designs.TEXT_MAX, tsz, "%", v -> {
+                push();
+                if (ad != null) added(selId).ts = v;
+                else { KeyMod m = d.mod(part, label).copy(); m.ts = v; d.setMod(part, label, m); }
                 refresh();
             }));
             pc.addView(Ui.divider(c));
@@ -1370,9 +1713,10 @@ public final class KbPages {
                                 : "الصف السفلي مشترك بين كل اللغات. شغّله لترتّب صفاً خاصاً بهذه اللغة، يبدأ مثل الصف المشترك", own, v -> {
                             push();
                             if (v) {
-                                d.bottoms.put(lang, new ArrayList<>(d.bottom));
+                                String from = d.bottomPart(lang);
+                                d.bottoms.put(lang, new ArrayList<>(d.bottomOrder(from)));
                                 for (java.util.Map.Entry<String, KeyMod> e : new ArrayList<>(d.keys.entrySet()))
-                                    if (e.getKey().startsWith("bottom:")) d.keys.put("bottom@" + lang + e.getKey().substring(6), e.getValue().copy());
+                                    if (e.getKey().startsWith(from + ":")) d.keys.put("bottom@" + lang + e.getKey().substring(from.length()), e.getValue().copy());
                             } else {
                                 d.bottoms.remove(lang);
                                 d.keys.keySet().removeIf(x -> x.startsWith("bottom@" + lang + ":"));
@@ -1412,7 +1756,7 @@ public final class KbPages {
             });
         }
 
-        View navRow(Context c, String title, String value, Runnable r) {
+        static View navRow(Context c, String title, String value, Runnable r) {
             LinearLayout row = Ui.hbox(c);
             row.setPaddingRelative(dp(c, 18), dp(c, 12), dp(c, 18), dp(c, 12));
             row.setMinimumHeight(dp(c, 54));
@@ -1429,7 +1773,7 @@ public final class KbPages {
 
         static final int[] COLORS = {0xFF007AFF, 0xFF34C759, 0xFFFF9500, 0xFFFF3B30, 0xFFAF52DE, 0xFFFF2D55, 0xFF5AC8FA, 0xFF8E8E93, 0xFF1C1C1E, 0xFFFFFFFF, 0xFFFFD60A, 0xFF0E2EA5};
 
-        View colorRow(Context c, String title, Integer cur, Consumer<Integer> cb) {
+        static View colorRow(Context c, String title, Integer cur, Consumer<Integer> cb) {
             LinearLayout b = box(c, 18, 6);
             b.addView(Ui.text(c, title, 13, 500, Ui.MUTED));
             android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(c);
@@ -1539,7 +1883,7 @@ public final class KbPages {
                     List<List<String>> rows = "en".equals(part) ? d.en : d.ar;
                     for (int i = 0; i < rows.size(); i++) if (rows.get(i).contains(r[1])) a.row = i;
                     a.after = "delete".equals(r[1]) ? null : r[1];
-                    if ("delete".equals(r[1])) { a.row = 2; List<String> r3 = rows.get(2); a.after = r3.isEmpty() ? null : r3.get(r3.size() - 1); }
+                    if ("delete".equals(r[1])) { a.row = rows.size() - 1; List<String> r3 = rows.get(a.row); a.after = r3.isEmpty() ? null : r3.get(r3.size() - 1); }
                 }
             } else {
                 List<List<String>> rows = "en".equals(part) ? d.en : d.ar;
