@@ -106,7 +106,6 @@ public class Hand extends AccessibilityService {
         KeyguardManager km = getSystemService(KeyguardManager.class);
         if (km != null && km.isKeyguardLocked()) { Out o = new Out(); o.err = "الشاشة مقفولة: افتح القفل وعاود"; o.failed = apps.size(); d.done(o); return; }
         running = true; enable = en; lock = lk; toSubat = back; cb = d; out = new Out();
-        trace = "";
         t("بدء " + apps.size() + (en ? " تمكين" : " إيقاف"));
         queue.clear();
         queue.addAll(apps);
@@ -183,15 +182,17 @@ public class Hand extends AccessibilityService {
             return;
         }
         AccessibilityNodeInfo ok = null;
+        // أولًا زر الموافقة القياسي في أي نافذة، وبعدها بالنص (أزرار فقط، مش عنوان النافذة)
         for (AccessibilityNodeInfo r : roots) {
             List<AccessibilityNodeInfo> b1 = r.findAccessibilityNodeInfosByViewId("android:id/button1");
             if (b1 != null) for (AccessibilityNodeInfo n : b1) if (n.isVisibleToUser()) { ok = n; break; }
-            if (ok == null) {
-                Find f = new Find(Steps.CONFIRM, null);
-                walk(r, f, 0);
-                ok = f.hit;
-            }
             if (ok != null) break;
+        }
+        if (ok == null) for (AccessibilityNodeInfo r : roots) {
+            Find f = new Find(Steps.CONFIRM, null);
+            f.buttonsOnly = true;
+            walk(r, f, 0);
+            if (f.hit != null) { ok = f.hit; break; }
         }
         if (ok != null && ok.isEnabled()) {
             t("تأكيد «" + ok.getText() + "» " + ok.getViewIdResourceName() + " pkg=" + ok.getPackageName());
@@ -260,7 +261,7 @@ public class Hand extends AccessibilityService {
 
     private static final class Find {
         final String[] keys; final String labelText;
-        AccessibilityNodeInfo hit; boolean label; int n;
+        AccessibilityNodeInfo hit; boolean label, buttonsOnly; int n;
         Find(String[] keys, String labelText) { this.keys = keys; this.labelText = labelText; }
     }
 
@@ -269,10 +270,18 @@ public class Hand extends AccessibilityService {
         f.n++;
         CharSequence t = n.getText(), d = n.getContentDescription();
         if (n.isVisibleToUser()) {
-            if (f.hit == null && (Steps.is(t, f.keys) || Steps.is(d, f.keys))) f.hit = n;
+            boolean m = f.buttonsOnly ? (Steps.isButton(t, f.keys) || Steps.isButton(d, f.keys)) && clickableNear(n)
+                    : Steps.is(t, f.keys) || Steps.is(d, f.keys);
+            if (f.hit == null && m) f.hit = n;
             if (f.labelText != null && (Steps.sameLabel(t, f.labelText) || Steps.sameLabel(d, f.labelText))) f.label = true;
         }
         for (int i = 0; i < n.getChildCount(); i++) walk(n.getChild(i), f, depth + 1);
+    }
+
+    private static boolean clickableNear(AccessibilityNodeInfo n) {
+        AccessibilityNodeInfo x = n;
+        for (int i = 0; x != null && i < 2; i++, x = x.getParent()) if (x.isClickable()) return true;
+        return false;
     }
 
     /** ضغط الزر أو أقرب حاوية قابلة للضغط، وإن لم ينجح فلمسة على مكانه. */

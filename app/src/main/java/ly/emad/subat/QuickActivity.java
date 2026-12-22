@@ -14,6 +14,8 @@ import java.util.List;
 public class QuickActivity extends Activity {
     static final String FREEZE = "ly.emad.subat.FREEZE", WAKE = "ly.emad.subat.WAKE";
     private final Handler ui = new Handler(Looper.getMainLooper());
+    /** آخر نتيجة (للاختبار والتشخيص). */
+    static volatile String last = "";
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -33,6 +35,7 @@ public class QuickActivity extends Activity {
                 }
             } catch (Throwable e) { msg = "تعذر التنفيذ"; }
             final String m = msg;
+            last = m;
             ui.post(() -> { Toast.makeText(app, m, Toast.LENGTH_LONG).show(); finish(); });
         }).start();
     }

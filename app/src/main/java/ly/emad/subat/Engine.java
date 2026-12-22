@@ -225,6 +225,7 @@ final class Engine {
         Set<String> nv = never(c);
         Map<String, Long> st = stoppedAt(c);
         List<String[]> run = new ArrayList<>();
+        Hand.trace = "apply " + pkgs.size() + (on ? " تنويم" : " إيقاظ") + " موصّل=" + Hand.on() + " | ";
         PackageManager pm = c.getPackageManager();
         for (String p : pkgs) {
             if (!Cmds.safe(p)) continue;

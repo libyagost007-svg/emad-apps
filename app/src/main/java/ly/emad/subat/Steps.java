@@ -39,6 +39,14 @@ final class Steps {
         return false;
     }
 
+    /** مثل is لكن يرفض العناوين والأسئلة («فرض الإيقاف؟») حتى لا يُضغط عنوان النافذة بدل زرها. */
+    static boolean isButton(CharSequence text, String[] candidates) {
+        if (text == null) return false;
+        String raw = text.toString();
+        if (raw.indexOf('?') >= 0 || raw.indexOf('؟') >= 0) return false;
+        return is(text, candidates);
+    }
+
     /** هل الصفحة لهذا التطبيق؟ (اسمه ظاهر فيها). */
     static boolean sameLabel(CharSequence text, String label) {
         String t = norm(text), l = norm(label);

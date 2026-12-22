@@ -23,6 +23,10 @@ public class StepsTest {
         assertTrue(Steps.is("تمكين", Steps.ENABLE));
         assertTrue(Steps.is("Enable", Steps.ENABLE));
         assertFalse(Steps.is("Disable", Steps.ENABLE));
+        assertFalse("عنوان النافذة مش زر", Steps.isButton("Force stop?", Steps.CONFIRM));
+        assertFalse(Steps.isButton("فرض الإيقاف؟", Steps.CONFIRM));
+        assertTrue(Steps.isButton("فرض الإيقاف", Steps.CONFIRM));
+        assertTrue(Steps.isButton("OK", Steps.CONFIRM));
     }
 
     @Test public void labels() {

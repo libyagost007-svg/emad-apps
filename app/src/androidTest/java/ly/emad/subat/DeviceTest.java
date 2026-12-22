@@ -150,7 +150,8 @@ public class DeviceTest {
         SystemClock.sleep(800);
         Engine.setSelected(c, Collections.singleton(target));
         c.startActivity(new Intent(QuickActivity.FREEZE).setClass(c, QuickActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-        assertTrue("الاختصار ما نوّمش التطبيق: " + target + " pid=" + pid(target) + " trace=" + Hand.trace, waitFor(() -> pid(target).isEmpty(), 20_000));
+        assertTrue("الاختصار ما نوّمش التطبيق: " + target + " pid=" + pid(target) + " نتيجة=" + QuickActivity.last + " trace=" + Hand.trace,
+                waitFor(() -> pid(target).isEmpty(), 20_000));
         Engine.setSelected(c, Collections.emptySet());
     }
 }
