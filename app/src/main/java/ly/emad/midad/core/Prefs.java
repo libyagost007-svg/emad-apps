@@ -73,5 +73,6 @@ public final class Prefs {
     public static final String TRANSLATE_TO = "translate_to";     // "en" (default) | "ar" | "fr" | "it" | "tr"
     public static final String SOUND = "sound";                   // bool false
     public static final String VIBRATE = "vibrate";               // bool true
+    public static final String THEME = "theme";                   // "" (default) = the «مِداد» look; else a built-in theme id (theme.Themes.list)
     public static final String PROFILE = "profile";               // name of the saved settings in use, default "إعداداتي"
 }

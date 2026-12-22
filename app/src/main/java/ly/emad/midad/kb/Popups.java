@@ -223,8 +223,12 @@ public final class Popups extends View {
         int s = c.save();
         c.scale(scale, scale, cx, bottom);
         int a = Math.round(255 * alpha);
-        int bg = look.dark ? look.popup : 0xFFFFFFFF;
-        if (pBg != look.key && pBg != look.cmdKey && pBg != 0) bg = pBg;
+        int bg;
+        if (look.themed()) bg = pBg != 0 ? pBg : look.popup; // theme: its preview colour, or the key's own colour
+        else {
+            bg = look.dark ? look.popup : 0xFFFFFFFF;
+            if (pBg != look.key && pBg != look.cmdKey && pBg != 0) bg = pBg;
+        }
         RectF r = new RectF(tmp);
         fill.setAlpha(a);
         shadowedBox(c, r, look.dp(10), (bg & 0x00FFFFFF) | (a << 24));
@@ -261,7 +265,7 @@ public final class Popups extends View {
                 fill.setColor((look.popupSel & 0x00FFFFFF) | (a << 24));
                 c.drawRoundRect(tmp, look.dp(8), look.dp(8), fill);
             }
-            text.setColor(((on ? look.accentText : look.popupText) & 0x00FFFFFF) | (a << 24));
+            text.setColor(((on ? look.popupSelText : look.popupText) & 0x00FFFFFF) | (a << 24));
             String shown = TextLogic.display(items.get(i));
             float ts = uSize;
             float tw = text.measureText(shown);

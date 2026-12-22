@@ -81,7 +81,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         this.src = src;
         this.sug = sug;
         this.live = live;
-        look = new Look(ctx);
+        look = new Look(ctx, src);
         fb = new Feedback(ctx);
         root = new Root(ctx);
         column = new LinearLayout(ctx);
@@ -111,6 +111,8 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     public static Design design(Prefs.Src src) { return Design.load(src.s(Prefs.DESIGN, "")); }
 
     public void start(EditorInfo info) {
+        // theme: day/night member, time of day or the app's colour may have changed since the look was built
+        if (look.outdated(ctx, src, info == null ? null : info.packageName)) reload();
         this.info = info;
         int type = info == null ? 0 : info.inputType;
         int cls = type & InputType.TYPE_MASK_CLASS, var = type & InputType.TYPE_MASK_VARIATION;
@@ -147,11 +149,11 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
 
     public void reload() {
         if (destroyed) return;
-        look = new Look(ctx);
+        look = new Look(ctx, src);
         kv.setLook(look);
         bar.setLook(look);
         popups.setLook(look);
-        column.setBackgroundColor(look.bg);
+        column.setBackground(look.background()); // a theme's background (picture / scene) spans bar + keys
         design = design(src);
         langs = parseLangs(src.s(Prefs.LANGS, "ar,en"));
         if (!langs.contains(lang)) {
