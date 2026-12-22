@@ -170,7 +170,7 @@ public final class Translator {
         translate(h.ctx(), line, from, target, true, h.incognito(), new Done() {
             @Override public void ok(String text, String engine, String detected, String note) {
                 String now = h.textBefore(line.length());
-                if (now == null || !now.equals(line)) return;
+                if (now == null || !now.equals(line) || h.ic() == null) return;
                 h.ic().beginBatchEdit();
                 h.ic().deleteSurroundingText(line.length(), 0);
                 h.ic().commitText(text, 1);

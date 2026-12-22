@@ -161,7 +161,7 @@ public class AiPanel extends FrameLayout implements TypeSink.Target {
 
     void insert() {
         if (current.src == AiActions.FIELD || requestFromField) SmartBus.replaceSelectionOrField(h, result);
-        else h.ic().commitText(result, 1);
+        else if (h.ic() != null) h.ic().commitText(result, 1);
         AiActions.keep(c, current.id, result);
         requestFromField = false;
         h.closePanel();

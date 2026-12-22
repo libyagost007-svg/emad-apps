@@ -192,7 +192,7 @@ public class TranslatePanel extends FrameLayout implements TypeSink.Target {
 
     void insert() {
         if (result.isEmpty()) { h.toast("اكتب نصاً أولاً"); return; }
-        if (committedLive == null) h.ic().commitText(result, 1);
+        if (committedLive == null && h.ic() != null) h.ic().commitText(result, 1);
         committedLive = null;
         input.setLength(0);
         result = "";
@@ -210,7 +210,7 @@ public class TranslatePanel extends FrameLayout implements TypeSink.Target {
     @Override public boolean enter() {
         if (input.length() == 0) return false;
         Net.cancel(debounce);
-        if (committedLive == null && !result.isEmpty()) h.ic().commitText(result, 1);
+        if (committedLive == null && !result.isEmpty() && h.ic() != null) h.ic().commitText(result, 1);
         committedLive = null;
         input.setLength(0);
         result = "";
