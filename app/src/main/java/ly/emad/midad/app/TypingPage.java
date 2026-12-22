@@ -100,6 +100,7 @@ final class TypingPage {
                 Prefs.get(a).edit().putStringSet("ar_dialects", s).apply();
             });
         }
+        try { ly.emad.midad.smart.LibyanPages.rows(p); } catch (Throwable ignored) { } // smart: «القاموس الليبي» (libyan_east / libyan_west / prefix_learn / كلمات ما يلمسهاش)
 
         voiceSection(p);
         aiVoiceSection(p);
