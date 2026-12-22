@@ -40,7 +40,7 @@ import java.util.TimeZone;
 
 /** «رصيد»: رصيد خطوط ليبيانا والمدار وباقاتها في شاشة وحدة، والتعبئة من داخل التطبيق. */
 public class RasedActivity extends Activity {
-    static final int HOME = 0, CHARGE = 1, ALERTS = 2, CODES = 3;
+    static final int HOME = 0, CHARGE = 1, ALERTS = 2, CODES = 3, FINDER = 4;
     static final String[] TABS = {"الرئيسية", "تعبئة", "التنبيهات", "الأكواد"};
     static final int REQ_PERMS = 11, REQ_PHOTO = 12, REQ_SMS = 13;
 
@@ -60,6 +60,7 @@ public class RasedActivity extends Activity {
     int testing = -1;
     Uri photo;
     AlertDialog lastDialog;     // للاختبار
+    boolean quiet;              // إعادة رسم بلا حركة (التقدّم)
 
     private int dp(float v) { return Ui.dpi(this, v); }
 
@@ -73,7 +74,7 @@ public class RasedActivity extends Activity {
         scroll = new ScrollView(this);
         scroll.setFillViewport(true);
         page = Ui.col(this);
-        page.setPadding(dp(18), dp(22), dp(18), dp(24));
+        page.setPadding(dp(18), dp(22), dp(18), dp(16));
         scroll.addView(page, new ViewGroup.LayoutParams(-1, -2));
         root.addView(scroll, Ui.lp(-1, 0, 1));
         nav = Ui.row(this);
@@ -105,7 +106,15 @@ public class RasedActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        Refresh.listener = this::progressChanged;
         render();
+        h.post(tick);
+    }
+
+    @Override protected void onPause() {
+        super.onPause();
+        if (Refresh.listener != null) Refresh.listener = null;
+        h.removeCallbacks(tick);
     }
 
     @Override public void onBackPressed() {
@@ -164,9 +173,10 @@ public class RasedActivity extends Activity {
         } else if (tab == CHARGE) charge();
         else if (tab == ALERTS) alerts();
         else if (tab == CODES) codes();
+        else if (tab == FINDER) finder();
         else home();
         nav.setVisibility(View.GONE);
-        fadeIn();
+        if (!quiet) fadeIn();
     }
 
     private void fadeIn() {
@@ -260,119 +270,202 @@ public class RasedActivity extends Activity {
     }
 
     // ------------------------------------------------------------------ الرئيسية
+    /** للاختبار: أسماء خطوط موقوفة بدل اللي يقوله «الخطوط». */
+    static volatile List<String> stoppedFake;
+
+    private List<String> stoppedLines() {
+        if (stoppedFake != null) return stoppedFake;
+        if (Lines.fake != null) return new ArrayList<>();
+        return ly.emad.roam.Lines.stopped(this);
+    }
+
+    /** الكروت فوق (البيانات)، والأزرار تحت في متناول الإبهام. */
     private void home() {
         List<Lines.Line> ls = Lines.all(this);
         long newest = 0;
         for (Lines.Line l : ls) newest = Math.max(newest, Store.snap(this, l.key()).at);
-        LinearLayout hd = Ui.row(this);
-        hd.addView(header("رصيد", refreshing ? "نحدّثو توا…" : newest > 0 ? "رصيدك ونتك لكل خط · آخر تحديث " + ago(newest) : "رصيدك ونتك لكل خط، من غير ما تكتب كود", true), Ui.lp(0, -2, 1));
-        TextView rf = Ui.text(this, refreshing ? "…" : "↻", 22, Ui.bold, Ui.GOLD);
-        rf.setGravity(Gravity.CENTER);
-        rf.setTag("btn.refresh");
-        rf.setContentDescription("تحديث الكل");
-        rf.setBackground(Ui.round(this, 0xFF141820, 0xFF2A2F38, 1, 14));
-        rf.setOnClickListener(v -> refreshAll());
-        hd.addView(rf, Ui.lp(dp(46), dp(46)));
-        page.addView(hd);
+        page.addView(header("رصيد", refreshing ? "نحدّثو توا…" : newest > 0 ? "رصيدك ونتك لكل خط · آخر تحديث " + ago(newest) : "رصيدك ونتك لكل خط، من غير ما تكتب كود", true));
 
         if (!Ussd.allowed(this) || (Lines.fake == null && !Lines.canRead(this))) {
             page.addView(permCard(), Ui.margins(this, -1, -2, 0, 14, 0, 0));
             return;
         }
-        if (ls.isEmpty()) {
+        List<String> off = stoppedLines();
+        if (ls.isEmpty() && off.isEmpty()) {
             LinearLayout b = box(false);
-            b.addView(Ui.text(this, "ما لقيتش خط ليبيانا ولا المدار مفعّل", 16, Ui.bold, Ui.TXT));
+            b.setTag("home.empty");
+            b.addView(Ui.text(this, "ما فيش خط مفعّل في الجوال", 16, Ui.bold, Ui.TXT));
             b.addView(Ui.text(this, "فعّل الخط من إعدادات الشرائح، و«رصيد» يلقاه وحده.", 13, Ui.reg, Ui.SUB), Ui.margins(this, -1, -2, 0, 6, 0, 0));
             page.addView(b, Ui.margins(this, -1, -2, 0, 14, 0, 0));
             return;
         }
-        Lines.Line p = Lines.primary(this, ls);
+        Lines.Line p = ls.isEmpty() ? null : Lines.primary(this, ls);
         // خط التجوال أول
         List<Lines.Line> order = new ArrayList<>();
-        order.add(p);
+        if (p != null) order.add(p);
         for (Lines.Line l : ls) if (l != p) order.add(l);
         for (Lines.Line l : order) page.addView(lineCard(l), Ui.margins(this, -1, -2, 0, 12, 0, 0));
+        for (String name : off) page.addView(stoppedCard(name), Ui.margins(this, -1, -2, 0, 12, 0, 0));
 
-        LinearLayout bt = Ui.row(this);
-        LinearLayout ch = bigButton("تعبئة كرت", "صوّر الكرت ولا اكتب رقمه", true);
-        ch.setTag("home.charge");
-        ch.setOnClickListener(x -> { tab = CHARGE; chargeKey = p.key(); render(); });
-        LinearLayout sp = bigButton("صرفك", "كم تصرف في اليوم", false);
-        sp.setTag("home.usage");
-        sp.setOnClickListener(x -> { detailKey = p.key(); render(); });
-        bt.addView(ch, Ui.lp(0, -2, 1));
-        bt.addView(new View(this), Ui.lp(dp(10), 1));
-        bt.addView(sp, Ui.lp(0, -2, 1));
-        page.addView(bt, Ui.margins(this, -1, -2, 0, 12, 0, 0));
+        View sp = new View(this);
+        sp.setTag("spacer");
+        page.addView(sp, Ui.lp(-1, 0, 1));
+        if (p == null) return;
 
+        // الأزرار تحت: ثلاثة رقاق، وتحتهم «تعبئة كرت» الذهبي وفيه «تحديث»
         LinearLayout more = Ui.row(this);
-        TextView cd = Ui.lineButton(this, "الأكواد");
-        cd.setTag("home.codes");
-        cd.setTextColor(0xFFD8D2C6);
-        cd.setOnClickListener(x -> { tab = CODES; render(); });
-        TextView al = Ui.lineButton(this, "التنبيهات");
-        al.setTag("home.alerts");
-        al.setTextColor(0xFFD8D2C6);
-        al.setOnClickListener(x -> { tab = ALERTS; render(); });
-        more.addView(cd, Ui.lp(0, -2, 1));
-        more.addView(new View(this), Ui.lp(dp(10), 1));
-        more.addView(al, Ui.lp(0, -2, 1));
-        page.addView(more, Ui.margins(this, -1, -2, 0, 10, 0, 0));
-        TextView note = Ui.text(this, "يتحدث وحده بعد أي شحن ولا رسالة من ليبيانا والمدار", 12, Ui.reg, Ui.SUB);
-        note.setGravity(Gravity.CENTER);
-        page.addView(note, Ui.margins(this, -1, -2, 0, 10, 0, 0));
+        more.setTag("home.buttons");
+        String[][] bs = {{"home.usage", "صرفك"}, {"home.codes", "الأكواد"}, {"home.alerts", "التنبيهات"}};
+        for (int i = 0; i < bs.length; i++) {
+            TextView t = Ui.text(this, bs[i][1], 15, Ui.bold, Ui.GOLD);
+            t.setGravity(Gravity.CENTER);
+            t.setTag(bs[i][0]);
+            t.setBackground(Ui.card(this, 16, false));
+            final int k = i;
+            t.setOnClickListener(x -> {
+                if (k == 0) detailKey = p.key();
+                else tab = k == 1 ? CODES : ALERTS;
+                render();
+            });
+            if (i > 0) more.addView(new View(this), Ui.lp(dp(10), 1));
+            more.addView(t, Ui.lp(0, dp(48), 1));
+        }
+        page.addView(more, Ui.margins(this, -1, -2, 0, 14, 0, 0));
+
+        FrameLayout gold = new FrameLayout(this);
+        gold.setTag("home.charge");
+        gold.setBackground(Ui.goldFill(this, 20));
+        gold.setOnClickListener(x -> { tab = CHARGE; chargeKey = p.key(); render(); });
+        LinearLayout gt = Ui.col(this);
+        gt.setGravity(Gravity.CENTER);
+        TextView ct = Ui.text(this, "تعبئة كرت", 18, Ui.bold, Ui.INK);
+        ct.setGravity(Gravity.CENTER);
+        gt.addView(ct);
+        TextView cs = Ui.text(this, "صوّر الكرت ولا اكتب رقمه", 11, Ui.reg, 0xCC1A140A);
+        cs.setGravity(Gravity.CENTER);
+        gt.addView(cs);
+        gold.addView(gt, new FrameLayout.LayoutParams(-1, -1));
+        TextView rf = Ui.text(this, refreshing ? "…" : "↻ تحديث", 15, Ui.bold, Ui.INK);
+        rf.setGravity(Gravity.CENTER);
+        rf.setTag("btn.refresh");
+        rf.setContentDescription("تحديث الكل");
+        rf.setBackground(Ui.round(this, 0x1F000000, 0, 0, 14));
+        rf.setOnClickListener(v -> refreshAll());
+        FrameLayout.LayoutParams rl = new FrameLayout.LayoutParams(dp(104), dp(40), Gravity.CENTER_VERTICAL | Gravity.LEFT);
+        rl.leftMargin = dp(10);
+        gold.addView(rf, rl);
+        page.addView(gold, Ui.margins(this, -1, dp(58), 0, 10, 0, 0));
+        // مرفوعين شوية عن حافة الشاشة
+        page.addView(new View(this), Ui.lp(-1, dp(40)));
     }
 
-    private LinearLayout bigButton(String title, String sub, boolean gold) {
-        LinearLayout b = Ui.col(this);
+    /** خط موقوف: ما نطلبوش رصيده، ونقولوا وين يتشغّل. */
+    private View stoppedCard(String name) {
+        LinearLayout b = box(false);
+        b.setTag("line.off." + name);
         b.setPadding(dp(16), dp(12), dp(16), dp(12));
-        b.setBackground(gold ? Ui.goldFill(this, 18) : Ui.card(this, 18, false));
-        b.addView(Ui.text(this, title, 16, Ui.bold, gold ? Ui.INK : Ui.GOLD));
-        b.addView(Ui.text(this, sub, 12, Ui.reg, gold ? 0xCC1A140A : Ui.SUB), Ui.margins(this, -1, -2, 0, 3, 0, 0));
+        LinearLayout top = Ui.row(this);
+        top.addView(Ui.text(this, name, 16, Ui.bold, Ui.SUB), Ui.lp(0, -2, 1));
+        TextView st = Ui.text(this, "موقوف", 13, Ui.bold, 0xFFFF9A8B);
+        st.setPadding(dp(12), dp(5), dp(12), dp(5));
+        st.setBackground(Ui.round(this, 0x1FFF9A8B, 0, 0, 12));
+        top.addView(st);
+        b.addView(top);
+        b.addView(Ui.text(this, "الخط مقفول توا، فما نطلبوش رصيده. شغّله من «الخطوط» ويرجع كرته هنا.", 12, Ui.reg, Ui.SUB), Ui.margins(this, -1, -2, 0, 6, 0, 0));
         return b;
     }
 
-    /** كرت خط: الرصيد، الإنترنت الباقي بشريط، الباقة وانتهاءها، والأكواد اللي جابتهم، وزر تحديث. */
+    /** كرت خط: الرصيد، الإنترنت الباقي بشريط، الباقة وانتهاءها، والأكواد اللي جابتهم. ووقت التحديث: دائرة وخطوات وخط يمشي لين 100%. */
     private View lineCard(Lines.Line l) {
         Store.Snap s = Store.snap(this, l.key());
+        Refresh.Progress pr = Refresh.progressOf(l.key());
+        long now = System.currentTimeMillis();
+        boolean running = pr != null && pr.running();
+        boolean justDone = pr != null && !running && pr.ok && now - pr.doneAt < 3000;
         LinearLayout b = box(Lines.isRoamingPick(this, l));
         b.setTag("line." + l.key());
-        b.setPadding(dp(16), dp(12), dp(16), dp(12));
+        b.setPadding(dp(16), dp(14), dp(16), dp(14));
         LinearLayout top = Ui.row(this);
+        top.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout nm = Ui.col(this);
-        nm.addView(Ui.text(this, l.name.isEmpty() ? l.opName() : l.name, 15, Ui.bold, Ui.TXT));
-        String sub = l.opName() + (Lines.isRoamingPick(this, l) ? " · خط التجوال" : "") + (l.masked().isEmpty() ? "" : " · " + Ui.ltr(l.masked()));
+        nm.addView(Ui.text(this, l.name.isEmpty() ? l.opName() : l.name, 17, Ui.bold, Ui.TXT));
+        String sub = l.opName() + (l.foreign() && !l.mcc().isEmpty() ? " · " + Finder.countryAr(l.mcc()) : "") + (Lines.isRoamingPick(this, l) ? " · خط التجوال" : "") + (l.masked().isEmpty() ? "" : " · " + Ui.ltr(l.masked()));
         nm.addView(Ui.text(this, sub, 12, Ui.reg, Ui.SUB));
         top.addView(nm, Ui.lp(0, -2, 1));
-        TextView up = Ui.text(this, refreshing ? "…" : "تحديث", 13, Ui.bold, Ui.GOLD);
-        up.setTag("line.refresh." + l.key());
-        up.setPadding(dp(14), dp(7), dp(14), dp(7));
-        up.setBackground(Ui.round(this, 0x24E2C285, 0, 0, 14));
-        up.setOnClickListener(x -> refreshOne(l));
-        top.addView(up);
+        if (running) {
+            android.widget.ProgressBar spin = new android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleSmall);
+            spin.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(Ui.GOLD));
+            spin.setTag("line.spin." + l.key());
+            top.addView(spin, Ui.lp(dp(26), dp(26)));
+        } else if (justDone) {
+            TextView ok = Ui.text(this, "✓ تم", 15, Ui.bold, 0xFF8FC9A3);
+            ok.setTag("line.done." + l.key());
+            ok.setPadding(dp(14), dp(6), dp(14), dp(6));
+            ok.setBackground(Ui.round(this, 0x1F3DDC97, 0, 0, 13));
+            top.addView(ok);
+        } else {
+            TextView up = Ui.text(this, refreshing ? "…" : "↻", 18, Ui.bold, Ui.GOLD);
+            up.setTag("line.refresh." + l.key());
+            up.setContentDescription("تحديث " + l.title());
+            up.setGravity(Gravity.CENTER);
+            up.setBackground(Ui.round(this, 0x24E2C285, 0, 0, 14));
+            up.setOnClickListener(x -> refreshOne(l));
+            top.addView(up, Ui.lp(dp(40), dp(36)));
+        }
         b.addView(top);
+
+        if (running) {
+            // شنو قاعد يطلب توا
+            TextView w = Ui.text(this, "جاري الاستعلام عن " + pr.label + "…", 16, Ui.bold, Ui.GOLD);
+            w.setTag("line.progress.text." + l.key());
+            b.addView(w, Ui.margins(this, -1, -2, 0, 12, 0, 0));
+            LinearLayout st = Ui.row(this);
+            st.addView(Ui.text(this, "الخطوة " + Math.max(1, pr.step) + " من " + Math.max(1, pr.total), 12, Ui.reg, Ui.SUB), Ui.lp(0, -2, 1));
+            TextView cd = Ui.text(this, Ui.ltr(pr.code), 13, Ui.bold, 0xFFC79A3E);
+            cd.setTag("line.progress.code." + l.key());
+            st.addView(cd);
+            b.addView(st, Ui.margins(this, -1, -2, 0, 4, 0, 0));
+            LinearLayout br = Ui.row(this);
+            br.setGravity(Gravity.CENTER_VERTICAL);
+            android.widget.ProgressBar hb = new android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+            hb.setMax(100);
+            hb.setIndeterminate(false);
+            hb.setProgressTintList(android.content.res.ColorStateList.valueOf(Ui.GOLD));
+            hb.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(Ui.TRACK));
+            int pct = (int) Math.round(pr.fraction(now) * 100);
+            hb.setProgress(pct);
+            hb.setTag("line.progress." + l.key());
+            br.addView(hb, Ui.lp(0, dp(10), 1));
+            TextView pc = Ui.text(this, pct + "%", 13, Ui.bold, Ui.GOLD);
+            pc.setTag("line.progress.pct." + l.key());
+            br.addView(pc, Ui.margins(this, -2, -2, 10, 0, 0, 0));
+            b.addView(br, Ui.margins(this, -1, -2, 0, 8, 0, 0));
+            String last = s.r.balance != null ? "آخر قراية: الرصيد " + Alerts.money(s.r.balance) + " د.ل" : s.at > 0 ? "آخر قراية " + ago(s.at) : "أول مرة نطلبوا رصيد الخط هذا";
+            b.addView(Ui.text(this, last, 12, Ui.reg, Ui.SUB), Ui.margins(this, -1, -2, 0, 8, 0, 0));
+            return b;
+        }
 
         LinearLayout vals = Ui.row(this);
         LinearLayout bc = Ui.col(this);
         bc.addView(Ui.text(this, "الرصيد", 12, Ui.med, Ui.SUB));
-        TextView bal = Ui.num(this, s.r.balance == null ? "—" : Alerts.money(s.r.balance) + " د.ل", 22, Ui.GOLD);
+        TextView bal = Ui.num(this, s.r.balance == null ? "—" : Alerts.money(s.r.balance) + (l.foreign() ? "" : " د.ل"), 26, Ui.GOLD);
         bal.setTag("line.balance." + l.key());
         bc.addView(bal);
         vals.addView(bc, Ui.lp(0, -2, 1));
         LinearLayout dc = Ui.col(this);
         dc.addView(Ui.text(this, "الإنترنت الباقي", 12, Ui.med, Ui.SUB));
         double total = total(l, s);
-        TextView dv = Ui.text(this, s.r.dataMb == null ? "—" : Alerts.size(s.r.dataMb) + (total > 0 ? " من " + Alerts.size(total) : ""), 16, Ui.bold, Ui.TXT);
+        TextView dv = Ui.text(this, s.r.dataMb == null ? "—" : Alerts.size(s.r.dataMb) + (total > 0 ? " من " + Alerts.size(total) : ""), 18, Ui.bold, Ui.TXT);
         dv.setTag("line.data." + l.key());
         dc.addView(dv);
         vals.addView(dc, Ui.lp(0, -2, 1));
-        b.addView(vals, Ui.margins(this, -1, -2, 0, 8, 0, 0));
-        if (s.r.dataMb != null) b.addView(bar(total > 0 ? s.r.dataMb / total : 1), Ui.margins(this, -1, dp(7), 0, 8, 0, 2));
+        b.addView(vals, Ui.margins(this, -1, -2, 0, 10, 0, 0));
+        if (s.r.dataMb != null) b.addView(bar(total > 0 ? s.r.dataMb / total : 1), Ui.margins(this, -1, dp(8), 0, 10, 0, 2));
 
         LinearLayout foot = Ui.row(this);
         String exp = s.r.expiry == null ? null : "تنتهي " + dayMonth(s.r.expiry);
         String mins = s.r.minutes == null ? null : s.r.minutes + " دقيقة" + (s.r.sms != null ? " · " + s.r.sms + " رسالة" : "");
-        String info = exp != null && mins != null ? exp + " · " + mins : exp != null ? exp : mins != null ? mins : s.at > 0 ? ago(s.at) : "اضغط تحديث";
+        String info = exp != null && mins != null ? exp + " · " + mins : exp != null ? exp : mins != null ? mins : s.at > 0 ? ago(s.at) : "اضغط ↻ للتحديث";
         TextView it = Ui.text(this, info, 12, Ui.reg, Ui.SUB);
         it.setTag("line.info." + l.key());
         foot.addView(it, Ui.lp(0, -2, 1));
@@ -380,22 +473,64 @@ public class RasedActivity extends Activity {
         TextView uc = Ui.text(this, used, 11, Ui.bold, 0xFFC79A3E);
         uc.setTag("line.codes." + l.key());
         foot.addView(uc);
-        b.addView(foot, Ui.margins(this, -1, -2, 0, 6, 0, 0));
+        b.addView(foot, Ui.margins(this, -1, -2, 0, 8, 0, 0));
         if (!s.error.isEmpty()) {
-            TextView er = Ui.text(this, s.error, 12, Ui.med, 0xFFFF9A8B);
+            // الخطأ بكلام واضح، وآخر قراية تقعد بوقتها
+            String e = s.error + (s.at > 0 && Ussd.stops(s.error) ? " · آخر قراية " + ago(s.at) : "");
+            TextView er = Ui.text(this, e, 12, Ui.med, 0xFFFF9A8B);
             er.setTag("line.error." + l.key());
-            b.addView(er, Ui.margins(this, -1, -2, 0, 4, 0, 0));
+            b.addView(er, Ui.margins(this, -1, -2, 0, 6, 0, 0));
+        }
+        if (l.foreign() && !Store.hasForeign(this, l.mccmnc)) {
+            TextView fd = Ui.text(this, "خط " + l.opName() + " جديد · لقّي أكواده", 13, Ui.bold, Ui.INK);
+            fd.setTag("line.finder." + l.key());
+            fd.setGravity(Gravity.CENTER);
+            fd.setPadding(dp(12), dp(10), dp(12), dp(10));
+            fd.setBackground(Ui.goldFill(this, 14));
+            fd.setOnClickListener(x -> openFinder(l));
+            b.addView(fd, Ui.margins(this, -1, -2, 0, 10, 0, 0));
         }
         b.setOnClickListener(x -> { detailKey = l.key(); render(); });
         return b;
     }
 
+    /** يحرّك خطوط التقدّم بلا ما يعيد رسم الشاشة (كل ربع ثانية، وقت ما فيه تحديث). */
+    private final Runnable tick = new Runnable() {
+        @Override public void run() {
+            boolean any = false;
+            long now = System.currentTimeMillis();
+            for (java.util.Map.Entry<String, Refresh.Progress> e : Refresh.progress.entrySet()) {
+                Refresh.Progress pr = e.getValue();
+                if (!pr.running()) continue;
+                any = true;
+                View v = page.findViewWithTag("line.progress." + e.getKey());
+                int pct = (int) Math.round(pr.fraction(now) * 100);
+                if (v instanceof android.widget.ProgressBar) ((android.widget.ProgressBar) v).setProgress(pct);
+                View t = page.findViewWithTag("line.progress.pct." + e.getKey());
+                if (t instanceof TextView) ((TextView) t).setText(pct + "%");
+            }
+            if (any) h.postDelayed(this, 250);
+        }
+    };
+
+    /** Refresh يقول تغيّرت خطوة: نعيد رسم الرئيسية بهدوء (بلا حركة الظهور). */
+    private void progressChanged() {
+        if (detailKey != null || tab != HOME || page == null) return;
+        quiet = true;
+        render();
+        quiet = false;
+        h.removeCallbacks(tick);
+        h.post(tick);
+        // «✓ تم» تقعد 3 ثواني وبعدين ترجع الأرقام
+        h.postDelayed(() -> { if (detailKey == null && tab == HOME) { quiet = true; render(); quiet = false; } }, 3100);
+    }
+
     /** «الرصيد *111# · النت *000*0#»: الأكواد اللي جابت الأرقام (ولا اللي بيطلبها). */
     private String codesLine(Lines.Line l) {
         String bal = Store.learned(this, l.key(), Codes.BAL);
-        if (bal.isEmpty()) bal = Store.code(this, l.op, Codes.BAL);
+        if (bal.isEmpty()) bal = Store.codeFor(this, l, Codes.BAL);
         String net = Store.learned(this, l.key(), Codes.DATA);
-        if (net.isEmpty()) net = Store.code(this, l.op, Codes.DATA);
+        if (net.isEmpty()) net = Store.codeFor(this, l, Codes.DATA);
         StringBuilder sb = new StringBuilder();
         if (!bal.isEmpty()) sb.append("الرصيد ").append(Ui.ltr(bal));
         if (!net.isEmpty()) { if (sb.length() > 0) sb.append(" · "); sb.append("النت ").append(Ui.ltr(net)); }
@@ -729,14 +864,15 @@ public class RasedActivity extends Activity {
     }
 
     private String codeFor(Lines.Line l, String card) {
-        String code = Store.code(this, l.op, Codes.RECH);
+        String code = Store.codeFor(this, l, Codes.RECH);
         String shown = card.isEmpty() ? "•••••••••••••" : card;
         return Codes.build(code, shown);
     }
 
     private void confirmCharge(Lines.Line l) {
         if (charging) return;
-        String code = Store.code(this, l.op, Codes.RECH);
+        String code = Store.codeFor(this, l, Codes.RECH);
+        if (code.isEmpty()) { toast("ما عندناش كود تعبئة لـ" + l.opName() + ". افتح «كاشف الأكواد»"); return; }
         if (!Codes.validCard(card)) { toast("اكتب رقم الكرت (13 رقم) ولا صوّره"); return; }
         if (!Codes.valid(code, Codes.RECH)) { toast("كود الشحن في الإعدادات مش صحيح"); return; }
         String last4 = card.substring(card.length() - 4);
@@ -793,6 +929,279 @@ public class RasedActivity extends Activity {
             }
             render();
         });
+    }
+
+    // ------------------------------------------------------------------ كاشف الأكواد
+    String finderKey;                    // الخط اللي نلقطوا أكواده
+    boolean finding;
+    String finderStep = "";
+    FinderRun.Result finderRes;
+    int[] finderSlot = new int[0];       // كل كود: أي زر (-1 = مش معتمد)
+    String manualCode = "";
+    int manualSlot = Codes.BAL;
+    final java.util.Map<String, String> tryReply = new java.util.HashMap<>();
+    static final String[] SLOT = {"الرصيد", "النت", "الدقايق", "التعبئة"};
+
+    void openFinder(Lines.Line l) {
+        finderKey = l.key();
+        finderRes = null;
+        finderSlot = new int[0];
+        tryReply.clear();
+        manualCode = "";
+        tab = FINDER;
+        detailKey = null;
+        render();
+        runFinder(l);
+    }
+
+    private void runFinder(Lines.Line l) {
+        if (finding) return;
+        finding = true;
+        finderStep = "file";
+        render();
+        final String mm = l.mccmnc, carrier = l.carrier.isEmpty() ? l.name : l.carrier, mcc = l.mcc(), cached = Store.codesFile(this);
+        new Thread(() -> {
+            FinderRun.Result r = FinderRun.run(mm, carrier, mcc, cached, what -> h.post(() -> { finderStep = what; if (tab == FINDER) { quiet = true; render(); quiet = false; } }));
+            h.post(() -> {
+                finding = false;
+                if (r.codesFile != null) Store.setCodesFile(this, r.codesFile);
+                finderRes = r;
+                finderSlot = new int[r.found.size()];
+                java.util.Arrays.fill(finderSlot, -1);     // ولا كود يصير زر من غير موافقتك
+                Store.setForeignName(this, mm, l.opName() + " · " + Finder.countryAr(mcc));
+                render();
+            });
+        }, "finder").start();
+    }
+
+    private void finder() {
+        Lines.Line l = finderKey == null ? null : Lines.find(this, finderKey);
+        page.addView(header("كاشف الأكواد", l == null ? "الخط مش موجود توا" : l.opName() + " · " + Finder.countryAr(l.mcc()) + " · رمز الشبكة " + Ui.ltr(l.mccmnc), true));
+        if (l == null) return;
+
+        // اللي صار خطوة خطوة (فوق: بيانات)
+        LinearLayout st = box(false);
+        st.setTag("finder.steps");
+        st.setPadding(dp(16), dp(12), dp(16), dp(12));
+        FinderRun.Result r = finderRes;
+        stepLine(st, "عرفنا الشركة والدولة", 2);
+        stepLine(st, "ملف الأكواد", finding && "file".equals(finderStep) ? 1 : r == null ? 0 : r.fromFile ? 2 : 3);
+        String siteTxt = r != null && r.site != null ? "موقع الشركة: " + Ui.ltr(Finder.host(r.site)) + ("wikidata".equals(r.siteFrom) ? " (لقيناه وحدنا)" : "") : "ندوّروا على موقع الشركة";
+        stepLine(st, siteTxt, finding && "site".equals(finderStep) ? 1 : r == null ? (finding && finderStep.startsWith("page") ? 2 : 0) : r.site != null ? 2 : 3);
+        String pg = finding && finderStep.startsWith("page") ? "نقروا صفحات الموقع (" + finderStep.substring(5) + " من " + FinderRun.MAX_PAGES + ")" : r != null && r.pages > 0 ? "قرينا " + r.pages + " صفحة" : "نقروا صفحات الموقع";
+        stepLine(st, pg, finding && finderStep.startsWith("page") ? 1 : r == null ? 0 : r.pages > 0 ? 2 : 3);
+        page.addView(st, Ui.margins(this, -1, -2, 0, 12, 0, 0));
+
+        if (r != null && r.error != null) {
+            TextView e = Ui.text(this, r.error + ". تقدر تكتب الكود بإيدك تحت.", 13, Ui.med, 0xFFFF9A8B);
+            e.setTag("finder.error");
+            page.addView(e, Ui.margins(this, -1, -2, 2, 10, 2, 0));
+        }
+
+        if (r != null && !r.found.isEmpty()) {
+            section("الأكواد اللي لقيناها · اضغط الزر باش تعتمده");
+            for (int i = 0; i < r.found.size(); i++) page.addView(foundRow(l, r.found.get(i), i), Ui.margins(this, -1, -2, 0, 0, 0, 8));
+        }
+
+        // كود بإيدك
+        LinearLayout mb = box(false);
+        mb.setTag("finder.manual");
+        mb.setPadding(dp(14), dp(10), dp(14), dp(10));
+        LinearLayout mr = Ui.row(this);
+        EditText me = new EditText(this);
+        me.setTag("finder.manual.code");
+        me.setHint("اكتب كود بإيدك  *100#");
+        me.setText(manualCode);
+        me.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        me.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        me.setTextDirection(View.TEXT_DIRECTION_LTR);
+        me.setTextColor(Ui.TXT);
+        me.setHintTextColor(Ui.MUTE);
+        me.setTextSize(16);
+        me.setBackground(null);
+        me.addTextChangedListener(new TextWatcher() {
+            public void beforeTextChanged(CharSequence x, int a, int b, int c) { }
+            public void onTextChanged(CharSequence x, int a, int b, int c) { }
+            public void afterTextChanged(Editable x) { manualCode = x.toString().trim(); }
+        });
+        mr.addView(me, Ui.lp(0, -2, 1));
+        TextView ms = Ui.text(this, SLOT[manualSlot], 13, Ui.bold, Ui.GOLD);
+        ms.setTag("finder.manual.slot");
+        ms.setPadding(dp(12), dp(8), dp(12), dp(8));
+        ms.setBackground(Ui.round(this, 0x24E2C285, 0, 0, 12));
+        ms.setOnClickListener(v -> { manualSlot = (manualSlot + 1) % 4; quiet = true; render(); quiet = false; });
+        mr.addView(ms);
+        mb.addView(mr);
+        page.addView(mb, Ui.margins(this, -1, -2, 0, 6, 0, 0));
+
+        View sp = new View(this);
+        sp.setTag("spacer");
+        page.addView(sp, Ui.lp(-1, 0, 1));
+
+        // تحت: الأزرار
+        LinearLayout bt = Ui.row(this);
+        TextView again = Ui.lineButton(this, finding ? "…" : "دوّر من جديد");
+        again.setTag("finder.again");
+        again.setOnClickListener(v -> { finderRes = null; runFinder(l); });
+        bt.addView(again, Ui.lp(0, dp(48), 1));
+        page.addView(bt, Ui.margins(this, -1, -2, 0, 12, 0, 0));
+        int n = 0;
+        for (int sl : finderSlot) if (sl >= 0) n++;
+        if (!manualCode.isEmpty()) n++;
+        TextView go = Ui.goldButton(this, n == 0 ? "اعتمد كود واحد على الأقل" : "حطهم في أزرار رصيد (" + n + ")");
+        go.setTag("finder.save");
+        go.setTextSize(17);
+        go.setAlpha(n == 0 ? 0.5f : 1f);
+        go.setOnClickListener(v -> saveFinder(l));
+        page.addView(go, Ui.margins(this, -1, dp(56), 0, 10, 0, 0));
+        page.addView(new View(this), Ui.lp(-1, dp(32)));
+    }
+
+    /** ✓ خلص، ◌ قاعد، ✕ ما نفعش، · لسه. */
+    private void stepLine(LinearLayout box, String what, int state) {
+        String mark = state == 2 ? "✓ " : state == 1 ? "◌ " : state == 3 ? "✕ " : "· ";
+        int col = state == 2 ? 0xFF8FC9A3 : state == 1 ? Ui.GOLD : state == 3 ? 0xFFFF9A8B : Ui.SUB;
+        box.addView(Ui.text(this, mark + what, 14, state == 1 ? Ui.bold : Ui.reg, col), Ui.margins(this, -1, -2, 0, 3, 0, 3));
+    }
+
+    private View foundRow(Lines.Line l, Finder.Found f, int i) {
+        LinearLayout b = box(false);
+        b.setTag("finder.code." + f.code);
+        b.setPadding(dp(14), dp(10), dp(14), dp(10));
+        LinearLayout top = Ui.row(this);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        TextView cd = Ui.text(this, Ui.ltr(f.code), 17, Ui.bold, Ui.TXT);
+        top.addView(cd);
+        boolean money = Finder.MONEY.equals(f.kind), inq = Finder.INQ.equals(f.kind);
+        TextView kd = Ui.text(this, inq ? "استعلام" : money ? "فيه فلوس" : "مش واضح", 11, Ui.bold, inq ? 0xFF8FC9A3 : money ? 0xFFFF9A8B : 0xFFFFC56B);
+        kd.setTag("finder.kind." + f.code);
+        kd.setPadding(dp(8), dp(3), dp(8), dp(3));
+        kd.setBackground(Ui.round(this, 0x14FFFFFF, 0, 0, 10));
+        top.addView(kd, Ui.margins(this, -2, -2, 8, 0, 8, 0));
+        top.addView(new View(this), Ui.lp(0, 1, 1));
+        // «جرّب» للاستعلام بس: الفلوس والمش واضح ما نطلبوهمش
+        if (inq) {
+            TextView t = Ui.text(this, "جرّب", 13, Ui.bold, Ui.GOLD);
+            t.setTag("finder.try." + f.code);
+            t.setPadding(dp(12), dp(6), dp(12), dp(6));
+            t.setBackground(Ui.round(this, 0x24E2C285, 0, 0, 12));
+            t.setOnClickListener(v -> tryFound(l, f));
+            top.addView(t);
+        }
+        int guess = Finder.buttonKind(f);
+        int slot = i < finderSlot.length ? finderSlot[i] : -1;
+        boolean canSlot = !money || Finder.hasPinSlot(f.code);
+        TextView sl = Ui.text(this, !canSlot ? "ما يصيرش زر" : slot >= 0 ? "✓ " + SLOT[slot] : guess >= 0 ? "اعتمد · " + SLOT[guess] : "اعتمد", 12, Ui.bold, slot >= 0 ? Ui.INK : canSlot ? Ui.GOLD : Ui.SUB);
+        sl.setTag("finder.slot." + f.code);
+        sl.setPadding(dp(10), dp(6), dp(10), dp(6));
+        sl.setBackground(slot >= 0 ? Ui.goldFill(this, 12) : Ui.round(this, 0, canSlot ? 0xFF5A4A2C : 0xFF2A2F38, 1, 12));
+        if (canSlot) sl.setOnClickListener(v -> { cycleSlot(f, i, guess); quiet = true; render(); quiet = false; });
+        top.addView(sl, Ui.margins(this, -2, -2, 8, 0, 0, 0));
+        b.addView(top);
+        if (!f.label.isEmpty()) b.addView(Ui.text(this, f.label, 12, Ui.reg, Ui.SUB), Ui.margins(this, -1, -2, 0, 4, 0, 0));
+        String tr = tryReply.get(f.code);
+        if (tr != null) {
+            TextView rv = Ui.text(this, tr, 12, Ui.reg, 0xFFD8D2C6);
+            rv.setTag("finder.reply." + f.code);
+            b.addView(rv, Ui.margins(this, -1, -2, 0, 4, 0, 0));
+        }
+        return b;
+    }
+
+    /** أول ضغطة: يعتمده للزر اللي يناسبه، وبعدها يلف على الأزرار، وآخرها يلغي. الفلوس: التعبئة بس. */
+    private void cycleSlot(Finder.Found f, int i, int guess) {
+        if (i >= finderSlot.length) return;
+        boolean money = Finder.MONEY.equals(f.kind);
+        int cur = finderSlot[i];
+        if (money) { finderSlot[i] = cur == Codes.RECH ? -1 : Codes.RECH; return; }
+        if (cur < 0) { finderSlot[i] = guess >= 0 && guess != Codes.RECH ? guess : Codes.BAL; return; }
+        int next = cur + 1;
+        finderSlot[i] = next > Codes.MIN ? -1 : next;
+    }
+
+    /** «جرّب»: كود استعلام بس، ويورّيك رد الشركة كما جا. */
+    private void tryFound(Lines.Line l, Finder.Found f) {
+        if (!Finder.INQ.equals(f.kind)) return;
+        tryReply.put(f.code, "نطلبوا " + Ui.ltr(f.code) + "…");
+        quiet = true; render(); quiet = false;
+        Ussd.run(this, l.subId, f.code, (reply, err) -> {
+            tryReply.put(f.code, reply != null ? "رد الشركة: " + reply.trim() : err == null ? "ما ردتش" : err);
+            if (tab == FINDER) render();
+        });
+    }
+
+    /** شركات من دول ثانية: أكوادها محفوظة على رمز الشركة، فشريحة جديدة من نفس الشركة ترجعلها أزرارها. */
+    private void foreignCompanies() {
+        java.util.Map<String, String> saved = Store.foreignList(this);
+        List<Lines.Line> here = new ArrayList<>();
+        for (Lines.Line l : Lines.all(this)) if (l.foreign()) here.add(l);
+        java.util.Set<String> mms = new java.util.LinkedHashSet<>(saved.keySet());
+        for (Lines.Line l : here) mms.add(l.mccmnc);
+        if (mms.isEmpty()) return;
+        section("شركات من دول ثانية");
+        for (String mm : mms) {
+            Lines.Line line = null;
+            for (Lines.Line l : here) if (l.mccmnc.equals(mm)) { line = l; break; }
+            LinearLayout b = box(false);
+            b.setTag("codes.foreign." + mm);
+            b.setPadding(dp(14), dp(10), dp(14), dp(10));
+            LinearLayout r = Ui.row(this);
+            r.setGravity(Gravity.CENTER_VERTICAL);
+            String nm = saved.containsKey(mm) ? saved.get(mm) : line.opName() + " · " + Finder.countryAr(line.mcc());
+            r.addView(Ui.text(this, nm, 15, Ui.bold, Ui.TXT), Ui.lp(0, -2, 1));
+            final Lines.Line fl = line;
+            if (fl != null) {
+                TextView f = Ui.text(this, "الكاشف", 13, Ui.bold, Ui.GOLD);
+                f.setTag("codes.finder." + mm);
+                f.setPadding(dp(12), dp(6), dp(12), dp(6));
+                f.setBackground(Ui.round(this, 0x24E2C285, 0, 0, 12));
+                f.setOnClickListener(v -> openFinder(fl));
+                r.addView(f);
+            }
+            if (saved.containsKey(mm)) {
+                TextView d = Ui.text(this, "امسح", 13, Ui.bold, 0xFFFF9A8B);
+                d.setTag("codes.forget." + mm);
+                d.setPadding(dp(12), dp(6), dp(12), dp(6));
+                d.setOnClickListener(v -> lastDialog = new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+                        .setTitle("نمسحوا أكواد " + nm + "؟")
+                        .setMessage("الأزرار متاعها تروح، وتقدر تجيبها من الكاشف مرة ثانية.")
+                        .setPositiveButton("امسح", (x, w) -> { Store.clearForeign(this, mm); render(); })
+                        .setNegativeButton("إلغاء", null).show());
+                r.addView(d, Ui.margins(this, -2, -2, 6, 0, 0, 0));
+            }
+            b.addView(r);
+            StringBuilder sb = new StringBuilder();
+            for (int k = 0; k < 4; k++) {
+                String c = Store.p(this).getString("fcode." + mm + "." + k, "");
+                if (!c.isEmpty()) { if (sb.length() > 0) sb.append(" · "); sb.append(SLOT[k]).append(" ").append(Ui.ltr(c)); }
+            }
+            b.addView(Ui.text(this, sb.length() == 0 ? "ما فيش أكواد محفوظة · افتح الكاشف" : sb.toString(), 12, Ui.reg, Ui.SUB), Ui.margins(this, -1, -2, 0, 4, 0, 0));
+            page.addView(b, Ui.margins(this, -1, -2, 0, 0, 0, 8));
+        }
+    }
+
+    private void saveFinder(Lines.Line l) {
+        FinderRun.Result r = finderRes;
+        String[] put = new String[4];
+        if (r != null) for (int i = 0; i < finderSlot.length && i < r.found.size(); i++) {
+            int sl = finderSlot[i];
+            if (sl < 0 || put[sl] != null) continue;
+            Finder.Found f = r.found.get(i);
+            put[sl] = sl == Codes.RECH ? Finder.pinToV(f.code) : f.code;
+        }
+        if (!manualCode.isEmpty()) {
+            String m = Finder.normalize(manualCode);
+            if (m == null) { toast("الكود لازم يبدا بـ * ويخلص بـ #"); return; }
+            put[manualSlot] = manualSlot == Codes.RECH ? Finder.pinToV(m) : m;
+        }
+        int n = 0;
+        for (int k = 0; k < 4; k++) if (put[k] != null) { Store.setForeign(this, l.mccmnc, k, put[k]); n++; }
+        if (n == 0) { toast("اعتمد كود واحد على الأقل"); return; }
+        Store.setForeignName(this, l.mccmnc, l.opName() + " · " + Finder.countryAr(l.mcc()));
+        toast("تمام، حطينا " + n + " كود لـ" + l.opName());
+        tab = HOME;
+        finderKey = null;
+        render();
     }
 
     private void openJisr() {
@@ -955,6 +1364,7 @@ public class RasedActivity extends Activity {
             ops.addView(t, Ui.lp(0, -2, 1));
         }
         page.addView(ops, Ui.margins(this, -1, -2, 0, 14, 0, 6));
+        foreignCompanies();
 
         for (int k = 0; k < 4; k++) {
             final int kind = k;

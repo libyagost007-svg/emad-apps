@@ -2,9 +2,14 @@ package ly.emad.roam.rased;
 
 import android.content.Context;
 
+import android.os.Handler;
+import android.os.Looper;
+
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.TimeZone;
+import java.util.concurrent.ConcurrentHashMap;
 
 /** يطلب أكواد الاستعلام لكل خط، يقرا الردود، يحفظها، وينبّه لو عدّت حد. */
 final class Refresh {
@@ -12,33 +17,89 @@ final class Refresh {
 
     interface Done { void done(); }
 
+    /** شنو قاعد يصير توا لكل خط: الخطوة، الكود، ومتى خلصت (للدائرة والخط اللي يمشي لين 100%). */
+    static final class Progress {
+        String label = "", code = "", err = "";
+        int step, total;
+        long startAt, stepAt, doneAt;
+        boolean ok;
+
+        /** من 0 لين 1: الخطوات اللي خلصت، والخطوة الحالية تمشي بشوية لين 90% منها. */
+        double fraction(long now) {
+            if (doneAt > 0) return 1;
+            if (total <= 0) return 0;
+            double inStep = Math.min(0.9, (now - stepAt) / 9000.0);
+            return Math.min(0.99, (Math.max(0, step - 1) + inStep) / total);
+        }
+
+        boolean running() { return doneAt == 0; }
+    }
+
+    interface Listener { void changed(); }
+
+    static final Map<String, Progress> progress = new ConcurrentHashMap<>();
+    static volatile Listener listener;
+    private static Handler main;
+
+    static Progress progressOf(String key) { return progress.get(key); }
+
+    private static void tell() {
+        if (main == null) main = new Handler(Looper.getMainLooper());
+        Listener li = listener;
+        if (li != null) main.post(() -> { Listener l2 = listener; if (l2 != null) l2.changed(); });
+    }
+
     /** يحدّث خط واحد: كود الرصيد ثم الإنترنت ثم الدقايق (اللي مش فاضي منهم). */
     static void line(Context c, Lines.Line l, Done done) {
         List<Integer> kinds = new ArrayList<>();
         for (int k = Codes.BAL; k <= Codes.MIN; k++) {
-            String code = Store.code(c, l.op, k);
+            String code = Store.codeFor(c, l, k);
             if (!code.isEmpty() && Codes.valid(code, k)) kinds.add(k);
         }
         Store.Snap s = Store.snap(c, l.key());
         s.error = "";
+        Progress p = new Progress();
+        p.total = kinds.size();
+        p.startAt = p.stepAt = System.currentTimeMillis();
+        progress.put(l.key(), p);
+        if (kinds.isEmpty()) {
+            s.error = l.foreign() ? "ما عندناش أكواد لـ" + l.opName() + " · افتح «كاشف الأكواد»" : "ما فيش كود استعلام محفوظ";
+            p.err = s.error;
+        }
         step(c, l, s, kinds, 0, done);
     }
 
     private static void step(Context c, Lines.Line l, Store.Snap s, List<Integer> kinds, int i, Done done) {
+        Progress p = progress.get(l.key());
+        // ما فيش شبكة، وضع الطيران، ولا الشركة ما ردتش: ما نكملوش باقي الأكواد (ما يعلقش)، وآخر قراية تقعد
+        if (i > 0 && Ussd.stops(s.error)) i = kinds.size();
         if (i >= kinds.size()) {
             Store.putSnap(c, l.key(), s);
             after(c, l, s);
+            if (p != null) {
+                p.doneAt = System.currentTimeMillis();
+                p.ok = s.error.isEmpty() && !kinds.isEmpty();
+                p.err = s.error;
+                tell();
+            }
             if (done != null) done.done();
             return;
         }
         int kind = kinds.get(i);
-        String code = Store.code(c, l.op, kind);
-        String learned = Store.custom(c, l.op, kind) ? "" : Store.learned(c, l.key(), kind);
-        String fb = Store.custom(c, l.op, kind) ? "" : Codes.menuFallback(l.op, kind);
+        String code = Store.codeFor(c, l, kind);
+        if (p != null) {
+            p.step = i + 1;
+            p.label = Codes.KIND_NAME[kind];
+            p.code = code;
+            p.stepAt = System.currentTimeMillis();
+            tell();
+        }
+        String learned = Store.customFor(c, l, kind) ? "" : Store.learned(c, l.key(), kind);
+        String fb = Store.customFor(c, l, kind) ? "" : Codes.menuFallback(l.op, kind);
         Runnable next = () -> step(c, l, s, kinds, i + 1, done);
         if (!learned.isEmpty() && !learned.equals(code)) {
             // الطريق اللي لقيناه في القائمة قبل: نجربوه أول، ولو ما نفعش نرجعوا للكود الأصلي
-            ask(c, l, s, kind, learned, 0, ok -> { if (ok) next.run(); else { Store.forget(c, l.key(), kind); ask(c, l, s, kind, code, 0, ok2 -> fallback(c, l, s, kind, code, fb, ok2, next)); } });
+            ask(c, l, s, kind, learned, 0, ok -> { if (ok || Ussd.stops(s.error)) next.run(); else { Store.forget(c, l.key(), kind); ask(c, l, s, kind, code, 0, ok2 -> fallback(c, l, s, kind, code, fb, ok2, next)); } });
             return;
         }
         ask(c, l, s, kind, code, 0, ok -> fallback(c, l, s, kind, code, fb, ok, next));
@@ -48,7 +109,7 @@ final class Refresh {
 
     /** لو الكود ما جابش الرقم، نجربوا القائمة البديلة (زي *000# ← الحصة الحالية). */
     private static void fallback(Context c, Lines.Line l, Store.Snap s, int kind, String code, String fb, boolean ok, Runnable next) {
-        if (ok || fb.isEmpty() || fb.equals(code)) { next.run(); return; }
+        if (ok || fb.isEmpty() || fb.equals(code) || Ussd.stops(s.error)) { next.run(); return; }
         ask(c, l, s, kind, fb, 0, got -> next.run());
     }
 
@@ -57,6 +118,8 @@ final class Refresh {
      * ok = جاب رقم ينفع.
      */
     static void ask(Context c, Lines.Line l, Store.Snap s, int kind, String code, int depth, Ok cb) {
+        Progress p = progress.get(l.key());
+        if (p != null && p.running() && !code.equals(p.code)) { p.code = code; tell(); }
         Ussd.run(c, l.subId, code, (reply, err) -> {
             if (reply == null) {
                 if (err != null) s.error = err;

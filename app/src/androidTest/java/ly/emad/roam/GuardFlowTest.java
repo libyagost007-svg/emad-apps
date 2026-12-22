@@ -1118,7 +1118,7 @@ public class GuardFlowTest {
     }
 
     @Test public void t92_numbersScreenShowsAddsAndCopiesAll() throws Exception {
-        Lines.testSubs = java.util.Arrays.asList(new Lines.TestSub("MADAR", 1, true, true), new Lines.TestSub("0910000001", 2, true, true));
+        Lines.testSubs = java.util.Arrays.asList(new Lines.TestSub("MADAR", 1, true, true), new Lines.TestSub("0910000001", 7, true, true));
         try {
             Intent i = new Intent(ctx, NumbersActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             NumbersActivity a = (NumbersActivity) ins.startActivitySync(i);
@@ -1268,6 +1268,91 @@ public class GuardFlowTest {
             ins.runOnMainSync(r::finish);
         } finally {
             ins.removeMonitor(mon);
+            ins.runOnMainSync(a::finish);
+            SystemClock.sleep(800);
+        }
+    }
+
+
+    /** 1.22: لما يتغير اسم الخط من إعدادات سامسونج، حارس يمشي معاه وما تضيعش إعداداته. */
+    @Test(timeout = 60000) public void t964_samsungRenameFollowsWithSettings() {
+        String keep = Lines.target(ctx);
+        try {
+            Lines.testSubs = java.util.Arrays.asList(new Lines.TestSub("MADAR", 1, true, true), new Lines.TestSub("z900000002", 2, true, true));
+            Lines.load(ctx);
+            Lines.setTarget(ctx, "z900000002");
+            Lines.setNetMode(ctx, "z900000002", "LTE");
+            Numbers.setManual(ctx, "z900000002", "0920000002");
+            // غيّرنا الاسم في سامسونج: نفس الشريحة (رقمها في النظام 2) باسم جديد
+            Lines.testSubs = java.util.Arrays.asList(new Lines.TestSub("MADAR", 1, true, true), new Lines.TestSub("تجوال تونس", 2, true, true));
+            java.util.List<String> names = new java.util.ArrayList<>();
+            for (Lines.Line l : Lines.load(ctx)) names.add(l.name);
+            assertTrue(names.toString(), names.contains("تجوال تونس"));
+            assertFalse("الاسم القديم لسه في القائمة " + names, names.contains("z900000002"));
+            assertEquals("خط التجوال يمشي مع الاسم", "تجوال تونس", Lines.target(ctx));
+            assertEquals("LTE", Lines.netMode(ctx, "تجوال تونس"));
+            assertEquals("0920000002", Numbers.manual(ctx, "تجوال تونس"));
+            assertNull(Lines.netMode(ctx, "z900000002"));
+        } finally {
+            // نرجعوا الاسم الأصلي للاختبارات اللي بعده
+            Lines.testSubs = java.util.Arrays.asList(new Lines.TestSub("MADAR", 1, true, true), new Lines.TestSub("z900000002", 2, true, true));
+            Lines.load(ctx);
+            Lines.testSubs = null;
+            if (keep != null) Lines.setTarget(ctx, keep);
+        }
+    }
+
+    /** 1.22: خط انشال من الجوال يتشال من القائمة بضغطة طويلة؛ والخط الموجود ما يتشالش. */
+    @Test(timeout = 120000) public void t965_longPressRemovesOnlyGoneLine() {
+        Lines.testSubs = java.util.Arrays.asList(new Lines.TestSub("MADAR", 1, true, true), new Lines.TestSub("قديم مصر", 8, true, true));
+        Lines.load(ctx);
+        // الشريحة طلعت من الجوال
+        Lines.testSubs = java.util.Arrays.asList(new Lines.TestSub("MADAR", 1, true, true));
+        final MainActivity a = openMain();
+        try {
+            ins.runOnMainSync(() -> {
+                android.view.View root = a.getWindow().getDecorView();
+                android.view.View gone = root.findViewWithTag("line:قديم مصر");
+                assertNotNull("الخط القديم ما بانش", gone);
+                a.lastDialog = null;
+                root.findViewWithTag("line:MADAR").performLongClick();
+                assertNull("الخط الموجود ما يتشالش", a.lastDialog);
+                gone.performLongClick();
+                assertNotNull("ما طلعش سؤال الإزالة", a.lastDialog);
+                a.lastDialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick();
+            });
+            SystemClock.sleep(800);
+            ins.runOnMainSync(() -> assertNull("الخط لسه في القائمة", a.getWindow().getDecorView().findViewWithTag("line:قديم مصر")));
+            assertFalse(Lines.knownNames(ctx).contains("قديم مصر"));
+            assertTrue(Lines.knownNames(ctx).contains("MADAR"));
+        } finally {
+            Lines.testSubs = null;
+            Lines.forget(ctx, "قديم مصر");
+            ins.runOnMainSync(a::finish);
+            SystemClock.sleep(800);
+        }
+    }
+
+    /** 1.22: في «الخطوط» الخطوط فوق، والقفل وبطاقاتي وأرقامي ورصيد تحت في متناول الإبهام. */
+    @Test(timeout = 120000) public void t966_linesTabDataTopControlsBottom() {
+        Lines.testSubs = java.util.Arrays.asList(new Lines.TestSub("MADAR", 1, true, true), new Lines.TestSub("z900000002", 2, true, true));
+        final MainActivity a = openMain();
+        try {
+            ins.runOnMainSync(() -> {
+                android.view.View root = a.getWindow().getDecorView();
+                android.view.View first = root.findViewWithTag("line:MADAR"), bal = root.findViewWithTag("entry.rased"), cards = findText(root, "بطاقاتي");
+                assertNotNull(first); assertNotNull(bal); assertNotNull(cards);
+                int[] f = new int[2], b = new int[2], c = new int[2];
+                first.getLocationOnScreen(f); bal.getLocationOnScreen(b); cards.getLocationOnScreen(c);
+                int h = root.getHeight();
+                android.util.Log.e("RoamTest", "LINES first " + f[1] + " cards " + c[1] + " rased " + b[1] + " h " + h + " rowH " + first.getHeight());
+                assertTrue("الخطوط فوق", f[1] < h * 0.35);
+                assertTrue("رصيد تحت", b[1] + bal.getHeight() > h * 0.7);
+                assertTrue("بطاقاتي تحت الخطوط", c[1] > f[1] + first.getHeight());
+                assertTrue("صف الخط أكبر", first.getHeight() >= 56 * a.getResources().getDisplayMetrics().density);
+            });
+        } finally {
+            Lines.testSubs = null;
             ins.runOnMainSync(a::finish);
             SystemClock.sleep(800);
         }

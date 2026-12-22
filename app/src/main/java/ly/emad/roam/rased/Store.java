@@ -13,7 +13,7 @@ import java.util.List;
 final class Store {
     private Store() { }
 
-    private static SharedPreferences p(Context c) { return c.getSharedPreferences("rased", Context.MODE_PRIVATE); }
+    static SharedPreferences p(Context c) { return c.getSharedPreferences("rased", Context.MODE_PRIVATE); }
 
     static void reset(Context c) { p(c).edit().clear().commit(); }
 
@@ -25,6 +25,54 @@ final class Store {
     }
 
     static boolean custom(Context c, int op, int kind) { return p(c).contains("code." + op + "." + kind); }
+
+    /** كود الخط: ليبيانا والمدار من أكوادهم، وأي شركة ثانية من اللي حطّه الكاشف لرمزها (MCC-MNC). */
+    static String codeFor(Context c, Lines.Line l, int kind) {
+        if (l.op >= 0) return code(c, l.op, kind);
+        return p(c).getString("fcode." + l.mccmnc + "." + kind, "");
+    }
+
+    static boolean customFor(Context c, Lines.Line l, int kind) {
+        return l.op >= 0 ? custom(c, l.op, kind) : true;
+    }
+
+    static void setForeign(Context c, String mccmnc, int kind, String code) {
+        if (code == null || code.isEmpty()) p(c).edit().remove("fcode." + mccmnc + "." + kind).apply();
+        else p(c).edit().putString("fcode." + mccmnc + "." + kind, code).apply();
+    }
+
+    /** الشركة عندها أكواد محفوظة؟ */
+    static boolean hasForeign(Context c, String mccmnc) {
+        for (int k = 0; k < 4; k++) if (!p(c).getString("fcode." + mccmnc + "." + k, "").isEmpty()) return true;
+        return false;
+    }
+
+    static void clearForeign(Context c, String mccmnc) {
+        SharedPreferences.Editor e = p(c).edit();
+        for (int k = 0; k < 4; k++) e.remove("fcode." + mccmnc + "." + k);
+        e.remove("fname." + mccmnc);
+        e.apply();
+    }
+
+    /** اسم الشركة ودولتها، باش تبان في صفحة الأكواد حتى لو الشريحة طلعت من الجوال. */
+    static void setForeignName(Context c, String mccmnc, String name) { p(c).edit().putString("fname." + mccmnc, name).apply(); }
+
+    /** الشركات اللي عندها أكواد محفوظة: رمزها ← اسمها. */
+    static java.util.Map<String, String> foreignList(Context c) {
+        java.util.Map<String, String> out = new java.util.TreeMap<>();
+        for (java.util.Map.Entry<String, ?> e : p(c).getAll().entrySet()) {
+            String k = e.getKey();
+            if (k.startsWith("fcode.")) {
+                String mm = k.substring(6, k.lastIndexOf('.'));
+                out.put(mm, p(c).getString("fname." + mm, mm));
+            }
+        }
+        return out;
+    }
+
+    /** آخر نسخة نزلت من ملف أكوادنا. */
+    static String codesFile(Context c) { return p(c).getString("codesfile", ""); }
+    static void setCodesFile(Context c, String json) { p(c).edit().putString("codesfile", json).apply(); }
 
     static void setCode(Context c, int op, int kind, String code) {
         String v = Codes.clean(code);

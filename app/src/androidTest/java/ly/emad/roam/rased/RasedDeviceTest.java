@@ -3,6 +3,7 @@ package ly.emad.roam.rased;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.app.AlertDialog;
@@ -500,5 +501,268 @@ public class RasedDeviceTest {
             click(s, "home.codes");
             shot("14-codes");
         }
+    }
+
+    // ------------------------------------------------------------------ 1.22
+
+    /** ينتظر لين يلقى الفيو بالعلامة (لين ms). */
+    static View waitView(ActivityScenario<RasedActivity> s, String tag, long ms) {
+        long end = SystemClock.uptimeMillis() + ms;
+        while (SystemClock.uptimeMillis() < end) {
+            View v = find(s, tag);
+            if (v != null) return v;
+            SystemClock.sleep(100);
+        }
+        throw new AssertionError("ما طلعش «" + tag + "»");
+    }
+
+    static int[] onScreen(ActivityScenario<RasedActivity> s, String tag) {
+        int[] xy = new int[2];
+        int[] hh = new int[2];
+        s.onActivity(a -> {
+            View v = a.getWindow().getDecorView().findViewWithTag(tag);
+            v.getLocationOnScreen(xy);
+            hh[0] = v.getHeight();
+            hh[1] = a.getWindow().getDecorView().getHeight();
+        });
+        return new int[]{xy[1], xy[1] + hh[0], hh[1]};
+    }
+
+    @Test public void t15_cardsTopButtonsLowNoScroll() {
+        // شاشة بحجم S25 Ultra (384×832dp)
+        shell("wm size 1080x2340");
+        shell("wm density 450");
+        SystemClock.sleep(1500);
+        try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
+            SystemClock.sleep(800);
+            int[] card = onScreen(s, "line.s2");
+            int[] gold = onScreen(s, "home.charge");
+            int[] slim = onScreen(s, "home.codes");
+            Log.i(T, "LAYOUT card " + card[0] + " gold " + gold[0] + "-" + gold[1] + " slim " + slim[0] + "-" + slim[1] + " screen " + gold[2]);
+            assertTrue("الكروت فوق", card[0] < gold[2] * 0.3);
+            assertTrue("تعبئة كرت تحت في متناول الإبهام", gold[0] > gold[2] * 0.7);
+            assertTrue("الأزرار الرقاق فوق الذهبي", slim[1] <= gold[0]);
+            assertTrue("مرفوع عن الحافة", gold[2] - gold[1] > 30);
+            assertTrue("رقاق", slim[1] - slim[0] < gold[1] - gold[0]);
+            assertNotNull("تحديث داخل الذهبي", find(s, "btn.refresh"));
+            // كل شي يبان بلا سكرول
+            AtomicReference<int[]> hs = new AtomicReference<>();
+            s.onActivity(a -> hs.set(new int[]{a.page.getHeight(), a.scroll.getHeight()}));
+            assertTrue("بلا سكرول " + hs.get()[0] + " > " + hs.get()[1], hs.get()[0] <= hs.get()[1]);
+            shot("15-home-layout");
+        } finally {
+            shell("wm size reset");
+            shell("wm density reset");
+            SystemClock.sleep(1500);
+        }
+    }
+
+    @Test public void t16_progressShowsStepCodeAndDone() {
+        Ussd.sent.clear();
+        // الشركة تتأخر 3 ثواني في كل رد، باش نشوفوا الدائرة والخطوة والكود والخط يمشي
+        Ussd.fakeDelay = 3000;
+        try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
+            click(s, "line.refresh.s2");
+            waitView(s, "line.spin.s2", 5000);
+            waitText(s, "line.progress.text.s2", "جاري الاستعلام عن الرصيد");
+            waitText(s, "line.progress.code.s2", "*111#");
+            AtomicReference<Integer> p1 = new AtomicReference<>();
+            SystemClock.sleep(1500);
+            s.onActivity(a -> p1.set(((android.widget.ProgressBar) a.page.findViewWithTag("line.progress.s2")).getProgress()));
+            assertTrue("الخط يمشي " + p1.get(), p1.get() > 0 && p1.get() < 50);
+            shot("16a-progress");
+            waitText(s, "line.progress.text.s2", "الإنترنت الباقي");
+            waitText(s, "line.progress.code.s2", "*000");
+            View d = waitView(s, "line.done.s2", 10000);
+            assertEquals("✓ تم", text(s, "line.done.s2"));
+            shot("16b-done");
+            // بعد ثواني ترجع الأرقام
+            long end = SystemClock.uptimeMillis() + 6000;
+            while (find(s, "line.done.s2") != null && SystemClock.uptimeMillis() < end) SystemClock.sleep(200);
+            assertNull(find(s, "line.done.s2"));
+            assertTrue(text(s, "line.balance.s2").contains("18.750"));
+        } finally { Ussd.fakeDelay = 250; }
+    }
+
+    @Test public void t17_noNetworkSaysSoKeepsLastReadingAndStops() {
+        Store.Snap s0 = Store.snap(ctx, "s2");
+        s0.r.balance = 18.75; s0.at = System.currentTimeMillis() - 3600_000L;
+        Store.putSnap(ctx, "s2", s0);
+        Ussd.Fake f0 = Ussd.fake;
+        Ussd.fake = (sub, code) -> sub == 2 ? "ERR:NONET" : f0.reply(sub, code);
+        Ussd.sent.clear();
+        try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
+            click(s, "line.refresh.s2");
+            String e = waitText(s, "line.error.s2", "ما فيش شبكة");
+            assertTrue(e, e.contains("آخر قراية"));
+            assertTrue(text(s, "line.balance.s2").contains("18.750"));
+            int n = 0;
+            synchronized (Ussd.sent) { for (String x : Ussd.sent) if (x.startsWith("2|")) n++; }
+            assertEquals("ما يكملش باقي الأكواد بلا شبكة", 1, n);
+            shot("17-no-network");
+        } finally { Ussd.fake = f0; }
+    }
+
+    @Test public void t18_airplaneAndSilentCompany() {
+        Ussd.Fake f0 = Ussd.fake;
+        long old = Ussd.TIMEOUT_MS;
+        Ussd.sent.clear();
+        try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
+            Ussd.fakeAirplane = true;
+            click(s, "line.refresh.s2");
+            waitText(s, "line.error.s2", "وضع الطيران");
+            assertFalse("ما يبعثش كود في وضع الطيران", sentAny("2|"));
+            Ussd.fakeAirplane = false;
+            Ussd.TIMEOUT_MS = 2500;
+            Ussd.fake = (sub, code) -> sub == 2 ? "ERR:SILENT" : f0.reply(sub, code);
+            SystemClock.sleep(600);
+            click(s, "line.refresh.s2");
+            waitText(s, "line.error.s2", "الشركة ما ردتش");
+            assertTrue(text(s, "line.balance.s2").contains("18.750"));
+            shot("18-silent");
+        } finally { Ussd.fake = f0; Ussd.TIMEOUT_MS = old; Ussd.fakeAirplane = false; }
+        long end = SystemClock.uptimeMillis() + 10000;
+        while (Ussd.busy() && SystemClock.uptimeMillis() < end) SystemClock.sleep(100);
+    }
+
+    @Test public void t19_stoppedLineShowsOffAndIsNotAsked() {
+        Ussd.sent.clear();
+        RasedActivity.stoppedFake = Arrays.asList("ليبيانا الثاني");
+        try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
+            View v = waitView(s, "line.off.ليبيانا الثاني", 3000);
+            assertNotNull(v);
+            shot("19-stopped");
+            click(s, "btn.refresh");
+            long end = SystemClock.uptimeMillis() + 8000;
+            while (Ussd.busy() && SystemClock.uptimeMillis() < end) SystemClock.sleep(100);
+            synchronized (Ussd.sent) { for (String x : Ussd.sent) assertTrue(x, x.startsWith("2|") || x.startsWith("3|")); }
+        } finally { RasedActivity.stoppedFake = null; }
+    }
+
+    @Test public void t20_rejectedCardShowsCompanyReplyAndButtonLocks() {
+        Ussd.Fake f0 = Ussd.fake;
+        Ussd.sent.clear();
+        Ussd.fake = (sub, code) -> code.startsWith("*112*") ? "عذرا، الكرت مستخدم مسبقا" : f0.reply(sub, code);
+        try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
+            click(s, "home.charge");
+            click(s, "charge.line.s2");
+            type(s, "charge.card", "1111222233334");
+            click(s, "charge.go");
+            dialogYes(s);
+            // وهو يشحن: الزر مقفول، ضغطة ثانية ما تبعثش
+            s.onActivity(a -> a.findViewById(android.R.id.content).findViewWithTag("charge.go").performClick());
+            String r = waitText(s, "charge.reply", "الكرت مستخدم مسبقا");
+            assertEquals("عذرا، الكرت مستخدم مسبقا", r);
+            View res = find(s, "charge.result");
+            assertNotNull(res);
+            AtomicReference<String> title = new AtomicReference<>();
+            s.onActivity(a -> title.set(((TextView) ((android.view.ViewGroup) res).getChildAt(0)).getText().toString()));
+            assertEquals("الشركة رفضت الكرت", title.get());
+            int n = 0;
+            synchronized (Ussd.sent) { for (String x : Ussd.sent) if (x.startsWith("2|*112*")) n++; }
+            assertEquals(1, n);
+            assertFalse(Store.lastRechargeOk(ctx));
+            shot("20-rejected");
+        } finally { Ussd.fake = f0; }
+    }
+
+    static final String SITE = "<html><body><ul>"
+            + "<li>معرفة الرصيد: *100#</li>"
+            + "<li>الاستعلام عن الإنترنت المتبقي *100*1#</li>"
+            + "<li>شحن الرصيد *101*رقم الكرت#</li>"
+            + "<li>اشتراك باقة الشهر *155*3#</li>"
+            + "</ul><a href=\"/ar/ussd\">الأكواد</a></body></html>";
+
+    @Test public void t21_foreignSimFinderFindsSiteAndYouApprove() {
+        List<Lines.Line> before = new ArrayList<>(Lines.fake);
+        Lines.Line tn = line(9, -1, "Ooredoo TN", "21650000000", false);
+        tn.carrier = "Ooredoo"; tn.mccmnc = "605-03";
+        Lines.Line tn2 = line(10, -1, "Ooredoo 2", "21650000001", false);
+        tn2.carrier = "Ooredoo"; tn2.mccmnc = "605-03";
+        List<Lines.Line> ls = new ArrayList<>(before);
+        ls.add(tn);
+        Lines.fake = ls;
+        Map<String, String> net = new java.util.HashMap<>();
+        net.put(Net.CODES_URL, "{\"version\":1,\"operators\":{}}");
+        net.put("https://www.wikidata.org/w/api.php?action=wbsearchentities", "{\"search\":[{\"id\":\"Q1\"}]}");
+        net.put("https://www.wikidata.org/w/api.php?action=wbgetentities", "{\"entities\":{\"Q1\":{\"labels\":{\"en\":{\"value\":\"Ooredoo Tunisia\"}},\"claims\":{\"P856\":[{\"mainsnak\":{\"datavalue\":{\"value\":\"https://www.ooredoo.tn/\"}}}]}}}}");
+        net.put("https://www.ooredoo.tn/", SITE);
+        net.put("https://www.ooredoo.tn/ar/ussd", "<p>رصيد الدقائق *100*3#</p>");
+        Net.fake = net;
+        Ussd.Fake f0 = Ussd.fake;
+        Ussd.fake = (sub, code) -> code.equals("*100#") ? "Votre solde est 12.500 DT" : f0.reply(sub, code);
+        Ussd.sent.clear();
+        try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
+            waitView(s, "line.finder.s9", 4000);
+            shot("21a-new-sim");
+            click(s, "line.finder.s9");
+            waitView(s, "finder.code.*100#", 10000);
+            waitView(s, "finder.code.*100*3#", 3000);
+            assertTrue(text(s, "header.sub").contains("تونس"));
+            assertNotNull("جرّب للاستعلام", find(s, "finder.try.*100#"));
+            assertNull("ما فيش جرّب لكود فيه فلوس", find(s, "finder.try.*155*3#"));
+            assertEquals("ما يصيرش زر", text(s, "finder.slot.*155*3#"));
+            assertEquals("فيه فلوس", text(s, "finder.kind.*101*PIN#"));
+            // ولا كود يصير زر من غير ما تعتمده
+            assertTrue(text(s, "finder.save").contains("اعتمد"));
+            click(s, "finder.try.*100#");
+            waitText(s, "finder.reply.*100#", "12.500");
+            click(s, "finder.slot.*100#");
+            assertEquals("✓ الرصيد", text(s, "finder.slot.*100#"));
+            click(s, "finder.slot.*100*1#");
+            assertEquals("✓ النت", text(s, "finder.slot.*100*1#"));
+            click(s, "finder.slot.*101*PIN#");
+            assertEquals("✓ التعبئة", text(s, "finder.slot.*101*PIN#"));
+            shot("21b-finder");
+            click(s, "finder.save");
+            assertEquals("*100#", Store.codeFor(ctx, tn, Codes.BAL));
+            assertEquals("*100*1#", Store.codeFor(ctx, tn, Codes.DATA));
+            assertEquals("*101*V#", Store.codeFor(ctx, tn, Codes.RECH));
+            assertEquals("", Store.codeFor(ctx, tn, Codes.MIN));
+            // ولا كود فلوس انطلب
+            assertFalse(sentAny("9|*155"));
+            assertFalse(sentAny("9|*101"));
+            // الخط الجديد يتحدّث بأكواده، والشريحة الثانية من نفس الشركة ترجعلها نفس الأزرار
+            assertEquals("*100#", Store.codeFor(ctx, tn2, Codes.BAL));
+            click(s, "line.refresh.s9");
+            waitText(s, "line.balance.s9", "12.500");
+            assertTrue(sent("9|*100#"));
+            shot("21c-foreign-balance");
+            // صفحة الأكواد: الشركة مذكورة وتقدر تمسحها
+            click(s, "home.codes");
+            assertNotNull(waitView(s, "codes.foreign.605-03", 2000));
+            shot("21d-codes");
+            click(s, "codes.forget.605-03");
+            dialogYes(s);
+            assertEquals("", Store.codeFor(ctx, tn, Codes.BAL));
+        } finally { Lines.fake = before; Net.fake = null; Ussd.fake = f0; }
+    }
+
+    @Test public void t22_finderNoInternetLetsYouTypeTheCode() {
+        List<Lines.Line> before = new ArrayList<>(Lines.fake);
+        Lines.Line eg = line(11, -1, "Vodafone EG", "201000000000", false);
+        eg.carrier = "Vodafone"; eg.mccmnc = "602-02";
+        List<Lines.Line> ls = new ArrayList<>(before);
+        ls.add(eg);
+        Lines.fake = ls;
+        Net.fake = new java.util.HashMap<>();
+        try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
+            click(s, "line.finder.s11");
+            waitText(s, "finder.error", "Vodafone");
+            type(s, "finder.manual.code", "*868*1#");
+            click(s, "finder.save");
+            assertEquals("*868*1#", Store.codeFor(ctx, eg, Codes.BAL));
+            shot("22-manual");
+        } finally { Lines.fake = before; Net.fake = null; Store.clearForeign(ctx, "602-02"); }
+    }
+
+    /** ويكي داتا الحقيقية: نتأكدوا إن الطريق يخدم من النت (لو المحاكي ما عندهوش نت، نسجلوا بس). */
+    @Test public void t23_realWikidataLookupSmoke() {
+        Net.fake = null;
+        String sj = Net.get(Net.wikidataSearch("Ooredoo Tunisia"));
+        if (sj == null) { Log.i(T, "WIKIDATA no network on emulator"); return; }
+        List<String> ids = Finder.wikidataIds(sj);
+        String site = ids.isEmpty() ? null : Finder.pickSite(Net.get(Net.wikidataEntities(ids.size() > 6 ? ids.subList(0, 6) : ids)), "Ooredoo", "605");
+        Log.i(T, "WIKIDATA ids=" + ids + " site=" + site);
     }
 }

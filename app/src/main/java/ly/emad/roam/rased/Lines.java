@@ -18,12 +18,17 @@ final class Lines {
 
     static final class Line {
         int subId = -1, op = -1, slot = -1;
-        String name = "", number = "", carrier = "";
+        String name = "", number = "", carrier = "", mccmnc = "";
         boolean roaming, dataLine;
 
         String key() { return "s" + subId; }
 
-        String opName() { return op >= 0 ? Codes.OP_NAME[op] : carrier; }
+        String opName() { return op >= 0 ? Codes.OP_NAME[op] : carrier.isEmpty() ? name : carrier; }
+
+        /** شركة مش ليبيانا ولا المدار (خط من دولة ثانية ولا شركة جديدة). */
+        boolean foreign() { return op < 0; }
+
+        String mcc() { int i = mccmnc.indexOf('-'); return i > 0 ? mccmnc.substring(0, i) : ""; }
 
         /** «المدار · 091 ••• 5174» ولا اسم الخط لو ما فيش رقم. */
         String title() {
@@ -68,12 +73,14 @@ final class Lines {
             l.dataLine = l.subId == dd;
             l.number = number(c, sm, s);
             String mcc = s.getMccString(), mnc = s.getMncString();
+            if (mcc != null && mnc != null) l.mccmnc = mcc + "-" + mnc;
             l.op = Codes.operatorOf(mcc, mnc, l.carrier + " " + l.name);
             if (l.op < 0) l.op = Codes.operatorOfNumber(l.number);
             try {
                 if (tm != null) l.roaming = tm.createForSubscriptionId(l.subId).isNetworkRoaming();
             } catch (RuntimeException ignored) { }
-            if (l.op >= 0) out.add(l);
+            // ليبيانا والمدار، وأي شركة ثانية نعرفوا رمزها (الكاشف يجيب أكوادها)
+            if (l.op >= 0 || !l.mccmnc.isEmpty()) out.add(l);
         }
         return out;
     }

@@ -30,6 +30,25 @@ final class Ussd {
     static volatile Fake fake;
     static final List<String> sent = Collections.synchronizedList(new ArrayList<>());
     static volatile long TIMEOUT_MS = 35_000;
+    /** للاختبار: كأن الجوال في وضع الطيران. */
+    static volatile boolean fakeAirplane;
+    /** للاختبار: قداش الرد الوهمي يتأخر. */
+    static volatile long fakeDelay = 250;
+
+    static final String NO_NET = "ما فيش شبكة على الخط توا";
+    static final String AIRPLANE = "الجوال في وضع الطيران";
+    static final String NO_REPLY = "الشركة ما ردتش";
+
+    /** أخطاء تعني إن الطلبات الباقية لنفس الخط بتفشل زيها: نوقفوا ما نعلقوش. */
+    static boolean stops(String err) {
+        return err != null && (err.startsWith(NO_NET) || err.startsWith(AIRPLANE) || err.startsWith(NO_REPLY));
+    }
+
+    static boolean airplane(Context c) {
+        if (fake != null) return fakeAirplane;
+        try { return android.provider.Settings.Global.getInt(c.getContentResolver(), android.provider.Settings.Global.AIRPLANE_MODE_ON, 0) == 1; }
+        catch (Exception e) { return false; }
+    }
 
     private static final class Job { Context c; int sub; String code; Cb cb; }
     private static final ArrayDeque<Job> queue = new ArrayDeque<>();
@@ -69,14 +88,17 @@ final class Ussd {
             try { job.cb.done(reply, err); } catch (RuntimeException e) { Log.w(TAG, "cb", e); }
             finish.run();
         };
-        h.postDelayed(() -> once.done(null, "الشركة ما ردتش في الوقت"), TIMEOUT_MS);
+        h.postDelayed(() -> once.done(null, NO_REPLY + " خلال " + (TIMEOUT_MS / 1000) + " ثانية"), TIMEOUT_MS);
+        if (airplane(j.c)) { once.done(null, AIRPLANE); return; }
         sent.add(j.sub + "|" + j.code);
         Fake f = fake;
         if (f != null) {
             h.postDelayed(() -> {
                 String r = f.reply(job.sub, job.code);
+                if ("ERR:NONET".equals(r)) { once.done(null, NO_NET); return; }
+                if ("ERR:SILENT".equals(r)) return;          // الشركة ما ترد: يخلص بالمهلة
                 once.done(r, r == null ? "فشل الطلب" : null);
-            }, 250);
+            }, fakeDelay);
             return;
         }
         if (!allowed(j.c)) { once.done(null, "إذن المكالمات مش مفعّل"); return; }
@@ -91,7 +113,7 @@ final class Ussd {
 
                 @Override public void onReceiveUssdResponseFailed(TelephonyManager t, String req, int code) {
                     once.done(null, code == TelephonyManager.USSD_ERROR_SERVICE_UNAVAIL
-                            ? "الخدمة مش متاحة على هالخط توا" : "الشركة رفضت الطلب (" + code + ")");
+                            ? NO_NET : "الشركة رفضت الطلب (" + code + ")");
                 }
             }, h);
         } catch (SecurityException e) {

@@ -55,14 +55,16 @@ final class Parser {
     }
 
     private static final String NUM = "(\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d+(?:[.,]\\d+)?)";
-    private static final String CUR = "(?:د\\s*\\.?\\s*ل(?!\\p{L})|دينار|دنانير|LYD|L\\.?D(?!\\p{L})|dinars?(?!\\p{L}))";
+    private static final String CUR = "(?:د\\s*\\.?\\s*ل(?!\\p{L})|دينار|دنانير|LYD|L\\.?D(?!\\p{L})|dinars?(?!\\p{L})"
+            // عملات الدول اللي يسافرلها: تونس، مصر، الأردن
+            + "|TND|DT(?!\\p{L})|د\\s*\\.\\s*ت(?!\\p{L})|EGP|LE(?!\\p{L})|جنيه|ج\\s*\\.\\s*م(?!\\p{L})|JOD|JD(?!\\p{L})|د\\s*\\.\\s*أ(?!\\p{L}))";
     private static final String DATA_U = "(GB|G\\.B|Gb|gb|جيجا(?:بايت)?|جيقا|قيقا|غيغا(?:بايت)?|جيغا|MB|M\\.B|Mb|mb|ميجا(?:بايت)?|ميقا|ميغا(?:بايت)?|ميجابايت|KB|Kb|kb|كيلو(?:بايت)?|TB|تيرا)";
     private static final String MIN_U = "(?:دقيقة|دقائق|دقايق|دقيقه|min(?:ute)?s?\\b|MIN\\b|Min\\b)";
     private static final String SMS_U = "(?:رسالة|رسائل|رسايل|رساله|SMS|sms)";
 
     private static final Pattern P_CUR_AFTER = Pattern.compile(NUM + "\\s*" + CUR, Pattern.CASE_INSENSITIVE);
     private static final Pattern P_CUR_BEFORE = Pattern.compile("(?:LYD|LD)\\s*" + NUM, Pattern.CASE_INSENSITIVE);
-    private static final Pattern P_BAL_KEY = Pattern.compile("(?:رصيد|balance|credit)[^0-9\\n]{0,30}?" + NUM, Pattern.CASE_INSENSITIVE);
+    private static final Pattern P_BAL_KEY = Pattern.compile("(?:رصيد|balance|credit|crédit|solde)[^0-9\\n]{0,30}?" + NUM, Pattern.CASE_INSENSITIVE);
     private static final Pattern P_DATA = Pattern.compile(NUM + "\\s*" + DATA_U);
     private static final Pattern P_MIN = Pattern.compile(NUM + "\\s*" + MIN_U, Pattern.CASE_INSENSITIVE);
     private static final Pattern P_SMS = Pattern.compile(NUM + "\\s*" + SMS_U);

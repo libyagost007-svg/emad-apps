@@ -31,6 +31,7 @@ public final class Lines {
         boolean voice, sms, data;
 
         boolean uicc = true, inService;     // ما يقوله النظام عن الشريحة الموجودة في القائمة
+        boolean listed;                     // موجود توا في قائمة الشرائح متاع النظام (مش محفوظ من قبل بس)
 
         boolean on() { return active || (!known && scannedOn != null && scannedOn); }
     }
@@ -87,6 +88,7 @@ public final class Lines {
                 l.esim = o.optBoolean("e");
                 l.slot = o.optInt("s", -1);
                 l.section = o.optInt("x", -1);
+                l.id = o.optInt("i", -1);
                 if (o.has("o")) l.scannedOn = o.optBoolean("o");
                 all.put(l.name, l);
             }
@@ -109,10 +111,12 @@ public final class Lines {
             if (fake != null) {
                 act = null;
                 for (TestSub t : fake) {
+                    followRename(c, all, t.id, t.name);
                     Line l = all.containsKey(t.name) ? all.get(t.name) : new Line();
                     l.name = t.name; l.id = t.id; l.uicc = t.uicc; l.inService = t.inService;
                     l.active = decideOn(c, t.name, t.uicc, t.inService);
                     l.scannedOn = l.active;
+                    l.listed = true;
                     all.put(t.name, l);
                 }
             }
@@ -121,6 +125,7 @@ public final class Lines {
                     String n = clean(s.getDisplayName());
                     if (n.isEmpty()) n = clean(s.getCarrierName());
                     if (n.isEmpty()) continue;
+                    followRename(c, all, s.getSubscriptionId(), n);
                     Line l = all.containsKey(n) ? all.get(n) : new Line();
                     l.name = n;
                     l.carrier = clean(s.getCarrierName());
@@ -132,6 +137,7 @@ public final class Lines {
                     l.inService = inService(tm, l.id);
                     l.active = decideOn(c, n, l.uicc, l.inService);
                     l.scannedOn = l.active;
+                    l.listed = true;
                     l.voice = l.id == dv; l.sms = l.id == ds; l.data = l.id == dd;
                     try {
                         TelephonyManager t = tm.createForSubscriptionId(l.id);
@@ -162,6 +168,66 @@ public final class Lines {
         return out;
     }
 
+    /**
+     * اسم الخط تغيّر من إعدادات سامسونج: نفس رقم الاشتراك في النظام باسم جديد.
+     * ننقلوا كل إعداداته (الخط المستهدف، نوع الشبكة، الرقم، علامة القفل، الأيقونات) للاسم الجديد، ونشيلوا القديم.
+     */
+    static void followRename(Context c, Map<String, Line> all, int subId, String now) {
+        if (subId < 0 || now == null || now.isEmpty()) return;
+        String old = null;
+        for (Line l : all.values()) if (l.id == subId && !l.name.equals(now)) { old = l.name; break; }
+        if (old == null) return;
+        Line keep = all.remove(old);
+        if (keep != null && !all.containsKey(now)) { keep.name = now; all.put(now, keep); }
+        rename(c, old, now);
+    }
+
+    /** ينقل كل مفتاح «شي:الاسم» وكل قيمة تساوي الاسم القديم، في إعدادات حارس وإعدادات الأيقونات. */
+    static void rename(Context c, String old, String now) {
+        for (String file : new String[]{"roam", "roam_widgets"}) {
+            SharedPreferences p = c.getSharedPreferences(file, Context.MODE_PRIVATE);
+            SharedPreferences.Editor e = p.edit();
+            for (Map.Entry<String, ?> en : p.getAll().entrySet()) {
+                String k = en.getKey(); Object v = en.getValue();
+                int i = k.indexOf(':');
+                if (i > 0 && k.substring(i + 1).equals(old)) {
+                    putAny(e, k.substring(0, i + 1) + now, v);
+                    e.remove(k);
+                } else if (v instanceof String && v.equals(old) && !"lines".equals(k)) {
+                    e.putString(k, now);
+                }
+            }
+            e.commit();
+        }
+    }
+
+    private static void putAny(SharedPreferences.Editor e, String k, Object v) {
+        if (v instanceof String) e.putString(k, (String) v);
+        else if (v instanceof Long) e.putLong(k, (Long) v);
+        else if (v instanceof Integer) e.putInt(k, (Integer) v);
+        else if (v instanceof Boolean) e.putBoolean(k, (Boolean) v);
+        else if (v instanceof Float) e.putFloat(k, (Float) v);
+    }
+
+    /** يشيل خط محذوف من القائمة المحفوظة (ومن إعداداته). خط موجود في النظام توا ما يتشالش. */
+    static boolean forget(Context c, String name) {
+        Map<String, Line> all = stored(c);
+        if (!all.containsKey(name)) return false;
+        for (Line l : load(c)) if (l.name.equals(name) && l.listed) return false;
+        all.remove(name);
+        save(c, all.values());
+        SharedPreferences p = prefs(c);
+        SharedPreferences.Editor e = p.edit();
+        for (String k : p.getAll().keySet()) {
+            int i = k.indexOf(':');
+            if (i > 0 && k.substring(i + 1).equals(name)) e.remove(k);
+        }
+        if (name.equals(p.getString("target", null))) e.remove("target");
+        if (name.equals(p.getString("lastRoam", null))) e.remove("lastRoam");
+        e.commit();
+        return true;
+    }
+
     private static String clean(CharSequence s) { return s == null ? "" : GuardService.norm(s); }
 
     private static void save(Context c, Iterable<Line> ls) {
@@ -170,7 +236,7 @@ public final class Lines {
             for (Line l : ls) {
                 JSONObject o = new JSONObject();
                 o.put("n", l.name); o.put("c", l.carrier); o.put("u", l.sub); o.put("e", l.esim);
-                o.put("s", l.slot); o.put("x", l.section);
+                o.put("s", l.slot); o.put("x", l.section); o.put("i", l.id);
                 if (l.scannedOn != null) o.put("o", l.scannedOn);
                 a.put(o);
             }
@@ -296,6 +362,13 @@ public final class Lines {
     }
 
     public static String target(Context c) { return target(c, load(c)); }
+
+    /** خطوط موجودة في الجوال بس موقوفة توا: «رصيد» يورّيها «موقوف» وما يطلبش رصيدها. */
+    public static List<String> stopped(Context c) {
+        List<String> out = new ArrayList<>();
+        try { for (Line l : load(c)) if (l.listed && !l.on()) out.add(l.name); } catch (RuntimeException ignored) { }
+        return out;
+    }
 
     static void setTarget(Context c, String n) { prefs(c).edit().putString("target", n).apply(); }
 

@@ -3,6 +3,7 @@ package ly.emad.roam;
 import android.Manifest;
 import android.animation.ValueAnimator;
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.app.StatusBarManager;
 import android.content.ComponentName;
 import android.content.Context;
@@ -220,6 +221,9 @@ public class MainActivity extends Activity {
         list.setOrientation(LinearLayout.VERTICAL);
         linesCol.addView(list);
 
+        // البيانات فوق، وأزرار التحكم تحت قريبة من الإبهام
+        linesCol.addView(spacer());
+
         big = new BigButton(this);
         LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(-1, dp(104));
         bl.topMargin = dp(6);
@@ -240,6 +244,14 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-1, -2);
         rl.topMargin = dp(10);
         linesCol.addView(bal, rl);
+    }
+
+    /** فراغ مرن: يدفّ أزرار التحكم لتحت لما الشاشة فيها مكان. */
+    private View spacer() {
+        View v = new View(this);
+        v.setTag("spacer");
+        v.setLayoutParams(new LinearLayout.LayoutParams(-1, 0, 1));
+        return v;
     }
 
     private void buildSetup() {
@@ -316,7 +328,7 @@ public class MainActivity extends Activity {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.HORIZONTAL);
         c.setGravity(Gravity.CENTER_VERTICAL);
-        c.setPadding(dp(14), dp(8), dp(14), dp(8));
+        c.setPadding(dp(14), dp(12), dp(14), dp(12));
         GradientDrawable bg;
         if (sel) {
             bg = Ui.grad(this, 0x2EC79A3E, 0x08FFFFFF, 22, GradientDrawable.Orientation.TL_BR);
@@ -324,14 +336,14 @@ public class MainActivity extends Activity {
         } else bg = Ui.round(this, 0x0AFFFFFF, 0x12FFFFFF, 1, 22);
         c.setBackground(bg);
         c.setElevation(sel ? dp(6) : 0);
-        c.addView(new SimIcon(this, sel, l.on()), new LinearLayout.LayoutParams(dp(34), dp(34)));
+        c.addView(new SimIcon(this, sel, l.on()), new LinearLayout.LayoutParams(dp(42), dp(42)));
         LinearLayout t = new LinearLayout(this);
         t.setOrientation(LinearLayout.VERTICAL);
         t.setPadding(dp(12), 0, dp(8), 0);
         LinearLayout top = new LinearLayout(this);
         top.setOrientation(LinearLayout.HORIZONTAL);
         top.setGravity(Gravity.CENTER_VERTICAL);
-        TextView name = Ui.text(this, l.name, 15, Ui.bold, Ui.TEXT);
+        TextView name = Ui.text(this, l.name, 16, Ui.bold, Ui.TEXT);
         name.setTextDirection(View.TEXT_DIRECTION_LOCALE);
         top.addView(name);
         if (l.roaming) top.addView(tag("تجوال", 0xFF3B2A0C, 0xFFF0C56A));
@@ -339,7 +351,7 @@ public class MainActivity extends Activity {
         t.addView(top);
         String carrier = l.carrier == null || l.carrier.isEmpty() || l.carrier.equals(l.name) ? "" : l.carrier + " · ";
         TextView s = Ui.text(this, carrier + (l.on() ? "مفعّل" : "موقوف"), 12, Ui.reg, Ui.MUTED);
-        s.setPadding(0, dp(1), 0, 0);
+        s.setPadding(0, dp(3), 0, 0);
         t.addView(s);
         c.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
         c.addView(new Dot(this, l.on()), new LinearLayout.LayoutParams(dp(14), dp(14)));
@@ -352,10 +364,28 @@ public class MainActivity extends Activity {
             View nv = list.getChildAt(lines.indexOf(l));
             if (nv != null) { nv.setScaleX(0.96f); nv.setScaleY(0.96f); nv.animate().scaleX(1).scaleY(1).setDuration(380).setInterpolator(new OvershootInterpolator(3)).start(); }
         });
+        // خط محذوف ولا شريحة منحاية: ضغطة طويلة تشيله من القائمة
+        c.setTag("line:" + l.name);
+        c.setOnLongClickListener(v -> { askForget(l); return true; });
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.bottomMargin = dp(7);
+        lp.bottomMargin = dp(8);
         c.setLayoutParams(lp);
         return c;
+    }
+
+    AlertDialog lastDialog; // للاختبار
+
+    private void askForget(Lines.Line l) {
+        Ui.buzz(this, false);
+        if (l.listed) {
+            Toast.makeText(this, "«" + l.name + "» موجود في الجوال توا، ما ينشالش. تقدر تقفله بس.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        lastDialog = new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+                .setTitle("إزالة «" + l.name + "» من القائمة؟")
+                .setMessage("الخط مش موجود في الجوال. لو رجعت ركبته يرجع يبان وحده.")
+                .setPositiveButton("إزالة", (d, w) -> { Lines.forget(this, l.name); refresh(); })
+                .setNegativeButton("لا", null).show();
     }
 
     private TextView tag(String s, int bg, int fg) {
@@ -531,7 +561,7 @@ public class MainActivity extends Activity {
         press(tgl);
         tgl.setOnClickListener(v -> toggleMonitor(!MonitorStore.enabled(this)));
         sw.addView(tgl);
-        monCol.addView(sw);
+        sw.setTag("mon.switch");
 
         if (Build.VERSION.SDK_INT < 31) {
             TextView w = Ui.text(this, "مراقبة التغطية تحتاج أندرويد 12 أو أحدث.", 12, Ui.reg, 0xFFFFB3BD);
@@ -539,11 +569,6 @@ public class MainActivity extends Activity {
             monCol.addView(w);
         }
 
-        // طريقة التنبيه
-        TextView al = Ui.text(this, "طريقة التنبيه", 13, Ui.med, Ui.LABEL);
-        al.setPadding(dp(6), dp(12), dp(6), dp(6));
-        monCol.addView(al);
-        monCol.addView(alertRow());
 
         // حالة الخطوط الآن
         TextView st = Ui.text(this, "التغطية الآن", 13, Ui.med, Ui.LABEL);
@@ -584,6 +609,16 @@ public class MainActivity extends Activity {
                 monCol.addView(all);
             }
         }
+
+        // أزرار التحكم تحت: طريقة التنبيه، وتشغيل/إيقاف المراقبة
+        monCol.addView(spacer());
+        TextView al = Ui.text(this, "طريقة التنبيه", 13, Ui.med, Ui.LABEL);
+        al.setPadding(dp(6), dp(10), dp(6), dp(6));
+        monCol.addView(al);
+        monCol.addView(alertRow());
+        LinearLayout.LayoutParams swl = new LinearLayout.LayoutParams(-1, -2);
+        swl.topMargin = dp(10);
+        monCol.addView(sw, swl);
     }
 
     private View alertRow() {
@@ -703,6 +738,7 @@ public class MainActivity extends Activity {
     // ===== تبويب الأزرار (بدل «المزيد») =====
 
     private void buildButtonsTab() {
+        // فوق: أيقوناتك وتقرير الفشل (بيانات). تحت: الاختصارات وزر «أيقونة جديدة» (تحكم)
         TextView wt = Ui.text(this, "أيقوناتك على الشاشة الرئيسية", 13, Ui.med, Ui.LABEL);
         wt.setPadding(dp(6), dp(2), dp(6), dp(6));
         moreCol.addView(wt);
@@ -710,29 +746,31 @@ public class MainActivity extends Activity {
         widgetList.setOrientation(LinearLayout.VERTICAL);
         moreCol.addView(widgetList);
 
-        TextView add = Ui.text(this, "+  أيقونة جديدة", 16, Ui.bold, Ui.INK);
-        add.setGravity(Gravity.CENTER);
-        add.setBackground(Ui.grad(this, Ui.GOLD1, Ui.GOLD2, 18, GradientDrawable.Orientation.LEFT_RIGHT));
-        press(add);
-        add.setOnClickListener(v -> { Ui.buzz(this, true); pinWidget(); });
-        LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(-1, dp(48));
-        al.topMargin = dp(2);
-        moreCol.addView(add, al);
-
-        TextView sc = Ui.text(this, "الاختصارات", 13, Ui.med, Ui.LABEL);
-        sc.setPadding(dp(6), dp(14), dp(6), dp(6));
-        moreCol.addView(sc);
-        shortcutRow = new LinearLayout(this);
-        shortcutRow.setOrientation(LinearLayout.VERTICAL);
-        moreCol.addView(shortcutRow);
-
         reportBox = new LinearLayout(this);
         reportBox.setOrientation(LinearLayout.VERTICAL);
         moreCol.addView(reportBox);
 
         TextView note = Ui.text(this, "يعمل التطبيق بفتح الصفحة المطلوبة في الإعدادات تحت واجهته وضغط الخيار نيابة عنك، فلا ترى إلا هذه الواجهة.", 12, Ui.reg, 0xFF5D6A87);
-        note.setPadding(dp(6), dp(12), dp(6), 0);
+        note.setPadding(dp(6), dp(8), dp(6), 0);
         moreCol.addView(note);
+
+        moreCol.addView(spacer());
+
+        TextView sc = Ui.text(this, "الاختصارات", 13, Ui.med, Ui.LABEL);
+        sc.setPadding(dp(6), dp(10), dp(6), dp(6));
+        moreCol.addView(sc);
+        shortcutRow = new LinearLayout(this);
+        shortcutRow.setOrientation(LinearLayout.VERTICAL);
+        moreCol.addView(shortcutRow);
+
+        TextView add = Ui.text(this, "+  أيقونة جديدة", 16, Ui.bold, Ui.INK);
+        add.setGravity(Gravity.CENTER);
+        add.setBackground(Ui.grad(this, Ui.GOLD1, Ui.GOLD2, 18, GradientDrawable.Orientation.LEFT_RIGHT));
+        press(add);
+        add.setOnClickListener(v -> { Ui.buzz(this, true); pinWidget(); });
+        LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(-1, dp(50));
+        al.topMargin = dp(10);
+        moreCol.addView(add, al);
     }
 
     /** كل أزرار «حارس التجوال» على الشاشة الرئيسية، مربعات جنب بعض؛ الضغط على أي وحدة يفتح تعديلها. */
@@ -856,6 +894,8 @@ public class MainActivity extends Activity {
             ch.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
             int ih = ch.getMeasuredHeight();
             scale = ih > h && h > 0 ? (float) h / ih : 1f;
+            // أقصر من الشاشة: يملا الطول كامل باش الفراغ يجي بين البيانات (فوق) والأزرار (تحت)
+            if (ih < h) ch.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY));
         }
 
         @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
