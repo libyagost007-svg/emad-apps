@@ -12,6 +12,15 @@ public class PageActivity extends BaseActivity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        String safe = getIntent().getStringExtra(SafeOpen.EXTRA);
+        if (safe != null) {
+            // «أيقونة فتح آمن»: see-through, switches to the phone keyboard and opens the app
+            setTranslucent(true);
+            getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0));
+            root.setBackgroundColor(0);
+            SafeOpen.run(this, safe);
+            return;
+        }
         addPageLayer();
         String id = getIntent().getStringExtra("page");
         if (id == null) { startActivity(new Intent(this, MainActivity.class)); finish(); return; }

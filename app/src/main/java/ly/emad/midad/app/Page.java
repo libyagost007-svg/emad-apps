@@ -42,6 +42,13 @@ public class Page {
     final List<String[]> index = new ArrayList<>();
     private TextView lastSub;
     private boolean refreshing;
+    /** Set by the page host: rebuilds the whole page (for lists whose rows depend on other settings). */
+    Runnable rebuilder;
+
+    /** Rebuilds the whole page (keeps the scroll position); falls back to a refresh. */
+    public void rebuild() {
+        if (rebuilder != null) content.post(rebuilder); else changed();
+    }
 
     public Page(Activity act, String id) {
         this.act = act;
@@ -318,6 +325,28 @@ public class Page {
         group.addView(t, Ui.lp(Ui.MATCH, Ui.WRAP));
         last = t;
         lastSub = t;
+        return this;
+    }
+
+    /** Note text inside the current card (between rows), like the original's in-card notes. */
+    public Page cardNote(String text) {
+        TextView t = Ui.text(act, text == null ? "" : text, 12, 400, Ui.MUTED);
+        t.setLineSpacing(Ui.dpf(act, 3), 1f);
+        t.setPadding(Ui.dp(act, 18), Ui.dp(act, 10), Ui.dp(act, 18), Ui.dp(act, 10));
+        t.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        addRow(t);
+        lastSub = t;
+        return this;
+    }
+
+    /** Centred text button inside the current card (color 0 = accent), like the original's in-card actions. */
+    public Page textAction(String title, int color, Runnable onClick) {
+        record(title, null);
+        TextView b = Ui.textButton(act, title, color == 0 ? Ui.ACCENT : color, v -> onClick.run());
+        b.setGravity(Gravity.CENTER);
+        b.setContentDescription(title);
+        b.setMinHeight(Ui.dp(act, 52));
+        addRow(b);
         return this;
     }
 

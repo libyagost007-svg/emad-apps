@@ -230,8 +230,9 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
         Context c = ims;
         theme = KTheme.current(c);
         fb.reload();
-        langs = Langs.enabled(c);
-        String cur = Prefs.s(c, "cur_lang", langs.get(0));
+        List<String> allLangs = Langs.enabled(c);
+        langs = ly.emad.midad.app.Langs.cycle(c, allLangs); // app hook: «دمج اللغات» (merged languages are one keyboard)
+        String cur = ly.emad.midad.app.Langs.head(c, allLangs, Prefs.s(c, "cur_lang", langs.get(0)));
         lang = langs.contains(cur) ? cur : langs.get(0);
         pSuggest = Prefs.b(c, "suggestions", true);
         pAutocorrect = Prefs.b(c, "autocorrect", false);
@@ -632,6 +633,8 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
     static final String HW_AR = "ضصثقفغعهخحجدشسيبلاتنمكطئءؤرلاىةوزظذ";
 
     public boolean hardKey(int code, KeyEvent e) {
+        String hw = ly.emad.midad.app.HwShortcuts.match(ims, code, e); // app hook: «اختصارات الكيبورد الخارجي»
+        if (hw != null) { hwShortcut(hw); return true; }
         if (!pHardFollow || e == null) return false;
         if (e.isCtrlPressed() && code == KeyEvent.KEYCODE_SPACE) { switchLang(1); return true; }
         if (!Langs.arabicScript(lang) || !"ar".equals(lang)) return false;
@@ -648,6 +651,16 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
         finishComposing();
         ic.commitText(out, 1);
         return true;
+    }
+
+    /** Runs an external-keyboard shortcut (ids from app.HwShortcuts, lower case). */
+    private void hwShortcut(String id) {
+        switch (id) {
+            case "switch_language": switchLang(1); return;
+            case "copy": case "cut": case "paste": case "select_all": case "select_word": case "copy_word": case "cut_word": case "undo": case "redo":
+                runAction(id); return;
+            default: finishComposing(); openTool(id);
+        }
     }
 
     private static String hwArabic(int i, boolean shifted) {
