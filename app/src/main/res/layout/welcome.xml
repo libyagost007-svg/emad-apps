@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/welcome" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="#000000" android:clickable="true" android:focusable="true" android:layoutDirection="locale" android:clipChildren="false">
+<ly.emad.cards.NetworkBg android:id="@+id/scene" android:layout_width="match_parent" android:layout_height="match_parent" android:alpha="0"
+    android:importantForAccessibility="no" />
+<ImageView android:id="@+id/card_d" android:visibility="gone" android:layout_width="10dp" android:layout_height="10dp" android:layout_gravity="top|left" android:alpha="0"
+    android:importantForAccessibility="no" android:src="@drawable/card_ltt" />
+<ImageView android:id="@+id/card_c" android:visibility="gone" android:layout_width="10dp" android:layout_height="10dp" android:layout_gravity="top|left" android:alpha="0"
+    android:importantForAccessibility="no" android:src="@drawable/card_madar" />
+<ImageView android:id="@+id/card_b" android:visibility="gone" android:layout_width="10dp" android:layout_height="10dp" android:layout_gravity="top|left" android:alpha="0"
+    android:importantForAccessibility="no" android:src="@drawable/card_libyana" />
+<ImageView android:id="@+id/card_a" android:visibility="gone" android:layout_width="10dp" android:layout_height="10dp" android:layout_gravity="top|left" android:alpha="0"
+    android:importantForAccessibility="no" android:src="@drawable/card_bank" />
+<ly.emad.cards.CubeShow android:id="@+id/cube" android:layout_width="match_parent" android:layout_height="match_parent" android:alpha="0" />
+<ly.emad.cards.GlassMark android:id="@+id/mark" android:layout_width="96dp" android:layout_height="96dp" android:layout_gravity="center"
+    android:importantForAccessibility="no" />
+<LinearLayout android:id="@+id/buttons" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_gravity="center"
+    android:alpha="0" android:gravity="center_horizontal" android:orientation="vertical" android:paddingStart="28dp" android:paddingEnd="28dp">
+<FrameLayout android:id="@+id/w_buy" android:layout_width="match_parent" android:layout_height="76dp"
+    android:background="@drawable/enter_banner" android:layoutDirection="ltr" android:elevation="10dp">
+    <View android:id="@+id/w_shine" android:layout_width="90dp" android:layout_height="match_parent"
+        android:background="@drawable/shine" android:rotation="12" android:scaleY="1.6" />
+    <LinearLayout android:id="@+id/w_label" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:orientation="vertical" android:gravity="center" android:paddingStart="76dp" android:paddingEnd="20dp">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="@string/enter_app" android:textColor="#FFFFFF" android:textSize="20sp" android:textStyle="bold" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="@string/enter_swipe" android:textColor="#EBD8A6" android:textSize="13sp" />
+    </LinearLayout>
+    <TextView android:id="@+id/w_arrow" android:layout_width="60dp" android:layout_height="60dp"
+        android:layout_gravity="left|center_vertical" android:layout_marginLeft="8dp"
+        android:background="@drawable/banner_icon" android:gravity="center" android:elevation="4dp"
+        android:text="›" android:textColor="#060E17" android:textSize="34sp" android:textStyle="bold" />
+</FrameLayout>
+</LinearLayout>
+</FrameLayout>

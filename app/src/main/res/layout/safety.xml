@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content">
+<LinearLayout android:id="@+id/safety_box" android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:padding="22dp" android:layoutDirection="locale">
+    <ImageView android:id="@+id/safety_icon" android:layout_width="68dp" android:layout_height="68dp" android:layout_gravity="center_horizontal"
+        android:src="@drawable/shield" android:importantForAccessibility="no" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp"
+        android:text="@string/safety_title" android:textColor="@color/ink" android:textSize="22sp" android:textStyle="bold" android:gravity="center" />
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center_horizontal"
+        android:layout_marginTop="8dp" android:paddingStart="16dp" android:paddingEnd="16dp" android:paddingTop="6dp" android:paddingBottom="6dp"
+        android:background="@drawable/banner" android:tag="th_banner" android:text="@string/offline_badge" android:textColor="#EBD8A6"
+        android:textSize="15sp" android:textStyle="bold" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp"
+        android:text="@string/safety_lead" android:textColor="@color/muted" android:textSize="15sp" android:gravity="center" android:lineSpacingExtra="4dp" android:paddingBottom="6dp" android:fallbackLineSpacing="true" />
+    <LinearLayout android:id="@+id/safety_points" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:layout_marginTop="12dp" />
+    <TextView android:id="@+id/safety_ok" android:layout_width="match_parent" android:layout_height="56dp" android:layout_marginTop="18dp"
+        android:background="@drawable/button" android:tag="th_button" android:stateListAnimator="@animator/press" android:gravity="center"
+        android:text="@string/safety_ok" android:textColor="#060E17" android:textSize="18sp" android:textStyle="bold" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp"
+        android:text="@string/dev_credit" android:textColor="@color/accent" android:textSize="14sp" android:textStyle="bold" android:gravity="center" />
+</LinearLayout>
+</ScrollView>
