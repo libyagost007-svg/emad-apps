@@ -137,7 +137,8 @@ public final class Dict {
     /** تصحيح إنجليزي محافظ: كلمة غير معروفة بحرف واحد مختلف عن كلمة شائعة جداً. */
     public String correction(String typed) {
         String t = norm(typed);
-        if (t.length() < 3 || contains(t) || !t.matches("[a-z']+")) return null;
+        if (t.length() < 3 || !t.matches("[a-z']+") || user.containsKey(t)) return null;
+        int own = contains(t) ? frequency(t) : 0;
         String best = null; int bestF = 0;
         char[] abc = "abcdefghijklmnopqrstuvwxyz".toCharArray();
         List<String> cands = new ArrayList<>();
@@ -151,6 +152,7 @@ public final class Dict {
             int k = Arrays.binarySearch(words, c);
             if (k >= 0 && freq[k] > bestF) { bestF = freq[k]; best = c; }
         }
+        if (own > 0) return own < 300 && bestF >= 1500 && bestF > own * 40L ? best : null; // a rare spelling of a very common word («teh» → «the»)
         return bestF >= 1500 ? best : null;
     }
 

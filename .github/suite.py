@@ -854,8 +854,14 @@ def s_tools():
     # «الزخرفة» is in the grid only once it is enabled on its page
     launch(tab=1, page="decorate")
     if ui.tap("desc:تفعيل الزخرفة", 6, scrolls=3):
+        time.sleep(0.8)
+        pref = ui.sh("cat /data/data/ly.emad.midad/shared_prefs/settings.xml | grep deco_enabled")
+        say("   pref: " + pref.strip())
+        if 'value="false"' in pref:  # the tap toggled it back off: tap once more
+            ui.tap("desc:تفعيل الزخرفة", 4, scrolls=0)
+            time.sleep(0.8)
+            say("   pref: " + ui.sh("cat /data/data/ly.emad.midad/shared_prefs/settings.xml | grep deco_enabled").strip())
         ok("decorate page: «تفعيل الزخرفة» switched on")
-        time.sleep(0.6)
     else:
         warn("could not switch on «تفعيل الزخرفة»; tool decorate may be missing from the grid")
     # some text in the field so cursor moves can make the keyboard rewrite state.tsv

@@ -1400,6 +1400,15 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
                 }
             }
         }
+        // spelling fix offered as a suggestion even when auto-correct is off
+        if (autoTarget == null && dict != null && "en".equals(lang) && !incognito()) {
+            String c = dict.correction(word);
+            if (c != null) {
+                c = allUpper ? c.toUpperCase(Locale.ROOT) : upper ? cap(c) : c;
+                words.remove(c);
+                words.add(0, c);
+            }
+        }
         boolean typedListed = false;
         for (String w : words) if (w.equals(word)) typedListed = true;
         // the literal typed word (in «») first unless it is the best suggestion
@@ -1564,6 +1573,7 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
         List<String> ids = new ArrayList<>();
         for (String id : Tools.IDS) if (!on.contains(id) && !hidden.contains(id) && !("decorate".equals(id) && !Prefs.b(ims, "deco_enabled", false))) ids.add(id);
         grid = new ToolsGrid(ims, theme, ids, toggledTools(), this);
+        grid.setOnScrollChangeListener((v, x, y, ox, oy) -> scheduleTest());
         showPanel(grid, "كل الأدوات");
     }
 
@@ -1708,7 +1718,15 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
             });
         }
         @Override protected void onMeasure(int w, int h) {
-            try { super.onMeasure(w, h); }
+            try {
+                // panels take exactly the height of the keys (like the original), not the height of their content
+                if (!sinkLayout && kv != null) {
+                    int kh = kv.getMeasuredHeight();
+                    if (kh <= 0) { kv.measure(w, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)); kh = kv.getMeasuredHeight(); }
+                    if (kh > 0) h = MeasureSpec.makeMeasureSpec(kh, MeasureSpec.EXACTLY);
+                }
+                super.onMeasure(w, h);
+            }
             catch (Throwable e) { setMeasuredDimension(MeasureSpec.getSize(w), MeasureSpec.getSize(h)); fail(e); }
         }
         @Override protected void onLayout(boolean ch, int l, int t, int r, int b) {
@@ -1779,7 +1797,8 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
         PathInterpolator ip = new PathInterpolator(0.2f, 0f, 0f, 1f);
         if (anim && !wasOpen) {
             panelHost.setAlpha(0f); panelHost.setTranslationY(22 * d); panelHost.setScaleX(0.97f); panelHost.setScaleY(0.97f);
-            panelHost.animate().alpha(1f).translationY(0).scaleX(1f).scaleY(1f).setDuration(300).setInterpolator(ip).start();
+            panelHost.animate().alpha(1f).translationY(0).scaleX(1f).scaleY(1f).setDuration(300).setInterpolator(ip)
+                    .withEndAction(() -> { panelHost.setAlpha(1f); panelHost.setTranslationY(0); panelHost.setScaleX(1f); panelHost.setScaleY(1f); }).start();
             kv.animate().alpha(0f).setDuration(140).setInterpolator(ip).withEndAction(() -> { if (panel != null && !sinkLayout) kv.setVisibility(View.INVISIBLE); }).start();
         } else {
             panelHost.setAlpha(1f); panelHost.setTranslationY(0); panelHost.setScaleX(1f); panelHost.setScaleY(1f);
