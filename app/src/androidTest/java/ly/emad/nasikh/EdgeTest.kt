@@ -20,11 +20,13 @@ import java.io.File
 class EdgeTest {
     private val ins = InstrumentationRegistry.getInstrumentation(); private val c = ins.targetContext; private val dev = UiDevice.getInstance(ins)
     private val out = File(c.getExternalFilesDir(null), "scen").apply { mkdirs() }; private val log = File(out, "scenarios.txt")
-    private fun note(s: String) { log.appendText("edge: $s\n") }
+    /** سجل التجربة: لو الذاكرة مليانة (هذا بالضبط اللي نجربوه) الكتابة في السجل ما توقفش التجربة. */
+    private fun put(t: String) { runCatching { log.appendText(t) } }
+    private fun note(s: String) { put("edge: $s\n") }
     private fun until(ms: Long, what: String, f: () -> Boolean) { val e = System.currentTimeMillis() + ms; while (!f()) { if (System.currentTimeMillis() > e) { dev.takeScreenshot(File(out, "edge_timeout.png"), 1f, 85); fail(what) }; Thread.sleep(100) } }
     private fun photo(a: String) = File(c.cacheDir, a).also { f -> ins.context.assets.open(a).use { i -> f.outputStream().use { i.copyTo(it) } } }
     private fun launch() { c.startActivity(c.packageManager.getLaunchIntentForPackage(c.packageName)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)); dev.wait(Until.hasObject(By.pkg(c.packageName)), 20000); Thread.sleep(1500) }
-    private fun wrap(n: String, f: () -> Unit) { log.appendText("\n== $n\n"); try { f(); log.appendText("$n: PASS\n") } catch (t: Throwable) { log.appendText("$n: FAIL ${t.message}\n${t.stackTraceToString().take(1200)}\n"); throw t } }
+    private fun wrap(n: String, f: () -> Unit) { put("\n== $n\n"); try { f(); put("$n: PASS\n") } catch (t: Throwable) { put("$n: FAIL ${t.message}\n${t.stackTraceToString().take(1200)}\n"); throw t } }
 
     @Test fun prepLowStorage() = wrap("e1_prep") {
         launch(); val d = Store.create(Mode.COLOR); listOf("p5.jpg", "p6.jpg").forEach { n -> val f = File(d.dir, "t" + System.nanoTime()); photo(n).copyTo(f, true); ins.runOnMainSync { Engine.add(d, f, null) } }
