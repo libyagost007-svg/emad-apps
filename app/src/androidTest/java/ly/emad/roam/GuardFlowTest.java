@@ -810,10 +810,17 @@ public class GuardFlowTest {
     private static void step(String s) { android.util.Log.e("RoamTest", "T96 " + s); }
 
     @Test(timeout = 120000) public void t96_tabsHaveNoMoreAndSwipeMoves() {
+        // بدون ActivityScenario.onActivity: يستنى «خمول» الشاشة، والخلفية المتحركة ترسم كل إطار فما يجيش أبدًا على المحاكي البطيء
         step("launch");
-        try (ActivityScenario<MainActivity> s = ActivityScenario.launch(MainActivity.class)) {
-            SystemClock.sleep(2000);
-            s.onActivity(a -> {
+        MainActivity.shown = null;
+        ctx.startActivity(new Intent(ctx, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+        long end = SystemClock.uptimeMillis() + 15000;
+        while (MainActivity.shown == null && SystemClock.uptimeMillis() < end) SystemClock.sleep(100);
+        final MainActivity a = MainActivity.shown;
+        assertNotNull("الشاشة ما فتحتش", a);
+        SystemClock.sleep(1500);
+        try {
+            ins.runOnMainSync(() -> {
                 android.view.View root = a.getWindow().getDecorView();
                 assertNull("«المزيد» لسه موجود", findText(root, "المزيد"));
                 assertNotNull(findText(root, "الأزرار"));
@@ -822,35 +829,31 @@ public class GuardFlowTest {
                 assertNotNull("أرقامي في الخطوط", findText(root, "أرقامي"));
                 assertEquals(0, a.tab);
             });
-            // سحب الإصبع لليمين (في الواجهة العربية) = التبويب اللي بعده
             final android.view.View[] frame = new android.view.View[1];
-            s.onActivity(a -> frame[0] = findSwipe(a.getWindow().getDecorView()));
+            ins.runOnMainSync(() -> frame[0] = findSwipe(a.getWindow().getDecorView()));
             assertNotNull(frame[0]);
-            step("swipe 1");
-            swipe(s, frame[0], 1);
-            s.onActivity(a -> assertEquals("السحب ما بدّلش التبويب", 1, a.tab));
-            step("swipe 2");
-            swipe(s, frame[0], 1);
-            step("swipe 3");
-            swipe(s, frame[0], 1);
-            step("swipe 4");
-            swipe(s, frame[0], 1);
-            step("at 4");
-            s.onActivity(a -> assertEquals(4, a.tab));
+            int[] expect = {1, 2, 3, 4};
+            for (int e : expect) {
+                step("swipe to " + e);
+                swipe(frame[0], 1);
+                final int want = e;
+                ins.runOnMainSync(() -> assertEquals("السحب ما بدّلش التبويب", want, a.tab));
+            }
             SystemClock.sleep(800);
-            s.onActivity(a -> assertNotNull("زر أيقونة جديدة", findText(a.getWindow().getDecorView(), "+  أيقونة جديدة")));
-            step("back 1");
-            swipe(s, frame[0], -1);
-            s.onActivity(a -> assertEquals(3, a.tab));
-            step("back 2");
-            swipe(s, frame[0], -1);
+            ins.runOnMainSync(() -> assertNotNull("زر أيقونة جديدة", findText(a.getWindow().getDecorView(), "+  أيقونة جديدة")));
+            step("back");
+            swipe(frame[0], -1);
+            ins.runOnMainSync(() -> assertEquals(3, a.tab));
+            swipe(frame[0], -1);
             SystemClock.sleep(600);
-            step("checks");
-            s.onActivity(a -> {
+            ins.runOnMainSync(() -> {
                 assertEquals(2, a.tab);
-                assertNotNull("5G في تبويب الشبكة أو رسالة الصلاحية", findText(a.getWindow().getDecorView(), "نوع الشبكة لكل خط"));
+                assertNotNull("تبويب الشبكة", findText(a.getWindow().getDecorView(), "نوع الشبكة لكل خط"));
             });
+        } finally {
             step("close");
+            ins.runOnMainSync(a::finish);
+            SystemClock.sleep(800);
         }
         step("closed");
     }
@@ -864,8 +867,8 @@ public class GuardFlowTest {
         return null;
     }
 
-    private static void swipe(ActivityScenario<MainActivity> s, android.view.View f, int dir) {
-        s.onActivity(a -> {
+    private static void swipe(android.view.View f, int dir) {
+        ins.runOnMainSync(() -> {
             float y = f.getHeight() * 0.5f, x0 = f.getWidth() * 0.5f, d = f.getResources().getDisplayMetrics().density * 140 * dir;
             long t = SystemClock.uptimeMillis();
             f.dispatchTouchEvent(android.view.MotionEvent.obtain(t, t, android.view.MotionEvent.ACTION_DOWN, x0, y, 0));

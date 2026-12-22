@@ -167,8 +167,14 @@ public class MainActivity extends Activity {
         refreshTab(idx);
     }
 
+    /** للاختبارات: الشاشة الظاهرة الآن (الخلفية المتحركة تمنع «الخمول» اللي تستناه أدوات الاختبار العادية). */
+    static volatile MainActivity shown;
+
+    @Override protected void onDestroy() { if (shown == this) shown = null; super.onDestroy(); }
+
     @Override protected void onResume() {
         super.onResume();
+        shown = this;
         if (!Lines.canRead(this) && !asked) { asked = true; requestPermissions(PERMS, 1); }
         if (MonitorStore.enabled(this) && Lines.canRead(this)) MonitorService.start(this);
         refresh();
