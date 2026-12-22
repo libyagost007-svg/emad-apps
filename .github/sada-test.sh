@@ -122,6 +122,9 @@ if ! echo "$UIX" | grep -q "KhaledSharif"; then
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; UIX="$UIX$(adb shell cat /sdcard/ui.xml)"
 fi
 echo "$UIX" | grep -q "KhaledSharif" && pass "recording named by contact name" || fail "contact name not shown for saved number"
+SIMD=$(echo "$UIX" | grep -o 'content-desc="sim:[^"]*"' | head -3)
+[ -n "$SIMD" ] && pass "SIM line shown on line calls: $SIMD" || echo "INFO: no SIM shown on the emulator's line call (call log account: $(adb shell content query --uri content://call_log/calls --projection subscription_id | head -2 | tr -d '\r'))"
+adb logcat -d -s SadaDiag | grep -E "شريحة|اسم" | tail -6
 adb logcat -d | grep -E "FATAL EXCEPTION|AndroidRuntime" -A3 | grep -q "$PKG" && fail "app crashed" || pass "no crash"
 
 [ $FAIL = 0 ] && echo "ALL TESTS PASSED" || { echo "TESTS FAILED"; exit 1; }
