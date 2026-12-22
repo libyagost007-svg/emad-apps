@@ -59,6 +59,8 @@ final class Ussd {
         return c.checkSelfPermission(Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED;
     }
 
+    static boolean isFake() { return fake != null; }
+
     static boolean busy() { synchronized (queue) { return busy || !queue.isEmpty(); } }
 
     static void run(Context c, int subId, String code, Cb cb) {

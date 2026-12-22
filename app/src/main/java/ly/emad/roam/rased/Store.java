@@ -99,7 +99,20 @@ final class Store {
         Parser.Reading r = new Parser.Reading();
         long at;
         String raw = "", rawCode = "", error = "";
+        /** حصة كل باقة (من قائمة *222# متاع ليبيانا)، والباقات اللي ما عندكش. */
+        List<Pkg> pkgs = new ArrayList<>();
+        List<String> pkgNone = new ArrayList<>();
     }
+
+    static final class Pkg {
+        String name = "", expiry;
+        Double mb, total;
+        boolean unlimited;
+    }
+
+    /** خيارات قائمة الباقات اللي جابت حصة آخر مرة («1,4»)، باش المرة الجاية نسألوا عليهن بس. */
+    static String pkgOpts(Context c, String key, String code) { return p(c).getString("pko." + key + "." + code, ""); }
+    static void setPkgOpts(Context c, String key, String code, String v) { p(c).edit().putString("pko." + key + "." + code, v).apply(); }
 
     static Snap snap(Context c, String key) {
         Snap s = new Snap();
@@ -115,6 +128,19 @@ final class Store {
             s.raw = o.optString("raw");
             s.rawCode = o.optString("rc");
             s.error = o.optString("err");
+            JSONArray pk = o.optJSONArray("pk");
+            if (pk != null) for (int i = 0; i < pk.length(); i++) {
+                JSONObject x = pk.getJSONObject(i);
+                Pkg g = new Pkg();
+                g.name = x.optString("n");
+                if (x.has("d")) g.mb = x.getDouble("d");
+                if (x.has("t")) g.total = x.getDouble("t");
+                if (x.has("e")) g.expiry = x.getString("e");
+                g.unlimited = x.optBoolean("u");
+                s.pkgs.add(g);
+            }
+            JSONArray pn = o.optJSONArray("pn");
+            if (pn != null) for (int i = 0; i < pn.length(); i++) s.pkgNone.add(pn.getString(i));
         } catch (Exception ignored) { }
         return s;
     }
@@ -129,6 +155,22 @@ final class Store {
             if (s.r.sms != null) o.put("s", s.r.sms);
             if (s.r.expiry != null) o.put("e", s.r.expiry);
             o.put("at", s.at); o.put("raw", s.raw); o.put("rc", s.rawCode); o.put("err", s.error);
+            if (!s.pkgs.isEmpty()) {
+                JSONArray pk = new JSONArray();
+                for (Pkg g : s.pkgs) {
+                    JSONObject x = new JSONObject();
+                    x.put("n", g.name);
+                    if (g.mb != null) x.put("d", g.mb);
+                    if (g.total != null) x.put("t", g.total);
+                    if (g.expiry != null) x.put("e", g.expiry);
+                    x.put("u", g.unlimited);
+                    pk.put(x);
+                }
+                o.put("pk", pk);
+                JSONArray pn = new JSONArray();
+                for (String n : s.pkgNone) pn.put(n);
+                o.put("pn", pn);
+            }
             p(c).edit().putString("snap." + key, o.toString()).apply();
         } catch (Exception ignored) { }
     }

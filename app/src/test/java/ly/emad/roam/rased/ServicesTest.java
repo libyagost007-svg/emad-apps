@@ -1,0 +1,107 @@
+package ly.emad.roam.rased;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+import org.junit.Test;
+
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/** خدمات ليبيانا والمدار: القوائم، التأكيد قبل أي حاجة فيها فلوس، والخانات. */
+public class ServicesTest {
+
+    static final String HIS_MENU = "للاستفسار عن:\n1.نت للكل\n2.نت للصبح\n3.نت للكل اكسترا\n4.لامحدودة";
+    static final String SUB_MENU = "اختر الباقة المطلوبة\n1. نت للكل\n2. لامحدودة\n3. طلاب بلس";
+    static final String OFFER = "باقة 10GB بسعر 10 د.ل لمدة 30 يوم\n1.تأكيد\n2.إلغاء";
+
+    @Test public void hisPackageMenuIsInquiryOnly() {
+        assertTrue(Services.inquiryMenu(HIS_MENU));
+        assertEquals(4, Menu.options(HIS_MENU).size());
+        assertFalse(Services.inquiryMenu(SUB_MENU));
+        assertFalse(Services.inquiryMenu(OFFER));
+        assertFalse(Services.inquiryMenu("للاستفسار عن:\n1.الرصيد\n2.شحن الرصيد"));
+    }
+
+    @Test public void confirmBeforeAnythingWithMoney() {
+        Services.Svc bal = Services.byCode(Codes.LIBYANA, "*222#");
+        Services.Svc sub = Services.byCode(Codes.LIBYANA, "*555#");
+        assertNotNull(bal); assertNotNull(sub);
+        assertFalse("استعلام: أول كود بلا تأكيد", Services.needsConfirm(bal, true, null, null));
+        assertFalse("خيار في قائمة استعلام", Services.needsConfirm(bal, false, "نت للكل", HIS_MENU));
+        assertTrue("اشتراك: تأكيد قبل أول كود", Services.needsConfirm(sub, true, null, null));
+        assertTrue("اشتراك: تأكيد قبل كل خيار", Services.needsConfirm(sub, false, "نت للكل", SUB_MENU));
+        assertTrue("كود مش معروف", Services.needsConfirm(null, true, null, null));
+        assertTrue("خيار فيه شحن داخل استعلام", Services.needsConfirm(bal, false, "شحن الرصيد", "1.الرصيد\n2.شحن الرصيد"));
+        assertTrue("رد فيه سعر وتأكيد", Services.needsConfirm(bal, false, "تأكيد", OFFER));
+    }
+
+    @Test public void transferAmountGoesInDirhams() {
+        Services.Svc tr = null;
+        for (Services.Svc s : Services.of(Codes.LIBYANA, 2)) if (s.name.equals("تحويل رصيد")) tr = s;
+        assertNotNull(tr);
+        assertEquals(List.of("NUMBER", "AMOUNT_DH"), tr.fields());
+        assertNull(Services.check("NUMBER", "092 123 4567"));
+        assertNull(Services.check("NUMBER", "+218921234567"));
+        assertNotNull(Services.check("NUMBER", "12345"));
+        assertNull(Services.check("AMOUNT_DH", "5"));
+        assertNotNull(Services.check("AMOUNT_DH", "70"));
+        assertNotNull(Services.check("AMOUNT_DH", "0"));
+        Map<String, String> v = new LinkedHashMap<>();
+        v.put("NUMBER", "+218 92 1234567");
+        v.put("AMOUNT_DH", "٥");
+        assertEquals("*122*0921234567*5000#", Services.fill(tr.code, v));
+        Map<String, String> p = new LinkedHashMap<>();
+        p.put("PRICE", "20");
+        assertEquals("*777*20#", Services.fill("*777*PRICE#", p));
+    }
+
+    @Test public void typedCodes() {
+        assertTrue(Services.validTyped("*555#"));
+        assertTrue(Services.validTyped("*222*1#"));
+        assertTrue(Services.validTyped("##21#"));
+        assertTrue(Services.validTyped("*#43#"));
+        assertFalse(Services.validTyped("0921234567"));
+        assertFalse(Services.validTyped("*555"));
+        assertFalse(Services.validTyped("*ab#"));
+    }
+
+    @Test public void packageReplies() {
+        assertTrue(Services.notSubscribed("عذرا، لا يوجد لديك اشتراك في هذه الباقة"));
+        assertTrue(Services.notSubscribed("أنت غير مشترك"));
+        assertFalse(Services.notSubscribed("المتبقي من باقتك 1.1GB صالحة حتى 28/12/2026"));
+        assertTrue(Services.unlimited("لامحدودة", "باقتك فعالة حتى 03/01/2027"));
+        assertEquals(1.1 * 1024, Parser.parse("المتبقي من باقتك 1.1GB صالحة حتى 28/12/2026").dataMb, 1e-6);
+    }
+
+    @Test public void catalogIsSafeAndComplete() {
+        Set<String> seen = new HashSet<>();
+        for (int op = 0; op < 2; op++) {
+            int inq = 0, money = 0;
+            for (Services.Svc s : Services.of(op, -1)) {
+                assertTrue(s.name + " مكرر", seen.add(s.key()));
+                if (s.money()) money++; else inq++;
+                // أي اسم فيه كلمة فلوس لازم يكون «فيه فلوس»
+                if (Menu.blocked(s.name) && !s.code.startsWith("*#")) assertTrue(s.name, s.money());
+                if (s.form == Services.USSD) assertTrue(s.code, s.code.matches("[*#]{1,2}[0-9*#A-Z_]*#"));
+                if (s.form == Services.SMS) assertFalse(s.smsTo.isEmpty());
+            }
+            assertTrue(inq >= 6);
+            assertTrue(money >= 10);
+            for (int g = 0; g < Services.GROUPS.length; g++) assertFalse(Services.of(op, g).isEmpty());
+        }
+        assertTrue(Services.byCode(Codes.MADAR, "*000#").money());
+        assertFalse(Services.byCode(Codes.MADAR, "*111#").money());
+    }
+
+    @Test public void priceAsTheCompanySaidIt() {
+        assertEquals("10 د.ل", Services.priceIn(OFFER));
+        assertNull(Services.priceIn("اختر الباقة"));
+    }
+}

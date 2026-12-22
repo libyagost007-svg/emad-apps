@@ -88,7 +88,7 @@ final class Refresh {
         int kind = kinds.get(i);
         String code = Store.codeFor(c, l, kind);
         if (p != null) {
-            p.step = i + 1;
+            p.step = Math.max(i + 1, p.step + 1);
             p.label = Codes.KIND_NAME[kind];
             p.code = code;
             p.stepAt = System.currentTimeMillis();
@@ -137,6 +137,11 @@ final class Refresh {
                 cb.ok(true);
                 return;
             }
+            if (r.menu && kind == Codes.DATA && Services.inquiryMenu(reply)) {
+                // قائمة باقات للاستفسار (زي *222#): نسألوا على كل باقة ونجيبوا حصتها
+                scanPackages(c, l, s, code, reply, cb);
+                return;
+            }
             if (r.menu) {
                 List<Menu.Opt> opts = Menu.options(reply);
                 int n = Menu.pick(opts, kind);
@@ -155,6 +160,78 @@ final class Refresh {
             s.rawCode = code;
             if (r.error) s.error = "الشركة ردت على " + code + " بخطأ";
             cb.ok(false);
+        });
+    }
+
+    /**
+     * قائمة «للاستفسار عن: 1.نت للكل 2.نت للصبح…»: نطلبوا كل خيار بالكود المتسلسل (*222*1#…) ونقروا حصته.
+     * المرة الجاية نسألوا على الباقات اللي جابت حصة بس، ولو ما جابوش شي نرجعوا نسألوا على الكل.
+     */
+    static void scanPackages(Context c, Lines.Line l, Store.Snap s, String code, String reply, Ok cb) {
+        List<Menu.Opt> opts = Menu.options(reply);
+        String learned = Store.pkgOpts(c, l.key(), code);
+        List<Menu.Opt> ask = new ArrayList<>();
+        if (!learned.isEmpty()) for (Menu.Opt o : opts) if (("," + learned + ",").contains("," + o.n + ",")) ask.add(o);
+        boolean partial = !ask.isEmpty() && ask.size() < opts.size();
+        if (ask.isEmpty()) ask = opts;
+        Progress p = progress.get(l.key());
+        if (p != null) { p.total += ask.size(); tell(); }
+        List<Store.Pkg> got = new ArrayList<>();
+        List<String> none = new ArrayList<>();
+        final List<Menu.Opt> list = ask;
+        scanNext(c, l, s, code, list, 0, got, none, () -> {
+            if (Ussd.stops(s.error)) { cb.ok(false); return; }
+            if (got.isEmpty() && partial) {
+                // الباقات اللي كانت عندك خلصوا: نسألوا على الكل
+                Store.setPkgOpts(c, l.key(), code, "");
+                scanPackages(c, l, s, code, reply, cb);
+                return;
+            }
+            StringBuilder lo = new StringBuilder();
+            for (Menu.Opt o : list) for (Store.Pkg g : got) if (g.name.equals(o.label)) { if (lo.length() > 0) lo.append(','); lo.append(o.n); }
+            Store.setPkgOpts(c, l.key(), code, lo.toString());
+            s.pkgs = got;
+            s.pkgNone = none;
+            for (Menu.Opt o : opts) if (!list.contains(o) && !none.contains(o.label)) none.add(o.label);
+            double sum = 0, tot = 0;
+            boolean anyMb = false, allTot = true;
+            String exp = null;
+            for (Store.Pkg g : got) {
+                if (g.mb != null) { sum += g.mb; anyMb = true; if (g.total != null) tot += g.total; else allTot = false; }
+                if (g.expiry != null && (exp == null || g.expiry.compareTo(exp) < 0)) exp = g.expiry;
+            }
+            if (anyMb) { s.r.dataMb = sum; s.r.dataTotalMb = allTot && tot > 0 ? tot : null; }
+            if (exp != null) s.r.expiry = exp;
+            s.raw = reply.trim();
+            s.rawCode = code;
+            s.at = System.currentTimeMillis();
+            if (got.isEmpty()) s.error = "ما لقيتش باقة نت مشترك فيها";
+            else s.error = "";
+            cb.ok(!got.isEmpty());
+        });
+    }
+
+    private static void scanNext(Context c, Lines.Line l, Store.Snap s, String code, List<Menu.Opt> opts, int i,
+                                 List<Store.Pkg> got, List<String> none, Runnable done) {
+        if (i >= opts.size()) { done.run(); return; }
+        Menu.Opt o = opts.get(i);
+        String sub = Menu.chain(code, o.n);
+        Progress p = progress.get(l.key());
+        if (p != null) { p.step++; p.label = "حصة «" + o.label + "»"; p.code = sub; p.stepAt = System.currentTimeMillis(); tell(); }
+        Ussd.run(c, l.subId, sub, (reply, err) -> {
+            if (reply == null) {
+                if (Ussd.stops(err)) { s.error = err; done.run(); return; }
+                none.add(o.label);
+            } else {
+                Parser.Reading r = Parser.parse(reply);
+                Store.Pkg g = new Store.Pkg();
+                g.name = o.label;
+                if (Services.notSubscribed(reply) && r.dataMb == null) none.add(o.label);
+                else if (r.dataMb != null) { g.mb = r.dataMb; g.total = r.dataTotalMb; g.expiry = r.expiry; got.add(g); }
+                else if (Services.unlimited(o.label, reply) || r.expiry != null) { g.unlimited = Services.unlimited(o.label, reply); g.expiry = r.expiry; got.add(g); }
+                else none.add(o.label);
+            }
+            scanNext(c, l, s, code, opts, i + 1, got, none, done);
         });
     }
 

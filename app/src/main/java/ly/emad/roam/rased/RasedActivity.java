@@ -40,7 +40,7 @@ import java.util.TimeZone;
 
 /** «رصيد»: رصيد خطوط ليبيانا والمدار وباقاتها في شاشة وحدة، والتعبئة من داخل التطبيق. */
 public class RasedActivity extends Activity {
-    static final int HOME = 0, CHARGE = 1, ALERTS = 2, CODES = 3, FINDER = 4;
+    static final int HOME = 0, CHARGE = 1, ALERTS = 2, CODES = 3, FINDER = 4, SERVICES = 5;
     static final String[] TABS = {"الرئيسية", "تعبئة", "التنبيهات", "الأكواد"};
     static final int REQ_PERMS = 11, REQ_PHOTO = 12, REQ_SMS = 13;
 
@@ -119,6 +119,13 @@ public class RasedActivity extends Activity {
 
     @Override public void onBackPressed() {
         if (detailKey != null) { detailKey = null; render(); return; }
+        if (tab == SERVICES && sessMode != S_NONE) {
+            if (sessMode == S_MENU && steps.size() > 1) steps.remove(steps.size() - 1);
+            else if (sessMode == S_CONFIRM && !steps.isEmpty()) sessMode = S_MENU;
+            else { sessMode = S_NONE; steps.clear(); sess = null; }
+            render();
+            return;
+        }
         if (tab != HOME) { tab = HOME; render(); return; }
         super.onBackPressed();
     }
@@ -174,6 +181,7 @@ public class RasedActivity extends Activity {
         else if (tab == ALERTS) alerts();
         else if (tab == CODES) codes();
         else if (tab == FINDER) finder();
+        else if (tab == SERVICES) services();
         else home();
         nav.setVisibility(View.GONE);
         if (!quiet) fadeIn();
@@ -315,19 +323,20 @@ public class RasedActivity extends Activity {
         // الأزرار تحت: ثلاثة رقاق، وتحتهم «تعبئة كرت» الذهبي وفيه «تحديث»
         LinearLayout more = Ui.row(this);
         more.setTag("home.buttons");
-        String[][] bs = {{"home.usage", "صرفك"}, {"home.codes", "الأكواد"}, {"home.alerts", "التنبيهات"}};
+        String[][] bs = {{"home.usage", "صرفك"}, {"home.services", "الخدمات"}, {"home.codes", "الأكواد"}, {"home.alerts", "التنبيهات"}};
         for (int i = 0; i < bs.length; i++) {
-            TextView t = Ui.text(this, bs[i][1], 15, Ui.bold, Ui.GOLD);
+            TextView t = Ui.text(this, bs[i][1], 14, Ui.bold, Ui.GOLD);
             t.setGravity(Gravity.CENTER);
             t.setTag(bs[i][0]);
             t.setBackground(Ui.card(this, 16, false));
             final int k = i;
             t.setOnClickListener(x -> {
                 if (k == 0) detailKey = p.key();
-                else tab = k == 1 ? CODES : ALERTS;
+                else if (k == 1) { tab = SERVICES; svcLine = p.key(); sessMode = S_NONE; steps.clear(); }
+                else tab = k == 2 ? CODES : ALERTS;
                 render();
             });
-            if (i > 0) more.addView(new View(this), Ui.lp(dp(10), 1));
+            if (i > 0) more.addView(new View(this), Ui.lp(dp(8), 1));
             more.addView(t, Ui.lp(0, dp(48), 1));
         }
         page.addView(more, Ui.margins(this, -1, -2, 0, 14, 0, 0));
@@ -460,7 +469,8 @@ public class RasedActivity extends Activity {
         dc.addView(dv);
         vals.addView(dc, Ui.lp(0, -2, 1));
         b.addView(vals, Ui.margins(this, -1, -2, 0, 10, 0, 0));
-        if (s.r.dataMb != null) b.addView(bar(total > 0 ? s.r.dataMb / total : 1), Ui.margins(this, -1, dp(8), 0, 10, 0, 2));
+        if (!s.pkgs.isEmpty()) packages(b, l, s);
+        else if (s.r.dataMb != null) b.addView(bar(total > 0 ? s.r.dataMb / total : 1), Ui.margins(this, -1, dp(8), 0, 10, 0, 2));
 
         LinearLayout foot = Ui.row(this);
         String exp = s.r.expiry == null ? null : "تنتهي " + dayMonth(s.r.expiry);
@@ -523,6 +533,30 @@ public class RasedActivity extends Activity {
         h.post(tick);
         // «✓ تم» تقعد 3 ثواني وبعدين ترجع الأرقام
         h.postDelayed(() -> { if (detailKey == null && tab == HOME) { quiet = true; render(); quiet = false; } }, 3100);
+    }
+
+    /** حصة كل باقة: الاسم، الباقي من كم، خط، وانتهاءها. والباقات اللي ما عندكش في سطر. */
+    private void packages(LinearLayout b, Lines.Line l, Store.Snap s) {
+        LinearLayout box = Ui.col(this);
+        box.setTag("line.pkgs." + l.key());
+        for (Store.Pkg g : s.pkgs) {
+            LinearLayout r = Ui.row(this);
+            r.addView(Ui.text(this, g.name, 14, Ui.bold, Ui.TXT), Ui.lp(0, -2, 1));
+            String v = g.mb != null ? Alerts.size(g.mb) + (g.total != null && g.total > 0 ? " من " + Alerts.size(g.total) : "") : g.unlimited ? "مشترك" : "—";
+            TextView tv = Ui.text(this, v, 14, Ui.bold, Ui.TXT);
+            tv.setTag("line.pkg." + l.key() + "." + g.name);
+            r.addView(tv);
+            box.addView(r, Ui.margins(this, -1, -2, 0, 8, 0, 0));
+            double fr = g.mb != null && g.total != null && g.total > 0 ? g.mb / g.total : 1;
+            box.addView(bar(fr), Ui.margins(this, -1, dp(6), 0, 4, 0, 0));
+            if (g.expiry != null) box.addView(Ui.text(this, "تنتهي " + dayMonth(g.expiry), 11, Ui.reg, Ui.SUB), Ui.margins(this, -1, -2, 0, 3, 0, 0));
+        }
+        if (!s.pkgNone.isEmpty()) {
+            TextView n = Ui.text(this, android.text.TextUtils.join(" و", s.pkgNone) + ": ما عندكش", 11, Ui.reg, Ui.SUB);
+            n.setTag("line.pkgnone." + l.key());
+            box.addView(n, Ui.margins(this, -1, -2, 0, 6, 0, 0));
+        }
+        b.addView(box, Ui.margins(this, -1, -2, 0, 6, 0, 0));
     }
 
     /** «الرصيد *111# · النت *000*0#»: الأكواد اللي جابت الأرقام (ولا اللي بيطلبها). */
@@ -1202,6 +1236,406 @@ public class RasedActivity extends Activity {
         tab = HOME;
         finderKey = null;
         render();
+    }
+
+    // ------------------------------------------------------------------ الخدمات والقوائم
+    static final int S_NONE = 0, S_INPUT = 1, S_CONFIRM = 2, S_MENU = 3;
+    String svcLine;                      // الخط اللي نطلبوا منه
+    int svcGroup = 0;
+    Services.Svc sess;                   // الخدمة اللي فاتحينها (null = كود مكتوب باليد ومش معروف)
+    int sessMode = S_NONE;
+    boolean sessBusy;
+    final List<String[]> steps = new ArrayList<>();   // {الكود، رد الشركة، اسم الخيار، الخطأ}
+    String pendCode, pendLabel;          // الخطوة اللي تستنى تأكيدك
+    int pendForm = Services.USSD;
+    final java.util.LinkedHashMap<String, String> fieldVals = new java.util.LinkedHashMap<>();
+    String typed = "", pickTyped = "";
+    String sessToast;
+    /** للاختبار: آخر رسالة جهزناها (لمين، والنص). */
+    static volatile String lastSms;
+
+    private Lines.Line svcLineObj(List<Lines.Line> ls) {
+        for (Lines.Line l : ls) if (l.key().equals(svcLine)) return l;
+        return ls.isEmpty() ? null : Lines.primary(this, ls);
+    }
+
+    private void services() {
+        List<Lines.Line> ls = Lines.all(this);
+        Lines.Line line = svcLineObj(ls);
+        if (line == null) { page.addView(header("الخدمات", "ما فيش خط مفعّل", true)); return; }
+        svcLine = line.key();
+        if (sessMode == S_INPUT) { sessInput(line); return; }
+        if (sessMode == S_CONFIRM) { sessConfirm(line); return; }
+        if (sessMode == S_MENU) { sessMenu(line); return; }
+
+        page.addView(header("الخدمات", line.title() + (Lines.isRoamingPick(this, line) ? " · خط التجوال" : ""), true));
+        if (ls.size() > 1) {
+            LinearLayout chips = Ui.row(this);
+            for (Lines.Line x : ls) {
+                boolean on = x == line;
+                TextView c = Ui.text(this, x.name.isEmpty() ? x.opName() : x.name, 13, Ui.bold, on ? Ui.INK : 0xFFD8D2C6);
+                c.setGravity(Gravity.CENTER);
+                c.setTag("svc.line." + x.key());
+                c.setPadding(dp(8), dp(9), dp(8), dp(9));
+                c.setBackground(on ? Ui.goldFill(this, 13) : Ui.round(this, 0xFF141820, 0xFF2A2F38, 1, 13));
+                c.setOnClickListener(v -> { svcLine = x.key(); render(); });
+                chips.addView(c, Ui.margins(this, 0, -2, 0, 0, 6, 0));
+                ((LinearLayout.LayoutParams) c.getLayoutParams()).weight = 1;
+            }
+            page.addView(chips, Ui.margins(this, -1, -2, 0, 12, 0, 0));
+        }
+        if (line.op < 0) {
+            TextView t = Ui.text(this, "خدمات " + line.opName() + " مش في قائمتنا. اكتب الكود تحت، ولا افتح «كاشف الأكواد».", 13, Ui.reg, Ui.SUB);
+            page.addView(t, Ui.margins(this, -1, -2, 0, 12, 0, 0));
+        } else {
+            LinearLayout gs = Ui.row(this);
+            for (int g = 0; g < Services.GROUPS.length; g++) {
+                final int gi = g;
+                boolean on = g == svcGroup;
+                TextView c = Ui.text(this, Services.GROUPS[g], 12, Ui.bold, on ? Ui.INK : 0xFFD8D2C6);
+                c.setGravity(Gravity.CENTER);
+                c.setTag("svc.group." + g);
+                c.setPadding(dp(4), dp(8), dp(4), dp(8));
+                c.setBackground(on ? Ui.goldFill(this, 16) : Ui.round(this, 0xFF141820, 0xFF2A2F38, 1, 16));
+                c.setOnClickListener(v -> { svcGroup = gi; render(); });
+                gs.addView(c, Ui.lp(0, -2, 1));
+                if (g < Services.GROUPS.length - 1) gs.addView(new View(this), Ui.lp(dp(6), 1));
+            }
+            page.addView(gs, Ui.margins(this, -1, -2, 0, 10, 0, 6));
+            for (Services.Svc sv : Services.of(line.op, svcGroup)) page.addView(svcRow(line, sv), Ui.margins(this, -1, -2, 0, 6, 0, 0));
+            TextView note = Ui.text(this, "اللي فيه فلوس ما يتبعتش إلا بعد شاشة تأكيد", 11, Ui.reg, Ui.SUB);
+            note.setGravity(Gravity.CENTER);
+            page.addView(note, Ui.margins(this, -1, -2, 0, 8, 0, 0));
+        }
+        View sp = new View(this);
+        sp.setTag("spacer");
+        page.addView(sp, Ui.lp(-1, 0, 1));
+        page.addView(codeBar("svc.typed", "اكتب أي كود…", typed, x -> typed = x, "اطلب", v -> startTyped(line)), Ui.margins(this, -1, -2, 0, 12, 0, 0));
+        page.addView(new View(this), Ui.lp(-1, dp(28)));
+    }
+
+    private View svcRow(Lines.Line line, Services.Svc sv) {
+        LinearLayout r = Ui.row(this);
+        r.setTag("svc." + sv.name);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setPadding(dp(14), dp(11), dp(14), dp(11));
+        r.setBackground(Ui.card(this, 15, false));
+        LinearLayout col = Ui.col(this);
+        col.addView(Ui.text(this, sv.name, 15, Ui.bold, Ui.TXT));
+        if (!sv.note.isEmpty()) col.addView(Ui.text(this, sv.note, 11, Ui.reg, Ui.SUB));
+        r.addView(col, Ui.lp(0, -2, 1));
+        String shown = sv.form == Services.SMS ? "رسالة لـ" + sv.smsTo : sv.form == Services.CALL ? "اتصال " + sv.code : sv.code.replace("NUMBER", "الرقم").replace("AMOUNT_DH", "القيمة").replace("PRICE", "السعر").replace("PIN", "الكرت");
+        r.addView(Ui.text(this, Ui.ltr(shown), 11, Ui.bold, 0xFFC79A3E), Ui.margins(this, -2, -2, 8, 0, 8, 0));
+        boolean money = sv.money();
+        TextView k = Ui.text(this, money ? "فيه فلوس" : "استعلام", 11, Ui.bold, money ? 0xFFFF9A8B : 0xFF8FC9A3);
+        k.setPadding(dp(8), dp(3), dp(8), dp(3));
+        k.setBackground(Ui.round(this, money ? 0x1FFF9A8B : 0x1F8FC9A3, 0, 0, 10));
+        r.addView(k);
+        r.setOnClickListener(v -> startSvc(line, sv));
+        return r;
+    }
+
+    interface Str { void set(String s); }
+
+    /** خانة كود ولا رقم، وجنبها زر ذهبي. */
+    private View codeBar(String tag, String hint, String value, Str onText, String btn, View.OnClickListener go) {
+        LinearLayout r = Ui.row(this);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setPadding(dp(10), dp(6), dp(8), dp(6));
+        r.setBackground(Ui.round(this, 0xFF0F1217, 0xFF5A4A2C, 1, 16));
+        EditText e = new EditText(this);
+        e.setTag(tag);
+        e.setSingleLine(true);
+        e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        e.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        e.setTextDirection(View.TEXT_DIRECTION_LTR);
+        e.setTextColor(Ui.TXT);
+        e.setHintTextColor(Ui.MUTE);
+        e.setHint(hint);
+        e.setTextSize(16);
+        e.setBackground(null);
+        e.setText(value);
+        e.addTextChangedListener(new TextWatcher() {
+            public void beforeTextChanged(CharSequence x, int a, int b, int c) { }
+            public void onTextChanged(CharSequence x, int a, int b, int c) { }
+            public void afterTextChanged(Editable x) { onText.set(x.toString().trim()); }
+        });
+        r.addView(e, Ui.lp(0, -2, 1));
+        TextView g = Ui.text(this, btn, 15, Ui.bold, Ui.INK);
+        g.setGravity(Gravity.CENTER);
+        g.setTag(tag + ".go");
+        g.setBackground(Ui.goldFill(this, 12));
+        g.setOnClickListener(go);
+        r.addView(g, Ui.lp(dp(86), dp(40)));
+        return r;
+    }
+
+    private void startSvc(Lines.Line line, Services.Svc sv) {
+        sess = sv;
+        steps.clear();
+        fieldVals.clear();
+        pickTyped = "";
+        if (sv.form == Services.CHARGE) { tab = CHARGE; chargeKey = line.key(); render(); return; }
+        if (sv.form == Services.CALL || sv.form == Services.SMS) {
+            pendCode = sv.form == Services.CALL ? sv.code : sv.smsBody; pendLabel = null; pendForm = sv.form;
+            sessMode = S_CONFIRM; render(); return;
+        }
+        if (!sv.fields().isEmpty()) { sessMode = S_INPUT; render(); return; }
+        go(line, sv.code, null, true);
+    }
+
+    private void startTyped(Lines.Line line) {
+        String c = Parser.digits(typed).replace(" ", "");
+        if (!Services.validTyped(c)) { toast("الكود لازم يبدا بـ * ولا # ويخلص بـ #"); return; }
+        sess = Services.byCode(line.op, c);
+        steps.clear();
+        pickTyped = "";
+        go(line, c, null, true);
+    }
+
+    /** نبعتوا الكود، ولا نوقفوا عند شاشة التأكيد لو فيه فلوس ولا مش معروف. */
+    private void go(Lines.Line line, String code, String label, boolean first) {
+        String reply = steps.isEmpty() ? null : steps.get(steps.size() - 1)[1];
+        if (Services.needsConfirm(sess, first, label, reply)) {
+            pendCode = code; pendLabel = label; pendForm = Services.USSD;
+            sessMode = S_CONFIRM;
+            render();
+            return;
+        }
+        send(line, code, label);
+    }
+
+    private void send(Lines.Line line, String code, String label) {
+        if (sessBusy) return;
+        sessBusy = true;
+        sessMode = S_MENU;
+        steps.add(new String[]{code, null, label, null});
+        render();
+        Ussd.run(this, line.subId, code, (reply, err) -> {
+            sessBusy = false;
+            String[] st = steps.isEmpty() ? null : steps.get(steps.size() - 1);
+            if (st != null && code.equals(st[0])) { st[1] = reply == null ? null : reply.trim(); st[3] = reply == null ? (err == null ? "ما وصلش رد" : err) : null; }
+            pickTyped = "";
+            if (tab == SERVICES) render();
+        });
+    }
+
+    /** الخانات (الرقم، القيمة…) قبل ما نبنيو الكود. */
+    private void sessInput(Lines.Line line) {
+        page.addView(header(sess.name, line.title(), true));
+        for (String f : sess.fields()) {
+            section(Services.fieldLabel(f));
+            EditText e = new EditText(this);
+            e.setTag("sess.field." + f);
+            e.setSingleLine(true);
+            e.setInputType(InputType.TYPE_CLASS_PHONE);
+            e.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+            e.setTextDirection(View.TEXT_DIRECTION_LTR);
+            e.setGravity(Gravity.CENTER);
+            e.setTextSize(19);
+            e.setTypeface(Ui.bold);
+            e.setTextColor(Ui.TXT);
+            e.setHintTextColor(Ui.MUTE);
+            e.setHint("NUMBER".equals(f) ? "09x xxxxxxx" : "AMOUNT_DH".equals(f) ? "من 1 لين 50" : "");
+            e.setBackground(Ui.round(this, 0xFF12151B, 0xFF5A4A2C, 1, 16));
+            e.setPadding(dp(12), dp(12), dp(12), dp(12));
+            String v = fieldVals.get(f);
+            e.setText(v == null ? "" : v);
+            e.addTextChangedListener(new TextWatcher() {
+                public void beforeTextChanged(CharSequence x, int a, int b, int c) { }
+                public void onTextChanged(CharSequence x, int a, int b, int c) { }
+                public void afterTextChanged(Editable x) { fieldVals.put(f, x.toString().trim()); }
+            });
+            page.addView(e);
+        }
+        if (!sess.note.isEmpty()) page.addView(Ui.text(this, sess.note, 12, Ui.reg, Ui.SUB), Ui.margins(this, -1, -2, 2, 10, 2, 0));
+        View sp = new View(this);
+        sp.setTag("spacer");
+        page.addView(sp, Ui.lp(-1, 0, 1));
+        TextView next = Ui.goldButton(this, "التالي");
+        next.setTag("sess.next");
+        next.setTextSize(17);
+        next.setOnClickListener(v -> {
+            for (String f : sess.fields()) {
+                String why = Services.check(f, fieldVals.get(f));
+                if (why != null) { toast(why); return; }
+            }
+            go(line, Services.fill(sess.code, fieldVals), null, true);
+        });
+        page.addView(next, Ui.margins(this, -1, dp(56), 0, 12, 0, 0));
+        page.addView(new View(this), Ui.lp(-1, dp(28)));
+    }
+
+    /** «متأكد؟»: اللي بيتبعت بالضبط، الخط، السعر، ورصيدك. ما ينبعتش شي من غير الضغطة هذي. */
+    private void sessConfirm(Lines.Line line) {
+        String svcName = sess != null ? sess.name : "كود مكتوب باليد";
+        page.addView(header("متأكد؟", svcName, true));
+        String reply = steps.isEmpty() ? null : steps.get(steps.size() - 1)[1];
+        if (reply != null) {
+            LinearLayout rb = box(false);
+            rb.addView(Ui.text(this, "رد الشركة كما جا:", 12, Ui.med, Ui.SUB));
+            TextView rt = Ui.text(this, reply, 14, Ui.reg, Ui.TXT);
+            rt.setTag("sess.confirm.reply");
+            rb.addView(rt, Ui.margins(this, -1, -2, 0, 4, 0, 0));
+            page.addView(rb, Ui.margins(this, -1, -2, 0, 12, 0, 0));
+        }
+        LinearLayout b = box(false);
+        b.setTag("sess.confirm.box");
+        b.setBackground(Ui.round(this, 0xFF1A1410, 0xFFFF6B7D, 1.2f, 20));
+        boolean money = sess == null || sess.money() || pendLabel != null && Menu.blocked(pendLabel) || Services.moneyCue(reply);
+        TextView w = Ui.text(this, sess == null ? "الكود هذا مش في قائمتنا، وممكن يكون فيه فلوس" : money ? "هذا فيه فلوس ولا يغيّر في خطك، وما يتبعتش إلا بتأكيدك" : "نتأكدوا قبل ما نبعتوا", 13, Ui.bold, 0xFFFF6B7D);
+        w.setTag("sess.confirm.warn");
+        b.addView(w);
+        String what;
+        if (pendForm == Services.CALL) what = "اتصال بـ" + Ui.ltr(pendCode) + " من نفس الشريحة";
+        else if (pendForm == Services.SMS) what = "رسالة «" + pendCode + "» لـ" + Ui.ltr(sess.smsTo) + "، تنفتح جاهزة وانت تبعتها";
+        else what = Ui.ltr(pendCode) + (pendLabel != null ? " · " + pendLabel : "");
+        String price = Services.priceIn(reply);
+        if (price == null && sess != null) price = Services.priceIn(sess.note);
+        Store.Snap s = Store.snap(this, line.key());
+        String[][] rows = {{"الخط", line.title()}, {"اللي بيتبعت", what}, {"السعر كما قالت الشركة", price == null ? "ما ذكرتهوش" : price},
+                {"رصيدك آخر مرة", s.r.balance == null ? "—" : Alerts.money(s.r.balance) + (line.foreign() ? "" : " د.ل")}};
+        for (String[] r : rows) {
+            LinearLayout rr = Ui.row(this);
+            rr.addView(Ui.text(this, r[0], 12, Ui.reg, Ui.SUB), Ui.lp(0, -2, 1));
+            TextView v = Ui.text(this, r[1], 13, Ui.bold, Ui.TXT);
+            if ("اللي بيتبعت".equals(r[0])) v.setTag("sess.confirm.code");
+            rr.addView(v);
+            b.addView(rr, Ui.margins(this, -1, -2, 0, 10, 0, 0));
+        }
+        page.addView(b, Ui.margins(this, -1, -2, 0, 12, 0, 0));
+        View sp = new View(this);
+        sp.setTag("spacer");
+        page.addView(sp, Ui.lp(-1, 0, 1));
+        TextView no = Ui.lineButton(this, "إلغاء");
+        no.setTag("sess.cancel");
+        no.setOnClickListener(v -> { sessMode = steps.isEmpty() ? S_NONE : S_MENU; if (steps.isEmpty()) sess = null; render(); });
+        page.addView(no, Ui.margins(this, -1, dp(50), 0, 12, 0, 0));
+        TextView yes = Ui.goldButton(this, pendForm == Services.CALL ? "أكّد واتصل" : pendForm == Services.SMS ? "جهّز الرسالة" : "أكّد وابعت");
+        yes.setTag("sess.confirm");
+        yes.setTextSize(17);
+        yes.setOnClickListener(v -> confirmed(line));
+        page.addView(yes, Ui.margins(this, -1, dp(58), 0, 10, 0, 0));
+        page.addView(new View(this), Ui.lp(-1, dp(28)));
+    }
+
+    private void confirmed(Lines.Line line) {
+        if (pendForm == Services.CALL) {
+            String err = Caller.call(this, line.subId, pendCode);
+            toast(err == null ? "نتصلوا بـ" + pendCode : err);
+            sessMode = S_NONE; sess = null; steps.clear();
+            render();
+            return;
+        }
+        if (pendForm == Services.SMS) {
+            lastSms = sess.smsTo + "|" + pendCode;
+            try {
+                Intent i = new Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + sess.smsTo)).putExtra("sms_body", pendCode);
+                if (!Ussd.isFake()) startActivity(i);
+            } catch (ActivityNotFoundException e) { toast("ما فيش تطبيق رسائل"); }
+            sessMode = S_NONE; sess = null; steps.clear();
+            render();
+            return;
+        }
+        send(line, pendCode, pendLabel);
+    }
+
+    /** رد الشركة كما جا، وخياراته أزرار، وخانة لرقم الخيار. */
+    private void sessMenu(Lines.Line line) {
+        String[] last = steps.isEmpty() ? null : steps.get(steps.size() - 1);
+        page.addView(header(sess != null ? sess.name : "كود مكتوب باليد", line.title(), true));
+        StringBuilder path = new StringBuilder();
+        for (String[] st : steps) { if (path.length() > 0) path.append("  ›  "); path.append(st[2] == null ? st[0] : st[2]); }
+        TextView pt = Ui.text(this, "الخطوة " + steps.size() + " · " + path, 12, Ui.reg, Ui.SUB);
+        pt.setTag("sess.path");
+        page.addView(pt, Ui.margins(this, -1, -2, 0, 8, 0, 0));
+        if (last == null) return;
+        if (sessBusy) {
+            LinearLayout b = box(false);
+            LinearLayout r = Ui.row(this);
+            r.setGravity(Gravity.CENTER_VERTICAL);
+            android.widget.ProgressBar spin = new android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleSmall);
+            spin.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(Ui.GOLD));
+            r.addView(spin, Ui.lp(dp(24), dp(24)));
+            TextView t = Ui.text(this, "نطلبوا " + Ui.ltr(last[0]) + "…", 15, Ui.bold, Ui.GOLD);
+            t.setTag("sess.busy");
+            r.addView(t, Ui.margins(this, -2, -2, 10, 0, 0, 0));
+            b.addView(r);
+            page.addView(b, Ui.margins(this, -1, -2, 0, 12, 0, 0));
+            return;
+        }
+        if (last[3] != null) {
+            LinearLayout b = box(false);
+            TextView e = Ui.text(this, last[3], 14, Ui.bold, 0xFFFF9A8B);
+            e.setTag("sess.error");
+            b.addView(e);
+            b.addView(Ui.text(this, "لو الشركة ما قبلتش الكود المتسلسل، تقدر تكمّل في نافذة الشركة وتختار بيدك.", 12, Ui.reg, Ui.SUB), Ui.margins(this, -1, -2, 0, 6, 0, 0));
+            page.addView(b, Ui.margins(this, -1, -2, 0, 12, 0, 0));
+            View sp = new View(this);
+            page.addView(sp, Ui.lp(-1, 0, 1));
+            TextView again = Ui.lineButton(this, "عاود نفس الخطوة");
+            again.setTag("sess.retry");
+            again.setOnClickListener(v -> { steps.remove(steps.size() - 1); send(line, last[0], last[2]); });
+            page.addView(again, Ui.margins(this, -1, dp(50), 0, 10, 0, 0));
+            TextView dial = Ui.goldButton(this, "كمّلها في نافذة الشركة");
+            dial.setTag("sess.dial");
+            dial.setOnClickListener(v -> {
+                String first = steps.get(0)[0];
+                pendCode = first; pendLabel = null; pendForm = Services.CALL;
+                sessMode = S_CONFIRM;
+                render();
+            });
+            page.addView(dial, Ui.margins(this, -1, dp(56), 0, 10, 0, 0));
+            page.addView(new View(this), Ui.lp(-1, dp(28)));
+            return;
+        }
+        String reply = last[1] == null ? "" : last[1];
+        LinearLayout rb = box(false);
+        rb.addView(Ui.text(this, "رد الشركة كما جا:", 12, Ui.med, Ui.SUB));
+        TextView rt = Ui.text(this, reply.isEmpty() ? "وصل الطلب، والرد يجي برسالة" : reply, 15, Ui.reg, Ui.TXT);
+        rt.setTag("sess.reply");
+        rb.addView(rt, Ui.margins(this, -1, -2, 0, 4, 0, 0));
+        page.addView(rb, Ui.margins(this, -1, -2, 0, 10, 0, 0));
+        List<Menu.Opt> opts = Menu.options(reply);
+        for (Menu.Opt o : opts) {
+            LinearLayout r = Ui.row(this);
+            r.setTag("sess.opt." + o.n);
+            r.setGravity(Gravity.CENTER_VERTICAL);
+            r.setPadding(dp(12), dp(10), dp(12), dp(10));
+            r.setBackground(Ui.card(this, 15, false));
+            TextView n = Ui.text(this, String.valueOf(o.n), 15, Ui.bold, Ui.INK);
+            n.setGravity(Gravity.CENTER);
+            n.setBackground(Ui.goldFill(this, 10));
+            r.addView(n, Ui.lp(dp(30), dp(30)));
+            r.addView(Ui.text(this, o.label, 15, Ui.bold, Ui.TXT), Ui.margins(this, 0, -2, 10, 0, 0, 0));
+            ((LinearLayout.LayoutParams) r.getChildAt(1).getLayoutParams()).weight = 1;
+            if (Menu.blocked(o.label)) {
+                TextView m = Ui.text(this, "فيه فلوس", 11, Ui.bold, 0xFFFF9A8B);
+                m.setPadding(dp(8), dp(3), dp(8), dp(3));
+                m.setBackground(Ui.round(this, 0x1FFF9A8B, 0, 0, 10));
+                r.addView(m);
+            }
+            r.setOnClickListener(v -> go(line, Menu.chain(last[0], o.n), o.label, false));
+            page.addView(r, Ui.margins(this, -1, -2, 0, 6, 0, 0));
+        }
+        View sp = new View(this);
+        sp.setTag("spacer");
+        page.addView(sp, Ui.lp(-1, 0, 1));
+        if (!opts.isEmpty() || Services.moneyCue(reply)) {
+            page.addView(codeBar("sess.pick", "ولا اكتب رقم الخيار…", pickTyped, x -> pickTyped = x, "إرسال", v -> {
+                String d = Parser.digits(pickTyped).replaceAll("\\D", "");
+                if (d.isEmpty() || d.length() > 3) { toast("اكتب رقم الخيار"); return; }
+                String lab = null;
+                for (Menu.Opt o : opts) if (String.valueOf(o.n).equals(d)) lab = o.label;
+                go(line, Menu.chain(last[0], Integer.parseInt(d)), lab == null ? "الخيار " + d : lab, false);
+            }), Ui.margins(this, -1, -2, 0, 10, 0, 0));
+        } else {
+            TextView done = Ui.goldButton(this, "رجوع للخدمات");
+            done.setTag("sess.done");
+            done.setOnClickListener(v -> { sessMode = S_NONE; sess = null; steps.clear(); render(); });
+            page.addView(done, Ui.margins(this, -1, dp(56), 0, 10, 0, 0));
+        }
+        page.addView(new View(this), Ui.lp(-1, dp(28)));
     }
 
     private void openJisr() {

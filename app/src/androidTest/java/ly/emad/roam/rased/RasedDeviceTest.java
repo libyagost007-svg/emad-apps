@@ -765,4 +765,205 @@ public class RasedDeviceTest {
         String site = ids.isEmpty() ? null : Finder.pickSite(Net.get(Net.wikidataEntities(ids.size() > 6 ? ids.subList(0, 6) : ids)), "Ooredoo", "605");
         Log.i(T, "WIKIDATA ids=" + ids + " site=" + site);
     }
+
+    // ------------------------------------------------------------------ 1.23: الخدمات والقوائم
+
+    static final String HIS_MENU = "للاستفسار عن:\n1.نت للكل\n2.نت للصبح\n3.نت للكل اكسترا\n4.لامحدودة";
+
+    static void waitIdle() {
+        long end = SystemClock.uptimeMillis() + 15000;
+        while (Ussd.busy() && SystemClock.uptimeMillis() < end) SystemClock.sleep(100);
+        SystemClock.sleep(300);
+    }
+
+    @Test public void t24_libyanaPackagesMenuShowsEachPackage() {
+        String keep = replies.get("*222#");
+        replies.put("*222#", HIS_MENU);
+        replies.put("*222*1#", "المتبقي من باقتك 1.1GB من 5GB صالحة حتى " + date(6));
+        replies.put("*222*2#", "عذرا، لا يوجد لديك اشتراك في هذه الباقة");
+        replies.put("*222*3#", "عذرا، لا يوجد لديك اشتراك في هذه الباقة");
+        replies.put("*222*4#", "باقتك اللامحدودة فعالة حتى " + date(11));
+        Ussd.sent.clear();
+        try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
+            waitIdle();
+            Ussd.sent.clear();
+            click(s, "line.refresh.s3");
+            waitView(s, "line.pkgs.s3", 15000);
+            assertEquals("1.1 قيقا من 5 قيقا", text(s, "line.pkg.s3.نت للكل"));
+            assertEquals("مشترك", text(s, "line.pkg.s3.لامحدودة"));
+            String none = text(s, "line.pkgnone.s3");
+            assertTrue(none, none.contains("نت للصبح") && none.contains("ما عندكش"));
+            for (String x : new String[]{"3|*222#", "3|*222*1#", "3|*222*2#", "3|*222*3#", "3|*222*4#"}) assertTrue(x, sent(x));
+            assertEquals("1,4", Store.pkgOpts(ctx, "s3", "*222#"));
+            shot("24a-packages");
+            // المرة الجاية: الباقات اللي عندك بس
+            waitIdle();
+            Ussd.sent.clear();
+            click(s, "line.refresh.s3");
+            waitView(s, "line.pkgs.s3", 15000);
+            waitIdle();
+            assertTrue(sent("3|*222*1#"));
+            assertTrue(sent("3|*222*4#"));
+            assertFalse("ما يسألش على باقة ما عندكش", sent("3|*222*2#"));
+        } finally {
+            replies.put("*222#", keep);
+            for (String k : new String[]{"*222*1#", "*222*2#", "*222*3#", "*222*4#"}) replies.remove(k);
+            Store.setPkgOpts(ctx, "s3", "*222#", "");
+        }
+    }
+
+    static void openServicesOn(ActivityScenario<RasedActivity> s, String line) {
+        waitIdle();
+        click(s, "home.services");
+        click(s, "svc.line." + line);
+    }
+
+    @Test public void t25_inquiryMenuInAppNoConfirm() {
+        replies.put("*222#", HIS_MENU);
+        replies.put("*222*1#", "المتبقي من باقتك 1.1GB من 5GB صالحة حتى " + date(6));
+        try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
+            openServicesOn(s, "s3");
+            Ussd.sent.clear();
+            click(s, "svc.باقاتي وحصتها");
+            waitText(s, "sess.reply", "للاستفسار");
+            for (int i = 1; i <= 4; i++) assertNotNull("الخيار " + i, find(s, "sess.opt." + i));
+            assertTrue(sent("3|*222#"));
+            shot("25a-menu");
+            click(s, "sess.opt.1");
+            assertNull("الاستعلام ما يحتاجش تأكيد", find(s, "sess.confirm"));
+            waitText(s, "sess.reply", "1.1GB");
+            assertTrue(sent("3|*222*1#"));
+            assertTrue(text(s, "sess.path").contains("نت للكل"));
+            assertNotNull(find(s, "sess.done"));
+            shot("25b-answer");
+            // رجوع خطوة: يرجع للقائمة بلا ما يعاود يطلب
+            int n = Ussd.sent.size();
+            s.onActivity(RasedActivity::onBackPressed);
+            SystemClock.sleep(300);
+            assertNotNull(find(s, "sess.opt.4"));
+            assertEquals(n, Ussd.sent.size());
+        } finally { replies.remove("*222*1#"); replies.put("*222#", "الرصيد المتبقي من باقتك 1.1GB صالحة حتى " + date(12)); }
+    }
+
+    @Test public void t26_subscribeConfirmsEveryStepAndCancelSendsNothing() {
+        replies.put("*555#", "اختر الباقة المطلوبة\n1. نت للكل\n2. لامحدودة\n3. طلاب بلس");
+        replies.put("*555*1#", "اختر الحجم\n1. 5GB بـ 5 د.ل\n2. 10GB بـ 10 د.ل");
+        replies.put("*555*1*2#", "باقة 10GB بسعر 10 د.ل لمدة 30 يوم\n1.تأكيد\n2.إلغاء");
+        replies.put("*555*1*2*1#", "تم الاشتراك في باقة 10GB بنجاح");
+        try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
+            openServicesOn(s, "s3");
+            click(s, "svc.group.1");
+            Ussd.sent.clear();
+            click(s, "svc.اشتراك باقات النت");
+            assertNotNull("لازم تأكيد قبل أول كود", find(s, "sess.confirm"));
+            assertTrue(text(s, "sess.confirm.code").contains("*555#"));
+            assertFalse(sentAny("3|*555"));
+            shot("26a-confirm-first");
+            // إلغاء: ما ينبعتش شي
+            click(s, "sess.cancel");
+            assertFalse(sentAny("3|*555"));
+            click(s, "svc.اشتراك باقات النت");
+            click(s, "sess.confirm");
+            waitText(s, "sess.reply", "اختر الباقة");
+            click(s, "sess.opt.1");
+            assertNotNull(find(s, "sess.confirm"));
+            assertFalse(sent("3|*555*1#"));
+            click(s, "sess.confirm");
+            waitText(s, "sess.reply", "اختر الحجم");
+            click(s, "sess.opt.2");
+            click(s, "sess.confirm");
+            waitText(s, "sess.reply", "بسعر 10");
+            click(s, "sess.opt.1");
+            // شاشة التأكيد فيها رد الشركة والسعر كما قالته
+            assertTrue(text(s, "sess.confirm.reply").contains("10GB"));
+            assertTrue(text(s, "sess.confirm.code").contains("*555*1*2*1#"));
+            assertFalse(sent("3|*555*1*2*1#"));
+            shot("26b-confirm-price");
+            click(s, "sess.confirm");
+            waitText(s, "sess.reply", "تم الاشتراك");
+            assertTrue(sent("3|*555*1*2*1#"));
+            assertFalse("اللي ما اخترتهوش ما ينبعتش", sent("3|*555*2#") || sent("3|*555*1*1#"));
+            shot("26c-done");
+        } finally { for (String k : new String[]{"*555#", "*555*1#", "*555*1*2#", "*555*1*2*1#"}) replies.remove(k); }
+    }
+
+    @Test public void t27_transferAsksNumberAndAmountThenConfirms() {
+        replies.put("*122*0921234567*5000#", "هل تريد تحويل 5 د.ل إلى 0921234567؟ 1.نعم 2.لا");
+        try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
+            openServicesOn(s, "s3");
+            click(s, "svc.group.2");
+            Ussd.sent.clear();
+            click(s, "svc.تحويل رصيد");
+            assertNotNull(find(s, "sess.field.NUMBER"));
+            type(s, "sess.field.NUMBER", "092 1234567");
+            type(s, "sess.field.AMOUNT_DH", "70");
+            click(s, "sess.next");
+            assertNull("قيمة فوق 50 ما تعديش", find(s, "sess.confirm"));
+            type(s, "sess.field.AMOUNT_DH", "5");
+            click(s, "sess.next");
+            assertTrue(text(s, "sess.confirm.code").contains("*122*0921234567*5000#"));
+            assertFalse(sentAny("3|*122"));
+            shot("27-transfer-confirm");
+            click(s, "sess.confirm");
+            waitText(s, "sess.reply", "تحويل 5");
+            assertTrue(sent("3|*122*0921234567*5000#"));
+        } finally { replies.remove("*122*0921234567*5000#"); }
+    }
+
+    @Test public void t28_typedCodesKnownInquiryGoesUnknownAsks() {
+        replies.put("*999*9#", "تم");
+        try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
+            openServicesOn(s, "s3");
+            Ussd.sent.clear();
+            type(s, "svc.typed", "*131#");
+            click(s, "svc.typed.go");
+            waitText(s, "sess.reply", "دقيقة");
+            assertTrue(sent("3|*131#"));
+            s.onActivity(RasedActivity::onBackPressed);
+            SystemClock.sleep(300);
+            type(s, "svc.typed", "*999*9#");
+            click(s, "svc.typed.go");
+            assertNotNull("كود مش معروف: تأكيد", find(s, "sess.confirm"));
+            assertTrue(text(s, "sess.confirm.warn").contains("مش في قائمتنا"));
+            assertFalse(sent("3|*999*9#"));
+        } finally { replies.remove("*999*9#"); }
+    }
+
+    @Test public void t29_refusedCodeOffersCompanyWindowAfterConfirm() {
+        Caller.placed.clear();
+        replies.remove("*303#");
+        try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
+            openServicesOn(s, "s3");
+            click(s, "svc.نقاطي");
+            waitText(s, "sess.error", "فشل");
+            assertNotNull(find(s, "sess.retry"));
+            click(s, "sess.dial");
+            assertNotNull(find(s, "sess.confirm"));
+            assertTrue(Caller.placed.isEmpty());
+            click(s, "sess.confirm");
+            assertTrue(Caller.placed.toString(), Caller.placed.contains("3|*303#"));
+            shot("29-company-window");
+        }
+    }
+
+    @Test public void t30_smsServiceIsPreparedNotSent() {
+        RasedActivity.lastSms = null;
+        try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
+            openServicesOn(s, "s3");
+            click(s, "svc.group.3");
+            Ussd.sent.clear();
+            click(s, "svc.أنغامي يومي");
+            assertTrue(text(s, "sess.confirm.code").contains("10700"));
+            assertNull(RasedActivity.lastSms);
+            click(s, "sess.confirm");
+            assertEquals("10700|1", RasedActivity.lastSms);
+            assertTrue(Ussd.sent.isEmpty());
+            // المدار: قائمة خدماته غير
+            click(s, "svc.line.s2");
+            click(s, "svc.group.0");
+            assertNotNull(find(s, "svc.حصة النت"));
+            assertNull(find(s, "svc.نقاطي"));
+            shot("30-madar-services");
+        }
+    }
 }
