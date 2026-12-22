@@ -1,0 +1,50 @@
+name: Amr engine timing
+on:
+  push: { branches: [amr-bench] }
+jobs:
+  bench:
+    strategy:
+      fail-fast: false
+      matrix: { os: [ubuntu-24.04-arm, ubuntu-latest] }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: build + clips
+        run: |
+          lscpu | grep -E "Model name|^CPU\(s\)"
+          git clone -q --depth 1 --branch v1.7.6 https://github.com/ggml-org/whisper.cpp
+          if [ "$(uname -m)" = aarch64 ]; then A="-DGGML_CPU_ARM_ARCH=armv8.2-a+dotprod+fp16+i8mm"; else A="-DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON"; fi
+          cmake -S whisper.cpp -B b -DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=OFF -DGGML_OPENMP=OFF -DGGML_LLAMAFILE=OFF $A > /dev/null
+          cmake --build b -j4 --target whisper-cli > /dev/null
+          curl -sSLf -o m.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small-q8_0.bin
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg sox > /dev/null
+          pip install -q edge-tts
+          mkdir c
+          i=0
+          for t in "اتصل بعبد العظيم" "دقلي على ماما" "ابعت لماما قولها نتعشى برا الليلة" "امم طيب اسمع يا خوي ابعت لخالد الشريف على الواتس قوله نجي بعد شوية واتصل بعبودي"; do
+            i=$((i+1)); edge-tts --voice ar-LY-OmarNeural --text "$t" --write-media x.mp3
+            ffmpeg -loglevel error -y -i x.mp3 -ar 16000 -ac 1 c/s$i.wav
+            ffmpeg -loglevel error -y -i c/s$i.wav -af "volume=-22dB" c/q$i.wav
+          done
+          # ضجة بدون كلام + كلام قصير جداً (نص ثانية)
+          sox -n -r 16000 -c 1 c/n1.wav synth 1.5 pinknoise vol 0.05
+          ffmpeg -loglevel error -y -i c/s2.wav -t 0.5 c/t1.wav
+      - name: timings (app prompt vs short, flash-attn on/off, threads)
+        run: |
+          PC=$(grep -oP 'PROMPT_CMD = "\K[^"]+' /dev/stdin <<< "$(cat app/src/main/java/ly/emad/amr/Asr.java)")
+          APP="امم، طيب، اسمع يا خوي. $PC طفي الواي فاي. دقلي على ماما لو سمحت."
+          run() { # name file threads fa prompt extra
+            local fa=""; [ "$4" = 1 ] && fa="-fa"
+            out=$(./b/bin/whisper-cli -m m.bin -f "$2" -l ar -t $3 -bs 1 -bo 1 -nt -ac 512 $fa --prompt "$5" $6 2>&1)
+            txt=$(echo "$out" | grep -v "^whisper_\|^system_info\|^main:\|^$\|ggml_\|^load_backend" | tr '\n' ' ' | cut -c1-80)
+            tm=$(echo "$out" | grep -oP "(fallbacks = .*|encode time = *\K[0-9.]+|decode time = *\K[0-9.]+ ms / *[0-9]+|batchd time = *\K[0-9.]+ ms / *[0-9]+|prompt time = *\K[0-9.]+|total time = *\K[0-9.]+)" | tr '\n' '|')
+            echo "$1 $(basename $2) t=$3 fa=$4 | $tm « $txt »"
+          }
+          for f in c/s1.wav c/s4.wav; do
+            for th in 2 4; do for fa in 0 1; do run APP $f $th $fa "$APP"; done; done
+            run SHORT $f 4 1 "$PC"
+            run NOPROMPT $f 4 1 ""
+          done
+          echo "---- hard clips (app prompt, t=4, fa=1)"
+          for f in c/*.wav; do run APP $f 4 1 "$APP"; run APP-nofallback $f 4 1 "$APP" "-nf"; done
