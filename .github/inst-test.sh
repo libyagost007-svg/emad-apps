@@ -41,7 +41,7 @@ echo "=== 2. صدى بتوقيع مختلف مثبّت، المثبّت لازم
 adb uninstall $S >/dev/null 2>&1
 adb install $BADSADA >/dev/null && echo "other-key Sada installed"
 launch; screen
-tap 'ثبّت صدى الآن' || fail=1
+tap 'ثبّت صدى الآن|إعادة التثبيت' || fail=1
 confirm
 if waitfor 'ما تثبّتش'; then
   s=$(screen); echo "$s" | grep -qE "توقيع مختلف" && echo "$s" | grep -qE "INCOMPATIBLE|SIGNATURE|CERTIFICATE" && echo "PASS 2 reason shown" || { echo "FAIL 2 reason text"; fail=1; }
@@ -56,9 +56,9 @@ if [ -n "$U" ] && adb shell pm install-existing --user $U $P >/dev/null 2>&1; th
   adb shell pm install --user $U /data/local/tmp/bad.apk
   adb shell pm list packages --user 0 $S; adb shell pm list packages --user $U $S
   launch; s=$(screen); echo "$s"
-  echo "$s" | grep -q "other user/leftover" && echo "PASS 3 leftover detected" || { echo "FAIL 3 leftover not shown"; fail=1; }
+  echo "$s" | grep -q "Sada (this user): not installed" && echo "INFO 3 this user sees no Sada (like Samsung)"
   tap 'ثبّت صدى الآن'; confirm
-  if waitfor 'ما تثبّتش|تم تثبيت صدى'; then s=$(screen); echo "$s" | grep -q "ما تثبّتش" && echo "PASS 3 refused with reason" || echo "INFO 3 installed despite other user"; fi
+  if waitfor 'ما تثبّتش|تم تثبيت صدى'; then s=$(screen); echo "$s" | grep -q "المجلد الآمن" && echo "$s" | grep -q "UPDATE_INCOMPATIBLE" && echo "PASS 3 refused with reason" || { echo "FAIL 3 reason"; fail=1; }; else fail=1; fi
   shot 3-otheruser
   adb shell pm remove-user $U >/dev/null 2>&1
 else echo "INFO 3 skipped: no second user on this emulator ($U)"; fi
