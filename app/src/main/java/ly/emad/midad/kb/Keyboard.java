@@ -309,7 +309,9 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
             List<String> items;
             try { items = new ArrayList<>(Arrays.asList(Tools.quickRowItems(c))); }
             catch (Throwable e) { items = split(Prefs.s(c, "quick_row_items", "copy,paste,select_all,cut,delete_all,undo,redo")); }
-            quick.set(theme, items, tsize, this::onQuick);
+            boolean qRtl = (android.text.TextUtils.getLayoutDirectionFromLocale(java.util.Locale.getDefault()) == View.LAYOUT_DIRECTION_RTL)
+                    ^ Prefs.b(c, "toolbar_mirror", false);
+            quick.set(theme, items, tsize, qRtl, this::onQuick);
             ViewGroup.LayoutParams ql = quick.getLayoutParams();
             ql.height = QuickBar.rowHeight(d, tsize);
             quick.setLayoutParams(ql);

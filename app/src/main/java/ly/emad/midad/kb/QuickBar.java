@@ -6,7 +6,6 @@ import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.text.TextPaint;
-import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.MotionEvent;
@@ -15,7 +14,6 @@ import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 
 import java.util.List;
-import java.util.Locale;
 
 import ly.emad.midad.theme.KTheme;
 import ly.emad.midad.tools.Tools;
@@ -32,6 +30,7 @@ public final class QuickBar extends HorizontalScrollView {
     private final LinearLayout row;
     private final float d;
     private float size = 1f;
+    private boolean rtl;
 
     public QuickBar(Context c) {
         super(c);
@@ -49,8 +48,12 @@ public final class QuickBar extends HorizontalScrollView {
     /** Height of the row for a toolbar size factor (pref toolbar_size / 100). */
     public static int rowHeight(float density, float size) { return Math.round(40 * density * size); }
 
-    public void set(KTheme t, List<String> items, float sizePct, Run run) {
+    /** rtl: same direction as the bar (system direction, flipped by toolbar_mirror). */
+    public void set(KTheme t, List<String> items, float sizePct, boolean rtl, Run run) {
         size = sizePct;
+        this.rtl = rtl;
+        setLayoutDirection(rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+        row.setLayoutDirection(rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
         row.removeAllViews();
         int gap = Math.round(6 * d);
         boolean first = true;
@@ -88,7 +91,6 @@ public final class QuickBar extends HorizontalScrollView {
         private final TextPaint tp = new TextPaint(Paint.ANTI_ALIAS_FLAG);
         private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF r = new RectF();
-        private final boolean rtl;
         private boolean pressed;
 
         Chip(Context c, KTheme t, String id, Run run) {
@@ -99,7 +101,6 @@ public final class QuickBar extends HorizontalScrollView {
             tp.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 13, c.getResources().getDisplayMetrics()));
             tp.setTypeface(Typeface.DEFAULT);
             tp.setColor(t.text);
-            rtl = TextUtils.getLayoutDirectionFromLocale(Locale.getDefault()) == View.LAYOUT_DIRECTION_RTL;
             setOnClickListener(v -> run.onQuick(id));
             setContentDescription(text);
             setTag("quick:" + id);
