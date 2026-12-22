@@ -365,8 +365,8 @@ public class CardsActivity extends Activity {
     }
 
     private void copy(Lines.Line l) {
-        String n = !l.number.isEmpty() ? l.number : (l.name.replaceAll("[^0-9+]", "").length() >= 6 ? l.name.replaceAll("[^0-9+]", "") : "");
-        if (n.isEmpty()) { Toast.makeText(this, "رقم هذه البطاقة غير معروف للهاتف", Toast.LENGTH_SHORT).show(); return; }
+        String n = Numbers.of(this, l).number; // نفس مصدر «أرقامي» (يشمل الرقم اللي أدخلته)
+        if (n.isEmpty()) { Toast.makeText(this, "رقم هذه البطاقة غير معروف — أضفه من «أرقامي»", Toast.LENGTH_SHORT).show(); return; }
         getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("رقم", n));
         Toast.makeText(this, "نُسخ " + n, Toast.LENGTH_SHORT).show();
     }

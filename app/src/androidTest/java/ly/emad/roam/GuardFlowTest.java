@@ -795,6 +795,86 @@ public class GuardFlowTest {
         assertWizardClosed("صفحة سامسونج بعد التفعيل لم تُغلق", 8000);
     }
 
+
+    // ===== أرقامي =====
+
+    private static Lines.Line line(String name, String sysNumber, boolean on, boolean esim) {
+        Lines.Line l = new Lines.Line();
+        l.name = name; l.number = sysNumber; l.active = on; l.known = true; l.esim = esim;
+        return l;
+    }
+
+    @Test public void t90_numberSources() {
+        Numbers.Num a = Numbers.of(ctx, line("0910000001", "", true, true));
+        assertEquals("0910000001", a.number); assertEquals(Numbers.NAME, a.source);
+        Numbers.Num b = Numbers.of(ctx, line("MADAR", "+218911112233", true, false));
+        assertEquals("+218911112233", b.number); assertEquals(Numbers.SYSTEM, b.source);
+        Numbers.Num c = Numbers.of(ctx, line("Orange", "", false, false));
+        assertFalse(c.has()); assertTrue(c.why.contains("موقوف"));
+        Numbers.Num d = Numbers.of(ctx, line("eSIM.tunis", "", true, true));
+        assertFalse(d.has()); assertTrue(d.why.contains("أضفه"));
+        Numbers.setManual(ctx, "Orange", " 092-111 2233 ");
+        Numbers.Num e = Numbers.of(ctx, line("Orange", "", false, false));
+        assertEquals("0921112233", e.number); assertEquals(Numbers.MANUAL, e.source);
+        Numbers.setManual(ctx, "0910000001", "0910000009"); // الرقم اليدوي يغلب اسم الخط
+        assertEquals("0910000009", Numbers.of(ctx, line("0910000001", "", true, true)).number);
+        Numbers.setManual(ctx, "Orange", "");
+        assertFalse(Numbers.of(ctx, line("Orange", "", false, false)).has());
+    }
+
+    @Test public void t91_copyAllTextListsOnlyKnownNumbers() {
+        java.util.List<Lines.Line> ls = java.util.Arrays.asList(
+                line("0910000001", "", true, true), line("MADAR", "", true, false), line("z900000002", "", true, true));
+        Numbers.setManual(ctx, "MADAR", "0911112233");
+        assertEquals("0910000001: 0910000001\nMADAR: 0911112233\nz900000002: 900000002", Numbers.allText(ctx, ls));
+        assertEquals(3, Numbers.count(ctx, ls));
+    }
+
+    @Test public void t92_numbersScreenShowsAddsAndCopiesAll() throws Exception {
+        Lines.testSubs = java.util.Arrays.asList(new Lines.TestSub("MADAR", 1, true, true), new Lines.TestSub("0910000001", 2, true, true));
+        try {
+            Intent i = new Intent(ctx, NumbersActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            NumbersActivity a = (NumbersActivity) ins.startActivitySync(i);
+            ins.waitForIdleSync();
+            assertNotNull("رقم الخط من اسمه لم يظهر", a.getWindow().getDecorView().findViewWithTag("num:0910000001"));
+            assertNull(a.getWindow().getDecorView().findViewWithTag("num:MADAR"));
+            ins.runOnMainSync(() -> a.save("MADAR", "0911112233"));
+            ins.waitForIdleSync();
+            assertNotNull("الرقم المحفوظ لم يظهر", a.getWindow().getDecorView().findViewWithTag("num:MADAR"));
+            NumbersActivity.lastCopied = null;
+            ins.runOnMainSync(a::copyAll);
+            String got = NumbersActivity.lastCopied;
+            assertNotNull(got);
+            assertTrue(got, got.contains("MADAR: 0911112233") && got.contains("0910000001: 0910000001"));
+            final String[] clip = {null};
+            ins.runOnMainSync(() -> {
+                android.content.ClipData cd = a.getSystemService(android.content.ClipboardManager.class).getPrimaryClip();
+                clip[0] = cd == null ? null : String.valueOf(cd.getItemAt(0).getText());
+            });
+            assertEquals(got, clip[0]);
+            a.finish();
+        } finally { Lines.testSubs = null; }
+    }
+
+    @Test public void t93_moreTabHasNumbersEntry() {
+        Intent i = new Intent(ctx, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        android.app.Activity m = ins.startActivitySync(i);
+        ins.waitForIdleSync();
+        final boolean[] found = {false};
+        ins.runOnMainSync(() -> found[0] = hasText(m.getWindow().getDecorView(), "أرقامي"));
+        assertTrue("مدخل «أرقامي» غير موجود في المزيد", found[0]);
+        m.finish();
+    }
+
+    private static boolean hasText(android.view.View v, String s) {
+        if (v instanceof android.widget.TextView && String.valueOf(((android.widget.TextView) v).getText()).equals(s)) return true;
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int k = 0; k < g.getChildCount(); k++) if (hasText(g.getChildAt(k), s)) return true;
+        }
+        return false;
+    }
+
     // ===== قياس السرعة (يطبع BENCH في السجل) =====
     private static long[] timed(Intent page, String name, int op) {
         GuardService.settingsOverride = page;

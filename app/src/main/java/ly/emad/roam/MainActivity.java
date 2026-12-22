@@ -671,6 +671,7 @@ public class MainActivity extends Activity {
 
     private void buildMoreTab() {
         moreCol.addView(cardsEntry());
+        moreCol.addView(numbersEntry());
 
         TextView sc = Ui.text(this, "الاختصارات", 13, Ui.med, Ui.LABEL);
         sc.setPadding(dp(6), dp(10), dp(6), dp(10));
@@ -864,6 +865,35 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, dp(48));
         lp.topMargin = dp(16);
         reportBox.addView(c, lp);
+    }
+
+    private View numbersEntry() {
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.HORIZONTAL);
+        c.setGravity(Gravity.CENTER_VERTICAL);
+        c.setPadding(dp(14), dp(14), dp(14), dp(14));
+        GradientDrawable bg = Ui.grad(this, 0x24C79A3E, 0x06FFFFFF, 22, GradientDrawable.Orientation.RIGHT_LEFT);
+        bg.setStroke(dp(1), 0x66C79A3E);
+        c.setBackground(bg);
+        TextView ic = Ui.text(this, "⧉", 24, Ui.bold, Ui.GOLD1);
+        ic.setGravity(Gravity.CENTER);
+        ic.setBackground(Ui.round(this, 0x22C79A3E, 0x66C79A3E, 1, 14));
+        c.addView(ic, new LinearLayout.LayoutParams(dp(42), dp(42)));
+        LinearLayout t = new LinearLayout(this);
+        t.setOrientation(LinearLayout.VERTICAL);
+        t.setPadding(dp(12), 0, dp(8), 0);
+        t.addView(Ui.text(this, "أرقامي", 16, Ui.bold, Ui.GOLD1));
+        TextView s = Ui.text(this, "عرض ونسخ أرقام كل خطوطك، واحد واحد أو كلهم", 12, Ui.reg, Ui.MUTED);
+        s.setPadding(0, dp(4), 0, 0);
+        t.addView(s);
+        c.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+        c.addView(Ui.text(this, "‹", 26, Ui.bold, Ui.GOLD2));
+        press(c);
+        c.setOnClickListener(v -> { Ui.buzz(this, false); startActivity(new Intent(this, NumbersActivity.class)); overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out); });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.bottomMargin = dp(18);
+        c.setLayoutParams(lp);
+        return c;
     }
 
     private View cardsEntry() {

@@ -15,6 +15,7 @@
             </intent-filter>
         </activity>
         <activity android:name=".CardsActivity" android:exported="false" android:launchMode="singleTask"/>
+        <activity android:name=".NumbersActivity" android:exported="false"/>
         <activity android:name=".WidgetConfigActivity" android:exported="true" android:theme="@style/App">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_CONFIGURE"/></intent-filter>
         </activity>
