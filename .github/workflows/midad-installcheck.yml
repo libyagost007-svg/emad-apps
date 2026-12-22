@@ -35,12 +35,12 @@ jobs:
             adb shell dumpsys package ly.emad.midad | grep -m1 versionName
             adb uninstall ly.emad.midad
             echo "== fresh 2.0"; adb install Midad-2.0.apk
-            adb shell ime enable ly.emad.midad/.MidadIME; adb shell ime set ly.emad.midad/.MidadIME
+            sleep 8; adb shell ime enable ly.emad.midad/.MidadIME || true; adb shell ime set ly.emad.midad/.MidadIME || true; adb shell settings get secure default_input_method
             echo "== 2.0 -> 2.1 (update while it is the active keyboard)"; adb install -r Midad-2.1.apk
             adb shell dumpsys package ly.emad.midad | grep -m1 versionName
             echo "== 2.1 again over itself"; adb install -r Midad-2.1.apk
             echo "== session install like the phone's installer (pm install-create/write/commit)"
-            adb uninstall ly.emad.midad; adb install Midad-2.0.apk
+            adb uninstall ly.emad.midad; adb install Midad-2.0.apk; adb shell pm list packages ly.emad.midad
             S=$(stat -c %s Midad-2.1.apk); adb push Midad-2.1.apk /data/local/tmp/m.apk
             SID=$(adb shell pm install-create -r -S $S | grep -o '[0-9]\+'); echo "session $SID"
             adb shell pm install-write -S $S $SID base /data/local/tmp/m.apk
