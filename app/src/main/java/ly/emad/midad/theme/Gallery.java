@@ -54,6 +54,8 @@ final class Gallery extends FrameLayout {
     private boolean searching, pinnedShown;
     private List<KTheme> builtins;
     static View header;
+    /** Optional: told the scroll position (the app's floating bottom bar collapses on scroll). */
+    static java.util.function.IntConsumer scrollListener;
 
     Gallery(Activity a) {
         super(a);
@@ -208,9 +210,13 @@ final class Gallery extends FrameLayout {
         rebuild();
     }
 
+    /** Scrolls the gallery back to the top (tab re-selected). */
+    void scrollTop() { scroll.smoothScrollTo(0, 0); }
+
     private void onScrolled() {
         boolean chipsVisible = chipsRow.getVisibility() == VISIBLE;
         int y = scroll.getScrollY();
+        if (scrollListener != null) try { scrollListener.accept(y); } catch (Throwable ignored) { }
         boolean pin = chipsVisible && y > chipsRow.getTop() - statusInset;
         if (pin != pinnedShown) {
             pinnedShown = pin;

@@ -12,4 +12,8 @@ public final class ThemeUi {
     public static void registerPages() { ThemePages.register(); }
     /** Optional view shown above the search field of the Home tab (e.g. the app's setup/onboarding card). Call before homeView(). */
     public static void setHomeHeader(View header) { Gallery.header = header; }
+    /** Optional: called with the gallery's scroll position. Call before homeView(). */
+    public static void setHomeScrollListener(java.util.function.IntConsumer l) { Gallery.scrollListener = l; }
+    /** Scrolls a view made by homeView() back to the top. */
+    public static void scrollHomeTop(View home) { if (home instanceof Gallery) ((Gallery) home).scrollTop(); }
 }

@@ -11,19 +11,17 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collection;
 import java.util.List;
 
 import ly.emad.midad.core.Host;
 import ly.emad.midad.core.Prefs;
 import ly.emad.midad.theme.KTheme;
+import ly.emad.midad.theme.Themes;
 
-/** Quick theme picker inside the keyboard. Lists every theme when the theme area exposes a list
- *  (KTheme.ids(Context) / KTheme.byId(Context,String), or ly.emad.midad.theme.Themes with the same methods);
- *  otherwise shows the themes used recently plus a button to the gallery. */
+/** Quick theme picker inside the keyboard: every theme (theme.Themes.ids / byId); tap applies its colours like the gallery.
+ *  Falls back to the themes used recently when the list cannot be read. */
 final class ThemesPanel {
     private ThemesPanel() { }
 
@@ -58,7 +56,7 @@ final class ThemesPanel {
             tile.addView(n, Ui.lp(w, Ui.WC));
             tile.setOnClickListener(v -> {
                 Ui.tap(v);
-                Prefs.put(c, "theme", id);
+                try { Themes.apply(c, th, 1); } catch (Throwable e) { Prefs.put(c, "theme", id); }
                 remember(c, id);
                 h.refresh();
                 h.closePanel();
@@ -79,27 +77,12 @@ final class ThemesPanel {
         h.showPanel(root, "الثيمات");
     }
 
-    @SuppressWarnings("unchecked")
     private static List<String> listIds(Context c) {
-        for (String cls : new String[]{"ly.emad.midad.theme.KTheme", "ly.emad.midad.theme.Themes"}) {
-            try {
-                Method m = Class.forName(cls).getMethod("ids", Context.class);
-                Object o = m.invoke(null, c);
-                if (o instanceof String[]) return new ArrayList<>(Arrays.asList((String[]) o));
-                if (o instanceof Collection) { List<String> l = new ArrayList<>(); for (Object x : (Collection<Object>) o) l.add(String.valueOf(x)); return l; }
-            } catch (Throwable ignored) { }
-        }
-        return null;
+        try { return new ArrayList<>(Themes.ids(c)); } catch (Throwable e) { return null; }
     }
 
     private static KTheme byId(Context c, String id) {
-        for (String cls : new String[]{"ly.emad.midad.theme.KTheme", "ly.emad.midad.theme.Themes"}) {
-            try {
-                Method m = Class.forName(cls).getMethod("byId", Context.class, String.class);
-                Object o = m.invoke(null, c, id);
-                if (o instanceof KTheme) return (KTheme) o;
-            } catch (Throwable ignored) { }
-        }
+        try { KTheme t = Themes.byId(c, id); if (t != null) return t; } catch (Throwable ignored) { }
         KTheme cur = KTheme.current(c);
         return cur != null && id.equals(cur.id) ? cur : null;
     }

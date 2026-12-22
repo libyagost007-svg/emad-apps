@@ -44,15 +44,14 @@ public final class Langs {
         return false;
     }
 
-    /** Default list when the user never chose: Arabic first, the device language if supported, then English. */
+    /** Default list when the user never chose: the keyboard's own default (Arabic, the device language if supported, English). */
     static List<String> defaults() {
-        String dev = Locale.getDefault().getLanguage();
-        if ("in".equals(dev)) dev = "id";
-        List<String> l = new ArrayList<>();
-        l.add("ar");
-        if (known(dev) && !l.contains(dev) && !"en".equals(dev)) l.add(dev);
-        l.add("en");
-        return l;
+        try { return ly.emad.midad.kb.Langs.defaults(); }
+        catch (Throwable e) {
+            List<String> l = new ArrayList<>();
+            l.add("ar"); l.add("en");
+            return l;
+        }
     }
 
     public static List<String> enabled(Context c) {
@@ -77,9 +76,18 @@ public final class Langs {
         if (Prefs.s(c, "langs", null) == null) setEnabled(c, defaults());
     }
 
+    /** Portrait and landscape can have their own layouts («نفس التخطيط للعمودي والأفقي» off); the chips pick which one is edited. */
+    static String layoutsKey(Context c) {
+        boolean same = "same".equals(Prefs.s(c, "key_design_landscape", "same"));
+        return !same && Prefs.b(c, "layout_edit_landscape", false) ? "lang_layouts_landscape" : "lang_layouts";
+    }
+
     static Map<String, String> layouts(Context c) {
         Map<String, String> m = new LinkedHashMap<>();
-        for (String p : Prefs.s(c, "lang_layouts", "").split(",")) {
+        String key = layoutsKey(c);
+        String v = Prefs.s(c, key, null);
+        if (v == null) v = Prefs.s(c, "lang_layouts", "");
+        for (String p : v.split(",")) {
             String[] kv = p.split("=");
             if (kv.length == 2 && !kv[0].isEmpty()) m.put(kv[0], kv[1]);
         }
@@ -91,7 +99,7 @@ public final class Langs {
         if (layout == null || layout.isEmpty()) m.remove(lang); else m.put(lang, layout);
         StringBuilder sb = new StringBuilder();
         for (Map.Entry<String, String> e : m.entrySet()) { if (sb.length() > 0) sb.append(','); sb.append(e.getKey()).append('=').append(e.getValue()); }
-        Prefs.put(c, "lang_layouts", sb.toString());
+        Prefs.put(c, layoutsKey(c), sb.toString());
     }
 
     static String layoutName(Context c, String lang) {

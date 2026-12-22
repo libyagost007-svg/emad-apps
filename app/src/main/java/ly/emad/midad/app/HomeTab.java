@@ -33,13 +33,14 @@ final class HomeTab extends FrameLayout implements MainActivity.TabView {
     Step step1, step2;
     boolean setupShown = true;
 
+    int galleryY;
+    boolean inGallery;
+
     HomeTab(MainActivity a) {
         super(a);
         this.a = a;
         setLayoutDirection(LAYOUT_DIRECTION_RTL);
         setBackgroundColor(Ui.BG);
-        try { gallery = ly.emad.midad.theme.ThemeUi.homeView(a); } catch (Throwable e) { gallery = new View(a); }
-        if (gallery.getParent() != null) ((ViewGroup) gallery.getParent()).removeView(gallery);
         column = Ui.vbox(a);
         status = new View(a);
         column.addView(status, Ui.lp(Ui.MATCH, 0));
@@ -47,32 +48,53 @@ final class HomeTab extends FrameLayout implements MainActivity.TabView {
         setup = Ui.vbox(a);
         buildSetup();
         column.addView(setup, Ui.lp(Ui.MATCH, Ui.WRAP));
-        boolean scrolls = gallery instanceof ScrollView || gallery instanceof AbsListView || gallery.isScrollContainer();
-        if (scrolls) {
-            column.addView(gallery, Ui.lp(Ui.MATCH, 0, 1));
-            addView(column, new LayoutParams(Ui.MATCH, Ui.MATCH));
-            gallery.setOnScrollChangeListener((v, x, y, ox, oy) -> a.onTabScrolled(y > Ui.dp(a, 12)));
-        } else {
-            column.addView(gallery, Ui.lp(Ui.MATCH, Ui.WRAP));
-            ownScroll = new ScrollView(a);
-            ownScroll.setClipToPadding(false);
-            ownScroll.addView(column);
-            addView(ownScroll, new LayoutParams(Ui.MATCH, Ui.MATCH));
-            ownScroll.setOnScrollChangeListener((v, x, y, ox, oy) -> a.onTabScrolled(y > Ui.dp(a, 12)));
+        // Preferred: the header and setup card scroll inside the gallery, above its search field (theme.ThemeUi.setHomeHeader).
+        try {
+            ly.emad.midad.theme.ThemeUi.setHomeHeader(column);
+            ly.emad.midad.theme.ThemeUi.setHomeScrollListener(y -> { galleryY = y; a.onTabScrolled(y > Ui.dp(a, 12)); });
+            gallery = ly.emad.midad.theme.ThemeUi.homeView(a);
+            inGallery = column.getParent() != null;
+        } catch (Throwable e) {
+            gallery = null;
+        } finally {
+            try { ly.emad.midad.theme.ThemeUi.setHomeHeader(null); } catch (Throwable ignored) { }
         }
-        setOnApplyWindowInsetsListener((v, ins) -> {
-            int st = ins.getInsets(WindowInsets.Type.statusBars()).top;
-            int nb = ins.getInsets(WindowInsets.Type.navigationBars()).bottom;
-            LinearLayout.LayoutParams l = (LinearLayout.LayoutParams) status.getLayoutParams();
-            if (l.height != st) { l.height = st; status.setLayoutParams(l); }
-            int bottom = nb + Ui.dp(a, 32 + 58 + 24);
-            if (ownScroll != null) ownScroll.setPadding(0, 0, 0, bottom);
-            else {
-                gallery.setPadding(gallery.getPaddingLeft(), gallery.getPaddingTop(), gallery.getPaddingRight(), bottom);
-                if (gallery instanceof ViewGroup) ((ViewGroup) gallery).setClipToPadding(false);
+        if (inGallery) {
+            if (gallery.getParent() != null) ((ViewGroup) gallery.getParent()).removeView(gallery);
+            addView(gallery, new LayoutParams(Ui.MATCH, Ui.MATCH));
+            // the gallery pads for the status bar itself
+            setOnApplyWindowInsetsListener((v, ins) -> ins);
+        } else {
+            if (column.getParent() instanceof ViewGroup) ((ViewGroup) column.getParent()).removeView(column);
+            if (gallery == null) gallery = new View(a);
+            if (gallery.getParent() != null) ((ViewGroup) gallery.getParent()).removeView(gallery);
+            boolean scrolls = gallery instanceof ScrollView || gallery instanceof AbsListView || gallery.isScrollContainer();
+            if (scrolls) {
+                column.addView(gallery, Ui.lp(Ui.MATCH, 0, 1));
+                addView(column, new LayoutParams(Ui.MATCH, Ui.MATCH));
+                gallery.setOnScrollChangeListener((v, x, y, ox, oy) -> a.onTabScrolled(y > Ui.dp(a, 12)));
+            } else {
+                column.addView(gallery, Ui.lp(Ui.MATCH, Ui.WRAP));
+                ownScroll = new ScrollView(a);
+                ownScroll.setClipToPadding(false);
+                ownScroll.addView(column);
+                addView(ownScroll, new LayoutParams(Ui.MATCH, Ui.MATCH));
+                ownScroll.setOnScrollChangeListener((v, x, y, ox, oy) -> a.onTabScrolled(y > Ui.dp(a, 12)));
             }
-            return ins;
-        });
+            setOnApplyWindowInsetsListener((v, ins) -> {
+                int st = ins.getInsets(WindowInsets.Type.statusBars()).top;
+                int nb = ins.getInsets(WindowInsets.Type.navigationBars()).bottom;
+                LinearLayout.LayoutParams l = (LinearLayout.LayoutParams) status.getLayoutParams();
+                if (l.height != st) { l.height = st; status.setLayoutParams(l); }
+                int bottom = nb + Ui.dp(a, 32 + 58 + 24);
+                if (ownScroll != null) ownScroll.setPadding(0, 0, 0, bottom);
+                else {
+                    gallery.setPadding(gallery.getPaddingLeft(), gallery.getPaddingTop(), gallery.getPaddingRight(), bottom);
+                    if (gallery instanceof ViewGroup) ((ViewGroup) gallery).setClipToPadding(false);
+                }
+                return ins;
+            });
+        }
         refreshSetup();
     }
 
@@ -156,10 +178,12 @@ final class HomeTab extends FrameLayout implements MainActivity.TabView {
     }
 
     @Override public boolean scrolled() {
+        if (inGallery) return galleryY > Ui.dp(a, 12);
         return ownScroll != null ? ownScroll.getScrollY() > Ui.dp(a, 12) : gallery.getScrollY() > Ui.dp(a, 12);
     }
 
     @Override public void scrollTop() {
+        if (inGallery) { try { ly.emad.midad.theme.ThemeUi.scrollHomeTop(gallery); } catch (Throwable ignored) { } return; }
         if (ownScroll != null) ownScroll.smoothScrollTo(0, 0);
         else if (gallery instanceof ScrollView) ((ScrollView) gallery).smoothScrollTo(0, 0);
         else if (gallery instanceof AbsListView) ((AbsListView) gallery).smoothScrollToPosition(0);

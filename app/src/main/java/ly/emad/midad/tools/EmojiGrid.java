@@ -51,6 +51,7 @@ final class EmojiGrid extends View {
         wheel = Prefs.b(c, "emoji_wheel", true);
         sizeScale = Prefs.i(c, "emoji_size", 100) / 100f;
         ep.setTextAlign(Paint.Align.CENTER);
+        try { android.graphics.Typeface tf = ly.emad.midad.theme.EmojiStyles.typeface(c); if (tf != null) ep.setTypeface(tf); } catch (Throwable ignored) { }
         hp.setColor(Ui.sub(t));
         hp.setTypeface(t.arFont);
         hp.setTextSize(Ui.dp(c, 12.5f));

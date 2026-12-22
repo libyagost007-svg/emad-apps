@@ -65,9 +65,60 @@ public final class Store extends SQLiteOpenHelper {
         try (Cursor cur = db.query("bigrams", new String[]{"prev", "word", "count"}, "lang=?", new String[]{lang}, null, null, null)) {
             while (cur.moveToNext()) d.next.computeIfAbsent(cur.getString(0), k -> new java.util.HashMap<>()).put(cur.getString(1), cur.getInt(2));
         }
+        // words the user added by hand in the app («القاموس الشخصي», pref my_dict_words) are always known
+        for (String w : myWords(c)) {
+            String n = Dict.norm(w);
+            if (n.isEmpty() || Text.isArabic(w) != arabic) continue;
+            Integer cur = d.user.get(n);
+            if (cur == null || cur < 3) d.user.put(n, 3);
+        }
         if (arabic) ar = d; else en = d;
         return d;
     }
+
+    static List<String> myWords(Context c) {
+        List<String> l = new ArrayList<>();
+        String s;
+        try { s = c.getSharedPreferences("settings", Context.MODE_PRIVATE).getString("my_dict_words", ""); } catch (ClassCastException e) { s = ""; }
+        if (s != null) for (String w : s.split("\n")) { w = w.trim(); if (!w.isEmpty() && !l.contains(w)) l.add(w); }
+        return l;
+    }
+
+    // ---------------- personal dictionary (used by the app's «القاموس الشخصي» page) ----------------
+    /** Adds a word the user typed in by hand: it shows in suggestions and auto-correct leaves it alone. No dictionary load. */
+    public static void addUserWord(Context c, String word) {
+        if (word == null || word.trim().isEmpty()) return;
+        String w = Dict.norm(word.trim());
+        String lang = Text.isArabic(w) ? "ar" : "en";
+        get(c).getWritableDatabase().execSQL("INSERT INTO words(lang,word,count) VALUES(?,?,3) ON CONFLICT(lang,word) DO UPDATE SET count=MAX(count,3)",
+                new Object[]{lang, w});
+        synchronized (Store.class) {
+            Dict d = "ar".equals(lang) ? ar : en;
+            if (d != null) { Integer cur = d.user.get(w); if (cur == null || cur < 3) d.user.put(w, 3); }
+        }
+    }
+
+    /** Forgets a word (learned or added) everywhere. */
+    public static void removeUserWord(Context c, String word) { if (word != null) get(c).forget(Dict.norm(word.trim())); }
+
+    /** Number of learned words. */
+    public static int learnedCount(Context c) {
+        try (Cursor cur = get(c).getReadableDatabase().rawQuery("SELECT COUNT(*) FROM words", null)) {
+            return cur.moveToFirst() ? cur.getInt(0) : 0;
+        } catch (Exception e) { return 0; }
+    }
+
+    /** Learned words, most used first. */
+    public static List<String> learnedWords(Context c, int max) {
+        List<String> l = new ArrayList<>();
+        try (Cursor cur = get(c).getReadableDatabase().query("words", new String[]{"word"}, null, null, null, null, "count DESC", String.valueOf(max))) {
+            while (cur.moveToNext()) l.add(cur.getString(0));
+        } catch (Exception ignored) { }
+        return l;
+    }
+
+    /** Clears every learned word and the word pairs (the words added by hand come back from my_dict_words on next load). */
+    public static void clearLearned(Context c) { get(c).clearUserWords(); }
 
     public void learn(Context c, boolean arabic, String word, String prev) {
         Dict d = dict(c, arabic);
@@ -99,7 +150,7 @@ public final class Store extends SQLiteOpenHelper {
     public void clearUserWords() {
         getWritableDatabase().delete("words", null, null);
         getWritableDatabase().delete("bigrams", null, null);
-        ar = null; en = null;
+        synchronized (Store.class) { ar = null; en = null; }
     }
 
     public void addWord(Context c, String word) {

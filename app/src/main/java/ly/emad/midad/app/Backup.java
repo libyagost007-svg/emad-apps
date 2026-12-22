@@ -95,7 +95,7 @@ public final class Backup {
             "press_rainbow", "press_spread", "press_all", "press_shapes", "press_strength", "key_aura", "emoji_wheel", "gesture_trail", "cursor_label_fade",
             "high_refresh", "splash_intro", "font_ar", "font_latin", "font_linked", "emoji_style", "suggestion_color", "suggestion_highlight_color",
             "suggestion_text_scale", "suggestion_contrast", "new_kb_icons"};
-    static final String[] LAYOUT_KEYS = {"langs", "cur_lang", "merged_langs", "lang_layouts", "ar_digits", "field_western_digits", "row_digits_switch",
+    static final String[] LAYOUT_KEYS = {"langs", "cur_lang", "merged_langs", "lang_layouts", "lang_layouts_landscape", "layout_edit_landscape", "ar_digits", "field_western_digits", "row_digits_switch",
             "calc_first", "calc_grid", "calc_pad", "num_sym_page", "num_sym_when", "emoji_key", "emoji_with_globe", "tashkeel_key", "globe_key",
             "ios_bottom_bar", "ios_layout", "ios_bar_left", "ios_bar_right", "number_row", "side_numpad", "key_design", "key_design_landscape",
             "toolbar_tools", "hidden_tools", "quick_row", "quick_row_items", "delete_gap", "lang_delete_gap", "lang_delete_gaps", "pc_dhal_letters", "popup_hint"};

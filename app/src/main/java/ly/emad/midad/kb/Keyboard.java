@@ -67,7 +67,7 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
     static final String DEFAULT_TOOLS = "ai,clipboard,emoji,translate,resize,settings";
     /** Prefs that never need a keyboard rebuild. */
     static final Set<String> IGNORE = new HashSet<>(Arrays.asList("kb_in_use_at", "cur_lang", "float_x", "float_y", "float_width", "emoji_counts",
-            "key_design_edited", "theme_edited", "seen_new_themes", "whats_new_version_seen", "requests_updated", "tr_from", "tr_to", "read_tr_to", "recent_emoji"));
+            "key_design_edited", "theme_edited", "seen_new_themes", "layout_edit_landscape", "tools_theme_recent", "whats_new_version_seen", "requests_updated", "tr_from", "tr_to", "read_tr_to", "recent_emoji"));
 
     private final MidadIME ims;
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -143,6 +143,7 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
         Prefs.get(s).registerOnSharedPreferenceChangeListener(prefListener);
         clipboard = s.getSystemService(ClipboardManager.class);
         if (clipboard != null) clipboard.addPrimaryClipChangedListener(clipListener);
+        bg.execute(() -> { try { KTheme.current(s); } catch (Throwable ignored) { } }); // fonts and pictures off the main thread
         bg.execute(() -> { Store.dict(s, true); Store.dict(s, false); });
         TypeSink.listener = () -> ui.post(this::syncSinkLayout);
     }
@@ -1633,7 +1634,7 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
             boolean sensitive = desc != null && desc.getExtras() != null && desc.getExtras().getBoolean(ClipDescription.EXTRA_IS_SENSITIVE, false);
             CharSequence t = cd.getItemAt(0).coerceToText(ims);
             if (t == null || t.length() == 0) return;
-            if (!incognito() && !sensitive) Tools.onClip(this, t);
+            if (!incognito() && !sensitive) { final CharSequence ct = t; bg.execute(() -> { try { Tools.onClip(this, ct); } catch (Throwable ignored) { } }); }
             if (sensitive) return;
             String s = t.toString();
             String code = s.trim().matches("\\d{4,8}") ? s.trim() : null;
@@ -1849,11 +1850,26 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
         }
     }
 
+    /** null / "home" → the app's Home tab (themes); "settings" → Settings tab; "requests", "stickers", "vault", "ai" → the app's
+     *  "open" extra; any other id → that settings page alone in PageActivity (back returns to the app being typed in). */
     @Override public void openApp(String pageId) {
+        String pkg = ims.getPackageName();
         Intent i = new Intent();
-        i.setComponent(new ComponentName(ims.getPackageName(), "ly.emad.midad.app.MainActivity"));
-        if (pageId != null) i.putExtra("page", pageId);
+        if (pageId == null || "home".equals(pageId) || "themes".equals(pageId)) {
+            i.setComponent(new ComponentName(pkg, "ly.emad.midad.app.MainActivity"));
+            i.putExtra("tab", 0);
+        } else if ("settings".equals(pageId)) {
+            i.setComponent(new ComponentName(pkg, "ly.emad.midad.app.MainActivity"));
+            i.putExtra("tab", 1);
+        } else if ("requests".equals(pageId) || "stickers".equals(pageId) || "vault".equals(pageId)) {
+            i.setComponent(new ComponentName(pkg, "ly.emad.midad.app.MainActivity"));
+            i.putExtra("open", pageId);
+        } else {
+            i.setComponent(new ComponentName(pkg, "ly.emad.midad.app.PageActivity"));
+            i.putExtra("page", pageId);
+        }
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        closePanelNow();
         startActivity(i, true);
     }
 

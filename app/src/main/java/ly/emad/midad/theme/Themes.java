@@ -72,6 +72,25 @@ public final class Themes {
         return out;
     }
 
+    /** Every theme id a picker can offer: the built-ins in gallery order, then the user's own («ثيماتي»). */
+    public static List<String> ids(Context c) {
+        List<String> out = new ArrayList<>();
+        for (JSONObject o : raw(c)) {
+            String id = o.optString("id");
+            if (id.isEmpty() || o.optBoolean("hidden")) continue;
+            if (systemOnly(id) && Build.VERSION.SDK_INT < 31) continue;
+            out.add(id);
+        }
+        for (KTheme t : customs(c)) if (t.id != null && !out.contains(t.id)) out.add(t.id);
+        return out;
+    }
+
+    /** A theme by id resolved for now (colours only, no pictures loaded: cheap enough for a picker of every theme), or null. */
+    public static KTheme byId(Context c, String id) {
+        if (id == null || !exists(c, id)) return null;
+        return resolve(c, id, AUTO);
+    }
+
     public static boolean exists(Context c, String id) { raw(c); return BY_ID.containsKey(id) || custom(c, id) != null; }
 
     /** Resolves a theme id for day, night or now (AUTO). Never returns null (falls back to ios). */
@@ -508,6 +527,7 @@ public final class Themes {
         }
         if ((parts & 2) != 0) {
             e.remove("lang_layouts");
+            e.remove("lang_layouts_landscape");
             e.remove("key_design");
             e.putBoolean("ios_layout", t.iosLayout);
             if (t.design != null) e.putString("theme_design", t.design); else e.remove("theme_design");

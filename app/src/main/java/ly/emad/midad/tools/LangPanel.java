@@ -17,7 +17,7 @@ import ly.emad.midad.theme.KTheme;
 final class LangPanel {
     private LangPanel() { }
 
-    static final String[] CODES = {"ar", "en", "fr", "de", "tr", "es", "pt", "it", "ro", "sv", "hr", "id", "ms", "kmr", "ckb", "fa", "ur", "bn", "ru", "my"};
+    static final String[] CODES = {"ar", "en", "fr", "de", "tr", "es", "pt", "it", "ro", "sv", "hr", "id", "ms", "ku", "ckb", "fa", "ur", "bn", "ru", "my"};
     static final String[] NAMES = {"العربية", "English", "Français", "Deutsch", "Türkçe", "Español", "Português", "Italiano", "Română", "Svenska",
             "Hrvatski", "Bahasa Indonesia", "Bahasa Melayu", "Kurdî (Kurmancî)", "کوردی (سۆرانی)", "فارسی", "اردو", "বাংলা", "Русский", "မြန်မာ"};
 
@@ -26,11 +26,14 @@ final class LangPanel {
         return code;
     }
 
+    /** The keyboard's enabled languages (same default and validation as kb.Langs). */
     static List<String> enabled(Context c) {
-        String s = Prefs.s(c, "langs", "ar,en");
-        List<String> l = new ArrayList<>();
-        for (String x : (s == null || s.isEmpty() ? "ar,en" : s).split(",")) if (!x.trim().isEmpty()) l.add(x.trim());
-        return l;
+        try { return new ArrayList<>(ly.emad.midad.kb.Langs.enabled(c)); }
+        catch (Throwable e) {
+            List<String> l = new ArrayList<>();
+            l.add("ar"); l.add("en");
+            return l;
+        }
     }
 
     static void open(Host h) {

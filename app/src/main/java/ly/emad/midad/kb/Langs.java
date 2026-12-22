@@ -58,16 +58,24 @@ public final class Langs {
         }
     }
 
-    /** Enabled languages; writes the default (device language if supported + English) the first time. */
+    /** Default list (the same everywhere: kb, app, tools): Arabic first, then the device language when supported, then English. */
+    public static List<String> defaults() {
+        String dev = Locale.getDefault().getLanguage();
+        if ("in".equals(dev)) dev = "id";
+        if ("kmr".equals(dev)) dev = "ku";
+        List<String> out = new ArrayList<>();
+        out.add("ar");
+        if (known(dev) && !out.contains(dev) && !"en".equals(dev)) out.add(dev);
+        out.add("en");
+        return out;
+    }
+
+    /** Enabled languages; writes the default list the first time. */
     public static List<String> enabled(Context c) {
         String s = Prefs.s(c, "langs", null);
         List<String> out = new ArrayList<>();
         if (s == null) {
-            String dev = Locale.getDefault().getLanguage();
-            if ("in".equals(dev)) dev = "id";
-            if (known(dev) && !"en".equals(dev)) out.add(dev);
-            if (out.isEmpty() && !"en".equals(dev)) out.add("ar");
-            out.add("en");
+            out.addAll(defaults());
             Prefs.put(c, "langs", join(out));
             if (Prefs.s(c, "cur_lang", null) == null) Prefs.put(c, "cur_lang", out.get(0));
             return out;
@@ -82,6 +90,12 @@ public final class Langs {
     /** Per-language layout choice from pref "lang_layouts" ("ar=iphone,en=azerty"). */
     public static String layoutFor(Context c, String code) {
         String s = Prefs.s(c, "lang_layouts", "");
+        boolean land = c.getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+        if (land && !"same".equals(Prefs.s(c, "key_design_landscape", "same"))) {
+            // own landscape layouts (app: «نفس التخطيط للعمودي والأفقي» off)
+            String ls = Prefs.s(c, "lang_layouts_landscape", null);
+            if (ls != null) s = ls;
+        }
         if (s != null) for (String p : s.split(",")) {
             int e = p.indexOf('=');
             if (e > 0 && p.substring(0, e).equals(code)) return p.substring(e + 1);
