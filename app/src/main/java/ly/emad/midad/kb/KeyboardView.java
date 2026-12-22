@@ -69,6 +69,9 @@ public final class KeyboardView extends View {
     private final List<KeyDef> keys = new ArrayList<>();
     private final List<RectF> rects = new ArrayList<>();
     private final List<Integer> rowIdx = new ArrayList<>();
+    // per key, for theme drawing: index in its row (rowIdx = its row)
+    private final List<Integer> colIdx = new ArrayList<>();
+    private int numRows; // number-row rows shown above a letter page (0 = none)
     private float[][] hit = new float[0][];
     private float[] rowTops = new float[0];
     private float base, unitW, padX, padTop, padBottom;
@@ -77,6 +80,9 @@ public final class KeyboardView extends View {
     private float[] textPx = new float[0];
     private int[] bgs = new int[0], fgs = new int[0];
     private boolean[] icon = new boolean[0];
+    // theme drawing: role, own colour (KeyDef.bg / active shift accent; 0 = theme colours), hint colour, key-picture slot
+    private int[] roles = new int[0], own = new int[0], hintCols = new int[0];
+    private String[] pics = new String[0];
 
     // drawing
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), text = new Paint(Paint.ANTI_ALIAS_FLAG),
@@ -93,6 +99,7 @@ public final class KeyboardView extends View {
     public KeyboardView(Context c, Look look, boolean interactive) {
         super(c);
         this.look = look;
+        look.track(this);
         this.interactive = interactive;
         text.setTextAlign(Paint.Align.CENTER);
         hintP.setTextAlign(Paint.Align.RIGHT);
@@ -107,7 +114,9 @@ public final class KeyboardView extends View {
 
     /** Non-interactive drawing of one page of a design for the key editor; sizes itself to its width. */
     public static View preview(Context c, Design d, String page, Prefs.Src src) {
-        KeyboardView v = new KeyboardView(c, new Look(c), false);
+        Look look = new Look(c, src);
+        KeyboardView v = new KeyboardView(c, look, false);
+        if (look.themed()) v.setBackground(look.background());
         v.fixedPage = true;
         String lang = "en".equals(page) ? "en" : "ar";
         v.spaceText = "en".equals(lang) ? "English" : "العربية";
@@ -116,7 +125,7 @@ public final class KeyboardView extends View {
     }
 
     // ================================================================== configuration
-    void setLook(Look l) { look = l; }
+    void setLook(Look l) { look = l; l.track(this); prepare(); invalidate(); }
 
     void configure(Design d, String page, String lang, Prefs.Src src) {
         design = d;
@@ -173,11 +182,12 @@ public final class KeyboardView extends View {
         return b;
     }
 
+    /** Height factor of every key: always 1 (the owner chose the default height; KeyDef.h is ignored). */
     private static float[][] heightsOf(List<List<KeyDef>> rows) {
         float[][] hs = new float[rows.size()][];
         for (int r = 0; r < rows.size(); r++) {
             hs[r] = new float[rows.get(r).size()];
-            for (int i = 0; i < hs[r].length; i++) hs[r][i] = rows.get(r).get(i).h;
+            for (int i = 0; i < hs[r].length; i++) hs[r][i] = 1f; // key height is not editable in 3.0: KeyDef.h is ignored
         }
         return hs;
     }
@@ -229,7 +239,9 @@ public final class KeyboardView extends View {
             for (int i = 0; i < units[r].length; i++) units[r][i] = rows.get(r).get(i).w;
         }
         float[][][] g = KbGeom.layout(units, rh, w, padX, padTop);
-        keys.clear(); rects.clear(); rowIdx.clear();
+        keys.clear(); rects.clear(); rowIdx.clear(); colIdx.clear();
+        numRows = 0;
+        if (!fixedPage && isLetterPage(page) && numrow) for (List<KeyDef> nr : design.rows("numrow")) if (!nr.isEmpty()) numRows++;
         rowTops = new float[rows.size()];
         for (int r = 0; r < rows.size(); r++) {
             rowTops[r] = r < g.length && g[r].length > 0 ? g[r][0][1] : 0;
@@ -238,6 +250,7 @@ public final class KeyboardView extends View {
                 float[] q = g[r][i];
                 rects.add(new RectF(q[0], q[1], q[2], q[3]));
                 rowIdx.add(r);
+                colIdx.add(i);
             }
         }
         hit = new float[rects.size()][];
@@ -284,6 +297,10 @@ public final class KeyboardView extends View {
         bgs = new int[n];
         fgs = new int[n];
         icon = new boolean[n];
+        roles = new int[n];
+        own = new int[n];
+        hintCols = new int[n];
+        pics = new String[n];
         float letter = base * 0.42f;
         for (int i = 0; i < n; i++) {
             KeyDef k = keys.get(i);
@@ -292,11 +309,11 @@ public final class KeyboardView extends View {
             else if (k.label != null && !k.label.isEmpty()) l = (!k.isCmd() && shifted()) ? k.label.toUpperCase(Locale.ROOT) : k.label;
             else if (k.isCmd()) l = defaultCmdLabel(k.cmd);
             else l = TextLogic.display(outOf(k));
+            // themes with capital letters (retro, terminal …) show English letters in capitals; typing is unchanged
+            if (l != null && !k.isCmd() && look.themed() && look.theme.upperLetters && "en".equals(page)) l = l.toUpperCase(Locale.ROOT);
             icon[i] = l == null;
             labels[i] = l == null ? "" : l;
-            bgs[i] = look.keyBg(k);
-            fgs[i] = look.keyFg(k);
-            if (Cmd.SHIFT.equals(k.cmd) && shift > 0 && k.bg == 0) { bgs[i] = look.accent; if (k.fg == 0) fgs[i] = look.accentText; }
+            colours(i, k);
             float size = (labels[i].codePointCount(0, labels[i].length()) <= 2 && !k.isCmd()) ? letter : letter * 0.62f;
             if (Cmd.TASHKEEL.equals(k.cmd)) size = letter;
             if (Cmd.SPACE.equals(k.cmd)) size = letter * 0.52f;
@@ -311,6 +328,26 @@ public final class KeyboardView extends View {
             }
             textPx[i] = size;
         }
+    }
+
+    /** Body / label / hint colours of key i (keys.tsv writes bgs/fgs: the colours actually drawn). */
+    private void colours(int i, KeyDef k) {
+        boolean activeShift = Cmd.SHIFT.equals(k.cmd) && shift > 0 && k.bg == 0;
+        int[] c;
+        if (!look.themed()) {
+            c = KeyColors.plainColours(k, activeShift, look.keyBg(k), look.keyFg(k), look.hint, look.accent, look.accentText, look.bg);
+        } else {
+            int r = rowIdx.get(i), col = colIdx.get(i);
+            boolean num = r < numRows;
+            int role = KeyColors.role(k, num, enterAction);
+            roles[i] = role;
+            pics[i] = isLetterPage(page) ? KeyColors.picSlot(k, num ? -1 : r - numRows, col) : null;
+            c = KeyColors.themedColours(look.theme, k, role, r, col, activeShift, look.accent, look.accentText);
+        }
+        bgs[i] = c[0];
+        fgs[i] = c[1];
+        hintCols[i] = c[2];
+        own[i] = c[3];
     }
 
     // ================================================================== drawing
@@ -330,8 +367,11 @@ public final class KeyboardView extends View {
 
     private List<Integer> pressedNow = new ArrayList<>();
 
+    private final RectF cap = new RectF();
+
     private void drawContent(Canvas c) {
         pressedNow = interactive ? gestures.pressed() : new ArrayList<>();
+        if (look.themed()) { drawThemed(c); return; }
         c.drawColor(look.bg);
         float gx = look.dp(fixedPage ? 2 : 3), gy = look.dp(fixedPage ? 3 : 4.5f), rad = look.dp(fixedPage ? 5 : 7);
         for (int i = 0; i < keys.size(); i++) {
@@ -360,12 +400,56 @@ public final class KeyboardView extends View {
             }
             // corner symbol (not when the key has a long-press command)
             if (hints && k.hint != null && !k.hint.isEmpty() && (k.longCmd == null || k.longCmd.isEmpty())) {
-                hintP.setColor(k.fg != 0 ? (k.fg & 0x00FFFFFF) | 0xA0000000 : look.hint);
+                hintP.setColor(hintCols[i]);
                 float hs = base * 0.2f * Math.max(0.6f, Math.min(1.4f, k.ts));
                 hintP.setTextSize(hs);
                 c.drawText(TextLogic.display(k.hint), tmp.right - look.dp(4), tmp.top + hs + look.dp(1.5f), hintP);
             }
         }
+    }
+
+    /** A theme draws the keys (the keyboard's background is the column's background drawable, see Look.background()). */
+    private void drawThemed(Canvas c) {
+        ly.emad.midad.theme.Painter p = look.painter;
+        ly.emad.midad.theme.KTheme t = look.theme;
+        float gx = look.dp(p.keyInsetDp()) * (fixedPage ? 0.7f : 1f), gy = look.dp(p.rowGapDp()) * (fixedPage ? 0.7f : 1f);
+        long now = SystemClock.uptimeMillis();
+        float W = Math.max(1, getWidth()), H = Math.max(1, getHeight());
+        p.beginFrame();
+        for (int i = 0; i < keys.size(); i++) {
+            KeyDef k = keys.get(i);
+            RectF r = rects.get(i);
+            tmp.set(r.left + gx, r.top + gy, r.right - gx, r.bottom - gy);
+            if (tmp.width() <= 0 || tmp.height() <= 0) continue;
+            float press = pressedNow.contains(i) ? 1f : 0f;
+            float sc = p.pressScale(press);
+            int save = c.save();
+            if (sc != 1f) c.scale(sc, sc, tmp.centerX(), tmp.centerY());
+            int role = roles[i], row = rowIdx.get(i), col = colIdx.get(i);
+            p.drawKey(c, tmp, role, press, row, col, own[i], pics[i]);
+            p.capRect(tmp, press, cap);
+            int fg = fgs[i];
+            if (t.animatedLabels() && k.fg == 0 && own[i] == 0)
+                fg = t.label(role, row, col, tmp.centerX() / W, tmp.centerY() / H, now);
+            if (icon[i]) drawIcon(c, k, cap, fg);
+            else if (!labels[i].isEmpty()) {
+                text.setColor(fg);
+                text.setTextSize(textPx[i]);
+                if (k.fg == 0) p.styleLabel(text);
+                Paint.FontMetrics fm = text.getFontMetrics();
+                float cy = cap.centerY() - (fm.ascent + fm.descent) / 2f;
+                c.drawText(labels[i], cap.centerX(), cy, text);
+                text.clearShadowLayer();
+            }
+            if (hints && k.hint != null && !k.hint.isEmpty() && (k.longCmd == null || k.longCmd.isEmpty())) {
+                hintP.setColor(hintCols[i]);
+                float hs = base * 0.2f * Math.max(0.6f, Math.min(1.4f, k.ts));
+                hintP.setTextSize(hs);
+                c.drawText(TextLogic.display(k.hint), cap.right - look.dp(4), cap.top + hs + look.dp(1.5f), hintP);
+            }
+            c.restoreToCount(save);
+        }
+        if (t.animatedLabels() || p.effectsActive(now)) postInvalidateOnAnimation();
     }
 
     private void drawIcon(Canvas c, KeyDef k, RectF r, int fg) {
@@ -520,7 +604,7 @@ public final class KeyboardView extends View {
     private void drawTransition(Canvas c, float p) {
         int w = getWidth(), hh = getHeight();
         float oy = hh - snap.getHeight();
-        c.drawColor(look.bg);
+        if (!look.themed()) c.drawColor(look.bg); // a theme's background is drawn by the parent (it stays still)
         int s;
         switch (trEffect) {
             case "fade":
@@ -612,7 +696,8 @@ public final class KeyboardView extends View {
             invalidate();
             listener.onPress(k);
             if (previewOn && popups != null && !k.isCmd() && !labels[key].isEmpty())
-                popups.showPreview(labels[key], toOverlay(rects.get(key)), textPx[key], bgs[key], fgs[key]);
+                popups.showPreview(labels[key], toOverlay(rects.get(key)), textPx[key],
+                        look.themed() ? own[key] : bgs[key], look.themed() && own[key] == 0 ? look.popupText : fgs[key]);
         }
 
         @Override public void release(int key) {

@@ -2,16 +2,77 @@ package ly.emad.midad.kb;
 
 import android.content.Context;
 import android.content.res.Configuration;
+import android.graphics.Canvas;
+import android.graphics.ColorFilter;
+import android.graphics.PixelFormat;
+import android.graphics.RectF;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
+import android.os.SystemClock;
+import android.view.View;
 
-/** Keyboard colours: light grey like Gboard in light mode, dark in dark mode; gold accent (the app's accent). */
+import java.lang.ref.WeakReference;
+import java.util.ArrayList;
+import java.util.List;
+
+import ly.emad.midad.core.Prefs;
+import ly.emad.midad.theme.Col;
+import ly.emad.midad.theme.KTheme;
+import ly.emad.midad.theme.Painter;
+import ly.emad.midad.theme.Themes;
+
+/** Keyboard colours. Setting {@code theme} = "" → the default «مِداد» look (light grey like Gboard in light mode, dark in dark
+ *  mode, gold accent); a theme id → that built-in theme ({@link #theme} + {@link #painter} draw keys, background, popups, bar).
+ *  A key's own colours (KeyDef.bg / fg, from the key editor) win over the theme for that key only. */
 public final class Look {
     public final boolean dark;
     public final int bg, key, cmdKey, keyText, cmdText, hint, pressed, shadow, accent, accentText, popup, popupSel, popupText,
-            barText, barSep, lens, lensText;
+            barText, barSep, lens, lensText, barAccent, popupSelText;
     public final float density;
+    /** The theme in use, or null for the default look. */
+    public final KTheme theme;
+    /** Draws the theme (null for the default look). Main thread only. */
+    public final Painter painter;
+    private final String stateKey;
+    private final List<WeakReference<View>> views = new ArrayList<>();
+    private final List<WeakReference<Bg>> bgs = new ArrayList<>();
 
-    public Look(Context c) {
+    /** The default look (no theme). */
+    public Look(Context c) { this(c, null); }
+
+    /** The look chosen in src (setting {@code theme}); null src = default look. */
+    public Look(Context c, Prefs.Src src) {
         density = c.getResources().getDisplayMetrics().density;
+        String id = src == null ? "" : src.s(Prefs.THEME, "");
+        KTheme t = null;
+        try { t = Themes.resolve(c, id); } catch (Throwable ignored) { }
+        theme = t;
+        stateKey = t == null ? "" : Themes.stateKey(c, id);
+        if (t != null) {
+            painter = new Painter(t, density, this::redraw);
+            dark = t.dark;
+            bg = t.bg | 0xFF000000;
+            key = t.keyBody(KTheme.ROLE_LETTER, 1, 0);
+            cmdKey = t.keyBody(KTheme.ROLE_FN, 1, 0);
+            keyText = t.label(KTheme.ROLE_LETTER, 1, 0);
+            cmdText = t.label(KTheme.ROLE_FN, 1, 0);
+            hint = t.hint(KTheme.ROLE_LETTER, 1, 0);
+            pressed = Col.over(t.keyPressed, bg);
+            shadow = Col.darken(bg, 0.25f);
+            accent = Col.over(t.accent, bg);
+            accentText = Col.readable(t.accentText, accent, 4.5);
+            popup = t.popupBg();
+            popupText = t.popupText();
+            popupSel = t.selectedBg();
+            popupSelText = t.selectedText();
+            barText = t.barText();
+            barAccent = t.barAccent();
+            barSep = Col.alpha(barText, 0.25f);
+            lens = popup;
+            lensText = popupText;
+            return;
+        }
+        painter = null;
         dark = (c.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         if (dark) {
             bg = 0xFF1B1C1F;
@@ -50,10 +111,25 @@ public final class Look {
             lens = 0xFFFFFFFF;
             lensText = 0xFF1F2023;
         }
+        barAccent = accent;
+        popupSelText = accentText;
     }
 
     public float dp(float v) { return v * density; }
 
+    /** True when a theme (not the default look) draws the keyboard. */
+    public boolean themed() { return theme != null; }
+
+    /** A field started in app pkg: true when the theme would now resolve differently (day/night, time of day, the app's colour
+     *  for «لون التطبيق») so the keyboard should build a new Look. */
+    public boolean outdated(Context c, Prefs.Src src, String pkg) {
+        Themes.targetPackage = pkg;
+        String id = src.s(Prefs.THEME, "");
+        if (theme == null) return id != null && !id.isEmpty() && Themes.exists(c, id);
+        return !Themes.stateKey(c, id).equals(stateKey);
+    }
+
+    // ================================================================== default look
     /** Command keys (delete, enter, shift, ?123 …) are a little darker than letter keys. */
     public int keyBg(KeyDef k) {
         if (k.bg != 0) return k.bg;
@@ -61,13 +137,33 @@ public final class Look {
         return key;
     }
 
+    /** Text colour of a key in the default look: the key's own, else the look's (made readable on a key colour of its own). */
     public int keyFg(KeyDef k) {
         if (k.fg != 0) return k.fg;
-        return k.isCmd() ? cmdText : keyText;
+        int c = k.isCmd() ? cmdText : keyText;
+        if (k.bg != 0) c = Col.readable(c, Col.over(k.bg, bg), KTheme.LABEL_MIN);
+        return c;
     }
 
-    /** {background, key, keyText, accent} for panels. */
+    // ================================================================== surfaces
+    /** {background, key, keyText, accent} for panels (opaque colours). */
     public int[] colors() { return new int[]{bg, key, keyText, accent}; }
+
+    /** Background of the whole keyboard (bar + keys): a colour, or the theme's background (picture, glow, animated scene). */
+    public Drawable background() {
+        if (painter == null) return new ColorDrawable(bg);
+        Bg d = new Bg(painter);
+        bgs.add(new WeakReference<>(d));
+        return d;
+    }
+
+    /** Views drawn with this look (redrawn when a theme picture finished loading in the background). */
+    public void track(View v) { views.add(new WeakReference<>(v)); }
+
+    private void redraw() {
+        for (WeakReference<View> r : views) { View v = r.get(); if (v != null) v.invalidate(); }
+        for (WeakReference<Bg> r : bgs) { Bg d = r.get(); if (d != null) d.invalidateSelf(); }
+    }
 
     /** A darker (or, on dark colours, lighter) shade of c for the pressed state. */
     public static int pressedOf(int c) {
@@ -78,5 +174,36 @@ public final class Look {
         g = Math.min(255, Math.round(g * f + (f > 1 ? 12 : 0)));
         b = Math.min(255, Math.round(b * f + (f > 1 ? 12 : 0)));
         return (a << 24) | (r << 16) | (g << 8) | b;
+    }
+
+    /** The theme background as a drawable; animated scenes redraw at ~30 fps only while visible. */
+    private static final class Bg extends Drawable {
+        private final Painter p;
+        private final RectF r = new RectF();
+        private boolean ticking;
+        private final Runnable tick = () -> { ticking = false; invalidateSelf(); };
+
+        Bg(Painter p) { this.p = p; }
+
+        @Override public void draw(Canvas c) {
+            r.set(getBounds());
+            if (r.isEmpty()) return;
+            p.drawBackground(c, r, SystemClock.uptimeMillis());
+            if (p.t.animatedBackground() && isVisible() && !ticking) {
+                ticking = true;
+                scheduleSelf(tick, SystemClock.uptimeMillis() + 33);
+            }
+        }
+
+        @Override public boolean setVisible(boolean visible, boolean restart) {
+            boolean changed = super.setVisible(visible, restart);
+            if (!visible && ticking) { unscheduleSelf(tick); ticking = false; }
+            if (visible) invalidateSelf();
+            return changed;
+        }
+
+        @Override public void setAlpha(int alpha) { }
+        @Override public void setColorFilter(ColorFilter cf) { }
+        @Override public int getOpacity() { return PixelFormat.OPAQUE; }
     }
 }

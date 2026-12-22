@@ -83,7 +83,7 @@ public final class SugBar extends View {
     RectF cell(int i) { return i >= 0 && i < cells.size() ? cells.get(i) : null; }
 
     @Override protected void onDraw(Canvas c) {
-        c.drawColor(look.bg);
+        if (!look.themed()) c.drawColor(look.bg); // a theme's background is the keyboard column's background
         if (cells.size() != items.size()) layoutCells();
         float ts = look.dp(17);
         for (int i = 0; i < items.size() && i < cells.size(); i++) {
@@ -94,7 +94,7 @@ public final class SugBar extends View {
                 fill.setColor(look.pressed & 0x66FFFFFF);
                 c.drawRoundRect(tmp, look.dp(10), look.dp(10), fill);
             }
-            text.setColor(s.kind == Suggester.Sug.PHRASE ? look.accent : look.barText);
+            text.setColor(s.kind == Suggester.Sug.PHRASE ? look.barAccent : look.barText);
             text.setTextSize(ts);
             text.setFakeBoldText(i == 0);
             CharSequence t = TextUtils.ellipsize(s.text, text, r.width() - look.dp(10), TextUtils.TruncateAt.END);
