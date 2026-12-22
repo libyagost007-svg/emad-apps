@@ -1,0 +1,231 @@
+package ly.emad.rased;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+import org.junit.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.TimeZone;
+
+/** منطق «رصيد» بدون جهاز: قراية ردود الشركات، الأكواد، الكرت من الكاميرا، الصرف اليومي، والتنبيهات. */
+public class LogicTest {
+    static final TimeZone TRIPOLI = TimeZone.getTimeZone("Africa/Tripoli");
+
+    @Test public void balanceArabicWithCurrency() {
+        Parser.Reading r = Parser.parse("رصيدك الحالي هو 18.750 د.ل صالح حتى 31/12/2026");
+        assertEquals(18.75, r.balance, 1e-9);
+        assertEquals("2026-12-31", r.expiry);
+        assertNull(r.dataMb);
+    }
+
+    @Test public void balanceArabicIndicDigits() {
+        Parser.Reading r = Parser.parse("رصيدك ١٨٫٧٥٠ دينار");
+        assertEquals(18.75, r.balance, 1e-9);
+    }
+
+    @Test public void balanceEnglish() {
+        Parser.Reading r = Parser.parse("Your balance is 4.200 LYD. Valid until 2027-01-03");
+        assertEquals(4.2, r.balance, 1e-9);
+        assertEquals("2027-01-03", r.expiry);
+    }
+
+    @Test public void balanceKeywordNoCurrency() {
+        Parser.Reading r = Parser.parse("الرصيد: 12.5");
+        assertEquals(12.5, r.balance, 1e-9);
+    }
+
+    @Test public void dataRemainingIsNotBalance() {
+        Parser.Reading r = Parser.parse("الرصيد المتبقي من باقتك 7.4GB صالحة حتى 31/12/2026");
+        assertNull(r.balance);
+        assertEquals(7.4 * 1024, r.dataMb, 1e-6);
+        assertEquals("2026-12-31", r.expiry);
+    }
+
+    @Test public void dataOfTotal() {
+        Parser.Reading r = Parser.parse("باقة نت بلس: متبقي 7.4 GB من 20 GB، تنتهي في 31-12-2026");
+        assertEquals(7.4 * 1024, r.dataMb, 1e-6);
+        assertEquals(20 * 1024, r.dataTotalMb, 1e-6);
+        assertEquals("2026-12-31", r.expiry);
+    }
+
+    @Test public void dataSlashTotal() {
+        Parser.Reading r = Parser.parse("Internet: 512/1024 MB left");
+        assertEquals(512, r.dataMb, 1e-6);
+        assertEquals(1024, r.dataTotalMb, 1e-6);
+    }
+
+    @Test public void dataArabicUnits() {
+        assertEquals(3 * 1024, Parser.parse("باقي لك 3 قيقا").dataMb, 1e-6);
+        assertEquals(850, Parser.parse("المتبقي 850 ميقا").dataMb, 1e-6);
+        assertEquals(2.5 * 1024, Parser.parse("المتبقي 2.5 جيجابايت").dataMb, 1e-6);
+    }
+
+    @Test public void dataPicksRemainingNotUsed() {
+        Parser.Reading r = Parser.parse("استهلكت 12.6 GB والمتبقي 7.4 GB");
+        assertEquals(7.4 * 1024, r.dataMb, 1e-6);
+    }
+
+    @Test public void minutesAndSms() {
+        Parser.Reading r = Parser.parse("المتبقي: 140 دقيقة و 50 رسالة حتى 31/12/2026");
+        assertEquals(Long.valueOf(140), r.minutes);
+        assertEquals(Long.valueOf(50), r.sms);
+        assertEquals("2026-12-31", r.expiry);
+    }
+
+    @Test public void everythingInOne() {
+        Parser.Reading r = Parser.parse("رصيدك 18.750 د.ل\nالإنترنت: 7.4 GB متبقية\nالدقائق: 140 min\nصالحة حتى 31.12.2026");
+        assertEquals(18.75, r.balance, 1e-9);
+        assertEquals(7.4 * 1024, r.dataMb, 1e-6);
+        assertEquals(Long.valueOf(140), r.minutes);
+        assertEquals("2026-12-31", r.expiry);
+    }
+
+    @Test public void shortYearAndKeywordDatePicked() {
+        Parser.Reading r = Parser.parse("آخر شحن 01/12/26، الباقة تنتهي 05/01/27");
+        assertEquals("2027-01-05", r.expiry);
+    }
+
+    @Test public void menuDetected() {
+        Parser.Reading r = Parser.parse("1. باقات الإنترنت\n2. الرصيد\n3. خدمات أخرى\n0. خروج");
+        assertTrue(r.menu);
+        assertFalse(r.error);
+    }
+
+    @Test public void errorDetected() {
+        Parser.Reading r = Parser.parse("UNKNOWN APPLICATION");
+        assertTrue(r.error);
+        assertTrue(r.empty());
+    }
+
+    @Test public void phoneNumberIsNotBalance() {
+        Parser.Reading r = Parser.parse("الرقم 0916595174 رصيده 3.5 د.ل");
+        assertEquals(3.5, r.balance, 1e-9);
+    }
+
+    @Test public void rechargeReplyPicksNewBalanceNotCardValue() {
+        assertEquals(38.75, Parser.parse("تم شحن رصيدك بقيمة 20 د.ل بنجاح. رصيدك الآن 38.750 د.ل").balance, 1e-9);
+        assertEquals(12.5, Parser.parse("تم خصم 2.5 د.ل، رصيدك 12.5 د.ل").balance, 1e-9);
+        assertEquals(41.0, Parser.parse("تم شحن 10 LYD. Your balance is 41 LYD").balance, 1e-9);
+    }
+
+    @Test public void thousandsSeparator() {
+        assertEquals(1250.5, Parser.parse("Balance 1,250.500 LYD").balance, 1e-9);
+    }
+
+    @Test public void mergeKeepsOldValues() {
+        Parser.Reading a = Parser.parse("رصيدك 10 د.ل");
+        a.merge(Parser.parse("المتبقي 2 GB"));
+        assertEquals(10, a.balance, 1e-9);
+        assertEquals(2048, a.dataMb, 1e-6);
+    }
+
+    @Test public void rechargeResult() {
+        assertEquals(Boolean.TRUE, Parser.rechargeOk("تم شحن رصيدك بقيمة 20 د.ل بنجاح"));
+        assertEquals(Boolean.TRUE, Parser.rechargeOk("Recharge successful"));
+        assertEquals(Boolean.FALSE, Parser.rechargeOk("الرقم السري غير صحيح"));
+        assertEquals(Boolean.FALSE, Parser.rechargeOk("هذا الكرت مستخدم مسبقا"));
+        assertNull(Parser.rechargeOk("مرحبا"));
+    }
+
+    // ------------------------------------------------------------- الأكواد
+
+    @Test public void defaultsAreValid() {
+        for (int op = 0; op < 2; op++)
+            for (int k = 0; k < 4; k++) assertTrue(op + "/" + k, Codes.valid(Codes.def(op, k), k));
+        assertEquals("*120*V#", Codes.def(Codes.LIBYANA, Codes.RECH));
+        assertEquals("*112*V#", Codes.def(Codes.MADAR, Codes.RECH));
+        assertEquals("*111#", Codes.def(Codes.MADAR, Codes.BAL));
+        assertEquals("*222#", Codes.def(Codes.LIBYANA, Codes.DATA));
+    }
+
+    @Test public void codeValidation() {
+        assertTrue(Codes.valid("*111#", Codes.BAL));
+        assertTrue(Codes.valid("", Codes.DATA));
+        assertFalse(Codes.valid("", Codes.RECH));
+        assertFalse(Codes.valid("111", Codes.BAL));
+        assertFalse(Codes.valid("*1V1#", Codes.BAL));
+        assertFalse(Codes.valid("*112#", Codes.RECH));
+        assertFalse(Codes.valid("*112*V*V#", Codes.RECH));
+        assertEquals("*112*V#", Codes.clean(" *١١٢*x# "));
+    }
+
+    @Test public void buildRecharge() {
+        assertEquals("*112*1234567890123#", Codes.build("*112*V#", "1234567890123"));
+        assertTrue(Codes.validCard("1234567890123"));
+        assertFalse(Codes.validCard("12345"));
+        assertFalse(Codes.validCard("12345678901a3"));
+    }
+
+    @Test public void cardFromCameraText() {
+        assertEquals("1234567890123", Codes.cardFromText("ليبيانا\nالرقم السري\n1234 5678 90123\nالقيمة 10"));
+        assertEquals("4719036618254", Codes.cardFromText("SERIAL 0098\n4719-0366-1825-4"));
+        assertEquals("1234567890123", Codes.cardFromText("١٢٣٤٥٦٧٨٩٠١٢٣"));
+        assertEquals("1000567890123", Codes.cardFromText("1OOO 5678 9O123"));
+        assertNull(Codes.cardFromText("no digits here 12"));
+    }
+
+    @Test public void operatorDetection() {
+        assertEquals(Codes.LIBYANA, Codes.operatorOf("606", "00", ""));
+        assertEquals(Codes.MADAR, Codes.operatorOf("606", "01", ""));
+        assertEquals(Codes.MADAR, Codes.operatorOf("", "", "ALMADAR"));
+        assertEquals(Codes.LIBYANA, Codes.operatorOf(null, null, "Libyana eSIM"));
+        assertEquals(-1, Codes.operatorOf("605", "02", "Orange"));
+        assertEquals(Codes.MADAR, Codes.operatorOfNumber("0916595174"));
+        assertEquals(Codes.LIBYANA, Codes.operatorOfNumber("+218 92 000 0001"));
+    }
+
+    // ------------------------------------------------------------- الصرف والتنبيهات
+
+    static long day(int d, int h) {
+        java.util.Calendar c = java.util.Calendar.getInstance(TRIPOLI);
+        c.clear();
+        c.set(2026, 11, d, h, 0);
+        return c.getTimeInMillis();
+    }
+
+    @Test public void dailyUsageIgnoresTopUps() {
+        List<Usage.Sample> s = new ArrayList<>();
+        s.add(new Usage.Sample(day(20, 9), 10000));
+        s.add(new Usage.Sample(day(20, 21), 9000));   // 20: 1000
+        s.add(new Usage.Sample(day(21, 10), 8500));   // 21: 500
+        s.add(new Usage.Sample(day(21, 12), 20000));  // شحن باقة: ما ينحسبش
+        s.add(new Usage.Sample(day(22, 9), 19000));   // 22: 1000
+        double[] d = Usage.daily(s, day(22, 22), 7, TRIPOLI);
+        assertEquals(1000, d[6], 1e-6);
+        assertEquals(500, d[5], 1e-6);
+        assertEquals(1000, d[4], 1e-6);
+        assertEquals(0, d[3], 1e-6);
+        assertEquals(2500.0 / 3, Usage.average(s, day(22, 22), 7, TRIPOLI), 1e-6);
+        assertEquals(19000 / (2500.0 / 3), Usage.daysLeft(19000, 2500.0 / 3), 1e-6);
+        assertNull(Usage.daysLeft(100, 0));
+    }
+
+    @Test public void addSampleDedupes() {
+        List<Usage.Sample> s = Usage.add(new ArrayList<>(), new Usage.Sample(1000, 50));
+        s = Usage.add(s, new Usage.Sample(2000, 50));
+        assertEquals(1, s.size());
+        s = Usage.add(s, new Usage.Sample(3000, 40));
+        assertEquals(2, s.size());
+    }
+
+    @Test public void alertsFire() {
+        Parser.Reading r = Parser.parse("رصيدك 3.200 د.ل، المتبقي 900 MB، 12 دقيقة، صالحة حتى 23/12/2026");
+        List<Alerts.Alert> a = Alerts.check("المدار · 091", r, new Alerts.Limits(), 1200, day(22, 10), TRIPOLI);
+        assertEquals(4, a.size());
+        assertEquals("bal", a.get(0).key);
+        assertTrue(a.get(1).body.contains("ما تكملش يوم"));
+        assertTrue(a.get(2).title.contains("بكرة"));
+        assertEquals("min", a.get(3).key);
+    }
+
+    @Test public void alertsQuietWhenFine() {
+        Parser.Reading r = Parser.parse("رصيدك 18.750 د.ل، المتبقي 7.4 GB، صالحة حتى 31/12/2026");
+        assertTrue(Alerts.check("x", r, new Alerts.Limits(), 1000, day(22, 10), TRIPOLI).isEmpty());
+        assertEquals(Long.valueOf(9), Alerts.daysTo("2026-12-31", day(22, 10), TRIPOLI));
+    }
+}

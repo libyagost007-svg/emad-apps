@@ -1,0 +1,160 @@
+package ly.emad.rased;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** كل اللي يحفظه «رصيد» في الجوال: الأكواد، آخر قراءة لكل خط، سجل الإنترنت، الحدود، وآخر شحنة. */
+final class Store {
+    private Store() { }
+
+    private static SharedPreferences p(Context c) { return c.getSharedPreferences("rased", Context.MODE_PRIVATE); }
+
+    static void reset(Context c) { p(c).edit().clear().commit(); }
+
+    // ------------------------------------------------------------------ الأكواد
+    static String code(Context c, int op, int kind) {
+        String k = "code." + op + "." + kind;
+        SharedPreferences sp = p(c);
+        return sp.contains(k) ? sp.getString(k, "") : Codes.def(op, kind);
+    }
+
+    static boolean custom(Context c, int op, int kind) { return p(c).contains("code." + op + "." + kind); }
+
+    static void setCode(Context c, int op, int kind, String code) {
+        String v = Codes.clean(code);
+        if (v.equals(Codes.def(op, kind))) p(c).edit().remove("code." + op + "." + kind).apply();
+        else p(c).edit().putString("code." + op + "." + kind, v).apply();
+    }
+
+    static void resetCodes(Context c, int op) {
+        SharedPreferences.Editor e = p(c).edit();
+        for (int k = 0; k < 4; k++) e.remove("code." + op + "." + k);
+        e.apply();
+    }
+
+    // ------------------------------------------------------------------ الخطوط
+    static String primaryKey(Context c) { return p(c).getString("primary", ""); }
+    static void setPrimary(Context c, String key) { p(c).edit().putString("primary", key).apply(); }
+
+    static final class Snap {
+        Parser.Reading r = new Parser.Reading();
+        long at;
+        String raw = "", rawCode = "", error = "";
+    }
+
+    static Snap snap(Context c, String key) {
+        Snap s = new Snap();
+        try {
+            JSONObject o = new JSONObject(p(c).getString("snap." + key, "{}"));
+            if (o.has("b")) s.r.balance = o.getDouble("b");
+            if (o.has("d")) s.r.dataMb = o.getDouble("d");
+            if (o.has("t")) s.r.dataTotalMb = o.getDouble("t");
+            if (o.has("m")) s.r.minutes = o.getLong("m");
+            if (o.has("s")) s.r.sms = o.getLong("s");
+            if (o.has("e")) s.r.expiry = o.getString("e");
+            s.at = o.optLong("at");
+            s.raw = o.optString("raw");
+            s.rawCode = o.optString("rc");
+            s.error = o.optString("err");
+        } catch (Exception ignored) { }
+        return s;
+    }
+
+    static void putSnap(Context c, String key, Snap s) {
+        try {
+            JSONObject o = new JSONObject();
+            if (s.r.balance != null) o.put("b", s.r.balance);
+            if (s.r.dataMb != null) o.put("d", s.r.dataMb);
+            if (s.r.dataTotalMb != null) o.put("t", s.r.dataTotalMb);
+            if (s.r.minutes != null) o.put("m", s.r.minutes);
+            if (s.r.sms != null) o.put("s", s.r.sms);
+            if (s.r.expiry != null) o.put("e", s.r.expiry);
+            o.put("at", s.at); o.put("raw", s.raw); o.put("rc", s.rawCode); o.put("err", s.error);
+            p(c).edit().putString("snap." + key, o.toString()).apply();
+        } catch (Exception ignored) { }
+    }
+
+    /** أكبر حجم إنترنت شفناه في هالباقة (لو الشركة ما قالتش الحجم الكلي، يكون أساس الدائرة). */
+    static double maxSeen(Context c, String key) {
+        double m = 0;
+        for (Usage.Sample s : history(c, key)) m = Math.max(m, s.mb);
+        return m;
+    }
+
+    static List<Usage.Sample> history(Context c, String key) {
+        List<Usage.Sample> out = new ArrayList<>();
+        try {
+            JSONArray a = new JSONArray(p(c).getString("hist." + key, "[]"));
+            for (int i = 0; i < a.length(); i++) {
+                JSONArray x = a.getJSONArray(i);
+                out.add(new Usage.Sample(x.getLong(0), x.getDouble(1)));
+            }
+        } catch (Exception ignored) { }
+        return out;
+    }
+
+    static void addHistory(Context c, String key, Usage.Sample s) {
+        List<Usage.Sample> h = Usage.add(history(c, key), s);
+        JSONArray a = new JSONArray();
+        try {
+            for (Usage.Sample x : h) a.put(new JSONArray().put(x.at).put(x.mb));
+        } catch (Exception ignored) { }
+        p(c).edit().putString("hist." + key, a.toString()).apply();
+    }
+
+    static void setHistory(Context c, String key, List<Usage.Sample> h) {
+        JSONArray a = new JSONArray();
+        try {
+            for (Usage.Sample x : h) a.put(new JSONArray().put(x.at).put(x.mb));
+        } catch (Exception ignored) { }
+        p(c).edit().putString("hist." + key, a.toString()).commit();
+    }
+
+    // ------------------------------------------------------------------ التنبيهات
+    static Alerts.Limits limits(Context c) {
+        Alerts.Limits l = new Alerts.Limits();
+        SharedPreferences sp = p(c);
+        l.balance = Double.longBitsToDouble(sp.getLong("lim.bal", Double.doubleToLongBits(5)));
+        l.dataMb = Double.longBitsToDouble(sp.getLong("lim.data", Double.doubleToLongBits(1024)));
+        l.days = sp.getInt("lim.days", 2);
+        l.minutes = sp.getLong("lim.min", 20);
+        return l;
+    }
+
+    static void setLimits(Context c, Alerts.Limits l) {
+        p(c).edit().putLong("lim.bal", Double.doubleToLongBits(l.balance))
+                .putLong("lim.data", Double.doubleToLongBits(l.dataMb))
+                .putInt("lim.days", l.days).putLong("lim.min", l.minutes).apply();
+    }
+
+    /** كل قداش يحدّث في الخلفية بالدقايق (0 = يدوي). */
+    static int interval(Context c) { return p(c).getInt("interval", 360); }
+    static void setInterval(Context c, int min) { p(c).edit().putInt("interval", min).apply(); }
+
+    static boolean readSms(Context c) { return p(c).getBoolean("sms", true); }
+    static void setReadSms(Context c, boolean on) { p(c).edit().putBoolean("sms", on).apply(); }
+
+    /** ننبّهو مرة وحدة لكل حالة، ونعاودو بعد 12 ساعة لو مازالت. */
+    static boolean shouldFire(Context c, String key, long now) {
+        long last = p(c).getLong("fired." + key, 0);
+        return now - last > 12 * 3_600_000L;
+    }
+
+    static void fired(Context c, String key, long now) { p(c).edit().putLong("fired." + key, now).apply(); }
+    static void clearFired(Context c, String key) { p(c).edit().remove("fired." + key).apply(); }
+
+    // ------------------------------------------------------------------ الشحن
+    static void lastRecharge(Context c, String text, boolean ok, long at) {
+        p(c).edit().putString("rech.text", text).putBoolean("rech.ok", ok).putLong("rech.at", at).apply();
+    }
+
+    static String lastRechargeText(Context c) { return p(c).getString("rech.text", ""); }
+    static boolean lastRechargeOk(Context c) { return p(c).getBoolean("rech.ok", false); }
+    static long lastRechargeAt(Context c) { return p(c).getLong("rech.at", 0); }
+}
