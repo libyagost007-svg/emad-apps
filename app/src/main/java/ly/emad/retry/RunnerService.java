@@ -85,7 +85,10 @@ public class RunnerService extends Service {
                     Math.max(3, sp.getInt("interval", 20)) * 1000L, sp.getInt("max", 60) * 60_000L, sp.getInt("tries", 0));
         } catch (Throwable t) {
             r = new String[]{"error", t.getMessage() == null ? t.toString() : t.getMessage()};
-        } finally { if (c != null) c.keepAwake(false); }
+        } finally {
+            // آخر محاولة تنتهي والتطبيق قدام (مثلًا انقبل الطلب): نشيل الغطاء باش تشوف النتيجة
+            if (c != null) { c.keepAwake(false); c.cover(false); }
+        }
         String st = r[0], why = r[1] + (retry.count > 0 ? " (المحاولات: " + retry.count + ")" : "");
         h.post(() -> finish(st, why));
     }
