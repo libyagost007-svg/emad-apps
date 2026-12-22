@@ -44,15 +44,15 @@ import java.util.List;
 public class MainActivity extends Activity {
     // أعمدة محتوى كل تبويب
     private LinearLayout linesCol, dataCol, netCol, monCol, moreCol;
-    private LinearLayout setupBox, list, shortcutRow, reportBox, monStatus;
+    private LinearLayout setupBox, list, shortcutRow, reportBox, monStatus, widgetList;
     private BigButton big;
     private String target;
     private List<Lines.Line> lines = new ArrayList<>();
     private boolean firstShow = true, asked;
     static final String[] PERMS = {Manifest.permission.READ_PHONE_STATE, Manifest.permission.READ_PHONE_NUMBERS};
     private LinearLayout tileHelp;
-    private int tab = 0;
-    private final String[] TABS = {"الخطوط", "البيانات", "التغطية", "المراقبة", "المزيد"};
+    int tab = 0;
+    private final String[] TABS = {"الخطوط", "البيانات", "الشبكة", "المراقبة", "الأزرار"};
     private final View[] tabViews = new View[5];
     private final LinearLayout[] cols = new LinearLayout[5];
 
@@ -77,8 +77,11 @@ public class MainActivity extends Activity {
         head.addView(new GoldTitle(this, "حارس التجوال"));
         wrap.addView(head);
 
-        // محتوى التبويبات
-        FrameLayout content = new FrameLayout(this);
+        // محتوى التبويبات: بالضغط على الشريط أو بالسحب يمين ويسار
+        FrameLayout content = new SwipeFrame(this, dir -> {
+            int next = tab + dir;
+            if (next >= 0 && next < TABS.length) switchTab(next, dir);
+        });
         for (int i = 0; i < 5; i++) {
             ScrollView sv = new ScrollView(this);
             sv.setVerticalScrollBarEnabled(false);
@@ -100,7 +103,7 @@ public class MainActivity extends Activity {
         setContentView(root);
 
         buildStaticLinesTab();
-        buildMoreTab();
+        buildButtonsTab();
     }
 
     // ===== شريط التبويبات =====
@@ -131,7 +134,7 @@ public class MainActivity extends Activity {
             t.addView(bar2, ul);
             t.setTag(new View[]{lbl, bar2});
             press(t);
-            t.setOnClickListener(v -> switchTab(idx));
+            t.setOnClickListener(v -> switchTab(idx, idx > tab ? 1 : -1));
             bar.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
         }
         tabBarRef = bar;
@@ -140,7 +143,10 @@ public class MainActivity extends Activity {
 
     private LinearLayout tabBarRef;
 
-    private void switchTab(int idx) {
+    private void switchTab(int idx) { switchTab(idx, idx > tab ? 1 : -1); }
+
+    /** dir=+1 التبويب اللي على اليسار (التالي في الواجهة العربية)، -1 اللي على اليمين. */
+    private void switchTab(int idx, int dir) {
         if (idx == tab) return;
         Ui.buzz(this, false);
         tabViews[tab].setVisibility(View.GONE);
@@ -154,8 +160,8 @@ public class MainActivity extends Activity {
             u.setColor(i == idx ? Ui.GOLD2 : 0x00000000);
         }
         LinearLayout c = cols[idx];
-        c.setAlpha(0); c.setTranslationY(dp(14));
-        c.animate().alpha(1).translationY(0).setDuration(320).setInterpolator(new DecelerateInterpolator(2)).start();
+        c.setAlpha(0); c.setTranslationX(-dir * dp(46));
+        c.animate().alpha(1).translationX(0).setDuration(300).setInterpolator(new DecelerateInterpolator(2)).start();
         lines = Lines.load(this);
         target = Lines.target(this, lines);
         refreshTab(idx);
@@ -183,7 +189,7 @@ public class MainActivity extends Activity {
             case 1: buildDataTab(); break;
             case 2: buildNetTab(); break;
             case 3: buildMonitorTab(); break;
-            case 4: buildShortcuts(); updateDynamicShortcuts(); buildReport(); break;
+            case 4: buildWidgetList(); buildShortcuts(); updateDynamicShortcuts(); buildReport(); break;
         }
     }
 
@@ -193,6 +199,15 @@ public class MainActivity extends Activity {
         setupBox = new LinearLayout(this);
         setupBox.setOrientation(LinearLayout.VERTICAL);
         linesCol.addView(setupBox);
+
+        // بطاقاتي وأرقامي (كانوا في «المزيد»)
+        LinearLayout quick = new LinearLayout(this);
+        quick.setOrientation(LinearLayout.HORIZONTAL);
+        quick.addView(quickEntry("بطاقاتي", "كل الشرائح", CardsActivity.class), quickLp(false));
+        quick.addView(quickEntry("أرقامي", "انسخ أي رقم", NumbersActivity.class), quickLp(true));
+        LinearLayout.LayoutParams ql = new LinearLayout.LayoutParams(-1, -2);
+        ql.bottomMargin = dp(14);
+        linesCol.addView(quick, ql);
 
         LinearLayout lbl = new LinearLayout(this);
         lbl.setOrientation(LinearLayout.HORIZONTAL);
@@ -434,30 +449,68 @@ public class MainActivity extends Activity {
 
     private void buildNetTab() {
         netCol.removeAllViews();
-        netCol.addView(sectionTitle("شبكة 2G لكل خط",
-                "هاتفك (One UI) لا يتيح اختيار 5G/4G/3G يدويًا — سامسونج ألغت القائمة — ويتيح فقط تشغيل/إيقاف شبكة 2G. يضبطه التطبيق عبر الإعدادات تحت الواجهة."));
+        netCol.addView(sectionTitle("نوع الشبكة لكل خط",
+                "تضغط النوع، ويختاره التطبيق في صفحة «شبكات الهواتف المحمولة» تحت واجهته، زي ما تختاره بإيدك."));
         if (lines.isEmpty()) { netCol.addView(empty("اسمح بقراءة الخطوط لعرضها")); return; }
         for (Lines.Line l : lines) {
             LinearLayout card = new LinearLayout(this);
             card.setOrientation(LinearLayout.VERTICAL);
-            card.setPadding(dp(14), dp(14), dp(14), dp(12));
-            card.setBackground(Ui.round(this, 0x0AFFFFFF, 0x14FFFFFF, 1, 20));
-            TextView nm = Ui.text(this, l.name, 15, Ui.bold, Ui.TEXT);
+            card.setPadding(dp(16), dp(16), dp(16), dp(14));
+            card.setBackground(Ui.round(this, 0x0AFFFFFF, 0x22C79A3E, 1, 22));
+            LinearLayout top = new LinearLayout(this);
+            top.setGravity(Gravity.CENTER_VERTICAL);
+            TextView nm = Ui.text(this, l.name, 17, Ui.bold, Ui.TEXT);
             nm.setTextDirection(View.TEXT_DIRECTION_LOCALE);
-            card.addView(nm);
+            top.addView(nm, new LinearLayout.LayoutParams(0, -2, 1));
+            String last = Lines.netMode(this, l.name);
+            if (last != null) top.addView(Ui.text(this, "آخر اختيار: " + last, 12, Ui.bold, Ui.GOLD1));
+            card.addView(top);
+            TextView lbl = Ui.text(this, "الشبكة المفضّلة", 12, Ui.med, Ui.LABEL);
+            lbl.setPadding(0, dp(12), 0, dp(8));
+            card.addView(lbl);
+            final String line = l.name;
+            card.addView(modeSegment(line, last));
+            View sep = new View(this);
+            sep.setBackgroundColor(0x22FFFFFF);
+            LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(-1, dp(1));
+            sl.topMargin = dp(14); sl.bottomMargin = dp(10);
+            card.addView(sep, sl);
+            TextView g = Ui.text(this, "شبكة 2G", 13, Ui.med, Ui.LABEL);
+            g.setPadding(0, 0, 0, dp(8));
+            card.addView(g);
             LinearLayout grid = new LinearLayout(this);
             grid.setOrientation(LinearLayout.HORIZONTAL);
-            grid.setPadding(0, dp(10), 0, 0);
-            final String line = l.name;
-            grid.addView(netChip("تشغيل 2G", false, v -> { Ui.buzz(this, true); setNet(line, "2G_ON"); }),
-                    net2gLp());
-            grid.addView(netChip("إيقاف 2G", true, v -> { Ui.buzz(this, true); setNet(line, "2G_OFF"); }),
-                    net2gLp());
+            grid.addView(netChip("تشغيل 2G", false, v -> { Ui.buzz(this, true); setNet(line, "2G_ON"); }), net2gLp());
+            grid.addView(netChip("إيقاف 2G", true, v -> { Ui.buzz(this, true); setNet(line, "2G_OFF"); }), net2gLp());
             card.addView(grid);
             LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-1, -2);
-            cl.bottomMargin = dp(10);
+            cl.bottomMargin = dp(12);
             netCol.addView(card, cl);
         }
+    }
+
+    static final String[] MODES = {"5G", "LTE", "3G"};
+
+    /** ثلاث خانات 5G / LTE / 3G؛ الخانة الذهبية آخر اختيار. */
+    private View modeSegment(String line, String last) {
+        LinearLayout seg = new LinearLayout(this);
+        seg.setOrientation(LinearLayout.HORIZONTAL);
+        seg.setPadding(dp(4), dp(4), dp(4), dp(4));
+        seg.setBackground(Ui.round(this, 0xFF0B111D, Ui.LINE, 1, 16));
+        for (String m : MODES) {
+            boolean sel = m.equals(last);
+            TextView t = Ui.text(this, m, 15, Ui.bold, sel ? Ui.INK : Ui.TEXT);
+            t.setGravity(Gravity.CENTER);
+            t.setPadding(0, dp(11), 0, dp(11));
+            if (sel) t.setBackground(Ui.grad(this, Ui.GOLD1, Ui.GOLD3, 13, GradientDrawable.Orientation.TL_BR));
+            press(t);
+            t.setContentDescription("نوع الشبكة " + m + " " + line);
+            t.setOnClickListener(v -> { Ui.buzz(this, true); setNet(line, "MODE_" + m); });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
+            lp.setMargins(dp(2), 0, dp(2), 0);
+            seg.addView(t, lp);
+        }
+        return seg;
     }
 
     private LinearLayout.LayoutParams net2gLp() {
@@ -667,26 +720,31 @@ public class MainActivity extends Activity {
         buildMonitorTab();
     }
 
-    // ===== تبويب المزيد =====
+    // ===== تبويب الأزرار (بدل «المزيد») =====
 
-    private void buildMoreTab() {
-        moreCol.addView(cardsEntry());
-        moreCol.addView(numbersEntry());
+    private void buildButtonsTab() {
+        TextView wt = Ui.text(this, "أيقوناتك على الشاشة الرئيسية", 13, Ui.med, Ui.LABEL);
+        wt.setPadding(dp(6), dp(6), dp(6), dp(10));
+        moreCol.addView(wt);
+        widgetList = new LinearLayout(this);
+        widgetList.setOrientation(LinearLayout.VERTICAL);
+        moreCol.addView(widgetList);
+
+        TextView add = Ui.text(this, "+  أيقونة جديدة", 16, Ui.bold, Ui.INK);
+        add.setGravity(Gravity.CENTER);
+        add.setBackground(Ui.grad(this, Ui.GOLD1, Ui.GOLD2, 18, GradientDrawable.Orientation.LEFT_RIGHT));
+        press(add);
+        add.setOnClickListener(v -> { Ui.buzz(this, true); pinWidget(); });
+        LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(-1, dp(54));
+        al.topMargin = dp(4);
+        moreCol.addView(add, al);
 
         TextView sc = Ui.text(this, "الاختصارات", 13, Ui.med, Ui.LABEL);
-        sc.setPadding(dp(6), dp(10), dp(6), dp(10));
+        sc.setPadding(dp(6), dp(22), dp(6), dp(10));
         moreCol.addView(sc);
         shortcutRow = new LinearLayout(this);
         shortcutRow.setOrientation(LinearLayout.VERTICAL);
         moreCol.addView(shortcutRow);
-
-        TextView wtitle = Ui.text(this, "زرّ الشاشة الرئيسية", 13, Ui.med, Ui.LABEL);
-        wtitle.setPadding(dp(6), dp(22), dp(6), dp(10));
-        moreCol.addView(wtitle);
-        TextView whint = Ui.text(this, "اضغط مطوّلًا على فراغ في الشاشة الرئيسية ← «الأدوات» (Widgets) ← «حارس التجوال». ضغطة تقفل وضغطة تفعّل، مع تحكم كامل بالشكل والحجم والخط والأيقونة واللون.", 13, Ui.reg, Ui.TEXT);
-        whint.setPadding(dp(14), dp(14), dp(14), dp(14));
-        whint.setBackground(Ui.round(this, 0x1FC79A3E, 0x66C79A3E, 1, 18));
-        moreCol.addView(whint);
 
         reportBox = new LinearLayout(this);
         reportBox.setOrientation(LinearLayout.VERTICAL);
@@ -695,6 +753,138 @@ public class MainActivity extends Activity {
         TextView note = Ui.text(this, "يعمل التطبيق بفتح الصفحة المطلوبة في الإعدادات تحت واجهته وضغط الخيار نيابة عنك، فلا ترى إلا هذه الواجهة.", 12, Ui.reg, 0xFF5D6A87);
         note.setPadding(dp(6), dp(22), dp(6), 0);
         moreCol.addView(note);
+    }
+
+    /** كل أزرار «حارس التجوال» الموجودة على الشاشة الرئيسية، بصورتها وزر «تعديل». */
+    private void buildWidgetList() {
+        if (widgetList == null) return;
+        widgetList.removeAllViews();
+        android.appwidget.AppWidgetManager m = android.appwidget.AppWidgetManager.getInstance(this);
+        int[] ids = m.getAppWidgetIds(new ComponentName(this, RoamWidget.class));
+        if (ids == null || ids.length == 0) {
+            TextView e = Ui.text(this, "ما فيش أيقونة على الشاشة توا. «أيقونة جديدة» تزيدها لك.", 13, Ui.reg, Ui.MUTED);
+            e.setPadding(dp(14), dp(14), dp(14), dp(14));
+            e.setBackground(Ui.round(this, 0x0AFFFFFF, 0x14FFFFFF, 1, 18));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+            lp.bottomMargin = dp(10);
+            widgetList.addView(e, lp);
+            return;
+        }
+        for (int id : ids) widgetList.addView(widgetRow(id));
+    }
+
+    private View widgetRow(int id) {
+        WidgetCfg w = WidgetCfg.load(this, id);
+        LinearLayout r = new LinearLayout(this);
+        r.setOrientation(LinearLayout.HORIZONTAL);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setPadding(dp(12), dp(12), dp(12), dp(12));
+        r.setBackground(Ui.round(this, 0x0AFFFFFF, 0x22C79A3E, 1, 20));
+        android.widget.ImageView img = new android.widget.ImageView(this);
+        int s0 = w.size; w.size = 56; int lb = w.label; w.label = WidgetCfg.L_NONE;
+        img.setImageBitmap(WidgetRender.render(this, w, RoamWidget.lineOn(this, w), dp(64), dp(64)));
+        w.size = s0; w.label = lb;
+        GradientDrawable wall = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0xFF1B2B4A, 0xFF05070C});
+        wall.setCornerRadius(dp(14));
+        img.setBackground(wall);
+        img.setPadding(dp(4), dp(4), dp(4), dp(4));
+        r.addView(img, new LinearLayout.LayoutParams(dp(64), dp(64)));
+        LinearLayout t = new LinearLayout(this);
+        t.setOrientation(LinearLayout.VERTICAL);
+        t.setPadding(dp(12), 0, dp(8), 0);
+        TextView nm = Ui.text(this, w.line != null ? w.line : "الخط المستهدف", 15, Ui.bold, Ui.TEXT);
+        nm.setTextDirection(View.TEXT_DIRECTION_LOCALE);
+        t.addView(nm);
+        String d = WidgetCfg.BG_AR[Math.max(0, Math.min(2, w.bg))] + (w.bg == WidgetCfg.BG_FULL ? " · " + WidgetCfg.SHAPE_AR[Math.max(0, Math.min(7, w.shape))] : "");
+        t.addView(Ui.text(this, d, 12, Ui.reg, Ui.MUTED));
+        r.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView ed = Ui.text(this, "تعديل", 14, Ui.bold, Ui.GOLD1);
+        ed.setGravity(Gravity.CENTER);
+        ed.setPadding(dp(16), dp(9), dp(16), dp(9));
+        ed.setBackground(Ui.round(this, 0x26C79A3E, 0x99C79A3E, 1, 14));
+        press(ed);
+        ed.setContentDescription("تعديل الأيقونة " + id);
+        ed.setOnClickListener(v -> {
+            Ui.buzz(this, false);
+            startActivity(new Intent(this, WidgetConfigActivity.class)
+                    .putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, id));
+        });
+        r.addView(ed);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.bottomMargin = dp(10);
+        r.setLayoutParams(lp);
+        return r;
+    }
+
+    /** يطلب من الشاشة الرئيسية تزيد أيقونة جديدة (تفتح شاشة التعديل بعدها). */
+    private void pinWidget() {
+        android.appwidget.AppWidgetManager m = android.appwidget.AppWidgetManager.getInstance(this);
+        boolean ok = false;
+        try { ok = m.isRequestPinAppWidgetSupported() && m.requestPinAppWidget(new ComponentName(this, RoamWidget.class), null, null); }
+        catch (RuntimeException ignored) { }
+        if (!ok) Toast.makeText(this, "اضغط مطوّلًا على فراغ في الشاشة الرئيسية ← الأدوات ← حارس التجوال", Toast.LENGTH_LONG).show();
+    }
+
+    private LinearLayout.LayoutParams quickLp(boolean second) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
+        if (second) lp.setMarginStart(dp(10));
+        return lp;
+    }
+
+    private View quickEntry(String title, String sub, Class<?> to) {
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.HORIZONTAL);
+        c.setGravity(Gravity.CENTER_VERTICAL);
+        c.setPadding(dp(14), dp(12), dp(12), dp(12));
+        GradientDrawable bg = Ui.grad(this, 0x24C79A3E, 0x06FFFFFF, 18, GradientDrawable.Orientation.RIGHT_LEFT);
+        bg.setStroke(dp(1), 0x66C79A3E);
+        c.setBackground(bg);
+        LinearLayout t = new LinearLayout(this);
+        t.setOrientation(LinearLayout.VERTICAL);
+        t.addView(Ui.text(this, title, 15, Ui.bold, Ui.GOLD1));
+        t.addView(Ui.text(this, sub, 11, Ui.reg, Ui.MUTED));
+        c.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+        c.addView(Ui.text(this, "‹", 22, Ui.bold, Ui.GOLD2));
+        press(c);
+        c.setOnClickListener(v -> { Ui.buzz(this, false); startActivity(new Intent(this, to)); overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out); });
+        return c;
+    }
+
+    /** إطار يلتقط السحب الأفقي (يمين/يسار) ويخلّي التمرير العمودي للقائمة. */
+    interface Swipe { void go(int dir); }
+
+    static final class SwipeFrame extends FrameLayout {
+        private final Swipe cb;
+        private float x0, y0;
+        private boolean horiz;
+        private final int slop;
+
+        SwipeFrame(Context c, Swipe cb) {
+            super(c);
+            this.cb = cb;
+            slop = android.view.ViewConfiguration.get(c).getScaledTouchSlop();
+        }
+
+        @Override public boolean onInterceptTouchEvent(MotionEvent e) {
+            switch (e.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN: x0 = e.getX(); y0 = e.getY(); horiz = false; break;
+                case MotionEvent.ACTION_MOVE:
+                    float dx = e.getX() - x0, dy = e.getY() - y0;
+                    if (Math.abs(dx) > slop * 2 && Math.abs(dx) > Math.abs(dy) * 1.6f) { horiz = true; return true; }
+                    break;
+            }
+            return false;
+        }
+
+        @Override public boolean onTouchEvent(MotionEvent e) {
+            if (e.getActionMasked() == MotionEvent.ACTION_DOWN) { x0 = e.getX(); y0 = e.getY(); return true; }
+            if (e.getActionMasked() == MotionEvent.ACTION_UP) {
+                float dx = e.getX() - x0;
+                if (Math.abs(dx) > getResources().getDisplayMetrics().density * 56) cb.go(dx > 0 ? 1 : -1);
+                horiz = false;
+            }
+            return true;
+        }
     }
 
     private View sectionTitle(String a, String b) {

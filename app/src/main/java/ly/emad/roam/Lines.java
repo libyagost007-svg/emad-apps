@@ -300,6 +300,11 @@ final class Lines {
     static void setTarget(Context c, String n) { prefs(c).edit().putString("target", n).apply(); }
 
     /** الخط الذي يُوقف تلقائيًا حين يمنع الهاتف أكثر من خطين مفعّلين (null = اسأل كل مرة). */
+    /** آخر نوع شبكة اختاره التطبيق لهذا الخط (5G / LTE / 3G)، أو null. */
+    static String netMode(Context c, String name) { return prefs(c).getString("netmode:" + name, null); }
+
+    static void setNetMode(Context c, String name, String tech) { prefs(c).edit().putString("netmode:" + name, tech).apply(); }
+
     static String autoOff(Context c) { return prefs(c).getString("autoOff", null); }
 
     static void setAutoOff(Context c, String n) {

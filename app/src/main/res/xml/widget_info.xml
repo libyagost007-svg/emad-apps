@@ -6,5 +6,6 @@
     android:widgetCategory="home_screen"
     android:updatePeriodMillis="0"
     android:configure="ly.emad.roam.WidgetConfigActivity"
+    android:widgetFeatures="reconfigurable"
     android:previewImage="@drawable/ic_app"
     android:initialLayout="@layout/widget"/>

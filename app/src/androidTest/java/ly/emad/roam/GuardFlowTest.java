@@ -594,6 +594,246 @@ public class GuardFlowTest {
         assertFalse(FakeNetActivity.twoG.get("MADAR"));
     }
 
+
+    // ===== 1.18: نوع الشبكة 5G / LTE / 3G =====
+
+    private static Intent netPage(String layout) { return new Intent(ctx, FakeNetActivity.class).putExtra("modeLayout", layout); }
+
+    @Test public void t67_modePerLinePicksLteForRightLineOnly() {
+        String r = runSel(netPage("perLine"), "z900000002", GuardService.SET_NET, "MODE_LTE");
+        assertTrue("النتيجة: " + r, r != null && r.startsWith("ok:"));
+        assertEquals("LTE", FakeNetActivity.mode.get("z900000002"));
+        assertEquals("بدّل خط ثاني", "5G", FakeNetActivity.mode.get("MADAR"));
+        assertEquals(1, FakeNetActivity.optionClicks);
+        assertTrue("ما حفظش آخر اختيار", "LTE".equals(Lines.netMode(ctx, "z900000002")));
+    }
+
+    @Test public void t68_modePerLine3GForMadar() {
+        String r = runSel(netPage("perLine"), "MADAR", GuardService.SET_NET, "MODE_3G");
+        assertTrue("النتيجة: " + r, r != null && r.startsWith("ok:"));
+        assertEquals("3G", FakeNetActivity.mode.get("MADAR"));
+        assertEquals("5G", FakeNetActivity.mode.get("z900000002"));
+    }
+
+    @Test public void t69_modeAlreadySetChangesNothing() {
+        FakeNetActivity.mode.put("MADAR", "LTE");
+        String r = runSel(netPage("perLine"), "MADAR", GuardService.SET_NET, "MODE_LTE");
+        assertTrue("النتيجة: " + r, r != null && r.startsWith("ok:"));
+        assertEquals(0, FakeNetActivity.optionClicks);
+    }
+
+    @Test public void t76_modeSingleUntitledRowLikeHisScreenshot() {
+        String r = runSel(netPage("single"), "MADAR", GuardService.SET_NET, "MODE_LTE");
+        assertTrue("النتيجة: " + r, r != null && r.startsWith("ok:"));
+        assertEquals("LTE", FakeNetActivity.mode.get("*"));
+        assertTrue("2G تغيّر", FakeNetActivity.twoG.get("MADAR") && FakeNetActivity.twoG.get("z900000002"));
+    }
+
+    @Test public void t77_modeLegacyDialogTexts() {
+        String r = runSel(netPage("legacy"), "MADAR", GuardService.SET_NET, "MODE_3G");
+        assertTrue("النتيجة: " + r, r != null && r.startsWith("ok:"));
+        assertEquals("3G", FakeNetActivity.mode.get("*"));
+    }
+
+    @Test public void t78_modeMissingFailsSafely() {
+        String r = runSel(netPage("none"), "MADAR", GuardService.SET_NET, "MODE_LTE");
+        assertTrue("لازم يفشل بأمان: " + r, r != null && r.startsWith("fail:"));
+        assertEquals(0, FakeNetActivity.optionClicks);
+        assertTrue("2G تغيّر", FakeNetActivity.twoG.get("MADAR"));
+    }
+
+    @Test public void t79_leadTechReadsSamsungTexts() {
+        assertEquals("5G", GuardService.leadTech("شبكة 5G المفضلة"));
+        assertEquals("LTE", GuardService.leadTech("شبكة LTE المفضلة"));
+        assertEquals("3G", GuardService.leadTech("3G المفضل"));
+        assertEquals("5G", GuardService.leadTech("5G/LTE/3G/2G (اتصال تلقائي)"));
+        assertEquals("LTE", GuardService.leadTech("LTE/3G/2G (اتصال تلقائي)"));
+        assertEquals("2G", GuardService.leadTech("السماح بخدمة 2G (MADAR)"));
+        assertNull(GuardService.leadTech("مكالمات VoLTE (MADAR)"));
+        assertNull(GuardService.leadTech("البيانات أثناء التجوال (MADAR)"));
+    }
+
+    @Test public void t85_2GStillWorksWithModeRowsOnPage() {
+        FakeNetActivity.twoG.put("MADAR", true);
+        String r = runSel(netPage("perLine"), "MADAR", GuardService.SET_NET, "2G_OFF");
+        assertTrue("النتيجة: " + r, r != null && r.startsWith("ok:"));
+        assertFalse(FakeNetActivity.twoG.get("MADAR"));
+        assertEquals("نوع الشبكة تغيّر", "5G", FakeNetActivity.mode.get("MADAR"));
+    }
+
+    // ===== 1.18: الأيقونة =====
+
+    private static int opaque(android.graphics.Bitmap bm) {
+        int n = 0;
+        for (int y = 0; y < bm.getHeight(); y += 2)
+            for (int x = 0; x < bm.getWidth(); x += 2)
+                if ((bm.getPixel(x, y) >>> 24) > 40) n++;
+        return n;
+    }
+
+    @Test public void t86_symbolOnlyHasNoBackground() {
+        ins.runOnMainSync(() -> {
+            for (int shape = 0; shape <= WidgetCfg.BAR; shape++) {
+                WidgetCfg full = new WidgetCfg(); full.shape = shape; full.label = WidgetCfg.L_NONE; full.icon = WidgetCfg.I_SIM;
+                WidgetCfg none = new WidgetCfg(); none.copyFrom(full); none.bg = WidgetCfg.BG_NONE;
+                int f = opaque(WidgetRender.render(ctx, full, true, 0, 0));
+                int n = opaque(WidgetRender.render(ctx, none, true, 0, 0));
+                assertTrue("شكل " + shape + ": الرمز بس لازم يكون أخف (" + n + " مقابل " + f + ")", shape == WidgetCfg.NEON || n < f);
+                android.graphics.Bitmap bm = WidgetRender.render(ctx, none, true, 0, 0);
+                assertEquals("الركن لازم يكون شفاف", 0, bm.getPixel(1, 1) >>> 24);
+            }
+        });
+    }
+
+    @Test public void t87_backgroundSliderWorksOnEveryShape() {
+        ins.runOnMainSync(() -> {
+            for (int shape = 0; shape <= WidgetCfg.BAR; shape++) {
+                if (shape == WidgetCfg.NEON) continue; // النيون حلقة بلا خلفية أصلًا
+                WidgetCfg a = new WidgetCfg(); a.shape = shape; a.label = WidgetCfg.L_NONE; a.bgAlpha = 100;
+                WidgetCfg b = new WidgetCfg(); b.copyFrom(a); b.bgAlpha = 0;
+                int fa = opaque(WidgetRender.render(ctx, a, true, 0, 0));
+                int fb = opaque(WidgetRender.render(ctx, b, true, 0, 0));
+                assertTrue("شكل " + shape + ": وضوح الخلفية 0 ما غيّر شي (" + fb + " مقابل " + fa + ")", fb < fa);
+            }
+        });
+    }
+
+    private static boolean sameBm(android.graphics.Bitmap a, android.graphics.Bitmap b) { return a.sameAs(b); }
+
+    @Test public void t88_simShapeFollowsIconAndAlpha() {
+        ins.runOnMainSync(() -> {
+            WidgetCfg a = new WidgetCfg(); a.shape = WidgetCfg.SIM; a.label = WidgetCfg.L_NONE; a.icon = WidgetCfg.I_POWER;
+            WidgetCfg b = new WidgetCfg(); b.copyFrom(a); b.icon = WidgetCfg.I_PLANE;
+            WidgetCfg c = new WidgetCfg(); c.copyFrom(a); c.iconAlpha = 20;
+            android.graphics.Bitmap ba = WidgetRender.render(ctx, a, true, 0, 0);
+            assertFalse("شكل الشريحة ما تبدّل مع الأيقونة", sameBm(ba, WidgetRender.render(ctx, b, true, 0, 0)));
+            assertFalse("شكل الشريحة ما تبدّل مع وضوح الرمز", sameBm(ba, WidgetRender.render(ctx, c, true, 0, 0)));
+        });
+    }
+
+    @Test public void t89_customOffColorIsUsed() {
+        WidgetCfg w = new WidgetCfg();
+        assertArrayEquals(new int[]{WidgetRender.RED1, WidgetRender.RED2}, w.offColor());
+        w.customOff = true; w.cOff1 = 0xFF3366FF; w.cOff2 = 0xFF112255;
+        assertArrayEquals(new int[]{0xFF3366FF, 0xFF112255}, w.offColor());
+        assertEquals("لون المفعّل تأثر", WidgetCfg.ON_COLORS[0][0], w.onColor()[0]);
+        w.bg = WidgetCfg.BG_NONE; w.save(ctx, 6161);
+        WidgetCfg r = WidgetCfg.load(ctx, 6161);
+        assertEquals(WidgetCfg.BG_NONE, r.bg);
+        assertTrue(r.customOff);
+        assertEquals(0xFF3366FF, r.cOff1);
+        assertTrue(WidgetCfg.exists(ctx, 6161));
+        WidgetCfg.remove(ctx, 6161);
+        assertFalse(WidgetCfg.exists(ctx, 6161));
+    }
+
+    private static android.view.View findText(android.view.View v, String t) {
+        if (v instanceof android.widget.TextView && t.contentEquals(((android.widget.TextView) v).getText())) return v;
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) { android.view.View r = findText(g.getChildAt(i), t); if (r != null) return r; }
+        }
+        return null;
+    }
+
+    @Test public void t94_editorOpensExistingIconWithItsSettings() {
+        WidgetCfg w = new WidgetCfg();
+        w.line = "MADAR"; w.bg = WidgetCfg.BG_NONE; w.icon = WidgetCfg.I_LOCK; w.size = 90; w.bgAlpha = 0;
+        w.save(ctx, 7171);
+        Intent i = new Intent(ctx, WidgetConfigActivity.class)
+                .putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, 7171)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try (ActivityScenario<WidgetConfigActivity> sc = ActivityScenario.launch(i)) {
+            SystemClock.sleep(1200);
+            sc.onActivity(a -> {
+                assertEquals("MADAR", a.cfg.line);
+                assertEquals(WidgetCfg.BG_NONE, a.cfg.bg);
+                assertEquals(WidgetCfg.I_LOCK, a.cfg.icon);
+                assertEquals(90, a.cfg.size);
+                assertNotNull("زر الحفظ", findText(a.getWindow().getDecorView(), "حفظ التعديل"));
+            });
+        } finally { WidgetCfg.remove(ctx, 7171); }
+    }
+
+    @Test public void t95_useCustomButtonAppliesColorAndPreviewStaysPinned() {
+        Intent i = new Intent(ctx, WidgetConfigActivity.class)
+                .putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, 7272)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try (ActivityScenario<WidgetConfigActivity> sc = ActivityScenario.launch(i)) {
+            SystemClock.sleep(1200);
+            sc.onActivity(a -> {
+                assertFalse(a.cfg.custom);
+                android.view.View b = findText(a.getWindow().getDecorView(), "استخدام المخصّص");
+                assertNotNull(b);
+                b.performClick();
+                assertTrue("«استخدام المخصّص» ما طبّق شي", a.cfg.custom);
+                // المعاينة خارج التمرير: ما عندهاش أب من نوع ScrollView
+                android.view.View p = findText(a.getWindow().getDecorView(), "المفعّل يمين والمقفول يسار، ويتبدلوا قدامك مع كل تعديل");
+                assertNotNull(p);
+                for (android.view.ViewParent q = p.getParent(); q != null; q = q.getParent())
+                    assertFalse("المعاينة داخل التمرير", q instanceof android.widget.ScrollView);
+            });
+        }
+    }
+
+    // ===== 1.18: التبويبات =====
+
+    @Test public void t96_tabsHaveNoMoreAndSwipeMoves() {
+        try (ActivityScenario<MainActivity> s = ActivityScenario.launch(MainActivity.class)) {
+            SystemClock.sleep(2000);
+            s.onActivity(a -> {
+                android.view.View root = a.getWindow().getDecorView();
+                assertNull("«المزيد» لسه موجود", findText(root, "المزيد"));
+                assertNotNull(findText(root, "الأزرار"));
+                assertNotNull(findText(root, "الشبكة"));
+                assertNotNull("بطاقاتي في الخطوط", findText(root, "بطاقاتي"));
+                assertNotNull("أرقامي في الخطوط", findText(root, "أرقامي"));
+                assertEquals(0, a.tab);
+            });
+            // سحب الإصبع لليمين (في الواجهة العربية) = التبويب اللي بعده
+            final android.view.View[] frame = new android.view.View[1];
+            s.onActivity(a -> frame[0] = findSwipe(a.getWindow().getDecorView()));
+            assertNotNull(frame[0]);
+            swipe(s, frame[0], 1);
+            s.onActivity(a -> assertEquals("السحب ما بدّلش التبويب", 1, a.tab));
+            swipe(s, frame[0], 1);
+            swipe(s, frame[0], 1);
+            swipe(s, frame[0], 1);
+            s.onActivity(a -> assertEquals(4, a.tab));
+            SystemClock.sleep(800);
+            s.onActivity(a -> assertNotNull("زر أيقونة جديدة", findText(a.getWindow().getDecorView(), "+  أيقونة جديدة")));
+            swipe(s, frame[0], -1);
+            s.onActivity(a -> assertEquals(3, a.tab));
+            swipe(s, frame[0], -1);
+            SystemClock.sleep(600);
+            s.onActivity(a -> {
+                assertEquals(2, a.tab);
+                assertNotNull("5G في تبويب الشبكة أو رسالة الصلاحية", findText(a.getWindow().getDecorView(), "نوع الشبكة لكل خط"));
+            });
+        }
+    }
+
+    private static android.view.View findSwipe(android.view.View v) {
+        if (v instanceof MainActivity.SwipeFrame) return v;
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) { android.view.View r = findSwipe(g.getChildAt(i)); if (r != null) return r; }
+        }
+        return null;
+    }
+
+    private static void swipe(ActivityScenario<MainActivity> s, android.view.View f, int dir) {
+        s.onActivity(a -> {
+            float y = f.getHeight() * 0.5f, x0 = f.getWidth() * 0.5f, d = f.getResources().getDisplayMetrics().density * 140 * dir;
+            long t = SystemClock.uptimeMillis();
+            f.dispatchTouchEvent(android.view.MotionEvent.obtain(t, t, android.view.MotionEvent.ACTION_DOWN, x0, y, 0));
+            for (int k = 1; k <= 6; k++)
+                f.dispatchTouchEvent(android.view.MotionEvent.obtain(t, t + k * 16, android.view.MotionEvent.ACTION_MOVE, x0 + d * k / 6f, y, 0));
+            f.dispatchTouchEvent(android.view.MotionEvent.obtain(t, t + 120, android.view.MotionEvent.ACTION_UP, x0 + d, y, 0));
+        });
+        SystemClock.sleep(450);
+    }
+
     // ===== مراقبة التغطية (رَصَد) =====
 
     @Test public void t70_monitorLogsLossThenReturn() {

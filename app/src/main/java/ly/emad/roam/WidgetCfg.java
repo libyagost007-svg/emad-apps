@@ -18,6 +18,9 @@ final class WidgetCfg {
     // النص
     static final int L_BOTH = 0, L_NAME = 1, L_STATE = 2, L_NONE = 3;
     static final String[] LABEL_AR = {"الاسم + الحالة", "الاسم فقط", "الحالة فقط", "بدون نص"};
+    // خلفية الزر: كاملة (حسب الشكل)، زجاج، أو بدون (الرمز بس)
+    static final int BG_FULL = 0, BG_GLASS = 1, BG_NONE = 2;
+    static final String[] BG_AR = {"كاملة", "زجاج", "بدون · رمز بس"};
     // لون الحالة المفعّلة
     static final int C_GOLD = 0, C_CUSTOM = -1;
     static final String[] COLOR_AR = {"ذهبي","أصفر","برتقالي","مرجاني","أحمر","وردي","ليلكي","بنفسجي","نيلي","أزرق","سماوي","فيروزي","أخضر","ليموني","زيتوني","خوخي","بيج","رمادي","فضي أزرق","فضي"};
@@ -32,8 +35,10 @@ final class WidgetCfg {
     int shape = GEM, icon = I_POWER, font = F_TAJAWAL, label = L_BOTH, color = C_GOLD;
     int size = 72;        // قطر الزر بالـ dp (44–120)
     int textSize = 12;    // حجم الخط بالـ sp (9–20)
-    int iconAlpha = 100;  // شفافية الأيقونة (20–100)
-    int bgAlpha = 100;    // شفافية خلفية الزر (20–100)
+    int iconAlpha = 100;  // وضوح الأيقونة (10–100)
+    int bgAlpha = 100;    // وضوح خلفية الزر (0–100)
+    int bg = BG_FULL;     // نوع الخلفية
+    boolean customOff;    // لون مخصّص لحالة المقفول
     boolean custom;       // استخدام ألوان مخصّصة
     int cOn1 = 0xFFF7E3A6, cOn2 = 0xFFA8772A, cOff1 = 0xFFFF6B7D, cOff2 = 0xFF7D0F20;
     boolean confirm;      // طلب تأكيد قبل التنفيذ
@@ -60,6 +65,8 @@ final class WidgetCfg {
         w.cOff1 = s.getInt(pre + "cOff1", 0xFFFF6B7D);
         w.cOff2 = s.getInt(pre + "cOff2", 0xFF7D0F20);
         w.confirm = s.getBoolean(pre + "confirm", false);
+        w.bg = s.getInt(pre + "bg", BG_FULL);
+        w.customOff = s.getBoolean(pre + "customOff", false);
         return w;
     }
 
@@ -73,12 +80,13 @@ final class WidgetCfg {
                 .putInt(pre + "iconAlpha", iconAlpha).putInt(pre + "bgAlpha", bgAlpha)
                 .putBoolean(pre + "custom", custom)
                 .putInt(pre + "cOn1", cOn1).putInt(pre + "cOn2", cOn2).putInt(pre + "cOff1", cOff1).putInt(pre + "cOff2", cOff2)
-                .putBoolean(pre + "confirm", confirm).apply();
+                .putBoolean(pre + "confirm", confirm)
+                .putInt(pre + "bg", bg).putBoolean(pre + "customOff", customOff).apply();
     }
 
     static void remove(Context c, int id) {
         SharedPreferences.Editor e = p(c).edit();
-        for (String k : new String[]{"line", "shape", "icon", "font", "label", "color", "size", "textSize", "iconAlpha", "bgAlpha", "custom", "cOn1", "cOn2", "cOff1", "cOff2", "confirm"})
+        for (String k : new String[]{"line", "shape", "icon", "font", "label", "color", "size", "textSize", "iconAlpha", "bgAlpha", "custom", "cOn1", "cOn2", "cOff1", "cOff2", "confirm", "bg", "customOff"})
             e.remove(id + "." + k);
         e.apply();
     }
@@ -89,7 +97,17 @@ final class WidgetCfg {
         return ON_COLORS[i];
     }
 
-    int[] offColor() { return custom ? new int[]{cOff1, cOff2} : new int[]{WidgetRender.RED1, WidgetRender.RED2}; }
+    int[] offColor() { return custom || customOff ? new int[]{cOff1, cOff2} : new int[]{WidgetRender.RED1, WidgetRender.RED2}; }
+
+    void copyFrom(WidgetCfg o) {
+        line = o.line; shape = o.shape; icon = o.icon; font = o.font; label = o.label; color = o.color;
+        size = o.size; textSize = o.textSize; iconAlpha = o.iconAlpha; bgAlpha = o.bgAlpha; bg = o.bg;
+        custom = o.custom; customOff = o.customOff; cOn1 = o.cOn1; cOn2 = o.cOn2; cOff1 = o.cOff1; cOff2 = o.cOff2;
+        confirm = o.confirm;
+    }
+
+    /** هل للودجت إعدادات محفوظة (أي سبق ضبطه)؟ */
+    static boolean exists(Context c, int id) { return p(c).contains(id + ".shape"); }
 
     Typeface typeface(Context c) {
         int[] res = {R.font.tajawal_bold, R.font.cairo_var, R.font.amiri_bold, R.font.reem_var, R.font.naskh_var};

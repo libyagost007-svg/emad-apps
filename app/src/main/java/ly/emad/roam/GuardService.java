@@ -24,6 +24,7 @@ import android.view.accessibility.AccessibilityWindowInfo;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Locale;
 import java.util.Set;
 
@@ -205,7 +206,7 @@ public class GuardService extends AccessibilityService {
             Ui.buzz(this, false);
             if (Build.VERSION.SDK_INT >= 31) performGlobalAction(GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE);
             showOverlay(LockView.UNLOCK, name);
-            ov.setTitle(op == SET_DATA ? "جارٍ ضبط خط البيانات" : "جارٍ ضبط شبكة 2G");
+            ov.setTitle(op == SET_DATA ? "جارٍ ضبط خط البيانات" : isMode(arg) ? "جارٍ ضبط نوع الشبكة" : "جارٍ ضبط شبكة 2G");
             ov.setStep(op == SET_DATA ? "فتح إعدادات البيانات" : "فتح إعدادات الشبكة", 1);
             if (preOpened) { openedAt = SystemClock.elapsedRealtime(); intentIdx = 1; tr("settings pre-opened by activity"); }
             else openSettings();
@@ -832,6 +833,7 @@ public class GuardService extends AccessibilityService {
      * (هواتف One UI الحديثة لا تعرض اختيار 5G/4G/3G، فقط مفتاح 2G لكل خط.)
      */
     private void selectNetTick(List<AccessibilityNodeInfo> roots, long t) {
+        if (isMode(netArg)) { modeTick(roots, t); return; }
         boolean desiredOn = "2G_ON".equals(netArg);
         AccessibilityNodeInfo sw = twoGSwitch(roots, target);
         if (sw != null) {
@@ -861,6 +863,220 @@ public class GuardService extends AccessibilityService {
         AccessibilityNodeInfo sc = scrollable(roots);
         if (sc != null && scrolls < 8 && t > 700) { ov.setStep("البحث عن خيار 2G", 2); if (scrollDown(sc, roots)) scrolls++; }
         again(250);
+    }
+
+    // ===== نوع الشبكة المفضّل (5G / LTE / 3G) =====
+    // في صفحة «شبكات الهواتف المحمولة» في سامسونج: صف وضع الشبكة، ضغطة تفتح قائمة
+    // «شبكة 5G المفضلة / شبكة LTE المفضلة / 3G المفضل»، نضغط الخيار المطلوب، وتنقفل القائمة.
+
+    static final String[] MODE_ROW = {"وضع الشبكة", "نوع الشبكة", "الشبكة المفضلة", "Network mode", "Preferred network"};
+
+    static boolean isMode(String arg) { return arg != null && arg.startsWith("MODE_"); }
+
+    /** MODE_5G → 5G، MODE_LTE → LTE، MODE_3G → 3G. */
+    static String modeTech(String arg) { return isMode(arg) ? arg.substring(5) : null; }
+
+    /** أول تقنية مذكورة في النص حسب موقعها: «5G/LTE/3G/2G» = 5G، «LTE/3G/2G» = LTE، «شبكة 3G المفضل» = 3G. */
+    static String leadTech(String s) {
+        if (s == null) return null;
+        String u = s.toUpperCase(Locale.ROOT).replace("VOLTE", "").replace("VOWIFI", "");
+        String[][] keys = {{"5G", "5G"}, {"LTE", "LTE"}, {"4G", "LTE"}, {"3G", "3G"}, {"WCDMA", "3G"}, {"UMTS", "3G"}, {"2G", "2G"}, {"GSM", "2G"}};
+        int best = -1; String tech = null;
+        for (String[] k : keys) {
+            int i = u.indexOf(k[0]);
+            if (i >= 0 && (best < 0 || i < best)) { best = i; tech = k[1]; }
+        }
+        return tech;
+    }
+
+    private static boolean hasSwitch(AccessibilityNodeInfo a) {
+        List<AccessibilityNodeInfo> sws = new ArrayList<>();
+        collect(a, GuardService::isSwitch, sws, 0);
+        return !sws.isEmpty();
+    }
+
+    /** صف قابل للضغط بدون مفتاح، نصّه يذكر وضع الشبكة أو ملخّصه نوع شبكة (5G/LTE/3G). */
+    private List<AccessibilityNodeInfo> modeRows(List<AccessibilityNodeInfo> roots) {
+        List<AccessibilityNodeInfo> texts = new ArrayList<>();
+        for (AccessibilityNodeInfo r : roots) collect(r, n -> !txt(n).isEmpty(), texts, 0);
+        List<AccessibilityNodeInfo> rows = new ArrayList<>();
+        for (AccessibilityNodeInfo n : texts) {
+            String s = txt(n);
+            if (s.length() > 48) continue;
+            boolean key = false;
+            for (String k : MODE_ROW) if (s.contains(k)) { key = true; break; }
+            String lt = leadTech(s);
+            if (!key && (lt == null || "2G".equals(lt))) continue;
+            AccessibilityNodeInfo c = n;
+            for (int up = 0; up < 5 && c != null && !c.isClickable(); up++) c = c.getParent();
+            if (c == null || !c.isClickable() || hasSwitch(c)) continue;
+            if (!key) { // ملخّص بلا عنوان: نقبله فقط إن كان صفًّا واحدًا فيه نوع شبكة واحد (مش قائمة خيارات)
+                List<AccessibilityNodeInfo> inner = new ArrayList<>();
+                collect(c, x -> leadTech(txt(x)) != null, inner, 0);
+                if (inner.size() != 1) continue;
+                if (isOptionList(c)) continue;
+            }
+            boolean dup = false;
+            for (AccessibilityNodeInfo r : rows) if (r.equals(c)) { dup = true; break; }
+            if (!dup) rows.add(c);
+        }
+        return rows;
+    }
+
+    /** هل هذا العنصر واحد من قائمة خيارات (إخوته فيهم أنواع شبكة ثانية بلا مفاتيح)؟ */
+    private static boolean isOptionList(AccessibilityNodeInfo c) {
+        AccessibilityNodeInfo p = c.getParent();
+        if (p == null) return false;
+        int n = 0;
+        for (int i = 0; i < p.getChildCount(); i++) {
+            AccessibilityNodeInfo ch = p.getChild(i);
+            if (ch == null || hasSwitch(ch)) continue;
+            List<AccessibilityNodeInfo> t = new ArrayList<>();
+            collect(ch, x -> leadTech(txt(x)) != null, t, 0);
+            if (!t.isEmpty()) n++;
+        }
+        return n >= 2;
+    }
+
+    private static String rowText(AccessibilityNodeInfo row) {
+        List<AccessibilityNodeInfo> t = new ArrayList<>();
+        collect(row, x -> !txt(x).isEmpty(), t, 0);
+        StringBuilder sb = new StringBuilder();
+        for (AccessibilityNodeInfo x : t) sb.append(txt(x)).append(" | ");
+        return sb.toString();
+    }
+
+    /** يطابق الصف بالخط: اسم الخط في نصّه، أو SIM 1/SIM 2 حسب مكان الشريحة. */
+    private boolean rowIsFor(AccessibilityNodeInfo row, String line) {
+        String all = rowText(row);
+        if (all.contains(line)) return true;
+        for (String part : all.split(" \\| ")) if (same(part, line)) return true;
+        Lines.Line l = Lines.find(this, line);
+        if (l != null && l.slot >= 0) {
+            String sim = "SIM " + (l.slot + 1);
+            if (all.contains(sim) || all.contains("SIM" + (l.slot + 1)) || all.contains("شريحة " + (l.slot + 1))) return true;
+        }
+        return false;
+    }
+
+    private boolean namesAnyLine(AccessibilityNodeInfo row) {
+        String all = rowText(row);
+        if (all.matches(".*SIM ?[12].*")) return true;
+        for (String n : Lines.knownNames(this)) if (!n.isEmpty() && all.contains(n)) return true;
+        return false;
+    }
+
+    /** الخيارات المفتوحة الآن: عناصر قابلة للضغط خارج صف الوضع، كل واحد فيه نوع شبكة. */
+    private Map<String, AccessibilityNodeInfo> openOptions(List<AccessibilityNodeInfo> roots, List<AccessibilityNodeInfo> rows) {
+        Map<String, AccessibilityNodeInfo> out = new java.util.LinkedHashMap<>();
+        List<AccessibilityNodeInfo> texts = new ArrayList<>();
+        for (AccessibilityNodeInfo r : roots) collect(r, n -> leadTech(txt(n)) != null && txt(n).length() <= 40, texts, 0);
+        for (AccessibilityNodeInfo n : texts) {
+            AccessibilityNodeInfo c = n;
+            for (int up = 0; up < 4 && c != null && !c.isClickable(); up++) c = c.getParent();
+            if (c == null || !c.isClickable() || hasSwitch(c)) continue;
+            boolean inRow = false;
+            for (AccessibilityNodeInfo row : rows) if (c.equals(row) || isInside(c, row)) { inRow = true; break; }
+            if (inRow) continue;
+            boolean key = false;
+            for (String k : MODE_ROW) if (txt(n).contains(k)) { key = true; break; }
+            if (key) continue;
+            String lt = leadTech(txt(n));
+            if (!out.containsKey(lt)) out.put(lt, c);
+        }
+        return out;
+    }
+
+    private static boolean isInside(AccessibilityNodeInfo n, AccessibilityNodeInfo anc) {
+        AccessibilityNodeInfo a = n;
+        for (int up = 0; up < 8 && a != null; up++) { if (a.equals(anc)) return true; a = a.getParent(); }
+        return false;
+    }
+
+    /** ملخّص الصف (القيمة الحالية) إن كان ظاهرًا. */
+    private static String rowValue(AccessibilityNodeInfo row) {
+        List<AccessibilityNodeInfo> t = new ArrayList<>();
+        collect(row, x -> leadTech(txt(x)) != null, t, 0);
+        for (AccessibilityNodeInfo x : t) {
+            boolean key = false;
+            for (String k : MODE_ROW) if (txt(x).contains(k)) { key = true; break; }
+            if (!key) return leadTech(txt(x));
+        }
+        return null;
+    }
+
+    private boolean modeRowGeneric; // الصف ما فيهوش اسم الخط (صفّ عام في الصفحة)
+    private long modePickedAt;
+
+    private void modeTick(List<AccessibilityNodeInfo> roots, long t) {
+        String want = modeTech(netArg);
+        List<AccessibilityNodeInfo> rows = modeRows(roots);
+        AccessibilityNodeInfo row = null;
+        for (AccessibilityNodeInfo r : rows) if (rowIsFor(r, target)) { row = r; modeRowGeneric = false; break; }
+        if (row == null) {
+            List<AccessibilityNodeInfo> generic = new ArrayList<>();
+            for (AccessibilityNodeInfo r : rows) if (!namesAnyLine(r)) generic.add(r);
+            if (generic.size() == 1 && rows.size() == 1) { row = generic.get(0); modeRowGeneric = true; }
+        }
+        if (selPicked) {
+            Map<String, AccessibilityNodeInfo> opts = openOptions(roots, rows);
+            boolean listOpen = opts.size() >= 2;
+            String val = row != null ? rowValue(row) : null;
+            if (!listOpen && (want.equals(val) || (val == null && SystemClock.elapsedRealtime() - modePickedAt > 350))) {
+                okMode(want);
+                return;
+            }
+            if (!listOpen && val != null && !want.equals(val) && SystemClock.elapsedRealtime() - modePickedAt > 1500) {
+                finish(false, "ما تبدّلش نوع الشبكة", "الصفحة لسه تقول " + val);
+                return;
+            }
+            AccessibilityNodeInfo b = confirms < 2 ? findButton(roots) : null;
+            if (b != null) { confirms++; tr("mode confirm " + txt(b)); click(b); }
+            again(200);
+            return;
+        }
+        if (entered) { // القائمة مفتوحة؟
+            Map<String, AccessibilityNodeInfo> opts = openOptions(roots, rows);
+            if (opts.size() >= 2) {
+                AccessibilityNodeInfo o = opts.get(want);
+                if (o == null) {
+                    tr("mode options " + opts.keySet() + " lack " + want);
+                    performGlobalAction(GLOBAL_ACTION_BACK);
+                    finish(false, "النوع " + want + " مش موجود", "الخيارات في الصفحة: " + String.join("، ", opts.keySet()));
+                    return;
+                }
+                tr("mode pick " + want + " from " + opts.keySet());
+                ov.setStep("اختيار " + want, 3);
+                click(o); selPicked = true; modePickedAt = SystemClock.elapsedRealtime();
+                again(160);
+                return;
+            }
+            if (SystemClock.elapsedRealtime() - lastClickAt < 1500) { again(120); return; }
+            entered = false; // القائمة ما فتحتش: نعاود الضغط على الصف
+        }
+        if (row != null) {
+            String val = rowValue(row);
+            if (want.equals(val) && !entered) { tr("mode already " + val); okMode(want); return; }
+            tr("mode row: " + rowText(row) + (modeRowGeneric ? " (generic)" : ""));
+            ov.setStep("فتح قائمة نوع الشبكة", 2);
+            click(row); entered = true;
+            again(140);
+            return;
+        }
+        if (rows.size() > 1 && selNav >= 2) {
+            finish(false, "ما عرفتش صف «" + target + "»", "الصفحة فيها أكثر من صف لنوع الشبكة وما فيهمش اسم الخط");
+            return;
+        }
+        AccessibilityNodeInfo lineRow = targetRow(roots);
+        if (lineRow != null && selNav < 2 && !hasSwitch(lineRow)) { selNav++; tr("mode: open line " + target); ov.setStep("فتح صفحة الخط", 2); click(lineRow); again(600); return; }
+        AccessibilityNodeInfo sc = scrollable(roots);
+        if (sc != null && scrolls < 8 && t > 500) { ov.setStep("البحث عن نوع الشبكة", 2); if (scrollDown(sc, roots)) scrolls++; }
+        again(220);
+    }
+
+    private void okMode(String want) {
+        Lines.setNetMode(this, target, want);
+        finish(true, "تم: " + want + " المفضّلة", modeRowGeneric ? target + " · من صف الصفحة العام" : target);
     }
 
     /** مفتاح «السماح بخدمة 2G» الخاص بخط معيّن (صفّه يحوي «2G» واسم الخط معًا). */

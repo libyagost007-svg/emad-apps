@@ -21,7 +21,7 @@ final class WidgetRender {
     private static float dp(Context c, float v) { return v * c.getResources().getDisplayMetrics().density; }
 
     private static int withA(int color, int pct) {
-        int a = Math.round(255 * Math.max(10, Math.min(100, pct)) / 100f);
+        int a = Math.round(((color >>> 24) & 0xFF) * Math.max(0, Math.min(100, pct)) / 100f);
         return (color & 0x00FFFFFF) | (a << 24);
     }
 
@@ -30,7 +30,7 @@ final class WidgetRender {
         Ui.init(c);
         float d = c.getResources().getDisplayMetrics().density;
         int btn = Math.round(w.size * d);
-        boolean bar = w.shape == WidgetCfg.BAR;
+        boolean bar = w.shape == WidgetCfg.BAR && w.bg == WidgetCfg.BG_FULL;
 
         boolean showName = w.label == WidgetCfg.L_BOTH || w.label == WidgetCfg.L_NAME;
         boolean showState = w.label == WidgetCfg.L_BOTH || w.label == WidgetCfg.L_STATE;
@@ -52,7 +52,7 @@ final class WidgetRender {
         Canvas cv = new Canvas(bm);
         Typeface tf = w.typeface(c);
 
-        if (bar) { drawBar(c, cv, w, on, wpx, hpx, tf); return bm; }
+        if (bar && w.bg == WidgetCfg.BG_FULL) { drawBar(c, cv, w, on, wpx, hpx, tf); return bm; }
 
         float cx = wpx / 2f, cy = btn / 2f + dp(c, 2);
         drawButton(c, cv, w, on, cx, cy, btn / 2f);
@@ -82,7 +82,30 @@ final class WidgetRender {
     private static void drawButton(Context c, Canvas cv, WidgetCfg w, boolean on, float cx, float cy, float r) {
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         int[] oc = on ? w.onColor() : w.offColor();
+        if (w.bg == WidgetCfg.BG_NONE) { // الرمز بس: لا خلفية أبدًا، بلون الحالة مع توهّج خفيف
+            int col = withA(oc[0], w.iconAlpha);
+            Paint gl = new Paint(Paint.ANTI_ALIAS_FLAG);
+            gl.setShader(new RadialGradient(cx, cy, r, withA(oc[0], Math.round(w.iconAlpha * 0.28f)), 0x00000000, Shader.TileMode.CLAMP));
+            cv.drawCircle(cx, cy, r, gl);
+            icon(c, cv, w, col, cx, cy, r * 0.62f);
+            if (!on) offSlash(c, cv, cx, cy, r * 0.62f, col);
+            return;
+        }
+        if (w.bg == WidgetCfg.BG_GLASS) { // زجاج: سطح شفاف وحد رفيع بلون الحالة
+            float rad = r * 0.42f;
+            RectF box = new RectF(cx - r, cy - r, cx + r, cy + r);
+            p.setColor(withA(0x26FFFFFF, w.bgAlpha));
+            cv.drawRoundRect(box, rad, rad, p);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(dp(c, 1.4f)); p.setColor(withA(oc[0], Math.max(w.bgAlpha, 35)));
+            cv.drawRoundRect(new RectF(box.left + 1, box.top + 1, box.right - 1, box.bottom - 1), rad, rad, p);
+            p.setStyle(Paint.Style.FILL);
+            int col = withA(oc[0], w.iconAlpha);
+            icon(c, cv, w, col, cx, cy, r * 0.5f);
+            if (!on) offSlash(c, cv, cx, cy, r * 0.5f, col);
+            return;
+        }
         int c1 = withA(oc[0], w.bgAlpha), c2 = withA(oc[1], w.bgAlpha);
+        int base = withA(0xFF0B0F1A, w.bgAlpha), track = withA(0xFF111624, w.bgAlpha);
         int iconColor = withA((w.shape == WidgetCfg.GEM || w.shape == WidgetCfg.PILL) ? INK : (on ? oc[0] : oc[1]), w.iconAlpha);
         RectF box = new RectF(cx - r, cy - r, cx + r, cy + r);
         float rad;
@@ -95,24 +118,24 @@ final class WidgetRender {
                 cv.drawCircle(cx, cy, r - dp(c, 2), p);
                 p.setShader(null);
                 p.setStyle(Paint.Style.FILL);
-                p.setColor(0xFF0B0F1A);
+                p.setColor(base);
                 cv.drawCircle(cx, cy, r - dp(c, 6), p);
                 icon(c, cv, w, iconColor, cx, cy, r * 0.5f);
                 return;
             }
             case WidgetCfg.GLASS: {
-                p.setColor(0x14FFFFFF);
+                p.setColor(withA(0x14FFFFFF, w.bgAlpha));
                 rad = r * 0.42f;
                 cv.drawRoundRect(box, rad, rad, p);
-                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(dp(c, 1.4f)); p.setColor(0x33FFFFFF);
+                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(dp(c, 1.4f)); p.setColor(withA(0x33FFFFFF, w.bgAlpha));
                 cv.drawRoundRect(box, rad, rad, p); p.setStyle(Paint.Style.FILL);
-                p.setShader(new RadialGradient(cx - r * 0.3f, cy + r * 0.3f, r, (c1 & 0xFFFFFF) | 0xAA000000, 0x00FFFFFF, Shader.TileMode.CLAMP));
+                p.setShader(new RadialGradient(cx - r * 0.3f, cy + r * 0.3f, r, withA((c1 & 0xFFFFFF) | 0xAA000000, w.bgAlpha), 0x00FFFFFF, Shader.TileMode.CLAMP));
                 cv.drawRoundRect(box, rad, rad, p); p.setShader(null);
                 icon(c, cv, w, iconColor, cx, cy, r * 0.5f);
                 return;
             }
             case WidgetCfg.MINI: {
-                p.setColor(0xFF0B0F1A);
+                p.setColor(base);
                 rad = r * 0.4f;
                 cv.drawRoundRect(box, rad, rad, p);
                 p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(dp(c, 2.2f)); p.setColor(c1);
@@ -137,7 +160,9 @@ final class WidgetRender {
                 p.setShader(new LinearGradient(cx - r, cy - r, cx + r, cy + r, c1, c2, Shader.TileMode.CLAMP));
                 cv.drawPath(sim, p);
                 p.setShader(null);
-                Ui.chip(cv, cx, cy + r * 0.12f, r * 0.7f, r * 0.55f, 0xFF2A1E08, on ? 0x88F7E3A6 : 0x55FFFFFF);
+                if (w.icon == WidgetCfg.I_SIM || w.icon == WidgetCfg.I_SIM2 || w.icon == WidgetCfg.I_SIM3)
+                    Ui.chip(cv, cx, cy + r * 0.12f, r * 0.7f, r * 0.55f, withA(0xFF2A1E08, w.iconAlpha), withA(on ? 0x88F7E3A6 : 0x55FFFFFF, w.iconAlpha));
+                else icon(c, cv, w, withA(INK, w.iconAlpha), cx, cy + r * 0.12f, r * 0.42f);
                 if (!on) {
                     p.setColor(0xF0FFFFFF); p.setStyle(Paint.Style.STROKE);
                     p.setStrokeWidth(dp(c, 4)); p.setStrokeCap(Paint.Cap.ROUND);
@@ -149,9 +174,9 @@ final class WidgetRender {
             case WidgetCfg.PILL: {
                 float pw = r * 2.6f, ph = r * 1.1f;
                 RectF pill = new RectF(cx - pw / 2, cy - ph / 2, cx + pw / 2, cy + ph / 2);
-                p.setColor(0xFF111624);
+                p.setColor(track);
                 cv.drawRoundRect(pill, ph / 2, ph / 2, p);
-                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(dp(c, 1)); p.setColor(0xFF2B3550);
+                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(dp(c, 1)); p.setColor(withA(0xFF2B3550, w.bgAlpha));
                 cv.drawRoundRect(pill, ph / 2, ph / 2, p); p.setStyle(Paint.Style.FILL);
                 float kr = ph / 2 - dp(c, 3);
                 float kx = on ? pill.right - kr - dp(c, 3) : pill.left + kr + dp(c, 3);
@@ -177,7 +202,7 @@ final class WidgetRender {
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         int[] oc = on ? w.onColor() : w.offColor();
         RectF box = new RectF(dp(c, 2), dp(c, 2), wpx - dp(c, 2), hpx - dp(c, 2));
-        p.setShader(new LinearGradient(0, 0, wpx, 0, on ? 0xFF2A2008 : 0xFF3A0B12, 0xFF0C0E14, Shader.TileMode.CLAMP));
+        p.setShader(new LinearGradient(0, 0, wpx, 0, withA(on ? 0xFF2A2008 : 0xFF3A0B12, w.bgAlpha), withA(0xFF0C0E14, w.bgAlpha), Shader.TileMode.CLAMP));
         cv.drawRoundRect(box, dp(c, 24), dp(c, 24), p);
         p.setShader(null);
         p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(dp(c, 1.2f)); p.setColor(on ? oc[1] : 0xFF7A2232);
@@ -273,6 +298,15 @@ final class WidgetRender {
             }
             default: Ui.power(cv, cx, cy, r, color, stroke);
         }
+    }
+
+    /** خط مائل فوق الرمز لحالة المقفول (لما ما فيش خلفية تفرّق بين الحالتين غير اللون). */
+    private static void offSlash(Context c, Canvas cv, float cx, float cy, float r, int color) {
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND);
+        p.setStrokeWidth(dp(c, 3.2f));
+        p.setColor(color);
+        cv.drawLine(cx - r * 1.05f, cy + r * 1.05f, cx + r * 1.05f, cy - r * 1.05f, p);
     }
 
     private static void plane(Canvas cv, float cx, float cy, float r, int color) {

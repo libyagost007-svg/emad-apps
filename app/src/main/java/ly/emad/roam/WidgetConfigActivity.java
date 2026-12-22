@@ -16,6 +16,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -23,11 +24,14 @@ import java.util.List;
 /** شاشة ضبط زرّ الودجت: اختيار الخط والشكل واللون والأيقونة والخط والحجم والنص، مع معاينة حيّة. */
 public class WidgetConfigActivity extends Activity {
     private int widgetId = AppWidgetManager.INVALID_APPWIDGET_ID;
-    private final WidgetCfg cfg = new WidgetCfg();
+    final WidgetCfg cfg = new WidgetCfg();
     private ImageView preview;
-    private boolean previewOn = true;
 
     private int dp(float v) { return Ui.dpi(this, v); }
+
+    private ImageView previewOff;
+    private boolean editing;
+    private boolean paintOff; // التلوين الحالي (الألوان والشرائح) لحالة المقفول
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -36,58 +40,75 @@ public class WidgetConfigActivity extends Activity {
         Bundle ex = getIntent().getExtras();
         if (ex != null) widgetId = ex.getInt(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID);
         if (widgetId == AppWidgetManager.INVALID_APPWIDGET_ID) { finish(); return; }
+        // تعديل زر موجود: نبدأ من إعداداته المحفوظة، مش من الافتراضي
+        editing = WidgetCfg.exists(this, widgetId);
+        if (editing) cfg.copyFrom(WidgetCfg.load(this, widgetId));
 
         getWindow().getDecorView().setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         FrameLayout root = new FrameLayout(this);
         root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         root.addView(new MainActivity.BgView(this));
-        ScrollView sv = new ScrollView(this);
-        sv.setVerticalScrollBarEnabled(false);
-        LinearLayout col = new LinearLayout(this);
-        col.setOrientation(LinearLayout.VERTICAL);
-        col.setPadding(dp(18), dp(26), dp(18), dp(30));
-        sv.addView(col);
-        root.addView(sv);
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.setPadding(dp(14), dp(22), dp(14), 0);
+        root.addView(page);
         setContentView(root);
 
-        col.addView(new MainActivity.GoldTitle(this, "زرّ التبديل"));
-        TextView sub = Ui.text(this, "ضغطة تقفل، وضغطة تفعّل. خصّص الزر كما يعجبك.", 14, Ui.reg, Ui.MUTED);
-        sub.setPadding(dp(4), dp(6), dp(4), dp(16));
-        col.addView(sub);
+        page.addView(new MainActivity.GoldTitle(this, editing ? "تعديل الزر" : "زرّ التبديل"));
 
-        // المعاينة الحيّة
-        FrameLayout pv = new FrameLayout(this);
-        pv.setBackground(Ui.round(this, 0x12FFFFFF, 0x1AFFFFFF, 1, 22));
+        // المعاينة الحيّة: ثابتة فوق (خارج التمرير)، المفعّل والمقفول جنب بعض على خلفية تشبه الشاشة الرئيسية
+        LinearLayout pv = new LinearLayout(this);
+        pv.setOrientation(LinearLayout.HORIZONTAL);
+        pv.setGravity(Gravity.CENTER);
+        GradientDrawable wall = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0xFF1B2B4A, 0xFF0D1424, 0xFF05070C});
+        wall.setCornerRadius(dp(24));
+        wall.setStroke(dp(1), 0x8CC79A3E);
+        pv.setBackground(wall);
         preview = new ImageView(this);
-        preview.setAdjustViewBounds(true);
-        FrameLayout.LayoutParams plp = new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER);
-        pv.addView(preview, plp);
-        preview.setOnClickListener(v -> { previewOn = !previewOn; Ui.buzz(this, false); redraw(); });
-        LinearLayout.LayoutParams pvl = new LinearLayout.LayoutParams(-1, dp(190));
-        col.addView(pv, pvl);
-        TextView hint = Ui.text(this, "اضغط المعاينة لترى حالتَي مفعّل/موقوف", 12, Ui.reg, 0xFF5D6A87);
+        previewOff = new ImageView(this);
+        for (ImageView iv : new ImageView[]{preview, previewOff}) {
+            iv.setAdjustViewBounds(true);
+            iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            pv.addView(iv, new LinearLayout.LayoutParams(0, -1, 1));
+        }
+        LinearLayout.LayoutParams pvl = new LinearLayout.LayoutParams(-1, dp(176));
+        pvl.topMargin = dp(10);
+        page.addView(pv, pvl);
+        TextView hint = Ui.text(this, "المفعّل يمين والمقفول يسار، ويتبدلوا قدامك مع كل تعديل", 12, Ui.reg, 0xFF5D6A87);
         hint.setGravity(Gravity.CENTER);
-        hint.setPadding(0, dp(8), 0, dp(14));
-        col.addView(hint);
+        hint.setPadding(0, dp(6), 0, dp(4));
+        page.addView(hint);
+
+        ScrollView sv = new ScrollView(this);
+        sv.setVerticalScrollBarEnabled(true);
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setPadding(dp(4), 0, dp(4), dp(30));
+        sv.addView(col);
+        page.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1));
 
         // الخط المستهدف
         col.addView(label("الخط"));
         List<String> names = new ArrayList<>();
         names.add("الخط المستهدف");
         for (Lines.Line l : Lines.load(this)) names.add(l.name);
-        if (cfg.line == null) cfg.line = null;
+        if (cfg.line != null && !names.contains(cfg.line)) names.add(cfg.line);
         col.addView(chips(names.toArray(new String[0]), idxOfLine(names), i -> {
             cfg.line = i == 0 ? null : names.get(i);
             redraw();
         }));
 
-        col.addView(label("الشكل"));
-        col.addView(chips(WidgetCfg.SHAPE_AR, cfg.shape, i -> { cfg.shape = i; redraw(); }));
+        col.addView(label("الخلفية"));
+        col.addView(chips(WidgetCfg.BG_AR, cfg.bg, i -> { cfg.bg = i; redraw(); }));
+
+        col.addView(label("الشكل (للخلفية الكاملة)"));
+        col.addView(chips(WidgetCfg.SHAPE_AR, cfg.shape, i -> { cfg.shape = i; if (cfg.bg != WidgetCfg.BG_FULL) Toast.makeText(this, "الشكل يبان لما الخلفية «كاملة»", Toast.LENGTH_SHORT).show(); redraw(); }));
 
         col.addView(label("الأيقونة"));
         col.addView(chips(WidgetCfg.ICON_AR, cfg.icon, i -> { cfg.icon = i; redraw(); }));
 
-        col.addView(label("لون التفعيل (٢٠ لونًا)"));
+        col.addView(label("التلوين"));
+        col.addView(chips(new String[]{"لون المفعّل", "لون المقفول"}, 0, i -> { paintOff = i == 1; refreshSwatches(); syncRgb(); }));
         col.addView(swatches());
         col.addView(customColorSection());
 
@@ -99,8 +120,8 @@ public class WidgetConfigActivity extends Activity {
 
         col.addView(slider("حجم الزر", 44, 120, cfg.size, v -> { cfg.size = v; redraw(); }));
         col.addView(slider("حجم النص", 9, 20, cfg.textSize, v -> { cfg.textSize = v; redraw(); }));
-        col.addView(slider("شفافية الأيقونة %", 20, 100, cfg.iconAlpha, v -> { cfg.iconAlpha = v; redraw(); }));
-        col.addView(slider("شفافية خلفية الزر %", 20, 100, cfg.bgAlpha, v -> { cfg.bgAlpha = v; redraw(); }));
+        col.addView(slider("وضوح الرمز %", 10, 100, cfg.iconAlpha, v -> { cfg.iconAlpha = v; redraw(); }));
+        col.addView(slider("وضوح الخلفية %", 0, 100, cfg.bgAlpha, v -> { cfg.bgAlpha = v; redraw(); }));
 
         // تأكيد قبل التنفيذ
         TextView conf = Ui.text(this, "طلب تأكيد قبل القفل/التفعيل", 14, Ui.med, Ui.TEXT);
@@ -109,7 +130,7 @@ public class WidgetConfigActivity extends Activity {
         TextView confToggle = toggle(cfg.confirm, v -> { cfg.confirm = !cfg.confirm; ((TextView) v).setText(cfg.confirm ? "مفعّل" : "معطّل"); styleToggle((TextView) v, cfg.confirm); });
         col.addView(confToggle);
 
-        TextView save = Ui.text(this, "إضافة الزر", 17, Ui.bold, Ui.INK);
+        TextView save = Ui.text(this, editing ? "حفظ التعديل" : "إضافة الزر", 17, Ui.bold, Ui.INK);
         save.setGravity(Gravity.CENTER);
         save.setBackground(Ui.grad(this, Ui.GOLD1, Ui.GOLD2, 18, GradientDrawable.Orientation.LEFT_RIGHT));
         MainActivity.press(save);
@@ -135,9 +156,13 @@ public class WidgetConfigActivity extends Activity {
             View sw = new View(this);
             GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{cc[0], cc[1]});
             g.setCornerRadius(dp(14));
-            if (!cfg.custom && cfg.color == i) g.setStroke(dp(3), 0xFFFFFFFF);
+            if (selectedSwatch(i)) g.setStroke(dp(3), 0xFFFFFFFF);
             sw.setBackground(g);
-            sw.setOnClickListener(v -> { cfg.custom = false; cfg.color = idx; refreshSwatches(); redraw(); });
+            sw.setOnClickListener(v -> {
+                if (paintOff) { cfg.customOff = true; cfg.cOff1 = cc[0]; cfg.cOff2 = cc[1]; }
+                else { cfg.custom = false; cfg.color = idx; }
+                refreshSwatches(); syncRgb(); redraw();
+            });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(44), 1);
             lp.setMargins(dp(4), dp(4), dp(4), dp(4));
             row.addView(sw, lp);
@@ -151,9 +176,52 @@ public class WidgetConfigActivity extends Activity {
             int[] cc = WidgetCfg.ON_COLORS[i];
             GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{cc[0], cc[1]});
             g.setCornerRadius(dp(14));
-            if (!cfg.custom && cfg.color == i) g.setStroke(dp(3), 0xFFFFFFFF);
+            if (selectedSwatch(i)) g.setStroke(dp(3), 0xFFFFFFFF);
             swatchViews.get(i).setBackground(g);
         }
+    }
+
+    private boolean selectedSwatch(int i) {
+        int[] cc = WidgetCfg.ON_COLORS[i];
+        if (paintOff) return (cfg.customOff || cfg.custom) && cfg.cOff1 == cc[0];
+        return !cfg.custom && cfg.color == i;
+    }
+
+    private final SeekBar[] rgbBars = new SeekBar[3];
+    private View customPrev;
+    private TextView useCustom;
+    private boolean syncing;
+
+    private int currentTop() { return paintOff ? cfg.offColor()[0] : cfg.onColor()[0]; }
+
+    /** يحرّك أشرطة الألوان للون الحالي (المفعّل أو المقفول) بدون ما يغيّر شي. */
+    private void syncRgb() {
+        if (rgbBars[0] == null) return;
+        int c = currentTop();
+        syncing = true;
+        rgbBars[0].setProgress(Color.red(c)); rgbBars[1].setProgress(Color.green(c)); rgbBars[2].setProgress(Color.blue(c));
+        syncing = false;
+        paintCustomPrev();
+    }
+
+    private void paintCustomPrev() {
+        int c = Color.rgb(rgbBars[0].getProgress(), rgbBars[1].getProgress(), rgbBars[2].getProgress());
+        GradientDrawable pg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{c, darken(c)});
+        pg.setCornerRadius(dp(12));
+        boolean active = paintOff ? cfg.customOff || cfg.custom : cfg.custom;
+        if (active) pg.setStroke(dp(2), 0xFFFFFFFF);
+        customPrev.setBackground(pg);
+        useCustom.setText(active ? "المخصّص مستعمل ✓" : "استخدام المخصّص");
+    }
+
+    /** يطبّق لون الأشرطة على الحالة المختارة. */
+    private void applyCustom() {
+        int c = Color.rgb(rgbBars[0].getProgress(), rgbBars[1].getProgress(), rgbBars[2].getProgress());
+        if (paintOff) { cfg.cOff1 = c; cfg.cOff2 = darken(c); cfg.customOff = true; }
+        else { cfg.cOn1 = c; cfg.cOn2 = darken(c); cfg.custom = true; }
+        paintCustomPrev();
+        refreshSwatches();
+        redraw();
     }
 
     private View customColorSection() {
@@ -164,39 +232,31 @@ public class WidgetConfigActivity extends Activity {
         box.addView(t);
         LinearLayout prevRow = new LinearLayout(this);
         prevRow.setGravity(Gravity.CENTER_VERTICAL);
-        View prev = new View(this);
-        final GradientDrawable pg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{cfg.cOn1, cfg.cOn2});
-        pg.setCornerRadius(dp(12));
-        prev.setBackground(pg);
-        prevRow.addView(prev, new LinearLayout.LayoutParams(dp(44), dp(44)));
-        TextView use = Ui.text(this, "استخدام المخصّص", 13, Ui.med, Ui.GOLD1);
-        use.setPadding(dp(14), 0, 0, 0);
-        prevRow.addView(use);
+        customPrev = new View(this);
+        prevRow.addView(customPrev, new LinearLayout.LayoutParams(dp(44), dp(44)));
+        useCustom = Ui.text(this, "استخدام المخصّص", 13, Ui.bold, Ui.GOLD1);
+        useCustom.setPadding(dp(14), dp(10), dp(14), dp(10));
+        useCustom.setBackground(Ui.round(this, 0x1FC79A3E, 0x66C79A3E, 1, 14));
+        MainActivity.press(useCustom);
+        useCustom.setOnClickListener(v -> { Ui.buzz(this, false); applyCustom(); });
+        LinearLayout.LayoutParams ul = new LinearLayout.LayoutParams(-2, -2);
+        ul.setMargins(dp(12), 0, 0, 0);
+        prevRow.addView(useCustom, ul);
         box.addView(prevRow);
-        int[] rgb = {android.graphics.Color.red(cfg.cOn1), android.graphics.Color.green(cfg.cOn1), android.graphics.Color.blue(cfg.cOn1)};
-        String[] lbls = {"أحمر", "أخضر", "أزرق"};
         for (int ch = 0; ch < 3; ch++) {
-            final int c = ch;
             SeekBar sb = new SeekBar(this);
-            sb.setMax(255); sb.setProgress(rgb[ch]);
+            sb.setMax(255);
             sb.getProgressDrawable().setTint(ch == 0 ? 0xFFFF6B7D : ch == 1 ? 0xFF6CE0A6 : 0xFF7FB4F0);
             sb.getThumb().setTint(0xFFFFFFFF);
             sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-                public void onProgressChanged(SeekBar s, int pr, boolean u) {
-                    rgb[c] = pr;
-                    cfg.cOn1 = android.graphics.Color.rgb(rgb[0], rgb[1], rgb[2]);
-                    cfg.cOn2 = darken(cfg.cOn1);
-                    cfg.custom = true;
-                    pg.setColors(new int[]{cfg.cOn1, cfg.cOn2});
-                    prev.setBackground(pg);
-                    refreshSwatches();
-                    redraw();
-                }
+                public void onProgressChanged(SeekBar s, int pr, boolean user) { if (!syncing && user) applyCustom(); }
                 public void onStartTrackingTouch(SeekBar s) { }
                 public void onStopTrackingTouch(SeekBar s) { Ui.buzz(WidgetConfigActivity.this, false); }
             });
+            rgbBars[ch] = sb;
             box.addView(sb);
         }
+        syncRgb();
         return box;
     }
 
@@ -214,10 +274,13 @@ public class WidgetConfigActivity extends Activity {
     }
 
     private void redraw() {
-        Bitmap bm = WidgetRender.render(this, cfg, previewOn, dp(260), dp(170));
-        preview.setImageBitmap(bm);
-        preview.setScaleX(0.96f); preview.setScaleY(0.96f);
-        preview.animate().scaleX(1).scaleY(1).setInterpolator(new OvershootInterpolator(3)).setDuration(260).start();
+        if (preview == null) return;
+        preview.setImageBitmap(WidgetRender.render(this, cfg, true, dp(170), dp(165)));
+        previewOff.setImageBitmap(WidgetRender.render(this, cfg, false, dp(170), dp(165)));
+        for (ImageView iv : new ImageView[]{preview, previewOff}) {
+            iv.setScaleX(0.96f); iv.setScaleY(0.96f);
+            iv.animate().scaleX(1).scaleY(1).setInterpolator(new OvershootInterpolator(3)).setDuration(260).start();
+        }
     }
 
     private void done() {
