@@ -79,6 +79,8 @@ class FlowTest {
         waitText("(فاضي)", 30000); Thread.sleep(1500); shot("15_blank_saved")
         // خانة جديدة
         rule.runOnIdle { Nav.home(); Nav.go(Scr.Edit(t.id)) }
+        // يتفكّر آخر طريقة عرض («كنص»)، نرجعوا للعرض على النموذج
+        waitDesc("على النموذج"); rule.onNodeWithContentDescription("على النموذج").performClick()
         waitDesc("صفحة النموذج"); Thread.sleep(1000)
         rule.onNodeWithContentDescription("زيد نص في خانة فاضية").performClick()
         val notes = t.items.first { it.text.startsWith("ملاحظات") }

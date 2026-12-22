@@ -143,7 +143,12 @@ class EngineTest {
         note("خانة جديدة: box=${it.box.toShortString()} font=${it.font} size=${it.size}")
         val res = Render.page(Store.pageBitmap(t, 0), st.items, mapOf(it.id to Edit("مستعجل")), t.glyphs)
         save(res, "naskh_added.png")
-        val r = readAt(res, it.copy(box = RectF(it.box.left - it.size * 2, it.box.top, it.box.right, it.box.bottom + it.size * .35f)), 0f)
+        // نقروا اللي انكتب بس: البكسلات اللي ما تبدّلتش عن الأصل (السطر المنقّط) تولّي بيضاء
+        val src0 = Store.pageBitmap(t, 0); val only = res.copy(Bitmap.Config.ARGB_8888, true)
+        for (yy in 0 until only.height) for (xx in 0 until only.width) { val p1 = src0.getPixel(xx, yy); val p2 = res.getPixel(xx, yy)
+            if (abs(Color.red(p1) - Color.red(p2)) + abs(Color.green(p1) - Color.green(p2)) + abs(Color.blue(p1) - Color.blue(p2)) < 60) only.setPixel(xx, yy, Color.WHITE) }
+        save(only, "naskh_added_only.png")
+        val r = readAt(only, it.copy(box = RectF(it.box.left - it.size * 2, it.box.top, it.box.right, it.box.bottom + it.size * .35f)), 0f)
         note("قرينا الخانة الجديدة: «$r»"); assertTrue(dist(norm(r), norm("مستعجل")) <= 2)
         assertTrue(Store.tpl(t.id)!!.items.any { x2 -> x2.id == it.id })
         st.removeField(it); assertTrue(Store.tpl(t.id)!!.items.none { x2 -> x2.id == it.id })
