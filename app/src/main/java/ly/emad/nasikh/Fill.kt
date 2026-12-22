@@ -442,7 +442,7 @@ object FillInk {
             val w = r.width().roundToInt().coerceAtLeast(1)
             val l = StaticLayout.Builder.obtain(t, 0, t.length, p, w).setAlignment(Layout.Alignment.ALIGN_NORMAL).setTextDirection(TextDirectionHeuristics.FIRSTSTRONG_RTL).setIncludePad(false).setMaxLines(1).build()
             // فوق الخط المنقّط بشوية، وفي خانة جدول عالية: في نصها
-            val base = if (r.height() > s * 2.2f || line < 0) r.centerY() + s * .35f else line - maxOf(3f, s * .18f)
+            val base = if (r.height() > s * 2.2f || line < 0) r.centerY() + s * .35f else line - maxOf(3f, s * (if (kind == "naskh") .32f else .18f)) // النسخ نقطه ونهاياته تنزل أكثر تحت السطر
             cv.save(); cv.translate(r.left, base - l.getLineBaseline(0)); l.draw(cv); cv.restore()
             debug = "kind=$kind inkH=$inkH h100=${probeInk(p, f.label, 100f)} label=${f.label} want=$want fitted=$fitted k=$k s=$s line=$line base=$base lb=${l.getLineBaseline(0)} w=${l.getLineWidth(0)} r=$r"
         }
