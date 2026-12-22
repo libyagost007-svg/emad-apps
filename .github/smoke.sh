@@ -347,7 +347,12 @@ UI tap "0925112349" 6 && sleep 2
 UI has "رقم تلفون" 4 && UI has 'text="اتصال"' && pass "tap phone number opens call/copy sheet" || fail "phone number sheet"
 UI tap "إغلاق" 3 >/dev/null 2>&1; sleep 1
 UI tap "desc:المزيد" 4 && sleep 1 && UI tap "بحث في المحادثة" 4 && sleep 2
-adb shell input text "asr"; sleep 3
+# كتابة adb أحياناً تلخبط أول حرف لو الكيبورد لسه ما جهزش («sar» بدل «asr»): نتأكد من النص، ولو غلط نمسحه ونعاود
+for k in 1 2 3; do
+  adb shell input text "asr"; sleep 3
+  UI has 'text="asr"' 2 >/dev/null 2>&1 && break
+  echo "search field text wrong, retyping"; UI tap "desc:مسح البحث" 3 >/dev/null 2>&1; sleep 1
+done
 UI has "2 من 2" 6 && pass "search inside the chat counts matches" || fail "in-chat search count"
 shot 16c-chat-search
 UI tap "desc:النتيجة اللي قبل" 4 && sleep 2 && UI has "1 من 2" 4 && pass "search arrows move between matches" || fail "search arrows"
@@ -502,7 +507,9 @@ UI hasnt "17777" 3 && pass "offers chat stays out of the inbox while its tab is 
 pick "العروض"
 UI has "17777" 8 && pass "offers chat in the offers tab" || fail "offers chat missing from the offers tab"
 shot 20a-offers-tab
-UI tap "=صندوق الوارد" 5; sleep 2
+# نرجعو لصندوق الوارد من «تصفية» (الشريط كان متزحلق لآخر تبويب، و«صندوق الوارد» برا الشاشة)
+pick "الكل"
+UI sel "صندوق الوارد" 4 >/dev/null
 # ضغطة طويلة على «المصارف» ← «خلّيه الأول»
 UI long "=المصارف" 5; sleep 2
 UI has "حرّكه لليسار" 4 && UI has "إخفاء التبويب" 2 && UI has "ترتيب التبويبات…" 2 && pass "long-press tab menu" || fail "long-press tab menu"
