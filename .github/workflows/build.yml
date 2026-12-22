@@ -78,6 +78,9 @@ jobs:
       fail-fast: false
       matrix:
         api: [35, 36]
+        # اختبارات الشاشات (24) مقسومة على 4 محاكيات تخدم في نفس الوقت؛ كل جزء يشغّل قبلها اختبارات المكالمات زي ما كان
+        shard: [0, 1, 2, 3]
+    env: { SHARDS: 4, SHARD: "${{ matrix.shard }}" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -101,21 +104,41 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim
           script: |
-            bash .github/upgrade-test.sh Sada-${{ needs.build.outputs.v }}.apk 2>&1 | tee upgrade.log
+            if [ "$SHARD" = 0 ]; then bash .github/upgrade-test.sh Sada-${{ needs.build.outputs.v }}.apk 2>&1 | tee upgrade.log; else echo "upgrade test runs on shard 0" > upgrade.log; fi
             bash .github/sada-test.sh Sada-${{ needs.build.outputs.v }}.apk 2>&1 | tee test.log; adb logcat -d > logcat.txt
             bash .github/sada-ui.sh 2>&1 | tee ui.log
-            grep -q "ALL TESTS PASSED" test.log && grep -q "UI TESTS PASSED" ui.log && grep -q "UPGRADE PASSED" upgrade.log
-      - name: Save results to branch sada-ci-${{ matrix.api }}
+            grep -q "ALL TESTS PASSED" test.log && grep -q "UI TESTS PASSED" ui.log && { [ "$SHARD" != 0 ] || grep -q "UPGRADE PASSED" upgrade.log; }
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "inst-${{ matrix.api }}-${{ matrix.shard }}", path: inst.log, if-no-files-found: ignore }
+      - name: Save results to branch sada-ci-${{ matrix.api }}-${{ matrix.shard }}
         if: always()
         run: |
           mkdir -p /tmp/ci && cp upgrade.log test.log ui.log inst.log logcat.txt ui-logcat.txt shot-*.png /tmp/ci/ 2>/dev/null || true
           cp -r shots /tmp/ci/ 2>/dev/null || true
-          cd /tmp/ci && git init -q && git checkout -q -b "sada-ci-${{ matrix.api }}"
+          cd /tmp/ci && git init -q && git checkout -q -b "sada-ci-${{ matrix.api }}-${{ matrix.shard }}"
           git add -A && git -c user.name=ci -c user.email=ci@local commit -qm "test ${{ github.sha }}" || exit 0
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "sada-ci-${{ matrix.api }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "sada-ci-${{ matrix.api }}-${{ matrix.shard }}"
+
+  # التقسيم ما ينقصش ولا اختبار: مجموع اختبارات الأجزاء = عدد @Test في androidTest، لكل نسخة أندرويد
+  all-tests-ran:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { pattern: "inst-*", path: inst }
+      - run: |
+          WANT=$(grep -rhoE "@Test\b" app/src/androidTest | wc -l); echo "tests in androidTest: $WANT"
+          F=0
+          for api in 35 36; do
+            GOT=0; for f in inst/inst-$api-*/inst.log; do n=$(grep -oE "^OK \(([0-9]+) tests?\)" "$f" | grep -oE "[0-9]+"); echo "$f: ${n:-0}"; GOT=$((GOT+${n:-0})); done
+            echo "API $api ran $GOT of $WANT"; [ "$GOT" = "$WANT" ] || F=1
+          done
+          [ $F = 0 ] || { echo "::error::the shards did not run every test"; exit 1; }
 
   release:
-    needs: [build, test]
+    needs: [build, test, all-tests-ran]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
