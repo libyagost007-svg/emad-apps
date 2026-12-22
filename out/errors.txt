@@ -1,6 +1,0 @@
-out/build.txt:* What went wrong:
-out/build.txt-A problem occurred configuring root project 'Khana'.
-out/build.txt-> Could not resolve all artifacts for configuration 'classpath'.
-out/build.txt-   > Could not resolve org.jetbrains.kotlin:kotlin-gradle-plugin:2.0.21.
---
-out/build.txt:BUILD FAILED in 2m 47s
