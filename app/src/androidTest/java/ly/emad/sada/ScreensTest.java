@@ -389,13 +389,13 @@ public class ScreensTest {
     @Test public void f_cube_samsung_tabs() {
         try (ActivityScenario<MainActivity> s = ActivityScenario.launch(MainActivity.class)) {
             waitText("خالد الشريف");
-            waitText("علي");   // الكل فيه تسجيلات كيوب وسامسونج كمان
+            scrollTo("علي");   // الكل فيه تسجيلات كيوب وسامسونج كمان
             Seed.shot("18-all-with-external");
             // كيوب: علي وهدى وسالم فيهم كلام، وملف الرنين بس (ما ردّوش) ينفحص في الخلفية وينخفى
             UiObject2 cube = waitChipText("كيوب ", "كيوب 3", 120_000);
             cube.click();
-            waitText("علي");
-            waitText("هدى");
+            scrollTo("علي");
+            scrollTo("هدى");
             assertNull("تسجيل صدى ظاهر في كيوب", dev.wait(Until.findObject(By.text("خالد الشريف")), 1500));
             assertNull("تسجيل سامسونج ظاهر في كيوب", dev.findObject(By.text("محمد")));
             Seed.shot("19-cube-tab");

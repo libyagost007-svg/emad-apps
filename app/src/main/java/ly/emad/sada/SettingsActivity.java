@@ -125,7 +125,7 @@ public class SettingsActivity extends AppCompatActivity {
         LinearLayout qbox = col();
         qbox.addView(qg);
         TextView qh = new TextView(this);
-        qh.setText("★ HD هي الموصى بها: وضوح عالي بحجم صغير.");
+        qh.setText("النجمة ★ يعني الموصى بها: وضوح عالي بحجم صغير");
         qh.setTextColor(ContextCompat.getColor(this, R.color.sub));
         qh.setTextSize(12);
         qh.setPadding(0, dp(6), 0, 0);
