@@ -109,7 +109,11 @@ private val states = HashMap<String, EditorState>()
 
 @Composable fun EditorScreen(id: String, blank: Boolean) {
     val t = Store.tpl(id) ?: run { LaunchedEffect(Unit) { Nav.back() }; return }
-    val st = remember(id, blank) { states.getOrPut(id + blank) { EditorState(t, blank) } }
+    val st = remember(id, blank) {
+        // نخلّوا حالة آخر نموذجين بس، باش صور الصفحات ما تعبّيش الذاكرة
+        if (!states.containsKey(id + blank) && states.size >= 2) states.keys.filter { it != id + blank }.take(states.size - 1).forEach { states.remove(it) }
+        states.getOrPut(id + blank) { EditorState(t, blank) }
+    }
     val scope = rememberCoroutineScope()
     BackHandler(st.sel != null || st.changed() > 0 && !st.leaving || st.adding) {
         when { st.sel != null -> st.sel = null; st.adding -> st.adding = false; else -> st.leaving = true }

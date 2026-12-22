@@ -14,8 +14,9 @@ adb logcat -d | grep -E "khana|AndroidRuntime|FATAL|tesseract" | tail -250 > $O/
 adb uninstall ly.emad.khana.test; adb uninstall ly.emad.khana; adb logcat -c
 adb install app/build/outputs/apk/release/app-release.apk
 adb shell am start -W -n ly.emad.khana/.MainActivity; sleep 8; adb exec-out screencap -p > $O/shots/rel_home.png
-adb push app/src/androidTest/assets/form_naskh.png /sdcard/Download/rel_form.png
-adb shell am start -W -a android.intent.action.SEND -t image/png --eu android.intent.extra.STREAM file:///sdcard/Download/rel_form.png -n ly.emad.khana/.MainActivity
+adb push app/src/androidTest/assets/form_naskh.png /sdcard/Download/rel_form.png; adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/rel_form.png; sleep 4
+ID=$(adb shell "content query --uri content://media/external/file --projection _id --where \"_display_name='rel_form.png'\"" | grep -oE "_id=[0-9]+" | head -1 | cut -d= -f2); echo "media id $ID" >> $O/test_rel.txt
+adb shell am start -W --grant-read-uri-permission -a android.intent.action.SEND -t image/png --eu android.intent.extra.STREAM content://media/external/file/$ID -n ly.emad.khana/.MainActivity
 sleep 40; adb exec-out screencap -p > $O/shots/rel_read.png
 adb logcat -d | grep -E "khana|AndroidRuntime|FATAL" | tail -80 > $O/logcat_rel.txt
 grep -q "FATAL EXCEPTION" $O/logcat_rel.txt && echo "RELEASE CRASH" >> $O/test.txt

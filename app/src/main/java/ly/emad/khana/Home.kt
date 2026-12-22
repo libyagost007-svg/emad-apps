@@ -224,7 +224,7 @@ fun kindName(k: Kind) = when (k) { Kind.IMAGE -> "صورة"; Kind.PDF -> "PDF"; 
         }.onSuccess { tpl ->
             Nav.replace(Scr.Edit(tpl.id))
             Nav.say(if (tpl.items.isEmpty()) "ما لقيناش نصوص واضحة، تقدر تزيد خانات بإيدك" else "لقينا ${countWord(tpl.items.size, "نص واحد", "نصين", "نصوص", "نص")} تتعدّل")
-        }.onFailure { err = it.message ?: "صار خطأ وهو يقرا الملف" }
+        }.onFailure { e -> err = if (e is IllegalStateException || e is IllegalArgumentException) e.message ?: "صار خطأ وهو يقرا الملف" else "ما قدرناش نقروا الملف. جرّب تفتحه من «نموذج جديد» في خانة" }
     }
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Box(Modifier.width(210.dp).height(280.dp).clip(RoundedCornerShape(10.dp)).background(PaperC)) {

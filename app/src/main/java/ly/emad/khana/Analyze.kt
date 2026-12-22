@@ -19,9 +19,7 @@ object Analyze {
     fun page(c: Context, bmp: Bitmap, page: Int, idStart: Int): Pair<List<Item>, List<Glyph>> {
         Fonts.init(c)
         val p = Px(bmp)
-        var o = Ocr.read(c, bmp)
-        // نموذج فيه نصوص متفرّقة (خانات بعيدة عن بعض): القراية المتفرّقة تلقى أكثر
-        if (o.lines.sumOf { it.words.size } < 6) { val s = Ocr.read(c, bmp, sparse = true); if (s.lines.sumOf { it.words.size } > o.lines.sumOf { it.words.size }) o = s }
+        val o = Ocr.read(c, bmp)
         // الصفوف من مكان الكلمات نفسها: العنوان وقيمته ممكن القارئ يحسبهم عمودين، لكن هما في نفس السطر
         val rows = ArrayList<MutableList<OWord>>()
         for (w in o.lines.flatMap { it.words }.sortedBy { it.box.cy() }) {

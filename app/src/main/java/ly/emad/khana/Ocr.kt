@@ -30,19 +30,83 @@ object Ocr {
 
     private fun rf(r: Rect, k: Float) = RectF(r.left / k, r.top / k, r.right / k, r.bottom / k)
 
-    /** يقرا الصفحة. الصور الصغيرة نكبّروها قبل القراية باش الحروف تطلع واضحة. */
-    @Synchronized fun read(c: Context, page: Bitmap, sparse: Boolean = false): OPage {
-        val a = api(c)
-        val k = if (page.width < 1400) 1400f / page.width else 1f
-        val img = if (k > 1f) Bitmap.createScaledBitmap(page, (page.width * k).toInt(), (page.height * k).toInt(), true) else page
-        a.pageSegMode = if (sparse) TessBaseAPI.PageSegMode.PSM_SPARSE_TEXT else TessBaseAPI.PageSegMode.PSM_AUTO
-        a.setImage(img); a.utF8Text
-        val lines = ArrayList<OLine>(); val words = ArrayList<OWord>(); val syms = ArrayList<OSym>()
-        a.resultIterator?.let { it ->
-            val lv = TessBaseAPI.PageIteratorLevel.RIL_TEXTLINE; it.begin()
-            do { val r = it.getBoundingRect(lv); if (r.width() > 0) lines.add(OLine(rf(r, k))) } while (it.next(lv))
-            it.delete()
+    /**
+     * نجهزوا الصفحة للقراية: نسوّوا الإضاءة، ونخففوا التشويش، ونشيلوا السطور (المنقطة والمتصلة وحدود الجداول)
+     * لأنها تلخبط القارئ وتخليه يدمج سطرين ويضيّع خانات. الصورة الأصلية ما تتلمسش، هذي بس للقراية.
+     */
+    fun prepare(page: Bitmap): Bitmap {
+        val p = Px(page); val w = p.w; val h = p.h; val n = w * h
+        val g = IntArray(n) { lum(p.px[it]) }
+        // الورقة: أفتح لون في مربعات 32، وبعدين كل بكسل نقسموه عليها
+        val B = 32; val gw = (w + B - 1) / B; val gh = (h + B - 1) / B; val bg = IntArray(gw * gh)
+        for (by in 0 until gh) for (bx in 0 until gw) {
+            val hist = IntArray(256); var cnt = 0
+            for (y in by * B until minOf(h, by * B + B) step 2) for (x in bx * B until minOf(w, bx * B + B) step 2) { hist[g[y * w + x]]++; cnt++ }
+            var acc = 0; var v = 255; while (v > 0) { acc += hist[v]; if (acc > cnt / 10) break; v-- } // أفتح 10%
+            bg[by * gw + bx] = maxOf(v, 60)
         }
+        val o = IntArray(n)
+        for (y in 0 until h) for (x in 0 until w) {
+            val fx = (x.toFloat() / B - .5f).coerceIn(0f, gw - 1f); val fy = (y.toFloat() / B - .5f).coerceIn(0f, gh - 1f)
+            val x0 = fx.toInt(); val y0 = fy.toInt(); val x1 = minOf(gw - 1, x0 + 1); val y1 = minOf(gh - 1, y0 + 1); val ax = fx - x0; val ay = fy - y0
+            val b = (bg[y0 * gw + x0] * (1 - ax) + bg[y0 * gw + x1] * ax) * (1 - ay) + (bg[y1 * gw + x0] * (1 - ax) + bg[y1 * gw + x1] * ax) * ay
+            o[y * w + x] = (g[y * w + x] * 255f / b).toInt().coerceIn(0, 255)
+        }
+        // تشويش (ورقة متصوّرة): متوسط 3×3
+        var nsum = 0.0; var nn = 0
+        for (y in 1 until h - 1 step 7) for (x in 1 until w - 1 step 7) { val v = o[y * w + x]; if (v > 200) { val d = v - o[y * w + x + 1]; nsum += d * d; nn++ } }
+        if (nn > 0 && Math.sqrt(nsum / nn) > 6) {
+            val t = o.copyOf()
+            for (y in 1 until h - 1) for (x in 1 until w - 1) { var sum = 0; for (dy in -1..1) for (dx in -1..1) sum += t[(y + dy) * w + x + dx]; o[y * w + x] = sum / 9 }
+        }
+        val ink = BooleanArray(n) { o[it] < 170 }
+        val kill = BooleanArray(n)
+        fun dens(r: Int, x0: Int, x1: Int): Float { if (r < 0 || r >= h) return 0f; var c = 0; for (x in x0..x1) if (ink[r * w + x]) c++; return c.toFloat() / (x1 - x0 + 1) }
+        // شريط رقيق: صفوف فيها حبر كثيف على طول المدى، وفوقه وتحته فاضي (الحروف أطول من هكي)
+        fun band(y: Int, x0: Int, x1: Int): IntArray? {
+            if (dens(y, x0, x1) < .2f) return null
+            var t = y; var bt = y
+            while (t - 1 >= 0 && dens(t - 1, x0, x1) >= .2f && y - t < 8) t--
+            while (bt + 1 < h && dens(bt + 1, x0, x1) >= .2f && bt - y < 8) bt++
+            if (bt - t + 1 > 6) return null
+            if (dens(t - 2, x0, x1) > .08f || dens(bt + 2, x0, x1) > .08f) return null
+            return intArrayOf(t, bt)
+        }
+        fun wipe(r: IntArray, x0: Int, x1: Int) { for (yy in r[0] - 1..r[1] + 1) if (yy in 0 until h) for (xx in maxOf(0, x0 - 1)..minOf(w - 1, x1 + 1)) kill[yy * w + xx] = true }
+        val longH = maxOf(120, w / 6); val longV = maxOf(80, h / 14)
+        val done = HashSet<Long>()
+        for (y in 0 until h) {
+            val chain = ArrayList<IntArray>(); var last = -100
+            fun flush() {
+                if (chain.size >= 6 && chain.last()[1] - chain.first()[0] > 120 && !done.contains(y.toLong() * 100000 + chain.first()[0])) {
+                    val x0 = chain.first()[0]; val x1 = chain.last()[1]
+                    band(y, x0, x1)?.let { r -> wipe(r, x0, x1); for (yy in r[0]..r[1]) done.add(yy.toLong() * 100000 + x0) }
+                }
+                chain.clear()
+            }
+            var x = 0
+            while (x < w) {
+                if (!ink[y * w + x]) { x++; continue }
+                var e = x; while (e + 1 < w && ink[y * w + e + 1]) e++
+                val len = e - x + 1
+                if (len >= longH) band(y, x, e)?.let { r -> wipe(r, x, e) }
+                if (len <= 30) { if (x - last > 30 || chain.isEmpty()) flush(); chain.add(intArrayOf(x, e)); last = e } else flush()
+                x = e + 1
+            }
+            flush()
+        }
+        // حدود جداول عمودية
+        for (x in 0 until w) { var y = 0; while (y < h) { if (!ink[y * w + x]) { y++; continue }; var e = y; while (e + 1 < h && ink[(e + 1) * w + x]) e++
+            if (e - y + 1 >= longV) for (yy in maxOf(0, y - 1)..minOf(h - 1, e + 1)) for (xx in maxOf(0, x - 1)..minOf(w - 1, x + 1)) kill[yy * w + xx] = true
+            y = e + 1 } }
+        val px = IntArray(n) { val v = if (kill[it]) 255 else o[it]; (0xFF shl 24) or (v shl 16) or (v shl 8) or v }
+        return Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888)
+    }
+
+    private fun pass(a: TessBaseAPI, img: Bitmap, k: Float, mode: Int): Pair<List<OWord>, List<OSym>> {
+        a.pageSegMode = mode
+        a.setImage(img); a.utF8Text
+        val words = ArrayList<OWord>(); val syms = ArrayList<OSym>()
         a.resultIterator?.let { it ->
             val lv = TessBaseAPI.PageIteratorLevel.RIL_WORD; it.begin()
             do { val s = it.getUTF8Text(lv)?.trim(); if (!s.isNullOrEmpty()) words.add(OWord(s, rf(it.getBoundingRect(lv), k), it.confidence(lv))) } while (it.next(lv))
@@ -56,23 +120,44 @@ object Ocr {
             } while (it.next(lv))
             it.delete()
         }
-        a.clear(); if (img !== page) img.recycle()
-        // كل كلمة لسطرها: السطر اللي فيه نص الكلمة، ولو ما فيش نديروا سطر جديد
-        for (w in words) {
-            val l = lines.filter { w.box.cy() >= it.box.top && w.box.cy() <= it.box.bottom && w.box.cx() >= it.box.left - 2 && w.box.cx() <= it.box.right + 2 }
-                .minByOrNull { it.box.height() } ?: OLine(RectF(w.box)).also { lines.add(it) }
-            l.words.add(w)
+        a.clear()
+        return words to syms
+    }
+
+    private fun overlap(a: RectF, b: RectF): Float {
+        val w = minOf(a.right, b.right) - maxOf(a.left, b.left); val h = minOf(a.bottom, b.bottom) - maxOf(a.top, b.top)
+        if (w <= 0 || h <= 0) return 0f
+        return w * h / minOf(a.width() * a.height(), b.width() * b.height()).coerceAtLeast(1f)
+    }
+
+    /** يقرا الصفحة مرتين (قراية عادية وقراية متفرّقة للخانات البعيدة) ويجمع أحسن الكلمات. */
+    @Synchronized fun read(c: Context, page: Bitmap, sparse: Boolean = false): OPage {
+        val a = api(c)
+        val prep = prepare(page)
+        val k = if (page.width < 1400) 1400f / page.width else 1f
+        val img = if (k > 1f) Bitmap.createScaledBitmap(prep, (page.width * k).toInt(), (page.height * k).toInt(), true) else prep
+        val (w1, s1) = pass(a, img, k, TessBaseAPI.PageSegMode.PSM_AUTO)
+        val (w2, s2) = pass(a, img, k, TessBaseAPI.PageSegMode.PSM_SPARSE_TEXT)
+        if (img !== prep) img.recycle(); prep.recycle()
+        // الكلمات من القرايتين: الأوثق أول، واللي تتداخل مع كلمة مقبولة تنرمى
+        val words = ArrayList<OWord>()
+        for (w in (w1 + w2).filter { it.conf > 20 || it.text.any { ch -> ch.isLetterOrDigit() } && it.conf > 5 }.sortedByDescending { it.conf + it.text.length * 2 }) {
+            if (w.box.width() < 2 || w.box.height() < 4) continue
+            if (words.none { overlap(it.box, w.box) > .35f }) words += w
         }
-        return OPage(lines.filter { it.words.isNotEmpty() }.sortedBy { it.box.top }, syms)
+        val syms = ArrayList<OSym>()
+        for (s in (s1 + s2).sortedByDescending { it.conf }) if (syms.none { overlap(it.box, s.box) > .5f }) syms += s
+        return OPage(words.map { OLine(RectF(it.box), mutableListOf(it)) }, syms)
     }
 
     /** قراية سريعة لنص مستطيل واحد (للتأكد بعد الكتابة، وفي الاختبارات). */
     @Synchronized fun line(c: Context, b: Bitmap): Pair<String, Float> {
         val a = api(c); val k = if (b.height < 60) 60f / b.height else 1f
-        val img = if (k > 1f) Bitmap.createScaledBitmap(b, (b.width * k).toInt().coerceAtLeast(1), (b.height * k).toInt().coerceAtLeast(1), true) else b
+        val clean = prepare(b)
+        val img = if (k > 1f) Bitmap.createScaledBitmap(clean, (b.width * k).toInt().coerceAtLeast(1), (b.height * k).toInt().coerceAtLeast(1), true).also { clean.recycle() } else clean
         a.pageSegMode = TessBaseAPI.PageSegMode.PSM_SINGLE_LINE
         a.setImage(img); val t = a.utF8Text?.trim() ?: ""; val conf = a.meanConfidence().toFloat()
-        a.clear(); if (img !== b) img.recycle()
+        a.clear(); img.recycle()
         return t to conf
     }
 }

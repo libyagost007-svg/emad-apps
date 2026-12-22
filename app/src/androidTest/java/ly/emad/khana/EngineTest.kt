@@ -59,7 +59,7 @@ class EngineTest {
 
     /** يقرا النص المكتوب في مكان النص في النسخة الجديدة. */
     private fun readAt(b: Bitmap, it: Item, extra: Float = 1.6f): String {
-        val h = it.box.height(); val r = RectF(it.box).apply { inset(-h * .6f, -h * .5f); if (it.rtl) left -= h * extra * 3 else right += h * extra * 3 }
+        val h = it.box.height(); val r = RectF(it.box.left - h * .5f, it.box.top - h * .35f, it.box.right + h * .5f, it.box.bottom + h * .12f).apply { if (it.rtl) left -= h * extra * 3 else right += h * extra * 3 }
         r.intersect(0f, 0f, b.width.toFloat(), b.height.toFloat())
         val crop = Bitmap.createBitmap(b, r.left.toInt(), r.top.toInt(), r.width().toInt(), r.height().toInt())
         return Ocr.line(c, crop).first
