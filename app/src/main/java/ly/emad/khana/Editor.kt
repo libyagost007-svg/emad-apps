@@ -126,17 +126,28 @@ class EditorState(val tpl: Template, blank: Boolean) {
         val ink = near?.ink ?: major(vals.map { it.ink }) ?: 0xFF1B2A4A.toInt()
         val rtl = if (all.isEmpty()) true else all.count { it.rtl } * 2 >= all.size
         val h = size * .75f
-        // سطر كتابة تحت الضغطة؟ نكتبوا فوقه
-        val p = px(page); var lineY = -1
+        // سطر كتابة (منقّط ولا متصل) تحت الضغطة؟ نكتبوا فوقه ومن أوّله، زي باقي القيم
+        val p = px(page); var lineY = -1; var lineL = -1; var lineR = -1
         val xi = x.roundToInt().coerceIn(0, p.w - 1)
         val bg = lum(Ink.ringColor(p, RectF(x - 2, y - 2, x + 2, y + 2), 1, 6))
-        for (yy in y.roundToInt()..min(p.h - 1, (y + h * 1.3f).roundToInt())) {
-            var run = 0; for (dx in -40..40) { val xx = xi + dx; if (xx in 0 until p.w && p.lumAt(xx, yy) < bg - 60) run++ }
-            if (run > 24) { lineY = yy; break }
+        fun dark(xx: Int, yy: Int) = xx in 0 until p.w && yy in 0 until p.h && p.lumAt(xx, yy) < bg - 45
+        fun cnt(yy: Int): Int { var n = 0; for (dx in -150..150) if (dark(xi + dx, yy)) n++; return n }
+        for (yy in y.roundToInt()..min(p.h - 1, (y + h * 1.6f).roundToInt())) {
+            val n = cnt(yy); if (n <= 40) continue
+            if (cnt(yy - 4) * 3 > n && cnt(yy + 4) * 3 > n) continue   // كلام مش سطر رقيق
+            lineY = yy
+            // أقرب نقطة من السطر للضغطة، وبعدين نمدّوا يمين ويسار (النقاط فيها فراغات صغيرة)
+            fun hasAt(xx: Int) = dark(xx, yy) || dark(xx, yy - 1) || dark(xx, yy + 1)
+            var s0 = -1; for (d in 0..150) { if (hasAt(xi - d)) { s0 = xi - d; break }; if (hasAt(xi + d)) { s0 = xi + d; break } }
+            if (s0 >= 0) { var l = s0; var gap = 0; while (l > 0 && gap < 12) { l--; if (hasAt(l)) gap = 0 else gap++ }; lineL = l + gap
+                var r = s0; gap = 0; while (r < p.w - 1 && gap < 12) { r++; if (hasAt(r)) gap = 0 else gap++ }; lineR = r - gap }
+            break
         }
         // فوق سطر الكتابة بمسافة تكفي للحروف النازلة (ج، ل، ر)
         val baseline = if (lineY > 0) lineY - size * .42f else y + h * .45f
-        val box = if (rtl) RectF(x - h * 3, baseline - h, x, baseline) else RectF(x, baseline - h, x + h * 3, baseline)
+        val longLine = lineR - lineL > h * 2
+        val ax = if (!longLine) x else if (rtl) min(x, lineR - 2f) else max(x, lineL + 2f)
+        val box = if (rtl) RectF(ax - h * 3, baseline - h, ax, baseline) else RectF(ax, baseline - h, ax + h * 3, baseline)
         val id = (items.maxOfOrNull { it.id } ?: 0) + 1 + 500000
         val it = Item(id, page, "", box, 100f, Role.VALUE, font, size, baseline, ink, rtl, -1, added = true)
         Store.addField(tpl, it); items = tpl.items

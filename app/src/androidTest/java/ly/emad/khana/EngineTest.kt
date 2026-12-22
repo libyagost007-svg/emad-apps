@@ -152,6 +152,9 @@ class EngineTest {
     @Test fun a5_grabUnframedText() {
         // كلام القارئ فوّته: المستخدم يضغط عليه في «زيد نص» ويصير نص يتعدّل
         val t = Store.templates.first { it.name == "form_naskh" }
+        // نحاكوا إن القارئ فوّت «الخزينة»: نشيلوها من النصوص
+        t.items.filter { x -> x.box.contains(840f, 470f) || norm(x.text).contains(norm("الخزينة")) && !x.text.contains(":") }.forEach { x -> Store.removeField(t, x.id); t.items = t.items.filterNot { y -> y.id == x.id } }
+        Store.save(t)
         val st = EditorState(t, false)
         val it = st.grabAt(840f, 470f)
         assertNotNull("ما مسكش الكلام", it); it!!

@@ -261,9 +261,20 @@ object Ocr {
         val a = api(c); val k = if (b.height < 60) 60f / b.height else 1f
         val clean0 = prepare(b); val clean = padded(clean0, 0, 0, clean0.width, clean0.height); clean0.recycle()
         val img = if (k > 1f) Bitmap.createScaledBitmap(clean, (clean.width * k).toInt().coerceAtLeast(1), (clean.height * k).toInt().coerceAtLeast(1), true).also { clean.recycle() } else clean
-        a.pageSegMode = TessBaseAPI.PageSegMode.PSM_SINGLE_LINE
-        a.setImage(img); val t = a.utF8Text?.trim() ?: ""; val conf = a.meanConfidence().toFloat()
-        a.clear(); img.recycle()
+        // نقروه رمادي، ولو ما وضحش نجربوه أبيض وأسود بأكثر من حد (النقاط الفاتحة تحت الكلام تلخبط القارئ)
+        fun once(bm: Bitmap): Pair<String, Float> { a.pageSegMode = TessBaseAPI.PageSegMode.PSM_SINGLE_LINE; a.setImage(bm); val t = a.utF8Text?.trim() ?: ""; val cf = if (t.any { it.isLetterOrDigit() }) a.meanConfidence().toFloat() else 0f; a.clear(); return t to cf }
+        var best = once(img)
+        if (best.second < 80f) {
+            val w = img.width; val h = img.height; val src = IntArray(w * h); img.getPixels(src, 0, w, 0, 0, w, h)
+            for (th in intArrayOf(160, 130, 100)) {
+                val px = IntArray(w * h) { if ((src[it] and 0xFF) < th) 0xFF000000.toInt() else -1 }
+                val bm = Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888); val r = once(bm); bm.recycle()
+                if (r.second > best.second) best = r
+                if (best.second >= 80f) break
+            }
+        }
+        img.recycle()
+        val (t, conf) = best
         return t to conf
     }
 }
