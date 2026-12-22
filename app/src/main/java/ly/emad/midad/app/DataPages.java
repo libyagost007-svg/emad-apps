@@ -54,45 +54,64 @@ final class DataPages {
         return out;
     }
 
+    static String appLabel(Context c, String pkg) {
+        try {
+            PackageManager pm = c.getPackageManager();
+            return String.valueOf(pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)));
+        } catch (Exception e) { return null; }
+    }
+
+    /** Chosen apps that are installed: {package, label}, sorted by label. */
+    static List<String[]> chosenApps(Context c) {
+        List<String[]> l = new ArrayList<>();
+        for (String pkg : bankApps(c)) { String n = appLabel(c, pkg); if (n != null) l.add(new String[]{pkg, n}); }
+        l.sort((x, y) -> x[1].compareToIgnoreCase(y[1]));
+        return l;
+    }
+
     static void bankApps(Page p) {
         Activity a = p.act;
         p.owns("other_kb_apps", "other_kb");
-        p.note("بعض تطبيقات البنوك ترفض لوحات المفاتيح الإضافية. اختر هذه التطبيقات، فيتحول الهاتف إلى كيبورده الأصلي فيها، ويظهر إشعار «الرجوع إلى مِداد» لترجع إليه بلمسة.");
-
-        p.section("التطبيقات");
-        p.nav("تطبيقات بكيبورد الهاتف", null, "bank", () -> appPicker(p)).sub(() -> {
-            int n = bankApps(a).size();
-            return n == 0 ? "لم تختر أي تطبيق بعد" : n + " تطبيق";
+        p.cardNote("بعض البنوك (مثل الراجحي) ترفض أي كيبورد غير كيبورد الهاتف. اختر هذه التطبيقات فيتحوّل الهاتف لكيبورده عند فتحها.");
+        p.nav("التطبيقات", null, "bank", () -> appPicker(p)).sub(() -> {
+            List<String> n = new ArrayList<>();
+            for (String[] x : chosenApps(a)) n.add(x[1]);
+            return n.isEmpty() ? "لم تختر أي تطبيق" : String.join("، ", n);
         });
-        LinearLayout chosen = Ui.vbox(a);
-        Runnable fill = () -> fillChosen(p, chosen);
-        fill.run();
-        p.view(chosen);
-        p.when(() -> !bankApps(a).isEmpty());
-        p.onChange(fill);
-
-        p.section("كيبورد الهاتف");
-        p.choiceCustom("كيبورد الهاتف", "يُستخدم في التطبيقات التي اخترتها", imeLabels(a), () -> {
-            List<InputMethodInfo> l = otherImes(a);
-            String cur = Prefs.s(a, "other_kb", "");
-            for (int i = 0; i < l.size(); i++) if (l.get(i).getId().equals(cur)) return i;
-            return 0;
-        }, i -> {
-            List<InputMethodInfo> l = otherImes(a);
-            if (i < l.size()) Prefs.put(a, "other_kb", l.get(i).getId());
-        }).when(() -> !otherImes(a).isEmpty());
-        p.nav("فعّل كيبورد الهاتف", "لا توجد لوحة مفاتيح أخرى مفعّلة. فعّل كيبورد الهاتف من الإعدادات", "keyboard",
-                () -> a.startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))).when(() -> otherImes(a).isEmpty());
-
-        if (Build.VERSION.SDK_INT >= 33) {
-            p.section("الإشعارات");
-            p.nav("السماح بالإشعارات", null, "bell", () -> {
-                if (a.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
-                    a.requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 32);
-                else Sheets.toast(a, "الإشعارات مسموحة");
-            }).sub(() -> a.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
-                    ? "مسموح ✓" : "ليظهر إشعار الرجوع إلى مِداد");
+        List<InputMethodInfo> others = otherImes(a);
+        if (others.isEmpty()) {
+            p.nav("فعّل كيبورد الهاتف", "لا توجد لوحة مفاتيح أخرى مفعّلة. فعّل كيبورد Google أو سامسونج من قائمة لوحات المفاتيح", "external_keyboard",
+                    () -> { try { a.startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)); } catch (Exception ignored) { } });
+        } else {
+            String[] labels = new String[others.size() + 1];
+            labels[0] = "كيبورد الهاتف";
+            for (int i = 0; i < others.size(); i++) labels[i + 1] = String.valueOf(others.get(i).loadLabel(a.getPackageManager()));
+            p.choiceCustom("الكيبورد فيها", null, labels, () -> {
+                String cur = Prefs.s(a, "other_kb", "");
+                for (int i = 0; i < others.size(); i++) if (others.get(i).getId().equals(cur)) return i + 1;
+                return 0;
+            }, i -> Prefs.put(a, "other_kb", i == 0 ? "" : others.get(i - 1).getId()));
+            if (SafeOpen.supported(a)) {
+                for (String[] x : chosenApps(a)) {
+                    p.nav("أيقونة فتح آمن لـ" + x[1], "إن كان التطبيق ما زال يرفض الكيبورد: افتحه من هذه الأيقونة على الشاشة الرئيسية، فيتحوّل الهاتف لكيبورده قبل أن يفتح",
+                            "home", () -> SafeOpen.pin(a, x[0], x[1]));
+                }
+            }
+            if (Build.VERSION.SDK_INT >= 33) {
+                p.nav("اسمح بالإشعارات", "ليظهر إشعار الرجوع إلى مِداد", "bell", () -> {
+                    if (a.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+                        a.requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 32);
+                    p.content.postDelayed(p::changed, 1500);
+                }).when(() -> !bankApps(a).isEmpty() && a.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED);
+            }
+            p.cardNote("بعد الخروج من التطبيق يظهر إشعار «الرجوع إلى مِداد»: اضغطه واختر مِداد، أو استخدم زر تبديل لوحة المفاتيح أو زر الكرة.");
         }
+        // the safe-open rows follow the chosen apps
+        String[] sig = {String.valueOf(bankApps(a))};
+        p.onChange(() -> {
+            String now = String.valueOf(bankApps(a));
+            if (!now.equals(sig[0])) { sig[0] = now; p.rebuild(); }
+        });
     }
 
     static String[] imeLabels(Activity a) {
@@ -216,10 +235,18 @@ final class DataPages {
 
     static void saveMyWords(Context c, List<String> l) { Prefs.put(c, "my_dict_words", String.join("\n", l)); }
 
+    static final int MAX_WORDS = 10000;
+
+    static String addedMsg(Context c, int n) {
+        return myWords(c).size() >= MAX_WORDS ? "أضيفت " + num(n) + " كلمة. وصلت إلى الحد الأقصى " + num(MAX_WORDS) + " كلمة مستوردة."
+                : "أضيفت " + num(n) + " كلمة جديدة";
+    }
+
     static int addWords(Context c, List<String> words) {
         List<String> l = myWords(c);
         int n = 0;
         for (String w : words) {
+            if (l.size() >= MAX_WORDS) break;
             w = w.trim();
             if (w.isEmpty() || w.length() > 48 || l.contains(w)) continue;
             l.add(w);
@@ -230,23 +257,23 @@ final class DataPages {
         return n;
     }
 
+    static String num(int n) { return String.format(Locale.ROOT, "%,d", n); }
+
     static void dictionary(Page p) {
         Activity a = p.act;
-        p.section("ما تعلّمه الكيبورد");
-        p.info("الكلمات المتعلّمة", null).sub(() -> {
+        // what the keyboard learned (never listed, for privacy)
+        p.cardNote("").sub(() -> {
             int n = Words.learnedCount(a);
-            return n == 0 ? "لم يتعلّم الكيبورد أي كلمة بعد." : "الكيبورد تعلّم " + n + " كلمة من كتابتك. لا تُعرض هنا حفاظاً على خصوصيتك.";
+            return n == 0 ? "لم يتعلّم الكيبورد أي كلمة بعد." : "الكيبورد تعلّم " + num(n) + " كلمة من كتابتك. لا تُعرض هنا حفاظاً على خصوصيتك.";
         });
-        p.danger("حذف الكلمات المتعلّمة", () -> Pages.confirmDanger(a, "حذف الكلمات المتعلّمة؟", "كلماتك المضافة تبقى.", "حذف", () -> {
+        p.nav("حذف الكلمات المتعلّمة", "كلماتك المضافة تبقى", "trash", () -> Pages.confirmDanger(a, "حذف الكلمات المتعلّمة؟", "كلماتك المضافة تبقى.", "حذف", () -> {
             Words.clearLearned(a);
             for (String w : myWords(a)) Words.add(a, w);
             Sheets.toast(a, "حُذفت الكلمات المتعلّمة");
             p.changed();
-        }));
-        p.note("كلماتك المضافة تبقى.");
+        })).when(() -> Words.learnedCount(a) > 0);
 
         p.section("كلماتك");
-        p.note("الكلمات التي تضيفها هنا تظهر في الاقتراحات ولا يغيّرها التصحيح التلقائي.");
         LinearLayout box = Ui.vbox(a);
         box.setPadding(Ui.dp(a, 14), Ui.dp(a, 12), Ui.dp(a, 14), Ui.dp(a, 6));
         LinearLayout addRow = Ui.hbox(a);
@@ -265,32 +292,35 @@ final class DataPages {
         box.addView(search, sl);
         TextView count = Ui.text(a, "", 12, 400, Ui.MUTED);
         count.setPadding(Ui.dp(a, 4), Ui.dp(a, 10), Ui.dp(a, 4), Ui.dp(a, 4));
-        box.addView(count);
         LinearLayout list = Ui.vbox(a);
         box.addView(list);
+        box.addView(count);
+        final int max = 50;
         Runnable fill = () -> {
             list.removeAllViews();
             List<String> all = myWords(a);
+            search.setVisibility(all.size() > max ? View.VISIBLE : View.GONE);
             List<String> shown = new ArrayList<>();
-            String q = query[0].trim();
+            String q = all.size() > max ? query[0].trim() : "";
             for (String w : all) if (q.isEmpty() || w.contains(q)) shown.add(w);
-            int max = 200;
-            count.setText(all.isEmpty() ? "لم تضف أي كلمة بعد." : shown.size() > max ? "تظهر أول " + max + " كلمة من " + shown.size() + "…" : shown.size() + " كلمة");
+            if (all.isEmpty()) count.setText("الكلمات التي تضيفها هنا تظهر في الاقتراحات ولا يغيّرها التصحيح التلقائي.");
+            else if (shown.size() > max) count.setText("تظهر أول " + num(max) + " كلمة من " + num(shown.size()) + ". ابحث لتجد كلمة منها.");
+            else count.setText("");
+            count.setVisibility(count.getText().length() == 0 ? View.GONE : View.VISIBLE);
             for (int i = 0; i < Math.min(max, shown.size()); i++) {
                 String w = shown.get(i);
                 LinearLayout r = Ui.hbox(a);
                 r.setPaddingRelative(Ui.dp(a, 6), Ui.dp(a, 4), 0, Ui.dp(a, 4));
                 r.setMinimumHeight(Ui.dp(a, 44));
                 r.addView(Ui.text(a, w, 15, 400, Ui.TEXT), Ui.lp(0, Ui.WRAP, 1));
-                TextView del = Ui.textButton(a, "حذف", Ui.DANGER, v -> {
+                View del = Nav.roundIcon(a, "trash", "حذف " + w, false, () -> {
                     List<String> l = myWords(a);
                     l.remove(w);
                     saveMyWords(a, l);
                     Words.remove(a, w);
                     p.changed();
                 });
-                del.setContentDescription("حذف " + w);
-                r.addView(del);
+                r.addView(del, Ui.lp(Ui.dp(a, 36), Ui.dp(a, 36)));
                 list.addView(r, Ui.lp(Ui.MATCH, Ui.WRAP));
             }
         };
@@ -304,7 +334,7 @@ final class DataPages {
             if (w.isEmpty()) return;
             int n = addWords(a, Arrays.asList(w.split("[\\s,،]+")));
             add.setText("");
-            Sheets.toast(a, n == 0 ? "الكلمة موجودة" : "أضيفت " + n + " كلمة جديدة");
+            Sheets.toast(a, n == 0 ? "الكلمة موجودة" : "أضيفت " + num(n) + " كلمة جديدة");
             p.changed();
         });
         fill.run();
@@ -316,7 +346,7 @@ final class DataPages {
             saveMyWords(a, new ArrayList<>());
             Sheets.toast(a, "مُسح القاموس الشخصي");
             p.changed();
-        }));
+        })).when(() -> !myWords(a).isEmpty());
     }
 
     static void bulkAdd(Page p) {
@@ -330,7 +360,7 @@ final class DataPages {
         s.primaryButton("إضافة", v -> {
             int n = addWords(a, Arrays.asList(e.getText().toString().split("[\\s,،]+")));
             s.dismiss();
-            Sheets.toast(a, "أضيفت " + n + " كلمة جديدة");
+            Sheets.toast(a, addedMsg(a, n));
             p.changed();
         });
         TextView file = Ui.textButton(a, "من ملف", Ui.ACCENT, v -> {
@@ -350,7 +380,7 @@ final class DataPages {
                 }
                 int n = addWords(a, words);
                 s.dismiss();
-                Sheets.toast(a, "أضيفت " + n + " كلمة جديدة");
+                Sheets.toast(a, addedMsg(a, n));
                 p.changed();
             });
         });
@@ -369,50 +399,66 @@ final class DataPages {
         a.getWindow().getDecorView().postDelayed(() -> Runtime.getRuntime().exit(0), 350);
     }
 
+    static String restoredMsg(Backup.Result r) {
+        String when = r.created > 0 ? new SimpleDateFormat("yyyy/MM/dd  HH:mm", Locale.US).format(new Date(r.created)) : (r.version.isEmpty() ? "سابقة" : r.version);
+        String s = r.themes > 0 ? "تمت الاستعادة من نسخة " + when + "، ومعها " + r.themes + " من ثيماتك." : "تمت الاستعادة من نسخة " + when + ".";
+        if (r.other) s += "\nنُقل " + r.prefs + " إعداد من كيبوردك السابق" + (r.skipped > 0 ? "، وبقي " + r.skipped + " عنصراً لا يوجد مثله هنا." : ".");
+        return s;
+    }
+
     static void backup(Page p) {
         Activity a = p.act;
         p.owns("backup_emoji_fonts", "backup_clipboard");
         p.section("أخذ نسخة احتياطية");
-        p.note("تشمل النسخة: الثيم وشكل الأزرار وكل التصميم، صورة الخلفية والخطوط المستوردة، الاختصارات، القاموس الشخصي، اللغات والأصوات وكل الإعدادات.");
+        p.cardNote("تشمل النسخة: الثيم وشكل الأزرار وكل التصميم، صورة الخلفية والخطوط المستوردة، الاختصارات، القاموس الشخصي، اللغات والأصوات وكل الإعدادات.");
         p.toggle("backup_emoji_fonts", "خطوط الإيموجي المضافة من ملفات", "قد تكبّر حجم النسخة", false);
         p.toggle("backup_clipboard", "سجل الحافظة", "يحتوي ما نسخته من نصوص، فاحفظ الملف في مكان آمن", false);
-        p.button("حفظ نسخة احتياطية", () -> {
+        LinearLayout bw = Ui.vbox(a);
+        bw.setPadding(Ui.dp(a, 16), Ui.dp(a, 10), Ui.dp(a, 16), Ui.dp(a, 14));
+        TextView[] btn = new TextView[1];
+        btn[0] = Ui.primary(a, "حفظ نسخة احتياطية", v -> {
             BaseActivity b = BaseActivity.of(a);
             if (b == null) return;
-            Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/octet-stream")
-                    .putExtra(Intent.EXTRA_TITLE, "midad-backup-" + stamp() + ".midad");
+            Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/zip")
+                    .putExtra(Intent.EXTRA_TITLE, "midad-backup-" + stamp() + ".zip");
             b.launch(i, data -> {
                 Uri u = data.getData();
                 if (u == null) return;
-                Sheets.toast(a, "جارٍ الحفظ…");
+                btn[0].setText("جارٍ العمل…");
+                btn[0].setEnabled(false);
                 boolean clip = Prefs.b(a, "backup_clipboard", false), fonts = Prefs.b(a, "backup_emoji_fonts", false);
                 new Thread(() -> {
                     Backup.Result r = Backup.write(a, u, Backup.TYPE_BACKUP, clip, fonts, null);
                     a.runOnUiThread(() -> {
+                        btn[0].setText("حفظ نسخة احتياطية");
+                        btn[0].setEnabled(true);
                         if (r.error != null) Sheets.confirm(a, "backup", "تعذّر حفظ النسخة", r.error, null, false, null);
-                        else Sheets.confirm(a, "check", "تم الحفظ", "تم حفظ النسخة الاحتياطية (" + r.prefs + " إعداد و" + r.files + " ملف).", null, false, null);
+                        else Sheets.toast(a, "تم حفظ النسخة الاحتياطية (" + r.prefs + " إعداد و" + r.files + " ملف).");
                     });
                 }).start();
             });
         });
+        btn[0].setContentDescription("حفظ نسخة احتياطية");
+        bw.addView(btn[0], Ui.lp(Ui.MATCH, Ui.WRAP));
+        p.view(bw);
 
         p.section("استعادة");
-        p.nav("استعادة من ملف", "اختر ملف نسخة احتياطية من هذا الهاتف أو من Google Drive. ترجع كل إعداداتك وتصميمك وكلماتك.", "upload", () -> {
+        p.cardNote("اختر ملف نسخة احتياطية من هذا الهاتف أو من Google Drive. ستُستبدل الإعدادات الحالية. ويقبل أيضاً ملف النسخة الاحتياطية (zip) من كيبوردك السابق لتنقل منه إعداداتك وكلماتك واختصاراتك وثيماتك.");
+        p.textAction("استعادة من ملف", 0, () -> {
             BaseActivity b = BaseActivity.of(a);
             if (b == null) return;
-            Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+            Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+                    .putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"application/zip", "application/octet-stream", "*/*"});
             b.launch(i, data -> {
                 Uri u = data.getData();
                 if (u == null) return;
-                Sheets.confirm(a, "backup", "استعادة النسخة الاحتياطية؟", "تُستبدل إعداداتك الحالية بإعدادات النسخة، وتُضاف ثيماتها وكلماتها.", "استعادة", false, () -> {
-                    Sheets.toast(a, "جارٍ الاستعادة…");
+                Sheets.confirm(a, "backup", "استعادة النسخة الاحتياطية؟", "ستُستبدل كل الإعدادات الحالية والقاموس الشخصي وثيماتك بما في النسخة.", "استعادة", false, () -> {
+                    Sheets.toast(a, "جارٍ العمل…");
                     new Thread(() -> {
                         Backup.Result r = Backup.restore(a, u);
                         a.runOnUiThread(() -> {
                             if (r.error != null) { Sheets.confirm(a, "info", "تعذّرت الاستعادة", r.error, null, false, null); return; }
-                            Sheets.confirm(a, "check", "تمت الاستعادة",
-                                    "تمت الاستعادة من نسخة " + (r.version.isEmpty() ? "سابقة" : r.version) + "، ومعها " + r.themes + " من ثيماتك. يُعاد فتح التطبيق الآن.",
-                                    "حسناً", false, () -> restartApp(a));
+                            Sheets.confirm(a, "check", "تمت الاستعادة", restoredMsg(r) + " يُعاد فتح التطبيق الآن.", "حسناً", false, () -> restartApp(a));
                         });
                     }).start();
                 });
@@ -420,27 +466,27 @@ final class DataPages {
         });
 
         p.section("إعادة التعيين");
-        p.note("ترجع كل الإعدادات والثيم كما كانت أول مرة. تبقى ثيماتك وتصاميمك والقاموس والملصقات والاختصارات وكلمات المرور.");
-        p.danger("إرجاع كل الإعدادات للافتراضي", () -> Pages.confirmDanger(a, "إرجاع كل الإعدادات للافتراضي؟",
+        p.cardNote("ترجع كل الإعدادات والثيم كما كانت أول مرة. تبقى ثيماتك وتصاميمك والقاموس والملصقات والاختصارات وكلمات المرور. ولكل صفحة إعدادات زر ⋮ في زاويتها يرجعها وحدها.");
+        p.textAction("إرجاع كل الإعدادات للافتراضي", Ui.DANGER, () -> Pages.confirmDanger(a, "إرجاع كل الإعدادات للافتراضي؟",
                 "لا يمكن التراجع عنه. خذ نسخة احتياطية أولاً إذا أردت الرجوع لإعداداتك.", "إرجاع", () -> {
                     Backup.resetAll(a);
                     Sheets.toast(a, "رجعت الإعدادات للافتراضي");
                     restartApp(a);
                 }));
-        p.note("تُحفظ النسخة الاحتياطية فقط في المكان الذي تختاره، ولا تُرسل لأي خادم. أنماط الإيموجي المحمّلة لا تدخل في النسخة.");
+        p.note("النسخة تُحفظ فقط في المكان الذي تختاره، ولا تُرسل إلى أي جهة. أنماط الإيموجي المحمّلة لا تُنسخ، فحمّلها من جديد بعد الاستعادة وسيعود النمط المختار تلقائياً.");
     }
 
     // =====================================================================================
     // مزامنة الأجهزة — through a file the user keeps (e.g. on Google Drive) via SAF, no server
     // =====================================================================================
     static final String[][] SYNC_PARTS = {
-            {"sync_dict", "dict", "القاموس الشخصي", "الكلمات التي تعلّمها الكيبورد وكلماتك المضافة"},
-            {"sync_look", "look", "الشكل والثيمات", "الثيم والخلفية والخطوط وشكل الأزرار"},
-            {"sync_layout", "layout", "ترتيب الأزرار واللغات", "تصاميم الأزرار ولغات الكتابة وأزرار الشريط"},
-            {"sync_shortcuts", "shortcuts", "الاختصارات", "الاختصارات وقوالب الرد"},
-            {"sync_stickers", "stickers", "ملصقاتي", "الملصقات وGIF التي صنعتها"},
-            {"sync_recent_emoji", "emoji", "الإيموجي المستخدمة مؤخراً", "الإيموجي الأخيرة والأكثر استخداماً"},
-            {"sync_rest", "rest", "باقي الإعدادات", "الاقتراحات والإيماءات والاهتزاز وكل ما سبق"}};
+            {"sync_dict", "dict", "القاموس الشخصي", "الكلمات التي تعلّمها الكيبورد منك"},
+            {"sync_look", "look", "الشكل والثيمات", "الثيم والألوان والخلفية والخطوط وشكل الأزرار وحجمها"},
+            {"sync_layout", "layout", "ترتيب الأزرار واللغات", "تصاميم الأزرار، لغات الكتابة، الصف السفلي وشريط الأدوات"},
+            {"sync_shortcuts", "shortcuts", "الاختصارات", "العبارات التي تكتبها بكلمة قصيرة"},
+            {"sync_stickers", "stickers", "ملصقاتي", "الملصقات وصور GIF التي صنعتها"},
+            {"sync_recent_emoji", "emoji", "الإيموجي المستخدمة مؤخراً", "آخر الإيموجي التي استعملتها وأكثرها استعمالاً"},
+            {"sync_rest", "rest", "باقي الإعدادات", "الكتابة الذكية والاهتزاز والصوت والإيماءات والحافظة"}};
 
     static Set<String> syncParts(Context c) {
         Set<String> s = new HashSet<>();
@@ -451,7 +497,7 @@ final class DataPages {
     static void sync(Page p) {
         Activity a = p.act;
         p.owns("sync_dict", "sync_look", "sync_layout", "sync_shortcuts", "sync_stickers", "sync_recent_emoji", "sync_rest");
-        p.note("مزامنة بدون خوادم: صدّر ملف المزامنة واحفظه في Google Drive أو أي مكان تختاره، ثم استورده على جهازك الآخر. لا يمر الملف بأي خادم.");
+        p.note("اجعل الكيبورد نفسه على كل أجهزتك: الكلمات التي تعلّمها منك، وشكله وثيمه، وترتيب أزراره، واختصاراتك وإعداداتك. صدّر ملف المزامنة واحفظه في Google Drive أو أي مكان تختاره، ثم استورده على جهازك الآخر. لا يمر الملف على أي خادم لنا.");
 
         p.section("الحالة");
         p.info("آخر مزامنة", null).sub(() -> {
@@ -502,10 +548,10 @@ final class DataPages {
                 }).start();
             });
         });
-        p.note("عند الاستيراد تُدمج الكلمات والاختصارات مع الموجودة، وتأخذ الإعدادات قيم الملف. الملفات الأكبر من 40 ميغابايت تبقى على الجهاز.");
+        p.note("الملفات الأكبر من 40 ميغابايت تبقى على الجهاز.");
 
         p.section("ما يُزامَن");
         for (String[] x : SYNC_PARTS) p.toggle(x[0], x[2], x[3], true);
-        p.note("كلمات المرور وسجل الحافظة لا تدخل في ملف المزامنة أبداً.");
+        p.cardNote("عند الاستيراد تُدمج الكلمات والاختصارات مع الموجودة، وتأخذ الإعدادات قيم الملف. كلمات المرور وسجل الحافظة لا تدخل في ملف المزامنة أبداً.");
     }
 }

@@ -164,6 +164,7 @@ public final class Nav {
             int y = scroll.getScrollY();
             holder.removeAllViews();
             page = new Page(a, id);
+            page.rebuilder = this::rebuild;
             try { Pages.build(page); } catch (Throwable e) { page.note("تعذّر فتح هذه الصفحة."); }
             holder.addView(page.content, Ui.lp(Ui.MATCH, Ui.WRAP));
             if (bar != null) removeView(bar);

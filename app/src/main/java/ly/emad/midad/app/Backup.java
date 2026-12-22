@@ -108,7 +108,7 @@ public final class Backup {
     }
 
     // ---------------- writing ----------------
-    static final class Result { int prefs, files, themes; String version = ""; String error; }
+    static final class Result { int prefs, files, themes, skipped; long created; boolean other; String version = ""; String error; }
 
     /** Writes a backup (or sync file) to uri. withClipboard keeps the clipboard table; withEmojiFonts keeps emoji font files. */
     static Result write(Context c, Uri uri, String type, boolean withClipboard, boolean withEmojiFonts, Set<String> parts) {
@@ -256,6 +256,8 @@ public final class Backup {
     // ---------------- reading ----------------
     static final class Archive {
         JSONObject meta;
+        /** A backup of the keyboard the user had before (zip: manifest.json, prefs.json, files/…), see importOther. */
+        JSONObject otherManifest, otherPrefs;
         final List<Object[]> dbs = new ArrayList<>();   // {name, File tmp}
         final List<Object[]> files = new ArrayList<>(); // {rel, byte[]}
     }
@@ -275,10 +277,12 @@ public final class Backup {
                 while ((k = zip.read(b)) > 0) {
                     bo.write(b, 0, k);
                     total += k;
-                    if (total > MAX_BYTES * 2) { r.error = "الملف كبير جداً."; return null; }
+                    if (total > MAX_BYTES * 2) { r.error = "النسخة الاحتياطية كبيرة جداً."; return null; }
                 }
                 byte[] data = bo.toByteArray();
                 if (n.equals("midad.json")) a.meta = new JSONObject(new String(data, StandardCharsets.UTF_8));
+                else if (n.equals("manifest.json")) a.otherManifest = new JSONObject(new String(data, StandardCharsets.UTF_8));
+                else if (n.equals("prefs.json")) a.otherPrefs = new JSONObject(new String(data, StandardCharsets.UTF_8));
                 else if (n.startsWith("db/")) {
                     File tmp = new File(c.getCacheDir(), "restore_" + new File(n).getName());
                     try (FileOutputStream fo = new FileOutputStream(tmp)) { fo.write(data); }
@@ -286,18 +290,26 @@ public final class Backup {
                 } else if (n.startsWith("files/")) a.files.add(new Object[]{n.substring(6), data});
             }
         } catch (Exception ex) {
-            r.error = "الملف ليس نسخة احتياطية من مِداد.";
+            r.error = "هذا الملف ليس نسخة احتياطية من مِداد.";
             return null;
         }
+        if (a.meta == null && type.equals(TYPE_BACKUP) && isOther(a)) {
+            if (a.otherPrefs == null) { r.error = "النسخة الاحتياطية ناقصة."; return null; }
+            if (a.otherManifest.optInt("version", 1) > 1) { r.error = "هذه النسخة من إصدار أحدث من التطبيق. حدّث التطبيق أولاً."; return null; }
+            r.version = a.otherManifest.optString("app", "");
+            r.created = a.otherManifest.optLong("created", 0);
+            return a;
+        }
         if (a.meta == null || !(type.equals(a.meta.optString("type")) || (type.equals(TYPE_SYNC) && TYPE_BACKUP.equals(a.meta.optString("type"))))) {
-            r.error = type.equals(TYPE_SYNC) ? "الملف ليس ملف مزامنة من مِداد." : "الملف ليس نسخة احتياطية من مِداد.";
+            r.error = type.equals(TYPE_SYNC) ? "الملف ليس ملف مزامنة من مِداد." : "هذا الملف ليس نسخة احتياطية من مِداد.";
             return null;
         }
         if (a.meta.optInt("v", 1) > VERSION) {
-            r.error = "النسخة من إصدار أحدث من مِداد. حدّث التطبيق أولاً.";
+            r.error = "هذه النسخة من إصدار أحدث من التطبيق. حدّث التطبيق أولاً.";
             return null;
         }
         r.version = a.meta.optString("app_version", "");
+        r.created = a.meta.optLong("created", 0);
         return a;
     }
 
@@ -306,6 +318,7 @@ public final class Backup {
         Result r = new Result();
         Archive a = read(c, uri, TYPE_BACKUP, r);
         if (a == null) return r;
+        if (a.meta == null) return importOther(c, a, r);
         JSONObject prefs = a.meta.optJSONObject("prefs");
         SharedPreferences.Editor ed = Prefs.get(c).edit();
         ed.clear();
@@ -427,6 +440,293 @@ public final class Backup {
         } catch (Exception e) {
             return false;
         }
+    }
+
+    // ---------------- backup of the keyboard used before (to bring the same setup over) ----------------
+    // Its file is a zip: manifest.json {"format":"keyboard-pro-backup","version":1,"created":ms,"app":name}, prefs.json
+    // ({key:{"t":"b|i|l|f|s|set","v":…}}, the same setting names as ours) and files/<path>: user_words.tsv (word TAB count),
+    // user_bigrams.tsv (prev TAB word TAB count), user_added.txt / user_imported.txt (a word a line), shortcuts.json
+    // ([{"k","t","template"}]), clipboard.json ([{"t","time","p","folder"}, {"folders":[{"id","name"}]}]), custom_themes.json
+    // ([{"id","name","data":{theme},"bg":file}]) with theme_backgrounds/<file>, keyboard_bg.jpg, fonts/<file>, my_stickers/<file>.
+    // Only data is read from it: text, numbers, JSON and image / font files copied into our own folders. Nothing in it is run.
+
+    static boolean isOther(Archive a) {
+        return a.otherManifest != null && "keyboard-pro-backup".equals(a.otherManifest.optString("format"));
+    }
+
+    /** Setting names and their type in this app ("key:t"), so a value of another type is never written. */
+    static final String[] KNOWN_TYPES = {
+            "ai_about:s", "ai_auto_check:b", "ai_custom:s", "ai_examples:s", "ai_learn:b", "ai_model_:s", "ai_prompt_:s", "ai_provider:s",
+            "ai_rl_limit:s", "ai_rl_remaining:s", "ai_show_:b", "ai_url:s", "ai_usage_in:l", "ai_usage_month:s", "ai_usage_out:l", "ai_usage_req:i",
+            "ai_voice:b", "ai_voice_auto_lang:b", "ai_voice_model_:s", "app_keyboard_profiles:s", "app_lang:s", "app_look:i", "apply_parts:i",
+            "ar_dialects:set", "ar_digits:b", "arabizi:b", "athkar_suggest:b", "athkar_tab:i", "autocap:b", "autocorrect:b", "autocorrect_off:set",
+            "backup_clipboard:b", "backup_emoji_fonts:b", "bar_emoji_button:b", "bar_keep_suggestions:b", "behind_blur:i", "behind_glass:b",
+            "behind_key_opacity:i", "bg_contrast:b", "bg_dim:i", "bg_image:b", "bg_opacity:i", "big_letters:b", "blur_behind:b", "blur_radius:i",
+            "bottom_gap:i", "calc:b", "calc_first:b", "calc_grid:b", "calc_pad:b", "capital_i:b", "clip_confirm_clear:b", "clip_expire:b",
+            "clip_folders_enabled:b", "clip_full_bar:b", "clip_history:b", "clip_list:b", "clip_oldest_first:b", "clip_pinned_first:b",
+            "clip_pinned_on_top:b", "clip_screenshots:b", "clip_sections:b", "clip_show_all:b", "clip_suggest:b", "cur_lang:s",
+            "cursor_label_fade:b", "cursor_lens:b", "date_ar_digits:b", "date_format:i", "date_stamps:b", "deco_active:b", "deco_ar:s",
+            "deco_enabled:b", "deco_la:s", "delete_gap:i", "delete_gap_ar:i", "delete_gap_en:i", "delete_swipe:b", "double_space:b", "egypt:b",
+            "emoji_abc:b", "emoji_counts:s", "emoji_key:b", "emoji_pages:b", "emoji_repeat:b", "emoji_size:i", "emoji_small_delete:b",
+            "emoji_style:s", "emoji_sugg:b", "emoji_wheel:b", "emoji_with_globe:b", "enter_emoji:b", "enter_translate:b", "fast_delete:b",
+            "field_western_digits:b", "fix_contractions:b", "flick_words:b", "float_height:i", "float_width:i", "float_x:f", "float_y:f",
+            "floating_keyboard:b", "font_ar:s", "font_latin:s", "font_linked:b", "gesture:b", "gesture_trail:b", "gif_history:b", "glass_blur:b",
+            "glass_keys:b", "glass_keys_edge:i", "glass_keys_sheen:i", "glass_tint:i", "glide_delete_letter:b", "globe_key:b", "gulf:b",
+            "hamza_fix:b", "handwriting_enabled:b", "hard_kb_bar:b", "hard_kb_hide:b", "hard_kb_language:b", "hard_kb_shortcuts:s",
+            "hard_kb_shortcuts_enabled:b", "height:i", "hidden_tools:s", "hide_composing_line:b", "hide_delete_undo:b", "hide_key_side:i",
+            "high_refresh:b", "hijri_format:i", "hw_lang:s", "id:s", "inline_autofill:b", "ios_bar_left:s", "ios_bar_right:s", "ios_bottom_bar:b",
+            "ios_layout:b", "iraq:b", "item_suggest:b", "kb_corners:i", "kb_in_use_at:l", "key_3d:b", "key_aura:b", "key_borders:b",
+            "key_bottom_gap:i", "key_depth:i", "key_design:s", "key_design_landscape:s", "key_design_preset:s", "key_designs:s", "key_gap_x:i",
+            "key_outline:b", "key_outline_w:i", "key_popup:b", "key_round:i", "key_round_custom:b", "key_row_gap:i", "key_squircle:b",
+            "key_top_gap:i", "key_transparency:i", "landscape_apart:b", "landscape_height:i", "lang_delete_gap:b", "lang_layouts:s",
+            "lang_layouts_landscape:s", "lang_text_scale:b", "langs:s", "layout_edit_landscape:b", "layout_transition:s", "learn:b",
+            "letter_digits:b", "levant:b", "literal_quotes:b", "long_press:i", "long_press_letters:b", "merged_langs:set", "mirror_brackets:b",
+            "muted:b", "my_dict_words:s", "my_emoji:s", "my_emoji_first:b", "my_emoji_name:s", "my_requests:s", "new_kb_icons:b", "next_word:b",
+            "notif_asked:b", "num_sym_page:b", "num_sym_when:i", "number_row:b", "one_handed:i", "other_kb:s", "other_kb_apps:set",
+            "panel_animation:b", "popup_blur:b", "press_all:b", "press_light:i", "press_motion:i", "press_rainbow:b", "press_shapes:i",
+            "press_spread:i", "press_strength:i", "preview_speed:i", "preview_truncated_suggestions:b", "quick_row:b", "quick_row_items:s",
+            "quran_ordered:b", "recent_emoji:s", "request_contact:s", "request_name:s", "requests_updated:b", "row_digits_switch:b", "scan_lang:s",
+            "seen_new_themes:s", "select_translate:b", "shortcut_auto:b", "shortcuts_on:b", "show_hints:b", "side_numpad:b", "side_padding:i",
+            "small_delete:b", "smart_punct:b", "smart_touch:b", "sms_auto_fill:b", "sms_autofill_permission:b", "sms_codes:b", "sound:b",
+            "sound_events:s", "sound_style:i", "sound_vol:i", "space_swipe:i", "spell_underline:b", "splash_intro:b", "split_keyboard:i",
+            "split_words:b", "suggestion_color:i", "suggestion_contrast:b", "suggestion_count:i", "suggestion_highlight_color:i",
+            "suggestion_text_scale:i", "suggestions:b", "swipe1_down:s", "swipe1_left:s", "swipe1_on:b", "swipe1_right:s", "swipe1_up:s",
+            "swipe2_down:s", "swipe2_left:s", "swipe2_right:s", "swipe2_up:s", "symbol_hints:b", "sync_last:l", "sync_last_kind:s", "t:s", "tab:i",
+            "tashkeel_key:b", "text_scale:i", "text_scale_ar:i", "text_scale_en:i", "theme:s", "theme_edited:l", "theme_link_card:b",
+            "theme_link_qr:b", "theme_links:b", "theme_night_end:i", "theme_night_start:i", "theme_schedule_enabled:b", "time_24:b", "title:s",
+            "tone_:s", "tool_suggest:b", "tool_triggers:s", "toolbar_animation:b", "toolbar_borders:b", "toolbar_hidden:b", "toolbar_mirror:b",
+            "toolbar_shape:i", "toolbar_size:i", "toolbar_tools:s", "tools_clip_seen:l", "tools_theme_recent:s", "top_emoji_custom:s",
+            "top_emoji_mode:i", "top_row_emoji:b", "tr_from:s", "tr_keyboard_online:b", "tr_online:b", "tr_to:s", "translate_ai:b",
+            "translate_suggest:b", "vault_notice:b", "vault_suggest:b", "vibrate:b", "vibrate_events:s", "vibrate_ms:i", "vibrate_only_silent:b",
+            "vibrate_strength:i", "vibrate_system:b", "voice_ime:s", "voice_in_keyboard:b", "voice_keep_keys:b", "voice_service:s", "voice_tones:b",
+    };
+
+    /** Settings that only describe the other app's own state (or are kept in another format here). */
+    static final Set<String> OTHER_SKIP = new HashSet<>(java.util.Arrays.asList("pro_plan", "kb_in_use_at", "whats_new_version_seen",
+            "seen_new_themes", "push_lang", "requests_updated", "stickers_deleted", "ai_tool_added", "bar_hide_hint_seen", "apply_parts",
+            "key_design", "key_designs", "key_design_landscape", "key_design_edited", "theme_edited"));
+
+    static String typeOf(Object v) {
+        if (v instanceof Boolean) return "b";
+        if (v instanceof Integer) return "i";
+        if (v instanceof Long) return "l";
+        if (v instanceof Float) return "f";
+        if (v instanceof Set) return "set";
+        if (v instanceof String) return "s";
+        return null;
+    }
+
+    static Result importOther(Context c, Archive a, Result r) {
+        r.other = true;
+        java.util.Map<String, String> known = new java.util.HashMap<>();
+        for (String kt : KNOWN_TYPES) { int i = kt.lastIndexOf(':'); known.put(kt.substring(0, i), kt.substring(i + 1)); }
+        SharedPreferences sp = Prefs.get(c);
+        Map<String, ?> cur = sp.getAll();
+        SharedPreferences.Editor ed = sp.edit();
+        Iterator<String> it = a.otherPrefs.keys();
+        while (it.hasNext()) {
+            String k = it.next();
+            JSONObject o = a.otherPrefs.optJSONObject(k);
+            if (o == null || OTHER_SKIP.contains(k) || isContentKey(k)) { r.skipped++; continue; }
+            String base = k.endsWith("_sideways") ? k.substring(0, k.length() - 9) : k;
+            String want = known.get(base);
+            if (want == null) want = typeOf(cur.get(k));
+            if (want == null || !want.equals(o.optString("t"))) { r.skipped++; continue; }
+            putJson(ed, k, o);
+            r.prefs++;
+        }
+        ed.commit();
+        byte[] themesJson = null;
+        java.util.Map<String, byte[]> themeBgs = new java.util.HashMap<>();
+        for (Object[] f : a.files) {
+            String rel = (String) f[0];
+            byte[] data = (byte[]) f[1];
+            try {
+                if (rel.equals("user_added.txt") || rel.equals("user_imported.txt")) {
+                    List<String> words = new ArrayList<>();
+                    for (String w : new String(data, StandardCharsets.UTF_8).split("\n")) if (!w.trim().isEmpty()) words.add(w.trim());
+                    DataPages.addWords(c, words);
+                    r.files++;
+                } else if (rel.equals("user_words.tsv")) {
+                    importLearned(c, data, false);
+                    r.files++;
+                } else if (rel.equals("user_bigrams.tsv")) {
+                    importLearned(c, data, true);
+                    r.files++;
+                } else if (rel.equals("shortcuts.json")) {
+                    importShortcuts(c, new org.json.JSONArray(new String(data, StandardCharsets.UTF_8)));
+                    r.files++;
+                } else if (rel.equals("clipboard.json")) {
+                    importClips(c, new org.json.JSONArray(new String(data, StandardCharsets.UTF_8)));
+                    r.files++;
+                } else if (rel.equals("custom_themes.json")) {
+                    themesJson = data;
+                } else if (rel.startsWith("theme_backgrounds/") && isImage(rel)) {
+                    themeBgs.put(rel.substring(18), data);
+                } else if (rel.equals("keyboard_bg.jpg")) {
+                    if (writeFile(c, "theme/kb_bg.jpg", data)) r.files++;
+                } else if (rel.startsWith("fonts/") && (rel.toLowerCase().endsWith(".ttf") || rel.toLowerCase().endsWith(".otf"))) {
+                    if (writeFile(c, rel, data)) r.files++;
+                } else if (rel.startsWith("my_stickers/") && isImage(rel)) {
+                    if (writeFile(c, "stickers/" + rel.substring(12), data)) r.files++;
+                } else {
+                    r.skipped++;
+                }
+            } catch (Exception e) {
+                r.skipped++;
+            }
+        }
+        if (themesJson != null) {
+            try { r.themes = importThemes(c, new org.json.JSONArray(new String(themesJson, StandardCharsets.UTF_8)), themeBgs); r.files++; }
+            catch (Exception e) { r.skipped++; }
+        }
+        return r;
+    }
+
+    static boolean isImage(String rel) {
+        String l = rel.toLowerCase();
+        return l.endsWith(".png") || l.endsWith(".jpg") || l.endsWith(".jpeg") || l.endsWith(".webp") || l.endsWith(".gif");
+    }
+
+    /** user_words.tsv (word TAB count) or user_bigrams.tsv (prev TAB word TAB count) into the keyboard's word store. */
+    static void importLearned(Context c, byte[] data, boolean bigrams) {
+        SQLiteDatabase d = ly.emad.midad.Store.get(c).getWritableDatabase();
+        d.beginTransaction();
+        try {
+            int n = 0;
+            for (String line : new String(data, StandardCharsets.UTF_8).split("\n")) {
+                String[] x = line.split("\t");
+                if (n++ > 200000) break;
+                try {
+                    if (!bigrams && x.length == 2) {
+                        String w = ly.emad.midad.Dict.norm(x[0].trim());
+                        if (w.length() < 2 || w.length() > 48) continue;
+                        int cnt = Math.max(1, Math.min(1000, Integer.parseInt(x[1].trim())));
+                        d.execSQL("INSERT INTO words(lang,word,count) VALUES(?,?,?) ON CONFLICT(lang,word) DO UPDATE SET count=MAX(count,excluded.count)",
+                                new Object[]{ly.emad.midad.Text.isArabic(w) ? "ar" : "en", w, cnt});
+                    } else if (bigrams && x.length == 3) {
+                        String p = ly.emad.midad.Dict.norm(x[0].trim()), w = ly.emad.midad.Dict.norm(x[1].trim());
+                        if (p.isEmpty() || w.length() < 2 || w.length() > 48) continue;
+                        int cnt = Math.max(1, Math.min(1000, Integer.parseInt(x[2].trim())));
+                        d.execSQL("INSERT INTO bigrams(lang,prev,word,count) VALUES(?,?,?,?) ON CONFLICT(lang,prev,word) DO UPDATE SET count=MAX(count,excluded.count)",
+                                new Object[]{ly.emad.midad.Text.isArabic(w) ? "ar" : "en", p, w, cnt});
+                    }
+                } catch (NumberFormatException ignored) { }
+            }
+            d.setTransactionSuccessful();
+        } finally {
+            d.endTransaction();
+        }
+    }
+
+    /** Opens the tools database (shortcuts, clipboard), creating it the normal way first. */
+    static SQLiteDatabase toolsDb(Context c) {
+        try { ly.emad.midad.tools.Tools.expandShortcut(c, "\u0000"); } catch (Throwable ignored) { }
+        File f = c.getDatabasePath("tools.db");
+        if (!f.exists()) return null;
+        return SQLiteDatabase.openDatabase(f.getAbsolutePath(), null, SQLiteDatabase.OPEN_READWRITE);
+    }
+
+    static void importShortcuts(Context c, org.json.JSONArray arr) {
+        SQLiteDatabase d = toolsDb(c);
+        if (d == null) return;
+        try {
+            long now = System.currentTimeMillis();
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject o = arr.optJSONObject(i);
+                if (o == null) continue;
+                String k = o.optString("k").trim(), t = o.optString("t");
+                if (k.isEmpty() || t.isEmpty() || k.length() > 64 || t.length() > 5000) continue;
+                android.content.ContentValues v = new android.content.ContentValues();
+                v.put("key", k);
+                v.put("phrase", t);
+                v.put("template", o.optBoolean("template") ? 1 : 0);
+                v.put("at", now);
+                d.insertWithOnConflict("shortcuts", null, v, SQLiteDatabase.CONFLICT_REPLACE);
+            }
+        } finally {
+            d.close();
+        }
+    }
+
+    static void importClips(Context c, org.json.JSONArray arr) {
+        SQLiteDatabase d = toolsDb(c);
+        if (d == null) return;
+        try {
+            java.util.Map<String, Long> folders = new java.util.HashMap<>();
+            for (int i = 0; i < arr.length(); i++) {
+                org.json.JSONArray fs = arr.optJSONObject(i) == null ? null : arr.optJSONObject(i).optJSONArray("folders");
+                if (fs == null) continue;
+                for (int j = 0; j < fs.length(); j++) {
+                    JSONObject f = fs.optJSONObject(j);
+                    if (f == null || f.optString("name").trim().isEmpty()) continue;
+                    String name = f.optString("name").trim();
+                    long id;
+                    try (Cursor cur = d.rawQuery("SELECT _id FROM folders WHERE name=?", new String[]{name})) {
+                        if (cur.moveToFirst()) id = cur.getLong(0);
+                        else {
+                            android.content.ContentValues v = new android.content.ContentValues();
+                            v.put("name", name);
+                            v.put("pos", 100 + j);
+                            id = d.insert("folders", null, v);
+                        }
+                    }
+                    folders.put(f.optString("id"), id);
+                }
+            }
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject o = arr.optJSONObject(i);
+                if (o == null || !o.has("t")) continue;
+                String t = o.optString("t");
+                if (t.isEmpty()) continue;
+                android.content.ContentValues v = new android.content.ContentValues();
+                v.put("text", t);
+                v.put("at", o.optLong("time", System.currentTimeMillis()));
+                v.put("pinned", o.optBoolean("p") ? 1 : 0);
+                Long fid = folders.get(o.optString("folder"));
+                v.put("folder", fid == null ? 0 : fid);
+                d.insert("clips", null, v);
+            }
+        } finally {
+            d.close();
+        }
+    }
+
+    /** custom_themes.json → «ثيماتي» (same theme fields as ours), each with its background picture. */
+    static int importThemes(Context c, org.json.JSONArray arr, java.util.Map<String, byte[]> bgs) throws Exception {
+        File f = new File(c.getFilesDir(), "theme/custom_themes.json");
+        org.json.JSONArray mine = new org.json.JSONArray();
+        if (f.exists()) {
+            try (InputStream in = new FileInputStream(f)) {
+                ByteArrayOutputStream bo = new ByteArrayOutputStream();
+                byte[] b = new byte[16384];
+                int k;
+                while ((k = in.read(b)) > 0) bo.write(b, 0, k);
+                mine = new org.json.JSONArray(new String(bo.toByteArray(), StandardCharsets.UTF_8));
+            } catch (Exception ignored) { }
+        }
+        int n = 0;
+        long base = System.currentTimeMillis();
+        for (int i = 0; i < arr.length(); i++) {
+            JSONObject e = arr.optJSONObject(i);
+            JSONObject data = e == null ? null : e.optJSONObject("data");
+            if (data == null) continue;
+            String id = "custom_" + (base + i);
+            JSONObject t = new JSONObject(data.toString());
+            t.put("id", id);
+            t.put("name", e.optString("name", "ثيم"));
+            t.remove("bgImage");
+            String bg = e.optString("bg", "");
+            byte[] img = bg.isEmpty() ? null : bgs.get(bg);
+            if (img != null && isImage(bg)) {
+                String rel = "theme/bg/" + id + ".jpg";
+                if (writeFile(c, rel, img)) t.put("bgImage", "file:" + new File(c.getFilesDir(), rel).getAbsolutePath());
+            }
+            mine.put(t);
+            n++;
+        }
+        if (n > 0) writeFile(c, "theme/custom_themes.json", mine.toString().getBytes(StandardCharsets.UTF_8));
+        return n;
     }
 
     /** Resets all settings to defaults; keeps user content (themes, designs, dictionary, stickers, shortcuts, vault…). */

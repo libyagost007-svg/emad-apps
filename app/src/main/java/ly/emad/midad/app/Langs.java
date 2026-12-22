@@ -20,13 +20,19 @@ public final class Langs {
     public static final String[] CODES = {"ar", "en", "fr", "de", "tr", "es", "pt", "it", "ro", "sv", "hr", "id", "ms", "ku", "ckb", "fa", "ur", "bn", "ru", "my"};
     public static final String[] NAMES = {"العربية", "English", "Français", "Deutsch", "Türkçe", "Español", "Português", "Italiano", "Română", "Svenska",
             "Hrvatski", "Bahasa Indonesia", "Bahasa Melayu", "Kurdî (Kurmancî)", "کوردی (سۆرانی)", "فارسی", "اردو", "বাংলা", "Русский", "မြန်မာ"};
-    /** Languages written with Latin letters (can be merged). */
+    /** Languages written with Latin letters. */
     static final Set<String> LATIN = new HashSet<>(Arrays.asList("en", "fr", "de", "tr", "es", "pt", "it", "ro", "sv", "hr", "id", "ms", "ku"));
+    /** Languages that can be merged into one keyboard (as the original: every script but Arabic and Myanmar). */
+    static final Set<String> MERGEABLE = new HashSet<>(Arrays.asList("en", "fr", "de", "tr", "es", "pt", "it", "ro", "sv", "hr", "id", "ms", "ku",
+            "bn", "ru"));
+    /** Name of each language's own letter order (shown under the language in «لغات الكتابة»). */
+    static final String[] DEFAULT_LAYOUT_NAMES = {"العربي", "QWERTY", "AZERTY", "QWERTZ", "Q", "QWERTY", "QWERTY", "QWERTY", "QWERTY", "QWERTY",
+            "QWERTZ", "QWERTY", "QWERTY", "QWERTY", "سۆرانی", "فارسی", "صوتی", "জাতীয়", "ЙЦУКЕН", "Myanmar3"};
 
     /** Letter orders per language: first entry = the language's default (stored as no entry in lang_layouts). */
     static final Map<String, String[][]> LAYOUTS = new LinkedHashMap<>();
     static {
-        LAYOUTS.put("ar", new String[][]{{"", "الترتيب الأصلي"}, {"iphone", "آيفون"}, {"microsoft", "مايكروسوفت"}, {"pc", "الكمبيوتر"}, {"arabic2", "العربية 2"}});
+        LAYOUTS.put("ar", new String[][]{{"", "العربي"}, {"iphone", "آيفون"}, {"microsoft", "مايكروسوفت"}, {"pc", "الكمبيوتر"}, {"arabic2", "العربية 2"}});
         LAYOUTS.put("en", new String[][]{{"", "QWERTY"}, {"azerty", "AZERTY"}, {"qwertz", "QWERTZ"}, {"colemak", "Colemak"}});
         LAYOUTS.put("fr", new String[][]{{"", "AZERTY"}, {"qwerty", "QWERTY"}});
         LAYOUTS.put("de", new String[][]{{"", "QWERTZ"}, {"qwerty", "QWERTY"}});
@@ -104,7 +110,10 @@ public final class Langs {
 
     static String layoutName(Context c, String lang) {
         String[][] opts = LAYOUTS.get(lang);
-        if (opts == null) return null;
+        if (opts == null) {
+            for (int i = 0; i < CODES.length; i++) if (CODES[i].equals(lang)) return DEFAULT_LAYOUT_NAMES[i];
+            return null;
+        }
         String cur = layouts(c).get(lang);
         for (String[] o : opts) if (o[0].equals(cur == null ? "" : cur)) return o[1];
         return opts[0][1];
@@ -124,8 +133,38 @@ public final class Langs {
     }
 
     static int latinCount(Context c) {
-        int n = 0;
-        for (String l : enabled(c)) if (LATIN.contains(l)) n++;
-        return n;
+        return mergeable(c).size();
+    }
+
+    /** Enabled languages that can be merged, in the order of «لغات الكتابة». */
+    static List<String> mergeable(Context c) {
+        List<String> l = new ArrayList<>();
+        for (String x : enabled(c)) if (MERGEABLE.contains(x)) l.add(x);
+        return l;
+    }
+
+    /** Keyboard hook («دمج اللغات»): with two or more merged languages enabled they are one keyboard, so the switch cycle keeps
+     *  only the first of them (in the order of «لغات الكتابة»). Returns a new list. */
+    public static List<String> cycle(Context c, List<String> enabled) {
+        List<String> out = new ArrayList<>(enabled);
+        try {
+            Set<String> m = merged(c);
+            List<String> on = new ArrayList<>();
+            for (String x : enabled) if (m.contains(x) && MERGEABLE.contains(x)) on.add(x);
+            if (on.size() < 2) return out;
+            for (int i = 1; i < on.size(); i++) out.remove(on.get(i));
+        } catch (Throwable ignored) { }
+        return out.isEmpty() ? new ArrayList<>(enabled) : out;
+    }
+
+    /** The language the keyboard shows for cur: a merged language maps to the first merged one. */
+    public static String head(Context c, List<String> enabled, String cur) {
+        try {
+            Set<String> m = merged(c);
+            if (cur == null || !m.contains(cur)) return cur;
+            List<String> on = new ArrayList<>();
+            for (String x : enabled) if (m.contains(x) && MERGEABLE.contains(x)) on.add(x);
+            return on.size() >= 2 && on.contains(cur) ? on.get(0) : cur;
+        } catch (Throwable e) { return cur; }
     }
 }

@@ -44,19 +44,18 @@ final class InputPages {
                 "swipe1_on", "swipe1_up", "swipe1_down", "swipe1_left", "swipe1_right", "flick_words", "long_press_letters", "glide_delete_letter", "cursor_lens");
 
         p.section("الكتابة بالسحب");
-        p.toggle("gesture", "الكتابة بالسحب", "اسحب إصبعك على الحروف لتكتب الكلمة", true)
+        p.toggle("gesture", "الكتابة بالسحب", "مرّر إصبعك على الأحرف دون رفعه", true)
                 .enabledWhen(() -> !Prefs.b(a, "swipe1_on", false));
-        p.toggle("glide_delete_letter", "الحذف حرفاً حرفاً بعد السحب", "زر الحذف بعد كلمة مسحوبة يحذف حرفاً بدل الكلمة", false)
+        p.toggle("glide_delete_letter", "الحذف حرفاً حرفاً بعد السحب", "زر الحذف بعد كلمة كتبتها بالسحب يحذف آخر حرف فقط، بدل الكلمة كاملة", false)
                 .enabledWhen(() -> Prefs.b(a, "gesture", true) && !Prefs.b(a, "swipe1_on", false));
 
         p.section("إيماءات أخرى");
-        p.chipsInt("space_swipe", "السحب على زر المسافة", null, new int[]{0, 1, 2}, new String[]{"إيقاف", "تبديل اللغة", "تحريك المؤشر"}, 1);
-        p.toggle("cursor_lens", "عدسة المؤشر", "تكبير مكان المؤشر أثناء تحريكه", false);
-        p.toggle("delete_swipe", "الحذف بالسحب", "اسحب من زر الحذف لليسار لتحديد كلمات وحذفها", true);
-        p.toggle("fast_delete", "الحذف السريع", "الاستمرار على زر الحذف يحذف كلمات كاملة أسرع", false);
-        p.slider("long_press", "مدة الضغط المطوّل", null, 150, 700, 300, "ms");
-        p.toggle("long_press_letters", "الحرف أولاً في الضغط المطوّل", "الحرف نفسه أول خيار بدل الرقم", false);
-        p.note("الضغط المطوّل على المسافة ثم السحب يحرك المؤشر دائماً.");
+        p.chipsInt("space_swipe", "السحب على زر المسافة", "اضغط مطوّلاً على المسافة ثم اسحب لتحريك المؤشر دائماً", new int[]{0, 1, 2}, new String[]{"إيقاف", "تبديل اللغة", "تحريك المؤشر"}, 1);
+        p.toggle("cursor_lens", "عدسة المؤشر", "وأنت تحرّك المؤشر بالسحب على المسافة تظهر عدسة فوق الأزرار تكبّر الكلام حوله، والمؤشر يمشي فيها حرفاً حرفاً", false);
+        p.toggle("delete_swipe", "الحذف بالسحب", "اسحب من زر الحذف لتحديد كلمات وحذفها", true);
+        p.toggle("fast_delete", "الحذف السريع", "الضغط المطوّل على زر الحذف يمسح كلمات كاملة من البداية بدل الحروف", false);
+        p.slider("long_press", "مدة الضغط المطوّل", null, 150, 700, 300, " ms");
+        p.toggle("long_press_letters", "الحرف أولاً في الضغط المطوّل", "اضغط مطوّلاً وارفع إصبعك دون سحب ليُكتب الحرف، مثل أ من ا وئ من ى، بدل الرمز أو التاريخ. الأرقام تبقى كما هي", false);
 
         p.section("السحب بإصبعين");
         p.choice("swipe2_up", "لفوق ↑", null, ACTION_IDS, ACTION_LABELS, "select_all");
@@ -66,12 +65,12 @@ final class InputPages {
         p.note("ضع إصبعين على الأزرار واسحبهما معاً بنفس الاتجاه.");
 
         p.section("إيماءات إضافية");
-        p.toggle("swipe1_on", "السحب بإصبع واحد", "يوقف الكتابة بالسحب ما دام مفعّلاً", false);
+        p.toggle("swipe1_on", "السحب بإصبع واحد", "اسحب من أي حرف لتنفيذ أمر. تتوقف الكتابة بالسحب ما دام هذا الخيار يعمل", false);
         p.choice("swipe1_up", "لفوق ↑", null, ACTION_IDS, ACTION_LABELS, "none").when(() -> Prefs.b(a, "swipe1_on", false));
         p.choice("swipe1_down", "لتحت ↓", null, ACTION_IDS, ACTION_LABELS, "none").when(() -> Prefs.b(a, "swipe1_on", false));
         p.choice("swipe1_right", "لليمين →", null, ACTION_IDS, ACTION_LABELS, "none").when(() -> Prefs.b(a, "swipe1_on", false));
         p.choice("swipe1_left", "لليسار ←", null, ACTION_IDS, ACTION_LABELS, "delete_word").when(() -> Prefs.b(a, "swipe1_on", false));
-        p.toggle("flick_words", "الكلمات المقترحة فوق الأزرار", "اسحب لأعلى من الزر لتكتب الكلمة المقترحة", false);
+        p.toggle("flick_words", "الكلمات المقترحة فوق الأزرار", "تظهر كل كلمة فوق زر حرفها التالي، واسحب من ذلك الزر لفوق لكتابتها", false);
     }
 
     // =====================================================================================
@@ -98,23 +97,33 @@ final class InputPages {
                 "vibrate_strength", "vibrate_system", "vibrate_only_silent");
 
         p.section("الاهتزاز");
-        p.toggle("vibrate", "الاهتزاز", "اهتزاز خفيف عند الضغط على الأزرار", true);
-        p.chipsBool("vibrate_only_silent", "متى يهتز", null, "دائماً", "عند الصامت فقط", false).when(() -> Prefs.b(a, "vibrate", true));
+        java.util.function.BooleanSupplier vib = () -> Prefs.b(a, "vibrate", true);
+        boolean amp;
+        try { Vibrator v = a.getSystemService(Vibrator.class); amp = v != null && v.hasAmplitudeControl(); } catch (Throwable e) { amp = false; }
+        final boolean hasAmp = amp;
+        p.toggle("vibrate", "الاهتزاز", null, true);
+        p.chipsBool("vibrate_only_silent", "متى يهتز", null, "دائماً", "عند الصامت فقط", false)
+                .sub(() -> Prefs.b(a, "vibrate_only_silent", false) ? "يهتز والهاتف على الصامت أو الاهتزاز، ولا يهتز إذا كان الرنين يعمل" : null)
+                .when(vib);
         p.chipsCustom("نوع الاهتزاز", null, new String[]{"نقرة الهاتف", "مخصص"}, () -> vibrateSystem(a) ? 0 : 1,
-                i -> Prefs.put(a, "vibrate_system", i == 0)).when(() -> Prefs.b(a, "vibrate", true));
-        p.slider("vibrate_ms", "مدة الاهتزاز", null, 1, 60, 8, "ms").when(() -> Prefs.b(a, "vibrate", true) && !vibrateSystem(a));
-        p.slider("vibrate_strength", "شدة الاهتزاز", null, 10, 100, 60, "%").when(() -> Prefs.b(a, "vibrate", true));
+                i -> Prefs.put(a, "vibrate_system", i == 0))
+                .sub(() -> vibrateSystem(a) ? "اهتزاز الأزرار الخاص بهاتفك، مثل Gboard: يُحس على كل الهواتف. الشدة تختار بين نقرة خفيفة وعادية وقوية"
+                        : "مدتك وشدتك. إذا لم تحس به فارفع المدة، فبعض الهواتف لا تهتز لنبضة قصيرة جداً")
+                .when(vib);
+        p.slider("vibrate_ms", "مدة الاهتزاز", null, 1, 60, 8, " ms").when(() -> vib.getAsBoolean() && !vibrateSystem(a));
+        p.slider("vibrate_strength", "شدة الاهتزاز", null, 10, 100, 60, "%").when(() -> vib.getAsBoolean() && (vibrateSystem(a) || hasAmp));
 
         p.section("الصوت");
+        java.util.function.BooleanSupplier snd = () -> Prefs.b(a, "sound", true);
         p.toggle("sound", "صوت عند الضغط", null, true);
-        p.choiceInt("sound_style", "نوع الصوت", null, new int[]{0, 1, 2, 3, 4, 5}, new String[]{"نقرة", "كاتبة", "فقاعة", "خشبي", "النظام", "آيفون"}, 0)
-                .when(() -> Prefs.b(a, "sound", true));
-        p.slider("sound_vol", "مستوى الصوت", null, 5, 100, 13, "%").when(() -> Prefs.b(a, "sound", true));
-        p.note("لا يصدر صوت عندما يكون الهاتف على الصامت أو الاهتزاز.");
+        p.choiceInt("sound_style", "نوع الصوت", "«النظام» يتبع إعداد أصوات اللمس في الهاتف", new int[]{0, 1, 2, 3, 4, 5},
+                new String[]{"نقرة", "كاتبة", "فقاعة", "خشبي", "النظام", "آيفون"}, 0).when(snd);
+        p.slider("sound_vol", "مستوى الصوت", null, 5, 100, 13, "%").when(snd);
+        p.cardNote("لا يصدر صوت عندما يكون الهاتف على الصامت أو الاهتزاز.");
 
-        p.section("متى").when(() -> Prefs.b(a, "sound", true) || Prefs.b(a, "vibrate", true));
+        p.section("متى").when(() -> snd.getAsBoolean() || vib.getAsBoolean());
         p.view(matrix(p));
-        p.note("").sub(() -> !Prefs.b(a, "sound", true) && !Prefs.b(a, "vibrate", true) ? "الصوت والاهتزاز متوقفان. فعّل أحدهما لتختار متى يعمل." : "");
+        p.cardNote("فعّل الصوت أو الاهتزاز من الأعلى أولاً، ثم اختر متى يعمل كل منهما.");
 
         p.section("جرّب");
         p.testField("اكتب هنا للتجربة…");
@@ -240,145 +249,73 @@ final class InputPages {
     }
 
     // =====================================================================================
-    // اختصارات الكيبورد الخارجي — hard_kb_shortcuts = "ACTION:keyCode:modifiers,..."
+    // اختصارات الكيبورد الخارجي (see HwShortcuts)
     // =====================================================================================
-    static final String[][] HW_ACTIONS = {{"VOICE", "الكتابة بالصوت", "mic"}, {"CLIPBOARD", "الحافظة", "clipboard"}, {"EMOJI", "الإيموجي", "emoji"},
-            {"TRANSLATE", "الترجمة", "translate"}, {"MEDIA", "الملصقات وGIF", "sticker"}, {"CALCULATOR", "الحاسبة", "calculator"},
-            {"TEXT_EDIT", "تحرير النص", "edit"}, {"DATE_TIME", "التاريخ والوقت", "calendar"}, {"INCOGNITO", "وضع التخفي", "eye_off"},
-            {"SWITCH_LANGUAGE", "تبديل اللغة", "globe"}, {"COPY", "نسخ", "copy"}, {"CUT", "قص", "copy"}, {"PASTE", "لصق", "paste"},
-            {"SELECT_ALL", "تحديد الكل", "text"}, {"SELECT_WORD", "تحديد الكلمة", "text"}, {"COPY_WORD", "نسخ الكلمة", "copy"},
-            {"CUT_WORD", "قص الكلمة", "copy"}, {"UNDO", "تراجع", "undo"}, {"REDO", "إعادة", "redo"}};
-    static final int[] MODS = {2, 4096, 65536, 4098, 69632, 65538, 69634, 3, 4097, 65537, 4099, 69633, 65539, 69635};
-    static final String[] MOD_LABELS = {"Alt", "Ctrl", "Win", "Ctrl + Alt", "Win + Ctrl", "Win + Alt", "Win + Ctrl + Alt",
-            "Shift + Alt", "Shift + Ctrl", "Shift + Win", "Shift + Ctrl + Alt", "Shift + Win + Ctrl", "Shift + Win + Alt", "Shift + Win + Ctrl + Alt"};
-    static final int[] KEYS;
-    static final String[] KEY_LABELS;
-    static {
-        List<Integer> k = new ArrayList<>();
-        List<String> l = new ArrayList<>();
-        for (int c = KeyEvent.KEYCODE_A; c <= KeyEvent.KEYCODE_Z; c++) { k.add(c); l.add(String.valueOf((char) ('A' + c - KeyEvent.KEYCODE_A))); }
-        for (int c = KeyEvent.KEYCODE_0; c <= KeyEvent.KEYCODE_9; c++) { k.add(c); l.add(String.valueOf(c - KeyEvent.KEYCODE_0)); }
-        for (int c = KeyEvent.KEYCODE_F1; c <= KeyEvent.KEYCODE_F12; c++) { k.add(c); l.add("F" + (c - KeyEvent.KEYCODE_F1 + 1)); }
-        k.add(KeyEvent.KEYCODE_SPACE); l.add("Space");
-        k.add(KeyEvent.KEYCODE_ENTER); l.add("Enter");
-        k.add(KeyEvent.KEYCODE_TAB); l.add("Tab");
-        KEYS = new int[k.size()];
-        for (int i = 0; i < KEYS.length; i++) KEYS[i] = k.get(i);
-        KEY_LABELS = l.toArray(new String[0]);
-    }
-
-    static Map<String, int[]> shortcuts(Context c) {
-        Map<String, int[]> m = new LinkedHashMap<>();
-        String s = Prefs.s(c, "hard_kb_shortcuts", null);
-        if (s == null) { m.put("VOICE", new int[]{KeyEvent.KEYCODE_D, 2}); return m; }
-        for (String e : s.split(",")) {
-            String[] x = e.split(":");
-            if (x.length != 3) continue;
-            try { m.put(x[0], new int[]{Integer.parseInt(x[1]), Integer.parseInt(x[2])}); } catch (Exception ignored) { }
-        }
-        return m;
-    }
-
-    static void saveShortcuts(Context c, Map<String, int[]> m) {
-        List<String> l = new ArrayList<>();
-        for (Map.Entry<String, int[]> e : m.entrySet()) l.add(e.getKey() + ":" + e.getValue()[0] + ":" + e.getValue()[1]);
-        Prefs.put(c, "hard_kb_shortcuts", String.join(",", l));
-    }
-
-    static String combo(int[] v) {
-        if (v == null) return "بدون اختصار";
-        int mi = -1, ki = -1;
-        for (int i = 0; i < MODS.length; i++) if (MODS[i] == v[1]) mi = i;
-        for (int i = 0; i < KEYS.length; i++) if (KEYS[i] == v[0]) ki = i;
-        String key = ki >= 0 ? KEY_LABELS[ki] : KeyEvent.keyCodeToString(v[0]).replace("KEYCODE_", "");
-        return (mi >= 0 ? MOD_LABELS[mi] + " + " : "") + key;
-    }
-
     static void hwShortcuts(Page p) {
         Activity a = p.act;
         p.owns("hard_kb_shortcuts_enabled", "hard_kb_shortcuts");
-        p.toggle("hard_kb_shortcuts_enabled", "تفعيل اختصارات الكيبورد الخارجي", "اختصارات لأدوات مِداد من لوحة مفاتيح موصولة بالهاتف", true);
-        p.section("الاختصارات");
-        for (String[] act : HW_ACTIONS) {
-            p.nav(act[1], null, act[2], () -> editShortcut(p, act)).sub(() -> combo(shortcuts(a).get(act[0])))
-                    .enabledWhen(() -> Prefs.b(a, "hard_kb_shortcuts_enabled", true));
+        p.toggle("hard_kb_shortcuts_enabled", "تفعيل اختصارات الكيبورد الخارجي", null, true);
+        p.space(4);
+        for (String[] act : HwShortcuts.ACTIONS) {
+            p.nav(act[1], null, act[2], () -> editShortcut(p, act)).sub(() -> HwShortcuts.combo(HwShortcuts.load(a).get(act[0])));
         }
-        p.note("اضغط على أي أداة ثم اضغط الاختصار على الكيبورد الخارجي، أو اختر مفاتيحه من القائمة.");
     }
 
-    static String actionLabel(String name) {
-        for (String[] x : HW_ACTIONS) if (x[0].equals(name)) return x[1];
-        return name;
-    }
-
+    /** Dialog: press the combination on the external keyboard, or pick the key (first item «بدون اختصار») and the modifiers. */
     static void editShortcut(Page p, String[] act) {
         Activity a = p.act;
-        Map<String, int[]> m = shortcuts(a);
-        int[] cur = m.get(act[0]);
-        final int[] sel = cur == null ? new int[]{KeyEvent.KEYCODE_D, 2} : cur.clone();
+        int[] cur = HwShortcuts.load(a).get(act[0]);
+        final int[] sel = cur == null ? new int[]{0, HwShortcuts.ALT} : cur.clone();
         Sheets.Sheet s = new Sheets.Sheet(a, act[1]);
         s.body.addView(Ui.note(a, "اضغط الاختصار على الكيبورد الخارجي أو اختر مفاتيحه هنا."));
-        TextView big = Ui.text(a, combo(sel), 20, 600, Ui.ACCENT);
-        big.setGravity(Gravity.CENTER);
-        big.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
-        big.setBackground(Ui.round(Ui.alpha(Ui.ACCENT, 0.12f), Ui.dp(a, 18)));
-        big.setPadding(Ui.dp(a, 16), Ui.dp(a, 14), Ui.dp(a, 16), Ui.dp(a, 14));
-        LinearLayout.LayoutParams bl = Ui.lp(Ui.MATCH, Ui.WRAP);
-        bl.setMargins(Ui.dp(a, 16), Ui.dp(a, 4), Ui.dp(a, 16), Ui.dp(a, 8));
-        s.body.addView(big, bl);
-        TextView conflict = Ui.note(a, "");
-        conflict.setTextColor(Ui.WARN);
+        String[] keyLabels = new String[HwShortcuts.KEYS.length + 1];
+        keyLabels[0] = "بدون اختصار";
+        for (int i = 0; i < HwShortcuts.KEYS.length; i++) keyLabels[i + 1] = HwShortcuts.keyName(HwShortcuts.KEYS[i]);
+        String[] modLabels = new String[HwShortcuts.MODS.length];
+        for (int i = 0; i < modLabels.length; i++) modLabels[i] = HwShortcuts.modName(HwShortcuts.MODS[i]);
         TextView keyVal = Ui.text(a, "", 14, 600, Ui.ACCENT), modVal = Ui.text(a, "", 14, 600, Ui.ACCENT);
+        TextView conflict = Ui.note(a, "");
+        conflict.setTextColor(Ui.DANGER);
+        View[] modRow = new View[1];
+        TextView[] save = new TextView[1];
         Runnable upd = () -> {
-            big.setText(combo(sel));
-            int ki = 0, mi = 0;
-            for (int i = 0; i < KEYS.length; i++) if (KEYS[i] == sel[0]) ki = i;
-            for (int i = 0; i < MODS.length; i++) if (MODS[i] == sel[1]) mi = i;
-            keyVal.setText(KEY_LABELS[ki]);
-            modVal.setText(MOD_LABELS[mi]);
+            int ki = HwShortcuts.indexOf(HwShortcuts.KEYS, sel[0]);
+            keyVal.setText(keyLabels[ki + 1]);
+            int mi = Math.max(0, HwShortcuts.indexOf(HwShortcuts.MODS, sel[1]));
+            modVal.setText(modLabels[mi]);
+            modRow[0].setVisibility(sel[0] != 0 ? View.VISIBLE : View.GONE);
             String other = null;
-            for (Map.Entry<String, int[]> e : shortcuts(a).entrySet())
+            if (sel[0] != 0) for (Map.Entry<String, int[]> e : HwShortcuts.load(a).entrySet())
                 if (!e.getKey().equals(act[0]) && e.getValue()[0] == sel[0] && e.getValue()[1] == sel[1]) other = e.getKey();
-            conflict.setText(other == null ? "" : "هذا الاختصار معيّن لـ " + actionLabel(other) + ".");
+            conflict.setText(other == null ? "" : "هذا الاختصار معيّن لـ " + HwShortcuts.title(other) + ".");
             conflict.setVisibility(other == null ? View.GONE : View.VISIBLE);
+            if (save[0] != null) { save[0].setEnabled(other == null); save[0].setAlpha(other == null ? 1f : 0.4f); }
         };
-        s.body.addView(pickRow(a, "المفتاح", keyVal, () -> Sheets.pick(a, "المفتاح", KEY_LABELS, indexOf(KEYS, sel[0]), i -> { sel[0] = KEYS[i]; upd.run(); })));
-        s.body.addView(pickRow(a, "مفاتيح التعديل", modVal, () -> Sheets.pick(a, "مفاتيح التعديل", MOD_LABELS, indexOf(MODS, sel[1]), i -> { sel[1] = MODS[i]; upd.run(); })));
+        s.body.addView(pickRow(a, "المفتاح", keyVal, () -> Sheets.pick(a, "المفتاح", keyLabels, HwShortcuts.indexOf(HwShortcuts.KEYS, sel[0]) + 1,
+                i -> { sel[0] = i == 0 ? 0 : HwShortcuts.KEYS[i - 1]; upd.run(); })));
+        modRow[0] = pickRow(a, "مفاتيح التعديل", modVal, () -> Sheets.pick(a, "مفاتيح التعديل", modLabels,
+                Math.max(0, HwShortcuts.indexOf(HwShortcuts.MODS, sel[1])), i -> { sel[1] = HwShortcuts.MODS[i]; upd.run(); }));
+        s.body.addView(modRow[0]);
         s.body.addView(conflict);
-        upd.run();
         s.dialog.setOnKeyListener((d, code, ev) -> {
             if (ev.getAction() != KeyEvent.ACTION_DOWN) return false;
-            int meta = ev.getMetaState() & (KeyEvent.META_ALT_ON | KeyEvent.META_CTRL_ON | KeyEvent.META_META_ON | KeyEvent.META_SHIFT_ON);
-            int mods = 0;
-            if ((meta & KeyEvent.META_ALT_ON) != 0) mods |= 2;
-            if ((meta & KeyEvent.META_CTRL_ON) != 0) mods |= 4096;
-            if ((meta & KeyEvent.META_META_ON) != 0) mods |= 65536;
-            if ((meta & KeyEvent.META_SHIFT_ON) != 0) mods |= 1;
-            if (indexOf(KEYS, code) < 0 || indexOf(MODS, mods) < 0) return false;
+            int mods = HwShortcuts.mods(ev);
+            if (HwShortcuts.indexOf(HwShortcuts.KEYS, code) < 0 || HwShortcuts.indexOf(HwShortcuts.MODS, mods) < 0) return false;
             sel[0] = code;
             sel[1] = mods;
             upd.run();
             return true;
         });
-        s.primaryButton("حفظ", v -> {
-            Map<String, int[]> mm = shortcuts(a);
-            for (String k : new ArrayList<>(mm.keySet())) {
-                int[] x = mm.get(k);
-                if (!k.equals(act[0]) && x[0] == sel[0] && x[1] == sel[1]) mm.remove(k);
-            }
-            mm.put(act[0], sel.clone());
-            saveShortcuts(a, mm);
+        save[0] = s.primaryButton("حفظ", v -> {
+            Map<String, int[]> mm = HwShortcuts.load(a);
+            if (sel[0] == 0) mm.remove(act[0]); else mm.put(act[0], sel.clone());
+            HwShortcuts.save(a, mm);
             s.dismiss();
             p.changed();
         });
-        TextView none = Ui.textButton(a, "بدون اختصار", Ui.ACCENT, v -> {
-            Map<String, int[]> mm = shortcuts(a);
-            mm.remove(act[0]);
-            saveShortcuts(a, mm);
-            s.dismiss();
-            p.changed();
-        });
-        s.footer.addView(none, Ui.lp(Ui.MATCH, Ui.WRAP));
+        TextView cancel = Ui.textButton(a, "إلغاء", Ui.ACCENT, v -> s.dismiss());
+        s.footer.addView(cancel, Ui.lp(Ui.MATCH, Ui.WRAP));
+        upd.run();
         s.show();
     }
 

@@ -86,98 +86,111 @@ public final class AppPages {
     // =====================================================================================
     static void languages(Page p) {
         Activity a = p.act;
-        p.owns("ar_digits", "field_western_digits", "row_digits_switch", "lang_layouts", "lang_layouts_landscape", "layout_edit_landscape", "calc_first", "calc_grid", "num_sym_page", "num_sym_when",
+        p.owns("ar_digits", "field_western_digits", "row_digits_switch", "lang_layouts", "calc_first", "calc_grid", "num_sym_page", "num_sym_when",
                 "calc_pad", "emoji_key", "tashkeel_key", "globe_key", "ios_bottom_bar", "ios_layout", "ios_bar_left", "ios_bar_right", "langs",
-                "number_row", "side_numpad", "merged_langs", "emoji_with_globe", "key_design_landscape");
+                "number_row", "side_numpad", "merged_langs", "emoji_with_globe");
 
+        // لغات الكتابة: one row (names of the enabled languages) that opens the sheet, and the switching hint
         p.section("لغات الكتابة");
-        LinearLayout list = Ui.vbox(a);
-        Runnable fill = () -> fillLangList(p, list);
-        fill.run();
-        p.view(list);
-        p.nav("إضافة لغات", "اختر لغات الكتابة وترتيبها", "plus", () -> langSheet(p));
-        p.note("").sub(() -> Prefs.i(a, "space_swipe", 1) == 1 && !Prefs.b(a, "globe_key", false)
-                ? "للتبديل بين اللغات اسحب على زر المسافة يميناً أو يساراً. الضغط المطوّل على المسافة يفتح قائمة لوحات المفاتيح."
-                : "للتبديل بين اللغات اضغط زر الكرة الأرضية. الضغط المطوّل عليه يفتح قائمة لوحات المفاتيح.");
-        p.onChange(fill);
-
-        p.section("دمج اللغات");
-        for (String code : Langs.CODES) {
-            if (!Langs.LATIN.contains(code)) continue;
-            p.toggleCustom(Langs.name(code), null, () -> Langs.merged(a).contains(code), v -> {
-                Set<String> s = Langs.merged(a);
-                if (v) s.add(code); else s.remove(code);
-                Prefs.get(a).edit().putStringSet("merged_langs", s).apply();
-            }).when(() -> Langs.latinCount(a) >= 2 && Langs.enabled(a).contains(code));
-        }
-        p.note("").sub(() -> Langs.latinCount(a) >= 2
-                ? "اختر لغتين أو أكثر فتصير كيبورداً واحداً بترتيب الأولى. الاقتراحات والكتابة بالسحب من كل القواميس، والتصحيح التلقائي يغيّر الكلمة فقط إذا كانت خاطئة في كل اللغات، والحروف الخاصة بالضغط المطوّل. العربية تبقى وحدها."
-                : "أضف لغتين أو أكثر بالحروف اللاتينية (مثل الإنجليزية والفرنسية) لتدمجها في كيبورد واحد.");
-
-        p.section("ترتيب الحروف").when(() -> {
-            for (String l : Langs.enabled(a)) if (Langs.LAYOUTS.containsKey(l)) return true;
-            return false;
+        p.nav("لغات الكتابة", null, "language", () -> langSheet(p)).sub(() -> {
+            List<String> n = new ArrayList<>();
+            for (String l : Langs.enabled(a)) n.add(Langs.name(l));
+            return String.join("، ", n);
         });
-        for (Map.Entry<String, String[][]> e : Langs.LAYOUTS.entrySet()) {
-            String code = e.getKey();
-            String[][] opts = e.getValue();
-            String[] labels = new String[opts.length];
-            for (int i = 0; i < opts.length; i++) labels[i] = opts[i][1];
-            p.choiceCustom(Langs.name(code), null, labels, () -> {
-                String cur = Langs.layouts(a).get(code);
-                for (int i = 0; i < opts.length; i++) if (opts[i][0].equals(cur == null ? "" : cur)) return i;
-                return 0;
-            }, i -> Langs.setLayout(a, code, opts[i][0])).when(() -> Langs.enabled(a).contains(code));
+        p.cardNote("").sub(() -> Prefs.i(a, "space_swipe", 1) == 1
+                ? "للتبديل بين اللغات اسحب على زر المسافة يميناً أو يساراً. الضغط المطوّل على المسافة يفتح قائمة لوحات المفاتيح."
+                : "للتبديل بين اللغات اضغط زر الكرة. الضغط المطوّل عليه أو على المسافة يفتح قائمة لوحات المفاتيح.");
+
+        // دمج اللغات: a switch per enabled language with Latin (or Cyrillic / Bengali) letters, in the order of the list
+        p.section("دمج اللغات");
+        List<String> mergeable = Langs.mergeable(a);
+        if (mergeable.size() < 2) {
+            p.cardNote("أضف لغتين أو أكثر بالحروف اللاتينية إلى لغات الكتابة (مثل الإنجليزية والإسبانية والألمانية) لتكتب بها معاً على كيبورد واحد.");
+        } else {
+            for (String code : mergeable) {
+                p.toggleCustom(Langs.name(code), null, () -> Langs.merged(a).contains(code), v -> {
+                    Set<String> s = Langs.merged(a);
+                    if (v) s.add(code); else s.remove(code);
+                    Prefs.get(a).edit().putStringSet("merged_langs", s).apply();
+                });
+            }
+            p.cardNote("اختر لغتين أو أكثر فتصير كيبورداً واحداً بترتيب أولها: الاقتراحات والكتابة بالسحب من قواميسها كلها معاً، والتصحيح التلقائي لا يغيّر كلمة إلا إذا كانت خطأ فيها كلها. والحروف مثل ñ وü وß بالضغط المطوّل. العربية تبقى وحدها، تبدّل إليها كالعادة.");
         }
-        p.toggleCustom("نفس التخطيط للعمودي والأفقي", null, () -> "same".equals(Prefs.s(a, "key_design_landscape", "same")),
-                v -> Prefs.put(a, "key_design_landscape", v ? "same" : Prefs.s(a, "key_design", "")));
-        p.chipsCustom("التخطيط الذي تختاره الآن", null, new String[]{"العمودي", "الأفقي"},
-                () -> Prefs.b(a, "layout_edit_landscape", false) ? 1 : 0, i -> Prefs.put(a, "layout_edit_landscape", i == 1))
-                .when(() -> !"same".equals(Prefs.s(a, "key_design_landscape", "same")));
-        p.note("مثلاً الفرنسية بترتيب QWERTY مثل الإنجليزية، وللعربية ترتيب الآيفون أو الكمبيوتر وغيرهما، فوق تصميمك في «ترتيب الأزرار».");
+
+        // ترتيب الحروف: only for enabled languages that have other letter orders; chips up to 4 options, a list above that
+        List<String> withLayouts = new ArrayList<>();
+        for (String l : Langs.enabled(a)) if (Langs.LAYOUTS.containsKey(l)) withLayouts.add(l);
+        if (!withLayouts.isEmpty()) {
+            p.section("ترتيب الحروف");
+            for (String code : withLayouts) {
+                String[][] opts = Langs.LAYOUTS.get(code);
+                String[] labels = new String[opts.length];
+                for (int i = 0; i < opts.length; i++) labels[i] = opts[i][1];
+                java.util.function.IntSupplier get = () -> {
+                    String cur = Langs.layouts(a).get(code);
+                    for (int i = 0; i < opts.length; i++) if (opts[i][0].equals(cur == null ? "" : cur)) return i;
+                    return 0;
+                };
+                java.util.function.IntConsumer set = i -> Langs.setLayout(a, code, opts[i][0]);
+                if (opts.length <= 4) p.chipsCustom(Langs.name(code), null, labels, get, set);
+                else p.choiceCustom(Langs.name(code), null, labels, get, set);
+            }
+            p.cardNote("مثلاً الفرنسية بترتيب QWERTY مثل الإنجليزية، مع اقتراحاتها وحروفها بالضغط المطوّل. وللعربية ترتيب الآيفون أو الكمبيوتر وغيرهما، فوق تصميمك في «ترتيب الأزرار».");
+        }
 
         p.section("التخطيط");
-        p.toggle("ios_layout", "تخطيط آيفون", "الصف السفلي ورموز الأرقام مثل الآيفون", false);
-        p.toggle("globe_key", "زر تغيير اللغة بدل الإيموجي", "الضغط المطوّل عليه يظهر الإيموجي والرموز", false);
-        p.toggle("emoji_with_globe", "زر الإيموجي مع زر اللغة", "يبقى زر الإيموجي بجانب زر اللغة وتصغر المسافة", false)
-                .when(() -> Prefs.b(a, "globe_key", false));
-        p.toggle("emoji_key", "زر الإيموجي في الصف السفلي", "عند إيقافه تتسع المسافة، ويبقى الإيموجي في الشريط وبالضغط المطوّل على الفاصلة", true);
-        p.toggle("tashkeel_key", "زر التشكيل بجانب النقطة", "زر «ـَ»: الضغط يفتح صفحة الحركات والمطوّل يظهرها", false);
-        p.toggle("ios_bottom_bar", "شريط آيفون تحت الكيبورد", "زر اللغة يساراً والمايك يميناً", false);
+        p.toggle("ios_layout", "تخطيط آيفون", "صف سفلي مثل الآيفون (123 · الإيموجي · المسافة · رجوع) وصفحات رموز الآيفون", false);
+        p.toggle("globe_key", "زر تغيير اللغة بدل الإيموجي", "زر الكرة في مكان زر الإيموجي، وبالضغط المطوّل عليه تظهر الإيموجي وبعض الرموز", false);
+        p.toggle("emoji_with_globe", "زر الإيموجي مع زر اللغة", "حين يظهر زر تغيير اللغة يبقى زر الإيموجي بجانبه بدل أن يأخذ مكانه، وتصغر المسافة قليلاً", false);
+        p.toggle("emoji_key", "زر الإيموجي في الصف السفلي", "عند إخفائه تتسع المسافة مكانه، والإيموجي تبقى في شريط الأدوات وبالضغط المطوّل على الفاصلة", true)
+                .when(() -> !Prefs.b(a, "globe_key", false));
+        p.toggle("tashkeel_key", "زر التشكيل بجانب النقطة", "زر ـَ في الصف السفلي للعربية: الضغط يفتح صفحة التشكيل، والضغط المطوّل يُظهر الحركات. عند إيقافه تكون الحركات بالضغط المطوّل على النقطة", false);
+        p.toggle("ios_bottom_bar", "شريط آيفون تحت الكيبورد", "زر الكرة لتبديل اللغة يساراً والمايك للكتابة بالصوت يميناً، مثل الآيفون", false);
         String[][] barOpts = iosBarOptions();
         p.choiceCustom("الزر الأيسر", null, barOpts[1], () -> Page.indexOf(barOpts[0], Prefs.s(a, "ios_bar_left", "globe")),
                 i -> Prefs.put(a, "ios_bar_left", barOpts[0][i])).when(() -> Prefs.b(a, "ios_bottom_bar", false));
         p.choiceCustom("الزر الأيمن", null, barOpts[1], () -> Page.indexOf(barOpts[0], Prefs.s(a, "ios_bar_right", "voice")),
                 i -> Prefs.put(a, "ios_bar_right", barOpts[0][i])).when(() -> Prefs.b(a, "ios_bottom_bar", false));
-        p.note("يناسبه ثيم «آيفون» من المظهر والثيمات.");
+        p.cardNote("يناسبه ثيم «آيفون» من المظهر والثيمات.");
 
         p.section("الأرقام");
-        p.toggle("ar_digits", "أرقام عربية مشرقية (١٢٣)", "للعربية والفارسية والأردية والكردية", false);
-        p.toggle("field_western_digits", "أرقام إنجليزية في خانات الأرقام والأكواد", "خانات الأرقام والرموز والبطاقات وكلمات المرور تبدأ بلوحة 123", true);
-        p.toggle("side_numpad", "لوحة أرقام بالوضع الأفقي", "لوحة الأرقام بجانب الحروف ويختفي صف الأرقام", true);
+        p.toggle("ar_digits", "أرقام عربية مشرقية (١٢٣)", "في العربية والفارسية والأوردو والكردية (۱۲۳) بدلاً من 123", false);
+        p.toggle("field_western_digits", "أرقام إنجليزية في خانات الأرقام والأكواد",
+                "تبدأ خانات الأرقام والأكواد والبطاقات وكلمات المرور بـ123، لأن أغلبها يرفض ١٢٣. ويمكنك التبديل من زر في لوحة الأرقام", true)
+                .enabledWhen(() -> Prefs.b(a, "ar_digits", false));
+        p.toggle("side_numpad", "لوحة أرقام بالوضع الأفقي", "عندما يكون الجوال أفقياً تظهر الأرقام على يمين الحروف مثل كيبورد الكمبيوتر، ويختفي صف الأرقام", true);
         String[] padLabels = {"الرموز فقط", "الرموز ثم الحاسبة", "الحاسبة مباشرة", "الرموز ثم لوحة ٤×٣", "لوحة ٤×٣ مباشرة"};
-        p.choiceCustom("زر ?123 يفتح", null, padLabels, () -> {
+        p.choiceCustom("زر ?123 يفتح", "الحاسبة: أرقام كبيرة مع + − × ÷ =. لوحة ٤×٣: أرقام فقط، ٤ صفوف في ٣ أعمدة مثل الهاتف. «الرموز ثم…»: اضغط 123 في صفحة الرموز. «…مباشرة»: زر !?# فيها يفتح الرموز", padLabels, () -> {
             boolean pad = Prefs.b(a, "calc_pad", false), first = Prefs.b(a, "calc_first", false), grid = Prefs.b(a, "calc_grid", false);
             if (!pad) return 0;
-            if (grid) return first ? 4 : 3;
-            return first ? 2 : 1;
+            return (first ? 2 : 1) + (grid ? 2 : 0);
         }, i -> {
             Prefs.put(a, "calc_pad", i > 0);
             Prefs.put(a, "calc_first", i == 2 || i == 4);
             Prefs.put(a, "calc_grid", i >= 3);
         });
-        p.toggle("num_sym_page", "صفحة الأرقام والرموز الجديدة", "صفحة رموز مرتبة مثل الحاسبة", false);
-        p.choiceInt("num_sym_when", "متى تظهر", null, new int[]{0, 1, 2}, new String[]{"دائماً", "والجوال عمودي فقط", "والجوال أفقي فقط"}, 0)
+        p.toggle("num_sym_page", "صفحة الأرقام والرموز الجديدة", "صفحة الرموز تصير أرقاماً كبيرة في الوسط مثل الحاسبة (٧ ٨ ٩ في الأعلى) والرموز على جانبيها، ولكل زر رمز ثانٍ بالضغط المطوّل، وبقية الرموز من أول زر في الصف الثالث", false);
+        p.choiceCustom("متى تظهر", "في غيرها تبقى صفحة الرموز المعتادة", new String[]{"دائماً", "والجوال عمودي فقط", "والجوال أفقي فقط"},
+                () -> Math.max(0, Math.min(2, Prefs.i(a, "num_sym_when", 0))), i -> Prefs.put(a, "num_sym_when", i))
                 .when(() -> Prefs.b(a, "num_sym_page", false));
-        p.toggle("number_row", "صف الأرقام", "صف أرقام ثابت فوق الحروف", true);
-        p.toggle("row_digits_switch", "زر تبديل الأرقام في صف الأرقام", "زر ١٢٣ / 123 في آخر صف الأرقام", false);
+        p.toggle("number_row", "صف الأرقام", null, true);
+        p.toggle("row_digits_switch", "زر تبديل الأرقام في صف الأرقام", "زر في آخر صف الأرقام يبدّل بين ١٢٣ و123 بضغطة، ويبقى اختيارك حتى تضغطه مرة أخرى", false)
+                .enabledWhen(() -> Prefs.b(a, "number_row", true));
+
+        // lists above depend on the enabled languages: rebuild the page when they change
+        String[] sig = {langSignature(a)};
+        p.onChange(() -> {
+            String now = langSignature(a);
+            if (!now.equals(sig[0])) { sig[0] = now; p.rebuild(); }
+        });
     }
+
+    static String langSignature(Context c) { return Prefs.s(c, "langs", "") + "|" + Langs.enabled(c); }
 
     static String[][] iosBarOptions() {
         List<String> v = new ArrayList<>(), l = new ArrayList<>();
         v.add("globe"); l.add("اللغة");
         v.add("none"); l.add("لا شيء");
-        v.add("voice"); l.add("الكتابة بالصوت");
         try {
             for (String id : ly.emad.midad.tools.Tools.IDS) {
                 if (v.contains(id)) continue;
@@ -195,58 +208,6 @@ public final class AppPages {
         if ("ar".equals(code)) parts.add("مع لوحة التشكيل (ـَ)");
         if (Langs.hasDict(c, code)) parts.add("اقتراحات وتصحيح");
         return String.join(" · ", parts);
-    }
-
-    /** Enabled languages in order, each with up/down buttons. */
-    static void fillLangList(Page p, LinearLayout list) {
-        Activity a = p.act;
-        list.removeAllViews();
-        List<String> en = Langs.enabled(a);
-        for (int i = 0; i < en.size(); i++) {
-            final int idx = i;
-            String code = en.get(i);
-            if (i > 0) list.addView(Ui.divider(a));
-            LinearLayout r = Ui.hbox(a);
-            r.setPaddingRelative(Ui.dp(a, 18), Ui.dp(a, 10), Ui.dp(a, 10), Ui.dp(a, 10));
-            r.setMinimumHeight(Ui.dp(a, 60));
-            TextView num = Ui.text(a, String.valueOf(i + 1), 13, 600, Ui.ACCENT);
-            num.setGravity(Gravity.CENTER);
-            num.setBackground(Ui.round(Ui.alpha(Ui.ACCENT, 0.14f), Ui.dp(a, 14)));
-            LinearLayout.LayoutParams nl = Ui.lp(Ui.dp(a, 28), Ui.dp(a, 28));
-            nl.setMarginEnd(Ui.dp(a, 12));
-            r.addView(num, nl);
-            LinearLayout tx = Ui.vbox(a);
-            tx.addView(Ui.text(a, Langs.name(code), 15, 500, Ui.TEXT));
-            String sub = langSub(a, code);
-            if (!sub.isEmpty()) tx.addView(Ui.text(a, sub, 12, 400, Ui.MUTED));
-            r.addView(tx, Ui.lp(0, Ui.WRAP, 1));
-            if (en.size() > 1) {
-                View up = Nav.roundIcon(a, "arrow_up", "تحريك لأعلى", false, () -> move(p, list, idx, -1));
-                View down = Nav.roundIcon(a, "arrow_down", "تحريك لأسفل", false, () -> move(p, list, idx, 1));
-                up.setAlpha(i == 0 ? 0.3f : 1f);
-                up.setEnabled(i > 0);
-                down.setAlpha(i == en.size() - 1 ? 0.3f : 1f);
-                down.setEnabled(i < en.size() - 1);
-                LinearLayout.LayoutParams bl = Ui.lp(Ui.dp(a, 36), Ui.dp(a, 36));
-                bl.setMarginStart(Ui.dp(a, 6));
-                r.addView(up, bl);
-                LinearLayout.LayoutParams bl2 = Ui.lp(Ui.dp(a, 36), Ui.dp(a, 36));
-                bl2.setMarginStart(Ui.dp(a, 6));
-                r.addView(down, bl2);
-            }
-            r.setContentDescription(Langs.name(code));
-            list.addView(r, Ui.lp(Ui.MATCH, Ui.WRAP));
-        }
-    }
-
-    static void move(Page p, LinearLayout list, int idx, int dir) {
-        List<String> en = Langs.enabled(p.act);
-        int j = idx + dir;
-        if (j < 0 || j >= en.size()) return;
-        String x = en.remove(idx);
-        en.add(j, x);
-        Langs.setEnabled(p.act, en);
-        p.changed();
     }
 
     /** Sheet «لغات الكتابة»: a switch per language (the last enabled one can't be turned off). */
@@ -340,54 +301,53 @@ public final class AppPages {
         Activity a = p.act;
         if (ownSection) p.owns("date_stamps", "date_format", "hijri_format", "time_24", "date_ar_digits");
         p.section("التاريخ والوقت");
-        p.toggle("date_stamps", "اختصارات التاريخ والوقت", "اضغط مطوّلاً على «ت» للتاريخ، «ه» للتاريخ الهجري، «و» للوقت", true);
+        p.cardNote("اضغط مطوّلاً على «ت» للتاريخ، و«ه» للتاريخ الهجري، و«و» للوقت، أو أضف زر «التاريخ والوقت» للشريط.")
+                .when(() -> Prefs.b(a, "date_stamps", true));
+        p.toggle("date_stamps", "اختصارات التاريخ والوقت", "الضغط المطوّل على «ت» و«ه» و«و». زر الشريط له مكانه الخاص", true);
         boolean ar = Prefs.b(a, "date_ar_digits", false);
         String[] df = new String[5];
         for (int i = 0; i < 5; i++) df[i] = date(i, ar);
-        p.choiceCustom("شكل التاريخ", null, df, () -> Prefs.i(a, "date_format", 0), i -> Prefs.put(a, "date_format", i))
-                .enabledWhen(() -> Prefs.b(a, "date_stamps", true));
+        p.choiceCustom("شكل التاريخ", null, df, () -> Prefs.i(a, "date_format", 0), i -> Prefs.put(a, "date_format", i));
         String[] hf = {hijri(0, ar), hijri(1, ar)};
-        p.choiceCustom("شكل التاريخ الهجري", null, hf, () -> Prefs.i(a, "hijri_format", 0), i -> Prefs.put(a, "hijri_format", i))
-                .enabledWhen(() -> Prefs.b(a, "date_stamps", true));
-        p.choiceCustom("شكل الوقت", null, new String[]{"12 ساعة (" + time(false, ar) + ")", "24 ساعة (" + time(true, ar) + ")"},
-                () -> Prefs.b(a, "time_24", false) ? 1 : 0, i -> Prefs.put(a, "time_24", i == 1))
-                .enabledWhen(() -> Prefs.b(a, "date_stamps", true));
-        p.toggle("date_ar_digits", "أرقام عربية (١٢٣)", "للتاريخ والوقت", false).enabledWhen(() -> Prefs.b(a, "date_stamps", true));
-        p.note("بالضغط المطوّل على «ت» يُكتب تاريخ اليوم، وعلى «ه» التاريخ الهجري، وعلى «و» الوقت الآن.");
+        p.choiceCustom("شكل التاريخ الهجري", null, hf, () -> Prefs.i(a, "hijri_format", 0), i -> Prefs.put(a, "hijri_format", i));
+        p.choiceCustom("شكل الوقت", null, new String[]{time(false, ar), time(true, ar)},
+                () -> Prefs.b(a, "time_24", false) ? 1 : 0, i -> Prefs.put(a, "time_24", i == 1));
+        p.toggle("date_ar_digits", "أرقام عربية (١٢٣)", "للتاريخ والوقت", false);
+        // the format lists show today's date in the chosen digits: rebuild when the digits change
+        boolean[] digits = {ar};
+        p.onChange(() -> {
+            boolean now = Prefs.b(a, "date_ar_digits", false);
+            if (now != digits[0]) { digits[0] = now; p.rebuild(); }
+        });
     }
 
     // =====================================================================================
     // ما الجديد
     // =====================================================================================
-    static final String[][] CHANGES = {
-            {"2.0", "مِداد 2", "شكل جديد للتطبيق بالكامل: بطاقات زجاجية، شريط تنقل عائم، ووضع ليلي ونهاري وتلقائي.|إعدادات كاملة مرتبة في مجموعات مع بحث سريع في كل الخيارات.|ثيمات كثيرة جديدة ومحرر للثيم.|39 أداة في شريط الأدوات، والحافظة بمجلدات.|ترجمة وذكاء اصطناعي وكتابة بالصوت.|نسخ احتياطي ومزامنة عبر ملف تحفظه حيث تريد."},
-            {"1.0", "الإصدار الأول", "كيبورد عربي وإنجليزي مع اقتراحات وتصحيح.|الحافظة والاختصارات.|ثيمات أساسية."},
+    /** Changelog: per version {version, items}; item = {title, description, page id or ""}. Tapping an item opens its page. */
+    static final Object[][] CHANGES = {
+            {"2.0", new String[][]{
+                    {"إعدادات مطابقة بالكامل", "كل صفحات الإعدادات بنفس الترتيب والخيارات، مع بحث في كل خيار.", ""},
+                    {"دمج اللغات", "اكتب بالإنجليزية والفرنسية والإسبانية وغيرها معاً على كيبورد واحد دون تبديل. فعّله من «اللغات والتخطيط».", "languages"},
+                    {"اختصارات الكيبورد الخارجي", "افتح الحافظة والإيموجي والترجمة وغيرها من لوحة مفاتيح موصولة، مثل Alt + D للكتابة بالصوت.", "hw_shortcuts"},
+                    {"أيقونة فتح آمن للبنوك", "أيقونة على الشاشة الرئيسية تحوّل الهاتف لكيبورده قبل أن يفتح تطبيق البنك.", "bank_apps"},
+                    {"انقل إعداداتك", "«استعادة من ملف» تقبل أيضاً النسخة الاحتياطية من كيبوردك السابق: الإعدادات والكلمات والاختصارات والثيمات.", "backup"},
+                    {"الكتابة بالصوت", "داخل الكيبورد أو بكيبورد الصوت في هاتفك، وبالذكاء الاصطناعي بمفتاحك.", "typing"},
+                    {"شكل جديد للتطبيق", "بطاقات زجاجية، شريط تنقل عائم، ووضع ليلي ونهاري وتلقائي.", ""},
+                    {"ثيمات وأدوات", "ثيمات كثيرة ومحرر للثيم، و39 أداة في شريط الأدوات، والحافظة بمجلدات.", ""},
+                    {"نسخ احتياطي ومزامنة", "ملف تحفظه حيث تريد، بلا أي خادم.", "backup"}}},
+            {"1.0", new String[][]{
+                    {"الإصدار الأول", "كيبورد عربي وإنجليزي مع اقتراحات وتصحيح، والحافظة والاختصارات، وثيمات أساسية.", ""}}},
     };
 
     static void whatsNew(Page p) {
         Activity a = p.act;
-        for (String[] c : CHANGES) {
+        for (Object[] c : CHANGES) {
             p.section("الإصدار " + c[0]);
-            LinearLayout box = Ui.vbox(a);
-            box.setPaddingRelative(Ui.dp(a, 18), Ui.dp(a, 14), Ui.dp(a, 18), Ui.dp(a, 14));
-            TextView t = Ui.text(a, c[1], 16, 600, Ui.TEXT);
-            box.addView(t);
-            for (String item : c[2].split("\\|")) {
-                LinearLayout r = Ui.hbox(a);
-                r.setGravity(Gravity.TOP);
-                r.setPadding(0, Ui.dp(a, 8), 0, 0);
-                View dot = new View(a);
-                dot.setBackground(Ui.gradient(Ui.dp(a, 4)));
-                LinearLayout.LayoutParams dl = Ui.lp(Ui.dp(a, 7), Ui.dp(a, 7));
-                dl.topMargin = Ui.dp(a, 8);
-                dl.setMarginEnd(Ui.dp(a, 10));
-                r.addView(dot, dl);
-                TextView it = Ui.text(a, item, 14, 400, Ui.TEXT2);
-                it.setLineSpacing(Ui.dpf(a, 3), 1f);
-                r.addView(it, Ui.lp(0, Ui.WRAP, 1));
-                box.addView(r);
+            for (String[] it : (String[][]) c[1]) {
+                if (it[2].isEmpty()) p.info(it[0], it[1]);
+                else p.nav(it[0], it[1], Pages.icon(it[2]), () -> Pages.open(a, it[2]));
             }
-            p.view(box);
         }
         Prefs.put(a, "whats_new_version_seen", Backup.appVersion(a).hashCode());
     }

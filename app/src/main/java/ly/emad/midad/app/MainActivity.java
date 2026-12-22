@@ -22,6 +22,7 @@ public class MainActivity extends BaseActivity {
     BottomNav bar;
     int current = -1, navBottom;
     HomeTab home;
+    TryKeyboard tryKb;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -32,6 +33,8 @@ public class MainActivity extends BaseActivity {
         FrameLayout.LayoutParams bl = new FrameLayout.LayoutParams(navWidth(), Ui.dp(this, 58), Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
         root.addView(bar, bl);
         addPageLayer();
+        tryKb = new TryKeyboard(this);
+        root.addView(tryKb, new FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH));
         root.setOnApplyWindowInsetsListener((v, ins) -> {
             navBottom = ins.getInsets(WindowInsets.Type.navigationBars()).bottom;
             FrameLayout.LayoutParams l = (FrameLayout.LayoutParams) bar.getLayoutParams();
@@ -41,6 +44,7 @@ public class MainActivity extends BaseActivity {
         });
         nav.onDepth = d -> {
             boolean show = d == 0;
+            if (tryKb != null) tryKb.refresh(!show);
             bar.animate().alpha(show ? 1f : 0f).translationY(show ? 0 : Ui.dp(this, 24)).setDuration(220).setInterpolator(Ui.EASE)
                     .withStartAction(() -> { if (show) bar.setVisibility(View.VISIBLE); })
                     .withEndAction(() -> { if (!show) bar.setVisibility(View.GONE); }).start();
@@ -142,11 +146,13 @@ public class MainActivity extends BaseActivity {
     @Override protected void onResume() {
         super.onResume();
         if (home != null) home.refreshSetup();
+        if (tryKb != null) tryKb.refresh(nav.depth() > 0);
     }
 
     @Override public void onWindowFocusChanged(boolean f) {
         super.onWindowFocusChanged(f);
         if (f && home != null) home.refreshSetup();
+        if (f && tryKb != null) tryKb.refresh(nav.depth() > 0);
     }
 
     @Override public void onBackPressed() {

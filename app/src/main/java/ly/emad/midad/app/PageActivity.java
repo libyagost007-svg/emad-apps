@@ -12,6 +12,15 @@ public class PageActivity extends BaseActivity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        String safe = getIntent().getStringExtra(SafeOpen.EXTRA);
+        if (safe != null) {
+            // «أيقونة فتح آمن»: switches to the phone keyboard, then opens the app
+            android.widget.TextView t = Ui.text(this, "جارٍ فتح التطبيق بكيبورد الهاتف…", 15, 500, Ui.TEXT2);
+            t.setGravity(android.view.Gravity.CENTER);
+            root.addView(t, new android.widget.FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH));
+            SafeOpen.run(this, safe);
+            return;
+        }
         addPageLayer();
         String id = getIntent().getStringExtra("page");
         if (id == null) { startActivity(new Intent(this, MainActivity.class)); finish(); return; }

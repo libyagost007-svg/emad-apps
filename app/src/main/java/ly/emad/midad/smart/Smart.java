@@ -15,7 +15,9 @@ public final class Smart {
             case "translate": h.showPanel(new TranslatePanel(h), "الترجمة"); return true;
             case "ai": h.showPanel(new AiPanel(h, false), "AI Keyboard"); return true;
             case "ai_write": h.showPanel(new AiPanel(h, true), "اكتب لي"); return true;
-            case "voice": h.showPanel(new VoicePanel(h), "الكتابة بالصوت"); return true;
+            case "voice":
+                if (ly.emad.midad.app.VoiceIme.external(h.ctx())) return true; // app hook: «الكتابة بالصوت داخل الكيبورد» off
+                h.showPanel(new VoicePanel(h), "الكتابة بالصوت"); return true;
             case "handwriting": h.showPanel(new HandwritingPanel(h), "الكتابة بخط اليد"); return true;
             case "media": h.showPanel(new MediaPanel(h, MediaPanel.RECENT), "الملصقات وGIF"); return true;
             case "my_stickers": h.showPanel(new MediaPanel(h, MediaPanel.MINE), "ملصقاتي"); return true;

@@ -93,7 +93,6 @@ final class SettingsTab extends MainActivity.Tab {
             ((InputMethodManager) a.getSystemService(android.content.Context.INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(v.getWindowToken(), 0);
             return true;
         });
-        search.setOnFocusChangeListener((v, f) -> { if (f) post(() -> SettingsIndex.entries(a)); });
     }
 
     void buildTree() {
@@ -105,7 +104,7 @@ final class SettingsTab extends MainActivity.Tab {
             Prefs.put(a, "app_look", i);
             postDelayed(a::recreate, 280);
         });
-        p.nav("جدولة الثيم التلقائي", "ليلي ونهاري حسب الوقت", "clock", () -> Pages.open(a, "theme_schedule"))
+        p.nav("جدولة الثيم التلقائي", null, "clock", () -> Pages.open(a, "theme_schedule"))
                 .when(() -> Prefs.i(a, "app_look", 0) == 2);
         p.space(2);
         p.nav("ما الجديد", "سجل التغييرات", "star", () -> Pages.open(a, "whats_new"));
@@ -122,11 +121,13 @@ final class SettingsTab extends MainActivity.Tab {
                 }
             }
         }
-        p.footer("مِداد " + Backup.appVersion(a));
+        p.space(120);
         tree.addView(p.content, Ui.lp(Ui.MATCH, Ui.WRAP));
     }
 
-    String appLangName() {
+    String appLangName() { return langName(a); }
+
+    static String langName(android.content.Context a) {
         String code = Prefs.s(a, "app_lang", null);
         if (code == null) code = Locale.getDefault().getLanguage();
         for (int i = 0; i < APP_LANG_CODES.length; i++) if (APP_LANG_CODES[i].equals(code)) return APP_LANG_NAMES[i];
@@ -154,18 +155,11 @@ final class SettingsTab extends MainActivity.Tab {
         results.setVisibility(View.VISIBLE);
         results.removeAllViews();
         List<String[]> res = SettingsIndex.search(a, q);
-        if (res.isEmpty()) {
-            TextView t = Ui.note(a, "لا توجد نتائج. جرّب كلمة أخرى.");
-            t.setGravity(Gravity.CENTER);
-            t.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
-            t.setPadding(Ui.dp(a, 22), Ui.dp(a, 30), Ui.dp(a, 22), Ui.dp(a, 30));
-            results.addView(t, Ui.lp(Ui.MATCH, Ui.WRAP));
-            return;
-        }
         Page p = new Page(a, "settings_search");
+        if (res.isEmpty()) p.cardNote("لا توجد نتائج. جرّب كلمة أخرى.");
         for (String[] e : res) {
             String id = e[2];
-            p.nav(e[0], e[1], Pages.icon(id), () -> openResult(id));
+            p.nav(e[0], e[1].isEmpty() ? null : e[1], Pages.icon(id), () -> openResult(id));
         }
         results.addView(p.content, Ui.lp(Ui.MATCH, Ui.WRAP));
     }
@@ -174,7 +168,6 @@ final class SettingsTab extends MainActivity.Tab {
         ((InputMethodManager) a.getSystemService(android.content.Context.INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(search.getWindowToken(), 0);
         switch (id) {
             case "app_language": appLanguage(); break;
-            case "app_look": search.setText(""); scrollTop(); break;
             case "requests": a.selectTab(2); break;
             default: Pages.open(a, id);
         }
