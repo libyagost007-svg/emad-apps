@@ -21,15 +21,7 @@ jobs:
           sudo apt-get install -y -qq ffmpeg > /dev/null
           pip install -q edge-tts
           export LC_ALL=C.UTF-8 LANG=C.UTF-8 PYTHONUTF8=1
-          i=0
-          while IFS= read -r line; do
-            i=$((i+1))
-            if [ "$line" = SILENCE ]; then ffmpeg -loglevel error -y -f lavfi -i "anoisesrc=c=pink:a=0.003:d=12" -ar 16000 -ac 1 p$i.wav
-            else v=$([ $((i%2)) = 0 ] && echo ar-LY-OmarNeural || echo ar-LY-ImanNeural)
-              printf '%s' "$line" > t$i.txt; edge-tts --voice $v --file t$i.txt --write-media p$i.mp3
-              ffmpeg -loglevel error -y -i p$i.mp3 -af "highpass=f=200,lowpass=f=7000,apad=pad_dur=0.8" -ar 16000 -ac 1 p$i.wav; fi
-            echo "file 'p$i.wav'" >> list.txt
-          done < lab/call.txt
+          python3 lab/make.py
           ffmpeg -loglevel error -y -f concat -safe 0 -i list.txt -ar 16000 -ac 1 clean.wav
           ffmpeg -loglevel error -y -i clean.wav -f lavfi -i "anoisesrc=c=pink:a=0.004" -filter_complex "amix=inputs=2:duration=first:weights=1 1" -ar 16000 -ac 1 call.wav
           ffprobe -v error -show_entries format=duration -of csv=p=0 call.wav
