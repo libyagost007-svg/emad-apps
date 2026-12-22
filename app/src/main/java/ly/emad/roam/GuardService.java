@@ -516,6 +516,16 @@ public class GuardService extends AccessibilityService {
         return ok;
     }
 
+    /** للتشخيص: عنوان النافذة النشطة ونوعها. */
+    private String topTitle() {
+        StringBuilder sb = new StringBuilder();
+        try {
+            for (android.view.accessibility.AccessibilityWindowInfo w : getWindows())
+                sb.append(w.getType()).append(':').append(w.getTitle()).append(w.isActive() ? "*" : "").append(' ');
+        } catch (Throwable ignore) { }
+        return sb.toString();
+    }
+
     private static String pkgs(List<AccessibilityNodeInfo> all) {
         StringBuilder sb = new StringBuilder();
         for (AccessibilityNodeInfo r : all) sb.append(r.getPackageName()).append(' ');
@@ -608,7 +618,7 @@ public class GuardService extends AccessibilityService {
             }
             if (row == null) {
                 List<Row> rows = harvest(roots);
-                tr("page " + pkgs(roots) + " rows=" + rows.size() + " scrolls=" + scrolls);
+                tr("page " + pkgs(roots) + " rows=" + rows.size() + " scrolls=" + scrolls + (trace ? " all=" + pkgs(roots()) + " top=" + topTitle() : ""));
                 boolean sim = !rows.isEmpty() && simPage(rows, roots);
                 if (sim) sawSimPage = true;
                 if (sim) {
