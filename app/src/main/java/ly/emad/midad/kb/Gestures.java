@@ -243,6 +243,12 @@ final class Gestures {
         switch (p.mode) {
             case NORMAL:
                 out.release(p.key);
+                // a fast flick on the space can arrive with few or no move events (a busy frame batches them): judge the swipe
+                // from where the finger left, so a flick never types a space instead of switching the language
+                if (p.fromSpace && KbGeom.isSwipe(x - p.downX, unitW)) {
+                    if (swipeOn) out.swipe(x > p.downX ? 1 : -1);
+                    break;
+                }
                 out.tap(p.key);
                 break;
             case POPUP:

@@ -1634,9 +1634,12 @@ def s_editor_heavy():
         if not ed_select(ya):
             bad("select ي")
             return
-        x = find_scrolling("desc:اختيار ى", 6, ed_avoid())
-        check(x and ui.find("desc:اختيار ئ"), "ي's long-press list shows «ى» and «ئ» (items «اختيار ى» …)")
-        f = tap_scrolling("desc:حرف جديد للقائمة", 6, ed_avoid(), pause=0.4)
+        x = find_scrolling("desc:اختيار ى", 10, ed_avoid())
+        if not check(x and ui.find("desc:اختيار ئ"), "ي's long-press list shows «ى» and «ئ» (items «اختيار ى» …)",
+                     "selected %r page %r" % (kb.editor().selected, kb.editor().page)):
+            shot("editor-ya-list")
+            ui.save_dump("editor-ya-list")
+        f = tap_scrolling("desc:حرف جديد للقائمة", 10, ed_avoid(), pause=0.4)
         if not f:
             bad("field «حرف جديد للقائمة»")
             return
@@ -2036,17 +2039,32 @@ def s_phrases():
     else:
         bad("button «تعديل الس»")
     added = False
+
+    def still_here(step):
+        # a Back that lands after the keyboard already went would leave the page: say which step, so it is not hidden
+        if ui.find("desc:الحروف") or find_scrolling("desc:الحروف", 3):
+            return True
+        warn("phrases: the page was left after %s (%s)" % (step, ui.current_activity() if hasattr(ui, "current_activity") else "?"))
+        shot("phrases-left-" + step.replace(" ", "-"))
+        return False
+
     kf = tap_scrolling("desc:الحروف", 5, pause=0.5)
     if kf:
         ui.sh("input keycombination 113 29; input keyevent 67")
         ui.text_input("brb")
-        hide_ime()
+        still_here("typing brb")
         pf = tap_scrolling("desc:الجملة", 4, pause=0.5)
         if pf:
             ui.sh("input keycombination 113 29; input keyevent 67")
             ui.text_input("be right back")
-            hide_ime()
+            still_here("typing the sentence")
+            f1, f2 = ui.find("desc:الحروف"), ui.find("desc:الجملة")
+            check(f1 is not None and ui.edit_text(f1) == "brb" and f2 is not None and ui.edit_text(f2) == "be right back",
+                  "the phrases form holds «brb» and «be right back» before «أضف الاختصار»",
+                  repr((f1 and ui.edit_text(f1), f2 and ui.edit_text(f2))))
             if tap_scrolling("desc:أضف الاختصار", 4):
+                time.sleep(0.8)
+                still_here("«أضف الاختصار»")
                 ui.scroll_top(force=True, times=3)
                 added = find_scrolling("desc:تعديل brb", 4) is not None
     if not check(added, "adding a shortcut on the phrases page (brb → be right back) lists it («تعديل brb»)"):
@@ -2514,6 +2532,17 @@ def s_translate():
 SENTENCE = "مرحبا يا خوي ضابط ظل ثلاثة"
 
 
+def cursor_to_end():
+    """Puts the field's cursor after its last character (ctrl+end, then plain end), checked with state.tsv's cursor."""
+    n = len(field_text() or "")
+    for keys in ("keycombination 113 123", "keyevent 123", "keyevent 123"):
+        ui.sh("input " + keys)
+        if kb.wait_state(lambda s: s.cursor == n, 1.5):
+            return True
+    warn("cursor_to_end: the cursor is at %r, not %d" % (kb.state().cursor, n))
+    return False
+
+
 def s_conflicts():
     if not set_prefs({"theme": "galaxy", "number_row": False, "symbol_hints": False, "float_translate": None,
                       "translate_to": None}, "conflict design"):
@@ -2592,8 +2621,7 @@ def s_conflicts():
     if not (held and held.cursor not in (None, c0)):
         held, _ = lens_slide(-1.1)
     check(held and held.lens == 1 and held.cursor != c0, "conflict: the lens moves the cursor", repr(held))
-    ui.key(123)
-    time.sleep(0.3)
+    cursor_to_end()
     same("lens (cursor back to the end)")
     # his phrase and a learned pick show, nothing is typed by them
     kb.press("مسافة")

@@ -227,6 +227,13 @@ public class GesturesTest {
         assertEquals(Arrays.asList("swipe 1"), only(null));
     }
 
+    @Test public void flickWithNoMoveEventsStillSwitches() {
+        g.firstDown();
+        g.down(0, 150, 150);
+        g.up(0, 290, 150);        // the move events were batched away: only down and up arrived
+        assertEquals(Arrays.asList("swipe 1"), only(null));
+    }
+
     @Test public void swipeLeft() {
         g.firstDown();
         g.down(0, 250, 150);

@@ -47,6 +47,7 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
 
     private boolean shown;
     private String openActions;                 // item id whose action chips are open
+    private View openWrap;                      // that item's row (card + chips), to scroll the chips into view
     private List<Screens.Shot> shots = new ArrayList<>();
     private boolean shotsLoaded;
     private String message;
@@ -156,6 +157,7 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
     // ------------------------------------------------------------------ building
     private void rebuild() {
         int y = scroll.getScrollY();
+        openWrap = null;
         view = ClipStore.view(c, host.src());
         list.removeAllViews();
         rows.clear();
@@ -201,7 +203,24 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
             e.setPadding(dp(16), dp(28), dp(16), dp(16));
             list.addView(e, new LinearLayout.LayoutParams(-1, -2));
         }
-        scroll.post(() -> scroll.scrollTo(0, y));
+        View ow = openWrap;
+        scroll.post(() -> {
+            scroll.scrollTo(0, y);
+            // ⋮ on the last items opens its chips below the visible part: bring the whole row into view
+            if (ow != null && ow.getParent() != null) {
+                int top = 0;
+                for (View v = ow; v != list; ) {
+                    top += v.getTop();
+                    android.view.ViewParent vp = v.getParent();
+                    if (!(vp instanceof View)) return;
+                    v = (View) vp;
+                }
+                int bottom = top + ow.getHeight(), h = scroll.getHeight();
+                if (bottom > y + h) scroll.scrollTo(0, Math.min(top, bottom - h));
+                else if (top < y) scroll.scrollTo(0, top);
+                host.changed();
+            }
+        });
         host.changed();
     }
 
@@ -280,7 +299,7 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
         card.setOnLongClickListener(v -> { toggleActions(it.id); return true; });
         wrap.addView(card, new LinearLayout.LayoutParams(-1, -2));
 
-        if (it.id.equals(openActions)) wrap.addView(actions(it, pinned));
+        if (it.id.equals(openActions)) { wrap.addView(actions(it, pinned)); openWrap = wrap; }
         rows.add(new Object[]{card, it, latest});
         return wrap;
     }
