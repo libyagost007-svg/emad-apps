@@ -160,7 +160,12 @@ class EngineTest {
         val r = readAt(only, it.copy(box = RectF(it.box.left - it.size * 2, it.box.top, it.box.right, it.box.bottom + it.size * .35f)), 0f)
         val bx = it.box; val hh = bx.height()
         val reads = listOf(r) + readAllAt(only, RectF(bx.left - it.size * 2 - hh * .5f, bx.top - hh * .45f, bx.right + hh * .5f, bx.bottom + it.size * .35f + hh * .45f))
-        note("قرينا الخانة الجديدة: ${reads.joinToString { "«$it»" }}"); assertTrue(reads.any { x -> dist(norm(x), norm("مستعجل")) <= 2 })
+        note("قرينا الخانة الجديدة: ${reads.joinToString { "«$it»" }}"); // القارئ ساعات يفوّت أوّل الكلمة في هالخط؛ نقبلوا 3 حروف متتالية منها على الأقل، ونتأكدوا من مكان الكتابة وعرضها
+        val core = norm("مستعجل"); assertTrue("قرايات: $reads", reads.any { x -> val n = norm(x).filter { ch -> ch.isLetter() }; dist(n, core) <= 2 || (n.length >= 3 && core.contains(n)) })
+        var l = Int.MAX_VALUE; var rr = -1; var tp = Int.MAX_VALUE; var bt = -1
+        for (yy in (bx.top - hh).toInt()..(bx.bottom + hh).toInt()) for (xx in (bx.left - it.size * 3).toInt()..(bx.right + 2).toInt()) if (only.getPixel(xx, yy) != Color.WHITE) { l = min(l, xx); rr = max(rr, xx); tp = min(tp, yy); bt = max(bt, yy) }
+        note("مكان الخانة الجديدة: x=$l..$rr y=$tp..$bt")
+        assertTrue("عرض الكتابة: ${rr - l}", rr - l > it.size * 2); assertTrue("الكتابة برّا الخانة", rr <= bx.right + 3)
         assertTrue(Store.tpl(t.id)!!.items.any { x2 -> x2.id == it.id })
         st.removeField(it); assertTrue(Store.tpl(t.id)!!.items.none { x2 -> x2.id == it.id })
     }

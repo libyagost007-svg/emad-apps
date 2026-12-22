@@ -67,6 +67,8 @@ class FlowTest {
         rule.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasSetTextAction() and hasText(dep.text)); Thread.sleep(500)
         rule.onAllNodes(hasSetTextAction() and hasText(dep.text)).onFirst().performTextReplacement("المحاسبة")
         shot("09_list_edited")
+        // نسكّروا الكيبورد ونستنوا الشاشة تهدى قبل ما نضغطوا احفظ
+        androidx.test.espresso.Espresso.closeSoftKeyboard(); rule.waitForIdle(); Thread.sleep(1000)
         rule.onNodeWithContentDescription("احفظ نسخة جديدة").performClick()
         waitDesc("الصفحة الجديدة", 30000); shot("10_result")
         rule.onNodeWithContentDescription("الأصل").performClick(); Thread.sleep(800); shot("11_result_original")
