@@ -56,7 +56,7 @@ object Ocr {
         }
         // تشويش (ورقة متصوّرة): متوسط 3×3
         var nsum = 0.0; var nn = 0
-        for (y in 1 until h - 1 step 7) for (x in 1 until w - 1 step 7) { val v = o[y * w + x]; if (v > 200) { val d = v - o[y * w + x + 1]; nsum += d * d; nn++ } }
+        for (y in 1 until h - 1 step 7) for (x in 1 until w - 1 step 7) { val v = o[y * w + x]; val v2 = o[y * w + x + 1]; if (v > 200 && v2 > 200) { val d = v - v2; nsum += d * d; nn++ } }
         if (nn > 0 && Math.sqrt(nsum / nn) > 6) {
             val t = o.copyOf()
             for (y in 1 until h - 1) for (x in 1 until w - 1) { var sum = 0; for (dy in -1..1) for (dx in -1..1) sum += t[(y + dy) * w + x + dx]; o[y * w + x] = sum / 9 }
@@ -74,7 +74,7 @@ object Ocr {
             if (dens(t - 2, x0, x1) > .08f || dens(bt + 2, x0, x1) > .08f) return null
             return intArrayOf(t, bt)
         }
-        fun wipe(r: IntArray, x0: Int, x1: Int) { for (yy in r[0] - 1..r[1] + 1) if (yy in 0 until h) for (xx in maxOf(0, x0 - 1)..minOf(w - 1, x1 + 1)) kill[yy * w + xx] = true }
+        fun wipe(r: IntArray, x0: Int, x1: Int) { for (yy in r[0] - 2..r[1] + 2) if (yy in 0 until h) for (xx in maxOf(0, x0 - 1)..minOf(w - 1, x1 + 1)) kill[yy * w + xx] = true }
         val longH = maxOf(120, w / 6); val longV = maxOf(80, h / 14)
         val done = HashSet<Long>()
         for (y in 0 until h) {
@@ -126,6 +126,41 @@ object Ocr {
         return words to syms
     }
 
+    /** كتل الحبر اللي ما عليهاش أي كلمة مقروية: نقصّوها ونقروها سطر سطر. */
+    private fun rescue(a: TessBaseAPI, img: Bitmap, k: Float, words: List<OWord>): Pair<List<OWord>, List<OSym>> {
+        val w = img.width; val h = img.height; val C = 8; val gw = (w + C - 1) / C; val gh = (h + C - 1) / C
+        val px = IntArray(w * h); img.getPixels(px, 0, w, 0, 0, w, h)
+        val cell = BooleanArray(gw * gh)
+        for (y in 0 until h step 2) for (x in 0 until w step 2) if ((px[y * w + x] and 0xFF) < 140) cell[(y / C) * gw + x / C] = true
+        // نشيلوا اللي مغطّى بكلمات مقروية
+        for (wd in words) { val l = ((wd.box.left * k - 4) / C).toInt().coerceAtLeast(0); val r = ((wd.box.right * k + 4) / C).toInt().coerceAtMost(gw - 1)
+            val t = ((wd.box.top * k - 4) / C).toInt().coerceAtLeast(0); val b = ((wd.box.bottom * k + 4) / C).toInt().coerceAtMost(gh - 1)
+            for (yy in t..b) for (xx in l..r) cell[yy * gw + xx] = false }
+        // كتل متصلة (مع وصل الفراغات الصغيرة بين الحروف أفقيًا)
+        val seen = BooleanArray(gw * gh); val boxes = ArrayList<android.graphics.Rect>()
+        for (i in cell.indices) {
+            if (!cell[i] || seen[i]) continue
+            val st = ArrayDeque<Int>(); st.add(i); seen[i] = true
+            var l = gw; var t = gh; var r = 0; var b = 0
+            while (st.isNotEmpty()) {
+                val c = st.removeLast(); val cx = c % gw; val cy = c / gw
+                l = minOf(l, cx); r = maxOf(r, cx); t = minOf(t, cy); b = maxOf(b, cy)
+                for (dy in -1..1) for (dx in -2..2) { val nx = cx + dx; val ny = cy + dy; if (nx in 0 until gw && ny in 0 until gh) { val j = ny * gw + nx; if (cell[j] && !seen[j]) { seen[j] = true; st.add(j) } } }
+            }
+            val bw = (r - l + 1) * C; val bh = (b - t + 1) * C
+            if (bh in 12..160 && bw >= 12 && bw < w * .9f) boxes += android.graphics.Rect(maxOf(0, l * C - 6), maxOf(0, t * C - 6), minOf(w, (r + 1) * C + 6), minOf(h, (b + 1) * C + 6))
+        }
+        val ws = ArrayList<OWord>(); val ss = ArrayList<OSym>()
+        for (bx in boxes.sortedByDescending { it.width() * it.height() }.take(40)) {
+            val crop = Bitmap.createBitmap(img, bx.left, bx.top, bx.width(), bx.height())
+            val (cw, cs) = pass(a, crop, 1f, TessBaseAPI.PageSegMode.PSM_SINGLE_LINE); crop.recycle()
+            fun off(r: RectF) = RectF((r.left + bx.left) / k, (r.top + bx.top) / k, (r.right + bx.left) / k, (r.bottom + bx.top) / k)
+            cw.filter { it.text.any { ch -> ch.isLetterOrDigit() } }.forEach { ws += OWord(it.text, off(it.box), it.conf) }
+            cs.forEach { ss += OSym(it.ch, off(it.box), it.conf) }
+        }
+        return ws to ss
+    }
+
     private fun overlap(a: RectF, b: RectF): Float {
         val w = minOf(a.right, b.right) - maxOf(a.left, b.left); val h = minOf(a.bottom, b.bottom) - maxOf(a.top, b.top)
         if (w <= 0 || h <= 0) return 0f
@@ -140,7 +175,6 @@ object Ocr {
         val img = if (k > 1f) Bitmap.createScaledBitmap(prep, (page.width * k).toInt(), (page.height * k).toInt(), true) else prep
         val (w1, s1) = pass(a, img, k, TessBaseAPI.PageSegMode.PSM_AUTO)
         val (w2, s2) = pass(a, img, k, TessBaseAPI.PageSegMode.PSM_SPARSE_TEXT)
-        if (img !== prep) img.recycle(); prep.recycle()
         // الكلمات من القرايتين: الأوثق أول، واللي تتداخل مع كلمة مقبولة تنرمى
         // الأوثق أول؛ الضعيفة (تحت 30) تدخل بس لو مكانها فاضي
         val words = ArrayList<OWord>()
@@ -148,8 +182,13 @@ object Ocr {
         for (w in all.filter { it.conf >= 30 }.sortedByDescending { it.conf }) if (words.none { overlap(it.box, w.box) > .35f }) words += w
         for (w in all.filter { it.conf in 12f..29.99f }.sortedByDescending { it.conf }) if (words.none { overlap(it.box, w.box) > .1f }) words += w
         last = "قراية عادية: " + w1.joinToString(" | ") { "${it.text}(${it.conf.toInt()})" } + "\nقراية متفرقة: " + w2.joinToString(" | ") { "${it.text}(${it.conf.toInt()})" }
+        // نصوص باقية ما انقرتش (القارئ أحيانًا يفوّت سطر كامل): كل كتلة حبر ما عليهاش كلمة نقروها وحدها
+        val (w3, s3) = rescue(a, img, k, words)
+        if (img !== prep) img.recycle(); prep.recycle()
+        for (w in w3.sortedByDescending { it.conf }) if (w.conf >= 40 && words.none { overlap(it.box, w.box) > .35f }) words += w
+        last += "\nقراية الكتل الباقية: " + w3.joinToString(" | ") { "${it.text}(${it.conf.toInt()})" }
         val syms = ArrayList<OSym>()
-        for (s in (s1 + s2).sortedByDescending { it.conf }) if (syms.none { overlap(it.box, s.box) > .5f }) syms += s
+        for (s in (s1 + s2 + s3).sortedByDescending { it.conf }) if (syms.none { overlap(it.box, s.box) > .5f }) syms += s
         return OPage(words.map { OLine(RectF(it.box), mutableListOf(it)) }, syms)
     }
 

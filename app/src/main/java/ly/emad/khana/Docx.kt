@@ -74,6 +74,11 @@ object Docx {
             if (ts.isEmpty()) { // فقرة فاضية: نزيدوا نص بتنسيق الفقرة
                 val r = d.createElementNS(W, "w:r")
                 (p.getElementsByTagNameNS(W, "rPr").item(0) as? Element)?.let { r.appendChild(rename(d, it.cloneNode(true) as Element)) }
+                // فقرة فاضية من غير تنسيق: لو النص عربي نخلّوها من اليمين لليسار
+                if (nt.any { it in '\u0600'..'\u06FF' }) {
+                    if (p.getElementsByTagNameNS(W, "pPr").length == 0) { val pp = d.createElementNS(W, "w:pPr"); pp.appendChild(d.createElementNS(W, "w:bidi")); p.insertBefore(pp, p.firstChild) }
+                    if (r.getElementsByTagNameNS(W, "rPr").length == 0) { val rp = d.createElementNS(W, "w:rPr"); rp.appendChild(d.createElementNS(W, "w:rtl")); r.appendChild(rp) }
+                }
                 val t = d.createElementNS(W, "w:t"); t.setAttributeNS(XMLNS, "xml:space", "preserve"); t.textContent = nt; r.appendChild(t); p.appendChild(r); continue
             }
             val texts = ts.map { it.textContent }
