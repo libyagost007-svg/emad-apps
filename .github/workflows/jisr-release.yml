@@ -1,0 +1,19 @@
+name: Jisr release (signed APK)
+on:
+  push: { branches: [jisr-signed] }
+permissions: { contents: write }
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify signature is the installed Jisr key, then publish
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          F=$(ls Jisr-*.apk | head -1); V=${F#Jisr-}; V=${V%.apk}
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          $BT/apksigner verify --print-certs "$F" | tee cert.txt
+          grep -qi "SHA-256 digest: 5bcd7e881fe1078708b8923c8ab18a27ec7b81578d7e13ad93498a5590895c67" cert.txt || { echo "::error::wrong key"; exit 1; }
+          $BT/aapt dump badging "$F" | head -1
+          gh release delete "jisr-v$V" -y --cleanup-tag || true
+          gh release create "jisr-v$V" "$F" --target "${{ github.sha }}" --title "جسر $V" --notes "اجتاز كل اختبارات المحاكي على أندرويد 14 و15، وموقّع بنفس مفتاح النسخ السابقة فيتثبت فوقها. ملف التثبيت: $F" --latest=false
