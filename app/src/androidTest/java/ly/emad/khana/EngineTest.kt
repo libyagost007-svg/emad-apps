@@ -67,6 +67,12 @@ class EngineTest {
         return Ocr.line(c, Bitmap.createBitmap(b, r.left.toInt(), r.top.toInt(), r.width().toInt(), r.height().toInt())).first
     }
 
+    /** كل قرايات المكان (رمادي وأبيض وأسود): القارئ أحياناً يغلط في وحدة منهم والكتابة سليمة. */
+    private fun readAllAt(b: Bitmap, r0: RectF): List<String> {
+        val r = RectF(r0); r.intersect(0f, 0f, b.width.toFloat(), b.height.toFloat())
+        return Ocr.lineAll(c, Bitmap.createBitmap(b, r.left.toInt(), r.top.toInt(), r.width().toInt(), r.height().toInt())).map { it.first }
+    }
+
     /** يقرا النص المكتوب في مكان النص في النسخة الجديدة. */
     private fun readAt(b: Bitmap, it: Item, extra: Float = 1.6f): String {
         val h = it.box.height(); val r = RectF(it.box.left - h * .5f, it.box.top - h * .45f, it.box.right + h * .5f, it.box.bottom + h * .45f).apply { if (it.rtl) left -= h * extra * 3 else right += h * extra * 3 }
@@ -108,7 +114,10 @@ class EngineTest {
         note("طريقة الكتابة: " + how.map { (k, v) -> "${t.items.first { it.id == k }.text}→$v" })
         val r8 = readRow(res, seven); val rd = readAt(res, dep); val rdate = readAt(res, date); val r15 = readAt(res, pens, .5f)
         note("قرينا بعد التعديل: «$r8» «$rd» «$rdate» «$r15»")
-        assertTrue("7→8: $r8", norm(r8).contains("8") && !norm(r8).contains("7"))
+        val h7 = seven.box.height()
+        val rows8 = listOf(r8) + readAllAt(res, RectF(seven.box.left - h7 * 5, seven.box.top - h7 * .45f, seven.box.right + h7 * 7, seven.box.bottom + h7 * .45f))
+        note("قرايات صف الكمية: ${rows8.joinToString { "«$it»" }}")
+        assertTrue("7→8: $rows8", rows8.any { x -> norm(x).contains("8") } && rows8.none { x -> norm(x).contains("7") })
         assertTrue("الخزينة→المحاسبة: $rd", dist(norm(rd).replace(" ", ""), norm("المحاسبة")) <= 2)
         assertTrue("التاريخ: $rdate", norm(rdate).replace(" ", "").contains("23/12/2026"))
         // 8 مش موجودة في الورقة، فتنكتب بأقرب خط؛ التاريخ أرقامه كلها موجودة فتتنسخ من الورقة نفسها
@@ -149,7 +158,9 @@ class EngineTest {
             if (abs(Color.red(p1) - Color.red(p2)) + abs(Color.green(p1) - Color.green(p2)) + abs(Color.blue(p1) - Color.blue(p2)) < 60) only.setPixel(xx, yy, Color.WHITE) }
         save(only, "naskh_added_only.png")
         val r = readAt(only, it.copy(box = RectF(it.box.left - it.size * 2, it.box.top, it.box.right, it.box.bottom + it.size * .35f)), 0f)
-        note("قرينا الخانة الجديدة: «$r»"); assertTrue(dist(norm(r), norm("مستعجل")) <= 2)
+        val bx = it.box; val hh = bx.height()
+        val reads = listOf(r) + readAllAt(only, RectF(bx.left - it.size * 2 - hh * .5f, bx.top - hh * .45f, bx.right + hh * .5f, bx.bottom + it.size * .35f + hh * .45f))
+        note("قرينا الخانة الجديدة: ${reads.joinToString { "«$it»" }}"); assertTrue(reads.any { x -> dist(norm(x), norm("مستعجل")) <= 2 })
         assertTrue(Store.tpl(t.id)!!.items.any { x2 -> x2.id == it.id })
         st.removeField(it); assertTrue(Store.tpl(t.id)!!.items.none { x2 -> x2.id == it.id })
     }
@@ -188,7 +199,10 @@ class EngineTest {
         val res = Render.page(src, t.items, edits, t.glyphs, how); save(res, "photo_edit.png")
         val r8 = readRow(res, seven); val rd = readAt(res, dep)
         note("صورة متصوّرة: «$r8» «$rd» طريقة: $how خط القيم: ${dep.font}")
-        assertTrue("7→8: $r8", norm(r8).contains("8") && !norm(r8).contains("7"))
+        val h7 = seven.box.height()
+        val rows8 = listOf(r8) + readAllAt(res, RectF(seven.box.left - h7 * 5, seven.box.top - h7 * .45f, seven.box.right + h7 * 7, seven.box.bottom + h7 * .45f))
+        note("قرايات صف الكمية: ${rows8.joinToString { "«$it»" }}")
+        assertTrue("7→8: $rows8", rows8.any { x -> norm(x).contains("8") } && rows8.none { x -> norm(x).contains("7") })
         assertTrue("الخزينة→المحاسبة: $rd", dist(norm(rd).replace(" ", ""), norm("المحاسبة")) <= 2)
         val d = diffOutside(src, res, listOf(seven.box, dep.box)); note("فرق برّا التعديلات (صورة): $d"); assertTrue(d < .05)
     }

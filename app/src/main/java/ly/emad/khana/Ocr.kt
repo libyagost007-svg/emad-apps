@@ -256,26 +256,29 @@ object Ocr {
         return OPage(words.map { OLine(RectF(it.box), mutableListOf(it)) }, syms)
     }
 
-    /** قراية سريعة لنص مستطيل واحد (للتأكد بعد الكتابة، وفي الاختبارات). */
-    @Synchronized fun line(c: Context, b: Bitmap): Pair<String, Float> {
+    /** كل القرايات لنص مستطيل واحد: الرمادي أول، وبعده أبيض وأسود بثلاث حدود (للاختبارات والاختيار). */
+    @Synchronized internal fun lineAll(c: Context, b: Bitmap, all: Boolean = true): List<Pair<String, Float>> {
         val a = api(c); val k = if (b.height < 60) 60f / b.height else 1f
         val clean0 = prepare(b); val clean = padded(clean0, 0, 0, clean0.width, clean0.height); clean0.recycle()
         val img = if (k > 1f) Bitmap.createScaledBitmap(clean, (clean.width * k).toInt().coerceAtLeast(1), (clean.height * k).toInt().coerceAtLeast(1), true).also { clean.recycle() } else clean
-        // نقروه رمادي، ولو ما وضحش نجربوه أبيض وأسود بأكثر من حد (النقاط الفاتحة تحت الكلام تلخبط القارئ)
+        // النقاط الفاتحة تحت الكلام تلخبط القارئ، فنجربوه كمان أبيض وأسود
         fun once(bm: Bitmap): Pair<String, Float> { a.pageSegMode = TessBaseAPI.PageSegMode.PSM_SINGLE_LINE; a.setImage(bm); val t = a.utF8Text?.trim() ?: ""; val cf = if (t.any { it.isLetterOrDigit() }) a.meanConfidence().toFloat() else 0f; a.clear(); return t to cf }
-        val grey = once(img); var best = grey
-        if (grey.second < 80f) {
+        val res = arrayListOf(once(img))
+        if (all || res[0].second < 80f) {
             val w = img.width; val h = img.height; val src = IntArray(w * h); img.getPixels(src, 0, w, 0, 0, w, h)
             for (th in intArrayOf(160, 130, 100)) {
                 val px = IntArray(w * h) { if ((src[it] and 0xFF) < th) 0xFF000000.toInt() else -1 }
-                val bm = Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888); val r = once(bm); bm.recycle()
-                // الأبيض والأسود ياخذ مكان الرمادي بس لو أوضح منه بفرق واضح
-                if (r.second > best.second && r.second >= grey.second + 15f) best = r
-                if (best.second >= 85f) break
+                val bm = Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888); res += once(bm); bm.recycle()
             }
         }
         img.recycle()
-        val (t, conf) = best
-        return t to conf
+        return res
+    }
+
+    /** قراية سريعة لنص مستطيل واحد (لمسك الكلام اللي فوّته القارئ). */
+    fun line(c: Context, b: Bitmap): Pair<String, Float> {
+        val r = lineAll(c, b, false); val grey = r[0]
+        // الأبيض والأسود ياخذ مكان الرمادي بس لو أوضح منه بفرق واضح
+        return r.drop(1).filter { it.second >= grey.second + 15f }.maxByOrNull { it.second } ?: grey
     }
 }
