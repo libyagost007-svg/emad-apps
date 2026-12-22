@@ -6,8 +6,8 @@ android {
         applicationId "ly.emad.retry"
         minSdk 30
         targetSdk 34
-        versionCode 8
-        versionName "3.2"
+        versionCode 9
+        versionName "3.3"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
     signingConfigs {
@@ -19,7 +19,9 @@ android {
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
 dependencies {
-    // بلا ADB ولا تصحيح لاسلكي: إمكانية الوصول فقط
+    // الخلفية المخفية فقط: اتصال ADB داخلي بالهاتف نفسه (Apache-2.0) يشغّل التصحيح اللاسلكي وقت المحاولات ويطفيه بعدها
+    implementation "com.github.MuntashirAkon:libadb-android:3.1.1"
+    implementation "org.conscrypt:conscrypt-android:2.5.3"
     testImplementation "junit:junit:4.13.2"
     androidTestImplementation "androidx.test:runner:1.5.2"
     androidTestImplementation "androidx.test:core:1.5.0"

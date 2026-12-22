@@ -50,9 +50,16 @@ public class FakePresto extends Activity {
         done.setText("تم قبول الطلب");
         TextView foot = new TextView(this);
         foot.setText("سلة المشتريات");
-        retry.setOnClickListener(v -> { clicks++; show(); });
+        retry.setOnClickListener(v -> {
+            clicks++;
+            show();
+            int d = getDisplay() == null ? -1 : getDisplay().getDisplayId();
+            android.util.Log.i("FakePresto", "clicks=" + clicks + " display=" + d);
+        });
         l.addView(title); l.addView(msg); l.addView(retry); l.addView(counter); l.addView(done); l.addView(foot);
         setContentView(l);
+        Intent in = getIntent();
+        if (in != null && in.hasExtra("accept")) acceptAfter = in.getIntExtra("accept", 3);
         show();
     }
 

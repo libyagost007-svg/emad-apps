@@ -24,6 +24,10 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.ImageView;
+import android.view.ViewGroup;
+import android.app.NotificationManager;
+import android.content.ActivityNotFoundException;
 import android.widget.Toast;
 import java.util.List;
 
@@ -38,6 +42,7 @@ public class MainActivity extends Activity {
     private TextView setup, status, how;
     private Button fix, locked, mode, target, interval, max, tries, go;
     private EditText busy, button, accept;
+    private ImageView preview;
 
     private final Runnable refresh = new Runnable() {
         @Override public void run() { update(); h.postDelayed(this, 1000); }
@@ -84,6 +89,12 @@ public class MainActivity extends Activity {
         c.addView(text("إذا نجحت محاولة فقد يتأكد الطلب ويُخصم ثمنه، فلا تشغّله إلا على طلب تريده.", 14, SUB, false));
         c.addView(go = btn("", GREEN, v -> toggle()));
         c.addView(status = text("", 15, INK, true));
+        preview = new ImageView(this);
+        preview.setAdjustViewBounds(true);
+        preview.setContentDescription("معاينة شاشة الخلفية المخفية");
+        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(dp(200), ViewGroup.LayoutParams.WRAP_CONTENT);
+        plp.gravity = Gravity.CENTER_HORIZONTAL; plp.topMargin = dp(12);
+        c.addView(preview, plp);
 
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
@@ -107,42 +118,86 @@ public class MainActivity extends Activity {
                 .setNegativeButton("إغلاق", null).show();
     }
 
-    private boolean jump() { return sp.getBoolean("jump", false); }
+    private boolean hidden() { return sp.getBoolean("hidden", false); }
+    private boolean jump() { return !hidden() && sp.getBoolean("jump", false); }
 
     private void pickMode() {
         if (RunnerService.running) { toast("أوقفه أولًا"); return; }
         new AlertDialog.Builder(this).setTitle("طريقة العمل").setItems(new String[]{
-                "في الخلفية: اطلع من التطبيق واستعمل جوالك، ومُعاوِد يجيبه لثانيتين وقت كل محاولة ويرجعك",
-                "نافذة عائمة أو نصف الشاشة: التطبيق يبقى ظاهر صغير وما يقطعكش"},
-                (d, i) -> { sp.edit().putBoolean("jump", i == 0).apply(); update(); }).show();
+                "مخفي كامل: يخدم في الخلفية وما تشوفش شي. يشعّل التصحيح اللاسلكي وقت المحاولات بس ويطفيه لما يكمّل (يحتاج واي فاي)",
+                "في الخلفية بالقفز: بلا تصحيح لاسلكي. يجيب التطبيق ثانيتين وقت كل محاولة ويرجعك",
+                "نافذة عائمة أو نصف الشاشة: بلا تصحيح لاسلكي. التطبيق يبقى ظاهر صغير"},
+                (d, i) -> { sp.edit().putBoolean("hidden", i == 0).putBoolean("jump", i == 1).apply(); update(); }).show();
+    }
+
+    // 0 جاهز، 1 خيارات المطور مغلقة، 2 بلا اقتران
+    private int setupState() {
+        return !Adb.developer(this) ? 1 : sp.getBoolean("paired", false) ? 0 : 2;
+    }
+
+    private void hiddenSetup() {
+        if (setupState() == 1) {
+            toast("اضغط «رقم الإصدار» 7 مرات ثم ارجع إلى مُعاوِد");
+            startActivity(new Intent(Settings.ACTION_DEVICE_INFO_SETTINGS));
+            return;
+        }
+        if (!getSystemService(NotificationManager.class).areNotificationsEnabled()) {
+            toast("اسمح بإشعارات مُعاوِد أولًا، فالرمز يُكتب في الإشعار");
+            startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()));
+            return;
+        }
+        startForegroundService(new Intent(this, PairService.class));
+        Bundle args = new Bundle();
+        args.putString(":settings:fragment_args_key", "toggle_adb_wireless");
+        Intent i = new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)
+                .putExtra(":settings:fragment_args_key", "toggle_adb_wireless").putExtra(":settings:show_fragment_args", args);
+        try { startActivity(i); } catch (ActivityNotFoundException e) { startActivity(new Intent(Settings.ACTION_SETTINGS)); }
+    }
+
+    private void showHiddenSetup() {
+        int s = setupState();
+        String hint = PairService.line;
+        setup.setText(s == 0 ? (Adb.canToggle(this) ? "جاهز ✓ يشعّل التصحيح اللاسلكي وقت المحاولات بس ويطفيه لما يكمّل. لازم تكون على واي فاي."
+                        : "مقترن ✓ فعّل «تصحيح الأخطاء اللاسلكي» بنفسك قبل التشغيل.")
+                : s == 1 ? "فعّل «خيارات المطور» مرة واحدة: حول الهاتف ← اضغط «رقم الإصدار» 7 مرات."
+                : hint.isEmpty() ? "إعداد لمرة واحدة: اتصل بالواي فاي، ثم اكتب رمزًا من 6 أرقام في إشعار مُعاوِد." : hint);
+        fix.setVisibility(s == 0 && Adb.canToggle(this) ? View.GONE : View.VISIBLE);
+        fix.setText(s == 0 ? "إعادة الإعداد" : s == 1 ? "فتح «حول الهاتف»" : "ابدأ الإعداد");
     }
 
     private void doSetup() {
+        if (hidden()) { hiddenSetup(); return; }
         toast("اختر مُعاوِد من التطبيقات المثبتة ثم فعّله");
         startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
     }
 
     private void update() {
-        boolean can = ClickService.self != null;
+        boolean hid = hidden();
+        boolean can = hid ? setupState() == 0 : ClickService.self != null;
         boolean j = jump();
-        mode.setText(j ? "الطريقة: في الخلفية (يقفز وقت المحاولة)" : "الطريقة: نافذة عائمة أو نصف الشاشة");
-        how.setText(j ? "اضغط تشغيل وأوصل التطبيق لرسالة الانشغال، بعدها اطلع منه واستعمل جوالك عادي. قبل كل محاولة يجيبه مُعاوِد قدامك ثانيتين، يضغط، ويرجعك للي كنت فيه. الشاشة لازم تبقى مفتوحة (مُعاوِد يخليها مفتوحة وحده)؛ لو طفيتها أو قفلتها يوقف لين تفتحها."
+        mode.setText(hid ? "الطريقة: مخفي كامل (تصحيح لاسلكي وقت المحاولات بس)" : j ? "الطريقة: في الخلفية بالقفز" : "الطريقة: نافذة عائمة أو نصف الشاشة");
+        how.setText(hid ? "افتح التطبيق المختار وأوصله لرسالة الانشغال، ارجع هنا واضغط تشغيل. مُعاوِد يشعّل التصحيح اللاسلكي، ينقل التطبيق لشاشة مخفية ويكمّل المحاولات وإنت تستعمل جوالك، ولما يكمّل يرجّع التطبيق ويطفي التصحيح اللاسلكي. لازم واي فاي." : j ? "اضغط تشغيل وأوصل التطبيق لرسالة الانشغال، بعدها اطلع منه واستعمل جوالك عادي. قبل كل محاولة يجيبه مُعاوِد قدامك ثانيتين، يضغط، ويرجعك للي كنت فيه. الشاشة لازم تبقى مفتوحة (مُعاوِد يخليها مفتوحة وحده)؛ لو طفيتها أو قفلتها يوقف لين تفتحها."
                 : "اضغط تشغيل، ثم أبقِ التطبيق المختار ظاهرًا في نافذة عائمة أو نصف الشاشة واستعمل هاتفك في الباقي. يبدأ الضغط وحده عند ظهور رسالة الانشغال، والشاشة تبقى مفتوحة.");
-        locked.setVisibility(!can && Build.VERSION.SDK_INT >= 33 ? View.VISIBLE : View.GONE);
-        setup.setText(can ? "جاهز ✓ إذن «إمكانية الوصول» مفعّل." : "فعّل إذن «إمكانية الوصول» لمُعاوِد مرة واحدة. لا يحتاج خيارات المطور.");
-        fix.setVisibility(can ? View.GONE : View.VISIBLE);
-        fix.setText("تفعيل الإذن");
+        locked.setVisibility(!hid && !can && Build.VERSION.SDK_INT >= 33 ? View.VISIBLE : View.GONE);
+        if (hid) showHiddenSetup();
+        else {
+            setup.setText(can ? "جاهز ✓ إذن «إمكانية الوصول» مفعّل." : "فعّل إذن «إمكانية الوصول» لمُعاوِد مرة واحدة. لا يحتاج خيارات المطور.");
+            fix.setVisibility(can ? View.GONE : View.VISIBLE);
+            fix.setText("تفعيل الإذن");
+        }
         target.setText("التطبيق: " + sp.getString("label", "اختر"));
         interval.setText("بين كل ضغطة: " + sp.getInt("interval", 20) + " ثانية");
         max.setText("أقصى مدة: " + sp.getInt("max", 60) + " دقيقة");
         int t = sp.getInt("tries", 0);
         tries.setText("عدد المحاولات: " + (t == 0 ? "بلا حد" : t));
         boolean on = RunnerService.running;
-        go.setText(on ? "إيقاف" : "تشغيل");
+        go.setText(on ? "إيقاف" : hid ? "تشغيل في الخلفية المخفية" : "تشغيل");
         paint(go, on ? RED : GREEN);
         go.setEnabled(on || can);
         go.setAlpha(go.isEnabled() ? 1f : .4f);
         status.setText(RunnerService.line);
+        preview.setImageBitmap(on && hid ? RunnerService.shot : null);
+        if (on && hid) RunnerService.send("preview");
     }
 
     private void toggle() {
@@ -150,6 +205,7 @@ public class MainActivity extends Activity {
         if (sp.getString("pkg", "").isEmpty()) { pickApp(); return; }
         save();
         startForegroundService(new Intent(this, RunnerService.class));
+        if (hidden()) return;
         Intent t = getPackageManager().getLaunchIntentForPackage(sp.getString("pkg", ""));
         int fl = Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED;
         if (!jump()) fl |= Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT;

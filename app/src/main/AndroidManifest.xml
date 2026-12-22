@@ -5,6 +5,12 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <uses-permission android:name="android.permission.VIBRATE"/>
+    <!-- الخلفية المخفية فقط: اتصال ADB بالهاتف نفسه عبر التصحيح اللاسلكي -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE"/>
+    <!-- يمنحها التطبيق لنفسه بعد الاقتران، ليشغّل التصحيح اللاسلكي وقت المحاولات فقط ثم يطفئه -->
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" xmlns:tools="http://schemas.android.com/tools" tools:ignore="ProtectedPermissions"/>
     <queries>
         <intent>
             <action android:name="android.intent.action.MAIN"/>
@@ -21,7 +27,11 @@
         </activity>
         <service android:name=".RunnerService" android:exported="false" android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Retries the user's own order in a visible window through accessibility until it changes"/>
+                android:value="Retries the user's own order until it changes, on a hidden display or in a visible window"/>
+        </service>
+        <service android:name=".PairService" android:exported="false" android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Finds this phone's own pairing service and takes the pairing code from a notification"/>
         </service>
         <service android:name=".ClickService" android:exported="true" android:label="مُعاوِد"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">

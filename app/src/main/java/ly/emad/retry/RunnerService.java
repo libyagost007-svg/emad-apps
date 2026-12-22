@@ -15,21 +15,47 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.os.SystemClock;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Rect;
+import android.view.WindowManager;
+import io.github.muntashirakon.adb.AdbPairingRequiredException;
+import io.github.muntashirakon.adb.AdbStream;
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import org.json.JSONObject;
 
-/** خدمة أمامية تشغّل حلقة المحاولة عبر «إمكانية الوصول» وتعرض الحالة وتنبّه عند الانتهاء. بلا ADB ولا تصحيح لاسلكي. */
+/** خدمة أمامية: الخلفية المخفية (محرّك shell عبر ADB داخلي)، أو القفز، أو النافذة الظاهرة بإمكانية الوصول. */
 public class RunnerService extends Service {
     static final String STOP = "stop";
     static volatile boolean running;
     static volatile String line = "";
+    static volatile Bitmap shot;
+    private static volatile OutputStream toEngine;
+    private static final ExecutorService io = Executors.newSingleThreadExecutor();
 
     private final Handler h = new Handler(Looper.getMainLooper());
     private NotificationManager nm;
     private PowerManager.WakeLock wake;
     private SharedPreferences sp;
     private final Retry retry = new Retry();
-    private boolean started, warned, jump;
+    private boolean started, warned, jump, hidden;
     private long pausedAt;
     private volatile boolean finished;
+
+    /** أمر للمحرّك، خارج الخيط الرئيسي. */
+    static void send(String cmd) {
+        io.execute(() -> {
+            OutputStream o = toEngine;
+            if (o != null) try { o.write((cmd + "\n").getBytes(StandardCharsets.UTF_8)); o.flush(); } catch (Exception ignored) {}
+        });
+    }
 
     /** بلا خيارات مطور: التطبيق ظاهر في نافذة عائمة أو نصف الشاشة. */
     private void visibleSession() {
@@ -75,8 +101,63 @@ public class RunnerService extends Service {
                 ClickService cs = ClickService.self;
                 if (cs != null && !cs.usable()) return "المحاولات: " + n + of() + " • الشاشة مطفأة أو مقفولة: يكمل لما تفتحها";
                 return "المحاولات: " + n + of() + " • في الخلفية، التالية بعد " + next + " ث";
-            default: return "جارٍ التشغيل…";
+            default: return hidden ? "جارٍ نقل التطبيق إلى الخلفية…" : "جارٍ التشغيل…";
         }
+    }
+
+    private void session() {
+        boolean turnedOn = false;
+        String state = "error", why = null, stray = "";
+        try {
+            Adb adb = Adb.get(this);
+            if (!Adb.wireless(this) && Adb.canToggle(this)) { Adb.setWireless(this, true); turnedOn = true; }
+            say("جارٍ الاتصال بالهاتف…");
+            adb.disconnect();
+            try { adb.connectTls(this, 20_000); }
+            catch (AdbPairingRequiredException e) {
+                sp.edit().putBoolean("paired", false).apply();
+                throw new Exception("نسي الهاتف الاقتران. أعد الإعداد من الخطوة 1.");
+            } catch (InterruptedException | IOException e) {
+                throw new Exception("تعذر الاتصال. تأكد أن الواي فاي متصل وأن «تصحيح الأخطاء اللاسلكي» مفعّل، ووافق إن سألك الهاتف عن الشبكة.");
+            }
+            if (finished) return; // أُوقف أثناء الاتصال
+            Rect r = getSystemService(WindowManager.class).getMaximumWindowMetrics().getBounds();
+            JSONObject o = new JSONObject().put("pkg", sp.getString("pkg", "")).put("comp", sp.getString("comp", ""))
+                    .put("busy", sp.getString("busy", MainActivity.BUSY)).put("button", sp.getString("button", MainActivity.BUTTON))
+                    .put("accept", sp.getString("accept", MainActivity.ACCEPT)).put("interval", sp.getInt("interval", 20))
+                    .put("max", sp.getInt("max", 60)).put("tries", sp.getInt("tries", 0))
+                    .put("w", Math.min(r.width(), r.height())).put("h", Math.max(r.width(), r.height()))
+                    .put("dpi", getResources().getConfiguration().densityDpi);
+            String arg = Base64.getEncoder().encodeToString(o.toString().getBytes(StandardCharsets.UTF_8));
+            try (AdbStream s = adb.openStream("exec:CLASSPATH=" + getApplicationInfo().sourceDir
+                    + " exec app_process /system/bin --nice-name=muawid_engine " + Engine.class.getName() + " " + arg + " 2>&1")) {
+                toEngine = s.openOutputStream();
+                BufferedReader in = new BufferedReader(new InputStreamReader(s.openInputStream(), StandardCharsets.UTF_8));
+                try {
+                    for (String l; why == null && (l = in.readLine()) != null; ) {
+                        if (l.startsWith("P ")) {
+                            byte[] d = Base64.getDecoder().decode(l.substring(2).trim());
+                            shot = BitmapFactory.decodeByteArray(d, 0, d.length);
+                        } else if (l.startsWith("S ")) {
+                            JSONObject j = new JSONObject(l.substring(2));
+                            String st = j.optString("state");
+                            int n = j.optInt("count");
+                            if (!Logic.running(st)) { state = st; why = j.optString("msg") + (n > 0 ? " (المحاولات: " + n + ")" : ""); }
+                            else say(describe(st, n, j.optInt("next")));
+                        } else if (!l.trim().isEmpty()) stray = l.trim();
+                    }
+                } catch (IOException ignored) { /* انقطع المجرى */ }
+            }
+            if (why == null) why = "انقطع الاتصال. تأكد من بقاء الواي فاي متصلًا. " + stray;
+        } catch (Throwable t) {
+            why = t.getMessage() == null ? t.toString() : t.getMessage();
+        } finally {
+            toEngine = null;
+            try { Adb.get(this).disconnect(); } catch (Throwable ignored) {}
+            if (turnedOn) try { Adb.setWireless(this, false); } catch (RuntimeException ignored) {}
+        }
+        String st = state, w = why;
+        h.post(() -> finish(st, w));
     }
 
     private void say(String s) {
@@ -105,18 +186,21 @@ public class RunnerService extends Service {
         if (i != null && STOP.equals(i.getAction())) {
             if (!started) { stopSelf(); return START_NOT_STICKY; }
             retry.stop = true;
-            if (!finished) finish("stopped", "أوقفته أنت.");
+            if (toEngine != null) send("stop");
+            else if (!finished) finish("stopped", "أوقفته أنت.");
             return START_NOT_STICKY;
         }
         if (started) return START_NOT_STICKY;
         started = true;
+        shot = null;
         line = "جارٍ التشغيل…";
         startForeground(1, note(), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
         running = true;
         wake = getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "muawid:run");
         wake.acquire((sp.getInt("max", 60) + 5) * 60_000L);
-        jump = sp.getBoolean("jump", false);
-        new Thread(this::visibleSession, "session").start();
+        hidden = sp.getBoolean("hidden", false);
+        jump = !hidden && sp.getBoolean("jump", false);
+        new Thread(hidden ? this::session : this::visibleSession, "session").start();
         return START_NOT_STICKY;
     }
 
@@ -165,9 +249,11 @@ public class RunnerService extends Service {
     }
 
     @Override public void onDestroy() {
-        finished = true; running = false;
+        finished = true; running = false; shot = null;
         h.removeCallbacksAndMessages(null);
         retry.stop = true;
+        // إغلاق الاتصال يوقف المحرّك ويعيد التطبيق إلى الشاشة، ثم يطفئ التصحيح اللاسلكي لو شعّلناه
+        if (hidden) io.execute(() -> { try { Adb.get(this).disconnect(); } catch (Throwable ignored) {} });
         if (wake != null && wake.isHeld()) wake.release();
     }
 
