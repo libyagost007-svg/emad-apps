@@ -27,6 +27,11 @@ jobs:
           V=$(grep -oP 'versionName "\K[^"]+' app/build.gradle)
           echo "V=$V" >> "$GITHUB_ENV"
           cp app/build/outputs/apk/release/app-release.apk "Midad-$V.apk"
+      - name: Phone build (arm64-v8a only, same code and signature)
+        run: |
+          ./gradlew --no-daemon assembleRelease -Pabis=arm64-v8a || (sleep 90 && ./gradlew --no-daemon assembleRelease -Pabis=arm64-v8a)
+          cp app/build/outputs/apk/release/app-release.apk "Midad-$V-arm64.apk"
+          ls -l Midad-*.apk
       - uses: actions/upload-artifact@v4
         with: { name: apk, path: "Midad-*.apk", retention-days: 5 }
       - name: Enable KVM
@@ -47,7 +52,7 @@ jobs:
           disk-size: 6000M
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: bash .github/smoke.sh "Midad-${{ env.V }}.apk" 2>&1 | tee smoke.log; adb logcat -d > dump-logcat.txt; grep -q "ALL TESTS PASSED" smoke.log
+          script: bash .github/smoke.sh "Midad-${{ env.V }}.apk" 2>&1 | tee smoke.log; adb logcat -d > dump-logcat.txt; adb install -r --abi arm64-v8a "Midad-${{ env.V }}-arm64.apk" | tee -a smoke.log; grep -q "ALL TESTS PASSED" smoke.log && grep -q "^Success" smoke.log
       - name: Save test screens to branch "ci-${GITHUB_REF_NAME}"
         if: always()
         run: |
@@ -58,10 +63,11 @@ jobs:
       - name: Release guard (same key and a higher versionCode than the last release)
         if: github.ref == 'refs/heads/midad'
         env: { GH_TOKEN: "${{ github.token }}" }
-        run: python3 .github/release-guard.py midad-v "Midad-$V.apk"
+        run: python3 .github/release-guard.py midad-v "Midad-$V-arm64.apk"
       - name: Publish release
         if: github.ref == 'refs/heads/midad'
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           gh release delete "midad-v$V" -y --cleanup-tag || true
+          cp "Midad-$V-arm64.apk" "Midad-$V.apk"
           gh release create "midad-v$V" "Midad-$V.apk" --target midad --title "مِداد $V" --notes "ملف التثبيت: Midad-$V.apk — نجحت كل الاختبارات" --latest=false
