@@ -35,6 +35,8 @@ public final class Nav {
     final ArrayList<Screen> stack = new ArrayList<>();
     Consumer<Integer> onDepth;
     Runnable onEmpty;
+    /** Index of the screen that opened the staging session («تجربة حية وحفظ»), or -1. */
+    int sessionRoot = -1;
 
     public Nav(Activity act, FrameLayout container) {
         this.act = act;
@@ -44,7 +46,15 @@ public final class Nav {
     public int depth() { return stack.size(); }
 
     public void push(String id) {
-        Screen s = new Screen(act, id, this);
+        Activity o = Staging.owner;
+        if (o != null && o != act && (o.isFinishing() || o.isDestroyed())) Staging.end(); // a closed window's session
+        boolean staged = Staging.active(act);
+        if (!staged && Staging.owner == null && Staging.isPage(id)) {
+            Staging.begin(act);
+            sessionRoot = stack.size();
+            staged = true;
+        }
+        Screen s = new Screen(act, id, this, staged);
         container.addView(s, new FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH));
         float dx = Ui.dpf(act, 48) * (Ui.rtl(container) ? -1 : 1);
         s.setAlpha(0f);
@@ -58,8 +68,23 @@ public final class Nav {
         if (onDepth != null) onDepth.accept(stack.size());
     }
 
-    public boolean pop() {
+    public boolean pop() { return pop(false); }
+
+    /** Pops the top page. Leaving the page that opened a staging session with unsaved edits asks «تحفظ التعديلات؟» first,
+     *  unless force (tab switches from outside): then the unsaved edits are dropped. */
+    public boolean pop(boolean force) {
         if (stack.isEmpty()) return false;
+        if (sessionRoot == stack.size() - 1 && Staging.active(act)) {
+            boolean dirty = Staging.dirty(act);
+            if (dirty && !force) {
+                Screen top = stack.get(stack.size() - 1);
+                Profiles.askLeave(act, () -> { if (!stack.isEmpty() && stack.get(stack.size() - 1) == top) pop(true); });
+                return true;
+            }
+            if (dirty) Sheets.toast(act, "ما انحفظتش التعديلات");
+            Staging.end();
+            sessionRoot = -1;
+        }
         Screen s = stack.remove(stack.size() - 1);
         float dx = Ui.dpf(act, 48) * (Ui.rtl(container) ? -1 : 1);
         s.animate().alpha(0f).translationX(dx).setDuration(200).setInterpolator(Ui.EASE)
@@ -79,9 +104,22 @@ public final class Nav {
         if (!stack.isEmpty()) stack.get(stack.size() - 1).rebuild();
     }
 
+    /** Pops every page without asking (unsaved staged edits are dropped). */
+    public void popAll() {
+        while (!stack.isEmpty()) pop(true);
+    }
+
+    /** The activity is going away: an open staging session ends without saving. */
+    void destroyed() {
+        if (Staging.active(act)) { Staging.end(); sessionRoot = -1; }
+    }
+
     // ---------------- top bar ----------------
     /** Top bar: 54 dp below the status bar, optional 42 dp round back button, title 17 sp / 600, optional ⋮; then an 18 dp fade. */
-    static LinearLayout topBar(Activity a, String title, Runnable onBack, Runnable onMenu) {
+    static LinearLayout topBar(Activity a, String title, Runnable onBack, Runnable onMenu) { return topBar(a, title, onBack, onMenu, null); }
+
+    /** extra: a view placed before the ⋮ button (the «حفظ» button of staged pages). */
+    static LinearLayout topBar(Activity a, String title, Runnable onBack, Runnable onMenu, View extra) {
         LinearLayout box = Ui.vbox(a);
         box.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         View status = new View(a);
@@ -102,6 +140,11 @@ public final class Nav {
         t.setPaddingRelative(Ui.dp(a, onBack != null ? 10 : 12), 0, Ui.dp(a, 8), 0);
         t.setTag("title");
         bar.addView(t, Ui.lp(0, Ui.WRAP, 1));
+        if (extra != null) {
+            LinearLayout.LayoutParams el = Ui.lp(Ui.WRAP, Ui.dp(a, 36));
+            el.setMarginEnd(Ui.dp(a, onMenu != null ? 6 : 2));
+            bar.addView(extra, el);
+        }
         if (onMenu != null) bar.addView(roundIcon(a, "more", "خيارات الصفحة", false, onMenu), Ui.lp(Ui.dp(a, 42), Ui.dp(a, 42)));
         box.addView(bar, Ui.lp(Ui.MATCH, Ui.dp(a, 54)));
         View fade = new View(a) {
@@ -130,17 +173,25 @@ public final class Nav {
         final Activity a;
         final String id;
         final Nav nav;
+        /** Inside a staging session: edits wait for «حفظ». */
+        final boolean staged;
         Page page;
         final ScrollView scroll;
         final LinearLayout holder;
         LinearLayout bar;
-        int topInset, bottomInset;
+        TextView save;
+        /** The live test keyboard docked at the bottom (staged pages), or null. */
+        LiveKeyboard dock;
+        int topInset, bottomInset, navInset;
+        boolean imeShown;
+        SharedPreferences listening;
 
-        Screen(Activity a, String id, Nav nav) {
+        Screen(Activity a, String id, Nav nav, boolean staged) {
             super(a);
             this.a = a;
             this.id = id;
             this.nav = nav;
+            this.staged = staged;
             setLayoutDirection(LAYOUT_DIRECTION_RTL);
             setBackgroundColor(Ui.BG);
             setClickable(true);
@@ -150,14 +201,35 @@ public final class Nav {
             holder = Ui.vbox(a);
             scroll.addView(holder);
             addView(scroll, new LayoutParams(Ui.MATCH, Ui.MATCH));
+            if (staged && !Staging.NO_DOCK.contains(id)) {
+                dock = new LiveKeyboard(a);
+                dock.onStaged = this::updateStaged;
+                addView(dock, new LayoutParams(Ui.MATCH, Ui.WRAP, Gravity.BOTTOM));
+                dock.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> { if (b - t != ob - ot) post(this::placeScroll); });
+            }
             setOnApplyWindowInsetsListener((v, ins) -> {
                 topInset = ins.getInsets(WindowInsets.Type.statusBars()).top;
+                navInset = ins.getInsets(WindowInsets.Type.navigationBars()).bottom;
                 bottomInset = ins.getInsets(WindowInsets.Type.navigationBars() | WindowInsets.Type.ime()).bottom;
-                scroll.setPadding(0, topInset + Ui.dp(a, 54) + Ui.dp(a, 6), 0, bottomInset + Ui.dp(a, 40));
-                if (ins.getInsets(WindowInsets.Type.ime()).bottom > 0) MainActivity.keepFocusVisible(scroll);
+                imeShown = ins.getInsets(WindowInsets.Type.ime()).bottom > 0;
+                placeScroll();
+                if (imeShown) MainActivity.keepFocusVisible(scroll);
                 return ins;
             });
             rebuild();
+        }
+
+        /** Scroll area ends above the docked keyboard (hidden while the phone keyboard is up for a field of the page). */
+        void placeScroll() {
+            boolean docked = dock != null && !imeShown;
+            if (dock != null) {
+                dock.setVisibility(docked ? VISIBLE : GONE);
+                dock.setBottomInset(navInset);
+            }
+            int dh = docked ? dock.getHeight() : 0;
+            LayoutParams sl = (LayoutParams) scroll.getLayoutParams();
+            if (sl.bottomMargin != dh) { sl.bottomMargin = dh; scroll.setLayoutParams(sl); }
+            scroll.setPadding(0, topInset + Ui.dp(a, 54) + Ui.dp(a, 6), 0, docked ? Ui.dp(a, 24) : bottomInset + Ui.dp(a, 40));
         }
 
         void rebuild() {
@@ -165,24 +237,49 @@ public final class Nav {
             holder.removeAllViews();
             page = new Page(a, id);
             page.rebuilder = this::rebuild;
-            try { Pages.build(page); } catch (Throwable e) { page.note("تعذّر فتح هذه الصفحة."); }
+            Staging.direct(() -> { try { Pages.build(page); } catch (Throwable e) { page.note("تعذّر فتح هذه الصفحة."); } });
             holder.addView(page.content, Ui.lp(Ui.MATCH, Ui.WRAP));
             if (bar != null) removeView(bar);
             boolean menu = !page.owned.isEmpty();
-            bar = topBar(a, Pages.title(id), nav::pop, menu ? () -> PageMenu.show(a, page, nav) : null);
+            save = staged ? saveButton() : null;
+            bar = topBar(a, Pages.title(id), nav::pop, menu ? () -> PageMenu.show(a, page, nav) : null, save);
             addView(bar, new LayoutParams(Ui.MATCH, Ui.WRAP, Gravity.TOP));
+            updateStaged();
             requestApplyInsets();
             scroll.post(() -> scroll.scrollTo(0, y));
         }
 
+        TextView saveButton() {
+            TextView b = Ui.text(a, "حفظ", 14, 600, Ui.TEXT);
+            b.setGravity(Gravity.CENTER);
+            b.setPadding(Ui.dp(a, 16), 0, Ui.dp(a, 16), 0);
+            b.setContentDescription("حفظ الإعدادات");
+            Ui.pressScale(b, 0.95f);
+            b.setOnClickListener(v -> Profiles.savePressed(a, null));
+            return b;
+        }
+
+        /** «حفظ» lights up while there are unsaved edits; the docked keyboard shows how many. */
+        void updateStaged() {
+            if (!staged) return;
+            int n = Staging.active(a) ? Staging.changes(a).size() : 0;
+            if (save != null) {
+                save.setBackground(n > 0 ? Ui.gradient(Ui.dp(a, 18)) : Ui.round(Ui.ink(0.07f), Ui.dp(a, 18)));
+                save.setTextColor(n > 0 ? 0xFFFFFFFF : Ui.MUTED);
+            }
+            if (dock != null) dock.showCount(n);
+        }
+
         @Override protected void onAttachedToWindow() {
             super.onAttachedToWindow();
-            Prefs.get(a).registerOnSharedPreferenceChangeListener(this);
+            listening = Prefs.get(a);
+            listening.registerOnSharedPreferenceChangeListener(this);
             requestApplyInsets();
         }
 
         @Override protected void onDetachedFromWindow() {
-            Prefs.get(a).unregisterOnSharedPreferenceChangeListener(this);
+            if (listening != null) listening.unregisterOnSharedPreferenceChangeListener(this);
+            listening = null;
             super.onDetachedFromWindow();
         }
 
@@ -191,7 +288,7 @@ public final class Nav {
         @Override public void onSharedPreferenceChanged(SharedPreferences sp, String key) {
             if (pending) return;
             pending = true;
-            postDelayed(() -> { pending = false; if (page != null) page.refresh(); }, 60);
+            postDelayed(() -> { pending = false; if (page != null) page.refresh(); updateStaged(); }, 60);
         }
     }
 

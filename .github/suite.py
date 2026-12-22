@@ -967,6 +967,39 @@ def s_translate():
 
 
 # ====================================================================== 7. themes
+LIVE_KB = "~كيبורد التجربة:"   # the live test keyboard on staged pages (desc «كيبورد التجربة: ض ص ث …»)
+SAVE_BTN = "desc:حفظ الإعدادات"  # «حفظ» in the top bar of staged pages
+
+
+def fold_live_kb():
+    """Folds the docked test keyboard so the page can scroll freely (swipes would land on its keys)."""
+    if ui.tap("desc:إخفاء كيبورد التجربة", 2):
+        time.sleep(0.5)
+
+
+def unfold_live_kb():
+    if ui.tap("desc:إظهار كيبورد التجربة", 2):
+        time.sleep(0.6)
+
+
+def save_page():
+    """Presses «حفظ» on a staged page; when it asks (a name was saved before) picks «احفظ على «…»». True when the sheet is gone."""
+    if not ui.tap(SAVE_BTN, 4):
+        return False
+    time.sleep(0.8)
+    if ui.tap("~احفظ على «", 2.5):
+        time.sleep(0.8)
+    return not ui.find("~احفظ باسم جديد")
+
+
+def key_design_pref(rooted):
+    xml = read_prefs(rooted)
+    if xml is None:
+        return None
+    m = re.search(r'<string name="key_design">([^<]*)</string>', xml)
+    return m.group(1) if m else ""
+
+
 def s_key_designs():
     """«ترتيب الأزرار»: a ready layout changes the Arabic rows on the keyboard, and the original comes back."""
     def rows_of(ks):
@@ -976,8 +1009,12 @@ def s_key_designs():
     def pick(title):
         launch(tab=1, page="key_order")
         time.sleep(1.5)
+        fold_live_kb()
         hit = ui.tap("desc:" + title, 8, scrolls=6)
         time.sleep(0.8)
+        if hit:
+            # edits on this page wait for «حفظ» (they show on the test keyboard first)
+            check(save_page(), "«حفظ» on «ترتيب الأزرار» after «%s»" % title)
         no_crash("key_order " + title)
         return hit
 
@@ -1014,6 +1051,82 @@ def s_key_designs():
         time.sleep(1.5)
         shot("page-" + page)
         no_crash(page)
+
+
+def s_live_test(rooted):
+    """«تجربة حية وحفظ»: on «ترتيب الأزرار» a new order shows on the page's test keyboard at once, the real keyboard keeps the
+    saved one until «حفظ»; leaving with unsaved edits asks «تحفظ التعديلات؟» and «تجاهل» brings everything back."""
+    def open_and_pick():
+        launch(tab=1, page="key_order")
+        time.sleep(1.5)
+        unfold_live_kb()
+        n = ui.wait(LIVE_KB, 10)
+        if not n:
+            return None, None
+        before = n.desc
+        fold_live_kb()
+        hit = ui.tap("desc:العربية 2 (PC)", 8, scrolls=6)
+        unfold_live_kb()
+        after = before
+        end = time.time() + 5
+        while hit and time.time() < end:
+            m = ui.find(LIVE_KB)
+            if m and m.desc != before:
+                after = m.desc
+                break
+            time.sleep(0.4)
+        return before, after
+
+    v0 = key_design_pref(rooted)
+    before, after = open_and_pick()
+    if not check(before, "«ترتيب الأزرار» shows the live test keyboard (%s)" % (before or "")[:60]):
+        ui.save_dump("live-kb-missing")
+        return
+    say("   live keyboard before: %s" % before)
+    say("   live keyboard after:  %s" % after)
+    check("ء" in before, "test keyboard starts with the saved order (ء on the keys)", before)
+    check("ث" in after and "ء" not in after, "test keyboard changes at once to «العربية 2 (PC)»", after)
+    check(ui.find("~تعديلات لم تُحفظ") is not None, "the unsaved-edits badge shows on the test keyboard")
+    shot("live-test-staged")
+    if v0 is not None:
+        check(key_design_pref(rooted) == v0, "nothing saved before «حفظ» (key_design still %r)" % v0)
+    # leaving asks; «تجاهل» drops the edit
+    ui.key(4)
+    asked = ui.wait("text:تحفظ التعديلات؟", 4)
+    check(asked, "leaving with unsaved edits asks «تحفظ التعديلات؟»")
+    shot("live-test-ask")
+    if asked:
+        check(ui.tap("text:تجاهل", 3), "«تجاهل» in the leave sheet")
+        time.sleep(1)
+        if v0 is not None:
+            check(key_design_pref(rooted) == v0, "«تجاهل» keeps the saved settings (key_design %r)" % v0)
+    no_crash("live test discard")
+    # again, and this time «حفظ»
+    before, after = open_and_pick()
+    check(after and "ث" in after, "test keyboard shows «العربية 2 (PC)» again")
+    check(save_page(), "«حفظ» saves the edits")
+    time.sleep(1)
+    if v0 is not None:
+        v1 = key_design_pref(rooted)
+        check(v1 is not None and v1 != v0, "«حفظ» writes the settings (key_design %r → %r)" % (v0, v1))
+    if show_kb(fresh=True):
+        names = [n for n, _, _ in kb.keys()]
+        check("ث" in names and "ء" not in names, "the real keyboard uses the saved order after «حفظ»", " ".join(names[:50]))
+        ui.key(4)
+    else:
+        bad("keyboard after «حفظ» on «ترتيب الأزرار»")
+    launch(tab=1)
+    check(ui.wait("desc:الإعدادات المحفوظة", 6), "settings tab shows the saved-settings switcher")
+    shot("live-test-profiles")
+    # back to the original order (saved)
+    launch(tab=1, page="key_order")
+    time.sleep(1.5)
+    fold_live_kb()
+    if ui.tap("desc:كيبورد برو (الافتراضي)", 8, scrolls=6):
+        time.sleep(0.8)
+        check(save_page(), "«حفظ» after going back to the original order")
+    unfold_live_kb()
+    no_crash("live test")
 
 
 def s_themes():
@@ -1207,6 +1320,7 @@ def main():
         section("translate", s_translate)
         section("themes", s_themes)
         section("key designs", s_key_designs)
+        section("live test keyboard and «حفظ»", s_live_test, rooted)
         section("side-by-side with his phone", s_match, rooted)
     say("\n=== crash watch  (%s) ===" % elapsed())
     Crashes.new()

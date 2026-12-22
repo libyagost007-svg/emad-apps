@@ -125,8 +125,10 @@ final class InputPages {
         p.view(matrix(p));
         p.cardNote("فعّل الصوت أو الاهتزاز من الأعلى أولاً، ثم اختر متى يعمل كل منهما.");
 
-        p.section("جرّب");
-        p.testField("اكتب هنا للتجربة…");
+        if (!Staging.active(a)) { // inside «تجربة حية» the docked test keyboard plays the unsaved sound and vibration
+            p.section("جرّب");
+            p.testField("اكتب هنا للتجربة…");
+        }
 
         p.onChange(() -> preview(a));
     }

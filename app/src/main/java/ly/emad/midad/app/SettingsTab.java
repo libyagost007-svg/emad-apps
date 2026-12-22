@@ -25,8 +25,34 @@ final class SettingsTab extends MainActivity.Tab {
     final LinearLayout results, tree;
     Page rootPage;
 
+    TextView profileName;
+
     SettingsTab(MainActivity a) {
         super(a, "مِداد");
+        // saved settings switcher («إعداداتي»، «الشغل»…): choosing one applies it to the keyboard
+        LinearLayout prof = Ui.hbox(a);
+        prof.setBackground(Ui.round(Ui.dark ? 0x14FFFFFF : 0xFFFFFFFF, Ui.dp(a, 22)));
+        prof.setElevation(Ui.dark ? 0 : Ui.dpf(a, 1));
+        prof.setPaddingRelative(Ui.dp(a, 14), Ui.dp(a, 10), Ui.dp(a, 12), Ui.dp(a, 10));
+        prof.addView(new Ui.Icon(a, "user", 18, Ui.ACCENT, false), Ui.lp(Ui.dp(a, 20), Ui.dp(a, 20)));
+        TextView pl0 = Ui.text(a, "الإعدادات المحفوظة", 13, 500, Ui.MUTED);
+        pl0.setPaddingRelative(Ui.dp(a, 10), 0, Ui.dp(a, 8), 0);
+        prof.addView(pl0, Ui.lp(0, Ui.WRAP, 1));
+        profileName = Ui.text(a, Profiles.current(a), 14, 600, Ui.ACCENT);
+        Ui.ellipsize(profileName, 1);
+        profileName.setMaxWidth(Ui.dp(a, 170));
+        prof.addView(profileName);
+        Ui.Icon pch = new Ui.Icon(a, "chevron", 14, Ui.MUTED, false);
+        pch.setRotation(90);
+        LinearLayout.LayoutParams pcl = Ui.lp(Ui.dp(a, 18), Ui.dp(a, 18));
+        pcl.setMarginStart(Ui.dp(a, 4));
+        prof.addView(pch, pcl);
+        prof.setContentDescription("الإعدادات المحفوظة");
+        Ui.pressable(prof, 0.98f);
+        prof.setOnClickListener(v -> Profiles.pick(a, this::refreshProfile));
+        LinearLayout.LayoutParams prl = Ui.lp(Ui.MATCH, Ui.WRAP);
+        prl.setMargins(Ui.dp(a, 16), Ui.dp(a, 6), Ui.dp(a, 16), Ui.dp(a, 2));
+        body.addView(prof, prl);
         // search pill
         LinearLayout pill = Ui.hbox(a);
         pill.setBackground(Ui.round(Ui.dark ? 0x14FFFFFF : 0xFFFFFFFF, Ui.dp(a, 30)));
@@ -93,6 +119,12 @@ final class SettingsTab extends MainActivity.Tab {
             ((InputMethodManager) a.getSystemService(android.content.Context.INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(v.getWindowToken(), 0);
             return true;
         });
+    }
+
+    /** Current saved-settings name (after a save on a page or a switch) and the rows' values. */
+    void refreshProfile() {
+        if (profileName != null) profileName.setText(Profiles.current(a));
+        if (rootPage != null) rootPage.refresh();
     }
 
     void buildTree() {

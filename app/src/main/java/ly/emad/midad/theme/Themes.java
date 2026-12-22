@@ -278,6 +278,10 @@ public final class Themes {
         }
         String id = Prefs.s(c, "theme", "ios");
         if (id == null || id.isEmpty() || !exists(c, id)) id = "ios";
+        if (ly.emad.midad.app.Staging.isStaged(c)) { // app hook: unsaved (staged) settings never enter the shared cache
+            final String sid = id;
+            return ly.emad.midad.app.Staging.cached("theme|" + id + "|" + isNight(c) + "|" + prefsVersion, () -> { KTheme t = resolve(c, sid, AUTO); decorate(c, t); return t; });
+        }
         boolean night = isNight(c);
         int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
         String k = id + "|" + night + "|" + (isTimeId(c, id) ? period(hour) : 0) + "|" + (id.startsWith("app_color") ? KTheme.targetPackage : "") + "|" + prefsVersion;
