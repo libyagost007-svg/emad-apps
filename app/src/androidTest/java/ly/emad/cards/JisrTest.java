@@ -363,6 +363,27 @@ public class JisrTest {
         assertEquals("الخانات ما تمسحتش", 0, dev().findObjects(By.text("\u2731")).size());
     }
 
+    @Test public void c8_wrongPinTypingClearsAndDuplicateIgnored() throws Exception {
+        Store st = store();
+        st.stopWaiting();
+        st.clearReply();
+        launch(true);
+        order(WAHDA, Banks.LIBYANA, 10, "1234");
+        assertTrue("نافذة التأكيد ما ظهرتش", confirmYes());
+        assertNotNull("ما بداش الانتظار", res("waiting_box", 12_000));
+        ReplyReceiver.handle(ctx(), WRONG_PIN);
+        sleep(1500);
+        assertNotNull("ما طلعتش «الرقم السري غير صحيح»", scrollTo(By.text(s(R.string.pin_wrong)), 5));
+        typePin("5");
+        sleep(600);
+        hideKeyboard();
+        assertNull("العبارة الحمراء ما اختفتش بعد أول رقم", text(s(R.string.pin_wrong), 1200));
+        ReplyReceiver.handle(ctx(), WRONG_PIN); // نفس الرد مرة ثانية
+        sleep(1500);
+        shot("c8_duplicate_ignored");
+        assertNull("نفس رد الغلط هز الخانات مرة ثانية", text(s(R.string.pin_wrong), 1200));
+    }
+
     @Test public void c7_inquiryWrongPinReopensDialog() throws Exception {
         Store st = store();
         st.stopWaiting();

@@ -40,5 +40,6 @@ run c4_purchasePinBoxes
 run c5_purchasePinIncompleteShakes
 run c6_purchaseWrongPinShakes
 run c7_inquiryWrongPinReopensDialog
+run c8_wrongPinTypingClearsAndDuplicateIgnored
 adb pull /sdcard/Android/data/$P/files/shots $O/
 exit 0
