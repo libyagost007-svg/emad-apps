@@ -141,6 +141,7 @@ public final class Backup {
             for (File f : files) {
                 String rel = f.getAbsolutePath().substring(base.length());
                 if (!withEmojiFonts && isEmojiFont(rel)) continue;
+                if (isSecret(rel) || (!withClipboard && rel.toLowerCase().contains("clip"))) continue;
                 if (parts != null && !fileInParts(rel, parts)) continue;
                 if (total + f.length() > MAX_BYTES) continue;
                 total += f.length();
@@ -152,6 +153,13 @@ public final class Backup {
             r.error = e.getMessage() == null ? e.toString() : e.getMessage();
         }
         return r;
+    }
+
+    /** Password vault and key material never leave the device in a backup or sync file. */
+    static boolean isSecret(String rel) {
+        String l = rel.toLowerCase();
+        return l.contains("vault") || l.contains("password") || l.contains("passwd") || l.contains("secret") || l.contains("keystore")
+                || l.contains("credential") || l.endsWith(".key");
     }
 
     static boolean isEmojiFont(String rel) {

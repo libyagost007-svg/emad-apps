@@ -25,7 +25,6 @@ public class MainActivity extends BaseActivity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
-        Langs.ensureDefaults(this);
         tabs = new FrameLayout(this);
         root.addView(tabs, new FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH));
         bar = new BottomNav(this);
@@ -46,7 +45,7 @@ public class MainActivity extends BaseActivity {
                     .withStartAction(() -> { if (show) bar.setVisibility(View.VISIBLE); })
                     .withEndAction(() -> { if (!show) bar.setVisibility(View.GONE); }).start();
         };
-        int tab = getIntent().getIntExtra("tab", 0);
+        int tab = b != null ? b.getInt("tab", 0) : getIntent().getIntExtra("tab", 0);
         if ("requests".equals(getIntent().getStringExtra("open"))) tab = 2;
         bar.select(tab, false, false);
         showTab(tab);
@@ -59,6 +58,11 @@ public class MainActivity extends BaseActivity {
                 requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 30);
             }
         }
+    }
+
+    @Override protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putInt("tab", Math.max(0, current));
     }
 
     int navWidth() {

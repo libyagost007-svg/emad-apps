@@ -44,14 +44,14 @@ public final class Langs {
         return false;
     }
 
-    /** Default list: device language (if supported) then English. */
+    /** Default list when the user never chose: Arabic first, the device language if supported, then English. */
     static List<String> defaults() {
         String dev = Locale.getDefault().getLanguage();
         if ("in".equals(dev)) dev = "id";
         List<String> l = new ArrayList<>();
-        if (known(dev) && !"en".equals(dev)) l.add(dev);
+        l.add("ar");
+        if (known(dev) && !l.contains(dev) && !"en".equals(dev)) l.add(dev);
         l.add("en");
-        if (!l.contains("ar") && "ar".equals(dev)) l.add(0, "ar");
         return l;
     }
 

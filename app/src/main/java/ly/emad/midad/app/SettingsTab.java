@@ -100,7 +100,7 @@ final class SettingsTab extends MainActivity.Tab {
         tree.removeAllViews();
         Page p = new Page(a, "settings_root");
         rootPage = p;
-        p.nav("لغة التطبيق", null, "globe", this::appLanguage).value(() -> appLangName());
+        p.nav("لغة التطبيق", null, "globe", this::appLanguage).sub(this::appLangName);
         p.chipsCustom("مظهر التطبيق", null, new String[]{"ليلي", "نهاري", "تلقائي"}, () -> Prefs.i(a, "app_look", 0), i -> {
             Prefs.put(a, "app_look", i);
             postDelayed(a::recreate, 280);

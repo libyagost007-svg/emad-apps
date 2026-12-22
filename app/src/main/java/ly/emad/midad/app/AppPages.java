@@ -86,7 +86,6 @@ public final class AppPages {
     // =====================================================================================
     static void languages(Page p) {
         Activity a = p.act;
-        Langs.ensureDefaults(a);
         p.owns("ar_digits", "field_western_digits", "row_digits_switch", "lang_layouts", "calc_first", "calc_grid", "num_sym_page", "num_sym_when",
                 "calc_pad", "emoji_key", "tashkeel_key", "globe_key", "ios_bottom_bar", "ios_layout", "ios_bar_left", "ios_bar_right", "langs",
                 "number_row", "side_numpad", "merged_langs", "emoji_with_globe", "key_design_landscape");
