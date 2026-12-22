@@ -518,13 +518,9 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
             dy = Math.max(minDy, Math.min(maxDy, dy));
             row.setTranslationY(dy);
             float center = (me[0] + me[1]) / 2f + dy;
-            int t = from;
-            for (int i = 0; i < n; i++) {
-                float ci = (spans.get(i)[0] + spans.get(i)[1]) / 2f;
-                if (i > from && center > ci) t = i;
-                if (i < from && center < ci && t == from) t = i;
-            }
-            to = t;
+            float[] centers = new float[n];
+            for (int i = 0; i < n; i++) centers[i] = (spans.get(i)[0] + spans.get(i)[1]) / 2f;
+            to = ClipRules.dragTarget(centers, from, center);
             int shift = me[1] - me[0] + dp(6);       // row height + its margins
             for (int i = 0; i < n; i++) {
                 if (i == from) continue;

@@ -299,8 +299,12 @@ def type_into(spec, text, label):
             if attempt:
                 warn("%s: the first `input text` was dropped, the second one landed" % label)
             return True
-        warn("%s: after typing %r the field holds %r (keyboard shown %r, focused %r)"
-             % (label, text, got, ui.ime_shown(), n is not None and getattr(n, "focused", None)))
+        foc = n is not None and getattr(n, "focused", None)
+        warn("%s: after typing %r the field holds %r (keyboard shown %r, focused %r)" % (label, text, got, ui.ime_shown(), foc))
+        if n is not None and not foc:
+            n = settled(spec, n)
+            ui.tap_xy(*n.center)
+            time.sleep(0.6)
     return False
 
 
@@ -362,9 +366,24 @@ def find_scrolling(spec, scrolls=5, avoid=(), min_h=None):
     return None
 
 
+def settled(spec, n, tries=4):
+    """The node again once the page stopped moving: a tap on a ScrollView that is still flinging only stops the fling (the
+    field under the finger never gets it), so wait until two dumps agree on where the node is."""
+    for _ in range(tries):
+        time.sleep(0.35)
+        m = ui.find(spec, ui.dump())
+        if m is None:
+            return n
+        if (m.x1, m.y1, m.x2, m.y2) == (n.x1, n.y1, n.x2, n.y2):
+            return m
+        n = m
+    return n
+
+
 def tap_scrolling(spec, scrolls=5, avoid=(), pause=0.6):
     n = find_scrolling(spec, scrolls, avoid)
     if n:
+        n = settled(spec, n)
         ui.tap_xy(*n.center)
         time.sleep(pause)
     return n
@@ -2357,7 +2376,22 @@ def s_clipboard():
     if not add_screenshot():
         warn("could not add a screenshot to the media store")
     st = open_clip()
-    st = kb.wait_state(lambda s: s.panel == "clipboard" and (s.clip_count or (0, 0, 0, 0))[3] >= 1 and s.indexed_xy("clip_img"), 6)
+    st = kb.wait_state(lambda s: s.panel == "clipboard" and (s.clip_count or (0, 0, 0, 0))[3] >= 1, 6)
+    for _ in range(4):
+        # the screenshots row sits under «آخر نسخ» and the pinned ones: scroll the panel down to it as he would
+        cur = kb.state()
+        if cur.indexed_xy("clip_img"):
+            st = cur
+            break
+        ys = [c["y"] for c in cur.clips]
+        if not ys:
+            break
+        cx, y1 = cur.clips[0]["x"], max(ys)
+        ui.swipe(cx, y1, cx, y1 - ui.dp(150), 400)
+        time.sleep(0.8)
+    else:
+        st = kb.state()
+    st = st if st and st.indexed_xy("clip_img") else None
     if check(st, "a new screenshot shows in the clipboard (clip_img)", repr(kb.state().clip_count)):
         shot("clipboard-screenshot")
         x, y = st.indexed_xy("clip_img")[min(st.indexed_xy("clip_img"))]

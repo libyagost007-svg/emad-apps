@@ -275,4 +275,16 @@ public final class ClipRules {
             into.add(new Item(id, t, x.optLong("at", 0), pinned));
         }
     }
+
+    /** Where a dragged pinned row lands: the row's own centre has reached (≥ / ≤) the centre of the furthest neighbour it
+     *  passed. The drag is clamped to the first and last rows, so reaching the end row's centre exactly must count, or a row
+     *  could never move to the top or the bottom (two pinned items could never swap). */
+    static int dragTarget(float[] centers, int from, float center) {
+        int t = from;
+        for (int i = 0; i < centers.length; i++) {
+            if (i > from && center >= centers[i]) t = i;
+            if (i < from && center <= centers[i] && t == from) t = i;
+        }
+        return t;
+    }
 }

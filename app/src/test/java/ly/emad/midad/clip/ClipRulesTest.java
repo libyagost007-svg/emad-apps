@@ -344,4 +344,16 @@ public class ClipRulesTest {
             assertEquals(r.items.size() + r.pinned.size(), v.all().size());
         }
     }
+
+    @Test public void dragReachesTheEnds() {
+        float[] two = {100, 264};
+        assertEquals(0, ClipRules.dragTarget(two, 1, 100));   // clamped exactly on the first row: swap
+        assertEquals(1, ClipRules.dragTarget(two, 0, 264));   // and down to the last
+        assertEquals(1, ClipRules.dragTarget(two, 1, 200));   // not far enough: stays
+        float[] three = {100, 264, 428};
+        assertEquals(1, ClipRules.dragTarget(three, 0, 300)); // past the middle one
+        assertEquals(2, ClipRules.dragTarget(three, 0, 428));
+        assertEquals(0, ClipRules.dragTarget(three, 2, 100));
+        assertEquals(1, ClipRules.dragTarget(three, 2, 250));
+    }
 }
