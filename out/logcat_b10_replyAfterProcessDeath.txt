@@ -1,0 +1,40 @@
+12-22 00:09:18.933   516  2706 I AppsFilter: interaction: PackageSetting{da09100 ly.emad.cards/10192} -> PackageSetting{ba09052 com.android.providers.telephony.auto_generated_rro_product__/10062} BLOCKED
+12-22 00:09:18.933   516  2706 I AppsFilter: interaction: PackageSetting{da09100 ly.emad.cards/10192} -> PackageSetting{c29f23 com.android.phone.auto_generated_rro_vendor__/10081} BLOCKED
+12-22 00:09:18.933   516  2706 I AppsFilter: interaction: PackageSetting{da09100 ly.emad.cards/10192} -> PackageSetting{76c9c20 com.google.mainline.adservices/10136} BLOCKED
+12-22 00:09:18.933   516  2706 I AppsFilter: interaction: PackageSetting{da09100 ly.emad.cards/10192} -> PackageSetting{19069d9 com.android.imsserviceentitlement/10117} BLOCKED
+12-22 00:09:18.933   516  2706 I AppsFilter: interaction: PackageSetting{da09100 ly.emad.cards/10192} -> PackageSetting{1935f9e com.google.android.healthconnect.controller/10174} BLOCKED
+12-22 00:09:18.933   516  2706 I AppsFilter: interaction: PackageSetting{da09100 ly.emad.cards/10192} -> PackageSetting{5160a7f com.android.internal.emulation.pixel_2_xl/10016} BLOCKED
+12-22 00:09:18.933   516  2706 I AppsFilter: interaction: PackageSetting{da09100 ly.emad.cards/10192} -> PackageSetting{ecf5a4c com.android.internal.emulation.pixel_3_xl/10056} BLOCKED
+12-22 00:09:18.933   516  2706 I AppsFilter: interaction: PackageSetting{da09100 ly.emad.cards/10192} -> PackageSetting{e94ca95 com.android.internal.emulation.pixel_4_xl/10047} BLOCKED
+12-22 00:09:18.933   516  2706 I AppsFilter: interaction: PackageSetting{da09100 ly.emad.cards/10192} -> PackageSetting{f51d7aa com.android.internal.emulation.pixel_fold/10006} BLOCKED
+12-22 00:09:18.933   516  2706 I AppsFilter: interaction: PackageSetting{da09100 ly.emad.cards/10192} -> PackageSetting{d0acf9b com.android.bookmarkprovider/10114} BLOCKED
+12-22 00:09:18.933   516  2706 I AppsFilter: interaction: PackageSetting{da09100 ly.emad.cards/10192} -> PackageSetting{5bdcf38 com.google.android.overlay.pixelconfigcommon/10014} BLOCKED
+12-22 00:09:18.933   516  2706 I AppsFilter: interaction: PackageSetting{da09100 ly.emad.cards/10192} -> PackageSetting{4447b11 com.android.systemui.accessibility.accessibilitymenu.auto_generated_rro_product__/10050} BLOCKED
+12-22 00:09:18.933   516  2706 I AppsFilter: interaction: PackageSetting{da09100 ly.emad.cards/10192} -> PackageSetting{ecdc476 com.android.systemui.emulation.pixel_3a/10013} BLOCKED
+12-22 00:09:18.933   516  2706 I AppsFilter: interaction: PackageSetting{da09100 ly.emad.cards/10192} -> PackageSetting{8bcca77 com.android.systemui.emulation.pixel_4a/10000} BLOCKED
+12-22 00:09:18.933   516  2706 I AppsFilter: interaction: PackageSetting{da09100 ly.emad.cards/10192} -> PackageSetting{d1ca6e4 com.android.systemui.emulation.pixel_6a/10042} BLOCKED
+12-22 00:09:18.933   516  2706 I AppsFilter: interaction: PackageSetting{da09100 ly.emad.cards/10192} -> PackageSetting{864b74d com.android.systemui.emulation.pixel_7a/10017} BLOCKED
+12-22 00:09:18.934   516  2706 I AppsFilter: interaction: PackageSetting{da09100 ly.emad.cards/10192} -> PackageSetting{549b202 com.google.android.settings.intelligence/10118} BLOCKED
+12-22 00:09:18.934   516  2706 I AppsFilter: interaction: PackageSetting{da09100 ly.emad.cards/10192} -> PackageSetting{4299713 com.google.android.uwb.resources/10189} BLOCKED
+12-22 00:09:18.934   516  2706 I AppsFilter: interaction: PackageSetting{da09100 ly.emad.cards/10192} -> PackageSetting{9f6dbbb com.android.cts.ctsshim/10179} BLOCKED
+12-22 00:09:18.934   516  2706 I AppsFilter: interaction: PackageSetting{da09100 ly.emad.cards/10192} -> PackageSetting{d6f4d50 com.google.android.wifi.resources/10184} BLOCKED
+12-22 00:09:18.934   516  2706 I AppsFilter: interaction: PackageSetting{da09100 ly.emad.cards/10192} -> PackageSetting{dd27b49 com.google.android.wifi.dialog/10185} BLOCKED
+12-22 00:09:18.934   516  2706 I AppsFilter: interaction: PackageSetting{da09100 ly.emad.cards/10192} -> PackageSetting{7a4ec4e com.google.android.apps.wallpaper/10161} BLOCKED
+12-22 00:09:18.934   516  2706 I AppsFilter: interaction: PackageSetting{da09100 ly.emad.cards/10192} -> PackageSetting{38c916f com.google.android.odad/10121} BLOCKED
+12-22 00:09:18.934   516  2706 I AppsFilter: interaction: PackageSetting{da09100 ly.emad.cards/10192} -> PackageSetting{203ee7c com.android.settings.auto_generated_rro_product__/10028} BLOCKED
+12-22 00:09:18.934   516  2706 I AppsFilter: interaction: PackageSetting{da09100 ly.emad.cards/10192} -> PackageSetting{e3e8305 com.android.internal.systemui.navbar.gestural/10051} BLOCKED
+12-22 00:09:18.934   516  2706 I AppsFilter: interaction: PackageSetting{da09100 ly.emad.cards/10192} -> PackageSetting{7677f5a com.android.bluetoothmidiservice/10106} BLOCKED
+12-22 00:09:18.934   516  2706 I AppsFilter: interaction: PackageSetting{da09100 ly.emad.cards/10192} -> PackageSetting{97ad58b com.android.storagemanager.auto_generated_rro_product__/10026} BLOCKED
+12-22 00:09:18.934   516  2706 I AppsFilter: interaction: PackageSetting{da09100 ly.emad.cards/10192} -> PackageSetting{adf7668 com.android.phone.auto_generated_rro_product__/10061} BLOCKED
+12-22 00:09:18.934   516  2706 I AppsFilter: interaction: PackageSetting{da09100 ly.emad.cards/10192} -> PackageSetting{3a94a81 android.auto_generated_rro_product__/10069} BLOCKED
+12-22 00:09:18.934   516  2706 I AppsFilter: interaction: PackageSetting{da09100 ly.emad.cards/10192} -> PackageSetting{48e3726 com.android.internal.systemui.navbar.gestural_narrow_back/10052} BLOCKED
+12-22 00:09:18.934   516  2706 I AppsFilter: interaction: PackageSetting{da09100 ly.emad.cards/10192} -> PackageSetting{2bf3f67 android.auto_generated_rro_vendor__/10075} BLOCKED
+12-22 00:09:18.934   516  2706 I AppsFilter: interaction: PackageSetting{da09100 ly.emad.cards/10192} -> PackageSetting{1699114 com.google.android.apps.restore/10120} BLOCKED
+12-22 00:09:18.959  7854  7873 I TestRunner: started: b10_replyAfterProcessDeath(ly.emad.cards.JisrTest)
+12-22 00:09:18.964  7854  7873 E TestRunner: failed: b10_replyAfterProcessDeath(ly.emad.cards.JisrTest)
+12-22 00:09:18.965  7854  7873 E TestRunner: 	at ly.emad.cards.JisrTest.b10_replyAfterProcessDeath(JisrTest.java:288)
+12-22 00:09:18.967  7854  7873 I TestRunner: finished: b10_replyAfterProcessDeath(ly.emad.cards.JisrTest)
+12-22 00:09:18.974   516  2706 I ActivityManager: Force stopping ly.emad.cards appid=10192 user=0: finished inst
+12-22 00:09:18.977  7842  7842 I AndroidRuntime: VM exiting with result code 0.
+12-22 00:09:18.977   516  2706 I ActivityManager: Killing 7854:ly.emad.cards/u0a192 (adj 0): stop ly.emad.cards due to finished inst
+12-22 00:09:18.994   516  2706 V ActivityManager: Got obituary of 7854:ly.emad.cards
