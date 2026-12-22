@@ -74,6 +74,7 @@ jobs:
       - name: Collect results
         run: |
           rm -rf out; mkdir -p out; for d in arts/out-*; do [ -d "$d" ] && cp -r "$d"/. out/; done; ls -R out | head -80
+          sudo rm -f /var/lib/man-db/auto-update  # بدون تحديث فهارس man: تثبيت apt من دقايق لثواني
           sudo apt-get install -y -q libreoffice-writer-nogui fonts-noto-core poppler-utils > /dev/null 2>&1 || true
           mkdir -p out/word; for f in out/engine/*.docx out/unit/*.docx; do [ -f "$f" ] && cp "$f" out/word/; done
           (cd out/word && for f in *.docx; do timeout 120 soffice --headless --convert-to pdf "$f" > /dev/null 2>&1; pdftoppm -r 70 -png "${f%.docx}.pdf" "${f%.docx}" || true; done) || true
@@ -91,6 +92,7 @@ jobs:
         run: |
           echo "build=${{ needs.build.result }} test=${{ needs.test.result }}" > out/summary.txt
           grep -E "^e: |error:|FAILED|What went wrong" -A3 out/build*.txt > out/errors.txt 2>/dev/null || true; for f in out/build*.txt; do [ -f $f ] && tail -c 60000 $f > t && mv t $f; done
+          sudo rm -f /var/lib/man-db/auto-update  # بدون تحديث فهارس man: تثبيت apt من دقايق لثواني
           which mogrify || sudo apt-get install -y imagemagick > /dev/null
           find out -name '*.png' -size +150k -exec mogrify -format jpg -quality 80 {} + ; find out -name '*.png' -size +150k -delete
           git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
