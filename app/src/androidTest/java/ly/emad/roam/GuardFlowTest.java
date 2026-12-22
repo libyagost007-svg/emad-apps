@@ -1213,6 +1213,7 @@ public class GuardFlowTest {
                 new Lines.TestSub("0916595174", 3, false, false), new Lines.TestSub("Orange", 4, false, false),
                 new Lines.TestSub("Libyana", 5, false, false), new Lines.TestSub("eSIM.tunis", 6, false, false));
         final MainActivity a = openMain();
+        final java.util.List<String> bad = new java.util.ArrayList<>();
         try {
             final android.view.View[] frame = new android.view.View[1];
             ins.runOnMainSync(() -> frame[0] = findSwipe(a.getWindow().getDecorView()));
@@ -1232,12 +1233,13 @@ public class GuardFlowTest {
                         if (f.getVisibility() != android.view.View.VISIBLE) continue;
                         android.view.View ch = ((android.view.ViewGroup) f).getChildAt(0);
                         float shown = ch.getHeight() * ch.getScaleY();
-                        android.util.Log.e("RoamTest", "FIT tab " + want + " content " + ch.getHeight() + " frame " + f.getHeight() + " scale " + ch.getScaleY());
-                        assertTrue("التبويب " + want + " أطول من الشاشة", shown <= f.getHeight() + 2);
-                        assertTrue("التبويب " + want + " صغر برشا (" + ch.getScaleY() + ")", ch.getScaleY() >= 0.6f);
+                        android.util.Log.e("RoamTest", "FIT tab " + want + " content " + ch.getHeight() + " frame " + f.getHeight() + " scale " + ch.getScaleY() + " density " + f.getResources().getDisplayMetrics().density);
+                        if (shown > f.getHeight() + 2) bad.add("التبويب " + want + " أطول من الشاشة");
+                        if (ch.getScaleY() < 0.6f) bad.add("التبويب " + want + " صغر برشا (" + ch.getScaleY() + ")");
                     }
                 });
             }
+            assertTrue(bad.toString(), bad.isEmpty());
         } finally {
             Lines.testSubs = null;
             ins.runOnMainSync(a::finish);

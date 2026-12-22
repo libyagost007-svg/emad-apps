@@ -433,27 +433,28 @@ public class MainActivity extends Activity {
         netCol.addView(sectionTitle("نوع الشبكة لكل خط",
                 "تضغط النوع (زي اللي في قائمة «نمط الشبكة» في جوالك)، ويختاره التطبيق تحت واجهته زي ما تختاره بإيدك."));
         if (lines.isEmpty()) { netCol.addView(empty("اسمح بقراءة الخطوط لعرضها")); return; }
+        // صف واحد لكل خط: الاسم، وجنبه 5G / LTE / 3G (عشان التبويب يقعد في الشاشة بدون سكرول)
         for (Lines.Line l : lines) {
             LinearLayout card = new LinearLayout(this);
-            card.setOrientation(LinearLayout.VERTICAL);
-            card.setPadding(dp(16), dp(16), dp(16), dp(14));
-            card.setBackground(Ui.round(this, 0x0AFFFFFF, 0x22C79A3E, 1, 22));
-            LinearLayout top = new LinearLayout(this);
-            top.setGravity(Gravity.CENTER_VERTICAL);
-            TextView nm = Ui.text(this, l.name, 17, Ui.bold, Ui.TEXT);
+            card.setOrientation(LinearLayout.HORIZONTAL);
+            card.setGravity(Gravity.CENTER_VERTICAL);
+            card.setPadding(dp(14), dp(8), dp(10), dp(8));
+            card.setBackground(Ui.round(this, 0x0AFFFFFF, 0x22C79A3E, 1, 18));
+            LinearLayout nmc = new LinearLayout(this);
+            nmc.setOrientation(LinearLayout.VERTICAL);
+            TextView nm = Ui.text(this, l.name, 15, Ui.bold, Ui.TEXT);
             nm.setTextDirection(View.TEXT_DIRECTION_LOCALE);
-            top.addView(nm, new LinearLayout.LayoutParams(0, -2, 1));
+            nm.setSingleLine(true);
+            nm.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            nmc.addView(nm);
             String last = Lines.netMode(this, l.name);
-            if (last != null) top.addView(Ui.text(this, "آخر اختيار: " + last, 12, Ui.bold, Ui.GOLD1));
-            card.addView(top);
-            TextView lbl = Ui.text(this, "الشبكة المفضّلة", 12, Ui.med, Ui.LABEL);
-            lbl.setPadding(0, dp(12), 0, dp(8));
-            card.addView(lbl);
+            nmc.addView(Ui.text(this, last != null ? "آخر اختيار: " + last : "اضغط النوع", 11, Ui.med, last != null ? Ui.GOLD1 : Ui.MUTED));
+            card.addView(nmc, new LinearLayout.LayoutParams(0, -2, 1));
             final String line = l.name;
-            card.addView(modeSegment(line, last));
+            card.addView(modeSegment(line, last), new LinearLayout.LayoutParams(dp(168), -2));
 
             LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-1, -2);
-            cl.bottomMargin = dp(12);
+            cl.bottomMargin = dp(8);
             netCol.addView(card, cl);
         }
     }
@@ -464,14 +465,14 @@ public class MainActivity extends Activity {
     private View modeSegment(String line, String last) {
         LinearLayout seg = new LinearLayout(this);
         seg.setOrientation(LinearLayout.HORIZONTAL);
-        seg.setPadding(dp(4), dp(4), dp(4), dp(4));
-        seg.setBackground(Ui.round(this, 0xFF0B111D, Ui.LINE, 1, 16));
+        seg.setPadding(dp(3), dp(3), dp(3), dp(3));
+        seg.setBackground(Ui.round(this, 0xFF0B111D, Ui.LINE, 1, 14));
         for (String m : MODES) {
             boolean sel = m.equals(last);
-            TextView t = Ui.text(this, m, 15, Ui.bold, sel ? Ui.INK : Ui.TEXT);
+            TextView t = Ui.text(this, m, 14, Ui.bold, sel ? Ui.INK : Ui.TEXT);
             t.setGravity(Gravity.CENTER);
-            t.setPadding(0, dp(11), 0, dp(11));
-            if (sel) t.setBackground(Ui.grad(this, Ui.GOLD1, Ui.GOLD3, 13, GradientDrawable.Orientation.TL_BR));
+            t.setPadding(0, dp(8), 0, dp(8));
+            if (sel) t.setBackground(Ui.grad(this, Ui.GOLD1, Ui.GOLD3, 11, GradientDrawable.Orientation.TL_BR));
             press(t);
             t.setContentDescription("نوع الشبكة " + m + " " + line);
             t.setOnClickListener(v -> { Ui.buzz(this, true); setNet(line, "MODE_" + m); });
@@ -908,10 +909,10 @@ public class MainActivity extends Activity {
     private View sectionTitle(String a, String b) {
         LinearLayout w = new LinearLayout(this);
         w.setOrientation(LinearLayout.VERTICAL);
-        w.setPadding(dp(4), dp(6), dp(4), dp(16));
+        w.setPadding(dp(4), dp(2), dp(4), dp(10));
         w.addView(Ui.text(this, a, 18, Ui.bold, Ui.GOLD1));
         TextView s = Ui.text(this, b, 13, Ui.reg, Ui.MUTED);
-        s.setPadding(0, dp(6), 0, 0);
+        s.setPadding(0, dp(4), 0, 0);
         w.addView(s);
         return w;
     }
@@ -920,16 +921,16 @@ public class MainActivity extends Activity {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.HORIZONTAL);
         c.setGravity(Gravity.CENTER_VERTICAL);
-        c.setPadding(dp(14), dp(14), dp(14), dp(14));
+        c.setPadding(dp(14), dp(9), dp(14), dp(9));
         GradientDrawable bg;
         if (sel) { bg = Ui.grad(this, 0x2EC79A3E, 0x08FFFFFF, 20, GradientDrawable.Orientation.TL_BR); bg.setStroke(dp(1.3f), Ui.GOLD2); }
         else bg = Ui.round(this, 0x0AFFFFFF, 0x14FFFFFF, 1, 20);
         c.setBackground(bg);
         TextView ic = Ui.text(this, glyph, 20, Ui.bold, sel ? Ui.GOLD1 : Ui.MUTED);
         ic.setGravity(Gravity.CENTER);
-        c.addView(ic, new LinearLayout.LayoutParams(dp(40), dp(40)));
+        c.addView(ic, new LinearLayout.LayoutParams(dp(32), dp(32)));
         LinearLayout t = new LinearLayout(this); t.setOrientation(LinearLayout.VERTICAL); t.setPadding(dp(12), 0, dp(8), 0);
-        TextView nm = Ui.text(this, name, 16, Ui.bold, Ui.TEXT);
+        TextView nm = Ui.text(this, name, 15, Ui.bold, Ui.TEXT);
         nm.setTextDirection(View.TEXT_DIRECTION_LOCALE);
         t.addView(nm);
         t.addView(Ui.text(this, subtitle, 12, Ui.reg, sel ? Ui.GOLD2 : Ui.MUTED));
@@ -937,7 +938,7 @@ public class MainActivity extends Activity {
         c.addView(new Dot(this, sel), new LinearLayout.LayoutParams(dp(14), dp(14)));
         press(c);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.bottomMargin = dp(10);
+        lp.bottomMargin = dp(7);
         c.setLayoutParams(lp);
         return c;
     }
