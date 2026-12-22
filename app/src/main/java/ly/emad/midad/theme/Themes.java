@@ -507,6 +507,43 @@ public final class Themes {
     }
 
     // ------------------------------------------------------------------ apply flow (§2.5)
+    // ----------------------------------------------------------------- per-language sizes (lang_delete_gaps / lang_text_scales: "ar=15,en=10")
+    /** Parses a "code=value,code=value" map pref. */
+    public static java.util.Map<String, Integer> langMap(Context c, String key) {
+        java.util.Map<String, Integer> m = new java.util.LinkedHashMap<>();
+        String s = Prefs.s(c, key, "");
+        if (s == null || s.isEmpty()) return m;
+        for (String part : s.split(",")) {
+            int eq = part.indexOf('=');
+            if (eq <= 0) continue;
+            try { m.put(part.substring(0, eq).trim(), Integer.parseInt(part.substring(eq + 1).trim())); } catch (NumberFormatException ignored) { }
+        }
+        return m;
+    }
+
+    public static void putLang(Context c, String key, String lang, int v) {
+        java.util.Map<String, Integer> m = langMap(c, key);
+        m.put(lang, v);
+        StringBuilder b = new StringBuilder();
+        for (java.util.Map.Entry<String, Integer> e : m.entrySet()) { if (b.length() > 0) b.append(','); b.append(e.getKey()).append('=').append(e.getValue()); }
+        Prefs.put(c, key, b.toString());
+    }
+
+    /** Delete key gap (0..50 %) for a language: «مسافة خاصة لكل لغة» or the shared delete_gap. */
+    public static int deleteGap(Context c, String lang) {
+        int def = Prefs.i(c, "delete_gap", 15);
+        if (!Prefs.b(c, "lang_delete_gap", false) || lang == null) return def;
+        Integer v = langMap(c, "lang_delete_gaps").get(lang);
+        return v == null ? def : Math.max(0, Math.min(50, v));
+    }
+
+    /** Letter size (60..170 %) for a language: «حجم خاص لكل لغة» or the shared size (def). */
+    public static int textScale(Context c, String lang, int def) {
+        if (!Prefs.b(c, "lang_text_scale", false) || lang == null) return def;
+        Integer v = langMap(c, "lang_text_scales").get(lang);
+        return v == null ? def : Math.max(60, Math.min(170, v));
+    }
+
     public static final String[] CUSTOMISATION_KEYS = {"key_borders", "key_round_custom", "key_round", "key_squircle", "key_outline", "key_outline_w",
             "key_3d", "key_depth", "key_transparency", "glass_keys", "glass_keys_edge", "glass_keys_sheen", "key_gap_x", "small_delete", "delete_gap",
             "lang_delete_gap", "height", "landscape_height", "key_row_gap", "key_top_gap", "key_bottom_gap", "side_padding", "kb_corners", "big_letters",

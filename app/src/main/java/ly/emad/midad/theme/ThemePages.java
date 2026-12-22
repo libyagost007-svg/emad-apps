@@ -31,7 +31,8 @@ final class ThemePages {
         Pages.register("motion", "الحركة", ThemePages::motion);
         Pages.register("motion_transitions", "تأثير تبديل اللغة والأرقام", ThemePages::transitions);
         Pages.register("fonts", "الخطوط", ThemePages::fonts);
-        Pages.register("emoji_style", "نمط الإيموجي", ThemePages::emojiStyle);
+        Pages.register("emoji_style", "الإيموجي", ThemePages::emojiStyle);
+        Pages.register("emoji_page_design", "تصميم صفحة الإيموجي", ly.emad.midad.tools.EmojiSettings::designer);
         Pages.register("theme_editor", "تخصيص الثيم", p -> p.fullView(Editor.build(p.act)));
         Pages.register("suggestion_colors", "ألوان الاقتراحات", ThemePages::suggestionColors);
         Pages.register("theme_schedule", "جدولة الثيم التلقائي", ThemePages::schedule);
@@ -44,7 +45,7 @@ final class ThemePages {
         Activity a = p.act;
         History.watch(a);
         Ui ui = new Ui(a);
-        p.section("جدولة الثيم");
+        // Top: the automatic schedule card (no section title, as in the original)
         p.view(scheduleView(a, ui));
 
         p.section("ألوانك");
@@ -57,99 +58,165 @@ final class ThemePages {
                 () -> Gallery.fromImage(a, true));
 
         p.section("الخلفية والزجاج");
-        p.view(bgImageRow(a, ui));
+        java.util.function.BooleanSupplier hasImg = () -> Prefs.b(a, "bg_image", false) && Themes.userBgFile(a).exists();
+        p.view(bgImageRow(a, ui, p));
         if (Themes.resolve(a, cur, Themes.AUTO).hasOwnBackground())
             p.note("الثيم المختار له خلفيته الخاصة، فبتظهر بدل صورتك طول ما هو مختار.");
-        p.slider("bg_dim", "تعتيم الصورة", null, 0, 80, 35, "%");
-        p.toggle("bg_contrast", "تباين تلقائي مع الصورة", "على صورة فاتحة تصير الأزرار فاتحة وحروفها غامقة، وعلى صورة داكنة العكس، حتى تبقى الحروف واضحة.", true);
-        p.toggle("glass_blur", "أزرار زجاجية مضببة", "تظهر الصورة مضببة خلف كل زر", true);
-        p.slider("glass_tint", "بياض الزجاج", null, 0, 50, 14, "%");
-        p.toggle("behind_glass", "زجاج سائل", "تموّج وانكسار للصورة عند حواف الأزرار (أندرويد 13 أو أحدث). مع الخلفية الشفافة يظهر لمعان فقط.", false);
-        p.toggle("blur_behind", "خلفية شفافة مع بلور", "يظهر التطبيق خلف الكيبورد مضبباً. يتوقف تلقائياً في وضع توفير الطاقة", false);
-        if (Build.VERSION.SDK_INT < 31) p.note("الخلفية الشفافة مع البلور تحتاج أندرويد 12 أو أحدث.");
-        p.slider("behind_blur", "بلور الخلفية", "عند 0: بدون بلور: زجاج صافي يبان التطبيق من خلاله بوضوح.", 0, 80, 30, "");
-        p.slider("bg_opacity", "كثافة لون الخلفية", null, 0, 90, 55, "%");
-        p.slider("behind_key_opacity", "وضوح الأزرار", null, 20, 100, 100, "%");
+        p.slider("bg_dim", "تعتيم الصورة", null, 0, 80, 35, "%").when(hasImg);
+        p.toggle("bg_contrast", "تباين تلقائي مع الصورة", "على صورة فاتحة تصير الأزرار فاتحة وحروفها غامقة، وعلى صورة داكنة العكس، لتُقرأ الحروف دون تعتيم الصورة. يعمل مع صور الثيمات أيضاً", true).when(hasImg);
+        p.toggle("glass_blur", "أزرار زجاجية مضببة", "تظهر الصورة مضببة خلف كل زر", true).when(hasImg);
+        p.slider("glass_tint", "بياض الزجاج", null, 0, 50, 14, "%").when(() -> hasImg.getAsBoolean() && Prefs.b(a, "glass_blur", true));
+        p.toggle("behind_glass", "زجاج سائل", "مع صورة خلفية: تتموّج الصورة عند حواف الكيبورد مثل زجاج اللانشر (أندرويد 13+). مع الخلفية الشفافة: لمعة على سطح الكيبورد فقط، لأن أندرويد لا يسمح بتمويج التطبيق الذي خلفه.", false);
+        if (Build.VERSION.SDK_INT >= 31) {
+            java.util.function.BooleanSupplier behind = () -> Prefs.b(a, "blur_behind", false);
+            p.toggle("blur_behind", "خلفية شفافة مع بلور", "يظهر التطبيق خلف الكيبورد مضبباً. يتوقف تلقائياً في وضع توفير الطاقة", false);
+            p.note("البلور متوقف حالياً من الجوال (غالباً وضع توفير الطاقة)، فالخلفية بتظهر بلون كامل. طفّي توفير الطاقة أو خلّي البلور على 0 لزجاج صافي.")
+                    .when(() -> behind.getAsBoolean() && Prefs.i(a, "behind_blur", 30) > 0 && !systemBlurOn(a));
+            p.slider("behind_blur", "بلور الخلفية", null, 0, 80, 30, "").when(behind);
+            p.note("بدون بلور: زجاج صافي يبان التطبيق من خلاله بوضوح.").when(() -> behind.getAsBoolean() && Prefs.i(a, "behind_blur", 30) == 0);
+            p.slider("bg_opacity", "كثافة لون الخلفية", null, 0, 90, 55, "%").when(behind);
+            p.slider("behind_key_opacity", "وضوح الأزرار", null, 20, 100, 100, "%").when(behind);
+        } else {
+            p.note("الخلفية الشفافة مع البلور تحتاج أندرويد 12 أو أحدث.");
+        }
         p.toggle("popup_blur", "معاينة وقوائم مضببة", "المعاينة عند الضغط وخيارات الضغط المطوّل", true);
-        p.slider("blur_radius", "قوة التضبيب", null, 2, 30, 13, "");
+        p.slider("blur_radius", "قوة التضبيب", null, 2, 30, 13, "")
+                .when(() -> Prefs.b(a, "popup_blur", true) || (hasImg.getAsBoolean() && Prefs.b(a, "glass_blur", true)));
 
         p.section("شكل الأزرار");
         p.toggle("key_borders", "خلفية الأزرار", "إظهار جسم خلف كل زر", true);
         p.toggle("key_round_custom", "انحناء مخصص", "بدلاً من انحناء الثيم", true);
-        p.slider("key_round", "درجة الانحناء", null, 0, 50, 50, "%");
+        p.slider("key_round", "درجة الانحناء", null, 0, 50, 50, "%").when(() -> Prefs.b(a, "key_round_custom", true));
         p.toggle("key_squircle", "زوايا سكويركل", "انحناء ناعم متصل مثل أيقونات الآيفون", true);
         p.toggle("key_outline", "إطار حول الأزرار", null, false);
-        p.slider("key_outline_w", "سماكة الإطار", null, 1, 4, 1, " dp");
-        p.toggle("small_delete", "زر حذف بحجم زر عادي", null, false);
+        p.slider("key_outline_w", "سماكة الإطار", null, 1, 4, 1, " dp").when(() -> Prefs.b(a, "key_outline", false));
+        p.toggle("small_delete", "زر حذف بحجم زر عادي", "بدل أن يكون أعرض من الحروف، وتأخذ الحروف المساحة الزائدة", false);
         p.slider("key_gap_x", "المسافة بين الأزرار بالعرض", null, 0, 250, 100, "%");
         p.slider("key_transparency", "شفافية الأزرار", null, 0, 90, 0, "%");
-        p.toggle("glass_keys", "تأثير زجاجي على الأزرار", "حواف مضيئة ولمعان ناعم على كل زر", false);
-        p.view(glassKeyColors(a, ui));
-        p.note("الشفافية في اللون تتحكم بقوة الحواف أو اللمعان. الثيمات الزجاجية الجاهزة تبقى بألوانها.");
-        p.slider("delete_gap", "مسافة زر الحذف عن الحروف", null, 0, 50, 15, "");
-        p.toggle("lang_delete_gap", "مسافة خاصة لكل لغة", null, false);
-        if (Prefs.b(a, "lang_delete_gap", false)) {
-            p.slider("delete_gap_ar", "مسافة زر الحذف · العربية", null, 0, 50, Prefs.i(a, "delete_gap", 15), "");
-            p.slider("delete_gap_en", "مسافة زر الحذف · English", null, 0, 50, Prefs.i(a, "delete_gap", 15), "");
+        p.toggle("glass_keys", "تأثير زجاجي على الأزرار", "حافة مضيئة من زاوية اليسار فوق وزاوية اليمين تحت تنحف حتى تختفي، ولمعة متدرجة في منتصف الزر", false);
+        p.view(glassKeyColors(a, ui)).when(() -> Prefs.b(a, "glass_keys", false));
+        p.note("الشفافية في اللون تتحكم بقوة الحواف أو اللمعان. الثيمات الزجاجية الجاهزة تبقى بألوانها.").when(() -> Prefs.b(a, "glass_keys", false));
+        java.util.function.BooleanSupplier langGap = () -> Prefs.b(a, "lang_delete_gap", false);
+        p.slider("delete_gap", "مسافة زر الحذف عن الحروف", null, 0, 50, 15, "%").when(() -> !langGap.getAsBoolean());
+        for (String lg : ly.emad.midad.kb.Langs.enabled(a)) {
+            p.sliderCustom("مسافة زر الحذف · " + ly.emad.midad.kb.Langs.name(lg), null, 0, 50, () -> Themes.deleteGap(a, lg),
+                    v -> Themes.putLang(a, "lang_delete_gaps", lg, v), "%").when(langGap);
         }
+        p.toggle("lang_delete_gap", "مسافة خاصة لكل لغة", "لكل لغة كتابة مسافة زر الحذف الخاصة بها، مثلاً للعربية فقط. عند إيقافه تعود مسافة واحدة لكل اللغات", false);
         p.toggle("key_3d", "أزرار ثلاثية الأبعاد (3D)", "الزر يرتفع عن قاعدته وينضغط عند اللمس", false);
-        p.slider("key_depth", "عمق الزر", null, 2, 8, 2, " dp");
+        p.slider("key_depth", "عمق الزر", null, 2, 8, 2, " dp").when(() -> Prefs.b(a, "key_3d", false));
 
         p.section("الأحرف على الأزرار");
-        p.toggle("big_letters", "أحرف كبيرة", "أحرف أكبر ومسافات أضيق بين الأزرار، مثل كيبورد الآيفون", false);
+        textSizeRows(p);
+        p.toggle("big_letters", "أحرف كبيرة", "أحرف أكبر ومسافات أضيق بين الأزرار، فتكبر ص ض س ش مع باقي الحروف", false);
         p.toggle("show_hints", "الأرقام والرموز على المفاتيح", "تظهر بالضغط المطوّل", true);
-        p.toggle("letter_digits", "أرقام على حروف الصف الأول", null, true);
-        p.toggle("symbol_hints", "رموز على الحروف", "رمز فوق كل حرف مثل كيبورد سامسونج (! @ # + = …) ويُكتب بالضغط المطوّل", false);
-        p.link("حجم الأحرف", "من صفحة الخطوط", "font", "fonts");
+        p.toggle("letter_digits", "أرقام على حروف الصف الأول", "أطفئها لتختفي الأرقام من الحروف ومن الضغط المطوّل عندما يظهر صف الأرقام", true);
+        p.toggle("symbol_hints", "رموز على الحروف", "رمز فوق كل حرف مثل كيبورد سامسونج (! @ # + = …)، تكتبه بالضغط المطوّل. مع صف الأرقام يظهر على الصف الأول أيضاً", false);
 
         p.section("الكيبورد");
         p.slider("height", "ارتفاع المفاتيح", null, 70, 140, 100, "%");
         p.slider("landscape_height", "ارتفاع المفاتيح في الوضع الأفقي", null, 60, 130, 100, "%");
-        p.toggle("landscape_apart", "إعدادات منفصلة للوضع الأفقي", "المسافات والحجم ووضع اليد الواحدة تُحفظ للوضع الأفقي وحده", false);
+        p.toggle("landscape_apart", "إعدادات منفصلة للوضع الأفقي", "الكيبورد العائم ومكانه وحجمه، ووضع اليد الواحدة، والتقسيم، والمسافات، وحجم الحروف: لكل وضع إعداداته. غيّرها والهاتف بالعرض ولن يتغير الوضع العمودي", false);
         p.slider("key_row_gap", "المسافة بين صفوف المفاتيح", null, 0, 160, 100, "%");
         p.slider("key_top_gap", "الفراغ فوق أول صف", null, 0, 150, 50, "%");
         p.slider("key_bottom_gap", "الفراغ تحت آخر صف", null, 0, 150, 50, "%");
         p.slider("bottom_gap", "المسافة من أسفل الشاشة", null, -30, 60, 0, " dp");
+        p.note("ارفعه إذا كان الكيبورد ملتصقاً بأسفل الشاشة، أو اجعله بالسالب لينزل الكيبورد إلى مكان شريط التنقل (حسب الهاتف). تقدر تغيّرها أيضاً من زر «المسافة السفلية» أو «تغيير الحجم» في الشريط.");
         p.slider("side_padding", "المسافة من الجوانب", null, 0, 40, 0, " dp");
-        p.choiceInt("hide_key_side", "مكان زر إخفاء الكيبورد", null, new int[]{0, 1, 2}, new String[]{"تلقائي", "يمين", "يسار"}, 0);
+        p.note("مسافة فارغة يمين ويسار الأزرار، إذا كانت الأزرار الطرفية قريبة جداً من حافة الشاشة. تقدر تغيّرها أيضاً من «تغيير الحجم» في الشريط.");
+        if (Build.VERSION.SDK_INT >= 33)
+            p.choiceInt("hide_key_side", "مكان زر إخفاء الكيبورد", "السهم أسفل الكيبورد. «تلقائي» يتبع لغة الهاتف: يمين في العربية، ويسار في الإنجليزية",
+                    new int[]{0, 1, 2}, new String[]{"تلقائي", "يمين", "يسار"}, 0);
         p.slider("kb_corners", "انحناء الزاويتين العلويتين", null, 0, 36, 20, " dp");
-        p.toggle("number_row", "صف الأرقام", null, true);
-        p.choiceInt("one_handed", "وضع اليد الواحدة", null, new int[]{0, 1, 2}, new String[]{"متوقف", "يمين", "يسار"}, 0);
-        p.choiceInt("split_keyboard", "الكيبورد المقسوم", null, new int[]{0, 1, 2}, new String[]{"متوقف", "الشاشات العريضة", "دائماً"}, 0);
-        p.toggle("floating_keyboard", "الكيبورد العائم", null, false);
+        p.toggle("number_row", "صف الأرقام", "صف أرقام دائم فوق الأحرف", true);
+        p.toggleCustom("وضع اليد الواحدة", "يمكن تبديله أيضاً من شريط الأدوات", () -> Prefs.i(a, "one_handed", 0) != 0, v -> Prefs.put(a, "one_handed", v ? 2 : 0));
+        p.choiceInt("split_keyboard", "الكيبورد المقسوم", "نصفان بينهما فراغ، كل نصف تحت إبهام. الشاشات العريضة: الجوال القابل للطي وهو مفتوح، والتابلت، والوضع الأفقي",
+                new int[]{0, 1, 2}, new String[]{"متوقف", "الشاشات العريضة", "دائماً"}, 0);
+        p.toggle("floating_keyboard", "الكيبورد العائم", "كيبورد أصغر تحرّكه لأي مكان بسحب الشريط فوقه، وتكبّره أو تصغّره بسحب إحدى زاويتيه السفليتين. التطبيق خلفه يبقى بحجمه. يمكن تبديله أيضاً من شريط الأدوات", false);
 
         p.section("شريط الأدوات");
         p.slider("toolbar_size", "حجم الشريط", null, 70, 120, 100, "%");
-        p.toggle("new_kb_icons", "الأيقونات الجديدة في الكيبورد", null, false);
-        p.toggle("toolbar_hidden", "إخفاء الشريط", null, false);
-        p.toggle("bar_keep_suggestions", "إبقاء الاقتراحات والشريط مخفي", null, false);
-        p.toggle("hide_delete_undo", "إخفاء زر التراجع عن الحذف", null, false);
-        p.toggle("bar_emoji_button", "زر الإيموجي بجانب الاقتراحات", null, true);
-        p.toggle("toolbar_mirror", "عكس اتجاه شريط الأدوات", null, false);
+        p.toggle("new_kb_icons", "الأيقونات الجديدة في الكيبورد", "أيقونات الشريط والأزرار بنفس شكل أيقونات التطبيق. عند إيقافه تبقى الأيقونات السابقة", false);
+        p.toggle("toolbar_hidden", "إخفاء الشريط", null, false).sub(() -> Prefs.b(a, "bar_keep_suggestions", false)
+                ? "مساحة أكبر للكتابة: تختفي أزرار الشريط وتبقى الاقتراحات. اضغط المقبض أو اسحبه للأسفل لإظهار الشريط حتى تُغلق الكيبورد، ويرجع مخفياً كل مرة تفتحه"
+                : "مساحة أكبر للكتابة، والاقتراحات تختفي معه. يبقى مقبض صغير فوق الأزرار: اضغطه أو اسحبه للأسفل لإظهار الشريط حتى تُغلق الكيبورد، ويرجع مخفياً كل مرة تفتحه");
+        p.toggle("bar_keep_suggestions", "إبقاء الاقتراحات والشريط مخفي", "تختفي أزرار الشريط وتبقى الكلمات المقترحة فوق الأزرار، ويظهر المقبض مكانها عندما لا توجد اقتراحات", false);
+        p.toggle("hide_delete_undo", "إخفاء زر التراجع عن الحذف", "يخفي زر استرجاع النص المحذوف من شريط الكيبورد", false);
+        p.toggle("bar_emoji_button", "زر الإيموجي بجانب الاقتراحات", "يبقى زر صغير في طرف الشريط لتفتح الإيموجي والاقتراحات ظاهرة", true);
+        p.toggle("toolbar_mirror", "عكس اتجاه شريط الأدوات", "أزرار الشريط والاقتراحات وكل ما فيه تبدأ من الجهة الأخرى", false);
         p.toggle("toolbar_borders", "إطار حول أزرار الشريط", null, true);
-        p.choiceInt("toolbar_shape", "شكل أزرار الشريط", null, new int[]{0, 1, 2}, new String[]{"مثل الأزرار", "دائرية", "مربعة"}, 0);
-        p.link("أزرار الشريط", "مكان كل أداة: الشريط، داخل زر ⋯، أو إخفاء", "layout", "toolbar");
-        p.toggle("quick_row", "سطر الإجراءات السريعة", null, false);
-        p.link("أزرار السطر السريع", null, "shortcut", "quick_row");
+        p.choiceInt("toolbar_shape", "شكل أزرار الشريط", "«مثل الأزرار»: بنفس لون أزرار الكيبورد وشكلها وانحنائها وإطارها والـ 3D. لونها الخاص من محرر الثيم ← خلفية الأزرار",
+                new int[]{0, 1, 2}, new String[]{"مثل الأزرار", "دائرية", "مربعة"}, 0).when(() -> Prefs.b(a, "toolbar_borders", true));
+        p.link("أزرار الشريط", null, "layout", "toolbar").sub(() -> toolbarSummary(a));
+        p.toggle("quick_row", "سطر الإجراءات السريعة", "سطر فوق الشريط فيه نسخ ولصق وتحديد الكل وحذف الكل وتراجع وإعادة، أو أي زر تختاره. يُمرَّر يميناً ويساراً إذا كثرت أزراره", false);
+        p.link("أزرار سطر الإجراءات", null, "shortcut", "quick_row").sub(() -> quickRowSummary(a)).when(() -> Prefs.b(a, "quick_row", false));
 
         p.section("روابط الثيمات");
         p.toggle("theme_links", "مشاركة الثيمات كروابط", "عند إيقافها يختفي زر المشاركة ولا تُفتح الثيمات من الروابط", true);
-        p.toggle("theme_link_card", "إرفاق صورة الثيم عند المشاركة", "صورة فيها الكيبورد واسم الثيم", true);
-        p.toggle("theme_link_qr", "إظهار الباركود في الصورة", "الباركود يفتح الرابط", true);
+        p.toggle("theme_link_card", "إرفاق صورة الثيم عند المشاركة", "صورة فيها اسم الكيبورد والثيم تُرسل مع الرابط", true).enabledWhen(() -> Prefs.b(a, "theme_links", true));
+        p.toggle("theme_link_qr", "إظهار الباركود في الصورة", "يفتح الرابط عند مسحه بالكاميرا", true)
+                .enabledWhen(() -> Prefs.b(a, "theme_links", true) && Prefs.b(a, "theme_link_card", true));
 
         p.onChange(Themes::invalidate);
         p.owns("theme_schedule_enabled", "theme_night_start", "theme_night_end", "bg_image", "bg_dim", "bg_contrast", "glass_blur", "glass_tint",
                 "behind_glass", "blur_behind", "behind_blur", "bg_opacity", "behind_key_opacity", "popup_blur", "blur_radius", "key_borders",
                 "key_round_custom", "key_round", "key_squircle", "key_outline", "key_outline_w", "small_delete", "key_gap_x", "key_transparency",
-                "glass_keys", "glass_keys_edge", "glass_keys_sheen", "delete_gap", "lang_delete_gap", "delete_gap_ar", "delete_gap_en", "key_3d", "key_depth",
+                "glass_keys", "glass_keys_edge", "glass_keys_sheen", "delete_gap", "lang_delete_gap", "lang_delete_gaps", "key_3d", "key_depth",
+                "text_scale", "lang_text_scale", "lang_text_scales",
                 "big_letters", "show_hints", "letter_digits", "symbol_hints", "height", "landscape_height", "landscape_apart", "key_row_gap", "key_top_gap",
                 "key_bottom_gap", "bottom_gap", "side_padding", "hide_key_side", "kb_corners", "number_row", "one_handed", "split_keyboard",
                 "floating_keyboard", "toolbar_size", "new_kb_icons", "toolbar_hidden", "bar_keep_suggestions", "hide_delete_undo", "bar_emoji_button",
                 "toolbar_mirror", "toolbar_borders", "toolbar_shape", "quick_row", "theme_links", "theme_link_card", "theme_link_qr");
     }
 
+    /** «حجم الأحرف» (or one slider per writing language) + «حجم خاص لكل لغة» — on the appearance and fonts pages. */
+    static void textSizeRows(Page p) {
+        Activity a = p.act;
+        java.util.function.BooleanSupplier per = () -> Prefs.b(a, "lang_text_scale", false);
+        p.slider("text_scale", "حجم الأحرف", null, 60, 170, 100, "%").when(() -> !per.getAsBoolean());
+        for (String lg : ly.emad.midad.kb.Langs.enabled(a)) {
+            p.sliderCustom(ly.emad.midad.kb.Langs.name(lg), null, 60, 170, () -> Themes.textScale(a, lg, Prefs.i(a, "text_scale", 100)),
+                    v -> Themes.putLang(a, "lang_text_scales", lg, v), "%").when(per);
+        }
+        p.toggle("lang_text_scale", "حجم خاص لكل لغة", "لكل لغة كتابة حجم أحرفها. عند إيقافه يعود حجم واحد لكل اللغات", false);
+    }
+
+    /** Whether the system currently allows window blur (false in battery saver on many phones). */
+    private static boolean systemBlurOn(Activity a) {
+        if (Build.VERSION.SDK_INT < 31) return false;
+        try {
+            android.view.WindowManager wm = a.getSystemService(android.view.WindowManager.class);
+            return wm == null || wm.isCrossWindowBlurEnabled();
+        } catch (Throwable e) { return true; }
+    }
+
+    private static String toolbarSummary(Activity a) {
+        java.util.List<String> all = new java.util.ArrayList<>();
+        boolean deco = Prefs.b(a, "deco_enabled", false);
+        for (String id : ly.emad.midad.tools.Tools.IDS) if (deco || !"decorate".equals(id)) all.add(id);
+        java.util.Set<String> hidden = new java.util.HashSet<>();
+        for (String x : Prefs.s(a, "hidden_tools", "").split(",")) { x = x.trim(); if (all.contains(x)) hidden.add(x); }
+        String barPref = Prefs.s(a, "toolbar_tools", String.join(",", ly.emad.midad.tools.Tools.DEFAULT_BAR));
+        java.util.List<String> bar = new java.util.ArrayList<>();
+        for (String x : barPref.split(",")) { x = x.trim(); if (x.startsWith("t:")) x = x.substring(2); if (all.contains(x) && !hidden.contains(x) && !bar.contains(x)) bar.add(x); }
+        int h = hidden.size();
+        if (h == 0) return "يظهر " + bar.size() + " من " + all.size() + " أزرار. الأزرار المخفية تجدها في زر ⋯ بالشريط.";
+        return bar.size() + " على الشريط، و" + Math.max(0, all.size() - bar.size() - h) + " داخل زر ⋯، و" + h + " مخفية.";
+    }
+
+    private static String quickRowSummary(Activity a) {
+        StringBuilder b = new StringBuilder();
+        try {
+            for (String it : ly.emad.midad.tools.Tools.quickRowItems(a)) {
+                if (b.length() > 0) b.append("، ");
+                b.append(ly.emad.midad.tools.Tools.quickLabel(it));
+            }
+        } catch (Throwable ignored) { }
+        return b.length() == 0 ? "لا شيء" : b.toString();
+    }
+
     /** «اختيار صورة خلفية» / «تغيير صورة الخلفية» + «إزالة». */
-    private static View bgImageRow(Activity a, Ui ui) {
+    private static View bgImageRow(Activity a, Ui ui, Page page) {
         LinearLayout row = ui.row();
         row.setPadding(ui.dp(16), ui.dp(12), ui.dp(16), ui.dp(12));
         Runnable[] build = new Runnable[1];
@@ -162,6 +229,7 @@ final class ThemePages {
                 Prefs.put(a, "bg_image", true);
                 Themes.invalidate();
                 build[0].run();
+                page.changed();
             })), new LinearLayout.LayoutParams(0, -2, 1));
             if (has) {
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
@@ -171,6 +239,7 @@ final class ThemePages {
                     Themes.userBgFile(a).delete();
                     Themes.invalidate();
                     build[0].run();
+                    page.changed();
                 }), lp);
             }
         };
@@ -269,95 +338,140 @@ final class ThemePages {
         p.choiceInt("preview_speed", "سرعة ظهور الحرف", "سرعة ظهور فقاعة الحرف ونافذة الضغط المطوّل واختفائهما", new int[]{0, 1, 2}, new String[]{"فوري", "سريع", "عادي"}, 1);
 
         p.section("شريط الأدوات");
-        p.toggle("toolbar_animation", "حركة شريط الاختصارات", "ظهور الاختصارات والاقتراحات وسطر الإجراءات السريعة بتلاشٍ ناعم", true);
-        p.toggle("panel_animation", "حركة لوحات الكيبورد", "الانتقال بين الحروف والرموز وفتح الحافظة والإيموجي", true);
-        p.link("تأثير تبديل اللغة والأرقام", Motion.NAMES[Motion.index(Prefs.s(a, "layout_transition", "slide"))], "motion", "motion_transitions");
+        p.toggle("toolbar_animation", "حركة شريط الاختصارات", "تلاشي الاختصارات والاقتراحات وحركة ظهور سطر الإجراءات السريعة", true);
+        p.toggle("panel_animation", "حركة لوحات الكيبورد", "حركة الانتقال بين الحروف والرموز وعند فتح لوحات الحافظة والإيموجي", true);
+        p.link("تأثير تبديل اللغة والأرقام", null, "motion", "motion_transitions")
+                .sub(() -> Motion.NAMES[Motion.index(Prefs.s(a, "layout_transition", "slide"))]);
 
         p.section("حركة الزر عند الضغط");
-        p.view(pressMotionView(a, ui));
+        p.view(pressMotionGrid(a, ui));
+        p.note("الزر يتحرك لحظة الضغط عليه. اضغط أي حركة لتجربتها، و«بدون» يوقفها.");
 
         p.section("الإضاءة عند الضغط");
-        Previews.Live light = new Previews.Live(a, ui);
-        light.aspect = 1.6f;
-        light.radiusDp = 18;
-        Runnable refreshLight = () -> {
-            KTheme t = Themes.resolve(a, Prefs.s(a, "theme", "ios"), Themes.AUTO);
-            Themes.decorate(a, t);
-            t.seeThrough = false;
-            light.setTheme(t);
-        };
-        refreshLight.run();
-        LinearLayout lw = new LinearLayout(a);
-        lw.setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(4));
-        lw.addView(light, new LinearLayout.LayoutParams(-1, -2));
-        p.view(lw);
-        p.note("اضغط على المعاينة لتجرّب.");
+        java.util.function.IntSupplier light = () -> Math.max(0, Math.min(4, Prefs.i(a, "press_light", 0)));
         p.choiceInt("press_light", "الإضاءة", "يضيء الزر ومن حوله عند الضغط. الموجة تنتشر من إصبعك، والانتشار يلوّن الأزرار المجاورة، والماء تموّجات تضيء الأزرار وهي تمرّ عليها",
                 new int[]{0, 1, 2, 3, 4}, new String[]{"إيقاف", "توهج", "موجة", "انتشار", "ماء"}, 0);
-        p.toggle("key_aura", "توهج دائم", "الأزرار الملوّنة (الإدخال، Shift، الحذف…) تلوّن ما حولها دائماً", false);
-        p.toggle("press_all", "تلوين كل الأزرار", "مع الانتشار فقط", false);
-        p.slider("press_spread", "مدى الانتشار", null, 1, 4, 2, "");
-        p.slider("press_strength", "قوة اللون", null, 20, 100, 70, "%");
-        p.toggle("press_rainbow", "ألوان متغيرة", "بدلاً من لون الثيم: لون جديد مع كل ضغطة يتدرج إلى الذي يليه", false);
+        p.toggle("key_aura", "توهج دائم", "الأزرار الملونة (الإدخال وShift والحذف…) تلوّن الأزرار المجاورة لها دائماً، لا عند الضغط فقط", false);
+        p.toggle("press_all", "تلوين كل الأزرار", "مع كل ضغطة يسري اللون على أزرار الكيبورد كلها، لا على المجاورة فقط", false)
+                .when(() -> light.getAsInt() == 3);
+        p.slider("press_spread", "مدى الانتشار", null, 1, 4, 2, "")
+                .when(() -> (light.getAsInt() == 3 && !Prefs.b(a, "press_all", false)) || Prefs.b(a, "key_aura", false));
+        p.slider("press_strength", "قوة اللون", null, 20, 100, 70, "%")
+                .when(() -> light.getAsInt() > 0 || Prefs.b(a, "key_aura", false));
+        p.choiceCustom("اللون", null, new String[]{"لون الثيم", "ألوان متغيرة"}, () -> Prefs.b(a, "press_rainbow", false) ? 1 : 0,
+                i -> Prefs.put(a, "press_rainbow", i == 1))
+                .sub(() -> Prefs.b(a, "press_rainbow", false) ? "لون جديد مع كل ضغطة يتدرج إلى الذي يليه" : null)
+                .when(() -> light.getAsInt() > 0);
 
         p.section("أشكال عند الضغط");
-        p.choiceInt("press_shapes", "أشكال تتطاير من الزر", "أشكال صغيرة تخرج من الزر وتتلاشى، بلون الثيم أو بألوان متغيرة",
+        p.choiceInt("press_shapes", "أشكال تتطاير من الزر", "أشكال صغيرة تقفز من الزر مع كل ضغطة وتختفي، بلون الثيم (أو بالألوان المتغيرة إذا فعّلتها)",
                 new int[]{0, 1, 2, 3, 4, 5}, new String[]{"بدون", "قلوب", "نجوم", "قطط", "لمعات", "منوّعة"}, 0);
 
         p.section("الإيموجي");
-        p.toggle("emoji_wheel", "تأثير الدولاب عند التمرير", "تنحني شبكة الإيموجي عند الأطراف أثناء التمرير مثل الأسطوانة، وتستوي حين تتوقف", true);
+        p.toggle("emoji_wheel", "تأثير الدولاب عند التمرير", "أثناء التمرير تنحني الإيموجي عند الأطراف كأنها على دولاب، وترجع مستوية عند التوقف", true);
 
         p.section("الإيماءات");
-        p.toggle("gesture_trail", "إظهار أثر السحب", null, true);
-        p.toggle("cursor_label_fade", "تلاشي الحروف عند تحريك المؤشر", null, true);
+        p.toggle("gesture_trail", "إظهار أثر السحب", null, true)
+                .enabledWhen(() -> Prefs.b(a, "gesture", true) && !Prefs.b(a, "swipe1_on", false));
+        p.toggle("cursor_label_fade", "تلاشي الحروف عند تحريك المؤشر", "تتلاشى الحروف والرموز عند التحكم بالمؤشر من زر المسافة، ثم تعود عند رفع إصبعك", true);
 
         p.section("التطبيق");
-        p.toggle("high_refresh", "أعلى معدل تحديث للشاشة", null, false);
-        p.toggle("splash_intro", "شاشة البداية", null, true);
+        p.toggle("high_refresh", "أعلى معدل تحديث للشاشة", "حركة أنعم في الكيبورد والتطبيق على الشاشات 90 و120 هرتز وأكثر. يستهلك بطارية أكثر قليلاً", false);
+        p.toggle("splash_intro", "شاشة البداية", "حركة قصيرة بشعار التطبيق عند فتحه. أطفئها ليفتح التطبيق مباشرة.", true);
 
-        p.onChange(() -> { Themes.invalidate(); refreshLight.run(); });
+        p.onChange(Themes::invalidate);
         p.owns("key_popup", "preview_speed", "toolbar_animation", "panel_animation", "layout_transition", "press_motion", "press_light", "key_aura",
                 "press_all", "press_spread", "press_strength", "press_rainbow", "press_shapes", "emoji_wheel", "gesture_trail", "cursor_label_fade",
                 "high_refresh", "splash_intro");
     }
 
-    private static View pressMotionView(Activity a, Ui ui) {
+    /** 3 × 3 grid of tiles, each an «A» key that plays its press motion; tapping selects it (press_motion). */
+    private static View pressMotionGrid(Activity a, Ui ui) {
         LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12));
-        Previews.Live demo = new Previews.Live(a, ui);
-        demo.aspect = 1.9f;
-        demo.radiusDp = 16;
-        KTheme t = Themes.resolve(a, Prefs.s(a, "theme", "ios"), Themes.AUTO);
-        Themes.decorate(a, t);
-        t.seeThrough = false;
-        demo.setTheme(t);
-        demo.pressMotion = Math.max(0, Prefs.i(a, "press_motion", 0));
-        if (demo.pressMotion == 0) demo.pressMotion = -1;
-        box.addView(demo, new LinearLayout.LayoutParams(-1, -2));
-        LinearLayout chips = new LinearLayout(a);
-        chips.setPadding(0, ui.dp(10), 0, 0);
-        Runnable[] build = new Runnable[1];
-        build[0] = () -> {
-            chips.removeAllViews();
-            int sel = Prefs.i(a, "press_motion", 0);
-            for (int i = 0; i < Motion.PRESS_NAMES.length; i++) {
-                final int k = i;
-                TextView c = ui.chip(Motion.PRESS_NAMES[i], 0, i == sel);
-                c.setOnClickListener(v -> {
+        box.setPadding(ui.dp(12), ui.dp(12), ui.dp(12), ui.dp(12));
+        java.util.List<PressTile> tiles = new java.util.ArrayList<>();
+        for (int r = 0; r < 3; r++) {
+            LinearLayout row = new LinearLayout(a);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            for (int col = 0; col < 3; col++) {
+                int k = r * 3 + col;
+                PressTile t = new PressTile(a, ui, k);
+                tiles.add(t);
+                t.setOnClickListener(v -> {
                     Prefs.put(a, "press_motion", k);
-                    demo.pressMotion = k == 0 ? -1 : k;
-                    build[0].run();
-                    demo.demoTap();
+                    for (PressTile x : tiles) x.setSelectedTile(x.motion == k);
+                    t.play();
                 });
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
-                lp.setMarginEnd(ui.dp(8));
-                chips.addView(c, lp);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
+                if (col > 0) lp.setMarginStart(ui.dp(10));
+                row.addView(t, lp);
             }
-        };
-        build[0].run();
-        box.addView(ui.hscroll(chips));
+            LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-1, -2);
+            if (r > 0) rl.topMargin = ui.dp(10);
+            box.addView(row, rl);
+        }
+        int sel = Prefs.i(a, "press_motion", 0);
+        for (PressTile x : tiles) x.setSelectedTile(x.motion == sel);
         return box;
+    }
+
+    /** One press-motion tile: rounded 14 dp card, a small «A» key (radius 10) that moves with the motion, and the name. */
+    static final class PressTile extends View {
+        final int motion;
+        private final Ui ui;
+        private boolean sel;
+        private long start = -1;
+        private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), txt = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF key = new RectF(), card = new RectF();
+
+        PressTile(Activity a, Ui ui, int motion) {
+            super(a);
+            this.ui = ui;
+            this.motion = motion;
+            setContentDescription(Motion.PRESS_NAMES[motion]);
+            txt.setTextAlign(Paint.Align.CENTER);
+        }
+
+        void setSelectedTile(boolean s) { sel = s; invalidate(); }
+        void play() { start = SystemClock.uptimeMillis(); invalidate(); }
+
+        @Override protected void onMeasure(int ws, int hs) { setMeasuredDimension(MeasureSpec.getSize(ws), ui.dp(92)); }
+
+        @Override protected void onDraw(Canvas c) {
+            float W = getWidth(), H = getHeight();
+            card.set(0, 0, W, H);
+            fill.setStyle(Paint.Style.FILL);
+            fill.setColor(sel ? Col.alpha(ui.accent, 0.14f) : Col.alpha(ui.ink, 0.04f));
+            c.drawRoundRect(card, ui.dp(14), ui.dp(14), fill);
+            fill.setStyle(Paint.Style.STROKE);
+            fill.setStrokeWidth(ui.dp(sel ? 1.5f : 1));
+            fill.setColor(sel ? ui.accent : Col.alpha(ui.ink, 0.08f));
+            card.inset(fill.getStrokeWidth() / 2, fill.getStrokeWidth() / 2);
+            c.drawRoundRect(card, ui.dp(14), ui.dp(14), fill);
+            float ks = ui.dp(38);
+            key.set(W / 2 - ks / 2, ui.dp(12), W / 2 + ks / 2, ui.dp(12) + ks);
+            c.save();
+            int ms = Motion.pressMs(motion);
+            if (start >= 0 && ms > 0) {
+                float pr = (SystemClock.uptimeMillis() - start) / (float) ms;
+                if (pr >= 1f) start = -1;
+                else { Motion.applyPress(c, key, motion, pr, false); postInvalidateOnAnimation(); }
+            }
+            fill.setStyle(Paint.Style.FILL);
+            fill.setColor(sel ? ui.accent : Col.alpha(ui.ink, 0.14f));
+            c.drawRoundRect(key, ui.dp(10), ui.dp(10), fill);
+            txt.setTypeface(Ui.w(700));
+            txt.setTextSize(ui.dp(18));
+            txt.setColor(sel ? Col.contrastText(ui.accent) : ui.text);
+            Paint.FontMetrics fm = txt.getFontMetrics();
+            c.drawText("A", key.centerX(), key.centerY() - (fm.ascent + fm.descent) / 2, txt);
+            c.restore();
+            txt.setTypeface(Ui.w(sel ? 600 : 400));
+            txt.setTextSize(ui.dp(12));
+            txt.setColor(sel ? ui.text : ui.muted);
+            c.drawText(Motion.PRESS_NAMES[motion], W / 2, H - ui.dp(14), txt);
+        }
     }
 
     // =====================================================================================================
@@ -366,56 +480,56 @@ final class ThemePages {
     static void transitions(Page p) {
         Activity a = p.act;
         Ui ui = new Ui(a);
-        p.note("عاين 20 تأثيرًا لتبديل اللغة والأرقام، منها 10 مجانية و10 في Pro.");
-        TransitionView tv = new TransitionView(a, ui);
-        LinearLayout w = new LinearLayout(a);
-        w.setPadding(ui.dp(16), ui.dp(4), ui.dp(16), ui.dp(8));
-        w.addView(tv, new LinearLayout.LayoutParams(-1, -2));
-        p.fullView(w);
-        for (int sec = 0; sec < 2; sec++) {
-            p.section(sec == 0 ? "مجاناً" : "برو");
-            LinearLayout list = new LinearLayout(a);
-            list.setOrientation(LinearLayout.VERTICAL);
-            p.view(list);
-            for (int i = sec * 10; i < sec * 10 + 10; i++) {
-                final int k = i;
-                LinearLayout row = ui.row();
-                row.setPadding(ui.dp(18), ui.dp(13), ui.dp(18), ui.dp(13));
-                row.addView(ui.tv(Motion.NAMES[i], 15, ui.text, 500), new LinearLayout.LayoutParams(0, -2, 1));
-                row.addView(ui.tv(Motion.MS[i] + " ms", 12, ui.muted, 500));
-                TextView check = ui.tv("", 16, ui.accent, 700);
-                check.setMinWidth(ui.dp(28));
-                check.setGravity(Gravity.END);
-                row.addView(check);
-                row.setTag(check);
-                row.setOnClickListener(v -> {
-                    Prefs.put(a, "layout_transition", Motion.IDS[k]);
-                    tv.play(Motion.IDS[k]);
-                    refreshChecks(a, list.getRootView());
-                });
-                list.addView(row);
-                if (i % 10 != 9) list.addView(ui.divider());
+        LinearLayout holder = new LinearLayout(a);
+        holder.setOrientation(LinearLayout.VERTICAL);
+        Runnable[] build = new Runnable[1];
+        build[0] = () -> {
+            holder.removeAllViews();
+            String cur = Prefs.s(a, "layout_transition", "slide");
+            for (int sec = 0; sec < 2; sec++) {
+                holder.addView(ui.header(sec == 0 ? "مجاناً" : "برو"));
+                LinearLayout card = ui.card();
+                for (int i = sec * 10; i < sec * 10 + 10; i++) {
+                    final int k = i;
+                    if (i % 10 != 0) card.addView(ui.divider());
+                    LinearLayout row = ui.row();
+                    row.setMinimumHeight(ui.dp(48));
+                    row.setPadding(ui.dp(16), ui.dp(8), ui.dp(16), ui.dp(8));
+                    row.addView(ui.tv(Motion.NAMES[i], 15, ui.text, 500), new LinearLayout.LayoutParams(0, -2, 1));
+                    if (Motion.IDS[i].equals(cur)) {
+                        View ic = ui.icon("check", 18, ui.accent);
+                        ic.setContentDescription("مفعّل");
+                        row.addView(ic);
+                    }
+                    row.setContentDescription(Motion.NAMES[i]);
+                    row.setOnClickListener(v -> transitionDetail(a, ui, k, build[0]));
+                    card.addView(row);
+                }
+                holder.addView(card);
             }
-        }
+        };
+        build[0].run();
+        p.fullView(holder);
         p.owns("layout_transition");
-        tv.post(() -> refreshChecks(a, tv.getRootView()));
     }
 
-    private static void refreshChecks(Activity a, View root) {
-        String cur = Prefs.s(a, "layout_transition", "slide");
-        walk(root, cur);
-    }
-
-    private static void walk(View v, String cur) {
-        if (v instanceof LinearLayout && v.getTag() instanceof TextView) {
-            LinearLayout r = (LinearLayout) v;
-            TextView name = (TextView) r.getChildAt(0);
-            ((TextView) v.getTag()).setText(Motion.NAMES[Motion.index(cur)].contentEquals(name.getText()) ? "✓" : "");
-        }
-        if (v instanceof android.view.ViewGroup) {
-            android.view.ViewGroup g = (android.view.ViewGroup) v;
-            for (int i = 0; i < g.getChildCount(); i++) walk(g.getChildAt(i), cur);
-        }
+    /** The original opens each effect on its own screen: a live preview and «تطبيق». */
+    private static void transitionDetail(Activity a, Ui ui, int k, Runnable rebuild) {
+        LinearLayout box = ui.col(16);
+        box.addView(ui.tv(Motion.NAMES[k], 18, ui.text, 600));
+        TransitionView tv = new TransitionView(a, ui);
+        tv.play(Motion.IDS[k]);
+        box.addView(tv, ui.margins(-1, -2, 0, 12, 0, 8));
+        if (!Prefs.b(a, "panel_animation", true)) box.addView(ui.note("حركة لوحات الكيبورد متوقفة في الإعدادات."));
+        Dialog[] dl = new Dialog[1];
+        box.addView(ui.primary("تطبيق", () -> {
+            Prefs.put(a, "layout_transition", Motion.IDS[k]);
+            Themes.invalidate();
+            dl[0].dismiss();
+            rebuild.run();
+        }), ui.margins(-1, -2, 0, 8, 0, 0));
+        dl[0] = ui.sheet(box);
+        dl[0].show();
     }
 
     /** Plays a transition between an Arabic and an English mini keyboard, looping. */
@@ -492,18 +606,40 @@ final class ThemePages {
         Activity a = p.act;
         History.watch(a);
         Ui ui = new Ui(a);
-        p.toggle("font_linked", "خط واحد للعربي والإنجليزي", null, true);
+        // Sticky-style sample card: Arabic text in the Arabic font, English text in the English font
+        LinearLayout sample = new LinearLayout(a);
+        sample.setOrientation(LinearLayout.VERTICAL);
+        sample.setPadding(ui.dp(20), ui.dp(16), ui.dp(20), ui.dp(16));
+        sample.setBackground(ui.roundStroke(Col.alpha(ui.ink, 0.05f), 24, Col.alpha(ui.ink, 0.08f), 1));
+        TextView arS = ui.tv("أبجد هوز حطي كلمن", 24, ui.text, 500);
+        TextView enS = ui.tv("The quick brown fox 123", 20, ui.text2, 400);
+        arS.setSingleLine(true); enS.setSingleLine(true);
+        enS.setPadding(0, ui.dp(6), 0, 0);
+        sample.addView(arS);
+        sample.addView(enS);
+        Runnable paintSample = () -> {
+            boolean linked = Prefs.b(a, "font_linked", true);
+            String ar = Prefs.s(a, "font_ar", "system");
+            arS.setTypeface(Fonts.get(a, ar, false));
+            enS.setTypeface(Fonts.get(a, linked ? ar : Prefs.s(a, "font_latin", "app"), false));
+        };
+        paintSample.run();
+        LinearLayout sw = new LinearLayout(a);
+        sw.setPadding(ui.dp(16), ui.dp(6), ui.dp(16), ui.dp(6));
+        sw.addView(sample, new LinearLayout.LayoutParams(-1, -2));
+        p.fullView(sw);
+
+        p.toggle("font_linked", "خط واحد للعربي والإنجليزي", "أوقفه لاختيار خط مختلف لكل لغة", true);
         LinearLayout holder = new LinearLayout(a);
         holder.setOrientation(LinearLayout.VERTICAL);
         Runnable[] build = new Runnable[1];
         build[0] = () -> {
             holder.removeAllViews();
+            paintSample.run();
             boolean linked = Prefs.b(a, "font_linked", true);
-            if (linked) fontList(a, ui, holder, "الخط", "أبجد Abc", "font_ar", "system", build[0]);
-            else {
-                fontList(a, ui, holder, "الخط العربي", "أبجد هوز", "font_ar", "system", build[0]);
-                fontList(a, ui, holder, "الخط الإنجليزي", "Abc Def", "font_latin", "app", build[0]);
-            }
+            fontList(a, ui, holder, linked ? "الخط" : "الخط العربي", linked ? "أبجد Abc" : "أبجد هوز", "font_ar", "system", build[0]);
+            if (!linked) fontList(a, ui, holder, "الخط الإنجليزي", "Abc Def", "font_latin", "app", build[0]);
+            // Ours (not in the original): open-licence fonts to download, since the original's own Arabic font can't be shipped.
             holder.addView(ui.header("خطوط مجانية للتحميل"));
             LinearLayout dl = ui.card();
             for (int i = 0; i < Fonts.FREE.length; i++) {
@@ -513,36 +649,35 @@ final class ThemePages {
             }
             holder.addView(dl);
             holder.addView(ui.note("الخطوط المجانية تُحمّل من مستودع Google Fonts وترخيصها SIL Open Font License 1.1."));
-            LinearLayout add = ui.row();
-            add.setPadding(ui.dp(16), ui.dp(6), ui.dp(16), ui.dp(4));
-            add.addView(ui.secondary("إضافة خط من ملف", () -> PickActivity.open(a, new String[]{"font/ttf", "font/otf", "application/x-font-ttf", "application/octet-stream", "*/*"}, uri -> {
-                String name = queryName(a, uri);
-                if (name == null) name = "font_" + System.currentTimeMillis() + ".ttf";
-                String safe = name.replaceAll("[^\\p{L}\\p{N}._ -]", "_");
-                File dest = new File(Fonts.dir(a), safe);
-                try (java.io.InputStream in = a.getContentResolver().openInputStream(uri); java.io.OutputStream out = new java.io.FileOutputStream(dest)) {
-                    byte[] buf = new byte[32768];
-                    int n;
-                    while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
-                    android.graphics.Typeface.createFromFile(dest);
-                    ui.toast("أُضيف الخط");
-                } catch (Throwable e) { dest.delete(); ui.toast("هذا ليس ملف خط"); }
-                build[0].run();
-            })), new LinearLayout.LayoutParams(-1, -2));
-            holder.addView(add);
-            holder.addView(ui.note("الخطوط المضافة تُحفظ داخل التطبيق فقط ويمكنك حذفها في أي وقت."));
         };
         build[0].run();
         p.fullView(holder);
         p.section("الحجم");
-        p.slider("text_scale", "حجم الأحرف", null, 60, 170, 100, "%");
-        p.toggle("lang_text_scale", "حجم خاص لكل لغة", null, false);
-        if (Prefs.b(a, "lang_text_scale", false)) {
-            p.slider("text_scale_ar", "حجم الأحرف · العربية", null, 60, 170, Prefs.i(a, "text_scale", 100), "%");
-            p.slider("text_scale_en", "حجم الأحرف · English", null, 60, 170, Prefs.i(a, "text_scale", 100), "%");
-        }
+        textSizeRows(p);
+        p.note("الخطوط المضافة تُحفظ داخل التطبيق فقط ويمكنك حذفها في أي وقت.");
         p.onChange(() -> { Themes.invalidate(); build[0].run(); });
-        p.owns("font_linked", "font_ar", "font_latin", "text_scale", "lang_text_scale", "text_scale_ar", "text_scale_en");
+        p.owns("font_linked", "font_ar", "font_latin", "text_scale", "lang_text_scale", "lang_text_scales");
+    }
+
+    /** «إضافة خط من الملفات»: copies a TTF/OTF into the app and selects it for key. */
+    private static void addFontFile(Activity a, Ui ui, String key, Runnable rebuild) {
+        PickActivity.open(a, new String[]{"font/ttf", "font/otf", "application/x-font-ttf", "application/octet-stream", "*/*"}, uri -> {
+            String name = queryName(a, uri);
+            if (name == null) name = "font_" + System.currentTimeMillis() + ".ttf";
+            String safe = name.replaceAll("[^\\p{L}\\p{N}._ -]", "_");
+            File dest = new File(Fonts.dir(a), safe);
+            try (java.io.InputStream in = a.getContentResolver().openInputStream(uri); java.io.OutputStream out = new java.io.FileOutputStream(dest)) {
+                byte[] buf = new byte[32768];
+                int n;
+                while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                android.graphics.Typeface.createFromFile(dest);
+                Fonts.clearCache();
+                Prefs.put(a, key, "file:" + safe);
+                Themes.invalidate();
+                ui.toast("أُضيف الخط");
+            } catch (Throwable e) { dest.delete(); ui.toast("هذا ليس ملف خط"); }
+            rebuild.run();
+        });
     }
 
     private static String queryName(Activity a, android.net.Uri uri) {
@@ -562,26 +697,35 @@ final class ThemePages {
             String n = f.getName();
             boolean free = false;
             for (String[] fr : Fonts.FREE) if ((fr[0].substring(3) + ".ttf").equals(n)) free = true;
-            if (!free && !n.endsWith(".part")) ids.add("file:" + n);
+            if (!free && !n.endsWith(".part") && !n.endsWith(".txt")) ids.add("file:" + n);
         }
         String cur = Prefs.s(a, key, def);
         for (int i = 0; i < ids.size(); i++) {
             String id = ids.get(i);
+            boolean sel = id.equals(cur);
             if (i > 0) card.addView(ui.divider());
             LinearLayout row = ui.row();
             row.setPadding(ui.dp(18), ui.dp(12), ui.dp(18), ui.dp(12));
+            View check = ui.icon("check", 15, ui.accent);
+            check.setVisibility(sel ? View.VISIBLE : View.INVISIBLE);
+            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(ui.dp(19), ui.dp(19));
+            cl.setMarginEnd(ui.dp(10));
+            row.addView(check, cl);
             LinearLayout texts = new LinearLayout(a);
             texts.setOrientation(LinearLayout.VERTICAL);
-            texts.addView(ui.tv(Fonts.label(a, id), 15, ui.text, 500));
-            TextView s = ui.tv(sample, 20, ui.text2, 400);
+            TextView nm = ui.tv(Fonts.label(a, id), 14, sel ? ui.text : ui.text2, sel ? 600 : 500);
+            nm.setSingleLine(true);
+            nm.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            texts.addView(nm);
+            TextView s = ui.tv(sample, 20, ui.text, 400);
+            s.setSingleLine(true);
             s.setTypeface(Fonts.get(a, id, false));
             texts.addView(s);
             row.addView(texts, new LinearLayout.LayoutParams(0, -2, 1));
-            TextView check = ui.tv(id.equals(cur) ? "✓" : "", 18, ui.accent, 700);
-            row.addView(check);
             if (id.startsWith("file:")) {
-                TextView del = ui.tv("حذف", 13, ui.danger, 600);
-                del.setPadding(ui.dp(12), ui.dp(6), 0, ui.dp(6));
+                View del = ui.icon("trash", 20, ui.muted);
+                del.setContentDescription("حذف");
+                del.setPadding(ui.dp(8), ui.dp(8), ui.dp(8), ui.dp(8));
                 del.setOnClickListener(v -> {
                     File f = Fonts.fileFor(a, id);
                     if (f != null) f.delete();
@@ -591,11 +735,29 @@ final class ThemePages {
                     Themes.invalidate();
                     rebuild.run();
                 });
-                row.addView(del);
+                row.addView(del, new LinearLayout.LayoutParams(ui.dp(36), ui.dp(36)));
             }
             row.setOnClickListener(v -> { Prefs.put(a, key, id); Themes.invalidate(); rebuild.run(); });
             card.addView(row);
         }
+        // «إضافة خط من الملفات» — last row of the same card
+        card.addView(ui.divider());
+        LinearLayout add = ui.row();
+        add.setPadding(ui.dp(16), ui.dp(12), ui.dp(16), ui.dp(12));
+        android.widget.FrameLayout bub = new android.widget.FrameLayout(a);
+        bub.setBackground(Ui.round(Col.alpha(ui.accent, 0.14f), ui.dp(12)));
+        View plus = ui.icon("plus", 20, ui.accent);
+        bub.addView(plus, new android.widget.FrameLayout.LayoutParams(ui.dp(24), ui.dp(24), Gravity.CENTER));
+        LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(ui.dp(36), ui.dp(36));
+        bl.setMarginEnd(ui.dp(12));
+        add.addView(bub, bl);
+        LinearLayout at = new LinearLayout(a);
+        at.setOrientation(LinearLayout.VERTICAL);
+        at.addView(ui.tv("إضافة خط من الملفات", 15, ui.text, 500));
+        at.addView(ui.tv("ملف TTF أو OTF", 12, ui.muted, 400));
+        add.addView(at, new LinearLayout.LayoutParams(0, -2, 1));
+        add.setOnClickListener(v -> addFontFile(a, ui, key, rebuild));
+        card.addView(add);
         holder.addView(card);
     }
 
@@ -647,36 +809,53 @@ final class ThemePages {
     static void emojiStyle(Page p) {
         Activity a = p.act;
         Ui ui = new Ui(a);
-        LinearLayout holder = new LinearLayout(a);
-        holder.setOrientation(LinearLayout.VERTICAL);
+        // «لوحة الإيموجي», «صف الإيموجي», «صفحة إيموجي خاصة» (the emoji panel's own settings)
+        ly.emad.midad.tools.EmojiSettings.panelSection(p);
+        ly.emad.midad.tools.EmojiSettings.rowSection(p);
+        ly.emad.midad.tools.EmojiSettings.myPageSection(p);
+
+        p.section("نمط الإيموجي");
+        LinearLayout styles = new LinearLayout(a);
+        styles.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout files = new LinearLayout(a);
+        files.setOrientation(LinearLayout.VERTICAL);
         Runnable[] build = new Runnable[1];
         build[0] = () -> {
-            holder.removeAllViews();
+            styles.removeAllViews();
             String cur = Prefs.s(a, "emoji_style", "system");
-            holder.addView(emojiCard(a, ui, "system", "إيموجي الهاتف", "شكل الإيموجي الأصلي في هاتفك", null, null, cur, build[0]));
+            styles.addView(emojiCard(a, ui, "system", "إيموجي الجوال", "الشكل الافتراضي لهاتفك", null, null, cur, build[0]));
             for (String[] pk : EmojiStyles.PACKS) {
                 if (!EmojiStyles.supported(pk)) continue;
-                holder.addView(emojiCard(a, ui, pk[0], pk[1], pk[2], pk[3], pk, cur, build[0]));
+                styles.addView(emojiCard(a, ui, pk[0], pk[1], pk[2], pk[3], pk, cur, build[0]));
             }
-            holder.addView(ui.header("خطوط إيموجي من ملفاتك"));
+            files.removeAllViews();
             File[] fs = EmojiStyles.dir(a).listFiles();
             if (fs != null) for (File f : fs) if (f.getName().startsWith("user_"))
-                holder.addView(emojiCard(a, ui, "file:" + f.getName().substring(5), f.getName().substring(5), "خط إيموجي أضفته من ملفاتك", null, null, cur, build[0]));
-            LinearLayout add = ui.row();
-            add.setPadding(ui.dp(16), ui.dp(4), ui.dp(16), ui.dp(4));
-            add.addView(ui.secondary("إضافة خط إيموجي من ملف", () -> PickActivity.open(a, new String[]{"*/*"}, uri -> {
-                String n = queryName(a, uri);
-                String id = EmojiStyles.importFile(a, uri, n == null ? "emoji.ttf" : n);
-                if (id == null) ui.toast("هذا ليس خط إيموجي يعمل على هذا الهاتف");
-                else { Prefs.put(a, "emoji_style", id); EmojiStyles.clear(); }
-                build[0].run();
-            })), new LinearLayout.LayoutParams(-1, -2));
-            holder.addView(add);
-            holder.addView(ui.note("خط بصيغة CBDT، أو COLR على أندرويد 13 أو أحدث."));
-            holder.addView(ui.note("النمط يغيّر شكل الإيموجي داخل الكيبورد فقط. الإيموجي تُرسل كرموز عادية، فيراها الطرف الآخر بشكل إيموجي هاتفه."));
+                files.addView(emojiCard(a, ui, "file:" + f.getName().substring(5), f.getName().substring(5), "خط إيموجي أضفته من ملف", null, null, cur, build[0]));
         };
         build[0].run();
-        p.fullView(holder);
+        p.fullView(styles);
+        p.note("النمط يغيّر شكل الإيموجي داخل الكيبورد فقط. الإيموجي تُرسل كرموز عادية، فيراها الطرف الآخر بإيموجي جهازه.");
+
+        p.section("خطوط من جهازك");
+        p.fullView(files);
+        LinearLayout add = ui.row();
+        add.setPadding(ui.dp(16), ui.dp(4), ui.dp(16), ui.dp(4));
+        TextView[] addBtn = new TextView[1];
+        addBtn[0] = ui.secondary("إضافة خط إيموجي من ملف", () -> PickActivity.open(a, new String[]{"*/*"}, uri -> {
+            addBtn[0].setText("جارٍ الاستيراد…");
+            addBtn[0].setEnabled(false);
+            String n = queryName(a, uri);
+            String id = EmojiStyles.importFile(a, uri, n == null ? "emoji.ttf" : n);
+            addBtn[0].setText("إضافة خط إيموجي من ملف");
+            addBtn[0].setEnabled(true);
+            if (id == null) ui.toast("هذا ليس خط إيموجي يعمل على هذا الهاتف");
+            else { Prefs.put(a, "emoji_style", id); EmojiStyles.clear(); }
+            build[0].run();
+        }));
+        add.addView(addBtn[0], new LinearLayout.LayoutParams(-1, -2));
+        p.fullView(add);
+        p.note("يقبل خطوط الإيموجي الملوّنة بصيغة TTF أو OTF (CBDT، أو COLR على أندرويد 13 وأحدث).");
         p.owns("emoji_style");
     }
 

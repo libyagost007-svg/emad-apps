@@ -412,7 +412,8 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
         c.rowDigitsSwitch = Prefs.b(x, "row_digits_switch", false);
         c.topRowEmoji = Prefs.b(x, "top_row_emoji", false);
         c.recentEmoji = c.topRowEmoji ? topRowEmoji(10) : null;
-        c.deleteGap = Prefs.i(x, "delete_gap", 15) / 100f;
+        c.deleteGap = ly.emad.midad.theme.Themes.deleteGap(x, lang) / 100f; // look hook: per-language gap
+        if (kv != null) kv.textScale = ly.emad.midad.theme.Themes.textScale(x, lang, Prefs.i(x, k("text_scale"), 100)) / 100f; // look hook
         c.multiLang = langs.size() > 1;
         c.shift = shift;
         return c;
@@ -479,6 +480,7 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
         if (shift != 2) shift = 0;
         symbolTyped = false;
         rebuild("fade", 1);
+        updateBar(); // look hook: the bar shows recent emoji over the symbols page (symbols_emoji)
     }
 
     private void setShift(int s) {
@@ -1146,8 +1148,10 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
     @Override public String[] popupFor(Key k) {
         if (k.type == Key.ENTER && enterTranslate()) return null; // long-press Enter translates the line instead
         if (k.type == Key.ENTER && pEnterEmoji && !incognito()) {
-            String[] r = recentEmoji(5);
-            return r != null ? r : new String[]{"😂", "❤️", "👍", "🙏", "😍"};
+            try { return ly.emad.midad.tools.EmojiBar.enterEmoji(ims); } catch (Throwable e) { // look hook: enter_emoji_source
+                String[] r = recentEmoji(5);
+                return r != null ? r : new String[]{"😂", "❤️", "👍", "🙏", "😍"};
+            }
         }
         return null;
     }
@@ -1335,6 +1339,8 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
                 out.add(0, s);
             }
         }
+        // look hook: recent emoji over the symbols page (symbols_emoji) / ×3 ×5 ×7 after an emoji (emoji_repeat)
+        try { if (!passwordField) ly.emad.midad.tools.EmojiBar.offers(this, out, page == Key.P_SYM1 || page == Key.P_SYM2); } catch (Throwable ignored) { }
     }
 
     /** Password fields and user-name / e-mail fields of a sign-in form. */
@@ -1526,6 +1532,7 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
 
     @Override public void onSuggestion(TopBar.Sug s) {
         fb.key(Feedback.TOOLBAR);
+        try { if (ly.emad.midad.tools.EmojiBar.onTap(this, s)) { updateBar(); return; } } catch (Throwable ignored) { } // look hook
         InputConnection ic = ic();
         if (ic == null) return;
         if (s.aiFix && aiFix != null) {
