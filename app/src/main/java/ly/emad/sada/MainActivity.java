@@ -258,6 +258,7 @@ public class MainActivity extends AppCompatActivity {
         boolean mic = ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
                 == PackageManager.PERMISSION_GRANTED;
         StringBuilder msg = new StringBuilder();
+        msg.append(CallConnectorService.isEnabled(this) ? "✓ " : "• ").append("خدمة «الموصّل» في إمكانية الوصول (أساسية لمكالمات الخط، بدون خيارات مطور)\n");
         msg.append(mic ? "✓ " : "• ").append("الميكروفون (أساسي للتسجيل)\n");
         msg.append(isNotifEnabled() ? "✓ " : "• ").append("الوصول للإشعارات (لمكالمات واتساب وتيلجرام)\n");
         msg.append(hasFilesAccess() ? "✓ " : "• ").append("قراءة الملفات (لعرض تسجيلات سامسونج)\n\n");

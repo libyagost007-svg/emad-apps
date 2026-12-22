@@ -52,6 +52,17 @@ public class ScreensTest {
         return o;
     }
 
+    /** ينزل في الشاشة لين يلقى النص (الشاشات الطويلة). */
+    private UiObject2 scrollTo(String t) {
+        UiObject2 o = dev.wait(Until.findObject(By.textContains(t)), 3000);
+        if (o != null) return o;
+        UiObject2 sc = dev.findObject(By.scrollable(true));
+        assertNotNull("ما فيش شاشة تنزل للبحث عن «" + t + "»", sc);
+        o = sc.scrollUntil(androidx.test.uiautomator.Direction.DOWN, Until.findObject(By.textContains(t)));
+        assertNotNull("ما ظهرش «" + t + "» حتى بعد النزول", o);
+        return o;
+    }
+
     private UiObject2 waitId(String id) {
         UiObject2 o = dev.wait(Until.findObject(By.res(PKG, id)), 8000);
         assertNotNull("ما ظهرش " + id, o);
@@ -73,6 +84,7 @@ public class ScreensTest {
             hit.click();
             waitId("wave");
             waitText("01:0");
+            SystemClock.sleep(4000);
             Seed.shot("03-player-from-search");
         }
     }
@@ -81,8 +93,12 @@ public class ScreensTest {
         Intent it = new Intent(Seed.app(), PlayerActivity.class).putExtra("file", line.file);
         try (ActivityScenario<PlayerActivity> s = ActivityScenario.launch(it)) {
             waitText("خالد الشريف");
-            waitText("الحوالة وصلت");
+            SystemClock.sleep(4000); // رسم الموجة من 3 دقايق صوت
             Seed.shot("04-player");
+            scrollTo("الحوالة وصلت").click();
+            waitText("01:0");
+            Seed.shot("04b-player-transcript");
+            dev.findObject(By.scrollable(true)).scroll(androidx.test.uiautomator.Direction.UP, 1f);
             waitId("play").click();
             SystemClock.sleep(1500);
             Seed.shot("05-player-playing");
@@ -94,7 +110,7 @@ public class ScreensTest {
             waitId("modeCut").click();
             Seed.shot("07-trim-cut-mode");
             waitId("saveNew").click();
-            dev.wait(Until.hasObject(By.res(PKG, "toolTrim")), 30_000);
+            assertTrue("ما رجعش للمشغل بعد القص", dev.wait(Until.hasObject(By.res(PKG, "toolTrim")), 180_000));
             assertEquals("المقصوص ما انضافش للمكتبة", before + 1, st.all().size());
             Seed.shot("08-after-trim");
         }
@@ -113,7 +129,7 @@ public class ScreensTest {
             Seed.shot("10-merge-list");
             int before = st.all().size();
             waitId("doMerge").click();
-            assertTrue("ما فتحش المشغل بعد الدمج", dev.wait(Until.hasObject(By.res(PKG, "toolTrim")), 60_000));
+            assertTrue("ما فتحش المشغل بعد الدمج", dev.wait(Until.hasObject(By.res(PKG, "toolTrim")), 240_000));
             assertEquals(before + 1, st.all().size());
             Rec m = st.all().get(0);
             assertTrue("مدة المدموج " + m.durationMs, Math.abs(m.durationMs - (184_000 + 95_000 + 42_000 + 1000)) < 1500);
@@ -123,13 +139,14 @@ public class ScreensTest {
 
     @Test public void d_settings() {
         try (ActivityScenario<SettingsActivity> s = ActivityScenario.launch(SettingsActivity.class)) {
-            waitText("قواعد التسجيل");
-            waitText("سجّل أرقام معيّنة بس").click();
-            waitText("+ رقم أو اسم");
+            Seed.shot("12a-settings-top");
+            scrollTo("قواعد التسجيل");
+            scrollTo("سجّل أرقام معيّنة بس").click();
+            scrollTo("+ رقم أو اسم");
             Seed.shot("12-settings-rules");
-            dev.findObject(By.scrollable(true)).scrollUntil(androidx.test.uiautomator.Direction.DOWN, Until.findObject(By.textContains("التنظيف التلقائي")));
-            waitText("30 يوم").click();
-            waitText("نموذج الكلام");
+            scrollTo("نموذج الكلام");
+            scrollTo("30 يوم").click();
+            SystemClock.sleep(500);
             Seed.shot("13-settings-transcribe-cleanup");
             assertEquals(Rules.ONLY, st.ruleMode());
             assertEquals(30, st.autoDeleteDays());

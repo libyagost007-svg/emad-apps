@@ -115,25 +115,25 @@ public class Store {
     public void setSamsungIncallMode(boolean on) { sp.edit().putBoolean("incallMode", on).apply(); }
 
     /** فرض وضع الاتصال أثناء التسجيل (قد يحسّن الالتقاط على بعض الأجهزة). */
-    public boolean forceCommMode() { return sp.getBoolean("forceComm", false); }
+    public boolean forceCommMode() { return false; } // 0.90: مقفول نهائياً — التسجيل بالموصّل فقط، بدون تصحيح لاسلكي ولا خيارات مطور
     public void setForceCommMode(boolean on) { sp.edit().putBoolean("forceComm", on).apply(); }
 
     /** تشغيل السبيكر تلقائيًا لمكالمات الخط (الطريقة المضمونة لالتقاط الطرفين). */
     // السبيكر لا يُجبَر افتراضيًا (مطابق لوضع ميكروفون كيوب). لو الطرف الثاني خافت، فعّله من الإعدادات.
-    public boolean speakerForLine() { return sp.getBoolean("speakerLine", false); }
+    public boolean speakerForLine() { return false; } // 0.90: مقفول نهائياً — التسجيل بالموصّل فقط، بدون تصحيح لاسلكي ولا خيارات مطور
     public void setSpeakerForLine(boolean on) { sp.edit().putBoolean("speakerLine", on).apply(); }
 
     /** استخدام Shizuku (صلاحيات shell) لتسجيل مكالمات الخط بالطرفين. */
-    public boolean useShizuku() { return sp.getBoolean("useShizuku", false); }
+    public boolean useShizuku() { return false; } // 0.90: مقفول نهائياً — التسجيل بالموصّل فقط، بدون تصحيح لاسلكي ولا خيارات مطور
     public void setUseShizuku(boolean on) { sp.edit().putBoolean("useShizuku", on).apply(); }
 
     // الافتراضي الآن: مسار Cube (MediaRecorder + مصادر سامسونج + سبيكر) — بلا خيارات مطور، بلا روت.
     // ADB صار اختياريًا متقدمًا لمن يريد VOICE_CALL النقي عبر shell.
-    public boolean useAdbLine() { return sp.getBoolean("useAdbLine", false); }
+    public boolean useAdbLine() { return false; } // 0.90: مقفول نهائياً — التسجيل بالموصّل فقط، بدون تصحيح لاسلكي ولا خيارات مطور
     public void setUseAdbLine(boolean on) { sp.edit().putBoolean("useAdbLine", on).apply(); }
 
     // وضع الفحص التلقائي للمحرك الأصلي: يشغّل المُكتشِف تلقائياً مع بداية مكالمة الخط
-    public boolean autoNativeProbe() { return sp.getBoolean("autoNativeProbe", false); }
+    public boolean autoNativeProbe() { return false; } // 0.90: مقفول نهائياً — التسجيل بالموصّل فقط، بدون تصحيح لاسلكي ولا خيارات مطور
     public void setAutoNativeProbe(boolean on) { sp.edit().putBoolean("autoNativeProbe", on).apply(); }
 
     // وضع TCP الدائم (127.0.0.1:5555) — يعمل بدون واي فاي حتى إعادة التشغيل

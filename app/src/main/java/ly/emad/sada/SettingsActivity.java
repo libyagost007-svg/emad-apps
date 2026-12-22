@@ -229,82 +229,6 @@ public class SettingsActivity extends AppCompatActivity {
         cl.addView(clHint);
         card(cl);
 
-        // مصدر الصوت
-        header("مصدر الصوت");
-        LinearLayout srcCard = col();
-        final TextView srcLabel = new TextView(this);
-        srcLabel.setTextColor(ContextCompat.getColor(this, R.color.ink));
-        srcLabel.setTextSize(15);
-        srcLabel.setText("الحالي: " + store.sourceName());
-        srcCard.addView(srcLabel);
-        TextView hint = new TextView(this);
-        hint.setTextColor(ContextCompat.getColor(this, R.color.sub));
-        hint.setTextSize(12);
-        hint.setText("يُختار تلقائيًا. لو خرج تسجيل بلا صوت، بدّل المصدر يدويًا وجرّب مكالمة.");
-        LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(-1, -2);
-        hlp.topMargin = dp(4); hlp.bottomMargin = dp(8);
-        hint.setLayoutParams(hlp);
-        srcCard.addView(hint);
-        Button sw = new Button(this);
-        sw.setText("تبديل المصدر");
-        sw.setTextColor(ContextCompat.getColor(this, R.color.bg));
-        sw.setBackgroundTintList(ContextCompat.getColorStateList(this, R.color.gold));
-        sw.setOnClickListener(v -> {
-            store.nextSource();
-            store.setSourceVerified(false);
-            srcLabel.setText("الحالي: " + store.sourceName());
-        });
-        srcCard.addView(sw);
-        srcCard.addView(toggle("وضع تسجيل سامسونج (INCALL) + رفع الصوت", store.samsungIncallMode(), (bv, on) -> store.setSamsungIncallMode(on)));
-        srcCard.addView(toggle("فرض وضع الاتصال أثناء التسجيل", store.forceCommMode(), (bv, on) -> store.setForceCommMode(on)));
-        srcCard.addView(toggle("السبيكر التلقائي لمكالمات الخط (مضمون)", store.speakerForLine(), (bv, on) -> store.setSpeakerForLine(on)));
-        card(srcCard);
-
-        // تسجيل الخط عبر Shizuku (الطرفين، بدون روت)
-        header("تسجيل الخط عبر Shizuku (بدون روت)");
-        LinearLayout shz = col();
-        final TextView shzStatus = new TextView(this);
-        shzStatus.setTextColor(ContextCompat.getColor(this, R.color.ink));
-        shzStatus.setTextSize(14);
-        shz.addView(shzStatus);
-        TextView shzHint = new TextView(this);
-        shzHint.setTextColor(ContextCompat.getColor(this, R.color.sub));
-        shzHint.setTextSize(12);
-        shzHint.setText("يلتقط الطرفين بفتح مصدر صوت المكالمة بصلاحيات shell. يتطلب تثبيت تطبيق Shizuku وتشغيله (عبر Wireless Debugging) ثم منح صدى الإذن.");
-        LinearLayout.LayoutParams shp = new LinearLayout.LayoutParams(-1, -2);
-        shp.topMargin = dp(4); shp.bottomMargin = dp(8);
-        shzHint.setLayoutParams(shp);
-        shz.addView(shzHint);
-        Runnable upd = () -> {
-            ShizukuMgr m = ShizukuMgr.get(this);
-            String s = !m.shizukuRunning() ? "⚠ Shizuku غير مشغّل"
-                    : (!m.hasPermission() ? "• Shizuku مشغّل — امنح الإذن" : "✓ Shizuku جاهز");
-            shzStatus.setText("الحالة: " + s);
-        };
-        upd.run();
-        Button grant = new Button(this);
-        grant.setText("منح إذن Shizuku");
-        grant.setTextColor(ContextCompat.getColor(this, R.color.bg));
-        grant.setBackgroundTintList(ContextCompat.getColorStateList(this, R.color.gold));
-        grant.setOnClickListener(v -> {
-            ShizukuMgr m = ShizukuMgr.get(this);
-            if (!m.shizukuRunning()) {
-                Toast.makeText(this, "ثبّت وشغّل تطبيق Shizuku أولاً", Toast.LENGTH_LONG).show();
-            } else if (!m.hasPermission()) {
-                m.requestPermission(4001);
-            } else {
-                m.bind();
-                Toast.makeText(this, "Shizuku جاهز", Toast.LENGTH_SHORT).show();
-            }
-            shzStatus.postDelayed(upd, 800);
-        });
-        shz.addView(grant);
-        shz.addView(toggle("استخدم Shizuku لمكالمات الخط", store.useShizuku(), (bv, on) -> {
-            store.setUseShizuku(on);
-            if (on) ShizukuMgr.get(this).bind();
-        }));
-        card(shz);
-
         // الحماية والسلوك
         header("الحماية والسلوك");
         LinearLayout sec = col();
@@ -341,22 +265,13 @@ public class SettingsActivity extends AppCompatActivity {
 
         // دليل مكالمات الخط
         TextView g = new TextView(this);
-        g.setText("مكالمات الخط: يسجّلها كيوب أو مسجّل سامسونج المدمج، وصدى يقرأ تسجيلاتها ويعرضها ويديرها هنا (تظهر بعلامة «كيوب» أو «سامسونج»). مكالمات واتساب وتيلجرام يسجّلها صدى بنفسه.");
+        g.setText("مكالمات الخط يسجّلها صدى بنفسه عن طريق خدمة «الموصّل» في إمكانية الوصول (نفس طريقة كيوب وACR)، بدون خيارات المطور وبدون التصحيح اللاسلكي. مكالمات واتساب وتيلجرام وماسنجر وفايبر تتسجّل من نفس الخدمة.");
         g.setTextColor(ContextCompat.getColor(this, R.color.sub));
         g.setTextSize(12);
         LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(-1, -2);
         glp.topMargin = dp(8);
         g.setLayoutParams(glp);
         box.addView(g);
-
-        // اتصال ADB داخل التطبيق (تجريبي)
-        header("اتصال ADB داخل صدى (تجريبي)");
-        Button adb = new Button(this);
-        adb.setText("فتح اتصال ADB الداخلي");
-        adb.setTextColor(ContextCompat.getColor(this, R.color.bg));
-        adb.setBackgroundTintList(ContextCompat.getColorStateList(this, R.color.gold));
-        adb.setOnClickListener(v -> startActivity(new Intent(this, AdbActivity.class)));
-        box.addView(adb);
 
         // محلّل الأخطاء
         header("التشخيص");
