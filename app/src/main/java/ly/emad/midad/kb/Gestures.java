@@ -1,0 +1,284 @@
+package ly.emad.midad.kb;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/** The keyboard's touch rules (pure, unit-tested). Each finger is tracked on its own:
+ *  - text key: pressed on down, typed on release; if another finger goes down first, it is typed at that moment (order kept,
+ *    no lost taps); sliding to another key moves the press there; a hold of long_ms opens its long-press list (slide to choose,
+ *    release types the choice) or runs its long-press command.
+ *  - delete (with no long-press list/command of its own): deletes on down, repeats while held (after long_ms, every 50 ms);
+ *    stops when another finger goes down.
+ *  - shift (same condition): acts on down.
+ *  - space (a gesture that started on the space): moving more than 1.2 key widths before long_ms = swipe (language switch when
+ *    allowed; never a space); holding long_ms = lens (when on), then every step of the finger moves the cursor; release =
+ *    lens closes, nothing typed. A plain tap types a space.
+ *  - while a long-press list or the lens is open, other fingers are ignored until it is released. */
+final class Gestures {
+
+    interface Keys {
+        int keyAt(float x, float y);
+        boolean contains(int key, float x, float y);
+        /** Command of the key, or null for a text key. */
+        String cmd(int key);
+        boolean hasLongCmd(int key);
+        /** The key has its own long-press list (then delete and shift behave like other keys). */
+        boolean hasOwnList(int key);
+        /** Top edge of the key's row (lens: above it = word steps). */
+        float rowTop(int key);
+    }
+
+    interface Out {
+        void press(int key);
+        void release(int key);
+        void tap(int key);
+        void command(int key, String cmd);
+        void longCmd(int key);
+        /** Opens the key's long-press list; false when it has no choices. */
+        boolean openPopup(int key);
+        void trackPopup(float x, float y);
+        /** Closes the list; commit = type the chosen item. */
+        void closePopup(boolean commit);
+        void swipe(int dir);
+        void lensStart();
+        void lensMove(int steps, boolean words);
+        void lensEnd();
+        void changed();
+    }
+
+    interface Timer {
+        Object post(Runnable r, long ms);
+        void cancel(Object token);
+    }
+
+    static final int NORMAL = 0, POPUP = 1, SWIPED = 2, LENS = 3, REPEAT = 4, DONE = 5;
+    static final int REPEAT_MS = 50;
+
+    private final Keys keys;
+    private final Out out;
+    private final Timer timer;
+    int longMs = 350;
+    float unitW = 100;
+    boolean lensOn = true, swipeOn = true;
+
+    final class Ptr {
+        final int id;
+        int key, mode = NORMAL;
+        float downX, downY, x, y;
+        boolean fromSpace;
+        float lensBase;
+        int lensSteps;
+        boolean lensWords;
+        Object longT, repeatT;
+        Ptr(int id) { this.id = id; }
+    }
+
+    private final Map<Integer, Ptr> ptrs = new LinkedHashMap<>();
+    private boolean swallow;
+
+    Gestures(Keys keys, Out out, Timer timer) {
+        this.keys = keys;
+        this.out = out;
+        this.timer = timer;
+    }
+
+    /** Keys pressed now (for drawing). */
+    List<Integer> pressed() {
+        List<Integer> l = new ArrayList<>();
+        for (Ptr p : ptrs.values()) if (p.key >= 0 && p.mode != DONE && !l.contains(p.key)) l.add(p.key);
+        return l;
+    }
+
+    int modeOf(int id) { Ptr p = ptrs.get(id); return p == null ? -1 : p.mode; }
+
+    boolean active() { return !ptrs.isEmpty(); }
+
+    private boolean blocking() {
+        for (Ptr p : ptrs.values()) if (p.mode == POPUP || p.mode == LENS) return true;
+        return false;
+    }
+
+    // ------------------------------------------------------------------ events
+    void firstDown() { swallow = false; }
+
+    void down(int id, float x, float y) {
+        if (swallow || blocking()) return;
+        int ki = keys.keyAt(x, y);
+        if (ki < 0) return;
+        // a key still held is typed now, before the new one
+        for (Ptr o : new ArrayList<>(ptrs.values())) {
+            if (o.mode == NORMAL && keys.cmd(o.key) == null) {
+                cancelTimers(o);
+                o.mode = DONE;
+                out.release(o.key);
+                out.tap(o.key);
+            } else if (o.mode == REPEAT) {
+                cancelTimers(o);
+                o.mode = DONE;
+                out.release(o.key);
+            }
+        }
+        if (swallow) return; // the tap above changed the page
+        Ptr p = new Ptr(id);
+        p.key = ki;
+        p.downX = p.x = x;
+        p.downY = p.y = y;
+        p.fromSpace = Cmd.SPACE.equals(keys.cmd(ki));
+        ptrs.put(id, p);
+        out.press(ki);
+        String cmd = keys.cmd(ki);
+        boolean own = keys.hasLongCmd(ki) || keys.hasOwnList(ki);
+        if (Cmd.SHIFT.equals(cmd) && !own) {
+            p.mode = DONE;
+            out.release(ki);
+            out.command(ki, Cmd.SHIFT);
+            return;
+        }
+        if (Cmd.DELETE.equals(cmd) && !own) {
+            p.mode = REPEAT;
+            out.command(ki, Cmd.DELETE);
+            if (ptrs.get(id) != p) return;
+            p.repeatT = timer.post(new Runnable() {
+                @Override public void run() {
+                    if (p.mode != REPEAT || ptrs.get(p.id) != p) return;
+                    out.command(p.key, Cmd.DELETE);
+                    if (p.mode == REPEAT && ptrs.get(p.id) == p) p.repeatT = timer.post(this, REPEAT_MS);
+                }
+            }, longMs);
+            return;
+        }
+        scheduleLong(p);
+    }
+
+    private void scheduleLong(Ptr p) {
+        p.longT = timer.post(() -> { if (ptrs.get(p.id) == p && p.mode == NORMAL) longPress(p); }, longMs);
+    }
+
+    private void cancelTimers(Ptr p) {
+        if (p.longT != null) timer.cancel(p.longT);
+        if (p.repeatT != null) timer.cancel(p.repeatT);
+        p.longT = p.repeatT = null;
+    }
+
+    private void longPress(Ptr p) {
+        int k = p.key;
+        if (keys.hasLongCmd(k)) {
+            p.mode = DONE;
+            out.release(k);
+            out.longCmd(k);
+            return;
+        }
+        if (out.openPopup(k)) {
+            p.mode = POPUP;
+            out.trackPopup(p.x, p.y);
+            out.changed();
+            return;
+        }
+        if (p.fromSpace && lensOn && Cmd.SPACE.equals(keys.cmd(k))) {
+            p.mode = LENS;
+            p.lensBase = p.x;
+            p.lensSteps = 0;
+            p.lensWords = false;
+            out.lensStart();
+        }
+        // any other key: nothing on hold; the release types it as a tap
+    }
+
+    void move(int id, float x, float y) {
+        if (swallow) return;
+        Ptr p = ptrs.get(id);
+        if (p == null) return;
+        p.x = x;
+        p.y = y;
+        switch (p.mode) {
+            case POPUP:
+                out.trackPopup(x, y);
+                return;
+            case LENS: {
+                boolean words = y < keys.rowTop(p.key);
+                if (words != p.lensWords) { p.lensWords = words; p.lensBase = x; p.lensSteps = 0; }
+                float step = words ? unitW : unitW / 3f;
+                int n = KbGeom.steps(x - p.lensBase, step);
+                if (n != p.lensSteps) {
+                    int d = n - p.lensSteps;
+                    p.lensSteps = n;
+                    out.lensMove(d, words);
+                }
+                return;
+            }
+            case NORMAL: {
+                if (p.fromSpace) {
+                    if (KbGeom.isSwipe(x - p.downX, unitW)) {
+                        cancelTimers(p);
+                        p.mode = SWIPED;
+                        out.release(p.key);
+                        if (swipeOn) out.swipe(x > p.downX ? 1 : -1);
+                    }
+                    return;
+                }
+                if (!keys.contains(p.key, x, y)) {
+                    int ni = keys.keyAt(x, y);
+                    if (ni >= 0 && ni != p.key) {
+                        cancelTimers(p);
+                        out.release(p.key);
+                        p.key = ni;
+                        out.press(ni);
+                        scheduleLong(p);
+                        out.changed();
+                    }
+                }
+                return;
+            }
+            default:
+        }
+    }
+
+    void up(int id, float x, float y) {
+        if (swallow) return;
+        Ptr p = ptrs.remove(id);
+        if (p == null) return;
+        cancelTimers(p);
+        switch (p.mode) {
+            case NORMAL:
+                out.release(p.key);
+                out.tap(p.key);
+                break;
+            case POPUP:
+                out.release(p.key);
+                out.closePopup(true);
+                break;
+            case LENS:
+                out.release(p.key);
+                out.lensEnd();
+                break;
+            default:
+                out.release(p.key);
+        }
+        out.changed();
+    }
+
+    /** The last finger left: forget everything. */
+    void allUp() {
+        for (Ptr p : ptrs.values()) cancelTimers(p);
+        ptrs.clear();
+        swallow = false;
+    }
+
+    /** Drops every finger without typing (page change, panel opened, settings reload, field change). The rest of the
+     *  current touch is ignored. */
+    void cancelAll() {
+        boolean lens = false, popup = false;
+        for (Ptr p : ptrs.values()) {
+            cancelTimers(p);
+            if (p.mode == LENS) lens = true;
+            if (p.mode == POPUP) popup = true;
+            if (p.mode != DONE) out.release(p.key);
+        }
+        if (!ptrs.isEmpty()) swallow = true;
+        ptrs.clear();
+        if (popup) out.closePopup(false);
+        if (lens) out.lensEnd();
+    }
+}

@@ -1,0 +1,85 @@
+package ly.emad.midad.kb;
+
+import static org.junit.Assert.*;
+
+import org.junit.Test;
+
+public class TextLogicTest {
+    @Test public void currentWord() {
+        assertEquals("wor", TextLogic.currentWord("hello wor"));
+        assertEquals("th", TextLogic.currentWord("hi,th"));
+        assertEquals("", TextLogic.currentWord("hello "));
+        assertEquals("مرحبًا", TextLogic.currentWord("قال مرحبًا"));
+        assertEquals("ال", TextLogic.currentWord("، ال"));
+        assertEquals("don't", TextLogic.currentWord("I don't"));
+        assertEquals("", TextLogic.currentWord(""));
+        assertEquals("", TextLogic.currentWord(null));
+    }
+
+    @Test public void wordAround() {
+        assertArrayEquals(new int[]{-3, 2}, TextLogic.wordAround("hel", "lo world"));
+        assertArrayEquals(new int[]{-5, 0}, TextLogic.wordAround("hello", " world"));
+        assertArrayEquals(new int[]{0, 5}, TextLogic.wordAround("hello ", "world"));
+        // after spaces: the previous word, without the spaces
+        assertArrayEquals(new int[]{-7, -2}, TextLogic.wordAround("hello  ", ""));
+        // nothing before: the next word
+        assertArrayEquals(new int[]{2, 4}, TextLogic.wordAround("", "  hi"));
+        assertNull(TextLogic.wordAround("", ""));
+        assertNull(TextLogic.wordAround("  ", " "));
+        assertArrayEquals(new int[]{-4, 2}, TextLogic.wordAround("السل", "ام"));
+    }
+
+    @Test public void deleteLen() {
+        assertEquals(1, TextLogic.deleteLen("abc"));
+        assertEquals(1, TextLogic.deleteLen("بَ"));                  // the haraka alone
+        assertEquals(2, TextLogic.deleteLen("a😀"));
+        assertEquals(8, TextLogic.deleteLen("x👨‍👩‍👧"));           // family: ZWJ sequence
+        assertEquals(4, TextLogic.deleteLen("🇱🇾"));                // flag
+        assertEquals(4, TextLogic.deleteLen("ok🇱🇾"));
+        assertEquals(4, TextLogic.deleteLen("👍🏽"));                // skin tone
+        assertEquals(2, TextLogic.deleteLen("❤️"));                 // VS16
+        assertEquals(0, TextLogic.deleteLen(""));
+    }
+
+    @Test public void clusters() {
+        assertEquals(2, TextLogic.clusterBefore("بَ"));
+        assertEquals(3, TextLogic.clusterBefore("aبًّ"));
+        assertEquals(2, TextLogic.clusterAfter("بَx"));
+        assertEquals(1, TextLogic.clusterAfter("ab"));
+        assertEquals(2, TextLogic.clusterAfter("😀a"));
+        assertEquals(4, TextLogic.clusterAfter("🇱🇾x"));
+        assertEquals(8, TextLogic.clusterAfter("👨‍👩‍👧x"));
+        assertEquals(0, TextLogic.clusterAfter(""));
+        assertEquals(0, TextLogic.clusterBefore(""));
+    }
+
+    @Test public void wordJumps() {
+        assertEquals(7, TextLogic.wordBack("hello world  "));
+        assertEquals(5, TextLogic.wordBack("hello"));
+        assertEquals(7, TextLogic.wordForward("  hello world"));
+        assertEquals(0, TextLogic.wordForward(""));
+        assertEquals(3, TextLogic.wordBack("في بيت"));
+        assertEquals(4, TextLogic.wordBack("في بيت "));
+    }
+
+    @Test public void direction() {
+        assertEquals(1, TextLogic.rtlAt("مرحبا", ""));
+        assertEquals(0, TextLogic.rtlAt("hello", ""));
+        assertEquals(1, TextLogic.rtlAt("123 ", "سلام"));
+        assertEquals(-1, TextLogic.rtlAt("123", "!!"));
+        assertEquals(0, TextLogic.rtlAt("مرحبا hi ", ""));
+        assertEquals(-2, TextLogic.logical(2, true));
+        assertEquals(2, TextLogic.logical(2, false));
+    }
+
+    @Test public void punctuationAndDisplay() {
+        assertTrue(TextLogic.isEndPunct("."));
+        assertTrue(TextLogic.isEndPunct("؟"));
+        assertTrue(TextLogic.isEndPunct("،"));
+        assertFalse(TextLogic.isEndPunct("-"));
+        assertFalse(TextLogic.isEndPunct(".."));
+        assertEquals("ـَ", TextLogic.display("َ"));
+        assertEquals("ـ", TextLogic.display("ـ"));
+        assertEquals("أ", TextLogic.display("أ"));
+    }
+}

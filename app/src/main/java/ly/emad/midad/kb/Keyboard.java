@@ -1,0 +1,760 @@
+package ly.emad.midad.kb;
+
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.RectF;
+import android.media.AudioManager;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
+import android.text.InputType;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.inputmethod.EditorInfo;
+import android.widget.LinearLayout;
+
+import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+import ly.emad.midad.core.Prefs;
+import ly.emad.midad.text.Suggester;
+
+/** The whole keyboard: suggestion bar + keys (or a panel in place of the keys) + the popup layer. Used by MidadIME (the real
+ *  keyboard) and by the app's live test keyboard (live = true). Talks to the field only through {@link Editor}. */
+public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, PanelHost {
+
+    /** Number, phone and date fields open on the number pad (like any keyboard). */
+    static final boolean AUTO_NUMPAD = true;
+
+    private final Context ctx;
+    private final Editor editor;
+    private Prefs.Src src;
+    private final Suggester sug;
+    private final boolean live;
+    private final Handler h = new Handler(Looper.getMainLooper());
+
+    private Look look;
+    private Design design = Defaults.design();
+
+    // views
+    private final Root root;
+    private final LinearLayout column;
+    private final SugBar bar;
+    private final KeyArea keyArea;
+    private final KeyboardView kv;
+    private final Popups popups;
+
+    // state
+    private List<String> langs = new ArrayList<>(Collections.singletonList("ar"));
+    private String lang = "ar";
+    private String page = "ar";
+    private int shift;
+    private long lastShiftTap;
+    private Panel panel;
+    private Panel clipPanel, emojiPanel, textMenu;
+    private EditorInfo info;
+    private boolean noSuggest, noCorrect, noLearn;
+    private boolean destroyed;
+
+    // autocorrect undo (a delete right after an autocorrect restores the word)
+    private boolean acArmed;
+    private String acOriginal, acFix, acSep;
+
+    // lens
+    private boolean lensActive;
+    private int lensPos = -1;
+
+    private String lastEffect;
+    private int lastEffectMs = -1;
+
+    private final Feedback fb;
+    private final TestOut out;
+    private final Runnable sugTask = this::updateSuggestions;
+
+    public Keyboard(Context ctx, Editor editor, Prefs.Src src, Suggester sug, boolean live) {
+        this.ctx = ctx;
+        this.editor = editor;
+        this.src = src;
+        this.sug = sug;
+        this.live = live;
+        look = new Look(ctx);
+        fb = new Feedback(ctx);
+        root = new Root(ctx);
+        column = new LinearLayout(ctx);
+        column.setOrientation(LinearLayout.VERTICAL);
+        column.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        bar = new SugBar(ctx, look);
+        bar.listener = this;
+        kv = new KeyboardView(ctx, look, true);
+        kv.listener = this;
+        keyArea = new KeyArea(ctx, kv);
+        column.addView(bar, new LinearLayout.LayoutParams(-1, -2));
+        column.addView(keyArea, new LinearLayout.LayoutParams(-1, -2));
+        popups = new Popups(ctx, look);
+        kv.popups = popups;
+        root.addView(column);
+        root.addView(popups);
+        out = new TestOut(ctx, live, this::buildTest);
+        reload();
+    }
+
+    // ================================================================== public API
+    public View view() { return root; }
+
+    /** The keyboard's own area (bar + keys) inside {@link #view()}: the IME's content and touch region. */
+    public View contentView() { return column; }
+
+    public static Design design(Prefs.Src src) { return Design.load(src.s(Prefs.DESIGN, "")); }
+
+    public void start(EditorInfo info) {
+        this.info = info;
+        int type = info == null ? 0 : info.inputType;
+        int cls = type & InputType.TYPE_MASK_CLASS, var = type & InputType.TYPE_MASK_VARIATION;
+        boolean password = cls == InputType.TYPE_CLASS_TEXT && (var == InputType.TYPE_TEXT_VARIATION_PASSWORD
+                || var == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD || var == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD)
+                || cls == InputType.TYPE_CLASS_NUMBER && var == InputType.TYPE_NUMBER_VARIATION_PASSWORD;
+        boolean noSug = cls == InputType.TYPE_CLASS_TEXT && (type & InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS) != 0;
+        boolean addr = cls == InputType.TYPE_CLASS_TEXT && (var == InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+                || var == InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS || var == InputType.TYPE_TEXT_VARIATION_URI);
+        noSuggest = password || noSug || (info != null && cls != InputType.TYPE_CLASS_TEXT && cls != 0);
+        noCorrect = noSuggest || addr;
+        noLearn = password || (info != null && (info.imeOptions & EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) != 0);
+        closePanelQuiet();
+        kv.cancelAll();
+        hideLens();
+        acArmed = false;
+        shift = 0;
+        page = lang;
+        if (AUTO_NUMPAD && info != null && (cls == InputType.TYPE_CLASS_NUMBER || cls == InputType.TYPE_CLASS_PHONE
+                || cls == InputType.TYPE_CLASS_DATETIME)) page = "numpad";
+        updateKv();
+        requestSuggestions();
+        out.schedule();
+    }
+
+    public void finish() {
+        kv.cancelAll();
+        hideLens();
+        closePanelQuiet();
+        acArmed = false;
+        bar.set(null, 0, isRtlLang());
+        out.schedule();
+    }
+
+    public void reload() {
+        if (destroyed) return;
+        look = new Look(ctx);
+        kv.setLook(look);
+        bar.setLook(look);
+        popups.setLook(look);
+        column.setBackgroundColor(look.bg);
+        design = design(src);
+        langs = parseLangs(src.s(Prefs.LANGS, "ar,en"));
+        if (!langs.contains(lang)) {
+            boolean onLetters = page.equals(lang);
+            lang = langs.get(0);
+            if (onLetters) page = lang;
+        }
+        fb.reload(src);
+        popups.setMotion(KbGeom.duration(70, clamp(src.i(Prefs.PREVIEW_SPEED, 100), 25, 400)),
+                KbGeom.duration(180, clamp(src.i(Prefs.POPUP_SPEED, 100), 50, 300)), src.s(Prefs.POPUP_EFFECT, "expand"));
+        hideLens();
+        kv.configure(design, page, lang, src);
+        updateKv();
+        // panels are built again with the new colours/settings
+        String open = panel == null ? null : panel.id();
+        closePanelQuiet();
+        clipPanel = emojiPanel = textMenu = null;
+        if (open != null) openPanel(open);
+        requestSuggestions();
+        out.schedule();
+    }
+
+    public void setSrc(Prefs.Src src) {
+        this.src = src;
+        reload();
+    }
+
+    public void selectionChanged(int oldS, int oldE, int s, int e) {
+        requestSuggestions();
+        out.schedule();
+    }
+
+    public void destroy() {
+        destroyed = true;
+        kv.cancelAll();
+        h.removeCallbacksAndMessages(null);
+        closePanelQuiet();
+        out.stop();
+    }
+
+    // ================================================================== helpers
+    static int clamp(int v, int lo, int hi) { return Math.max(lo, Math.min(hi, v)); }
+
+    static List<String> parseLangs(String s) {
+        List<String> l = new ArrayList<>();
+        if (s != null) for (String p : s.split(",")) {
+            String t = p.trim();
+            if (("ar".equals(t) || "en".equals(t)) && !l.contains(t)) l.add(t);
+        }
+        if (l.isEmpty()) l.add("ar");
+        return l;
+    }
+
+    private boolean isRtlLang() { return "ar".equals(lang); }
+
+    private boolean swipeOn() { return !"key".equals(src.s(Prefs.LANG_SWITCH, "both")); }
+
+    private String spaceText() {
+        String name = "en".equals(lang) ? "English" : "العربية";
+        if (swipeOn() && langs.size() > 1) return "‹ " + name + " ›";
+        return name;
+    }
+
+    private int enterAction() {
+        if (info == null) return EditorInfo.IME_ACTION_UNSPECIFIED;
+        if ((info.imeOptions & EditorInfo.IME_FLAG_NO_ENTER_ACTION) != 0) return EditorInfo.IME_ACTION_UNSPECIFIED;
+        return info.imeOptions & EditorInfo.IME_MASK_ACTION;
+    }
+
+    private void updateKv() {
+        if ("ar".equals(page)) shift = 0;
+        kv.setState(page, lang, shift, spaceText(), enterAction());
+    }
+
+    private void afterEdit() {
+        requestSuggestions();
+        out.schedule();
+    }
+
+    private void requestSuggestions() {
+        h.removeCallbacks(sugTask);
+        h.postDelayed(sugTask, 10);
+    }
+
+    private void updateSuggestions() {
+        if (destroyed) return;
+        List<Suggester.Sug> l = null;
+        if (sug != null && !noSuggest && !lensActive) {
+            try {
+                if (editor.selected().length() == 0) l = sug.suggest(src, editor.before(60), lang);
+            } catch (Throwable ignored) { }
+        }
+        bar.set(l, clamp(src.i(Prefs.SUG_COUNT, 3), 1, 7), isRtlLang());
+        out.schedule();
+    }
+
+    // ================================================================== key actions
+    @Override public void onPress(KeyDef k) { fb.key(k); }
+
+    @Override public void onText(KeyDef k, String text) {
+        if (text == null || text.isEmpty()) return;
+        acArmed = false;
+        boolean done = false;
+        if (TextLogic.isEndPunct(text)) done = autocorrectAndCommit(text);
+        if (!done) editor.commit(text);
+        if (shift == 1 && "en".equals(page)) { shift = 0; updateKv(); }
+        afterEdit();
+    }
+
+    @Override public void onCommand(KeyDef k, String cmd, boolean longPress) {
+        if (cmd == null) return;
+        if (longPress) fb.longPress();
+        switch (cmd) {
+            case Cmd.SHIFT: doShift(); break;
+            case Cmd.DELETE: doDelete(); break;
+            case Cmd.ENTER: acArmed = false; editor.enter(); afterEdit(); break;
+            case Cmd.SPACE: doSpace(); break;
+            case Cmd.LANG: switchLang(1, -1); break;
+            case Cmd.SYMBOLS: setPage("sym1"); break;
+            case Cmd.NUMPAD: setPage("numpad"); break;
+            case Cmd.LETTERS: closePanelQuiet(); setPage(lang); break;
+            case Cmd.NEXT: setPage(nextSym(page)); break;
+            case Cmd.PREV: setPage(prevSym(page)); break;
+            case Cmd.EMOJI: openPanel("emoji"); break;
+            case Cmd.CLIPBOARD: openPanel("clipboard"); break;
+            case Cmd.TEXT_MENU: openPanel("text_menu"); break;
+            case Cmd.TASHKEEL: onText(k, "\u064E"); break;
+            case Cmd.SETTINGS:
+                if (!live) try {
+                    Intent i = new Intent().setClassName(ctx, "ly.emad.midad.app.MainActivity")
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+                    ctx.startActivity(i);
+                } catch (Throwable ignored) { }
+                break;
+            default: runEdit(cmd);
+        }
+    }
+
+    /** Copy / paste / cut / select all / select word (keys and the text menu). */
+    void runEdit(String cmd) {
+        acArmed = false;
+        switch (cmd) {
+            case Cmd.COPY: editor.contextAction(android.R.id.copy); break;
+            case Cmd.CUT: editor.contextAction(android.R.id.cut); break;
+            case Cmd.PASTE:
+                editor.contextAction(android.R.id.paste);
+                try { ly.emad.midad.clip.ClipStore.onPasted(ctx, null); } catch (Throwable ignored) { }
+                break;
+            case Cmd.SELECT_ALL: editor.contextAction(android.R.id.selectAll); break;
+            case Cmd.SELECT_WORD: selectWord(); break;
+            default: return;
+        }
+        afterEdit();
+    }
+
+    static String nextSym(String p) {
+        switch (p) {
+            case "sym1": return "sym2";
+            case "sym2": return "sym3";
+            case "sym3": return "sym3";
+            default: return "sym1";
+        }
+    }
+
+    static String prevSym(String p) {
+        switch (p) {
+            case "sym3": return "sym2";
+            case "sym2": return "sym1";
+            default: return "sym1";
+        }
+    }
+
+    private void setPage(String p) {
+        if (p == null || p.equals(page)) { out.schedule(); return; }
+        page = p;
+        updateKv();
+        out.schedule();
+    }
+
+    private void doShift() {
+        if (!"en".equals(page)) return;
+        long now = SystemClock.uptimeMillis();
+        if (shift == 2) shift = 0;
+        else if (shift == 1) shift = now - lastShiftTap < 350 ? 2 : 0;
+        else shift = 1;
+        lastShiftTap = now;
+        updateKv();
+        out.schedule();
+    }
+
+    private void doDelete() {
+        if (acArmed && acFix != null) {
+            acArmed = false;
+            String done = acFix + acSep;
+            CharSequence b = editor.before(done.length());
+            if (done.contentEquals(b)) {
+                editor.replaceBefore(done.length(), acOriginal);
+                try { if (sug != null) sug.rejected(acOriginal, lang); } catch (Throwable ignored) { }
+                afterEdit();
+                return;
+            }
+        }
+        int n = TextLogic.deleteLen(editor.before(32));
+        editor.deleteBefore(Math.max(1, n));
+        afterEdit();
+    }
+
+    private void doSpace() {
+        acArmed = false;
+        String word = TextLogic.currentWord(editor.before(60));
+        if (!autocorrectAndCommit(" ")) {
+            editor.commit(" ");
+            if (!word.isEmpty() && sug != null && !noLearn) try { sug.typed(word, lang); } catch (Throwable ignored) { }
+        }
+        if (shift == 1 && "en".equals(page)) { shift = 0; updateKv(); }
+        afterEdit();
+    }
+
+    /** When space/punctuation ends a word: replace the word with its correction and type sep. False = nothing changed. */
+    private boolean autocorrectAndCommit(String sep) {
+        if (sug == null || noCorrect || !src.b(Prefs.AUTOCORRECT, true)) return false;
+        CharSequence before = editor.before(60);
+        String word = TextLogic.currentWord(before);
+        if (word.isEmpty() || editor.selected().length() > 0) return false;
+        String fix;
+        try { fix = sug.autocorrect(src, word, before, lang); } catch (Throwable t) { fix = null; }
+        if (fix == null || fix.isEmpty() || fix.equals(word)) return false;
+        editor.replaceBefore(word.length(), fix + sep);
+        acArmed = true;
+        acOriginal = word;
+        acFix = fix;
+        acSep = sep;
+        return true;
+    }
+
+    private void selectWord() {
+        CharSequence b = editor.before(200), a = editor.after(200);
+        int[] w = TextLogic.wordAround(b, a);
+        if (w == null) return;
+        int[] s = editor.selection();
+        if (s[0] < 0) return;
+        int cur = Math.min(s[0], s[1]);
+        editor.select(cur + w[0], cur + w[1]);
+    }
+
+    /** step = +1 next language / -1 previous; dir = the side the old keys leave to in the transition. */
+    private void switchLang(int step, int dir) {
+        if (langs.size() < 2) return;
+        int i = Math.max(0, langs.indexOf(lang)), n = langs.size();
+        String next = langs.get(((i + (step >= 0 ? 1 : -1)) % n + n) % n);
+        String eff = src.s(Prefs.LANG_EFFECT, "slide");
+        int ms = "none".equals(eff) ? 0 : KbGeom.duration(220, clamp(src.i(Prefs.LANG_SPEED, 100), 50, 300));
+        boolean onLetters = KeyboardView.isLetterPage(page);
+        if (onLetters && panel == null) kv.startTransition(eff, ms, dir);
+        lastEffect = eff;
+        lastEffectMs = ms;
+        lang = next;
+        if (onLetters) page = lang;
+        shift = 0;
+        acArmed = false;
+        updateKv();
+        requestSuggestions();
+        out.schedule();
+    }
+
+    @Override public void onSpaceSwipe(int dir) {
+        if (!swipeOn()) return;
+        fb.longPress();
+        switchLang(dir, dir);
+    }
+
+    // ================================================================== lens
+    @Override public void onLensStart() {
+        lensActive = true;
+        int[] s = editor.selection();
+        lensPos = s[0] >= 0 ? Math.min(s[0], s[1]) : -1;
+        if (lensPos >= 0 && s[0] != s[1]) editor.select(lensPos, lensPos);
+        fb.longPress();
+        showLens();
+        h.removeCallbacks(sugTask);
+        out.schedule();
+    }
+
+    @Override public void onLensMove(int steps, boolean words) {
+        if (!lensActive || steps == 0) return;
+        CharSequence b = editor.before(200), a = editor.after(200);
+        int dir = TextLogic.rtlAt(b, a);
+        boolean rtl = dir == 1 || (dir == -1 && "ar".equals(lang));
+        int logical = TextLogic.logical(steps, rtl);
+        String all = b.toString() + a;
+        int cur = b.length();
+        for (int i = 0; i < Math.abs(logical); i++) {
+            int d;
+            if (logical > 0) {
+                String rest = all.substring(cur);
+                d = words ? TextLogic.wordForward(rest) : TextLogic.clusterAfter(rest);
+                cur += d;
+            } else {
+                String pre = all.substring(0, cur);
+                d = words ? TextLogic.wordBack(pre) : TextLogic.clusterBefore(pre);
+                cur -= d;
+            }
+            if (d == 0) break;
+        }
+        int delta = cur - b.length();
+        if (delta == 0) return;
+        if (lensPos >= 0) { lensPos += delta; editor.select(lensPos, lensPos); }
+        else editor.moveCursor(delta);
+        fb.tick();
+        showLens();
+        out.schedule();
+    }
+
+    @Override public void onLensEnd() {
+        if (!lensActive) return;
+        hideLens();
+        requestSuggestions();
+        out.schedule();
+    }
+
+    private void showLens() {
+        RectF sp = kv.spaceRect();
+        if (sp == null) return;
+        CharSequence b = editor.before(6), a = editor.after(6);
+        String bs = b.toString(), as = a.toString();
+        if (!bs.isEmpty() && Character.isLowSurrogate(bs.charAt(0))) bs = bs.substring(1);
+        if (!as.isEmpty() && Character.isHighSurrogate(as.charAt(as.length() - 1))) as = as.substring(0, as.length() - 1);
+        int dir = TextLogic.rtlAt(bs, as);
+        boolean rtl = dir == 1 || (dir == -1 && "ar".equals(lang));
+        popups.showLens(bs, as, rtl, kv.toOverlay(sp), kv.baseKey() * 0.5f);
+    }
+
+    private void hideLens() {
+        lensActive = false;
+        lensPos = -1;
+        popups.hideLens();
+    }
+
+    @Override public void onVisualChange() { out.schedule(); }
+
+    // ================================================================== suggestions
+    @Override public void onPick(Suggester.Sug s) {
+        if (s == null || s.text == null) return;
+        fb.key(null);
+        CharSequence b = editor.before(60);
+        String word = TextLogic.currentWord(b);
+        String text = s.text + " ";
+        if (word.isEmpty()) editor.commit(text);
+        else editor.replaceBefore(word.length(), text);
+        acArmed = false;
+        if (s.kind != Suggester.Sug.PHRASE && sug != null && !noLearn)
+            try { sug.picked(src, word, s.text, lang); } catch (Throwable ignored) { }
+        if (shift == 1 && "en".equals(page)) { shift = 0; updateKv(); }
+        afterEdit();
+    }
+
+    // ================================================================== panels
+    private Panel panelFor(String id) {
+        try {
+            switch (id) {
+                case "clipboard":
+                    if (clipPanel == null) clipPanel = new ly.emad.midad.clip.ClipPanel(this);
+                    return clipPanel;
+                case "emoji":
+                    if (emojiPanel == null) emojiPanel = new ly.emad.midad.emoji.EmojiPanel(this);
+                    return emojiPanel;
+                case "text_menu":
+                    if (textMenu == null) textMenu = new TextMenu(this, this::runEdit);
+                    return textMenu;
+                default: return null;
+            }
+        } catch (Throwable t) {
+            android.util.Log.w("Midad", "panel " + id, t);
+            return null;
+        }
+    }
+
+    void openPanel(String id) {
+        Panel p = panelFor(id);
+        if (p == null) return;
+        if (panel == p) return;
+        closePanelQuiet();
+        View v;
+        try { v = p.view(); } catch (Throwable t) { return; }
+        if (v == null) return;
+        kv.cancelAll();
+        hideLens();
+        page = lang;
+        shift = 0;
+        updateKv();
+        ViewGroup parent = (ViewGroup) v.getParent();
+        if (parent != null) parent.removeView(v);
+        panel = p;
+        keyArea.setPanel(v);
+        kv.setVisibility(View.INVISIBLE);
+        try { p.onShow(); } catch (Throwable ignored) { }
+        out.schedule();
+    }
+
+    private void closePanelQuiet() {
+        if (panel == null) return;
+        Panel p = panel;
+        panel = null;
+        try { p.onHide(); } catch (Throwable ignored) { }
+        keyArea.setPanel(null);
+        kv.setVisibility(View.VISIBLE);
+    }
+
+    // PanelHost
+    @Override public Context ctx() { return ctx; }
+    @Override public Prefs.Src src() { return src; }
+    @Override public Editor editor() { return editor; }
+
+    @Override public void close() {
+        closePanelQuiet();
+        page = lang;
+        updateKv();
+        requestSuggestions();
+        out.schedule();
+    }
+
+    @Override public int[] colors() { return look.colors(); }
+
+    @Override public void changed() {
+        if (panel != null) afterEdit(); else out.schedule();
+    }
+
+    @Override public void stateLines(StringBuilder sb) {
+        Panel p = panel;
+        if (p == null) return;
+        try {
+            if (p instanceof PanelHost && (Object) p != this) { ((PanelHost) p).stateLines(sb); return; }
+            Method m = p.getClass().getMethod("stateLines", StringBuilder.class);
+            m.invoke(p, sb);
+        } catch (NoSuchMethodException ignored) {
+        } catch (Throwable t) {
+            android.util.Log.w("Midad", "stateLines", t);
+        }
+    }
+
+    // ================================================================== test files
+    private final int[] loc = new int[2];
+
+    private String[] buildTest() {
+        StringBuilder k = new StringBuilder();
+        if (panel == null && kv.getWidth() > 0 && kv.isShown()) {
+            kv.getLocationOnScreen(loc);
+            kv.testLines(k, loc[0], loc[1]);
+        }
+        StringBuilder s = new StringBuilder();
+        s.append("panel ").append(panel == null ? "keyboard" : panel.id()).append('\n');
+        s.append("lang ").append(lang).append('\n');
+        s.append("page ").append(page).append('\n');
+        s.append("shift ").append(shift).append('\n');
+        s.append("numrow ").append(src.b(Prefs.NUMBER_ROW, true) ? 1 : 0).append('\n');
+        s.append("design ").append(KeyboardView.clean(design.name)).append('\n');
+        s.append("lens ").append(lensActive && popups.lensShown() ? 1 : 0).append('\n');
+        int[] sel;
+        try { sel = editor.selection(); } catch (Throwable t) { sel = new int[]{-1, -1}; }
+        s.append("cursor ").append(sel[0]).append('\n');
+        List<String> pc = popups.popupChoices();
+        if (pc != null) {
+            s.append("popup");
+            for (String c : pc) s.append(' ').append(KeyboardView.clean(c));
+            s.append('\n');
+        }
+        String pv = popups.previewText();
+        if (pv != null) s.append("preview ").append(KeyboardView.clean(pv)).append('\n');
+        List<Suggester.Sug> items = bar.items();
+        if (!items.isEmpty() && bar.getWidth() > 0) {
+            bar.getLocationOnScreen(loc);
+            for (int i = 0; i < items.size(); i++) {
+                RectF r = bar.cell(i);
+                if (r == null) continue;
+                s.append("sug ").append(KeyboardView.clean(items.get(i).text)).append(' ')
+                        .append(Math.round(loc[0] + r.centerX())).append(' ').append(Math.round(loc[1] + r.centerY())).append('\n');
+            }
+        }
+        if (lastEffect != null) s.append("effect ").append(lastEffect).append(' ').append(lastEffectMs).append('\n');
+        s.append("long_ms ").append(kv.longMs()).append('\n');
+        s.append("preview_ms ").append(popups.previewMs()).append('\n');
+        s.append("popup_ms ").append(popups.popupMs()).append(' ').append(popups.effect()).append('\n');
+        s.append("langs ").append(String.join(",", langs)).append('\n');
+        if (keyArea.getWidth() > 0) {
+            keyArea.getLocationOnScreen(loc);
+            s.append("keys_area ").append(loc[0]).append(' ').append(loc[1]).append(' ')
+                    .append(keyArea.getWidth()).append(' ').append(keyArea.getHeight()).append('\n');
+        }
+        stateLines(s);
+        return new String[]{k.toString(), s.toString()};
+    }
+
+    // ================================================================== views
+    /** Root: in the IME it fills the window height it is given (room above the keys for previews, popups and the lens; the
+     *  IME's insets make only the keys area content/touchable). In the dock it is exactly as tall as bar + keys (the dock's
+     *  parents must not clip children so popups can draw above it). */
+    private final class Root extends ViewGroup {
+        Root(Context c) {
+            super(c);
+            setClipChildren(false);
+            setClipToPadding(false);
+            setLayoutDirection(LAYOUT_DIRECTION_LTR);
+            setForceDarkAllowed(false);
+        }
+
+        @Override protected void onMeasure(int ws, int hs) {
+            int w = MeasureSpec.getSize(ws);
+            if (MeasureSpec.getMode(ws) == MeasureSpec.UNSPECIFIED || w <= 0) w = getResources().getDisplayMetrics().widthPixels;
+            column.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+            int ch = column.getMeasuredHeight();
+            int hgt = ch;
+            if (!live && MeasureSpec.getMode(hs) != MeasureSpec.UNSPECIFIED) hgt = Math.max(ch, MeasureSpec.getSize(hs));
+            popups.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(hgt, MeasureSpec.EXACTLY));
+            setMeasuredDimension(w, hgt);
+        }
+
+        @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
+            int w = r - l, hgt = b - t;
+            int ch = column.getMeasuredHeight();
+            column.layout(0, hgt - ch, w, hgt);
+            popups.layout(0, 0, w, hgt);
+            out.schedule();
+        }
+    }
+
+    /** Holds the keys and, when open, a panel exactly as tall as the keys (a panel can never grow the keyboard). */
+    private static final class KeyArea extends ViewGroup {
+        private final KeyboardView kv;
+        private View panelView;
+
+        KeyArea(Context c, KeyboardView kv) {
+            super(c);
+            this.kv = kv;
+            addView(kv);
+            setLayoutDirection(LAYOUT_DIRECTION_LTR);
+        }
+
+        void setPanel(View v) {
+            if (panelView != null) removeView(panelView);
+            panelView = v;
+            if (v != null) addView(v);
+            requestLayout();
+        }
+
+        @Override protected void onMeasure(int ws, int hs) {
+            int w = MeasureSpec.getSize(ws);
+            if (MeasureSpec.getMode(ws) == MeasureSpec.UNSPECIFIED || w <= 0) w = getResources().getDisplayMetrics().widthPixels;
+            kv.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+            int hgt = kv.getMeasuredHeight();
+            if (panelView != null)
+                panelView.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(hgt, MeasureSpec.EXACTLY));
+            setMeasuredDimension(w, hgt);
+        }
+
+        @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
+            kv.layout(0, 0, r - l, b - t);
+            if (panelView != null) panelView.layout(0, 0, r - l, b - t);
+        }
+    }
+
+    // ================================================================== feedback
+    private static final class Feedback {
+        private final Vibrator vib;
+        private final AudioManager am;
+        private boolean vibOn = true, soundOn;
+
+        Feedback(Context c) {
+            Vibrator v = null;
+            AudioManager a = null;
+            try { v = c.getSystemService(Vibrator.class); } catch (Throwable ignored) { }
+            try { a = c.getSystemService(AudioManager.class); } catch (Throwable ignored) { }
+            vib = v;
+            am = a;
+        }
+
+        void reload(Prefs.Src s) {
+            vibOn = s.b(Prefs.VIBRATE, true);
+            soundOn = s.b(Prefs.SOUND, false);
+        }
+
+        void key(KeyDef k) {
+            if (vibOn) vibrate(12, 110);
+            if (soundOn && am != null) {
+                int fx = AudioManager.FX_KEYPRESS_STANDARD;
+                if (k != null && k.cmd != null) {
+                    if (Cmd.DELETE.equals(k.cmd)) fx = AudioManager.FX_KEYPRESS_DELETE;
+                    else if (Cmd.SPACE.equals(k.cmd)) fx = AudioManager.FX_KEYPRESS_SPACEBAR;
+                    else if (Cmd.ENTER.equals(k.cmd)) fx = AudioManager.FX_KEYPRESS_RETURN;
+                }
+                try { am.playSoundEffect(fx, -1f); } catch (Throwable ignored) { }
+            }
+        }
+
+        void longPress() { if (vibOn) vibrate(22, 160); }
+
+        void tick() { if (vibOn) vibrate(6, 70); }
+
+        private void vibrate(int ms, int amp) {
+            if (vib == null) return;
+            try {
+                if (vib.hasAmplitudeControl()) vib.vibrate(VibrationEffect.createOneShot(ms, amp));
+                else vib.vibrate(VibrationEffect.createOneShot(ms, VibrationEffect.DEFAULT_AMPLITUDE));
+            } catch (Throwable ignored) { }
+        }
+    }
+}

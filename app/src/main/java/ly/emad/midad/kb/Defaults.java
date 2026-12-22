@@ -72,6 +72,8 @@ public final class Defaults {
         np.add(new ArrayList<>(Arrays.asList(ch(d, "7"), ch(d, "8"), ch(d, "9"), cmd(d, Cmd.ENTER, 1f))));
         KeyDef back = cmd(d, Cmd.LETTERS, 1f); back.label = "أبج";
         np.add(new ArrayList<>(Arrays.asList(back, ch(d, "0"), ch(d, "،"), cmd(d, Cmd.SPACE, 1f))));
+        // 4 keys of 2.5 units fill the width (a row under 10 units would be drawn with 10-unit keys, i.e. 40% wide)
+        for (List<KeyDef> r : np) for (KeyDef k : r) k.w = 2.5f;
         return d;
     }
 

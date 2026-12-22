@@ -26,41 +26,13 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <activity android:name=".app.PageActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <service android:name=".MidadIME" android:exported="true" android:label="@string/app_name"
             android:permission="android.permission.BIND_INPUT_METHOD">
             <intent-filter><action android:name="android.view.InputMethod" /></intent-filter>
             <meta-data android:name="android.view.im" android:resource="@xml/method" />
         </service>
-        <activity android:name=".kb.PickerActivity" android:exported="false" android:theme="@android:style/Theme.Translucent.NoTitleBar"
-            android:excludeFromRecents="true" android:noHistory="true" android:taskAffinity="" android:launchMode="singleInstance" />
-        <receiver android:name=".kb.ReturnReceiver" android:exported="false">
-            <intent-filter>
-                <action android:name="android.intent.action.BOOT_COMPLETED" />
-                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
-            </intent-filter>
-        </receiver>
-        <activity android:name=".theme.PickActivity" android:exported="false" android:theme="@android:style/Theme.Translucent.NoTitleBar" />
-        <provider android:name=".theme.ShareProvider" android:authorities="ly.emad.midad.themeshare" android:exported="false" android:grantUriPermissions="true" />
-        <activity android:name=".smart.TranslateActivity" android:exported="false" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:excludeFromRecents="true" android:taskAffinity="" android:windowSoftInputMode="adjustResize" />
-        <activity-alias android:name=".smart.TranslateSelection" android:targetActivity=".smart.TranslateActivity" android:label="ترجمة" android:enabled="false" android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.PROCESS_TEXT" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="text/plain" />
-            </intent-filter>
-        </activity-alias>
-        <activity android:name=".smart.ScanTextActivity" android:exported="false" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:excludeFromRecents="true" android:taskAffinity="" android:windowSoftInputMode="adjustResize" />
-        <activity android:name=".smart.VoicePermissionActivity" android:exported="false" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:excludeFromRecents="true" android:taskAffinity="" android:noHistory="true" />
-        <activity android:name=".smart.VaultUnlockActivity" android:exported="false" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:excludeFromRecents="true" android:taskAffinity="" />
-        <activity android:name=".smart.VaultAutofillActivity" android:exported="false" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:excludeFromRecents="true" />
-        <activity android:name=".smart.VaultActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
-        <activity android:name=".smart.StickerMakerActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
-        <activity android:name=".smart.GifMakerActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
-        <service android:name=".smart.VaultAutofillService" android:label="مِداد" android:exported="true" android:permission="android.permission.BIND_AUTOFILL_SERVICE">
-            <intent-filter><action android:name="android.service.autofill.AutofillService" /></intent-filter>
-            <meta-data android:name="android.autofill" android:resource="@xml/smart_autofill" />
-        </service>
-        <provider android:name=".smart.SmartProvider" android:authorities="${applicationId}.smartfiles" android:exported="false" android:grantUriPermissions="true" />
+        <!-- clipboard images sent to apps through InputConnection.commitContent (read grant only) -->
+        <provider android:name=".kb.ClipFiles" android:authorities="ly.emad.midad.clipfiles" android:exported="false"
+            android:grantUriPermissions="true" />
     </application>
 </manifest>

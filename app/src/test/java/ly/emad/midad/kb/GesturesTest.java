@@ -1,0 +1,328 @@
+package ly.emad.midad.kb;
+
+import static org.junit.Assert.*;
+
+import org.junit.Before;
+import org.junit.Test;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
+/** Touch rules: taps, fast two-finger typing, long-press lists and commands, delete repeat, shift, space swipe and lens,
+ *  and the conflicts between them. */
+public class GesturesTest {
+    // keys: 0 a, 1 b, 2 delete, 3 shift, 4 space (wide), 5 ?123 (long cmd), 6 d (own list)
+    static final float[][] R = {
+            {0, 0, 100, 100}, {100, 0, 200, 100}, {200, 0, 300, 100}, {300, 0, 400, 100},
+            {0, 100, 100, 200}, {100, 100, 300, 200}, {300, 100, 400, 200}};
+    // index → key in R order: a, b, delete, d, shift, space, ?123
+    static final String[] CMD = {null, null, Cmd.DELETE, null, Cmd.SHIFT, Cmd.SPACE, Cmd.SYMBOLS};
+    static final int A = 0, B = 1, DEL = 2, D = 3, SHIFT = 4, SPACE = 5, SYM = 6;
+
+    final List<String> ev = new ArrayList<>();
+    final List<Object[]> tasks = new ArrayList<>(); // {due, runnable}
+    long now;
+    boolean deleteHasList;
+    Gestures g;
+
+    final Gestures.Keys keys = new Gestures.Keys() {
+        public int keyAt(float x, float y) { return KbGeom.nearest(R, x, y); }
+        public boolean contains(int k, float x, float y) { float[] r = R[k]; return x >= r[0] && x < r[2] && y >= r[1] && y < r[3]; }
+        public String cmd(int k) { return CMD[k]; }
+        public boolean hasLongCmd(int k) { return k == SYM; }
+        public boolean hasOwnList(int k) { return k == D || (k == DEL && deleteHasList); }
+        public float rowTop(int k) { return R[k][1]; }
+    };
+
+    final Gestures.Out out = new Gestures.Out() {
+        public void press(int k) { ev.add("press " + k); }
+        public void release(int k) { }
+        public void tap(int k) { ev.add("tap " + k); }
+        public void command(int k, String c) { ev.add("cmd " + c); }
+        public void longCmd(int k) { ev.add("long " + k); }
+        public boolean openPopup(int k) { if (k == D || (k == DEL && deleteHasList)) { ev.add("popup " + k); return true; } return false; }
+        public void trackPopup(float x, float y) { ev.add("track " + Math.round(x)); }
+        public void closePopup(boolean commit) { ev.add(commit ? "choose" : "dismiss"); }
+        public void swipe(int dir) { ev.add("swipe " + dir); }
+        public void lensStart() { ev.add("lens"); }
+        public void lensMove(int s, boolean w) { ev.add("move " + s + (w ? " w" : "")); }
+        public void lensEnd() { ev.add("lensEnd"); }
+        public void changed() { }
+    };
+
+    final Gestures.Timer timer = new Gestures.Timer() {
+        public Object post(Runnable r, long ms) { Object[] t = {now + ms, r}; tasks.add(t); return t; }
+        public void cancel(Object t) { tasks.remove(t); }
+    };
+
+    void advance(long ms) {
+        long end = now + ms;
+        while (true) {
+            Object[] next = null;
+            for (Object[] t : tasks) if ((Long) t[0] <= end && (next == null || (Long) t[0] < (Long) next[0])) next = t;
+            if (next == null) break;
+            tasks.remove(next);
+            now = (Long) next[0];
+            ((Runnable) next[1]).run();
+        }
+        now = end;
+    }
+
+    @Before public void setUp() {
+        g = new Gestures(keys, out, timer);
+        g.longMs = 350;
+        g.unitW = 100;
+    }
+
+    List<String> only(String prefix) {
+        List<String> l = new ArrayList<>();
+        for (String e : ev) if (!e.startsWith("press") && !e.startsWith("track") && (prefix == null || e.startsWith(prefix))) l.add(e);
+        return l;
+    }
+
+    void tap(int id, float x, float y) { g.firstDown(); g.down(id, x, y); advance(50); g.up(id, x, y); g.allUp(); }
+
+    @Test public void tapTypesOnRelease() {
+        g.firstDown();
+        g.down(0, 50, 50);
+        assertEquals(Arrays.asList(), only(null));
+        g.up(0, 50, 50);
+        assertEquals(Arrays.asList("tap 0"), only(null));
+    }
+
+    @Test public void fastTwoFingerTypingKeepsOrderAndLosesNothing() {
+        g.firstDown();
+        g.down(0, 50, 50);        // a
+        g.down(1, 150, 50);       // b while a is still down: a is typed now
+        assertEquals(Arrays.asList("tap 0"), only(null));
+        g.up(0, 50, 50);          // a's release types nothing more
+        g.up(1, 150, 50);
+        assertEquals(Arrays.asList("tap 0", "tap 1"), only(null));
+        advance(1000);            // no long press fires for a key that was already typed
+        assertEquals(Arrays.asList("tap 0", "tap 1"), only(null));
+    }
+
+    @Test public void slidingMovesThePress() {
+        g.firstDown();
+        g.down(0, 50, 50);
+        g.move(0, 150, 50);
+        g.up(0, 150, 50);
+        assertEquals(Arrays.asList("tap 1"), only(null));
+    }
+
+    @Test public void holdWithoutListStillTypes() {
+        g.firstDown();
+        g.down(0, 50, 50);
+        advance(800);
+        g.up(0, 50, 50);
+        assertEquals(Arrays.asList("tap 0"), only(null));
+    }
+
+    @Test public void longPressListSlideAndRelease() {
+        g.firstDown();
+        g.down(0, 350, 50);       // d (own list)
+        advance(349);
+        assertEquals(Arrays.asList(), only(null));
+        advance(1);
+        assertEquals(Arrays.asList("popup 3"), only(null));
+        g.move(0, 380, 20);
+        assertTrue(ev.contains("track 380"));
+        g.up(0, 380, 20);
+        assertEquals(Arrays.asList("popup 3", "choose"), only(null)); // the choice is typed, not the key
+    }
+
+    @Test public void otherFingersIgnoredWhileListOpen() {
+        g.firstDown();
+        g.down(0, 350, 50);
+        advance(350);
+        g.down(1, 50, 50);        // ignored
+        g.up(1, 50, 50);
+        g.up(0, 350, 50);
+        assertEquals(Arrays.asList("popup 3", "choose"), only(null));
+    }
+
+    @Test public void longPressCommandRunsInsteadOfTap() {
+        g.firstDown();
+        g.down(0, 350, 150);      // ?123 with long cmd (numpad)
+        advance(350);
+        g.up(0, 350, 150);
+        assertEquals(Arrays.asList("long 6"), only(null));
+        ev.clear();
+        tap(0, 350, 150);
+        assertEquals(Arrays.asList("tap 6"), only(null));
+    }
+
+    @Test public void deleteActsOnDownAndRepeats() {
+        g.firstDown();
+        g.down(0, 250, 50);
+        assertEquals(1, only("cmd").size());
+        advance(349);
+        assertEquals(1, only("cmd").size());
+        advance(1);
+        assertEquals(2, only("cmd").size());
+        advance(100);
+        assertEquals(4, only("cmd").size());
+        g.up(0, 250, 50);
+        advance(1000);
+        assertEquals(4, only("cmd").size());
+        assertEquals(0, only("tap").size());
+    }
+
+    @Test public void deleteRepeatStopsWhenAnotherKeyIsPressed() {
+        g.firstDown();
+        g.down(0, 250, 50);
+        advance(400);
+        int n = only("cmd").size();
+        g.down(1, 50, 50);
+        advance(500);
+        assertEquals(n, only("cmd").size());
+        g.up(1, 50, 50);
+        g.up(0, 250, 50);
+        assertEquals(Arrays.asList("tap 0"), only("tap"));
+    }
+
+    @Test public void deleteWithItsOwnListIsANormalKey() {
+        deleteHasList = true;
+        g.firstDown();
+        g.down(0, 250, 50);
+        assertEquals(0, only("cmd").size());
+        g.up(0, 250, 50);
+        assertEquals(Arrays.asList("tap 2"), only(null));
+    }
+
+    @Test public void shiftActsOnDown() {
+        g.firstDown();
+        g.down(0, 50, 150);
+        assertEquals(Arrays.asList("cmd k:shift"), only(null));
+        advance(1000);
+        g.up(0, 50, 150);
+        assertEquals(Arrays.asList("cmd k:shift"), only(null));
+    }
+
+    @Test public void shiftHeldThenLetter() {
+        g.firstDown();
+        g.down(0, 50, 150);
+        g.down(1, 50, 50);
+        g.up(1, 50, 50);
+        g.up(0, 50, 150);
+        assertEquals(Arrays.asList("cmd k:shift", "tap 0"), only(null));
+    }
+
+    @Test public void spaceTap() {
+        tap(0, 200, 150);
+        assertEquals(Arrays.asList("tap 5"), only(null));
+    }
+
+    @Test public void spaceSwipeSwitchesLanguageAndTypesNothing() {
+        g.firstDown();
+        g.down(0, 150, 150);
+        g.move(0, 260, 150);      // 110 < 120: not yet
+        assertEquals(Arrays.asList(), only(null));
+        g.move(0, 271, 150);      // 121 > 1.2 key widths
+        assertEquals(Arrays.asList("swipe 1"), only(null));
+        advance(1000);            // no lens after a swipe
+        g.move(0, 100, 150);      // no second swipe in the same touch
+        g.up(0, 100, 150);
+        assertEquals(Arrays.asList("swipe 1"), only(null));
+    }
+
+    @Test public void swipeLeft() {
+        g.firstDown();
+        g.down(0, 250, 150);
+        g.move(0, 120, 150);
+        g.up(0, 120, 150);
+        assertEquals(Arrays.asList("swipe -1"), only(null));
+    }
+
+    @Test public void swipeOffMeansNoSwitchAndNoSpace() {
+        g.swipeOn = false;
+        g.firstDown();
+        g.down(0, 150, 150);
+        g.move(0, 280, 150);
+        g.up(0, 280, 150);
+        assertEquals(Arrays.asList(), only(null));
+    }
+
+    @Test public void lensMovesByCharsThenWordsAndTypesNothing() {
+        g.firstDown();
+        g.down(0, 150, 150);
+        g.move(0, 160, 150);      // small jitter before the hold
+        advance(350);
+        assertEquals(Arrays.asList("lens"), only(null));
+        g.move(0, 194, 150);      // +34 from the lens start (160): one char (1/3 key = 33.3)
+        g.move(0, 230, 150);      // +70: two chars
+        g.move(0, 100, 150);      // -60: back to -1
+        assertEquals(Arrays.asList("lens", "move 1", "move 1", "move -3"), only(null));
+        g.move(0, 100, 80);       // finger above the space row: word steps, counted from here
+        g.move(0, 201, 80);       // +101: one word
+        g.move(0, 0, 80);         // -100: one word back... -1 total
+        g.up(0, 0, 80);
+        assertEquals(Arrays.asList("lens", "move 1", "move 1", "move -3", "move 1 w", "move -2 w", "lensEnd"), only(null));
+    }
+
+    @Test public void lensBeatsSwipeAfterTheHold() {
+        g.firstDown();
+        g.down(0, 150, 150);
+        advance(350);
+        g.move(0, 290, 150);      // a long slide after the hold moves the cursor, never switches language
+        g.up(0, 290, 150);
+        List<String> e = only(null);
+        assertFalse(e.toString(), e.contains("swipe 1"));
+        assertEquals("lens", e.get(0));
+        assertEquals("lensEnd", e.get(e.size() - 1));
+        assertFalse(e.contains("tap 5"));
+    }
+
+    @Test public void lensOffHoldTypesSpace() {
+        g.lensOn = false;
+        g.firstDown();
+        g.down(0, 150, 150);
+        advance(600);
+        g.up(0, 150, 150);
+        assertEquals(Arrays.asList("tap 5"), only(null));
+    }
+
+    @Test public void slidingOntoSpaceIsATapNotAGesture() {
+        g.firstDown();
+        g.down(0, 50, 50);
+        g.move(0, 150, 150);      // onto the space
+        advance(400);             // no lens: the touch did not start on the space
+        g.move(0, 290, 150);
+        g.up(0, 290, 150);
+        assertEquals(Arrays.asList("tap 5"), only(null));
+    }
+
+    @Test public void cancelDropsEverythingAndIgnoresTheRest() {
+        g.firstDown();
+        g.down(0, 350, 50);
+        advance(350);
+        g.cancelAll();
+        assertEquals(Arrays.asList("popup 3", "dismiss"), only(null));
+        g.down(1, 50, 50);        // same touch: ignored
+        g.up(1, 50, 50);
+        g.up(0, 350, 50);
+        assertEquals(Arrays.asList("popup 3", "dismiss"), only(null));
+        g.allUp();
+        tap(2, 50, 50);           // a new touch works again
+        assertEquals(Arrays.asList("popup 3", "dismiss", "tap 0"), only(null));
+    }
+
+    @Test public void cancelDuringLensEndsIt() {
+        g.firstDown();
+        g.down(0, 150, 150);
+        advance(350);
+        g.cancelAll();
+        assertEquals(Arrays.asList("lens", "lensEnd"), only(null));
+    }
+
+    @Test public void pressedKeys() {
+        g.firstDown();
+        g.down(0, 50, 50);
+        g.down(1, 150, 50);
+        assertEquals(Arrays.asList(1), g.pressed()); // a was typed already
+        g.up(1, 150, 50);
+        g.up(0, 50, 50);
+        assertTrue(g.pressed().isEmpty());
+    }
+}

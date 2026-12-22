@@ -1,0 +1,235 @@
+package ly.emad.midad.kb;
+
+/** Pure text logic for the keyboard (no Android calls, unit-tested): the word being typed, the word around the cursor, how many
+ *  chars one delete / one cursor step / one word step covers, and the text direction at the cursor. */
+public final class TextLogic {
+    private TextLogic() { }
+
+    /** Punctuation that ends a word (autocorrect runs before it is typed). */
+    public static final String END_PUNCT = ".,،؛;:!?؟";
+
+    public static boolean isEndPunct(CharSequence s) {
+        return s != null && s.length() == 1 && END_PUNCT.indexOf(s.charAt(0)) >= 0;
+    }
+
+    /** A combining mark such as a haraka (emoji variation selectors and the keycap mark are not counted). */
+    public static boolean isMark(int cp) {
+        if (isExtender(cp)) return false;
+        int t = Character.getType(cp);
+        return t == Character.NON_SPACING_MARK || t == Character.ENCLOSING_MARK || t == Character.COMBINING_SPACING_MARK;
+    }
+
+    /** A char that belongs to a word: letters (Arabic incl. tatweel), digits, harakat, apostrophe. */
+    public static boolean isWordCp(int cp) {
+        return Character.isLetterOrDigit(cp) || isMark(cp) || cp == '\'' || cp == '\u2019' || cp == 0x0640;
+    }
+
+    /** The word being typed: the word chars right before the cursor (after the last space or punctuation). */
+    public static String currentWord(CharSequence before) {
+        if (before == null) return "";
+        int i = before.length();
+        while (i > 0) {
+            int cp = Character.codePointBefore(before, i);
+            if (!isWordCp(cp)) break;
+            i -= Character.charCount(cp);
+        }
+        return before.subSequence(i, before.length()).toString();
+    }
+
+    /** Length of the leading word chars of s. */
+    static int leadWord(CharSequence s, int from) {
+        int i = from;
+        while (i < s.length()) {
+            int cp = Character.codePointAt(s, i);
+            if (!isWordCp(cp)) break;
+            i += Character.charCount(cp);
+        }
+        return i - from;
+    }
+
+    /** Length of the trailing word chars of s[0, to). */
+    static int trailWord(CharSequence s, int to) {
+        int i = to;
+        while (i > 0) {
+            int cp = Character.codePointBefore(s, i);
+            if (!isWordCp(cp)) break;
+            i -= Character.charCount(cp);
+        }
+        return to - i;
+    }
+
+    /** «تحديد كلمة»: the word around the cursor as {start, end} relative to the cursor (start ≤ 0 ≤ end, or both on one side).
+     *  The word touching the cursor; else the previous word (spaces after it not selected); else the next word; else null. */
+    public static int[] wordAround(CharSequence before, CharSequence after) {
+        if (before == null) before = "";
+        if (after == null) after = "";
+        int back = trailWord(before, before.length());
+        int fwd = leadWord(after, 0);
+        if (back + fwd > 0) return new int[]{-back, fwd};
+        // previous word
+        int i = before.length();
+        while (i > 0) {
+            int cp = Character.codePointBefore(before, i);
+            if (isWordCp(cp)) break;
+            if (cp == '\n') { i = -1; break; } // not across a line break
+            i -= Character.charCount(cp);
+        }
+        if (i > 0) {
+            int run = trailWord(before, i);
+            int skip = before.length() - i;
+            return new int[]{-(skip + run), -skip};
+        }
+        // next word
+        int j = 0;
+        while (j < after.length()) {
+            int cp = Character.codePointAt(after, j);
+            if (isWordCp(cp)) break;
+            if (cp == '\n') return null;
+            j += Character.charCount(cp);
+        }
+        if (j < after.length()) {
+            int run = leadWord(after, j);
+            return new int[]{j, j + run};
+        }
+        return null;
+    }
+
+    // ---------------------------------------------------------------- clusters (emoji sequences, harakat)
+    static boolean isExtender(int cp) {
+        return cp == 0xFE0F || cp == 0xFE0E || (cp >= 0x1F3FB && cp <= 0x1F3FF) || cp == 0x20E3 || (cp >= 0xE0020 && cp <= 0xE007F);
+    }
+
+    static boolean isRegional(int cp) { return cp >= 0x1F1E6 && cp <= 0x1F1FF; }
+
+    static final int ZWJ = 0x200D;
+
+    /** Chars of the last emoji/char cluster of s[0, end): a code point with its modifiers, joined by ZWJ; flags as pairs. */
+    static int emojiClusterBefore(CharSequence s, int end) {
+        if (end <= 0) return 0;
+        int cp = Character.codePointBefore(s, end);
+        if (isRegional(cp)) {
+            int n = 0, k = end;
+            while (k > 0 && isRegional(Character.codePointBefore(s, k))) { n++; k -= 2; }
+            return (n % 2 == 0) ? 4 : 2;
+        }
+        int i = end - Character.charCount(cp);
+        int cur = cp;
+        while (i > 0) {
+            int p = Character.codePointBefore(s, i);
+            if (isExtender(cur) || cur == ZWJ) { i -= Character.charCount(p); cur = p; continue; }
+            if (p == ZWJ) {
+                i -= 1;
+                if (i > 0) { int q = Character.codePointBefore(s, i); i -= Character.charCount(q); cur = q; }
+                continue;
+            }
+            break;
+        }
+        return end - i;
+    }
+
+    /** Chars one press of delete removes: a haraka alone (so «بَ» → «ب»), otherwise one whole character / emoji. */
+    public static int deleteLen(CharSequence before) {
+        if (before == null || before.length() == 0) return 0;
+        int cp = Character.codePointBefore(before, before.length());
+        if (isMark(cp)) return Character.charCount(cp);
+        return emojiClusterBefore(before, before.length());
+    }
+
+    /** Chars of one cursor step backwards: one character with its harakat (or one emoji). */
+    public static int clusterBefore(CharSequence before) {
+        if (before == null || before.length() == 0) return 0;
+        int i = before.length();
+        while (i > 0) {
+            int cp = Character.codePointBefore(before, i);
+            if (!isMark(cp)) break;
+            i -= Character.charCount(cp);
+        }
+        if (i == 0) return before.length();
+        return before.length() - i + emojiClusterBefore(before, i);
+    }
+
+    /** Chars of one cursor step forwards: one character with its harakat (or one emoji). */
+    public static int clusterAfter(CharSequence after) {
+        if (after == null || after.length() == 0) return 0;
+        int cp = Character.codePointAt(after, 0);
+        int i = Character.charCount(cp);
+        if (isRegional(cp)) {
+            if (i < after.length() && isRegional(Character.codePointAt(after, i))) i += 2;
+            return i;
+        }
+        while (i < after.length()) {
+            int n = Character.codePointAt(after, i);
+            if (isMark(n) || isExtender(n)) { i += Character.charCount(n); continue; }
+            if (n == ZWJ && i + 1 < after.length()) {
+                i += 1;
+                i += Character.charCount(Character.codePointAt(after, i));
+                continue;
+            }
+            break;
+        }
+        return i;
+    }
+
+    /** Chars to move back to the start of the previous word (skipping spaces/punctuation first). */
+    public static int wordBack(CharSequence before) {
+        if (before == null) return 0;
+        int i = before.length();
+        while (i > 0) {
+            int cp = Character.codePointBefore(before, i);
+            if (isWordCp(cp)) break;
+            i -= Character.charCount(cp);
+        }
+        return before.length() - i + trailWord(before, i);
+    }
+
+    /** Chars to move forward to the end of the next word (skipping spaces/punctuation first). */
+    public static int wordForward(CharSequence after) {
+        if (after == null) return 0;
+        int i = 0;
+        while (i < after.length()) {
+            int cp = Character.codePointAt(after, i);
+            if (isWordCp(cp)) break;
+            i += Character.charCount(cp);
+        }
+        return i + leadWord(after, i);
+    }
+
+    /** 1 = the text at the cursor runs right-to-left, 0 = left-to-right, -1 = unknown (no strong letter near the cursor).
+     *  Looks at the nearest strong character before the cursor, then after it. */
+    public static int rtlAt(CharSequence before, CharSequence after) {
+        if (before != null) for (int i = before.length(); i > 0; ) {
+            int cp = Character.codePointBefore(before, i);
+            int d = strong(cp);
+            if (d >= 0) return d;
+            if (cp == '\n') break;
+            i -= Character.charCount(cp);
+        }
+        if (after != null) for (int i = 0; i < after.length(); ) {
+            int cp = Character.codePointAt(after, i);
+            int d = strong(cp);
+            if (d >= 0) return d;
+            if (cp == '\n') break;
+            i += Character.charCount(cp);
+        }
+        return -1;
+    }
+
+    static int strong(int cp) {
+        byte d = Character.getDirectionality(cp);
+        if (d == Character.DIRECTIONALITY_RIGHT_TO_LEFT || d == Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC) return 1;
+        if (d == Character.DIRECTIONALITY_LEFT_TO_RIGHT) return 0;
+        return -1;
+    }
+
+    /** Logical cursor direction for a visual finger step: in right-to-left text moving the finger right moves the cursor
+     *  towards the start of the text. */
+    public static int logical(int visualSteps, boolean rtl) { return rtl ? -visualSteps : visualSteps; }
+
+    /** What a popup cell shows for a choice: a lone haraka is shown on a tatweel so it can be seen («ـَ»). */
+    public static String display(String s) {
+        if (s == null || s.isEmpty()) return "";
+        int cp = s.codePointAt(0);
+        if (isMark(cp) && Character.charCount(cp) == s.length()) return "\u0640" + s;
+        return s;
+    }
+}
