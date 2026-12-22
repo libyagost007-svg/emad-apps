@@ -1,0 +1,273 @@
+=== a1_welcomeAndEnter
+
+ly.emad.cards.JisrTest:s_glBindAttribLocation: bind attrib 0 name position
+s_glBindAttribLocation: bind attrib 1 name color
+s_glBindAttribLocation: bind attrib 2 name localCoord
+.
+
+Time: ٤٣٫٠٤١
+
+OK (1 test)
+
+
+=== a3_buyWithoutSmsPermission
+
+ly.emad.cards.JisrTest:s_glBindAttribLocation: bind attrib 0 name position
+s_glBindAttribLocation: bind attrib 1 name color
+s_glBindAttribLocation: bind attrib 2 name localCoord
+.
+
+Time: ٥١٫٠٧٥
+
+OK (1 test)
+
+
+=== a4_buyDeniedTwiceShowsGuide
+
+ly.emad.cards.JisrTest:s_glBindAttribLocation: bind attrib 0 name position
+s_glBindAttribLocation: bind attrib 1 name color
+s_glBindAttribLocation: bind attrib 2 name localCoord
+.
+
+Time: ٤٢٫٢٧٨
+
+OK (1 test)
+
+
+=== a5_pinDialogEyeToggles
+
+ly.emad.cards.JisrTest:s_glBindAttribLocation: bind attrib 0 name position
+s_glBindAttribLocation: bind attrib 1 name color
+s_glBindAttribLocation: bind attrib 2 name localCoord
+.
+
+Time: ٢٢٫٧٥
+
+OK (1 test)
+
+
+=== a7_backFromEverywhere
+
+ly.emad.cards.JisrTest:s_glBindAttribLocation: bind attrib 0 name position
+s_glBindAttribLocation: bind attrib 1 name color
+s_glBindAttribLocation: bind attrib 2 name localCoord
+.
+
+Time: ٢٥٫٠٣٢
+
+OK (1 test)
+
+
+=== b1_buyAndWait
+
+ly.emad.cards.JisrTest:s_glBindAttribLocation: bind attrib 0 name position
+s_glBindAttribLocation: bind attrib 1 name color
+s_glBindAttribLocation: bind attrib 2 name localCoord
+.
+
+Time: ٥٦٫٦٥٦
+
+OK (1 test)
+
+
+=== b2_realSmsReplyShown
+
+ly.emad.cards.JisrTest:s_glBindAttribLocation: bind attrib 0 name position
+s_glBindAttribLocation: bind attrib 1 name color
+s_glBindAttribLocation: bind attrib 2 name localCoord
+.
+
+Time: ٦١٫٢٨٢
+
+OK (1 test)
+
+
+=== b4_debitNoticeKeepsCard
+
+ly.emad.cards.JisrTest:s_glBindAttribLocation: bind attrib 0 name position
+s_glBindAttribLocation: bind attrib 1 name color
+s_glBindAttribLocation: bind attrib 2 name localCoord
+.
+
+Time: ١١٫٩
+
+OK (1 test)
+
+
+=== b5_failureWithPhoneIsNotCard
+
+ly.emad.cards.JisrTest:s_glBindAttribLocation: bind attrib 0 name position
+s_glBindAttribLocation: bind attrib 1 name color
+s_glBindAttribLocation: bind attrib 2 name localCoord
+.
+
+Time: ١٢٫٢٨
+
+OK (1 test)
+
+
+=== b6_statementRows
+
+ly.emad.cards.JisrTest:s_glBindAttribLocation: bind attrib 0 name position
+s_glBindAttribLocation: bind attrib 1 name color
+s_glBindAttribLocation: bind attrib 2 name localCoord
+.
+
+Time: ١٣٫١٦٨
+
+OK (1 test)
+
+
+=== b7_pinReplyUse
+
+ly.emad.cards.JisrTest:s_glBindAttribLocation: bind attrib 0 name position
+s_glBindAttribLocation: bind attrib 1 name color
+s_glBindAttribLocation: bind attrib 2 name localCoord
+.
+
+Time: ١٣٫٨٠٤
+
+OK (1 test)
+
+
+=== b8_balanceWithAccountNumber
+
+ly.emad.cards.JisrTest:s_glBindAttribLocation: bind attrib 0 name position
+s_glBindAttribLocation: bind attrib 1 name color
+s_glBindAttribLocation: bind attrib 2 name localCoord
+.
+
+Time: ١٦٫٧١٧
+
+OK (1 test)
+
+
+=== b9_buyLeaveForKill
+
+ly.emad.cards.JisrTest:.
+
+Time: ٣٥٫٧٨٤
+
+OK (1 test)
+
+
+=== b10_replyAfterProcessDeath
+
+ly.emad.cards.JisrTest:s_glBindAttribLocation: bind attrib 0 name position
+s_glBindAttribLocation: bind attrib 1 name color
+s_glBindAttribLocation: bind attrib 2 name localCoord
+.
+
+Time: ١١٫٥٢١
+
+OK (1 test)
+
+
+=== b11_airplaneSendFails
+
+ly.emad.cards.JisrTest:s_glBindAttribLocation: bind attrib 0 name position
+s_glBindAttribLocation: bind attrib 1 name color
+s_glBindAttribLocation: bind attrib 2 name localCoord
+.
+
+Time: ٣٠٫٧٦٣
+
+OK (1 test)
+
+
+=== c3_fxOffline
+
+ly.emad.cards.JisrTest:s_glBindAttribLocation: bind attrib 0 name position
+s_glBindAttribLocation: bind attrib 1 name color
+s_glBindAttribLocation: bind attrib 2 name localCoord
+.
+
+Time: 24.72
+
+OK (1 test)
+
+
+=== c1_englishAndBigFont
+
+ly.emad.cards.JisrTest:s_glBindAttribLocation: bind attrib 0 name position
+s_glBindAttribLocation: bind attrib 1 name color
+s_glBindAttribLocation: bind attrib 2 name localCoord
+.
+
+Time: ٢٤٫٦٢١
+
+OK (1 test)
+
+
+=== c2_fxOpensAndBack
+
+ly.emad.cards.JisrTest:s_glBindAttribLocation: bind attrib 0 name position
+s_glBindAttribLocation: bind attrib 1 name color
+s_glBindAttribLocation: bind attrib 2 name localCoord
+.
+
+Time: 30.6
+
+OK (1 test)
+
+
+=== c4_purchasePinBoxes
+
+ly.emad.cards.JisrTest:s_glBindAttribLocation: bind attrib 0 name position
+s_glBindAttribLocation: bind attrib 1 name color
+s_glBindAttribLocation: bind attrib 2 name localCoord
+.
+
+Time: ٣١٫٠٥٤
+
+OK (1 test)
+
+
+=== c5_purchasePinIncompleteShakes
+
+ly.emad.cards.JisrTest:s_glBindAttribLocation: bind attrib 0 name position
+s_glBindAttribLocation: bind attrib 1 name color
+s_glBindAttribLocation: bind attrib 2 name localCoord
+.
+
+Time: ٢٨٫٩٤٢
+
+OK (1 test)
+
+
+=== c6_purchaseWrongPinShakes
+
+ly.emad.cards.JisrTest:s_glBindAttribLocation: bind attrib 0 name position
+s_glBindAttribLocation: bind attrib 1 name color
+s_glBindAttribLocation: bind attrib 2 name localCoord
+.
+
+Time: ٣٣٫٢١٩
+
+OK (1 test)
+
+
+=== c7_inquiryWrongPinReopensDialog
+
+ly.emad.cards.JisrTest:s_glBindAttribLocation: bind attrib 0 name position
+s_glBindAttribLocation: bind attrib 1 name color
+s_glBindAttribLocation: bind attrib 2 name localCoord
+.
+
+Time: ٢٧٫٣٢٣
+
+OK (1 test)
+
+
+=== c8_wrongPinTypingClearsAndDuplicateIgnored
+
+ly.emad.cards.JisrTest:s_glBindAttribLocation: bind attrib 0 name position
+s_glBindAttribLocation: bind attrib 1 name color
+s_glBindAttribLocation: bind attrib 2 name localCoord
+.
+
+Time: ٤٤٫٧٨٨
+
+OK (1 test)
+
+
