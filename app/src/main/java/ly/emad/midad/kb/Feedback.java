@@ -108,7 +108,7 @@ public final class Feedback {
             if (pool == null) pool = new SoundPool.Builder().setMaxStreams(4).setAudioAttributes(new AudioAttributes.Builder()
                     .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()).build();
             for (int v = 0; v < 3; v++) {
-                File f = new File(ctx.getCacheDir(), "click_" + style + "_" + v + ".wav");
+                File f = new File(ctx.getCacheDir(), "click1_" + style + "_" + v + ".wav");
                 if (!f.exists()) writeWav(f, synth(style, v));
                 ids[v] = pool.load(f.getAbsolutePath(), 1);
             }

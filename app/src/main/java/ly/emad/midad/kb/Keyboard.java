@@ -61,7 +61,7 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
     static final String DEFAULT_TOOLS = "ai,clipboard,emoji,translate,resize,settings";
     /** Prefs that never need a keyboard rebuild. */
     static final Set<String> IGNORE = new HashSet<>(Arrays.asList("kb_in_use_at", "cur_lang", "float_x", "float_y", "float_width", "emoji_counts",
-            "key_design_edited", "theme_edited", "seen_new_themes", "whats_new_version_seen", "requests_updated", "tr_from", "tr_to", "read_tr_to"));
+            "key_design_edited", "theme_edited", "seen_new_themes", "whats_new_version_seen", "requests_updated", "tr_from", "tr_to", "read_tr_to", "recent_emoji"));
 
     private final MidadIME ims;
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -162,6 +162,7 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
             }
         };
         outer.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        outer.setForceDarkAllowed(false);
         outer.setClipChildren(false);
         card = new Parts.Card(c);
         card.setClipChildren(false);
@@ -172,12 +173,14 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
         };
         card.addView(strip, new LinearLayout.LayoutParams(-1, (int) (22 * d)));
         quick = new Parts.QuickRow(c);
+        quick.setLayoutDirection(View.LAYOUT_DIRECTION_LOCALE);
         card.addView(quick, new LinearLayout.LayoutParams(-1, (int) (40 * d)));
         bar = new TopBar(c);
         bar.listener = this;
         card.addView(bar, new LinearLayout.LayoutParams(-1, (int) (46 * d)));
         keyArea = new FrameLayout(c);
         kv = new KeyView(c);
+        kv.setForceDarkAllowed(false);
         kv.listener = this;
         keyArea.addView(kv, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
         panelHost = new FrameLayout(c);
@@ -786,8 +789,10 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
         }
         lastSpaceT = now;
         if (pendingSpace) { pendingSpace = false; autoSpace = false; ic.commitText(" ", 1); lastEditT = SystemClock.uptimeMillis(); lastGlide = null; glideAlts = null; afterSpace(); return; }
+        ic.beginBatchEdit();
         finishWord(true);
         ic.commitText(" ", 1);
+        ic.endBatchEdit();
         lastEditT = SystemClock.uptimeMillis();
         autoSpace = false;
         afterSpace();
@@ -1263,6 +1268,7 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
         }
         String w = s.word;
         boolean emoji = s.emoji;
+        ic.beginBatchEdit();
         if (composing.length() > 0) {
             String typed = composing.toString();
             composing.setLength(0);
@@ -1274,6 +1280,7 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
             if (!emoji) { learn(w); prevWord = w; }
         }
         ic.commitText(" ", 1);
+        ic.endBatchEdit();
         lastEditT = SystemClock.uptimeMillis();
         autoSpace = true;
         pendingSpace = false;
