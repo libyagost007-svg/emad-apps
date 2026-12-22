@@ -32,6 +32,11 @@ public class JisrTest {
 
     // ------------------------------------------------ أول فتح بدون أي إذن
 
+    /** دخلنا: الصفحة ظاهرة، أو نافذة أذونات البداية طلعت فوقها (تطلع بعد الدخول مباشرة). */
+    static boolean entered() {
+        return shown("banks") || dev().hasObject(By.pkg(PERM));
+    }
+
     @Test public void a1_welcomeAndEnter() {
         launch(false);
         shot("a1_welcome_start");
@@ -41,11 +46,12 @@ public class JisrTest {
         UiObject2 bar = res("w_buy", 2000);
         assertNotNull("زر السحب للدخول مش ظاهر", knob);
         Rect k = knob.getVisibleBounds(), b = bar.getVisibleBounds();
-        for (int i = 0; i < 3 && !shown("banks"); i++) {
+        for (int i = 0; i < 3 && !entered(); i++) {
             dev().swipe(k.centerX(), k.centerY(), b.right - 10, k.centerY(), 60);
             sleep(2500);
         }
-        assertNotNull("الصفحة الرئيسية ما ظهرتش بعد السحب", res("banks", 6000));
+        sleep(1500);
+        assertTrue("الصفحة الرئيسية ما ظهرتش بعد السحب", entered());
         shot("a1_entered");
         // نوافذ أذونات البداية (الهاتف/الاتصال/الإشعارات): نرفضها كلها
         int n = denyAllPermissions();
