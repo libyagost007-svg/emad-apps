@@ -1,6 +1,6 @@
-name: Build Nasikh APK
+name: Split lab Nasikh (no release)
 on:
-  push: { branches: [nasikh, nasikh-qa] }
+  push: { branches: [split-lab-nasikh] }
 permissions: { contents: write }
 concurrency: { group: "nasikh-${{ github.ref_name }}", cancel-in-progress: true }
 jobs:
@@ -72,6 +72,23 @@ jobs:
         uses: actions/upload-artifact@v4
         with: { name: "out-${{ matrix.shard }}", path: out/, retention-days: 3, if-no-files-found: ignore }
 
+  full-run-for-comparison:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 80
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: emu-apks, path: app/build/outputs/apk/ }
+      - run: chmod +x ci.sh; rm -rf out; mkdir -p out; sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/share/swift /usr/local/share/boost
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with: { api-level: 34, arch: x86_64, target: google_apis, profile: pixel_6, cores: 2, emulator-boot-timeout: 400, disk-size: 4096M, ram-size: 4096M, disable-animations: false, emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back virtualscene", script: ./ci.sh }
+      - if: always()
+        run: tail -8 out/test.txt; grep -E "^OK|FAIL" out/edge.txt || true
+
   # بعد الأجزاء الثلاثة: نتأكدوا إنها نجحت كلها وإن ما فيش اختبار نقص، بعدين النشر وحفظ النتائج زي قبل
   finish:
     needs: [build, test]
@@ -106,19 +123,19 @@ jobs:
           fi
           [ $F = 0 ]
       - name: Release guard (نفس المفتاح، رقم أعلى، arm64 بمحاذاة 16KB)
-        if: needs.build.result == 'success' && needs.test.result == 'success' && contains(github.event.head_commit.message, '[apk]') && github.ref_name == 'nasikh'
+        if: needs.build.result == 'success' && needs.test.result == 'success' && false
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           python3 .github/tools/release-guard.py nasikh-v "/tmp/Nasikh-$V.apk"
           python3 .github/tools/abicheck.py "/tmp/Nasikh-$V.apk" | tee out/abi.txt; tail -1 out/abi.txt | grep -qx OK
       - name: Publish release (بس لو الاختبارات نجحت)
-        if: needs.build.result == 'success' && needs.test.result == 'success' && contains(github.event.head_commit.message, '[apk]') && github.ref_name == 'nasikh'
+        if: needs.build.result == 'success' && needs.test.result == 'success' && false
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           gh release delete "nasikh-v$V" -y --cleanup-tag || true
           gh release create "nasikh-v$V" "/tmp/Nasikh-$V.apk" --target nasikh --title "ناسخ $V" --notes "اجتاز كل الاختبارات. ملف التثبيت: Nasikh-$V.apk" --latest=false
       - name: Keep results on this branch
-        if: always()
+        if: false
         run: |
           grep -E "^e: |error:|FAILED|What went wrong" -A3 out/build*.txt > out/errors.txt || true; [ -f out/build.txt ] && tail -c 60000 out/build.txt > t && mv t out/build.txt || true
           sudo rm -f /var/lib/man-db/auto-update  # بدون تحديث فهارس man: تثبيت apt من دقايق لثواني
