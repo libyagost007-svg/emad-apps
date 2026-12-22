@@ -97,7 +97,7 @@ public class GuardService extends AccessibilityService {
     /** بعد انتهاء العملية: إذا ظهرت صفحة سامسونج متأخرة نغلقها فور ظهورها. */
     @Override public void onAccessibilityEvent(AccessibilityEvent e) {
         // أثناء العملية: كل تغيّر في نافذة الإعدادات يوقظ المحرك فورًا بدل انتظار مؤقت ثابت
-        if (busy) { if (settling) kickSettle(); else if (!choosing && !scanning) kick(); return; }
+        if (busy) { if (finishing) return; if (settling) kickSettle(); else if (!choosing && !scanning) kick(); return; }
         if (SystemClock.elapsedRealtime() > watchUntil) return;
         h.removeCallbacks(lateCheck);
         h.post(lateCheck);
@@ -155,7 +155,7 @@ public class GuardService extends AccessibilityService {
             h.removeCallbacksAndMessages(null); // لا تتداخل مؤقتات عملية سابقة مع هذه
             intentIdx = 0; trail.clear(); choosing = false; maxDone = false; pendingChoices = null;
             busy = true; scanning = false; selecting = false; target = name; back = backTo;
-            toggled = entered = desiredSet = false; scrolls = 0; confirms = 0; wizardClicks = 0; lostAt = 0; lastSysCheck = 0; sysBefore = null; settled = false; settling = false; lastClickAt = 0; lastScrollAt = 0; lastWasSwipe = false; listEnd = false; clickedNav.clear(); sawSimPage = false; navClicks = 0; dismissClicks = 0; sawSimPage = false; navClicks = 0; dismissClicks = 0; lastSig = null;
+            toggled = entered = desiredSet = false; scrolls = 0; confirms = 0; wizardClicks = 0; lostAt = 0; lastSysCheck = 0; sysBefore = null; settled = false; settling = false; finishing = false; lastClickAt = 0; lastScrollAt = 0; lastWasSwipe = false; listEnd = false; clickedNav.clear(); sawSimPage = false; navClicks = 0; dismissClicks = 0; sawSimPage = false; navClicks = 0; dismissClicks = 0; lastSig = null;
             start = SystemClock.elapsedRealtime();
             Ui.buzz(this, false);
             if (Build.VERSION.SDK_INT >= 31) performGlobalAction(GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE);
@@ -174,7 +174,7 @@ public class GuardService extends AccessibilityService {
             h.removeCallbacksAndMessages(null);
             intentIdx = 0; trail.clear();
             busy = true; scanning = true; selecting = false; back = backTo; target = null;
-            toggled = entered = desiredSet = false; scrolls = 0; confirms = 0; wizardClicks = 0; lostAt = 0; lastSysCheck = 0; sysBefore = null; settled = false; settling = false; lastClickAt = 0; lastScrollAt = 0; lastWasSwipe = false; listEnd = false; clickedNav.clear(); sawSimPage = false; navClicks = 0; dismissClicks = 0;
+            toggled = entered = desiredSet = false; scrolls = 0; confirms = 0; wizardClicks = 0; lostAt = 0; lastSysCheck = 0; sysBefore = null; settled = false; settling = false; finishing = false; lastClickAt = 0; lastScrollAt = 0; lastWasSwipe = false; listEnd = false; clickedNav.clear(); sawSimPage = false; navClicks = 0; dismissClicks = 0;
             found.clear(); section = -1; stillPages = 0; lastSig = null;
             start = SystemClock.elapsedRealtime();
             Ui.buzz(this, false);
@@ -195,6 +195,7 @@ public class GuardService extends AccessibilityService {
             busy = true; scanning = false; selecting = true; target = name; back = backTo;
             entered = false; selPicked = false; selNav = 0; clickedNav.clear(); dismissClicks = 0;
             scrolls = 0; lastSig = null; toggled = false; desiredSet = false; lostAt = 0; confirms = 0;
+            finishing = false; settling = false; settled = false; lastClickAt = 0; lastScrollAt = 0; lastWasSwipe = false; listEnd = false;
             start = SystemClock.elapsedRealtime();
             Ui.buzz(this, false);
             if (Build.VERSION.SDK_INT >= 31) performGlobalAction(GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE);
@@ -556,6 +557,7 @@ public class GuardService extends AccessibilityService {
     private long gapLeft() { return Math.max(0, lastClickAt + GAP - SystemClock.elapsedRealtime()); }
 
     private void tick() {
+        if (finishing || settling) return;
         if (!busy || ov == null) { busy = false; return; }
         if (scanning) { scanTick(); return; }
         if (selecting) { selectTick(); return; }
@@ -652,6 +654,7 @@ public class GuardService extends AccessibilityService {
         settleUntil = SystemClock.elapsedRealtime() + (op == UNLOCK ? 6000 : 1200);
         ov.setStep("إنهاء صفحات سامسونج", 3);
         settling = true; setT = title; setS = sub;
+        h.removeCallbacks(tickR);
         settleTick(title, sub);
     }
 
@@ -675,9 +678,15 @@ public class GuardService extends AccessibilityService {
         h.removeCallbacks(settleR); h.postDelayed(settleR, 150);
     }
 
+    private boolean finishing; // بعد إعلان النتيجة لا تُعاد أي خطوة (كانت الأحداث توقظ المحرك فيُنهي مرة ثانية)
+
     private void finish(boolean ok, String title, String sub) {
+        if (finishing) return;
         // القفل سريع: لا ننتظر صفحة سامسونج (نادرة بعد القفل، ويغلقها المراقب إن ظهرت). التفعيل فقط ينتظرها.
         if (ok && !scanning && !settled && ov != null && op == UNLOCK) { settle(title, sub); return; }
+        finishing = true;
+        h.removeCallbacks(tickR);
+        h.removeCallbacks(settleR);
         lastResult = (ok ? "ok:" : "fail:") + title;
         if (!ok) Diag.save(this, (scanning ? "قراءة البطاقات"
                 : op == SET_DATA ? "خط البيانات " + target
