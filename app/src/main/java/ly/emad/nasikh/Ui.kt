@@ -87,7 +87,7 @@ fun Modifier.press(enabled: Boolean = true, onClick: () -> Unit): Modifier = com
 
 @Composable fun WideButton(text: String, icon: ImageVector?, modifier: Modifier = Modifier, primary: Boolean = true, enabled: Boolean = true, busy: Boolean = false, onClick: () -> Unit) {
     val a by animateFloatAsState(if (enabled) 1f else .45f, label = "a")
-    Row(modifier.press(enabled && !busy, onClick).alpha(a).height(56.dp).clip(RoundedCornerShape(18.dp)).background(if (primary) Beam else Raised).then(if (busy) Modifier.sweep() else Modifier).padding(horizontal = 18.dp), Arrangement.Center, Alignment.CenterVertically) {
+    Row(modifier.press(enabled && !busy, onClick).semantics { contentDescription = text }.alpha(a).height(56.dp).clip(RoundedCornerShape(18.dp)).background(if (primary) Beam else Raised).then(if (busy) Modifier.sweep() else Modifier).padding(horizontal = 18.dp), Arrangement.Center, Alignment.CenterVertically) {
         if (icon != null) { Icon(icon, null, Modifier.size(22.dp), tint = if (primary) Night else Paper); Spacer(Modifier.width(10.dp)) }
         Text(text, color = if (primary) Night else Paper, fontWeight = FontWeight.Bold, fontSize = 17.sp, maxLines = 1)
     }

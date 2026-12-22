@@ -43,7 +43,7 @@ class ScenarioTest {
         until(400000, what) { r != null }; return r!!.getOrThrow()
     }
     private fun find(t: String, ms: Long = 12000) = dev.wait(Until.findObject(By.textContains(t)), ms) ?: dev.wait(Until.findObject(By.descContains(t)), 2000)
-    private fun tap(t: String) { repeat(6) { val o = find(t) ?: run { shot("missing"); fail("لم يظهر: $t"); return }; try { o.click(); return } catch (e: androidx.test.uiautomator.StaleObjectException) { Thread.sleep(500) } }; fail("ما قدرناش نضغط: $t") }
+    private fun tap(t: String) { repeat(6) { val o = find(t) ?: run { shot("missing"); try { dev.dumpWindowHierarchy(File(out, "${name}_missing.xml")) } catch (_: Exception) {}; fail("لم يظهر: $t"); return }; try { o.click(); return } catch (e: androidx.test.uiautomator.StaleObjectException) { Thread.sleep(500) } }; fail("ما قدرناش نضغط: $t") }
     private fun launch() {
         c.startActivity(c.packageManager.getLaunchIntentForPackage(c.packageName)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
         dev.wait(Until.hasObject(By.pkg(c.packageName)), 20000); main { Nav.home(); Nav.note = null }; Thread.sleep(1200)
