@@ -20,7 +20,7 @@ java.lang.AssertionError: الخزينة→المحاسبة:
 	at ly.emad.khana.EngineTest.b1_photoForm(EngineTest.kt:178)
 ......
 
-Time: 36.53
+Time: 33.166
 There were 3 failures:
 1) a4_addField(ly.emad.khana.EngineTest)
 java.lang.AssertionError

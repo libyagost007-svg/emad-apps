@@ -1,250 +1,250 @@
-12-22 21:37:31.091   534  1868 I AppsFilter: interaction: PackageSetting{ce86ab9 ly.emad.khana/10192} -> PackageSetting{df20133 com.android.internal.display.cutout.emulation.waterfall/10043} BLOCKED
-12-22 21:37:31.092   534  1868 I AppsFilter: interaction: PackageSetting{ce86ab9 ly.emad.khana/10192} -> PackageSetting{cda3cf0 com.android.internal.systemui.navbar.transparent/10036} BLOCKED
-12-22 21:37:31.092   534  1868 I AppsFilter: interaction: PackageSetting{ce86ab9 ly.emad.khana/10192} -> PackageSetting{b7402d1 com.google.android.connectivity.resources/10184} BLOCKED
-12-22 21:37:31.092   534  1868 I AppsFilter: interaction: PackageSetting{ce86ab9 ly.emad.khana/10192} -> PackageSetting{1e774ee com.android.providers.contacts.auto_generated_rro_product__/10019} BLOCKED
-12-22 21:37:31.092   534  1868 I AppsFilter: interaction: PackageSetting{ce86ab9 ly.emad.khana/10192} -> PackageSetting{7e71136 com.google.android.feedback/10164} BLOCKED
-12-22 21:37:31.092   534  1868 I AppsFilter: interaction: PackageSetting{ce86ab9 ly.emad.khana/10192} -> PackageSetting{a64f837 com.google.android.printservice.recommendation/10110} BLOCKED
-12-22 21:37:31.092   534  1868 I AppsFilter: interaction: PackageSetting{ce86ab9 ly.emad.khana/10192} -> PackageSetting{228a1a4 com.google.android.apps.photos/10140} BLOCKED
-12-22 21:37:31.092   534  1868 I AppsFilter: interaction: PackageSetting{ce86ab9 ly.emad.khana/10192} -> PackageSetting{32efd80 com.google.android.calendar/10145} BLOCKED
-12-22 21:37:31.092   534  1868 I AppsFilter: interaction: PackageSetting{ce86ab9 ly.emad.khana/10192} -> PackageSetting{564fb0d com.google.android.documentsui/10098} BLOCKED
-12-22 21:37:31.092   534  1868 I AppsFilter: interaction: PackageSetting{ce86ab9 ly.emad.khana/10192} -> PackageSetting{e6263ab com.android.systemui.emulation.pixel_3a_xl/10021} BLOCKED
-12-22 21:37:31.092   534  1868 I AppsFilter: interaction: PackageSetting{ce86ab9 ly.emad.khana/10192} -> PackageSetting{b84ba08 com.android.systemui.emulation.pixel_6_pro/10063} BLOCKED
-12-22 21:37:31.092   534  1868 I AppsFilter: interaction: PackageSetting{ce86ab9 ly.emad.khana/10192} -> PackageSetting{261d5a1 com.android.systemui.emulation.pixel_7_pro/10054} BLOCKED
-12-22 21:37:31.092   534  1868 I AppsFilter: interaction: PackageSetting{ce86ab9 ly.emad.khana/10192} -> PackageSetting{e4533c6 com.android.systemui.emulation.pixel_8_pro/10003} BLOCKED
-12-22 21:37:31.092   534  1868 I AppsFilter: interaction: PackageSetting{ce86ab9 ly.emad.khana/10192} -> PackageSetting{98b0ac2 com.google.mainline.telemetry/10151} BLOCKED
-12-22 21:37:31.092   534  1868 I AppsFilter: interaction: PackageSetting{ce86ab9 ly.emad.khana/10192} -> PackageSetting{eaf6eb4 com.android.carrierconfig.auto_generated_rro_product__/10064} BLOCKED
-12-22 21:37:31.092   534  1868 I AppsFilter: interaction: PackageSetting{ce86ab9 ly.emad.khana/10192} -> PackageSetting{186e0d3 com.android.providers.partnerbookmarks/10100} BLOCKED
-12-22 21:37:31.092   534  1868 I AppsFilter: interaction: PackageSetting{ce86ab9 ly.emad.khana/10192} -> PackageSetting{5203410 com.android.wallpaper.livepicker/10089} BLOCKED
-12-22 21:37:31.092   534  1868 I AppsFilter: interaction: PackageSetting{ce86ab9 ly.emad.khana/10192} -> PackageSetting{c3d9d23 com.android.providers.telephony.auto_generated_rro_product__/10062} BLOCKED
-12-22 21:37:31.092   534  1868 I AppsFilter: interaction: PackageSetting{ce86ab9 ly.emad.khana/10192} -> PackageSetting{82ec220 com.android.phone.auto_generated_rro_vendor__/10078} BLOCKED
-12-22 21:37:31.092   534  1868 I AppsFilter: interaction: PackageSetting{ce86ab9 ly.emad.khana/10192} -> PackageSetting{2f33b09 com.google.mainline.adservices/10136} BLOCKED
-12-22 21:37:31.092   534  1868 I AppsFilter: interaction: PackageSetting{ce86ab9 ly.emad.khana/10192} -> PackageSetting{f83110e com.android.imsserviceentitlement/10117} BLOCKED
-12-22 21:37:31.092   534  1868 I AppsFilter: interaction: PackageSetting{ce86ab9 ly.emad.khana/10192} -> PackageSetting{8d4b72f com.google.android.healthconnect.controller/10187} BLOCKED
-12-22 21:37:31.093   534  1868 I AppsFilter: interaction: PackageSetting{ce86ab9 ly.emad.khana/10192} -> PackageSetting{8de04c com.android.internal.emulation.pixel_2_xl/10014} BLOCKED
-12-22 21:37:31.094   534  1868 I AppsFilter: interaction: PackageSetting{ce86ab9 ly.emad.khana/10192} -> PackageSetting{d87d895 com.android.internal.emulation.pixel_3_xl/10056} BLOCKED
-12-22 21:37:31.094   534  1868 I AppsFilter: interaction: PackageSetting{ce86ab9 ly.emad.khana/10192} -> PackageSetting{f12cdaa com.android.internal.emulation.pixel_4_xl/10047} BLOCKED
-12-22 21:37:31.094   534  1868 I AppsFilter: interaction: PackageSetting{ce86ab9 ly.emad.khana/10192} -> PackageSetting{1278d9b com.android.internal.emulation.pixel_fold/10004} BLOCKED
-12-22 21:37:31.094   534  1868 I AppsFilter: interaction: PackageSetting{ce86ab9 ly.emad.khana/10192} -> PackageSetting{fbc813c com.android.bookmarkprovider/10114} BLOCKED
-12-22 21:37:31.094   534  1868 I AppsFilter: interaction: PackageSetting{ce86ab9 ly.emad.khana/10192} -> PackageSetting{a5a6911 com.google.android.overlay.pixelconfigcommon/10017} BLOCKED
-12-22 21:37:31.094   534  1868 I AppsFilter: interaction: PackageSetting{ce86ab9 ly.emad.khana/10192} -> PackageSetting{8a81a76 com.android.systemui.accessibility.accessibilitymenu.auto_generated_rro_product__/10050} BLOCKED
-12-22 21:37:31.094   534  1868 I AppsFilter: interaction: PackageSetting{ce86ab9 ly.emad.khana/10192} -> PackageSetting{4e76877 com.android.systemui.emulation.pixel_3a/10011} BLOCKED
-12-22 21:37:31.094   534  1868 I AppsFilter: interaction: PackageSetting{ce86ab9 ly.emad.khana/10192} -> PackageSetting{b65ece4 com.android.systemui.emulation.pixel_4a/10000} BLOCKED
-12-22 21:37:31.094   534  1868 I AppsFilter: interaction: PackageSetting{ce86ab9 ly.emad.khana/10192} -> PackageSetting{4eb854d com.android.systemui.emulation.pixel_6a/10040} BLOCKED
-12-22 21:37:31.094   534  1868 I AppsFilter: interaction: PackageSetting{ce86ab9 ly.emad.khana/10192} -> PackageSetting{1736802 com.android.systemui.emulation.pixel_7a/10020} BLOCKED
-12-22 21:37:31.094   534  1868 I AppsFilter: interaction: PackageSetting{ce86ab9 ly.emad.khana/10192} -> PackageSetting{30b7ec5 com.google.android.settings.intelligence/10118} BLOCKED
-12-22 21:37:31.094   534  1868 I AppsFilter: interaction: PackageSetting{ce86ab9 ly.emad.khana/10192} -> PackageSetting{a48e5e3 com.google.android.projection.gearhead/10123} BLOCKED
-12-22 21:37:31.094   534  1868 I AppsFilter: interaction: PackageSetting{ce86ab9 ly.emad.khana/10192} -> PackageSetting{de3301a com.google.android.uwb.resources/10189} BLOCKED
-12-22 21:37:31.094   534  1868 I AppsFilter: interaction: PackageSetting{ce86ab9 ly.emad.khana/10192} -> PackageSetting{7a73be0 com.android.cts.ctsshim/10191} BLOCKED
-12-22 21:37:31.094   534  1868 I AppsFilter: interaction: PackageSetting{ce86ab9 ly.emad.khana/10192} -> PackageSetting{7f974b com.google.android.wifi.resources/10181} BLOCKED
-12-22 21:37:31.094   534  1868 I AppsFilter: interaction: PackageSetting{ce86ab9 ly.emad.khana/10192} -> PackageSetting{56e7528 com.google.android.wifi.dialog/10182} BLOCKED
-12-22 21:37:31.094   534  1868 I AppsFilter: interaction: PackageSetting{ce86ab9 ly.emad.khana/10192} -> PackageSetting{caa4241 com.google.android.apps.wallpaper/10161} BLOCKED
-12-22 21:37:31.094   534  1868 I AppsFilter: interaction: PackageSetting{ce86ab9 ly.emad.khana/10192} -> PackageSetting{3f433e6 com.google.android.odad/10121} BLOCKED
-12-22 21:37:31.094   534  1868 I AppsFilter: interaction: PackageSetting{ce86ab9 ly.emad.khana/10192} -> PackageSetting{f111105 com.android.settings.auto_generated_rro_product__/10026} BLOCKED
-12-22 21:37:31.094   534  1868 I AppsFilter: interaction: PackageSetting{ce86ab9 ly.emad.khana/10192} -> PackageSetting{caa0d26 com.android.internal.systemui.navbar.gestural/10051} BLOCKED
-12-22 21:37:31.095   534  1868 I AppsFilter: interaction: PackageSetting{ce86ab9 ly.emad.khana/10192} -> PackageSetting{ae5d27 com.google.android.apps.youtube.music/10156} BLOCKED
-12-22 21:37:31.095   534  1868 I AppsFilter: interaction: PackageSetting{ce86ab9 ly.emad.khana/10192} -> PackageSetting{dc9bbd4 com.android.bluetoothmidiservice/10107} BLOCKED
-12-22 21:37:31.095   534  1868 I AppsFilter: interaction: PackageSetting{ce86ab9 ly.emad.khana/10192} -> PackageSetting{8755bbd com.android.storagemanager.auto_generated_rro_product__/10032} BLOCKED
-12-22 21:37:31.095   534  1868 I AppsFilter: interaction: PackageSetting{ce86ab9 ly.emad.khana/10192} -> PackageSetting{17c17d com.google.android.cellbroadcastreceiver/10175} BLOCKED
-12-22 21:37:31.095   534  1868 I AppsFilter: interaction: PackageSetting{ce86ab9 ly.emad.khana/10192} -> PackageSetting{cc86903 com.android.phone.auto_generated_rro_product__/10061} BLOCKED
-12-22 21:37:31.095   534  1868 I AppsFilter: interaction: PackageSetting{ce86ab9 ly.emad.khana/10192} -> PackageSetting{ca5d080 android.auto_generated_rro_product__/10069} BLOCKED
-12-22 21:37:31.095   534  1868 I AppsFilter: interaction: PackageSetting{ce86ab9 ly.emad.khana/10192} -> PackageSetting{b20f6b9 com.android.internal.systemui.navbar.gestural_narrow_back/10052} BLOCKED
-12-22 21:37:31.095   534  1868 I AppsFilter: interaction: PackageSetting{ce86ab9 ly.emad.khana/10192} -> PackageSetting{abfa872 com.google.android.inputmethod.latin/10146} BLOCKED
-12-22 21:37:31.095   534  1868 I AppsFilter: interaction: PackageSetting{ce86ab9 ly.emad.khana/10192} -> PackageSetting{bde925f android.auto_generated_rro_vendor__/10075} BLOCKED
-12-22 21:37:31.095   534  1868 I AppsFilter: interaction: PackageSetting{ce86ab9 ly.emad.khana/10192} -> PackageSetting{319a4c3 com.google.android.apps.restore/10119} BLOCKED
-12-22 21:37:31.218  5218  5241 W ly.emad.khana: Method boolean androidx.compose.runtime.snapshots.SnapshotStateList.conditionalUpdate(boolean, kotlin.jvm.functions.Function1) failed lock verification and will run slower.
-12-22 21:37:31.218  5218  5241 W ly.emad.khana: Common causes for lock verification issues are non-optimized dex code
-12-22 21:37:31.218  5218  5241 W ly.emad.khana: and incorrect proguard optimizations.
-12-22 21:37:31.218  5218  5241 W ly.emad.khana: Method boolean androidx.compose.runtime.snapshots.SnapshotStateList.conditionalUpdate$default(androidx.compose.runtime.snapshots.SnapshotStateList, boolean, kotlin.jvm.functions.Function1, int, java.lang.Object) failed lock verification and will run slower.
-12-22 21:37:31.218  5218  5241 W ly.emad.khana: Method java.lang.Object androidx.compose.runtime.snapshots.SnapshotStateList.mutate(kotlin.jvm.functions.Function1) failed lock verification and will run slower.
-12-22 21:37:31.219  5218  5241 W ly.emad.khana: Method void androidx.compose.runtime.snapshots.SnapshotStateList.update(boolean, kotlin.jvm.functions.Function1) failed lock verification and will run slower.
-12-22 21:37:31.219  5218  5241 W ly.emad.khana: Method void androidx.compose.runtime.snapshots.SnapshotStateList.update$default(androidx.compose.runtime.snapshots.SnapshotStateList, boolean, kotlin.jvm.functions.Function1, int, java.lang.Object) failed lock verification and will run slower.
-12-22 21:37:31.289  5218  5241 I TestRunner: started: a1_cleanForm_read(ly.emad.khana.EngineTest)
-12-22 21:37:31.500   534  2451 I AppsFilter: interaction: PackageSetting{a2f2778 ly.emad.khana.test/10193} -> PackageSetting{2ea8e51 com.google.android.settings.intelligence/10118} BLOCKED
-12-22 21:37:31.500   534  2451 I AppsFilter: interaction: PackageSetting{ce86ab9 ly.emad.khana/10192} -> PackageSetting{2ea8e51 com.google.android.settings.intelligence/10118} BLOCKED
-12-22 21:37:33.664   534   586 I AppsFilter: interaction: PackageSetting{a2f2778 ly.emad.khana.test/10193} -> PackageSetting{9f8b16d com.google.android.as/10126} BLOCKED
-12-22 21:37:33.664   534   586 I AppsFilter: interaction: PackageSetting{ce86ab9 ly.emad.khana/10192} -> PackageSetting{9f8b16d com.google.android.as/10126} BLOCKED
-12-22 21:37:34.246  1527  5011 I BlockstoreStorage: Clearing Blockstore Data for package ly.emad.khana.test [CONTEXT service_id=258 ]
-12-22 21:37:34.313  1472  3820 I FontLog : Package ly.emad.khana.test has no metadata [CONTEXT service_id=132 ]
-12-22 21:37:35.417  5218  5228 I ly.emad.khana: Background concurrent copying GC freed 12515(492KB) AllocSpace objects, 134(65MB) LOS objects, 49% free, 13MB/26MB, paused 489us,11us total 124.904ms
-12-22 21:37:36.885  5218  5309 D ProfileInstaller: Installing profile for ly.emad.khana
-12-22 21:37:37.024  5218  5241 I khana   : == form_naskh: 24 نص
-12-22 21:37:37.024  5218  5241 I khana   : قراية عادية: رقم(96) | النموذج:(92) | م-12(93) | الاسم:(92) | القسم:(90) | التاريخ:(91) | الصنف:(90) | الكمية:(91) | ملاحظات:(88) | البيان(92) | ورق(47) | توقيع(91) | مقدم(91) | الطلب:(88) | نموذج(91) | طلب(91) | مستلزمات(91) | عماد(91) | بكار(93) | 22/12/2026(96) | دفاتر(90) | إيصالات(90) | العدد(92) | السعر(91) | 12(95) | 350(88) | 5(96) | 120(94)
-12-22 21:37:37.024  5218  5241 I khana   : قراية متفرقة: نموذج(89) | طلب(91) | مستلزمات(92) | رقم(96) | النموذج:(92) | م-12(92) | الاسم:(92) | عماد(90) | بكار(93) | القسم:(90) | الخزينة(85) | التاريخ(91) | 22/12/2026(96) | الصنف(92) | دفاتر(90) | إيصالات(90) | الكمية:(91) | ملاحظات:(88) | العدد(89) | السعر(90) | البيان(92) | أقلام(93) | 12(95) | 350(96) | 120(96) | ورق(47)
-12-22 21:37:37.024  5218  5241 I khana   : قراية الصفوف: نموذج(91) | طلب(91) | مستلزمات(91) | رقم(96) | النموذج:(92) | م-12(92) | الاسم:(92) | عماد(91) | بكار(96) | القسم:(92) | الخزينة(91) | التاريخ:(91) | 22/12/2026(96) | الصنف:(92) | دفاتر(90) | إيصالات(90) | الكمية:(91) | 7(96) | ملاحظات:(88) | البيان(92) | العدد(91) | السعر(91) | أقلام(93) | 12(96) | 350(96) | 120(96) | 5(96) | 859(56) | توقيع(92) | مقدم(92) | ‎“bbl!‏(20)
-12-22 21:37:37.024  5218  5241 I khana   : قراية الكتل الباقية: 
-12-22 21:37:37.024  5218  5241 I khana   : الكلمات: رقم[1086.7715,233.82857][1118.6571,256.85715] | 350[239.14285,1241.7715][301.14285,1270.1143] | 5[561.54285,1333.0][579.25714,1360.4572] | 120[240.91429,1332.1143][301.14285,1360.4572] | 22/12/2026[659.8571,567.74286][877.74286,604.9429] | 12[551.8,1241.7715][589.88574,1270.1143] | بكار[745.7714,332.14285][802.45715,368.45715] | م-12[947.7143,231.17143][997.3143,256.85715] | أقلام[889.25714,1244.4286][951.25714,1280.7429] | البيان[883.9429,1154.0857][956.5714,1189.5143] | النموذج:[1006.17145,232.94286][1077.9143,257.74286] | العدد[535.8571,1154.0857][603.17145,1179.7715] | الاسم:[1028.3143,332.14285][1117.7715,372.0] | مستلزمات[402.1143,113.37143][839.65717,165.62857] | الصنف[1023.88574,692.6286][1117.7715,720.0857] | السعر[230.28572,1137.2572][306.45715,1191.2858] | توقيع[1061.9714,1541.1428][1119.5428,1568.6] | مقدم[1000.8571,1543.8][1052.2285,1568.6] | التاريخ[1018.5714,573.0571][1117.7715,612.02856] | عماد[814.8571,332.14285][878.6286,359.6] | الكمية:[1022.1143,813.0857][1117.7715,841.4286] | القسم:[1024.7715,452.6][1117.7715,491.57144] | دفاتر[805.1143,692.6286][877.74286,728.9429] | إيصالات[676.6857,690.8571][793.6,729.82855] | ملاحظات:[969.8571,932.65717][1117.7715,961.88574] | الطلب:[923.8,1540.2572][990.2286,1565.0571] | الخزينة[773.2286,451.7143][877.74286,488.91428] | ورق[893.6857,1340.0857][946.82855,1370.2] | 7[858.25714,809.54285][877.74286,839.65717]
-12-22 21:37:37.185  5218  5228 I ly.emad.khana: Background concurrent copying GC freed 1323(56KB) AllocSpace objects, 5(9960KB) LOS objects, 49% free, 19MB/38MB, paused 39us,12us total 121.526ms
-12-22 21:37:37.577  5218  5241 I khana   :   [0] OTHER «مستلزمات» conf=92 font=naskh_b size=60.9 box=[402.0,113.0][840.0,166.0]
-12-22 21:37:37.578  5218  5241 I khana   :   [1] LABEL «رقم النموذج:» conf=94 font=naskh size=25.8 box=[1006.0,233.0][1119.0,258.0]
-12-22 21:37:37.579  5218  5241 I khana   :   [2] VALUE «م-12» conf=93 font=naskh size=25.2 box=[947.0,231.0][997.0,257.0]
-12-22 21:37:37.579  5218  5241 I khana   :   [3] LABEL «الاسم:» conf=92 font=naskh_b size=39.6 box=[1028.0,332.0][1118.0,372.0]
-12-22 21:37:37.580  5218  5241 I khana   :   [4] VALUE «عماد بكار» conf=92 font=naskh size=41.4 box=[746.0,332.0][879.0,368.0]
-12-22 21:37:37.580  5218  5241 I khana   :   [5] LABEL «القسم:» conf=90 font=naskh_b size=39.4 box=[1025.0,453.0][1118.0,492.0]
-12-22 21:37:37.581  5218  5241 I khana   :   [6] VALUE «الخزينة» conf=85 font=naskh size=42.5 box=[773.0,452.0][878.0,489.0]
-12-22 21:37:37.581  5218  5241 I khana   :   [7] LABEL «التاريخ» conf=91 font=naskh_b size=40.2 box=[1019.0,573.0][1118.0,612.0]
-12-22 21:37:37.581  5218  5241 I khana   :   [8] VALUE «22/12/2026» conf=96 font=naskh size=46.8 box=[659.0,568.0][878.0,605.0]
-12-22 21:37:37.582  5218  5241 I khana   :   [9] LABEL «الصنف» conf=92 font=naskh_b size=39.7 box=[1023.0,693.0][1118.0,720.0]
-12-22 21:37:37.583  5218  5241 I khana   :   [10] VALUE «دفاتر إيصالات» conf=90 font=naskh size=42.4 box=[677.0,691.0][878.0,730.0]
-12-22 21:37:37.583  5218  5241 I khana   :   [11] LABEL «الكمية:» conf=91 font=naskh_b size=31.5 box=[1022.0,813.0][1118.0,841.0]
-12-22 21:37:37.584  5218  5241 I khana   :   [12] VALUE «7» conf=96 font=naskh size=41.7 box=[858.0,810.0][878.0,840.0]
-12-22 21:37:37.584  5218  5241 I khana   :   [13] LABEL «ملاحظات:» conf=88 font=naskh_b size=39.7 box=[969.0,933.0][1118.0,962.0]
-12-22 21:37:37.585  5218  5241 I khana   :   [14] OTHER «البيان» conf=92 font=naskh_b size=38.7 box=[884.0,1154.0][957.0,1190.0]
-12-22 21:37:37.585  5218  5241 I khana   :   [15] OTHER «العدد» conf=92 font=naskh_b size=38.2 box=[536.0,1154.0][603.0,1180.0]
-12-22 21:37:37.586  5218  5241 I khana   :   [16] OTHER «السعر» conf=91 font=naskh_b size=39.1 box=[230.0,1154.0][306.0,1188.0]
-12-22 21:37:37.586  5218  5241 I khana   :   [17] VALUE «350» conf=96 font=latin size=37.8 box=[239.0,1242.0][301.0,1270.0]
-12-22 21:37:37.587  5218  5241 I khana   :   [18] VALUE «12» conf=95 font=naskh size=38.4 box=[552.0,1242.0][590.0,1270.0]
-12-22 21:37:37.587  5218  5241 I khana   :   [19] OTHER «أقلام» conf=93 font=kufi size=28.9 box=[889.0,1244.0][951.0,1281.0]
-12-22 21:37:37.588  5218  5241 I khana   :   [20] VALUE «120» conf=96 font=naskh size=37.8 box=[241.0,1332.0][301.0,1360.0]
-12-22 21:37:37.588  5218  5241 I khana   :   [21] VALUE «5» conf=96 font=sans size=37.5 box=[561.0,1333.0][579.0,1360.0]
-12-22 21:37:37.589  5218  5241 I khana   :   [22] OTHER «ورق» conf=47 font=naskh_b size=36.1 box=[894.0,1340.0][947.0,1370.0]
-12-22 21:37:37.589  5218  5241 I khana   :   [23] LABEL «توقيع مقدم الطلب:» conf=90 font=naskh size=29.9 box=[924.0,1540.0][1120.0,1569.0]
-12-22 21:37:37.590  5218  5241 I khana   :   حروف للنسخ: 3×1 2×7 0×3 1×3 /×2 6×1 5×2 7×1
-12-22 21:37:37.593  5218  5228 I ly.emad.khana: Background concurrent copying GC freed 65(37KB) AllocSpace objects, 6(37MB) LOS objects, 49% free, 2962KB/5924KB, paused 110us,6us total 138.743ms
-12-22 21:37:37.671  5218  5241 I khana   : خط القيم: naskh
-12-22 21:37:37.672  5218  5241 I TestRunner: finished: a1_cleanForm_read(ly.emad.khana.EngineTest)
-12-22 21:37:37.674  5218  5241 I TestRunner: started: a2_cleanForm_edit(ly.emad.khana.EngineTest)
-12-22 21:37:37.877  5218  5228 I ly.emad.khana: Background concurrent copying GC freed 1728(73KB) AllocSpace objects, 0(0B) LOS objects, 50% free, 19MB/39MB, paused 20us,12us total 124.313ms
-12-22 21:37:38.344  5218  5241 I khana   : طريقة الكتابة: [12→COPY, الخزينة→FONT, 22/12/2026→COPY, 7→FONT]
-12-22 21:37:38.504  5218  5241 I khana   : قرينا بعد التعديل: «عمية:8» «المحاسبة» «23/12/2026» «15»
-12-22 21:37:40.468   534   586 I AppsFilter: interaction: PackageSetting{a2f2778 ly.emad.khana.test/10193} -> PackageSetting{91446b4 com.google.android.contacts/10155} BLOCKED
-12-22 21:37:40.468   534   586 I AppsFilter: interaction: PackageSetting{ce86ab9 ly.emad.khana/10192} -> PackageSetting{91446b4 com.google.android.contacts/10155} BLOCKED
-12-22 21:37:41.259  5218  5241 I khana   : فرق برّا التعديلات: 0.0
-12-22 21:37:41.646  5218  5241 I TestRunner: finished: a2_cleanForm_edit(ly.emad.khana.EngineTest)
-12-22 21:37:41.648  5218  5241 I TestRunner: started: a3_blank(ly.emad.khana.EngineTest)
-12-22 21:37:41.650  5218  5241 I khana   : القيم اللي تتمسح: م-12, عماد بكار, الخزينة, 22/12/2026, دفاتر إيصالات, 7, 350, 12, 120, 5
-12-22 21:37:42.353  5218  5241 I khana   : بعد التفريغ مكان «عماد بكار»: «اا»
-12-22 21:37:42.388  5218  5241 I khana   : بعد التفريغ مكان «الخزينة»: «0»
-12-22 21:37:42.448  5218  5241 I khana   : بعد التفريغ مكان «22/12/2026»: «ا»
-12-22 21:37:42.480  5218  5241 I khana   : بعد التفريغ مكان «7»: «ل»
-12-22 21:37:42.498  5218  5241 I TestRunner: finished: a3_blank(ly.emad.khana.EngineTest)
-12-22 21:37:42.500  5218  5241 I TestRunner: started: a4_addField(ly.emad.khana.EngineTest)
-12-22 21:37:42.507  5218  5241 W ly.emad.khana: Method java.lang.Object androidx.compose.runtime.snapshots.SnapshotStateMap.mutate(kotlin.jvm.functions.Function1) failed lock verification and will run slower.
-12-22 21:37:42.507  5218  5241 W ly.emad.khana: Method void androidx.compose.runtime.snapshots.SnapshotStateMap.update(kotlin.jvm.functions.Function1) failed lock verification and will run slower.
-12-22 21:37:42.508  5218  5241 W ly.emad.khana: Method boolean androidx.compose.runtime.snapshots.SnapshotStateMap.removeIf$runtime_release(kotlin.jvm.functions.Function1) failed lock verification and will run slower.
-12-22 21:37:42.581  5218  5241 I khana   : خانة جديدة: box=[801.11957,944.5136][896.5,976.30707] font=naskh size=42.391304
-12-22 21:37:42.757  5218  5241 I khana   : قرينا الخانة الجديدة: «»
-12-22 21:37:42.758  5218  5241 E TestRunner: failed: a4_addField(ly.emad.khana.EngineTest)
-12-22 21:37:42.761  5218  5241 E TestRunner: 	at ly.emad.khana.EngineTest.a4_addField(EngineTest.kt:147)
-12-22 21:37:42.763  5218  5241 I TestRunner: finished: a4_addField(ly.emad.khana.EngineTest)
-12-22 21:37:42.767  5218  5241 I TestRunner: started: a5_grabUnframedText(ly.emad.khana.EngineTest)
-12-22 21:37:42.835  5218  5241 I khana   : مسكنا: «» box=[773.0,452.0][878.0,489.0] font=naskh_b
-12-22 21:37:42.835  5218  5241 E TestRunner: failed: a5_grabUnframedText(ly.emad.khana.EngineTest)
-12-22 21:37:42.837  5218  5241 E TestRunner: 	at ly.emad.khana.EngineTest.a5_grabUnframedText(EngineTest.kt:159)
-12-22 21:37:42.839  5218  5241 I TestRunner: finished: a5_grabUnframedText(ly.emad.khana.EngineTest)
-12-22 21:37:42.842  5218  5241 I TestRunner: started: b1_photoForm(ly.emad.khana.EngineTest)
-12-22 21:37:46.919  5218  5241 I khana   : == form_photo: 24 نص
-12-22 21:37:46.920  5218  5241 I khana   : قراية عادية: رفم(94) | النموذج:(87) | م-12(92) | الكمية:(91) | ملاحظات:(89) | عماد(90) | بكار(93) | الخزينة(92) | 26(90) | دفاتر(92) | إيصالات(89) | 7(96) | البيان(91) | العدد(90) | أقلام(92) | ورق(92) | توفيع(83) | معدم(92) | الطل(75) | +"(0) | 12(95) | السعر(92) | 350(96) | 120(96)
-12-22 21:37:46.920  5218  5241 I khana   : قراية متفرقة: رفم(95) | النموذج:(87) | م-12(90) | الاسم(94) | عماد(90) | بكار(96) | القسم(92) | 22/12/2026(96) | الصنف(90) | دفاتر(92) | إيصالات(92) | الكمية(90) | 7(96) | البيان(91) | العدد(92) | السعر(92) | 12(95) | 350(96) | أقلام(92) | ورق(92) | 120(96) | توفيع(83) | معدم(92) | الطل(75) | ‎٠٠‏(17)
-12-22 21:37:46.920  5218  5241 I khana   : قراية الصفوف: .قم(85) | النموذح:(76) | م-142(71) | الاسم:(89) | عماد(90) | بكار(96) | القسم:(89) | الخرينة(86) | 22/12/2026(92) | :خيراتلا‎(80) | الصنف:(89) | دفاتر(88) | إيصالات(88) | الكمية:(91) | 7(95) | ملاحظات:(86) | البيان(92) | العدد(91) | السعر(92) | أقلام(91) | 12(96) | 350(96) | ورق(92) | 5(96) | 120(90) | توقيع(93) | مقدم(92) | الطل(89)
-12-22 21:37:46.920  5218  5241 I khana   : قراية الكتل الباقية: نمودج(89)[778.37573,125.4][927.0643,170.18571] | طلب(89)[628.79144,113.755714][752.4,163.02]
-12-22 21:37:46.920  5218  5241 I khana   : الكلمات: 7[864.3643,815.9957][884.07,846.45] | 120[241.84286,1333.7186][308.12573,1363.2771] | 350[240.94714,1243.2515][309.02142,1273.7057] | بكار[726.4243,330.5186][797.1857,379.78287] | 22/12/2026[649.3929,573.25714][886.75714,609.98145] | 12[554.44714,1245.9386][594.7543,1275.4972] | رفم[1090.98,245.42572][1129.4957,264.23572] | الاسم[1018.4271,337.6843][1127.7043,377.99142] | ورق[892.1314,1342.6758][953.9357,1376.7129] | الخزينة[771.21,454.12714][886.75714,496.2257] | دفاتر[799.87286,694.1786][885.86145,736.27716] | م-12[929.75146,238.26001][981.7029,263.34] | معدم[986.18146,1555.8557][1047.09,1573.77] | أقلام[888.5486,1238.7728][959.31,1286.2457] | العدد[532.0543,1155.4714][617.14716,1185.9258] | القسم[1002.3043,457.71][1126.8086,498.01715] | السعر[217.65857,1152.7843][327.83142,1192.1957] | إيصالات[654.76715,693.28284][785.54144,736.27716] | البيان[874.21716,1157.2628][974.5372,1193.0914] | الكمية:[996.0343,816.8914][1125.0172,854.5114] | عماد[812.41284,330.5186][889.4443,376.2] | الصنف[997.82574,696.8657][1125.9128,729.11145] | ملاحظات:[936.0214,936.0214][1124.1215,970.0586] | النموذج:[996.0343,239.15572][1078.4401,264.23572] | توفيع[1060.5258,1554.0643][1119.6428,1575.5614] | الطل[915.42,1544.2114][971.85004,1567.5] | ‎٠٠‏[886.75714,1551.3772][898.4014,1560.3344] | 5[564.3,1335.51][583.11,1365.0686] | :خيراتلا‎[989.7643,576.84][1126.8086,618.04285] | نمودج[778.37573,125.4][927.0643,170.18571] | طلب[628.79144,113.755714][752.4,163.02]
-12-22 21:37:47.454  5218  5241 I khana   :   [0] OTHER «نمودج طلب» conf=89 font=sans_b size=50.0 box=[629.0,114.0][927.0,170.0]
-12-22 21:37:47.455  5218  5241 I khana   :   [1] LABEL «رفم النموذج:» conf=91 font=kufi_b size=22.3 box=[996.0,239.0][1129.0,264.0]
-12-22 21:37:47.462  5218  5241 I khana   :   [2] VALUE «م-12» conf=92 font=kufi_b size=23.8 box=[929.0,238.0][982.0,263.0]
-12-22 21:37:47.464  5218  5241 I khana   :   [3] LABEL «الاسم» conf=94 font=tajawal_b size=43.2 box=[1018.0,337.0][1128.0,378.0]
-12-22 21:37:47.464  5218  5241 I khana   :   [4] VALUE «عماد بكار» conf=93 font=naskh_b size=52.2 box=[726.0,333.0][887.0,380.0]
-12-22 21:37:47.465  5218  5241 I khana   :   [5] LABEL «القسم» conf=92 font=tajawal_b size=42.3 box=[1002.0,457.0][1127.0,498.0]
-12-22 21:37:47.466  5218  5241 I khana   :   [6] VALUE «الخزينة» conf=92 font=naskh_b size=47.2 box=[771.0,454.0][887.0,496.0]
-12-22 21:37:47.467  5218  5241 I khana   :   [7] LABEL «:خيراتلا‎» conf=80 font=sans_b size=42.7 box=[990.0,577.0][1126.0,618.0]
-12-22 21:37:47.468  5218  5241 I khana   :   [8] VALUE «22/12/2026» conf=96 font=naskh_b size=45.6 box=[650.0,574.0][887.0,610.0]
-12-22 21:37:47.468  5218  5241 I khana   :   [9] LABEL «الصنف» conf=90 font=sans_b size=42.7 box=[998.0,697.0][1126.0,729.0]
-12-22 21:37:47.469  5218  5241 I khana   :   [10] VALUE «دفاتر إيصالات» conf=92 font=naskh_b size=45.7 box=[655.0,693.0][886.0,736.0]
-12-22 21:37:47.470  5218  5241 I khana   :   [11] LABEL «الكمية:» conf=91 font=sans_b size=36.2 box=[996.0,817.0][1125.0,855.0]
-12-22 21:37:47.471  5218  5241 I khana   :   [12] VALUE «7» conf=96 font=serif_b size=43.1 box=[864.0,815.0][884.0,846.0]
-12-22 21:37:47.472  5218  5241 I khana   :   [13] LABEL «ملاحظات:» conf=89 font=sans_b size=45.3 box=[936.0,936.0][1124.0,970.0]
-12-22 21:37:47.473  5218  5241 I khana   :   [14] OTHER «البيان» conf=91 font=tajawal_b size=40.7 box=[874.0,1158.0][975.0,1193.0]
-12-22 21:37:47.474  5218  5241 I khana   :   [15] OTHER «العدد» conf=92 font=sans_b size=42.5 box=[532.0,1155.0][617.0,1186.0]
-12-22 21:37:47.475  5218  5241 I khana   :   [16] OTHER «السعر» conf=92 font=sans_b size=41.1 box=[217.0,1153.0][328.0,1192.0]
-12-22 21:37:47.476  5218  5241 I khana   :   [17] VALUE «350» conf=96 font=naskh size=41.1 box=[240.0,1244.0][309.0,1274.0]
-12-22 21:37:47.478  5218  5241 I khana   :   [18] VALUE «12» conf=95 font=serif_b size=39.7 box=[554.0,1246.0][595.0,1275.0]
-12-22 21:37:47.478  5218  5241 I khana   :   [19] OTHER «أقلام» conf=92 font=naskh_b size=39.2 box=[889.0,1239.0][959.0,1286.0]
-12-22 21:37:47.479  5218  5241 I khana   :   [20] VALUE «120» conf=96 font=naskh_b size=39.2 box=[241.0,1334.0][308.0,1363.0]
-12-22 21:37:47.480  5218  5241 I khana   :   [21] VALUE «5» conf=96 font=naskh size=40.3 box=[564.0,1336.0][583.0,1365.0]
-12-22 21:37:47.481  5218  5241 I khana   :   [22] OTHER «ورق» conf=92 font=sans size=41.2 box=[892.0,1342.0][954.0,1377.0]
-12-22 21:37:47.484  5218  5241 I khana   :   [23] OTHER «توفيع معدم الطل ‎٠٠‏» conf=67 font=sans_b size=26.4 box=[886.0,1544.0][1120.0,1576.0]
-12-22 21:37:47.485  5218  5241 I khana   :   حروف للنسخ: 5×2 3×1 /×2 0×3 2×7 6×1 1×3 7×1
-12-22 21:37:49.396  5218  5241 I khana   : صورة متصوّرة: «كمية:              8ْ» «» طريقة: {6=FONT, 12=FONT} خط القيم: naskh_b
-12-22 21:37:49.398  5218  5241 E TestRunner: failed: b1_photoForm(ly.emad.khana.EngineTest)
-12-22 21:37:49.399  5218  5241 E TestRunner: 	at ly.emad.khana.EngineTest.b1_photoForm(EngineTest.kt:178)
-12-22 21:37:49.407  5218  5241 I TestRunner: finished: b1_photoForm(ly.emad.khana.EngineTest)
-12-22 21:37:49.410  5218  5241 I TestRunner: started: c1_pdf(ly.emad.khana.EngineTest)
-12-22 21:37:49.968   534   586 I AppsFilter: interaction: PackageSetting{a2f2778 ly.emad.khana.test/10193} -> PackageSetting{149cc72 com.google.android.contacts/10155} BLOCKED
-12-22 21:37:49.968   534   586 I AppsFilter: interaction: PackageSetting{ce86ab9 ly.emad.khana/10192} -> PackageSetting{149cc72 com.google.android.contacts/10155} BLOCKED
-12-22 21:37:53.438  5218  5228 I ly.emad.khana: Background concurrent copying GC freed 172342(3923KB) AllocSpace objects, 77(107MB) LOS objects, 46% free, 27MB/51MB, paused 52us,9us total 205.624ms
-12-22 21:37:54.879  5218  5241 I khana   : == form_sans: 24 نص
-12-22 21:37:54.880  5218  5241 I khana   : قراية عادية: نموذج(91) | طلب(91) | مستلزمات(90) | رقم(96) | النموذج:(88) | م-12(92) | الاسم:(91) | عماد(89) | بكار(96) | القسم:(88) | الخزينة(91) | التاريخ: ‏(68) | 22/12/2026(68) | الصنف:(91) | دفاتر(93) | إيصالات(89) | الكمية:(92) | 7(96) | ملاحظات:(89) | البيان(92) | العدد(88) | أقلام(93) | 12(94) | ورق(92) | 5(96) | توقيع(92) | مقدم(92) | الطل(39) | *(35) | السعر(91) | 350(96) | 120(96)
-12-22 21:37:54.880  5218  5241 I khana   : قراية متفرقة: رقم(96) | النموذج:(91) | م-12(89) | الاسم:(91) | عماد(89) | بكار(96) | القسم:(91) | الخزينة(92) | التاريخ:(92) | 22/12/2026(96) | الصنف:(79) | دفاتر(93) | إيصالات(89) | 7(96) | الكمية:(91) | ملاحظات:(88) | العدد(91) | البيان(91) | السعر(91) | أقلام(62) | 12(96) | 350(96) | 9(82) | 120(96) | توقيع(92) | مقدم(92) | الطل(39) | *(35)
-12-22 21:37:54.880  5218  5241 I khana   : قراية الصفوف: نموذج(91) | طلب(91) | مستلزمات(90) | رقم(96) | النموذج:(88) | م-12(92) | الاسم:(91) | عماد(89) | بكار(96) | القسم:(91) | الخزينة(91) | 22/12/2026(83) | :خيراتلا‎(76) | الصنف:(91) | دفاتر(93) | إيصالات(89) | الكمية:(91) | 7(93) | ملاحظات:(90) | البيان(88) | العدد(89) | السعر(91) | أقلام(93) | 12(96) | 350(96) | 120(96) | 5(95) | 9(52) | توقيع(92) | مقدم(92) | الطل(93)
-12-22 21:37:54.880  5218  5241 I khana   : قراية الكتل الباقية: 0(92)[1338.0,2297.0][1343.0,2305.0]
-12-22 21:37:54.880  5218  5241 I khana   : الكلمات: 7[1272.0,1201.0][1302.0,1245.0] | 350[355.0,1842.0][446.0,1883.0] | 120[357.0,1975.0][446.0,2017.0] | رقم[1609.0,345.0][1658.0,386.0] | 22/12/2026[978.0,842.0][1302.0,896.0] | 12[818.0,1842.0][875.0,1883.0] | 5[833.0,1976.0][858.0,2017.0] | بكار[1083.0,485.0][1172.0,552.0] | دفاتر[1185.0,1023.0][1302.0,1082.0] | أقلام[1316.0,1830.0][1412.0,1905.0] | مقدم[1465.0,2285.0][1552.0,2329.0] | توقيع[1567.0,2282.0][1659.0,2329.0] | البيان[1297.0,1708.0][1430.0,1763.0] | م-12[1391.0,343.0][1461.0,386.0] | الخزينة[1141.0,666.0][1301.0,726.0] | ورق[1321.0,1981.0][1406.0,2029.0] | التاريخ:[1481.0,841.0][1658.0,917.0] | الكمية:[1489.0,1196.0][1658.0,1259.0] | السعر[326.0,1708.0][470.0,1762.0] | نموذج[1111.0,163.0][1320.0,254.0] | النموذج:[1475.0,339.0][1596.0,390.0] | طلب[914.0,164.0][1086.0,243.0] | الاسم:[1498.0,486.0][1658.0,561.0] | الصنف:[1465.0,1024.0][1658.0,1069.0] | القسم:[1482.0,664.0][1658.0,739.0] | العدد[785.0,1708.0][905.0,1750.0] | مستلزمات[518.0,164.0][886.0,241.0] | إيصالات[963.0,1023.0][1170.0,1084.0] | عماد[1192.0,485.0][1306.0,550.0] | ملاحظات:[1410.0,1380.0][1658.0,1424.0] | الطل[1356.0,2280.0][1450.0,2321.0] | 0[1338.0,2297.0][1343.0,2305.0]
-12-22 21:37:55.441  5218  5241 I khana   :   [0] OTHER «نموذج طلب مستلزمات» conf=91 font=sans_b size=80.5 box=[518.0,163.0][1320.0,254.0]
-12-22 21:37:55.442  5218  5241 I khana   :   [1] LABEL «رقم النموذج:» conf=94 font=sans size=39.1 box=[1475.0,343.0][1658.0,386.0]
-12-22 21:37:55.443  5218  5241 I khana   :   [2] VALUE «م-12» conf=92 font=sans size=38.4 box=[1391.0,343.0][1461.0,386.0]
-12-22 21:37:55.443  5218  5241 I khana   :   [3] LABEL «الاسم:» conf=91 font=sans_b size=59.8 box=[1498.0,490.0][1658.0,557.0]
-12-22 21:37:55.444  5218  5241 I khana   :   [4] VALUE «عماد بكار» conf=93 font=sans size=62.8 box=[1083.0,489.0][1303.0,548.0]
-12-22 21:37:55.445  5218  5241 I khana   :   [5] LABEL «القسم:» conf=91 font=sans_b size=59.8 box=[1482.0,668.0][1658.0,735.0]
-12-22 21:37:55.446  5218  5241 I khana   :   [6] VALUE «الخزينة» conf=92 font=sans size=61.9 box=[1141.0,666.0][1301.0,726.0]
-12-22 21:37:55.446  5218  5241 I khana   :   [7] LABEL «التاريخ:» conf=92 font=sans_b size=60.2 box=[1481.0,845.0][1658.0,913.0]
-12-22 21:37:55.447  5218  5241 I khana   :   [8] VALUE «22/12/2026» conf=96 font=latin size=73.0 box=[978.0,842.0][1302.0,896.0]
-12-22 21:37:55.448  5218  5241 I khana   :   [9] LABEL «الصنف:» conf=91 font=sans_b size=60.0 box=[1465.0,1024.0][1658.0,1069.0]
-12-22 21:37:55.449  5218  5241 I khana   :   [10] VALUE «دفاتر إيصالات» conf=91 font=naskh_b size=64.9 box=[963.0,1023.0][1302.0,1084.0]
-12-22 21:37:55.449  5218  5241 I khana   :   [11] LABEL «الكمية:» conf=92 font=sans_b size=60.0 box=[1489.0,1196.0][1658.0,1259.0]
-12-22 21:37:55.450  5218  5241 I khana   :   [12] VALUE «7» conf=96 font=latin size=61.1 box=[1272.0,1201.0][1302.0,1245.0]
-12-22 21:37:55.451  5218  5241 I khana   :   [13] LABEL «ملاحظات:» conf=89 font=sans_b size=58.7 box=[1410.0,1380.0][1658.0,1424.0]
-12-22 21:37:55.452  5218  5241 I khana   :   [14] OTHER «البيان» conf=92 font=sans_b size=57.3 box=[1297.0,1708.0][1430.0,1763.0]
-12-22 21:37:55.452  5218  5241 I khana   :   [15] OTHER «العدد» conf=91 font=sans_b size=57.5 box=[785.0,1708.0][905.0,1750.0]
-12-22 21:37:55.453  5218  5241 I khana   :   [16] OTHER «السعر» conf=91 font=sans_b size=56.8 box=[326.0,1708.0][470.0,1762.0]
-12-22 21:37:55.454  5218  5241 I khana   :   [17] VALUE «350» conf=96 font=naskh size=56.2 box=[355.0,1842.0][446.0,1883.0]
-12-22 21:37:55.454  5218  5241 I khana   :   [18] VALUE «12» conf=96 font=latin size=56.2 box=[818.0,1842.0][875.0,1883.0]
-12-22 21:37:55.455  5218  5241 I khana   :   [19] OTHER «أقلام» conf=93 font=sans size=56.4 box=[1316.0,1830.0][1412.0,1905.0]
-12-22 21:37:55.456  5218  5241 I khana   :   [20] VALUE «120» conf=96 font=latin size=56.8 box=[357.0,1975.0][446.0,2017.0]
-12-22 21:37:55.457  5218  5241 I khana   :   [21] VALUE «5» conf=96 font=latin size=56.2 box=[833.0,1976.0][858.0,2017.0]
-12-22 21:37:55.457  5218  5241 I khana   :   [22] OTHER «ورق» conf=92 font=sans size=56.5 box=[1321.0,1981.0][1406.0,2029.0]
-12-22 21:37:55.458  5218  5241 I khana   :   [23] OTHER «توقيع مقدم الطل 0» conf=79 font=sans size=44.1 box=[1338.0,2280.0][1659.0,2329.0]
-12-22 21:37:55.459  5218  5241 I khana   :   حروف للنسخ: /×2 2×7 3×1 1×3 0×4 5×2 7×1 6×1
-12-22 21:37:56.570  5218  5241 I khana   : PDF بعد التعديل: «9      duns»
-12-22 21:37:56.572  5218  5241 I TestRunner: finished: c1_pdf(ly.emad.khana.EngineTest)
-12-22 21:37:56.574  5218  5241 I TestRunner: started: d1_word(ly.emad.khana.EngineTest)
-12-22 21:37:56.605  5218  5241 I khana   : == form: 8 نص
-12-22 21:37:56.606  5218  5241 I khana   : قراية عادية: نموذج(91) | طلب(91) | مستلزمات(90) | رقم(96) | النموذج:(88) | م-12(92) | الاسم:(91) | عماد(89) | بكار(96) | القسم:(88) | الخزينة(91) | التاريخ: ‏(68) | 22/12/2026(68) | الصنف:(91) | دفاتر(93) | إيصالات(89) | الكمية:(92) | 7(96) | ملاحظات:(89) | البيان(92) | العدد(88) | أقلام(93) | 12(94) | ورق(92) | 5(96) | توقيع(92) | مقدم(92) | الطل(39) | *(35) | السعر(91) | 350(96) | 120(96)
-12-22 21:37:56.606  5218  5241 I khana   : قراية متفرقة: رقم(96) | النموذج:(91) | م-12(89) | الاسم:(91) | عماد(89) | بكار(96) | القسم:(91) | الخزينة(92) | التاريخ:(92) | 22/12/2026(96) | الصنف:(79) | دفاتر(93) | إيصالات(89) | 7(96) | الكمية:(91) | ملاحظات:(88) | العدد(91) | البيان(91) | السعر(91) | أقلام(62) | 12(96) | 350(96) | 9(82) | 120(96) | توقيع(92) | مقدم(92) | الطل(39) | *(35)
-12-22 21:37:56.606  5218  5241 I khana   : قراية الصفوف: نموذج(91) | طلب(91) | مستلزمات(90) | رقم(96) | النموذج:(88) | م-12(92) | الاسم:(91) | عماد(89) | بكار(96) | القسم:(91) | الخزينة(91) | 22/12/2026(83) | :خيراتلا‎(76) | الصنف:(91) | دفاتر(93) | إيصالات(89) | الكمية:(91) | 7(93) | ملاحظات:(90) | البيان(88) | العدد(89) | السعر(91) | أقلام(93) | 12(96) | 350(96) | 120(96) | 5(95) | 9(52) | توقيع(92) | مقدم(92) | الطل(93)
-12-22 21:37:56.606  5218  5241 I khana   : قراية الكتل الباقية: 0(92)[1338.0,2297.0][1343.0,2305.0]
-12-22 21:37:56.606  5218  5241 I khana   : الكلمات: 7[1272.0,1201.0][1302.0,1245.0] | 350[355.0,1842.0][446.0,1883.0] | 120[357.0,1975.0][446.0,2017.0] | رقم[1609.0,345.0][1658.0,386.0] | 22/12/2026[978.0,842.0][1302.0,896.0] | 12[818.0,1842.0][875.0,1883.0] | 5[833.0,1976.0][858.0,2017.0] | بكار[1083.0,485.0][1172.0,552.0] | دفاتر[1185.0,1023.0][1302.0,1082.0] | أقلام[1316.0,1830.0][1412.0,1905.0] | مقدم[1465.0,2285.0][1552.0,2329.0] | توقيع[1567.0,2282.0][1659.0,2329.0] | البيان[1297.0,1708.0][1430.0,1763.0] | م-12[1391.0,343.0][1461.0,386.0] | الخزينة[1141.0,666.0][1301.0,726.0] | ورق[1321.0,1981.0][1406.0,2029.0] | التاريخ:[1481.0,841.0][1658.0,917.0] | الكمية:[1489.0,1196.0][1658.0,1259.0] | السعر[326.0,1708.0][470.0,1762.0] | نموذج[1111.0,163.0][1320.0,254.0] | النموذج:[1475.0,339.0][1596.0,390.0] | طلب[914.0,164.0][1086.0,243.0] | الاسم:[1498.0,486.0][1658.0,561.0] | الصنف:[1465.0,1024.0][1658.0,1069.0] | القسم:[1482.0,664.0][1658.0,739.0] | العدد[785.0,1708.0][905.0,1750.0] | مستلزمات[518.0,164.0][886.0,241.0] | إيصالات[963.0,1023.0][1170.0,1084.0] | عماد[1192.0,485.0][1306.0,550.0] | ملاحظات:[1410.0,1380.0][1658.0,1424.0] | الطل[1356.0,2280.0][1450.0,2321.0] | 0[1338.0,2297.0][1343.0,2305.0]
-12-22 21:37:56.608  5218  5241 I khana   :   [0] OTHER «نموذج طلب إجازة» conf=100 font= size=0.0 box=[0.0,0.0][0.0,0.0]
-12-22 21:37:56.609  5218  5241 I khana   :   [1] VALUE «الاسم: عماد بكار» conf=100 font= size=0.0 box=[0.0,0.0][0.0,0.0]
-12-22 21:37:56.610  5218  5241 I khana   :   [2] VALUE «الكمية: 7» conf=100 font= size=0.0 box=[0.0,0.0][0.0,0.0]
-12-22 21:37:56.611  5218  5241 I khana   :   [3] OTHER «البيان» conf=100 font= size=0.0 box=[0.0,0.0][0.0,0.0]
-12-22 21:37:56.612  5218  5241 I khana   :   [4] OTHER «العدد» conf=100 font= size=0.0 box=[0.0,0.0][0.0,0.0]
-12-22 21:37:56.614  5218  5241 I khana   :   [5] OTHER «أقلام» conf=100 font= size=0.0 box=[0.0,0.0][0.0,0.0]
-12-22 21:37:56.615  5218  5241 I khana   :   [6] OTHER «12» conf=100 font= size=0.0 box=[0.0,0.0][0.0,0.0]
-12-22 21:37:56.616  5218  5241 I khana   :   [7] LABEL «ملاحظات:» conf=100 font= size=0.0 box=[0.0,0.0][0.0,0.0]
-12-22 21:37:56.616  5218  5241 I khana   :   حروف للنسخ: 
-12-22 21:37:56.700   534   586 I AppsFilter: interaction: PackageSetting{a2f2778 ly.emad.khana.test/10193} -> PackageSetting{6164620 com.google.android.googlequicksearchbox/10132} BLOCKED
-12-22 21:37:56.700   534   586 I AppsFilter: interaction: PackageSetting{ce86ab9 ly.emad.khana/10192} -> PackageSetting{6164620 com.google.android.googlequicksearchbox/10132} BLOCKED
-12-22 21:37:56.848  5218  5241 I khana   : Word فاضي: [نموذج طلب إجازة, الاسم: , الكمية: , البيان, العدد, أقلام, 12, ملاحظات:, ]
-12-22 21:37:56.848  5218  5241 I TestRunner: finished: d1_word(ly.emad.khana.EngineTest)
-12-22 21:37:56.860  5218  5241 I TestRunner: started: e1_imageToWord(ly.emad.khana.EngineTest)
-12-22 21:37:58.155  5218  5241 I khana   : Word من صورة: 22 ك.ب
-12-22 21:37:58.155  5218  5241 I TestRunner: finished: e1_imageToWord(ly.emad.khana.EngineTest)
-12-22 21:37:58.157  5218  5241 I TestRunner: started: f1_download(ly.emad.khana.EngineTest)
-12-22 21:37:58.272  1754  1795 W MediaProvider: Ignoring mutation of date_expires from ly.emad.khana
-12-22 21:37:58.312  5218  5241 I TestRunner: finished: f1_download(ly.emad.khana.EngineTest)
-12-22 21:37:58.313  5218  5241 I TestRunner: started: g1_edges(ly.emad.khana.EngineTest)
-12-22 21:37:58.425  5218  5228 I ly.emad.khana: Background concurrent copying GC freed 263347(6331KB) AllocSpace objects, 32(53MB) LOS objects, 49% free, 2809KB/5618KB, paused 78us,16us total 119.180ms
-12-22 21:37:59.207  5218  5241 I khana   : صورة بيضاء: 0 نص
-12-22 21:37:59.224  5218  5241 I khana   : رفض بأدب: الصورة صغيرة بزاف
-12-22 21:37:59.274  5218  5241 I khana   : رفض بأدب: file not in PDF format or corrupted
-12-22 21:37:59.289  5218  5241 I khana   : رفض بأدب: الملف هذا مش Word (docx)
-12-22 21:37:59.296  5218  5241 I khana   : رفض بأدب: الصيغة هذي ما نقدروش نفتحوها. ابعت صورة ولا PDF ولا Word (docx)
-12-22 21:38:00.709  5218  5228 I ly.emad.khana: Background concurrent copying GC freed 58124(3073KB) AllocSpace objects, 0(0B) LOS objects, 24% free, 75MB/99MB, paused 5.701ms,14us total 35.776ms
-12-22 21:38:04.670  5218  5241 I khana   : صورة كبيرة: 1838x2600 ونصوصها 24
-12-22 21:38:04.677  5218  5241 I TestRunner: finished: g1_edges(ly.emad.khana.EngineTest)
-12-22 21:38:04.679  5218  5241 I TestRunner: started: h1_speed(ly.emad.khana.EngineTest)
-12-22 21:38:06.952  5218  5228 I ly.emad.khana: Background young concurrent copying GC freed 10685(421KB) AllocSpace objects, 92(15MB) LOS objects, 45% free, 15MB/28MB, paused 1.955ms,26us total 110.433ms
-12-22 21:38:07.732  5218  5241 I khana   : وقت القراية: 2919 ms، وقت المعاينة: 65 ms
-12-22 21:38:07.732  5218  5241 I TestRunner: finished: h1_speed(ly.emad.khana.EngineTest)
-12-22 21:38:07.777   534   609 I ActivityManager: Force stopping ly.emad.khana appid=10192 user=0: finished inst
-12-22 21:38:07.781  5198  5198 I AndroidRuntime: VM exiting with result code 0.
-12-22 21:38:07.795   534   609 I ActivityManager: Killing 5218:ly.emad.khana/u0a192 (adj 0): stop ly.emad.khana due to finished inst
-12-22 21:38:07.895   534  2085 V ActivityManager: Got obituary of 5218:ly.emad.khana
+12-22 21:50:55.033   535  2477 I AppsFilter: interaction: PackageSetting{f0c70b3 ly.emad.khana/10192} -> PackageSetting{12925de com.google.android.overlay.permissioncontroller/10002} BLOCKED
+12-22 21:50:55.033   535  2477 I AppsFilter: interaction: PackageSetting{f0c70b3 ly.emad.khana/10192} -> PackageSetting{fc2f3bf com.google.android.partnersetup/10124} BLOCKED
+12-22 21:50:55.033   535  2477 I AppsFilter: interaction: PackageSetting{f0c70b3 ly.emad.khana/10192} -> PackageSetting{1002a8c com.google.android.apps.wallpaper.nexus/10142} BLOCKED
+12-22 21:50:55.033   535  2477 I AppsFilter: interaction: PackageSetting{f0c70b3 ly.emad.khana/10192} -> PackageSetting{e50f5d5 com.google.android.apps.nexuslauncher/10169} BLOCKED
+12-22 21:50:55.033   535  2477 I AppsFilter: interaction: PackageSetting{f0c70b3 ly.emad.khana/10192} -> PackageSetting{b1dc1ea com.google.android.nearby.halfsheet/10171} BLOCKED
+12-22 21:50:55.033   535  2477 I AppsFilter: interaction: PackageSetting{f0c70b3 ly.emad.khana/10192} -> PackageSetting{1bd0cdb com.android.theme.font.notoserifsource/10066} BLOCKED
+12-22 21:50:55.033   535  2477 I AppsFilter: interaction: PackageSetting{f0c70b3 ly.emad.khana/10192} -> PackageSetting{3cb6378 com.google.android.safetycenter.resources/10172} BLOCKED
+12-22 21:50:55.033   535  2477 I AppsFilter: interaction: PackageSetting{f0c70b3 ly.emad.khana/10192} -> PackageSetting{cb81a51 com.android.internal.display.cutout.emulation.waterfall/10040} BLOCKED
+12-22 21:50:55.033   535  2477 I AppsFilter: interaction: PackageSetting{f0c70b3 ly.emad.khana/10192} -> PackageSetting{e0e12b6 com.android.internal.systemui.navbar.transparent/10032} BLOCKED
+12-22 21:50:55.033   535  2477 I AppsFilter: interaction: PackageSetting{f0c70b3 ly.emad.khana/10192} -> PackageSetting{4759bb7 com.google.android.connectivity.resources/10170} BLOCKED
+12-22 21:50:55.033   535  2477 I AppsFilter: interaction: PackageSetting{f0c70b3 ly.emad.khana/10192} -> PackageSetting{20f3f24 com.android.providers.contacts.auto_generated_rro_product__/10016} BLOCKED
+12-22 21:50:55.033   535  2477 I AppsFilter: interaction: PackageSetting{f0c70b3 ly.emad.khana/10192} -> PackageSetting{f930a8d com.google.android.feedback/10162} BLOCKED
+12-22 21:50:55.033   535  2477 I AppsFilter: interaction: PackageSetting{f0c70b3 ly.emad.khana/10192} -> PackageSetting{4e0a442 com.google.android.printservice.recommendation/10110} BLOCKED
+12-22 21:50:55.033   535  2477 I AppsFilter: interaction: PackageSetting{f0c70b3 ly.emad.khana/10192} -> PackageSetting{2be3c53 com.google.android.apps.photos/10140} BLOCKED
+12-22 21:50:55.033   535  2477 I AppsFilter: interaction: PackageSetting{f0c70b3 ly.emad.khana/10192} -> PackageSetting{860a3de com.google.android.calendar/10147} BLOCKED
+12-22 21:50:55.033   535  2477 I AppsFilter: interaction: PackageSetting{f0c70b3 ly.emad.khana/10192} -> PackageSetting{c932990 com.google.android.documentsui/10098} BLOCKED
+12-22 21:50:55.033   535  2477 I AppsFilter: interaction: PackageSetting{f0c70b3 ly.emad.khana/10192} -> PackageSetting{6b2c289 com.android.systemui.emulation.pixel_3a_xl/10018} BLOCKED
+12-22 21:50:55.033   535  2477 I AppsFilter: interaction: PackageSetting{f0c70b3 ly.emad.khana/10192} -> PackageSetting{58c28e com.android.systemui.emulation.pixel_6_pro/10063} BLOCKED
+12-22 21:50:55.033   535  2477 I AppsFilter: interaction: PackageSetting{f0c70b3 ly.emad.khana/10192} -> PackageSetting{8e64aaf com.android.systemui.emulation.pixel_7_pro/10054} BLOCKED
+12-22 21:50:55.033   535  2477 I AppsFilter: interaction: PackageSetting{f0c70b3 ly.emad.khana/10192} -> PackageSetting{7294ebc com.android.systemui.emulation.pixel_8_pro/10001} BLOCKED
+12-22 21:50:55.033   535  2477 I AppsFilter: interaction: PackageSetting{f0c70b3 ly.emad.khana/10192} -> PackageSetting{3fbfe45 com.google.mainline.telemetry/10151} BLOCKED
+12-22 21:50:55.033   535  2477 I AppsFilter: interaction: PackageSetting{f0c70b3 ly.emad.khana/10192} -> PackageSetting{822799a com.android.carrierconfig.auto_generated_rro_product__/10064} BLOCKED
+12-22 21:50:55.033   535  2477 I AppsFilter: interaction: PackageSetting{f0c70b3 ly.emad.khana/10192} -> PackageSetting{ed6e2cb com.android.providers.partnerbookmarks/10100} BLOCKED
+12-22 21:50:55.033   535  2477 I AppsFilter: interaction: PackageSetting{f0c70b3 ly.emad.khana/10192} -> PackageSetting{e9a9aa8 com.android.wallpaper.livepicker/10090} BLOCKED
+12-22 21:50:55.033   535  2477 I AppsFilter: interaction: PackageSetting{f0c70b3 ly.emad.khana/10192} -> PackageSetting{8e339c1 com.android.providers.telephony.auto_generated_rro_product__/10062} BLOCKED
+12-22 21:50:55.033   535  2477 I AppsFilter: interaction: PackageSetting{f0c70b3 ly.emad.khana/10192} -> PackageSetting{9e9566 com.android.phone.auto_generated_rro_vendor__/10080} BLOCKED
+12-22 21:50:55.033   535  2477 I AppsFilter: interaction: PackageSetting{f0c70b3 ly.emad.khana/10192} -> PackageSetting{7eee0a7 com.google.mainline.adservices/10136} BLOCKED
+12-22 21:50:55.033   535  2477 I AppsFilter: interaction: PackageSetting{f0c70b3 ly.emad.khana/10192} -> PackageSetting{152b954 com.android.imsserviceentitlement/10117} BLOCKED
+12-22 21:50:55.033   535  2477 I AppsFilter: interaction: PackageSetting{f0c70b3 ly.emad.khana/10192} -> PackageSetting{fa8b0fd com.google.android.healthconnect.controller/10176} BLOCKED
+12-22 21:50:55.033   535  2477 I AppsFilter: interaction: PackageSetting{f0c70b3 ly.emad.khana/10192} -> PackageSetting{16ea1f2 com.android.internal.emulation.pixel_2_xl/10013} BLOCKED
+12-22 21:50:55.033   535  2477 I AppsFilter: interaction: PackageSetting{f0c70b3 ly.emad.khana/10192} -> PackageSetting{49ee043 com.android.internal.emulation.pixel_3_xl/10056} BLOCKED
+12-22 21:50:55.033   535  2477 I AppsFilter: interaction: PackageSetting{f0c70b3 ly.emad.khana/10192} -> PackageSetting{6cc16c0 com.android.internal.emulation.pixel_4_xl/10047} BLOCKED
+12-22 21:50:55.033   535  2477 I AppsFilter: interaction: PackageSetting{f0c70b3 ly.emad.khana/10192} -> PackageSetting{c545ff9 com.android.internal.emulation.pixel_fold/10006} BLOCKED
+12-22 21:50:55.033   535  2477 I AppsFilter: interaction: PackageSetting{f0c70b3 ly.emad.khana/10192} -> PackageSetting{8c0eb3e com.android.bookmarkprovider/10113} BLOCKED
+12-22 21:50:55.033   535  2477 I AppsFilter: interaction: PackageSetting{f0c70b3 ly.emad.khana/10192} -> PackageSetting{1c53d9f com.google.android.overlay.pixelconfigcommon/10011} BLOCKED
+12-22 21:50:55.033   535  2477 I AppsFilter: interaction: PackageSetting{f0c70b3 ly.emad.khana/10192} -> PackageSetting{1bbdeec com.android.systemui.accessibility.accessibilitymenu.auto_generated_rro_product__/10050} BLOCKED
+12-22 21:50:55.041   535  2477 I AppsFilter: interaction: PackageSetting{f0c70b3 ly.emad.khana/10192} -> PackageSetting{17202b5 com.android.systemui.emulation.pixel_3a/10010} BLOCKED
+12-22 21:50:55.041   535  2477 I AppsFilter: interaction: PackageSetting{f0c70b3 ly.emad.khana/10192} -> PackageSetting{75c7d4a com.android.systemui.emulation.pixel_4a/10000} BLOCKED
+12-22 21:50:55.041   535  2477 I AppsFilter: interaction: PackageSetting{f0c70b3 ly.emad.khana/10192} -> PackageSetting{1ca14bb com.android.systemui.emulation.pixel_6a/10042} BLOCKED
+12-22 21:50:55.041   535  2477 I AppsFilter: interaction: PackageSetting{f0c70b3 ly.emad.khana/10192} -> PackageSetting{8fdfdd8 com.android.systemui.emulation.pixel_7a/10014} BLOCKED
+12-22 21:50:55.041   535  2477 I AppsFilter: interaction: PackageSetting{f0c70b3 ly.emad.khana/10192} -> PackageSetting{23c05ac com.google.android.settings.intelligence/10118} BLOCKED
+12-22 21:50:55.041   535  2477 I AppsFilter: interaction: PackageSetting{f0c70b3 ly.emad.khana/10192} -> PackageSetting{57615f9 com.google.android.projection.gearhead/10123} BLOCKED
+12-22 21:50:55.041   535  2477 I AppsFilter: interaction: PackageSetting{f0c70b3 ly.emad.khana/10192} -> PackageSetting{48d1531 com.google.android.uwb.resources/10186} BLOCKED
+12-22 21:50:55.041   535  2477 I AppsFilter: interaction: PackageSetting{f0c70b3 ly.emad.khana/10192} -> PackageSetting{58f693e com.android.cts.ctsshim/10190} BLOCKED
+12-22 21:50:55.041   535  2477 I AppsFilter: interaction: PackageSetting{f0c70b3 ly.emad.khana/10192} -> PackageSetting{16d2416 com.google.android.wifi.resources/10183} BLOCKED
+12-22 21:50:55.041   535  2477 I AppsFilter: interaction: PackageSetting{f0c70b3 ly.emad.khana/10192} -> PackageSetting{b7b4197 com.google.android.wifi.dialog/10185} BLOCKED
+12-22 21:50:55.041   535  2477 I AppsFilter: interaction: PackageSetting{f0c70b3 ly.emad.khana/10192} -> PackageSetting{3411f84 com.google.android.apps.wallpaper/10161} BLOCKED
+12-22 21:50:55.041   535  2477 I AppsFilter: interaction: PackageSetting{f0c70b3 ly.emad.khana/10192} -> PackageSetting{e6cd36d com.google.android.odad/10121} BLOCKED
+12-22 21:50:55.041   535  2477 I AppsFilter: interaction: PackageSetting{f0c70b3 ly.emad.khana/10192} -> PackageSetting{f6ba2 com.android.settings.auto_generated_rro_product__/10026} BLOCKED
+12-22 21:50:55.041   535  2477 I AppsFilter: interaction: PackageSetting{f0c70b3 ly.emad.khana/10192} -> PackageSetting{aa86033 com.android.internal.systemui.navbar.gestural/10051} BLOCKED
+12-22 21:50:55.041   535  2477 I AppsFilter: interaction: PackageSetting{f0c70b3 ly.emad.khana/10192} -> PackageSetting{172aff0 com.google.android.apps.youtube.music/10156} BLOCKED
+12-22 21:50:55.041   535  2477 I AppsFilter: interaction: PackageSetting{f0c70b3 ly.emad.khana/10192} -> PackageSetting{3103969 com.android.bluetoothmidiservice/10108} BLOCKED
+12-22 21:50:55.041   535  2477 I AppsFilter: interaction: PackageSetting{f0c70b3 ly.emad.khana/10192} -> PackageSetting{f9c9fee com.android.storagemanager.auto_generated_rro_product__/10027} BLOCKED
+12-22 21:50:55.041   535  2477 I AppsFilter: interaction: PackageSetting{f0c70b3 ly.emad.khana/10192} -> PackageSetting{e7ecc8f com.google.android.cellbroadcastreceiver/10180} BLOCKED
+12-22 21:50:55.041   535  2477 I AppsFilter: interaction: PackageSetting{f0c70b3 ly.emad.khana/10192} -> PackageSetting{3eadb1c com.android.phone.auto_generated_rro_product__/10061} BLOCKED
+12-22 21:50:55.041   535  2477 I AppsFilter: interaction: PackageSetting{f0c70b3 ly.emad.khana/10192} -> PackageSetting{d6a0325 android.auto_generated_rro_product__/10070} BLOCKED
+12-22 21:50:55.041   535  2477 I AppsFilter: interaction: PackageSetting{f0c70b3 ly.emad.khana/10192} -> PackageSetting{6b6ccfa com.android.internal.systemui.navbar.gestural_narrow_back/10052} BLOCKED
+12-22 21:50:55.041   535  2477 I AppsFilter: interaction: PackageSetting{f0c70b3 ly.emad.khana/10192} -> PackageSetting{1a5a2ab com.google.android.inputmethod.latin/10144} BLOCKED
+12-22 21:50:55.041   535  2477 I AppsFilter: interaction: PackageSetting{f0c70b3 ly.emad.khana/10192} -> PackageSetting{6588d08 android.auto_generated_rro_vendor__/10075} BLOCKED
+12-22 21:50:55.041   535  2477 I AppsFilter: interaction: PackageSetting{f0c70b3 ly.emad.khana/10192} -> PackageSetting{adcaca1 com.google.android.apps.restore/10120} BLOCKED
+12-22 21:50:55.382  5342  5416 W ly.emad.khana: Method boolean androidx.compose.runtime.snapshots.SnapshotStateList.conditionalUpdate(boolean, kotlin.jvm.functions.Function1) failed lock verification and will run slower.
+12-22 21:50:55.382  5342  5416 W ly.emad.khana: Common causes for lock verification issues are non-optimized dex code
+12-22 21:50:55.382  5342  5416 W ly.emad.khana: and incorrect proguard optimizations.
+12-22 21:50:55.383  5342  5416 W ly.emad.khana: Method boolean androidx.compose.runtime.snapshots.SnapshotStateList.conditionalUpdate$default(androidx.compose.runtime.snapshots.SnapshotStateList, boolean, kotlin.jvm.functions.Function1, int, java.lang.Object) failed lock verification and will run slower.
+12-22 21:50:55.383  5342  5416 W ly.emad.khana: Method java.lang.Object androidx.compose.runtime.snapshots.SnapshotStateList.mutate(kotlin.jvm.functions.Function1) failed lock verification and will run slower.
+12-22 21:50:55.384  5342  5416 W ly.emad.khana: Method void androidx.compose.runtime.snapshots.SnapshotStateList.update(boolean, kotlin.jvm.functions.Function1) failed lock verification and will run slower.
+12-22 21:50:55.385  5342  5416 W ly.emad.khana: Method void androidx.compose.runtime.snapshots.SnapshotStateList.update$default(androidx.compose.runtime.snapshots.SnapshotStateList, boolean, kotlin.jvm.functions.Function1, int, java.lang.Object) failed lock verification and will run slower.
+12-22 21:50:55.463  5342  5416 I TestRunner: started: a1_cleanForm_read(ly.emad.khana.EngineTest)
+12-22 21:50:57.216   879   879 I SafetyLabelChangedBroadcastReceiver: received broadcast packageName: ly.emad.khana, current user: UserHandle{0}, packageChangeEvent: NEW_INSTALL, intent user: UserHandle{0}
+12-22 21:50:57.222   879   879 I SafetyLabelChangedBroadcastReceiver: received broadcast packageName: ly.emad.khana.test, current user: UserHandle{0}, packageChangeEvent: NEW_INSTALL, intent user: UserHandle{0}
+12-22 21:50:58.173  1525  5404 I BlockstoreStorage: Clearing Blockstore Data for package ly.emad.khana [CONTEXT service_id=258 ]
+12-22 21:50:58.462  1525  5405 I BlockstoreStorage: Clearing Blockstore Data for package ly.emad.khana.test [CONTEXT service_id=258 ]
+12-22 21:50:58.492  1476  4811 I FontLog : Package ly.emad.khana.test has no metadata [CONTEXT service_id=132 ]
+12-22 21:51:00.756  5342  5496 D ProfileInstaller: Installing profile for ly.emad.khana
+12-22 21:51:02.719   535   588 I AppsFilter: interaction: PackageSetting{8a6c75f ly.emad.khana.test/10193} -> PackageSetting{7a0223a com.google.android.contacts/10155} BLOCKED
+12-22 21:51:02.719   535   588 I AppsFilter: interaction: PackageSetting{f0c70b3 ly.emad.khana/10192} -> PackageSetting{7a0223a com.google.android.contacts/10155} BLOCKED
+12-22 21:51:02.947  5342  5416 I khana   : == form_naskh: 24 نص
+12-22 21:51:02.947  5342  5416 I khana   : قراية عادية: رقم(96) | النموذج:(92) | م-12(93) | الاسم:(92) | القسم:(90) | التاريخ:(91) | الصنف:(90) | الكمية:(91) | ملاحظات:(88) | البيان(92) | ورق(47) | توقيع(91) | مقدم(91) | الطلب:(88) | نموذج(91) | طلب(91) | مستلزمات(91) | عماد(91) | بكار(93) | 22/12/2026(96) | دفاتر(90) | إيصالات(90) | العدد(92) | السعر(91) | 12(95) | 350(88) | 5(96) | 120(94)
+12-22 21:51:02.947  5342  5416 I khana   : قراية متفرقة: نموذج(89) | طلب(91) | مستلزمات(92) | رقم(96) | النموذج:(92) | م-12(92) | الاسم:(92) | عماد(90) | بكار(93) | القسم:(90) | الخزينة(85) | التاريخ(91) | 22/12/2026(96) | الصنف(92) | دفاتر(90) | إيصالات(90) | الكمية:(91) | ملاحظات:(88) | العدد(89) | السعر(90) | البيان(92) | أقلام(93) | 12(95) | 350(96) | 120(96) | ورق(47)
+12-22 21:51:02.947  5342  5416 I khana   : قراية الصفوف: نموذج(91) | طلب(91) | مستلزمات(91) | رقم(96) | النموذج:(92) | م-12(92) | الاسم:(92) | عماد(91) | بكار(96) | القسم:(92) | الخزينة(91) | التاريخ:(91) | 22/12/2026(96) | الصنف:(92) | دفاتر(90) | إيصالات(90) | الكمية:(91) | 7(96) | ملاحظات:(88) | البيان(92) | العدد(91) | السعر(91) | أقلام(93) | 12(96) | 350(96) | 120(96) | 5(96) | 859(56) | توقيع(92) | مقدم(92) | ‎“bbl!‏(20)
+12-22 21:51:02.947  5342  5416 I khana   : قراية الكتل الباقية: 
+12-22 21:51:02.947  5342  5416 I khana   : الكلمات: رقم[1086.7715,233.82857][1118.6571,256.85715] | 350[239.14285,1241.7715][301.14285,1270.1143] | 5[561.54285,1333.0][579.25714,1360.4572] | 120[240.91429,1332.1143][301.14285,1360.4572] | 22/12/2026[659.8571,567.74286][877.74286,604.9429] | 12[551.8,1241.7715][589.88574,1270.1143] | بكار[745.7714,332.14285][802.45715,368.45715] | م-12[947.7143,231.17143][997.3143,256.85715] | أقلام[889.25714,1244.4286][951.25714,1280.7429] | البيان[883.9429,1154.0857][956.5714,1189.5143] | النموذج:[1006.17145,232.94286][1077.9143,257.74286] | العدد[535.8571,1154.0857][603.17145,1179.7715] | الاسم:[1028.3143,332.14285][1117.7715,372.0] | مستلزمات[402.1143,113.37143][839.65717,165.62857] | الصنف[1023.88574,692.6286][1117.7715,720.0857] | السعر[230.28572,1137.2572][306.45715,1191.2858] | توقيع[1061.9714,1541.1428][1119.5428,1568.6] | مقدم[1000.8571,1543.8][1052.2285,1568.6] | التاريخ[1018.5714,573.0571][1117.7715,612.02856] | عماد[814.8571,332.14285][878.6286,359.6] | الكمية:[1022.1143,813.0857][1117.7715,841.4286] | القسم:[1024.7715,452.6][1117.7715,491.57144] | دفاتر[805.1143,692.6286][877.74286,728.9429] | إيصالات[676.6857,690.8571][793.6,729.82855] | ملاحظات:[969.8571,932.65717][1117.7715,961.88574] | الطلب:[923.8,1540.2572][990.2286,1565.0571] | الخزينة[773.2286,451.7143][877.74286,488.91428] | ورق[893.6857,1340.0857][946.82855,1370.2] | 7[858.25714,809.54285][877.74286,839.65717]
+12-22 21:51:03.441  5342  5416 I khana   :   [0] OTHER «مستلزمات» conf=92 font=naskh_b size=60.9 box=[402.0,113.0][840.0,166.0]
+12-22 21:51:03.442  5342  5416 I khana   :   [1] LABEL «رقم النموذج:» conf=94 font=naskh size=25.8 box=[1006.0,233.0][1119.0,258.0]
+12-22 21:51:03.443  5342  5416 I khana   :   [2] VALUE «م-12» conf=93 font=naskh size=25.2 box=[947.0,231.0][997.0,257.0]
+12-22 21:51:03.443  5342  5416 I khana   :   [3] LABEL «الاسم:» conf=92 font=naskh_b size=39.6 box=[1028.0,332.0][1118.0,372.0]
+12-22 21:51:03.444  5342  5416 I khana   :   [4] VALUE «عماد بكار» conf=92 font=naskh size=41.4 box=[746.0,332.0][879.0,368.0]
+12-22 21:51:03.445  5342  5416 I khana   :   [5] LABEL «القسم:» conf=90 font=naskh_b size=39.4 box=[1025.0,453.0][1118.0,492.0]
+12-22 21:51:03.446  5342  5416 I khana   :   [6] VALUE «الخزينة» conf=85 font=naskh size=42.5 box=[773.0,452.0][878.0,489.0]
+12-22 21:51:03.447  5342  5416 I khana   :   [7] LABEL «التاريخ» conf=91 font=naskh_b size=40.2 box=[1019.0,573.0][1118.0,612.0]
+12-22 21:51:03.448  5342  5416 I khana   :   [8] VALUE «22/12/2026» conf=96 font=naskh size=46.8 box=[659.0,568.0][878.0,605.0]
+12-22 21:51:03.449  5342  5416 I khana   :   [9] LABEL «الصنف» conf=92 font=naskh_b size=39.7 box=[1023.0,693.0][1118.0,720.0]
+12-22 21:51:03.449  5342  5416 I khana   :   [10] VALUE «دفاتر إيصالات» conf=90 font=naskh size=42.4 box=[677.0,691.0][878.0,730.0]
+12-22 21:51:03.450  5342  5416 I khana   :   [11] LABEL «الكمية:» conf=91 font=naskh_b size=31.5 box=[1022.0,813.0][1118.0,841.0]
+12-22 21:51:03.451  5342  5416 I khana   :   [12] VALUE «7» conf=96 font=naskh size=41.7 box=[858.0,810.0][878.0,840.0]
+12-22 21:51:03.452  5342  5416 I khana   :   [13] LABEL «ملاحظات:» conf=88 font=naskh_b size=39.7 box=[969.0,933.0][1118.0,962.0]
+12-22 21:51:03.453  5342  5416 I khana   :   [14] OTHER «البيان» conf=92 font=naskh_b size=38.7 box=[884.0,1154.0][957.0,1190.0]
+12-22 21:51:03.454  5342  5416 I khana   :   [15] OTHER «العدد» conf=92 font=naskh_b size=38.2 box=[536.0,1154.0][603.0,1180.0]
+12-22 21:51:03.455  5342  5416 I khana   :   [16] OTHER «السعر» conf=91 font=naskh_b size=39.1 box=[230.0,1154.0][306.0,1188.0]
+12-22 21:51:03.455  5342  5416 I khana   :   [17] VALUE «350» conf=96 font=latin size=37.8 box=[239.0,1242.0][301.0,1270.0]
+12-22 21:51:03.456  5342  5416 I khana   :   [18] VALUE «12» conf=95 font=naskh size=38.4 box=[552.0,1242.0][590.0,1270.0]
+12-22 21:51:03.457  5342  5416 I khana   :   [19] OTHER «أقلام» conf=93 font=kufi size=28.9 box=[889.0,1244.0][951.0,1281.0]
+12-22 21:51:03.458  5342  5416 I khana   :   [20] VALUE «120» conf=96 font=naskh size=37.8 box=[241.0,1332.0][301.0,1360.0]
+12-22 21:51:03.459  5342  5416 I khana   :   [21] VALUE «5» conf=96 font=sans size=37.5 box=[561.0,1333.0][579.0,1360.0]
+12-22 21:51:03.460  5342  5416 I khana   :   [22] OTHER «ورق» conf=47 font=naskh_b size=36.1 box=[894.0,1340.0][947.0,1370.0]
+12-22 21:51:03.461  5342  5416 I khana   :   [23] LABEL «توقيع مقدم الطلب:» conf=90 font=naskh size=29.9 box=[924.0,1540.0][1120.0,1569.0]
+12-22 21:51:03.462  5342  5416 I khana   :   حروف للنسخ: 3×1 2×7 0×3 1×3 /×2 6×1 5×2 7×1
+12-22 21:51:03.586  5342  5416 I khana   : خط القيم: naskh
+12-22 21:51:03.587  5342  5416 I TestRunner: finished: a1_cleanForm_read(ly.emad.khana.EngineTest)
+12-22 21:51:03.592  5342  5416 I TestRunner: started: a2_cleanForm_edit(ly.emad.khana.EngineTest)
+12-22 21:51:04.202  5342  5416 I khana   : طريقة الكتابة: [12→COPY, الخزينة→FONT, 22/12/2026→COPY, 7→FONT]
+12-22 21:51:04.326  5342  5416 I khana   : قرينا بعد التعديل: «عمية:8» «المحاسبة» «23/12/2026» «15»
+12-22 21:51:05.962  5342  5416 I khana   : فرق برّا التعديلات: 0.0
+12-22 21:51:06.165  5342  5416 I TestRunner: finished: a2_cleanForm_edit(ly.emad.khana.EngineTest)
+12-22 21:51:06.166  5342  5416 I TestRunner: started: a3_blank(ly.emad.khana.EngineTest)
+12-22 21:51:06.168  5342  5416 I khana   : القيم اللي تتمسح: م-12, عماد بكار, الخزينة, 22/12/2026, دفاتر إيصالات, 7, 350, 12, 120, 5
+12-22 21:51:06.644  5342  5416 I khana   : بعد التفريغ مكان «عماد بكار»: «اا»
+12-22 21:51:06.679  5342  5416 I khana   : بعد التفريغ مكان «الخزينة»: «0»
+12-22 21:51:06.729  5342  5416 I khana   : بعد التفريغ مكان «22/12/2026»: «ا»
+12-22 21:51:06.753  5342  5416 I khana   : بعد التفريغ مكان «7»: «ل»
+12-22 21:51:06.770  5342  5416 I TestRunner: finished: a3_blank(ly.emad.khana.EngineTest)
+12-22 21:51:06.771  5342  5416 I TestRunner: started: a4_addField(ly.emad.khana.EngineTest)
+12-22 21:51:06.778  5342  5416 W ly.emad.khana: Method java.lang.Object androidx.compose.runtime.snapshots.SnapshotStateMap.mutate(kotlin.jvm.functions.Function1) failed lock verification and will run slower.
+12-22 21:51:06.778  5342  5416 W ly.emad.khana: Method void androidx.compose.runtime.snapshots.SnapshotStateMap.update(kotlin.jvm.functions.Function1) failed lock verification and will run slower.
+12-22 21:51:06.778  5342  5416 W ly.emad.khana: Method boolean androidx.compose.runtime.snapshots.SnapshotStateMap.removeIf$runtime_release(kotlin.jvm.functions.Function1) failed lock verification and will run slower.
+12-22 21:51:06.832  5342  5416 I khana   : خانة جديدة: box=[801.11957,944.5136][896.5,976.30707] font=naskh size=42.391304
+12-22 21:51:07.004  5342  5416 I khana   : قرينا الخانة الجديدة: «»
+12-22 21:51:07.004  5342  5416 E TestRunner: failed: a4_addField(ly.emad.khana.EngineTest)
+12-22 21:51:07.006  5342  5416 E TestRunner: 	at ly.emad.khana.EngineTest.a4_addField(EngineTest.kt:147)
+12-22 21:51:07.011  5342  5416 I TestRunner: finished: a4_addField(ly.emad.khana.EngineTest)
+12-22 21:51:07.012  5342  5416 I TestRunner: started: a5_grabUnframedText(ly.emad.khana.EngineTest)
+12-22 21:51:07.103  5342  5416 I khana   : مسكنا: «» box=[773.0,452.0][878.0,489.0] font=naskh_b
+12-22 21:51:07.104  5342  5416 E TestRunner: failed: a5_grabUnframedText(ly.emad.khana.EngineTest)
+12-22 21:51:07.106  5342  5416 E TestRunner: 	at ly.emad.khana.EngineTest.a5_grabUnframedText(EngineTest.kt:159)
+12-22 21:51:07.110  5342  5416 I TestRunner: finished: a5_grabUnframedText(ly.emad.khana.EngineTest)
+12-22 21:51:07.111  5342  5416 I TestRunner: started: b1_photoForm(ly.emad.khana.EngineTest)
+12-22 21:51:11.773  5342  5416 I khana   : == form_photo: 24 نص
+12-22 21:51:11.773  5342  5416 I khana   : قراية عادية: رفم(94) | النموذج:(87) | م-12(92) | الكمية:(91) | ملاحظات:(89) | عماد(90) | بكار(93) | الخزينة(92) | 26(90) | دفاتر(92) | إيصالات(89) | 7(96) | البيان(91) | العدد(90) | أقلام(92) | ورق(92) | توفيع(83) | معدم(92) | الطل(75) | +"(0) | 12(95) | السعر(92) | 350(96) | 120(96)
+12-22 21:51:11.773  5342  5416 I khana   : قراية متفرقة: رفم(95) | النموذج:(87) | م-12(90) | الاسم(94) | عماد(90) | بكار(96) | القسم(92) | 22/12/2026(96) | الصنف(90) | دفاتر(92) | إيصالات(92) | الكمية(90) | 7(96) | البيان(91) | العدد(92) | السعر(92) | 12(95) | 350(96) | أقلام(92) | ورق(92) | 120(96) | توفيع(83) | معدم(92) | الطل(75) | ‎٠٠‏(17)
+12-22 21:51:11.773  5342  5416 I khana   : قراية الصفوف: .قم(85) | النموذح:(76) | م-142(71) | الاسم:(89) | عماد(90) | بكار(96) | القسم:(89) | الخرينة(86) | 22/12/2026(92) | :خيراتلا‎(80) | الصنف:(89) | دفاتر(88) | إيصالات(88) | الكمية:(91) | 7(95) | ملاحظات:(86) | البيان(92) | العدد(91) | السعر(92) | أقلام(91) | 12(96) | 350(96) | ورق(92) | 5(96) | 120(90) | توقيع(93) | مقدم(92) | الطل(89)
+12-22 21:51:11.773  5342  5416 I khana   : قراية الكتل الباقية: نمودج(89)[778.37573,125.4][927.0643,170.18571] | طلب(89)[628.79144,113.755714][752.4,163.02]
+12-22 21:51:11.773  5342  5416 I khana   : الكلمات: 7[864.3643,815.9957][884.07,846.45] | 120[241.84286,1333.7186][308.12573,1363.2771] | 350[240.94714,1243.2515][309.02142,1273.7057] | بكار[726.4243,330.5186][797.1857,379.78287] | 22/12/2026[649.3929,573.25714][886.75714,609.98145] | 12[554.44714,1245.9386][594.7543,1275.4972] | رفم[1090.98,245.42572][1129.4957,264.23572] | الاسم[1018.4271,337.6843][1127.7043,377.99142] | ورق[892.1314,1342.6758][953.9357,1376.7129] | الخزينة[771.21,454.12714][886.75714,496.2257] | دفاتر[799.87286,694.1786][885.86145,736.27716] | م-12[929.75146,238.26001][981.7029,263.34] | معدم[986.18146,1555.8557][1047.09,1573.77] | أقلام[888.5486,1238.7728][959.31,1286.2457] | العدد[532.0543,1155.4714][617.14716,1185.9258] | القسم[1002.3043,457.71][1126.8086,498.01715] | السعر[217.65857,1152.7843][327.83142,1192.1957] | إيصالات[654.76715,693.28284][785.54144,736.27716] | البيان[874.21716,1157.2628][974.5372,1193.0914] | الكمية:[996.0343,816.8914][1125.0172,854.5114] | عماد[812.41284,330.5186][889.4443,376.2] | الصنف[997.82574,696.8657][1125.9128,729.11145] | ملاحظات:[936.0214,936.0214][1124.1215,970.0586] | النموذج:[996.0343,239.15572][1078.4401,264.23572] | توفيع[1060.5258,1554.0643][1119.6428,1575.5614] | الطل[915.42,1544.2114][971.85004,1567.5] | ‎٠٠‏[886.75714,1551.3772][898.4014,1560.3344] | 5[564.3,1335.51][583.11,1365.0686] | :خيراتلا‎[989.7643,576.84][1126.8086,618.04285] | نمودج[778.37573,125.4][927.0643,170.18571] | طلب[628.79144,113.755714][752.4,163.02]
+12-22 21:51:12.094  5342  5416 I khana   :   [0] OTHER «نمودج طلب» conf=89 font=sans_b size=50.0 box=[629.0,114.0][927.0,170.0]
+12-22 21:51:12.094  5342  5416 I khana   :   [1] LABEL «رفم النموذج:» conf=91 font=kufi_b size=22.3 box=[996.0,239.0][1129.0,264.0]
+12-22 21:51:12.095  5342  5416 I khana   :   [2] VALUE «م-12» conf=92 font=kufi_b size=23.8 box=[929.0,238.0][982.0,263.0]
+12-22 21:51:12.095  5342  5416 I khana   :   [3] LABEL «الاسم» conf=94 font=tajawal_b size=43.2 box=[1018.0,337.0][1128.0,378.0]
+12-22 21:51:12.096  5342  5416 I khana   :   [4] VALUE «عماد بكار» conf=93 font=naskh_b size=52.2 box=[726.0,333.0][887.0,380.0]
+12-22 21:51:12.096  5342  5416 I khana   :   [5] LABEL «القسم» conf=92 font=tajawal_b size=42.3 box=[1002.0,457.0][1127.0,498.0]
+12-22 21:51:12.097  5342  5416 I khana   :   [6] VALUE «الخزينة» conf=92 font=naskh_b size=47.2 box=[771.0,454.0][887.0,496.0]
+12-22 21:51:12.097  5342  5416 I khana   :   [7] LABEL «:خيراتلا‎» conf=80 font=sans_b size=42.7 box=[990.0,577.0][1126.0,618.0]
+12-22 21:51:12.098  5342  5416 I khana   :   [8] VALUE «22/12/2026» conf=96 font=naskh_b size=45.6 box=[650.0,574.0][887.0,610.0]
+12-22 21:51:12.099  5342  5416 I khana   :   [9] LABEL «الصنف» conf=90 font=sans_b size=42.7 box=[998.0,697.0][1126.0,729.0]
+12-22 21:51:12.099  5342  5416 I khana   :   [10] VALUE «دفاتر إيصالات» conf=92 font=naskh_b size=45.7 box=[655.0,693.0][886.0,736.0]
+12-22 21:51:12.100  5342  5416 I khana   :   [11] LABEL «الكمية:» conf=91 font=sans_b size=36.2 box=[996.0,817.0][1125.0,855.0]
+12-22 21:51:12.101  5342  5416 I khana   :   [12] VALUE «7» conf=96 font=serif_b size=43.1 box=[864.0,815.0][884.0,846.0]
+12-22 21:51:12.101  5342  5416 I khana   :   [13] LABEL «ملاحظات:» conf=89 font=sans_b size=45.3 box=[936.0,936.0][1124.0,970.0]
+12-22 21:51:12.102  5342  5416 I khana   :   [14] OTHER «البيان» conf=91 font=tajawal_b size=40.7 box=[874.0,1158.0][975.0,1193.0]
+12-22 21:51:12.102  5342  5416 I khana   :   [15] OTHER «العدد» conf=92 font=sans_b size=42.5 box=[532.0,1155.0][617.0,1186.0]
+12-22 21:51:12.103  5342  5416 I khana   :   [16] OTHER «السعر» conf=92 font=sans_b size=41.1 box=[217.0,1153.0][328.0,1192.0]
+12-22 21:51:12.103  5342  5416 I khana   :   [17] VALUE «350» conf=96 font=naskh size=41.1 box=[240.0,1244.0][309.0,1274.0]
+12-22 21:51:12.104  5342  5416 I khana   :   [18] VALUE «12» conf=95 font=serif_b size=39.7 box=[554.0,1246.0][595.0,1275.0]
+12-22 21:51:12.104  5342  5416 I khana   :   [19] OTHER «أقلام» conf=92 font=naskh_b size=39.2 box=[889.0,1239.0][959.0,1286.0]
+12-22 21:51:12.105  5342  5416 I khana   :   [20] VALUE «120» conf=96 font=naskh_b size=39.2 box=[241.0,1334.0][308.0,1363.0]
+12-22 21:51:12.105  5342  5416 I khana   :   [21] VALUE «5» conf=96 font=naskh size=40.3 box=[564.0,1336.0][583.0,1365.0]
+12-22 21:51:12.106  5342  5416 I khana   :   [22] OTHER «ورق» conf=92 font=sans size=41.2 box=[892.0,1342.0][954.0,1377.0]
+12-22 21:51:12.106  5342  5416 I khana   :   [23] OTHER «توفيع معدم الطل ‎٠٠‏» conf=67 font=sans_b size=26.4 box=[886.0,1544.0][1120.0,1576.0]
+12-22 21:51:12.107  5342  5416 I khana   :   حروف للنسخ: 5×2 3×1 /×2 0×3 2×7 6×1 1×3 7×1
+12-22 21:51:12.171   535   588 I AppsFilter: interaction: PackageSetting{8a6c75f ly.emad.khana.test/10193} -> PackageSetting{fd70628 com.google.android.contacts/10155} BLOCKED
+12-22 21:51:12.171   535   588 I AppsFilter: interaction: PackageSetting{f0c70b3 ly.emad.khana/10192} -> PackageSetting{fd70628 com.google.android.contacts/10155} BLOCKED
+12-22 21:51:13.576  5342  5416 I khana   : صورة متصوّرة: «كمية:              8ْ» «» طريقة: {6=FONT, 12=FONT} خط القيم: naskh_b
+12-22 21:51:13.577  5342  5416 E TestRunner: failed: b1_photoForm(ly.emad.khana.EngineTest)
+12-22 21:51:13.580  5342  5416 E TestRunner: 	at ly.emad.khana.EngineTest.b1_photoForm(EngineTest.kt:178)
+12-22 21:51:13.584  5342  5416 I TestRunner: finished: b1_photoForm(ly.emad.khana.EngineTest)
+12-22 21:51:13.585  5342  5416 I TestRunner: started: c1_pdf(ly.emad.khana.EngineTest)
+12-22 21:51:16.472  5342  5416 I khana   : == form_sans: 24 نص
+12-22 21:51:16.473  5342  5416 I khana   : قراية عادية: نموذج(91) | طلب(91) | مستلزمات(90) | رقم(96) | النموذج:(88) | م-12(92) | الاسم:(91) | عماد(89) | بكار(96) | القسم:(88) | الخزينة(91) | التاريخ: ‏(68) | 22/12/2026(68) | الصنف:(91) | دفاتر(93) | إيصالات(89) | الكمية:(92) | 7(96) | ملاحظات:(89) | البيان(92) | العدد(88) | أقلام(93) | 12(94) | ورق(92) | 5(96) | توقيع(92) | مقدم(92) | الطل(39) | *(35) | السعر(91) | 350(96) | 120(96)
+12-22 21:51:16.473  5342  5416 I khana   : قراية متفرقة: رقم(96) | النموذج:(91) | م-12(89) | الاسم:(91) | عماد(89) | بكار(96) | القسم:(91) | الخزينة(92) | التاريخ:(92) | 22/12/2026(96) | الصنف:(79) | دفاتر(93) | إيصالات(89) | 7(96) | الكمية:(91) | ملاحظات:(88) | العدد(91) | البيان(91) | السعر(91) | أقلام(62) | 12(96) | 350(96) | 9(82) | 120(96) | توقيع(92) | مقدم(92) | الطل(39) | *(35)
+12-22 21:51:16.473  5342  5416 I khana   : قراية الصفوف: نموذج(91) | طلب(91) | مستلزمات(90) | رقم(96) | النموذج:(88) | م-12(92) | الاسم:(91) | عماد(89) | بكار(96) | القسم:(91) | الخزينة(91) | 22/12/2026(83) | :خيراتلا‎(76) | الصنف:(91) | دفاتر(93) | إيصالات(89) | الكمية:(91) | 7(93) | ملاحظات:(90) | البيان(88) | العدد(89) | السعر(91) | أقلام(93) | 12(96) | 350(96) | 120(96) | 5(95) | 9(52) | توقيع(92) | مقدم(92) | الطل(93)
+12-22 21:51:16.473  5342  5416 I khana   : قراية الكتل الباقية: 0(92)[1338.0,2297.0][1343.0,2305.0]
+12-22 21:51:16.473  5342  5416 I khana   : الكلمات: 7[1272.0,1201.0][1302.0,1245.0] | 350[355.0,1842.0][446.0,1883.0] | 120[357.0,1975.0][446.0,2017.0] | رقم[1609.0,345.0][1658.0,386.0] | 22/12/2026[978.0,842.0][1302.0,896.0] | 12[818.0,1842.0][875.0,1883.0] | 5[833.0,1976.0][858.0,2017.0] | بكار[1083.0,485.0][1172.0,552.0] | دفاتر[1185.0,1023.0][1302.0,1082.0] | أقلام[1316.0,1830.0][1412.0,1905.0] | مقدم[1465.0,2285.0][1552.0,2329.0] | توقيع[1567.0,2282.0][1659.0,2329.0] | البيان[1297.0,1708.0][1430.0,1763.0] | م-12[1391.0,343.0][1461.0,386.0] | الخزينة[1141.0,666.0][1301.0,726.0] | ورق[1321.0,1981.0][1406.0,2029.0] | التاريخ:[1481.0,841.0][1658.0,917.0] | الكمية:[1489.0,1196.0][1658.0,1259.0] | السعر[326.0,1708.0][470.0,1762.0] | نموذج[1111.0,163.0][1320.0,254.0] | النموذج:[1475.0,339.0][1596.0,390.0] | طلب[914.0,164.0][1086.0,243.0] | الاسم:[1498.0,486.0][1658.0,561.0] | الصنف:[1465.0,1024.0][1658.0,1069.0] | القسم:[1482.0,664.0][1658.0,739.0] | العدد[785.0,1708.0][905.0,1750.0] | مستلزمات[518.0,164.0][886.0,241.0] | إيصالات[963.0,1023.0][1170.0,1084.0] | عماد[1192.0,485.0][1306.0,550.0] | ملاحظات:[1410.0,1380.0][1658.0,1424.0] | الطل[1356.0,2280.0][1450.0,2321.0] | 0[1338.0,2297.0][1343.0,2305.0]
+12-22 21:51:17.069  5342  5416 I khana   :   [0] OTHER «نموذج طلب مستلزمات» conf=91 font=sans_b size=80.5 box=[518.0,163.0][1320.0,254.0]
+12-22 21:51:17.070  5342  5416 I khana   :   [1] LABEL «رقم النموذج:» conf=94 font=sans size=39.1 box=[1475.0,343.0][1658.0,386.0]
+12-22 21:51:17.070  5342  5416 I khana   :   [2] VALUE «م-12» conf=92 font=sans size=38.4 box=[1391.0,343.0][1461.0,386.0]
+12-22 21:51:17.071  5342  5416 I khana   :   [3] LABEL «الاسم:» conf=91 font=sans_b size=59.8 box=[1498.0,490.0][1658.0,557.0]
+12-22 21:51:17.072  5342  5416 I khana   :   [4] VALUE «عماد بكار» conf=93 font=sans size=62.8 box=[1083.0,489.0][1303.0,548.0]
+12-22 21:51:17.072  5342  5416 I khana   :   [5] LABEL «القسم:» conf=91 font=sans_b size=59.8 box=[1482.0,668.0][1658.0,735.0]
+12-22 21:51:17.073  5342  5416 I khana   :   [6] VALUE «الخزينة» conf=92 font=sans size=61.9 box=[1141.0,666.0][1301.0,726.0]
+12-22 21:51:17.074  5342  5416 I khana   :   [7] LABEL «التاريخ:» conf=92 font=sans_b size=60.2 box=[1481.0,845.0][1658.0,913.0]
+12-22 21:51:17.074  5342  5416 I khana   :   [8] VALUE «22/12/2026» conf=96 font=latin size=73.0 box=[978.0,842.0][1302.0,896.0]
+12-22 21:51:17.075  5342  5416 I khana   :   [9] LABEL «الصنف:» conf=91 font=sans_b size=60.0 box=[1465.0,1024.0][1658.0,1069.0]
+12-22 21:51:17.075  5342  5416 I khana   :   [10] VALUE «دفاتر إيصالات» conf=91 font=naskh_b size=64.9 box=[963.0,1023.0][1302.0,1084.0]
+12-22 21:51:17.076  5342  5416 I khana   :   [11] LABEL «الكمية:» conf=92 font=sans_b size=60.0 box=[1489.0,1196.0][1658.0,1259.0]
+12-22 21:51:17.077  5342  5416 I khana   :   [12] VALUE «7» conf=96 font=latin size=61.1 box=[1272.0,1201.0][1302.0,1245.0]
+12-22 21:51:17.077  5342  5416 I khana   :   [13] LABEL «ملاحظات:» conf=89 font=sans_b size=58.7 box=[1410.0,1380.0][1658.0,1424.0]
+12-22 21:51:17.078  5342  5416 I khana   :   [14] OTHER «البيان» conf=92 font=sans_b size=57.3 box=[1297.0,1708.0][1430.0,1763.0]
+12-22 21:51:17.079  5342  5416 I khana   :   [15] OTHER «العدد» conf=91 font=sans_b size=57.5 box=[785.0,1708.0][905.0,1750.0]
+12-22 21:51:17.079  5342  5416 I khana   :   [16] OTHER «السعر» conf=91 font=sans_b size=56.8 box=[326.0,1708.0][470.0,1762.0]
+12-22 21:51:17.080  5342  5416 I khana   :   [17] VALUE «350» conf=96 font=naskh size=56.2 box=[355.0,1842.0][446.0,1883.0]
+12-22 21:51:17.080  5342  5416 I khana   :   [18] VALUE «12» conf=96 font=latin size=56.2 box=[818.0,1842.0][875.0,1883.0]
+12-22 21:51:17.081  5342  5416 I khana   :   [19] OTHER «أقلام» conf=93 font=sans size=56.4 box=[1316.0,1830.0][1412.0,1905.0]
+12-22 21:51:17.082  5342  5416 I khana   :   [20] VALUE «120» conf=96 font=latin size=56.8 box=[357.0,1975.0][446.0,2017.0]
+12-22 21:51:17.083  5342  5416 I khana   :   [21] VALUE «5» conf=96 font=latin size=56.2 box=[833.0,1976.0][858.0,2017.0]
+12-22 21:51:17.083  5342  5416 I khana   :   [22] OTHER «ورق» conf=92 font=sans size=56.5 box=[1321.0,1981.0][1406.0,2029.0]
+12-22 21:51:17.084  5342  5416 I khana   :   [23] OTHER «توقيع مقدم الطل 0» conf=79 font=sans size=44.1 box=[1338.0,2280.0][1659.0,2329.0]
+12-22 21:51:17.084  5342  5416 I khana   :   حروف للنسخ: /×2 2×7 3×1 1×3 0×4 5×2 7×1 6×1
+12-22 21:51:18.389  5342  5416 I khana   : PDF بعد التعديل: «9      duns»
+12-22 21:51:18.391  5342  5416 I TestRunner: finished: c1_pdf(ly.emad.khana.EngineTest)
+12-22 21:51:18.392  5342  5416 I TestRunner: started: d1_word(ly.emad.khana.EngineTest)
+12-22 21:51:18.434  5342  5416 I khana   : == form: 8 نص
+12-22 21:51:18.435  5342  5416 I khana   : قراية عادية: نموذج(91) | طلب(91) | مستلزمات(90) | رقم(96) | النموذج:(88) | م-12(92) | الاسم:(91) | عماد(89) | بكار(96) | القسم:(88) | الخزينة(91) | التاريخ: ‏(68) | 22/12/2026(68) | الصنف:(91) | دفاتر(93) | إيصالات(89) | الكمية:(92) | 7(96) | ملاحظات:(89) | البيان(92) | العدد(88) | أقلام(93) | 12(94) | ورق(92) | 5(96) | توقيع(92) | مقدم(92) | الطل(39) | *(35) | السعر(91) | 350(96) | 120(96)
+12-22 21:51:18.435  5342  5416 I khana   : قراية متفرقة: رقم(96) | النموذج:(91) | م-12(89) | الاسم:(91) | عماد(89) | بكار(96) | القسم:(91) | الخزينة(92) | التاريخ:(92) | 22/12/2026(96) | الصنف:(79) | دفاتر(93) | إيصالات(89) | 7(96) | الكمية:(91) | ملاحظات:(88) | العدد(91) | البيان(91) | السعر(91) | أقلام(62) | 12(96) | 350(96) | 9(82) | 120(96) | توقيع(92) | مقدم(92) | الطل(39) | *(35)
+12-22 21:51:18.435  5342  5416 I khana   : قراية الصفوف: نموذج(91) | طلب(91) | مستلزمات(90) | رقم(96) | النموذج:(88) | م-12(92) | الاسم:(91) | عماد(89) | بكار(96) | القسم:(91) | الخزينة(91) | 22/12/2026(83) | :خيراتلا‎(76) | الصنف:(91) | دفاتر(93) | إيصالات(89) | الكمية:(91) | 7(93) | ملاحظات:(90) | البيان(88) | العدد(89) | السعر(91) | أقلام(93) | 12(96) | 350(96) | 120(96) | 5(95) | 9(52) | توقيع(92) | مقدم(92) | الطل(93)
+12-22 21:51:18.435  5342  5416 I khana   : قراية الكتل الباقية: 0(92)[1338.0,2297.0][1343.0,2305.0]
+12-22 21:51:18.435  5342  5416 I khana   : الكلمات: 7[1272.0,1201.0][1302.0,1245.0] | 350[355.0,1842.0][446.0,1883.0] | 120[357.0,1975.0][446.0,2017.0] | رقم[1609.0,345.0][1658.0,386.0] | 22/12/2026[978.0,842.0][1302.0,896.0] | 12[818.0,1842.0][875.0,1883.0] | 5[833.0,1976.0][858.0,2017.0] | بكار[1083.0,485.0][1172.0,552.0] | دفاتر[1185.0,1023.0][1302.0,1082.0] | أقلام[1316.0,1830.0][1412.0,1905.0] | مقدم[1465.0,2285.0][1552.0,2329.0] | توقيع[1567.0,2282.0][1659.0,2329.0] | البيان[1297.0,1708.0][1430.0,1763.0] | م-12[1391.0,343.0][1461.0,386.0] | الخزينة[1141.0,666.0][1301.0,726.0] | ورق[1321.0,1981.0][1406.0,2029.0] | التاريخ:[1481.0,841.0][1658.0,917.0] | الكمية:[1489.0,1196.0][1658.0,1259.0] | السعر[326.0,1708.0][470.0,1762.0] | نموذج[1111.0,163.0][1320.0,254.0] | النموذج:[1475.0,339.0][1596.0,390.0] | طلب[914.0,164.0][1086.0,243.0] | الاسم:[1498.0,486.0][1658.0,561.0] | الصنف:[1465.0,1024.0][1658.0,1069.0] | القسم:[1482.0,664.0][1658.0,739.0] | العدد[785.0,1708.0][905.0,1750.0] | مستلزمات[518.0,164.0][886.0,241.0] | إيصالات[963.0,1023.0][1170.0,1084.0] | عماد[1192.0,485.0][1306.0,550.0] | ملاحظات:[1410.0,1380.0][1658.0,1424.0] | الطل[1356.0,2280.0][1450.0,2321.0] | 0[1338.0,2297.0][1343.0,2305.0]
+12-22 21:51:18.436  5342  5416 I khana   :   [0] OTHER «نموذج طلب إجازة» conf=100 font= size=0.0 box=[0.0,0.0][0.0,0.0]
+12-22 21:51:18.437  5342  5416 I khana   :   [1] VALUE «الاسم: عماد بكار» conf=100 font= size=0.0 box=[0.0,0.0][0.0,0.0]
+12-22 21:51:18.439  5342  5416 I khana   :   [2] VALUE «الكمية: 7» conf=100 font= size=0.0 box=[0.0,0.0][0.0,0.0]
+12-22 21:51:18.440  5342  5416 I khana   :   [3] OTHER «البيان» conf=100 font= size=0.0 box=[0.0,0.0][0.0,0.0]
+12-22 21:51:18.441  5342  5416 I khana   :   [4] OTHER «العدد» conf=100 font= size=0.0 box=[0.0,0.0][0.0,0.0]
+12-22 21:51:18.442  5342  5416 I khana   :   [5] OTHER «أقلام» conf=100 font= size=0.0 box=[0.0,0.0][0.0,0.0]
+12-22 21:51:18.443  5342  5416 I khana   :   [6] OTHER «12» conf=100 font= size=0.0 box=[0.0,0.0][0.0,0.0]
+12-22 21:51:18.445  5342  5416 I khana   :   [7] LABEL «ملاحظات:» conf=100 font= size=0.0 box=[0.0,0.0][0.0,0.0]
+12-22 21:51:18.446  5342  5416 I khana   :   حروف للنسخ: 
+12-22 21:51:18.653  5342  5416 I khana   : Word فاضي: [نموذج طلب إجازة, الاسم: , الكمية: , البيان, العدد, أقلام, 12, ملاحظات:, ]
+12-22 21:51:18.653  5342  5416 I TestRunner: finished: d1_word(ly.emad.khana.EngineTest)
+12-22 21:51:18.655  5342  5416 I TestRunner: started: e1_imageToWord(ly.emad.khana.EngineTest)
+12-22 21:51:19.530  5342  5416 I khana   : Word من صورة: 22 ك.ب
+12-22 21:51:19.530  5342  5416 I TestRunner: finished: e1_imageToWord(ly.emad.khana.EngineTest)
+12-22 21:51:19.534  5342  5416 I TestRunner: started: f1_download(ly.emad.khana.EngineTest)
+12-22 21:51:19.629  1712  4646 W MediaProvider: Ignoring mutation of date_expires from ly.emad.khana
+12-22 21:51:19.654  5342  5416 I TestRunner: finished: f1_download(ly.emad.khana.EngineTest)
+12-22 21:51:19.656  5342  5416 I TestRunner: started: g1_edges(ly.emad.khana.EngineTest)
+12-22 21:51:20.216  5342  5416 I khana   : صورة بيضاء: 0 نص
+12-22 21:51:20.222  5342  5416 I khana   : رفض بأدب: الصورة صغيرة بزاف
+12-22 21:51:20.237  5342  5416 I khana   : رفض بأدب: file not in PDF format or corrupted
+12-22 21:51:20.239  5342  5416 I khana   : رفض بأدب: الملف هذا مش Word (docx)
+12-22 21:51:20.241  5342  5416 I khana   : رفض بأدب: الصيغة هذي ما نقدروش نفتحوها. ابعت صورة ولا PDF ولا Word (docx)
+12-22 21:51:22.197   535   588 I AppsFilter: interaction: PackageSetting{8a6c75f ly.emad.khana.test/10193} -> PackageSetting{39b3343 com.google.android.contacts/10155} BLOCKED
+12-22 21:51:22.197   535   588 I AppsFilter: interaction: PackageSetting{f0c70b3 ly.emad.khana/10192} -> PackageSetting{39b3343 com.google.android.contacts/10155} BLOCKED
+12-22 21:51:23.289   535   588 I AppsFilter: interaction: PackageSetting{8a6c75f ly.emad.khana.test/10193} -> PackageSetting{ce33838 com.google.android.googlequicksearchbox/10132} BLOCKED
+12-22 21:51:23.289   535   588 I AppsFilter: interaction: PackageSetting{f0c70b3 ly.emad.khana/10192} -> PackageSetting{ce33838 com.google.android.googlequicksearchbox/10132} BLOCKED
+12-22 21:51:24.082  5342  5416 I khana   : صورة كبيرة: 1838x2600 ونصوصها 24
+12-22 21:51:24.087  5342  5416 I TestRunner: finished: g1_edges(ly.emad.khana.EngineTest)
+12-22 21:51:24.088  5342  5416 I TestRunner: started: h1_speed(ly.emad.khana.EngineTest)
+12-22 21:51:28.526  5342  5416 I khana   : وقت القراية: 4363 ms، وقت المعاينة: 34 ms
+12-22 21:51:28.527  5342  5416 I TestRunner: finished: h1_speed(ly.emad.khana.EngineTest)
+12-22 21:51:28.549   535  2353 I ActivityManager: Force stopping ly.emad.khana appid=10192 user=0: finished inst
+12-22 21:51:28.555   535  2353 I ActivityManager: Killing 5342:ly.emad.khana/u0a192 (adj 0): stop ly.emad.khana due to finished inst
+12-22 21:51:28.560  5327  5327 I AndroidRuntime: VM exiting with result code 0.
+12-22 21:51:28.589   535   939 V ActivityManager: Got obituary of 5342:ly.emad.khana
