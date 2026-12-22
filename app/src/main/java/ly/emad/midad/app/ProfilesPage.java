@@ -42,7 +42,12 @@ final class ProfilesPage extends Page {
                 head.addView(badge);
             }
             card.addView(head);
-            TextView sub = Ui.note(c, p.values.size() + " إعداد متغيّر عن الافتراضي");
+            int changed = 0;
+            for (java.util.Map.Entry<String, Object> e : p.values.entrySet()) {
+                Keys.K k = Keys.ALL.get(e.getKey());
+                if (k != null && !e.getValue().equals(k.def)) changed++;
+            }
+            TextView sub = Ui.note(c, changed == 0 ? "كلها على الافتراضي" : changed + " إعداد متغيّر عن الافتراضي");
             card.addView(sub);
             LinearLayout btns = Ui.hbox(c);
             btns.setPadding(0, Ui.dp(c, 8), 0, 0);
