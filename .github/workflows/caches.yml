@@ -1,0 +1,13 @@
+name: Speed lab - list Actions caches (read only)
+on:
+  push: { branches: [speed-lab-caches] }
+  workflow_dispatch:
+permissions: { actions: read, contents: read }
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    steps:
+      - env: { GH_TOKEN: "${{ github.token }}", R: "${{ github.repository }}" }
+        run: |
+          gh api repos/$R/actions/cache/usage
+          gh api --paginate "repos/$R/actions/caches?per_page=100" --jq '.actions_caches[]|"\(.size_in_bytes/1048576|floor)MB\t\(.last_accessed_at)\t\(.ref)\t\(.key)"' | sort -k2
