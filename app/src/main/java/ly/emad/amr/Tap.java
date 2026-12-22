@@ -959,6 +959,29 @@ public class Tap extends Activity {
         afterPrepare();
     }
 
+    // ------------------------------------------------ يتعلم من تصليحك
+
+    private static String missWho;
+    private static Cmd.Type missType;
+    private static long missAt;
+
+    /** ما لقيناش الاسم (ولا قلت «لا» لاسم مش أكيد): نتذكروه دقيقتين. */
+    private void noteMiss(Runner.Job j) {
+        if (j.cmd == null || !(j.cmd.type == Cmd.Type.CALL || j.cmd.type == Cmd.Type.SEND)) return;
+        String w = j.cmd.whoFull != null ? j.cmd.whoFull : j.cmd.who;
+        if (w == null || Cmd.LAST.equals(w)) return;
+        missWho = w; missType = j.cmd.type; missAt = SystemClock.uptimeMillis();
+        tr("نتذكروا «" + w + "» لو صلحته");
+    }
+
+    /** نجح أمر لنفس النوع بعد ما فشل الاسم: الكلمة اللي قلتها أول مرة = هذا الشخص. */
+    private void learnAfter(Runner.Job j) {
+        if (missWho == null || j == null || j.person == null || j.cmd == null || j.cmd.type != missType) return;
+        if (SystemClock.uptimeMillis() - missAt > 120_000) { missWho = null; return; }
+        if (Prefs.learnNick(this, missWho, j.person.name)) tr("تعلمت: «" + missWho + "» = " + j.person.name);
+        missWho = null;
+    }
+
     // ------------------------------------------------ مهام كثيرة في جملة وحدة
 
     private boolean batch;
@@ -974,7 +997,7 @@ public class Tap extends Activity {
         Runner.Job j = Runner.prepare(this, c);
         tr((qi + 1) + ") " + (j.error != null ? "تعذّر: " + j.error : "جاهز: " + j.summary
                 + (j.person != null ? " · " + j.person.name + " " + j.person.number : "")));
-        if (j.error != null) { results.add("✗ " + j.error); anyFail = true; }
+        if (j.error != null) { noteMiss(j); results.add("✗ " + j.error); anyFail = true; }
         else jobs.add(j);
         qi++;
         prepareNext();
@@ -1035,7 +1058,7 @@ public class Tap extends Activity {
         Runner.run(this, job, s -> { tr(s); show((bi + 1) + " من " + jobs.size() + ": " + s); }, (ok, why) -> {
             tr((ok ? "نجح: " : "فشل: ") + why);
             results.add((ok ? "✓ " : "✗ ") + (why != null ? why : job.summary));
-            if (ok) batchOk++; else anyFail = true;
+            if (ok) { batchOk++; learnAfter(job); } else anyFail = true;
             bi++;
             // بعد الواتساب/الإعدادات نعطيو الشاشة لحظة ترجع
             h.postDelayed(this::runOne, bi < jobs.size() ? 1200 : 0);
@@ -1073,7 +1096,7 @@ public class Tap extends Activity {
     private void afterPrepare() {
         tr(job.error != null ? "تعذّر التجهيز: " + job.error : "جاهز: " + job.summary
                 + (job.person != null ? " · " + job.person.name + " " + job.person.number : "") + (job.sub > 0 ? " · خط " + job.sub : ""));
-        if (job.error != null) { results.add(job.error); anyFail = true; end(false, String.join("\n", results)); return; }
+        if (job.error != null) { noteMiss(job); results.add(job.error); anyFail = true; end(false, String.join("\n", results)); return; }
         if (Runner.needsConfirm(this, job)) { confirmTries = 0; confirm(); }
         else execute();
     }
@@ -1093,7 +1116,7 @@ public class Tap extends Activity {
             }
             switch (Cmd.answer(s)) {
                 case YES: execute(); return;
-                case NO: cancel(job.cmd.type == Cmd.Type.CALL ? "ما اتصلتش" : "ما بعتش"); return;
+                case NO: if (call && job.person != null && job.person.score < 85) noteMiss(job); cancel(job.cmd.type == Cmd.Type.CALL ? "ما اتصلتش" : "ما بعتش"); return;
                 case EDIT: {
                     String t = Cmd.answerText(s);
                     if (t != null) { job.cmd.text = t; job = Runner.prepare(this, job.cmd); }
@@ -1124,6 +1147,7 @@ public class Tap extends Activity {
             tr((ok ? "نجح: " : "فشل: ") + why);
             if (why != null) results.add(why);
             if (!ok) { anyFail = true; end(false, String.join("\n", results)); return; }
+            learnAfter(job);
             qi++;
             next();
         });

@@ -85,6 +85,18 @@ final class Prefs {
         return m;
     }
 
+    /** يتعلم لقب من تصليحك: قلت «X» وما لقاه، وبعدها على طول قلت اسم ثاني ونجح → «X = الاسم». يبان في «الألقاب» وتقدر تمسحه. */
+    static boolean learnNick(Context c, String spoken, String name) {
+        if (spoken == null || name == null) return false;
+        String k = Cmd.norm(spoken), v = name.trim();
+        if (k.length() < 2 || k.equals(Cmd.norm(v)) || k.equals(Cmd.LAST) || k.matches(".*[0-9].*")) return false;
+        Map<String, String> m = nicknames(c);
+        if (m.containsKey(k)) return false;
+        String cur = of(c).getString(NICKS, "").trim();
+        of(c).edit().putString(NICKS, (cur.isEmpty() ? "" : cur + "\n") + spoken.trim() + " = " + v).apply();
+        return true;
+    }
+
     static boolean accessibilityOn(Context c) {
         String s = Settings.Secure.getString(c.getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
         if (s == null) return false;

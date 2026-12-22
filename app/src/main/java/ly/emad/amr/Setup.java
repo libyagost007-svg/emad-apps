@@ -578,6 +578,7 @@ public class Setup extends Activity {
         b.append("أذونات ناقصة: ").append(miss.length() == 0 ? "ما فيش" : miss.toString()).append('\n');
         b.append("آخر مكان للأيقونة: ").append(Prefs.of(c).getString("lastPlace", "-")).append('\n');
         b.append("جهات الاتصال: ").append(People.all(c).size()).append(" · الخطوط: ").append(People.lines(c).size()).append('\n');
+        b.append("نسخ الواتساب: ").append(WaCopy.available(c)).append(" · آخر «أي واتساب؟»: ").append(Prefs.of(c).getString("last_chooser", "ما طلعتش")).append('\n');
         int n = 0;
         for (Memory.Entry e : Memory.log(c)) {
             if (n++ >= 5) break;
