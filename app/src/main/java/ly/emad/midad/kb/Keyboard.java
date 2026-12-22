@@ -335,6 +335,8 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
             cl.width = -1;
             cl.gravity = Gravity.BOTTOM;
             cl.leftMargin = cl.topMargin = 0;
+            card.setTranslationX(0f); // leaving floating mode: the card goes back to the bottom
+            card.setTranslationY(0f);
         }
         card.setLayoutParams(cl);
         prefsDirty = false;
