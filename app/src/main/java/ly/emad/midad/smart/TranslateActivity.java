@@ -75,11 +75,10 @@ public class TranslateActivity extends Activity {
         card.addView(out);
         status = AppUi.text(this, "جارٍ الترجمة…", 12, p.muted, false);
         card.addView(status);
-        ScrollView sv = PanelUi.vscroll(this, card);
+        ScrollView sv = PanelUi.vscrollMax(this, card, getResources().getDisplayMetrics().heightPixels * 2 / 5);
         LinearLayout.LayoutParams ls = new LinearLayout.LayoutParams(-1, -2);
         ls.topMargin = AppUi.dp(this, 10);
         sheet.addView(sv, ls);
-        sv.getLayoutParams().height = -2;
 
         LinearLayout btns = PanelUi.col(this);
         if (!readOnly) btns.addView(AppUi.primary(this, "استبدال بالترجمة", v -> {

@@ -245,7 +245,7 @@ public final class Ai {
         }
         String[][] q = {{"\"", "\""}, {"«", "»"}, {"“", "”"}, {"'", "'"}};
         for (String[] p : q)
-            if (t.length() > 1 && t.startsWith(p[0]) && t.endsWith(p[1]) && t.indexOf(p[0], 1) == t.length() - 1) t = t.substring(1, t.length() - 1).trim();
+            if (t.length() > 1 && t.startsWith(p[0]) && t.endsWith(p[1]) && t.indexOf(p[1], 1) == t.length() - 1) t = t.substring(1, t.length() - 1).trim();
         return t;
     }
 

@@ -33,6 +33,8 @@ public class HandwritingPanel extends FrameLayout {
     List<String> current = new ArrayList<>();
     int seq;
     final Runnable recognize = this::recognize;
+    /** Stroke times are kept relative to this so they fit a float. */
+    final long t0 = System.currentTimeMillis();
 
     public HandwritingPanel(Host h) {
         super(h.ctx());
@@ -197,7 +199,7 @@ public class HandwritingPanel extends FrameLayout {
         @SuppressLint("ClickableViewAccessibility")
         @Override public boolean onTouchEvent(MotionEvent e) {
             float x = e.getX(), y = e.getY();
-            long tm = System.currentTimeMillis();
+            long tm = System.currentTimeMillis() - t0;
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     Net.cancel(recognize);

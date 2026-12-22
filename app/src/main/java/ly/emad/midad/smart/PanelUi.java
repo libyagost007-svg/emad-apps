@@ -140,6 +140,19 @@ public final class PanelUi {
         return s;
     }
 
+    /** Vertical scroll that grows with its content up to maxPx. */
+    public static ScrollView vscrollMax(Context c, View child, int maxPx) {
+        ScrollView s = new ScrollView(c) {
+            @Override protected void onMeasure(int w, int h) {
+                super.onMeasure(w, MeasureSpec.makeMeasureSpec(maxPx, MeasureSpec.AT_MOST));
+            }
+        };
+        s.setVerticalScrollBarEnabled(false);
+        s.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        s.addView(child, new FrameLayout.LayoutParams(-1, -2));
+        return s;
+    }
+
     public static HorizontalScrollView hscroll(Context c, View child) {
         HorizontalScrollView s = new HorizontalScrollView(c);
         s.setHorizontalScrollBarEnabled(false);
