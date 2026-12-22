@@ -474,4 +474,29 @@ public class DeviceTest {
             assertEquals(MainActivity.SOURCES, tab[0]);
         }
     }
+
+    /** دوّر على قناة «التركي للصرافة» (صفحة طرابلس اللي بعتها عماد). نسجل اللي نلقاه بس. */
+    @Test public void j_findTurki() {
+        String[] qs = {"التركي للصرافة تيليجرام", "\"التركي للصرافة\" site:t.me", "التركي للصرافة طرابلس سعر الدولار", "Alturki exchange Libya telegram"};
+        java.util.Set<String> tg = new java.util.LinkedHashSet<>(), fb = new java.util.LinkedHashSet<>();
+        for (String q : qs) for (String url : Discover.engines(q)) {
+            try {
+                String html = Net.get(url);
+                java.util.List<String> h = Html.telegramHandles(html);
+                tg.addAll(h); fb.addAll(Html.facebookPages(html));
+                Log.i(T, "TURKI q=" + q + " engine=" + url.substring(8, 20) + " tg=" + h + " len=" + html.length());
+                if (!h.isEmpty()) break;
+            } catch (Exception e) { Log.i(T, "TURKI q=" + q + " err " + e); }
+        }
+        Log.i(T, "TURKI fb=" + fb);
+        for (String hnd : tg) {
+            try {
+                String html = Net.get("https://t.me/s/" + hnd);
+                java.util.List<Html.Post> ps = Html.telegramPosts(html);
+                String last = ps.isEmpty() ? "" : ps.get(ps.size() - 1).text.replaceAll("\\s+", " ");
+                Log.i(T, "TURKI ch " + hnd + " title=" + Html.telegramTitle(html) + " posts=" + ps.size()
+                        + (ps.isEmpty() ? "" : " last=" + MainActivity.ago(ps.get(ps.size() - 1).time) + " " + Parser.parseCities(last) + " | " + last.substring(0, Math.min(200, last.length()))));
+            } catch (Exception e) { Log.i(T, "TURKI ch " + hnd + " err " + e); }
+        }
+    }
 }
