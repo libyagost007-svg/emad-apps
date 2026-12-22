@@ -1,0 +1,82 @@
+installer installed
+=== 1. تثبيت صدى من صفر عبر المثبّت
+مثبّت صدى | يثبّت صدى بطريقة النظام، ولو رفض الجوال يكتبلك السبب بالضبط | اضغط الزر وأكّد التثبيت في الشاشة اللي تطلع. | ثبّت صدى الآن | تقرير الجوال | Device: Google sdk_gphone64_x86_64 (emu64xa)
+Android 14 / SDK 34 / sdk_gphone64_x86_64-userdebug 14 UE1A.230829.050 12077443 dev-keys
+ABIs: x86_64,arm64-v8a
+Free storage: 5140 MB
+Install permission: true
+Sada (this user): not installed
+Bundled: ly.emad.sada v0.91 (91) 18733400 B
+Bundled sha256: 2d6490e1c6af0b86… sig 5BCD7E881FE10787
+
+tap [ثبّت صدى الآن] at 160 433
+tap [^(Install|Update|تثبيت|تحديث)\||android:id/button1|ok_button] at 260 395
+مثبّت صدى | يثبّت صدى بطريقة النظام، ولو رفض الجوال يكتبلك السبب بالضبط | صدى مثبّت على جوالك ✓ (نسخة 0.91) | إعادة التثبيت | افتح صدى | تقرير الجوال | Device: Google sdk_gphone64_x86_64 (emu64xa)
+Android 14 / SDK 34 / sdk_gphone64_x86_64-userdebug 14 UE1A.230829.050 12077443 dev-keys
+ABIs: x86_64,arm64-v8a
+Free storage: 4978 MB
+Install permission: true
+Sada (this user): installed v0.91 (91) sig 5BCD7E881FE10787
+Bundled: ly.emad.sada v0.91 (91) 18733400 B
+Bundled sha256: 2d6490e1c6af0b86… sig 5BCD7E881FE10787
+
+Last result:
+status=SUCCESS (0) legacy=1
+message=INSTALL_SUCCEEDED: Session installed
+installed:  versionCode=91 minSdk=26 targetSdk=34
+PASS 1 fresh install
+--- restricted permissions after installer install
+      android.permission.RECORD_AUDIO
+      android.permission.READ_PHONE_STATE
+      android.permission.READ_CALL_LOG
+        android.permission.READ_CALL_LOG: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED|RESTRICTION_INSTALLER_EXEMPT]
+        android.permission.READ_PHONE_STATE: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+        android.permission.RECORD_AUDIO: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+      android.permission.READ_CALL_LOG
+--
+        android.permission.READ_CALL_LOG: granted=true, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED|RESTRICTION_INSTALLER_EXEMPT]
+No operations.
+Default mode: allow
+INFO CALLLOG grantable after installer install
+PASS 1 Sada opens
+=== 2. صدى بتوقيع مختلف مثبّت، المثبّت لازم يكتب السبب
+other-key Sada installed
+مثبّت صدى | يثبّت صدى بطريقة النظام، ولو رفض الجوال يكتبلك السبب بالضبط | صدى مثبّت على جوالك ✓ (نسخة 0.91) | إعادة التثبيت | افتح صدى | تقرير الجوال | Device: Google sdk_gphone64_x86_64 (emu64xa)
+Android 14 / SDK 34 / sdk_gphone64_x86_64-userdebug 14 UE1A.230829.050 12077443 dev-keys
+ABIs: x86_64,arm64-v8a
+Free storage: 4897 MB
+Install permission: true
+Sada (this user): installed v0.91 (91) sig B433115AA32C45F0
+Bundled: ly.emad.sada v0.91 (91) 18733400 B
+Bundled sha256: 2d6490e1c6af0b86… sig 5BCD7E881FE10787
+
+tap [ثبّت صدى الآن|إعادة التثبيت] at 160 407
+tap [^(Install|Update|تثبيت|تحديث)\||android:id/button1|ok_button] at 257 395
+مثبّت صدى | يثبّت صدى بطريقة النظام، ولو رفض الجوال يكتبلك السبب بالضبط | ما تثبّتش.
+السبب: في نسخة من صدى بتوقيع مختلف لسه موجودة في الجوال (ممكن في المجلد الآمن أو التطبيقات المزدوجة).
+
+INSTALL_FAILED_UPDATE_INCOMPATIBLE: Existing package ly.emad.sada signatures do not match newer version; ignoring! | جرّب مرة ثانية
+PASS 2 reason shown
+=== 3. صدى عند مستخدم ثاني فقط (زي المجلد الآمن)
+Sada-otherkey.apk: 1 file pushed, 0 skipped. 137.5 MB/s (18806389 bytes in 0.130s)
+Success
+package:ly.emad.sadainstaller
+package:ly.emad.sadainstaller
+package:ly.emad.sada
+مثبّت صدى | يثبّت صدى بطريقة النظام، ولو رفض الجوال يكتبلك السبب بالضبط | اضغط الزر وأكّد التثبيت في الشاشة اللي تطلع. | ثبّت صدى الآن | تقرير الجوال | Device: Google sdk_gphone64_x86_64 (emu64xa)
+Android 14 / SDK 34 / sdk_gphone64_x86_64-userdebug 14 UE1A.230829.050 12077443 dev-keys
+ABIs: x86_64,arm64-v8a
+Free storage: 4816 MB
+Install permission: true
+Sada (this user): not installed
+Bundled: ly.emad.sada v0.91 (91) 18733400 B
+Bundled sha256: 2d6490e1c6af0b86… sig 5BCD7E881FE10787
+INFO 3 this user sees no Sada (like Samsung)
+tap [ثبّت صدى الآن] at 160 433
+tap [^(Install|Update|تثبيت|تحديث)\||android:id/button1|ok_button] at 260 395
+مثبّت صدى | يثبّت صدى بطريقة النظام، ولو رفض الجوال يكتبلك السبب بالضبط | ما تثبّتش.
+السبب: في نسخة من صدى بتوقيع مختلف لسه موجودة في الجوال (ممكن في المجلد الآمن أو التطبيقات المزدوجة).
+
+INSTALL_FAILED_UPDATE_INCOMPATIBLE: Existing package ly.emad.sada signatures do not match newer version; ignoring! | جرّب مرة ثانية
+PASS 3 refused with reason
+ALL INSTALLER TESTS PASSED
