@@ -68,7 +68,7 @@ jobs:
           git config user.email "github-actions@users.noreply.github.com"
           git checkout -q --orphan souq-shots
           git rm -rfq . > /dev/null
-          rm -rf app gradle ci .github
+          git clean -fdxq
           cp -r /tmp/s/. .
           git add -A
           git commit -qm "shots ${{ github.run_id }}"
