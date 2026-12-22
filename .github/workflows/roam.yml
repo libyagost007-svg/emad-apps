@@ -6,7 +6,7 @@ jobs:
   test:
     name: اختبارات على محاكي أندرويد
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/cache@v4
@@ -28,7 +28,9 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - run: chmod +x gradlew && ./gradlew --no-daemon assembleDebug assembleDebugAndroidTest assembleRelease
+      - name: Unit tests (رصيد)
+        run: chmod +x gradlew && ./gradlew --no-daemon testDebugUnitTest
+      - run: ./gradlew --no-daemon assembleDebug assembleDebugAndroidTest assembleRelease
       - name: Run instrumented tests
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -37,7 +39,7 @@ jobs:
           arch: x86_64
           disable-animations: true
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
-          script: adb logcat -c && (adb logcat -s RoamTest:E > logcat.txt &) && ./gradlew --no-daemon connectedDebugAndroidTest
+          script: adb logcat -c && (adb logcat -s RoamTest:E RasedTest:I Rased:W AndroidRuntime:E > logcat.txt &) && ./gradlew --no-daemon connectedDebugAndroidTest
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: test-report, path: "app/build/reports/androidTests/\nlogcat.txt" }
@@ -46,7 +48,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import glob, xml.etree.ElementTree as ET
-          for f in glob.glob('app/build/outputs/androidTest-results/connected/**/*.xml', recursive=True):
+          for f in glob.glob('app/build/outputs/androidTest-results/connected/**/*.xml', recursive=True) + glob.glob('app/build/test-results/**/*.xml', recursive=True):
               r = ET.parse(f).getroot()
               print(f"{r.get('tests')} tests, {r.get('failures')} failures, {r.get('errors')} errors")
               for tc in r.iter('testcase'):

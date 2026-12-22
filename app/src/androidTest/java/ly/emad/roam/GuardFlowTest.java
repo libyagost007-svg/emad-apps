@@ -1188,6 +1188,130 @@ public class GuardFlowTest {
         android.util.Log.e("RoamTest", "BENCH " + label + " result_avg=" + (a / runs.length) + "ms overlay_gone_avg=" + (b / runs.length) + "ms runs=" + sb);
     }
 
+    private static MainActivity openMain() {
+        MainActivity.shown = null;
+        ctx.startActivity(new Intent(ctx, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+        long end = SystemClock.uptimeMillis() + 15000;
+        while (MainActivity.shown == null && SystemClock.uptimeMillis() < end) SystemClock.sleep(100);
+        assertNotNull("الشاشة ما فتحتش", MainActivity.shown);
+        SystemClock.sleep(1500);
+        return MainActivity.shown;
+    }
+
+    private static void collect(android.view.View v, Class<?> k, java.util.List<android.view.View> out) {
+        if (k.isInstance(v)) out.add(v);
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) collect(g.getChildAt(i), k, out);
+        }
+    }
+
+    /** 1.21: ستة خطوط زي جواله، وكل تبويب كامل في الشاشة بدون سكرول. */
+    @Test(timeout = 150000) public void t961_everyTabFitsWithoutScrolling() {
+        Lines.testSubs = java.util.Arrays.asList(
+                new Lines.TestSub("MADAR", 1, true, true), new Lines.TestSub("z900000002", 2, true, true),
+                new Lines.TestSub("0916595174", 3, false, false), new Lines.TestSub("Orange", 4, false, false),
+                new Lines.TestSub("Libyana", 5, false, false), new Lines.TestSub("eSIM.tunis", 6, false, false));
+        final MainActivity a = openMain();
+        try {
+            final android.view.View[] frame = new android.view.View[1];
+            ins.runOnMainSync(() -> frame[0] = findSwipe(a.getWindow().getDecorView()));
+            for (int t = 0; t < 5; t++) {
+                final int want = t;
+                if (t > 0) { swipe(frame[0], 1); SystemClock.sleep(700); }
+                ins.runOnMainSync(() -> {
+                    assertEquals(want, a.tab);
+                    android.view.View root = a.getWindow().getDecorView();
+                    java.util.List<android.view.View> sv = new java.util.ArrayList<>();
+                    collect(root, android.widget.ScrollView.class, sv);
+                    assertTrue("فيه سكرول في التبويب " + want, sv.isEmpty());
+                    java.util.List<android.view.View> fits = new java.util.ArrayList<>();
+                    collect(root, MainActivity.FitFrame.class, fits);
+                    assertEquals(5, fits.size());
+                    for (android.view.View f : fits) {
+                        if (f.getVisibility() != android.view.View.VISIBLE) continue;
+                        android.view.View ch = ((android.view.ViewGroup) f).getChildAt(0);
+                        float shown = ch.getHeight() * ch.getScaleY();
+                        android.util.Log.e("RoamTest", "FIT tab " + want + " content " + ch.getHeight() + " frame " + f.getHeight() + " scale " + ch.getScaleY());
+                        assertTrue("التبويب " + want + " أطول من الشاشة", shown <= f.getHeight() + 2);
+                        assertTrue("التبويب " + want + " صغر برشا (" + ch.getScaleY() + ")", ch.getScaleY() >= 0.6f);
+                    }
+                });
+            }
+        } finally {
+            Lines.testSubs = null;
+            ins.runOnMainSync(a::finish);
+            SystemClock.sleep(800);
+        }
+    }
+
+    /** 1.21: زر «رصيد» تحت بطاقاتي وأرقامي يفتح شاشة الرصيد، وزر «تبديل الخط النشِط» راح. */
+    @Test(timeout = 120000) public void t962_rasedEntryOpensBalanceAndNoSwap() {
+        final MainActivity a = openMain();
+        android.app.Instrumentation.ActivityMonitor mon = ins.addMonitor(ly.emad.roam.rased.RasedActivity.class.getName(), null, false);
+        try {
+            ins.runOnMainSync(() -> {
+                android.view.View root = a.getWindow().getDecorView();
+                assertNull("زر التبديل لسه موجود", findText(root, "⇄  تبديل الخط النشِط"));
+                android.view.View cards = findText(root, "بطاقاتي"), bal = root.findViewWithTag("entry.rased");
+                assertNotNull("زر رصيد", bal);
+                int[] c = new int[2], b = new int[2];
+                cards.getLocationOnScreen(c); bal.getLocationOnScreen(b);
+                assertTrue("رصيد لازم يكون تحت بطاقاتي", b[1] > c[1]);
+                bal.performClick();
+            });
+            android.app.Activity r = ins.waitForMonitorWithTimeout(mon, 10000);
+            assertNotNull("شاشة رصيد ما فتحتش", r);
+            SystemClock.sleep(800);
+            ins.runOnMainSync(r::finish);
+        } finally {
+            ins.removeMonitor(mon);
+            ins.runOnMainSync(a::finish);
+            SystemClock.sleep(800);
+        }
+    }
+
+    /** 1.21: «المراقبة» تعرض آخر 4 انقطاعات، و«السجل كامل» يفتح كلهم في شاشة وحدها. */
+    @Test(timeout = 120000) public void t963_monitorShowsLastFourAndFullLogScreen() {
+        MonitorStore.clear(ctx);
+        long t0 = System.currentTimeMillis() - 3_600_000L;
+        for (int i = 0; i < 7; i++) MonitorStore.add(ctx, new MonitorStore.Event("MADAR", i % 2 == 0, t0 + i * 60_000L, i % 2 == 0 ? 0 : 60));
+        final MainActivity a = openMain();
+        android.app.Instrumentation.ActivityMonitor mon = ins.addMonitor(MonitorLogActivity.class.getName(), null, false);
+        try {
+            final android.view.View[] frame = new android.view.View[1];
+            ins.runOnMainSync(() -> frame[0] = findSwipe(a.getWindow().getDecorView()));
+            for (int i = 0; i < 3; i++) { swipe(frame[0], 1); SystemClock.sleep(600); }
+            ins.runOnMainSync(() -> {
+                assertEquals(3, a.tab);
+                android.view.View root = a.getWindow().getDecorView();
+                android.view.View all = root.findViewWithTag("mon.fullLog");
+                assertNotNull("زر السجل كامل", all);
+                assertTrue(((android.widget.TextView) all).getText().toString().contains("7"));
+                all.performClick();
+            });
+            android.app.Activity log = ins.waitForMonitorWithTimeout(mon, 10000);
+            assertNotNull("شاشة السجل ما فتحتش", log);
+            SystemClock.sleep(800);
+            final int[] rows = {0};
+            ins.runOnMainSync(() -> {
+                java.util.List<android.view.View> tv = new java.util.ArrayList<>();
+                collect(log.getWindow().getDecorView(), android.widget.TextView.class, tv);
+                for (android.view.View v : tv) {
+                    String t = ((android.widget.TextView) v).getText().toString();
+                    if (t.contains("انقطعت التغطية") || t.contains("عادت التغطية")) rows[0]++;
+                }
+            });
+            assertEquals("السجل الكامل فيه الكل", 7, rows[0]);
+            ins.runOnMainSync(log::finish);
+        } finally {
+            ins.removeMonitor(mon);
+            MonitorStore.clear(ctx);
+            ins.runOnMainSync(a::finish);
+            SystemClock.sleep(800);
+        }
+    }
+
     @Test public void t99_benchmark() {
         long[][] lockE = new long[3][], lockP = new long[3][], unE = new long[3][];
         for (int i = 0; i < 3; i++) {

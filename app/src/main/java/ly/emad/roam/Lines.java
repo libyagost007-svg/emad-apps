@@ -22,7 +22,7 @@ import java.util.Map;
  * الخطوط في الهاتف. أندرويد لا يعطي التطبيقات إلا الخطوط المفعّلة،
  * لذلك يحفظ التطبيق كل خط رآه أو قرأه من صفحة الإعدادات، فيبقى ظاهرًا وهو موقوف.
  */
-final class Lines {
+public final class Lines {
     static final class Line {
         String name, carrier = "", sub = "", number = "", network = "";
         boolean esim, active, roaming, known;
@@ -295,7 +295,7 @@ final class Lines {
         return ls.isEmpty() ? null : ls.get(0).name;
     }
 
-    static String target(Context c) { return target(c, load(c)); }
+    public static String target(Context c) { return target(c, load(c)); }
 
     static void setTarget(Context c, String n) { prefs(c).edit().putString("target", n).apply(); }
 

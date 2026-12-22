@@ -1,0 +1,504 @@
+package ly.emad.roam.rased;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
+
+import android.app.AlertDialog;
+import android.app.Instrumentation;
+import android.app.NotificationManager;
+import android.app.UiAutomation;
+import android.app.job.JobInfo;
+import android.app.job.JobScheduler;
+import android.content.Context;
+import android.content.DialogInterface;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Typeface;
+import android.os.ParcelFileDescriptor;
+import android.os.SystemClock;
+import android.service.notification.StatusBarNotification;
+import android.util.Log;
+import android.view.View;
+import android.widget.EditText;
+import android.widget.TextView;
+
+import androidx.test.core.app.ActivityScenario;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
+
+import org.junit.AfterClass;
+import org.junit.BeforeClass;
+import org.junit.FixMethodOrder;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.junit.runners.MethodSorters;
+
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Calendar;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
+
+/** اختبارات «رصيد» على محاكي أندرويد حقيقي: الشاشات، طلب الأكواد، التعبئة، الإعدادات، التنبيهات، الرسايل، والكاميرا. */
+@RunWith(AndroidJUnit4.class)
+@FixMethodOrder(MethodSorters.NAME_ASCENDING)
+public class RasedDeviceTest {
+    static final String T = "RasedTest";
+    static Instrumentation ins;
+    static UiAutomation ui;
+    static Context ctx;
+    static final Map<String, String> replies = new ConcurrentHashMap<>();
+
+    static String date(int plusDays) {
+        Calendar c = Calendar.getInstance();
+        c.add(Calendar.DAY_OF_MONTH, plusDays);
+        return new SimpleDateFormat("dd/MM/yyyy", Locale.ROOT).format(c.getTime());
+    }
+
+    static Lines.Line line(int sub, int op, String name, String number, boolean roaming) {
+        Lines.Line l = new Lines.Line();
+        l.subId = sub; l.op = op; l.name = name; l.number = number; l.roaming = roaming; l.carrier = name;
+        return l;
+    }
+
+    @BeforeClass public static void setUp() {
+        ins = InstrumentationRegistry.getInstrumentation();
+        ui = ins.getUiAutomation();
+        ctx = ins.getTargetContext();
+        for (String p : new String[]{"CALL_PHONE", "READ_PHONE_STATE", "READ_PHONE_NUMBERS", "POST_NOTIFICATIONS", "RECEIVE_SMS"})
+            shell("pm grant ly.emad.roam android.permission." + p);
+        shell("settings put global window_animation_scale 0");
+        Lines.fake = new ArrayList<>(Arrays.asList(
+                line(3, Codes.LIBYANA, "Libyana", "0920000002", false),
+                line(2, Codes.MADAR, "ALMADAR", "0910000001", true)));
+        replies.put("*111#", "رصيدك الحالي 18.750 د.ل صالح حتى " + date(9));
+        replies.put("*000*0#", "باقة نت: متبقي 7.4 GB من 20 GB، تنتهي في " + date(9));
+        // ليبيانا: *121# قائمة؛ الاستعلام هو الخيار 3، والباقي فيه فلوس وما ينختارش
+        replies.put("*121#", "1. شحن الرصيد\n2. تحويل رصيد\n3. استعلام عن الرصيد\n4. سلفني");
+        replies.put("*121*3#", "رصيدك 4.200 د.ل");
+        replies.put("*222#", "الرصيد المتبقي من باقتك 1.1GB صالحة حتى " + date(12));
+        replies.put("*131#", "المتبقي 140 دقيقة و 50 رسالة");
+        replies.put("*777#", "1. شحن\n2. تحويل رصيد\n3. سلفني");
+        Ussd.fake = (sub, code) -> {
+            if (code.startsWith("*112*")) return "تم شحن رصيدك بقيمة 20 د.ل بنجاح. رصيدك الآن 38.750 د.ل";
+            return replies.get(code);
+        };
+        Caller.fake = true;
+        // لو شاشة رصيد انفتحت في اختبارات حارس وطلبت كود حقيقي، نستنوه يكمل قبل الردود الوهمية
+        long end = SystemClock.uptimeMillis() + 60000;
+        while (Ussd.busy() && SystemClock.uptimeMillis() < end) SystemClock.sleep(200);
+        Store.reset(ctx);
+    }
+
+    @AfterClass public static void tearDown() { Ussd.fake = null; Lines.fake = null; Caller.fake = false; }
+
+    static String shell(String cmd) {
+        try (ParcelFileDescriptor pfd = ui.executeShellCommand(cmd);
+             FileInputStream in = new FileInputStream(pfd.getFileDescriptor())) {
+            byte[] b = new byte[4096];
+            StringBuilder sb = new StringBuilder();
+            int n;
+            while ((n = in.read(b)) > 0) sb.append(new String(b, 0, n));
+            return sb.toString();
+        } catch (Exception e) { return ""; }
+    }
+
+    static void shot(String name) {
+        SystemClock.sleep(1200);
+        Bitmap b = ui.takeScreenshot();
+        if (b == null) return;
+        File dir = new File(ctx.getExternalFilesDir(null), "shots");
+        dir.mkdirs();
+        try (FileOutputStream o = new FileOutputStream(new File(dir, name + ".png"))) {
+            b.compress(Bitmap.CompressFormat.PNG, 100, o);
+        } catch (Exception e) { Log.w(T, "shot", e); }
+    }
+
+    static RasedActivity act(ActivityScenario<RasedActivity> s) {
+        AtomicReference<RasedActivity> a = new AtomicReference<>();
+        s.onActivity(a::set);
+        return a.get();
+    }
+
+    static View find(ActivityScenario<RasedActivity> s, String tag) {
+        AtomicReference<View> v = new AtomicReference<>();
+        s.onActivity(a -> v.set(a.getWindow().getDecorView().findViewWithTag(tag)));
+        return v.get();
+    }
+
+    static String text(ActivityScenario<RasedActivity> s, String tag) {
+        AtomicReference<String> t = new AtomicReference<>();
+        s.onActivity(a -> {
+            View v = a.getWindow().getDecorView().findViewWithTag(tag);
+            t.set(v instanceof TextView ? ((TextView) v).getText().toString() : null);
+        });
+        return t.get();
+    }
+
+    /** يستنى لين النص في الفيو يحتوي على want (لين 12 ثانية). */
+    static String waitText(ActivityScenario<RasedActivity> s, String tag, String want) {
+        long end = SystemClock.uptimeMillis() + 12000;
+        String t = null;
+        while (SystemClock.uptimeMillis() < end) {
+            t = text(s, tag);
+            if (t != null && t.contains(want)) return t;
+            SystemClock.sleep(200);
+        }
+        throw new AssertionError("«" + tag + "» ما وصلش «" + want + "»، النص: " + t);
+    }
+
+    static void click(ActivityScenario<RasedActivity> s, String tag) {
+        AtomicReference<Boolean> ok = new AtomicReference<>(false);
+        s.onActivity(a -> {
+            View v = a.getWindow().getDecorView().findViewWithTag(tag);
+            if (v != null) { v.performClick(); ok.set(true); }
+        });
+        assertTrue("ما لقيتش «" + tag + "»", ok.get());
+        SystemClock.sleep(400);
+    }
+
+    static void type(ActivityScenario<RasedActivity> s, String tag, String value) {
+        s.onActivity(a -> ((EditText) a.getWindow().getDecorView().findViewWithTag(tag)).setText(value));
+        SystemClock.sleep(200);
+    }
+
+    static void dialogYes(ActivityScenario<RasedActivity> s) {
+        s.onActivity(a -> {
+            AlertDialog d = a.lastDialog;
+            assertNotNull("ما طلعش سؤال التأكيد", d);
+            assertTrue(d.isShowing());
+            d.getButton(DialogInterface.BUTTON_POSITIVE).performClick();
+        });
+        SystemClock.sleep(400);
+    }
+
+    static boolean sent(String x) {
+        synchronized (Ussd.sent) { return Ussd.sent.contains(x); }
+    }
+
+    // ------------------------------------------------------------------------------------------
+
+    static boolean sentAny(String prefix) {
+        synchronized (Ussd.sent) { for (String x : Ussd.sent) if (x.startsWith(prefix)) return true; }
+        return false;
+    }
+
+    @Test public void t01_homeShowsEveryLineWithConfirmedCodes() {
+        Ussd.sent.clear();
+        try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
+            waitText(s, "line.balance.s2", "18.750");
+            waitText(s, "line.data.s2", "7.4 قيقا من 20 قيقا");
+            waitText(s, "line.balance.s3", "4.200");
+            long end = SystemClock.uptimeMillis() + 10000;
+            while (SystemClock.uptimeMillis() < end && !sent("3|*131#")) SystemClock.sleep(200);
+            // كل كود من شريحته، والمدار بالأكواد المؤكدة
+            for (String x : new String[]{"2|*111#", "2|*000*0#", "3|*121#", "3|*121*3#", "3|*222#", "3|*131#"}) assertTrue(x, sent(x));
+            assertFalse("المدار ما عندهاش كود دقايق", sent("2|*131#"));
+            // من قائمة *121# اختار الاستعلام بس، وما لمسش الشحن ولا التحويل ولا السلفة
+            for (String x : new String[]{"3|*121*1#", "3|*121*2#", "3|*121*4#"}) assertFalse(x, sent(x));
+            assertEquals("*121*3#", Store.learned(ctx, "s3", Codes.BAL));
+            assertTrue(waitText(s, "line.codes.s3", "*121*3#").contains("*222#"));
+            assertTrue(text(s, "line.codes.s2").contains("*111#"));
+            // خط التجوال (المدار هنا) أول، وما فيش شريط تبويبات «رصيد» القديم
+            assertNotNull(find(s, "home.charge"));
+            assertNotNull(find(s, "home.codes"));
+            View nav = find(s, "nav.0");
+            assertTrue(nav == null || !nav.isShown());
+            SystemClock.sleep(600);
+            shot("01-home");
+            Log.i(T, "PASS home " + text(s, "header.sub"));
+        }
+    }
+
+    @Test public void t02_detailShowsRingUsageAndForecast() {
+        List<Usage.Sample> h = new ArrayList<>();
+        long now = System.currentTimeMillis();
+        double mb = 7.4 * 1024 + 6 * 1000;
+        for (int d = 6; d >= 1; d--) { h.add(new Usage.Sample(now - d * 86_400_000L, mb)); mb -= 1000; }
+        Store.setHistory(ctx, "s2", h);
+        try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
+            waitText(s, "line.balance.s2", "18.750");
+            click(s, "home.usage");
+            waitText(s, "detail.balance", "18.750");
+            View ring = find(s, "detail.ring");
+            assertTrue(ring.getContentDescription().toString().contains("7.4"));
+            assertTrue(waitText(s, "detail.forecast", "تكفيك").contains("تخلص بعد 9"));
+            assertNotNull(find(s, "detail.bars"));
+            assertTrue(text(s, "detail.raw").contains("GB"));
+            shot("02-detail");
+            click(s, "btn.back");
+            assertNotNull(find(s, "line.s2"));
+        }
+    }
+
+    @Test public void t03_rechargeMadarSendsCardCode() {
+        Ussd.sent.clear();
+        try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
+            click(s, "home.charge");
+            assertTrue(text(s, "charge.preview").startsWith("*112*"));
+            type(s, "charge.card", "1234567890123");
+            assertEquals("*112*1234567890123#", text(s, "charge.preview"));
+            click(s, "charge.go");
+            shot("03a-confirm");
+            dialogYes(s);
+            waitText(s, "charge.reply", "تم شحن رصيدك");
+            assertTrue(sent("2|*112*1234567890123#"));
+            assertTrue(Store.lastRechargeOk(ctx));
+            assertEquals(38.75, Store.snap(ctx, "s2").r.balance, 1e-9);
+            shot("03-recharge");
+        }
+    }
+
+    @Test public void t04_rechargeLibyanaCallsFromSameSimAndRejectsBadCard() {
+        Ussd.sent.clear();
+        Caller.placed.clear();
+        try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
+            click(s, "home.charge");
+            click(s, "charge.line.s3");
+            assertTrue(text(s, "charge.preview"), text(s, "charge.preview").startsWith("120"));
+            type(s, "charge.card", "12345");
+            s.onActivity(a -> a.lastDialog = null);
+            click(s, "charge.go");
+            s.onActivity(a -> assertTrue(a.lastDialog == null || !a.lastDialog.isShowing()));
+            assertTrue(Caller.placed.isEmpty());
+            type(s, "charge.card", "9876543210123");
+            click(s, "charge.go");
+            s.onActivity(a -> {
+                TextView m = a.lastDialog.findViewById(android.R.id.message);
+                assertTrue(m.getText().toString(), m.getText().toString().contains("نتصلوا من نفس الشريحة"));
+            });
+            assertTrue("ما يتصلش قبل التأكيد", Caller.placed.isEmpty());
+            dialogYes(s);
+            waitText(s, "charge.reply", "اتصلنا");
+            assertEquals("[3|1209876543210123]", Caller.placed.toString());
+            assertFalse("شحن ليبيانا مش USSD", sentAny("3|120") || sentAny("3|*120"));
+        }
+    }
+
+    @Test public void t05_codesTestWalksMenuButNeverPicksMoneyOptions() {
+        Ussd.sent.clear();
+        try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
+            click(s, "home.codes");
+            click(s, "codes.op.0");
+            assertNotNull("قائمة كل أكواد ليبيانا", find(s, "codes.all"));
+            click(s, "codes.test.1");
+            String p = waitText(s, "codes.parsed", "التطبيق فهم");
+            assertTrue(p, p.contains("1.1 قيقا"));
+            assertTrue(text(s, "codes.raw").contains("1.1GB"));
+            shot("05-codes");
+            // الرصيد من قائمة *121#
+            click(s, "codes.test.0");
+            p = waitText(s, "codes.parsed", "4.200");
+            assertTrue(p, p.contains("*121*3#"));
+            // قائمة كلها فلوس: ما يختارش منها شي
+            type(s, "codes.in.0", "*777#");
+            click(s, "codes.test.0");
+            waitText(s, "codes.parsed", "ما فيهاش خيار");
+            assertFalse(sentAny("3|*777*"));
+        }
+    }
+
+    @Test public void t06_codesSaveValidateAndReset() {
+        try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
+            click(s, "home.codes");
+            click(s, "codes.op.1");
+            type(s, "codes.in.0", "*999#");
+            click(s, "codes.save");
+            assertEquals("*999#", Store.code(ctx, Codes.MADAR, Codes.BAL));
+            type(s, "codes.in.0", "123");
+            click(s, "codes.save");
+            assertEquals("كود غلط ما ينحفظش", "*999#", Store.code(ctx, Codes.MADAR, Codes.BAL));
+            type(s, "codes.in.3", "*112*55#");
+            click(s, "codes.save");
+            assertEquals("كود شحن بلا V ما ينحفظش", "*112*V#", Store.code(ctx, Codes.MADAR, Codes.RECH));
+            click(s, "codes.reset");
+            assertEquals("*111#", Store.code(ctx, Codes.MADAR, Codes.BAL));
+            assertEquals("*000*0#", Store.code(ctx, Codes.MADAR, Codes.DATA));
+            click(s, "codes.op.0");
+            assertEquals("120V", Store.code(ctx, Codes.LIBYANA, Codes.RECH));
+            type(s, "codes.in.3", "120");
+            click(s, "codes.save");
+            assertEquals("120V", Store.code(ctx, Codes.LIBYANA, Codes.RECH));
+        }
+    }
+
+    @Test public void t07_lowBalanceRaisesNotification() throws Exception {
+        NotificationManager nm = ctx.getSystemService(NotificationManager.class);
+        nm.cancelAll();
+        replies.put("*111#", "رصيدك 2.500 د.ل");
+        replies.put("*000*0#", "متبقي 700 MB من 20 GB، تنتهي في " + date(1));
+        CountDownLatch done = new CountDownLatch(1);
+        ins.runOnMainSync(() -> Refresh.line(ctx, Lines.fake.get(1), done::countDown));
+        assertTrue(done.await(20, TimeUnit.SECONDS));
+        SystemClock.sleep(800);
+        List<String> titles = new ArrayList<>();
+        for (StatusBarNotification n : nm.getActiveNotifications())
+            titles.add(String.valueOf(n.getNotification().extras.getCharSequence("android.title")));
+        Log.i(T, "notifications " + titles);
+        assertTrue(titles.toString(), titles.toString().contains("الرصيد نزل"));
+        assertTrue(titles.toString(), titles.toString().contains("الإنترنت قرب يخلص"));
+        assertTrue(titles.toString(), titles.toString().contains("الباقة تخلص بكرة"));
+        nm.cancelAll();
+        CountDownLatch again = new CountDownLatch(1);
+        ins.runOnMainSync(() -> Refresh.line(ctx, Lines.fake.get(1), again::countDown));
+        assertTrue(again.await(20, TimeUnit.SECONDS));
+        SystemClock.sleep(500);
+        assertEquals(0, nm.getActiveNotifications().length);
+        replies.put("*111#", "رصيدك الحالي 18.750 د.ل صالح حتى " + date(9));
+        replies.put("*000*0#", "باقة نت: متبقي 7.4 GB من 20 GB، تنتهي في " + date(9));
+    }
+
+    @Test public void t08_alertLimitsEditable() {
+        try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
+            click(s, "home.alerts");
+            shot("08-alerts");
+            click(s, "lim.bal");
+            s.onActivity(a -> {
+                AlertDialog d = a.lastDialog;
+                EditText e = findEdit(d.getWindow().getDecorView());
+                e.setText("10");
+                d.getButton(DialogInterface.BUTTON_POSITIVE).performClick();
+            });
+            SystemClock.sleep(500);
+            assertEquals(10, Store.limits(ctx).balance, 1e-9);
+            waitText(s, "lim.bal", "10 د.ل");
+            click(s, "interval.120");
+            assertEquals(120, Store.interval(ctx));
+        }
+    }
+
+    static EditText findEdit(View v) {
+        if (v instanceof EditText) return (EditText) v;
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                EditText e = findEdit(g.getChildAt(i));
+                if (e != null) return e;
+            }
+        }
+        return null;
+    }
+
+    @Test public void t09_operatorSmsUpdatesLine() {
+        AtomicReference<Boolean> r = new AtomicReference<>();
+        ins.runOnMainSync(() -> r.set(SmsIn.handle(ctx, "ALMADAR", "تم شحن رصيدك بنجاح. رصيدك الحالي 41.000 د.ل", 2)));
+        assertTrue(r.get());
+        assertEquals(41.0, Store.snap(ctx, "s2").r.balance, 1e-9);
+        ins.runOnMainSync(() -> r.set(SmsIn.handle(ctx, "0912345678", "رصيدك 1 د.ل", 2)));
+        assertFalse("رسالة من رقم جوال مش من الشركة", r.get());
+        assertEquals(41.0, Store.snap(ctx, "s2").r.balance, 1e-9);
+        ins.runOnMainSync(() -> r.set(SmsIn.handle(ctx, "1214", "المتبقي من باقتك 3 GB", 3)));
+        assertTrue(r.get());
+        assertEquals(3 * 1024, Store.snap(ctx, "s3").r.dataMb, 1e-6);
+    }
+
+    @Test public void t10_cameraTextRecognitionReadsCard() throws Exception {
+        Bitmap b = Bitmap.createBitmap(1400, 520, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
+        c.drawColor(Color.WHITE);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setColor(Color.BLACK);
+        p.setTypeface(Typeface.create(Typeface.MONOSPACE, Typeface.BOLD));
+        p.setTextSize(64);
+        c.drawText("LIBYANA  10 LD", 80, 140, p);
+        p.setTextSize(110);
+        c.drawText("1234 5678 90123", 80, 330, p);
+        p.setTextSize(48);
+        c.drawText("SN 000981", 80, 450, p);
+        CountDownLatch done = new CountDownLatch(1);
+        AtomicReference<String> card = new AtomicReference<>();
+        AtomicReference<String> all = new AtomicReference<>();
+        ins.runOnMainSync(() -> Scan.fromBitmap(b, (cd, t) -> { card.set(cd); all.set(t); done.countDown(); }));
+        assertTrue("الكاميرا ما ردتش", done.await(60, TimeUnit.SECONDS));
+        Log.i(T, "OCR text: " + all.get());
+        assertEquals("1234567890123", card.get());
+    }
+
+    @Test public void t11_realTelephonyCallReturns() throws Exception {
+        // المسار الحقيقي (بلا ردود وهمية): sendUssdRequest على شريحة المحاكي، لازم يرجع رد ولا خطأ وما يطيحش
+        Ussd.Fake keep = Ussd.fake;
+        Ussd.fake = null;
+        long keepT = Ussd.TIMEOUT_MS;
+        Ussd.TIMEOUT_MS = 25_000;
+        CountDownLatch done = new CountDownLatch(1);
+        AtomicReference<String> out = new AtomicReference<>();
+        try {
+            ins.runOnMainSync(() -> Ussd.run(ctx, -1, "*111#", (reply, err) -> { out.set(reply != null ? "REPLY " + reply : "ERR " + err); done.countDown(); }));
+            assertTrue("ما رجعش شي من الاتصالات", done.await(40, TimeUnit.SECONDS));
+            Log.i(T, "REAL USSD -> " + out.get());
+            assertNotNull(out.get());
+        } finally {
+            Ussd.fake = keep;
+            Ussd.TIMEOUT_MS = keepT;
+        }
+    }
+
+    @Test public void t12_backgroundRefreshScheduled() {
+        JobScheduler js = ctx.getSystemService(JobScheduler.class);
+        Store.setInterval(ctx, 120);
+        RefreshJob.schedule(ctx);
+        JobInfo j = js.getPendingJob(RefreshJob.ID);
+        assertNotNull(j);
+        assertEquals(120 * 60_000L, j.getIntervalMillis());
+        assertTrue(j.isPersisted());
+        Store.setInterval(ctx, 0);
+        RefreshJob.schedule(ctx);
+        assertEquals(null, js.getPendingJob(RefreshJob.ID));
+        Store.setInterval(ctx, 360);
+        RefreshJob.schedule(ctx);
+        assertEquals(360 * 60_000L, js.getPendingJob(RefreshJob.ID).getIntervalMillis());
+    }
+
+    @Test public void t13_madarDataFallsBackToQuotaMenu() throws Exception {
+        Ussd.sent.clear();
+        Store.forget(ctx, "s2", Codes.DATA);
+        String keep = replies.remove("*000*0#");
+        replies.put("*000#", "1. العروض\n2. الحصة الحالية\n3. نت لغيرك\n4. نت في وقته");
+        replies.put("*000*2#", "حصتك الحالية: متبقي 5 GB من 20 GB");
+        try {
+            CountDownLatch done = new CountDownLatch(1);
+            ins.runOnMainSync(() -> Refresh.line(ctx, Lines.fake.get(1), done::countDown));
+            assertTrue(done.await(20, TimeUnit.SECONDS));
+            for (String x : new String[]{"2|*000*0#", "2|*000#", "2|*000*2#"}) assertTrue(x, sent(x));
+            for (String x : new String[]{"2|*000*1#", "2|*000*3#", "2|*000*4#"}) assertFalse(x, sent(x));
+            assertEquals(5 * 1024, Store.snap(ctx, "s2").r.dataMb, 1e-6);
+            assertEquals("*000*2#", Store.learned(ctx, "s2", Codes.DATA));
+            // المرة الجاية يبدا بالطريق اللي لقاه
+            Ussd.sent.clear();
+            CountDownLatch again = new CountDownLatch(1);
+            ins.runOnMainSync(() -> Refresh.line(ctx, Lines.fake.get(1), again::countDown));
+            assertTrue(again.await(20, TimeUnit.SECONDS));
+            assertTrue(sent("2|*000*2#"));
+            assertFalse(sent("2|*000#"));
+        } finally {
+            replies.put("*000*0#", keep);
+            replies.remove("*000#"); replies.remove("*000*2#");
+            Store.forget(ctx, "s2", Codes.DATA);
+        }
+    }
+
+    @Test public void t14_screensForReview() {
+        try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
+            waitText(s, "line.balance.s2", ".");
+            shot("14-home");
+            click(s, "home.charge");
+            shot("14-charge");
+            click(s, "btn.back");
+            click(s, "home.codes");
+            shot("14-codes");
+        }
+    }
+}

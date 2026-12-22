@@ -83,13 +83,12 @@ public class MainActivity extends Activity {
             if (next >= 0 && next < TABS.length) switchTab(next, dir);
         });
         for (int i = 0; i < 5; i++) {
-            ScrollView sv = new ScrollView(this);
-            sv.setVerticalScrollBarEnabled(false);
-            sv.setOverScrollMode(View.OVER_SCROLL_NEVER);
+            // كل تبويب كامل في الشاشة بدون سكرول: لو المحتوى أطول من الشاشة يصغر شوية باش يدخل كله
+            FitFrame sv = new FitFrame(this);
             LinearLayout c = new LinearLayout(this);
             c.setOrientation(LinearLayout.VERTICAL);
-            c.setPadding(dp(18), dp(8), dp(18), dp(28));
-            sv.addView(c);
+            c.setPadding(dp(16), dp(4), dp(16), dp(12));
+            sv.addView(c, new FrameLayout.LayoutParams(-1, -2));
             cols[i] = c;
             sv.setVisibility(i == 0 ? View.VISIBLE : View.GONE);
             tabViews[i] = sv;
@@ -206,22 +205,13 @@ public class MainActivity extends Activity {
         setupBox.setOrientation(LinearLayout.VERTICAL);
         linesCol.addView(setupBox);
 
-        // بطاقاتي وأرقامي (كانوا في «المزيد»)
-        LinearLayout quick = new LinearLayout(this);
-        quick.setOrientation(LinearLayout.HORIZONTAL);
-        quick.addView(quickEntry("بطاقاتي", "كل الشرائح", CardsActivity.class), quickLp(false));
-        quick.addView(quickEntry("أرقامي", "انسخ أي رقم", NumbersActivity.class), quickLp(true));
-        LinearLayout.LayoutParams ql = new LinearLayout.LayoutParams(-1, -2);
-        ql.bottomMargin = dp(14);
-        linesCol.addView(quick, ql);
-
         LinearLayout lbl = new LinearLayout(this);
         lbl.setOrientation(LinearLayout.HORIZONTAL);
         lbl.setGravity(Gravity.CENTER_VERTICAL);
-        lbl.setPadding(dp(6), dp(6), dp(6), dp(10));
+        lbl.setPadding(dp(6), dp(2), dp(6), dp(6));
         lbl.addView(Ui.text(this, "الخطوط في هاتفك", 13, Ui.med, Ui.LABEL), new LinearLayout.LayoutParams(0, -2, 1));
         TextView l2 = Ui.text(this, "تحديث", 13, Ui.med, Ui.GOLD2);
-        l2.setPadding(dp(10), dp(4), dp(10), dp(4));
+        l2.setPadding(dp(10), dp(2), dp(10), dp(2));
         l2.setOnClickListener(v -> { Ui.buzz(this, false); spin(v); refresh(); });
         lbl.addView(l2);
         linesCol.addView(lbl);
@@ -231,23 +221,25 @@ public class MainActivity extends Activity {
         linesCol.addView(list);
 
         big = new BigButton(this);
-        LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(-1, dp(160));
-        bl.topMargin = dp(12);
+        LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(-1, dp(104));
+        bl.topMargin = dp(6);
         linesCol.addView(big, bl);
         big.setOnClickListener(v -> act());
 
-        TextView swap = Ui.text(this, "⇄  تبديل الخط النشِط", 15, Ui.bold, Ui.GOLD1);
-        swap.setGravity(Gravity.CENTER);
-        swap.setPadding(dp(14), dp(14), dp(14), dp(14));
-        swap.setBackground(Ui.round(this, 0x1FC79A3E, 0x66C79A3E, 1, 18));
-        press(swap);
-        swap.setOnClickListener(v -> swap());
-        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(-1, -2);
-        sl.topMargin = dp(12);
-        linesCol.addView(swap, sl);
-        TextView sh = Ui.text(this, "يفعّل الخط الموقوف؛ وإن كان لديك خطان نشطان يسألك أيّهما تُوقف.", 12, Ui.reg, 0xFF5D6A87);
-        sh.setPadding(dp(6), dp(8), dp(6), 0);
-        linesCol.addView(sh);
+        // بطاقاتي وأرقامي تحت زر القفل، و«رصيد» تحتهم
+        LinearLayout quick = new LinearLayout(this);
+        quick.setOrientation(LinearLayout.HORIZONTAL);
+        quick.addView(quickEntry("بطاقاتي", "كل الشرائح", CardsActivity.class), quickLp(false));
+        quick.addView(quickEntry("أرقامي", "انسخ أي رقم", NumbersActivity.class), quickLp(true));
+        LinearLayout.LayoutParams ql = new LinearLayout.LayoutParams(-1, -2);
+        ql.topMargin = dp(12);
+        linesCol.addView(quick, ql);
+
+        View bal = quickEntry("رصيد", "رصيدك ونتك لكل خط، وتعبئة الكرت", ly.emad.roam.rased.RasedActivity.class);
+        bal.setTag("entry.rased");
+        LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-1, -2);
+        rl.topMargin = dp(10);
+        linesCol.addView(bal, rl);
     }
 
     private void buildSetup() {
@@ -324,7 +316,7 @@ public class MainActivity extends Activity {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.HORIZONTAL);
         c.setGravity(Gravity.CENTER_VERTICAL);
-        c.setPadding(dp(14), dp(13), dp(14), dp(13));
+        c.setPadding(dp(14), dp(8), dp(14), dp(8));
         GradientDrawable bg;
         if (sel) {
             bg = Ui.grad(this, 0x2EC79A3E, 0x08FFFFFF, 22, GradientDrawable.Orientation.TL_BR);
@@ -332,14 +324,14 @@ public class MainActivity extends Activity {
         } else bg = Ui.round(this, 0x0AFFFFFF, 0x12FFFFFF, 1, 22);
         c.setBackground(bg);
         c.setElevation(sel ? dp(6) : 0);
-        c.addView(new SimIcon(this, sel, l.on()), new LinearLayout.LayoutParams(dp(46), dp(46)));
+        c.addView(new SimIcon(this, sel, l.on()), new LinearLayout.LayoutParams(dp(34), dp(34)));
         LinearLayout t = new LinearLayout(this);
         t.setOrientation(LinearLayout.VERTICAL);
         t.setPadding(dp(12), 0, dp(8), 0);
         LinearLayout top = new LinearLayout(this);
         top.setOrientation(LinearLayout.HORIZONTAL);
         top.setGravity(Gravity.CENTER_VERTICAL);
-        TextView name = Ui.text(this, l.name, 16, Ui.bold, Ui.TEXT);
+        TextView name = Ui.text(this, l.name, 15, Ui.bold, Ui.TEXT);
         name.setTextDirection(View.TEXT_DIRECTION_LOCALE);
         top.addView(name);
         if (l.roaming) top.addView(tag("تجوال", 0xFF3B2A0C, 0xFFF0C56A));
@@ -347,7 +339,7 @@ public class MainActivity extends Activity {
         t.addView(top);
         String carrier = l.carrier == null || l.carrier.isEmpty() || l.carrier.equals(l.name) ? "" : l.carrier + " · ";
         TextView s = Ui.text(this, carrier + (l.on() ? "مفعّل" : "موقوف"), 12, Ui.reg, Ui.MUTED);
-        s.setPadding(0, dp(4), 0, 0);
+        s.setPadding(0, dp(1), 0, 0);
         t.addView(s);
         c.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
         c.addView(new Dot(this, l.on()), new LinearLayout.LayoutParams(dp(14), dp(14)));
@@ -361,7 +353,7 @@ public class MainActivity extends Activity {
             if (nv != null) { nv.setScaleX(0.96f); nv.setScaleY(0.96f); nv.animate().scaleX(1).scaleY(1).setDuration(380).setInterpolator(new OvershootInterpolator(3)).start(); }
         });
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.bottomMargin = dp(10);
+        lp.bottomMargin = dp(7);
         c.setLayoutParams(lp);
         return c;
     }
@@ -396,23 +388,6 @@ public class MainActivity extends Activity {
         Ui.buzz(this, true);
         final int opn = l.on() ? GuardService.LOCK : GuardService.UNLOCK;
         GuardService.self.run(l.name, opn, MainActivity.class, true);
-        reopen(GuardService.LOCK);
-    }
-
-    /** تبديل الخط النشِط: يفعّل الخط الموقوف (ويتولّى النظام إيقاف الآخر عند الحاجة). */
-    private void swap() {
-        Lines.Line on = null, off = null;
-        for (Lines.Line l : lines) {
-            if (l.on() && on == null) on = l;
-            if (!l.on() && off == null) off = l;
-        }
-        String name; int op;
-        if (off != null) { name = off.name; op = GuardService.UNLOCK; }
-        else if (on != null) { name = on.name; op = GuardService.LOCK; }
-        else return;
-        if (!svcReady()) return;
-        Ui.buzz(this, true);
-        GuardService.self.run(name, op, MainActivity.class, true);
         reopen(GuardService.LOCK);
     }
 
@@ -540,7 +515,7 @@ public class MainActivity extends Activity {
         LinearLayout sw = new LinearLayout(this);
         sw.setOrientation(LinearLayout.HORIZONTAL);
         sw.setGravity(Gravity.CENTER_VERTICAL);
-        sw.setPadding(dp(14), dp(14), dp(14), dp(14));
+        sw.setPadding(dp(14), dp(10), dp(14), dp(10));
         GradientDrawable bg = Ui.grad(this, on ? 0x2E3DDC97 : 0x18FFFFFF, 0x08FFFFFF, 20, GradientDrawable.Orientation.TL_BR);
         bg.setStroke(dp(1), on ? 0x663DDC97 : 0x33FFFFFF);
         sw.setBackground(bg);
@@ -565,13 +540,13 @@ public class MainActivity extends Activity {
 
         // طريقة التنبيه
         TextView al = Ui.text(this, "طريقة التنبيه", 13, Ui.med, Ui.LABEL);
-        al.setPadding(dp(6), dp(20), dp(6), dp(10));
+        al.setPadding(dp(6), dp(12), dp(6), dp(6));
         monCol.addView(al);
         monCol.addView(alertRow());
 
         // حالة الخطوط الآن
         TextView st = Ui.text(this, "التغطية الآن", 13, Ui.med, Ui.LABEL);
-        st.setPadding(dp(6), dp(20), dp(6), dp(10));
+        st.setPadding(dp(6), dp(12), dp(6), dp(6));
         monCol.addView(st);
         monStatus = new LinearLayout(this);
         monStatus.setOrientation(LinearLayout.VERTICAL);
@@ -582,7 +557,7 @@ public class MainActivity extends Activity {
         LinearLayout lg = new LinearLayout(this);
         lg.setOrientation(LinearLayout.HORIZONTAL);
         lg.setGravity(Gravity.CENTER_VERTICAL);
-        lg.setPadding(dp(6), dp(20), dp(6), dp(10));
+        lg.setPadding(dp(6), dp(12), dp(6), dp(6));
         lg.addView(Ui.text(this, "سجل الانقطاعات", 13, Ui.med, Ui.LABEL), new LinearLayout.LayoutParams(0, -2, 1));
         List<MonitorStore.Event> log = MonitorStore.log(this);
         if (!log.isEmpty()) {
@@ -596,7 +571,17 @@ public class MainActivity extends Activity {
             monCol.addView(empty("لا انقطاعات مسجّلة بعد"));
         } else {
             int shown = 0;
-            for (MonitorStore.Event e : log) { monCol.addView(logRow(e)); if (++shown >= 40) break; }
+            for (MonitorStore.Event e : log) { monCol.addView(logRow(e)); if (++shown >= 4) break; }
+            if (log.size() > 4) {
+                TextView all = Ui.text(this, "السجل كامل (" + log.size() + ")  ›", 14, Ui.bold, Ui.GOLD1);
+                all.setGravity(Gravity.CENTER);
+                all.setTag("mon.fullLog");
+                all.setPadding(dp(12), dp(10), dp(12), dp(10));
+                all.setBackground(Ui.round(this, 0x1FC79A3E, 0x66C79A3E, 1, 14));
+                press(all);
+                all.setOnClickListener(v -> { Ui.buzz(this, false); startActivity(new Intent(this, MonitorLogActivity.class)); });
+                monCol.addView(all);
+            }
         }
     }
 
@@ -642,7 +627,7 @@ public class MainActivity extends Activity {
             LinearLayout r = new LinearLayout(this);
             r.setOrientation(LinearLayout.HORIZONTAL);
             r.setGravity(Gravity.CENTER_VERTICAL);
-            r.setPadding(dp(14), dp(12), dp(14), dp(12));
+            r.setPadding(dp(14), dp(7), dp(14), dp(7));
             r.setBackground(Ui.round(this, 0x0AFFFFFF, 0x14FFFFFF, 1, 18));
             boolean cover = l.on() && l.signal >= 0;
             TextView nm = Ui.text(this, l.name, 15, Ui.bold, Ui.TEXT);
@@ -653,7 +638,7 @@ public class MainActivity extends Activity {
             r.addView(tx, new LinearLayout.LayoutParams(0, -2, 1));
             r.addView(new Bars(this, l.on() ? Math.max(0, l.signal) : -1), new LinearLayout.LayoutParams(dp(30), dp(24)));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-            lp.bottomMargin = dp(8);
+            lp.bottomMargin = dp(5);
             monStatus.addView(r, lp);
         }
     }
@@ -673,7 +658,7 @@ public class MainActivity extends Activity {
         LinearLayout r = new LinearLayout(this);
         r.setOrientation(LinearLayout.HORIZONTAL);
         r.setGravity(Gravity.CENTER_VERTICAL);
-        r.setPadding(dp(12), dp(10), dp(12), dp(10));
+        r.setPadding(dp(12), dp(6), dp(12), dp(6));
         GradientDrawable bg = Ui.round(this, 0x14000000, 0, 0, 12);
         r.setBackground(bg);
         View bar = new View(this);
@@ -718,7 +703,7 @@ public class MainActivity extends Activity {
 
     private void buildButtonsTab() {
         TextView wt = Ui.text(this, "أيقوناتك على الشاشة الرئيسية", 13, Ui.med, Ui.LABEL);
-        wt.setPadding(dp(6), dp(6), dp(6), dp(10));
+        wt.setPadding(dp(6), dp(2), dp(6), dp(6));
         moreCol.addView(wt);
         widgetList = new LinearLayout(this);
         widgetList.setOrientation(LinearLayout.VERTICAL);
@@ -729,12 +714,12 @@ public class MainActivity extends Activity {
         add.setBackground(Ui.grad(this, Ui.GOLD1, Ui.GOLD2, 18, GradientDrawable.Orientation.LEFT_RIGHT));
         press(add);
         add.setOnClickListener(v -> { Ui.buzz(this, true); pinWidget(); });
-        LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(-1, dp(54));
-        al.topMargin = dp(4);
+        LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(-1, dp(48));
+        al.topMargin = dp(2);
         moreCol.addView(add, al);
 
         TextView sc = Ui.text(this, "الاختصارات", 13, Ui.med, Ui.LABEL);
-        sc.setPadding(dp(6), dp(22), dp(6), dp(10));
+        sc.setPadding(dp(6), dp(14), dp(6), dp(6));
         moreCol.addView(sc);
         shortcutRow = new LinearLayout(this);
         shortcutRow.setOrientation(LinearLayout.VERTICAL);
@@ -745,11 +730,11 @@ public class MainActivity extends Activity {
         moreCol.addView(reportBox);
 
         TextView note = Ui.text(this, "يعمل التطبيق بفتح الصفحة المطلوبة في الإعدادات تحت واجهته وضغط الخيار نيابة عنك، فلا ترى إلا هذه الواجهة.", 12, Ui.reg, 0xFF5D6A87);
-        note.setPadding(dp(6), dp(22), dp(6), 0);
+        note.setPadding(dp(6), dp(12), dp(6), 0);
         moreCol.addView(note);
     }
 
-    /** كل أزرار «حارس التجوال» الموجودة على الشاشة الرئيسية، بصورتها وزر «تعديل». */
+    /** كل أزرار «حارس التجوال» على الشاشة الرئيسية، مربعات جنب بعض؛ الضغط على أي وحدة يفتح تعديلها. */
     private void buildWidgetList() {
         if (widgetList == null) return;
         widgetList.removeAllViews();
@@ -757,56 +742,66 @@ public class MainActivity extends Activity {
         int[] ids = m.getAppWidgetIds(new ComponentName(this, RoamWidget.class));
         if (ids == null || ids.length == 0) {
             TextView e = Ui.text(this, "ما فيش أيقونة على الشاشة توا. «أيقونة جديدة» تزيدها لك.", 13, Ui.reg, Ui.MUTED);
-            e.setPadding(dp(14), dp(14), dp(14), dp(14));
+            e.setPadding(dp(14), dp(12), dp(14), dp(12));
             e.setBackground(Ui.round(this, 0x0AFFFFFF, 0x14FFFFFF, 1, 18));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-            lp.bottomMargin = dp(10);
+            lp.bottomMargin = dp(8);
             widgetList.addView(e, lp);
             return;
         }
-        for (int id : ids) widgetList.addView(widgetRow(id));
+        LinearLayout row = null;
+        for (int i = 0; i < ids.length; i++) {
+            if (i % 4 == 0) {
+                row = new LinearLayout(this);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-1, -2);
+                rl.bottomMargin = dp(8);
+                widgetList.addView(row, rl);
+            }
+            View t = widgetRow(ids[i]);
+            LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -2, 1);
+            if (i % 4 != 0) tl.setMarginStart(dp(8));
+            row.addView(t, tl);
+        }
+        if (ids.length % 4 != 0) for (int i = ids.length % 4; i < 4; i++) {
+            LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, 1, 1);
+            tl.setMarginStart(dp(8));
+            row.addView(new View(this), tl);
+        }
     }
 
     private View widgetRow(int id) {
         WidgetCfg w = WidgetCfg.load(this, id);
         LinearLayout r = new LinearLayout(this);
-        r.setOrientation(LinearLayout.HORIZONTAL);
-        r.setGravity(Gravity.CENTER_VERTICAL);
-        r.setPadding(dp(12), dp(12), dp(12), dp(12));
-        r.setBackground(Ui.round(this, 0x0AFFFFFF, 0x22C79A3E, 1, 20));
+        r.setOrientation(LinearLayout.VERTICAL);
+        r.setGravity(Gravity.CENTER_HORIZONTAL);
+        r.setPadding(dp(6), dp(8), dp(6), dp(8));
+        r.setBackground(Ui.round(this, 0x0AFFFFFF, 0x22C79A3E, 1, 18));
         android.widget.ImageView img = new android.widget.ImageView(this);
         int s0 = w.size; w.size = 56; int lb = w.label; w.label = WidgetCfg.L_NONE;
-        img.setImageBitmap(WidgetRender.render(this, w, RoamWidget.lineOn(this, w), dp(64), dp(64)));
+        img.setImageBitmap(WidgetRender.render(this, w, RoamWidget.lineOn(this, w), dp(52), dp(52)));
         w.size = s0; w.label = lb;
         GradientDrawable wall = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0xFF1B2B4A, 0xFF05070C});
-        wall.setCornerRadius(dp(14));
+        wall.setCornerRadius(dp(12));
         img.setBackground(wall);
-        img.setPadding(dp(4), dp(4), dp(4), dp(4));
-        r.addView(img, new LinearLayout.LayoutParams(dp(64), dp(64)));
-        LinearLayout t = new LinearLayout(this);
-        t.setOrientation(LinearLayout.VERTICAL);
-        t.setPadding(dp(12), 0, dp(8), 0);
-        TextView nm = Ui.text(this, w.line != null ? w.line : "الخط المستهدف", 15, Ui.bold, Ui.TEXT);
-        nm.setTextDirection(View.TEXT_DIRECTION_LOCALE);
-        t.addView(nm);
-        String d = WidgetCfg.BG_AR[Math.max(0, Math.min(2, w.bg))] + (w.bg == WidgetCfg.BG_FULL ? " · " + WidgetCfg.SHAPE_AR[Math.max(0, Math.min(7, w.shape))] : "");
-        t.addView(Ui.text(this, d, 12, Ui.reg, Ui.MUTED));
-        r.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
-        TextView ed = Ui.text(this, "تعديل", 14, Ui.bold, Ui.GOLD1);
+        img.setPadding(dp(3), dp(3), dp(3), dp(3));
+        r.addView(img, new LinearLayout.LayoutParams(dp(52), dp(52)));
+        TextView nm = Ui.text(this, w.line != null ? w.line : "المستهدف", 11, Ui.bold, Ui.TEXT);
+        nm.setGravity(Gravity.CENTER);
+        nm.setSingleLine(true);
+        nm.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        nm.setPadding(0, dp(4), 0, 0);
+        r.addView(nm, new LinearLayout.LayoutParams(-1, -2));
+        TextView ed = Ui.text(this, "تعديل", 11, Ui.bold, Ui.GOLD1);
         ed.setGravity(Gravity.CENTER);
-        ed.setPadding(dp(16), dp(9), dp(16), dp(9));
-        ed.setBackground(Ui.round(this, 0x26C79A3E, 0x99C79A3E, 1, 14));
-        press(ed);
-        ed.setContentDescription("تعديل الأيقونة " + id);
-        ed.setOnClickListener(v -> {
+        r.addView(ed, new LinearLayout.LayoutParams(-1, -2));
+        press(r);
+        r.setContentDescription("تعديل الأيقونة " + id);
+        r.setOnClickListener(v -> {
             Ui.buzz(this, false);
             startActivity(new Intent(this, WidgetConfigActivity.class)
                     .putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, id));
         });
-        r.addView(ed);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.bottomMargin = dp(10);
-        r.setLayoutParams(lp);
         return r;
     }
 
@@ -842,6 +837,35 @@ public class MainActivity extends Activity {
         press(c);
         c.setOnClickListener(v -> { Ui.buzz(this, false); startActivity(new Intent(this, to)); overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out); });
         return c;
+    }
+
+    /**
+     * إطار التبويب: المحتوى كامل في الشاشة بدون سكرول. لو أطول من المكان، يصغر من فوق بالنسبة اللي تدخله كله،
+     * واللمس يمشي صح (أندرويد يحوّل مكان اللمسة حسب التصغير).
+     */
+    static final class FitFrame extends FrameLayout {
+        float scale = 1;
+        FitFrame(Context c) { super(c); }
+
+        @Override protected void onMeasure(int wSpec, int hSpec) {
+            int w = MeasureSpec.getSize(wSpec), h = MeasureSpec.getSize(hSpec);
+            setMeasuredDimension(w, h);
+            if (getChildCount() == 0) return;
+            View ch = getChildAt(0);
+            ch.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+            int ih = ch.getMeasuredHeight();
+            scale = ih > h && h > 0 ? (float) h / ih : 1f;
+        }
+
+        @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
+            if (getChildCount() == 0) return;
+            View ch = getChildAt(0);
+            ch.layout(0, 0, ch.getMeasuredWidth(), ch.getMeasuredHeight());
+            ch.setPivotX(ch.getMeasuredWidth() / 2f);
+            ch.setPivotY(0);
+            ch.setScaleX(scale);
+            ch.setScaleY(scale);
+        }
     }
 
     /** إطار يلتقط السحب الأفقي (يمين/يسار) ويخلّي التمرير العمودي للقائمة. */
@@ -1275,11 +1299,13 @@ public class MainActivity extends Activity {
             p.setColor(lock ? 0xFF7A2232 : 0xFF7A5617);
             cv.drawRoundRect(new RectF(1, 1, w - 1, h - 1), r, r, p);
             p.setStyle(Paint.Style.FILL);
-            float cx = w / 2, cy = h * 0.38f, ir = Ui.dp(c, 32) * (0.85f + 0.15f * swap);
+            // الزر أقصر من قبل (104 بدل 160): الدائرة والكتابة يتناسبوا مع طوله
+            float f = Math.min(1f, h / Ui.dp(c, 160));
+            float cx = w / 2, cy = h * (f < 0.9f ? 0.33f : 0.38f), ir = Ui.dp(c, 32) * Math.max(0.62f, f) * (0.85f + 0.15f * swap);
             float k = (t % 2f) / 2f;
             p.setColor(lock ? Ui.RED1 : Ui.GOLD2);
             p.setAlpha((int) (110 * (1 - k)));
-            cv.drawCircle(cx, cy, ir + Ui.dp(c, 22) * k, p);
+            cv.drawCircle(cx, cy, ir + Ui.dp(c, 22) * f * k, p);
             p.setAlpha(255);
             p.setShader(new RadialGradient(cx - ir * 0.3f, cy - ir * 0.3f, ir * 1.4f,
                     lock ? new int[]{0xFFFF8796, 0xFFA3182C} : new int[]{Ui.GOLD1, Ui.GOLD3}, null, Shader.TileMode.CLAMP));
@@ -1289,13 +1315,14 @@ public class MainActivity extends Activity {
             else Ui.bars(cv, cx, cy, ir * 0.42f, Ui.INK);
             tp.setTextAlign(Paint.Align.CENTER);
             tp.setTypeface(Ui.bold);
-            tp.setTextSize(Ui.dp(c, 18));
+            tp.setTextSize(Ui.dp(c, f < 0.9f ? 17 : 18));
             tp.setColor(Ui.TEXT);
-            cv.drawText(android.text.TextUtils.ellipsize(title, tp, w * 0.9f, android.text.TextUtils.TruncateAt.END).toString(), cx, h * 0.74f, tp);
+            float ty = f < 0.9f ? h * 0.72f : h * 0.74f;
+            cv.drawText(android.text.TextUtils.ellipsize(title, tp, w * 0.9f, android.text.TextUtils.TruncateAt.END).toString(), cx, ty, tp);
             tp.setTypeface(Ui.reg);
-            tp.setTextSize(Ui.dp(c, 13));
+            tp.setTextSize(Ui.dp(c, f < 0.9f ? 12 : 13));
             tp.setColor(lock ? 0xFFD9A3AB : 0xFFCDB07A);
-            cv.drawText(sub, cx, h * 0.74f + Ui.dp(c, 24), tp);
+            cv.drawText(sub, cx, ty + Ui.dp(c, f < 0.9f ? 17 : 24), tp);
             postInvalidateOnAnimation();
         }
     }
