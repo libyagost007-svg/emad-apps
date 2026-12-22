@@ -138,8 +138,12 @@ public class DeviceTest {
             TextView hb = find(sc, "hero_bgz"), ht = find(sc, "hero_tip");
             assertEquals("11.62", hb.getText().toString());
             assertEquals("11.59", ht.getText().toString());
-            TextView e100 = find(sc, "egp_100");
-            assertEquals("100 د.ل = 500 جنيه", e100.getText().toString());
+            assertEquals("100 د.ل = 500 جنيه", ((TextView) find(sc, "x100_" + Parser.EGP)).getText().toString());
+            assertEquals("100 جنيه = 20 د.ل", ((TextView) find(sc, "r100_" + Parser.EGP)).getText().toString());
+            assertEquals("100 د.ل = 8.03 يورو", ((TextView) find(sc, "x100_" + Parser.EUR)).getText().toString());
+            assertEquals("100 يورو = 1,246 د.ل", ((TextView) find(sc, "r100_" + Parser.EUR)).getText().toString());
+            assertEquals("100 دينار تونسي = 344 د.ل", ((TextView) find(sc, "r100_" + Parser.TND)).getText().toString());
+            assertEquals("100 د.ل = 8.61 دولار  ·  100 دولار = 1,162 د.ل", ((TextView) find(sc, "x100_usd")).getText().toString());
             assertEquals("", ((TextView) find(sc, "cur_o_" + Parser.EGP)).getText().toString());
             assertEquals("", ((TextView) find(sc, "cur_o_" + Parser.TND)).getText().toString());
             shot("1-home");
@@ -363,8 +367,13 @@ public class DeviceTest {
                     assertTrue(k + " name cut at " + scale, n.getLayout() != null && n.getLayout().getLineCount() == 1
                             && n.getLayout().getEllipsisCount(0) == 0 && n.getLayout().getLineWidth(0) <= n.getWidth() - n.getCompoundPaddingStart() - n.getCompoundPaddingEnd() + 1);
                 }
-                TextView e100 = find(sc, "egp_100");
-                assertEquals(k1(scale) + " egp line", 1, e100.getLayout().getLineCount());
+                for (String k : new String[]{Parser.EUR, Parser.GBP, Parser.EGP, Parser.TND}) {
+                    for (String pre : new String[]{"x100_", "r100_"}) {
+                        TextView l = find(sc, pre + k); // سطر واحد كامل، ومش صغير بزايد
+                        assertTrue(k1(scale) + " " + pre + k, l.getLayout().getLineCount() == 1 && l.getLayout().getEllipsisCount(0) == 0
+                                && l.getLayout().getLineWidth(0) <= l.getWidth() + 1 && l.getTextSize() >= 9 * d);
+                    }
+                }
                 for (String k : new String[]{"hero_bgz", "hero_tip"}) {
                     TextView h = find(sc, k);
                     assertTrue(k + " cut at " + scale, h.getLayout() != null && h.getLayout().getLineWidth(0) <= h.getWidth() + 1);

@@ -235,6 +235,14 @@ public class MainActivity extends Activity {
         cities.addView(div, Ui.margins(this, Ui.dpi(this, 1), Ui.dpi(this, 96), 6, 0, 6, 0));
         cities.addView(cityCol(Parser.TIP, pt), Ui.lp(0, -2, 1));
         hero.addView(cities);
+        Double hu = usd != null ? usd : tusd;
+        if (hu != null && hu > 0) {
+            TextView x = new Views.Fit(this, "100 د.ل = " + per100(100 / hu) + " دولار  ·  100 دولار = " + per100(100 * hu) + " د.ل"
+                    + (usd == null ? " · المشير" : ""), 12, Ui.med, Ui.CREAM);
+            x.setGravity(Gravity.CENTER);
+            x.setTag("x100_usd");
+            hero.addView(x, Ui.margins(this, -1, -2, 0, 4, 0, 2));
+        }
         Views.Chart sp = new Views.Chart(this, true);
         List<Views.Series> ss = new ArrayList<>();
         ss.add(new Views.Series(series(Parser.USD, 14), Ui.GOLD, false, true));
@@ -317,10 +325,14 @@ public class MainActivity extends Activity {
             row.addView(pt2, Ui.margins(this, Ui.dpi(this, COL_P), -2, 0, 0, COL_GAP, 0));
             row.addView(ot, Ui.lp(Ui.dpi(this, COL_O), -2));
             box.addView(row);
-            if (Parser.EGP.equals(r[0]) && pv != null && pv > 0) {
-                TextView n = Ui.text(this, "100 د.ل = " + String.format(Locale.US, "%,.0f", 100 / pv) + " جنيه", 11.5f, Ui.med, Ui.GOLD);
-                n.setTag("egp_100");
-                box.addView(n, Ui.margins(this, -1, -2, 38, 6, 0, 0));
+            if (pv != null && pv > 0) {
+                String unit = UNIT.get(r[0]);
+                TextView fw = new Views.Fit(this, "100 د.ل = " + per100(100 / pv) + " " + unit, 11.5f, Ui.med, Ui.GOLD);
+                fw.setTag("x100_" + r[0]);
+                box.addView(fw, Ui.margins(this, -1, -2, 38, 6, 0, 0));
+                TextView rv = new Views.Fit(this, "100 " + unit + " = " + per100(100 * pv) + " د.ل", 11.5f, Ui.reg, Ui.CREAM);
+                rv.setTag("r100_" + r[0]);
+                box.addView(rv, Ui.margins(this, -1, -2, 38, 2, 0, 0));
             }
             box.setTag("cur_row_" + r[0]);
             final String key = r[0];
@@ -1298,6 +1310,18 @@ public class MainActivity extends Activity {
     }
 
     static final int STALE_COL = 0xFFE8A33D;
+
+    static final Map<String, String> UNIT = new java.util.HashMap<>();
+    static {
+        UNIT.put(Parser.USD, "دولار"); UNIT.put(Parser.EUR, "يورو"); UNIT.put(Parser.GBP, "باوند");
+        UNIT.put(Parser.EGP, "جنيه"); UNIT.put(Parser.TND, "دينار تونسي");
+    }
+
+    /** رقم لسطر «100 = كذا»: فوق المية بدون كسور وبفواصل، وتحتها برقمين بعد الفاصلة (ونشيلهم لو صحيح). */
+    static String per100(double v) {
+        if (v >= 100) return String.format(Locale.US, "%,.0f", v);
+        return amount(v);
+    }
 
     /** وقت المنشور: «اليوم 21:40» أو «أمس 19:05» أو «20/12 08:15». */
     static String whenLabel(long t) {
