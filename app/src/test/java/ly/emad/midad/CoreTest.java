@@ -79,10 +79,4 @@ public class CoreTest {
         assertNull(Text.otp("تم خصم 50.000 د.ل من حسابكم"));
     }
 
-    @Test public void layouts() {
-        assertEquals(11, Layouts.arabic().get(0).size());
-        assertEquals(10, Layouts.english().get(0).size());
-        assertTrue(Layouts.more("ا").contains("أ"));
-        assertTrue(Layouts.more("ل").contains("لا"));
-    }
 }

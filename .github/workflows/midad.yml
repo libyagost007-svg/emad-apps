@@ -1,6 +1,6 @@
 name: Build Midad APK
 on:
-  push: { branches: [midad] }
+  push: { branches: [midad, midad-dev] }
   workflow_dispatch:
 permissions: { contents: write }
 jobs:
@@ -27,12 +27,16 @@ jobs:
           V=$(grep -oP 'versionName "\K[^"]+' app/build.gradle)
           echo "V=$V" >> "$GITHUB_ENV"
           cp app/build/outputs/apk/release/app-release.apk "Midad-$V.apk"
+      - uses: actions/upload-artifact@v4
+        with: { name: apk, path: "Midad-*.apk", retention-days: 5 }
       - name: Enable KVM
+        if: github.ref == 'refs/heads/midad' || contains(github.event.head_commit.message, '[test]')
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Device tests on Android 14 emulator
+        if: github.ref == 'refs/heads/midad' || contains(github.event.head_commit.message, '[test]')
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -41,14 +45,15 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: bash .github/smoke.sh "Midad-${{ env.V }}.apk" 2>&1 | tee smoke.log; adb logcat -d > dump-logcat.txt; grep -q "ALL TESTS PASSED" smoke.log
-      - name: Save test screens to branch midad-ci
+      - name: Save test screens to branch "ci-${GITHUB_REF_NAME}"
         if: always()
         run: |
           mkdir -p /tmp/ci && cp shot-*.png dump-* smoke.log /tmp/ci/ 2>/dev/null || true
-          cd /tmp/ci && git init -q && git checkout -q -b midad-ci
+          cd /tmp/ci && git init -q && git checkout -q -b "ci-${GITHUB_REF_NAME}"
           git add -A && git -c user.name=ci -c user.email=ci@local commit -qm "نتائج الاختبار ${{ github.sha }}" || exit 0
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" midad-ci
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "ci-${GITHUB_REF_NAME}"
       - name: Publish release
+        if: github.ref == 'refs/heads/midad'
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           gh release delete "midad-v$V" -y --cleanup-tag || true
