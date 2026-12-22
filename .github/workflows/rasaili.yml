@@ -1,6 +1,6 @@
-name: Build Rasaili APK
+name: Split lab Rasaili (no release)
 on:
-  push: { branches: [rasaili] }
+  push: { branches: [split-lab-rasaili] }
 permissions: { contents: write }
 jobs:
   build:
@@ -60,7 +60,7 @@ jobs:
   # صور الشاشات من الأجزاء الثلاثة في فرع rasaili-ci زي قبل
   screens:
     needs: device
-    if: always()
+    if: false
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -109,7 +109,7 @@ jobs:
           adb shell input keyevent 82; sleep 5
           bash .github/tonetest.sh Rasaili-*.apk 2>&1 | tee tones.log; adb logcat -d > dump-logcat.txt; grep -q "ALL TESTS PASSED" tones.log
       - name: Save results to branch rasaili-tones-ci-${{ matrix.img }}
-        if: always()
+        if: false
         run: |
           mkdir -p /tmp/ci && cp shot-*.png dump-* log-* tones.log /tmp/ci/ 2>/dev/null || true
           cd /tmp/ci && git init -q && git checkout -q -b "rasaili-tones-ci-${{ matrix.img }}"
@@ -117,6 +117,7 @@ jobs:
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "rasaili-tones-ci-${{ matrix.img }}"
 
   publish:
+    if: false
     needs: [build, device, tones]
     runs-on: ubuntu-latest
     steps:
