@@ -413,7 +413,15 @@ class ScenarioTest {
         val h = dev.displayHeight; val w = dev.displayWidth
         repeat(6) { val o = dev.findObject(By.textContains(t)); if (o != null) { val b = o.visibleBounds; if (b.height() > 30 && b.bottom < h - 140 && b.top > 120) return }; dev.swipe(w / 2, h * 3 / 4, w / 2, h / 3, 25); Thread.sleep(500) }
     }
-    private fun tapR(t: String) { reveal(t); tap(t) }
+    /** شجرة الشاشة اللي يقراها التست ساعات تقعد قديمة بعد الكيبورد والسحب (الشاشة نفسها سليمة):
+     *  نحركوا الصفحة شوية زي ما يدير الإنسان لما ما يلقاش الزر، ونعاودوا. */
+    private fun tapR(t: String) {
+        reveal(t); val h = dev.displayHeight; val w = dev.displayWidth
+        repeat(4) { i -> dev.waitForIdle(1500); val o = dev.wait(Until.findObject(By.textContains(t)), 4000) ?: dev.findObject(By.descContains(t))
+            if (o != null) { try { o.click(); return } catch (e: androidx.test.uiautomator.StaleObjectException) {} }
+            note("tapR retry $i: $t"); if (i % 2 == 0) dev.swipe(w / 2, h / 2, w / 2, h / 2 - 220, 20) else dev.swipe(w / 2, h / 2 - 220, w / 2, h / 2 + 60, 20); Thread.sleep(800) }
+        tap(t)
+    }
 
     @Test fun s29_muhlaCarLicence() = scenario("s29", "يفتح «صلاحية وثائق» أول مرة، يصوّر رخصة السيارة، يتأكد من التاريخ ويحفظ، ويسمح بالتنبيهات") {
         sh("pm revoke ${c.packageName} android.permission.POST_NOTIFICATIONS"); sh("pm clear-permission-flags ${c.packageName} android.permission.POST_NOTIFICATIONS user-set user-fixed")
