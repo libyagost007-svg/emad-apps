@@ -35,6 +35,8 @@ public final class TopBar extends View {
         void onMore();
         void onChip(int which);
         void onChipClose(int which);
+        /** A smart action chip next to the copied-text chip (index into the actions given to setClipActions). */
+        void onClipAction(int index);
         void onPanelBack();
         void onToolsReordered(List<String> ids);
         void onToolRemoved(String id);
@@ -46,6 +48,11 @@ public final class TopBar extends View {
     public static final class Sug {
         public String word, shown, tool;
         public boolean highlight, typed, emoji;
+        /** label: drawn instead of word (long texts); phrase: a shortcut phrase or named text (not learned);
+         *  replaceBefore: characters before the composing word that the pick replaces; aiFix: the AI check offer. */
+        public String label;
+        public boolean phrase, aiFix;
+        public int replaceBefore;
         float w;
         final RectF r = new RectF();
         public Sug(String word) { this.word = word; this.shown = word; }
@@ -70,10 +77,11 @@ public final class TopBar extends View {
     private final RectF[] toolR = new RectF[64];
     private final Set<String> selected = new HashSet<>();
     private final RectF gridR = new RectF(), emojiR = new RectF(), backR = new RectF(), undoR = new RectF();
-    private final RectF[] chipR = {new RectF(), new RectF()};
-    private final RectF[] chipX = {new RectF(), new RectF()};
+    private final RectF[] chipR = {new RectF(), new RectF(), new RectF(), new RectF()};
+    private final RectF[] chipX = {new RectF(), new RectF(), new RectF(), new RectF()};
+    private String[] actLabels = new String[0], actIcons = new String[0];
     private String smsCode, clipText, panelTitle;
-    private final String[] chipShown = new String[2];
+    private final String[] chipShown = new String[4];
     private boolean undo;
     private float sugL, sugR, sugContent, sugScroll, toolL, toolR0, toolContent, toolScroll;
     private boolean sugScrolls;
@@ -159,6 +167,13 @@ public final class TopBar extends View {
         relayout();
     }
 
+    /** Smart actions for the copied text (call, open link, unlock a secret message…), at most two, shown after the clip chip. */
+    public void setClipActions(String[] labels, String[] icons) {
+        actLabels = labels == null ? new String[0] : labels;
+        actIcons = icons == null ? new String[0] : icons;
+        relayout();
+    }
+
     public void setPanelTitle(String t) { panelTitle = t; invalidate(); }
 
     @Override protected void onSizeChanged(int w, int hh, int ow, int oh) { relayout(); }
@@ -185,16 +200,17 @@ public final class TopBar extends View {
         // ---- tools mode: [grid][undo][chips][tools...]
         float cur = start;
         if (undo) { place(undoR, cur, btnW, btnH, W, cy); cur += btnW; } else undoR.setEmpty();
-        int chips = (smsCode != null ? 1 : 0) + (clipText != null ? 1 : 0);
+        int acts = clipText == null ? 0 : Math.min(2, actLabels.length);
+        int chips = (smsCode != null ? 1 : 0) + (clipText != null ? 1 : 0) + acts;
         float availAll = W - cur - 4 * d;
         int ci = 0;
         tp.setTextSize(13 * d * Math.min(1.1f, size));
         tp.setTypeface(regular);
-        String[] texts = {smsCode != null ? "من الرسائل: " + smsCode : null, clipText};
-        for (int i = 0; i < 2; i++) {
+        String[] texts = {smsCode != null ? "من الرسائل: " + smsCode : null, clipText, acts > 0 ? actLabels[0] : null, acts > 1 ? actLabels[1] : null};
+        for (int i = 0; i < 4; i++) {
             chipR[i].setEmpty(); chipX[i].setEmpty(); chipShown[i] = null;
             if (texts[i] == null) continue;
-            float maxW = chips == 2 ? availAll * 0.34f : availAll * 0.5f;
+            float maxW = i >= 2 ? availAll * 0.3f : chips >= 2 ? availAll * 0.34f : availAll * 0.5f;
             float needed = 10 * d + 16 * d + 6 * d + tp.measureText(texts[i]) + 10 * d;
             float cw = Math.min(maxW, needed);
             float chH = Math.max(30 * d, 36 * d * size);
@@ -233,7 +249,7 @@ public final class TopBar extends View {
         float minSlot = Math.max(2.8f * fs, 42 * d);
         float total = 0;
         for (Sug s : sugs) {
-            s.shown = s.typed && quotes ? "«" + s.word + "»" : s.word;
+            s.shown = s.label != null ? s.label : s.typed && quotes ? "«" + s.word + "»" : s.word;
             tp.setTypeface(s.highlight ? semi : regular);
             s.w = Math.max(minSlot, tp.measureText(s.shown) + 16 * d + (s.tool != null ? 22 * d : 0));
             total += s.w;
@@ -353,13 +369,14 @@ public final class TopBar extends View {
             toolBody(c, undoR, false, downArea == 8 && pressedValid);
             Icons.draw(c, Icons.UNDO, undoR.centerX(), undoR.centerY(), is, theme.toolbarIcon);
         }
-        for (int i = 0; i < 2; i++) {
+        for (int i = 0; i < 4; i++) {
             if (chipR[i].isEmpty() || chipShown[i] == null) continue;
             RectF r = chipR[i];
-            fill.setColor(theme.key);
+            fill.setColor(i >= 2 ? (theme.accent & 0x00FFFFFF) | 0x33000000 : theme.key);
             c.drawRoundRect(r, r.height() / 2, r.height() / 2, fill);
             float ix = rtl ? r.right - 10 * d - 8 * d : r.left + 10 * d + 8 * d;
-            Icons.draw(c, i == 0 ? Icons.SMS : Icons.PASTE, ix, r.centerY(), 16 * d, theme.text);
+            if (i >= 2) Tools.drawIcon(c, i - 2 < actIcons.length ? actIcons[i - 2] : "link", ix, r.centerY(), 16 * d, theme.text);
+            else Icons.draw(c, i == 0 ? Icons.SMS : Icons.PASTE, ix, r.centerY(), 16 * d, theme.text);
             tp.setTypeface(regular);
             tp.setTextSize(13 * d * Math.min(1.1f, size));
             tp.setColor(theme.text);
@@ -482,6 +499,7 @@ public final class TopBar extends View {
                 if (expand(gridR, 2 * d, x, y)) return 3;
                 if (!undoR.isEmpty() && expand(undoR, 2 * d, x, y)) return 8;
                 for (int i = 0; i < 2; i++) if (!chipR[i].isEmpty() && chipR[i].contains(x, y)) return 4 + i;
+                for (int i = 2; i < 4; i++) if (!chipR[i].isEmpty() && chipR[i].contains(x, y)) return 10 + i;
                 if (x >= toolL && x <= toolR0) {
                     float off = rtl ? toolScroll : -toolScroll;
                     for (int i = 0; i < tools.size(); i++) {
@@ -568,6 +586,7 @@ public final class TopBar extends View {
                     case 7: listener.onTool("emoji"); break;
                     case 8: listener.onChip(CHIP_UNDO); break;
                     case 11: listener.onShowBar(); break;
+                    case 12: case 13: listener.onClipAction(area - 12); break;
                     default:
                 }
                 return true;
@@ -624,8 +643,8 @@ public final class TopBar extends View {
                 if (cx < toolL || cx > toolR0) continue;
                 b.append("tool\t").append(tools.get(i)).append('\t').append(Math.round(loc[0] + cx)).append('\t').append(Math.round(loc[1] + toolR[i].centerY())).append('\n');
             }
-            for (int i = 0; i < 2; i++) if (!chipR[i].isEmpty())
-                b.append("chip\t").append(i == 0 ? "sms" : "clip").append('\t').append(Math.round(loc[0] + chipR[i].centerX())).append('\t').append(Math.round(loc[1] + chipR[i].centerY())).append('\n');
+            for (int i = 0; i < 4; i++) if (!chipR[i].isEmpty())
+                b.append("chip\t").append(i == 0 ? "sms" : i == 1 ? "clip" : "action" + (i - 1)).append('\t').append(Math.round(loc[0] + chipR[i].centerX())).append('\t').append(Math.round(loc[1] + chipR[i].centerY())).append('\n');
         } else if (mode == PANEL) {
             b.append("tool\tkeyboard\t").append(Math.round(loc[0] + backR.centerX())).append('\t').append(Math.round(loc[1] + backR.centerY())).append('\n');
         }

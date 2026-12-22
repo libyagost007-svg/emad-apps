@@ -53,6 +53,12 @@ import ly.emad.midad.Store;
 import ly.emad.midad.Text;
 import ly.emad.midad.core.Host;
 import ly.emad.midad.core.Prefs;
+import ly.emad.midad.smart.AiCheck;
+import ly.emad.midad.smart.ReadAloud;
+import ly.emad.midad.smart.Smart;
+import ly.emad.midad.smart.SmartBus;
+import ly.emad.midad.smart.Translator;
+import ly.emad.midad.smart.TypeSink;
 import ly.emad.midad.theme.KTheme;
 import ly.emad.midad.tools.Tools;
 
@@ -97,7 +103,7 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
     private final StringBuilder composing = new StringBuilder();
     private String prevWord, autoTarget;
     private String[] lastAutocorrect; // {original, replacement}
-    private boolean symbolTyped, autoSpace, pendingSpace, incognitoField, incognitoTool, noSuggest, multiLine, plainText, numberField;
+    private boolean passwordField, symbolTyped, autoSpace, pendingSpace, incognitoField, incognitoTool, noSuggest, multiLine, plainText, numberField;
     private int enterAction = EditorInfo.IME_ACTION_NONE;
     private int selStart = -1, selEnd = -1, candStart = -1, candEnd = -1;
     private long lastEditT;
@@ -109,7 +115,13 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
     private boolean showUndo, resizeMode, barShownTemp, hardwareBar, prefsDirty = true;
     private int resizeStartH;
     private String trigTool;
-    private volatile Map<String, String> shortcuts = new java.util.HashMap<>();
+    // cross-area state: per-app profile, AI check offer, named texts, clipboard actions, typing panels
+    private String appPkg;
+    private String[] appBar;
+    private int appDigits = -1;
+    private String[] aiFix; // {original, fixed, label}
+    private String[] clipActs = new String[0];
+    private boolean sinkLayout;
 
     // prefs snapshot
     private boolean pSuggest, pAutocorrect, pAutocap, pDoubleSpace, pLearn, pNextWord, pEmojiSugg, pSmartPunct, pQuotes, pLiteral, pClipSuggest,
@@ -290,7 +302,12 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
         // ---- quick row
         boolean qr = Prefs.b(c, "quick_row", false);
         quick.setVisibility(qr ? View.VISIBLE : View.GONE);
-        if (qr) quick.set(theme, split(Prefs.s(c, "quick_row_items", "copy,paste,select_all,cut,delete_all,undo,redo")), this::onQuick);
+        if (qr) {
+            List<String> items;
+            try { items = new ArrayList<>(Arrays.asList(Tools.quickRowItems(c))); }
+            catch (Throwable e) { items = split(Prefs.s(c, "quick_row_items", "copy,paste,select_all,cut,delete_all,undo,redo")); }
+            quick.set(theme, items, this::onQuick);
+        }
         // ---- ios bar
         boolean ib = Prefs.b(c, "ios_bottom_bar", false) && !fl;
         iosBar.setVisibility(ib ? View.VISIBLE : View.GONE);
@@ -318,7 +335,7 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
         }
         card.setLayoutParams(cl);
         prefsDirty = false;
-        bg.execute(() -> { try { shortcuts = Store.get(ims).shortcuts(); } catch (Throwable ignored) { } });
+        bg.execute(() -> { try { Tools.expandShortcut(ims, "\u0000"); } catch (Throwable ignored) { } }); // warms the shortcut cache off the main thread
         rebuild(null, 0);
         updateBar();
         outer.requestLayout();
@@ -349,6 +366,9 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
         c.preset = Prefs.s(x, "key_design_preset", "original");
         c.numberRow = Prefs.b(x, "number_row", true);
         c.arDigits = Prefs.b(x, "ar_digits", false) && !(numberField && Prefs.b(x, "field_western_digits", true));
+        if (appDigits == 0) c.numberRow = false;
+        else if (appDigits == 1) { c.numberRow = true; c.arDigits = false; }
+        else if (appDigits == 2) { c.numberRow = true; c.arDigits = !(numberField && Prefs.b(x, "field_western_digits", true)); }
         c.letterDigits = Prefs.b(x, "letter_digits", true);
         c.dateStamps = pDateStamps;
         c.emojiKey = Prefs.b(x, "emoji_key", true);
@@ -360,28 +380,27 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
         c.smallDelete = Prefs.b(x, "small_delete", false);
         c.rowDigitsSwitch = Prefs.b(x, "row_digits_switch", false);
         c.topRowEmoji = Prefs.b(x, "top_row_emoji", false);
-        c.recentEmoji = recentEmoji(10);
+        c.recentEmoji = c.topRowEmoji ? topRowEmoji(10) : null;
         c.deleteGap = Prefs.i(x, "delete_gap", 15) / 100f;
         c.multiLang = langs.size() > 1;
         c.shift = shift;
         return c;
     }
 
+    /** Recent emoji from the tools area (one store: recent_emoji / emoji_counts), or null. */
     String[] recentEmoji(int n) {
-        String s = Prefs.s(ims, "recent_emoji", null);
-        if (s == null || s.isEmpty()) return null;
-        List<String> out = new ArrayList<>();
-        if (s.indexOf(',') >= 0) { for (String p : s.split(",")) if (!p.trim().isEmpty() && out.size() < n) out.add(p.trim()); }
-        else {
-            BreakIterator bi = BreakIterator.getCharacterInstance();
-            bi.setText(s);
-            int st = bi.first();
-            for (int e = bi.next(); e != BreakIterator.DONE && out.size() < n; st = e, e = bi.next()) {
-                String g = s.substring(st, e).trim();
-                if (!g.isEmpty()) out.add(g);
-            }
-        }
-        return out.isEmpty() ? null : out.toArray(new String[0]);
+        try {
+            List<String> l = Tools.recentEmoji(ims, n);
+            return l == null || l.isEmpty() ? null : l.toArray(new String[0]);
+        } catch (Throwable e) { return null; }
+    }
+
+    /** Emoji for the row above the letters (top_emoji_mode), or null. */
+    String[] topRowEmoji(int n) {
+        try {
+            List<String> l = Tools.topRowEmoji(ims, n);
+            return l == null || l.isEmpty() ? null : l.toArray(new String[0]);
+        } catch (Throwable e) { return null; }
     }
 
     /** Rebuilds the current page. transition: null none, "fade" page change, or the language transition id. */
@@ -442,6 +461,9 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
     // =================================================================== input lifecycle
     public void startInput(EditorInfo info, boolean restarting) {
         if (!restarting) { composing.setLength(0); prevWord = null; lastAutocorrect = null; pendingSpace = false; autoSpace = false; }
+        String pkg = info != null ? info.packageName : null;
+        if (pkg != null && !pkg.equals(KTheme.targetPackage)) { KTheme.targetPackage = pkg; prefsDirty = true; }
+        SmartBus.setHost(this);
         if (info != null && BankSwitch.maybeSwitch(ims, info.packageName, created)) return;
         if (info != null && !restarting) {
             Set<String> apps = null;
@@ -453,6 +475,7 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
     public void startInputView(EditorInfo info, boolean restarting) {
         if (outer == null) return;
         Prefs.put(ims, "kb_in_use_at", System.currentTimeMillis());
+        applyProfile(info);
         if (prefsDirty) refresh();
         analyseField(info);
         if (!restarting) {
@@ -473,6 +496,26 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
         applyHardware();
     }
 
+    /** Keyboard per app (tools' app profiles): toolbar, typing language and number row for the app being typed in. */
+    private void applyProfile(EditorInfo info) {
+        String pkg = info != null ? info.packageName : null;
+        boolean changed = pkg == null ? appPkg != null : !pkg.equals(appPkg);
+        appPkg = pkg;
+        String[] bar0 = appBar; int dig0 = appDigits;
+        appBar = null; appDigits = -1;
+        if (pkg == null || pkg.equals(ims.getPackageName())) { if (bar0 != null || dig0 != -1) prefsDirty = true; return; }
+        try {
+            appBar = Tools.appToolbar(ims, pkg);
+            appDigits = Tools.appDigits(ims, pkg);
+            String l = changed ? Tools.appLang(ims, pkg) : null;
+            if (l != null && !l.isEmpty() && Langs.known(l) && !l.equals(Prefs.s(ims, "cur_lang", null))) {
+                List<String> en = Langs.enabled(ims);
+                if (en.contains(l)) { Prefs.get(ims).edit().putString("cur_lang", l).apply(); prefsDirty = true; }
+            }
+        } catch (Throwable ignored) { }
+        if (!Arrays.equals(bar0, appBar) || dig0 != appDigits) prefsDirty = true;
+    }
+
     public void finishInputView() {
         if (kv != null) kv.cancelTouches();
         finishComposing();
@@ -480,7 +523,14 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
         barShownTemp = false;
     }
 
-    public void finishInput() { composing.setLength(0); }
+    public void finishInput() {
+        composing.setLength(0);
+        ui.removeCallbacks(aiCheckRun);
+        AiCheck.cancel();
+        aiFix = null;
+        Translator.forgetInPlace();
+        try { ReadAloud.stop(); } catch (Throwable ignored) { }
+    }
 
     private void analyseField(EditorInfo info) {
         int type = info == null ? 0 : info.inputType;
@@ -496,6 +546,7 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
         }
         if (cls == InputType.TYPE_CLASS_NUMBER && var == InputType.TYPE_NUMBER_VARIATION_PASSWORD) password = true;
         boolean noLearn = info != null && (info.imeOptions & EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) != 0;
+        passwordField = password;
         incognitoField = password || noLearn;
         noSuggest = password || cls != InputType.TYPE_CLASS_TEXT || (type & InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS) != 0 && (type & InputType.TYPE_TEXT_FLAG_AUTO_CORRECT) == 0
                 || field == Layouts.F_EMAIL || field == Layouts.F_URL;
@@ -660,12 +711,21 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
 
     @Override public void onText(Key k, String text) {
         if (text == null) return;
-        if (Overlay.EMOJI_ITEM.equals(text)) { Tools.open("emoji", this); return; }
+        if (Overlay.EMOJI_ITEM.equals(text)) { openTool("emoji"); return; }
         if (shift > 0 && page == Key.P_LETTERS && !Langs.arabicScript(lang) && k != null && k.type == Key.CHAR) text = text.toUpperCase(Locale.ROOT);
         if (text.startsWith("\u0001")) { stamp(text); return; }
+        TypeSink.Target sink = TypeSink.current();
+        if (sink != null && panel != null) {
+            try { sink.type(text); } catch (Throwable e) { TypeSink.clear(sink); }
+            if (page == Key.P_TASHKEEL) setPage(Key.P_LETTERS);
+            if (shift == 1) setShift(0);
+            return;
+        }
+        typed();
         if (lastGlide != null) { lastGlide = null; glideAlts = null; }
         InputConnection ic = ic();
         if (ic == null) return;
+        if (text.codePointAt(0) >= 0x2190 && !wordChar(text)) { try { Tools.onClip(this, text); } catch (Throwable ignored) { } }
         boolean letterPage = page == Key.P_LETTERS || page == Key.P_TASHKEEL;
         lastAutocorrect = null;
         deleted.setLength(0);
@@ -718,14 +778,22 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
             lastAutocorrect = new String[]{typed, fin};
             fb.key(Feedback.AUTOCORRECT);
         }
-        if (bySpace && pShortcuts && pShortcutAuto) {
-            String ph = shortcuts.get(typed);
-            if (ph != null) fin = ph;
+        boolean expanded = false;
+        if (bySpace && Tools.shortcutAutoReplace(ims)) {
+            String ph = Tools.expandShortcut(ims, typed);
+            if (ph != null) { fin = ph; expanded = true; }
         }
         composing.setLength(0);
-        if (ic != null) { ic.commitText(fin, 1); lastEditT = SystemClock.uptimeMillis(); }
-        learn(fin);
+        String out = expanded ? fin : deco(fin);
+        if (ic != null) { ic.commitText(out, 1); lastEditT = SystemClock.uptimeMillis(); }
+        if (!expanded) learn(fin);
         prevWord = fin;
+    }
+
+    /** Live zakhrafa: the finished word passes through the chosen decoration (never in password, e-mail or URL fields). */
+    private String deco(String w) {
+        if (w == null || w.isEmpty() || passwordField || field == Layouts.F_EMAIL || field == Layouts.F_URL || numberField) return w;
+        try { return Tools.decoActive(ims) ? Tools.decorate(ims, w) : w; } catch (Throwable e) { return w; }
     }
 
     private void learn(String w) {
@@ -736,17 +804,13 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
     }
 
     private void stamp(String what) {
-        Date now = new Date();
-        String s;
-        if (Key.STAMP_TIME.equals(what)) s = new SimpleDateFormat(pTime24 ? "HH:mm" : "h:mm a", Locale.getDefault()).format(now);
-        else if (Key.STAMP_HIJRI.equals(what)) {
-            android.icu.util.IslamicCalendar ic = new android.icu.util.IslamicCalendar(android.icu.util.ULocale.forLanguageTag("ar"));
-            ic.setCalculationType(android.icu.util.IslamicCalendar.CalculationType.ISLAMIC_UMALQURA);
-            ic.setTime(now);
-            String[] months = {"محرم", "صفر", "ربيع الأول", "ربيع الآخر", "جمادى الأولى", "جمادى الآخرة", "رجب", "شعبان", "رمضان", "شوال", "ذو القعدة", "ذو الحجة"};
-            s = ic.get(android.icu.util.Calendar.DAY_OF_MONTH) + " " + months[ic.get(android.icu.util.Calendar.MONTH)] + " " + ic.get(android.icu.util.Calendar.YEAR) + " هـ";
-        } else s = new SimpleDateFormat("d/M/yyyy", Locale.ROOT).format(now);
-        if (pDateArDigits) s = Text.arabicDigits(s);
+        char kind = Key.STAMP_TIME.equals(what) ? 't' : Key.STAMP_HIJRI.equals(what) ? 'h' : 'd';
+        String s = null;
+        try { s = Tools.dateStamp(ims, kind); } catch (Throwable ignored) { }
+        if (s == null || s.isEmpty()) {
+            s = new SimpleDateFormat(kind == 't' ? (pTime24 ? "HH:mm" : "h:mm a") : "d/M/yyyy", Locale.ROOT).format(new Date());
+            if (pDateArDigits) s = Text.arabicDigits(s);
+        }
         commit(s);
     }
 
@@ -771,7 +835,28 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
         setShift(on ? 1 : 0);
     }
 
+    /** Any key that edits the app field: forgets the in-place translation undo, cancels a pending AI check and re-arms it. */
+    private void typed() {
+        Translator.forgetInPlace();
+        AiCheck.cancel();
+        if (aiFix != null) aiFix = null;
+        ui.removeCallbacks(aiCheckRun);
+        if (Prefs.b(ims, "ai_auto_check", false) && !incognito() && !passwordField) ui.postDelayed(aiCheckRun, 2000);
+    }
+
+    private final Runnable aiCheckRun = this::aiCheckNow;
+
+    private void aiCheckNow() {
+        if (outer == null || !ims.isInputViewShown() || panel != null || composing.length() > 0) return;
+        try {
+            AiCheck.onPause(this, (original, fixed, label) -> { aiFix = new String[]{original, fixed, label}; updateBar(); });
+        } catch (Throwable ignored) { }
+    }
+
     private void space() {
+        TypeSink.Target sink = TypeSink.current();
+        if (sink != null && panel != null) { try { sink.type(" "); } catch (Throwable e) { TypeSink.clear(sink); } return; }
+        typed();
         InputConnection ic = ic();
         if (ic == null) return;
         long now = SystemClock.uptimeMillis();
@@ -805,6 +890,13 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
     }
 
     private void enter() {
+        TypeSink.Target sink = TypeSink.current();
+        if (sink != null && panel != null) {
+            boolean handled;
+            try { handled = sink.enter(); } catch (Throwable e) { handled = false; }
+            if (handled) return;
+        }
+        typed();
         InputConnection ic = ic();
         if (ic == null) return;
         finishComposing();
@@ -819,9 +911,22 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
 
     // ------------------------------------------------------------------- delete
     @Override public void onDelete(int repeat) {
+        TypeSink.Target sink = TypeSink.current();
+        if (sink != null && panel != null) {
+            if (repeat > 0) fb.key(Feedback.DELETE_REPEAT);
+            try { sink.delete(); } catch (Throwable e) { TypeSink.clear(sink); }
+            return;
+        }
         InputConnection ic = ic();
         if (ic == null) return;
         if (repeat > 0) fb.key(Feedback.DELETE_REPEAT);
+        // delete right after a long-press-Enter translation brings the original back
+        if (repeat == 0 && composing.length() == 0) {
+            boolean undone = false;
+            try { undone = Translator.undoInPlace(this); } catch (Throwable ignored) { }
+            if (undone) { lastEditT = SystemClock.uptimeMillis(); updateBar(); return; }
+        }
+        typed();
         pendingSpace = false;
         if (repeat == 0 && lastAutocorrect != null) {
             CharSequence b = ic.getTextBeforeCursor(lastAutocorrect[1].length() + 1, 0);
@@ -930,7 +1035,7 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
                 break;
             }
             case Key.MODE: finishComposing(); setPage(k.target); break;
-            case Key.EMOJI: finishComposing(); Tools.open("emoji", this); break;
+            case Key.EMOJI: finishComposing(); openTool("emoji"); break;
             case Key.GLOBE: case Key.LANG: switchLang(1); break;
             case Key.DIGITS: Prefs.put(ims, "ar_digits", !Prefs.b(ims, "ar_digits", false)); break;
             case Key.TASHKEEL: setPage(page == Key.P_TASHKEEL ? Key.P_LETTERS : Key.P_TASHKEEL); break;
@@ -942,8 +1047,13 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
     @Override public boolean onLong(Key k) {
         switch (k.type) {
             case Key.GLOBE: case Key.LANG: picker(); return true;
-            case Key.EMOJI: finishComposing(); Tools.open("emoji", this); return true;
+            case Key.EMOJI: finishComposing(); openTool("emoji"); return true;
             case Key.SHIFT: setShift(2); return true;
+            case Key.ENTER:
+                if (!enterTranslate()) return false;
+                finishComposing();
+                try { Translator.translateLineInPlace(this); } catch (Throwable e) { toast("تعذّرت الترجمة"); }
+                return true;
             case Key.MODE:
                 if (k.target == Key.P_SYM1 && page == Key.P_LETTERS) { finishComposing(); page = Key.P_SYM1; rebuild(null, 0); scheduleTest(); return true; }
                 return false;
@@ -957,7 +1067,12 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
         rebuild(null, 0);
     }
 
+    private boolean enterTranslate() {
+        return Prefs.b(ims, "enter_translate", false) && !incognito() && !passwordField && TypeSink.current() == null;
+    }
+
     @Override public String[] popupFor(Key k) {
+        if (k.type == Key.ENTER && enterTranslate()) return null; // long-press Enter translates the line instead
         if (k.type == Key.ENTER && pEnterEmoji && !incognito()) {
             String[] r = recentEmoji(5);
             return r != null ? r : new String[]{"😂", "❤️", "👍", "🙏", "😍"};
@@ -1004,8 +1119,10 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
 
     private void onQuick(String id) {
         fb.key(Feedback.TOOLBAR);
-        if (id.startsWith("t:")) { Tools.open(id.substring(2), this); return; }
-        runAction(id);
+        finishComposing();
+        try { Tools.runQuick(id, this); }
+        catch (Throwable e) { if (id.startsWith("t:")) openTool(id.substring(2)); else runAction(id); }
+        updateBar();
     }
 
     @Override public void onOneHand(int action) {
@@ -1087,7 +1204,7 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
         fb.key(Feedback.TOOLBAR);
         if ("globe".equals(id)) { if (longPress) picker(); else switchLang(1); return; }
         if (longPress) return;
-        Tools.open(id, this);
+        openTool(id);
     }
 
     // =================================================================== suggestions / bar
@@ -1095,11 +1212,26 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
         if (bar == null) return;
         boolean hidden = Prefs.b(ims, "toolbar_hidden", false) && !barShownTemp;
         boolean keepSug = Prefs.b(ims, "bar_keep_suggestions", false);
-        List<TopBar.Sug> list = noSuggest || incognitoTool ? new ArrayList<>() : buildSuggestions();
+        List<TopBar.Sug> list;
+        try { list = noSuggest || incognitoTool ? new ArrayList<>() : buildSuggestions(); }
+        catch (Throwable e) { list = new ArrayList<>(); }
+        if (composing.length() == 0 && (lastGlide == null || glideAlts == null)) {
+            try { extraOffers(list); } catch (Throwable ignored) { }
+        }
         bar.setTools(toolbarTools(), toggledTools());
         bar.setGridOpen(grid != null && panel == grid);
-        bar.setChips(smsCode, pClipSuggest && clipText != null && System.currentTimeMillis() - clipT < 5 * 60_000L && !incognito() ? clipText : null,
-                showUndo);
+        boolean clipOn = pClipSuggest && clipText != null && System.currentTimeMillis() - clipT < 5 * 60_000L && !incognito();
+        bar.setChips(smsCode, clipOn ? clipText : null, showUndo);
+        String[] labels = new String[0], icons = new String[0];
+        if (clipOn && clipActs.length > 0) {
+            int n = Math.min(2, clipActs.length);
+            labels = new String[n]; icons = new String[n];
+            for (int i = 0; i < n; i++) {
+                try { labels[i] = Tools.clipActionLabel(clipActs[i]); icons[i] = Tools.clipActionIcon(clipActs[i]); }
+                catch (Throwable e) { labels[i] = clipActs[i]; icons[i] = "link"; }
+            }
+        }
+        bar.setClipActions(labels, icons);
         int mode;
         if (panelOpen() && panel != grid) mode = TopBar.PANEL;
         else if (!list.isEmpty()) mode = TopBar.SUGG;
@@ -1112,6 +1244,72 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
         ViewGroup.LayoutParams lp = bar.getLayoutParams();
         if (lp.height != h) { lp.height = h; bar.setLayoutParams(lp); }
         scheduleTest();
+    }
+
+    /** Offers that show in the bar when no word is being typed: the AI check fix and Keyboard Pass in login fields. */
+    private void extraOffers(List<TopBar.Sug> out) {
+        if (aiFix != null) {
+            TopBar.Sug s = new TopBar.Sug(aiFix[1]);
+            s.label = aiFix[2]; s.aiFix = true; s.highlight = true;
+            out.add(0, s);
+        }
+        if (loginField() && Prefs.b(ims, "vault_suggest", true) && !incognitoTool) {
+            boolean has;
+            try { has = ly.emad.midad.smart.Vault.file(ims).exists(); } catch (Throwable e) { has = false; }
+            if (has) {
+                TopBar.Sug s = new TopBar.Sug(Tools.label("passwords"));
+                s.tool = "passwords"; s.highlight = true;
+                out.add(0, s);
+            }
+        }
+    }
+
+    /** Password fields and user-name / e-mail fields of a sign-in form. */
+    private boolean loginField() {
+        EditorInfo ei = editor();
+        if (ei == null) return false;
+        if (passwordField || SmartBus.isPassword(ei)) return true;
+        int var = ei.inputType & InputType.TYPE_MASK_VARIATION, cls = ei.inputType & InputType.TYPE_MASK_CLASS;
+        if (cls != InputType.TYPE_CLASS_TEXT) return false;
+        if (var == InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS || var == InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS) return true;
+        String hint = (ei.hintText == null ? "" : ei.hintText.toString()) + " " + (ei.fieldName == null ? "" : ei.fieldName);
+        hint = hint.toLowerCase(Locale.ROOT);
+        for (String w : new String[]{"user", "login", "email", "e-mail", "username", "مستخدم", "بريد", "إيميل", "ايميل", "الدخول"}) if (hint.contains(w)) return true;
+        return false;
+    }
+
+    /** A dhikr or surah typed by its name («آية الكرسي»): the whole text is offered first in the bar (pref athkar_suggest). */
+    private TopBar.Sug namedOffer(String word) {
+        if (!Prefs.b(ims, "athkar_suggest", true) || !Langs.arabicScript(lang)) return null;
+        InputConnection ic = ic();
+        CharSequence bc = ic == null ? null : ic.getTextBeforeCursor(60, 0);
+        String before = bc == null ? word : bc.toString();
+        if (!before.endsWith(word)) before = before + word;
+        int nl = before.lastIndexOf('\n');
+        if (nl >= 0) before = before.substring(nl + 1);
+        int end = before.length();
+        // word starts, newest first: starts[0] = the word being typed
+        List<Integer> starts = new ArrayList<>();
+        int i = end;
+        while (starts.size() < 4 && i > 0) {
+            while (i > 0 && before.charAt(i - 1) == ' ') i--;
+            if (i == 0) break;
+            while (i > 0 && before.charAt(i - 1) != ' ') i--;
+            starts.add(i);
+        }
+        for (int k = starts.size() - 1; k >= 0; k--) { // longest phrase first
+            int st = starts.get(k);
+            String phrase = before.substring(st, end).trim().replaceAll(" +", " ");
+            String text = Tools.namedText(ims, phrase);
+            if (text != null && !text.isEmpty() && !text.equals(phrase)) {
+                TopBar.Sug s = new TopBar.Sug(text);
+                s.label = phrase + " …";
+                s.phrase = true; s.highlight = true;
+                s.replaceBefore = Math.max(0, end - st - word.length());
+                return s;
+            }
+        }
+        return null;
     }
 
     private List<TopBar.Sug> buildSuggestions() {
@@ -1144,11 +1342,13 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
                 trigTool = t;
             }
         }
-        // shortcut phrase
+        TopBar.Sug named = null;
+        try { named = namedOffer(word); } catch (Throwable ignored) { }
+        if (named != null) out.add(named);
+        // shortcut phrase (shown first in the accent colour; tap writes it)
         if (pShortcuts) {
-            String ph = null;
-            ph = shortcuts.get(word);
-            if (ph != null) { TopBar.Sug s = new TopBar.Sug(ph); s.highlight = true; out.add(s); }
+            String ph = Tools.expandShortcut(ims, word);
+            if (ph != null) { TopBar.Sug s = new TopBar.Sug(ph); s.highlight = true; s.phrase = true; out.add(s); }
         }
         List<String> sug = dict != null ? dict.suggest(word, prevWord, pCount > 0 ? pCount + 2 : 20) : new ArrayList<>();
         boolean upper = Character.isUpperCase(word.codePointAt(0));
@@ -1223,6 +1423,11 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
     }
 
     List<String> toolbarTools() {
+        if (appBar != null && appBar.length > 0) {
+            List<String> l = new ArrayList<>();
+            for (String id : appBar) { String x = id.startsWith("t:") ? id.substring(2) : id; if (!x.isEmpty() && !l.contains(x)) l.add(x); }
+            return l;
+        }
         List<String> l = split(Prefs.s(ims, "toolbar_tools", DEFAULT_TOOLS));
         Set<String> hidden = new HashSet<>(split(Prefs.s(ims, "hidden_tools", "")));
         l.removeAll(hidden);
@@ -1231,15 +1436,8 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
 
     Set<String> toggledTools() {
         Set<String> s = new HashSet<>();
-        if (mode("one_handed") != 0) s.add("one_hand");
+        for (String id : Tools.IDS) { try { if (Tools.isOn(id, this)) s.add(id); } catch (Throwable ignored) { } }
         if (incognito()) s.add("incognito");
-        if (mode("ios_bar") != 0) s.add("ios_bar");
-        if (mode("top_row") != 0) s.add("top_row");
-        if (mode("split") != 0) s.add("split");
-        if (mode("floating") != 0) s.add("floating");
-        if (mode("mute") != 0) s.add("mute");
-        if (mode("quick_row") != 0) s.add("quick_row");
-        if (mode("hide_bar") != 0) s.add("hide_bar");
         if (resizeMode) s.add("resize");
         return s;
     }
@@ -1248,11 +1446,36 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
         fb.key(Feedback.TOOLBAR);
         InputConnection ic = ic();
         if (ic == null) return;
+        if (s.aiFix && aiFix != null) {
+            String[] f = aiFix;
+            aiFix = null;
+            boolean ok = false;
+            try { ok = AiCheck.apply(this, f[0], f[1]); } catch (Throwable ignored) { }
+            if (!ok) toast("تغيّر النص، فلم يُطبّق التصحيح");
+            lastEditT = SystemClock.uptimeMillis();
+            updateBar();
+            return;
+        }
         if (s.tool != null) {
             // remove the trigger word and open the tool
-            composing.setLength(0);
-            ic.commitText("", 1);
-            Tools.open(s.tool, this);
+            if (composing.length() > 0) { composing.setLength(0); ic.commitText("", 1); }
+            openTool(s.tool);
+            updateBar();
+            return;
+        }
+        if (s.phrase) {
+            ic.beginBatchEdit();
+            if (composing.length() > 0) { composing.setLength(0); ic.setComposingText("", 1); }
+            if (s.replaceBefore > 0) ic.deleteSurroundingText(s.replaceBefore, 0);
+            else if (pendingSpace) ic.commitText(" ", 1);
+            ic.commitText(s.word + " ", 1);
+            ic.endBatchEdit();
+            lastEditT = SystemClock.uptimeMillis();
+            prevWord = null;
+            autoSpace = true; pendingSpace = false;
+            lastGlide = null; glideAlts = null;
+            if (shift == 1) setShift(0);
+            autoCaps();
             updateBar();
             return;
         }
@@ -1272,12 +1495,12 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
         if (composing.length() > 0) {
             String typed = composing.toString();
             composing.setLength(0);
-            if (emoji) { ic.commitText(typed + " " + w, 1); learn(typed); prevWord = typed; }
-            else { ic.commitText(w, 1); learn(w); prevWord = w; }
+            if (emoji) { ic.commitText(deco(typed) + " " + w, 1); learn(typed); prevWord = typed; recordEmoji(w); }
+            else { ic.commitText(deco(w), 1); learn(w); prevWord = w; }
         } else {
             if (pendingSpace) ic.commitText(" ", 1);
-            ic.commitText(w, 1);
-            if (!emoji) { learn(w); prevWord = w; }
+            ic.commitText(emoji ? w : deco(w), 1);
+            if (!emoji) { learn(w); prevWord = w; } else recordEmoji(w);
         }
         ic.commitText(" ", 1);
         ic.endBatchEdit();
@@ -1301,7 +1524,7 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
         fb.key(Feedback.TOOLBAR);
         if (panel == grid && grid != null) closePanel();
         finishComposing();
-        Tools.open(id, this);
+        openTool(id);
         updateBar();
     }
 
@@ -1316,7 +1539,7 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
         showPanel(grid, "كل الأدوات");
     }
 
-    @Override public void onGridTool(String id) { fb.key(Feedback.TOOLBAR); closePanelNow(); Tools.open(id, this); updateBar(); }
+    @Override public void onGridTool(String id) { fb.key(Feedback.TOOLBAR); closePanelNow(); openTool(id); updateBar(); }
 
     @Override public void onGridAdd(String id) {
         List<String> l = toolbarTools();
@@ -1332,14 +1555,31 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
         InputConnection ic = ic();
         if (ic == null) return;
         if (which == TopBar.CHIP_SMS && smsCode != null) { finishComposing(); ic.commitText(smsCode, 1); usedCode = smsCode; smsCode = null; }
-        else if (which == TopBar.CHIP_CLIP && clipText != null) { finishComposing(); ic.commitText(clipText, 1); clipText = null; }
+        else if (which == TopBar.CHIP_CLIP && clipText != null) { finishComposing(); ic.commitText(clipText, 1); clipText = null; clipActs = new String[0]; }
         else if (which == TopBar.CHIP_UNDO && deleted.length() > 0) { finishComposing(); ic.commitText(deleted.toString(), 1); deleted.setLength(0); showUndo = false; }
         lastEditT = SystemClock.uptimeMillis();
         updateBar();
     }
 
+    @Override public void onClipAction(int index) {
+        fb.key(Feedback.TOOLBAR);
+        if (clipText == null || index < 0 || index >= clipActs.length) return;
+        String a = clipActs[index], text = clipText;
+        finishComposing();
+        try {
+            if ("unlock".equals(a)) Tools.openSecret(this, text);
+            else Tools.runClipAction(a, text, this);
+        } catch (Throwable e) { toast("تعذّر تنفيذ «" + Tools.clipActionLabel(a) + "»"); }
+        updateBar();
+    }
+
+    private void recordEmoji(String e) {
+        if (incognito() || e == null) return;
+        try { Tools.recordEmoji(ims, e); } catch (Throwable ignored) { }
+    }
+
     @Override public void onChipClose(int which) {
-        if (which == TopBar.CHIP_SMS) { usedCode = smsCode; smsCode = null; } else clipText = null;
+        if (which == TopBar.CHIP_SMS) { usedCode = smsCode; smsCode = null; } else { clipText = null; clipActs = new String[0]; }
         updateBar();
     }
 
@@ -1376,7 +1616,12 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
             String s = t.toString();
             String code = s.trim().matches("\\d{4,8}") ? s.trim() : null;
             if (code != null && pSmsCodes) { smsCode = code; }
-            else { clipText = s; clipT = System.currentTimeMillis(); }
+            else {
+                clipText = s; clipT = System.currentTimeMillis();
+                String[] acts;
+                try { acts = Tools.clipActions(s); } catch (Throwable e) { acts = null; }
+                clipActs = acts == null ? new String[0] : acts;
+            }
             if (ims.isInputViewShown()) updateBar();
         } catch (Throwable ignored) { }
     }
@@ -1396,6 +1641,18 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
                 if (found != null && !found.equals(usedCode)) { smsCode = found; updateBar(); }
             });
         });
+    }
+
+    /** Opens a tool; a failing tool shows a short message instead of taking the keyboard down. */
+    private void openTool(String id) {
+        if (id == null) return;
+        try {
+            Tools.open(id, this);
+        } catch (Throwable e) {
+            android.util.Log.w("midad", "tool " + id, e);
+            try { if (panel != null && panel != grid) closePanelNow(); } catch (Throwable ignored) { }
+            toast("تعذّر فتح «" + Tools.label(id) + "»");
+        }
     }
 
     // =================================================================== Host

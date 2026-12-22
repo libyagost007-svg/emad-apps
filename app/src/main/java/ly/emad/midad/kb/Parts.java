@@ -255,21 +255,36 @@ final class Parts {
         void set(KTheme t, List<String> items, Run run) {
             row.removeAllViews();
             for (String id : items) {
+                LinearLayout chip = new LinearLayout(getContext());
+                chip.setOrientation(LinearLayout.HORIZONTAL);
+                chip.setGravity(Gravity.CENTER_VERTICAL);
+                chip.setPadding((int) (10 * d), 0, (int) (12 * d), 0);
+                final int col = t.text;
+                View icon = new View(getContext()) {
+                    @Override protected void onDraw(Canvas c) {
+                        try { Tools.drawQuickIcon(c, id, getWidth() / 2f, getHeight() / 2f, Math.min(getWidth(), getHeight()), col); } catch (Throwable ignored) { }
+                    }
+                };
+                chip.addView(icon, new LinearLayout.LayoutParams((int) (17 * d), (int) (17 * d)));
                 TextView v = new TextView(getContext());
-                v.setText(id.startsWith("t:") ? Tools.label(id.substring(2)) : Actions.name(id));
+                String label;
+                try { label = Tools.quickLabel(id); } catch (Throwable e) { label = id.startsWith("t:") ? Tools.label(id.substring(2)) : Actions.name(id); }
+                v.setText(label);
                 v.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
                 v.setTextColor(t.text);
+                if (t.arFont != null) v.setTypeface(t.arFont);
                 v.setGravity(Gravity.CENTER);
                 v.setSingleLine(true);
-                v.setPadding((int) (12 * d), 0, (int) (12 * d), 0);
+                v.setPadding((int) (5 * d), 0, 0, 0);
+                chip.addView(v, new LinearLayout.LayoutParams(-2, -1));
                 android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
                 bg.setColor(t.key);
                 bg.setCornerRadius(15 * d);
-                v.setBackground(bg);
-                v.setOnClickListener(x -> run.onQuick(id));
+                chip.setBackground(bg);
+                chip.setOnClickListener(x -> run.onQuick(id));
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, (int) (30 * d));
                 lp.setMargins((int) (3 * d), 0, (int) (3 * d), 0);
-                row.addView(v, lp);
+                row.addView(chip, lp);
             }
         }
     }
