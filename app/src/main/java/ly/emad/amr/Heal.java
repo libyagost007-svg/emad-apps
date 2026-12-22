@@ -58,8 +58,25 @@ final class Heal {
     }
 
     /** كلمة قريبة من فعل أمر («التصل»، «دقى»، «إبعط») ← الفعل؛ null لو ما فيش. */
+    /** أفعال يكتبها المحرك غلط كثير (ط/ت، ل/ر، فعل ملصوق بـ«م» من «امم»). */
+    static final java.util.Map<String, String> ALIAS = new java.util.HashMap<>();
+    static {
+        String[][] a = {{"تفي", "طفي"}, {"تف", "طفي"}, {"طف", "طفي"}, {"طفى", "طفي"}, {"تفى", "طفي"}, {"شعر", "شعل"}, {"شعيل", "شعل"}, {"شعي", "شعل"},
+                {"شاعل", "شعل"}, {"قفر", "قفل"}, {"صكر", "سكر"}, {"سكره", "سكر"}, {"حلق", "حل"}, {"ابعف", "ابعت"}, {"امعت", "ابعت"}, {"معت", "ابعت"},
+                {"ابعد", "ابعت"}, {"عيت", "عيط"}, {"والع", "ولع"}, {"ولاع", "ولع"}, {"بتل", "بطل"}, {"دطلي", "دقلي"}, {"دقى", "دق"}, {"اندقى", "دق"},
+                {"اطوبلي", "اطلبلي"}, {"اطوب", "اطلب"}, {"طبعني", "طلعلي"}, {"طبعا", "طلع"}};
+        for (String[] x : a) ALIAS.put(x[0], x[1]);
+    }
+
     static String verbLike(String w) {
         if (VERBS.contains(w)) return w;
+        if (ALIAS.containsKey(w)) return ALIAS.get(w);
+        // «مشعل»، «مقول»، «مقفلك» (الميم من «امم»، والكاف زايدة)
+        if (w.startsWith("م") && w.length() >= 4) {
+            String r = w.substring(1).replaceAll("ك$", "");
+            if (VERBS.contains(r)) return r;
+            if (ALIAS.containsKey(r)) return ALIAS.get(r);
+        }
         List<String> tries = new ArrayList<>();
         tries.add(w);
         if (w.startsWith("ال") && w.length() >= 4) { tries.add("ا" + w.substring(2)); tries.add(w.substring(2)); } // «التصل» ← «اتصل»
@@ -79,19 +96,71 @@ final class Heal {
         return null;
     }
 
+    /** كلمات التردد والمجاملة في أول الكلام، زي ما يكتبها المحرك (ساعات غلط). */
+    static final String LEAD = "(ا+م+ي?|ام+ي?|اما|امام|امنا|قمم|او|ههو|ارى|اهو|اه+|اهن|اهي|اوه+|ايه+ه?|اعي|يعني|طيب|تيب|طيبه|خلي|شوف|شوفي|اسم[عحن]?ي?|اسمعت?|اسن[اع]|اسمعني|اصنع|"
+            + "ياخوط|يخويت|ياخويت|خويت|"
+            + "باه[اقبيو]?|بها|باها|باهي|ب?اهي|يخوي[ت]?|ياخوي|يأخوي|ياخويا|خوي|حبيبي|اوكي|اوك|يلا|يالله|هيا|بالله|من فضلك|تكرم|الله يخليك)";
+
+    static final String[] GLUE = {"اممم", "امم", "ام", "اهه", "اه", "اهو", "طيب", "باهي", "شوف", "اسمع"};
+
+    static void stripLead(List<String> w) {
+        for (int guard = 0; guard < 6 && !w.isEmpty(); guard++) {
+            String a = Cmd.norm(w.get(0));
+            String b = w.size() > 1 ? Cmd.norm(w.get(1)) : "";
+            // كلمتين: «يا خوي»، «لو سمحت»، «من فضلك»
+            if (w.size() > 1 && ((a.equals("يا") && (b.matches("(خوي|اخوي|خويا|اخي|حبيبي|راجل)") || b.startsWith("خو"))) || (a.equals("لو") && b.matches("(سمحت|سمحتي)"))
+                    || (a.equals("من") && b.equals("فضلك")) || (a.equals("الله") && b.matches("(يخليك|يرضي|يرضى)")))) {
+                w.remove(0); w.remove(0);
+                if (!w.isEmpty() && Cmd.norm(w.get(0)).matches("(عليك|عليه)")) w.remove(0);
+                continue;
+            }
+            if (VERBS.contains(a)) break;
+            if (a.matches(LEAD) && w.size() > 1) { w.remove(0); continue; }
+            // ملصوقة بالفعل: «امشغل» ← «شغل»، «اهتصلي» ← «اتصلي»، «اسمعت صلي» ← «اتصلي»
+            boolean done = false;
+            for (String g : GLUE) {
+                if (!a.startsWith(g) || a.length() <= g.length() + 1) continue;
+                String r = a.substring(g.length());
+                String v = verbLike(r);
+                if (v == null) v = verbLike("ا" + r);
+                if (v == null && !b.isEmpty()) {
+                    String v2 = verbLike(r + b);
+                    if (v2 == null) v2 = verbLike("ا" + r + b);
+                    if (v2 != null) { w.set(0, v2); w.remove(1); done = true; break; }
+                }
+                if (v != null) { w.set(0, v); done = true; break; }
+            }
+            if (done) break;
+            break;
+        }
+        // «طيب ودقلي على …»: أول فعل بدون الواو
+        if (!w.isEmpty()) {
+            String a = Cmd.norm(w.get(0));
+            if (a.startsWith("و") && a.length() >= 4 && !VERBS.contains(a)) {
+                String v = verbLike(a.substring(1));
+                if (v != null || VERBS.contains(a.substring(1))) w.set(0, v != null ? v : a.substring(1));
+            }
+        }
+    }
+
     static String fix(String spoken, Cmd.Names names) {
         if (spoken == null) return null;
         spoken = Cmd.phrases(spoken);
         List<String> w = new ArrayList<>(Cmd.words(spoken.replaceAll("[،,.؟?!؛\"«»…]", " ")));
         if (w.isEmpty()) return spoken;
-        // «اممم»، «يعني»، «اه» في البداية (تردد)
-        while (!w.isEmpty() && Cmd.norm(w.get(0)).matches("(ا+م+|ام+|اه+|يعني|اوه+|ايه+ه|طيب|خلي)")) w.remove(0);
+        // «اممم»، «يعني»، «طيب»، «يا خوي»، «اسمع»… في البداية (تردد ومجاملات)، حتى لو المحرك كتبها غلط أو لصقها بالفعل
+        stripLead(w);
         if (w.isEmpty()) return spoken;
         int body = Integer.MAX_VALUE; // من وين يبدا نص الرسالة (ما نصلحوش كلام الرسالة)
         for (int i = 0; i < w.size(); i++) {
             String n = Cmd.norm(w.get(i));
             boolean head = i == 0 || (n.startsWith("و") && n.length() >= 4 && i > 0) || (i > 0 && Cmd.norm(w.get(i - 1)).equals("و"));
-            if (i >= body && !(head && VERBS.contains(n.startsWith("و") ? n.substring(1) : n))) continue;
+            // «والتلخالد الشريف» ← «وابعت لخالد الشريف» (الفعل والاسم ملصوقين)
+            if (i > 0 && names != null && n.startsWith("و") && n.length() >= 7) {
+                String[] gl = gluedSend(n, w, i, names);
+                if (gl != null) { w.set(i, gl[0]); w.add(i + 1, gl[1]); n = Cmd.norm(w.get(i)); head = true; }
+            }
+            if (i >= body && !(head && (VERBS.contains(n.startsWith("و") ? n.substring(1) : n) || verbThenName(w, i, names)))) continue;
             if (i >= body) body = Integer.MAX_VALUE;
             if (names != null && head) body = bodyStart(w, i, names);
             // 1) أول كلمة أو أول أمر بعد «و»: فعل
@@ -141,10 +210,49 @@ final class Heal {
             String prev = Cmd.norm(w.get(i - 1)), n = Cmd.norm(w.get(i));
             if ((prev.equals("علي") || prev.equals("ع")) && n.startsWith("الوا") && !APPS.contains(n) && Match.lev(n, "الواتس") <= 2) w.set(i, "الواتس");
         }
+        // اسم انقسم: «لما ما» ← «لماما»، «عبد العظيم» يبقى (الاتنين صحيحين)
+        if (names != null) for (int i = 1; i + 1 < w.size() && i <= 4; i++) {
+            String a = Cmd.norm(w.get(i)), b = Cmd.norm(w.get(i + 1));
+            String j = a + b, js = j.startsWith("لل") ? "ال" + j.substring(2) : (j.startsWith("ل") || j.startsWith("ب")) ? j.substring(1) : j;
+            // بس لما الثانية قطعة قصيرة («ما») والأولى حرف جر + بداية اسم
+            if (b.length() > 2 || a.length() < 3 || !(a.startsWith("ل") || a.startsWith("ب"))) continue;
+            List<String> one = new ArrayList<>();
+            one.add(js);
+            if (js.length() >= 4 && names.match(one, 0) > 0) { w.set(i, w.get(i) + w.get(i + 1)); w.remove(i + 1); break; }
+        }
         String out = String.join(" ", w);
         // «قول له» / «قل لها» ← «قوله» / «قولها»
         out = out.replaceAll("(^|\\s)(قول|قل) (له|لو)(\\s|$)", "$1قوله$4").replaceAll("(^|\\s)(قول|قل) (لها)(\\s|$)", "$1قولها$4");
         return out;
+    }
+
+    static final Set<String> SEND_GARBLE = new HashSet<>(Arrays.asList("الت", "ابت", "ابعت", "بعت", "ابع", "ات", "الب", "ابعث", "بعث", "امعت", "معت"));
+
+    /** «والتلخالد» + «الشريف» → {«وابعت»، «لخالد»} لو بعد اللام اسم جهة اتصال. */
+    private static String[] gluedSend(String n, List<String> w, int i, Cmd.Names names) {
+        for (int k = 3; k < n.length() - 2; k++) {
+            if (n.charAt(k) != 'ل') continue;
+            String verb = n.substring(1, k), cand = n.substring(k + 1);
+            if (!SEND_GARBLE.contains(verb) || cand.length() < 3) continue;
+            List<String> nw = new ArrayList<>();
+            nw.add(cand);
+            for (int j = i + 1; j < Math.min(w.size(), i + 3); j++) nw.add(Cmd.norm(w.get(j)));
+            if (names.match(nw, 0) > 0) return new String[]{"وابعت", "ل" + w.get(i).substring(w.get(i).length() - cand.length())};
+        }
+        return null;
+    }
+
+    /** داخل نص رسالة: «… والتصل بعبد العظيم» = «واتصل» لو بعدها اسم جهة اتصال (مش كلمة من الرسالة زي «وصلت»). */
+    private static boolean verbThenName(List<String> w, int i, Cmd.Names names) {
+        String n = Cmd.norm(w.get(i));
+        if (!n.startsWith("و") || n.length() < 4 || names == null || i + 1 >= w.size()) return false;
+        String v = verbLike(n.substring(1));
+        if (v == null) return false;
+        List<String> nw = new ArrayList<>();
+        for (String x : w) nw.add(Cmd.norm(x));
+        int j = i + 1;
+        while (j < nw.size() && (nw.get(j).equals("علي") || nw.get(j).equals("ع"))) j++;
+        return j < nw.size() && Cmd.nameAtPrefixed(nw, j, names) > 0;
     }
 
     /** بعد «ابعت لخالد» / «قول لماما»: الرسالة تبدا بعد الاسم. */
@@ -200,6 +308,8 @@ final class Heal {
         if (n.isEmpty()) return Cmd.Answer.UNCLEAR;
         List<String> w = Cmd.words(n);
         String f = w.get(0);
+        // «لا ما تبعتش» يسمعها المحرك «لماذا تبعت» / «لما تبعت»
+        if (f.matches("(لماذا|لماذ|لما|لاما|لمادا)") && w.size() >= 1) return Cmd.Answer.NO;
         // لا
         if (n.contains("خلاص") || n.contains("خلص") || n.matches("^(لا+|لأ|لاء|ل)( .*)?$") || (f.startsWith("ل") && f.length() <= 4 && !f.equals("لو"))
                 || n.matches(".*(ما تبعت|ماتبعت|بلاش|الغي|كنسل|تبعش|تبعتش|ترسلش|ما ترسل).*"))

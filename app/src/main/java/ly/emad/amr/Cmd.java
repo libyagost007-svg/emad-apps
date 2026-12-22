@@ -724,9 +724,9 @@ final class Cmd {
 
     static boolean findToggle(String n, Toggle t) {
         switch (t) {
-            case WIFI: return n.matches(".*(واي فاي|الواي فاي|الوايفاي|وايفاي|wifi|الوي فاي|الويفي|ويفي).*");
+            case WIFI: return n.matches(".*(واي فاي|الواي فاي|الوايفاي|وايفاي|wifi|الوي فاي|الويفي|ويفي).*") || n.matches("(.* )?(ال)?(وا?ي ?[فث]ا?[يةهتا]*|وايفات|الوايفات|وي ?[فث]ي)( .*)?");
             case BLUETOOTH: return n.matches(".*(بلوتوث|البلوتوث|البلوتوت|بلوتوت|bluetooth).*");
-            case TORCH: return n.matches(".*(الكشاف|كشاف|الفلاش|فلاش|الضو|الضي|البيله|الاناره).*");
+            case TORCH: return n.matches(".*(الكشاف|كشاف|الفلاش|فلاش|الضو|الضي|البيله|الاناره|الفلاج|الكشافه).*");
             case DATA: return n.matches(".*(النت|الداتا|البيانات|بيانات الجوال|الانترنت|نت الخط).*") && !n.matches(".*(واي فاي|وايفاي).*");
             case DND: return n.matches(".*(عدم الازعاج).*");
             case AIRPLANE: return n.matches(".*(وضع الطيران|الطيران|الطياره|وضع الطياره).*");
