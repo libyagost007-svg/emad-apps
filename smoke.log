@@ -1,0 +1,280 @@
+Midad 2 device tests — Midad-2.3.apk
+
+=== install and enable  (0m00s) ===
+   adb root: True
+   system settled after 81s (idle 185%)
+   screen (1080, 2400), density 2.62, config: config: mcc310-mnc260-en-rUS-ldltr-sw411dp-w411dp-h842dp-normal-long-notround-nowidecg-lowdr-port-notnight-420dpi-finger-keysexposed-qwerty-navhidden-nonav-2209x1080-v34
+PASS: install Midad-2.3.apk
+PASS: keyboard enabled (ime list -s)
+PASS: keyboard set as the default input method
+
+=== app tabs  (1m28s) ===
+PASS: app opens (bottom bar visible)
+PASS: home shows the theme gallery (text:مخمل وردي)
+PASS: bottom tab «الإعدادات» exists
+PASS: tab «الإعدادات» opens
+PASS: settings tab shows its sections (اللغات والكتابة)
+PASS: bottom tab «الطلبات» exists
+PASS: tab «الطلبات» opens
+PASS: bottom tab «المطور» exists
+PASS: tab «المطور» opens
+PASS: bottom tab «الرئيسية» exists
+PASS: tab «الرئيسية» opens
+
+=== settings pages  (2m15s) ===
+   38 registered pages: appearance motion motion_transitions fonts emoji_style emoji_page_design theme_editor suggestion_colors theme_schedule key_order key_design_edit keyboard_maker toolbar clipboard shortcuts decorate reply_templates app_profiles quick_row keep_words translate ai ai_tools ai_voice voice passwords my_stickers languages typing date_time gestures feedback hw_shortcuts bank_apps dictionary backup sync whats_new
+PASS: page «appearance» «المظهر» opens (PageActivity)
+PASS: page «motion» «الحركة» opens (PageActivity)
+PASS: page «motion_transitions» «تأثير تبديل اللغة والأرقام» opens (PageActivity)
+PASS: page «fonts» «الخطوط» opens (PageActivity)
+PASS: page «emoji_style» «الإيموجي» opens (PageActivity)
+PASS: page «emoji_page_design» «تصميم صفحة الإيموجي» opens (PageActivity)
+PASS: page «theme_editor» «تخصيص الثيم» opens (PageActivity)
+PASS: page «suggestion_colors» «ألوان الاقتراحات» opens (PageActivity)
+PASS: page «theme_schedule» «جدولة الثيم التلقائي» opens (PageActivity)
+PASS: page «key_order» «ترتيب الأزرار» opens (PageActivity)
+PASS: page «key_design_edit» «تصميم جديد» opens (PageActivity)
+PASS: page «keyboard_maker» «صانع الكيبورد» opens (PageActivity)
+PASS: page «toolbar» «أزرار شريط الأدوات» opens (PageActivity)
+PASS: page «clipboard» «الحافظة» opens (PageActivity)
+PASS: page «shortcuts» «الاختصارات» opens (PageActivity)
+PASS: page «decorate» «الزخرفة» opens (PageActivity)
+PASS: page «reply_templates» «قوالب الرد» opens (PageActivity)
+PASS: page «app_profiles» «كيبورد لكل تطبيق» opens (PageActivity)
+PASS: page «quick_row» «سطر الإجراءات السريعة» opens (PageActivity)
+PASS: page «keep_words» «كلمات ما يلمسهاش» opens (PageActivity)
+PASS: page «translate» «الترجمة» opens (PageActivity)
+PASS: page «ai» «AI Keyboard» opens (PageActivity)
+PASS: page «ai_tools» «أدوات المساعد» opens (PageActivity)
+PASS: page «ai_voice» «الكتابة بالصوت بالذكاء الاصطناعي» opens (PageActivity)
+PASS: page «voice» «الكتابة بالصوت» opens (PageActivity)
+PASS: page «passwords» «Keyboard Pass» opens (PageActivity)
+PASS: page «my_stickers» «ملصقاتي» opens (PageActivity)
+PASS: page «languages» «اللغات والتخطيط» opens (PageActivity)
+PASS: page «typing» «الكتابة الذكية» opens (PageActivity)
+PASS: page «date_time» «التاريخ والوقت» opens (PageActivity)
+PASS: page «gestures» «الإيماءات» opens (PageActivity)
+PASS: page «feedback» «الاهتزاز والصوت» opens (PageActivity)
+PASS: page «hw_shortcuts» «اختصارات الكيبورد الخارجي» opens (PageActivity)
+PASS: page «bank_apps» «تطبيقات البنوك» opens (PageActivity)
+PASS: page «dictionary» «القاموس الشخصي» opens (PageActivity)
+PASS: page «backup» «النسخ الاحتياطي» opens (PageActivity)
+PASS: page «sync» «مزامنة الأجهزة» opens (PageActivity)
+PASS: page «whats_new» «ما الجديد» opens (PageActivity)
+
+=== typing  (4m36s) ===
+PASS: keyboard opens on «خانة التجربة» (state panel keyboard)
+PASS: keys.tsv lists the keys
+PASS: Arabic is the default language
+PASS: Arabic suggestion مرح → مرحبا
+PASS: picking a suggestion writes it
+PASS: Libyan word offered: هل → هلبا
+PASS: suggestions for «مص»
+PASS: picked «مصرف» after «مص»
+PASS: the same two letters show «مصرف» first next time
+PASS: delete key removes text
+PASS: shortcut «سع» offers «السلام عليكم ورحمة الله وبركاته»
+PASS: shortcut «سع» expands to «السلام عليكم ورحمة الله وبركاته»
+PASS: symbols page opens
+PASS: typing on the symbols page (12)
+PASS: back to letters
+PASS: key ا exists
+PASS: long-press ا then release types its first alternate
+PASS: long-press ا and slide chooses «أ»
+PASS: space key exists (cursor lens)
+PASS: holding space shows the cursor lens (state lens 1)
+PASS: sliding on space moves the cursor and the lens hides on release
+PASS: the space long-press typed nothing
+   cursor moved 4 char(s)
+PASS: language key switches to English
+PASS: English suggestion hel → hello
+PASS: English suggestion is written
+PASS: English correction teh → «the» offered
+PASS: English correction teh → the written
+PASS: Enter key adds a new line
+PASS: language key returns to Arabic
+
+=== tools  (6m36s) ===
+PASS: Tools.IDS lists 39 tools (39)
+   pref: <boolean name="deco_enabled" value="true" />
+PASS: decorate page: «تفعيل الزخرفة» switched on
+PASS: bar shows the tools and ⋯ «كل الأدوات»
+PASS: ⋯ opens «كل الأدوات» (32 tools)
+PASS: tool «emoji» opens its panel «الإيموجي» (via bar)
+PASS: tool «emoji»: back to the keys
+PASS: tool «clipboard» opens its panel «الحافظة» (via bar)
+PASS: tool «clipboard»: back to the keys
+PASS: tool «text_edit» opens its panel «تحرير النص» (via grid)
+PASS: tool «text_edit»: back to the keys
+PASS: tool «trackpad» opens its panel «لوحة اللمس» (via grid)
+PASS: tool «trackpad»: back to the keys
+PASS: tool «date_time» opens its panel «التاريخ والوقت» (via grid)
+PASS: tool «date_time»: back to the keys
+PASS: tool «calculator» opens its panel «الحاسبة» (via grid)
+PASS: tool «calculator»: back to the keys
+PASS: tool «quran» opens its panel «آية قرآنية» (via grid)
+PASS: tool «quran»: back to the keys
+PASS: tool «translate» opens its panel «الترجمة» (via bar)
+PASS: tool «translate»: back to the keys
+PASS: tool «one_hand» turns one_handed on (0→2, via grid)
+PASS: tool «one_hand» turns off again (one_handed=0)
+PASS: tool «voice» opens its panel «الكتابة بالصوت» (via grid)
+PASS: tool «voice»: back to the keys
+PASS: tool «incognito» turns incognito on (0→1, via grid)
+PASS: tool «incognito» turns off again (incognito=0)
+PASS: tool «resize» turns resize on (0→1, via bar)
+PASS: tool «resize» turns off again (resize=0)
+PASS: tool «media» opens its panel «الملصقات وGIF» (via grid)
+PASS: tool «media»: back to the keys
+PASS: tool «my_stickers» opens its panel «ملصقاتي» (via grid)
+PASS: tool «my_stickers»: «اصنع جديد» opens the sticker maker
+PASS: tool «my_stickers»: back from the sticker maker returns to the app
+PASS: tool «my_stickers»: keyboard comes back on the field
+PASS: tool «athkar» opens its panel «الأذكار» (via grid)
+PASS: tool «athkar»: back to the keys
+PASS: tool «secret» opens its panel «رسالة سرية» (via grid)
+PASS: tool «secret»: back to the keys
+PASS: tool «decorate» opens its panel «الزخرفة» (via bar)
+PASS: tool «decorate»: back to the keys
+PASS: tool «hide_bar» turns hide_bar on (0→1, via grid)
+PASS: tool «hide_bar» turns off again (hide_bar=0)
+PASS: tool «ios_bar» turns ios_bar on (0→1, via grid)
+PASS: tool «ios_bar» turns off again (ios_bar=0)
+PASS: tool «bottom_gap» opens its panel «المسافة السفلية» (via grid)
+PASS: tool «bottom_gap»: back to the keys
+PASS: tool «top_row» turns top_row on (0→1, via grid)
+PASS: tool «top_row» turns off again (top_row=0)
+PASS: tool «passwords» opens its panel «كلمات المرور» (via grid)
+PASS: tool «passwords»: back to the keys
+PASS: tool «split» turns split on (0→1, via grid)
+PASS: tool «split» turns off again (split=0)
+PASS: tool «floating» turns floating on (0→1, via grid)
+PASS: tool «floating» turns off again (floating=0)
+   paste: field 'ب ' -> 'ب '
+PASS: tool «paste» runs (via grid, panel keyboard)
+PASS: tool «mute» turns mute on (0→1, via grid)
+PASS: tool «mute» turns off again (mute=0)
+PASS: tool «quick_row» turns quick_row on (0→1, via grid)
+PASS: tool «quick_row» turns off again (quick_row=0)
+PASS: tool «languages» opens its panel «لغات الكتابة» (via grid)
+PASS: tool «languages»: back to the keys
+PASS: tool «themes» opens its panel «الثيمات» (via grid)
+PASS: tool «themes»: back to the keys
+PASS: tool «ai» opens its panel «AI Keyboard» (via bar)
+PASS: tool «ai»: back to the keys
+PASS: tool «read_aloud» runs (via grid, panel keyboard)
+PASS: tool «reply_templates» opens its panel «قوالب الرد» (via grid)
+PASS: tool «reply_templates»: back to the keys
+PASS: tool «app_profile» runs (via grid, panel keyboard)
+PASS: tool «clipboard_folders» opens its panel «مجلدات الحافظة» (via grid)
+PASS: tool «clipboard_folders»: back to the keys
+PASS: tool «replace_text» opens its panel «بحث واستبدال» (via grid)
+PASS: tool «replace_text»: back to the keys
+PASS: tool «handwriting» opens its panel «الكتابة بخط اليد» (via grid)
+PASS: tool «handwriting»: back to the keys
+PASS: tool «scan_text» starts its screen (ly.emad.midad.smart.ScanTextActivity)
+PASS: tool «scan_text»: back returns to the app
+PASS: tool «scan_text»: keyboard comes back on the field
+PASS: tool «hide» hides the keyboard
+PASS: tool «hide»: keyboard comes back on the field
+PASS: tool «settings» opens the app (MainActivity)
+PASS: tool «settings» hides the keyboard
+PASS: tool «settings»: keyboard comes back on the field
+PASS: all modes are off after the tools test
+PASS: decorate page: «تفعيل الزخرفة» switched off again
+
+=== clipboard  (12m39s) ===
+PASS: keyboard for the clipboard test
+PASS: typed a word to copy
+PASS: a copy is remembered as «آخر نسخ» (tools_clip_top=1)
+PASS: clipboard panel opens (via bar)
+PASS: «آخر نسخ» shows in the clipboard panel
+PASS: the copied word is the card right under «آخر نسخ»
+PASS: tapping «آخر نسخ» pastes it
+PASS: after pasting, «آخر نسخ» drops into the list (tools_clip_top=-1)
+PASS: «آخر نسخ» is gone from the panel after pasting
+
+=== translate  (13m07s) ===
+PASS: text typed for translation
+PASS: translate panel opens
+PASS: translate replaces the field text: 'مرحبا' → 'Hi'
+PASS: translate panel closes back to the keys
+
+=== themes  (13m35s) ===
+   theme before: ios
+PASS: theme card «مخمل وردي» in the home gallery
+PASS: theme sheet «مخمل وردي» has «تطبيق»
+PASS: keyboard uses theme «مخمل وردي» (pink_plush, was ios)
+PASS: theme card «فيونكة النعناع» in the home gallery
+PASS: theme sheet «فيونكة النعناع» has «تطبيق»
+PASS: keyboard uses theme «فيونكة النعناع» (mint_ribbon, was pink_plush)
+PASS: theme card «بسكويت الجرو» in the home gallery
+PASS: theme sheet «بسكويت الجرو» has «تطبيق»
+PASS: keyboard uses theme «بسكويت الجرو» (puppy_cookies, was mint_ribbon)
+
+=== key designs  (14m43s) ===
+PASS: «حفظ» on «ترتيب الأزرار» after «العربية 2 (PC)»
+   pref: <string name="key_design">preset_arabic2</string>
+   rows: تبديل اللغة | 1 2 3 4 5 6 7 8 9 0 | ض ص ق ف غ ع ه خ ح ج | ش س ي ب ل ا ت ن م ك | ظ ط ذ د ز ر و ة ث حذف | الرموز ، إيموجي مسافة . إدخال
+PASS: «العربية 2 (PC)»: ث on the keys, ء ؤ ى only on long press
+PASS: «العربية 2 (PC)»: first row ض…ج has 10 letters
+PASS: «العربية 2 (PC)»: third row ends with ث then delete
+PASS: «حفظ» on «ترتيب الأزرار» after «كيبورد برو»
+PASS: original order back (ء ؤ on the keys)
+
+=== live test keyboard and «حفظ»  (15m41s) ===
+PASS: the page's settings show above the test keyboard
+   tapped «العربية 2 (PC)»: True
+PASS: «ترتيب الأزرار» shows the live test keyboard (كيبورد التجربة: ض ص ث ق ف غ ع ه خ ح ج ش س ي ب ل ا ت ن م ك ط )
+   live keyboard before: كيبورد التجربة: ض ص ث ق ف غ ع ه خ ح ج ش س ي ب ل ا ت ن م ك ط ذ ء ؤ ر ى ة و ز ظ د
+   live keyboard after:  كيبورد التجربة: ض ص ق ف غ ع ه خ ح ج ش س ي ب ل ا ت ن م ك ظ ط ذ د ز ر و ة ث
+PASS: test keyboard starts with the saved order (ء on the keys)
+PASS: test keyboard changes at once to «العربية 2 (PC)»
+PASS: the unsaved-edits badge shows on the test keyboard
+PASS: nothing saved before «حفظ» (key_design still '')
+PASS: leaving with unsaved edits asks «تحفظ التعديلات؟»
+PASS: «تجاهل» in the leave sheet
+PASS: «تجاهل» keeps the saved settings (key_design '')
+   tapped «العربية 2 (PC)»: True
+PASS: test keyboard shows «العربية 2 (PC)» again
+PASS: «حفظ» saves the edits
+PASS: «حفظ» writes the settings (key_design '' → 'preset_arabic2')
+PASS: the real keyboard uses the saved order after «حفظ»
+PASS: settings tab shows the saved-settings switcher
+
+=== default layout, number pad, symbol pages  (17m24s) ===
+PASS: keyboard opens with fresh layout settings
+   rows: تبديل اللغة | 1 2 3 4 5 6 7 8 9 0 | ض ص ق ف غ ع ه خ ح ج | ش س ي ب ل ا ت ن م ك | ظ ط ذ د ز ر و ة ث حذف | الرموز التشكيل - مسافة . ؟ إدخال
+PASS: default row «1 2 3 4 5 6 7 8 9 0»
+PASS: default row «ض ص ق ف غ ع ه خ ح ج»
+PASS: default row «ش س ي ب ل ا ت ن م ك»
+PASS: default row «ظ ط ذ د ز ر و ة ث حذف»
+PASS: default: ء ؤ ى only on long press, no ١٢٣ key
+PASS: default bottom row ?123 · ـَ · - · space · . · ؟ · ↵
+PASS: long-press ض types its corner symbol «!»
+PASS: keyboard opens with the number-pad design
+PASS: a key with «لوحة الأرقام» is on the keyboard
+PASS: «لوحة الأرقام» opens the number pad
+   numpad: 1 2 3 حذف | 4 5 6 . | 7 8 9 إدخال | الحروف 0 ، مسافة
+PASS: number pad is 4 × 3 digits with ⌫ . ↵ and «أبج»
+PASS: typing on the number pad
+PASS: «أبج» on the number pad returns to the letters
+PASS: «الرموز» opens the symbol pages
+PASS: symbol page shows «1 / 3» and «أبج»
+PASS: «التالي ›» goes to the next symbol page
+PASS: «‹ رجوع» goes back
+PASS: «أبج» on the symbol pages returns to the letters
+
+=== side-by-side with his phone  (18m11s) ===
+PASS: keyboard opens with his settings
+PASS: typed his sentence «لوحة مفاتيح مازلت مش طبق الأصل» on the arabic2 layout
+PASS: suggestion bar shows the tools button (start) and the emoji button (end) around the suggestions
+
+=== crash watch  (18m44s) ===
+PASS: no FATAL EXCEPTION of ly.emad.midad in logcat
+PASS: no ANR in ly.emad.midad
+
+232 passed, 0 failed, 0 warnings, 128 screenshots, 18m44s
+ALL TESTS PASSED
+Performing Streamed Install
+Success
