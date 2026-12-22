@@ -54,6 +54,6 @@ public class V117Test {
         assertEquals("0912000999", Receivers.MmsIn.mmsFrom(mmsNotification("0912000999/TYPE=PLMN")));
         assertEquals("+218912000999", Receivers.MmsIn.mmsFrom(mmsNotification("+218912000999")));
         assertNull(Receivers.MmsIn.mmsFrom(null));
-        assertNull(Receivers.MmsIn.mmsFrom(new byte[]{0x8C, 0x82}));
+        assertNull(Receivers.MmsIn.mmsFrom(new byte[]{(byte) 0x8C, (byte) 0x82}));
     }
 }
