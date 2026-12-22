@@ -8,7 +8,7 @@ ffmpeg -loglevel error -y -i /tmp/aud/base.wav -ac 1 -ar 16000 "$OUT/sample.wav"
 ffmpeg -loglevel error -y -i /tmp/aud/base.wav -c:a libmp3lame -b:a 128k "$OUT/sample.mp3"
 ffmpeg -loglevel error -y -i /tmp/aud/base.wav -c:a aac -b:a 96k "$OUT/sample.m4a"
 ffmpeg -loglevel error -y -i /tmp/aud/base.wav -c:a libopus -b:a 32k "$OUT/sample.ogg"
-ffmpeg -loglevel error -y -i /tmp/aud/base.wav -ar 8000 -ac 1 -c:a libopencore_amrnb -b:a 12.2k "$OUT/sample.amr"
+ffmpeg -loglevel error -y -i /tmp/aud/base.wav -ar 8000 -ac 1 -c:a libopencore_amrnb -b:a 12.2k "$OUT/sample.amr" || echo "no amr encoder (AMR is covered by the round-trip test)"
 ffmpeg -loglevel error -y -i /tmp/aud/base.wav -c:a aac -b:a 96k -f adts "$OUT/sample.aac" || true
 ffmpeg -loglevel error -y -i /tmp/aud/base.wav -c:a flac "$OUT/sample.flac" || true
 TXT="السلام عليكم يا خالد. الحوالة وصلت للمصرف اليوم الصبح، مية ألف دينار. والفرع في بنغازي يفتح بكرة الساعة ثمانية."
