@@ -65,6 +65,7 @@ public class ChatActivity extends Activity {
     private EditText input;
     private LinearLayout tools;
     private Icons sendBtn, voiceBtn;
+    private long flushedAt;
     private TextView sticky, nameView, simBadge;
     private int lineCount = -1;
     private final java.util.Map<Integer, LineIcon> iconCache = new java.util.HashMap<>();
@@ -210,7 +211,8 @@ public class ChatActivity extends Activity {
         LinearLayout bar = Ui.row(this);
         bar.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         bar.setPadding(Ui.dp(this, 4), Ui.dp(this, 6), Ui.dp(this, 6), Ui.dp(this, 10));
-        voiceBtn = Ui.iconButton(this, Icons.VOICE, "كتابة بالصوت", v -> voice());
+        // زر الصوت ياخذ مكان زر الإرسال لما يخلص العد: لمسة جت متأخرة شوية على «أرسل الآن» ما تفتحش الكتابة بالصوت
+        voiceBtn = Ui.iconButton(this, Icons.VOICE, "كتابة بالصوت", v -> { if (SystemClock.uptimeMillis() - flushedAt > 900) voice(); });
         bar.addView(voiceBtn);
         sendBtn = new Icons(this, Icons.SEND, 0xFFFFFFFF);
         sendBtn.setContentDescription("إرسال");
@@ -346,6 +348,7 @@ public class ChatActivity extends Activity {
         if (pending == null) return;
         Sms.Msg p = pending;
         pending = null;
+        flushedAt = SystemClock.uptimeMillis();
         ui.removeCallbacks(undoTick);
         if (undoBar != null) undoBar.setVisibility(View.GONE);
         doSend(p.body, p.sub);
