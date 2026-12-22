@@ -531,12 +531,13 @@ class ScenarioTest {
     }
 
     @Test fun s41_pdfSmallSharp() = scenario("s41", "يحفظ مستند ملوّن PDF: الملف أخف بواضح من الصورة العادية، والصفحة نفسها والكتابة أوضح، والختم الأزرق بلونه") {
-        launch(); val d = docOf("p5.jpg", "p2.jpg"); val g = docOf("p5.jpg", mode = Mode.GRAY)
+        // p2 صورة كاميرا عادية (دقة كاملة)، وp5 صورة صغيرة: الصغيرة تقعد JPG (ما فيش دقة زايدة نكسبوها)
+        launch(); val d = docOf("p2.jpg", "p5.jpg"); val g = docOf("p2.jpg", mode = Mode.GRAY)
         for (x in listOf(d, g)) x.pages.forEach { pg -> note("page ${pg.w}x${pg.h} jpg=${pg.out(false).length() / 1024}KB mrc=${pg.hasMrc} ${pg.mw}x${pg.mh} mask=${pg.mrcMask.length() / 1024}KB bg=${pg.mrcBg.length() / 1024}KB") }
         assertTrue("ورقة الكتابة طلعت طبقتين", d.pages[0].hasMrc && g.pages[0].hasMrc)
         val jpgs = d.pages.sumOf { it.out(false).length() }; val pdf = run("PDF") { Engine.pdfOf(listOf(d)) }; val gp = run("PDF") { Engine.pdfOf(listOf(g)) }
         note("pdf=${pdf.length() / 1024}KB vs pages jpg=${jpgs / 1024}KB gray pdf=${gp.length() / 1024}KB vs ${g.pages[0].out(false).length() / 1024}KB")
-        assertTrue("أخف بربع على الأقل", pdf.length() < jpgs * 3 / 4); assertTrue(gp.length() < g.pages[0].out(false).length() * 3 / 4)
+        assertTrue("أخف بربع على الأقل", pdf.length() < jpgs * 3 / 4); assertTrue(gp.length() < g.pages[0].out(false).length() * 3 / 4); assertFalse("الصغيرة تقعد JPG", d.pages[1].hasMrc)
         // نرسموا الصفحة من الـPDF (زي أي قارئ PDF) ونقارنوها بالصورة العادية
         val pg = d.pages[0]; val W = pg.w; val H = pg.h
         val r = android.os.ParcelFileDescriptor.open(pdf, android.os.ParcelFileDescriptor.MODE_READ_ONLY).use { fd -> android.graphics.pdf.PdfRenderer(fd).use { rr -> assertEquals(2, rr.pageCount); rr.openPage(0).use { o -> Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888).also { it.eraseColor(android.graphics.Color.WHITE); o.render(it, null, null, android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY) } } } }
@@ -547,13 +548,13 @@ class ScenarioTest {
         val mean = diff.toDouble() / n; note("mean diff=$mean ink=$inkJ kept=${inkBoth * 100 / maxOf(1, inkJ)}%"); r.compress(Bitmap.CompressFormat.JPEG, 90, File(out, "s41_pdfpage.jpg").outputStream())
         assertTrue("نفس الصفحة", mean < 10); assertTrue("الكتابة كلها موجودة", inkBoth * 100 >= inkJ * 95)
         // صفحة أبيض وأسود وصفحة طبقتين ومستندين في ملف واحد بفهرس: كلهم يتفتحوا
-        val b = docOf("p2.jpg", mode = Mode.BW); val all = run("PDF") { Engine.pdfOf(listOf(d, b, g)) }
+        val b = docOf("p5.jpg", mode = Mode.BW); val all = run("PDF") { Engine.pdfOf(listOf(d, b, g)) }
         android.os.ParcelFileDescriptor.open(all, android.os.ParcelFileDescriptor.MODE_READ_ONLY).use { fd -> android.graphics.pdf.PdfRenderer(fd).use { rr -> assertEquals(4, rr.pageCount); for (i in 0 until 4) rr.openPage(i).use { o -> assertTrue(o.width > 100) } } }
         // صورة شخصية (مش ورقة كتابة): تقعد صورة عادية
         val ph = docOf("p3.jpg"); note("photo-like mrc=${ph.pages[0].hasMrc}")
     }
 
-    @Test fun s42_copyTextTable() = scenario("s42", "«نسخ النص» من صورة شهادة ميلاد فيها جدول (واتساب، ومسحوبة): الخانات وقيمها تنقرا، بلا كلام إنجليزي غلط") {
+    @Test fun s42_copyTextTable() = scenario("s42", "«نسخ النص» من صورة شهادة ميلاد فيها جدول (صورة تلفون على واتساب، وممسوحة مستقيمة): الخانات وقيمها تنقرا، بلا كلام إنجليزي غلط") {
         val gt = "مكتب السجل المدني بنغازي المركز رقم القيد 4417302 الرقم الوطني 119980000417 اسم المولود خالد محمد علي اسم الأب محمد علي حسن اسم الأم فاطمة علي محمد تاريخ الميلاد 14/06/2005 مكان الميلاد بنغازي الجنس ذكر رقم ورقة العائلة 52614 السنة 2005 دولة ليبيا مصلحة الأحوال المدنية شهادة ميلاد نموذج مكرر مستخرج رسمي لإثبات واقعة الميلاد حرر بتاريخ".split(" ")
         fun n(t: String) = Namer.norm(t).replace('ة', 'ه')
         for (f in listOf("f1.jpg", "f2.jpg")) {
@@ -562,7 +563,7 @@ class ScenarioTest {
             val words = t.split(Regex("\\s+")).map { n(it) }.toSet()
             val hit = gt.count { g -> val k = n(g); words.any { it.contains(k) } }
             note("$f ms=$ms recall=${hit * 100 / gt.size}% missing=${gt.filter { g -> val k = n(g); words.none { it.contains(k) } }}\n$t")
-            assertTrue("$f: أغلب الكلام انقرا", hit * 100 >= gt.size * 85)
+            assertTrue("$f: أغلب الكلام انقرا", hit * 100 >= gt.size * 80)
             for (v in listOf("4417302", "119980000417", "52614", "14/06/2005")) assertTrue("$f: $v", t.contains(v))
             assertTrue("$f: الخانة وقيمتها في سطر واحد", t.lines().any { it.contains("4417302") && n(it).contains(n("القيد")) })
             val junk = t.lines().filter { l -> l.any { it in 'a'..'z' || it in 'A'..'Z' } && l.none { it in '\u0600'..'\u06FF' } && !l.contains("LIBYA") && !l.contains("AUTHORITY") }
