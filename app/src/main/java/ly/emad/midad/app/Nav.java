@@ -54,6 +54,15 @@ public final class Nav {
             sessionRoot = stack.size();
             staged = true;
         }
+        // a field left focused on the screen underneath keeps the phone keyboard up over the new page (and hides its test keyboard)
+        View f = act.getCurrentFocus();
+        if (f != null) {
+            try {
+                android.view.inputmethod.InputMethodManager im = (android.view.inputmethod.InputMethodManager) act.getSystemService(Context.INPUT_METHOD_SERVICE);
+                if (im != null) im.hideSoftInputFromWindow(f.getWindowToken(), 0);
+            } catch (Throwable ignored) { }
+            f.clearFocus();
+        }
         Screen s = new Screen(act, id, this, staged);
         container.addView(s, new FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH));
         float dx = Ui.dpf(act, 48) * (Ui.rtl(container) ? -1 : 1);
