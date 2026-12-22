@@ -59,6 +59,13 @@ class EngineTest {
     private fun find(t: Template, text: String): Item = t.items.filter { norm(it.text).contains(norm(text)) || dist(norm(it.text), norm(text)) <= max(1, text.length / 4) }
         .minByOrNull { dist(norm(it.text), norm(text)) } ?: throw AssertionError("ما لقيناش «$text» في: " + t.items.joinToString(" | ") { it.text })
 
+    /** يقرا السطر كامل (العنوان والقيمة) حوالين مكان النص: الرقم الوحيد يتقرا أصح مع اللي جنبه. */
+    private fun readRow(b: Bitmap, it: Item): String {
+        val h = it.box.height(); val r = RectF(it.box.left - h * 5, it.box.top - h * .45f, it.box.right + h * 7, it.box.bottom + h * .45f)
+        r.intersect(0f, 0f, b.width.toFloat(), b.height.toFloat())
+        return Ocr.line(c, Bitmap.createBitmap(b, r.left.toInt(), r.top.toInt(), r.width().toInt(), r.height().toInt())).first
+    }
+
     /** يقرا النص المكتوب في مكان النص في النسخة الجديدة. */
     private fun readAt(b: Bitmap, it: Item, extra: Float = 1.6f): String {
         val h = it.box.height(); val r = RectF(it.box.left - h * .5f, it.box.top - h * .45f, it.box.right + h * .5f, it.box.bottom + h * .45f).apply { if (it.rtl) left -= h * extra * 3 else right += h * extra * 3 }
@@ -97,7 +104,7 @@ class EngineTest {
         val res = Render.page(src, t.items, edits, t.glyphs, how)
         save(res, "naskh_edit.png")
         note("طريقة الكتابة: " + how.map { (k, v) -> "${t.items.first { it.id == k }.text}→$v" })
-        val r8 = readAt(res, seven); val rd = readAt(res, dep); val rdate = readAt(res, date); val r15 = readAt(res, pens, .5f)
+        val r8 = readRow(res, seven); val rd = readAt(res, dep); val rdate = readAt(res, date); val r15 = readAt(res, pens, .5f)
         note("قرينا بعد التعديل: «$r8» «$rd» «$rdate» «$r15»")
         assertTrue("7→8: $r8", norm(r8).contains("8") && !norm(r8).contains("7"))
         assertTrue("الخزينة→المحاسبة: $rd", dist(norm(rd).replace(" ", ""), norm("المحاسبة")) <= 2)
@@ -146,7 +153,7 @@ class EngineTest {
         val edits = mapOf(seven.id to Edit("8"), dep.id to Edit("المحاسبة"))
         val src = Store.pageBitmap(t, 0); val how = HashMap<Int, How>()
         val res = Render.page(src, t.items, edits, t.glyphs, how); save(res, "photo_edit.png")
-        val r8 = readAt(res, seven); val rd = readAt(res, dep)
+        val r8 = readRow(res, seven); val rd = readAt(res, dep)
         note("صورة متصوّرة: «$r8» «$rd» طريقة: $how خط القيم: ${dep.font}")
         assertTrue("7→8: $r8", norm(r8).contains("8") && !norm(r8).contains("7"))
         assertTrue("الخزينة→المحاسبة: $rd", dist(norm(rd).replace(" ", ""), norm("المحاسبة")) <= 2)
@@ -163,7 +170,7 @@ class EngineTest {
             assertEquals(1, r.pageCount); r.openPage(0).use { p -> assertEquals(t.pages[0].ptW.toInt(), p.width); assertEquals(t.pages[0].ptH.toInt(), p.height) }
         } }
         val b = BitmapFactory.decodeFile(o.page(0).path); save(b, "pdf_edit.png")
-        val r = readAt(b, seven); note("PDF بعد التعديل: «$r»"); assertTrue(norm(r).contains("9"))
+        val r = readRow(b, seven); note("PDF بعد التعديل: «$r»"); assertTrue(norm(r).contains("9") && !norm(r).contains("7"))
         f.copyTo(File(out, "pdf_out.pdf"), true)
     }
 

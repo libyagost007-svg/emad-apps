@@ -98,7 +98,7 @@ class EditorState(val tpl: Template, blank: Boolean) {
             if (run > 24) { lineY = yy; break }
         }
         // فوق سطر الكتابة بمسافة تكفي للحروف النازلة (ج، ل، ر)
-        val baseline = if (lineY > 0) lineY - size * .33f else y + h * .45f
+        val baseline = if (lineY > 0) lineY - size * .42f else y + h * .45f
         val box = if (rtl) RectF(x - h * 3, baseline - h, x, baseline) else RectF(x, baseline - h, x + h * 3, baseline)
         val id = (items.maxOfOrNull { it.id } ?: 0) + 1 + 500000
         val it = Item(id, page, "", box, 100f, Role.VALUE, font, size, baseline, ink, rtl, -1, added = true)

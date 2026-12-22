@@ -126,6 +126,31 @@ object Ocr {
         return words to syms
     }
 
+    /** صفوف الحبر (من مجموع الحبر في كل صف بكسلات)، وكل صف يتقرا سطر واحد. */
+    private fun rows(a: TessBaseAPI, img: Bitmap, k: Float): Pair<List<OWord>, List<OSym>> {
+        val w = img.width; val h = img.height; val px = IntArray(w * h); img.getPixels(px, 0, w, 0, 0, w, h)
+        val cnt = IntArray(h); val minX = IntArray(h) { w }; val maxX = IntArray(h)
+        for (y in 0 until h) for (x in 0 until w) if ((px[y * w + x] and 0xFF) < 140) { cnt[y]++; if (x < minX[y]) minX[y] = x; if (x > maxX[y]) maxX[y] = x }
+        val bands = ArrayList<IntArray>(); var y = 0
+        while (y < h) {
+            if (cnt[y] < 2) { y++; continue }
+            var e = y; var gap = 0
+            while (e + 1 < h && (cnt[e + 1] >= 2 || gap < 3)) { e++; if (cnt[e] < 2) gap++ else gap = 0 }
+            e -= gap
+            if (e - y + 1 in 10..170) { var l = w; var r = 0; for (yy in y..e) { l = minOf(l, minX[yy]); r = maxOf(r, maxX[yy]) }; if (r > l) bands += intArrayOf(maxOf(0, l - 8), maxOf(0, y - 6), minOf(w, r + 9), minOf(h, e + 7)) }
+            y = e + 1
+        }
+        val ws = ArrayList<OWord>(); val ss = ArrayList<OSym>()
+        for (b in bands.take(80)) {
+            val crop = Bitmap.createBitmap(img, b[0], b[1], b[2] - b[0], b[3] - b[1])
+            val (cw, cs) = pass(a, crop, 1f, TessBaseAPI.PageSegMode.PSM_SINGLE_LINE); crop.recycle()
+            fun off(r: RectF) = RectF((r.left + b[0]) / k, (r.top + b[1]) / k, (r.right + b[0]) / k, (r.bottom + b[1]) / k)
+            cw.filter { it.text.any { ch -> ch.isLetterOrDigit() } }.forEach { ws += OWord(it.text, off(it.box), it.conf) }
+            cs.forEach { ss += OSym(it.ch, off(it.box), it.conf) }
+        }
+        return ws to ss
+    }
+
     /** كتل الحبر اللي ما عليهاش أي كلمة مقروية: نقصّوها ونقروها سطر سطر. */
     private fun rescue(a: TessBaseAPI, img: Bitmap, k: Float, words: List<OWord>): Pair<List<OWord>, List<OSym>> {
         val w = img.width; val h = img.height; val C = 8; val gw = (w + C - 1) / C; val gh = (h + C - 1) / C
@@ -182,13 +207,18 @@ object Ocr {
         for (w in all.filter { it.conf >= 30 }.sortedByDescending { it.conf }) if (words.none { overlap(it.box, w.box) > .35f }) words += w
         for (w in all.filter { it.conf in 12f..29.99f }.sortedByDescending { it.conf }) if (words.none { overlap(it.box, w.box) > .1f }) words += w
         last = "قراية عادية: " + w1.joinToString(" | ") { "${it.text}(${it.conf.toInt()})" } + "\nقراية متفرقة: " + w2.joinToString(" | ") { "${it.text}(${it.conf.toInt()})" }
-        // نصوص باقية ما انقرتش (القارئ أحيانًا يفوّت سطر كامل): كل كتلة حبر ما عليهاش كلمة نقروها وحدها
+        // قراية سطر سطر: نلقوا صفوف الحبر من الصورة نفسها ونقروا كل صف وحده (ما تفوتش سطور الخانات)
+        val (w4, s4) = rows(a, img, k)
+        for (w in w4.sortedByDescending { it.conf }) if (w.conf >= 45 && words.none { overlap(it.box, w.box) > .35f }) words += w
+        last += "\nقراية الصفوف: " + w4.joinToString(" | ") { "${it.text}(${it.conf.toInt()})" }
+        // نصوص باقية ما انقرتش: كل كتلة حبر ما عليهاش كلمة نقروها وحدها
         val (w3, s3) = rescue(a, img, k, words)
         if (img !== prep) img.recycle(); prep.recycle()
         for (w in w3.sortedByDescending { it.conf }) if (w.conf >= 40 && words.none { overlap(it.box, w.box) > .35f }) words += w
-        last += "\nقراية الكتل الباقية: " + w3.joinToString(" | ") { "${it.text}(${it.conf.toInt()})" }
+        last += "\nقراية الكتل الباقية: " + w3.joinToString(" | ") { "${it.text}(${it.conf.toInt()})${it.box.toShortString()}" } +
+            "\nالكلمات: " + words.joinToString(" | ") { "${it.text}${it.box.toShortString()}" }
         val syms = ArrayList<OSym>()
-        for (s in (s1 + s2 + s3).sortedByDescending { it.conf }) if (syms.none { overlap(it.box, s.box) > .5f }) syms += s
+        for (s in (s1 + s2 + s4 + s3).sortedByDescending { it.conf }) if (syms.none { overlap(it.box, s.box) > .5f }) syms += s
         return OPage(words.map { OLine(RectF(it.box), mutableListOf(it)) }, syms)
     }
 
