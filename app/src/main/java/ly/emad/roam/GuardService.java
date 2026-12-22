@@ -1032,7 +1032,7 @@ public class GuardService extends AccessibilityService {
             Map<String, AccessibilityNodeInfo> opts = openOptions(roots, rows);
             boolean listOpen = opts.size() >= 2;
             String val = row != null ? rowValue(row) : null;
-            if (!listOpen && (want.equals(val) || (val == null && SystemClock.elapsedRealtime() - modePickedAt > 350))) {
+            if (!listOpen && (want.equals(val) || (val == null && SystemClock.elapsedRealtime() - modePickedAt > 250))) {
                 okMode(want);
                 return;
             }
@@ -1042,7 +1042,7 @@ public class GuardService extends AccessibilityService {
             }
             AccessibilityNodeInfo b = confirms < 2 ? findButton(roots) : null;
             if (b != null) { confirms++; tr("mode confirm " + txt(b)); click(b); }
-            again(200);
+            again(80);
             return;
         }
         if (entered) { // القائمة مفتوحة؟
@@ -1058,10 +1058,10 @@ public class GuardService extends AccessibilityService {
                 tr("mode pick " + want + " from " + opts.keySet());
                 ov.setStep("اختيار " + want, 3);
                 click(o); selPicked = true; modePickedAt = SystemClock.elapsedRealtime();
-                again(160);
+                again(70);
                 return;
             }
-            if (SystemClock.elapsedRealtime() - lastClickAt < 1500) { again(120); return; }
+            if (SystemClock.elapsedRealtime() - lastClickAt < 1500) { again(60); return; }
             entered = false; // القائمة ما فتحتش: نعاود الضغط على الصف
         }
         if (row != null) {
@@ -1070,7 +1070,7 @@ public class GuardService extends AccessibilityService {
             tr("mode row: " + rowText(row) + (modeRowGeneric ? " (generic)" : ""));
             ov.setStep("فتح قائمة نوع الشبكة", 2);
             click(row); entered = true;
-            again(140);
+            again(80);
             return;
         }
         // الصفحة الصحيحة ظاهرة (فيها صفوف نمط الشبكة لخطوط ثانية) والخط مش فيها: سامسونج تعرضه للخطوط المفعّلة بس

@@ -456,7 +456,7 @@ public class MainActivity extends Activity {
     private void buildNetTab() {
         netCol.removeAllViews();
         netCol.addView(sectionTitle("نوع الشبكة لكل خط",
-                "تضغط النوع، ويختاره التطبيق في صفحة «شبكات الهواتف المحمولة» تحت واجهته، زي ما تختاره بإيدك."));
+                "تضغط النوع (زي اللي في قائمة «نمط الشبكة» في جوالك)، ويختاره التطبيق تحت واجهته زي ما تختاره بإيدك."));
         if (lines.isEmpty()) { netCol.addView(empty("اسمح بقراءة الخطوط لعرضها")); return; }
         for (Lines.Line l : lines) {
             LinearLayout card = new LinearLayout(this);
@@ -476,19 +476,7 @@ public class MainActivity extends Activity {
             card.addView(lbl);
             final String line = l.name;
             card.addView(modeSegment(line, last));
-            View sep = new View(this);
-            sep.setBackgroundColor(0x22FFFFFF);
-            LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(-1, dp(1));
-            sl.topMargin = dp(14); sl.bottomMargin = dp(10);
-            card.addView(sep, sl);
-            TextView g = Ui.text(this, "شبكة 2G", 13, Ui.med, Ui.LABEL);
-            g.setPadding(0, 0, 0, dp(8));
-            card.addView(g);
-            LinearLayout grid = new LinearLayout(this);
-            grid.setOrientation(LinearLayout.HORIZONTAL);
-            grid.addView(netChip("تشغيل 2G", false, v -> { Ui.buzz(this, true); setNet(line, "2G_ON"); }), net2gLp());
-            grid.addView(netChip("إيقاف 2G", true, v -> { Ui.buzz(this, true); setNet(line, "2G_OFF"); }), net2gLp());
-            card.addView(grid);
+
             LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-1, -2);
             cl.bottomMargin = dp(12);
             netCol.addView(card, cl);

@@ -849,6 +849,8 @@ public class GuardFlowTest {
             ins.runOnMainSync(() -> {
                 assertEquals(2, a.tab);
                 assertNotNull("تبويب الشبكة", findText(a.getWindow().getDecorView(), "نوع الشبكة لكل خط"));
+                assertNull("أزرار 2G لسه في تبويب الشبكة", findText(a.getWindow().getDecorView(), "تشغيل 2G"));
+                assertNull("أزرار 2G لسه في تبويب الشبكة", findText(a.getWindow().getDecorView(), "إيقاف 2G"));
             });
         } finally {
             step("close");
