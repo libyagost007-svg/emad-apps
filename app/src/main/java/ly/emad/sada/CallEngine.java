@@ -84,6 +84,7 @@ public class CallEngine {
                     : appCall ? AppCallWatch.finish(ctxApp, store, r, recStart, appRinging, appAns) : r;
             if (x != null && wasVideo && !x.video) x.video = true;
             if (x != null && wasVideo) store.update(x);
+            if (x != null && store.sada8()) x = Sada8.convert(ctxApp, store, x);
             if (x != null) store.syncCopyLater(x);
             if (x != null && store.autoTranscribe() && Transcripts.available(ctxApp)) Transcripts.enqueue(ctxApp, x, null);
             try { store.cleanup(); } catch (Throwable ignore) {}

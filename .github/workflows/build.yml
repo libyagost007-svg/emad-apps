@@ -26,6 +26,9 @@ jobs:
       - name: محرك التفريغ (whisper.cpp)
         run: |
           git clone -q --depth 1 --branch "$WHISPER_TAG" https://github.com/ggml-org/whisper.cpp app/src/main/cpp/whisper.cpp
+          curl -sSLf --retry 3 -o /tmp/opus.tgz https://downloads.xiph.org/releases/opus/opus-1.5.2.tar.gz
+          mkdir -p app/src/main/cpp/opus && tar xzf /tmp/opus.tgz -C app/src/main/cpp/opus --strip-components=1
+          ls app/src/main/cpp/opus/CMakeLists.txt
           mkdir -p app/src/main/assets
           curl -sSLf --retry 3 -o app/src/main/assets/vad.bin https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin
           ls -la app/src/main/assets/vad.bin
@@ -122,4 +125,4 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}", V: "${{ needs.build.outputs.v }}" }
         run: |
           gh release delete "sada-v$V" -y --cleanup-tag || true
-          gh release create "sada-v$V" "Sada-$V.apk" --title "صدى $V" --notes "ملف التثبيت: Sada-$V.apk — نسخة من كل تسجيل في مجلد Recordings/صدى باسم يتبحث في الكمبيوتر (التاريخ - الاسم - الرقم - النوع - الاتجاه) والمعلومات داخل الملف. أرقام وأسماء تسجيلات الخط الصادرة القديمة من سجل المكالمات. صوت مكالمات الفيديو والصوت في إيمو وسيجنال وبوتيم وزووم وقوقل ميت وغيرهم. البحث بالرقم بكود ليبيا وبدونه. يتثبت فوق 0.97 والموصّل يقعد شغال. فُحصت على محاكي أندرويد 15 و16." --latest
+          gh release create "sada-v$V" "Sada-$V.apk" --title "صدى $V" --notes "ملف التثبيت: Sada-$V.apk — صدى 8: بعد ما تسكّر المكالمة ينضغط التسجيل بـ8 كيلوبت فعلياً (حوالي 58 كيلو للدقيقة بدل 117)، الكلام ياخذ أغلب البتات والسكوت تقريباً ببلاش، والخط على نطاقه الحقيقي. الملف Opus عادي يشتغل في أي مشغل. تقدر تطفيه من الإعدادات > الحجم. يتثبت فوق 0.98 والموصّل يقعد شغال. فُحصت على محاكي أندرويد 15 و16." --latest

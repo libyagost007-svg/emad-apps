@@ -119,6 +119,21 @@ public class SettingsActivity extends AppCompatActivity {
         qg.setOnCheckedChangeListener((group, id) -> store.setQuality(id - 2000));
         card(qg);
 
+        // صدى 8
+        header("الحجم");
+        LinearLayout s8 = col();
+        View s8t = toggle("صدى 8: الدقيقة حوالي 58 كيلو بدل 117", store.sada8(), (bv, on) -> store.setSada8(on));
+        s8t.setContentDescription("sada8");
+        s8.addView(s8t);
+        TextView s8h = new TextView(this);
+        s8h.setText("بعد ما تسكّر المكالمة ينضغط التسجيل بـ8 كيلوبت: الكلام ياخذ أغلب البتات والسكوت تقريباً ببلاش. الكلام نفسه ما يتلمسش، والملف يشتغل في أي مشغل.");
+        s8h.setTextColor(ContextCompat.getColor(this, R.color.ink));
+        s8h.setAlpha(0.7f);
+        s8h.setTextSize(13);
+        s8h.setPadding(0, 6, 0, 0);
+        s8.addView(s8h);
+        card(s8);
+
         // ما يتم تسجيله
         header("ما يتم تسجيله");
         LinearLayout apps = col();

@@ -99,6 +99,8 @@ public class Recorder {
                 // Opus: أحادي، 24 كيلوهرتز = صوت HD أعرض من مكالمة VoLTE، و20 كيلوبت = أصغر حجم بدون ما يبان فرق
                 r.setAudioSamplingRate(q == Store.Q_MAX ? 48000 : (q == Store.Q_NORMAL ? 16000 : Store.OPUS_RATE));
                 r.setAudioEncodingBitRate(q == Store.Q_NORMAL ? 14000 : (q == Store.Q_HIGH ? Store.OPUS_BITRATE : 32000));
+                // صدى 8: نسجلوا وقت المكالمة بجودة أعلى، وبعد ما تسكّر ينضغط بـ8 كيلوبت (الضغط من مصدر نظيف يعطي وضوح أحسن)
+                if (store.sada8() && q != Store.Q_MAX) { r.setAudioSamplingRate(24000); r.setAudioEncodingBitRate(32000); }
                 break;
         }
     }

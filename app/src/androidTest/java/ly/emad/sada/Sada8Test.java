@@ -1,0 +1,101 @@
+package ly.emad.sada;
+
+import static org.junit.Assert.*;
+
+import android.media.MediaExtractor;
+import android.media.MediaFormat;
+import android.util.Log;
+
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+import java.io.File;
+import java.util.List;
+
+/** صدى 8: الملف بـ8 كيلوبت فعلياً، يشتغل في مشغل أندرويد، طوله ما يتغيرش، والتفريغ يقعد يلقى الكلام. */
+@RunWith(AndroidJUnit4.class)
+public class Sada8Test {
+
+    /** كلام، سكوت فيه ضجة خفيفة، كلام، سكوت: زي مكالمة فيها وقفات. */
+    static AudioEdit.Pcm call() throws Exception {
+        AudioEdit.Pcm sp = AudioEdit.resample(AudioEdit.decode(Seed.app(), Seed.asset("speech.mp3").getPath()), 16000);
+        int gap = 16000 * 6;
+        short[] all = new short[2 * (sp.s.length + gap)];
+        java.util.Random rnd = new java.util.Random(3);
+        for (int i = 0; i < all.length; i++) all[i] = (short) (rnd.nextGaussian() * 60);
+        System.arraycopy(sp.s, 0, all, 0, sp.s.length);
+        System.arraycopy(sp.s, 0, all, sp.s.length + gap, sp.s.length);
+        return new AudioEdit.Pcm(all, 16000);
+    }
+
+    static String mime(String path) throws Exception {
+        MediaExtractor ex = new MediaExtractor();
+        try { ex.setDataSource(path); MediaFormat f = ex.getTrackFormat(0); return f.getString(MediaFormat.KEY_MIME); }
+        finally { ex.release(); }
+    }
+
+    Rec convert(Store st, String source) throws Exception {
+        AudioEdit.Pcm p = call();
+        Rec r = Seed.rec(st, p, "محمد علي", "0912345678", source, true, System.currentTimeMillis());
+        long before = new File(r.file).length();
+        String old = r.file;
+        Rec x = Sada8.convert(Seed.app(), st, r);
+        assertTrue("محرك صدى 8 ما تحمّلش", Sada8.loaded);
+        File f = new File(x.file);
+        assertTrue(f.isFile());
+        assertTrue(x.file.endsWith(".ogg"));
+        double secs = p.durationMs() / 1000.0;
+        double kbps = f.length() * 8 / secs / 1000;
+        Log.i("SadaTest", "صدى 8 " + source + ": " + before + " ← " + f.length() + " بايت، " + String.format(java.util.Locale.US, "%.2f", kbps) + " كيلوبت");
+        assertTrue("الملف أكبر من 8 كيلوبت: " + kbps, kbps <= 8.3);
+        assertTrue("الملف صغير بزاف (ما فيهش كلام؟): " + kbps, kbps >= 4.0);
+        assertEquals("audio/opus", mime(x.file));
+        long back = AudioEdit.decode(Seed.app(), x.file).durationMs();
+        assertTrue("المدة تغيرت: " + back + " مقابل " + p.durationMs(), Math.abs(back - p.durationMs()) < 600);
+        // الفهرس فيه الملف الجديد بس
+        boolean found = false;
+        for (Rec y : st.all()) { if (x.file.equals(y.file)) found = true; }
+        assertTrue("التسجيل الجديد مش في المكتبة", found);
+        if (!old.equals(x.file)) assertFalse(new File(old).exists());
+        return x;
+    }
+
+    @Test public void whatsappCallBecomes8kbpsAndStillTranscribes() throws Exception {
+        Store st = new Store(Seed.app());
+        Seed.wipe(st);
+        Rec x = convert(st, "واتساب");
+        if (!Asr.modelReady(Seed.app())) assertTrue(Asr.download(Seed.app(), (d, t) -> {}));
+        List<Asr.Seg> segs = Asr.transcribe(Seed.app(), AudioEdit.toFloat16k(AudioEdit.decode(Seed.app(), x.file)), null);
+        assertNotNull(segs);
+        StringBuilder all = new StringBuilder();
+        for (Asr.Seg s : segs) all.append(s.text).append(' ');
+        Log.i("SadaTest", "تفريغ صدى 8: " + all);
+        String n = Transcripts.norm(all.toString());
+        int found = 0;
+        for (String w : new String[]{"السلام", "الحوال", "المصرف", "دينار", "بكره", "بنغازي", "الفرع"})
+            if (n.contains(Transcripts.norm(w))) found++;
+        assertTrue("التفريغ بعد صدى 8 بعيد عن الأصل: " + all, found >= 4);
+        Seed.wipe(st);
+    }
+
+    @Test public void lineCallBecomes8kbps() throws Exception {
+        Store st = new Store(Seed.app());
+        Seed.wipe(st);
+        convert(st, "خط");
+        Seed.wipe(st);
+    }
+
+    @Test public void silentRecordingStaysPlayable() throws Exception {
+        Store st = new Store(Seed.app());
+        Seed.wipe(st);
+        short[] q = new short[16000 * 10];
+        Rec r = Seed.rec(st, new AudioEdit.Pcm(q, 16000), "صامت", null, "خط", false, System.currentTimeMillis());
+        Rec x = Sada8.convert(Seed.app(), st, r);
+        assertTrue(new File(x.file).isFile());
+        long back = AudioEdit.decode(Seed.app(), x.file).durationMs();
+        assertTrue("المدة " + back, Math.abs(back - 10_000) < 800);
+        Seed.wipe(st);
+    }
+}

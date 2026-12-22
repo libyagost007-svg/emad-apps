@@ -98,6 +98,10 @@ public class Store {
     public boolean geminiOn() { return sp.getBoolean("gemOn", true); }
     public void setGeminiOn(boolean on) { sp.edit().putBoolean("gemOn", on).apply(); }
 
+    /** صدى 8: التسجيلات تتضغط بـ8 كيلوبت بعد المكالمة (الافتراضي مفعّل). */
+    public boolean sada8() { return sp.getBoolean("sada8", true); }
+    public void setSada8(boolean on) { sp.edit().putBoolean("sada8", on).apply(); }
+
     public boolean autoTranscribe() { return sp.getBoolean("autoTx", true); }
     public void setAutoTranscribe(boolean on) { sp.edit().putBoolean("autoTx", on).apply(); }
 
@@ -363,6 +367,23 @@ public class Store {
     /** كل التسجيلات في طابور النسخ (نفس الخيط، فما يتكررش ملف). */
     void syncAllLater() {
         COPY.execute(() -> { try { PublicCopy.syncAll(ctx, this); } catch (Throwable ignore) {} });
+    }
+
+    /** التسجيل اتبدل ملفه (صدى 8): نبدلوا المسار في الفهرس ونحطوا البيانات الجديدة. */
+    public synchronized void replaceFile(String oldFile, Rec r) {
+        List<Rec> list = all();
+        for (int i = 0; i < list.size(); i++) {
+            Rec x = list.get(i);
+            if (x.file != null && x.file.equals(oldFile)) {
+                x.file = r.file; x.sizeBytes = r.sizeBytes; x.durationMs = r.durationMs;
+                if (r.name != null && !r.name.isEmpty()) x.name = r.name;
+                if (r.number != null && !r.number.isEmpty()) x.number = r.number;
+                x.video = x.video || r.video;
+                r.favorite = x.favorite; r.note = x.note; r.category = x.category; r.secret = x.secret; r.pub = x.pub; r.pubSig = x.pubSig;
+                break;
+            }
+        }
+        saveAll(list);
     }
 
     public synchronized boolean setPub(String file, String pub, String sig) {
