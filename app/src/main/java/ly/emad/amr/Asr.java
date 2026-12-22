@@ -119,13 +119,39 @@ final class Asr {
             // أوامر قصيرة: نافذة 10 ثواني بدل 30 (المختبر: أسرع وأدق)، والأطول بالنافذة الكاملة
             int ac = seg.length <= RATE * 95 / 10 ? 512 : 0;
             byte[] b = nFull(ctx, seg, seg.length, prompt, threads(), 1, ac);
-            String piece = clean(new String(b, StandardCharsets.UTF_8));
+            String raw = new String(b, StandardCharsets.UTF_8);
+            float[] conf = meta(raw);
+            String piece = clean(stripMeta(raw));
+            // المحرك نفسه مش متأكد إن فيه كلام: ضجة، ما نصدقوش اللي كتبه (ممكن يكون من جملة التوجيه)
+            boolean noise = conf != null && (conf[0] > NO_SPEECH || conf[1] < MIN_P);
+            android.util.Log.i("AmrAsr", "hear part " + (seg.length / 16) + "ms (ac " + ac + ") → «" + piece + "»"
+                    + (conf != null ? String.format(java.util.Locale.ROOT, " nsp %.2f p %.2f", conf[0], conf[1]) : "") + (noise ? " ← ضجة، نتجاهله" : ""));
+            lastConf = conf;
+            if (noise) continue;
             if (!piece.isEmpty()) all.append(all.length() > 0 ? " " : "").append(piece);
-            android.util.Log.i("AmrAsr", "hear part " + (seg.length / 16) + "ms (ac " + ac + ") → «" + piece + "»");
         }
         lastMs = SystemClock.uptimeMillis() - t;
         android.util.Log.i("AmrAsr", "hear " + ((cut[1] - cut[0]) / 16) + "ms audio in " + parts.size() + " parts → " + lastMs + "ms (" + threads() + " threads)");
         return all.toString();
+    }
+
+    /** أكثر من هذا احتمال «ما فيش كلام»، أو أقل من هذا متوسط ثقة الكلمات: نعتبروه ضجة. */
+    static final float NO_SPEECH = 0.6f, MIN_P = 0.30f;
+    static volatile float[] lastConf;
+
+    /** {احتمال ما فيش كلام، متوسط ثقة الكلمات} من أول النص، أو null. */
+    static float[] meta(String raw) {
+        if (raw == null || raw.isEmpty() || raw.charAt(0) != '\u0001') return null;
+        int e = raw.indexOf('\u0001', 1);
+        if (e < 0) return null;
+        String[] p = raw.substring(1, e).trim().split(" ");
+        try { return new float[]{Float.parseFloat(p[0]), Float.parseFloat(p[1])}; } catch (RuntimeException x) { return null; }
+    }
+
+    static String stripMeta(String raw) {
+        if (raw == null || raw.isEmpty() || raw.charAt(0) != '\u0001') return raw;
+        int e = raw.indexOf('\u0001', 1);
+        return e < 0 ? raw : raw.substring(e + 1);
     }
 
     /** نشيلوا التنقيط والجمل اللي يخترعها Whisper لما يكون فيه سكوت أو ضجة. */

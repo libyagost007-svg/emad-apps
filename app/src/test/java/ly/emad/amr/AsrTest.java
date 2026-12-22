@@ -10,6 +10,16 @@ import org.junit.Test;
 
 /** تنظيف كلام المحرك الداخلي وكشف الكلام في الصوت. */
 public class AsrTest {
+    @Test public void readsEngineConfidence() {
+        float[] m = Asr.meta("\u00010.734 0.412\u0001 اتصل بخالد");
+        assertNotNull(m);
+        assertEquals(0.734f, m[0], 1e-4);
+        assertEquals(0.412f, m[1], 1e-4);
+        assertEquals(" اتصل بخالد", Asr.stripMeta("\u00010.734 0.412\u0001 اتصل بخالد"));
+        assertNull(Asr.meta("اتصل بخالد"));
+        assertEquals("اتصل بخالد", Asr.stripMeta("اتصل بخالد"));
+    }
+
     @Test public void cleansPunctuationAndHallucinations() {
         assertEquals("اتصل بعبد العظيم", Asr.clean(" اتصل بعبد العظيم."));
         assertEquals("", Asr.clean("ترجمة نانسي قنقر"));

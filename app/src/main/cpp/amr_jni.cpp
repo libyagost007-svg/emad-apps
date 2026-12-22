@@ -1,6 +1,7 @@
 // جسر جافا ↔ whisper.cpp: تحميل النموذج وتحويل الصوت لكلام، كله داخل التلفون بدون نت.
 #include <jni.h>
 #include <string>
+#include <cstdio>
 #include <android/log.h>
 #include "whisper.h"
 
@@ -55,10 +56,24 @@ Java_ly_emad_amr_Asr_nFull(JNIEnv *env, jclass, jlong jctx, jfloatArray jpcm, ji
     std::string out;
     if (rc == 0) {
         int ns = whisper_full_n_segments(ctx);
+        // مدى ثقة المحرك: احتمال «ما فيش كلام» ومتوسط احتمال الكلمات (باش ما نصدقوش اللي يخترعه من الضجة)
+        float nsp = 0.f, psum = 0.f; int pn = 0;
+        const whisper_token eot = whisper_token_eot(ctx);
+        std::string text;
         for (int i = 0; i < ns; i++) {
             const char *t = whisper_full_get_segment_text(ctx, i);
-            if (t) { if (!out.empty()) out += " "; out += t; }
+            if (t) { if (!text.empty()) text += " "; text += t; }
+            float sp = whisper_full_get_segment_no_speech_prob(ctx, i);
+            if (sp > nsp) nsp = sp;
+            int nt = whisper_full_n_tokens(ctx, i);
+            for (int k = 0; k < nt; k++) {
+                if (whisper_full_get_token_id(ctx, i, k) >= eot) continue;
+                psum += whisper_full_get_token_p(ctx, i, k); pn++;
+            }
         }
+        char meta[64];
+        snprintf(meta, sizeof meta, "\x01%.3f %.3f\x01", nsp, pn ? psum / pn : 0.f);
+        out = std::string(meta) + text;
     } else {
         __android_log_print(ANDROID_LOG_ERROR, TAG, "whisper_full rc=%d", rc);
     }
