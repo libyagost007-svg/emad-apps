@@ -149,6 +149,23 @@ class EngineTest {
         st.removeField(it); assertTrue(Store.tpl(t.id)!!.items.none { x2 -> x2.id == it.id })
     }
 
+    @Test fun a5_grabUnframedText() {
+        // كلام القارئ فوّته: المستخدم يضغط عليه في «زيد نص» ويصير نص يتعدّل
+        val t = Store.templates.first { it.name == "form_naskh" }
+        val st = EditorState(t, false)
+        val it = st.grabAt(840f, 470f)
+        assertNotNull("ما مسكش الكلام", it); it!!
+        note("مسكنا: «${it.text}» box=${it.box.toShortString()} font=${it.font}")
+        assertTrue("قرا «${it.text}»", dist(norm(it.text), norm("الخزينة")) <= 2)
+        val res = Render.page(Store.pageBitmap(t, 0), st.items, mapOf(it.id to Edit("المحاسبة")), t.glyphs)
+        save(res, "naskh_grab.png")
+        val r = readAt(res, it); note("بعد التعديل: «$r»"); assertTrue(dist(norm(r).replace(" ", ""), norm("المحاسبة")) <= 2)
+        // الضغط على سطر منقّط فاضي ما يمسكش السطر
+        val notes = t.items.first { x -> x.text.startsWith("ملاحظات") }
+        assertEquals(null, st.grabAt(notes.box.left - notes.box.height() * 2.5f, notes.box.bottom + 14f))
+        Store.removeField(t, it.id); t.items = t.items.filterNot { x -> x.id == it.id }; Store.save(t)
+    }
+
     @Test fun b1_photoForm() {
         val t = imp("form_photo.jpg"); dump(t)
         val seven = find(t, "7"); val dep = find(t, "الخزينة")

@@ -154,6 +154,15 @@ object Ocr {
             val crop = padded(img, b[0], b[1], b[2], b[3])
             var (cw, cs) = pass(a, crop, 1f, TessBaseAPI.PageSegMode.PSM_SINGLE_LINE)
             if (cw.none { it.conf >= 45 }) { val (bw, bs) = pass(a, crop, 1f, TessBaseAPI.PageSegMode.PSM_SINGLE_BLOCK); if (bw.sumOf { it.conf.toDouble() } > cw.sumOf { it.conf.toDouble() }) { cw = bw; cs = bs } }
+            // لو لسه فاضي: نجربوا نفس القطعة أكبر ومحوّلة أبيض وأسود
+            if (cw.none { it.conf >= 45 }) {
+                val big = Bitmap.createScaledBitmap(crop, crop.width * 3 / 2, crop.height * 3 / 2, true)
+                val bp = IntArray(big.width * big.height); big.getPixels(bp, 0, big.width, 0, 0, big.width, big.height)
+                for (i in bp.indices) bp[i] = if ((bp[i] and 0xFF) < 160) 0xFF000000.toInt() else -1
+                big.setPixels(bp, 0, big.width, 0, 0, big.width, big.height)
+                val (gw, gs) = pass(a, big, 1.5f, TessBaseAPI.PageSegMode.PSM_SINGLE_LINE); big.recycle()
+                if (gw.sumOf { it.conf.toDouble() } > cw.sumOf { it.conf.toDouble() }) { cw = gw; cs = gs }
+            }
             dumpDir?.let { d -> runCatching { java.io.File(d, "band_$bi.png").outputStream().use { crop.compress(Bitmap.CompressFormat.PNG, 100, it) }; java.io.File(d, "band_$bi.txt").writeText(b.joinToString(",") + " " + cw.joinToString(" ") { "${it.text}(${it.conf.toInt()})" }) } }
             crop.recycle()
             fun off(r: RectF) = RectF((r.left - PAD + b[0]) / k, (r.top - PAD + b[1]) / k, (r.right - PAD + b[0]) / k, (r.bottom - PAD + b[1]) / k)

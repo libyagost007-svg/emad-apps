@@ -77,6 +77,43 @@ class EditorState(val tpl: Template, blank: Boolean) {
     }
     fun removeField(it: Item) { Store.removeField(tpl, it.id); items = tpl.items; edits.remove(it.id) }
 
+    /**
+     * كلام في الصفحة ما عليهش إطار (القارئ فوّته): نلقوا كتلة الحبر حوالين الضغطة، نقروها،
+     * ونطابقوا خطها، ونردّوها نص يتعدّل زي الباقي. لو المكان فاضي ترجع null.
+     */
+    fun grabAt(x: Float, y: Float): Item? {
+        val p = px(page); val xi = x.roundToInt().coerceIn(0, p.w - 1); val yi = y.roundToInt().coerceIn(0, p.h - 1)
+        val bgc = Ink.ringColor(p, RectF(x - 30, y - 30, x + 30, y + 30), 1, 10); val bl = lum(bgc)
+        fun ink(xx: Int, yy: Int) = xx in 0 until p.w && yy in 0 until p.h && p.lumAt(xx, yy) < bl - 70
+        val R = (p.h / 40).coerceAtLeast(20)
+        // في حبر قريب من الضغطة؟
+        var hit = false; for (dy in -R / 2..R / 2) for (dx in -R / 2..R / 2) if (ink(xi + dx, yi + dy)) { hit = true }
+        if (!hit) return null
+        // الشريط: صفوف فيها حبر حوالين الضغطة (عرض محدود)، وبعدين نوسّعوا يمين ويسار لين فراغ كبير
+        fun rowHas(yy: Int, x0: Int, x1: Int): Boolean { for (xx in x0..x1) if (ink(xx, yy)) return true; return false }
+        var t = yi; var b = yi; val wx0 = xi - R * 3; val wx1 = xi + R * 3
+        while (t > 0 && rowHas(t - 1, wx0, wx1) && yi - t < R * 3) t--
+        while (b < p.h - 1 && rowHas(b + 1, wx0, wx1) && b - yi < R * 3) b++
+        val bh = (b - t + 1).coerceAtLeast(8)
+        fun colHas(xx: Int): Boolean { for (yy in t..b) if (ink(xx, yy)) return true; return false }
+        var l = xi; var r = xi; var gap = 0
+        while (l > 0 && gap < bh * .9f) { l--; if (colHas(l)) gap = 0 else gap++ }; l += gap
+        gap = 0; while (r < p.w - 1 && gap < bh * .9f) { r++; if (colHas(r)) gap = 0 else gap++ }; r -= gap
+        val box = Ink.tight(p, RectF(l.toFloat(), t.toFloat(), r + 1f, b + 1f), bgc) ?: return null
+        if (box.width() < 3 || box.height() < 5) return null
+        val crop = android.graphics.Bitmap.createBitmap(src(page), box.left.toInt(), box.top.toInt(), box.width().toInt().coerceAtLeast(1), box.height().toInt().coerceAtLeast(1))
+        val (text, conf) = Ocr.line(Store.app, crop); crop.recycle()
+        val ink = Ink.inkColor(p, box, bgc)
+        val rtl = hasArabic(text) || items.count { it.rtl } * 2 >= items.size
+        val shown = text.trim()
+        val fit = if (shown.isNotEmpty()) Analyze.fit(p, box, bgc, ink, shown, rtl) else null
+        val id = (items.maxOfOrNull { it.id } ?: 0) + 1 + 500000
+        val it = Item(id, page, shown, box, conf, Role.VALUE, fit?.face?.key ?: (items.groupBy { it.font }.maxByOrNull { it.value.size }?.key ?: "naskh"),
+            fit?.size ?: box.height() * 1.4f, fit?.baseline ?: box.bottom, ink, rtl, -1, added = false)
+        Store.addField(tpl, it); items = tpl.items
+        return it
+    }
+
     /** خانة جديدة في مكان فاضي: نفس حجم وخط ولون قيم النموذج، وفوق السطر لو ضغطت على سطر كتابة. */
     fun addAt(x: Float, y: Float): Item {
         val all = items.filter { !it.added && it.page == page }
@@ -164,7 +201,7 @@ private val states = HashMap<String, EditorState>()
                 Text(when (st.mode) {
                     Mode.BLANK -> "اختار شن يتمسح، والتصميم يقعد"
                     Mode.LIST -> "كل نصوص النموذج، عدّل اللي تبيه"
-                    Mode.VIEW -> if (st.adding) "اضغط مكان الخانة الفاضية" else "المس أي نص وغيّره"
+                    Mode.VIEW -> if (st.adding) "اضغط على كلام ما عليهش إطار، ولا مكان فاضي" else "المس أي نص وغيّره"
                 }, color = Sub, fontSize = 13.sp)
             }
             if (t.pages.size > 1 && st.mode != Mode.LIST) {
@@ -218,7 +255,7 @@ private val states = HashMap<String, EditorState>()
                     val hit = st.pageItems().filter { RectF(it.box).apply { inset(-pad, -pad) }.contains(x, y) }.minByOrNull { it.box.width() * it.box.height() }
                     when {
                         st.mode == Mode.BLANK -> if (hit != null) st.erase[hit.id] = !(st.erase[hit.id] ?: false)
-                        st.adding -> { st.adding = false; st.sel = st.addAt(x, y) }
+                        st.adding -> { st.adding = false; st.sel = hit ?: st.grabAt(x, y) ?: st.addAt(x, y) }
                         hit != null -> st.sel = hit
                     }
                 }
@@ -247,7 +284,7 @@ private val states = HashMap<String, EditorState>()
             Row(Modifier.align(Alignment.BottomStart).padding(12.dp).clip(CircleShape).background(if (st.adding) GoldBrush else androidx.compose.ui.graphics.SolidColor(Card2))
                 .border(1.dp, Gold.copy(alpha = .5f), CircleShape).press(desc = "زيد نص في خانة فاضية") { st.adding = !st.adding }.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.Add, null, Modifier.size(20.dp), tint = if (st.adding) Night else Gold); Spacer(Modifier.width(6.dp))
-                Text(if (st.adding) "اضغط مكان الخانة" else "زيد نص", color = if (st.adding) Night else Gold, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                Text(if (st.adding) "اضغط المكان" else "زيد نص", color = if (st.adding) Night else Gold, fontWeight = FontWeight.Bold, fontSize = 14.sp)
             }
         }
     }
