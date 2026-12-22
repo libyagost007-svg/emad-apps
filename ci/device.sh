@@ -6,5 +6,5 @@ adb shell am instrument -w -r ly.emad.souq.test/androidx.test.runner.AndroidJUni
 cat /tmp/inst.txt
 adb pull /sdcard/Android/data/ly.emad.souq/files/shots/. shots/ > /dev/null 2>&1 || true
 adb logcat -d -s SouqTest:I Souq:W > shots/logcat.txt || true
-grep -E "LIVE|DISCOVER" shots/logcat.txt | head -80 || true
+grep -E "LIVE|DISCOVER|USRC" shots/logcat.txt | head -80 || true
 grep -q "^OK (" /tmp/inst.txt

@@ -364,4 +364,33 @@ public class DeviceTest {
         }
         shell("settings put system font_scale 1.0");
     }
+
+    /** المصادر اللي بعتها عماد: نحفظ الصفحة كما هي ونسجل اللي فهمناه منها، باش نبنوا القارئ على شكلها الحقيقي. */
+    @Test public void g_userSources() {
+        File dir = new File(ctx.getExternalFilesDir(null), "shots");
+        dir.mkdirs();
+        String[][] urls = {{"libyaakhbar", "https://www.libyaakhbar.com/latestnews/currency-prices"}, {"lydollar", "https://t.me/s/lydollar"}};
+        for (String[] u : urls) {
+            StringBuilder rep = new StringBuilder("USRC " + u[0] + " ");
+            try {
+                String html = Net.get(u[1]);
+                try (FileOutputStream o = new FileOutputStream(new File(dir, "src-" + u[0] + ".html"))) { o.write(html.getBytes("UTF-8")); }
+                String txt = Html.text(html);
+                try (FileOutputStream o = new FileOutputStream(new File(dir, "src-" + u[0] + ".txt"))) { o.write(txt.getBytes("UTF-8")); }
+                rep.append("len=").append(html.length()).append(" text=").append(txt.length());
+                rep.append(" parse=").append(Parser.parseCities(txt));
+                if (u[0].equals("lydollar")) {
+                    List<Html.Post> posts = Html.telegramPosts(html);
+                    rep.append(" title=").append(Html.telegramTitle(html)).append(" posts=").append(posts.size());
+                    for (int i = Math.max(0, posts.size() - 6); i < posts.size(); i++)
+                        rep.append("\nUSRC post ").append(MainActivity.ago(posts.get(i).time)).append(" ").append(Parser.parseCities(posts.get(i).text))
+                                .append(" | ").append(posts.get(i).text.replaceAll("\\s+", " ").substring(0, Math.min(220, posts.get(i).text.length())));
+                    try { rep.append("\nUSRC reading ").append(Sources.telegram("lydollar", System.currentTimeMillis()).values); }
+                    catch (Exception e) { rep.append("\nUSRC reading error ").append(e.getMessage()); }
+                }
+            } catch (Exception e) { rep.append("error ").append(e); }
+            Log.i(T, rep.toString());
+            System.out.println(rep);
+        }
+    }
 }
