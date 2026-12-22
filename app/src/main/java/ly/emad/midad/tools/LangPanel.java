@@ -7,7 +7,6 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 
 import ly.emad.midad.core.Host;
@@ -82,6 +81,5 @@ final class LangPanel {
         sv.addView(col);
         root.setContent(sv);
         h.showPanel(root, "لغات الكتابة");
-        if (Arrays.asList(CODES).isEmpty()) h.toast("");
     }
 }

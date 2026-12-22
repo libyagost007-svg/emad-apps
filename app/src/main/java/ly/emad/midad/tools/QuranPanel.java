@@ -3,7 +3,6 @@ package ly.emad.midad.tools;
 import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
-import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -81,6 +80,12 @@ final class QuranPanel {
         for (int i = 0; i < text.length; i++) p[i] = plain(text[i]);
         plain = p;
     }
+
+    static int count() { return text == null ? 0 : text.length; }
+    static int suraOf(int i) { return sura[i]; }
+    static int ayaOf(int i) { return aya[i]; }
+    static String textOf(int i) { return text[i]; }
+    static int firstIndex(int s) { return s >= 1 && s <= 114 ? firstOfSura[s] : -1; }
 
     static String ref(int i) { return "سورة " + NAMES[sura[i]] + "، الآية " + aya[i]; }
     static String insertText(int i) { return "﴿" + text[i] + "﴾ [سورة " + NAMES[sura[i]] + ": " + aya[i] + "]"; }
@@ -275,6 +280,4 @@ final class QuranPanel {
         col.addView(keys, Ui.lp(Ui.MP, Ui.px(c, 150)));
         root.showSheet(col);
     }
-
-    @SuppressWarnings("unused") private static boolean blank(String s) { return TextUtils.isEmpty(s); }
 }

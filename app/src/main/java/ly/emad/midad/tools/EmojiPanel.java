@@ -3,7 +3,6 @@ package ly.emad.midad.tools;
 import android.content.Context;
 import android.graphics.Color;
 import android.icu.text.BreakIterator;
-import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
@@ -315,8 +314,8 @@ final class EmojiPanel {
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(Ui.MP, Ui.px(c, 38), Gravity.TOP);
         bar.setLayoutParams(lp);
         root.showOverlay(bar, false);
-        root.overlay.setClickable(false);
         root.overlay.setOnClickListener(null);
+        root.overlay.setClickable(false);
         List<EmojiGrid.Section> l = new ArrayList<>();
         for (String cat : EmojiData.CATS) if (!cat.equals("recent")) l.add(section(cat));
         grid.setSections(l);
@@ -346,7 +345,6 @@ final class EmojiPanel {
         LinearLayout results = Ui.row(c);
         HorizontalScrollView hs = Ui.chipStrip(c, results);
         col.addView(hs, Ui.lp(Ui.MP, Ui.px(c, 48)));
-        TextView empty = Ui.text(c, t, "", 13, Ui.sub(t), false);
         MiniKeys keys = new MiniKeys(h);
         keys.setTarget(f);
         keys.setListener("بحث", () -> { });
@@ -366,13 +364,10 @@ final class EmojiPanel {
                 tv.setOnClickListener(v -> { Ui.tap(v); commit(s); });
                 results.addView(tv, Ui.lp(Ui.px(c, 46), Ui.px(c, 46)));
             }
-            hs.scrollTo(0, 0);
+            Ui.scrollStart(hs);
         };
         f.onChange.run();
         col.addView(keys, Ui.lp(Ui.MP, 0, 1));
         root.showSheet(col);
-        if (empty.getParent() == null) { /* keep reference */ }
     }
-
-    @SuppressWarnings("unused") private static String ellip(String s) { return TextUtils.isEmpty(s) ? "" : s; }
 }

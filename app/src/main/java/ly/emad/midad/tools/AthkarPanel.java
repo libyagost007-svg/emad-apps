@@ -60,6 +60,8 @@ final class AthkarPanel {
         return l;
     }
 
+    static List<Item> allItems() { return all; }
+
     /** Full text of a named dhikr for bar suggestions (e.g. «آية الكرسي»), or null. */
     static String byName(Context c, String name) {
         if (!load(c)) return null;

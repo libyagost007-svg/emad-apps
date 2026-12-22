@@ -267,4 +267,32 @@ final class EmojiData {
     }
 
     static List<String> emptyList() { return Collections.emptyList(); }
+
+    /** True when s holds only emoji (and spaces). */
+    static boolean isEmojiOnly(String s) {
+        boolean any = false;
+        for (int i = 0; i < s.length(); ) {
+            int cp = s.codePointAt(i);
+            i += Character.charCount(cp);
+            if (Character.isWhitespace(cp) || cp == 0x200D || cp == 0xFE0F || cp >= 0x1F3FB && cp <= 0x1F3FF || cp >= 0xE0020 && cp <= 0xE007F) continue;
+            boolean emoji = cp >= 0x1F000 && cp <= 0x1FAFF || cp >= 0x2600 && cp <= 0x27BF || cp >= 0x2B00 && cp <= 0x2BFF || cp >= 0x2190 && cp <= 0x21FF
+                    || cp == 0x00A9 || cp == 0x00AE || cp >= 0x2100 && cp <= 0x214F || cp >= 0x2300 && cp <= 0x23FF || cp >= 0x25A0 && cp <= 0x25FF || cp == 0x3030 || cp == 0x303D;
+            if (!emoji) return false;
+            any = true;
+        }
+        return any;
+    }
+
+    /** Splits a run of emoji into grapheme clusters. */
+    static List<String> splitEmoji(String s) {
+        List<String> out = new ArrayList<>();
+        android.icu.text.BreakIterator bi = android.icu.text.BreakIterator.getCharacterInstance();
+        bi.setText(s);
+        int st = bi.first();
+        for (int en = bi.next(); en != android.icu.text.BreakIterator.DONE; st = en, en = bi.next()) {
+            String g = s.substring(st, en).trim();
+            if (!g.isEmpty()) out.add(g);
+        }
+        return out;
+    }
 }

@@ -116,10 +116,17 @@ final class EmojiGrid extends View {
         }
         contentH = y + (int) Ui.dp(getContext(), 8);
         scrollY = Math.max(0, Math.min(scrollY, Math.max(0, contentH - getHeight())));
+        if (pending >= 0 && getHeight() > 0 && pending < secs.size()) {
+            scrollY = Math.min(secs.get(pending).top, Math.max(0, contentH - getHeight()));
+            pending = -1;
+        }
     }
+
+    private int pending = -1;
 
     void scrollToSection(int i, boolean smooth) {
         if (i < 0 || i >= secs.size()) return;
+        if (getWidth() == 0 || getHeight() == 0) { pending = i; lastSection = i; return; }
         int target = Math.min(secs.get(i).top, Math.max(0, contentH - getHeight()));
         scroller.forceFinished(true);
         if (smooth) { scroller.startScroll(0, (int) scrollY, 0, (int) (target - scrollY), 260); postInvalidateOnAnimation(); }

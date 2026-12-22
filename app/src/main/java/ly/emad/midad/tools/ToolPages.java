@@ -237,7 +237,7 @@ final class ToolPages {
                 .toggle("deco_active", "الزخرفة أثناء الكتابة", "تتزخرف الكلمات وأنت تكتب. لا تُزخرف حقول كلمات المرور والبريد والروابط.", false)
                 .choice("deco_ar", "الزخرفة العربية", null, Deco.AR_IDS, arLabels, Deco.DEF_AR)
                 .choice("deco_la", "الزخرفة الإنجليزية", null, Deco.LA_IDS, laLabels, Deco.DEF_LA);
-        p.section("مثال على الZخرفة".replace("Z", "ز")).view(preview).onChange(upd);
+        p.section("مثال على الزخرفة").view(preview).onChange(upd);
         p.owns("deco_enabled", "deco_active", "deco_ar", "deco_la");
     }
 

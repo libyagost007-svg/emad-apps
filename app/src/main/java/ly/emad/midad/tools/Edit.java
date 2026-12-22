@@ -81,6 +81,14 @@ final class Edit {
         return s == null || s.length() == 0 ? null : s.toString();
     }
 
+    /** True when the current clip is marked sensitive (password managers). */
+    static boolean clipSensitive(Context c) {
+        ClipboardManager cm = (ClipboardManager) c.getSystemService(Context.CLIPBOARD_SERVICE);
+        if (cm == null) return false;
+        ClipDescription d = cm.getPrimaryClipDescription();
+        return d != null && d.getExtras() != null && d.getExtras().getBoolean(ClipDescription.EXTRA_IS_SENSITIVE, false);
+    }
+
     static void copy(Host h, boolean cut) {
         String s = h.selected();
         if (s == null || s.isEmpty()) { h.toast("حدّد النص أولًا"); return; }

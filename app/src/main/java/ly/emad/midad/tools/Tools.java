@@ -134,17 +134,23 @@ public final class Tools {
             default:
                 h.toast("«" + label(id) + "» غير متاحة الآن");
         }
-        if (c != null) Prefs.put(c, "tools_last", id);
     }
 
     /** Called by the keyboard on clipboard change / text commit so tools can keep history (clipboard, emoji recents...). */
     public static void onClip(Host h, CharSequence text) {
         if (h == null || text == null) return;
         Context c = h.ctx();
-        if (h.incognito() || h.mode("incognito") != 0) return;
-        if (!Prefs.b(c, "clip_history", true)) return;
         String s = text.toString();
         if (s.trim().isEmpty()) return;
+        if (EmojiData.isEmojiOnly(s)) { // an emoji typed or copied: remembered in recents
+            if (!h.incognito() && h.mode("incognito") == 0) for (String e : EmojiData.splitEmoji(s)) EmojiData.record(c, e);
+            return;
+        }
+        String clip = Edit.clipText(c);
+        if (clip == null || !clip.trim().equals(s.trim())) return; // a committed word, not a copy
+        if (Edit.clipSensitive(c)) return;
+        if (h.incognito() || h.mode("incognito") != 0) return;
+        if (!Prefs.b(c, "clip_history", true)) return;
         try { TDb.get(c).addClip(s); } catch (Exception ignored) { }
     }
 
@@ -157,8 +163,11 @@ public final class Tools {
     public static String expandShortcut(Context c, String word) {
         if (c == null || word == null || word.isEmpty() || !Prefs.b(c, "shortcuts_on", true)) return null;
         try {
-            TDb.Sc s = TDb.get(c).shortcutMap().get(word.trim());
-            return s == null ? null : s.phrase;
+            java.util.Map<String, TDb.Sc> m = TDb.get(c).shortcutMap();
+            String w = word.trim();
+            TDb.Sc s = m.get(w);
+            if (s == null) s = m.get(w.toLowerCase(java.util.Locale.ROOT));
+            return s == null || s.template ? null : s.phrase;
         } catch (Exception e) { return null; }
     }
 
@@ -175,6 +184,12 @@ public final class Tools {
 
     /** Date/time stamp for the long-press shortcuts: kind 'd' Gregorian date, 'h' Hijri date, 't' time — in the formats chosen in settings. */
     public static String dateStamp(Context c, char kind) { return DateTimePanel.stamp(c, kind); }
+
+    /** Full text for a dhikr or short surah typed by its name («آية الكرسي», «المعوذات», «سورة الإخلاص», «دعاء السفر»…), or null.
+     *  kb offers it in the bar when pref athkar_suggest (default true) is on. Cheap for ordinary words (returns at once). */
+    public static String namedText(Context c, String phrase) {
+        try { return Named.find(c, phrase); } catch (Exception e) { return null; }
+    }
 
     /** Records a typed emoji in recents (recent_emoji, max 128) and use counts (emoji_counts). */
     public static void recordEmoji(Context c, String emoji) { EmojiData.record(c, emoji); }

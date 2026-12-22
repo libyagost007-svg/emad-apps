@@ -21,12 +21,12 @@ final class CalcPanel {
         LinearLayout disp = Ui.row(c);
         disp.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         disp.setPadding(Ui.px(c, 12), 0, Ui.px(c, 8), 0);
-        TextView ex = Ui.text(c, t, "", 20, t.text, false);
+        TextView ex = Ui.text(c, t, "", 14, t.text, false);
         ex.setTypeface(t.enFont);
         ex.setSingleLine(true);
         ex.setEllipsize(android.text.TextUtils.TruncateAt.START);
         ex.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
-        TextView res = Ui.text(c, t, "", 18, Ui.sub(t), false);
+        TextView res = Ui.text(c, t, "", 14, t.accent, true);
         res.setTypeface(t.enFont);
         res.setSingleLine(true);
         res.setPadding(Ui.px(c, 8), 0, Ui.px(c, 8), 0);

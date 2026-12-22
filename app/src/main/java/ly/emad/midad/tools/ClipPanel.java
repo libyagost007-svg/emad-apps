@@ -229,11 +229,11 @@ final class ClipPanel {
         for (int i = 0; i < items.size(); i += 2) {
             LinearLayout r = Ui.row(c);
             r.setBaselineAligned(false);
-            r.addView(card(items.get(i), false), Ui.lpm(0, Ui.px(c, 70), 0, 0, Ui.px(c, 3), 0));
+            r.addView(card(items.get(i), false), Ui.lpm(0, Ui.px(c, 76), 0, 0, Ui.px(c, 3), 0));
             ((LinearLayout.LayoutParams) r.getChildAt(0).getLayoutParams()).weight = 1;
             if (i + 1 < items.size()) {
                 View b = card(items.get(i + 1), false);
-                LinearLayout.LayoutParams p = Ui.lpm(0, Ui.px(c, 70), Ui.px(c, 3), 0, 0, 0); p.weight = 1;
+                LinearLayout.LayoutParams p = Ui.lpm(0, Ui.px(c, 76), Ui.px(c, 3), 0, 0, 0); p.weight = 1;
                 r.addView(b, p);
             } else {
                 View sp = new View(c);
@@ -251,7 +251,7 @@ final class ClipPanel {
         TextView tv = Ui.text(c, t, list ? shown.replace('\n', ' ') : shown, 13.5f, t.text, false);
         tv.setMaxLines(list ? 2 : 3);
         tv.setEllipsize(TextUtils.TruncateAt.END);
-        tv.setLineSpacing(0, 1.1f);
+        tv.setLineSpacing(0, 1.04f);
         tv.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG_RTL);
         tv.setPadding(Ui.px(c, 11), Ui.px(c, 9), Ui.px(c, x.pinned ? 24 : 11), Ui.px(c, 9));
         f.addView(tv, new FrameLayout.LayoutParams(Ui.MP, list ? Ui.WC : Ui.MP));
@@ -375,6 +375,7 @@ final class ClipPanel {
                 if (++n >= 60) break;
             }
             if (n == 0) res.addView(Ui.text(c, t, q.isEmpty() ? "الحافظة فارغة" : "لا توجد مقاطع فيها «" + f.value().trim() + "»", 13, Ui.sub(t), false));
+            Ui.scrollStart(hs);
         };
         f.onChange.run();
         col.addView(keys, Ui.lp(Ui.MP, 0, 1));

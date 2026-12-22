@@ -175,6 +175,14 @@ final class Ui {
         return hs;
     }
 
+    /** Scrolls an RTL strip back to its start (the right edge). */
+    static void scrollStart(HorizontalScrollView hs) {
+        hs.post(() -> {
+            View ch = hs.getChildAt(0);
+            if (ch != null) hs.scrollTo(Math.max(0, ch.getWidth() - hs.getWidth()), 0);
+        });
+    }
+
     static View spacer(Context c, float wDp) { View v = new View(c); v.setLayoutParams(lp(px(c, wDp), 1)); return v; }
 
     /** Root of every panel: content plus an overlay layer for menus, sheets and inline editors. */
@@ -262,6 +270,7 @@ final class Ui {
         android.widget.ScrollView sv = new android.widget.ScrollView(c);
         sv.addView(box);
         FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(px(c, 250), WC, Gravity.CENTER);
+        p.topMargin = px(c, 6); p.bottomMargin = px(c, 6);
         sv.setLayoutParams(p);
         sv.setClickable(true);
         return sv;
