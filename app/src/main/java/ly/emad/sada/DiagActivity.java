@@ -76,27 +76,6 @@ public class DiagActivity extends AppCompatActivity {
         row.addView(clear);
         root.addView(row);
 
-        final Button probe = btn("فحص native (اضغط أثناء مكالمة)", R.color.gold, R.color.bg);
-        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(-1, -2);
-        plp.topMargin = dp(10);
-        probe.setLayoutParams(plp);
-        probe.setOnClickListener(v -> {
-            probe.setEnabled(false);
-            probe.setText("جارٍ الفحص... أبقِ المكالمة قائمة");
-            new Thread(() -> {
-                String r;
-                try { r = NativeProbe.runDuringCall(this); }
-                catch (Throwable t) { r = "فشل الفحص: " + t; }
-                final String out = r;
-                Diag.log(this, "NATIVE", "\n" + out);
-                runOnUiThread(() -> {
-                    probe.setEnabled(true);
-                    probe.setText("فحص native (اضغط أثناء مكالمة)");
-                    load();
-                });
-            }).start();
-        });
-        root.addView(probe);
 
         setContentView(root);
         load();

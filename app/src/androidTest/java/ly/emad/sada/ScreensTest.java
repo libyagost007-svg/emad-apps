@@ -82,8 +82,8 @@ public class ScreensTest {
     @Test public void a_library() {
         try (ActivityScenario<MainActivity> s = ActivityScenario.launch(MainActivity.class)) {
             waitText("خالد الشريف");
-            waitText("مكالمة واتساب");
-            waitText("سارة");
+            scrollTo("مكالمة واتساب");
+            scrollTo("سارة");
             Seed.shot("01-library");
             // البحث بكلمة قيلت في المكالمة
             UiObject2 q = waitId("search");

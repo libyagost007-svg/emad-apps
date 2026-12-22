@@ -43,6 +43,10 @@ public class Recorder {
     private boolean forceMic;
     public void setForceMic(boolean f) { this.forceMic = f; }
 
+    /** اسم الجهة يتحسّن أثناء المكالمة (إشعار التطبيق يجيب الاسم بعد شوية). */
+    public synchronized void setName(String name) { if (name != null && !name.isEmpty()) this.pendingName = name; }
+    public synchronized String name() { return pendingName; }
+
     public void setMeta(String name, String number, String source, String line, boolean incoming) {
         this.pendingName = name;
         this.pendingNumber = number;

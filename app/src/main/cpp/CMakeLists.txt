@@ -1,9 +1,6 @@
 cmake_minimum_required(VERSION 3.22.1)
 project(sadanative C CXX)
-# مُكتشِف الصوت القديم (للتشخيص)
-add_library(sadaprobe SHARED probe.cpp)
 find_library(log-lib log)
-target_link_libraries(sadaprobe ${log-lib})
 
 # محرك التفريغ الداخلي: whisper.cpp (ينزل وقت البناء في app/src/main/cpp/whisper.cpp)
 set(CMAKE_C_FLAGS_RELEASE "-O3 -DNDEBUG" CACHE STRING "" FORCE)

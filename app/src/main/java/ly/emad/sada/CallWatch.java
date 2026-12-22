@@ -155,4 +155,35 @@ public final class CallWatch {
         }
         return r;
     }
+
+    /**
+     * مكالمة خط بدون رقم (أندرويد ما عطاش الرقم): ناخذوه من سجل المكالمات،
+     * وبعدين اسم الجهة من جهات الاتصال. كل تسجيل باسم صاحبه.
+     */
+    static void fillFromCallLog(Context c, Store st, Rec r, long since) {
+        try {
+            if (r.number == null || r.number.isEmpty()) {
+                for (int i = 0; i < 8 && (r.number == null || r.number.isEmpty()); i++) {
+                    try (android.database.Cursor cur = c.getContentResolver().query(android.provider.CallLog.Calls.CONTENT_URI,
+                            new String[]{android.provider.CallLog.Calls.NUMBER, android.provider.CallLog.Calls.CACHED_NAME},
+                            android.provider.CallLog.Calls.DATE + ">=?", new String[]{String.valueOf(since - 90_000)},
+                            android.provider.CallLog.Calls.DATE + " DESC")) {
+                        if (cur != null && cur.moveToFirst()) {
+                            r.number = cur.getString(0);
+                            String cached = cur.getString(1);
+                            if (cached != null && !cached.isEmpty() && (r.name == null || r.name.isEmpty() || "مكالمة".equals(r.name))) r.name = cached;
+                        }
+                    }
+                    if (r.number == null || r.number.isEmpty()) Thread.sleep(250);
+                }
+            }
+            if (r.number != null && !r.number.isEmpty() && (r.name == null || r.name.isEmpty() || "مكالمة".equals(r.name) || r.name.equals(r.number))) {
+                String nm = Contacts.nameFor(c, r.number);
+                if (nm != null && !nm.isEmpty()) r.name = nm;
+            }
+            st.update(r);
+        } catch (Throwable t) {
+            Diag.log(c, "اسم", "ما قدرتش نجيب الرقم من سجل المكالمات: " + t.getClass().getSimpleName());
+        }
+    }
 }

@@ -57,14 +57,14 @@ public class CallNotificationService extends NotificationListenerService {
         if (!store.recordApp(KEYS.get(pkg), true)) return;
         if (CallEngine.get(this).isRecording()) return;
 
-        String name = contactName(sbn);
+        String name = bestName(n);
         activePkg = pkg;
         final String appLabel = APPS.get(pkg);
         // التسجيل يبدأ من أول إشعار (حتى لو رنين)، والرنين يتقص في الآخر حسب لحظة الرد
         AppCallWatch.begin(pkg, now);
         boolean incoming = AppCallWatch.classify(notifText(n), false, callType(n), actions(n)) == AppCallWatch.RINGING
                 && (callType(n) == 1 || hasAnswerAction(n) || notifText(n).contains("وارد") || notifText(n).toLowerCase().contains("incoming"));
-        CallEngine.get(this).onCallStart("app:" + pkg, name, null, appLabel, null, incoming);
+        CallEngine.get(this).onCallStart("app:" + pkg, name != null ? name : "مكالمة " + appLabel, null, appLabel, null, incoming);
         track(n, now);
     }
 
@@ -75,6 +75,8 @@ public class CallNotificationService extends NotificationListenerService {
         String text = notifText(n);
         int state = AppCallWatch.classify(text, chrono, type, acts);
         String snap = "«" + text.trim() + "» عدّاد=" + chrono + " نوع=" + type + " أزرار=" + java.util.Arrays.toString(acts);
+        String nm = bestName(n);
+        if (nm != null && activePkg != null) CallEngine.get(this).updateName("app:" + activePkg, nm);
         AppCallWatch.update(this, state, chrono, n.when, now, snap);
     }
 
@@ -148,12 +150,51 @@ public class CallNotificationService extends NotificationListenerService {
         return false;
     }
 
-    private String contactName(StatusBarNotification sbn) {
-        Notification n = sbn.getNotification();
-        if (n == null || n.extras == null) return "مكالمة";
-        CharSequence t = n.extras.getCharSequence(Notification.EXTRA_TITLE);
-        if (!TextUtils.isEmpty(t)) return t.toString();
-        return "مكالمة";
+    // كلمات عامة مش اسم شخص (عنوان/نص إشعار المكالمة)
+    private static final String[] GENERIC = {
+            "واتساب", "whatsapp", "تيلجرام", "تيليجرام", "telegram", "ماسنجر", "messenger", "فايبر", "viber",
+            "مكالمة", "call", "voice", "video", "صوتية", "فيديو", "جارية", "واردة", "صادرة", "جارٍ", "جاري", "يرن",
+            "ringing", "calling", "ongoing", "incoming", "outgoing", "connecting", "ending", "انتهت"
+    };
+
+    static boolean isGenericName(CharSequence cs) {
+        if (cs == null) return true;
+        String t = cs.toString().trim().toLowerCase(java.util.Locale.ROOT);
+        if (t.isEmpty()) return true;
+        for (String g : GENERIC) if (t.contains(g)) return true;
+        return false;
+    }
+
+    /**
+     * اسم الطرف الثاني من إشعار المكالمة: الشخص في CallStyle، وإلا العنوان، وإلا النص
+     * (اللي مش كلام عام زي «مكالمة صوتية»). لو طلع رقم: اسمه من جهات الاتصال.
+     */
+    private String bestName(Notification n) {
+        if (n == null || n.extras == null) return null;
+        Bundle b = n.extras;
+        java.util.List<CharSequence> cands = new java.util.ArrayList<>();
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 28) {
+                android.app.Person p = b.getParcelable("android.callPerson");
+                if (p != null) cands.add(p.getName());
+                java.util.ArrayList<android.app.Person> people = b.getParcelableArrayList(Notification.EXTRA_PEOPLE_LIST);
+                if (people != null) for (android.app.Person x : people) if (x != null) cands.add(x.getName());
+            }
+        } catch (Throwable ignore) {}
+        cands.add(b.getCharSequence(Notification.EXTRA_TITLE));
+        cands.add(b.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE));
+        cands.add(b.getCharSequence(Notification.EXTRA_TEXT));
+        for (CharSequence c : cands) {
+            if (isGenericName(c)) continue;
+            String nm = c.toString().trim();
+            if (nm.replaceAll("[\\s+\\-()]", "").matches("\\d{6,}")) {
+                String looked = Contacts.nameFor(this, nm);
+                return looked != null ? looked : nm;
+            }
+            if (!nm.matches(".*\\p{L}.*")) continue;   // عدّاد أو رموز، مش اسم
+            return nm;
+        }
+        return null;
     }
 
     private String notifText(Notification n) {

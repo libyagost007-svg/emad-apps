@@ -166,4 +166,12 @@ public class LogicTest {
         assertEquals(9_700, AppCallWatch.decideCut(true, st + 10_000, st));
         assertEquals("رد فوري = ما نقصوش", 0, AppCallWatch.decideCut(true, st + 500, st));
     }
+
+    @Test public void genericCallTextIsNotAName() {
+        assertTrue(CallNotificationService.isGenericName("مكالمة صوتية جارية"));
+        assertTrue(CallNotificationService.isGenericName("WhatsApp voice call"));
+        assertTrue(CallNotificationService.isGenericName("واتساب"));
+        assertFalse(CallNotificationService.isGenericName("خالد الشريف"));
+        assertFalse(CallNotificationService.isGenericName("Khaled"));
+    }
 }

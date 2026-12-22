@@ -44,6 +44,13 @@ public class CallEngine {
         recorder.start();
     }
 
+    /** اسم أحسن للمكالمة الشغّالة (من إشعار التطبيق). */
+    public synchronized void updateName(String key, String name) {
+        if (!recorder.isActive() || key == null || !key.equals(activeKey)) return;
+        String cur = recorder.name();
+        if (cur == null || CallNotificationService.isGenericName(cur)) recorder.setName(name);
+    }
+
     public synchronized Rec onCallEnd(String key) {
         if (!recorder.isActive()) return null;
         if (key != null && activeKey != null && !key.equals(activeKey)) return null;
@@ -61,6 +68,7 @@ public class CallEngine {
         if (r == null) return null;
         // بعد المكالمة في الخلفية: قص الرنين (يستنى سجل المكالمات ثانيتين)، وبعدين التفريغ والتنظيف
         new Thread(() -> {
+            if ("خط".equals(r.source)) CallWatch.fillFromCallLog(ctxApp, store, r, recStart);
             Rec x = outgoingLine ? CallWatch.finishOutgoing(ctxApp, store, r, recStart, recEnd, ans)
                     : appCall ? AppCallWatch.finish(ctxApp, store, r, recStart, appRinging, appAns) : r;
             if (x != null && store.autoTranscribe() && Asr.modelReady(ctxApp)) Transcripts.enqueue(ctxApp, x, null);
