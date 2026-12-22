@@ -5,7 +5,7 @@ on:
 permissions: { contents: write }
 jobs:
   test:
-    name: كل الاختبارات (منطق + محاكي: ضغط حقيقي بإمكانية الوصول)
+    name: كل الاختبارات (منطق + محاكي، ضغط حقيقي بإمكانية الوصول)
     runs-on: ubuntu-latest
     timeout-minutes: 50
     steps:
