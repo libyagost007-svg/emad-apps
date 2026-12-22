@@ -37,4 +37,4 @@ jobs:
           set +e
           P="مكالمة هاتفية باللهجة الليبية الشرقية من بنغازي. السلام عليكم، شن الأخبار، شن أحوالك، باهي، توا، هلبا، نبي، نبيك، زعما، لين توا، ما فيش، معليش، ساهل، غدوة، العشية، الحوش، قداش، كان فيه، يا راجل، المصرف، الفرع، الحوالة، المنظومة، السيولة، كشف الحساب، دينار."
           run() { ./b/bin/whisper-cli -m turbo.bin -f $1 -l ar -t 4 -bs 1 -bo 1 -np -nt -sns -fa --prompt "$P" --vad -vm vad.bin > o.txt 2>/dev/null; echo "== $1: $(python3 lab/score.py lab/call.txt o.txt)"; }
-          for f in dec_wb_audio_24k_16kbps dec_wb_audio_16k_10kbps dec_wb_audio_16k_8kbps dec_nb_audio_16k_16kbps dec_nb_audio_8k_8kbps dec_nb_audio_8k_6kbps; do run $f.wav; done
+          for f in dec_wb_audio_24k_16kbps dec_wb_audio_12k_12kbps dec_wb_audio_16k_12kbps dec_nb_audio_24k_16kbps dec_nb_audio_16k_16kbps dec_nb_audio_12k_12kbps dec_nb_audio_16k_12kbps; do run $f.wav; done

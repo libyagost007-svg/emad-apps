@@ -20,8 +20,8 @@ def chunked(a, b):
     return float(np.mean(vals)) if vals else float('nan')
 rows = []
 cfgs = []
-for app in ['audio', 'voip']:
-    for sr in ([24000, 16000, 12000] if mode == 'wb' else [16000, 8000]):
+for app in ['audio']:
+    for sr in [24000, 16000, 12000, 8000]:
         for br in [6, 8, 10, 12, 16]:
             cfgs.append((app, sr, br, False))
     cfgs.append((app, 16000 if mode=='wb' else 8000, 8, True))
