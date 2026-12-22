@@ -117,11 +117,16 @@ public class DeviceTest {
         assertTrue(why + " — لم ينتهِ: " + RunnerService.line + " ضغطات=" + FakePresto.clicks, waitFor(() -> !RunnerService.running, ms));
     }
 
-    @Test public void noDebuggingPermissions() throws Exception {
+    /** الطريقتين بلا ADB (النافذة والقفز) ما يلمسوش التصحيح اللاسلكي؛ الخلفية المخفية وحدها تستعمله. */
+    @Test public void visibleModesLeaveWirelessDebuggingOff() throws Exception {
         PackageInfo pi = c.getPackageManager().getPackageInfo(c.getPackageName(), PackageManager.GET_PERMISSIONS);
         String[] req = pi.requestedPermissions == null ? new String[0] : pi.requestedPermissions;
-        assertFalse(Arrays.asList(req).contains("android.permission.WRITE_SECURE_SETTINGS"));
-        assertFalse(Arrays.asList(req).contains("android.permission.INTERNET"));
+        assertTrue("الخلفية المخفية تحتاج صلاحية تشغيل التصحيح وإطفائه", Arrays.asList(req).contains("android.permission.WRITE_SECURE_SETTINGS"));
+        FakePresto.acceptAfter = 1;
+        openFake();
+        start();
+        finished("نافذة", 60_000);
+        assertEquals("0", sh("settings get global adb_wifi_enabled"));
     }
 
     @Test public void floatingWindowRetriesUntilAccepted() {
