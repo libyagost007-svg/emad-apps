@@ -661,7 +661,19 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
     // =================================================================== insets / floating
     public void computeInsets(InputMethodService.Insets out) {
         if (outer == null) return;
-        if (!floating()) return;
+        if (!floating()) {
+            // the window is as tall as the screen (room for key previews above the keys); only the keyboard card is
+            // content and touchable, so the app above stays usable and resizes to the keyboard's top
+            if (card == null || card.getHeight() <= 0 || outer.getHeight() <= 0) return;
+            int[] loc = new int[2];
+            card.getLocationInWindow(loc);
+            int top = Math.max(0, loc[1]);
+            out.contentTopInsets = top;
+            out.visibleTopInsets = top;
+            out.touchableInsets = InputMethodService.Insets.TOUCHABLE_INSETS_REGION;
+            out.touchableRegion.set(0, top, outer.getWidth(), outer.getHeight());
+            return;
+        }
         int[] loc = new int[2];
         card.getLocationInWindow(loc);
         int h = outer.getHeight();

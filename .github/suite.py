@@ -873,7 +873,7 @@ def s_tools():
             for n in cands:
                 say("   DIAG node %s %s checked=%s" % (n.cls, (n.x1, n.y1, n.x2, n.y2), n.checked))
             say("   DIAG ime: " + ui.sh("dumpsys input_method | grep -m2 -E 'mInputShown|mServedView'").strip()[:300])
-            sw = [n for n in cands if n.cls.endswith("View") and not n.cls.endswith("LinearLayout")]
+            sw = [n for n in cands if not n.cls.endswith("LinearLayout")]
             if sw:
                 ui.tap_xy(*sw[-1].center)
                 time.sleep(1.0)
