@@ -41,8 +41,10 @@ public class JisrTest {
         UiObject2 bar = res("w_buy", 2000);
         assertNotNull("زر السحب للدخول مش ظاهر", knob);
         Rect k = knob.getVisibleBounds(), b = bar.getVisibleBounds();
-        dev().swipe(k.centerX(), k.centerY(), b.right - 10, k.centerY(), 40);
-        sleep(2500);
+        for (int i = 0; i < 3 && !shown("banks"); i++) {
+            dev().swipe(k.centerX(), k.centerY(), b.right - 10, k.centerY(), 60);
+            sleep(2500);
+        }
         assertNotNull("الصفحة الرئيسية ما ظهرتش بعد السحب", res("banks", 6000));
         shot("a1_entered");
         // نوافذ أذونات البداية (الهاتف/الاتصال/الإشعارات): نرفضها كلها
@@ -59,11 +61,9 @@ public class JisrTest {
         launch(true);
         dismissSafety();
         order(WAHDA, Banks.LIBYANA, 10, "1234");
-        UiObject2 yes = text(s(R.string.confirm_yes), 5000);
-        assertNotNull("نافذة تأكيد الشراء ما ظهرتش", yes);
+        assertNotNull("نافذة تأكيد الشراء ما ظهرتش", text(s(R.string.confirm_title), 5000));
         shot("a3_confirm");
-        yes.click();
-        sleep(1500);
+        assertTrue(confirmYes());
         shot("a3_sms_permission");
         int denied = denyAllPermissions();
         assertTrue("ما طلبش إذن الرسائل", denied > 0);
@@ -79,7 +79,7 @@ public class JisrTest {
         launch(true);
         dismissSafety();
         order(WAHDA, Banks.LIBYANA, 10, "1234");
-        text(s(R.string.confirm_yes), 5000).click();
+        assertTrue("نافذة التأكيد ما ظهرتش", confirmYes());
         sleep(1500);
         denyAllPermissions();
         sleep(1000);
@@ -142,7 +142,7 @@ public class JisrTest {
         launch(true);
         dismissSafety();
         order(WAHDA, Banks.LIBYANA, 10, "1234");
-        text(s(R.string.confirm_yes), 5000).click();
+        assertTrue("نافذة التأكيد ما ظهرتش", confirmYes());
         sleep(1500);
         UiObject2 sim = text(s(R.string.which_sim), 1500);
         if (sim != null) { dev().findObject(By.textContains("1")).click(); sleep(800); }
@@ -260,7 +260,7 @@ public class JisrTest {
         st.clearReply();
         launch(true);
         order(WAHDA, Banks.LIBYANA, 10, "1234");
-        text(s(R.string.confirm_yes), 5000).click();
+        assertTrue("نافذة التأكيد ما ظهرتش", confirmYes());
         sleep(1500);
         assertNotNull(res("waiting_box", 12_000));
         dev().pressHome();
@@ -284,7 +284,7 @@ public class JisrTest {
         st.clearReply();
         launch(true);
         order(WAHDA, Banks.MADAR, 5, "1234");
-        text(s(R.string.confirm_yes), 5000).click();
+        assertTrue("نافذة التأكيد ما ظهرتش", confirmYes());
         UiObject2 fail = dev().wait(Until.findObject(By.text(s(R.string.failed_title))), 60_000);
         shot("b11_airplane");
         assertNotNull("وضع الطيران: ما طلعش خطأ الإرسال (الزر علّق على «جاري الإرسال»)", fail);

@@ -29,6 +29,10 @@ jobs:
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
         with: { api-level: "${{ matrix.api }}", arch: x86_64, target: google_apis, profile: pixel_6, cores: 2, emulator-boot-timeout: 600, disk-size: 4096M, ram-size: 4096M, disable-animations: false, emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim", script: ./ci.sh }
+      - name: Tests passed?
+        run: |
+          runs=$(grep -c '^=== ' out/test.txt || true); ok=$(grep -c '^OK (1 test)' out/test.txt || true)
+          echo "passed $ok of $runs"; [ "$runs" -gt 0 ] && [ "$ok" -eq "$runs" ] || { echo "::error::tests failed ($ok/$runs)"; exit 1; }
       - name: Keep results on branch ${{ github.ref_name }}-ci-${{ matrix.api }}
         if: always()
         run: |
@@ -40,3 +44,31 @@ jobs:
           git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
           echo "${{ github.sha }}" > out/sha.txt; git add -A; git commit -qm "Jisr QA results api ${{ matrix.api }}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:${{ github.ref_name }}-ci-${{ matrix.api }}
+
+  publish:
+    needs: test
+    if: contains(github.event.head_commit.message, '[apk]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - name: Real signing key (from secret, must match the key of installed Jisr copies)
+        env: { K: "${{ secrets.SIGNING_KEYSTORE }}" }
+        run: |
+          printf %s "$K" | tr -d '[:space:]' | base64 -d > app/app.keystore
+          FP=$(keytool -list -v -keystore app/app.keystore -storepass android -alias androiddebugkey | grep -m1 'SHA256:' | awk '{print $2}')
+          echo "key: $FP"
+          [ "$FP" = "5B:CD:7E:88:1F:E1:07:87:08:B8:92:3C:8A:B1:8A:27:EC:7B:81:57:8D:7E:13:AD:93:49:8A:55:90:89:5C:67" ] || { echo "::error::signing key differs from installed Jisr; not publishing"; exit 1; }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build release APK
+        run: |
+          chmod +x gradlew && ./gradlew --no-daemon assembleRelease
+          V=$(grep -oP 'versionName "\K[^"]+' app/build.gradle); echo "V=$V" >> "$GITHUB_ENV"
+          cp app/build/outputs/apk/release/app-release.apk "Jisr-$V.apk"
+          $ANDROID_HOME/build-tools/*/apksigner verify --print-certs "Jisr-$V.apk" | grep -i sha-256
+      - name: Publish release
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release delete "jisr-v$V" -y --cleanup-tag || true
+          gh release create "jisr-v$V" "Jisr-$V.apk" --target "${{ github.sha }}" --title "جسر $V" --notes "اجتاز كل اختبارات المحاكي على أندرويد 14 و15. ملف التثبيت: Jisr-$V.apk" --latest=false

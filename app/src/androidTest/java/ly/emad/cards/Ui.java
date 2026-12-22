@@ -44,6 +44,15 @@ final class Ui {
 
     static void sleep(long ms) { SystemClock.sleep(ms); }
 
+    /** زر «تأكيد الشراء» نفسه (عنوان النافذة بنفس النص، فنمسك الزر بمعرّفه). */
+    static boolean confirmYes() {
+        UiObject2 b = dev().wait(Until.findObject(By.res("android", "button1")), 5000);
+        if (b == null) return false;
+        b.click();
+        sleep(1200);
+        return true;
+    }
+
     static UiObject2 res(String id, long ms) { return dev().wait(Until.findObject(By.res(PKG, id)), ms); }
 
     static UiObject2 text(String t, long ms) { return dev().wait(Until.findObject(By.text(t)), ms); }
