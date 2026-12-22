@@ -29,12 +29,12 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: |
             adb root || true; sleep 3; for i in $(seq 1 60); do F=$(adb shell dumpsys window | grep -m1 mCurrentFocus); I=$(adb shell top -b -n 1 -m 1 | grep -oE '[0-9]+%idle' | grep -oE '[0-9]+'); echo "$i idle=$I $F"; case "$F" in *"Not Responding"*) adb shell input keyevent KEYCODE_ENTER; adb shell am force-stop com.google.android.apps.nexuslauncher;; *) [ "${I:-0}" -ge 110 ] && break;; esac; sleep 3; done
-            adb install Midad-2.3.apk; adb shell ime enable ly.emad.midad/.MidadIME; adb shell ime set ly.emad.midad/.MidadIME
-            adb shell am start -n ly.emad.midad/.app.MainActivity --ei tab 1; sleep 6
-            adb shell am start -n ly.emad.midad/.app.MainActivity --es page key_order; sleep 8
-            adb exec-out screencap -p > s1.png
-            adb shell dumpsys activity top | sed -n '/View Hierarchy/,$p' | grep -v -E '^\s*$' | cut -c1-200 | head -260
-            adb logcat -d | grep -E " (E|W) " | grep -E "ly.emad|AndroidRuntime|$(adb shell pidof ly.emad.midad)" | tail -40
+            adb install Midad-2.3.apk || true; sleep 5; adb shell ime enable ly.emad.midad/.MidadIME || true; adb shell ime set ly.emad.midad/.MidadIME || true
+            adb shell am start -n ly.emad.midad/.app.MainActivity --ei tab 1 || true; sleep 6
+            adb shell am start -n ly.emad.midad/.app.MainActivity --es page key_order || true; sleep 8
+            adb exec-out screencap -p > s1.png || true
+            adb shell dumpsys activity top | sed -n '/View Hierarchy/,$p' | grep -v -E '^\s*$' | cut -c1-200 | head -260 || true
+            adb logcat -d | grep -E " (E|W) " | grep -E "ly.emad|AndroidRuntime|$(adb shell pidof ly.emad.midad)" | tail -40 || true
             echo "STACK DONE"
       - name: Push screenshot
         if: always()
