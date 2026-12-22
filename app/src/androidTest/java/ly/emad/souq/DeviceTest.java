@@ -280,4 +280,36 @@ public class DeviceTest {
             shot("8-live-discover");
         }
     }
+    /** أرقام الموازي والرسمي في «عملات تانية» لازم تكون منفصلة، حتى بخط كبير. */
+    @Test public void f_currencyColumnsDontTouch() {
+        for (String scale : new String[]{"1.0", "1.3"}) {
+            shell("settings put system font_scale " + scale);
+            SystemClock.sleep(800);
+            seed();
+            try (ActivityScenario<MainActivity> sc = ActivityScenario.launch(MainActivity.class)) {
+                SystemClock.sleep(1500);
+                sc.onActivity(a -> {
+                    View sv = ((android.view.ViewGroup) a.findViewById(android.R.id.content)).getChildAt(0);
+                    android.widget.ScrollView scroll = (android.widget.ScrollView) ((android.view.ViewGroup) ((android.view.ViewGroup) sv).getChildAt(0)).getChildAt(0);
+                    scroll.fullScroll(View.FOCUS_DOWN);
+                });
+                SystemClock.sleep(800);
+                float d = ctx.getResources().getDisplayMetrics().density;
+                for (String k : new String[]{Parser.EUR, Parser.GBP, Parser.EGP, Parser.TND}) {
+                    TextView p = find(sc, "cur_p_" + k), o = find(sc, "cur_o_" + k);
+                    assertNotNull(k, p);
+                    assertNotNull(k, o);
+                    int[] pp = new int[2], oo = new int[2];
+                    p.getLocationOnScreen(pp);
+                    o.getLocationOnScreen(oo);
+                    int gap = pp[0] - (oo[0] + o.getWidth()); // بالعربي: الموازي يمين الرسمي
+                    assertTrue(k + " gap=" + gap + " at scale " + scale, gap >= 6 * d);
+                    assertTrue(k + " parallel text cut at " + scale, p.getLayout() != null && p.getLayout().getLineWidth(0) <= p.getWidth() + 1);
+                    assertTrue(k + " official text cut at " + scale, o.getLayout() != null && o.getLayout().getLineWidth(0) <= o.getWidth() + 1);
+                }
+                shot("9-currencies-font-" + scale);
+            }
+        }
+        shell("settings put system font_scale 1.0");
+    }
 }

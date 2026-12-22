@@ -128,7 +128,10 @@ final class Ui {
 
     static LinearLayout.LayoutParams margins(Context c, int w, int h, float l, float t, float r, float b) {
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(w, h);
-        p.setMargins(dpi(c, l), dpi(c, t), dpi(c, r), dpi(c, b));
+        // بداية ونهاية (مش يمين ويسار) عشان الواجهة العربية من اليمين للشمال
+        p.setMargins(0, dpi(c, t), 0, dpi(c, b));
+        p.setMarginStart(dpi(c, l));
+        p.setMarginEnd(dpi(c, r));
         return p;
     }
 }

@@ -1,6 +1,6 @@
 name: Build Souq APK
 on:
-  push: { branches: [souq] }
+  push: { branches: [souq, souq-next] }
   workflow_dispatch:
 permissions: { contents: write }
 jobs:
@@ -76,6 +76,7 @@ jobs:
 
   release:
     needs: test
+    if: github.ref == 'refs/heads/souq'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

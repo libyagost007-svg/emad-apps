@@ -45,6 +45,8 @@ public class MainActivity extends Activity {
     static final int HOME = 0, CHART = 1, ALERTS = 2, SOURCES = 3;
     static final String SUB_CHEQUE = "cheque", SUB_DISCOVER = "discover";
     static final ZoneId LY = ZoneId.of("Africa/Tripoli");
+    /** عرض أعمدة الموازي والرسمي في «عملات تانية»، والمسافة بينهم. */
+    static final int COL_P = 72, COL_O = 60, COL_GAP = 10;
 
     final Handler h = new Handler(Looper.getMainLooper());
     final ExecutorService bg = Executors.newSingleThreadExecutor();
@@ -221,7 +223,7 @@ public class MainActivity extends Activity {
         LinearLayout foot = Ui.row(this);
         long t = Store.nowTime(this);
         String upd = usd == null ? (busy ? "يجيب الأسعار…" : "ما وصلش سعر بعد · اضغط ↻")
-                : "آخر تحديث " + hm(Store.getLong(this, "last_fetch", t)) + " · " + Store.nowCount(this) + " مصادر";
+                : "آخر تحديث " + hm(Store.getLong(this, "last_fetch", t)) + " · " + sourcesLabel(Store.nowCount(this));
         foot.addView(Ui.text(this, upd, 11.5f, Ui.reg, Ui.SUB), Ui.lp(0, -2, 1));
         Double gap = Agg.gapPercent(usd, ousd);
         if (gap != null) foot.addView(Ui.pill(this, "فوق المركزي " + Math.round(gap) + "%", Ui.GOLD, 11.5f));
@@ -269,7 +271,14 @@ public class MainActivity extends Activity {
         }
 
         // عملات تانية
-        section(b, "عملات تانية", "موازي / رسمي");
+        LinearLayout ch = Ui.row(this);
+        ch.setPaddingRelative(Ui.dpi(this, 16), Ui.dpi(this, 18), Ui.dpi(this, 12), Ui.dpi(this, 8));
+        ch.addView(Ui.text(this, "عملات تانية", 15, Ui.bold, Ui.TXT), Ui.lp(0, -2, 1));
+        TextView hp = Ui.text(this, "موازي", 11.5f, Ui.med, Ui.GOLD), ho = Ui.text(this, "رسمي", 11.5f, Ui.med, Ui.BLUE);
+        hp.setGravity(Gravity.CENTER); ho.setGravity(Gravity.CENTER);
+        ch.addView(hp, Ui.margins(this, Ui.dpi(this, COL_P), -2, 0, 0, COL_GAP, 0));
+        ch.addView(ho, Ui.lp(Ui.dpi(this, COL_O), -2));
+        b.addView(ch);
         String[][] rows = {{Parser.EUR, "يورو", "€"}, {Parser.GBP, "باوند", "£"}, {Parser.EGP, "جنيه مصري", "E£"}, {Parser.TND, "دينار تونسي", "DT"}};
         for (String[] r : rows) {
             Double pv = p.get(r[0]), ov = o.get(r[0]);
@@ -277,7 +286,7 @@ public class MainActivity extends Activity {
             if (egp) { if (pv != null) pv *= 100; if (ov != null) ov *= 100; }
             LinearLayout row = Ui.row(this);
             row.setBackground(Ui.round(this, Ui.CARD, 0xFF222B3B, 1, 14));
-            row.setPadding(Ui.dpi(this, 12), Ui.dpi(this, 10), Ui.dpi(this, 16), Ui.dpi(this, 10));
+            row.setPaddingRelative(Ui.dpi(this, 12), Ui.dpi(this, 10), Ui.dpi(this, 12), Ui.dpi(this, 10));
             TextView sym = Ui.text(this, r[2], r[2].length() > 1 ? 11 : 14, Ui.bold, Ui.GOLD);
             sym.setGravity(Gravity.CENTER);
             sym.setTextDirection(View.TEXT_DIRECTION_LTR);
@@ -288,8 +297,13 @@ public class MainActivity extends Activity {
             nm.addView(Ui.text(this, r[1], 14, Ui.med, Ui.TXT));
             if (egp) nm.addView(Ui.text(this, "لكل 100 جنيه" + (ov != null ? " · الرسمي محسوب" : ""), 10, Ui.reg, Ui.MUTE));
             row.addView(nm, Ui.lp(0, -2, 1));
-            row.addView(Ui.num(this, pv == null ? "—" : Notify.f2(pv), 15, Ui.GOLD_L), Ui.margins(this, -2, -2, 0, 0, 18, 0));
-            row.addView(Ui.num(this, ov == null ? "—" : Notify.f2(ov), 12.5f, Ui.BLUE));
+            // عمودين ثابتين ومنفصلين: الموازي ثم الرسمي، كل رقم في خانته
+            TextView pt = Ui.num(this, pv == null ? "—" : Notify.f2(pv), 15, Ui.GOLD_L), ot = Ui.num(this, ov == null ? "—" : Notify.f2(ov), 13, Ui.BLUE);
+            pt.setGravity(Gravity.CENTER); ot.setGravity(Gravity.CENTER);
+            pt.setSingleLine(true); ot.setSingleLine(true);
+            pt.setTag("cur_p_" + r[0]); ot.setTag("cur_o_" + r[0]);
+            row.addView(pt, Ui.margins(this, Ui.dpi(this, COL_P), -2, 0, 0, COL_GAP, 0));
+            row.addView(ot, Ui.lp(Ui.dpi(this, COL_O), -2));
             b.addView(row, Ui.margins(this, -1, -2, 0, 0, 0, 8));
         }
 
@@ -570,6 +584,8 @@ public class MainActivity extends Activity {
         String w = Parser.CHQ.equals(r.key) ? "الصك" : "الكاش";
         return "لو " + w + (r.above ? " طلع فوق" : " نزل تحت");
     }
+
+    static String sourcesLabel(int n) { return n == 1 ? "مصدر واحد" : n == 2 ? "مصدرين" : n + " مصادر"; }
 
     static String intervalLabel(int m) { return m < 60 ? m + " دقيقة" : m == 60 ? "ساعة" : (m / 60) + " ساعات"; }
 
