@@ -37,6 +37,7 @@ jobs:
         if: always()
         run: |
           grep -E "error:|FAILED|What went wrong" -A3 out/build.txt > out/errors.txt || true; tail -c 40000 out/build.txt > t && mv t out/build.txt || true
+          sudo rm -f /var/lib/man-db/auto-update  # بدون تحديث فهارس man: تثبيت apt من دقايق لثواني
           which mogrify || sudo apt-get install -y imagemagick > /dev/null
           find out -name '*.png' -exec mogrify -format jpg -quality 80 {} +; find out -name '*.png' -delete
           mkdir -p /tmp/r && cp -r out /tmp/r/ && cd /tmp/r
