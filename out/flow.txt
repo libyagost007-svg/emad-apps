@@ -1,33 +1,23 @@
 
 ly.emad.khana.FlowTest:
 Error in a_flow(ly.emad.khana.FlowTest):
-java.lang.AssertionError: Failed to perform text input.
-Can't retrieve node at index '0' of '(SetText is defined) && (Text + EditableText contains 'الخزينة' (ignoreCase: false))'
-There are no existing nodes for that selector.
-
-	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow(SemanticsNodeInteraction.kt:175)
-	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow$default(SemanticsNodeInteraction.kt:150)
-	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchSemanticsNode(SemanticsNodeInteraction.kt:84)
-	at androidx.compose.ui.test.TextActionsKt.getNodeAndFocus(TextActions.kt:114)
-	at androidx.compose.ui.test.TextActionsKt.getNodeAndFocus$default(TextActions.kt:108)
-	at androidx.compose.ui.test.TextActionsKt.performTextReplacement(TextActions.kt:73)
-	at ly.emad.khana.FlowTest.a_flow(FlowTest.kt:67)
+androidx.compose.ui.test.ComposeTimeoutException: Condition still not satisfied after 20000 ms
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$AndroidComposeUiTestImpl.waitUntil(ComposeUiTest.android.kt:441)
+	at androidx.compose.ui.test.junit4.AndroidComposeTestRule.waitUntil(AndroidComposeTestRule.android.kt:306)
+	at ly.emad.khana.FlowTest.waitDesc(FlowTest.kt:34)
+	at ly.emad.khana.FlowTest.waitDesc$default(FlowTest.kt:34)
+	at ly.emad.khana.FlowTest.a_flow(FlowTest.kt:82)
 
 
-Time: 20.615
+Time: 56.025
 There was 1 failure:
 1) a_flow(ly.emad.khana.FlowTest)
-java.lang.AssertionError: Failed to perform text input.
-Can't retrieve node at index '0' of '(SetText is defined) && (Text + EditableText contains 'الخزينة' (ignoreCase: false))'
-There are no existing nodes for that selector.
-
-	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow(SemanticsNodeInteraction.kt:175)
-	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow$default(SemanticsNodeInteraction.kt:150)
-	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchSemanticsNode(SemanticsNodeInteraction.kt:84)
-	at androidx.compose.ui.test.TextActionsKt.getNodeAndFocus(TextActions.kt:114)
-	at androidx.compose.ui.test.TextActionsKt.getNodeAndFocus$default(TextActions.kt:108)
-	at androidx.compose.ui.test.TextActionsKt.performTextReplacement(TextActions.kt:73)
-	at ly.emad.khana.FlowTest.a_flow(FlowTest.kt:67)
+androidx.compose.ui.test.ComposeTimeoutException: Condition still not satisfied after 20000 ms
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$AndroidComposeUiTestImpl.waitUntil(ComposeUiTest.android.kt:441)
+	at androidx.compose.ui.test.junit4.AndroidComposeTestRule.waitUntil(AndroidComposeTestRule.android.kt:306)
+	at ly.emad.khana.FlowTest.waitDesc(FlowTest.kt:34)
+	at ly.emad.khana.FlowTest.waitDesc$default(FlowTest.kt:34)
+	at ly.emad.khana.FlowTest.a_flow(FlowTest.kt:82)
 
 FAILURES!!!
 Tests run: 1,  Failures: 1
