@@ -33,11 +33,11 @@ jobs:
             adb shell am start -n ly.emad.midad/.app.MainActivity --ei tab 1 || true; sleep 6
             P=$(adb shell pidof ly.emad.midad); echo "pid $P"
             adb shell am start -n ly.emad.midad/.app.MainActivity --es page key_order || true
-            for i in 1 2 3 4 5 6 7 8; do adb shell kill -3 $P || true; sleep 0.4; done; sleep 6
+            for i in 1 2 3 4 5 6 7 8; do adb shell kill -3 $P || true; sleep 1; done; adb shell ls -l /data/anr || true; sleep 6
             adb exec-out screencap -p > s1.png || true
             adb shell 'for f in /data/anr/trace*; do echo "#### $f"; sed -n "/^\"main\"/,/^$/p" $f | head -40; done' || true
             echo "#### HIERARCHY"
-            adb shell dumpsys activity ly.emad.midad | sed -n '/View Hierarchy/,/Looper/p' | cut -c1-200 | grep -v -E "TextView|ImageView" | head -150 || true
+            adb shell dumpsys activity ly.emad.midad | sed -n '/View Hierarchy/,/Looper/p' | cut -c1-220 | sed -n '/Screen{/,$p' | head -120 || true
             echo "STACK DONE"
       - name: Push screenshot
         if: always()
