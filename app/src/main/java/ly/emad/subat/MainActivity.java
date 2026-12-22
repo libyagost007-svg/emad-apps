@@ -33,7 +33,6 @@ import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-import rikka.shizuku.Shizuku;
 
 public class MainActivity extends Activity {
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -41,21 +40,17 @@ public class MainActivity extends Activity {
 
     private final List<Engine.App> all = new ArrayList<>();
     private final List<Engine.App> shown = new ArrayList<>();
-    private Engine.Usage usage;
     private String query = "";
     private boolean busy;
 
     private LinearLayout setupCard;
-    private TextView diag, status, statFrozen, statUsage, statUsageSub, mainBtn, modeFreeze, modeSleep, note, listTitle, selAll;
+    private TextView diag, status, statFrozen, statUsage, statUsageSub, mainBtn, note, listTitle, selAll;
     private Adapter adapter;
     /** 0 الساكنة · 1 النشطة · 2 الأكثر استنزافًا */
     private int listTab = 1;
     private final TextView[] tabViews = new TextView[3];
     private Set<String> neverSet = new HashSet<>();
 
-    private final Shizuku.OnBinderReceivedListener onBinder = () -> ui.post(this::refresh);
-    private final Shizuku.OnBinderDeadListener onDead = () -> ui.post(this::refresh);
-    private final Shizuku.OnRequestPermissionResultListener onPerm = (code, res) -> ui.post(this::refresh);
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -72,27 +67,19 @@ public class MainActivity extends Activity {
         adapter = new Adapter();
         list.setAdapter(adapter);
         setContentView(list);
-        try {
-            Shizuku.addBinderReceivedListenerSticky(onBinder);
-            Shizuku.addBinderDeadListener(onDead);
-            Shizuku.addRequestPermissionResultListener(onPerm);
-        } catch (Throwable ignored) { }
+        if (android.os.Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED)
+            requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 9);
     }
 
     @Override protected void onResume() {
         super.onResume();
         refresh();
-        if (Adb.paired(this) || Shell.shizukuGranted()) MonitorService.kick(this, MonitorService.ACT_START);
+        MonitorService.kick(this, MonitorService.ACT_START);
     }
 
     @Override protected void onDestroy() {
-        try {
-            Shizuku.removeBinderReceivedListener(onBinder);
-            Shizuku.removeBinderDeadListener(onDead);
-            Shizuku.removeRequestPermissionResultListener(onPerm);
-        } catch (Throwable ignored) { }
         bg.shutdownNow();
-        bgUsage.shutdownNow();
         super.onDestroy();
     }
 
@@ -131,34 +118,23 @@ public class MainActivity extends Activity {
 
         LinearLayout stats = new LinearLayout(this);
         stats.setOrientation(LinearLayout.HORIZONTAL);
-        TextView[] f = statCard(stats, "مجمّدة ونائمة", 0);
+        TextView[] f = statCard(stats, "نائمة", 0);
         statFrozen = f[0];
-        TextView[] u = statCard(stats, "الاستهلاك منذ آخر شحن", 12);
+        TextView[] u = statCard(stats, "شغل في الخلفية · 24 ساعة", 12);
         statUsage = u[0];
         statUsageSub = u[1];
         root.addView(stats, lp(-1, -2, 18));
 
         LinearLayout nav = new LinearLayout(this);
-        TextView mon = navBtn("مراقبة الاستهلاك", "الشاشة مطفأة · مفتوحة · من يصحّيه");
+        TextView mon = navBtn("مراقبة النشاط", "الشاشة مطفأة · مفتوحة · من يصحى");
         mon.setOnClickListener(v -> startActivity(new Intent(this, MonitorActivity.class)));
-        TextView aut = navBtn("الأتمتة", "تجميد تلقائي · تنبيهات · تقرير");
+        TextView aut = navBtn("الأتمتة", "نوّم واقفل · تنبيهات · تقرير");
         aut.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
         nav.addView(mon, new LinearLayout.LayoutParams(0, -2, 1));
         LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(0, -2, 1);
         np.setMarginStart(dp(12));
         nav.addView(aut, np);
         root.addView(nav, lp(-1, -2, 12));
-
-        LinearLayout modes = new LinearLayout(this);
-        modes.setPadding(dp(4), dp(4), dp(4), dp(4));
-        modes.setBackground(Ui.round(this, Ui.NAVY, Ui.LINE, 1, 18));
-        modeFreeze = chip("تجميد كامل");
-        modeSleep = chip("سكون عميق");
-        modes.addView(modeFreeze, new LinearLayout.LayoutParams(0, dp(42), 1));
-        modes.addView(modeSleep, new LinearLayout.LayoutParams(0, dp(42), 1));
-        modeFreeze.setOnClickListener(v -> setMode(true));
-        modeSleep.setOnClickListener(v -> setMode(false));
-        root.addView(modes, lp(-1, -2, 18));
 
         note = Ui.text(this, "", 12.5f, Ui.reg, Ui.MUTED);
         root.addView(note, lp(-1, -2, 10));
@@ -263,16 +239,16 @@ public class MainActivity extends Activity {
         f.setPadding(dp(20), dp(22), dp(20), dp(8));
         f.addView(Ui.text(this, "اختصارات الشاشة الرئيسية", 13, Ui.med, Ui.LABEL));
         LinearLayout r = new LinearLayout(this);
-        TextView a = shortcutBtn("إضافة «جمّد الآن»");
+        TextView a = shortcutBtn("إضافة «نوّم الآن»");
         TextView b = shortcutBtn("إضافة «أيقظ الكل»");
-        a.setOnClickListener(v -> pin("freeze", "جمّد الآن", R.drawable.ic_freeze, QuickActivity.FREEZE));
+        a.setOnClickListener(v -> pin("freeze", "نوّم الآن", R.drawable.ic_freeze, QuickActivity.FREEZE));
         b.setOnClickListener(v -> pin("wake", "أيقظ الكل", R.drawable.ic_wake, QuickActivity.WAKE));
         r.addView(a, new LinearLayout.LayoutParams(0, dp(46), 1));
         LinearLayout.LayoutParams pb = new LinearLayout.LayoutParams(0, dp(46), 1);
         pb.setMarginStart(dp(10));
         r.addView(b, pb);
         f.addView(r, lp(-1, -2, 10));
-        TextView credit = Ui.text(this, "سُبات 1.5 · تطوير م. عماد بكار", 11.5f, Ui.reg, Ui.OFF);
+        TextView credit = Ui.text(this, "سُبات 2.0 · بلا تصحيح لاسلكي · تطوير م. عماد بكار", 11.5f, Ui.reg, Ui.OFF);
         credit.setGravity(Gravity.CENTER);
         f.addView(credit, lp(-1, -2, 22));
         return f;
@@ -295,46 +271,26 @@ public class MainActivity extends Activity {
     }
 
     // ───────────── الحالة ─────────────
-    private void setMode(boolean freeze) {
-        Engine.setFreezeMode(this, freeze);
-        Ui.buzz(this, false);
-        render();
-    }
+    private final java.util.concurrent.atomic.AtomicBoolean listBusy = new java.util.concurrent.atomic.AtomicBoolean();
 
-    private volatile boolean connecting;
-
-    private final ExecutorService bgUsage = Executors.newSingleThreadExecutor();
-    private final java.util.concurrent.atomic.AtomicBoolean listBusy = new java.util.concurrent.atomic.AtomicBoolean(),
-            usageBusy = new java.util.concurrent.atomic.AtomicBoolean();
-
-    /** القائمة أولًا وتظهر فورًا، ثم قراءة البطارية منفصلة حتى لا تؤخرها. */
     private void refresh() {
         renderSetup();
         if (!listBusy.compareAndSet(false, true)) return;
         bg.execute(() -> {
             try {
-                if (!Shell.ready() || Adb.live) {
-                    connecting = Adb.paired(this);
-                    if (connecting) ui.post(this::renderSetup);
-                    try { Shell.ensure(this); } catch (Throwable t) { Engine.diagApps = "تعذر الاتصال: " + t; }
-                    connecting = false;
-                }
-                Engine.diagApps = "جارِ جلب القائمة…";
+                Engine.diag = "جارِ جلب القائمة…";
                 ui.post(this::render);
                 List<Engine.App> apps;
                 try { apps = Engine.apps(this); }
-                catch (Throwable t) { apps = new ArrayList<>(); Engine.diagApps = "تعذر جلب القائمة: " + t; }
+                catch (Throwable t) { apps = new ArrayList<>(); Engine.diag = "تعذر جلب القائمة: " + t; }
                 final List<Engine.App> fa = apps;
                 ui.post(() -> {
                     if (isFinishing()) return;
-                    // نحافظ على أرقام الاستهلاك السابقة إن وُجدت
-                    if (usage != null) applyUsage(fa, usage);
                     sortApps(fa);
                     all.clear();
                     all.addAll(fa);
                     renderSetup();
                     filter();
-                    loadUsage();
                 });
             } finally {
                 listBusy.set(false);
@@ -342,39 +298,9 @@ public class MainActivity extends Activity {
         });
     }
 
-    private void loadUsage() {
-        if (!Shell.ready()) { Engine.diagUsage = "المحرك غير متصل"; render(); return; }
-        if (!usageBusy.compareAndSet(false, true)) return;
-        Engine.diagUsage = "جارِ قراءة إحصائيات البطارية…";
-        render();
-        bgUsage.execute(() -> {
-            Engine.Usage u = null;
-            try { u = Engine.usage(this); }
-            catch (Throwable t) { Engine.diagUsage = "تعذر قراءة البطارية: " + t.getMessage(); }
-            finally { usageBusy.set(false); }
-            final Engine.Usage fu = u;
-            ui.post(() -> {
-                if (isFinishing()) return;
-                if (fu != null) {
-                    usage = fu;
-                    applyUsage(all, fu);
-                    sortApps(all);
-                }
-                filter();
-            });
-        });
-    }
-
-    private static void applyUsage(List<Engine.App> apps, Engine.Usage u) {
-        for (Engine.App a : apps) {
-            Double v = u.byUid.get(a.uid);
-            a.mah = v == null ? 0 : v;
-        }
-    }
-
     private static void sortApps(List<Engine.App> apps) {
         apps.sort((x, y) -> {
-            int c = Double.compare(y.mah, x.mah);
+            int c = Long.compare(y.bg, x.bg);
             return c != 0 ? c : x.label.compareToIgnoreCase(y.label);
         });
     }
@@ -387,12 +313,12 @@ public class MainActivity extends Activity {
             if (!query.isEmpty() && !a.label.toLowerCase(Locale.ROOT).contains(query) && !a.pkg.contains(query)) continue;
             if (listTab == 0 && !dormant(a)) continue;
             if (listTab == 1 && dormant(a)) continue;
-            if (listTab == 2 && a.mah <= 0) continue;
+            if (listTab == 2 && a.bg <= 0) continue;
             shown.add(a);
         }
         if (listTab == 0) shown.sort((x, y) -> x.label.compareToIgnoreCase(y.label));
         else shown.sort((x, y) -> {
-            int c = Double.compare(y.mah, x.mah);
+            int c = Long.compare(y.bg, x.bg);
             return c != 0 ? c : x.label.compareToIgnoreCase(y.label);
         });
         if (listTab == 2 && shown.size() > 10) shown.subList(10, shown.size()).clear();
@@ -404,13 +330,13 @@ public class MainActivity extends Activity {
         if (listTab == 0) {
             List<String> p = new ArrayList<>();
             for (Engine.App a : all) if (dormant(a)) p.add(a.pkg);
-            if (p.isEmpty()) toast("لا يوجد تطبيق ساكن");
+            if (p.isEmpty()) toast("ما فيش تطبيق نائم");
             else act(p, false);
         } else if (listTab == 1) {
             act(new ArrayList<>(Engine.selected(this)), true);
         } else {
             List<String> p = topDrainers();
-            if (p.isEmpty()) toast("لا توجد تطبيقات نشطة مستنزفة");
+            if (p.isEmpty()) toast("ما فيش تطبيقات نشطة شغالة في الخلفية");
             else act(p, true);
         }
     }
@@ -436,113 +362,66 @@ public class MainActivity extends Activity {
         return b;
     }
 
-    private void startPairing() {
-        if (!Pairing.canNotify(this)) { requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 9); return; }
-        Pairing.start(this);
+    static void openUsageAccess(Context c) {
+        try {
+            c.startActivity(new Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS,
+                    android.net.Uri.parse("package:" + c.getPackageName())));
+        } catch (RuntimeException e) {
+            try { c.startActivity(new Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS)); } catch (RuntimeException ignored) { }
+        }
     }
 
-    @Override public void onRequestPermissionsResult(int code, String[] p, int[] r) {
-        super.onRequestPermissionsResult(code, p, r);
-        if (code == 9) {
-            if (Pairing.canNotify(this)) Pairing.start(this);
-            else toast("بدون إذن الإشعارات استخدم الطريقة البديلة: اكتب الرمز هنا بتقسيم الشاشة");
-        }
+    private void restrictedHelp() {
+        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle("الخيار رمادي وما يتفعّلش؟")
+                .setMessage("أندرويد يقفل إذن «إمكانية الوصول» للتطبيقات المثبّتة من خارج المتجر. جرّب تفعيله مرة، بعدها افتح معلومات التطبيق ← النقاط الثلاث ⋮ ← «السماح بالإعدادات المقيّدة»، وارجع فعّله.")
+                .setPositiveButton("فتح معلومات سُبات", (d, w) -> startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        android.net.Uri.fromParts("package", getPackageName(), null))))
+                .setNegativeButton("إغلاق", null).show();
     }
 
     private void renderSetup() {
         setupCard.removeAllViews();
-        String engine = Shell.engineName();
-        boolean ok = engine != null;
-        if (ok) { status.setText("متصل · " + engine); status.setTextColor(Ui.GREEN); }
-        else if (connecting) { status.setText("جارِ الاتصال بالمحرك الداخلي…"); status.setTextColor(Ui.GOLD1); }
-        else { status.setText("المحرك غير متصل"); status.setTextColor(Ui.RED); }
-        setupCard.setVisibility(ok || connecting ? View.GONE : View.VISIBLE);
-        if (ok || connecting) return;
+        boolean hand = Engine.ready(), ua = Engine.usageAccess(this);
+        int frozen = 0;
+        for (Engine.App a : all) if (a.frozen) frozen++;
+        if (hand && ua) { status.setText("جاهز · بلا تصحيح لاسلكي"); status.setTextColor(Ui.GREEN); }
+        else { status.setText(hand ? "ناقص إذن بيانات الاستخدام" : "الموصّل غير مفعّل"); status.setTextColor(Ui.RED); }
+        boolean show = !hand || !ua || frozen > 0;
+        setupCard.setVisibility(show ? View.VISIBLE : View.GONE);
+        if (!show) return;
 
-        if (Adb.paired(this)) {
-            setupCard.addView(Ui.text(this, "المحرك الداخلي غير متصل", 16, Ui.bold, Ui.TEXT));
-            String body = Adb.canAutoEnable(this)
-                    ? "سُبات يشغّل «تصحيح الأخطاء اللاسلكي» بنفسه. يكفي أن يكون الجوال متصلًا بشبكة واي فاي، ثم اضغط «إعادة الاتصال»."
-                    : "تأكد أن الجوال متصل بشبكة واي فاي وأن «تصحيح الأخطاء اللاسلكي» مفعّل في خيارات المطوّر، ثم اضغط «إعادة الاتصال».";
-            setupCard.addView(Ui.text(this, body, 13.5f, Ui.reg, Ui.MUTED), lp(-1, -2, 8));
-            TextView re = goldBtn("إعادة الاتصال");
-            re.setOnClickListener(v -> refresh());
-            setupCard.addView(re, lp(-1, dp(46), 14));
-            LinearLayout row = new LinearLayout(this);
-            TextView dev = lineBtn("خيارات المطوّر");
-            dev.setOnClickListener(v -> {
-                try { startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)); }
-                catch (RuntimeException e) { toast("تعذر الفتح"); }
-            });
-            TextView again = lineBtn("إقران من جديد");
-            again.setOnClickListener(v -> startPairing());
-            row.addView(dev, new LinearLayout.LayoutParams(0, dp(42), 1));
-            LinearLayout.LayoutParams p2 = new LinearLayout.LayoutParams(0, dp(42), 1);
-            p2.setMarginStart(dp(10));
-            row.addView(again, p2);
-            setupCard.addView(row, lp(-1, -2, 10));
-        } else {
-            setupCard.addView(Ui.text(this, "تفعيل المحرك الداخلي — مرة واحدة فقط", 16, Ui.bold, Ui.TEXT));
-            String body = "سُبات فيه محرك مدمج بدل تطبيق Shizuku، بدون روت.\n"
-                    + "١. فعّل «خيارات المطوّر»: الإعدادات ← حول الهاتف ← معلومات البرنامج ← اضغط «رقم الإصدار» سبع مرات.\n"
-                    + "٢. اتصل بأي شبكة واي فاي.\n"
-                    + "٣. اضغط «بدء الإقران» ← فعّل «تصحيح الأخطاء اللاسلكي» ← «إقران الجهاز برمز إقران».\n"
-                    + "٤. اسحب إشعار سُبات من الأعلى واكتب الرمز. وانتهى، ما تحتاجه مرة ثانية.";
-            setupCard.addView(Ui.text(this, body, 13.5f, Ui.reg, Ui.MUTED), lp(-1, -2, 8));
-            TextView go = goldBtn("بدء الإقران");
-            go.setOnClickListener(v -> startPairing());
-            setupCard.addView(go, lp(-1, dp(46), 14));
+        if (!hand || !ua) {
+            setupCard.addView(Ui.text(this, "إعداد لمرة وحدة — بدون خيارات المطوّر", 16, Ui.bold, Ui.TEXT));
+            setupCard.addView(Ui.text(this, "سُبات 2.0 ما يستعملش التصحيح اللاسلكي. يحتاج إذنين من الإعدادات بس:", 13.5f, Ui.reg, Ui.MUTED), lp(-1, -2, 8));
+            if (!hand) {
+                setupCard.addView(Ui.text(this, "١. «الموصّل» في إمكانية الوصول: هو اللي يضغط «فرض الإيقاف» على التطبيقات اللي تختارها.", 13.5f, Ui.reg, Ui.TEXT), lp(-1, -2, 10));
+                TextView go = goldBtn("تفعيل الموصّل");
+                go.setOnClickListener(v -> { toast("اختر «سُبات — الموصّل» وفعّله"); Hand.openSettings(this); });
+                setupCard.addView(go, lp(-1, dp(46), 10));
+                TextView locked = lineBtn("الخيار رمادي وما يتفعّلش؟");
+                locked.setOnClickListener(v -> restrictedHelp());
+                setupCard.addView(locked, lp(-1, dp(42), 8));
+            }
+            if (!ua) {
+                setupCard.addView(Ui.text(this, (hand ? "١" : "٢") + ". «الوصول لبيانات الاستخدام»: حتى يعرف من يشتغل في الخلفية.", 13.5f, Ui.reg, Ui.TEXT), lp(-1, -2, 12));
+                TextView go2 = goldBtn("فتح الإذن");
+                go2.setOnClickListener(v -> openUsageAccess(this));
+                setupCard.addView(go2, lp(-1, dp(46), 10));
+            }
         }
-
-        // طريقة بديلة: كتابة الرمز داخل سُبات مع تقسيم الشاشة
-        setupCard.addView(Ui.text(this, "طريقة بديلة: افتح الإعدادات وسُبات بتقسيم الشاشة واكتب الرمز هنا", 12, Ui.reg, Ui.MUTED), lp(-1, -2, 16));
-        LinearLayout row = new LinearLayout(this);
-        EditText code = new EditText(this);
-        code.setHint("رمز الإقران");
-        code.setHintTextColor(Ui.OFF);
-        code.setTextColor(Ui.TEXT);
-        code.setTypeface(Ui.bold);
-        code.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
-        code.setGravity(Gravity.CENTER);
-        code.setBackground(Ui.round(this, Ui.NAVY, Ui.LINE, 1, 12));
-        row.addView(code, new LinearLayout.LayoutParams(0, dp(44), 1));
-        TextView pairNow = lineBtn("إقران");
-        pairNow.setOnClickListener(v -> {
-            String k = code.getText().toString();
-            if (Cmds.pairCode(k) == null) { toast("الرمز ستة أرقام"); return; }
-            toast("جارِ الإقران…");
-            bg.execute(() -> {
-                String err = Adb.pair(this, k);
-                boolean ok2 = err == null && Adb.ensure(this);
-                ui.post(() -> { toast(err != null ? err : ok2 ? "سُبات جاهز ✓" : "تم الإقران — جارِ إكمال الاتصال"); refresh(); });
-            });
-        });
-        LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(dp(90), dp(44));
-        pp.setMarginStart(dp(10));
-        row.addView(pairNow, pp);
-        setupCard.addView(row, lp(-1, -2, 8));
-
-        if (Shell.shizukuRunning()) {
-            TextView sh = Ui.text(this, "عندك تطبيق Shizuku مشغّل؟ اضغط هنا لاستخدامه بدلًا من ذلك", 12.5f, Ui.med, Ui.GOLD2);
-            sh.setPadding(0, dp(12), 0, 0);
-            sh.setOnClickListener(v -> Shell.askShizuku());
-            setupCard.addView(sh);
+        if (frozen > 0) {
+            setupCard.addView(Ui.text(this, frozen + " تطبيق مجمّد من النسخة القديمة", 16, Ui.bold, Ui.TEXT), lp(-1, -2, hand && ua ? 0 : 18));
+            setupCard.addView(Ui.text(this, "هذول اتجمدوا بالتصحيح اللاسلكي. من تبويب «الساكنة» اضغط «أيقظ الكل» والموصّل يحاول يمكّنهم. لو تطبيق ما تمكّنش، فكّه من الإعدادات ← التطبيقات ← اسمه ← تمكين.", 13.5f, Ui.reg, Ui.MUTED), lp(-1, -2, 8));
         }
     }
 
     private void render() {
-        boolean fm = Engine.freezeMode(this);
-        modeFreeze.setBackground(fm ? Ui.grad(this, Ui.GOLD1, Ui.GOLD2, 14, GradientDrawable.Orientation.TL_BR) : null);
-        modeFreeze.setTextColor(fm ? Ui.INK : Ui.MUTED);
-        modeSleep.setBackground(!fm ? Ui.grad(this, Ui.GOLD1, Ui.GOLD2, 14, GradientDrawable.Orientation.TL_BR) : null);
-        modeSleep.setTextColor(!fm ? Ui.INK : Ui.MUTED);
-        note.setText(fm
-                ? "صفر استهلاك: التطبيق يتوقف كليًا وتختفي أيقونته وتتوقف إشعاراته حتى تفكّه."
-                : "يتوقف التطبيق ويُمنع من الخلفية، وتبقى أيقونته. يعمل فقط حين تفتحه أنت.");
+        note.setText("التنويم = «فرض الإيقاف» من صفحة التطبيق: يوقف كليًا وما يشتغلش في الخلفية ولا توصل إشعاراته لين تفتحه أنت. أيقونته تبقى.");
 
         int sel = 0, sleeping = 0, drainers = 0;
-        for (Engine.App a : all) { if (a.selected && !dormant(a)) sel++; if (dormant(a)) sleeping++; if (a.mah > 0) drainers++; }
-        String[] tn = {"الساكنة", "النشطة", "الأكثر استنزافًا"};
+        for (Engine.App a : all) { if (a.selected && !dormant(a)) sel++; if (dormant(a)) sleeping++; if (a.bg > 0) drainers++; }
+        String[] tn = {"الساكنة", "النشطة", "الأكثر شغلًا"};
         String[] tc = {String.valueOf(sleeping), String.valueOf(all.size() - sleeping), drainers == 0 ? "—" : "أعلى " + Math.min(10, drainers)};
         for (int i = 0; i < 3; i++) {
             boolean on = i == listTab;
@@ -552,43 +431,37 @@ public class MainActivity extends Activity {
             tabViews[i].setBackground(on ? Ui.grad(this, Ui.GOLD1, Ui.GOLD2, 14, GradientDrawable.Orientation.TL_BR) : null);
             tabViews[i].setTextColor(on ? Ui.INK : Ui.MUTED);
         }
-        String verb = fm ? "جمّد" : "نوّم";
+        String verb = "نوّم";
         if (busy) mainBtn.setText("جارٍ التنفيذ…");
-        else if (listTab == 0) mainBtn.setText(sleeping == 0 ? "لا يوجد تطبيق ساكن" : "أيقظ الكل (" + sleeping + ")");
+        else if (listTab == 0) mainBtn.setText(sleeping == 0 ? "ما فيش تطبيق نائم" : "أيقظ الكل (" + sleeping + ")");
         else if (listTab == 1) mainBtn.setText(sel == 0 ? "اختر تطبيقات من القائمة" : verb + " المختارة (" + sel + ")");
-        else { int n = topDrainers().size(); mainBtn.setText(n == 0 ? "لا توجد قراءة استنزاف بعد" : verb + " أعلى " + n + " مستنزفين"); }
+        else { int n = topDrainers().size(); mainBtn.setText(n == 0 ? "ما فيش قراءة بعد" : verb + " أعلى " + n); }
         statFrozen.setText(String.valueOf(sleeping));
-        if (usage != null && usage.total > 0) {
-            statUsage.setText(String.format(Locale.US, "%,.0f mAh", appsTotal()));
-            statUsageSub.setText(usage.capacity > 0
-                    ? String.format(Locale.US, "تطبيقاتك من %,.0f mAh للجهاز كله", usage.total) : "تطبيقاتك المثبّتة");
-        } else {
-            statUsage.setText("—");
-            statUsageSub.setText(Shell.ready() ? "لا توجد قراءة بعد" : "يحتاج تفعيل المحرك");
-        }
-        listTitle.setText(listTab == 0 ? "مجمّدة ونائمة — لا تستهلك بطارية · المس «فتح» لفتحها مؤقتًا"
-                : listTab == 1 ? "تشتغل الآن (" + shown.size() + ") · اختر وجمّد"
-                : "مرتّبة من الأعلى استهلاكًا منذ آخر شحن كامل");
+        long tot = appsTotal();
+        statUsage.setText(Engine.usageAccess(this) ? (tot > 0 ? MonitorActivity.duration(tot) : "—") : "—");
+        statUsageSub.setText(Engine.usageAccess(this) ? "مجموع وقت الخلفية لتطبيقاتك" : "يحتاج إذن بيانات الاستخدام");
+        listTitle.setText(listTab == 0 ? "نائمة — ما تشتغلش في الخلفية · المس «فتح» لفتحها"
+                : listTab == 1 ? "نشطة (" + shown.size() + ") · اختر ونوّم"
+                : "مرتّبة من الأكثر شغلًا في الخلفية آخر 24 ساعة");
         selAll.setVisibility(listTab == 1 ? View.VISIBLE : View.GONE);
         boolean allSel = !shown.isEmpty();
         for (Engine.App a : shown) if (!a.selected) { allSel = false; break; }
         selAll.setText(allSel ? "إلغاء الكل" : "اختيار الكل");
-        boolean showDiag = all.isEmpty() || usage == null || usage.total <= 0;
-        diag.setVisibility(showDiag ? View.VISIBLE : View.GONE);
-        diag.setText("تشخيص (اضغط للنسخ)\nالتطبيقات ← " + Engine.diagApps + "\nالبطارية ← " + Engine.diagUsage);
+        diag.setVisibility(all.isEmpty() ? View.VISIBLE : View.GONE);
+        diag.setText("تشخيص (اضغط للنسخ)\n" + Engine.diag);
         neverSet = Engine.never(this);
         adapter.notifyDataSetChanged();
     }
 
-    private double appsTotal() {
-        double t = 0;
-        for (Engine.App a : all) if (a.mah > 0) t += a.mah;
+    private long appsTotal() {
+        long t = 0;
+        for (Engine.App a : all) if (a.bg > 0) t += a.bg;
         return t;
     }
 
-    private double maxMah() {
-        double m = 0;
-        for (Engine.App a : all) m = Math.max(m, a.mah);
+    private long maxBg() {
+        long m = 0;
+        for (Engine.App a : all) m = Math.max(m, a.bg);
         return m;
     }
 
@@ -616,64 +489,49 @@ public class MainActivity extends Activity {
 
     private void act(List<String> pkgs, boolean on) {
         if (busy) return;
-        if (!Shell.ready()) { toast("فعّل المحرك الداخلي أولًا"); return; }
-        if (pkgs.isEmpty()) { toast("اختر تطبيقًا واحدًا على الأقل"); return; }
+        if (on && !Engine.ready()) { toast("فعّل «الموصّل» أولًا"); return; }
+        if (on && pkgs.isEmpty()) { toast("اختر تطبيقًا واحدًا على الأقل"); return; }
         busy = true;
         Ui.buzz(this, true);
         render();
-        final boolean fm = Engine.freezeMode(this);
         bg.execute(() -> {
             String msg;
-            try {
-                int n = Engine.apply(this, pkgs, on);
-                msg = on ? (fm ? "تم تجميد " : "تم تنويم ") + n + " تطبيق" : "تم إيقاظ " + n + " تطبيق";
-            } catch (Throwable e) { msg = "تعذر التنفيذ: " + e.getMessage(); }
+            try { msg = Engine.say(Engine.apply(this, pkgs, on, false, true), on); }
+            catch (Throwable e) { msg = "تعذر التنفيذ: " + e.getMessage(); }
             final String m = msg;
             ui.post(() -> { busy = false; toast(m); refresh(); });
         });
     }
 
     private void menu(Engine.App a) {
-        boolean fm = Engine.freezeMode(this);
         boolean nv = Engine.never(this).contains(a.pkg);
-        String[] items = {"فتح مؤقت (يرجع يتجمّد بعد خروجك)", "فك وفتح دائمًا", fm ? "تجميد الآن" : "تنويم الآن", "إيقاظ",
-                nv ? "إلغاء الاستثناء (يسمح بتجميده)" : "لا تُجمَّد أبدًا (استثناء)"};
+        String[] items = {"فتح", "نوّم الآن", a.frozen ? "تمكين (فك تجميد قديم)" : "إيقاظ",
+                nv ? "إلغاء الاستثناء (يسمح بتنويمه)" : "لا يُنوَّم أبدًا (استثناء)", "صفحة التطبيق في الإعدادات"};
         new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle(a.label)
                 .setItems(items, (d, w) -> {
                     List<String> one = new ArrayList<>();
                     one.add(a.pkg);
-                    if (w == 0) openTemp(a);
-                    else if (w == 1) {
-                        if (!Shell.ready() && a.frozen) { toast("يحتاج المحرك لفك التجميد"); return; }
-                        bg.execute(() -> {
-                            try { if (a.frozen || a.slept) Engine.open(this, a.pkg);
-                                  else { Intent i = getPackageManager().getLaunchIntentForPackage(a.pkg);
-                                         if (i != null) startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } }
-                            catch (Throwable e) { ui.post(() -> toast("تعذر الفتح")); }
-                        });
-                    } else if (w == 4) {
+                    if (w == 0) open(a);
+                    else if (w == 1) act(one, true);
+                    else if (w == 2) act(one, false);
+                    else if (w == 3) {
                         Set<String> s2 = Engine.never(this);
                         if (nv) s2.remove(a.pkg); else { s2.add(a.pkg); a.selected = false; saveSel(); }
                         Engine.setNever(this, s2);
-                        toast(nv ? "أُلغي الاستثناء" : "لن يُجمَّد " + a.label + " أبدًا");
+                        toast(nv ? "أُلغي الاستثناء" : a.label + " ما يتنوّمش أبدًا");
                         render();
-                    } else act(one, w == 2);
+                    } else startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            android.net.Uri.fromParts("package", a.pkg, null)));
                 }).show();
     }
 
-    private void openTemp(Engine.App a) {
-        if (!a.frozen && !a.slept) {
-            Intent i = getPackageManager().getLaunchIntentForPackage(a.pkg);
-            if (i != null) startActivity(i);
-            return;
-        }
-        if (!Shell.ready()) { toast("يحتاج المحرك لفك التجميد"); return; }
-        toast("جارِ الفتح…");
-        bg.execute(() -> {
-            try { Engine.openTemp(this, a.pkg); }
-            catch (Throwable e) { ui.post(() -> toast("تعذر الفتح")); }
-        });
+    /** فتح التطبيق: النائم ينفتح عادي ويصحى، والمجمّد القديم يحتاج تمكين أولًا. */
+    private void open(Engine.App a) {
+        if (a.frozen) { act(java.util.Collections.singletonList(a.pkg), false); return; }
+        Intent i = getPackageManager().getLaunchIntentForPackage(a.pkg);
+        if (i != null) startActivity(i);
+        else toast("التطبيق هذا ما عندهش واجهة تنفتح");
     }
 
     private void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_SHORT).show(); }
@@ -740,7 +598,7 @@ public class MainActivity extends Activity {
             open.setPadding(dp(10), dp(6), dp(10), dp(6));
             open.setBackground(Ui.grad(c, Ui.GOLD1, Ui.GOLD2, 12, GradientDrawable.Orientation.TL_BR));
             open.setOnClickListener(v -> {
-                if (dormant(app)) openTemp(app);
+                if (dormant(app)) open(app);
                 else act(java.util.Collections.singletonList(app.pkg), true);
             });
             LinearLayout.LayoutParams op = new LinearLayout.LayoutParams(-2, -2);
@@ -751,7 +609,7 @@ public class MainActivity extends Activity {
             check.setGravity(Gravity.CENTER);
             root.addView(check, new LinearLayout.LayoutParams(dp(30), dp(30)));
 
-            root.setOnClickListener(v -> { if (listTab == 1) toggle(app); else if (listTab == 0) openTemp(app); });
+            root.setOnClickListener(v -> { if (listTab == 1) toggle(app); else if (listTab == 0) open(app); });
             root.setOnLongClickListener(v -> { menu(app); return true; });
         }
 
@@ -763,20 +621,18 @@ public class MainActivity extends Activity {
             if (listTab == 2) name.setText((shown.indexOf(a) + 1) + ".  " + a.label);
             boolean exc = neverSet.contains(a.pkg);
             if (dormant(a)) { open.setText("فتح"); open.setVisibility(View.VISIBLE); }
-            else if (listTab == 2 && !exc) { open.setText(Engine.freezeMode(root.getContext()) ? "تجميد" : "تنويم"); open.setVisibility(View.VISIBLE); }
+            else if (listTab == 2 && !exc) { open.setText("نوّمه"); open.setVisibility(View.VISIBLE); }
             else open.setVisibility(View.GONE);
             check.setVisibility(listTab == 1 ? View.VISIBLE : View.GONE);
             if (neverSet.contains(a.pkg)) { badge.setText("مستثنى"); badge.setTextColor(Ui.GREEN); badge.setBackground(Ui.round(root.getContext(), 0x223DDC97, Ui.GREEN, 0.6f, 10)); }
-            else if (a.frozen) { badge.setText("مجمّد"); badge.setTextColor(0xFF85B7EB); badge.setBackground(Ui.round(root.getContext(), 0x2285B7EB, 0, 0, 10)); }
+            else if (a.frozen) { badge.setText("مجمّد قديم"); badge.setTextColor(0xFF85B7EB); badge.setBackground(Ui.round(root.getContext(), 0x2285B7EB, 0, 0, 10)); }
             else if (a.slept) { badge.setText("نائم"); badge.setTextColor(Ui.GOLD1); badge.setBackground(Ui.round(root.getContext(), 0x22C79A3E, 0, 0, 10)); }
             else { badge.setText("نشط"); badge.setTextColor(Ui.GREEN); badge.setBackground(Ui.round(root.getContext(), 0x223DDC97, 0, 0, 10)); }
-            if (a.mah < 0) mah.setText("الاستهلاك: يحتاج تفعيل المحرك");
-            else {
-                double tot = appsTotal();
-                mah.setText(String.format(Locale.US, "%.1f mAh · %.0f%%", a.mah, tot > 0 ? a.mah * 100 / tot : 0));
-            }
-            double max = maxMah();
-            final float frac = (float) (max > 0 && a.mah > 0 ? a.mah / max : 0);
+            if (a.bg < 0) mah.setText("النشاط: يحتاج إذن بيانات الاستخدام");
+            else if (a.bg == 0) mah.setText("ما اشتغلش في الخلفية آخر 24 ساعة");
+            else mah.setText("خلفية " + MonitorActivity.duration(a.bg) + " · منها " + MonitorActivity.duration(a.bgOff) + " والشاشة مطفأة");
+            long max = maxBg();
+            final float frac = (float) (max > 0 && a.bg > 0 ? (double) a.bg / max : 0);
             track.post(() -> {
                 ViewGroup.LayoutParams p = bar.getLayoutParams();
                 p.width = Math.round(track.getWidth() * frac);

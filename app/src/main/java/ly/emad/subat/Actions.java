@@ -8,9 +8,9 @@ import android.widget.Toast;
 
 import java.util.Collections;
 
-/** أزرار الإشعارات (جمّده / تجاهل). غير مُصدَّر: لا تستطيع تطبيقات أخرى استدعاءه. */
+/** أزرار الإشعارات (نوّمه / تجاهل). غير مُصدَّر: لا تستطيع تطبيقات أخرى استدعاءه. */
 public class Actions extends BroadcastReceiver {
-    static final String FREEZE = "ly.emad.subat.A_FREEZE", DISMISS = "ly.emad.subat.A_DISMISS";
+    static final String SLEEP = "ly.emad.subat.A_SLEEP", DISMISS = "ly.emad.subat.A_DISMISS";
 
     @Override public void onReceive(Context ctx, Intent i) {
         final Context c = ctx.getApplicationContext();
@@ -18,20 +18,20 @@ public class Actions extends BroadcastReceiver {
         int id = i.getIntExtra("id", 0);
         NotificationManager nm = c.getSystemService(NotificationManager.class);
         if (nm != null && id != 0) nm.cancel(id);
-        if (!FREEZE.equals(a)) return;
+        if (!SLEEP.equals(a)) return;
         final String pkg = i.getStringExtra("pkg"), label = i.getStringExtra("label");
         final PendingResult pr = goAsync();
         new Thread(() -> {
             String msg;
             try {
-                if (!Shell.ensure(c)) msg = "المحرك غير متصل — تأكد من الواي فاي";
+                if (!Engine.ready()) msg = "فعّل «الموصّل» من سُبات أولًا";
                 else {
-                    Engine.apply(c, Collections.singletonList(pkg), true);
-                    msg = "تم تجميد " + label;
+                    Hand.Out o = Engine.apply(c, Collections.singletonList(pkg), true, false, false);
+                    msg = o.ok.contains(pkg) ? "تم تنويم " + label : Engine.say(o, true);
                 }
-            } catch (Throwable t) { msg = "تعذر التجميد"; }
+            } catch (Throwable t) { msg = "تعذر التنويم"; }
             final String m = msg;
-            new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> Toast.makeText(c, m, Toast.LENGTH_SHORT).show());
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> Toast.makeText(c, m, Toast.LENGTH_LONG).show());
             pr.finish();
         }).start();
     }

@@ -9,6 +9,6 @@ public class Boot extends BroadcastReceiver {
     @Override public void onReceive(Context c, Intent i) {
         String a = i.getAction();
         if (!Intent.ACTION_BOOT_COMPLETED.equals(a) && !Intent.ACTION_MY_PACKAGE_REPLACED.equals(a)) return;
-        if (Adb.paired(c.getApplicationContext())) MonitorService.kick(c.getApplicationContext(), MonitorService.ACT_START);
+        MonitorService.kick(c.getApplicationContext(), MonitorService.ACT_START);
     }
 }

@@ -18,7 +18,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** الأتمتة: التجميد عند إطفاء الشاشة، الفتح المؤقت، كاشف المستنزف، تقرير الصباح، والاستثناءات. */
+/** الأتمتة: القفل بعد التنويم، كاشف المستنزف، تقرير الصباح، والاستثناءات. */
 public class SettingsActivity extends Activity {
     private final Handler ui = new Handler(Looper.getMainLooper());
     private LinearLayout root;
@@ -65,38 +65,30 @@ public class SettingsActivity extends Activity {
     private void build() {
         root.removeAllViews();
         root.addView(Ui.text(this, "الأتمتة", 28, Ui.bold, Ui.GOLD1));
-        root.addView(Ui.text(this, "تعمل في الخلفية عبر خدمة خفيفة تصحى فقط عند إطفاء الشاشة وفتحها.", 12.5f, Ui.med, Ui.MUTED), lp(-1, -2, 6));
+        root.addView(Ui.text(this, "تعمل عبر خدمة خفيفة تصحى فقط عند إطفاء الشاشة وفتحها. بلا تصحيح لاسلكي.", 12.5f, Ui.med, Ui.MUTED), lp(-1, -2, 6));
 
-        // ١) التجميد عند إطفاء الشاشة
-        LinearLayout c1 = card("تجميد عند إطفاء الشاشة",
-                "يجمّد التطبيقات المختارة في الشاشة الرئيسية بعد إطفاء الشاشة بالمهلة المحددة. فتح الشاشة قبل المهلة يلغي التجميد.");
-        toggle(c1, Engine.AUTO, false);
-        c1.addView(Ui.text(this, "بعد إطفاء الشاشة بـ", 13, Ui.med, Ui.LABEL), lp(-1, -2, 12));
-        chips(c1, Engine.AUTO_MIN, 10, new int[]{0, 5, 10, 30}, new String[]{"فورًا", "5 د", "10 د", "30 د"});
+        // ١) نوّم واقفل
+        LinearLayout c1 = card("اختصار «نوّم الآن» يقفل الشاشة بعدها",
+                "إمكانية الوصول ما تقدرش تخدم والشاشة مطفأة، فبدل التنويم التلقائي عند الإطفاء: اضغط اختصار «نوّم الآن» بدل زر القفل، ينوّم المختارة ويقفل الشاشة.");
+        toggle(c1, Engine.LOCK, false);
 
-        // ٢) الفتح المؤقت
-        LinearLayout c2 = card("فتح مؤقت ثم رجوع للتجميد",
-                "من القائمة الرئيسية اضغط «فتح» على تطبيق مجمّد: ينفك وينفتح، وبعد خروجك منه بالمدة المحددة يرجع يتجمّد. ويرجع فورًا مع إطفاء الشاشة.");
-        c2.addView(Ui.text(this, "يرجع للتجميد بعد خروجك بـ", 13, Ui.med, Ui.LABEL), lp(-1, -2, 12));
-        chips(c2, Engine.TEMP_MIN, 1, new int[]{1, 5, 15}, new String[]{"1 د", "5 د", "15 د"});
-
-        // ٦) كاشف المستنزف
+        // ٢) كاشف المستنزف
         LinearLayout c3 = card("كاشف المستنزف",
-                "إشعار عندما يستهلك تطبيق أكثر من الحد والشاشة مطفأة (فحص كل 30 دقيقة)، مع زر «جمّده».");
+                "إشعار عندما يشتغل تطبيق في الخلفية أكثر من الحد والشاشة مطفأة (فحص كل 30 دقيقة)، مع زر «نوّمه».");
         toggle(c3, Engine.DRAIN, true);
         c3.addView(Ui.text(this, "الحد خلال فترة الإطفاء", 13, Ui.med, Ui.LABEL), lp(-1, -2, 12));
-        chips(c3, Engine.DRAIN_MAH, 30, new int[]{15, 30, 50, 100}, new String[]{"15", "30", "50", "100 mAh"});
+        chips(c3, Engine.DRAIN_MIN, 15, new int[]{5, 15, 30, 60}, new String[]{"5 د", "15 د", "30 د", "60 د"});
 
         // ٨) تقرير الصباح
         LinearLayout c4 = card("تقرير الصباح",
-                "إشعار يومي: كم استهلكت التطبيقات والشاشة مطفأة، وأكثر ثلاثة، وعدد المجمّدة.");
+                "إشعار يومي: كم اشتغلت التطبيقات في الخلفية بالليل، وأكثر ثلاثة، وعدد النائمة.");
         toggle(c4, Engine.REPORT, true);
         c4.addView(Ui.text(this, "الساعة", 13, Ui.med, Ui.LABEL), lp(-1, -2, 12));
         chips(c4, Engine.REPORT_HOUR, 7, new int[]{6, 7, 8, 9}, new String[]{"6:00", "7:00", "8:00", "9:00"});
 
         // ١٠) لا تُجمَّد أبدًا
-        LinearLayout c5 = card("لا تُجمَّد أبدًا",
-                "هذه التطبيقات لا تتجمّد مهما ضغطت «جمّد الكل» أو بالتجميد التلقائي.");
+        LinearLayout c5 = card("لا تُنوَّم أبدًا",
+                "هذه التطبيقات ما تتنوّمش مهما ضغطت «نوّم المختارة» أو من الإشعارات.");
         LinearLayout flow = new LinearLayout(this);
         flow.setOrientation(LinearLayout.VERTICAL);
         Set<String> nv = Engine.never(this);
@@ -171,7 +163,7 @@ public class SettingsActivity extends Activity {
         boolean[] checked = new boolean[list.size()];
         for (int i = 0; i < names.length; i++) names[i] = list.get(i).label;
         new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle("لا تُجمَّد أبدًا")
+                .setTitle("لا تُنوَّم أبدًا")
                 .setMultiChoiceItems(names, checked, (d, w, c) -> checked[w] = c)
                 .setPositiveButton("إضافة", (d, w) -> {
                     Set<String> s = Engine.never(this);

@@ -10,7 +10,7 @@ import android.widget.Toast;
 import java.util.ArrayList;
 import java.util.List;
 
-/** اختصار الشاشة الرئيسية: ينفّذ بلمسة دون أن تظهر واجهة. */
+/** اختصار الشاشة الرئيسية: «نوّم الآن» ينوّم المختارة (ويقفل الشاشة لو فعّلتها)، «أيقظ الكل» يمسح علامة النوم. */
 public class QuickActivity extends Activity {
     static final String FREEZE = "ly.emad.subat.FREEZE", WAKE = "ly.emad.subat.WAKE";
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -22,20 +22,18 @@ public class QuickActivity extends Activity {
         new Thread(() -> {
             String msg;
             try {
-                if (!Shell.ensure(app)) msg = "المحرك غير متصل — افتح سُبات وتأكد من الواي فاي";
+                if (on && !Engine.ready()) msg = "فعّل «الموصّل» من سُبات أولًا";
                 else {
                     List<String> pkgs = new ArrayList<>();
                     if (on) pkgs.addAll(Engine.selected(app));
                     else for (Engine.App a : Engine.apps(app)) if (a.frozen || a.slept) pkgs.add(a.pkg);
-                    if (pkgs.isEmpty()) msg = on ? "لم تختر تطبيقات بعد" : "لا يوجد تطبيق نائم";
-                    else {
-                        int n = Engine.apply(app, pkgs, on);
-                        msg = on ? (Engine.freezeMode(app) ? "تم تجميد " : "تم تنويم ") + n + " تطبيق" : "تم إيقاظ " + n + " تطبيق";
-                    }
+                    boolean lock = on && Engine.flag(app, Engine.LOCK, false);
+                    if (pkgs.isEmpty() && !lock) msg = on ? "ما اخترتش تطبيقات بعد" : "ما فيش تطبيق نائم";
+                    else msg = Engine.say(Engine.apply(app, pkgs, on, lock, false), on);
                 }
             } catch (Throwable e) { msg = "تعذر التنفيذ"; }
             final String m = msg;
-            ui.post(() -> { Toast.makeText(app, m, Toast.LENGTH_SHORT).show(); finish(); });
+            ui.post(() -> { Toast.makeText(app, m, Toast.LENGTH_LONG).show(); finish(); });
         }).start();
     }
 }

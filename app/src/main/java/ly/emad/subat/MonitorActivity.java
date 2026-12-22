@@ -25,15 +25,18 @@ import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** ترتيب الاستهلاك: الشاشة مطفأة / الشاشة مفتوحة / مين يصحّي الجوال — مع التجميد من نفس الشاشة. */
+/**
+ * مراقبة النشاط آخر 24 ساعة من سجل الاستخدام في أندرويد (بلا ADB):
+ * الشاشة مطفأة (وقت العمل في الخلفية) / الشاشة مفتوحة / يشتغل في الخلفية (عدد المرات) — مع التنويم من نفس الشاشة.
+ * ملاحظة: هذا وقت نشاط وليس mAh؛ قراءة mAh لكل تطبيق تحتاج صلاحية نظام ما تنعطاش بدون ADB.
+ */
 public class MonitorActivity extends Activity {
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final ExecutorService bg = Executors.newSingleThreadExecutor();
     private int tab;
-    private Map<Integer, Engine.App> byUid = new HashMap<>();
-    private WakeParser wake;
-    private String wakeErr;
-    private boolean wakeLoading, busy;
+    private Map<String, Engine.App> byPkg = new HashMap<>();
+    private Meter.Result res;
+    private boolean loading, busy;
 
     private LinearLayout tabs, body;
     private TextView[] tabBtn = new TextView[3];
@@ -50,18 +53,18 @@ public class MonitorActivity extends Activity {
         sv.addView(root);
         setContentView(sv);
 
-        root.addView(Ui.text(this, "مراقبة الاستهلاك", 28, Ui.bold, Ui.GOLD1));
-        root.addView(Ui.text(this, "مرتّب من الأعلى استهلاكًا · منذ " + sinceText(), 12.5f, Ui.med, Ui.MUTED), lp(-1, -2, 6));
+        root.addView(Ui.text(this, "مراقبة النشاط", 28, Ui.bold, Ui.GOLD1));
+        root.addView(Ui.text(this, "آخر 24 ساعة · مرتّب من الأكثر شغلًا في الخلفية", 12.5f, Ui.med, Ui.MUTED), lp(-1, -2, 6));
 
         tabs = new LinearLayout(this);
         tabs.setPadding(dp(4), dp(4), dp(4), dp(4));
         tabs.setBackground(Ui.round(this, Ui.NAVY, Ui.LINE, 1, 18));
-        String[] names = {"الشاشة مطفأة", "الشاشة مفتوحة", "يصحّي الجوال"};
+        String[] names = {"الشاشة مطفأة", "الشاشة مفتوحة", "يصحى في الخلفية"};
         for (int i = 0; i < 3; i++) {
             final int k = i;
             TextView t = Ui.text(this, names[i], 13.5f, Ui.bold, Ui.MUTED);
             t.setGravity(Gravity.CENTER);
-            t.setOnClickListener(v -> { tab = k; Ui.buzz(this, false); render(); if (k == 2) loadWake(false); });
+            t.setOnClickListener(v -> { tab = k; Ui.buzz(this, false); render(); });
             tabBtn[i] = t;
             tabs.addView(t, new LinearLayout.LayoutParams(0, dp(42), 1));
         }
@@ -73,8 +76,9 @@ public class MonitorActivity extends Activity {
 
         MonitorService.kick(this, MonitorService.ACT_START);
         render();
-        load();
     }
+
+    @Override protected void onResume() { super.onResume(); load(); }
 
     @Override protected void onDestroy() { bg.shutdownNow(); super.onDestroy(); }
 
@@ -86,38 +90,15 @@ public class MonitorActivity extends Activity {
         return p;
     }
 
-    private String sinceText() {
-        long s = Tracker.since(this);
-        if (s == 0) return "بدء المراقبة";
-        long h = (System.currentTimeMillis() - s) / 3_600_000;
-        return h < 1 ? "أقل من ساعة" : h < 48 ? h + " ساعة" : (h / 24) + " يوم";
-    }
-
     private void load() {
-        bg.execute(() -> {
-            Map<Integer, Engine.App> m = new HashMap<>();
-            try { for (Engine.App a : Engine.apps(this)) m.put(a.uid, a); } catch (Throwable ignored) { }
-            ui.post(() -> { byUid = m; render(); });
-        });
-    }
-
-    private void loadWake(boolean force) {
-        if (wakeLoading || (wake != null && !force)) return;
-        wakeLoading = true;
-        wakeErr = null;
+        if (loading) return;
+        loading = true;
         render();
         bg.execute(() -> {
-            WakeParser w = null;
-            String err = null;
-            try {
-                if (!Shell.ensure(this)) err = "المحرك غير متصل — تأكد من الواي فاي";
-                else w = Engine.wake(this);
-                if (w != null && w.wakeups.isEmpty() && w.lockMs.isEmpty())
-                    err = "لم تُقرأ بيانات (" + w.lines + " سطر). أرسل لقطة شاشة لهذه الرسالة لـClaude";
-            } catch (Throwable t) { err = "تعذرت القراءة: " + t.getMessage(); }
-            final WakeParser fw = w;
-            final String fe = err;
-            ui.post(() -> { wake = fw; wakeErr = fe; wakeLoading = false; render(); });
+            Map<String, Engine.App> m = Engine.byPkg(this);
+            long now = System.currentTimeMillis();
+            Meter.Result r = Engine.usage(this, now - Engine.DAY, now);
+            ui.post(() -> { byPkg = m; res = r; loading = false; render(); });
         });
     }
 
@@ -129,50 +110,48 @@ public class MonitorActivity extends Activity {
             tabBtn[i].setTextColor(on ? Ui.INK : Ui.MUTED);
         }
         body.removeAllViews();
-        if (tab == 2) renderWake();
-        else renderUsage(tab == 0);
-        renderStatus();
-    }
+        if (!Engine.usageAccess(this)) { needAccess(); return; }
+        if (res == null) { empty(loading ? "جارِ القراءة…" : "لا توجد قراءة بعد"); return; }
 
-    private void renderUsage(boolean off) {
-        Map<Integer, Double> acc = off ? Tracker.offAcc(this) : Tracker.onAcc(this);
-        long ms = off ? Tracker.offMs(this) : Tracker.onMs(this);
-        double total = Ledger.sum(acc);
-
-        LinearLayout stats = new LinearLayout(this);
-        stat(stats, off ? "استهلاك والشاشة مطفأة" : "استهلاك والشاشة مفتوحة",
-                acc.isEmpty() ? "—" : String.format(Locale.US, "%,.0f mAh", total), 0);
-        stat(stats, "المدة المرصودة", duration(ms), 12);
-        body.addView(stats);
-
-        if (acc.isEmpty()) {
-            empty(off ? "تظهر الأرقام بعد أول إطفاء للشاشة (دقيقتين على الأقل) ثم فتحها."
-                      : "تظهر الأرقام بعد أول فترة استخدام تنتهي بإطفاء الشاشة.");
-            return;
+        long total = 0;
+        Map<String, Double> score = new HashMap<>();
+        for (Map.Entry<String, Meter.Stat> e : res.apps.entrySet()) {
+            Meter.Stat s = e.getValue();
+            double v = tab == 0 ? s.bgOffMs : tab == 1 ? s.fgMs + s.bgOnMs : s.startsOff;
+            if (v > 0) score.put(e.getKey(), v);
+            total += tab == 0 ? s.bgOffMs : tab == 1 ? s.fgMs + s.bgOnMs : 0;
         }
+        LinearLayout stats = new LinearLayout(this);
+        if (tab == 2) {
+            int n = 0;
+            for (Meter.Stat s : res.apps.values()) n += s.startsOff;
+            stat(stats, "مرات تشغيل في الخلفية", String.valueOf(n), 0);
+            stat(stats, "والشاشة مطفأة", duration(res.offMs), 12);
+        } else {
+            stat(stats, tab == 0 ? "نشاط والشاشة مطفأة" : "نشاط والشاشة مفتوحة", total == 0 ? "—" : duration(total), 0);
+            stat(stats, "مدة الشاشة " + (tab == 0 ? "مطفأة" : "مفتوحة"), duration(tab == 0 ? res.offMs : res.onMs), 12);
+        }
+        body.addView(stats);
+        TextView hint = Ui.text(this, tab == 0 ? "وقت اشتغال كل تطبيق في الخلفية والشاشة مطفأة. تقدير للنشاط، مش mAh."
+                : tab == 1 ? "وقت ظهوره قدامك مع شغله في الخلفية والشاشة مفتوحة."
+                : "كم مرة شغّل التطبيق نفسه في الخلفية والشاشة مطفأة.", 12.5f, Ui.reg, Ui.MUTED);
+        body.addView(hint, lp(-1, -2, 10));
 
-        List<Integer> order = Ledger.top(acc, 40);
+        List<String> order = new ArrayList<>(score.keySet());
+        order.sort((x, y) -> Double.compare(score.get(y), score.get(x)));
+        if (order.size() > 40) order = order.subList(0, 40);
+        if (order.isEmpty()) { empty(tab == 1 ? "ما فيش نشاط مسجّل." : "ما اشتغل شي في الخلفية والشاشة مطفأة."); return; }
         Set<String> nv = Engine.never(this);
-        if (off) {
-            // تنبيه أعلى مستنزف + زر تجميد أعلى ثلاثة
+
+        if (tab == 0) {
             final List<String> top3 = new ArrayList<>();
-            Engine.App worst = null;
-            for (Integer uid : order) {
-                Engine.App a = byUid.get(uid);
-                if (a == null || a.frozen || nv.contains(a.pkg)) continue;
-                if (worst == null) worst = a;
-                if (top3.size() < 3) top3.add(a.pkg);
-            }
-            if (worst != null) {
-                double ph = Ledger.perHour(acc.get(worst.uid), ms);
-                TextView w = Ui.text(this, String.format(Locale.US, "%s يستهلك %.1f mAh/ساعة والشاشة مطفأة — يُنصح بتجميده", worst.label, ph),
-                        13, Ui.med, 0xFFFFB3BC);
-                w.setPadding(dp(12), dp(10), dp(12), dp(10));
-                w.setBackground(Ui.round(this, 0x33FF5A6E, Ui.RED, 0.8f, 12));
-                body.addView(w, lp(-1, -2, 12));
+            for (String p : order) {
+                Engine.App a = byPkg.get(p);
+                if (a == null || a.frozen || a.slept || nv.contains(p)) continue;
+                if (top3.size() < 3) top3.add(p);
             }
             if (!top3.isEmpty()) {
-                TextView b = Ui.text(this, "جمّد أعلى " + top3.size() + " مستنزفين", 15.5f, Ui.bold, Ui.INK);
+                TextView b = Ui.text(this, "نوّم أعلى " + top3.size(), 15.5f, Ui.bold, Ui.INK);
                 b.setGravity(Gravity.CENTER);
                 b.setBackground(Ui.grad(this, Ui.GOLD1, Ui.GOLD2, 16, GradientDrawable.Orientation.TL_BR));
                 b.setOnClickListener(v -> freeze(top3));
@@ -180,72 +159,25 @@ public class MonitorActivity extends Activity {
             }
         }
 
-        double max = acc.get(order.get(0));
-        int rank = 0;
-        for (Integer uid : order) {
-            double mah = acc.get(uid);
-            if (mah < 0.5) continue;
-            rank++;
-            Engine.App a = byUid.get(uid);
-            String sub = String.format(Locale.US, "%.1f mAh · %.1f/ساعة · %.0f%%", mah, Ledger.perHour(mah, ms), total > 0 ? mah * 100 / total : 0);
-            body.addView(row(rank, a, uid, sub, (float) (mah / max), nv));
-        }
-    }
-
-    private void renderWake() {
-        if (wakeLoading) { empty("جارِ قراءة من يصحّي الجوال… (قد تأخذ حتى نصف دقيقة)"); return; }
-        if (wakeErr != null) { empty(wakeErr); retry(); return; }
-        if (wake == null) { empty("اضغط للقراءة"); retry(); return; }
-        Map<Integer, Double> score = new HashMap<>();
-        for (Map.Entry<Integer, Integer> e : wake.wakeups.entrySet()) score.put(e.getKey(), (double) e.getValue());
-        for (Map.Entry<Integer, Long> e : wake.lockMs.entrySet()) {
-            Double o = score.get(e.getKey());
-            // دقيقة صحيان = منبّه واحد تقريبًا في الترتيب
-            score.put(e.getKey(), (o == null ? 0 : o) + e.getValue() / 60_000.0);
-        }
-        TextView hint = Ui.text(this, "منذ آخر شحن كامل: عدد مرات إيقاظ الجوال من النوم، ومدة إبقائه صاحيًا.", 12.5f, Ui.reg, Ui.MUTED);
-        body.addView(hint, lp(-1, -2, 4));
-        List<Integer> order = Ledger.top(score, 30);
-        if (order.isEmpty()) { empty("لا توجد بيانات."); return; }
         double max = score.get(order.get(0));
-        Set<String> nv = Engine.never(this);
         int rank = 0;
-        for (Integer uid : order) {
+        for (String p : order) {
             rank++;
-            Integer n = wake.wakeups.get(uid);
-            Long lm = wake.lockMs.get(uid);
-            String sub = (n == null ? 0 : n) + " مرة إيقاظ · صاحٍ " + duration(lm == null ? 0 : lm);
-            body.addView(row(rank, byUid.get(uid), uid, sub, (float) (score.get(uid) / max), nv));
+            Meter.Stat s = res.get(p);
+            String sub = tab == 0 ? duration(s.bgOffMs) + " في الخلفية · " + s.startsOff + " مرة"
+                    : tab == 1 ? "قدامك " + duration(s.fgMs) + " · خلفية " + duration(s.bgOnMs)
+                    : s.startsOff + " مرة · " + duration(s.bgOffMs);
+            body.addView(row(rank, byPkg.get(p), p, sub, (float) (score.get(p) / max), nv));
         }
-        retry();
     }
 
-    private void retry() {
-        TextView r = Ui.text(this, "تحديث القراءة", 14, Ui.med, Ui.GOLD1);
-        r.setGravity(Gravity.CENTER);
-        r.setBackground(Ui.round(this, Ui.NAVY, Ui.GOLD3, 1, 14));
-        r.setOnClickListener(v -> loadWake(true));
-        body.addView(r, lp(-1, dp(44), 14));
-    }
-
-    private void renderStatus() {
-        long ok = Tracker.lastOk(this);
-        String last = ok == 0 ? "لا توجد قراءة بعد" : "آخر قراءة ناجحة منذ " + duration(System.currentTimeMillis() - ok);
-        String s = "حالة المراقبة: " + last + " · لقطات: " + Tracker.snaps(this) + " · فترات غير مرصودة: " + Tracker.gaps(this);
-        String e = Tracker.lastErr(this);
-        if (!e.isEmpty()) s += "\nآخر خطأ: " + e;
-        TextView t = Ui.text(this, s, 11.5f, Ui.reg, Ui.MUTED);
-        t.setPadding(dp(12), dp(10), dp(12), dp(10));
-        t.setBackground(Ui.round(this, Ui.NAVY, Ui.LINE, 1, 12));
-        body.addView(t, lp(-1, -2, 20));
-        TextView reset = Ui.text(this, "تصفير الإحصائيات", 13, Ui.med, Ui.RED);
-        reset.setGravity(Gravity.CENTER);
-        reset.setPadding(0, dp(12), 0, dp(4));
-        reset.setOnClickListener(v -> new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setMessage("تصفير أرقام الشاشة المطفأة والمفتوحة والبدء من الآن؟")
-                .setPositiveButton("تصفير", (d, w) -> { Tracker.reset(this); render(); })
-                .setNegativeButton("إلغاء", null).show());
-        body.addView(reset);
+    private void needAccess() {
+        empty("سُبات يحتاج إذن «الوصول لبيانات الاستخدام» حتى يعرف من يشتغل في الخلفية. ما يحتاجش تصحيح لاسلكي.");
+        TextView b = Ui.text(this, "فتح الإذن", 15.5f, Ui.bold, Ui.INK);
+        b.setGravity(Gravity.CENTER);
+        b.setBackground(Ui.grad(this, Ui.GOLD1, Ui.GOLD2, 16, GradientDrawable.Orientation.TL_BR));
+        b.setOnClickListener(v -> MainActivity.openUsageAccess(this));
+        body.addView(b, lp(-1, dp(50), 8));
     }
 
     // ───────────── عناصر ─────────────
@@ -268,7 +200,7 @@ public class MonitorActivity extends Activity {
         body.addView(t, lp(-1, -2, 8));
     }
 
-    private View row(int rank, Engine.App a, int uid, String sub, float frac, Set<String> nv) {
+    private View row(int rank, Engine.App a, String pkg, String sub, float frac, Set<String> nv) {
         LinearLayout r = new LinearLayout(this);
         r.setGravity(Gravity.CENTER_VERTICAL);
         r.setPadding(0, dp(12), 0, dp(12));
@@ -280,7 +212,7 @@ public class MonitorActivity extends Activity {
         r.addView(ic, new LinearLayout.LayoutParams(dp(38), dp(38)));
         LinearLayout mid = new LinearLayout(this);
         mid.setOrientation(LinearLayout.VERTICAL);
-        TextView name = Ui.text(this, a != null ? a.label : MonitorService.uidName(uid), 15, Ui.bold, Ui.TEXT);
+        TextView name = Ui.text(this, a != null ? a.label : pkg, 15, Ui.bold, Ui.TEXT);
         name.setSingleLine(true);
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
         mid.addView(name);
@@ -305,11 +237,12 @@ public class MonitorActivity extends Activity {
         if (a == null) act = Ui.text(this, "", 12, Ui.med, Ui.OFF);
         else if (nv.contains(a.pkg)) act = Ui.text(this, "مستثنى", 12, Ui.bold, Ui.GREEN);
         else if (a.frozen) act = Ui.text(this, "مجمّد", 12, Ui.bold, 0xFF85B7EB);
+        else if (a.slept) act = Ui.text(this, "نائم", 12, Ui.bold, Ui.GOLD1);
         else {
-            act = Ui.text(this, "تجميد", 12.5f, Ui.bold, Ui.INK);
+            act = Ui.text(this, "نوّمه", 12.5f, Ui.bold, Ui.INK);
             act.setBackground(Ui.grad(this, Ui.GOLD1, Ui.GOLD2, 12, GradientDrawable.Orientation.TL_BR));
-            final String pkg = a.pkg;
-            act.setOnClickListener(v -> freeze(Collections.singletonList(pkg)));
+            final String p = a.pkg;
+            act.setOnClickListener(v -> freeze(Collections.singletonList(p)));
         }
         act.setGravity(Gravity.CENTER);
         act.setPadding(dp(10), dp(7), dp(10), dp(7));
@@ -326,17 +259,22 @@ public class MonitorActivity extends Activity {
 
     private void freeze(List<String> pkgs) {
         if (busy) return;
+        if (!Engine.ready()) { Toast.makeText(this, "فعّل «الموصّل» من الشاشة الرئيسية لسُبات أولًا", Toast.LENGTH_LONG).show(); return; }
         busy = true;
         Ui.buzz(this, true);
-        Toast.makeText(this, "جارِ التجميد…", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, "جارِ التنويم…", Toast.LENGTH_SHORT).show();
         bg.execute(() -> {
             String msg;
-            try {
-                if (!Shell.ensure(this)) msg = "المحرك غير متصل — تأكد من الواي فاي";
-                else msg = (Engine.freezeMode(this) ? "تم تجميد " : "تم تنويم ") + Engine.apply(this, pkgs, true) + " تطبيق";
-            } catch (Throwable t) { msg = "تعذر التنفيذ: " + t.getMessage(); }
+            try { msg = Engine.say(Engine.apply(this, pkgs, true, false, false), true); }
+            catch (Throwable t) { msg = "تعذر التنفيذ: " + t.getMessage(); }
             final String m = msg;
-            ui.post(() -> { busy = false; Toast.makeText(this, m, Toast.LENGTH_SHORT).show(); load(); });
+            ui.post(() -> {
+                busy = false;
+                Toast.makeText(this, m, Toast.LENGTH_LONG).show();
+                // نرجع لشاشة المراقبة بعد صفحات الإعدادات
+                startActivity(new android.content.Intent(this, MonitorActivity.class).addFlags(android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));
+                load();
+            });
         });
     }
 

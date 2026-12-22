@@ -1,5 +1,8 @@
 package ly.emad.subat;
 
+import android.app.AppOpsManager;
+import android.app.usage.UsageEvents;
+import android.app.usage.UsageStatsManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -7,16 +10,22 @@ import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.graphics.drawable.Drawable;
+import android.os.PowerManager;
+import android.os.Process;
 import android.provider.Settings;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** قائمة التطبيقات وحالتها وتنفيذ التجميد والسكون وقراءة الاستهلاك. */
+/**
+ * قائمة التطبيقات وحالتها، والتنويم (فرض إيقاف عبر الموصّل)، وقراءة النشاط من سجل الاستخدام.
+ * من 2.0: بلا ADB ولا تصحيح لاسلكي ولا Shizuku.
+ */
 final class Engine {
     private Engine() { }
 
@@ -24,20 +33,20 @@ final class Engine {
         String pkg, label;
         Drawable icon;
         int uid;
-        boolean frozen, slept, selected;
-        double mah = -1;
-    }
-
-    static final class Usage {
-        Map<Integer, Double> byUid;
-        double total, capacity;
+        /** معطّل من نسخة قديمة (تجميد كامل عبر التصحيح اللاسلكي). */
+        boolean frozen;
+        /** نوّمناه بفرض إيقاف ولم يُفتح من بعدها. */
+        boolean slept;
+        boolean selected;
+        /** وقت العمل في الخلفية آخر 24 ساعة (مللي ثانية)، -1 = بلا إذن سجل الاستخدام. */
+        long bg = -1;
+        long bgOff;
+        int startsOff;
     }
 
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences("subat", Context.MODE_PRIVATE); }
 
     static Set<String> selected(Context c) { return new HashSet<>(prefs(c).getStringSet("sel", new HashSet<>())); }
-    static Set<String> slept(Context c) { return new HashSet<>(prefs(c).getStringSet("slept", new HashSet<>())); }
-    static boolean freezeMode(Context c) { return prefs(c).getBoolean("freeze", true); }
 
     // ───── الاستثناءات والإعدادات ─────
     static Set<String> never(Context c) { return new HashSet<>(prefs(c).getStringSet("never", new HashSet<>())); }
@@ -47,12 +56,43 @@ final class Engine {
     static void setFlag(Context c, String k, boolean v) { prefs(c).edit().putBoolean(k, v).apply(); }
     static void setNum(Context c, String k, int v) { prefs(c).edit().putInt(k, v).apply(); }
 
-    static final String AUTO = "auto_freeze", AUTO_MIN = "auto_min", TEMP_MIN = "temp_min",
-            DRAIN = "drain_on", DRAIN_MAH = "drain_mah", REPORT = "report_on", REPORT_HOUR = "report_hour";
+    static final String LOCK = "lock_after", DRAIN = "drain_on", DRAIN_MIN = "drain_min",
+            REPORT = "report_on", REPORT_HOUR = "report_hour";
 
     static void setSelected(Context c, Set<String> s) { prefs(c).edit().putStringSet("sel", new HashSet<>(s)).apply(); }
-    static void setFreezeMode(Context c, boolean f) { prefs(c).edit().putBoolean("freeze", f).apply(); }
-    private static void setSlept(Context c, Set<String> s) { prefs(c).edit().putStringSet("slept", new HashSet<>(s)).apply(); }
+
+    // ───── وقت التنويم لكل تطبيق: «نائم» ما دام لم يشتغل بعده ─────
+    private static Map<String, Long> stoppedAt(Context c) {
+        Map<String, Long> m = new HashMap<>();
+        for (String e : prefs(c).getStringSet("stoppedAt", new HashSet<>())) {
+            int i = e.lastIndexOf('=');
+            if (i <= 0) continue;
+            try { m.put(e.substring(0, i), Long.parseLong(e.substring(i + 1))); } catch (NumberFormatException ignored) { }
+        }
+        return m;
+    }
+
+    private static void saveStopped(Context c, Map<String, Long> m) {
+        Set<String> s = new HashSet<>();
+        for (Map.Entry<String, Long> e : m.entrySet()) s.add(e.getKey() + "=" + e.getValue());
+        prefs(c).edit().putStringSet("stoppedAt", s).apply();
+    }
+
+    // ───── الأذونات ─────
+    static boolean ready() { return Hand.on(); }
+
+    static boolean usageAccess(Context c) {
+        try {
+            AppOpsManager ao = c.getSystemService(AppOpsManager.class);
+            return ao.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), c.getPackageName())
+                    == AppOpsManager.MODE_ALLOWED;
+        } catch (Throwable t) { return false; }
+    }
+
+    static boolean screenOn(Context c) {
+        PowerManager pm = c.getSystemService(PowerManager.class);
+        return pm == null || pm.isInteractive();
+    }
 
     /** واجهة الشاشة الرئيسية ولوحة المفاتيح الحاليتان لا تُعرضان أبدًا حتى لا يتعطل الجهاز. */
     private static Set<String> protectedNow(Context c) {
@@ -69,148 +109,159 @@ final class Engine {
         return s;
     }
 
-    /** سطر تشخيص يظهر في الواجهة حين لا تظهر تطبيقات أو قراءة. */
-    static volatile String diagApps = "لم تبدأ بعد", diagUsage = "لم تبدأ بعد";
+    static volatile String diag = "لم تبدأ بعد";
 
+    static final long DAY = 24 * 3_600_000L;
+
+    /** التطبيقات المثبتة مع حالتها ونشاطها آخر 24 ساعة. */
     static List<App> apps(Context c) {
         PackageManager pm = c.getPackageManager();
-        Set<String> sel = selected(c), sl = slept(c), prot = protectedNow(c);
+        Set<String> sel = selected(c), prot = protectedNow(c);
         int flags = PackageManager.MATCH_DISABLED_COMPONENTS | PackageManager.MATCH_DISABLED_UNTIL_USED_COMPONENTS;
-
-        // ١) ما يسمح به أندرويد لسُبات مباشرة
-        Map<String, ApplicationInfo> infos = new java.util.HashMap<>();
-        String pmErr = "";
+        List<ApplicationInfo> infos = new ArrayList<>();
         try {
             for (ApplicationInfo ai : pm.getInstalledApplications(flags))
-                if ((ai.flags & ApplicationInfo.FLAG_SYSTEM) == 0) infos.put(ai.packageName, ai);
-        } catch (Throwable t) { pmErr = " خطأ:" + t.getClass().getSimpleName(); }
+                if ((ai.flags & ApplicationInfo.FLAG_SYSTEM) == 0) infos.add(ai);
+        } catch (Throwable t) { diag = "تعذر جلب القائمة: " + t; }
 
-        // ٢) القائمة الكاملة من المحرك (يرى كل التطبيقات حتى لو أخفاها أندرويد)
-        Map<String, Integer> shellAll = new java.util.LinkedHashMap<>();
-        Set<String> shellOff = new HashSet<>();
-        String shErr = "";
-        if (Shell.ready()) {
-            try {
-                shellAll = Cmds.pkgList(Shell.run(c, "pm list packages -3 -U"));
-                shellOff = Cmds.pkgList(Shell.run(c, "pm list packages -3 -d")).keySet();
-            } catch (Throwable t) { shErr = " خطأ:" + t.getMessage(); }
+        long now = System.currentTimeMillis();
+        Map<String, Long> st = stoppedAt(c);
+        long from = now - DAY;
+        for (long v : st.values()) from = Math.min(from, v);
+        from = Math.max(from, now - 3 * DAY);
+        Meter.Result day = null, since = null;
+        boolean ua = usageAccess(c);
+        if (ua) {
+            List<Meter.Ev> evs = events(c, from - 3 * 3_600_000L, now);
+            day = Meter.compute(evs, now - DAY, now, screenOn(c));
+            since = Meter.compute(evs, from, now, screenOn(c));
         }
+        // من نوّمناه ثم اشتغل (فتحته أو شغّله غيره) يرجع نشط
+        boolean changed = false;
+        for (String p : new ArrayList<>(st.keySet())) {
+            Long at = st.get(p);
+            if (since != null && at != null && since.get(p).lastUsed > at + 1500) { st.remove(p); changed = true; }
+        }
+        if (changed) saveStopped(c, st);
 
-        Set<String> pkgs = new java.util.LinkedHashSet<>(shellAll.keySet());
-        pkgs.addAll(infos.keySet());
         List<App> out = new ArrayList<>();
-        int hidden = 0;
-        for (String pkg : pkgs) {
+        int frozen = 0;
+        for (ApplicationInfo ai : infos) {
+            String pkg = ai.packageName;
             if (!Cmds.safe(pkg) || prot.contains(pkg)) continue;
-            ApplicationInfo ai = infos.get(pkg);
-            if (ai == null) {
-                try { ai = pm.getApplicationInfo(pkg, flags); } catch (Throwable t) { ai = null; }
-            }
-            if (ai == null) hidden++;
             App a = new App();
             a.pkg = pkg;
-            Integer su = shellAll.get(pkg);
-            a.uid = ai != null ? ai.uid : (su == null ? -1 : su);
+            a.uid = ai.uid;
             a.label = pkg;
-            if (ai != null) {
-                try { a.label = String.valueOf(pm.getApplicationLabel(ai)); } catch (Throwable ignored) { }
-                try { a.icon = pm.getApplicationIcon(ai); } catch (Throwable ignored) { }
-            }
+            try { a.label = String.valueOf(pm.getApplicationLabel(ai)); } catch (Throwable ignored) { }
+            try { a.icon = pm.getApplicationIcon(ai); } catch (Throwable ignored) { }
             if (a.icon == null) a.icon = c.getDrawable(R.drawable.ic_app);
-            boolean off = shellOff.contains(pkg);
-            if (!off && ai != null) {
-                int st;
-                try { st = pm.getApplicationEnabledSetting(pkg); } catch (Throwable t) { st = 0; }
-                off = !ai.enabled || st == PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER
-                        || st == PackageManager.COMPONENT_ENABLED_STATE_DISABLED;
-            }
-            a.frozen = off;
-            a.slept = !a.frozen && sl.contains(pkg);
+            int es;
+            try { es = pm.getApplicationEnabledSetting(pkg); } catch (Throwable t) { es = 0; }
+            a.frozen = !ai.enabled || es == PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER
+                    || es == PackageManager.COMPONENT_ENABLED_STATE_DISABLED;
+            if (a.frozen) frozen++;
+            a.slept = !a.frozen && st.containsKey(pkg);
             a.selected = sel.contains(pkg);
+            if (day != null) {
+                Meter.Stat s = day.get(pkg);
+                a.bg = s.bgMs();
+                a.bgOff = s.bgOffMs;
+                a.startsOff = s.startsOff;
+            }
             out.add(a);
         }
-        diagApps = "أندرويد:" + infos.size() + pmErr + " · المحرك:" + shellAll.size() + shErr
-                + " · مخفية:" + hidden + " · المعروضة:" + out.size();
+        diag = "التطبيقات: " + out.size() + " · مجمّدة من نسخة قديمة: " + frozen
+                + " · سجل الاستخدام: " + (ua ? "مسموح" : "غير مسموح") + " · الموصّل: " + (ready() ? "مفعّل" : "غير مفعّل");
         return out;
     }
 
-    /** الاستهلاك منذ آخر شحن كامل، من إحصائيات البطارية في النظام. */
-    static Usage usage(Context c) throws Exception {
-        BatteryParser p = new BatteryParser();
-        Shell.stream(c, "dumpsys batterystats", p::feed, 45000);
-        String d1 = "نص:" + p.lines + " سطر" + (p.sawSection ? " (وجدت القسم)" : " (بدون القسم)") + " uid:" + p.byUid.size();
-        BatteryParser q = p;
-        if (p.byUid.isEmpty()) {
-            q = new BatteryParser();
-            Shell.stream(c, "dumpsys batterystats --checkin", q::feed, 45000);
-            d1 += " · checkin:" + q.lines + " سطر uid:" + q.byUid.size();
-        }
-        diagUsage = d1;
-        p = q;
-        Usage u = new Usage();
-        u.byUid = p.byUid;
-        u.total = p.total();
-        u.capacity = p.capacity;
-        return u;
-    }
-
-    /** on=true: تجميد/تنويم. on=false: فك/إيقاظ. يرجع عدد الحزم التي نُفّذ عليها الأمر. */
-    static int apply(Context c, Collection<String> pkgs, boolean on) throws Exception {
-        boolean fm = freezeMode(c);
-        Set<String> nv = never(c);
-        List<String> ok = new ArrayList<>();
-        // الاستثناءات لا تُجمَّد أبدًا، لكن الإيقاظ يشملها
-        for (String p : pkgs) if (Cmds.safe(p) && (!on || !nv.contains(p))) ok.add(p);
-        if (ok.isEmpty()) return 0;
-        Set<String> sl = slept(c);
-        if (on) {
-            Shell.run(c, Cmds.batch(ok, fm, true));
-            if (fm) sl.removeAll(ok); else sl.addAll(ok);
-        } else {
-            // الإيقاظ يفك الحالتين معًا حتى لا يبقى تطبيق عالقًا
-            Shell.run(c, Cmds.batch(ok, true, false) + "; " + Cmds.batch(ok, false, false));
-            sl.removeAll(ok);
-        }
-        setSlept(c, sl);
-        return ok.size();
-    }
-
-    /** يفتح تطبيقًا مجمّدًا مؤقتًا: يفكه ويفتحه، وخدمة المراقبة تعيد تجميده بعد خروجك منه. */
-    static void openTemp(Context c, String pkg) throws Exception {
-        open(c, pkg);
-        Set<String> t = new HashSet<>(prefs(c).getStringSet("temp", new HashSet<>()));
-        t.add(pkg);
-        prefs(c).edit().putStringSet("temp", t).apply();
-        MonitorService.kick(c, MonitorService.ACT_TEMP);
-    }
-
-    static Set<String> temp(Context c) { return new HashSet<>(prefs(c).getStringSet("temp", new HashSet<>())); }
-    static void setTemp(Context c, Set<String> t) { prefs(c).edit().putStringSet("temp", new HashSet<>(t)).apply(); }
-
-    /** لقطة استهلاك كل uid الآن (null عند الفشل). */
-    static Map<Integer, Double> snapshot(Context c) {
+    /** أحداث الاستخدام من أندرويد، مع أحداث الشاشة التي سجّلها سُبات بنفسه. */
+    static List<Meter.Ev> events(Context c, long t0, long t1) {
+        List<Meter.Ev> l = new ArrayList<>();
         try {
-            if (!Shell.ensure(c)) { Tracker.err(c, "المحرك غير متصل (واي فاي؟)"); return null; }
-            Usage u = usage(c);
-            if (u.byUid.isEmpty()) { Tracker.err(c, "لم تُقرأ إحصائيات: " + diagUsage); return null; }
-            return u.byUid;
-        } catch (Throwable t) {
-            Tracker.err(c, "تعذرت القراءة: " + t.getMessage());
-            return null;
+            UsageStatsManager um = c.getSystemService(UsageStatsManager.class);
+            UsageEvents ue = um.queryEvents(t0, t1);
+            UsageEvents.Event e = new UsageEvents.Event();
+            while (ue.hasNextEvent()) {
+                ue.getNextEvent(e);
+                int ty = e.getEventType();
+                if (ty == Meter.RESUMED || ty == Meter.PAUSED || ty == Meter.STOPPED || ty == Meter.FGS_START
+                        || ty == Meter.FGS_STOP || ty == Meter.SCREEN_ON || ty == Meter.SCREEN_OFF)
+                    l.add(new Meter.Ev(e.getTimeStamp(), ty, e.getPackageName(), e.getClassName()));
+            }
+        } catch (Throwable ignored) { }
+        boolean hasScreen = false;
+        for (Meter.Ev x : l) if (x.type == Meter.SCREEN_ON || x.type == Meter.SCREEN_OFF) { hasScreen = true; break; }
+        if (!hasScreen) l.addAll(MonitorService.screenLog(c, t0, t1));
+        l.sort((a, b) -> Long.compare(a.t, b.t));
+        return l;
+    }
+
+    /** النشاط في فترة. null إن لم يُسمح بسجل الاستخدام. */
+    static Meter.Result usage(Context c, long t0, long t1) {
+        if (!usageAccess(c)) return null;
+        return Meter.compute(events(c, t0 - 3 * 3_600_000L, t1), t0, t1, screenOn(c));
+    }
+
+    static Map<String, App> byPkg(Context c) {
+        Map<String, App> m = new HashMap<>();
+        try { for (App a : apps(c)) m.put(a.pkg, a); } catch (Throwable ignored) { }
+        return m;
+    }
+
+    private static String label(Context c, String pkg) {
+        try {
+            PackageManager pm = c.getPackageManager();
+            return String.valueOf(pm.getApplicationLabel(pm.getApplicationInfo(pkg, PackageManager.MATCH_DISABLED_COMPONENTS)));
+        } catch (Throwable t) { return pkg; }
+    }
+
+    /**
+     * on=true: تنويم (فرض إيقاف عبر الموصّل). on=false: إيقاظ — يمسح علامة النوم، ويحاول تمكين المعطّل من نسخة قديمة.
+     * يُستدعى من خيط خلفي. lock: يقفل الشاشة بعد الانتهاء. back: يرجع لسُبات بعدها.
+     */
+    static Hand.Out apply(Context c, Collection<String> pkgs, boolean on, boolean lock, boolean back) {
+        Set<String> nv = never(c);
+        Map<String, Long> st = stoppedAt(c);
+        List<String[]> run = new ArrayList<>();
+        PackageManager pm = c.getPackageManager();
+        for (String p : pkgs) {
+            if (!Cmds.safe(p)) continue;
+            if (on && nv.contains(p)) continue;
+            if (!on) {
+                st.remove(p);
+                boolean disabled;
+                try {
+                    int es = pm.getApplicationEnabledSetting(p);
+                    disabled = es == PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER || es == PackageManager.COMPONENT_ENABLED_STATE_DISABLED;
+                } catch (Throwable t) { disabled = false; }
+                if (!disabled) continue;
+            }
+            run.add(new String[]{p, label(c, p)});
         }
+        if (!on) saveStopped(c, st);
+        Hand.Out o;
+        if (run.isEmpty()) { o = new Hand.Out(); if (lock && on) Hand.lockNow(); return o; }
+        o = Hand.runBlocking(run, !on, lock && on, back);
+        if (on) {
+            long now = System.currentTimeMillis();
+            Map<String, Long> st2 = stoppedAt(c);
+            for (String p : o.ok) st2.put(p, now);
+            saveStopped(c, st2);
+        }
+        return o;
     }
 
-    /** «مين يصحّي الجوال» منذ آخر شحن كامل. */
-    static WakeParser wake(Context c) throws Exception {
-        WakeParser p = new WakeParser();
-        Shell.stream(c, "dumpsys batterystats --checkin", p::feed, 45000);
-        return p;
-    }
-
-    /** يفك التطبيق إن كان مجمّدًا ثم يفتحه. */
-    static void open(Context c, String pkg) throws Exception {
-        apply(c, java.util.Collections.singletonList(pkg), false);
-        Intent i = c.getPackageManager().getLaunchIntentForPackage(pkg);
-        if (i != null) c.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+    /** نص قصير للمستخدم عن نتيجة دفعة. */
+    static String say(Hand.Out o, boolean on) {
+        if (o == null) return "تعذر التنفيذ";
+        int ok = o.done + o.already;
+        String s;
+        if (on) s = ok == 0 && o.failed == 0 ? "ما فيش تطبيق للتنويم" : "تم تنويم " + ok + " تطبيق";
+        else s = o.done == 0 && o.failed == 0 ? "تم الإيقاظ" : "تم تمكين " + o.done + " تطبيق";
+        if (o.failed > 0) s += " · تعذر " + o.failed + (o.err != null ? ": " + o.err : "");
+        else if (ok == 0 && o.err != null) s = o.err;
+        return s;
     }
 }

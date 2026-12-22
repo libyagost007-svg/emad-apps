@@ -1,0 +1,155 @@
+package ly.emad.subat;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
+
+import android.app.Instrumentation;
+import android.app.UiAutomation;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.os.ParcelFileDescriptor;
+import android.os.SystemClock;
+
+import androidx.test.core.app.ActivityScenario;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
+
+import org.junit.BeforeClass;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+import java.io.FileInputStream;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.function.BooleanSupplier;
+
+/**
+ * اختبارات على المحاكي لسُبات 2.0 بلا تصحيح لاسلكي:
+ * الموصّل يضغط «فرض الإيقاف» فعلًا ويوقف تطبيقًا حقيقيًا، ويمكّن تطبيقًا معطّلًا، وسجل الاستخدام يُقرأ،
+ * والشاشات تفتح بدون انهيار، والتطبيق لا يطلب صلاحية تصحيح.
+ * (أوامر shell هنا من أداة الاختبار لتجهيز المحاكي والتحقق فقط، لا من التطبيق.)
+ */
+@RunWith(AndroidJUnit4.class)
+public class DeviceTest {
+    static Instrumentation in;
+    static Context c;
+    static String target;
+
+    static UiAutomation ua() { return in.getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES); }
+
+    static String sh(String cmd) {
+        try {
+            ParcelFileDescriptor pfd = ua().executeShellCommand(cmd);
+            StringBuilder b = new StringBuilder();
+            try (FileInputStream f = new ParcelFileDescriptor.AutoCloseInputStream(pfd)) {
+                byte[] buf = new byte[4096]; int n;
+                while ((n = f.read(buf)) > 0) b.append(new String(buf, 0, n));
+            }
+            return b.toString().trim();
+        } catch (Exception e) { return ""; }
+    }
+
+    static boolean waitFor(BooleanSupplier ok, long ms) {
+        long end = SystemClock.uptimeMillis() + ms;
+        while (SystemClock.uptimeMillis() < end) { if (ok.getAsBoolean()) return true; SystemClock.sleep(200); }
+        return ok.getAsBoolean();
+    }
+
+    @BeforeClass public static void setUp() {
+        in = InstrumentationRegistry.getInstrumentation();
+        c = in.getTargetContext();
+        String p = c.getPackageName();
+        sh("settings put global adb_wifi_enabled 0");
+        sh("pm grant " + p + " android.permission.POST_NOTIFICATIONS");
+        sh("appops set " + p + " GET_USAGE_STATS allow");
+        sh("settings put secure enabled_accessibility_services " + p + "/" + Hand.class.getName());
+        sh("settings put secure accessibility_enabled 1");
+        sh("input keyevent KEYCODE_WAKEUP");
+        sh("wm dismiss-keyguard");
+        sh("settings put system screen_off_timeout 1800000");
+        waitFor(Hand::on, 20_000);
+        PackageManager pm = c.getPackageManager();
+        for (String t : new String[]{"com.android.contacts", "com.android.deskclock", "com.android.dialer", "com.android.camera2", "com.android.calendar"}) {
+            if (pm.getLaunchIntentForPackage(t) != null) { target = t; break; }
+        }
+    }
+
+    static String pid(String pkg) { return sh("pidof " + pkg); }
+
+    @Test public void noDebuggingPermissions() throws Exception {
+        PackageInfo pi = c.getPackageManager().getPackageInfo(c.getPackageName(), PackageManager.GET_PERMISSIONS);
+        String[] req = pi.requestedPermissions == null ? new String[0] : pi.requestedPermissions;
+        assertFalse(Arrays.asList(req).contains("android.permission.WRITE_SECURE_SETTINGS"));
+        assertFalse(Arrays.asList(req).contains("android.permission.INTERNET"));
+    }
+
+    @Test public void handForceStopsRealApp() {
+        assertTrue("لم يتصل الموصّل", Hand.on());
+        assertNotNull("ما فيش تطبيق نظام نجرب عليه", target);
+        sh("monkey -p " + target + " -c android.intent.category.LAUNCHER 1");
+        assertTrue("التطبيق ما اشتغلش", waitFor(() -> !pid(target).isEmpty(), 15_000));
+        SystemClock.sleep(1500);
+        sh("input keyevent KEYCODE_HOME");
+        SystemClock.sleep(800);
+
+        Hand.Out o = Engine.apply(c, Collections.singletonList(target), true, false, false);
+        assertEquals("نتيجة: " + o.err, 1, o.done + o.already);
+        assertEquals("نتيجة: " + o.err, 0, o.failed);
+        assertTrue("ما توقفش فعليًا", waitFor(() -> pid(target).isEmpty(), 5_000));
+
+        // مرة ثانية: الزر معطّل لأنه موقوف أصلًا
+        Hand.Out o2 = Engine.apply(c, Collections.singletonList(target), true, false, false);
+        assertEquals("نتيجة: " + o2.err, 0, o2.failed);
+        assertTrue(o2.ok.contains(target));
+        assertEquals("لمس التصحيح اللاسلكي", "0", sh("settings get global adb_wifi_enabled"));
+    }
+
+    @Test public void handEnablesLegacyFrozenApp() {
+        assertTrue("لم يتصل الموصّل", Hand.on());
+        assertNotNull(target);
+        try {
+            sh("pm disable-user --user 0 " + target);
+            assertTrue(waitFor(() -> sh("pm list packages -d").contains("package:" + target), 5_000));
+            Hand.Out o = Engine.apply(c, Collections.singletonList(target), false, false, false);
+            assertEquals("نتيجة: " + o.err, 0, o.failed);
+            assertFalse("ما تمكّنش", sh("pm list packages -d").contains("package:" + target));
+        } finally {
+            sh("pm enable --user 0 " + target);
+        }
+    }
+
+    @Test public void usageLogReadsWithoutAdb() {
+        assertTrue(Engine.usageAccess(c));
+        long t0 = System.currentTimeMillis();
+        MonitorService.kick(c, MonitorService.ACT_START);
+        SystemClock.sleep(4000);
+        long now = System.currentTimeMillis();
+        Meter.Result r = Engine.usage(c, t0 - 60_000, now);
+        assertNotNull(r);
+        assertTrue("ما انقراش تشغيل الخدمة من سجل الاستخدام: " + r.apps.keySet(), r.get(c.getPackageName()).starts >= 1
+                || r.get(c.getPackageName()).bgMs() > 0 || r.get(c.getPackageName()).fgMs > 0);
+    }
+
+    @Test public void screensOpenWithoutCrash() {
+        try (ActivityScenario<MainActivity> s = ActivityScenario.launch(MainActivity.class)) { SystemClock.sleep(3000); }
+        try (ActivityScenario<MonitorActivity> s = ActivityScenario.launch(MonitorActivity.class)) { SystemClock.sleep(2500); }
+        try (ActivityScenario<SettingsActivity> s = ActivityScenario.launch(SettingsActivity.class)) { SystemClock.sleep(1500); }
+        assertTrue(true);
+    }
+
+    @Test public void shortcutSleepsSelectedApps() {
+        assertNotNull(target);
+        sh("monkey -p " + target + " -c android.intent.category.LAUNCHER 1");
+        assertTrue(waitFor(() -> !pid(target).isEmpty(), 15_000));
+        sh("input keyevent KEYCODE_HOME");
+        SystemClock.sleep(800);
+        Engine.setSelected(c, Collections.singleton(target));
+        c.startActivity(new Intent(QuickActivity.FREEZE).setClass(c, QuickActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        assertTrue("الاختصار ما نوّمش التطبيق", waitFor(() -> pid(target).isEmpty(), 20_000));
+        Engine.setSelected(c, Collections.emptySet());
+    }
+}
