@@ -74,4 +74,38 @@ final class Vad {
         out.add(new int[]{start, to});
         return out;
     }
+
+    /**
+     * نسبة الإطارات اللي فيها رنة صوت إنسان (حبال صوتية 80–400Hz) من الإطارات اللي فيها طاقة.
+     * الضجة (شارع، مكيف، هوا) قريبة من الصفر؛ الكلام فيه حروف متحركة فيها رنة. المحرك ساعات يخترع أمر من ضجة،
+     * فلو ما فيش رنة ما نعطوهوش للمحرك أصلاً.
+     */
+    static float voicedRatio(float[] a, int from, int to) {
+        final int F = 640, HOP = 320; // 40ms
+        if (to - from < F) return 0f;
+        // الإطارات اللي فيها طاقة: نسبة لأعلى إطار (مش لمستوى الضجة، لأن الكلام المتواصل ما فيهش سكتات)
+        float peak = 0f;
+        for (int s = from; s + F <= to; s += HOP) peak = Math.max(peak, rms(a, s, F));
+        float th = Math.max(0.004f, peak * 0.25f);
+        int energetic = 0, voiced = 0;
+        float[] d = new float[F];
+        for (int s = from; s + F <= to; s += HOP) {
+            if (rms(a, s, F) <= th) continue;
+            energetic++;
+            // نشيلوا الترددات المنخفضة (الضجة الثقيلة) قبل ما ندوروا على الرنة
+            for (int i = 0; i < F; i++) d[i] = a[s + i] - 0.97f * (s + i > 0 ? a[s + i - 1] : 0f);
+            double best = 0;
+            for (int lag = 40; lag <= 200; lag += 1) {
+                double c = 0, e1 = 0, e2 = 0;
+                for (int i = 0; i + lag < F; i++) { float x = d[i], y = d[i + lag]; c += x * y; e1 += x * x; e2 += y * y; }
+                double r = c / Math.sqrt(e1 * e2 + 1e-12);
+                if (r > best) best = r;
+            }
+            if (best > 0.55) voiced++;
+        }
+        return energetic == 0 ? 0f : voiced / (float) energetic;
+    }
+
+    /** أقل من هذا: ضجة مش كلام. */
+    static final float MIN_VOICED = 0.03f;
 }

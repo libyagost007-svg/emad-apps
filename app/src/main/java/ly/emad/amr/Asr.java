@@ -108,6 +108,12 @@ final class Asr {
         int[] cut = Vad.trim(pcm, n);
         if (cut == null) return "";
         if (!ready(c)) return null;
+        float vr = Vad.voicedRatio(pcm, cut[0], cut[1]);
+        lastVoiced = vr;
+        if (vr < Vad.MIN_VOICED) {
+            android.util.Log.i("AmrAsr", "no voice: " + ((cut[1] - cut[0]) / 16) + "ms, voiced " + vr + " ← ضجة، ما نعطوهاش للمحرك");
+            return "";
+        }
         long t = SystemClock.uptimeMillis();
         // كلام طويل (مهام كثيرة): نقطعوه عند الوقفات، كل قطعة لوحدها (نافذة المحرك 30 ثانية)
         java.util.List<int[]> parts = Vad.chunks(pcm, cut[0], cut[1], RATE * 95 / 10, RATE * 25);
@@ -131,13 +137,14 @@ final class Asr {
             if (!piece.isEmpty()) all.append(all.length() > 0 ? " " : "").append(piece);
         }
         lastMs = SystemClock.uptimeMillis() - t;
-        android.util.Log.i("AmrAsr", "hear " + ((cut[1] - cut[0]) / 16) + "ms audio in " + parts.size() + " parts → " + lastMs + "ms (" + threads() + " threads)");
+        android.util.Log.i("AmrAsr", "hear " + ((cut[1] - cut[0]) / 16) + "ms audio in " + parts.size() + " parts → " + lastMs + "ms (" + threads() + " threads, voiced " + vr + ")");
         return all.toString();
     }
 
     /** أكثر من هذا احتمال «ما فيش كلام»، أو أقل من هذا متوسط ثقة الكلمات: نعتبروه ضجة. */
     static final float NO_SPEECH = 0.6f, MIN_P = 0.30f;
     static volatile float[] lastConf;
+    static volatile float lastVoiced = -1;
 
     /** {احتمال ما فيش كلام، متوسط ثقة الكلمات} من أول النص، أو null. */
     static float[] meta(String raw) {

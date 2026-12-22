@@ -79,4 +79,23 @@ public class AsrTest {
         // قصير: قطعة وحدة
         assertEquals(1, Vad.chunks(a, 0, 16000 * 5, 16000 * 95 / 10, 16000 * 25).size());
     }
+
+    @Test public void noiseIsNotSpeech() {
+        java.util.Random r = new java.util.Random(1);
+        float[] brown = new float[16000 * 3]; float b = 0;
+        for (int i = 0; i < brown.length; i++) { b = 0.97f * b + 0.03f * (r.nextFloat() * 2 - 1); brown[i] = b * 0.6f; }
+        float[] white = new float[16000 * 3];
+        for (int i = 0; i < white.length; i++) white[i] = (r.nextFloat() * 2 - 1) * 0.1f;
+        assertTrue(Vad.voicedRatio(brown, 0, brown.length) < Vad.MIN_VOICED);
+        assertTrue(Vad.voicedRatio(white, 0, white.length) < Vad.MIN_VOICED);
+        // صوت فيه رنة (حرف متحرك بتوافقيات) + ضجة خفيفة
+        float[] v = new float[16000 * 2];
+        double ph = 0;
+        for (int i = 0; i < v.length; i++) {
+            ph += 2 * Math.PI * (130 + 20 * Math.sin(i / 3000.0)) / 16000.0;
+            double x = 0; for (int h = 1; h <= 10; h++) x += Math.sin(h * ph) / h;
+            v[i] = (float) (0.15 * x) + (r.nextFloat() * 2 - 1) * 0.01f;
+        }
+        assertTrue("رنة: " + Vad.voicedRatio(v, 0, v.length), Vad.voicedRatio(v, 0, v.length) > 0.5f);
+    }
 }
