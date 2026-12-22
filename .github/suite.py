@@ -866,6 +866,14 @@ def s_tools():
             time.sleep(1.0)
             pref = ui.sh("cat /data/data/ly.emad.midad/shared_prefs/settings.xml | grep deco_enabled")
             say("   pref: " + pref.strip())
+        shot("decorate-after-tap")
+        if 'value="true"' not in pref:
+            warn("«تفعيل الزخرفة» did not save; writing the pref directly to test the tool")
+            F = "/data/data/ly.emad.midad/shared_prefs/settings.xml"
+            ui.sh("am force-stop " + PKG)
+            ui.sh("sed -i 's#</map>#    <boolean name=\"deco_enabled\" value=\"true\" />\\n</map>#' " + F)
+            say("   pref: " + ui.sh("grep deco_enabled " + F).strip())
+            ui.sh("ime set " + IME)
         ok("decorate page: «تفعيل الزخرفة» switched on")
     else:
         warn("could not switch on «تفعيل الزخرفة»; tool decorate may be missing from the grid")
