@@ -331,7 +331,7 @@ public class MainActivity extends AppCompatActivity {
                 nm = Contacts.lookup(MainActivity.this, r.number);
                 NAMES.put(k, nm == null ? "" : nm);
             }
-            if (!nm.isEmpty()) r.name = nm;
+            if (nm != null && !nm.isEmpty()) r.name = nm;
         }
     }
 
