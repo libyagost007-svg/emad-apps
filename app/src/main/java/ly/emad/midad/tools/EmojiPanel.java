@@ -101,7 +101,7 @@ final class EmojiPanel {
         bottom.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         bottom.setPadding(Ui.px(c, 4), 0, Ui.px(c, 4), 0);
         if (Prefs.b(c, "emoji_abc", true)) {
-            TextView abc = Ui.text(c, t, "en".equals(h.lang()) ? "ABC" : "أبج", 14, t.text, true);
+            TextView abc = Ui.text(c, t, "ABC", 14, t.text, true);
             abc.setGravity(Gravity.CENTER);
             abc.setBackground(Ui.press(Ui.card(t), Ui.cardPressed(t), Ui.dp(c, 9)));
             abc.setOnClickListener(v -> { Ui.tap(v); h.closePanel(); });

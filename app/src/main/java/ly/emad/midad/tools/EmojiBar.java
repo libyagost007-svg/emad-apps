@@ -54,7 +54,7 @@ public final class EmojiBar {
         if (e == null) return;
         for (int n : REPEATS) {
             TopBar.Sug s = new TopBar.Sug(e);
-            s.shown = e + " ×" + n;
+            s.label = e + " ×" + n;
             OURS.add(s);
             TIMES.put(s, n);
             out.add(s);
