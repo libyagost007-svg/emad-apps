@@ -32,7 +32,7 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
           pip install -q edge-tts gTTS piper-tts
           mkdir -p piper && (cd piper && curl -sSLf -O https://huggingface.co/rhasspy/piper-voices/resolve/main/ar/ar_JO/kareem/medium/ar_JO-kareem-medium.onnx && curl -sSLf -O https://huggingface.co/rhasspy/piper-voices/resolve/main/ar/ar_JO/kareem/medium/ar_JO-kareem-medium.onnx.json) || true
-          cat lab/cases.tsv lab/e2e_extra.tsv | grep -E "^(c01|c02|c03|c04|c05|c06|c07|c09|c17|c20|c24|c25|n01|n03|n04|n05|n08|f01|f02|f03|a01|a02|a03|a04|a05|a06|a07)\b" > /tmp/e2e.tsv
+          cat lab/cases.tsv lab/e2e_extra.tsv | grep -E "^(c01|c02|c03|c04|c05|c06|c07|c09|c17|c20|c24|c25|n01|n03|n04|n05|n08|f01|f02|f03|f04|a01|a02|a03|a04|a05|a06|a07)\b" > /tmp/e2e.tsv
           python lab/make_audio.py /tmp/e2e.tsv app/src/androidTest/assets/voice
           ls app/src/androidTest/assets/voice | wc -l
       - uses: actions/cache@v4

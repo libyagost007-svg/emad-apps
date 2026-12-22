@@ -134,6 +134,7 @@ public class VoiceTest {
         Mic.fake = true;
         Mic.fakeClips.clear();
         FakeChat.sent = null;
+        FakeChat.sentAll.clear();
         Runner.waPackageOverride = DeviceTest.PKG;
         Runner.waIntentOverride = new Intent().setClassName(DeviceTest.PKG, DeviceTest.PKG + ".FakeChat");
     }
@@ -417,5 +418,27 @@ public class VoiceTest {
         long ms = SystemClock.uptimeMillis() - t;
         android.util.Log.i("AmrVoice", "من آخر الكلام لين فهم الأمر على المحاكي: " + ms + "ms");
         calledName(NUM_AZIM, "عبد العظيم");
+    }
+
+    // ------------------------------------------------ 3.1: مهام كثيرة في جملة وحدة
+
+    /** «ابعت لماما … وابعت لخالد الشريف … واتصل بعبد العظيم»: تأكيد مرة وحدة، الرسالتين، والمكالمة آخر شي. */
+    @Test public void v30_threeTasksInOneSentence() {
+        speak("f04__ly-omar__clean", "a01__ly-omar__clean");
+        DeviceTest.finished(180000);
+        String t = trail();
+        assertTrue("ما فهمش 3 مهام\n" + t, Tap.lastTrail.contains("فهمت 3 مهام"));
+        assertTrue("الرسالتين ما انبعتوش " + FakeChat.sentAll + "\n" + t, FakeChat.sentAll.size() == 2);
+        assertTrue("المكالمة ما طلعتش\n" + t, DeviceTest.waitFor(DeviceTest::inCall, 15000));
+        assertTrue("اتصل بالرقم الغلط\n" + t, Tap.lastTrail.contains(NUM_AZIM) || Tap.lastTrail.contains("عبد العظيم") || Tap.lastTrail.contains("عبدالعظيم"));
+        assertTrue(t, Tap.lastOk);
+    }
+
+    /** نفس الجملة بس «لا» للتأكيد: ولا مهمة تتنفذ. */
+    @Test public void v31_manyTasksNoDoesNothing() {
+        speak("f04__ly-iman__clean", "a03__ly-omar__clean");
+        DeviceTest.finished(120000);
+        assertTrue(trail(), FakeChat.sentAll.isEmpty());
+        assertFalse("اتصل وهو قال لا\n" + trail(), DeviceTest.inCall());
     }
 }
