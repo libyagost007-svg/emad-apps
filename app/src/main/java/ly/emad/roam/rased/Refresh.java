@@ -72,8 +72,8 @@ final class Refresh {
     private static void step(Context c, Lines.Line l, Store.Snap s, List<Integer> kinds, int i, Done done) {
         Progress p = progress.get(l.key());
         // ما فيش شبكة، وضع الطيران، ولا الشركة ما ردتش: ما نكملوش باقي الأكواد (ما يعلقش)، وآخر قراية تقعد
-        if (i > 0 && Ussd.stops(s.error)) i = kinds.size();
-        if (i >= kinds.size()) {
+        boolean stop = i > 0 && Ussd.stops(s.error);
+        if (stop || i >= kinds.size()) {
             Store.putSnap(c, l.key(), s);
             after(c, l, s);
             if (p != null) {
