@@ -56,7 +56,8 @@ public class ScreensTest {
     private UiObject2 scrollTo(String t) {
         UiObject2 o = dev.wait(Until.findObject(By.textContains(t)), 3000);
         if (o != null) return o;
-        UiObject2 sc = dev.findObject(By.scrollable(true));
+        UiObject2 sc = dev.findObject(By.res(PKG, "list"));
+        if (sc == null) for (UiObject2 x : dev.findObjects(By.scrollable(true))) if (sc == null || x.getVisibleBounds().height() > sc.getVisibleBounds().height()) sc = x;
         assertNotNull("ما فيش شاشة تنزل للبحث عن «" + t + "»", sc);
         o = sc.scrollUntil(androidx.test.uiautomator.Direction.DOWN, Until.findObject(By.textContains(t)));
         assertNotNull("ما ظهرش «" + t + "» حتى بعد النزول", o);

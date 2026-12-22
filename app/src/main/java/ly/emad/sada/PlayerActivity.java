@@ -322,7 +322,7 @@ public class PlayerActivity extends AppCompatActivity {
         if (!Asr.modelReady(this)) {
             new AlertDialog.Builder(this)
                     .setTitle("محرك التفريغ")
-                    .setMessage("التفريغ يخدم داخل جوالك بدون نت. يحتاج تنزيل المحرك مرة وحدة (قرابة 250 م.ب) من الإعدادات.")
+                    .setMessage("التفريغ يخدم داخل جوالك بدون نت. يحتاج تنزيل المحرك مرة وحدة (قرابة 540 م.ب) من الإعدادات.")
                     .setPositiveButton("فتح الإعدادات", (d, w) -> startActivity(new Intent(this, SettingsActivity.class)))
                     .setNegativeButton("لاحقًا", null)
                     .show();

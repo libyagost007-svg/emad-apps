@@ -20,14 +20,18 @@ import java.util.List;
 public final class Asr {
     private Asr() {}
 
-    /** نموذج Whisper الصغير المضغوط: نفس اللي مختبر في «أمر» للهجة الليبية. */
-    public static final String MODEL_URL = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small-q8_0.bin";
-    public static final long MODEL_MIN_BYTES = 200L * 1024 * 1024;
-    static final String PROMPT = "مكالمة هاتفية باللهجة الليبية. السلام عليكم، كيف حالك، باهي، توا، الحوالة، المصرف.";
+    /**
+     * نموذج Whisper المتوسط المضغوط (قرابة 540 م.ب). على مكالمة بلهجة بنغازي (أصوات ليبية + ضجة + سكوت)
+     * غلط في 27% من الكلمات مقابل 55% للصغير، وأسرع من large-v3-turbo اللي غلط في 34%.
+     */
+    public static final String MODEL_URL = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-medium-q5_0.bin";
+    public static final long MODEL_MIN_BYTES = 450L * 1024 * 1024;
+    /** يوجّه المحرك لكلمات لهجة بنغازي (المنطقة الشرقية) وكلمات الشغل في المصرف. */
+    static final String PROMPT = "مكالمة هاتفية باللهجة الليبية الشرقية من بنغازي. السلام عليكم، شن الأخبار، شن أحوالك، باهي، توا، هلبا، نبي، نبيك، زعما، لين توا، ما فيش، معليش، ساهل، غدوة، العشية، الحوش، قداش، كان فيه، يا راجل، المصرف، الفرع، الحوالة، المنظومة، السيولة، كشف الحساب، دينار.";
 
     private static native long nInit(String path);
     private static native void nFree(long ctx);
-    private static native byte[] nSegments(long ctx, float[] pcm, int n, String prompt, int threads, int audioCtx, boolean fallback);
+    private static native byte[] nSegments(long ctx, float[] pcm, int n, String prompt, int threads, int audioCtx, boolean fallback, String vad);
 
     private static boolean loaded;
     private static long ctx;
@@ -49,14 +53,19 @@ public final class Asr {
         return loaded;
     }
 
-    public static File modelFile(Context c) { return new File(c.getApplicationContext().getNoBackupFilesDir(), "asr.bin"); }
+    public static File modelFile(Context c) { return new File(c.getApplicationContext().getNoBackupFilesDir(), "asr-medium.bin"); }
+
+    /** النموذج الصغير القديم (0.90–0.94): نمسحوه بعد ما ينزل المتوسط حتى ما ياخذش مساحة. */
+    static void dropOldModel(Context c) {
+        try { new File(c.getApplicationContext().getNoBackupFilesDir(), "asr.bin").delete(); } catch (Throwable ignore) {}
+    }
 
     public static boolean modelReady(Context c) {
         File f = modelFile(c);
         return f.exists() && f.length() >= MODEL_MIN_BYTES;
     }
 
-    /** ينزّل المحرك مرة وحدة (قرابة 250 م.ب). يرجع true لو جاهز. */
+    /** ينزّل المحرك مرة وحدة (قرابة 540 م.ب). يرجع true لو جاهز. */
     public static boolean download(Context c, Progress cb) {
         if (modelReady(c)) return true;
         File f = modelFile(c);
@@ -92,6 +101,7 @@ public final class Asr {
             }
             if (tmp.length() < MODEL_MIN_BYTES || (total > 0 && tmp.length() != total)) { lastError = "الملف ناقص"; tmp.delete(); return false; }
             if (!tmp.renameTo(f)) { lastError = "ما قدرتش نحفظ المحرك"; return false; }
+            dropOldModel(c);
             if (cb != null) cb.on(f.length(), f.length());
             return true;
         } catch (Exception e) {
@@ -130,7 +140,21 @@ public final class Asr {
     }
 
     /** إعادة المحاولة بحرارة أعلى لما يتلخبط Whisper (أبطأ). يتحدد من قياس السرعة. */
-    static boolean FALLBACK = false;
+    static boolean FALLBACK = true;
+
+    /** نموذج كاشف الكلام الصغير (Silero، أقل من ميجا) مرفق مع التطبيق. */
+    static String vadPath(Context c) {
+        File f = new File(c.getApplicationContext().getNoBackupFilesDir(), "vad.bin");
+        try {
+            if (!f.exists() || f.length() < 100_000) {
+                try (InputStream in = c.getAssets().open("vad.bin"); OutputStream out = new FileOutputStream(f)) {
+                    byte[] b = new byte[1 << 16]; int r;
+                    while ((r = in.read(b)) > 0) out.write(b, 0, r);
+                }
+            }
+            return f.length() >= 100_000 ? f.getPath() : "";
+        } catch (Exception e) { return ""; }
+    }
 
     public interface Partial { void on(List<Seg> newSegs); }
 
@@ -147,6 +171,7 @@ public final class Asr {
         final int chunk = 16000 * 30;
         long t = SystemClock.uptimeMillis();
         int skipped = 0;
+        final String vad = vadPath(c);
         for (int at = 0, n; at < pcm16k.length; at += n) {
             n = cutPoint(pcm16k, at, chunk);
             if (n < 16000 / 2) break;
@@ -155,7 +180,7 @@ public final class Asr {
             System.arraycopy(pcm16k, at, part0, 0, n);
             // الأجزاء القصيرة: نافذة ترميز أصغر = أسرع بكثير (1500 = 30 ث كاملة)
             int actx = n >= 16000 * 20 ? 0 : Math.min(1500, (int) (n / 16000.0 * 50) + 128);
-            byte[] raw = nSegments(ctx, part0, part0.length, PROMPT, threads(), actx, FALLBACK);
+            byte[] raw = nSegments(ctx, part0, part0.length, PROMPT, threads(), actx, FALLBACK, vad);
             long off = at * 1000L / 16000;
             List<Seg> got = new ArrayList<>();
             for (String line : new String(raw, StandardCharsets.UTF_8).split("\n")) {
@@ -167,6 +192,7 @@ public final class Asr {
                     got.add(new Seg(off + Long.parseLong(x[0]) * 10, off + Long.parseLong(x[1]) * 10, txt));
                 } catch (NumberFormatException ignore) {}
             }
+            got = dropRepeats(out, got);
             out.addAll(got);
             if (part != null && !got.isEmpty()) part.on(got);
             if (cb != null) cb.on(at + n, pcm16k.length);
@@ -174,6 +200,32 @@ public final class Asr {
         android.util.Log.i("SadaAsr", "transcribed " + (pcm16k.length / 16) + "ms audio in " + (SystemClock.uptimeMillis() - t)
                 + "ms, " + out.size() + " segments, skipped " + skipped + " quiet chunks, threads=" + threads());
         return out;
+    }
+
+    /**
+     * نشيلوا الجمل المكررة: نفس الجملة ورا بعضها، أو جملة طلعت مرتين في آخر 6 مقاطع
+     * (هذي علامة إن المحرك علّق في السكوت مش كلام حقيقي).
+     */
+    static List<Seg> dropRepeats(List<Seg> before, List<Seg> got) {
+        List<Seg> keep = new ArrayList<>();
+        List<String> recent = new ArrayList<>();
+        for (int i = Math.max(0, before.size() - 6); i < before.size(); i++) recent.add(key(before.get(i).text));
+        for (Seg s : got) {
+            String k = key(s.text);
+            if (k.isEmpty()) continue;
+            int seen = 0;
+            for (String r : recent) if (r.equals(k)) seen++;
+            boolean sameAsLast = !recent.isEmpty() && recent.get(recent.size() - 1).equals(k);
+            if (sameAsLast || seen >= 2) continue;
+            keep.add(s);
+            recent.add(k);
+            if (recent.size() > 6) recent.remove(0);
+        }
+        return keep;
+    }
+
+    private static String key(String t) {
+        return t == null ? "" : t.replaceAll("[\\p{P}\\s\u064B-\u0652]+", "");
     }
 
     /** نهاية الجزء عند أهدأ لحظة في آخر 4 ثواني من النافذة (حتى ما تنقسمش كلمة بين جزئين). */
@@ -203,6 +255,33 @@ public final class Asr {
         String t = s.replaceAll("\\[[^\\]]*\\]|\\([^)]*\\)|♪", " ");
         for (String junk : new String[]{"ترجمة نانسي قنقر", "نانسي قنقر", "اشتركوا في القناة", "اشترك في القناة", "شكرا للمشاهدة", "شكراً للمشاهدة",
                 "شكرا على المشاهدة", "موسيقى", "تابعونا", "لا تنسوا الاشتراك", "Thank you", "thank you", "Subtitles by"}) t = t.replace(junk, " ");
-        return t.replaceAll("\\s+", " ").trim();
+        t = t.replaceAll("\\s+", " ").trim();
+        return collapse(t);
+    }
+
+    /** كلمة أو عبارة قصيرة تتعاود 3 مرات ورا بعضها (علامة تعليق المحرك) = نخلّوها مرة وحدة. */
+    static String collapse(String t) {
+        String[] w = t.split(" ");
+        if (w.length < 3) return t;
+        List<String> out = new ArrayList<>();
+        for (int i = 0; i < w.length; ) {
+            boolean cut = false;
+            for (int n = 1; n <= 4 && !cut; n++) {
+                int reps = 1;
+                while (i + (reps + 1) * n <= w.length && same(w, i, i + reps * n, n)) reps++;
+                if (reps >= 3) {
+                    for (int k = 0; k < n; k++) out.add(w[i + k]);
+                    i += reps * n;
+                    cut = true;
+                }
+            }
+            if (!cut) out.add(w[i++]);
+        }
+        return String.join(" ", out);
+    }
+
+    private static boolean same(String[] w, int a, int b, int n) {
+        for (int k = 0; k < n; k++) if (!w[a + k].replaceAll("[\\p{P}]", "").equals(w[b + k].replaceAll("[\\p{P}]", ""))) return false;
+        return true;
     }
 }

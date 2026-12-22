@@ -182,7 +182,7 @@ public class SettingsActivity extends AppCompatActivity {
         TextView txHint = new TextView(this);
         txHint.setTextColor(ContextCompat.getColor(this, R.color.sub));
         txHint.setTextSize(12);
-        txHint.setText("ينزّل نموذج الكلام مرة وحدة (حوالي 250 ميجا، الأفضل على واي فاي). بعدها كل التفريغ يصير على الجهاز بدون نت، وتقدر تدوّر بأي كلمة قيلت في المكالمة.");
+        txHint.setText("ينزّل نموذج الكلام مرة وحدة (حوالي 540 ميجا، الأفضل على واي فاي). بعدها كل التفريغ يصير على الجهاز بدون نت، وتقدر تدوّر بأي كلمة قيلت في المكالمة.");
         LinearLayout.LayoutParams thp = new LinearLayout.LayoutParams(-1, -2);
         thp.topMargin = dp(4); thp.bottomMargin = dp(8);
         txHint.setLayoutParams(thp);
@@ -399,7 +399,7 @@ public class SettingsActivity extends AppCompatActivity {
         boolean ok = Asr.modelReady(this);
         if (downloading) return;
         asrStatus.setText(ok ? "✓ النموذج جاهز — التفريغ يشتغل بدون نت" : "النموذج مش منزّل");
-        asrBtn.setText(ok ? "حذف النموذج (يفضّي 250 ميجا)" : "تنزيل نموذج الكلام");
+        asrBtn.setText(ok ? "حذف النموذج (يفضّي 540 ميجا)" : "تنزيل نموذج الكلام");
     }
 
     private void downloadModel() {

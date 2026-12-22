@@ -345,6 +345,8 @@ public class Recorder {
         try { if (mr != null) mr.release(); } catch (Exception ignore) {}
         mr = null;
         disableCallRecordingMode();
+        // صفحات Ogg كبيرة بدل صفحة لكل 20 مل: نفس الصوت وأصغر بحوالي 80 ك.ب في الدقيقة
+        if (out != null && out.getName().endsWith(".ogg")) OggPack.repack(out);
 
         long sz = (out != null && out.exists()) ? out.length() : 0;
         Diag.log(ctx, "انتهى", "أعلى_صوت=" + peak + " (الحد " + SILENCE_THRESHOLD + ")"

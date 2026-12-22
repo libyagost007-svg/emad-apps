@@ -448,6 +448,7 @@ public final class AudioEdit {
             mux.release();
         }
         if (!out.exists() || out.length() < 64) throw new IOException("فشل الحفظ");
+        if (container == MediaMuxer.OutputFormat.MUXER_OUTPUT_OGG) OggPack.repack(out);
         return out;
     }
 
@@ -538,6 +539,7 @@ public final class AudioEdit {
             kept = cut.durationMs();
         }
         if (!f.delete() || !tmp.renameTo(f)) throw new IOException("ما قدرتش نبدّل الملف");
+        if (n.endsWith(".ogg") || n.endsWith(".opus")) OggPack.repack(f);
         return kept;
     }
 

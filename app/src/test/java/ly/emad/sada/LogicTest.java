@@ -174,4 +174,23 @@ public class LogicTest {
         assertFalse(CallNotificationService.isGenericName("خالد الشريف"));
         assertFalse(CallNotificationService.isGenericName("Khaled"));
     }
+
+    @Test public void transcriptRepeatsDropped() {
+        java.util.List<Asr.Seg> before = new java.util.ArrayList<>();
+        before.add(new Asr.Seg(0, 1000, "باهي، توا نبعتلك"));
+        java.util.List<Asr.Seg> got = new java.util.ArrayList<>();
+        got.add(new Asr.Seg(1000, 2000, "يجب أن يأتي بشيء."));
+        got.add(new Asr.Seg(2000, 3000, "يجب أن يأتي بشيء."));
+        got.add(new Asr.Seg(3000, 4000, "يجب أن يأتي بشيء"));
+        got.add(new Asr.Seg(4000, 5000, "مع السلامة"));
+        java.util.List<Asr.Seg> keep = Asr.dropRepeats(before, got);
+        assertEquals(2, keep.size());
+        assertEquals("مع السلامة", keep.get(1).text);
+    }
+
+    @Test public void stuckWordsCollapsed() {
+        assertEquals("السلام عليكم، يخالد، المصرف، مصر،", Asr.collapse("السلام عليكم، يخالد، المصرف، مصر، مصر، مصر، مصر، مصر،"));
+        assertEquals("نبي نمشي نبي نمشي", Asr.collapse("نبي نمشي نبي نمشي"));
+        assertEquals("يجب أن يأتي", Asr.collapse("يجب أن يأتي يجب أن يأتي يجب أن يأتي"));
+    }
 }

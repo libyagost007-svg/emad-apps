@@ -25,7 +25,7 @@ Java_ly_emad_sada_Asr_nFree(JNIEnv *, jclass, jlong ctx) {
 
 // يرجع أسطر: بداية_سنتي\tنهاية_سنتي\tالنص\n
 extern "C" JNIEXPORT jbyteArray JNICALL
-Java_ly_emad_sada_Asr_nSegments(JNIEnv *env, jclass, jlong jctx, jfloatArray jpcm, jint n, jstring jprompt, jint threads, jint audioCtx, jboolean fallback) {
+Java_ly_emad_sada_Asr_nSegments(JNIEnv *env, jclass, jlong jctx, jfloatArray jpcm, jint n, jstring jprompt, jint threads, jint audioCtx, jboolean fallback, jstring jvad) {
     auto *ctx = (whisper_context *) jctx;
     if (!ctx) return env->NewByteArray(0);
     whisper_full_params p = whisper_full_default_params(WHISPER_SAMPLING_GREEDY);
@@ -44,7 +44,19 @@ Java_ly_emad_sada_Asr_nSegments(JNIEnv *env, jclass, jlong jctx, jfloatArray jpc
     if (audioCtx > 0) p.audio_ctx = audioCtx;
     // بدون إعادة المحاولة بحرارة أعلى: أسرع بكثير على صوت المكالمات المشوّش
     if (!fallback) p.temperature_inc = 0.0f;
+    else p.temperature_inc = 0.2f;   // لما يتلخبط (تكرار/احتمال ضعيف) يعاود بحرارة أعلى بدل ما يكرر نفس الجملة
     p.greedy.best_of = 1;
+    p.suppress_nst = true;           // لا رموز وموسيقى وأصوات غير الكلام
+    p.no_speech_thold = 0.6f;
+    p.entropy_thold = 2.4f;
+    p.logprob_thold = -1.0f;
+    // كاشف الكلام (Silero): يشيل السكوت والضجة قبل التفريغ، فما يخترعش جمل في السكوت
+    const char *vad = jvad ? env->GetStringUTFChars(jvad, nullptr) : nullptr;
+    if (vad && vad[0]) {
+        p.vad = true;
+        p.vad_model_path = vad;
+        p.vad_params = whisper_vad_default_params();
+    }
     const char *prompt = jprompt ? env->GetStringUTFChars(jprompt, nullptr) : nullptr;
     if (prompt && prompt[0]) p.initial_prompt = prompt;
     jfloat *pcm = env->GetFloatArrayElements(jpcm, nullptr);
@@ -65,6 +77,7 @@ Java_ly_emad_sada_Asr_nSegments(JNIEnv *env, jclass, jlong jctx, jfloatArray jpc
         __android_log_print(ANDROID_LOG_ERROR, TAG, "whisper_full rc=%d", rc);
     }
     if (prompt) env->ReleaseStringUTFChars(jprompt, prompt);
+    if (vad) env->ReleaseStringUTFChars(jvad, vad);
     jbyteArray arr = env->NewByteArray((jsize) out.size());
     env->SetByteArrayRegion(arr, 0, (jsize) out.size(), (const jbyte *) out.data());
     return arr;
