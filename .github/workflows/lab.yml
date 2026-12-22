@@ -30,10 +30,12 @@ jobs:
           ffprobe -v error -show_entries format=duration -of csv=p=0 call.wav
       - name: Compare
         env: { LC_ALL: C.UTF-8, PYTHONUTF8: "1" }
+        shell: bash
         run: |
+          set +e
           OLD="مكالمة هاتفية باللهجة الليبية. السلام عليكم، كيف حالك، باهي، توا، الحوالة، المصرف."
           NEW="مكالمة هاتفية باللهجة الليبية الشرقية من بنغازي. السلام عليكم، شن الأخبار، شن أحوالك، باهي، توا، هلبا، نبي، نبيك، زعما، لين توا، ما فيش، معليش، ساهل، غدوة، العشية، الحوش، قداش، كان فيه، يا راجل، المصرف، الفرع، الحوالة، المنظومة، السيولة، كشف الحساب، دينار."
-          run() { name=$1; f=$2; shift 2; s=$(date +%s%3N); ./b/bin/whisper-cli "$@" -f $f -l ar -t 4 -bs 1 -bo 1 -np -nt > out_$name.txt 2> err.txt; e=$(date +%s%3N); echo "== $name: $((e-s)) ms"; python3 lab/score.py lab/call.txt out_$name.txt; }
+          run() { name=$1; f=$2; shift 2; s=$(date +%s%3N); ./b/bin/whisper-cli "$@" -f $f -l ar -t 4 -bs 1 -bo 1 -np -nt > out_$name.txt 2> err.txt || { echo "== $name FAILED"; tail -5 err.txt; return 0; }; e=$(date +%s%3N); echo "== $name: $((e-s)) ms"; python3 lab/score.py lab/call.txt out_$name.txt; }
           for f in call line; do
             run ${f}_small_old $f.wav -m small-q8_0.bin -nf --prompt "$OLD"
             run ${f}_small_new $f.wav -m small-q8_0.bin --prompt "$NEW" -sns --vad -vm vad.bin
