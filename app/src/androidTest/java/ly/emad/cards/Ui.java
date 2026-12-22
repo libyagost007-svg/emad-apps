@@ -29,7 +29,12 @@ final class Ui {
 
     /** يقفل لوحة المفاتيح لو مفتوحة (الرجوع يقفلها بس، ما يطلعش من الشاشة). */
     static void hideKeyboard() {
-        if (dev().hasObject(By.pkg(Pattern.compile(".*inputmethod.*")))) { dev().pressBack(); sleep(600); }
+        for (int i = 0; i < 3; i++) {
+            sleep(500);
+            if (!dev().hasObject(By.pkg(Pattern.compile(".*inputmethod.*")))) return;
+            dev().pressBack();
+            sleep(700);
+        }
     }
 
     static void launch(boolean skipWelcome) {

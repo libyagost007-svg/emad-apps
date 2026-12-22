@@ -210,11 +210,16 @@ final class Store {
 
     private void decPending() { sp.edit().putInt("wait.pending", Math.max(0, pending() - 1)).apply(); }
 
-    /** يمنع تكرار نفس الرد إذا وصل بطريقتين خلال دقيقتين. */
+    /**
+     * يمنع تكرار نفس الرد إذا وصل بطريقتين (الاستقبال التلقائي + نافذة السماح) خلال دقيقتين،
+     * بشرط ما فيش طلب جديد انبعت بعده (رد طلب جديد بنفس النص، مثل «رصيد غير كاف»، لازم يظهر).
+     */
     boolean sameAsLast(String text) {
         long now = System.currentTimeMillis();
         String h = Integer.toHexString(text.hashCode());
-        boolean dup = h.equals(sp.getString("last.reply.h", "")) && now - sp.getLong("last.reply.at", 0) < 120_000L;
+        long lastAt = sp.getLong("last.reply.at", 0);
+        boolean dup = h.equals(sp.getString("last.reply.h", "")) && now - lastAt < 120_000L
+                && waitingSince() < lastAt;
         sp.edit().putString("last.reply.h", h).putLong("last.reply.at", now).apply();
         return dup;
     }
