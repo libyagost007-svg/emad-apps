@@ -1,0 +1,48 @@
+name: Rasaili tone probe
+on:
+  push: { branches: [rasaili-tone-probe] }
+permissions: { contents: write }
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        img: ["34", "37.2"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - name: Build
+        run: chmod +x gradlew && ./gradlew --no-daemon assembleRelease && cp app/build/outputs/apk/release/app-release.apk Rasaili.apk
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/local/.ghcup /opt/hostedtoolcache/CodeQL "$ANDROID_HOME/ndk" /usr/local/share/chromium /usr/local/lib/node_modules || true
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Probe on Android ${{ matrix.img }}
+        run: |
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          IMG="system-images;android-${{ matrix.img }};google_apis;x86_64"
+          yes | sdkmanager --install "$IMG" emulator platform-tools > /dev/null
+          export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd -n a -k "$IMG" --force -p "$ANDROID_AVD_HOME/a.avd" 2>&1 | tail -2
+          CFG="$ANDROID_AVD_HOME/a.avd/config.ini"
+          grep -q '^disk.dataPartition.size' "$CFG" && sed -i 's/^disk.dataPartition.size=.*/disk.dataPartition.size=4096M/' "$CFG" || echo "disk.dataPartition.size=4096M" >> "$CFG"
+          nohup emulator -avd a -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -memory 4096 -partition-size 4096 > emu.log 2>&1 &
+          timeout 300 adb wait-for-device || { tail -40 emu.log; exit 1; }
+          for i in $(seq 1 240); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 3; done
+          adb shell getprop ro.build.version.release
+          for s in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $s 0; done
+          adb shell input keyevent 82; sleep 5
+          bash .github/probe/toneprobe.sh Rasaili.apk 2>&1 | tee probe.log; adb logcat -d > dump-logcat.txt
+      - name: Save results
+        if: always()
+        run: |
+          mkdir -p /tmp/ci && cp shot-*.png dump-* log-* probe.log /tmp/ci/ 2>/dev/null || true
+          cd /tmp/ci && git init -q && git checkout -q -b "rasaili-tone-probe-ci-${{ matrix.img }}"
+          git add -A && git -c user.name=ci -c user.email=ci@local commit -qm "probe ${{ github.sha }}" || exit 0
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "rasaili-tone-probe-ci-${{ matrix.img }}"
