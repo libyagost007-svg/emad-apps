@@ -4,7 +4,7 @@ from pesq import pesq
 def sh(*a): subprocess.run(a, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 def load(p, sr):
     sh('ffmpeg','-y','-i',p,'-ac','1','-ar',str(sr),'-c:a','pcm_s16le','/tmp/_l.wav')
-    x, _ = sf.read('/tmp/_l.wav'); return x
+    x, _ = sf.read('/tmp/_l.wav', dtype='float32'); return np.ascontiguousarray(x)
 src, mode = sys.argv[1], sys.argv[2]          # call.wav wb | line.wav nb
 ref_path = 'clean.wav' if mode == 'wb' else 'nb8.wav'
 psr = 16000 if mode == 'wb' else 8000
