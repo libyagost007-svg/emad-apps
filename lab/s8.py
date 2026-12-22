@@ -20,6 +20,15 @@ def prep(inp, outp):
     band = 'highpass=f=70,lowpass=f=7600' if kind=='wa' else 'highpass=f=250,lowpass=f=3600'
     sh('ffmpeg','-y','-i',inp,'-af',f'arnndn=m=sh.rnnn:mix=0.8,{band},dynaudnorm=f=250:g=15:p=0.7:m=8','-ac','1','-ar','16000','-c:a','pcm_s16le',outp)
 
+def gate(inp, sched, outp):
+    # بوابة: الكلام يقعد زي ما هو بالضبط، والسكوت بين الجمل يتخفّض (عشان المرمّز يسكت ويوفر البتات للكلام)
+    x,_=sf.read(inp,dtype='float32'); fl=[int(l) for l in open(sched)]
+    g=np.ones(len(x),dtype='float32')
+    for i,s in enumerate(fl):
+        if not s: g[i*320:(i+1)*320]=0.08
+    k=np.ones(160,dtype='float32')/160; g=np.convolve(g,k,mode='same')
+    sf.write(outp,(x*g).astype('float32'),16000,subtype='PCM_16')
+
 def vad_sched(inp, path):
     x,_=sf.read(inp,dtype='int16'); v=webrtcvad.Vad(2); n=320; fl=[]
     for i in range(0,len(x)-n+1,n): fl.append(1 if v.is_speech(x[i:i+n].tobytes(),16000) else 0)
@@ -102,8 +111,20 @@ for _ in range(14):
 mid,sz=best; enc('prep.pcm',f'{kind}_s8b',60,BW,1,mid,6000,'sched.txt')
 print(f'{kind}: صدى 8 ب يعطي الكلام {mid/1000:.1f} كيلوبت والسكوت تقريباً صفر، والملف {sz*8/dur/1000:.2f} كيلوبت فعلياً', flush=True)
 variants.append((f'صدى 8 ب: +توزيع على الكلام (الكلام {mid//1000}k)',f'{kind}_s8b',60,0,sz))
-variants.append(('صدى 8 ج: ب + تحسين التشغيل NoLACE',f'{kind}_s8b',60,7,sz))
-variants.append(('Opus 8 عادي + NoLACE بس',f'{kind}_p8',20,7,os.path.getsize(f'{kind}_p8.ogg')))
+# صدى 8 هـ: بدون شبكة تنظيف (الكلام يقعد طبيعي للتفريغ): بوابة على السكوت بس + نطاق + توزيع على الكلام + DTX
+band = 'highpass=f=70,lowpass=f=7600' if kind=='wa' else 'highpass=f=250,lowpass=f=3600'
+sh('ffmpeg','-y','-i',src,'-af',band,'-ac','1','-ar','16000','-c:a','pcm_s16le','band.wav')
+vad_sched('band.wav','sched_e.txt'); gate('band.wav','sched_e.txt','gate.wav'); pcm('gate.wav','gate.pcm')
+lo,hi=6000,48000; best=None
+for _ in range(14):
+    m2=(lo+hi)//2
+    s2=enc('gate.pcm',f'{kind}_s8e',60,BW,1,m2,6000,'sched_e.txt')
+    if s2<=target: best=(m2,s2); lo=m2+1
+    else: hi=m2-1
+m2,s2=best; enc('gate.pcm',f'{kind}_s8e',60,BW,1,m2,6000,'sched_e.txt')
+print(f'{kind}: صدى 8 هـ يعطي الكلام {m2/1000:.1f} كيلوبت، والملف {s2*8/dur/1000:.2f} كيلوبت فعلياً', flush=True)
+variants.append((f'صدى 8 هـ: بوابة سكوت بدون تنظيف (الكلام {m2//1000}k)',f'{kind}_s8e',60,0,s2))
+variants=[v for v in variants if not v[1].endswith('_s8a')]
 
 ref16 = wav(refp,16000); refp_s = wav(refp, psr)
 rows=[]
@@ -125,5 +146,7 @@ pcm(csrc,'c.pcm'); cdur=len(wav(csrc,16000))/16000
 prep(csrc,'cprep.wav'); pcm('cprep.wav','cprep.pcm'); vad_sched('cprep.wav','csched.txt')
 open('call1.txt','w').write('1\n'*int(cdur*50+100))
 for k in (8,12,16,20): enc('c.pcm',f'c_{kind}_p{k}',20,'wb',0,k*1000,k*1000,'call1.txt'); dec(f'c_{kind}_p{k}',20,0,f'cdec_{kind}_p{k}.wav')
-enc('cprep.pcm',f'c_{kind}_s8b',60,BW,1,mid,6000,'csched.txt'); dec(f'c_{kind}_s8b',60,0,f'cdec_{kind}_s8b.wav'); dec(f'c_{kind}_s8b',60,7,f'cdec_{kind}_s8c.wav')
-dec(f'c_{kind}_p8',20,7,f'cdec_{kind}_p8n.wav')
+enc('cprep.pcm',f'c_{kind}_s8b',60,BW,1,mid,6000,'csched.txt'); dec(f'c_{kind}_s8b',60,0,f'cdec_{kind}_s8b.wav')
+sh('ffmpeg','-y','-i',csrc,'-af',band,'-ac','1','-ar','16000','-c:a','pcm_s16le','cband.wav')
+vad_sched('cband.wav','csched_e.txt'); gate('cband.wav','csched_e.txt','cgate.wav'); pcm('cgate.wav','cgate.pcm')
+enc('cgate.pcm',f'c_{kind}_s8e',60,BW,1,m2,6000,'csched_e.txt'); dec(f'c_{kind}_s8e',60,0,f'cdec_{kind}_s8e.wav')

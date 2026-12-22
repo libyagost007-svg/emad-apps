@@ -49,17 +49,17 @@ jobs:
           K=${{ matrix.kind }}
           P="مكالمة هاتفية باللهجة الليبية الشرقية من بنغازي. السلام عليكم، شن الأخبار، شن أحوالك، باهي، توا، هلبا، نبي، نبيك، زعما، لين توا، ما فيش، معليش، ساهل، غدوة، العشية، الحوش، قداش، كان فيه، يا راجل، المصرف، الفرع، الحوالة، المنظومة، السيولة، كشف الحساب، دينار."
           tx() { ./b/bin/whisper-cli -m turbo.bin -f $1 -l ar -t 4 -bs 1 -bo 1 -np -nt -sns -fa --prompt "$P" --vad -vm vad.bin > o.txt 2>/dev/null; }
-          for f in dec_${K}_p8_dc0 dec_${K}_p12_dc0 dec_${K}_p16_dc0 dec_${K}_p20_dc0 dec_${K}_s8a_dc0 dec_${K}_s8b_dc0 dec_${K}_s8b_dc7 dec_${K}_p8_dc7; do tx $f.wav; echo "== $f: $(python3 lab/score.py lab/call.txt o.txt)"; done
+          for f in dec_${K}_p8_dc0 dec_${K}_p12_dc0 dec_${K}_p16_dc0 dec_${K}_p20_dc0 dec_${K}_s8b_dc0 dec_${K}_s8e_dc0 dec_${K}_s8e_dc0; do tx $f.wav; echo "== $f: $(python3 lab/score.py lab/call.txt o.txt)"; done
           SRC=$([ $K = wa ] && echo cons_call.wav || echo cons_line.wav)
-          for f in $SRC cdec_${K}_p8 cdec_${K}_p12 cdec_${K}_p16 cdec_${K}_p20 cdec_${K}_s8b cdec_${K}_s8c cdec_${K}_p8n; do g=${f%.wav}.wav; tx $g; echo "== $g: $(python3 lab/cscore.py o.txt)"; done
+          for f in $SRC cdec_${K}_p8 cdec_${K}_p12 cdec_${K}_p16 cdec_${K}_p20 cdec_${K}_s8b cdec_${K}_s8e; do g=${f%.wav}.wav; tx $g; echo "== $g: $(python3 lab/cscore.py o.txt)"; done
       - name: Listening samples (40 s)
         run: |
           K=${{ matrix.kind }}; n=$([ $K = wa ] && echo whatsapp || echo line)
           mkdir -p out
           ffmpeg -loglevel error -y -ss 0 -t 40 -i $([ $K = wa ] && echo call.wav || echo line.wav) out/$n-0-original.wav
           for k in 8 12 16 20; do ffmpeg -loglevel error -y -ss 0 -t 40 -i ${K}_p${k}.ogg -c copy out/$n-opus-${k}kbps.ogg; done
-          ffmpeg -loglevel error -y -ss 0 -t 40 -i ${K}_s8b.ogg -c copy out/$n-sada8-file-8kbps.ogg
-          ffmpeg -loglevel error -y -ss 0 -t 40 -i al_${K}_s8b_dc7.wav -c:a flac out/$n-sada8-as-played-in-sada.flac
+          ffmpeg -loglevel error -y -ss 0 -t 40 -i ${K}_s8b.ogg -c copy out/$n-sada8-denoised-8kbps.ogg
+          ffmpeg -loglevel error -y -ss 0 -t 40 -i ${K}_s8e.ogg -c copy out/$n-sada8-natural-8kbps.ogg
           ls -la out
       - uses: actions/upload-artifact@v4
         with: { name: "s8-${{ matrix.kind }}", path: "out/\nrows_*.json" }
@@ -75,4 +75,4 @@ jobs:
           mkdir out && find art -type f \( -name "*.ogg" -o -name "*.wav" -o -name "*.flac" \) -exec cp {} out/ \;
           ls -la out
           gh release delete sada-8k -y --cleanup-tag 2>/dev/null || true
-          gh release create sada-8k out/* --title "صدى 8: عينات 8 و12 و16 و20 كيلوبت" --notes "مكالمة بلهجة بنغازي (أصوات ليبية مركبة)، 40 ثانية. opus-Nkbps: ترميز عادي. sada8-file-8kbps: ملف صدى 8 بحجمه الحقيقي (يشتغل في أي مشغل). sada8-as-played-in-sada: نفس الملف زي ما يطلع في مشغل صدى بالتحسين." --prerelease --target sada-lab-dialect
+          gh release create sada-8k out/* --title "صدى 8: عينات 8 و12 و16 و20 كيلوبت" --notes "مكالمة بلهجة بنغازي (أصوات ليبية مركبة)، 40 ثانية. opus-Nkbps: ترميز عادي. sada8-natural-8kbps: صدى 8 بدون تنظيف ضجة (الأحسن للتفريغ). sada8-denoised-8kbps: صدى 8 مع تنظيف الضجة. الاثنين ملفات 8 كيلوبت حقيقية تشتغل في أي مشغل." --prerelease --target sada-lab-dialect
