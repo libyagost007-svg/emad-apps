@@ -16,6 +16,7 @@ class OPage(val lines: List<OLine>, val syms: List<OSym>)
 /** قراية نصوص الصفحة داخل التلفون (Tesseract بالعربي والإنجليزي). */
 object Ocr {
     private var api: TessBaseAPI? = null
+    internal fun shared(c: Context) = api(c)
     /** آخر قراية كاملة (للاختبارات والتشخيص). */
     @Volatile var last = ""
 
@@ -106,10 +107,10 @@ object Ocr {
         return Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888)
     }
 
-    private fun pass(a: TessBaseAPI, img: Bitmap, k: Float, mode: Int): Pair<List<OWord>, List<OSym>> {
-        a.pageSegMode = mode
-        a.setImage(img); a.utF8Text
-        val words = ArrayList<OWord>(); val syms = ArrayList<OSym>()
+    /** آخر نص خام رجّعه القارئ (للتشخيص). */
+    @Volatile var lastRaw = ""
+
+    private fun iterate(a: TessBaseAPI, k: Float, words: MutableList<OWord>, syms: MutableList<OSym>) {
         a.resultIterator?.let { it ->
             val lv = TessBaseAPI.PageIteratorLevel.RIL_WORD; it.begin()
             do { val s = it.getUTF8Text(lv)?.trim(); if (!s.isNullOrEmpty()) words.add(OWord(s, rf(it.getBoundingRect(lv), k), it.confidence(lv))) } while (it.next(lv))
@@ -122,6 +123,18 @@ object Ocr {
                 if (!s.isNullOrEmpty() && s.length == 1 && s[0].code < 0x0600) syms.add(OSym(s, rf(it.getBoundingRect(lv), k), it.confidence(lv)))
             } while (it.next(lv))
             it.delete()
+        }
+    }
+
+    internal fun pass(a: TessBaseAPI, img: Bitmap, k: Float, mode: Int): Pair<List<OWord>, List<OSym>> {
+        a.pageSegMode = mode
+        a.setImage(img); val raw = a.utF8Text ?: ""; lastRaw = raw
+        val words = ArrayList<OWord>(); val syms = ArrayList<OSym>()
+        iterate(a, k, words, syms)
+        // لو النص الخام فيه كلام والكلمات طلعت فاضية: نعاودوا مرة ثانية من الأول
+        if (words.isEmpty() && raw.any { it.isLetterOrDigit() }) {
+            a.clear(); a.pageSegMode = mode; a.setImage(img); a.utF8Text
+            iterate(a, k, words, syms)
         }
         a.clear()
         return words to syms
@@ -163,7 +176,7 @@ object Ocr {
                 val (gw, gs) = pass(a, big, 1.5f, TessBaseAPI.PageSegMode.PSM_SINGLE_LINE); big.recycle()
                 if (gw.sumOf { it.conf.toDouble() } > cw.sumOf { it.conf.toDouble() }) { cw = gw; cs = gs }
             }
-            dumpDir?.let { d -> runCatching { java.io.File(d, "band_$bi.png").outputStream().use { crop.compress(Bitmap.CompressFormat.PNG, 100, it) }; java.io.File(d, "band_$bi.txt").writeText(b.joinToString(",") + " " + cw.joinToString(" ") { "${it.text}(${it.conf.toInt()})" }) } }
+            dumpDir?.let { d -> runCatching { java.io.File(d, "band_$bi.png").outputStream().use { crop.compress(Bitmap.CompressFormat.PNG, 100, it) }; java.io.File(d, "band_$bi.txt").writeText(b.joinToString(",") + " " + cw.joinToString(" ") { "${it.text}(${it.conf.toInt()})" } + "\nraw: " + lastRaw) } }
             crop.recycle()
             fun off(r: RectF) = RectF((r.left - PAD + b[0]) / k, (r.top - PAD + b[1]) / k, (r.right - PAD + b[0]) / k, (r.bottom - PAD + b[1]) / k)
             cw.filter { it.text.any { ch -> ch.isLetterOrDigit() } }.forEach { ws += OWord(it.text, off(it.box), it.conf) }

@@ -27,21 +27,18 @@ class DiagTest {
         fun bin(b: Bitmap): Bitmap { val w = b.width; val h = b.height; val px = IntArray(w * h); b.getPixels(px, 0, w, 0, 0, w, h); for (i in px.indices) { val v = ((px[i] shr 16 and 255) + (px[i] shr 8 and 255) + (px[i] and 255)) / 3; px[i] = if (v < 150) 0xFF000000.toInt() else -1 }; return Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888) }
         fun run(a: TessBaseAPI, psm: Int, set: (TessBaseAPI) -> Unit): String { a.pageSegMode = psm; set(a); val t = a.utF8Text?.replace('\n', ' ')?.trim() ?: "∅"; val m = a.meanConfidence(); a.clear(); return "$t ($m)" }
         val names = tc.assets.list("diag")!!.sorted()
-        for (n in names) {
-            val b = tc.assets.open("diag/$n").use { BitmapFactory.decodeStream(it) }.copy(Bitmap.Config.ARGB_8888, false)
-            val f = File(c.cacheDir, n); tc.assets.open("diag/$n").use { i -> f.outputStream().use { i.copyTo(it) } }
-            val g = grey(b); val bb = bin(b)
-            note("== $n ${b.width}x${b.height}")
-            val L = TessBaseAPI.PageSegMode.PSM_SINGLE_LINE; val B = TessBaseAPI.PageSegMode.PSM_SINGLE_BLOCK
-            runCatching { note("  bmp      : " + run(ae, L) { it.setImage(b) }) }.onFailure { note("  bmp ! $it") }
-            runCatching { note("  grey8    : " + run(ae, L) { it.setImage(g, b.width, b.height, 1, b.width) }) }.onFailure { note("  grey8 ! $it") }
-            runCatching { note("  binary   : " + run(ae, L) { it.setImage(bb) }) }.onFailure { note("  binary ! $it") }
-            runCatching { note("  file     : " + run(ae, L) { it.setImage(f) }) }.onFailure { note("  file ! $it") }
-            runCatching { note("  ara only : " + run(ar, L) { it.setImage(b) }) }.onFailure { note("  ara ! $it") }
-            runCatching { note("  ara grey8: " + run(ar, L) { it.setImage(g, b.width, b.height, 1, b.width) }) }.onFailure { note("  arag ! $it") }
-            runCatching { note("  no dpi   : " + run(nd, L) { it.setImage(b) }) }.onFailure { note("  nodpi ! $it") }
-            runCatching { note("  block    : " + run(ae, B) { it.setImage(b) }) }.onFailure { note("  block ! $it") }
-        }
+        val bands = names.map { n -> n to tc.assets.open("diag/$n").use { BitmapFactory.decodeStream(it) }.copy(Bitmap.Config.ARGB_8888, false) }
+        val L = TessBaseAPI.PageSegMode.PSM_SINGLE_LINE
+        fun words(a: TessBaseAPI, b: Bitmap) = runCatching { val (w, _) = Ocr.pass(a, b, 1f, L); w.joinToString(" ") { "${it.text}(${it.conf.toInt()})" } + "  ‖raw: " + Ocr.lastRaw.replace('\n', ' ').trim() }.getOrElse { "! $it" }
+        note("--- A: قارئ جديد، نفس طريقة التطبيق (كلمات بالمؤشر)")
+        for ((n, b) in bands) note("  $n: " + words(ae, b))
+        note("--- B: القارئ المشترك بعد قراية صفحة كاملة")
+        val page = tc.assets.open("form_naskh.png").use { BitmapFactory.decodeStream(it) }.copy(Bitmap.Config.ARGB_8888, false)
+        runCatching { Ocr.read(c, page) }.onFailure { note("read ! $it") }
+        val sh = Ocr.shared(c)
+        for ((n, b) in bands) note("  $n: " + words(sh, b))
+        note("--- C: utF8Text بس على القارئ المشترك")
+        for ((n, b) in bands) { sh.pageSegMode = L; sh.setImage(b); note("  $n: " + (sh.utF8Text ?: "∅").replace('\n', ' ')); sh.clear() }
         ae.recycle(); ar.recycle(); nd.recycle()
     }
 }
