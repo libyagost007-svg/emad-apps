@@ -155,7 +155,7 @@ public class GuardService extends AccessibilityService {
             h.removeCallbacksAndMessages(null); // لا تتداخل مؤقتات عملية سابقة مع هذه
             intentIdx = 0; trail.clear(); choosing = false; maxDone = false; pendingChoices = null;
             busy = true; scanning = false; selecting = false; target = name; back = backTo;
-            toggled = entered = desiredSet = false; scrolls = 0; confirms = 0; wizardClicks = 0; lostAt = 0; lastSysCheck = 0; sysBefore = null; settled = false; settling = false; lastClickAt = 0; lastScrollAt = 0; clickedNav.clear(); sawSimPage = false; navClicks = 0; dismissClicks = 0; sawSimPage = false; navClicks = 0; dismissClicks = 0; lastSig = null;
+            toggled = entered = desiredSet = false; scrolls = 0; confirms = 0; wizardClicks = 0; lostAt = 0; lastSysCheck = 0; sysBefore = null; settled = false; settling = false; lastClickAt = 0; lastScrollAt = 0; lastWasSwipe = false; clickedNav.clear(); sawSimPage = false; navClicks = 0; dismissClicks = 0; sawSimPage = false; navClicks = 0; dismissClicks = 0; lastSig = null;
             start = SystemClock.elapsedRealtime();
             Ui.buzz(this, false);
             if (Build.VERSION.SDK_INT >= 31) performGlobalAction(GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE);
@@ -174,7 +174,7 @@ public class GuardService extends AccessibilityService {
             h.removeCallbacksAndMessages(null);
             intentIdx = 0; trail.clear();
             busy = true; scanning = true; selecting = false; back = backTo; target = null;
-            toggled = entered = desiredSet = false; scrolls = 0; confirms = 0; wizardClicks = 0; lostAt = 0; lastSysCheck = 0; sysBefore = null; settled = false; settling = false; lastClickAt = 0; lastScrollAt = 0; clickedNav.clear(); sawSimPage = false; navClicks = 0; dismissClicks = 0;
+            toggled = entered = desiredSet = false; scrolls = 0; confirms = 0; wizardClicks = 0; lostAt = 0; lastSysCheck = 0; sysBefore = null; settled = false; settling = false; lastClickAt = 0; lastScrollAt = 0; lastWasSwipe = false; clickedNav.clear(); sawSimPage = false; navClicks = 0; dismissClicks = 0;
             found.clear(); section = -1; stillPages = 0; lastSig = null;
             start = SystemClock.elapsedRealtime();
             Ui.buzz(this, false);
@@ -1112,17 +1112,21 @@ public class GuardService extends AccessibilityService {
     /** تمرير للأسفل؛ إن لم تتحرك القائمة نسحبها بإصبع. */
     private long lastScrollAt;
     static final long SCROLL_GAP = 320; // حركة التمرير تاخذ وقت: لا نمرّر فوق تمرير لم يكتمل
+    static final long SWIPE_GAP = 700;  // السحب بالإصبع يدوم 350ms + استقرار؛ سحبتان متداخلتان تلخبطان اللمس
+    private boolean lastWasSwipe;
 
     /** يرجع false إن تأجّل التمرير لأن التمرير السابق لم يكتمل بعد. */
     private boolean scrollDown(AccessibilityNodeInfo sc, List<AccessibilityNodeInfo> roots) {
         long now = SystemClock.elapsedRealtime();
-        if (!scanning && now - lastScrollAt < SCROLL_GAP) { again(SCROLL_GAP - (now - lastScrollAt)); return false; }
+        long gap = lastWasSwipe ? SWIPE_GAP : SCROLL_GAP;
+        if (!scanning && now - lastScrollAt < gap) { again(gap - (now - lastScrollAt)); return false; }
         lastScrollAt = now;
         scrollDown0(sc, roots);
         return true;
     }
 
     private void scrollDown0(AccessibilityNodeInfo sc, List<AccessibilityNodeInfo> roots) {
+        lastWasSwipe = false;
         String sig = signature(roots);
         boolean same = sig.equals(lastSig);
         lastSig = sig;
@@ -1132,6 +1136,7 @@ public class GuardService extends AccessibilityService {
             if (ok) return;
         }
         tr("swipe");
+        lastWasSwipe = true;
         Rect r = new Rect();
         sc.getBoundsInScreen(r);
         if (r.height() < 100) return;
