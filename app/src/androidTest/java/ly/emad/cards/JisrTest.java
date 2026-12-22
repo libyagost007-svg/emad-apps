@@ -338,7 +338,8 @@ public class JisrTest {
         click(By.res(PKG, "buy"), "زر الشراء");
         sleep(300);
         shot("c5_pin_error");
-        assertNotNull("ما طلعش تنبيه الرقم الناقص", res("pin_err", 3000));
+        hideKeyboard();
+        assertNotNull("ما طلعش تنبيه الرقم الناقص", scrollTo(By.res(PKG, "pin_err"), 4));
         assertFalse("انبعت طلب برقم ناقص", store().waiting());
     }
 
