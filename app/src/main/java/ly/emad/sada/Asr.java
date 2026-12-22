@@ -180,8 +180,8 @@ public final class Asr {
             if (quiet(pcm16k, at, n)) { skipped++; if (cb != null) cb.on(at + n, pcm16k.length); continue; }
             float[] part0 = new float[Math.max(n, 16000)];
             System.arraycopy(pcm16k, at, part0, 0, n);
-            // الأجزاء القصيرة: نافذة ترميز أصغر = أسرع بكثير (1500 = 30 ث كاملة)
-            int actx = n >= 16000 * 20 ? 0 : Math.min(1500, (int) (n / 16000.0 * 50) + 128);
+            // نافذة الترميز كاملة دايماً: محرك turbo لما تصغّرها في المقاطع القصيرة يطلع كلام بلغات ثانية (ثبت في اختبار المحاكي)
+            int actx = 0;
             byte[] raw = nSegments(ctx, part0, part0.length, PROMPT, threads(), actx, FALLBACK, vad);
             long off = at * 1000L / 16000;
             List<Seg> got = new ArrayList<>();
