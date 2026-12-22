@@ -1,0 +1,89 @@
+name: Speed lab (rasaili tests, no release)
+# تجربة تسريع: نفس اختبارات «رسائلي» كاملة بثلاث إعدادات للمحاكي ونقارن الوقت. ما فيش نشر.
+on:
+  push: { branches: [speed-lab] }
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Unit tests and build
+        run: chmod +x gradlew && ./gradlew --no-daemon testReleaseUnitTest assembleRelease
+      - run: |
+          V=$(grep -oP 'versionName "\K[^"]+' app/build.gradle)
+          cp app/build/outputs/apk/release/app-release.apk "Rasaili-$V.apk"
+      - uses: actions/upload-artifact@v4
+        with: { name: apk, path: "Rasaili-*.apk" }
+
+  device:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [base, emu, emu-ui]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: apk }
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          nproc; free -g
+      - run: pip3 install hijridate
+      - if: matrix.variant == 'emu-ui'
+        run: cp .github/ui_fast.py .github/ui.py
+      - if: matrix.variant != 'base'
+        uses: actions/cache@v4
+        id: avd
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: avd-34-google_apis-x86_64-4c-v1
+      - if: matrix.variant != 'base' && steps.avd.outputs.cache-hit != 'true'
+        name: Make the emulator snapshot (first time only)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          cores: 4
+          ram-size: 4096M
+          force-avd-creation: false
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: echo "snapshot saved"
+      - if: matrix.variant == 'base'
+        name: Tests (current settings)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: bash .github/smoke.sh Rasaili-*.apk 2>&1 | tee smoke.log; grep -q "ALL TESTS PASSED" smoke.log
+      - if: matrix.variant != 'base'
+        name: Tests (4 cores, snapshot boot)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          cores: 4
+          ram-size: 4096M
+          force-avd-creation: false
+          disable-animations: true
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash .github/smoke.sh Rasaili-*.apk 2>&1 | tee smoke.log; grep -q "ALL TESTS PASSED" smoke.log
+      - if: always()
+        run: grep -E "^(FAIL|ALL TESTS)" smoke.log || true; grep -c "^PASS" smoke.log || true
