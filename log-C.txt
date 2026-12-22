@@ -1,0 +1,16 @@
+12-22 07:18:51.861   630   630 D NotifAttentionHelper: buzzBeepBlinkLocked NotificationRecord(0x0fe1609e: pkg=ly.emad.rasaili user=UserHandle{0} id=1003 tag=null importance=4 key=0|ly.emad.rasaili|1003|null|10237: Notification(channel=messages shortcut=chat_3 contentView=null vibrate=null sound=null defaults=0 flags=AUTO_CANCEL color=0xff1aab93 category=msg actions=1 vis=PRIVATE template=android.app.Notification$MessagingStyle))
+12-22 07:18:51.862  1067  1313 D RingtonePlayer: playAsync(uri=content://settings/system/notification_sound, user=UserHandle{0})
+12-22 07:18:51.863  1067  1313 D RingtonePlayer: play uri=content://settings/system/notification_sound
+12-22 07:18:51.864  1067  5754 D RingtonePlayer: RemoveFirst
+12-22 07:18:51.864  1067  5754 D RingtonePlayer: PLAY
+12-22 07:18:51.864  1067  5754 D RingtonePlayer: startSound()
+12-22 07:18:51.864  1067  5755 D RingtonePlayer: in run: new looper Looper (Thread-9, tid 106) {218173b}
+12-22 07:18:51.879  1067  5755 D RingtonePlayer: requesting AudioFocus
+12-22 07:18:51.881   630   630 D NotifAttentionHelper: buzzBeepBlinkLocked NotificationRecord(0x01777f95: pkg=ly.emad.rasaili user=UserHandle{0} id=650000 tag=null importance=4 key=0|ly.emad.rasaili|650000|null|10237: Notification(channel=salary shortcut=null contentView=null vibrate=null sound=null defaults=0 flags=AUTO_CANCEL|SILENT color=0xff1aab93 vis=PRIVATE publicVersion=Notification(channel=salary shortcut=null contentView=null vibrate=null sound=null defaults=0 flags=0 color=0xff1aab93 vis=PRIVATE template=null) template=android.app.Notification$BigTextStyle))
+12-22 07:18:51.883  1067  5755 D RingtonePlayer: notification will be delayed by 500ms
+12-22 07:18:52.139   630   630 D NotifAttentionHelper: buzzBeepBlinkLocked NotificationRecord(0x036d0380: pkg=ly.emad.rasaili user=UserHandle{0} id=0 tag=0|ly.emad.rasaili|g:Aggregate_AlertingSection importance=4 key=0|ly.emad.rasaili|0|0|ly.emad.rasaili|g:Aggregate_AlertingSection|10237|0|ly.emad.rasaili|g:Aggregate_AlertingSection: Notification(channel=salary shortcut=null contentView=null vibrate=null sound=null defaults=0 flags=AUTO_CANCEL|LOCAL_ONLY|GROUP_SUMMARY|AUTOGROUP_SUMMARY|SILENT color=0x00000000 groupKey=0|ly.emad.rasaili|g:Aggregate_AlertingSection vis=PRIVATE template=null))
+12-22 07:18:52.383  1067  5755 D RingtonePlayer: player.start piid:119
+12-22 07:18:54.218  1067  5755 D RingtonePlayer: onCompletion() abandoning AudioFocus
+12-22 07:18:54.219  1067  5755 D RingtonePlayer: onCompletion queue size=0
+12-22 07:18:54.219  1067  5755 D RingtonePlayer: in onCompletion quitting looper Looper (Thread-9, tid 106) {218173b}
+12-22 07:18:54.219  1067  5755 I NotificationPlayer: About to release MediaPlayer piid:119 due to onCompletion

@@ -1,0 +1,55 @@
+Success
+ly.emad.rasaili
+OK
+tapped desc:المزيد (40, 282)
+tapped الضبط (137, 594)
+tapped الإشعارات ( (160, 518)
+tapped نغمة الإشعار (160, 316)
+saved
+chosen tone: None
+back on the line page
+run-as: package not debuggable: ly.emad.rasaili
+OK
+SCENARIO A: RESULT key=0|ly.emad.rasaili|1002|null|10237 channel=messages sound=null soundKey=0|ly.emad.rasaili|1002|null|10237 played=message
+   A log: 12-22 07:18:13.277  4969  5293 I tflite  : Replacing 301 out of 301 node(s) with delegate (TfLiteXNNPackDelegate) node, yielding 1 partitions for subgraph 0.
+OK
+SCENARIO B: RESULT notification-not-found soundKey=0|ly.emad.rasaili|1003|null|10237
+OK
+SCENARIO C: RESULT notification-not-found soundKey=0|ly.emad.rasaili|1003|null|10237
+OK
+SCENARIO D: RESULT key=0|ly.emad.rasaili|1004|null|10237 channel=messages sound=null soundKey=0|ly.emad.rasaili|1004|null|10237 played=message
+OK
+SCENARIO E: RESULT key=0|ly.emad.rasaili|1005|null|10237 channel=messages sound=null soundKey=0|ly.emad.rasaili|1004|null|10237 played=no-new-sound
+OK
+SCENARIO E2: RESULT key=0|ly.emad.rasaili|1006|null|10237 channel=messages sound=null soundKey=0|ly.emad.rasaili|1006|null|10237 played=message
+OK
+SCENARIO F: RESULT key=0|ly.emad.rasaili|1007|null|10237 channel=quiet sound=null soundKey=0|ly.emad.rasaili|1006|null|10237 played=no-new-sound
+app process killed
+OK
+SCENARIO G: RESULT key=0|ly.emad.rasaili|1008|null|10237 channel=messages sound=null soundKey=0|ly.emad.rasaili|1008|null|10237 played=message
+OK
+OK
+SCENARIO H1: RESULT key=0|ly.emad.rasaili|1009|null|10237 channel=messages sound=null soundKey=0|ly.emad.rasaili|1008|null|10237 played=no-new-sound
+   H1 log: 12-22 07:19:57.607   630   630 E NotifAttentionHelper: Muting recently noisy 0|ly.emad.rasaili|1010|null|10237
+SCENARIO H2: RESULT key=0|ly.emad.rasaili|1010|null|10237 channel=messages sound=null soundKey=0|ly.emad.rasaili|1008|null|10237 played=no-new-sound
+OK
+SCENARIO I: RESULT key=0|ly.emad.rasaili|1011|null|10237 channel=messages sound=null soundKey=0|ly.emad.rasaili|1011|null|10237 played=message
+OK
+OK
+SCENARIO J: RESULT notification-not-found soundKey=0|ly.emad.rasaili|1011|null|10237
+OK
+SCENARIO K: RESULT key=0|ly.emad.rasaili|1012|null|10237 channel=messages sound=null soundKey=0|ly.emad.rasaili|1012|null|10237 played=message
+OK
+SCENARIO L: RESULT key=0|ly.emad.rasaili|1013|null|10237 channel=messages sound=null soundKey=0|ly.emad.rasaili|1013|null|10237 played=message
+      AppSettings: ly.emad.rasaili (10237) importance=DEFAULT userSet=false
+        NotificationChannel{mId='salary', mName=وصول الراتب, mDescription=, mImportance=4, mBypassDnd=false, mLockscreenVisibility=-1000, mSound=content://settings/system/notification_sound, mLights=false, mLightColor=0, mVibrationPattern=null, mVibrationEffect=null, mUserLockedFields=0, mUserVisibleTaskShown=false, mVibrationEnabled=false, mShowBadge=true, mDeleted=false, mDeletedTimeMs=-1, mGroup='null', mAudioAttributes=AudioAttributes: usage=USAGE_NOTIFICATION content=CONTENT_TYPE_SONIFICATION flags=0x800(FLAG_MUTE_HAPTIC)  tags= bundle=null, mBlockableSystem=false, mAllowBubbles=-1, mImportanceLockedDefaultApp=false, mOriginalImp=4, mParent=null, mConversationId=null, mDemoted=false, mImportantConvo=false, mLastNotificationUpdateTimeMs=0, isBundle=false, emoji=null}
+        NotificationChannel{mId='messages', mName=الرسائل, mDescription=hasDescription , mImportance=4, mBypassDnd=false, mLockscreenVisibility=-1000, mSound=content://settings/system/notification_sound, mLights=false, mLightColor=0, mVibrationPattern=null, mVibrationEffect=null, mUserLockedFields=0, mUserVisibleTaskShown=false, mVibrationEnabled=false, mShowBadge=true, mDeleted=false, mDeletedTimeMs=-1, mGroup='null', mAudioAttributes=AudioAttributes: usage=USAGE_NOTIFICATION content=CONTENT_TYPE_SONIFICATION flags=0x800(FLAG_MUTE_HAPTIC)  tags= bundle=null, mBlockableSystem=false, mAllowBubbles=-1, mImportanceLockedDefaultApp=false, mOriginalImp=4, mParent=null, mConversationId=null, mDemoted=false, mImportantConvo=false, mLastNotificationUpdateTimeMs=1797924115255, isBundle=false, emoji=null}
+        NotificationChannel{mId='quiet', mName=العروض والرسائل الصامتة, mDescription=, mImportance=1, mBypassDnd=false, mLockscreenVisibility=-1000, mSound=content://settings/system/notification_sound, mLights=false, mLightColor=0, mVibrationPattern=null, mVibrationEffect=null, mUserLockedFields=0, mUserVisibleTaskShown=false, mVibrationEnabled=false, mShowBadge=true, mDeleted=false, mDeletedTimeMs=-1, mGroup='null', mAudioAttributes=AudioAttributes: usage=USAGE_NOTIFICATION content=CONTENT_TYPE_SONIFICATION flags=0x800(FLAG_MUTE_HAPTIC)  tags= bundle=null, mBlockableSystem=false, mAllowBubbles=-1, mImportanceLockedDefaultApp=false, mOriginalImp=1, mParent=null, mConversationId=null, mDemoted=false, mImportantConvo=false, mLastNotificationUpdateTimeMs=0, isBundle=false, emoji=null}
+CH: effectiveNotificationChannel=NotificationChannel{mId='messages', mName=الرسائل, mDescription=hasDescription , mImportance=4, mBypassDnd=false, mLockscreenVisibility=-1000, mSound=content://settings/system/notification_sound, mLights=false, mLightColor=0, mVibrationPattern=null, mVibrationEffect=null, mUserLockedFields=0, mUserVisibleTaskShown=false, mVibrationEnabled=false, mShowBadge=true, mD
+CH: effectiveNotificationChannel=NotificationChannel{mId='messages', mName=الرسائل, mDescription=hasDescription , mImportance=4, mBypassDnd=false, mLockscreenVisibility=-1000, mSound=content://settings/system/notification_sound, mLights=false, mLightColor=0, mVibrationPattern=null, mVibrationEffect=null, mUserLockedFields=0, mUserVisibleTaskShown=false, mVibrationEnabled=false, mShowBadge=true, mD
+CH: NotificationChannel{mId='salary', mName=وصول الراتب, mDescription=, mImportance=4, mBypassDnd=false, mLockscreenVisibility=-1000, mSound=content://settings/system/notification_sound, mLights=false, mLightColor=0, mVibrationPattern=null, mVibrationEffect=null, mUserLockedFields=0, mUserVisibleTaskShown=false, mVibrationEnabled=false, mShowBadge=true, mDeleted=false, mDeletedTimeMs=-1, mGroup='n
+CH: NotificationChannel{mId='messages', mName=الرسائل, mDescription=hasDescription , mImportance=4, mBypassDnd=false, mLockscreenVisibility=-1000, mSound=content://settings/system/notification_sound, mLights=false, mLightColor=0, mVibrationPattern=null, mVibrationEffect=null, mUserLockedFields=0, mUserVisibleTaskShown=false, mVibrationEnabled=false, mShowBadge=true, mDeleted=false, mDeletedTimeMs=
+CH: NotificationChannel{mId='quiet', mName=العروض والرسائل الصامتة, mDescription=, mImportance=1, mBypassDnd=false, mLockscreenVisibility=-1000, mSound=content://settings/system/notification_sound, mLights=false, mLightColor=0, mVibrationPattern=null, mVibrationEffect=null, mUserLockedFields=0, mUserVisibleTaskShown=false, mVibrationEnabled=false, mShowBadge=true, mDeleted=false, mDeletedTimeMs=-1
+CH: NotificationChannel{mId='bundles', mName=انتهاء الباقات, mDescription=, mImportance=3, mBypassDnd=false, mLockscreenVisibility=-1000, mSound=content://settings/system/notification_sound, mLights=false, mLightColor=0, mVibrationPattern=null, mVibrationEffect=null, mUserLockedFields=0, mUserVisibleTaskShown=false, mVibrationEnabled=false, mShowBadge=true, mDeleted=false, mDeletedTimeMs=-1, mGrou
+CH: NotificationChannel{mId='bank_alert', mName=تنبيه المبالغ الكبيرة, mDescription=, mImportance=4, mBypassDnd=false, mLockscreenVisibility=-1000, mSound=content://settings/system/notification_sound, mLights=false, mLightColor=0, mVibrationPattern=[0, 300, 150, 300, 150, 300], mVibrationEffect=Composed{segments=[Step{amplitude=0.0, duration=0}, Step{amplitude=-1.0, duration=300}, Step{amplitude=0
+PROBE DONE

@@ -1,0 +1,15 @@
+12-22 07:19:22.838  2907  2963 I Rasaili : alarm set at 1797930000000 (in 6037s) exact=true
+12-22 07:19:23.066   630   630 D NotifAttentionHelper: buzzBeepBlinkLocked NotificationRecord(0x01de48f2: pkg=ly.emad.rasaili user=UserHandle{0} id=1004 tag=null importance=4 key=0|ly.emad.rasaili|1004|null|10237: Notification(channel=messages shortcut=chat_4 contentView=null vibrate=null sound=null defaults=0 flags=AUTO_CANCEL color=0xff1aab93 category=msg actions=1 vis=PRIVATE template=android.app.Notification$MessagingStyle))
+12-22 07:19:23.067  1067  3426 D RingtonePlayer: playAsync(uri=content://settings/system/notification_sound, user=UserHandle{0})
+12-22 07:19:23.068  1067  3426 D RingtonePlayer: play uri=content://settings/system/notification_sound
+12-22 07:19:23.069  1067  6178 D RingtonePlayer: RemoveFirst
+12-22 07:19:23.069  1067  6178 D RingtonePlayer: PLAY
+12-22 07:19:23.069  1067  6178 D RingtonePlayer: startSound()
+12-22 07:19:23.069  1067  6179 D RingtonePlayer: in run: new looper Looper (Thread-10, tid 109) {6fc2c15}
+12-22 07:19:23.096  1067  6179 D RingtonePlayer: requesting AudioFocus
+12-22 07:19:23.098  1067  6179 D RingtonePlayer: notification will be delayed by 500ms
+12-22 07:19:23.598  1067  6179 D RingtonePlayer: player.start piid:127
+12-22 07:19:25.377  1067  6179 D RingtonePlayer: onCompletion() abandoning AudioFocus
+12-22 07:19:25.378  1067  6179 D RingtonePlayer: onCompletion queue size=0
+12-22 07:19:25.378  1067  6179 D RingtonePlayer: in onCompletion quitting looper Looper (Thread-10, tid 109) {6fc2c15}
+12-22 07:19:25.378  1067  6179 I NotificationPlayer: About to release MediaPlayer piid:127 due to onCompletion
