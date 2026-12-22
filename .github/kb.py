@@ -6,8 +6,10 @@
   state.tsv  سطور «مفتاح قيمة»: panel lang page shift numrow design lens cursor popup… preview sug… effect long_ms preview_ms
              popup_ms langs keys_area، وسطور اللوحات: clip… clip_img… clip_count… clip_menu… clip_act… emoji… menu…
   dock_keys.tsv / dock_state.tsv  نفس الشكل لكيبورد التجربة في صفحات الإعدادات.
-  editor.tsv  محرر الأزرار: id \t page \t row \t index \t cx \t cy \t w \t h (و newrow \t page \t - \t - \t cx \t cy \t w \t h)
-  editor_state.tsv  page / selected / dirty / keys
+  editor.tsv  محرر الأزرار (app/EditorCanvas.testLines): id \t page \t row \t index \t cx \t cy \t w \t h لكل زر،
+              emptyrow \t page \t row \t - \t … لكل صف فاضي، و newrow \t page \t - \t - \t … لشريط «+ صف جديد»
+              (الصفوف والترتيب من 0، والصفوف الفاضية محسوبة، زي EditOps/Design).
+  editor_state.tsv  page / selected / dirty / keys / rows / drag / warn… (app/KeyEditor.writeOut)
 كل كتابة تُسجَّل أيضاً في logcat «MidadTest <kind> <seq> <base64>» (أو أجزاء <seq>.<i>/<n>) لما الملف ما يتقراش.
 سطر الأوامر:  kb.py keys | state | dock | editor | type ض ص | hold ا [ms]
 """
@@ -84,7 +86,7 @@ def cat(name):
     t = ui.run(["exec-out", "cat " + D + name + " 2>/dev/null"], timeout=20, binary=True).decode("utf-8", "replace")
     if t.strip():
         return t
-    if name.endswith(".tsv") and name.split(".")[0] in ("keys", "state", "dock_keys", "dock_state"):
+    if name.endswith(".tsv") and name.split(".")[0] in ("keys", "state", "dock_keys", "dock_state", "editor", "editor_state"):
         return _from_log(name.split(".")[0])
     return ""
 
@@ -104,6 +106,8 @@ def reset(dock=False):
 
 def reset_editor():
     ui.sh("rm -f %seditor.tsv %seditor_state.tsv" % (D, D))
+    for k in ("editor", "editor_state"):
+        _LOG_FLOOR[k] = _log_seq(k)
 
 
 # ================================================================== keys
@@ -413,9 +417,13 @@ class EKey:
 
 
 class EditorView:
+    """editor.tsv + editor_state.tsv. keys = the real keys; emptyrows = the dashed «صف فاضي» places (a row with no key yet);
+    newrows = the «+ صف جديد» strip of the page shown."""
+
     def __init__(self, text, st):
         self.keys = []
         self.newrows = []
+        self.emptyrows = []
         for line in (text or "").splitlines():
             p = line.split("\t")
             if len(p) < 8:
@@ -426,18 +434,25 @@ class EditorView:
                 continue
             if p[0] == "newrow":
                 self.newrows.append(e)
+            elif p[0] == "emptyrow":
+                self.emptyrows.append(e)
             else:
                 self.keys.append(e)
         self.state = {}
+        self.warns = []
         for line in (st or "").splitlines():
             if not line.strip():
                 continue
             k, _, v = line.replace("\t", " ").partition(" ")
-            self.state.setdefault(k.strip(), v.strip())
+            k, v = k.strip(), v.strip()
+            if k == "warn":
+                self.warns.append(nfc(v))
+            self.state.setdefault(k, v)
 
     page = property(lambda s: s.state.get("page"))
     selected = property(lambda s: s.state.get("selected"))
     dirty = property(lambda s: s.state.get("dirty"))
+    drag = property(lambda s: s.state.get("drag"))
 
     def key(self, kid):
         for k in self.keys:
@@ -452,8 +467,20 @@ class EditorView:
         return sorted([k for k in self.keys if k.page == page and k.row == r], key=lambda k: k.index)
 
     def nrows(self, page):
-        rs = [k.row for k in self.keys if k.page == page]
+        """Rows of page, empty rows included (state «rows» when it is about this page, else from the lines)."""
+        if self.page == page:
+            try:
+                return int(self.state.get("rows"))
+            except (TypeError, ValueError):
+                pass
+        rs = [k.row for k in self.keys + self.emptyrows if k.page == page]
         return (max(rs) + 1) if rs else 0
+
+    def nkeys(self):
+        try:
+            return int(self.state.get("keys"))
+        except (TypeError, ValueError):
+            return None
 
     def newrow(self, page):
         for n in self.newrows:
@@ -461,8 +488,14 @@ class EditorView:
                 return n
         return None
 
+    def emptyrow(self, page, r=None):
+        for n in self.emptyrows:
+            if n.page == page and (r is None or n.row == r):
+                return n
+        return None
+
     def rects(self):
-        return [k.rect for k in self.keys] + [n.rect for n in self.newrows]
+        return [k.rect for k in self.keys] + [n.rect for n in self.emptyrows] + [n.rect for n in self.newrows]
 
     @property
     def ok(self):

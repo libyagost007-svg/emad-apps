@@ -30,13 +30,18 @@ START = time.time()
 BUDGET = float(os.environ.get("MIDAD_BUDGET", 24 * 60))
 
 PAGES = ["themes", "editor", "typing", "phrases", "clipboard", "emoji", "motion", "languages", "translate", "feedback", "profiles"]
-DOCK = "desc:كيبورد التجربة"
+# the app's own labels (app/MainActivity.java, LiveDock.java, KeyEditor.java, Pages.java …): every lookup below matches them exactly
+DOCK = "desc:كيبورد التجربة"            # LiveDock: the live test keyboard view
+DOCK_FIELD = "desc:حقل التجربة"         # LiveDock: its test field (hint DOCK_HINT)
 DOCK_HINT = "جرّب الكتابة هنا…"
-SAVE = ["desc:حفظ الإعدادات", "text:حفظ"]
-SHEET = "~تحفظ التعديلات"
-SAVE_OVER = "~احفظ على"
-SAVE_NEW = "~احفظ باسم جديد"
+HOME_FIELD = "desc:حقل تجربة الكيبورد"  # MainActivity home: the field typed by the real keyboard (hint «جرّب مِداد هنا…»)
+SAVE = ["desc:حفظ الإعدادات"]            # top bar «حفظ» (selected while something is unsaved)
+UNSAVED = r"^(\d+) تعديل ما تحفظش$"      # top bar count (desc = text), GONE when nothing is unsaved
+SHEET = "~تحفظ التعديلات"               # askSave sheet title «تحفظ التعديلات؟»
+SAVE_OVER = "~احفظ على"                 # «احفظ على «<in use>»»
+SAVE_NEW = "text:احفظ باسم جديد"
 DISCARD = "text:تجاهل"
+NAME_FIELD = "desc:الاسم"               # askName field; its buttons «احفظ» / «رجوع»
 PAGE_NAMES = {"numrow": "صف الأرقام", "ar": "العربية", "en": "English", "sym1": "الرموز 1", "sym2": "الرموز 2",
               "sym3": "الرموز 3", "numpad": "لوحة الأرقام"}
 HARAKAT = "َ ً ُ ٌ ِ ٍ ْ ّ ـ".split(" ")
@@ -296,14 +301,49 @@ def leave_page():
     return False
 
 
-def confirm_dialog(skip=(), timeout=2.0):
-    """Taps the confirming button of a dialog if one shows (yes / reset / delete / OK …). Returns its text or None."""
-    words = ["نعم", "تأكيد", "أكيد", "موافق", "تمام", "تم", "رجّع", "رجّعه", "ارجع", "رجوع للافتراضي", "احذف", "احذفه", "امسح", "OK", "Yes"]
-    specs = ["text:" + w for w in words if w not in skip]
-    s = ui.tap_any(specs, timeout)
-    if s:
+def sheet_yes(label, timeout=3.0):
+    """Taps the yes item of the app's confirm sheet (MainActivity.confirm: «<label>» and «رجوع»). True when it showed."""
+    n = ui.tap("text:" + label, timeout, save=False)
+    if n:
         time.sleep(0.6)
-    return s
+    return n is not None
+
+
+def save_state(x=None):
+    """(unsaved count shown in the top bar or 0, «حفظ» selected)."""
+    x = x if x is not None else ui.dump()
+    cnt = 0
+    for nd in ui.nodes(x):
+        m = re.match(UNSAVED, nd.desc) or re.match(UNSAVED, nd.text)
+        if m and nd.visible:
+            cnt = int(m.group(1))
+    sv = ui.find(SAVE[0], x)
+    return cnt, bool(sv and sv.selected)
+
+
+def find_scrolling(spec, scrolls=5, avoid=(), min_h=None):
+    """The node of spec scrolled into the page's view (down up to `scrolls` times, then back up as far). Pages scroll inside
+    their ScrollView above the dock, so a node shown here is never under the dock. None when it never shows."""
+    min_h = ui.dp(14) if min_h is None else min_h
+    for i in range(2 * scrolls + 1):
+        x = ui.dump()
+        n = ui.find(spec, x)
+        if n and n.y2 - n.y1 >= min_h:
+            return n
+        if i < scrolls:
+            if not ui.scroll(True, avoid, x=x):
+                break
+        elif i < 2 * scrolls:
+            ui.scroll(False, avoid, x=x)
+    return None
+
+
+def tap_scrolling(spec, scrolls=5, avoid=(), pause=0.6):
+    n = find_scrolling(spec, scrolls, avoid)
+    if n:
+        ui.tap_xy(*n.center)
+        time.sleep(pause)
+    return n
 
 
 # ---------------------------------------------------------------------- the real keyboard on a plain field
@@ -345,8 +385,8 @@ def open_field(clear=True):
             eds = [n for n in _edits(x) if n.pkg == PKG]
             if FIELD["sig"]:
                 eds.sort(key=lambda n: 0 if _sig(n) == FIELD["sig"] else 1)
-            else:
-                eds.sort(key=lambda n: (1 if (n.hint == ui.norm(DOCK_HINT) or ui.norm(n.raw) == ui.norm(DOCK_HINT)) else 0, n.y1))
+            else:  # the home screen's own field first (desc «حقل تجربة الكيبورد»), never the dock's field
+                eds.sort(key=lambda n: (0 if ui.match(n, HOME_FIELD) else 2 if ui.match(n, DOCK_FIELD) else 1, n.y1))
             for n in eds:
                 st = _try_field(n)
                 if st:
@@ -593,6 +633,13 @@ def s_pages():
     shot("main-screen")
     x = ui.dump()
     check(any(nd.pkg == PKG for nd in ui.nodes(x)), "the app opens (main screen)", ui.focus())
+    check(ui.find(HOME_FIELD, x) and not ui.find_any(SAVE, x)[1] and not dock_shown(x),
+          "the main screen has the field «حقل تجربة الكيبورد», no «حفظ» and no dock", repr(ui.find(HOME_FIELD, x)))
+    nav = tap_scrolling("desc:الاختصارات", 4)
+    s, n = ui.wait_any(SAVE, 6)
+    x = ui.dump()
+    check(nav and n and ui.find("text:الاختصارات", x) and dock_shown(x),
+          "tapping «الاختصارات» on the main list opens that page (title, «حفظ», dock)")
     no_crash("main screen")
     for pid in PAGES:
         if left() < 60:
@@ -602,7 +649,8 @@ def s_pages():
         x = ui.dump()
         has_save = ui.find_any(SAVE, x)[1] is not None
         has_dock = dock_shown(x) or ui.find("desc:إظهار كيبورد التجربة", x) is not None
-        hint = ui.find("hint:" + DOCK_HINT, x) or ui.find("~" + DOCK_HINT[:12], x)
+        fld = ui.find(DOCK_FIELD, x)
+        hint = fld if fld and (fld.hint == ui.norm(DOCK_HINT) or ui.edit_text(fld) == "") else None
         shot("page-" + pid)
         check(has_save and has_dock, "page «%s» opens with «حفظ» and the docked test keyboard" % pid,
               "save=%s dock=%s focus=%s" % (has_save, has_dock, ui.focus()))
@@ -617,7 +665,7 @@ def s_pages():
     ks = kb.wait_keys(lambda ks: kb.by_name(ks, "ب") is not None, 6, dock=True)
     if not check(ks, "the docked test keyboard writes dock_keys.tsv (letters shown)"):
         return
-    f = ui.find("hint:" + DOCK_HINT) or ui.find("~" + DOCK_HINT[:12])
+    f = ui.find(DOCK_FIELD)
     if f:
         ui.tap_xy(*f.center)
         time.sleep(0.8)
@@ -627,9 +675,8 @@ def s_pages():
     kb.press("ي", dock=True)
     time.sleep(0.5)
     x = ui.dump()
-    f = ui.find("hint:" + DOCK_HINT, x) or ui.find("~" + DOCK_HINT[:12], x)
-    typed = [n for n in _edits(x) if "بي" in n.raw]
-    check(typed, "the dock types into the test field «%s»" % DOCK_HINT, repr(f))
+    f = ui.find(DOCK_FIELD, x)
+    check(f and ui.edit_text(f) == "بي", "the dock types into its own test field «حقل التجربة» (بي)", repr(f))
     if ui.tap("desc:إخفاء كيبورد التجربة", 3, save=False):
         time.sleep(0.8)
         x = ui.dump()
@@ -1080,9 +1127,11 @@ def pos(e, kid):
 
 
 def ed_avoid(e=None):
+    """Rectangles a scroll swipe must not start on: the canvas keys, empty rows and the «+ صف جديد» strip (a swipe there would
+    drag a key)."""
     e = e or kb.editor()
     page = e.page or "ar"
-    return [k.rect for k in e.on(page)] + [n.rect for n in e.newrows]
+    return [k.rect for k in e.on(page)] + [n.rect for n in e.emptyrows] + [n.rect for n in e.newrows]
 
 
 def ed_home():
@@ -1092,11 +1141,14 @@ def ed_home():
 
 
 def ed_visible(k):
+    """The editor key/strip k is on screen above the dock (whole height)."""
     h = ui.screen_size()[1]
-    if k is None or not (0 < k.cy < h):
+    if k is None or not (0 < k.cy - k.h / 2.0 and k.cy + k.h / 2.0 < h):
         return False
-    dock = ui.find(DOCK)
-    return not (dock and dock.y1 <= k.cy <= dock.y2)
+    x = ui.dump()
+    top = ui.dock_top(x)
+    bar = ui.find(SAVE[0], x)
+    return (top is None or k.cy + k.h / 2.0 < top) and (bar is None or k.cy - k.h / 2.0 > bar.y2)
 
 
 def ed_key(kid, home=True):
@@ -1107,6 +1159,7 @@ def ed_key(kid, home=True):
 
 
 def ed_select(kid):
+    """Taps key kid on the canvas (a tap without moving selects it: EditorCanvas onSelect)."""
     k = ed_key(kid)
     if k is None:
         return None
@@ -1114,20 +1167,26 @@ def ed_select(kid):
     return kb.wait_editor(lambda e: e.selected == kid, 3)
 
 
-def ed_control(specs, scrolls=5, timeout=3.0):
-    if isinstance(specs, str):
-        specs = [specs]
-    s = ui.tap_any(specs, timeout, scrolls=scrolls, avoid=ed_avoid())
-    if s:
-        time.sleep(0.6)
-    return s
+def ed_control(spec, scrolls=6):
+    """Taps a control of the editor page (scrolled into view above the dock, swipes kept off the canvas keys)."""
+    n = tap_scrolling(spec, scrolls, ed_avoid())
+    return n is not None
 
 
-def ed_drag_to(kid, x, y):
+def ed_chip(page):
+    """The editor's page chip («صفحة <name>», KeyEditor.build; the chips sit at the top of the page)."""
+    ed_home()
+    n = tap_scrolling("desc:صفحة " + PAGE_NAMES[page], 2, ed_avoid())
+    return n is not None and kb.wait_editor(lambda e: e.page == page, 3) is not None
+
+
+def ed_drag_to(kid, x, y, hold_s=0.15):
+    """Drags key kid to (x, y): with a short hold the move past the touch slop lifts it; with hold_s past the long-press
+    timeout the hold lifts it first (both are EditorCanvas ways to drag)."""
     k = ed_key(kid)
     if k is None:
         return False
-    ui.drag(k.cx, k.cy, x, y)
+    ui.drag(k.cx, k.cy, x, y, hold_s=hold_s)
     time.sleep(0.6)
     return True
 
@@ -1157,12 +1216,9 @@ def sheet_shown(timeout=3.0):
 
 
 def fill_name(text):
-    """Types an ASCII name into the dialog's field and confirms it."""
-    x = ui.dump()
-    f = ui.focused_edit(x)
-    if f is None:
-        eds = [n for n in _edits(x) if n.pkg == PKG and ui.norm(n.hint) != ui.norm(DOCK_HINT)]
-        f = eds[-1] if eds else None
+    """Types an ASCII name into the name prompt (MainActivity.askName: field «الاسم», buttons «احفظ» / «رجوع») and confirms it.
+    True when the prompt closed (a refused name leaves it open with its reason)."""
+    f = ui.wait(NAME_FIELD, 4)
     if f is None:
         return False
     ui.tap_xy(*f.center)
@@ -1170,17 +1226,14 @@ def fill_name(text):
     ui.sh("input keycombination 113 29; input keyevent 67")
     ui.text_input(text)
     time.sleep(0.4)
+    got = ui.edit_text(ui.find(NAME_FIELD))
+    if got != text:
+        say("   name field reads %r" % got)
     hide_ime()
-    x = ui.dump()
-    cands = []
-    for w in ("احفظ", "حفظ", "تم", "موافق", "أضف", "إضافة", "زيد", "OK"):
-        cands += [n for n in ui.find_all("text:" + w, x) if n.pkg == PKG]
-    if not cands:
+    if not ui.tap("text:احفظ", 3):
         return False
-    btn = max(cands, key=lambda n: n.y1)  # the dialog's button, not the top bar
-    ui.tap_xy(*btn.center)
     time.sleep(1.0)
-    return True
+    return ui.wait_gone(NAME_FIELD, 3)
 
 
 def def_ids():
@@ -1189,6 +1242,55 @@ def def_ids():
         for k in kb.keys(dock=True):
             DEF.setdefault(k.name, k.id)
     return "ض" in DEF
+
+
+def ed_reset():
+    """«الرجوع للافتراضي» and its confirm sheet («ترجع ترتيب وأزرار الكيبورد كيف كانت أول مرة؟» → «رجّع الافتراضي»)."""
+    if not ed_control("desc:الرجوع للافتراضي"):
+        bad("button «الرجوع للافتراضي»")
+        return False
+    asked = ui.wait("~ترجع ترتيب وأزرار الكيبورد", 3, save=False)
+    yes = sheet_yes("رجّع الافتراضي")
+    return check(asked and yes, "«الرجوع للافتراضي» asks first («رجّع الافتراضي» / «رجوع»)")
+
+
+def ed_empty_row(kid, name):
+    """«إضافة صف» (no key selected) adds an empty row under the last one: editor.tsv shows it as an «emptyrow» line (the dashed
+    «صف فاضي — اسحب زر لهنا» place) and the state's rows grows; a key dropped on it lands there at index 0 (EditorCanvas.target:
+    tEmpty) and the row is no longer empty."""
+    e = kb.editor()
+    if not kid or e.page != "ar":
+        bad("empty row test: key %s on page ar" % name, repr(e.state))
+        return
+    n0 = e.nrows("ar")
+    if e.selected not in (None, "-"):
+        bad("empty row test: no key selected first", repr(e.selected))
+    if not ed_control("desc:إضافة صف"):
+        bad("button «إضافة صف»")
+        return
+    e = kb.wait_editor(lambda e: e.emptyrow("ar") is not None, 4)
+    er = e.emptyrow("ar") if e else None
+    check(er and er.row == n0 and e.nrows("ar") == n0 + 1,
+          "«إضافة صف» adds an empty row under the last one (editor.tsv «emptyrow» row %d, state rows %d)" % (n0, n0 + 1),
+          repr(e and (e.emptyrows, e.state)))
+    if not er:
+        return
+    ed_home()
+    folded = False
+    er = kb.editor().emptyrow("ar")
+    if not ed_visible(er) and ui.tap("desc:إخفاء كيبورد التجربة", 2, save=False):
+        folded = True
+        time.sleep(1.0)
+        er = kb.editor().emptyrow("ar")
+    ed_drag_to(kid, er.cx, er.cy)
+    if folded:
+        ui.tap("desc:إظهار كيبورد التجربة", 2, save=False)
+        time.sleep(0.8)
+    e = kb.wait_editor(lambda e: pos(e, kid) == ("ar", n0, 0) and e.emptyrow("ar") is None, 4)
+    check(e and len(e.row("ar", n0)) == 1, "dropping %s on the empty row puts it there (row %d, index 0); the row is no longer empty"
+          % (name, n0), repr(kb.editor().key(kid)))
+    ks = kb.wait_keys(lambda ks: kb.by_name(ks, name) and len(kb.rows(ks)[kb.row_of(ks, kb.by_name(ks, name))]) == 1, 3, dock=True)
+    check(ks, "the dock shows %s alone in that row" % name)
 
 
 def s_editor_basics():
@@ -1201,7 +1303,12 @@ def s_editor_basics():
     exp = [[DEF.get(n) for n in r] for r in DEFAULT_ROWS[1:]]
     got = [[k.id for k in e.row("ar", r)] for r in range(e.nrows("ar"))]
     check(got == exp, "the editor shows the Arabic rows as on the keyboard (ids, rows, order)", "%r vs %r" % (got, exp))
+    check(e.nrows("ar") == 4 and not e.emptyrows and e.nkeys() == sum(len(r) for r in exp),
+          "editor_state: rows 4 and keys %d, no empty row" % sum(len(r) for r in exp), repr(e.state))
     check(e.newrow("ar") is not None, "the editor shows the «new row» strip for page ar")
+    x = ui.dump()
+    check(ui.find("desc:لوحة تعديل الأزرار", x) and ui.find("desc:صفحة العربية", x) and ui.find("desc:صفحة English", x),
+          "the editor page has its canvas «لوحة تعديل الأزرار» and the page chips («صفحة العربية» …)")
     saved_before = prefs().get("design")
     dad, sin, ya = DEF["ض"], DEF["س"], DEF["ي"]
     a, b = e.key(sin), e.key(ya)
@@ -1209,6 +1316,8 @@ def s_editor_basics():
     e2 = kb.wait_editor(lambda e: pos(e, dad) == ("ar", 1, 2), 4)
     check(e2, "drag ض to row 2, 3rd place → editor.tsv has it at row 1 index 2", repr(kb.editor().key(dad)))
     check(e2 and e2.dirty == "1", "the editor marks the change as unsaved (dirty 1)", repr(kb.editor().state))
+    cnt, lit = save_state()
+    check(cnt == 1 and lit, "the top bar shows «1 تعديل ما تحفظش» and «حفظ» lights up (selected)", "count %d lit %s" % (cnt, lit))
     ks = kb.wait_keys(lambda ks: same_row_between(ks, "ض", "ش", "س", "ي"), 4, dock=True)
     check(ks, "the docked test keyboard shows ض moved at once (between س and ي)",
           " / ".join(" ".join(r) for r in rows_names(kb.keys(dock=True))))
@@ -1230,6 +1339,8 @@ def s_editor_basics():
         time.sleep(0.5)
     check(rows and rows[1][2] == dad, "«حفظ» writes the design (ض at row 2, 3rd)", repr(rows and rows[:2]))
     check(prefs().get("profile") in (None, "إعداداتي"), "saved on the default profile «إعداداتي»", repr(prefs().get("profile")))
+    cnt, lit = save_state()
+    check(cnt == 0 and not lit, "after «حفظ» nothing is left unsaved (no count, «حفظ» not lit)", "count %d lit %s" % (cnt, lit))
     no_crash("editor save")
     # the real keyboard has it there and it types
     if ensure_kb():
@@ -1239,18 +1350,37 @@ def s_editor_basics():
         kb.press("ض")
         check(field_text() == "ض", "the moved ض types «ض»", repr(field_text()))
         shot("real-moved")
-    # reset to default, leave with «تجاهل»: nothing is saved
+    # reset to default; the warning when the space is gone; a key moved to another page; leave with «تجاهل»: nothing is saved
     e = ed_open()
     if not e:
         bad("editor again")
         return False
     check(pos(e, dad) == ("ar", 1, 2), "the editor opens on the saved design (ض still moved)", repr(pos(e, dad)))
-    if not ed_control("الرجوع للافتراضي"):
-        bad("button «الرجوع للافتراضي»")
+    if not ed_reset():
         return False
-    confirm_dialog()
     e = kb.wait_editor(lambda e: pos(e, dad) == ("ar", 0, 0), 4)
     check(e, "«الرجوع للافتراضي» puts the default rows back in the editor", repr(kb.editor().key(dad)))
+    sp = DEF.get("مسافة")
+    if sp and ed_select(sp):
+        ed_control("desc:حذف الزر")
+        e = kb.wait_editor(lambda e: e.key(sp) is None, 3)
+        check(e and any("العربية" in w and "مسافة" in w for w in e.warns),
+              "deleting the space warns (editor_state «warn صفحة العربية ما فيهاش زر مسافة»)", repr(e and e.warns))
+        ed_home()
+        check(find_scrolling("~ما فيهاش زر مسافة", 3, ed_avoid()), "the editor page shows that warning")
+        ed_home()
+    else:
+        bad("select the space key in the editor", repr(sp))
+    if ed_select(dad):
+        hdr = find_scrolling("desc:الزر المختار ض", 4, ed_avoid())
+        check(hdr, "the key panel names the selected key («الزر المختار ض»)")
+        ed_control("desc:انقل لصفحة English")
+        e = kb.wait_editor(lambda e: e.page == "en" and e.key(dad) is not None, 4)
+        last = e.row("en", e.nrows("en") - 1) if e else []
+        check(e and last and last[-1].id == dad, "«انقل لصفحة English» moves ض to the end of the English page's last row",
+              repr(e and e.key(dad)))
+        ed_chip("ar")
+    step("empty row", ed_empty_row, DEF.get("ج"), "ج")
     asked = leave_page()
     check(asked, "leaving with unsaved edits asks (حفظ / تجاهل)")
     if asked:
@@ -1259,10 +1389,10 @@ def s_editor_basics():
         rows = design_rows("ar")
         check(rows and rows[1][2] == dad, "«تجاهل» drops the edits (saved design unchanged)", repr(rows and rows[:2]))
     e = ed_open()
-    check(pos(e, dad) == ("ar", 1, 2), "after «تجاهل» the editor shows the saved design again", repr(pos(e, dad)))
+    check(pos(e, dad) == ("ar", 1, 2) and not (e and e.warns), "after «تجاهل» the editor shows the saved design again",
+          repr(pos(e, dad)))
     # reset and save: a later save asks (same profile or a new name)
-    ed_control("الرجوع للافتراضي")
-    confirm_dialog()
+    ed_reset()
     kb.wait_editor(lambda e: pos(e, dad) == ("ar", 0, 0), 4)
     press_save()
     asked = sheet_shown(3)
@@ -1290,12 +1420,14 @@ def s_editor_basics():
     return True
 
 
-def swatch(x, exclude=None):
-    """A strong colour swatch «لون #RRGGBB» on screen → (node, 0xRRGGBB)."""
+def swatch(x, what, exclude=None):
+    """The most saturated colour swatch «<what> #RRGGBB» (KeyEditor.palette: what = «لون الزر» / «لون الحرف») shown whole enough
+    to tap → (node, 0xRRGGBB)."""
+    pat = re.compile("^" + re.escape(what) + r" #([0-9A-F]{6})$")
     best = None
     for n in ui.nodes(x):
-        m = re.match(r"لون #([0-9A-Fa-f]{6})$", n.desc) or re.match(r"لون #([0-9A-Fa-f]{6})$", n.text)
-        if not m or not n.visible:
+        m = pat.match(n.desc)
+        if not m or not n.visible or (n.x2 - n.x1) < ui.dp(20) or (n.y2 - n.y1) < ui.dp(20):
             continue
         v = int(m.group(1), 16)
         r, g, b = (v >> 16) & 255, (v >> 8) & 255, v & 255
@@ -1307,23 +1439,27 @@ def swatch(x, exclude=None):
     return (best[0], best[1]) if best else (None, None)
 
 
-def pick_colour(control, exclude=None):
-    if not ed_control(control):
-        bad("button «%s»" % control)
-        return None
-    x = ui.dump()
-    n, v = swatch(x, exclude)
-    if n is None:
-        ui.scroll(True, ed_avoid())
+def pick_colour(what, exclude=None):
+    """Scrolls the key panel to the «<what>» swatches, taps one; checks it is then marked (selected). Returns 0xRRGGBB."""
+    n = v = None
+    for i in range(8):
         x = ui.dump()
-        n, v = swatch(x, exclude)
+        n, v = swatch(x, what, exclude)
+        if n is not None:
+            break
+        if not ui.scroll(True, ed_avoid(), frac=0.3, x=x):
+            break
     if n is None:
-        bad("colour swatches «لون #RRGGBB» after «%s»" % control)
+        bad("colour swatches «%s #RRGGBB» in the key panel" % what)
         ui.save_dump("no-swatch")
         return None
+    x = ui.dump()
+    check(ui.find("desc:" + {"لون الزر": "اللون الافتراضي للزر", "لون الحرف": "اللون الافتراضي للحرف"}[what], x),
+          "«%s» has its «الافتراضي» choice" % what)
     ui.tap_xy(*n.center)
     time.sleep(0.8)
-    confirm_dialog()
+    m = ui.find("desc:%s #%06X" % (what, v))
+    check(m and m.selected, "the tapped swatch «%s #%06X» is marked as the key's colour" % (what, v), repr(m))
     return v
 
 
@@ -1337,49 +1473,44 @@ def step(name, fn, *a):
 
 
 def ed_add_key(kind, text=None):
-    """«إضافة زر» → «حرف» + text, or a command by its Arabic name. Returns the text typed into the new letter key."""
-    if not ed_control("إضافة زر"):
+    """«إضافة زر» (KeyEditor.addKeySheet): a text key = field «نص الزر الجديد» + «أضف الحرف»; a command key = its chip «أضف <name>».
+    The key goes after the selected key (else at the end of the page's last row). Returns the new key's text, None on failure."""
+    if not ed_control("desc:إضافة زر"):
         bad("button «إضافة زر»")
         return None
-    time.sleep(0.5)
-    if kind == "letter":
-        if not ui.tap("text:حرف", 3, save=False):
-            ui.tap_any(["~حرف"], 2)
-        time.sleep(0.6)
-        x = ui.dump()
-        f = ui.focused_edit(x)
-        if f is None:
-            eds = [n for n in _edits(x) if n.pkg == PKG and ui.norm(n.hint) != ui.norm(DOCK_HINT)]
-            f = eds[-1] if eds else None
-        if f is None:
-            bad("a text field for the new letter key")
+    f = ui.wait("desc:نص الزر الجديد", 3)
+    if not f:
+        bad("the «إضافة زر» sheet (field «نص الزر الجديد»)")
+        return None
+    if kind != "letter":
+        if not ui.tap("desc:أضف " + text, 3):
+            bad("chip «أضف %s» in the «إضافة زر» sheet" % text)
+            ui.key(4)
             return None
-        kb.reset()
-        ui.tap_xy(*f.center)
-        typed = None
-        if _wait_real_kb(4) and kb.type_text(text):
+        time.sleep(0.6)
+        return text
+    kb.reset()
+    ui.tap_xy(*f.center)
+    typed = None
+    if _wait_real_kb(4):
+        if kb.state().lang != "ar":
+            switch_lang("ar")
+        if kb.state().page != "ar":
+            kb.press("الحروف")
+        if kb.type_text(text):
             t = ui.edit_text(ui.focused_edit())
             typed = text if t == text else None
-        if typed is None:
-            ui.sh("input keycombination 113 29; input keyevent 67")
-            ui.text_input("zz")
-            typed = "zz"
-            warn("typed the new key's text as «zz» (the real keyboard did not type «%s» there)" % text)
-        hide_ime()
-        ui.tap_any(["text:أضف", "text:إضافة", "text:تم", "text:موافق", "text:زيد", "text:احفظ"], 3)
-        time.sleep(0.8)
-        return typed
-    s = ui.tap_any(["text:" + text], 2)
-    if not s:
-        ui.tap_any(["text:أمر", "~أمر", "~زر أمر"], 2)
-        s = ui.tap_any(["text:" + text], 3, scrolls=3)
-    if not s:
-        bad("command «%s» in the «إضافة زر» chooser" % text)
-        ui.save_dump("add-cmd")
+    if typed is None:
+        ui.sh("input keycombination 113 29; input keyevent 67")
+        ui.text_input("zz")
+        typed = "zz"
+        warn("typed the new key's text as «zz» (the real keyboard did not type «%s» there)" % text)
+    hide_ime()
+    if not ui.tap("desc:أضف الحرف", 3):
+        bad("button «أضف الحرف»")
         return None
-    time.sleep(0.6)
-    ui.tap_any(["text:أضف", "text:إضافة", "text:تم", "text:موافق"], 1.0)
-    return text
+    time.sleep(0.8)
+    return typed
 
 
 def s_editor_heavy():
@@ -1398,15 +1529,16 @@ def s_editor_heavy():
         return check(kb.wait_editor(lambda e: pos(e, dad) == ("ar", 1, 2), 4), "heavy: ض moved to row 2, 3rd")
 
     def zah_to_end():
+        # this one is held past the long-press timeout first, then moved (EditorCanvas: «اضغط عليه شوية واسحب»)
         e = kb.editor()
         r0 = e.row("ar", 0)
         last, prev = r0[-1], r0[-2]
         sgn = 1 if last.cx > prev.cx else -1
         W = ui.screen_size()[0]
         x = max(4, min(W - 4, last.cx + sgn * last.w * 0.42))
-        ed_drag_to(zah, x, last.cy)
+        ed_drag_to(zah, x, last.cy, hold_s=0.9)
         e2 = kb.wait_editor(lambda e: pos(e, zah) == ("ar", 0, len(r0)), 4)
-        check(e2, "drag ظ from row 3 to the end of row 1 → editor.tsv row 0, last place", repr(kb.editor().key(zah)))
+        check(e2, "hold ظ, then drag it from row 3 to the end of row 1 → editor.tsv row 0, last place", repr(kb.editor().key(zah)))
         ks = kb.wait_keys(lambda ks: kb.by_name(ks, "ظ") and kb.row_of(ks, kb.by_name(ks, "ظ")) == kb.row_of(ks, kb.by_name(ks, "ص")), 3, dock=True)
         check(ks, "the dock shows ظ in the first letter row at once")
 
@@ -1429,8 +1561,9 @@ def s_editor_heavy():
         if folded:
             ui.tap("desc:إظهار كيبورد التجربة", 2, save=False)
             time.sleep(0.8)
-        e2 = kb.wait_editor(lambda e: e.nrows("ar") == n0 + 1 and len(e.row("ar", e.key(tha).row)) == 1, 4)
-        check(e2, "dropping ث on the «new row» strip adds a row holding ث", "rows %d → %d, ث %r" % (
+        e2 = kb.wait_editor(lambda e: e.nrows("ar") == n0 + 1 and len(e.row("ar", e.key(tha).row)) == 1
+                            and e.key(tha).row == n0, 4)
+        check(e2, "dropping ث on the «new row» strip adds a row under the last one holding ث", "rows %d → %d, ث %r" % (
             n0, kb.editor().nrows("ar"), kb.editor().key(tha)))
         ks = kb.wait_keys(lambda ks: kb.by_name(ks, "ث") and len(kb.rows(ks)[kb.row_of(ks, kb.by_name(ks, "ث"))]) == 1, 3, dock=True)
         check(ks, "the dock shows the new row with ث")
@@ -1439,19 +1572,22 @@ def s_editor_heavy():
         shin = DEF["ش"]
         if not check(ed_select(shin), "tapping ش in the editor selects it (editor_state selected)", repr(kb.editor().state)):
             return
+        check(find_scrolling("desc:الزر المختار ش", 4, ed_avoid()), "the key panel names the selected key («الزر المختار ش»)")
         e = kb.editor()
         r0 = e.key(shin).w / float(e.key(sin).w)
-        ed_control("العرض أكبر")
-        ed_control("العرض أكبر")
-        e = kb.editor()
+        ed_control("desc:العرض أكبر")
+        ed_control("desc:العرض أكبر")
+        e = kb.wait_editor(lambda e: e.key(shin).w / float(e.key(sin).w) > r0 * 1.08, 3) or kb.editor()
         r1 = e.key(shin).w / float(e.key(sin).w)
         check(r1 > r0 * 1.08, "«العرض أكبر» ×2 widens ش (w ratio to س %.2f → %.2f)" % (r0, r1))
-        ed_control("العرض أصغر")
-        e = kb.editor()
+        ed_control("desc:العرض أصغر")
+        e = kb.wait_editor(lambda e: e.key(shin).w / float(e.key(sin).w) < r1 * 0.97, 3) or kb.editor()
         r2 = e.key(shin).w / float(e.key(sin).w)
         check(r0 < r2 < r1, "«العرض أصغر» narrows it again (%.2f)" % r2)
+        check(find_scrolling("desc:العرض 1.25 وحدة", 3, ed_avoid()), "the panel shows the width «العرض 1.25 وحدة»")
         HEAVY["ratio"] = r2
-        ks = kb.keys(dock=True)
+        ks = kb.wait_keys(lambda ks: abs(kb.by_name(ks, "ش").w / float(kb.by_name(ks, "س").w) - r2) <= 0.08 * r2, 3, dock=True)
+        ks = ks or kb.keys(dock=True)
         a, b = kb.by_name(ks, "ش"), kb.by_name(ks, "س")
         rd = a.w / float(b.w) if a and b else 0
         check(abs(rd - r2) <= 0.08 * r2, "the dock draws the same width ratio at once (%.2f vs %.2f)" % (rd, r2))
@@ -1459,16 +1595,18 @@ def s_editor_heavy():
     def text_size():
         ks = kb.keys(dock=True)
         t0 = kb.by_name(ks, "ش").tp
-        ed_control("الخط أكبر")
-        ed_control("الخط أكبر")
+        ed_control("desc:الخط أكبر")
+        ed_control("desc:الخط أكبر")
         ks = kb.wait_keys(lambda ks: kb.by_name(ks, "ش").tp > t0, 3, dock=True)
         check(ks, "«الخط أكبر» ×2 grows the label of ش in the dock (textPx %d → %s)" % (
             t0, kb.by_name(kb.keys(dock=True), "ش").tp))
         ks = kb.keys(dock=True)
         check(kb.by_name(ks, "ش").tp > kb.by_name(ks, "س").tp * 1.05, "ش's label is now bigger than س's")
+        check(find_scrolling("desc:حجم الخط 120%", 3, ed_avoid()), "the panel shows «حجم الخط 120%»")
 
     def colours():
         ba = DEF["ب"]
+        ed_home()
         if not ed_select(ba):
             bad("select ب")
             return
@@ -1478,8 +1616,6 @@ def s_editor_heavy():
         ks = kb.wait_keys(lambda ks: kb.by_name(ks, "ب").bg & 0xFFFFFF == v, 3, dock=True)
         check(ks, "«لون الزر» #%06X colours ب in the dock (bg)" % v, "%08X" % kb.by_name(kb.keys(dock=True), "ب").bg)
         HEAVY["bg"] = v
-        ed_home()
-        ed_select(ba)
         f = pick_colour("لون الحرف", exclude=v)
         if f is None:
             return
@@ -1492,19 +1628,21 @@ def s_editor_heavy():
         if not ed_select(ya):
             bad("select ي")
             return
-        n = ui.tap_any(["desc:حرف جديد للقائمة", "hint:حرف جديد للقائمة", "~حرف جديد للقائمة"], 3, scrolls=4, avoid=ed_avoid())
-        if not n:
+        x = find_scrolling("desc:اختيار ى", 6, ed_avoid())
+        check(x and ui.find("desc:اختيار ئ"), "ي's long-press list shows «ى» and «ئ» (items «اختيار ى» …)")
+        f = tap_scrolling("desc:حرف جديد للقائمة", 6, ed_avoid(), pause=0.4)
+        if not f:
             bad("field «حرف جديد للقائمة»")
             return
-        time.sleep(0.4)
         ui.text_input("x")
         time.sleep(0.3)
         hide_ime()
-        ed_control("أضف للقائمة")
-        check(ui.wait("text:شيل x", 3, save=False), "«أضف للقائمة» adds x to ي's list (chip «شيل x»)")
-        ed_control("text:طلّع x")
-        ed_control("text:شيل ى")
-        check(ui.wait_gone("text:شيل ى", 3), "«شيل ى» removes ى from the list")
+        ed_control("desc:أضف للقائمة")
+        check(find_scrolling("desc:شيل x", 3, ed_avoid()), "«أضف للقائمة» adds x to ي's list (its «شيل x» button)")
+        ed_control("desc:طلّع x")
+        ed_control("desc:شيل ى")
+        check(ui.wait_gone("desc:اختيار ى", 3) and find_scrolling("desc:اختيار x", 3, ed_avoid()),
+              "«شيل ى» removes ى from the list")
         ed_home()
         k = dock_key("ي")
         if k:
@@ -1518,14 +1656,16 @@ def s_editor_heavy():
         if not ed_select(kaf):
             bad("select ك")
             return
-        if not ed_control("أمر الضغط المطوّل"):
+        if not ed_control("desc:أمر الضغط المطوّل"):
             bad("chooser «أمر الضغط المطوّل»")
             return
-        if not ui.tap("text:قائمة التحديد والنسخ", 3, scrolls=3):
+        if not ui.wait("text:بدون (القائمة)", 3, save=False) or not ui.tap("text:قائمة التحديد والنسخ", 3):
             bad("«قائمة التحديد والنسخ» in the long-press command chooser")
             return
         time.sleep(0.8)
-        check(not ui.find("text:شيل گ"), "setting a long-press command clears ك's list (no «شيل گ»)")
+        check(find_scrolling("text:أمر الضغط المطوّل: قائمة التحديد والنسخ", 3, ed_avoid()),
+              "ك's «أمر الضغط المطوّل» now reads «قائمة التحديد والنسخ»")
+        check(not ui.find("desc:شيل گ") and not ui.find("desc:اختيار گ"), "setting a long-press command clears ك's list (no «گ»)")
         ed_home()
         k = dock_key("ك")
         if k:
@@ -1539,7 +1679,7 @@ def s_editor_heavy():
         t = ed_add_key("letter", "لا")
         if t:
             k = dock_key(t, 4)
-            check(k, "«إضافة زر» → «حرف» «%s» adds a key that the dock shows" % t)
+            check(k, "«إضافة زر» → «%s» + «أضف الحرف» adds a key that the dock shows" % t)
             HEAVY["letter"] = t
 
     def add_cmds():
@@ -1552,18 +1692,16 @@ def s_editor_heavy():
 
     def lang_key_en():
         # the English page needs its own language key too, else «lang_switch = key» would leave him stuck in English
-        ed_home()
-        if not ui.tap("text:" + PAGE_NAMES["en"], 3, scrolls=2, avoid=ed_avoid()):
-            bad("page chip «%s»" % PAGE_NAMES["en"])
+        if not ed_chip("en"):
+            bad("page chip «صفحة %s»" % PAGE_NAMES["en"])
             return
-        e = kb.wait_editor(lambda e: e.page == "en", 3)
-        n0 = len(e.on("en")) if e else 0
+        e = kb.editor()
+        n0 = len(e.on("en"))
         ed_home()
         ed_add_key("cmd", "تبديل اللغة")
-        check(kb.wait_editor(lambda e: len(e.on("en")) == n0 + 1, 3), "«تبديل اللغة» added to the English page too")
-        ed_home()
-        ui.tap("text:" + PAGE_NAMES["ar"], 3, scrolls=2, avoid=ed_avoid())
-        kb.wait_editor(lambda e: e.page == "ar", 3)
+        e = kb.wait_editor(lambda e: len(e.on("en")) == n0 + 1, 3)
+        check(e, "«تبديل اللغة» added to the English page too")
+        ed_chip("ar")
 
     def delete_dash():
         dash = DEF["-"]
@@ -1571,36 +1709,37 @@ def s_editor_heavy():
         if not ed_select(dash):
             bad("select «-»")
             return
-        if not ed_control("حذف الزر"):
+        if not ed_control("desc:حذف الزر"):
             bad("button «حذف الزر»")
             return
-        confirm_dialog(skip=("رجوع للافتراضي",))
         e = kb.wait_editor(lambda e: e.key(dash) is None, 3)
         check(e, "«حذف الزر» deletes «-» from the editor")
+        check(e and not e.warns, "no warning: the letter pages still have delete, enter and space", repr(e and e.warns))
         ks = kb.wait_keys(lambda ks: kb.by_name(ks, "-") is None, 3, dock=True)
         check(ks, "the dock no longer shows «-»")
 
     def abc_stays():
-        ed_home()
-        if not ui.tap("text:" + PAGE_NAMES["sym1"], 3, scrolls=2, avoid=ed_avoid()):
-            bad("page chip «%s»" % PAGE_NAMES["sym1"])
+        if not ed_chip("sym1"):
+            bad("page chip «صفحة %s»" % PAGE_NAMES["sym1"])
             return
-        e = kb.wait_editor(lambda e: e.page == "sym1", 3)
-        check(e, "the page chip «الرموز 1» shows symbols page 1 in the editor", repr(kb.editor().state))
+        e = kb.editor()
+        check(e.page == "sym1", "the page chip «صفحة الرموز 1» shows symbols page 1 in the editor", repr(e.state))
         kid = DEF.get("sym1:الحروف")
         if not kid or not e or not e.key(kid):
             bad("«أبج» of symbols page 1 in the editor", repr(kid))
         else:
             ed_select(kid)
-            ed_control("حذف الزر")
-            confirm_dialog(skip=("رجوع للافتراضي",))
+            ed_control("desc:حذف الزر")
             time.sleep(0.8)
             check(kb.editor().key(kid) is not None and kb.editor().key(kid).page == "sym1",
                   "«أبج» can't be deleted from the symbol pages (still there)")
+            ed_control("desc:انقل لصفحة العربية")
+            time.sleep(0.8)
+            e = kb.editor()
+            check(e.page == "sym1" and e.key(kid) is not None and e.key(kid).page == "sym1",
+                  "«أبج» can't be moved off the symbol pages either («انقل لصفحة العربية» keeps it)", repr(e.key(kid)))
             shot("abc-stays")
-        ed_home()
-        ui.tap("text:" + PAGE_NAMES["ar"], 3, scrolls=2, avoid=ed_avoid())
-        kb.wait_editor(lambda e: e.page == "ar", 3)
+        ed_chip("ar")
 
     for name, fn in (("move ض", move_dad), ("ظ to the end of row 1", zah_to_end), ("new row", new_row), ("width", width),
                      ("text size", text_size), ("colours", colours), ("long-press list", pop_list),
@@ -1614,6 +1753,7 @@ def s_editor_heavy():
         no_crash("editor: " + name)
     shot("editor-heavy")
     # save under a new name
+    ed_home()
     press_save()
     if not check(sheet_shown(3), "«حفظ» after more edits asks again"):
         return False
@@ -1723,131 +1863,190 @@ def s_profiles():
         bad("page profiles")
         return
     x = ui.dump()
-    check(ui.find("~الإعدادات المحفوظة", x), "the profiles page «الإعدادات المحفوظة»")
-    mine, heavy = ui.find("~إعداداتي", x), ui.find("~Heavy1", x)
+    check(ui.find("text:الإعدادات المحفوظة", x), "the profiles page «الإعدادات المحفوظة»")
+    mine, heavy = ui.find("text:إعداداتي", x), ui.find("text:Heavy1", x)
     check(mine and heavy, "it lists «إعداداتي» and «Heavy1»")
+    check(ui.find("text:المستعملة الآن", x) and ui.find("desc:استعمل إعداداتي", x) and not ui.find("desc:استعمل Heavy1", x)
+          and ui.find("desc:حذف إعداداتي", x) and not ui.find("desc:حذف Heavy1", x)
+          and ui.find("desc:تغيير اسم Heavy1", x) and ui.find("desc:تغيير اسم إعداداتي", x),
+          "«Heavy1» is «المستعملة الآن»: «استعمل» and «حذف» only on the other one, «تغيير الاسم» on both")
     shot("profiles")
     if not (mine and heavy):
         return
 
     def switch(name):
-        ui.tap("~" + name, 4)
-        time.sleep(0.8)
-        ui.tap_any(["~استعمل", "~استخدم", "~طبّق", "~طبق", "~فعّل", "~اختار", "text:نعم"], 1.5)
-        time.sleep(0.8)
+        if not tap_scrolling("desc:استعمل " + name, 3, pause=0.8):
+            return False
         for _ in range(10):
             if prefs().get("profile") == name:
                 return True
             time.sleep(0.5)
         return False
 
-    check(switch("إعداداتي"), "tapping «إعداداتي» switches to it (profile setting)", repr(prefs().get("profile")))
+    check(switch("إعداداتي"), "«استعمل إعداداتي» switches to it (profile setting)", repr(prefs().get("profile")))
+    x = ui.dump()
+    check(ui.find("desc:استعمل Heavy1", x) and not ui.find("desc:استعمل إعداداتي", x),
+          "the page then marks «إعداداتي» as in use («استعمل Heavy1» offered)")
     if ensure_kb():
         check(rows_names(kb.keys()) == DEFAULT_ROWS, "«إعداداتي» brings back its own (default) layout on the real keyboard",
               " / ".join(" ".join(r) for r in rows_names(kb.keys())))
     if not open_page("profiles"):
         return
-    check(switch("Heavy1"), "tapping «Heavy1» switches back", repr(prefs().get("profile")))
+    check(switch("Heavy1"), "«استعمل Heavy1» switches back", repr(prefs().get("profile")))
     ks = heavy_on_real("profile-back")
     no_crash("profiles")
     return ks
 
 
 # ====================================================================== 13. live dock on a settings page + «تجاهل»
-def numrow_label(x, pid):
-    """The «صف الأرقام» setting's label on screen (not the editor's page chip of the same name)."""
-    best = None
-    for n in ui.nodes(x):
-        if not n.visible or n.pkg != PKG or "صف الأرقام" not in n.text:
-            continue
-        if pid == "editor" and n.text == "صف الأرقام":
-            continue
-        if best is None or n.area < best.area:
-            best = n
-    return best
-
-
-def toggle_row(lab, x):
-    """Taps the switch on lab's row (or lab itself)."""
-    sw = None
-    for n in ui.nodes(x):
-        if n.checkable and n.visible and n.y1 <= lab.center[1] <= n.y2 and n.pkg == PKG:
-            if sw is None or n.area < sw.area:
-                sw = n
-    ui.tap_xy(*(sw.center if sw else lab.center))
-    time.sleep(0.8)
-
-
 def s_live_dock():
-    found = None
-    for pid in ("typing", "languages", "editor"):
-        if not open_page(pid):
-            continue
-        unfold_dock()
-        kb.wait_keys(lambda ks: True, 4, dock=True)
-        before = kb.state(dock=True)
-        lab, x = None, None
-        for i in range(7):
-            x = ui.dump()
-            lab = numrow_label(x, pid)
-            if lab:
-                break
-            if not ui.scroll(True, x=x):
-                break
-        if not lab:
-            continue
-        found = pid
-        saved = prefs().get("number_row")
-        want = 0 if before.int("numrow", 1) == 1 else 1
-        toggle_row(lab, x)
-        st = kb.wait_state(lambda s: s.int("numrow") == want, 4, dock=True)
-        check(st, "page «%s»: the number row switch changes the dock at once (numrow %d)" % (pid, want), repr(kb.state(dock=True)))
-        check(prefs().get("number_row") == saved, "…but the real keyboard's setting is unchanged until «حفظ»")
-        shot("dock-live-numrow")
-        asked = leave_page()
-        check(asked, "leaving the page with an unsaved change asks (حفظ / تجاهل)")
-        if asked:
-            ui.tap(DISCARD, 3)
-            time.sleep(1.0)
-            check(prefs().get("number_row") == saved, "«تجاهل» keeps the saved number row setting")
-        break
-    if not found:
-        bad("a «صف الأرقام» switch on the typing / languages / editor pages")
+    """The «صف الأرقام» switch of «الكتابة والاقتراحات» (Pages.Typing; a switch's desc is its title)."""
+    if not open_page("typing"):
+        bad("page typing for the live dock")
+        return
+    unfold_dock()
+    kb.wait_keys(lambda ks: True, 4, dock=True)
+    before = kb.state(dock=True)
+    sw = find_scrolling("desc:صف الأرقام", 6)
+    if not check(sw and sw.checkable, "page «typing» has the «صف الأرقام» switch", repr(sw)):
+        ui.save_dump("no-numrow-switch")
+        return
+    was = sw.checked
+    saved = prefs().get("number_row")
+    want = 0 if before.int("numrow", 1) == 1 else 1
+    ui.tap_xy(*sw.center)
+    time.sleep(0.8)
+    st = kb.wait_state(lambda s: s.int("numrow") == want, 4, dock=True)
+    check(st, "the «صف الأرقام» switch changes the dock at once (numrow %d)" % want, repr(kb.state(dock=True)))
+    x = ui.dump()
+    sw2 = ui.find("desc:صف الأرقام", x)
+    check(sw2 and sw2.checked != was, "the switch shows its new state", repr(sw2))
+    cnt, lit = save_state(x)
+    check(cnt == 1 and lit, "the top bar counts «1 تعديل ما تحفظش» and lights «حفظ»", "count %d lit %s" % (cnt, lit))
+    check(prefs().get("number_row") == saved, "…but the real keyboard's setting is unchanged until «حفظ»")
+    shot("dock-live-numrow")
+    asked = leave_page()
+    check(asked, "leaving the page with an unsaved change asks (حفظ / تجاهل)")
+    if asked:
+        ui.tap(DISCARD, 3)
+        time.sleep(1.0)
+        check(prefs().get("number_row") == saved, "«تجاهل» keeps the saved number row setting")
     no_crash("live dock")
+
+
+def saved_has_lang_key():
+    """The saved design has a «تبديل اللغة» key (tap or long-press command k:lang) on ar, en or the number row (Pages.hasLangKey)."""
+    d = design_json()
+    if not d:
+        return False  # the default design has none
+    for page in ("ar", "en", "numrow"):
+        for r in (d.get("pages", {}).get(page) or []):
+            for k in r:
+                if "k:lang" in (k.get("c"), k.get("lc")):
+                    return True
+    return False
+
+
+def s_settings_ui():
+    """A slider and choice chips (Ui.sliderRow «<title> أكثر» / «<title> القيمة», Ui.choiceRow «<title>: <label>») reach the dock at
+    once; the languages page points out a setting that would leave him with no way to switch; «تجاهل» drops it all."""
+    if not open_page("motion"):
+        bad("page motion")
+        return
+    unfold_dock()
+    st0 = kb.wait_state(lambda s: s.int("long_ms") is not None, 4, dock=True)
+    lm0 = st0.int("long_ms") if st0 else 350
+    saved = {k: prefs().get(k) for k in ("long_ms", "popup_effect", "langs", "lang_switch")}
+    title = "مدة الضغط المطوّل"
+    plus = find_scrolling("desc:%s أكثر" % title, 5)
+    if check(plus, "page motion: slider «%s» with its «+» step («%s أكثر»)" % (title, title)):
+        ui.tap_xy(*plus.center)
+        st = kb.wait_state(lambda s: s.int("long_ms") == lm0 + 50, 4, dock=True)
+        check(st, "«+» makes the dock's long-press delay %d ms at once" % (lm0 + 50), repr(kb.state(dock=True).get("long_ms")))
+        v = find_scrolling("desc:%s القيمة" % title, 2)
+        check(v and v.text == "%d ms" % (lm0 + 50), "the slider's value shows «%d ms»" % (lm0 + 50), repr(v))
+    chip = tap_scrolling("desc:شكل الانبثاق: نطّة", 5)
+    if check(chip, "page motion: choice chip «شكل الانبثاق: نطّة»"):
+        st = kb.wait_state(lambda s: (s.get("popup_ms") or "").endswith(" bounce"), 4, dock=True)
+        check(st, "picking «نطّة» gives the dock the bounce popup effect at once", repr(kb.state(dock=True).get("popup_ms")))
+        c2 = ui.find("desc:شكل الانبثاق: نطّة")
+        check(c2 and c2.selected, "the picked chip is marked", repr(c2))
+    if leave_page():
+        ui.tap(DISCARD, 3)
+        time.sleep(1.0)
+    else:
+        bad("leaving page motion with unsaved changes asks")
+    if not open_page("languages"):
+        bad("page languages")
+        return
+    if tap_scrolling("desc:كيف تبدّل اللغة: زر اللغة", 5):
+        has_key = saved_has_lang_key()
+        w = find_scrolling("~ما فيهاش زر «تبديل اللغة»", 3)
+        if has_key:
+            check(not w, "«زر اللغة» with his «تبديل اللغة» key in the layout: no warning")
+        else:
+            check(w, "«زر اللغة» without a «تبديل اللغة» key in the layout: the page warns he couldn't switch")
+    else:
+        bad("choice chip «كيف تبدّل اللغة: زر اللغة»")
+    if tap_scrolling("desc:لغات الكيبورد: العربية بس", 5):
+        check(find_scrolling("~لغة وحدة بس", 3), "«العربية بس»: the page says switching does nothing with one language")
+        st = kb.wait_state(lambda s: s.get("langs") == "ar", 4, dock=True)
+        check(st, "the dock has only Arabic at once (langs ar)", repr(kb.state(dock=True).get("langs")))
+    else:
+        bad("choice chip «لغات الكيبورد: العربية بس»")
+    if leave_page():
+        ui.tap(DISCARD, 3)
+        time.sleep(1.0)
+    else:
+        bad("leaving page languages with unsaved changes asks")
+    after = {k: prefs().get(k) for k in saved}
+    check(after == saved, "«تجاهل» left the saved delay, effect and languages as they were", "%r → %r" % (saved, after))
+    no_crash("settings ui")
 
 
 # ====================================================================== 14. his phrases (settings page)
 def s_phrases():
+    """«الاختصارات» (PhrasesPage): fields «الحروف» / «الجملة», buttons «أضف الاختصار» / «حفظ التعديل» / «إلغاء», items «تعديل <k>» /
+    «حذف <k>»."""
     if not open_page("phrases"):
         bad("page phrases")
         return
     x = ui.dump()
-    check(ui.find("~" + PHRASE, x) and ui.find("~الس", x), "the phrases page shows his example «الس» → «%s»" % PHRASE)
+    check(ui.find("text:الس", x) and ui.find("text:" + PHRASE, x), "the phrases page shows his example «الس» → «%s»" % PHRASE)
+    check(ui.find("desc:تعديل الس", x) and ui.find("desc:حذف الس", x), "his example has its «تعديل» and «حذف» buttons")
     shot("phrases")
-    added = False
-    s = ui.tap_any(["~إضافة اختصار", "~أضف اختصار", "~اختصار جديد", "desc:إضافة", "desc:أضف", "text:+", "~إضافة", "~أضف"], 4,
-                   scrolls=2)
-    if s:
+    # «تعديل» fills the form; «إلغاء» empties it again (nothing changes)
+    if ui.tap("desc:تعديل الس", 3, save=False):
         time.sleep(0.8)
-        x = ui.dump()
-        eds = [n for n in _edits(x) if n.pkg == PKG and ui.norm(n.hint) != ui.norm(DOCK_HINT) and not ui.edit_text(n)]
-        if len(eds) >= 2:
-            eds.sort(key=lambda n: (n.y1, n.x1))
-            ui.tap_xy(*eds[0].center)
-            time.sleep(0.3)
-            ui.text_input("brb")
+        hide_ime()
+        b = find_scrolling("desc:حفظ التعديل", 4)
+        f = ui.find("desc:الحروف")
+        check(b and f and ui.edit_text(f) == "الس" and ui.find("desc:إلغاء"),
+              "«تعديل الس» puts «الس» in the form and offers «حفظ التعديل» / «إلغاء»", repr(f))
+        tap_scrolling("desc:إلغاء", 3)
+        check(find_scrolling("desc:أضف الاختصار", 3) and not ui.find("desc:إلغاء"), "«إلغاء» goes back to «أضف الاختصار»")
+        cnt, _ = save_state()
+        check(cnt == 0, "opening and cancelling an edit changes nothing (no unsaved count)", "count %d" % cnt)
+    else:
+        bad("button «تعديل الس»")
+    added = False
+    kf = tap_scrolling("desc:الحروف", 5, pause=0.5)
+    if kf:
+        ui.sh("input keycombination 113 29; input keyevent 67")
+        ui.text_input("brb")
+        hide_ime()
+        pf = tap_scrolling("desc:الجملة", 4, pause=0.5)
+        if pf:
+            ui.sh("input keycombination 113 29; input keyevent 67")
+            ui.text_input("be right back")
             hide_ime()
-            x = ui.dump()
-            eds = [n for n in _edits(x) if n.pkg == PKG and ui.norm(n.hint) != ui.norm(DOCK_HINT) and not ui.edit_text(n)]
-            if eds:
-                ui.tap_xy(*eds[0].center)
-                time.sleep(0.3)
-                ui.text_input("be right back")
-                hide_ime()
-                ui.tap_any(["text:أضف", "text:إضافة", "text:تم", "text:موافق", "text:زيد"], 1.5)
-                added = True
-    check(added, "adding a shortcut on the phrases page (brb → be right back)")
+            if tap_scrolling("desc:أضف الاختصار", 4):
+                ui.scroll_top(force=True, times=3)
+                added = find_scrolling("desc:تعديل brb", 4) is not None
+    check(added, "adding a shortcut on the phrases page (brb → be right back) lists it («تعديل brb»)")
     if added:
+        cnt, lit = save_state()
+        check(cnt == 1 and lit, "the new shortcut is one unsaved change", "count %d lit %s" % (cnt, lit))
         press_save()
         if sheet_shown(3):
             ui.tap(SAVE_OVER, 3)
@@ -2146,29 +2345,38 @@ def s_emoji():
 
 # ====================================================================== 19. themes (+ a key's own colour wins)
 THEMES = [("amoled", "أسود", "dark"), ("light", "فاتح", "light"), ("galaxy", "مجرة", "animated")]
+GALLERY_PICK = ("ios", "آيفون (تلقائي)")  # assets/themes/builtin.json: first theme of the first gallery category
 THEME_EXTRA = {"light": {"clip_keep": None, "clip_max": None},
                "galaxy": {"float_translate": True, "translate_to": "ar"}}  # settings written together to save restarts
 
 
 def s_themes():
-    tid, tname, _ = THEMES[0]
+    # the gallery (ThemesPage): cells «ثيم <name>», «مِداد (الافتراضي)» first, then the categories (the first is the automatic
+    # day/night themes, so «آيفون (تلقائي)» is near the top); a tap marks the cell (selected) and only «حفظ» keeps it
+    gid, gname = GALLERY_PICK
     picked = False
-    if prefs().get("theme") == tid:
+    if prefs().get("theme") == gid:
         set_prefs({"theme": None}, "no theme")
     if open_page("themes"):
+        x = ui.dump()
+        d0 = ui.find("desc:ثيم مِداد (الافتراضي)", x)
+        check(d0, "the theme gallery starts with «مِداد (الافتراضي)»")
         shot("themes-page")
-        if ui.tap("text:" + tname, 4, scrolls=8):
-            time.sleep(1.0)
+        cell = tap_scrolling("desc:ثيم " + gname, 6, pause=1.0)
+        if check(cell, "the gallery has «%s»" % gname):
+            c2 = find_scrolling("desc:ثيم " + gname, 2)
+            check(c2 and c2.selected, "tapping «%s» marks it as the theme in use" % gname, repr(c2))
+            check(prefs().get("theme") != gid, "…but nothing is saved before «حفظ»", repr(prefs().get("theme")))
             press_save()
             if sheet_shown(3):
                 ui.tap(SAVE_OVER, 3)
                 time.sleep(1.0)
             for _ in range(8):
-                if prefs().get("theme") == tid:
+                if prefs().get("theme") == gid:
                     picked = True
                     break
                 time.sleep(0.5)
-    check(picked, "picking the theme «%s» in the gallery + «حفظ» saves it" % tname, repr(prefs().get("theme")))
+    check(picked, "picking the theme «%s» in the gallery + «حفظ» saves it" % gname, repr(prefs().get("theme")))
     seen = {}
     for tid, tname, kind in THEMES:
         vals = {"theme": tid}
@@ -2245,16 +2453,20 @@ def s_translate():
         ui.tap_xy(*b.center)
         card = ui.wait("~الترجمة", 4, windows=True, save=False)
         check(card, "tapping it opens the translation card")
+        # CopyBubble: «نص الترجمة» reads «نترجموا…» / progress lines / an error until the translation comes; only a finished
+        # translation enables the card's «نسخ» button (progress and error lines are Arabic too, so the text alone proves nothing)
         end = time.time() + 30
-        out = ""
+        out, done = "", False
         while time.time() < end:
-            n = ui.find("desc:نص الترجمة", ui.dump(windows=True))
+            x = ui.dump(windows=True)
+            n = ui.find("desc:نص الترجمة", x)
             out = n.text if n else ""
-            if out and "نترجموا" not in out:
+            done = any(c.enabled and c.pkg == PKG for c in ui.find_all("desc:نسخ", x))
+            if done:
                 break
             time.sleep(1.5)
         shot("translate-card")
-        if out and re.search("[\u0600-\u06ff]", out) and "نترجموا" not in out and "مش متاحة" not in out:
+        if done and out and re.search("[\u0600-\u06ff]", out) and "good morning" not in out.lower():
             ok("the card shows an Arabic translation (%s)" % out[:40])
         else:
             warn("no translation shown (the language model needs a download): %r" % out[:80])
@@ -2415,6 +2627,7 @@ def main():
             section("the heavy design on the real keyboard", s_heavy_real)
             section("saved settings (profiles)", s_profiles)
         section("live dock on a settings page + «تجاهل»", s_live_dock)
+        section("sliders and choices of the settings pages + «تجاهل»", s_settings_ui)
         section("his phrases page", s_phrases)
         if heavy:
             section("copy / paste / cut / select keys and the text menu", s_text_keys)

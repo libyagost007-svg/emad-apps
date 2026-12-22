@@ -22,8 +22,18 @@ ADB = os.environ.get("ADB", "adb")
 PKG = "ly.emad.midad"
 OUT = os.environ.get("MIDAD_OUT", ".")
 _BIDI = dict.fromkeys(map(ord, "\u200e\u200f\u061c\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069\u200b\ufeff"), None)
-# hints of test fields: a field whose text equals one of these is empty
-HINTS = {"جرّب الكتابة هنا…", "جرب الكتابة هنا…", "جرّب الكتابة هنا...", "اكتب هنا لتجرّب الكيبورد", "اكتب هنا للتجربة…"}
+# hints of the app's fields (app/*.java): a field whose text equals one of these is empty (an empty EditText reports its hint)
+HINTS = {"جرّب الكتابة هنا…",            # LiveDock: the dock's test field (desc «حقل التجربة»)
+         "جرّب مِداد هنا…",              # MainActivity home: the field typed by the real keyboard (desc «حقل تجربة الكيبورد»)
+         "الاسم",                        # MainActivity.askName (desc «الاسم»)
+         "حرف أو نص",                    # KeyEditor «إضافة زر» sheet (desc «نص الزر الجديد»)
+         "حرف جديد",                     # KeyEditor long-press list (desc «حرف جديد للقائمة»)
+         "الحرف",                        # KeyEditor key text (desc «نص الزر»)
+         "مثلاً ! ولا @ (فاضي = بدون)",  # KeyEditor corner symbol (desc «الرمز في الزاوية»)
+         "الحروف (مثلاً الس)",           # PhrasesPage (desc «الحروف»)
+         "الجملة اللي تطلع"}             # PhrasesPage (desc «الجملة»)
+DOCK_FIELD = "desc:حقل التجربة"     # LiveDock's field (its head row sits on top of the dock)
+DOCK_KB = "desc:كيبورد التجربة"     # LiveDock's keyboard view
 
 
 # ------------------------------------------------------------------ adb plumbing
@@ -369,6 +379,15 @@ def wait_gone(spec, timeout=6.0, windows=False):
 
 
 # ------------------------------------------------------------------ scrolling without touching keys
+def dock_top(x):
+    """Top y of the live dock (its field row, or its keyboard when the row is not found), or None when no dock shows."""
+    ys = []
+    for spec in (DOCK_FIELD, DOCK_KB):
+        n = find(spec, x)
+        if n:
+            ys.append(n.y1 - (int(dp(10)) if spec == DOCK_FIELD else 0))
+    return min(ys) if ys else None
+
 SCROLL_DEPTH = [0]  # down-scrolls not yet undone (pages scroll back to the top only when needed)
 
 
@@ -392,10 +411,10 @@ def scroll(down=True, avoid=(), frac=0.42, x=None):
     else:
         top, bot, left, right = sc.y1, sc.y2, sc.x1, sc.x2
     rects = list(avoid)
-    dock = find("desc:كيبورد التجربة", x)
-    if dock:
-        rects.append(dock.rect)
-        bot = min(bot, dock.y1)
+    dt = dock_top(x)
+    if dt is not None:
+        rects.append((0, dt, w, h))
+        bot = min(bot, dt)
     span = bot - top
     if span < dp(80):
         return False
