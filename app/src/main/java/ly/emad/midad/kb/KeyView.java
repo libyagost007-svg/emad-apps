@@ -429,9 +429,10 @@ public final class KeyView extends View implements Transition.Content {
             if (k.type == Key.SPACER) continue;
             int role = roleOf(k);
             RectF v = k.vis;
-            boolean scaled = !ios && k.press > 0;
+            float sc = k.press > 0 ? theme.pressScale(k.press) : 1f;
+            boolean scaled = sc != 1f;
             int sv = 0;
-            if (scaled) { sv = c.save(); float sc = 1f - 0.05f * k.press; c.scale(sc, sc, v.centerX(), v.centerY()); }
+            if (scaled) { sv = c.save(); c.scale(sc, sc, v.centerX(), v.centerY()); }
             if (keyBorders || !ios) {
                 theme.drawKey(ctx, c, v, role, k.press, k.row, k.col);
                 if (k.color != 0) {
@@ -454,6 +455,7 @@ public final class KeyView extends View implements Transition.Content {
                 Icons.draw(c, k.icon, v.centerX(), v.centerY(), k.iconSize, col, k.icon == Icons.SHIFT_ON || k.icon == Icons.CAPS ? 1.2f : 1.75f);
             } else if (k.drawLabel != null && k.drawLabel.length() > 0 && a > 0) {
                 tp.setColor(col);
+                theme.styleLabel(tp, role);
                 tp.setTextSize(k.textSize);
                 tp.setTextScaleX(k.scaleX);
                 tp.setTypeface(k.bold ? theme.boldFont : arabicText(k.drawLabel) ? theme.arFont : theme.enFont);
@@ -472,6 +474,8 @@ public final class KeyView extends View implements Transition.Content {
             }
             if (scaled) c.restoreToCount(sv);
         }
+        tp.clearShadowLayer();
+        theme.drawOverlay(c, now);
         if (!colRect.isEmpty()) {
             float cw = colRect.width();
             float is = Math.min(0.45f * cw, 28 * d);
@@ -483,9 +487,18 @@ public final class KeyView extends View implements Transition.Content {
 
     private int roleOf(Key k) {
         switch (k.type) {
-            case Key.CHAR: return KTheme.ROLE_LETTER;
+            case Key.CHAR: {
+                if (k.label != null && !k.label.isEmpty() && Character.isDigit(k.label.codePointAt(0))
+                        && k.row >= 0 && k.row < layout.rows.size() && layout.rows.get(k.row).numberRow) return KTheme.ROLE_DIGIT;
+                return KTheme.ROLE_LETTER;
+            }
             case Key.SPACE: return KTheme.ROLE_SPACE;
             case Key.ENTER: return enterAccent ? KTheme.ROLE_ACCENT : KTheme.ROLE_FN;
+            case Key.SHIFT: return KTheme.ROLE_SHIFT;
+            case Key.DEL: return KTheme.ROLE_DELETE;
+            case Key.MODE: case Key.DIGITS: return KTheme.ROLE_MODE;
+            case Key.EMOJI: return KTheme.ROLE_EMOJI;
+            case Key.GLOBE: case Key.LANG: return KTheme.ROLE_LANG;
             default: return KTheme.ROLE_FN;
         }
     }

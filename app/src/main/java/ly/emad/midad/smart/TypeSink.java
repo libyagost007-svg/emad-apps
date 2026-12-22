@@ -11,7 +11,10 @@ public final class TypeSink {
         boolean enter();
     }
     private static Target cur;
+    /** Set by kb: called (on the caller's thread) whenever the target changes, so the keys can show under the panel. */
+    public static Runnable listener;
     public static Target current() { return cur; }
-    public static void set(Target t) { cur = t; }
-    public static void clear(Target t) { if (cur == t) cur = null; }
+    public static void set(Target t) { boolean ch = cur != t; cur = t; if (ch) changed(); }
+    public static void clear(Target t) { if (cur == t) { cur = null; changed(); } }
+    private static void changed() { Runnable r = listener; if (r != null) try { r.run(); } catch (Throwable ignored) { } }
 }

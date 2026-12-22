@@ -144,6 +144,7 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
         clipboard = s.getSystemService(ClipboardManager.class);
         if (clipboard != null) clipboard.addPrimaryClipChangedListener(clipListener);
         bg.execute(() -> { Store.dict(s, true); Store.dict(s, false); });
+        TypeSink.listener = () -> ui.post(this::syncSinkLayout);
     }
 
     private final Runnable refreshRun = this::refreshIfShown;
@@ -151,6 +152,7 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
     private void refreshIfShown() { if (outer != null && ims.isInputViewShown()) refresh(); }
 
     public void destroy() {
+        TypeSink.listener = null;
         Prefs.get(ims).unregisterOnSharedPreferenceChangeListener(prefListener);
         if (clipboard != null) clipboard.removePrimaryClipChangedListener(clipListener);
         fb.release();
@@ -261,6 +263,7 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
         float screenHdp = c.getResources().getDisplayMetrics().heightPixels / d;
         // ---- card + strip
         card.setLook(theme, Prefs.i(c, "kb_corners", 20) * d, fl);
+        applyWindowBlur(fl);
         strip.theme = theme;
         strip.setVisibility(fl ? View.VISIBLE : View.GONE);
         // ---- key view geometry prefs
@@ -339,6 +342,25 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
         rebuild(null, 0);
         updateBar();
         outer.requestLayout();
+    }
+
+    /** «خلفية شفافة مع بلور»: the app behind the keyboard shows blurred (Android 12+, off in battery saver and when floating). */
+    private void applyWindowBlur(boolean floating) {
+        if (android.os.Build.VERSION.SDK_INT < 31) return;
+        try {
+            android.app.Dialog dlg = ims.getWindow();
+            android.view.Window w = dlg == null ? null : dlg.getWindow();
+            if (w == null) return;
+            int radius = 0;
+            if (theme.seeThrough && !floating && theme.behindBlur > 0) {
+                android.os.PowerManager pm = ims.getSystemService(android.os.PowerManager.class);
+                android.view.WindowManager wm = ims.getSystemService(android.view.WindowManager.class);
+                boolean saver = pm != null && pm.isPowerSaveMode();
+                boolean can = wm == null || wm.isCrossWindowBlurEnabled();
+                if (!saver && can) radius = Math.round(theme.behindBlur * d);
+            }
+            w.setBackgroundBlurRadius(radius);
+        } catch (Throwable ignored) { }
     }
 
     /** Landscape-apart pref variant (key_sideways) when it exists. */
@@ -1700,17 +1722,47 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
         if (anim && !wasOpen) {
             panelHost.setAlpha(0f); panelHost.setTranslationY(22 * d); panelHost.setScaleX(0.97f); panelHost.setScaleY(0.97f);
             panelHost.animate().alpha(1f).translationY(0).scaleX(1f).scaleY(1f).setDuration(300).setInterpolator(ip).start();
-            kv.animate().alpha(0f).setDuration(140).setInterpolator(ip).withEndAction(() -> { if (panel != null) kv.setVisibility(View.INVISIBLE); }).start();
+            kv.animate().alpha(0f).setDuration(140).setInterpolator(ip).withEndAction(() -> { if (panel != null && !sinkLayout) kv.setVisibility(View.INVISIBLE); }).start();
         } else {
             panelHost.setAlpha(1f); panelHost.setTranslationY(0); panelHost.setScaleX(1f); panelHost.setScaleY(1f);
             kv.setAlpha(0f); kv.setVisibility(View.INVISIBLE);
         }
         if (v != grid) grid = null;
+        syncSinkLayout();
         updateBar();
+    }
+
+    /** Panels with a text box the keys type into (translate, «اكتب لي», passwords search) sit above the keys instead of over them. */
+    private void syncSinkLayout() { setSinkLayout(panel != null && TypeSink.current() != null); }
+
+    private void setSinkLayout(boolean want) {
+        if (panelHost == null || kv == null || want == sinkLayout) return;
+        sinkLayout = want;
+        FrameLayout.LayoutParams pl = (FrameLayout.LayoutParams) panelHost.getLayoutParams();
+        FrameLayout.LayoutParams kl = (FrameLayout.LayoutParams) kv.getLayoutParams();
+        if (want) {
+            float screenH = ims.getResources().getDisplayMetrics().heightPixels / d;
+            int ph = (int) (Math.max(150, Math.min(204, screenH * 0.26f)) * d);
+            pl.height = ph;
+            pl.gravity = Gravity.TOP;
+            kl.topMargin = ph;
+            kv.animate().cancel();
+            kv.setVisibility(View.VISIBLE);
+            kv.setAlpha(1f); kv.setTranslationY(0); kv.setScaleX(1f); kv.setScaleY(1f);
+        } else {
+            pl.height = FrameLayout.LayoutParams.MATCH_PARENT;
+            pl.gravity = Gravity.NO_GRAVITY;
+            kl.topMargin = 0;
+            if (panel != null) { kv.animate().cancel(); kv.setAlpha(0f); kv.setVisibility(View.INVISIBLE); }
+        }
+        panelHost.setLayoutParams(pl);
+        kv.setLayoutParams(kl);
+        scheduleTest();
     }
 
     @Override public void closePanel() {
         if (panel == null) return;
+        setSinkLayout(false);
         boolean anim = Prefs.b(ims, "panel_animation", true);
         final View old = panel;
         panel = null;
@@ -1735,6 +1787,7 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
 
     private void closePanelNow() {
         if (panelHost == null) return;
+        setSinkLayout(false);
         panelHost.animate().cancel();
         kv.animate().cancel();
         panelHost.removeAllViews();
@@ -1831,7 +1884,7 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
             File dir = ims.getExternalFilesDir(null);
             if (dir == null || outer == null || !outer.isAttachedToWindow()) return;
             StringBuilder keys = new StringBuilder();
-            if (kv.getVisibility() == View.VISIBLE && keyArea.getVisibility() == View.VISIBLE && panel == null) {
+            if (kv.getVisibility() == View.VISIBLE && keyArea.getVisibility() == View.VISIBLE && (panel == null || sinkLayout)) {
                 kv.secretKey = true;
                 kv.appendKeys(keys);
             }
