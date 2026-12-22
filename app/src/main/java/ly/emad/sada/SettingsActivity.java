@@ -200,8 +200,7 @@ public class SettingsActivity extends AppCompatActivity {
         header("التنظيف التلقائي");
         LinearLayout cl = col();
         RadioGroup cg = new RadioGroup(this);
-        cg.setOrientation(RadioGroup.HORIZONTAL);
-        final String[] cls = {"إيقاف", "7 أيام", "30 يوم", "90 يوم"};
+        final String[] cls = {"ما تمسحش شي", "امسح الأقدم من 7 أيام", "امسح الأقدم من 30 يوم", "امسح الأقدم من 90 يوم"};
         final int[] dys = {0, 7, 30, 90};
         for (int i = 0; i < cls.length; i++) {
             RadioButton rb = new RadioButton(this);
@@ -210,7 +209,6 @@ public class SettingsActivity extends AppCompatActivity {
             rb.setTextColor(ContextCompat.getColor(this, R.color.ink));
             rb.setButtonTintList(ContextCompat.getColorStateList(this, R.color.gold));
             rb.setChecked(store.autoDeleteDays() == dys[i]);
-            rb.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
             cg.addView(rb);
         }
         cg.setOnCheckedChangeListener((group, id) -> {

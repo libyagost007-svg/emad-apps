@@ -74,6 +74,7 @@ public class TrimActivity extends AppCompatActivity {
                     wave.setSel(startMs / (float) durMs, endMs / (float) durMs);
                     ((TextView) findViewById(R.id.total)).setText(MainActivity.fmtDur(durMs));
                     setupPlayer();
+                    findViewById(R.id.waveLoading).setVisibility(View.GONE);
                     setBusy(false);
                     paint();
                 });

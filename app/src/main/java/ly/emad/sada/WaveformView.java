@@ -55,7 +55,16 @@ public class WaveformView extends View {
         int mid = h / 2;
         float barW = dp(2f), gap = dp(1.5f), step = barW + gap;
         int bars = (int) (w / step);
-        if (peaks.length == 0 || bars <= 0) return;
+        if (bars <= 0) return;
+        if (peaks.length == 0) {
+            // قبل ما يخلص تحميل الصوت: خط هادئ بدل مساحة فاضية
+            for (int i = 0; i < bars; i++) {
+                float x = i * step + barW / 2;
+                float bh = dp(1.5f) + (float) (dp(3f) * Math.abs(Math.sin(i * 0.35)));
+                cv.drawLine(x, mid - bh, x, mid + bh, thick(bar));
+            }
+            return;
+        }
 
         float sx = editable ? startF * w : 0, ex = editable ? endF * w : playF * w;
         if (editable) cv.drawRect(sx, 0, ex, h, shade);

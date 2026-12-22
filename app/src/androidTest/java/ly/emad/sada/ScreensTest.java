@@ -63,6 +63,16 @@ public class ScreensTest {
         return o;
     }
 
+    private UiObject2 scrollToId(String id) {
+        UiObject2 o = dev.wait(Until.findObject(By.res(PKG, id)), 2000);
+        if (o != null) return o;
+        UiObject2 sc = dev.findObject(By.scrollable(true));
+        assertNotNull("ما فيش شاشة تنزل للبحث عن " + id, sc);
+        o = sc.scrollUntil(androidx.test.uiautomator.Direction.DOWN, Until.findObject(By.res(PKG, id)));
+        assertNotNull("ما ظهرش " + id + " حتى بعد النزول", o);
+        return o;
+    }
+
     private UiObject2 waitId(String id) {
         UiObject2 o = dev.wait(Until.findObject(By.res(PKG, id)), 8000);
         assertNotNull("ما ظهرش " + id, o);
@@ -106,10 +116,13 @@ public class ScreensTest {
             int before = st.all().size();
             waitId("toolTrim").click();
             waitId("modeKeep");
+            assertTrue("الموجة ما تحمّلتش", dev.wait(Until.gone(By.res(PKG, "waveLoading")), 60_000));
             Seed.shot("06-trim");
             waitId("modeCut").click();
             Seed.shot("07-trim-cut-mode");
-            waitId("saveNew").click();
+            UiObject2 sv = scrollToId("saveNew");
+            Seed.shot("07b-trim-save");
+            sv.click();
             assertTrue("ما رجعش للمشغل بعد القص", dev.wait(Until.hasObject(By.res(PKG, "toolTrim")), 180_000));
             assertEquals("المقصوص ما انضافش للمكتبة", before + 1, st.all().size());
             Seed.shot("08-after-trim");
@@ -145,7 +158,7 @@ public class ScreensTest {
             scrollTo("+ رقم أو اسم");
             Seed.shot("12-settings-rules");
             scrollTo("نموذج الكلام");
-            scrollTo("30 يوم").click();
+            scrollTo("الأقدم من 30 يوم").click();
             SystemClock.sleep(500);
             Seed.shot("13-settings-transcribe-cleanup");
             assertEquals(Rules.ONLY, st.ruleMode());
