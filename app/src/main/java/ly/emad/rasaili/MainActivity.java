@@ -900,7 +900,7 @@ public class MainActivity extends Activity {
     private void askPerms() {
         List<String> need = new ArrayList<>();
         String[] want = Build.VERSION.SDK_INT >= 33
-                ? new String[]{Manifest.permission.READ_CONTACTS, Manifest.permission.READ_PHONE_STATE, Manifest.permission.POST_NOTIFICATIONS, Manifest.permission.READ_SMS, Manifest.permission.SEND_SMS}
+                ? new String[]{Manifest.permission.READ_CONTACTS, Manifest.permission.READ_PHONE_STATE, Manifest.permission.POST_NOTIFICATIONS, Manifest.permission.READ_SMS, Manifest.permission.SEND_SMS, "android.permission.READ_PHONE_NUMBERS"}
                 : new String[]{Manifest.permission.READ_CONTACTS, Manifest.permission.READ_PHONE_STATE, Manifest.permission.READ_SMS, Manifest.permission.SEND_SMS};
         for (String p : want) if (checkSelfPermission(p) != PackageManager.PERMISSION_GRANTED) need.add(p);
         if (!need.isEmpty()) requestPermissions(need.toArray(new String[0]), REQ_PERMS);

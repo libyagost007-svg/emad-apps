@@ -67,5 +67,24 @@ final class Sims {
         return "الخط الافتراضي";
     }
 
+    /** رقم الخط: اللي كتبه المستخدم في صفحة الخط، وإلا اللي تعطيه الشريحة (كثير من الشرائح ما تعطيهوش). */
+    static String number(Context c, int subId) {
+        String own = Prefs.get(c).getString("li_num_" + subId, "");
+        if (own != null && !own.trim().isEmpty()) return own.trim();
+        if (subId < 0) return "";
+        try {
+            String n = null;
+            SubscriptionManager sm = c.getSystemService(SubscriptionManager.class);
+            if (android.os.Build.VERSION.SDK_INT >= 33
+                    && c.checkSelfPermission("android.permission.READ_PHONE_NUMBERS") == PackageManager.PERMISSION_GRANTED)
+                n = sm.getPhoneNumber(subId);
+            if ((n == null || n.isEmpty()) && can(c)) {
+                SubscriptionInfo i = sm.getActiveSubscriptionInfo(subId);
+                if (i != null) n = i.getNumber();
+            }
+            return n == null ? "" : n.trim();
+        } catch (Exception e) { return ""; }
+    }
+
     static boolean isRoamLine(Context c, int subId) { return subId >= 0 && subId == roamingLine(c); }
 }

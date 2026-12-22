@@ -49,6 +49,7 @@ public class MoreActivity extends Activity {
             case "salary": Money.salary(this); break;
             case "lines": linesScreen(); break;
             case "counter": counterScreen(); break;
+            case "reports": reportsScreen(); break;
             case "quick": quick(); break;
             case "commands": commands(); break;
             case "chat": chatSettings(); break;
@@ -104,7 +105,7 @@ public class MoreActivity extends Activity {
         String crState = !Prefs.on(this, CallReply.ON, true) ? "مطفي" : CallReply.ready(this) ? "شغّال · بتقرير تسليم" : "يحتاج أذونات";
         c4.addView(Ui.item(this, "رفض المكالمات برسالة", "زر فوق المكالمة الواردة يرفضها ويبعت الرد من رسائلي · " + crState, v -> go("callreply")));
         c4.addView(Ui.divider(this));
-        c4.addView(Ui.item(this, "عدّاد الرسائل", "المرسلة والواردة والفاشلة لكل خط في الشهر", v -> go("counter")));
+        c4.addView(Ui.item(this, "التقارير والإحصائيات", "المرسلة والواردة والفاشلة لكل خط وكل فئة وكل يوم", v -> go("reports")));
         c4.addView(Ui.divider(this));
         c4.addView(Ui.item(this, "رصيد الخطوط", "الرصيد والباقات وتذكير قبل ما تنتهي", v -> go("lines")));
         c4.addView(Ui.divider(this));
@@ -265,6 +266,9 @@ public class MoreActivity extends Activity {
                     "أيقونة الخط", v -> go("lineicon", sub)));
             c5.addView(Ui.divider(this));
             c5.addView(Ui.value(this, "اسم الخط", nm, v -> rename(sub)));
+            c5.addView(Ui.divider(this));
+            String num = Sims.number(this, sub);
+            c5.addView(Ui.value(this, "رقم الخط", num.isEmpty() ? "ما بانش · المس واكتبه" : num, v -> renumber(sub)));
             body.addView(c5);
         }
 
@@ -329,6 +333,19 @@ public class MoreActivity extends Activity {
             String t = e.getText().toString().trim();
             if (t.isEmpty()) Prefs.get(this).edit().remove("li_name_" + sub).apply();
             else Prefs.get(this).edit().putString("li_name_" + sub, t).apply();
+            show();
+        }, "إلغاء");
+    }
+
+    /** رقم الخط يبان في «الإرسال بأي خط؟». الشريحة ممكن ما تعطيهوش، فالمستخدم يكتبه مرة وحدة. */
+    private void renumber(int sub) {
+        EditText e = field("رقم الخط (مثلاً: 0925123456)");
+        e.setInputType(android.text.InputType.TYPE_CLASS_PHONE);
+        e.setText(Prefs.get(this).getString("li_num_" + sub, ""));
+        Ui.dialog(this, "رقم الخط", e, "حفظ", () -> {
+            String t = e.getText().toString().trim();
+            if (t.isEmpty()) Prefs.get(this).edit().remove("li_num_" + sub).apply();
+            else Prefs.get(this).edit().putString("li_num_" + sub, t).apply();
             show();
         }, "إلغاء");
     }
@@ -1063,6 +1080,106 @@ public class MoreActivity extends Activity {
                 host.addView(note);
             });
         });
+    }
+
+    // ---------------- التقارير والإحصائيات ----------------
+    /** كل الأرقام في مكان واحد: المجموع، كل خط، كل فئة، وكل يوم في الشهر المختار. */
+    private void reportsScreen() {
+        LinearLayout body = Ui.settingsScreen(this, "التقارير والإحصائيات");
+        Calendar month = Calendar.getInstance();
+        month.add(Calendar.MONTH, monthOffset);
+        body.addView(Money.monthNav(this, month));
+        LinearLayout host = Ui.col(this);
+        body.addView(host);
+        TextView wait = Ui.text(this, "قاعد نحسب…", 14, Ui.SUB, false);
+        wait.setPadding(Ui.dp(this, 28), Ui.dp(this, 6), Ui.dp(this, 28), Ui.dp(this, 6));
+        host.addView(wait);
+        Receivers.BG.execute(() -> {
+            Stats.Summary s = Stats.load(this, Lines.monthStart(monthOffset), Lines.monthStart(monthOffset + 1));
+            int roam = Sims.roamingLine(this);
+            java.util.Map<Integer, String> nums = new java.util.HashMap<>();
+            for (Stats.Row r : s.lines) if (r.sub >= 0) nums.put(r.sub, Sims.number(this, r.sub));
+            ui.post(() -> {
+                host.removeAllViews();
+                // المجموع
+                LinearLayout total = Ui.card(this);
+                total.setPadding(Ui.dp(this, 16), Ui.dp(this, 16), Ui.dp(this, 16), Ui.dp(this, 16));
+                total.addView(Ui.start(Ui.text(this, "مجموع الشهر · " + Rows.latinDigits(String.valueOf(s.sent + s.recv + s.failed)) + " رسالة", 15, Ui.SUB, false)));
+                LinearLayout tr = Ui.row(this);
+                tr.setPadding(0, Ui.dp(this, 10), 0, 0);
+                tr.addView(stat("مرسلة", String.valueOf(s.sent), Ui.TEXT), Ui.lpw(1));
+                tr.addView(stat("واردة", String.valueOf(s.recv), Ui.TEXT), Ui.lpw(1));
+                tr.addView(stat("فشلت", String.valueOf(s.failed), s.failed > 0 ? Ui.RED : Ui.TEXT), Ui.lpw(1));
+                total.addView(tr);
+                total.setContentDescription("مجموع الشهر: مرسلة " + s.sent + "، واردة " + s.recv + "، فشلت " + s.failed);
+                host.addView(total);
+                // الخطوط
+                host.addView(Ui.section(this, "الخطوط"));
+                for (Stats.Row r : s.lines) {
+                    String nm = r.name;
+                    String num = r.sub >= 0 ? nums.get(r.sub) : null;
+                    if (num != null && !num.isEmpty()) nm = nm + "  \u2066" + num + "\u2069";
+                    host.addView(counterCard(nm, r.sub, r.sub == roam, new int[]{r.sent, r.recv, r.failed}));
+                }
+                // الفئات
+                host.addView(Ui.section(this, "الفئات"));
+                LinearLayout cc = Ui.card(this);
+                cc.addView(tableHead());
+                for (Stats.Row r : s.cats) {
+                    if (r.total() == 0 && r.key.startsWith("c:")) continue;
+                    cc.addView(Ui.divider(this));
+                    cc.addView(tableRow(r.name, r));
+                }
+                host.addView(cc);
+                // حسب اليوم
+                host.addView(Ui.section(this, "حسب اليوم"));
+                LinearLayout dc = Ui.card(this);
+                if (s.days.isEmpty()) dc.addView(empty("ما فيش رسائل في الشهر هذا"));
+                else {
+                    dc.addView(tableHead());
+                    java.text.SimpleDateFormat in = new java.text.SimpleDateFormat("yyyy/MM/dd", java.util.Locale.ENGLISH);
+                    java.text.SimpleDateFormat out = new java.text.SimpleDateFormat("EEEE d/M", new java.util.Locale("ar"));
+                    for (Stats.Row r : s.days) {
+                        String label = r.name;
+                        try { label = Rows.latinDigits(out.format(in.parse(r.name))); } catch (Exception ignored) { }
+                        dc.addView(Ui.divider(this));
+                        dc.addView(tableRow(label, r));
+                    }
+                }
+                host.addView(dc);
+                TextView note = Ui.start(Ui.text(this, "فئة الرسالة هي فئة محادثتها، زي التبويبات. الرسالة في فئة من فئاتك تنحسب فيها وفي فئتها الأصلية.", 12.5f, Ui.SUB, false));
+                note.setPadding(Ui.dp(this, 28), Ui.dp(this, 2), Ui.dp(this, 28), Ui.dp(this, 16));
+                host.addView(note);
+            });
+        });
+    }
+
+    private View tableHead() {
+        LinearLayout r = Ui.row(this);
+        r.setPadding(Ui.dp(this, 18), Ui.dp(this, 12), Ui.dp(this, 18), Ui.dp(this, 6));
+        r.addView(Ui.start(Ui.text(this, "", 13, Ui.SUB, false)), Ui.lpw(2.2f));
+        for (String h : new String[]{"مرسلة", "واردة", "فشلت"}) {
+            TextView t = Ui.text(this, h, 12.5f, Ui.SUB, false);
+            t.setGravity(android.view.Gravity.CENTER);
+            r.addView(t, Ui.lpw(1));
+        }
+        r.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        return r;
+    }
+
+    private View tableRow(String label, Stats.Row v) {
+        LinearLayout r = Ui.row(this);
+        r.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        r.setPadding(Ui.dp(this, 18), Ui.dp(this, 12), Ui.dp(this, 18), Ui.dp(this, 12));
+        r.addView(Ui.start(Ui.text(this, label, 15.5f, Ui.TEXT, false)), Ui.lpw(2.2f));
+        int[] n = {v.sent, v.recv, v.failed};
+        for (int i = 0; i < 3; i++) {
+            TextView t = Ui.text(this, Rows.latinDigits(String.valueOf(n[i])), 15.5f, i == 2 && n[i] > 0 ? Ui.RED : n[i] == 0 ? Ui.SUB : Ui.TEXT, n[i] > 0);
+            t.setGravity(android.view.Gravity.CENTER);
+            r.addView(t, Ui.lpw(1));
+        }
+        r.setContentDescription(label + ": مرسلة " + v.sent + "، واردة " + v.recv + "، فشلت " + v.failed);
+        return r;
     }
 
     // ---------------- عدّاد الرسائل ----------------

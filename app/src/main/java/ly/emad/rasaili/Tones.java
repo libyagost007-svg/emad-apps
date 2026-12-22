@@ -503,18 +503,26 @@ final class Tones {
             }
         }
         h[0] = Ui.dialog(a, "الإرسال بأي خط؟", list, null, null, "إلغاء");
-        // عدّاد هذا الشهر لكل خط
+        // تحت اسم كل خط رقمه (من غير عدد الرسائل)
         Receivers.FAST.execute(() -> {
-            java.util.Map<Integer, Integer> n = Lines.sentThisMonth(a, lines);
+            java.util.Map<Integer, String> nums = new java.util.HashMap<>();
+            for (Integer id : subs.keySet()) nums.put(id, Sims.number(a, id));
             a.runOnUiThread(() -> {
                 for (java.util.Map.Entry<Integer, android.widget.TextView> e : subs.entrySet()) {
-                    Integer k = n.get(e.getKey());
-                    String c = sentText(k == null ? 0 : k);
-                    e.getValue().setText(e.getKey() == roam ? "خط التجوال · " + c : c);
-                    e.getValue().setVisibility(View.VISIBLE);
+                    String line = lineSubtitle(nums.get(e.getKey()), e.getKey() == roam);
+                    e.getValue().setText(line);
+                    e.getValue().setVisibility(line.isEmpty() ? View.GONE : View.VISIBLE);
                 }
             });
         });
+    }
+
+    /** «0925xxxxxxx» أو «خط التجوال · 0925xxxxxxx». */
+    static String lineSubtitle(String number, boolean roam) {
+        String n = number == null ? "" : number.trim();
+        if (n.isEmpty()) return roam ? "خط التجوال" : "";
+        String ltr = "\u2066" + n + "\u2069"; // الرقم يقعد من اليسار لليمين وسط النص العربي
+        return roam ? "خط التجوال · " + ltr : ltr;
     }
 
     static String sentText(int n) {

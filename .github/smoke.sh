@@ -12,7 +12,7 @@ home() { adb shell input keyevent BACK; sleep 1; adb shell am start -W -n $PKG/.
 
 adb install -r "$APK" && pass "install" || { fail "install"; exit 1; }
 adb logcat -c
-for p in READ_CONTACTS READ_PHONE_STATE POST_NOTIFICATIONS; do adb shell pm grant $PKG android.permission.$p; done
+for p in READ_CONTACTS READ_PHONE_STATE READ_PHONE_NUMBERS POST_NOTIFICATIONS; do adb shell pm grant $PKG android.permission.$p; done
 adb shell cmd role add-role-holder android.app.role.SMS $PKG 0
 ROLE=no
 for i in $(seq 1 15); do adb shell cmd role get-role-holders android.app.role.SMS | grep -q $PKG && { ROLE=yes; break; }; sleep 1; done
@@ -77,7 +77,8 @@ UI tap "desc:رسالة عبر خط التجوال" 6 >/dev/null 2>&1
 adb shell input text "hello%sfrom%stest"; sleep 1
 UI tap "desc:إرسال" && sleep 2
 UI has "الإرسال بأي خط؟" 5 && pass "asks which line before sending" || fail "no line confirmation before send"
-UI has "هذا الشهر" 5 && pass "line dialog shows this month's sent count" || fail "line dialog without monthly count"
+UI hasnt "هذا الشهر" 3 && pass "line dialog shows no message count (1.18)" || fail "line dialog still shows the monthly count"
+UI has "5555" 2 >/dev/null 2>&1 && echo "INFO: emulator SIM reports its number" || echo "INFO: emulator SIM does not report its number"
 shot 06a-confirm-line
 UI tap "desc:إرسال عبر *" 5 || fail "could not pick the line"
 sleep 1
@@ -108,7 +109,7 @@ alive "after send failure"
 home
 
 UI tap "desc:المزيد" && sleep 1 && UI tap "الضبط" && sleep 2
-UI has "ضبط الرسائل" && UI has "فئات المحادثة" && seek "عدّاد الرسائل" && seek "مزيد من الضبط" && pass "settings screen" || fail "settings screen"
+UI has "ضبط الرسائل" && UI has "فئات المحادثة" && seek "التقارير والإحصائيات" && seek "مزيد من الضبط" && pass "settings screen" || fail "settings screen"
 shot 07-settings
 up
 WH=$(adb shell wm size | grep -oE "[0-9]+x[0-9]+" | tail -1); W=${WH%x*}; H=${WH#*x}
@@ -136,6 +137,13 @@ adb logcat -d | grep -q "Replacing content://ly.emad.rasaili.tones" && fail "sys
 down
 shot 07b-line-notifications-2
 UI has "شكل إشعار التسليم" 4 && UI has "أيقونة الخط ولونها" && UI has "اسم الخط" && pass "delivery style and line icon rows" || fail "delivery style and line icon rows"
+# 1.18: رقم الخط يتكتب في صفحة الخط ويبان في «الإرسال بأي خط؟»
+seek "رقم الخط"; UI tap "رقم الخط" 4 && sleep 2
+UI tap "class:android.widget.EditText#1" 3 >/dev/null 2>&1; sleep 1
+adb shell input text "0925123456"; sleep 1
+UI tap "حفظ" 4 && sleep 2
+UI has "0925123456" 4 && pass "line number saved on the line page" || fail "line number not saved"
+shot 07b1-line-number
 UI tap "معاينة إشعار التسليم" 4 && sleep 3
 adb shell dumpsys notification --noredact | grep -q "تجربة : تم التسليم" && pass "delivery preview (style 2: envelope on the right)" || fail "delivery preview style 2"
 echo "conversation shortcut mentions: $(adb shell dumpsys notification --noredact | grep -c delivery_report)"
@@ -325,9 +333,15 @@ shot 15a-lines
 UI tap "تعبئة كرت" 4 && sleep 2 && UI has "تعبئة كرت ·" 4 && pass "recharge dialog" || fail "recharge dialog"
 UI tap "إلغاء" 3 >/dev/null 2>&1; sleep 1
 adb shell input keyevent BACK; sleep 2
-seek "عدّاد الرسائل"; UI tap "عدّاد الرسائل" 4 && sleep 4
-UI has "مرسلة" 6 && UI has "واردة" && UI has "فشلت" && pass "message counter per line" || fail "message counter"
-shot 15b-counter
+seek "التقارير والإحصائيات"; UI tap "التقارير والإحصائيات" 4 && sleep 5
+UI has "مجموع الشهر" 8 && UI has "مرسلة" && UI has "واردة" && UI has "فشلت" && pass "reports: month totals" || fail "reports: month totals"
+UI has "0925123456" 3 && pass "reports: line shows its number" || fail "reports: line without its number"
+shot 15b-reports
+seek "الفئات" && UI has "المصارف" 3 && UI has "الأكواد" && UI has "الأشخاص" && pass "reports: categories" || fail "reports: categories"
+shot 15b2-reports-cats
+seek "حسب اليوم" && pass "reports: by day" || fail "reports: by day"
+down; shot 15b3-reports-days
+adb shell input keyevent BACK; sleep 2
 home
 (UI tap "الشركات" 4 || { UI tap "الأكواد" 4; sleep 2; adb shell input swipe 90 520 300 520 250; }) >/dev/null 2>&1; sleep 4
 UI has "12.350 د.ل" 8 && pass "telecom tab shows the line balance" || fail "telecom tab line balance"
@@ -376,6 +390,18 @@ sleep 6
 adb shell content query --uri content://sms --projection body | grep -q "undo me" && fail "message was sent after undo" || pass "undo stopped the message"
 UI tap "desc:إرسال" 4 && sleep 2 && UI tap "desc:إرسال عبر *" 5 && sleep 9
 adb shell content query --uri content://sms --projection body | grep -q "undo me" && pass "message goes out after the undo time" || fail "message not sent after the undo time"
+# 1.18: وقت العد زر الإرسال يبان ويبعث الرسالة توا؛ ونافذة الخط فيها رقم الخط من غير عدد الرسائل
+adb shell input text "now%sme"; sleep 1
+UI tap "desc:إرسال" 4 && sleep 2
+UI has "0925123456" 3 && pass "line dialog shows the line number" || fail "line dialog without the line number"
+UI hasnt "هذا الشهر" 2 && pass "line dialog without the monthly count" || fail "line dialog still shows the monthly count"
+shot 16y-line-number
+UI tap "desc:إرسال عبر *" 5; sleep 1
+UI has 'content-desc="أرسل الآن"' 3 && pass "send button shows during the countdown" || fail "no send button during the countdown"
+shot 16y2-send-now
+UI tap "desc:أرسل الآن" 3; sleep 1.5
+adb shell content query --uri content://sms --projection body:type | grep "now me" | grep -qE "type=(2|4|5|6)" && pass "send-now sent at once (before the 5 seconds)" || fail "send-now did not send at once"
+UI has 'content-desc="تراجع عن الإرسال"' 1 >/dev/null 2>&1 && fail "undo bar still showing after send-now" || pass "undo bar gone after send-now"
 adb shell cmd location set-location-enabled true >/dev/null 2>&1
 adb emu geo fix 20.06893 32.11712; sleep 2
 UI tap "desc:خيارات الإرسال" 4 && sleep 1 && UI tap "إرسال موقعي" 4 && sleep 3

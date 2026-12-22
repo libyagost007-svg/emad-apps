@@ -260,9 +260,7 @@ public class ChatActivity extends Activity {
             public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
             public void onTextChanged(CharSequence s, int a, int b, int c) { }
             public void afterTextChanged(Editable e) {
-                boolean has = e.toString().trim().length() > 0;
-                sendBtn.setVisibility(has ? View.VISIBLE : View.GONE);
-                voiceBtn.setVisibility(has ? View.GONE : View.VISIBLE);
+                updateSendBtn();
             }
         });
         return bar;
@@ -287,9 +285,19 @@ public class ChatActivity extends Activity {
         }
     }
 
+    /** زر الإرسال يبان لما فيه نص، أو والرسالة تستنى مهلة التراجع (باش تقدر تبعثها توا). */
+    private void updateSendBtn() {
+        if (sendBtn == null || input == null) return;
+        boolean has = input.getText().toString().trim().length() > 0 || pending != null;
+        sendBtn.setVisibility(has ? View.VISIBLE : View.GONE);
+        voiceBtn.setVisibility(has ? View.GONE : View.VISIBLE);
+        sendBtn.setContentDescription(pending != null && input.getText().toString().trim().isEmpty() ? "أرسل الآن" : "إرسال");
+    }
+
     private void send() {
         String text = input.getText().toString().trim();
-        if (text.isEmpty()) return;
+        // وقت العد وخانة الكتابة فاضية: نفس الزر يبعث الرسالة المستنية توا من غير ما يستنى باقي المهلة
+        if (text.isEmpty()) { if (pending != null) flushPending(); return; }
         Tones.confirmLine(this, address, sub -> sendVia(text, sub, true));
     }
 
@@ -315,6 +323,7 @@ public class ChatActivity extends Activity {
         list.post(() -> list.setSelection(items.size() - 1)); // الشريط صغّر القائمة: نرجع لآخر رسالة
         ui.removeCallbacks(undoTick);
         ui.postDelayed(undoTick, 100);
+        updateSendBtn();
     }
 
     private static String waitText(int secs) {
@@ -340,6 +349,7 @@ public class ChatActivity extends Activity {
         ui.removeCallbacks(undoTick);
         if (undoBar != null) undoBar.setVisibility(View.GONE);
         doSend(p.body, p.sub);
+        updateSendBtn();
     }
 
     private void undo() {
@@ -354,6 +364,7 @@ public class ChatActivity extends Activity {
             input.setSelection(input.length());
             input.requestFocus();
         }
+        updateSendBtn();
         Ui.toast(this, "ما انبعتتش");
     }
 
