@@ -109,6 +109,7 @@ adb shell cmd connectivity airplane-mode disable; sleep 8
 alive "after send failure"
 home
 
+#@shared  (نغمة الخط ورقم الخط: الجزئين 2 و3 يحتاجوهم، فيشتغلوا في بدايتهم زي ما اشتغلوا هنا)
 UI tap "desc:المزيد" && sleep 1 && UI tap "الضبط" && sleep 2
 UI has "ضبط الرسائل" && UI has "فئات المحادثة" && seek "التقارير والإحصائيات" && seek "مزيد من الضبط" && pass "settings screen" || fail "settings screen"
 shot 07-settings
@@ -145,6 +146,7 @@ adb shell input text "0925123456"; sleep 1
 UI tap "حفظ" 4 && sleep 2
 seek "0925123456" && pass "line number saved on the line page" || fail "line number not saved"
 shot 07b1-line-number
+#@endshared
 seek "معاينة إشعار التسليم"; UI tap "معاينة إشعار التسليم" 4 && sleep 3
 adb shell dumpsys notification --noredact | grep -q "تجربة : تم التسليم" && pass "delivery preview (style 2: envelope on the right)" || fail "delivery preview style 2"
 echo "conversation shortcut mentions: $(adb shell dumpsys notification --noredact | grep -c delivery_report)"
