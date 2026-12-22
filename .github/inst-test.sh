@@ -33,6 +33,12 @@ if waitfor 'تم تثبيت صدى|صدى مثبّت'; then
   echo "installed: $v"; echo "$v" | grep -q "versionCode=91" && echo "PASS 1 fresh install" || { echo "FAIL 1 version"; fail=1; }
 else echo "FAIL 1"; fail=1; fi
 shot 1b-done
+echo "--- restricted permissions after installer install"
+adb shell dumpsys package $S | grep -E "READ_CALL_LOG|READ_PHONE_STATE|RECORD_AUDIO" | head -6
+adb shell pm grant $S android.permission.READ_CALL_LOG 2>&1 | head -2
+adb shell dumpsys package $S | grep -A0 "READ_CALL_LOG" | head -4
+adb shell appops get $S READ_CALL_LOG 2>&1 | head -2
+adb shell dumpsys package $S | grep -q "android.permission.READ_CALL_LOG: granted=true" && echo "INFO CALLLOG grantable after installer install" || echo "INFO CALLLOG NOT granted after installer install"
 adb shell monkey -p $S -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 4
 adb shell pidof $S >/dev/null && echo "PASS 1 Sada opens" || { echo "FAIL 1 Sada did not start"; fail=1; }
 shot 1c-sada
