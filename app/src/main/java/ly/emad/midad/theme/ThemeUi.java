@@ -1,0 +1,13 @@
+package ly.emad.midad.theme;
+
+import android.app.Activity;
+import android.view.View;
+
+/** Theme screens. Owner: theme. */
+public final class ThemeUi {
+    private ThemeUi() { }
+    /** The Home tab content: the theme gallery (tabs الثيمات / برو / ثيماتي / المستخدمين, search, chips, grid). */
+    public static View homeView(Activity a) { return new View(a); }
+    /** Registers pages: appearance, motion, fonts, emoji_style, theme_editor, suggestion_colors, theme_schedule. */
+    public static void registerPages() { }
+}
