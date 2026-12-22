@@ -5,41 +5,37 @@ permissions: { contents: read }
 jobs:
   check:
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        api: [35, 36]
     steps:
       - name: Download released APKs
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           for v in 2.0 2.1; do gh release download "midad-v$v" -R "${{ github.repository }}" -p "Midad-$v.apk"; done
-          gh release download muawid-v3.4 -R "${{ github.repository }}" -p "Muawid-3.4.apk" || true
           ls -l
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Install on Android ${{ matrix.api }}
+      - name: Install on Android 14 with Google Play (Play Protect present)
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: ${{ matrix.api }}
+          api-level: 34
           arch: x86_64
-          target: google_apis
+          target: google_apis_playstore
           profile: pixel_6
           ram-size: 4096M
           disk-size: 6000M
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: |
-            adb shell getprop ro.build.version.release; adb shell getprop ro.product.cpu.abilist; adb shell getconf PAGE_SIZE || true
-            echo "== 2.1 fresh, arm64 libs (like his phone)"; adb install --abi arm64-v8a Midad-2.1.apk || true
-            adb shell dumpsys package ly.emad.midad | grep -m3 -E 'versionName|primaryCpuAbi' || true
+            adb shell pm list packages | grep -E 'vending|gms$' || true
+            adb shell settings put global verifier_verify_adb_installs 1 || true
+            adb shell settings put global package_verifier_enable 1 || true
+            adb shell settings get global verifier_verify_adb_installs || true
+            sleep 30
+            echo "== 2.0 fresh"; adb install Midad-2.0.apk || true
             adb uninstall ly.emad.midad || true
-            echo "== 2.1 fresh, default abi"; adb install Midad-2.1.apk || true
-            adb uninstall ly.emad.midad || true
-            echo "== 2.0 then 2.1, arm64"; adb install --abi arm64-v8a Midad-2.0.apk || true; adb install -r --abi arm64-v8a Midad-2.1.apk || true
+            echo "== 2.1 fresh"; adb install Midad-2.1.apk || true
             adb shell dumpsys package ly.emad.midad | grep -m1 versionName || true
-            echo "== muawid 3.4 fresh"; adb install Muawid-3.4.apk || true
+            adb logcat -d | grep -iE 'verif|PlayProtect|Finsky.*(scan|harm|verify)|INSTALL_FAILED' | tail -40 || true
             echo "CHECK DONE"
