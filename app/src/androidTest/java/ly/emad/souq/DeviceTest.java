@@ -398,8 +398,13 @@ public class DeviceTest {
         try (ActivityScenario<MainActivity> sc = ActivityScenario.launch(MainActivity.class)) {
             SystemClock.sleep(1500);
             String w = ((TextView) find(sc, "when_tip")).getText().toString();
-            assertTrue(w, w.startsWith("اليوم ") && w.endsWith("@lydollar"));
-            assertEquals("ما فيش مصدر · أضف قناة", ((TextView) find(sc, "when_bgz")).getText().toString());
+            assertTrue(w, w.startsWith("اليوم "));
+            TextView st = find(sc, "src_tip");
+            assertTrue(st.getText().toString(), st.getText().toString().contains("@lydollar"));
+            assertEquals(0, st.getLayout().getEllipsisCount(0));
+            assertEquals("ما فيش مصدر · أضفه", ((TextView) find(sc, "when_bgz")).getText().toString());
+            TextView wb0 = find(sc, "when_bgz");
+            assertTrue(wb0.getLayout().getLineWidth(0) <= wb0.getWidth() + 1);
             assertEquals("—", ((TextView) find(sc, "hero_bgz")).getText().toString());
             assertEquals("11.05", ((TextView) find(sc, "hero_tip")).getText().toString());
             shot("11-own-sources");
@@ -418,8 +423,9 @@ public class DeviceTest {
             String w = ((TextView) find(sc, "when_tip")).getText().toString();
             assertTrue(w, w.startsWith("قديم · "));
             assertEquals("شراء 11.05 · بيع 11.15", ((TextView) find(sc, "bs_bgz")).getText().toString());
-            String wb = ((TextView) find(sc, "when_bgz")).getText().toString();
-            assertTrue(wb, wb.endsWith("@bgz_test"));
+            assertTrue(((TextView) find(sc, "src_bgz")).getText().toString().contains("@bgz_test"));
+            TextView wt = find(sc, "when_tip");
+            assertTrue(wt.getLayout().getLineWidth(0) <= wt.getWidth() + 1);
             shot("12-stale-and-buy-sell");
         }
     }

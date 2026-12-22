@@ -347,19 +347,24 @@ public class MainActivity extends Activity {
             c.addView(bsv, Ui.margins(this, -2, -2, 0, 2, 0, 0));
         }
         long when = Store.cityTime(this, city);
-        TextView w;
+        TextView w, src = null;
         if (usd == null || when == 0) {
-            w = Ui.text(this, "ما فيش مصدر · أضف قناة", 11, Ui.med, Ui.GOLD);
+            w = Ui.text(this, "ما فيش مصدر · أضفه", 11, Ui.med, Ui.GOLD);
             w.setOnClickListener(v -> { tab = SOURCES; sub = null; render(); });
         } else {
             boolean old = Store.cityOld(this, city);
-            w = Ui.text(this, (old ? "قديم · " : "") + whenLabel(when) + " · " + Store.citySource(this, city), 11, Ui.reg, old ? STALE_COL : Ui.MUTE);
+            w = Ui.text(this, (old ? "قديم · " : "") + whenLabel(when), 11, Ui.reg, old ? STALE_COL : Ui.MUTE);
+            src = Ui.text(this, "\u2066" + Store.citySource(this, city) + "\u2069", 10.5f, Ui.reg, Ui.MUTE);
+            src.setGravity(Gravity.CENTER);
+            src.setSingleLine(true);
+            src.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            src.setTag(bgz ? "src_bgz" : "src_tip");
         }
         w.setGravity(Gravity.CENTER);
         w.setSingleLine(true);
-        w.setEllipsize(android.text.TextUtils.TruncateAt.END);
         w.setTag(bgz ? "when_bgz" : "when_tip");
         c.addView(w, Ui.margins(this, -1, -2, 0, 6, 0, 0));
+        if (src != null) c.addView(src, Ui.margins(this, -1, -2, 0, 1, 0, 0));
         return c;
     }
 
