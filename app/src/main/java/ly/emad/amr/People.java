@@ -164,12 +164,13 @@ final class People {
                     new String[]{ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER,
                             ContactsContract.CommonDataKinds.Phone.CONTACT_ID, ContactsContract.CommonDataKinds.Phone.IS_SUPER_PRIMARY},
                     null, null, ContactsContract.CommonDataKinds.Phone.IS_SUPER_PRIMARY + " DESC")) {
+                // جهة الاتصال بأكثر من رقم: ناخذو أول رقم (الأساسي أول). كانت تقارن كل رقم بكل اللي قبله (بطيء مع 2500 جهة)
+                java.util.Set<Long> seen = new java.util.HashSet<>();
                 if (cur != null) while (cur.moveToNext()) {
                     String n = cur.getString(0), num = cur.getString(1);
                     if (n == null || num == null) continue;
-                    boolean dup = false;
-                    for (Person p : out) if (p.contactId == cur.getLong(2)) { dup = true; break; }
-                    if (!dup) out.add(new Person(n, num, cur.getLong(2)));
+                    long id = cur.getLong(2);
+                    if (seen.add(id)) out.add(new Person(n, num, id));
                 }
             } catch (RuntimeException ignored) { }
         }
