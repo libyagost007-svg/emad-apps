@@ -198,7 +198,7 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
         kv.setForceDarkAllowed(false);
         kv.listener = this;
         keyArea.addView(kv, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
-        panelHost = new FrameLayout(c);
+        panelHost = new SafeFrame(c);
         panelHost.setVisibility(View.GONE);
         keyArea.addView(panelHost, new FrameLayout.LayoutParams(-1, -1));
         resizeLayer = new Parts.ResizeLayer(c);
@@ -515,6 +515,7 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
         autoCaps();
         rebuild(null, 0);
         findOtp();
+        recentClipOnStart();
         updateBar();
         applyHardware();
     }
@@ -804,7 +805,7 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
         boolean expanded = false;
         if (bySpace && Tools.shortcutAutoReplace(ims)) {
             String ph = Tools.expandShortcut(ims, typed);
-            if (ph != null) { fin = ph; expanded = true; }
+            if (ph != null) { fin = ph; expanded = true; lastAutocorrect = new String[]{typed, ph}; } // delete right after brings «typed» back
         }
         composing.setLength(0);
         String out = expanded ? fin : deco(fin);
@@ -1188,6 +1189,7 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
         String w = r.get(0);
         CharSequence b = ic.getTextBeforeCursor(1, 0);
         if (pendingSpace || (b != null && b.length() == 1 && Text.isWordChar(b.charAt(0)))) ic.commitText(" ", 1);
+        typed();
         ic.commitText(w, 1);
         lastEditT = SystemClock.uptimeMillis();
         learn(w);
@@ -1649,6 +1651,26 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
         } catch (Throwable ignored) { }
     }
 
+    /** A text copied in the last minutes while the keyboard was not running still gets its chip (clip timestamp). */
+    private void recentClipOnStart() {
+        if (clipText != null || clipboard == null || !pClipSuggest || incognito()) return;
+        try {
+            ClipData cd = clipboard.getPrimaryClip();
+            if (cd == null || cd.getItemCount() == 0) return;
+            ClipDescription desc = cd.getDescription();
+            long at = desc == null ? 0 : desc.getTimestamp();
+            if (at <= 0 || System.currentTimeMillis() - at > 5 * 60_000L || at <= clipT) return;
+            if (desc.getExtras() != null && desc.getExtras().getBoolean(ClipDescription.EXTRA_IS_SENSITIVE, false)) return;
+            CharSequence t = cd.getItemAt(0).coerceToText(ims);
+            if (t == null || t.toString().trim().isEmpty()) return;
+            String str = t.toString();
+            if (str.trim().matches("\\d{4,8}")) return;
+            clipText = str; clipT = at;
+            String[] acts = Tools.clipActions(str);
+            clipActs = acts == null ? new String[0] : acts;
+        } catch (Throwable ignored) { }
+    }
+
     /** Recent verification code from SMS (READ_SMS) — SMS User Consent needs Play services, which we do not use. */
     private void findOtp() {
         if (!pSmsCodes || incognitoTool) return;
@@ -1664,6 +1686,38 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
                 if (found != null && !found.equals(usedCode)) { smsCode = found; updateBar(); }
             });
         });
+    }
+
+    /** Holds the open panel: an error while a panel measures, lays out, draws or handles a touch closes it with a message
+     *  instead of crashing the keyboard. */
+    private final class SafeFrame extends FrameLayout {
+        private boolean failing;
+        SafeFrame(Context c) { super(c); }
+        private void fail(Throwable e) {
+            android.util.Log.w("midad", "panel", e);
+            if (failing) return;
+            failing = true;
+            ui.post(() -> {
+                String t = panelTitle;
+                try { closePanelNow(); updateBar(); } catch (Throwable ignored) { }
+                toast(t != null ? "تعذّر عرض «" + t + "»" : "تعذّر عرض الأداة");
+                failing = false;
+            });
+        }
+        @Override protected void onMeasure(int w, int h) {
+            try { super.onMeasure(w, h); }
+            catch (Throwable e) { setMeasuredDimension(MeasureSpec.getSize(w), MeasureSpec.getSize(h)); fail(e); }
+        }
+        @Override protected void onLayout(boolean ch, int l, int t, int r, int b) {
+            try { super.onLayout(ch, l, t, r, b); } catch (Throwable e) { fail(e); }
+        }
+        @Override protected void dispatchDraw(android.graphics.Canvas c) {
+            int sc = c.getSaveCount();
+            try { super.dispatchDraw(c); } catch (Throwable e) { try { c.restoreToCount(sc); } catch (Throwable ignored) { } fail(e); }
+        }
+        @Override public boolean dispatchTouchEvent(android.view.MotionEvent ev) {
+            try { return super.dispatchTouchEvent(ev); } catch (Throwable e) { fail(e); return true; }
+        }
     }
 
     /** Opens a tool; a failing tool shows a short message instead of taking the keyboard down. */

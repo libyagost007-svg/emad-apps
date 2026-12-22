@@ -632,7 +632,7 @@ public final class TopBar extends View {
                 if (s.r.isEmpty()) continue;
                 float cx = s.r.centerX() + off;
                 if (cx < sugL || cx > sugR) continue;
-                b.append("sug\t").append(s.word).append('\t').append(Math.round(loc[0] + cx)).append('\t').append(Math.round(loc[1] + s.r.centerY())).append('\n');
+                b.append("sug\t").append((s.label != null ? s.label : s.word).replace('\n', ' ').replace('\t', ' ')).append('\t').append(Math.round(loc[0] + cx)).append('\t').append(Math.round(loc[1] + s.r.centerY())).append('\n');
             }
             if (emojiButton) b.append("tool\temoji\t").append(Math.round(loc[0] + emojiR.centerX())).append('\t').append(Math.round(loc[1] + emojiR.centerY())).append('\n');
         } else if (mode == TOOLS) {
