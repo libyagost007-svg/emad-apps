@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:layoutDirection="locale"
+    android:padding="20dp">
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:text="@string/editor_note"
+    android:textSize="14sp"
+    android:textColor="@color/muted" />
+<EditText android:id="@+id/e_number" android:layout_width="match_parent" android:layout_height="54dp"
+    android:hint="@string/number_hint"
+    android:inputType="number"
+    android:importantForAutofill="no"
+    android:textDirection="ltr"
+    android:textAlignment="viewStart"
+    android:textColor="@color/ink"
+    android:textSize="17sp" />
+<EditText android:id="@+id/e_madar" android:layout_width="match_parent" android:layout_height="54dp"
+    android:hint="@string/madar_hint"
+    android:inputType="textCapCharacters|textNoSuggestions"
+    android:importantForAutofill="no"
+    android:textDirection="ltr"
+    android:textAlignment="viewStart"
+    android:textColor="@color/ink"
+    android:textSize="17sp" />
+<EditText android:id="@+id/e_libyana" android:layout_width="match_parent" android:layout_height="54dp"
+    android:hint="@string/libyana_hint"
+    android:inputType="textCapCharacters|textNoSuggestions"
+    android:importantForAutofill="no"
+    android:textDirection="ltr"
+    android:textAlignment="viewStart"
+    android:textColor="@color/ink"
+    android:textSize="17sp" />
+<EditText android:id="@+id/e_ltt" android:layout_width="match_parent" android:layout_height="54dp"
+    android:hint="@string/ltt_hint"
+    android:inputType="textCapCharacters|textNoSuggestions"
+    android:importantForAutofill="no"
+    android:textDirection="ltr"
+    android:textAlignment="viewStart"
+    android:textColor="@color/ink"
+    android:textSize="17sp" />
+</LinearLayout>
+

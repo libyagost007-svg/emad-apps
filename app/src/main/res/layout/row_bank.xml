@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:layout_marginTop="8dp" android:background="@drawable/row" android:tag="th_row" android:stateListAnimator="@animator/press" android:gravity="center_vertical"
+    android:minHeight="76dp" android:orientation="horizontal" android:padding="12dp">
+<FrameLayout android:layout_width="52dp" android:layout_height="52dp">
+<TextView android:id="@+id/letters" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/emblem" android:gravity="center" android:includeFontPadding="false"
+    android:textColor="@color/gold_light" android:textSize="17sp" android:textStyle="bold" />
+<ImageView android:id="@+id/logo" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:importantForAccessibility="no" android:scaleType="fitCenter" android:visibility="gone" />
+</FrameLayout>
+<LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+    android:layout_marginStart="14dp" android:layout_weight="1" android:orientation="vertical">
+<TextView android:id="@+id/name" android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:textColor="@color/ink" android:textSize="18sp" android:textAlignment="viewStart" android:textStyle="bold" />
+<TextView android:id="@+id/note" android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:textColor="@color/muted" android:textSize="14sp" android:textAlignment="viewStart" />
+</LinearLayout>
+</LinearLayout>

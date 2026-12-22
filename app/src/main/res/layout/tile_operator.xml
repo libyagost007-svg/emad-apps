@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="0dp" android:layout_height="136dp"
+    android:layout_margin="4dp" android:layout_weight="1" android:background="@drawable/chip" android:tag="th_chip" android:stateListAnimator="@animator/press"
+    android:gravity="center" android:orientation="vertical" android:padding="6dp">
+<FrameLayout android:layout_width="58dp" android:layout_height="58dp">
+<TextView android:id="@+id/letters" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/emblem" android:gravity="center" android:includeFontPadding="false"
+    android:textColor="@color/gold_light" android:textSize="19sp" android:textStyle="bold" />
+<ImageView android:id="@+id/logo" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:importantForAccessibility="no" android:scaleType="fitCenter" android:visibility="gone" />
+</FrameLayout>
+<TextView android:id="@+id/name" android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:textColor="@color/ink" android:textSize="15sp" android:layout_marginTop="8dp" android:gravity="center" android:textStyle="bold" android:maxLines="2" />
+</LinearLayout>
