@@ -55,7 +55,7 @@ public class CallNotificationService extends NotificationListenerService {
         String pkg = sbn.getPackageName();
         boolean biz = pkg.endsWith(".w4b") || pkg.endsWith(".business");
         int user = 0;
-        try { user = sbn.getUser().getIdentifier(); } catch (Throwable ignore) {}
+        try { user = sbn.getUser().hashCode(); } catch (Throwable ignore) {}
         int me = 0;
         try { me = android.os.Process.myUserHandle().hashCode(); } catch (Throwable ignore) {}
         boolean dual = user != me && user >= 0;
