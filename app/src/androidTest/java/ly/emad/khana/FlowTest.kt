@@ -64,6 +64,7 @@ class FlowTest {
         // وضع «كنص»: نغيّروا القسم
         rule.onNodeWithContentDescription("كنص").performClick(); waitText("كل نصوص النموذج"); shot("08_list")
         val dep = t.items.first { norm(it.text).contains(norm("الخزينة")) }
+        rule.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasSetTextAction() and hasText(dep.text)); Thread.sleep(500)
         rule.onAllNodes(hasSetTextAction() and hasText(dep.text)).onFirst().performTextReplacement("المحاسبة")
         shot("09_list_edited")
         rule.onNodeWithContentDescription("احفظ نسخة جديدة").performClick()

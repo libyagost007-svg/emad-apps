@@ -143,7 +143,7 @@ class EngineTest {
         note("خانة جديدة: box=${it.box.toShortString()} font=${it.font} size=${it.size}")
         val res = Render.page(Store.pageBitmap(t, 0), st.items, mapOf(it.id to Edit("مستعجل")), t.glyphs)
         save(res, "naskh_added.png")
-        val r = readAt(res, it.copy(box = RectF(it.box.left - it.size * 2, it.box.top, it.box.right, it.box.bottom)), 0f)
+        val r = readAt(res, it.copy(box = RectF(it.box.left - it.size * 2, it.box.top, it.box.right, it.box.bottom + it.size * .35f)), 0f)
         note("قرينا الخانة الجديدة: «$r»"); assertTrue(dist(norm(r), norm("مستعجل")) <= 2)
         assertTrue(Store.tpl(t.id)!!.items.any { x2 -> x2.id == it.id })
         st.removeField(it); assertTrue(Store.tpl(t.id)!!.items.none { x2 -> x2.id == it.id })
@@ -153,10 +153,13 @@ class EngineTest {
         // كلام القارئ فوّته: المستخدم يضغط عليه في «زيد نص» ويصير نص يتعدّل
         val t = Store.templates.first { it.name == "form_naskh" }
         // نحاكوا إن القارئ فوّت «الخزينة»: نشيلوها من النصوص
-        t.items.filter { x -> x.box.contains(840f, 470f) || norm(x.text).contains(norm("الخزينة")) && !x.text.contains(":") }.forEach { x -> Store.removeField(t, x.id); t.items = t.items.filterNot { y -> y.id == x.id } }
+        val missed = t.items.filter { x -> x.box.contains(840f, 470f) || norm(x.text).contains(norm("الخزينة")) && !x.text.contains(":") }
+        missed.forEach { x -> t.items = t.items.filterNot { y -> y.id == x.id } }
         Store.save(t)
         val st = EditorState(t, false)
-        val it = st.grabAt(840f, 470f)
+        var grabbed: Item? = null
+        try {
+        val it = st.grabAt(840f, 470f).also { g -> grabbed = g }
         assertNotNull("ما مسكش الكلام", it); it!!
         note("مسكنا: «${it.text}» box=${it.box.toShortString()} font=${it.font}")
         assertTrue("قرا «${it.text}»", dist(norm(it.text), norm("الخزينة")) <= 2)
@@ -166,7 +169,10 @@ class EngineTest {
         // الضغط على سطر منقّط فاضي ما يمسكش السطر
         val notes = t.items.first { x -> x.text.startsWith("ملاحظات") }
         assertEquals(null, st.grabAt(notes.box.left - notes.box.height() * 2.5f, notes.box.bottom + 14f))
-        Store.removeField(t, it.id); t.items = t.items.filterNot { x -> x.id == it.id }; Store.save(t)
+        } finally {
+            // نرجّعوا النموذج زي ما كان للتجارب اللي بعدها
+            t.items = t.items.filterNot { x -> x.id == grabbed?.id } + missed; Store.save(t)
+        }
     }
 
     @Test fun b1_photoForm() {

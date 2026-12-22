@@ -264,7 +264,7 @@ object Ocr {
         // نقروه رمادي، ولو ما وضحش نجربوه أبيض وأسود بأكثر من حد (النقاط الفاتحة تحت الكلام تلخبط القارئ)
         fun once(bm: Bitmap): Pair<String, Float> { a.pageSegMode = TessBaseAPI.PageSegMode.PSM_SINGLE_LINE; a.setImage(bm); val t = a.utF8Text?.trim() ?: ""; val cf = if (t.any { it.isLetterOrDigit() }) a.meanConfidence().toFloat() else 0f; a.clear(); return t to cf }
         var best = once(img)
-        if (best.second < 80f) {
+        if (best.second < 50f) {
             val w = img.width; val h = img.height; val src = IntArray(w * h); img.getPixels(src, 0, w, 0, 0, w, h)
             for (th in intArrayOf(160, 130, 100)) {
                 val px = IntArray(w * h) { if ((src[it] and 0xFF) < th) 0xFF000000.toInt() else -1 }
