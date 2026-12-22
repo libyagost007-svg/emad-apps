@@ -5,7 +5,7 @@ java.util.NoSuchElementException: Collection contains no element matching the pr
 	at ly.emad.khana.FlowTest.a_flow(FlowTest.kt:123)
 
 
-Time: 16.564
+Time: 23.412
 There was 1 failure:
 1) a_flow(ly.emad.khana.FlowTest)
 java.util.NoSuchElementException: Collection contains no element matching the predicate.

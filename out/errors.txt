@@ -1,0 +1,9 @@
+out/build2.txt:e: The daemon has terminated unexpectedly on startup attempt #1 with error code: 0. The daemon process output:
+out/build2.txt-    1. Kotlin compile daemon is ready
+out/build2.txt-
+out/build2.txt-> Task :app:dexBuilderDebug
+--
+out/unit.txt:e: The daemon has terminated unexpectedly on startup attempt #1 with error code: 0. The daemon process output:
+out/unit.txt-    1. Kotlin compile daemon is ready
+out/unit.txt-w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/khana/Editor.kt:160:37 'val Icons.Rounded.ArrowForward: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.ArrowForward.
+out/unit.txt-w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/khana/Editor.kt:327:36 'val Icons.Rounded.ArrowBack: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.ArrowBack.
