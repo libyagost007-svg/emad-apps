@@ -213,7 +213,7 @@ final class Editor {
                 card.addView(colorRow("حواف زجاجية", draft.glassEdge, c -> draft.glassEdge = c));
                 card.addView(colorRow("لمعان زجاجي", draft.glassSheen, c -> draft.glassSheen = c));
                 body.addView(card);
-                body.addView(ui.note("حواف مضيئة عند زاويتي الزر ولمعان ناعم في وسطه. الشفافية في اللون تتحكم بقوتهما، والشفاف تماماً يطفئهما."));
+                body.addView(ui.note("حافة مضيئة من زاوية اليسار فوق وزاوية اليمين تحت تنحف حتى تختفي، ولمعة متدرجة تمر من منتصف الزر. الشفافية في اللون تتحكم بقوتها."));
                 card = null;
                 break;
             }
@@ -222,7 +222,7 @@ final class Editor {
                 card.addView(ui.switchRow("لون الظل", null, on, v -> { draft.softShadow = v ? 0x59000000 : 0; changed(); }));
                 if (on) card.addView(colorRow("لون الظل", draft.softShadow, c -> draft.softShadow = c));
                 body.addView(card);
-                body.addView(ui.note("ظل ناعم تحت كل زر. لا يظهر والأزرار شفافة أو مع الخلفية الشفافة."));
+                body.addView(ui.note("ظل ناعم تحت كل زر. لا يظهر والأزرار شفافة (فوق صورة أو مع الخلفية الشفافة)."));
                 card = null;
                 break;
             }
@@ -310,8 +310,8 @@ final class Editor {
         }
         body.addView(g);
         String expl;
-        if (draft.sketch) expl = "أزرار كأنها مرسومة باليد بألوانك: خطان متقاربان بلون الحروف، وميلان خفيف لكل زر.";
-        else if (draft.expressive) expl = "بأسلوب Material 3 Expressive: لكل نوع من الأزرار شكل، ويتحوّل الزر عند الضغط ثم يرتد.";
+        if (draft.sketch) expl = "أزرار كأنها مرسومة باليد بألوانك. يرسم القلم بلون الحرف، وإذا فعّلت لون الإطار رسم به. ولنسخة الورق الجاهزة اختر «قلم رصاص على ورق» من الخلفية ← ابدأ من ثيم.";
+        else if (draft.expressive) expl = "بأسلوب Material 3 Expressive: لكل نوع من الأزرار شكل، ويتغيّر شكل الزر وأنت تضغطه ثم يرتدّ بنعومة. لألوان خلفية هاتفك اختر «ماتيريال إكسبريسف» من الخلفية ← ابدأ من ثيم.";
         else if (!"ROUNDED".equals(draft.contour)) expl = "شكل «" + Shapes.name(draft.contour) + "» لكل الأزرار. بعض الأشكال تتبدّل بين زر وآخر لتتداخل، وزر المسافة والإدخال يبقيان بسيطين.";
         else expl = "أزرار مستديرة الزوايا بانحناء الثيم أو انحنائك.";
         body.addView(ui.note(expl));
@@ -331,7 +331,7 @@ final class Editor {
         card.addView(ui.divider());
         card.addView(ui.slider("ارتفاع الأزرار (ثلاثي الأبعاد)", 0, 8, Math.round(draft.keyDepthDp), " dp", v -> { draft.keyDepthDp = v; refresh(); }));
         card.addView(ui.divider());
-        card.addView(ui.switchRow("حروف RGB متحركة", "ألوان قوس قزح تجري على الحروف", draft.rgb > 0, on -> { draft.rgb = on ? 4 : 0; changed(); }));
+        card.addView(ui.switchRow("حروف RGB متحركة", "ألوان قوس قزح تمشي على الحروف والأيقونات مثل إضاءة كيبوردات الألعاب. لون الحرف الذي اخترته يُستبدل بها", draft.rgb > 0, on -> { draft.rgb = on ? 4 : 0; changed(); }));
         if (draft.rgb > 0) card.addView(ui.slider("سرعة الألوان", 1, 10, draft.rgb, "", v -> { draft.rgb = v; refresh(); }));
         body.addView(card);
         body.addView(ui.note("حجم الكيبورد نفسه وحجم الحروف من الإعدادات ← المظهر."));
@@ -373,8 +373,9 @@ final class Editor {
         }
         img.addView(btns);
         img.addView(ui.note("تُحفظ مع الثيم، وتُرسل معه عند المشاركة أو الحفظ كملف."));
+        img.addView(ui.note("حتى 2 ميغابايت، ونصغّر الصور الكبيرة تلقائياً"));
         if (has) {
-            img.addView(ui.valueRow("ألوان من الصورة", "يلوّن الأزرار والخلفية من ألوان الصورة", null, this::coloursFromImage));
+            img.addView(ui.valueRow("ألوان من الصورة", "يلوّن الأزرار والخلفية بألوان الصورة، فاتحاً أو غامقاً حسبها. لا تخرج الصورة من جوالك، والتراجع يعيد ألوانك.", null, this::coloursFromImage));
             img.addView(ui.slider("تعتيم الصورة", 0, 80, draft.bgDim, "%", v -> { draft.bgDim = v; refresh(); }));
             img.addView(ui.slider("تمويه الصورة", 0, 25, draft.bgBlur, "", v -> { draft.bgBlur = v; refresh(); }));
         }
@@ -419,12 +420,13 @@ final class Editor {
     }
 
     private void picsTab() {
-        body.addView(ui.note("اضغط زراً لتضع عليه صورة، ثم اختر من الصور الجاهزة أو من جهازك."));
+        body.addView(ui.note("اضغط زراً لتضع عليه صورة. تبقى الصورة في مكان الزر نفسه بكل اللغات، والمسافة والإدخال وغيرها بنوعها."));
         String slot = slotName(picSlot);
         TextView which = ui.tv(slot == null ? "لم تختر زراً بعد" : "الزر المختار: " + (picSlot.label == null || picSlot.label.isEmpty() ? slot : picSlot.label), 14, ui.text2, 600);
         which.setPadding(ui.dp(18), ui.dp(4), ui.dp(18), ui.dp(8));
         body.addView(which);
         if (slot == null) return;
+        body.addView(ui.note("اختر صورة للزر المحدد من جهازك أو من الرسومات الجاهزة."));
         GridLayout g = new GridLayout(a);
         g.setColumnCount(5);
         g.setPadding(ui.dp(12), 0, ui.dp(12), 0);

@@ -21,7 +21,6 @@ import ly.emad.midad.theme.KTheme;
 
 /** Emoji panel: categories, recents, my page, tones, ×N repeat, Arabic/English search. */
 final class EmojiPanel {
-    private static final int[] REPEATS = {1, 2, 3, 5, 10};
     private static final String[] CAT_ICONS = {"cat_recent", "cat_smileys", "cat_hearts", "cat_people", "cat_nature", "cat_food", "cat_activities",
             "cat_travel", "cat_objects", "cat_symbols", "cat_flags"};
 
@@ -32,8 +31,8 @@ final class EmojiPanel {
     private EmojiGrid grid;
     private LinearLayout tabs;
     private final List<String> cats = new ArrayList<>();
-    private int repeatIdx, current;
-    private TextView repeatBtn;
+    private int current;
+    private LinearLayout repeatRow;
     private boolean pageMode, editMine;
     private LinkedHashSet<String> mineEdit;
 
@@ -47,13 +46,15 @@ final class EmojiPanel {
         root = new Ui.PanelRoot(h);
         EmojiData.load(c);
         pageMode = Prefs.b(c, "emoji_pages", false);
-        boolean mineFirst = Prefs.b(c, "my_emoji_first", false);
-        if (mineFirst) cats.add("mine");
-        for (String k : EmojiData.CATS) { cats.add(k); if (k.equals("recent") && !mineFirst) cats.add("mine"); }
+        // «صفحة إيموجي خاصة»: shown when it has emoji, before or after the recents (my_emoji_first, default before)
+        boolean mineFirst = Prefs.b(c, "my_emoji_first", true);
+        boolean hasMine = !EmojiData.mine(c).isEmpty();
+        if (mineFirst && hasMine) cats.add("mine");
+        for (String k : EmojiData.CATS) { cats.add(k); if (k.equals("recent") && !mineFirst && hasMine) cats.add("mine"); }
         root.setContent(build());
         List<String> rec = EmojiData.recents(c);
-        int start = mineFirst && !EmojiData.mine(c).isEmpty() ? 0 : cats.indexOf(rec.isEmpty() ? "smileys" : "recent");
-        if (mineFirst && EmojiData.mine(c).isEmpty()) start = cats.indexOf(rec.isEmpty() ? "smileys" : "recent");
+        // the panel opens on its first page (my page when it comes first, else the recents when there are some)
+        int start = mineFirst && hasMine ? 0 : cats.indexOf(rec.isEmpty() ? "smileys" : "recent");
         final int s0 = start;
         grid.post(() -> select(s0, false));
     }
@@ -72,16 +73,12 @@ final class EmojiPanel {
         search.addView(hint, Ui.lp(0, Ui.WC, 1));
         search.setOnClickListener(v -> { Ui.tap(v); openSearch(); });
         top.addView(search, Ui.lp(0, Ui.px(c, 32), 1));
-        if (Prefs.b(c, "emoji_repeat", true)) {
-            repeatBtn = Ui.chip(h, "×1", false, v -> {
-                repeatIdx = (repeatIdx + 1) % REPEATS.length;
-                updateRepeat();
-            });
-            repeatBtn.setMinWidth(Ui.px(c, 46));
-            LinearLayout.LayoutParams lp = Ui.lp(Ui.WC, Ui.px(c, 32));
-            lp.setMarginStart(Ui.px(c, 6));
-            top.addView(repeatBtn, lp);
-        }
+        // «تكرار الإيموجي»: after an emoji is typed, ×3 ×5 ×7 of it (emoji_repeat)
+        repeatRow = Ui.row(c);
+        repeatRow.setVisibility(View.GONE);
+        LinearLayout.LayoutParams rlp = Ui.lp(Ui.WC, Ui.px(c, 32));
+        rlp.setMarginStart(Ui.px(c, 6));
+        top.addView(repeatRow, rlp);
         col.addView(top, Ui.lp(Ui.MP, Ui.px(c, 38)));
 
         // ---- grid
@@ -165,12 +162,19 @@ final class EmojiPanel {
         h.deleteBefore(Math.max(1, n));
     }
 
+    /** Shows ×3 ×5 ×7 of the emoji just typed, or hides them. */
     private void updateRepeat() {
-        int n = REPEATS[repeatIdx];
-        repeatBtn.setText("×" + n);
-        boolean on = n > 1;
-        repeatBtn.setTextColor(on ? t.accentText : t.text);
-        repeatBtn.setBackground(Ui.press(on ? t.accent : Ui.card(t), on ? Ui.mix(t.accent, Color.BLACK, 0.15f) : Ui.cardPressed(t), Ui.dp(c, 16)));
+        if (repeatRow == null) return;
+        repeatRow.removeAllViews();
+        String e = EmojiBar.repeatable(h);
+        if (e == null) { repeatRow.setVisibility(View.GONE); return; }
+        for (int n : EmojiBar.REPEATS) {
+            TextView chip = Ui.chip(h, e + " ×" + n, false, v -> { EmojiBar.repeat(h, e, n); updateRepeat(); });
+            LinearLayout.LayoutParams lp = Ui.lp(Ui.WC, Ui.px(c, 32));
+            lp.setMarginStart(Ui.px(c, 4));
+            repeatRow.addView(chip, lp);
+        }
+        repeatRow.setVisibility(View.VISIBLE);
     }
 
     private List<EmojiGrid.Section> sections() {
@@ -181,7 +185,7 @@ final class EmojiPanel {
 
     private EmojiGrid.Section section(String cat) {
         if (cat.equals("mine"))
-            return new EmojiGrid.Section(EmojiData.mineName(c) + "  ·  اضغط مطولاً لتعديلها", toned(EmojiData.mine(c)), "صمّم صفحتك: اضغط مطولاً على ⭐ لتختار إيموجي صفحتك");
+            return new EmojiGrid.Section(EmojiData.mineName(c), toned(EmojiData.mine(c)), "صمّم صفحتك من الإعدادات ← الإيموجي ← صفحة إيموجي خاصة");
         int i = indexOf(EmojiData.CATS, cat);
         String empty = cat.equals("recent") ? "الإيموجي التي تستخدمها ستظهر هنا" : "";
         List<String> items = EmojiData.category(c, cat);
@@ -239,11 +243,10 @@ final class EmojiPanel {
     }
 
     private void commit(String e) {
-        int n = REPEATS[repeatIdx];
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < n; i++) sb.append(e);
-        h.commit(sb.toString());
-        EmojiData.record(c, e);
+        h.commit(e);
+        if (!h.incognito()) EmojiData.record(c, e);
+        EmojiBar.typed(c, e);
+        updateRepeat();
     }
 
     private void longPressed(String e, float x, float y) {
@@ -251,6 +254,8 @@ final class EmojiPanel {
         String base = EmojiData.base(c, e);
         String[] tones = EmojiData.tones(c, base);
         if (tones == null) {
+            // «إرسال الإيموجي كملصق بالضغط المطوّل»
+            if (Prefs.b(c, "emoji_sticker_long_press", true)) { sendSticker(e); return; }
             if (cats.get(current).equals("recent")) {
                 // remove from recents
                 root.showOverlay(Ui.menu(h, root, e, new String[]{"إدراج", "حذف من المستخدمة مؤخراً"}, new String[]{"insert", "trash"}, k -> {
@@ -261,6 +266,32 @@ final class EmojiPanel {
             return;
         }
         showTones(base, tones, x, y);
+    }
+
+    /** Draws the emoji (in the chosen emoji style) on a 512 px transparent picture and sends it as a sticker. */
+    private void sendSticker(String e) {
+        try {
+            int size = 512;
+            android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888);
+            android.graphics.Canvas cv = new android.graphics.Canvas(b);
+            android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+            try { android.graphics.Typeface tf = ly.emad.midad.theme.EmojiStyles.typeface(c); if (tf != null) p.setTypeface(tf); } catch (Throwable ignored) { }
+            p.setTextAlign(android.graphics.Paint.Align.CENTER);
+            p.setTextSize(size * 0.78f);
+            android.graphics.Rect bounds = new android.graphics.Rect();
+            p.getTextBounds(e, 0, e.length(), bounds);
+            float w = Math.max(1, bounds.width()), hh = Math.max(1, bounds.height());
+            float scale = Math.min(1f, size * 0.9f / Math.max(w, hh));
+            p.setTextSize(p.getTextSize() * scale);
+            p.getTextBounds(e, 0, e.length(), bounds);
+            cv.drawText(e, size / 2f, size / 2f - bounds.exactCenterY(), p);
+            java.io.File sent = new java.io.File(ly.emad.midad.smart.Stickers.dir(c), "tmp_emoji_" + (System.currentTimeMillis() % 4) + ".png");
+            try (java.io.FileOutputStream o = new java.io.FileOutputStream(sent)) { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, o); }
+            if (ly.emad.midad.smart.Stickers.send(h, sent)) {
+                ly.emad.midad.smart.Stickers.removeRecent(c, sent);
+                if (!h.incognito()) EmojiData.record(c, e);
+            }
+        } catch (Throwable ex) { h.toast("تعذّر إرسال الملصق"); }
     }
 
     private void showTones(String base, String[] tones, float x, float y) {

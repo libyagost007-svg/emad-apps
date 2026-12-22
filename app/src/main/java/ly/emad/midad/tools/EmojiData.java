@@ -27,7 +27,7 @@ final class EmojiData {
     static final String[] CAT_NAMES = {"المستخدمة مؤخراً", "الوجوه والمشاعر", "القلوب والحب", "الأشخاص", "الحيوانات والطبيعة", "الطعام والشراب",
             "الأنشطة", "السفر والأماكن", "الأشياء", "الرموز", "الأعلام"};
     static final String HEARTS = "❤️ 🧡 💛 💚 💙 🩵 💜 🤎 🖤 🩶 🤍 🩷 ❤️‍🔥 ❤️‍🩹 💔 ❣️ 💕 💞 💓 💗 💖 💘 💝 💟 ♥️ 🫶 🥰 😍 😘 😻 💌 💋 💏 💑 🌹 💐 🫰 🤟";
-    static final int MAX_RECENT = 128, MAX_MINE = 80;
+    static final int MAX_RECENT = 128, MAX_MINE = 120;
 
     static final class E { String e, name; float ver; String[] tones; }
 
@@ -163,26 +163,21 @@ final class EmojiData {
 
     static String mineName(Context c) {
         String n = Prefs.s(c, "my_emoji_name", "");
-        return n == null || n.isEmpty() ? "صفحتي" : n;
+        return n == null || n.isEmpty() ? "إيموجياتي" : n;
     }
 
+    /** Emoji of the row above the letters (top_emoji_mode): 0 the most used; 1 «نصف ونصف»: the first five you chose
+     *  (top_emoji_custom) then the most used; 2 «من اختياري»: your ten, completed by the most used. */
     static List<String> topRow(Context c, int n) {
         int mode = Prefs.i(c, "top_emoji_mode", 0);
-        List<String> mine = new ArrayList<>(mine(c));
+        List<String> mine = new ArrayList<>();
         String custom = Prefs.s(c, "top_emoji_custom", "");
-        if (custom != null && !custom.isEmpty()) { mine.clear(); mine.addAll(Arrays.asList(custom.trim().split(" +"))); }
-        if (mode == 1 && !mine.isEmpty()) {
-            List<String> out = new ArrayList<>(mine.subList(0, Math.min(n, mine.size())));
-            for (String s : mostUsed(c, n)) { if (out.size() >= n) break; if (!out.contains(s)) out.add(s); }
-            return out;
-        }
-        if (mode == 2 && !mine.isEmpty()) {
-            int half = n / 2;
-            Set<String> out = new LinkedHashSet<>(mine.subList(0, Math.min(half, mine.size())));
-            for (String s : mostUsed(c, n * 2)) { if (out.size() >= n) break; out.add(s); }
-            return new ArrayList<>(out);
-        }
-        return mostUsed(c, n);
+        if (custom != null) for (String x : custom.trim().split(" +")) if (!x.isEmpty() && !mine.contains(x)) mine.add(x);
+        if (mode == 0 || mine.isEmpty()) return mostUsed(c, n);
+        int take = mode == 1 ? Math.min(mine.size(), Math.max(1, n / 2)) : Math.min(mine.size(), n);
+        List<String> out = new ArrayList<>(mine.subList(0, take));
+        for (String s : mostUsed(c, n * 2)) { if (out.size() >= n) break; if (!out.contains(s)) out.add(s); }
+        return out;
     }
 
     // --------------------------------------------------------------- search

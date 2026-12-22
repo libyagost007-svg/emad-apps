@@ -27,10 +27,10 @@ public final class History {
     public static final String[] LOOK_KEYS = {"theme", "bg_image", "bg_dim", "bg_contrast", "glass_blur", "glass_tint", "behind_glass", "blur_behind",
             "behind_blur", "bg_opacity", "behind_key_opacity", "popup_blur", "blur_radius", "key_borders", "key_round_custom", "key_round", "key_squircle",
             "key_outline", "key_outline_w", "small_delete", "key_gap_x", "key_transparency", "glass_keys", "glass_keys_edge", "glass_keys_sheen", "delete_gap",
-            "lang_delete_gap", "key_3d", "key_depth", "big_letters", "show_hints", "letter_digits", "symbol_hints", "height", "landscape_height",
+            "lang_delete_gap", "lang_delete_gaps", "key_3d", "key_depth", "big_letters", "show_hints", "letter_digits", "symbol_hints", "height", "landscape_height",
             "landscape_apart", "key_row_gap", "key_top_gap", "key_bottom_gap", "bottom_gap", "side_padding", "hide_key_side", "kb_corners", "number_row",
             "split_keyboard", "toolbar_size", "new_kb_icons", "toolbar_borders", "toolbar_shape", "font_linked", "font_ar", "font_latin", "text_scale",
-            "lang_text_scale", "theme_schedule_enabled", "theme_night_start", "theme_night_end", "suggestion_color", "suggestion_highlight_color",
+            "lang_text_scale", "lang_text_scales", "theme_schedule_enabled", "theme_night_start", "theme_night_end", "suggestion_color", "suggestion_highlight_color",
             "suggestion_text_scale", "suggestion_contrast", "lang_layouts", "ios_layout", "theme_design", "press_light", "key_aura", "press_all",
             "press_spread", "press_strength", "press_rainbow"};
     private static final int MAX = 30;
