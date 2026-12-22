@@ -60,13 +60,13 @@ public class LabTest {
     static String activeWindowPkg() { String f = ClickService.self == null ? null : ClickService.self.front(); return String.valueOf(f); }
 
     static int centerPixel() {
-        Bitmap bm = DeviceTest.in.getUiAutomation().takeScreenshot();
+        Bitmap bm = DeviceTest.in.getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).takeScreenshot();
         if (bm == null) return 0;
         return bm.getPixel(bm.getWidth() / 2, bm.getHeight() / 2);
     }
 
     /** 1) بريستو مفتوح، ومُعاوِد يغطيه بشاشة كاملة فوقه، ويضغط من تحت الغطاء. */
-    @Test public void coverOverlay() {
+    @Test public void aCoverOverlay() {
         DeviceTest.wake(); FakePresto.reset();
         DeviceTest.c.startActivity(FakePresto.launch(DeviceTest.c));
         DeviceTest.waitFor(() -> FakePresto.live != null, 10_000); SystemClock.sleep(1500);
