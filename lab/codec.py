@@ -10,6 +10,14 @@ ref_path = 'clean.wav' if mode == 'wb' else 'nb8.wav'
 psr = 16000 if mode == 'wb' else 8000
 ref = load(ref_path, psr)
 dur = len(ref) / psr
+def chunked(a, b):
+    w = 12 * psr; vals = []
+    for i in range(0, len(a) - w, w):
+        x, y = a[i:i+w], b[i:i+w]
+        if np.sqrt(np.mean(x**2)) < 0.01: continue
+        try: vals.append(pesq(psr, x, y, mode))
+        except Exception: pass
+    return float(np.mean(vals)) if vals else float('nan')
 rows = []
 cfgs = []
 for app in ['audio', 'voip']:
@@ -27,11 +35,10 @@ for app, sr, br, dtx in cfgs:
     kbmin = os.path.getsize(out) * 60 / dur / 1024
     deg = load(out, psr)
     n = min(len(ref), len(deg))
-    try: q = pesq(psr, ref[:n], deg[:n], mode)
-    except Exception as e: q = float('nan')
+    q = chunked(ref[:n], deg[:n])
     sh('ffmpeg','-y','-i',out,'-ac','1','-ar','16000','-c:a','pcm_s16le',f"dec_{mode}_{name}.wav")
     rows.append((name, round(kbmin,1), round(q,2)))
     print(f"{mode} {name:26s} {kbmin:6.1f} KB/min  PESQ={q:.2f}", flush=True)
 # reference PESQ of the uncompressed source itself vs clean
 deg = load(src, psr); n=min(len(ref),len(deg))
-print(f"{mode} source-no-codec PESQ={pesq(psr, ref[:n], deg[:n], mode):.2f}")
+print(f"{mode} source-no-codec PESQ={chunked(ref[:n], deg[:n]):.2f}")
