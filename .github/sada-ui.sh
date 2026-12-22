@@ -49,12 +49,18 @@ addc "نوري" "0917770003"
 adb shell content query --uri content://com.android.contacts/data/phones --projection display_name:data1 | tail -4
 adb shell ls -la /sdcard/Recordings/Call "$CUBE"
 adb logcat -c
-adb shell am instrument -w -r $P.test/androidx.test.runner.AndroidJUnitRunner > inst.log 2>&1
+# التقسيم على أكثر من محاكي في نفس الوقت: SHARDS = عدد الأجزاء، SHARD = رقم الجزء (بدونهم = كل الاختبارات)
+SH=""; [ -n "${SHARDS:-}" ] && SH="-e numShards $SHARDS -e shardIndex ${SHARD:-0}"
+adb shell am instrument -w -r $SH $P.test/androidx.test.runner.AndroidJUnitRunner > inst.log 2>&1
 cat inst.log | grep -E "INSTRUMENTATION_STATUS: (class|test)=|INSTRUMENTATION_STATUS_CODE|INSTRUMENTATION_CODE|^OK|FAILURES|Tests run|AssertionError|Exception" | head -150
 adb logcat -d -v brief | grep -E "SadaTest|SadaAsr|SadaDiag|AndroidRuntime" | tail -200 > ui-logcat.txt
 cat ui-logcat.txt | grep -E "SadaTest|SadaAsr|AndroidRuntime" | tail -40
 mkdir -p shots && adb pull /sdcard/Android/data/$P/files/shots/. shots/ >/dev/null 2>&1; ls shots
 BULK=0
+# فحص الـ 2500 تسجيل يكفي مرة وحدة: على الجزء 0 بس
+if [ -n "${SHARDS:-}" ] && [ "${SHARD:-0}" != 0 ]; then
+  if grep -q "^OK (" inst.log; then echo "UI TESTS PASSED"; exit 0; else echo "==== FULL ===="; tail -120 inst.log; exit 1; fi
+fi
 echo "## مجلد كيوب فيه 2500 تسجيل: القائمة لازم تبان وما تتعطلش"
 CUBEDOC=/sdcard/Documents/CubeCallRecorder/All
 adb shell mkdir -p "$CUBEDOC"
