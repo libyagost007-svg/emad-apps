@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">خانة</string>
+    <color name="night">#0A0E16</color>
+    <style name="App" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/night</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:colorAccent">#D9B46C</item>
+    </style>
+</resources>

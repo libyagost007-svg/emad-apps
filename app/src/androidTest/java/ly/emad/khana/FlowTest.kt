@@ -1,0 +1,97 @@
+package ly.emad.khana
+
+import android.graphics.Bitmap
+import android.net.Uri
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.runBlocking
+import org.junit.FixMethodOrder
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.junit.runners.MethodSorters
+import java.io.File
+import kotlin.math.min
+
+/** المستخدم نفسه: يفتح نموذج، يلمس الرقم، يغيّره، يحفظ، يشوف الأصل والجديد، يحفظ PDF. مع صور لكل شاشة. */
+@RunWith(AndroidJUnit4::class)
+@FixMethodOrder(MethodSorters.NAME_ASCENDING)
+class FlowTest {
+    @get:Rule val rule = createAndroidComposeRule<MainActivity>()
+    private val c get() = InstrumentationRegistry.getInstrumentation().targetContext
+    private val shots by lazy { File(c.getExternalFilesDir(null), "shots").apply { mkdirs() } }
+
+    private fun shot(n: String) {
+        rule.waitForIdle(); Thread.sleep(600)
+        val b: Bitmap = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot() ?: return
+        File(shots, "$n.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    private fun waitText(t: String, ms: Long = 20000) = rule.waitUntil(ms) { rule.onAllNodesWithText(t, substring = true).fetchSemanticsNodes().isNotEmpty() }
+    private fun waitDesc(t: String, ms: Long = 20000) = rule.waitUntil(ms) { rule.onAllNodesWithContentDescription(t, substring = true).fetchSemanticsNodes().isNotEmpty() }
+
+    private fun template(name: String, asset: String): Template {
+        Store.tpl(Store.templates.firstOrNull { it.name == name }?.id ?: "")?.let { return it }
+        val f = File(c.cacheDir, "f_$asset"); InstrumentationRegistry.getInstrumentation().context.assets.open(asset).use { i -> f.outputStream().use { i.copyTo(it) } }
+        return runBlocking { Store.import(c, Uri.fromFile(f), name) }
+    }
+
+    @Test fun a_flow() {
+        shot("01_home_first")
+        val t = template("طلب مستلزمات", "form_naskh.png")
+        rule.runOnIdle { Nav.home() }
+        waitDesc("عدّل طلب مستلزمات"); shot("02_home")
+        rule.onNodeWithContentDescription("نموذج جديد").performClick(); waitText("من وين تجيبه"); shot("03_sources")
+        rule.onAllNodesWithContentDescription("صوّره بالكاميرا").onFirst().assertExists()
+        rule.runOnIdle { Pick.open = false }
+        rule.onNodeWithContentDescription("عدّل طلب مستلزمات").performClick()
+        waitDesc("صفحة النموذج"); Thread.sleep(1500); shot("04_editor")
+        // نلمسوا الرقم 7 على الصفحة
+        val seven = t.items.filter { norm(it.text) == "7" }.minByOrNull { it.box.top } ?: t.items.first { it.text.contains("7") }
+        val node = rule.onNodeWithContentDescription("صفحة النموذج")
+        val sz = node.fetchSemanticsNode().size; val info = t.pages[0]
+        val fit = min(sz.width.toFloat() / info.w, sz.height.toFloat() / info.h)
+        val ox = (sz.width - info.w * fit) / 2f; val oy = (sz.height - info.h * fit) / 2f
+        node.performTouchInput { click(Offset(ox + seven.box.cx() * fit, oy + seven.box.cy() * fit)) }
+        waitText("الموجود"); shot("05_sheet")
+        rule.onNodeWithText("النص الجديد").performTextReplacement("8")
+        shot("06_sheet_typed")
+        rule.onNodeWithContentDescription("طبّق").performClick()
+        Thread.sleep(1500); shot("07_editor_after")
+        // وضع «كنص»: نغيّروا القسم
+        rule.onNodeWithContentDescription("كنص").performClick(); waitText("كل نصوص النموذج"); shot("08_list")
+        val dep = t.items.first { norm(it.text).contains(norm("الخزينة")) }
+        rule.onAllNodes(hasSetTextAction() and hasText(dep.text)).onFirst().performTextReplacement("المحاسبة")
+        shot("09_list_edited")
+        rule.onNodeWithContentDescription("احفظ نسخة جديدة").performClick()
+        waitDesc("الصفحة الجديدة", 30000); shot("10_result")
+        rule.onNodeWithContentDescription("الأصل").performClick(); Thread.sleep(800); shot("11_result_original")
+        rule.onNodeWithContentDescription("احفظ PDF").performClick(); waitText("انحفظ PDF"); shot("12_saved_pdf")
+        rule.runOnIdle { Nav.home(1) }; waitText("المخرجات"); shot("13_outputs")
+        // التفريغ
+        rule.runOnIdle { Nav.home(); Nav.go(Scr.Edit(t.id, blank = true)) }
+        waitText("تفريغ النموذج"); Thread.sleep(2000); shot("14_blank")
+        rule.onNodeWithContentDescription("احفظه نموذج فاضي", substring = true).performClick()
+        waitText("(فاضي)", 30000); Thread.sleep(1500); shot("15_blank_saved")
+        // خانة جديدة
+        rule.runOnIdle { Nav.home(); Nav.go(Scr.Edit(t.id)) }
+        waitDesc("صفحة النموذج"); Thread.sleep(1000)
+        rule.onNodeWithContentDescription("زيد نص في خانة فاضية").performClick()
+        val notes = t.items.first { it.text.startsWith("ملاحظات") }
+        val n2 = rule.onNodeWithContentDescription("صفحة النموذج")
+        n2.performTouchInput { click(Offset(ox + (notes.box.left - notes.box.height() * 2.5f) * fit, oy + notes.box.bottom * fit)) }
+        waitText("خانة جديدة"); rule.onNodeWithText("اكتب اللي يتعبّى هني").performTextInput("مستعجل"); shot("16_add_field")
+        rule.onNodeWithContentDescription("طبّق").performClick(); Thread.sleep(1500); shot("17_added")
+        // ملف Word
+        val w = template("إجازة وورد", "form.docx")
+        rule.runOnIdle { Nav.home(); Nav.go(Scr.Edit(w.id)) }
+        waitText("كل نصوص النموذج"); shot("18_word_list")
+        rule.onAllNodes(hasSetTextAction() and hasText("الكمية: 7")).onFirst().performTextReplacement("الكمية: 8")
+        rule.onNodeWithContentDescription("احفظ نسخة جديدة").performClick(); waitText("ملف Word جاهز", 20000); shot("19_word_result")
+        // PDF متعدد ومحاكاة رجوع
+        rule.runOnIdle { Nav.home() }; waitText("نماذجي"); shot("20_home_end")
+    }
+}

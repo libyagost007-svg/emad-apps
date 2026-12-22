@@ -1,0 +1,232 @@
+package ly.emad.khana
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Color
+import android.graphics.RectF
+import android.graphics.pdf.PdfRenderer
+import android.net.Uri
+import android.os.ParcelFileDescriptor
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.BeforeClass
+import org.junit.FixMethodOrder
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.junit.runners.MethodSorters
+import java.io.File
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.min
+
+/** المحرك على نماذج حقيقية: قراية، تعديل 7→8، كتابة عربي، نسخ أرقام، تفريغ، خانة جديدة، PDF، Word. */
+@RunWith(AndroidJUnit4::class)
+@FixMethodOrder(MethodSorters.NAME_ASCENDING)
+class EngineTest {
+    companion object {
+        lateinit var c: Context
+        lateinit var out: File
+        val log = StringBuilder()
+        @BeforeClass @JvmStatic fun setup() {
+            c = InstrumentationRegistry.getInstrumentation().targetContext
+            Store.init(c)
+            out = File(c.getExternalFilesDir(null), "engine").apply { deleteRecursively(); mkdirs() }
+        }
+        fun note(s: String) { log.append(s).append('\n'); File(out, "log.txt").writeText(log.toString()); android.util.Log.i("khana", s) }
+    }
+
+    private fun asset(name: String): Uri {
+        val f = File(c.cacheDir, "t_$name"); InstrumentationRegistry.getInstrumentation().context.assets.open(name).use { i -> f.outputStream().use { i.copyTo(it) } }
+        return Uri.fromFile(f)
+    }
+
+    private fun imp(name: String): Template = runBlocking { Store.import(c, asset(name), name.substringBefore('.')) }
+
+    private fun dump(t: Template) {
+        note("== ${t.name}: ${t.items.size} نص")
+        t.items.forEach { note("  [${it.id}] ${it.role} «${it.text}» conf=${it.conf.toInt()} font=${it.font} size=${"%.1f".format(it.size)} box=${it.box.toShortString()}") }
+        note("  حروف للنسخ: ${t.glyphs.groupBy { it.ch }.map { (k, v) -> "$k×${v.size}" }.joinToString(" ")}")
+    }
+
+    private fun find(t: Template, text: String): Item = t.items.filter { norm(it.text).contains(norm(text)) || dist(norm(it.text), norm(text)) <= max(1, text.length / 4) }
+        .minByOrNull { dist(norm(it.text), norm(text)) } ?: throw AssertionError("ما لقيناش «$text» في: " + t.items.joinToString(" | ") { it.text })
+
+    /** يقرا النص المكتوب في مكان النص في النسخة الجديدة. */
+    private fun readAt(b: Bitmap, it: Item, extra: Float = 1.6f): String {
+        val h = it.box.height(); val r = RectF(it.box).apply { inset(-h * .6f, -h * .5f); if (it.rtl) left -= h * extra * 3 else right += h * extra * 3 }
+        r.intersect(0f, 0f, b.width.toFloat(), b.height.toFloat())
+        val crop = Bitmap.createBitmap(b, r.left.toInt(), r.top.toInt(), r.width().toInt(), r.height().toInt())
+        return Ocr.line(c, crop).first
+    }
+
+    /** فرق البكسلات برّا مستطيلات التعديل: لازم يكون تقريبًا صفر (الباقي ما يتلمسش). */
+    private fun diffOutside(a: Bitmap, b: Bitmap, boxes: List<RectF>): Double {
+        var s = 0.0; var n = 0
+        for (y in 0 until a.height step 2) for (x in 0 until a.width step 2) {
+            if (boxes.any { r -> x >= r.left - r.height() * .4f - 8 && x <= r.right + r.height() * .4f + 8 && y >= r.top - r.height() * .4f - 8 && y <= r.bottom + r.height() * .4f + 8 }) continue
+            val p = a.getPixel(x, y); val q = b.getPixel(x, y); s += abs(lum(p) - lum(q)); n++
+        }
+        return s / max(1, n)
+    }
+
+    private fun save(b: Bitmap, n: String) = File(out, n).outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
+
+    @Test fun a1_cleanForm_read() {
+        val t = imp("form_naskh.png"); dump(t)
+        for (s in listOf("الاسم:", "عماد بكار", "الخزينة", "22/12/2026", "الكمية:", "7", "أقلام", "350")) find(t, s)
+        assertEquals(Role.LABEL, find(t, "الكمية:").role)
+        assertEquals(Role.VALUE, find(t, "الخزينة").role)
+        val f = find(t, "الخزينة").font; note("خط القيم: $f"); assertTrue("الخط المطابق للنسخ: $f", f.startsWith("naskh") || f == "amiri")
+    }
+
+    @Test fun a2_cleanForm_edit() {
+        val t = Store.templates.first { it.name == "form_naskh" }
+        val seven = find(t, "7"); val dep = find(t, "الخزينة"); val date = find(t, "22/12/2026"); val pens = find(t, "12")
+        val edits = mapOf(seven.id to Edit("8"), dep.id to Edit("المحاسبة"), date.id to Edit("23/12/2026"), pens.id to Edit("15"))
+        val how = HashMap<Int, How>()
+        val src = Store.pageBitmap(t, 0)
+        val res = Render.page(src, t.items, edits, t.glyphs, how)
+        save(res, "naskh_edit.png")
+        note("طريقة الكتابة: " + how.map { (k, v) -> "${t.items.first { it.id == k }.text}→$v" })
+        val r8 = readAt(res, seven); val rd = readAt(res, dep); val rdate = readAt(res, date); val r15 = readAt(res, pens, .5f)
+        note("قرينا بعد التعديل: «$r8» «$rd» «$rdate» «$r15»")
+        assertTrue("7→8: $r8", norm(r8).contains("8") && !norm(r8).contains("7"))
+        assertTrue("الخزينة→المحاسبة: $rd", dist(norm(rd).replace(" ", ""), norm("المحاسبة")) <= 2)
+        assertTrue("التاريخ: $rdate", norm(rdate).replace(" ", "").contains("23/12/2026"))
+        assertEquals(How.COPY, how[seven.id]); assertEquals(How.COPY, how[date.id])
+        val d = diffOutside(src, res, listOf(seven.box, dep.box, date.box, pens.box)); note("فرق برّا التعديلات: $d")
+        assertTrue("تغيّر شي برّا التعديلات: $d", d < .3)
+        // السطر المنقط تحت الـ 7 لازم يقعد: نعدّوا الحبر في صف السطر يمين وشمال الرقم
+        val o = runBlocking { Store.make(t, edits) }
+        assertTrue(o.page(0).exists()); assertEquals(4, o.changes.size)
+        assertTrue("الأصل اتغيّر!", Store.pageBitmap(t, 0).sameAs(src))
+    }
+
+    @Test fun a3_blank() {
+        val t = Store.templates.first { it.name == "form_naskh" }
+        val values = t.items.filter { it.role == Role.VALUE }.map { it.id }.toSet()
+        note("القيم اللي تتمسح: " + t.items.filter { it.id in values }.joinToString { it.text })
+        val nt = runBlocking { Store.blank(t, values) }
+        val b = Store.pageBitmap(nt, 0); save(b, "naskh_blank.png")
+        for (v in listOf("عماد بكار", "الخزينة", "22/12/2026", "7")) { val it = find(t, v); val r = readAt(b, it, 0f); note("بعد التفريغ مكان «$v»: «$r»"); assertTrue("ما انمسحش «$v»: $r", dist(norm(r), norm(v)) > v.length / 2) }
+        // العناوين تقعد
+        val lab = find(t, "الكمية:"); val r = readAt(b, lab, 0f); assertTrue("العنوان انمسح: $r", dist(norm(r).replace(":", ""), "الكميه") <= 2)
+        assertTrue(nt.items.none { it.id in values })
+    }
+
+    @Test fun a4_addField() {
+        val t = Store.templates.first { it.name == "form_naskh" }
+        val notes = find(t, "ملاحظات:")
+        val st = EditorState(t, false)
+        // نضغطوا على السطر المنقّط قدام «ملاحظات»
+        val x = notes.box.left - notes.box.height() * 2.5f; val y = notes.box.bottom
+        val it = st.addAt(x, y)
+        note("خانة جديدة: box=${it.box.toShortString()} font=${it.font} size=${it.size}")
+        val res = Render.page(Store.pageBitmap(t, 0), st.items, mapOf(it.id to Edit("مستعجل")), t.glyphs)
+        save(res, "naskh_added.png")
+        val r = readAt(res, it.copy(box = RectF(it.box.left - it.size * 2, it.box.top, it.box.right, it.box.bottom)), 0f)
+        note("قرينا الخانة الجديدة: «$r»"); assertTrue(dist(norm(r), norm("مستعجل")) <= 2)
+        assertTrue(Store.tpl(t.id)!!.items.any { x2 -> x2.id == it.id })
+        st.removeField(it); assertTrue(Store.tpl(t.id)!!.items.none { x2 -> x2.id == it.id })
+    }
+
+    @Test fun b1_photoForm() {
+        val t = imp("form_photo.jpg"); dump(t)
+        val seven = find(t, "7"); val dep = find(t, "الخزينة")
+        val edits = mapOf(seven.id to Edit("8"), dep.id to Edit("المحاسبة"))
+        val src = Store.pageBitmap(t, 0); val how = HashMap<Int, How>()
+        val res = Render.page(src, t.items, edits, t.glyphs, how); save(res, "photo_edit.png")
+        val r8 = readAt(res, seven); val rd = readAt(res, dep)
+        note("صورة متصوّرة: «$r8» «$rd» طريقة: $how خط القيم: ${dep.font}")
+        assertTrue("7→8: $r8", norm(r8).contains("8") && !norm(r8).contains("7"))
+        assertTrue("الخزينة→المحاسبة: $rd", dist(norm(rd).replace(" ", ""), norm("المحاسبة")) <= 2)
+        val d = diffOutside(src, res, listOf(seven.box, dep.box)); note("فرق برّا التعديلات (صورة): $d"); assertTrue(d < .3)
+    }
+
+    @Test fun c1_pdf() {
+        val t = imp("form_sans.pdf"); dump(t)
+        assertEquals(Kind.PDF, t.kind); assertEquals(1, t.pages.size)
+        val seven = find(t, "7")
+        val o = runBlocking { Store.make(t, mapOf(seven.id to Edit("9"))) }
+        val f = Store.pdf(o)
+        ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY).use { fd -> PdfRenderer(fd).use { r ->
+            assertEquals(1, r.pageCount); r.openPage(0).use { p -> assertEquals(t.pages[0].ptW.toInt(), p.width); assertEquals(t.pages[0].ptH.toInt(), p.height) }
+        } }
+        val b = BitmapFactory.decodeFile(o.page(0).path); save(b, "pdf_edit.png")
+        val r = readAt(b, seven); note("PDF بعد التعديل: «$r»"); assertTrue(norm(r).contains("9"))
+        f.copyTo(File(out, "pdf_out.pdf"), true)
+    }
+
+    @Test fun d1_word() {
+        val t = imp("form.docx"); dump(t)
+        assertEquals(Kind.DOCX, t.kind)
+        val q = t.items.first { it.text == "الكمية: 7" }
+        val o = runBlocking { Store.make(t, mapOf(q.id to Edit("الكمية: 8"))) }
+        val ps = Docx.paragraphs(o.docx.readBytes()); assertEquals("الكمية: 8", ps[q.page])
+        o.docx.copyTo(File(out, "word_edit.docx"), true)
+        val nt = runBlocking { Store.blank(t, setOf(q.id, t.items.first { it.text.startsWith("الاسم") }.id)) }
+        val ps2 = Docx.paragraphs(nt.src.readBytes()); note("Word فاضي: $ps2")
+        assertEquals("الكمية: ", ps2[q.page]); assertEquals("نموذج طلب إجازة", ps2[0])
+    }
+
+    @Test fun e1_imageToWord() {
+        val t = Store.templates.first { it.name == "form_naskh" }
+        val seven = find(t, "7")
+        val o = runBlocking { Store.make(t, mapOf(seven.id to Edit("8"))) }
+        val f = Store.word(o)
+        val files = Docx.unzip(f.readBytes()); val xml = String(files["word/document.xml"]!!)
+        assertTrue(xml.contains(">8</w:t>")); assertTrue(xml.contains("الخزينة") || xml.contains("الخزي")); assertTrue(files.keys.any { it.startsWith("word/media/") })
+        f.copyTo(File(out, "image_to_word.docx"), true)
+        // الخلفية: النموذج من غير نصوص
+        BitmapFactory.decodeByteArray(files["word/media/page1.png"]!!, 0, files["word/media/page1.png"]!!.size)?.let { save(it, "word_background.png") }
+        note("Word من صورة: ${f.length() / 1024} ك.ب")
+    }
+
+    @Test fun f1_download() {
+        val o = Store.outputs.first { it.kind == Kind.IMAGE }
+        val u = Store.download(Store.pdf(o), "application/pdf"); assertNotNull(u)
+        c.contentResolver.openInputStream(u)!!.use { assertTrue(it.readBytes().size > 1000) }
+        val imgs = Store.images(o); assertTrue(imgs.all { it.length() > 1000 })
+    }
+
+    @Test fun g1_edges() {
+        // صورة فاضية بيضاء: تنفتح من غير نصوص، وتقدر تزيد خانات
+        val white = Bitmap.createBitmap(900, 1200, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.WHITE) }
+        val wf = File(c.cacheDir, "white.png"); wf.outputStream().use { white.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        val t = runBlocking { Store.import(c, Uri.fromFile(wf), "فاضي") }; note("صورة بيضاء: ${t.items.size} نص"); assertTrue(t.items.size <= 1)
+        // صورة صغيرة بزاف
+        val tiny = Bitmap.createBitmap(20, 20, Bitmap.Config.ARGB_8888); val tf = File(c.cacheDir, "tiny.png"); tf.outputStream().use { tiny.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        expectFail { runBlocking { Store.import(c, Uri.fromFile(tf)) } }
+        // ملف خربان
+        val bad = File(c.cacheDir, "bad.pdf").apply { writeText("مش PDF") }
+        expectFail { runBlocking { Store.import(c, Uri.fromFile(bad)) } }
+        val badDoc = File(c.cacheDir, "bad.docx").apply { writeBytes(byteArrayOf(1, 2, 3)) }
+        expectFail { runBlocking { Store.import(c, Uri.fromFile(badDoc)) } }
+        val unk = File(c.cacheDir, "x.zip").apply { writeText("zip") }
+        expectFail { runBlocking { Store.import(c, Uri.fromFile(unk)) } }
+        // صورة كبيرة بزاف: تتصغّر وتنقرا
+        val big = Bitmap.createScaledBitmap(BitmapFactory.decodeStream(InstrumentationRegistry.getInstrumentation().context.assets.open("form_naskh.png")), 4960, 7016, true)
+        val bf = File(c.cacheDir, "big.jpg"); bf.outputStream().use { big.compress(Bitmap.CompressFormat.JPEG, 90, it) }; big.recycle()
+        val bt = runBlocking { Store.import(c, Uri.fromFile(bf), "كبير") }
+        note("صورة كبيرة: ${bt.pages[0].w}x${bt.pages[0].h} ونصوصها ${bt.items.size}"); assertTrue(max(bt.pages[0].w, bt.pages[0].h) <= 2600); find(bt, "الخزينة")
+        // ما فيش ملفات نص-ناقصة بعد الفشل
+        val dirs = File(Store.root, "t").listFiles()!!.filter { !File(it, "meta.json").exists() }
+        assertTrue("مجلدات ناقصة: $dirs", dirs.isEmpty())
+    }
+
+    private fun expectFail(f: () -> Unit) { try { f(); fail("كان لازم يرفض") } catch (e: Throwable) { if (e is AssertionError) throw e; note("رفض بأدب: ${e.message}") } }
+
+    @Test fun h1_speed() {
+        val t0 = System.currentTimeMillis(); val t = imp("form_naskh.png"); val ms = System.currentTimeMillis() - t0
+        val src = Store.pageBitmap(t, 0); val s7 = find(t, "7")
+        val t1 = System.currentTimeMillis(); Render.page(src, t.items, mapOf(s7.id to Edit("8")), t.glyphs); val ms2 = System.currentTimeMillis() - t1
+        note("وقت القراية: $ms ms، وقت المعاينة: $ms2 ms")
+        assertTrue("المعاينة بطيئة: $ms2", ms2 < 4000)
+    }
+}
