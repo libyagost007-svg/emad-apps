@@ -33,7 +33,8 @@ grep -q '"state":"accepted"' engine.log && echo "PASS hidden.accepted" || { echo
 [ "${C:-0}" = "3" ] && echo "PASS hidden.threeClicks" || { echo "FAIL hidden.threeClicks (got ${C:-0})"; F=1; }
 [ "$HID" = "1" ] && echo "PASS hidden.ranOnHiddenDisplay" || { echo "FAIL hidden.ranOnHiddenDisplay"; F=1; }
 sleep 2
-WD=$(adb shell dumpsys window windows | awk '/Display: mDisplayId=/{match($0,/mDisplayId=[0-9]+/);d=substr($0,RSTART+11,RLENGTH-11)} /FakePresto/{print d; exit}')
+echo "----- after"; adb shell am stack list 2>&1 | grep -E "RootTask|FakePresto" | head -8
+WD=$(adb shell am stack list | awk '/RootTask id=/{match($0,/displayId=[0-9]+/);d=substr($0,RSTART+10,RLENGTH-10)} /FakePresto/{print d; exit}')
 [ "$WD" = "0" ] && echo "PASS hidden.returnedToScreen" || { echo "FAIL hidden.returnedToScreen (display=$WD)"; F=1; }
 adb shell am force-stop $P
 exit $F
