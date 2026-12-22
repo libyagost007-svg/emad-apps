@@ -1,10 +1,31 @@
 
 ly.emad.nasikh.FillTest:....
 ly.emad.nasikh.FlowTest:.
-ly.emad.nasikh.ScenarioTest:......................
+ly.emad.nasikh.ScenarioTest:....................
+Error in s21_doubleTap(ly.emad.nasikh.ScenarioTest):
+androidx.test.uiautomator.StaleObjectException
+	at androidx.test.uiautomator.UiObject2.getAccessibilityNodeInfo(UiObject2.java:1018)
+	at androidx.test.uiautomator.UiObject2.getVisibleBounds(UiObject2.java:310)
+	at ly.emad.nasikh.ScenarioTest.s21_doubleTap$lambda$127(ScenarioTest.kt:284)
+	at ly.emad.nasikh.ScenarioTest.$r8$lambda$2ZWU6pZR5zQY_ys-WEmCdFZ1OYk(Unknown Source:0)
+	at ly.emad.nasikh.ScenarioTest$$ExternalSyntheticLambda61.invoke(D8$$SyntheticClass:0)
+	at ly.emad.nasikh.ScenarioTest.scenario(ScenarioTest.kt:61)
+	at ly.emad.nasikh.ScenarioTest.s21_doubleTap(ScenarioTest.kt:279)
+.
 
-Time: 766.762
+Time: 743.358
+There was 1 failure:
+1) s21_doubleTap(ly.emad.nasikh.ScenarioTest)
+androidx.test.uiautomator.StaleObjectException
+	at androidx.test.uiautomator.UiObject2.getAccessibilityNodeInfo(UiObject2.java:1018)
+	at androidx.test.uiautomator.UiObject2.getVisibleBounds(UiObject2.java:310)
+	at ly.emad.nasikh.ScenarioTest.s21_doubleTap$lambda$127(ScenarioTest.kt:284)
+	at ly.emad.nasikh.ScenarioTest.$r8$lambda$2ZWU6pZR5zQY_ys-WEmCdFZ1OYk(Unknown Source:0)
+	at ly.emad.nasikh.ScenarioTest$$ExternalSyntheticLambda61.invoke(D8$$SyntheticClass:0)
+	at ly.emad.nasikh.ScenarioTest.scenario(ScenarioTest.kt:61)
+	at ly.emad.nasikh.ScenarioTest.s21_doubleTap(ScenarioTest.kt:279)
 
-OK (27 tests)
+FAILURES!!!
+Tests run: 27,  Failures: 1
 
 

@@ -6,7 +6,7 @@ s01: PASS
 s02: PASS
 
 == s03 | ورقة على طاولة بيضاء، وورقة عليها ظل حاد: تنلقط وما تضيعش الكتابة
-s03: rot=0 lit ink=0.039326258 shadow ink=0.72731483
+s03: rot=0 lit ink=0.039344687 shadow ink=0.72734207
 s03: bw black=0.032350283
 s03: PASS
 
@@ -14,13 +14,13 @@ s03: PASS
 s04: PASS
 
 == s05 | يختار من الصور: صورة خربانة، وصورة 200 ميغابكسل من كاميرا S25 Ultra
-s05: bad=1 pages=2 ms=14111 sizes=[1626x2300 117KB failed=false, 1201x1699 85KB failed=false]
+s05: bad=1 pages=2 ms=13932 sizes=[1626x2300 117KB failed=false, 1201x1699 85KB failed=false]
 s05: PASS
 
 == s06 | يسمّي المستند باسم فيه / و: و؟ ويحفظه مرتين
 s06: file=طلب إجازة عماد؟ 2026.pdf
 s06: downloads=2
-s06: blank=مستند 2026-12-22 00.14.pdf
+s06: blank=مستند 2026-12-22 00.41.pdf
 s06: PASS
 
 == s07 | يبدّل بين ملوّن وأبيض وأسود ورمادي بسرعة
@@ -58,7 +58,7 @@ s12: تعبئة نموذج Rect(46, 1439 - 179, 1509)
 s12: PASS
 
 == s13 | مستند طويل: 24 صفحة
-s13: process=102s pdf=0s size=1677KB
+s13: process=98s pdf=0s size=1677KB
 s13: PASS
 
 == s14 | تعبئة نموذج: من غير إنترنت، وبمفتاح غلط
@@ -85,7 +85,7 @@ s18: pdf -> فيه صفحة مظلمة، عاود التقاطها
 s18: PASS
 
 == s19 | يبعت المستند على الواتساب وبعدها على طول يحفظه
-s19: first=/data/user/0/ly.emad.nasikh/cache/share/mxxyizfmb7wd/طلب إجازة سنوية.pdf exists=true
+s19: first=/data/user/0/ly.emad.nasikh/cache/share/mxxzgf26tva4/طلب إجازة سنوية.pdf exists=true
 s19: PASS
 
 == s20 | المكتبة: البحث، التسمية من القائمة، والحذف بالتأكيد
@@ -94,7 +94,27 @@ s20: PASS
 
 == s21 | يضغط مرتين ورا بعض على «مسح مستند» وعلى «المستندات الممسوحة»
 s21: stack=[Home, Cam]
-s21: PASS
+s21: FAIL null
+androidx.test.uiautomator.StaleObjectException
+	at androidx.test.uiautomator.UiObject2.getAccessibilityNodeInfo(UiObject2.java:1018)
+	at androidx.test.uiautomator.UiObject2.getVisibleBounds(UiObject2.java:310)
+	at ly.emad.nasikh.ScenarioTest.s21_doubleTap$lambda$127(ScenarioTest.kt:284)
+	at ly.emad.nasikh.ScenarioTest.$r8$lambda$2ZWU6pZR5zQY_ys-WEmCdFZ1OYk(Unknown Source:0)
+	at ly.emad.nasikh.ScenarioTest$$ExternalSyntheticLambda61.invoke(D8$$SyntheticClass:0)
+	at ly.emad.nasikh.ScenarioTest.scenario(ScenarioTest.kt:61)
+	at ly.emad.nasikh.ScenarioTest.s21_doubleTap(ScenarioTest.kt:279)
+	at java.lang.reflect.Method.invoke(Native Method)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at androidx.test.internal.runner.junit4.statement.RunBefores.evaluate(RunBefores.java:80)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runn
 
 == s22 | تعبئة نموذج: النموذج صورة من كاميرا التلفون العادية مش ممسوح
 s22: form 1445x2043 ratio=1.4138409
@@ -109,7 +129,7 @@ edge: save -> (ذاكرة الهاتف مليانة. فضّي شوية مساح�
 e1 الذاكرة مليانة: PASS
 
 == e2_prep
-edge: prepared mxxykewf raw=3557271
+edge: prepared mxxzhpen raw=3557271
 e2_prep: PASS
 
 == e2 التطبيق تسكّر بالغصب وهو يعالج
