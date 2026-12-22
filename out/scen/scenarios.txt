@@ -14,13 +14,13 @@ s03: PASS
 s04: PASS
 
 == s05 | يختار من الصور: صورة خربانة، وصورة 200 ميغابكسل من كاميرا S25 Ultra
-s05: bad=1 pages=2 ms=22207 sizes=[1626x2300 117KB failed=false, 1201x1699 85KB failed=false]
+s05: bad=1 pages=2 ms=17856 sizes=[1626x2300 117KB failed=false, 1201x1699 85KB failed=false]
 s05: PASS
 
 == s06 | يسمّي المستند باسم فيه / و: و؟ ويحفظه مرتين
 s06: file=طلب إجازة عماد؟ 2026.pdf
 s06: downloads=2
-s06: blank=مستند 2026-12-22 21.08.pdf
+s06: blank=مستند 2026-12-22 22.07.pdf
 s06: PASS
 
 == s07 | يبدّل بين ملوّن وأبيض وأسود ورمادي بسرعة
@@ -58,7 +58,7 @@ s12: تعبئة نموذج Rect(46, 1318 - 179, 1388)
 s12: PASS
 
 == s13 | مستند طويل: 24 صفحة
-s13: process=130s pdf=0s size=1677KB
+s13: process=136s pdf=0s size=1677KB
 s13: PASS
 
 == s14 | تعبئة نموذج: من غير إنترنت، وبمفتاح غلط
@@ -85,7 +85,7 @@ s18: pdf -> فيه صفحة مظلمة، عاود التقاطها
 s18: PASS
 
 == s19 | يبعت المستند على الواتساب وبعدها على طول يحفظه
-s19: first=/data/user/0/ly.emad.nasikh/cache/share/mxz7cw6eg9k5/مستند 2026-12-22 21.14.pdf exists=true
+s19: first=/data/user/0/ly.emad.nasikh/cache/share/mxz9fxqkl6t6/مستند 2026-12-22 22.13.pdf exists=true
 s19: PASS
 
 == s20 | المكتبة: البحث، التسمية من القائمة، والحذف بالتأكيد
@@ -129,7 +129,7 @@ s26: PASS
 s27: PASS
 
 == s28 | يقلب الورقة على طول بعد الالتقاط: الثانية تنلقط بسرعة، ونفس الورقة ما تتعاودش
-s28: between pages 2518ms
+s28: between pages 1885ms
 s28: PASS
 
 == s29 | يفتح «صلاحية وثائق» أول مرة، يصوّر رخصة السيارة، يتأكد من التاريخ ويحفظ، ويسمح بالتنبيهات
@@ -154,7 +154,7 @@ s32: ocr=59:6899572210 0١ | 56:| | ا | 72:il |||
 s32: PASS
 
 == s33 | التنبيهات: قبل شهر وأسبوع ويوم الانتهاء، وحدة بس لكل وقت، وما تتكررش
-s33: n1=4 [تنتهي بعد 30 يوم، يوم 21-01-2027, تنتهي اليوم (22-12-2026), تنتهي بعد 7 أيام، يوم 29-12-2026, انتهت يوم 19-12-2026. جددها في أقرب وقت, null]
+s33: n1=4 [انتهت يوم 19-12-2026. جددها في أقرب وقت, تنتهي بعد 7 أيام، يوم 29-12-2026, تنتهي اليوم (22-12-2026), null, تنتهي بعد 30 يوم، يوم 21-01-2027]
 s33: PASS
 
 == s34 | يصوّر كرت محاسب عربي، يصلّح الاسم، ويحفظه في الأسماء
@@ -192,28 +192,7 @@ s35: PASS
 == s36 | لافتة صيدلية على حيط: يضغط الزر، والاسم والرقمين ينقروا
 s36: lines=[صيدلية السفاء, للأدوية ومستحضرات التجميل, 0925556677 - 0914443322]
 s36: ocr=91:صيدلية السفاء | 91:للأدوية ومستحضرات التجميل | 93:0925556677 - 0914443322
-s36: FAIL لم يظهر: حفظ في الأسماء
-java.lang.AssertionError: لم يظهر: حفظ في الأسماء
-	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.ScenarioTest.tap(ScenarioTest.kt:46)
-	at ly.emad.nasikh.ScenarioTest.tapR(ScenarioTest.kt:416)
-	at ly.emad.nasikh.ScenarioTest.s36_kartShopSign$lambda$200(ScenarioTest.kt:519)
-	at ly.emad.nasikh.ScenarioTest.$r8$lambda$1xlfgLXIGVJxQamLjAHcZjLFoqs(Unknown Source:0)
-	at ly.emad.nasikh.ScenarioTest$$ExternalSyntheticLambda106.invoke(D8$$SyntheticClass:0)
-	at ly.emad.nasikh.ScenarioTest.scenario(ScenarioTest.kt:61)
-	at ly.emad.nasikh.ScenarioTest.s36_kartShopSign(ScenarioTest.kt:514)
-	at java.lang.reflect.Method.invoke(Native Method)
-	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
-	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
-	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
-	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
-	at androidx.test.internal.runner.junit4.statement.RunBefores.evaluate(RunBefores.java:80)
-	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
-	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
-	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
-	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
-	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
-	at org.junit.r
+s36: PASS
 
 == s37 | التلفون عليه رقم سري: يفتح «مستنداتي» بالرقم، يصوّر بطاقته، ما تظهرش في المستندات العادية، وتتقفل لما يطلع
 s37: PASS
@@ -224,7 +203,7 @@ s38: PASS
 == s39 | يشغّل النسخة المشفرة (يختار مكانها من نافذة الملفات)، تتحدث لحالها، ويرجّعها في «تلفون جديد» بكلمة السر
 s39: picker pkg com.google.android.documentsui
 s39: uri content://com.android.providers.downloads.documents/document/14
-s39: size 1359798
+s39: size 1359799
 s39: auto sync ok
 s39: PASS
 
@@ -237,7 +216,7 @@ edge: save -> (ذاكرة الهاتف مليانة. فضّي شوية مساح�
 e1 الذاكرة مليانة: PASS
 
 == e2_prep
-edge: prepared mxz7qr7g raw=3557271
+edge: prepared mxz9tv7z raw=3557271
 e2_prep: PASS
 
 == e2 التطبيق تسكّر بالغصب وهو يعالج

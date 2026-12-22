@@ -12,21 +12,10 @@ java.lang.AssertionError: لم يظهر: حفظ في الأسماء
 	at ly.emad.nasikh.ScenarioTest$$ExternalSyntheticLambda127.invoke(D8$$SyntheticClass:0)
 	at ly.emad.nasikh.ScenarioTest.scenario(ScenarioTest.kt:61)
 	at ly.emad.nasikh.ScenarioTest.s34_kartArabic(ScenarioTest.kt:494)
-.
-Error in s36_kartShopSign(ly.emad.nasikh.ScenarioTest):
-java.lang.AssertionError: لم يظهر: حفظ في الأسماء
-	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.ScenarioTest.tap(ScenarioTest.kt:46)
-	at ly.emad.nasikh.ScenarioTest.tapR(ScenarioTest.kt:416)
-	at ly.emad.nasikh.ScenarioTest.s36_kartShopSign$lambda$200(ScenarioTest.kt:519)
-	at ly.emad.nasikh.ScenarioTest.$r8$lambda$1xlfgLXIGVJxQamLjAHcZjLFoqs(Unknown Source:0)
-	at ly.emad.nasikh.ScenarioTest$$ExternalSyntheticLambda106.invoke(D8$$SyntheticClass:0)
-	at ly.emad.nasikh.ScenarioTest.scenario(ScenarioTest.kt:61)
-	at ly.emad.nasikh.ScenarioTest.s36_kartShopSign(ScenarioTest.kt:514)
-...
+.....
 
-Time: 1,505.497
-There were 2 failures:
+Time: 1,483.478
+There was 1 failure:
 1) s34_kartArabic(ly.emad.nasikh.ScenarioTest)
 java.lang.AssertionError: لم يظهر: حفظ في الأسماء
 	at org.junit.Assert.fail(Assert.java:89)
@@ -37,18 +26,8 @@ java.lang.AssertionError: لم يظهر: حفظ في الأسماء
 	at ly.emad.nasikh.ScenarioTest$$ExternalSyntheticLambda127.invoke(D8$$SyntheticClass:0)
 	at ly.emad.nasikh.ScenarioTest.scenario(ScenarioTest.kt:61)
 	at ly.emad.nasikh.ScenarioTest.s34_kartArabic(ScenarioTest.kt:494)
-2) s36_kartShopSign(ly.emad.nasikh.ScenarioTest)
-java.lang.AssertionError: لم يظهر: حفظ في الأسماء
-	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.ScenarioTest.tap(ScenarioTest.kt:46)
-	at ly.emad.nasikh.ScenarioTest.tapR(ScenarioTest.kt:416)
-	at ly.emad.nasikh.ScenarioTest.s36_kartShopSign$lambda$200(ScenarioTest.kt:519)
-	at ly.emad.nasikh.ScenarioTest.$r8$lambda$1xlfgLXIGVJxQamLjAHcZjLFoqs(Unknown Source:0)
-	at ly.emad.nasikh.ScenarioTest$$ExternalSyntheticLambda106.invoke(D8$$SyntheticClass:0)
-	at ly.emad.nasikh.ScenarioTest.scenario(ScenarioTest.kt:61)
-	at ly.emad.nasikh.ScenarioTest.s36_kartShopSign(ScenarioTest.kt:514)
 
 FAILURES!!!
-Tests run: 47,  Failures: 2
+Tests run: 47,  Failures: 1
 
 
