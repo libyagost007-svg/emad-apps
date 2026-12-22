@@ -208,7 +208,8 @@ public class DeviceTest {
         postGroup(nm, 502, me, him, group, "تحديث: الدولار كاش 11.64 صك 11.93");
         assertTrue("السعر ما وصلش من الإشعار", waitFor(() -> {
             Agg.Reading r = Store.reading(ctx, "grp:" + ctx.getPackageName() + "|" + group);
-            return r != null && Math.abs(r.values.get(Parser.USD) - 11.64) < 1e-9;
+            Double u = Store.nowParallel(ctx).get(Parser.USD);
+            return r != null && u != null && Math.abs(u - 11.64) < 1e-9; // ننتظر الحساب نفسه مش بس القراية
         }));
         assertEquals(11.64, Store.nowParallel(ctx).get(Parser.USD), 1e-9);
         assertEquals(11.93, Store.nowParallel(ctx).get(Parser.CHQ), 1e-9);
