@@ -15,6 +15,7 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.provider.Settings;
 import android.service.quicksettings.TileService;
+import android.view.View;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
@@ -97,19 +98,20 @@ public class GuardService extends AccessibilityService {
     /** بعد انتهاء العملية: إذا ظهرت صفحة سامسونج متأخرة نغلقها فور ظهورها. */
     @Override public void onAccessibilityEvent(AccessibilityEvent e) {
         // أثناء العملية: كل تغيّر في نافذة الإعدادات يوقظ المحرك فورًا بدل انتظار مؤقت ثابت
-        if (busy) { if (finishing) return; if (settling) kickSettle(); else if (!choosing && !scanning) kick(); return; }
+        if (busy && !finishing) { if (settling) kickSettle(); else if (!choosing && !scanning) kick(); return; }
         if (SystemClock.elapsedRealtime() > watchUntil) return;
         h.removeCallbacks(lateCheck);
         h.post(lateCheck);
     }
 
     private final Runnable lateCheck = () -> {
-        if (busy || SystemClock.elapsedRealtime() > watchUntil) return;
+        if ((busy && !finishing) || SystemClock.elapsedRealtime() > watchUntil) return;
         List<AccessibilityNodeInfo> roots = new ArrayList<>();
         for (AccessibilityNodeInfo r : roots()) if (settingsLike(r) && isSamsungSetupPage(r)) roots.add(r);
         if (roots.isEmpty()) return;
         List<AccessibilityNodeInfo> bs = wizardButtons(roots);
         if (bs.isEmpty()) return;
+        coverFlash(); // صفحة سامسونج المتأخرة تتغطى بلون التطبيق لحظة إغلاقها
         click(bs.get(0));
         lateClosed++;
         h.postDelayed(this.lateCheck2, 350);
@@ -678,13 +680,39 @@ public class GuardService extends AccessibilityService {
         h.removeCallbacks(settleR); h.postDelayed(settleR, 150);
     }
 
+    private View cover;
+    private final Runnable uncover = () -> {
+        if (cover == null) return;
+        try { getSystemService(WindowManager.class).removeView(cover); } catch (RuntimeException ignored) { }
+        cover = null;
+    };
+
+    /** غطاء معتم قصير فوق صفحة سامسونج المتأخرة وهي تتقفل. */
+    private void coverFlash() {
+        h.removeCallbacks(uncover);
+        if (cover == null) {
+            View v = new View(this);
+            v.setBackgroundColor(0xFF0B0F1A);
+            WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
+                    WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
+                    WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                            | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+                    android.graphics.PixelFormat.OPAQUE);
+            lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
+            try { getSystemService(WindowManager.class).addView(v, lp); cover = v; } catch (RuntimeException ignored) { }
+        }
+        h.postDelayed(uncover, 450);
+    }
+
     private boolean finishing; // بعد إعلان النتيجة لا تُعاد أي خطوة (كانت الأحداث توقظ المحرك فيُنهي مرة ثانية)
 
     private void finish(boolean ok, String title, String sub) {
         if (finishing) return;
         // القفل سريع: لا ننتظر صفحة سامسونج (نادرة بعد القفل، ويغلقها المراقب إن ظهرت). التفعيل فقط ينتظرها.
-        if (ok && !scanning && !settled && ov != null && op == UNLOCK) { settle(title, sub); return; }
+        // التفعيل صار يرجع فورًا مثل القفل: صفحة سامسونج المتأخرة يغلقها المراقب في الخلفية (مع غطاء لحظي)
         finishing = true;
+        if (ok) watchUntil = SystemClock.elapsedRealtime() + 15000;
         h.removeCallbacks(tickR);
         h.removeCallbacks(settleR);
         lastResult = (ok ? "ok:" : "fail:") + title;

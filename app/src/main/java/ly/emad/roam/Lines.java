@@ -30,8 +30,43 @@ final class Lines {
         int slot = -1, id = -1, signal = -1, section = -1; // section: 0 فعلية، 1 eSIM، -1 غير معروف
         boolean voice, sms, data;
 
+        boolean uicc = true, inService;     // ما يقوله النظام عن الشريحة الموجودة في القائمة
+
         boolean on() { return active || (!known && scannedOn != null && scannedOn); }
     }
+
+    /** للاختبار فقط: اشتراكات وهمية بدل ما يقوله النظام (اسم، مفعّل في النظام؟، في الخدمة؟). */
+    static final class TestSub {
+        final String name; final boolean uicc, inService; final int id;
+        TestSub(String name, int id, boolean uicc, boolean inService) { this.name = name; this.id = id; this.uicc = uicc; this.inService = inService; }
+    }
+    static volatile List<TestSub> testSubs;
+
+    /**
+     * سامسونج لما تقفل شريحة فعلية تخليها في قائمة الاشتراكات «النشطة» (بلا خدمة)، فكان التطبيق يظنها مفعّلة.
+     * القاعدة: الخط مقفول إذا النظام يقول تطبيقات الشريحة متوقفة، أو إذا قفلناه نحن ولم يرجع للخدمة بعدها.
+     */
+    private static boolean decideOn(Context c, String name, boolean uicc, boolean inService) {
+        if (!uicc) return false;
+        long at = prefs(c).getLong("off:" + name, 0);
+        if (at > 0) {
+            // رجع للخدمة بعد مهلة: فُعّل من مكان آخر (المودم ياخذ لحظات ليطفي بعد القفل، فلا نصدّق الخدمة فورًا)
+            if (inService && System.currentTimeMillis() - at > OFF_GRACE_MS) { clearOffMark(c, name); return true; }
+            return false;
+        }
+        return true;
+    }
+
+    static volatile long OFF_GRACE_MS = 20000;
+
+    /** قفلناه ولم يثبت رجوعه (بلا خدمة، أو في الخدمة لكن داخل المهلة). */
+    static boolean stillOff(Context c, String name, boolean inService) {
+        long at = prefs(c).getLong("off:" + name, 0);
+        return at > 0 && (!inService || System.currentTimeMillis() - at <= OFF_GRACE_MS);
+    }
+
+    static boolean offMarked(Context c, String name) { return prefs(c).getLong("off:" + name, 0) > 0; }
+    private static void clearOffMark(Context c, String name) { prefs(c).edit().remove("off:" + name).apply(); }
 
     private static SharedPreferences prefs(Context c) { return c.getSharedPreferences("roam", Context.MODE_PRIVATE); }
 
@@ -70,6 +105,17 @@ final class Lines {
             int dd = SubscriptionManager.getDefaultDataSubscriptionId();
             List<SubscriptionInfo> act = null;
             try { act = sm.getActiveSubscriptionInfoList(); } catch (RuntimeException ignored) { }
+            List<TestSub> fake = testSubs;
+            if (fake != null) {
+                act = null;
+                for (TestSub t : fake) {
+                    Line l = all.containsKey(t.name) ? all.get(t.name) : new Line();
+                    l.name = t.name; l.id = t.id; l.uicc = t.uicc; l.inService = t.inService;
+                    l.active = decideOn(c, t.name, t.uicc, t.inService);
+                    l.scannedOn = l.active;
+                    all.put(t.name, l);
+                }
+            }
             if (act != null) {
                 for (SubscriptionInfo s : act) {
                     String n = clean(s.getDisplayName());
@@ -82,8 +128,10 @@ final class Lines {
                     l.section = l.esim ? 1 : 0;
                     l.slot = s.getSimSlotIndex();
                     l.id = s.getSubscriptionId();
-                    l.active = true;
-                    l.scannedOn = true;
+                    try { l.uicc = s.areUiccApplicationsEnabled(); } catch (Throwable ignored) { l.uicc = true; }
+                    l.inService = inService(tm, l.id);
+                    l.active = decideOn(c, n, l.uicc, l.inService);
+                    l.scannedOn = l.active;
                     l.voice = l.id == dv; l.sms = l.id == ds; l.data = l.id == dd;
                     try {
                         TelephonyManager t = tm.createForSubscriptionId(l.id);
@@ -154,6 +202,8 @@ final class Lines {
     static long scannedAt(Context c) { return prefs(c).getLong("scannedAt", 0); }
 
     static void setOn(Context c, String name, boolean on) {
+        // علامة «قفلناه» تبقى حتى نفعّله أو يرجع للخدمة — لأن سامسونج تخلي الشريحة المقفولة في قائمة النشطة
+        if (on) clearOffMark(c, name); else prefs(c).edit().putLong("off:" + name, System.currentTimeMillis()).apply();
         Map<String, Line> all = stored(c);
         Line l = all.get(name);
         if (l == null) return;
@@ -164,13 +214,31 @@ final class Lines {
     /** هل الخط مفعّل الآن حسب النظام نفسه؟ null إذا لا نعرف (لا صلاحية). */
     static Boolean activeNow(Context c, String name) {
         if (!canRead(c)) return null;
+        List<TestSub> fake = testSubs;
+        if (fake != null) {
+            for (TestSub t : fake) if (GuardService.same(t.name, name)) return t.uicc && !stillOff(c, t.name, t.inService);
+            return false;
+        }
         try {
             List<SubscriptionInfo> act = c.getSystemService(SubscriptionManager.class).getActiveSubscriptionInfoList();
             if (act == null) return false;
+            TelephonyManager tm = c.getSystemService(TelephonyManager.class);
             for (SubscriptionInfo s : act)
-                if (GuardService.same(clean(s.getDisplayName()), name) || GuardService.same(clean(s.getCarrierName()), name)) return true;
+                if (GuardService.same(clean(s.getDisplayName()), name) || GuardService.same(clean(s.getCarrierName()), name)) {
+                    boolean uicc = true;
+                    try { uicc = s.areUiccApplicationsEnabled(); } catch (Throwable ignored) { }
+                    // «نشط» عند سامسونج لا يعني مفعّل: نفس قاعدة load بدون مسح العلامة
+                    return uicc && !stillOff(c, name, inService(tm, s.getSubscriptionId()));
+                }
             return false;
         } catch (RuntimeException e) { return null; }
+    }
+
+    static boolean inService(TelephonyManager tm, int id) {
+        try {
+            android.telephony.ServiceState ss = tm.createForSubscriptionId(id).getServiceState();
+            return ss != null && ss.getState() == android.telephony.ServiceState.STATE_IN_SERVICE;
+        } catch (Throwable t) { return false; }
     }
 
     static List<String> knownNames(Context c) { return new ArrayList<>(stored(c).keySet()); }

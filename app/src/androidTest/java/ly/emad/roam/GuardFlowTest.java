@@ -81,6 +81,7 @@ public class GuardFlowTest {
         ctx.getSharedPreferences("roam", Context.MODE_PRIVATE).edit().clear().commit();
         Diag.file(ctx).delete();
         FakeSimActivity.reset();
+        Lines.testSubs = null;
         FakeAospActivity.reset();
         FakeDataActivity.reset();
         FakeNetActivity.reset();
@@ -214,7 +215,7 @@ public class GuardFlowTest {
         String r = run(samsung(false), "0910000001", GuardService.UNLOCK);
         assertEquals("ok:تم تفعيل الخط", r);
         assertTrue(FakeSimActivity.state.get("0910000001"));
-        assertEquals("لم يُكمل صفحات سامسونج بعد التفعيل", 1, FakeWizardActivity.completed);
+        assertWizardClosed("لم يُكمل صفحات سامسونج بعد التفعيل", 6000);
     }
 
     @Test public void t34_samsungUnlockZ946WithSetupPages() {
@@ -225,7 +226,7 @@ public class GuardFlowTest {
         assertEquals("ok:تم تفعيل الخط", r);
         assertTrue(FakeSimActivity.state.get("z900000002"));
         assertTrue(FakeSimActivity.state.get("MADAR"));
-        assertEquals(1, FakeWizardActivity.completed);
+        assertWizardClosed("لم تُغلق صفحة سامسونج", 6000);
     }
 
     @Test public void t22_samsungScrollAndUnlock() {
@@ -376,7 +377,7 @@ public class GuardFlowTest {
         assertTrue(FakeSimActivity.state.get("0910000001"));
         assertFalse(FakeSimActivity.state.get("z900000002"));
         assertTrue(FakeSimActivity.state.get("MADAR"));
-        assertEquals(1, FakeWizardActivity.completed);
+        assertWizardClosed("لم تُغلق صفحة سامسونج", 6000);
     }
 
     @Test public void t37_samsungPageAfterSuccessIsClosed() {
@@ -385,7 +386,7 @@ public class GuardFlowTest {
         FakeSimActivity.wizardDelayMs = 1800;
         String r = run(samsung(false), "0910000001", GuardService.UNLOCK);
         assertEquals("ok:تم تفعيل الخط", r);
-        assertEquals("بقيت صفحة سامسونج مفتوحة", 1, FakeWizardActivity.completed);
+        assertWizardClosed("بقيت صفحة سامسونج مفتوحة", 6000);
     }
 
     @Test public void t38_slowSamsungPageStillClosedBeforeReturning() {
@@ -393,7 +394,7 @@ public class GuardFlowTest {
         FakeSimActivity.wizardDelayMs = 4000;
         String r = run(samsung(false), "0910000001", GuardService.UNLOCK);
         assertEquals("ok:تم تفعيل الخط", r);
-        assertEquals("ظهرت صفحة سامسونج بعد الرجوع", 1, FakeWizardActivity.completed);
+        assertWizardClosed("صفحة سامسونج المتأخرة لم تُغلق", 9000);
     }
 
     @Test public void t39_verySlowSamsungPageClosedByWatcher() {
@@ -719,6 +720,79 @@ public class GuardFlowTest {
                 v.draw(new android.graphics.Canvas(bm));
             }
         });
+    }
+
+
+    /** التفعيل صار يرجع فورًا مثل القفل؛ صفحة سامسونج المتأخرة يغلقها المراقب في الخلفية. */
+    private static void assertWizardClosed(String msg, long ms) {
+        long end = SystemClock.uptimeMillis() + ms;
+        while (FakeWizardActivity.completed < 1 && SystemClock.uptimeMillis() < end) SystemClock.sleep(100);
+        assertEquals(msg, 1, FakeWizardActivity.completed);
+    }
+
+    // ===== حالة الزر بعد القفل (تقرير 1.15 من جوالك: قفل مدار والزر ظل «مفعّل») =====
+
+    @Test public void t80_lockedPhysicalSimStillListedShowsOff() {
+        // سامسونج تخلي الشريحة المقفولة في قائمة النشطة وتطفي تطبيقاتها (uicc) — لازم تبان مقفولة
+        Lines.testSubs = java.util.Arrays.asList(new Lines.TestSub("MADAR", 1, false, false), new Lines.TestSub("z900000002", 2, true, true));
+        try {
+            Lines.Line m = Lines.find(ctx, "MADAR");
+            assertNotNull(m);
+            assertFalse("الخط المقفول ظهر مفعّل", m.on());
+            assertTrue(Lines.find(ctx, "z900000002").on());
+            assertEquals(Boolean.FALSE, Lines.activeNow(ctx, "MADAR"));
+        } finally { Lines.testSubs = null; }
+    }
+
+    @Test public void t81_afterLockButtonFlipsEvenIfSystemStillListsLine() {
+        // نفس فيديوك: النظام يخلي مدار «نشط» بلا خدمة بعد القفل — الزر لازم يتحول لـ«تفعيل»
+        Lines.testSubs = java.util.Arrays.asList(new Lines.TestSub("MADAR", 1, true, false));
+        try {
+            assertTrue(Lines.find(ctx, "MADAR").on());
+            String r = run(samsung(false), "MADAR", GuardService.LOCK);
+            assertEquals("ok:تم قفل الخط", r);
+            assertFalse("الزر ظل على «قفل» بعد قفل مدار", Lines.find(ctx, "MADAR").on());
+            assertEquals(Boolean.FALSE, Lines.activeNow(ctx, "MADAR"));
+            // ضغطة الزر التالية = تفعيل
+            r = run(samsung(false), "MADAR", GuardService.TOGGLE);
+            assertEquals("ok:تم تفعيل الخط", r);
+            assertTrue("الزر ما رجعش «مفعّل» بعد التفعيل", Lines.find(ctx, "MADAR").on());
+        } finally { Lines.testSubs = null; }
+    }
+
+    @Test public void t82_lineBackInServiceLaterCountsAsOn() {
+        // لو فعّلته من إعدادات سامسونج نفسها ورجع للخدمة بعد المهلة، يرجع يبان مفعّل
+        long g = Lines.OFF_GRACE_MS;
+        Lines.OFF_GRACE_MS = 0;
+        Lines.setOn(ctx, "MADAR", false);
+        Lines.testSubs = java.util.Arrays.asList(new Lines.TestSub("MADAR", 1, true, true));
+        try {
+            SystemClock.sleep(20);
+            assertTrue(Lines.find(ctx, "MADAR").on());
+        } finally { Lines.testSubs = null; Lines.OFF_GRACE_MS = g; }
+    }
+
+    @Test public void t83_justLockedStillInServiceStaysOff() {
+        // المودم ياخذ لحظات ليطفي: داخل المهلة لا نصدق «في الخدمة»
+        Lines.setOn(ctx, "MADAR", false);
+        Lines.testSubs = java.util.Arrays.asList(new Lines.TestSub("MADAR", 1, true, true));
+        try { assertFalse(Lines.find(ctx, "MADAR").on()); } finally { Lines.testSubs = null; }
+    }
+
+    @Test public void t84_unlockReturnsAsFastAsLock() {
+        // التفعيل ما يستناش صفحة سامسونج تحت الغطاء: يرجع فورًا والمراقب يغلقها بعدين
+        FakeSimActivity.state.put("0910000001", false);
+        FakeSimActivity.wizardDelayMs = 1500;
+        long t = SystemClock.uptimeMillis();
+        GuardService.settingsOverride = samsung(false);
+        GuardService.lastResult = null;
+        GuardService.self.run("0910000001", GuardService.UNLOCK, null);
+        while (GuardService.lastResult == null && SystemClock.uptimeMillis() - t < 30000) SystemClock.sleep(20);
+        long ms = SystemClock.uptimeMillis() - t;
+        android.util.Log.e("RoamTest", "SPEED unlock took " + ms + "ms");
+        assertEquals("ok:تم تفعيل الخط", GuardService.lastResult);
+        assertTrue("التفعيل بطيء: " + ms + "ms", ms < 1500);
+        assertWizardClosed("صفحة سامسونج بعد التفعيل لم تُغلق", 8000);
     }
 
     // ===== قياس السرعة (يطبع BENCH في السجل) =====
