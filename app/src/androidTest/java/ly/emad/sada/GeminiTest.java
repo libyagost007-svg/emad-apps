@@ -9,8 +9,6 @@ import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
-import java.io.BufferedReader;
-import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.net.ServerSocket;
 import java.net.Socket;
@@ -33,15 +31,20 @@ public class GeminiTest {
             int n = 0;
             while (!srv.isClosed()) {
                 try (Socket s = srv.accept()) {
-                    BufferedReader in = new BufferedReader(new InputStreamReader(s.getInputStream(), StandardCharsets.UTF_8));
-                    String line = in.readLine(); StringBuilder h = new StringBuilder(line).append('\n'); int len = 0;
-                    while ((line = in.readLine()) != null && !line.isEmpty()) {
-                        h.append(line).append('\n');
-                        if (line.toLowerCase().startsWith("content-length:")) len = Integer.parseInt(line.substring(15).trim());
+                    s.setSoTimeout(30000);
+                    java.io.InputStream in = s.getInputStream();
+                    java.io.ByteArrayOutputStream hb = new java.io.ByteArrayOutputStream();
+                    int c0, state = 0;
+                    while (state < 4 && (c0 = in.read()) >= 0) {   // لين \r\n\r\n
+                        hb.write(c0);
+                        state = (c0 == '\r' && (state == 0 || state == 2)) || (c0 == '\n' && (state == 1 || state == 3)) ? state + 1 : 0;
                     }
-                    char[] body = new char[len]; int got = 0;
+                    String h = new String(hb.toByteArray(), StandardCharsets.UTF_8);
+                    int len = 0;
+                    for (String line : h.split("\r\n")) if (line.toLowerCase().startsWith("content-length:")) len = Integer.parseInt(line.substring(15).trim());
+                    byte[] body = new byte[len]; int got = 0;
                     while (got < len) { int r = in.read(body, got, len - got); if (r < 0) break; got += r; }
-                    seen.add(h + "\n" + new String(body, 0, got));
+                    seen.add(h + "\n" + new String(body, 0, got, StandardCharsets.UTF_8));
                     int st = status != 200 ? status : (n++ < code200For ? 404 : 200);
                     byte[] out = (st == 200 ? REPLY : "{}").getBytes(StandardCharsets.UTF_8);
                     OutputStream o = s.getOutputStream();

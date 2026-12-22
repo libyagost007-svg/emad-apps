@@ -21,11 +21,12 @@ public final class Asr {
     private Asr() {}
 
     /**
-     * نموذج Whisper المتوسط المضغوط (قرابة 540 م.ب). على مكالمة بلهجة بنغازي (أصوات ليبية + ضجة + سكوت)
-     * غلط في 27% من الكلمات مقابل 55% للصغير، وأسرع من large-v3-turbo اللي غلط في 34%.
+     * Whisper large-v3-turbo (q8، قرابة 870 م.ب). قسناه على مكالمتين بلهجة بنغازي (أصوات ليبية، صوت خط وصوت واتساب،
+     * ضجة وسكوت): غلط في 33-36% من الكلمات في الحالتين، مقابل 53-79% للصغير، والمتوسط كان متذبذب (27-58%).
+     * وأسرع من المتوسط بفضل كاشف الكلام.
      */
-    public static final String MODEL_URL = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-medium-q5_0.bin";
-    public static final long MODEL_MIN_BYTES = 450L * 1024 * 1024;
+    public static final String MODEL_URL = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q8_0.bin";
+    public static final long MODEL_MIN_BYTES = 800L * 1024 * 1024;
     /** يوجّه المحرك لكلمات لهجة بنغازي (المنطقة الشرقية) وكلمات الشغل في المصرف. */
     static final String PROMPT = "مكالمة هاتفية باللهجة الليبية الشرقية من بنغازي. السلام عليكم، شن الأخبار، شن أحوالك، باهي، توا، هلبا، نبي، نبيك، زعما، لين توا، ما فيش، معليش، ساهل، غدوة، العشية، الحوش، قداش، كان فيه، يا راجل، المصرف، الفرع، الحوالة، المنظومة، السيولة، كشف الحساب، دينار.";
 
@@ -53,11 +54,12 @@ public final class Asr {
         return loaded;
     }
 
-    public static File modelFile(Context c) { return new File(c.getApplicationContext().getNoBackupFilesDir(), "asr-medium.bin"); }
+    public static File modelFile(Context c) { return new File(c.getApplicationContext().getNoBackupFilesDir(), "asr-turbo.bin"); }
 
     /** النموذج الصغير القديم (0.90–0.94): نمسحوه بعد ما ينزل المتوسط حتى ما ياخذش مساحة. */
     static void dropOldModel(Context c) {
-        try { new File(c.getApplicationContext().getNoBackupFilesDir(), "asr.bin").delete(); } catch (Throwable ignore) {}
+        for (String n : new String[]{"asr.bin", "asr-medium.bin"})
+            try { new File(c.getApplicationContext().getNoBackupFilesDir(), n).delete(); } catch (Throwable ignore) {}
     }
 
     public static boolean modelReady(Context c) {
@@ -65,7 +67,7 @@ public final class Asr {
         return f.exists() && f.length() >= MODEL_MIN_BYTES;
     }
 
-    /** ينزّل المحرك مرة وحدة (قرابة 540 م.ب). يرجع true لو جاهز. */
+    /** ينزّل المحرك مرة وحدة (قرابة 870 م.ب). يرجع true لو جاهز. */
     public static boolean download(Context c, Progress cb) {
         if (modelReady(c)) return true;
         File f = modelFile(c);
