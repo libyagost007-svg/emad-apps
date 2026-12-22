@@ -52,15 +52,6 @@ public final class SmartPages {
     // ================================================================ translate
     static boolean canOverlay(Context c) { return Settings.canDrawOverlays(c); }
 
-    /** The bubble needs the overlay permission in the manifest; builds without it hide the row. */
-    static boolean overlayDeclared(Context c) {
-        try {
-            String[] req = c.getPackageManager().getPackageInfo(c.getPackageName(), android.content.pm.PackageManager.GET_PERMISSIONS).requestedPermissions;
-            if (req != null) for (String r : req) if (android.Manifest.permission.SYSTEM_ALERT_WINDOW.equals(r)) return true;
-        } catch (Exception ignored) { }
-        return false;
-    }
-
     /** Number of offline packs on the phone besides English (−1 = not read yet). */
     static volatile int packCount = -1;
 
@@ -75,8 +66,7 @@ public final class SmartPages {
             }
         }).sub(() -> !Prefs.b(a, "copy_bubble", false) || canOverlay(a)
                 ? "بعد نسخ نص بلغة غير لغتك يظهر زر صغير على طرف الشاشة لبضع ثوانٍ، تضغطه فتظهر ترجمته فوق التطبيق. يعمل ومِداد هو كيبورد الهاتف، ويحتاج إذن الظهور فوق التطبيقات"
-                : "اسمح لمِداد بالظهور فوق التطبيقات ثم ارجع هنا")
-                .when(() -> overlayDeclared(a));
+                : "اسمح لمِداد بالظهور فوق التطبيقات ثم ارجع هنا");
         p.toggle("select_translate", "ترجمة في قائمة تحديد النص", "عند تحديد نص في أي تطبيق تظهر «ترجمة» مع نسخ ولصق (وأحياناً تحت ⋮). في خانة الكتابة تقدر تضع الترجمة مكان النص", false)
                 .toggle("enter_translate", "ترجمة فورية بالضغط المطوّل على زر الإدخال", "يترجم السطر الذي قبل المؤشر (أو النص المحدد) في مكانه بلغتَي الترجمة، ثم ترسله بزر الإدخال كالعادة. الحذف بعدها مباشرة يعيد النص كما كان. يحلّ مكان إيموجي زر الإدخال", false)
                 .toggle("tr_online", "ترجمة أدق عبر الإنترنت", "يتيح ترجمة النص المحدد أو المنسوخ عبر الإنترنت.", true)
