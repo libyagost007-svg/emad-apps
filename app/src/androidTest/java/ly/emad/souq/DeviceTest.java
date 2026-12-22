@@ -241,6 +241,16 @@ public class DeviceTest {
         StringBuilder rep = new StringBuilder("LIVE fetched=" + ok + "\n");
         for (Agg.Reading r : Store.readings(ctx)) rep.append("LIVE ").append(r.source).append(" ").append(MainActivity.ago(r.time)).append(" ").append(r.values).append("\n");
         for (Store.Source s : Store.sources(ctx)) rep.append("LIVE status ").append(s.id).append(": ").append(Store.status(ctx, s.id)).append("\n");
+        try {
+            String tag = Net.get(Sources.WASAT_TAG);
+            java.util.regex.Matcher mm = java.util.regex.Pattern.compile("/news/\\d+").matcher(tag);
+            int links = 0;
+            while (mm.find()) links++;
+            int i = tag.indexOf("/news/4");
+            rep.append("LIVE wasat tag len=").append(tag.length()).append(" links=").append(links)
+                    .append(" par=").append(Html.wasatLatest(tag, "الموازية")).append(" off=").append(Html.wasatLatest(tag, "الرسمية"))
+                    .append(" around=").append(i >= 0 ? tag.substring(Math.max(0, i - 300), Math.min(tag.length(), i + 400)).replaceAll("\\s+", " ") : "-").append("\n");
+        } catch (Exception e) { rep.append("LIVE wasat tag error ").append(e).append("\n"); }
         Map<String, Double> p = Store.nowParallel(ctx), o = Store.nowOfficial(ctx);
         rep.append("LIVE parallel ").append(p).append("\nLIVE official ").append(o);
         Log.i(T, rep.toString());

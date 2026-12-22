@@ -58,6 +58,21 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: shots, path: "shots/" }
+      # صور الشاشات من المحاكي في فرع souq-shots عشان Claude يراجعها
+      - if: always()
+        name: Keep screenshots on the souq-shots branch
+        run: |
+          [ -d shots ] || exit 0
+          mkdir -p /tmp/s && cp -r shots/. /tmp/s/
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git checkout -q --orphan souq-shots
+          git rm -rfq . > /dev/null
+          rm -rf app gradle ci .github
+          cp -r /tmp/s/. .
+          git add -A
+          git commit -qm "shots ${{ github.run_id }}"
+          git push -fq origin souq-shots
 
   release:
     needs: test
