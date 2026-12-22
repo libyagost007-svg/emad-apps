@@ -14,8 +14,9 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg autoconf automake libtool > /dev/null
           pip install -q edge-tts pesq pystoi soundfile numpy webrtcvad-wheels onnxruntime
-          pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
-          pip install -q encodec descript-audio-codec || echo "neural codecs not installed"
+          pip install -q torch==2.4.1 torchaudio==2.4.1 --index-url https://download.pytorch.org/whl/cpu
+          pip install -q encodec descript-audio-codec "numpy<2" || echo "neural codecs not installed"
+          python3 -c "import torch, encodec, dac; print('neural ok', torch.__version__)" || true
           # Opus 1.5.2 (اللي في التطبيق) مع NoLACE
           curl -sSLf -o o152.tgz https://downloads.xiph.org/releases/opus/opus-1.5.2.tar.gz && tar xzf o152.tgz
           (cd opus-1.5.2 && ./configure -q --enable-osce --disable-shared > /dev/null && make -j4 > /dev/null)

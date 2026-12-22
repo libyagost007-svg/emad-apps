@@ -72,20 +72,20 @@ try:
     from encodec import EncodecModel
     from encodec.utils import convert_audio
     m=EncodecModel.encodec_model_24khz(); m.set_target_bandwidth(6.0)
-    x,sr=torchaudio.load(src); x=convert_audio(x,sr,m.sample_rate,m.channels)
+    a,sr=sf.read(src,dtype='float32'); x=torch.from_numpy(a).unsqueeze(0); x=convert_audio(x,sr,m.sample_rate,m.channels)
     with torch.no_grad():
         fr=m.encode(x.unsqueeze(0)); y=m.decode(fr)[0]
-    torchaudio.save('encodec6.wav',y.clamp(-1,1),m.sample_rate); V.append(('EnCodec 6 كيلوبت (عصبي)','encodec6.wav',6.0))
+    sf.write('encodec6.wav',y.clamp(-1,1)[0].numpy(),m.sample_rate); V.append(('EnCodec 6 كيلوبت (عصبي)','encodec6.wav',6.0))
 except Exception as e: print('EnCodec:',e,flush=True)
 try:
     import dac, torch
     from audiotools import AudioSignal
     mp=dac.utils.download(model_type='44khz'); m=dac.DAC.load(mp); m.eval()
-    sig=AudioSignal(src)
+    a,sr=sf.read(src,dtype='float32'); sig=AudioSignal(torch.from_numpy(a)[None,None,:],sr)
     with torch.no_grad():
         c9=m.compress(sig, n_quantizers=9)
         y=m.decompress(c9)
-    y.write('dac8.wav'); V.append(('DAC ≈7.7 كيلوبت (عصبي، 44 كيلو)','dac8.wav',9*86.13*10/1000))
+    sf.write('dac8.wav',y.audio_data[0,0].cpu().numpy(),y.sample_rate); V.append(('DAC ≈7.7 كيلوبت (عصبي، 44 كيلو)','dac8.wav',9*86.13*10/1000))
 except Exception as e: print('DAC:',e,flush=True)
 
 # المقاييس: PESQ وSTOI مقارنة بالأصل، وDNSMOS/UTMOS بدون مرجع (قريبة من حكم الأذن)
