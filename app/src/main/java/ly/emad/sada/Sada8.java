@@ -78,7 +78,7 @@ public final class Sada8 {
             byte[] sp = speech(s);
             gate(s, sp);
             boolean narrow = "خط".equals(r.source) || r.source == null || r.source.isEmpty();
-            int br = nEncode(s, sp, narrow, TARGET_BPS, out.getPath());
+            int br = nEncode(s, sp, narrow, st.sada8Kbps() * 1000, out.getPath());
             if (br <= 0 || out.length() < 64) { out.delete(); return r; }
             long dur = p.durationMs();
             // نتأكدوا إن الملف الجديد يتفك وطوله صح قبل ما نمسحوا الأصل

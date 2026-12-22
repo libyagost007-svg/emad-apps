@@ -52,8 +52,8 @@ public class PlayerActivity extends AppCompatActivity {
         String path = getIntent().getStringExtra("file");
         rec = store.find(path);
         if (rec == null) { finish(); return; }
-        if (!TextUtils.isEmpty(rec.number) && (TextUtils.isEmpty(rec.name) || rec.name.equals(rec.number))) {
-            String nm = Contacts.nameFor(this, rec.number);
+        if (MainActivity.needsName(rec)) {
+            String nm = Contacts.lookup(this, rec.number);
             if (!TextUtils.isEmpty(nm)) rec.name = nm;
         }
 
@@ -73,7 +73,12 @@ public class PlayerActivity extends AppCompatActivity {
         Kind.bind(this, findViewById(R.id.kind), rec);
         TextView chipKind = findViewById(R.id.chipKind);
         String kind = Kind.label(rec);
-        chipKind.setText("خط".equals(kind) && !TextUtils.isEmpty(rec.line) ? rec.line : kind);
+        String chip = Kind.typeText(rec);
+        if (!TextUtils.isEmpty(rec.sim)) {
+            Sims.Info si = Sims.forAccount(this, rec.sim);
+            if (si != null) chip += " · شريحة " + si.slot + (si.carrier.isEmpty() ? "" : " " + si.carrier) + (si.number.isEmpty() ? "" : " \u200E" + si.number);
+        }
+        chipKind.setText(chip);
         chipKind.setTextColor(Kind.color(kind));
         ((TextView) findViewById(R.id.chipFmt)).setText(fmtName(rec.file) + " · " + MainActivity.fmtSize(rec.sizeBytes));
         total.setText(MainActivity.fmtDur(rec.durationMs));
@@ -356,10 +361,7 @@ public class PlayerActivity extends AppCompatActivity {
                     .build());
             if (rec.file != null && rec.file.startsWith("content://")) mp.setDataSource(this, Uri.parse(rec.file));
             else mp.setDataSource(rec.file);
-            try {
-                android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
-                if (am != null) am.setMode(ear ? android.media.AudioManager.MODE_IN_COMMUNICATION : android.media.AudioManager.MODE_NORMAL);
-            } catch (Throwable ignore) {}
+            route(ear);
             mp.prepare();
             durMs = mp.getDuration();
             total.setText(MainActivity.fmtDur(durMs));
@@ -406,6 +408,35 @@ public class PlayerActivity extends AppCompatActivity {
             if (playing) h.postDelayed(this, 200);
         }
     };
+
+    /**
+     * التوجيه: بعيد = السبيكر (تشغيل عادي)، قريب من الأذن = سماعة المكالمات اللي فوق.
+     * قبل 1.00 كنا نغيّروا الوضع بس، وسامسونج على أندرويد 12+ يحتاج نختاروا سماعة الأذن بالاسم
+     * (setCommunicationDevice) وإلا يقعد على السبيكر. ولما نطلعوا نرجعوا كل شي كيف كان.
+     */
+    private void route(boolean ear) {
+        try {
+            android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
+            if (am == null) return;
+            if (ear) {
+                am.setMode(android.media.AudioManager.MODE_IN_COMMUNICATION);
+                boolean set = false;
+                if (android.os.Build.VERSION.SDK_INT >= 31) {
+                    for (android.media.AudioDeviceInfo d : am.getAvailableCommunicationDevices())
+                        if (d.getType() == android.media.AudioDeviceInfo.TYPE_BUILTIN_EARPIECE) { set = am.setCommunicationDevice(d); break; }
+                }
+                if (!set) am.setSpeakerphoneOn(false);
+                Diag.log(this, "تشغيل", "قريب من الأذن: سماعة المكالمات" + (set ? " (اختيار مباشر)" : ""));
+            } else {
+                if (android.os.Build.VERSION.SDK_INT >= 31) am.clearCommunicationDevice();
+                am.setMode(android.media.AudioManager.MODE_NORMAL);
+                Diag.log(this, "تشغيل", "بعيد: السبيكر");
+            }
+            routedEar = ear;
+        } catch (Throwable ignore) {}
+    }
+
+    private boolean routedEar;
 
     // ----- حساس القرب: قريب من الأذن → سماعة، بعيد → سبيكر -----
     private android.hardware.SensorManager sm;
@@ -494,10 +525,12 @@ public class PlayerActivity extends AppCompatActivity {
     @Override protected void onStop() {
         super.onStop();
         if (mp != null && playing) { mp.pause(); playing = false; paintPlay(); h.removeCallbacks(tick); }
+        if (routedEar) { route(false); near = false; }
     }
 
     @Override protected void onDestroy() {
         super.onDestroy();
+        if (routedEar) route(false);
         h.removeCallbacksAndMessages(null);
         if (mp != null) { mp.release(); mp = null; }
     }

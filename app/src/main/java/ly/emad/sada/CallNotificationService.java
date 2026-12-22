@@ -47,6 +47,28 @@ public class CallNotificationService extends NotificationListenerService {
         KEYS.put("com.viber.voip", "vb");
     }
 
+    /**
+     * من أي نسخة جات المكالمة: «أعمال» (واتساب للأعمال)، «المكرّر» (نسخة ماسنجر المزدوج في سامسونج،
+     * تشتغل كمستخدم ثاني رقمه 95 تقريباً)، وإلا «العادي».
+     */
+    static String variant(StatusBarNotification sbn) {
+        String pkg = sbn.getPackageName();
+        boolean biz = pkg.endsWith(".w4b") || pkg.endsWith(".business");
+        int user = 0;
+        try { user = sbn.getUser().getIdentifier(); } catch (Throwable ignore) {}
+        int me = 0;
+        try { me = android.os.Process.myUserHandle().hashCode(); } catch (Throwable ignore) {}
+        boolean dual = user != me && user >= 0;
+        return variantLabel(biz, dual);
+    }
+
+    static String variantLabel(boolean biz, boolean dual) {
+        if (biz && dual) return "أعمال المكرّر";
+        if (biz) return "أعمال";
+        if (dual) return "المكرّر";
+        return "العادي";
+    }
+
     /** التطبيقات اللي يعرف مكالماتها (باسمها العربي): للإعدادات والاختبارات. */
     static Map<String, String> apps() { return APPS; }
 
@@ -79,16 +101,27 @@ public class CallNotificationService extends NotificationListenerService {
         }
         String key = KEYS.containsKey(pkg) ? KEYS.get(pkg) : APPS.get(pkg);
         if (!store.recordApp(key, true)) return;
-        if (CallEngine.get(this).isRecording()) return;
-
         String name = bestName(n);
-        activePkg = pkg;
         final String appLabel = APPS.get(pkg);
+        final String variant = variant(sbn);
+        if (CallEngine.get(this).isRecording()) {
+            // تسجيل بدا كـ«خط» لأن التطبيق دخّل مكالمته في نظام الاتصال: نحوّلوه لمكالمة التطبيق
+            if (CallEngine.get(this).adoptLine("app:" + pkg, appLabel, name)) {
+                activePkg = pkg;
+                AppCallWatch.begin(pkg, now);
+                CallEngine.get(this).setAppVariant("app:" + pkg, variant);
+                if (isVideo(n, notifText(n))) CallEngine.get(this).markVideo("app:" + pkg);
+                track(n, now);
+            }
+            return;
+        }
+        activePkg = pkg;
         // التسجيل يبدأ من أول إشعار (حتى لو رنين)، والرنين يتقص في الآخر حسب لحظة الرد
         AppCallWatch.begin(pkg, now);
         boolean incoming = AppCallWatch.classify(notifText(n), false, callType(n), actions(n)) == AppCallWatch.RINGING
                 && (callType(n) == 1 || hasAnswerAction(n) || notifText(n).contains("وارد") || notifText(n).toLowerCase().contains("incoming"));
         CallEngine.get(this).onCallStart("app:" + pkg, name != null ? name : "مكالمة " + appLabel, null, appLabel, null, incoming);
+        CallEngine.get(this).setAppVariant("app:" + pkg, variant);
         if (isVideo(n, notifText(n))) CallEngine.get(this).markVideo("app:" + pkg);
         track(n, now);
     }

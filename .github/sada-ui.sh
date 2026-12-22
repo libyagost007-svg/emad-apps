@@ -3,7 +3,7 @@
 P=ly.emad.sada
 adb install -r -d -g app-debug.apk || { echo "FAIL: install debug"; exit 1; }
 adb install -r -g app-debug-androidTest.apk || { echo "FAIL: install test apk"; exit 1; }
-for p in RECORD_AUDIO READ_CONTACTS READ_PHONE_STATE READ_CALL_LOG POST_NOTIFICATIONS READ_MEDIA_AUDIO; do adb shell pm grant $P android.permission.$p 2>/dev/null; done
+for p in RECORD_AUDIO READ_CONTACTS READ_PHONE_STATE READ_PHONE_NUMBERS READ_CALL_LOG POST_NOTIFICATIONS READ_MEDIA_AUDIO; do adb shell pm grant $P android.permission.$p 2>/dev/null; done
 adb shell appops set $P MANAGE_EXTERNAL_STORAGE allow 2>/dev/null
 adb shell settings put secure enabled_accessibility_services $P/$P.CallConnectorService
 adb shell settings put secure accessibility_enabled 1
@@ -15,11 +15,38 @@ for name, secs, f in (("ext1.wav", 6, 440), ("ext2.wav", 7, 660)):
     w = wave.open(name, "wb"); w.setnchannels(1); w.setsampwidth(2); w.setframerate(16000)
     w.writeframes(b"".join(struct.pack("<h", int(9000 * math.sin(2 * math.pi * f * i / 16000))) for i in range(16000 * secs))); w.close()
 PY
+# كلام حقيقي (نفس عينة الاختبارات) لملفات كيوب اللي فيها حديث، ونغمة رنين (425 هرتز ثانية وتسكت 4) للي ما ردّوش
+mkdir -p /tmp/apk && unzip -o -q app-debug-androidTest.apk assets/speech.mp3 -d /tmp/apk && TALK=/tmp/apk/assets/speech.mp3
+ls -la "$TALK" || { echo "FAIL: no speech sample"; exit 1; }
+python3 - <<'PY2'
+import math, random, struct, wave
+w = wave.open("ring.wav", "wb"); w.setnchannels(1); w.setsampwidth(2); w.setframerate(16000)
+fr = []
+for i in range(16000 * 25):
+    t = i / 16000.0
+    on = (t % 5.0) < 1.0
+    v = (7000 * math.sin(2 * math.pi * 425 * t) if on else 0) + random.gauss(0, 40)
+    fr.append(struct.pack("<h", int(max(-32767, min(32767, v)))))
+w.writeframes(b"".join(fr)); w.close()
+PY2
 CUBE=/sdcard/Android/media/com.catalinagroup.callrecorder/CubeCallRecorder/All
 adb shell mkdir -p /sdcard/Recordings/Call "$CUBE"
 adb push ext1.wav "/sdcard/Recordings/Call/Call recording محمد_241222_101530.wav"
-adb push ext1.wav "$CUBE/علي (0912223344) 2026-12-22 09-00-00.wav"
-adb push ext2.wav "$CUBE/Call@هدى_20261222080000.wav"
+adb push "$TALK" "$CUBE/علي (0912223344) 2026-12-22 09-00-00.mp3"
+adb push "$TALK" "$CUBE/Call@هدى_20261222080000.mp3"
+adb push "$TALK" "$CUBE/0915550001 2026-12-22 06-00-00.mp3"
+adb push ring.wav "$CUBE/0916660009 2026-12-22 05-00-00.wav"
+# جهات اتصال بصيغ أرقام مختلفة عن اللي في التسجيلات (+218 / 00218 / 09)
+addc() {
+  adb shell content insert --uri content://com.android.contacts/raw_contacts --bind account_type:s: --bind account_name:s: >/dev/null 2>&1
+  RID=$(adb shell content query --uri content://com.android.contacts/raw_contacts --projection _id | tr -d '\r' | grep -o '_id=[0-9]*' | tail -1 | cut -d= -f2)
+  adb shell "content insert --uri content://com.android.contacts/data --bind raw_contact_id:i:$RID --bind mimetype:s:vnd.android.cursor.item/name --bind data1:s:'$1'" >/dev/null 2>&1
+  adb shell "content insert --uri content://com.android.contacts/data --bind raw_contact_id:i:$RID --bind mimetype:s:vnd.android.cursor.item/phone_v2 --bind data1:s:'$2' --bind data2:i:2" >/dev/null 2>&1
+}
+addc "سالم بوزيد" "+218 91-555-0001"
+addc "عادل الفيتوري" "00218917770002"
+addc "نوري" "0917770003"
+adb shell content query --uri content://com.android.contacts/data/phones --projection display_name:data1 | tail -4
 adb shell ls -la /sdcard/Recordings/Call "$CUBE"
 adb logcat -c
 adb shell am instrument -w -r $P.test/androidx.test.runner.AndroidJUnitRunner > inst.log 2>&1
@@ -31,8 +58,8 @@ BULK=0
 echo "## مجلد كيوب فيه 2500 تسجيل: القائمة لازم تبان وما تتعطلش"
 CUBEDOC=/sdcard/Documents/CubeCallRecorder/All
 adb shell mkdir -p "$CUBEDOC"
-adb push ext1.wav /sdcard/Download/bulk.wav >/dev/null
-adb shell 'i=0; while [ $i -lt 2500 ]; do n=$((10000000+i)); cp /sdcard/Download/bulk.wav "'$CUBEDOC'/زبون $i (09$n) 2026-11-20 10-00-00.wav"; i=$((i+1)); done'
+adb push "$TALK" /sdcard/Download/bulk.mp3 >/dev/null
+adb shell 'i=0; while [ $i -lt 2500 ]; do n=$((10000000+i)); cp /sdcard/Download/bulk.mp3 "'$CUBEDOC'/زبون $i (09$n) 2026-11-20 10-00-00.mp3"; i=$((i+1)); done'
 adb shell "ls '$CUBEDOC' | wc -l"
 adb shell am force-stop $P
 adb shell settings put secure enabled_accessibility_services $P/$P.CallConnectorService

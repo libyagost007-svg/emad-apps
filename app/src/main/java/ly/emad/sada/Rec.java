@@ -23,6 +23,9 @@ public class Rec {
     public boolean video;     // مكالمة فيديو (نسجلوا صوتها بس)
     public String pub = "";   // نسخة الكمبيوتر في Recordings/صدى (content://)
     public String pubSig = ""; // حجم ووقت الملف الأصلي لما انحطت النسخة
+    public String sim = "";
+    public String appVar = ""; // نسخة التطبيق: العادي / المكرّر (Dual Messenger) / أعمال   // حساب الاتصال (الشريحة) من سجل المكالمات — لمكالمات الخط
+    public transient int talk = -1; // كيوب: 1 فيها كلام، 0 رنين بس/ما ردّوش، -1 ما انفحصتش (وقت التشغيل بس)
     public boolean edited;    // نسخة معدّلة (قص/حذف أجزاء/دمج) — تظهر في تبويب «المعدلة»
 
     public Rec() {}
@@ -47,6 +50,8 @@ public class Rec {
         o.put("video", video);
         o.put("pub", pub == null ? "" : pub);
         o.put("pubSig", pubSig == null ? "" : pubSig);
+        o.put("sim", sim == null ? "" : sim);
+        o.put("appVar", appVar == null ? "" : appVar);
         return o;
     }
 
@@ -70,6 +75,8 @@ public class Rec {
         r.video = o.optBoolean("video");
         r.pub = o.optString("pub");
         r.pubSig = o.optString("pubSig");
+        r.sim = o.optString("sim");
+        r.appVar = o.optString("appVar");
         return r;
     }
 }

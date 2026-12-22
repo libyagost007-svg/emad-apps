@@ -18,6 +18,19 @@ public final class Kind {
         return s;
     }
 
+    /**
+     * نوع المكالمة مكتوب بوضوح تحت الاسم: «خط»، «مكالمة واتساب · العادي»، «مكالمة واتساب · المكرّر»،
+     * «مكالمة واتساب · أعمال»، «مكالمة تيلجرام فيديو»... (كيوب وسامسونج يقعدوا باسمهم).
+     */
+    static String typeText(Rec r) {
+        String s = label(r);
+        if ("خط".equals(s) || "كيوب".equals(s) || "سامسونج".equals(s)) return s;
+        StringBuilder b = new StringBuilder("مكالمة ").append(s);
+        if (r.video) b.append(" فيديو");
+        if (r.appVar != null && !r.appVar.isEmpty()) b.append(" · ").append(r.appVar);
+        return b.toString();
+    }
+
     static int color(String s) {
         if ("واتساب".equals(s)) return Color.parseColor("#3FBF7F");
         if ("تيلجرام".equals(s) || "تيليجرام".equals(s)) return Color.parseColor("#4BA3E3");

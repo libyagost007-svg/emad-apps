@@ -40,9 +40,33 @@ public class CallEngine {
         }
         activeKey = key;
         video = false;
+        appVar = "";
         recorder.setForceMic(forceMic);
         recorder.setMeta(name, number, source, line, incoming);
         recorder.start();
+    }
+
+    private String appVar = "";
+
+    /** نسخة التطبيق (العادي / المكرّر / أعمال) للمكالمة الشغّالة. */
+    public synchronized void setAppVariant(String key, String v) {
+        if (recorder.isActive() && key != null && key.equals(activeKey)) appVar = v == null ? "" : v;
+    }
+
+    /**
+     * التسجيل الشغّال بدا كـ«خط» لكن طلعت مكالمة تطبيق (واتساب داخل نظام الاتصال):
+     * نحوّلوه لمكالمة التطبيق قبل ما ينحفظ. يرجع true لو تحوّل.
+     */
+    public synchronized boolean adoptLine(String appKey, String source, String name) {
+        if (!recorder.isActive() || !"line".equals(activeKey)) return false;
+        Boolean managed = MicService.managedCall(ctxApp);
+        if (managed != null && managed) return false; // فيه مكالمة شريحة فعلاً
+        activeKey = appKey;
+        recorder.setSource(source);
+        recorder.setNumber(null);
+        recorder.forceName(name != null ? name : "مكالمة " + source);
+        Diag.log(ctxApp, "تطبيق", "التسجيل اللي بدا كخط طلع مكالمة " + source + " — تحوّل");
+        return true;
     }
 
     /** اسم أحسن للمكالمة الشغّالة (من إشعار التطبيق). */
@@ -68,6 +92,8 @@ public class CallEngine {
         final boolean wasVideo = video;
         video = false;
         if (r != null && wasVideo) r.video = true;
+        if (r != null && !appVar.isEmpty()) { r.appVar = appVar; store.update(r); }
+        appVar = "";
         final long recEnd = System.currentTimeMillis();
         final boolean outgoingLine = r != null && "خط".equals(r.source) && !r.incoming && CallWatch.outgoing;
         final long ans = CallWatch.answerAt;

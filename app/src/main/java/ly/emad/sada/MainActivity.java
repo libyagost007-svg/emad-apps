@@ -30,8 +30,10 @@ import java.util.concurrent.Executor;
 public class MainActivity extends AppCompatActivity {
 
     private Store store;
-    private RecyclerView list;
-    private TextView empty, bannerSub, bannerState;
+    private androidx.viewpager2.widget.ViewPager2 pager;
+    private PagerAdapter pagerAdapter;
+    private List<Integer> tabs = new java.util.ArrayList<>();
+    private TextView bannerSub, bannerState, ringBar;
     private boolean unlocked;
 
     @Override
@@ -43,12 +45,23 @@ public class MainActivity extends AppCompatActivity {
         Transcripts.checkCrashMark(this);
         setContentView(R.layout.activity_main);
 
-        list = findViewById(R.id.list);
-        empty = findViewById(R.id.empty);
         bannerSub = findViewById(R.id.bannerSub);
         bannerState = findViewById(R.id.bannerState);
-        list.setLayoutManager(new LinearLayoutManager(this));
-        setupFilters();
+        ringBar = findViewById(R.id.ringBar);
+        ringBar.setOnClickListener(v -> { store.setShowRings(!store.showRings()); refreshChips(); apply(); });
+        pager = findViewById(R.id.pager);
+        pager.setOffscreenPageLimit(1);
+        pager.registerOnPageChangeCallback(new androidx.viewpager2.widget.ViewPager2.OnPageChangeCallback() {
+            @Override public void onPageSelected(int pos) {
+                if (pos < 0 || pos >= tabs.size()) return;
+                filter = tabs.get(pos);
+                refreshChips();
+                View chip = ((android.widget.LinearLayout) findViewById(R.id.filters)).getChildAt(pos);
+                if (chip != null) chip.requestRectangleOnScreen(new android.graphics.Rect(0, 0, chip.getWidth(), chip.getHeight()), false);
+                if (!query.isEmpty()) apply();
+            }
+        });
+        setupTabs();
 
         android.widget.EditText search = findViewById(R.id.search);
         search.addTextChangedListener(new android.text.TextWatcher() {
@@ -59,7 +72,9 @@ public class MainActivity extends AppCompatActivity {
 
         findViewById(R.id.btnSettings).setOnClickListener(v ->
                 startActivity(new Intent(this, SettingsActivity.class)));
-        findViewById(R.id.banner).setOnClickListener(v -> showSetup());
+        findViewById(R.id.banner).setOnClickListener(v -> {
+            if (CallConnectorService.isEnabled(this) && !Contacts.allowed(this)) askContacts(); else showSetup();
+        });
 
         requestRuntimePermissions();
     }
@@ -72,6 +87,8 @@ public class MainActivity extends AppCompatActivity {
         } else {
             unlocked = true;
             maybeStartService();
+            if (!store.visibleTabs().equals(tabs)) setupTabs();
+            simMode = store.simShow();
             refresh();
             maybePromptConnector();
         }
@@ -110,44 +127,54 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private List<Rec> allData = new java.util.ArrayList<>();
-    private int filter = 0;
+    private int filter = -1;   // أول ما تنفتح: أول تبويب في ترتيبك
     private String query = "";
-    // 0 الكل، 1 صدى، 2 كيوب، 3 سامسونج، 4 خط، 5 تطبيقات، 6 مفضلة، 7 المعدلة، 8 وارد، 9 صادر
-    private final String[] FILTERS = {"الكل", "صدى", "كيوب", "سامسونج", "خط", "تطبيقات", "★ مفضلة", "المعدلة", "وارد", "صادر"};
+    private int simMode = Sims.SHOW_BOTH;
 
     static boolean inTab(Rec r, int i) { return Tabs.inTab(r, i); }
 
-    /** نص التبويب مع عدد تسجيلاته بخط أصغر. */
-    private CharSequence chipText(int i) {
-        if (allData == null || allData.isEmpty()) return FILTERS[i];
+    private boolean shows(Rec r, int i) { return Tabs.shows(r, i, store.showRings()); }
+
+    /** نص التبويب مع عدد تسجيلاته بخط أصغر (الرنين المخفي ما ينحسبش). */
+    private CharSequence chipText(int tab) {
+        if (allData == null || allData.isEmpty()) return Tabs.NAMES[tab];
         int n = 0;
-        for (Rec r : allData) if (inTab(r, i)) n++;
-        android.text.SpannableStringBuilder b = new android.text.SpannableStringBuilder(FILTERS[i]);
+        for (Rec r : allData) if (shows(r, tab)) n++;
+        android.text.SpannableStringBuilder b = new android.text.SpannableStringBuilder(Tabs.NAMES[tab]);
         int st = b.length();
         b.append(" ").append(String.valueOf(n));
         b.setSpan(new android.text.style.RelativeSizeSpan(0.82f), st, b.length(), 0);
         return b;
     }
 
-    private void setupFilters() {
+    /** التبويبات حسب ترتيبك (الإعدادات > ترتيب التبويبات)، وصفحة لكل وحدة تتنقل بينهم بالمسح. */
+    private void setupTabs() {
+        int keep = filter;
+        tabs = store.visibleTabs();
         android.widget.LinearLayout row = findViewById(R.id.filters);
         row.removeAllViews();
-        for (int i = 0; i < FILTERS.length; i++) {
-            final int idx = i;
+        for (int pos = 0; pos < tabs.size(); pos++) {
+            final int p = pos, tab = tabs.get(pos);
             android.widget.TextView chip = new android.widget.TextView(this);
-            chip.setText(chipText(i));
+            chip.setText(chipText(tab));
             chip.setTextSize(14);
             int pad = (int) (12 * getResources().getDisplayMetrics().density);
             chip.setPadding(pad, pad / 2, pad, pad / 2);
-            chip.setTag(idx);
-            styleChip(chip, i == filter);
+            chip.setTag(tab);
             android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(
                     android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
             lp.setMarginEnd((int) (8 * getResources().getDisplayMetrics().density));
             chip.setLayoutParams(lp);
-            chip.setOnClickListener(v -> { filter = idx; refreshChips(); apply(); });
+            // الضغط على التبويب ينقل على طول (المسح هو اللي فيه حركة)
+            chip.setOnClickListener(v -> pager.setCurrentItem(p, false));
             row.addView(chip);
         }
+        int start = Math.max(0, tabs.indexOf(keep));
+        filter = tabs.get(start);
+        pagerAdapter = new PagerAdapter();
+        pager.setAdapter(pagerAdapter);
+        pager.setCurrentItem(start, false);
+        refreshChips();
     }
 
     /** داخل «تطبيقات»: تطبيق واحد (null = كلهم). */
@@ -162,7 +189,7 @@ public class MainActivity extends AppCompatActivity {
         java.util.LinkedHashMap<String, Integer> counts = new java.util.LinkedHashMap<>();
         int total = 0;
         for (Rec r : allData) {
-            if (!Tabs.inTab(r, 5)) continue;
+            if (!shows(r, 5)) continue;
             String k = Kind.label(r);
             counts.put(k, (counts.containsKey(k) ? counts.get(k) : 0) + 1);
             total++;
@@ -207,15 +234,28 @@ public class MainActivity extends AppCompatActivity {
 
     private void refreshChips() {
         android.widget.LinearLayout row = findViewById(R.id.filters);
-        for (int i = 0; i < row.getChildCount(); i++) {
+        for (int i = 0; i < row.getChildCount() && i < tabs.size(); i++) {
             android.widget.TextView t = (android.widget.TextView) row.getChildAt(i);
-            t.setText(chipText(i));
-            styleChip(t, i == filter);
+            t.setText(chipText(tabs.get(i)));
+            styleChip(t, tabs.get(i) == filter);
         }
         refreshAppChips();
+        refreshRingBar();
+    }
+
+    /** شريط صغير: كم ملف كيوب رنين بس انخفى، وزر يعرضهم. */
+    private void refreshRingBar() {
+        int rings = 0;
+        for (Rec r : allData) if (Tabs.isRing(r) && inTab(r, filter)) rings++;
+        if (rings == 0) { ringBar.setVisibility(View.GONE); return; }
+        ringBar.setVisibility(View.VISIBLE);
+        ringBar.setText(store.showRings()
+                ? "تعرض حتى " + rings + " ملف كيوب رنين بس (ما ردّوش) · اضغط لإخفائهم"
+                : "خفّيت " + rings + " ملف كيوب رنين بس (ما ردّوش) · اعرض الكل");
     }
 
     private void styleChip(android.widget.TextView t, boolean on) {
+        t.setContentDescription(on ? "tab-on" : null);
         t.setBackgroundResource(R.drawable.bg_pill_gold);
         t.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
                 ContextCompat.getColor(this, on ? R.color.gold : R.color.card)));
@@ -235,17 +275,29 @@ public class MainActivity extends AppCompatActivity {
             if (!oldFixed) {
                 oldFixed = true;
                 try { CallWatch.backfillOld(MainActivity.this, store); } catch (Throwable ignore) {}
+                try { if (CallWatch.backfillSims(MainActivity.this, store) > 0) { quick = new java.util.ArrayList<>(store.all()); if (prev != null) for (Rec r : prev) if (r.external) quick.add(r); java.util.Collections.sort(quick, (a, b) -> Long.compare(b.time, a.time)); names(quick); post(quick); } } catch (Throwable ignore) {}
+                try { fixOwnNames(); } catch (Throwable ignore) {}
                 store.syncAllLater();
             }
+            Sims.forAccount(MainActivity.this, "warm");
             // 2) قراءة المجلدات الخارجية (وحدة بس في نفس الوقت)، وبعدها المدد الناقصة في الخلفية
             if (!scanning.compareAndSet(false, true)) return;
             try {
                 long t = android.os.SystemClock.uptimeMillis();
                 final List<Rec> data = store.merged();
                 names(data);
+                CubeTalk.apply(MainActivity.this, data);
                 lastData = data;
                 post(data);
                 Diag.log(MainActivity.this, "مكتبة", "القراءة كاملة: " + data.size() + " تسجيل في " + (android.os.SystemClock.uptimeMillis() - t) + " مل");
+                // ملفات كيوب: نفحصوا اللي فيها حديث واللي رنين بس (مرة وحدة لكل ملف، الأحدث أولاً) في خيط بروحه
+                final Context app = getApplicationContext();
+                new Thread(() -> CubeTalk.fill(app, data, 20 * 60_000L, () -> {
+                    List<Rec> d = lastData;
+                    if (d == null) return;
+                    CubeTalk.apply(app, d);
+                    post(d);
+                }), "sada-cube-talk").start();
                 if (ExtDurations.fill(MainActivity.this, data, 180_000) > 0) post(data);
             } catch (Throwable e) {
                 Diag.log(MainActivity.this, "مكتبة", "القراءة وقفت: " + e.getClass().getSimpleName());
@@ -259,80 +311,136 @@ public class MainActivity extends AppCompatActivity {
     private static final java.util.concurrent.atomic.AtomicBoolean scanning = new java.util.concurrent.atomic.AtomicBoolean();
     private static final java.util.Map<String, String> NAMES = new java.util.concurrent.ConcurrentHashMap<>();
 
-    /** اسم الجهة للأرقام اللي بلا اسم (مرة وحدة لكل رقم). */
+    private static int namesVersion = -1;
+
+    /** الاسم اللي على التسجيل رقم بس، ولا كلمة عامة («مكالمة»، «مكالمة واتساب»)، ولا فاضي؟ */
+    static boolean needsName(Rec r) {
+        if (r.number == null || r.number.isEmpty()) return false;
+        return !Names.realName(r);
+    }
+
+    /** اسم الجهة من جهات الاتصال لأي تسجيل اسمه رقم أو عام، في كل التبويبات (صدى وكيوب وسامسونج والقديم). */
     private void names(List<Rec> data) {
+        int v = Contacts.version(MainActivity.this);
+        if (v != namesVersion) { NAMES.clear(); namesVersion = v; }   // الإذن تعطى أو جهات الاتصال تغيرت
         for (Rec r : data) {
-            if (r.number != null && !r.number.isEmpty() && (r.name == null || r.name.isEmpty() || r.name.equals(r.number))) {
-                String nm = NAMES.get(r.number);
-                if (nm == null) {
-                    nm = Contacts.nameFor(MainActivity.this, r.number);
-                    NAMES.put(r.number, nm == null ? "" : nm);
-                }
-                if (nm != null && !nm.isEmpty()) r.name = nm;
+            if (!needsName(r)) continue;
+            String k = Phone.key(r.number);
+            String nm = NAMES.get(k);
+            if (nm == null) {
+                nm = Contacts.lookup(MainActivity.this, r.number);
+                NAMES.put(k, nm == null ? "" : nm);
             }
+            if (!nm.isEmpty()) r.name = nm;
         }
+    }
+
+    /** تسجيلات صدى نفسها اللي انحفظت بلا اسم: نكتبوا الاسم فيها (وفي اسم نسخة الكمبيوتر). */
+    private void fixOwnNames() {
+        int n = 0;
+        for (Rec r : store.all()) {
+            if (r.external || !needsName(r)) continue;
+            String nm = Contacts.lookup(MainActivity.this, r.number);
+            if (nm != null && !nm.isEmpty() && store.setCaller(r.file, null, nm)) n++;
+        }
+        if (n > 0) Diag.log(MainActivity.this, "اسم", "حطّيت اسم جهة الاتصال على " + n + " تسجيل قديم");
     }
 
     private void post(List<Rec> data) {
         final List<Rec> d = new java.util.ArrayList<>(data);
-        runOnUiThread(() -> { if (isFinishing()) return; allData = d; refreshChips(); apply(); });
+        runOnUiThread(() -> { if (isFinishing()) return; allData = d; refreshChips(); apply(); updateBanner(); });
     }
 
     private static boolean oldFixed;
     private int searchSeq;
 
+    /** يعرض البيانات في الصفحات المفتوحة (الحالية واللي جنبها). */
     private void apply() {
-        if (!query.isEmpty()) {
-            final int seq = ++searchSeq;
-            final List<Rec> pool = filtered("");
-            final String q0 = query;
-            new Thread(() -> {
-                final List<Transcripts.Hit> hits = Transcripts.search(MainActivity.this, pool, q0);
-                runOnUiThread(() -> { if (seq == searchSeq) show(hits); });
-            }).start();
-            return;
-        }
-        List<Transcripts.Hit> hits = new java.util.ArrayList<>();
-        for (Rec r : filtered("")) hits.add(new HitWrap(r).hit());
-        show(hits);
+        if (pagerAdapter == null) return;
+        for (PageVH h : pagerAdapter.bound) h.bind();
     }
 
-    /** غلاف بسيط لصف بدون نتيجة بحث. */
-    private static final class HitWrap { final Rec r; HitWrap(Rec r) { this.r = r; } Transcripts.Hit hit() { return Transcripts.plain(r); } }
-
-    private void show(List<Transcripts.Hit> out) {
-        list.setAdapter(new Adapter(out));
-        boolean em = out.isEmpty();
-        if (em) {
-            empty.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
-            if ((filter == 2 || filter == 3) && query.isEmpty()) {
-                String who = filter == 2 ? "كيوب" : "سامسونج";
-                if (!hasFilesAccess()) {
-                    empty.setText("صدى يحتاج «الوصول لكل الملفات» حتى يقرا تسجيلات " + who + ".\n\nاضغط هنا وفعّله لصدى.");
-                    empty.setOnClickListener(v -> requestFilesAccess());
-                } else if (filter == 2) {
-                    empty.setText("ما لقيت تسجيلات كيوب في مجلده المعتاد.\n\nلو كيوب يحفظ في مجلد ثاني، اضغط هنا واختاره من «مجلد تسجيلات كيوب».");
-                } else {
-                    empty.setText("ما لقيت تسجيلات سامسونج في مجلد Recordings/Call.");
-                }
-            } else {
-                empty.setText(allData.isEmpty()
-                        ? "لا توجد تسجيلات بعد.\n\nمكالمات الخط والتطبيقات يسجّلها صدى تلقائيًا."
-                        : "لا نتائج مطابقة.");
-            }
-        }
-        empty.setVisibility(em ? View.VISIBLE : View.GONE);
-        list.setVisibility(em ? View.GONE : View.VISIBLE);
-    }
-
-    private List<Rec> filtered(String unused) {
+    private List<Rec> filtered(int tab) {
         List<Rec> out = new java.util.ArrayList<>();
         for (Rec r : allData) {
-            if (!inTab(r, filter)) continue;
-            if (filter == 5 && appFilter != null && !appFilter.equals(Kind.label(r))) continue;
+            if (!shows(r, tab)) continue;
+            if (tab == 5 && appFilter != null && !appFilter.equals(Kind.label(r))) continue;
             out.add(r);
         }
         return out;
+    }
+
+    /** صفحة لكل تبويب: قائمة + رسالة فاضية. */
+    private class PagerAdapter extends RecyclerView.Adapter<PageVH> {
+        final java.util.Set<PageVH> bound = new java.util.HashSet<>();
+        @NonNull @Override public PageVH onCreateViewHolder(@NonNull ViewGroup p, int t) {
+            View v = LayoutInflater.from(p.getContext()).inflate(R.layout.page_list, p, false);
+            return new PageVH(v);
+        }
+        @Override public void onBindViewHolder(@NonNull PageVH h, int pos) {
+            h.tab = tabs.get(pos);
+            bound.add(h);
+            h.bind();
+        }
+        @Override public void onViewRecycled(@NonNull PageVH h) { bound.remove(h); }
+        @Override public int getItemCount() { return tabs.size(); }
+    }
+
+    private class PageVH extends RecyclerView.ViewHolder {
+        final RecyclerView list;
+        final TextView empty;
+        final Adapter adapter = new Adapter(new java.util.ArrayList<>());
+        int tab;
+        int searchSeq;
+        PageVH(View v) {
+            super(v);
+            list = v.findViewById(R.id.list);
+            empty = v.findViewById(R.id.empty);
+            list.setLayoutManager(new LinearLayoutManager(MainActivity.this));
+            list.setAdapter(adapter);
+        }
+
+        void bind() {
+            final List<Rec> pool = filtered(tab);
+            if (!query.isEmpty() && tab == filter) {
+                final int seq = ++searchSeq;
+                final String q0 = query;
+                new Thread(() -> {
+                    final List<Transcripts.Hit> hits = Transcripts.search(MainActivity.this, pool, q0);
+                    runOnUiThread(() -> { if (seq == searchSeq) show(hits); });
+                }).start();
+                return;
+            }
+            searchSeq++;
+            List<Transcripts.Hit> hits = new java.util.ArrayList<>();
+            for (Rec r : pool) hits.add(Transcripts.plain(r));
+            show(hits);
+        }
+
+        void show(List<Transcripts.Hit> out) {
+            adapter.setData(out);
+            boolean em = out.isEmpty();
+            if (em) {
+                empty.setOnClickListener(v -> startActivity(new Intent(MainActivity.this, SettingsActivity.class)));
+                if ((tab == 2 || tab == 3) && query.isEmpty()) {
+                    String who = tab == 2 ? "كيوب" : "سامسونج";
+                    if (!hasFilesAccess()) {
+                        empty.setText("صدى يحتاج «الوصول لكل الملفات» حتى يقرا تسجيلات " + who + ".\n\nاضغط هنا وفعّله لصدى.");
+                        empty.setOnClickListener(v -> requestFilesAccess());
+                    } else if (tab == 2) {
+                        empty.setText("ما لقيت تسجيلات كيوب في مجلده المعتاد.\n\nلو كيوب يحفظ في مجلد ثاني، اضغط هنا واختاره من «مجلد تسجيلات كيوب».");
+                    } else {
+                        empty.setText("ما لقيت تسجيلات سامسونج في مجلد Recordings/Call.");
+                    }
+                } else {
+                    empty.setText(allData.isEmpty()
+                            ? "لا توجد تسجيلات بعد.\n\nمكالمات الخط والتطبيقات يسجّلها صدى تلقائيًا."
+                            : "لا نتائج مطابقة.");
+                }
+            }
+            empty.setVisibility(em ? View.VISIBLE : View.GONE);
+            list.setVisibility(em ? View.GONE : View.VISIBLE);
+        }
     }
 
     private void updateBanner() {
@@ -342,10 +450,13 @@ public class MainActivity extends AppCompatActivity {
         String[] fmt = {"Opus", "AMR-WB", "AMR-NB", "AAC"};
         boolean conn = CallConnectorService.isEnabled(this);
         boolean calls = ContextCompat.checkSelfPermission(this, Manifest.permission.READ_CALL_LOG) == PackageManager.PERMISSION_GRANTED;
-        if (mic && (!conn || !calls)) {
+        boolean contacts = Contacts.allowed(this);
+        if (mic && (!conn || !calls || !contacts)) {
             bannerState.setText("● ناقص خطوة");
             bannerState.setTextColor(ContextCompat.getColor(this, R.color.gold_soft));
-            bannerSub.setText(!conn ? "«الموصّل» مطفي: صوت الطرف الثاني في الخط ما يتسجّلش · اضغط" : "إذن سجل المكالمات ناقص: الرنين ما يتقصّش · اضغط");
+            bannerSub.setText(!conn ? "«الموصّل» مطفي: صوت الطرف الثاني في الخط ما يتسجّلش · اضغط"
+                    : !contacts ? "إذن جهات الاتصال مقفول: الأسماء ما تبانش · اضغط"
+                    : "إذن سجل المكالمات ناقص: الرنين ما يتقصّش · اضغط");
         } else if (mic) {
             bannerState.setText("● يعمل");
             bannerState.setTextColor(ContextCompat.getColor(this, R.color.green));
@@ -364,6 +475,7 @@ public class MainActivity extends AppCompatActivity {
         perms.add(Manifest.permission.READ_PHONE_STATE);
         perms.add(Manifest.permission.READ_CALL_LOG);
         perms.add(Manifest.permission.READ_CONTACTS);
+        perms.add(Manifest.permission.READ_PHONE_NUMBERS);
         if (android.os.Build.VERSION.SDK_INT >= 33) perms.add("android.permission.POST_NOTIFICATIONS");
         java.util.List<String> need = new java.util.ArrayList<>();
         for (String p : perms) if (ContextCompat.checkSelfPermission(this, p) != PackageManager.PERMISSION_GRANTED) need.add(p);
@@ -376,6 +488,18 @@ public class MainActivity extends AppCompatActivity {
         super.onRequestPermissionsResult(requestCode, permissions, results);
         maybeStartService();
         updateBanner();
+        refresh();   // الأسماء تبان على طول لما يتعطى إذن جهات الاتصال
+    }
+
+    /** إذن جهات الاتصال: نطلبوه، ولو رفضه قبل بـ«لا تسأل» نفتحوا أذونات التطبيق. */
+    private void askContacts() {
+        if (ActivityCompat.shouldShowRequestPermissionRationale(this, Manifest.permission.READ_CONTACTS) || !store.contactsAsked()) {
+            store.setContactsAsked();
+            ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.READ_CONTACTS}, 3);
+        } else {
+            try { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + getPackageName()))); }
+            catch (Throwable ignore) {}
+        }
     }
 
     private boolean isNotifEnabled() {
@@ -397,6 +521,7 @@ public class MainActivity extends AppCompatActivity {
         msg.append(isNotifEnabled() ? "✓ " : "• ").append("الوصول للإشعارات (لمكالمات واتساب وتيلجرام)\n");
         boolean calls = ContextCompat.checkSelfPermission(this, Manifest.permission.READ_CALL_LOG) == PackageManager.PERMISSION_GRANTED;
         msg.append(calls ? "✓ " : "• ").append("سجل المكالمات (يعرف لحظة الرد ويشيل الرنين من التسجيل)\n");
+        msg.append(Contacts.allowed(this) ? "✓ " : "• ").append("جهات الاتصال (اسم المتصل على كل تسجيل)\n");
         msg.append(hasFilesAccess() ? "✓ " : "• ").append("قراءة الملفات (لعرض تسجيلات كيوب وسامسونج)\n\n");
         msg.append("التسجيل يبدأ من لحظة الرد، والمكالمة اللي ما يتردّش عليها ما تنحفظش.");
         new AlertDialog.Builder(this)
@@ -451,7 +576,8 @@ public class MainActivity extends AppCompatActivity {
 
     // ----- القائمة -----
     private class Adapter extends RecyclerView.Adapter<VH> {
-        final List<Transcripts.Hit> data;
+        List<Transcripts.Hit> data;
+        void setData(List<Transcripts.Hit> d) { data = d; notifyDataSetChanged(); }
         final SimpleDateFormat tf = new SimpleDateFormat("hh:mm a", new Locale("ar"));
         final SimpleDateFormat df = new SimpleDateFormat("d MMM", new Locale("ar"));
         Adapter(List<Transcripts.Hit> d) { data = d; }
@@ -470,12 +596,16 @@ public class MainActivity extends AppCompatActivity {
             boolean today = android.text.format.DateUtils.isToday(r.time);
             h.when.setText(today ? tf.format(r.time) : df.format(r.time));
             String kind = Kind.label(r);
-            android.text.SpannableStringBuilder m = new android.text.SpannableStringBuilder(kind);
-            m.setSpan(new android.text.style.ForegroundColorSpan(Kind.color(kind)), 0, kind.length(), 0);
+            String type = Kind.typeText(r);
+            android.text.SpannableStringBuilder m = new android.text.SpannableStringBuilder(type);
+            m.setSpan(new android.text.style.ForegroundColorSpan(Kind.color(kind)), 0, type.length(), 0);
             m.append(" · ").append(r.incoming ? "وارد" : "صادر");
-            if (!TextUtils.isEmpty(r.number) && !nm.equals(r.number)) m.append(" · ").append(r.number);
+            if (!TextUtils.isEmpty(r.number) && !nm.equals(r.number)) m.append(" · ").append("\u200E").append(Phone.local(r.number)).append("\u200F");
+            if (Tabs.isRing(r)) m.append(" · رنين بس");
             if (r.silent) m.append(" · بدون صوت");
             h.meta.setText(m);
+            h.meta.setContentDescription("type:" + type);
+            bindSim(h.sim, r);
             h.dur.setText(fmtDur(r.durationMs) + " · " + fmtSize(r.sizeBytes));
             h.star.setVisibility(r.favorite ? View.VISIBLE : View.GONE);
             if (hit.snippet != null) {
@@ -493,9 +623,28 @@ public class MainActivity extends AppCompatActivity {
         @Override public int getItemCount() { return data.size(); }
     }
 
+    /** الشريحة على مكالمة الخط حسب «عرض الخط»: الأيقونة بلونها ورقم الفتحة، ورقم الخط لو معروف. */
+    private void bindSim(TextView v, Rec r) {
+        Sims.Info si = TextUtils.isEmpty(r.sim) ? null : Sims.forAccount(this, r.sim);
+        if (si == null || simMode == Sims.SHOW_NONE) { v.setVisibility(View.GONE); return; }
+        String txt = Sims.label(si, simMode);
+        boolean icon = Sims.showIcon(si, simMode);
+        if (txt.isEmpty() && !icon) { v.setVisibility(View.GONE); return; }
+        v.setVisibility(View.VISIBLE);
+        v.setText(txt);
+        if (icon) {
+            int sz = (int) (16 * getResources().getDisplayMetrics().density);
+            android.graphics.drawable.Drawable d = Sims.icon(this, si, sz);
+            d.setBounds(0, 0, d.getIntrinsicWidth(), d.getIntrinsicHeight());
+            v.setCompoundDrawablesRelative(d, null, null, null);
+            v.setCompoundDrawablePadding(txt.isEmpty() ? 0 : (int) (4 * getResources().getDisplayMetrics().density));
+        } else v.setCompoundDrawablesRelative(null, null, null, null);
+        v.setContentDescription("sim:" + si.slot + ":" + si.number + ":" + (icon ? "icon" : "noicon"));
+    }
+
     static class VH extends RecyclerView.ViewHolder {
         android.widget.ImageView kind;
-        TextView name, when, meta, dur, star, snippet;
+        TextView name, when, meta, dur, star, snippet, sim;
         VH(View v) {
             super(v);
             kind = v.findViewById(R.id.kind);
@@ -505,6 +654,7 @@ public class MainActivity extends AppCompatActivity {
             dur = v.findViewById(R.id.dur);
             star = v.findViewById(R.id.star);
             snippet = v.findViewById(R.id.snippet);
+            sim = v.findViewById(R.id.sim);
         }
     }
 

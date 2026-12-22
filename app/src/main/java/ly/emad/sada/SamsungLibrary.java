@@ -131,9 +131,14 @@ public class SamsungLibrary {
         String number = null;
         java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\+?\\d[\\d ]{6,}\\d").matcher(n);
         while (m.find()) {
-            String d = m.group().replace(" ", "");
+            // «0915550001 2026-12-22»: المسافة تلصق الرقم بالسنة — ناخذوا من الأجزاء لين 13 رقم بس
+            String d = "";
+            for (String tok : m.group().trim().split(" +")) {
+                if (!d.isEmpty() && (d + tok).replace("+", "").length() > 13) break;
+                d += tok;
+            }
             // الطوابع الزمنية (20261222090000 أو 241222) مش أرقام هواتف
-            if (d.matches("(19|20)\\d{6,12}") || d.matches("\\d{6}")) continue;
+            if (d.replace("+", "").length() < 7 || d.matches("(19|20)\\d{6,12}") || d.matches("\\d{6}")) continue;
             number = d; break;
         }
         String[] parts = n.split("[_\\s@,()\\[\\]\\-]+");

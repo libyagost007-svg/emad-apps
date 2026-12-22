@@ -87,6 +87,27 @@ public class Sada8Test {
         Seed.wipe(st);
     }
 
+    /** جودة «عالية جدًا» (48 كيلوهرتز، 32 كيلوبت) مع صدى 8: الملف الأخير بنفس حجم الباقي، 8 كيلوبت. */
+    @Test public void maxQualitySourceEndsAt8kbps() throws Exception {
+        Store st = new Store(Seed.app());
+        Seed.wipe(st);
+        AudioEdit.Pcm p = AudioEdit.resample(call(), 48000);
+        File f = new File(st.recDir(), "seed_max_" + System.nanoTime() + "." + AudioEdit.ext(Store.FMT_OPUS));
+        AudioEdit.encode(p, f, Store.FMT_OPUS, 32000);
+        Rec r = new Rec();
+        r.file = f.getAbsolutePath(); r.name = "جودة عالية جداً"; r.number = "0912345678"; r.source = "واتساب";
+        r.incoming = true; r.time = System.currentTimeMillis(); r.durationMs = p.durationMs(); r.sizeBytes = f.length();
+        st.add(r);
+        long before = f.length();
+        Rec x = Sada8.convert(Seed.app(), st, r);
+        long after = new File(x.file).length();
+        double kbps = after * 8 / (p.durationMs() / 1000.0) / 1000;
+        Log.i("SadaTest", "عالية جدًا + صدى 8: " + before + " ← " + after + " بايت، " + String.format(java.util.Locale.US, "%.2f", kbps) + " كيلوبت");
+        assertTrue("عالية جدًا ما تضغطتش لـ8: " + kbps, kbps <= 8.3 && kbps >= 4.0);
+        assertTrue(after < before);
+        Seed.wipe(st);
+    }
+
     @Test public void silentRecordingStaysPlayable() throws Exception {
         Store st = new Store(Seed.app());
         Seed.wipe(st);

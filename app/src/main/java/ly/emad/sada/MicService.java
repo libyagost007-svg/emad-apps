@@ -93,6 +93,12 @@ public class MicService extends Service {
             case TelephonyManager.CALL_STATE_OFFHOOK:
                 if (!store.recordLine()) return;
                 if (lineRecording) return;
+                // واتساب وغيره صاروا يدخّلوا مكالماتهم في نظام الاتصال (Telecom) فأندرويد يقول «مكالمة»
+                // حتى وهي مش من الشريحة. قبل 1.00 كنا نسجلوها «خط». توا: نسألوا نظام الاتصال هل فيه مكالمة شريحة فعلاً.
+                if (!isSimCall()) {
+                    Diag.log(this, "خط", "مكالمة تطبيق مرّت على نظام الاتصال (مش شريحة) — نخلّوها لكاشف التطبيقات");
+                    return;
+                }
                 if (number != null && !number.isEmpty()) lastNumber = number;
                 boolean incoming = lastIncoming;
                 lineRecording = true;
@@ -113,6 +119,26 @@ public class MicService extends Service {
                 lastIncoming = false;
                 break;
         }
+    }
+
+    /** فيه مكالمة شريحة حقيقية؟ (مكالمات التطبيقات المدارة ذاتياً ما تحسبش). نعاود نسأل شوية لو الجواب لا. */
+    private boolean isSimCall() {
+        if (AppCallWatch.pkg != null) return false; // مكالمة تطبيق شغالة من إشعارها
+        for (int i = 0; i < 4; i++) {
+            Boolean m = managedCall(this);
+            if (m == null || m) return true;   // ما نعرفوش ← نسجلوا كالعادة
+            try { Thread.sleep(150); } catch (InterruptedException e) { break; }
+        }
+        return false;
+    }
+
+    /** TelecomManager.isInManagedCall: مكالمة شريحة/مشغل. null لو ما نقدروش نعرفوا. */
+    static Boolean managedCall(Context c) {
+        try {
+            android.telecom.TelecomManager t = (android.telecom.TelecomManager) c.getSystemService(Context.TELECOM_SERVICE);
+            if (t == null) return null;
+            return t.isInManagedCall();
+        } catch (Throwable e) { return null; }
     }
 
     static volatile MicService inst;

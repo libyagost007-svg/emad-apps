@@ -242,4 +242,79 @@ public class LogicTest {
         r.name = "مكالمة واتساب"; r.source = "واتساب"; r.number = ""; r.edited = false;
         assertEquals("2026-12-22 16.03 - بدون رقم - واتساب صوت - صادر.ogg", Names.fileName(r, "ogg"));
     }
+
+    @Test public void tabOrderAndHiding() {
+        assertEquals(java.util.Arrays.asList(2, 0, 1), Tabs.parseOrder("2,0,1,0,x,99"));
+        java.util.List<Integer> full = Tabs.fullOrder(java.util.Arrays.asList(2, 0));
+        assertEquals(10, full.size());
+        assertEquals(Integer.valueOf(2), full.get(0));
+        assertEquals(Integer.valueOf(0), full.get(1));
+        assertEquals(Integer.valueOf(1), full.get(2));
+        java.util.Set<Integer> hid = new java.util.HashSet<>(java.util.Arrays.asList(9, 8));
+        java.util.List<Integer> vis = Tabs.visible(java.util.Arrays.asList(2), hid);
+        assertEquals(8, vis.size());
+        assertFalse(vis.contains(9));
+        java.util.Set<Integer> all = new java.util.HashSet<>();
+        for (int i = 0; i < 10; i++) all.add(i);
+        assertEquals(java.util.Collections.singletonList(0), Tabs.visible(new java.util.ArrayList<>(), all));
+    }
+
+    @Test public void cubeRingsHiddenUnlessShowAll() {
+        Rec ring = new Rec(); ring.external = true; ring.source = "كيوب"; ring.talk = 0;
+        Rec talk = new Rec(); talk.external = true; talk.source = "كيوب"; talk.talk = 1;
+        Rec unknown = new Rec(); unknown.external = true; unknown.source = "كيوب";
+        assertFalse(Tabs.shows(ring, 2, false));
+        assertFalse(Tabs.shows(ring, 0, false));
+        assertTrue(Tabs.shows(ring, 2, true));
+        assertTrue(Tabs.shows(talk, 2, false));
+        assertTrue("الملف اللي ما انفحصش يقعد ظاهر", Tabs.shows(unknown, 2, false));
+    }
+
+    @Test public void whatsappTypeTextAndVariant() {
+        assertEquals("أعمال", CallNotificationService.variantLabel(true, false));
+        assertEquals("المكرّر", CallNotificationService.variantLabel(false, true));
+        assertEquals("العادي", CallNotificationService.variantLabel(false, false));
+        Rec r = new Rec(); r.source = "واتساب"; r.appVar = "أعمال";
+        assertEquals("مكالمة واتساب · أعمال", Kind.typeText(r));
+        r.appVar = ""; r.video = true;
+        assertEquals("مكالمة واتساب فيديو", Kind.typeText(r));
+        r.source = "خط";
+        assertEquals("خط", Kind.typeText(r));
+    }
+
+    @Test public void simDisplayModes() {
+        Sims.Info i = new Sims.Info(); i.slot = 2; i.carrier = "ليبيانا"; i.number = "0925551234";
+        assertEquals("0925551234", Sims.label(i, Sims.SHOW_BOTH));
+        assertTrue(Sims.showIcon(i, Sims.SHOW_BOTH));
+        assertEquals("0925551234", Sims.label(i, Sims.SHOW_NUMBER));
+        assertFalse(Sims.showIcon(i, Sims.SHOW_NUMBER));
+        assertEquals("", Sims.label(i, Sims.SHOW_ICON));
+        assertTrue(Sims.showIcon(i, Sims.SHOW_ICON));
+        assertFalse(Sims.showIcon(i, Sims.SHOW_NONE));
+        i.number = "";
+        assertTrue("بدون رقم الخط تبان الأيقونة", Sims.showIcon(i, Sims.SHOW_NUMBER));
+        assertEquals("ليبيانا", Sims.label(i, Sims.SHOW_BOTH));
+    }
+
+    @Test public void contactKeysMatchEveryLibyanFormat() {
+        String k = Phone.key("0917770002");
+        for (String f : new String[]{"+218 91-777-0002", "00218917770002", "218917770002", "091 777 0002", "917770002"})
+            assertEquals(f, k, Phone.key(f));
+    }
+
+    @Test public void genericNamesGetLookedUp() {
+        Rec r = new Rec(); r.number = "+218917770003";
+        r.name = "مكالمة"; assertTrue(MainActivity.needsName(r));
+        r.name = "0917770003"; assertTrue(MainActivity.needsName(r));
+        r.name = "+218 91 777 0003"; assertTrue(MainActivity.needsName(r));
+        r.name = ""; assertTrue(MainActivity.needsName(r));
+        r.name = "نوري"; assertFalse(MainActivity.needsName(r));
+        r.number = ""; r.name = "مكالمة"; assertFalse(MainActivity.needsName(r));
+    }
+
+    @Test public void numberNotGluedToYear() {
+        assertEquals("0915550001", SamsungLibrary.nameAndNumber("0915550001 2026-12-22 06-00-00.mp3")[1]);
+        assertEquals("+218912345678", SamsungLibrary.nameAndNumber("علي +218 91 234 5678 2026-12-22.m4a")[1]);
+        assertEquals("0912223344", SamsungLibrary.nameAndNumber("علي (0912223344) 2026-12-22 09-00-00.wav")[1]);
+    }
 }

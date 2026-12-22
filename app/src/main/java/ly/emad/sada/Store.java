@@ -101,6 +101,31 @@ public class Store {
     /** صدى 8: التسجيلات تتضغط بـ8 كيلوبت بعد المكالمة (الافتراضي مفعّل). */
     public boolean sada8() { return sp.getBoolean("sada8", true); }
     public void setSada8(boolean on) { sp.edit().putBoolean("sada8", on).apply(); }
+    /** حجم صدى 8 بالكيلوبت: 8 (الافتراضي، 58 كيلو للدقيقة)، 12، 16، أو 24. */
+    public int sada8Kbps() { int k = sp.getInt("sada8Kbps", 8); return k == 12 || k == 16 || k == 24 ? k : 8; }
+    public void setSada8Kbps(int k) { sp.edit().putInt("sada8Kbps", k == 12 || k == 16 || k == 24 ? k : 8).apply(); }
+    public boolean contactsAsked() { return sp.getBoolean("contactsAsked", false); }
+    public void setContactsAsked() { sp.edit().putBoolean("contactsAsked", true).apply(); }
+
+    /** عرض الشريحة في القائمة: 0 الاثنين، 1 الرقم، 2 الأيقونة، 3 لا شي. */
+    public int simShow() { return sp.getInt("simShow", Sims.SHOW_BOTH); }
+    public void setSimShow(int m) { sp.edit().putInt("simShow", Math.max(0, Math.min(3, m))).apply(); }
+
+    /** ترتيب التبويبات (أرقام Tabs) والمخفية منها. */
+    public java.util.List<Integer> tabOrder() { return Tabs.parseOrder(sp.getString("tabOrder", "")); }
+    public void setTabOrder(java.util.List<Integer> l) { sp.edit().putString("tabOrder", Tabs.joinOrder(l)).apply(); }
+    public java.util.Set<Integer> hiddenTabs() {
+        java.util.Set<Integer> h = new java.util.HashSet<>();
+        for (int i : Tabs.parseOrder(sp.getString("tabHidden", ""))) h.add(i);
+        return h;
+    }
+    public void setHiddenTabs(java.util.Set<Integer> h) { sp.edit().putString("tabHidden", Tabs.joinOrder(new java.util.ArrayList<>(h))).apply(); }
+    /** التبويبات اللي تبان بالترتيب (على الأقل وحدة). */
+    public java.util.List<Integer> visibleTabs() { return Tabs.visible(tabOrder(), hiddenTabs()); }
+
+    /** كيوب: نعرضوا حتى ملفات الرنين اللي ما فيهاش كلام؟ */
+    public boolean showRings() { return sp.getBoolean("showRings", false); }
+    public void setShowRings(boolean on) { sp.edit().putBoolean("showRings", on).apply(); }
 
     public boolean autoTranscribe() { return sp.getBoolean("autoTx", true); }
     public void setAutoTranscribe(boolean on) { sp.edit().putBoolean("autoTx", on).apply(); }
@@ -395,6 +420,17 @@ public class Store {
     }
 
     /** يكمل رقم واسم تسجيل بدون ما يمس باقي بياناته. */
+    public synchronized boolean setSim(String file, String acc) {
+        List<Rec> list = all();
+        for (Rec x : list) if (x.file != null && x.file.equals(file)) {
+            if (acc == null || acc.equals(x.sim)) return false;
+            x.sim = acc;
+            saveAll(list);
+            return true;
+        }
+        return false;
+    }
+
     public synchronized boolean setCaller(String file, String number, String name) {
         List<Rec> list = all();
         for (Rec x : list) if (x.file != null && x.file.equals(file)) {

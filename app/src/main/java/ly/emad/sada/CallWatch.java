@@ -181,6 +181,15 @@ public final class CallWatch {
                 String nm = Contacts.nameFor(c, r.number);
                 if (nm != null && !nm.isEmpty()) r.name = nm;
             }
+            // الشريحة اللي طلعت منها المكالمة (أو جت عليها)
+            for (int i = 0; i < 8 && (r.sim == null || r.sim.isEmpty()); i++) {
+                String acc = Sims.accountFromCallLog(c, r.number, since, 120_000);
+                if (acc != null) r.sim = acc; else Thread.sleep(250);
+            }
+            if (r.sim != null && !r.sim.isEmpty()) {
+                Sims.Info si = Sims.forAccount(c, r.sim);
+                Diag.log(c, "شريحة", "المكالمة على الشريحة " + (si == null ? "؟" : si.slot + " " + si.carrier + (si.number.isEmpty() ? "" : " " + si.number)));
+            }
             st.update(r);
         } catch (Throwable t) {
             Diag.log(c, "اسم", "ما قدرتش نجيب الرقم من سجل المكالمات: " + t.getClass().getSimpleName());
@@ -220,6 +229,20 @@ public final class CallWatch {
             if (st.setCaller(r.file, num, generic ? nm : null)) fixed++;
         }
         if (fixed > 0) Diag.log(c, "اسم", "كمّلت أرقام " + fixed + " تسجيل خط قديم من سجل المكالمات");
+        return fixed;
+    }
+
+    /** تسجيلات الخط اللي انحفظت قبل 1.00 بدون الشريحة: نلقوها في سجل المكالمات بالوقت والرقم. */
+    static int backfillSims(Context c, Store st) {
+        if (androidx.core.content.ContextCompat.checkSelfPermission(c, android.Manifest.permission.READ_CALL_LOG)
+                != android.content.pm.PackageManager.PERMISSION_GRANTED) return 0;
+        int fixed = 0;
+        for (Rec r : st.all()) {
+            if (r.external || r.time <= 0 || !"خط".equals(r.source) || (r.sim != null && !r.sim.isEmpty())) continue;
+            String acc = Sims.accountFromCallLog(c, r.number, r.time, 180_000);
+            if (acc != null && st.setSim(r.file, acc)) fixed++;
+        }
+        if (fixed > 0) Diag.log(c, "شريحة", "حطّيت الشريحة على " + fixed + " تسجيل خط قديم من سجل المكالمات");
         return fixed;
     }
 }

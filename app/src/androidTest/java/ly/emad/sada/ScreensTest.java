@@ -229,6 +229,28 @@ public class ScreensTest {
         Seed.wipe(st);
     }
 
+    @Test public void e_settings_tabs_sim() {
+        try (ActivityScenario<SettingsActivity> s = ActivityScenario.launch(SettingsActivity.class)) {
+            SystemClock.sleep(800);
+            Seed.shot("12z-settings-switches-quality");
+            // ترتيب التبويبات وعرض الخط والحجم
+            scrollTo("ترتيب التبويبات");
+            UiObject2 down = dev.wait(Until.findObject(By.desc("tabDown:0")), 3000);
+            if (down == null) down = scrollToDescIn("tabDown:0");
+            assertNotNull("سهم ترتيب «الكل» ما ظهرش", down);
+            down.click();
+            SystemClock.sleep(400);
+            assertEquals("السهم ما رتّبش", Integer.valueOf(1), Tabs.fullOrder(st.tabOrder()).get(0));
+            Seed.shot("12b-settings-tab-order");
+            scrollTo("الأيقونة بس").click();
+            SystemClock.sleep(300);
+            assertEquals(Sims.SHOW_ICON, st.simShow());
+            Seed.shot("12c-settings-sim");
+            st.setTabOrder(new java.util.ArrayList<>());
+            st.setSimShow(Sims.SHOW_BOTH);
+        }
+    }
+
     /** تبويب في الشريط الأفقي (نصه يبدأ بالاسم ثم العدد)، ينزلق يمين ويسار لين يلقاه. */
     private UiObject2 chip(String start) {
         UiObject2 c = dev.wait(Until.findObject(By.textStartsWith(start)), 4000);
@@ -243,13 +265,134 @@ public class ScreensTest {
         return c;
     }
 
+    /** يستنى لين نص التبويب يولّي المتوقع (العدد يتغير بعد فحص ملفات كيوب). */
+    private UiObject2 waitChipText(String start, String want, long ms) {
+        long end = SystemClock.uptimeMillis() + ms;
+        UiObject2 c = chip(start);
+        while (!want.equals(c.getText()) && SystemClock.uptimeMillis() < end) {
+            SystemClock.sleep(1000);
+            c = chip(start);
+        }
+        assertEquals("عدد " + start.trim(), want, c.getText());
+        return c;
+    }
+
+    private String selectedTab() {
+        UiObject2 o = dev.wait(Until.findObject(By.desc("tab-on")), 4000);
+        assertNotNull("ما فيش تبويب مختار", o);
+        return o.getText();
+    }
+
+    @Test public void g_names_rings_sim_swipe_order() throws Exception {
+        long now = System.currentTimeMillis();
+        // أرقام بصيغ مختلفة: جهات الاتصال محفوظة بصيغة ثانية (sada-ui.sh)
+        Seed.rec(st, Seed.tone(20_000, 24000), "مكالمة", "+218917770003", "خط", true, now - 300_000L);
+        Rec adel = Seed.rec(st, Seed.tone(20_000, 24000), "0917770002", "0917770002", "خط", false, now - 240_000L);
+        Rec dual = Seed.rec(st, Seed.tone(20_000, 24000), "أحمد", null, "واتساب", true, now - 180_000L);
+        dual.appVar = "المكرّر";
+        st.update(dual);
+        String acc = null;
+        try {
+            android.telecom.TelecomManager tm = (android.telecom.TelecomManager) Seed.app().getSystemService(android.content.Context.TELECOM_SERVICE);
+            for (android.telecom.PhoneAccountHandle h : tm.getCallCapablePhoneAccounts()) { acc = h.getId(); break; }
+        } catch (Throwable t) { android.util.Log.i("SadaTest", "ما فيش حسابات اتصال: " + t); }
+        if (acc != null) { adel.sim = acc; st.update(adel); }
+        android.util.Log.i("SadaTest", "حساب الشريحة في المحاكي: " + acc);
+        st.setSimShow(Sims.SHOW_BOTH);
+        st.setShowRings(false);
+        try (ActivityScenario<MainActivity> s = ActivityScenario.launch(MainActivity.class)) {
+            assertTrue("أول ما تنفتح لازم «الكل»: " + selectedTab(), selectedTab().startsWith("الكل"));
+            waitText("نوري");
+            waitText("عادل الفيتوري");
+            Seed.shot("24-contact-names");
+            assertNotNull("نوع واتساب المكرّر ما ظهرش", scrollToDesc("type:مكالمة واتساب · المكرّر"));
+            if (acc != null) {
+                UiObject2 sim = scrollToDescStart("sim:");
+                assertNotNull("الشريحة ما ظهرتش على مكالمة الخط", sim);
+                android.util.Log.i("SadaTest", "الشريحة في القائمة: " + sim.getContentDescription() + " «" + sim.getText() + "»");
+                assertTrue(sim.getContentDescription(), sim.getContentDescription().contains(":icon"));
+            }
+            scrollTo("سالم بوزيد");   // ملف كيوب فيه رقم بس، والاسم من جهات الاتصال
+            Seed.shot("25-names-sim-whatsapp");
+            // كيوب: الرنين مخفي، والشريط يعرضه
+            waitChipText("كيوب ", "كيوب 3", 120_000).click();
+            UiObject2 bar = dev.wait(Until.findObject(By.desc("ringBar")), 5000);
+            assertNotNull("شريط الرنين المخفي ما ظهرش", bar);
+            assertTrue(bar.getText(), bar.getText().contains("1"));
+            Seed.shot("26-cube-rings-hidden");
+            bar.click();
+            waitChipText("كيوب ", "كيوب 4", 10_000);
+            scrollTo("رنين بس");
+            Seed.shot("27-cube-rings-shown");
+            dev.findObject(By.desc("ringBar")).click();
+            waitChipText("كيوب ", "كيوب 3", 10_000);
+        }
+        // المسح بين التبويبات: من «الكل» لـ«صدى»
+        try (ActivityScenario<MainActivity> s = ActivityScenario.launch(MainActivity.class)) {
+            waitText("نوري");
+            assertTrue(selectedTab().startsWith("الكل"));
+            int w = dev.getDisplayWidth(), h = dev.getDisplayHeight();
+            dev.swipe((int) (w * 0.15), (int) (h * 0.72), (int) (w * 0.85), (int) (h * 0.72), 25);
+            SystemClock.sleep(900);
+            if (selectedTab().startsWith("الكل")) {
+                dev.swipe((int) (w * 0.85), (int) (h * 0.72), (int) (w * 0.15), (int) (h * 0.72), 25);
+                SystemClock.sleep(900);
+            }
+            assertTrue("المسح ما نقلش للتبويب الثاني: " + selectedTab(), selectedTab().startsWith("صدى"));
+            assertNull("ملف كيوب ظاهر في صدى بعد المسح", dev.wait(Until.findObject(By.text("سالم بوزيد")), 1500));
+            Seed.shot("28-swiped-to-sada");
+        }
+        // ترتيبك: كيوب أول، و«صادر» مخفي
+        st.setTabOrder(java.util.Arrays.asList(2, 0, 1));
+        st.setHiddenTabs(new java.util.HashSet<>(java.util.Collections.singletonList(9)));
+        try (ActivityScenario<MainActivity> s = ActivityScenario.launch(MainActivity.class)) {
+            assertTrue("أول تبويب لازم كيوب: " + selectedTab(), selectedTab().startsWith("كيوب"));
+            waitText("علي");
+            assertNull("«صادر» المخفي ظاهر", dev.wait(Until.findObject(By.textStartsWith("صادر ")), 1500));
+            Seed.shot("29-custom-tab-order");
+        }
+        st.setTabOrder(new java.util.ArrayList<>());
+        st.setHiddenTabs(new java.util.HashSet<>());
+        // عرض الخط: الأيقونة بس، ولا شي
+        if (acc != null) {
+            st.setSimShow(Sims.SHOW_NONE);
+            try (ActivityScenario<MainActivity> s = ActivityScenario.launch(MainActivity.class)) {
+                waitText("عادل الفيتوري");
+                assertNull("الشريحة ظاهرة رغم «لا شي»", dev.wait(Until.findObject(By.descStartsWith("sim:")), 1500));
+            }
+            st.setSimShow(Sims.SHOW_BOTH);
+        }
+    }
+
+    private UiObject2 scrollToDescIn(String d) {
+        for (UiObject2 sc : dev.findObjects(By.scrollable(true))) {
+            UiObject2 o = sc.scrollUntil(androidx.test.uiautomator.Direction.DOWN, Until.findObject(By.desc(d)));
+            if (o != null) return o;
+        }
+        return null;
+    }
+
+    private UiObject2 scrollToDesc(String d) {
+        UiObject2 o = dev.wait(Until.findObject(By.desc(d)), 3000);
+        if (o != null) return o;
+        UiObject2 sc = dev.findObject(By.res(PKG, "list"));
+        return sc == null ? null : sc.scrollUntil(androidx.test.uiautomator.Direction.DOWN, Until.findObject(By.desc(d)));
+    }
+
+    private UiObject2 scrollToDescStart(String d) {
+        UiObject2 o = dev.wait(Until.findObject(By.descStartsWith(d)), 3000);
+        if (o != null) return o;
+        UiObject2 sc = dev.findObject(By.res(PKG, "list"));
+        return sc == null ? null : sc.scrollUntil(androidx.test.uiautomator.Direction.DOWN, Until.findObject(By.descStartsWith(d)));
+    }
+
     @Test public void f_cube_samsung_tabs() {
         try (ActivityScenario<MainActivity> s = ActivityScenario.launch(MainActivity.class)) {
             waitText("خالد الشريف");
             waitText("علي");   // الكل فيه تسجيلات كيوب وسامسونج كمان
             Seed.shot("18-all-with-external");
-            UiObject2 cube = chip("كيوب ");
-            assertEquals("عدد كيوب", "كيوب 2", cube.getText());
+            // كيوب: علي وهدى وسالم فيهم كلام، وملف الرنين بس (ما ردّوش) ينفحص في الخلفية وينخفى
+            UiObject2 cube = waitChipText("كيوب ", "كيوب 3", 120_000);
             cube.click();
             waitText("علي");
             waitText("هدى");

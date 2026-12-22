@@ -64,6 +64,16 @@
                 android:textSize="12sp"
                 android:text="خط · وارد" />
             <TextView
+                android:id="@+id/sim"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
+                android:gravity="center_vertical"
+                android:textColor="@color/sub"
+                android:textSize="12sp"
+                android:textDirection="ltr"
+                android:visibility="gone" />
+            <TextView
                 android:id="@+id/dur"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"

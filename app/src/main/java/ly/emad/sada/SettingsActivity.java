@@ -104,20 +104,33 @@ public class SettingsActivity extends AppCompatActivity {
         header("الجودة");
         RadioGroup qg = new RadioGroup(this);
         qg.setOrientation(RadioGroup.HORIZONTAL);
-        final String[] qs = {"عادية", "HD · موصى بها", "عالية جدًا"};
+        qg.setGravity(Gravity.CENTER_VERTICAL);
+        final String[] qs = {"عادية", "HD ★", "عالية جدًا"};
         for (int i = 0; i < qs.length; i++) {
             RadioButton rb = new RadioButton(this);
             rb.setId(2000 + i);
             rb.setText(qs[i]);
+            rb.setSingleLine(true);
+            rb.setTextSize(15);
+            rb.setGravity(Gravity.CENTER_VERTICAL);
             rb.setTextColor(ContextCompat.getColor(this, R.color.ink));
             rb.setButtonTintList(ContextCompat.getColorStateList(this, R.color.gold));
             rb.setChecked(store.quality() == i);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1f);
+            RadioGroup.LayoutParams lp = new RadioGroup.LayoutParams(0, -2, 1f);
+            lp.gravity = Gravity.CENTER_VERTICAL;
             rb.setLayoutParams(lp);
             qg.addView(rb);
         }
         qg.setOnCheckedChangeListener((group, id) -> store.setQuality(id - 2000));
-        card(qg);
+        LinearLayout qbox = col();
+        qbox.addView(qg);
+        TextView qh = new TextView(this);
+        qh.setText("★ HD هي الموصى بها: وضوح عالي بحجم صغير.");
+        qh.setTextColor(ContextCompat.getColor(this, R.color.sub));
+        qh.setTextSize(12);
+        qh.setPadding(0, dp(6), 0, 0);
+        qbox.addView(qh);
+        card(qbox);
 
         // صدى 8
         header("الحجم");
@@ -132,7 +145,83 @@ public class SettingsActivity extends AppCompatActivity {
         s8h.setTextSize(13);
         s8h.setPadding(0, 6, 0, 0);
         s8.addView(s8h);
+        TextView s8l = new TextView(this);
+        s8l.setText("مستوى الضغط (كل ما زاد الرقم الصوت أوضح والملف أكبر):");
+        s8l.setTextColor(ContextCompat.getColor(this, R.color.sub));
+        s8l.setTextSize(13);
+        s8l.setPadding(0, dp(10), 0, dp(2));
+        s8.addView(s8l);
+        RadioGroup kg = new RadioGroup(this);
+        kg.setOrientation(RadioGroup.HORIZONTAL);
+        final int[] kbs = {8, 12, 16, 24};
+        final String[] kls = {"8", "12", "16", "24"};
+        for (int i = 0; i < kbs.length; i++) {
+            RadioButton rb = new RadioButton(this);
+            rb.setId(2100 + kbs[i]);
+            rb.setText(kls[i]);
+            rb.setSingleLine(true);
+            rb.setTextSize(13);
+            rb.setTextColor(ContextCompat.getColor(this, R.color.ink));
+            rb.setButtonTintList(ContextCompat.getColorStateList(this, R.color.gold));
+            rb.setChecked(store.sada8Kbps() == kbs[i]);
+            rb.setContentDescription("sada8k:" + kbs[i]);
+            rb.setLayoutParams(new RadioGroup.LayoutParams(0, -2, 1f));
+            kg.addView(rb);
+        }
+        final TextView s8size = new TextView(this);
+        s8size.setTextColor(ContextCompat.getColor(this, R.color.gold_soft));
+        s8size.setTextSize(13);
+        s8size.setText(sada8SizeText(store.sada8Kbps()));
+        kg.setOnCheckedChangeListener((g, id) -> { store.setSada8Kbps(id - 2100); s8size.setText(sada8SizeText(id - 2100)); });
+        s8.addView(kg);
+        s8.addView(s8size);
+        TextView s8q = new TextView(this);
+        s8q.setText("مع صدى 8 الملف الأخير يتحدد بالمستوى هذا، مش بالجودة اللي فوق.");
+        s8q.setTextColor(ContextCompat.getColor(this, R.color.sub));
+        s8q.setTextSize(12);
+        s8q.setPadding(0, dp(4), 0, 0);
+        s8.addView(s8q);
         card(s8);
+
+        // عرض الشاشة
+        header("ترتيب التبويبات");
+        LinearLayout tb = col();
+        TextView tbh = new TextView(this);
+        tbh.setText("اسحب من ≡ أو استعمل الأسهم. الأول يبان على اليمين. العين تخفي التبويب أو تظهره.");
+        tbh.setTextColor(ContextCompat.getColor(this, R.color.sub));
+        tbh.setTextSize(12);
+        tbh.setPadding(0, 0, 0, dp(6));
+        tb.addView(tbh);
+        tb.addView(TabOrderView.create(this, store));
+        card(tb);
+
+        header("عرض الخط");
+        LinearLayout sm = col();
+        TextView smh = new TextView(this);
+        smh.setText("على كل مكالمة خط: الشريحة اللي طلعت منها المكالمة أو جت عليها.");
+        smh.setTextColor(ContextCompat.getColor(this, R.color.sub));
+        smh.setTextSize(12);
+        sm.addView(smh);
+        RadioGroup sg = new RadioGroup(this);
+        final String[] sms = {"الرقم والأيقونة", "الرقم بس", "الأيقونة بس", "لا شي"};
+        for (int i = 0; i < sms.length; i++) {
+            RadioButton rb = new RadioButton(this);
+            rb.setId(3200 + i);
+            rb.setText(sms[i]);
+            rb.setTextColor(ContextCompat.getColor(this, R.color.ink));
+            rb.setButtonTintList(ContextCompat.getColorStateList(this, R.color.gold));
+            rb.setChecked(store.simShow() == i);
+            rb.setContentDescription("simShow:" + i);
+            sg.addView(rb);
+        }
+        sg.setOnCheckedChangeListener((g, id) -> store.setSimShow(id - 3200));
+        sm.addView(sg);
+        TextView smn = new TextView(this);
+        smn.setText("لو الشريحة ما تعطيش رقمها، تبان الأيقونة بس.");
+        smn.setTextColor(ContextCompat.getColor(this, R.color.sub));
+        smn.setTextSize(12);
+        sm.addView(smn);
+        card(sm);
 
         // ما يتم تسجيله
         header("ما يتم تسجيله");
@@ -600,6 +689,8 @@ public class SettingsActivity extends AppCompatActivity {
         row.addView(state);
 
         SwitchCompat s = new SwitchCompat(this);
+        // المفعّل: الزر على اليمين والمسار أخضر (في الواجهة العربية أندرويد يقلبه لليسار فيبان كأنه مطفي)
+        s.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         s.setChecked(on);
         s.setThumbTintList(ContextCompat.getColorStateList(this, R.color.switch_thumb));
         s.setTrackTintList(ContextCompat.getColorStateList(this, R.color.switch_track));
@@ -609,6 +700,12 @@ public class SettingsActivity extends AppCompatActivity {
         });
         row.addView(s);
         return row;
+    }
+
+    static String sada8SizeText(int k) {
+        int kb = Math.round(k * 60f / 8f * 0.97f);
+        String q = k <= 8 ? "أصغر حجم، كلام واضح بس فيه خشونة" : k <= 12 ? "أنعم بكثير، حجم معقول" : k <= 16 ? "نقي، قريب من الأصل" : "أنقى شي، تقريباً نفس الأصل";
+        return k + " كيلوبت: الدقيقة حوالي " + kb + " كيلو · " + q;
     }
 
     private void applyState(TextView state, boolean on) {

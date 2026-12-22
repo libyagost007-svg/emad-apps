@@ -1,5 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
-    <application android:networkSecurityConfig="@xml/net_debug" />
+    <!-- نسخة الاختبار بس: مكالمة «تطبيق» وهمية تمر على نظام الاتصال زي واتساب، باش نثبتوا إنها ما تتسجلش «خط» -->
+    <uses-permission android:name="android.permission.MANAGE_OWN_CALLS" />
+    <application android:networkSecurityConfig="@xml/net_debug">
+        <service
+            android:name="ly.emad.sada.FakeVoipService"
+            android:exported="true"
+            android:permission="android.permission.BIND_TELECOM_CONNECTION_SERVICE">
+            <intent-filter>
+                <action android:name="android.telecom.ConnectionService" />
+            </intent-filter>
+        </service>
+    </application>
 </manifest>
