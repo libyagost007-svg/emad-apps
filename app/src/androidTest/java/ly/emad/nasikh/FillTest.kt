@@ -96,27 +96,84 @@ class FillTest {
         assertEquals("Gemini مش متاح من منطقتك", FillAi.why(400, """{"error":{"code":400,"message":"User location is not supported for the API use.","status":"FAILED_PRECONDITION"}}"""))
     }
 
-    /** الشبكة: النموذج الأول مش موجود، والثاني يرفض إطفاء التفكير، فيعاود بدونه وينجح. */
+    private fun okReply(t: String) = 200 to org.json.JSONObject().put("candidates", org.json.JSONArray().put(org.json.JSONObject().put("content", org.json.JSONObject().put("parts",
+        org.json.JSONArray().put(org.json.JSONObject().put("text", "نفكر…").put("thought", true)).put(org.json.JSONObject().put("text", t)))))).toString()
+    private val listJson = """{"models":[
+        {"name":"models/gemini-2.5-flash","supportedGenerationMethods":["generateContent"]},
+        {"name":"models/gemini-3.5-flash","supportedGenerationMethods":["generateContent","countTokens"]},
+        {"name":"models/gemini-3.8-flash","supportedGenerationMethods":["generateContent"]},
+        {"name":"models/gemini-3.6-flash","supportedGenerationMethods":["generateContent"]},
+        {"name":"models/gemini-3.1-flash-lite","supportedGenerationMethods":["generateContent"]},
+        {"name":"models/gemini-3.5-flash-lite","supportedGenerationMethods":["generateContent"]},
+        {"name":"models/gemini-3.8-flash-tts","supportedGenerationMethods":["generateContent"]},
+        {"name":"models/gemini-3-flash-preview","supportedGenerationMethods":["generateContent"]},
+        {"name":"models/gemini-embedding-2","supportedGenerationMethods":["embedContent"]},
+        {"name":"models/gemini-flash-latest","supportedGenerationMethods":["generateContent"]}]}"""
+    private fun pingErr() = runCatching { kotlinx.coroutines.runBlocking { FillAi.ping("k") } }.exceptionOrNull()?.message ?: "نجح"
+
+    /** الشبكة: النموذج الأول مش موجود، والثاني يرفض إعدادات التفكير، فيعاود بأقل منها وينجح. */
     @Test fun network() {
-        val calls = mutableListOf<String>()
-        fun ok(t: String) = 200 to org.json.JSONObject().put("candidates", org.json.JSONArray().put(org.json.JSONObject().put("content", org.json.JSONObject().put("parts",
-            org.json.JSONArray().put(org.json.JSONObject().put("text", "نفكر…").put("thought", true)).put(org.json.JSONObject().put("text", t)))))).toString()
+        val calls = mutableListOf<String>(); FillPrefs.models = emptyList()
         try {
             FillAi.transport = { m, j -> calls.add(m + if (j.contains("thinkingConfig")) "+t" else ""); when {
-                m == FillAi.models[0] -> 404 to """{"error":{"code":404,"message":"models/x is not found","status":"NOT_FOUND"}}"""
-                j.contains("thinkingConfig") -> 400 to """{"error":{"code":400,"message":"Thinking budget is not supported for this model.","status":"INVALID_ARGUMENT"}}"""
-                else -> ok(reply)
+                m == "LIST" -> 503 to """{"error":{"code":503,"message":"unavailable","status":"UNAVAILABLE"}}"""
+                m == FillAi.fallback[0] -> 404 to """{"error":{"code":404,"message":"models/x is not found","status":"NOT_FOUND"}}"""
+                j.contains("thinkingConfig") -> 400 to """{"error":{"code":400,"message":"Thinking level is not supported for this model.","status":"INVALID_ARGUMENT"}}"""
+                else -> okReply(reply)
             } }
             val r = kotlinx.coroutines.runBlocking { FillAi.ask("k", Pages("s", listOf(source()), null), Pages("f", listOf(form()), null)) }
-            assertEquals(listOf(FillAi.models[0] + "+t", FillAi.models[1] + "+t", FillAi.models[1]), calls); assertEquals(4, r.second.size); assertEquals("طلب خدمة مصرفية", r.first)
-            // اختبار المفتاح: رد سريع بالنموذج والوقت
-            calls.clear(); FillAi.transport = { m, _ -> calls.add(m); ok("OK") }
-            val p = kotlinx.coroutines.runBlocking { FillAi.ping("k") }; assertTrue(p, p.startsWith("المفتاح شغال") && p.contains(FillAi.models[0]))
+            val m0 = FillAi.fallback[0]; val m1 = FillAi.fallback[1]
+            assertEquals(listOf("LIST", "$m0+t", "$m1+t", "$m1+t", m1), calls); assertEquals(4, r.second.size); assertEquals("طلب خدمة مصرفية", r.first)
             // حد الاستخدام: رسالة واضحة فيها الكود
             FillAi.transport = { _, _ -> 429 to """{"error":{"code":429,"message":"Resource has been exhausted","status":"RESOURCE_EXHAUSTED"}}""" }
-            val e = runCatching { kotlinx.coroutines.runBlocking { FillAi.ping("k") } }.exceptionOrNull()?.message ?: ""
-            assertTrue(e, e.contains("حد الاستخدام") && e.contains("429"))
-        } finally { FillAi.transport = null }
+            val e = pingErr(); assertTrue(e, e.contains("حد الاستخدام") && e.contains("429"))
+        } finally { FillAi.transport = null; FillPrefs.models = emptyList() }
+    }
+
+    /** اختبار المفتاح زي ما صار في تلفون عماد: 2.5 مش متاح للمفاتيح الجديدة، والنموذج العام ما ردّش. */
+    @Test fun keyTest() {
+        val calls = mutableListOf<String>(); FillPrefs.models = emptyList(); val log = StringBuilder()
+        try {
+            // يختار من قائمة المفتاح: أحدث Flash ثابتين، أحدث Lite، والاسم العام، بدون tts ولا preview ولا embedding
+            val picked = FillAi.pick(listJson); log.append("picked=$picked\n")
+            assertEquals(listOf("gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-flash-latest"), picked)
+            assertEquals("Gemini 3: أقل تفكير أول", "minimal", FillAi.thinkings("gemini-3.8-flash")[0]?.optString("thinkingLevel"))
+            assertEquals("Gemini 2.5: التفكير مطفي", 0, FillAi.thinkings("gemini-2.5-flash")[0]?.optInt("thinkingBudget", -1))
+            // 3.8 ما يقبلش minimal فيعاود بـ low وينجح، والنتيجة فيها اسم النموذج
+            FillAi.transport = { m, j -> calls.add(m + (Regex("\"thinkingLevel\":\"(\\w+)\"").find(j)?.groupValues?.get(1)?.let { "+$it" } ?: "")); when {
+                m == "LIST" -> 200 to listJson
+                j.contains("minimal") -> 400 to """{"error":{"code":400,"message":"thinking_level minimal is not supported by this model","status":"INVALID_ARGUMENT"}}"""
+                else -> okReply("OK")
+            } }
+            val p = kotlinx.coroutines.runBlocking { FillAi.ping("k") }; log.append("ok: $p $calls\n")
+            assertTrue(p, p.startsWith("المفتاح شغال") && p.contains("gemini-3.8-flash")); assertEquals(listOf("LIST", "gemini-3.8-flash+minimal", "gemini-3.8-flash+low"), calls)
+            assertEquals("النموذج اللي ردّ يتحفظ للتعبئة", "gemini-3.8-flash", FillPrefs.models[0])
+            // النموذج الأول ما ردّش (زي اللي صار): يجرب اللي بعده بدل ما يوقف، واللي ردّ يولّي الأول
+            calls.clear(); FillPrefs.models = emptyList()
+            FillAi.transport = { m, j -> calls.add(m); when { m == "LIST" -> 200 to listJson; m == "gemini-3.8-flash" -> throw FillAi.Slow("Gemini ما ردّش خلال 20 ثانية ($m)"); else -> okReply("OK") } }
+            val p2 = kotlinx.coroutines.runBlocking { FillAi.ping("k") }; log.append("slow first: $p2\n")
+            assertTrue(p2, p2.startsWith("المفتاح شغال") && p2.contains("gemini-3.6-flash")); assertEquals("gemini-3.6-flash", FillPrefs.models[0])
+            // كلهم ما ردّوش: يقول إن الإنترنت والمفتاح تمام والمشكلة في رد النماذج، ويسمّيهم
+            FillPrefs.models = emptyList(); FillAi.transport = { m, _ -> if (m == "LIST") 200 to listJson else throw FillAi.Slow("Gemini ما ردّش خلال 20 ثانية ($m)") }
+            val e1 = pingErr(); log.append("all slow: $e1\n"); assertTrue(e1, e1.startsWith("الإنترنت والمفتاح تمام") && e1.contains("gemini-3.8-flash") && e1.contains("ما ردّش"))
+            // المنطقة مش مدعومة: Google ترد فورا بـ 400 FAILED_PRECONDITION
+            FillAi.transport = { _, _ -> 400 to """{"error":{"code":400,"message":"User location is not supported for the API use.","status":"FAILED_PRECONDITION"}}""" }
+            val e2 = pingErr(); log.append("region: $e2\n"); assertTrue(e2, e2.contains("موقعك"))
+            // مفتاح غلط: نفس رد Google الحقيقي
+            FillAi.transport = { _, _ -> 400 to """{"error":{"code":400,"message":"API key not valid. Please pass a valid API key.","status":"INVALID_ARGUMENT","details":[{"reason":"API_KEY_INVALID"}]}}""" }
+            val e3 = pingErr(); log.append("bad key: $e3\n"); assertTrue(e3, e3.contains("مفتاح Gemini غلط"))
+            // تغيير المفتاح يمسح النماذج المحفوظة
+            FillPrefs.models = listOf("gemini-3.8-flash"); FillPrefs.key = "مفتاح-جديد-للاختبار"; assertTrue(FillPrefs.models.isEmpty())
+        } finally { FillAi.transport = null; FillPrefs.models = emptyList(); FillPrefs.key = ""; File(out, "keytest.txt").writeText(log.toString()) }
+    }
+
+    /** الطريق الحقيقي عبر الإنترنت لخوادم Google بمفتاح وهمي: لازم يرجع «مفتاح غلط» بسرعة، مش انتظار. */
+    @Test fun realNetwork() {
+        FillPrefs.models = emptyList(); val t0 = System.currentTimeMillis()
+        val e = runCatching { kotlinx.coroutines.runBlocking { FillAi.ping("AIzaSyDUMMY-not-a-real-key-000000000000") } }.exceptionOrNull()?.message ?: "نجح"
+        val ms = System.currentTimeMillis() - t0; File(out, "realnet.txt").writeText("$e\n${ms}ms\n")
+        org.junit.Assume.assumeFalse("المحاكي ما عندهش إنترنت: $e", e.contains("ما فيش إنترنت") || e.contains("ما قدرناش نتصلوا"))
+        assertTrue(e, e.contains("مفتاح Gemini غلط")); assertTrue("سريع ($ms)", ms < 15000)
     }
 
     @Test fun flow() {

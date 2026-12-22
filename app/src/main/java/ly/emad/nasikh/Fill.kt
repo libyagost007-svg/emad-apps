@@ -82,11 +82,13 @@ object FillPrefs {
     private var _key by mutableStateOf("")
     private var _paid by mutableStateOf(false)
     private var _blue by mutableStateOf(false)
-    var key: String get() = _key; set(v) { _key = v.trim(); sp?.edit()?.putString("key", _key)?.apply() }
+    var key: String get() = _key; set(v) { val t = v.trim(); if (t != _key) models = emptyList(); _key = t; sp?.edit()?.putString("key", _key)?.apply() }
     /** المفتاح عليه فوترة: Google ما تستخدمش البيانات، فما نحذّروش. */
     var paid: Boolean get() = _paid; set(v) { _paid = v; sp?.edit()?.putBoolean("paid", v)?.apply() }
     var blue: Boolean get() = _blue; set(v) { _blue = v; sp?.edit()?.putBoolean("ink_blue", v)?.apply() }
-    fun init(c: Context) { if (sp != null) return; sp = c.getSharedPreferences("fill", Context.MODE_PRIVATE).also { _key = it.getString("key", "") ?: ""; _paid = it.getBoolean("paid", false); _blue = it.getBoolean("ink_blue", false) /* الافتراضي: كأنه مطبوع (اختيار «أ») */ } }
+    /** النماذج اللي لقيناها متاحة لمفتاحك (تتمسح لو المفتاح تغيّر). */
+    var models: List<String> = emptyList(); set(v) { field = v; sp?.edit()?.putString("models", v.joinToString(","))?.apply() }
+    fun init(c: Context) { if (sp != null) return; sp = c.getSharedPreferences("fill", Context.MODE_PRIVATE).also { _key = it.getString("key", "") ?: ""; _paid = it.getBoolean("paid", false); _blue = it.getBoolean("ink_blue", false) /* الافتراضي: كأنه مطبوع (اختيار «أ») */; models = (it.getString("models", "") ?: "").split(',').filter { m -> m.isNotBlank() } } }
 }
 
 /** خانة في النموذج. box: يسار، فوق، يمين، تحت، بنسب من 0 إلى 1 داخل صفحتها. */
@@ -117,8 +119,39 @@ object FillAi {
     @Volatile var fake: ((Int, Int) -> String)? = null
     /** للاختبار: بدل الشبكة، يستقبل النموذج والطلب ويرجّع (الكود، الرد). */
     @Volatile var transport: ((String, String) -> Pair<Int, String>)? = null
-    /** الأسرع أول: 2.5 Flash يقبل إطفاء التفكير كاملا، وهو اللي كان يطوّل. */
-    val models = listOf("gemini-2.5-flash", "gemini-flash-latest", "gemini-flash-lite-latest")
+    /** لو ما قدرناش نقراو قائمة النماذج: الأسماء الثابتة اللي Google تحوّلها لآخر نسخة.
+     *  (gemini-2.5-flash ما عادش يشتغل للمفاتيح الجديدة، وكان هو الأول فيطلع 404 ونمشوا للي بعده.) */
+    val fallback = listOf("gemini-flash-latest", "gemini-flash-lite-latest", "gemini-2.5-flash")
+    /** النماذج اللي نستعملوها توا، بالترتيب: من قائمة مفتاحك لو قريناها، وإلا الاحتياط. */
+    val models: List<String> get() = FillPrefs.models.ifEmpty { fallback }
+
+    /** رقم نسخة النموذج من اسمه (gemini-3.8-flash → 3.8)، أو null للأسماء العامة. */
+    fun version(m: String): Double? = Regex("^gemini-(\\d+(?:\\.\\d+)?)-").find(m)?.groupValues?.get(1)?.toDoubleOrNull()
+
+    /** من رد قائمة النماذج: أحدث Flash ثابت، واللي قبله، وأحدث Flash-Lite، وبعدين الأسماء العامة احتياط. */
+    fun pick(listJson: String): List<String> {
+        val a = runCatching { JSONObject(listJson).optJSONArray("models") }.getOrNull() ?: return emptyList()
+        val names = ArrayList<String>()
+        for (i in 0 until a.length()) {
+            val o = a.optJSONObject(i) ?: continue; val n = o.optString("name").removePrefix("models/")
+            val meth = o.optJSONArray("supportedGenerationMethods"); var gen = meth == null
+            if (meth != null) for (j in 0 until meth.length()) if (meth.optString(j) == "generateContent") gen = true
+            if (gen) names.add(n)
+        }
+        val flash = names.filter { Regex("^gemini-\\d+(\\.\\d+)?-flash$").matches(it) }.sortedByDescending { version(it) }
+        val lite = names.filter { Regex("^gemini-\\d+(\\.\\d+)?-flash-lite$").matches(it) }.sortedByDescending { version(it) }
+        val out = LinkedHashSet<String>(); out.addAll(flash.take(2)); out.addAll(lite.take(1))
+        if ("gemini-flash-latest" in names) out.add("gemini-flash-latest"); if ("gemini-flash-lite-latest" in names) out.add("gemini-flash-lite-latest")
+        return out.toList().take(5)
+    }
+
+    /** إعدادات التفكير بالترتيب: الأقل تفكير أول (أسرع)، ولو النموذج رفضها نجربوا اللي بعدها. */
+    fun thinkings(m: String): List<JSONObject?> {
+        val v = version(m)
+        val budget0 = JSONObject().put("thinkingBudget", 0)
+        val minimal = JSONObject().put("thinkingLevel", "minimal"); val low = JSONObject().put("thinkingLevel", "low")
+        return when { v != null && v < 3 -> listOf(budget0, null); else -> listOf(minimal, low, null) }
+    }
 
     /** المرحلة الحالية، تعرضها الشاشة مع العدّاد. */
     var stage by mutableStateOf("")
@@ -164,23 +197,26 @@ For each: kind; src_page (1-based SOURCE page); src_box [ymin, xmin, ymax, xmax]
         return Base64.encodeToString(o.toByteArray(), Base64.NO_WRAP)
     }
 
-    private fun body(parts: JSONArray, json: Boolean, think: Boolean): String {
+    private fun body(parts: JSONArray, json: Boolean, think: JSONObject?): String {
         val g = JSONObject().put("temperature", 0)
         if (json) g.put("responseMimeType", "application/json").put("responseSchema", schema)
-        if (think) g.put("thinkingConfig", JSONObject().put("thinkingBudget", 0))
+        if (think != null) g.put("thinkingConfig", JSONObject(think.toString()))
         return JSONObject().put("contents", JSONArray().put(JSONObject().put("role", "user").put("parts", parts))).put("generationConfig", g).toString()
     }
 
-    /** يجرب النماذج بالترتيب، والتفكير مطفي. يرجّع (النموذج، نص الرد). */
-    private fun call(key: String, parts: JSONArray, json: Boolean, wait: Int): Pair<String, String> {
+    /** يجرب النماذج بالترتيب، بأقل تفكير يقبله كل نموذج. يرجّع (النموذج، نص الرد).
+     *  nextOnTimeout: لو نموذج ما ردّش في الوقت نجربوا اللي بعده (في اختبار المفتاح). */
+    private fun call(key: String, parts: JSONArray, json: Boolean, wait: Int, nextOnTimeout: Boolean = false, log: MutableList<String>? = null): Pair<String, String> {
         var last: String? = null
         for (m in models) {
-            var think = true
+            val opts = thinkings(m); var k = 0
             while (true) {
-                val r = post(m, key, body(parts, json, think), wait)
-                // نموذج ما يقبلش إطفاء التفكير: نعاودوا بدون الإعداد
-                if (r.first == 400 && think && (r.second.contains("thinking", true) || r.second.contains("budget", true))) { think = false; continue }
-                if (r.first == 404) { last = "النموذج $m مش متاح"; break }
+                val r = try { post(m, key, body(parts, json, opts.getOrNull(k)), wait) } catch (e: Slow) {
+                    last = e.message; log?.add(e.message ?: ""); if (nextOnTimeout) break else error(e.message ?: "")
+                }
+                // نموذج ما يقبلش إعداد التفكير هذا: نجربوا الإعداد اللي بعده
+                if (r.first == 400 && k < opts.size - 1 && Regex("think|budget|level", RegexOption.IGNORE_CASE).containsMatchIn(r.second)) { k++; continue }
+                if (r.first == 404) { last = "النموذج $m مش متاح لمفتاحك"; log?.add(last); break }
                 if (r.first != 200) error(why(r.first, r.second) + " (كود ${r.first}، $m)")
                 val o = JSONObject(r.second); val c = o.optJSONArray("candidates")?.optJSONObject(0) ?: error("Gemini ما رجّعش رد ($m)")
                 val text = StringBuilder(); c.optJSONObject("content")?.optJSONArray("parts")?.let { a -> for (i in 0 until a.length()) { val p = a.getJSONObject(i); if (!p.optBoolean("thought")) text.append(p.optString("text")) } }
@@ -191,11 +227,30 @@ For each: kind; src_page (1-based SOURCE page); src_box [ymin, xmin, ymax, xmax]
         error(last ?: "ما قدرناش نوصلوا لـ Gemini")
     }
 
-    /** اختبار المفتاح: كلمة وحدة بلا صور، ويرجّع النتيجة والوقت. */
+    /** النموذج ما ردّش في الوقت (الاتصال والرفع تموا). */
+    class Slow(msg: String) : IllegalStateException(msg)
+
+    /** يقرا النماذج المتاحة لمفتاحك من Google ويحفظ أحسنها. سريع: ما فيه حتى توليد.
+     *  يفرّق بين: ما فيش إنترنت، مفتاح غلط، منطقة مش مدعومة. */
+    fun refresh(key: String): List<String> {
+        val r = get("models?pageSize=1000", key)
+        if (r.first != 200) error(why(r.first, r.second) + " (كود ${r.first})")
+        val ms = pick(r.second); if (ms.isNotEmpty()) FillPrefs.models = ms
+        return ms
+    }
+
+    /** اختبار المفتاح على مرحلتين: قائمة النماذج (توصّل، مفتاح، منطقة)، وبعدين رد قصير.
+     *  يرجّع النتيجة والوقت، ولو فشل يقول وين بالضبط. */
     suspend fun ping(key: String): String = withContext(Dispatchers.IO) {
         check(key.isNotBlank()) { "حط المفتاح أول" }
         val t0 = System.currentTimeMillis()
-        val (m, _) = call(key, JSONArray().put(JSONObject().put("text", "Reply with the single word OK")), false, 30)
+        at("نقراو النماذج المتاحة لمفتاحك")
+        val ms = refresh(key)
+        val log = ArrayList<String>()
+        val (m, _) = try { call(key, JSONArray().put(JSONObject().put("text", "Reply with the single word OK")), false, 20, nextOnTimeout = true, log = log) } catch (e: Slow) { throw e } catch (e: IllegalStateException) {
+            error("الإنترنت والمفتاح تمام" + (if (ms.isNotEmpty()) " (${ms.size} نماذج متاحة)" else "") + "، لكن: " + (if (log.isNotEmpty()) log.joinToString("، ") else e.message))
+        }
+        FillPrefs.models = listOf(m) + models.filter { it != m } // اللي ردّ يولّي الأول في التعبئة
         "المفتاح شغال، ردّ خلال " + String.format(java.util.Locale.US, "%.1f", (System.currentTimeMillis() - t0) / 1000f) + " ثانية ($m)"
     }
 
@@ -204,6 +259,7 @@ For each: kind; src_page (1-based SOURCE page); src_box [ymin, xmin, ymax, xmax]
         elements = emptyList()
         fake?.let { at("ننتظروا رد Gemini"); val r = it(src.pics.size, form.pics.size); elements = elements(r, src.pics.size, form.pics.size); font = fontOf(r); return@withContext parse(r, form.pics.size) }
         check(key.isNotBlank()) { "حط مفتاح Gemini في الإعدادات أول" }
+        if (FillPrefs.models.isEmpty()) runCatching { at("نقراو النماذج المتاحة لمفتاحك"); refresh(key) }
         val parts = JSONArray().put(JSONObject().put("text", prompt))
         src.pics.forEachIndexed { i, b -> parts.put(JSONObject().put("text", "SOURCE page ${i + 1}")); parts.put(JSONObject().put("inlineData", JSONObject().put("mimeType", "image/jpeg").put("data", jpeg(b)))) }
         form.pics.forEachIndexed { i, b -> parts.put(JSONObject().put("text", "FORM page ${i + 1}")); parts.put(JSONObject().put("inlineData", JSONObject().put("mimeType", "image/jpeg").put("data", jpeg(b)))) }
@@ -235,26 +291,43 @@ For each: kind; src_page (1-based SOURCE page); src_box [ymin, xmin, ymax, xmax]
         return out.take(6)
     }
 
-    private fun post(model: String, key: String, json: String, wait: Int): Pair<Int, String> {
-        cancelled = false; sent = 0f; at("نتصلوا بـ Gemini")
-        transport?.let { return it(model, json) }
-        val body = json.toByteArray(); mb = body.size / 1048576f
-        val c = try { (URL("https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent").openConnection() as HttpURLConnection) } catch (e: Exception) { error("ما فيش إنترنت") }
-        live = c
+    private fun post(model: String, key: String, json: String, wait: Int): Pair<Int, String> = request(model, "models/$model:generateContent", key, json, wait)
+
+    private fun get(path: String, key: String): Pair<Int, String> = request("LIST", path, key, null, 15)
+
+    /** طلب واحد لـ Gemini. الأخطاء بالعربي وتقول وين وقف: البحث عن الخادم، الاتصال، الأمان، الرفع، أو الرد. */
+    private fun request(model: String, path: String, key: String, json: String?, wait: Int): Pair<Int, String> {
+        cancelled = false; sent = 0f; if (json != null) at("نتصلوا بـ Gemini")
+        transport?.let { return it(model, json ?: "") }
+        val body = json?.toByteArray(); mb = (body?.size ?: 0) / 1048576f
+        val host = "generativelanguage.googleapis.com"
+        try { java.net.InetAddress.getByName(host) } catch (e: java.net.UnknownHostException) { error("ما فيش إنترنت، أو الشبكة ما لقتش خوادم Google") }
+        val c = try { (URL("https://$host/v1beta/$path").openConnection() as HttpURLConnection) } catch (e: Exception) { error("ما فيش إنترنت") }
+        live = c; var phase = "connect"
         try {
-            c.requestMethod = "POST"; c.connectTimeout = 15000; c.readTimeout = wait * 1000; c.doOutput = true; c.setFixedLengthStreamingMode(body.size)
-            c.setRequestProperty("Content-Type", "application/json; charset=utf-8"); c.setRequestProperty("x-goog-api-key", key)
-            c.outputStream.use { o -> at("نرفعوا"); var i = 0; while (i < body.size) { val n = minOf(16384, body.size - i); o.write(body, i, n); i += n; sent = i.toFloat() / body.size } }
-            at("ننتظروا رد Gemini")
+            c.connectTimeout = 15000; c.readTimeout = wait * 1000; c.setRequestProperty("x-goog-api-key", key)
+            if (body != null) {
+                c.requestMethod = "POST"; c.doOutput = true; c.setFixedLengthStreamingMode(body.size); c.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                c.connect(); phase = "upload"
+                c.outputStream.use { o -> at("نرفعوا"); var i = 0; while (i < body.size) { val n = minOf(16384, body.size - i); o.write(body, i, n); i += n; sent = i.toFloat() / body.size } }
+                at("ننتظروا رد Gemini")
+            } else { c.requestMethod = "GET"; c.connect() }
+            phase = "wait"
             val code = c.responseCode
             val text = (if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.use { it.readText() } ?: ""
             return code to text
-        } catch (e: java.net.UnknownHostException) { error("ما فيش إنترنت، أو خوادم Google مش واصلة")
+        } catch (e: java.net.UnknownHostException) { error("ما فيش إنترنت، أو الشبكة ما لقتش خوادم Google")
         } catch (e: java.net.SocketTimeoutException) {
-            error(when { stage.startsWith("نتصلوا") -> "ما قدرناش نتصلوا بخوادم Google خلال 15 ثانية"; stage.startsWith("نرفعوا") -> "الرفع وقف عند ${(sent * 100).toInt()}%، الإنترنت ضعيف"; else -> "Gemini ما ردّش خلال $wait ثانية ($model)" })
+            when (phase) {
+                "connect" -> error("ما قدرناش نتصلوا بخوادم Google خلال 15 ثانية، الشبكة ضعيفة أو تحجبها")
+                "upload" -> error("الرفع وقف عند ${(sent * 100).toInt()}%، الإنترنت ضعيف")
+                else -> if (json == null) error("Google ما ردّتش على قائمة النماذج خلال $wait ثانية، الشبكة ضعيفة") else throw Slow("Gemini ما ردّش خلال $wait ثانية ($model)")
+            }
+        } catch (e: javax.net.ssl.SSLException) {
+            error("الاتصال الآمن بـ Google انقطع، ممكن الشبكة أو برنامج VPN يحجبها")
         } catch (e: java.io.IOException) {
             if (cancelled) throw java.util.concurrent.CancellationException("انلغى")
-            error("انقطع الاتصال أثناء «${stage}» ($model)")
+            error(if (phase == "connect") "ما قدرناش نتصلوا بخوادم Google (${e.javaClass.simpleName})" else "انقطع الاتصال أثناء «${stage}» ($model)")
         } finally { live = null; c.disconnect() }
     }
 
@@ -262,8 +335,8 @@ For each: kind; src_page (1-based SOURCE page); src_box [ymin, xmin, ymax, xmax]
     fun why(code: Int, body: String): String {
         val e = runCatching { JSONObject(body).getJSONObject("error") }.getOrNull(); val msg = e?.optString("message").orEmpty(); val st = e?.optString("status").orEmpty()
         return when {
-            msg.contains("API key", true) || st == "UNAUTHENTICATED" || code == 401 -> "مفتاح Gemini غلط، راجعه في الإعدادات"
-            msg.contains("location", true) || msg.contains("region", true) -> "Gemini مش متاح من منطقتك"
+            msg.contains("API key", true) || body.contains("API_KEY_INVALID") || st == "UNAUTHENTICATED" || code == 401 -> "مفتاح Gemini غلط، راجعه في الإعدادات"
+            msg.contains("location", true) || msg.contains("region", true) || st == "FAILED_PRECONDITION" -> "Google ما تسمحش باستعمال Gemini من موقعك الحالي"
             code == 429 || st == "RESOURCE_EXHAUSTED" -> "وصلت حد الاستخدام المجاني، استنى دقيقة وعاود"
             code == 403 || st == "PERMISSION_DENIED" -> "المفتاح ما عندهش صلاحية لـ Gemini، راجعه في الإعدادات"
             code == 400 -> "Gemini رفض الطلب، جرّب صور أوضح"
@@ -810,6 +883,7 @@ object FillState {
             testing = true; test = null
             Engine.scope.launch { test = try { FillAi.ping(FillPrefs.key) to true } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Throwable) { (e.message ?: "فشل الاختبار") to false } finally { testing = false } }
         }
+        if (testing && FillAi.stage.isNotEmpty()) Text(FillAi.stage + "…", color = Mist, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
         test?.let { (t, ok) -> Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) { Icon(if (ok) Icons.Rounded.CheckCircle else Icons.Rounded.ErrorOutline, null, Modifier.size(18.dp), tint = if (ok) Beam else Alarm); Spacer(Modifier.width(8.dp)); Text(t, color = if (ok) Beam else Alarm, fontSize = 14.sp, lineHeight = 20.sp) } }
         Row(Modifier.padding(top = 8.dp).fillMaxWidth().heightIn(min = 64.dp).press { FillPrefs.paid = !FillPrefs.paid }, verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
