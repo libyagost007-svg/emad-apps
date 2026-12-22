@@ -1,0 +1,273 @@
+package ly.emad.souq;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
+
+import android.app.Instrumentation;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.Person;
+import android.app.UiAutomation;
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.os.ParcelFileDescriptor;
+import android.os.SystemClock;
+import android.service.notification.StatusBarNotification;
+import android.util.Log;
+import android.view.View;
+import android.widget.TextView;
+
+import androidx.test.core.app.ActivityScenario;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
+
+import org.junit.BeforeClass;
+import org.junit.FixMethodOrder;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.junit.runners.MethodSorters;
+
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
+
+/** اختبارات على محاكي أندرويد حقيقي: الشاشات، التنبيهات، قراية إشعارات القروبات، والمصادر الحقيقية على النت. */
+@RunWith(AndroidJUnit4.class)
+@FixMethodOrder(MethodSorters.NAME_ASCENDING)
+public class DeviceTest {
+    static final String T = "SouqTest";
+    static Instrumentation ins;
+    static UiAutomation ui;
+    static Context ctx;
+
+    @BeforeClass public static void setUp() {
+        ins = InstrumentationRegistry.getInstrumentation();
+        ui = ins.getUiAutomation();
+        ctx = ins.getTargetContext();
+        shell("pm grant ly.emad.souq android.permission.POST_NOTIFICATIONS");
+        shell("settings put global window_animation_scale 0");
+    }
+
+    static String shell(String cmd) {
+        try (ParcelFileDescriptor pfd = ui.executeShellCommand(cmd);
+             FileInputStream in = new FileInputStream(pfd.getFileDescriptor())) {
+            byte[] b = new byte[4096];
+            StringBuilder sb = new StringBuilder();
+            int n;
+            while ((n = in.read(b)) > 0) sb.append(new String(b, 0, n));
+            return sb.toString();
+        } catch (Exception e) { return ""; }
+    }
+
+    static void shot(String name) {
+        SystemClock.sleep(900);
+        Bitmap b = ui.takeScreenshot();
+        if (b == null) return;
+        File dir = new File(ctx.getExternalFilesDir(null), "shots");
+        dir.mkdirs();
+        try (FileOutputStream o = new FileOutputStream(new File(dir, name + ".png"))) {
+            b.compress(Bitmap.CompressFormat.PNG, 100, o);
+        } catch (Exception e) { Log.w(T, "shot", e); }
+    }
+
+    static Map<String, Double> m(Object... kv) {
+        Map<String, Double> r = new LinkedHashMap<>();
+        for (int i = 0; i < kv.length; i += 2) r.put((String) kv[i], (Double) kv[i + 1]);
+        return r;
+    }
+
+    /** بيانات تجريبية زي اللي في الأمثلة: كاش 11.59، صك حسب المصرف، رسمي 6.55، وتاريخ شهر. */
+    static void seed() {
+        Store.reset(ctx);
+        long now = System.currentTimeMillis();
+        Store.addSource(ctx, new Store.Source("tg:benghazi_fx", Store.T_TG, "صرافة بنغازي", "قناة تيليجرام · @benghazi_fx", true));
+        Store.saveReading(ctx, new Agg.Reading("ean", now - Agg.HOUR, m(Parser.USD, 11.59, Parser.EUR, 12.39, Parser.GBP, 14.55, Parser.EGP, 0.20, Parser.TND, 3.44)), false);
+        Store.saveReading(ctx, new Agg.Reading("wasat", now - 20 * Agg.HOUR, m(Parser.USD, 11.55, Parser.EUR, 12.53, Parser.GBP, 14.55)), false);
+        Store.saveReading(ctx, new Agg.Reading("tg:benghazi_fx", now - 30 * 60_000L, m(Parser.USD, 11.60, Parser.JUM, 11.87, Parser.WAH, 11.88, Parser.TAN, 11.89, Parser.NCB, 11.87)), false);
+        Store.saveReading(ctx, new Agg.Reading("wasat_o", now - 2 * Agg.DAY, m(Parser.USD, 6.55, Parser.EUR, 6.98, Parser.GBP, 8.36, Parser.TND, 2.09)), false);
+        Store.saveReading(ctx, new Agg.Reading("fx", now, m("usd_egp", 53.86)), false);
+        double[] month = {10.86, 10.92, 10.97, 11.03, 11.01, 11.08, 11.15, 11.12, 11.21, 11.28, 11.24, 11.33, 11.40, 11.47, 11.52, 11.61,
+                11.70, 11.78, 11.72, 11.66, 11.61, 11.63, 11.58, 11.61, 11.55, 11.57, 11.55, 11.61, 11.55};
+        for (int i = 0; i < month.length; i++) {
+            long t = now - (long) (month.length - i) * Agg.DAY;
+            Store.saveDay(ctx, t, m(Parser.USD, month[i], Parser.CHQ, month[i] + 0.29, Parser.JUM, month[i] + 0.29, Parser.WAH, month[i] + 0.27,
+                    Parser.TAN, month[i] + 0.26, Parser.NCB, month[i] + 0.28, "o_usd", 6.55));
+        }
+        Store.putLong(ctx, "last_fetch", now);
+        Refresh.recompute(ctx);
+    }
+
+    static <T extends View> T find(ActivityScenario<MainActivity> sc, String tag) {
+        AtomicReference<View> v = new AtomicReference<>();
+        sc.onActivity(a -> v.set(a.getWindow().getDecorView().findViewWithTag(tag)));
+        @SuppressWarnings("unchecked") T r = (T) v.get();
+        return r;
+    }
+
+    static void click(ActivityScenario<MainActivity> sc, String tag) {
+        sc.onActivity(a -> {
+            View v = a.getWindow().getDecorView().findViewWithTag(tag);
+            assertNotNull("ما لقيناش " + tag, v);
+            v.performClick();
+        });
+        SystemClock.sleep(500);
+    }
+
+    @Test public void a_screensWithSeededData() {
+        seed();
+        Map<String, Double> p = Store.nowParallel(ctx);
+        assertEquals(11.59, p.get(Parser.USD), 1e-9);
+        assertEquals(11.875, p.get(Parser.CHQ), 1e-9);
+        assertEquals(6.55, Store.nowOfficial(ctx).get(Parser.USD), 1e-9);
+        assertEquals(6.55 / 53.86, Store.nowOfficial(ctx).get(Parser.EGP), 1e-9);
+        try (ActivityScenario<MainActivity> sc = ActivityScenario.launch(MainActivity.class)) {
+            SystemClock.sleep(1500);
+            TextView hero = find(sc, "hero_usd");
+            assertNotNull(hero);
+            assertEquals("11.59", hero.getText().toString());
+            shot("1-home");
+            click(sc, "cheque_card");
+            assertNotNull(find(sc, "screen_cheque"));
+            shot("5-cheque");
+            click(sc, "back");
+            click(sc, "tab_chart");
+            assertNotNull(find(sc, "chart"));
+            shot("2-chart");
+            click(sc, "tab_alerts");
+            assertNotNull(find(sc, "add_rule"));
+            shot("3-alerts");
+            click(sc, "tab_sources");
+            assertNotNull(find(sc, "discover_btn"));
+            shot("4-sources");
+            Store.Candidate a = new Store.Candidate();
+            a.handle = "benghazi_rates"; a.platform = "tg"; a.title = "أسعار صرافة بنغازي"; a.score = 92; a.desc = "ينشر 6 مرات في اليوم · كاش وصك";
+            Store.Candidate b = new Store.Candidate();
+            b.handle = "dollar_price"; b.platform = "tg"; b.title = "سعر الدولار اليوم"; b.score = 12; b.rejected = true; b.desc = "مرفوضة: أسعارها لبلاد ثانية مش ليبيا";
+            Store.saveCandidates(ctx, java.util.Arrays.asList(a, b));
+            Store.putLong(ctx, "last_discover", System.currentTimeMillis() - Agg.HOUR);
+            click(sc, "discover_btn");
+            assertNotNull(find(sc, "screen_discover"));
+            shot("6-discover");
+        }
+    }
+
+    @Test public void b_alertFiresOnceWhenCashCrosses() {
+        Store.reset(ctx);
+        NotificationManager nm = ctx.getSystemService(NotificationManager.class);
+        nm.cancelAll();
+        MainActivity.addManual(ctx, m(Parser.USD, 11.80));
+        assertEquals(0, countAlerts(nm, "cash_up"));
+        MainActivity.addManual(ctx, m(Parser.USD, 12.05));
+        SystemClock.sleep(500);
+        assertEquals(1, countAlerts(nm, "cash_up"));
+        StatusBarNotification n = findAlert(nm, "cash_up");
+        assertEquals("الدولار كاش طلع فوق 12.00", n.getNotification().extras.getString(Notification.EXTRA_TITLE));
+        nm.cancelAll();
+        MainActivity.addManual(ctx, m(Parser.USD, 12.10)); // لسه فوق: ما يعاودش
+        SystemClock.sleep(300);
+        assertEquals(0, countAlerts(nm, "cash_up"));
+        MainActivity.addManual(ctx, m(Parser.USD, 10.90)); // نزل تحت 11: تنبيه النزول
+        SystemClock.sleep(300);
+        assertEquals(1, countAlerts(nm, "cash_down"));
+        nm.cancelAll();
+    }
+
+    static StatusBarNotification findAlert(NotificationManager nm, String rule) {
+        for (StatusBarNotification s : nm.getActiveNotifications()) if (s.getId() == ("alert_" + rule).hashCode()) return s;
+        return null;
+    }
+
+    static int countAlerts(NotificationManager nm, String rule) { return findAlert(nm, rule) == null ? 0 : 1; }
+
+    @Test public void c_groupNotificationIsRead() {
+        Store.reset(ctx);
+        GroupListener.EXTRA.add(ctx.getPackageName());
+        shell("cmd notification allow_listener ly.emad.souq/ly.emad.souq.GroupListener");
+        long until = SystemClock.uptimeMillis() + 15000;
+        while (!GroupListener.enabled(ctx) && SystemClock.uptimeMillis() < until) SystemClock.sleep(300);
+        assertTrue("قراية الإشعارات ما اشتغلتش", GroupListener.enabled(ctx));
+        SystemClock.sleep(2000);
+
+        NotificationManager nm = ctx.getSystemService(NotificationManager.class);
+        nm.createNotificationChannel(new NotificationChannel("test_group", "test", NotificationManager.IMPORTANCE_DEFAULT));
+        Person me = new Person.Builder().setName("أنا").build(), him = new Person.Builder().setName("صراف").build();
+        String group = "صرافة بنغازي";
+        postGroup(nm, 501, me, him, group, "صباح الخير، الدولار كاش 11.62 والصك 11.91");
+        assertTrue("القروب ما بانش في القائمة", waitFor(() -> {
+            for (Store.Seen s : Store.seen(ctx)) if (s.title.equals(group)) return true;
+            return false;
+        }));
+        assertEquals(null, Store.reading(ctx, "grp:" + ctx.getPackageName() + "|" + group)); // ما اختارهش بعد
+        Store.addSource(ctx, new Store.Source("grp:" + ctx.getPackageName() + "|" + group, Store.T_GROUP, group, "واتساب · من الإشعارات", true));
+        postGroup(nm, 502, me, him, group, "تحديث: الدولار كاش 11.64 صك 11.93");
+        assertTrue("السعر ما وصلش من الإشعار", waitFor(() -> {
+            Agg.Reading r = Store.reading(ctx, "grp:" + ctx.getPackageName() + "|" + group);
+            return r != null && Math.abs(r.values.get(Parser.USD) - 11.64) < 1e-9;
+        }));
+        assertEquals(11.64, Store.nowParallel(ctx).get(Parser.USD), 1e-9);
+        assertEquals(11.93, Store.nowParallel(ctx).get(Parser.CHQ), 1e-9);
+        // رسالة عن بلاد ثانية ما تتحسبش
+        postGroup(nm, 503, me, him, group, "الدولار في بغداد 1500 والبصرة 1498");
+        SystemClock.sleep(2500);
+        assertEquals(11.64, Store.nowParallel(ctx).get(Parser.USD), 1e-9);
+        nm.cancelAll();
+        GroupListener.EXTRA.clear();
+    }
+
+    static void postGroup(NotificationManager nm, int id, Person me, Person him, String group, String text) {
+        Notification.MessagingStyle st = new Notification.MessagingStyle(me).setConversationTitle(group).setGroupConversation(true)
+                .addMessage(text, System.currentTimeMillis(), him);
+        nm.notify(id, new Notification.Builder(ctx, "test_group").setSmallIcon(R.drawable.ic_stat).setContentTitle(group).setContentText(text).setStyle(st).build());
+    }
+
+    interface Cond { boolean ok(); }
+
+    static boolean waitFor(Cond c) {
+        long until = SystemClock.uptimeMillis() + 15000;
+        while (SystemClock.uptimeMillis() < until) { if (c.ok()) return true; SystemClock.sleep(300); }
+        return c.ok();
+    }
+
+    /** المصادر الحقيقية على النت: لازم مصدر موازي واحد على الأقل يرجع سعر دولار منطقي. */
+    @Test public void d_liveSources() {
+        Store.reset(ctx);
+        int ok = Refresh.fetchAll(ctx);
+        StringBuilder rep = new StringBuilder("LIVE fetched=" + ok + "\n");
+        for (Agg.Reading r : Store.readings(ctx)) rep.append("LIVE ").append(r.source).append(" ").append(MainActivity.ago(r.time)).append(" ").append(r.values).append("\n");
+        for (Store.Source s : Store.sources(ctx)) rep.append("LIVE status ").append(s.id).append(": ").append(Store.status(ctx, s.id)).append("\n");
+        Map<String, Double> p = Store.nowParallel(ctx), o = Store.nowOfficial(ctx);
+        rep.append("LIVE parallel ").append(p).append("\nLIVE official ").append(o);
+        Log.i(T, rep.toString());
+        System.out.println(rep);
+        Double usd = p.get(Parser.USD);
+        assertNotNull("ولا مصدر موازي رجع سعر دولار\n" + rep, usd);
+        assertTrue(rep.toString(), usd > 7 && usd < 20);
+        try (ActivityScenario<MainActivity> sc = ActivityScenario.launch(MainActivity.class)) {
+            SystemClock.sleep(1500);
+            shot("7-live-home");
+        }
+    }
+
+    /** البحث عن مصادر جديدة على النت. محركات البحث ممكن ترفض المحاكي، فنسجل النتيجة بس. */
+    @Test public void e_liveDiscovery() {
+        Discover.Result r = Discover.run(ctx, s -> Log.i(T, "DISCOVER " + s));
+        List<Store.Candidate> l = Store.candidates(ctx);
+        StringBuilder rep = new StringBuilder("DISCOVER engines=" + r.engineOk + " searched=" + r.searched + " found=" + r.found + "\n");
+        for (Store.Candidate k : l) rep.append("DISCOVER ").append(k.platform).append(" ").append(k.handle).append(" score=").append(k.score)
+                .append(k.rejected ? " rejected " : " ok ").append(k.desc).append("\n");
+        Log.i(T, rep.toString());
+        System.out.println(rep);
+        try (ActivityScenario<MainActivity> sc = ActivityScenario.launch(MainActivity.class)) {
+            SystemClock.sleep(1000);
+            click(sc, "tab_sources");
+            click(sc, "discover_btn");
+            shot("8-live-discover");
+        }
+    }
+}
