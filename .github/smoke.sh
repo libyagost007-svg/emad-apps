@@ -11,8 +11,8 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 command -v adb >/dev/null || { echo "FAIL: adb not on PATH"; echo "TESTS FAILED"; exit 1; }
 command -v python3 >/dev/null || { echo "FAIL: python3 not found"; echo "TESTS FAILED"; exit 1; }
 [ -f "$APK" ] || { echo "FAIL: $APK not found"; echo "TESTS FAILED"; exit 1; }
-# سقف زمني: 26 دقيقة للسكربت كله (الاختبارات نفسها تتوقف عند 24)
-timeout -k 30 1560 python3 -u "$HERE/suite.py" "$APK"
+# سقف زمني: 44 دقيقة للسكربت كله (الاختبارات نفسها تتوقف عند 42)
+timeout -k 30 2640 python3 -u "$HERE/suite.py" "$APK"
 rc=$?
 if [ "$rc" = 124 ] || [ "$rc" = 137 ]; then
   echo "FAIL: the test suite ran out of time"

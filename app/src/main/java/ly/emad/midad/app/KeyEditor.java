@@ -211,7 +211,10 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
         warnView.setVisibility(s.isEmpty() ? View.GONE : View.VISIBLE);
     }
 
+    private String pendingPop = "", pendingFor;
+
     private void refreshPanel() {
+        if (sel == null || !sel.equals(pendingFor)) { pendingPop = ""; pendingFor = sel; }
         if (panel == null) return;
         panel.removeAllViews();
         selTitle = longCmdBtn = null;
@@ -328,6 +331,14 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
         LinearLayout add = Ui.hbox(c);
         EditText nf = Ui.field(c, "حرف جديد", "حرف جديد للقائمة");
         nf.setSingleLine(true);
+        // the panel is rebuilt when the layout moves (the phone keyboard opening/closing hides or shows the dock):
+        // keep what he typed so «أضف للقائمة» still sees it
+        if (!pendingPop.isEmpty()) { nf.setText(pendingPop); nf.setSelection(pendingPop.length()); }
+        nf.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence t, int a1, int b1, int c1) { }
+            @Override public void onTextChanged(CharSequence t, int a1, int b1, int c1) { }
+            @Override public void afterTextChanged(android.text.Editable e) { pendingPop = e.toString(); }
+        });
         add.addView(nf, Ui.lp(0, Ui.WRAP, 1));
         LinearLayout.LayoutParams al = Ui.lp(Ui.WRAP, Ui.WRAP);
         al.setMarginStart(Ui.dp(c, 8));
@@ -336,6 +347,7 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
             if (s.isEmpty()) { a.toast("اكتب الحرف"); return; }
             boolean hadCmd = k.longCmd != null;
             if (!EditOps.addPop(k, s)) { a.toast("«" + s + "» موجود في القائمة"); return; }
+            pendingPop = "";
             if (hadCmd) a.toast("انمسح أمر الضغط المطوّل");
             a.hideKeyboard();
             commit();

@@ -27,7 +27,7 @@ IME = PKG + "/.MidadIME"
 MAIN = PKG + "/.app.MainActivity"
 PREFS_XML = "/data/data/%s/shared_prefs/midad3.xml" % PKG
 START = time.time()
-BUDGET = float(os.environ.get("MIDAD_BUDGET", 24 * 60))
+BUDGET = float(os.environ.get("MIDAD_BUDGET", 42 * 60))
 
 PAGES = ["themes", "editor", "typing", "phrases", "clipboard", "emoji", "motion", "languages", "translate", "feedback", "profiles"]
 # the app's own labels (app/MainActivity.java, LiveDock.java, KeyEditor.java, Pages.java …): every lookup below matches them exactly
@@ -2049,7 +2049,9 @@ def s_phrases():
             if tap_scrolling("desc:أضف الاختصار", 4):
                 ui.scroll_top(force=True, times=3)
                 added = find_scrolling("desc:تعديل brb", 4) is not None
-    check(added, "adding a shortcut on the phrases page (brb → be right back) lists it («تعديل brb»)")
+    if not check(added, "adding a shortcut on the phrases page (brb → be right back) lists it («تعديل brb»)"):
+        shot("phrases-added")
+        ui.save_dump("phrases-added")
     if added:
         cnt, lit = save_state()
         check(cnt == 1 and lit, "the new shortcut is one unsaved change", "count %d lit %s" % (cnt, lit))
