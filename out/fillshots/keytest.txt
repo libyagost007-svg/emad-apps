@@ -1,0 +1,6 @@
+picked=[gemini-3.8-flash, gemini-3.6-flash, gemini-3.5-flash-lite, gemini-flash-latest]
+ok: المفتاح شغال، ردّ خلال 0.1 ثانية (gemini-3.8-flash) [LIST, gemini-3.8-flash+minimal, gemini-3.8-flash+low]
+slow first: المفتاح شغال، ردّ خلال 0.0 ثانية (gemini-3.6-flash)
+all slow: الإنترنت والمفتاح تمام (4 نماذج متاحة)، لكن: Gemini ما ردّش خلال 20 ثانية (gemini-3.8-flash)، Gemini ما ردّش خلال 20 ثانية (gemini-3.6-flash)، Gemini ما ردّش خلال 20 ثانية (gemini-3.5-flash-lite)، Gemini ما ردّش خلال 20 ثانية (gemini-flash-latest)
+region: Google ما تسمحش باستعمال Gemini من موقعك الحالي (كود 400)
+bad key: مفتاح Gemini غلط، راجعه في الإعدادات (كود 400)
