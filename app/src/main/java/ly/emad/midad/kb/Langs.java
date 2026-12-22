@@ -42,6 +42,8 @@ public final class Langs {
             case "ur": return "ابپ";
             case "ckb": return "ئابپ";
             case "ru": return "АБВ";
+            case "bn": return "কখগ";
+            case "my": return "ကခဂ";
             default: return "ABC";
         }
     }

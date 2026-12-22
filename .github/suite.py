@@ -959,6 +959,55 @@ def s_translate():
 
 
 # ====================================================================== 7. themes
+def s_key_designs():
+    """«ترتيب الأزرار»: a ready layout changes the Arabic rows on the keyboard, and the original comes back."""
+    def rows_of(ks):
+        ys = sorted(set(y for _, _, y in ks))
+        return [[n for n, x, y in sorted(ks, key=lambda k: k[1]) if y == yy] for yy in ys]
+
+    def pick(title):
+        launch(tab=1, page="key_order")
+        time.sleep(1.5)
+        hit = ui.tap("desc:" + title, 8, scrolls=6)
+        time.sleep(0.8)
+        no_crash("key_order " + title)
+        return hit
+
+    if not pick("العربية 2 (PC)"):
+        bad("«العربية 2 (PC)» on «ترتيب الأزرار»")
+        return
+    pref = ui.sh("cat /data/data/ly.emad.midad/shared_prefs/settings.xml | grep -E 'name=\"key_design\"'")
+    say("   pref: " + pref.strip()[:160])
+    shot("key-order-arabic2")
+    if show_kb(fresh=True):
+        ks = kb.keys()
+        names = [n for n, _, _ in ks]
+        rows = rows_of(ks)
+        say("   rows: " + " | ".join(" ".join(r) for r in rows))
+        check("ث" in names and "ء" not in names and "ؤ" not in names, "«العربية 2 (PC)»: ث on the keys, ء ؤ ى only on long press", " ".join(names[:50]))
+        r1 = [r for r in rows if "ض" in r]
+        check(r1 and len(r1[0]) == 10 and "ث" not in r1[0], "«العربية 2 (PC)»: first row ض…ج has 10 letters", repr(r1))
+        r3 = [r for r in rows if "ظ" in r]
+        check(r3 and r3[0][-1] == "حذف" and "ث" in r3[0], "«العربية 2 (PC)»: third row ends with ث then delete", repr(r3))
+        shot("keyboard-arabic2")
+        ui.key(4)
+    else:
+        bad("keyboard after choosing «العربية 2 (PC)»")
+    if pick("كيبورد برو (الافتراضي)"):
+        if show_kb(fresh=True):
+            names = [n for n, _, _ in kb.keys()]
+            check("ء" in names and "ؤ" in names, "original order back (ء ؤ on the keys)", " ".join(names[:50]))
+            ui.key(4)
+    else:
+        bad("«كيبورد برو (الافتراضي)» on «ترتيب الأزرار»")
+    # the design editor and the keyboard maker open
+    for page in ("key_design_edit", "keyboard_maker"):
+        launch(tab=1, page=page)
+        time.sleep(1.5)
+        shot("page-" + page)
+        no_crash(page)
+
+
 def s_themes():
     s = show_kb(fresh=True)
     t0 = s.theme if s else None
@@ -1032,6 +1081,7 @@ def main():
         section("tools", s_tools)
         section("translate", s_translate)
         section("themes", s_themes)
+        section("key designs", s_key_designs)
     say("\n=== crash watch  (%s) ===" % elapsed())
     Crashes.new()
     all_logs = ui.sh("logcat -d -b crash -v threadtime", timeout=40)

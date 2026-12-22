@@ -5,7 +5,7 @@ import android.graphics.RectF;
 /** One key of a layout plus its geometry and drawing cache. Owner: kb. */
 public final class Key {
     public static final int CHAR = 0, SHIFT = 1, DEL = 2, ENTER = 3, SPACE = 4, MODE = 5, EMOJI = 6, GLOBE = 7, DIGITS = 8,
-            TASHKEEL = 9, LANG = 10, SPACER = 11;
+            TASHKEEL = 9, LANG = 10, SPACER = 11, ACTION = 12;
     /** Pages (targets of MODE keys). */
     public static final int P_LETTERS = 0, P_SYM1 = 1, P_SYM2 = 2, P_NUM = 3, P_PHONE = 4, P_TASHKEEL = 5;
     /** Special popup / output items. */
@@ -21,6 +21,13 @@ public final class Key {
     public String id;         // stable id for designs (lang:label or fn name)
     public int color;         // per-key colour override from a design (0 = none)
     public boolean hintSmiley;// comma key: small smiley in the corner
+    public int fg;            // per-key content colour from a design (0 = theme)
+    public String action;     // ACTION: command id (see Commands)
+    public String lng;        // command run on long press (design), or null
+    public String end;        // letter written instead when a word ends with this key (design), or null
+    public boolean added;     // a key the user added to the design
+    public boolean customPop; // long-press list set in the design
+    public boolean mergedHint;// hint is a letter merged into this key
 
     // geometry (px, KeyView coordinates)
     public final RectF slot = new RectF();
@@ -66,6 +73,7 @@ public final class Key {
             case MODE: return target == P_LETTERS ? "الحروف" : "الرموز";
             case DIGITS: return "تبديل الأرقام";
             case TASHKEEL: return "التشكيل";
+            case ACTION: return label;
             default: return label;
         }
     }
@@ -73,6 +81,7 @@ public final class Key {
     Key copy() {
         Key k = new Key(type, label, w);
         k.out = out; k.hint = hint; k.pop = pop; k.target = target; k.id = id; k.color = color; k.hintSmiley = hintSmiley;
+        k.fg = fg; k.action = action; k.lng = lng; k.end = end; k.added = added; k.customPop = customPop; k.mergedHint = mergedHint;
         return k;
     }
 }

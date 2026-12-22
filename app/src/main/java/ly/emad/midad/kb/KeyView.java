@@ -444,6 +444,7 @@ public final class KeyView extends View implements Transition.Content {
             }
             int col = theme.labelColor(role, k.row, k.col);
             if (k.color != 0) col = lum(k.color) > 0.55f ? 0xFF000000 : 0xFFFFFFFF;
+            if (k.fg != 0) col = k.fg;
             int a = (int) (255 * labelAlpha);
             if (k.type == Key.SPACE && iosLayout) {
                 long dt = now - spaceLabelShownAt;
@@ -863,6 +864,11 @@ public final class KeyView extends View implements Transition.Content {
             p.cursor = true; p.cursor2d = true; p.lastCurX = p.x; p.lastCurY = p.y;
             setLabelAlpha(0f);
             listener.onCursorMode(true);
+            return;
+        }
+        if (k.lng != null && listener.onLong(k)) {
+            p.longFired = true;
+            if (overlay != null) overlay.hidePreviewNow();
             return;
         }
         String[] dyn = listener.popupFor(k);

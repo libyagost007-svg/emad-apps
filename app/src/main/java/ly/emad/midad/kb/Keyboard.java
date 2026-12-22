@@ -387,7 +387,9 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
         c.page = page;
         c.field = field;
         c.layoutId = Langs.layoutFor(x, lang);
-        c.preset = Prefs.s(x, "key_design_preset", "original");
+        c.design = Designs.current(x);
+        c.pcDhalLetters = Prefs.b(x, "pc_dhal_letters", false);
+        c.popupHint = Prefs.b(x, "popup_hint", false);
         c.numberRow = Prefs.b(x, "number_row", true);
         c.arDigits = Prefs.b(x, "ar_digits", false) && !(numberField && Prefs.b(x, "field_western_digits", true));
         if (appDigits == 0) c.numberRow = false;
@@ -431,7 +433,6 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
     private void rebuild(String transition, int dir) {
         if (kv == null) return;
         KLayout l = Layouts.build(cfg());
-        if ("ar".equals(lang) || !Langs.arabicScript(lang)) Designs.apply(l, Designs.current(ims));
         kv.shift = shift;
         updateKeyLabels();
         kv.setLayout(l, transition, dir);
@@ -775,6 +776,7 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
             if (pendingSpace) { finishComposing(); ic.commitText(" ", 1); lastEditT = SystemClock.uptimeMillis(); }
             pendingSpace = false; autoSpace = false;
             composing.append(text);
+            lastEnd = k != null && k.end != null && !k.end.isEmpty() ? new String[]{text, k.end} : null;
             setComposing(ic);
         } else {
             boolean punct = text.length() == 1 && ".,?!،؟:;؛".indexOf(text.charAt(0)) >= 0;
@@ -809,6 +811,9 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
     /** Commits the composing word (optionally with auto-correct) and learns it. */
     private void finishComposing() { finishWord(false); }
 
+    /** Key typed last in the word that has an end-of-word letter (design): {typed, end}. */
+    private String[] lastEnd;
+
     private void finishWord(boolean bySpace) {
         if (composing.length() == 0) return;
         InputConnection ic = ic();
@@ -824,6 +829,9 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
             String ph = Tools.expandShortcut(ims, typed);
             if (ph != null) { fin = ph; expanded = true; lastAutocorrect = new String[]{typed, ph}; } // delete right after brings «typed» back
         }
+        if (!expanded && lastEnd != null && fin.equals(typed) && fin.endsWith(lastEnd[0]))
+            fin = fin.substring(0, fin.length() - lastEnd[0].length()) + lastEnd[1]; // design: the key's letter at the end of a word
+        lastEnd = null;
         composing.setLength(0);
         String out = expanded ? fin : deco(fin);
         if (ic != null) { ic.commitText(out, 1); lastEditT = SystemClock.uptimeMillis(); }
@@ -1080,12 +1088,14 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
             case Key.GLOBE: case Key.LANG: switchLang(1); break;
             case Key.DIGITS: Prefs.put(ims, "ar_digits", !Prefs.b(ims, "ar_digits", false)); break;
             case Key.TASHKEEL: setPage(page == Key.P_TASHKEEL ? Key.P_LETTERS : Key.P_TASHKEEL); break;
+            case Key.ACTION: runCommand(k.action); break;
             default:
         }
         scheduleTest();
     }
 
     @Override public boolean onLong(Key k) {
+        if (k.lng != null) { runCommand(k.lng); return true; }
         switch (k.type) {
             case Key.GLOBE: case Key.LANG: picker(); return true;
             case Key.EMOJI: finishComposing(); openTool("emoji"); return true;
@@ -1099,6 +1109,22 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
                 if (k.target == Key.P_SYM1 && page == Key.P_LETTERS) { finishComposing(); page = Key.P_SYM1; rebuild(null, 0); scheduleTest(); return true; }
                 return false;
             default: return false;
+        }
+    }
+
+    /** Runs a command of a designed key (kb.Commands ids). */
+    private void runCommand(String cmd) {
+        if (cmd == null) return;
+        finishComposing();
+        switch (cmd) {
+            case "k:lang": switchLang(1); return;
+            case "k:symbols": setPage(Key.P_SYM1); return;
+            case "k:picker": picker(); return;
+            case "d:date": stamp(Key.STAMP_DATE); return;
+            case "d:hijri": stamp(Key.STAMP_HIJRI); return;
+            case "d:time": stamp(Key.STAMP_TIME); return;
+            case "c:select": Commands.run(this, "select_word"); return;
+            default: Commands.run(this, cmd);
         }
     }
 
