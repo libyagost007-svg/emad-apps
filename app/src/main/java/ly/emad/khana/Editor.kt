@@ -324,7 +324,7 @@ private val states = HashMap<String, EditorState>()
 }
 
 @Composable private fun Footer(st: EditorState, act: (String) -> Unit) {
-    Column(Modifier.fillMaxWidth().background(Color(0xFF0C111B)).navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxWidth().background(Color(0xFF0C111B)).navigationBarsPadding().imePadding().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (st.mode == Mode.BLANK) {
             val its = st.items
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
