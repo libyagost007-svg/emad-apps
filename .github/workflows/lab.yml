@@ -6,18 +6,13 @@ permissions:
 jobs:
   tech:
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - name: Tools (whisper turbo, Opus 1.5.2 with NoLACE)
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg autoconf automake libtool > /dev/null
           pip install -q edge-tts pesq soundfile numpy
-          git clone -q --depth 1 --branch v1.7.6 https://github.com/ggml-org/whisper.cpp
-          cmake -S whisper.cpp -B b -DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=OFF -DGGML_AVX=ON -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON -DGGML_OPENMP=OFF > /dev/null
-          cmake --build b -j4 --target whisper-cli > /dev/null
-          curl -sSLf -o turbo.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q8_0.bin
-          curl -sSLf -o vad.bin https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin
           curl -sSLf -o opus.tgz https://downloads.xiph.org/releases/opus/opus-1.5.2.tar.gz
           tar xzf opus.tgz && mv opus-1.5.2 opus && cd opus && ./configure -q --enable-osce --enable-custom-modes > /dev/null && make -j4 > /dev/null && ls -la opus_demo
       - name: Eastern Libyan phone call (WhatsApp-like wideband and 8 kHz line)
@@ -28,33 +23,24 @@ jobs:
           ffmpeg -loglevel error -y -i clean.wav -f lavfi -i "anoisesrc=c=pink:a=0.004" -filter_complex "amix=inputs=2:duration=first:weights=1 1" -ar 16000 -ac 1 call.wav
           ffmpeg -loglevel error -y -i call.wav -af "highpass=f=300,lowpass=f=3400,acompressor=threshold=-18dB:ratio=3" -ar 8000 -ac 1 nb8.wav
           ffmpeg -loglevel error -y -i nb8.wav -ar 16000 -ac 1 line.wav
-      - name: Size and quality per technique
-        env: { LC_ALL: C.UTF-8, PYTHONUTF8: "1" }
-        run: |
-          python3 lab/tech.py call.wav wb
-          python3 lab/tech.py line.wav nb
-      - name: Transcription per technique
-        env: { LC_ALL: C.UTF-8, PYTHONUTF8: "1" }
-        shell: bash
-        run: |
-          set +e
-          P="مكالمة هاتفية باللهجة الليبية الشرقية من بنغازي. السلام عليكم، شن الأخبار، شن أحوالك، باهي، توا، هلبا، نبي، نبيك، زعما، لين توا، ما فيش، معليش، ساهل، غدوة، العشية، الحوش، قداش، كان فيه، يا راجل، المصرف، الفرع، الحوالة، المنظومة، السيولة، كشف الحساب، دينار."
-          run() { ./b/bin/whisper-cli -m turbo.bin -f $1 -l ar -t 4 -bs 1 -bo 1 -np -nt -sns -fa --prompt "$P" --vad -vm vad.bin > o.txt 2>/dev/null; echo "== $1: $(python3 lab/score.py lab/call.txt o.txt)"; }
-          for f in dec_wa_16k_plain dec_wa_8k_plain dec_wa_8k_dn_dtx_nolace dec_wa_10k_dn_dtx_nolace dec_line_16k_plain dec_line_8k_plain dec_line_8k_dn_dtx_nolace dec_line_10k_dn_dtx_nolace; do run $f.wav; done
-      - name: Listening samples (40 s each)
+      - name: Listening samples (40 s each, encoded straight from the 40 s original)
         run: |
           mkdir -p out
-          cut() { ffmpeg -loglevel error -y -ss 0 -t 40 -i "$1" "$2"; }
-          cut call.wav out/whatsapp-0-original.wav
-          cut line.wav out/line-0-original.wav
-          for t in wa line; do
-            n=$([ $t = wa ] && echo whatsapp || echo line)
-            for k in 8 10 12 16; do cut ${t}_${k}k_plain.ogg out/$n-${k}kbps.ogg; done
-            for k in 8 10; do cut ${t}_${k}k_dn_dtx_nolace.wav tmp.wav && ffmpeg -loglevel error -y -i tmp.wav -c:a flac out/$n-${k}kbps-clean-enhanced.flac; done
+          for n in whatsapp line; do
+            src=$([ $n = whatsapp ] && echo call.wav || echo line.wav)
+            ffmpeg -loglevel error -y -ss 0 -t 40 -i $src -ac 1 -ar 16000 -c:a pcm_s16le out/$n-0-original.wav
+            ffmpeg -loglevel error -y -i out/$n-0-original.wav -f s16le in.pcm
+            for k in 8 10 12 16; do
+              ffmpeg -loglevel error -y -i out/$n-0-original.wav -c:a libopus -b:a ${k}k -vbr on -application voip -compression_level 10 -page_duration 1000000 out/$n-${k}kbps.ogg
+            done
+            for k in 8 10; do
+              ./opus/opus_demo voip 16000 1 $((k*1000)) -complexity 10 -dec_complexity 7 in.pcm o.pcm > /dev/null 2>&1
+              ffmpeg -loglevel error -y -f s16le -ar 16000 -ac 1 -i o.pcm -c:a flac out/$n-${k}kbps-enhanced-playback.flac
+            done
           done
           ls -la out
       - name: Publish samples
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           gh release delete sada-samples -y --cleanup-tag 2>/dev/null || true
-          gh release create sada-samples out/* --title "صدى: عينات الحجم والوضوح" --notes "عينات 40 ثانية من مكالمة بلهجة بنغازي (أصوات ليبية مركبة). الأصل، و8 و10 و12 و16 كيلوبت، وكمان 8 و10 مع تنظيف الضجة وتحسين الصوت عند السماع. واتساب وخط." --prerelease --target sada-lab-dialect
+          gh release create sada-samples out/* --title "صدى: عينات الحجم والوضوح" --notes "عينات 40 ثانية من مكالمة بلهجة بنغازي (أصوات ليبية مركبة). الأصل، و8 و10 و12 و16 كيلوبت (ملف ogg بحجمه الحقيقي)، و8 و10 مع تحسين الصوت عند السماع (Opus 1.5، محفوظة flac للسماع بس). واتساب وخط." --prerelease --target sada-lab-dialect
