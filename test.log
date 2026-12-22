@@ -1,0 +1,39 @@
+installer installed
+=== 1. تثبيت صدى من صفر عبر المثبّت
+مثبّت صدى | يثبّت صدى بطريقة النظام، ولو رفض الجوال يكتبلك السبب بالضبط | اضغط الزر وأكّد التثبيت في الشاشة اللي تطلع. | ثبّت صدى الآن | تقرير الجوال | Device: Google sdk_gphone64_x86_64 (emu64xa)
+Android 15 / SDK 35 / sdk_gphone64_x86_64-userdebug 15 AE3A.240806.043 12960925 dev-keys
+ABIs: x86_64,arm64-v8a
+Free storage: 5150 MB
+Install permission: false
+Sada (this user): not installed
+Bundled: ly.emad.sada v0.91 (91) 18733400 B
+Bundled sha256: 2d6490e1c6af0b86… sig 5BCD7E881FE10787
+
+tap [ثبّت صدى الآن] at 160 433
+no confirm dialog seen
+TIMEOUT waiting [تم تثبيت صدى|صدى مثبّت]: مثبّت صدى | 1.0 | Allow from this source | Your phone and personal data are more vulnerable to attack by unknown apps. By installing apps from this source, you agree that you are responsible for any damage to your phone or loss of data that may result from their use. | Install unknown apps
+FAIL 1
+--- restricted permissions after installer install
+Failure [package not found]
+Error: package not found
+Error: No UID for ly.emad.sada in user 0
+INFO CALLLOG NOT granted after installer install
+FAIL 1 Sada did not start
+=== 2. صدى بتوقيع مختلف مثبّت، المثبّت لازم يكتب السبب
+other-key Sada installed
+مثبّت صدى | 1.0 | Allow from this source | Your phone and personal data are more vulnerable to attack by unknown apps. By installing apps from this source, you agree that you are responsible for any damage to your phone or loss of data that may result from their use. | Install unknown apps
+no node [ثبّت صدى الآن|إعادة التثبيت]
+no confirm dialog seen
+TIMEOUT waiting [ما تثبّتش]: مثبّت صدى | 1.0 | Allow from this source | Your phone and personal data are more vulnerable to attack by unknown apps. By installing apps from this source, you agree that you are responsible for any damage to your phone or loss of data that may result from their use. | Install unknown apps
+FAIL 2
+=== 3. صدى عند مستخدم ثاني فقط (زي المجلد الآمن)
+Sada-otherkey.apk: 1 file pushed, 0 skipped. 153.5 MB/s (18806389 bytes in 0.117s)
+Success
+package:ly.emad.sadainstaller
+package:ly.emad.sadainstaller
+package:ly.emad.sada
+مثبّت صدى | 1.0 | Allow from this source | Your phone and personal data are more vulnerable to attack by unknown apps. By installing apps from this source, you agree that you are responsible for any damage to your phone or loss of data that may result from their use. | Install unknown apps
+no node [ثبّت صدى الآن]
+no confirm dialog seen
+TIMEOUT waiting [ما تثبّتش|تم تثبيت صدى]: مثبّت صدى | 1.0 | Allow from this source | Your phone and personal data are more vulnerable to attack by unknown apps. By installing apps from this source, you agree that you are responsible for any damage to your phone or loss of data that may result from their use. | Install unknown apps
+SOME TESTS FAILED
