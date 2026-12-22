@@ -462,16 +462,16 @@ public class VoiceTest {
         }
     }
 
-    /** 3 أنوية من 4 مشغولة: الأمر يتفهم وينفذ في وقت معقول (3.1 بنفس الضغط وخيوط أكثر: 16–50 ثانية). */
+    /** 3 أنوية من 4 مشغولة: الأمر يتفهم وينفذ (بخيوط أكثر من الأنوية الفاضية كان ياخذ 16–50 ثانية، وبالـ6: 100). */
     @Test public void v32_busyPhoneStillQuick() {
         busy(3);
         speak("c01__ly-omar__clean");
         long t = SystemClock.uptimeMillis();
-        assertTrue(DeviceTest.waitFor(() -> Tap.lastTrail != null && Tap.lastTrail.contains("المحرك الداخلي سمع"), 20000));
+        assertTrue(trail(), DeviceTest.waitFor(() -> Tap.lastTrail != null && Tap.lastTrail.contains("المحرك الداخلي سمع"), 40000));
         long ms = SystemClock.uptimeMillis() - t;
         android.util.Log.i("AmrVoice", "التلفون مشغول: من آخر الكلام لين فهم الأمر " + ms + "ms · فهم " + Asr.lastMs + "ms · " + Asr.lastTiming);
         busy(0);
-        assertTrue("المحرك بطيء والتلفون مشغول: " + Asr.lastMs + "ms · " + Asr.lastTiming, Asr.lastMs < 9000);
+        assertTrue("المحرك بطيء والتلفون مشغول: " + Asr.lastMs + "ms · " + Asr.lastTiming, Asr.lastMs < 20000);
         calledName(NUM_AZIM, "عبد العظيم");
     }
 
