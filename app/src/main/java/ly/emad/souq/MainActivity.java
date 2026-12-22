@@ -274,33 +274,36 @@ public class MainActivity extends Activity {
         for (String[] r : rows) {
             boolean parOnly = Parser.EGP.equals(r[0]) || Parser.TND.equals(r[0]);
             Double pv = p.get(r[0]), ov = parOnly ? null : o.get(r[0]);
-            LinearLayout row = Ui.row(this);
-            row.setBackground(Ui.round(this, Ui.CARD, 0xFF222B3B, 1, 14));
-            row.setPaddingRelative(Ui.dpi(this, 12), Ui.dpi(this, 10), Ui.dpi(this, 12), Ui.dpi(this, 10));
+            LinearLayout box = Ui.col(this), row = Ui.row(this);
+            box.setBackground(Ui.round(this, Ui.CARD, 0xFF222B3B, 1, 14));
+            box.setPaddingRelative(Ui.dpi(this, 12), Ui.dpi(this, 10), Ui.dpi(this, 12), Ui.dpi(this, 10));
             TextView sym = Ui.text(this, r[2], r[2].length() > 1 ? 11 : 14, Ui.bold, Ui.GOLD);
             sym.setGravity(Gravity.CENTER);
             sym.setTextDirection(View.TEXT_DIRECTION_LTR);
             sym.setBackground(Ui.round(this, 0xFF232C3D, 0, 0, 14));
             row.addView(sym, Ui.lp(Ui.dpi(this, 28), Ui.dpi(this, 28)));
-            LinearLayout nm = Ui.col(this);
-            nm.setPaddingRelative(Ui.dpi(this, 10), 0, Ui.dpi(this, 6), 0);
-            nm.addView(Ui.text(this, r[1], 14, Ui.med, Ui.TXT));
-            if (Parser.EGP.equals(r[0]) && pv != null && pv > 0) {
-                TextView n = Ui.text(this, "100 د.ل = " + String.format(Locale.US, "%,.0f", 100 / pv) + " جنيه", 10.5f, Ui.med, Ui.GOLD);
-                n.setTag("egp_100");
-                nm.addView(n, Ui.margins(this, -2, -2, 0, 3, 0, 0));
-            }
-            row.addView(nm, Ui.lp(0, -2, 1));
-            row.addView(Ui.text(this, "⇄", 12, Ui.reg, Ui.MUTE), Ui.margins(this, -2, -2, 0, 0, 10, 0));
+            TextView name = new Views.Fit(this, r[1], 14, Ui.med, Ui.TXT);
+            name.setTag("cur_n_" + r[0]);
+            LinearLayout.LayoutParams nlp = Ui.margins(this, 0, -2, 10, 0, 6, 0);
+            nlp.weight = 1;
+            nlp.gravity = Gravity.CENTER_VERTICAL;
+            row.addView(name, nlp);
             TextView pt2 = Ui.num(this, pv == null ? "—" : Notify.f2(pv), 15, Ui.GOLD_L), ot = Ui.num(this, ov == null ? "" : Notify.f2(ov), 13, Ui.BLUE);
             pt2.setGravity(Gravity.CENTER); ot.setGravity(Gravity.CENTER);
             pt2.setSingleLine(true); ot.setSingleLine(true);
             pt2.setTag("cur_p_" + r[0]); ot.setTag("cur_o_" + r[0]);
             row.addView(pt2, Ui.margins(this, Ui.dpi(this, COL_P), -2, 0, 0, COL_GAP, 0));
             row.addView(ot, Ui.lp(Ui.dpi(this, COL_O), -2));
-            row.setTag("cur_row_" + r[0]);
+            box.addView(row);
+            if (Parser.EGP.equals(r[0]) && pv != null && pv > 0) {
+                TextView n = Ui.text(this, "100 د.ل = " + String.format(Locale.US, "%,.0f", 100 / pv) + " جنيه", 11.5f, Ui.med, Ui.GOLD);
+                n.setTag("egp_100");
+                box.addView(n, Ui.margins(this, -1, -2, 38, 6, 0, 0));
+            }
+            box.setTag("cur_row_" + r[0]);
             final String key = r[0];
-            row.setOnClickListener(v -> converter(key));
+            box.setOnClickListener(v -> converter(key));
+            row = box;
             b.addView(row, Ui.margins(this, -1, -2, 0, 0, 0, 8));
         }
         TextView tip = Ui.text(this, "اضغط على أي عملة عشان تحوّل من وإلى الدينار.", 11, Ui.reg, Ui.MUTE);
@@ -313,7 +316,7 @@ public class MainActivity extends Activity {
         LinearLayout c = Ui.col(this);
         c.setGravity(Gravity.CENTER_HORIZONTAL);
         boolean bgz = Parser.BGZ.equals(city);
-        TextView name = Ui.text(this, bgz ? "بنغازي" : "سوق المشير · طرابلس", 13, Ui.bold, bgz ? Ui.GOLD : Ui.CREAM);
+        TextView name = Ui.text(this, bgz ? "بنغازي" : "سوق المشير", 13, Ui.bold, bgz ? Ui.GOLD : Ui.CREAM);
         name.setGravity(Gravity.CENTER);
         c.addView(name);
         Double usd = m.get(Parser.USD), chq = m.get(Parser.CHQ);

@@ -18,6 +18,33 @@ import java.util.Locale;
 final class Views {
     private Views() { }
 
+    /** نص في سطر واحد يصغر خطه لين يدخل في مكانه، عشان اسم العملة ما يتكسرش حرف حرف لما الخط كبير والشاشة ضيقة. */
+    static final class Fit extends android.widget.TextView {
+        final float max;
+        Fit(Context c, CharSequence s, float sp, android.graphics.Typeface tf, int color) {
+            super(c);
+            setText(s);
+            setTypeface(tf);
+            setTextColor(color);
+            setIncludeFontPadding(false);
+            setSingleLine(true);
+            setTextDirection(View.TEXT_DIRECTION_RTL);
+            setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sp);
+            max = getTextSize();
+        }
+        @Override protected void onMeasure(int w, int h) {
+            if (MeasureSpec.getMode(w) != MeasureSpec.UNSPECIFIED) {
+                float avail = MeasureSpec.getSize(w) - getCompoundPaddingStart() - getCompoundPaddingEnd();
+                float min = max * 0.5f, size = max;
+                Paint p = new Paint(getPaint());
+                p.setTextSize(size);
+                while (size > min && p.measureText(getText().toString()) > avail) { size *= 0.94f; p.setTextSize(size); }
+                if (Math.abs(size - getTextSize()) > 0.5f) setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, size);
+            }
+            super.onMeasure(w, h);
+        }
+    }
+
     static final class Series {
         final double[] v; final int color; final boolean dashed, area;
         Series(double[] v, int color, boolean dashed, boolean area) { this.v = v; this.color = color; this.dashed = dashed; this.area = area; }

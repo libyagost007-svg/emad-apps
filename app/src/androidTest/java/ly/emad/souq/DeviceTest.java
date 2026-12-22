@@ -253,6 +253,8 @@ public class DeviceTest {
         GroupListener.EXTRA.clear();
     }
 
+    static String k1(String s) { return "scale " + s; }
+
     static void postGroup(NotificationManager nm, int id, Person me, Person him, String group, String text) {
         Notification.MessagingStyle st = new Notification.MessagingStyle(me).setConversationTitle(group).setGroupConversation(true)
                 .addMessage(text, System.currentTimeMillis(), him);
@@ -344,6 +346,15 @@ public class DeviceTest {
                     TextView p = find(sc, "cur_p_" + k);
                     assertTrue(k + " parallel text cut at " + scale, p.getLayout() != null && p.getLayout().getLineWidth(0) <= p.getWidth() + 1);
                 }
+                for (String k : new String[]{Parser.EUR, Parser.GBP, Parser.EGP, Parser.TND}) {
+                    TextView n = find(sc, "cur_n_" + k); // اسم العملة في سطر واحد كامل
+                    Log.i(T, "NAME " + k + " scale " + scale + " sp=" + n.getTextSize() / ctx.getResources().getDisplayMetrics().scaledDensity + " w=" + n.getWidth() / d);
+                    assertTrue(k + " name too small at " + scale, n.getTextSize() >= 10 * d);
+                    assertTrue(k + " name cut at " + scale, n.getLayout() != null && n.getLayout().getLineCount() == 1
+                            && n.getLayout().getEllipsisCount(0) == 0 && n.getLayout().getLineWidth(0) <= n.getWidth() - n.getCompoundPaddingStart() - n.getCompoundPaddingEnd() + 1);
+                }
+                TextView e100 = find(sc, "egp_100");
+                assertEquals(k1(scale) + " egp line", 1, e100.getLayout().getLineCount());
                 for (String k : new String[]{"hero_bgz", "hero_tip"}) {
                     TextView h = find(sc, k);
                     assertTrue(k + " cut at " + scale, h.getLayout() != null && h.getLayout().getLineWidth(0) <= h.getWidth() + 1);
