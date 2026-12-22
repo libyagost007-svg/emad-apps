@@ -10,7 +10,10 @@ public class CallEngine {
     private final Store store;
     private String activeKey; // يمنع تسجيلين في آن واحد
 
+    private final Context ctxApp;
+
     private CallEngine(Context c) {
+        this.ctxApp = c.getApplicationContext();
         this.recorder = new Recorder(c);
         this.store = new Store(c);
     }
@@ -31,6 +34,10 @@ public class CallEngine {
     public synchronized void onCallStart(String key, String name, String number,
                                          String source, String line, boolean incoming, boolean forceMic) {
         if (recorder.isActive()) return;
+        if (!store.shouldRecord(number, name)) {
+            Diag.log(ctxApp, "قواعد", "ما تسجّلتش حسب قواعد التسجيل: " + (name != null ? name : number));
+            return;
+        }
         activeKey = key;
         recorder.setForceMic(forceMic);
         recorder.setMeta(name, number, source, line, incoming);
@@ -41,7 +48,10 @@ public class CallEngine {
         if (!recorder.isActive()) return null;
         if (key != null && activeKey != null && !key.equals(activeKey)) return null;
         activeKey = null;
-        return recorder.stop();
+        Rec r = recorder.stop();
+        if (r != null && store.autoTranscribe() && Asr.modelReady(ctxApp)) Transcripts.enqueue(ctxApp, r, null);
+        if (r != null) { try { store.cleanup(); } catch (Throwable ignore) {} }
+        return r;
     }
 
     public long elapsed() { return recorder.elapsed(); }

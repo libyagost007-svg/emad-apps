@@ -58,7 +58,11 @@ echo "$D" | grep -q "نجح على المصدر 6" && pass "recording opened on 
 echo "$D" | grep -q "مصدر=6 مكتوم=false" && pass "Android did NOT silence the line-call recording" || fail "recording silenced during the call"
 echo "$D" | grep -q "انحفظ في المكتبة" && pass "recording saved to the library" || fail "recording not saved"
 
-echo "## 4) مكالمة ثانية (يتأكد إنه يكرر بروحه)"
+echo "## 4) مكالمة ثانية من رقم محفوظ (يتأكد إنه يكرر بروحه ويحط اسم جهة الاتصال)"
+adb shell content insert --uri content://com.android.contacts/raw_contacts --bind account_type:s: --bind account_name:s: >/dev/null 2>&1
+RID=$(adb shell content query --uri content://com.android.contacts/raw_contacts --projection _id | tr -d '\r' | grep -o '_id=[0-9]*' | tail -1 | cut -d= -f2)
+adb shell content insert --uri content://com.android.contacts/data --bind raw_contact_id:i:$RID --bind mimetype:s:vnd.android.cursor.item/name --bind data1:s:KhaledSharif >/dev/null 2>&1
+adb shell content insert --uri content://com.android.contacts/data --bind raw_contact_id:i:$RID --bind mimetype:s:vnd.android.cursor.item/phone_v2 --bind data1:s:0911222555 --bind data2:i:2 >/dev/null 2>&1
 adb logcat -c
 call 0911222555 6
 D=$(diag); echo "$D" | grep -q "مصدر=6 مكتوم=false" && pass "second call also not silenced" || fail "second call silenced"
@@ -69,6 +73,7 @@ shot "2-library"
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; UIX=$(adb shell cat /sdcard/ui.xml)
 echo "$UIX" | grep -q "تفعيل التقاط صوت المكالمة" && fail "connector dialog still shown after enabling" || pass "connector dialog gone once enabled"
 echo "$UIX" | grep -q "0911222444" && pass "line recording listed in the library" || fail "recording not listed in the library"
+echo "$UIX" | grep -q "KhaledSharif" && pass "recording named by contact name" || fail "contact name not shown for saved number"
 adb logcat -d | grep -E "FATAL EXCEPTION|AndroidRuntime" -A3 | grep -q "$PKG" && fail "app crashed" || pass "no crash"
 
 [ $FAIL = 0 ] && echo "ALL TESTS PASSED" || { echo "TESTS FAILED"; exit 1; }

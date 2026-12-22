@@ -28,14 +28,19 @@ public class WaveformView extends View {
 
     public WaveformView(Context c, AttributeSet a) {
         super(c, a);
-        bar.setColor(Color.parseColor("#3A4A66"));
-        barSel.setColor(Color.parseColor("#E9C46A"));     // ذهبي
-        shade.setColor(Color.parseColor("#22E9C46A"));
-        handle.setColor(Color.parseColor("#E9C46A"));
+        bar.setColor(Color.parseColor("#2E4166"));
+        barSel.setColor(Color.parseColor("#D4AF6A"));     // ذهبي
+        shade.setColor(Color.parseColor("#22D4AF6A"));
+        handle.setColor(Color.parseColor("#D4AF6A"));
         handle.setStrokeWidth(dp(2.5f));
         cursor.setColor(Color.parseColor("#FFFFFF"));
         cursor.setStrokeWidth(dp(1.5f));
     }
+
+    private boolean editable = true;
+    /** false = وضع المشغّل: بدون مقابض، والجزء المسموع ذهبي. */
+    public void setEditable(boolean e) { editable = e; invalidate(); }
+    public void setSel(float s, float e) { startF = clamp(Math.min(s, e)); endF = clamp(Math.max(s, e)); invalidate(); }
 
     public void setOnSelChange(OnSelChange s) { selCb = s; }
     public void setOnSeek(OnSeek s) { seekCb = s; }
@@ -52,8 +57,8 @@ public class WaveformView extends View {
         int bars = (int) (w / step);
         if (peaks.length == 0 || bars <= 0) return;
 
-        float sx = startF * w, ex = endF * w;
-        cv.drawRect(sx, 0, ex, h, shade);
+        float sx = editable ? startF * w : 0, ex = editable ? endF * w : playF * w;
+        if (editable) cv.drawRect(sx, 0, ex, h, shade);
 
         for (int i = 0; i < bars; i++) {
             float x = i * step + barW / 2;
@@ -70,8 +75,7 @@ public class WaveformView extends View {
         cv.drawLine(px, 0, px, h, cursor);
 
         // المقبضان
-        drawHandle(cv, sx, h);
-        drawHandle(cv, ex, h);
+        if (editable) { drawHandle(cv, sx, h); drawHandle(cv, ex, h); }
     }
 
     private Paint thick(Paint p) { p.setStrokeWidth(dp(2f)); return p; }
@@ -90,11 +94,13 @@ public class WaveformView extends View {
             case MotionEvent.ACTION_DOWN:
                 float ds = Math.abs(f - startF), de = Math.abs(f - endF);
                 float near = dp(28) / (float) w;
+                if (!editable) { dragging = 0; if (seekCb != null) seekCb.onSeek(f); return true; }
                 if (ds < de && ds < near) dragging = 1;
                 else if (de <= ds && de < near) dragging = 2;
                 else { dragging = 0; if (seekCb != null) seekCb.onSeek(f); }
                 return true;
             case MotionEvent.ACTION_MOVE:
+                if (!editable) { if (seekCb != null) seekCb.onSeek(f); return true; }
                 if (dragging == 1) { startF = Math.min(f, endF - 0.005f); if (startF < 0) startF = 0; }
                 else if (dragging == 2) { endF = Math.max(f, startF + 0.005f); if (endF > 1) endF = 1; }
                 else return true;

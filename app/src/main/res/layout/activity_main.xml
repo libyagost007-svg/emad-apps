@@ -97,7 +97,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
-        android:hint="بحث بالاسم أو الرقم…"
+        android:hint="ابحث باسم أو رقم أو كلمة قيلت في المكالمة"
         android:textColor="@color/ink"
         android:textColorHint="@color/sub"
         android:background="@drawable/bg_banner"

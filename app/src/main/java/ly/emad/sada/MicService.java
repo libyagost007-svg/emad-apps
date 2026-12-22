@@ -11,6 +11,7 @@ import android.os.Build;
 import android.os.IBinder;
 import android.telephony.PhoneStateListener;
 import android.telephony.TelephonyManager;
+import android.text.TextUtils;
 
 import androidx.core.app.NotificationCompat;
 
@@ -140,7 +141,8 @@ public class MicService extends Service {
                 // الطريقة العادية (سبيكر + مايك)
                 boolean speaker = store.speakerForLine();
                 Diag.log(this, "خط", "بدأت مكالمة خط (سبيكر=" + speaker + ")");
-                CallEngine.get(this).onCallStart("line", lastNumber, lastNumber, "خط", "خط التجوال", incoming, speaker);
+                String who = Contacts.nameFor(this, lastNumber);
+                CallEngine.get(this).onCallStart("line", TextUtils.isEmpty(who) ? lastNumber : who, lastNumber, "خط", "خط التجوال", incoming, speaker);
                 break;
             case TelephonyManager.CALL_STATE_IDLE:
                 // إنهاء تسجيل المحرك الأصلي وحفظه

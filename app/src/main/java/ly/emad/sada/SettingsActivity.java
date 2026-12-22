@@ -29,6 +29,11 @@ public class SettingsActivity extends AppCompatActivity {
     private LinearLayout box;
     private ActivityResultLauncher<Uri> folderPicker;
     private TextView folderLabel;
+    private ActivityResultLauncher<Intent> contactPicker;
+    private LinearLayout ruleRows;
+    private TextView asrStatus;
+    private Button asrBtn;
+    private volatile boolean downloading;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -58,6 +63,20 @@ public class SettingsActivity extends AppCompatActivity {
                             : "ما لقيت تسجيلات في هذا المجلد — جرّب مجلد كيوب الصحيح", Toast.LENGTH_LONG).show();
                 });
             }).start();
+        });
+
+        contactPicker = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), res -> {
+            if (res.getData() == null || res.getData().getData() == null) return;
+            try (android.database.Cursor c = getContentResolver().query(res.getData().getData(),
+                    new String[]{android.provider.ContactsContract.CommonDataKinds.Phone.NUMBER,
+                            android.provider.ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME}, null, null, null)) {
+                if (c != null && c.moveToFirst()) {
+                    String num = c.getString(0), nm = c.getString(1);
+                    addRule((nm == null ? "" : nm + " · ") + num);
+                }
+            } catch (Exception e) {
+                Toast.makeText(this, "تعذّر قراءة جهة الاتصال", Toast.LENGTH_SHORT).show();
+            }
         });
 
         title("الإعدادات", 28, true);
@@ -109,6 +128,106 @@ public class SettingsActivity extends AppCompatActivity {
         apps.addView(toggle("ماسنجر", store.recordApp("ms", true), (bv, on) -> store.setRecordApp("ms", on)));
         apps.addView(toggle("فايبر", store.recordApp("vb", true), (bv, on) -> store.setRecordApp("vb", on)));
         card(apps);
+
+        // قواعد التسجيل
+        header("قواعد التسجيل");
+        LinearLayout rules = col();
+        RadioGroup rmg = new RadioGroup(this);
+        final String[] rms = {"سجّل الكل", "سجّل أرقام معيّنة بس", "سجّل الكل إلا ناس معيّنين"};
+        for (int i = 0; i < rms.length; i++) {
+            RadioButton rb = new RadioButton(this);
+            rb.setId(3000 + i);
+            rb.setText(rms[i]);
+            rb.setTextColor(ContextCompat.getColor(this, R.color.ink));
+            rb.setButtonTintList(ContextCompat.getColorStateList(this, R.color.gold));
+            rb.setChecked(store.ruleMode() == i);
+            rmg.addView(rb);
+        }
+        rules.addView(rmg);
+        ruleRows = col();
+        rules.addView(ruleRows);
+        final LinearLayout ruleBtns = new LinearLayout(this);
+        ruleBtns.setOrientation(LinearLayout.HORIZONTAL);
+        Button addNum = smallBtn("+ رقم أو اسم");
+        addNum.setOnClickListener(v -> {
+            final android.widget.EditText et = new android.widget.EditText(this);
+            et.setHint("مثلاً 0912345678 أو اسم جهة الاتصال");
+            new androidx.appcompat.app.AlertDialog.Builder(this)
+                    .setTitle("إضافة للقائمة").setView(et)
+                    .setPositiveButton("إضافة", (d, w) -> addRule(et.getText().toString().trim()))
+                    .setNegativeButton("إلغاء", null).show();
+        });
+        Button addContact = smallBtn("من جهات الاتصال");
+        addContact.setOnClickListener(v -> {
+            try {
+                contactPicker.launch(new Intent(Intent.ACTION_PICK, android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI));
+            } catch (Exception e) { Toast.makeText(this, "ما فيش تطبيق جهات اتصال", Toast.LENGTH_SHORT).show(); }
+        });
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(0, -2, 1f);
+        blp.setMarginEnd(dp(8));
+        ruleBtns.addView(addNum, blp);
+        ruleBtns.addView(addContact, new LinearLayout.LayoutParams(0, -2, 1f));
+        rules.addView(ruleBtns);
+        rmg.setOnCheckedChangeListener((group, id) -> { store.setRuleMode(id - 3000); paintRules(ruleBtns); });
+        paintRules(ruleBtns);
+        card(rules);
+
+        // التفريغ النصي
+        header("تحويل المكالمة لنص (بدون إنترنت)");
+        LinearLayout tx = col();
+        asrStatus = new TextView(this);
+        asrStatus.setTextColor(ContextCompat.getColor(this, R.color.ink));
+        asrStatus.setTextSize(14);
+        tx.addView(asrStatus);
+        TextView txHint = new TextView(this);
+        txHint.setTextColor(ContextCompat.getColor(this, R.color.sub));
+        txHint.setTextSize(12);
+        txHint.setText("ينزّل نموذج الكلام مرة وحدة (حوالي 250 ميجا، الأفضل على واي فاي). بعدها كل التفريغ يصير على الجهاز بدون نت، وتقدر تدوّر بأي كلمة قيلت في المكالمة.");
+        LinearLayout.LayoutParams thp = new LinearLayout.LayoutParams(-1, -2);
+        thp.topMargin = dp(4); thp.bottomMargin = dp(8);
+        txHint.setLayoutParams(thp);
+        tx.addView(txHint);
+        asrBtn = new Button(this);
+        asrBtn.setTextColor(ContextCompat.getColor(this, R.color.bg));
+        asrBtn.setBackgroundTintList(ContextCompat.getColorStateList(this, R.color.gold));
+        asrBtn.setOnClickListener(v -> downloadModel());
+        tx.addView(asrBtn);
+        tx.addView(toggle("فرّغ كل مكالمة تلقائياً بعد ما تخلص", store.autoTranscribe(), (bv, on) -> store.setAutoTranscribe(on)));
+        card(tx);
+        paintAsr();
+
+        // التنظيف التلقائي
+        header("التنظيف التلقائي");
+        LinearLayout cl = col();
+        RadioGroup cg = new RadioGroup(this);
+        cg.setOrientation(RadioGroup.HORIZONTAL);
+        final String[] cls = {"إيقاف", "7 أيام", "30 يوم", "90 يوم"};
+        final int[] dys = {0, 7, 30, 90};
+        for (int i = 0; i < cls.length; i++) {
+            RadioButton rb = new RadioButton(this);
+            rb.setId(4000 + i);
+            rb.setText(cls[i]);
+            rb.setTextColor(ContextCompat.getColor(this, R.color.ink));
+            rb.setButtonTintList(ContextCompat.getColorStateList(this, R.color.gold));
+            rb.setChecked(store.autoDeleteDays() == dys[i]);
+            rb.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
+            cg.addView(rb);
+        }
+        cg.setOnCheckedChangeListener((group, id) -> {
+            int d = dys[id - 4000];
+            store.setAutoDeleteDays(d);
+            if (d > 0) new Thread(() -> {
+                int n = store.cleanup();
+                if (n > 0) runOnUiThread(() -> Toast.makeText(this, "انمسح " + n + " تسجيل قديم", Toast.LENGTH_SHORT).show());
+            }).start();
+        });
+        cl.addView(cg);
+        TextView clHint = new TextView(this);
+        clHint.setTextColor(ContextCompat.getColor(this, R.color.sub));
+        clHint.setTextSize(12);
+        clHint.setText("يمسح تسجيلات صدى الأقدم من المدة المختارة. المكالمات المميّزة بنجمة ما تنمسحش أبداً.");
+        cl.addView(clHint);
+        card(cl);
 
         // مصدر الصوت
         header("مصدر الصوت");
@@ -257,6 +376,114 @@ public class SettingsActivity extends AppCompatActivity {
         lp.topMargin = dp(10);
         n.setLayoutParams(lp);
         box.addView(n);
+    }
+
+    // ----- قواعد التسجيل -----
+    private void addRule(String e) {
+        if (e == null || e.isEmpty()) return;
+        java.util.List<String> l = new java.util.ArrayList<>(store.ruleList());
+        if (!l.contains(e)) l.add(e);
+        store.setRuleList(l);
+        paintRules(null);
+    }
+
+    private void paintRules(View btns) {
+        if (ruleRows == null) return;
+        ruleRows.removeAllViews();
+        boolean show = store.ruleMode() != Rules.ALL;
+        ruleRows.setVisibility(show ? View.VISIBLE : View.GONE);
+        if (btns != null) btns.setVisibility(show ? View.VISIBLE : View.GONE);
+        else if (ruleRows.getParent() instanceof LinearLayout) {
+            LinearLayout p = (LinearLayout) ruleRows.getParent();
+            View b = p.getChildAt(p.indexOfChild(ruleRows) + 1);
+            if (b != null) b.setVisibility(show ? View.VISIBLE : View.GONE);
+        }
+        if (!show) return;
+        java.util.List<String> l = store.ruleList();
+        if (l.isEmpty()) {
+            TextView t = new TextView(this);
+            t.setText(store.ruleMode() == Rules.ONLY ? "القائمة فاضية: ما راح يتسجّل شي لين تضيف أرقام." : "القائمة فاضية: يتسجّل الكل.");
+            t.setTextColor(ContextCompat.getColor(this, R.color.sub));
+            t.setTextSize(12);
+            t.setPadding(0, dp(6), 0, dp(6));
+            ruleRows.addView(t);
+        }
+        for (String e : l) {
+            LinearLayout row = new LinearLayout(this);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(0, dp(4), 0, dp(4));
+            TextView t = new TextView(this);
+            t.setText(e);
+            t.setTextColor(ContextCompat.getColor(this, R.color.ink));
+            t.setTextSize(14);
+            row.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
+            TextView x = new TextView(this);
+            x.setText("حذف");
+            x.setTextColor(ContextCompat.getColor(this, R.color.red));
+            x.setPadding(dp(10), dp(6), dp(10), dp(6));
+            x.setOnClickListener(v -> {
+                java.util.List<String> m = new java.util.ArrayList<>(store.ruleList());
+                m.remove(e);
+                store.setRuleList(m);
+                paintRules(null);
+            });
+            row.addView(x);
+            ruleRows.addView(row);
+        }
+    }
+
+    private Button smallBtn(String t) {
+        Button b = new Button(this);
+        b.setText(t);
+        b.setAllCaps(false);
+        b.setTextColor(ContextCompat.getColor(this, R.color.gold));
+        b.setBackgroundResource(R.drawable.bg_btn_dark);
+        return b;
+    }
+
+    // ----- نموذج التفريغ -----
+    private void paintAsr() {
+        if (asrStatus == null) return;
+        boolean ok = Asr.modelReady(this);
+        if (downloading) return;
+        asrStatus.setText(ok ? "✓ النموذج جاهز — التفريغ يشتغل بدون نت" : "النموذج مش منزّل");
+        asrBtn.setText(ok ? "حذف النموذج (يفضّي 250 ميجا)" : "تنزيل نموذج الكلام");
+    }
+
+    private void downloadModel() {
+        if (downloading) return;
+        if (Asr.modelReady(this)) {
+            new androidx.appcompat.app.AlertDialog.Builder(this)
+                    .setMessage("تمسح نموذج الكلام؟ التفريغات القديمة تبقى، بس التفريغ الجديد يحتاج تنزيله من جديد.")
+                    .setPositiveButton("امسح", (d, w) -> { Asr.modelFile(this).delete(); paintAsr(); })
+                    .setNegativeButton("لا", null).show();
+            return;
+        }
+        downloading = true;
+        asrBtn.setEnabled(false);
+        asrStatus.setText("جاري التنزيل…");
+        new Thread(() -> {
+            final long[] last = {0};
+            boolean ok = Asr.download(this, (done, total) -> {
+                long now = System.currentTimeMillis();
+                if (now - last[0] < 400) return;
+                last[0] = now;
+                runOnUiThread(() -> asrStatus.setText(total > 0
+                        ? ("جاري التنزيل… " + (done * 100 / total) + "%  (" + (done >> 20) + " من " + (total >> 20) + " ميجا)")
+                        : ("جاري التنزيل… " + (done >> 20) + " ميجا")));
+            });
+            runOnUiThread(() -> {
+                downloading = false;
+                asrBtn.setEnabled(true);
+                paintAsr();
+                if (!ok) {
+                    asrStatus.setText("تعذّر التنزيل: " + (Asr.lastError == null ? "تأكد من النت وعاود" : Asr.lastError));
+                } else {
+                    Toast.makeText(this, "النموذج جاهز — نفرّغ المكالمات القديمة في الخلفية", Toast.LENGTH_LONG).show();
+                    new Thread(() -> { for (Rec r : store.all()) if (!r.silent && !Transcripts.has(getApplicationContext(), r)) Transcripts.enqueue(getApplicationContext(), r, null); }).start();
+                }
+            });
+        }).start();
     }
 
     // ----- أدوات بناء -----

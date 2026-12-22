@@ -39,6 +39,7 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(b);
         store = new Store(this);
         store.migrateV80();
+        new Thread(() -> { try { store.cleanup(); } catch (Throwable ignore) {} }).start();
         setContentView(R.layout.activity_main);
 
         list = findViewById(R.id.list);
@@ -149,35 +150,61 @@ public class MainActivity extends AppCompatActivity {
         updateBanner();
         new Thread(() -> {
             final List<Rec> data = store.merged();
+            for (Rec r : data) {
+                if (r.number != null && !r.number.isEmpty() && (r.name == null || r.name.isEmpty() || r.name.equals(r.number))) {
+                    String nm = Contacts.nameFor(MainActivity.this, r.number);
+                    if (nm != null) r.name = nm;
+                }
+            }
             runOnUiThread(() -> { allData = data; apply(); });
         }).start();
     }
 
+    private int searchSeq;
+
     private void apply() {
+        if (!query.isEmpty()) {
+            final int seq = ++searchSeq;
+            final List<Rec> pool = filtered("");
+            final String q0 = query;
+            new Thread(() -> {
+                final List<Transcripts.Hit> hits = Transcripts.search(MainActivity.this, pool, q0);
+                runOnUiThread(() -> { if (seq == searchSeq) show(hits); });
+            }).start();
+            return;
+        }
+        List<Transcripts.Hit> hits = new java.util.ArrayList<>();
+        for (Rec r : filtered("")) hits.add(new HitWrap(r).hit());
+        show(hits);
+    }
+
+    /** غلاف بسيط لصف بدون نتيجة بحث. */
+    private static final class HitWrap { final Rec r; HitWrap(Rec r) { this.r = r; } Transcripts.Hit hit() { return Transcripts.plain(r); } }
+
+    private void show(List<Transcripts.Hit> out) {
+        list.setAdapter(new Adapter(out));
+        boolean em = out.isEmpty();
+        if (em) {
+            empty.setText(allData.isEmpty()
+                    ? "لا توجد تسجيلات بعد.\n\nمكالمات الخط والتطبيقات يسجّلها صدى تلقائيًا."
+                    : "لا نتائج مطابقة.");
+            empty.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
+        }
+        empty.setVisibility(em ? View.VISIBLE : View.GONE);
+        list.setVisibility(em ? View.GONE : View.VISIBLE);
+    }
+
+    private List<Rec> filtered(String unused) {
         List<Rec> out = new java.util.ArrayList<>();
-        String q = query.toLowerCase(java.util.Locale.ROOT);
         for (Rec r : allData) {
             if (filter == 1 && !"خط".equals(r.source)) continue;
             if (filter == 2 && "خط".equals(r.source)) continue;
             if (filter == 3 && !r.favorite) continue;
             if (filter == 4 && !r.incoming) continue;
             if (filter == 5 && r.incoming) continue;
-            if (!q.isEmpty()) {
-                String n = (r.name != null ? r.name : "") + " " + (r.number != null ? r.number : "");
-                if (!n.toLowerCase(java.util.Locale.ROOT).contains(q)) continue;
-            }
             out.add(r);
         }
-        list.setAdapter(new Adapter(out));
-        boolean em = out.isEmpty();
-        if (em) {
-            empty.setText(allData.isEmpty()
-                    ? "لا توجد تسجيلات بعد.\n\nمكالمات واتساب/تيلجرام يسجّلها صدى تلقائيًا."
-                    : "لا نتائج مطابقة.");
-            empty.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
-        }
-        empty.setVisibility(em ? View.VISIBLE : View.GONE);
-        list.setVisibility(em ? View.GONE : View.VISIBLE);
+        return out;
     }
 
     private void updateBanner() {
@@ -287,9 +314,10 @@ public class MainActivity extends AppCompatActivity {
 
     // ----- القائمة -----
     private class Adapter extends RecyclerView.Adapter<VH> {
-        final List<Rec> data;
+        final List<Transcripts.Hit> data;
         final SimpleDateFormat tf = new SimpleDateFormat("hh:mm a", new Locale("ar"));
-        Adapter(List<Rec> d) { data = d; }
+        final SimpleDateFormat df = new SimpleDateFormat("d MMM", new Locale("ar"));
+        Adapter(List<Transcripts.Hit> d) { data = d; }
 
         @NonNull @Override public VH onCreateViewHolder(@NonNull ViewGroup p, int t) {
             View v = LayoutInflater.from(p.getContext()).inflate(R.layout.row_rec, p, false);
@@ -297,25 +325,30 @@ public class MainActivity extends AppCompatActivity {
         }
 
         @Override public void onBindViewHolder(@NonNull VH h, int i) {
-            Rec r = data.get(i);
-            String nm = TextUtils.isEmpty(r.name) ? "مكالمة" : r.name;
-            h.avatar.setText(nm.substring(0, 1));
+            Transcripts.Hit hit = data.get(i);
+            Rec r = hit.rec;
+            String nm = TextUtils.isEmpty(r.name) ? (TextUtils.isEmpty(r.number) ? "مكالمة" : r.number) : r.name;
             h.name.setText(nm);
-            h.src.setText(TextUtils.isEmpty(r.source) ? "خط" : r.source);
-            h.src.setBackgroundColor(srcColor(r.source));
-            String base = (r.incoming ? "وارد" : "صادر") + " · " + tf.format(r.time) + " · " + fmtSize(r.sizeBytes);
-            if (r.silent) {
-                h.meta.setText("⚠ لا صوت — جرّب مصدرًا آخر · " + base);
-                h.meta.setTextColor(ContextCompat.getColor(MainActivity.this, R.color.red));
-            } else {
-                h.meta.setText(base);
-                h.meta.setTextColor(ContextCompat.getColor(MainActivity.this, R.color.sub));
-            }
-            h.dur.setText(fmtDur(r.durationMs));
-            h.star.setTextColor(ContextCompat.getColor(MainActivity.this, r.favorite ? R.color.gold : R.color.stroke));
+            Kind.bind(MainActivity.this, h.kind, r);
+            boolean today = android.text.format.DateUtils.isToday(r.time);
+            h.when.setText(today ? tf.format(r.time) : df.format(r.time));
+            String kind = Kind.label(r);
+            android.text.SpannableStringBuilder m = new android.text.SpannableStringBuilder(kind);
+            m.setSpan(new android.text.style.ForegroundColorSpan(Kind.color(kind)), 0, kind.length(), 0);
+            m.append(" · ").append(r.incoming ? "وارد" : "صادر");
+            if (!TextUtils.isEmpty(r.number) && !nm.equals(r.number)) m.append(" · ").append(r.number);
+            if (r.silent) m.append(" · بدون صوت");
+            h.meta.setText(m);
+            h.dur.setText(fmtDur(r.durationMs) + " · " + fmtSize(r.sizeBytes));
+            h.star.setVisibility(r.favorite ? View.VISIBLE : View.GONE);
+            if (hit.snippet != null) {
+                h.snippet.setVisibility(View.VISIBLE);
+                h.snippet.setText("«" + hit.snippet + "» · عند " + fmtDur(hit.ms));
+            } else h.snippet.setVisibility(View.GONE);
             h.itemView.setOnClickListener(v -> {
                 Intent it = new Intent(MainActivity.this, PlayerActivity.class);
                 it.putExtra("file", r.file);
+                if (hit.ms >= 0) it.putExtra("seekMs", hit.ms);
                 startActivity(it);
             });
         }
@@ -323,27 +356,18 @@ public class MainActivity extends AppCompatActivity {
         @Override public int getItemCount() { return data.size(); }
     }
 
-    private int srcColor(String s) {
-        int c = R.color.gold;
-        if ("واتساب".equals(s)) c = R.color.wa;
-        else if ("تيلجرام".equals(s)) c = R.color.tg;
-        else if ("ماسنجر".equals(s)) c = R.color.ms;
-        else if ("فايبر".equals(s)) c = R.color.vb;
-        else if ("كيوب".equals(s)) c = R.color.cube;
-        else if ("سامسونج".equals(s)) c = R.color.samsung;
-        return ContextCompat.getColor(this, c);
-    }
-
     static class VH extends RecyclerView.ViewHolder {
-        TextView avatar, name, src, meta, dur, star;
+        android.widget.ImageView kind;
+        TextView name, when, meta, dur, star, snippet;
         VH(View v) {
             super(v);
-            avatar = v.findViewById(R.id.avatar);
+            kind = v.findViewById(R.id.kind);
             name = v.findViewById(R.id.name);
-            src = v.findViewById(R.id.src);
+            when = v.findViewById(R.id.when);
             meta = v.findViewById(R.id.meta);
             dur = v.findViewById(R.id.dur);
             star = v.findViewById(R.id.star);
+            snippet = v.findViewById(R.id.snippet);
         }
     }
 

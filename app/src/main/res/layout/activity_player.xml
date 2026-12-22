@@ -1,156 +1,70 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
     android:background="@color/bg"
-    android:padding="20dp"
+    android:fillViewport="true">
+<LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingHorizontal="20dp"
+    android:paddingTop="16dp"
+    android:paddingBottom="24dp"
     android:layoutDirection="rtl">
 
-    <TextView
-        android:id="@+id/title"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center"
-        android:layout_marginTop="12dp"
-        android:textColor="@color/ink"
-        android:textSize="24sp"
-        android:textStyle="bold"
-        android:text="المتصل" />
-
-    <TextView
-        android:id="@+id/sub"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center"
-        android:textColor="@color/sub"
-        android:textSize="13sp"
-        android:layout_marginTop="4dp"
-        android:layout_marginBottom="24dp"
-        android:text="وارد" />
-
-    <SeekBar
-        android:id="@+id/seek"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:progressTint="@color/gold"
-        android:thumbTint="@color/gold" />
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal">
-        <TextView
-            android:id="@+id/pos"
-            android:layout_width="0dp"
-            android:layout_weight="1"
-            android:layout_height="wrap_content"
-            android:textColor="@color/sub"
-            android:text="00:00" />
-        <TextView
-            android:id="@+id/total"
-            android:layout_width="0dp"
-            android:layout_weight="1"
-            android:layout_height="wrap_content"
-            android:gravity="end"
-            android:textColor="@color/sub"
-            android:text="00:00" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+        <ImageView android:id="@+id/back" android:layout_width="44dp" android:layout_height="44dp" android:background="@drawable/bg_round" android:padding="12dp" android:src="@drawable/ic_arrow_back" android:tint="@color/ink" android:contentDescription="رجوع" />
+        <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:gravity="center" android:text="المشغّل" android:textColor="@color/sub" android:textSize="15sp" />
+        <ImageView android:id="@+id/fav" android:layout_width="44dp" android:layout_height="44dp" android:background="@drawable/bg_round" android:padding="11dp" android:src="@drawable/ic_star" android:tint="@color/gold" android:contentDescription="مفضلة" />
     </LinearLayout>
 
-    <ImageView
-        android:id="@+id/play"
-        android:layout_width="80dp"
-        android:layout_height="80dp"
-        android:layout_gravity="center"
-        android:layout_marginVertical="28dp"
-        android:background="@drawable/bg_pill_gold"
-        android:padding="22dp"
-        android:src="@drawable/ic_launcher_fg"
-        android:contentDescription="تشغيل" />
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:background="@drawable/bg_card"
-        android:padding="14dp">
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="ملاحظة"
-            android:textColor="@color/gold"
-            android:textStyle="bold"
-            android:textSize="13sp" />
-        <EditText
-            android:id="@+id/note"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="اكتب ملاحظة…"
-            android:textColorHint="@color/sub"
-            android:textColor="@color/ink"
-            android:inputType="textMultiLine"
-            android:background="@null"
-            android:minLines="2" />
+    <ImageView android:id="@+id/kind" android:layout_width="52dp" android:layout_height="52dp" android:layout_gravity="center" android:layout_marginTop="14dp" />
+    <TextView android:id="@+id/title" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:layout_marginTop="8dp" android:textColor="@color/ink" android:textSize="26sp" android:textStyle="bold" android:maxLines="2" android:ellipsize="end" android:text="المتصل" />
+    <TextView android:id="@+id/sub" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:layout_marginTop="4dp" android:textColor="@color/sub" android:textSize="14sp" android:text="صادر" />
+    <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:layout_marginTop="8dp" android:orientation="horizontal">
+        <TextView android:id="@+id/chipKind" android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="@drawable/bg_chip" android:paddingHorizontal="12dp" android:paddingVertical="4dp" android:textColor="@color/gold_soft" android:textSize="12sp" android:text="خط" />
+        <TextView android:id="@+id/chipFmt" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:background="@drawable/bg_chip" android:paddingHorizontal="12dp" android:paddingVertical="4dp" android:textColor="@color/sub" android:textSize="12sp" android:text="Opus" />
     </LinearLayout>
 
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1" />
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal">
-        <Button
-            android:id="@+id/share"
-            android:layout_width="0dp"
-            android:layout_weight="1"
-            android:layout_height="wrap_content"
-            android:text="مشاركة"
-            android:textColor="@color/bg"
-            android:backgroundTint="@color/gold" />
-        <Button
-            android:id="@+id/fav"
-            android:layout_width="0dp"
-            android:layout_weight="1"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:text="★ مفضلة"
-            android:textColor="@color/gold"
-            android:backgroundTint="@color/card" />
-        <Button
-            android:id="@+id/del"
-            android:layout_width="0dp"
-            android:layout_weight="1"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:text="حذف"
-            android:textColor="@color/red"
-            android:backgroundTint="@color/card" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:orientation="vertical" android:background="@drawable/bg_tile" android:paddingHorizontal="14dp" android:paddingTop="16dp" android:paddingBottom="12dp">
+        <ly.emad.sada.WaveformView android:id="@+id/wave" android:layout_width="match_parent" android:layout_height="72dp" android:layoutDirection="ltr" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:orientation="horizontal" android:layoutDirection="ltr">
+            <TextView android:id="@+id/pos" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:textColor="@color/sub" android:textSize="13sp" android:text="00:00" />
+            <TextView android:id="@+id/total" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/sub" android:textSize="13sp" android:text="00:00" />
+        </LinearLayout>
     </LinearLayout>
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:orientation="horizontal">
-        <Button
-            android:id="@+id/trim"
-            android:layout_width="0dp"
-            android:layout_weight="2"
-            android:layout_height="wrap_content"
-            android:text="✂️ قص التسجيل"
-            android:textColor="@color/bg"
-            android:backgroundTint="@color/gold" />
-        <Button
-            android:id="@+id/speed"
-            android:layout_width="0dp"
-            android:layout_weight="1"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:text="×1"
-            android:textColor="@color/gold"
-            android:backgroundTint="@color/card" />
+    <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:layout_marginTop="18dp" android:orientation="horizontal" android:gravity="center_vertical" android:layoutDirection="ltr">
+        <ImageView android:id="@+id/back10" android:layout_width="56dp" android:layout_height="56dp" android:background="@drawable/bg_round" android:padding="15dp" android:src="@drawable/ic_back10" android:tint="@color/ink" android:contentDescription="رجوع 10 ثواني" />
+        <ImageView android:id="@+id/play" android:layout_width="84dp" android:layout_height="84dp" android:layout_marginHorizontal="28dp" android:background="@drawable/bg_gold_round" android:padding="24dp" android:src="@drawable/ic_play" android:tint="@color/bg" android:contentDescription="تشغيل" />
+        <ImageView android:id="@+id/fwd10" android:layout_width="56dp" android:layout_height="56dp" android:background="@drawable/bg_round" android:padding="15dp" android:src="@drawable/ic_fwd10" android:tint="@color/ink" android:contentDescription="تقديم 10 ثواني" />
     </LinearLayout>
+
+    <LinearLayout android:id="@+id/speeds" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:layout_marginTop="14dp" android:orientation="horizontal" android:layoutDirection="ltr" />
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:orientation="horizontal">
+        <LinearLayout android:id="@+id/toolTrim" style="@style/Tool"><ImageView style="@style/ToolIcon" android:src="@drawable/ic_cut" /><TextView style="@style/ToolText" android:text="قص" /></LinearLayout>
+        <LinearLayout android:id="@+id/toolMerge" style="@style/Tool" android:layout_marginStart="10dp"><ImageView style="@style/ToolIcon" android:src="@drawable/ic_merge" /><TextView style="@style/ToolText" android:text="دمج" /></LinearLayout>
+        <LinearLayout android:id="@+id/toolShare" style="@style/Tool" android:layout_marginStart="10dp"><ImageView style="@style/ToolIcon" android:src="@drawable/ic_share" /><TextView style="@style/ToolText" android:text="مشاركة" /></LinearLayout>
+        <LinearLayout android:id="@+id/toolTag" style="@style/Tool" android:layout_marginStart="10dp"><ImageView style="@style/ToolIcon" android:src="@drawable/ic_tag" /><TextView android:id="@+id/tagText" style="@style/ToolText" android:text="تصنيف" /></LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:orientation="vertical" android:background="@drawable/bg_tile" android:padding="14dp">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+            <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_text" android:tint="@color/gold" />
+            <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:text="نص المكالمة" android:textColor="@color/gold" android:textStyle="bold" android:textSize="14sp" />
+            <TextView android:id="@+id/txAction" android:layout_width="wrap_content" android:layout_height="40dp" android:gravity="center" android:background="@drawable/bg_chip" android:paddingHorizontal="14dp" android:textColor="@color/gold_soft" android:textSize="13sp" android:text="فرّغ لنص" />
+        </LinearLayout>
+        <TextView android:id="@+id/txStatus" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:textColor="@color/sub" android:textSize="13sp" android:text="" />
+        <LinearLayout android:id="@+id/txList" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
+    </LinearLayout>
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:orientation="vertical" android:background="@drawable/bg_tile" android:padding="14dp">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="ملاحظة" android:textColor="@color/gold" android:textStyle="bold" android:textSize="13sp" android:labelFor="@id/note" />
+        <EditText android:id="@+id/note" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="اكتب ملاحظة على المكالمة…" android:textColorHint="@color/sub" android:textColor="@color/ink" android:inputType="textMultiLine" android:background="@null" android:minHeight="44dp" />
+    </LinearLayout>
+
+    <TextView android:id="@+id/del" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="16dp" android:gravity="center" android:background="@drawable/bg_btn_danger" android:text="حذف التسجيل" android:textColor="#FFF08C8F" android:textSize="15sp" />
 </LinearLayout>
+</ScrollView>

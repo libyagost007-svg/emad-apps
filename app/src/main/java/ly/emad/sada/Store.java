@@ -73,6 +73,37 @@ public class Store {
                 .putBoolean("forceComm", false).putInt("srcIdx", 0).putInt("mig", 80).apply();
     }
 
+    // ----- قواعد التسجيل -----
+    public int ruleMode() { return sp.getInt("ruleMode", Rules.ALL); }
+    public void setRuleMode(int m) { sp.edit().putInt("ruleMode", m).apply(); }
+    public java.util.List<String> ruleList() {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        try { JSONArray a = new JSONArray(sp.getString("ruleList", "[]")); for (int i = 0; i < a.length(); i++) out.add(a.getString(i)); } catch (Exception ignore) {}
+        return out;
+    }
+    public void setRuleList(java.util.List<String> l) { sp.edit().putString("ruleList", new JSONArray(l).toString()).apply(); }
+    public boolean shouldRecord(String number, String name) { return Rules.shouldRecord(ruleMode(), ruleList(), number, name); }
+
+    // ----- التفريغ لنص -----
+    public boolean autoTranscribe() { return sp.getBoolean("autoTx", true); }
+    public void setAutoTranscribe(boolean on) { sp.edit().putBoolean("autoTx", on).apply(); }
+
+    /** يمسح تسجيلات صدى الأقدم من المدة المختارة، ويخلي المفضلة. يرجع عدد الممسوح. */
+    public synchronized int cleanup() {
+        int days = autoDeleteDays();
+        if (days <= 0) return 0;
+        java.util.List<Rec> list = all();
+        java.util.List<Rec> gone = Rules.toClean(list, System.currentTimeMillis(), days, r -> r.time, r -> r.favorite);
+        if (gone.isEmpty()) return 0;
+        for (Rec r : gone) {
+            try { if (r.file != null && !r.file.startsWith("content://")) new File(r.file).delete(); } catch (Exception ignore) {}
+            Transcripts.delete(ctx, r.file);
+        }
+        list.removeAll(gone);
+        saveAll(list);
+        return gone.size();
+    }
+
     public boolean recordLine() { return sp.getBoolean("rec_line", true); }
     public void setRecordLine(boolean on) { sp.edit().putBoolean("rec_line", on).apply(); }
 
@@ -247,5 +278,6 @@ public class Store {
         }
         saveAll(list);
         try { new File(r.file).delete(); } catch (Exception ignore) {}
+        Transcripts.delete(ctx, r.file);
     }
 }
