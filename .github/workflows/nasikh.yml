@@ -62,6 +62,7 @@ jobs:
         if: always()
         run: |
           grep -E "^e: |error:|FAILED|What went wrong" -A3 out/build*.txt > out/errors.txt || true; [ -f out/build.txt ] && tail -c 60000 out/build.txt > t && mv t out/build.txt || true
+          sudo rm -f /var/lib/man-db/auto-update  # بدون تحديث فهارس man: تثبيت apt من دقايق لثواني
           which mogrify || sudo apt-get install -y imagemagick > /dev/null
           find out -name '*.png' -exec mogrify -format jpg -quality 82 {} +; find out -name '*.png' -delete
           git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
