@@ -430,6 +430,7 @@ def s_setup(apk):
             break
         time.sleep(0.5)
     ui.sh("settings put secure show_ime_with_hard_keyboard 1")
+    ui.sh("logcat -G 16M")
     ui.sh("ime set " + IME)
     cur = ""
     for _ in range(20):

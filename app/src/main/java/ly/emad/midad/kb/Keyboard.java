@@ -1949,13 +1949,15 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
     @Override public void onLayoutReady() { scheduleTest(); }
 
     private final Runnable testRun = this::writeTest;
+    private static int testSeq;
 
     private void scheduleTest() { ui.removeCallbacks(testRun); ui.postDelayed(testRun, 150); }
 
     private void writeTest() {
         try {
             File dir = ims.getExternalFilesDir(null);
-            if (dir == null || outer == null) { android.util.Log.w("MidadTest", "no dir/outer " + dir); return; }
+            if (outer == null) return;
+            if (dir == null) dir = ims.getFilesDir();
             StringBuilder keys = new StringBuilder();
             if (kv.getVisibility() == View.VISIBLE && keyArea.getVisibility() == View.VISIBLE && (panel == null || sinkLayout)) {
                 kv.secretKey = true;
@@ -1971,6 +1973,9 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
             if (grid != null && panel == grid) grid.appendState(st);
             for (String m : new String[]{"one_handed", "split", "floating", "resize", "hide_bar", "ios_bar", "bottom_gap", "top_row", "quick_row", "incognito", "mute"})
                 st.append(m).append('\t').append(mode(m)).append('\n');
+            testSeq++;
+            android.util.Log.i("MidadTest", "keys " + testSeq + " " + android.util.Base64.encodeToString(keys.toString().getBytes(StandardCharsets.UTF_8), android.util.Base64.NO_WRAP));
+            android.util.Log.i("MidadTest", "state " + testSeq + " " + android.util.Base64.encodeToString(st.toString().getBytes(StandardCharsets.UTF_8), android.util.Base64.NO_WRAP));
             java.nio.file.Files.write(new File(dir, "keys.tsv").toPath(), keys.toString().getBytes(StandardCharsets.UTF_8));
             java.nio.file.Files.write(new File(dir, "state.tsv").toPath(), st.toString().getBytes(StandardCharsets.UTF_8));
         } catch (Throwable t) { android.util.Log.w("MidadTest", "state write failed", t); }

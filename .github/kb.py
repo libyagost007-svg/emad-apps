@@ -25,8 +25,40 @@ def nfc(s):
     return unicodedata.normalize("NFC", s or "")
 
 
+_LOG_FLOOR = [0]
+
+
+def _from_log(name):
+    """The keyboard also logs each write as «MidadTest: keys|state <seq> <base64>»; used when the file can't be read."""
+    import base64
+    kind = name.split(".")[0]
+    out = ui.run(["exec-out", "logcat -d -v raw -s MidadTest:I"], timeout=20, binary=True).decode("utf-8", "replace")
+    best = None
+    for line in out.splitlines():
+        p = line.strip().split(" ")
+        if len(p) >= 2 and p[0] == kind and p[1].isdigit() and int(p[1]) > _LOG_FLOOR[0]:
+            best = p[2] if len(p) > 2 else ""
+    if best is None:
+        return ""
+    try:
+        return base64.b64decode(best).decode("utf-8", "replace")
+    except Exception:
+        return ""
+
+
+def _log_seq():
+    out = ui.run(["exec-out", "logcat -d -v raw -s MidadTest:I"], timeout=20, binary=True).decode("utf-8", "replace")
+    seq = 0
+    for line in out.splitlines():
+        p = line.strip().split(" ")
+        if len(p) >= 2 and p[1].isdigit():
+            seq = max(seq, int(p[1]))
+    return seq
+
+
 def cat(name):
-    return ui.run(["exec-out", "cat " + D + name + " 2>/dev/null"], timeout=20, binary=True).decode("utf-8", "replace")
+    t = ui.run(["exec-out", "cat " + D + name + " 2>/dev/null"], timeout=20, binary=True).decode("utf-8", "replace")
+    return t if t.strip() else _from_log(name)
 
 
 def mtime(name):
@@ -42,6 +74,7 @@ def device_now():
 def reset():
     """Deletes both files so the next write proves the keyboard is alive now."""
     ui.sh("rm -f %skeys.tsv %sstate.tsv" % (D, D))
+    _LOG_FLOOR[0] = _log_seq()
 
 
 class State:
