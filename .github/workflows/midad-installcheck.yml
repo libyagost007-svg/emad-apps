@@ -10,6 +10,7 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           gh run download 51097718589 -R "${{ github.repository }}" -n apk
+          gh release download midad-v2.2 -R "${{ github.repository }}" -p 'Midad-2.2.apk'
           ls -l
       - name: Enable KVM
         run: |
@@ -29,12 +30,5 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: |
             adb root || true; sleep 3
-            adb install Midad-2.3.apk
-            adb shell am start -n ly.emad.midad/.app.MainActivity --ei tab 1; sleep 8
-            adb shell am start -n ly.emad.midad/.app.MainActivity --es page appearance; sleep 6
-            for i in 1 2 3; do P=$(adb shell pidof ly.emad.midad); echo "pid $P"; adb shell kill -3 $P; sleep 4; done
-            adb shell ls -l /data/anr/ || true
-            adb shell 'for f in /data/anr/trace*; do echo "#### $f"; sed -n "/\"main\"/,/^$/p" $f; done' | head -300 || true
-            adb shell dumpsys gfxinfo ly.emad.midad | head -20 || true
-            adb logcat -d | grep -E 'Choreographer|ly.emad.midad|AndroidRuntime' | tail -40 || true
+            for V in 2.2 2.3; do echo "######## VERSION $V"; adb uninstall ly.emad.midad >/dev/null 2>&1; adb install Midad-$V.apk; adb shell ime enable ; adb shell ime set ; adb logcat -c; adb shell am start -n ly.emad.midad/.app.MainActivity --ei tab 1; sleep 10; adb shell dumpsys gfxinfo ly.emad.midad reset >/dev/null; adb shell am start -n ly.emad.midad/.app.MainActivity --es page appearance; sleep 4; adb shell top -b -n 1 -m 8 | tail -10; sleep 6; adb shell top -b -n 1 -m 8 | tail -10; adb shell dumpsys gfxinfo ly.emad.midad | grep -E "Total frames|Janky|percentile"; adb shell dumpsys window | grep -E "mCurrentFocus"; adb logcat -d | grep -E "Choreographer|not responding|ANR in" | tail -8; adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb shell cat /sdcard/u.xml | grep -o 'text="[^"]*"' | head -25 | tr '\n' ' '; echo; done
             echo "STACK DONE"
