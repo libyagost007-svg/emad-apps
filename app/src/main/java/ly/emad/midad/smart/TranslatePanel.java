@@ -26,6 +26,8 @@ public class TranslatePanel extends FrameLayout implements TypeSink.Target {
     /** What we last put into the app field while typing live (replaced on the next change). */
     String committedLive;
     TextView fromChip, toChip, box, out, status;
+    /** «اقتراحات أثناء الترجمة»: word suggestions for the word being typed in the box, under it. */
+    LinearLayout sugRow;
     View main;
     int seq;
     List<String> ready;
@@ -76,6 +78,9 @@ public class TranslatePanel extends FrameLayout implements TypeSink.Target {
         box.setBackground(PanelUi.round(c, t.key, PanelUi.a(t.accent, 0.55f), 14));
         box.setOnClickListener(v -> { String clip = SmartBus.clip(c); if (input.length() == 0 && !clip.isEmpty()) { input.append(clip); changed(); } });
         col.addView(box, PanelUi.margins(PanelUi.lp(-1, -2), c, 0, 8, 0, 0));
+        sugRow = PanelUi.row(c);
+        sugRow.setVisibility(GONE);
+        col.addView(sugRow, PanelUi.margins(PanelUi.lp(-1, PanelUi.dp(c, 34)), c, 0, 6, 0, 0));
 
         LinearLayout res = PanelUi.col(c);
         res.setBackground(PanelUi.card(c, t));
@@ -121,6 +126,38 @@ public class TranslatePanel extends FrameLayout implements TypeSink.Target {
     void refreshBox() {
         box.setText(input.length() == 0 ? "" : input + "▏");
         out.setText(result);
+        suggest();
+    }
+
+    /** Up to three completions of the last word in the box (the keyboard's dictionary of that script); tap one to take it. */
+    void suggest() {
+        if (sugRow == null) return;
+        sugRow.removeAllViews();
+        String in = input.toString();
+        int st = in.length();
+        while (st > 0 && Character.isLetter(in.charAt(st - 1))) st--;
+        String word = in.substring(st);
+        if (!Prefs.b(c, "translate_suggest", true) || word.isEmpty() || h.incognito()) { sugRow.setVisibility(GONE); return; }
+        List<String> l;
+        try {
+            ly.emad.midad.Dict d = ly.emad.midad.Store.dict(c, PanelUi.hasArabic(word));
+            String prev = null;
+            String head = in.substring(0, st).trim();
+            int sp = head.lastIndexOf(' ');
+            if (!head.isEmpty()) prev = sp >= 0 ? head.substring(sp + 1) : head;
+            l = d == null ? null : d.suggest(word, prev, 3);
+        } catch (Throwable e) { l = null; }
+        if (l == null || l.isEmpty()) { sugRow.setVisibility(GONE); return; }
+        final int start = st;
+        for (String w : l) {
+            TextView chip = PanelUi.chip(c, t, w, w.equals(word), v -> {
+                input.setLength(start);
+                input.append(w).append(' ');
+                changed();
+            });
+            sugRow.addView(chip, PanelUi.margins(PanelUi.lpw(1), c, 3, 0, 3, 0));
+        }
+        sugRow.setVisibility(VISIBLE);
     }
 
     void changed() {

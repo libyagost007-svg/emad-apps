@@ -29,11 +29,14 @@ import ly.emad.midad.core.Prefs;
 import ly.emad.midad.theme.KTheme;
 
 /** In-keyboard voice typing: phone speech engine (SpeechRecognizer) or AI voice (record + provider transcription). */
-public class VoicePanel extends FrameLayout {
+public class VoicePanel extends FrameLayout implements TypeSink.Target {
     final Host h;
     final KTheme t;
     final Context c;
     final boolean ai;
+    /** «إبقاء الأزرار أثناء الكتابة بالصوت»: a short strip with the mic above the keys; the keys keep typing into the app,
+     *  and any key press stops listening and keeps what was said. */
+    final boolean inline;
     TextView status, partial, langChip;
     MicView mic;
     SpeechRecognizer sr;
@@ -49,6 +52,7 @@ public class VoicePanel extends FrameLayout {
         this.c = h.ctx();
         this.t = h.theme();
         this.ai = Prefs.b(c, "ai_voice", false) && Ai.hasKey(c) && !h.incognito();
+        this.inline = Prefs.b(c, "voice_keep_keys", false);
         setLayoutDirection(LAYOUT_DIRECTION_RTL);
         lang = h.lang() == null || h.lang().isEmpty() ? "ar" : h.lang();
         build();
@@ -59,6 +63,7 @@ public class VoicePanel extends FrameLayout {
     }
 
     void build() {
+        if (inline) { buildInline(); return; }
         LinearLayout col = PanelUi.col(c);
         col.setGravity(Gravity.CENTER_HORIZONTAL);
         col.setPadding(PanelUi.dp(c, 10), PanelUi.dp(c, 8), PanelUi.dp(c, 10), PanelUi.dp(c, 8));
@@ -88,6 +93,58 @@ public class VoicePanel extends FrameLayout {
         col.addView(bottom, PanelUi.margins(PanelUi.lp(-1, -2), c, 0, 8, 0, 0));
         addView(col, new LayoutParams(-1, -1));
     }
+
+    /** Keep-keys layout: [keyboard] [mic] partial text / status [language]. The keys stay under it (TypeSink layout). */
+    void buildInline() {
+        LinearLayout row = PanelUi.row(c);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(PanelUi.dp(c, 8), PanelUi.dp(c, 6), PanelUi.dp(c, 8), PanelUi.dp(c, 6));
+        row.addView(PanelUi.iconButton(c, t, "keyboard", false, v -> h.closePanel()), PanelUi.lp(PanelUi.dp(c, 42), PanelUi.dp(c, 42)));
+        mic = new MicView(c);
+        mic.small = true;
+        mic.setOnClickListener(v -> toggle());
+        row.addView(mic, PanelUi.lp(PanelUi.dp(c, 96), PanelUi.dp(c, 96)));
+        LinearLayout tx = PanelUi.col(c);
+        partial = PanelUi.text(c, t, "", 15, t.text, false);
+        partial.setMaxLines(3);
+        tx.addView(partial);
+        status = PanelUi.text(c, t, "", 12.5f, t.hint, false);
+        tx.addView(status);
+        row.addView(tx, PanelUi.lpw(1));
+        langChip = PanelUi.chip(c, t, langLabel(), false, v -> {
+            lang = lang.startsWith("ar") ? "en" : "ar";
+            langChip.setText(langLabel());
+            if (listening && !ai) { stopSystem(); startSystem(); }
+        });
+        row.addView(langChip);
+        addView(row, new LayoutParams(-1, -1));
+        status.setText(ai ? "اضغط المايك وتكلّم (بالذكاء الاصطناعي)" : "اضغط المايك وتكلّم");
+    }
+
+    @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); if (inline) TypeSink.set(this); }
+
+    /** A key press while listening: stop and keep what was said, then the key goes to the app as usual. */
+    void stopKeeping() {
+        if (ai) { if (rec != null && rec.recording()) stopAi(); return; }
+        if (listening) {
+            String p = partial.getText().toString();
+            stopSystem();
+            if (sr != null) try { sr.cancel(); } catch (Exception ignored) { }
+            partial.setText("");
+            if (!p.trim().isEmpty()) commit(p);
+            status.setText("اضغط المايك لتكمل");
+        }
+    }
+
+    @Override public void type(CharSequence s) { stopKeeping(); h.commit(s); }
+    @Override public void delete() {
+        stopKeeping();
+        android.view.inputmethod.InputConnection ic = h.ic();
+        if (ic == null) return;
+        CharSequence sel = ic.getSelectedText(0);
+        if (sel != null && sel.length() > 0) ic.commitText("", 1); else h.deleteBefore(1);
+    }
+    @Override public boolean enter() { stopKeeping(); return false; }
 
     String langLabel() { return ai && Prefs.b(c, "ai_voice_auto_lang", false) ? "تلقائي" : lang.startsWith("ar") ? "العربية" : "English"; }
 
@@ -253,18 +310,19 @@ public class VoicePanel extends FrameLayout {
 
     @Override protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
+        TypeSink.clear(this);
         if (sr != null) { try { sr.cancel(); } catch (Exception ignored) { } sr.destroy(); sr = null; }
         if (rec != null) { rec.cancel(); rec = null; }
     }
 
     /** Round mic with a ring that follows the voice level. */
     class MicView extends View {
-        boolean on;
+        boolean on, small;
         float level, shown;
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         MicView(Context c) { super(c); }
         @Override protected void onDraw(Canvas cv) {
-            float cx = getWidth() / 2f, cy = getHeight() / 2f, r = PanelUi.dp(getContext(), 36);
+            float cx = getWidth() / 2f, cy = getHeight() / 2f, r = PanelUi.dp(getContext(), small ? 26 : 36);
             shown += (level - shown) * 0.35f;
             if (on) {
                 p.setColor(PanelUi.a(t.accent, 0.16f));
@@ -274,7 +332,7 @@ public class VoicePanel extends FrameLayout {
             }
             p.setColor(on ? t.accent : t.key);
             cv.drawCircle(cx, cy, r, p);
-            ly.emad.midad.core.AppIcons.draw(cv, "mic", cx, cy, PanelUi.dp(getContext(), 30), on ? t.accentText : t.accent);
+            ly.emad.midad.core.AppIcons.draw(cv, "mic", cx, cy, PanelUi.dp(getContext(), small ? 22 : 30), on ? t.accentText : t.accent);
             if (on && Math.abs(level - shown) > 0.01f) postInvalidateOnAnimation();
         }
     }

@@ -40,7 +40,7 @@ final class TDb extends SQLiteOpenHelper {
             {"brb", "Be right back"},
             {"omw", "On my way!"},
     };
-    static final String[] DEFAULT_FOLDERS = {"العمل", "العناوين", "الدراسة"};
+    static final String[] DEFAULT_FOLDERS = {"الشغل", "عناوين", "دراسة"};
 
     @Override public void onCreate(SQLiteDatabase d) {
         d.execSQL("CREATE TABLE clips(_id INTEGER PRIMARY KEY AUTOINCREMENT, text TEXT NOT NULL, at INTEGER, pinned INTEGER DEFAULT 0, pos INTEGER DEFAULT 0, folder INTEGER DEFAULT 0)");

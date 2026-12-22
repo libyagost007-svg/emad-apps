@@ -24,6 +24,9 @@ public class SmartProvider extends ContentProvider {
 
     public static File stickersDir(Context c) { File d = new File(c.getFilesDir(), "stickers"); d.mkdirs(); return d; }
     public static File cameraDir(Context c) { File d = new File(c.getCacheDir(), "camera"); d.mkdirs(); return d; }
+    /** Images kept in the clipboard history (copied images and screenshots). */
+    public static File clipDir(Context c) { File d = new File(c.getFilesDir(), "clip_images"); d.mkdirs(); return d; }
+    public static Uri clipImage(Context c, File f) { return Uri.parse("content://" + authority(c) + "/clip/" + Uri.encode(f.getName())); }
 
     File file(Uri uri) throws FileNotFoundException {
         List<String> seg = uri.getPathSegments();
@@ -36,6 +39,7 @@ public class SmartProvider extends ContentProvider {
         switch (seg.get(0)) {
             case "st": dir = stickersDir(c); break;
             case "cam": dir = cameraDir(c); break;
+            case "clip": dir = clipDir(c); break;
             default: throw new FileNotFoundException();
         }
         return new File(dir, name);

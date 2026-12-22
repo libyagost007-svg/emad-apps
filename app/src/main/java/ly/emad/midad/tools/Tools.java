@@ -67,7 +67,7 @@ public final class Tools {
             case "mute": return h.mode("mute") != 0;
             case "quick_row": return h.mode("quick_row") != 0;
             case "hide_bar": return h.mode("hide_bar") != 0;
-            case "decorate": return Prefs.b(h.ctx(), "deco_enabled", false) && Prefs.b(h.ctx(), "deco_active", false);
+            case "decorate": return Prefs.b(h.ctx(), "deco_enabled", false) && Prefs.b(h.ctx(), "deco_active", true);
             default: return false;
         }
     }
@@ -146,12 +146,19 @@ public final class Tools {
             if (!h.incognito() && h.mode("incognito") == 0) for (String e : EmojiData.splitEmoji(s)) EmojiData.record(c, e);
             return;
         }
+        if (!h.incognito() && h.mode("incognito") == 0 && Prefs.b(c, "clip_history", true)) ClipImages.fromClipboard(c); // a copied image
         String clip = Edit.clipText(c);
         if (clip == null || !clip.trim().equals(s.trim())) return; // a committed word, not a copy
         if (Edit.clipSensitive(c)) return;
         if (h.incognito() || h.mode("incognito") != 0) return;
+        try { ly.emad.midad.smart.CopyBubble.onCopied(c, s); } catch (Throwable ignored) { }
         if (!Prefs.b(c, "clip_history", true)) return;
         try { TDb.get(c).addClip(s); } catch (Exception ignored) { }
+    }
+
+    /** Called by the keyboard when it starts: background jobs of the tools (screenshots into the clipboard history). */
+    public static void start(Context c) {
+        try { ClipImages.watchScreenshots(c); } catch (Throwable ignored) { }
     }
 
     /** Registers the tools' settings pages (clipboard, shortcuts, decorate, reply_templates, app_profiles, quick_row). */
@@ -175,7 +182,7 @@ public final class Tools {
     public static boolean shortcutAutoReplace(Context c) { return Prefs.b(c, "shortcuts_on", true) && Prefs.b(c, "shortcut_auto", false); }
 
     /** True when live decoration (zakhrafa) is on; kb then passes each finished word through {@link #decorate(Context, String)}. */
-    public static boolean decoActive(Context c) { return Prefs.b(c, "deco_enabled", false) && Prefs.b(c, "deco_active", false); }
+    public static boolean decoActive(Context c) { return Prefs.b(c, "deco_enabled", false) && Prefs.b(c, "deco_active", true); }
 
     /** Decorates text with the chosen Arabic (deco_ar) and Latin (deco_la) styles. */
     public static String decorate(Context c, String text) {
@@ -216,7 +223,7 @@ public final class Tools {
 
     /** Latest clipboard history text (for the bar's copied-text chip), or null. */
     public static String lastClip(Context c) {
-        try { TDb.Clip x = TDb.get(c).latest(); return x == null ? null : x.text; } catch (Exception e) { return null; }
+        try { TDb.Clip x = TDb.get(c).latest(); return x == null || ClipImages.isImage(x.text) ? null : x.text; } catch (Exception e) { return null; }
     }
 
     /** Smart actions offered for a copied text: call, whatsapp, open, clean, mail, map, number, unlock. */

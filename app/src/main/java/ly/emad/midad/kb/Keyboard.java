@@ -144,6 +144,7 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
         if (clipboard != null) clipboard.addPrimaryClipChangedListener(clipListener);
         bg.execute(() -> { try { KTheme.current(s); } catch (Throwable ignored) { } }); // fonts and pictures off the main thread
         bg.execute(() -> { Store.dict(s, true); Store.dict(s, false); });
+        bg.execute(() -> { try { Tools.start(s); } catch (Throwable ignored) { } }); // tools hook: screenshots into the clipboard history
         TypeSink.listener = () -> ui.post(this::syncSinkLayout);
     }
 
@@ -299,6 +300,7 @@ public final class Keyboard implements Host, KeyView.Listener, TopBar.Listener, 
         overlay.setSpeed(Prefs.i(c, "preview_speed", 1));
         // ---- bar
         float tsize = Prefs.i(c, "toolbar_size", 100) / 100f;
+        bar.clipFull = Prefs.b(c, "clip_full_bar", false); // tools hook: «عرض آخر نص منسوخ: كامل»
         bar.configure(theme, tsize, Prefs.b(c, "toolbar_mirror", false), Prefs.b(c, "toolbar_borders", true), Prefs.i(c, "toolbar_shape", 0),
                 Prefs.b(c, "toolbar_animation", true), pCount, Prefs.i(c, "suggestion_text_scale", 100) / 100f, pLiteral,
                 Prefs.b(c, "suggestion_contrast", true), Prefs.i(c, "suggestion_color", 0), Prefs.i(c, "suggestion_highlight_color", 0),

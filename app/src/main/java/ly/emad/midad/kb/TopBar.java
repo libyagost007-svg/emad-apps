@@ -81,6 +81,8 @@ public final class TopBar extends View {
     private final RectF[] chipX = {new RectF(), new RectF(), new RectF(), new RectF()};
     private String[] actLabels = new String[0], actIcons = new String[0];
     private String smsCode, clipText, panelTitle;
+    /** «عرض آخر نص منسوخ: كامل» — the copied-text chip takes the whole bar (like Gboard); its × brings the tools back. Set by Keyboard. */
+    public boolean clipFull;
     private final String[] chipShown = new String[4];
     private boolean undo;
     private float sugL, sugR, sugContent, sugScroll, toolL, toolR0, toolContent, toolScroll;
@@ -213,12 +215,15 @@ public final class TopBar extends View {
             float maxW = i >= 2 ? availAll * 0.3f : chips >= 2 ? availAll * 0.34f : availAll * 0.5f;
             float needed = 10 * d + 16 * d + 6 * d + tp.measureText(texts[i]) + 10 * d;
             float cw = Math.min(maxW, needed);
+            if (i == 1 && clipFull) cw = Math.max(cw, availAll - (smsCode != null ? availAll * 0.34f + 6 * d : 0) - acts * (availAll * 0.22f + 6 * d) - 6 * d);
+            if (i >= 2 && clipFull) cw = Math.min(needed, availAll * 0.22f);
             float chH = Math.max(30 * d, 36 * d * size);
             place(chipR[i], cur + 3 * d, cw, chH, W, cy);
             chipShown[i] = TextUtils.ellipsize(texts[i], tp, cw - 42 * d, TextUtils.TruncateAt.END).toString();
             cur += cw + 6 * d;
             ci++;
         }
+        if (clipFull && clipText != null) cur = W; // the clip owns the bar: no tool buttons until its × is pressed
         toolL = rtl ? 0 : cur;
         toolR0 = rtl ? W - cur : W;
         float avail = toolR0 - toolL;

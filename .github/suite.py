@@ -917,6 +917,14 @@ def s_tools():
     if s:
         on = {k: v for k, v in s.modes.items() if v}
         check(not on, "all modes are off after the tools test", repr(on))
+    # turning zakhrafa on also starts it (as in the original): switch it off again so later typing is plain
+    launch(tab=1, page="decorate")
+    time.sleep(1.5)
+    if 'value="true"' in ui.sh("cat /data/data/ly.emad.midad/shared_prefs/settings.xml | grep deco_enabled"):
+        ui.tap("desc:تفعيل الزخرفة", 6, scrolls=3)
+        time.sleep(0.8)
+        pref = ui.sh("cat /data/data/ly.emad.midad/shared_prefs/settings.xml | grep deco_enabled")
+        check('value="true"' not in pref, "decorate page: «تفعيل الزخرفة» switched off again", pref.strip())
 
 
 # ====================================================================== 6. translate

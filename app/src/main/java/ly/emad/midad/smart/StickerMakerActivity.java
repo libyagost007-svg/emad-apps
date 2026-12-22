@@ -25,6 +25,8 @@ import java.io.FileOutputStream;
 /** "ملصقاتي ← اصنع جديد": sticker from a photo (background removal), from words, drawing, or one or two emoji. */
 public class StickerMakerActivity extends Activity {
     static final int REQ_PHOTO = 1;
+    /** Which way to start (the tiles of «ملصقاتي ← اصنع جديد»): photo / text / draw / emoji. */
+    public static final String EXTRA_MODE = "mode", MODE_PHOTO = "photo", MODE_TEXT = "text", MODE_DRAW = "draw", MODE_EMOJI = "emoji";
     static final String[] EMOJI = {
             "😀", "😂", "🤣", "😍", "🥰", "😘", "😎", "🤩", "🥳", "😇", "🙂", "😉", "😋", "😜", "🤪", "🤗", "🤔", "🤭", "😴", "😏",
             "😢", "😭", "😡", "🤯", "😱", "🥺", "😳", "🙄", "😬", "🤐", "👍", "👎", "👏", "🙏", "💪", "🤝", "✌️", "👌", "🫶", "❤️",
@@ -71,7 +73,11 @@ public class StickerMakerActivity extends Activity {
         content.addView(tabBody, AppUi.cardLp(this));
         TextView save = AppUi.primary(this, "حفظ في «ملصقاتي»", v -> save());
         content.addView(AppUi.pad(this, save, 16, 10));
-        showTab("text");
+        String mode = getIntent().getStringExtra(EXTRA_MODE);
+        if (MODE_DRAW.equals(mode)) showTab("draw");
+        else if (MODE_EMOJI.equals(mode)) showTab("emoji");
+        else showTab("text");
+        if (b == null && MODE_PHOTO.equals(mode)) pickPhoto();
     }
 
     View kind(String label, String icon, View.OnClickListener l) {

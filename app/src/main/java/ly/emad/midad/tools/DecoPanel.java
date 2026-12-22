@@ -27,12 +27,12 @@ final class DecoPanel {
         top.setPadding(Ui.px(c, 8), Ui.px(c, 4), Ui.px(c, 8), Ui.px(c, 2));
         TextView live = Ui.chip(h, "", false, null);
         Runnable paintLive = () -> {
-            boolean on = Prefs.b(c, "deco_active", false);
+            boolean on = Prefs.b(c, "deco_active", true);
             live.setText(on ? "✦ الزخرفة أثناء الكتابة: تعمل" : "✦ الزخرفة أثناء الكتابة: متوقفة");
             live.setTextColor(on ? t.accentText : t.text);
             live.setBackground(Ui.press(on ? t.accent : Ui.card(t), on ? Ui.mix(t.accent, 0xFF000000, 0.15f) : Ui.cardPressed(t), Ui.dp(c, 16)));
         };
-        live.setOnClickListener(v -> { Ui.tap(v); Prefs.put(c, "deco_active", !Prefs.b(c, "deco_active", false)); paintLive.run(); h.refresh(); });
+        live.setOnClickListener(v -> { Ui.tap(v); Prefs.put(c, "deco_active", !Prefs.b(c, "deco_active", true)); paintLive.run(); h.refresh(); });
         paintLive.run();
         top.addView(live, Ui.lp(0, Ui.px(c, 32), 1));
         TextView now = Ui.chip(h, "زخرفة نص الحقل", false, v -> decorateField(h));

@@ -279,6 +279,76 @@ public final class Vault {
         return n;
     }
 
+    /** Samsung Pass export (.spass): base64 text; bytes 0-19 salt, 20-35 IV, the rest AES-256-CBC under a PBKDF2-HMAC-SHA256
+     *  key (70,000 rounds) of the file's password. Inside: tables split by «next_table» lines; the logins table has a header
+     *  row of ';'-separated (possibly base64) column names with password_value, then one ';'-separated base64 row per login.
+     *  Adds the logins that are not already in the vault and returns how many; throws with an Arabic message. */
+    public static int importSamsungPass(String fileText, char[] password) throws Exception {
+        if (items == null) return 0;
+        byte[] all;
+        try { all = android.util.Base64.decode(fileText.trim(), android.util.Base64.DEFAULT); } catch (Exception e) { all = null; }
+        if (all == null || all.length <= 36) throw new Exception("هذا ليس ملف Samsung Pass");
+        String plain;
+        try {
+            byte[] salt = java.util.Arrays.copyOfRange(all, 0, 20), iv = java.util.Arrays.copyOfRange(all, 20, 36);
+            javax.crypto.SecretKeyFactory f = javax.crypto.SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256");
+            byte[] key = f.generateSecret(new javax.crypto.spec.PBEKeySpec(password, salt, 70000, 256)).getEncoded();
+            javax.crypto.Cipher ci = javax.crypto.Cipher.getInstance("AES/CBC/PKCS5Padding");
+            ci.init(javax.crypto.Cipher.DECRYPT_MODE, new javax.crypto.spec.SecretKeySpec(key, "AES"), new javax.crypto.spec.IvParameterSpec(iv));
+            plain = new String(ci.doFinal(all, 36, all.length - 36), java.nio.charset.StandardCharsets.UTF_8);
+        } catch (Exception e) { throw new Exception("كلمة مرور الملف غير صحيحة"); }
+        List<List<String>> tables = new ArrayList<>();
+        tables.add(new ArrayList<>());
+        for (String line : plain.split("\n")) {
+            String l = line.replace("\r", "");
+            if (l.trim().equals("next_table")) tables.add(new ArrayList<>());
+            else if (!l.trim().isEmpty()) tables.get(tables.size() - 1).add(l);
+        }
+        int added = 0, found = 0;
+        for (List<String> t : tables) {
+            int start = -1;
+            for (int i = 0; i < t.size(); i++) if (t.get(i).indexOf(';') >= 0) { start = i; break; }
+            if (start < 0 || t.size() - start < 2) continue;
+            List<String> head = new ArrayList<>();
+            for (String h : t.get(start).split(";", -1)) head.add(h.trim());
+            if (!head.contains("password_value")) { List<String> dec = new ArrayList<>(); for (String h : head) dec.add(b64(h)); head = dec; }
+            int pw = head.indexOf("password_value");
+            if (pw < 0) continue;
+            int user = head.indexOf("username_value"), url = head.indexOf("origin_url"), title = head.indexOf("title");
+            for (int r = start + 1; r < t.size(); r++) {
+                String[] cells = t.get(r).split(";", -1);
+                String p = cell(cells, pw);
+                if (p.isEmpty()) continue;
+                found++;
+                Item it = new Item();
+                it.kind = ACCOUNT;
+                it.secret = p;
+                it.user = cell(cells, user).trim();
+                String u = cell(cells, url).trim();
+                it.title = cell(cells, title).trim();
+                if (it.title.isEmpty()) it.title = host(u);
+                if (it.title.isEmpty()) it.title = it.user.isEmpty() ? "حساب" : it.user;
+                it.extra = u;
+                boolean dup = false;
+                for (Item x : items) if (x.kind == ACCOUNT && x.user.equals(it.user) && x.secret.equals(it.secret) && (x.title.equals(it.title) || x.extra.equals(it.extra))) { dup = true; break; }
+                if (dup) continue;
+                items.add(it);
+                added++;
+            }
+        }
+        if (found == 0) throw new Exception("لم يُعثر على حسابات في الملف");
+        return added;
+    }
+
+    static String b64(String s) {
+        try {
+            String v = new String(android.util.Base64.decode(s.trim(), android.util.Base64.DEFAULT), java.nio.charset.StandardCharsets.UTF_8);
+            return v.equals("&&&NULL&&&") ? "" : v;
+        } catch (Exception e) { return s.equals("&&&NULL&&&") ? "" : s; }
+    }
+
+    static String cell(String[] cells, int i) { return i >= 0 && i < cells.length ? b64(cells[i]) : ""; }
+
     public static String host(String url) {
         if (url == null || url.isEmpty()) return "";
         try {
