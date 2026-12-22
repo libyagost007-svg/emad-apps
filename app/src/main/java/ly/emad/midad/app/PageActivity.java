@@ -14,10 +14,10 @@ public class PageActivity extends BaseActivity {
         super.onCreate(b);
         String safe = getIntent().getStringExtra(SafeOpen.EXTRA);
         if (safe != null) {
-            // «أيقونة فتح آمن»: see-through, switches to the phone keyboard and opens the app
-            setTranslucent(true);
-            getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0));
-            root.setBackgroundColor(0);
+            // «أيقونة فتح آمن»: switches to the phone keyboard, then opens the app
+            android.widget.TextView t = Ui.text(this, "جارٍ فتح التطبيق بكيبورد الهاتف…", 15, 500, Ui.TEXT2);
+            t.setGravity(android.view.Gravity.CENTER);
+            root.addView(t, new android.widget.FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH));
             SafeOpen.run(this, safe);
             return;
         }
