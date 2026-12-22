@@ -382,6 +382,7 @@ class ScenarioTest {
         tap("مسح مستند"); Thread.sleep(1200); tapText("عدة مستندات"); Thread.sleep(500); assertTrue("اختار عدة مستندات", Prefs.multi)
         until(30000, "الأول ما انلقطش") { Store.docs.size > before }; val first = Store.docs[0]; Thread.sleep(1500)
         tapText("مستند جديد"); Thread.sleep(600); shot("new_doc"); assertNotNull(find("المستند 2"))
+        Thread.sleep(2500); assertEquals("آخر ورقة من المستند الأول (لسا تحت الكاميرا) ما تنلقطش في الجديد", before + 1, Store.docs.size); assertEquals(1, first.pages.size)
         CamTest.photo = photo("p2.jpg"); until(30000, "الثاني ما انلقطش") { Store.docs.size > before + 1 }; val second = Store.docs[0]; assertNotSame(first, second)
         Thread.sleep(1500); tapText("إنهاء"); Thread.sleep(1500); shot("library")
         assertTrue("المكتبة مفتوحة للاختيار", Pick.on && Nav.stack.last() is Scr.Library); assertEquals(listOf(first.id, second.id), Pick.ids.toList())
