@@ -1,43 +1,68 @@
 package ly.emad.retry;
 
 import android.app.Activity;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-/** شاشة اختبار: تعرض «السائقين مشغولين» وزر «إعادة المحاولة»، وبعد عدد من الضغطات تعرض «تم قبول الطلب». */
+/**
+ * شاشة اختبار تحاكي بريستو: رسالة انشغال وزر إعادة المحاولة، وبعد عدد من الضغطات «تم قبول الطلب».
+ * banner=true: الرسالة تبقى ظاهرة بعد كل ضغطة لكن يتغيّر سطر تحتها (مثل شريط ثابت بعدّاد).
+ */
 public class FakePresto extends Activity {
-    static volatile int clicks;
-    static volatile int acceptAfter = 3;
+    static volatile int clicks, acceptAfter = 3;
+    static volatile boolean banner;
+    static volatile String busyText = "السائقين مشغولين حاليًا", buttonText = "إعادة المحاولة";
+    static volatile FakePresto live;
+
+    static void reset() { clicks = 0; acceptAfter = 3; banner = false; busyText = "السائقين مشغولين حاليًا"; buttonText = "إعادة المحاولة"; }
+
+    static ComponentName comp(Context c) { return new ComponentName(c, FakePresto.class); }
+
+    /** نفس نية المشغّل حتى يرجع مُعاوِد نفس المهمة لقدّام بدل نسخة جديدة. */
+    static Intent launch(Context c) {
+        return new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(comp(c))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+    }
+
+    private TextView msg, done, counter;
+    private Button retry;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
-        clicks = 0;
+        live = this;
         LinearLayout l = new LinearLayout(this);
         l.setOrientation(LinearLayout.VERTICAL);
         l.setPadding(40, 120, 40, 40);
         TextView title = new TextView(this);
         title.setText("طلبك من المطعم");
-        TextView msg = new TextView(this);
-        msg.setText("السائقين مشغولين حاليًا");
-        Button retry = new Button(this);
-        retry.setText("إعادة المحاولة");
-        TextView done = new TextView(this);
+        msg = new TextView(this);
+        msg.setText(busyText);
+        retry = new Button(this);
+        retry.setText(buttonText);
+        counter = new TextView(this);
+        done = new TextView(this);
         done.setText("تم قبول الطلب");
-        done.setVisibility(View.GONE);
         TextView foot = new TextView(this);
         foot.setText("سلة المشتريات");
-        retry.setOnClickListener(v -> {
-            clicks++;
-            if (clicks >= acceptAfter) {
-                msg.setVisibility(View.GONE);
-                retry.setVisibility(View.GONE);
-                done.setVisibility(View.VISIBLE);
-            }
-        });
-        l.addView(title); l.addView(msg); l.addView(retry); l.addView(done); l.addView(foot);
+        retry.setOnClickListener(v -> { clicks++; show(); });
+        l.addView(title); l.addView(msg); l.addView(retry); l.addView(counter); l.addView(done); l.addView(foot);
         setContentView(l);
+        show();
     }
+
+    private void show() {
+        boolean ok = clicks >= acceptAfter;
+        msg.setVisibility(ok ? View.GONE : View.VISIBLE);
+        retry.setVisibility(ok ? View.GONE : View.VISIBLE);
+        done.setVisibility(ok ? View.VISIBLE : View.GONE);
+        counter.setText(banner && clicks > 0 && !ok ? "جاري البحث مرة " + clicks : "");
+    }
+
+    @Override protected void onDestroy() { if (live == this) live = null; super.onDestroy(); }
 }

@@ -19,11 +19,14 @@ final class Retry {
     volatile String state = "starting", msg = "";
     volatile int count;
     volatile long nextAt;
+    /** وقت آخر ضغطة، وهل ظهرت رسالة الانشغال ولو مرة (تستعملها طريقة الخلفية لتوقيت القفز). */
+    volatile long lastPress;
+    volatile boolean everSeen;
 
     /** visible: التطبيق على شاشة المستخدم، فغيابه توقف مؤقت لا خطأ، وننتظر الرسالة مهما تأخرت. */
     String[] loop(Screen sc, boolean visible, String accept, long interval, long max, int maxTries) throws Exception {
         long began = sc.now(), seen = 0, clickedAt = 0;
-        int dead = 0, good = 0;
+        int dead = 0, good = 0, pressSig = 0;
         boolean tapNext = false, vanished = true, readable = false;
         while (true) {
             long now = sc.now();
@@ -33,7 +36,10 @@ final class Retry {
             readable |= f.nodes > 3;
             if (f.busy && f.button != null) {
                 if (seen == 0) nextAt = now + interval;
-                seen = now; good = 0;
+                seen = now; good = 0; everSeen = true;
+                // الشاشة تغيّرت بعد الضغطة (تحميل، عدّاد، نص جديد) = التطبيق استجاب حتى لو الرسالة ما اختفتش
+                int sig = f.text.toString().hashCode() * 31 + f.nodes;
+                if (clickedAt > 0 && sig != pressSig) vanished = true;
                 state = "waiting";
                 if (now >= nextAt) {
                     // بعد آخر محاولة ننتظر فاصلًا كاملًا لنتيجتها، ثم نتوقف إن بقيت الرسالة
@@ -44,6 +50,8 @@ final class Retry {
                     sc.press(f.button, tapNext);
                     count++;
                     clickedAt = sc.now();
+                    lastPress = clickedAt;
+                    pressSig = sig;
                     nextAt = clickedAt + interval;
                     vanished = false;
                 }

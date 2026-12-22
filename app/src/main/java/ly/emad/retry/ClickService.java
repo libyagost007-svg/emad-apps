@@ -43,21 +43,130 @@ public class ClickService extends AccessibilityService {
         });
     }
 
+    // ───────────── طريقة الخلفية: يقفز للتطبيق وقت المحاولة ثم يرجعك ─────────────
+    private static final long JUMP_EARLY = 2500, STAY_AFTER_PRESS = 2200, GIVE_UP = 6000, MIN_GAP = 12_000;
+    static volatile String jumpLine = "";
+    /** كم مرة رجّعنا المستخدم لتطبيقه (للاختبار والتشخيص). */
+    static volatile int backs;
+
+    /** الشاشة مفتوحة وغير مقفولة؟ (إمكانية الوصول ما تقدرش تخدم والشاشة مطفأة أو مقفولة). */
+    boolean usable() {
+        android.os.PowerManager pm = getSystemService(android.os.PowerManager.class);
+        android.app.KeyguardManager km = getSystemService(android.app.KeyguardManager.class);
+        return (pm == null || pm.isInteractive()) && (km == null || !km.isKeyguardLocked());
+    }
+
+    /** التطبيق اللي قدام المستخدم الآن (غير واجهة النظام). */
+    String front() {
+        try {
+            java.util.List<android.view.accessibility.AccessibilityWindowInfo> ws = getWindows();
+            if (ws != null) for (android.view.accessibility.AccessibilityWindowInfo w : ws) {
+                if (w.getType() != android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION || !w.isActive()) continue;
+                AccessibilityNodeInfo r = w.getRoot();
+                if (r != null && r.getPackageName() != null) return r.getPackageName().toString();
+            }
+            AccessibilityNodeInfo r = getRootInActiveWindow();
+            return r == null || r.getPackageName() == null ? null : r.getPackageName().toString();
+        } catch (RuntimeException e) { return null; }
+    }
+
+    private String home() {
+        try {
+            android.content.pm.ResolveInfo ri = getPackageManager().resolveActivity(
+                    new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0);
+            return ri == null || ri.activityInfo == null ? "" : ri.activityInfo.packageName;
+        } catch (RuntimeException e) { return ""; }
+    }
+
+    /** يجيب مهمة التطبيق المختار لقدّام كما هي (بدون ما يبدّأ من جديد). */
+    void bringFront(String pkg, String comp) {
+        Intent i = null;
+        if (comp != null && comp.contains("/")) {
+            android.content.ComponentName cn = android.content.ComponentName.unflattenFromString(comp);
+            if (cn != null) i = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(cn);
+        }
+        if (i == null) i = getPackageManager().getLaunchIntentForPackage(pkg);
+        if (i == null) return;
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+        try { startActivity(i); } catch (RuntimeException ignored) { }
+    }
+
+    /** يرجّع المستخدم للتطبيق اللي كان فيه. */
+    void goBack(String prev) {
+        backs++;
+        String hm = home();
+        if (prev == null || prev.equals(hm) || prev.equals(getPackageName())) {
+            if (prev != null && prev.equals(getPackageName())) {
+                try { startActivity(new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return; }
+                catch (RuntimeException ignored) { }
+            }
+            performGlobalAction(GLOBAL_ACTION_HOME);
+            return;
+        }
+        Intent i = getPackageManager().getLaunchIntentForPackage(prev);
+        if (i == null) { performGlobalAction(GLOBAL_ACTION_HOME); return; }
+        try { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)); }
+        catch (RuntimeException e) { performGlobalAction(GLOBAL_ACTION_HOME); }
+    }
+
     Retry.Screen screen(String pkg, String busy, String button, Runnable tick) {
+        return screen(pkg, null, busy, button, tick, false, null);
+    }
+
+    /**
+     * jump=false: التطبيق ظاهر في نافذة عائمة أو نصف الشاشة.
+     * jump=true: لو خرجت من التطبيق، قبل كل محاولة يجيبه لقدّام لثانيتين تقريبًا، يضغط، ويرجعك لتطبيقك.
+     */
+    Retry.Screen screen(String pkg, String comp, String busy, String button, Runnable tick, boolean jump, Retry r) {
         return new Retry.Screen() {
-            @Override public Retry.Found look() throws Exception {
+            boolean fronted;
+            long jumpAt, lastJump = -MIN_GAP;
+            String prev;
+
+            private Retry.Found scan() throws Exception {
                 if (self != ClickService.this) throw new Exception("أُطفئ إذن «إمكانية الوصول» لمُعاوِد.");
                 if (Build.VERSION.SDK_INT >= 33) clearCache();
                 return Nodes.scan(getWindows(), pkg, busy, button);
             }
+
+            @Override public Retry.Found look() throws Exception {
+                Retry.Found f = scan();
+                if (!jump || r == null) return f;
+                long now = SystemClock.elapsedRealtime();
+                if (fronted) {
+                    boolean pressed = r.lastPress > jumpAt;
+                    boolean waitPress = f.busy && f.button != null && r.nextAt - now < 1500;
+                    if ((pressed && now - r.lastPress > STAY_AFTER_PRESS) || (!pressed && !waitPress && now - jumpAt > GIVE_UP)) {
+                        fronted = false;
+                        jumpLine = "رجعتك لتطبيقك";
+                        if (!pkg.equals(prev)) goBack(prev);
+                    }
+                    return f;
+                }
+                if (f.nodes > 3 || !usable()) return f; // ظاهر قدامك، أو الشاشة مطفأة/مقفولة: نستنى
+                boolean due = !r.everSeen ? now - lastJump > 15_000 : r.nextAt - now <= JUMP_EARLY;
+                if (!due || now - lastJump < MIN_GAP) return f;
+                prev = front();
+                fronted = true;
+                jumpAt = now;
+                lastJump = now;
+                jumpLine = "قفزت للتطبيق للمحاولة";
+                bringFront(pkg, comp);
+                for (int i = 0; i < 15; i++) {
+                    Thread.sleep(200);
+                    f = scan();
+                    if (f.nodes > 3) break;
+                }
+                return f;
+            }
             @Override public void press(Object b, boolean tap) {
                 AccessibilityNodeInfo n = (AccessibilityNodeInfo) b;
                 if (!tap && Nodes.click(n)) return;
-                Rect r = new Rect();
-                n.getBoundsInScreen(r);
-                if (r.isEmpty() || r.left < 0 || r.top < 0) return;
+                Rect rc = new Rect();
+                n.getBoundsInScreen(rc);
+                if (rc.isEmpty() || rc.left < 0 || rc.top < 0) return;
                 Path p = new Path();
-                p.moveTo(r.exactCenterX(), r.exactCenterY());
+                p.moveTo(rc.exactCenterX(), rc.exactCenterY());
                 dispatchGesture(new GestureDescription.Builder()
                         .addStroke(new GestureDescription.StrokeDescription(p, 0, 60)).build(), null, null);
             }

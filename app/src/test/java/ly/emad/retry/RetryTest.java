@@ -1,6 +1,7 @@
 package ly.emad.retry;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
@@ -9,13 +10,16 @@ import org.junit.Test;
 public class RetryTest {
     /** شاشة وهمية: تعرض رسالة الانشغال حتى عدد معين من الضغطات ثم نصًا آخر. */
     static final class Fake implements Retry.Screen {
-        long t; int presses; final int busyUntil; final String after; boolean hide;
+        long t; int presses; final int busyUntil; final String after; boolean hide, changes;
         Fake(int busyUntil, String after) { this.busyUntil = busyUntil; this.after = after; }
         @Override public Retry.Found look() {
             Retry.Found f = new Retry.Found();
             if (hide) { f.nodes = 1; return f; }
             f.nodes = 10;
-            if (presses < busyUntil) { f.busy = true; f.button = "btn"; f.text.append("السائقين مشغولين | إعادة المحاولة"); }
+            if (presses < busyUntil) {
+                f.busy = true; f.button = "btn"; f.text.append("السائقين مشغولين | إعادة المحاولة");
+                if (changes) f.text.append(" | محاولة ").append(presses);
+            }
             else f.text.append(after);
             return f;
         }
@@ -62,9 +66,34 @@ public class RetryTest {
         assertEquals("stuck", out[0]);
     }
 
+    @Test public void identicalBannerAfterPressesIsStuck() throws Exception {
+        Fake f = new Fake(1000, "");
+        String[] out = new Retry().loop(f, true, MainActivity.ACCEPT, 3000, 60 * 60_000L, 0);
+        assertEquals("stuck", out[0]);
+        assertEquals(6, f.presses);
+    }
+
+    @Test public void bannerThatChangesIsNotStuck() throws Exception {
+        Fake f = new Fake(1000, "");
+        f.changes = true;
+        String[] out = new Retry().loop(f, true, MainActivity.ACCEPT, 3000, 60 * 60_000L, 12);
+        assertEquals("limit", out[0]);
+        assertEquals(12, f.presses);
+    }
+
+    @Test public void busyVariantsAndButtons() {
+        assertTrue(Logic.hasAny("عذرًا، جميع السائقين مشغولين حاليًا", MainActivity.BUSY));
+        assertTrue(Logic.hasAny("السائقون مشغولون الآن", MainActivity.BUSY));
+        assertTrue(Logic.hasAny("لا يوجد سائق متاح", MainActivity.BUSY));
+        assertFalse(Logic.hasAny("تم قبول الطلب", MainActivity.BUSY));
+        assertTrue(Logic.isButtonAny("أعد المحاولة", MainActivity.BUTTON));
+        assertTrue(Logic.isButtonAny("حاول مرة أخرى", MainActivity.BUTTON));
+        assertFalse(Logic.isButtonAny("إلغاء الطلب", MainActivity.BUTTON));
+    }
+
     @Test public void prestoWordsClassified() {
         assertEquals(Logic.CONFIRMED, Logic.screen("تم قبول الطلب", MainActivity.ACCEPT));
         assertEquals(Logic.UNKNOWN, Logic.screen("سيتم قبول الطلب قريبًا", "تم قبول"));
-        assertTrue(Logic.isButton("إعادة المحاولة", MainActivity.BUTTON));
+        assertTrue(Logic.isButtonAny("إعادة المحاولة", MainActivity.BUTTON));
     }
 }

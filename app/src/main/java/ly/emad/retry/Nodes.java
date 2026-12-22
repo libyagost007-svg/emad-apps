@@ -24,8 +24,8 @@ final class Nodes {
             CharSequence t = n.getText(), d = n.getContentDescription();
             if (t != null && t.length() > 0) f.text.append(t).append(" | ");
             else if (d != null && d.length() > 0) f.text.append(d).append(" | ");
-            if (Logic.has(t, busy) || Logic.has(d, busy)) f.busy = true;
-            if (f.button == null && (Logic.isButton(t, button) || Logic.isButton(d, button))) f.button = n;
+            if (Logic.hasAny(t, busy) || Logic.hasAny(d, busy)) f.busy = true;
+            if (f.button == null && (Logic.isButtonAny(t, button) || Logic.isButtonAny(d, button))) f.button = n;
         }
         for (int i = 0; i < n.getChildCount(); i++) walk(n.getChild(i), f, busy, button, depth + 1);
     }

@@ -27,7 +27,7 @@ public class RunnerService extends Service {
     private PowerManager.WakeLock wake;
     private SharedPreferences sp;
     private final Retry retry = new Retry();
-    private boolean started, warned;
+    private boolean started, warned, jump;
     private long pausedAt;
     private volatile boolean finished;
 
@@ -38,8 +38,8 @@ public class RunnerService extends Service {
         try {
             if (c == null) throw new Exception("فعّل إذن «إمكانية الوصول» لمُعاوِد من الخطوة 1.");
             c.keepAwake(true);
-            r = retry.loop(c.screen(sp.getString("pkg", ""), sp.getString("busy", MainActivity.BUSY),
-                    sp.getString("button", MainActivity.BUTTON), this::tickVisible), true, sp.getString("accept", MainActivity.ACCEPT),
+            r = retry.loop(c.screen(sp.getString("pkg", ""), sp.getString("comp", ""), sp.getString("busy", MainActivity.BUSY),
+                    sp.getString("button", MainActivity.BUTTON), this::tickVisible, jump, retry), true, sp.getString("accept", MainActivity.ACCEPT),
                     Math.max(3, sp.getInt("interval", 20)) * 1000L, sp.getInt("max", 60) * 60_000L, sp.getInt("tries", 0));
         } catch (Throwable t) {
             r = new String[]{"error", t.getMessage() == null ? t.toString() : t.getMessage()};
@@ -54,7 +54,7 @@ public class RunnerService extends Service {
         if ("paused".equals(st)) {
             if (pausedAt == 0) pausedAt = now;
             // نبّه مرة واحدة إن غاب التطبيق بعد أن بدأ الضغط
-            if (!warned && retry.count > 0 && now - pausedAt > 15_000) {
+            if (!jump && !warned && retry.count > 0 && now - pausedAt > 15_000) {
                 warned = true;
                 h.post(() -> { if (!finished) nm.notify(5, new Notification.Builder(this, "alert").setSmallIcon(R.drawable.ic_note)
                         .setContentTitle("⏸ توقف مؤقتًا").setContentText("التطبيق غير ظاهر. أعد فتح نافذته ليكمل الضغط.")
@@ -70,7 +70,11 @@ public class RunnerService extends Service {
             case "waiting": return "المحاولات: " + n + of() + " • التالية بعد " + next + " ث";
             case "checking": return "المحاولات: " + n + of() + " • بانتظار الرد…";
             case "ready": return "بانتظار ظهور رسالة الانشغال…";
-            case "paused": return "متوقف مؤقتًا: أظهر التطبيق في نافذة عائمة أو نصف الشاشة.";
+            case "paused":
+                if (!jump) return "متوقف مؤقتًا: أظهر التطبيق في نافذة عائمة أو نصف الشاشة.";
+                ClickService cs = ClickService.self;
+                if (cs != null && !cs.usable()) return "المحاولات: " + n + of() + " • الشاشة مطفأة أو مقفولة: يكمل لما تفتحها";
+                return "المحاولات: " + n + of() + " • في الخلفية، التالية بعد " + next + " ث";
             default: return "جارٍ التشغيل…";
         }
     }
@@ -111,6 +115,7 @@ public class RunnerService extends Service {
         running = true;
         wake = getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "muawid:run");
         wake.acquire((sp.getInt("max", 60) + 5) * 60_000L);
+        jump = sp.getBoolean("jump", false);
         new Thread(this::visibleSession, "session").start();
         return START_NOT_STICKY;
     }

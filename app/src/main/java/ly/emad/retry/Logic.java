@@ -35,6 +35,24 @@ final class Logic {
         return !k.isEmpty() && norm(text).contains(k);
     }
 
+    /** عبارات مفصولة بفواصل (، أو ,). */
+    static String[] keys(String csv) {
+        if (csv == null) return new String[0];
+        return csv.split("[,،]");
+    }
+
+    /** يحتوي أي عبارة من قائمة مفصولة بفواصل. */
+    static boolean hasAny(CharSequence text, String csv) {
+        for (String k : keys(csv)) if (has(text, k)) return true;
+        return false;
+    }
+
+    /** زر يطابق أي عبارة من القائمة. */
+    static boolean isButtonAny(CharSequence text, String csv) {
+        for (String k : keys(csv)) if (isButton(text, k)) return true;
+        return false;
+    }
+
     /** مثل has لكن من بداية كلمة: «سيتم قبول الطلب» لا تعني «تم قبول الطلب». */
     static boolean hasWord(CharSequence text, String key) {
         String t = norm(text), k = norm(key);

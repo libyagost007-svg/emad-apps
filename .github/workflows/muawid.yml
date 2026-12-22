@@ -5,9 +5,13 @@ on:
 permissions: { contents: write }
 jobs:
   test:
-    name: كل الاختبارات (منطق + محاكي، ضغط حقيقي بإمكانية الوصول)
+    name: كل الاختبارات على أندرويد ${{ matrix.api }} (منطق + محاكي، ضغط حقيقي بإمكانية الوصول)
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [34, 35, 36]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -35,7 +39,7 @@ jobs:
       - name: Emulator tests
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: ${{ matrix.api }}
           target: google_apis
           arch: x86_64
           disable-animations: true
@@ -55,7 +59,7 @@ jobs:
           PY
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: test-report, path: "app/build/reports/" }
+        with: { name: "test-report-${{ matrix.api }}", path: "app/build/reports/" }
 
   release:
     needs: test

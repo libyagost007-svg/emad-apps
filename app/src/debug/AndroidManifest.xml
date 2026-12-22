@@ -2,6 +2,7 @@
 <!-- نسخة الاختبار فقط: شاشة تحاكي رسالة الانشغال في بريستو. لا تدخل في نسخة الإصدار. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
-        <activity android:name=".FakePresto" android:exported="false" android:theme="@android:style/Theme.Material.Light" />
+        <activity android:name=".FakePresto" android:exported="false" android:taskAffinity="ly.emad.retry.fake"
+            android:theme="@android:style/Theme.Material.Light" />
     </application>
 </manifest>

@@ -28,7 +28,7 @@ import android.widget.Toast;
 import java.util.List;
 
 public class MainActivity extends Activity {
-    static final String BUSY = "السائقين مشغولين", BUTTON = "إعادة المحاولة",
+    static final String BUSY = "السائقين مشغولين، السائقون مشغولون، لا يوجد سائق متاح، لا يوجد سائقين متاحين، جميع السائقين مشغولين", BUTTON = "إعادة المحاولة، أعد المحاولة، حاول مرة أخرى",
             ACCEPT = "تم قبول، تم تأكيد، تم استلام طلبك، تم إرسال، قيد التحضير، جاري التحضير، قيد التجهيز، السائق في الطريق، تتبع الطلب، رقم الطلب";
     private static final int INK = 0xFF1D2B28, SUB = 0xFF66736F, GREEN = 0xFF0E6B5C, RED = 0xFFB3402E, BG = 0xFFF5F3EE;
 
@@ -36,7 +36,7 @@ public class MainActivity extends Activity {
     private SharedPreferences sp;
     private LinearLayout page;
     private TextView setup, status, how;
-    private Button fix, locked, target, interval, max, tries, go;
+    private Button fix, locked, mode, target, interval, max, tries, go;
     private EditText busy, button, accept;
 
     private final Runnable refresh = new Runnable() {
@@ -67,13 +67,14 @@ public class MainActivity extends Activity {
         c.addView(locked = btn("الخيار رمادي ولا يُفعَّل؟", 0, v -> unlock()));
 
         c = card("2. الخيارات");
+        c.addView(mode = btn("", 0, v -> pickMode()));
         c.addView(target = btn("", 0, v -> pickApp()));
         c.addView(interval = btn("", 0, v -> askInterval()));
         c.addView(max = btn("", 0, v -> pick("أقصى مدة", "max", new int[]{15, 30, 60, 120}, " دقيقة")));
         c.addView(tries = btn("", 0, v -> askTries()));
-        c.addView(text("نص رسالة الانشغال", 13, SUB, false));
+        c.addView(text("نص رسالة الانشغال (أكثر من صيغة؟ افصل بينها بفاصلة)", 13, SUB, false));
         c.addView(busy = field(sp.getString("busy", BUSY)));
-        c.addView(text("نص الزر الذي يُضغط", 13, SUB, false));
+        c.addView(text("نص الزر الذي يُضغط (افصل بين الصيغ بفاصلة)", 13, SUB, false));
         c.addView(button = field(sp.getString("button", BUTTON)));
         c.addView(text("كلمات تدل على قبول الطلب (بينها فاصلة)", 13, SUB, false));
         c.addView(accept = field(sp.getString("accept", ACCEPT)));
@@ -106,6 +107,16 @@ public class MainActivity extends Activity {
                 .setNegativeButton("إغلاق", null).show();
     }
 
+    private boolean jump() { return sp.getBoolean("jump", false); }
+
+    private void pickMode() {
+        if (RunnerService.running) { toast("أوقفه أولًا"); return; }
+        new AlertDialog.Builder(this).setTitle("طريقة العمل").setItems(new String[]{
+                "في الخلفية: اطلع من التطبيق واستعمل جوالك، ومُعاوِد يجيبه لثانيتين وقت كل محاولة ويرجعك",
+                "نافذة عائمة أو نصف الشاشة: التطبيق يبقى ظاهر صغير وما يقطعكش"},
+                (d, i) -> { sp.edit().putBoolean("jump", i == 0).apply(); update(); }).show();
+    }
+
     private void doSetup() {
         toast("اختر مُعاوِد من التطبيقات المثبتة ثم فعّله");
         startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
@@ -113,7 +124,10 @@ public class MainActivity extends Activity {
 
     private void update() {
         boolean can = ClickService.self != null;
-        how.setText("اضغط تشغيل، ثم أبقِ التطبيق المختار ظاهرًا في نافذة عائمة أو نصف الشاشة واستعمل هاتفك في الباقي. يبدأ الضغط وحده عند ظهور رسالة الانشغال، والشاشة تبقى مفتوحة.");
+        boolean j = jump();
+        mode.setText(j ? "الطريقة: في الخلفية (يقفز وقت المحاولة)" : "الطريقة: نافذة عائمة أو نصف الشاشة");
+        how.setText(j ? "اضغط تشغيل وأوصل التطبيق لرسالة الانشغال، بعدها اطلع منه واستعمل جوالك عادي. قبل كل محاولة يجيبه مُعاوِد قدامك ثانيتين، يضغط، ويرجعك للي كنت فيه. الشاشة لازم تبقى مفتوحة (مُعاوِد يخليها مفتوحة وحده)؛ لو طفيتها أو قفلتها يوقف لين تفتحها."
+                : "اضغط تشغيل، ثم أبقِ التطبيق المختار ظاهرًا في نافذة عائمة أو نصف الشاشة واستعمل هاتفك في الباقي. يبدأ الضغط وحده عند ظهور رسالة الانشغال، والشاشة تبقى مفتوحة.");
         locked.setVisibility(!can && Build.VERSION.SDK_INT >= 33 ? View.VISIBLE : View.GONE);
         setup.setText(can ? "جاهز ✓ إذن «إمكانية الوصول» مفعّل." : "فعّل إذن «إمكانية الوصول» لمُعاوِد مرة واحدة. لا يحتاج خيارات المطور.");
         fix.setVisibility(can ? View.GONE : View.VISIBLE);
@@ -137,8 +151,9 @@ public class MainActivity extends Activity {
         save();
         startForegroundService(new Intent(this, RunnerService.class));
         Intent t = getPackageManager().getLaunchIntentForPackage(sp.getString("pkg", ""));
-        if (t != null) startActivity(t.setPackage(null).addFlags(Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT
-                | Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED));
+        int fl = Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED;
+        if (!jump()) fl |= Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT;
+        if (t != null) startActivity(t.setPackage(null).addFlags(fl));
     }
 
     private List<ResolveInfo> apps() {
