@@ -1,0 +1,1009 @@
+#!/usr/bin/env python3
+"""اختبارات «مِداد 2» على محاكي أندرويد 14 (تُشغَّل من smoke.sh).
+
+الأقسام: التثبيت والتفعيل، تبويبات التطبيق، كل صفحات الإعدادات، الكتابة (عربي/إنجليزي، اقتراحات، حذف، اختصار،
+رموز، ضغط مطوّل)، الأدوات الـ39، الترجمة، الثيمات، ومراقبة الانهيارات. كل فحص يطبع PASS: أو FAIL: (وWARN: للملاحظات)،
+وفي النهاية «ALL TESTS PASSED» إن لم يفشل شيء. الصور shot-NNN-*.png وملفات dump-* تُحفظ للمراجعة.
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+import traceback
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import ui  # noqa: E402
+import kb  # noqa: E402
+
+REPO = os.path.dirname(HERE)
+PKG = "ly.emad.midad"
+IME = PKG + "/.MidadIME"
+MAIN = PKG + "/.app.MainActivity"
+PAGE_ACT = PKG + "/.app.PageActivity"
+FIELD = "desc:خانة التجربة"
+SEARCH = "desc:ابحث في الإعدادات"
+TABS = ["الرئيسية", "الإعدادات", "الطلبات", "المطور"]
+START = time.time()
+BUDGET = float(os.environ.get("MIDAD_BUDGET", 24 * 60))
+
+# ====================================================================== results
+FAILS, WARNS = [], []
+NPASS = [0]
+SHOTS = [0]
+
+
+def say(msg):
+    print(msg, flush=True)
+
+
+def ok(name):
+    NPASS[0] += 1
+    say("PASS: " + name)
+
+
+def bad(name, detail=""):
+    FAILS.append(name)
+    say("FAIL: " + name + (("  [" + detail + "]") if detail else ""))
+
+
+def warn(name):
+    WARNS.append(name)
+    say("WARN: " + name)
+
+
+def check(cond, name, detail=""):
+    if cond:
+        ok(name)
+    else:
+        bad(name, detail)
+    return bool(cond)
+
+
+def shot(name):
+    SHOTS[0] += 1
+    p = "shot-%03d-%s.png" % (SHOTS[0], re.sub(r"[^\w.-]+", "_", name)[:48])
+    if not ui.shot(p):
+        warn("screenshot failed: " + name)
+
+
+def elapsed():
+    return "%dm%02ds" % divmod(int(time.time() - START), 60)
+
+
+# ====================================================================== crash watch
+class Crashes:
+    seen = set()
+    log = []
+
+    @classmethod
+    def new(cls):
+        """New crash / native crash / ANR blocks of our package since the last call."""
+        out = ui.sh("logcat -d -b crash -v threadtime; echo '=====ANR'; logcat -d -b system -v threadtime 'ActivityManager:E' '*:S'", timeout=40)
+        lines = out.splitlines()
+        found = []
+        for i, line in enumerate(lines):
+            key = None
+            if "FATAL EXCEPTION" in line and any(("Process: " + PKG) in l for l in lines[i + 1:i + 4]):
+                key = line
+            elif (">>> " + PKG) in line:
+                key = line
+            elif ("ANR in " + PKG) in line:
+                key = line
+            if key and key not in cls.seen:
+                cls.seen.add(key)
+                block = "\n".join(lines[i:i + 30])
+                found.append(block)
+                cls.log.append(block)
+        return found
+
+
+def no_crash(name):
+    c = Crashes.new()
+    if c:
+        bad(name + " — app crashed", c[0].splitlines()[0])
+        for b in c:
+            say(b)
+        ui.save_dump("crash-" + name)
+        return False
+    return True
+
+
+# ====================================================================== device helpers
+def am_start(extra="", component=MAIN):
+    return ui.sh("am start -W -n %s %s" % (component, extra), timeout=40)
+
+
+def launch(tab=None, page=None):
+    extra = ""
+    if tab is not None:
+        extra += " --ei tab %d" % tab
+    if page:
+        extra += " --es page " + page
+    return am_start(extra)
+
+
+def our_focus():
+    return PKG in ui.focus()
+
+
+def clear_field():
+    """Empties the test field (select all + delete, then plain deletes if needed)."""
+    ui.sh("input keycombination 113 29; input keyevent 67")
+    time.sleep(0.3)
+    t = ui.field_text()
+    if t:
+        ui.sh("input keyevent 123 " + " ".join(["67"] * (len(t) + 4)))
+        time.sleep(0.3)
+        t = ui.field_text()
+        if t:
+            ui.sh("input keyevent 122 " + " ".join(["112"] * (len(t) + 4)))  # FORWARD_DEL from the start
+            time.sleep(0.3)
+    return ui.field_text() == ""
+
+
+_hw_fix_done = [False]
+
+
+def show_kb(fresh=True, quiet=False):
+    """Settings tab, tap «خانة التجربة», wait for the keyboard. fresh=True first focuses the search box so the
+    keyboard starts a new input (no next-word suggestions, bar shows the tools). Returns kb.State or None."""
+    launch(tab=1)
+    f = ui.wait(FIELD, 10, save=not quiet)
+    if not f:
+        return None
+    if fresh:
+        sf = ui.find(SEARCH)
+        if sf:
+            ui.tap_xy(*sf.center)
+            time.sleep(0.8)
+            f = ui.wait(FIELD, 4, save=False) or f
+    kb.reset()
+    ui.tap_xy(*f.center)
+    s = kb.wait_state(lambda st: st.panel == "keyboard", 8)
+    if s and not kb.wait_key("مسافة", 3):
+        if not _hw_fix_done[0]:
+            _hw_fix_done[0] = True
+            warn("keyboard shows no keys (state panel keyboard, empty keys.tsv; a hardware keyboard hides them?) config: "
+                 + ui.sh("am get-config | grep -m1 -E '^config:'").strip())
+            say("   turning off «الإخفاء مع لوحة مفاتيح فعلية» (hard_kb_hide) on the typing page")
+            launch(tab=1, page="typing")
+            if ui.tap("desc:الإخفاء مع لوحة مفاتيح فعلية", 6, scrolls=8):
+                time.sleep(1)
+            return show_kb(fresh, quiet)
+    return s
+
+
+LAST_BAR_Y = [None]
+
+
+def remember_bar(s):
+    if s and "more" in s.tools:
+        LAST_BAR_Y[0] = s.tools["more"][1]
+    return s
+
+
+def show_hidden_bar():
+    """With «إخفاء الشريط» on, the bar is a thin handle right above the keys: tap it so the tools show again."""
+    ys = []
+    if LAST_BAR_Y[0] is not None:
+        ys.append(LAST_BAR_Y[0] + ui.dp(15))
+    geo = kb.geometry()
+    if geo:
+        ys += [geo["top"] - ui.dp(8), geo["top"] - ui.dp(14), geo["top"] - ui.dp(4)]
+    for y in ys:
+        kb.tap(ui.screen_size()[0] // 2, y)
+        s = kb.wait_state(lambda st: "more" in st.tools, 1.5)
+        if s:
+            return s
+    return None
+
+
+def kb_ready(need_more=True):
+    """Keyboard shown with keys; with need_more the bar must show the tools (⋯ «more» visible)."""
+    s = kb.state()
+    if s.ok and s.panel == "keyboard" and kb.kb_shown() is not False and kb.keys() and (not need_more or "more" in s.tools):
+        return remember_bar(s)
+    for _ in range(2):
+        s = show_kb(fresh=True, quiet=True)
+        if s and (not need_more or "more" in s.tools):
+            return remember_bar(s)
+        if s:
+            s = kb.wait_state(lambda st: "more" in st.tools, 2)
+            if s:
+                return remember_bar(s)
+            if kb.state().mode("hide_bar"):
+                s = show_hidden_bar()
+                if s:
+                    return s
+    return None
+
+
+_kick = [0]
+
+
+def kick():
+    """Moves the cursor (Home/End) so the keyboard rewrites state.tsv (scrolled grid positions are only written then)."""
+    _kick[0] ^= 1
+    ui.key(122 if _kick[0] else 123)
+    time.sleep(0.6)
+
+
+def back_to_keys(timeout=4):
+    """Closes an open panel (bar's keyboard button, else ⋯ again, else Back). True when the keys show."""
+    s = kb.state()
+    if s.ok and s.panel == "keyboard":
+        return True
+    p = s.tools.get("keyboard") or (s.tools.get("more") if s.panel == "كل الأدوات" else None)
+    if p:
+        kb.tap(*p)
+        if kb.wait_state(lambda st: st.panel == "keyboard", timeout):
+            return True
+    ui.key(4)
+    return bool(kb.wait_state(lambda st: st.panel == "keyboard", 2))
+
+
+def open_grid(s):
+    p = s.tools.get("more")
+    if not p:
+        return None
+    kb.tap(*p)
+    st = kb.wait_state(lambda t: t.panel == "كل الأدوات", 4)
+    if not st:
+        return None
+    for _ in range(4):
+        if st.grid:
+            return st
+        kick()
+        st = kb.state()
+    return st if st.grid else None
+
+
+def grid_tap(tid, band):
+    """Scrolls «كل الأدوات» until the cell of tid sits inside the visible band (top, bottom) and taps it."""
+    top, bot = band
+    last = None
+    for _ in range(10):
+        s = kb.state()
+        p = s.grid.get(tid)
+        if not p:
+            return False
+        x, y = p
+        if top + ui.dp(8) <= y <= bot - ui.dp(36):
+            kb.tap(x, y)
+            return True
+        if last == p:
+            say("   grid did not scroll (%s at %s, band %d..%d)" % (tid, p, top, bot))
+            return False
+        last = p
+        mid = (top + bot) / 2.0
+        delta = y - mid
+        dist = max(ui.dp(40), min(abs(delta), (bot - top) * 0.7))
+        sign = 1 if delta > 0 else -1
+        y0 = mid + sign * dist / 2.0
+        y1 = y0 - sign * dist
+        ms = int(max(700, min(4500, dist / ui.dp(45) * 1000)))  # slower than a fling, faster than a long press
+        cx = ui.screen_size()[0] // 2
+        ui.swipe(cx, y0, cx, y1, ms)
+        time.sleep(0.5)
+        kick()
+    return False
+
+
+def bar_scroll_to(tid, bar_y):
+    """The bar scrolls sideways when its tools do not fit: drag it both ways looking for tid."""
+    w = ui.screen_size()[0]
+    for direction in (1, -1, -1):
+        for _ in range(3):
+            st = kb.state()
+            if tid in st.tools:
+                kb.tap(*st.tools[tid])
+                return True
+            x0, x1 = (w * 0.65, w * 0.25) if direction > 0 else (w * 0.25, w * 0.65)
+            ui.swipe(x0, bar_y, x1, bar_y, 500)
+            time.sleep(0.4)
+            kick()
+    return False
+
+
+def reach_tool(tid):
+    """Taps tool tid from the bar, else from the ⋯ grid. Returns 'bar', 'grid' or None."""
+    s = kb_ready()
+    if not s:
+        return None
+    if tid in s.tools and tid not in ("more", "keyboard"):
+        kb.tap(*s.tools[tid])
+        return "bar"
+    geo = kb.geometry()
+    bar_y = s.tools["more"][1]
+    band = (bar_y + ui.dp(23), geo["bottom"] if geo else ui.screen_size()[1] - ui.dp(48))
+    g = open_grid(s)
+    if not g:
+        say("   could not open «كل الأدوات»: " + repr(kb.state()))
+        return None
+    if tid not in g.grid:
+        back_to_keys()
+        if bar_scroll_to(tid, bar_y):
+            return "bar"
+        say("   %s is neither on the bar nor in the grid: %s" % (tid, sorted(g.grid)))
+        return None
+    if grid_tap(tid, band):
+        return "grid"
+    back_to_keys()
+    return None
+
+
+# ====================================================================== code-derived data
+def page_list():
+    """(id, title) of every page registered with Pages.register(...), in registration order (app area wins on duplicates)."""
+    src = os.path.join(REPO, "app", "src", "main", "java", "ly", "emad", "midad")
+    order = ["theme", "kb", "tools", "smart", "app"]
+    found = {}
+    seq = []
+    if os.path.isdir(src):
+        for area in order:
+            d = os.path.join(src, area)
+            for dp_, _, files in os.walk(d):
+                for fn in sorted(files):
+                    if not fn.endswith(".java"):
+                        continue
+                    t = open(os.path.join(dp_, fn), encoding="utf-8").read()
+                    for m in re.finditer(r'Pages\.register\(\s*"([^"]+)"\s*,\s*"([^"]+)"', t):
+                        if m.group(1) not in found:
+                            seq.append(m.group(1))
+                        found[m.group(1)] = m.group(2)
+    if not seq:
+        fallback = [("appearance", "المظهر"), ("motion", "الحركة"), ("motion_transitions", "تأثير تبديل اللغة والأرقام"), ("fonts", "الخطوط"),
+                    ("emoji_style", "نمط الإيموجي"), ("theme_editor", "تخصيص الثيم"), ("suggestion_colors", "ألوان الاقتراحات"),
+                    ("theme_schedule", "جدولة الثيم التلقائي"), ("key_order", "ترتيب الأزرار"), ("toolbar", "أزرار شريط الأدوات"),
+                    ("clipboard", "الحافظة"), ("shortcuts", "الاختصارات"), ("decorate", "الزخرفة"), ("reply_templates", "قوالب الرد"),
+                    ("app_profiles", "كيبورد لكل تطبيق"), ("quick_row", "سطر الإجراءات السريعة"), ("translate", "الترجمة"), ("ai", "AI Keyboard"),
+                    ("ai_tools", "أدوات المساعد"), ("ai_voice", "الكتابة بالصوت بالذكاء الاصطناعي"), ("voice", "الكتابة بالصوت"),
+                    ("passwords", "كلمات المرور"), ("my_stickers", "ملصقاتي"), ("languages", "اللغات والتخطيط"), ("typing", "الكتابة الذكية"),
+                    ("date_time", "التاريخ والوقت"), ("gestures", "الإيماءات"), ("feedback", "الاهتزاز والصوت"),
+                    ("hw_shortcuts", "اختصارات الكيبورد الخارجي"), ("bank_apps", "تطبيقات البنوك"), ("dictionary", "القاموس الشخصي"),
+                    ("backup", "النسخ الاحتياطي"), ("sync", "مزامنة الأجهزة"), ("whats_new", "ما الجديد")]
+        warn("app sources not found; using the built-in page list")
+        return fallback
+    return [(i, found[i]) for i in seq]
+
+
+def tool_ids():
+    p = os.path.join(REPO, "app", "src", "main", "java", "ly", "emad", "midad", "tools", "Tools.java")
+    try:
+        t = open(p, encoding="utf-8").read()
+        m = re.search(r"String\[\]\s+IDS\s*=\s*\{(.*?)\};", t, re.S)
+        ids = re.findall(r'"([^"]+)"', m.group(1))
+        if ids:
+            return ids
+    except Exception:
+        pass
+    return ["emoji", "clipboard", "text_edit", "trackpad", "date_time", "calculator", "quran", "translate", "one_hand", "voice",
+            "incognito", "settings", "hide", "resize", "media", "my_stickers", "athkar", "secret", "decorate", "hide_bar",
+            "ios_bar", "bottom_gap", "top_row", "passwords", "split", "floating", "paste", "mute", "quick_row", "languages",
+            "themes", "ai", "read_aloud", "scan_text", "reply_templates", "app_profile", "clipboard_folders", "replace_text", "handwriting"]
+
+
+def builtin_themes():
+    p = os.path.join(REPO, "app", "src", "main", "assets", "themes", "builtin.json")
+    try:
+        return [(t["id"], t["name"], t.get("section", "basic")) for t in json.load(open(p, encoding="utf-8"))]
+    except Exception:
+        return [("pink_plush", "مخمل وردي", "new"), ("mint_ribbon", "فيونكة النعناع", "new"), ("charcoal_pixel", "بكسل فحمي", "new"),
+                ("graphite", "جرافيت", "basic"), ("snow", "ثلجي", "basic")]
+
+
+# ====================================================================== 1. setup
+def s_setup(apk):
+    ui.run(["wait-for-device"], timeout=120)
+    for _ in range(90):
+        if ui.sh("getprop sys.boot_completed").strip() == "1":
+            break
+        time.sleep(2)
+    o = ui.run(["root"], timeout=30)
+    if "restarting" in o or "already running as root" in o:
+        time.sleep(2)
+        ui.run(["wait-for-device"], timeout=60)
+        time.sleep(1)
+    rooted = ui.sh("id -u").strip() == "0"
+    say("   adb root: %s" % rooted)
+    ui.sh("input keyevent 224; wm dismiss-keyguard; svc power stayon true; settings put system screen_off_timeout 1800000; "
+          "settings put secure show_ime_with_hard_keyboard 1")
+    say("   screen %s, density %.2f, config: %s" % (ui.screen_size(), ui.density(), ui.sh("am get-config | grep -m1 -E '^config:'").strip()))
+    out = ui.run(["install", "-r", "-g", apk], timeout=300)
+    if not check("Success" in out, "install " + os.path.basename(apk), out.strip()[-200:]):
+        return False, rooted
+    ui.sh("logcat -b all -c")
+    for perm in ("RECORD_AUDIO", "POST_NOTIFICATIONS", "READ_SMS"):
+        r = ui.sh("pm grant %s android.permission.%s" % (PKG, perm)).strip()
+        if r:
+            say("   pm grant %s: %s" % (perm, r[:120]))
+    for _ in range(30):
+        if IME in ui.sh("ime list -a -s"):
+            break
+        time.sleep(1)
+    ui.sh("ime enable " + IME)
+    for _ in range(20):
+        if IME in ui.sh("ime list -s"):
+            break
+        time.sleep(0.5)
+    ui.sh("ime set " + IME)
+    cur = ""
+    for _ in range(20):
+        cur = ui.sh("settings get secure default_input_method").strip()
+        if cur == IME:
+            break
+        time.sleep(0.5)
+        ui.sh("ime set " + IME)
+    check(IME in ui.sh("ime list -s"), "keyboard enabled (ime list -s)")
+    check(cur == IME, "keyboard set as the default input method", cur)
+    return True, rooted
+
+
+# ====================================================================== 2. app tabs
+def s_tabs():
+    launch()
+    check(ui.wait("desc:الرئيسية", 15), "app opens (bottom bar visible)")
+    time.sleep(1.6)  # cold-start logo
+    names = [n for _, n, _ in builtin_themes()][:40]
+    hit = ui.has_any(["text:" + n for n in names], 8)
+    check(hit, "home shows the theme gallery (%s)" % (hit or "no theme name visible"))
+    shot("home")
+    expect = {
+        "الرئيسية": ["text:" + n for n in names[:20]] + ["~ابحث عن ثيم"],
+        "الإعدادات": [FIELD],
+        "الطلبات": ["نوع الطلب", "التفاصيل"],
+        "المطور": ["ادعم التطبيق", "~الإصدار", "تواصل"],
+    }
+    for i, label in enumerate(TABS[1:] + TABS[:1]):
+        n = ui.tap("desc:" + label, 6)
+        if not check(n, "bottom tab «%s» exists" % label):
+            continue
+        time.sleep(0.6)
+        hit = ui.has_any(expect[label], 6)
+        check(hit, "tab «%s» opens" % label, "none of %s" % expect[label][:3])
+        shot("tab-" + ["home", "settings", "requests", "developer"][TABS.index(label)])
+        if label == "الإعدادات":
+            sec = None
+            for k in range(6):
+                sec = ui.has_any(["اللغات والكتابة", "الشكل والتصميم"], 1.5)
+                if sec:
+                    break
+                ui.scroll_down()
+            check(sec, "settings tab shows its sections (%s)" % sec)
+            for k in range(4):
+                if ui.has_any(["الحافظة وكلمات المرور", "النسخ الاحتياطي والمزامنة", "عام"], 1):
+                    break
+                ui.scroll_down()
+            shot("settings-sections")
+            ui.scroll_up(0.6)
+            ui.scroll_up(0.6)
+    no_crash("app tabs")
+
+
+# ====================================================================== 3. settings pages
+def s_pages(rooted):
+    pages = page_list()
+    say("   %d registered pages: %s" % (len(pages), " ".join(p for p, _ in pages)))
+    route_page_act = rooted
+    for pid, title in pages:
+        Crashes.new()
+        used = "PageActivity"
+        if route_page_act:
+            o = am_start("--es page " + pid, PAGE_ACT)
+            if "Error" in o or "Exception" in o or "Permission" in o:
+                say("   PageActivity refused (%s); using MainActivity extras" % (o.strip().splitlines() or [""])[-1][:100])
+                route_page_act = False
+        if not route_page_act:
+            used = "MainActivity"
+            launch(tab=1, page=pid)
+        n, x, end = None, "", time.time() + 6
+        while True:
+            x = ui.dump()
+            n = ui.find("text:" + title, x)
+            if n or time.time() > end:
+                break
+            time.sleep(0.4)
+        err = ui.find("~تعذّر فتح هذه الصفحة", x) or ui.find("~غير متوفرة في هذا الإصدار", x)
+        shot("page-" + pid)
+        crashed = not no_crash("page «%s»" % pid)
+        fg = our_focus()
+        if not crashed:
+            if err:
+                bad("page «%s» (%s) builds" % (pid, title), err.text)
+                ui.save_dump("page-" + pid, x)
+            elif not fg:
+                bad("page «%s» stays in the app" % pid, ui.focus())
+            elif not n:
+                warn("page «%s» opened but its title «%s» is not visible" % (pid, title))
+                ui.save_dump("page-title-" + pid, x)
+            else:
+                ok("page «%s» «%s» opens (%s)" % (pid, title, used))
+        if used == "PageActivity":
+            for _ in range(3):
+                ui.key(4)
+                time.sleep(0.5)
+                if "PageActivity" not in ui.focus():
+                    break
+
+
+# ====================================================================== 4. typing
+def s_typing():
+    s = show_kb(fresh=True)
+    if not check(s, "keyboard opens on «خانة التجربة» (state panel keyboard)", repr(kb.state())):
+        return False
+    check(kb.keys(), "keys.tsv lists the keys")
+    if s.lang != "ar":
+        bad("Arabic is the default language", "lang " + str(s.lang))
+        for _ in range(4):
+            kb.press("تبديل اللغة")
+            if kb.wait_state(lambda st: st.lang == "ar", 2):
+                break
+    else:
+        ok("Arabic is the default language")
+    shot("keyboard-arabic")
+    clear_field()
+
+    # suggestions
+    kb.type_keys(["م", "ر", "ح"])
+    st = kb.wait_state(lambda t: t.sug("مرحبا"), 5)
+    check(st, "Arabic suggestion مرح → مرحبا", repr(kb.state()))
+    shot("suggestions-arabic")
+    if st:
+        kb.pick_sug("مرحبا")
+        t = ui.field_text() or ""
+        check("مرحبا" in t, "picking a suggestion writes it", repr(t))
+
+    # delete
+    before = ui.field_text() or ""
+    kb.press("حذف")
+    kb.press("حذف")
+    after = ui.field_text() or ""
+    check(len(after) < len(before), "delete key removes text", "%r -> %r" % (before, after))
+
+    # shortcut سع
+    clear_field()
+    phrase = "السلام عليكم ورحمة الله وبركاته"
+    kb.type_keys(["س", "ع"])
+    st = kb.wait_state(lambda t: t.sug(phrase), 4)
+    if st:
+        ok("shortcut «سع» offers «%s»" % phrase)
+        shot("shortcut-suggested")
+        kb.pick_sug(phrase)
+    else:
+        kb.press("مسافة")
+    t = ui.field_text() or ""
+    check(phrase in t, "shortcut «سع» expands to «%s»" % phrase, repr(t))
+
+    # symbols page and back
+    if kb.press("الرموز"):
+        st = kb.wait_state(lambda t: t.page in ("symbols", "symbols2", "numbers"), 4)
+        check(st, "symbols page opens", repr(kb.state()))
+        shot("symbols")
+        m = kb.keymap()
+        digits = [d for d in "123456789١٢٣٤٥٦٧٨٩" if d in m][:2]
+        before = ui.field_text() or ""
+        if len(digits) == 2 and kb.type_keys(digits):
+            after = ui.field_text() or ""
+            check(after.rstrip().endswith("".join(digits)) or "".join(digits) in after, "typing on the symbols page (%s)" % "".join(digits),
+                  "%r -> %r" % (before, after))
+        else:
+            bad("digits on the symbols page", "keys: " + " ".join(list(m)[:40]))
+        if kb.state().page != "letters":
+            kb.press("الحروف")
+        check(kb.wait_state(lambda t: t.page == "letters", 4), "back to letters")
+    else:
+        bad("symbols key «الرموز» exists")
+
+    # long-press popup on ا
+    clear_field()
+    p = kb.find_key("ا")
+    if check(p, "key ا exists"):
+        proc = subprocess.Popen([ui.ADB, "shell", "input swipe %d %d %d %d 2600" % (p[0], p[1], p[0], p[1])])
+        time.sleep(1.4)
+        shot("longpress-alef-popup")
+        proc.wait(timeout=30)
+        time.sleep(0.6)
+        t = ui.field_text() or ""
+        alts = "أإآءٱ"
+        check(t.strip() and t.strip()[-1] in alts, "long-press ا then release types its first alternate", repr(t))
+        # choose another alternate by sliding (DOWN, hold, MOVE sideways, UP)
+        geo = kb.geometry()
+        step = max(ui.dp(30), (geo["maxx"] - geo["minx"]) / 10.0) if geo else ui.dp(36)
+        before = ui.field_text() or ""
+        o = ui.sh("input motionevent DOWN %d %d; sleep 0.9; input motionevent MOVE %d %d; sleep 0.2; input motionevent MOVE %d %d; sleep 0.3; "
+                  "input motionevent UP %d %d" % (p[0], p[1], p[0] - step / 2, p[1], p[0] - step, p[1], p[0] - step, p[1]))
+        time.sleep(0.6)
+        after = ui.field_text() or ""
+        if "Error" in o or "Unknown" in o or "usage" in o.lower():
+            warn("input motionevent not available; popup slide not tested")
+        elif len(after) > len(before) and after.strip()[-1] in alts + "ا":
+            ok("long-press ا and slide chooses «%s»" % after.strip()[-1])
+        else:
+            warn("long-press slide on ا typed %r (before %r)" % (after, before))
+    no_crash("Arabic typing")
+
+    # English
+    kb.press("تبديل اللغة")
+    st = kb.wait_state(lambda t: t.lang == "en", 4)
+    check(st, "language key switches to English", repr(kb.state()))
+    shot("keyboard-english")
+    clear_field()
+    kb.type_keys(["h", "e", "l"])
+    st = kb.wait_state(lambda t: any(w.lower() == "hello" for w, _, _ in t.sugs), 5)
+    check(st, "English suggestion hel → hello", repr(kb.state()))
+    shot("suggestions-english")
+    if st:
+        w = [w for w, _, _ in st.sugs if w.lower() == "hello"][0]
+        kb.pick_sug(w)
+        t = ui.field_text() or ""
+        check("hello" in t.lower(), "English suggestion is written", repr(t))
+    t0 = ui.field_text() or ""
+    if not t0.endswith(" ") and t0:
+        kb.press("مسافة")
+    kb.type_keys(["t", "e", "h", "مسافة"])
+    t = ui.field_text() or ""
+    check(re.search(r"\bthe\b", t.lower()) and "teh" not in t.lower(), "English autocorrect teh → the", repr(t))
+    n0 = (ui.field_text() or "").count("\n")
+    kb.press("إدخال")
+    time.sleep(0.4)
+    t = ui.field_text() or ""
+    check(t.count("\n") > n0, "Enter key adds a new line", repr(t))
+    shot("english-typed")
+    for _ in range(4):
+        if kb.state().lang == "ar":
+            break
+        kb.press("تبديل اللغة")
+        kb.wait_state(lambda st2: st2.lang == "ar", 2)
+    check(kb.state().lang == "ar", "language key returns to Arabic")
+    no_crash("English typing")
+    return True
+
+
+# ====================================================================== 5. tools
+PANEL = {"emoji", "clipboard", "clipboard_folders", "text_edit", "trackpad", "date_time", "calculator", "quran", "athkar", "secret",
+         "decorate", "reply_templates", "replace_text", "app_profile", "languages", "themes", "bottom_gap", "translate", "ai", "voice",
+         "handwriting", "media", "my_stickers", "passwords"}
+TOGGLE = {"one_hand": "one_handed", "incognito": "incognito", "hide_bar": "hide_bar", "ios_bar": "ios_bar", "top_row": "top_row",
+          "split": "split", "floating": "floating", "mute": "mute", "quick_row": "quick_row", "resize": "resize"}
+
+
+def recover_to_app():
+    """Back (up to 4 times) until our MainActivity has the focus again."""
+    for _ in range(4):
+        if "MainActivity" in ui.focus():
+            return True
+        ui.key(4)
+        time.sleep(0.8)
+    if "MainActivity" in ui.focus():
+        return True
+    launch(tab=1)
+    time.sleep(0.8)
+    return "MainActivity" in ui.focus()
+
+
+def toggle_off(tid, mode, before_val, bar_y):
+    """Brings a mode tool back to its value before the test."""
+    for _ in range(4):
+        s = kb.state()
+        if s.mode(mode) == before_val:
+            return True
+        if tid == "resize":
+            w = ui.screen_size()[0]
+            ky = bar_y + ui.dp(23) + ui.dp(44)
+            for x in (w - ui.dp(34), ui.dp(34)):
+                kb.tap(x, ky)
+                if kb.wait_state(lambda t: t.mode("resize") == 0, 1.5):
+                    return True
+            show_kb(fresh=True, quiet=True)  # a new input closes the resize mode
+            continue
+        if tid == "hide_bar" and "more" not in s.tools:
+            if not show_hidden_bar():  # the handle left in place of the bar
+                say("   bar handle did not bring the bar back")
+        if not reach_tool(tid):
+            return False
+        kb.wait_state(lambda t, v=s.mode(mode): t.mode(mode) != v, 3)
+    return kb.state().mode(mode) == before_val
+
+
+def run_tool(tid):
+    name = "tool «%s»" % tid
+    Crashes.new()
+    s0 = kb_ready()
+    if not s0:
+        bad(name + ": keyboard with the tools bar", repr(kb.state()))
+        return "nokb"
+    bar_y = s0.tools["more"][1]
+    focus0 = ui.focus()
+    field0 = ui.field_text() if tid == "paste" else None
+    via = reach_tool(tid)
+    if not via:
+        bad(name + " reachable from the bar or «كل الأدوات»")
+        shot("tool-%s-missing" % tid)
+        back_to_keys()
+        return
+    time.sleep(0.5)
+
+    if tid in PANEL:
+        st = kb.wait_state(lambda t: t.panel not in ("keyboard", "كل الأدوات"), 6)
+        fo = ui.focus()
+        if not st and fo and fo != focus0 and "MainActivity" not in fo:  # e.g. an unlock / permission screen
+            shot("tool-" + tid)
+            ok("%s opens %s (via %s)" % (name, fo.split("/")[-1], via))
+            check(recover_to_app(), name + ": back returns to the app")
+            no_crash(name)
+            return
+        check(st, "%s opens its panel «%s» (via %s)" % (name, st.panel if st else "-", via), repr(kb.state()))
+        time.sleep(0.8)
+        shot("tool-" + tid)
+        if not no_crash(name):
+            return
+        if not st:
+            back_to_keys()
+            return
+        if tid == "my_stickers":  # the maker screen (an activity) opens from the empty panel and must come back cleanly
+            b = ui.wait("text:اصنع جديد", 3, windows=True, save=False)
+            if b:
+                ui.tap_xy(*b.center)
+                fo = ""
+                for _ in range(10):
+                    fo = ui.focus()
+                    if "StickerMaker" in fo:
+                        break
+                    time.sleep(0.5)
+                shot("sticker-maker")
+                check("StickerMaker" in fo, name + ": «اصنع جديد» opens the sticker maker", fo)
+                no_crash(name + " maker")
+                check(recover_to_app(), name + ": back from the sticker maker returns to the app")
+                check(show_kb(fresh=True, quiet=True), name + ": keyboard comes back on the field")
+                return
+            warn(name + ": «اصنع جديد» not visible to uiautomator; sticker maker not opened")
+        check(back_to_keys(), name + ": back to the keys")
+        return
+
+    if tid in TOGGLE:
+        mode = TOGGLE[tid]
+        v0 = s0.mode(mode)
+        st = kb.wait_state(lambda t: t.mode(mode) != v0, 4)
+        check(st, "%s turns %s on (%s→%s, via %s)" % (name, mode, v0, st.mode(mode) if st else "?", via), repr(kb.state()))
+        time.sleep(0.6)
+        shot("tool-%s-on" % tid)
+        if no_crash(name):
+            check(toggle_off(tid, mode, v0, bar_y), "%s turns off again (%s=%s)" % (name, mode, kb.state().mode(mode)))
+            shot("tool-%s-off" % tid)
+            no_crash(name + " off")
+        return
+
+    if tid in ("hide", "settings"):
+        hidden = None
+        for _ in range(10):
+            hidden = kb.kb_shown()
+            if hidden is False:
+                break
+            time.sleep(0.4)
+        shot("tool-" + tid)
+        if tid == "hide":
+            if hidden is None:
+                warn(name + ": cannot read the keyboard visibility from dumpsys input_method")
+            else:
+                check(hidden is False, name + " hides the keyboard")
+        else:
+            fo = ui.focus()
+            check(PKG in fo and "MainActivity" in fo, name + " opens the app (MainActivity)", fo)
+            if hidden is not None:
+                check(hidden is False, name + " hides the keyboard")
+        no_crash(name)
+        check(show_kb(fresh=True, quiet=True), name + ": keyboard comes back on the field")
+        return
+
+    if tid == "scan_text":
+        fo = ui.focus()
+        for _ in range(12):
+            fo = ui.focus()
+            if fo and fo != focus0 and "MainActivity" not in fo:
+                break
+            time.sleep(0.5)
+        shot("tool-" + tid)
+        check(fo and "MainActivity" not in fo, name + " starts its screen (%s)" % fo.split("/")[-1], fo)
+        no_crash(name)
+        check(recover_to_app(), name + ": back returns to the app")
+        check(show_kb(fresh=True, quiet=True), name + ": keyboard comes back on the field")
+        return
+
+    # plain actions: paste, read_aloud
+    time.sleep(1.5)
+    shot("tool-" + tid)
+    st = kb.state()
+    if tid == "paste":
+        f1 = ui.field_text()
+        say("   paste: field %r -> %r" % (field0, f1))
+    if no_crash(name):
+        ok("%s runs (via %s, panel %s)" % (name, via, st.panel))
+    if st.panel not in ("keyboard", None):
+        back_to_keys()
+    if tid == "read_aloud":  # second tap stops the speech
+        if reach_tool(tid):
+            time.sleep(0.8)
+        no_crash(name + " stop")
+
+
+def s_tools():
+    ids = tool_ids()
+    check(len(ids) == 39, "Tools.IDS lists 39 tools (%d)" % len(ids))
+    # «الزخرفة» is in the grid only once it is enabled on its page
+    launch(tab=1, page="decorate")
+    if ui.tap("desc:تفعيل الزخرفة", 6, scrolls=3):
+        ok("decorate page: «تفعيل الزخرفة» switched on")
+        time.sleep(0.6)
+    else:
+        warn("could not switch on «تفعيل الزخرفة»; tool decorate may be missing from the grid")
+    # some text in the field so cursor moves can make the keyboard rewrite state.tsv
+    if not show_kb(fresh=True):
+        bad("keyboard for the tools test")
+        return
+    clear_field()
+    kb.type_keys(["ب", "مسافة"])
+    s = kb_ready()
+    check(s, "bar shows the tools and ⋯ «كل الأدوات»", repr(kb.state()))
+    shot("toolbar")
+    if s:
+        g = open_grid(s)
+        check(g and len(g.grid) > 0, "⋯ opens «كل الأدوات» (%d tools)" % (len(g.grid) if g else 0))
+        shot("tools-grid")
+        back_to_keys()
+    order = [t for t in ids if t not in ("settings", "hide", "scan_text")] + ["scan_text", "hide", "settings"]
+    nokb = 0
+    for tid in order:
+        if time.time() - START > BUDGET - 300:
+            bad("time budget: tools left untested from «%s»" % tid)
+            break
+        if nokb >= 3:
+            bad("keyboard unavailable for 3 tools in a row; tools left untested from «%s»" % tid)
+            break
+        try:
+            nokb = nokb + 1 if run_tool(tid) == "nokb" else 0
+        except Exception as e:
+            bad("tool «%s» test raised %s" % (tid, e))
+            traceback.print_exc()
+            recover_to_app()
+    s = kb_ready(need_more=False)
+    if s:
+        on = {k: v for k, v in s.modes.items() if v}
+        check(not on, "all modes are off after the tools test", repr(on))
+
+
+# ====================================================================== 6. translate
+def s_translate():
+    if not show_kb(fresh=True):
+        bad("keyboard for the translate test")
+        return
+    clear_field()
+    kb.type_keys(["م", "ر", "ح", "ب", "ا", "مسافة"])
+    text0 = ui.field_text() or ""
+    check("مرحبا" in text0, "text typed for translation", repr(text0))
+    via = reach_tool("translate")
+    st = kb.wait_state(lambda t: t.panel not in ("keyboard", "كل الأدوات"), 5) if via else None
+    if not check(st, "translate panel opens", repr(kb.state())):
+        return
+    shot("translate-panel")
+    btn = ui.wait("text:ترجمة نص الحقل", 5, windows=True, save=False)
+    if not btn:
+        warn("translate panel buttons are not visible to uiautomator (needs --windows dump); translation not run")
+        ui.save_dump("translate-panel")
+    else:
+        ui.tap_xy(*btn.center)
+        res = None
+        for _ in range(25):
+            time.sleep(1)
+            t = ui.field_text() or ""
+            if re.search(r"[A-Za-z]", t):
+                res = t
+                break
+        shot("translate-result")
+        if res:
+            ok("translate replaces the field text: %r → %r" % (text0.strip(), res.strip()))
+        else:
+            x = ui.dump(windows=True)
+            status = [n.text for n in ui.nodes(x) if n.pkg == PKG and n.text and n.text not in ("ترجمة نص الحقل", "إدراج")
+                      and n.text != ui.norm(text0) and not n.cls.endswith("EditText")][:10]
+            warn("translation gave no result (network/models on CI?): panel says %s" % status)
+    no_crash("translate")
+    check(back_to_keys(), "translate panel closes back to the keys")
+
+
+# ====================================================================== 7. themes
+def s_themes():
+    s = show_kb(fresh=True)
+    t0 = s.theme if s else None
+    say("   theme before: %s" % t0)
+    ui.key(4)
+    cands = [(i, n) for i, n, sec in builtin_themes() if sec == "new" and not i.startswith("ios") and i != t0]
+    cands = cands[:3] if len(cands) >= 3 else cands + [(i, n) for i, n, sec in builtin_themes() if sec != "new" and "_" in i][:3 - len(cands)]
+    prev = t0
+    for tid, name in cands:
+        launch(tab=0)
+        if not ui.wait("desc:الرئيسية", 8):
+            bad("home tab for theme " + tid)
+            continue
+        card = ui.tap("text:" + name, 6, scrolls=6)
+        if not check(card, "theme card «%s» in the home gallery" % name):
+            continue
+        time.sleep(0.6)
+        shot("theme-sheet-" + tid)
+        btn = ui.tap("text:تطبيق", 6, scrolls=2)
+        if not check(btn, "theme sheet «%s» has «تطبيق»" % name):
+            ui.key(4)
+            continue
+        ui.wait_gone("text:تطبيق", 4)
+        st = show_kb(fresh=True)
+        st = kb.wait_state(lambda t: t.theme == tid, 6)
+        if not st:
+            ui.key(4)
+            time.sleep(0.5)
+            show_kb(fresh=True, quiet=True)
+            st = kb.wait_state(lambda t: t.theme == tid, 5)
+        cur = kb.state().theme
+        check(st and cur != prev, "keyboard uses theme «%s» (%s, was %s)" % (name, cur, prev))
+        shot("keyboard-theme-" + tid)
+        no_crash("theme " + tid)
+        prev = cur
+        ui.key(4)
+
+
+# ====================================================================== main
+def section(title, fn, *a):
+    if time.time() - START > BUDGET:
+        bad("time budget used up before «%s»" % title)
+        return None
+    say("\n=== %s  (%s) ===" % (title, elapsed()))
+    try:
+        return fn(*a)
+    except Exception as e:
+        bad("section «%s» raised %s: %s" % (title, type(e).__name__, e))
+        traceback.print_exc()
+        try:
+            ui.save_dump("exception-" + title)
+        except Exception:
+            pass
+        return None
+
+
+def main():
+    if len(sys.argv) < 2:
+        print("usage: suite.py Midad-x.apk")
+        return 2
+    apk = sys.argv[1]
+    say("Midad 2 device tests — %s" % apk)
+    r = section("install and enable", s_setup, apk)
+    if not r or not r[0]:
+        bad("cannot continue without the app")
+    else:
+        rooted = r[1]
+        section("app tabs", s_tabs)
+        section("settings pages", s_pages, rooted)
+        section("typing", s_typing)
+        section("tools", s_tools)
+        section("translate", s_translate)
+        section("themes", s_themes)
+    say("\n=== crash watch  (%s) ===" % elapsed())
+    Crashes.new()
+    all_logs = ui.sh("logcat -d -b crash -v threadtime", timeout=40)
+    ours = [l for l in all_logs.splitlines() if ("Process: " + PKG) in l or (">>> " + PKG) in l]
+    anr = ui.sh("logcat -d -b system,main -v brief | grep -F 'ANR in %s'" % PKG, timeout=60).strip()
+    check(not ours and not Crashes.log, "no FATAL EXCEPTION of %s in logcat" % PKG, "%d crash(es)" % max(len(ours), len(Crashes.log)))
+    check(not anr and "ours" not in ui.ANR_SEEN, "no ANR in %s" % PKG, anr[:200])
+    if "other" in ui.ANR_SEEN:
+        warn("a system «isn't responding» dialog was dismissed %d time(s)" % ui.ANR_SEEN.count("other"))
+    say("\n%d passed, %d failed, %d warnings, %d screenshots, %s" % (NPASS[0], len(FAILS), len(WARNS), SHOTS[0], elapsed()))
+    if FAILS:
+        say("failed: " + " | ".join(FAILS))
+        say("TESTS FAILED")
+        return 1
+    say("ALL TESTS PASSED")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
