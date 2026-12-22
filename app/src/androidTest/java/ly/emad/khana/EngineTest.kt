@@ -264,6 +264,47 @@ class EngineTest {
         assertTrue("مجلدات ناقصة: $dirs", dirs.isEmpty())
     }
 
+    /** «شن يصير لو…»: حالات حقيقية وشن يدير التطبيق في كل وحدة. */
+    @Test fun g2_whatIf() {
+        val t = Store.templates.first { it.name == "form_naskh" }
+        val dir = File(Store.root, "t/${t.id}")
+        fun sums() = dir.listFiles()!!.filter { !it.name.endsWith(".json") }.sortedBy { it.name }.associate { it.name to java.security.MessageDigest.getInstance("SHA-256").digest(it.readBytes()).joinToString("") { b -> "%02x".format(b) } }
+        val before = sums()
+        val name = find(t, "عماد بكار"); val seven = find(t, "7"); val lab = find(t, "الكمية:")
+        // لو عدّلت نفس النموذج مرتين: نسختين منفصلات، والأصل ما يتمسّش
+        val o1 = runBlocking { Store.make(t, mapOf(seven.id to Edit("8"))) }
+        val o2 = runBlocking { Store.make(t, mapOf(seven.id to Edit("9"))) }
+        assertTrue(o1.id != o2.id); assertEquals("الأصل تبدّل", before, sums()); note("شن يصير لو: عدّلت مرتين → نسختين، والأصل زي ما هو")
+        val src = Store.pageBitmap(t, 0)
+        // لو مسحت قيمة (خليتها فاضية): مكانها يولّي فاضي والسطر المنقّط يقعد
+        val e = Render.page(src, t.items, mapOf(name.id to Edit("")), t.glyphs); val re = readAt(e, name, 0f)
+        note("شن يصير لو: قيمة فاضية → «$re»"); assertTrue(dist(norm(re), norm("عماد بكار")) > 4)
+        // لو كتبت كلام أطول من الخانة: ما يدخلش على العنوان
+        val long = Render.page(src, t.items, mapOf(seven.id to Edit("1250000 دينار ليبي")), t.glyphs); save(long, "whatif_long.png")
+        var hit = 0; val lb = lab.box
+        for (yy in lb.top.toInt()..lb.bottom.toInt()) for (xx in (lb.left - 4).toInt()..lb.right.toInt()) if (src.getPixel(xx, yy) != long.getPixel(xx, yy)) hit++
+        note("شن يصير لو: كلام طويل → بكسلات تبدّلت على العنوان: $hit"); assertTrue(hit < 20)
+        // لو كتبت أرقام هندية (٨): تنكتب
+        val ar = Render.page(src, t.items, mapOf(seven.id to Edit("٨")), t.glyphs); var ch = 0; val sb = seven.box
+        for (yy in sb.top.toInt()..sb.bottom.toInt()) for (xx in (sb.left - 10).toInt()..(sb.right + 10).toInt()) if (src.getPixel(xx, yy) != ar.getPixel(xx, yy)) ch++
+        note("شن يصير لو: رقم هندي → $ch بكسل تبدّل"); assertTrue(ch > 30)
+        // لو الصورة متصوّرة بالعرض (التلفون مايل) والتلفون كاتب الاتجاه فيها: تنعدل وتنقرا
+        val m = android.graphics.Matrix().apply { postRotate(90f) }
+        val orig = BitmapFactory.decodeStream(InstrumentationRegistry.getInstrumentation().context.assets.open("form_naskh.png"))
+        val rot = Bitmap.createBitmap(orig, 0, 0, orig.width, orig.height, m, true)
+        val rf = File(c.cacheDir, "rot.jpg"); rf.outputStream().use { rot.compress(Bitmap.CompressFormat.JPEG, 92, it) }
+        androidx.exifinterface.media.ExifInterface(rf.path).apply { setAttribute(androidx.exifinterface.media.ExifInterface.TAG_ORIENTATION, androidx.exifinterface.media.ExifInterface.ORIENTATION_ROTATE_270.toString()); saveAttributes() }
+        val rt = runBlocking { Store.import(c, Uri.fromFile(rf), "مايلة") }
+        note("شن يصير لو: صورة مايلة → ${rt.pages[0].w}x${rt.pages[0].h}، ${rt.items.size} نص"); assertTrue(rt.pages[0].h > rt.pages[0].w); find(rt, "الكمية")
+        // لو PDF فيه أكثر من صفحة: كل الصفحات تنفتح
+        val pd = android.graphics.pdf.PdfDocument()
+        for (i in 1..2) { val pg = pd.startPage(android.graphics.pdf.PdfDocument.PageInfo.Builder(595, 842, i).create()); pg.canvas.drawBitmap(orig, null, android.graphics.Rect(0, 0, 595, 842), null); pd.finishPage(pg) }
+        val pf = File(c.cacheDir, "two.pdf"); pf.outputStream().use { pd.writeTo(it) }; pd.close()
+        val pt = runBlocking { Store.import(c, Uri.fromFile(pf), "صفحتين") }
+        note("شن يصير لو: PDF صفحتين → ${pt.pages.size} صفحة، ${pt.items.size} نص"); assertEquals(2, pt.pages.size)
+        assertTrue(pt.items.any { it.page == 1 })
+    }
+
     private fun expectFail(f: () -> Unit) { try { f(); fail("كان لازم يرفض") } catch (e: Throwable) { if (e is AssertionError) throw e; note("رفض بأدب: ${e.message}") } }
 
     @Test fun h1_speed() {
