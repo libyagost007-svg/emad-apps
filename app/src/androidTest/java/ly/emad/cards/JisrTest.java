@@ -34,7 +34,7 @@ public class JisrTest {
 
     /** دخلنا: الصفحة ظاهرة، أو نافذة أذونات البداية طلعت فوقها (تطلع بعد الدخول مباشرة). */
     static boolean entered() {
-        return shown("banks") || dev().hasObject(By.pkg(PERM));
+        return shown("banks") || dev().hasObject(By.pkg(java.util.regex.Pattern.compile(".*permissioncontroller")));
     }
 
     @Test public void a1_welcomeAndEnter() {
