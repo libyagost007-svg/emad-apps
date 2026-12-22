@@ -471,7 +471,7 @@ public final class KeyView extends View implements Transition.Content {
             } else if (layout.page == Key.P_LETTERS && showHints && !iosLayout && a > 0) {
                 if (k.hint != null) {
                     hp.setTextSize(k.hintSize);
-                    hp.setTypeface(theme.arFont);
+                    hp.setTypeface(arabicText(k.hint) ? theme.arFont : theme.enFont);
                     hp.setColor((theme.hint & 0x00FFFFFF) | (a << 24));
                     c.drawText(k.hint, hx, hy - (hp.ascent() + hp.descent()) / 2f, hp);
                 }
