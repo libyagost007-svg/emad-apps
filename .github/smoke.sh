@@ -53,6 +53,7 @@ UI has "صندوق الوارد" && pass "tabs shown" || fail "tabs missing"
 UI has "رسالة غير مقروءة" && pass "big unread title" || fail "big unread title missing"
 shot 02-main-list
 
+#@part 1  (التقسيم: كل جزء يشتغل على محاكي لحاله بعد نفس البداية، ونفس النهاية — شوف .github/part.py)
 # فتح التطبيق من جديد (بارد): القائمة لازم تظهر خلال 3 ثوانٍ
 adb shell am force-stop $PKG; sleep 1
 adb shell am start -n $PKG/.MainActivity >/dev/null
@@ -108,6 +109,7 @@ adb shell cmd connectivity airplane-mode disable; sleep 8
 alive "after send failure"
 home
 
+#@shared  (نغمة الخط ورقم الخط: الجزئين 2 و3 يحتاجوهم، فيشتغلوا في بدايتهم زي ما اشتغلوا هنا)
 UI tap "desc:المزيد" && sleep 1 && UI tap "الضبط" && sleep 2
 UI has "ضبط الرسائل" && UI has "فئات المحادثة" && seek "التقارير والإحصائيات" && seek "مزيد من الضبط" && pass "settings screen" || fail "settings screen"
 shot 07-settings
@@ -144,6 +146,7 @@ adb shell input text "0925123456"; sleep 1
 UI tap "حفظ" 4 && sleep 2
 seek "0925123456" && pass "line number saved on the line page" || fail "line number not saved"
 shot 07b1-line-number
+#@endshared
 seek "معاينة إشعار التسليم"; UI tap "معاينة إشعار التسليم" 4 && sleep 3
 adb shell dumpsys notification --noredact | grep -q "تجربة : تم التسليم" && pass "delivery preview (style 2: envelope on the right)" || fail "delivery preview style 2"
 echo "conversation shortcut mentions: $(adb shell dumpsys notification --noredact | grep -c delivery_report)"
@@ -225,6 +228,7 @@ UI tap "desc:محادثة جديدة" && sleep 2 && UI has 'text="محادثة �
 shot 10-compose
 home
 
+#@part 2
 # ===================== مزايا 1.11 =====================
 TODAY=$(adb shell date +%d/%m/%Y | tr -d '\r')
 MUTE0=$(adb logcat -d | grep "Muting recently noisy" | grep -c "ly.emad.rasaili")
@@ -470,6 +474,7 @@ UI has "1449" 6 && UI has "كل سنة هجري" && pass "next send moves to the
 shot 18b-scheduled-next-year
 home
 
+#@part 3
 # 1.15: رسالة انبعتت من برا «رسائلي» (زي «رفض مع رسالة» من شاشة الاتصال، اللي يبعتها الجوال بدون طلب تقرير):
 # تفاصيلها في السجل تقول السبب الصحيح، مش «شغّل طلب تقرير تسليم»
 NOW=$(( $(adb shell date +%s | tr -d '\r') * 1000 ))
@@ -606,6 +611,7 @@ UI tap "=صندوق الوارد" 4; sleep 2
 UI hasnt "17777" 3 && pass "offers tab back: its chats out of the inbox again" || fail "offers chats still in the inbox after reset"
 home
 
+#@end
 # ويدجت ونشاط مقفول: يجب ألا ينهار شيء
 adb shell am broadcast -a android.appwidget.action.APPWIDGET_UPDATE -n $PKG/.Widgets\$CodeWidget >/dev/null 2>&1 || true
 sleep 2

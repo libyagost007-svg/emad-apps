@@ -17,6 +17,26 @@ jobs:
           echo "V=$V" >> "$GITHUB_ENV"
           echo "v=$V" >> "$GITHUB_OUTPUT"
           cp app/build/outputs/apk/release/app-release.apk "Rasaili-$V.apk"
+      - uses: actions/upload-artifact@v4
+        with: { name: Rasaili-APK, path: "Rasaili-*.apk" }
+    outputs:
+      v: ${{ steps.ver.outputs.v }}
+
+  # اختبارات الجهاز مقسومة على 3 محاكيات تخدم في نفس الوقت (نفس البداية والنهاية لكل جزء، وكل سطر في smoke.sh داخل في جزء)
+  device:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: Rasaili-APK }
+      - name: Every line of smoke.sh is in a part
+        run: python3 .github/part.py .github/smoke.sh --check && python3 .github/part.py .github/smoke.sh ${{ matrix.part }} > part.sh
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -24,7 +44,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - name: Hijri calendar for the tests
         run: pip3 install hijridate
-      - name: Device tests on Android 14 emulator
+      - name: Device tests on Android 14 emulator (part ${{ matrix.part }} of 3)
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -32,18 +52,31 @@ jobs:
           target: google_apis
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: bash .github/smoke.sh "Rasaili-${{ env.V }}.apk" 2>&1 | tee smoke.log; adb logcat -d > dump-logcat.txt; grep -q "ALL TESTS PASSED" smoke.log
+          script: bash part.sh "Rasaili-${{ needs.build.outputs.v }}.apk" 2>&1 | tee smoke.log; adb logcat -d > dump-logcat.txt; grep -q "ALL TESTS PASSED" smoke.log
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: "screens-${{ matrix.part }}"
+          if-no-files-found: ignore
+          path: |
+            shot-*.png
+            dump-*
+            smoke.log
+
+  # صور الشاشات من الأجزاء الثلاثة في فرع rasaili-ci زي قبل
+  screens:
+    needs: device
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { pattern: "screens-*", path: parts }
       - name: Save test screens to branch rasaili-ci
-        if: always()
         run: |
-          mkdir -p /tmp/ci && cp shot-*.png dump-* /tmp/ci/ 2>/dev/null || true
+          mkdir -p /tmp/ci; for d in parts/screens-*; do n=${d##*-}; for f in "$d"/*; do [ -e "$f" ] || continue; b=$(basename "$f"); case "$b" in shot-*) cp "$f" /tmp/ci/;; *) cp "$f" "/tmp/ci/part$n-$b";; esac; done; done
           cd /tmp/ci && git init -q && git checkout -q -b rasaili-ci
           git add -A && git -c user.name=ci -c user.email=ci@local commit -qm "نتائج الاختبار ${{ github.sha }}" || exit 0
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" rasaili-ci
-      - uses: actions/upload-artifact@v4
-        with: { name: Rasaili-APK, path: "Rasaili-*.apk" }
-    outputs:
-      v: ${{ steps.ver.outputs.v }}
 
   # 1.17: نغمة الخط لكل رسالة واردة، على أندرويد 14 و17 (جوال عماد أندرويد 17)
   tones:
@@ -90,7 +123,7 @@ jobs:
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "rasaili-tones-ci-${{ matrix.img }}"
 
   publish:
-    needs: [build, tones]
+    needs: [build, device, tones]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
