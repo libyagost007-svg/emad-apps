@@ -1,0 +1,1907 @@
+# Built for Midad from Unicode emoji-test.txt 16.0 (Unicode License v3, see licenses/unicode.txt)
+smileys	😀	grinning face	1.0	
+smileys	😃	grinning face with big eyes	0.6	
+smileys	😄	grinning face with smiling eyes	0.6	
+smileys	😁	beaming face with smiling eyes	0.6	
+smileys	😆	grinning squinting face	0.6	
+smileys	😅	grinning face with sweat	0.6	
+smileys	🤣	rolling on the floor laughing	3.0	
+smileys	😂	face with tears of joy	0.6	
+smileys	🙂	slightly smiling face	1.0	
+smileys	🙃	upside-down face	1.0	
+smileys	🫠	melting face	14.0	
+smileys	😉	winking face	0.6	
+smileys	😊	smiling face with smiling eyes	0.6	
+smileys	😇	smiling face with halo	1.0	
+smileys	🥰	smiling face with hearts	11.0	
+smileys	😍	smiling face with heart-eyes	0.6	
+smileys	🤩	star-struck	5.0	
+smileys	😘	face blowing a kiss	0.6	
+smileys	😗	kissing face	1.0	
+smileys	☺️	smiling face	0.6	
+smileys	😚	kissing face with closed eyes	0.6	
+smileys	😙	kissing face with smiling eyes	1.0	
+smileys	🥲	smiling face with tear	13.0	
+smileys	😋	face savoring food	0.6	
+smileys	😛	face with tongue	1.0	
+smileys	😜	winking face with tongue	0.6	
+smileys	🤪	zany face	5.0	
+smileys	😝	squinting face with tongue	0.6	
+smileys	🤑	money-mouth face	1.0	
+smileys	🤗	smiling face with open hands	1.0	
+smileys	🤭	face with hand over mouth	5.0	
+smileys	🫢	face with open eyes and hand over mouth	14.0	
+smileys	🫣	face with peeking eye	14.0	
+smileys	🤫	shushing face	5.0	
+smileys	🤔	thinking face	1.0	
+smileys	🫡	saluting face	14.0	
+smileys	🤐	zipper-mouth face	1.0	
+smileys	🤨	face with raised eyebrow	5.0	
+smileys	😐	neutral face	0.7	
+smileys	😑	expressionless face	1.0	
+smileys	😶	face without mouth	1.0	
+smileys	🫥	dotted line face	14.0	
+smileys	😶‍🌫️	face in clouds	13.1	
+smileys	😏	smirking face	0.6	
+smileys	😒	unamused face	0.6	
+smileys	🙄	face with rolling eyes	1.0	
+smileys	😬	grimacing face	1.0	
+smileys	😮‍💨	face exhaling	13.1	
+smileys	🤥	lying face	3.0	
+smileys	🫨	shaking face	15.0	
+smileys	🙂‍↔️	head shaking horizontally	15.1	
+smileys	🙂‍↕️	head shaking vertically	15.1	
+smileys	😌	relieved face	0.6	
+smileys	😔	pensive face	0.6	
+smileys	😪	sleepy face	0.6	
+smileys	🤤	drooling face	3.0	
+smileys	😴	sleeping face	1.0	
+smileys	🫩	face with bags under eyes	16.0	
+smileys	😷	face with medical mask	0.6	
+smileys	🤒	face with thermometer	1.0	
+smileys	🤕	face with head-bandage	1.0	
+smileys	🤢	nauseated face	3.0	
+smileys	🤮	face vomiting	5.0	
+smileys	🤧	sneezing face	3.0	
+smileys	🥵	hot face	11.0	
+smileys	🥶	cold face	11.0	
+smileys	🥴	woozy face	11.0	
+smileys	😵	face with crossed-out eyes	0.6	
+smileys	😵‍💫	face with spiral eyes	13.1	
+smileys	🤯	exploding head	5.0	
+smileys	🤠	cowboy hat face	3.0	
+smileys	🥳	partying face	11.0	
+smileys	🥸	disguised face	13.0	
+smileys	😎	smiling face with sunglasses	1.0	
+smileys	🤓	nerd face	1.0	
+smileys	🧐	face with monocle	5.0	
+smileys	😕	confused face	1.0	
+smileys	🫤	face with diagonal mouth	14.0	
+smileys	😟	worried face	1.0	
+smileys	🙁	slightly frowning face	1.0	
+smileys	☹️	frowning face	0.7	
+smileys	😮	face with open mouth	1.0	
+smileys	😯	hushed face	1.0	
+smileys	😲	astonished face	0.6	
+smileys	😳	flushed face	0.6	
+smileys	🥺	pleading face	11.0	
+smileys	🥹	face holding back tears	14.0	
+smileys	😦	frowning face with open mouth	1.0	
+smileys	😧	anguished face	1.0	
+smileys	😨	fearful face	0.6	
+smileys	😰	anxious face with sweat	0.6	
+smileys	😥	sad but relieved face	0.6	
+smileys	😢	crying face	0.6	
+smileys	😭	loudly crying face	0.6	
+smileys	😱	face screaming in fear	0.6	
+smileys	😖	confounded face	0.6	
+smileys	😣	persevering face	0.6	
+smileys	😞	disappointed face	0.6	
+smileys	😓	downcast face with sweat	0.6	
+smileys	😩	weary face	0.6	
+smileys	😫	tired face	0.6	
+smileys	🥱	yawning face	12.0	
+smileys	😤	face with steam from nose	0.6	
+smileys	😡	enraged face	0.6	
+smileys	😠	angry face	0.6	
+smileys	🤬	face with symbols on mouth	5.0	
+smileys	😈	smiling face with horns	1.0	
+smileys	👿	angry face with horns	0.6	
+smileys	💀	skull	0.6	
+smileys	☠️	skull and crossbones	1.0	
+smileys	💩	pile of poo	0.6	
+smileys	🤡	clown face	3.0	
+smileys	👹	ogre	0.6	
+smileys	👺	goblin	0.6	
+smileys	👻	ghost	0.6	
+smileys	👽	alien	0.6	
+smileys	👾	alien monster	0.6	
+smileys	🤖	robot	1.0	
+smileys	😺	grinning cat	0.6	
+smileys	😸	grinning cat with smiling eyes	0.6	
+smileys	😹	cat with tears of joy	0.6	
+smileys	😻	smiling cat with heart-eyes	0.6	
+smileys	😼	cat with wry smile	0.6	
+smileys	😽	kissing cat	0.6	
+smileys	🙀	weary cat	0.6	
+smileys	😿	crying cat	0.6	
+smileys	😾	pouting cat	0.6	
+smileys	🙈	see-no-evil monkey	0.6	
+smileys	🙉	hear-no-evil monkey	0.6	
+smileys	🙊	speak-no-evil monkey	0.6	
+smileys	💌	love letter	0.6	
+smileys	💘	heart with arrow	0.6	
+smileys	💝	heart with ribbon	0.6	
+smileys	💖	sparkling heart	0.6	
+smileys	💗	growing heart	0.6	
+smileys	💓	beating heart	0.6	
+smileys	💞	revolving hearts	0.6	
+smileys	💕	two hearts	0.6	
+smileys	💟	heart decoration	0.6	
+smileys	❣️	heart exclamation	1.0	
+smileys	💔	broken heart	0.6	
+smileys	❤️‍🔥	heart on fire	13.1	
+smileys	❤️‍🩹	mending heart	13.1	
+smileys	❤️	red heart	0.6	
+smileys	🩷	pink heart	15.0	
+smileys	🧡	orange heart	5.0	
+smileys	💛	yellow heart	0.6	
+smileys	💚	green heart	0.6	
+smileys	💙	blue heart	0.6	
+smileys	🩵	light blue heart	15.0	
+smileys	💜	purple heart	0.6	
+smileys	🤎	brown heart	12.0	
+smileys	🖤	black heart	3.0	
+smileys	🩶	grey heart	15.0	
+smileys	🤍	white heart	12.0	
+smileys	💋	kiss mark	0.6	
+smileys	💯	hundred points	0.6	
+smileys	💢	anger symbol	0.6	
+smileys	💥	collision	0.6	
+smileys	💫	dizzy	0.6	
+smileys	💦	sweat droplets	0.6	
+smileys	💨	dashing away	0.6	
+smileys	🕳️	hole	0.7	
+smileys	💬	speech balloon	0.6	
+smileys	👁️‍🗨️	eye in speech bubble	2.0	
+smileys	🗨️	left speech bubble	2.0	
+smileys	🗯️	right anger bubble	0.7	
+smileys	💭	thought balloon	1.0	
+smileys	💤	ZZZ	0.6	
+people	👋	waving hand	0.6	👋🏻 👋🏼 👋🏽 👋🏾 👋🏿
+people	🤚	raised back of hand	3.0	🤚🏻 🤚🏼 🤚🏽 🤚🏾 🤚🏿
+people	🖐️	hand with fingers splayed	0.7	🖐🏻 🖐🏼 🖐🏽 🖐🏾 🖐🏿
+people	✋	raised hand	0.6	✋🏻 ✋🏼 ✋🏽 ✋🏾 ✋🏿
+people	🖖	vulcan salute	1.0	🖖🏻 🖖🏼 🖖🏽 🖖🏾 🖖🏿
+people	🫱	rightwards hand	14.0	🫱🏻 🫱🏼 🫱🏽 🫱🏾 🫱🏿
+people	🫲	leftwards hand	14.0	🫲🏻 🫲🏼 🫲🏽 🫲🏾 🫲🏿
+people	🫳	palm down hand	14.0	🫳🏻 🫳🏼 🫳🏽 🫳🏾 🫳🏿
+people	🫴	palm up hand	14.0	🫴🏻 🫴🏼 🫴🏽 🫴🏾 🫴🏿
+people	🫷	leftwards pushing hand	15.0	🫷🏻 🫷🏼 🫷🏽 🫷🏾 🫷🏿
+people	🫸	rightwards pushing hand	15.0	🫸🏻 🫸🏼 🫸🏽 🫸🏾 🫸🏿
+people	👌	OK hand	0.6	👌🏻 👌🏼 👌🏽 👌🏾 👌🏿
+people	🤌	pinched fingers	13.0	🤌🏻 🤌🏼 🤌🏽 🤌🏾 🤌🏿
+people	🤏	pinching hand	12.0	🤏🏻 🤏🏼 🤏🏽 🤏🏾 🤏🏿
+people	✌️	victory hand	0.6	✌🏻 ✌🏼 ✌🏽 ✌🏾 ✌🏿
+people	🤞	crossed fingers	3.0	🤞🏻 🤞🏼 🤞🏽 🤞🏾 🤞🏿
+people	🫰	hand with index finger and thumb crossed	14.0	🫰🏻 🫰🏼 🫰🏽 🫰🏾 🫰🏿
+people	🤟	love-you gesture	5.0	🤟🏻 🤟🏼 🤟🏽 🤟🏾 🤟🏿
+people	🤘	sign of the horns	1.0	🤘🏻 🤘🏼 🤘🏽 🤘🏾 🤘🏿
+people	🤙	call me hand	3.0	🤙🏻 🤙🏼 🤙🏽 🤙🏾 🤙🏿
+people	👈	backhand index pointing left	0.6	👈🏻 👈🏼 👈🏽 👈🏾 👈🏿
+people	👉	backhand index pointing right	0.6	👉🏻 👉🏼 👉🏽 👉🏾 👉🏿
+people	👆	backhand index pointing up	0.6	👆🏻 👆🏼 👆🏽 👆🏾 👆🏿
+people	🖕	middle finger	1.0	🖕🏻 🖕🏼 🖕🏽 🖕🏾 🖕🏿
+people	👇	backhand index pointing down	0.6	👇🏻 👇🏼 👇🏽 👇🏾 👇🏿
+people	☝️	index pointing up	0.6	☝🏻 ☝🏼 ☝🏽 ☝🏾 ☝🏿
+people	🫵	index pointing at the viewer	14.0	🫵🏻 🫵🏼 🫵🏽 🫵🏾 🫵🏿
+people	👍	thumbs up	0.6	👍🏻 👍🏼 👍🏽 👍🏾 👍🏿
+people	👎	thumbs down	0.6	👎🏻 👎🏼 👎🏽 👎🏾 👎🏿
+people	✊	raised fist	0.6	✊🏻 ✊🏼 ✊🏽 ✊🏾 ✊🏿
+people	👊	oncoming fist	0.6	👊🏻 👊🏼 👊🏽 👊🏾 👊🏿
+people	🤛	left-facing fist	3.0	🤛🏻 🤛🏼 🤛🏽 🤛🏾 🤛🏿
+people	🤜	right-facing fist	3.0	🤜🏻 🤜🏼 🤜🏽 🤜🏾 🤜🏿
+people	👏	clapping hands	0.6	👏🏻 👏🏼 👏🏽 👏🏾 👏🏿
+people	🙌	raising hands	0.6	🙌🏻 🙌🏼 🙌🏽 🙌🏾 🙌🏿
+people	🫶	heart hands	14.0	🫶🏻 🫶🏼 🫶🏽 🫶🏾 🫶🏿
+people	👐	open hands	0.6	👐🏻 👐🏼 👐🏽 👐🏾 👐🏿
+people	🤲	palms up together	5.0	🤲🏻 🤲🏼 🤲🏽 🤲🏾 🤲🏿
+people	🤝	handshake	3.0	🤝🏻 🤝🏼 🤝🏽 🤝🏾 🤝🏿
+people	🙏	folded hands	0.6	🙏🏻 🙏🏼 🙏🏽 🙏🏾 🙏🏿
+people	✍️	writing hand	0.7	✍🏻 ✍🏼 ✍🏽 ✍🏾 ✍🏿
+people	💅	nail polish	0.6	💅🏻 💅🏼 💅🏽 💅🏾 💅🏿
+people	🤳	selfie	3.0	🤳🏻 🤳🏼 🤳🏽 🤳🏾 🤳🏿
+people	💪	flexed biceps	0.6	💪🏻 💪🏼 💪🏽 💪🏾 💪🏿
+people	🦾	mechanical arm	12.0	
+people	🦿	mechanical leg	12.0	
+people	🦵	leg	11.0	🦵🏻 🦵🏼 🦵🏽 🦵🏾 🦵🏿
+people	🦶	foot	11.0	🦶🏻 🦶🏼 🦶🏽 🦶🏾 🦶🏿
+people	👂	ear	0.6	👂🏻 👂🏼 👂🏽 👂🏾 👂🏿
+people	🦻	ear with hearing aid	12.0	🦻🏻 🦻🏼 🦻🏽 🦻🏾 🦻🏿
+people	👃	nose	0.6	👃🏻 👃🏼 👃🏽 👃🏾 👃🏿
+people	🧠	brain	5.0	
+people	🫀	anatomical heart	13.0	
+people	🫁	lungs	13.0	
+people	🦷	tooth	11.0	
+people	🦴	bone	11.0	
+people	👀	eyes	0.6	
+people	👁️	eye	0.7	
+people	👅	tongue	0.6	
+people	👄	mouth	0.6	
+people	🫦	biting lip	14.0	
+people	👶	baby	0.6	👶🏻 👶🏼 👶🏽 👶🏾 👶🏿
+people	🧒	child	5.0	🧒🏻 🧒🏼 🧒🏽 🧒🏾 🧒🏿
+people	👦	boy	0.6	👦🏻 👦🏼 👦🏽 👦🏾 👦🏿
+people	👧	girl	0.6	👧🏻 👧🏼 👧🏽 👧🏾 👧🏿
+people	🧑	person	5.0	🧑🏻 🧑🏼 🧑🏽 🧑🏾 🧑🏿
+people	👱	person: blond hair	0.6	
+people	👨	man	0.6	👨🏻 👨🏼 👨🏽 👨🏾 👨🏿
+people	🧔	person: beard	5.0	
+people	🧔‍♂️	man: beard	13.1	
+people	🧔‍♀️	woman: beard	13.1	
+people	👨‍🦰	man: red hair	11.0	
+people	👨‍🦱	man: curly hair	11.0	
+people	👨‍🦳	man: white hair	11.0	
+people	👨‍🦲	man: bald	11.0	
+people	👩	woman	0.6	👩🏻 👩🏼 👩🏽 👩🏾 👩🏿
+people	👩‍🦰	woman: red hair	11.0	
+people	🧑‍🦰	person: red hair	12.1	
+people	👩‍🦱	woman: curly hair	11.0	
+people	🧑‍🦱	person: curly hair	12.1	
+people	👩‍🦳	woman: white hair	11.0	
+people	🧑‍🦳	person: white hair	12.1	
+people	👩‍🦲	woman: bald	11.0	
+people	🧑‍🦲	person: bald	12.1	
+people	👱‍♀️	woman: blond hair	4.0	
+people	👱‍♂️	man: blond hair	4.0	
+people	🧓	older person	5.0	🧓🏻 🧓🏼 🧓🏽 🧓🏾 🧓🏿
+people	👴	old man	0.6	👴🏻 👴🏼 👴🏽 👴🏾 👴🏿
+people	👵	old woman	0.6	👵🏻 👵🏼 👵🏽 👵🏾 👵🏿
+people	🙍	person frowning	0.6	🙍🏻 🙍🏼 🙍🏽 🙍🏾 🙍🏿
+people	🙍‍♂️	man frowning	4.0	🙍🏻‍♂️ 🙍🏼‍♂️ 🙍🏽‍♂️ 🙍🏾‍♂️ 🙍🏿‍♂️
+people	🙍‍♀️	woman frowning	4.0	🙍🏻‍♀️ 🙍🏼‍♀️ 🙍🏽‍♀️ 🙍🏾‍♀️ 🙍🏿‍♀️
+people	🙎	person pouting	0.6	🙎🏻 🙎🏼 🙎🏽 🙎🏾 🙎🏿
+people	🙎‍♂️	man pouting	4.0	🙎🏻‍♂️ 🙎🏼‍♂️ 🙎🏽‍♂️ 🙎🏾‍♂️ 🙎🏿‍♂️
+people	🙎‍♀️	woman pouting	4.0	🙎🏻‍♀️ 🙎🏼‍♀️ 🙎🏽‍♀️ 🙎🏾‍♀️ 🙎🏿‍♀️
+people	🙅	person gesturing NO	0.6	🙅🏻 🙅🏼 🙅🏽 🙅🏾 🙅🏿
+people	🙅‍♂️	man gesturing NO	4.0	🙅🏻‍♂️ 🙅🏼‍♂️ 🙅🏽‍♂️ 🙅🏾‍♂️ 🙅🏿‍♂️
+people	🙅‍♀️	woman gesturing NO	4.0	🙅🏻‍♀️ 🙅🏼‍♀️ 🙅🏽‍♀️ 🙅🏾‍♀️ 🙅🏿‍♀️
+people	🙆	person gesturing OK	0.6	🙆🏻 🙆🏼 🙆🏽 🙆🏾 🙆🏿
+people	🙆‍♂️	man gesturing OK	4.0	🙆🏻‍♂️ 🙆🏼‍♂️ 🙆🏽‍♂️ 🙆🏾‍♂️ 🙆🏿‍♂️
+people	🙆‍♀️	woman gesturing OK	4.0	🙆🏻‍♀️ 🙆🏼‍♀️ 🙆🏽‍♀️ 🙆🏾‍♀️ 🙆🏿‍♀️
+people	💁	person tipping hand	0.6	💁🏻 💁🏼 💁🏽 💁🏾 💁🏿
+people	💁‍♂️	man tipping hand	4.0	💁🏻‍♂️ 💁🏼‍♂️ 💁🏽‍♂️ 💁🏾‍♂️ 💁🏿‍♂️
+people	💁‍♀️	woman tipping hand	4.0	💁🏻‍♀️ 💁🏼‍♀️ 💁🏽‍♀️ 💁🏾‍♀️ 💁🏿‍♀️
+people	🙋	person raising hand	0.6	🙋🏻 🙋🏼 🙋🏽 🙋🏾 🙋🏿
+people	🙋‍♂️	man raising hand	4.0	🙋🏻‍♂️ 🙋🏼‍♂️ 🙋🏽‍♂️ 🙋🏾‍♂️ 🙋🏿‍♂️
+people	🙋‍♀️	woman raising hand	4.0	🙋🏻‍♀️ 🙋🏼‍♀️ 🙋🏽‍♀️ 🙋🏾‍♀️ 🙋🏿‍♀️
+people	🧏	deaf person	12.0	🧏🏻 🧏🏼 🧏🏽 🧏🏾 🧏🏿
+people	🧏‍♂️	deaf man	12.0	🧏🏻‍♂️ 🧏🏼‍♂️ 🧏🏽‍♂️ 🧏🏾‍♂️ 🧏🏿‍♂️
+people	🧏‍♀️	deaf woman	12.0	🧏🏻‍♀️ 🧏🏼‍♀️ 🧏🏽‍♀️ 🧏🏾‍♀️ 🧏🏿‍♀️
+people	🙇	person bowing	0.6	🙇🏻 🙇🏼 🙇🏽 🙇🏾 🙇🏿
+people	🙇‍♂️	man bowing	4.0	🙇🏻‍♂️ 🙇🏼‍♂️ 🙇🏽‍♂️ 🙇🏾‍♂️ 🙇🏿‍♂️
+people	🙇‍♀️	woman bowing	4.0	🙇🏻‍♀️ 🙇🏼‍♀️ 🙇🏽‍♀️ 🙇🏾‍♀️ 🙇🏿‍♀️
+people	🤦	person facepalming	3.0	🤦🏻 🤦🏼 🤦🏽 🤦🏾 🤦🏿
+people	🤦‍♂️	man facepalming	4.0	🤦🏻‍♂️ 🤦🏼‍♂️ 🤦🏽‍♂️ 🤦🏾‍♂️ 🤦🏿‍♂️
+people	🤦‍♀️	woman facepalming	4.0	🤦🏻‍♀️ 🤦🏼‍♀️ 🤦🏽‍♀️ 🤦🏾‍♀️ 🤦🏿‍♀️
+people	🤷	person shrugging	3.0	🤷🏻 🤷🏼 🤷🏽 🤷🏾 🤷🏿
+people	🤷‍♂️	man shrugging	4.0	🤷🏻‍♂️ 🤷🏼‍♂️ 🤷🏽‍♂️ 🤷🏾‍♂️ 🤷🏿‍♂️
+people	🤷‍♀️	woman shrugging	4.0	🤷🏻‍♀️ 🤷🏼‍♀️ 🤷🏽‍♀️ 🤷🏾‍♀️ 🤷🏿‍♀️
+people	🧑‍⚕️	health worker	12.1	🧑🏻‍⚕️ 🧑🏼‍⚕️ 🧑🏽‍⚕️ 🧑🏾‍⚕️ 🧑🏿‍⚕️
+people	👨‍⚕️	man health worker	4.0	👨🏻‍⚕️ 👨🏼‍⚕️ 👨🏽‍⚕️ 👨🏾‍⚕️ 👨🏿‍⚕️
+people	👩‍⚕️	woman health worker	4.0	👩🏻‍⚕️ 👩🏼‍⚕️ 👩🏽‍⚕️ 👩🏾‍⚕️ 👩🏿‍⚕️
+people	🧑‍🎓	student	12.1	🧑🏻‍🎓 🧑🏼‍🎓 🧑🏽‍🎓 🧑🏾‍🎓 🧑🏿‍🎓
+people	👨‍🎓	man student	4.0	👨🏻‍🎓 👨🏼‍🎓 👨🏽‍🎓 👨🏾‍🎓 👨🏿‍🎓
+people	👩‍🎓	woman student	4.0	👩🏻‍🎓 👩🏼‍🎓 👩🏽‍🎓 👩🏾‍🎓 👩🏿‍🎓
+people	🧑‍🏫	teacher	12.1	🧑🏻‍🏫 🧑🏼‍🏫 🧑🏽‍🏫 🧑🏾‍🏫 🧑🏿‍🏫
+people	👨‍🏫	man teacher	4.0	👨🏻‍🏫 👨🏼‍🏫 👨🏽‍🏫 👨🏾‍🏫 👨🏿‍🏫
+people	👩‍🏫	woman teacher	4.0	👩🏻‍🏫 👩🏼‍🏫 👩🏽‍🏫 👩🏾‍🏫 👩🏿‍🏫
+people	🧑‍⚖️	judge	12.1	🧑🏻‍⚖️ 🧑🏼‍⚖️ 🧑🏽‍⚖️ 🧑🏾‍⚖️ 🧑🏿‍⚖️
+people	👨‍⚖️	man judge	4.0	👨🏻‍⚖️ 👨🏼‍⚖️ 👨🏽‍⚖️ 👨🏾‍⚖️ 👨🏿‍⚖️
+people	👩‍⚖️	woman judge	4.0	👩🏻‍⚖️ 👩🏼‍⚖️ 👩🏽‍⚖️ 👩🏾‍⚖️ 👩🏿‍⚖️
+people	🧑‍🌾	farmer	12.1	🧑🏻‍🌾 🧑🏼‍🌾 🧑🏽‍🌾 🧑🏾‍🌾 🧑🏿‍🌾
+people	👨‍🌾	man farmer	4.0	👨🏻‍🌾 👨🏼‍🌾 👨🏽‍🌾 👨🏾‍🌾 👨🏿‍🌾
+people	👩‍🌾	woman farmer	4.0	👩🏻‍🌾 👩🏼‍🌾 👩🏽‍🌾 👩🏾‍🌾 👩🏿‍🌾
+people	🧑‍🍳	cook	12.1	🧑🏻‍🍳 🧑🏼‍🍳 🧑🏽‍🍳 🧑🏾‍🍳 🧑🏿‍🍳
+people	👨‍🍳	man cook	4.0	👨🏻‍🍳 👨🏼‍🍳 👨🏽‍🍳 👨🏾‍🍳 👨🏿‍🍳
+people	👩‍🍳	woman cook	4.0	👩🏻‍🍳 👩🏼‍🍳 👩🏽‍🍳 👩🏾‍🍳 👩🏿‍🍳
+people	🧑‍🔧	mechanic	12.1	🧑🏻‍🔧 🧑🏼‍🔧 🧑🏽‍🔧 🧑🏾‍🔧 🧑🏿‍🔧
+people	👨‍🔧	man mechanic	4.0	👨🏻‍🔧 👨🏼‍🔧 👨🏽‍🔧 👨🏾‍🔧 👨🏿‍🔧
+people	👩‍🔧	woman mechanic	4.0	👩🏻‍🔧 👩🏼‍🔧 👩🏽‍🔧 👩🏾‍🔧 👩🏿‍🔧
+people	🧑‍🏭	factory worker	12.1	🧑🏻‍🏭 🧑🏼‍🏭 🧑🏽‍🏭 🧑🏾‍🏭 🧑🏿‍🏭
+people	👨‍🏭	man factory worker	4.0	👨🏻‍🏭 👨🏼‍🏭 👨🏽‍🏭 👨🏾‍🏭 👨🏿‍🏭
+people	👩‍🏭	woman factory worker	4.0	👩🏻‍🏭 👩🏼‍🏭 👩🏽‍🏭 👩🏾‍🏭 👩🏿‍🏭
+people	🧑‍💼	office worker	12.1	🧑🏻‍💼 🧑🏼‍💼 🧑🏽‍💼 🧑🏾‍💼 🧑🏿‍💼
+people	👨‍💼	man office worker	4.0	👨🏻‍💼 👨🏼‍💼 👨🏽‍💼 👨🏾‍💼 👨🏿‍💼
+people	👩‍💼	woman office worker	4.0	👩🏻‍💼 👩🏼‍💼 👩🏽‍💼 👩🏾‍💼 👩🏿‍💼
+people	🧑‍🔬	scientist	12.1	🧑🏻‍🔬 🧑🏼‍🔬 🧑🏽‍🔬 🧑🏾‍🔬 🧑🏿‍🔬
+people	👨‍🔬	man scientist	4.0	👨🏻‍🔬 👨🏼‍🔬 👨🏽‍🔬 👨🏾‍🔬 👨🏿‍🔬
+people	👩‍🔬	woman scientist	4.0	👩🏻‍🔬 👩🏼‍🔬 👩🏽‍🔬 👩🏾‍🔬 👩🏿‍🔬
+people	🧑‍💻	technologist	12.1	🧑🏻‍💻 🧑🏼‍💻 🧑🏽‍💻 🧑🏾‍💻 🧑🏿‍💻
+people	👨‍💻	man technologist	4.0	👨🏻‍💻 👨🏼‍💻 👨🏽‍💻 👨🏾‍💻 👨🏿‍💻
+people	👩‍💻	woman technologist	4.0	👩🏻‍💻 👩🏼‍💻 👩🏽‍💻 👩🏾‍💻 👩🏿‍💻
+people	🧑‍🎤	singer	12.1	🧑🏻‍🎤 🧑🏼‍🎤 🧑🏽‍🎤 🧑🏾‍🎤 🧑🏿‍🎤
+people	👨‍🎤	man singer	4.0	👨🏻‍🎤 👨🏼‍🎤 👨🏽‍🎤 👨🏾‍🎤 👨🏿‍🎤
+people	👩‍🎤	woman singer	4.0	👩🏻‍🎤 👩🏼‍🎤 👩🏽‍🎤 👩🏾‍🎤 👩🏿‍🎤
+people	🧑‍🎨	artist	12.1	🧑🏻‍🎨 🧑🏼‍🎨 🧑🏽‍🎨 🧑🏾‍🎨 🧑🏿‍🎨
+people	👨‍🎨	man artist	4.0	👨🏻‍🎨 👨🏼‍🎨 👨🏽‍🎨 👨🏾‍🎨 👨🏿‍🎨
+people	👩‍🎨	woman artist	4.0	👩🏻‍🎨 👩🏼‍🎨 👩🏽‍🎨 👩🏾‍🎨 👩🏿‍🎨
+people	🧑‍✈️	pilot	12.1	🧑🏻‍✈️ 🧑🏼‍✈️ 🧑🏽‍✈️ 🧑🏾‍✈️ 🧑🏿‍✈️
+people	👨‍✈️	man pilot	4.0	👨🏻‍✈️ 👨🏼‍✈️ 👨🏽‍✈️ 👨🏾‍✈️ 👨🏿‍✈️
+people	👩‍✈️	woman pilot	4.0	👩🏻‍✈️ 👩🏼‍✈️ 👩🏽‍✈️ 👩🏾‍✈️ 👩🏿‍✈️
+people	🧑‍🚀	astronaut	12.1	🧑🏻‍🚀 🧑🏼‍🚀 🧑🏽‍🚀 🧑🏾‍🚀 🧑🏿‍🚀
+people	👨‍🚀	man astronaut	4.0	👨🏻‍🚀 👨🏼‍🚀 👨🏽‍🚀 👨🏾‍🚀 👨🏿‍🚀
+people	👩‍🚀	woman astronaut	4.0	👩🏻‍🚀 👩🏼‍🚀 👩🏽‍🚀 👩🏾‍🚀 👩🏿‍🚀
+people	🧑‍🚒	firefighter	12.1	🧑🏻‍🚒 🧑🏼‍🚒 🧑🏽‍🚒 🧑🏾‍🚒 🧑🏿‍🚒
+people	👨‍🚒	man firefighter	4.0	👨🏻‍🚒 👨🏼‍🚒 👨🏽‍🚒 👨🏾‍🚒 👨🏿‍🚒
+people	👩‍🚒	woman firefighter	4.0	👩🏻‍🚒 👩🏼‍🚒 👩🏽‍🚒 👩🏾‍🚒 👩🏿‍🚒
+people	👮	police officer	0.6	👮🏻 👮🏼 👮🏽 👮🏾 👮🏿
+people	👮‍♂️	man police officer	4.0	👮🏻‍♂️ 👮🏼‍♂️ 👮🏽‍♂️ 👮🏾‍♂️ 👮🏿‍♂️
+people	👮‍♀️	woman police officer	4.0	👮🏻‍♀️ 👮🏼‍♀️ 👮🏽‍♀️ 👮🏾‍♀️ 👮🏿‍♀️
+people	🕵️	detective	0.7	🕵🏻 🕵🏼 🕵🏽 🕵🏾 🕵🏿
+people	🕵️‍♂️	man detective	4.0	🕵🏻‍♂️ 🕵🏼‍♂️ 🕵🏽‍♂️ 🕵🏾‍♂️ 🕵🏿‍♂️
+people	🕵️‍♀️	woman detective	4.0	🕵🏻‍♀️ 🕵🏼‍♀️ 🕵🏽‍♀️ 🕵🏾‍♀️ 🕵🏿‍♀️
+people	💂	guard	0.6	💂🏻 💂🏼 💂🏽 💂🏾 💂🏿
+people	💂‍♂️	man guard	4.0	💂🏻‍♂️ 💂🏼‍♂️ 💂🏽‍♂️ 💂🏾‍♂️ 💂🏿‍♂️
+people	💂‍♀️	woman guard	4.0	💂🏻‍♀️ 💂🏼‍♀️ 💂🏽‍♀️ 💂🏾‍♀️ 💂🏿‍♀️
+people	🥷	ninja	13.0	🥷🏻 🥷🏼 🥷🏽 🥷🏾 🥷🏿
+people	👷	construction worker	0.6	👷🏻 👷🏼 👷🏽 👷🏾 👷🏿
+people	👷‍♂️	man construction worker	4.0	👷🏻‍♂️ 👷🏼‍♂️ 👷🏽‍♂️ 👷🏾‍♂️ 👷🏿‍♂️
+people	👷‍♀️	woman construction worker	4.0	👷🏻‍♀️ 👷🏼‍♀️ 👷🏽‍♀️ 👷🏾‍♀️ 👷🏿‍♀️
+people	🫅	person with crown	14.0	🫅🏻 🫅🏼 🫅🏽 🫅🏾 🫅🏿
+people	🤴	prince	3.0	🤴🏻 🤴🏼 🤴🏽 🤴🏾 🤴🏿
+people	👸	princess	0.6	👸🏻 👸🏼 👸🏽 👸🏾 👸🏿
+people	👳	person wearing turban	0.6	👳🏻 👳🏼 👳🏽 👳🏾 👳🏿
+people	👳‍♂️	man wearing turban	4.0	👳🏻‍♂️ 👳🏼‍♂️ 👳🏽‍♂️ 👳🏾‍♂️ 👳🏿‍♂️
+people	👳‍♀️	woman wearing turban	4.0	👳🏻‍♀️ 👳🏼‍♀️ 👳🏽‍♀️ 👳🏾‍♀️ 👳🏿‍♀️
+people	👲	person with skullcap	0.6	👲🏻 👲🏼 👲🏽 👲🏾 👲🏿
+people	🧕	woman with headscarf	5.0	🧕🏻 🧕🏼 🧕🏽 🧕🏾 🧕🏿
+people	🤵	person in tuxedo	3.0	🤵🏻 🤵🏼 🤵🏽 🤵🏾 🤵🏿
+people	🤵‍♂️	man in tuxedo	13.0	🤵🏻‍♂️ 🤵🏼‍♂️ 🤵🏽‍♂️ 🤵🏾‍♂️ 🤵🏿‍♂️
+people	🤵‍♀️	woman in tuxedo	13.0	🤵🏻‍♀️ 🤵🏼‍♀️ 🤵🏽‍♀️ 🤵🏾‍♀️ 🤵🏿‍♀️
+people	👰	person with veil	0.6	👰🏻 👰🏼 👰🏽 👰🏾 👰🏿
+people	👰‍♂️	man with veil	13.0	👰🏻‍♂️ 👰🏼‍♂️ 👰🏽‍♂️ 👰🏾‍♂️ 👰🏿‍♂️
+people	👰‍♀️	woman with veil	13.0	👰🏻‍♀️ 👰🏼‍♀️ 👰🏽‍♀️ 👰🏾‍♀️ 👰🏿‍♀️
+people	🤰	pregnant woman	3.0	🤰🏻 🤰🏼 🤰🏽 🤰🏾 🤰🏿
+people	🫃	pregnant man	14.0	🫃🏻 🫃🏼 🫃🏽 🫃🏾 🫃🏿
+people	🫄	pregnant person	14.0	🫄🏻 🫄🏼 🫄🏽 🫄🏾 🫄🏿
+people	🤱	breast-feeding	5.0	🤱🏻 🤱🏼 🤱🏽 🤱🏾 🤱🏿
+people	👩‍🍼	woman feeding baby	13.0	👩🏻‍🍼 👩🏼‍🍼 👩🏽‍🍼 👩🏾‍🍼 👩🏿‍🍼
+people	👨‍🍼	man feeding baby	13.0	👨🏻‍🍼 👨🏼‍🍼 👨🏽‍🍼 👨🏾‍🍼 👨🏿‍🍼
+people	🧑‍🍼	person feeding baby	13.0	🧑🏻‍🍼 🧑🏼‍🍼 🧑🏽‍🍼 🧑🏾‍🍼 🧑🏿‍🍼
+people	👼	baby angel	0.6	👼🏻 👼🏼 👼🏽 👼🏾 👼🏿
+people	🎅	Santa Claus	0.6	🎅🏻 🎅🏼 🎅🏽 🎅🏾 🎅🏿
+people	🤶	Mrs. Claus	3.0	🤶🏻 🤶🏼 🤶🏽 🤶🏾 🤶🏿
+people	🧑‍🎄	Mx Claus	13.0	🧑🏻‍🎄 🧑🏼‍🎄 🧑🏽‍🎄 🧑🏾‍🎄 🧑🏿‍🎄
+people	🦸	superhero	11.0	🦸🏻 🦸🏼 🦸🏽 🦸🏾 🦸🏿
+people	🦸‍♂️	man superhero	11.0	🦸🏻‍♂️ 🦸🏼‍♂️ 🦸🏽‍♂️ 🦸🏾‍♂️ 🦸🏿‍♂️
+people	🦸‍♀️	woman superhero	11.0	🦸🏻‍♀️ 🦸🏼‍♀️ 🦸🏽‍♀️ 🦸🏾‍♀️ 🦸🏿‍♀️
+people	🦹	supervillain	11.0	🦹🏻 🦹🏼 🦹🏽 🦹🏾 🦹🏿
+people	🦹‍♂️	man supervillain	11.0	🦹🏻‍♂️ 🦹🏼‍♂️ 🦹🏽‍♂️ 🦹🏾‍♂️ 🦹🏿‍♂️
+people	🦹‍♀️	woman supervillain	11.0	🦹🏻‍♀️ 🦹🏼‍♀️ 🦹🏽‍♀️ 🦹🏾‍♀️ 🦹🏿‍♀️
+people	🧙	mage	5.0	🧙🏻 🧙🏼 🧙🏽 🧙🏾 🧙🏿
+people	🧙‍♂️	man mage	5.0	🧙🏻‍♂️ 🧙🏼‍♂️ 🧙🏽‍♂️ 🧙🏾‍♂️ 🧙🏿‍♂️
+people	🧙‍♀️	woman mage	5.0	🧙🏻‍♀️ 🧙🏼‍♀️ 🧙🏽‍♀️ 🧙🏾‍♀️ 🧙🏿‍♀️
+people	🧚	fairy	5.0	🧚🏻 🧚🏼 🧚🏽 🧚🏾 🧚🏿
+people	🧚‍♂️	man fairy	5.0	🧚🏻‍♂️ 🧚🏼‍♂️ 🧚🏽‍♂️ 🧚🏾‍♂️ 🧚🏿‍♂️
+people	🧚‍♀️	woman fairy	5.0	🧚🏻‍♀️ 🧚🏼‍♀️ 🧚🏽‍♀️ 🧚🏾‍♀️ 🧚🏿‍♀️
+people	🧛	vampire	5.0	🧛🏻 🧛🏼 🧛🏽 🧛🏾 🧛🏿
+people	🧛‍♂️	man vampire	5.0	🧛🏻‍♂️ 🧛🏼‍♂️ 🧛🏽‍♂️ 🧛🏾‍♂️ 🧛🏿‍♂️
+people	🧛‍♀️	woman vampire	5.0	🧛🏻‍♀️ 🧛🏼‍♀️ 🧛🏽‍♀️ 🧛🏾‍♀️ 🧛🏿‍♀️
+people	🧜	merperson	5.0	🧜🏻 🧜🏼 🧜🏽 🧜🏾 🧜🏿
+people	🧜‍♂️	merman	5.0	🧜🏻‍♂️ 🧜🏼‍♂️ 🧜🏽‍♂️ 🧜🏾‍♂️ 🧜🏿‍♂️
+people	🧜‍♀️	mermaid	5.0	🧜🏻‍♀️ 🧜🏼‍♀️ 🧜🏽‍♀️ 🧜🏾‍♀️ 🧜🏿‍♀️
+people	🧝	elf	5.0	🧝🏻 🧝🏼 🧝🏽 🧝🏾 🧝🏿
+people	🧝‍♂️	man elf	5.0	🧝🏻‍♂️ 🧝🏼‍♂️ 🧝🏽‍♂️ 🧝🏾‍♂️ 🧝🏿‍♂️
+people	🧝‍♀️	woman elf	5.0	🧝🏻‍♀️ 🧝🏼‍♀️ 🧝🏽‍♀️ 🧝🏾‍♀️ 🧝🏿‍♀️
+people	🧞	genie	5.0	
+people	🧞‍♂️	man genie	5.0	
+people	🧞‍♀️	woman genie	5.0	
+people	🧟	zombie	5.0	
+people	🧟‍♂️	man zombie	5.0	
+people	🧟‍♀️	woman zombie	5.0	
+people	🧌	troll	14.0	
+people	💆	person getting massage	0.6	💆🏻 💆🏼 💆🏽 💆🏾 💆🏿
+people	💆‍♂️	man getting massage	4.0	💆🏻‍♂️ 💆🏼‍♂️ 💆🏽‍♂️ 💆🏾‍♂️ 💆🏿‍♂️
+people	💆‍♀️	woman getting massage	4.0	💆🏻‍♀️ 💆🏼‍♀️ 💆🏽‍♀️ 💆🏾‍♀️ 💆🏿‍♀️
+people	💇	person getting haircut	0.6	💇🏻 💇🏼 💇🏽 💇🏾 💇🏿
+people	💇‍♂️	man getting haircut	4.0	💇🏻‍♂️ 💇🏼‍♂️ 💇🏽‍♂️ 💇🏾‍♂️ 💇🏿‍♂️
+people	💇‍♀️	woman getting haircut	4.0	💇🏻‍♀️ 💇🏼‍♀️ 💇🏽‍♀️ 💇🏾‍♀️ 💇🏿‍♀️
+people	🚶	person walking	0.6	🚶🏻 🚶🏼 🚶🏽 🚶🏾 🚶🏿
+people	🚶‍♂️	man walking	4.0	🚶🏻‍♂️ 🚶🏼‍♂️ 🚶🏽‍♂️ 🚶🏾‍♂️ 🚶🏿‍♂️
+people	🚶‍♀️	woman walking	4.0	🚶🏻‍♀️ 🚶🏼‍♀️ 🚶🏽‍♀️ 🚶🏾‍♀️ 🚶🏿‍♀️
+people	🚶‍➡️	person walking facing right	15.1	🚶🏻‍➡️ 🚶🏼‍➡️ 🚶🏽‍➡️ 🚶🏾‍➡️ 🚶🏿‍➡️
+people	🚶‍♀️‍➡️	woman walking facing right	15.1	🚶🏻‍♀️‍➡️ 🚶🏼‍♀️‍➡️ 🚶🏽‍♀️‍➡️ 🚶🏾‍♀️‍➡️ 🚶🏿‍♀️‍➡️
+people	🚶‍♂️‍➡️	man walking facing right	15.1	🚶🏻‍♂️‍➡️ 🚶🏼‍♂️‍➡️ 🚶🏽‍♂️‍➡️ 🚶🏾‍♂️‍➡️ 🚶🏿‍♂️‍➡️
+people	🧍	person standing	12.0	🧍🏻 🧍🏼 🧍🏽 🧍🏾 🧍🏿
+people	🧍‍♂️	man standing	12.0	🧍🏻‍♂️ 🧍🏼‍♂️ 🧍🏽‍♂️ 🧍🏾‍♂️ 🧍🏿‍♂️
+people	🧍‍♀️	woman standing	12.0	🧍🏻‍♀️ 🧍🏼‍♀️ 🧍🏽‍♀️ 🧍🏾‍♀️ 🧍🏿‍♀️
+people	🧎	person kneeling	12.0	🧎🏻 🧎🏼 🧎🏽 🧎🏾 🧎🏿
+people	🧎‍♂️	man kneeling	12.0	🧎🏻‍♂️ 🧎🏼‍♂️ 🧎🏽‍♂️ 🧎🏾‍♂️ 🧎🏿‍♂️
+people	🧎‍♀️	woman kneeling	12.0	🧎🏻‍♀️ 🧎🏼‍♀️ 🧎🏽‍♀️ 🧎🏾‍♀️ 🧎🏿‍♀️
+people	🧎‍➡️	person kneeling facing right	15.1	🧎🏻‍➡️ 🧎🏼‍➡️ 🧎🏽‍➡️ 🧎🏾‍➡️ 🧎🏿‍➡️
+people	🧎‍♀️‍➡️	woman kneeling facing right	15.1	🧎🏻‍♀️‍➡️ 🧎🏼‍♀️‍➡️ 🧎🏽‍♀️‍➡️ 🧎🏾‍♀️‍➡️ 🧎🏿‍♀️‍➡️
+people	🧎‍♂️‍➡️	man kneeling facing right	15.1	🧎🏻‍♂️‍➡️ 🧎🏼‍♂️‍➡️ 🧎🏽‍♂️‍➡️ 🧎🏾‍♂️‍➡️ 🧎🏿‍♂️‍➡️
+people	🧑‍🦯	person with white cane	12.1	🧑🏻‍🦯 🧑🏼‍🦯 🧑🏽‍🦯 🧑🏾‍🦯 🧑🏿‍🦯
+people	🧑‍🦯‍➡️	person with white cane facing right	15.1	🧑🏻‍🦯‍➡️ 🧑🏼‍🦯‍➡️ 🧑🏽‍🦯‍➡️ 🧑🏾‍🦯‍➡️ 🧑🏿‍🦯‍➡️
+people	👨‍🦯	man with white cane	12.0	👨🏻‍🦯 👨🏼‍🦯 👨🏽‍🦯 👨🏾‍🦯 👨🏿‍🦯
+people	👨‍🦯‍➡️	man with white cane facing right	15.1	👨🏻‍🦯‍➡️ 👨🏼‍🦯‍➡️ 👨🏽‍🦯‍➡️ 👨🏾‍🦯‍➡️ 👨🏿‍🦯‍➡️
+people	👩‍🦯	woman with white cane	12.0	👩🏻‍🦯 👩🏼‍🦯 👩🏽‍🦯 👩🏾‍🦯 👩🏿‍🦯
+people	👩‍🦯‍➡️	woman with white cane facing right	15.1	👩🏻‍🦯‍➡️ 👩🏼‍🦯‍➡️ 👩🏽‍🦯‍➡️ 👩🏾‍🦯‍➡️ 👩🏿‍🦯‍➡️
+people	🧑‍🦼	person in motorized wheelchair	12.1	🧑🏻‍🦼 🧑🏼‍🦼 🧑🏽‍🦼 🧑🏾‍🦼 🧑🏿‍🦼
+people	🧑‍🦼‍➡️	person in motorized wheelchair facing right	15.1	🧑🏻‍🦼‍➡️ 🧑🏼‍🦼‍➡️ 🧑🏽‍🦼‍➡️ 🧑🏾‍🦼‍➡️ 🧑🏿‍🦼‍➡️
+people	👨‍🦼	man in motorized wheelchair	12.0	👨🏻‍🦼 👨🏼‍🦼 👨🏽‍🦼 👨🏾‍🦼 👨🏿‍🦼
+people	👨‍🦼‍➡️	man in motorized wheelchair facing right	15.1	👨🏻‍🦼‍➡️ 👨🏼‍🦼‍➡️ 👨🏽‍🦼‍➡️ 👨🏾‍🦼‍➡️ 👨🏿‍🦼‍➡️
+people	👩‍🦼	woman in motorized wheelchair	12.0	👩🏻‍🦼 👩🏼‍🦼 👩🏽‍🦼 👩🏾‍🦼 👩🏿‍🦼
+people	👩‍🦼‍➡️	woman in motorized wheelchair facing right	15.1	👩🏻‍🦼‍➡️ 👩🏼‍🦼‍➡️ 👩🏽‍🦼‍➡️ 👩🏾‍🦼‍➡️ 👩🏿‍🦼‍➡️
+people	🧑‍🦽	person in manual wheelchair	12.1	🧑🏻‍🦽 🧑🏼‍🦽 🧑🏽‍🦽 🧑🏾‍🦽 🧑🏿‍🦽
+people	🧑‍🦽‍➡️	person in manual wheelchair facing right	15.1	🧑🏻‍🦽‍➡️ 🧑🏼‍🦽‍➡️ 🧑🏽‍🦽‍➡️ 🧑🏾‍🦽‍➡️ 🧑🏿‍🦽‍➡️
+people	👨‍🦽	man in manual wheelchair	12.0	👨🏻‍🦽 👨🏼‍🦽 👨🏽‍🦽 👨🏾‍🦽 👨🏿‍🦽
+people	👨‍🦽‍➡️	man in manual wheelchair facing right	15.1	👨🏻‍🦽‍➡️ 👨🏼‍🦽‍➡️ 👨🏽‍🦽‍➡️ 👨🏾‍🦽‍➡️ 👨🏿‍🦽‍➡️
+people	👩‍🦽	woman in manual wheelchair	12.0	👩🏻‍🦽 👩🏼‍🦽 👩🏽‍🦽 👩🏾‍🦽 👩🏿‍🦽
+people	👩‍🦽‍➡️	woman in manual wheelchair facing right	15.1	👩🏻‍🦽‍➡️ 👩🏼‍🦽‍➡️ 👩🏽‍🦽‍➡️ 👩🏾‍🦽‍➡️ 👩🏿‍🦽‍➡️
+people	🏃	person running	0.6	🏃🏻 🏃🏼 🏃🏽 🏃🏾 🏃🏿
+people	🏃‍♂️	man running	4.0	🏃🏻‍♂️ 🏃🏼‍♂️ 🏃🏽‍♂️ 🏃🏾‍♂️ 🏃🏿‍♂️
+people	🏃‍♀️	woman running	4.0	🏃🏻‍♀️ 🏃🏼‍♀️ 🏃🏽‍♀️ 🏃🏾‍♀️ 🏃🏿‍♀️
+people	🏃‍➡️	person running facing right	15.1	🏃🏻‍➡️ 🏃🏼‍➡️ 🏃🏽‍➡️ 🏃🏾‍➡️ 🏃🏿‍➡️
+people	🏃‍♀️‍➡️	woman running facing right	15.1	🏃🏻‍♀️‍➡️ 🏃🏼‍♀️‍➡️ 🏃🏽‍♀️‍➡️ 🏃🏾‍♀️‍➡️ 🏃🏿‍♀️‍➡️
+people	🏃‍♂️‍➡️	man running facing right	15.1	🏃🏻‍♂️‍➡️ 🏃🏼‍♂️‍➡️ 🏃🏽‍♂️‍➡️ 🏃🏾‍♂️‍➡️ 🏃🏿‍♂️‍➡️
+people	💃	woman dancing	0.6	💃🏻 💃🏼 💃🏽 💃🏾 💃🏿
+people	🕺	man dancing	3.0	🕺🏻 🕺🏼 🕺🏽 🕺🏾 🕺🏿
+people	🕴️	person in suit levitating	0.7	🕴🏻 🕴🏼 🕴🏽 🕴🏾 🕴🏿
+people	👯	people with bunny ears	0.6	
+people	👯‍♂️	men with bunny ears	4.0	
+people	👯‍♀️	women with bunny ears	4.0	
+people	🧖	person in steamy room	5.0	🧖🏻 🧖🏼 🧖🏽 🧖🏾 🧖🏿
+people	🧖‍♂️	man in steamy room	5.0	🧖🏻‍♂️ 🧖🏼‍♂️ 🧖🏽‍♂️ 🧖🏾‍♂️ 🧖🏿‍♂️
+people	🧖‍♀️	woman in steamy room	5.0	🧖🏻‍♀️ 🧖🏼‍♀️ 🧖🏽‍♀️ 🧖🏾‍♀️ 🧖🏿‍♀️
+people	🧗	person climbing	5.0	🧗🏻 🧗🏼 🧗🏽 🧗🏾 🧗🏿
+people	🧗‍♂️	man climbing	5.0	🧗🏻‍♂️ 🧗🏼‍♂️ 🧗🏽‍♂️ 🧗🏾‍♂️ 🧗🏿‍♂️
+people	🧗‍♀️	woman climbing	5.0	🧗🏻‍♀️ 🧗🏼‍♀️ 🧗🏽‍♀️ 🧗🏾‍♀️ 🧗🏿‍♀️
+people	🤺	person fencing	3.0	
+people	🏇	horse racing	1.0	🏇🏻 🏇🏼 🏇🏽 🏇🏾 🏇🏿
+people	⛷️	skier	0.7	
+people	🏂	snowboarder	0.6	🏂🏻 🏂🏼 🏂🏽 🏂🏾 🏂🏿
+people	🏌️	person golfing	0.7	🏌🏻 🏌🏼 🏌🏽 🏌🏾 🏌🏿
+people	🏌️‍♂️	man golfing	4.0	🏌🏻‍♂️ 🏌🏼‍♂️ 🏌🏽‍♂️ 🏌🏾‍♂️ 🏌🏿‍♂️
+people	🏌️‍♀️	woman golfing	4.0	🏌🏻‍♀️ 🏌🏼‍♀️ 🏌🏽‍♀️ 🏌🏾‍♀️ 🏌🏿‍♀️
+people	🏄	person surfing	0.6	🏄🏻 🏄🏼 🏄🏽 🏄🏾 🏄🏿
+people	🏄‍♂️	man surfing	4.0	🏄🏻‍♂️ 🏄🏼‍♂️ 🏄🏽‍♂️ 🏄🏾‍♂️ 🏄🏿‍♂️
+people	🏄‍♀️	woman surfing	4.0	🏄🏻‍♀️ 🏄🏼‍♀️ 🏄🏽‍♀️ 🏄🏾‍♀️ 🏄🏿‍♀️
+people	🚣	person rowing boat	1.0	🚣🏻 🚣🏼 🚣🏽 🚣🏾 🚣🏿
+people	🚣‍♂️	man rowing boat	4.0	🚣🏻‍♂️ 🚣🏼‍♂️ 🚣🏽‍♂️ 🚣🏾‍♂️ 🚣🏿‍♂️
+people	🚣‍♀️	woman rowing boat	4.0	🚣🏻‍♀️ 🚣🏼‍♀️ 🚣🏽‍♀️ 🚣🏾‍♀️ 🚣🏿‍♀️
+people	🏊	person swimming	0.6	🏊🏻 🏊🏼 🏊🏽 🏊🏾 🏊🏿
+people	🏊‍♂️	man swimming	4.0	🏊🏻‍♂️ 🏊🏼‍♂️ 🏊🏽‍♂️ 🏊🏾‍♂️ 🏊🏿‍♂️
+people	🏊‍♀️	woman swimming	4.0	🏊🏻‍♀️ 🏊🏼‍♀️ 🏊🏽‍♀️ 🏊🏾‍♀️ 🏊🏿‍♀️
+people	⛹️	person bouncing ball	0.7	⛹🏻 ⛹🏼 ⛹🏽 ⛹🏾 ⛹🏿
+people	⛹️‍♂️	man bouncing ball	4.0	⛹🏻‍♂️ ⛹🏼‍♂️ ⛹🏽‍♂️ ⛹🏾‍♂️ ⛹🏿‍♂️
+people	⛹️‍♀️	woman bouncing ball	4.0	⛹🏻‍♀️ ⛹🏼‍♀️ ⛹🏽‍♀️ ⛹🏾‍♀️ ⛹🏿‍♀️
+people	🏋️	person lifting weights	0.7	🏋🏻 🏋🏼 🏋🏽 🏋🏾 🏋🏿
+people	🏋️‍♂️	man lifting weights	4.0	🏋🏻‍♂️ 🏋🏼‍♂️ 🏋🏽‍♂️ 🏋🏾‍♂️ 🏋🏿‍♂️
+people	🏋️‍♀️	woman lifting weights	4.0	🏋🏻‍♀️ 🏋🏼‍♀️ 🏋🏽‍♀️ 🏋🏾‍♀️ 🏋🏿‍♀️
+people	🚴	person biking	1.0	🚴🏻 🚴🏼 🚴🏽 🚴🏾 🚴🏿
+people	🚴‍♂️	man biking	4.0	🚴🏻‍♂️ 🚴🏼‍♂️ 🚴🏽‍♂️ 🚴🏾‍♂️ 🚴🏿‍♂️
+people	🚴‍♀️	woman biking	4.0	🚴🏻‍♀️ 🚴🏼‍♀️ 🚴🏽‍♀️ 🚴🏾‍♀️ 🚴🏿‍♀️
+people	🚵	person mountain biking	1.0	🚵🏻 🚵🏼 🚵🏽 🚵🏾 🚵🏿
+people	🚵‍♂️	man mountain biking	4.0	🚵🏻‍♂️ 🚵🏼‍♂️ 🚵🏽‍♂️ 🚵🏾‍♂️ 🚵🏿‍♂️
+people	🚵‍♀️	woman mountain biking	4.0	🚵🏻‍♀️ 🚵🏼‍♀️ 🚵🏽‍♀️ 🚵🏾‍♀️ 🚵🏿‍♀️
+people	🤸	person cartwheeling	3.0	🤸🏻 🤸🏼 🤸🏽 🤸🏾 🤸🏿
+people	🤸‍♂️	man cartwheeling	4.0	🤸🏻‍♂️ 🤸🏼‍♂️ 🤸🏽‍♂️ 🤸🏾‍♂️ 🤸🏿‍♂️
+people	🤸‍♀️	woman cartwheeling	4.0	🤸🏻‍♀️ 🤸🏼‍♀️ 🤸🏽‍♀️ 🤸🏾‍♀️ 🤸🏿‍♀️
+people	🤼	people wrestling	3.0	
+people	🤼‍♂️	men wrestling	4.0	
+people	🤼‍♀️	women wrestling	4.0	
+people	🤽	person playing water polo	3.0	🤽🏻 🤽🏼 🤽🏽 🤽🏾 🤽🏿
+people	🤽‍♂️	man playing water polo	4.0	🤽🏻‍♂️ 🤽🏼‍♂️ 🤽🏽‍♂️ 🤽🏾‍♂️ 🤽🏿‍♂️
+people	🤽‍♀️	woman playing water polo	4.0	🤽🏻‍♀️ 🤽🏼‍♀️ 🤽🏽‍♀️ 🤽🏾‍♀️ 🤽🏿‍♀️
+people	🤾	person playing handball	3.0	🤾🏻 🤾🏼 🤾🏽 🤾🏾 🤾🏿
+people	🤾‍♂️	man playing handball	4.0	🤾🏻‍♂️ 🤾🏼‍♂️ 🤾🏽‍♂️ 🤾🏾‍♂️ 🤾🏿‍♂️
+people	🤾‍♀️	woman playing handball	4.0	🤾🏻‍♀️ 🤾🏼‍♀️ 🤾🏽‍♀️ 🤾🏾‍♀️ 🤾🏿‍♀️
+people	🤹	person juggling	3.0	🤹🏻 🤹🏼 🤹🏽 🤹🏾 🤹🏿
+people	🤹‍♂️	man juggling	4.0	🤹🏻‍♂️ 🤹🏼‍♂️ 🤹🏽‍♂️ 🤹🏾‍♂️ 🤹🏿‍♂️
+people	🤹‍♀️	woman juggling	4.0	🤹🏻‍♀️ 🤹🏼‍♀️ 🤹🏽‍♀️ 🤹🏾‍♀️ 🤹🏿‍♀️
+people	🧘	person in lotus position	5.0	🧘🏻 🧘🏼 🧘🏽 🧘🏾 🧘🏿
+people	🧘‍♂️	man in lotus position	5.0	🧘🏻‍♂️ 🧘🏼‍♂️ 🧘🏽‍♂️ 🧘🏾‍♂️ 🧘🏿‍♂️
+people	🧘‍♀️	woman in lotus position	5.0	🧘🏻‍♀️ 🧘🏼‍♀️ 🧘🏽‍♀️ 🧘🏾‍♀️ 🧘🏿‍♀️
+people	🛀	person taking bath	0.6	🛀🏻 🛀🏼 🛀🏽 🛀🏾 🛀🏿
+people	🛌	person in bed	1.0	🛌🏻 🛌🏼 🛌🏽 🛌🏾 🛌🏿
+people	🧑‍🤝‍🧑	people holding hands	12.0	🧑🏻‍🤝‍🧑🏻 🧑🏼‍🤝‍🧑🏼 🧑🏽‍🤝‍🧑🏽 🧑🏾‍🤝‍🧑🏾 🧑🏿‍🤝‍🧑🏿
+people	👭	women holding hands	1.0	👭🏻 👭🏼 👭🏽 👭🏾 👭🏿
+people	👫	woman and man holding hands	0.6	👫🏻 👫🏼 👫🏽 👫🏾 👫🏿
+people	👬	men holding hands	1.0	👬🏻 👬🏼 👬🏽 👬🏾 👬🏿
+people	💏	kiss	0.6	💏🏻 💏🏼 💏🏽 💏🏾 💏🏿
+people	👩‍❤️‍💋‍👨	kiss: woman, man	2.0	
+people	👨‍❤️‍💋‍👨	kiss: man, man	2.0	
+people	👩‍❤️‍💋‍👩	kiss: woman, woman	2.0	
+people	💑	couple with heart	0.6	💑🏻 💑🏼 💑🏽 💑🏾 💑🏿
+people	👩‍❤️‍👨	couple with heart: woman, man	2.0	
+people	👨‍❤️‍👨	couple with heart: man, man	2.0	
+people	👩‍❤️‍👩	couple with heart: woman, woman	2.0	
+people	👨‍👩‍👦	family: man, woman, boy	2.0	
+people	👨‍👩‍👧	family: man, woman, girl	2.0	
+people	👨‍👩‍👧‍👦	family: man, woman, girl, boy	2.0	
+people	👨‍👩‍👦‍👦	family: man, woman, boy, boy	2.0	
+people	👨‍👩‍👧‍👧	family: man, woman, girl, girl	2.0	
+people	👨‍👨‍👦	family: man, man, boy	2.0	
+people	👨‍👨‍👧	family: man, man, girl	2.0	
+people	👨‍👨‍👧‍👦	family: man, man, girl, boy	2.0	
+people	👨‍👨‍👦‍👦	family: man, man, boy, boy	2.0	
+people	👨‍👨‍👧‍👧	family: man, man, girl, girl	2.0	
+people	👩‍👩‍👦	family: woman, woman, boy	2.0	
+people	👩‍👩‍👧	family: woman, woman, girl	2.0	
+people	👩‍👩‍👧‍👦	family: woman, woman, girl, boy	2.0	
+people	👩‍👩‍👦‍👦	family: woman, woman, boy, boy	2.0	
+people	👩‍👩‍👧‍👧	family: woman, woman, girl, girl	2.0	
+people	👨‍👦	family: man, boy	4.0	
+people	👨‍👦‍👦	family: man, boy, boy	4.0	
+people	👨‍👧	family: man, girl	4.0	
+people	👨‍👧‍👦	family: man, girl, boy	4.0	
+people	👨‍👧‍👧	family: man, girl, girl	4.0	
+people	👩‍👦	family: woman, boy	4.0	
+people	👩‍👦‍👦	family: woman, boy, boy	4.0	
+people	👩‍👧	family: woman, girl	4.0	
+people	👩‍👧‍👦	family: woman, girl, boy	4.0	
+people	👩‍👧‍👧	family: woman, girl, girl	4.0	
+people	🗣️	speaking head	0.7	
+people	👤	bust in silhouette	0.6	
+people	👥	busts in silhouette	1.0	
+people	🫂	people hugging	13.0	
+people	👪	family	0.6	
+people	🧑‍🧑‍🧒	family: adult, adult, child	15.1	
+people	🧑‍🧑‍🧒‍🧒	family: adult, adult, child, child	15.1	
+people	🧑‍🧒	family: adult, child	15.1	
+people	🧑‍🧒‍🧒	family: adult, child, child	15.1	
+people	👣	footprints	0.6	
+people	🫆	fingerprint	16.0	
+nature	🐵	monkey face	0.6	
+nature	🐒	monkey	0.6	
+nature	🦍	gorilla	3.0	
+nature	🦧	orangutan	12.0	
+nature	🐶	dog face	0.6	
+nature	🐕	dog	0.7	
+nature	🦮	guide dog	12.0	
+nature	🐕‍🦺	service dog	12.0	
+nature	🐩	poodle	0.6	
+nature	🐺	wolf	0.6	
+nature	🦊	fox	3.0	
+nature	🦝	raccoon	11.0	
+nature	🐱	cat face	0.6	
+nature	🐈	cat	0.7	
+nature	🐈‍⬛	black cat	13.0	
+nature	🦁	lion	1.0	
+nature	🐯	tiger face	0.6	
+nature	🐅	tiger	1.0	
+nature	🐆	leopard	1.0	
+nature	🐴	horse face	0.6	
+nature	🫎	moose	15.0	
+nature	🫏	donkey	15.0	
+nature	🐎	horse	0.6	
+nature	🦄	unicorn	1.0	
+nature	🦓	zebra	5.0	
+nature	🦌	deer	3.0	
+nature	🦬	bison	13.0	
+nature	🐮	cow face	0.6	
+nature	🐂	ox	1.0	
+nature	🐃	water buffalo	1.0	
+nature	🐄	cow	1.0	
+nature	🐷	pig face	0.6	
+nature	🐖	pig	1.0	
+nature	🐗	boar	0.6	
+nature	🐽	pig nose	0.6	
+nature	🐏	ram	1.0	
+nature	🐑	ewe	0.6	
+nature	🐐	goat	1.0	
+nature	🐪	camel	1.0	
+nature	🐫	two-hump camel	0.6	
+nature	🦙	llama	11.0	
+nature	🦒	giraffe	5.0	
+nature	🐘	elephant	0.6	
+nature	🦣	mammoth	13.0	
+nature	🦏	rhinoceros	3.0	
+nature	🦛	hippopotamus	11.0	
+nature	🐭	mouse face	0.6	
+nature	🐁	mouse	1.0	
+nature	🐀	rat	1.0	
+nature	🐹	hamster	0.6	
+nature	🐰	rabbit face	0.6	
+nature	🐇	rabbit	1.0	
+nature	🐿️	chipmunk	0.7	
+nature	🦫	beaver	13.0	
+nature	🦔	hedgehog	5.0	
+nature	🦇	bat	3.0	
+nature	🐻	bear	0.6	
+nature	🐻‍❄️	polar bear	13.0	
+nature	🐨	koala	0.6	
+nature	🐼	panda	0.6	
+nature	🦥	sloth	12.0	
+nature	🦦	otter	12.0	
+nature	🦨	skunk	12.0	
+nature	🦘	kangaroo	11.0	
+nature	🦡	badger	11.0	
+nature	🐾	paw prints	0.6	
+nature	🦃	turkey	1.0	
+nature	🐔	chicken	0.6	
+nature	🐓	rooster	1.0	
+nature	🐣	hatching chick	0.6	
+nature	🐤	baby chick	0.6	
+nature	🐥	front-facing baby chick	0.6	
+nature	🐦	bird	0.6	
+nature	🐧	penguin	0.6	
+nature	🕊️	dove	0.7	
+nature	🦅	eagle	3.0	
+nature	🦆	duck	3.0	
+nature	🦢	swan	11.0	
+nature	🦉	owl	3.0	
+nature	🦤	dodo	13.0	
+nature	🪶	feather	13.0	
+nature	🦩	flamingo	12.0	
+nature	🦚	peacock	11.0	
+nature	🦜	parrot	11.0	
+nature	🪽	wing	15.0	
+nature	🐦‍⬛	black bird	15.0	
+nature	🪿	goose	15.0	
+nature	🐦‍🔥	phoenix	15.1	
+nature	🐸	frog	0.6	
+nature	🐊	crocodile	1.0	
+nature	🐢	turtle	0.6	
+nature	🦎	lizard	3.0	
+nature	🐍	snake	0.6	
+nature	🐲	dragon face	0.6	
+nature	🐉	dragon	1.0	
+nature	🦕	sauropod	5.0	
+nature	🦖	T-Rex	5.0	
+nature	🐳	spouting whale	0.6	
+nature	🐋	whale	1.0	
+nature	🐬	dolphin	0.6	
+nature	🦭	seal	13.0	
+nature	🐟	fish	0.6	
+nature	🐠	tropical fish	0.6	
+nature	🐡	blowfish	0.6	
+nature	🦈	shark	3.0	
+nature	🐙	octopus	0.6	
+nature	🐚	spiral shell	0.6	
+nature	🪸	coral	14.0	
+nature	🪼	jellyfish	15.0	
+nature	🦀	crab	1.0	
+nature	🦞	lobster	11.0	
+nature	🦐	shrimp	3.0	
+nature	🦑	squid	3.0	
+nature	🦪	oyster	12.0	
+nature	🐌	snail	0.6	
+nature	🦋	butterfly	3.0	
+nature	🐛	bug	0.6	
+nature	🐜	ant	0.6	
+nature	🐝	honeybee	0.6	
+nature	🪲	beetle	13.0	
+nature	🐞	lady beetle	0.6	
+nature	🦗	cricket	5.0	
+nature	🪳	cockroach	13.0	
+nature	🕷️	spider	0.7	
+nature	🕸️	spider web	0.7	
+nature	🦂	scorpion	1.0	
+nature	🦟	mosquito	11.0	
+nature	🪰	fly	13.0	
+nature	🪱	worm	13.0	
+nature	🦠	microbe	11.0	
+nature	💐	bouquet	0.6	
+nature	🌸	cherry blossom	0.6	
+nature	💮	white flower	0.6	
+nature	🪷	lotus	14.0	
+nature	🏵️	rosette	0.7	
+nature	🌹	rose	0.6	
+nature	🥀	wilted flower	3.0	
+nature	🌺	hibiscus	0.6	
+nature	🌻	sunflower	0.6	
+nature	🌼	blossom	0.6	
+nature	🌷	tulip	0.6	
+nature	🪻	hyacinth	15.0	
+nature	🌱	seedling	0.6	
+nature	🪴	potted plant	13.0	
+nature	🌲	evergreen tree	1.0	
+nature	🌳	deciduous tree	1.0	
+nature	🌴	palm tree	0.6	
+nature	🌵	cactus	0.6	
+nature	🌾	sheaf of rice	0.6	
+nature	🌿	herb	0.6	
+nature	☘️	shamrock	1.0	
+nature	🍀	four leaf clover	0.6	
+nature	🍁	maple leaf	0.6	
+nature	🍂	fallen leaf	0.6	
+nature	🍃	leaf fluttering in wind	0.6	
+nature	🪹	empty nest	14.0	
+nature	🪺	nest with eggs	14.0	
+nature	🍄	mushroom	0.6	
+nature	🪾	leafless tree	16.0	
+food	🍇	grapes	0.6	
+food	🍈	melon	0.6	
+food	🍉	watermelon	0.6	
+food	🍊	tangerine	0.6	
+food	🍋	lemon	1.0	
+food	🍋‍🟩	lime	15.1	
+food	🍌	banana	0.6	
+food	🍍	pineapple	0.6	
+food	🥭	mango	11.0	
+food	🍎	red apple	0.6	
+food	🍏	green apple	0.6	
+food	🍐	pear	1.0	
+food	🍑	peach	0.6	
+food	🍒	cherries	0.6	
+food	🍓	strawberry	0.6	
+food	🫐	blueberries	13.0	
+food	🥝	kiwi fruit	3.0	
+food	🍅	tomato	0.6	
+food	🫒	olive	13.0	
+food	🥥	coconut	5.0	
+food	🥑	avocado	3.0	
+food	🍆	eggplant	0.6	
+food	🥔	potato	3.0	
+food	🥕	carrot	3.0	
+food	🌽	ear of corn	0.6	
+food	🌶️	hot pepper	0.7	
+food	🫑	bell pepper	13.0	
+food	🥒	cucumber	3.0	
+food	🥬	leafy green	11.0	
+food	🥦	broccoli	5.0	
+food	🧄	garlic	12.0	
+food	🧅	onion	12.0	
+food	🥜	peanuts	3.0	
+food	🫘	beans	14.0	
+food	🌰	chestnut	0.6	
+food	🫚	ginger root	15.0	
+food	🫛	pea pod	15.0	
+food	🍄‍🟫	brown mushroom	15.1	
+food	🫜	root vegetable	16.0	
+food	🍞	bread	0.6	
+food	🥐	croissant	3.0	
+food	🥖	baguette bread	3.0	
+food	🫓	flatbread	13.0	
+food	🥨	pretzel	5.0	
+food	🥯	bagel	11.0	
+food	🥞	pancakes	3.0	
+food	🧇	waffle	12.0	
+food	🧀	cheese wedge	1.0	
+food	🍖	meat on bone	0.6	
+food	🍗	poultry leg	0.6	
+food	🥩	cut of meat	5.0	
+food	🥓	bacon	3.0	
+food	🍔	hamburger	0.6	
+food	🍟	french fries	0.6	
+food	🍕	pizza	0.6	
+food	🌭	hot dog	1.0	
+food	🥪	sandwich	5.0	
+food	🌮	taco	1.0	
+food	🌯	burrito	1.0	
+food	🫔	tamale	13.0	
+food	🥙	stuffed flatbread	3.0	
+food	🧆	falafel	12.0	
+food	🥚	egg	3.0	
+food	🍳	cooking	0.6	
+food	🥘	shallow pan of food	3.0	
+food	🍲	pot of food	0.6	
+food	🫕	fondue	13.0	
+food	🥣	bowl with spoon	5.0	
+food	🥗	green salad	3.0	
+food	🍿	popcorn	1.0	
+food	🧈	butter	12.0	
+food	🧂	salt	11.0	
+food	🥫	canned food	5.0	
+food	🍱	bento box	0.6	
+food	🍘	rice cracker	0.6	
+food	🍙	rice ball	0.6	
+food	🍚	cooked rice	0.6	
+food	🍛	curry rice	0.6	
+food	🍜	steaming bowl	0.6	
+food	🍝	spaghetti	0.6	
+food	🍠	roasted sweet potato	0.6	
+food	🍢	oden	0.6	
+food	🍣	sushi	0.6	
+food	🍤	fried shrimp	0.6	
+food	🍥	fish cake with swirl	0.6	
+food	🥮	moon cake	11.0	
+food	🍡	dango	0.6	
+food	🥟	dumpling	5.0	
+food	🥠	fortune cookie	5.0	
+food	🥡	takeout box	5.0	
+food	🍦	soft ice cream	0.6	
+food	🍧	shaved ice	0.6	
+food	🍨	ice cream	0.6	
+food	🍩	doughnut	0.6	
+food	🍪	cookie	0.6	
+food	🎂	birthday cake	0.6	
+food	🍰	shortcake	0.6	
+food	🧁	cupcake	11.0	
+food	🥧	pie	5.0	
+food	🍫	chocolate bar	0.6	
+food	🍬	candy	0.6	
+food	🍭	lollipop	0.6	
+food	🍮	custard	0.6	
+food	🍯	honey pot	0.6	
+food	🍼	baby bottle	1.0	
+food	🥛	glass of milk	3.0	
+food	☕	hot beverage	0.6	
+food	🫖	teapot	13.0	
+food	🍵	teacup without handle	0.6	
+food	🍶	sake	0.6	
+food	🍾	bottle with popping cork	1.0	
+food	🍷	wine glass	0.6	
+food	🍸	cocktail glass	0.6	
+food	🍹	tropical drink	0.6	
+food	🍺	beer mug	0.6	
+food	🍻	clinking beer mugs	0.6	
+food	🥂	clinking glasses	3.0	
+food	🥃	tumbler glass	3.0	
+food	🫗	pouring liquid	14.0	
+food	🥤	cup with straw	5.0	
+food	🧋	bubble tea	13.0	
+food	🧃	beverage box	12.0	
+food	🧉	mate	12.0	
+food	🧊	ice	12.0	
+food	🥢	chopsticks	5.0	
+food	🍽️	fork and knife with plate	0.7	
+food	🍴	fork and knife	0.6	
+food	🥄	spoon	3.0	
+food	🔪	kitchen knife	0.6	
+food	🫙	jar	14.0	
+food	🏺	amphora	1.0	
+travel	🌍	globe showing Europe-Africa	0.7	
+travel	🌎	globe showing Americas	0.7	
+travel	🌏	globe showing Asia-Australia	0.6	
+travel	🌐	globe with meridians	1.0	
+travel	🗺️	world map	0.7	
+travel	🗾	map of Japan	0.6	
+travel	🧭	compass	11.0	
+travel	🏔️	snow-capped mountain	0.7	
+travel	⛰️	mountain	0.7	
+travel	🌋	volcano	0.6	
+travel	🗻	mount fuji	0.6	
+travel	🏕️	camping	0.7	
+travel	🏖️	beach with umbrella	0.7	
+travel	🏜️	desert	0.7	
+travel	🏝️	desert island	0.7	
+travel	🏞️	national park	0.7	
+travel	🏟️	stadium	0.7	
+travel	🏛️	classical building	0.7	
+travel	🏗️	building construction	0.7	
+travel	🧱	brick	11.0	
+travel	🪨	rock	13.0	
+travel	🪵	wood	13.0	
+travel	🛖	hut	13.0	
+travel	🏘️	houses	0.7	
+travel	🏚️	derelict house	0.7	
+travel	🏠	house	0.6	
+travel	🏡	house with garden	0.6	
+travel	🏢	office building	0.6	
+travel	🏣	Japanese post office	0.6	
+travel	🏤	post office	1.0	
+travel	🏥	hospital	0.6	
+travel	🏦	bank	0.6	
+travel	🏨	hotel	0.6	
+travel	🏩	love hotel	0.6	
+travel	🏪	convenience store	0.6	
+travel	🏫	school	0.6	
+travel	🏬	department store	0.6	
+travel	🏭	factory	0.6	
+travel	🏯	Japanese castle	0.6	
+travel	🏰	castle	0.6	
+travel	💒	wedding	0.6	
+travel	🗼	Tokyo tower	0.6	
+travel	🗽	Statue of Liberty	0.6	
+travel	⛪	church	0.6	
+travel	🕌	mosque	1.0	
+travel	🛕	hindu temple	12.0	
+travel	🕍	synagogue	1.0	
+travel	⛩️	shinto shrine	0.7	
+travel	🕋	kaaba	1.0	
+travel	⛲	fountain	0.6	
+travel	⛺	tent	0.6	
+travel	🌁	foggy	0.6	
+travel	🌃	night with stars	0.6	
+travel	🏙️	cityscape	0.7	
+travel	🌄	sunrise over mountains	0.6	
+travel	🌅	sunrise	0.6	
+travel	🌆	cityscape at dusk	0.6	
+travel	🌇	sunset	0.6	
+travel	🌉	bridge at night	0.6	
+travel	♨️	hot springs	0.6	
+travel	🎠	carousel horse	0.6	
+travel	🛝	playground slide	14.0	
+travel	🎡	ferris wheel	0.6	
+travel	🎢	roller coaster	0.6	
+travel	💈	barber pole	0.6	
+travel	🎪	circus tent	0.6	
+travel	🚂	locomotive	1.0	
+travel	🚃	railway car	0.6	
+travel	🚄	high-speed train	0.6	
+travel	🚅	bullet train	0.6	
+travel	🚆	train	1.0	
+travel	🚇	metro	0.6	
+travel	🚈	light rail	1.0	
+travel	🚉	station	0.6	
+travel	🚊	tram	1.0	
+travel	🚝	monorail	1.0	
+travel	🚞	mountain railway	1.0	
+travel	🚋	tram car	1.0	
+travel	🚌	bus	0.6	
+travel	🚍	oncoming bus	0.7	
+travel	🚎	trolleybus	1.0	
+travel	🚐	minibus	1.0	
+travel	🚑	ambulance	0.6	
+travel	🚒	fire engine	0.6	
+travel	🚓	police car	0.6	
+travel	🚔	oncoming police car	0.7	
+travel	🚕	taxi	0.6	
+travel	🚖	oncoming taxi	1.0	
+travel	🚗	automobile	0.6	
+travel	🚘	oncoming automobile	0.7	
+travel	🚙	sport utility vehicle	0.6	
+travel	🛻	pickup truck	13.0	
+travel	🚚	delivery truck	0.6	
+travel	🚛	articulated lorry	1.0	
+travel	🚜	tractor	1.0	
+travel	🏎️	racing car	0.7	
+travel	🏍️	motorcycle	0.7	
+travel	🛵	motor scooter	3.0	
+travel	🦽	manual wheelchair	12.0	
+travel	🦼	motorized wheelchair	12.0	
+travel	🛺	auto rickshaw	12.0	
+travel	🚲	bicycle	0.6	
+travel	🛴	kick scooter	3.0	
+travel	🛹	skateboard	11.0	
+travel	🛼	roller skate	13.0	
+travel	🚏	bus stop	0.6	
+travel	🛣️	motorway	0.7	
+travel	🛤️	railway track	0.7	
+travel	🛢️	oil drum	0.7	
+travel	⛽	fuel pump	0.6	
+travel	🛞	wheel	14.0	
+travel	🚨	police car light	0.6	
+travel	🚥	horizontal traffic light	0.6	
+travel	🚦	vertical traffic light	1.0	
+travel	🛑	stop sign	3.0	
+travel	🚧	construction	0.6	
+travel	⚓	anchor	0.6	
+travel	🛟	ring buoy	14.0	
+travel	⛵	sailboat	0.6	
+travel	🛶	canoe	3.0	
+travel	🚤	speedboat	0.6	
+travel	🛳️	passenger ship	0.7	
+travel	⛴️	ferry	0.7	
+travel	🛥️	motor boat	0.7	
+travel	🚢	ship	0.6	
+travel	✈️	airplane	0.6	
+travel	🛩️	small airplane	0.7	
+travel	🛫	airplane departure	1.0	
+travel	🛬	airplane arrival	1.0	
+travel	🪂	parachute	12.0	
+travel	💺	seat	0.6	
+travel	🚁	helicopter	1.0	
+travel	🚟	suspension railway	1.0	
+travel	🚠	mountain cableway	1.0	
+travel	🚡	aerial tramway	1.0	
+travel	🛰️	satellite	0.7	
+travel	🚀	rocket	0.6	
+travel	🛸	flying saucer	5.0	
+travel	🛎️	bellhop bell	0.7	
+travel	🧳	luggage	11.0	
+travel	⌛	hourglass done	0.6	
+travel	⏳	hourglass not done	0.6	
+travel	⌚	watch	0.6	
+travel	⏰	alarm clock	0.6	
+travel	⏱️	stopwatch	1.0	
+travel	⏲️	timer clock	1.0	
+travel	🕰️	mantelpiece clock	0.7	
+travel	🕛	twelve o’clock	0.6	
+travel	🕧	twelve-thirty	0.7	
+travel	🕐	one o’clock	0.6	
+travel	🕜	one-thirty	0.7	
+travel	🕑	two o’clock	0.6	
+travel	🕝	two-thirty	0.7	
+travel	🕒	three o’clock	0.6	
+travel	🕞	three-thirty	0.7	
+travel	🕓	four o’clock	0.6	
+travel	🕟	four-thirty	0.7	
+travel	🕔	five o’clock	0.6	
+travel	🕠	five-thirty	0.7	
+travel	🕕	six o’clock	0.6	
+travel	🕡	six-thirty	0.7	
+travel	🕖	seven o’clock	0.6	
+travel	🕢	seven-thirty	0.7	
+travel	🕗	eight o’clock	0.6	
+travel	🕣	eight-thirty	0.7	
+travel	🕘	nine o’clock	0.6	
+travel	🕤	nine-thirty	0.7	
+travel	🕙	ten o’clock	0.6	
+travel	🕥	ten-thirty	0.7	
+travel	🕚	eleven o’clock	0.6	
+travel	🕦	eleven-thirty	0.7	
+travel	🌑	new moon	0.6	
+travel	🌒	waxing crescent moon	1.0	
+travel	🌓	first quarter moon	0.6	
+travel	🌔	waxing gibbous moon	0.6	
+travel	🌕	full moon	0.6	
+travel	🌖	waning gibbous moon	1.0	
+travel	🌗	last quarter moon	1.0	
+travel	🌘	waning crescent moon	1.0	
+travel	🌙	crescent moon	0.6	
+travel	🌚	new moon face	1.0	
+travel	🌛	first quarter moon face	0.6	
+travel	🌜	last quarter moon face	0.7	
+travel	🌡️	thermometer	0.7	
+travel	☀️	sun	0.6	
+travel	🌝	full moon face	1.0	
+travel	🌞	sun with face	1.0	
+travel	🪐	ringed planet	12.0	
+travel	⭐	star	0.6	
+travel	🌟	glowing star	0.6	
+travel	🌠	shooting star	0.6	
+travel	🌌	milky way	0.6	
+travel	☁️	cloud	0.6	
+travel	⛅	sun behind cloud	0.6	
+travel	⛈️	cloud with lightning and rain	0.7	
+travel	🌤️	sun behind small cloud	0.7	
+travel	🌥️	sun behind large cloud	0.7	
+travel	🌦️	sun behind rain cloud	0.7	
+travel	🌧️	cloud with rain	0.7	
+travel	🌨️	cloud with snow	0.7	
+travel	🌩️	cloud with lightning	0.7	
+travel	🌪️	tornado	0.7	
+travel	🌫️	fog	0.7	
+travel	🌬️	wind face	0.7	
+travel	🌀	cyclone	0.6	
+travel	🌈	rainbow	0.6	
+travel	🌂	closed umbrella	0.6	
+travel	☂️	umbrella	0.7	
+travel	☔	umbrella with rain drops	0.6	
+travel	⛱️	umbrella on ground	0.7	
+travel	⚡	high voltage	0.6	
+travel	❄️	snowflake	0.6	
+travel	☃️	snowman	0.7	
+travel	⛄	snowman without snow	0.6	
+travel	☄️	comet	1.0	
+travel	🔥	fire	0.6	
+travel	💧	droplet	0.6	
+travel	🌊	water wave	0.6	
+activities	🎃	jack-o-lantern	0.6	
+activities	🎄	Christmas tree	0.6	
+activities	🎆	fireworks	0.6	
+activities	🎇	sparkler	0.6	
+activities	🧨	firecracker	11.0	
+activities	✨	sparkles	0.6	
+activities	🎈	balloon	0.6	
+activities	🎉	party popper	0.6	
+activities	🎊	confetti ball	0.6	
+activities	🎋	tanabata tree	0.6	
+activities	🎍	pine decoration	0.6	
+activities	🎎	Japanese dolls	0.6	
+activities	🎏	carp streamer	0.6	
+activities	🎐	wind chime	0.6	
+activities	🎑	moon viewing ceremony	0.6	
+activities	🧧	red envelope	11.0	
+activities	🎀	ribbon	0.6	
+activities	🎁	wrapped gift	0.6	
+activities	🎗️	reminder ribbon	0.7	
+activities	🎟️	admission tickets	0.7	
+activities	🎫	ticket	0.6	
+activities	🎖️	military medal	0.7	
+activities	🏆	trophy	0.6	
+activities	🏅	sports medal	1.0	
+activities	🥇	1st place medal	3.0	
+activities	🥈	2nd place medal	3.0	
+activities	🥉	3rd place medal	3.0	
+activities	⚽	soccer ball	0.6	
+activities	⚾	baseball	0.6	
+activities	🥎	softball	11.0	
+activities	🏀	basketball	0.6	
+activities	🏐	volleyball	1.0	
+activities	🏈	american football	0.6	
+activities	🏉	rugby football	1.0	
+activities	🎾	tennis	0.6	
+activities	🥏	flying disc	11.0	
+activities	🎳	bowling	0.6	
+activities	🏏	cricket game	1.0	
+activities	🏑	field hockey	1.0	
+activities	🏒	ice hockey	1.0	
+activities	🥍	lacrosse	11.0	
+activities	🏓	ping pong	1.0	
+activities	🏸	badminton	1.0	
+activities	🥊	boxing glove	3.0	
+activities	🥋	martial arts uniform	3.0	
+activities	🥅	goal net	3.0	
+activities	⛳	flag in hole	0.6	
+activities	⛸️	ice skate	0.7	
+activities	🎣	fishing pole	0.6	
+activities	🤿	diving mask	12.0	
+activities	🎽	running shirt	0.6	
+activities	🎿	skis	0.6	
+activities	🛷	sled	5.0	
+activities	🥌	curling stone	5.0	
+activities	🎯	bullseye	0.6	
+activities	🪀	yo-yo	12.0	
+activities	🪁	kite	12.0	
+activities	🔫	water pistol	0.6	
+activities	🎱	pool 8 ball	0.6	
+activities	🔮	crystal ball	0.6	
+activities	🪄	magic wand	13.0	
+activities	🎮	video game	0.6	
+activities	🕹️	joystick	0.7	
+activities	🎰	slot machine	0.6	
+activities	🎲	game die	0.6	
+activities	🧩	puzzle piece	11.0	
+activities	🧸	teddy bear	11.0	
+activities	🪅	piñata	13.0	
+activities	🪩	mirror ball	14.0	
+activities	🪆	nesting dolls	13.0	
+activities	♠️	spade suit	0.6	
+activities	♥️	heart suit	0.6	
+activities	♦️	diamond suit	0.6	
+activities	♣️	club suit	0.6	
+activities	♟️	chess pawn	11.0	
+activities	🃏	joker	0.6	
+activities	🀄	mahjong red dragon	0.6	
+activities	🎴	flower playing cards	0.6	
+activities	🎭	performing arts	0.6	
+activities	🖼️	framed picture	0.7	
+activities	🎨	artist palette	0.6	
+activities	🧵	thread	11.0	
+activities	🪡	sewing needle	13.0	
+activities	🧶	yarn	11.0	
+activities	🪢	knot	13.0	
+objects	👓	glasses	0.6	
+objects	🕶️	sunglasses	0.7	
+objects	🥽	goggles	11.0	
+objects	🥼	lab coat	11.0	
+objects	🦺	safety vest	12.0	
+objects	👔	necktie	0.6	
+objects	👕	t-shirt	0.6	
+objects	👖	jeans	0.6	
+objects	🧣	scarf	5.0	
+objects	🧤	gloves	5.0	
+objects	🧥	coat	5.0	
+objects	🧦	socks	5.0	
+objects	👗	dress	0.6	
+objects	👘	kimono	0.6	
+objects	🥻	sari	12.0	
+objects	🩱	one-piece swimsuit	12.0	
+objects	🩲	briefs	12.0	
+objects	🩳	shorts	12.0	
+objects	👙	bikini	0.6	
+objects	👚	woman’s clothes	0.6	
+objects	🪭	folding hand fan	15.0	
+objects	👛	purse	0.6	
+objects	👜	handbag	0.6	
+objects	👝	clutch bag	0.6	
+objects	🛍️	shopping bags	0.7	
+objects	🎒	backpack	0.6	
+objects	🩴	thong sandal	13.0	
+objects	👞	man’s shoe	0.6	
+objects	👟	running shoe	0.6	
+objects	🥾	hiking boot	11.0	
+objects	🥿	flat shoe	11.0	
+objects	👠	high-heeled shoe	0.6	
+objects	👡	woman’s sandal	0.6	
+objects	🩰	ballet shoes	12.0	
+objects	👢	woman’s boot	0.6	
+objects	🪮	hair pick	15.0	
+objects	👑	crown	0.6	
+objects	👒	woman’s hat	0.6	
+objects	🎩	top hat	0.6	
+objects	🎓	graduation cap	0.6	
+objects	🧢	billed cap	5.0	
+objects	🪖	military helmet	13.0	
+objects	⛑️	rescue worker’s helmet	0.7	
+objects	📿	prayer beads	1.0	
+objects	💄	lipstick	0.6	
+objects	💍	ring	0.6	
+objects	💎	gem stone	0.6	
+objects	🔇	muted speaker	1.0	
+objects	🔈	speaker low volume	0.7	
+objects	🔉	speaker medium volume	1.0	
+objects	🔊	speaker high volume	0.6	
+objects	📢	loudspeaker	0.6	
+objects	📣	megaphone	0.6	
+objects	📯	postal horn	1.0	
+objects	🔔	bell	0.6	
+objects	🔕	bell with slash	1.0	
+objects	🎼	musical score	0.6	
+objects	🎵	musical note	0.6	
+objects	🎶	musical notes	0.6	
+objects	🎙️	studio microphone	0.7	
+objects	🎚️	level slider	0.7	
+objects	🎛️	control knobs	0.7	
+objects	🎤	microphone	0.6	
+objects	🎧	headphone	0.6	
+objects	📻	radio	0.6	
+objects	🎷	saxophone	0.6	
+objects	🪗	accordion	13.0	
+objects	🎸	guitar	0.6	
+objects	🎹	musical keyboard	0.6	
+objects	🎺	trumpet	0.6	
+objects	🎻	violin	0.6	
+objects	🪕	banjo	12.0	
+objects	🥁	drum	3.0	
+objects	🪘	long drum	13.0	
+objects	🪇	maracas	15.0	
+objects	🪈	flute	15.0	
+objects	🪉	harp	16.0	
+objects	📱	mobile phone	0.6	
+objects	📲	mobile phone with arrow	0.6	
+objects	☎️	telephone	0.6	
+objects	📞	telephone receiver	0.6	
+objects	📟	pager	0.6	
+objects	📠	fax machine	0.6	
+objects	🔋	battery	0.6	
+objects	🪫	low battery	14.0	
+objects	🔌	electric plug	0.6	
+objects	💻	laptop	0.6	
+objects	🖥️	desktop computer	0.7	
+objects	🖨️	printer	0.7	
+objects	⌨️	keyboard	1.0	
+objects	🖱️	computer mouse	0.7	
+objects	🖲️	trackball	0.7	
+objects	💽	computer disk	0.6	
+objects	💾	floppy disk	0.6	
+objects	💿	optical disk	0.6	
+objects	📀	dvd	0.6	
+objects	🧮	abacus	11.0	
+objects	🎥	movie camera	0.6	
+objects	🎞️	film frames	0.7	
+objects	📽️	film projector	0.7	
+objects	🎬	clapper board	0.6	
+objects	📺	television	0.6	
+objects	📷	camera	0.6	
+objects	📸	camera with flash	1.0	
+objects	📹	video camera	0.6	
+objects	📼	videocassette	0.6	
+objects	🔍	magnifying glass tilted left	0.6	
+objects	🔎	magnifying glass tilted right	0.6	
+objects	🕯️	candle	0.7	
+objects	💡	light bulb	0.6	
+objects	🔦	flashlight	0.6	
+objects	🏮	red paper lantern	0.6	
+objects	🪔	diya lamp	12.0	
+objects	📔	notebook with decorative cover	0.6	
+objects	📕	closed book	0.6	
+objects	📖	open book	0.6	
+objects	📗	green book	0.6	
+objects	📘	blue book	0.6	
+objects	📙	orange book	0.6	
+objects	📚	books	0.6	
+objects	📓	notebook	0.6	
+objects	📒	ledger	0.6	
+objects	📃	page with curl	0.6	
+objects	📜	scroll	0.6	
+objects	📄	page facing up	0.6	
+objects	📰	newspaper	0.6	
+objects	🗞️	rolled-up newspaper	0.7	
+objects	📑	bookmark tabs	0.6	
+objects	🔖	bookmark	0.6	
+objects	🏷️	label	0.7	
+objects	💰	money bag	0.6	
+objects	🪙	coin	13.0	
+objects	💴	yen banknote	0.6	
+objects	💵	dollar banknote	0.6	
+objects	💶	euro banknote	1.0	
+objects	💷	pound banknote	1.0	
+objects	💸	money with wings	0.6	
+objects	💳	credit card	0.6	
+objects	🧾	receipt	11.0	
+objects	💹	chart increasing with yen	0.6	
+objects	✉️	envelope	0.6	
+objects	📧	e-mail	0.6	
+objects	📨	incoming envelope	0.6	
+objects	📩	envelope with arrow	0.6	
+objects	📤	outbox tray	0.6	
+objects	📥	inbox tray	0.6	
+objects	📦	package	0.6	
+objects	📫	closed mailbox with raised flag	0.6	
+objects	📪	closed mailbox with lowered flag	0.6	
+objects	📬	open mailbox with raised flag	0.7	
+objects	📭	open mailbox with lowered flag	0.7	
+objects	📮	postbox	0.6	
+objects	🗳️	ballot box with ballot	0.7	
+objects	✏️	pencil	0.6	
+objects	✒️	black nib	0.6	
+objects	🖋️	fountain pen	0.7	
+objects	🖊️	pen	0.7	
+objects	🖌️	paintbrush	0.7	
+objects	🖍️	crayon	0.7	
+objects	📝	memo	0.6	
+objects	💼	briefcase	0.6	
+objects	📁	file folder	0.6	
+objects	📂	open file folder	0.6	
+objects	🗂️	card index dividers	0.7	
+objects	📅	calendar	0.6	
+objects	📆	tear-off calendar	0.6	
+objects	🗒️	spiral notepad	0.7	
+objects	🗓️	spiral calendar	0.7	
+objects	📇	card index	0.6	
+objects	📈	chart increasing	0.6	
+objects	📉	chart decreasing	0.6	
+objects	📊	bar chart	0.6	
+objects	📋	clipboard	0.6	
+objects	📌	pushpin	0.6	
+objects	📍	round pushpin	0.6	
+objects	📎	paperclip	0.6	
+objects	🖇️	linked paperclips	0.7	
+objects	📏	straight ruler	0.6	
+objects	📐	triangular ruler	0.6	
+objects	✂️	scissors	0.6	
+objects	🗃️	card file box	0.7	
+objects	🗄️	file cabinet	0.7	
+objects	🗑️	wastebasket	0.7	
+objects	🔒	locked	0.6	
+objects	🔓	unlocked	0.6	
+objects	🔏	locked with pen	0.6	
+objects	🔐	locked with key	0.6	
+objects	🔑	key	0.6	
+objects	🗝️	old key	0.7	
+objects	🔨	hammer	0.6	
+objects	🪓	axe	12.0	
+objects	⛏️	pick	0.7	
+objects	⚒️	hammer and pick	1.0	
+objects	🛠️	hammer and wrench	0.7	
+objects	🗡️	dagger	0.7	
+objects	⚔️	crossed swords	1.0	
+objects	💣	bomb	0.6	
+objects	🪃	boomerang	13.0	
+objects	🏹	bow and arrow	1.0	
+objects	🛡️	shield	0.7	
+objects	🪚	carpentry saw	13.0	
+objects	🔧	wrench	0.6	
+objects	🪛	screwdriver	13.0	
+objects	🔩	nut and bolt	0.6	
+objects	⚙️	gear	1.0	
+objects	🗜️	clamp	0.7	
+objects	⚖️	balance scale	1.0	
+objects	🦯	white cane	12.0	
+objects	🔗	link	0.6	
+objects	⛓️‍💥	broken chain	15.1	
+objects	⛓️	chains	0.7	
+objects	🪝	hook	13.0	
+objects	🧰	toolbox	11.0	
+objects	🧲	magnet	11.0	
+objects	🪜	ladder	13.0	
+objects	🪏	shovel	16.0	
+objects	⚗️	alembic	1.0	
+objects	🧪	test tube	11.0	
+objects	🧫	petri dish	11.0	
+objects	🧬	dna	11.0	
+objects	🔬	microscope	1.0	
+objects	🔭	telescope	1.0	
+objects	📡	satellite antenna	0.6	
+objects	💉	syringe	0.6	
+objects	🩸	drop of blood	12.0	
+objects	💊	pill	0.6	
+objects	🩹	adhesive bandage	12.0	
+objects	🩼	crutch	14.0	
+objects	🩺	stethoscope	12.0	
+objects	🩻	x-ray	14.0	
+objects	🚪	door	0.6	
+objects	🛗	elevator	13.0	
+objects	🪞	mirror	13.0	
+objects	🪟	window	13.0	
+objects	🛏️	bed	0.7	
+objects	🛋️	couch and lamp	0.7	
+objects	🪑	chair	12.0	
+objects	🚽	toilet	0.6	
+objects	🪠	plunger	13.0	
+objects	🚿	shower	1.0	
+objects	🛁	bathtub	1.0	
+objects	🪤	mouse trap	13.0	
+objects	🪒	razor	12.0	
+objects	🧴	lotion bottle	11.0	
+objects	🧷	safety pin	11.0	
+objects	🧹	broom	11.0	
+objects	🧺	basket	11.0	
+objects	🧻	roll of paper	11.0	
+objects	🪣	bucket	13.0	
+objects	🧼	soap	11.0	
+objects	🫧	bubbles	14.0	
+objects	🪥	toothbrush	13.0	
+objects	🧽	sponge	11.0	
+objects	🧯	fire extinguisher	11.0	
+objects	🛒	shopping cart	3.0	
+objects	🚬	cigarette	0.6	
+objects	⚰️	coffin	1.0	
+objects	🪦	headstone	13.0	
+objects	⚱️	funeral urn	1.0	
+objects	🧿	nazar amulet	11.0	
+objects	🪬	hamsa	14.0	
+objects	🗿	moai	0.6	
+objects	🪧	placard	13.0	
+objects	🪪	identification card	14.0	
+symbols	🏧	ATM sign	0.6	
+symbols	🚮	litter in bin sign	1.0	
+symbols	🚰	potable water	1.0	
+symbols	♿	wheelchair symbol	0.6	
+symbols	🚹	men’s room	0.6	
+symbols	🚺	women’s room	0.6	
+symbols	🚻	restroom	0.6	
+symbols	🚼	baby symbol	0.6	
+symbols	🚾	water closet	0.6	
+symbols	🛂	passport control	1.0	
+symbols	🛃	customs	1.0	
+symbols	🛄	baggage claim	1.0	
+symbols	🛅	left luggage	1.0	
+symbols	⚠️	warning	0.6	
+symbols	🚸	children crossing	1.0	
+symbols	⛔	no entry	0.6	
+symbols	🚫	prohibited	0.6	
+symbols	🚳	no bicycles	1.0	
+symbols	🚭	no smoking	0.6	
+symbols	🚯	no littering	1.0	
+symbols	🚱	non-potable water	1.0	
+symbols	🚷	no pedestrians	1.0	
+symbols	📵	no mobile phones	1.0	
+symbols	🔞	no one under eighteen	0.6	
+symbols	☢️	radioactive	1.0	
+symbols	☣️	biohazard	1.0	
+symbols	⬆️	up arrow	0.6	
+symbols	↗️	up-right arrow	0.6	
+symbols	➡️	right arrow	0.6	
+symbols	↘️	down-right arrow	0.6	
+symbols	⬇️	down arrow	0.6	
+symbols	↙️	down-left arrow	0.6	
+symbols	⬅️	left arrow	0.6	
+symbols	↖️	up-left arrow	0.6	
+symbols	↕️	up-down arrow	0.6	
+symbols	↔️	left-right arrow	0.6	
+symbols	↩️	right arrow curving left	0.6	
+symbols	↪️	left arrow curving right	0.6	
+symbols	⤴️	right arrow curving up	0.6	
+symbols	⤵️	right arrow curving down	0.6	
+symbols	🔃	clockwise vertical arrows	0.6	
+symbols	🔄	counterclockwise arrows button	1.0	
+symbols	🔙	BACK arrow	0.6	
+symbols	🔚	END arrow	0.6	
+symbols	🔛	ON! arrow	0.6	
+symbols	🔜	SOON arrow	0.6	
+symbols	🔝	TOP arrow	0.6	
+symbols	🛐	place of worship	1.0	
+symbols	⚛️	atom symbol	1.0	
+symbols	🕉️	om	0.7	
+symbols	✡️	star of David	0.7	
+symbols	☸️	wheel of dharma	0.7	
+symbols	☯️	yin yang	0.7	
+symbols	✝️	latin cross	0.7	
+symbols	☦️	orthodox cross	1.0	
+symbols	☪️	star and crescent	0.7	
+symbols	☮️	peace symbol	1.0	
+symbols	🕎	menorah	1.0	
+symbols	🔯	dotted six-pointed star	0.6	
+symbols	🪯	khanda	15.0	
+symbols	♈	Aries	0.6	
+symbols	♉	Taurus	0.6	
+symbols	♊	Gemini	0.6	
+symbols	♋	Cancer	0.6	
+symbols	♌	Leo	0.6	
+symbols	♍	Virgo	0.6	
+symbols	♎	Libra	0.6	
+symbols	♏	Scorpio	0.6	
+symbols	♐	Sagittarius	0.6	
+symbols	♑	Capricorn	0.6	
+symbols	♒	Aquarius	0.6	
+symbols	♓	Pisces	0.6	
+symbols	⛎	Ophiuchus	0.6	
+symbols	🔀	shuffle tracks button	1.0	
+symbols	🔁	repeat button	1.0	
+symbols	🔂	repeat single button	1.0	
+symbols	▶️	play button	0.6	
+symbols	⏩	fast-forward button	0.6	
+symbols	⏭️	next track button	0.7	
+symbols	⏯️	play or pause button	1.0	
+symbols	◀️	reverse button	0.6	
+symbols	⏪	fast reverse button	0.6	
+symbols	⏮️	last track button	0.7	
+symbols	🔼	upwards button	0.6	
+symbols	⏫	fast up button	0.6	
+symbols	🔽	downwards button	0.6	
+symbols	⏬	fast down button	0.6	
+symbols	⏸️	pause button	0.7	
+symbols	⏹️	stop button	0.7	
+symbols	⏺️	record button	0.7	
+symbols	⏏️	eject button	1.0	
+symbols	🎦	cinema	0.6	
+symbols	🔅	dim button	1.0	
+symbols	🔆	bright button	1.0	
+symbols	📶	antenna bars	0.6	
+symbols	🛜	wireless	15.0	
+symbols	📳	vibration mode	0.6	
+symbols	📴	mobile phone off	0.6	
+symbols	♀️	female sign	4.0	
+symbols	♂️	male sign	4.0	
+symbols	⚧️	transgender symbol	13.0	
+symbols	✖️	multiply	0.6	
+symbols	➕	plus	0.6	
+symbols	➖	minus	0.6	
+symbols	➗	divide	0.6	
+symbols	🟰	heavy equals sign	14.0	
+symbols	♾️	infinity	11.0	
+symbols	‼️	double exclamation mark	0.6	
+symbols	⁉️	exclamation question mark	0.6	
+symbols	❓	red question mark	0.6	
+symbols	❔	white question mark	0.6	
+symbols	❕	white exclamation mark	0.6	
+symbols	❗	red exclamation mark	0.6	
+symbols	〰️	wavy dash	0.6	
+symbols	💱	currency exchange	0.6	
+symbols	💲	heavy dollar sign	0.6	
+symbols	⚕️	medical symbol	4.0	
+symbols	♻️	recycling symbol	0.6	
+symbols	⚜️	fleur-de-lis	1.0	
+symbols	🔱	trident emblem	0.6	
+symbols	📛	name badge	0.6	
+symbols	🔰	Japanese symbol for beginner	0.6	
+symbols	⭕	hollow red circle	0.6	
+symbols	✅	check mark button	0.6	
+symbols	☑️	check box with check	0.6	
+symbols	✔️	check mark	0.6	
+symbols	❌	cross mark	0.6	
+symbols	❎	cross mark button	0.6	
+symbols	➰	curly loop	0.6	
+symbols	➿	double curly loop	1.0	
+symbols	〽️	part alternation mark	0.6	
+symbols	✳️	eight-spoked asterisk	0.6	
+symbols	✴️	eight-pointed star	0.6	
+symbols	❇️	sparkle	0.6	
+symbols	©️	copyright	0.6	
+symbols	®️	registered	0.6	
+symbols	™️	trade mark	0.6	
+symbols	🫟	splatter	16.0	
+symbols	#️⃣	keycap: #	0.6	
+symbols	*️⃣	keycap: *	2.0	
+symbols	0️⃣	keycap: 0	0.6	
+symbols	1️⃣	keycap: 1	0.6	
+symbols	2️⃣	keycap: 2	0.6	
+symbols	3️⃣	keycap: 3	0.6	
+symbols	4️⃣	keycap: 4	0.6	
+symbols	5️⃣	keycap: 5	0.6	
+symbols	6️⃣	keycap: 6	0.6	
+symbols	7️⃣	keycap: 7	0.6	
+symbols	8️⃣	keycap: 8	0.6	
+symbols	9️⃣	keycap: 9	0.6	
+symbols	🔟	keycap: 10	0.6	
+symbols	🔠	input latin uppercase	0.6	
+symbols	🔡	input latin lowercase	0.6	
+symbols	🔢	input numbers	0.6	
+symbols	🔣	input symbols	0.6	
+symbols	🔤	input latin letters	0.6	
+symbols	🅰️	A button (blood type)	0.6	
+symbols	🆎	AB button (blood type)	0.6	
+symbols	🅱️	B button (blood type)	0.6	
+symbols	🆑	CL button	0.6	
+symbols	🆒	COOL button	0.6	
+symbols	🆓	FREE button	0.6	
+symbols	ℹ️	information	0.6	
+symbols	🆔	ID button	0.6	
+symbols	Ⓜ️	circled M	0.6	
+symbols	🆕	NEW button	0.6	
+symbols	🆖	NG button	0.6	
+symbols	🅾️	O button (blood type)	0.6	
+symbols	🆗	OK button	0.6	
+symbols	🅿️	P button	0.6	
+symbols	🆘	SOS button	0.6	
+symbols	🆙	UP! button	0.6	
+symbols	🆚	VS button	0.6	
+symbols	🈁	Japanese “here” button	0.6	
+symbols	🈂️	Japanese “service charge” button	0.6	
+symbols	🈷️	Japanese “monthly amount” button	0.6	
+symbols	🈶	Japanese “not free of charge” button	0.6	
+symbols	🈯	Japanese “reserved” button	0.6	
+symbols	🉐	Japanese “bargain” button	0.6	
+symbols	🈹	Japanese “discount” button	0.6	
+symbols	🈚	Japanese “free of charge” button	0.6	
+symbols	🈲	Japanese “prohibited” button	0.6	
+symbols	🉑	Japanese “acceptable” button	0.6	
+symbols	🈸	Japanese “application” button	0.6	
+symbols	🈴	Japanese “passing grade” button	0.6	
+symbols	🈳	Japanese “vacancy” button	0.6	
+symbols	㊗️	Japanese “congratulations” button	0.6	
+symbols	㊙️	Japanese “secret” button	0.6	
+symbols	🈺	Japanese “open for business” button	0.6	
+symbols	🈵	Japanese “no vacancy” button	0.6	
+symbols	🔴	red circle	0.6	
+symbols	🟠	orange circle	12.0	
+symbols	🟡	yellow circle	12.0	
+symbols	🟢	green circle	12.0	
+symbols	🔵	blue circle	0.6	
+symbols	🟣	purple circle	12.0	
+symbols	🟤	brown circle	12.0	
+symbols	⚫	black circle	0.6	
+symbols	⚪	white circle	0.6	
+symbols	🟥	red square	12.0	
+symbols	🟧	orange square	12.0	
+symbols	🟨	yellow square	12.0	
+symbols	🟩	green square	12.0	
+symbols	🟦	blue square	12.0	
+symbols	🟪	purple square	12.0	
+symbols	🟫	brown square	12.0	
+symbols	⬛	black large square	0.6	
+symbols	⬜	white large square	0.6	
+symbols	◼️	black medium square	0.6	
+symbols	◻️	white medium square	0.6	
+symbols	◾	black medium-small square	0.6	
+symbols	◽	white medium-small square	0.6	
+symbols	▪️	black small square	0.6	
+symbols	▫️	white small square	0.6	
+symbols	🔶	large orange diamond	0.6	
+symbols	🔷	large blue diamond	0.6	
+symbols	🔸	small orange diamond	0.6	
+symbols	🔹	small blue diamond	0.6	
+symbols	🔺	red triangle pointed up	0.6	
+symbols	🔻	red triangle pointed down	0.6	
+symbols	💠	diamond with a dot	0.6	
+symbols	🔘	radio button	0.6	
+symbols	🔳	white square button	0.6	
+symbols	🔲	black square button	0.6	
+flags	🏁	chequered flag	0.6	
+flags	🚩	triangular flag	0.6	
+flags	🎌	crossed flags	0.6	
+flags	🏴	black flag	1.0	
+flags	🏳️	white flag	0.7	
+flags	🏳️‍🌈	rainbow flag	4.0	
+flags	🏳️‍⚧️	transgender flag	13.0	
+flags	🏴‍☠️	pirate flag	11.0	
+flags	🇦🇨	flag: Ascension Island	2.0	
+flags	🇦🇩	flag: Andorra	2.0	
+flags	🇦🇪	flag: United Arab Emirates	2.0	
+flags	🇦🇫	flag: Afghanistan	2.0	
+flags	🇦🇬	flag: Antigua & Barbuda	2.0	
+flags	🇦🇮	flag: Anguilla	2.0	
+flags	🇦🇱	flag: Albania	2.0	
+flags	🇦🇲	flag: Armenia	2.0	
+flags	🇦🇴	flag: Angola	2.0	
+flags	🇦🇶	flag: Antarctica	2.0	
+flags	🇦🇷	flag: Argentina	2.0	
+flags	🇦🇸	flag: American Samoa	2.0	
+flags	🇦🇹	flag: Austria	2.0	
+flags	🇦🇺	flag: Australia	2.0	
+flags	🇦🇼	flag: Aruba	2.0	
+flags	🇦🇽	flag: Åland Islands	2.0	
+flags	🇦🇿	flag: Azerbaijan	2.0	
+flags	🇧🇦	flag: Bosnia & Herzegovina	2.0	
+flags	🇧🇧	flag: Barbados	2.0	
+flags	🇧🇩	flag: Bangladesh	2.0	
+flags	🇧🇪	flag: Belgium	2.0	
+flags	🇧🇫	flag: Burkina Faso	2.0	
+flags	🇧🇬	flag: Bulgaria	2.0	
+flags	🇧🇭	flag: Bahrain	2.0	
+flags	🇧🇮	flag: Burundi	2.0	
+flags	🇧🇯	flag: Benin	2.0	
+flags	🇧🇱	flag: St. Barthélemy	2.0	
+flags	🇧🇲	flag: Bermuda	2.0	
+flags	🇧🇳	flag: Brunei	2.0	
+flags	🇧🇴	flag: Bolivia	2.0	
+flags	🇧🇶	flag: Caribbean Netherlands	2.0	
+flags	🇧🇷	flag: Brazil	2.0	
+flags	🇧🇸	flag: Bahamas	2.0	
+flags	🇧🇹	flag: Bhutan	2.0	
+flags	🇧🇻	flag: Bouvet Island	2.0	
+flags	🇧🇼	flag: Botswana	2.0	
+flags	🇧🇾	flag: Belarus	2.0	
+flags	🇧🇿	flag: Belize	2.0	
+flags	🇨🇦	flag: Canada	2.0	
+flags	🇨🇨	flag: Cocos (Keeling) Islands	2.0	
+flags	🇨🇩	flag: Congo - Kinshasa	2.0	
+flags	🇨🇫	flag: Central African Republic	2.0	
+flags	🇨🇬	flag: Congo - Brazzaville	2.0	
+flags	🇨🇭	flag: Switzerland	2.0	
+flags	🇨🇮	flag: Côte d’Ivoire	2.0	
+flags	🇨🇰	flag: Cook Islands	2.0	
+flags	🇨🇱	flag: Chile	2.0	
+flags	🇨🇲	flag: Cameroon	2.0	
+flags	🇨🇳	flag: China	0.6	
+flags	🇨🇴	flag: Colombia	2.0	
+flags	🇨🇵	flag: Clipperton Island	2.0	
+flags	🇨🇶	flag: Sark	16.0	
+flags	🇨🇷	flag: Costa Rica	2.0	
+flags	🇨🇺	flag: Cuba	2.0	
+flags	🇨🇻	flag: Cape Verde	2.0	
+flags	🇨🇼	flag: Curaçao	2.0	
+flags	🇨🇽	flag: Christmas Island	2.0	
+flags	🇨🇾	flag: Cyprus	2.0	
+flags	🇨🇿	flag: Czechia	2.0	
+flags	🇩🇪	flag: Germany	0.6	
+flags	🇩🇬	flag: Diego Garcia	2.0	
+flags	🇩🇯	flag: Djibouti	2.0	
+flags	🇩🇰	flag: Denmark	2.0	
+flags	🇩🇲	flag: Dominica	2.0	
+flags	🇩🇴	flag: Dominican Republic	2.0	
+flags	🇩🇿	flag: Algeria	2.0	
+flags	🇪🇦	flag: Ceuta & Melilla	2.0	
+flags	🇪🇨	flag: Ecuador	2.0	
+flags	🇪🇪	flag: Estonia	2.0	
+flags	🇪🇬	flag: Egypt	2.0	
+flags	🇪🇭	flag: Western Sahara	2.0	
+flags	🇪🇷	flag: Eritrea	2.0	
+flags	🇪🇸	flag: Spain	0.6	
+flags	🇪🇹	flag: Ethiopia	2.0	
+flags	🇪🇺	flag: European Union	2.0	
+flags	🇫🇮	flag: Finland	2.0	
+flags	🇫🇯	flag: Fiji	2.0	
+flags	🇫🇰	flag: Falkland Islands	2.0	
+flags	🇫🇲	flag: Micronesia	2.0	
+flags	🇫🇴	flag: Faroe Islands	2.0	
+flags	🇫🇷	flag: France	0.6	
+flags	🇬🇦	flag: Gabon	2.0	
+flags	🇬🇧	flag: United Kingdom	0.6	
+flags	🇬🇩	flag: Grenada	2.0	
+flags	🇬🇪	flag: Georgia	2.0	
+flags	🇬🇫	flag: French Guiana	2.0	
+flags	🇬🇬	flag: Guernsey	2.0	
+flags	🇬🇭	flag: Ghana	2.0	
+flags	🇬🇮	flag: Gibraltar	2.0	
+flags	🇬🇱	flag: Greenland	2.0	
+flags	🇬🇲	flag: Gambia	2.0	
+flags	🇬🇳	flag: Guinea	2.0	
+flags	🇬🇵	flag: Guadeloupe	2.0	
+flags	🇬🇶	flag: Equatorial Guinea	2.0	
+flags	🇬🇷	flag: Greece	2.0	
+flags	🇬🇸	flag: South Georgia & South Sandwich Islands	2.0	
+flags	🇬🇹	flag: Guatemala	2.0	
+flags	🇬🇺	flag: Guam	2.0	
+flags	🇬🇼	flag: Guinea-Bissau	2.0	
+flags	🇬🇾	flag: Guyana	2.0	
+flags	🇭🇰	flag: Hong Kong SAR China	2.0	
+flags	🇭🇲	flag: Heard & McDonald Islands	2.0	
+flags	🇭🇳	flag: Honduras	2.0	
+flags	🇭🇷	flag: Croatia	2.0	
+flags	🇭🇹	flag: Haiti	2.0	
+flags	🇭🇺	flag: Hungary	2.0	
+flags	🇮🇨	flag: Canary Islands	2.0	
+flags	🇮🇩	flag: Indonesia	2.0	
+flags	🇮🇪	flag: Ireland	2.0	
+flags	🇮🇱	flag: Israel	2.0	
+flags	🇮🇲	flag: Isle of Man	2.0	
+flags	🇮🇳	flag: India	2.0	
+flags	🇮🇴	flag: British Indian Ocean Territory	2.0	
+flags	🇮🇶	flag: Iraq	2.0	
+flags	🇮🇷	flag: Iran	2.0	
+flags	🇮🇸	flag: Iceland	2.0	
+flags	🇮🇹	flag: Italy	0.6	
+flags	🇯🇪	flag: Jersey	2.0	
+flags	🇯🇲	flag: Jamaica	2.0	
+flags	🇯🇴	flag: Jordan	2.0	
+flags	🇯🇵	flag: Japan	0.6	
+flags	🇰🇪	flag: Kenya	2.0	
+flags	🇰🇬	flag: Kyrgyzstan	2.0	
+flags	🇰🇭	flag: Cambodia	2.0	
+flags	🇰🇮	flag: Kiribati	2.0	
+flags	🇰🇲	flag: Comoros	2.0	
+flags	🇰🇳	flag: St. Kitts & Nevis	2.0	
+flags	🇰🇵	flag: North Korea	2.0	
+flags	🇰🇷	flag: South Korea	0.6	
+flags	🇰🇼	flag: Kuwait	2.0	
+flags	🇰🇾	flag: Cayman Islands	2.0	
+flags	🇰🇿	flag: Kazakhstan	2.0	
+flags	🇱🇦	flag: Laos	2.0	
+flags	🇱🇧	flag: Lebanon	2.0	
+flags	🇱🇨	flag: St. Lucia	2.0	
+flags	🇱🇮	flag: Liechtenstein	2.0	
+flags	🇱🇰	flag: Sri Lanka	2.0	
+flags	🇱🇷	flag: Liberia	2.0	
+flags	🇱🇸	flag: Lesotho	2.0	
+flags	🇱🇹	flag: Lithuania	2.0	
+flags	🇱🇺	flag: Luxembourg	2.0	
+flags	🇱🇻	flag: Latvia	2.0	
+flags	🇱🇾	flag: Libya	2.0	
+flags	🇲🇦	flag: Morocco	2.0	
+flags	🇲🇨	flag: Monaco	2.0	
+flags	🇲🇩	flag: Moldova	2.0	
+flags	🇲🇪	flag: Montenegro	2.0	
+flags	🇲🇫	flag: St. Martin	2.0	
+flags	🇲🇬	flag: Madagascar	2.0	
+flags	🇲🇭	flag: Marshall Islands	2.0	
+flags	🇲🇰	flag: North Macedonia	2.0	
+flags	🇲🇱	flag: Mali	2.0	
+flags	🇲🇲	flag: Myanmar (Burma)	2.0	
+flags	🇲🇳	flag: Mongolia	2.0	
+flags	🇲🇴	flag: Macao SAR China	2.0	
+flags	🇲🇵	flag: Northern Mariana Islands	2.0	
+flags	🇲🇶	flag: Martinique	2.0	
+flags	🇲🇷	flag: Mauritania	2.0	
+flags	🇲🇸	flag: Montserrat	2.0	
+flags	🇲🇹	flag: Malta	2.0	
+flags	🇲🇺	flag: Mauritius	2.0	
+flags	🇲🇻	flag: Maldives	2.0	
+flags	🇲🇼	flag: Malawi	2.0	
+flags	🇲🇽	flag: Mexico	2.0	
+flags	🇲🇾	flag: Malaysia	2.0	
+flags	🇲🇿	flag: Mozambique	2.0	
+flags	🇳🇦	flag: Namibia	2.0	
+flags	🇳🇨	flag: New Caledonia	2.0	
+flags	🇳🇪	flag: Niger	2.0	
+flags	🇳🇫	flag: Norfolk Island	2.0	
+flags	🇳🇬	flag: Nigeria	2.0	
+flags	🇳🇮	flag: Nicaragua	2.0	
+flags	🇳🇱	flag: Netherlands	2.0	
+flags	🇳🇴	flag: Norway	2.0	
+flags	🇳🇵	flag: Nepal	2.0	
+flags	🇳🇷	flag: Nauru	2.0	
+flags	🇳🇺	flag: Niue	2.0	
+flags	🇳🇿	flag: New Zealand	2.0	
+flags	🇴🇲	flag: Oman	2.0	
+flags	🇵🇦	flag: Panama	2.0	
+flags	🇵🇪	flag: Peru	2.0	
+flags	🇵🇫	flag: French Polynesia	2.0	
+flags	🇵🇬	flag: Papua New Guinea	2.0	
+flags	🇵🇭	flag: Philippines	2.0	
+flags	🇵🇰	flag: Pakistan	2.0	
+flags	🇵🇱	flag: Poland	2.0	
+flags	🇵🇲	flag: St. Pierre & Miquelon	2.0	
+flags	🇵🇳	flag: Pitcairn Islands	2.0	
+flags	🇵🇷	flag: Puerto Rico	2.0	
+flags	🇵🇸	flag: Palestinian Territories	2.0	
+flags	🇵🇹	flag: Portugal	2.0	
+flags	🇵🇼	flag: Palau	2.0	
+flags	🇵🇾	flag: Paraguay	2.0	
+flags	🇶🇦	flag: Qatar	2.0	
+flags	🇷🇪	flag: Réunion	2.0	
+flags	🇷🇴	flag: Romania	2.0	
+flags	🇷🇸	flag: Serbia	2.0	
+flags	🇷🇺	flag: Russia	0.6	
+flags	🇷🇼	flag: Rwanda	2.0	
+flags	🇸🇦	flag: Saudi Arabia	2.0	
+flags	🇸🇧	flag: Solomon Islands	2.0	
+flags	🇸🇨	flag: Seychelles	2.0	
+flags	🇸🇩	flag: Sudan	2.0	
+flags	🇸🇪	flag: Sweden	2.0	
+flags	🇸🇬	flag: Singapore	2.0	
+flags	🇸🇭	flag: St. Helena	2.0	
+flags	🇸🇮	flag: Slovenia	2.0	
+flags	🇸🇯	flag: Svalbard & Jan Mayen	2.0	
+flags	🇸🇰	flag: Slovakia	2.0	
+flags	🇸🇱	flag: Sierra Leone	2.0	
+flags	🇸🇲	flag: San Marino	2.0	
+flags	🇸🇳	flag: Senegal	2.0	
+flags	🇸🇴	flag: Somalia	2.0	
+flags	🇸🇷	flag: Suriname	2.0	
+flags	🇸🇸	flag: South Sudan	2.0	
+flags	🇸🇹	flag: São Tomé & Príncipe	2.0	
+flags	🇸🇻	flag: El Salvador	2.0	
+flags	🇸🇽	flag: Sint Maarten	2.0	
+flags	🇸🇾	flag: Syria	2.0	
+flags	🇸🇿	flag: Eswatini	2.0	
+flags	🇹🇦	flag: Tristan da Cunha	2.0	
+flags	🇹🇨	flag: Turks & Caicos Islands	2.0	
+flags	🇹🇩	flag: Chad	2.0	
+flags	🇹🇫	flag: French Southern Territories	2.0	
+flags	🇹🇬	flag: Togo	2.0	
+flags	🇹🇭	flag: Thailand	2.0	
+flags	🇹🇯	flag: Tajikistan	2.0	
+flags	🇹🇰	flag: Tokelau	2.0	
+flags	🇹🇱	flag: Timor-Leste	2.0	
+flags	🇹🇲	flag: Turkmenistan	2.0	
+flags	🇹🇳	flag: Tunisia	2.0	
+flags	🇹🇴	flag: Tonga	2.0	
+flags	🇹🇷	flag: Türkiye	2.0	
+flags	🇹🇹	flag: Trinidad & Tobago	2.0	
+flags	🇹🇻	flag: Tuvalu	2.0	
+flags	🇹🇼	flag: Taiwan	2.0	
+flags	🇹🇿	flag: Tanzania	2.0	
+flags	🇺🇦	flag: Ukraine	2.0	
+flags	🇺🇬	flag: Uganda	2.0	
+flags	🇺🇲	flag: U.S. Outlying Islands	2.0	
+flags	🇺🇳	flag: United Nations	4.0	
+flags	🇺🇸	flag: United States	0.6	
+flags	🇺🇾	flag: Uruguay	2.0	
+flags	🇺🇿	flag: Uzbekistan	2.0	
+flags	🇻🇦	flag: Vatican City	2.0	
+flags	🇻🇨	flag: St. Vincent & Grenadines	2.0	
+flags	🇻🇪	flag: Venezuela	2.0	
+flags	🇻🇬	flag: British Virgin Islands	2.0	
+flags	🇻🇮	flag: U.S. Virgin Islands	2.0	
+flags	🇻🇳	flag: Vietnam	2.0	
+flags	🇻🇺	flag: Vanuatu	2.0	
+flags	🇼🇫	flag: Wallis & Futuna	2.0	
+flags	🇼🇸	flag: Samoa	2.0	
+flags	🇽🇰	flag: Kosovo	2.0	
+flags	🇾🇪	flag: Yemen	2.0	
+flags	🇾🇹	flag: Mayotte	2.0	
+flags	🇿🇦	flag: South Africa	2.0	
+flags	🇿🇲	flag: Zambia	2.0	
+flags	🇿🇼	flag: Zimbabwe	2.0	
+flags	🏴󠁧󠁢󠁥󠁮󠁧󠁿	flag: England	5.0	
+flags	🏴󠁧󠁢󠁳󠁣󠁴󠁿	flag: Scotland	5.0	
+flags	🏴󠁧󠁢󠁷󠁬󠁳󠁿	flag: Wales	5.0	
