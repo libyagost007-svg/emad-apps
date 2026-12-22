@@ -247,12 +247,22 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         h.postDelayed(sugTask, 10);
     }
 
+    private String sugFor = "";                 // test hook: the last word the bar was worked out for
+
     private void updateSuggestions() {
         if (destroyed) return;
         List<Suggester.Sug> l = null;
+        sugFor = "";
         if (sug != null && !noSuggest && !lensActive) {
             try {
-                if (editor.selected().length() == 0) l = sug.suggest(src, editor.before(60), lang);
+                if (editor.selected().length() == 0) {
+                    CharSequence b = editor.before(60);
+                    l = sug.suggest(src, b, lang);
+                    String bs = b == null ? "" : b.toString();
+                    int i = bs.length();
+                    while (i > 0 && !Character.isWhitespace(bs.charAt(i - 1))) i--;
+                    sugFor = bs.substring(i);
+                }
             } catch (Throwable ignored) { }
         }
         bar.set(l, clamp(src.i(Prefs.SUG_COUNT, 3), 1, 7), isRtlLang());
@@ -637,6 +647,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         }
         String pv = popups.previewText();
         if (pv != null) s.append("preview ").append(KeyboardView.clean(pv)).append('\n');
+        s.append("sug_for ").append(KeyboardView.clean(sugFor)).append('\n');
         List<Suggester.Sug> items = bar.items();
         if (!items.isEmpty() && bar.getWidth() > 0) {
             bar.getLocationOnScreen(loc);

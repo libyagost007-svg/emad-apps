@@ -280,6 +280,30 @@ def open_page(pid):
     return n is not None
 
 
+def type_into(spec, text, label):
+    """Types ASCII text into the focused field spec with `input text`, once the phone keyboard is up (keys injected while
+    it is still opening can be dropped). Reads the field back; one more try (with a WARN saying so) when it came back
+    without the text. True when the field holds it."""
+    for _ in range(10):
+        if ui.ime_shown():
+            break
+        time.sleep(0.3)
+    time.sleep(0.4)
+    for attempt in range(2):
+        ui.sh("input keycombination 113 29; input keyevent 67")
+        ui.text_input(text)
+        time.sleep(0.6)
+        n = ui.find(spec)
+        got = ui.edit_text(n) if n is not None else None
+        if got == text:
+            if attempt:
+                warn("%s: the first `input text` was dropped, the second one landed" % label)
+            return True
+        warn("%s: after typing %r the field holds %r (keyboard shown %r, focused %r)"
+             % (label, text, got, ui.ime_shown(), n is not None and getattr(n, "focused", None)))
+    return False
+
+
 def hide_ime():
     """Hides the real keyboard if it shows (Back only then, so the page is not left)."""
     if ui.ime_shown():
@@ -1029,11 +1053,21 @@ def s_symbols():
 
 
 # ====================================================================== 9. suggestions
+def sugs_for(word, n_min=1, timeout=6):
+    """The bar once it was worked out for the word just typed (state «sug_for»), not a bar left from an earlier letter."""
+    w = kb.nfc(word)
+    st = kb.wait_state(lambda s: s.get("sug_for", "") == w and len(s.sugs) >= n_min, timeout)
+    if st:
+        return st.sugs
+    st = kb.state()
+    warn("suggestions for %r: the bar was for %r (%d items)" % (word, st.get("sug_for"), len(st.sugs)))
+    return st.sugs if st.get("sug_for", "") == w else []
+
+
 def typed_sugs(word, n_min=1, timeout=6):
     clear_field()
     kb.type_text(word)
-    st = kb.wait_state(lambda s: len(s.sugs) >= n_min, timeout)
-    return st.sugs if st else kb.state().sugs
+    return sugs_for(word, n_min, timeout)
 
 
 def s_suggestions():
@@ -1643,9 +1677,11 @@ def s_editor_heavy():
         if not f:
             bad("field «حرف جديد للقائمة»")
             return
-        ui.text_input("x")
-        time.sleep(0.3)
+        type_into("desc:حرف جديد للقائمة", "x", "editor «حرف جديد للقائمة»")
         hide_ime()
+        n = find_scrolling("desc:حرف جديد للقائمة", 4, ed_avoid())
+        if n is None or ui.edit_text(n) != "x":
+            warn("editor: «حرف جديد للقائمة» holds %r after the phone keyboard closed" % (n is not None and ui.edit_text(n)))
         ed_control("desc:أضف للقائمة")
         check(find_scrolling("desc:شيل x", 3, ed_avoid()), "«أضف للقائمة» adds x to ي's list (its «شيل x» button)")
         ed_control("desc:طلّع x")
@@ -2050,13 +2086,14 @@ def s_phrases():
 
     kf = tap_scrolling("desc:الحروف", 5, pause=0.5)
     if kf:
-        ui.sh("input keycombination 113 29; input keyevent 67")
-        ui.text_input("brb")
+        type_into("desc:الحروف", "brb", "phrases «الحروف»")
         still_here("typing brb")
         pf = tap_scrolling("desc:الجملة", 4, pause=0.5)
         if pf:
-            ui.sh("input keycombination 113 29; input keyevent 67")
-            ui.text_input("be right back")
+            f1 = ui.find("desc:الحروف")
+            if f1 is not None and ui.edit_text(f1) != "brb":
+                warn("phrases: «الحروف» lost «brb» when «الجملة» was tapped (now %r)" % ui.edit_text(f1))
+            type_into("desc:الجملة", "be right back", "phrases «الجملة»")
             still_here("typing the sentence")
             f1, f2 = ui.find("desc:الحروف"), ui.find("desc:الجملة")
             check(f1 is not None and ui.edit_text(f1) == "brb" and f2 is not None and ui.edit_text(f2) == "be right back",
@@ -2646,8 +2683,7 @@ def s_conflicts():
 
 def typed_sugs_keep(word, timeout=5):
     kb.type_text(word)
-    st = kb.wait_state(lambda s: len(s.sugs) >= 1, timeout)
-    return st.sugs if st else []
+    return sugs_for(word, 1, timeout)
 
 
 # ====================================================================== main

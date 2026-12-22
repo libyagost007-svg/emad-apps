@@ -48,6 +48,7 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
     private boolean shown;
     private String openActions;                 // item id whose action chips are open
     private View openWrap;                      // that item's row (card + chips), to scroll the chips into view
+    private boolean toTop;                      // the next rebuild starts at the top (after a pin / unpin)
     private List<Screens.Shot> shots = new ArrayList<>();
     private boolean shotsLoaded;
     private String message;
@@ -156,9 +157,15 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
 
     // ------------------------------------------------------------------ building
     private void rebuild() {
-        int y = scroll.getScrollY();
+        int y0 = scroll.getScrollY();
         openWrap = null;
+        String topBefore = view == null || view.latest == null ? null : view.latest.id;
         view = ClipStore.view(c, host.src());
+        String topNow = view.latest == null ? null : view.latest.id;
+        // a new copy (a new «آخر نسخ») or a pin change: back to the top, where those show
+        if (toTop || (topNow != null && !topNow.equals(topBefore))) y0 = 0;
+        toTop = false;
+        final int y = y0;
         list.removeAllViews();
         rows.clear();
         handles.clear();
@@ -309,8 +316,8 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
         a.setOrientation(LinearLayout.HORIZONTAL);
         a.setPadding(dp(4), dp(6), dp(4), dp(2));
         a.setGravity(Gravity.CENTER_VERTICAL);
-        if (it.pinned) addAct(a, "فك التثبيت", "unpin", false, () -> { openActions = null; ClipStore.pin(c, it.id, false); });
-        else addAct(a, "ثبّت", "pin", true, () -> { openActions = null; ClipStore.pin(c, it.id, true); });
+        if (it.pinned) addAct(a, "فك التثبيت", "unpin", false, () -> { openActions = null; toTop = true; ClipStore.pin(c, it.id, false); });
+        else addAct(a, "ثبّت", "pin", true, () -> { openActions = null; toTop = true; ClipStore.pin(c, it.id, true); });
         if (inPinnedList) {
             int i = pinnedShown.indexOf(it);
             if (i > 0) addAct(a, "طلّع فوق", "up", false, () -> movePinned(it, -1));
