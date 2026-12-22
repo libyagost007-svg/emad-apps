@@ -115,6 +115,7 @@ public class MicService extends Service {
         }
     }
 
+    static volatile MicService inst;
     private static volatile boolean fgRequested;
 
     public static void start(Context c) {
@@ -156,7 +157,6 @@ public class MicService extends Service {
     @Override
     public void onDestroy() {
         inst = null;
-        watcherRunning = false;
         try { if (tm != null && listener != null) tm.listen(listener, PhoneStateListener.LISTEN_NONE); } catch (Exception ignore) {}
         super.onDestroy();
     }
