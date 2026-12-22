@@ -45,6 +45,7 @@ public class MainActivity extends BaseActivity {
         nav.onDepth = d -> {
             boolean show = d == 0;
             if (tryKb != null) tryKb.refresh(!show);
+            if (show && tabViews[1] instanceof SettingsTab) ((SettingsTab) tabViews[1]).refreshProfile();
             bar.animate().alpha(show ? 1f : 0f).translationY(show ? 0 : Ui.dp(this, 24)).setDuration(220).setInterpolator(Ui.EASE)
                     .withStartAction(() -> { if (show) bar.setVisibility(View.VISIBLE); })
                     .withEndAction(() -> { if (!show) bar.setVisibility(View.GONE); }).start();
@@ -104,7 +105,7 @@ public class MainActivity extends BaseActivity {
 
     /** Selects a tab as if the user tapped it. */
     public void selectTab(int i) {
-        while (nav.depth() > 0) nav.pop();
+        nav.popAll();
         bar.select(i, true, true);
     }
 

@@ -58,6 +58,18 @@ public abstract class BaseActivity extends Activity implements Nav.Host {
 
     @Override public Nav nav() { return nav; }
 
+    /** While a staging session («تجربة حية وحفظ») is open here, settings read and written through this activity go to the
+     *  staging overlay (see Staging); the keyboard service keeps its own context and sees only saved values. */
+    @Override public Context getApplicationContext() {
+        Context app = super.getApplicationContext();
+        return Staging.owner == this && app != null ? Staging.wrap(app) : app;
+    }
+
+    @Override protected void onDestroy() {
+        if (nav != null) nav.destroyed();
+        super.onDestroy();
+    }
+
     /** Starts an activity for a result and calls cb with the data when it returns RESULT_OK. */
     public void launch(Intent i, Consumer<Intent> cb) {
         int rc = nextReq++;
