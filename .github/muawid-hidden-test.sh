@@ -10,6 +10,9 @@ adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard
 adb logcat -c
 adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n $P/.FakePresto -f 0x10200000 --ei accept 3 >/dev/null
 sleep 3
+echo "----- am stack list"; adb shell am stack list 2>&1 | head -40
+echo "----- am task list?"; adb shell cmd activity task list 2>&1 | head -5
+echo "----- dumpsys tasks"; adb shell dumpsys activity activities | grep -E "Task\{|Display #" | head -20
 APK=$(adb shell pm path $P | head -1 | sed 's/package://' | tr -d '\r')
 read W H <<< "$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | tr 'x' ' ')"
 DPI=$(adb shell wm density | grep -oE '[0-9]+' | tail -1)
