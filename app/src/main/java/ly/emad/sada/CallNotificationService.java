@@ -23,6 +23,19 @@ public class CallNotificationService extends NotificationListenerService {
         APPS.put("org.telegram.messenger.web", "تيلجرام");
         APPS.put("com.facebook.orca", "ماسنجر");
         APPS.put("com.viber.voip", "فايبر");
+        APPS.put("com.imo.android.imoim", "إيمو");
+        APPS.put("com.imo.android.imoimbeta", "إيمو");
+        APPS.put("com.imo.android.imoimhd", "إيمو");
+        APPS.put("org.thoughtcrime.securesms", "سيجنال");
+        APPS.put("im.thebot.messenger", "بوتيم");
+        APPS.put("us.zoom.videomeetings", "زووم");
+        APPS.put("com.google.android.apps.tachyon", "قوقل ميت");
+        APPS.put("com.google.android.apps.meetings", "قوقل ميت");
+        APPS.put("com.skype.raider", "سكايب");
+        APPS.put("com.microsoft.teams", "تيمز");
+        APPS.put("com.instagram.android", "إنستغرام");
+        APPS.put("com.discord", "ديسكورد");
+        APPS.put("com.snapchat.android", "سناب شات");
     }
     private static final Map<String, String> KEYS = new HashMap<>();
     static {
@@ -32,6 +45,16 @@ public class CallNotificationService extends NotificationListenerService {
         KEYS.put("org.telegram.messenger.web", "tg");
         KEYS.put("com.facebook.orca", "ms");
         KEYS.put("com.viber.voip", "vb");
+    }
+
+    /** التطبيقات اللي يعرف مكالماتها (باسمها العربي): للإعدادات والاختبارات. */
+    static Map<String, String> apps() { return APPS; }
+
+    /** مكالمة فيديو؟ من CallStyle نفسه أو من كلام الإشعار. */
+    static boolean isVideo(Notification n, String text) {
+        if (n != null && n.extras != null && n.extras.getBoolean("android.callIsVideo", false)) return true;
+        String t = text == null ? "" : text.toLowerCase(java.util.Locale.ROOT);
+        return t.contains("video") || t.contains("فيديو") || t.contains("مرئية") || t.contains("مرئي") || t.contains("meeting") || t.contains("اجتماع");
     }
 
     private Store store;
@@ -54,7 +77,8 @@ public class CallNotificationService extends NotificationListenerService {
             track(n, now);
             return;
         }
-        if (!store.recordApp(KEYS.get(pkg), true)) return;
+        String key = KEYS.containsKey(pkg) ? KEYS.get(pkg) : APPS.get(pkg);
+        if (!store.recordApp(key, true)) return;
         if (CallEngine.get(this).isRecording()) return;
 
         String name = bestName(n);
@@ -65,6 +89,7 @@ public class CallNotificationService extends NotificationListenerService {
         boolean incoming = AppCallWatch.classify(notifText(n), false, callType(n), actions(n)) == AppCallWatch.RINGING
                 && (callType(n) == 1 || hasAnswerAction(n) || notifText(n).contains("وارد") || notifText(n).toLowerCase().contains("incoming"));
         CallEngine.get(this).onCallStart("app:" + pkg, name != null ? name : "مكالمة " + appLabel, null, appLabel, null, incoming);
+        if (isVideo(n, notifText(n))) CallEngine.get(this).markVideo("app:" + pkg);
         track(n, now);
     }
 
@@ -77,6 +102,7 @@ public class CallNotificationService extends NotificationListenerService {
         String snap = "«" + text.trim() + "» عدّاد=" + chrono + " نوع=" + type + " أزرار=" + java.util.Arrays.toString(acts);
         String nm = bestName(n);
         if (nm != null && activePkg != null) CallEngine.get(this).updateName("app:" + activePkg, nm);
+        if (activePkg != null && isVideo(n, text)) CallEngine.get(this).markVideo("app:" + activePkg);
         AppCallWatch.update(this, state, chrono, n.when, now, snap);
     }
 
@@ -124,7 +150,8 @@ public class CallNotificationService extends NotificationListenerService {
     // كلمات تدل على مكالمة فعلية (دقيقة، لتفادي إشعارات مثل النسخ الاحتياطي)
     private static final String[] CALL_HINTS = {
             "مكالمة", "calling", "ongoing call", "voice call", "video call",
-            "in call", "incoming call", "جارية", "اتصال وارد", "مكالمة صوتية", "مكالمة فيديو"
+            "in call", "incoming call", "جارية", "اتصال وارد", "مكالمة صوتية", "مكالمة فيديو",
+            "meeting in progress", "in meeting", "اجتماع جار", "مكالمة مرئية"
     };
     // كلمات تستبعد الإشعار صراحةً (نسخ احتياطي، رسائل… ليست مكالمات)
     private static final String[] NOT_CALL = {

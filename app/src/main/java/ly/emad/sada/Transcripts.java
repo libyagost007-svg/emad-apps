@@ -262,8 +262,9 @@ public final class Transcripts {
         String nq = norm(q);
         if (nq.isEmpty()) return out;
         for (Rec r : recs) {
-            String meta = norm((r.name == null ? "" : r.name) + " " + (r.number == null ? "" : r.number) + " " + (r.note == null ? "" : r.note));
-            boolean metaHit = meta.contains(nq);
+            String meta = norm((r.name == null ? "" : r.name) + " " + (r.number == null ? "" : r.number) + " " + Phone.local(r.number)
+                    + " " + (r.note == null ? "" : r.note) + " " + Kind.label(r) + " " + (r.video ? "فيديو" : "صوت") + " " + (r.incoming ? "وارد" : "صادر"));
+            boolean metaHit = meta.contains(nq) || (Phone.looksLikeNumber(q) && Phone.matches(r.number, q));
             Hit first = null;
             if (r.file != null) {
                 for (Asr.Seg s : load(c, r.file)) {

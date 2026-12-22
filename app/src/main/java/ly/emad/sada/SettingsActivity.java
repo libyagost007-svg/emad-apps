@@ -127,6 +127,8 @@ public class SettingsActivity extends AppCompatActivity {
         apps.addView(toggle("تيلجرام", store.recordApp("tg", true), (bv, on) -> store.setRecordApp("tg", on)));
         apps.addView(toggle("ماسنجر", store.recordApp("ms", true), (bv, on) -> store.setRecordApp("ms", on)));
         apps.addView(toggle("فايبر", store.recordApp("vb", true), (bv, on) -> store.setRecordApp("vb", on)));
+        for (String lb : new String[]{"إيمو", "سيجنال", "بوتيم", "زووم", "قوقل ميت", "سكايب", "تيمز", "إنستغرام", "ديسكورد", "سناب شات"})
+            apps.addView(toggle(lb, store.recordApp(lb, true), (bv, on) -> store.setRecordApp(lb, on)));
         card(apps);
 
         // قواعد التسجيل

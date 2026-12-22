@@ -204,4 +204,42 @@ public class LogicTest {
         assertNull(GeminiAsr.parseSegments("ما فيش"));
         assertEquals(3_723_000, GeminiAsr.mmss("1:02:03"));
     }
+
+    @Test public void libyanNumbersMatchWithOrWithoutCode() {
+        assertEquals("912345678", Phone.key("0912345678"));
+        assertEquals("912345678", Phone.key("+218 91 234 5678"));
+        assertEquals("912345678", Phone.key("00218912345678"));
+        assertEquals("912345678", Phone.key("218912345678"));
+        assertEquals("0912345678", Phone.local("+218912345678"));
+        assertEquals("0912345678", Phone.local("912345678"));
+        assertEquals("0912345678", Phone.local("٠٩١٢٣٤٥٦٧٨"));
+        assertEquals("+201001234567", Phone.local("+201001234567"));
+        for (String q : new String[]{"0912345678", "912345678", "+218912345678", "00218912345678", "218912345678", "2345678", "091 234"})
+            assertTrue(q, Phone.looksLikeNumber(q) && Phone.matches("+218912345678", q));
+        assertFalse(Phone.matches("0912345678", "0923"));
+        assertFalse(Phone.looksLikeNumber("محمد"));
+        assertFalse(Phone.looksLikeNumber("09"));
+    }
+
+    @Test public void computerFileNames() {
+        java.util.Calendar cal = java.util.Calendar.getInstance();
+        cal.set(2026, 11, 22, 16, 3, 0);
+        Rec r = new Rec();
+        r.time = cal.getTimeInMillis(); r.name = "محمد علي"; r.number = "+218912345678"; r.source = "خط"; r.incoming = false;
+        assertEquals("2026-12-22 16.03 - محمد علي - 0912345678 - خط - صادر.ogg", Names.fileName(r, "ogg"));
+        r.source = "واتساب"; r.incoming = true;
+        assertEquals("2026-12-22 16.03 - محمد علي - 0912345678 - واتساب صوت - وارد.ogg", Names.fileName(r, "ogg"));
+        r.source = "تيلجرام"; r.video = true; r.number = ""; r.incoming = false;
+        assertEquals("2026-12-22 16.03 - محمد علي - تيليجرام فيديو - صادر.ogg", Names.fileName(r, "ogg"));
+        r.source = "خط"; r.video = false; r.name = "0923456789"; r.number = "0923456789";
+        assertEquals("2026-12-22 16.03 - 0923456789 - خط - صادر.ogg", Names.fileName(r, "ogg"));
+        r.name = "مكالمة"; r.number = "";
+        assertEquals("2026-12-22 16.03 - بدون رقم - خط - صادر.ogg", Names.fileName(r, "ogg"));
+        r.name = "علي: \"المدير\" / الفرع?"; r.number = "0912345678"; r.edited = true;
+        String n = Names.fileName(r, "ogg");
+        for (char ch : "\\/:*?\"<>|".toCharArray()) assertTrue(n, n.indexOf(ch) < 0);
+        assertTrue(n, n.endsWith(" - خط - صادر - معدّل.ogg"));
+        r.name = "مكالمة واتساب"; r.source = "واتساب"; r.number = ""; r.edited = false;
+        assertEquals("2026-12-22 16.03 - بدون رقم - واتساب صوت - صادر.ogg", Names.fileName(r, "ogg"));
+    }
 }

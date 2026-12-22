@@ -20,6 +20,9 @@ public class Rec {
     public boolean external;  // من مسجّل سامسونج (وقت التشغيل فقط، لا يُحفظ في الفهرس)
     public String category = "";
     public String note = "";
+    public boolean video;     // مكالمة فيديو (نسجلوا صوتها بس)
+    public String pub = "";   // نسخة الكمبيوتر في Recordings/صدى (content://)
+    public String pubSig = ""; // حجم ووقت الملف الأصلي لما انحطت النسخة
     public boolean edited;    // نسخة معدّلة (قص/حذف أجزاء/دمج) — تظهر في تبويب «المعدلة»
 
     public Rec() {}
@@ -41,6 +44,9 @@ public class Rec {
         o.put("category", category);
         o.put("note", note);
         o.put("edited", edited);
+        o.put("video", video);
+        o.put("pub", pub == null ? "" : pub);
+        o.put("pubSig", pubSig == null ? "" : pubSig);
         return o;
     }
 
@@ -61,6 +67,9 @@ public class Rec {
         r.category = o.optString("category");
         r.note = o.optString("note");
         r.edited = o.optBoolean("edited");
+        r.video = o.optBoolean("video");
+        r.pub = o.optString("pub");
+        r.pubSig = o.optString("pubSig");
         return r;
     }
 }

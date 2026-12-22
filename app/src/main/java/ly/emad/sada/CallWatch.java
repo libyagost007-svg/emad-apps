@@ -186,4 +186,40 @@ public final class CallWatch {
             Diag.log(c, "اسم", "ما قدرتش نجيب الرقم من سجل المكالمات: " + t.getClass().getSimpleName());
         }
     }
+
+    /**
+     * تسجيلات الخط القديمة اللي انحفظت بلا رقم (قبل 0.97): نلقوا مكالمتها في سجل المكالمات بالوقت
+     * ونكملوا الرقم والاسم. يرجع عدد اللي اتصلحوا.
+     */
+    static int backfillOld(Context c, Store st) {
+        if (androidx.core.content.ContextCompat.checkSelfPermission(c, android.Manifest.permission.READ_CALL_LOG)
+                != android.content.pm.PackageManager.PERMISSION_GRANTED) return 0;
+        int fixed = 0;
+        java.util.Set<Long> used = new java.util.HashSet<>();
+        for (Rec r : st.all()) {
+            if (r.external || r.time <= 0 || !"خط".equals(r.source) || (r.number != null && !r.number.isEmpty())) continue;
+            String num = null, cached = null; long best = Long.MAX_VALUE, bestDate = 0;
+            int want = r.incoming ? android.provider.CallLog.Calls.INCOMING_TYPE : android.provider.CallLog.Calls.OUTGOING_TYPE;
+            try (android.database.Cursor cur = c.getContentResolver().query(android.provider.CallLog.Calls.CONTENT_URI,
+                    new String[]{android.provider.CallLog.Calls.NUMBER, android.provider.CallLog.Calls.CACHED_NAME,
+                            android.provider.CallLog.Calls.DATE, android.provider.CallLog.Calls.TYPE},
+                    android.provider.CallLog.Calls.DATE + " BETWEEN ? AND ?",
+                    new String[]{String.valueOf(r.time - 180_000), String.valueOf(r.time + 60_000)}, null)) {
+                while (cur != null && cur.moveToNext()) {
+                    long d = cur.getLong(2);
+                    if (used.contains(d)) continue;
+                    long diff = Math.abs(d - r.time) + (cur.getInt(3) == want ? 0 : 600_000);
+                    if (diff < best) { best = diff; num = cur.getString(0); cached = cur.getString(1); bestDate = d; }
+                }
+            } catch (Throwable t) { return fixed; }
+            if (num == null || num.isEmpty() || best > 600_000) continue;
+            used.add(bestDate);
+            String nm = Contacts.nameFor(c, num);
+            if (nm == null || nm.isEmpty()) nm = cached;
+            boolean generic = !Names.realName(r);
+            if (st.setCaller(r.file, num, generic ? nm : null)) fixed++;
+        }
+        if (fixed > 0) Diag.log(c, "اسم", "كمّلت أرقام " + fixed + " تسجيل خط قديم من سجل المكالمات");
+        return fixed;
+    }
 }

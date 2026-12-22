@@ -39,6 +39,7 @@ public class CallEngine {
             return;
         }
         activeKey = key;
+        video = false;
         recorder.setForceMic(forceMic);
         recorder.setMeta(name, number, source, line, incoming);
         recorder.start();
@@ -51,12 +52,22 @@ public class CallEngine {
         if (cur == null || CallNotificationService.isGenericName(cur)) recorder.setName(name);
     }
 
+    private boolean video;
+
+    /** المكالمة الشغّالة فيديو (نسجلوا صوتها بس). */
+    public synchronized void markVideo(String key) {
+        if (recorder.isActive() && key != null && key.equals(activeKey)) video = true;
+    }
+
     public synchronized Rec onCallEnd(String key) {
         if (!recorder.isActive()) return null;
         if (key != null && activeKey != null && !key.equals(activeKey)) return null;
         activeKey = null;
         long recStart = recorder.startedAt();
         final Rec r = recorder.stop();
+        final boolean wasVideo = video;
+        video = false;
+        if (r != null && wasVideo) r.video = true;
         final long recEnd = System.currentTimeMillis();
         final boolean outgoingLine = r != null && "خط".equals(r.source) && !r.incoming && CallWatch.outgoing;
         final long ans = CallWatch.answerAt;
@@ -71,6 +82,9 @@ public class CallEngine {
             if ("خط".equals(r.source)) CallWatch.fillFromCallLog(ctxApp, store, r, recStart);
             Rec x = outgoingLine ? CallWatch.finishOutgoing(ctxApp, store, r, recStart, recEnd, ans)
                     : appCall ? AppCallWatch.finish(ctxApp, store, r, recStart, appRinging, appAns) : r;
+            if (x != null && wasVideo && !x.video) x.video = true;
+            if (x != null && wasVideo) store.update(x);
+            if (x != null) store.syncCopyLater(x);
             if (x != null && store.autoTranscribe() && Transcripts.available(ctxApp)) Transcripts.enqueue(ctxApp, x, null);
             try { store.cleanup(); } catch (Throwable ignore) {}
         }, "sada-after-call").start();

@@ -34,25 +34,25 @@ public final class OggPack {
         return c;
     }
 
-    /** يرجع true لو الملف انضغط. أي مشكلة = يخلّي الملف كما هو. */
-    public static boolean repack(File f) {
-        try {
-            byte[] in = Files.readAllBytes(f.toPath());
+    private static final class Parsed { List<Packet> packets; int serial; }
+
+    /** يفك الملف لحزم Opus. null لو مش Ogg سليم. */
+    private static Parsed parse(byte[] in) {
             List<Packet> packets = new ArrayList<>();
             int serial = 0, p = 0;
             ByteArrayOutputStream cur = null;
             while (p + 27 <= in.length) {
-                if (in[p] != 'O' || in[p + 1] != 'g' || in[p + 2] != 'g' || in[p + 3] != 'S') return false;
+                if (in[p] != 'O' || in[p + 1] != 'g' || in[p + 2] != 'g' || in[p + 3] != 'S') return null;
                 long granule = 0;
                 for (int i = 0; i < 8; i++) granule |= (long) (in[p + 6 + i] & 0xff) << (8 * i);
                 serial = (in[p + 14] & 0xff) | (in[p + 15] & 0xff) << 8 | (in[p + 16] & 0xff) << 16 | (in[p + 17] & 0xff) << 24;
                 int nseg = in[p + 26] & 0xff;
                 int data = p + 27 + nseg;
-                if (data > in.length) return false;
+                if (data > in.length) return null;
                 Packet lastDone = null;
                 for (int s = 0; s < nseg; s++) {
                     int len = in[p + 27 + s] & 0xff;
-                    if (data + len > in.length) return false;
+                    if (data + len > in.length) return null;
                     if (cur == null) cur = new ByteArrayOutputStream();
                     cur.write(in, data, len);
                     data += len;
@@ -67,40 +67,98 @@ public final class OggPack {
                 if (lastDone != null) lastDone.granule = granule;
                 p = data;
             }
-            if (packets.size() < 4 || cur != null) return false;
+            if (packets.size() < 3 || cur != null) return null;
+            if (packets.get(0).data.length < 8 || packets.get(0).data[0] != 'O' || packets.get(0).data[4] != 'H') return null; // OpusHead
             // granule لكل حزمة: من الصفحة اللي خلصت فيها (صفحات أندرويد فيها حزمة وحدة)؛ الناقص نكملوه بالتقدير
             long prev = 0;
             for (int i = 2; i < packets.size(); i++) {
                 if (packets.get(i).granule < 0) packets.get(i).granule = prev;
                 prev = packets.get(i).granule;
             }
-            File tmp = new File(f.getPath() + ".pk");
-            int seq = 0;
-            try (OutputStream out = new FileOutputStream(tmp)) {
-                // OpusHead وOpusTags كل وحدة في صفحتها (شرط Ogg Opus)
-                seq = page(out, serial, seq, 0x02, 0, packets.subList(0, 1));
-                seq = page(out, serial, seq, 0x00, 0, packets.subList(1, 2));
-                int i = 2;
-                while (i < packets.size()) {
-                    int j = i, lacing = 0;
-                    while (j < packets.size() && j - i < 50) {
-                        int need = packets.get(j).data.length / 255 + 1;
-                        if (lacing + need > 255) break;
-                        lacing += need;
-                        j++;
-                    }
-                    if (j == i) return false; // حزمة أكبر من صفحة: نخليه كما هو
-                    boolean last = j >= packets.size();
-                    seq = page(out, serial, seq, last ? 0x04 : 0x00, packets.get(j - 1).granule, packets.subList(i, j));
-                    i = j;
-                }
+            Parsed r = new Parsed();
+            r.packets = packets; r.serial = serial;
+            return r;
+    }
+
+    /** يكتب الحزم في صفحات كبيرة. false لو فيه حزمة ما تدخلش صفحة. */
+    private static boolean write(OutputStream out, Parsed pz) throws IOException {
+        List<Packet> packets = pz.packets;
+        int serial = pz.serial, seq = 0;
+        // OpusHead وOpusTags كل وحدة في صفحتها (شرط Ogg Opus)
+        seq = page(out, serial, seq, 0x02, 0, packets.subList(0, 1));
+        seq = page(out, serial, seq, 0x00, 0, packets.subList(1, 2));
+        int i = 2;
+        while (i < packets.size()) {
+            int j = i, lacing = 0;
+            while (j < packets.size() && j - i < 50) {
+                int need = packets.get(j).data.length / 255 + 1;
+                if (lacing + need > 255) break;
+                lacing += need;
+                j++;
             }
-            if (tmp.length() >= f.length() || tmp.length() < 64) { tmp.delete(); return false; }
+            if (j == i) return false; // حزمة أكبر من صفحة: نخليه كما هو
+            boolean last = j >= packets.size();
+            seq = page(out, serial, seq, last ? 0x04 : 0x00, packets.get(j - 1).granule, packets.subList(i, j));
+            i = j;
+        }
+        return true;
+    }
+
+    /** يرجع true لو الملف انضغط. أي مشكلة = يخلّي الملف كما هو. */
+    public static boolean repack(File f) {
+        try {
+            Parsed pz = parse(Files.readAllBytes(f.toPath()));
+            if (pz == null || pz.packets.size() < 4) return false;
+            File tmp = new File(f.getPath() + ".pk");
+            boolean ok;
+            try (OutputStream out = new FileOutputStream(tmp)) { ok = write(out, pz); }
+            if (!ok || tmp.length() >= f.length() || tmp.length() < 64) { tmp.delete(); return false; }
             if (!f.delete() || !tmp.renameTo(f)) { tmp.delete(); return false; }
             return true;
         } catch (Throwable t) {
             return false;
         }
+    }
+
+    /**
+     * نفس الصوت بالضبط، بس معلومات المكالمة مكتوبة داخل الملف (TITLE, ARTIST, ALBUM…)
+     * عشان برامج الكمبيوتر تعرضها. null لو الملف مش Ogg Opus.
+     */
+    public static byte[] tagged(File f, java.util.Map<String, String> tags) {
+        try {
+            Parsed pz = parse(Files.readAllBytes(f.toPath()));
+            if (pz == null) return null;
+            byte[] old = pz.packets.get(1).data;
+            String vendor = "Sada";
+            if (old.length >= 12 && new String(old, 0, 8, java.nio.charset.StandardCharsets.US_ASCII).equals("OpusTags")) {
+                int vl = (old[8] & 0xff) | (old[9] & 0xff) << 8 | (old[10] & 0xff) << 16 | (old[11] & 0xff) << 24;
+                if (vl >= 0 && 12 + vl <= old.length) vendor = new String(old, 12, vl, java.nio.charset.StandardCharsets.UTF_8);
+            }
+            ByteArrayOutputStream t = new ByteArrayOutputStream();
+            t.write("OpusTags".getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+            byte[] v = vendor.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            le32(t, v.length); t.write(v);
+            List<byte[]> cs = new ArrayList<>();
+            for (java.util.Map.Entry<String, String> e : tags.entrySet()) {
+                if (e.getValue() == null || e.getValue().isEmpty()) continue;
+                cs.add((e.getKey() + "=" + e.getValue()).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            }
+            le32(t, cs.size());
+            for (byte[] c : cs) { le32(t, c.length); t.write(c); }
+            Packet np = new Packet();
+            np.data = t.toByteArray();
+            if (np.data.length > 255 * 250) return null;
+            pz.packets.set(1, np);
+            ByteArrayOutputStream out = new ByteArrayOutputStream((int) f.length() + 512);
+            if (!write(out, pz)) return null;
+            return out.toByteArray();
+        } catch (Throwable e) {
+            return null;
+        }
+    }
+
+    private static void le32(ByteArrayOutputStream o, int v) {
+        o.write(v); o.write(v >>> 8); o.write(v >>> 16); o.write(v >>> 24);
     }
 
     private static int page(OutputStream out, int serial, int seq, int type, long granule, List<Packet> pk) throws IOException {

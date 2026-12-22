@@ -225,6 +225,11 @@ public class MainActivity extends AppCompatActivity {
     private void refresh() {
         updateBanner();
         new Thread(() -> {
+            if (!oldFixed) {
+                oldFixed = true;
+                try { CallWatch.backfillOld(MainActivity.this, store); } catch (Throwable ignore) {}
+                store.syncAllLater();
+            }
             final List<Rec> data = store.merged();
             for (Rec r : data) {
                 if (r.number != null && !r.number.isEmpty() && (r.name == null || r.name.isEmpty() || r.name.equals(r.number))) {
@@ -236,6 +241,7 @@ public class MainActivity extends AppCompatActivity {
         }).start();
     }
 
+    private static boolean oldFixed;
     private int searchSeq;
 
     private void apply() {

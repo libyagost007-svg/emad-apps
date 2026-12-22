@@ -25,6 +25,11 @@ public final class Kind {
         if ("فايبر".equals(s)) return Color.parseColor("#C49BF5");
         if ("كيوب".equals(s)) return Color.parseColor("#E0608A");
         if ("سامسونج".equals(s)) return Color.parseColor("#4B8FE3");
+        if ("إيمو".equals(s)) return Color.parseColor("#3D9BE9");
+        if ("سيجنال".equals(s)) return Color.parseColor("#5B8DEF");
+        if ("بوتيم".equals(s)) return Color.parseColor("#2EC4B6");
+        if ("زووم".equals(s)) return Color.parseColor("#2D8CFF");
+        if ("قوقل ميت".equals(s)) return Color.parseColor("#34A853");
         return Color.parseColor("#D4AF6A");
     }
 
@@ -34,7 +39,10 @@ public final class Kind {
         if ("ماسنجر".equals(s)) return new String[]{"com.facebook.orca"};
         if ("فايبر".equals(s)) return new String[]{"com.viber.voip"};
         if ("كيوب".equals(s)) return new String[]{"com.catalinagroup.callrecorder"};
-        return new String[0];
+        java.util.List<String> out = new java.util.ArrayList<>();
+        for (java.util.Map.Entry<String, String> e : CallNotificationService.apps().entrySet())
+            if (e.getValue().equals(s)) out.add(e.getKey());
+        return out.toArray(new String[0]);
     }
 
     /** تطبيق الهاتف (لمكالمات الخط وتسجيلات سامسونج): الافتراضي في الجوال، وإلا هاتف سامسونج/قوقل. */

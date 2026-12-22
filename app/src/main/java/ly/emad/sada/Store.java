@@ -110,6 +110,7 @@ public class Store {
         if (gone.isEmpty()) return 0;
         for (Rec r : gone) {
             try { if (r.file != null && !r.file.startsWith("content://")) new File(r.file).delete(); } catch (Exception ignore) {}
+            PublicCopy.delete(ctx, r);
             Transcripts.delete(ctx, r.file);
         }
         list.removeAll(gone);
@@ -316,16 +317,63 @@ public class Store {
     public synchronized void update(Rec r) {
         List<Rec> list = all();
         for (int i = 0; i < list.size(); i++) {
-            if (list.get(i).file != null && list.get(i).file.equals(r.file)) { list.set(i, r); break; }
+            if (list.get(i).file != null && list.get(i).file.equals(r.file)) {
+                if ((r.pub == null || r.pub.isEmpty()) && list.get(i).pub != null) { r.pub = list.get(i).pub; r.pubSig = list.get(i).pubSig; }
+                list.set(i, r);
+                break;
+            }
         }
         saveAll(list);
+        syncCopyLater(r);
+    }
+
+    /** نسخة الكمبيوتر تتجدد بعد أي تغيير (اسم، رقم، قفل بالبصمة) في الخلفية. */
+    private static final java.util.concurrent.ExecutorService COPY = java.util.concurrent.Executors.newSingleThreadExecutor();
+
+    void syncCopyLater(Rec r) {
+        if (r == null || r.external || r.file == null) return;
+        final String file = r.file;
+        COPY.execute(() -> {
+            try {
+                Rec x = null;
+                for (Rec y : all()) if (file.equals(y.file)) { x = y; break; }
+                if (x != null && PublicCopy.sync(ctx, x)) setPub(x.file, x.pub, x.pubSig);
+            } catch (Throwable ignore) {}
+        });
+    }
+
+    /** كل التسجيلات في طابور النسخ (نفس الخيط، فما يتكررش ملف). */
+    void syncAllLater() {
+        COPY.execute(() -> { try { PublicCopy.syncAll(ctx, this); } catch (Throwable ignore) {} });
+    }
+
+    public synchronized boolean setPub(String file, String pub, String sig) {
+        List<Rec> list = all();
+        for (Rec x : list) if (x.file != null && x.file.equals(file)) { x.pub = pub == null ? "" : pub; x.pubSig = sig == null ? "" : sig; saveAll(list); return true; }
+        // التسجيل انمسح وإحنا نحطوا نسخته: نمسحوها هي كمان
+        if (pub != null && !pub.isEmpty()) { Rec g = new Rec(); g.pub = pub; PublicCopy.delete(ctx, g); }
+        return false;
+    }
+
+    /** يكمل رقم واسم تسجيل بدون ما يمس باقي بياناته. */
+    public synchronized boolean setCaller(String file, String number, String name) {
+        List<Rec> list = all();
+        for (Rec x : list) if (x.file != null && x.file.equals(file)) {
+            if (number != null && !number.isEmpty()) x.number = number;
+            if (name != null && !name.isEmpty()) x.name = name;
+            saveAll(list);
+            syncCopyLater(x);
+            return true;
+        }
+        return false;
     }
 
     public synchronized void delete(Rec r) {
         List<Rec> list = all();
         for (int i = list.size() - 1; i >= 0; i--) {
-            if (list.get(i).file != null && list.get(i).file.equals(r.file)) list.remove(i);
+            if (list.get(i).file != null && list.get(i).file.equals(r.file)) { PublicCopy.delete(ctx, list.get(i)); list.remove(i); }
         }
+        PublicCopy.delete(ctx, r);
         saveAll(list);
         try { new File(r.file).delete(); } catch (Exception ignore) {}
         Transcripts.delete(ctx, r.file);
