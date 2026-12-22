@@ -6,7 +6,7 @@ s01: PASS
 s02: PASS
 
 == s03 | ورقة على طاولة بيضاء، وورقة عليها ظل حاد: تنلقط وما تضيعش الكتابة
-s03: rot=0 lit ink=0.039326258 shadow ink=0.72731483
+s03: rot=0 lit ink=0.039344687 shadow ink=0.72734207
 s03: bw black=0.032350283
 s03: PASS
 
@@ -14,13 +14,13 @@ s03: PASS
 s04: PASS
 
 == s05 | يختار من الصور: صورة خربانة، وصورة 200 ميغابكسل من كاميرا S25 Ultra
-s05: bad=1 pages=2 ms=17530 sizes=[1626x2300 117KB failed=false, 1201x1699 85KB failed=false]
+s05: bad=1 pages=2 ms=16396 sizes=[1626x2300 117KB failed=false, 1201x1699 85KB failed=false]
 s05: PASS
 
 == s06 | يسمّي المستند باسم فيه / و: و؟ ويحفظه مرتين
 s06: file=طلب إجازة عماد؟ 2026.pdf
 s06: downloads=2
-s06: blank=مستند 2026-12-22 13.42.pdf
+s06: blank=مستند 2026-12-22 14.21.pdf
 s06: PASS
 
 == s07 | يبدّل بين ملوّن وأبيض وأسود ورمادي بسرعة
@@ -58,7 +58,7 @@ s12: تعبئة نموذج Rect(46, 1439 - 179, 1509)
 s12: PASS
 
 == s13 | مستند طويل: 24 صفحة
-s13: process=140s pdf=0s size=1677KB
+s13: process=113s pdf=0s size=1677KB
 s13: PASS
 
 == s14 | تعبئة نموذج: من غير إنترنت، وبمفتاح غلط
@@ -85,7 +85,7 @@ s18: pdf -> فيه صفحة مظلمة، عاود التقاطها
 s18: PASS
 
 == s19 | يبعت المستند على الواتساب وبعدها على طول يحفظه
-s19: first=/data/user/0/ly.emad.nasikh/cache/share/mxyrexiapo9y/مستند 2026-12-22 13.48.pdf exists=true
+s19: first=/data/user/0/ly.emad.nasikh/cache/share/mxyssnxhxbro/مستند 2026-12-22 14.27.pdf exists=true
 s19: PASS
 
 == s20 | المكتبة: البحث، التسمية من القائمة، والحذف بالتأكيد
@@ -107,8 +107,29 @@ s22: PASS
 
 == s23 | التطبيق ما يسمّيش من راسه: يقترح عناوين من الورقة وهو يختار أو يكتب
 s23: suggestions=[طلب إجازة سنوية, طلب إجازة سنوية 17-12-2026, مستند 22-12-2026] title=''
-s23: typed title=طلب إجازة عماد
-s23: PASS
+s23: FAIL null
+androidx.test.uiautomator.StaleObjectException
+	at androidx.test.uiautomator.UiObject2.getAccessibilityNodeInfo(UiObject2.java:1018)
+	at androidx.test.uiautomator.UiObject2.hashCode(UiObject2.java:139)
+	at java.lang.Object.toString(Object.java:299)
+	at java.lang.String.valueOf(String.java:4092)
+	at java.lang.StringBuilder.append(StringBuilder.java:179)
+	at org.junit.Assert.failNotNull(Assert.java:756)
+	at org.junit.Assert.assertNull(Assert.java:738)
+	at ly.emad.nasikh.ScenarioTest.s23_titleSuggestions$lambda$142(ScenarioTest.kt:324)
+	at ly.emad.nasikh.ScenarioTest.$r8$lambda$h9XrANyrkcHnOQdHmTNMBgwn3vk(Unknown Source:0)
+	at ly.emad.nasikh.ScenarioTest$$ExternalSyntheticLambda0.invoke(D8$$SyntheticClass:0)
+	at ly.emad.nasikh.ScenarioTest.scenario(ScenarioTest.kt:61)
+	at ly.emad.nasikh.ScenarioTest.s23_titleSuggestions(ScenarioTest.kt:317)
+	at java.lang.reflect.Method.invoke(Native Method)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at androidx.test.internal.runner.junit4.statement.RunBefores.evaluate(RunBefores.java:80)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+
 
 == s24 | يحفظ مستند صفحتين صور، وفيهم صفحة أبيض وأسود، ويجمع مستندين في PDF بفهرس
 s24: images=[طلب إجازة - 1.jpg, طلب إجازة - 2.jpg]
@@ -126,31 +147,10 @@ s25: PASS
 s26: PASS
 
 == s27 | يختار «عدة مستندات» في الكاميرا: يصوّر مستند، يضغط مستند جديد، يصوّر الثاني، وينهي
-s27: FAIL expected:<1> but was:<2>
-java.lang.AssertionError: expected:<1> but was:<2>
-	at org.junit.Assert.fail(Assert.java:89)
-	at org.junit.Assert.failNotEquals(Assert.java:835)
-	at org.junit.Assert.assertEquals(Assert.java:120)
-	at org.junit.Assert.assertEquals(Assert.java:146)
-	at ly.emad.nasikh.ScenarioTest.s27_cameraMultiDocs$lambda$163(ScenarioTest.kt:388)
-	at ly.emad.nasikh.ScenarioTest.$r8$lambda$eWz7WGUZ9xHJcz13BPwfF7taUFM(Unknown Source:0)
-	at ly.emad.nasikh.ScenarioTest$$ExternalSyntheticLambda72.invoke(D8$$SyntheticClass:0)
-	at ly.emad.nasikh.ScenarioTest.scenario(ScenarioTest.kt:61)
-	at ly.emad.nasikh.ScenarioTest.s27_cameraMultiDocs(ScenarioTest.kt:380)
-	at java.lang.reflect.Method.invoke(Native Method)
-	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
-	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
-	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
-	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
-	at androidx.test.internal.runner.junit4.statement.RunBefores.evaluate(RunBefores.java:80)
-	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
-	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
-	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
-	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
-	at org.junit.runners.BlockJUnit4ClassRunner.runChild(B
+s27: PASS
 
 == s28 | يقلب الورقة على طول بعد الالتقاط: الثانية تنلقط بسرعة، ونفس الورقة ما تتعاودش
-s28: between pages 2674ms
+s28: between pages 1788ms
 s28: PASS
 
 == e1_prep
@@ -162,7 +162,7 @@ edge: save -> (ذاكرة الهاتف مليانة. فضّي شوية مساح�
 e1 الذاكرة مليانة: PASS
 
 == e2_prep
-edge: prepared mxyrk0x3 raw=3557271
+edge: prepared mxysxdho raw=3557271
 e2_prep: PASS
 
 == e2 التطبيق تسكّر بالغصب وهو يعالج
