@@ -56,8 +56,7 @@ public class MainActivity extends AppCompatActivity {
                 if (pos < 0 || pos >= tabs.size()) return;
                 filter = tabs.get(pos);
                 refreshChips();
-                View chip = ((android.widget.LinearLayout) findViewById(R.id.filters)).getChildAt(pos);
-                if (chip != null) chip.requestRectangleOnScreen(new android.graphics.Rect(0, 0, chip.getWidth(), chip.getHeight()), false);
+                showChip(pos);
                 if (!query.isEmpty()) apply();
             }
         });
@@ -241,6 +240,16 @@ public class MainActivity extends AppCompatActivity {
         }
         refreshAppChips();
         refreshRingBar();
+    }
+
+    /** يجيب التبويب المختار لقدام العين في الشريط (بعد ما يتقاس، وإلا في العربي يروح للطرف الثاني). */
+    private void showChip(int pos) {
+        final View chip = ((android.widget.LinearLayout) findViewById(R.id.filters)).getChildAt(pos);
+        if (chip == null) return;
+        chip.post(() -> {
+            if (chip.getWidth() == 0) return;
+            chip.requestRectangleOnScreen(new android.graphics.Rect(0, 0, chip.getWidth(), chip.getHeight()), false);
+        });
     }
 
     /** شريط صغير: كم ملف كيوب رنين بس انخفى، وزر يعرضهم. */

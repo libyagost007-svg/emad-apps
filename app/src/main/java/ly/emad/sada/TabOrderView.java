@@ -29,7 +29,10 @@ final class TabOrderView {
         final List<Integer> order = Tabs.fullOrder(store.tabOrder());
         final Set<Integer> hidden = new HashSet<>(store.hiddenTabs());
         RecyclerView rv = new RecyclerView(c);
-        rv.setLayoutManager(new LinearLayoutManager(c));
+        // القائمة ما تسحبش اللمسة لروحها: صفحة الإعدادات تقعد تنزل عادي لما تمرّر فوقها
+        rv.setLayoutManager(new LinearLayoutManager(c) {
+            @Override public boolean canScrollVertically() { return false; }
+        });
         rv.setNestedScrollingEnabled(false);
         rv.setOverScrollMode(View.OVER_SCROLL_NEVER);
         final Adapter[] ad = new Adapter[1];
