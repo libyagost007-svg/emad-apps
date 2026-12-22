@@ -30,7 +30,7 @@ import ly.emad.midad.core.Prefs;
 public final class CopyBubble {
     private CopyBubble() { }
 
-    static final long SHOW_MS = 6000;
+    static final long SHOW_MS = 10000;
     static final int NAVY = 0xF5101B33, GOLD = 0xFFD4AF37, TEXT = 0xFFF3F1EA, SUB = 0xFFB4B9C9;
 
     private static final Handler UI = new Handler(Looper.getMainLooper());

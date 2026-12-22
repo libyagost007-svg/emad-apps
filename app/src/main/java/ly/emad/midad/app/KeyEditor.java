@@ -79,7 +79,8 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
                 + "ولتحت على «+ صف جديد» يعمل صف جديد. اللي تغيّره يبان في الكيبورد اللي تحت على طول."));
 
         canvas = new EditorCanvas(c, this);
-        col.addView(canvas, Ui.lpm(Ui.MATCH, Ui.WRAP, c, 6, 4, 6, 4));
+        // keys stay clear of the screen edges: a drag that starts at the edge would be taken by the phone's «back» gesture
+        col.addView(canvas, Ui.lpm(Ui.MATCH, Ui.WRAP, c, 22, 4, 22, 4));
 
         Ui.Flow actions = new Ui.Flow(c, Ui.dp(c, 8));
         actions.addView(Ui.secondary(c, "إضافة زر", v -> addKeySheet()));

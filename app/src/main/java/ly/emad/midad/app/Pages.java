@@ -181,8 +181,7 @@ final class Pages {
             String sw = d.s(Prefs.LANG_SWITCH, "both");
             if (!two) w = "لغة وحدة بس: تبديل اللغة ما يخدمش لين تزيد الإنجليزي.";
             else if (!"swipe".equals(sw) && !hasLangKey(Keyboard.design(d)))
-                w = "ترتيبك ما فيهش زر «تبديل اللغة»؛ زيده من «الترتيب وتعديل الأزرار» ← «إضافة زر»"
-                        + ("key".equals(sw) ? "، ولا ما تقدرش تبدّل اللغة." : ". لين تزيده، اسحب على المسافة.");
+                w = "ترتيبك ما فيهاش زر «تبديل اللغة»، فالسحب على المسافة يبقى يبدّل اللغة لين تزيده من «الترتيب وتعديل الأزرار» ← «إضافة زر».";
             warn.setText(w);
             warn.setVisibility(w.isEmpty() ? View.GONE : View.VISIBLE);
         }

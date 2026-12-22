@@ -161,6 +161,11 @@ final class EditorCanvas extends ViewGroup {
         float pad = 6 * d1;
         strip.set(pad, ph + gap(), w - pad, ph + gap() + stripH());
         capture();
+        // the phone's edge «back» gesture must not steal a key drag (Android honours up to 200dp per edge)
+        int ex = Math.min(b - t, Math.round(200 * d1));
+        java.util.List<android.graphics.Rect> rs = new java.util.ArrayList<>();
+        rs.add(new android.graphics.Rect(0, 0, w, ex));
+        setSystemGestureExclusionRects(rs);
     }
 
     /** Key rectangles from the preview (it lays them out during its own layout). */

@@ -1175,9 +1175,15 @@ def ed_control(spec, scrolls=6):
 
 def ed_chip(page):
     """The editor's page chip («صفحة <name>», KeyEditor.build; the chips sit at the top of the page)."""
-    ed_home()
-    n = tap_scrolling("desc:صفحة " + PAGE_NAMES[page], 2, ed_avoid())
-    return n is not None and kb.wait_editor(lambda e: e.page == page, 3) is not None
+    for attempt in range(3):
+        # the key panel can scroll the page by itself (a selected key's panel opens under the canvas): always go back to the top
+        ui.scroll_top(ed_avoid(), times=4 if attempt == 0 else 6, force=True)
+        ui.SCROLL_DEPTH[0] = 0
+        time.sleep(0.5)
+        n = tap_scrolling("desc:صفحة " + PAGE_NAMES[page], 2, ed_avoid())
+        if n is not None and kb.wait_editor(lambda e: e.page == page, 4) is not None:
+            return True
+    return False
 
 
 def ed_drag_to(kid, x, y, hold_s=0.15):
@@ -1258,7 +1264,7 @@ def ed_empty_row(kid, name):
     """«إضافة صف» (no key selected) adds an empty row under the last one: editor.tsv shows it as an «emptyrow» line (the dashed
     «صف فاضي — اسحب زر لهنا» place) and the state's rows grows; a key dropped on it lands there at index 0 (EditorCanvas.target:
     tEmpty) and the row is no longer empty."""
-    e = kb.editor()
+    e = kb.wait_editor(lambda e: e.page == "ar", 4) or kb.editor()
     if not kid or e.page != "ar":
         bad("empty row test: key %s on page ar" % name, repr(e.state))
         return
@@ -2476,7 +2482,6 @@ def s_translate():
         time.sleep(0.5)
     if not check(seen, "copying shows the floating translate button («ترجمة المنسوخ»)"):
         return
-    shot("translate-bubble")
     b = seen if seen is not True else ui.find("desc:ترجمة المنسوخ", ui.dump(windows=True))
     if b:
         ui.tap_xy(*b.center)
