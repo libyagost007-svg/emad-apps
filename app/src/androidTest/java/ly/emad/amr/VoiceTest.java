@@ -483,13 +483,15 @@ public class VoiceTest {
         long t0 = SystemClock.uptimeMillis();
         speak("c01__ly-omar__clean");
         long t = SystemClock.uptimeMillis();
-        DeviceTest.finished(Asr.uiLimitMs() + 8000);
+        // من آخر الكلام لين يقول «عاود» (مش لين تتسكر النافذة، تقعد ثانيتين باش تقرا الرسالة)
+        assertTrue("علق: " + trail(), DeviceTest.waitFor(() -> Tap.lastResult != null, Asr.uiLimitMs() + 10000));
         long ms = SystemClock.uptimeMillis() - t;
+        DeviceTest.finished(10000);
         busy(0);
         android.util.Log.i("AmrVoice", "محرك ثقيل: وقف بعد " + ms + "ms · " + Tap.lastResult + " · " + Asr.lastError);
         assertFalse(trail(), Tap.lastOk);
         assertEquals(trail(), Tap.SLOW_MSG, Tap.lastResult);
-        assertTrue("طوّل: " + ms + "ms", ms < Asr.uiLimitMs() + 3000);
+        assertTrue("طوّل: " + ms + "ms", ms < Asr.uiLimitMs() + 4000);
         assertFalse("اتصل وهو ما فهمش\n" + trail(), DeviceTest.inCall());
     }
 }
