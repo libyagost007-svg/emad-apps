@@ -10,6 +10,13 @@
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions"/>
     <uses-permission android:name="com.android.launcher.permission.INSTALL_SHORTCUT"/>
+    <!-- الاتصالات: تفصيل الخطين والمكالمات (اختياري) -->
+    <uses-permission android:name="android.permission.READ_PHONE_STATE"/>
+    <!-- «قياس دقيق» فقط: اتصال ADB داخل الهاتف وقت القراءة، يشعّل التصحيح اللاسلكي ويطفيه أول ما تطلع النتيجة -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE"/>
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" tools:ignore="ProtectedPermissions"/>
     <application android:label="@string/app_name" android:icon="@drawable/ic_app" android:roundIcon="@drawable/ic_app"
         android:supportsRtl="true" android:allowBackup="false" android:theme="@style/App">
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask">
@@ -40,6 +47,11 @@
         </service>
         <activity android:name=".MonitorActivity" android:exported="false"/>
         <activity android:name=".SettingsActivity" android:exported="false"/>
+        <activity android:name=".DrainActivity" android:exported="false"/>
+        <service android:name=".PairService" android:exported="false" android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="One-time pairing with the phone's own wireless debugging, for the optional precise battery measurement"/>
+        </service>
         <!-- «الموصّل»: يضغط «فرض الإيقاف» في صفحة معلومات التطبيق. بديل التصحيح اللاسلكي -->
         <service android:name=".Hand" android:exported="true" android:label="@string/hand_label"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">

@@ -80,11 +80,66 @@ public class DeviceTest {
 
     static String pid(String pkg) { return sh("pidof " + pkg); }
 
-    @Test public void noDebuggingPermissions() throws Exception {
+    /** التنويم والتقدير ما يلمسوش التصحيح اللاسلكي؛ صلاحيته موجودة للقياس الدقيق بس، وهو مطفي من الأول. */
+    @Test public void wirelessDebuggingOnlyForPreciseMeasure() throws Exception {
         PackageInfo pi = c.getPackageManager().getPackageInfo(c.getPackageName(), PackageManager.GET_PERMISSIONS);
         String[] req = pi.requestedPermissions == null ? new String[0] : pi.requestedPermissions;
-        assertFalse(Arrays.asList(req).contains("android.permission.WRITE_SECURE_SETTINGS"));
-        assertFalse(Arrays.asList(req).contains("android.permission.INTERNET"));
+        assertTrue(Arrays.asList(req).contains("android.permission.WRITE_SECURE_SETTINGS"));
+        assertFalse("القياس الدقيق لازم يكون مطفي من الأول", Engine.flag(c, DrainActivity.PRECISE_ON, false));
+        try (ActivityScenario<DrainActivity> s = ActivityScenario.launch(DrainActivity.class)) { SystemClock.sleep(3000); }
+        assertEquals("0", sh("settings get global adb_wifi_enabled"));
+    }
+
+    /** شاشة «الأكثر استنزاف»: ثلاث تبويبات، والنسب كلها مع بعض 100%، وكل تبويب مرتّب من الأعلى. */
+    @Test public void drainScreenThreeTabsInPercent() {
+        try (ActivityScenario<DrainActivity> s = ActivityScenario.launch(DrainActivity.class)) {
+            assertTrue("ما طلعش التقدير", waitFor(() -> DrainActivity.live != null && DrainActivity.live.shown() != null, 20_000));
+            Drain.Result r = DrainActivity.live.shown();
+            assertFalse("ما فيش ولا بند", r.rows.isEmpty());
+            double sum = 0;
+            for (Drain.Row x : r.rows) sum += x.pct;
+            assertEquals(100, sum, 0.5);
+            boolean screen = false;
+            for (Drain.Row x : r.rows) if (x.key.equals("screen")) { screen = true; assertEquals(Drain.SYS, x.tab); }
+            assertTrue("الشاشة مش في خدمات النظام", screen);
+            for (int t = 0; t < 3; t++) {
+                final int k = t;
+                in.runOnMainSync(() -> DrainActivity.live.setTab(k));
+                SystemClock.sleep(500);
+                java.util.List<Drain.Row> l = r.tab(t);
+                for (int i = 1; i < l.size(); i++) assertTrue(l.get(i - 1).pct >= l.get(i).pct);
+            }
+        }
+    }
+
+    /** «قياس دقيق»: يشعّل التصحيح اللاسلكي قبل القراءة ويطفيه فور ما تطلع، ويقرأ أرقام أندرويد الحقيقية. */
+    @Test public void preciseTurnsWirelessOnOnlyWhileReading() {
+        String p = c.getPackageName();
+        sh("pm grant " + p + " android.permission.WRITE_SECURE_SETTINGS");
+        sh("settings put global adb_wifi_enabled 0");
+        sh("dumpsys battery unplug");
+        long end = SystemClock.uptimeMillis() + 4000;
+        double x = 0;
+        while (SystemClock.uptimeMillis() < end) x += Math.sqrt(x + 1);
+        final String[] during = {""};
+        Precise.Link link = new Precise.Link() {
+            @Override public void open(Context cc) { during[0] = sh("settings get global adb_wifi_enabled"); }
+            @Override public String run(String cmd) { return sh("dumpsys batterystats --charged"); }
+            @Override public void close() { }
+        };
+        Drain.Result r = null;
+        String err = "";
+        try { r = Precise.measure(c, link); } catch (Exception e) { err = String.valueOf(e.getMessage()); }
+        finally { sh("dumpsys battery reset"); }
+        assertEquals("ترتيب الخطوات: " + Precise.trace, Arrays.asList("on", "read", "off"), Precise.trace);
+        assertEquals("ما طفاش التصحيح اللاسلكي بعد القراءة", "0", sh("settings get global adb_wifi_enabled"));
+        if (r != null) {
+            double sum = 0;
+            for (Drain.Row y : r.rows) sum += y.pct;
+            assertEquals(100, sum, 0.5);
+            assertTrue(r.precise);
+        } else assertTrue("خطأ غير متوقع: " + err, err.contains("أرقام بطارية"));
+        assertTrue(x > 0);
     }
 
     @Test public void handForceStopsRealApp() {

@@ -6,8 +6,8 @@ android {
         applicationId "ly.emad.subat"
         minSdk 30
         targetSdk 34
-        versionCode 7
-        versionName "2.0"
+        versionCode 8
+        versionName "2.1"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
     signingConfigs {
@@ -15,10 +15,13 @@ android {
     }
     buildTypes { release { signingConfig signingConfigs.debug; minifyEnabled false; debuggable false } }
     lint { checkReleaseBuilds false; abortOnError false }
+    packaging { resources { excludes += ["META-INF/versions/**", "META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA"] } }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
 dependencies {
-    // من 2.0: بلا ADB ولا Shizuku ولا تصحيح لاسلكي — إمكانية الوصول وسجل الاستخدام فقط
+    // التنويم والتقدير بلا ADB؛ «قياس دقيق» وحده يتصل بالهاتف نفسه وقت القراءة (Apache-2.0)
+    implementation "com.github.MuntashirAkon:libadb-android:3.1.1"
+    implementation "org.conscrypt:conscrypt-android:2.5.3"
     testImplementation "junit:junit:4.13.2"
     androidTestImplementation "androidx.test:runner:1.5.2"
     androidTestImplementation "androidx.test:core:1.5.0"

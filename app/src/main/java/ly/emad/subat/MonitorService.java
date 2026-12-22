@@ -68,6 +68,7 @@ public class MonitorService extends Service {
         f.addAction(Intent.ACTION_SCREEN_ON);
         registerReceiver(screen, f);
         scheduleReport();
+        Radio.start(this);
     }
 
     @Override public int onStartCommand(Intent i, int flags, int id) {

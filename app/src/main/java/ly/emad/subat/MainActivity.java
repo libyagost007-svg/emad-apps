@@ -135,6 +135,9 @@ public class MainActivity extends Activity {
         np.setMarginStart(dp(12));
         nav.addView(aut, np);
         root.addView(nav, lp(-1, -2, 12));
+        TextView drain = navBtn("الأكثر استنزاف", "تطبيقات · خدمات النظام · اتصالات · بالنسبة المئوية");
+        drain.setOnClickListener(v -> startActivity(new Intent(this, DrainActivity.class)));
+        root.addView(drain, lp(-1, -2, 12));
 
         note = Ui.text(this, "", 12.5f, Ui.reg, Ui.MUTED);
         root.addView(note, lp(-1, -2, 10));
