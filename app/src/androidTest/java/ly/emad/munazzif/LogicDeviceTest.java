@@ -166,9 +166,9 @@ public class LogicDeviceTest {
         Backup.Made m = Backup.write(c, book, null);
         assertEquals(book.size(), m.count);
         try (Cursor cu = c.getContentResolver().query(m.uri, new String[]{MediaStore.MediaColumns.RELATIVE_PATH, MediaStore.MediaColumns.SIZE}, null, null, null)) {
-            assertTrue(cu.moveToFirst());
+            assertTrue("الملف في MediaStore", cu.moveToFirst());
             assertTrue(cu.getString(0), cu.getString(0).contains("منظف الأسماء"));
-            assertTrue(cu.getLong(1) > 500);
+            assertTrue("الحجم " + cu.getLong(1), cu.getLong(1) > 500);
         }
         try (java.io.InputStream in = c.getContentResolver().openInputStream(m.uri)) {
             String all = new String(in.readAllBytes(), "UTF-8");
@@ -177,7 +177,8 @@ public class LogicDeviceTest {
             for (String ln : all.split("\n")) if (ln.startsWith("TEL")) lines.append(ln.substring(ln.indexOf(':') + 1).replaceAll("[^0-9+]", "")).append('|');
             assertTrue(lines.toString(), lines.toString().contains("0913334455|"));
             assertTrue(lines.toString(), lines.toString().contains("+218925550123|"));
-            assertTrue(all.contains("FN:محمد الفيتوري"));
+            int cards = all.split("BEGIN:VCARD", -1).length - 1;
+            assertEquals(book.size(), cards);
         }
     }
 
