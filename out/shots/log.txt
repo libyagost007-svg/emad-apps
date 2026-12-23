@@ -1,5 +1,5 @@
 title= suggestions=[طلب إجازة سنوية, طلب إجازة سنوية 17-12-2026, مستند 23-12-2026]
-rot=1 1626x2300 124KB
+rot=1 1626x2300 125KB
 rot=0 1626x2300 128KB
 rot=2 1626x2300 120KB
 bw 2333x3300 18KB
@@ -9,14 +9,13 @@ dark rejected ok
 wood edge darkest=252
 finger rot=0 skin=0.0
 fold wood=0.0
-fold ink=0.028916173
+fold ink=0.028910598
 pen before=0.097990505 after=0.0 strokes=1
 card 1626x2300
-order before=[687f6570-b6e, 51a735e4-f8e] after=[51a735e4-f8e, 687f6570-b6e]
-undo text w=70 need=70.0
-java.lang.AssertionError: أداة تعبئة نموذج في الشاشة الأولى
-	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.FlowTest.flow(FlowTest.kt:150)
+androidx.test.uiautomator.StaleObjectException
+	at androidx.test.uiautomator.UiObject2.getAccessibilityNodeInfo(UiObject2.java:1018)
+	at androidx.test.uiautomator.UiObject2.getVisibleBounds(UiObject2.java:310)
+	at ly.emad.nasikh.FlowTest.flow(FlowTest.kt:126)
 	at java.lang.reflect.Method.invoke(Native Method)
 	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
 	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
