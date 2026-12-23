@@ -99,6 +99,8 @@ public class RasedDeviceTest {
             return replies.get(code);
         };
         Caller.fake = true;
+        // الاختبارات القديمة تبي التحديث يبدا لما الشاشة تنفتح؛ عند عماد ما يبداش إلا بضغطته (t38)
+        RasedActivity.autoOnOpenForTest = true;
         // نافذة الشركة: مقفولة إلا في الاختبارات اللي تبيها (حتى لو خدمة حارس شغالة من اختبار ثاني)
         ly.emad.roam.UssdWin.forceReady = false;
         // لو شاشة رصيد انفتحت في اختبارات حارس وطلبت كود حقيقي، نستنوه يكمل قبل الردود الوهمية
@@ -109,6 +111,7 @@ public class RasedDeviceTest {
 
     @AfterClass public static void tearDown() {
         Ussd.fake = null; Lines.fake = null; Caller.fake = false;
+        RasedActivity.autoOnOpenForTest = false;
         ly.emad.roam.UssdWin.forceReady = null; ly.emad.roam.UssdWin.allowOwnForTest = false;
     }
 
@@ -384,8 +387,10 @@ public class RasedDeviceTest {
             SystemClock.sleep(500);
             assertEquals(10, Store.limits(ctx).balance, 1e-9);
             waitText(s, "lim.bal", "10 د.ل");
-            click(s, "interval.120");
-            assertEquals(120, Store.interval(ctx));
+            // التحديث في الخلفية انشال: ما فيش اختيار مدة، وحارس يقول إنه يتحدث بضغطتك
+            assertNull(find(s, "interval.120"));
+            assertNotNull(find(s, "refresh.manual"));
+            assertEquals(0, Store.interval(ctx));
         }
     }
 
@@ -455,20 +460,18 @@ public class RasedDeviceTest {
         }
     }
 
-    @Test public void t12_backgroundRefreshScheduled() {
+    @Test public void t12_noBackgroundRefresh() {
         JobScheduler js = ctx.getSystemService(JobScheduler.class);
+        // تحديث محفوظ من نسخة قبل (كل ساعتين): يتلغى أول ما حارس يشتغل
+        js.schedule(new JobInfo.Builder(RefreshJob.ID, new android.content.ComponentName(ctx, RefreshJob.class))
+                .setPeriodic(120 * 60_000L).setPersisted(true).build());
+        assertNotNull(js.getPendingJob(RefreshJob.ID));
+        RefreshJob.schedule(ctx);
+        assertNull(js.getPendingJob(RefreshJob.ID));
         Store.setInterval(ctx, 120);
+        assertEquals("ما فيش مدة: يدوي بس", 0, Store.interval(ctx));
         RefreshJob.schedule(ctx);
-        JobInfo j = js.getPendingJob(RefreshJob.ID);
-        assertNotNull(j);
-        assertEquals(120 * 60_000L, j.getIntervalMillis());
-        assertTrue(j.isPersisted());
-        Store.setInterval(ctx, 0);
-        RefreshJob.schedule(ctx);
-        assertEquals(null, js.getPendingJob(RefreshJob.ID));
-        Store.setInterval(ctx, 360);
-        RefreshJob.schedule(ctx);
-        assertEquals(360 * 60_000L, js.getPendingJob(RefreshJob.ID).getIntervalMillis());
+        assertNull(js.getPendingJob(RefreshJob.ID));
     }
 
     @Test public void t13_madarDataFallsBackToQuotaMenu() throws Exception {
@@ -1196,6 +1199,90 @@ public class RasedDeviceTest {
             String e = waitText(s, "line.error.s3", "إمكانية الوصول", 20000);
             assertTrue(e, e.contains("قائمة"));
         } finally { replies.put("*121#", keep); waitIdle(); Store.forget(ctx, "s3", Codes.BAL); }
+    }
+
+    /** عماد: «حسب طلبي نضغط انا». الشاشة تنفتح وما ينطلب حتى كود، لين يضغط ↻. */
+    @Test public void t38_nothingDialedUntilHeTaps() {
+        RasedActivity.autoOnOpenForTest = false;
+        try {
+            waitIdle();
+            for (Lines.Line l : Lines.all(ctx)) { Store.Snap sn = Store.snap(ctx, l.key()); sn.at = 1; Store.putSnap(ctx, l.key(), sn); }
+            Ussd.sent.clear();
+            try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
+                SystemClock.sleep(4000);
+                assertTrue("ما ينطلبش شي وحده: " + Ussd.sent, Ussd.sent.isEmpty());
+                waitView(s, "line.refresh.s3", 8000);
+                click(s, "line.refresh.s3");
+                waitIdle();
+                assertTrue("انطلب بعد الضغطة", sentAny("3|"));
+                assertFalse("خط ثاني ما انطلبش", sentAny("2|"));
+            }
+        } finally { RasedActivity.autoOnOpenForTest = true; }
+    }
+
+    /** ليبيانا *131# من جوال عماد: «1.استفسار 2.اللغة»، يختار استفسار ويقرا الدقايق. */
+    @Test public void t39_inquiryWordPickedNotLanguage() {
+        String keep = replies.get("*131#");
+        replies.put("*131#", "1.استفسار\n2.اللغة");
+        replies.put("*131*1#", "المتبقي 120 دقيقة و 50 رسالة");
+        try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
+            waitIdle();
+            Ussd.sent.clear();
+            waitView(s, "line.refresh.s3", 8000);
+            click(s, "line.refresh.s3");
+            waitText(s, "line.info.s3", "120 دقيقة", 30000);
+            assertTrue(sent("3|*131*1#"));
+            assertFalse("اللغة ما تنختارش", sent("3|*131*2#"));
+        } finally { replies.put("*131#", keep); replies.remove("*131*1#"); waitIdle(); Store.forget(ctx, "s3", Codes.MIN); }
+    }
+
+    /** قائمة ما فيها خيار يناسب: ما يختارش شي، ويوري خياراتها كاملة في الكرت. */
+    @Test public void t40_unknownMenuShowsAllItsOptions() {
+        String keep = replies.remove("*000*0#");
+        replies.put("*000#", "1. الباقات\n2. بجوك\n3. سوشيال\n4. الإعدادات");
+        Store.forget(ctx, "s2", Codes.DATA);
+        try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
+            waitIdle();
+            Ussd.sent.clear();
+            waitView(s, "line.refresh.s2", 8000);
+            click(s, "line.refresh.s2");
+            String e = waitText(s, "line.error.s2", "بجوك", 30000);
+            assertTrue(e, e.contains("1 الباقات") && e.contains("4 الإعدادات"));
+            for (int i = 1; i <= 4; i++) assertFalse("ما يختارش " + i, sent("2|*000*" + i + "#"));
+        } finally {
+            replies.put("*000*0#", keep);
+            replies.remove("*000#");
+            Store.forget(ctx, "s2", Codes.DATA);
+            waitIdle();
+        }
+    }
+
+    /** تحديث خط فيه ثلاث أكواد من الهاتف: غطاء واحد بس، ما يطلعش ويختفي مع كل كود. */
+    @Test public void t41_oneCoverForTheWholeRefresh() {
+        String keep1 = replies.get("*121*1#");
+        replies.put("*121*1#", "رصيدك 9.350 د.ل صالح حتى " + date(40));
+        Store.forget(ctx, "s3", Codes.BAL);
+        try {
+            companyWindowOn();
+            try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
+                waitIdle();
+                SystemClock.sleep(1500);
+                ly.emad.roam.GuardService.ussdCovers = 0;
+                Ussd.sent.clear();
+                waitView(s, "line.refresh.s3", 8000);
+                click(s, "line.refresh.s3");
+                waitText(s, "line.balance.s3", "9.350", 45000);
+                waitIdle();
+                assertTrue("الثلاث أكواد انطلبوا: " + Ussd.sent, sent("3|*121#") && sent("3|*222#") && sent("3|*131#"));
+                assertEquals("غطاء واحد", 1, ly.emad.roam.GuardService.ussdCovers);
+                SystemClock.sleep(1500);
+                assertFalse("الغطاء انشال في الآخر", ly.emad.roam.GuardService.self.ussdHeld());
+            }
+        } finally {
+            companyWindowOff();
+            replies.put("*121*1#", keep1);
+            Store.forget(ctx, "s3", Codes.BAL);
+        }
     }
 
     /** فحص الأكواد: يطلب أكواد الاستعلام بس، ويعلّم كل واحد، و«اعتمد اللي خدموا» يبدّل اللي ما خدمش بس. */

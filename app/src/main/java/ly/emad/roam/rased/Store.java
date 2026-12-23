@@ -229,7 +229,7 @@ final class Store {
     }
 
     /** كل قداش يحدّث في الخلفية بالدقايق (0 = يدوي). */
-    static int interval(Context c) { return p(c).getInt("interval", 360); }
+    static int interval(Context c) { return 0; }   // يدوي بس: حارس ما يطلبش كود إلا لما تضغط ↻
     static void setInterval(Context c, int min) { p(c).edit().putInt("interval", min).apply(); }
 
     static boolean readSms(Context c) { return p(c).getBoolean("sms", true); }

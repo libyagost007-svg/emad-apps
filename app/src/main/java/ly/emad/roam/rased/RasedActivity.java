@@ -152,7 +152,11 @@ public class RasedActivity extends Activity {
         autoRefresh();
     }
 
+    /** للاختبار بس: الاختبارات القديمة تبي التحديث يبدا وحده لما الشاشة تنفتح. عماد: ما ينطلب شي إلا بضغطته. */
+    static volatile boolean autoOnOpenForTest;
+
     private void autoRefresh() {
+        if (!autoOnOpenForTest) return;
         if (refreshing || !Ussd.allowed(this) || Lines.fake == null && !Lines.canRead(this)) return;
         List<Lines.Line> ls = Lines.all(this);
         long newest = 0;
@@ -1726,24 +1730,10 @@ public class RasedActivity extends Activity {
         page.addView(rule("الدقايق تحت", "لكل الخطوط", l.minutes > 0 ? l.minutes + " دقيقة" : "مطفي", "lim.min",
                 v -> { l.minutes = Math.round(v); }, l.minutes, "بالدقايق"), Ui.margins(this, -1, -2, 0, 0, 0, 8));
 
-        section("كل قداش يتحدث في الخلفية");
-        LinearLayout ch = Ui.row(this);
-        int[] mins = {120, 360, 0};
-        String[] lab = {"كل ساعتين", "كل 6 ساعات", "يدوي"};
-        int cur = Store.interval(this);
-        for (int i = 0; i < 3; i++) {
-            final int m = mins[i];
-            boolean on = cur == m;
-            TextView t = Ui.text(this, lab[i], 14, on ? Ui.bold : Ui.med, on ? Ui.INK : 0xFFD8D2C6);
-            t.setGravity(Gravity.CENTER);
-            t.setTag("interval." + m);
-            t.setPadding(0, dp(12), 0, dp(12));
-            t.setBackground(on ? Ui.goldFill(this, 12) : Ui.round(this, 0, 0xFF2A2F38, 1, 12));
-            t.setOnClickListener(v -> { Store.setInterval(this, m); RefreshJob.schedule(this); render(); });
-            ch.addView(t, Ui.lp(0, -2, 1));
-            if (i < 2) ch.addView(new View(this), Ui.lp(dp(8), 1));
-        }
-        page.addView(ch);
+        section("التحديث");
+        TextView man = Ui.text(this, "حارس ما يطلب حتى كود وحده: الرصيد والنت يتحدثوا لما تضغط ↻ بس، والتنبيهات تشتغل بعدها.", 13, Ui.reg, Ui.SUB);
+        man.setTag("refresh.manual");
+        page.addView(man, Ui.margins(this, -1, -2, 2, 0, 2, 4));
 
         section("رسايل الشركة");
         boolean smsOn = Store.readSms(this) && has(Manifest.permission.RECEIVE_SMS);

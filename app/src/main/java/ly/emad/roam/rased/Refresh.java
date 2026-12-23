@@ -58,6 +58,7 @@ final class Refresh {
         }
         Store.Snap s = Store.snap(c, l.key());
         s.error = "";
+        if (!kinds.isEmpty() && Ussd.dialing(c)) hold(l, "", 0, kinds.size());
         Progress p = new Progress();
         p.total = kinds.size();
         p.startAt = p.stepAt = System.currentTimeMillis();
@@ -74,6 +75,7 @@ final class Refresh {
         // ما فيش شبكة، وضع الطيران، ولا الشركة ما ردتش: ما نكملوش باقي الأكواد (ما يعلقش)، وآخر قراية تقعد
         boolean stop = i > 0 && Ussd.stopsLine(s.error);
         if (stop || i >= kinds.size()) {
+            release();
             Store.putSnap(c, l.key(), s);
             after(c, l, s);
             if (p != null) {
@@ -87,6 +89,7 @@ final class Refresh {
         }
         int kind = kinds.get(i);
         String code = Store.codeFor(c, l, kind);
+        if (Ussd.dialing(c)) hold(l, Codes.KIND_NAME[kind], i + 1, kinds.size());
         if (p != null) {
             p.step = Math.max(i + 1, p.step + 1);
             p.label = Codes.KIND_NAME[kind];
@@ -110,6 +113,22 @@ final class Refresh {
     }
 
     interface Ok { void ok(boolean got); }
+
+    /** غطاء واحد طول تحديث الخط (ما يطلعش ويختفي مع كل كود)، ومكتوب فيه الخط والخطوة. */
+    private static void hold(Lines.Line l, String what, int step, int total) {
+        ly.emad.roam.GuardService g = ly.emad.roam.GuardService.self;
+        if (g == null) return;
+        String t = "حارس يقرا رصيد خطوطك\n" + l.opName() + (what.isEmpty() ? "" : " · " + what) + (step > 0 ? "\nالخطوة " + step + " من " + total : "");
+        if (main == null) main = new Handler(Looper.getMainLooper());
+        main.post(() -> g.ussdHold(t));
+    }
+
+    private static void release() {
+        ly.emad.roam.GuardService g = ly.emad.roam.GuardService.self;
+        if (g == null) return;
+        if (main == null) main = new Handler(Looper.getMainLooper());
+        main.post(g::ussdRelease);
+    }
 
     /** لو الكود ما جابش الرقم، نجربوا القائمة البديلة (زي *000# ← الحصة الحالية). */
     private static void fallback(Context c, Lines.Line l, Store.Snap s, int kind, String code, String fb, boolean ok, Ok next) {
@@ -176,7 +195,10 @@ final class Refresh {
             }
             s.raw = reply.trim();
             s.rawCode = code;
-            s.error = "قائمة " + code + " ما فيهاش خيار «" + Codes.KIND_NAME[kind] + "» للاستعلام";
+            // نكتبوا خيارات القائمة كاملة، باش أي صورة للكرت توري القائمة الحقيقية
+            String all = Menu.labels(opts);
+            if (all.length() > 140) all = all.substring(0, 140) + "…";
+            s.error = "قائمة " + code + " ما فيهاش خيار «" + Codes.KIND_NAME[kind] + "» للاستعلام: " + all;
             cb.ok(false);
             return;
         }

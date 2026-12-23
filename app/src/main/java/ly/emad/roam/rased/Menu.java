@@ -42,6 +42,16 @@ final class Menu {
             "تغيير", "غير ", "تجديد", "جدد", "طلب", "اطلب", "حجز", "كلمني", "رنات", "نغمة",
             "recharge", "top up", "topup", "transfer", "subscribe", "activate", "buy", "loan", "renew", "cancel"};
 
+    /** خيارات ما فيها رقم نبوه أبدًا: اللغة، الرجوع، القائمة الرئيسية. */
+    private static final String[] NEVER = {"اللغة", "لغة", "language", "langue", "رجوع", "عودة", "ارجع", "back", "previous",
+            "القائمة الرئيسية", "الرئيسية", "main menu", "خروج", "exit", "المزيد", "more", "next", "التالي"};
+
+    static boolean never(String label) {
+        String s = label.toLowerCase(java.util.Locale.ROOT);
+        for (String b : NEVER) if (s.contains(b)) return true;
+        return false;
+    }
+
     static boolean blocked(String label) {
         String s = label.toLowerCase(java.util.Locale.ROOT);
         for (String b : BLOCK) if (s.contains(b)) return true;
@@ -50,17 +60,20 @@ final class Menu {
 
     /** نقاط الخيار حسب اللي نبوه (الرصيد ولا الإنترنت). صفر = ما يناسبش. */
     static int score(String label, int kind) {
-        if (blocked(label)) return 0;
+        if (blocked(label) || never(label)) return 0;
         String s = label.toLowerCase(java.util.Locale.ROOT);
         int p = 0;
-        if (s.contains("استعلام") || s.contains("inquiry") || s.contains("enquiry")) p += 2;
+        // ليبيانا *131#: «1.استفسار 2.اللغة»
+        if (s.contains("استعلام") || s.contains("استفسار") || s.contains("inquiry") || s.contains("enquiry") || s.contains("check")) p += 2;
         if (kind == Codes.BAL) {
             if (s.contains("رصيد") || s.contains("balance") || s.contains("credit")) p += 3;
             if (s.contains("قيمة")) p += 2;
         } else if (kind == Codes.DATA) {
-            if (s.contains("الحصة") || s.contains("حصتي") || s.contains("حصة")) p += 4;
+            if (s.contains("الحصة") || s.contains("حصتي") || s.contains("حصة") || s.contains("حصتك") || s.contains("حصص")) p += 4;
+            if (s.contains("رصيد الانترنت") || s.contains("رصيد الإنترنت") || s.contains("رصيد النت") || s.contains("رصيد الباقة")) p += 3;
             if (s.contains("المتبقي") || s.contains("الباقي") || s.contains("المتبقية")) p += 2;
-            if (s.contains("باقتي") || s.contains("باقاتي") || s.contains("الحالية")) p += 2;
+            if (s.contains("باقتي") || s.contains("باقاتي") || s.contains("باقتك") || s.contains("باقاتك") || s.contains("الحالية")) p += 2;
+            if (s.contains("متبقي") || s.contains("remaining") || s.contains("quota") || s.contains("usage")) p += 2;
             if (s.contains("انترنت") || s.contains("إنترنت") || s.contains("internet") || s.contains("data")) p += 1;
         } else if (kind == Codes.MIN) {
             if (s.contains("دقائق") || s.contains("دقايق") || s.contains("رسائل") || s.contains("مكالمات")) p += 3;

@@ -688,8 +688,10 @@ public class GuardService extends AccessibilityService {
     private View cover;
     private final Runnable uncover = () -> {
         if (cover == null) return;
+        if (ussdHeld) return;
         try { getSystemService(WindowManager.class).removeView(cover); } catch (RuntimeException ignored) { }
         cover = null;
+        ussdText = null;
     };
 
     /** غطاء معتم قصير فوق صفحة سامسونج المتأخرة وهي تتقفل. */
@@ -711,16 +713,20 @@ public class GuardService extends AccessibilityService {
     }
 
     /** غطاء معتم فوق نافذة الشركة وحارس يقراها ويكتب فيها. */
-    /** غطاء معتم فوق نافذة قوائم الشركة وحارس يقراها ويكتب فيها، فيه سطر يقول شن قاعد يصير. */
-    void ussdCover(long ms) {
+    private android.widget.TextView ussdText;
+    /** للاختبار: كم مرة طلع غطاء نافذة الشركة من جديد. */
+    public static volatile int ussdCovers;
+    private boolean ussdHeld;
+
+    private void ussdShow(String text) {
         h.removeCallbacks(uncover);
         if (cover == null) {
             android.widget.FrameLayout v = new android.widget.FrameLayout(this);
             v.setBackgroundColor(0xFF0B0F1A);
             android.widget.TextView t = new android.widget.TextView(this);
-            t.setText("حارس يقرا رد الشركة…");
             t.setTextColor(0xFFE8C26A);
             t.setTextSize(16);
+            t.setLineSpacing(0, 1.3f);
             t.setGravity(android.view.Gravity.CENTER);
             v.addView(t, new android.widget.FrameLayout.LayoutParams(-1, -1));
             WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
@@ -730,10 +736,31 @@ public class GuardService extends AccessibilityService {
                             | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
                     android.graphics.PixelFormat.OPAQUE);
             lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
-            try { getSystemService(WindowManager.class).addView(v, lp); cover = v; } catch (RuntimeException ignored) { }
+            try { getSystemService(WindowManager.class).addView(v, lp); cover = v; ussdText = t; ussdCovers++; } catch (RuntimeException ignored) { }
         }
+        if (ussdText != null && text != null) ussdText.setText(text);
+    }
+
+    /** غطاء معتم فوق نافذة قوائم الشركة وحارس يقراها ويكتب فيها. لو التحديث ماسكه (ussdHold) يقعد لين يخلص. */
+    void ussdCover(long ms) {
+        if (ussdHeld) return;
+        ussdShow(ussdText == null || cover == null ? "حارس يقرا رد الشركة…" : null);
         h.postDelayed(uncover, ms);
     }
+
+    /** تحديث الخطوط: غطاء واحد من أول كود لين آخر كود، والنص يقول وين وصل. */
+    public void ussdHold(String text) {
+        ussdHeld = true;
+        ussdShow(text);
+    }
+
+    public void ussdRelease() {
+        ussdHeld = false;
+        h.removeCallbacks(uncover);
+        h.postDelayed(uncover, 600);
+    }
+
+    public boolean ussdHeld() { return ussdHeld; }
 
     private boolean finishing; // بعد إعلان النتيجة لا تُعاد أي خطوة (كانت الأحداث توقظ المحرك فيُنهي مرة ثانية)
 

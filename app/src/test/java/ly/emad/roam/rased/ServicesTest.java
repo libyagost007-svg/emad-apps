@@ -124,6 +124,17 @@ public class ServicesTest {
         assertEquals(2, Menu.pick(Menu.options(m000), Codes.DATA));
         assertEquals(-1, Menu.pick(Menu.options("1. الباقات\n2. نت لغيرك\n3. ترقية 5G"), Codes.DATA));
         assertEquals("*121*1#", Ussd_chained("*121#", "1"));
+        // ليبيانا *131# من جوال عماد: «استفسار» ينختار، و«اللغة» لا
+        String l131 = "1.استفسار\n2.اللغة";
+        assertEquals(1, Menu.pick(Menu.options(l131), Codes.MIN));
+        assertEquals(1, Menu.pick(Menu.options(l131), Codes.DATA));
+        assertEquals(-1, Menu.pick(Menu.options("1.اللغة\n2.رجوع\n3.القائمة الرئيسية"), Codes.BAL));
+        // كلمات النت متاع المدار المحتملة
+        assertEquals(2, Menu.pick(Menu.options("1.الباقات\n2.حصتك\n3.بجوك"), Codes.DATA));
+        assertEquals(3, Menu.pick(Menu.options("1.الباقات\n2.بجوك\n3.رصيد الإنترنت"), Codes.DATA));
+        assertEquals(2, Menu.pick(Menu.options("1.الباقات\n2.استفسار\n3.اللغة"), Codes.DATA));
+        // فيه فلوس ما ينختارش حتى لو فيه كلمة استفسار
+        assertEquals(-1, Menu.pick(Menu.options("1.اشتراك واستفسار\n2.اللغة"), Codes.DATA));
     }
 
     private static String Ussd_chained(String root, String n) { return Menu.chain(root, Integer.parseInt(n)); }
