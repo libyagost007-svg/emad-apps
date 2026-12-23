@@ -1,8 +1,23 @@
 
 ly.emad.khana.EngineTest:.............
+Error in k1_blankWords(ly.emad.khana.EngineTest):
+java.lang.AssertionError
+	at org.junit.Assert.fail(Assert.java:87)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at org.junit.Assert.assertTrue(Assert.java:53)
+	at ly.emad.khana.EngineTest.k1_blankWords(EngineTest.kt:300)
+...
 
-Time: 36.488
+Time: 35.172
+There was 1 failure:
+1) k1_blankWords(ly.emad.khana.EngineTest)
+java.lang.AssertionError
+	at org.junit.Assert.fail(Assert.java:87)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at org.junit.Assert.assertTrue(Assert.java:53)
+	at ly.emad.khana.EngineTest.k1_blankWords(EngineTest.kt:300)
 
-OK (13 tests)
+FAILURES!!!
+Tests run: 17,  Failures: 1
 
 
