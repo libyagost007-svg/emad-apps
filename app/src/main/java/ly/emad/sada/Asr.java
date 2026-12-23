@@ -196,7 +196,7 @@ public final class Asr {
                 String txt = clean(x[2]);
                 if (txt.isEmpty()) continue;
                 try {
-                    got.add(new Seg(sq.orig(off + Long.parseLong(x[0]) * 10), sq.orig(off + Long.parseLong(x[1]) * 10), txt));
+                    got.add(new Seg(sq.orig(off + Long.parseLong(x[0]) * 10, true), sq.orig(off + Long.parseLong(x[1]) * 10, false), txt));
                 } catch (NumberFormatException ignore) {}
             }
             got = dropRepeats(out, got);
@@ -286,10 +286,18 @@ public final class Asr {
             return q;
         }
 
-        long orig(long ms) {
+        long orig(long ms) { return orig(ms, false); }
+
+        /**
+         * وقت في المقصوص ← وقت في الأصل. بداية جملة (start) تطيح في ربع الثانية الساكتة اللي قبل القصة
+         * (المحرك يحط بداية الجملة بدري شوية) تنحسب من بعد القصة، لأن الكلام نفسه يبدأ بعدها.
+         */
+        long orig(long ms, boolean start) {
             long[] best = map.get(0);
-            for (long[] m : map) { if (m[0] <= ms) best = m; else break; }
-            return best[1] + (ms - best[0]);
+            for (long[] m : map) {
+                if (m[0] <= ms || (start && m[0] - ms <= KEEP * 1000L / 16000 + 50)) best = m; else break;
+            }
+            return best[1] + Math.max(0, ms - best[0]);
         }
     }
 

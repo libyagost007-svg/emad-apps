@@ -352,6 +352,12 @@ public class LogicTest {
         long after = q.pcm.length * 1000L / sr - 1000;          // ثانية قبل الآخر في المقصوص
         org.junit.Assert.assertEquals(6000, q.orig(after), 30);  // = ثانية قبل الآخر في الأصل
         org.junit.Assert.assertEquals(500, q.orig(500));
+        // 20 ث سكوت قبل الكلام: بداية الجملة لو المحرك حطها عند صفر تنحسب عند بداية الكلام تقريباً، مش صفر
+        float[] c = new float[sr * 25];
+        for (int i = sr * 20; i < c.length; i++) c[i] = (float) (0.3 * Math.sin(i * 0.05));
+        ly.emad.sada.Asr.Squeeze q2 = ly.emad.sada.Asr.Squeeze.of(c);
+        org.junit.Assert.assertTrue("start snapped past the silence: " + q2.orig(0, true), q2.orig(0, true) >= 19_500);
+        org.junit.Assert.assertEquals(0, q2.orig(0, false));
         float[] b = new float[sr * 3];
         for (int i = 0; i < b.length; i++) b[i] = (float) (0.3 * Math.sin(i * 0.05));
         org.junit.Assert.assertSame(b, ly.emad.sada.Asr.Squeeze.of(b).pcm);
