@@ -1,39 +1,36 @@
 
-ly.emad.nasikh.MailTest:
-Error in m01_inboxFromOutlook(ly.emad.nasikh.MailTest):
-java.util.NoSuchElementException: Collection contains no element matching the predicate.
-	at ly.emad.nasikh.MailTest.m01_inboxFromOutlook(MailTest.kt:163)
-.....
-Error in m07_search(ly.emad.nasikh.MailTest):
-java.lang.AssertionError: البحث
+ly.emad.nasikh.MailTest:.
+Error in m02_scrollLoadsOlder(ly.emad.nasikh.MailTest):
+java.lang.AssertionError: ما زادش رسايل أقدم
 	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.Base.until(Base.kt:61)
-	at ly.emad.nasikh.MailTest.m07_search(MailTest.kt:103)
-..
-Error in m10_outlookChangedFallsBack(ly.emad.nasikh.MailTest):
-java.lang.AssertionError: ما قالش إنه ما قدرش يقرا
+	at ly.emad.nasikh.Base.until(Base.kt:63)
+	at ly.emad.nasikh.MailTest.m02_scrollLoadsOlder(MailTest.kt:37)
+.........
+Error in m12_scanAndAttachFromMail(ly.emad.nasikh.MailTest):
+java.lang.AssertionError: ما ظهرش: ابعت الآن
 	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.Base.until(Base.kt:61)
-	at ly.emad.nasikh.MailTest.m10_outlookChangedFallsBack(MailTest.kt:128)
-..
+	at ly.emad.nasikh.Base.obj(Base.kt:42)
+	at ly.emad.nasikh.Base.tap(Base.kt:44)
+	at ly.emad.nasikh.Base.tap$default(Base.kt:44)
+	at ly.emad.nasikh.MailTest.m12_scanAndAttachFromMail(MailTest.kt:153)
 
-Time: 258.445
-There were 3 failures:
-1) m01_inboxFromOutlook(ly.emad.nasikh.MailTest)
-java.util.NoSuchElementException: Collection contains no element matching the predicate.
-	at ly.emad.nasikh.MailTest.m01_inboxFromOutlook(MailTest.kt:163)
-2) m07_search(ly.emad.nasikh.MailTest)
-java.lang.AssertionError: البحث
+
+Time: 275.785
+There were 2 failures:
+1) m02_scrollLoadsOlder(ly.emad.nasikh.MailTest)
+java.lang.AssertionError: ما زادش رسايل أقدم
 	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.Base.until(Base.kt:61)
-	at ly.emad.nasikh.MailTest.m07_search(MailTest.kt:103)
-3) m10_outlookChangedFallsBack(ly.emad.nasikh.MailTest)
-java.lang.AssertionError: ما قالش إنه ما قدرش يقرا
+	at ly.emad.nasikh.Base.until(Base.kt:63)
+	at ly.emad.nasikh.MailTest.m02_scrollLoadsOlder(MailTest.kt:37)
+2) m12_scanAndAttachFromMail(ly.emad.nasikh.MailTest)
+java.lang.AssertionError: ما ظهرش: ابعت الآن
 	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.Base.until(Base.kt:61)
-	at ly.emad.nasikh.MailTest.m10_outlookChangedFallsBack(MailTest.kt:128)
+	at ly.emad.nasikh.Base.obj(Base.kt:42)
+	at ly.emad.nasikh.Base.tap(Base.kt:44)
+	at ly.emad.nasikh.Base.tap$default(Base.kt:44)
+	at ly.emad.nasikh.MailTest.m12_scanAndAttachFromMail(MailTest.kt:153)
 
 FAILURES!!!
-Tests run: 12,  Failures: 3
+Tests run: 12,  Failures: 2
 
 

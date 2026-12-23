@@ -1,36 +1,8 @@
 
-ly.emad.nasikh.FlowTest:..
-Error in c_scanAndSendToMostUsed(ly.emad.nasikh.FlowTest):
-java.lang.AssertionError
-	at org.junit.Assert.fail(Assert.java:87)
-	at org.junit.Assert.assertTrue(Assert.java:42)
-	at org.junit.Assert.assertTrue(Assert.java:53)
-	at ly.emad.nasikh.FlowTest.c_scanAndSendToMostUsed(FlowTest.kt:69)
+ly.emad.nasikh.FlowTest:.....
 
-Error in d_sentListSearch(ly.emad.nasikh.FlowTest):
-java.lang.AssertionError
-	at org.junit.Assert.fail(Assert.java:87)
-	at org.junit.Assert.assertTrue(Assert.java:42)
-	at org.junit.Assert.assertTrue(Assert.java:53)
-	at ly.emad.nasikh.FlowTest.d_sentListSearch(FlowTest.kt:84)
-.
+Time: 180.513
 
-Time: 135.488
-There were 2 failures:
-1) c_scanAndSendToMostUsed(ly.emad.nasikh.FlowTest)
-java.lang.AssertionError
-	at org.junit.Assert.fail(Assert.java:87)
-	at org.junit.Assert.assertTrue(Assert.java:42)
-	at org.junit.Assert.assertTrue(Assert.java:53)
-	at ly.emad.nasikh.FlowTest.c_scanAndSendToMostUsed(FlowTest.kt:69)
-2) d_sentListSearch(ly.emad.nasikh.FlowTest)
-java.lang.AssertionError
-	at org.junit.Assert.fail(Assert.java:87)
-	at org.junit.Assert.assertTrue(Assert.java:42)
-	at org.junit.Assert.assertTrue(Assert.java:53)
-	at ly.emad.nasikh.FlowTest.d_sentListSearch(FlowTest.kt:84)
-
-FAILURES!!!
-Tests run: 5,  Failures: 2
+OK (5 tests)
 
 
