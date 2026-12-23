@@ -1,56 +1,39 @@
 
 ly.emad.nasikh.MailTest:
 Error in m01_inboxFromOutlook(ly.emad.nasikh.MailTest):
-java.lang.AssertionError
-	at org.junit.Assert.fail(Assert.java:87)
-	at org.junit.Assert.assertTrue(Assert.java:42)
-	at org.junit.Assert.assertTrue(Assert.java:53)
-	at ly.emad.nasikh.MailTest.m01_inboxFromOutlook(MailTest.kt:28)
-.
-Error in m03_readAndReplyAll(ly.emad.nasikh.MailTest):
-java.lang.AssertionError: الرسالة ما انفتحتش
-	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.Base.until(Base.kt:61)
-	at ly.emad.nasikh.MailTest.m03_readAndReplyAll(MailTest.kt:43)
-..
-Error in m06_folders(ly.emad.nasikh.MailTest):
-java.lang.AssertionError: المرسل
-	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.Base.until(Base.kt:61)
-	at ly.emad.nasikh.MailTest.m06_folders(MailTest.kt:96)
-
+java.util.NoSuchElementException: Collection contains no element matching the predicate.
+	at ly.emad.nasikh.MailTest.m01_inboxFromOutlook(MailTest.kt:163)
+.....
 Error in m07_search(ly.emad.nasikh.MailTest):
 java.lang.AssertionError: البحث
 	at org.junit.Assert.fail(Assert.java:89)
 	at ly.emad.nasikh.Base.until(Base.kt:61)
 	at ly.emad.nasikh.MailTest.m07_search(MailTest.kt:103)
-.....
+..
+Error in m10_outlookChangedFallsBack(ly.emad.nasikh.MailTest):
+java.lang.AssertionError: ما قالش إنه ما قدرش يقرا
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:61)
+	at ly.emad.nasikh.MailTest.m10_outlookChangedFallsBack(MailTest.kt:128)
+..
 
-Time: 288.073
-There were 4 failures:
+Time: 258.445
+There were 3 failures:
 1) m01_inboxFromOutlook(ly.emad.nasikh.MailTest)
-java.lang.AssertionError
-	at org.junit.Assert.fail(Assert.java:87)
-	at org.junit.Assert.assertTrue(Assert.java:42)
-	at org.junit.Assert.assertTrue(Assert.java:53)
-	at ly.emad.nasikh.MailTest.m01_inboxFromOutlook(MailTest.kt:28)
-2) m03_readAndReplyAll(ly.emad.nasikh.MailTest)
-java.lang.AssertionError: الرسالة ما انفتحتش
-	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.Base.until(Base.kt:61)
-	at ly.emad.nasikh.MailTest.m03_readAndReplyAll(MailTest.kt:43)
-3) m06_folders(ly.emad.nasikh.MailTest)
-java.lang.AssertionError: المرسل
-	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.Base.until(Base.kt:61)
-	at ly.emad.nasikh.MailTest.m06_folders(MailTest.kt:96)
-4) m07_search(ly.emad.nasikh.MailTest)
+java.util.NoSuchElementException: Collection contains no element matching the predicate.
+	at ly.emad.nasikh.MailTest.m01_inboxFromOutlook(MailTest.kt:163)
+2) m07_search(ly.emad.nasikh.MailTest)
 java.lang.AssertionError: البحث
 	at org.junit.Assert.fail(Assert.java:89)
 	at ly.emad.nasikh.Base.until(Base.kt:61)
 	at ly.emad.nasikh.MailTest.m07_search(MailTest.kt:103)
+3) m10_outlookChangedFallsBack(ly.emad.nasikh.MailTest)
+java.lang.AssertionError: ما قالش إنه ما قدرش يقرا
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:61)
+	at ly.emad.nasikh.MailTest.m10_outlookChangedFallsBack(MailTest.kt:128)
 
 FAILURES!!!
-Tests run: 12,  Failures: 4
+Tests run: 12,  Failures: 3
 
 

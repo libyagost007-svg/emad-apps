@@ -1,81 +1,36 @@
 
-ly.emad.nasikh.FlowTest:
-Error in a_exitPermitSentInBackground(ly.emad.nasikh.FlowTest):
-java.lang.AssertionError: مِرسال ما ضغطش إرسال
-	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.Base.until(Base.kt:61)
-	at ly.emad.nasikh.FlowTest.a_exitPermitSentInBackground(FlowTest.kt:32)
-
-Error in b_typeAheadFromPhoneContactsAndHistory(ly.emad.nasikh.FlowTest):
-java.lang.AssertionError: ما ظهرش: إذن تأخير
-	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.Base.obj(Base.kt:42)
-	at ly.emad.nasikh.Base.tap(Base.kt:44)
-	at ly.emad.nasikh.Base.tap$default(Base.kt:44)
-	at ly.emad.nasikh.FlowTest.b_typeAheadFromPhoneContactsAndHistory(FlowTest.kt:44)
-
+ly.emad.nasikh.FlowTest:..
 Error in c_scanAndSendToMostUsed(ly.emad.nasikh.FlowTest):
-java.lang.AssertionError: ما ظهرش: مسح مستند وإرسال
-	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.Base.obj(Base.kt:42)
-	at ly.emad.nasikh.Base.tap(Base.kt:44)
-	at ly.emad.nasikh.Base.tap$default(Base.kt:44)
-	at ly.emad.nasikh.FlowTest.c_scanAndSendToMostUsed(FlowTest.kt:61)
+java.lang.AssertionError
+	at org.junit.Assert.fail(Assert.java:87)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at org.junit.Assert.assertTrue(Assert.java:53)
+	at ly.emad.nasikh.FlowTest.c_scanAndSendToMostUsed(FlowTest.kt:69)
 
 Error in d_sentListSearch(ly.emad.nasikh.FlowTest):
-java.lang.AssertionError: ما ظهرش: الكل ›
-	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.Base.obj(Base.kt:42)
-	at ly.emad.nasikh.Base.tap(Base.kt:44)
-	at ly.emad.nasikh.Base.tap$default(Base.kt:44)
-	at ly.emad.nasikh.FlowTest.d_sentListSearch(FlowTest.kt:83)
+java.lang.AssertionError
+	at org.junit.Assert.fail(Assert.java:87)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at org.junit.Assert.assertTrue(Assert.java:53)
+	at ly.emad.nasikh.FlowTest.d_sentListSearch(FlowTest.kt:84)
+.
 
-Error in e_designTemplateAndAssign(ly.emad.nasikh.FlowTest):
-java.lang.AssertionError: ما ظهرش: الإدارات والقوالب
-	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.Base.obj(Base.kt:42)
-	at ly.emad.nasikh.Base.tap(Base.kt:44)
-	at ly.emad.nasikh.Base.tap$default(Base.kt:44)
-	at ly.emad.nasikh.FlowTest.e_designTemplateAndAssign(FlowTest.kt:94)
-
-
-Time: 195.39
-There were 5 failures:
-1) a_exitPermitSentInBackground(ly.emad.nasikh.FlowTest)
-java.lang.AssertionError: مِرسال ما ضغطش إرسال
-	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.Base.until(Base.kt:61)
-	at ly.emad.nasikh.FlowTest.a_exitPermitSentInBackground(FlowTest.kt:32)
-2) b_typeAheadFromPhoneContactsAndHistory(ly.emad.nasikh.FlowTest)
-java.lang.AssertionError: ما ظهرش: إذن تأخير
-	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.Base.obj(Base.kt:42)
-	at ly.emad.nasikh.Base.tap(Base.kt:44)
-	at ly.emad.nasikh.Base.tap$default(Base.kt:44)
-	at ly.emad.nasikh.FlowTest.b_typeAheadFromPhoneContactsAndHistory(FlowTest.kt:44)
-3) c_scanAndSendToMostUsed(ly.emad.nasikh.FlowTest)
-java.lang.AssertionError: ما ظهرش: مسح مستند وإرسال
-	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.Base.obj(Base.kt:42)
-	at ly.emad.nasikh.Base.tap(Base.kt:44)
-	at ly.emad.nasikh.Base.tap$default(Base.kt:44)
-	at ly.emad.nasikh.FlowTest.c_scanAndSendToMostUsed(FlowTest.kt:61)
-4) d_sentListSearch(ly.emad.nasikh.FlowTest)
-java.lang.AssertionError: ما ظهرش: الكل ›
-	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.Base.obj(Base.kt:42)
-	at ly.emad.nasikh.Base.tap(Base.kt:44)
-	at ly.emad.nasikh.Base.tap$default(Base.kt:44)
-	at ly.emad.nasikh.FlowTest.d_sentListSearch(FlowTest.kt:83)
-5) e_designTemplateAndAssign(ly.emad.nasikh.FlowTest)
-java.lang.AssertionError: ما ظهرش: الإدارات والقوالب
-	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.Base.obj(Base.kt:42)
-	at ly.emad.nasikh.Base.tap(Base.kt:44)
-	at ly.emad.nasikh.Base.tap$default(Base.kt:44)
-	at ly.emad.nasikh.FlowTest.e_designTemplateAndAssign(FlowTest.kt:94)
+Time: 135.488
+There were 2 failures:
+1) c_scanAndSendToMostUsed(ly.emad.nasikh.FlowTest)
+java.lang.AssertionError
+	at org.junit.Assert.fail(Assert.java:87)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at org.junit.Assert.assertTrue(Assert.java:53)
+	at ly.emad.nasikh.FlowTest.c_scanAndSendToMostUsed(FlowTest.kt:69)
+2) d_sentListSearch(ly.emad.nasikh.FlowTest)
+java.lang.AssertionError
+	at org.junit.Assert.fail(Assert.java:87)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at org.junit.Assert.assertTrue(Assert.java:53)
+	at ly.emad.nasikh.FlowTest.d_sentListSearch(FlowTest.kt:84)
 
 FAILURES!!!
-Tests run: 5,  Failures: 5
+Tests run: 5,  Failures: 2
 
 
