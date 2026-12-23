@@ -1,14 +1,13 @@
-name: Speed lab - remove the lab emulator cache
+name: Speed lab - list Actions caches (read only)
 on:
   push: { branches: [speed-lab-caches] }
-permissions: { actions: write, contents: read }
+  workflow_dispatch:
+permissions: { actions: read, contents: read }
 jobs:
-  clean:
+  list:
     runs-on: ubuntu-latest
     steps:
       - env: { GH_TOKEN: "${{ github.token }}", R: "${{ github.repository }}" }
         run: |
-          # نمسح بس مخزن التجربة (لقطة المحاكي 3 جيجا)، وما نلمسوش أي مفتاح توقيع
-          gh api --paginate "repos/$R/actions/caches?key=avd-34-google_apis-x86_64-4c-v1&ref=refs/heads/speed-lab" --jq '.actions_caches[]|.id' | while read id; do gh api -X DELETE "repos/$R/actions/caches/$id" && echo "deleted cache $id"; done
           gh api repos/$R/actions/cache/usage
-          gh api --paginate "repos/$R/actions/caches?per_page=100" --jq '.actions_caches[]|"\(.size_in_bytes/1048576|floor)MB\t\(.ref)\t\(.key)"' | grep -c keystore
+          gh api --paginate "repos/$R/actions/caches?per_page=100" --jq '.actions_caches[]|"\(.size_in_bytes/1048576|floor)MB\t\(.last_accessed_at)\t\(.ref)\t\(.key)"' | sort -k2
