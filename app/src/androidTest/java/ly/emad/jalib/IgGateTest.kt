@@ -36,7 +36,14 @@ class IgGateTest {
             Thread.sleep(250)
         }
     }
-    private fun see(t: String, ms: Long = 20000) { if (find(t, ms) == null) { shot("missing"); fail("لم يظهر: $t") } }
+    private fun see(t: String, ms: Long = 20000) { if (find(t, ms) == null) { shot("missing"); diag(); fail("لم يظهر: $t") } }
+    /** لو شي ما ظهرش: شن اللي على الشاشة، وحالة الدخول، باش يبان في سجل البناء نفسه. */
+    private fun diag() {
+        val texts = dev.findObjects(By.textContains("")).mapNotNull { runCatching { it.text }.getOrNull() }.filter { it.isNotBlank() }.distinct().take(40)
+        var page: String? = null; var after = -1
+        ins.runOnMainSync { androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(androidx.test.runner.lifecycle.Stage.RESUMED).filterIsInstance<MainActivity>().firstOrNull()?.let { page = it.page; after = it.afterLogin } }
+        note("DIAG page=$page afterLogin=$after loggedIn=${Cookies.has(c, "instagram")} info=${TestHooks.info != null} err=${TestHooks.err != null}\nDIAG screen: " + texts.joinToString(" | "))
+    }
     private fun tap(t: String, ms: Long = 15000) { val o = find(t, ms); if (o == null) { shot("missing"); fail("لم يظهر: $t") }
         try { o!!.click() } catch (e: androidx.test.uiautomator.StaleObjectException) { Thread.sleep(500); find(t, ms)!!.click() } }
     private fun enterUrl(u: String) {
@@ -88,7 +95,7 @@ class IgGateTest {
             enterUrl(reel)
             val real = find("هالريل مقيّد على الزوار", 120000)
             note("real fetch, no account: " + (if (real != null) "restricted card shown" else "card NOT shown"))
-            if (real == null) { TestHooks.err = restrictedMsg; enterUrl(reel); see("هالريل مقيّد على الزوار") }
+            if (real == null) { diag(); TestHooks.err = restrictedMsg; enterUrl(reel); see("هالريل مقيّد على الزوار") }
             Thread.sleep(800); shot("ريل-مقيد-بدون-حساب")
             see("ادخل لإنستقرام وجيبه")
 
@@ -98,6 +105,14 @@ class IgGateTest {
             // ٣) الدخول كمل: جالب يلقطه وحده ويرجع يجيب الريل بدون ما تضغط شي
             TestHooks.err = null
             TestHooks.info = Info(reel, "ريل مقيّد · lepetomanepuant", null, 11, "instagram", listOf(Quality(1080, 4_200_000), Quality(720, 2_600_000)), 180_000, false)
+            // الكوكي الوهمية لو وصلت لإنستقرام يمسحها في ثانية (جلسة مش صحيحة)، فنوقفوا الصفحة قبل ما نحطوها.
+            // في الدخول الحقيقي إنستقرام هو اللي يحط الجلسة الصحيحة، فما فيش سباق.
+            ins.runOnMainSync {
+                val act = androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(androidx.test.runner.lifecycle.Stage.RESUMED).filterIsInstance<MainActivity>().first()
+                fun walk(v: android.view.View) { if (v is android.webkit.WebView) { v.stopLoading(); v.loadUrl("about:blank") } else if (v is android.view.ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i)) }
+                walk(act.window.decorView)
+            }
+            Thread.sleep(1500)
             fakeLogin()
             see("وهذا الريل المقيّد جاهز", 20000); Thread.sleep(800); shot("دخلت-وجاب-الريل")
             assertTrue(Cookies.has(c, "instagram"))
