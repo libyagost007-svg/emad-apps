@@ -1,8 +1,17 @@
 
-ly.emad.khana.FlowTest:.
+ly.emad.khana.FlowTest:
+Error in a_flow(ly.emad.khana.FlowTest):
+java.util.NoSuchElementException: Collection contains no element matching the predicate.
+	at ly.emad.khana.FlowTest.a_flow(FlowTest.kt:128)
 
-Time: 46.294
 
-OK (1 test)
+Time: 28.609
+There was 1 failure:
+1) a_flow(ly.emad.khana.FlowTest)
+java.util.NoSuchElementException: Collection contains no element matching the predicate.
+	at ly.emad.khana.FlowTest.a_flow(FlowTest.kt:128)
+
+FAILURES!!!
+Tests run: 1,  Failures: 1
 
 
