@@ -151,13 +151,25 @@ class SwipeTest {
         var s = dev.wait(Until.findObject(By.desc("شريط القص")), 3000)
         repeat(4) { if (s == null || s!!.visibleBounds.bottom > pages().bottom - 10) { dev.swipe(dev.displayWidth / 2, pages().bottom - 80, dev.displayWidth / 2, pages().top + 120, 25); Thread.sleep(800); s = dev.wait(Until.findObject(By.desc("شريط القص")), 3000) } }
         assertNotNull("شريط القص ظهر", s)
-        val before = dev.findObject(By.textStartsWith("من "))?.text
+        // نص الوقت «من … إلى …»: ممكن يجي لوحده أو مدموج مع عنوان «قص المقطع» في نفس العنصر، فندوروا عليه بـ«إلى»
+        val trimText = {
+            var t: String? = null; val end = System.currentTimeMillis() + 3000
+            while (t == null && System.currentTimeMillis() < end) {
+                t = (dev.findObject(By.textContains(" إلى ")) ?: dev.findObject(By.textStartsWith("من ")) ?: dev.findObject(By.descContains(" إلى ")))?.let { it.text ?: it.contentDescription }
+                if (t == null) Thread.sleep(200)
+            }
+            if (t == null) runCatching { dev.dumpWindowHierarchy(File(out, "10_tree.xml")) }
+            t
+        }
+        val before = trimText()
+        assertNotNull("نص وقت القص ظهر", before)
         val b = s!!.visibleBounds; val y = b.centerY()
         // نمسك مقبض النهاية ونجروه للنص: الصبع يمشي في نفس اتجاه السحب للتبويب الجاي
         val start = if (nextDir() > 0) b.left + 14 else b.right - 14
         dev.swipe(start, y, b.centerX(), y, 25); Thread.sleep(800); shot("10_trim")
         assertEquals("شريط القص ما يبدلش التبويب", 0, tab())
-        assertNotEquals("المقبض تحرك", before, dev.findObject(By.textStartsWith("من "))?.text)
+        val after = trimText(); assertNotNull("نص وقت القص بعد السحب", after)
+        assertNotEquals("المقبض تحرك", before, after)
     }
 
     @Test fun t11_libraryFilterRowDoesNotSwitch() {

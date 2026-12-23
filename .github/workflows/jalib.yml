@@ -86,14 +86,21 @@ jobs:
           git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
           git add -f out; git commit -qm "نتائج البناء والاختبار"; git push -q origin HEAD:jalib
 
-  # ريلز إنستقرام المقيّدة: هاتف افتراضي ثاني في نفس الوقت مع باقي الاختبارات
-  igtest:
+  # باقي الاختبارات، كل جزء في هاتف افتراضي خاص بيه في نفس الوقت (السحب، ريلز إنستقرام المقيّدة)
+  parts:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { cls: SwipeTest, dir: swipe }
+          - { cls: IgGateTest, dir: ig }
+    name: "اختبار ${{ matrix.cls }}"
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - name: Free disk
-        run: chmod +x gradlew ig.sh; rm -rf out; mkdir -p out; sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/share/swift /usr/local/share/boost
+        run: chmod +x gradlew part.sh; rm -rf out; mkdir -p out; sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/share/swift /usr/local/share/boost
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
@@ -106,19 +113,21 @@ jobs:
           keytool -list -keystore app/app.keystore -storepass android -alias androiddebugkey > /dev/null 2>&1 || cp /tmp/fallback.keystore app/app.keystore
       - name: Build emulator APKs
         run: ./gradlew --no-daemon -Pemu assembleDebug assembleDebugAndroidTest
+      - name: Tools for the test server
+        run: sudo rm -f /var/lib/man-db/auto-update; which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null)
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
-        with: { api-level: 34, arch: x86_64, target: google_apis, profile: pixel_6, cores: 2, emulator-boot-timeout: 400, disk-size: 6144M, ram-size: 4096M, emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim", script: ./ig.sh }
+        with: { api-level: 34, arch: x86_64, target: google_apis, profile: pixel_6, cores: 2, emulator-boot-timeout: 400, disk-size: 6144M, ram-size: 4096M, disable-animations: false, emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim", script: "./part.sh ${{ matrix.cls }} ${{ matrix.dir }}" }
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: ig-results, path: out/, retention-days: 7 }
+        with: { name: "results-${{ matrix.cls }}", path: out/, retention-days: 7 }
       - name: Tests passed?
         run: |
-          tail -20 out/ig-test.txt; cat out/ig/ig.txt || true
-          grep -q "^OK (" out/ig-test.txt && ! grep -q "FAILURES" out/ig-test.txt || { echo "::error::Instagram tests failed"; exit 1; }
+          tail -20 out/test.txt; cat out/ig/ig.txt 2>/dev/null || true
+          grep -q "^OK (" out/test.txt && ! grep -q "FAILURES" out/test.txt || { echo "::error::${{ matrix.cls }} failed"; exit 1; }
 
   # البطارية: نفس الكود (نسخة المحاكي)، في نفس الوقت مع الاختبارات. يوقف النشر لو يصرف أكثر من النسخة اللي قبله
   battery:
@@ -171,7 +180,7 @@ jobs:
 
   # النشر بس بعد ما تنجح كل اختبارات المحاكي على نفس الكود، وبعد ما يتأكد إنه يتثبت فوق اللي قبله
   publish:
-    needs: [phone, build, battery, igtest]
+    needs: [phone, build, battery, parts]
     if: contains(github.event.head_commit.message, '[apk]')
     runs-on: ubuntu-latest
     steps:

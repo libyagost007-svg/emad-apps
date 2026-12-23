@@ -11,9 +11,9 @@ adb root; sleep 4; adb wait-for-device; adb logcat -c
 adb shell settings put global hide_error_dialogs 1; adb shell settings put secure anr_show_background 0; adb shell wm size 720x1600; adb shell wm density 280; sleep 40; adb shell input keyevent 4; adb shell input keyevent 3
 adb install -r -g app/build/outputs/apk/debug/app-debug.apk; adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 adb shell pm grant ly.emad.jalib android.permission.POST_NOTIFICATIONS; adb shell appops set ly.emad.jalib SYSTEM_ALERT_WINDOW allow
-timeout 1700 adb shell am instrument -w -e debug false -e notClass ly.emad.jalib.IgGateTest ly.emad.jalib.test/androidx.test.runner.AndroidJUnitRunner | tee $O/test.txt
+timeout 1700 adb shell am instrument -w -e debug false -e class ly.emad.jalib.FlowTest ly.emad.jalib.test/androidx.test.runner.AndroidJUnitRunner | tee $O/test.txt
 adb pull /sdcard/Android/data/ly.emad.jalib/files/shots $O/
-adb pull /sdcard/Android/data/ly.emad.jalib/files/swipe $O/
+# شريط السحب يتجرب في هاتف ثاني بالتوازي (part.sh)
 adb shell ls -la /sdcard/Movies/جالب /sdcard/Music/جالب > $O/files.txt 2>&1
 adb logcat -d | grep -E "jalib|AndroidRuntime|youtubedl|FATAL" | tail -250 > $O/logcat.txt
 # النسخة النهائية: تشتغل وتفتح
