@@ -16,13 +16,8 @@ cur_bw = NB if kind == 'line' else WB
 LVOLD, AUTOBW = 64, 32
 V = [
     ('A_current', 16000, 0, 0.08, 60, cur_bw, 9, 'الحالي في صدى 1.01'),
-    ('K_autobw', 16000, AUTOBW, 0.08, 60, WB, 9, 'نطاق يتبدل كل جملة'),
-    ('L_aut_level', 16000, AUTOBW | LEVEL | LIMIT, 0.08, 60, WB, 9, 'نطاق لكل جملة + رفع الطرف الواطي'),
-    ('M_aut_level_dn', 16000, AUTOBW | LEVEL | LIMIT | DEN, 0.08, 60, WB, 9, 'L + إزالة ضجة'),
-    ('Q_aut_level_dnsoft', 16000, AUTOBW | LEVEL | LIMIT | DEN | 128, 0.08, 60, WB, 9, 'L + إزالة ضجة أخف'),
-    ('R_aut_level_dnsoft_after', 16000, AUTOBW | LEVEL | LIMIT | DEN | 128 | 256, 0.08, 60, WB, 9, 'L + إزالة ضجة أخف بعد الرفع'),
-    ('S_aut_level_dn_after', 16000, AUTOBW | LEVEL | LIMIT | DEN | 256, 0.08, 60, WB, 9, 'L + إزالة ضجة بعد الرفع'),
-    ('O_aut_dnsoft', 16000, AUTOBW | DEN | 128, 0.08, 60, WB, 9, 'نطاق لكل جملة + إزالة ضجة أخف بس'),
+    ('Q_aut_level_dnsoft', 16000, AUTOBW | LEVEL | LIMIT | DEN | 128, 0.08, 60, WB, 9, 'نطاق لكل جملة + رفع الواطي + إزالة ضجة أخف'),
+    ('T_level_dnsoft', 16000, LEVEL | LIMIT | DEN | 128, 0.08, 60, WB, 9, 'نطاق عريض + رفع الواطي + إزالة ضجة أخف'),
 ]
 def align(ref, deg):
     a = ref[:160000]; best, lag = -1e18, 0
