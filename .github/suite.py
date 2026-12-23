@@ -1913,7 +1913,8 @@ def s_editor_heavy():
             return
         check(sheet_yes("كمل"), "ت has a corner symbol: the command asks first")
         time.sleep(0.6)
-        check(find_scrolling("desc:ملخص الزر يكتب ت · مطوّل: تحديد الكل", 4, ed_avoid()),
+        ed_home()
+        check(find_scrolling("desc:ملخص الزر يكتب ت · مطوّل: تحديد الكل", 6, ed_avoid()),
               "ت's card says «يكتب ت · مطوّل: تحديد الكل»")
         check(ta in kb.editor().dots, "ت gets the gold dot")
         k = dock_key("ت")
