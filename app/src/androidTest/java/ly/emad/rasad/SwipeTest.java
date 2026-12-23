@@ -118,7 +118,7 @@ public class SwipeTest {
         assertTrue("منطقة الصفحات لها ارتفاع حقيقي: " + diag(), r[3] > 200);
         int[] pill = on(a -> { View p = (View) a.pager().getRootView().findViewWithTag("pill"); int[] o = new int[2]; p.getLocationOnScreen(o); return new int[]{o[0], o[1], p.getWidth(), p.getHeight()}; });
         int[] t0 = on(a -> { View t = a.tabView(0); int[] o = new int[2]; t.getLocationOnScreen(o); return new int[]{o[0], o[1], t.getWidth(), t.getHeight()}; });
-        assertTrue("الحبة الذهبية تحت تبويب «الآن»", Math.abs((pill[0] + pill[2] / 2) - (t0[0] + t0[2] / 2)) < 6 && pill[3] > 10 && pill[3] <= t0[3] + 2);
+        assertTrue("الحبة الذهبية تحت تبويب «الآن» pill=" + java.util.Arrays.toString(pill) + " tab=" + java.util.Arrays.toString(t0), Math.abs((pill[0] + pill[2] / 2) - (t0[0] + t0[2] / 2)) < 6 && pill[3] > 10 && pill[3] <= t0[3] + 2);
     }
 
     @Test public void s01_swipeWalksThroughAllTabsBothWays() {
@@ -191,7 +191,8 @@ public class SwipeTest {
         drag(x0, y, x1, y, 350, true); settle();
         assertEquals("الشريط ما يبدلش التبويب", 2, tab());
         int after = on(a -> sb.get().getProgress());
-        assertNotEquals("الشريط تحرك", before, after);
+        assertNotEquals("الشريط تحرك seek=" + java.util.Arrays.toString(o) + " enabled=" + on(a -> sb.get().isEnabled()) + " max=" + on(a -> sb.get().getMax())
+                + " downs=" + on(a -> a.pager().downs) + " from=" + x0 + " to=" + x1 + " y=" + y + " " + diag(), before, after);
         // نرجعوه زي ما كان
         sc.onActivity(a -> sb.get().setProgress(before));
     }
