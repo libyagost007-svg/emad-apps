@@ -51,6 +51,8 @@ fun HomeScreen(a: MainActivity) {
     var loading by remember { mutableStateOf(false) }
     var info by remember { mutableStateOf<Info?>(null) }
     var err by remember { mutableStateOf<String?>(null) }
+    var gate by remember { mutableStateOf(Gate.NONE) }
+    var fixed by remember { mutableStateOf(false) }   // الجلب نجح بعد ما دخلت لإنستقرام
     var kind by remember { mutableStateOf(Kind.VIDEO) }
     var height by remember { mutableIntStateOf(-1) }
     var afmt by remember { mutableStateOf(Prefs.audioFmt) }
@@ -61,14 +63,23 @@ fun HomeScreen(a: MainActivity) {
     fun fetch(u: String) {
         val link = findUrl(u) ?: u.trim()
         if (link.isBlank()) return
-        focus.clearFocus(); loading = true; err = null; info = null; trim = false
+        val retryAfterLogin = gate != Gate.NONE
+        focus.clearFocus(); loading = true; err = null; gate = Gate.NONE; fixed = false; info = null; trim = false
         scope.launch {
-            runCatching { withContext(Dispatchers.IO) { TestHooks.info ?: Engine.info(c, link) } }
-                .onSuccess { i -> info = i; height = i.qualities.firstOrNull { it.height in 1..1080 }?.height ?: i.qualities.first().height; range = 0f..1f }
-                .onFailure { err = Engine.friendly(it.message) }
+            runCatching { withContext(Dispatchers.IO) { TestHooks.err?.let { throw RuntimeException(it) }; TestHooks.info ?: Engine.info(c, link) } }
+                .onSuccess { i -> info = i; fixed = retryAfterLogin; height = i.qualities.firstOrNull { it.height in 1..1080 }?.height ?: i.qualities.first().height; range = 0f..1f }
+                .onFailure { t ->
+                    val g = withContext(Dispatchers.IO) { Engine.gate(c, t.message) }
+                    // الدخول انتهى: نمسحوه من جالب باش المرة الجاية يطلب دخول جديد بدل ما يطيح بنفس الخطأ
+                    if (g == Gate.IG_EXPIRED) withContext(Dispatchers.IO) { Cookies.remove(c, "instagram") }
+                    gate = g; err = if (g == Gate.NONE) Engine.friendly(t.message) else ""
+                }
             loading = false
         }
     }
+
+    // رجعت من صفحة الدخول: نعاودوا نجيبوا نفس الرابط وحدنا
+    LaunchedEffect(a.afterLogin) { if (a.afterLogin > 0 && url.isNotBlank()) fetch(url) }
 
     // رابط من زر المشاركة
     LaunchedEffect(a.shared) { a.shared?.let { url = it; auto = false; a.shared = null; fetch(it) } }
@@ -82,7 +93,9 @@ fun HomeScreen(a: MainActivity) {
         }
     }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(bottom = 18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    val showGate = gate != Gate.NONE && err != null && !loading
+    Box(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(bottom = if (showGate) 150.dp else 18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         // حقل الرابط
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Frost).border(1.dp, if (url.isNotBlank()) Royal.copy(alpha = .5f) else Line, RoundedCornerShape(18.dp))
             .padding(start = 14.dp, end = 8.dp).height(58.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -109,12 +122,17 @@ fun HomeScreen(a: MainActivity) {
                     Shimmer(Modifier.fillMaxWidth().height(190.dp)); Shimmer(Modifier.fillMaxWidth(.8f).height(20.dp)); Shimmer(Modifier.fillMaxWidth().height(48.dp))
                     Text("يجلب المعلومات من الموقع…", color = Muted, fontSize = 13.sp)
                 }
+                e != null && gate != Gate.NONE -> GateCard(gate)
                 e != null -> Card {
                     Row(verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Rounded.ErrorOutline, null, tint = Danger); Spacer(Modifier.width(8.dp)); Text("تعذّر جلب الفيديو", fontWeight = FontWeight.Bold) }
                     Spacer(Modifier.height(6.dp)); Text(e, color = Muted, fontSize = 14.sp)
                     Spacer(Modifier.height(12.dp)); BigButton("إعادة المحاولة", Icons.Rounded.Refresh, Modifier.fillMaxWidth(), primary = false) { fetch(url) }
                 }
                 inf != null -> Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    if (fixed) Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Good.copy(alpha = .1f)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Rounded.CheckCircle, null, tint = Good); Spacer(Modifier.width(8.dp))
+                        Text("دخلت لإنستقرام، وهذا الريل المقيّد جاهز", color = Good, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    }
                     Preview(inf)
                     // فيديو أو صوت
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -152,6 +170,51 @@ fun HomeScreen(a: MainActivity) {
             }
         }
         ActiveMini(a)
+    }
+    // أزرار الدخول تحت قريبة من الصبع، والشرح فوق
+    AnimatedVisibility(showGate, Modifier.align(Alignment.BottomCenter), enter = slideInVertically { it } + fadeIn(), exit = fadeOut()) {
+        Column(Modifier.fillMaxWidth().background(Snow).padding(horizontal = 18.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            when (gate) {
+                Gate.IG_BLOCKED -> Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    BigButton("حساب ثاني", Icons.Rounded.SwitchAccount, Modifier.weight(1f), primary = false) { Cookies.remove(c, "instagram"); a.loginSite = "instagram"; a.page = "login" }
+                    BigButton("إعادة المحاولة", Icons.Rounded.Refresh, Modifier.weight(1f)) { fetch(url) }
+                }
+                else -> {
+                    BigButton(if (gate == Gate.IG_EXPIRED) "ادخل من جديد وجيبه" else "ادخل لإنستقرام وجيبه", Icons.Rounded.Login, Modifier.fillMaxWidth().height(56.dp)) { a.loginSite = "instagram"; a.page = "login" }
+                    BigButton("إعادة المحاولة", Icons.Rounded.Refresh, Modifier.fillMaxWidth(), primary = false) { fetch(url) }
+                }
+            }
+        }
+    }
+    }
+}
+
+/** شرح ليش الريل ما جاش، بكلام واضح. الأزرار تحت الشاشة. */
+@Composable
+private fun GateCard(g: Gate) {
+    val (icon, title, body) = when (g) {
+        Gate.IG_EXPIRED -> Triple(Icons.Rounded.LockClock, "دخولك لإنستقرام انتهى",
+            "إنستقرام طلّعك من الحساب اللي في جالب (تغيّرت كلمة السر أو الجلسة قدمت). ادخل من جديد، وجالب يرجع يجيب الريل وحده.")
+        Gate.IG_BLOCKED -> Triple(Icons.Rounded.Block, "إنستقرام مانع هالريل حتى على حسابك",
+            "حسابك داخل في جالب، لكن إنستقرام ما يخليه يشوف هالريل (ممكن عمر الحساب أو بلده). افتحه في تطبيق إنستقرام بنفس الحساب: لو ما ظهرش، ادخل بحساب ثاني.")
+        Gate.IG_VISITOR_LIMIT -> Triple(Icons.Rounded.Lock, "إنستقرام يبي دخول باش يعطيك هالفيديو",
+            "إنستقرام قافل الجلب كزائر توا (كثرة طلبات من نفس الشبكة، أو المنشور يبي حساب). ادخل لحسابك مرة وحدة من جالب، وبعدها يجيبه عادي.")
+        else -> Triple(Icons.Rounded.Lock, "هالريل مقيّد على الزوار",
+            "صاحبه خلاه يبان بس للحسابات الداخلة (حسب العمر أو البلد)، وجالب يجلب كزائر. ادخل لحسابك في إنستقرام مرة وحدة من جالب، وبعدها يجيب هالريل وأي ريل مقيّد زيه.")
+    }
+    Card {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(Ice), contentAlignment = Alignment.Center) { Icon(icon, null, tint = Royal) }
+            Spacer(Modifier.width(10.dp)); Text(title, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        }
+        Spacer(Modifier.height(8.dp)); Text(body, color = Muted, fontSize = 14.sp, lineHeight = 21.sp)
+        if (g == Gate.IG_LOGIN || g == Gate.IG_VISITOR_LIMIT) {
+            Spacer(Modifier.height(10.dp))
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Frost).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.Shield, null, tint = Good, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(8.dp))
+                Text("كلمة السر تكتبها في صفحة إنستقرام نفسها، والدخول يتحفظ في جوالك بس.", color = Ink, fontSize = 12.sp, lineHeight = 17.sp)
+            }
+        }
     }
 }
 

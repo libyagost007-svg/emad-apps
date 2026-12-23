@@ -371,9 +371,9 @@ fun SettingsScreen(a: MainActivity) {
 
 // ———————————————————— حسابات المواقع ————————————————————
 
-private data class Site(val key: String, val login: String, val hosts: List<String>, val domain: String)
-private val sitesList = listOf(
-    Site("instagram", "https://www.instagram.com/accounts/login/", listOf("https://www.instagram.com"), ".instagram.com"),
+data class Site(val key: String, val login: String, val hosts: List<String>, val domain: String, val auth: String? = null, val home: String? = null)
+val sitesList = listOf(
+    Site("instagram", "https://www.instagram.com/accounts/login/", listOf("https://www.instagram.com", "https://i.instagram.com"), ".instagram.com", auth = "sessionid", home = "https://www.instagram.com/"),
     Site("facebook", "https://m.facebook.com/login/", listOf("https://www.facebook.com", "https://m.facebook.com"), ".facebook.com"),
     Site("tiktok", "https://www.tiktok.com/login", listOf("https://www.tiktok.com"), ".tiktok.com"),
     Site("x", "https://x.com/i/flow/login", listOf("https://x.com"), ".x.com"),
@@ -383,47 +383,104 @@ private val sitesList = listOf(
 object Cookies {
     private fun dir(c: Context) = File(c.filesDir, "cookies").apply { mkdirs() }
     fun has(c: Context, k: String) = File(dir(c), "$k.txt").length() > 10
-    fun save(c: Context, k: String, lines: List<String>) { File(dir(c), "$k.txt").writeText(lines.joinToString("\n")); merge(c) }
-    fun remove(c: Context, k: String) { File(dir(c), "$k.txt").delete(); merge(c) }
-    private fun merge(c: Context) {
+    fun save(c: Context, k: String, lines: List<String>) { File(dir(c), "$k.txt").writeText(lines.joinToString("\n")); sync(c) }
+    fun remove(c: Context, k: String) { File(dir(c), "$k.txt").delete(); sync(c) }
+    /** يبني ملف المحرك من حسابات المواقع (المصدر الثابت). */
+    fun sync(c: Context) {
         val all = dir(c).listFiles()?.filter { it.extension == "txt" }?.joinToString("\n") { it.readText() } ?: ""
         Engine.cookieFile(c).writeText("# Netscape HTTP Cookie File\n$all\n")
     }
+    /** ينسخ دخول الموقع من متصفح جالب. يرجع false لو الدخول ما كملش (إنستقرام: ما فيش sessionid). */
+    fun capture(c: Context, s: Site): Boolean {
+        val cm = CookieManager.getInstance(); cm.flush()
+        val exp = System.currentTimeMillis() / 1000 + 365L * 86400
+        val pairs = s.hosts.flatMap { h -> (cm.getCookie(h) ?: "").split(";").mapNotNull { kv ->
+            val p = kv.trim().split("=", limit = 2); if (p.size == 2 && p[0].isNotBlank() && p[1].isNotBlank()) p[0] to p[1] else null } }.distinctBy { it.first }
+        if (pairs.isEmpty() || (s.auth != null && pairs.none { it.first == s.auth })) return false
+        save(c, s.key, pairs.map { (k, v) -> "${s.domain}\tTRUE\t/\tTRUE\t$exp\t$k\t$v" }); return true
+    }
+    fun loggedIn(s: Site) = s.auth != null && (CookieManager.getInstance().getCookie(s.hosts.first()) ?: "").split(";").any { kv ->
+        val p = kv.trim().split("=", limit = 2); p.size == 2 && p[0] == s.auth && p[1].isNotBlank() }
 }
 
+/** صفحة دخول الموقع داخل جالب. البيانات فوق، والأزرار تحت قريبة من الصبع. ترجع وحدها أول ما الدخول يكمل. */
 @SuppressLint("SetJavaScriptEnabled")
+@Composable
+fun LoginPage(s: Site, why: String? = null, onDone: (Boolean) -> Unit) {
+    val c = LocalContext.current
+    var web by remember { mutableStateOf<WebView?>(null) }
+    var finished by remember { mutableStateOf(false) }
+    var hint by remember { mutableStateOf<String?>(null) }   // ملاحظة فوق لو فتحنا الصفحة الرئيسية بدل صفحة الدخول
+    var failed by remember { mutableStateOf(false) }         // إنستقرام ما فتحش (نت أو رفض): رسالتنا بدل صفحة الخطأ
+    fun finish(ok: Boolean) { if (finished) return; finished = true
+        if (ok) Toast.makeText(c, "دخلت لـ${siteName(s.key)} ✓", Toast.LENGTH_SHORT).show(); onDone(ok) }
+    // نتأكدوا من الدخول بس والصفحة مفتوحة (ثانية ونص)، وتوقف أول ما تتسكر: ما فيش شغل في الخلفية
+    if (s.auth != null) LaunchedEffect(s.key) {
+        while (!finished) { kotlinx.coroutines.delay(1500); if (Cookies.loggedIn(s) && Cookies.capture(c, s)) finish(true) }
+    }
+    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp).clip(RoundedCornerShape(18.dp)).background(Frost).border(1.dp, Line, RoundedCornerShape(18.dp)).padding(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(siteIcon(s.key), null, tint = siteColor(s.key)); Spacer(Modifier.width(10.dp))
+                Text("ادخل لحسابك في ${siteName(s.key)}", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            }
+            Spacer(Modifier.height(6.dp))
+            Text(why ?: "كلمة السر تكتبها في صفحة ${siteName(s.key)} نفسها. جالب يحفظ الدخول في جوالك بس، وأول ما تدخل يرجع وحده.", color = Muted, fontSize = 13.sp, lineHeight = 19.sp)
+            hint?.let { Spacer(Modifier.height(6.dp)); Text(it, color = Royal, fontWeight = FontWeight.Bold, fontSize = 13.sp) }
+        }
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+        AndroidView({ WebView(it).apply {
+            settings.javaScriptEnabled = true; settings.domStorageEnabled = true
+            settings.userAgentString = settings.userAgentString.replace("; wv", "").replace(Regex("Version/[\\d.]+ "), "")
+            CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
+            webViewClient = object : WebViewClient() {
+                var fellBack = false
+                override fun onPageFinished(v: WebView?, u: String?) { if (Cookies.loggedIn(s) && Cookies.capture(c, s)) finish(true) }
+                // روابط تفتح تطبيق إنستقرام (Open Instagram) تطلعك من جالب: نخلوك هني
+                override fun shouldOverrideUrlLoading(v: WebView?, r: android.webkit.WebResourceRequest?): Boolean {
+                    val sc = r?.url?.scheme ?: return false
+                    if (sc == "http" || sc == "https") return false
+                    Toast.makeText(c, "خلّيك هني: اضغط Log in وادخل من الصفحة", Toast.LENGTH_SHORT).show(); return true
+                }
+                override fun onReceivedHttpError(v: WebView?, r: android.webkit.WebResourceRequest?, e: android.webkit.WebResourceResponse?) {
+                    if (r?.isForMainFrame != true) return
+                    // صفحة الدخول المباشرة ممكن ترفض (429 كثرة طلبات): نفتحوا الصفحة الرئيسية، وفيها زر Log in يفتح نفس النموذج
+                    if (!fellBack && s.home != null && (e?.statusCode ?: 0) >= 400) { fellBack = true; hint = "اضغط «Log in» تحت وادخل"; v?.post { v.loadUrl(s.home) } }
+                    else if ((e?.statusCode ?: 0) >= 400) failed = true
+                }
+                override fun onReceivedError(v: WebView?, r: android.webkit.WebResourceRequest?, e: android.webkit.WebResourceError?) {
+                    if (r?.isForMainFrame == true) failed = true
+                }
+            }
+            loadUrl(s.login); web = this
+        } }, Modifier.fillMaxSize())
+            if (failed) Column(Modifier.fillMaxSize().background(Snow).padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(Icons.Rounded.WifiOff, null, tint = Muted, modifier = Modifier.size(40.dp)); Spacer(Modifier.height(10.dp))
+                Text("${siteName(s.key)} ما فتحش توا", fontWeight = FontWeight.Bold); Spacer(Modifier.height(4.dp))
+                Text("تأكد من النت، أو ${siteName(s.key)} رافض مؤقتًا. جرّب بعد شوي.", color = Muted, fontSize = 13.sp)
+                Spacer(Modifier.height(14.dp)); BigButton("حاول مرة ثانية", Icons.Rounded.Refresh, Modifier.fillMaxWidth(.7f), primary = false) { failed = false; web?.loadUrl(s.home ?: s.login) }
+            }
+        }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            BigButton("إلغاء", Icons.Rounded.Close, Modifier.weight(1f), primary = false) { finish(false) }
+            // لو الصفحة طلعت فاضية أو علقت
+            Box(Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)).border(1.dp, Line, RoundedCornerShape(16.dp)).press { failed = false; web?.reload() }.semantics { contentDescription = "تحديث الصفحة" },
+                contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Refresh, null, tint = Royal) }
+            BigButton("دخلت", Icons.Rounded.Check, Modifier.weight(1f)) {
+                if (Cookies.capture(c, s)) finish(true) else Toast.makeText(c, "لسه ما دخلتش لـ${siteName(s.key)}", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+    DisposableEffect(Unit) { onDispose { web?.destroy() } }
+}
+
 @Composable
 fun AccountsScreen(a: MainActivity) {
     val c = LocalContext.current
     var open by remember { mutableStateOf<Site?>(null) }
     var tick by remember { mutableIntStateOf(0) }
     val s = open
-    if (s != null) {
-        var web by remember { mutableStateOf<WebView?>(null) }
-        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
-            Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconBtn(Icons.Rounded.Close, "إلغاء", Ink) { open = null }
-                Text("سجّل دخولك في ${siteName(s.key)}", Modifier.weight(1f), fontWeight = FontWeight.Bold)
-                BigButton("تم", Icons.Rounded.Check, Modifier.width(96.dp)) {
-                    val cm = CookieManager.getInstance(); cm.flush()
-                    val exp = System.currentTimeMillis() / 1000 + 365L * 86400
-                    val lines = s.hosts.flatMap { h -> (cm.getCookie(h) ?: "").split(";").mapNotNull { kv ->
-                        val p = kv.trim().split("=", limit = 2); if (p.size == 2 && p[0].isNotBlank()) "${s.domain}\tTRUE\t/\tTRUE\t$exp\t${p[0]}\t${p[1]}" else null } }.distinct()
-                    if (lines.isEmpty()) Toast.makeText(c, "ما تم تسجيل الدخول", Toast.LENGTH_SHORT).show()
-                    else { Cookies.save(c, s.key, lines); Toast.makeText(c, "تم حفظ حساب ${siteName(s.key)}", Toast.LENGTH_SHORT).show() }
-                    open = null; tick++
-                }
-            }
-            AndroidView({ WebView(it).apply {
-                settings.javaScriptEnabled = true; settings.domStorageEnabled = true
-                settings.userAgentString = settings.userAgentString.replace("; wv", "").replace(Regex("Version/[\\d.]+ "), "")
-                CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
-                webViewClient = WebViewClient(); loadUrl(s.login); web = this
-            } }, Modifier.fillMaxSize())
-        }
-        DisposableEffect(Unit) { onDispose { web?.destroy() } }
-        return
-    }
+    if (s != null) { LoginPage(s) { open = null; tick++ }; return }
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
         Header("حسابات المواقع") { a.page = "settings" }
         Column(Modifier.padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {

@@ -52,6 +52,8 @@ class MainActivity : FragmentActivity() {
     var page by mutableStateOf<String?>(null)     // صفحة فوق التبويبات: settings / accounts / player
     var playing by mutableStateOf<Rec?>(null)
     var shared by mutableStateOf<String?>(null)   // رابط وصل بالمشاركة
+    var loginSite by mutableStateOf<String?>(null) // دخول طلبته شاشة الجلب (مثلاً ريل إنستقرام مقيّد)
+    var afterLogin by mutableIntStateOf(0)        // يزيد لما الدخول يكمل، فالشاشة تعاود الجلب وحدها
     var unlocked by mutableStateOf(false)
     @Volatile var unlockAsks = 0                 // للاختبار: كم مرة طلبنا البصمة
     @Volatile var visiblePages: List<Int> = emptyList()   // للاختبار: الصفحات الباينة على الشاشة توا
@@ -122,6 +124,11 @@ private fun Root(a: MainActivity) {
                 when (a.page) {
                     "settings" -> SettingsScreen(a)
                     "accounts" -> AccountsScreen(a)
+                    "login" -> sitesList.firstOrNull { it.key == a.loginSite }?.let { st ->
+                        LoginPage(st, "إنستقرام ما يورّي هالريل إلا لحساب داخل. ادخل مرة وحدة، وجالب يرجع وحده ويجيبه. كلمة السر تكتبها في صفحة إنستقرام نفسها.") { ok ->
+                            a.page = null; if (ok) a.afterLogin++
+                        }
+                    }
                     "player" -> a.playing?.let { PlayerScreen(it) { a.page = null } }
                 }
             }
