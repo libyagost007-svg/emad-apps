@@ -190,7 +190,7 @@ let db = CLOUD ? {accounts:[]} : load();
 let view = {name: CLOUD ? 'login' : 'home', id:null, q:''};
 /* 2.1: while Firebase restores the saved sign-in, show the app's own frame instead of the login card. */
 let booting = CLOUD && !!localStorage.getItem('ledger_last_uid');
-if(booting)setTimeout(()=>{if(booting&&!me){booting=false;render();}},8000);
+if(booting)setTimeout(()=>{if(booting&&!me){const m=document.getElementById('bootMsg');if(m)m.textContent='النت ضعيف، الحسابات تطلع من آخر نسخة محفوظة على الجوال';}},8000);
 window.__bootLog=[];
 let privateUnlocked=false,pinGateActive=false,myCalls=[],myCallsUnsub=null,privateLockTimer=null,pinAttempts=0,pinLockedUntil=0;
 let holderPermissions={calls:true,private:true},userPermUnsub=null,userPermissions={},accountLoadError=null,holderUserDoc=null;
@@ -279,7 +279,7 @@ function stopRinging(callId,reason){
   try{const id=callId||activeCallId;if(id&&window.Android?.cancelCallNotification)Android.cancelCallNotification(id);}catch(e){}
   if(reason)callDebugStep('ringing stopped ('+reason+')');
 }
-const APP_BUILD_VERSION='2.1',APP_BUILD_TIME='2026-12-23';
+const APP_BUILD_VERSION='2.1.1',APP_BUILD_TIME='2026-12-23';
 let callStream=null,callAudioOn=true,callVideoOn=true,callSpeakerOn=true,callModeVideo=false,callConnectedAt=0,mediaPermissionReady=false,callIceQueue=[],activeCallId=null,callDocId='—',callCallerUid='—',callCalleeUid='—',callRole='—',answerApplied=false,callInProgress=false,incomingPromptId=null,callSignalUnsubs=[],callAttemptTimer=null,firstCandidateWriteLogged=false;
 try{['callInProgress','activeCallId','ledger_callInProgress','ledger_activeCallId'].forEach(k=>{localStorage.removeItem(k);sessionStorage.removeItem(k);});}catch(e){}
 const FORCE_RELAY=localStorage.getItem('ledger_force_relay')==='1';
@@ -575,7 +575,7 @@ function showPinEntry(uid){pinGateActive=true;document.body.insertAdjacentHTML('
 async function submitPinGate(setup){const uid=me?.uid;if(!uid)return;const a=document.getElementById('pin1')?.value||'',b=document.getElementById('pin2')?.value||'',msg=document.getElementById('pinMsg');if(!/^\d{4}$/.test(a)){if(msg)msg.textContent='اكتب 4 أرقام بالضبط';return;}if(setup&&a!==b){if(msg)msg.textContent='الرمزان غير متطابقين';return;}if(!setup&&Date.now()<pinLockedUntil){if(msg)msg.textContent='محاولات كثيرة، انتظر قليلاً';return;}if(setup){const salt=crypto.getRandomValues(new Uint8Array(16));const saltText=Array.from(salt).map(x=>x.toString(16).padStart(2,'0')).join('');const hash=await pinHash(uid,a,saltText);localStorage.setItem(pinKey(uid),JSON.stringify({salt:saltText,hash}));closePinGate();privateUnlocked=true;startPrivateLockTimer();toast('تم إنشاء الرمز');if(window._pinResolve)window._pinResolve(true);window._pinResolve=null;privateLanding();return;}const rec=getPinRecord(uid),hash=rec?await pinHash(uid,a,rec.salt):'';if(rec&&hash===rec.hash){pinAttempts=0;closePinGate();privateUnlocked=true;FX.unlocked=true;startPrivateLockTimer();privateLanding();}else{pinAttempts++;if(pinAttempts>=5){pinLockedUntil=Date.now()+60000;pinAttempts=0;if(msg)msg.textContent='تم قفل المحاولة لمدة دقيقة';fxPinBad();}else if(msg)msg.textContent='الرمز غير صحيح';fxPinBad();}}
 function cancelPinGate(){if(window._pinResolve){window._pinResolve(false);window._pinResolve=null;}closePinGate();}
 function openPrivateSection(){if(!me)return;const rec=getPinRecord(me.uid);if(!rec){showPinSetup(me.uid);return;}showPinEntry(me.uid);}
-function bootHTML(){return `<div class="calls-shell"><div class="bar"><span class="circle ghost"></span><h1>دفتر الحسابات</h1><span class="circle ghost"></span></div><main class="calls-content"><div class="boot-dots"><i></i><i></i><i></i></div></main></div>`;}
+function bootHTML(){return `<div class="calls-shell"><div class="bar"><span class="circle ghost"></span><h1>دفتر الحسابات</h1><span class="circle ghost"></span></div><main class="calls-content"><div class="boot-dots"><i></i><i></i><i></i></div><div id="bootMsg" class="hint" style="text-align:center;margin-top:14px"></div></main></div>`;}
 function lockPrivate(reason){if(privateUnlocked){privateUnlocked=false;const keep=pubOpen();if(!keep){view={name:'home',id:null,q:''};closePrivateSheet();}if(privateLockTimer){clearTimeout(privateLockTimer);privateLockTimer=null;}render();}}
 /* 2.0.1: when the private section locks (screen off, app in background, 2 minutes idle) an open form of it closes,
    so nothing private stays on screen and no button acts on an account that is no longer open. */
@@ -1132,7 +1132,7 @@ function loginHTML(){
     <div id="lMsg" class="hint" style="text-align:center;min-height:18px">${fb.ready?'':'جاري الاتصال…'}</div>
     <label>رقم الهاتف</label><input id="lUser" inputmode="tel" autocapitalize="none" autocomplete="username" style="direction:ltr" placeholder="0912345678">
     <label>كلمة المرور</label><input id="lPass" type="password" autocomplete="current-password" style="direction:ltr">
-    <div class="hint" style="color:#DCE4F2;text-align:center">تدخل مرة وحدة بس، وبعدها يفتح بالرمز السري</div>
+    <div class="hint" style="color:#DCE4F2;text-align:center">تدخل مرة وحدة بس على هذا الجوال، وبعدها يفتح طول</div>
     <button class="btn main" id="lBtn" onclick="login()">دخول</button>
     ${window.Android&&Android.hasBiometric&&Android.hasBiometric()?'<button class="btn sec" onclick="startBiometric()">الدخول بالبصمة</button>':''}
   </div></div>`;
@@ -1151,10 +1151,11 @@ function authErr(e){
   return 'حدث خطأ: '+(c||e.message||e);
 }
 async function cloudInit(){
-  const v='10.12.2', base='https://www.gstatic.com/firebasejs/'+v+'/';
+  // 2.1.1: Firebase 10.12.2 ships inside the app (assets/vendor, from the official npm package), so a saved sign-in opens with no network or a weak one.
+  const base='vendor/';
   try{
     for(const f of ['firebase-app-compat.js','firebase-auth-compat.js','firebase-firestore-compat.js','firebase-functions-compat.js','firebase-storage-compat.js']) if(!window.firebase||!firebase[f.split('-')[1]]) await loadScript(base+f);
-  }catch(e){ const m=document.getElementById('lMsg'); if(m) m.textContent='لا يوجد اتصال بالإنترنت، أعد فتح التطبيق'; return; }
+  }catch(e){ const m=document.getElementById('lMsg')||document.getElementById('bootMsg'); if(m) m.textContent='تعذّر تشغيل التطبيق، سكّره وافتحه من جديد'; return; }
   firebase.initializeApp(FIREBASE_CONFIG);
   fb.auth=firebase.auth(); fb.db=firebase.firestore(); fb.functions=firebase.functions(); fb.storage=firebase.storage();
   // 2.0.2: sign in once with phone and password; after that the app opens with the 4-digit code only.

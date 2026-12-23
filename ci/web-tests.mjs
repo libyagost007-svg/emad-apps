@@ -1,5 +1,5 @@
 // Page logic tests for Ledger 2.0: syntax, duplicate names, bridge methods, the call-audio fixes, and the pure helpers.
-import fs from 'fs'; import vm from 'vm'; import assert from 'assert/strict';
+import fs from 'fs'; import crypto from 'crypto'; import vm from 'vm'; import assert from 'assert/strict';
 const html = fs.readFileSync('app/src/main/assets/index.html', 'utf8');
 const java = fs.readFileSync('app/src/main/java/ly/ledger/app/MainActivity.java', 'utf8');
 let pass = 0, fail = 0;
@@ -98,6 +98,17 @@ t('public / private: a choice on every account, old accounts stay private', () =
   assert.match(fnBody('saveAccount'), /افتح القسم الخاص باش تطلّعه منه/);
 });
 t('public accounts open without the code, private ones stay behind it', () => { const r = fnBody('render'); assert.ok(r.indexOf('pubOpen()') < r.indexOf("app.innerHTML=callsHTML(); return;"), 'public check before the lock'); assert.match(fnBody('lockPrivate'), /const keep=pubOpen\(\)/); });
+
+
+// 2.1.1: a signed-in phone never sees the login card because of a weak or missing network.
+t('Firebase ships inside the app (no download at start)', () => {
+  assert.match(fnBody('cloudInit'), /const base='vendor\/'/); assert.doesNotMatch(html, /gstatic\.com/);
+  const sums = fs.readFileSync('app/src/main/assets/vendor/SHA256SUMS', 'utf8').trim().split('\n');
+  assert.equal(sums.length, 5);
+  for (const line of sums) { const [h, f] = line.split(/\s+/); const got = crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex'); assert.equal(got, h, f); }
+});
+t('slow start keeps the app frame, never falls back to the login card', () => { const i = all.indexOf('if(booting)setTimeout('); const line = all.slice(i, all.indexOf('\n', i)); assert.doesNotMatch(line, /booting=false/); assert.match(line, /bootMsg/); });
+t('login hint matches 2.1 (no code)', () => { assert.doesNotMatch(all, /يفتح بالرمز السري/); assert.match(all, /تدخل مرة وحدة بس على هذا الجوال، وبعدها يفتح طول/); });
 
 // Pure helpers
 const pureSrc = html.slice(html.indexOf('/*PURE-BEGIN*/'), html.indexOf('/*PURE-END*/'));

@@ -23,10 +23,24 @@ if grep -q "Process crashed" "shots/$F/instrument.txt" && grep -q "in dying proc
 fi
 sleep 2; kill $LC 2>/dev/null
 adb pull "/sdcard/Android/data/$PKG/files/shots/." "shots/$F/" > /dev/null 2>&1 || true
+# 2.1.1 proof, manager copy only: the weak-network test must fail on the published 2.1 and pass on this build.
+if [ "$F" = manager ]; then
+  slow() { adb emu network speed 1:1; adb emu network delay 1500:1500; sleep 2; }
+  fast() { adb emu network speed full; adb emu network delay none; sleep 2; }
+  K2="-e throttled true -e class ly.ledger.app.DeviceTest#k2_savedSignInOnWeakNetwork"
+  curl -sSL -o /tmp/old21.apk https://github.com/libyagost007-svg/emad-apps/releases/download/ledger-v2.1/Ledger-2.1.apk
+  adb uninstall "$PKG" > /dev/null; adb install -g /tmp/old21.apk; adb install -r -g "$TEST"
+  slow; adb shell am instrument -w -r $K2 "$PKG.test/androidx.test.runner.AndroidJUnitRunner" > "shots/$F/k2-on-2.1.txt"; fast
+  adb uninstall "$PKG" > /dev/null; adb install -g "$APP"; adb install -r -g "$TEST"
+  slow; adb shell am instrument -w -r $K2 "$PKG.test/androidx.test.runner.AndroidJUnitRunner" > "shots/$F/k2-on-new.txt"; fast
+  adb logcat -d -s LedgerTest:I | grep "weak network" | tee "shots/$F/k2-proof.txt"
+  grep -q "OK (1 test)" "shots/$F/k2-on-new.txt" && echo "k2 on this build: PASS" || { echo "::error::weak-network test fails on this build"; cat "shots/$F/k2-on-new.txt" | tail -20; K2FAIL=1; }
+  grep -q "OK (1 test)" "shots/$F/k2-on-2.1.txt" && echo "::warning::k2 passed on 2.1 too (not a proof)" || echo "k2 on published 2.1: FAILS as expected"
+fi
 grep -E "LedgerTest|FATAL|AndroidRuntime" "shots/$F/logcat.txt" | head -80 > "shots/$F/proof.txt"
 cat "shots/$F/proof.txt"
-python3 - "$F" <<'PY'
-import re, sys
+K2FAIL=${K2FAIL:-} python3 - "$F" <<'PY'
+import re, sys, os
 f = sys.argv[1]; s = open(f"shots/{f}/instrument.txt", encoding="utf8", errors="replace").read()
 cls = name = None; res = {}
 for line in s.splitlines():
@@ -38,7 +52,7 @@ for line in s.splitlines():
         if c != 1: res[name] = "PASS" if c == 0 else ("SKIP" if c in (-3, -4) else "FAIL")
 for k, v in res.items(): print(v, k)
 open(f"shots/{f}/result.txt", "w").write("\n".join(f"{v} {k}" for k, v in res.items()) + "\n")
-ok = "OK (" in s and not any(v == "FAIL" for v in res.values())
+ok = "OK (" in s and not any(v == "FAIL" for v in res.values()) and not os.environ.get("K2FAIL")
 print(f"{f}: {'ALL PASS' if ok else 'FAILED'} ({len(res)} tests)")
 sys.exit(0 if ok else 1)
 PY

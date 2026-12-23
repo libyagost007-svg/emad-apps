@@ -480,4 +480,29 @@ public class DeviceTest {
         assertTrue("signed in from the saved sign-in with no network: " + result, result.contains("me\\\":\\\"saved-user"));
     }
 
+    // 17. 2.1.1 proof: a signed-in phone on a very weak network (ci/device.sh slows the emulator's network to 1 kbit/s for this
+    //     test only). Firebase checks the saved sign-in online before it answers; the app must keep its own frame and never
+    //     show the login card while that check runs. Runs only when ci/device.sh passes -e throttled true.
+    @Test public void k2_savedSignInOnWeakNetwork() throws Exception {
+        org.junit.Assume.assumeTrue("only in the slow-network pass", "true".equals(InstrumentationRegistry.getArguments().getString("throttled")));
+        ActivityScenario<MainActivity> s = openPage();
+        String put = "(function(){const key='firebase:authUser:'+FIREBASE_CONFIG.apiKey+':[DEFAULT]';"
+            + "const user={uid:'weak-user',email:'0910000000@'+USER_DOMAIN,emailVerified:false,isAnonymous:false,"
+            + "providerData:[{providerId:'password',uid:'0910000000@'+USER_DOMAIN,email:'0910000000@'+USER_DOMAIN,displayName:null,photoURL:null,phoneNumber:null}],"
+            + "stsTokenManager:{refreshToken:'r',accessToken:'a.b.c',expirationTime:Date.now()+3600e3},createdAt:'1',lastLoginAt:'1',apiKey:FIREBASE_CONFIG.apiKey,appName:'[DEFAULT]'};"
+            + "const rq=indexedDB.open('firebaseLocalStorageDb',1);rq.onupgradeneeded=()=>{const d=rq.result;if(!d.objectStoreNames.contains('firebaseLocalStorage'))d.createObjectStore('firebaseLocalStorage',{keyPath:'fbase_key'});};"
+            + "rq.onsuccess=()=>{const db=rq.result;const tx=db.transaction('firebaseLocalStorage','readwrite');tx.objectStore('firebaseLocalStorage').put({fbase_key:key,value:user});tx.oncomplete=()=>{window.__saved=1;db.close();};};rq.onerror=()=>{window.__saved=-1};"
+            + "localStorage.setItem('ledger_last_uid','weak-user');localStorage.setItem('ledger_role_weak-user','1');return ''})()";
+        js(s, put);
+        assertEquals("saved sign-in written", "true", waitJs(s, "window.__saved===1", 10_000));
+        try { s.close(); } catch (RuntimeException ignored) { }
+        s = openPage();
+        SystemClock.sleep(15_000);
+        String r = js(s, "JSON.stringify({version:APP_BUILD_VERSION,log:__bootLog,ready:!!fb.ready,me:me&&me.uid,card:!!document.getElementById('lUser'),msg:((document.getElementById('lMsg')||document.getElementById('bootMsg')||{}).textContent)||''})");
+        Log.i(TAG, "PROOF weak network, saved sign-in, 15 s after opening: " + r);
+        shot("17-weak-network-" + (r.contains("2.1.1") ? "new" : "old"));
+        try { s.close(); } catch (RuntimeException ignored) { }
+        assertTrue("no login card while the saved sign-in is being checked: " + r, r.contains("card\\\":false") && !r.contains("\\\"login\\\""));
+    }
+
 }
