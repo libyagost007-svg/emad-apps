@@ -763,7 +763,8 @@ def s_default_layout():
     check(sym and sym.label == "?123", "the symbols key shows «?123»", repr(sym))
     check(tsh and tsh.label == ui.nfc("ّ"), "the tashkeel key shows the shadda «ّ» (3.1, like the iPhone)", repr(tsh))
     tat = kb.by_name(ks, "المد")
-    check(tat and tat.label == "ـ" and tsh and kb.row_of(ks, tat) == kb.row_of(ks, tsh) and tat.cx < tsh.cx,
+    check(tat and tat.label == "ـ" and tsh and kb.row_of(ks, tat) == kb.row_of(ks, tsh)
+          and abs(tat.cx - tsh.cx) <= (tat.w + tsh.w) / 2.0 + 12,
           "the tatweel key «ـ» sits next to the tashkeel key", repr(tat))
     check(sp and "العربية" in sp.label, "the space shows «العربية»", repr(sp))
     check(st.int("numrow") == 1, "number row on by default (state numrow 1)")
@@ -902,7 +903,7 @@ def s_popups():
     no_crash("tatweel")
     # press effect and its speed (3.1): every effect draws, the speed sets its time, typing does not wait for it
     for eff, spd in (("glow", 200), ("grow", 50), ("ripple", 100), ("lift", 300), ("none", 100), ("dark", 25)):
-        if not set_prefs({"press_effect": eff, "press_speed": spd}, "press effect %s %d%%" % eff):
+        if not set_prefs({"press_effect": eff, "press_speed": spd}, "press effect %s %d%%" % (eff, spd)):
             continue
         ensure_kb(clear=True)
         st = kb.wait_state(lambda s: (s.get("press") or "").startswith(eff + " "), 4)
@@ -1585,7 +1586,7 @@ def swatch(x, what, exclude=None):
 def pick_colour(what, exclude=None):
     """Scrolls the key panel to the «<what>» swatches, taps one; checks it is then marked (selected). Returns 0xRRGGBB."""
     n = v = None
-    for i in range(8):
+    for i in range(16):
         x = ui.dump()
         n, v = swatch(x, what, exclude)
         if n is not None:
@@ -1785,6 +1786,9 @@ def s_editor_heavy():
         if not ed_select(ya):
             bad("select ي")
             return
+        # 3.1 his ask: selecting a key shows everything its long press has, in order
+        check(find_scrolling("desc:بالضغط المطوّل يطلع: = ى ئ", 6, ed_avoid()),
+              "selecting ي shows what its long press has: «يطلع: = ى ئ»")
         # each item scrolled into view on its own: the list can run under the dock
         x = find_scrolling("desc:اختيار ى", 10, ed_avoid()) and find_scrolling("desc:اختيار ئ", 10, ed_avoid())
         if not check(x, "ي's long-press list shows «ى» and «ئ» (items «اختيار ى» …)",
@@ -1837,16 +1841,6 @@ def s_editor_heavy():
         check(kaf in kb.editor().dots, "the editor marks ك with the gold dot (a command on its long press)", repr(kb.editor().dots))
         check(find_scrolling("desc:ملخص الزر يكتب ك · مطوّل: قائمة التحديد والنسخ", 3, ed_avoid()),
               "the card's line says «يكتب ك · مطوّل: قائمة التحديد والنسخ»")
-        # «تراجع» brings the list back (his case), then the command is set again
-        ed_control("desc:تراجع")
-        time.sleep(0.6)
-        check(find_scrolling("desc:اختيار گ", 6, ed_avoid()) and kaf not in kb.editor().dots,
-              "«تراجع» brings ك's list back (گ) and takes the dot off")
-        ed_control("desc:مطوّل أمر")
-        ed_control("desc:أمر الضغط المطوّل")
-        if ui.wait("text:بدون (القائمة)", 3, save=False) and ui.tap("text:قائمة التحديد والنسخ", 3):
-            sheet_yes("كمل")
-        time.sleep(0.6)
         ed_home()
         k = dock_key("ك")
         if k:
@@ -1879,6 +1873,26 @@ def s_editor_heavy():
         k = dock_key("ت")
         check(k is not None, "the dock still shows ت")
         HEAVY["ta_long"] = bool(k)
+
+    def undo_long():
+        """His case: a command where there were symbols asks first, and «تراجع» brings the symbols back."""
+        tah = DEF["ط"]
+        ed_home()
+        if not ed_select(tah):
+            bad("select ط")
+            return
+        if not ed_control("desc:مطوّل أمر") or not ed_control("desc:أمر مطوّل نسخ"):
+            bad("ط: the long-press chip «نسخ»")
+            return
+        check(sheet_yes("كمل"), "ط has the corner symbol «<»: the command asks first")
+        time.sleep(0.6)
+        check(tah in kb.editor().dots, "ط gets the gold dot")
+        if not ed_control("desc:تراجع"):
+            bad("«تراجع» in the key card")
+            return
+        time.sleep(0.6)
+        check(find_scrolling("desc:بالضغط المطوّل يطلع: <", 6, ed_avoid()) and tah not in kb.editor().dots,
+              "«تراجع» brings ط's «<» back and takes the dot off")
 
     def swap_letter():
         """«بدّل الحرف» is the only way to change a letter; a missing letter is warned about; «تراجع» undoes it."""
@@ -2009,7 +2023,7 @@ def s_editor_heavy():
 
     for name, fn in (("move ض", move_dad), ("ظ to the end of row 1", zah_to_end), ("new row", new_row), ("width", width),
                      ("text size", text_size), ("colours", colours), ("long-press list", pop_list),
-                     ("long-press command", long_cmd), ("his case: a command on ت", his_case),
+                     ("long-press command", long_cmd), ("his case: a command on ت", his_case), ("undo a long-press command", undo_long),
                      ("«بدّل الحرف» + missing letter + undo", swap_letter), ("reset one key", reset_one),
                      ("corner symbol per key", hint_per_key),
                      ("add a letter key", add_letter), ("add command keys", add_cmds), ("language key on English", lang_key_en),
@@ -2247,6 +2261,9 @@ def s_settings_ui():
         check(st, "«+» makes the dock's long-press delay %d ms at once" % (lm0 + 50), repr(kb.state(dock=True).get("long_ms")))
         v = find_scrolling("desc:%s القيمة" % title, 2)
         check(v and v.text == "%d ms" % (lm0 + 50), "the slider's value shows «%d ms»" % (lm0 + 50), repr(v))
+    ui.scroll_top((), times=8, force=True)
+    ui.SCROLL_DEPTH[0] = 0
+    time.sleep(0.5)
     chip = tap_scrolling("desc:تأثير الضغط: موجة", 5)
     if check(chip, "page motion: choice chip «تأثير الضغط: موجة» (3.1)"):
         st = kb.wait_state(lambda s: (s.get("press") or "").startswith("ripple "), 4, dock=True)
@@ -2673,7 +2690,8 @@ def s_clipboard():
             chip_h = int(v[-1])
             key_h = kb.by_name(kb.keys(), "ب").h
             check(v[0] == "delta4", "the bar shows the copied text «delta4»", repr(v))
-            check(abs(chip_h - key_h) <= key_h * 0.25, "it is about as tall as a key (%d vs %d px)" % (chip_h, key_h))
+            # keys.tsv gives a key's whole cell (with the gaps around the drawn key)
+            check(chip_h >= key_h * 0.78, "it is about as tall as a key (%d vs a %d px key cell)" % (chip_h, key_h))
             kb.tap(int(v[-3]), int(v[-2]))
             time.sleep(0.6)
             check(field_text() == "delta4", "tapping it pastes it", repr(field_text()))
@@ -3030,12 +3048,14 @@ def s_conflicts():
     kb.type_text(SENTENCE)
     want = SENTENCE
     same("typing the sentence key by key (moved ض ظ ث, theme, no number row)")
-    # symbol hints off: ض has no list now, a long press just types it
-    k = kb.by_name(kb.keys(), "ض")
+    # symbol hints off (3.1, his case «خفيت رموز الحروف»): the «!» is not drawn on ض, but its long press still offers it
+    ks = kb.keys()
+    k = kb.by_name(ks, "ض")
+    check(k and k.hint == "", "conflict: with symbol hints off ض shows no corner symbol", repr(k))
     pop, _ = long_press_popup(k)
-    check(pop is None, "conflict: with symbol hints off ض opens no list", repr(pop))
-    want += "ض"
-    same("long-press ض with hints off types ض")
+    check(pop == ["!"], "conflict: with symbol hints off the long press of ض still offers «!»", repr(pop))
+    want += "!"
+    same("long-press ض with hints off types its hidden «!»")
     kb.press("حذف")
     want = SENTENCE
     same("delete")

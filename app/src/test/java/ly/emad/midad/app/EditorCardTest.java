@@ -95,4 +95,14 @@ public class EditorCardTest {
         KeyDef n = EditOps.textKey("لا");
         assertEquals("يكتب لا · مطوّل: ما فيش", EditOps.summary(n));
     }
+
+    @Test public void longPressShowsEverything() {
+        Design d = Defaults.design();
+        assertEquals("يطلع: =  ى  ئ", EditOps.longShows(byOut(d, "ي")));
+        assertEquals("يطلع: ]  أ  إ  آ  ء  ٱ", EditOps.longShows(byOut(d, "ا")));
+        KeyDef ta = byOut(d, "ت");
+        EditOps.setLongCmd(ta, Cmd.SELECT_ALL);
+        assertEquals("يدير: تحديد الكل", EditOps.longShows(ta));
+        assertEquals("ما يطلع شي", EditOps.longShows(EditOps.textKey("لا")));
+    }
 }

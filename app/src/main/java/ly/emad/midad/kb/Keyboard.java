@@ -311,6 +311,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
                 }
             } catch (Throwable ignored) { }
         }
+        try { bar.setKeyHeight(kv.baseKey() - look.dp(9)); } catch (Throwable ignored) { }
         bar.set(l, clamp(src.i(Prefs.SUG_COUNT, 3), 1, 7), isRtlLang());
         out.schedule();
     }

@@ -336,6 +336,21 @@ public final class EditOps {
         return b.toString();
     }
 
+    /** What the long press of k shows, all of it in order: «يطلع: { ى ئ», «يدير: تحديد الكل», or «ما يطلع شي». */
+    public static String longShows(KeyDef k) {
+        if (k.longCmd != null && !k.longCmd.isEmpty()) return "يدير: " + Cmd.name(k.longCmd);
+        List<String> l = new ArrayList<>();
+        if (Cmd.TASHKEEL.equals(k.cmd)) for (String h : new String[]{"ّ", "َ", "ُ", "ِ", "ْ", "ً", "ٌ", "ٍ"}) l.add(h);
+        for (String p : k.popChoices(true)) if (!l.contains(p)) l.add(p);
+        if (l.isEmpty()) {
+            if (Cmd.SPACE.equals(k.cmd)) return "العدسة (تحرك المؤشر)";
+            if (Cmd.DELETE.equals(k.cmd)) return "يمسح ورا بعض";
+            if (Cmd.TATWEEL.equals(k.cmd)) return "يمد وانت شادّه";
+            return "ما يطلع شي";
+        }
+        return "يطلع: " + String.join("  ", l);
+    }
+
     /** Undo for the key editor: the design as it was before each change, at most {@link #MAX} steps. Pure (unit-tested). */
     public static final class History {
         public static final int MAX = 30;

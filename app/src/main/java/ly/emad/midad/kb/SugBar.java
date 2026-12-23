@@ -61,10 +61,18 @@ public final class SugBar extends View {
     @Override protected void onMeasure(int ws, int hs) {
         int w = MeasureSpec.getSize(ws);
         if (MeasureSpec.getMode(ws) == MeasureSpec.UNSPECIFIED || w <= 0) w = getResources().getDisplayMetrics().widthPixels;
-        setMeasuredDimension(w, Math.round(look.dp(HEIGHT_DP)));
+        float h = look.dp(HEIGHT_DP);
+        // the newest copy is as tall as a key (his words: «نبيها تبان بنفس حجم زر كيبورد»): the bar grows while it shows
+        if (clipShown() && keyH > 0) h = Math.max(h, keyH + look.dp(2));
+        setMeasuredDimension(w, Math.round(h));
     }
 
+    /** Height of a drawn key (px), so the newest copy can be as tall. */
+    private float keyH;
+    void setKeyHeight(float px) { if (px != keyH) { keyH = px; requestLayout(); } }
+
     void set(List<Suggester.Sug> list, int max, boolean rtl) {
+        boolean wasClip = clipShown();
         items.clear();
         if (list != null) for (Suggester.Sug s : list) {
             if (s == null || s.text == null || s.text.isEmpty()) continue;
@@ -73,6 +81,7 @@ public final class SugBar extends View {
         }
         this.rtl = rtl;
         pressed = -1;
+        if (wasClip != clipShown()) requestLayout();
         layoutCells();
         invalidate();
     }

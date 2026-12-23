@@ -272,6 +272,13 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
 
         // 2) the long press: nothing / a list of symbols / a command
         card.addView(label("الضغطة المطوّلة"));
+        // what the long press shows, in full and in order (his words: «لما نختار زر نبيه يظهرلي شن حروف اللي فيه لما نضغط مطوّل»)
+        String shows = EditOps.longShows(k);
+        TextView sh = Ui.text(c, shows, 18, 700, Ui.TEXT);
+        sh.setContentDescription("بالضغط المطوّل " + shows.replace("  ", " "));
+        sh.setPadding(Ui.dp(c, 12), Ui.dp(c, 8), Ui.dp(c, 12), Ui.dp(c, 8));
+        sh.setBackground(Ui.round(0x14D4AF37, Ui.dp(c, 12)));
+        card.addView(sh, Ui.lpm(Ui.MATCH, Ui.WRAP, c, 0, 2, 0, 6));
         String extra = longNote(k);
         if (extra != null) card.addView(Ui.text(c, extra, 12.5f, 600, Ui.WARN));
         String mode = longMode(k);
