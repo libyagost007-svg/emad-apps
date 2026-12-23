@@ -1,12 +1,12 @@
-name: Build Nasikh APK
+name: Speed lab Nasikh (no release)
 on:
-  push: { branches: [nasikh, nasikh-qa] }
+  push: { branches: [speed2-lab-nasikh] }
 permissions: { contents: write }
 concurrency: { group: "nasikh-${{ github.ref_name }}", cancel-in-progress: true }
 jobs:
   # ملف الجوال ([apk] بس) يتبنى في نفس الوقت مع ملفات المحاكي
   phone:
-    if: contains(github.event.head_commit.message, '[apk]')
+    if: true
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -131,19 +131,19 @@ jobs:
           fi
           [ $F = 0 ]
       - name: Release guard (نفس المفتاح، رقم أعلى، arm64 بمحاذاة 16KB)
-        if: needs.phone.result == 'success' && needs.build.result == 'success' && needs.test.result == 'success' && contains(github.event.head_commit.message, '[apk]') && github.ref_name == 'nasikh'
+        if: needs.phone.result == 'success' && needs.build.result == 'success' && needs.test.result == 'success' && false
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           python3 .github/tools/release-guard.py nasikh-v "/tmp/Nasikh-$V.apk"
           python3 .github/tools/abicheck.py "/tmp/Nasikh-$V.apk" | tee out/abi.txt; tail -1 out/abi.txt | grep -qx OK
       - name: Publish release (بس لو الاختبارات نجحت)
-        if: needs.phone.result == 'success' && needs.build.result == 'success' && needs.test.result == 'success' && contains(github.event.head_commit.message, '[apk]') && github.ref_name == 'nasikh'
+        if: needs.phone.result == 'success' && needs.build.result == 'success' && needs.test.result == 'success' && false
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           gh release delete "nasikh-v$V" -y --cleanup-tag || true
           gh release create "nasikh-v$V" "/tmp/Nasikh-$V.apk" --target nasikh --title "ناسخ $V" --notes "اجتاز كل الاختبارات. ملف التثبيت: Nasikh-$V.apk" --latest=false
       - name: Keep results on this branch
-        if: always()
+        if: false
         run: |
           grep -E "^e: |error:|FAILED|What went wrong" -A3 out/build*.txt > out/errors.txt || true; [ -f out/build.txt ] && tail -c 60000 out/build.txt > t && mv t out/build.txt || true
           sudo rm -f /var/lib/man-db/auto-update  # بدون تحديث فهارس man: تثبيت apt من دقايق لثواني
