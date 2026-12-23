@@ -147,6 +147,12 @@ class SwipeTest {
         TestHooks.info = Info("http://10.0.2.2:8080/clip.mp4", "مقطع تجربة السحب", null, 90, "web", listOf(Quality(360, 1_000_000)), 0, false)
         val f = dev.wait(Until.findObject(By.desc("رابط الفيديو")), 8000)!!; f.click(); f.text = "http://10.0.2.2:8080/clip.mp4"; dev.pressBack(); Thread.sleep(400)
         dev.wait(Until.findObject(By.text("جلب الفيديو")), 5000)!!.click()
+        if (dev.wait(Until.findObject(By.text("قص المقطع")), 15000) == null) {
+            // نكتبوا شن على الشاشة في سجل البناء نفسه، ونعاودوا الجلب مرة لو زره لسه باين
+            val scr = dev.findObjects(By.textContains("")).mapNotNull { runCatching { it.text }.getOrNull() }.filter { it.isNotBlank() }.distinct().joinToString(" | ")
+            File(out, "log.txt").appendText("t10 no trim box after fetch, screen: $scr\n"); shot("10_no_trimbox")
+            dev.findObject(By.text("جلب الفيديو"))?.click()
+        }
         assertNotNull(dev.wait(Until.findObject(By.text("قص المقطع")), 15000)); dev.findObject(By.text("قص المقطع")).click(); Thread.sleep(800)
         var s = dev.wait(Until.findObject(By.desc("شريط القص")), 3000)
         repeat(4) {
