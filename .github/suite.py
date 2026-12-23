@@ -998,9 +998,13 @@ def s_popups():
     ui.swipe(k.cx - 1.4 * kb.unit_w(), k.cy, k.cx + 1.4 * kb.unit_w(), k.cy, 120)
     st = kb.wait_state(ok_none, 3)
     if not st:
-        warn("the first space swipe after the 700 ms hold did not switch (lang %s); swiping again" % kb.state().lang)
-        ui.swipe(k.cx - 1.4 * kb.unit_w(), k.cy, k.cx + 1.4 * kb.unit_w(), k.cy, 120)
-        st = kb.wait_state(ok_none, 3)
+        s0 = kb.state()
+        warn("with long_ms 150 the space swipe did not switch (lang %s, cursor %s, effect %r); again with long_ms 400"
+             % (s0.lang, s0.get("cursor"), s0.get("effect")))
+        if set_prefs({"long_ms": 400}, "long_ms 400 for the swipe") and ensure_kb():
+            k = space_key()
+            ui.swipe(k.cx - 1.4 * kb.unit_w(), k.cy, k.cx + 1.4 * kb.unit_w(), k.cy, 120)
+            st = kb.wait_state(ok_none, 3)
     check(st, "language switch effect none (state effect %r)" % kb.state().get("effect"))
     if ms_fast > 0:
         say("   lang effect ms at 200%%: %d" % ms_fast)
@@ -1340,7 +1344,7 @@ def ed_select(kid):
     return kb.wait_editor(lambda e: e.selected == kid, 3)
 
 
-def ed_control(spec, scrolls=6):
+def ed_control(spec, scrolls=10):
     """Taps a control of the editor page (scrolled into view above the dock, swipes kept off the canvas keys)."""
     n = tap_scrolling(spec, scrolls, ed_avoid())
     return n is not None

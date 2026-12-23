@@ -72,8 +72,17 @@ final class Gestures {
         int lensSteps;
         boolean lensWords;
         Object longT, repeatT;
+        long downAt = -1;   // event time of the down (-1: not known, as in the unit tests)
+        int defers;
+        boolean held;       // the hold (long_ms) was handled
         Ptr(int id) { this.id = id; }
     }
+
+    /** Event time of the touch being handled and the clock it is on (MotionEvent.getEventTime / SystemClock.uptimeMillis);
+     *  left at -1 / null when not known. Used so a busy phone never takes a quick space swipe for a hold: the hold timer can
+     *  fire before the finger's moves are handled, and the moves' own times say what came first. */
+    long evTime = -1;
+    java.util.function.LongSupplier clock;
 
     private final Map<Integer, Ptr> ptrs = new LinkedHashMap<>();
     private boolean swallow;
@@ -126,6 +135,7 @@ final class Gestures {
         p.downX = p.x = x;
         p.downY = p.y = y;
         p.fromSpace = Cmd.SPACE.equals(keys.cmd(ki));
+        p.downAt = evTime;
         ptrs.put(id, p);
         out.press(ki);
         String cmd = keys.cmd(ki);
@@ -155,7 +165,19 @@ final class Gestures {
     }
 
     private void scheduleLong(Ptr p) {
-        p.longT = timer.post(() -> { if (ptrs.get(p.id) == p && p.mode == NORMAL) longPress(p); }, longMs);
+        p.longT = timer.post(new Runnable() {
+            @Override public void run() {
+                if (ptrs.get(p.id) != p || p.mode != NORMAL) return;
+                // on the space, a timer that fires late may have moves waiting behind it: let them be handled first (a frame)
+                if (p.fromSpace && clock != null && p.downAt >= 0 && p.defers < 3
+                        && clock.getAsLong() - p.downAt - longMs > 25) {
+                    p.defers++;
+                    p.longT = timer.post(this, 16);
+                    return;
+                }
+                longPress(p);
+            }
+        }, longMs);
     }
 
     private void cancelTimers(Ptr p) {
@@ -165,6 +187,7 @@ final class Gestures {
     }
 
     private void longPress(Ptr p) {
+        p.held = true;
         int k = p.key;
         if (keys.hasLongCmd(k)) {
             p.mode = DONE;
@@ -212,6 +235,12 @@ final class Gestures {
             }
             case NORMAL: {
                 if (p.fromSpace) {
+                    if (!p.held && p.downAt >= 0 && evTime >= 0 && evTime - p.downAt >= longMs) {
+                        // this move came after long_ms (its timer is late): the hold happened first, as he did it
+                        cancelTimers(p);
+                        longPress(p);
+                        if (p.mode != NORMAL) { move(id, x, y); return; }
+                    }
                     if (KbGeom.isSwipe(x - p.downX, unitW)) {
                         cancelTimers(p);
                         p.mode = SWIPED;

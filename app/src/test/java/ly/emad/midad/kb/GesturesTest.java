@@ -268,6 +268,38 @@ public class GesturesTest {
         assertEquals(Arrays.asList("lens", "move 1", "move 1", "move -3", "move 1 w", "move -2 w", "lensEnd"), only(null));
     }
 
+    @Test public void busyPhoneQuickSwipeIsNotTakenForAHold() {
+        // the hold timer fires late (a busy frame); the swipe's moves, queued behind it, happened at 40 and 80 ms
+        g.clock = () -> now + 50; // the timer runs 50 ms late
+        g.evTime = 0;
+        g.firstDown();
+        g.down(0, 150, 150);
+        advance(355);             // it waits a frame for the queued moves instead of opening the lens
+        g.evTime = 40;
+        g.move(0, 230, 150);
+        g.evTime = 80;
+        g.move(0, 290, 150);
+        advance(200);
+        g.up(0, 290, 150);
+        List<String> e = only(null);
+        assertEquals(e.toString(), Arrays.asList("swipe 1"), e);
+    }
+
+    @Test public void moveTimedAfterTheHoldStillOpensTheLens() {
+        // the timer is late but the finger really was still for long_ms: its first move (at 500 ms) opens the lens
+        g.clock = () -> now;
+        g.evTime = 0;
+        g.firstDown();
+        g.down(0, 150, 150);
+        g.evTime = 500;
+        g.move(0, 290, 150);
+        g.up(0, 290, 150);
+        List<String> e = only(null);
+        assertFalse(e.toString(), e.contains("swipe 1"));
+        assertEquals("lens", e.get(0));
+        assertEquals("lensEnd", e.get(e.size() - 1));
+    }
+
     @Test public void lensBeatsSwipeAfterTheHold() {
         g.firstDown();
         g.down(0, 150, 150);

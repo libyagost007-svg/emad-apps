@@ -872,6 +872,8 @@ public final class KeyboardView extends View {
         gestures.unitW = unitW;
         gestures.lensOn = lensOn;
         gestures.swipeOn = swipeOn;
+        gestures.evTime = e.getEventTime();
+        if (gestures.clock == null) gestures.clock = android.os.SystemClock::uptimeMillis;
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 gestures.firstDown();
@@ -882,6 +884,13 @@ public final class KeyboardView extends View {
                 return true;
             }
             case MotionEvent.ACTION_MOVE:
+                // a busy frame batches moves: hand them over one by one with their own times (a quick swipe stays a swipe)
+                for (int h = 0; h < e.getHistorySize(); h++) {
+                    gestures.evTime = e.getHistoricalEventTime(h);
+                    for (int i = 0; i < e.getPointerCount(); i++)
+                        gestures.move(e.getPointerId(i), e.getHistoricalX(i, h), e.getHistoricalY(i, h));
+                }
+                gestures.evTime = e.getEventTime();
                 for (int i = 0; i < e.getPointerCount(); i++) gestures.move(e.getPointerId(i), e.getX(i), e.getY(i));
                 return true;
             case MotionEvent.ACTION_POINTER_UP: {
