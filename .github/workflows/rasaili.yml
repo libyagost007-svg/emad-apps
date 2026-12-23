@@ -158,10 +158,14 @@ jobs:
     needs: [build, device, tones, battery]
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { name: Rasaili-APK }
       - uses: actions/download-artifact@v4
         with: { name: battery-json, path: . }
+      - name: Installs over the previous release (same key, higher version)
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: python3 .github/tools/release-guard.py rasaili-v "Rasaili-${{ needs.build.outputs.v }}.apk"
       - name: Publish release
         env: { GH_TOKEN: "${{ github.token }}", V: "${{ needs.build.outputs.v }}", GH_REPO: "${{ github.repository }}" }
         run: |
