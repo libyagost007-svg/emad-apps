@@ -787,6 +787,7 @@ public class RasedDeviceTest {
         try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
             waitIdle();
             Ussd.sent.clear();
+            waitView(s, "line.refresh.s3", 8000); // بعد «✓ تم» يرجع زر التحديث
             click(s, "line.refresh.s3");
             waitView(s, "line.pkgs.s3", 15000);
             assertEquals("1.1 قيقا من 5 قيقا", text(s, "line.pkg.s3.نت للكل"));
@@ -799,6 +800,7 @@ public class RasedDeviceTest {
             // المرة الجاية: الباقات اللي عندك بس
             waitIdle();
             Ussd.sent.clear();
+            waitView(s, "line.refresh.s3", 8000); // بعد «✓ تم» يرجع زر التحديث
             click(s, "line.refresh.s3");
             waitView(s, "line.pkgs.s3", 15000);
             waitIdle();
