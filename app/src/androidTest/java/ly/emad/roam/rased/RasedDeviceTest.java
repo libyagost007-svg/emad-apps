@@ -615,6 +615,10 @@ public class RasedDeviceTest {
     }
 
     @Test public void t18_airplaneAndSilentCompany() {
+        // آخر قراية محفوظة (كانت جاية من t17، والاختبارات توا مقسومة على 3 محاكيات فما نعتمدوش على ترتيبها)
+        Store.Snap s0 = Store.snap(ctx, "s2");
+        s0.r.balance = 18.75; s0.at = System.currentTimeMillis() - 3600_000L;
+        Store.putSnap(ctx, "s2", s0);
         Ussd.Fake f0 = Ussd.fake;
         long old = Ussd.TIMEOUT_MS;
         Ussd.sent.clear();
