@@ -1,4 +1,0 @@
-out/build.txt:e: The daemon has terminated unexpectedly on startup attempt #1 with error code: 0. The daemon process output:
-out/build.txt-    1. Kotlin compile daemon is ready
-out/build.txt-
-out/build.txt-> Task :app:processReleaseResources
