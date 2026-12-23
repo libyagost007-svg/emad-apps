@@ -181,13 +181,16 @@ object Analyze {
     fun shortlist(p: Px, sample: List<Triple<RectF, Int, Pair<String, Boolean>>>, keep: Int = 6): Set<Face> {
         if (sample.isEmpty()) return Fonts.all.toSet()
         val fam = HashMap<String, Float>()
+        val winners = HashSet<String>()
         for ((box, bg, tr) in sample) {
             val ink = Ink.inkColor(p, box, bg)
             val best = HashMap<String, Float>()
             for (f in scores(p, box, bg, ink, tr.first, tr.second)) best[f.face.family] = max(best[f.face.family] ?: -9f, f.score)
             best.forEach { (k, v) -> fam[k] = (fam[k] ?: 0f) + v }
+            // الصفحة ممكن فيها أكثر من خط (عنوان بخط، وقيم بخط): أحسن عائلتين لكل سطر يقعدوا
+            winners += best.entries.sortedByDescending { it.value }.take(2).map { it.key }
         }
-        val top = fam.entries.sortedByDescending { it.value }.take(keep).map { it.key }.toSet() + setOf("naskh", "sans", "latin", "serif")
+        val top = fam.entries.sortedByDescending { it.value }.take(keep).map { it.key }.toSet() + winners + setOf("naskh", "sans", "latin", "serif")
         return Fonts.all.filter { it.family in top || it.user }.toSet()
     }
 
