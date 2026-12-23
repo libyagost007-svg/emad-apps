@@ -1,21 +1,43 @@
 
-ly.emad.nasikh.MailTest:...
-Error in m04_newMailDirectoryToCcBcc(ly.emad.nasikh.MailTest):
-java.lang.AssertionError: مخفية
+ly.emad.nasikh.MailTest:....
+Error in m05_removeRecipientAndDiscard(ly.emad.nasikh.MailTest):
+java.lang.AssertionError: الاقتراحات
 	at org.junit.Assert.fail(Assert.java:89)
 	at ly.emad.nasikh.Base.until(Base.kt:63)
-	at ly.emad.nasikh.MailTest.m04_newMailDirectoryToCcBcc(MailTest.kt:70)
-........
+	at ly.emad.nasikh.MailTest.m05_removeRecipientAndDiscard(MailTest.kt:83)
+...
+Error in m09_directoryFromPermitForm(ly.emad.nasikh.MailTest):
+java.lang.AssertionError: الدليل ما انفتحش
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:63)
+	at ly.emad.nasikh.MailTest.m09_directoryFromPermitForm(MailTest.kt:117)
+..
+Error in m12_scanAndAttachFromMail(ly.emad.nasikh.MailTest):
+java.lang.AssertionError: الموضوع مشى
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at ly.emad.nasikh.MailTest.m12_scanAndAttachFromMail(MailTest.kt:151)
 
-Time: 228.755
-There was 1 failure:
-1) m04_newMailDirectoryToCcBcc(ly.emad.nasikh.MailTest)
-java.lang.AssertionError: مخفية
+
+Time: 246.544
+There were 3 failures:
+1) m05_removeRecipientAndDiscard(ly.emad.nasikh.MailTest)
+java.lang.AssertionError: الاقتراحات
 	at org.junit.Assert.fail(Assert.java:89)
 	at ly.emad.nasikh.Base.until(Base.kt:63)
-	at ly.emad.nasikh.MailTest.m04_newMailDirectoryToCcBcc(MailTest.kt:70)
+	at ly.emad.nasikh.MailTest.m05_removeRecipientAndDiscard(MailTest.kt:83)
+2) m09_directoryFromPermitForm(ly.emad.nasikh.MailTest)
+java.lang.AssertionError: الدليل ما انفتحش
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:63)
+	at ly.emad.nasikh.MailTest.m09_directoryFromPermitForm(MailTest.kt:117)
+3) m12_scanAndAttachFromMail(ly.emad.nasikh.MailTest)
+java.lang.AssertionError: الموضوع مشى
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at ly.emad.nasikh.MailTest.m12_scanAndAttachFromMail(MailTest.kt:151)
 
 FAILURES!!!
-Tests run: 12,  Failures: 1
+Tests run: 12,  Failures: 3
 
 
