@@ -15,7 +15,8 @@ public final class Cmd {
     public static final String PREV = "k:prev";            // previous symbol page
     public static final String EMOJI = "k:emoji";
     public static final String CLIPBOARD = "k:clipboard";
-    public static final String TASHKEEL = "k:tashkeel";    // iPhone-style harakat key: tap = fatha, long press = all harakat
+    public static final String TASHKEEL = "k:tashkeel";    // iPhone-style harakat key: tap = shadda, long press = all harakat
+    public static final String TATWEEL = "k:tatweel";      // «ـ»: tap = one, held = keeps stretching until the finger lifts
     public static final String COPY = "k:copy";
     public static final String PASTE = "k:paste";
     public static final String CUT = "k:cut";
@@ -27,7 +28,7 @@ public final class Cmd {
     /** Commands offered in the key editor, with their Arabic names (order = menu order). */
     public static final String[][] EDITABLE = {
             {COPY, "نسخ"}, {PASTE, "لصق"}, {CUT, "قص"}, {SELECT_ALL, "تحديد الكل"}, {SELECT_WORD, "تحديد كلمة"},
-            {TEXT_MENU, "قائمة التحديد والنسخ"}, {TASHKEEL, "التشكيل"}, {NUMPAD, "لوحة الأرقام"}, {SYMBOLS, "الرموز"},
+            {TEXT_MENU, "قائمة التحديد والنسخ"}, {TASHKEEL, "التشكيل"}, {TATWEEL, "المد"}, {NUMPAD, "لوحة الأرقام"}, {SYMBOLS, "الرموز"},
             {LETTERS, "الحروف"}, {LANG, "تبديل اللغة"}, {EMOJI, "إيموجي"}, {CLIPBOARD, "الحافظة"}, {SETTINGS, "الإعدادات"},
             {SHIFT, "شفت"}, {DELETE, "حذف"}, {ENTER, "إدخال"}, {SPACE, "مسافة"}};
 

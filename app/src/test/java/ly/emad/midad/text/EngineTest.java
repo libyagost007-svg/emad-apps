@@ -393,4 +393,26 @@ public class EngineTest {
         System.out.printf("lists: %d + %d words in %.0f ms%n", a.size(), b.size(), (System.nanoTime() - t0) / 1e6);
         assertTrue(a.size() > 40000 && b.size() > 29000);
     }
+
+    // ------------------------------------------------------------------ 3.1: the field he is writing in counts first
+    @Test public void hisCaseKharisToHaris() {
+        // his example: «حارس» typed as «خارس» is fixed …
+        String fix = e.autocorrect(src, "خارس", "مشيت عند خارس", "ar");
+        assertEquals("حارس", fix);
+        // … but «خارس» already written earlier in the same text is meant: it stays
+        assertNull(e.autocorrect(src, "خارس", "قال خارس كلمة، وخارس", "ar"));
+    }
+
+    @Test public void nextWordFromThisField() {
+        // «باهي» followed «تمام» earlier in this field: after «تمام» it comes first
+        List<String> l = sug("تمام باهي نشوفك، تمام ");
+        assertFalse(l.isEmpty());
+        assertEquals("باهي", l.get(0));
+    }
+
+    @Test public void completionFromThisField() {
+        // «حوشنا» was written before (not a list word): its first letters bring it back
+        List<String> l = sug("نبي نمشي حوشنا اليوم، وبعدين حوش");
+        assertTrue(l.toString(), l.contains("حوشنا"));
+    }
 }

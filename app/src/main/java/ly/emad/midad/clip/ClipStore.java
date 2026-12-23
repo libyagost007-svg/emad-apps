@@ -80,6 +80,23 @@ public final class ClipStore {
         if (ch) notifyChanged();
     }
 
+    /** Pins a text he typed in himself (from the settings page «الحافظة» or the panel's «+ نص جديد»). */
+    public static boolean addPinned(Context c, String text) {
+        boolean ch;
+        synchronized (ClipStore.class) {
+            ch = rules(c).addPinned(text == null ? null : text.trim(), now());
+            if (ch) save();
+        }
+        if (ch) notifyChanged();
+        return ch;
+    }
+
+    /** The newest copy he has not pasted yet («آخر نسخ»), or null. */
+    public static synchronized ClipRules.Item latest(Context c) {
+        ClipRules.View v = view(c, Prefs.real(c));
+        return v.latest;
+    }
+
     public static void delete(Context c, String id) {
         boolean ch;
         synchronized (ClipStore.class) {

@@ -165,6 +165,17 @@ public final class Look {
         for (WeakReference<Bg> r : bgs) { Bg d = r.get(); if (d != null) d.invalidateSelf(); }
     }
 
+    /** a → b by t (0..1), each channel. */
+    public static int blend(int a, int b, float t) {
+        t = Math.max(0f, Math.min(1f, t));
+        int r = 0;
+        for (int sh = 0; sh <= 24; sh += 8) {
+            int x = (a >>> sh) & 255, y = (b >>> sh) & 255;
+            r |= (Math.round(x + (y - x) * t) & 255) << sh;
+        }
+        return r;
+    }
+
     /** A darker (or, on dark colours, lighter) shade of c for the pressed state. */
     public static int pressedOf(int c) {
         int a = c >>> 24, r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;

@@ -10,6 +10,8 @@ import android.database.Cursor;
 import android.graphics.Bitmap;
 import android.net.Uri;
 import android.os.Build;
+
+import ly.emad.midad.core.Prefs;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.Looper;
@@ -178,5 +180,19 @@ public final class Screens {
         if (m.contains("webp")) return ".webp";
         if (m.contains("gif")) return ".gif";
         return ".png";
+    }
+
+    // ------------------------------------------------------------------ used screenshot
+    private static final String USED = "clip_used_shot";
+
+    /** He sent this screenshot from the clipboard: it stops showing there (the picture stays in the gallery). */
+    public static void markUsed(Context c, Shot s) {
+        if (c == null || s == null) return;
+        try { Prefs.get(c).edit().putLong(USED, s.id).apply(); } catch (Throwable ignored) { }
+    }
+
+    public static boolean used(Context c, Shot s) {
+        if (c == null || s == null) return false;
+        try { return Prefs.get(c).getLong(USED, -1) == s.id; } catch (Throwable t) { return false; }
     }
 }

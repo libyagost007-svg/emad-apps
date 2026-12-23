@@ -6,7 +6,7 @@ import java.util.List;
 
 /** The built-in design «مِداد (الافتراضي)»: the layout of his screenshot.
  *  numrow 1..0 · ar rows ض ص ق ف غ ع ه خ ح ج / ش س ي ب ل ا ت ن م ك / ظ ط ذ د ز ر و ة ث ⌫ (corner symbols as on his phone) ·
- *  ar bottom ?123 · ـَ · - · space · . · ؟ · ↵ · en QWERTY · three symbol pages with ‹ › and «أبج» · 4×3 number pad. */
+ *  ar bottom ?123 · ّ (tashkeel) · ـ (tatweel) · - · space · . · ؟ · ↵ · en QWERTY · three symbol pages with ‹ › and «أبج» · 4×3 number pad. */
 public final class Defaults {
     private Defaults() { }
 
@@ -38,9 +38,11 @@ public final class Defaults {
         byOut(d, "ar", "ك").pops.add("گ");
         List<KeyDef> b = new ArrayList<>();
         KeyDef mode = cmd(d, Cmd.SYMBOLS, 1.25f); mode.label = "?123"; mode.longCmd = Cmd.NUMPAD; b.add(mode);
-        KeyDef tsh = cmd(d, Cmd.TASHKEEL, 1f); tsh.label = "ـَ"; b.add(tsh);
+        KeyDef tsh = cmd(d, Cmd.TASHKEEL, 1f); b.add(tsh);
+        // the tatweel key (3.1) takes the last id, so every key of 3.0 keeps its id (per-key reset finds its original by id)
+        KeyDef tat = new KeyDef(); tat.cmd = Cmd.TATWEEL; b.add(tat);
         KeyDef dash = ch(d, "-"); dash.pops.addAll(Arrays.asList("_", "–", "—", "ـ")); b.add(dash);
-        KeyDef sp = cmd(d, Cmd.SPACE, 4f); b.add(sp);
+        KeyDef sp = cmd(d, Cmd.SPACE, 3f); b.add(sp);
         KeyDef dot = ch(d, "."); dot.pops.addAll(Arrays.asList("،", "؛", ":", "…")); b.add(dot);
         KeyDef q = ch(d, "؟"); q.pops.addAll(Arrays.asList("?", "!", "؛", ":")); b.add(q);
         b.add(cmd(d, Cmd.ENTER, 1.5f));
@@ -74,6 +76,7 @@ public final class Defaults {
         np.add(new ArrayList<>(Arrays.asList(back, ch(d, "0"), ch(d, "،"), cmd(d, Cmd.SPACE, 1f))));
         // 4 keys of 2.5 units fill the width (a row under 10 units would be drawn with 10-unit keys, i.e. 40% wide)
         for (List<KeyDef> r : np) for (KeyDef k : r) k.w = 2.5f;
+        tat.id = d.newId();
         return d;
     }
 

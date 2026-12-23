@@ -78,8 +78,30 @@ public class TextLogicTest {
         assertTrue(TextLogic.isEndPunct("،"));
         assertFalse(TextLogic.isEndPunct("-"));
         assertFalse(TextLogic.isEndPunct(".."));
-        assertEquals("ـَ", TextLogic.display("َ"));
+        // 3.1: a lone haraka shows alone (no tatweel line under it) and is centred by its ink
+        assertEquals("َ", TextLogic.display("َ"));
+        assertTrue(TextLogic.loneMark("ّ"));
+        assertFalse(TextLogic.loneMark("بّ"));
         assertEquals("ـ", TextLogic.display("ـ"));
         assertEquals("أ", TextLogic.display("أ"));
+    }
+
+    @Test public void tatweelOnlyStretchesArabic() {
+        assertTrue(TextLogic.canStretch("سلام"));       // after م
+        assertTrue(TextLogic.canStretch("سلامـ"));      // after another ـ
+        assertTrue(TextLogic.canStretch("بَ"));         // marks are skipped
+        assertFalse(TextLogic.canStretch("hello"));     // English
+        assertFalse(TextLogic.canStretch("123"));       // numbers
+        assertFalse(TextLogic.canStretch(""));          // nothing before
+        assertFalse(TextLogic.canStretch("كلمة "));     // after a space
+        assertFalse(TextLogic.canStretch("دار"));       // ر does not join the next letter
+        assertTrue(TextLogic.canStretch("على"));        // ى joins
+    }
+
+    @Test public void lastClusterKeepsWholeEmoji() {
+        assertEquals(2, TextLogic.lastCluster("😄😄"));
+        assertEquals("👍🏽".length(), TextLogic.lastCluster("x👍🏽"));
+        assertEquals(1, TextLogic.lastCluster("ab"));
+        assertEquals(0, TextLogic.lastCluster(""));
     }
 }

@@ -58,6 +58,11 @@ public final class EmojiPanel implements Panel {
     private boolean fontOn;
     private String message;
     private boolean shown;
+    private LinearLayout longBar;
+    private String longFor;
+    /** emoji → its skin-tone variants (from the emoji list). */
+    private static final Map<String, List<String>> TONES = new HashMap<>();
+    private static List<String> favs;
 
     public EmojiPanel(PanelHost host) {
         this.host = host;
@@ -73,6 +78,7 @@ public final class EmojiPanel implements Panel {
         FrameLayout area = new FrameLayout(c);
         grid = new EmojiGrid(c, (col[3] & 0x00FFFFFF) | 0x44000000, col[2]);
         grid.listener = this::type;
+        grid.longListener = this::onLong;
         grid.onScroll = this::scheduleChanged;
         area.addView(grid, new FrameLayout.LayoutParams(-1, -1));
         status = new TextView(c);
@@ -88,6 +94,20 @@ public final class EmojiPanel implements Panel {
         FrameLayout.LayoutParams sl = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
         sl.topMargin = dp(6);
         area.addView(status, sl);
+        longBar = new LinearLayout(c);
+        longBar.setOrientation(LinearLayout.HORIZONTAL);
+        longBar.setGravity(Gravity.CENTER_VERTICAL);
+        longBar.setPadding(dp(6), dp(4), dp(6), dp(4));
+        GradientDrawable lg = new GradientDrawable();
+        lg.setCornerRadius(dp(16));
+        lg.setColor((col[1] & 0x00FFFFFF) | 0xF5000000);
+        lg.setStroke(dp(1), col[3]);
+        longBar.setBackground(lg);
+        longBar.setElevation(dp(6));
+        longBar.setVisibility(View.GONE);
+        FrameLayout.LayoutParams ll = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
+        ll.setMargins(dp(6), 0, dp(6), dp(6));
+        area.addView(longBar, ll);
         root.addView(area, new LinearLayout.LayoutParams(-1, 0, 1f));
 
         LinearLayout bar = new LinearLayout(c);
@@ -196,20 +216,24 @@ public final class EmojiPanel implements Panel {
                 try (InputStreamReader r = new InputStreamReader(ac.getAssets().open("tools/emoji.txt"), StandardCharsets.UTF_8)) {
                     for (Map.Entry<String, List<EmojiData.E>> e : EmojiData.parse(r, v).entrySet()) {
                         List<String> l = new ArrayList<>();
-                        for (EmojiData.E x : e.getValue()) l.add(x.ch);
+                        for (EmojiData.E x : e.getValue()) {
+                            l.add(x.ch);
+                            if (!x.tones.isEmpty()) synchronized (TONES) { TONES.put(x.ch, new ArrayList<>(x.tones)); }
+                        }
                         m.put(e.getKey(), Collections.unmodifiableList(l));
                     }
                 } catch (Exception ignored) { }
                 synchronized (CACHE) { CACHE.put(v, m); }
             }
             loadRecents(ac);
+            loadFavs(ac);
             final Map<String, List<String>> fm = m;
             h.post(() -> {
                 if (!shown) return;
                 data = fm;
                 buildTabs();
                 List<String> r = recentsCopy();
-                select(cat != null && (data.containsKey(cat) || EmojiData.RECENT.equals(cat)) ? cat
+                select(cat != null && (data.containsKey(cat) || EmojiData.RECENT.equals(cat) || EmojiData.FAV.equals(cat)) ? cat
                         : !r.isEmpty() ? EmojiData.RECENT : firstCat());
             });
         });
@@ -267,6 +291,7 @@ public final class EmojiPanel implements Panel {
         tabViews.clear();
         tabCats.clear();
         List<String> cats = new ArrayList<>();
+        cats.add(EmojiData.FAV);
         cats.add(EmojiData.RECENT);
         cats.addAll(data.keySet());
         Typeface t = fontOn ? EmojiFonts.typeface(c, style) : null;
@@ -286,8 +311,11 @@ public final class EmojiPanel implements Panel {
 
     private void select(String k) {
         cat = k;
-        List<String> l = EmojiData.RECENT.equals(k) ? recentsCopy() : data == null ? null : data.get(k);
-        grid.setItems(l == null ? new ArrayList<>() : new ArrayList<>(l), EmojiData.RECENT.equals(k) ? "اللي تستعمله يطلع هني" : null);
+        hideLong();
+        List<String> l = EmojiData.RECENT.equals(k) ? recentsCopy() : EmojiData.FAV.equals(k) ? favsCopy() : data == null ? null : data.get(k);
+        String empty = EmojiData.RECENT.equals(k) ? "اللي تستعمله يطلع هني"
+                : EmojiData.FAV.equals(k) ? "اضغط مطوّل على أي إيموجي وزيده هنا" : null;
+        grid.setItems(l == null ? new ArrayList<>() : new ArrayList<>(l), empty);
         for (int i = 0; i < tabViews.size(); i++) {
             TextView tv = tabViews.get(i);
             boolean on = tabCats.get(i).equals(k);
@@ -302,10 +330,108 @@ public final class EmojiPanel implements Panel {
         host.changed();
     }
 
+    // ------------------------------------------------------------------ favourites and skin tones (long press)
+    private static synchronized void loadFavs(Context c) {
+        if (favs != null) return;
+        String s = null;
+        File f = new File(c.getFilesDir(), "emoji_fav.txt");
+        if (f.isFile()) try (InputStream in = new FileInputStream(f)) {
+            ByteArrayOutputStream b = new ByteArrayOutputStream();
+            byte[] buf = new byte[4096];
+            int n;
+            while ((n = in.read(buf)) > 0) b.write(buf, 0, n);
+            s = new String(b.toByteArray(), StandardCharsets.UTF_8);
+        } catch (Exception ignored) { }
+        favs = new ArrayList<>();
+        if (s != null) for (String x : s.trim().split("\\s+")) if (!x.isEmpty() && !favs.contains(x)) favs.add(x);
+    }
+
+    private static synchronized List<String> favsCopy() { return favs == null ? new ArrayList<>() : new ArrayList<>(favs); }
+
+    private static synchronized boolean isFav(String e) { return favs != null && favs.contains(e); }
+
+    /** Adds e to the end of his favourites (in the order he adds them) or takes it out. */
+    private static void toggleFav(Context c, String e) {
+        final String txt;
+        synchronized (EmojiPanel.class) {
+            if (favs == null) favs = new ArrayList<>();
+            if (!favs.remove(e)) favs.add(e);
+            txt = String.join(" ", favs);
+        }
+        final File f = new File(c.getFilesDir(), "emoji_fav.txt");
+        io().post(() -> {
+            File tmp = new File(f.getPath() + ".tmp");
+            try (FileOutputStream out = new FileOutputStream(tmp)) {
+                out.write(txt.getBytes(StandardCharsets.UTF_8));
+            } catch (Exception ex) { tmp.delete(); return; }
+            if (!tmp.renameTo(f)) tmp.delete();
+        });
+    }
+
+    private void onLong(String e) {
+        longFor = e;
+        longBar.removeAllViews();
+        List<String> tones;
+        synchronized (TONES) { tones = TONES.get(e); }
+        Typeface tf = fontOn ? EmojiFonts.typeface(c, style) : null;
+        if (tones != null) {
+            List<String> all = new ArrayList<>();
+            all.add(e);
+            all.addAll(tones);
+            for (String t : all) {
+                TextView tv = new TextView(c);
+                tv.setText(t);
+                tv.setTextSize(24);
+                tv.setGravity(Gravity.CENTER);
+                tv.setTypeface(tf);
+                tv.setContentDescription("اكتب " + t);
+                tv.setOnClickListener(v -> { hideLong(); type(t); });
+                longBar.addView(tv, new LinearLayout.LayoutParams(0, dp(44), 1f));
+            }
+        } else {
+            TextView tv = new TextView(c);
+            tv.setText(e);
+            tv.setTextSize(24);
+            tv.setGravity(Gravity.CENTER);
+            tv.setTypeface(tf);
+            longBar.addView(tv, new LinearLayout.LayoutParams(dp(48), dp(44)));
+        }
+        boolean on = isFav(e);
+        TextView fav = button(on ? "شيله من المفضلة" : "⭐ زيده للمفضلة", !on);
+        fav.setTextSize(13);
+        fav.setContentDescription(on ? "شيله من المفضلة" : "زيده للمفضلة");
+        fav.setOnClickListener(v -> {
+            toggleFav(c, e);
+            hideLong();
+            if (EmojiData.FAV.equals(cat)) select(cat);
+            showStatus(on ? "انشال من المفضلة" : "تزاد للمفضلة ⭐");
+            h.postDelayed(this::hideStatus, 1500);
+        });
+        LinearLayout.LayoutParams fl = new LinearLayout.LayoutParams(-2, dp(40));
+        fl.setMarginStart(dp(6));
+        longBar.addView(fav, fl);
+        TextView x = button("✕", false);
+        x.setContentDescription("سكّر");
+        x.setOnClickListener(v -> hideLong());
+        LinearLayout.LayoutParams xl = new LinearLayout.LayoutParams(dp(40), dp(40));
+        xl.setMarginStart(dp(4));
+        longBar.addView(x, xl);
+        longBar.setVisibility(View.VISIBLE);
+        host.changed();
+    }
+
+    private void hideLong() {
+        if (longBar == null || longBar.getVisibility() != View.VISIBLE) return;
+        longBar.setVisibility(View.GONE);
+        longFor = null;
+        host.changed();
+    }
+
     // ------------------------------------------------------------------ typing
     private void type(String e) {
         try { host.editor().commit(e); } catch (Throwable ignored) { }
         addRecent(c, e);   // the recents tab itself is not reordered under his finger; it shows the new order next time
+        try { host.typedEmoji(e); } catch (Throwable ignored) { }
         host.changed();
     }
 
@@ -380,6 +506,15 @@ public final class EmojiPanel implements Panel {
         for (int i = 0; i < tabViews.size(); i++) line(sb, "emoji_cat " + tabCats.get(i), tabViews.get(i));
         line(sb, "emoji_back", back);
         line(sb, "emoji_del", del);
+        if (longFor != null && longBar.getVisibility() == View.VISIBLE) {
+            sb.append("emoji_long ").append(longFor).append('\n');
+            for (int i = 0; i < longBar.getChildCount(); i++) {
+                View v = longBar.getChildAt(i);
+                CharSequence cd = v.getContentDescription();
+                if (cd != null) line(sb, "emoji_long_btn " + cd.toString().replace(' ', '_'), v);
+            }
+        }
+        synchronized (EmojiPanel.class) { sb.append("emoji_favs ").append(favs == null ? "" : String.join(" ", favs)).append('\n'); }
         if (message != null) sb.append("emoji_msg ").append(message.replace('\n', ' ').replace('\t', ' ')).append('\n');
     }
 

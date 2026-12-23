@@ -282,8 +282,7 @@ public final class Popups extends View {
             float ts = uSize;
             float tw = text.measureText(shown);
             if (tw > tmp.width() - look.dp(4)) { text.setTextSize(ts * (tmp.width() - look.dp(4)) / tw); }
-            Paint.FontMetrics f2 = text.getFontMetrics();
-            c.drawText(shown, tmp.centerX(), tmp.centerY() - (f2.ascent + f2.descent) / 2f, text);
+            c.drawText(shown, tmp.centerX(), Ink.baseline(shown, tmp.centerY(), text), text);
             text.setTextSize(uSize);
         }
         c.restoreToCount(s);

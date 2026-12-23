@@ -17,7 +17,7 @@ import ly.emad.midad.text.Suggester;
 /** The suggestions bar above the keys: up to sug_count cells; the first suggestion on the right for Arabic, on the left for
  *  English; a phrase is shown in the accent colour. Tap = pick. */
 public final class SugBar extends View {
-    public interface Listener { void onPick(Suggester.Sug s); default void onTool(String cmd) { } }
+    public interface Listener { void onPick(Suggester.Sug s); default void onTool(String cmd) { } default void onClipClose(Suggester.Sug s) { } }
 
     /** When there is no suggestion the bar shows these so the clipboard, emoji and settings he asked for are always one tap away
      *  (the default layout of his screenshot has no key for them). */
@@ -26,6 +26,13 @@ public final class SugBar extends View {
     private final Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF t2 = new RectF();
     private int pressedTool = -1;
+    private final RectF closeCell = new RectF();
+    private boolean pressedClose;
+
+    private boolean clipShown() { return items.size() == 1 && items.get(0).kind == Suggester.Sug.CLIP; }
+
+    /** The × of the newest copy, or null. */
+    RectF closeCell() { return clipShown() && !closeCell.isEmpty() ? closeCell : null; }
 
     static final float HEIGHT_DP = 42f;
 
@@ -91,6 +98,16 @@ public final class SugBar extends View {
         float w = getWidth() > 0 ? getWidth() : getMeasuredWidth();
         float h = getHeight() > 0 ? getHeight() : look.dp(HEIGHT_DP);
         if (n == 0 || w <= 0) return;
+        closeCell.setEmpty();
+        if (clipShown()) {
+            // the newest copy: one long cell as tall as the bar (about a key's height), and a × of the same height at its end
+            float pad = look.dp(4), xw = h - look.dp(2);
+            float l = pad, r = w - pad;
+            if (rtl) { closeCell.set(l, look.dp(1), l + xw, h - look.dp(1)); l += xw + pad; }
+            else { closeCell.set(r - xw, look.dp(1), r, h - look.dp(1)); r -= xw + pad; }
+            cells.add(new RectF(l, look.dp(1), r, h - look.dp(1)));
+            return;
+        }
         float pad = look.dp(6), cw = (w - 2 * pad) / n;
         for (int i = 0; i < n; i++) {
             int slot = rtl ? n - 1 - i : i;
@@ -108,6 +125,7 @@ public final class SugBar extends View {
         if (!look.themed()) c.drawColor(look.bg); // a theme's background is the keyboard column's background
         if (cells.size() != items.size()) layoutCells();
         if (items.isEmpty()) { drawTools(c); return; }
+        if (clipShown()) { drawClip(c); return; }
         float ts = look.dp(17);
         for (int i = 0; i < items.size() && i < cells.size(); i++) {
             Suggester.Sug s = items.get(i);
@@ -117,7 +135,7 @@ public final class SugBar extends View {
                 fill.setColor(look.pressed & 0x66FFFFFF);
                 c.drawRoundRect(tmp, look.dp(10), look.dp(10), fill);
             }
-            text.setColor(s.kind == Suggester.Sug.PHRASE ? look.barAccent : look.barText);
+            text.setColor(s.kind == Suggester.Sug.PHRASE || s.kind == Suggester.Sug.EMOJI_X ? look.barAccent : look.barText);
             text.setTextSize(ts);
             text.setFakeBoldText(i == 0);
             CharSequence t = TextUtils.ellipsize(s.text, text, r.width() - look.dp(10), TextUtils.TruncateAt.END);
@@ -130,6 +148,51 @@ public final class SugBar extends View {
                 fill.setColor(look.barSep);
                 c.drawRect(x - look.dp(0.5f), r.top + look.dp(12), x + look.dp(0.5f), r.bottom - look.dp(12), fill);
             }
+        }
+    }
+
+    /** The newest copy: 📋 + its start, in a key-shaped cell, and × to close it. */
+    private void drawClip(Canvas c) {
+        if (cells.isEmpty()) return;
+        RectF r = cells.get(0);
+        float rad = look.dp(7);
+        fill.setStyle(Paint.Style.FILL);
+        fill.setColor(pressed == 0 ? look.pressed : (look.key & 0x00FFFFFF) | 0xFF000000);
+        c.drawRoundRect(r, rad, rad, fill);
+        stroke.setStyle(Paint.Style.STROKE);
+        stroke.setStrokeWidth(look.dp(1.2f));
+        stroke.setColor(look.accent);
+        c.drawRoundRect(r, rad, rad, stroke);
+        text.setColor(look.keyText);
+        text.setTextSize(look.dp(16));
+        text.setFakeBoldText(false);
+        String icon = "📋";
+        float iw = text.measureText(icon) + look.dp(8);
+        float avail = r.width() - iw - look.dp(16);
+        CharSequence t = TextUtils.ellipsize(items.get(0).text, text, Math.max(10, avail), TextUtils.TruncateAt.END);
+        Paint.FontMetrics fm = text.getFontMetrics();
+        float y = r.centerY() - (fm.ascent + fm.descent) / 2f;
+        text.setTextAlign(Paint.Align.LEFT);
+        float tw = text.measureText(t, 0, t.length());
+        float total = iw + tw;
+        float x0 = r.centerX() - total / 2f;
+        if (rtl) {
+            c.drawText(t, 0, t.length(), x0, y, text);
+            c.drawText(icon, x0 + tw + look.dp(8), y, text);
+        } else {
+            c.drawText(icon, x0, y, text);
+            c.drawText(t, 0, t.length(), x0 + iw, y, text);
+        }
+        text.setTextAlign(Paint.Align.CENTER);
+        if (!closeCell.isEmpty()) {
+            fill.setColor(pressedClose ? look.pressed : (look.cmdKey & 0x00FFFFFF) | 0xFF000000);
+            c.drawRoundRect(closeCell, rad, rad, fill);
+            stroke.setColor(look.keyText);
+            stroke.setStrokeWidth(look.dp(2));
+            stroke.setStrokeCap(Paint.Cap.ROUND);
+            float cx = closeCell.centerX(), cy = closeCell.centerY(), d = look.dp(6.5f);
+            c.drawLine(cx - d, cy - d, cx + d, cy + d, stroke);
+            c.drawLine(cx - d, cy + d, cx + d, cy - d, stroke);
         }
     }
 
@@ -196,6 +259,8 @@ public final class SugBar extends View {
     @Override public boolean onTouchEvent(MotionEvent e) {
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
+                pressedClose = closeCell() != null && closeCell.contains(e.getX(), Math.max(closeCell.top, Math.min(closeCell.bottom - 1, e.getY())));
+                if (pressedClose) { pressed = -1; pressedTool = -1; invalidate(); return true; }
                 pressedTool = toolAt(e.getX());
                 pressed = at(e.getX());
                 invalidate();
@@ -205,6 +270,13 @@ public final class SugBar extends View {
                 if (pressedTool >= 0 && toolAt(e.getX()) != pressedTool) { pressedTool = -1; invalidate(); }
                 return true;
             case MotionEvent.ACTION_UP: {
+                if (pressedClose) {
+                    pressedClose = false;
+                    invalidate();
+                    RectF cc = closeCell();
+                    if (cc != null && e.getX() >= cc.left && e.getX() <= cc.right && listener != null) listener.onClipClose(items.get(0));
+                    return true;
+                }
                 int ti = pressedTool;
                 pressedTool = -1;
                 if (ti >= 0 && toolAt(e.getX()) == ti && listener != null) { invalidate(); listener.onTool(TOOLS[ti]); return true; }
@@ -217,6 +289,7 @@ public final class SugBar extends View {
             case MotionEvent.ACTION_CANCEL:
                 pressed = -1;
                 pressedTool = -1;
+                pressedClose = false;
                 invalidate();
                 return true;
         }

@@ -225,11 +225,38 @@ public final class TextLogic {
      *  towards the start of the text. */
     public static int logical(int visualSteps, boolean rtl) { return rtl ? -visualSteps : visualSteps; }
 
-    /** What a popup cell shows for a choice: a lone haraka is shown on a tatweel so it can be seen («ـَ»). */
+    /** What a popup cell or a key shows for a choice: the text itself. A lone haraka is shown alone, with no tatweel line
+     *  under it (his words: «علامات تشكيل بدون وجود خط تحت منها»); {@link #loneMark} tells the drawing code to centre it by
+     *  its own ink, since a mark sits far above or below the line. */
     public static String display(String s) {
-        if (s == null || s.isEmpty()) return "";
+        return s == null ? "" : s;
+    }
+
+    /** True for a string that is one combining mark (a haraka) and nothing else. */
+    public static boolean loneMark(String s) {
+        if (s == null || s.isEmpty()) return false;
         int cp = s.codePointAt(0);
-        if (isMark(cp) && Character.charCount(cp) == s.length()) return "\u0640" + s;
-        return s;
+        return isMark(cp) && Character.charCount(cp) == s.length();
+    }
+
+    /** True when a tatweel «ـ» can follow: the character before the cursor (marks skipped) is an Arabic letter that joins
+     *  to the next one, or another «ـ». */
+    public static boolean canStretch(CharSequence before) {
+        if (before == null) return false;
+        int i = before.length();
+        while (i > 0 && isMark(before.charAt(i - 1))) i--;
+        if (i == 0) return false;
+        char ch = before.charAt(i - 1);
+        if (ch == '\u0640') return true;
+        return ch >= '\u0620' && ch <= '\u064A' && "\u0621\u0622\u0623\u0624\u0625\u0627\u0629\u062F\u0630\u0631\u0632\u0648".indexOf(ch) < 0;
+    }
+
+    /** Length (in chars) of the last character cluster of s (a whole emoji, a flag, a letter with its marks). */
+    public static int lastCluster(String s) {
+        if (s == null || s.isEmpty()) return 0;
+        java.text.BreakIterator it = java.text.BreakIterator.getCharacterInstance();
+        it.setText(s);
+        int end = it.last(), prev = it.previous();
+        return prev == java.text.BreakIterator.DONE ? s.length() : end - prev;
     }
 }

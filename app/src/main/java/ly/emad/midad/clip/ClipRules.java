@@ -122,6 +122,19 @@ public final class ClipRules {
         if (id == null || id.equals(latest)) latest = null;
     }
 
+    /** A text he typed in to keep (his words: «تثبيت نصوص سوا بادخال مني»): it goes to the top of the pinned list; a text that is
+     *  already there is pinned in place (no duplicates). Returns false for an empty text. Not a copy: «آخر نسخ» stays as it is. */
+    public boolean addPinned(String text, long now) {
+        if (blank(text)) return false;
+        Item p = find(pinned, text);
+        if (p != null) { pinned.remove(p); pinned.add(0, p); return true; }
+        Item it = find(items, text);
+        if (it != null) return pin(it.id);
+        it = new Item(newId(now), text, now, true);
+        pinned.add(0, it);
+        return true;
+    }
+
     public boolean pin(String id) {
         Item it = find(items, id, true);
         if (it == null) return false;

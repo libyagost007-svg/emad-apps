@@ -64,6 +64,8 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
 
     // drag
     private LinearLayout pinnedBox;
+    private LinearLayout aboveTop;
+    private View addPin;
     private final List<ClipRules.Item> pinnedShown = new ArrayList<>();
 
     public ClipPanel(PanelHost host) {
@@ -76,6 +78,11 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(col[0]);
         root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+
+        aboveTop = new LinearLayout(c);
+        aboveTop.setOrientation(LinearLayout.VERTICAL);
+        aboveTop.setPadding(dp(8), dp(4), dp(8), 0);
+        root.addView(aboveTop, new LinearLayout.LayoutParams(-1, -2));
 
         LinearLayout top = new LinearLayout(c);
         top.setOrientation(LinearLayout.HORIZONTAL);
@@ -177,12 +184,30 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
         pinnedShown.clear();
         int idx = 0;
 
+        aboveTop.removeAllViews();
+        boolean latestTop = host.src().b(Prefs.CLIP_LAST_TOP, false);
         if (view.latest != null) {
-            list.addView(header("آخر نسخ"));
-            list.addView(row(view.latest, idx++, true, false));
+            // his option «آخر نسخ فوق التبويبات»: the card sits above the panel's top bar (it does not scroll away)
+            LinearLayout where = latestTop ? aboveTop : list;
+            where.addView(header("آخر نسخ"));
+            where.addView(row(view.latest, idx++, true, false));
+        }
+        aboveTop.setVisibility(aboveTop.getChildCount() > 0 ? View.VISIBLE : View.GONE);
+        {
+            // «المثبّتة» with «+ نص جديد» (his words: «تثبيت نصوص سوا بادخال مني او المنسوخة»), shown even with no pin yet
+            LinearLayout ph = new LinearLayout(c);
+            ph.setOrientation(LinearLayout.HORIZONTAL);
+            ph.setGravity(Gravity.CENTER_VERTICAL);
+            ph.addView(header("المثبّتة"), new LinearLayout.LayoutParams(0, -2, 1f));
+            TextView add = chip("+ نص جديد", false);
+            add.setTextSize(13);
+            add.setContentDescription("ثبّت نص جديد");
+            add.setOnClickListener(v -> newPin());
+            addPin = add;
+            ph.addView(add, new LinearLayout.LayoutParams(-2, -2));
+            list.addView(ph, new LinearLayout.LayoutParams(-1, -2));
         }
         if (!view.pinned.isEmpty()) {
-            list.addView(header("المثبّتة"));
             pinnedBox = new LinearLayout(c);
             pinnedBox.setOrientation(LinearLayout.VERTICAL);
             pinnedBox.setClipChildren(false);
@@ -194,10 +219,15 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
         }
         boolean wantShots = screensOn();
         boolean permOk = Screens.allowed(c);
-        boolean hasShots = wantShots && permOk && !shots.isEmpty();
+        Screens.Shot newest = shots.isEmpty() ? null : shots.get(0);
+        // only the latest screenshot, and gone once he used it (his words: «تعرض اخر صورة ملتقطة فقط» and
+        // «صورة منسوخة مجرد مانستعملها تختفي من القايمة المنسوخة مؤخرا»)
+        if (newest != null && Screens.used(c, newest)) newest = null;
+        boolean hasShots = wantShots && permOk && newest != null;
+        final Screens.Shot shotShown = newest;
         if (!view.rest.isEmpty() || hasShots || (wantShots && !permOk)) list.addView(header("المنسوخ"));
         if (wantShots && !permOk) list.addView(permissionRow());
-        if (hasShots) list.addView(shotStrip());
+        if (hasShots) list.addView(shotStrip(shotShown));
         for (ClipRules.Item it : view.rest) list.addView(row(it, idx++, false, false));
 
         if (idx == 0 && !hasShots) {
@@ -375,7 +405,7 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
         return t;
     }
 
-    private View shotStrip() {
+    private View shotStrip(Screens.Shot only) {
         HorizontalScrollView hs = new HorizontalScrollView(c);
         hs.setHorizontalScrollBarEnabled(false);
         hs.setOverScrollMode(View.OVER_SCROLL_NEVER);
@@ -383,7 +413,7 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
         LinearLayout strip = new LinearLayout(c);
         strip.setOrientation(LinearLayout.HORIZONTAL);
         int th = dp(84), tw = dp(56);
-        for (Screens.Shot s : shots) {
+        for (Screens.Shot s : java.util.Collections.singletonList(only)) {
             ImageView iv = new ImageView(c);
             iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
             iv.setClipToOutline(true);
@@ -422,8 +452,22 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
             boolean ok = false;
             if (f != null) try { ok = host.editor().commitImage(f, s.mime); } catch (Throwable ignored) { }
             if (!ok) flash(f == null ? "ما قدرناش نقروا الصورة" : MSG_NO_IMAGES);
-            else flash("تبعتت الصورة ✓");
+            else {
+                Screens.markUsed(c, s);
+                flash("تبعتت الصورة ✓");
+                rebuild();
+            }
         });
+    }
+
+    /** «+ نص جديد»: the keyboard can't type into a field of its own, so the settings open on «الحافظة» with the field ready. */
+    private void newPin() {
+        try {
+            android.content.Intent i = new android.content.Intent().setClassName(c, "ly.emad.midad.app.MainActivity")
+                    .putExtra("page", "clipboard").putExtra("pin_new", true)
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+            c.startActivity(i);
+        } catch (Throwable t) { flash("ما قدرناش نفتحوا الإعدادات"); }
     }
 
     private void toggleActions(String id) {
@@ -564,12 +608,18 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
         vis.set(loc[0], loc[1], loc[0] + scroll.getWidth(), loc[1] + scroll.getHeight());
         if (view != null)
             sb.append("clip_count ").append(view.latest == null ? 0 : 1).append(' ').append(view.pinned.size()).append(' ')
-                    .append(view.rest.size()).append(' ').append(shots.size()).append('\n');
+                    .append(view.rest.size()).append(' ').append(tiles.size()).append('\n');
+        sb.append("clip_shots_found ").append(shots.size()).append('\n');
+        sb.append("clip_top ").append(aboveTop.getChildCount() > 0 ? 1 : 0).append('\n');
+        int[] ad = center(addPin, null);
+        if (ad != null) sb.append("clip_add ").append(ad[0]).append(' ').append(ad[1]).append('\n');
         int[] p = center(back, null);
         if (p != null) sb.append("clip_back ").append(p[0]).append(' ').append(p[1]).append('\n');
         for (Object[] r : rows) {
             ClipRules.Item it = (ClipRules.Item) r[1];
-            p = center((View) r[0], vis);
+            boolean onTop = false;
+            for (android.view.ViewParent vp = ((View) r[0]).getParent(); vp != null; vp = vp.getParent()) if (vp == aboveTop) { onTop = true; break; }
+            p = center((View) r[0], onTop ? null : vis);
             if (p == null) continue;
             sb.append("clip ").append(indexOf(it)).append(' ').append(p[0]).append(' ').append(p[1]).append(' ')
                     .append(it.pinned ? 1 : 0).append(' ').append((Boolean) r[2] ? 1 : 0).append(' ')

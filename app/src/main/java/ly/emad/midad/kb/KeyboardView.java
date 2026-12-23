@@ -44,7 +44,8 @@ public final class KeyboardView extends View {
         void onVisualChange();
     }
 
-    static final String HARAKAT = "َ ً ُ ٌ ِ ٍ ْ ّ ـ";
+    /** The tashkeel key's long-press list: shadda first (the key's own mark), then the other seven (no tatweel). */
+    static final String HARAKAT = "\u0651 \u064E \u064F \u0650 \u0652 \u064B \u064C \u064D";
     static final float BASE_DP = 54f;
 
     private Look look;
@@ -134,6 +135,8 @@ public final class KeyboardView extends View {
         letterPage = lang;
         numrow = src.b(Prefs.NUMBER_ROW, true);
         hints = src.b(Prefs.SYMBOL_HINTS, true);
+        press.setEffect(src.s(Prefs.PRESS_EFFECT, "dark"));
+        press.setSpeed(src.i(Prefs.PRESS_SPEED, 100));
         previewOn = src.b(Prefs.PREVIEW, true);
         lensOn = src.b(Prefs.LENS, true);
         String ls = src.s(Prefs.LANG_SWITCH, "both");
@@ -279,7 +282,8 @@ public final class KeyboardView extends View {
             case Cmd.LETTERS: return "en".equals(lang) ? "ABC" : "أبج";
             case Cmd.NEXT: return "›";
             case Cmd.PREV: return "‹";
-            case Cmd.TASHKEEL: return "ـَ";
+            case Cmd.TASHKEEL: return "\u0651";
+            case Cmd.TATWEEL: return "ـ";
             case Cmd.COPY: return "نسخ";
             case Cmd.PASTE: return "لصق";
             case Cmd.CUT: return "قص";
@@ -366,12 +370,63 @@ public final class KeyboardView extends View {
     }
 
     private List<Integer> pressedNow = new ArrayList<>();
+    final PressFx press = new PressFx();
+    private final Paint fxP = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF fxR = new RectF();
 
     private final RectF cap = new RectF();
 
     private void drawContent(Canvas c) {
         pressedNow = interactive ? gestures.pressed() : new ArrayList<>();
-        if (look.themed()) { drawThemed(c); return; }
+        long fxNow = SystemClock.uptimeMillis();
+        press.update(pressedNow, fxNow);
+        if (look.themed()) drawThemed(c); else drawPlain(c, fxNow);
+        if (press.busy(fxNow)) postInvalidateOnAnimation();
+    }
+
+    /** Transform of a pressed key for the press effect (grow / lift); returns the canvas save count. */
+    private int fxBegin(Canvas c, RectF box, float a) {
+        int save = c.save();
+        if (a <= 0f) return save;
+        if ("grow".equals(press.effect)) { float sc = 1f + 0.12f * a; c.scale(sc, sc, box.centerX(), box.centerY()); }
+        else if ("lift".equals(press.effect)) c.translate(0, -look.dp(4) * a);
+        return save;
+    }
+
+    /** Drawn under the key: the lift shadow. */
+    private void fxUnder(Canvas c, RectF box, float a, float rad) {
+        if (a <= 0f || !"lift".equals(press.effect)) return;
+        fxP.setStyle(Paint.Style.FILL);
+        fxP.setColor(((int) (90 * a) << 24));
+        fxR.set(box.left + look.dp(1), box.top + look.dp(5) * a, box.right - look.dp(1), box.bottom + look.dp(5) * a);
+        c.drawRoundRect(fxR, rad, rad, fxP);
+    }
+
+    /** Drawn over the key body: the golden glow ring, or the ripple spreading from the middle. */
+    private void fxOver(Canvas c, RectF box, int key, float a, float rad, long now) {
+        if (a <= 0f) return;
+        if ("glow".equals(press.effect)) {
+            fxP.setStyle(Paint.Style.FILL);
+            fxP.setColor(((int) (70 * a) << 24) | (look.accent & 0xFFFFFF));
+            c.drawRoundRect(box, rad, rad, fxP);
+            fxP.setStyle(Paint.Style.STROKE);
+            fxP.setStrokeWidth(look.dp(1.6f));
+            fxP.setColor(((int) (230 * a) << 24) | (look.accent & 0xFFFFFF));
+            c.drawRoundRect(box, rad, rad, fxP);
+            fxP.setStyle(Paint.Style.FILL);
+        } else if ("ripple".equals(press.effect)) {
+            float t = press.spread(key, now);
+            int save = c.save();
+            c.clipRect(box);
+            fxP.setStyle(Paint.Style.FILL);
+            fxP.setColor(((int) (110 * a * (1f - 0.6f * t)) << 24) | (look.accent & 0xFFFFFF));
+            float rr = (float) Math.hypot(box.width(), box.height()) * 0.55f * (0.25f + 0.75f * t);
+            c.drawCircle(box.centerX(), box.centerY(), rr, fxP);
+            c.restoreToCount(save);
+        }
+    }
+
+    private void drawPlain(Canvas c, long fxNow) {
         c.drawColor(look.bg);
         float gx = look.dp(fixedPage ? 2 : 3), gy = look.dp(fixedPage ? 3 : 4.5f), rad = look.dp(fixedPage ? 5 : 7);
         for (int i = 0; i < keys.size(); i++) {
@@ -380,7 +435,10 @@ public final class KeyboardView extends View {
             tmp.set(r.left + gx, r.top + gy, r.right - gx, r.bottom - gy);
             if (tmp.width() <= 0 || tmp.height() <= 0) continue;
             int bg = bgs[i];
-            if (pressedNow.contains(i)) bg = Look.pressedOf(bg);
+            float pa = press.amount(i, fxNow);
+            if ("dark".equals(press.effect) && pa > 0f) bg = Look.blend(bg, Look.pressedOf(bg), pa);
+            int fxSave = fxBegin(c, tmp, pa);
+            fxUnder(c, tmp, pa, rad);
             if (!look.dark) {
                 fill.setColor(look.shadow);
                 tmp.offset(0, look.dp(1));
@@ -389,22 +447,22 @@ public final class KeyboardView extends View {
             }
             fill.setColor(bg);
             c.drawRoundRect(tmp, rad, rad, fill);
+            fxOver(c, tmp, i, pa, rad, fxNow);
             int fg = fgs[i];
             if (icon[i]) drawIcon(c, k, tmp, fg);
             else if (!labels[i].isEmpty()) {
                 text.setColor(fg);
                 text.setTextSize(textPx[i]);
-                Paint.FontMetrics fm = text.getFontMetrics();
-                float cy = tmp.centerY() - (fm.ascent + fm.descent) / 2f;
-                c.drawText(labels[i], tmp.centerX(), cy, text);
+                c.drawText(labels[i], tmp.centerX(), Ink.baseline(labels[i], tmp.centerY(), text), text);
             }
             // corner symbol (not when the key has a long-press command)
-            if (hints && k.hint != null && !k.hint.isEmpty() && (k.longCmd == null || k.longCmd.isEmpty())) {
+            if (hintShown(k)) {
                 hintP.setColor(hintCols[i]);
                 float hs = base * 0.2f * Math.max(0.6f, Math.min(1.4f, k.ts));
                 hintP.setTextSize(hs);
                 c.drawText(TextLogic.display(k.hint), tmp.right - look.dp(4), tmp.top + hs + look.dp(1.5f), hintP);
             }
+            c.restoreToCount(fxSave);
         }
     }
 
@@ -421,13 +479,17 @@ public final class KeyboardView extends View {
             RectF r = rects.get(i);
             tmp.set(r.left + gx, r.top + gy, r.right - gx, r.bottom - gy);
             if (tmp.width() <= 0 || tmp.height() <= 0) continue;
-            float press = pressedNow.contains(i) ? 1f : 0f;
-            float sc = p.pressScale(press);
-            int save = c.save();
+            float pa = press.amount(i, now);
+            // the theme's own press look follows the effect's timing; «بدون» turns it off
+            float pv = pa;
+            float sc = p.pressScale(pv);
+            int save = fxBegin(c, tmp, pa);
             if (sc != 1f) c.scale(sc, sc, tmp.centerX(), tmp.centerY());
             int role = roles[i], row = rowIdx.get(i), col = colIdx.get(i);
-            p.drawKey(c, tmp, role, press, row, col, own[i], pics[i]);
-            p.capRect(tmp, press, cap);
+            fxUnder(c, tmp, pa, look.dp(7));
+            p.drawKey(c, tmp, role, pv, row, col, own[i], pics[i]);
+            fxOver(c, tmp, i, pa, look.dp(7), now);
+            p.capRect(tmp, pv, cap);
             int fg = fgs[i];
             if (t.animatedLabels() && k.fg == 0 && own[i] == 0)
                 fg = t.label(role, row, col, tmp.centerX() / W, tmp.centerY() / H, now);
@@ -436,12 +498,10 @@ public final class KeyboardView extends View {
                 text.setColor(fg);
                 text.setTextSize(textPx[i]);
                 if (k.fg == 0) p.styleLabel(text);
-                Paint.FontMetrics fm = text.getFontMetrics();
-                float cy = cap.centerY() - (fm.ascent + fm.descent) / 2f;
-                c.drawText(labels[i], cap.centerX(), cy, text);
+                c.drawText(labels[i], cap.centerX(), Ink.baseline(labels[i], cap.centerY(), text), text);
                 text.clearShadowLayer();
             }
-            if (hints && k.hint != null && !k.hint.isEmpty() && (k.longCmd == null || k.longCmd.isEmpty())) {
+            if (hintShown(k)) {
                 hintP.setColor(hintCols[i]);
                 float hs = base * 0.2f * Math.max(0.6f, Math.min(1.4f, k.ts));
                 hintP.setTextSize(hs);
@@ -600,6 +660,8 @@ public final class KeyboardView extends View {
     }
 
     private final Paint bmpPaint = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
+    private final android.graphics.Camera cubeCam = new android.graphics.Camera();
+    private final android.graphics.Matrix cubeM = new android.graphics.Matrix();
 
     private void drawTransition(Canvas c, float p) {
         int w = getWidth(), hh = getHeight();
@@ -627,6 +689,51 @@ public final class KeyboardView extends View {
                     c.restoreToCount(s);
                 }
                 return;
+            case "zoom": {
+                // the old letters shrink away while the new ones grow in from the middle
+                bmpPaint.setAlpha(Math.round(255 * (1 - p)));
+                s = c.save();
+                float so = 1f - 0.25f * p;
+                c.scale(so, so, w / 2f, hh / 2f);
+                c.drawBitmap(snap, 0, oy, bmpPaint);
+                c.restoreToCount(s);
+                bmpPaint.setAlpha(255);
+                s = c.save();
+                float sn = 0.7f + 0.3f * p;
+                c.scale(sn, sn, w / 2f, hh / 2f);
+                c.saveLayerAlpha(0, 0, w, hh, Math.round(255 * p));
+                drawContent(c);
+                c.restoreToCount(s);
+                return;
+            }
+            case "cube": {
+                // the keyboard turns like the side of a cube: old face goes out on one side, new face comes in on the other
+                android.graphics.Camera cam = cubeCam;
+                float deg = 90f * p;
+                s = c.save();
+                cam.save();
+                cam.rotateY(trDir * deg);
+                cam.getMatrix(cubeM);
+                cam.restore();
+                float pivX = trDir > 0 ? 0 : w;
+                cubeM.preTranslate(-pivX, -hh / 2f);
+                cubeM.postTranslate(pivX + trDir * w * p, hh / 2f);
+                c.concat(cubeM);
+                c.drawBitmap(snap, 0, oy, bmpPaint);
+                c.restoreToCount(s);
+                s = c.save();
+                cam.save();
+                cam.rotateY(trDir * (deg - 90f));
+                cam.getMatrix(cubeM);
+                cam.restore();
+                float pivN = trDir > 0 ? w : 0;
+                cubeM.preTranslate(-pivN, -hh / 2f);
+                cubeM.postTranslate(pivN - trDir * w * (1 - p), hh / 2f);
+                c.concat(cubeM);
+                drawContent(c);
+                c.restoreToCount(s);
+                return;
+            }
             default: // slide
                 s = c.save();
                 c.translate(trDir * w * p, 0);
@@ -660,7 +767,8 @@ public final class KeyboardView extends View {
                     .append(Math.round(ox + r.centerX())).append('\t').append(Math.round(oy + r.centerY())).append('\t')
                     .append(Math.round(r.width())).append('\t').append(Math.round(r.height())).append('\t')
                     .append(k.id).append('\t').append(bgs[i]).append('\t').append(fgs[i]).append('\t')
-                    .append(Math.round(textPx[i])).append('\t').append(clean(icon[i] ? Cmd.name(k.cmd) : labels[i])).append('\n');
+                    .append(Math.round(textPx[i])).append('\t').append(clean(icon[i] ? Cmd.name(k.cmd) : labels[i])).append('\t')
+                    .append(hintShown(k) ? clean(k.hint) : "-").append('\n');
         }
     }
 
@@ -796,13 +904,23 @@ public final class KeyboardView extends View {
         }
     }
 
-    /** Choices of a long-press list: tashkeel's harakat (+ its own list), else corner symbol + list (shifted on English). */
+    /** The small corner symbol shows when the key has one (and no long-press command), by the key's own choice
+     *  (KeyDef.hintShow: always / never) or else the setting «إظهار الرموز على الحروف». */
+    boolean hintShown(KeyDef k) {
+        if (k.hint == null || k.hint.isEmpty() || (k.longCmd != null && !k.longCmd.isEmpty())) return false;
+        if (k.hintShow == KeyDef.HINT_ALWAYS) return true;
+        if (k.hintShow == KeyDef.HINT_NEVER) return false;
+        return hints;
+    }
+
+    /** Choices of a long-press list: tashkeel's harakat (+ its own list), else corner symbol + list (shifted on English).
+     *  A hidden corner symbol still comes first in the list (his case: «الرمز يقعد يخدم بالضغط المطوّل حتى لو مخفي»). */
     List<String> choicesFor(KeyDef k) {
         List<String> l;
         if (Cmd.TASHKEEL.equals(k.cmd)) {
             l = new ArrayList<>(Arrays.asList(HARAKAT.split(" ")));
             for (String s : k.pops) if (s != null && !s.isEmpty() && !l.contains(s)) l.add(s);
-        } else l = k.popChoices(hints);
+        } else l = k.popChoices(true);
         if (shifted() && !k.isCmd()) { List<String> u = new ArrayList<>(); for (String s : l) u.add(s.toUpperCase(Locale.ROOT)); l = u; }
         return l;
     }

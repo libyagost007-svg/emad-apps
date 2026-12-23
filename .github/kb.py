@@ -112,7 +112,7 @@ def reset_editor():
 
 # ================================================================== keys
 class Key:
-    __slots__ = ("name", "cx", "cy", "w", "h", "id", "bg", "fg", "tp", "label")
+    __slots__ = ("name", "cx", "cy", "w", "h", "id", "bg", "fg", "tp", "label", "hint")
 
     def __init__(self, p):
         self.name = nfc(p[0])
@@ -122,6 +122,8 @@ class Key:
         self.fg = int(p[7]) & 0xFFFFFFFF
         self.tp = int(p[8])
         self.label = nfc(p[9]) if len(p) > 9 else ""
+        # 3.1: the corner symbol drawn on the key ("" = none shown)
+        self.hint = "" if len(p) <= 10 or p[10] == "-" else nfc(p[10])
 
     @property
     def xy(self):
@@ -424,8 +426,12 @@ class EditorView:
         self.keys = []
         self.newrows = []
         self.emptyrows = []
+        self.dots = set()
         for line in (text or "").splitlines():
             p = line.split("\t")
+            if len(p) == 2 and p[0] == "dot":
+                self.dots.add(p[1])
+                continue
             if len(p) < 8:
                 continue
             try:

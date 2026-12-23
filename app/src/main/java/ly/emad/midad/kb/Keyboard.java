@@ -162,8 +162,8 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
             if (onLetters) page = lang;
         }
         fb.reload(src);
-        popups.setMotion(KbGeom.duration(70, clamp(src.i(Prefs.PREVIEW_SPEED, 100), 25, 400)),
-                KbGeom.duration(180, clamp(src.i(Prefs.POPUP_SPEED, 100), 50, 300)), src.s(Prefs.POPUP_EFFECT, "expand"));
+        popups.setMotion(KbGeom.duration(70, clamp(src.i(Prefs.PREVIEW_SPEED, 100), 25, 300)),
+                KbGeom.duration(180, clamp(src.i(Prefs.POPUP_SPEED, 100), 25, 300)), src.s(Prefs.POPUP_EFFECT, "expand"));
         hideLens();
         kv.configure(design, page, lang, src);
         updateKv();
@@ -249,6 +249,46 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
 
     private String sugFor = "";                 // test hook: the last word the bar was worked out for
 
+    // emoji ×n (his words: «نضغط يطلع ايموجي واحد بعدين يطلع مقترح 😄10x 20😁», only the emoji he just tapped)
+    static final int[] EMOJI_TIMES = {10, 20};
+    private String emojiOne, emojiOneAt;        // the emoji just typed, and the text before the cursor right after it
+    private String multE, multAt;               // the emoji multiplied, and the text before the cursor right after (one ⌫ = back to one)
+    private int multN;
+    // the newest copy in the bar (his words: «يظهر اخر نص منسوخ ف تبويب مقترحات ك ايقونة وجنبها علامة اكس لاغلاقها»)
+    static String clipClosed;                   // id of the copy he closed with ×: hidden until a new copy
+    static final long CLIP_FRESH_MS = 10 * 60_000L;
+
+    @Override public void typedEmoji(String e) {
+        if (e == null || e.isEmpty()) return;
+        emojiOne = e;
+        CharSequence b = editor.before(800);
+        emojiOneAt = b == null ? "" : b.toString();
+        multE = null;
+    }
+
+    /** The bar's own items before the word suggestions: the emoji ×n, or the newest copy. null = the usual suggestions. */
+    private List<Suggester.Sug> ownItems(CharSequence before) {
+        String b = before == null ? "" : before.toString();
+        if (emojiOne != null) {
+            if (b.equals(emojiOneAt) && b.endsWith(emojiOne)) {
+                List<Suggester.Sug> l = new ArrayList<>();
+                for (int n : EMOJI_TIMES) l.add(new Suggester.Sug(emojiOne + " ×" + n, Suggester.Sug.EMOJI_X, emojiOne, null, n));
+                return l;
+            }
+            emojiOne = null;
+        }
+        if (!src.b(Prefs.CLIP_CHIP, true) || noSuggest) return null;
+        if (!TextLogic.currentWord(b).isEmpty()) return null;
+        ly.emad.midad.clip.ClipRules.Item it;
+        try { it = ly.emad.midad.clip.ClipStore.latest(ctx); } catch (Throwable t) { return null; }
+        if (it == null || it.id.equals(clipClosed)) return null;
+        String one = it.text.replace('\n', ' ').trim();
+        List<Suggester.Sug> l = new ArrayList<>();
+        l.add(new Suggester.Sug(one, Suggester.Sug.CLIP, it.id, it.text, 0));
+        boolean fresh = System.currentTimeMillis() - it.time < CLIP_FRESH_MS;
+        return fresh ? l : null;
+    }
+
     private void updateSuggestions() {
         if (destroyed) return;
         List<Suggester.Sug> l = null;
@@ -256,8 +296,14 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         if (sug != null && !noSuggest && !lensActive) {
             try {
                 if (editor.selected().length() == 0) {
-                    CharSequence b = editor.before(60);
-                    l = sug.suggest(src, b, lang);
+                    // a long look back: the words of this field count first in the suggestions
+                    CharSequence b = editor.before(800);
+                    l = ownItems(b);
+                    if (l == null) {
+                        l = sug.suggest(src, b, lang);
+                        // an older copy still shows when the bar would show nothing else
+                        if ((l == null || l.isEmpty()) && emojiOne == null) l = clipWhenIdle(b);
+                    }
                     String bs = b == null ? "" : b.toString();
                     int i = bs.length();
                     while (i > 0 && !Character.isWhitespace(bs.charAt(i - 1))) i--;
@@ -299,7 +345,8 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
             case Cmd.EMOJI: openPanel("emoji"); break;
             case Cmd.CLIPBOARD: openPanel("clipboard"); break;
             case Cmd.TEXT_MENU: openPanel("text_menu"); break;
-            case Cmd.TASHKEEL: onText(k, "\u064E"); break;
+            case Cmd.TASHKEEL: onText(k, "\u0651"); break;
+            case Cmd.TATWEEL: doTatweel(); break;
             case Cmd.SETTINGS:
                 if (!live) try {
                     Intent i = new Intent().setClassName(ctx, "ly.emad.midad.app.MainActivity")
@@ -363,7 +410,35 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         out.schedule();
     }
 
+    /** «ـ» only stretches Arabic: after an Arabic letter or another «ـ»; elsewhere (English, numbers, start of a word) nothing. */
+    private void doTatweel() {
+        CharSequence b = editor.before(2);
+        if (!TextLogic.canStretch(b)) return;
+        acArmed = false;
+        editor.commit("\u0640");
+        afterEdit();
+    }
+
     private void doDelete() {
+        if (multE != null) {
+            String e = multE;
+            int n = multN;
+            String at = multAt;
+            multE = null;
+            CharSequence b = editor.before(800);
+            if (b != null && b.toString().equals(at)) {
+                // one ⌫ right after ×n: back to the one he typed (his case «غلطت وتبي ترجّع واحد»)
+                String bs = b.toString();
+                int k = 0;
+                int len = bs.length();
+                while (k < n && len >= e.length() && bs.startsWith(e, len - e.length())) { len -= e.length(); k++; }
+                if (k > 1) {
+                    editor.deleteBefore((k - 1) * e.length());
+                    afterEdit();
+                    return;
+                }
+            }
+        }
         if (acArmed && acFix != null) {
             acArmed = false;
             String done = acFix + acSep;
@@ -394,7 +469,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     /** When space/punctuation ends a word: replace the word with its correction and type sep. False = nothing changed. */
     private boolean autocorrectAndCommit(String sep) {
         if (sug == null || noCorrect || !src.b(Prefs.AUTOCORRECT, true)) return false;
-        CharSequence before = editor.before(60);
+        CharSequence before = editor.before(800);
         String word = TextLogic.currentWord(before);
         if (word.isEmpty() || editor.selected().length() > 0) return false;
         String fix;
@@ -424,7 +499,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         int i = Math.max(0, langs.indexOf(lang)), n = langs.size();
         String next = langs.get(((i + (step >= 0 ? 1 : -1)) % n + n) % n);
         String eff = src.s(Prefs.LANG_EFFECT, "slide");
-        int ms = "none".equals(eff) ? 0 : KbGeom.duration(220, clamp(src.i(Prefs.LANG_SPEED, 100), 50, 300));
+        int ms = "none".equals(eff) ? 0 : KbGeom.duration(220, clamp(src.i(Prefs.LANG_SPEED, 100), 25, 300));
         boolean onLetters = KeyboardView.isLetterPage(page);
         if (onLetters && panel == null) kv.startTransition(eff, ms, dir);
         lastEffect = eff;
@@ -520,9 +595,59 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         onCommand(k, cmd, false);
     }
 
+    private List<Suggester.Sug> clipWhenIdle(CharSequence before) {
+        if (!src.b(Prefs.CLIP_CHIP, true) || noSuggest) return null;
+        if (!TextLogic.currentWord(before == null ? "" : before.toString()).isEmpty()) return null;
+        ly.emad.midad.clip.ClipRules.Item it;
+        try { it = ly.emad.midad.clip.ClipStore.latest(ctx); } catch (Throwable t) { return null; }
+        if (it == null || it.id.equals(clipClosed)) return null;
+        List<Suggester.Sug> l = new ArrayList<>();
+        l.add(new Suggester.Sug(it.text.replace('\n', ' ').trim(), Suggester.Sug.CLIP, it.id, it.text, 0));
+        return l;
+    }
+
+    /** × on the newest copy in the bar: hidden until something new is copied. */
+    @Override public void onClipClose(Suggester.Sug s) {
+        if (s == null) return;
+        clipClosed = s.data;
+        afterEdit();
+    }
+
+    /** Emoji ×n: the one he typed becomes n (a field with a length limit keeps whole emoji only). */
+    private void multiplyEmoji(Suggester.Sug s) {
+        String e = s.data;
+        if (e == null || s.n <= 1) return;
+        CharSequence b = editor.before(60);
+        if (b == null || !b.toString().endsWith(e)) { emojiOne = null; afterEdit(); return; }
+        StringBuilder all = new StringBuilder();
+        for (int i = 0; i < s.n; i++) all.append(e);
+        editor.replaceBefore(e.length(), all.toString());
+        // a field that takes only part of it (a length limit) may have cut the last emoji: drop that piece
+        CharSequence after = editor.before(e.length() * s.n + 8);
+        String a = after == null ? "" : after.toString();
+        if (!a.endsWith(e)) {
+            int cut = TextLogic.lastCluster(a);
+            if (cut > 0) editor.deleteBefore(cut);
+        }
+        emojiOne = null;
+        multE = e;
+        multN = s.n;
+        CharSequence b2 = editor.before(800);
+        multAt = b2 == null ? "" : b2.toString();
+        afterEdit();
+    }
+
     @Override public void onPick(Suggester.Sug s) {
         if (s == null || s.text == null) return;
         fb.key(null);
+        if (s.kind == Suggester.Sug.EMOJI_X) { multiplyEmoji(s); return; }
+        if (s.kind == Suggester.Sug.CLIP) {
+            editor.commit(s.full == null ? s.text : s.full);
+            try { ly.emad.midad.clip.ClipStore.onPasted(ctx, s.data); } catch (Throwable ignored) { }
+            acArmed = false;
+            afterEdit();
+            return;
+        }
         CharSequence b = editor.before(60);
         String word = TextLogic.currentWord(b);
         String text = s.text + " ";
@@ -654,9 +779,15 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
             for (int i = 0; i < items.size(); i++) {
                 RectF r = bar.cell(i);
                 if (r == null) continue;
-                s.append("sug ").append(KeyboardView.clean(items.get(i).text)).append(' ')
-                        .append(Math.round(loc[0] + r.centerX())).append(' ').append(Math.round(loc[1] + r.centerY())).append('\n');
+                Suggester.Sug it = items.get(i);
+                String tag = it.kind == Suggester.Sug.CLIP ? "clip_chip " : it.kind == Suggester.Sug.EMOJI_X ? "emoji_x " + it.n + " " : "sug ";
+                s.append(tag).append(KeyboardView.clean(it.text)).append(' ')
+                        .append(Math.round(loc[0] + r.centerX())).append(' ').append(Math.round(loc[1] + r.centerY()));
+                if (it.kind == Suggester.Sug.CLIP) s.append(' ').append(Math.round(r.height()));
+                s.append('\n');
             }
+            RectF cc = bar.closeCell();
+            if (cc != null) s.append("clip_close ").append(Math.round(loc[0] + cc.centerX())).append(' ').append(Math.round(loc[1] + cc.centerY())).append('\n');
         }
         for (int i = 0; i < SugBar.TOOLS.length; i++) {
             RectF r = bar.toolCell(i);
@@ -668,6 +799,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         }
         if (lastEffect != null) s.append("effect ").append(lastEffect).append(' ').append(lastEffectMs).append('\n');
         s.append("long_ms ").append(kv.longMs()).append('\n');
+        s.append("press ").append(kv.press.effect).append(' ').append(kv.press.ms).append('\n');
         s.append("preview_ms ").append(popups.previewMs()).append('\n');
         s.append("popup_ms ").append(popups.popupMs()).append(' ').append(popups.effect()).append('\n');
         s.append("langs ").append(String.join(",", langs)).append('\n');

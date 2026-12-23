@@ -75,6 +75,7 @@ final class Pages {
 
     // ================================================================== الحافظة
     static final class Clipboard extends Page {
+        private android.widget.EditText pinField;
         private TextView permState;
         private View permBtn;
 
@@ -89,6 +90,27 @@ final class Pages {
                             new String[][]{{"1h", "ساعة"}, {"1d", "يوم"}, {"3d", "3 أيام"}, {"7d", "أسبوع"}, {"30d", "شهر"}, {"forever", "للأبد"}}),
                     slider(Prefs.CLIP_MAX, 50, 10, 200, 10, "", "أقصى عدد للمنسوخ",
                             "لما يكمل، الجديد يكتب على أقدم واحد مش مثبّت")));
+            col.addView(Ui.section(c, "آخر نسخ"));
+            col.addView(group(
+                    sw(Prefs.CLIP_CHIP, true, "آخر نسخ في شريط المقترحات", "يبان بطول زر، تضغطه يتلصق، و× تخفيه لين تنسخ حاجة جديدة"),
+                    sw(Prefs.CLIP_LAST_TOP, false, "آخر نسخ فوق التبويبات", "في الحافظة يبان فوق الشريط اللي فيه «أبج» وما يمشيش مع التمرير")));
+            col.addView(Ui.section(c, "ثبّت نص جديد"));
+            LinearLayout pin = Ui.vbox(c);
+            pin.setPadding(Ui.dp(c, 16), Ui.dp(c, 10), Ui.dp(c, 16), Ui.dp(c, 12));
+            pinField = Ui.field(c, "اكتب النص اللي تبي تثبّته", "نص جديد للمثبّتة");
+            pinField.setMinLines(2);
+            pin.addView(pinField, Ui.lp(Ui.MATCH, Ui.WRAP));
+            pin.addView(Ui.primary(c, "ثبّت النص", v -> {
+                String t = pinField.getText().toString();
+                if (t.trim().isEmpty()) { a.toast("اكتب النص الأول"); return; }
+                if (ly.emad.midad.clip.ClipStore.addPinned(a, t)) {
+                    pinField.setText("");
+                    a.hideKeyboard();
+                    a.toast("تثبّت ✓ يبان في المثبّتة في الحافظة");
+                }
+            }), Ui.lpm(Ui.MATCH, Ui.WRAP, c, 0, 8, 0, 0));
+            col.addView(group(pin));
+            if (a.takePinNew()) pinField.post(() -> { pinField.requestFocus(); a.showKeyboard(pinField); });
             col.addView(Ui.section(c, "صور الشاشة"));
             LinearLayout perm = Ui.hbox(c);
             perm.setPadding(Ui.dp(c, 18), Ui.dp(c, 10), Ui.dp(c, 18), Ui.dp(c, 12));
@@ -97,7 +119,7 @@ final class Pages {
             permBtn = Ui.secondary(c, "اسمح بالوصول للصور", v -> a.askPhotos());
             perm.addView(permBtn);
             col.addView(group(sw(Prefs.CLIP_SCREENS, true, "صور الشاشة تبان في الحافظة",
-                    "أي لقطة شاشة جديدة تبان مع المنسوخ وتنبعت بلمسة"), perm));
+                    "آخر لقطة شاشة بس تبان مع المنسوخ، وتختفي من الحافظة أول ما تبعثها"), perm));
             refresh();
             return scroll(col);
         }
@@ -127,21 +149,27 @@ final class Pages {
         @Override String title() { return "الحركة والسرعة"; }
         @Override View build() {
             LinearLayout col = column();
+            col.addView(Ui.section(c, "تأثير الضغط على الزر"));
+            String[][] fx = new String[ly.emad.midad.kb.PressFx.EFFECTS.length][];
+            for (int i = 0; i < fx.length; i++) fx[i] = new String[]{ly.emad.midad.kb.PressFx.EFFECTS[i], ly.emad.midad.kb.PressFx.NAMES[i]};
+            col.addView(group(
+                    choice(Prefs.PRESS_EFFECT, "dark", "تأثير الضغط", null, fx),
+                    slider(Prefs.PRESS_SPEED, 100, 25, 300, 5, "%", "سرعة تأثير الضغط على الحرف", "أكثر = أسرع، والحرف ينكتب على طول")));
             col.addView(Ui.section(c, "الحرف فوق الزر"));
             col.addView(group(
                     sw(Prefs.PREVIEW, true, "يبان الحرف فوق الزر", "لما تضغط على حرف يكبر فوقه"),
-                    slider(Prefs.PREVIEW_SPEED, 100, 25, 400, 25, "%", "سرعة ظهور الحرف فوق الزر", "أكثر = أسرع")));
+                    slider(Prefs.PREVIEW_SPEED, 100, 25, 300, 5, "%", "سرعة ظهور المنبثق فوق الزر", "أكثر = أسرع")));
             col.addView(Ui.section(c, "الضغط المطوّل"));
             col.addView(group(
                     slider(Prefs.LONG_MS, 350, 150, 900, 50, " ms", "مدة الضغط المطوّل", "قداش تستنى قبل ما تطلع القائمة"),
-                    slider(Prefs.POPUP_SPEED, 100, 50, 300, 10, "%", "سرعة القائمة المنبثقة", "أكثر = أسرع"),
+                    slider(Prefs.POPUP_SPEED, 100, 25, 300, 5, "%", "سرعة القائمة المنبثقة", "أكثر = أسرع"),
                     choice(Prefs.POPUP_EFFECT, "expand", "شكل الانبثاق", null,
                             new String[][]{{"expand", "تكبير"}, {"slide", "انزلاق"}, {"fade", "تلاشي"}, {"bounce", "نطّة"}, {"none", "بدون"}})));
             col.addView(Ui.section(c, "تبديل اللغة"));
             col.addView(group(
                     choice(Prefs.LANG_EFFECT, "slide", "تأثير تبديل اللغة", null,
-                            new String[][]{{"slide", "انزلاق"}, {"fade", "تلاشي"}, {"flip", "قلب"}, {"none", "بدون"}}),
-                    slider(Prefs.LANG_SPEED, 100, 50, 300, 10, "%", "سرعة تأثير تبديل اللغة", "أكثر = أسرع")));
+                            new String[][]{{"slide", "انزلاق"}, {"fade", "تلاشي"}, {"flip", "قلب"}, {"zoom", "تكبير"}, {"cube", "مكعب"}, {"none", "بدون"}}),
+                    slider(Prefs.LANG_SPEED, 100, 25, 300, 5, "%", "سرعة تأثير تبديل اللغة", "أكثر = أسرع")));
             col.addView(noteBox("جرّب في الكيبورد اللي تحت: كل تغيير يبان على طول."));
             return scroll(col);
         }

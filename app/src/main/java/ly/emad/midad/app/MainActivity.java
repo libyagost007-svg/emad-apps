@@ -97,10 +97,16 @@ public final class MainActivity extends Activity {
         handle(i);
     }
 
+    private boolean pinNew;
+
+    /** True once after the clipboard's «+ نص جديد» opened this page (the field gets the focus). */
+    boolean takePinNew() { boolean b = pinNew; pinNew = false; return b; }
+
     private void handle(Intent i) {
         String id = i == null ? null : i.getStringExtra("page");
         if (id == null) return;
         i.removeExtra("page");
+        if (i.getBooleanExtra("pin_new", false)) { pinNew = true; i.removeExtra("pin_new"); }
         if (Pages.title(id) == null) return;
         if (page != null && id.equals(page.id())) return;
         closeSheet();
@@ -446,6 +452,11 @@ public final class MainActivity extends Activity {
         dock.setOff(true);
         refreshBar();
         checkSetup();
+    }
+
+    void showKeyboard(View v) {
+        InputMethodManager im = getSystemService(InputMethodManager.class);
+        if (im != null) im.showSoftInput(v, InputMethodManager.SHOW_IMPLICIT);
     }
 
     void hideKeyboard() {

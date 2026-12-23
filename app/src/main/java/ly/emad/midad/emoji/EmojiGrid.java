@@ -28,6 +28,19 @@ final class EmojiGrid extends View {
     private final int slop, minFling, maxFling;
     private VelocityTracker vt;
     private float downX, downY, lastY;
+    /** Long press on an emoji (favourites and skin tones). */
+    interface LongListener { void onLong(String e); }
+    LongListener longListener;
+    private boolean longFired;
+    private final Runnable longTask = () -> {
+        if (this.pressed >= 0 && !this.dragging && this.pressed < this.items.size() && longListener != null) {
+            longFired = true;
+            String e = this.items.get(this.pressed);
+            this.pressed = -1;
+            invalidate();
+            longListener.onLong(e);
+        }
+    };
     private boolean dragging;
     private int pressed = -1;
     private float scrollY;
@@ -139,12 +152,15 @@ final class EmojiGrid extends View {
                 downX = e.getX();
                 downY = lastY = e.getY();
                 dragging = false;
+                longFired = false;
                 pressed = hit(e.getX(), e.getY());
+                removeCallbacks(longTask);
+                if (pressed >= 0) postDelayed(longTask, 450);
                 getParent().requestDisallowInterceptTouchEvent(true);
                 invalidate();
                 return true;
             case MotionEvent.ACTION_MOVE:
-                if (!dragging && Math.abs(e.getY() - downY) > slop) { dragging = true; pressed = -1; }
+                if (!dragging && Math.abs(e.getY() - downY) > slop) { dragging = true; pressed = -1; removeCallbacks(longTask); }
                 if (dragging) {
                     scrollY += lastY - e.getY();
                     clamp();
@@ -155,6 +171,8 @@ final class EmojiGrid extends View {
                 invalidate();
                 return true;
             case MotionEvent.ACTION_UP:
+                removeCallbacks(longTask);
+                if (longFired) { longFired = false; pressed = -1; recycle(); invalidate(); return true; }
                 if (dragging) {
                     vt.computeCurrentVelocity(1000, maxFling);
                     float v = -vt.getYVelocity();
@@ -171,6 +189,7 @@ final class EmojiGrid extends View {
                 invalidate();
                 return true;
             case MotionEvent.ACTION_CANCEL:
+                removeCallbacks(longTask);
                 pressed = -1;
                 recycle();
                 invalidate();

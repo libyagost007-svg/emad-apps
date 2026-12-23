@@ -330,6 +330,14 @@ final class EditorCanvas extends ViewGroup {
             dash.setColor(tEmpty == q && dragging ? Ui.GOLD2 : 0x88D4AF37);
             c.drawRoundRect(q.left + 3 * d1, q.top + 3 * d1, q.right - 3 * d1, q.bottom - 3 * d1, 8 * d1, 8 * d1, dash);
         }
+        // a gold dot on every key that has a command on its long press (his card: «نقطة ذهبية على الزر اللي عنده أمر»)
+        fill.setColor(Ui.GOLD2);
+        for (int i = 0; i < rects.size(); i++) {
+            KeyDef k = keys.get(i);
+            if (isPlaceholder(k) || k.longCmd == null || k.longCmd.isEmpty()) continue;
+            RectF q = rects.get(i);
+            c.drawCircle(q.left + 7 * d1, q.top + 7 * d1, 3.2f * d1, fill);
+        }
         // selection
         if (selected != null && !dragging) {
             for (int i = 0; i < rects.size(); i++) if (keys.get(i).id.equals(selected)) {
@@ -386,7 +394,8 @@ final class EditorCanvas extends ViewGroup {
             if (Cmd.SPACE.equals(k.cmd)) return "مسافة";
             if (Cmd.SYMBOLS.equals(k.cmd)) return "?123";
             if (Cmd.LETTERS.equals(k.cmd)) return "أبج";
-            if (Cmd.TASHKEEL.equals(k.cmd)) return "ـَ";
+            if (Cmd.TASHKEEL.equals(k.cmd)) return "\u0651";
+            if (Cmd.TATWEEL.equals(k.cmd)) return "ـ";
             if (Cmd.NEXT.equals(k.cmd)) return "›";
             if (Cmd.PREV.equals(k.cmd)) return "‹";
             if (Cmd.DELETE.equals(k.cmd)) return "⌫";
@@ -409,6 +418,7 @@ final class EditorCanvas extends ViewGroup {
             sb.append(ph ? "emptyrow" : k.id).append('\t').append(page).append('\t').append(rowOf.get(i)).append('\t')
                     .append(ph ? "-" : String.valueOf(idxOf.get(i))).append('\t');
             coords(sb, q, loc);
+            if (!ph && k.longCmd != null && !k.longCmd.isEmpty()) sb.append("dot\t").append(k.id).append('\n');
         }
         sb.append("newrow\t").append(page).append("\t-\t-\t");
         coords(sb, strip, loc);

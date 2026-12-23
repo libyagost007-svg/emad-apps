@@ -100,7 +100,21 @@ public final class Engine implements Suggester {
                 if (out.size() >= max) return out;
             }
         }
-        for (Cand c : ranked(lex, n, l, prevWord(b, typed.length()), mask, max + 8)) {
+        List<Cand> rk = ranked(lex, n, l, prevWord(b, typed.length()), mask, max + 8);
+        // words already written in this field, starting with these letters, come first among the plain words
+        List<String> ctx = contextWords(b, 1);
+        if (!ctx.isEmpty()) {
+            HashMap<String, Cand> byKey = new HashMap<>();
+            for (Cand c : rk) byKey.put(Norm.fold(c.word), c);
+            for (String w : new java.util.LinkedHashSet<>(ctx)) {
+                if (!w.startsWith(l) || w.equals(l)) continue;
+                Cand c = byKey.get(w);
+                if (c == null) { c = new Cand(originalOf(b, w), Math.log1p(lex.freqOf(w, mask))); byKey.put(w, c); rk.add(c); }
+                c.score += 9;
+            }
+            rk.sort((a, z) -> a.score != z.score ? Double.compare(z.score, a.score) : a.word.compareTo(z.word));
+        }
+        for (Cand c : rk) {
             if (out.size() >= max) break;
             if (seen.add(Norm.fold(c.word))) out.add(new Sug(Norm.matchCase(typed, c.word), Sug.WORD));
         }
@@ -196,12 +210,37 @@ public final class Engine implements Suggester {
             Cand c = m.computeIfAbsent(Norm.fold(x.word), k -> new Cand(x.word, 0));
             c.score += 8 + Math.log1p(x.weight) + Math.log1p(lex.freqOf(x.word, mask)) * 0.05;
         }
+        // this field first: what followed the same word (and the same two words) earlier in what he is writing now
+        List<String> ctx = contextWords(b.substring(0, i), 1);
+        String p2 = prev2 == null ? null : Norm.loose(prev2);
+        for (int q = 0; q + 1 < ctx.size(); q++) {
+            if (!ctx.get(q).equals(pl)) continue;
+            String nxt = ctx.get(q + 1);
+            Cand c = m.computeIfAbsent(Norm.fold(nxt), k -> new Cand(originalOf(b, nxt), 0));
+            c.score += 26;
+            if (p2 != null && q > 0 && ctx.get(q - 1).equals(p2)) c.score += 10;
+        }
         List<Cand> l = new ArrayList<>(m.values());
         l.sort((a, c) -> a.score != c.score ? Double.compare(c.score, a.score) : a.word.compareTo(c.word));
         for (Cand c : l) {
             if (out.size() >= max) break;
             if (seen.add(Norm.fold(c.word))) out.add(new Sug(Norm.matchCase(null, c.word), Sug.WORD));
         }
+    }
+
+    /** The words written before in this field (loose, in order), without the last `skip` words (the ones being typed or just
+     *  ended). Used so the talk he is in counts first (his words: «يعرف كلمة الاولي شن تخص ويتوقع عليها»). */
+    static List<String> contextWords(String b, int skip) {
+        List<String> l = new ArrayList<>();
+        if (b == null || b.isEmpty()) return l;
+        StringBuilder w = new StringBuilder();
+        for (int i = 0; i <= b.length(); i++) {
+            char ch = i < b.length() ? b.charAt(i) : ' ';
+            if (Character.isLetter(ch) || Character.getType(ch) == Character.NON_SPACING_MARK) w.append(ch);
+            else if (w.length() > 0) { String x = w.toString(); if (Norm.learnable(x)) l.add(Norm.loose(x)); w.setLength(0); }
+        }
+        for (int i = 0; i < skip && !l.isEmpty(); i++) l.remove(l.size() - 1);
+        return l;
     }
 
     /** The word before the word being typed (typedLen chars at the end of b), when only spaces separate them; else null. */
@@ -220,6 +259,9 @@ public final class Engine implements Suggester {
         if (before != null) lastBefore = before.toString();
         if (word == null || !src.b(Prefs.AUTOCORRECT, true)) return null;
         String n = Norm.norm(word);
+        // he already wrote this word earlier in the same text: it is meant (his case: «مرات متعمد نكتب خارس … يفهم من خلال موضوع
+        // الي نتكلم فيه»)
+        if (before != null && contextWords(before.toString(), 1).contains(Norm.loose(word))) return null;
         String fix = correction(src, word, lexFor(n), mask(src));
         return fix == null ? null : Norm.matchCase(word, fix);
     }
@@ -308,5 +350,18 @@ public final class Engine implements Suggester {
         learn.reject(w);
         if (Norm.learnable(w)) learn.typed(w);
         changed();
+    }
+
+    /** The word as he wrote it in b (his spelling, not the loose key), else the loose key itself. */
+    static String originalOf(String b, String loose) {
+        if (b == null) return loose;
+        StringBuilder w = new StringBuilder();
+        String found = null;
+        for (int i = 0; i <= b.length(); i++) {
+            char ch = i < b.length() ? b.charAt(i) : ' ';
+            if (Character.isLetter(ch) || Character.getType(ch) == Character.NON_SPACING_MARK) w.append(ch);
+            else if (w.length() > 0) { String x = w.toString(); if (Norm.loose(x).equals(loose)) found = x; w.setLength(0); }
+        }
+        return found == null ? loose : found;
     }
 }

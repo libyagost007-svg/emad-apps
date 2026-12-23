@@ -44,14 +44,14 @@ DISCARD = "text:تجاهل"
 NAME_FIELD = "desc:الاسم"               # askName field; its buttons «احفظ» / «رجوع»
 PAGE_NAMES = {"numrow": "صف الأرقام", "ar": "العربية", "en": "English", "sym1": "الرموز 1", "sym2": "الرموز 2",
               "sym3": "الرموز 3", "numpad": "لوحة الأرقام"}
-HARAKAT = "َ ً ُ ٌ ِ ٍ ْ ّ ـ".split(" ")
+HARAKAT = "ّ َ ُ ِ ْ ً ٌ ٍ".split(" ")  # 3.1: shadda first, no tatweel
 PHRASE = "السلام عليكم ورحمة الله وبركاته"
 DEFAULT_ROWS = [
     ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"],
     ["ض", "ص", "ق", "ف", "غ", "ع", "ه", "خ", "ح", "ج"],
     ["ش", "س", "ي", "ب", "ل", "ا", "ت", "ن", "م", "ك"],
     ["ظ", "ط", "ذ", "د", "ز", "ر", "و", "ة", "ث", "حذف"],
-    ["الرموز", "التشكيل", "-", "مسافة", ".", "؟", "إدخال"],
+    ["الرموز", "التشكيل", "المد", "-", "مسافة", ".", "؟", "إدخال"],
 ]
 NUMPAD_ROWS = [["1", "2", "3", "حذف"], ["4", "5", "6", "."], ["7", "8", "9", "إدخال"], ["الحروف", "0", "،", "مسافة"]]
 CMD_KEYS = ["نسخ", "لصق", "قص", "تحديد الكل", "تحديد كلمة", "الحافظة", "إيموجي", "تبديل اللغة"]
@@ -183,8 +183,12 @@ def parse_prefs(x):
     return out
 
 
+class LongV(int):
+    """A value written as <long> (raw keys the app keeps with putLong, like clip_used_shot)."""
+
+
 def with_prefs(xml, vals):
-    """settings XML with vals set (bool → <boolean>, int → <int>, str → <string>, None → removed)."""
+    """settings XML with vals set (bool → <boolean>, LongV → <long>, int → <int>, str → <string>, None → removed)."""
     from xml.sax.saxutils import escape, quoteattr
     if not xml or "<map" not in xml:
         xml = "<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map>\n</map>\n"
@@ -196,6 +200,8 @@ def with_prefs(xml, vals):
             continue
         if isinstance(v, bool):
             line = '    <boolean name=%s value="%s" />' % (quoteattr(k), "true" if v else "false")
+        elif isinstance(v, LongV):
+            line = '    <long name=%s value="%d" />' % (quoteattr(k), v)
         elif isinstance(v, int):
             line = '    <int name=%s value="%d" />' % (quoteattr(k), v)
         else:
@@ -747,7 +753,7 @@ def s_default_layout():
     check(st.page == "ar" and st.lang == "ar", "it opens on the Arabic letters", repr(st))
     ks = kb.keys()
     got = rows_names(ks)
-    check(got == DEFAULT_ROWS, "default layout = his screenshot (number row; ض…ج; ش…ك; ظ…ث ⌫; ?123 ـَ - space . ؟ ↵)",
+    check(got == DEFAULT_ROWS, "default layout = his screenshot + «ـ» (number row; ض…ج; ش…ك; ظ…ث ⌫; ?123 ّ ـ - space . ؟ ↵)",
           " / ".join(" ".join(r) for r in got))
     for k in ks:
         DEF.setdefault(k.name, k.id)
@@ -755,7 +761,10 @@ def s_default_layout():
     tsh = kb.by_name(ks, "التشكيل")
     sp = space_key(ks)
     check(sym and sym.label == "?123", "the symbols key shows «?123»", repr(sym))
-    check(tsh and tsh.label in ("ـَ", "َ"), "the tashkeel key shows «ـَ»", repr(tsh))
+    check(tsh and tsh.label == ui.nfc("ّ"), "the tashkeel key shows the shadda «ّ» (3.1, like the iPhone)", repr(tsh))
+    tat = kb.by_name(ks, "المد")
+    check(tat and tat.label == "ـ" and tsh and kb.row_of(ks, tat) == kb.row_of(ks, tsh) and tat.cx < tsh.cx,
+          "the tatweel key «ـ» sits next to the tashkeel key", repr(tat))
     check(sp and "العربية" in sp.label, "the space shows «العربية»", repr(sp))
     check(st.int("numrow") == 1, "number row on by default (state numrow 1)")
     for k in ("preview_ms", "popup_ms", "long_ms"):
@@ -850,22 +859,72 @@ def s_popups():
         bad("input motionevent works on this image", out[:200])
         return
     check(field_text() == "إ", "long-press ا and slide to the 3rd choice types «إ»", repr(field_text()))
-    # tashkeel: tap = fatha, long-press = all harakat, slide chooses
+    # tashkeel (3.1): tap = shadda, long-press = the harakat with no tatweel line, slide chooses
     clear_field()
     kb.type_text("ب")
     kb.press("التشكيل")
-    check(ui.nfc(field_text() or "") == ui.nfc("بَ"), "tashkeel key tap types a fatha «َ» (بَ)", repr(field_text()))
+    check(ui.nfc(field_text() or "") == ui.nfc("بّ"), "tashkeel key tap types a shadda «ّ» (بّ)", repr(field_text()))
     clear_field()
     kb.type_text("ب")
     t = kb.by_name(kb.keys(), "التشكيل")
     pop, _ = long_press_popup(t)
-    check(pop == HARAKAT, "tashkeel long-press lists َ ً ُ ٌ ِ ٍ ْ ّ ـ", repr(pop))
+    check(pop == HARAKAT, "tashkeel long-press lists ّ َ ُ ِ ْ ً ٌ ٍ (no «ـ» under them)", repr(pop))
     clear_field()
     kb.type_text("ب")
     kb.long_slide(t, 3, len(HARAKAT), long_ms(), kb.state())
-    check(ui.nfc(field_text() or "") == ui.nfc("بٌ"), "tashkeel long-press + slide to the 4th types «ٌ» (بٌ)", repr(field_text()))
+    check(ui.nfc(field_text() or "") == ui.nfc("بِ"), "tashkeel long-press + slide to the 4th types «ِ» (بِ)", repr(field_text()))
     shot("tashkeel")
     no_crash("tashkeel")
+    # tatweel (3.1): a tap = one «ـ»; held = it keeps stretching until the finger lifts; only after an Arabic letter
+    clear_field()
+    kb.type_text("سلام")
+    kb.press("المد")
+    check(field_text() == "سلامـ", "a tap on «ـ» after «سلام» types one (سلامـ)", repr(field_text()))
+    tat = kb.by_name(kb.keys(), "المد")
+    if tat:
+        kb.hold(tat.cx, tat.cy, long_ms() + 900)
+        time.sleep(0.4)
+        n1 = (field_text() or "").count("ـ")
+        time.sleep(0.8)
+        n2 = (field_text() or "").count("ـ")
+        check(n1 >= 6, "holding «ـ» keeps stretching while held (%d «ـ»)" % n1, repr(field_text()))
+        check(n2 == n1, "it stops the moment the finger lifts (%d → %d)" % (n1, n2))
+        shot("tatweel")
+        clear_field()
+        kb.type_text("كلمة ")
+        kb.press("المد")
+        check(field_text() == "كلمة ", "«ـ» after a space types nothing", repr(field_text()))
+        clear_field()
+        kb.press("المد")
+        check((field_text() or "") == "", "«ـ» in an empty field types nothing", repr(field_text()))
+    else:
+        bad("the «ـ» key")
+    no_crash("tatweel")
+    # press effect and its speed (3.1): every effect draws, the speed sets its time, typing does not wait for it
+    for eff, spd in (("glow", 200), ("grow", 50), ("ripple", 100), ("lift", 300), ("none", 100), ("dark", 25)):
+        if not set_prefs({"press_effect": eff, "press_speed": spd}, "press effect %s %d%%" % eff):
+            continue
+        ensure_kb(clear=True)
+        st = kb.wait_state(lambda s: (s.get("press") or "").startswith(eff + " "), 4)
+        want = round(90 * 100.0 / spd)
+        got = int((st.get("press") or "x 0").split()[1]) if st else -1
+        check(st and abs(got - want) <= 1, "press effect «%s» at %d%% → %d ms (state press)" % (eff, spd, want), repr(st and st.get("press")))
+        kb.type_text("بيت", pause=0.06)
+        check(field_text() == "بيت", "fast typing with «%s» loses no letter" % eff, repr(field_text()))
+        clear_field()
+    set_prefs({"press_effect": None, "press_speed": None}, "press effect back")
+    no_crash("press effects")
+    # 3.1 language switch effects «تكبير» and «مكعب», each with its speed
+    for le, sp in (("zoom", 25), ("cube", 300)):
+        if not set_prefs({"lang_effect": le, "lang_speed": sp}, "lang effect %s" % le) or not ensure_kb():
+            continue
+        swipe_space(1)
+        st = kb.wait_state(lambda s: s.lang == "en" and (s.get("effect") or "").startswith(le + " "), 3)
+        check(st, "language switch effect «%s» at %d%% (state effect %r)" % (le, sp, kb.state().get("effect")))
+        shot("lang-" + le)
+        switch_lang("ar")
+    set_prefs({"lang_effect": None, "lang_speed": None}, "lang effect back")
+    no_crash("lang effects")
     # long-press delay and the speeds: slow delay + fast animations
     if not set_prefs({"long_ms": 900, "preview_speed": 200, "popup_speed": 300, "popup_effect": "bounce",
                       "lang_effect": "fade", "lang_speed": 200}, "speeds 1"):
@@ -1165,6 +1224,26 @@ def s_suggestions():
         check(s2 and s2[0] == target, "next time «مس» shows the picked «%s» first" % target, "%r → %r" % (words, s2))
     else:
         bad("three predictions for «مس»", repr(words))
+    # 3.1 his case: «خارس» (meant «حارس», خ is beside ح) is fixed on space
+    clear_field()
+    kb.type_text("خارس")
+    kb.press("مسافة")
+    check(field_text() == "حارس ", "his typo «خارس» + space becomes «حارس»", repr(field_text()))
+    # … but a «خارس» he already wrote earlier in the same text is meant, and stays
+    clear_field()
+    kb.type_text("خارس")
+    kb.press("-")
+    kb.type_text("خارس")
+    kb.press("مسافة")
+    check(field_text() == "خارس-خارس ", "«خارس» already in the text is kept as he wrote it", repr(field_text()))
+    # the words of this field come first: after «تمام» the word that followed it here
+    clear_field()
+    kb.type_text("تمام نشوفك ")
+    kb.type_text("تمام ")
+    st = kb.wait_state(lambda s: s.sugs, 4)
+    first = st.sugs[0][0] if st and st.sugs else None
+    check(first == "نشوفك", "after «تمام» the word that followed it in this text comes first («نشوفك»)", repr(st and st.sugs))
+    clear_field()
     no_crash("suggestions")
 
 
@@ -1588,9 +1667,23 @@ def s_editor_heavy():
 
     def move_dad():
         e = kb.editor()
+        start = pos(e, dad)
         a, b = e.key(sin), e.key(ya)
         ed_drag_to(dad, (a.cx + b.cx) / 2.0, (a.cy + b.cy) / 2.0)
-        return check(kb.wait_editor(lambda e: pos(e, dad) == ("ar", 1, 2), 4), "heavy: ض moved to row 2, 3rd")
+        ok1 = check(kb.wait_editor(lambda e: pos(e, dad) == ("ar", 1, 2), 4), "heavy: ض moved to row 2, 3rd")
+        if not ok1:
+            return False
+        # 3.1: «تراجع» in the ordering takes the move back, then the move is made again
+        if ed_control("desc:تراجع الترتيب"):
+            check(kb.wait_editor(lambda e: pos(e, dad) == start, 4), "«تراجع» puts ض back where it was %r" % (start,),
+                  repr(kb.editor().key(dad)))
+        else:
+            bad("the «↶ تراجع» button of the ordering")
+        ed_home()
+        e = kb.editor()
+        a, b = e.key(sin), e.key(ya)
+        ed_drag_to(dad, (a.cx + b.cx) / 2.0, (a.cy + b.cy) / 2.0)
+        return check(kb.wait_editor(lambda e: pos(e, dad) == ("ar", 1, 2), 4), "heavy: ض moved to row 2, 3rd again")
 
     def zah_to_end():
         # this one is held past the long-press timeout first, then moved (EditorCanvas: «اضغط عليه شوية واسحب»)
@@ -1726,16 +1819,34 @@ def s_editor_heavy():
         if not ed_select(kaf):
             bad("select ك")
             return
+        # «بطاقة الزر»: the long-press slot → «أمر» → the chooser; ك has a list (گ), so it asks first
+        if not ed_control("desc:مطوّل أمر"):
+            bad("the long-press slot «أمر» of the key card")
+            return
         if not ed_control("desc:أمر الضغط المطوّل"):
             bad("chooser «أمر الضغط المطوّل»")
             return
         if not ui.wait("text:بدون (القائمة)", 3, save=False) or not ui.tap("text:قائمة التحديد والنسخ", 3):
             bad("«قائمة التحديد والنسخ» in the long-press command chooser")
             return
-        time.sleep(0.8)
+        check(sheet_yes("كمل"), "a command where there are symbols asks first («كمل»)")
+        time.sleep(0.6)
         check(find_scrolling("text:أمر الضغط المطوّل: قائمة التحديد والنسخ", 3, ed_avoid()),
               "ك's «أمر الضغط المطوّل» now reads «قائمة التحديد والنسخ»")
         check(not ui.find("desc:شيل گ") and not ui.find("desc:اختيار گ"), "setting a long-press command clears ك's list (no «گ»)")
+        check(kaf in kb.editor().dots, "the editor marks ك with the gold dot (a command on its long press)", repr(kb.editor().dots))
+        check(find_scrolling("desc:ملخص الزر يكتب ك · مطوّل: قائمة التحديد والنسخ", 3, ed_avoid()),
+              "the card's line says «يكتب ك · مطوّل: قائمة التحديد والنسخ»")
+        # «تراجع» brings the list back (his case), then the command is set again
+        ed_control("desc:تراجع")
+        time.sleep(0.6)
+        check(find_scrolling("desc:اختيار گ", 6, ed_avoid()) and kaf not in kb.editor().dots,
+              "«تراجع» brings ك's list back (گ) and takes the dot off")
+        ed_control("desc:مطوّل أمر")
+        ed_control("desc:أمر الضغط المطوّل")
+        if ui.wait("text:بدون (القائمة)", 3, save=False) and ui.tap("text:قائمة التحديد والنسخ", 3):
+            sheet_yes("كمل")
+        time.sleep(0.6)
         ed_home()
         k = dock_key("ك")
         if k:
@@ -1745,51 +1856,89 @@ def s_editor_heavy():
             dock_close_panel()
 
     def his_case():
-        """His report (Dec 23): «أمر الضغط» on ت turned the key into «تحديد الكل» and lost the letter. Now the editor asks
-        whether the command goes on the long press (letter kept) or replaces the key, and «بدون» gives the letter back."""
+        """His report (Dec 23): a command on ت erased its letter. In «بطاقة الزر» the normal press is locked on the letter
+        (only «بدّل الحرف» changes it) and a command goes on the long press."""
         ta = DEF.get("ت")
         if not ta:
             bad("ت in the default layout")
             return
+        ed_home()
+        if not ed_select(ta):
+            bad("select ت")
+            return
+        check(find_scrolling("desc:بدّل الحرف", 6, ed_avoid()) and not ui.find("desc:أمر الضغط"),
+              "a letter key's normal press is locked: «بدّل الحرف», no «أمر الضغط»")
+        if not ed_control("desc:مطوّل أمر") or not ed_control("desc:أمر مطوّل تحديد الكل"):
+            bad("ت: the long-press chip «تحديد الكل»")
+            return
+        check(sheet_yes("كمل"), "ت has a corner symbol: the command asks first")
+        time.sleep(0.6)
+        check(find_scrolling("desc:ملخص الزر يكتب ت · مطوّل: تحديد الكل", 4, ed_avoid()),
+              "ت's card says «يكتب ت · مطوّل: تحديد الكل»")
+        check(ta in kb.editor().dots, "ت gets the gold dot")
+        k = dock_key("ت")
+        check(k is not None, "the dock still shows ت")
+        HEAVY["ta_long"] = bool(k)
 
-        def pick_tap(cmd_label):
-            ed_home()
-            if not ed_select(ta):
-                return False
-            if not ed_control("desc:أمر الضغط"):
-                return False
-            if not ui.wait("text:بدون (يكتب نصه)", 3, save=False):
-                return False
-            return ui.tap("text:" + cmd_label, 3) is not None
+    def swap_letter():
+        """«بدّل الحرف» is the only way to change a letter; a missing letter is warned about; «تراجع» undoes it."""
+        dhal = DEF["ذ"]
+        ed_home()
+        if not ed_select(dhal) or not ed_control("desc:بدّل الحرف"):
+            bad("ذ: «بدّل الحرف»")
+            return
+        f = ui.wait("desc:نص الزر", 3)
+        if not f:
+            bad("the «بدّل الحرف» sheet (field «نص الزر»)")
+            return
+        ui.tap_xy(*f.center)
+        type_into("desc:نص الزر", "q", "«بدّل الحرف» field")
+        hide_ime()
+        if not ui.tap("text:بدّل", 3):
+            bad("«بدّل» in the sheet")
+            return
+        time.sleep(0.8)
+        check(dock_key("q"), "the dock shows the new letter q in place of ذ")
+        e = kb.wait_editor(lambda e: any("ذ" in w for w in e.warns), 3) or kb.editor()
+        check(any("الحرف ذ مش موجود" in w for w in e.warns), "a red warning says ذ is missing", repr(e.warns))
+        ed_control("desc:تراجع")
+        time.sleep(0.6)
+        check(dock_key("ذ") and not kb.editor().warns, "«تراجع» brings ذ back and the warning goes", repr(kb.editor().warns))
 
-        # 1) the whole key becomes the command, then «بدون» brings ت back
-        if pick_tap("تحديد الكل"):
-            asked = ui.wait("text:بالضغط المطوّل، و«ت» يقعد", 3, save=False)
-            check(asked and ui.find("text:الزر كله يتحول لـ«تحديد الكل»"),
-                  "«أمر الضغط» on the letter ت asks: on the long press with «ت» kept, or the whole key")
-            if asked and ui.tap("text:الزر كله يتحول لـ«تحديد الكل»", 3):
-                time.sleep(0.8)
-                check(dock_key("تحديد الكل") and not kb.by_name(kb.keys(dock=True), "ت"),
-                      "«الزر كله» turns ت into the «تحديد الكل» key (dock)")
-        else:
-            bad("«تحديد الكل» in the «أمر الضغط» chooser for ت")
-        if pick_tap("بدون (يكتب نصه)"):
-            time.sleep(0.8)
-            check(dock_key("ت"), "«أمر الضغط: بدون» gives the key its letter ت back")
-        else:
-            bad("«بدون (يكتب نصه)» for the «تحديد الكل» key")
-        # 2) what he wanted: the long press selects all, the key keeps showing and typing ت
-        if pick_tap("تحديد الكل") and ui.wait("text:بالضغط المطوّل، و«ت» يقعد", 3, save=False) \
-                and ui.tap("text:بالضغط المطوّل، و«ت» يقعد", 3):
-            time.sleep(0.8)
-            check(find_scrolling("text:أمر الضغط المطوّل: تحديد الكل", 4, ed_avoid())
-                  and find_scrolling("text:أمر الضغط: بدون (يكتب نصه)", 4, ed_avoid()),
-                  "choosing «بالضغط المطوّل» sets ت's long-press command and keeps its letter")
-            k = dock_key("ت")
-            check(k is not None, "the dock still shows ت")
-            HEAVY["ta_long"] = bool(k)
-        else:
-            bad("ت: «تحديد الكل» on the long press")
+    def reset_one():
+        """«رجّع الزر للأصل»: this key only, back to its default (it stays where it is)."""
+        ed_home()
+        if not ed_select(zah):
+            bad("select ظ")
+            return
+        e0 = kb.editor()
+        w0, p0 = e0.key(zah).w, pos(e0, zah)
+        ed_control("desc:العرض أكبر")
+        ed_control("desc:العرض أكبر")
+        e1 = kb.wait_editor(lambda e: e.key(zah).w > w0 * 1.1, 3)
+        check(e1, "ظ is wider before the reset")
+        if not ed_control("desc:رجّع الزر للأصل"):
+            bad("«رجّع الزر للأصل»")
+            return
+        e2 = kb.wait_editor(lambda e: abs(e.key(zah).w - w0) <= 2, 3) or kb.editor()
+        check(abs(e2.key(zah).w - w0) <= 2 and pos(e2, zah) == p0, "«رجّع الزر للأصل» gives ظ its width back and leaves it in place",
+              "%r → %r" % (w0, e2.key(zah)))
+
+    def hint_per_key():
+        """His words «او تخصيص ظهورها بالحرف»: the corner symbol of one key hidden; it still comes first on the long press."""
+        sad = DEF["ص"]
+        ed_home()
+        if not ed_select(sad) or not ed_control("desc:الرمز مخفي"):
+            bad("ص: «الرمز مخفي»")
+            return
+        ks = kb.wait_keys(lambda ks: kb.by_name(ks, "ص") and kb.by_name(ks, "ص").hint == "", 3, dock=True) or kb.keys(dock=True)
+        k = kb.by_name(ks, "ص")
+        s_ = kb.by_name(ks, "ق")
+        check(k and k.hint == "" and s_ and s_.hint == "#", "ص's symbol is hidden on the dock, ق's still shows (#)", "%r %r" % (k, s_))
+        if k:
+            pop, _ = long_press_popup(k, dock=True)
+            check(pop and pop[0] == "@", "the hidden «@» is still the first long-press choice of ص", repr(pop))
+            dock_close_panel()
 
     def add_letter():
         ed_home()
@@ -1860,7 +2009,10 @@ def s_editor_heavy():
 
     for name, fn in (("move ض", move_dad), ("ظ to the end of row 1", zah_to_end), ("new row", new_row), ("width", width),
                      ("text size", text_size), ("colours", colours), ("long-press list", pop_list),
-                     ("long-press command", long_cmd), ("his case: a command on ت", his_case), ("add a letter key", add_letter), ("add command keys", add_cmds), ("language key on English", lang_key_en),
+                     ("long-press command", long_cmd), ("his case: a command on ت", his_case),
+                     ("«بدّل الحرف» + missing letter + undo", swap_letter), ("reset one key", reset_one),
+                     ("corner symbol per key", hint_per_key),
+                     ("add a letter key", add_letter), ("add command keys", add_cmds), ("language key on English", lang_key_en),
                      ("delete a key", delete_dash), ("«أبج» stays", abc_stays)):
         if left() < 240:
             bad("time budget: editor step «%s» skipped" % name)
@@ -2095,6 +2247,12 @@ def s_settings_ui():
         check(st, "«+» makes the dock's long-press delay %d ms at once" % (lm0 + 50), repr(kb.state(dock=True).get("long_ms")))
         v = find_scrolling("desc:%s القيمة" % title, 2)
         check(v and v.text == "%d ms" % (lm0 + 50), "the slider's value shows «%d ms»" % (lm0 + 50), repr(v))
+    chip = tap_scrolling("desc:تأثير الضغط: موجة", 5)
+    if check(chip, "page motion: choice chip «تأثير الضغط: موجة» (3.1)"):
+        st = kb.wait_state(lambda s: (s.get("press") or "").startswith("ripple "), 4, dock=True)
+        check(st, "picking «موجة» gives the dock the ripple press effect at once", repr(kb.state(dock=True).get("press")))
+    v = find_scrolling("desc:سرعة تأثير الضغط على الحرف القيمة", 5)
+    check(v and v.text == "100%", "the press-effect speed slider shows its percentage «100%»", repr(v))
     chip = tap_scrolling("desc:شكل الانبثاق: نطّة", 5)
     if check(chip, "page motion: choice chip «شكل الانبثاق: نطّة»"):
         st = kb.wait_state(lambda s: (s.get("popup_ms") or "").endswith(" bounce"), 4, dock=True)
@@ -2465,6 +2623,27 @@ def s_clipboard():
         s2 = kb.wait_state(lambda s: s.get("clip_msg"), 5)
         check(s2, "tapping the screenshot sends it or says the field can't take images (%r)" % (s2 and s2.get("clip_msg")))
     close_panel()
+    # 3.1: only the latest screenshot shows, however many there are
+    add_screenshot()
+    st = open_clip()
+    st = kb.wait_state(lambda s: s.panel == "clipboard" and s.int("clip_shots_found", 0) >= 2, 6) or kb.state()
+    cc = st.clip_count
+    check(cc and cc[3] <= 1 and st.int("clip_shots_found", 0) >= 2,
+          "two screenshots on the phone, the clipboard shows only the latest (%r, found %s)" % (cc, st.get("clip_shots_found")))
+    close_panel()
+    # 3.1: a screenshot he used (sent from the clipboard) is gone from it; the picture stays in the gallery
+    q = ui.sh("content query --uri content://media/external/images/media --projection _id:_display_name:relative_path "
+              "--sort 'date_added DESC'")
+    m = re.search(r"_id=(\d+), _display_name=[^,]*, relative_path=[^,\n]*Screenshots", q)
+    if m and set_prefs({"clip_used_shot": LongV(int(m.group(1)))}, "mark the latest screenshot used") and ensure_kb():
+        st = open_clip()
+        st = kb.wait_state(lambda s: s.panel == "clipboard" and s.int("clip_shots_found", 0) >= 1, 6) or kb.state()
+        cc = st.clip_count
+        check(cc and cc[3] == 0, "after he used the latest screenshot it no longer shows (%r)" % (cc,))
+        close_panel()
+        set_prefs({"clip_used_shot": None}, "used screenshot back")
+    else:
+        warn("could not read the newest screenshot id: the «used» case was not tested")
     # clip_keep: items older than it disappear; pinned ones never
     if set_prefs({"clip_keep": "1h"}, "clip_keep 1h") and ensure_kb():
         now = int(ui.sh("date +%s").strip() or "0")
@@ -2483,6 +2662,74 @@ def s_clipboard():
             ui.sh("settings put global auto_time 1")
         else:
             warn("could not read the device clock: clip_keep not tested")
+    set_prefs({"clip_keep": None}, "clip_keep back")
+    # 3.1: the newest copy in the bar: as tall as a key, tap pastes it, × hides it until a new copy
+    if ensure_kb():
+        copy_ascii("delta4")
+        clear_field()
+        st = kb.wait_state(lambda s: s.all("clip_chip"), 4)
+        if check(st, "a new copy shows in the suggestions bar (clip_chip)", repr(kb.state().all("clip_chip"))):
+            v = st.all("clip_chip")[0].split()
+            chip_h = int(v[-1])
+            key_h = kb.by_name(kb.keys(), "ب").h
+            check(v[0] == "delta4", "the bar shows the copied text «delta4»", repr(v))
+            check(abs(chip_h - key_h) <= key_h * 0.25, "it is about as tall as a key (%d vs %d px)" % (chip_h, key_h))
+            kb.tap(int(v[-3]), int(v[-2]))
+            time.sleep(0.6)
+            check(field_text() == "delta4", "tapping it pastes it", repr(field_text()))
+            check(kb.wait_state(lambda s: not s.all("clip_chip"), 3), "once pasted it leaves the bar")
+            shot("clip-chip")
+        copy_ascii("echo5")
+        clear_field()
+        st = kb.wait_state(lambda s: s.all("clip_chip") and s.xy("clip_close"), 4)
+        if st:
+            kb.tap(*st.xy("clip_close"))
+            check(kb.wait_state(lambda s: not s.all("clip_chip"), 3), "× hides it")
+            kb.type_text("ب")
+            kb.press("حذف")
+            check(not kb.state().all("clip_chip"), "it stays hidden until a new copy")
+            copy_ascii("foxtrot6")
+            clear_field()
+            check(kb.wait_state(lambda s: s.all("clip_chip") and s.all("clip_chip")[0].startswith("foxtrot6"), 4),
+                  "a new copy shows again after ×")
+        else:
+            bad("the × of the newest copy (clip_close)")
+    # 3.1: «آخر نسخ فوق التبويبات»
+    if set_prefs({"clip_last_top": True}, "clip_last_top on") and ensure_kb():
+        copy_ascii("golf7")
+        clear_field()
+        st = open_clip()
+        st = kb.wait_state(lambda s: s.panel == "clipboard" and s.clip("golf7"), 4) or kb.state()
+        c = st.clip("golf7")
+        back = st.xy("clip_back")
+        check(st.int("clip_top", 0) == 1 and c and back and c["y"] < back[1],
+              "«آخر نسخ» shows above the panel's top bar", "%r %r %r" % (st.get("clip_top"), c, back))
+        shot("clip-top")
+        close_panel()
+        set_prefs({"clip_last_top": None}, "clip_last_top back")
+    # 3.1: «+ نص جديد»: a text he types in himself is pinned (the settings open on «الحافظة» with the field ready)
+    if ensure_kb():
+        st = open_clip()
+        a = st.xy("clip_add") if st else None
+        if check(a, "the clipboard has «+ نص جديد» by the pinned ones (clip_add)"):
+            kb.tap(*a)
+            time.sleep(2.0)
+            f = find_scrolling("desc:نص جديد للمثبّتة", 6)
+            if check(f, "«+ نص جديد» opens the app on «ثبّت نص جديد» with its field"):
+                ui.tap_xy(*f.center)
+                type_into("desc:نص جديد للمثبّتة", "hotel8", "pin field")
+                hide_ime()
+                n = find_scrolling("text:ثبّت النص", 4)
+                if n:
+                    ui.tap_xy(*n.center)
+                    time.sleep(0.8)
+                FIELD["opened"] = False
+                if ensure_kb():
+                    st = open_clip()
+                    st = kb.wait_state(lambda s: s.clip("hotel8"), 4) or kb.state()
+                    c = st.clip("hotel8")
+                    check(c and c["pinned"], "«hotel8» he typed in is pinned in the clipboard", repr(st.clips[:4]))
+                    close_panel()
     no_crash("clipboard")
 
 
@@ -2493,6 +2740,15 @@ def s_bar_tools():
         bad("keyboard for the bar tools")
         return
     clear_field()
+    # 3.1: a copy made in the last minutes shows in the bar first (copied by the text keys before): × closes it
+    st = kb.wait_state(lambda s: s.all("clip_chip") or len(s.all("bar_tool")) == 3, 4)
+    if st and st.all("clip_chip"):
+        x = st.xy("clip_close")
+        check(x, "the newest copy in the bar has its × (clip_close)", repr(st.all("clip_chip")))
+        if x:
+            kb.tap(*x)
+            st2 = kb.wait_state(lambda s: not s.all("clip_chip"), 3)
+            check(st2, "× closes the newest copy in the bar", repr(kb.state().all("clip_chip")))
     st = kb.wait_state(lambda s: len(s.all("bar_tool")) == 3, 4)
     if not check(st, "empty bar shows 3 tools (الحافظة، إيموجي، الإعدادات)", repr(kb.state().all("bar_tool"))):
         return
@@ -2531,6 +2787,78 @@ def s_emoji():
     time.sleep(0.5)
     check(field_text() == ch, "tapping an emoji types it (%s)" % ch, repr(field_text()))
     shot("emoji")
+    # 3.1 emoji ×n: only the emoji just tapped, in the suggestions bar; one tap = 10 (not 11); once; ⌫ = back to one
+    s2 = kb.wait_state(lambda s: len(s.all("emoji_x")) == 2, 3)
+    xs = s2.all("emoji_x") if s2 else []
+    check(len(xs) == 2 and all(ch in v for v in xs) and xs[0].startswith("10 ") and xs[1].startswith("20 "),
+          "the bar offers %s ×10 and ×20 (the emoji just tapped only)" % ch, repr(xs))
+    if len(xs) == 2:
+        p = xs[0].rsplit(" ", 2)
+        kb.tap(int(p[1]), int(p[2]))
+        time.sleep(0.6)
+        check(field_text() == ch * 10, "×10 makes it 10 of %s (not 11)" % ch, repr(field_text()))
+        check(not kb.state().all("emoji_x"), "the ×n offer goes after one tap (no 100 by mistake)", repr(kb.state().all("emoji_x")))
+        d = kb.state().xy("emoji_del")
+        if d:
+            kb.tap(*d)
+            time.sleep(0.5)
+        # the panel's ⌫ deletes one emoji; the keyboard's ⌫ (letters) is the «back to one» one: try it on the keys
+        close_panel()
+        clear_field()
+        kb.press("إيموجي")
+        st = kb.wait_state(lambda s: s.panel == "emoji" and len(s.emojis) >= 5, 6) or kb.state()
+        if st.emojis:
+            ch, x, y = st.emojis[0]
+            kb.tap(x, y)
+            s3 = kb.wait_state(lambda s: len(s.all("emoji_x")) == 2, 3)
+            if s3:
+                p = s3.all("emoji_x")[1].rsplit(" ", 2)
+                kb.tap(int(p[1]), int(p[2]))
+                time.sleep(0.6)
+                check(field_text() == ch * 20, "×20 makes it 20", repr(field_text()))
+                close_panel()
+                kb.wait_state(lambda s: s.panel == "keyboard", 3)
+                kb.press("حذف")
+                time.sleep(0.5)
+                check(field_text() == ch, "one ⌫ right after ×20 brings it back to one %s" % ch, repr(field_text()))
+    close_panel()
+    # 3.1 favourites: ⭐ first tab; long-press an emoji → «زيده للمفضلة»; it shows in ⭐; long-press again → «شيله»
+    clear_field()
+    kb.press("إيموجي")
+    st = kb.wait_state(lambda s: s.panel == "emoji" and len(s.emojis) >= 5, 6) or kb.state()
+    cats = list(st.named_xy("emoji_cat").keys())
+    check(cats[:2] == ["fav", "recent"], "the emoji tabs start with ⭐ favourites, then recently used", repr(cats))
+    tabs = st.named_xy("emoji_cat")
+    if "smileys" in tabs:
+        kb.tap(*tabs["smileys"])
+        st = kb.wait_state(lambda s: s.get("emoji_tab") == "smileys" and len(s.emojis) >= 5, 3) or kb.state()
+    if len(st.emojis) >= 3:
+        e3, x, y = st.emojis[2]
+        kb.hold(x, y, 800)
+        s4 = kb.wait_state(lambda s: s.get("emoji_long") == e3, 3)
+        btns = s4.named_xy("emoji_long_btn") if s4 else {}
+        check("زيده_للمفضلة" in btns, "long-press %s shows «⭐ زيده للمفضلة»" % e3, repr(btns))
+        if "زيده_للمفضلة" in btns:
+            kb.tap(*btns["زيده_للمفضلة"])
+            s5 = kb.wait_state(lambda s: e3 in (s.get("emoji_favs") or "").split(), 3)
+            check(s5, "%s is in the favourites" % e3, repr(kb.state().get("emoji_favs")))
+            st = kb.state()
+            kb.tap(*st.named_xy("emoji_cat")["fav"])
+            s6 = kb.wait_state(lambda s: s.get("emoji_tab") == "fav" and [e[0] for e in s.emojis] == [e3], 3)
+            check(s6, "the ⭐ tab shows it", repr(kb.state().emojis))
+            shot("emoji-favourites")
+            if s6:
+                _, x, y = s6.emojis[0]
+                kb.hold(x, y, 800)
+                s7 = kb.wait_state(lambda s: "شيله_من_المفضلة" in s.named_xy("emoji_long_btn"), 3)
+                if s7:
+                    kb.tap(*s7.named_xy("emoji_long_btn")["شيله_من_المفضلة"])
+                    check(kb.wait_state(lambda s: s.get("emoji_tab") == "fav" and not s.emojis, 3),
+                          "«شيله من المفضلة» takes it out (⭐ is empty again)", repr(kb.state().emojis))
+                else:
+                    bad("«شيله من المفضلة» on a favourite")
+    else:
+        bad("emojis to long-press")
     close_panel()
     no_crash("emoji")
 

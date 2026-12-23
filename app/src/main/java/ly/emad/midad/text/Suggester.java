@@ -8,10 +8,17 @@ import ly.emad.midad.core.Prefs;
  *  call must return within a few ms (dictionaries load once in the background; before that, return what you have). */
 public interface Suggester {
     final class Sug {
-        public static final int WORD = 0, PHRASE = 1, CORRECTION = 2, TYPED = 3;
+        /** EMOJI_X = the emoji just typed, ×n (one tap types n of it); CLIP = the newest copy, with a × to close it. */
+        public static final int WORD = 0, PHRASE = 1, CORRECTION = 2, TYPED = 3, EMOJI_X = 4, CLIP = 5;
         public final String text;
         public final int kind;
-        public Sug(String text, int kind) { this.text = text; this.kind = kind; }
+        /** EMOJI_X: the emoji and its count; CLIP: the item id and the full text. */
+        public final String data, full;
+        public final int n;
+        public Sug(String text, int kind) { this(text, kind, null, null, 0); }
+        public Sug(String text, int kind, String data, String full, int n) {
+            this.text = text; this.kind = kind; this.data = data; this.full = full; this.n = n;
+        }
         @Override public String toString() { return text; }
     }
 

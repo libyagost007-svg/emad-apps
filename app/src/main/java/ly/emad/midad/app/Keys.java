@@ -41,6 +41,8 @@ public final class Keys {
         s(Prefs.CLIP_KEEP, "7d");
         i(Prefs.CLIP_MAX, 50);
         b(Prefs.CLIP_SCREENS, true);
+        b(Prefs.CLIP_LAST_TOP, false);
+        b(Prefs.CLIP_CHIP, true);
         s(Prefs.EMOJI_STYLE, "system");
         b(Prefs.PREVIEW, true);
         i(Prefs.PREVIEW_SPEED, 100);
@@ -49,6 +51,8 @@ public final class Keys {
         s(Prefs.POPUP_EFFECT, "expand");
         s(Prefs.LANG_EFFECT, "slide");
         i(Prefs.LANG_SPEED, 100);
+        s(Prefs.PRESS_EFFECT, "dark");
+        i(Prefs.PRESS_SPEED, 100);
         b(Prefs.LENS, true);
         b(Prefs.FLOAT_TRANSLATE, false);
         s(Prefs.TRANSLATE_TO, "en");

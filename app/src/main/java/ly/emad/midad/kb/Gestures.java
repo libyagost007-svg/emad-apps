@@ -9,7 +9,7 @@ import java.util.Map;
  *  - text key: pressed on down, typed on release; if another finger goes down first, it is typed at that moment (order kept,
  *    no lost taps); sliding to another key moves the press there; a hold of long_ms opens its long-press list (slide to choose,
  *    release types the choice) or runs its long-press command.
- *  - delete (with no long-press list/command of its own): deletes on down, repeats while held (after long_ms, every 50 ms);
+ *  - delete and tatweel (with no long-press list/command of their own): act on down, repeat while held (after long_ms, every 50 ms);
  *    stops when another finger goes down.
  *  - shift (same condition): acts on down.
  *  - space (a gesture that started on the space): moving more than 1.2 key widths before long_ms = swipe (language switch when
@@ -136,14 +136,16 @@ final class Gestures {
             out.command(ki, Cmd.SHIFT);
             return;
         }
-        if (Cmd.DELETE.equals(cmd) && !own) {
+        if ((Cmd.DELETE.equals(cmd) || Cmd.TATWEEL.equals(cmd)) && !own) {
+            // delete and the tatweel «ـ» act on down and repeat while held (his words: «يستمر ف المد الي ان نرفع صبعي»)
+            final String rc = cmd;
             p.mode = REPEAT;
-            out.command(ki, Cmd.DELETE);
+            out.command(ki, rc);
             if (ptrs.get(id) != p) return;
             p.repeatT = timer.post(new Runnable() {
                 @Override public void run() {
                     if (p.mode != REPEAT || ptrs.get(p.id) != p) return;
-                    out.command(p.key, Cmd.DELETE);
+                    out.command(p.key, rc);
                     if (p.mode == REPEAT && ptrs.get(p.id) == p) p.repeatT = timer.post(this, REPEAT_MS);
                 }
             }, longMs);

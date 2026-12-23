@@ -37,6 +37,8 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
             0xFFFFFFFF, 0xFFE4E7EB, 0xFF9AA0A6, 0xFF3A3C41, 0xFF000000};
 
     private Design work;
+    /** «تراجع»: every change of the order or of a key, up to 30 steps back (his words: «زر تراجع ف ترتيب حروف وتخصيصها»). */
+    private EditOps.History history;
     private String page = "ar";
     private String sel;
     private ScrollView sv;
@@ -56,6 +58,7 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
 
     @Override View build() {
         work = Keyboard.design(d);
+        history = new EditOps.History(work.toJson().toString());
         LinearLayout col = column();
 
         HorizontalScrollView hs = new HorizontalScrollView(c);
@@ -83,6 +86,9 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
         col.addView(canvas, Ui.lpm(Ui.MATCH, Ui.WRAP, c, 22, 4, 22, 4));
 
         Ui.Flow actions = new Ui.Flow(c, Ui.dp(c, 8));
+        TextView undoTop = Ui.secondary(c, "↶ تراجع", v -> undo());
+        undoTop.setContentDescription("تراجع الترتيب");
+        actions.addView(undoTop);
         actions.addView(Ui.secondary(c, "إضافة زر", v -> addKeySheet()));
         actions.addView(Ui.secondary(c, "إضافة صف", v -> addRow()));
         actions.addView(Ui.danger(c, "الرجوع للافتراضي", v -> a.confirm("ترجع ترتيب وأزرار الكيبورد كيف كانت أول مرة؟",
@@ -107,7 +113,9 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
     // ================================================================== changes
     /** The design changed: into the draft (the dock reloads), the canvas draws it again. */
     private void commit() {
-        d.put(Prefs.DESIGN, work.toJson().toString());
+        String j = work.toJson().toString();
+        history.changed(j);
+        d.put(Prefs.DESIGN, j);
         canvas.show(work, page, sel, d);
         refreshWarn();
         scheduleOut();
@@ -123,6 +131,7 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
     }
 
     @Override public void onSelect(String id) {
+        if (id == null || !id.equals(sel)) longView = null;
         sel = id;
         canvas.select(id);
         refreshPanel();
@@ -157,6 +166,7 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
     private void resetAll() {
         work = Defaults.design();
         sel = null;
+        history.changed(work.toJson().toString());
         d.put(Prefs.DESIGN, "");
         canvas.show(work, page, null, d);
         refreshWarn();
@@ -221,41 +231,76 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
         KeyDef k = sel == null ? null : work.find(sel);
         if (k == null) {
             sel = null;
-            TextView n = Ui.note(c, "ما فيش زر مختار. اضغط على أي زر فوق باش تعدّل نصه، عرضه، خطه، ألوانه، قائمته بالضغط المطوّل وأمره.");
+            TextView n = Ui.note(c, "ما فيش زر مختار. اضغط على أي زر فوق تطلع بطاقته: الضغطة العادية، والضغطة المطوّلة، والشكل.");
             n.setPadding(Ui.dp(c, 6), Ui.dp(c, 4), Ui.dp(c, 6), Ui.dp(c, 4));
             panel.addView(n);
             return;
         }
+        // «بطاقة الزر» (his pick, Dec 23): what the key does on top, its three slots under it, the actions low
         LinearLayout card = Ui.cardBox(c);
-
-        // header + delete
-        LinearLayout head = Ui.hbox(c);
-        selTitle = Ui.text(c, "", 16, 700, Ui.GOLD2);
-        head.addView(selTitle, Ui.lp(0, Ui.WRAP, 1));
-        head.addView(Ui.danger(c, "حذف الزر", v -> {
-            String msg = EditOps.delete(work, k.id);
-            if (msg != null) { a.toast(msg); return; }
-            sel = null;
-            commit();
-            refreshPanel();
-            a.toast("انحذف الزر");
-        }));
-        card.addView(head);
+        selTitle = Ui.text(c, "", 17, 700, Ui.GOLD2);
+        card.addView(selTitle);
         updateTitle(k);
+        TextView sum = Ui.text(c, EditOps.summary(k), 13.5f, 600, Ui.TEXT2);
+        sum.setContentDescription("ملخص الزر " + EditOps.summary(k));
+        sum.setPadding(0, Ui.dp(c, 2), 0, Ui.dp(c, 4));
+        card.addView(sum);
 
-        // text
-        card.addView(label(k.isCmd() ? "اسم الزر (اللي يبان عليه)" : "نص الزر (اللي يكتبه)"));
-        EditText text = Ui.field(c, k.isCmd() ? "فاضي = " + EditorCanvas.name(withoutLabel(k)) : "الحرف", "نص الزر");
-        text.setSingleLine(true);
-        text.setText(k.isCmd() ? (k.label == null ? "" : k.label) : k.out);
-        text.addTextChangedListener(watcher(s -> {
-            EditOps.setText(k, s);
-            updateTitle(k);
-            commit();
-        }));
-        card.addView(text, Ui.lpm(Ui.MATCH, Ui.WRAP, c, 0, 4, 0, 4));
+        // 1) the normal press: locked on the letter
+        card.addView(label("الضغطة العادية"));
+        if (!k.isCmd()) {
+            card.addView(Ui.note(c, "يكتب «" + k.out + "». الحرف مقفول هني، ما يتبدلش إلا بـ«بدّل الحرف»."));
+            TextView swap = Ui.secondary(c, "بدّل الحرف", v -> swapLetter(k));
+            swap.setContentDescription("بدّل الحرف");
+            card.addView(swap, Ui.lpm(Ui.MATCH, Ui.WRAP, c, 0, 6, 0, 2));
+        } else {
+            card.addView(Ui.note(c, "الزر يدير «" + Cmd.name(k.cmd) + "» لما تضغطه."));
+            TextView tap = Ui.secondary(c, "أمر الضغط: " + Cmd.name(k.cmd), v -> chooseTap(k));
+            tap.setContentDescription("أمر الضغط");
+            card.addView(tap, Ui.lpm(Ui.MATCH, Ui.WRAP, c, 0, 6, 0, 2));
+            card.addView(label("اسم الزر (اللي يبان عليه)"));
+            EditText text = Ui.field(c, "فاضي = " + EditorCanvas.name(withoutLabel(k)), "نص الزر");
+            text.setSingleLine(true);
+            text.setText(k.label == null ? "" : k.label);
+            text.addTextChangedListener(watcher(st -> {
+                EditOps.setText(k, st);
+                updateTitle(k);
+                commit();
+            }));
+            card.addView(text, Ui.lpm(Ui.MATCH, Ui.WRAP, c, 0, 4, 0, 4));
+        }
 
-        // width, text size
+        // 2) the long press: nothing / a list of symbols / a command
+        card.addView(label("الضغطة المطوّلة"));
+        String extra = longNote(k);
+        if (extra != null) card.addView(Ui.text(c, extra, 12.5f, 600, Ui.WARN));
+        String mode = longMode(k);
+        Ui.Flow seg = new Ui.Flow(c, Ui.dp(c, 8));
+        String[][] modes = {{"none", "بدون"}, {"list", "قائمة رموز"}, {"cmd", "أمر"}};
+        for (String[] m : modes) {
+            TextView ch = Ui.chip(c, m[1], m[0].equals(mode), v -> setLongMode(k, m[0]));
+            ch.setContentDescription("مطوّل " + m[1]);
+            seg.addView(ch);
+        }
+        card.addView(seg, Ui.lpm(Ui.MATCH, Ui.WRAP, c, 0, 6, 0, 4));
+        if ("cmd".equals(mode) || "cmd".equals(longView)) {
+            longCmdBtn = Ui.secondary(c, "", v -> chooseLong(k));
+            longCmdBtn.setContentDescription("أمر الضغط المطوّل");
+            updateLongBtn(k);
+            card.addView(longCmdBtn, Ui.lpm(Ui.MATCH, Ui.WRAP, c, 0, 6, 0, 4));
+            Ui.Flow cmds = new Ui.Flow(c, Ui.dp(c, 8));
+            for (String[] e : Cmd.EDITABLE) {
+                if (!quickLong(e[0])) continue;
+                TextView ch = Ui.chip(c, e[1], e[0].equals(k.longCmd), v -> askLong(k, e[0]));
+                ch.setContentDescription("أمر مطوّل " + e[1]);
+                cmds.addView(ch);
+            }
+            card.addView(cmds, Ui.lpm(Ui.MATCH, Ui.WRAP, c, 0, 4, 0, 4));
+        }
+        if ("list".equals(mode) || "list".equals(longView)) addListEditor(card, k);
+
+        // 3) the look
+        card.addView(label("الشكل"));
         card.addView(stepper("العرض", EditOps.fmt(k.w) + " وحدة", "العرض أصغر", "العرض أكبر", dir -> {
             float n = EditOps.widthStep(k.w, dir);
             if (n == k.w) { a.toast(dir > 0 ? "أعرض حاجة " + EditOps.fmt(EditOps.W_MAX) + " وحدات" : "أصغر حاجة " + EditOps.fmt(EditOps.W_MIN)); return; }
@@ -270,48 +315,159 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
             commit();
             refreshPanel();
         }));
-
-        // colours
         card.addView(label("لون الزر"));
         card.addView(palette(k.bg, "لون الزر", "اللون الافتراضي للزر", col -> { k.bg = col; commit(); refreshPanel(); }));
         card.addView(label("لون الحرف"));
         card.addView(palette(k.fg, "لون الحرف", "اللون الافتراضي للحرف", col -> { k.fg = col; commit(); refreshPanel(); }));
-
-        // long press: corner symbol + list, or a command
-        card.addView(label("الضغط المطوّل"));
-        TextView rule = Ui.note(c, "الزر عنده يا قائمة بالضغط المطوّل (والرمز اللي في الزاوية أول اختيار فيها) يا أمر بالضغط المطوّل، "
-                + "مش الزوز: اللي تختاره يمسح التاني.");
-        card.addView(rule);
-        String extra = longNote(k);
-        if (extra != null) {
-            TextView w = Ui.text(c, extra, 12.5f, 600, Ui.WARN);
-            card.addView(w);
+        card.addView(label("انقل لصفحة"));
+        Ui.Flow pages = new Ui.Flow(c, Ui.dp(c, 8));
+        for (int i = 0; i < Design.PAGES.length; i++) {
+            final String p = Design.PAGES[i];
+            if (p.equals(page)) continue;
+            TextView ch = Ui.chip(c, Design.PAGE_NAMES[i], false, v -> moveToPage(k, p));
+            ch.setContentDescription("انقل لصفحة " + Design.PAGE_NAMES[i]);
+            pages.addView(ch);
         }
-        longCmdBtn = Ui.secondary(c, "", v -> chooseLong(k));
-        longCmdBtn.setContentDescription("أمر الضغط المطوّل");
-        updateLongBtn(k);
-        card.addView(longCmdBtn, Ui.lpm(Ui.MATCH, Ui.WRAP, c, 0, 6, 0, 4));
+        card.addView(pages, Ui.lpm(Ui.MATCH, Ui.WRAP, c, 0, 6, 0, 4));
 
-        // tap command: turns the whole key into a command (after the long press, so a long-press command is found first)
-        card.addView(label("الزر كله أمر (بالضغط العادي)"));
-        card.addView(Ui.note(c, k.isCmd() ? "الزر يدير الأمر هذا لما تضغطه. «بدون» يرجّعه يكتب حرفه."
-                : "لو اخترت أمر هني، الزر يبطّل يكتب «" + k.out + "» ويبان عليه اسم الأمر. باش الحرف يقعد والأمر بالضغط المطوّل، استعمل «أمر الضغط المطوّل» اللي فوق."));
-        TextView tap = Ui.secondary(c, "أمر الضغط: " + (k.isCmd() ? Cmd.name(k.cmd) : "بدون (يكتب نصه)"), v -> chooseTap(k));
-        tap.setContentDescription("أمر الضغط");
-        card.addView(tap, Ui.lpm(Ui.MATCH, Ui.WRAP, c, 0, 4, 0, 4));
+        // actions, low (one-handed): undo, this key back to its original, delete
+        Ui.Flow act = new Ui.Flow(c, Ui.dp(c, 8));
+        TextView und = Ui.secondary(c, "↶ تراجع", v -> undo());
+        und.setContentDescription("تراجع");
+        act.addView(und);
+        TextView rk = Ui.secondary(c, "رجّع الزر للأصل", v -> resetKey(k));
+        rk.setContentDescription("رجّع الزر للأصل");
+        act.addView(rk);
+        act.addView(Ui.danger(c, "حذف الزر", v -> {
+            String msg = EditOps.delete(work, k.id);
+            if (msg != null) { a.toast(msg); return; }
+            sel = null;
+            commit();
+            refreshPanel();
+            a.toast("انحذف الزر (تراجع يرجّعه)");
+        }));
+        card.addView(act, Ui.lpm(Ui.MATCH, Ui.WRAP, c, 0, 14, 0, 2));
 
-        card.addView(label("الرمز في الزاوية"));
+        panel.addView(card);
+    }
+
+    /** What the long-press slot shows open: the list or the command picker (null = what the key has). */
+    private String longView;
+
+    private static String longMode(KeyDef k) {
+        if (k.longCmd != null && !k.longCmd.isEmpty()) return "cmd";
+        if ((k.hint != null && !k.hint.isEmpty()) || !k.pops.isEmpty()) return "list";
+        return "none";
+    }
+
+    /** Commands offered as one-tap chips on the long press (the rest are in «أمر الضغط المطوّل»). */
+    private static boolean quickLong(String cmd) {
+        return Cmd.SELECT_ALL.equals(cmd) || Cmd.COPY.equals(cmd) || Cmd.PASTE.equals(cmd) || Cmd.CUT.equals(cmd)
+                || Cmd.SELECT_WORD.equals(cmd) || Cmd.TEXT_MENU.equals(cmd);
+    }
+
+    private void setLongMode(KeyDef k, String m) {
+        String now = longMode(k);
+        if (m.equals(now) && m.equals(longView == null ? now : longView)) return;
+        switch (m) {
+            case "none":
+                if ("none".equals(now)) { longView = null; refreshPanel(); return; }
+                k.longCmd = null; k.pops.clear(); k.hint = null;
+                longView = null;
+                commit();
+                refreshPanel();
+                a.toast("الضغطة المطوّلة ما فيهاش شي (تراجع يرجّعها)");
+                return;
+            case "list":
+                if ("cmd".equals(now)) { k.longCmd = null; commit(); a.toast("انمسح أمر الضغط المطوّل (تراجع يرجّعه)"); }
+                longView = "list";
+                refreshPanel();
+                return;
+            default:
+                longView = "cmd";
+                refreshPanel();
+        }
+    }
+
+    /** A command on the long press: where there are symbols, it asks first (they go; undo brings them back). */
+    private void askLong(KeyDef k, String cmd) {
+        if (cmd.equals(k.longCmd)) return;
+        boolean hadList = !k.pops.isEmpty() || k.hint != null;
+        if (hadList) {
+            a.confirm("الأمر «" + Cmd.name(cmd) + "» يمسح رموز الضغط المطوّل اللي على الزر. تبي تكمل؟ (تراجع يرجّعهم)",
+                    "كمل", () -> setLong(k, cmd));
+            return;
+        }
+        setLong(k, cmd);
+    }
+
+    /** «بدّل الحرف»: the only way the letter of a key changes; it says what will change before it does. */
+    private void swapLetter(KeyDef k) {
+        LinearLayout body = Ui.vbox(c);
+        body.addView(Ui.note(c, "«" + k.out + "» يتبدل بالحرف اللي تكتبه هني، والضغطة المطوّلة تقعد كيف ما هي."));
+        EditText f = Ui.field(c, "الحرف الجديد", "نص الزر");
+        f.setSingleLine(true);
+        body.addView(f, Ui.lpm(Ui.MATCH, Ui.WRAP, c, 0, 8, 0, 8));
+        body.addView(Ui.primary(c, "بدّل", v -> {
+            String t = f.getText().toString().trim();
+            if (t.isEmpty()) { a.toast("اكتب الحرف"); return; }
+            a.hideKeyboard();
+            a.closeSheet();
+            EditOps.setText(k, t);
+            commit();
+            refreshPanel();
+            a.toast("«" + t + "» على الزر (تراجع يرجّع اللي قبله)");
+        }));
+        a.custom("بدّل الحرف", null, body);
+    }
+
+    private void resetKey(KeyDef k) {
+        if (!EditOps.hasOriginal(k.id)) { a.toast("الزر هذا انت زدته، ما عندهش أصل يرجعله"); return; }
+        EditOps.resetKey(k);
+        longView = null;
+        commit();
+        refreshPanel();
+        a.toast("رجع الزر كيف كان أول (الزر هذا بس)");
+    }
+
+    private void undo() {
+        String j = history.undo();
+        if (j == null) { a.toast("ما فيش شي ترجعله"); return; }
+        work = Design.load(j);
+        if (sel != null && work.find(sel) == null) sel = null;
+        if (sel != null && !page.equals(EditOps.pageOf(work, sel))) sel = null;
+        longView = null;
+        d.put(Prefs.DESIGN, j);
+        canvas.show(work, page, sel, d);
+        refreshWarn();
+        refreshPanel();
+        scheduleOut();
+        a.toast("رجعنا خطوة");
+    }
+
+    private void addListEditor(LinearLayout card, KeyDef k) {
+        card.addView(label("الرمز اللي فوق الحرف"));
         EditText hint = Ui.field(c, "مثلاً ! ولا @ (فاضي = بدون)", "الرمز في الزاوية");
         hint.setSingleLine(true);
         hint.setText(k.hint == null ? "" : k.hint);
-        hint.addTextChangedListener(watcher(s -> {
+        hint.addTextChangedListener(watcher(st -> {
             boolean hadCmd = k.longCmd != null;
-            EditOps.setHint(k, s);
+            EditOps.setHint(k, st);
             if (hadCmd && k.longCmd == null) a.toast("انمسح أمر الضغط المطوّل (الرمز جزء من القائمة)");
-            updateLongBtn(k);
             commit();
         }));
         card.addView(hint, Ui.lpm(Ui.MATCH, Ui.WRAP, c, 0, 4, 0, 4));
+        // his words: «او تخصيص ظهورها بالحرف»
+        Ui.Flow show = new Ui.Flow(c, Ui.dp(c, 8));
+        String[][] hs = {{"0", "مثل الإعدادات"}, {"1", "ديما يبان"}, {"2", "مخفي"}};
+        for (String[] h2 : hs) {
+            int v = Integer.parseInt(h2[0]);
+            TextView ch = Ui.chip(c, h2[1], k.hintShow == v, x -> { k.hintShow = v; commit(); refreshPanel(); });
+            ch.setContentDescription("الرمز " + h2[1]);
+            show.addView(ch);
+        }
+        card.addView(show, Ui.lpm(Ui.MATCH, Ui.WRAP, c, 0, 4, 0, 4));
+        card.addView(Ui.note(c, "المخفي يقعد أول اختيار في القائمة بالضغط المطوّل."));
 
         card.addView(label("القائمة بالضغط المطوّل" + (k.pops.isEmpty() ? " (فاضية)" : "")));
         for (int i = 0; i < k.pops.size(); i++) {
@@ -345,10 +501,10 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
         LinearLayout.LayoutParams al = Ui.lp(Ui.WRAP, Ui.WRAP);
         al.setMarginStart(Ui.dp(c, 8));
         add.addView(Ui.secondary(c, "أضف للقائمة", v -> {
-            String s = nf.getText().toString().trim();
-            if (s.isEmpty()) { a.toast("اكتب الحرف"); return; }
+            String st = nf.getText().toString().trim();
+            if (st.isEmpty()) { a.toast("اكتب الحرف"); return; }
             boolean hadCmd = k.longCmd != null;
-            if (!EditOps.addPop(k, s)) { a.toast("«" + s + "» موجود في القائمة"); return; }
+            if (!EditOps.addPop(k, st)) { a.toast("«" + st + "» موجود في القائمة"); return; }
             pendingPop = "";
             if (hadCmd) a.toast("انمسح أمر الضغط المطوّل");
             a.hideKeyboard();
@@ -356,20 +512,6 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
             refreshPanel();
         }), al);
         card.addView(add, Ui.lpm(Ui.MATCH, Ui.WRAP, c, 0, 8, 0, 4));
-
-        // move to another page
-        card.addView(label("انقل لصفحة"));
-        Ui.Flow pages = new Ui.Flow(c, Ui.dp(c, 8));
-        for (int i = 0; i < Design.PAGES.length; i++) {
-            final String p = Design.PAGES[i];
-            if (p.equals(page)) continue;
-            TextView ch = Ui.chip(c, Design.PAGE_NAMES[i], false, v -> moveToPage(k, p));
-            ch.setContentDescription("انقل لصفحة " + Design.PAGE_NAMES[i]);
-            pages.addView(ch);
-        }
-        card.addView(pages, Ui.lpm(Ui.MATCH, Ui.WRAP, c, 0, 6, 0, 4));
-
-        panel.addView(card);
     }
 
     private LinearLayout.LayoutParams gapStart() {
@@ -388,14 +530,15 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
     private static String longNote(KeyDef k) {
         if (Cmd.SPACE.equals(k.cmd)) return "انتبه: الضغط المطوّل على المسافة هو العدسة؛ لو حطيت قائمة ولا أمر، العدسة ما تخدمش.";
         if (Cmd.DELETE.equals(k.cmd)) return "انتبه: الضغط المطوّل على الحذف يمسح ورا بعض؛ لو حطيت قائمة ولا أمر، يبطل.";
-        if (Cmd.TASHKEEL.equals(k.cmd)) return "الحركات كلها (َ ً ُ ٌ ِ ٍ ْ ّ ـ) تطلع وحدها بالضغط المطوّل؛ اللي تزيده يجي بعدها.";
+        if (Cmd.TASHKEEL.equals(k.cmd)) return "الحركات كلها (ّ َ ُ ِ ْ ً ٌ ٍ) تطلع وحدها بالضغط المطوّل؛ اللي تزيده يجي بعدها.";
+        if (Cmd.TATWEEL.equals(k.cmd)) return "زر المد يمد وانت شادّه؛ لو حطيت قائمة ولا أمر، يبطل يمد.";
         return null;
     }
 
     private void updateTitle(KeyDef k) {
         if (selTitle == null) return;
         String n = EditorCanvas.name(k);
-        selTitle.setText("الزر المختار: " + n);
+        selTitle.setText("زر «" + n + "»");
         selTitle.setContentDescription("الزر المختار " + n);
     }
 
@@ -456,6 +599,8 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
 
     static String hex(int col) { return String.format(Locale.ROOT, "#%06X", col & 0xFFFFFF); }
 
+    /** A command key's tap: another command, or «بدون» = back to the letter it had. A letter key's tap is locked on its letter
+     *  (his pick «بطاقة الزر»); a whole command key comes from «إضافة زر». */
     private void chooseTap(KeyDef k) {
         List<String> vals = new ArrayList<>();
         List<String> labels = new ArrayList<>();
@@ -466,22 +611,8 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
         labels.add("التالي (صفحة الرموز الجاية)");
         vals.add(Cmd.PREV);
         labels.add("السابق (صفحة الرموز اللي قبلها)");
-        a.choose("أمر الضغط", "الزر لما تضغطه يدير الأمر هذا بدل ما يكتب.", labels.toArray(new String[0]), i -> {
-            String v = vals.get(i);
-            if (v != null && !k.isCmd() && Cmd.editable(v)) {
-                // a letter key: ask whether he wants the command on the long press with the letter kept (what he
-                // usually means), or the whole key turned into the command
-                String name = labels.get(i);
-                a.choose("«" + k.out + "» يقعد ولا يتبدّل؟",
-                        "تبي «" + name + "» بالضغط المطوّل، والزر يقعد يبان عليه «" + k.out + "» ويكتبه بالضغط العادي؟",
-                        new String[]{"بالضغط المطوّل، و«" + k.out + "» يقعد", "الزر كله يتحول لـ«" + name + "»"}, j -> {
-                            if (j == 0) setLong(k, v);
-                            else applyTap(k, v);
-                        });
-                return;
-            }
-            applyTap(k, v);
-        });
+        a.choose("أمر الضغط", "الزر لما تضغطه يدير الأمر هذا. «بدون» يرجّعه يكتب حرفه.", labels.toArray(new String[0]),
+                i -> applyTap(k, vals.get(i)));
     }
 
     private void applyTap(KeyDef k, String v) {
@@ -506,7 +637,7 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
         labels.add("بدون (القائمة)");
         for (String[] e : Cmd.EDITABLE) { vals.add(e[0]); labels.add(e[1]); }
         a.choose("أمر الضغط المطوّل", "الحرف يقعد على الزر ويكتب بالضغط العادي. اختيار أمر يمسح القائمة والرمز اللي في الزاوية.",
-                labels.toArray(new String[0]), i -> setLong(k, vals.get(i)));
+                labels.toArray(new String[0]), i -> { String v = vals.get(i); if (v == null) setLong(k, null); else askLong(k, v); });
     }
 
     private void moveToPage(KeyDef k, String p) {

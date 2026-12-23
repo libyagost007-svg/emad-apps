@@ -16,11 +16,13 @@ public final class EmojiData {
     private EmojiData() { }
 
     public static final String RECENT = "recent";
+    /** His favourites (long-press an emoji: «زيده للمفضلة»), the first tab. */
+    public static final String FAV = "fav";
     /** Tab icon per category (unknown categories get •). */
-    static final String[][] ICONS = {{RECENT, "🕘"}, {"smileys", "😀"}, {"people", "👋"}, {"nature", "🐻"}, {"food", "🍔"},
+    static final String[][] ICONS = {{FAV, "⭐"}, {RECENT, "🕘"}, {"smileys", "😀"}, {"people", "👋"}, {"nature", "🐻"}, {"food", "🍔"},
             {"travel", "🚗"}, {"activities", "⚽"}, {"objects", "💡"}, {"symbols", "🔣"}, {"flags", "🏁"}};
     /** Arabic names (content descriptions). */
-    static final String[][] NAMES = {{RECENT, "المستعملة مؤخراً"}, {"smileys", "الوجوه"}, {"people", "الناس"}, {"nature", "الطبيعة"},
+    static final String[][] NAMES = {{FAV, "المفضلة"}, {RECENT, "المستعملة مؤخراً"}, {"smileys", "الوجوه"}, {"people", "الناس"}, {"nature", "الطبيعة"},
             {"food", "الأكل"}, {"travel", "السفر والأماكن"}, {"activities", "الأنشطة"}, {"objects", "الأشياء"}, {"symbols", "الرموز"},
             {"flags", "الأعلام"}};
     public static final int MAX_RECENT = 40;

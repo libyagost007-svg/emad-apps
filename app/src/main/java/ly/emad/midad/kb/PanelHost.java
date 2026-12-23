@@ -15,6 +15,8 @@ public interface PanelHost {
     int[] colors();
     /** Tells the test files something changed inside the panel (writes state.tsv again). */
     void changed();
+    /** The emoji panel typed one emoji (the bar then offers it ×10 and ×20). */
+    default void typedEmoji(String e) { }
     /** Lines the panel adds to state.tsv (e.g. "clip 1 <x> <y> <text>"). Called on every state write. */
     default void stateLines(StringBuilder out) { }
 }

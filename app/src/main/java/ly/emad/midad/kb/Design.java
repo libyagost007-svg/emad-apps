@@ -85,7 +85,7 @@ public final class Design {
     public JSONObject toJson() {
         JSONObject o = new JSONObject();
         try {
-            o.put("v", 3);
+            o.put("v", 4);
             o.put("name", name);
             o.put("seq", seq);
             JSONObject ps = new JSONObject();
@@ -140,7 +140,24 @@ public final class Design {
         // keep ids unique and seq ahead of them
         for (List<List<KeyDef>> p : d.pages.values()) for (List<KeyDef> r : p) for (KeyDef k : r)
             if (k.id.startsWith("k")) try { d.seq = Math.max(d.seq, Integer.parseInt(k.id.substring(1)) + 1); } catch (NumberFormatException ignored) { }
+        if (o.optInt("v", 3) < 4) addTatweel(d);
         return d;
+    }
+
+    /** A design saved before 3.1 gets the new «ـ» key once, next to the tashkeel key on the Arabic page (the space gives it one
+     *  unit when it can). A design saved by 3.1 (v 4) is left as he made it, so a deleted «ـ» stays deleted. */
+    static void addTatweel(Design d) {
+        for (List<List<KeyDef>> p : d.pages.values()) for (List<KeyDef> r : p) for (KeyDef k : r)
+            if (Cmd.TATWEEL.equals(k.cmd)) return;
+        for (List<KeyDef> r : d.rows("ar")) for (int i = 0; i < r.size(); i++) {
+            if (!Cmd.TASHKEEL.equals(r.get(i).cmd)) continue;
+            KeyDef t = new KeyDef();
+            t.id = d.newId();
+            t.cmd = Cmd.TATWEEL;
+            r.add(i + 1, t);
+            for (KeyDef k : r) if (Cmd.SPACE.equals(k.cmd) && k.w >= 3f) { k.w -= 1f; break; }
+            return;
+        }
     }
 
     /** The saved design (setting "design"), or the default. */

@@ -282,7 +282,86 @@ public final class EditOps {
             if (!miss.isEmpty())
                 w.add("صفحة " + pageName(page) + " ما فيهاش زر " + String.join(" ولا ", miss));
         }
+        // a letter of the default layout that is gone, or a letter on two keys (his cases «شلت حرف» / «نفس الحرف في زرين»)
+        for (String page : new String[]{"ar", "en"}) {
+            java.util.LinkedHashMap<String, Integer> have = new java.util.LinkedHashMap<>();
+            for (List<KeyDef> r : d.rows(page)) for (KeyDef k : r)
+                if (!k.isCmd() && k.out != null && isLetter(k.out)) have.merge(k.out.toLowerCase(java.util.Locale.ROOT), 1, Integer::sum);
+            List<String> gone = new ArrayList<>();
+            for (List<KeyDef> r : ly.emad.midad.kb.Defaults.design().rows(page)) for (KeyDef k : r)
+                if (!k.isCmd() && k.out != null && isLetter(k.out) && !have.containsKey(k.out.toLowerCase(java.util.Locale.ROOT))) gone.add(k.out);
+            if (gone.size() == 1) w.add("الحرف " + gone.get(0) + " مش موجود في الكيبورد");
+            else if (!gone.isEmpty()) w.add("الحروف " + String.join(" ", gone) + " مش موجودة في الكيبورد");
+            for (java.util.Map.Entry<String, Integer> e : have.entrySet())
+                if (e.getValue() > 1) w.add(e.getKey() + " موجود " + (e.getValue() == 2 ? "مرتين" : e.getValue() + " مرات"));
+        }
         return w;
+    }
+
+    /** One letter (Arabic or Latin), as the default letter keys have. */
+    static boolean isLetter(String s) {
+        return s != null && s.codePointCount(0, s.length()) == 1 && Character.isLetter(s.codePointAt(0));
+    }
+
+    /** «رجّع الزر للأصل»: the key takes back what it had in the default layout (same id), staying where it is now.
+     *  Returns false for a key that is not in the default layout (one he added). */
+    public static boolean resetKey(KeyDef k) {
+        if (k == null) return false;
+        KeyDef o = ly.emad.midad.kb.Defaults.design().find(k.id);
+        if (o == null) return false;
+        k.out = o.out; k.cmd = o.cmd; k.label = o.label; k.hint = o.hint;
+        k.pops.clear(); k.pops.addAll(o.pops);
+        k.longCmd = o.longCmd; k.w = o.w; k.h = o.h; k.ts = o.ts; k.bg = o.bg; k.fg = o.fg; k.hintShow = o.hintShow;
+        return true;
+    }
+
+    /** True when the key is in the default layout (so it has an original to go back to). */
+    public static boolean hasOriginal(String id) {
+        try { return ly.emad.midad.kb.Defaults.design().find(id) != null; } catch (Throwable t) { return false; }
+    }
+
+    /** The line that says what a key does: «يكتب ت · مطوّل: تحديد الكل». */
+    public static String summary(KeyDef k) {
+        StringBuilder b = new StringBuilder();
+        if (k.isCmd()) b.append("الأمر: ").append(Cmd.name(k.cmd));
+        else b.append("يكتب ").append(k.out == null ? "" : k.out);
+        b.append(" · مطوّل: ");
+        if (k.longCmd != null && !k.longCmd.isEmpty()) b.append(Cmd.name(k.longCmd));
+        else if (Cmd.TASHKEEL.equals(k.cmd)) b.append("الحركات");
+        else {
+            List<String> l = k.popChoices(true);
+            if (l.isEmpty()) b.append("ما فيش");
+            else b.append(String.join(" ", l.size() > 4 ? l.subList(0, 4) : l)).append(l.size() > 4 ? " …" : "");
+        }
+        return b.toString();
+    }
+
+    /** Undo for the key editor: the design as it was before each change, at most {@link #MAX} steps. Pure (unit-tested). */
+    public static final class History {
+        public static final int MAX = 30;
+        private final java.util.ArrayDeque<String> back = new java.util.ArrayDeque<>();
+        private String now;
+
+        public History(String start) { now = start; }
+
+        /** The design changed to json: the old one goes on the stack (nothing when it did not really change). */
+        public void changed(String json) {
+            if (json == null || json.equals(now)) return;
+            if (now != null) back.push(now);
+            while (back.size() > MAX) back.removeLast();
+            now = json;
+        }
+
+        public boolean canUndo() { return !back.isEmpty(); }
+
+        public int size() { return back.size(); }
+
+        /** The design one step back (and that becomes the current one), or null. */
+        public String undo() {
+            if (back.isEmpty()) return null;
+            now = back.pop();
+            return now;
+        }
     }
 
     static boolean eq(String a, String b) { return a == null ? b == null : a.equals(b); }

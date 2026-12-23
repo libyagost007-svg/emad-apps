@@ -31,13 +31,16 @@ public final class KeyDef {
     public float ts = 1f;
     /** Key colour and text colour as ARGB; 0 = the keyboard's own colours. */
     public int bg, fg;
+    /** The corner symbol on this key: {@link #HINT_SETTING} (the setting «إظهار الرموز على الحروف»), always or never. */
+    public int hintShow;
+    public static final int HINT_SETTING = 0, HINT_ALWAYS = 1, HINT_NEVER = 2;
 
     public boolean isCmd() { return cmd != null && !cmd.isEmpty(); }
 
     public KeyDef copy() {
         KeyDef k = new KeyDef();
         k.id = id; k.out = out; k.cmd = cmd; k.label = label; k.hint = hint; k.pops.addAll(pops); k.longCmd = longCmd;
-        k.w = w; k.h = h; k.ts = ts; k.bg = bg; k.fg = fg;
+        k.w = w; k.h = h; k.ts = ts; k.bg = bg; k.fg = fg; k.hintShow = hintShow;
         return k;
     }
 
@@ -64,6 +67,7 @@ public final class KeyDef {
             if (ts != 1f) o.put("ts", (double) ts);
             if (bg != 0) o.put("bg", bg);
             if (fg != 0) o.put("fg", fg);
+            if (hintShow != 0) o.put("hs", hintShow);
         } catch (Exception ignored) { }
         return o;
     }
@@ -84,6 +88,7 @@ public final class KeyDef {
         k.ts = clamp((float) o.optDouble("ts", 1), 0.4f, 3f);
         k.bg = o.optInt("bg", 0);
         k.fg = o.optInt("fg", 0);
+        k.hintShow = Math.max(0, Math.min(2, o.optInt("hs", 0)));
         return k;
     }
 
