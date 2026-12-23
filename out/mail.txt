@@ -1,0 +1,156 @@
+
+ly.emad.nasikh.MailTest:
+Error in m01_inboxFromOutlook(ly.emad.nasikh.MailTest):
+java.lang.AssertionError: الخدمة ما اشتغلتش
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:61)
+	at ly.emad.nasikh.Base.service(Base.kt:66)
+	at ly.emad.nasikh.MailTest.openMail(MailTest.kt:21)
+	at ly.emad.nasikh.MailTest.m01_inboxFromOutlook(MailTest.kt:27)
+
+Error in m02_scrollLoadsOlder(ly.emad.nasikh.MailTest):
+java.lang.AssertionError: الخدمة ما اشتغلتش
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:61)
+	at ly.emad.nasikh.Base.service(Base.kt:66)
+	at ly.emad.nasikh.MailTest.openMail(MailTest.kt:21)
+	at ly.emad.nasikh.MailTest.m02_scrollLoadsOlder(MailTest.kt:35)
+
+Error in m03_readAndReplyAll(ly.emad.nasikh.MailTest):
+java.lang.AssertionError: الخدمة ما اشتغلتش
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:61)
+	at ly.emad.nasikh.Base.service(Base.kt:66)
+	at ly.emad.nasikh.MailTest.openMail(MailTest.kt:21)
+	at ly.emad.nasikh.MailTest.m03_readAndReplyAll(MailTest.kt:42)
+
+Error in m04_newMailDirectoryToCcBcc(ly.emad.nasikh.MailTest):
+java.lang.AssertionError: الخدمة ما اشتغلتش
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:61)
+	at ly.emad.nasikh.Base.service(Base.kt:66)
+	at ly.emad.nasikh.MailTest.openMail(MailTest.kt:21)
+	at ly.emad.nasikh.MailTest.m04_newMailDirectoryToCcBcc(MailTest.kt:62)
+
+Error in m05_removeRecipientAndDiscard(ly.emad.nasikh.MailTest):
+java.lang.AssertionError: الخدمة ما اشتغلتش
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:61)
+	at ly.emad.nasikh.Base.service(Base.kt:66)
+	at ly.emad.nasikh.MailTest.openMail(MailTest.kt:21)
+	at ly.emad.nasikh.MailTest.m05_removeRecipientAndDiscard(MailTest.kt:80)
+
+Error in m06_folders(ly.emad.nasikh.MailTest):
+java.lang.AssertionError: الخدمة ما اشتغلتش
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:61)
+	at ly.emad.nasikh.Base.service(Base.kt:66)
+	at ly.emad.nasikh.MailTest.openMail(MailTest.kt:21)
+	at ly.emad.nasikh.MailTest.m06_folders(MailTest.kt:92)
+
+Error in m07_search(ly.emad.nasikh.MailTest):
+java.lang.AssertionError: الخدمة ما اشتغلتش
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:61)
+	at ly.emad.nasikh.Base.service(Base.kt:66)
+	at ly.emad.nasikh.MailTest.openMail(MailTest.kt:21)
+	at ly.emad.nasikh.MailTest.m07_search(MailTest.kt:101)
+
+Error in m08_screenOffClosesEverything(ly.emad.nasikh.MailTest):
+java.lang.AssertionError: الخدمة ما اشتغلتش
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:61)
+	at ly.emad.nasikh.Base.service(Base.kt:66)
+	at ly.emad.nasikh.MailTest.openMail(MailTest.kt:21)
+	at ly.emad.nasikh.MailTest.m08_screenOffClosesEverything(MailTest.kt:109)
+
+Error in m09_directoryFromPermitForm(ly.emad.nasikh.MailTest):
+java.lang.AssertionError: الخدمة ما اشتغلتش
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:61)
+	at ly.emad.nasikh.Base.service(Base.kt:66)
+	at ly.emad.nasikh.MailTest.m09_directoryFromPermitForm(MailTest.kt:115)
+
+Error in m10_outlookChangedFallsBack(ly.emad.nasikh.MailTest):
+java.lang.AssertionError: الخدمة ما اشتغلتش
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:61)
+	at ly.emad.nasikh.Base.service(Base.kt:66)
+	at ly.emad.nasikh.MailTest.m10_outlookChangedFallsBack(MailTest.kt:126)
+..
+
+Time: 213.323
+There were 10 failures:
+1) m01_inboxFromOutlook(ly.emad.nasikh.MailTest)
+java.lang.AssertionError: الخدمة ما اشتغلتش
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:61)
+	at ly.emad.nasikh.Base.service(Base.kt:66)
+	at ly.emad.nasikh.MailTest.openMail(MailTest.kt:21)
+	at ly.emad.nasikh.MailTest.m01_inboxFromOutlook(MailTest.kt:27)
+2) m02_scrollLoadsOlder(ly.emad.nasikh.MailTest)
+java.lang.AssertionError: الخدمة ما اشتغلتش
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:61)
+	at ly.emad.nasikh.Base.service(Base.kt:66)
+	at ly.emad.nasikh.MailTest.openMail(MailTest.kt:21)
+	at ly.emad.nasikh.MailTest.m02_scrollLoadsOlder(MailTest.kt:35)
+3) m03_readAndReplyAll(ly.emad.nasikh.MailTest)
+java.lang.AssertionError: الخدمة ما اشتغلتش
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:61)
+	at ly.emad.nasikh.Base.service(Base.kt:66)
+	at ly.emad.nasikh.MailTest.openMail(MailTest.kt:21)
+	at ly.emad.nasikh.MailTest.m03_readAndReplyAll(MailTest.kt:42)
+4) m04_newMailDirectoryToCcBcc(ly.emad.nasikh.MailTest)
+java.lang.AssertionError: الخدمة ما اشتغلتش
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:61)
+	at ly.emad.nasikh.Base.service(Base.kt:66)
+	at ly.emad.nasikh.MailTest.openMail(MailTest.kt:21)
+	at ly.emad.nasikh.MailTest.m04_newMailDirectoryToCcBcc(MailTest.kt:62)
+5) m05_removeRecipientAndDiscard(ly.emad.nasikh.MailTest)
+java.lang.AssertionError: الخدمة ما اشتغلتش
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:61)
+	at ly.emad.nasikh.Base.service(Base.kt:66)
+	at ly.emad.nasikh.MailTest.openMail(MailTest.kt:21)
+	at ly.emad.nasikh.MailTest.m05_removeRecipientAndDiscard(MailTest.kt:80)
+6) m06_folders(ly.emad.nasikh.MailTest)
+java.lang.AssertionError: الخدمة ما اشتغلتش
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:61)
+	at ly.emad.nasikh.Base.service(Base.kt:66)
+	at ly.emad.nasikh.MailTest.openMail(MailTest.kt:21)
+	at ly.emad.nasikh.MailTest.m06_folders(MailTest.kt:92)
+7) m07_search(ly.emad.nasikh.MailTest)
+java.lang.AssertionError: الخدمة ما اشتغلتش
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:61)
+	at ly.emad.nasikh.Base.service(Base.kt:66)
+	at ly.emad.nasikh.MailTest.openMail(MailTest.kt:21)
+	at ly.emad.nasikh.MailTest.m07_search(MailTest.kt:101)
+8) m08_screenOffClosesEverything(ly.emad.nasikh.MailTest)
+java.lang.AssertionError: الخدمة ما اشتغلتش
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:61)
+	at ly.emad.nasikh.Base.service(Base.kt:66)
+	at ly.emad.nasikh.MailTest.openMail(MailTest.kt:21)
+	at ly.emad.nasikh.MailTest.m08_screenOffClosesEverything(MailTest.kt:109)
+9) m09_directoryFromPermitForm(ly.emad.nasikh.MailTest)
+java.lang.AssertionError: الخدمة ما اشتغلتش
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:61)
+	at ly.emad.nasikh.Base.service(Base.kt:66)
+	at ly.emad.nasikh.MailTest.m09_directoryFromPermitForm(MailTest.kt:115)
+10) m10_outlookChangedFallsBack(ly.emad.nasikh.MailTest)
+java.lang.AssertionError: الخدمة ما اشتغلتش
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:61)
+	at ly.emad.nasikh.Base.service(Base.kt:66)
+	at ly.emad.nasikh.MailTest.m10_outlookChangedFallsBack(MailTest.kt:126)
+
+FAILURES!!!
+Tests run: 12,  Failures: 10
+
+
