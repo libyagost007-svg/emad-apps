@@ -19,4 +19,6 @@ public interface PanelHost {
     default void typedEmoji(String e) { }
     /** Lines the panel adds to state.tsv (e.g. "clip 1 <x> <y> <text>"). Called on every state write. */
     default void stateLines(StringBuilder out) { }
+    /** Puts the keyboard's font on the texts inside v (after a panel builds new rows). */
+    default void restyle(android.view.View v) { }
 }

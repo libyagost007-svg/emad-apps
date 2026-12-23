@@ -41,7 +41,15 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
     private final Handler h = new Handler(Looper.getMainLooper());
 
     private final LinearLayout root;
-    private final TextView title, msg, back;
+    private final TextView msg, back;
+    /** The tab on show (3.1.1, Keyboard Pro's tabs): clip | phrases | deco | love. */
+    private String tab = "clip";
+    private final List<Object[]> tabViews = new ArrayList<>();   // {TextView, String id}
+    private final List<Object[]> tools = new ArrayList<>();      // {View, String name}
+    private final List<Object[]> lines = new ArrayList<>();      // {View, String text} rows of the other tabs
+    private View unlockBtn;
+    private TextView lockBtn;
+    private long trashArmed;
     private final ScrollView scroll;
     private final LinearLayout list;
 
@@ -84,32 +92,36 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
         aboveTop.setPadding(dp(8), dp(4), dp(8), 0);
         root.addView(aboveTop, new LinearLayout.LayoutParams(-1, -2));
 
-        LinearLayout top = new LinearLayout(c);
-        top.setOrientation(LinearLayout.HORIZONTAL);
-        top.setGravity(Gravity.CENTER_VERTICAL);
-        top.setPadding(dp(12), dp(4), dp(8), dp(2));
-        title = new TextView(c);
-        title.setText("الحافظة");
-        title.setTextSize(15);
-        title.setTypeface(Typeface.DEFAULT_BOLD);
-        title.setTextColor(col[2]);
-        top.addView(title, new LinearLayout.LayoutParams(-2, -2));
+        // tabs on top, like Keyboard Pro: الحافظة / الجمل المستخدمة / جمل مزخرفة / حب
+        HorizontalScrollView tabsScroll = new HorizontalScrollView(c);
+        tabsScroll.setHorizontalScrollBarEnabled(false);
+        tabsScroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        LinearLayout tabs = new LinearLayout(c);
+        tabs.setOrientation(LinearLayout.HORIZONTAL);
+        tabs.setPadding(dp(6), dp(6), dp(6), dp(2));
+        String[][] T = {{"clip", "الحافظة"}, {"phrases", "الجمل المستخدمة"}, {ClipTabs.DECO, "جمل مزخرفة 🔥"}, {ClipTabs.LOVE, "حب ❤️"}};
+        for (String[] t : T) {
+            TextView tv = chip(t[1], false);
+            tv.setTextSize(13.5f);
+            final String id = t[0];
+            tv.setOnClickListener(v -> { if (!id.equals(tab)) { tab = id; openActions = null; paintTabs(); rebuild(); } });
+            LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-2, -2);
+            tl.setMarginEnd(dp(6));
+            tabs.addView(tv, tl);
+            tabViews.add(new Object[]{tv, id});
+        }
+        tabsScroll.addView(tabs, new HorizontalScrollView.LayoutParams(-2, -2));
+        root.addView(tabsScroll, new LinearLayout.LayoutParams(-1, -2));
         msg = new TextView(c);
         msg.setTextSize(13);
         msg.setTextColor(col[3]);
         msg.setSingleLine(true);
         msg.setEllipsize(TextUtils.TruncateAt.END);
-        msg.setPadding(dp(10), 0, dp(10), 0);
+        msg.setPadding(dp(10), dp(2), dp(10), 0);
         msg.setGravity(Gravity.CENTER);
-        top.addView(msg, new LinearLayout.LayoutParams(0, -2, 1f));
+        msg.setVisibility(View.GONE);
+        root.addView(msg, new LinearLayout.LayoutParams(-1, -2));
         back = chip("أبج", true);
-        back.setTextSize(15);
-        back.setPadding(dp(18), dp(6), dp(18), dp(6));
-        back.setContentDescription("رجوع للحروف");
-        back.setOnClickListener(v -> host.close());
-        top.addView(back, new LinearLayout.LayoutParams(-2, -2));
-        root.addView(top, new LinearLayout.LayoutParams(-1, -2));
-
         scroll = new ScrollView(c);
         scroll.setFillViewport(false);
         scroll.setVerticalScrollBarEnabled(true);
@@ -120,6 +132,98 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
         scroll.addView(list, new ScrollView.LayoutParams(-1, -2));
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1f));
         scroll.setOnScrollChangeListener((v, x, y, ox, oy) -> scheduleChanged());
+
+        // bottom bar: «أبج» at the reading start, then ＋ 🔒 ⚙ 🗑 (Keyboard Pro's bar)
+        LinearLayout bottom = new LinearLayout(c);
+        bottom.setOrientation(LinearLayout.HORIZONTAL);
+        bottom.setGravity(Gravity.CENTER_VERTICAL);
+        bottom.setPadding(dp(6), dp(2), dp(6), dp(4));
+        back.setTextSize(15);
+        back.setPadding(dp(18), dp(6), dp(18), dp(6));
+        back.setContentDescription("رجوع للحروف");
+        back.setOnClickListener(v -> host.close());
+        bottom.addView(back, new LinearLayout.LayoutParams(-2, dp(38)));
+        bottom.addView(new View(c), new LinearLayout.LayoutParams(0, 1, 1f));
+        TextView add = tool("＋", "add", "زيد", v -> onAdd());
+        addPin = add;
+        lockBtn = tool("🔒", "lock", "قفل الحافظة", v -> toggleLock());
+        tool("⚙", "settings", "إعدادات الحافظة", v -> openSettings(null));
+        tool("🗑", "trash", "امسح المنسوخ", v -> trash());
+        for (Object[] t : tools) bottom.addView((View) t[0], new LinearLayout.LayoutParams(dp(46), dp(38)));
+        root.addView(bottom, new LinearLayout.LayoutParams(-1, -2));
+        paintTabs();
+    }
+
+    private TextView tool(String icon, String name, String desc, View.OnClickListener l) {
+        TextView t = new TextView(c);
+        t.setText(icon);
+        t.setTextSize(18);
+        t.setGravity(Gravity.CENTER);
+        t.setTextColor(col[2]);
+        t.setContentDescription(desc);
+        GradientDrawable g = new GradientDrawable();
+        g.setCornerRadius(dp(12));
+        g.setColor(0x00000000);
+        t.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33000000 | (col[3] & 0xFFFFFF)), g, null));
+        t.setClickable(true);
+        t.setSoundEffectsEnabled(false);
+        t.setOnClickListener(l);
+        tools.add(new Object[]{t, name});
+        return t;
+    }
+
+    private void paintTabs() {
+        for (Object[] t : tabViews) styleChip((TextView) t[0], t[1].equals(tab));
+        if (lockBtn != null) lockBtn.setAlpha(lockOn() ? 1f : 0.45f);
+    }
+
+    private boolean lockOn() { return Prefs.b(c, Prefs.CLIP_LOCK, false); }
+
+    /** ＋: a new pin on «الحافظة», a new sentence on the other tabs — typed in the settings (a keyboard can't type into its own field). */
+    private void onAdd() {
+        if ("clip".equals(tab)) newPin();
+        else openSettings(tab);
+    }
+
+    private void openSettings(String newIn) {
+        try {
+            android.content.Intent i = new android.content.Intent().setClassName(c, "ly.emad.midad.app.MainActivity")
+                    .putExtra("page", "phrases".equals(newIn) ? "phrases" : "clipboard")
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+            if (newIn != null && !"phrases".equals(newIn)) i.putExtra("tab_new", newIn);
+            c.startActivity(i);
+        } catch (Throwable t) { flash("ما قدرتش نفتح الإعدادات"); }
+    }
+
+    /** 🔒 on / off. Turning it off needs the phone's lock first when it is locked. */
+    private void toggleLock() {
+        if (!lockOn()) {
+            Prefs.put(c, Prefs.CLIP_LOCK, true);
+            ClipTabs.unlocked();   // stays open now; locks when he leaves the field
+            flash("الحافظة تتقفل لما تطلع من الخانة 🔒");
+        } else if (ClipTabs.isOpen()) {
+            Prefs.put(c, Prefs.CLIP_LOCK, false);
+            flash("القفل طفى");
+        } else unlock();
+        paintTabs();
+        rebuild();
+    }
+
+    private void unlock() {
+        try {
+            c.startActivity(new android.content.Intent().setClassName(c, "ly.emad.midad.app.UnlockActivity")
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_ACTIVITY_NO_ANIMATION));
+        } catch (Throwable t) { flash("ما قدرتش نفتح القفل"); }
+    }
+
+    /** 🗑: asks once (a second tap within 3 s), then every copy goes and the pinned stay. */
+    private void trash() {
+        if (!"clip".equals(tab)) { flash("المسح للحافظة بس، وكل جملة تتمسح من ⋮ متاعها"); return; }
+        long now = android.os.SystemClock.uptimeMillis();
+        if (now - trashArmed > 3000) { trashArmed = now; flash("اضغط 🗑 مرة ثانية باش يتمسح المنسوخ، والمثبّت يقعد"); return; }
+        trashArmed = 0;
+        ClipStore.clearUnpinned(c);
+        flash("تمسح المنسوخ، والمثبّت قعد ✓");
     }
 
     // ------------------------------------------------------------------ Panel
@@ -132,6 +236,10 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
         openActions = null;
         message = null;
         msg.setText("");
+        msg.setVisibility(View.GONE);
+        tab = "clip";
+        trashArmed = 0;
+        paintTabs();
         ClipStore.addListener(this);
         shotsLoaded = false;
         shots = new ArrayList<>();
@@ -164,6 +272,9 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
 
     // ------------------------------------------------------------------ building
     private void rebuild() {
+        lines.clear();
+        unlockBtn = null;
+        if (locked() || !"clip".equals(tab)) { rebuildOther(); return; }
         int y0 = scroll.getScrollY();
         openWrap = null;
         String topBefore = view == null || view.latest == null ? null : view.latest.id;
@@ -193,21 +304,9 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
             where.addView(row(view.latest, idx++, true, false));
         }
         aboveTop.setVisibility(aboveTop.getChildCount() > 0 ? View.VISIBLE : View.GONE);
-        {
-            // «المثبّتة» with «+ نص جديد» (his words: «تثبيت نصوص سوا بادخال مني او المنسوخة»), shown even with no pin yet
-            LinearLayout ph = new LinearLayout(c);
-            ph.setOrientation(LinearLayout.HORIZONTAL);
-            ph.setGravity(Gravity.CENTER_VERTICAL);
-            ph.addView(header("المثبّتة"), new LinearLayout.LayoutParams(0, -2, 1f));
-            TextView add = chip("+ نص جديد", false);
-            add.setTextSize(13);
-            add.setContentDescription("ثبّت نص جديد");
-            add.setOnClickListener(v -> newPin());
-            addPin = add;
-            ph.addView(add, new LinearLayout.LayoutParams(-2, -2));
-            list.addView(ph, new LinearLayout.LayoutParams(-1, -2));
-        }
         if (!view.pinned.isEmpty()) {
+            // «المثبّتة» (his words: «تثبيت نصوص سوا بادخال مني او المنسوخة»); ＋ under the list adds a new one
+            list.addView(header("المثبّتة"));
             pinnedBox = new LinearLayout(c);
             pinnedBox.setOrientation(LinearLayout.VERTICAL);
             pinnedBox.setClipChildren(false);
@@ -240,6 +339,7 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
             e.setPadding(dp(16), dp(28), dp(16), dp(16));
             list.addView(e, new LinearLayout.LayoutParams(-1, -2));
         }
+        host.restyle(root);
         View ow = openWrap;
         scroll.post(() -> {
             scroll.scrollTo(0, y);
@@ -282,8 +382,8 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
         LinearLayout card = new LinearLayout(c);
         card.setOrientation(LinearLayout.HORIZONTAL);
         card.setGravity(Gravity.CENTER_VERTICAL);
-        card.setMinimumHeight(dp(48));
-        card.setPadding(dp(pinned ? 2 : 12), dp(6), dp(2), dp(6));
+        card.setMinimumHeight(dp(46));
+        card.setPadding(dp(pinned ? 2 : 8), dp(4), dp(2), dp(4));
         GradientDrawable g = new GradientDrawable();
         g.setCornerRadius(dp(14));
         g.setColor(col[1]);
@@ -308,19 +408,25 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
         TextView t = new TextView(c);
         String shown = it.text.length() > 400 ? it.text.substring(0, 400) : it.text;
         t.setText(shown.replace('\n', ' ').trim());
-        t.setTextSize(15);
+        t.setTextSize(15.5f);
         t.setTextColor(col[2]);
-        t.setMaxLines(2);
+        // one line in the middle of the row, like Keyboard Pro
+        t.setSingleLine(true);
         t.setEllipsize(TextUtils.TruncateAt.END);
         t.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);
-        t.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        t.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
+        t.setGravity(Gravity.CENTER);
         texts.addView(t, new LinearLayout.LayoutParams(-1, -2));
-        TextView when = new TextView(c);
-        when.setText((pinned || it.pinned ? "📌 " : "") + ago(it.time));
-        when.setTextSize(11);
-        when.setTextColor(sub());
-        texts.addView(when, new LinearLayout.LayoutParams(-1, -2));
         card.addView(texts, new LinearLayout.LayoutParams(0, -2, 1f));
+
+        TextView pin = new TextView(c);
+        pin.setText("📌");
+        pin.setTextSize(16);
+        pin.setGravity(Gravity.CENTER);
+        pin.setAlpha(it.pinned ? 1f : 0.3f);
+        pin.setContentDescription(it.pinned ? "فك التثبيت" : "ثبّت");
+        pin.setOnClickListener(v -> { openActions = null; toTop = true; ClipStore.pin(c, it.id, !it.pinned); });
+        card.addView(pin, new LinearLayout.LayoutParams(dp(36), dp(44)));
 
         TextView more = new TextView(c);
         more.setText("⋮");
@@ -364,6 +470,121 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
         lp.setMarginEnd(dp(6));
         a.addView(t, lp);
         acts.add(new Object[]{t, name});
+    }
+
+    private void styleChip(TextView t, boolean on) {
+        GradientDrawable g = new GradientDrawable();
+        g.setCornerRadius(dp(18));
+        g.setColor(on ? col[3] : col[1]);
+        if (!on) g.setStroke(Math.max(1, dp(1)), sub() & 0x55FFFFFF);
+        t.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33000000), g, null));
+        t.setTextColor(on ? 0xFFFFFFFF : col[2]);
+    }
+
+    private boolean locked() { return ClipTabs.locked(c); }
+
+    /** The other tabs, or the lock sheet. */
+    private void rebuildOther() {
+        list.removeAllViews();
+        rows.clear(); handles.clear(); menus.clear(); acts.clear(); tiles.clear();
+        permRow = null; pinnedBox = null; pinnedShown.clear();
+        aboveTop.removeAllViews();
+        aboveTop.setVisibility(View.GONE);
+        if (locked()) {
+            TextView e = new TextView(c);
+            e.setText("🔒\nالحافظة مقفولة");
+            e.setTextColor(col[2]);
+            e.setTextSize(16);
+            e.setGravity(Gravity.CENTER);
+            e.setLineSpacing(0, 1.2f);
+            e.setPadding(dp(16), dp(18), dp(16), dp(10));
+            list.addView(e, new LinearLayout.LayoutParams(-1, -2));
+            TextView open = chip("افتح ببصمتك ولا قفل تليفونك", true);
+            open.setTextSize(14.5f);
+            open.setOnClickListener(v -> unlock());
+            LinearLayout.LayoutParams ol = new LinearLayout.LayoutParams(-2, -2);
+            ol.gravity = Gravity.CENTER_HORIZONTAL;
+            list.addView(open, ol);
+            unlockBtn = open;
+            scroll.post(() -> scroll.scrollTo(0, 0));
+            host.changed();
+            return;
+        }
+        List<String[]> l = new ArrayList<>();       // {text shown, text typed}
+        if ("phrases".equals(tab)) {
+            try {
+                org.json.JSONArray a = new org.json.JSONArray(host.src().s(Prefs.PHRASES, "[{\"k\":\"الس\",\"v\":\"السلام عليكم ورحمة الله وبركاته\"}]"));
+                for (int i = 0; i < a.length(); i++) {
+                    org.json.JSONObject o = a.optJSONObject(i);
+                    if (o == null) continue;
+                    String v = o.optString("v", "").trim();
+                    if (!v.isEmpty()) l.add(new String[]{v, v, o.optString("k", "")});
+                }
+            } catch (Exception ignored) { }
+        } else for (String t : ClipTabs.list(c, tab)) l.add(new String[]{t, t, null});
+        for (String[] it : l) list.addView(line(it[0], it[2]));
+        host.restyle(root);
+        if (l.isEmpty()) {
+            TextView e = new TextView(c);
+            e.setText("phrases".equals(tab) ? "ما فيش اختصارات\nزيدهم بـ＋ من الإعدادات" : "فاضية\nزيد جملك بـ＋");
+            e.setTextColor(sub());
+            e.setTextSize(15);
+            e.setGravity(Gravity.CENTER);
+            e.setLineSpacing(0, 1.2f);
+            e.setPadding(dp(16), dp(28), dp(16), dp(16));
+            list.addView(e, new LinearLayout.LayoutParams(-1, -2));
+        }
+        scroll.post(() -> scroll.scrollTo(0, 0));
+        host.changed();
+    }
+
+    /** A sentence of the other tabs: tap = type it; ⋮ = remove (his own tabs). */
+    private View line(String text, String key) {
+        LinearLayout card = new LinearLayout(c);
+        card.setOrientation(LinearLayout.HORIZONTAL);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setMinimumHeight(dp(46));
+        card.setPadding(dp(8), dp(4), dp(2), dp(4));
+        GradientDrawable g = new GradientDrawable();
+        g.setCornerRadius(dp(14));
+        g.setColor(col[1]);
+        card.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33000000 | (col[3] & 0xFFFFFF)), g, null));
+        TextView t = new TextView(c);
+        t.setText(text.replace('\n', ' '));
+        t.setTextSize(15.5f);
+        t.setTextColor(col[2]);
+        t.setSingleLine(true);
+        t.setEllipsize(TextUtils.TruncateAt.END);
+        t.setGravity(Gravity.CENTER);
+        t.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);
+        card.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
+        if (key != null && !key.isEmpty()) {
+            TextView k = new TextView(c);
+            k.setText(key);
+            k.setTextSize(12);
+            k.setTextColor(sub());
+            k.setPadding(dp(6), 0, dp(10), 0);
+            card.addView(k, new LinearLayout.LayoutParams(-2, -2));
+        } else if (!"phrases".equals(tab)) {
+            TextView del = new TextView(c);
+            del.setText("✕");
+            del.setTextSize(15);
+            del.setTextColor(sub());
+            del.setGravity(Gravity.CENTER);
+            del.setContentDescription("احذف الجملة");
+            del.setOnClickListener(v -> { ClipTabs.remove(c, tab, text); rebuildOther(); });
+            card.addView(del, new LinearLayout.LayoutParams(dp(40), dp(44)));
+        }
+        card.setOnClickListener(v -> {
+            try { host.editor().commit(text); } catch (Throwable ignored) { }
+            flash("تكتبت ✓");
+            host.changed();
+        });
+        LinearLayout.LayoutParams wl = new LinearLayout.LayoutParams(-1, -2);
+        wl.setMargins(0, dp(3), 0, dp(3));
+        card.setLayoutParams(wl);
+        lines.add(new Object[]{card, text});
+        return card;
     }
 
     private TextView chip(String label, boolean accent) {
@@ -485,11 +706,12 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
         ClipStore.orderPinned(c, ids);
     }
 
-    private final Runnable clearMsg = () -> { message = null; ClipPanel.this.msg.setText(""); ClipPanel.this.host.changed(); };
+    private final Runnable clearMsg = () -> { message = null; ClipPanel.this.msg.setText(""); ClipPanel.this.msg.setVisibility(View.GONE); ClipPanel.this.host.changed(); };
 
     private void flash(String s) {
         message = s;
         msg.setText(s);
+        msg.setVisibility(View.VISIBLE);
         h.removeCallbacks(clearMsg);
         h.postDelayed(clearMsg, 2500);
         host.changed();
@@ -647,6 +869,23 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
             if (p != null) sb.append("clip_perm ").append(p[0]).append(' ').append(p[1]).append('\n');
         }
         if (message != null) sb.append("clip_msg ").append(clean(message)).append('\n');
+        sb.append("clip_tab_on ").append(tab).append('\n');
+        if (locked()) sb.append("clip_locked 1\n");
+        for (Object[] t : tabViews) {
+            p = center((View) t[0], null);
+            if (p != null) sb.append("clip_tab ").append(t[1]).append(' ').append(p[0]).append(' ').append(p[1]).append('\n');
+        }
+        for (Object[] t : tools) {
+            p = center((View) t[0], null);
+            if (p != null) sb.append("clip_tool ").append(t[1]).append(' ').append(p[0]).append(' ').append(p[1]).append('\n');
+        }
+        for (int i = 0; i < lines.size(); i++) {
+            p = center((View) lines.get(i)[0], vis);
+            if (p != null) sb.append("clip_line ").append(i).append(' ').append(p[0]).append(' ').append(p[1]).append(' ')
+                    .append(clean((String) lines.get(i)[1])).append('\n');
+        }
+        p = center(unlockBtn, null);
+        if (p != null) sb.append("clip_unlock ").append(p[0]).append(' ').append(p[1]).append('\n');
     }
 
     private int indexOf(ClipRules.Item it) {

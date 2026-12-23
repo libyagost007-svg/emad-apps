@@ -12,6 +12,17 @@ public final class Pending {
 
     public static synchronized void set(String t) { text = t; at = SystemClock.uptimeMillis(); }
 
+    private static long clipAt;
+
+    /** The clipboard was just unlocked: it opens again when the keyboard comes back (within a minute). */
+    public static synchronized void openClipboard() { clipAt = SystemClock.uptimeMillis(); }
+
+    static synchronized boolean takeClipboard() {
+        boolean b = clipAt > 0 && SystemClock.uptimeMillis() - clipAt < 60_000L;
+        clipAt = 0;
+        return b;
+    }
+
     static synchronized String take() {
         String t = text;
         text = null;

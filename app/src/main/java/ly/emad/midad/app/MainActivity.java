@@ -108,11 +108,15 @@ public final class MainActivity extends Activity {
     /** True once after the clipboard's «+ نص جديد» opened this page (the field gets the focus). */
     boolean takePinNew() { boolean b = pinNew; pinNew = false; return b; }
 
+    private String tabNew;
+    String takeTabNew() { String t = tabNew; tabNew = null; return t; }
+
     private void handle(Intent i) {
         String id = i == null ? null : i.getStringExtra("page");
         if (id == null) return;
         i.removeExtra("page");
         if (i.getBooleanExtra("pin_new", false)) { pinNew = true; i.removeExtra("pin_new"); }
+        if (i.getStringExtra("tab_new") != null) { tabNew = i.getStringExtra("tab_new"); i.removeExtra("tab_new"); }
         if (Pages.title(id) == null) return;
         if (page != null && id.equals(page.id())) return;
         closeSheet();

@@ -141,12 +141,15 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         // text from a photo («إدراج» in استخراج النص) goes into the field he came back to
         String pend = Pending.take();
         if (pend != null) try { editor.commit(pend); } catch (Throwable ignored) { }
+        if (Pending.takeClipboard()) openPanel("clipboard");
         requestSuggestions();
         out.schedule();
     }
 
     public void finish() {
         kv.cancelAll();
+        // the clipboard locks again once he leaves the field (the unlock sheet opens it after this)
+        if (!live) ly.emad.midad.clip.ClipTabs.relock();
         hideLens();
         closePanelQuiet();
         acArmed = false;
@@ -286,7 +289,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
             }
             emojiOne = null;
         }
-        if (!src.b(Prefs.CLIP_CHIP, true) || noSuggest) return null;
+        if (!src.b(Prefs.CLIP_CHIP, true) || noSuggest || ly.emad.midad.clip.ClipTabs.locked(ctx)) return null;
         if (!TextLogic.currentWord(b).isEmpty()) return null;
         ly.emad.midad.clip.ClipRules.Item it;
         try { it = ly.emad.midad.clip.ClipStore.latest(ctx); } catch (Throwable t) { return null; }
@@ -623,7 +626,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     }
 
     private List<Suggester.Sug> clipWhenIdle(CharSequence before) {
-        if (!src.b(Prefs.CLIP_CHIP, true) || noSuggest) return null;
+        if (!src.b(Prefs.CLIP_CHIP, true) || noSuggest || ly.emad.midad.clip.ClipTabs.locked(ctx)) return null;
         if (!TextLogic.currentWord(before == null ? "" : before.toString()).isEmpty()) return null;
         ly.emad.midad.clip.ClipRules.Item it;
         try { it = ly.emad.midad.clip.ClipStore.latest(ctx); } catch (Throwable t) { return null; }
@@ -761,6 +764,8 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     }
 
     @Override public int[] colors() { return look.colors(); }
+
+    @Override public void restyle(View v) { ly.emad.midad.core.Style.fontTree(v, look.font, look.fontBold); }
 
     @Override public void changed() {
         if (panel != null) afterEdit(); else out.schedule();

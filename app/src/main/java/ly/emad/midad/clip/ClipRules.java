@@ -167,6 +167,19 @@ public final class ClipRules {
         return true;
     }
 
+    /** 🗑 in the clipboard (3.1.1): every copy goes except the pinned ones. True when something went. */
+    public boolean clearUnpinned() {
+        boolean any = false;
+        for (int i = items.size() - 1; i >= 0; i--) {
+            Item it = items.get(i);
+            if (pinned.contains(it)) continue;
+            items.remove(i);
+            if (it.id.equals(latest)) latest = null;
+            any = true;
+        }
+        return any;
+    }
+
     /** Moves a pinned item from position {@code from} to {@code to} (indexes in his pinned order). */
     public boolean movePinned(int from, int to) {
         if (from < 0 || from >= pinned.size() || to < 0 || to >= pinned.size()) return false;

@@ -93,7 +93,7 @@ final class Pages {
                             "لما يكمل، الجديد يكتب على أقدم واحد مش مثبّت")));
             col.addView(Ui.section(c, "آخر نسخ"));
             col.addView(group(
-                    sw(Prefs.CLIP_CHIP, true, "آخر نسخ في شريط المقترحات", "يبان بطول زر، تضغطه يتلصق، و× تخفيه لين تنسخ حاجة جديدة"),
+                    sw(Prefs.CLIP_CHIP, true, "آخر نسخ في الشريط", "حبة بيضاء في أول الشريط، تضغطها تتلصق، و× تخفيها لين تنسخ حاجة جديدة"),
                     sw(Prefs.CLIP_LAST_TOP, false, "آخر نسخ فوق التبويبات", "في الحافظة يبان فوق الشريط اللي فيه «أبج» وما يمشيش مع التمرير")));
             col.addView(Ui.section(c, "ثبّت نص جديد"));
             LinearLayout pin = Ui.vbox(c);
@@ -112,6 +112,51 @@ final class Pages {
             }), Ui.lpm(Ui.MATCH, Ui.WRAP, c, 0, 8, 0, 0));
             col.addView(group(pin));
             if (a.takePinNew()) pinField.post(() -> { pinField.requestFocus(); a.showKeyboard(pinField); });
+            col.addView(Ui.section(c, "جمل مزخرفة وحب"));
+            LinearLayout tabsBox = Ui.vbox(c);
+            tabsBox.setPadding(Ui.dp(c, 16), Ui.dp(c, 10), Ui.dp(c, 16), Ui.dp(c, 12));
+            android.widget.EditText tabField = Ui.field(c, "اكتب الجملة", "جملة جديدة للتبويب");
+            tabField.setMinLines(2);
+            tabsBox.addView(tabField, Ui.lp(Ui.MATCH, Ui.WRAP));
+            LinearLayout tabBtns = Ui.hbox(c);
+            LinearLayout tabList = Ui.vbox(c);
+            Runnable[] fill = new Runnable[1];
+            fill[0] = () -> {
+                tabList.removeAllViews();
+                for (String[] t : new String[][]{{ly.emad.midad.clip.ClipTabs.DECO, "جمل مزخرفة"}, {ly.emad.midad.clip.ClipTabs.LOVE, "حب"}})
+                    for (String line : ly.emad.midad.clip.ClipTabs.list(a, t[0])) {
+                        LinearLayout r = Ui.hbox(c);
+                        r.setPadding(0, Ui.dp(c, 6), 0, Ui.dp(c, 6));
+                        TextView tv = Ui.text(c, line, 14, 400, Ui.TEXT2);
+                        Ui.ellipsize(tv, 1);
+                        r.addView(tv, Ui.lp(0, Ui.WRAP, 1));
+                        r.addView(Ui.text(c, t[1], 11.5f, 600, Ui.MUTED));
+                        r.addView(Ui.small(c, "✕", "احذف «" + line + "» من " + t[1], v -> { ly.emad.midad.clip.ClipTabs.remove(a, t[0], line); fill[0].run(); }));
+                        tabList.addView(r);
+                    }
+                Ui.fontTree(tabList);
+            };
+            for (String[] t : new String[][]{{ly.emad.midad.clip.ClipTabs.DECO, "زيد لـ«جمل مزخرفة»"}, {ly.emad.midad.clip.ClipTabs.LOVE, "زيد لـ«حب»"}}) {
+                View b = Ui.secondary(c, t[1], v -> {
+                    String txt = tabField.getText().toString();
+                    if (txt.trim().isEmpty()) { a.toast("اكتب الجملة الأول"); return; }
+                    ly.emad.midad.clip.ClipTabs.add(a, t[0], txt);
+                    tabField.setText("");
+                    a.hideKeyboard();
+                    a.toast("تزادت ✓ تبان في الحافظة");
+                    fill[0].run();
+                });
+                tabBtns.addView(b, Ui.lpm(0, Ui.WRAP, c, 0, 0, 6, 0));
+                ((LinearLayout.LayoutParams) b.getLayoutParams()).weight = 1;
+            }
+            tabsBox.addView(tabBtns, Ui.lpm(Ui.MATCH, Ui.WRAP, c, 0, 8, 0, 0));
+            tabsBox.addView(tabList, Ui.lpm(Ui.MATCH, Ui.WRAP, c, 0, 8, 0, 0));
+            fill[0].run();
+            col.addView(group(tabsBox));
+            col.addView(noteBox("تبويبات «جمل مزخرفة» و«حب» في الحافظة فيهن جملك انت بس."));
+            if (a.takeTabNew() != null) tabField.post(() -> { tabField.requestFocus(); a.showKeyboard(tabField); });
+            col.addView(Ui.section(c, "قفل الحافظة"));
+            col.addView(group(sw(Prefs.CLIP_LOCK, false, "قفل الحافظة 🔒", "تفتحها ببصمتك ولا قفل تليفونك، وتتقفل لما تطلع من الخانة")));
             col.addView(Ui.section(c, "صور الشاشة"));
             LinearLayout perm = Ui.hbox(c);
             perm.setPadding(Ui.dp(c, 18), Ui.dp(c, 10), Ui.dp(c, 18), Ui.dp(c, 12));

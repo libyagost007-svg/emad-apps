@@ -356,4 +356,17 @@ public class ClipRulesTest {
         assertEquals(0, ClipRules.dragTarget(three, 2, 100));
         assertEquals(1, ClipRules.dragTarget(three, 2, 250));
     }
+
+    @Test public void trashKeepsOnlyThePinned() {
+        ClipRules r = new ClipRules();
+        r.copied("a", T0, 50, KEEP7);
+        r.copied("b", T0 + 1, 50, KEEP7);
+        r.copied("c", T0 + 2, 50, KEEP7);
+        ClipRules.Item b = null;
+        for (ClipRules.Item it : r.items) if (it.text.equals("b")) b = it;
+        r.pin(b.id);
+        assertTrue(r.clearUnpinned());
+        assertEquals(java.util.Collections.singletonList("b"), display(r, T0 + 3));
+        assertFalse(r.clearUnpinned());
+    }
 }

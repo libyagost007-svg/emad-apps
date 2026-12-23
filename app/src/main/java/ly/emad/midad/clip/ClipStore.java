@@ -106,6 +106,16 @@ public final class ClipStore {
         if (ch) notifyChanged();
     }
 
+    /** 🗑: all copies go, the pinned stay. */
+    public static void clearUnpinned(Context c) {
+        boolean ch;
+        synchronized (ClipStore.class) {
+            ch = rules(c).clearUnpinned();
+            if (ch) save();
+        }
+        if (ch) notifyChanged();
+    }
+
     /** The pinned items in his new order (ids). */
     public static void orderPinned(Context c, List<String> ids) {
         synchronized (ClipStore.class) {
