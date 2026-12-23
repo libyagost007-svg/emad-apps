@@ -9,33 +9,17 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * ملفات كيوب: فيها حديث فعلاً ولا رنين بس (اتصلت وما ردّوش)؟
- * 1) سجل المكالمات: نفس الرقم وقريب من وقت الملف — مدة صفر = ما ردّوش، أكثر من صفر = تمت المكالمة.
- *    ومن نفس السطر ناخذوا الشريحة اللي طلعت منها المكالمة.
- * 2) ما لقيناهاش في السجل (قديمة أو مكالمة تطبيق): كاشف الكلام (Silero) على الصوت نفسه —
- *    النغمة والرنين والسكوت ما يحسبهمش كلام.
- * كل ملف ينفحص مرة وحدة بس في الخلفية، والنتيجة تنحفظ. الملفات ما تنمسحش أبداً، تنخفى من القائمة بس.
+ * ملفات كيوب وسامسونج: نعرضوهم زي ما هم، بدون ما نفكوا أي ملف ولا نخبّوا أي شي.
+ * الشي الوحيد اللي ناخذوه: الشريحة اللي طلعت منها المكالمة، من سجل المكالمات (نفس الرقم وقريب من وقت الملف).
+ * هذا قراية سجل بس، ما فيهاش فك صوت، فما تاكلش بطارية. كل ملف ينفحص مرة وحدة والنتيجة تنحفظ.
  */
 public final class CubeTalk {
     private CubeTalk() {}
 
-    static final long LONG_CALL_MS = 90_000;   // أطول من هكي أكيد مكالمة (الشبكة تقطع الرنين قبل الدقيقة ونص)
-    static final int MIN_SPEECH_MS = 1500;       // أقل كلام يخلّي الملف «فيه حديث»
-    static final float VAD_THRESHOLD = 0.5f;
-
-    private static native long nVadInit(String path);
-    private static native int nSpeechMs(long v, float[] pcm, int n, float thr);
-
-    private static boolean loaded;
-    static {
-        try { System.loadLibrary("sadaasr"); loaded = true; } catch (Throwable t) { loaded = false; }
-    }
-
-    private static long vad;
     private static JSONObject mem;
     private static final java.util.concurrent.atomic.AtomicBoolean running = new java.util.concurrent.atomic.AtomicBoolean();
 
-    private static File file(Context c) { return new File(c.getFilesDir(), "cube_talk.json"); }
+    private static File file(Context c) { return new File(c.getFilesDir(), "cube_sim.json"); }
 
     private static synchronized JSONObject root(Context c) {
         if (mem != null) return mem;
@@ -43,6 +27,8 @@ public final class CubeTalk {
             File f = file(c);
             mem = f.exists() ? new JSONObject(Io.readText(f)) : new JSONObject();
         } catch (Exception e) { mem = new JSONObject(); }
+        // ملف الفحص القديم (فيه رنين/كلام) ما عاد يلزمش
+        try { new File(c.getFilesDir(), "cube_talk.json").delete(); } catch (Exception ignore) {}
         return mem;
     }
 
@@ -56,27 +42,25 @@ public final class CubeTalk {
         return r.external && ("كيوب".equals(r.source) || "سامسونج".equals(r.source));
     }
 
-    /** يحط النتائج المعروفة (فيه حديث/رنين، والشريحة). يرجع كم ملف ما انفحصش. */
+    /** يحط الشريحة المعروفة. ما يخبّي حتى ملف (talk يقعد -1). يرجّع كم ملف ما انفحصش. */
     static synchronized int apply(Context c, List<Rec> list) {
         JSONObject o = root(c);
         int missing = 0;
         for (Rec r : list) {
             if (!wanted(r)) continue;
-            String v = o.optString(key(r), null);
-            if (v == null) { missing++; continue; }
-            int bar = v.indexOf('|');
-            String t = bar < 0 ? v : v.substring(0, bar);
-            if ("كيوب".equals(r.source)) try { r.talk = Integer.parseInt(t); } catch (NumberFormatException ignore) {}
-            if (bar >= 0 && bar + 1 < v.length()) r.sim = v.substring(bar + 1);
+            r.talk = -1;
+            if (!o.has(key(r))) { missing++; continue; }
+            String v = o.optString(key(r), "");
+            if (!v.isEmpty()) r.sim = v;
         }
         return missing;
     }
 
-    /** فحص الناقص (الأحدث أولاً) لين الوقت يخلص. progress ينادى كل شوية حتى القائمة تتحدّث. */
-    static int fill(Context c, List<Rec> list, long budgetMs, Runnable progress) {
+    /** الشريحة من سجل المكالمات للملفات الناقصة. قراية سجل بس، بدون فك أي ملف. */
+    static int fill(Context c, List<Rec> list) {
         if (!running.compareAndSet(false, true)) return 0;
-        int done = 0, rings = 0; boolean stopped = false;
-        long t0 = System.currentTimeMillis(), lastPost = t0;
+        int done = 0;
+        long t0 = System.currentTimeMillis();
         try {
             List<Rec> todo = new ArrayList<>();
             synchronized (CubeTalk.class) {
@@ -84,107 +68,20 @@ public final class CubeTalk {
                 for (Rec r : list) if (wanted(r) && !o.has(key(r))) todo.add(r);
             }
             if (todo.isEmpty()) return 0;
-            java.util.Collections.sort(todo, (a, b) -> Long.compare(b.time, a.time));
             CallIdx idx = CallIdx.load(c);
-            // 1) الرخيص: سجل المكالمات والمدة بس، بدون فك أي ملف. 2) الغالي (فك وتحليل): بس وصدى قدامك ولا الجوال على الشاحن
-            List<Rec> heavy = new ArrayList<>();
             for (Rec r : todo) {
-                if (System.currentTimeMillis() - r.time < 30_000) continue; // لسه يتكتب
-                int t = cheap(c, r, idx);
-                if (t < 0) { heavy.add(r); continue; }
-                if ("كيوب".equals(r.source)) { r.talk = t; if (t == 0) rings++; }
-                synchronized (CubeTalk.class) {
-                    try { root(c).put(key(r), t + "|" + (r.sim == null ? "" : r.sim)); } catch (Exception ignore) {}
-                }
+                CallIdx.Hit h = idx.find(r.number, r.time);
+                String sim = h != null && h.acc != null ? h.acc : "";
+                if (!sim.isEmpty()) r.sim = sim;
+                synchronized (CubeTalk.class) { try { root(c).put(key(r), sim); } catch (Exception ignore) {} }
                 done++;
-                if (done % 100 == 0) save(c);
             }
-            int light = done;
-            for (Rec r : heavy) {
-                if (System.currentTimeMillis() - t0 > budgetMs) break;
-                if (!allowHeavy(c)) { stopped = true; break; }
-                int t = classify(c, r, idx);
-                if ("كيوب".equals(r.source)) { r.talk = t; if (t == 0) rings++; }
-                synchronized (CubeTalk.class) {
-                    try { root(c).put(key(r), t + "|" + (r.sim == null ? "" : r.sim)); } catch (Exception ignore) {}
-                }
-                done++;
-                if (done % 25 == 0) save(c);
-                if (progress != null && System.currentTimeMillis() - lastPost > 1500) { lastPost = System.currentTimeMillis(); progress.run(); }
-            }
-            if (done > 0) {
-                save(c);
-                Diag.log(c, "كيوب", "فحصت " + done + " ملف (" + (done - light) + " منهم بالتحليل): " + rings + " منهم رنين بس (انخفوا)، في " + (System.currentTimeMillis() - t0) + " مل" + (stopped ? "، ووقفت لين ترجع لصدى ولا تحط الشاحن" : ""));
-                if (progress != null) progress.run();
-            }
+            save(c);
+            Diag.log(c, "كيوب", "الشريحة لـ" + done + " ملف من سجل المكالمات، بدون فك، في " + (System.currentTimeMillis() - t0) + " مل");
         } finally {
             running.set(false);
         }
         return done;
-    }
-
-    /** صدى قدامك على الشاشة؟ (يتحط من MainActivity) */
-    static volatile boolean onScreen;
-
-    /** الفك والتحليل يخدموا بس وصدى قدامك ولا الجوال على الشاحن: ما ياكلوش بطارية وأنت مسكّره. */
-    static boolean allowHeavy(Context c) {
-        if (onScreen) return true;
-        try {
-            android.content.Intent b = c.registerReceiver(null, new android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED));
-            int plug = b == null ? 0 : b.getIntExtra(android.os.BatteryManager.EXTRA_PLUGGED, 0);
-            return plug != 0;
-        } catch (Throwable t) { return false; }
-    }
-
-    /** بدون فك: من سجل المكالمات ولا من المدة. -1 لو يحتاج تحليل الصوت. */
-    static int cheap(Context c, Rec r, CallIdx idx) {
-        CallIdx.Hit h = idx.find(r.number, r.time);
-        if (h != null) {
-            if (h.acc != null && !h.acc.isEmpty()) r.sim = h.acc;
-            return h.durSec > 0 ? 1 : 0;
-        }
-        if (!"كيوب".equals(r.source)) return 1;
-        long d = r.durationMs > 0 ? r.durationMs : ExtDurations.measure(c, r.file);
-        if (d > LONG_CALL_MS) return 1;
-        return -1;
-    }
-
-    /** 1 فيه حديث، 0 رنين بس. لو ما قدرناش نعرفوا نعتبروه فيه حديث (يقعد ظاهر). */
-    static int classify(Context c, Rec r, CallIdx idx) {
-        CallIdx.Hit h = idx.find(r.number, r.time);
-        if (h != null) {
-            if (h.acc != null && !h.acc.isEmpty()) r.sim = h.acc;
-            return h.durSec > 0 ? 1 : 0;
-        }
-        if (!"كيوب".equals(r.source)) return 1;
-        long d = r.durationMs > 0 ? r.durationMs : ExtDurations.measure(c, r.file);
-        if (d > LONG_CALL_MS) return 1;
-        int ms = speechMs(c, r.file);
-        if (ms < 0) return 1;
-        return ms >= MIN_SPEECH_MS ? 1 : 0;
-    }
-
-    /** كم ملي ثانية كلام في الملف (أول دقيقتين ونص)، أو -1 لو ما قدرناش. */
-    static int speechMs(Context c, String path) {
-        if (!loaded) return -1;
-        try {
-            synchronized (CubeTalk.class) {
-                if (vad == 0) {
-                    String p = Asr.vadPath(c);
-                    if (p.isEmpty()) return -1;
-                    vad = nVadInit(p);
-                    if (vad == 0) return -1;
-                }
-            }
-            AudioEdit.Pcm pcm = AudioEdit.resample(AudioEdit.decode(c, path, LONG_CALL_MS), 16000);
-            int n = Math.min(pcm.s.length, (int) (16000L * LONG_CALL_MS / 1000));
-            if (n < 1600) return 0;
-            float[] f = new float[n];
-            for (int i = 0; i < n; i++) f[i] = pcm.s[i] / 32768f;
-            synchronized (CubeTalk.class) { return nSpeechMs(vad, f, n, VAD_THRESHOLD); }
-        } catch (Throwable t) {
-            return -1;
-        }
     }
 
     /** سجل المكالمات مقروي مرة وحدة للفحص كله. */
