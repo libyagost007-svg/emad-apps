@@ -1,6 +1,6 @@
-name: Build Amr APK
+name: Parallel lab Amr (no release)
 on:
-  push: { branches: [amr, amr-dev] }
+  push: { branches: [par-lab-amr] }
   workflow_dispatch:
     inputs:
       only: { description: "اختبار واحد بس (اسم الكلاس)", required: false, default: "" }
