@@ -13,6 +13,7 @@ if [ "$PART" = engine ]; then
 else
   timeout 1500 adb shell am instrument -w -e debug false -e class ly.emad.khana.FlowTest $R | tee $O/flow.txt
   adb pull $F/shots $O/; adb pull "/sdcard/Download/خانة" $O/downloads
+  adb logcat -d | grep -E "khana|AndroidRuntime|FATAL|System.err" | tail -300 > $O/logcat_flowtest.txt
   # النسخة النهائية المضغوطة: تنفتح وتنقرا صورة من غير ما تطيح
   adb uninstall ly.emad.khana.test; adb uninstall ly.emad.khana; adb logcat -c
   adb install apks/app-release.apk

@@ -72,7 +72,10 @@ class FlowTest {
         rule.onNodeWithContentDescription("احفظ نسخة جديدة").performClick()
         // لو الضغطة ضاعت نصوّروا الشاشة (دليل) ونعاودوا مرة
         if (runCatching { waitDesc("الصفحة الجديدة", 15000) }.isFailure) {
-            shot("10_missed_click"); android.util.Log.w("khana", "save click missed, busy/notes on screen")
+            shot("10_missed_click")
+            // وين معلّق؟ نكتبوا مكان كل خيط في التطبيق
+            val dump = Thread.getAllStackTraces().entries.joinToString("\n\n") { (th, st) -> "${th.name} ${th.state}\n" + st.take(40).joinToString("\n") { "  at $it" } }
+            java.io.File(InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir(null), "shots/threads.txt").writeText(dump)
             rule.onNodeWithContentDescription("احفظ نسخة جديدة").performClick(); waitDesc("الصفحة الجديدة", 30000)
         }
         shot("10_result")
