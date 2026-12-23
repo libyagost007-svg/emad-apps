@@ -81,7 +81,8 @@ object GeminiInbox { var uri by mutableStateOf<Uri?>(null) }
     LaunchedEffect(area, key, sw, ed) {
         delay(if (out == null) 0 else 90)
         out = withContext(Dispatchers.Default) {
-            val its = st.pageItems(); val e = ed.filterKeys { k -> its.any { it.id == k } }
+            val its = st.pageItems(); val touched = st.picked.map { (it / 1000).toInt() }.toSet()
+            val e = ed.filterKeys { k -> its.any { it.id == k } && k !in touched }
             val all = sw.filter { it.page == st.page && it.words.none { k -> k in st.picked } } + key
             crop(Render.page(st.src(st.page), its, e, st.tpl.glyphs.filter { it.page == st.page }, swaps = all), area).asImageBitmap()
         }

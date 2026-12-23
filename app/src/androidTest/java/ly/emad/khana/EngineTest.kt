@@ -696,4 +696,19 @@ class EngineTest {
         // نفس الكلمة مرة ثانية: التبديل الجديد ياخذ مكان القديم
         st.startPick(); st.pick(a.item, a.idx); st.typed[0] = "الإدارة"; st.commit(); assertEquals(1, st.swaps.size); assertEquals("الإدارة", st.swaps[0].text)
     }
+
+    @Test fun j8_editThenSwapAndBack() {
+        val t = naskh(); val st = EditorState(t, false)
+        val dep = t.items.first { norm(it.text).contains(norm("الخزينة")) }
+        st.apply(dep, "قسم 6", null, 1f); assertEquals("قسم 6", st.edits[dep.id]?.text)
+        st.startPick(); val w = word(st, "الخزينة"); st.pick(w.item, w.idx); st.typed[0] = "المحاسبة"; st.commit()
+        assertTrue("التعديل القديم قعد ويغطّي التبديل", !st.edits.containsKey(dep.id))
+        val out = Render.page(Store.pageBitmap(t, 0), t.items.filter { it.page == 0 }, st.edits.toMap(), t.glyphs.filter { it.page == 0 }, swaps = st.swaps)
+        save(out, "edit_then_swap.png")
+        val got = readAllAt(out, around(w.box!!, 1.5f, .4f)); note("  تعديل بعدين تبديل: $got")
+        assertTrue(got.any { norm(it).contains("المحاسبه") }); assertTrue(got.none { it.contains("6") })
+        // وبالعكس: تعديل النص كامل باليد بعد التبديل ياخذ مكانه
+        st.apply(dep, "الإدارة", null, 1f); assertTrue(st.swaps.none { s -> s.words.any { it / 1000 == dep.id.toLong() } })
+        st.undo(); assertEquals("التراجع يرجّع التبديل", 1, st.swaps.size)
+    }
 }

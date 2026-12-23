@@ -165,7 +165,13 @@ class EditorState(val tpl: Template, blank: Boolean) {
     }
     fun ready() = picked.isNotEmpty() && (if (merge) typed[0] != null else groups().indices.all { typed[it] != null })
     /** يطبّق اللي كتبه (ولا اللي رجع من جيمناي) ويرجع للنموذج. */
-    fun commit(list: List<Swap> = draft()) { if (list.isEmpty()) return; mark(); val keys = list.flatMap { it.words }.toSet(); swaps.removeAll { s -> s.words.any { it in keys } }; swaps.addAll(list); stopPick() }
+    fun commit(list: List<Swap> = draft()) {
+        if (list.isEmpty()) return; mark()
+        val keys = list.flatMap { it.words }.toSet(); swaps.removeAll { s -> s.words.any { it in keys } }
+        // تعديل يدوي قديم على نفس النص يغطّي التبديل (يمسح النص كامل ويكتبه): نشيلوه، والتبديل يمشي على الكلمات الأصلية
+        keys.map { (it / 1000).toInt() }.toSet().forEach { edits.remove(it) }
+        swaps.addAll(list); stopPick()
+    }
 
     fun revert(id: Int) { if (edits.containsKey(id)) { mark(); edits.remove(id) } }
 
@@ -174,6 +180,8 @@ class EditorState(val tpl: Template, blank: Boolean) {
         if (e?.text == text && e.font == font && e.scale == scale) return
         if (e == null && text == it.text && font == null && scale == 1f && !it.added) return
         mark()
+        // تعديل النص كامل باليد ياخذ مكان أي تبديل كلمات فيه
+        swaps.removeAll { s -> s.words.any { k -> k / 1000 == it.id.toLong() } }
         if (text == it.text && font == null && scale == 1f && !it.added) edits.remove(it.id) else edits[it.id] = Edit(text, font, scale)
         if (it.added && text.isBlank()) { edits.remove(it.id); removeField(it) }
     }
