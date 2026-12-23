@@ -16,7 +16,8 @@ if [ "$CLS" = "StatusTest" ]; then
 fi
 if [ "$CLS" = "LoginTest" ]; then
   # نت بطيء زي نت المستخدم لما الصفحة طلعت بيضا (13 لين 46 ك.ب في الثانية)
-  adb emu network speed gprs; adb emu network delay edge; echo "network throttled"
+  # تبطيء من داخل الهاتف الافتراضي لحوالي 30 ك.ب في الثانية (تبطيء المحاكي العادي ما يأثرش)
+  ./throttle.sh 240
 fi
 adb install -r -g app/build/outputs/apk/debug/app-debug.apk; adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 adb shell pm grant ly.emad.jalib android.permission.POST_NOTIFICATIONS; adb shell appops set ly.emad.jalib SYSTEM_ALERT_WINDOW allow

@@ -76,7 +76,7 @@ class InstaTest : TestKit("insta") {
 
             // 6) الشاشة تقول بالعربي لو ما فيش شي يتحمل
             TestHooks.err = "ERROR: [Instagram] DP861NijuwE: There is no video in this post"
-            onMain { it.tab = 0 }; Thread.sleep(500); see("مسح").click(); Thread.sleep(300); enter("https://www.instagram.com/p/DP861NijuwE/")
+            onMain { it.tab = 0 }; Thread.sleep(500); find("مسح", 1500)?.click(); Thread.sleep(300); enter("https://www.instagram.com/p/DP861NijuwE/")
             see("تعذّر جلب الفيديو"); see("هالرابط ما فيهش فيديو ولا صور"); assertTrue(gone("There is no video", 1000)); shot("arabic-error")
             TestHooks.err = null
 
