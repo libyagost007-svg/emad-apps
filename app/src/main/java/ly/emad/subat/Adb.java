@@ -79,4 +79,11 @@ final class Adb extends AbsAdbConnectionManager {
     static void setWireless(Context c, boolean on) {
         Settings.Global.putInt(c.getContentResolver(), WIFI, on ? 1 : 0);
     }
+    static void setDeveloper(Context c, boolean on) {
+        Settings.Global.putInt(c.getContentResolver(), Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, on ? 1 : 0);
+    }
+    /** التصحيح بالـ USB: المصارف تشوفه برضه. */
+    static boolean usb(Context c) {
+        return Settings.Global.getInt(c.getContentResolver(), Settings.Global.ADB_ENABLED, 0) == 1;
+    }
 }

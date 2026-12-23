@@ -112,34 +112,69 @@ public class DeviceTest {
         }
     }
 
-    /** «قياس دقيق»: يشعّل التصحيح اللاسلكي قبل القراءة ويطفيه فور ما تطلع، ويقرأ أرقام أندرويد الحقيقية. */
-    @Test public void preciseTurnsWirelessOnOnlyWhileReading() {
+    static Precise.Link shellLink() {
+        return new Precise.Link() {
+            @Override public void open(Context cc) { }
+            @Override public String run(String cmd) { return sh("dumpsys batterystats --charged"); }
+            @Override public void close() { }
+        };
+    }
+
+    /** «قياس دقيق»: خيارات المطور مطفية، يشعّلها مع التصحيح قبل القراءة ويطفيهم الاثنين فور ما تطلع، ويقرأ أرقام أندرويد الحقيقية. */
+    @Test public void preciseTurnsDevOptionsAndWirelessOnOnlyWhileReading() {
         String p = c.getPackageName();
         sh("pm grant " + p + " android.permission.WRITE_SECURE_SETTINGS");
         sh("settings put global adb_wifi_enabled 0");
+        sh("settings put global development_settings_enabled 0");
         sh("dumpsys battery unplug");
         long end = SystemClock.uptimeMillis() + 4000;
         double x = 0;
         while (SystemClock.uptimeMillis() < end) x += Math.sqrt(x + 1);
-        final String[] during = {""};
-        Precise.Link link = new Precise.Link() {
-            @Override public void open(Context cc) { during[0] = sh("settings get global adb_wifi_enabled"); }
-            @Override public String run(String cmd) { return sh("dumpsys batterystats --charged"); }
-            @Override public void close() { }
-        };
         Drain.Result r = null;
         String err = "";
-        try { r = Precise.measure(c, link); } catch (Exception e) { err = String.valueOf(e.getMessage()); }
+        try { r = Precise.measure(c, shellLink()); } catch (Exception e) { err = String.valueOf(e.getMessage()); }
         finally { sh("dumpsys battery reset"); }
-        assertEquals("ترتيب الخطوات: " + Precise.trace, Arrays.asList("on", "read", "off"), Precise.trace);
-        assertEquals("ما طفاش التصحيح اللاسلكي بعد القراءة", "0", sh("settings get global adb_wifi_enabled"));
+        assertEquals("ترتيب الخطوات: " + Precise.trace, Arrays.asList("dev_on", "on", "read", "off", "dev_off"), Precise.trace);
+        assertEquals("ما طفاش التصحيح اللاسلكي", "0", sh("settings get global adb_wifi_enabled"));
+        assertEquals("ما طفاش خيارات المطور", "0", sh("settings get global development_settings_enabled"));
+        assertTrue("الإذن ضاع بعد ما طفّى خيارات المطور", Adb.canToggle(c));
+        assertFalse(Engine.prefs(c).getBoolean("we_dev", false));
         if (r != null) {
             double sum = 0;
             for (Drain.Row y : r.rows) sum += y.pct;
             assertEquals(100, sum, 0.5);
             assertTrue(r.precise);
+            assertTrue("وقت القياس ما تسجلش", System.currentTimeMillis() - Precise.at(c) < 60_000);
         } else assertTrue("خطأ غير متوقع: " + err, err.contains("أرقام بطارية"));
         assertTrue(x > 0);
+    }
+
+    /** لو إنت شعّلت خيارات المطور بروحك: سُبات ما يطفيهاش بعد القياس. */
+    @Test public void preciseLeavesDevOptionsTheUserTurnedOn() {
+        sh("pm grant " + c.getPackageName() + " android.permission.WRITE_SECURE_SETTINGS");
+        sh("settings put global adb_wifi_enabled 0");
+        sh("settings put global development_settings_enabled 1");
+        try { Precise.measure(c, shellLink()); } catch (Exception ignored) { }
+        assertEquals("ترتيب الخطوات: " + Precise.trace, Arrays.asList("on", "read", "off"), Precise.trace);
+        assertEquals("طفّى خيارات المطور اللي شعّلتها إنت", "1", sh("settings get global development_settings_enabled"));
+        assertEquals("0", sh("settings get global adb_wifi_enabled"));
+        sh("settings put global development_settings_enabled 0");
+    }
+
+    /** انقطع القياس (انقفل سُبات أو طفى الجوال) وخيارات المطور قعدت مشغّلة: أول ما يرجع يطفيها. */
+    @Test public void cleanupAfterInterruptedMeasure() {
+        sh("pm grant " + c.getPackageName() + " android.permission.WRITE_SECURE_SETTINGS");
+        sh("settings put global development_settings_enabled 1");
+        Engine.prefs(c).edit().putBoolean("we_dev", true).putBoolean("we_wifi", true).commit();
+        Precise.cleanup(c);
+        assertEquals("0", sh("settings get global development_settings_enabled"));
+        assertEquals("0", sh("settings get global adb_wifi_enabled"));
+        assertFalse(Engine.prefs(c).getBoolean("we_dev", false));
+        // ومن غير علامة: ما يلمسش اللي شعّلته إنت
+        sh("settings put global development_settings_enabled 1");
+        Precise.cleanup(c);
+        assertEquals("1", sh("settings get global development_settings_enabled"));
+        sh("settings put global development_settings_enabled 0");
     }
 
     @Test public void handForceStopsRealApp() {

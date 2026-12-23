@@ -114,6 +114,7 @@ public class DrainActivity extends Activity {
         root.addView(body, lp(-1, -2, 10));
         MonitorService.kick(this, MonitorService.ACT_START);
         Radio.start(this);
+        Precise.cleanup(this);
         render();
     }
 
@@ -199,7 +200,10 @@ public class DrainActivity extends Activity {
             catch (Throwable t) { e = t.getMessage() == null ? "تعذر القياس" : t.getMessage(); }
             Drain.Result fr = r;
             String fe = e;
-            ui.post(() -> { measuring = false; if (fr != null) pre = fr; err = fe; render(); });
+            ui.post(() -> {
+                measuring = false; if (fr != null) pre = fr; err = fe; render();
+                if (fr != null) toast("انقاس ✓ " + new java.text.SimpleDateFormat("h:mm a", new java.util.Locale("ar")).format(new java.util.Date()));
+            });
         });
         ui.postDelayed(this::tick, 400);
     }
@@ -236,10 +240,18 @@ public class DrainActivity extends Activity {
         pToggle.setTextColor(on ? Ui.INK : Ui.TEXT);
         String status;
         if (!on) status = "مطفي: النسب تقدير من وقت الاستعمال، بلا تصحيح لاسلكي.";
-        else if (!ready()) status = PairService.line.isEmpty() ? "إعداد لمرة واحدة: اتصل بالواي فاي واكتب رمز الاقتران في إشعار سُبات." : PairService.line;
+        else if (!ready()) status = PairService.line.isEmpty() ? "إعداد لمرة واحدة: شغّل خيارات المطور مرة، اتصل بالواي فاي واكتب رمز الاقتران في إشعار سُبات. بعدها سُبات يطفيها ويديرها وحده." : PairService.line;
         else if (measuring) status = Precise.line.isEmpty() ? "يقيس…" : Precise.line;
         else if (!err.isEmpty()) status = err;
-        else status = "يشعّل التصحيح اللاسلكي وقت القياس بس، ويطفيه أول ما تطلع النتيجة. يحتاج واي فاي.";
+        else {
+            long at = Precise.at(this);
+            String when = at <= 0 ? "ما قستش بعد" : "آخر قياس " + new java.text.SimpleDateFormat("h:mm a", new java.util.Locale("ar")).format(new java.util.Date(at));
+            status = when + "\n" + (Adb.developer(this) ? "خيارات المطور: مشغّلة" : "خيارات المطور: مطفية ✓")
+                    + " · " + (Adb.wireless(this) ? "التصحيح اللاسلكي: مشغّل" : "التصحيح اللاسلكي: مطفي ✓")
+                    + (Adb.usb(this) ? "\nالتصحيح بالـ USB مشغّل، والمصارف تشوفه. طفيه من خيارات المطور." : "")
+                    + (Precise.line.isEmpty() ? "" : "\n" + Precise.line)
+                    + "\nيشعّلهم وقت القياس بس ويطفيهم أول ما تطلع النتيجة. يحتاج واي فاي.";
+        }
         pText.setText(status);
         pText.setTextColor(on && !err.isEmpty() && !measuring ? Ui.RED : Ui.MUTED);
         pNow.setVisibility(on ? View.VISIBLE : View.GONE);

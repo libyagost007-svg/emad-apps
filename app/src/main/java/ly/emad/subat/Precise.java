@@ -45,16 +45,44 @@ final class Precise {
     /** للاختبار: ترتيب الخطوات (on / read / off) في آخر قياس. */
     static final java.util.List<String> trace = new java.util.concurrent.CopyOnWriteArrayList<>();
 
+    private static final String WE_DEV = "we_dev", WE_WIFI = "we_wifi";
+    static volatile boolean measuring;
+
+    /**
+     * يرجّع اللي شعّله سُبات بنفسه لو انقطع القياس (انقفل التطبيق أو طفى الجوال).
+     * ما يلمسش اللي شعّلته إنت.
+     */
+    static synchronized void cleanup(Context c) {
+        if (measuring) return;
+        SharedPreferences p = Engine.prefs(c);
+        if (!p.getBoolean(WE_WIFI, false) && !p.getBoolean(WE_DEV, false)) return;
+        try {
+            if (p.getBoolean(WE_WIFI, false) && Adb.canToggle(c)) Adb.setWireless(c, false);
+            if (p.getBoolean(WE_DEV, false) && Adb.canToggle(c)) Adb.setDeveloper(c, false);
+        } catch (RuntimeException ignored) { }
+        p.edit().remove(WE_WIFI).remove(WE_DEV).commit();
+    }
+
     static Drain.Result measure(Context c, Link link) throws Exception {
-        boolean turnedOn = false;
+        SharedPreferences p = Engine.prefs(c);
+        boolean devOn = false, wifiOn = false;
         String dump;
         trace.clear();
+        measuring = true;
         try {
+            if (!Adb.canToggle(c)) throw new Exception("القياس الدقيق يحتاج إعداد لمرة واحدة.");
+            if (!Adb.developer(c)) {
+                line = "يشعّل خيارات المطور…";
+                p.edit().putBoolean(WE_DEV, true).commit(); // قبل التشغيل، باش لو انقطع نعرف نطفيها
+                Adb.setDeveloper(c, true);
+                devOn = true;
+                trace.add("dev_on");
+            }
             if (!Adb.wireless(c)) {
-                if (!Adb.canToggle(c)) throw new Exception("القياس الدقيق يحتاج إعداد لمرة واحدة.");
                 line = "يشعّل التصحيح اللاسلكي…";
+                p.edit().putBoolean(WE_WIFI, true).commit();
                 Adb.setWireless(c, true);
-                turnedOn = true;
+                wifiOn = true;
                 trace.add("on");
             }
             line = "يقرأ أرقام البطارية…";
@@ -63,8 +91,15 @@ final class Precise {
             trace.add("read");
         } finally {
             link.close();
-            if (turnedOn) try { Adb.setWireless(c, false); trace.add("off"); } catch (RuntimeException ignored) { }
-            line = turnedOn ? "طفّى التصحيح اللاسلكي ✓" : "";
+            // أول ما تطلع القراءة: نطفي اللي شعّلناه إحنا بس، التصحيح أول وبعده خيارات المطور
+            if (wifiOn) try { Adb.setWireless(c, false); trace.add("off"); } catch (RuntimeException ignored) { }
+            if (devOn) try { Adb.setDeveloper(c, false); trace.add("dev_off"); } catch (RuntimeException ignored) { }
+            SharedPreferences.Editor ed = p.edit();
+            if (wifiOn) ed.remove(WE_WIFI);
+            if (devOn) ed.remove(WE_DEV);
+            ed.commit();
+            measuring = false;
+            line = devOn ? "طفّى التصحيح اللاسلكي وخيارات المطور ✓" : wifiOn ? "طفّى التصحيح اللاسلكي ✓" : "";
         }
         Drain.Stats st = Drain.parse(dump);
         if (st.global.isEmpty() && st.uids.isEmpty()) throw new Exception("أندرويد ما عطاش أرقام بطارية. اشحن شوية وحاول من جديد.");

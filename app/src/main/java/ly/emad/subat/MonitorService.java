@@ -69,6 +69,7 @@ public class MonitorService extends Service {
         registerReceiver(screen, f);
         scheduleReport();
         Radio.start(this);
+        Precise.cleanup(this);
     }
 
     @Override public int onStartCommand(Intent i, int flags, int id) {

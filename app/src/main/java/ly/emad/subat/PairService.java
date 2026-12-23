@@ -91,7 +91,11 @@ public class PairService extends Service {
             h.post(() -> {
                 busy = false;
                 if (e != null) { show(e, port > 0); return; }
-                line = Adb.canToggle(this) ? "تم الإعداد. ارجع إلى سُبات، والقياس الدقيق يشعّل التصحيح اللاسلكي ويطفيه وحده."
+                if (Adb.canToggle(this)) {
+                    // الإعداد كمل: نطفي التصحيح اللاسلكي وخيارات المطور باش المصارف تخدم؛ القياس يشعّلهم وقته بس
+                    try { Adb.setWireless(this, false); Adb.setDeveloper(this, false); } catch (RuntimeException ignored) { }
+                }
+                line = Adb.canToggle(this) ? "تم الإعداد ✓ طفّيت خيارات المطور والتصحيح اللاسلكي، والقياس الدقيق يشعّلهم وقته بس ويطفيهم."
                         : "تم الاقتران، لكن الهاتف منع التشغيل التلقائي للتصحيح اللاسلكي. أعد الإعداد من سُبات.";
                 nm.notify(64, base(line).setAutoCancel(true).setContentIntent(open()).build());
                 stopSelf();
