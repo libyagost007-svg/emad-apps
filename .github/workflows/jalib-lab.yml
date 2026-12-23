@@ -28,6 +28,6 @@ jobs:
       - name: Keep results on this branch
         if: always()
         run: |
-          cat out/lab.txt || true
+          cat out/instr.txt out/ig/ig.txt || true
           git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
           git add -f out; git commit -qm "lab results [skip ci]"; git push -q origin HEAD:jalib-lab-ig

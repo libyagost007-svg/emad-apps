@@ -20,7 +20,10 @@ data class Info(
 )
 
 /** للاختبارات فقط: معلومات جاهزة بدل الجلب من الموقع (فاضية في الاستعمال العادي). */
-object TestHooks { @Volatile var info: Info? = null }
+object TestHooks { @Volatile var info: Info? = null; @Volatile var err: String? = null }
+
+/** ليش الجلب طاح، لو السبب حساب إنستغرام (مش خطأ عادي). */
+enum class Gate { NONE, IG_LOGIN, IG_EXPIRED, IG_BLOCKED }
 
 /** محرك yt-dlp: الجلب والتحميل والتحويل والتحديث. */
 object Engine {
@@ -68,6 +71,8 @@ object Engine {
         r.addOption("--retries", "10")
         r.addOption("--fragment-retries", "10")
         r.addOption("--no-cache-dir")
+        // المحرك يكتب فوق ملف الكوكيز بعد كل تشغيل (وممكن يمسح الجلسة)، فنرجعوه من حسابات المواقع قبل كل طلب
+        Cookies.sync(c)
         val ck = cookieFile(c)
         if (ck.length() > 40) r.addOption("--cookies", ck.absolutePath)
     }
@@ -210,6 +215,21 @@ object Engine {
             else -> m.lineSequence().map { it.trim() }.lastOrNull { it.startsWith("ERROR") }?.removePrefix("ERROR:")?.trim()?.take(160)
                 ?: m.trim().lines().last().take(160)
         }
+    }
+
+    private val igGated = listOf("available to everyone", "certain audiences", "Restricted Video", "empty media response",
+        "login required", "registered users", "rate-limit", "redirected to the login page", "log in")
+
+    /** هل الريل يبيله دخول لإنستغرام، ولا الدخول انتهى، ولا حتى الحساب ممنوع منه. */
+    fun gate(c: Context, msg: String?): Gate {
+        val m = msg ?: return Gate.NONE
+        if (!m.contains("[Instagram", true) || isNetwork(m)) return Gate.NONE
+        val logged = Cookies.has(c, "instagram")
+        // جلسة منتهية: المحرك يقول صراحة، أو إنستغرام يرجّع صفحة دخول بدل البيانات
+        if (m.contains("cookies are no longer valid", true) || (logged && (m.contains("Failed to parse JSON", true) || m.contains("redirected to the login page", true))))
+            return Gate.IG_EXPIRED
+        if (logged) return if (m.contains("ERROR", true)) Gate.IG_BLOCKED else Gate.NONE
+        return if (igGated.any { m.contains(it, true) }) Gate.IG_LOGIN else Gate.NONE
     }
 
     fun isNetwork(msg: String?): Boolean {
