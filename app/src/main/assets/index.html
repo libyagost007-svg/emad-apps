@@ -155,6 +155,8 @@
 .fx-pulse{animation:fxPulse 1.6s ease-in-out 4}
 @keyframes fxPulse{0%,100%{transform:scale(1);text-shadow:none}50%{transform:scale(1.04);text-shadow:0 0 14px rgba(248,113,113,.9)}}
 @media (prefers-reduced-motion: reduce){#app.page-enter,.fx-rise,.row.fx-new,.msg.fx-pop,.tick.fx-tick,.fx-pulse,.pin-dots i.on,.pin-dots.bad,.card.fx-shine::after,#pinGateOut{animation:none!important}.fx-chart-on .fx-line{stroke-dasharray:none;animation:none}}
+.boot-dots{display:flex;gap:8px;justify-content:center;padding-top:30vh}.boot-dots i{width:9px;height:9px;border-radius:50%;background:#D7AF45;opacity:.35;animation:bootDot 1s infinite ease-in-out}.boot-dots i:nth-child(2){animation-delay:.15s}.boot-dots i:nth-child(3){animation-delay:.3s}@keyframes bootDot{50%{opacity:1;transform:translateY(-4px)}}
+#fScope button.on{background:var(--navy,#17243B);color:#fff}
 </style>
 </head>
 <body>
@@ -186,13 +188,17 @@ let rememberMe=false;
 let db = CLOUD ? {accounts:[]} : load();
   let pendingRequests=[], approvedRequests=[], userRequests=[], requestProgressTimer=null, callPc=null, callDoc=null, callUnsub=null, incomingOverlayUnsub=null;
 let view = {name: CLOUD ? 'login' : 'home', id:null, q:''};
+/* 2.1: while Firebase restores the saved sign-in, show the app's own frame instead of the login card. */
+let booting = CLOUD && !!localStorage.getItem('ledger_last_uid');
+if(booting)setTimeout(()=>{if(booting&&!me){booting=false;render();}},8000);
+window.__bootLog=[];
 let privateUnlocked=false,pinGateActive=false,myCalls=[],myCallsUnsub=null,privateLockTimer=null,pinAttempts=0,pinLockedUntil=0;
 let holderPermissions={calls:true,private:true},userPermUnsub=null,userPermissions={},accountLoadError=null,holderUserDoc=null;
 let callLogExpanded=false,hiddenCallIds=new Set();
 let managerLabels={name:'عماد',subtitle:''},managerLabelUnsub=null;
 function logFirestoreError(path,operation,e){const detail=(e&&e.message)||String(e||'unknown');callDebugError(operation+' '+path+': '+detail);console.error('[Firestore]',operation,path,e);}
 
-const ICON_PATHS={send:'<path d="M22 2 11 13"/><path d="M22 2 15 22 11 13 2 9 22 2z"/>',chat:'<path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 12.5 3 8.5 8.5 0 0 1 21 11.5z"/>',phone:'<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.78.62 2.63a2 2 0 0 1-.45 2.11L8 9.73a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.85.29 1.73.5 2.63.62A2 2 0 0 1 22 16.92z"/>',phoneOff:'<path d="M10.7 5.1A20 20 0 0 1 13 5.7"/><path d="M17.5 14.5 22 19"/><path d="M3 3l18 18"/><path d="M8.3 8.3 5.2 11.4a19.5 19.5 0 0 0 6 6l1.5-1.5"/><path d="M2.1 4.2A2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.5.2 1 .3 1.5"/>',video:'<path d="m22 8-6 4 6 4V8Z"/><rect x="2" y="6" width="14" height="12" rx="2"/>',videoOff:'<path d="m10.7 7.2 1.3.8 4-2v12l-4-2-1.3.8"/><path d="M22 8l-6 4 6 4V8Z"/><path d="m3 3 18 18"/><rect x="2" y="6" width="8" height="12" rx="2"/>',mic:'<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3M8 22h8"/>',micOff:'<path d="m3 3 18 18"/><path d="M9 9v3a3 3 0 0 0 5.1 2.1M15 9V5a3 3 0 0 0-5.8-1"/><path d="M19 10v2a7 7 0 0 1-11.3 5.5M12 19v3M8 22h8"/>',volume:'<path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M19.1 9a5 5 0 0 1 0 6M22 6.8a10 10 0 0 1 0 11.4"/>',ear:'<path d="M20 13a8 8 0 1 0-16 0c0 3 2 4 3 6 1 2 4 2 5 0l1-2"/><path d="M12 13c0-2 3-2 3-5a3 3 0 0 0-6 0"/>',switch:'<path d="m16 3 4 4-4 4"/><path d="M4 7h16M8 21l-4-4 4-4"/><path d="M20 17H4"/>',lock:'<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',history:'<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/>',chevron:'<path d="m6 9 6 6 6-6"/>',chevronUp:'<path d="m18 15-6-6-6 6"/>'};
+const ICON_PATHS={list:'<path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/>',send:'<path d="M22 2 11 13"/><path d="M22 2 15 22 11 13 2 9 22 2z"/>',chat:'<path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 12.5 3 8.5 8.5 0 0 1 21 11.5z"/>',phone:'<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.78.62 2.63a2 2 0 0 1-.45 2.11L8 9.73a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.85.29 1.73.5 2.63.62A2 2 0 0 1 22 16.92z"/>',phoneOff:'<path d="M10.7 5.1A20 20 0 0 1 13 5.7"/><path d="M17.5 14.5 22 19"/><path d="M3 3l18 18"/><path d="M8.3 8.3 5.2 11.4a19.5 19.5 0 0 0 6 6l1.5-1.5"/><path d="M2.1 4.2A2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.5.2 1 .3 1.5"/>',video:'<path d="m22 8-6 4 6 4V8Z"/><rect x="2" y="6" width="14" height="12" rx="2"/>',videoOff:'<path d="m10.7 7.2 1.3.8 4-2v12l-4-2-1.3.8"/><path d="M22 8l-6 4 6 4V8Z"/><path d="m3 3 18 18"/><rect x="2" y="6" width="8" height="12" rx="2"/>',mic:'<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3M8 22h8"/>',micOff:'<path d="m3 3 18 18"/><path d="M9 9v3a3 3 0 0 0 5.1 2.1M15 9V5a3 3 0 0 0-5.8-1"/><path d="M19 10v2a7 7 0 0 1-11.3 5.5M12 19v3M8 22h8"/>',volume:'<path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M19.1 9a5 5 0 0 1 0 6M22 6.8a10 10 0 0 1 0 11.4"/>',ear:'<path d="M20 13a8 8 0 1 0-16 0c0 3 2 4 3 6 1 2 4 2 5 0l1-2"/><path d="M12 13c0-2 3-2 3-5a3 3 0 0 0-6 0"/>',switch:'<path d="m16 3 4 4-4 4"/><path d="M4 7h16M8 21l-4-4 4-4"/><path d="M20 17H4"/>',lock:'<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',history:'<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/>',chevron:'<path d="m6 9 6 6 6-6"/>',chevronUp:'<path d="m18 15-6-6-6 6"/>'};
 function svgIcon(name,size=24){return `<svg class="svg-icon" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[name]||''}</svg>`;}
 
 function lockHeaderButton(){return '<button class="circle" onclick="openPrivateSection()" title="القسم الخاص">'+svgIcon('lock',24)+'</button>'; }
@@ -498,6 +504,11 @@ async function startIncomingCall(id){
 async function flushCallIce(){const q=callIceQueue.splice(0);for(const c of q){try{await callPc.addIceCandidate(new RTCIceCandidate(c));callDebugStep('candidate added ('+candidateType(c)+')');}catch(e){callDebugError(e);}}}
 
 function acc(id){ return db.accounts.find(a=>a.id===id); }
+/* 2.1: accounts are «عام» (no code) or «خاص» (inside «القسم الخاص»). Accounts from before 2.1 stay «خاص». Holders see their own account as before. */
+function isPublic(a){return !!a&&!RO&&a.scope==='public';}
+function scopeAccounts(){return RO?db.accounts:db.accounts.filter(a=>view.name==='pub'?isPublic(a):!isPublic(a));}
+function goPublic(){FX.dir='fwd';view={name:'pub',id:null,q:''};render();}
+function pubOpen(){return view.name==='pub'||(view.name==='acc'&&isPublic(acc(view.id)));}
 function accountPerm(a){
   if(!RO) return {view:true,in:true,out:true};
   const v=(a.viewerUsers||[]).find(x=>x.uid===me.uid);
@@ -527,13 +538,11 @@ async function cleanupActiveCallDocs(uid,reason){
 }
 async function cleanupStaleCallDocs(uid){return cleanupActiveCallDocs(uid,'startup cleanup');}
 window.addEventListener('focus',()=>{if(!document.hidden)resetIdleCallState();});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){resetIdleCallState();if(me&&roleReady)startSessionTimer();setTimeout(autoGate,0);}else{clearInterval(sessionTimer);sessionTimer=null;lockPrivate('background');}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)resetIdleCallState();else lockPrivate('background');});
 document.addEventListener('visibilitychange',()=>{if(!callStream)return;const tracks=callStream.getVideoTracks();if(!tracks.length)return;tracks.forEach(t=>t.enabled=!document.hidden);callDebugStep(document.hidden?'video disabled (background)':'video re-enabled (resume)');});
 function touchSession(){if(me){lastActivity=Date.now();touchPrivate();}}
-function startSessionTimer(){clearInterval(sessionTimer);lastActivity=Date.now();sessionTimer=setInterval(()=>{if(me&&roleReady&&!liveCall()&&!incomingPromptId&&Date.now()-lastActivity>=SESSION_LIMIT){lastActivity=Date.now();lockApp('idle');}},30000);}
-/* 2.0.2: locking never signs out. It closes private forms and shows the code screen; calls still ring and can be answered. */
-function lockApp(reason){if(!me||!roleReady)return;lockPrivate(reason);closePrivateSheet();autoGate();}
-function autoGate(){if(!me||!roleReady||privateUnlocked||pinGateActive||liveCall()||incomingPromptId)return;if(RO&&!holderCanPrivate())return;if(!getPinRecord(me.uid))return;openPrivateSection();}
+/* 2.1: the app itself never locks and never signs out by itself; only «القسم الخاص» locks (its own code, on its tab). */
+function startSessionTimer(){clearInterval(sessionTimer);sessionTimer=null;}
 function stopSessionTimer(){if(sessionTimer){clearInterval(sessionTimer);sessionTimer=null;}}
 document.addEventListener('click',touchSession,{passive:true});document.addEventListener('touchstart',touchSession,{passive:true});document.addEventListener('keydown',touchSession,{passive:true});document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me&&!liveCall()&&!rememberMe&&Date.now()-lastActivity>=SESSION_LIMIT){idleLogout();}});
 
@@ -541,11 +550,13 @@ document.addEventListener('click',touchSession,{passive:true});document.addEvent
 function render(){
   const app=document.getElementById('app');
   app.classList.remove('page-enter'); void app.offsetWidth; app.classList.add('page-enter');
-  if(view.name==='login'||(CLOUD&&!me)) { app.innerHTML=loginHTML(); return; }
+  if(view.name==='login'||(CLOUD&&!me)) { if(booting){app.innerHTML=bootHTML();if(__bootLog.length<8)__bootLog.push('boot');return;} app.innerHTML=loginHTML(); if(__bootLog.length<8)__bootLog.push('login'); return; }
+  if(__bootLog.length<8)__bootLog.push(view.name);
   if(me&&roleReady&&view.name==='chat'){const ca=acc(view.id);if(ca){app.innerHTML=chatHTML(ca);renderChatMessages();return;}view={name:'home',q:''};}
   if(CLOUD && me && !roleReady) { app.innerHTML='<div class="bar"><span class="circle ghost"></span><h1>دفتر الحسابات</h1><span class="circle ghost"></span></div><div class="empty" style="padding-top:30vh">جاري تحديد صلاحية الدخول…</div>'; return; }
   if(me && RO && !holderPermissions.calls && !holderPermissions.private) { app.innerHTML=permissionsMessage(); return; }
   if(me && RO && !holderCanCalls() && holderCanPrivate() && privateUnlocked) { if(view.name!=='home'&&view.name!=='acc')view={name:'home',q:''}; }
+  if(me && !RO && roleReady && pubOpen()) { if(view.name==='pub'){app.innerHTML=homeHTML();}else{app.innerHTML=accountHTML(acc(view.id));} const q0=document.getElementById('q'); if(q0){ q0.value=view.q; q0.oninput=e=>{view.q=e.target.value;renderList();}; } return; }
   if(me && !privateUnlocked && view.name!=='login' && holderCanCalls()) { app.innerHTML=callsHTML(); return; }
   if(me && !privateUnlocked && !holderCanCalls() && holderCanPrivate()) { app.innerHTML='<div class="bar"><span class="circle ghost"></span><h1>القسم الخاص</h1><span class="circle ghost"></span></div><div class="empty" style="padding-top:25vh">جاري فتح القسم الخاص…</div>'; return; }
   if(view.name==='home'&&!privateUnlocked&&holderCanCalls()) app.innerHTML=callsHTML();
@@ -564,7 +575,8 @@ function showPinEntry(uid){pinGateActive=true;document.body.insertAdjacentHTML('
 async function submitPinGate(setup){const uid=me?.uid;if(!uid)return;const a=document.getElementById('pin1')?.value||'',b=document.getElementById('pin2')?.value||'',msg=document.getElementById('pinMsg');if(!/^\d{4}$/.test(a)){if(msg)msg.textContent='اكتب 4 أرقام بالضبط';return;}if(setup&&a!==b){if(msg)msg.textContent='الرمزان غير متطابقين';return;}if(!setup&&Date.now()<pinLockedUntil){if(msg)msg.textContent='محاولات كثيرة، انتظر قليلاً';return;}if(setup){const salt=crypto.getRandomValues(new Uint8Array(16));const saltText=Array.from(salt).map(x=>x.toString(16).padStart(2,'0')).join('');const hash=await pinHash(uid,a,saltText);localStorage.setItem(pinKey(uid),JSON.stringify({salt:saltText,hash}));closePinGate();privateUnlocked=true;startPrivateLockTimer();toast('تم إنشاء الرمز');if(window._pinResolve)window._pinResolve(true);window._pinResolve=null;privateLanding();return;}const rec=getPinRecord(uid),hash=rec?await pinHash(uid,a,rec.salt):'';if(rec&&hash===rec.hash){pinAttempts=0;closePinGate();privateUnlocked=true;FX.unlocked=true;startPrivateLockTimer();privateLanding();}else{pinAttempts++;if(pinAttempts>=5){pinLockedUntil=Date.now()+60000;pinAttempts=0;if(msg)msg.textContent='تم قفل المحاولة لمدة دقيقة';fxPinBad();}else if(msg)msg.textContent='الرمز غير صحيح';fxPinBad();}}
 function cancelPinGate(){if(window._pinResolve){window._pinResolve(false);window._pinResolve=null;}closePinGate();}
 function openPrivateSection(){if(!me)return;const rec=getPinRecord(me.uid);if(!rec){showPinSetup(me.uid);return;}showPinEntry(me.uid);}
-function lockPrivate(reason){if(privateUnlocked){privateUnlocked=false;view={name:'home',id:null,q:''};closePrivateSheet();if(privateLockTimer){clearTimeout(privateLockTimer);privateLockTimer=null;}render();}}
+function bootHTML(){return `<div class="calls-shell"><div class="bar"><span class="circle ghost"></span><h1>دفتر الحسابات</h1><span class="circle ghost"></span></div><main class="calls-content"><div class="boot-dots"><i></i><i></i><i></i></div></main></div>`;}
+function lockPrivate(reason){if(privateUnlocked){privateUnlocked=false;const keep=pubOpen();if(!keep){view={name:'home',id:null,q:''};closePrivateSheet();}if(privateLockTimer){clearTimeout(privateLockTimer);privateLockTimer=null;}render();}}
 /* 2.0.1: when the private section locks (screen off, app in background, 2 minutes idle) an open form of it closes,
    so nothing private stays on screen and no button acts on an account that is no longer open. */
 function closePrivateSheet(){const sh=document.getElementById('shade');if(!sh||!sh.classList.contains('on'))return;if(liveCall()||incomingPromptId)return;try{document.activeElement?.blur?.();}catch(e){}closeSheet();}
@@ -589,7 +601,7 @@ function callsHTML(){
   const logOpen=callLogExpanded?'open':'';
   return `<div class="calls-shell"><div class="bar"><span class="circle ghost"></span><h1>المكالمات ${missed?`<small style="background:#C43D4B;color:#fff;border-radius:12px;padding:3px 8px">${missed}</small>`:''}</h1>${holderCanPrivate()?lockHeaderButton():'<span class="circle ghost"></span>'}</div><main class="calls-content"><h3>جهات الاتصال</h3><div class="call-list">${contacts||'<div class="empty">لا توجد جهات اتصال</div>'}</div><button class="call-log-toggle" onclick="toggleCallLog()"><span>${svgIcon('history',22)}</span><span class="log-title">سجل المكالمات</span>${missed?`<span class="call-log-badge">${missed}</span>`:''}<span class="chev">${callLogExpanded?'▴':'▾'}</span></button><section class="call-log-panel ${logOpen}">${callLogExpanded?`<button class="call-log-clear" onclick="clearLocalCallLog(event)">مسح السجل</button>`:''}<div class="call-list">${callLogExpanded?logs:''}</div></section></main>${bottomNav('calls')}</div>`;
 }
-function bottomNav(tab){return `<nav class="calls-bottom">${holderCanCalls()?`<button class="btn ${tab==='calls'?'main':'sec'}" onclick="goCalls()"><span class="tab-icon">${svgIcon('phone',22)}</span><span class="tab-label">المكالمات</span></button>`:''}${holderCanPrivate()?`<button class="btn ${tab==='private'?'main':'sec'}" onclick="openPrivateSection()"><span class="tab-icon">${svgIcon('lock',22)}</span><span class="tab-label">القسم الخاص</span></button>`:''}</nav>`;}
+function bottomNav(tab){return `<nav class="calls-bottom">${holderCanCalls()?`<button class="btn ${tab==='calls'?'main':'sec'}" onclick="goCalls()"><span class="tab-icon">${svgIcon('phone',22)}</span><span class="tab-label">المكالمات</span></button>`:''}${!RO&&me?.admin?`<button class="btn ${tab==='pub'?'main':'sec'}" onclick="goPublic()"><span class="tab-icon">${svgIcon('list',22)}</span><span class="tab-label">الحسابات</span></button>`:''}${holderCanPrivate()?`<button class="btn ${tab==='private'?'main':'sec'}" onclick="openPrivateSection()"><span class="tab-icon">${svgIcon('lock',22)}</span><span class="tab-label">القسم الخاص</span></button>`:''}</nav>`;}
 function privateLanding(){if(RO&&db.accounts.length===1){view={name:'acc',id:db.accounts[0].id,q:''};}else{view={name:'home',id:null,q:''};}render();}
 function goCalls(){lockPrivate('navigation');callLogExpanded=false;view={name:'home',id:null,q:''};render();}
 function ensurePrivatePin(uid){if(RO&&!holderCanPrivate())return Promise.resolve(false);if(getPinRecord(uid))return Promise.resolve(true);return showPinSetup(uid);}
@@ -597,21 +609,22 @@ function watchMyCalls(){if(myCallsUnsub){try{myCallsUnsub();}catch(e){}}if(!fb.r
 function forgotPrivatePin(){const p=prompt('أدخل كلمة مرور الحساب لإعادة ضبط رمز القسم الخاص');if(!p)return;fb.auth.currentUser.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(fb.auth.currentUser.email,p)).then(()=>{localStorage.removeItem(pinKey(me.uid));cancelPinGate();showPinSetup(me.uid);}).catch(()=>{const m=document.getElementById('pinMsg');if(m)m.textContent='كلمة المرور غير صحيحة';});}
 
 function homeHTML(){
-  const total=db.accounts.reduce((s,a)=>s+balance(a),0);
+  const list0=scopeAccounts(),pub=view.name==='pub',total=list0.reduce((s,a)=>s+balance(a),0);
   return `
   <div class="bar"><button class="circle" onclick="openBackup()" title="الإعدادات">⋮</button>
-    <h1>دفتر الحسابات</h1><button class="circle ${RO?'ghost':''}" onclick="openAccountForm()">+</button></div>
-  <div class="hero"><div class="card"><div class="lbl">${RO?'رصيد حساباتي':'إجمالي الأرصدة'}</div>
+    <h1>${RO?'دفتر الحسابات':pub?'الحسابات':'القسم الخاص'}</h1><button class="circle ${RO?'ghost':''}" onclick="openAccountForm()">+</button></div>
+  <div class="hero"><div class="card"><div class="lbl">${RO?'رصيد حساباتي':pub?'إجمالي الحسابات العامة':'إجمالي الحسابات الخاصة'}</div>
     <div class="big ${total<0?'neg':'pos'}" data-bal="total" data-v="${total}"><small>LYD</small><span class="num">${fmt(total)}</span></div></div></div>
   ${RO?'':`<div class="tools"><button class="btn main" style="margin-top:0" onclick="openUserForm()">إضافة صلاحية مستخدم</button><button class="btn sec" style="margin-top:8px" onclick="openUsersPermissions()">المستخدمون والصلاحيات</button>${pendingRequests.length+approvedRequests.length?`<button class="btn main" style="margin-top:8px;background:#FDE7EA;color:#C62828" onclick="openRequests()">طلبات السحب (${pendingRequests.length+approvedRequests.length})</button>`:''}</div>`}
-  ${db.accounts.length?`<div class="tools"><input class="search" id="q" placeholder="بحث عن اسم…"></div>`:''}
-  <div id="list">${homeList()}</div><div class="pad"></div>${bottomNav('private')}`;
+  ${list0.length?`<div class="tools"><input class="search" id="q" placeholder="بحث عن اسم…"></div>`:''}
+  <div id="list">${homeList()}</div><div class="pad"></div>${bottomNav(pub?'pub':'private')}`;
 }
 function homeList(){
   if(accountLoadError){const x=accountLoadError;return `<div class="empty error-state"><b>تعذّر تحميل الحساب</b><br><small dir="ltr">${esc(x.code||'error')} · ${esc(x.path||'')}<br>${esc(x.message||'')}</small></div>`;}
+  if(!scopeAccounts().length&&!RO) return view.name==='pub'?`<div class="empty">ما فيش حسابات عامة بعد<br>اضغط + وختار «عام»</div>`:`<div class="empty">ما فيش حسابات خاصة</div>`;
   if(!db.accounts.length) return RO?`<div class="empty">لا يوجد حساب مرتبط بهذا المستخدم بعد</div>`:`<div class="empty">لا توجد حسابات بعد<br>اضغط + لإضافة شخص أو حساب</div>`;
   const q=view.q.trim();
-  const list=db.accounts.filter(a=>!q||accountLabel(a).includes(q));
+  const list=scopeAccounts().filter(a=>!q||accountLabel(a).includes(q));
   if(!list.length) return `<div class="empty">لا نتائج</div>`;
   return list.map(a=>{const b=balance(a);const last=a.tx.length?Math.max(...a.tx.map(t=>t.ts)):a.created;
     return `<div class="row" onclick="go('${a.id}')"><div class="ic person">${esc(accountLabel(a).trim()[0]||'؟')}</div>
@@ -632,7 +645,7 @@ function accountHTML(a){
     <button onclick="openStatement()">🖨 كشف</button>${RO||CLOUD?'':'<button onclick="shareLink()">🔗 رابط</button>'}</div>`:''}
   <div class="tools"><button class="btn sec" style="margin-top:0" onclick="${RO?`openCallTypePanel('${a.id}')`:`openManagerCallPanel('${a.id}')`}">${RO?svgIcon('phone',20)+' اتصل بمدير الحسابات':svgIcon('phone',20)+' اتصل بصاحب الحساب'}</button>${RO?`<button class="btn main" style="margin-top:0" onclick="openWithdrawalRequest('${a.id}')">طلب سحب من المدير</button>`:''}${holderCanChat()?`<button class="btn sec" style="margin-top:0;flex:.7" onclick="openChat('${a.id}')">${svgIcon('chat',20)} محادثة${chatBadge(chatUnread(a.id))}</button>`:''}</div>
   <div id="list">${txList(a)}</div><div class="pad"></div>
-  ${canWrite?`<button class="fab" onclick="openTxForm()">+</button>`:''}${bottomNav('private')}`;
+  ${canWrite?`<button class="fab" onclick="openTxForm()">+</button>`:''}${bottomNav(isPublic(a)?'pub':'private')}`;
 }
 function withdrawalStatusHTML(accountId){
   const r=userRequests.filter(x=>x.accountId===accountId).sort((a,b)=>(b.created||0)-(a.created||0))[0];
@@ -658,7 +671,7 @@ function renderList(){
   l.innerHTML = view.name==='home'?homeList():txList(acc(view.id));
 }
 function go(id){FX.dir='fwd';view={name:'acc',id,q:''};render();window.scrollTo(0,0);try{history.pushState({acc:id},'')}catch(e){}}
-function goHome(){FX.dir='back';view={name:'home',q:''};render();}
+function goHome(){FX.dir='back';if(view.name==='acc'&&isPublic(acc(view.id))){view={name:'pub',id:null,q:''};render();return;}view={name:'home',q:''};render();}
 window.onpopstate=()=>{ if(isSheetOpen()) return closeSheet(); if(view.name!=='home') goHome(); };
 
 /* ---------- sheets ---------- */
@@ -817,21 +830,26 @@ function openAccountForm(id){
   openSheet(`<h2>${a?'تعديل الحساب':'حساب جديد'}</h2>
     <label>الاسم</label><input id="fName" value="${a?esc(accountLabel(a)):''}" placeholder="مثال: معتز">
     ${a?'':`<label>رصيد افتتاحي (اختياري)</label><input id="fOpen" class="num" inputmode="decimal" placeholder="0">`}
+    <label>نوع الحساب</label><div class="seg" id="fScope" data-v="${a?(isPublic(a)?'public':'private'):(view.name==='pub'||view.name==='calls'||!privateUnlocked?'public':'private')}"><button type="button" data-s="public" onclick="setScope('public')">عام · بدون رمز</button><button type="button" data-s="private" onclick="setScope('private')">خاص · في القسم الخاص</button></div>
     <label>أقصى سالب مسموح (اختياري)</label><input id="fLimit" class="num" inputmode="decimal" value="${a&&a.limit?a.limit:''}" placeholder="بدون حد">
     <label>نبهني لما يوصل (%)</label><input id="fAlert" class="num" inputmode="numeric" value="${a&&a.alertPct?a.alertPct:80}">
     <button class="btn main" onclick="saveAccount('${id||''}')">حفظ</button>
     ${a&&CLOUD?viewerSection(a):''}
     ${a?`<button class="btn danger" onclick="openDeleteAccount('${a.id}')">حذف الحساب وكل حركاته</button>`:''}
     <button class="btn sec" onclick="closeSheet()">إلغاء</button>`);
+  setScope(document.getElementById('fScope').dataset.v);
   setTimeout(()=>document.getElementById('fName').focus(),50);
 }
+function setScope(v){const g=document.getElementById('fScope');if(!g)return;g.dataset.v=v;g.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.s===v));}
 function saveAccount(id){
   const name=document.getElementById('fName').value.trim();
   if(!name) return toast('اكتب الاسم');
   const limRaw=parseNum(document.getElementById('fLimit')?.value||'0'),lim=isNaN(limRaw)?0:Math.abs(limRaw),alertPct=Math.min(100,Math.max(1,parseInt(enDigits(document.getElementById('fAlert')?.value||'80'))||80));
-  if(id){acc(id).name=name;acc(id).accountName=name;acc(id).limit=lim>0?lim:null;acc(id).alertPct=alertPct;}
+  const scope=document.getElementById('fScope')?.dataset.v==='private'?'private':'public';
+  if(id){const x=acc(id);if(!x)return;if(isPublic(x)!==(scope==='public')&&scope==='public'&&!privateUnlocked)return toast('افتح القسم الخاص باش تطلّعه منه');x.name=name;x.accountName=name;x.limit=lim>0?lim:null;x.alertPct=alertPct;const moved=isPublic(x)!==(scope==='public');x.scope=scope;if(moved){view=scope==='public'?{name:'acc',id:x.id,q:''}:(privateUnlocked?{name:'acc',id:x.id,q:''}:{name:'pub',id:null,q:''});toast(scope==='public'?'انتقل للحسابات العامة':'انتقل للقسم الخاص');}}
   else{
-    const a={id:uid(),name,accountName:name,callName:name,callSubtitle:'',accountSubtitle:'',created:Date.now(),tx:[],limit:lim>0?lim:null,alertPct};
+    const a={id:uid(),name,accountName:name,callName:name,callSubtitle:'',accountSubtitle:'',created:Date.now(),tx:[],limit:lim>0?lim:null,alertPct,scope};
+    if(scope==='public'&&view.name!=='pub'&&!(view.name==='acc'))view={name:'pub',id:null,q:''};
     const o=parseNum(document.getElementById('fOpen').value||'0');
     if(o&&!isNaN(o)) a.tx.push({id:uid(),type:o<0?'out':'in',amount:Math.abs(o),note:'رصيد افتتاحي',ts:Date.now(),created:Date.now()});
     db.accounts.unshift(a);
@@ -1173,7 +1191,7 @@ async function onUser(u){
   const my=++userGen;
   if(unsub){try{unsub();}catch(e){}unsub=null;}
   roleReady=false;
-  if(!u){ stopSessionTimer();try{closeChat(true);if(chatState.metaUnsub){chatState.metaUnsub();chatState.metaUnsub=null;}chatState.metaKey=null;}catch(e){}if(requestUnsub){try{requestUnsub();}catch(e){}requestUnsub=null;}if(callUnsub){try{callUnsub();}catch(e){}callUnsub=null;}if(myCallsUnsub){try{myCallsUnsub();}catch(e){}myCallsUnsub=null;}if(userPermUnsub){try{userPermUnsub();}catch(e){}userPermUnsub=null;}if(managerLabelUnsub){try{managerLabelUnsub();}catch(e){}managerLabelUnsub=null;}if(incomingOverlayUnsub){try{incomingOverlayUnsub();}catch(e){}incomingOverlayUnsub=null;}callInProgress=false;incomingPromptId=null;me=null;RO=false;roleReady=false;pendingRequests=[];approvedRequests=[];db={accounts:[]};synced={};pendingCloud={};view={name:'login',q:''};render();return; }
+  if(!u){ booting=false;localStorage.removeItem('ledger_last_uid'); stopSessionTimer();try{closeChat(true);if(chatState.metaUnsub){chatState.metaUnsub();chatState.metaUnsub=null;}chatState.metaKey=null;}catch(e){}if(requestUnsub){try{requestUnsub();}catch(e){}requestUnsub=null;}if(callUnsub){try{callUnsub();}catch(e){}callUnsub=null;}if(myCallsUnsub){try{myCallsUnsub();}catch(e){}myCallsUnsub=null;}if(userPermUnsub){try{userPermUnsub();}catch(e){}userPermUnsub=null;}if(managerLabelUnsub){try{managerLabelUnsub();}catch(e){}managerLabelUnsub=null;}if(incomingOverlayUnsub){try{incomingOverlayUnsub();}catch(e){}incomingOverlayUnsub=null;}callInProgress=false;incomingPromptId=null;me=null;RO=false;roleReady=false;pendingRequests=[];approvedRequests=[];db={accounts:[]};synced={};pendingCloud={};view={name:'login',q:''};render();return; }
   // 2.0.2: the role is remembered on this phone, so the app opens at once; the server check runs behind it.
   const roleKey='ledger_role_'+u.uid,cachedRole=localStorage.getItem(roleKey);
   accountLoadError=null;holderUserDoc=null;
@@ -1193,7 +1211,7 @@ async function onUser(u){
     fb.db.doc('meta/admin').get().then(d=>{if(my!==userGen)return;currentAdminUid=d.exists?(d.data().uid||''):'';const real=!!(currentAdminUid&&currentAdminUid===u.uid);if(real!==admin){localStorage.setItem(roleKey,real?'1':'0');location.reload();}}).catch(e=>firestoreFailure('/meta/admin','check role',e));
   }
   me={uid:u.uid,name:(u.email||'').replace('@'+USER_DOMAIN,''),admin};RO=!admin;roleReady=true;shareNativeSession(u,admin);watchManagerLabels();holderPermissions={calls:true,private:true};if(!admin)watchHolderPermissions(u.uid);
-  resetIdleCallState();cleanupStaleCallDocs(me.uid).catch(callDebugError);registerFcmToken();prefetchCallIce();startSessionTimer();privateUnlocked=false;hiddenCallIds=loadHiddenCallIds();callLogExpanded=false;view={name:'home',q:''};watchMyCalls();retryPendingReceipts();maybeShowReadiness();render();ensurePrivatePin(me.uid).then(()=>{if(!me)return;autoGate();});
+  resetIdleCallState();cleanupStaleCallDocs(me.uid).catch(callDebugError);registerFcmToken();prefetchCallIce();startSessionTimer();privateUnlocked=false;hiddenCallIds=loadHiddenCallIds();callLogExpanded=false;view={name:'home',q:''};watchMyCalls();retryPendingReceipts();maybeShowReadiness();localStorage.setItem('ledger_last_uid',u.uid);booting=false;render();if(RO&&!holderCanCalls()&&holderCanPrivate())openPrivateSection();
   const applySnap=snap=>{accountLoadError=null;db.accounts=snap.docs.map(d=>{const x=pendingCloud[d.id]?JSON.parse(pendingCloud[d.id]):d.data();x.id=d.id;x.tx=x.tx||[];return x;}).sort((a,b)=>(b.created||0)-(a.created||0));synced={};db.accounts.forEach(a=>synced[a.id]=JSON.stringify(a));if(RO&&privateUnlocked&&db.accounts.length===1&&view.name==='home')view={name:'acc',id:db.accounts[0].id,q:''};ensureChatMeta();if(isSheetOpen())pendingRender=true;else render();};
   if(admin){watchIncomingCalls();unsub=fb.db.collection('accounts').onSnapshot(applySnap,e=>firestoreFailure('/accounts','onSnapshot/listen',e));let firstRequests=true;requestUnsub=fb.db.collection('requests').onSnapshot(s=>{firstRequests=false;const all=s.docs.map(d=>{const x=d.data();x.id=d.id;return x;});pendingRequests=all.filter(x=>x.status==='pending').sort((a,b)=>(b.created||0)-(a.created||0));approvedRequests=all.filter(x=>x.status==='approved').sort((a,b)=>(b.created||0)-(a.created||0));if(!isSheetOpen())render();},e=>firestoreFailure('/requests','onSnapshot/listen',e));}
   else {const q=fb.db.collection('accounts').where('viewerUid','==',u.uid).onSnapshot(s=>{applySnap(s);},e=>{accountLoadError={code:e?.code||'firestore/error',path:'/accounts where viewerUid == '+u.uid, message:e?.message||String(e)};firestoreFailure(accountLoadError.path,'onSnapshot/listen',e);render();});unsub=()=>q();let initial=true;requestUnsub=fb.db.collection('requests').where('byUid','==',u.uid).onSnapshot(s=>{userRequests=s.docs.map(d=>{const x=d.data();x.id=d.id;return x;});s.docChanges().forEach(ch=>{const x=ch.doc.data();if(!initial&&ch.type==='modified'&&(x.status==='approved'||x.status==='rejected'||x.status==='transferred'))toast(x.status==='approved'?'تمت الموافقة على طلب السحب وإضافة الحركة':x.status==='transferred'?'تم التحويل':('تم رفض سحب'+(x.rejectionNote?' — '+x.rejectionNote:'')));});initial=false;if(!isSheetOpen())render();},e=>firestoreFailure('/requests where byUid == '+u.uid,'onSnapshot/listen',e));}

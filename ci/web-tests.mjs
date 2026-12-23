@@ -30,7 +30,7 @@ t('locking the private section closes its open form', () => assert.match(fnBody(
 t('closing on lock never hides a live call', () => assert.match(fnBody('closePrivateSheet'), /liveCall\(\)\|\|incomingPromptId/));
 t('no form reads the current account without a check', () => {
   const bad = [];
-  for (const m of all.matchAll(/acc\(view\.id\)/g)) { const k = all.lastIndexOf('function ', m.index); const name = all.slice(k + 9, all.indexOf('(', k)); if (!['render', 'renderList', 'curAcc'].includes(name)) bad.push(name); }
+  for (const m of all.matchAll(/acc\(view\.id\)/g)) { const k = all.lastIndexOf('function ', m.index); const name = all.slice(k + 9, all.indexOf('(', k)); if (!['render', 'renderList', 'curAcc', 'pubOpen', 'goHome'].includes(name)) bad.push(name); }
   assert.deepEqual(bad, [], 'unchecked: ' + bad.join(', '));
 });
 t('every form action checks the account first', () => { for (const f of ['openTxForm', 'saveTx', 'delTx', 'openStatement', 'printStatement', 'shareLink']) assert.match(fnBody(f), /const a=curAcc\(\);if\(!a\)return;/, f); });
@@ -51,17 +51,7 @@ t('restore merges and never deletes accounts', () => assert.doesNotMatch(fnBody(
 
 // 2.0.2: sign in once, then the 4-digit code only; no 3-second wait or flicker.
 t('signing in keeps the session on this phone', () => { const b = fnBody('login'); assert.match(b, /Persistence\.LOCAL/); assert.doesNotMatch(b, /Persistence\.NONE/); assert.doesNotMatch(all, /id="rememberMe"/); });
-t('15 minutes idle locks with the code and never signs out', () => { const b = fnBody('startSessionTimer'); assert.match(b, /lockApp\(/); assert.doesNotMatch(b, /idleLogout|signOut/); assert.doesNotMatch(b, /if\(rememberMe\)return/); });
-t('idle check runs every 30 s, only while the app is on screen', () => { assert.match(fnBody('startSessionTimer'), /,30000\)/); assert.match(all, /clearInterval\(sessionTimer\);sessionTimer=null;lockPrivate\('background'\)/); });
-t('the code screen never covers an incoming or live call', () => {
-  const z = +fnBody('pinGateHTML').match(/z-index:(\d+)/)[1];
-  const zs = sel => +html.match(new RegExp('\\.' + sel + '\\{[^}]*?z-index:(\\d+)'))[1];
-  assert.ok(z < zs('shade') && z < 9999 && z > zs('calls-bottom') && z > zs('fab') && z > zs('bar'), 'gate z ' + z);
-  assert.match(fnBody('autoGate'), /liveCall\(\)\|\|incomingPromptId/);
-});
 t('remembered role: no server wait before the first screen', () => { const b = fnBody('onUser'); assert.match(b, /ledger_role_/); assert.match(b, /if\(cachedRole===null\)\{/); assert.match(b, /location\.reload\(\)/); });
-t('one draw after sign-in, then the code screen', () => assert.match(fnBody('onUser'), /ensurePrivatePin\(me\.uid\)\.then\(\(\)=>\{if\(!me\)return;autoGate\(\);\}\)/));
-t('coming back to the app shows the code screen', () => assert.match(all, /setTimeout\(autoGate,0\)/));
 t('wrong code 5 times locks for a minute', () => assert.match(fnBody('submitPinGate'), /pinAttempts>=5\)\{pinLockedUntil=Date\.now\(\)\+60000/));
 t('forgot code needs the account password', () => assert.match(fnBody('forgotPrivatePin'), /reauthenticateWithCredential/));
 t('signing out forgets the remembered role', () => assert.match(fnBody('logout'), /removeItem\('ledger_role_'/));
@@ -91,6 +81,22 @@ t('effects: reduced motion turns every animation off', () => {
 });
 t('effects: a refresh from the server does not replay the page animation', () => assert.match(fnBody('fxAfterRender'), /if\(key===FX\.view&&!FX\.unlocked\)\{app\.classList\.remove\('page-enter'/));
 t('effects: the code screen still hides after unlock (id changes at once)', () => assert.match(fnBody('closePinGate'), /e\.id='pinGateOut'/));
+
+
+// 2.1: the app opens with no code at all; only «القسم الخاص» asks its own code, when its tab is pressed.
+t('opening the app shows no code screen', () => { assert.doesNotMatch(all, /autoGate|lockApp/); const b = fnBody('onUser'); assert.doesNotMatch(b, /ensurePrivatePin/); assert.match(b, /booting=false;render\(\);if\(RO&&!holderCanCalls\(\)&&holderCanPrivate\(\)\)openPrivateSection\(\)/); });
+t('the app never locks or signs out by itself', () => { assert.equal(fnBody('startSessionTimer').trim().replace(/\s+/g,''), 'functionstartSessionTimer(){clearInterval(sessionTimer);sessionTimer=null;}'); });
+t('coming back to the app does not ask for a code', () => assert.match(all, /document\.addEventListener\('visibilitychange',\(\)=>\{if\(!document\.hidden\)resetIdleCallState\(\);else lockPrivate\('background'\);\}\);/));
+t('the private code shows only from its tab', () => { const calls = [...all.matchAll(/openPrivateSection\(\)/g)].length; assert.ok(calls <= 6, 'openPrivateSection used ' + calls + ' times'); assert.match(fnBody('bottomNav'), /onclick="openPrivateSection\(\)"/); });
+t('the code screen never covers an incoming or live call', () => { const z = +fnBody('pinGateHTML').match(/z-index:(\d+)/)[1]; const zs = sel => +html.match(new RegExp('\\.' + sel + '\\{[^}]*?z-index:(\\d+)'))[1]; assert.ok(z < zs('shade') && z < 9999 && z > zs('calls-bottom'), 'gate z ' + z); });
+t('cold start: the saved sign-in shows the app frame, never the login card', () => { assert.match(all, /let booting = CLOUD && !!localStorage\.getItem\('ledger_last_uid'\)/); assert.match(fnBody('render'), /if\(booting\)\{app\.innerHTML=bootHTML\(\)/); assert.match(fnBody('onUser'), /if\(!u\)\{ booting=false;localStorage\.removeItem\('ledger_last_uid'\)/); });
+t('no white frame before the page draws', () => assert.match(fs.readFileSync('app/src/main/java/ly/ledger/app/MainActivity.java','utf8'), /web\.setBackgroundColor\(0xFFF5F7FB\)/));
+t('public / private: a choice on every account, old accounts stay private', () => {
+  assert.match(fnBody('openAccountForm'), /id="fScope"/); assert.match(fnBody('saveAccount'), /x\.scope=scope/); assert.match(fnBody('saveAccount'), /alertPct,scope\}/);
+  assert.match(fnBody('isPublic'), /a\.scope==='public'/);
+  assert.match(fnBody('saveAccount'), /افتح القسم الخاص باش تطلّعه منه/);
+});
+t('public accounts open without the code, private ones stay behind it', () => { const r = fnBody('render'); assert.ok(r.indexOf('pubOpen()') < r.indexOf("app.innerHTML=callsHTML(); return;"), 'public check before the lock'); assert.match(fnBody('lockPrivate'), /const keep=pubOpen\(\)/); });
 
 // Pure helpers
 const pureSrc = html.slice(html.indexOf('/*PURE-BEGIN*/'), html.indexOf('/*PURE-END*/'));

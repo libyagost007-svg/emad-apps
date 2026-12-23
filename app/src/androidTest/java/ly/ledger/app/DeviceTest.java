@@ -276,77 +276,134 @@ public class DeviceTest {
         return v;
     }
 
-    // 13. 2.0.2: signed in before, the app opens straight on the 4-digit code with no server wait and no loader flash.
-    //     Then the cases from the preview: 5 wrong codes, right code, incoming call above the code screen,
-    //     back from the background shows the code again, 15 minutes idle locks without signing out.
-    @Test public void h1_codeOnlyLoginAndCases() throws Exception {
-        ActivityScenario<MainActivity> s = ActivityScenario.launch(MainActivity.class);
-        assertEquals("true", waitJs(s, "!!document.getElementById('lUser')", 30_000));
-        SystemClock.sleep(4000);
-        js(s, "(function(){['registerFcmToken','prefetchCallIce','watchIncomingCalls','watchMyCalls','watchManagerLabels','shareNativeSession','retryPendingReceipts','maybeShowReadiness','watchHolderPermissions'].forEach(n=>{try{window[n]=function(){};eval(n+'=function(){}')}catch(e){}});"
-            + "cleanupStaleCallDocs=()=>Promise.resolve();window.__errs=[];addEventListener('error',e=>__errs.push(String(e.message)));"
-            + "localStorage.setItem('ledger_role_test-manager','1');const salt='00112233445566778899aabbccddeeff';"
-            + "pinHash('test-manager','1234',salt).then(h=>{localStorage.setItem(pinKey('test-manager'),JSON.stringify({salt,hash:h}));window.__pin=1});return ''})()");
-        assertEquals("true", waitJs(s, "window.__pin===1", 5000));
-        String open = "(function(){window.__loader=false;window.__gateAt=0;const r0=render;render=function(){r0.apply(this,arguments);if(document.getElementById('app').innerHTML.includes('جاري تحديد'))window.__loader=true;};"
-            + "new MutationObserver(()=>{if(!window.__gateAt&&document.getElementById('pinGate'))window.__gateAt=performance.now();}).observe(document.body,{childList:true});"
-            + "window.__t0=performance.now();onUser({uid:'test-manager',email:'0910000000@ledger-users.app',refreshToken:''});return ''})()";
-        js(s, open);
-        assertEquals("code screen shows", "true", waitJs(s, "!!document.getElementById('pinGate')", 5000));
-        String speed = js(s, "JSON.stringify({ms:Math.round(window.__gateAt-window.__t0),loader:window.__loader,admin:!RO,phoneBox:!!document.getElementById('lUser')})");
-        Log.i(TAG, "PROOF code screen after " + speed);
-        shot("13a-code-screen");
-        assertTrue("no loader flash: " + speed, speed.contains("loader\\\":false"));
-        assertTrue("no phone/password box: " + speed, speed.contains("phoneBox\\\":false"));
-        int ms = Integer.parseInt(speed.replaceAll(".*ms\\\\\":(-?\\d+).*", "$1"));
-        assertTrue("opens in under 1 s, was " + ms + " ms", ms >= 0 && ms < 1000);
+    String STUBS = "(function(){['registerFcmToken','prefetchCallIce','watchIncomingCalls','watchMyCalls','watchManagerLabels','shareNativeSession','retryPendingReceipts','maybeShowReadiness','watchHolderPermissions','notifyWorker','auditLog'].forEach(n=>{try{eval(n+'=function(){return Promise.resolve()}')}catch(e){}});"
+        + "cleanupStaleCallDocs=()=>Promise.resolve();save=()=>{};if(!window.__errs){window.__errs=[];addEventListener('error',e=>__errs.push(String(e.message)));}return ''})()";
 
-        // 5 wrong codes lock for a minute; the right code is refused while locked
+    ActivityScenario<MainActivity> openPage() throws Exception {
+        ActivityScenario<MainActivity> s = ActivityScenario.launch(MainActivity.class);
+        assertEquals("true", waitJs(s, "typeof __bootLog!=='undefined'&&!!document.getElementById('app').innerHTML", 30_000));
+        return s;
+    }
+
+    // 13. 2.1 opening: cold start with a saved sign-in shows the app's own frame (never the login card),
+    //     upgrade from 2.0.2 lands on the main screen with no code, the private section asks its own code only from its tab,
+    //     5 wrong codes lock it, an incoming call shows above the code, background locks only the private section.
+    @Test public void h1_openWithoutCode() throws Exception {
+        ActivityScenario<MainActivity> s = openPage();
+        js(s, "localStorage.setItem('ledger_last_uid','cold-test');''");
+        try { s.close(); } catch (RuntimeException ignored) { }
+        s = openPage();                                       // cold start, like opening the app from the icon
+        String boot = js(s, "JSON.stringify(__bootLog)");
+        Log.i(TAG, "PROOF cold start screens in order: " + boot);
+        shot("13a-cold-start");
+        assertTrue("first screen is the app frame, not the login card: " + boot, boot.startsWith("\"[\\\"boot\\\""));
+        SystemClock.sleep(5000);                              // no real sign-in on the test phone: Firebase answers "signed out"
+        String after = js(s, "JSON.stringify({log:__bootLog,last:localStorage.getItem('ledger_last_uid')})");
+        Log.i(TAG, "cold start without a sign-in: " + after);
+        assertTrue("with no saved sign-in the login card shows after: " + after, after.contains("login") && after.contains("last\\\":null"));
+
+        js(s, STUBS);
+        js(s, "(function(){localStorage.setItem('ledger_role_test-manager','1');const salt='00112233445566778899aabbccddeeff';pinHash('test-manager','1234',salt).then(h=>{localStorage.setItem(pinKey('test-manager'),JSON.stringify({salt,hash:h}));window.__pin=1});return ''})()");
+        assertEquals("true", waitJs(s, "window.__pin===1", 5000));
+        js(s, "(function(){window.__t0=performance.now();onUser({uid:'test-manager',email:'0910000000@ledger-users.app',refreshToken:''});window.__t1=performance.now();return ''})()");
+        SystemClock.sleep(800);
+        String open = js(s, "JSON.stringify({gate:!!document.getElementById('pinGate'),calls:document.getElementById('app').innerHTML.includes('جهات الاتصال'),login:!!document.getElementById('lUser'),locked:!privateUnlocked,pub:document.getElementById('app').innerHTML.includes('الحسابات'),timer:sessionTimer,last:localStorage.getItem('ledger_last_uid')})");
+        Log.i(TAG, "PROOF open after 2.0.2 state: " + open);
+        shot("13b-main-screen-no-code");
+        assertTrue("opens on the main screen with no code: " + open, open.contains("gate\\\":false") && open.contains("calls\\\":true") && open.contains("login\\\":false"));
+        assertTrue("public accounts tab, no idle timer, sign-in remembered: " + open, open.contains("pub\\\":true") && open.contains("timer\\\":null") && open.contains("last\\\":\\\"test-manager"));
+
+        js(s, "openPrivateSection();''");
+        assertEquals("private tab asks its code", "true", waitJs(s, "!!document.getElementById('pinGate')", 3000));
+        shot("13c-private-code");
         for (int i = 0; i < 5; i++) { js(s, "document.getElementById('pin1').value='9999';submitPinGate(false);''"); SystemClock.sleep(400); }
         String m1 = js(s, "document.getElementById('pinMsg').textContent");
         js(s, "document.getElementById('pin1').value='1234';submitPinGate(false);''"); SystemClock.sleep(600);
         String m2 = js(s, "document.getElementById('pinMsg').textContent+'|'+privateUnlocked");
-        Log.i(TAG, "PROOF 5 wrong codes: " + m1 + " / then right code: " + m2);
-        shot("13b-locked-after-5");
+        Log.i(TAG, "PROOF private code, 5 wrong: " + m1 + " / then right: " + m2);
         assertTrue("locked after 5 wrong: " + m1, m1.contains("تم قفل المحاولة"));
         assertTrue("right code refused while locked: " + m2, m2.contains("محاولات كثيرة") && m2.contains("false"));
-        js(s, "pinLockedUntil=0;document.getElementById('pin1').value='1234';submitPinGate(false);''");
-        assertEquals("right code opens", "true", waitJs(s, "privateUnlocked&&!document.getElementById('pinGate')", 5000));
-        shot("13c-unlocked");
 
-        // 15 minutes idle: locks with the code, still signed in
-        js(s, "lastActivity=Date.now()-16*60*1000;lockApp('idle');''");
-        String idle = js(s, "JSON.stringify({gate:!!document.getElementById('pinGate'),signedIn:!!me,locked:!privateUnlocked})");
-        Log.i(TAG, "PROOF idle: " + idle);
-        assertTrue("idle locks, stays signed in: " + idle, idle.contains("gate\\\":true") && idle.contains("signedIn\\\":true") && idle.contains("locked\\\":true"));
+        js(s, "openSheet('<h2>مكالمة واردة</h2><button class=\"btn main\" id=\"ansTest\">رد</button>');''"); SystemClock.sleep(400);
+        String top = js(s, "(function(){const b=document.getElementById('ansTest').getBoundingClientRect();const el=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2);return String(!!el&&!!el.closest('#sheet'))})()");
+        assertEquals("incoming call above the private code", "\"true\"", top);
+        js(s, "closeSheet();pinLockedUntil=0;document.getElementById('pin1').value='1234';submitPinGate(false);''");
+        assertEquals("right code opens the private section", "true", waitJs(s, "privateUnlocked&&!document.getElementById('pinGate')", 5000));
+        shot("13d-private-open");
 
-        // an incoming call shows above the code screen and can be answered; accounts stay locked
-        js(s, "openSheet('<h2 id=\"callTest\">مكالمة واردة</h2><button class=\"btn main\" id=\"ansTest\">رد</button>');''");
-        SystemClock.sleep(500);
-        String top = js(s, "(function(){const b=document.getElementById('ansTest').getBoundingClientRect();const el=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2);return JSON.stringify({onTop:!!el&&!!el.closest('#sheet'),locked:!privateUnlocked})})()");
-        Log.i(TAG, "PROOF call above code screen: " + top);
-        shot("13d-call-above-code");
-        assertTrue("call answerable above the code screen: " + top, top.contains("onTop\\\":true") && top.contains("locked\\\":true"));
-        js(s, "closeSheet();''");
-
-        // unlock, go to the background, come back: code screen again
-        js(s, "document.getElementById('pin1').value='1234';submitPinGate(false);''");
-        assertEquals("true", waitJs(s, "privateUnlocked", 5000));
         dev.pressHome(); SystemClock.sleep(2500);
-        c.startActivity(new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-        String back = waitJs(s, "!privateUnlocked&&!!document.getElementById('pinGate')", 8000);
-        Log.i(TAG, "PROOF back from background shows the code: " + back);
-        shot("13e-back-code");
-        assertEquals("code screen after coming back", "true", back);
-        String errs = js(s, "JSON.stringify(__errs)");
-        assertEquals("no script errors", "\"[]\"", errs);
-        js(s, "localStorage.removeItem('ledger_role_test-manager');localStorage.removeItem(pinKey('test-manager'));''");
+        c.startActivity(new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); SystemClock.sleep(2500);
+        String back = js(s, "JSON.stringify({gate:!!document.getElementById('pinGate'),locked:!privateUnlocked,calls:document.getElementById('app').innerHTML.includes('جهات الاتصال')})");
+        Log.i(TAG, "PROOF back from background: " + back);
+        shot("13e-back-no-code");
+        assertTrue("private section locked, no code screen, main screen: " + back, back.contains("gate\\\":false") && back.contains("locked\\\":true") && back.contains("calls\\\":true"));
+        assertEquals("no script errors", "\"[]\"", js(s, "JSON.stringify(__errs)"));
+        js(s, "localStorage.removeItem('ledger_role_test-manager');localStorage.removeItem(pinKey('test-manager'));localStorage.removeItem('ledger_last_uid');''");
+        try { s.close(); } catch (RuntimeException ignored) { }
+    }
+
+    // 15. 2.1 public / private accounts: new account choice, public list and account open with no code,
+    //     moving out of the private section needs it unlocked, moving in is free.
+    @Test public void j1_publicAndPrivateAccounts() throws Exception {
+        ActivityScenario<MainActivity> s = openPage();
+        SystemClock.sleep(4000);
+        js(s, STUBS);
+        js(s, "(function(){me={uid:'scope-test',admin:true,email:'t@ledger-users.app'};RO=false;roleReady=true;privateUnlocked=false;"
+            + "db.accounts=[{id:'p1',name:'خاص قديم',accountName:'خاص قديم',created:1,tx:[{id:'x1',type:'in',amount:700,ts:Date.now()-5e6,created:1}]},{id:'g1',name:'عام',accountName:'عام',scope:'public',created:2,tx:[{id:'y1',type:'in',amount:300,ts:Date.now()-4e6,created:2}]}];"
+            + "goPublic();return ''})()");
+        SystemClock.sleep(400);
+        String pub = js(s, "JSON.stringify({gate:!!document.getElementById('pinGate'),html:document.getElementById('list').textContent,total:document.querySelector('[data-bal=total]').dataset.v})");
+        Log.i(TAG, "PROOF public list while locked: " + pub);
+        shot("15a-public-list");
+        assertTrue("public list shows only the public account with no code: " + pub, pub.contains("gate\\\":false") && pub.contains("عام") && !pub.contains("خاص قديم") && pub.contains("total\\\":\\\"300"));
+        js(s, "go('g1');''"); SystemClock.sleep(300);
+        String accp = js(s, "JSON.stringify({open:!!document.querySelector('[data-bal=\"acc:g1\"]'),gate:!!document.getElementById('pinGate')})");
+        assertTrue("public account opens with no code: " + accp, accp.contains("open\\\":true") && accp.contains("gate\\\":false"));
+        js(s, "privateUnlocked=true;lockPrivate('background');''");
+        assertEquals("lock keeps the public account open", "true", js(s, "String(!!document.querySelector('[data-bal=\"acc:g1\"]'))").replace("\"", ""));
+
+        js(s, "goPublic();openAccountForm();''"); SystemClock.sleep(300);
+        String def = js(s, "document.getElementById('fScope').dataset.v");
+        js(s, "document.getElementById('fName').value='حساب جديد';saveAccount('');''"); SystemClock.sleep(300);
+        String added = js(s, "JSON.stringify({scope:db.accounts.find(a=>a.name==='حساب جديد')?.scope,inList:document.getElementById('list').textContent.includes('حساب جديد')})");
+        Log.i(TAG, "PROOF new account default " + def + " -> " + added);
+        shot("15b-new-public");
+        assertEquals("new account from the public list defaults to public", "\"public\"", def);
+        assertTrue("saved as public and listed: " + added, added.contains("scope\\\":\\\"public") && added.contains("inList\\\":true"));
+
+        js(s, "openAccountForm('p1');setScope('public');saveAccount('p1');''"); SystemClock.sleep(300);
+        String blocked = js(s, "String(db.accounts.find(a=>a.id==='p1').scope||'private')");
+        assertEquals("cannot take an account out of the private section while it is locked", "\"private\"", blocked);
+        js(s, "closeSheet();privateUnlocked=true;openAccountForm('p1');setScope('public');saveAccount('p1');''"); SystemClock.sleep(300);
+        String moved = js(s, "String(db.accounts.find(a=>a.id==='p1').scope)");
+        js(s, "openAccountForm('g1');setScope('private');saveAccount('g1');''"); SystemClock.sleep(300);
+        String movedIn = js(s, "String(db.accounts.find(a=>a.id==='g1').scope)");
+        Log.i(TAG, "PROOF move: blocked while locked=" + blocked + ", out when open=" + moved + ", into private=" + movedIn);
+        assertEquals("moves out when the section is open", "\"public\"", moved);
+        assertEquals("moves into the private section", "\"private\"", movedIn);
+        assertEquals("no script errors", "\"[]\"", js(s, "JSON.stringify(__errs)"));
         try { s.close(); } catch (RuntimeException ignored) { }
     }
 
     // 14. 2.1 effects on the real page: balances count up after unlock with a gold shine, new row glows,
     //     the check mark draws, forward page slide, near-limit pulse, chart draws, chat bubble pops. No script errors.
     @Test public void i1_effects() throws Exception {
+        // The test phone runs with animations off, which the page reads as «reduced motion»: effects must stay off there.
+        ActivityScenario<MainActivity> r = openPage();
+        String reduced = js(r, "String(fxOff())");
+        Log.i(TAG, "PROOF reduced motion honoured (animations off on the phone): fxOff=" + reduced);
+        assertEquals("effects off when the phone turns motion off", "\"true\"", reduced);
+        try { r.close(); } catch (RuntimeException ignored) { }
+        for (String k : new String[]{"animator_duration_scale", "transition_animation_scale", "window_animation_scale"})
+            InstrumentationRegistry.getInstrumentation().getUiAutomation().executeShellCommand("settings put global " + k + " 1").close();
+        SystemClock.sleep(1500);
+        try { i1Body(); } finally {
+            for (String k : new String[]{"animator_duration_scale", "transition_animation_scale", "window_animation_scale"})
+                InstrumentationRegistry.getInstrumentation().getUiAutomation().executeShellCommand("settings put global " + k + " 0").close();
+        }
+    }
+
+    void i1Body() throws Exception {
         ActivityScenario<MainActivity> s = ActivityScenario.launch(MainActivity.class);
         assertEquals("true", waitJs(s, "!!document.getElementById('lUser')", 30_000));
         SystemClock.sleep(4000);

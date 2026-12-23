@@ -102,7 +102,7 @@ public class MainActivity extends FragmentActivity {
         current = new WeakReference<>(this);
         bio = getSharedPreferences("ledger_biometric", MODE_PRIVATE);
         applyCallWindow(getIntent());
-        web = new WebView(this);
+        web = new WebView(this); web.setBackgroundColor(0xFFF5F7FB);   // no white frame before the page draws
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setMediaPlaybackRequiresUserGesture(false);
         WebViewAssetLoader loader = new WebViewAssetLoader.Builder().addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this)).build();
