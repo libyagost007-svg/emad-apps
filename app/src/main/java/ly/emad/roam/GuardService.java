@@ -34,7 +34,7 @@ import java.util.Set;
  */
 public class GuardService extends AccessibilityService {
     static final int LOCK = 0, UNLOCK = 1, TOGGLE = 2, SET_DATA = 3, SET_NET = 4;
-    static volatile GuardService self;
+    public static volatile GuardService self;
 
     // صفوف صفحة الشرائح لاختيار خط البيانات، وصفحة الشبكة لاختيار نوع التغطية
     private static final String[] DATA_ROW = {
@@ -98,6 +98,7 @@ public class GuardService extends AccessibilityService {
 
     /** بعد انتهاء العملية: إذا ظهرت صفحة سامسونج متأخرة نغلقها فور ظهورها. */
     @Override public void onAccessibilityEvent(AccessibilityEvent e) {
+        if (UssdWin.armed()) UssdWin.onEvent(this);   // نافذة قوائم الشركة اللي طلبها «رصيد»
         // أثناء العملية: كل تغيّر في نافذة الإعدادات يوقظ المحرك فورًا بدل انتظار مؤقت ثابت
         if (busy && !finishing) { if (settling) kickSettle(); else if (!choosing && !scanning) kick(); return; }
         if (SystemClock.elapsedRealtime() > watchUntil) return;
@@ -707,6 +708,13 @@ public class GuardService extends AccessibilityService {
             try { getSystemService(WindowManager.class).addView(v, lp); cover = v; } catch (RuntimeException ignored) { }
         }
         h.postDelayed(uncover, 450);
+    }
+
+    /** غطاء معتم فوق نافذة الشركة وحارس يقراها ويكتب فيها. */
+    void ussdCover(long ms) {
+        coverFlash();
+        h.removeCallbacks(uncover);
+        h.postDelayed(uncover, ms);
     }
 
     private boolean finishing; // بعد إعلان النتيجة لا تُعاد أي خطوة (كانت الأحداث توقظ المحرك فيُنهي مرة ثانية)

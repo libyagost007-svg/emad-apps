@@ -16,5 +16,7 @@
             android:theme="@android:style/Theme.Material.Light.NoActionBar"/>
         <activity android:name=".FakeNetActivity" android:exported="false" android:label="الشبكات المحمولة"
             android:theme="@android:style/Theme.Material.Light.NoActionBar"/>
+        <activity android:name=".FakeUssdActivity" android:exported="false" android:label="رسالة الشبكة"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar"/>
     </application>
 </manifest>

@@ -62,6 +62,7 @@ public class RasedDeviceTest {
     static UiAutomation ui;
     static Context ctx;
     static final Map<String, String> replies = new ConcurrentHashMap<>();
+    static final String HIS_121 = "1.الرصيد والصلاحية\n2.الإنترنت\n3.خدمات اخرى\n4.اللغة";
 
     static String date(int plusDays) {
         Calendar c = Calendar.getInstance();
@@ -87,9 +88,9 @@ public class RasedDeviceTest {
                 line(2, Codes.MADAR, "ALMADAR", "0910000001", true)));
         replies.put("*111#", "رصيدك الحالي 18.750 د.ل صالح حتى " + date(9));
         replies.put("*000*0#", "باقة نت: متبقي 7.4 GB من 20 GB، تنتهي في " + date(9));
-        // ليبيانا: *121# قائمة؛ الاستعلام هو الخيار 3، والباقي فيه فلوس وما ينختارش
-        replies.put("*121#", "1. شحن الرصيد\n2. تحويل رصيد\n3. استعلام عن الرصيد\n4. سلفني");
-        replies.put("*121*3#", "رصيدك 4.200 د.ل");
+        // ليبيانا: *121# قائمة جوال عماد الحقيقية (من صورة الشاشة)؛ الرصيد هو الخيار 1، والباقي ما ينختارش
+        replies.put("*121#", HIS_121);
+        replies.put("*121*1#", "رصيدك 4.200 د.ل");
         replies.put("*222#", "الرصيد المتبقي من باقتك 1.1GB صالحة حتى " + date(12));
         replies.put("*131#", "المتبقي 140 دقيقة و 50 رسالة");
         replies.put("*777#", "1. شحن\n2. تحويل رصيد\n3. سلفني");
@@ -98,13 +99,18 @@ public class RasedDeviceTest {
             return replies.get(code);
         };
         Caller.fake = true;
+        // نافذة الشركة: مقفولة إلا في الاختبارات اللي تبيها (حتى لو خدمة حارس شغالة من اختبار ثاني)
+        ly.emad.roam.UssdWin.forceReady = false;
         // لو شاشة رصيد انفتحت في اختبارات حارس وطلبت كود حقيقي، نستنوه يكمل قبل الردود الوهمية
         long end = SystemClock.uptimeMillis() + 60000;
         while (Ussd.busy() && SystemClock.uptimeMillis() < end) SystemClock.sleep(200);
         Store.reset(ctx);
     }
 
-    @AfterClass public static void tearDown() { Ussd.fake = null; Lines.fake = null; Caller.fake = false; }
+    @AfterClass public static void tearDown() {
+        Ussd.fake = null; Lines.fake = null; Caller.fake = false;
+        ly.emad.roam.UssdWin.forceReady = null; ly.emad.roam.UssdWin.allowOwnForTest = false;
+    }
 
     static String shell(String cmd) {
         try (ParcelFileDescriptor pfd = ui.executeShellCommand(cmd);
@@ -206,12 +212,12 @@ public class RasedDeviceTest {
             long end = SystemClock.uptimeMillis() + 10000;
             while (SystemClock.uptimeMillis() < end && !sent("3|*131#")) SystemClock.sleep(200);
             // كل كود من شريحته، والمدار بالأكواد المؤكدة
-            for (String x : new String[]{"2|*111#", "2|*000*0#", "3|*121#", "3|*121*3#", "3|*222#", "3|*131#"}) assertTrue(x, sent(x));
+            for (String x : new String[]{"2|*111#", "2|*000*0#", "3|*121#", "3|*121*1#", "3|*222#", "3|*131#"}) assertTrue(x, sent(x));
             assertFalse("المدار ما عندهاش كود دقايق", sent("2|*131#"));
-            // من قائمة *121# اختار الاستعلام بس، وما لمسش الشحن ولا التحويل ولا السلفة
-            for (String x : new String[]{"3|*121*1#", "3|*121*2#", "3|*121*4#"}) assertFalse(x, sent(x));
-            assertEquals("*121*3#", Store.learned(ctx, "s3", Codes.BAL));
-            assertTrue(waitText(s, "line.codes.s3", "*121*3#").contains("*222#"));
+            // من قائمة *121# اختار «الرصيد والصلاحية» بس، وما لمسش الإنترنت ولا الخدمات ولا اللغة
+            for (String x : new String[]{"3|*121*2#", "3|*121*3#", "3|*121*4#"}) assertFalse(x, sent(x));
+            assertEquals("*121*1#", Store.learned(ctx, "s3", Codes.BAL));
+            assertTrue(waitText(s, "line.codes.s3", "*121*1#").contains("*222#"));
             assertTrue(text(s, "line.codes.s2").contains("*111#"));
             // خط التجوال (المدار هنا) أول، وما فيش شريط تبويبات «رصيد» القديم
             assertNotNull(find(s, "home.charge"));
@@ -303,7 +309,7 @@ public class RasedDeviceTest {
             // الرصيد من قائمة *121#
             click(s, "codes.test.0");
             p = waitText(s, "codes.parsed", "4.200");
-            assertTrue(p, p.contains("*121*3#"));
+            assertTrue(p, p.contains("*121*1#"));
             // قائمة كلها فلوس: ما يختارش منها شي
             type(s, "codes.in.0", "*777#");
             click(s, "codes.test.0");
@@ -893,7 +899,7 @@ public class RasedDeviceTest {
         replies.put("*122*0921234567*5000#", "هل تريد تحويل 5 د.ل إلى 0921234567؟ 1.نعم 2.لا");
         try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
             openServicesOn(s, "s3");
-            click(s, "svc.group.2");
+            click(s, "svc.group." + Services.G_BAL);
             Ussd.sent.clear();
             click(s, "svc.تحويل رصيد");
             assertNotNull(find(s, "sess.field.NUMBER"));
@@ -952,7 +958,7 @@ public class RasedDeviceTest {
         RasedActivity.lastSms = null;
         try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
             openServicesOn(s, "s3");
-            click(s, "svc.group.3");
+            click(s, "svc.group." + Services.G_SMS);
             Ussd.sent.clear();
             click(s, "svc.أنغامي يومي");
             assertTrue(text(s, "sess.confirm.code").contains("10700"));
@@ -963,9 +969,131 @@ public class RasedDeviceTest {
             // المدار: قائمة خدماته غير
             click(s, "svc.line.s2");
             click(s, "svc.group.0");
-            assertNotNull(find(s, "svc.حصة النت"));
+            assertNotNull(find(s, "svc.الحصة الحالية"));
             assertNull(find(s, "svc.نقاطي"));
             shot("30-madar-services");
+        }
+    }
+
+    /** تشغيل خدمة حارس (إمكانية الوصول) باش تقرا النافذة المقلّدة. */
+    static void companyWindowOn() {
+        if (ly.emad.roam.GuardService.self == null) {
+            shell("settings put secure enabled_accessibility_services ly.emad.roam/ly.emad.roam.GuardService");
+            shell("settings put secure accessibility_enabled 1");
+        }
+        long end = SystemClock.uptimeMillis() + 20000;
+        while (ly.emad.roam.GuardService.self == null && SystemClock.uptimeMillis() < end) SystemClock.sleep(200);
+        assertNotNull("خدمة حارس ما اشتغلتش", ly.emad.roam.GuardService.self);
+        ly.emad.roam.UssdWin.allowOwnForTest = true;
+        ly.emad.roam.UssdWin.forceReady = null;
+        ly.emad.roam.UssdWin.reads = 0;
+        ly.emad.roam.UssdWin.closes = 0;
+        ly.emad.roam.UssdWin.typed.clear();
+        ly.emad.roam.FakeUssdActivity.visited.clear();
+    }
+
+    static void companyWindowOff() {
+        ly.emad.roam.UssdWin.allowOwnForTest = false;
+        ly.emad.roam.UssdWin.forceReady = false;
+        ly.emad.roam.UssdWin.disarm();
+    }
+
+    /** ليبيانا ترد على *121# بقائمة في نافذة سامسونج (مش للتطبيق)، والكود المتسلسل *121*1# مرفوض (-1). */
+    @Test public void t31_balanceReadFromCompanyWindowWhenChainedRefused() {
+        String keep121 = replies.get("*121#"), keep1 = replies.get("*121*1#");
+        replies.put("*121#", "WIN");
+        replies.put("*121*1#", "ERR:-1");
+        ly.emad.roam.FakeUssdActivity.tree.put("*121#", HIS_121);
+        ly.emad.roam.FakeUssdActivity.tree.put("*121#|1", "رصيدك 9.350 د.ل صالح حتى " + date(40));
+        Store.forget(ctx, "s3", Codes.BAL);
+        companyWindowOn();
+        try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
+            waitIdle();
+            Ussd.sent.clear();
+            ly.emad.roam.UssdWin.typed.clear();
+            ly.emad.roam.FakeUssdActivity.visited.clear();
+            waitView(s, "line.refresh.s3", 8000);
+            click(s, "line.refresh.s3");
+            String b = waitText(s, "line.balance.s3", "9.350");
+            assertTrue(b, b.contains("9.350"));
+            assertTrue(sent("3|*121#"));
+            assertTrue("جرب المتسلسل قبل", sent("3|*121*1#"));
+            assertTrue("كتب الخيار في النافذة", sent("3|*121# > 1"));
+            assertEquals("كتب 1 بس (الرصيد)", List.of("1"), new ArrayList<>(ly.emad.roam.UssdWin.typed));
+            assertTrue(ly.emad.roam.FakeUssdActivity.visited.contains("*121#|1"));
+            for (String x : new String[]{"*121#|2", "*121#|3", "*121#|4"}) assertFalse(x, ly.emad.roam.FakeUssdActivity.visited.contains(x));
+            assertTrue("سكّر النافذة", ly.emad.roam.UssdWin.closes >= 2);
+            shot("31-company-window");
+        } finally {
+            companyWindowOff();
+            replies.put("*121#", keep121); replies.put("*121*1#", keep1);
+            ly.emad.roam.FakeUssdActivity.tree.clear();
+            Store.forget(ctx, "s3", Codes.BAL);
+        }
+    }
+
+    /** المدار: *000*0# مرفوض، فنمشوا لقائمة *000# في نافذتها ونختاروا «الحصة الحالية» بس (مش الباقات). */
+    @Test public void t32_madarQuotaFromMenuWindowNeverPicksMoney() {
+        String keep = replies.get("*000*0#");
+        replies.put("*000*0#", "ERR:-1");
+        replies.put("*000#", "WIN");
+        replies.put("*000*2#", "ERR:-1");
+        ly.emad.roam.FakeUssdActivity.tree.put("*000#", "1. الباقات
+2. الحصة الحالية
+3. نت لغيرك
+4. نت في وقته");
+        ly.emad.roam.FakeUssdActivity.tree.put("*000#|2", "متبقي 3.2 GB من 20 GB، تنتهي في " + date(15));
+        Store.forget(ctx, "s2", Codes.DATA);
+        companyWindowOn();
+        try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
+            waitIdle();
+            Ussd.sent.clear();
+            ly.emad.roam.UssdWin.typed.clear();
+            waitView(s, "line.refresh.s2", 8000);
+            click(s, "line.refresh.s2");
+            String d = waitText(s, "line.data.s2", "3.2");
+            assertTrue(d, d.contains("3.2"));
+            assertTrue(sent("2|*000*0#"));
+            assertTrue(sent("2|*000# > 2"));
+            assertEquals(List.of("2"), new ArrayList<>(ly.emad.roam.UssdWin.typed));
+            for (String x : new String[]{"*000#|1", "*000#|3", "*000#|4"}) assertFalse("ما يختارش " + x, ly.emad.roam.FakeUssdActivity.visited.contains(x));
+            shot("32-madar-window");
+        } finally {
+            companyWindowOff();
+            replies.put("*000*0#", keep);
+            replies.remove("*000#"); replies.remove("*000*2#");
+            ly.emad.roam.FakeUssdActivity.tree.clear();
+            Store.forget(ctx, "s2", Codes.DATA);
+        }
+    }
+
+    /** فحص الأكواد: يطلب أكواد الاستعلام بس، ويعلّم كل واحد، و«اعتمد اللي خدموا» يبدّل اللي ما خدمش بس. */
+    @Test public void t33_codeCheckRunsInquiryOnlyAndKeepsWorking() {
+        String keep = replies.remove("*111#");
+        replies.put("*140#", "1.كلمني
+2.حولي
+4.الرصيد
+7.اللغة");
+        try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
+            waitIdle();
+            click(s, "home.codes");
+            click(s, "codes.op.1");
+            Ussd.sent.clear();
+            click(s, "codes.check");
+            waitView(s, "codes.check.use", 60000);
+            String box = text(s, "codes.check.st.*111#");
+            assertTrue(box, box.contains("✕"));
+            assertTrue(text(s, "codes.check.st.*000*0#").contains("✓"));
+            assertTrue(text(s, "codes.check.st.*140#").contains("☰"));
+            // ما طلب حتى كود فيه فلوس
+            for (String x : new String[]{"2|*112", "2|*140*5#", "2|*140*4*4#", "2|*001#"}) assertFalse(x, sentAny(x));
+            shot("33-code-check");
+            click(s, "codes.check.use");
+            assertEquals("النت خدم: يقعد", "*000*0#", Store.code(ctx, Codes.MADAR, Codes.DATA));
+        } finally {
+            replies.put("*111#", keep);
+            replies.remove("*140#");
+            Store.resetCodes(ctx, Codes.MADAR);
         }
     }
 }

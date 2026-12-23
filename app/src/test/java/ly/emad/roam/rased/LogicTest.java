@@ -145,6 +145,7 @@ public class LogicTest {
         assertEquals("*111#", Codes.def(Codes.MADAR, Codes.BAL));
         assertEquals("*000*0#", Codes.def(Codes.MADAR, Codes.DATA));
         assertEquals("*000#", Codes.menuFallback(Codes.MADAR, Codes.DATA));
+        assertEquals("*140#", Codes.menuFallback(Codes.MADAR, Codes.BAL));
         assertEquals("*121#", Codes.def(Codes.LIBYANA, Codes.BAL));
         assertEquals("*222#", Codes.def(Codes.LIBYANA, Codes.DATA));
         assertEquals("*131#", Codes.def(Codes.LIBYANA, Codes.MIN));

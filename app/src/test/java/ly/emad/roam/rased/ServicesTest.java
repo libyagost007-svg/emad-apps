@@ -44,7 +44,7 @@ public class ServicesTest {
 
     @Test public void transferAmountGoesInDirhams() {
         Services.Svc tr = null;
-        for (Services.Svc s : Services.of(Codes.LIBYANA, 2)) if (s.name.equals("تحويل رصيد")) tr = s;
+        for (Services.Svc s : Services.of(Codes.LIBYANA, Services.G_BAL)) if (s.name.equals("تحويل رصيد")) tr = s;
         assertNotNull(tr);
         assertEquals(List.of("NUMBER", "AMOUNT_DH"), tr.fields());
         assertNull(Services.check("NUMBER", "092 123 4567"));
@@ -88,7 +88,7 @@ public class ServicesTest {
                 assertTrue(s.name + " مكرر", seen.add(s.key()));
                 if (s.money()) money++; else inq++;
                 // أي اسم فيه كلمة فلوس لازم يكون «فيه فلوس»
-                if (Menu.blocked(s.name) && !s.code.startsWith("*#")) assertTrue(s.name, s.money());
+                if (Menu.blocked(s.name) && !s.code.startsWith("*#") && s.form != Services.CALL) assertTrue(s.name, s.money());
                 if (s.form == Services.USSD) assertTrue(s.code, s.code.matches("[*#]{1,2}[0-9*#A-Z_]*#"));
                 if (s.form == Services.SMS) assertFalse(s.smsTo.isEmpty());
             }
@@ -98,7 +98,35 @@ public class ServicesTest {
         }
         assertTrue(Services.byCode(Codes.MADAR, "*000#").money());
         assertFalse(Services.byCode(Codes.MADAR, "*111#").money());
+        assertFalse(Services.byCode(Codes.MADAR, "*000*0#").money());
+        // من المواقع الرسمية اليوم: *626# انشالت صفحته، و*000*0# مكتوب صريح
+        assertNull(Services.byCode(Codes.LIBYANA, "*626#"));
+        assertNull(Services.byCode(Codes.LIBYANA, "*020#"));
+        int smsL = 0;
+        for (Services.Svc s : Services.of(Codes.LIBYANA, Services.G_SMS)) { assertEquals(Services.SMS, s.form); assertTrue(s.money()); smsL++; }
+        assertTrue(smsL >= 50);
+        // أي حاجة تغيّر ولا توصل لحد ثاني فيها تأكيد حتى لو مجانية
+        assertTrue(Services.byCode(Codes.LIBYANA, "*135*NUMBER#").money());
+        assertEquals("يغيّر", Services.byCode(Codes.LIBYANA, "##21#").badge());
     }
+
+    @Test public void realMenusPickInquiryOnly() {
+        // قائمة *121# من شاشة جوال عماد: الرصيد هو 1
+        String l121 = "1.الرصيد والصلاحية\n2.الإنترنت\n3.خدمات اخرى\n4.اللغة";
+        assertEquals(1, Menu.pick(Menu.options(l121), Codes.BAL));
+        // المدار *140# (موقع المدار: 4 الرصيد ثم 2 قيمة الرصيد، و1 تحويل الرصيد ما ينختارش)
+        String m140 = "1.كلمني\n2.حولي\n4.الرصيد\n7.اللغة";
+        assertEquals(4, Menu.pick(Menu.options(m140), Codes.BAL));
+        String m1404 = "1.تحويل الرصيد\n2.قيمة الرصيد\n4.عبي لغيرك";
+        assertEquals(2, Menu.pick(Menu.options(m1404), Codes.BAL));
+        // المدار *000#: «الحصة الحالية» بس، مش الباقات ولا نت لغيرك
+        String m000 = "1. الباقات\n2. الحصة الحالية\n3. نت لغيرك\n4. نت في وقته";
+        assertEquals(2, Menu.pick(Menu.options(m000), Codes.DATA));
+        assertEquals(-1, Menu.pick(Menu.options("1. الباقات\n2. نت لغيرك\n3. ترقية 5G"), Codes.DATA));
+        assertEquals("*121*1#", Ussd_chained("*121#", "1"));
+    }
+
+    private static String Ussd_chained(String root, String n) { return Menu.chain(root, Integer.parseInt(n)); }
 
     @Test public void priceAsTheCompanySaidIt() {
         assertEquals("10 د.ل", Services.priceIn(OFFER));

@@ -72,7 +72,7 @@ final class Refresh {
     private static void step(Context c, Lines.Line l, Store.Snap s, List<Integer> kinds, int i, Done done) {
         Progress p = progress.get(l.key());
         // ما فيش شبكة، وضع الطيران، ولا الشركة ما ردتش: ما نكملوش باقي الأكواد (ما يعلقش)، وآخر قراية تقعد
-        boolean stop = i > 0 && Ussd.stops(s.error);
+        boolean stop = i > 0 && Ussd.stopsLine(s.error);
         if (stop || i >= kinds.size()) {
             Store.putSnap(c, l.key(), s);
             after(c, l, s);
@@ -114,53 +114,70 @@ final class Refresh {
     }
 
     /**
-     * يطلب الكود ويقرا الرد. لو الرد قائمة: نختاروا خيار الاستعلام ونطلبوه متسلسل (لين 3 مستويات).
+     * يطلب الكود ويقرا الرد. لو الرد قائمة (سامسونج تفتحها في نافذتها وحارس يقراها): نختاروا خيار الاستعلام بس
+     * ونطلبوه بالكود المتسلسل (*121*1#). لو الشركة ما قبلتش المتسلسل، نكتبوا الخيار في نافذتها (لين 3 مستويات).
      * ok = جاب رقم ينفع.
      */
     static void ask(Context c, Lines.Line l, Store.Snap s, int kind, String code, int depth, Ok cb) {
+        askPath(c, l, s, kind, code, new ArrayList<>(), depth, cb);
+    }
+
+    private static void askPath(Context c, Lines.Line l, Store.Snap s, int kind, String root, List<String> picks, int depth, Ok cb) {
+        String code = picks.isEmpty() ? root : Ussd.chained(root, picks);
         Progress p = progress.get(l.key());
         if (p != null && p.running() && !code.equals(p.code)) { p.code = code; tell(); }
         Ussd.run(c, l.subId, code, (reply, err) -> {
-            if (reply == null) {
-                if (err != null) s.error = err;
-                cb.ok(false);
+            if (reply == null && !picks.isEmpty() && !Ussd.stops(err) && ly.emad.roam.UssdWin.ready(c)) {
+                // الشركة ما قبلتش الكود المتسلسل: نفتحوا الأصلي ونكتبوا الخيارات في نافذتها
+                Ussd.runPath(c, l.subId, root, picks, (r2, e2) -> handle(c, l, s, kind, root, picks, code, depth, r2, e2, cb));
                 return;
             }
-            Parser.Reading r = Parser.parse(reply);
-            if (!r.empty()) {
-                s.r.merge(r);
-                s.raw = reply.trim();
-                s.rawCode = code;
-                s.at = System.currentTimeMillis();
-                if (depth > 0) Store.learn(c, l.key(), kind, code);
-                s.error = "";
-                cb.ok(true);
-                return;
-            }
-            if (r.menu && kind == Codes.DATA && Services.inquiryMenu(reply)) {
-                // قائمة باقات للاستفسار (زي *222#): نسألوا على كل باقة ونجيبوا حصتها
-                scanPackages(c, l, s, code, reply, cb);
-                return;
-            }
-            if (r.menu) {
-                List<Menu.Opt> opts = Menu.options(reply);
-                int n = Menu.pick(opts, kind);
-                String nextCode = n > 0 ? Menu.chain(code, n) : null;
-                if (nextCode != null && depth < Menu.MAX_DEPTH) {
-                    ask(c, l, s, kind, nextCode, depth + 1, cb);
-                    return;
-                }
-                s.raw = reply.trim();
-                s.rawCode = code;
-                s.error = "قائمة " + code + " ما فيهاش خيار «" + Codes.KIND_NAME[kind] + "» للاستعلام";
-                cb.ok(false);
+            handle(c, l, s, kind, root, picks, code, depth, reply, err, cb);
+        });
+    }
+
+    private static void handle(Context c, Lines.Line l, Store.Snap s, int kind, String root, List<String> picks, String code,
+                               int depth, String reply, String err, Ok cb) {
+        if (reply == null) {
+            if (err != null) s.error = err + (picks.isEmpty() ? "" : " · " + code);
+            cb.ok(false);
+            return;
+        }
+        Parser.Reading r = Parser.parse(reply);
+        if (!r.empty()) {
+            s.r.merge(r);
+            s.raw = reply.trim();
+            s.rawCode = code;
+            s.at = System.currentTimeMillis();
+            if (depth > 0) Store.learn(c, l.key(), kind, code);
+            s.error = "";
+            cb.ok(true);
+            return;
+        }
+        if (r.menu && kind == Codes.DATA && Services.inquiryMenu(reply)) {
+            // قائمة باقات للاستفسار (زي *222#): نسألوا على كل باقة ونجيبوا حصتها
+            scanPackages(c, l, s, code, reply, cb);
+            return;
+        }
+        if (r.menu) {
+            List<Menu.Opt> opts = Menu.options(reply);
+            int n = Menu.pick(opts, kind);
+            if (n > 0 && depth < Menu.MAX_DEPTH) {
+                List<String> next = new ArrayList<>(picks);
+                next.add(String.valueOf(n));
+                askPath(c, l, s, kind, root, next, depth + 1, cb);
                 return;
             }
             s.raw = reply.trim();
             s.rawCode = code;
-            if (r.error) s.error = "الشركة ردت على " + code + " بخطأ";
+            s.error = "قائمة " + code + " ما فيهاش خيار «" + Codes.KIND_NAME[kind] + "» للاستعلام";
             cb.ok(false);
-        });
+            return;
+        }
+        s.raw = reply.trim();
+        s.rawCode = code;
+        if (r.error) s.error = "الشركة ردت على " + code + " بخطأ";
+        cb.ok(false);
     }
 
     /**
