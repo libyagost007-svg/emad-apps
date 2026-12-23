@@ -80,15 +80,15 @@ C/C++: 7 warnings generated.
 > Task :app:mergeReleaseNativeDebugMetadata
 > Task :app:packageReleaseResources
 > Task :app:createReleaseCompatibleScreenManifests
-> Task :app:parseReleaseLocalResources
 > Task :app:extractDeepLinksRelease
+> Task :app:parseReleaseLocalResources
 > Task :app:mergeReleaseResources
 > Task :app:processReleaseMainManifest
 > Task :app:processReleaseManifest
 > Task :app:javaPreCompileRelease
-> Task :app:extractProguardFiles
 > Task :app:processReleaseManifestForPackage
 > Task :app:mergeReleaseArtProfile
+> Task :app:extractProguardFiles
 > Task :app:mergeReleaseStartupProfile
 > Task :app:mergeReleaseShaders
 > Task :app:compileReleaseShaders NO-SOURCE
@@ -103,8 +103,8 @@ C/C++: 7 warnings generated.
 > Task :app:writeReleaseSigningConfigVersions
 > Task :app:preDebugBuild UP-TO-DATE
 > Task :app:mergeDebugNativeDebugMetadata NO-SOURCE
-> Task :app:processReleaseResources
 > Task :app:generateDebugBuildConfig
+> Task :app:processReleaseResources
 > Task :app:checkDebugAarMetadata
 > Task :app:generateDebugResValues
 > Task :app:mapDebugSourceSetPaths
@@ -112,10 +112,9 @@ C/C++: 7 warnings generated.
 > Task :app:convertLinkedResourcesToProtoRelease
 > Task :app:packageDebugResources
 > Task :app:createDebugCompatibleScreenManifests
-> Task :app:parseDebugLocalResources
 > Task :app:extractDeepLinksDebug
+> Task :app:parseDebugLocalResources
 > Task :app:processDebugMainManifest
-> Task :app:mergeDebugResources
 > Task :app:processDebugManifest
 > Task :app:processDebugManifestForPackage
 > Task :app:javaPreCompileDebug
@@ -123,12 +122,13 @@ C/C++: 7 warnings generated.
 > Task :app:compileDebugShaders NO-SOURCE
 > Task :app:generateDebugAssets UP-TO-DATE
 > Task :app:mergeDebugAssets
+> Task :app:mergeDebugResources
 > Task :app:desugarDebugFileDependencies
 > Task :app:compressDebugAssets
 > Task :app:checkDebugDuplicateClasses
 > Task :app:configureCMakeDebug[x86_64]
-> Task :app:compileReleaseKotlin
 > Task :app:processDebugResources
+> Task :app:compileReleaseKotlin
 > Task :app:mergeExtDexDebug
 
 > Task :app:compileReleaseKotlin
@@ -226,16 +226,15 @@ C/C++: 7 warnings generated.
 > Task :app:mergeDebugAndroidTestAssets
 > Task :app:compressDebugAndroidTestAssets
 > Task :app:desugarDebugAndroidTestFileDependencies
-> Task :app:checkDebugAndroidTestDuplicateClasses
 > Task :app:processDebugAndroidTestResources
-> Task :app:mergeExtDexDebugAndroidTest
-> Task :app:mergeLibDexDebugAndroidTest
+> Task :app:checkDebugAndroidTestDuplicateClasses
 > Task :app:mergeDebugAndroidTestJniLibFolders
+> Task :app:mergeLibDexDebugAndroidTest
 > Task :app:mergeDebugAndroidTestNativeLibs NO-SOURCE
 > Task :app:stripDebugAndroidTestDebugSymbols NO-SOURCE
 > Task :app:validateSigningDebugAndroidTest
 > Task :app:writeDebugAndroidTestSigningConfigVersions
-
+> Task :app:mergeExtDexDebugAndroidTest
 > Task :app:compileDebugKotlin
 w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/Camera.kt:263:115 'val Icons.Rounded.NoteAdd: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.NoteAdd.
 w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/DocScreens.kt:189:36 'val Icons.Rounded.RotateRight: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.RotateRight.
@@ -252,11 +251,15 @@ w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh
 
 > Task :app:compileDebugJavaWithJavac
 > Task :app:dexBuilderDebug
-> Task :app:mergeDebugGlobalSynthetics
 > Task :app:processDebugJavaRes
+> Task :app:mergeDebugGlobalSynthetics
 > Task :app:bundleDebugClassesToCompileJar
 > Task :app:mergeProjectDexDebug
 > Task :app:mergeDebugJavaResource
+> Task :app:minifyReleaseWithR8
+> Task :app:packageDebug
+> Task :app:createDebugApkListingFileRedirect
+> Task :app:assembleDebug
 > Task :app:compileDebugAndroidTestKotlin
 > Task :app:compileDebugAndroidTestJavaWithJavac
 > Task :app:dexBuilderDebugAndroidTest
@@ -264,13 +267,9 @@ w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh
 > Task :app:processDebugAndroidTestJavaRes
 > Task :app:mergeProjectDexDebugAndroidTest
 > Task :app:mergeDebugAndroidTestJavaResource
-> Task :app:packageDebug
-> Task :app:createDebugApkListingFileRedirect
-> Task :app:assembleDebug
 > Task :app:packageDebugAndroidTest
 > Task :app:createDebugAndroidTestApkListingFileRedirect
 > Task :app:assembleDebugAndroidTest
-> Task :app:minifyReleaseWithR8
 > Task :app:compileReleaseArtProfile
 > Task :app:shrinkReleaseRes
 > Task :app:convertShrunkResourcesToBinaryRelease
@@ -278,7 +277,7 @@ w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh
 > Task :app:packageRelease
 > Task :app:createReleaseApkListingFileRedirect
 > Task :app:assembleRelease
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_5-1798026891837.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_5-1798027937180.json
 
 [Incubating] Problems report is available at: file:///home/runner/work/emad-apps/emad-apps/build/reports/problems/problems-report.html
 
@@ -288,5 +287,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.14.3/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD SUCCESSFUL in 3m 6s
+BUILD SUCCESSFUL in 3m 38s
 118 actionable tasks: 118 executed

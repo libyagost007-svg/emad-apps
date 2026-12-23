@@ -1,133 +1,36 @@
 
-ly.emad.nasikh.EdgeTest:
-Error in e01_outlookMissing(ly.emad.nasikh.EdgeTest):
-java.lang.AssertionError: ما قدرناش نكتبوا في: صاحب الإذن
-	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.Base.type(Base.kt:53)
-	at ly.emad.nasikh.EdgeTest.readyExit(EdgeTest.kt:19)
-	at ly.emad.nasikh.EdgeTest.readyExit$default(EdgeTest.kt:17)
-	at ly.emad.nasikh.EdgeTest.e01_outlookMissing(EdgeTest.kt:25)
-
-Error in e02_manualWhenServiceOff(ly.emad.nasikh.EdgeTest):
-java.lang.AssertionError: ما قدرناش نكتبوا في: صاحب الإذن
-	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.Base.type(Base.kt:53)
-	at ly.emad.nasikh.EdgeTest.readyExit(EdgeTest.kt:19)
-	at ly.emad.nasikh.EdgeTest.readyExit$default(EdgeTest.kt:17)
-	at ly.emad.nasikh.EdgeTest.e02_manualWhenServiceOff(EdgeTest.kt:33)
-
-Error in e03_noSendButton(ly.emad.nasikh.EdgeTest):
-java.lang.AssertionError: ما قدرناش نكتبوا في: صاحب الإذن
-	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.Base.type(Base.kt:53)
-	at ly.emad.nasikh.EdgeTest.readyExit(EdgeTest.kt:19)
-	at ly.emad.nasikh.EdgeTest.readyExit$default(EdgeTest.kt:17)
-	at ly.emad.nasikh.EdgeTest.e03_noSendButton(EdgeTest.kt:44)
-
-Error in e04_wrongAccount(ly.emad.nasikh.EdgeTest):
-java.lang.AssertionError: ما قدرناش نكتبوا في: صاحب الإذن
-	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.Base.type(Base.kt:53)
-	at ly.emad.nasikh.EdgeTest.readyExit(EdgeTest.kt:19)
-	at ly.emad.nasikh.EdgeTest.e04_wrongAccount(EdgeTest.kt:55)
-
+ly.emad.nasikh.EdgeTest:....
 Error in e05_rightAccount(ly.emad.nasikh.EdgeTest):
-java.lang.AssertionError: ما قدرناش نكتبوا في: صاحب الإذن
+java.lang.AssertionError: اتبعت
 	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.Base.type(Base.kt:53)
-	at ly.emad.nasikh.EdgeTest.readyExit(EdgeTest.kt:19)
-	at ly.emad.nasikh.EdgeTest.e05_rightAccount(EdgeTest.kt:64)
-
-Error in e06_missingFieldsAndRecipients(ly.emad.nasikh.EdgeTest):
-java.lang.AssertionError: ما قدرناش نكتبوا في: صاحب الإذن
-	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.Base.type(Base.kt:53)
-	at ly.emad.nasikh.EdgeTest.e06_missingFieldsAndRecipients(EdgeTest.kt:73)
-
+	at ly.emad.nasikh.Base.until(Base.kt:59)
+	at ly.emad.nasikh.EdgeTest.e05_rightAccount(EdgeTest.kt:66)
+.
 Error in e07_badMailAndDuplicateDept(ly.emad.nasikh.EdgeTest):
-java.lang.AssertionError: ما قدرناش نكتبوا في: اسم الإدارة
-	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.Base.type(Base.kt:53)
-	at ly.emad.nasikh.EdgeTest.e07_badMailAndDuplicateDept(EdgeTest.kt:79)
-.
-Error in e09_doubleTap(ly.emad.nasikh.EdgeTest):
-java.lang.AssertionError: ما قدرناش نكتبوا في: صاحب الإذن
-	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.Base.type(Base.kt:53)
-	at ly.emad.nasikh.EdgeTest.readyExit(EdgeTest.kt:19)
-	at ly.emad.nasikh.EdgeTest.readyExit$default(EdgeTest.kt:17)
-	at ly.emad.nasikh.EdgeTest.e09_doubleTap(EdgeTest.kt:97)
-.
-Error in e11_bigAttachment(ly.emad.nasikh.EdgeTest):
-java.lang.AssertionError: ما ظهرش: إنهاء
+java.lang.AssertionError: ما ظهرش: زيد treasury@alwaha.test
 	at org.junit.Assert.fail(Assert.java:89)
 	at ly.emad.nasikh.Base.obj(Base.kt:42)
 	at ly.emad.nasikh.Base.tap(Base.kt:44)
 	at ly.emad.nasikh.Base.tap$default(Base.kt:44)
-	at ly.emad.nasikh.EdgeTest.e11_bigAttachment(EdgeTest.kt:116)
+	at ly.emad.nasikh.EdgeTest.e07_badMailAndDuplicateDept(EdgeTest.kt:81)
+....
 
-
-Time: 157.81
-There were 9 failures:
-1) e01_outlookMissing(ly.emad.nasikh.EdgeTest)
-java.lang.AssertionError: ما قدرناش نكتبوا في: صاحب الإذن
+Time: 259.126
+There were 2 failures:
+1) e05_rightAccount(ly.emad.nasikh.EdgeTest)
+java.lang.AssertionError: اتبعت
 	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.Base.type(Base.kt:53)
-	at ly.emad.nasikh.EdgeTest.readyExit(EdgeTest.kt:19)
-	at ly.emad.nasikh.EdgeTest.readyExit$default(EdgeTest.kt:17)
-	at ly.emad.nasikh.EdgeTest.e01_outlookMissing(EdgeTest.kt:25)
-2) e02_manualWhenServiceOff(ly.emad.nasikh.EdgeTest)
-java.lang.AssertionError: ما قدرناش نكتبوا في: صاحب الإذن
-	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.Base.type(Base.kt:53)
-	at ly.emad.nasikh.EdgeTest.readyExit(EdgeTest.kt:19)
-	at ly.emad.nasikh.EdgeTest.readyExit$default(EdgeTest.kt:17)
-	at ly.emad.nasikh.EdgeTest.e02_manualWhenServiceOff(EdgeTest.kt:33)
-3) e03_noSendButton(ly.emad.nasikh.EdgeTest)
-java.lang.AssertionError: ما قدرناش نكتبوا في: صاحب الإذن
-	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.Base.type(Base.kt:53)
-	at ly.emad.nasikh.EdgeTest.readyExit(EdgeTest.kt:19)
-	at ly.emad.nasikh.EdgeTest.readyExit$default(EdgeTest.kt:17)
-	at ly.emad.nasikh.EdgeTest.e03_noSendButton(EdgeTest.kt:44)
-4) e04_wrongAccount(ly.emad.nasikh.EdgeTest)
-java.lang.AssertionError: ما قدرناش نكتبوا في: صاحب الإذن
-	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.Base.type(Base.kt:53)
-	at ly.emad.nasikh.EdgeTest.readyExit(EdgeTest.kt:19)
-	at ly.emad.nasikh.EdgeTest.e04_wrongAccount(EdgeTest.kt:55)
-5) e05_rightAccount(ly.emad.nasikh.EdgeTest)
-java.lang.AssertionError: ما قدرناش نكتبوا في: صاحب الإذن
-	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.Base.type(Base.kt:53)
-	at ly.emad.nasikh.EdgeTest.readyExit(EdgeTest.kt:19)
-	at ly.emad.nasikh.EdgeTest.e05_rightAccount(EdgeTest.kt:64)
-6) e06_missingFieldsAndRecipients(ly.emad.nasikh.EdgeTest)
-java.lang.AssertionError: ما قدرناش نكتبوا في: صاحب الإذن
-	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.Base.type(Base.kt:53)
-	at ly.emad.nasikh.EdgeTest.e06_missingFieldsAndRecipients(EdgeTest.kt:73)
-7) e07_badMailAndDuplicateDept(ly.emad.nasikh.EdgeTest)
-java.lang.AssertionError: ما قدرناش نكتبوا في: اسم الإدارة
-	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.Base.type(Base.kt:53)
-	at ly.emad.nasikh.EdgeTest.e07_badMailAndDuplicateDept(EdgeTest.kt:79)
-8) e09_doubleTap(ly.emad.nasikh.EdgeTest)
-java.lang.AssertionError: ما قدرناش نكتبوا في: صاحب الإذن
-	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.Base.type(Base.kt:53)
-	at ly.emad.nasikh.EdgeTest.readyExit(EdgeTest.kt:19)
-	at ly.emad.nasikh.EdgeTest.readyExit$default(EdgeTest.kt:17)
-	at ly.emad.nasikh.EdgeTest.e09_doubleTap(EdgeTest.kt:97)
-9) e11_bigAttachment(ly.emad.nasikh.EdgeTest)
-java.lang.AssertionError: ما ظهرش: إنهاء
+	at ly.emad.nasikh.Base.until(Base.kt:59)
+	at ly.emad.nasikh.EdgeTest.e05_rightAccount(EdgeTest.kt:66)
+2) e07_badMailAndDuplicateDept(ly.emad.nasikh.EdgeTest)
+java.lang.AssertionError: ما ظهرش: زيد treasury@alwaha.test
 	at org.junit.Assert.fail(Assert.java:89)
 	at ly.emad.nasikh.Base.obj(Base.kt:42)
 	at ly.emad.nasikh.Base.tap(Base.kt:44)
 	at ly.emad.nasikh.Base.tap$default(Base.kt:44)
-	at ly.emad.nasikh.EdgeTest.e11_bigAttachment(EdgeTest.kt:116)
+	at ly.emad.nasikh.EdgeTest.e07_badMailAndDuplicateDept(EdgeTest.kt:81)
 
 FAILURES!!!
-Tests run: 11,  Failures: 9
+Tests run: 11,  Failures: 2
 
 
