@@ -133,7 +133,7 @@ private class Fx(val bmp: Bitmap, val quad: List<Offset>)
     DisposableEffect(life) { val o = androidx.lifecycle.LifecycleEventObserver { _, e -> if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME && !granted && ContextCompat.checkSelfPermission(ctx, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) granted = true }; life.addObserver(o); onDispose { life.removeObserver(o) } }
     val auto = Prefs.auto; var torch by remember { mutableStateOf(false) }
     // «وقف بعد كل صورة واسألني»: الصفحة اللي انلقطت توا، والكاميرا تستنى ردّه (ما تصوّرش وما تحللش)
-    var asked by remember { mutableStateOf<PageItem?>(null) }; val askOn = Prefs.askEach && purpose == null && replace == null
+    var asked by remember { mutableStateOf<PageItem?>(null) }; val askable = purpose == null && replace == null
     val paused = remember { java.util.concurrent.atomic.AtomicBoolean(false) }; SideEffect { paused.set(asked != null) }
     val track = remember { Tracker() }; var taking by remember { mutableStateOf(false) }; var hold by remember { mutableFloatStateOf(0f) }
     var fx by remember { mutableStateOf<Fx?>(null) }; val fxT = remember { Animatable(0f) }
@@ -181,7 +181,7 @@ private class Fx(val bmp: Bitmap, val quad: List<Offset>)
             val p = if (!card) Engine.add(into, f, replace)
             else if (front == null) { front = f; Nav.say("اقلب البطاقة وصوّر الظهر"); null }
             else { val a = front!!; front = null; Engine.addCard(into, a, f, replace) }
-            if (p != null && askOn && into === doc) asked = p
+            if (p != null && Prefs.askEach && askable && into === doc) asked = p
         }
         fun lost() { f.delete(); taking = false; Nav.say(if (Engine.lowSpace()) Engine.FULL else "ما تمش الالتقاط، عاود المحاولة", true) }
         if (test != null) { (CamTest.photo ?: test).copyTo(f, true); saved() }
@@ -217,7 +217,7 @@ private class Fx(val bmp: Bitmap, val quad: List<Offset>)
             val dt = if (last == 0L) 0f else ((now - last) / 1e9f).coerceAtMost(.1f); last = now
             val t = track.target; val s = track.shown
             track.shown = if (t == null) null else if (s == null) t else List(4) { mix(s[it], t[it], (dt * 13f).coerceAtMost(1f)) }
-            if (auto && asked == null && !taking && fx == null && System.currentTimeMillis() > track.calmUntil && track.armed && t != null && track.steady && track.whole && !track.dim) { hold += dt / .2f; if (hold >= 1f) shoot() } else hold = (hold - dt * 3f).coerceAtLeast(0f)
+            if (Prefs.auto && asked == null && !taking && fx == null && System.currentTimeMillis() > track.calmUntil && track.armed && t != null && track.steady && track.whole && !track.dim) { hold += dt / .2f; if (hold >= 1f) shoot() } else hold = (hold - dt * 3f).coerceAtLeast(0f)
         }
     }
     val import = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(60)) { l: List<Uri> -> if (l.isNotEmpty()) Engine.scope.launchSafe({}) { doc.dir.mkdirs(); val bad = Engine.importAll(doc, l); if (bad > 0) Nav.say("$bad صور ما انفتحتش", true) } }
