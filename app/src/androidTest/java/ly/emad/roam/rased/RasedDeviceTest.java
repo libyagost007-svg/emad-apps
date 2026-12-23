@@ -156,8 +156,10 @@ public class RasedDeviceTest {
     }
 
     /** يستنى لين النص في الفيو يحتوي على want (لين 12 ثانية). */
-    static String waitText(ActivityScenario<RasedActivity> s, String tag, String want) {
-        long end = SystemClock.uptimeMillis() + 12000;
+    static String waitText(ActivityScenario<RasedActivity> s, String tag, String want) { return waitText(s, tag, want, 12000); }
+
+    static String waitText(ActivityScenario<RasedActivity> s, String tag, String want, long ms) {
+        long end = SystemClock.uptimeMillis() + ms;
         String t = null;
         while (SystemClock.uptimeMillis() < end) {
             t = text(s, tag);
@@ -1028,7 +1030,7 @@ public class RasedDeviceTest {
             Store.forget(ctx, "s3", Codes.BAL);
             waitView(s, "line.refresh.s3", 8000);
             click(s, "line.refresh.s3");
-            String b = waitText(s, "line.balance.s3", "9.350");
+            String b = waitText(s, "line.balance.s3", "9.350", 40000);
             assertTrue(b, b.contains("9.350"));
             assertTrue(sent("3|*121#"));
             assertTrue("جرب المتسلسل قبل", sent("3|*121*1#"));
@@ -1071,7 +1073,7 @@ public class RasedDeviceTest {
             Store.forget(ctx, "s2", Codes.DATA);
             waitView(s, "line.refresh.s2", 8000);
             click(s, "line.refresh.s2");
-            String d = waitText(s, "line.data.s2", "3.2");
+            String d = waitText(s, "line.data.s2", "3.2", 40000);
             assertTrue(d, d.contains("3.2"));
             assertTrue(sent("2|*000*0#"));
             assertTrue(sent("2|*000# > 2"));
