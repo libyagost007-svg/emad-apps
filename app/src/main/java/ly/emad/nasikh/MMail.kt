@@ -451,12 +451,16 @@ private fun initials(s: String): String {
         Spacer(Modifier.height(8.dp))
         val st = rememberLazyListState()
         // نزيدوا الأقدم بس لما تنزل انت لآخر القايمة (مش لما القايمة قصيرة وتبان كلها)
-        val atEnd by remember { derivedStateOf { st.canScrollBackward && st.layoutInfo.visibleItemsInfo.lastOrNull()?.index == st.layoutInfo.totalItemsCount - 1 && st.layoutInfo.totalItemsCount > 4 } }
+        // (اللمسة تتحسب حتى لو القايمة قصيرة وما تتمررش)
+        var touched by remember(Mail.folder) { mutableStateOf(false) }
+        LaunchedEffect(st.isScrollInProgress) { if (st.isScrollInProgress) touched = true }
+        val atEnd by remember { derivedStateOf { touched && st.layoutInfo.visibleItemsInfo.lastOrNull()?.index == st.layoutInfo.totalItemsCount - 1 && st.layoutInfo.totalItemsCount > 4 } }
         LaunchedEffect(atEnd) { if (atEnd) Mail.more() }
         Box(Modifier.weight(1f)) {
             LazyColumn(Modifier.fillMaxSize().padding(horizontal = 18.dp), st, verticalArrangement = Arrangement.spacedBy(0.dp)) {
                 if (Mail.rows.isEmpty() && Mail.busy == null) item { Text(if (Mail.problem == null) "ما فيش رسايل في ${Mail.folder}" else "", color = Mute, modifier = Modifier.fillMaxWidth().padding(top = 40.dp), textAlign = TextAlign.Center) }
                 items(Mail.rows) { r -> MailRowView(r) { Mail.openRow(r) } }
+                if (Mail.rows.size >= 5) item { Text("الأقدم ›", color = Info, fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().press { Mail.more() }.semantics { contentDescription = "حمّل الرسايل الأقدم" }.padding(14.dp)) }
                 item { Spacer(Modifier.height(90.dp)) }
             }
             Box(Modifier.align(Alignment.BottomEnd).padding(18.dp).size(62.dp).clip(RoundedCornerShape(20.dp)).background(GoldGrad).press { Mail.compose(c, Mail.Kind.NEW) }.semantics { contentDescription = "رسالة جديدة" }, Alignment.Center) {

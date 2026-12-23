@@ -432,11 +432,15 @@ fun Modifier.onFocus(f: () -> Unit) = this.then(Modifier.onFocusChanged { if (it
     val t = M.scanTpl
     val values = mapOf("الموضوع" to title.trim(), "التوقيع" to M.signature)
     val subject = if (t != null) MLogic.fill(t.subject, values) else title; val body = if (t != null) MLogic.fill(t.body, values) else ""
-    val busy = d.pages.any { !it.done }
+    val busy = d.pages.any { !it.done }; var wait by remember(d) { mutableStateOf(false) }
     IceScreen("لمن نبعته؟", "اللي تبعتلهم أكثر حاطّهم فوق", back = true, bottom = {
         val why = when { d.pages.isEmpty() -> "ما فيش صفحات"; d.pages.any { it.failed } -> "فيه صفحة ما انضبطتش: عاود التقاطها من «الصفحات»"; to.isEmpty() -> "اختار مستلم واحد على الأقل"; title.isBlank() -> "اكتب الموضوع"; else -> null }
         if (why != null) Text(why, color = GoldInk, fontSize = 12.5.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
-        GoldButton("ابعت من أوتلوك", enabled = why == null, busy = busy || MSend.busy) { d.title = title.trim(); d.autoTitle = false; Store.save(d); MSend.confirm = Outgoing(t?.name ?: "مستند ممسوح", "", "scan", subject, body, to.toList(), cc.toList(), d, values) }
+        // الضغطة وقت ما الصفحات تتجهز ما تضيعش: نستنوا لين يجهز ونفتحوا التأكيد وحدنا
+        val go = { d.title = title.trim(); d.autoTitle = false; Store.save(d); MSend.confirm = Outgoing(t?.name ?: "مستند ممسوح", "", "scan", subject, body, to.toList(), cc.toList(), d, values) }
+        LaunchedEffect(busy, wait, why) { if (wait && why != null) wait = false else if (wait && !busy) { wait = false; go() } }
+        if (wait) Text("يتجهز… نفتحوا التأكيد أول ما يكمل", color = Sub, fontSize = 12.5.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+        GoldButton("ابعت من أوتلوك", enabled = why == null, busy = MSend.busy, working = busy) { if (busy) wait = true else go() }
     }) {
         IceCard(fill = Color(0xFFF7FAFD)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

@@ -110,10 +110,10 @@ object MTabs { var cur by mutableIntStateOf(0) }
         .clip(RoundedCornerShape(22.dp)).background(fill).border(1.dp, GoldEdge, RoundedCornerShape(22.dp)).padding(pad), content = content)
 }
 
-@Composable fun GoldButton(text: String, icon: ImageVector? = Icons.Rounded.Send, modifier: Modifier = Modifier, enabled: Boolean = true, busy: Boolean = false, onClick: () -> Unit) {
+@Composable fun GoldButton(text: String, icon: ImageVector? = Icons.Rounded.Send, modifier: Modifier = Modifier, enabled: Boolean = true, busy: Boolean = false, working: Boolean = false, onClick: () -> Unit) {
     val a by animateFloatAsState(if (enabled) 1f else .45f, label = "a")
     Row(modifier.fillMaxWidth().height(56.dp).alpha(a).shadow(if (enabled) 8.dp else 0.dp, RoundedCornerShape(18.dp), spotColor = GoldDark).clip(RoundedCornerShape(18.dp)).background(GoldGrad)
-        .then(if (busy) Modifier.sweep(Color.White) else Modifier).press(enabled && !busy, onClick).semantics { contentDescription = text }, Arrangement.Center, Alignment.CenterVertically) {
+        .then(if (busy || working) Modifier.sweep(Color.White) else Modifier).press(enabled && !busy, onClick).semantics { contentDescription = text }, Arrangement.Center, Alignment.CenterVertically) {
         if (icon != null) { Icon(icon, null, tint = Ink, modifier = Modifier.size(22.dp)); Spacer(Modifier.width(10.dp)) }
         Text(text, color = Ink, fontWeight = FontWeight.Bold, fontSize = 17.sp, maxLines = 1)
     }
