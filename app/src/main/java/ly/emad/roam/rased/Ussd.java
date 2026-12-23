@@ -38,16 +38,38 @@ final class Ussd {
     static final String NO_NET = "ما فيش شبكة على الخط توا";
     static final String AIRPLANE = "الجوال في وضع الطيران";
     static final String NO_REPLY = "الشركة ما ردتش";
+    static final String LOCKED = "الجوال مقفول · نكملوا لما تفتحه";
+    static final String CHANGED = "قائمة الشركة تغيّرت، وما كتبتش فيها شي";
+    static final String MENU_NEEDS_WIN = "الشركة ردت بقائمة · شغّل إمكانية الوصول لحارس باش يقراها (-1)";
+    /** للاختبار: كأن الجوال مقفول (شاشة القفل). */
+    static volatile boolean fakeLocked;
 
     /** أخطاء تعني إن الطلبات الباقية لنفس الخط بتفشل زيها: نوقفوا ما نعلقوش. */
     static boolean stops(String err) {
-        return err != null && (err.startsWith(NO_NET) || err.startsWith(AIRPLANE) || err.startsWith(NO_REPLY));
+        return err != null && (err.startsWith(NO_NET) || err.startsWith(AIRPLANE) || err.startsWith(NO_REPLY) || err.startsWith(LOCKED));
     }
 
     /** ما فيش شبكة ولا وضع طيران: باقي أكواد الخط بتفشل زيها. (الشركة ما ردتش على كود: نكملوا الباقي.) */
     static boolean stopsLine(String err) {
-        return err != null && (err.startsWith(NO_NET) || err.startsWith(AIRPLANE));
+        return err != null && (err.startsWith(NO_NET) || err.startsWith(AIRPLANE) || err.startsWith(LOCKED));
     }
+
+    /**
+     * نطلبوا الكود من الهاتف (زي ما تطلبه بيدك)؟ لما حارس يقدر يقرا نافذة الشركة: أي رد فيه قائمة ولا يستنى جواب،
+     * أندرويد يرميه ويرجّع (-1) لو طلبناه من ورا (sendUssdRequest)، ومن الهاتف سامسونج تفتح نافذتها وحارس يقراها.
+     */
+    static boolean dialing(Context c) { return ly.emad.roam.UssdWin.ready(c); }
+
+    static boolean locked(Context c) {
+        if (fake != null) return fakeLocked;
+        try {
+            android.app.KeyguardManager km = c.getSystemService(android.app.KeyguardManager.class);
+            return km != null && km.isKeyguardLocked();
+        } catch (RuntimeException e) { return false; }
+    }
+
+    /** رقم الخيار من «2|الحصة الحالية». */
+    static String num(String pick) { int b = pick.indexOf('|'); return b < 0 ? pick : pick.substring(0, b); }
 
     static boolean airplane(Context c) {
         if (fake != null) return fakeAirplane;
@@ -79,7 +101,7 @@ final class Ussd {
     /** «*000*2*1#» من «*000#» والأرقام 2 و1. */
     static String chained(String root, List<String> picks) {
         String r = root;
-        for (String p : picks) r = r.substring(0, r.length() - 1) + "*" + p + "#";
+        for (String p : picks) r = r.substring(0, r.length() - 1) + "*" + num(p) + "#";
         return r;
     }
 
@@ -103,7 +125,8 @@ final class Ussd {
         }
         final boolean[] over = {false};
         final Job job = j;
-        Runnable finish = () -> h.postDelayed(Ussd::next, fake != null ? 50 : 700);
+        // بعد نافذة الشركة نستنوا شوية زيادة لين سامسونج تسكّرها قبل الكود الجاي
+        Runnable finish = () -> h.postDelayed(Ussd::next, fake != null ? 300 : ly.emad.roam.UssdWin.ready(job.c) ? 1500 : 700);
         Cb once = (reply, err) -> {
             if (over[0]) return;
             over[0] = true;
@@ -112,31 +135,39 @@ final class Ussd {
             finish.run();
         };
         final boolean win = ly.emad.roam.UssdWin.ready(j.c);
-        h.postDelayed(() -> once.done(null, NO_REPLY + " خلال " + (TIMEOUT_MS / 1000) + " ثانية"
-                + (win ? "" : " · لو ردت بقائمة، شغّل إمكانية الوصول لحارس باش يقراها")), TIMEOUT_MS);
+        h.postDelayed(() -> once.done(null, NO_REPLY + " خلال " + (TIMEOUT_MS / 1000) + " ثانية"), TIMEOUT_MS);
         if (airplane(j.c)) { once.done(null, AIRPLANE); return; }
-        sent.add(j.sub + "|" + j.code + (j.picks == null || j.picks.isEmpty() ? "" : " > " + String.join(" > ", j.picks)));
-        // لو الشركة ردت بقائمة، سامسونج تفتحها في نافذتها: حارس يقراها ويرجّع نصها هنا
-        if (win) ly.emad.roam.UssdWin.arm((text, menu) -> h.post(() -> once.done(text, null)), j.picks);
-        if (j.picks != null && !j.picks.isEmpty() && !win) { once.done(null, "الشركة ما قبلتش الكود، وحارس يحتاج إمكانية الوصول باش يختار في نافذتها"); return; }
-        Fake f = fake;
-        if (f != null) {
-            h.postDelayed(() -> {
-                String r = f.reply(job.sub, job.code);
-                if (r != null && r.startsWith("WIN")) {
-                    // الشركة ردت بقائمة: نافذة مقلّدة زي نافذة سامسونج، وحارس يقراها
+        // من الهاتف، نافذة الشركة تطلع على شاشة القفل: نستنوا لين تفتح الجوال
+        if (win && locked(j.c)) { once.done(null, LOCKED); return; }
+        List<String> nums = new ArrayList<>();
+        if (j.picks != null) for (String p : j.picks) nums.add(num(p));
+        sent.add(j.sub + "|" + j.code + (nums.isEmpty() ? "" : " > " + String.join(" > ", nums)));
+        if (win) {
+            // من الهاتف: سامسونج تفتح نافذة الشركة، وحارس يقراها (ويكتب الخيارات فيها) تحت الغطاء
+            ly.emad.roam.UssdWin.arm((text, menu) -> h.post(() -> {
+                if (ly.emad.roam.UssdWin.CHANGED.equals(text)) once.done(null, CHANGED);
+                else once.done(text, null);
+            }), j.picks, true);
+            if (fake != null) {
+                h.postDelayed(() -> {
                     try {
                         android.content.Intent i = new android.content.Intent().setClassName(job.c.getPackageName(), "ly.emad.roam.FakeUssdActivity")
                                 .putExtra("code", job.code).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
                         job.c.startActivity(i);
                     } catch (RuntimeException e) { once.done(null, "فشل الطلب"); }
-                    return;
-                }
-                if ("ERR:-1".equals(r)) {
-                    if (win) h.postDelayed(() -> once.done(null, "الشركة ما قبلتش الكود (-1)"), 3000);
-                    else once.done(null, "الشركة ما قبلتش الكود (-1)");
-                    return;
-                }
+                }, fakeDelay);
+                return;
+            }
+            String e = Caller.call(j.c, j.sub, j.code);
+            if (e != null) once.done(null, e);
+            return;
+        }
+        if (j.picks != null && !j.picks.isEmpty()) { once.done(null, "الشركة ردت بقائمة، وحارس يحتاج إمكانية الوصول باش يختار فيها"); return; }
+        Fake f = fake;
+        if (f != null) {
+            h.postDelayed(() -> {
+                String r = f.reply(job.sub, job.code);
+                if ("ERR:-1".equals(r)) { once.done(null, MENU_NEEDS_WIN); return; }
                 if ("ERR:NONET".equals(r)) { once.done(null, NO_NET); return; }
                 if ("ERR:SILENT".equals(r)) return;          // الشركة ما ترد: يخلص بالمهلة
                 once.done(r, r == null ? "فشل الطلب" : null);
@@ -154,10 +185,9 @@ final class Ussd {
                 }
 
                 @Override public void onReceiveUssdResponseFailed(TelephonyManager t, String req, int code) {
-                    String e = code == TelephonyManager.USSD_ERROR_SERVICE_UNAVAIL ? NO_NET : "الشركة ما قبلتش الكود (" + code + ")";
-                    // سامسونج ساعات تقول فشل وبعدها تفتح القائمة في نافذتها: نستنوا النافذة شوية
-                    if (win && code != TelephonyManager.USSD_ERROR_SERVICE_UNAVAIL) h.postDelayed(() -> once.done(null, e), 3000);
-                    else once.done(null, e);
+                    // (-1): الشركة ردت بقائمة ولا بشاشة تستنى جواب، وأندرويد رمى نصها (ما يرجّعه للتطبيقات)
+                    once.done(null, code == TelephonyManager.USSD_ERROR_SERVICE_UNAVAIL ? NO_NET
+                            : code == TelephonyManager.USSD_RETURN_FAILURE ? MENU_NEEDS_WIN : "الشركة ما قبلتش الكود (" + code + ")");
                 }
             }, h);
         } catch (SecurityException e) {

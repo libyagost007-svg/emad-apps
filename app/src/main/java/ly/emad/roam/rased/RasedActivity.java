@@ -1435,14 +1435,18 @@ public class RasedActivity extends Activity {
         };
         List<String> picks = picksOf(code);
         String root = steps.isEmpty() ? code : steps.get(0)[0];
-        Ussd.run(this, line.subId, code, (reply, err) -> {
-            if (reply == null && picks != null && !picks.isEmpty() && !Ussd.stops(err) && ly.emad.roam.UssdWin.ready(this)) {
-                // الشركة ما قبلتش الكود المتسلسل: نفتحوا الكود الأول ونكتبوا الخيارات في نافذتها
-                Ussd.runPath(this, line.subId, root, picks, done);
-                return;
+        if (picks != null && !picks.isEmpty() && Ussd.dialing(this)) {
+            // من الهاتف: نطلبوا الكود الأول ونكتبوا اختياراتك في نافذة الشركة واحد واحد،
+            // وكل خيار يتأكد إنه نفس الاسم اللي اخترته (لو القائمة تغيرت ما نكتبوش شي)
+            List<String> named = new ArrayList<>();
+            for (int k = 0; k < picks.size(); k++) {
+                String lab = k + 1 < steps.size() ? steps.get(k + 1)[2] : null;
+                named.add(lab == null || lab.startsWith("الخيار ") ? picks.get(k) : picks.get(k) + "|" + lab);
             }
-            done.done(reply, err);
-        });
+            Ussd.runPath(this, line.subId, root, named, done);
+            return;
+        }
+        Ussd.run(this, line.subId, code, done);
     }
 
     /** خيارات القائمة اللي في الكود المتسلسل: *121#، *121*1*2# ← [1، 2]. null لو مش من نفس الكود الأول. */

@@ -94,7 +94,8 @@ final class Refresh {
             p.stepAt = System.currentTimeMillis();
             tell();
         }
-        String learned = Store.customFor(c, l, kind) ? "" : Store.learned(c, l.key(), kind);
+        // من الهاتف نكتبوا الخيار في نافذة الشركة، فما نستعملوش الكود المتسلسل اللي تعلمناه
+        String learned = Store.customFor(c, l, kind) || Ussd.dialing(c) ? "" : Store.learned(c, l.key(), kind);
         String fb = Store.customFor(c, l, kind) ? "" : Codes.menuFallback(l.op, kind);
         Runnable next = () -> step(c, l, s, kinds, i + 1, done);
         if (!learned.isEmpty() && !learned.equals(code)) {
@@ -126,12 +127,12 @@ final class Refresh {
         String code = picks.isEmpty() ? root : Ussd.chained(root, picks);
         Progress p = progress.get(l.key());
         if (p != null && p.running() && !code.equals(p.code)) { p.code = code; tell(); }
+        if (!picks.isEmpty() && Ussd.dialing(c)) {
+            // من الهاتف: نطلبوا الكود الأصلي ونكتبوا الخيارات في نافذة الشركة (نفس اللي تديره بيدك)
+            Ussd.runPath(c, l.subId, root, picks, (r2, e2) -> handle(c, l, s, kind, root, picks, code, depth, r2, e2, cb));
+            return;
+        }
         Ussd.run(c, l.subId, code, (reply, err) -> {
-            if (reply == null && !picks.isEmpty() && !Ussd.stops(err) && ly.emad.roam.UssdWin.ready(c)) {
-                // الشركة ما قبلتش الكود المتسلسل: نفتحوا الأصلي ونكتبوا الخيارات في نافذتها
-                Ussd.runPath(c, l.subId, root, picks, (r2, e2) -> handle(c, l, s, kind, root, picks, code, depth, r2, e2, cb));
-                return;
-            }
             handle(c, l, s, kind, root, picks, code, depth, reply, err, cb);
         });
     }
@@ -149,7 +150,7 @@ final class Refresh {
             s.raw = reply.trim();
             s.rawCode = code;
             s.at = System.currentTimeMillis();
-            if (depth > 0) Store.learn(c, l.key(), kind, code);
+            if (depth > 0 && !Ussd.dialing(c)) Store.learn(c, l.key(), kind, code);
             s.error = "";
             cb.ok(true);
             return;
@@ -164,7 +165,9 @@ final class Refresh {
             int n = Menu.pick(opts, kind);
             if (n > 0 && depth < Menu.MAX_DEPTH) {
                 List<String> next = new ArrayList<>(picks);
-                next.add(String.valueOf(n));
+                String lab = "";
+                for (Menu.Opt o : opts) if (o.n == n) lab = o.label;
+                next.add(n + "|" + lab);
                 askPath(c, l, s, kind, root, next, depth + 1, cb);
                 return;
             }
@@ -235,7 +238,7 @@ final class Refresh {
         String sub = Menu.chain(code, o.n);
         Progress p = progress.get(l.key());
         if (p != null) { p.step++; p.label = "حصة «" + o.label + "»"; p.code = sub; p.stepAt = System.currentTimeMillis(); tell(); }
-        Ussd.run(c, l.subId, sub, (reply, err) -> {
+        Ussd.Cb one = (reply, err) -> {
             if (reply == null) {
                 if (Ussd.stops(err)) { s.error = err; done.run(); return; }
                 none.add(o.label);
@@ -249,7 +252,12 @@ final class Refresh {
                 else none.add(o.label);
             }
             scanNext(c, l, s, code, opts, i + 1, got, none, done);
-        });
+        };
+        if (Ussd.dialing(c)) {
+            List<String> pk = new ArrayList<>();
+            pk.add(o.n + "|" + o.label);
+            Ussd.runPath(c, l.subId, code, pk, one);
+        } else Ussd.run(c, l.subId, sub, one);
     }
 
     /** بعد أي قراءة: سجل الإنترنت والتنبيهات. */

@@ -23,12 +23,38 @@ import java.util.concurrent.ConcurrentHashMap;
 public class FakeUssdActivity extends Activity {
     public static final Map<String, String> tree = new ConcurrentHashMap<>();
     public static final List<String> visited = Collections.synchronizedList(new ArrayList<>());
+    /** المرة الثانية لنفس المسار (الشركة غيّرت القائمة). */
+    public static final Map<String, String> second = new ConcurrentHashMap<>();
+    /** لو المسار مش في tree: الرد من هنا (الاختبار يحوّل "*121#|1" لرد *121*1#). null = رسالة خطأ زي سامسونج. */
+    public static volatile java.util.function.Function<String, String> resolver;
+    /** نافذة «جارٍ تشغيل رمز USSD…» بزر إلغاء قبل الرد، زي سامسونج. */
+    public static volatile boolean progressFirst;
+    public static volatile int progressCancelled;
 
     private String path;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         path = getIntent().getStringExtra("code");
+        if (progressFirst) {
+            LinearLayout root = new LinearLayout(this);
+            root.setOrientation(LinearLayout.VERTICAL);
+            root.setPadding(48, 96, 48, 48);
+            root.setBackgroundColor(Color.WHITE);
+            root.setContentDescription("fake_ussd");
+            root.addView(new android.widget.ProgressBar(this));
+            TextView t = new TextView(this);
+            t.setText("جارٍ تشغيل رمز USSD...");
+            t.setTextColor(Color.BLACK);
+            root.addView(t);
+            Button cancel = new Button(this);
+            cancel.setText("إلغاء");
+            cancel.setOnClickListener(v -> { progressCancelled++; finish(); });
+            root.addView(cancel);
+            setContentView(root);
+            root.postDelayed(() -> { if (!isFinishing()) show(); }, 1500);
+            return;
+        }
         show();
     }
 
@@ -39,9 +65,12 @@ public class FakeUssdActivity extends Activity {
     }
 
     private void show() {
+        boolean again = visited.contains(path);
         visited.add(path);
-        String t = tree.get(path);
-        if (t == null) t = "خيار غير صحيح";
+        String t = again && second.containsKey(path) ? second.get(path) : tree.get(path);
+        java.util.function.Function<String, String> r = resolver;
+        if (t == null && r != null) t = r.apply(path);
+        if (t == null) t = "خطأ في الاتصال أو رمز MMI غير صالح.";
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(48, 96, 48, 48);

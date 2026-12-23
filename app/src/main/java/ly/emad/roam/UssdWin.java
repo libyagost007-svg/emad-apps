@@ -25,6 +25,9 @@ public final class UssdWin {
 
     public interface Got { void got(String text, boolean menu); }
 
+    /** النص اللي يرجع لو القائمة وقت الكتابة مش هي اللي اختار منها (الشركة غيّرتها): ما كتبناش فيها شي. */
+    public static final String CHANGED = "\u0001changed";
+
     private static volatile Got pending;
     private static final List<String> replay = Collections.synchronizedList(new ArrayList<>());
     private static volatile long armedAt;
@@ -50,12 +53,17 @@ public final class UssdWin {
     public static volatile Boolean forceReady;
 
     /** نستنوا نافذة الشركة: لما تبان نقروها ونرجّعو نصها. picks: أرقام نكتبوها فيها بالترتيب قبل ما نقروا. */
-    public static void arm(Got g, List<String> picks) {
+    public static void arm(Got g, List<String> picks) { arm(g, picks, false); }
+
+    /** cover: الطلب من الهاتف، نغطّوا من أول ما يبدا (النافذة تطلع فوق أي حاجة). picks: «رقم» ولا «رقم|اسم الخيار». */
+    public static void arm(Got g, List<String> picks, boolean cover) {
         pending = g;
         replay.clear();
         if (picks != null) replay.addAll(picks);
         armedAt = SystemClock.elapsedRealtime();
         lastSig = null;
+        GuardService s = GuardService.self;
+        if (cover && s != null) s.ussdCover(9000);
         poll();
     }
 
@@ -77,6 +85,7 @@ public final class UssdWin {
 
     private static final class Win {
         AccessibilityNodeInfo input, send, close;
+        boolean progress;
         final List<String> lines = new ArrayList<>();
     }
 
@@ -92,7 +101,20 @@ public final class UssdWin {
         lastSig = sig;
         s.ussdCover(900);
         if (w.input != null && w.send != null && !replay.isEmpty()) {
-            String n = replay.remove(0);
+            String p = replay.remove(0);
+            int bar = p.indexOf('|');
+            String n = bar < 0 ? p : p.substring(0, bar);
+            String want = bar < 0 ? null : p.substring(bar + 1);
+            if (want != null && !hasOption(text, n, want)) {
+                // القائمة تغيّرت عن اللي اخترت منها: ما نكتبوش رقم ممكن يختار حاجة ثانية
+                pending = null;
+                replay.clear();
+                if (w.close != null) { click(s, w.close); closes++; }
+                else s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK);
+                lastAction = SystemClock.elapsedRealtime();
+                g.got(CHANGED, true);
+                return;
+            }
             Bundle a = new Bundle();
             a.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, n);
             w.input.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, a);
@@ -126,6 +148,8 @@ public final class UssdWin {
             for (String p : PHONE_PKGS) if (pkg.equals(p)) phone = true;
             Win w = new Win();
             walk(r, w, 0);
+            // «جارٍ تشغيل رمز USSD…»: نافذة انتظار بزر إلغاء، ما نلمسوهاش (الإلغاء يوقف الطلب)
+            if (w.progress || waiting(w)) continue;
             // نافذة الشركة: خانة رد وزر إرسال، ولا رسالة من تطبيق الهاتف بزر موافق/إلغاء
             boolean menu = w.input != null && w.send != null;
             boolean msg = (phone || own) && w.close != null && !w.lines.isEmpty();
@@ -146,6 +170,38 @@ public final class UssdWin {
         return false;
     }
 
+    private static boolean waiting(Win w) {
+        String t = String.join(" ", w.lines).toLowerCase(Locale.ROOT);
+        return w.input == null && (t.contains("جار") || t.contains("جاري") || t.contains("ussd code running") || t.contains("running ussd")
+                || t.contains("mmi code started") || t.contains("بدء رمز"));
+    }
+
+    /** في القائمة سطر «n. الاسم» بنفس الاسم اللي اختار منه؟ */
+    static boolean hasOption(String text, String n, String label) {
+        String want = flat(label);
+        for (String line : text.split("\n")) {
+            String x = digits(line).trim();
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("^(\\d{1,2})\\s*[.\\-)\u066B:]\\s*(.*)$").matcher(x);
+            if (m.find() && m.group(1).equals(n) && flat(m.group(2)).equals(want)) return true;
+        }
+        return false;
+    }
+
+    private static String digits(String s) {
+        StringBuilder b = new StringBuilder();
+        for (char ch : s.toCharArray()) {
+            if (ch >= '\u0660' && ch <= '\u0669') b.append((char) ('0' + ch - '\u0660'));
+            else if (ch >= '\u06F0' && ch <= '\u06F9') b.append((char) ('0' + ch - '\u06F0'));
+            else b.append(ch);
+        }
+        return b.toString();
+    }
+
+    /** للمقارنة بس: حروف وأرقام، بلا مسافات ولا علامات (الاسم نفسه مهما تغيّر شكل الكتابة). */
+    static String flat(String s) {
+        return digits(s).replaceAll("[^\\p{L}\\p{N}]", "");
+    }
+
     /** قائمة شركة: سطور مرقمة («1.الرصيد») في نافذة فيها خانة وزر إرسال. */
     private static boolean looksUssd(Win w) {
         int n = 0;
@@ -159,6 +215,7 @@ public final class UssdWin {
         String c = cls == null ? "" : cls.toString();
         CharSequence t = n.getText();
         String s = t == null ? "" : GuardService.norm(t);
+        if (c.endsWith("ProgressBar")) w.progress = true;
         if (c.endsWith("EditText") || n.isEditable()) { if (w.input == null) w.input = n; }
         else if (c.endsWith("Button") || (n.isClickable() && s.length() > 0 && s.length() < 14)) {
             if (match(s, SEND)) w.send = n;

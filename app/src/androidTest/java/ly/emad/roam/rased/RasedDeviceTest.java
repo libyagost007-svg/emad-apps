@@ -977,7 +977,7 @@ public class RasedDeviceTest {
         }
     }
 
-    /** تشغيل خدمة حارس (إمكانية الوصول) باش تقرا النافذة المقلّدة. */
+    /** تشغيل خدمة حارس (إمكانية الوصول) باش تقرا النافذة المقلّدة، والطلب يمشي من «الهاتف» (النافذة المقلّدة). */
     static void companyWindowOn() {
         // UiAutomation العادية توقف خدمات إمكانية الوصول وقت الاختبار: نبوها تخلّيها شغالة
         ui = ins.getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES);
@@ -994,93 +994,204 @@ public class RasedDeviceTest {
         ly.emad.roam.UssdWin.closes = 0;
         ly.emad.roam.UssdWin.typed.clear();
         ly.emad.roam.FakeUssdActivity.visited.clear();
+        ly.emad.roam.FakeUssdActivity.progressCancelled = 0;
+        // «*121#|1» = رد *121*1# (نفس اللي ترد بيه الشركة لو كتبت 1 في قائمتها)
+        ly.emad.roam.FakeUssdActivity.resolver = path -> {
+            String[] p = path.split("\\|");
+            String code = p[0];
+            for (int i = 1; i < p.length; i++) code = code.substring(0, code.length() - 1) + "*" + p[i] + "#";
+            String v = replies.get(code);
+            return v == null || v.startsWith("ERR") ? null : v;
+        };
     }
 
     static void companyWindowOff() {
         ly.emad.roam.UssdWin.allowOwnForTest = false;
         ly.emad.roam.UssdWin.forceReady = false;
         ly.emad.roam.UssdWin.disarm();
+        ly.emad.roam.FakeUssdActivity.tree.clear();
+        ly.emad.roam.FakeUssdActivity.second.clear();
+        ly.emad.roam.FakeUssdActivity.resolver = null;
+        ly.emad.roam.FakeUssdActivity.progressFirst = false;
+        Ussd.fakeLocked = false;
+        waitIdle();
     }
 
-    /** ليبيانا ترد على *121# بقائمة في نافذة سامسونج (مش للتطبيق)، والكود المتسلسل *121*1# مرفوض (-1). */
-    @Test public void t31_balanceReadFromCompanyWindowWhenChainedRefused() {
-        String keep121 = replies.get("*121#"), keep1 = replies.get("*121*1#");
-        replies.put("*121#", "WIN");
-        replies.put("*121*1#", "ERR:-1");
-        ly.emad.roam.FakeUssdActivity.tree.put("*121#", HIS_121);
-        ly.emad.roam.FakeUssdActivity.tree.put("*121#|1", "رصيدك 9.350 د.ل صالح حتى " + date(40));
+    static List<String> typed() { return new ArrayList<>(ly.emad.roam.UssdWin.typed); }
+
+    static boolean visited(String path) { return ly.emad.roam.FakeUssdActivity.visited.contains(path); }
+
+    /** ليبيانا: *121# ينطلب من الهاتف، حارس يقرا القائمة، ويكتب 1 (الرصيد والصلاحية) بس في نافذتها. */
+    @Test public void t31_libyanaBalanceDialedAndReadFromCompanyWindow() {
+        String keep1 = replies.get("*121*1#");
+        replies.put("*121*1#", "رصيدك 9.350 د.ل صالح حتى " + date(40));
         Store.forget(ctx, "s3", Codes.BAL);
         try {
             companyWindowOn();
-            t31body();
+            // سامسونج تبين «جارٍ تشغيل رمز USSD…» بزر إلغاء قبل الرد: حارس ما يلمسهاش
+            ly.emad.roam.FakeUssdActivity.progressFirst = true;
+            try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
+                waitIdle();
+                Ussd.sent.clear();
+                ly.emad.roam.UssdWin.typed.clear();
+                ly.emad.roam.FakeUssdActivity.visited.clear();
+                waitView(s, "line.refresh.s3", 8000);
+                click(s, "line.refresh.s3");
+                String b = waitText(s, "line.balance.s3", "9.350", 45000);
+                assertTrue(b, b.contains("9.350"));
+                assertTrue(sent("3|*121#"));
+                assertTrue("كتب الخيار في النافذة", sent("3|*121# > 1"));
+                assertFalse("من الهاتف ما يطلبش الكود المتسلسل", sent("3|*121*1#"));
+                assertEquals("كتب 1 بس (الرصيد)", List.of("1"), typed());
+                assertTrue(visited("*121#|1"));
+                for (String x : new String[]{"*121#|2", "*121#|3", "*121#|4"}) assertFalse(x, visited(x));
+                assertEquals("ما لمسش نافذة «جارٍ تشغيل»", 0, ly.emad.roam.FakeUssdActivity.progressCancelled);
+                assertTrue("سكّر النوافذ", ly.emad.roam.UssdWin.closes >= 2);
+                // الإنترنت *222# رده رسالة: انقرت وتسكّرت
+                waitText(s, "line.data.s3", "1.1", 30000);
+                shot("31-company-window");
+            }
         } finally {
             companyWindowOff();
-            replies.put("*121#", keep121); replies.put("*121*1#", keep1);
-            ly.emad.roam.FakeUssdActivity.tree.clear();
+            replies.put("*121*1#", keep1);
             Store.forget(ctx, "s3", Codes.BAL);
         }
     }
 
-    static void t31body() {
-        try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
-            waitIdle();
-            Ussd.sent.clear();
-            ly.emad.roam.UssdWin.typed.clear();
-            ly.emad.roam.FakeUssdActivity.visited.clear();
-            Store.forget(ctx, "s3", Codes.BAL);
-            waitView(s, "line.refresh.s3", 8000);
-            click(s, "line.refresh.s3");
-            String b = waitText(s, "line.balance.s3", "9.350", 40000);
-            assertTrue(b, b.contains("9.350"));
-            assertTrue(sent("3|*121#"));
-            assertTrue("جرب المتسلسل قبل", sent("3|*121*1#"));
-            assertTrue("كتب الخيار في النافذة", sent("3|*121# > 1"));
-            assertEquals("كتب 1 بس (الرصيد)", List.of("1"), new ArrayList<>(ly.emad.roam.UssdWin.typed));
-            assertTrue(ly.emad.roam.FakeUssdActivity.visited.contains("*121#|1"));
-            for (String x : new String[]{"*121#|2", "*121#|3", "*121#|4"}) assertFalse(x, ly.emad.roam.FakeUssdActivity.visited.contains(x));
-            assertTrue("سكّر النافذة", ly.emad.roam.UssdWin.closes >= 2);
-            shot("31-company-window");
-        }
-    }
-
-    /** المدار: *000*0# مرفوض، فنمشوا لقائمة *000# في نافذتها ونختاروا «الحصة الحالية» بس (مش الباقات). */
+    /** المدار: *000*0# رده خطأ، فنمشوا لقائمة *000# ونكتبوا «الحصة الحالية» بس (مش الباقات). */
     @Test public void t32_madarQuotaFromMenuWindowNeverPicksMoney() {
         String keep = replies.get("*000*0#");
-        replies.put("*000*0#", "ERR:-1");
-        replies.put("*000#", "WIN");
-        replies.put("*000*2#", "ERR:-1");
-        ly.emad.roam.FakeUssdActivity.tree.put("*000#", "1. الباقات\n2. الحصة الحالية\n3. نت لغيرك\n4. نت في وقته");
-        ly.emad.roam.FakeUssdActivity.tree.put("*000#|2", "متبقي 3.2 GB من 20 GB، تنتهي في " + date(15));
+        replies.remove("*000*0#");
+        replies.put("*000#", "1. الباقات\n2. الحصة الحالية\n3. نت لغيرك\n4. نت في وقته");
+        replies.put("*000*2#", "متبقي 3.2 GB من 20 GB، تنتهي في " + date(15));
         Store.forget(ctx, "s2", Codes.DATA);
         try {
             companyWindowOn();
-            t32body();
+            try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
+                waitIdle();
+                Ussd.sent.clear();
+                ly.emad.roam.UssdWin.typed.clear();
+                ly.emad.roam.FakeUssdActivity.visited.clear();
+                waitView(s, "line.refresh.s2", 8000);
+                click(s, "line.refresh.s2");
+                String d = waitText(s, "line.data.s2", "3.2", 45000);
+                assertTrue(d, d.contains("3.2"));
+                assertTrue(sent("2|*000*0#"));
+                assertTrue(sent("2|*000# > 2"));
+                assertEquals(List.of("2"), typed());
+                for (String x : new String[]{"*000#|1", "*000#|3", "*000#|4"}) assertFalse("ما يختارش " + x, visited(x));
+                shot("32-madar-window");
+            }
         } finally {
             companyWindowOff();
             replies.put("*000*0#", keep);
             replies.remove("*000#"); replies.remove("*000*2#");
-            ly.emad.roam.FakeUssdActivity.tree.clear();
             Store.forget(ctx, "s2", Codes.DATA);
         }
     }
 
-    static void t32body() {
+    /** القائمة تغيّرت بين القراية والكتابة: ما يكتبش رقم ممكن يختار حاجة ثانية. */
+    @Test public void t34_menuChangedNothingTyped() {
+        String keep = replies.get("*000*0#");
+        replies.remove("*000*0#");
+        replies.put("*000#", "1. الباقات\n2. الحصة الحالية\n3. نت لغيرك");
+        ly.emad.roam.FakeUssdActivity.second.put("*000#", "1. الباقات\n2. نت لغيرك\n3. الحصة الحالية");
+        Store.forget(ctx, "s2", Codes.DATA);
+        try {
+            companyWindowOn();
+            ly.emad.roam.FakeUssdActivity.second.put("*000#", "1. الباقات\n2. نت لغيرك\n3. الحصة الحالية");
+            try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
+                waitIdle();
+                assertTrue("ما كتبش شي", typed().isEmpty());
+                assertFalse(visited("*000#|2"));
+                assertFalse(visited("*000#|3"));
+                String e = waitText(s, "line.error.s2", "تغيّرت", 20000);
+                assertTrue(e, e.contains("ما كتبتش"));
+            }
+        } finally {
+            companyWindowOff();
+            replies.put("*000*0#", keep);
+            replies.remove("*000#");
+            Store.forget(ctx, "s2", Codes.DATA);
+        }
+    }
+
+    /** خدمة فيها فلوس من الهاتف: تأكيد قبل الكود، خياراتها أزرار، تأكيد قبل كل خيار، وإلغاء ما يكتب شي. */
+    @Test public void t35_serviceFromCompanyWindowOptionsAndConfirm() {
+        replies.put("*555#", "اختر الباقة المطلوبة\n1. نت للكل\n2. لامحدودة\n3. طلاب بلس");
+        replies.put("*555*1#", "باقة 10GB بسعر 10 د.ل لمدة 30 يوم\n1.تأكيد\n2.إلغاء");
+        replies.put("*555*1*1#", "تم الاشتراك في باقة 10GB بنجاح");
+        try {
+            companyWindowOn();
+            try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
+                openServicesOn(s, "s3");
+                click(s, "svc.group.1");
+                Ussd.sent.clear();
+                ly.emad.roam.UssdWin.typed.clear();
+                ly.emad.roam.FakeUssdActivity.visited.clear();
+                click(s, "svc.اشتراك باقات النت");
+                assertNotNull("تأكيد قبل أول كود", find(s, "sess.confirm"));
+                assertTrue(ly.emad.roam.FakeUssdActivity.visited.isEmpty());
+                click(s, "sess.confirm");
+                waitText(s, "sess.reply", "اختر الباقة", 30000);
+                for (int i = 1; i <= 3; i++) assertNotNull("الخيار " + i, find(s, "sess.opt." + i));
+                assertTrue("ما كتبش شي في القائمة", typed().isEmpty());
+                click(s, "sess.opt.1");
+                assertNotNull("تأكيد قبل الخيار", find(s, "sess.confirm"));
+                click(s, "sess.cancel");
+                SystemClock.sleep(1500);
+                assertFalse("الإلغاء ما يكتبش", visited("*555#|1"));
+                click(s, "sess.opt.1");
+                click(s, "sess.confirm");
+                waitText(s, "sess.reply", "بسعر 10", 30000);
+                assertTrue(sent("3|*555# > 1"));
+                click(s, "sess.opt.1");
+                assertTrue("السعر في التأكيد", text(s, "sess.confirm.reply").contains("10GB"));
+                assertFalse(visited("*555#|1|1"));
+                click(s, "sess.confirm");
+                waitText(s, "sess.reply", "تم الاشتراك", 30000);
+                assertTrue(visited("*555#|1|1"));
+                assertFalse("ما اختارش اللي ما اخترتهوش", visited("*555#|2") || visited("*555#|1|2"));
+                shot("35-service-window");
+            }
+        } finally {
+            companyWindowOff();
+            for (String k : new String[]{"*555#", "*555*1#", "*555*1*1#"}) replies.remove(k);
+        }
+    }
+
+    /** الجوال مقفول: ما يطلبش من الهاتف (النافذة تطلع على شاشة القفل)، وآخر قراية تقعد. */
+    @Test public void t36_lockedPhoneWaits() {
+        try {
+            companyWindowOn();
+            Ussd.fakeLocked = true;
+            try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
+                waitIdle();
+                ly.emad.roam.FakeUssdActivity.visited.clear();
+                waitView(s, "line.refresh.s2", 8000);
+                click(s, "line.refresh.s2");
+                String e = waitText(s, "line.error.s2", "مقفول", 20000);
+                assertTrue(e, e.contains("لما تفتحه"));
+                assertTrue("ما انطلبش شي", ly.emad.roam.FakeUssdActivity.visited.isEmpty());
+                assertTrue("آخر رصيد يقعد", text(s, "line.balance.s2").contains("18.750"));
+            }
+        } finally { companyWindowOff(); }
+    }
+
+    /** إمكانية الوصول لحارس مقفولة: الكود اللي رده قائمة يقول بالواضح شن يلزم بدل (-1) بس. */
+    @Test public void t37_menuWithoutAccessibilitySaysWhatToDo() {
+        String keep = replies.get("*121#");
+        replies.put("*121#", "ERR:-1");
+        Store.forget(ctx, "s3", Codes.BAL);
         try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
             waitIdle();
-            Ussd.sent.clear();
-            ly.emad.roam.UssdWin.typed.clear();
-            ly.emad.roam.FakeUssdActivity.visited.clear();
-            Store.forget(ctx, "s2", Codes.DATA);
-            waitView(s, "line.refresh.s2", 8000);
-            click(s, "line.refresh.s2");
-            String d = waitText(s, "line.data.s2", "3.2", 40000);
-            assertTrue(d, d.contains("3.2"));
-            assertTrue(sent("2|*000*0#"));
-            assertTrue(sent("2|*000# > 2"));
-            assertEquals(List.of("2"), new ArrayList<>(ly.emad.roam.UssdWin.typed));
-            for (String x : new String[]{"*000#|1", "*000#|3", "*000#|4"}) assertFalse("ما يختارش " + x, ly.emad.roam.FakeUssdActivity.visited.contains(x));
-            shot("32-madar-window");
-        }
+            Store.forget(ctx, "s3", Codes.BAL);
+            waitIdle();
+            waitView(s, "line.refresh.s3", 8000);
+            click(s, "line.refresh.s3");
+            String e = waitText(s, "line.error.s3", "إمكانية الوصول", 20000);
+            assertTrue(e, e.contains("قائمة"));
+        } finally { replies.put("*121#", keep); waitIdle(); Store.forget(ctx, "s3", Codes.BAL); }
     }
 
     /** فحص الأكواد: يطلب أكواد الاستعلام بس، ويعلّم كل واحد، و«اعتمد اللي خدموا» يبدّل اللي ما خدمش بس. */

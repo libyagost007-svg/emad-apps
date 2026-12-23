@@ -711,9 +711,27 @@ public class GuardService extends AccessibilityService {
     }
 
     /** غطاء معتم فوق نافذة الشركة وحارس يقراها ويكتب فيها. */
+    /** غطاء معتم فوق نافذة قوائم الشركة وحارس يقراها ويكتب فيها، فيه سطر يقول شن قاعد يصير. */
     void ussdCover(long ms) {
-        coverFlash();
         h.removeCallbacks(uncover);
+        if (cover == null) {
+            android.widget.FrameLayout v = new android.widget.FrameLayout(this);
+            v.setBackgroundColor(0xFF0B0F1A);
+            android.widget.TextView t = new android.widget.TextView(this);
+            t.setText("حارس يقرا رد الشركة…");
+            t.setTextColor(0xFFE8C26A);
+            t.setTextSize(16);
+            t.setGravity(android.view.Gravity.CENTER);
+            v.addView(t, new android.widget.FrameLayout.LayoutParams(-1, -1));
+            WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
+                    WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
+                    WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                            | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+                    android.graphics.PixelFormat.OPAQUE);
+            lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
+            try { getSystemService(WindowManager.class).addView(v, lp); cover = v; } catch (RuntimeException ignored) { }
+        }
         h.postDelayed(uncover, ms);
     }
 
