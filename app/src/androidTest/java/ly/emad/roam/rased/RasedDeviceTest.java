@@ -1213,11 +1213,24 @@ public class RasedDeviceTest {
                 assertTrue("ما ينطلبش شي وحده: " + Ussd.sent, Ussd.sent.isEmpty());
                 waitView(s, "line.refresh.s3", 8000);
                 click(s, "line.refresh.s3");
-                waitIdle();
+                waitRefreshDone("s3");
                 assertTrue("انطلب بعد الضغطة", sentAny("3|"));
                 assertFalse("خط ثاني ما انطلبش", sentAny("2|"));
             }
         } finally { RasedActivity.autoOnOpenForTest = true; }
+    }
+
+    /** يستنى لين تحديث الخط يخلص (لين 45 ثانية)، ولو ما خلصش يقول وين وقف. */
+    static void waitRefreshDone(String key) {
+        long end = SystemClock.uptimeMillis() + 45000;
+        Refresh.Progress p = Refresh.progressOf(key);
+        while (SystemClock.uptimeMillis() < end) {
+            p = Refresh.progressOf(key);
+            if (p == null || !p.running()) { waitIdle(); return; }
+            SystemClock.sleep(200);
+        }
+        throw new AssertionError("تحديث " + key + " ما خلصش: الخطوة " + p.step + " من " + p.total + " «" + p.label + "» " + p.code
+                + " · المرسل: " + Ussd.sent);
     }
 
     /** ليبيانا *131# من جوال عماد: «1.استفسار 2.اللغة»، يختار استفسار ويقرا الدقايق. */
@@ -1229,9 +1242,16 @@ public class RasedDeviceTest {
         Store.forget(ctx, "s3", Codes.MIN);
         // بلا تحديث لما الشاشة تنفتح (زي عند عماد): زر ↻ يبان على طول
         RasedActivity.autoOnOpenForTest = false;
+        waitRefreshDone("s3");
         try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
             Ussd.sent.clear();
-            waitView(s, "line.refresh.s3", 15000);
+            if (find(s, "line.refresh.s3") == null) {
+                StringBuilder b = new StringBuilder();
+                for (String t : new String[]{"line.spin.s3", "line.done.s3", "line.balance.s3", "line.error.s3", "line.info.s3"}) b.append(t).append('=').append(find(s, t) != null ? text(s, t) + "✓" : "—").append(' ');
+                Refresh.Progress p = Refresh.progressOf("s3");
+                b.append(" progress=").append(p == null ? "null" : p.step + "/" + p.total + " running=" + p.running());
+                throw new AssertionError("ما فيش ↻ لليبيانا: " + b);
+            }
             click(s, "line.refresh.s3");
             waitText(s, "line.info.s3", "120 دقيقة", 30000);
             assertTrue(sent("3|*131*1#"));
