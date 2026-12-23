@@ -1,11 +1,11 @@
 /sdcard/Movies/جالب:
 total 1860
--rwxrwx--- 1 u0_a186 media_rw 1542130 2026-12-23 21:30 Scramble up ur name & I’ll try to guess it😍❤️ #foryoupage #petsoftikt....mp4
--rwxrwx--- 1 u0_a186 media_rw   67153 2026-12-23 21:29 clip (1).mp4
--rwxrwx--- 1 u0_a186 media_rw  276122 2026-12-23 21:28 clip.mp4
+-rwxrwx--- 1 u0_a172 media_rw 1542130 2026-12-23 21:54 Scramble up ur name & I’ll try to guess it😍❤️ #foryoupage #petsoftikt....mp4
+-rwxrwx--- 1 u0_a172 media_rw   67153 2026-12-23 21:53 clip (1).mp4
+-rwxrwx--- 1 u0_a172 media_rw  276122 2026-12-23 21:52 clip.mp4
 
 /sdcard/Music/جالب:
 total 1428
--rwxrwx--- 1 u0_a186 media_rw 483128 2026-12-23 21:30 clip (1).mp3
--rwxrwx--- 1 u0_a186 media_rw 483128 2026-12-23 21:29 clip.mp3
--rwxrwx--- 1 u0_a186 media_rw 483216 2026-12-23 21:29 تحويل تجريبي.mp3
+-rwxrwx--- 1 u0_a172 media_rw 483128 2026-12-23 21:54 clip (1).mp3
+-rwxrwx--- 1 u0_a172 media_rw 483128 2026-12-23 21:52 clip.mp3
+-rwxrwx--- 1 u0_a172 media_rw 483216 2026-12-23 21:53 تحويل تجريبي.mp3
