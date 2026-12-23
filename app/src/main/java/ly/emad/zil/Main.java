@@ -47,6 +47,12 @@ public class Main extends Activity {
     String mediaKind = Parse.IMAGE;
 
     FrameLayout content;
+    FrameLayout page, peek;
+    Pager pager;
+    View line;
+    int shownTab = -1;
+    boolean pendingShow;
+    static final String NO_SWIPE = "noswipe";
     TextView subtitle;
     LinearLayout nav;
     MediaPlayer player;
@@ -85,7 +91,14 @@ public class Main extends Activity {
         head.addView(gear);
         root.addView(head);
 
-        content = new FrameLayout(this);
+        // الصفحات: الحالية، وجنبها صفحة التبويب الجاي تبان وأنت تسحب
+        pager = new Pager(this);
+        content = pager;
+        peek = new FrameLayout(this);
+        peek.setVisibility(View.INVISIBLE);
+        page = new FrameLayout(this);
+        pager.addView(peek, new FrameLayout.LayoutParams(-1, -1));
+        pager.addView(page, new FrameLayout.LayoutParams(-1, -1));
         root.addView(content, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         nav = Ui.row(this);
@@ -100,10 +113,17 @@ public class Main extends Activity {
             n.setClickable(true);
             n.setContentDescription(names[i]);
             Ui.bg(n, Ui.BAR, 0, 14);
-            n.setOnClickListener(v -> { tab = t; show(); });
+            n.setOnClickListener(v -> { pager.reset(); tab = t; show(); });
             nav.addView(n, Ui.weight());
         }
-        root.addView(nav);
+        // خط ذهبي فوق التبويب المختار، يمشي مع الصبع وأنت تسحب
+        FrameLayout navWrap = new FrameLayout(this);
+        navWrap.addView(nav, new FrameLayout.LayoutParams(-1, -2));
+        line = new View(this);
+        line.setBackground(Ui.round(this, Ui.GOLD, 0, 2));
+        navWrap.addView(line, new FrameLayout.LayoutParams(0, Ui.dp(this, 3), Gravity.TOP | Gravity.LEFT));
+        nav.addOnLayoutChangeListener((v, l, tp, r, bt, ol, ot, or, ob) -> { if (r - l != or - ol) v.post(() -> placeIndicator(pager.dx == 0 ? tab : pager.pos)); });
+        root.addView(navWrap);
         setContentView(root);
     }
 
@@ -137,22 +157,27 @@ public class Main extends Activity {
     }
 
     void show() {
+        // وأنت تسحب ما نعيدوش بناء الصفحة من تحت صبعك: نأجلوها لين توقف
+        if (pager.busy()) { pendingShow = true; return; }
+        pendingShow = false;
+        pager.reset();
         boolean listener = Prefs.listenerOn(this);
         subtitle.setText(listener ? "القراءة المخفية شغّالة" : "القراءة المخفية طافية: فعّل الإذن");
         subtitle.setTextColor(listener ? Ui.GOLD : Ui.RED);
-        for (int i = 0; i < nav.getChildCount(); i++) {
-            TextView n = (TextView) nav.getChildAt(i);
-            n.setTextColor(i == tab ? Ui.GOLD : Ui.MUTED);
+        placeIndicator(tab);
+        if (shownTab == TAB_MEDIA && tab != TAB_MEDIA) stopPlayer(); // طلعت من الوسائط: الصوتية توقف
+        shownTab = tab;
+        page.removeAllViews();
+        page.addView(build(tab));
+    }
+
+    View build(int k) {
+        switch (k) {
+            case TAB_MEDIA: return mediaTab();
+            case TAB_STATS: return statsTab();
+            case TAB_DIRECT: return directTab();
+            default: return chatsTab();
         }
-        content.removeAllViews();
-        View v;
-        switch (tab) {
-            case TAB_MEDIA: v = mediaTab(); break;
-            case TAB_STATS: v = statsTab(); break;
-            case TAB_DIRECT: v = directTab(); break;
-            default: v = chatsTab();
-        }
-        content.addView(v);
     }
 
     // ———————————————— المحادثات ————————————————
@@ -381,6 +406,7 @@ public class Main extends Activity {
         pick.setOnClickListener(v -> startActivity(new Intent(this, OcrScreen.class).putExtra("pick", true)));
         top.addView(pick, Ui.lp(-1, -2));
         LinearLayout chips = Ui.row(this);
+        chips.setTag(NO_SWIPE);
         String[][] ks = {{Parse.IMAGE, "الصور"}, {Parse.VOICE, "الصوتيات"}, {Parse.VIDEO, "الفيديو"}, {Parse.DOC, "المستندات"}};
         for (String[] k : ks) {
             boolean on = k[0].equals(mediaKind);
@@ -743,5 +769,187 @@ public class Main extends Activity {
     @Override protected void onDestroy() {
         super.onDestroy();
         bg.shutdownNow();
+    }
+
+    // ———————————————— السحب بين التبويبات ————————————————
+
+    /** الخط الذهبي على مكان عشري بين التبويبات (0..3)، ولون الأسماء يتدرج معاه. */
+    void placeIndicator(float pos) {
+        int n = nav.getChildCount();
+        int inner = nav.getWidth() - nav.getPaddingLeft() - nav.getPaddingRight();
+        if (inner > 0) {
+            float cw = inner / (float) n, lw = cw * .5f;
+            boolean rtl = nav.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+            ViewGroup.LayoutParams lp = line.getLayoutParams();
+            if (lp.width != Math.round(lw)) { lp.width = Math.round(lw); line.setLayoutParams(lp); }
+            float cellLeft = rtl ? inner - (pos + 1) * cw : pos * cw;
+            line.setTranslationX(nav.getPaddingLeft() + cellLeft + (cw - lw) / 2f);
+        }
+        for (int i = 0; i < n; i++) {
+            float w = Math.max(0f, 1f - Math.abs(pos - i));
+            TextView t = (TextView) nav.getChildAt(i);
+            t.setTextColor(blend(Ui.MUTED, Ui.GOLD, w));
+            t.setSelected(w > .5f);
+        }
+    }
+
+    static int blend(int a, int b, float t) {
+        int r = (int) (((a >> 16) & 255) + ((((b >> 16) & 255) - ((a >> 16) & 255)) * t));
+        int g = (int) (((a >> 8) & 255) + ((((b >> 8) & 255) - ((a >> 8) & 255)) * t));
+        int bl = (int) ((a & 255) + (((b & 255) - (a & 255)) * t));
+        return 0xFF000000 | (r << 16) | (g << 8) | bl;
+    }
+
+    /** يمنع السحب بين التبويبات لو الصبع نزل على صف يتحرك بالعرض أو على صف الفلاتر. */
+    static boolean grabsHorizontal(View v, int rx, int ry) {
+        if (v.getVisibility() != View.VISIBLE) return false;
+        int[] o = new int[2];
+        v.getLocationOnScreen(o);
+        if (rx < o[0] || ry < o[1] || rx >= o[0] + v.getWidth() || ry >= o[1] + v.getHeight()) return false;
+        if (NO_SWIPE.equals(v.getTag()) || v instanceof HorizontalScrollView || v instanceof android.widget.SeekBar
+                || (!(v instanceof ScrollView) && !(v instanceof TextView) && (v.canScrollHorizontally(1) || v.canScrollHorizontally(-1)))) return true;
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) if (grabsHorizontal(g.getChildAt(i), rx, ry)) return true;
+        }
+        return false;
+    }
+
+    void hideKeyboard() {
+        View f = getCurrentFocus();
+        android.view.inputmethod.InputMethodManager im = getSystemService(android.view.inputmethod.InputMethodManager.class);
+        if (im != null) im.hideSoftInputFromWindow(getWindow().getDecorView().getWindowToken(), 0);
+        if (f != null) f.clearFocus();
+    }
+
+    /**
+     * حاوية الصفحات: الصفحة الحالية تمشي مع الصبع والتبويب الجاي يدخل من الجنب.
+     * في العربي: السحب لليمين يجيب التبويب اللي بعده. عند الطرفين تتهز شوية وترجع.
+     */
+    final class Pager extends FrameLayout {
+        private float sx, sy;
+        float dx, pos;
+        private boolean dragging, blocked;
+        private int peekTab = -1;
+        private android.view.VelocityTracker vt;
+        private android.animation.ValueAnimator anim;
+        private final int slop;
+
+        Pager(Context c) {
+            super(c);
+            slop = android.view.ViewConfiguration.get(c).getScaledTouchSlop();
+        }
+
+        boolean busy() { return dragging || anim != null; }
+        boolean peekShown() { return peek.getVisibility() == View.VISIBLE; }
+        float pageX() { return page.getTranslationX(); }
+        int last() { return nav.getChildCount() - 1; }
+
+        void reset() {
+            if (anim != null) { android.animation.ValueAnimator a = anim; anim = null; a.cancel(); }
+            dragging = false;
+            dx = 0;
+            page.setTranslationX(0);
+            peek.setVisibility(View.INVISIBLE);
+            peek.setTranslationX(0);
+            peek.removeAllViews();
+            peekTab = -1;
+        }
+
+        private int dirNext() { return getLayoutDirection() == View.LAYOUT_DIRECTION_RTL ? 1 : -1; }
+        private int targetFor(float d) { return tab + (Math.signum(d) == dirNext() ? 1 : -1); }
+
+        private void setDx(float d) {
+            dx = d;
+            page.setTranslationX(d);
+            int t = d == 0 ? tab : targetFor(d);
+            boolean edge = t < 0 || t > last();
+            if (d != 0 && !edge) {
+                if (peekTab != t) { peek.removeAllViews(); peek.addView(build(t)); peekTab = t; }
+                peek.setTranslationX(d - Math.signum(d) * getWidth());
+                peek.setVisibility(View.VISIBLE);
+            } else peek.setVisibility(View.INVISIBLE);
+            float frac = getWidth() == 0 ? 0 : Math.min(1f, Math.abs(d) / getWidth());
+            pos = edge || d == 0 ? tab : tab + (t - tab) * frac;
+            placeIndicator(pos);
+        }
+
+        private boolean startIfHorizontal(android.view.MotionEvent e) {
+            if (blocked) return false;
+            float ddx = e.getX() - sx, ddy = e.getY() - sy;
+            if (Math.abs(ddx) > slop * 2 && Math.abs(ddx) > Math.abs(ddy) * 1.7f) {
+                dragging = true;
+                sx = e.getX() - Math.signum(ddx) * slop;
+                if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
+                hideKeyboard();
+                return true;
+            }
+            return false;
+        }
+
+        private void down(android.view.MotionEvent e) {
+            sx = e.getX(); sy = e.getY(); dragging = false;
+            if (anim != null) anim.end();
+            blocked = grabsHorizontal(page, (int) e.getRawX(), (int) e.getRawY());
+            if (vt != null) vt.recycle();
+            vt = android.view.VelocityTracker.obtain();
+            vt.addMovement(e);
+        }
+
+        @Override public boolean onInterceptTouchEvent(android.view.MotionEvent e) {
+            switch (e.getActionMasked()) {
+                case android.view.MotionEvent.ACTION_DOWN: down(e); return false;
+                case android.view.MotionEvent.ACTION_MOVE: if (vt != null) vt.addMovement(e); return startIfHorizontal(e);
+                default: return false;
+            }
+        }
+
+        @Override public boolean onTouchEvent(android.view.MotionEvent e) {
+            switch (e.getActionMasked()) {
+                case android.view.MotionEvent.ACTION_DOWN: down(e); return true;
+                case android.view.MotionEvent.ACTION_MOVE:
+                    if (vt != null) vt.addMovement(e);
+                    if (!dragging && !startIfHorizontal(e)) return true;
+                    float d = e.getX() - sx;
+                    int t = targetFor(d);
+                    setDx(t < 0 || t > last() ? d * 0.25f : d);
+                    return true;
+                case android.view.MotionEvent.ACTION_UP:
+                case android.view.MotionEvent.ACTION_CANCEL:
+                    float vx = 0;
+                    if (vt != null) { vt.addMovement(e); vt.computeCurrentVelocity(1000); vx = vt.getXVelocity(); vt.recycle(); vt = null; }
+                    if (!dragging) return true;
+                    dragging = false;
+                    settle(e.getX() - sx, vx);
+                    return true;
+            }
+            return true;
+        }
+
+        private void settle(float d, float vx) {
+            int w = getWidth();
+            int t = targetFor(d);
+            boolean edge = t < 0 || t > last();
+            boolean far = Math.abs(d) > w * 0.33f || (Math.abs(vx) > Ui.dp(getContext(), 400) && Math.signum(vx) == Math.signum(d));
+            if (edge) performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);
+            if (!edge && far) animateTo(Math.signum(d) * w, () -> { tab = t; show(); });
+            else animateTo(0, () -> { reset(); placeIndicator(tab); if (pendingShow) show(); });
+        }
+
+        private void animateTo(float to, Runnable end) {
+            android.animation.ValueAnimator a = android.animation.ValueAnimator.ofFloat(dx, to);
+            a.setDuration(Math.max(120, (long) (260 * Math.abs(to - dx) / Math.max(1, getWidth()))));
+            a.setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f));
+            a.addUpdateListener(x -> { if (anim == x) setDx((float) x.getAnimatedValue()); });
+            a.addListener(new android.animation.AnimatorListenerAdapter() {
+                @Override public void onAnimationEnd(android.animation.Animator x) {
+                    if (anim != x) return; // انلغت (ضغطة على تبويب)
+                    anim = null;
+                    end.run();
+                }
+            });
+            anim = a;
+            a.start();
+        }
     }
 }
