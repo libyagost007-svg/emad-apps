@@ -80,12 +80,14 @@ object GeminiInbox { var uri by mutableStateOf<Uri?>(null) }
     LaunchedEffect(area) { orig = withContext(Dispatchers.Default) { crop(st.src(st.page), area).asImageBitmap() } }
     LaunchedEffect(area, key, sw, ed) {
         delay(if (out == null) 0 else 90)
+        android.util.Log.i("khana", "live render: ${key.size} swaps ${key.joinToString { it.text }} picked=${st.picked.toList()}")
         out = withContext(Dispatchers.Default) {
             val its = st.pageItems(); val touched = st.picked.map { (it / 1000).toInt() }.toSet()
             val e = ed.filterKeys { k -> its.any { it.id == k } && k !in touched }
             val all = sw.filter { it.page == st.page && it.words.none { k -> k in st.picked } } + key
             crop(Render.page(st.src(st.page), its, e, st.tpl.glyphs.filter { it.page == st.page }, swaps = all), area).asImageBitmap()
         }
+        st.liveInfo = key.joinToString(" ") { it.text }
     }
     Column(Modifier.fillMaxSize().padding(horizontal = 12.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -97,7 +99,7 @@ object GeminiInbox { var uri by mutableStateOf<Uri?>(null) }
             Text("المخرج", color = Gold, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.weight(1f))
             Text("مباشر", Modifier.clip(CircleShape).background(Green.copy(alpha = .15f)).padding(horizontal = 10.dp, vertical = 4.dp), color = Green, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         }
-        Pane(out, area, "المخرج المباشر")
+        Pane(out, area, "المخرج المباشر: ${st.liveInfo}")
         val n = if (st.merge) 1 else gs.size
         for (i in 0 until n) {
             val g = gs.getOrNull(i) ?: continue

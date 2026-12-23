@@ -149,7 +149,8 @@ class FlowTest {
         waitDesc("عدد الكلمات المحددة: 1", 8000); shot("21_picked")
         rule.onNodeWithContentDescription("شن يخرج مكانهم", substring = true).performClick()
         waitDesc("المخرج المباشر"); rule.onNodeWithText("يخرج مكانها").performTextReplacement("المحاسبة")
-        Thread.sleep(2500); shot("22_live")
+        waitOrDump("live", 10000) { waitDesc("المخرج المباشر: المحاسبة", 10000) }
+        Thread.sleep(800); shot("22_live")
         androidx.test.espresso.Espresso.closeSoftKeyboard(); rule.waitForIdle(); Thread.sleep(600)
         rule.onNodeWithContentDescription("طبّق").performClick(); Thread.sleep(1500); shot("23_swapped")
         rule.onNodeWithContentDescription("احفظ نسخة جديدة").performClick()

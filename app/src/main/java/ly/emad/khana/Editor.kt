@@ -138,6 +138,8 @@ class EditorState(val tpl: Template, blank: Boolean) {
     /** رقم المجموعة → اللي يخرج مكانها (null = ما كتبش لسه). */
     val typed = mutableStateMapOf<Int, String>()
     var live by mutableStateOf(false)
+    /** آخر معاينة مباشرة ترسمت بشن (للاختبار ولقارئ الشاشة). */
+    var liveInfo by mutableStateOf("")
     var gem by mutableStateOf<Gemini.Result?>(null)
 
     fun startPick() { picking = true; live = false; picked.clear(); typed.clear(); sel = null; adding = false }
