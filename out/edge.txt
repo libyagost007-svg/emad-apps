@@ -1,25 +1,8 @@
 
-ly.emad.nasikh.EdgeTest:..........
-Error in e11_bigAttachment(ly.emad.nasikh.EdgeTest):
-java.lang.AssertionError: ما ظهرش: إنهاء
-	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.Base.obj(Base.kt:42)
-	at ly.emad.nasikh.Base.tap(Base.kt:44)
-	at ly.emad.nasikh.Base.tap$default(Base.kt:44)
-	at ly.emad.nasikh.EdgeTest.e11_bigAttachment(EdgeTest.kt:116)
+ly.emad.nasikh.EdgeTest:...........
 
+Time: 225.411
 
-Time: 292.368
-There was 1 failure:
-1) e11_bigAttachment(ly.emad.nasikh.EdgeTest)
-java.lang.AssertionError: ما ظهرش: إنهاء
-	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.Base.obj(Base.kt:42)
-	at ly.emad.nasikh.Base.tap(Base.kt:44)
-	at ly.emad.nasikh.Base.tap$default(Base.kt:44)
-	at ly.emad.nasikh.EdgeTest.e11_bigAttachment(EdgeTest.kt:116)
-
-FAILURES!!!
-Tests run: 11,  Failures: 1
+OK (11 tests)
 
 
