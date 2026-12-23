@@ -8,6 +8,8 @@ adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 10
 adb shell input keyevent HOME; sleep 10
 pid=$(adb shell pidof $P | tr -d '\r'); echo "pid=$pid"
 cpu() { adb shell cat /proc/$pid/stat | tr -d '\r' | awk '{print $14+$15}'; }
+# وقت المعالج لكل خيط (الاسم والوقت): نعرفوا شن اللي ياكل
+threads() { adb shell "for t in /proc/$pid/task/*; do echo \$(cat \$t/comm) \$(awk '{print \$14+\$15}' \$t/stat); done" | tr -d '\r' | sort -k2 -n -r | head -12; }
 hz=$(adb shell getconf CLK_TCK 2>/dev/null | tr -d '\r'); hz=${hz:-100}
 ms() { echo $(( $1 * 1000 / hz )); }
 churn() { # نفس الحركة كل مرة: تمرير في الإعدادات (تتبدل محتويات الشاشة باستمرار)
@@ -28,6 +30,11 @@ adb shell 'i=0; while [ $i -lt 2000 ]; do n=$((1000000+i)); cp /sdcard/Download/
 pid=$(adb shell pidof $P | tr -d '\r')
 c0=$(cpu); adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 150; c1=$(cpu); echo "RESULT cube_first_open_150s_ms=$(ms $((c1-c0)))"
 adb shell input keyevent HOME; sleep 3
+echo "threads before second open:"; threads
 c0=$(cpu); adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 60; c1=$(cpu); echo "RESULT cube_second_open_60s_ms=$(ms $((c1-c0)))"
+echo "threads after second open (ticks):"; threads
+adb shell input keyevent HOME; sleep 2
+c0=$(cpu); sleep 60; c1=$(cpu); echo "RESULT after_closing_60s_ms=$(ms $((c1-c0)))"
+echo "threads after closing:"; threads
 adb logcat -d -s SadaDiag | grep -E "كيوب|مكتبة" | tail -6
 adb shell dumpsys batterystats $P 2>/dev/null | grep -iE "wake lock|Wakelock|Job|Sync|Foreground service" | head -15
