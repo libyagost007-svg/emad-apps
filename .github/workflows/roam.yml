@@ -100,13 +100,58 @@ jobs:
           assert got == want, "the class jobs did not run every test"
           PY
 
+  # البطارية: نفس الكود، في نفس الوقت مع الاختبارات. يفشل النشر لو التطبيق يصرف أكثر من النسخة اللي قبله
+  battery:
+    name: البطارية (التطبيق في الخلفية والشاشة مطفية)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with: { path: /tmp/fallback.keystore, key: roam-fallback-keystore-v1 }
+      - name: Signing key
+        env: { K: "${{ secrets.SIGNING_KEYSTORE }}" }
+        run: |
+          printf %s "$K" | tr -d '[:space:]' | base64 -d > app/app.keystore 2>/dev/null || true
+          if ! keytool -list -keystore app/app.keystore -storepass android -alias androiddebugkey > /dev/null 2>&1; then
+            echo "::warning::SIGNING_KEYSTORE unusable, using the fallback key"
+            [ -s /tmp/fallback.keystore ] || keytool -genkeypair -keystore /tmp/fallback.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 12000 -dname "CN=RoamGuard, C=LY"
+            cp /tmp/fallback.keystore app/app.keystore
+          fi
+          keytool -list -v -keystore app/app.keystore -storepass android -alias androiddebugkey | grep -m1 SHA256 | sed 's/^/KEY /'
+      - name: Build the release APK
+        run: chmod +x gradlew && ./gradlew --no-daemon assembleRelease
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Measure (3 minutes in the background, screen off)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: python3 .github/tools/battery-check.py measure app/build/outputs/apk/release/app-release.apk battery.json 180
+      - name: Not more than the previous release
+        env: { GH_TOKEN: "${{ github.token }}", COMMIT_MSG: "${{ github.event.head_commit.message }}" }
+        run: |
+          cat battery-raw.txt || true
+          python3 .github/tools/battery-check.py compare roam-v battery.json
+      - uses: actions/upload-artifact@v4
+        with: { name: battery-json, path: "battery*.json\nbattery-note.txt", retention-days: 3, if-no-files-found: ignore }
+
   release:
-    needs: [test, all-tests-ran]
+    needs: [test, all-tests-ran, battery]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { name: release-apk, path: tested }
+      - uses: actions/download-artifact@v4
+        with: { name: battery-json, path: . }
       - uses: actions/cache@v4
         with: { path: /tmp/fallback.keystore, key: roam-fallback-keystore-v1 }
       - name: Signing key
@@ -129,4 +174,4 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           gh release delete "roam-v$V" -y --cleanup-tag || true
-          gh release create "roam-v$V" "RoamGuard-$V.apk" --target roam --title "حارس التجوال $V" --notes "اجتاز كل الاختبارات على المحاكي. ملف التثبيت: RoamGuard-$V.apk" --latest=false
+          gh release create "roam-v$V" "RoamGuard-$V.apk" battery.json --target roam --title "حارس التجوال $V" --notes "اجتاز كل الاختبارات على المحاكي. ملف التثبيت: RoamGuard-$V.apk" --latest=false
