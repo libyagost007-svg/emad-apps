@@ -93,7 +93,7 @@ class FlowTest : Base() {
         fresh(true)
         tap("الإدارات والقوالب"); Thread.sleep(600); shot("depts")
         tap("قالب جديد"); type("اسم القالب", "تقرير يومي"); type("الموضوع", "تقرير يومي · "); tap("التاريخ")
-        type("النص", "مرفق التقرير اليومي لـ"); tap("+ خانة جديدة"); find(By.desc("مثلا: رقم الموظف"))?.text = "اسم الفرع"; tap("حطها"); Thread.sleep(400); shot("tpl_edit")
+        type("النص", "مرفق التقرير اليومي لـ"); tap("+ خانة جديدة"); type("مثلا: رقم الموظف", "اسم الفرع"); tap("حطها"); Thread.sleep(400); shot("tpl_edit")
         tap("احفظ القالب"); Thread.sleep(800)
         val t = M.tpls.first { it.name == "تقرير يومي" }
         assertTrue(t.subject, t.subject.contains("[التاريخ]")); assertTrue(t.body, t.body.contains("[اسم الفرع]"))

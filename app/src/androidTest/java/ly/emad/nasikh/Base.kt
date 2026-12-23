@@ -42,13 +42,16 @@ open class Base {
         return dev.findObject(By.descStartsWith(t)) ?: dev.findObject(By.textStartsWith(t)) ?: run { shot("missing"); fail("ما ظهرش: $t"); throw IllegalStateException() }
     }
     fun tap(t: String, ms: Long = 12000) { repeat(6) { try { obj(t, ms).click(); Thread.sleep(450); return } catch (e: androidx.test.uiautomator.StaleObjectException) { Thread.sleep(500) } }; fail("ما قدرناش نضغط: $t") }
-    /** يكتب في الخانة ويتأكد إن الكتابة دخلت. */
+    /** يكتب في الخانة ويتأكد إن الكتابة دخلت. الوصف على غلاف الخانة، والكتابة نفسها في الـEditText اللي داخله. */
+    private fun edit(o: UiObject2): UiObject2? = o.findObject(By.clazz("android.widget.EditText")) ?: if (o.className == "android.widget.EditText") o else dev.findObject(By.clazz("android.widget.EditText").focused(true))
+    /** يسكّر الكيبورد لو مفتوح، باش ما يغطيش الأزرار اللي تحته. */
+    fun hideKeys() { if (sh("dumpsys input_method").contains("mInputShown=true")) { dev.pressBack(); Thread.sleep(400) } }
     fun type(desc: String, text: String) {
         repeat(6) { try {
             val o = obj(desc); o.click(); Thread.sleep(350)
-            val o2 = find(By.desc(desc), 3000) ?: return@repeat; o2.text = text; Thread.sleep(500)
-            val got = find(By.desc(desc), 2000)?.text ?: ""
-            if (text.isEmpty() || got.contains(text.trim())) return
+            val e = edit(find(By.desc(desc), 3000) ?: return@repeat) ?: return@repeat; e.text = text; Thread.sleep(500)
+            val got = find(By.desc(desc), 2000)?.let { edit(it)?.text } ?: ""
+            if (text.isEmpty() || got.contains(text.trim())) { hideKeys(); return }
         } catch (e: androidx.test.uiautomator.StaleObjectException) { Thread.sleep(500) } }
         shot("notype"); fail("ما قدرناش نكتبوا في: $desc")
     }
