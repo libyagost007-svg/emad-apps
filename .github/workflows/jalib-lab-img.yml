@@ -1,0 +1,16 @@
+name: Jalib lab images
+on:
+  push: { branches: [jalib-lab-img] }
+permissions: { contents: read }
+jobs:
+  lab:
+    strategy: { fail-fast: false, matrix: { n: [1, 2, 3] } }
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q yt-dlp==2026.12.12 && python3 -c "import curl_cffi" 2>/dev/null && echo "curl_cffi present" || echo "no curl_cffi (same as the phone)"
+      - run: sleep $(( ${{ matrix.n }} * 7 )); python3 lab/lab-img.py out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "lab-${{ matrix.n }}", path: out/ }
