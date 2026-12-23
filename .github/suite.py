@@ -1884,7 +1884,8 @@ def s_editor_heavy():
               "ك's «أمر الضغط المطوّل» now reads «قائمة التحديد والنسخ»")
         check(not ui.find("desc:شيل گ") and not ui.find("desc:اختيار گ"), "setting a long-press command clears ك's list (no «گ»)")
         check(kaf in kb.editor().dots, "the editor marks ك with the gold dot (a command on its long press)", repr(kb.editor().dots))
-        check(find_scrolling("desc:ملخص الزر يكتب ك · مطوّل: قائمة التحديد والنسخ", 3, ed_avoid()),
+        ed_home()  # the summary sits at the top of the card: from the canvas down, never past it
+        check(find_scrolling("desc:ملخص الزر يكتب ك · مطوّل: قائمة التحديد والنسخ", 6, ed_avoid()),
               "the card's line says «يكتب ك · مطوّل: قائمة التحديد والنسخ»")
         ed_home()
         k = dock_key("ك")
