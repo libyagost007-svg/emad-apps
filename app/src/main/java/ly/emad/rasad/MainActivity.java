@@ -150,7 +150,7 @@ public class MainActivity extends Activity {
             t.setPadding(0, Ui.dpi(this, 12), 0, Ui.dpi(this, 12));
             t.setOnClickListener(v -> { Ui.buzz(this, false); pager.reset(); show(k); });
             tabs[i] = t;
-            bar.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+            bar.addView(t, new LinearLayout.LayoutParams(0, -1, 1));   // كل الأزرار بنفس الطول حتى لو اسم انقسم لسطرين
         }
         barWrap.addView(bar, new FrameLayout.LayoutParams(-1, -2));
         bar.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> { if (r - l != or - ol) v.post(() -> placeIndicator(pager.dx == 0 ? tab : pager.pos)); });

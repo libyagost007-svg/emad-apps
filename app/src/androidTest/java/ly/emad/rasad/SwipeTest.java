@@ -187,10 +187,15 @@ public class SwipeTest {
         SystemClock.sleep(500);
         int before = on(a -> sb.get().getProgress());
         int[] o = on(a -> { int[] q = new int[2]; sb.get().getLocationOnScreen(q); return new int[]{q[0], q[1], sb.get().getWidth(), sb.get().getHeight()}; });
-        float y = o[1] + o[3] / 2f, x0 = o[0] + o[2] * (nextDir() > 0 ? .2f : .8f), x1 = o[0] + o[2] * (nextDir() > 0 ? .8f : .2f);
+        float y = o[1] + o[3] / 2f, x0 = o[0] + o[2] * (nextDir() > 0 ? .08f : .92f), x1 = o[0] + o[2] * (nextDir() > 0 ? .92f : .08f);
         drag(x0, y, x1, y, 350, true); settle();
         assertEquals("الشريط ما يبدلش التبويب", 2, tab());
         int after = on(a -> sb.get().getProgress());
+        if (after == before) { // صدف ووقف على نفس القيمة: نسحبوه للجهة الثانية
+            drag(x1, y, x0, y, 350, true); settle();
+            assertEquals("الشريط ما يبدلش التبويب", 2, tab());
+            after = on(a -> sb.get().getProgress());
+        }
         assertNotEquals("الشريط تحرك seek=" + java.util.Arrays.toString(o) + " enabled=" + on(a -> sb.get().isEnabled()) + " max=" + on(a -> sb.get().getMax())
                 + " downs=" + on(a -> a.pager().downs) + " from=" + x0 + " to=" + x1 + " y=" + y + " " + diag(), before, after);
         // نرجعوه زي ما كان
