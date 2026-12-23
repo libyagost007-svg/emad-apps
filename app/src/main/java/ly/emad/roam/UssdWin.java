@@ -63,6 +63,7 @@ public final class UssdWin {
         armedAt = SystemClock.elapsedRealtime();
         lastSig = null;
         GuardService s = GuardService.self;
+        if (s != null) s.listen();          // الأحداث تشتغل بس وقت نستنوا نافذة الشركة
         if (cover && s != null) s.ussdCover(9000);
         poll();
     }

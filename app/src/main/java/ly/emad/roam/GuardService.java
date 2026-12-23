@@ -92,7 +92,31 @@ public class GuardService extends AccessibilityService {
     private boolean sawSimPage;
     private int navClicks, dismissClicks;
 
-    @Override protected void onServiceConnected() { self = this; }
+    @Override protected void onServiceConnected() { self = this; listening = true; listen(); }
+
+    // ------------------------------------------------------------------ البطارية
+    // الأحداث تجي من كل التطبيقات (كل تغيّر في أي شاشة)، وكل حدث يصحّي حارس. وهو قاعد ما يديرش شي ما يحتاجهاش:
+    // يسمع الأحداث بس وقت قفل/تفعيل/نافذة الشركة/مراقبة صفحة سامسونج المتأخرة، وغير هك يقفلها كلها.
+    private boolean listening = true;
+    private final Runnable relisten = this::listen;
+
+    /** يشغّل الأحداث لو فيه شغل، ويطفيها لو ما فيش (ويعاود يشوف كل ثانية وهي شغالة). */
+    public void listen() {
+        boolean need = busy || UssdWin.armed() || SystemClock.elapsedRealtime() < watchUntil;
+        h.removeCallbacks(relisten);
+        if (need != listening) {
+            android.accessibilityservice.AccessibilityServiceInfo info = getServiceInfo();
+            if (info != null) {
+                info.eventTypes = need ? (AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED | AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) : 0;
+                info.notificationTimeout = need ? 30 : 1000;
+                try { setServiceInfo(info); listening = need; } catch (RuntimeException ignored) { }
+            }
+        }
+        if (need) h.postDelayed(relisten, 1000);
+    }
+
+    /** للاختبار: الأحداث شغالة توا؟ */
+    public boolean listening() { return listening; }
     private long watchUntil, lastLateClick;
     static volatile int lateClosed; // للاختبارات
 
@@ -161,7 +185,7 @@ public class GuardService extends AccessibilityService {
             if (op == TOGGLE) op = LOCK;
             h.removeCallbacksAndMessages(null); // لا تتداخل مؤقتات عملية سابقة مع هذه
             intentIdx = 0; trail.clear(); choosing = false; maxDone = false; pendingChoices = null;
-            busy = true; scanning = false; selecting = false; target = name; back = backTo;
+            busy = true; listen(); scanning = false; selecting = false; target = name; back = backTo;
             toggled = entered = desiredSet = false; scrolls = 0; confirms = 0; wizardClicks = 0; lostAt = 0; lastSysCheck = 0; sysBefore = null; settled = false; settling = false; finishing = false; lastClickAt = 0; lastScrollAt = 0; lastWasSwipe = false; listEnd = false; clickedNav.clear(); sawSimPage = false; navClicks = 0; dismissClicks = 0; sawSimPage = false; navClicks = 0; dismissClicks = 0; lastSig = null;
             start = SystemClock.elapsedRealtime();
             Ui.buzz(this, false);
@@ -180,7 +204,7 @@ public class GuardService extends AccessibilityService {
             if (busy) return;
             h.removeCallbacksAndMessages(null);
             intentIdx = 0; trail.clear();
-            busy = true; scanning = true; selecting = false; back = backTo; target = null;
+            busy = true; listen(); scanning = true; selecting = false; back = backTo; target = null;
             toggled = entered = desiredSet = false; scrolls = 0; confirms = 0; wizardClicks = 0; lostAt = 0; lastSysCheck = 0; sysBefore = null; settled = false; settling = false; finishing = false; lastClickAt = 0; lastScrollAt = 0; lastWasSwipe = false; listEnd = false; clickedNav.clear(); sawSimPage = false; navClicks = 0; dismissClicks = 0;
             found.clear(); section = -1; stillPages = 0; lastSig = null;
             start = SystemClock.elapsedRealtime();
@@ -199,7 +223,7 @@ public class GuardService extends AccessibilityService {
             op = operation; netArg = arg;
             h.removeCallbacksAndMessages(null);
             intentIdx = 0; trail.clear();
-            busy = true; scanning = false; selecting = true; target = name; back = backTo;
+            busy = true; listen(); scanning = false; selecting = true; target = name; back = backTo;
             entered = false; selPicked = false; selNav = 0; clickedNav.clear(); dismissClicks = 0;
             scrolls = 0; lastSig = null; toggled = false; desiredSet = false; lostAt = 0; confirms = 0;
             finishing = false; settling = false; settled = false; lastClickAt = 0; lastScrollAt = 0; lastWasSwipe = false; listEnd = false;
@@ -769,7 +793,7 @@ public class GuardService extends AccessibilityService {
         // القفل سريع: لا ننتظر صفحة سامسونج (نادرة بعد القفل، ويغلقها المراقب إن ظهرت). التفعيل فقط ينتظرها.
         // التفعيل صار يرجع فورًا مثل القفل: صفحة سامسونج المتأخرة يغلقها المراقب في الخلفية (مع غطاء لحظي)
         finishing = true;
-        if (ok) watchUntil = SystemClock.elapsedRealtime() + 15000;
+        if (ok) watchUntil = SystemClock.elapsedRealtime() + 15000; listen();
         h.removeCallbacks(tickR);
         h.removeCallbacks(settleR);
         lastResult = (ok ? "ok:" : "fail:") + title;
@@ -781,7 +805,7 @@ public class GuardService extends AccessibilityService {
         Ui.buzz(this, true);
         Runnable end = () -> {
             removeOverlay(); busy = false;
-            watchUntil = SystemClock.elapsedRealtime() + 15000;
+            watchUntil = SystemClock.elapsedRealtime() + 15000; listen();
             h.post(lateCheck);
             RoamWidget.refreshAll(this);
             TileService.requestListeningState(this, new ComponentName(this, RoamTile.class));

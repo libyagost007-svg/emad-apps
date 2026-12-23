@@ -1311,6 +1311,32 @@ public class RasedDeviceTest {
         }
     }
 
+    /** البطارية: حارس قاعد ما يسمعش أحداث الشاشات، ويسمعها بس وقت يقرا نافذة الشركة، وبعدها يطفيها. */
+    @Test public void t42_eventsOnlyWhileWorking() {
+        try {
+            companyWindowOn();
+            RasedActivity.autoOnOpenForTest = false;
+            waitIdle();
+            SystemClock.sleep(2500);
+            ly.emad.roam.GuardService g = ly.emad.roam.GuardService.self;
+            assertFalse("قاعد: ما يسمعش", g.listening());
+            assertEquals(0, g.getServiceInfo().eventTypes);
+            try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
+                waitRefreshDone("s3");
+                long until = SystemClock.uptimeMillis() + 5000;
+                while (find(s, "line.refresh.s3") == null && SystemClock.uptimeMillis() < until) SystemClock.sleep(200);
+                click(s, "line.refresh.s3");
+                boolean heard = false;
+                long end = SystemClock.uptimeMillis() + 20000;
+                while (SystemClock.uptimeMillis() < end && !heard) { heard = g.listening(); SystemClock.sleep(50); }
+                assertTrue("وقت نافذة الشركة يسمع", heard);
+                waitRefreshDone("s3");
+                SystemClock.sleep(2500);
+                assertFalse("بعد ما خلص يطفي", g.listening());
+            }
+        } finally { RasedActivity.autoOnOpenForTest = true; companyWindowOff(); }
+    }
+
     /** فحص الأكواد: يطلب أكواد الاستعلام بس، ويعلّم كل واحد، و«اعتمد اللي خدموا» يبدّل اللي ما خدمش بس. */
     @Test public void t33_codeCheckRunsInquiryOnlyAndKeepsWorking() {
         String keep = replies.remove("*111#");
