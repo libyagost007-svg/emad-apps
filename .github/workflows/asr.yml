@@ -21,8 +21,6 @@ jobs:
           cmake --build b -j4 --target whisper-cli > /dev/null
           H=https://huggingface.co/ggerganov/whisper.cpp/resolve/main
           curl -sSLf -o m_turbo_q8.bin $H/ggml-large-v3-turbo-q8_0.bin
-          curl -sSLf -o m_v3_q5.bin $H/ggml-large-v3-q5_0.bin || echo "no v3 q5"
-          curl -sSLf -o m_v3_q8.bin $H/ggml-large-v3-q8_0.bin || { echo "no v3 q8"; rm -f m_v3_q8.bin; }
           curl -sSLf -o vad.bin https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin
           ls -la m_*.bin vad.bin
       - name: Samples through Sada 1.02 (24 kbps)
@@ -37,7 +35,14 @@ jobs:
           done
           ./s8/s8cli ivr_rec16.pcm 16000 141 0.08 60 2 9 24000 ivr_s8.ogg ivr_s8.pkts ivr_s8.dsp.pcm
           ffmpeg -loglevel error -y -i ivr_s8.ogg -ar 16000 -ac 1 ivr_s8.wav
-          printf '%s' '[["رد آلي 120 (صدى 1.02)","ivr_s8.wav","ivr_ref.txt"],["مكالمة خط (صدى 1.02)","line_s8.wav","call_ref.txt"],["مكالمة واتساب (صدى 1.02)","wa_s8.wav","call_ref.txt"],["مكالمة خط (قبل الضغط)","line_orig.wav","call_ref.txt"]]' > samples.json
+          # نفس مكالمة الخط بس فيها رنين 8 ثواني في الأول وسكوت 20 ثانية في النص (نشوفوا لو المحرك يألّف كلام في السكوت)
+          ffmpeg -loglevel error -y -f lavfi -i "sine=f=425:d=1,apad=pad_dur=3" -t 4 r1.wav
+          ffmpeg -loglevel error -y -stream_loop 1 -i r1.wav -t 8 -ar 16000 -ac 1 ring.wav
+          ffmpeg -loglevel error -y -f lavfi -i "anoisesrc=c=pink:a=0.002:d=20" -ar 16000 -ac 1 sil.wav
+          ffmpeg -loglevel error -y -i line_s8.wav -t 60 -ar 16000 -ac 1 h1.wav
+          ffmpeg -loglevel error -y -i line_s8.wav -ss 60 -ar 16000 -ac 1 h2.wav
+          ffmpeg -loglevel error -y -i ring.wav -i h1.wav -i sil.wav -i h2.wav -filter_complex "[0:a]volume=0.3[r];[r][1:a][2:a][3:a]concat=n=4:v=0:a=1" -ar 16000 -ac 1 line_gaps.wav
+          printf '%s' '[["رد آلي 120 (صدى 1.02)","ivr_s8.wav","ivr_ref.txt"],["مكالمة خط (صدى 1.02)","line_s8.wav","call_ref.txt"],["مكالمة واتساب (صدى 1.02)","wa_s8.wav","call_ref.txt"],["مكالمة خط فيها رنين وسكوت طويل","line_gaps.wav","call_ref.txt"]]' > samples.json
       - name: Transcribe and score
         env: { LC_ALL: C.UTF-8, PYTHONUTF8: "1" }
         run: python3 lab/asr.py

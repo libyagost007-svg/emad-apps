@@ -21,13 +21,10 @@ def score(ref, hyp):
 MODELS = {'turbo_q8': 'm_turbo_q8.bin', 'v3_q5': 'm_v3_q5.bin', 'v3_q8': 'm_v3_q8.bin'}
 # (الاسم، الموديل، شعاع البحث، الكلمات المساعدة، كاشف الكلام)
 V = [
-    ('A_now_turbo_greedy', 'turbo_q8', 1, P_DIALECT, True),
-    ('B_turbo_beam5', 'turbo_q8', 5, P_DIALECT, True),
-    ('C_turbo_beam5_wideprompt', 'turbo_q8', 5, P_WIDE, True),
-    ('D_turbo_beam5_wideprompt_novad', 'turbo_q8', 5, P_WIDE, False),
-    ('E_v3q5_greedy', 'v3_q5', 1, P_DIALECT, True),
-    ('F_v3q5_beam5_wideprompt', 'v3_q5', 5, P_WIDE, True),
-    ('G_v3q8_beam5_wideprompt', 'v3_q8', 5, P_WIDE, True),
+    ('A_now_turbo_greedy_vad', 'turbo_q8', 1, P_DIALECT, 'vad'),
+    ('D_beam5_wide_novad', 'turbo_q8', 5, P_WIDE, None),
+    ('H_beam5_wide_vad_soft', 'turbo_q8', 5, P_WIDE, 'soft'),
+    ('I_greedy_wide_novad', 'turbo_q8', 1, P_WIDE, None),
 ]
 samples = json.load(open('samples.json', encoding='utf-8'))
 rows = []
@@ -37,7 +34,8 @@ for sname, wav, reftxt in samples:
     for name, m, bs, prompt, vad in V:
         if not os.path.exists(MODELS[m]): print('ما فيش موديل', m, flush=True); continue
         args = ['./b/bin/whisper-cli', '-m', MODELS[m], '-f', wav, '-l', 'ar', '-t', '4', '-bs', bs, '-bo', 1 if bs == 1 else 5, '-np', '-nt', '-sns', '--prompt', prompt, '-et', '2.4', '-lpt', '-1.0']
-        if vad: args += ['--vad', '-vm', 'vad.bin']
+        if vad == 'vad': args += ['--vad', '-vm', 'vad.bin']
+        if vad == 'soft': args += ['--vad', '-vm', 'vad.bin', '--vad-threshold', '0.25', '--vad-min-speech-duration-ms', '120', '--vad-speech-pad-ms', '400', '--vad-min-silence-duration-ms', '300']
         t0 = time.time()
         try: out = sh(*args).stdout
         except subprocess.CalledProcessError as e: print(name, 'فشل', e.stderr[-300:], flush=True); continue
