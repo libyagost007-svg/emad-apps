@@ -47,13 +47,23 @@ object Analyze {
         }
         // الأدوار: اللي ينتهي بنقطتين عنوان، واللي بعده في نفس السطر قيمة
         val rs = roles(raw.map { it.first })
+        val sample = raw.filter { (s, t, _) -> val tx = s.words.joinToString(" ") { it.text }.trim(); tx.length in 3..24 && s.words.map { it.conf }.average() >= 70 && t.height() >= 10 }
+            .sortedByDescending { it.second.width() * it.second.height() }.take(5)
+            .map { (s, t, bg) -> val tx = s.words.joinToString(" ") { it.text }.trim(); Triple(t, bg, tx to (hasArabic(tx) || s.rtlLine)) }
+        // جيمناي نانو (لو الهاتف فيه): يشوف أوضح نص ويقول نوع الخط، ونزيدوا عائلات النوع هذا للمقارنة. المطابقة بالحبر هي اللي تقرر.
+        val hintFams = sample.firstOrNull { hasArabic(it.third.first) }?.let { (box, _, _) ->
+            val crop = runCatching { Bitmap.createBitmap(bmp, box.left.toInt().coerceAtLeast(0), box.top.toInt().coerceAtLeast(0),
+                box.width().toInt().coerceIn(1, bmp.width - box.left.toInt().coerceAtLeast(0)), box.height().toInt().coerceIn(1, bmp.height - box.top.toInt().coerceAtLeast(0))) }.getOrNull()
+            val h = crop?.let { Nano.hint(it) }; crop?.recycle(); h?.let { Nano.styles[it.style] }
+        } ?: emptySet()
+        val short = shortlist(p, sample) + Fonts.all.filter { it.family in hintFams }
         for ((i, t) in raw.withIndex()) {
             val (s, tight, bg) = t
             val text = s.words.joinToString(" ") { it.text }.trim()
             val conf = s.words.map { it.conf }.average().toFloat()
             val ink = Ink.inkColor(p, tight, bg)
             val rtl = hasArabic(text) || s.rtlLine
-            val fit = fit(p, tight, bg, ink, text, rtl)
+            val fit = fit(p, tight, bg, ink, text, rtl, short)
             fits[i] = fit
             items += Item(id++, page, text, tight, conf, rs[i], fit.face.key, fit.size, fit.baseline, ink, rtl, s.line)
         }
@@ -138,12 +148,17 @@ object Analyze {
      * أقرب خط للنص المكتوب: نرسموا نفس النص بكل خط، ونقارنوا شكله بالحبر اللي في الصفحة
      * (التطابق، والعرض، وسمك الخط). الحجم يطلع من طول الحروف الحقيقي.
      */
-    fun fit(p: Px, box: RectF, bg: Int, ink: Int, text: String, rtl: Boolean): FontFit {
+    fun fit(p: Px, box: RectF, bg: Int, ink: Int, text: String, rtl: Boolean, faces: Collection<Face>? = null): FontFit =
+        scores(p, box, bg, ink, text, rtl, faces).maxByOrNull { it.score }!!
+
+    /** كل خط ومطابقته لهالكلام. faces: لو فاضية نجرّبوا كل الخطوط اللي تنفع للنص. */
+    fun scores(p: Px, box: RectF, bg: Int, ink: Int, text: String, rtl: Boolean, faces: Collection<Face>? = null): List<FontFit> {
         val target = Ink.mask(p, box, bg, ink)
         val tg = norm(target)
         val tFill = target.area() / max(1, target.w * target.h)
-        var best: FontFit? = null
-        for (f in Fonts.candidates(text)) {
+        val out = ArrayList<FontFit>()
+        val ok = Fonts.candidates(text)
+        for (f in (faces?.filter { it in ok }?.takeIf { it.isNotEmpty() } ?: ok)) {
             val d = Fonts.draw(text, f, 100f, rtl)
             val crop = d.mask.crop(d.inkRect)
             val k = box.height() / max(1f, d.inkRect.height())
@@ -154,9 +169,26 @@ object Analyze {
             val fillErr = abs(rFill - tFill) / max(.05f, max(rFill, tFill))
             val score = iou - .8f * widthErr - .45f * fillErr
             val baseline = box.bottom - (d.inkRect.bottom - d.baseline) * k
-            if (best == null || score > best.score) best = FontFit(f, 100f * k, baseline, score)
+            out += FontFit(f, 100f * k, baseline, score)
         }
-        return best!!
+        return out
+    }
+
+    /**
+     * كل الخطوط العربية (أكثر من 80) غالية لو جرّبناها على كل كلمة. نجرّبوها كلها على كم نص واضح في الصفحة،
+     * ونخلّوا أحسن العائلات (بالعادي والعريض) للباقي. خطوط المستخدم ديما تقعد معاهم.
+     */
+    fun shortlist(p: Px, sample: List<Triple<RectF, Int, Pair<String, Boolean>>>, keep: Int = 6): Set<Face> {
+        if (sample.isEmpty()) return Fonts.all.toSet()
+        val fam = HashMap<String, Float>()
+        for ((box, bg, tr) in sample) {
+            val ink = Ink.inkColor(p, box, bg)
+            val best = HashMap<String, Float>()
+            for (f in scores(p, box, bg, ink, tr.first, tr.second)) best[f.face.family] = max(best[f.face.family] ?: -9f, f.score)
+            best.forEach { (k, v) -> fam[k] = (fam[k] ?: 0f) + v }
+        }
+        val top = fam.entries.sortedByDescending { it.value }.take(keep).map { it.key }.toSet() + setOf("naskh", "sans", "latin", "serif")
+        return Fonts.all.filter { it.family in top || it.user }.toSet()
     }
 
     private fun norm(m: Mask): Mask { val nw = max(1, (m.w * GRID / max(1f, m.h.toFloat())).roundToInt()); return m.resize(nw, GRID) }

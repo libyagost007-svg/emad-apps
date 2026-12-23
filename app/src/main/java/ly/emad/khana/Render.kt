@@ -119,6 +119,8 @@ object Render {
         val face = Fonts.get(e.font ?: it.font)
         val size = it.size * e.scale
         var d = Fonts.draw(text, face, size, it.rtl)
+        // خانة زدناها: لو الكلام أطول من السطر، يصغر لين يدخل (لين نص الحجم)
+        if (it.added && it.box.width() > 4f && d.inkRect.width() > it.box.width()) d = Fonts.draw(text, face, size * max(.5f, it.box.width() / d.inkRect.width()), it.rtl)
         var m = d.mask
         if (!it.added) {
             val bg = Ink.ringColor(orig, it.box, 1, 4)

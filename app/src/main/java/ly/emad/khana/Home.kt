@@ -1,5 +1,6 @@
 package ly.emad.khana
 
+import kotlinx.coroutines.launch
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
@@ -82,6 +83,7 @@ fun kindName(k: Kind) = when (k) { Kind.IMAGE -> "صورة"; Kind.PDF -> "PDF"; 
     var menu by remember { mutableStateOf<Template?>(null) }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { Title("نماذجي", "نماذجك اللي صممتها، تعبّيها وتعدّلها من التلفون") }
+        item { NanoCard() }
         item { Spacer(Modifier.height(4.dp)); GoldButton("نموذج جديد", Modifier.fillMaxWidth(), Icons.Rounded.Add) { Pick.open = true } }
         if (Store.templates.isEmpty()) item { Empty(Icons.Rounded.Description, "ما عندكش نماذج لسه", "صوّر نموذجك ولا اختار صورة ولا PDF ولا Word، ونفككوه لك نص يتعدّل") }
         else item { Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -243,6 +245,35 @@ fun kindName(k: Kind) = when (k) { Kind.IMAGE -> "صورة"; Kind.PDF -> "PDF"; 
         } else {
             Text("ما قدرناش نفتحوه", fontWeight = FontWeight.Bold, fontSize = 19.sp, color = Alarm); Text(err!!, color = Sub, fontSize = 15.sp, textAlign = TextAlign.Center)
             Spacer(Modifier.height(20.dp)); GhostButton("رجوع", Modifier.fillMaxWidth()) { Nav.back() }
+        }
+    }
+}
+
+
+/** حالة جيمناي نانو في الهاتف: شغّال، ولا ينفع ينزّل، ولا يتنزّل. لو الهاتف ما فيهوش ما يبانش شي. */
+@Composable private fun NanoCard() {
+    var st by remember { mutableStateOf<Nano.State?>(null) }
+    var got by remember { mutableStateOf(0L) }
+    LaunchedEffect(Unit) { st = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Nano.check() } }
+    val s = st ?: return
+    if (s == Nano.State.NONE) return
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Card).border(1.dp, Gold.copy(alpha = .35f), RoundedCornerShape(18.dp)).padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Icon(Icons.Rounded.AutoAwesome, null, tint = Gold)
+        Column(Modifier.weight(1f)) {
+            Text(when (s) { Nano.State.READY -> "جيمناي نانو شغّال"; Nano.State.DOWNLOADING -> "جيمناي نانو يتنزّل"; else -> "جيمناي نانو متاح لهاتفك" }, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            Text(when (s) {
+                Nano.State.READY -> "يتعرف على نوع الخط من داخل هاتفك، من غير إنترنت ولا سيرفر"
+                Nano.State.DOWNLOADING -> if (got > 0) "نزل ${got / 1_000_000} ميغا، خلّي التطبيق مفتوح" else "يكمل بروحه، وبعدها يخدم من غير إنترنت"
+                else -> "ينزّل مرة وحدة من جوجل، وبعدها يخدم من غير إنترنت. ما يمشي منك أي شي"
+            }, color = Sub, fontSize = 12.sp, lineHeight = 17.sp)
+        }
+        if (s == Nano.State.DOWNLOADABLE) GhostButton("فعّله", Modifier.width(92.dp), height = 40.dp) {
+            st = Nano.State.DOWNLOADING
+            Nav.scope.launch {
+                val ok = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Nano.download { got = it } }
+                st = Nano.state; Nav.say(if (ok) "جيمناي نانو جاهز" else "ما كملش التنزيل. جرّب ثاني وانت على واي فاي", !ok)
+            }
         }
     }
 }

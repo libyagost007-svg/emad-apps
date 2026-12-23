@@ -283,6 +283,37 @@ class EngineTest {
         assertTrue("مجلدات ناقصة: $dirs", dirs.isEmpty())
     }
 
+    /** مثال عماد: «زيد نص» تحت «الكتابة بالحروف فقط» وفي الورقة مبلغ كبير: الكتابة تاخذ حجم وخط ولون الكلام اللي جنبها. */
+    @Test fun a6_addFieldStyleNearby() {
+        val t = imp("form_amount.png"); dump(t)
+        val lab = find(t, "الكتابة بالحروف فقط"); val big = find(t, "5000")
+        val k = t.pages[0].h / 900f
+        val st = EditorState(t, false)
+        val it = st.addAt((1240 - 300) * k, 512 * k)
+        note("خانة جديدة تحت «${lab.text}»: size=${"%.1f".format(it.size)} (العنوان ${"%.1f".format(lab.size)}، المبلغ ${"%.1f".format(big.size)}) font=${it.font} box=${it.box.toShortString()}")
+        assertTrue("الحجم لازم يكون قريب من العنوان اللي جنبها", it.size in lab.size * .7f..lab.size * 1.35f)
+        assertTrue("ما ياخذش حجم المبلغ الكبير", it.size < big.size * .6f)
+        assertTrue("التعبئة من غير عريض", !it.font.endsWith("_b"))
+        val src = Store.pageBitmap(t, 0)
+        val res = Render.page(src, st.items, mapOf(it.id to Edit("عماد سالم")), t.glyphs)
+        save(res, "amount_added.png")
+        // البكسلات اللي تبدّلت: مكانها وطولها ولونها
+        var l = Int.MAX_VALUE; var r = -1; var tp = Int.MAX_VALUE; var bt = -1; var sum = 0L; var n = 0
+        for (yy in 0 until res.height) for (xx in 0 until res.width) { val a = src.getPixel(xx, yy); val b = res.getPixel(xx, yy)
+            if (abs(Color.red(a) - Color.red(b)) + abs(Color.green(a) - Color.green(b)) + abs(Color.blue(a) - Color.blue(b)) > 60) { l = min(l, xx); r = max(r, xx); tp = min(tp, yy); bt = max(bt, yy); if (Color.red(b) < 110) { sum += Color.red(b) + Color.green(b) + Color.blue(b); n++ } } }
+        val inkH = bt - tp; note("الكتابة الجديدة: x=$l..$r y=$tp..$bt طول ${inkH} (طول العنوان ${lab.box.height()})، لونها ${if (n > 0) sum / n / 3 else -1}")
+        assertTrue("الكتابة أطول بزاف من العنوان: $inkH", inkH <= lab.box.height() * 1.9f)
+        assertTrue("الكتابة لازم تكون فوق السطر", bt <= 520 * k + 3)
+        assertTrue("الكتابة طالعة برّا الخانة", l >= it.box.left - 3 && r <= it.box.right + 3)
+        // لون العنوان (#333) قريب من لون الكتابة الجديدة
+        val labLum = (Color.red(lab.ink) + Color.green(lab.ink) + Color.blue(lab.ink)) / 3
+        note("لون العنوان ${labLum}"); assertTrue(n > 0 && abs(sum / n / 3 - labLum) < 45)
+        // كلام طويل بزاف: يصغر ويدخل في السطر
+        val long = Render.page(src, st.items, mapOf(it.id to Edit("خمسة آلاف دينار ليبي فقط لا غير وخمسمائة درهم وعشرون")), t.glyphs); save(long, "amount_long.png")
+        var l2 = Int.MAX_VALUE; for (yy in tp - 20..bt + 20) for (xx in 0 until long.width) { val a = src.getPixel(xx, yy); val b = long.getPixel(xx, yy); if (abs(Color.red(a) - Color.red(b)) > 60) { l2 = min(l2, xx); break } }
+        note("كلام طويل: يبدا من x=$l2 والسطر من ${it.box.left}"); assertTrue(l2 >= it.box.left - 3)
+    }
+
     /** التفريغ كلمة كلمة: «عماد» تقعد و«بكار» تتمسح، والعناوين والسطر المنقّط يقعدوا. */
     @Test fun k1_blankWords() {
         val t = Store.templates.first { it.name == "form_naskh" }
@@ -414,5 +445,113 @@ class EngineTest {
         val t1 = System.currentTimeMillis(); Render.page(src, t.items, mapOf(s7.id to Edit("8")), t.glyphs); val ms2 = System.currentTimeMillis() - t1
         note("وقت القراية: $ms ms، وقت المعاينة: $ms2 ms")
         assertTrue("المعاينة بطيئة: $ms2", ms2 < 4000)
+    }
+
+    // ── الخطوط ──
+
+    /** يرسم نموذج بخطوط نعرفوها، باش نشوفوا التطبيق يتعرف عليها. */
+    private fun formWith(name: String, lines: List<Pair<String, String>>): Uri {
+        val b = Bitmap.createBitmap(1240, 220 + lines.size * 150, Bitmap.Config.ARGB_8888)
+        val cv = android.graphics.Canvas(b); cv.drawColor(Color.WHITE)
+        lines.forEachIndexed { i, (key, text) ->
+            val p = Fonts.paint(Fonts.get(key), 52f, 0xFF1B2A4A.toInt())
+            val l = android.text.StaticLayout.Builder.obtain(text, 0, text.length, p, 1100).setAlignment(android.text.Layout.Alignment.ALIGN_NORMAL)
+                .setTextDirection(android.text.TextDirectionHeuristics.RTL).build()
+            cv.save(); cv.translate(70f, 120f + i * 150f); l.draw(cv); cv.restore()
+        }
+        val f = File(c.cacheDir, "$name.png"); f.outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }; save(b, "$name.png")
+        return Uri.fromFile(f)
+    }
+    private fun styleOf(fam: String) = Nano.styles.entries.firstOrNull { fam in it.value }?.key ?: fam
+
+    @Test fun f2_allFontsLoad() {
+        val bad = Fonts.bundled.filter { f -> runCatching { f.tf == android.graphics.Typeface.DEFAULT || (f.arabic && !Fonts.paint(f, 20f).hasGlyph("ب")) }.getOrDefault(true) }
+        note("الخطوط المرفقة: ${Fonts.bundled.size} (${Fonts.bundled.map { it.family }.distinct().size} عائلة)، اللي ما فتحوش: ${bad.map { it.key }}")
+        assertTrue("خطوط ما فتحتش: ${bad.map { it.key }}", bad.isEmpty())
+        // العريض المتغيّر لازم يطلع أسمك من العادي
+        for (k in listOf("cairo", "vazir", "markazi")) {
+            val r = Fonts.draw("بنغازي", Fonts.get(k), 100f, true).mask.area(); val bo = Fonts.draw("بنغازي", Fonts.get(k + "_b"), 100f, true).mask.area()
+            note("  $k عادي=$r عريض=$bo"); assertTrue("$k العريض مش أسمك", bo > r * 1.08f)
+        }
+    }
+
+    @Test fun f3_recognizeFonts() {
+        val lines = listOf("scheherazade" to "الاسم: محمد علي سالم", "cairo_b" to "العنوان: بنغازي الفويهات", "reemkufi" to "رقم الهاتف: ٠٩١٢٣٤٥٦٧٨", "lalezar" to "ملاحظات: لا يوجد شي")
+        val t = runBlocking { Store.import(c, formWith("form_fonts", lines), "form_fonts") }
+        dump(t)
+        var style = 0; var exact = 0
+        for ((key, text) in lines) {
+            val row = t.items.filter { it.text.isNotBlank() }.minByOrNull { abs(it.box.centerY() - (120f + lines.indexOf(key to text) * 150f + 35f)) } ?: continue
+            val got = Fonts.get(row.font)
+            val want = Fonts.get(key)
+            if (styleOf(got.family) == styleOf(want.family)) style++
+            if (got.family == want.family) exact++
+            note("  مكتوب بـ ${want.label} → تعرّف عليه: ${got.label} «${row.text}»")
+        }
+        note("  نفس النوع: $style/4، نفس الخط بالضبط: $exact/4")
+        assertTrue("ما تعرّفش على نوع الخط: $style/4", style >= 3)
+        assertTrue("ما تعرّفش على الخط بالضبط: $exact/4", exact >= 2)
+    }
+
+    @Test fun f4_userFont() {
+        // خط مش مرفق (نشيلوا لاله زار من القائمة، ونزيدوه كأنه خط المستخدم من ملف)
+        val saved = Fonts.all.filter { it.family == "lalezar" }
+        val lines = listOf("lalezar" to "الاسم: محمد علي سالم", "lalezar" to "العنوان: بنغازي الفويهات", "lalezar" to "ملاحظات: لا يوجد شي")
+        val uri = formWith("form_userfont", lines)
+        Fonts.all.removeAll(saved.toSet())
+        try {
+            val t = runBlocking { Store.import(c, uri, "form_userfont") }
+            note("  قبل: " + t.items.joinToString { "«${it.text}» ${it.font}" })
+            // ملف خربان
+            val junk = File(c.cacheDir, "junk.ttf").apply { writeBytes(ByteArray(4000) { (it * 7).toByte() }) }
+            val r0 = Fonts.addUser(c, Uri.fromFile(junk)); note("  ملف خربان: ${(r0 as? Fonts.Added.Bad)?.why}")
+            assertTrue("قبل ملف خربان", r0 is Fonts.Added.Bad)
+            // ملف خط صحيح
+            val src = File(c.cacheDir, "MyLalezar.ttf"); c.assets.open("fonts/g/lalezar.ttf").use { i -> src.outputStream().use { i.copyTo(it) } }
+            val r = Fonts.addUser(c, Uri.fromFile(src)); assertTrue("ما قبلش الخط", r is Fonts.Added.Ok)
+            val faces = (r as Fonts.Added.Ok).faces; note("  تزاد: ${faces.map { it.label + " / وورد: " + it.word }}")
+            assertEquals("اسم الخط من داخل الملف", "Lalezar", faces[0].word)
+            assertTrue(faces[0].arabic)
+            val st = EditorState(t, false)
+            val n = st.rematch(faces)
+            note("  بعد: " + t.items.joinToString { "«${it.text}» ${it.font}" } + " (تغيّر $n)")
+            assertTrue("ما طابقش الكلام بخطه", t.items.count { it.font.startsWith("u_") } >= 2)
+            // التراجع يرجّع المطابقة
+            st.undo(); assertTrue("التراجع ما رجّعش الخطوط", t.items.none { it.font.startsWith("u_") })
+            // يقعد بعد ما التطبيق يتسكّر ويتفتح (نقروا مجلد الخطوط من جديد)
+            assertTrue(Fonts.userDir().listFiles()!!.any { it.name == "MyLalezar.ttf" })
+            Fonts.removeUser(faces[0]); assertTrue(Fonts.all.none { it.user && it.family == faces[0].family })
+        } finally { Fonts.all.removeAll { it.family == "lalezar" && !it.user }; Fonts.all.addAll(saved) }
+    }
+
+    @Test fun f5_undoRedo() {
+        val t = imp("form_naskh.png"); val orig = t.items
+        val st = EditorState(t, false)
+        val v = find(t, "7")
+        st.apply(v, "8", null, 1f)
+        st.apply(v, "8", null, 1f) // نفس الشي مرتين: ما يزيدش خطوة
+        assertEquals(1, st.undoN)
+        val a = st.addAt(600f, 600f); st.apply(a, "خانة جديدة", null, 1f)
+        val lbl = t.items.first { !it.added && it.id != v.id }; st.apply(lbl, lbl.text, "cairo", 1.1f)
+        note("  خطوات: ${st.undoN}")
+        assertEquals(4, st.undoN)
+        repeat(4) { st.undo() }
+        assertTrue("التراجع ما رجّعش كل شي: ${st.edits}", st.edits.isEmpty()); assertEquals(orig, t.items); assertEquals(0, st.undoN)
+        st.undo() // تراجع زيادة: ما يصير شي
+        repeat(2) { st.redo() }
+        assertEquals("8", st.edits[v.id]?.text); assertTrue(t.items.any { it.added })
+        st.apply(v, "9", null, 1f); assertEquals("تغيير جديد يمسح «رجّع»", 0, st.redoN)
+        // التفريغ: لمسة كلمة تتراجع
+        val sb = EditorState(t, true); val k = sb.wErase.keys.first(); val was = sb.wErase[k]
+        sb.toggle((k / 1000).toInt(), (k % 1000).toInt()); sb.undo(); assertEquals(was, sb.wErase[k])
+    }
+
+    @Test fun f6_nanoFallback() {
+        assertEquals("naskh", Nano.parse("Naskh bold")?.style); assertTrue(Nano.parse("naskh bold")!!.bold)
+        assertTrue(!Nano.parse("kufi regular")!!.bold); assertEquals(null, Nano.parse("I am not sure"))
+        val t0 = System.currentTimeMillis(); val s = runBlocking { Nano.check() }
+        val h = Nano.hint(Bitmap.createBitmap(200, 60, Bitmap.Config.ARGB_8888)); val ms = System.currentTimeMillis() - t0
+        note("  جيمناي نانو في المحاكي: $s، جواب=${h?.style}، $ms ms")
+        assertTrue("نانو علّق: $ms", ms < 9000)
     }
 }
