@@ -1,6 +1,6 @@
-name: Build RoamGuard APK
+name: Speed lab RoamGuard (no release)
 on:
-  push: { branches: [roam] }
+  push: { branches: [speed2-lab-roam] }
 permissions: { contents: write }
 jobs:
   test:
@@ -101,6 +101,7 @@ jobs:
           PY
 
   release:
+    if: false
     needs: [test, all-tests-ran]
     runs-on: ubuntu-latest
     steps:
