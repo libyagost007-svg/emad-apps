@@ -237,7 +237,13 @@ object Pick {
     val has = remember { Engine.hasOutlook() }
     Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF12305A), Night), endY = 900f)).systemBarsPadding().padding(20.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) { RoundIcon(Icons.Rounded.ArrowForward, "رجوع") { Nav.pop() }; Spacer(Modifier.width(14.dp)); Text("الإعدادات", fontSize = 26.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold) }
-        Column(Modifier.padding(top = 22.dp).clip(RoundedCornerShape(22.dp)).background(Deep).padding(horizontal = 18.dp, vertical = 8.dp)) {
+        Text("الكاميرا", Modifier.padding(top = 22.dp, start = 4.dp), color = Beam, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+        Column(Modifier.padding(top = 8.dp).clip(RoundedCornerShape(22.dp)).background(Deep).padding(horizontal = 18.dp, vertical = 8.dp)) {
+            SettingRow("زر «تلقائي / يدوي» في الكاميرا", "الزر يبان تحت جنب زر التصوير. في اليدوي ما يصوّر إلا لما تضغط.", Prefs.modeBtn) { Prefs.modeBtn = !Prefs.modeBtn }
+            Box(Modifier.fillMaxWidth().height(1.dp).background(Raised))
+            SettingRow("وقف بعد كل صورة واسألني", "بعد كل صورة: «صفحة ثانية» ولا «إنهاء»، باش ما يصوّرش نفس الورقة مرتين.", Prefs.askEach) { Prefs.askEach = !Prefs.askEach }
+        }
+        Column(Modifier.padding(top = 16.dp).clip(RoundedCornerShape(22.dp)).background(Deep).padding(horizontal = 18.dp, vertical = 8.dp)) {
             Row(Modifier.fillMaxWidth().heightIn(min = 72.dp).press { Prefs.outlook = !Prefs.outlook }.semantics(mergeDescendants = true) { contentDescription = "إرسال مباشر لأوتلوك" ; stateDescription = if (Prefs.outlook) "مفعّل" else "طافي" }, verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("إرسال مباشر لأوتلوك", fontWeight = FontWeight.Bold, fontSize = 17.sp)
@@ -248,6 +254,13 @@ object Pick {
         }
         Spacer(Modifier.weight(1f))
         Text("ناسخ ${BuildConfig.VERSION_NAME}", Modifier.fillMaxWidth(), color = Mist, fontSize = 13.sp, textAlign = TextAlign.Center)
+    }
+}
+
+@Composable private fun SettingRow(title: String, sub: String, on: Boolean, toggle: () -> Unit) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 76.dp).press(onClick = toggle).semantics(mergeDescendants = true) { contentDescription = title; stateDescription = if (on) "شغّال" else "طافي" }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) { Text(title, fontWeight = FontWeight.Bold, fontSize = 17.sp); Text(sub, color = Mist, fontSize = 14.sp, lineHeight = 20.sp) }
+        Spacer(Modifier.width(12.dp)); Switch(on)
     }
 }
 

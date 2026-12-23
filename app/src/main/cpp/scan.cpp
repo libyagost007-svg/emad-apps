@@ -255,6 +255,24 @@ static void background(const uint8_t* im, int w, int h, int st, F bg[3], int& gw
             for (int y = 0; y < gh; y++) for (int x = 0; x < gw; x++) { int i = y * gw + x; if (o[i]) continue; float a = 0; int k = 0; for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) { int X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= gw || Y >= gh || !o[Y * gw + X]) continue; a += v[Y * gw + X]; k++; } if (k) { nv[i] = a / k; no[i] = 1; } else left = true; } v.swap(nv); o.swap(no); }
         for (int it = 0; it < 60; it++) for (int y = 0; y < gh; y++) for (int x = 0; x < gw; x++) { int i = y * gw + x; if (ok[i]) continue; v[i] = (v[y * gw + max(x - 1, 0)] + v[y * gw + min(x + 1, gw - 1)] + v[max(y - 1, 0) * gw + x] + v[min(y + 1, gh - 1) * gw + x]) / 4; }
         blur5(v, gw, gh); bg[c].swap(v); }
+    // الخانات والأشرطة الرمادية المطبوعة مش إضاءة: الإغلاق (أوسع من الشريط) يرجّع لون الورق فوقها،
+    // فتقعد رمادية زي الأصل. نطبّقوه بس لما الفرق خفيف (رمادي مطبوع فاتح: 78% لـ97% من الورق)،
+    // أما الظل الغامق فيقعد في الخلفية وينشال زي قبل، وما نعبّوش زوايا الظل بلون الورق.
+    { F cl[3]; for (int c = 0; c < 3; c++) { cl[c] = bg[c]; closing(cl[c], gw, gh, 5); }
+      F W(n, 0);
+      for (int i = 0; i < n; i++) { float l0 = (bg[0][i] * 77 + bg[1][i] * 150 + bg[2][i] * 29) / 256, l1 = (cl[0][i] * 77 + cl[1][i] * 150 + cl[2][i] * 29) / 256;
+          float r = l1 / max(l0, 1.f); W[i] = r < 1.01f ? 0 : r < 1.03f ? (r - 1.01f) / .02f : r < 1.24f ? 1 : r < 1.32f ? (1.32f - r) / .08f : 0; }
+      // المطبوع مستطيلات على استقامة الورقة (أشرطة وخانات)؛ الظل وأطرافه مايلة ولا متعرّجة:
+      // ناخذوا بس القطع اللي تملا 60% من المستطيل اللي يحيط بيها على الأقل
+      { vector<int> lab(n, -1), q; q.reserve(n);
+        for (int s0 = 0; s0 < n; s0++) { if (W[s0] <= 0 || lab[s0] >= 0) continue; q.clear(); q.push_back(s0); lab[s0] = s0; int x0 = gw, y0 = gh, x1 = -1, y1 = -1;
+            for (size_t k = 0; k < q.size(); k++) { int i = q[k], x = i % gw, y = i / gw; x0 = min(x0, x); x1 = max(x1, x); y0 = min(y0, y); y1 = max(y1, y);
+                const int nb[4] = {x > 0 ? i - 1 : -1, x < gw - 1 ? i + 1 : -1, y > 0 ? i - gw : -1, y < gh - 1 ? i + gw : -1};
+                for (int j : nb) if (j >= 0 && W[j] > 0 && lab[j] < 0) { lab[j] = s0; q.push_back(j); } }
+            long box = (long)(x1 - x0 + 1) * (y1 - y0 + 1); bool rect = q.size() >= 3 && q.size() * 10 >= box * 6;
+            if (!rect) for (int i : q) W[i] = 0; } }
+      for (int i = 0; i < n; i++) if (W[i] > 0) for (int c = 0; c < 3; c++) bg[c][i] += (cl[c][i] - bg[c][i]) * W[i];
+      for (int c = 0; c < 3; c++) blur5(bg[c], gw, gh); }
 }
 static void cleanBorder(uint8_t* im, int w, int h, int st, int thr) {
     // بقايا الطاولة الملتصقة بحافة الورقة
@@ -284,7 +302,8 @@ void sc_enhance(uint8_t* im, int w, int h, int st, int mode) {
         int rf = max(4, max(w, h) / 300); for (auto& f : fine) { closing(f, fw, fh, rf); blur5(f, fw, fh); } }
     vector<uint8_t> L((size_t)w * h); // إضاءة موحّدة
     vector<float> row[3]; for (auto& r : row) r.resize(w);
-    uint8_t lut[512]; for (int i = 0; i < 512; i++) { float v = i / 255.f; float b = mode == COLOR ? .10f : .14f, wh = mode == COLOR ? .88f : .86f; v = (v - b) / (wh - b); v = v < 0 ? 0 : v > 1 ? 1 : v; v = powf(v, 1.25f); lut[i] = (uint8_t)lroundf(v * 255); }
+    uint8_t lut[512]; for (int i = 0; i < 512; i++) { float v = i / 255.f; float b = mode == COLOR ? .05f : .06f, wh = .975f; v = (v - b) / (wh - b); v = v < 0 ? 0 : v > 1 ? 1 : v; v = powf(v, mode == COLOR ? 1.2f : 1.15f); // الحبر والأختام بنفس غمقتهم في الأصل (الورق بس يتبيّض)
+ lut[i] = (uint8_t)lroundf(v * 255); }
     for (int y = 0; y < h; y++) { uint8_t* p = im + (size_t)y * st; float fy = (y + .5f) / s - .5f; fy = min(max(fy, 0.f), gh - 1.f); int j = min((int)fy, max(0, gh - 2)), j1 = min(j + 1, gh - 1); float v = fy - j;
         for (int x = 0; x < w; x++, p += 4) { float fx = (x + .5f) / s - .5f; fx = min(max(fx, 0.f), gw - 1.f); int i = min((int)fx, max(0, gw - 2)), i1 = min(i + 1, gw - 1); float u = fx - i;
             float e = edgy ? (E[j * gw + i] * (1 - u) + E[j * gw + i1] * u) * (1 - v) + (E[j1 * gw + i] * (1 - u) + E[j1 * gw + i1] * u) * v : 0; size_t fi = (size_t)min(y / 2, fh - 1) * fw + min(x / 2, fw - 1);
@@ -293,10 +312,18 @@ void sc_enhance(uint8_t* im, int w, int h, int st, int mode) {
                 p[c] = (uint8_t)min(255.f, p[c] * 250.f / max(g, 12.f)); }
             L[(size_t)y * w + x] = (p[0] * 77 + p[1] * 150 + p[2] * 29) >> 8; } }
     if (mode != BW) { // حدّة ثم منحنى
+        // متوسط الإضاءة في مربع 11×11 حوالين كل بكسل: يفرّق بين الورق (فاتح بالمتوسط) والشريط الرمادي (متوسطه ثابت أغمق)
+        vector<uint8_t> M((size_t)w * h); { const int R = 5; vector<uint32_t> I((size_t)(w + 1) * (h + 1), 0);
+            for (int y = 0; y < h; y++) { uint32_t rs = 0; for (int x = 0; x < w; x++) { rs += L[(size_t)y * w + x]; I[(size_t)(y + 1) * (w + 1) + x + 1] = I[(size_t)y * (w + 1) + x + 1] + rs; } }
+            for (int y = 0; y < h; y++) { int y0 = max(0, y - R), y1 = min(h, y + R + 1); for (int x = 0; x < w; x++) { int x0 = max(0, x - R), x1 = min(w, x + R + 1);
+                uint32_t S = I[(size_t)y1 * (w + 1) + x1] - I[(size_t)y0 * (w + 1) + x1] - I[(size_t)y1 * (w + 1) + x0] + I[(size_t)y0 * (w + 1) + x0]; M[(size_t)y * w + x] = (uint8_t)(S / ((y1 - y0) * (x1 - x0))); } } }
         for (int y = 0; y < h; y++) { uint8_t* p = im + (size_t)y * st; const uint8_t *a = &L[(size_t)max(y - 1, 0) * w], *b = &L[(size_t)y * w], *c = &L[(size_t)min(y + 1, h - 1) * w];
-            for (int x = 0; x < w; x++, p += 4) { int l = max(x - 1, 0), r = min(x + 1, w - 1); int bl = (a[l] + a[r] + c[l] + c[r] + 2 * (a[x] + c[x] + b[l] + b[r]) + 4 * b[x]) >> 4; int d = (b[x] - bl) * 9 / 10;
+            for (int x = 0; x < w; x++, p += 4) { int l = max(x - 1, 0), r = min(x + 1, w - 1); int bl = (a[l] + a[r] + c[l] + c[r] + 2 * (a[x] + c[x] + b[l] + b[r]) + 4 * b[x]) >> 4; int d = b[x] - bl; d = abs(d) < 6 ? 0 : d * 9 / 10; // حدّة للكتابة بس، مش لحبيبات الورق
                 if (mode == GRAY) { int v = lut[clampi(b[x] + d, 0, 511)]; p[0] = p[1] = p[2] = v; } else for (int k = 0; k < 3; k++) p[k] = lut[clampi(p[k] + d, 0, 511)];
-                if (mode == COLOR) { int mx = max(p[0], max(p[1], p[2])), mn = min(p[0], min(p[1], p[2])); if (mx - mn < 34) { int g = (p[0] * 77 + p[1] * 150 + p[2] * 29) >> 8; float k = max(0.f, (mx - mn - 14) / 20.f); for (int q = 0; q < 3; q++) p[q] = (uint8_t)(g + (p[q] - g) * k); } } } }
+                // الورق يطلع أبيض صافي: لو المنطقة حوالين البكسل فوق 92% من الورق (حبيبات الكاميرا، ظل خفيف) تمشي للأبيض.
+                // الشريط الرمادي المطبوع متوسطه تحت 92% (بعد توحيد الإضاءة) فيقعد زي ما هو، والكتابة متوسطها أغمق بكثير
+                int mv = M[(size_t)y * w + x]; if (mv > 236) { float t = min(1.f, (mv - 236) / 8.f); t = t * t * (3 - 2 * t); for (int k = 0; k < 3; k++) p[k] = (uint8_t)(p[k] + (255 - p[k]) * t); }
+                if (mode == COLOR) { int mx = max(p[0], max(p[1], p[2])), mn = min(p[0], min(p[1], p[2])); if (mx - mn < 18) { int g = (p[0] * 77 + p[1] * 150 + p[2] * 29) >> 8; float k = max(0.f, (mx - mn - 8) / 10.f); for (int q = 0; q < 3; q++) p[q] = (uint8_t)(g + (p[q] - g) * k); } } } }
         cleanBorder(im, w, h, st, 200); return;
     }
     // أبيض وأسود: عتبة محلية بنافذة متحركة (ذاكرة سطرية)

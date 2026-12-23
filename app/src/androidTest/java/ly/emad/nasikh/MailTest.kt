@@ -142,12 +142,12 @@ class MailTest : Base() {
         tap("رسالة جديدة"); until(15000, "رسالة جديدة") { Mail.scr == Mail.S.COMPOSE && Mail.busy == null }
         type("مستلم إلى", "amal"); until(10000, "الاقتراحات") { Mail.sugg.isNotEmpty() }; tap("اختار Amal Example"); until(8000, "إلى") { Mail.picked.isNotEmpty() }
         type("الموضوع", "كشف المقاصة")
-        CamTest.slow = 1; CamTest.photo = photo("p1.jpg")
+        CamTest.slow = 1; CamTest.photo = photo("p1.jpg"); ins.runOnMainSync { Prefs.askEach = true } // نفس ناسخ 2.4: يوقف بعد الصورة ويسأل
         val old = Store.docs.map { it.id }.toSet(); tap("امسح مستند وارفقه")
         until(15000, "البريد ما سكّرش") { !Mail.on && !Overlay.shown }
         until(40000, "ما التقطش") { newDoc(old)?.pages?.isNotEmpty() == true }
         val d = newDoc(old)!!; until(300000, "المعالجة") { d.pages.all { it.done } }; Thread.sleep(1200); CamTest.photo = null
-        tap("إنهاء"); obj("لمن نبعته؟", 20000); shot("attach_doc")
+        need("انلقطت الصفحة 1", 20000); shot("ask"); tap("إنهاء وحفظ"); obj("لمن نبعته؟", 20000); Thread.sleep(800); shot("attach_doc")
         assertTrue("الموضوع مشى", has("كشف المقاصة"))
         assertEquals("الإدارة مكتوبة في الإذونات القديمة بس", 1, FakeCompose.discarded)
         tap("ابعت من أوتلوك"); Thread.sleep(800); tap("ابعت الآن")
