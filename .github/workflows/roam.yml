@@ -4,9 +4,14 @@ on:
 permissions: { contents: write }
 jobs:
   test:
-    name: اختبارات على محاكي أندرويد
+    name: اختبارات على محاكي أندرويد (${{ matrix.cls }})
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    # كل فئة اختبارات على محاكي لحالها في نفس الوقت، وكل فئة تقعد بترتيبها (FixMethodOrder) على نفس المحاكي
+    strategy:
+      fail-fast: false
+      matrix:
+        cls: [GuardFlowTest, rased.RasedDeviceTest]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/cache@v4
@@ -29,8 +34,13 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Unit tests (رصيد)
+        if: matrix.cls == 'GuardFlowTest'
         run: chmod +x gradlew && ./gradlew --no-daemon testDebugUnitTest
-      - run: ./gradlew --no-daemon assembleDebug assembleDebugAndroidTest assembleRelease
+      - run: chmod +x gradlew && ./gradlew --no-daemon assembleDebug assembleDebugAndroidTest assembleRelease
+      # نفس ملف النسخة اللي انبنى وانختبر هنا هو اللي ينشر (بدل ما يتبنى مرة ثانية)
+      - if: matrix.cls == 'GuardFlowTest'
+        uses: actions/upload-artifact@v4
+        with: { name: release-apk, path: app/build/outputs/apk/release/app-release.apk, retention-days: 3 }
       - name: Run instrumented tests
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -39,10 +49,18 @@ jobs:
           arch: x86_64
           disable-animations: true
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
-          script: adb logcat -c && (adb logcat -s RoamTest:E RasedTest:I Rased:W AndroidRuntime:E > logcat.txt &) && ./gradlew --no-daemon connectedDebugAndroidTest
+          script: |
+            if [ "${{ matrix.cls }}" = GuardFlowTest ]; then adb install -r -t app/build/outputs/apk/debug/app-debug.apk >/dev/null && adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk >/dev/null && I=$(adb shell pm list instrumentation | grep -o 'instrumentation:[^ ]*' | grep roam | head -1 | cut -d: -f2) && adb shell am instrument -w -e log true "$I" | tail -3 | tee all-tests.txt; fi
+            adb logcat -c && (adb logcat -s RoamTest:E RasedTest:I Rased:W AndroidRuntime:E > logcat.txt &) && ./gradlew --no-daemon connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=ly.emad.roam.${{ matrix.cls }}
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: test-report, path: "app/build/reports/androidTests/\nlogcat.txt" }
+        with:
+          name: "test-report-${{ matrix.cls }}"
+          path: |
+            app/build/reports/androidTests/
+            logcat.txt
+            all-tests.txt
+            app/build/outputs/androidTest-results/connected/
       - if: always()
         name: Summary
         run: |
@@ -59,11 +77,36 @@ jobs:
           grep -E 'BENCH|SPEED' logcat.txt || true
           awk '/REPORT/{c=220} c&&c--' logcat.txt | sed -E 's/^.{31}//' | head -500 || true
 
-  release:
+  # الفئتين مع بعض شغّلوا كل الاختبارات: نفس عدد @Test في androidTest
+  all-tests-ran:
     needs: test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { pattern: "test-report-*", path: rep }
+      - run: |
+          python3 - <<'PY'
+          import glob, re, xml.etree.ElementTree as ET
+          # كم اختبار يشوفهم المشغّل في كل androidTest (عدّ بدون تشغيل، على المحاكي الأول)
+          txt = "".join(open(f, encoding="utf-8").read() for f in glob.glob("rep/**/all-tests.txt", recursive=True))
+          m = re.search(r"OK \((\d+) tests?\)", txt); assert m, "no test count from the runner: " + txt
+          want = int(m.group(1))
+          got = fail = 0
+          for f in glob.glob("rep/**/TEST-*.xml", recursive=True):
+              r = ET.parse(f).getroot(); got += int(r.get("tests")); fail += int(r.get("failures")) + int(r.get("errors"))
+          print(f"@Test in androidTest: {want} | ran: {got} | failed: {fail}")
+          assert fail == 0, "failures"
+          assert got == want, "the class jobs did not run every test"
+          PY
+
+  release:
+    needs: [test, all-tests-ran]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: release-apk, path: tested }
       - uses: actions/cache@v4
         with: { path: /tmp/fallback.keystore, key: roam-fallback-keystore-v1 }
       - name: Signing key
@@ -78,11 +121,10 @@ jobs:
           keytool -list -v -keystore app/app.keystore -storepass android -alias androiddebugkey | grep -m1 SHA256 | sed 's/^/KEY /'
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
-      - run: chmod +x gradlew && ./gradlew --no-daemon assembleRelease
       - run: |
           V=$(grep -oP 'versionName "\K[^"]+' app/build.gradle)
           echo "V=$V" >> "$GITHUB_ENV"
-          cp app/build/outputs/apk/release/app-release.apk "RoamGuard-$V.apk"
+          cp tested/app-release.apk "RoamGuard-$V.apk"
       - name: Publish release
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
