@@ -1,0 +1,38 @@
++ echo '== CPU بعد 20 ثانية في الخلفية'
+== CPU بعد 20 ثانية في الخلفية
++ adb shell top -b -n 1 -o %CPU,ARGS
++ grep -i ly.emad.khana
+ 0.0 ly.emad.khana
++ echo '== قفل صحيان (wakelock)'
+== قفل صحيان (wakelock)
++ adb shell dumpsys power
++ grep -i ly.emad.khana
++ echo 'ما فيش'
+ما فيش
++ echo '== منبهات'
+== منبهات
++ adb shell dumpsys alarm
++ grep -i ly.emad.khana
++ echo 'ما فيش'
+ما فيش
++ echo '== مهام في الخلفية'
+== مهام في الخلفية
++ adb shell dumpsys jobscheduler
++ grep -i ly.emad.khana
+  JOB #u0a194/807019074: cf8c042 ly.emad.khana/com.google.android.datatransport.runtime.scheduling.jobscheduling.JobInfoSchedulerService
+    u0a194 tag=*job*/ly.emad.khana/com.google.android.datatransport.runtime.scheduling.jobscheduling.JobInfoSchedulerService#807019074
+    Source: uid=u0a194 user=0 pkg=ly.emad.khana
+      Service: ly.emad.khana/com.google.android.datatransport.runtime.scheduling.jobscheduling.JobInfoSchedulerService
+  ##u0a194/807019074 from u0a194 active: ly.emad.khana [RUN_ANY_IN_BACKGROUND allowed] RUNNABLE
+  ##u0a194/807019074 from u0a194: ly.emad.khana RUNNABLE
+  TopAppTimer{<0>ly.emad.khana} NOT active
+    <0>ly.emad.khana
+    <0>ly.emad.khana: ShrinkableDebits { debit tally: 0, bucket: 0 }
+  0-ComponentInfo{ly.emad.khana/com.google.android.datatransport.runtime.scheduling.jobscheduling.JobInfoSchedulerService}: ly.emad.khana
+  10194: {ly.emad.khana}
++ echo '== خدمات'
+== خدمات
++ adb shell dumpsys activity services ly.emad.khana
++ grep -i ServiceRecord
++ echo 'ما فيش'
+ما فيش
