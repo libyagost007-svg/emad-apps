@@ -68,9 +68,11 @@ def main():
     prefix, new = sys.argv[1], sys.argv[2]
     repo = os.environ['GITHUB_REPOSITORY']
     m = manifest(new); c = cert(new)
-    tags = json.loads(subprocess.run(['gh', 'api', f'repos/{repo}/releases?per_page=100', '--paginate', '--jq',
+    # كل صفحة (100 نسخة) تطلع مصفوفة في سطر وحدها: نقروهن سطر سطر ونجمعوهن
+    out = subprocess.run(['gh', 'api', f'repos/{repo}/releases?per_page=100', '--paginate', '--jq',
         '[.[] | {tag: .tag_name, at: .created_at, apk: ([.assets[] | select(.name|endswith(".apk")) | .name][0]), id: ([.assets[] | select(.name|endswith(".apk")) | .id][0])}]'],
-        capture_output=True, text=True, check=True).stdout.replace('][', ','))
+        capture_output=True, text=True, check=True).stdout
+    tags = [t for line in out.splitlines() if line.strip() for t in json.loads(line)]
     mine = f"{prefix}{m['vn']}"
     prev = sorted([t for t in tags if t['tag'].startswith(prefix) and t['tag'] != mine and t['apk']], key=lambda t: t['at'])
     print(f"الجديدة: {m.get('pkg')} {m['vn']} (versionCode {m['vc']}) المفتاح {c[:16]}")
