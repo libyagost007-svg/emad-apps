@@ -1,7 +1,7 @@
 + echo '== CPU بعد 20 ثانية في الخلفية'
 == CPU بعد 20 ثانية في الخلفية
-+ grep -i ly.emad.khana
 + adb shell top -b -n 1 -o %CPU,ARGS
++ grep -i ly.emad.khana
  0.0 ly.emad.khana
 + echo '== قفل صحيان (wakelock)'
 == قفل صحيان (wakelock)
@@ -19,7 +19,7 @@
 == مهام في الخلفية
 + adb shell dumpsys jobscheduler
 + grep -i ly.emad.khana
-  JOB #u0a194/807019074: a40635 ly.emad.khana/com.google.android.datatransport.runtime.scheduling.jobscheduling.JobInfoSchedulerService
+  JOB #u0a194/807019074: 59b5f1e ly.emad.khana/com.google.android.datatransport.runtime.scheduling.jobscheduling.JobInfoSchedulerService
     u0a194 tag=*job*/ly.emad.khana/com.google.android.datatransport.runtime.scheduling.jobscheduling.JobInfoSchedulerService#807019074
     Source: uid=u0a194 user=0 pkg=ly.emad.khana
       Service: ly.emad.khana/com.google.android.datatransport.runtime.scheduling.jobscheduling.JobInfoSchedulerService

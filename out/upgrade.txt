@@ -1,0 +1,88 @@
++ for OLD in 1.1 1.3 1.4 1.5.2
++ adb uninstall ly.emad.khana
++ curl -sfL -o old.apk https://github.com/libyagost007-svg/emad-apps/releases/download/khana-v1.1/Khana-1.1.apk
+++ adb install old.apk
+++ tail -1
++ echo '== القديمة 1.1: Success'
+== القديمة 1.1: Success
++ for NEW in 1.6
++ curl -sfL -o new.apk https://github.com/libyagost007-svg/emad-apps/releases/download/khana-v1.6/Khana-1.6.apk
+++ tail -1
+++ adb install -r new.apk
++ echo '   فوقها 1.6 المنشورة: Success'
+   فوقها 1.6 المنشورة: Success
+++ adb install -r apks/app-release.apk
+++ tail -1
++ echo '   فوقها المبنية توا: Success'
+   فوقها المبنية توا: Success
++ adb shell dumpsys package ly.emad.khana
++ grep -E 'versionCode|signatures'
++ head -3
+    versionCode=9 minSdk=29 targetSdk=35
+    signatures=PackageSignatures{bf86774 version:2, signatures:[5889201a], past signatures:[]}
++ for OLD in 1.1 1.3 1.4 1.5.2
++ adb uninstall ly.emad.khana
++ curl -sfL -o old.apk https://github.com/libyagost007-svg/emad-apps/releases/download/khana-v1.3/Khana-1.3.apk
+++ tail -1
+++ adb install old.apk
++ echo '== القديمة 1.3: Success'
+== القديمة 1.3: Success
++ for NEW in 1.6
++ curl -sfL -o new.apk https://github.com/libyagost007-svg/emad-apps/releases/download/khana-v1.6/Khana-1.6.apk
+++ adb install -r new.apk
+++ tail -1
++ echo '   فوقها 1.6 المنشورة: Success'
+   فوقها 1.6 المنشورة: Success
+++ adb install -r apks/app-release.apk
+++ tail -1
++ echo '   فوقها المبنية توا: Success'
+   فوقها المبنية توا: Success
++ head -3
++ grep -E 'versionCode|signatures'
++ adb shell dumpsys package ly.emad.khana
+    versionCode=9 minSdk=29 targetSdk=35
+    signatures=PackageSignatures{c8024dd version:2, signatures:[5889201a], past signatures:[]}
++ for OLD in 1.1 1.3 1.4 1.5.2
++ adb uninstall ly.emad.khana
++ curl -sfL -o old.apk https://github.com/libyagost007-svg/emad-apps/releases/download/khana-v1.4/Khana-1.4.apk
+++ adb install old.apk
+++ tail -1
++ echo '== القديمة 1.4: Success'
+== القديمة 1.4: Success
++ for NEW in 1.6
++ curl -sfL -o new.apk https://github.com/libyagost007-svg/emad-apps/releases/download/khana-v1.6/Khana-1.6.apk
+++ adb install -r new.apk
+++ tail -1
++ echo '   فوقها 1.6 المنشورة: Success'
+   فوقها 1.6 المنشورة: Success
+++ adb install -r apks/app-release.apk
+++ tail -1
++ echo '   فوقها المبنية توا: Success'
+   فوقها المبنية توا: Success
++ adb shell dumpsys package ly.emad.khana
++ grep -E 'versionCode|signatures'
++ head -3
+    versionCode=9 minSdk=29 targetSdk=35
+    signatures=PackageSignatures{260d042 version:2, signatures:[5889201a], past signatures:[]}
++ for OLD in 1.1 1.3 1.4 1.5.2
++ adb uninstall ly.emad.khana
++ curl -sfL -o old.apk https://github.com/libyagost007-svg/emad-apps/releases/download/khana-v1.5.2/Khana-1.5.2.apk
+++ tail -1
+++ adb install old.apk
++ echo '== القديمة 1.5.2: Success'
+== القديمة 1.5.2: Success
++ for NEW in 1.6
++ curl -sfL -o new.apk https://github.com/libyagost007-svg/emad-apps/releases/download/khana-v1.6/Khana-1.6.apk
+++ adb install -r new.apk
+++ tail -1
++ echo '   فوقها 1.6 المنشورة: Success'
+   فوقها 1.6 المنشورة: Success
+++ adb install -r apks/app-release.apk
+++ tail -1
++ echo '   فوقها المبنية توا: Success'
+   فوقها المبنية توا: Success
++ adb shell dumpsys package ly.emad.khana
++ grep -E 'versionCode|signatures'
++ head -3
+    versionCode=9 minSdk=29 targetSdk=35
+    signatures=PackageSignatures{dffa5b version:2, signatures:[5889201a], past signatures:[]}
