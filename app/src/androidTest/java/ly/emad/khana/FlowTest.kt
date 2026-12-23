@@ -99,7 +99,7 @@ class FlowTest {
         rule.onNodeWithContentDescription("لا، نختار", substring = true).performClick(); Thread.sleep(800)
         rule.onNodeWithContentDescription("رجّع زي الأول").performClick(); Thread.sleep(500)
         // نلمسوا الرقم 7 على الصفحة: يولّي يقعد
-        fun counter() = rule.onAllNodesWithContentDescription("عدّاد التفريغ", substring = true).fetchSemanticsNodes().first().config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription)?.joinToString() ?: ""
+        fun counter() = rule.onAllNodesWithContentDescription("عدّاد التفريغ", substring = true).fetchSemanticsNodes().first().config.let { c -> if (c.contains(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription)) c[androidx.compose.ui.semantics.SemanticsProperties.ContentDescription].joinToString() else "" }
         val before = counter()
         val pg = rule.onNodeWithContentDescription("صفحة النموذج"); val psz = pg.fetchSemanticsNode().size; val pinfo = t.pages[0]
         val pf = min(psz.width.toFloat() / pinfo.w, psz.height.toFloat() / pinfo.h)
