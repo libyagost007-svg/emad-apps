@@ -38,7 +38,7 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk "Souq-$V.apk"
       - name: Installs over the previous release (same key, higher version)
         env: { GH_TOKEN: "${{ github.token }}" }
-        run: python3 .github/release-guard.py souq-v "Souq-$V.apk" || echo "LAB: the lab branch has its own fallback key, so a key mismatch is expected here"
+        run: python3 .github/release-guard.py souq-v "Souq-$V.apk" || echo "LAB, the lab branch has its own fallback key, so a key mismatch is expected here"
       - name: Runs on arm64 phones (no native code, or arm64 included)
         run: |
           L=$(unzip -l "Souq-$V.apk" | awk '{print $4}' | grep '^lib/' || true)
