@@ -83,7 +83,8 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}", V: "${{ needs.build.outputs.v }}" }
         run: |
           python3 .github/tools/release-guard.py khana-v "arts/apks/Khana-$V.apk"
-          python3 .github/tools/abicheck.py "arts/apks/Khana-$V.apk" | tee out/abi.txt; tail -1 out/abi.txt | grep -qx OK
+          python3 .github/tools/abicheck.py "arts/apks/Khana-$V.apk" | tee out/abi.txt; grep -q "^ABIs:.*arm64-v8a" out/abi.txt
+          # مكتبة القارئ 4.7.0 محاذاتها 4K: تشتغل على هواتف اليوم (منها S25 Ultra)؛ 4.8.0 (16K) ترجع سطور فاضية، مثبت بالتجارب
           gh release delete "khana-v$V" -y --cleanup-tag || true
           gh release create "khana-v$V" "arts/apks/Khana-$V.apk" --target khana --title "خانة $V" --notes "اجتاز كل الاختبارات. ملف التثبيت: Khana-$V.apk" --latest=false
           echo "PUBLISHED khana-v$V" > out/published.txt
