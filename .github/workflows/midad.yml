@@ -1,6 +1,6 @@
-name: Build Midad APK
+name: Split lab Midad (no release)
 on:
-  push: { branches: [midad, midad-dev, m3-dev] }
+  push: { branches: [split-lab-midad] }
   workflow_dispatch:
 permissions: { contents: write }
 jobs:
@@ -41,13 +41,13 @@ jobs:
   # اختبارات الجهاز (حوالي 31 دقيقة) مقسومة نصين على محاكيين يخدموا في نفس الوقت؛ كل نص يبدا بالتثبيت والتفعيل وينتهي بمراقبة الانهيارات
   device:
     needs: build
-    if: github.ref == 'refs/heads/midad' || contains(github.event.head_commit.message, '[test]')
+    if: true
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        part: [a, b]
-    env: { MIDAD_PART: "${{ matrix.part }}" }
+        part: [a, b, full]
+    env: { MIDAD_PART: "${{ matrix.part != 'full' && matrix.part || '' }}" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -82,7 +82,7 @@ jobs:
   # صور الشاشات والسجل من النصين في فرع ci-<الفرع> زي قبل (smoke.log = النصين ورا بعض)
   screens:
     needs: device
-    if: always() && needs.device.result != 'skipped'
+    if: false
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -97,7 +97,7 @@ jobs:
 
   release:
     needs: [build, device]
-    if: github.ref == 'refs/heads/midad'
+    if: false
     runs-on: ubuntu-latest
     env: { V: "${{ needs.build.outputs.v }}" }
     steps:
