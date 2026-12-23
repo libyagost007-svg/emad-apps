@@ -1,0 +1,165 @@
+
+ly.emad.nasikh.EdgeTest:
+Error in e01_outlookMissing(ly.emad.nasikh.EdgeTest):
+java.lang.AssertionError: الخدمة ما اشتغلتش
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:40)
+	at ly.emad.nasikh.Base.service(Base.kt:45)
+	at ly.emad.nasikh.EdgeTest.e01_outlookMissing(EdgeTest.kt:25)
+
+Error in e02_manualWhenServiceOff(ly.emad.nasikh.EdgeTest):
+java.lang.AssertionError: ما ظهرش: ظرف عائلي
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.obj(Base.kt:35)
+	at ly.emad.nasikh.Base.tap(Base.kt:37)
+	at ly.emad.nasikh.Base.tap$default(Base.kt:37)
+	at ly.emad.nasikh.EdgeTest.readyExit(EdgeTest.kt:19)
+	at ly.emad.nasikh.EdgeTest.readyExit$default(EdgeTest.kt:17)
+	at ly.emad.nasikh.EdgeTest.e02_manualWhenServiceOff(EdgeTest.kt:33)
+
+Error in e03_noSendButton(ly.emad.nasikh.EdgeTest):
+java.lang.AssertionError: الخدمة ما اشتغلتش
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:40)
+	at ly.emad.nasikh.Base.service(Base.kt:45)
+	at ly.emad.nasikh.EdgeTest.e03_noSendButton(EdgeTest.kt:44)
+
+Error in e04_wrongAccount(ly.emad.nasikh.EdgeTest):
+java.lang.AssertionError: الخدمة ما اشتغلتش
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:40)
+	at ly.emad.nasikh.Base.service(Base.kt:45)
+	at ly.emad.nasikh.EdgeTest.e04_wrongAccount(EdgeTest.kt:55)
+
+Error in e05_rightAccount(ly.emad.nasikh.EdgeTest):
+java.lang.AssertionError: الخدمة ما اشتغلتش
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:40)
+	at ly.emad.nasikh.Base.service(Base.kt:45)
+	at ly.emad.nasikh.EdgeTest.e05_rightAccount(EdgeTest.kt:64)
+
+Error in e06_missingFieldsAndRecipients(ly.emad.nasikh.EdgeTest):
+java.lang.AssertionError: الخدمة ما اشتغلتش
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:40)
+	at ly.emad.nasikh.Base.service(Base.kt:45)
+	at ly.emad.nasikh.EdgeTest.e06_missingFieldsAndRecipients(EdgeTest.kt:71)
+
+Error in e07_badMailAndDuplicateDept(ly.emad.nasikh.EdgeTest):
+java.lang.AssertionError: ما ظهرش: زيد treasury@alwaha.test
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.obj(Base.kt:35)
+	at ly.emad.nasikh.Base.tap(Base.kt:37)
+	at ly.emad.nasikh.Base.tap$default(Base.kt:37)
+	at ly.emad.nasikh.EdgeTest.e07_badMailAndDuplicateDept(EdgeTest.kt:81)
+
+Error in e08_deleteAssignedTemplate(ly.emad.nasikh.EdgeTest):
+java.lang.AssertionError: expected null, but was:<43b7e947-5>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotNull(Assert.java:756)
+	at org.junit.Assert.assertNull(Assert.java:738)
+	at org.junit.Assert.assertNull(Assert.java:748)
+	at ly.emad.nasikh.EdgeTest.e08_deleteAssignedTemplate(EdgeTest.kt:91)
+
+Error in e09_doubleTap(ly.emad.nasikh.EdgeTest):
+java.lang.AssertionError: الخدمة ما اشتغلتش
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:40)
+	at ly.emad.nasikh.Base.service(Base.kt:45)
+	at ly.emad.nasikh.EdgeTest.e09_doubleTap(EdgeTest.kt:97)
+
+Error in e10_reopenAsksAboutPending(ly.emad.nasikh.EdgeTest):
+java.lang.AssertionError: ما ظهرش: مِرسال
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.obj(Base.kt:35)
+	at ly.emad.nasikh.Base.fresh(Base.kt:54)
+	at ly.emad.nasikh.EdgeTest.e10_reopenAsksAboutPending(EdgeTest.kt:106)
+
+Error in e11_bigAttachment(ly.emad.nasikh.EdgeTest):
+java.lang.AssertionError: ما ظهرش: مِرسال
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.obj(Base.kt:35)
+	at ly.emad.nasikh.Base.fresh(Base.kt:54)
+	at ly.emad.nasikh.Base.fresh$default(Base.kt:50)
+	at ly.emad.nasikh.EdgeTest.e11_bigAttachment(EdgeTest.kt:112)
+
+
+Time: 214.218
+There were 11 failures:
+1) e01_outlookMissing(ly.emad.nasikh.EdgeTest)
+java.lang.AssertionError: الخدمة ما اشتغلتش
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:40)
+	at ly.emad.nasikh.Base.service(Base.kt:45)
+	at ly.emad.nasikh.EdgeTest.e01_outlookMissing(EdgeTest.kt:25)
+2) e02_manualWhenServiceOff(ly.emad.nasikh.EdgeTest)
+java.lang.AssertionError: ما ظهرش: ظرف عائلي
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.obj(Base.kt:35)
+	at ly.emad.nasikh.Base.tap(Base.kt:37)
+	at ly.emad.nasikh.Base.tap$default(Base.kt:37)
+	at ly.emad.nasikh.EdgeTest.readyExit(EdgeTest.kt:19)
+	at ly.emad.nasikh.EdgeTest.readyExit$default(EdgeTest.kt:17)
+	at ly.emad.nasikh.EdgeTest.e02_manualWhenServiceOff(EdgeTest.kt:33)
+3) e03_noSendButton(ly.emad.nasikh.EdgeTest)
+java.lang.AssertionError: الخدمة ما اشتغلتش
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:40)
+	at ly.emad.nasikh.Base.service(Base.kt:45)
+	at ly.emad.nasikh.EdgeTest.e03_noSendButton(EdgeTest.kt:44)
+4) e04_wrongAccount(ly.emad.nasikh.EdgeTest)
+java.lang.AssertionError: الخدمة ما اشتغلتش
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:40)
+	at ly.emad.nasikh.Base.service(Base.kt:45)
+	at ly.emad.nasikh.EdgeTest.e04_wrongAccount(EdgeTest.kt:55)
+5) e05_rightAccount(ly.emad.nasikh.EdgeTest)
+java.lang.AssertionError: الخدمة ما اشتغلتش
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:40)
+	at ly.emad.nasikh.Base.service(Base.kt:45)
+	at ly.emad.nasikh.EdgeTest.e05_rightAccount(EdgeTest.kt:64)
+6) e06_missingFieldsAndRecipients(ly.emad.nasikh.EdgeTest)
+java.lang.AssertionError: الخدمة ما اشتغلتش
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:40)
+	at ly.emad.nasikh.Base.service(Base.kt:45)
+	at ly.emad.nasikh.EdgeTest.e06_missingFieldsAndRecipients(EdgeTest.kt:71)
+7) e07_badMailAndDuplicateDept(ly.emad.nasikh.EdgeTest)
+java.lang.AssertionError: ما ظهرش: زيد treasury@alwaha.test
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.obj(Base.kt:35)
+	at ly.emad.nasikh.Base.tap(Base.kt:37)
+	at ly.emad.nasikh.Base.tap$default(Base.kt:37)
+	at ly.emad.nasikh.EdgeTest.e07_badMailAndDuplicateDept(EdgeTest.kt:81)
+8) e08_deleteAssignedTemplate(ly.emad.nasikh.EdgeTest)
+java.lang.AssertionError: expected null, but was:<43b7e947-5>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotNull(Assert.java:756)
+	at org.junit.Assert.assertNull(Assert.java:738)
+	at org.junit.Assert.assertNull(Assert.java:748)
+	at ly.emad.nasikh.EdgeTest.e08_deleteAssignedTemplate(EdgeTest.kt:91)
+9) e09_doubleTap(ly.emad.nasikh.EdgeTest)
+java.lang.AssertionError: الخدمة ما اشتغلتش
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:40)
+	at ly.emad.nasikh.Base.service(Base.kt:45)
+	at ly.emad.nasikh.EdgeTest.e09_doubleTap(EdgeTest.kt:97)
+10) e10_reopenAsksAboutPending(ly.emad.nasikh.EdgeTest)
+java.lang.AssertionError: ما ظهرش: مِرسال
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.obj(Base.kt:35)
+	at ly.emad.nasikh.Base.fresh(Base.kt:54)
+	at ly.emad.nasikh.EdgeTest.e10_reopenAsksAboutPending(EdgeTest.kt:106)
+11) e11_bigAttachment(ly.emad.nasikh.EdgeTest)
+java.lang.AssertionError: ما ظهرش: مِرسال
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.obj(Base.kt:35)
+	at ly.emad.nasikh.Base.fresh(Base.kt:54)
+	at ly.emad.nasikh.Base.fresh$default(Base.kt:50)
+	at ly.emad.nasikh.EdgeTest.e11_bigAttachment(EdgeTest.kt:112)
+
+FAILURES!!!
+Tests run: 11,  Failures: 11
+
+

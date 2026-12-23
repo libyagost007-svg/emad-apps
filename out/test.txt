@@ -1,0 +1,77 @@
+
+ly.emad.nasikh.FlowTest:
+Error in a_exitPermitSentInBackground(ly.emad.nasikh.FlowTest):
+java.lang.AssertionError: الخدمة ما اشتغلتش
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:40)
+	at ly.emad.nasikh.Base.service(Base.kt:45)
+	at ly.emad.nasikh.FlowTest.a_exitPermitSentInBackground(FlowTest.kt:18)
+
+Error in b_typeAheadFromPhoneContactsAndHistory(ly.emad.nasikh.FlowTest):
+java.lang.AssertionError: الخدمة ما اشتغلتش
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:40)
+	at ly.emad.nasikh.Base.service(Base.kt:45)
+	at ly.emad.nasikh.FlowTest.b_typeAheadFromPhoneContactsAndHistory(FlowTest.kt:43)
+
+Error in c_scanAndSendToMostUsed(ly.emad.nasikh.FlowTest):
+java.lang.AssertionError: الخدمة ما اشتغلتش
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:40)
+	at ly.emad.nasikh.Base.service(Base.kt:45)
+	at ly.emad.nasikh.FlowTest.c_scanAndSendToMostUsed(FlowTest.kt:59)
+
+Error in d_sentListSearch(ly.emad.nasikh.FlowTest):
+java.lang.AssertionError
+	at org.junit.Assert.fail(Assert.java:87)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at org.junit.Assert.assertTrue(Assert.java:53)
+	at ly.emad.nasikh.FlowTest.d_sentListSearch(FlowTest.kt:84)
+
+Error in e_designTemplateAndAssign(ly.emad.nasikh.FlowTest):
+java.lang.AssertionError: ما ظهرش: التاريخ
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.obj(Base.kt:35)
+	at ly.emad.nasikh.Base.tap(Base.kt:37)
+	at ly.emad.nasikh.Base.tap$default(Base.kt:37)
+	at ly.emad.nasikh.FlowTest.e_designTemplateAndAssign(FlowTest.kt:95)
+
+
+Time: 90.285
+There were 5 failures:
+1) a_exitPermitSentInBackground(ly.emad.nasikh.FlowTest)
+java.lang.AssertionError: الخدمة ما اشتغلتش
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:40)
+	at ly.emad.nasikh.Base.service(Base.kt:45)
+	at ly.emad.nasikh.FlowTest.a_exitPermitSentInBackground(FlowTest.kt:18)
+2) b_typeAheadFromPhoneContactsAndHistory(ly.emad.nasikh.FlowTest)
+java.lang.AssertionError: الخدمة ما اشتغلتش
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:40)
+	at ly.emad.nasikh.Base.service(Base.kt:45)
+	at ly.emad.nasikh.FlowTest.b_typeAheadFromPhoneContactsAndHistory(FlowTest.kt:43)
+3) c_scanAndSendToMostUsed(ly.emad.nasikh.FlowTest)
+java.lang.AssertionError: الخدمة ما اشتغلتش
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:40)
+	at ly.emad.nasikh.Base.service(Base.kt:45)
+	at ly.emad.nasikh.FlowTest.c_scanAndSendToMostUsed(FlowTest.kt:59)
+4) d_sentListSearch(ly.emad.nasikh.FlowTest)
+java.lang.AssertionError
+	at org.junit.Assert.fail(Assert.java:87)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at org.junit.Assert.assertTrue(Assert.java:53)
+	at ly.emad.nasikh.FlowTest.d_sentListSearch(FlowTest.kt:84)
+5) e_designTemplateAndAssign(ly.emad.nasikh.FlowTest)
+java.lang.AssertionError: ما ظهرش: التاريخ
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.obj(Base.kt:35)
+	at ly.emad.nasikh.Base.tap(Base.kt:37)
+	at ly.emad.nasikh.Base.tap$default(Base.kt:37)
+	at ly.emad.nasikh.FlowTest.e_designTemplateAndAssign(FlowTest.kt:95)
+
+FAILURES!!!
+Tests run: 5,  Failures: 5
+
+
