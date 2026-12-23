@@ -62,10 +62,21 @@ public class SwipeTest {
     /** اتجاه الصبع اللي يجيب التبويب اللي بعده (+1 يمين). */
     private int nextDir() { return on(a -> a.pager().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL ? 1 : -1); }
 
+    /**
+     * اللمسة تنبعث لشجرة الواجهة متاع النافذة مباشرة (نفس طريق صبع حقيقي داخل التطبيق).
+     * الحقن من النظام ما يوصلش لو فيه نافذة نظام فوق (غطاء خدمة الإرجاع من اختبارات الطيران)، فما نعتمدوش عليه هنا.
+     */
     private void ev(int action, float x, float y) {
-        MotionEvent e = MotionEvent.obtain(downAt, SystemClock.uptimeMillis(), action, x, y, 0);
-        ins.sendPointerSync(e);
-        e.recycle();
+        long t = SystemClock.uptimeMillis();
+        sc.onActivity(a -> {
+            View d = a.getWindow().getDecorView();
+            int[] o = new int[2];
+            d.getLocationOnScreen(o);
+            MotionEvent e = MotionEvent.obtain(downAt, t, action, x - o[0], y - o[1], 0);
+            e.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
+            d.dispatchTouchEvent(e);
+            e.recycle();
+        });
     }
     /** سحبة كاملة: من (x0,y0) لـ (x1,y1) في ms. */
     private void drag(float x0, float y0, float x1, float y1, long ms, boolean lift) {
