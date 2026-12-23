@@ -1,0 +1,11 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="48dp" android:height="48dp" android:viewportWidth="48" android:viewportHeight="48">
+    <path android:fillColor="#0B0F1A" android:pathData="M24,0a24,24 0,1 1,0 48a24,24 0,1 1,0 -48z"/>
+    <path android:strokeColor="#C79A3E" android:strokeWidth="1.6" android:fillColor="#00000000" android:pathData="M24,2.5a21.5,21.5 0,1 1,0 43a21.5,21.5 0,1 1,0 -43z"/>
+    <!-- بطاقة اسم: رأس وكتفين ذهبي -->
+    <path android:fillColor="#F7E3A6" android:pathData="M19,13.5a4.8,4.8 0,1 1,0 9.6a4.8,4.8 0,1 1,0 -9.6z"/>
+    <path android:fillColor="#D9B46C" android:pathData="M10.5,33.5c0,-5.2 3.8,-8.4 8.5,-8.4s8.5,3.2 8.5,8.4z"/>
+    <!-- سطرين: الرقم بصيغتيه -->
+    <path android:strokeColor="#F7E3A6" android:strokeWidth="2.2" android:strokeLineCap="round" android:fillColor="#00000000" android:pathData="M30,18.5h8M30,24h8"/>
+    <!-- لمعة الترتيب -->
+    <path android:fillColor="#3DDC97" android:pathData="M33.6,29.5l1.2,2.7l2.7,1.2l-2.7,1.2l-1.2,2.7l-1.2,-2.7l-2.7,-1.2l2.7,-1.2z"/>
+</vector>
