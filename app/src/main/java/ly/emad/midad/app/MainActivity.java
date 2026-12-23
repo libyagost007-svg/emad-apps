@@ -49,13 +49,18 @@ public final class MainActivity extends Activity {
     private TextView toastView;
     private final Runnable hideToast = () -> { if (toastView != null) toastView.animate().alpha(0f).setDuration(200).start(); };
 
-    private final Runnable onDraft = this::refreshBar;
+    private final Runnable onDraft = () -> {
+        // a new blue or font: the whole screen redraws in it at once (the keyboard below already follows the draft)
+        if (Ui.apply(this, draft)) restyle();
+        refreshBar();
+    };
 
     // ================================================================== lifecycle
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         saver = new Saver(new AndroidStore(this), draft);
         saver.load();
+        Ui.apply(this, draft);
 
         root = new FrameLayout(this);
         root.setBackgroundColor(Ui.BG);
@@ -71,6 +76,7 @@ public final class MainActivity extends Activity {
         column.addView(dock, Ui.lp(Ui.MATCH, Ui.WRAP));
         root.addView(column, new FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH));
         setContentView(root);
+        root.getViewTreeObserver().addOnGlobalLayoutListener(() -> Ui.fontTree(root));
 
         home = buildHome();
         showHome();
@@ -350,7 +356,7 @@ public final class MainActivity extends Activity {
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, new int[]{Ui.CARD2, Ui.BG2});
         float r = Ui.dp(this, 24);
         g.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
-        g.setStroke(Math.max(1, Ui.dp(this, 1)), 0x44D4AF37);
+        g.setStroke(Math.max(1, Ui.dp(this, 1)), Ui.ga(0x44));
         box.setBackground(g);
         box.setPadding(Ui.dp(this, 20), Ui.dp(this, 10), Ui.dp(this, 20), Ui.dp(this, 22));
         box.setClickable(true);
@@ -406,7 +412,7 @@ public final class MainActivity extends Activity {
             toastView.setGravity(Gravity.CENTER);
             toastView.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
             toastView.setPadding(Ui.dp(this, 18), Ui.dp(this, 10), Ui.dp(this, 18), Ui.dp(this, 10));
-            toastView.setBackground(Ui.outline(0xF01A2647, 0x66D4AF37, Math.max(1, Ui.dp(this, 1)), Ui.dp(this, 20)));
+            toastView.setBackground(Ui.outline(0xF01A2647, Ui.ga(0x66), Math.max(1, Ui.dp(this, 1)), Ui.dp(this, 20)));
             toastView.setElevation(Ui.dp(this, 12));
             FrameLayout.LayoutParams l = new FrameLayout.LayoutParams(Ui.WRAP, Ui.WRAP, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
             l.topMargin = Ui.dp(this, 64);
@@ -420,6 +426,22 @@ public final class MainActivity extends Activity {
         toastView.setAlpha(1f);
         h.removeCallbacks(hideToast);
         h.postDelayed(hideToast, 2600);
+    }
+
+    /** A new blue or font: the home list and the open page are built again in it (after the tap that changed it). */
+    private void restyle() {
+        h.post(() -> {
+            home = buildHome();
+            if (page != null) {
+                String id = page.id();
+                View sc = body.getChildCount() > 0 ? body.getChildAt(0) : null;
+                int y = sc instanceof android.widget.ScrollView ? sc.getScrollY() : 0;
+                showPage(id);
+                View n = body.getChildCount() > 0 ? body.getChildAt(0) : null;
+                if (n instanceof android.widget.ScrollView) n.post(() -> n.scrollTo(0, y));
+            } else showHome();
+            Ui.fontTree(root);
+        });
     }
 
     // ================================================================== navigation
@@ -506,7 +528,7 @@ public final class MainActivity extends Activity {
         LinearLayout list = Ui.vbox(this);
         Ui.card(list);
         list.setPadding(0, Ui.dp(this, 4), 0, Ui.dp(this, 4));
-        String[] subs = {"كل ثيمات مِداد", "انقل، كبّر، لوّن، زيد أزرار وصفوف", "الاقتراحات، الليبي، التصحيح، صف الأرقام",
+        String[] subs = {"كل ثيمات مِداد", "الأزرق، الخط، أزرار النسخ واللصق", "انقل، كبّر، لوّن، زيد أزرار وصفوف", "الاقتراحات، الليبي، التصحيح، صف الأرقام",
                 "حروف تكتبها تطلع جملة", "مدة البقاء، العدد، صور الشاشة", "شكل الإيموجي", "السرعات والتأثيرات",
                 "تبديل اللغة والعدسة", "زر يترجم المنسوخ", "صوت واهتزاز الأزرار", "نسخك المحفوظة من الإعدادات"};
         for (int i = 0; i < Pages.ALL.length; i++) {

@@ -23,7 +23,7 @@ final class Pages {
 
     /** Page ids (deep link `--es page <id>`) and titles in the order of the home list. */
     static final String[][] ALL = {
-            {"themes", "الثيمات"}, {"editor", "الترتيب وتعديل الأزرار"}, {"typing", "الكتابة والاقتراحات"},
+            {"themes", "الثيمات"}, {"style", "اللون والخط والشريط"}, {"editor", "الترتيب وتعديل الأزرار"}, {"typing", "الكتابة والاقتراحات"},
             {"phrases", "الاختصارات"}, {"clipboard", "الحافظة"}, {"emoji", "الإيموجي"}, {"motion", "الحركة والسرعة"},
             {"languages", "اللغات وزر المسافة"}, {"translate", "الترجمة العايمة"}, {"feedback", "الصوت والاهتزاز"},
             {"profiles", "الإعدادات المحفوظة"}};
@@ -36,6 +36,7 @@ final class Pages {
     static Page make(MainActivity a, String id) {
         switch (id) {
             case "themes": return new ThemesPage(a);
+            case "style": return new StylePage(a);
             case "editor": return new KeyEditor(a);
             case "typing": return new Typing(a);
             case "phrases": return new PhrasesPage(a);
@@ -140,6 +141,60 @@ final class Pages {
 
     static boolean photosAllowed(MainActivity a) {
         return a.checkSelfPermission(photoPermission()) == android.content.pm.PackageManager.PERMISSION_GRANTED;
+    }
+
+    // ================================================================== اللون والخط والشريط (3.1.1)
+    static final class StylePage extends Page {
+        StylePage(MainActivity a) { super(a); }
+        @Override String id() { return "style"; }
+        @Override String title() { return "اللون والخط والشريط"; }
+        @Override View build() {
+            LinearLayout col = column();
+            col.addView(Ui.section(c, "لون مِداد"));
+            col.addView(group(swatches()));
+            col.addView(noteBox("الحواف والأزرار المختارة والعدسة وزر الإدخال تولّي باللون هذا. الثيمات تقعد بألوانها."));
+            col.addView(Ui.section(c, "الخط"));
+            String[][] fonts = new String[ly.emad.midad.core.Style.FONTS.length][];
+            for (int i = 0; i < fonts.length; i++) fonts[i] = ly.emad.midad.core.Style.FONTS[i].clone();
+            TextView sample = Ui.text(c, "السلام عليكم ورحمة الله · Hello 123", 18, 400, Ui.TEXT);
+            sample.setPadding(Ui.dp(c, 18), Ui.dp(c, 4), Ui.dp(c, 18), Ui.dp(c, 14));
+            sample.setContentDescription("مثال الخط");
+            col.addView(group(choice(Prefs.FONT, ly.emad.midad.core.Style.DEFAULT_FONT, "خط مِداد",
+                    "واحد للإعدادات والكيبورد. «آيفون القديم» أقرب بديل مجاني لخط iOS 7، و«آريل» هو Arimo بنفس مقاسات آريل", fonts), sample));
+            col.addView(Ui.section(c, "الشريط"));
+            col.addView(group(sw(Prefs.EDIT_ROW, true, "أزرار تحديد الكل ونسخ ولصق", "صف فوق الشريط، تخفيه وتظهره من هني")));
+            col.addView(noteBox("جرّب في الكيبورد اللي تحت: كل تغيير يبان على طول."));
+            return scroll(col);
+        }
+
+        /** The blues as round swatches with their names; the chosen one has a ring. */
+        private View swatches() {
+            LinearLayout row = Ui.hbox(c);
+            row.setPadding(Ui.dp(c, 10), Ui.dp(c, 14), Ui.dp(c, 10), Ui.dp(c, 12));
+            String cur = d.s(Prefs.ACCENT, ly.emad.midad.core.Style.DEFAULT_ACCENT);
+            for (String[] b : ly.emad.midad.core.Style.BLUES) {
+                int col = 0xFF000000 | Integer.parseInt(b[0], 16);
+                LinearLayout cell = Ui.vbox(c);
+                cell.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+                View dot = new View(c);
+                boolean on = b[0].equalsIgnoreCase(cur);
+                android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+                g.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+                g.setColor(col);
+                if (on) g.setStroke(Ui.dp(c, 3), 0xFFFFFFFF);
+                dot.setBackground(g);
+                cell.addView(dot, Ui.lp(Ui.dp(c, 42), Ui.dp(c, 42)));
+                TextView name = Ui.text(c, b[1], 11.5f, on ? 700 : 400, on ? Ui.TEXT : Ui.MUTED);
+                name.setGravity(android.view.Gravity.CENTER);
+                name.setPadding(0, Ui.dp(c, 6), 0, 0);
+                cell.addView(name, Ui.lp(Ui.MATCH, Ui.WRAP));
+                cell.setContentDescription("لون مِداد: " + b[1] + (on ? "، مختار" : ""));
+                cell.setOnClickListener(v -> d.put(Prefs.ACCENT, b[0]));
+                Ui.press(cell);
+                row.addView(cell, Ui.lp(0, Ui.WRAP, 1));
+            }
+            return row;
+        }
     }
 
     // ================================================================== الحركة والسرعة

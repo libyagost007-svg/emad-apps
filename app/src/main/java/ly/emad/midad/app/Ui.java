@@ -24,8 +24,35 @@ final class Ui {
     private Ui() { }
 
     static final int BG = 0xFF0B1226, BG2 = 0xFF0F1830, CARD = 0xFF141E3A, CARD2 = 0xFF1A2647, LINE = 0x26FFFFFF,
-            TEXT = 0xFFF4F1E8, TEXT2 = 0xFFD6D9E6, MUTED = 0xFF98A0BC, GOLD = 0xFFD4AF37, GOLD2 = 0xFFF2D684, GOLD_DARK = 0xFF9C7A1C,
-            DANGER = 0xFFE86A6F, OK = 0xFF4CC38A, WARN = 0xFFE9B949, ON_GOLD = 0xFF1A1405;
+            TEXT = 0xFFF4F1E8, TEXT2 = 0xFFD6D9E6, MUTED = 0xFF98A0BC,
+            DANGER = 0xFFE86A6F, OK = 0xFF4CC38A, WARN = 0xFFE9B949;
+    /** The accent (3.1.1: his chosen blue, setting {@code accent}; was gold). Names kept so every page follows it. */
+    static int GOLD = 0xFF0A84FF, GOLD2 = 0xFF5AACFF, GOLD_DARK = 0xFF0060C8, ON_GOLD = 0xFFFFFFFF;
+    private static Context app;
+    private static String fontId = ly.emad.midad.core.Style.DEFAULT_FONT;
+
+    /** Takes the accent and font in effect (saved or unsaved); true when either changed. */
+    static boolean apply(Context c, ly.emad.midad.core.Prefs.Src s) {
+        app = c.getApplicationContext();
+        int a = ly.emad.midad.core.Style.accent(s);
+        String f = ly.emad.midad.core.Style.fontId(s);
+        boolean changed = a != GOLD || !f.equals(fontId);
+        GOLD = a;
+        GOLD2 = mix(a, 0xFFFFFFFF, 0.35f);
+        GOLD_DARK = mix(a, 0xFF000000, 0.25f);
+        fontId = f;
+        return changed;
+    }
+
+    /** The accent at alpha a (0..255). */
+    static int ga(int a) { return (a << 24) | (GOLD & 0xFFFFFF); }
+
+    static int mix(int x, int y, float t) {
+        int r = Math.round(((x >> 16) & 255) * (1 - t) + ((y >> 16) & 255) * t);
+        int g = Math.round(((x >> 8) & 255) * (1 - t) + ((y >> 8) & 255) * t);
+        int b = Math.round((x & 255) * (1 - t) + (y & 255) * t);
+        return 0xFF000000 | (r << 16) | (g << 8) | b;
+    }
 
     static final int MATCH = ViewGroup.LayoutParams.MATCH_PARENT, WRAP = ViewGroup.LayoutParams.WRAP_CONTENT;
 
@@ -37,7 +64,21 @@ final class Ui {
         return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, c.getResources().getDisplayMetrics()));
     }
 
-    static Typeface font(int weight) { return Typeface.create(Typeface.DEFAULT, weight, false); }
+    static Typeface font(int weight) {
+        return app == null ? Typeface.create(Typeface.DEFAULT, weight, false) : ly.emad.midad.core.Style.typeface(app, fontId, weight);
+    }
+
+    /** Puts the chosen font on every text in v (keeps each one's weight). Views a page builds without {@link #text} too. */
+    static void fontTree(View v) {
+        if (v instanceof TextView) {
+            TextView t = (TextView) v;
+            Typeface cur = t.getTypeface();
+            int w = cur == null ? 400 : cur.getWeight();
+            Typeface want = font(w);
+            if (cur != want) t.setTypeface(want);
+        }
+        if (v instanceof ViewGroup) { ViewGroup g = (ViewGroup) v; for (int i = 0; i < g.getChildCount(); i++) fontTree(g.getChildAt(i)); }
+    }
 
     static TextView text(Context c, CharSequence s, float sp, int weight, int color) {
         TextView t = new TextView(c);
@@ -105,7 +146,7 @@ final class Ui {
         Context c = v.getContext();
         GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{CARD2, CARD});
         g.setCornerRadius(dp(c, 20));
-        g.setStroke(Math.max(1, dp(c, 1)), 0x22D4AF37);
+        g.setStroke(Math.max(1, dp(c, 1)), Ui.ga(0x22));
         v.setBackground(g);
         v.setElevation(dp(c, 3));
     }
@@ -146,7 +187,7 @@ final class Ui {
         t.setGravity(Gravity.CENTER);
         t.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
         t.setPadding(dp(c, 14), dp(c, 9), dp(c, 14), dp(c, 9));
-        t.setBackground(ripple(outline(0x14D4AF37, 0x66D4AF37, Math.max(1, dp(c, 1)), dp(c, 20)), null));
+        t.setBackground(ripple(outline(Ui.ga(0x14), Ui.ga(0x66), Math.max(1, dp(c, 1)), dp(c, 20)), null));
         t.setOnClickListener(l);
         t.setContentDescription(s);
         press(t);
@@ -168,7 +209,7 @@ final class Ui {
         t.setMinWidth(dp(c, 40));
         t.setMinHeight(dp(c, 38));
         t.setPadding(dp(c, 8), 0, dp(c, 8), 0);
-        t.setBackground(ripple(outline(0x1AD4AF37, 0x55D4AF37, Math.max(1, dp(c, 1)), dp(c, 12)), null));
+        t.setBackground(ripple(outline(Ui.ga(0x1A), Ui.ga(0x55), Math.max(1, dp(c, 1)), dp(c, 12)), null));
         t.setOnClickListener(l);
         t.setContentDescription(desc);
         return t;
@@ -231,7 +272,7 @@ final class Ui {
         e.setTextColor(TEXT);
         e.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         e.setTypeface(font(500));
-        e.setBackground(outline(0x14FFFFFF, 0x33D4AF37, Math.max(1, dp(c, 1)), dp(c, 14)));
+        e.setBackground(outline(0x14FFFFFF, Ui.ga(0x33), Math.max(1, dp(c, 1)), dp(c, 14)));
         e.setPadding(dp(c, 14), dp(c, 10), dp(c, 14), dp(c, 10));
         e.setContentDescription(desc);
         e.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
@@ -260,7 +301,7 @@ final class Ui {
         sw.setChecked(value);
         sw.setContentDescription(title);
         sw.setThumbTintList(new ColorStateList(new int[][]{{android.R.attr.state_checked}, {}}, new int[]{GOLD2, 0xFFB9BED0}));
-        sw.setTrackTintList(new ColorStateList(new int[][]{{android.R.attr.state_checked}, {}}, new int[]{0x99D4AF37, 0x44FFFFFF}));
+        sw.setTrackTintList(new ColorStateList(new int[][]{{android.R.attr.state_checked}, {}}, new int[]{Ui.ga(0x99), 0x44FFFFFF}));
         sw.setOnCheckedChangeListener((b, v) -> on.on(v));
         row.addView(sw, lp(WRAP, WRAP));
         row.setOnClickListener(v -> sw.toggle());
@@ -276,7 +317,7 @@ final class Ui {
         head.addView(text(c, title, 15, 600, TEXT), lp(0, WRAP, 1));
         TextView val = text(c, "", 13, 700, GOLD2);
         val.setPadding(dp(c, 10), dp(c, 3), dp(c, 10), dp(c, 3));
-        val.setBackground(round(0x22D4AF37, dp(c, 20)));
+        val.setBackground(round(Ui.ga(0x22), dp(c, 20)));
         val.setContentDescription(title + " القيمة");
         head.addView(val, lp(WRAP, WRAP));
         box.addView(head);

@@ -198,6 +198,8 @@ public final class Popups extends View {
 
     // ================================================================== drawing
     @Override protected void onDraw(Canvas c) {
+        text.setTypeface(look.font);
+        lPaint.setTypeface(look.font);
         long now = SystemClock.uptimeMillis();
         boolean more = false;
         if (pShown) more |= drawPreview(c, now);

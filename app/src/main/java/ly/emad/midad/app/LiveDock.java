@@ -57,7 +57,7 @@ final class LiveDock extends LinearLayout {
         field.setTextSize(15);
         field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         field.setMaxLines(3);
-        field.setBackground(Ui.outline(0x14FFFFFF, 0x44D4AF37, Math.max(1, Ui.dp(c, 1)), Ui.dp(c, 14)));
+        field.setBackground(Ui.outline(0x14FFFFFF, Ui.ga(0x44), Math.max(1, Ui.dp(c, 1)), Ui.dp(c, 14)));
         field.setPadding(Ui.dp(c, 14), Ui.dp(c, 8), Ui.dp(c, 14), Ui.dp(c, 8));
         field.setContentDescription("حقل التجربة");
         field.setOnFocusChangeListener((v, has) -> { if (has) hidePhoneKeyboard(); });
@@ -87,7 +87,7 @@ final class LiveDock extends LinearLayout {
         g.setColor(Ui.BG2);
         float r = Ui.dp(c, 18);
         g.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
-        g.setStroke(Math.max(1, Ui.dp(c, 1)), 0x33D4AF37);
+        g.setStroke(Math.max(1, Ui.dp(c, 1)), Ui.ga(0x33));
         return g;
     }
 

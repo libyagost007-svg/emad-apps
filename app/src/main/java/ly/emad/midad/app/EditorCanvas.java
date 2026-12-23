@@ -131,8 +131,8 @@ final class EditorCanvas extends ViewGroup {
         k.label = "صف فاضي — اسحب زر لهنا";
         k.w = 10f;
         k.ts = 0.75f;
-        k.bg = 0x33D4AF37;
-        k.fg = 0xFFF2D684;
+        k.bg = Ui.ga(0x33);
+        k.fg = Ui.GOLD2;
         return k;
     }
 
@@ -313,10 +313,10 @@ final class EditorCanvas extends ViewGroup {
         super.dispatchDraw(c);
         // the «+ صف جديد» strip
         boolean hot = dragging && tNew;
-        fill.setColor(hot ? 0x55D4AF37 : 0x14D4AF37);
+        fill.setColor(hot ? Ui.ga(0x55) : Ui.ga(0x14));
         float sr = 12 * d1;
         c.drawRoundRect(strip, sr, sr, fill);
-        dash.setColor(hot ? Ui.GOLD2 : 0x88D4AF37);
+        dash.setColor(hot ? Ui.GOLD2 : Ui.ga(0x88));
         c.drawRoundRect(strip, sr, sr, dash);
         label.setColor(Ui.GOLD2);
         label.setTextSize(13.5f * d1);
@@ -327,7 +327,7 @@ final class EditorCanvas extends ViewGroup {
         // empty rows get a dashed edge
         for (int i = 0; i < rects.size(); i++) if (isPlaceholder(keys.get(i))) {
             RectF q = rects.get(i);
-            dash.setColor(tEmpty == q && dragging ? Ui.GOLD2 : 0x88D4AF37);
+            dash.setColor(tEmpty == q && dragging ? Ui.GOLD2 : Ui.ga(0x88));
             c.drawRoundRect(q.left + 3 * d1, q.top + 3 * d1, q.right - 3 * d1, q.bottom - 3 * d1, 8 * d1, 8 * d1, dash);
         }
         // a gold dot on every key that has a command on its long press (his card: «نقطة ذهبية على الزر اللي عنده أمر»)
@@ -342,7 +342,7 @@ final class EditorCanvas extends ViewGroup {
         if (selected != null && !dragging) {
             for (int i = 0; i < rects.size(); i++) if (keys.get(i).id.equals(selected)) {
                 RectF q = rects.get(i);
-                fill.setColor(0x2ED4AF37);
+                fill.setColor(Ui.ga(0x2E));
                 c.drawRoundRect(q.left + d1, q.top + d1, q.right - d1, q.bottom - d1, 9 * d1, 9 * d1, fill);
                 stroke.setColor(Ui.GOLD);
                 stroke.setStrokeWidth(2.5f * d1);
@@ -354,7 +354,7 @@ final class EditorCanvas extends ViewGroup {
         RectF own = rects.get(downKey);
         fill.setColor((bg & 0x00FFFFFF) | 0xB0000000);
         c.drawRoundRect(own, 8 * d1, 8 * d1, fill);
-        dash.setColor(0x88D4AF37);
+        dash.setColor(Ui.ga(0x88));
         c.drawRoundRect(own.left + 3 * d1, own.top + 3 * d1, own.right - 3 * d1, own.bottom - 3 * d1, 8 * d1, 8 * d1, dash);
         // insertion marker
         if (!tNew && tEmpty == null && tRow >= 0) {

@@ -31,7 +31,8 @@ public final class CopyBubble {
     private CopyBubble() { }
 
     static final long SHOW_MS = 10000;
-    static final int NAVY = 0xF5101B33, GOLD = 0xFFD4AF37, TEXT = 0xFFF3F1EA, SUB = 0xFFB4B9C9;
+    static int GOLD = 0xFF0A84FF;
+    static final int NAVY = 0xF5101B33, TEXT = 0xFFF3F1EA, SUB = 0xFFB4B9C9;
 
     private static final Handler UI = new Handler(Looper.getMainLooper());
     private static View bubble, card;
@@ -41,6 +42,7 @@ public final class CopyBubble {
 
     /** SPEC: called by MidadIME's clipboard listener after every copy (any thread). */
     public static void onCopied(Context c, String text, Prefs.Src src) {
+        GOLD = ly.emad.midad.core.Style.accent(src);
         if (c == null || text == null || src == null) return;
         if (!src.b(Prefs.FLOAT_TRANSLATE, false)) return;
         Context ac = c.getApplicationContext() != null ? c.getApplicationContext() : c;
@@ -100,7 +102,7 @@ public final class CopyBubble {
         g.setShape(GradientDrawable.OVAL);
         g.setColor(NAVY);
         g.setStroke(dp(2), GOLD);
-        b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x55D4AF37), g, null));
+        b.setBackground(new RippleDrawable(ColorStateList.valueOf(((0x55 << 24) | (GOLD & 0xFFFFFF))), g, null));
         b.setElevation(dp(6));
         int size = dp(50);
         WindowManager.LayoutParams p = lp(size, size, false);
@@ -143,7 +145,7 @@ public final class CopyBubble {
         GradientDrawable g = new GradientDrawable();
         g.setColor(NAVY);
         g.setCornerRadius(dp(20));
-        g.setStroke(dp(1), 0x66D4AF37);
+        g.setStroke(dp(1), ((0x66 << 24) | (GOLD & 0xFFFFFF)));
         box.setBackground(g);
         box.setElevation(dp(10));
 

@@ -77,6 +77,10 @@ public final class Prefs {
     public static final String TRANSLATE_TO = "translate_to";     // "en" (default) | "ar" | "fr" | "it" | "tr"
     public static final String SOUND = "sound";                   // bool false
     public static final String VIBRATE = "vibrate";               // bool true
+    public static final String ACCENT = "accent";                 // "0A84FF" (default) | "007AFF" | "3478F6" | "409CFF" (core.Style.BLUES)
+    public static final String FONT = "font";                     // "ios" (default) | "arial" | "tajawal" | "phone" (core.Style.FONTS)
+    public static final String EDIT_ROW = "edit_row";             // bool true: «تحديد الكل / نسخ / لصق» row above the bar
+    public static final String CLIP_LOCK = "clip_lock";           // bool false: the clipboard opens only after fingerprint / phone lock
     public static final String THEME = "theme";                   // "" (default) = the «مِداد» look; else a built-in theme id (theme.Themes.list)
     public static final String PROFILE = "profile";               // name of the saved settings in use, default "إعداداتي"
 }

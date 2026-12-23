@@ -1,0 +1,5 @@
+Fonts bundled with مِداد (all free, SIL Open Font License 1.1, https://openfontlicense.org):
+- Noto Sans Arabic, Noto Naskh Arabic — Copyright The Noto Project Authors.
+- Arimo — Copyright The Arimo Project Authors.
+- Tajawal — Copyright Boutros International.
+Downloaded unchanged from Google Fonts.

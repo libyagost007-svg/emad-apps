@@ -22,13 +22,15 @@ import ly.emad.midad.theme.Painter;
 import ly.emad.midad.theme.Themes;
 
 /** Keyboard colours. Setting {@code theme} = "" → the default «مِداد» look (light grey like Gboard in light mode, dark in dark
- *  mode, gold accent); a theme id → that built-in theme ({@link #theme} + {@link #painter} draw keys, background, popups, bar).
+ *  mode, blue accent chosen in setting {@code accent}); a theme id → that built-in theme ({@link #theme} + {@link #painter} draw keys, background, popups, bar).
  *  A key's own colours (KeyDef.bg / fg, from the key editor) win over the theme for that key only. */
 public final class Look {
     public final boolean dark;
     public final int bg, key, cmdKey, keyText, cmdText, hint, pressed, shadow, accent, accentText, popup, popupSel, popupText,
             barText, barSep, lens, lensText, barAccent, popupSelText;
     public final float density;
+    /** مِداد's font (setting {@code font}): plain and bold. */
+    public final android.graphics.Typeface font, fontBold;
     /** The theme in use, or null for the default look. */
     public final KTheme theme;
     /** Draws the theme (null for the default look). Main thread only. */
@@ -44,6 +46,10 @@ public final class Look {
     public Look(Context c, Prefs.Src src) {
         density = c.getResources().getDisplayMetrics().density;
         String id = src == null ? "" : src.s(Prefs.THEME, "");
+        String fid = ly.emad.midad.core.Style.fontId(src);
+        font = ly.emad.midad.core.Style.typeface(c, fid, 400);
+        fontBold = ly.emad.midad.core.Style.typeface(c, fid, 600);
+        int blue = ly.emad.midad.core.Style.accent(src);
         KTheme t = null;
         try { t = Themes.resolve(c, id); } catch (Throwable ignored) { }
         theme = t;
@@ -83,10 +89,10 @@ public final class Look {
             hint = 0xFF9AA0A6;
             pressed = 0xFF55585E;
             shadow = 0xFF111214;
-            accent = 0xFFD4AF37;
-            accentText = 0xFF1B1C1F;
+            accent = blue;
+            accentText = 0xFFFFFFFF;
             popup = 0xFF44474D;
-            popupSel = 0xFFD4AF37;
+            popupSel = blue;
             popupText = 0xFFF1F3F4;
             barText = 0xFFE8EAED;
             barSep = 0xFF3A3C41;
@@ -101,10 +107,10 @@ public final class Look {
             hint = 0xFF7A7F87;
             pressed = 0xFFB8BEC7;
             shadow = 0xFFA9AEB6;
-            accent = 0xFFB8892B;
+            accent = blue;
             accentText = 0xFFFFFFFF;
             popup = 0xFFFFFFFF;
-            popupSel = 0xFFB8892B;
+            popupSel = blue;
             popupText = 0xFF1F2023;
             barText = 0xFF2A2C30;
             barSep = 0xFFC9CED6;

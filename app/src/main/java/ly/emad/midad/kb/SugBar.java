@@ -131,6 +131,7 @@ public final class SugBar extends View {
     RectF cell(int i) { return i >= 0 && i < cells.size() ? cells.get(i) : null; }
 
     @Override protected void onDraw(Canvas c) {
+        text.setTypeface(look.font);
         if (!look.themed()) c.drawColor(look.bg); // a theme's background is the keyboard column's background
         if (cells.size() != items.size()) layoutCells();
         if (items.isEmpty()) { drawTools(c); return; }
@@ -146,7 +147,7 @@ public final class SugBar extends View {
             }
             text.setColor(s.kind == Suggester.Sug.PHRASE || s.kind == Suggester.Sug.EMOJI_X ? look.barAccent : look.barText);
             text.setTextSize(ts);
-            text.setFakeBoldText(i == 0);
+            text.setTypeface(i == 0 ? look.fontBold : look.font);
             CharSequence t = TextUtils.ellipsize(s.text, text, r.width() - look.dp(10), TextUtils.TruncateAt.END);
             Paint.FontMetrics fm = text.getFontMetrics();
             c.drawText(t, 0, t.length(), r.centerX(), r.centerY() - (fm.ascent + fm.descent) / 2f, text);
@@ -174,7 +175,7 @@ public final class SugBar extends View {
         c.drawRoundRect(r, rad, rad, stroke);
         text.setColor(look.keyText);
         text.setTextSize(look.dp(16));
-        text.setFakeBoldText(false);
+        text.setTypeface(look.font);
         String icon = "📋";
         float iw = text.measureText(icon) + look.dp(8);
         float avail = r.width() - iw - look.dp(16);

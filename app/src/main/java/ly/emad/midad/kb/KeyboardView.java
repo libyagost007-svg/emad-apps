@@ -357,6 +357,8 @@ public final class KeyboardView extends View {
     // ================================================================== drawing
 
     @Override protected void onDraw(Canvas c) {
+        text.setTypeface(look.font);
+        hintP.setTypeface(look.font);
         if (trEffect != null && snap != null) {
             long now = SystemClock.uptimeMillis();
             float p = trMs <= 0 ? 1f : Math.min(1f, (now - trStart) / (float) trMs);
