@@ -299,7 +299,7 @@ object Mail {
         if (ok || who !in now) { val l = recips(k); l.clear(); l.addAll(now.filter { it != who }); picked.removeAll { it.name == who || it.email == who } }
         else problem = "ما قدرناش نشيلوا «$who». شيله من أوتلوك."
     }
-    fun setSubject(s: String) { subject = s; act(null) { if (subject == s) Bridge.field(Bridge.F.SUBJECT)?.let { Bridge.setText(it, s) } } }
+    fun putSubject(s: String) { subject = s; act(null) { if (subject == s) Bridge.field(Bridge.F.SUBJECT)?.let { Bridge.setText(it, s) } } }
 
     /** إرسال: نحطوا ردّك فوق الرسالة الأصلية، ونضغطوا «إرسال» في أوتلوك، ونستنوا شاشة الكتابة تسكّر. */
     fun send(c: Context) = act("نبعتوا…") {
@@ -559,7 +559,7 @@ private fun folderIcon(f: String): ImageVector = when {
                     Divider()
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
                         Text("الموضوع", color = Sub, fontSize = 13.sp, modifier = Modifier.width(62.dp))
-                        IceInput(Mail.subject, { Mail.setSubject(it) }, "", Modifier.weight(1f), hint = "الموضوع")
+                        IceInput(Mail.subject, { Mail.putSubject(it) }, "", Modifier.weight(1f), hint = "الموضوع")
                     }
                 }
             }
