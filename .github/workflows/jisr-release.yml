@@ -7,6 +7,26 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # البطارية قبل النشر: نفس الملف الموقّع، 3 دقايق في الخلفية والشاشة مطفية، مقارنة بالنسخة اللي قبله
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          echo "APK=$(ls Jisr-*.apk | head -1)" >> "$GITHUB_ENV"
+      - name: Battery (3 minutes in the background, screen off)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: python3 .github/tools/battery-check.py measure "$APK" battery.json 180
+      - name: Not more battery than the previous release
+        env: { GH_TOKEN: "${{ github.token }}", COMMIT_MSG: "${{ github.event.head_commit.message }}" }
+        run: |
+          cat battery-raw.txt || true
+          python3 .github/tools/battery-check.py compare jisr-v battery.json
       - name: Verify signature is the installed Jisr key, then publish
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
@@ -16,4 +36,4 @@ jobs:
           grep -qi "SHA-256 digest: 5bcd7e881fe1078708b8923c8ab18a27ec7b81578d7e13ad93498a5590895c67" cert.txt || { echo "::error::wrong key"; exit 1; }
           $BT/aapt dump badging "$F" | head -1
           gh release delete "jisr-v$V" -y --cleanup-tag || true
-          gh release create "jisr-v$V" "$F" --target "${{ github.sha }}" --title "جسر $V" --notes "اجتاز كل اختبارات المحاكي على أندرويد 14 و15، وموقّع بنفس مفتاح النسخ السابقة فيتثبت فوقها. ملف التثبيت: $F" --latest=false
+          gh release create "jisr-v$V" "$F" battery.json --target "${{ github.sha }}" --title "جسر $V" --notes "اجتاز كل اختبارات المحاكي على أندرويد 14 و15، وموقّع بنفس مفتاح النسخ السابقة فيتثبت فوقها. ملف التثبيت: $F" --latest=false
