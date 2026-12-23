@@ -1,0 +1,72 @@
+package ly.emad.nasikh
+
+import org.junit.Assert.*
+import org.junit.Test
+
+class MLogicTest {
+    private val exit = "إذن خروج · [التاريخ] · [من] – [إلى]"
+    private val body = "نحيطكم علماً بإذن خروج [صاحب الإذن] يوم [اسم اليوم] [التاريخ] من الساعة [من] إلى الساعة [إلى]، وذلك لـ[السبب].\n[التوقيع]"
+
+    @Test fun fieldsInOrderOnce() = assertEquals(listOf("التاريخ", "من", "إلى", "صاحب الإذن", "اسم اليوم", "السبب", "التوقيع"), MLogic.fields(exit, body))
+    @Test fun fillAndMissing() {
+        val v = mapOf("التاريخ" to "22/12/2026", "من" to "11:00 ص", "إلى" to "12:30 م")
+        assertEquals("إذن خروج · 22/12/2026 · 11:00 ص – 12:30 م", MLogic.fill(exit, v))
+        assertEquals(listOf("صاحب الإذن", "اسم اليوم", "السبب", "التوقيع"), MLogic.missing(body, v))
+        // خانة فاضية تقعد مكتوبة كما هي
+        assertTrue(MLogic.fill(body, v + ("السبب" to " ")).contains("[السبب]"))
+    }
+    @Test fun brokenBracketsIgnored() = assertEquals(emptyList<String>(), MLogic.fields("نص [ ] و[] و[سطر\nثاني]"))
+    @Test fun kinds() {
+        assertEquals(MLogic.Kind.DATE, MLogic.kind("التاريخ")); assertEquals(MLogic.Kind.DATE, MLogic.kind("من يوم")); assertEquals(MLogic.Kind.DATE, MLogic.kind("إلى يوم"))
+        assertEquals(MLogic.Kind.TIME, MLogic.kind("من")); assertEquals(MLogic.Kind.TIME, MLogic.kind("إلى")); assertEquals(MLogic.Kind.TIME, MLogic.kind("ساعة الوصول"))
+        assertEquals(MLogic.Kind.DAYS, MLogic.kind("عدد الأيام")); assertEquals(MLogic.Kind.DAYNAME, MLogic.kind("اسم اليوم")); assertEquals(MLogic.Kind.SIGN, MLogic.kind("التوقيع"))
+        assertEquals(MLogic.Kind.TEXT, MLogic.kind("السبب")); assertEquals(MLogic.Kind.TEXT, MLogic.kind("صاحب الإذن"))
+    }
+    @Test fun dates() {
+        val c = MLogic.cal(2026, 12, 22); assertEquals("22/12/2026", MLogic.date(c)); assertEquals("الثلاثاء", MLogic.dayName(c))
+        assertNull(MLogic.parseDate("31/02/2026")); assertNull(MLogic.parseDate("كلام")); assertEquals("05/01/2027", MLogic.date(MLogic.parseDate("5-1-2027")!!))
+        assertEquals("1:30 م", MLogic.time(13, 30)); assertEquals("12:05 ص", MLogic.time(0, 5)); assertEquals("12:00 م", MLogic.time(12, 0)); assertEquals("11:00 ص", MLogic.time(11, 0))
+    }
+    @Test fun workDays() {
+        // الخميس 24 للأحد 27 ديسمبر 2026: الخميس والأحد بس
+        assertEquals(2, MLogic.workDays(MLogic.cal(2026, 12, 24), MLogic.cal(2026, 12, 27)))
+        assertEquals(5, MLogic.workDays(MLogic.cal(2026, 12, 27), MLogic.cal(2026, 12, 31)))
+        assertEquals(0, MLogic.workDays(MLogic.cal(2026, 12, 25), MLogic.cal(2026, 12, 26)))
+        assertEquals(0, MLogic.workDays(MLogic.cal(2026, 12, 30), MLogic.cal(2026, 12, 28)))
+        val names = listOf("نوع الإجازة", "من يوم", "إلى يوم", "عدد الأيام")
+        assertEquals("3 أيام", MLogic.autoDays(names, mapOf("من يوم" to "28/12/2026", "إلى يوم" to "30/12/2026")))
+        assertEquals("يوم واحد", MLogic.autoDays(names, mapOf("من يوم" to "28/12/2026", "إلى يوم" to "28/12/2026")))
+        assertNull("آخر قبل أول", MLogic.autoDays(names, mapOf("من يوم" to "30/12/2026", "إلى يوم" to "28/12/2026")))
+        assertNull(MLogic.autoDays(names, mapOf("من يوم" to "28/12/2026")))
+        assertEquals("الاثنين", MLogic.autoDayName(names, mapOf("من يوم" to "28/12/2026")))
+        assertEquals("يومين", MLogic.daysWord(2)); assertEquals("11 يوم", MLogic.daysWord(11))
+    }
+    @Test fun mails() {
+        assertTrue(MLogic.isMail("hr@alwaha.ly")); assertTrue(MLogic.isMail(" Emad.B@bank.com.ly "))
+        listOf("abc", "a@b", "a@b.c", "a b@c.com", "@x.com", "a@@x.com", "a@x.com,").forEach { assertFalse(it, MLogic.isMail(it)) }
+        assertEquals(listOf("a@x.com", "b@y.org"), MLogic.splitMails("a@x.com، <b@y.org>"))
+    }
+    @Test fun normalize() {
+        assertEquals("اداره", MLogic.norm("إدارة")); assertEquals("الشوون", MLogic.norm("الشؤون")); assertEquals("مصطفي", MLogic.norm("مصطفى")); assertEquals("محمد", MLogic.norm("مُحَمَّد")); assertEquals("abc", MLogic.norm("ABC"))
+    }
+    @Test fun typeAhead() {
+        val ppl = MLogic.merge(listOf(
+            MLogic.Person("شؤون الموظفين", "hr@alwaha.ly", 23), MLogic.Person("شؤون الفروع", "branches@alwaha.ly", 5),
+            MLogic.Person("الشؤون الإدارية", "admin@alwaha.ly", 0, true), MLogic.Person("الإدارة العامة", "gm@alwaha.ly", 11),
+            MLogic.Person("Mohamed Salem", "m.salem@alwaha.ly", 0, true), MLogic.Person("أحمد", "ahmed@alwaha.ly", 2)))
+        assertTrue("حرف واحد ما يطلعش شي", MLogic.search(ppl, "ش").isEmpty())
+        val r = MLogic.search(ppl, "شؤ"); assertEquals(listOf("hr@alwaha.ly", "branches@alwaha.ly", "admin@alwaha.ly"), r.map { it.email })
+        assertEquals(listOf("hr@alwaha.ly"), MLogic.search(ppl, "شؤون الم").map { it.email })
+        assertEquals("إ = ا", listOf("gm@alwaha.ly", "admin@alwaha.ly"), MLogic.search(ppl, "إدار").map { it.email })
+        assertEquals("ة = ه", listOf("gm@alwaha.ly"), MLogic.search(ppl, "اداره").map { it.email })
+        assertEquals(listOf("m.salem@alwaha.ly"), MLogic.search(ppl, "sal").map { it.email })
+        assertEquals(listOf("m.salem@alwaha.ly"), MLogic.search(ppl, "Moh").map { it.email })
+        assertEquals("بالإيميل", listOf("branches@alwaha.ly"), MLogic.search(ppl, "bra").map { it.email })
+        assertEquals("أ = ا", listOf("ahmed@alwaha.ly"), MLogic.search(ppl, "احم").map { it.email })
+    }
+    @Test fun mergeDedupesAndCounts() {
+        val m = MLogic.merge(listOf(MLogic.Person("hr@x.ly", "HR@x.ly", 1), MLogic.Person("hr@x.ly", "hr@x.ly", 1)), listOf(MLogic.Person("شؤون الموظفين", "hr@x.ly", 0), MLogic.Person("خطأ", "not-mail", 9)))
+        assertEquals(1, m.size); assertEquals(2, m[0].count); assertEquals("شؤون الموظفين", m[0].name)
+        assertEquals("ش", MLogic.initial(m[0])); assertEquals("إ", MLogic.initial(MLogic.Person("الإدارة العامة", "g@x.ly")))
+    }
+}

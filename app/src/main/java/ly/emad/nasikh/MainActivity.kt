@@ -45,6 +45,12 @@ sealed interface Scr {
     data class Contact(val card: Card) : Scr
     data class Docu(val doc: Doc, val fresh: Boolean) : Scr
     data class View(val doc: Doc, val start: PageItem) : Scr
+    // مِرسال
+    data class MForm(val tplId: String) : Scr
+    data object MDepts : Scr
+    data class MDept(val id: String?, val forTpl: String?) : Scr
+    data class MTpl(val id: String?) : Scr
+    data class MSendDoc(val doc: Doc) : Scr
 }
 
 object Nav {
@@ -99,14 +105,14 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge(SystemBarStyle.dark(0), SystemBarStyle.dark(0))
         val firstRun = !started; started = true
         Engine.init(this); Tools.init(this); Store.init(this); Muhla.init(this); Kart.init(this); Backup.init(this); Sound.warm(); if (firstRun) Engine.resume()
-        if (firstRun) runCatching { Remind.schedule(this); Remind.check(this) }
-        tab(intent)
+        M.init(this); Prefs.multi = false
+        if (firstRun) { Engine.scope.launch(kotlinx.coroutines.Dispatchers.IO) { Phone.load(this@MainActivity) }; cleanOld() }
         setContent { AppTheme { Root() } }
     }
     override fun onStop() { super.onStop(); Vault.lock() }
-    override fun onNewIntent(i: android.content.Intent) { super.onNewIntent(i); tab(i) }
-    /** من تنبيه «صلاحية وثائق»: نفتحوا التبويب على طول. */
-    private fun tab(i: android.content.Intent?) { val t = i?.getIntExtra("tab", -1) ?: -1; if (t in 0..3) { Tabs.cur = t; Nav.home(); i?.removeExtra("tab") } }
+    override fun onResume() { super.onResume(); MSend.resumes++ }
+    /** المستندات الممسوحة اللي فاتت عليها أسبوعين: انبعتت، ما نحتاجوهاش. */
+    private fun cleanOld() { val old = System.currentTimeMillis() - 14 * 86400_000L; Store.docs.filter { it.created < old }.forEach { Store.delete(it) } }
     override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
         if (ev.actionMasked == android.view.MotionEvent.ACTION_DOWN) Nav.lastDown = ev.downTime
         return super.dispatchTouchEvent(ev)
@@ -118,16 +124,25 @@ class MainActivity : ComponentActivity() {
     val top = Nav.stack.last()
     BackHandler(Share.docs != null) { if (Share.busy == null) Share.close() }
     BackHandler(Nav.stack.size > 1 && Share.docs == null) { if (top is Scr.Cam && top.doc.pages.isEmpty()) { Nav.pop(); Store.delete(top.doc) } else { if (top is Scr.Read) Snaps.clear(); Nav.pop() } }
-    BackHandler(Nav.stack.size == 1 && Share.docs == null && Tabs.cur != 0) { Tabs.cur = 0 }
+    BackHandler(Nav.stack.size == 1 && Share.docs == null && MTabs.cur != 0) { MTabs.cur = 0 }
+    BackHandler(MSend.confirm != null) { if (!MSend.busy) MSend.confirm = null }
+    // شاشات مِرسال الثلجية: أيقونات شريط الحالة غامقة، والكاميرا والصفحات كيف ناسخ
+    val view = androidx.compose.ui.platform.LocalView.current; val light = top !is Scr.Cam && top !is Scr.View && top !is Scr.Docu && top !is Scr.Read
+    SideEffect { (view.context as? android.app.Activity)?.window?.let { w -> androidx.core.view.WindowCompat.getInsetsController(w, view).apply { isAppearanceLightStatusBars = light; isAppearanceLightNavigationBars = light } } }
     // انقفلت (طلع من التطبيق): ما تقعدش شاشة مستند خاص مفتوحة
     LaunchedEffect(Vault.unlocked) { if (!Vault.unlocked && Nav.stack.any { s -> (s is Scr.Docu && Vault.owns(s.doc)) || (s is Scr.View && Vault.owns(s.doc)) || (s is Scr.Cam && Vault.owns(s.doc)) }) { Share.close(); Nav.home(); Tabs.cur = 3 } }
-    Box(Modifier.fillMaxSize().background(Night)) {
+    Box(Modifier.fillMaxSize().background(if (light) IceMid else Night)) {
         AnimatedContent(top, transitionSpec = {
             if (Nav.back) (fadeIn(tween(260)) + scaleIn(tween(320), 1.06f)) togetherWith (fadeOut(tween(200)) + slideOutVertically(tween(300)) { it / 6 })
             else (fadeIn(tween(260)) + slideInVertically(spring(.82f, 320f)) { it / 5 }) togetherWith (fadeOut(tween(220)) + scaleOut(tween(320), .94f))
         }, label = "nav") { s ->
             when (s) {
-                is Scr.Home -> HomeScreen()
+                is Scr.Home -> when (MTabs.cur) { 1 -> MLog(); 2 -> MSetup(); else -> MHome() }
+                is Scr.MForm -> MForm(s.tplId)
+                is Scr.MDepts -> MDepts()
+                is Scr.MDept -> MDeptEdit(s.id, s.forTpl)
+                is Scr.MTpl -> MTplEdit(s.id)
+                is Scr.MSendDoc -> MSendDoc(s.doc)
                 is Scr.Library -> LibraryScreen()
                 is Scr.Settings -> SettingsScreen()
                 is Scr.ToPdf -> ImagesToPdfScreen()
@@ -142,6 +157,7 @@ class MainActivity : ComponentActivity() {
             }
         }
         ShareSheet()
+        MGlobal()
         val n = Nav.note; var last by remember { mutableStateOf("" to false) }; if (n != null) last = n
         LaunchedEffect(n) { if (n != null) { delay(2600); Nav.note = null } }
         AnimatedVisibility(n != null, Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 8.dp, start = 24.dp, end = 24.dp), enter = slideInVertically(spring(.6f, 420f)) { -it * 2 } + fadeIn(), exit = slideOutVertically { -it * 2 } + fadeOut()) {

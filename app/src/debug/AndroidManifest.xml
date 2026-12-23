@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- للاختبار بس: شاشة كتابة إيميل تشبه أوتلوك (ما تنزلش في النسخة اللي تنزّلها) -->
+        <activity android:name=".FakeCompose" android:exported="false" android:theme="@android:style/Theme.Material.Light" />
+    </application>
+</manifest>

@@ -565,7 +565,7 @@ object Engine {
 
     /** نية إرسال الملفات: ملف واحد SEND، وأكثر SEND_MULTIPLE، والموضوع اسم المستند. */
     fun sendIntent(files: List<File>, subject: String): Intent {
-        val uris = files.map { FileProvider.getUriForFile(app, "ly.emad.nasikh.files", it) }
+        val uris = files.map { FileProvider.getUriForFile(app, app.packageName + ".files", it) }
         val mime = if (files.all { it.name.endsWith(".pdf") }) "application/pdf" else "image/jpeg"
         val i = if (uris.size == 1) Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, uris[0]) else Intent(Intent.ACTION_SEND_MULTIPLE).putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
         i.setType(mime).putExtra(Intent.EXTRA_SUBJECT, subject).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -581,7 +581,7 @@ object Engine {
     }
 
     suspend fun shareIntent(d: Doc): Intent {
-        val u = FileProvider.getUriForFile(app, "ly.emad.nasikh.files", pdf(d))
+        val u = FileProvider.getUriForFile(app, app.packageName + ".files", pdf(d))
         val s = Intent(Intent.ACTION_SEND).setType("application/pdf").putExtra(Intent.EXTRA_STREAM, u).putExtra(Intent.EXTRA_SUBJECT, d.shownTitle).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         s.clipData = android.content.ClipData.newRawUri(d.shownTitle, u)
         return Intent.createChooser(s, d.shownTitle).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -592,7 +592,7 @@ object Engine {
 
     /** رسالة جديدة في أوتلوك: الملف مرفق والموضوع اسم المستند. */
     suspend fun outlookIntent(d: Doc): Intent {
-        val u = FileProvider.getUriForFile(app, "ly.emad.nasikh.files", pdf(d))
+        val u = FileProvider.getUriForFile(app, app.packageName + ".files", pdf(d))
         return Intent(Intent.ACTION_SEND).setPackage(OUTLOOK).setType("application/pdf").putExtra(Intent.EXTRA_STREAM, u).putExtra(Intent.EXTRA_SUBJECT, d.shownTitle)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION).also { it.clipData = android.content.ClipData.newRawUri(d.shownTitle, u) }
     }

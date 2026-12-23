@@ -6,5 +6,5 @@ dependencyResolutionManagement {
         maven { url "https://jitpack.io"; content { includeGroupByRegex "cz\\.adaptech.*" } }
     }
 }
-rootProject.name = "Nasikh"
+rootProject.name = "Mirsal"
 include ":app"

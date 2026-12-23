@@ -1,0 +1,126 @@
+package ly.emad.nasikh
+
+import java.util.Calendar
+
+/** منطق مِرسال الصافي: خانات القوالب، الأيام، البحث في الجهات. بلا أندرويد، باش يتختبر على طول. */
+object MLogic {
+    /** خانة في القالب: كلمة بين قوسين مربعين، مثل [التاريخ]. */
+    private val rx = Regex("\\[([^\\[\\]\\n]{1,30})]")
+
+    enum class Kind { DATE, DAYNAME, TIME, DAYS, SIGN, TEXT }
+
+    fun fields(vararg texts: String): List<String> =
+        texts.flatMap { t -> rx.findAll(t).map { it.groupValues[1].trim() }.toList() }.filter { it.isNotEmpty() }.distinct()
+
+    fun fill(t: String, v: Map<String, String>): String = rx.replace(t) { m -> v[m.groupValues[1].trim()]?.takeIf { it.isNotBlank() } ?: m.value }
+
+    /** خانات ما زالت فاضية بعد التعبئة. */
+    fun missing(t: String, v: Map<String, String>): List<String> = fields(t).filter { v[it].isNullOrBlank() }
+
+    fun kind(n: String): Kind {
+        val s = n.trim()
+        return when {
+            s.contains("اسم اليوم") -> Kind.DAYNAME
+            s.contains("عدد") && (s.contains("أيام") || s.contains("ايام") || s.contains("الأيام") || s.contains("الايام")) -> Kind.DAYS
+            s.contains("توقيع") -> Kind.SIGN
+            s.contains("تاريخ") || s.contains("يوم") -> Kind.DATE
+            s == "من" || s == "إلى" || s == "الى" || s == "لين" || s.contains("ساعة") || s.contains("وقت") -> Kind.TIME
+            else -> Kind.TEXT
+        }
+    }
+
+    // ---------- التاريخ والوقت ----------
+    private val dayNames = arrayOf("الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت")
+    fun cal(y: Int, m: Int, d: Int): Calendar = Calendar.getInstance().apply { clear(); set(y, m - 1, d, 12, 0) }
+    fun date(c: Calendar) = String.format(java.util.Locale.US, "%02d/%02d/%04d", c.get(Calendar.DAY_OF_MONTH), c.get(Calendar.MONTH) + 1, c.get(Calendar.YEAR))
+    fun dayName(c: Calendar) = dayNames[c.get(Calendar.DAY_OF_WEEK) - 1]
+    fun parseDate(s: String): Calendar? {
+        val p = s.trim().split('/', '-', '.').mapNotNull { it.trim().toIntOrNull() }
+        if (p.size != 3) return null
+        val (d, m, y) = p
+        if (m !in 1..12 || d !in 1..31 || y !in 1900..2200) return null
+        val c = cal(y, m, d); return if (c.get(Calendar.DAY_OF_MONTH) == d) c else null
+    }
+    /** 13:30 → «1:30 م». */
+    fun time(h: Int, m: Int): String { val hh = if (h % 12 == 0) 12 else h % 12; return String.format(java.util.Locale.US, "%d:%02d", hh, m) + " " + (if (h < 12) "ص" else "م") }
+
+    /** أيام الشغل بين تاريخين (من الأحد للخميس، بلا جمعة وسبت)، والحدين محسوبين. */
+    fun workDays(a: Calendar, b: Calendar): Int {
+        if (b.before(a)) return 0
+        val c = a.clone() as Calendar; var n = 0
+        while (!c.after(b)) { val w = c.get(Calendar.DAY_OF_WEEK); if (w != Calendar.FRIDAY && w != Calendar.SATURDAY) n++; c.add(Calendar.DAY_OF_MONTH, 1) }
+        return n
+    }
+    fun daysWord(n: Int) = when { n == 1 -> "يوم واحد"; n == 2 -> "يومين"; n in 3..10 -> "$n أيام"; else -> "$n يوم" }
+
+    /** عدد الأيام من خانتي «من يوم» و«إلى يوم»، ولا من أول تاريخين في القالب. */
+    fun autoDays(names: List<String>, v: Map<String, String>): String? {
+        val dates = names.filter { kind(it) == Kind.DATE }
+        val from = dates.firstOrNull { it.contains("من") } ?: dates.getOrNull(0) ?: return null
+        val to = dates.firstOrNull { it.contains("إلى") || it.contains("الى") || it.contains("لين") } ?: dates.getOrNull(1) ?: return null
+        if (from == to) return null
+        val a = parseDate(v[from] ?: "") ?: return null; val b = parseDate(v[to] ?: "") ?: return null
+        if (b.before(a)) return null
+        return daysWord(workDays(a, b))
+    }
+
+    /** اسم اليوم من أول تاريخ معبّي. */
+    fun autoDayName(names: List<String>, v: Map<String, String>): String? =
+        names.filter { kind(it) == Kind.DATE }.firstNotNullOfOrNull { parseDate(v[it] ?: "") }?.let { dayName(it) }
+
+    // ---------- الإيميلات والجهات ----------
+    private val mailRx = Regex("^[^@\\s,;<>\"]+@[^@\\s,;<>\"]+\\.[^@\\s,;<>\".]{2,}$")
+    fun isMail(s: String) = mailRx.matches(s.trim())
+
+    /** يوحّد الحروف للبحث: أ إ آ ٱ = ا، ة = ه، ى = ي، بلا تشكيل ولا تطويل. */
+    fun norm(s: String): String {
+        val b = StringBuilder()
+        for (ch in s.lowercase()) {
+            when (ch) {
+                'أ', 'إ', 'آ', 'ٱ' -> b.append('ا')
+                'ة' -> b.append('ه')
+                'ى' -> b.append('ي')
+                'ؤ' -> b.append('و')
+                'ئ' -> b.append('ي')
+                '\u0640' -> {}
+                in '\u064B'..'\u0652' -> {}
+                else -> b.append(ch)
+            }
+        }
+        return b.toString()
+    }
+
+    data class Person(val name: String, val email: String, val count: Int = 0, val fromPhone: Boolean = false)
+
+    /** يطابق لو أي كلمة في الاسم، ولا الاسم كامل، ولا الإيميل (أو جزء منه) يبدا بالحروف المكتوبة. يبدا من حرفين. */
+    fun matches(p: Person, q: String): Boolean {
+        val qn = norm(q).trim(); if (qn.length < 2) return false
+        val n = norm(p.name)
+        if (n.startsWith(qn)) return true
+        if (n.split(' ', '-', '_', '.', '/').any { it.startsWith(qn) }) return true
+        // «ال» في أول الكلمة: «شؤ» تلقى «الشؤون»
+        if (n.split(' ').any { it.startsWith("ال") && it.removePrefix("ال").startsWith(qn) }) return true
+        val e = p.email.lowercase()
+        if (e.startsWith(qn)) return true
+        return e.substringBefore('@').split('.', '_', '-').any { it.startsWith(qn) }
+    }
+
+    /** الجهات من كل المصادر، إيميل واحد مرة وحدة، والأكثر إرسال فوق. */
+    fun merge(vararg lists: List<Person>): List<Person> {
+        val m = LinkedHashMap<String, Person>()
+        for (l in lists) for (p in l) {
+            val k = p.email.trim().lowercase(); if (!isMail(k)) continue
+            val o = m[k]
+            m[k] = if (o == null) p.copy(email = k) else o.copy(name = if (o.name.isBlank() || o.name == o.email) p.name else o.name, count = o.count + p.count, fromPhone = o.fromPhone || p.fromPhone)
+        }
+        return m.values.sortedWith(compareByDescending<Person> { it.count }.thenBy { norm(it.name.ifBlank { it.email }) })
+    }
+
+    fun search(all: List<Person>, q: String, limit: Int = 40): List<Person> = all.filter { matches(it, q) }.take(limit)
+
+    /** «شؤون الموظفين» → «ش»؛ للإيميل بلا اسم أول حرف. */
+    fun initial(p: Person): String = (p.name.trim().split(' ').firstOrNull { it.isNotBlank() && it != "ال" }?.removePrefix("ال")?.firstOrNull() ?: p.email.firstOrNull() ?: '؟').toString()
+
+    /** الإيميلات من نص فيه فواصل ولا مسافات. */
+    fun splitMails(s: String): List<String> = s.split(',', ';', '،', ' ', '\n').map { it.trim().trim('<', '>') }.filter { it.isNotEmpty() }
+}

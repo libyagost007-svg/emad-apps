@@ -1,10 +1,12 @@
 <resources>
-    <string name="app_name">ناسخ</string>
+    <string name="app_name">مِرسال</string>
+    <string name="a11y_desc">مِرسال يضغط زر «إرسال» في أوتلوك بس على الرسالة اللي جهزتها انت فيه وضغطت «ابعت الآن». ما يقرا ولا يلمس أي إيميل ثاني، وما يشتغل في أي تطبيق غير أوتلوك.</string>
     <color name="night">#071429</color>
+    <color name="ice">#F3F7FB</color>
     <style name="App" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@color/night</item>
+        <item name="android:windowBackground">@color/ice</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
-        <item name="android:colorAccent">#74D3FF</item>
+        <item name="android:colorAccent">#D29A2A</item>
     </style>
 </resources>

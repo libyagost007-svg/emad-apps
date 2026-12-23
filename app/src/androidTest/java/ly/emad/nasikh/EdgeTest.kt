@@ -1,65 +1,126 @@
 package ly.emad.nasikh
 
-import android.content.Intent
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
-import androidx.test.uiautomator.UiDevice
-import androidx.test.uiautomator.Until
-import kotlinx.coroutines.launch
 import org.junit.Assert.*
+import org.junit.FixMethodOrder
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.File
+import org.junit.runners.MethodSorters
 
-/**
- * حالات تحتاج تحضير من خارج التطبيق (ci.sh يشغّلها وحدة وحدة):
- * ذاكرة الهاتف مليانة، والتطبيق يتسكّر بالغصب وهو يعالج صفحة.
- */
+/** «شن يصير لو…»: كل حالة لها اختبار. */
 @RunWith(AndroidJUnit4::class)
-class EdgeTest {
-    private val ins = InstrumentationRegistry.getInstrumentation(); private val c = ins.targetContext; private val dev = UiDevice.getInstance(ins)
-    private val out = File(c.getExternalFilesDir(null), "scen").apply { mkdirs() }; private val log = File(out, "scenarios.txt")
-    /** سجل التجربة: لو الذاكرة مليانة (هذا بالضبط اللي نجربوه) الكتابة في السجل ما توقفش التجربة. */
-    private fun put(t: String) { runCatching { log.appendText(t) } }
-    private fun note(s: String) { put("edge: $s\n") }
-    private fun until(ms: Long, what: String, f: () -> Boolean) { val e = System.currentTimeMillis() + ms; while (!f()) { if (System.currentTimeMillis() > e) { dev.takeScreenshot(File(out, "edge_timeout.png"), 1f, 85); fail(what) }; Thread.sleep(100) } }
-    private fun photo(a: String) = File(c.cacheDir, a).also { f -> ins.context.assets.open(a).use { i -> f.outputStream().use { i.copyTo(it) } } }
-    private fun launch() { c.startActivity(c.packageManager.getLaunchIntentForPackage(c.packageName)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)); dev.wait(Until.hasObject(By.pkg(c.packageName)), 20000); Thread.sleep(1500) }
-    private fun wrap(n: String, f: () -> Unit) { put("\n== $n\n"); try { f(); put("$n: PASS\n") } catch (t: Throwable) { put("$n: FAIL ${t.message}\n${t.stackTraceToString().take(1200)}\n"); throw t } }
+@FixMethodOrder(MethodSorters.NAME_ASCENDING)
+class EdgeTest : Base() {
+    override val tag = "edge"
 
-    @Test fun prepLowStorage() = wrap("e1_prep") {
-        launch(); val d = Store.create(Mode.COLOR); listOf("p5.jpg", "p6.jpg").forEach { n -> val f = File(d.dir, "t" + System.nanoTime()); photo(n).copyTo(f, true); ins.runOnMainSync { Engine.add(d, f, null) } }
-        until(300000, "المعالجة") { d.pages.size == 2 && d.pages.all { it.done } }; ins.runOnMainSync { d.title = "مستند الذاكرة المليانة"; d.autoTitle = false; Store.save(d) }
-        CamTest.photo = null
+    private fun readyExit(acc: String = "") {
+        fresh(); ins.runOnMainSync { M.account = acc; M.depts.add(Dept(M.newId(), "شؤون الموظفين", listOf("hr@alwaha.test"), emptyList(), M.tpls.first { it.name == "إذن خروج" }.id)); M.save() }
+        tap("إذن خروج"); Thread.sleep(700); type("صاحب الإذن", "أنا"); tap("ظرف عائلي")
+        tap("وقت من"); find(By.res("android:id/button1"))!!.click(); Thread.sleep(400); tap("وقت إلى"); find(By.res("android:id/button1"))!!.click(); Thread.sleep(400)
     }
 
-    @Test fun e1_lowStorage() = wrap("e1 الذاكرة مليانة") {
-        val free = c.filesDir.usableSpace; note("free=${free / 1024 / 1024}MB"); launch(); dev.takeScreenshot(File(out, "edge_full_home.png"), 1f, 85)
-        val d = Store.docs.firstOrNull { it.title == "مستند الذاكرة المليانة" } ?: throw AssertionError("المستند ما انحمّلش")
-        // حفظ في التنزيلات وفيه مساحة ما تكفيش
-        var msg: Pair<String, Boolean>? = null
-        ins.runOnMainSync { Nav.note = null; Engine.scope.launchSafe({ msg = Nav.note ?: ("" to false) }) { repeat(40) { Engine.download(d) } } }
-        until(240000, "الحفظ") { msg != null }; note("save -> $msg"); dev.takeScreenshot(File(out, "edge_full_save.png"), 1f, 85)
-        assertTrue("رسالة واضحة إن الذاكرة مليانة", msg!!.second && msg!!.first.contains("مليانة"))
-        // صفحة جديدة والذاكرة مليانة: ما يطيحش، وتطلع رسالة
-        val f = File(c.cacheDir, "big.jpg"); runCatching { photo("p1.jpg").copyTo(f, true) }
-        if (f.exists()) { ins.runOnMainSync { Nav.note = null; runCatching { Engine.add(d, f, null) } }; Thread.sleep(20000); note("add -> failed=${d.pages.lastOrNull()?.failed} note=${Nav.note}") }
-        assertTrue("التطبيق شغال", dev.hasObject(By.pkg(c.packageName)))
+    /** أوتلوك مش منزّل: ما يتبعتش شي، ويقوله ينزّله. */
+    @Test fun e01_outlookMissing() {
+        service(true); readyExit(); Outlook.pkg = "com.microsoft.office.outlook.notthere"
+        tap("راجع وابعت"); tap("ابعت الآن"); Thread.sleep(800); shot("no_outlook")
+        assertTrue(has("أوتلوك مش منزّل")); assertTrue(has("نزّله من المتجر")); assertEquals(0, M.log.size); assertEquals(0, FakeCompose.opened)
+        tap("بعدين")
     }
 
-    @Test fun prepResume() = wrap("e2_prep") {
-        launch(); val d = Store.create(Mode.COLOR); val p = PageItem(d); photo("p2.jpg").copyTo(p.raw, true)
-        ins.runOnMainSync { d.pages.add(p); Store.keep(d); Store.save(d) }
-        File(out, "resume_id.txt").writeText(d.id); note("prepared ${d.id} raw=${p.raw.length()}")
-        // نحاكي إن التلفون تسكّر قبل المعالجة: ما نناديش Engine.add
+    /** خدمة «الإرسال من ورا» مقفولة: أوتلوك يفتح معبّي، وانت تبعت، ومِرسال يسألك لما ترجع. */
+    @Test fun e02_manualWhenServiceOff() {
+        service(false); readyExit(); tap("راجع وابعت"); assertTrue(has("وانت تضغط «إرسال»")); tap("ابعت الآن")
+        until(20000, "أوتلوك ما انفتحش") { FakeCompose.last != null }; Thread.sleep(1500)
+        assertEquals("ما يضغطش وحده", 0, FakeCompose.sent); shot("manual_open")
+        obj("إرسال").click() // انت تضغط «إرسال» بإيدك
+        obj("بعتت «", 15000); shot("ask"); tap("إيه، بعتتها")
+        until(5000, "تسجّلت") { M.log[0].status == Sent.MANUAL }
+        service(true)
     }
 
-    @Test fun e2_resumeAfterKill() = wrap("e2 التطبيق تسكّر بالغصب وهو يعالج") {
-        val id = File(out, "resume_id.txt").readText().trim(); launch()
-        val d = Store.docs.firstOrNull { it.id == id } ?: throw AssertionError("المستند ضاع بعد السكّير")
-        until(300000, "كمّل المعالجة بعد ما رجع فتح") { d.pages.all { it.done && it.out().exists() } }; until(120000, "التسمية") { !d.naming }
-        note("resumed title=${d.title} failed=${d.pages[0].failed} raw left=${d.pages[0].raw.exists()}"); assertFalse(d.pages[0].failed); assertFalse(d.pages[0].raw.exists())
-        dev.takeScreenshot(File(out, "edge_resumed.png"), 1f, 85)
+    /** أوتلوك تغيّر شكله وما لقيناش زر «إرسال»: الرسالة تقعد مفتوحة، ونسألوه. */
+    @Test fun e03_noSendButton() {
+        service(true); readyExit(); AutoSend.limitMs = 5000; FakeCompose.button = false
+        tap("راجع وابعت"); tap("ابعت الآن")
+        until(20000, "أوتلوك") { FakeCompose.last != null }
+        until(20000, "ما وقفش") { M.log.firstOrNull()?.status == Sent.UNSURE && AutoSend.job == null }
+        assertEquals(0, FakeCompose.sent); Thread.sleep(500); shot("stuck")
+        dev.pressBack(); obj("بعتت «", 15000); shot("ask_unsure"); assertTrue(has("ما شفتش الرسالة طلعت"))
+        tap("لا، ما بعتتهاش"); until(5000, "ما اتبعتش") { M.log[0].status == Sent.NOT }
+    }
+
+    /** أوتلوك فاتح بحساب ثاني (الشخصي): ما يضغطش «إرسال». */
+    @Test fun e04_wrongAccount() {
+        service(true); readyExit("emad@alwaha.test"); FakeCompose.from = "emad.personal@gmail.com"
+        tap("راجع وابعت"); tap("ابعت الآن")
+        until(20000, "أوتلوك") { FakeCompose.last != null }
+        until(20000, "ما وقفش") { M.log.firstOrNull()?.status == Sent.WRONG }
+        assertEquals("ما ضغطش", 0, FakeCompose.sent); dev.pressBack(); obj("ما ضغطتش «إرسال»", 15000); shot("wrong_account"); tap("فهمت")
+    }
+
+    /** نفس الحساب ظاهر: يضغط عادي. */
+    @Test fun e05_rightAccount() {
+        service(true); readyExit("emad@alwaha.test"); FakeCompose.from = "emad@alwaha.test"
+        tap("راجع وابعت"); tap("ابعت الآن")
+        until(30000, "ما ضغطش") { FakeCompose.sent == 1 }; until(10000, "اتبعت") { M.log[0].status == Sent.SENT }
+    }
+
+    /** خانة فاضية ولا بلا مستلم: الزر مقفول ويقول السبب. */
+    @Test fun e06_missingFieldsAndRecipients() {
+        service(true); fresh(); tap("إذن خروج"); Thread.sleep(700); shot("blocked")
+        assertTrue(has("عبّي:")); tap("راجع وابعت"); Thread.sleep(500); assertFalse("ما تفتحش", has("نبعته من إيميلك", 1500))
+        type("صاحب الإذن", "أنا"); tap("ظرف عائلي"); tap("وقت من"); find(By.res("android:id/button1"))!!.click(); Thread.sleep(300); tap("وقت إلى"); find(By.res("android:id/button1"))!!.click(); Thread.sleep(500)
+        assertTrue("بلا مستلم", has("زيد مستلم واحد على الأقل")); shot("no_recipient")
+    }
+
+    /** إيميل مكتوب غلط ما يتزادش، وإدارة بنفس الاسم ما تنحفظش. */
+    @Test fun e07_badMailAndDuplicateDept() {
+        fresh(); tap("الإدارات والقوالب"); tap("إدارة جديدة"); type("اسم الإدارة", "الخزينة")
+        type("اكتب اسم ولا إيميل", "treasury@alwaha"); Thread.sleep(600); assertFalse(has("زيد treasury@alwaha", 1200)); shot("bad_mail")
+        type("اكتب اسم ولا إيميل", "treasury@alwaha.test"); tap("زيد treasury@alwaha.test"); tap("احفظ الإدارة"); Thread.sleep(700)
+        tap("إدارة جديدة"); type("اسم الإدارة", "الخزينة"); Thread.sleep(400); assertTrue(has("فيه إدارة بنفس الاسم")); shot("dup"); dev.pressBack(); Thread.sleep(400)
+        assertEquals(1, M.depts.size)
+    }
+
+    /** نحذف قالب محدد لإدارة: الإدارة تقعد بلا قالب، والتطبيق ما يطيحش. */
+    @Test fun e08_deleteAssignedTemplate() {
+        fresh(); ins.runOnMainSync { M.depts.add(Dept(M.newId(), "شؤون الموظفين", listOf("hr@alwaha.test"), emptyList(), M.tpls.first { it.name == "إذن تأخير" }.id)); M.save() }
+        tap("الإدارات والقوالب"); assertTrue(has("القالب: إذن تأخير ▾"))
+        dev.findObject(By.text("إذن تأخير"))!!.click(); Thread.sleep(600); tap("احذفه"); obj("نحذفوا قالب إذن تأخير؟"); shot("del_tpl"); tap("إيه، احذفه"); Thread.sleep(700)
+        assertNull(M.depts[0].tplId); assertTrue(has("القالب: اختار")); shot("dept_no_tpl")
+        dev.pressBack(); Thread.sleep(500); assertFalse("القالب طار من الرئيسية", dev.hasObject(By.desc("إذن تأخير")))
+    }
+
+    /** ضغطتين ورا بعض على «ابعت الآن»: رسالة وحدة بس. */
+    @Test fun e09_doubleTap() {
+        service(true); readyExit(); tap("راجع وابعت")
+        val b = obj("ابعت الآن"); b.click(); runCatching { b.click() }
+        until(30000, "ما ضغطش") { FakeCompose.sent >= 1 }; Thread.sleep(2500)
+        assertEquals(1, FakeCompose.opened); assertEquals(1, M.log.size)
+    }
+
+    /** التطبيق تسكّر وهو يستنى: لما يفتح يسأله على الرسالة. */
+    @Test fun e10_reopenAsksAboutPending() {
+        fresh(); ins.runOnMainSync { M.add(Entry(M.newId(), System.currentTimeMillis() - 60000, "إذن خروج", "شؤون الموظفين", "إذن خروج · تجربة", "نص", listOf("hr@alwaha.test"), emptyList(), "", "exit")) }
+        fresh(true); obj("بعتت «إذن خروج · تجربة»؟", 15000); shot("reopen_ask"); tap("بعدين")
+        assertEquals(Sent.UNSURE, M.log[0].status)
+    }
+
+    /** ملف كبير على أوتلوك: ما يتبعتش، ويقوله يقلل. */
+    @Test fun e11_bigAttachment() {
+        service(true); fresh(); ins.runOnMainSync { M.depts.add(Dept(M.newId(), "شؤون الموظفين", listOf("hr@alwaha.test"), emptyList(), null)); M.save() }
+        MSend.maxMb = 0; CamTest.slow = 1; CamTest.photo = photo("p2.jpg")
+        tap("مسح مستند وإرسال"); until(40000, "التقاط") { Store.docs.isNotEmpty() && Store.docs[0].pages.isNotEmpty() }
+        val d = Store.docs[0]; until(300000, "معالجة") { d.pages.all { it.done } }; CamTest.photo = null
+        tap("إنهاء"); obj("لمن نبعته؟", 20000); tap("مستلم شؤون الموظفين"); tap("ابعت من أوتلوك"); tap("ابعت الآن"); Thread.sleep(2500); shot("too_big")
+        assertEquals(0, FakeCompose.opened); assertEquals(0, M.log.size)
+    }
+
+    /** بلا جهات التلفون (رفض الإذن): البحث يقعد يلقى من الإدارات. يتشغّل قبل ما نسمحوا بجهات الاتصال. */
+    @Test fun p0_noContactsPermission() {
+        fresh(); ins.runOnMainSync { M.depts.add(Dept(M.newId(), "شؤون الموظفين", listOf("hr@alwaha.test"), emptyList(), null)); M.save() }
+        tap("إذن خروج"); Thread.sleep(600); assertTrue(has("اسمح بجهات التلفون")); type("اكتب اسم ولا إيميل", "شؤ"); Thread.sleep(600); shot("no_contacts")
+        assertTrue(dev.hasObject(By.desc("اختار شؤون الموظفين"))); assertFalse(has("Mohamed Salem", 1000))
     }
 }
