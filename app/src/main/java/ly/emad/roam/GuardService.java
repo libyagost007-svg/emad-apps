@@ -688,10 +688,10 @@ public class GuardService extends AccessibilityService {
     private View cover;
     private final Runnable uncover = () -> {
         if (cover == null) return;
-        if (ussdHeld) return;
+        if (this.ussdHeld) return;
         try { getSystemService(WindowManager.class).removeView(cover); } catch (RuntimeException ignored) { }
         cover = null;
-        ussdText = null;
+        this.ussdText = null;
     };
 
     /** غطاء معتم قصير فوق صفحة سامسونج المتأخرة وهي تتقفل. */
