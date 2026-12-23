@@ -344,4 +344,52 @@ public class DeviceTest {
         try { s.close(); } catch (RuntimeException ignored) { }
     }
 
+    // 14. 2.1 effects on the real page: balances count up after unlock with a gold shine, new row glows,
+    //     the check mark draws, forward page slide, near-limit pulse, chart draws, chat bubble pops. No script errors.
+    @Test public void i1_effects() throws Exception {
+        ActivityScenario<MainActivity> s = ActivityScenario.launch(MainActivity.class);
+        assertEquals("true", waitJs(s, "!!document.getElementById('lUser')", 30_000));
+        SystemClock.sleep(4000);
+        js(s, "(function(){window.__errs=[];addEventListener('error',e=>__errs.push(String(e.message)));notifyWorker=()=>Promise.resolve();auditLog=()=>{};localStorage.setItem('ledger_tx_notify','0');"
+            + "me={uid:'fx-test',email:'t@ledger-users.app'};RO=false;roleReady=true;save=()=>{};const D=(m,d)=>new Date(2026,m-1,d,12).getTime();"
+            + "db.accounts=[{id:'a1',name:'معتز',accountName:'معتز',created:1,limit:1000,alertPct:80,tx:[{id:'t1',type:'in',amount:1000,ts:D(8,3),created:1},{id:'t2',type:'out',amount:400,ts:D(10,5),created:2},{id:'t3',type:'out',amount:1500,ts:D(12,1),created:3}]},"
+            + "{id:'a2',name:'علي',accountName:'علي',created:2,tx:[{id:'u1',type:'in',amount:1450,ts:D(12,2),created:4}]}];"
+            + "privateUnlocked=true;FX.unlocked=true;view={name:'home',id:null,q:''};render();return ''})()");
+        SystemClock.sleep(250);
+        String mid = js(s, "(function(){const t=document.querySelector('[data-bal=total]');return JSON.stringify({fx:t.dataset.fx,text:t.querySelector('.num').textContent,final:fmt(+t.dataset.v),rise:document.querySelectorAll('.row.fx-rise').length})})()");
+        Log.i(TAG, "PROOF counting after unlock (mid): " + mid);
+        shot("14a-count-mid");
+        SystemClock.sleep(1500);
+        String end = js(s, "(function(){const t=document.querySelector('[data-bal=total]');return JSON.stringify({text:t.querySelector('.num').textContent,final:fmt(+t.dataset.v),shine:!!t.closest('.card.fx-shine')})})()");
+        Log.i(TAG, "PROOF counting after unlock (end): " + end);
+        shot("14b-count-end");
+        assertTrue("counts and rows rise: " + mid, mid.contains("fx\\\":\\\"count") && mid.contains("rise\\\":2"));
+        assertTrue("shine after count: " + end, end.contains("shine\\\":true"));
+        String endText = js(s, "(function(){const t=document.querySelector('[data-bal=total]');return String(t.querySelector('.num').textContent===fmt(+t.dataset.v))})()");
+        assertEquals("ends exactly on the balance", "\"true\"", endText);
+
+        js(s, "go('a1');''"); SystemClock.sleep(200);
+        String acc = js(s, "JSON.stringify({fwd:document.getElementById('app').classList.contains('fx-fwd'),pulse:!!document.querySelector('.big.fx-pulse'),chart:!!document.querySelector('svg.fx-chart.fx-chart-on .fx-line')})");
+        Log.i(TAG, "PROOF account page: " + acc);
+        SystemClock.sleep(900); shot("14c-account-chart-pulse");
+        assertTrue("slide, limit pulse and chart draw: " + acc, acc.contains("fwd\\\":true") && acc.contains("pulse\\\":true") && acc.contains("chart\\\":true"));
+
+        js(s, "openTxForm();setType('in');document.getElementById('fAmt').value='250';document.getElementById('fNote').value='اختبار';saveTx('');''");
+        SystemClock.sleep(350);
+        String saved = js(s, "JSON.stringify({check:!!document.querySelector('.fx-check'),glow:!!document.querySelector('.row.fx-new.fx-new-in'),counting:document.querySelector('[data-bal^=acc]').dataset.fx||''})");
+        Log.i(TAG, "PROOF save: " + saved);
+        shot("14d-saved-check-glow");
+        assertTrue("check mark and green glow: " + saved, saved.contains("check\\\":true") && saved.contains("glow\\\":true") && saved.contains("counting\\\":\\\"count"));
+
+        String chat = js(s, "(function(){chatState.id='a1';FX.seenMsgs=null;const l=document.createElement('div');l.innerHTML='<div class=\"msg mine\" data-m=\"m1\"><span class=\"tick\">✓</span></div>';document.body.appendChild(l);fxChat(l);"
+            + "l.innerHTML='<div class=\"msg mine\" data-m=\"m1\"><span class=\"tick read\">✓✓</span></div><div class=\"msg theirs\" data-m=\"m2\"></div>';fxChat(l);"
+            + "const r=JSON.stringify({pop:l.querySelector('[data-m=m2]').classList.contains('fx-pop'),tick:l.querySelector('.tick').classList.contains('fx-tick'),old:l.querySelector('[data-m=m1]').classList.contains('fx-pop')});l.remove();return r})()");
+        Log.i(TAG, "PROOF chat: " + chat);
+        assertTrue("new bubble pops, tick animates, old bubble stays: " + chat, chat.contains("pop\\\":true") && chat.contains("tick\\\":true") && chat.contains("old\\\":false"));
+
+        String errs = js(s, "JSON.stringify(__errs)");
+        assertEquals("no script errors", "\"[]\"", errs);
+        try { s.close(); } catch (RuntimeException ignored) { }
+    }
+
 }

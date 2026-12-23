@@ -113,6 +113,48 @@
   .voice-call-stage .voice-name{font-size:20px;font-weight:800;line-height:1.35;margin:0 auto 8px;color:var(--ink);}
   .voice-call-stage .voice-status{font-size:14px;line-height:1.4;color:var(--muted);margin:0 auto;}
   #callDebug.debug-visible{display:block!important;}
+/* 2.1 effects */
+#app.page-enter.fx-fwd{animation:fxFwd .36s cubic-bezier(.2,.8,.2,1) both}
+#app.page-enter.fx-back{animation:fxBack .36s cubic-bezier(.2,.8,.2,1) both}
+@keyframes fxFwd{from{opacity:0;transform:translateX(-28px)}to{opacity:1;transform:none}}
+@keyframes fxBack{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
+.fx-rise{animation:fxRise .5s cubic-bezier(.2,.8,.2,1) both}
+@keyframes fxRise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+.card.fx-shine{position:relative;overflow:hidden}
+.card.fx-shine::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 30%,rgba(255,226,150,.55) 50%,transparent 70%);transform:translateX(-120%);animation:fxShine 1s ease-out forwards;pointer-events:none}
+@keyframes fxShine{to{transform:translateX(120%)}}
+.fx-neg-in{animation:fxNeg .6s ease-out}
+@keyframes fxNeg{from{color:inherit}}
+.row.fx-new{animation:fxNew 1.4s ease-out both}
+.row.fx-new-in{--fxc:rgba(22,163,74,.35)}.row.fx-new-out{--fxc:rgba(220,38,38,.32)}
+@keyframes fxNew{0%{opacity:0;transform:translateY(-18px)}25%{opacity:1;transform:none;box-shadow:0 0 0 3px var(--fxc),0 8px 22px var(--fxc)}100%{box-shadow:0 4px 12px rgba(31,48,75,.045)}}
+.fx-check{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:45;pointer-events:none;animation:fxFade 1.1s ease both}
+.fx-check svg{width:96px;height:96px;background:rgba(255,255,255,.96);border-radius:50%;box-shadow:0 14px 40px rgba(23,36,59,.25)}
+.fx-check circle{fill:none;stroke:#16A34A;stroke-width:3;stroke-dasharray:1;stroke-dashoffset:1;animation:fxDraw .45s ease-out forwards}
+.fx-check path{fill:none;stroke:#16A34A;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;animation:fxDraw .35s .3s ease-out forwards}
+@keyframes fxDraw{to{stroke-dashoffset:0}}
+@keyframes fxFade{0%{opacity:0;transform:scale(.85)}15%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0}}
+.pin-wrap{position:relative;display:flex;justify-content:center;margin:18px}
+.pin-dots{display:flex;gap:16px;direction:ltr}
+.pin-dots i{width:18px;height:18px;border-radius:50%;border:2px solid rgba(255,255,255,.7);display:block;transition:background .15s}
+.pin-dots i.on{background:linear-gradient(135deg,#E2B94B,#B8862B);border-color:#E2B94B;animation:fxPop .22s ease-out}
+.pin-dots.bad i{border-color:#F87171}
+.pin-dots.bad{animation:fxShake .42s ease}
+@keyframes fxPop{0%{transform:scale(.4)}70%{transform:scale(1.25)}100%{transform:scale(1)}}
+@keyframes fxShake{0%,100%{transform:none}20%{transform:translateX(-10px)}40%{transform:translateX(9px)}60%{transform:translateX(-6px)}80%{transform:translateX(4px)}}
+.pin-wrap input{position:absolute;inset:-12px;width:100%;opacity:0;font-size:16px}
+#pinGateOut{animation:fxGateOut .3s ease-in forwards;pointer-events:none}
+@keyframes fxGateOut{to{opacity:0;transform:translateY(-40px)}}
+.msg.fx-pop{animation:fxMsg .28s cubic-bezier(.2,1.4,.4,1) both}
+.msg.mine.fx-pop{transform-origin:bottom left}.msg.theirs.fx-pop{transform-origin:bottom right}
+@keyframes fxMsg{from{opacity:0;transform:scale(.82)}to{opacity:1;transform:none}}
+.tick.fx-tick{animation:fxTick .5s ease}
+@keyframes fxTick{0%{transform:scale(1)}40%{transform:scale(1.35)}100%{transform:scale(1)}}
+.fx-chart-on .fx-line{stroke-dasharray:1;stroke-dashoffset:1;animation:fxDraw .9s ease-out forwards}
+.fx-chart-on .fx-dot{animation:fxPop .3s ease-out both}
+.fx-pulse{animation:fxPulse 1.6s ease-in-out 4}
+@keyframes fxPulse{0%,100%{transform:scale(1);text-shadow:none}50%{transform:scale(1.04);text-shadow:0 0 14px rgba(248,113,113,.9)}}
+@media (prefers-reduced-motion: reduce){#app.page-enter,.fx-rise,.row.fx-new,.msg.fx-pop,.tick.fx-tick,.fx-pulse,.pin-dots i.on,.pin-dots.bad,.card.fx-shine::after,#pinGateOut{animation:none!important}.fx-chart-on .fx-line{stroke-dasharray:none;animation:none}}
 </style>
 </head>
 <body>
@@ -231,7 +273,7 @@ function stopRinging(callId,reason){
   try{const id=callId||activeCallId;if(id&&window.Android?.cancelCallNotification)Android.cancelCallNotification(id);}catch(e){}
   if(reason)callDebugStep('ringing stopped ('+reason+')');
 }
-const APP_BUILD_VERSION='2.0.2',APP_BUILD_TIME='2026-12-23';
+const APP_BUILD_VERSION='2.1',APP_BUILD_TIME='2026-12-23';
 let callStream=null,callAudioOn=true,callVideoOn=true,callSpeakerOn=true,callModeVideo=false,callConnectedAt=0,mediaPermissionReady=false,callIceQueue=[],activeCallId=null,callDocId='—',callCallerUid='—',callCalleeUid='—',callRole='—',answerApplied=false,callInProgress=false,incomingPromptId=null,callSignalUnsubs=[],callAttemptTimer=null,firstCandidateWriteLogged=false;
 try{['callInProgress','activeCallId','ledger_callInProgress','ledger_activeCallId'].forEach(k=>{localStorage.removeItem(k);sessionStorage.removeItem(k);});}catch(e){}
 const FORCE_RELAY=localStorage.getItem('ledger_force_relay')==='1';
@@ -515,11 +557,11 @@ function render(){
 async function pinHash(uid,pin,salt){const data=new TextEncoder().encode(salt+':'+uid+':'+pin);const digest=await crypto.subtle.digest('SHA-256',data);return Array.from(new Uint8Array(digest)).map(x=>x.toString(16).padStart(2,'0')).join('');}
 function pinKey(uid){return 'ledger_private_pin_'+uid;}
 function getPinRecord(uid){try{return JSON.parse(localStorage.getItem(pinKey(uid))||'null');}catch(e){return null;}}
-function closePinGate(){const e=document.getElementById('pinGate');if(e)e.remove();pinGateActive=false;}
-function pinGateHTML(title,setup){return `<div id="pinGate" style="position:fixed;inset:0;z-index:15;background:linear-gradient(145deg,#17243B,#304568);color:#fff;display:flex;align-items:center;justify-content:center;padding:24px;direction:rtl"><div style="width:min(420px,100%);text-align:center"><div style="display:flex;justify-content:center">${svgIcon('lock',52)}</div><h2>${title}</h2><div id="pinMsg" style="min-height:28px;color:#FDE68A;margin:12px">${setup?'أدخل رمزاً من 4 أرقام ثم أكّده':'أدخل رمز القسم الخاص'}</div><div style="display:flex;justify-content:center;gap:12px;margin:18px"><input id="pin1" inputmode="numeric" maxlength="4" type="password" style="font-size:30px;text-align:center;width:150px;border-radius:14px;padding:10px;letter-spacing:10px" autofocus></div>${setup?`<input id="pin2" inputmode="numeric" maxlength="4" type="password" placeholder="تأكيد الرمز" style="font-size:24px;text-align:center;width:190px;border-radius:14px;padding:10px;letter-spacing:8px">`:''}<button class="btn main" style="margin-top:18px;width:100%" onclick="submitPinGate(${setup?'true':'false'})">${setup?'حفظ الرمز':'فتح القسم الخاص'}</button>${setup?'':`<button class="btn sec" style="margin-top:10px;width:100%" onclick="forgotPrivatePin()">نسيت الرمز؟</button>`}<button class="btn sec" style="margin-top:10px;width:100%" onclick="cancelPinGate()">رجوع للمكالمات</button></div></div>`;}
+function closePinGate(){const e=document.getElementById('pinGate');if(e){if(fxOff())e.remove();else{e.id='pinGateOut';setTimeout(()=>e.remove(),320);}}pinGateActive=false;}
+function pinGateHTML(title,setup){return `<div id="pinGate" style="position:fixed;inset:0;z-index:15;background:linear-gradient(145deg,#17243B,#304568);color:#fff;display:flex;align-items:center;justify-content:center;padding:24px;direction:rtl"><div style="width:min(420px,100%);text-align:center"><div style="display:flex;justify-content:center">${svgIcon('lock',52)}</div><h2>${title}</h2><div id="pinMsg" style="min-height:28px;color:#FDE68A;margin:12px">${setup?'أدخل رمزاً من 4 أرقام ثم أكّده':'أدخل رمز القسم الخاص'}</div>${setup?`<div style="display:flex;justify-content:center;gap:12px;margin:18px"><input id="pin1" inputmode="numeric" maxlength="4" type="password" style="font-size:30px;text-align:center;width:150px;border-radius:14px;padding:10px;letter-spacing:10px" autofocus></div>`:`<div class="pin-wrap" onclick="document.getElementById('pin1').focus()"><div class="pin-dots" id="pinDots"><i></i><i></i><i></i><i></i></div><input id="pin1" inputmode="numeric" maxlength="4" type="password" autocomplete="off" oninput="fxPinInput(this);if(this.value.replace(/\\D/g,'').length===4)submitPinGate(false)" autofocus></div>`}${setup?`<input id="pin2" inputmode="numeric" maxlength="4" type="password" placeholder="تأكيد الرمز" style="font-size:24px;text-align:center;width:190px;border-radius:14px;padding:10px;letter-spacing:8px">`:''}<button class="btn main" style="margin-top:18px;width:100%" onclick="submitPinGate(${setup?'true':'false'})">${setup?'حفظ الرمز':'فتح القسم الخاص'}</button>${setup?'':`<button class="btn sec" style="margin-top:10px;width:100%" onclick="forgotPrivatePin()">نسيت الرمز؟</button>`}<button class="btn sec" style="margin-top:10px;width:100%" onclick="cancelPinGate()">رجوع للمكالمات</button></div></div>`;}
 function showPinSetup(uid){return new Promise(resolve=>{pinGateActive=true;document.body.insertAdjacentHTML('beforeend',pinGateHTML('أنشئ رمزًا من 4 أرقام لحماية القسم الخاص',true));window._pinResolve=resolve;setTimeout(()=>document.getElementById('pin1')?.focus(),50);});}
 function showPinEntry(uid){pinGateActive=true;document.body.insertAdjacentHTML('beforeend',pinGateHTML('القسم الخاص '+svgIcon('lock',24),false));}
-async function submitPinGate(setup){const uid=me?.uid;if(!uid)return;const a=document.getElementById('pin1')?.value||'',b=document.getElementById('pin2')?.value||'',msg=document.getElementById('pinMsg');if(!/^\d{4}$/.test(a)){if(msg)msg.textContent='اكتب 4 أرقام بالضبط';return;}if(setup&&a!==b){if(msg)msg.textContent='الرمزان غير متطابقين';return;}if(!setup&&Date.now()<pinLockedUntil){if(msg)msg.textContent='محاولات كثيرة، انتظر قليلاً';return;}if(setup){const salt=crypto.getRandomValues(new Uint8Array(16));const saltText=Array.from(salt).map(x=>x.toString(16).padStart(2,'0')).join('');const hash=await pinHash(uid,a,saltText);localStorage.setItem(pinKey(uid),JSON.stringify({salt:saltText,hash}));closePinGate();privateUnlocked=true;startPrivateLockTimer();toast('تم إنشاء الرمز');if(window._pinResolve)window._pinResolve(true);window._pinResolve=null;privateLanding();return;}const rec=getPinRecord(uid),hash=rec?await pinHash(uid,a,rec.salt):'';if(rec&&hash===rec.hash){pinAttempts=0;closePinGate();privateUnlocked=true;startPrivateLockTimer();privateLanding();}else{pinAttempts++;if(pinAttempts>=5){pinLockedUntil=Date.now()+60000;pinAttempts=0;if(msg)msg.textContent='تم قفل المحاولة لمدة دقيقة';}else if(msg)msg.textContent='الرمز غير صحيح';}}
+async function submitPinGate(setup){const uid=me?.uid;if(!uid)return;const a=document.getElementById('pin1')?.value||'',b=document.getElementById('pin2')?.value||'',msg=document.getElementById('pinMsg');if(!/^\d{4}$/.test(a)){if(msg)msg.textContent='اكتب 4 أرقام بالضبط';return;}if(setup&&a!==b){if(msg)msg.textContent='الرمزان غير متطابقين';return;}if(!setup&&Date.now()<pinLockedUntil){if(msg)msg.textContent='محاولات كثيرة، انتظر قليلاً';return;}if(setup){const salt=crypto.getRandomValues(new Uint8Array(16));const saltText=Array.from(salt).map(x=>x.toString(16).padStart(2,'0')).join('');const hash=await pinHash(uid,a,saltText);localStorage.setItem(pinKey(uid),JSON.stringify({salt:saltText,hash}));closePinGate();privateUnlocked=true;startPrivateLockTimer();toast('تم إنشاء الرمز');if(window._pinResolve)window._pinResolve(true);window._pinResolve=null;privateLanding();return;}const rec=getPinRecord(uid),hash=rec?await pinHash(uid,a,rec.salt):'';if(rec&&hash===rec.hash){pinAttempts=0;closePinGate();privateUnlocked=true;FX.unlocked=true;startPrivateLockTimer();privateLanding();}else{pinAttempts++;if(pinAttempts>=5){pinLockedUntil=Date.now()+60000;pinAttempts=0;if(msg)msg.textContent='تم قفل المحاولة لمدة دقيقة';fxPinBad();}else if(msg)msg.textContent='الرمز غير صحيح';fxPinBad();}}
 function cancelPinGate(){if(window._pinResolve){window._pinResolve(false);window._pinResolve=null;}closePinGate();}
 function openPrivateSection(){if(!me)return;const rec=getPinRecord(me.uid);if(!rec){showPinSetup(me.uid);return;}showPinEntry(me.uid);}
 function lockPrivate(reason){if(privateUnlocked){privateUnlocked=false;view={name:'home',id:null,q:''};closePrivateSheet();if(privateLockTimer){clearTimeout(privateLockTimer);privateLockTimer=null;}render();}}
@@ -560,7 +602,7 @@ function homeHTML(){
   <div class="bar"><button class="circle" onclick="openBackup()" title="الإعدادات">⋮</button>
     <h1>دفتر الحسابات</h1><button class="circle ${RO?'ghost':''}" onclick="openAccountForm()">+</button></div>
   <div class="hero"><div class="card"><div class="lbl">${RO?'رصيد حساباتي':'إجمالي الأرصدة'}</div>
-    <div class="big ${total<0?'neg':'pos'}"><small>LYD</small>${fmt(total)}</div></div></div>
+    <div class="big ${total<0?'neg':'pos'}" data-bal="total" data-v="${total}"><small>LYD</small><span class="num">${fmt(total)}</span></div></div></div>
   ${RO?'':`<div class="tools"><button class="btn main" style="margin-top:0" onclick="openUserForm()">إضافة صلاحية مستخدم</button><button class="btn sec" style="margin-top:8px" onclick="openUsersPermissions()">المستخدمون والصلاحيات</button>${pendingRequests.length+approvedRequests.length?`<button class="btn main" style="margin-top:8px;background:#FDE7EA;color:#C62828" onclick="openRequests()">طلبات السحب (${pendingRequests.length+approvedRequests.length})</button>`:''}</div>`}
   ${db.accounts.length?`<div class="tools"><input class="search" id="q" placeholder="بحث عن اسم…"></div>`:''}
   <div id="list">${homeList()}</div><div class="pad"></div>${bottomNav('private')}`;
@@ -574,7 +616,7 @@ function homeList(){
   return list.map(a=>{const b=balance(a);const last=a.tx.length?Math.max(...a.tx.map(t=>t.ts)):a.created;
     return `<div class="row" onclick="go('${a.id}')"><div class="ic person">${esc(accountLabel(a).trim()[0]||'؟')}</div>
     <div class="mid"><div class="t">${esc(accountLabel(a))}${chatBadge(chatUnread(a.id))}${(()=>{const L=P2.limitState(b,a.limit,a.alertPct);return L.on&&(L.near||L.over)?' <span title="قريب من الحد" style="color:'+(L.over?'#C43D4B':'#D98A00')+'">⚠</span>':'';})()}</div><div class="s">${accountSubtitle(a)||''} ${a.tx.length} حركة · ${fmtDate(last)}</div></div>
-    <div class="amt"><div class="a ${b<0?'neg':'pos'}">${fmt(b)}</div></div></div>`}).join('');
+    <div class="amt"><div class="a ${b<0?'neg':'pos'}" data-bal="row:${a.id}" data-v="${b}"><span class="num">${fmt(b)}</span></div></div></div>`}).join('');
 }
 function accountHTML(a){
   const b=balance(a);
@@ -584,7 +626,7 @@ function accountHTML(a){
     <h1 onclick="${RO?'':`openAccountForm('${a.id}')`}">${esc(accountLabel(a))} ${RO?'':'<span style="font-size:16px">✎</span>'}${!RO&&a.username?' <span style="font-size:14px" title="له دخول">👤</span>':''}</h1>
     <button class="circle ${RO&&db.accounts.length<2?'ghost':''}" onclick="goHome()">→</button></div>
   <div class="hero"><div class="card"><div class="lbl">الرصيد الحالي</div>
-    <div class="big ${b<0?'neg':'pos'}"><small>LYD</small>${fmt(b)}</div></div></div>
+    <div class="big ${b<0?'neg':'pos'}${(()=>{const L=P2.limitState(b,a.limit,a.alertPct);return L.on&&L.near?' fx-pulse':'';})()}" data-bal="acc:${a.id}" data-v="${b}"><small>LYD</small><span class="num">${fmt(b)}</span></div></div></div>
   ${limitHTML(a)}${balanceChartHTML(a)}
   ${a.tx.length?`<div class="tools"><input class="search" id="q" placeholder="بحث في البيان…" style="flex:2">
     <button onclick="openStatement()">🖨 كشف</button>${RO||CLOUD?'':'<button onclick="shareLink()">🔗 رابط</button>'}</div>`:''}
@@ -606,7 +648,7 @@ function txList(a){
   const pending=RO?userRequests.filter(r=>r.accountId===a.id&&r.status==='pending'&&(!q||(r.note||'').includes(q))).map(r=>`<div class="row" style="cursor:default"><div class="ic out">↑</div><div class="mid"><div class="t">طلب سحب ${r.method==='transfer'?'تحويل':'كاش'}: ${esc(r.note||'بدون بيان')} — في انتظار الموافقة</div><div class="s">اضغط لعرض تفاصيل الحركة · ${fmtDate(r.created||Date.now())}</div></div><div class="amt"><div class="a neg">-${fmt(r.amount)}</div><div class="r">في انتظار الموافقة</div></div></div>`):[];
   if(!rows.length&&!pending.length) return `<div class="empty">لا نتائج</div>`;
   return pending.concat(rows.map(t=>{const out=t.type==='out';
-    return `<div class="row" onclick="openTxForm('${t.id}')"><div class="ic ${out?'out':'in'}">${out?'↑':'↓'}</div>
+    return `<div class="row" data-tx="${t.id}" onclick="openTxForm('${t.id}')"><div class="ic ${out?'out':'in'}">${out?'↑':'↓'}</div>
     <div class="mid"><div class="t">${esc(t.note||(out?'سحب':'إيداع'))}</div><div class="s">اضغط لعرض تفاصيل الحركة · ${fmtDate(t.ts)}</div></div>
     <div class="amt"><div class="a ${out?'neg':'pos'}">${out?'-':'+'}${fmt(t.amount)}</div>
     <div class="r">متبقي ${fmt(t.run)}</div></div></div>`})).join('');
@@ -615,8 +657,8 @@ function renderList(){
   const l=document.getElementById('list'); if(!l) return;
   l.innerHTML = view.name==='home'?homeList():txList(acc(view.id));
 }
-function go(id){view={name:'acc',id,q:''};render();window.scrollTo(0,0);try{history.pushState({acc:id},'')}catch(e){}}
-function goHome(){view={name:'home',q:''};render();}
+function go(id){FX.dir='fwd';view={name:'acc',id,q:''};render();window.scrollTo(0,0);try{history.pushState({acc:id},'')}catch(e){}}
+function goHome(){FX.dir='back';view={name:'home',q:''};render();}
 window.onpopstate=()=>{ if(isSheetOpen()) return closeSheet(); if(view.name!=='home') goHome(); };
 
 /* ---------- sheets ---------- */
@@ -871,7 +913,8 @@ function saveTx(tid){
   if(tid){const o=a.tx.find(x=>x.id===tid);const before=Object.assign({},o);Object.assign(o,{type:txType,amount,note,ts});saved=o;auditLog('edit',a,o,before);}
   else{saved={id:uid(),type:txType,amount,note,ts,created:Date.now()};a.tx.push(saved);auditLog('add',a,saved);}
   if(!RO&&!tid)localStorage.setItem('ledger_tx_notify',notifyOwner?'1':'0');
-  save();if(!tid&&txType==='out') cashierSound();closeSheet();render();toast('تم الحفظ');
+  if(!tid)FX.newTx={id:saved.id,out:txType==='out'};
+  save();if(!tid&&txType==='out') cashierSound();closeSheet();render();toast('تم الحفظ');fxSaved();
   if(notifyOwner)notifyAccount(a.id,txType==='in'?'إيداع في حسابك':'خصم من حسابك',(txType==='in'?'انضافلك ':'انخصم من حسابك ')+fmt(amount)+' د.ل'+(note?' · '+note:''));
   if(receipt)uploadReceiptFile(a.id,saved.id,receipt);
   if(!RO){const L=P2.limitState(balance(a),a.limit,a.alertPct);if(L.on&&(L.near||L.over))setTimeout(()=>toast(L.over?'الحساب متعدي الحد بـ '+fmt(L.overBy):'الحساب وصل '+L.pct+'% من الحد'),1900);}
@@ -1481,9 +1524,9 @@ function balanceChartHTML(a){const pts=P2.monthlyBalances(a.tx||[],Date.now(),6)
   const X=i=>W-px-i*(W-2*px)/(pts.length-1),Y=v=>py+(mx-v)*(H-2*py)/span;
   const line=pts.map((p,i)=>`${i?'L':'M'}${X(i).toFixed(1)} ${Y(p.balance).toFixed(1)}`).join(' ');
   const zero=mn<0&&mx>0?`<line x1="${px}" x2="${W-px}" y1="${Y(0).toFixed(1)}" y2="${Y(0).toFixed(1)}" stroke="#C43D4B" stroke-dasharray="4 4" stroke-opacity=".5"/>`:'';
-  const dots=pts.map((p,i)=>`<g onclick="openStatementMonth(${p.key})" style="cursor:pointer"><circle cx="${X(i).toFixed(1)}" cy="${Y(p.balance).toFixed(1)}" r="12" fill="transparent"/><circle cx="${X(i).toFixed(1)}" cy="${Y(p.balance).toFixed(1)}" r="4" fill="#D7AF45"/></g>`).join('');
+  const dots=pts.map((p,i)=>`<g onclick="openStatementMonth(${p.key})" style="cursor:pointer"><circle cx="${X(i).toFixed(1)}" cy="${Y(p.balance).toFixed(1)}" r="12" fill="transparent"/><circle cx="${X(i).toFixed(1)}" cy="${Y(p.balance).toFixed(1)}" r="4" fill="#D7AF45" class="fx-dot" style="animation-delay:${(300+i*110)}ms"/></g>`).join('');
   const labels=pts.map((p,i)=>`<div style="right:${(i*(100/(pts.length-1))).toFixed(2)}%">${fmtShortYM(p.key)}</div>`).join('');
-  return `<div class="chart-card"><div class="chart-head"><b>الرصيد على الشهور</b><span>تضغط على أي شهر يفتح كشفه</span></div><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${zero}<path d="${line} L${X(pts.length-1).toFixed(1)} ${H} L${X(0).toFixed(1)} ${H} Z" fill="rgba(215,175,69,.15)"/><path d="${line}" fill="none" stroke="#D7AF45" stroke-width="2.4" stroke-linejoin="round"/>${dots}</svg><div class="chart-labels">${labels}</div></div>`;}
+  return `<div class="chart-card"><div class="chart-head"><b>الرصيد على الشهور</b><span>تضغط على أي شهر يفتح كشفه</span></div><svg class="fx-chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${zero}<path d="${line} L${X(pts.length-1).toFixed(1)} ${H} L${X(0).toFixed(1)} ${H} Z" fill="rgba(215,175,69,.15)"/><path class="fx-line" pathLength="1" d="${line}" fill="none" stroke="#D7AF45" stroke-width="2.4" stroke-linejoin="round"/>${dots}</svg><div class="chart-labels">${labels}</div></div>`;}
 function openStatementMonth(key){openStatement();const f=document.getElementById('fFrom'),t=document.getElementById('fTo');const s=new Date(P2.monthStart(key)),e=new Date(P2.monthStart(P2.nextMonth(key))-86400000);const d=x=>`${x.getFullYear()}-${pad(x.getMonth()+1)}-${pad(x.getDate())}`;if(f)f.value=d(s);if(t)t.value=d(e);}
 
 /* ---------- statement type filter + WhatsApp ---------- */
@@ -1567,8 +1610,8 @@ function msgBody(m){if(m.deleted)return '<i class="deleted">تم حذف الرس
   return q+`<div>${esc(m.text||'').replace(/\n/g,'<br>')}</div>`;}
 function renderChatMessages(){const l=document.getElementById('chatList');if(!l)return;if(!chatState.msgs.length){l.innerHTML='<div class="empty">ما فيش رسائل بعد<br>ابدأ المحادثة</div>';return;}
   let lastDay='';const html=chatState.msgs.map(m=>{const day=new Date(m.ts).toDateString();const sep=day!==lastDay?`<div class="day-sep">${fmtDate(m.ts).split(' ')[0]}</div>`:'';lastDay=day;const mine=m.from===me.uid;const t=new Date(m.ts);
-    return sep+`<div class="msg ${mine?'mine':'theirs'}" onclick="msgActions('${m.id}')">${msgBody(m)}<div class="meta">${pad(t.getHours())}:${pad(t.getMinutes())}${ticks(m)}</div></div>`;}).join('');
-  const atBottom=l.scrollHeight-l.scrollTop-l.clientHeight<80;l.innerHTML=html;if(atBottom||!l.dataset.init){l.scrollTop=l.scrollHeight;l.dataset.init='1';}renderChatHeader();}
+    return sep+`<div class="msg ${mine?'mine':'theirs'}" data-m="${m.id}" onclick="msgActions('${m.id}')">${msgBody(m)}<div class="meta">${pad(t.getHours())}:${pad(t.getMinutes())}${ticks(m)}</div></div>`;}).join('');
+  const atBottom=l.scrollHeight-l.scrollTop-l.clientHeight<80;l.innerHTML=html;fxChat(l);if(atBottom||!l.dataset.init){l.scrollTop=l.scrollHeight;l.dataset.init='1';}renderChatHeader();}
 function msgActions(id){const m=chatState.msgs.find(x=>x.id===id);if(!m||m.deleted)return;const mine=m.from===me.uid;
   openSheet(`<h2>رسالة</h2><button class="btn sec" onclick="setReply('${id}')">رد</button>${m.text?`<button class="btn sec" onclick="copyMsg('${id}')">نسخ</button>`:''}${mine?`<button class="btn danger" onclick="deleteForAll('${id}')">امسح للكل</button>`:''}<button class="btn sec" onclick="closeSheet()">إلغاء</button>`);}
 function setReply(id){const m=chatState.msgs.find(x=>x.id===id);closeSheet();if(!m)return;chatState.replyTo={id:m.id,from:m.from,text:m.text||(m.kind==='voice'?'رسالة صوتية':m.kind==='image'?'صورة':m.name||'ملف')};
@@ -1636,6 +1679,46 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&chatState.
 `;document.head.appendChild(st);})();
 
 function ensureChatMeta(){const key=(db.accounts||[]).map(a=>a.id).join(',');if(chatState.metaKey===key&&chatState.metaUnsub)return;chatState.metaKey=key;watchChatMeta();}
+
+/* ===================== 2.1 effects (light: only while the app is on screen, none with reduced motion) ===================== */
+const FX={prev:{},view:'',dir:'',unlocked:false,newTx:null,seenMsgs:null,ticks:{},chatKey:''};
+function fxOff(){try{return matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(e){return false;}}
+function fxNum(el,from,to,ms,done){const span=el.querySelector('.num')||el;if(fxOff()||from===to){span.textContent=fmt(to);done&&done();return;}
+  const t0=performance.now(),ease=x=>1-Math.pow(1-x,3);el.dataset.fx='count';
+  const step=now=>{if(!span.isConnected){return;}const k=Math.min(1,(now-t0)/ms),v=from+(to-from)*ease(k);span.textContent=fmt(Math.round(v*100)/100);if(k<1)requestAnimationFrame(step);else{span.textContent=fmt(to);done&&done();}};
+  requestAnimationFrame(step);}
+/* Runs after every screen draw: page transition only when the screen really changes, balances count, new rows glow. */
+function fxAfterRender(){const app=document.getElementById('app');if(!app)return;
+  const key=view.name+':'+(view.id||'')+':'+(privateUnlocked?1:0);
+  if(key===FX.view&&!FX.unlocked){app.classList.remove('page-enter','fx-fwd','fx-back');}
+  else{app.classList.remove('fx-fwd','fx-back');if(FX.dir)app.classList.add(FX.dir==='back'?'fx-back':'fx-fwd');}
+  const changed=key!==FX.view;FX.view=key;FX.dir='';
+  const unlock=FX.unlocked;FX.unlocked=false;
+  let i=0;
+  app.querySelectorAll('[data-bal]').forEach(el=>{const k=el.dataset.bal,v=+el.dataset.v;
+    if(unlock&&!fxOff()){const row=el.closest('.row,.hero');if(row&&row.classList.contains('row')){row.classList.add('fx-rise');row.style.animationDelay=(80+i*70)+'ms';i++;}
+      fxNum(el,0,v,900,()=>{if(k==='total'){const c=el.closest('.card');if(c){c.classList.remove('fx-shine');void c.offsetWidth;c.classList.add('fx-shine');}}if(v<0)el.classList.add('fx-neg-in');});}
+    else if(k in FX.prev&&FX.prev[k]!==v)fxNum(el,FX.prev[k],v,800);
+    FX.prev[k]=v;});
+  if(FX.newTx){const r=app.querySelector(`[data-tx="${FX.newTx.id}"]`);if(r&&!fxOff())r.classList.add('fx-new',FX.newTx.out?'fx-new-out':'fx-new-in');FX.newTx=null;}
+  if(changed&&!fxOff())app.querySelectorAll('.fx-chart').forEach(svg=>svg.classList.add('fx-chart-on'));
+}
+new MutationObserver(()=>fxAfterRender()).observe(document.getElementById('app'),{childList:true});
+/* Save: a check mark that draws itself, with a light buzz. */
+function fxSaved(){try{navigator.vibrate&&navigator.vibrate(18);}catch(e){}if(fxOff())return;
+  const d=document.createElement('div');d.className='fx-check';d.innerHTML='<svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="23" pathLength="1"/><path d="M15 27l7 7 15-16" pathLength="1"/></svg>';
+  document.body.appendChild(d);setTimeout(()=>d.remove(),1100);}
+/* Code screen: dots fill in gold, a wrong code shakes them red. */
+function fxPinInput(inp){const d=document.getElementById('pinDots');if(!d)return;const n=(inp.value||'').replace(/\D/g,'').length;
+  d.classList.remove('bad');[...d.children].forEach((x,j)=>x.classList.toggle('on',j<n));}
+function fxPinBad(){const d=document.getElementById('pinDots');if(!d)return;const inp=document.getElementById('pin1');if(inp)inp.value='';
+  [...d.children].forEach(x=>x.classList.remove('on'));d.classList.remove('bad');void d.offsetWidth;d.classList.add('bad');try{navigator.vibrate&&navigator.vibrate([30,40,30]);}catch(e){}}
+/* Chat: new bubbles pop in like WhatsApp, ticks turn blue with a short change. */
+function fxChat(list){const fresh=FX.chatKey!==chatState.id||!FX.seenMsgs;if(fresh){FX.chatKey=chatState.id;FX.seenMsgs=new Set();FX.ticks={};}
+  list.querySelectorAll('.msg[data-m]').forEach(el=>{const id=el.dataset.m,tk=el.querySelector('.tick')?.textContent||'';
+    if(!fresh&&!FX.seenMsgs.has(id)&&!fxOff())el.classList.add('fx-pop');
+    if(!fresh&&FX.ticks[id]!==undefined&&FX.ticks[id]!==tk&&!fxOff())el.querySelector('.tick')?.classList.add('fx-tick');
+    FX.seenMsgs.add(id);FX.ticks[id]=tk;});}
 </script>
 </body>
 </html>

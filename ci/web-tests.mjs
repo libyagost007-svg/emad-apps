@@ -66,6 +66,32 @@ t('wrong code 5 times locks for a minute', () => assert.match(fnBody('submitPinG
 t('forgot code needs the account password', () => assert.match(fnBody('forgotPrivatePin'), /reauthenticateWithCredential/));
 t('signing out forgets the remembered role', () => assert.match(fnBody('logout'), /removeItem\('ledger_role_'/));
 
+
+// 2.1 effects: light, only on screen, none with reduced motion.
+t('effects: all nine are wired in', () => {
+  for (const f of ['fxAfterRender', 'fxNum', 'fxSaved', 'fxPinInput', 'fxPinBad', 'fxChat', 'fxOff']) assert.match(all, new RegExp('function ' + f + '\\('), f);
+  assert.match(fnBody('saveTx'), /FX\.newTx=\{id:saved\.id/); assert.match(fnBody('saveTx'), /fxSaved\(\)/);
+  assert.match(fnBody('submitPinGate'), /FX\.unlocked=true/); assert.match(fnBody('submitPinGate'), /fxPinBad\(\)/);
+  assert.match(fnBody('renderChatMessages'), /fxChat\(l\)/);
+  assert.match(fnBody('go'), /FX\.dir='fwd'/); assert.match(fnBody('goHome'), /FX\.dir='back'/);
+  assert.match(fnBody('balanceChartHTML'), /class="fx-line" pathLength="1"/);
+  assert.match(fnBody('accountHTML'), /fx-pulse/);
+  for (const k of ['data-bal="total"', 'data-bal="acc:', 'data-bal="row:', 'data-tx="', 'data-m="', 'id="pinDots"']) assert.ok(all.includes(k), k);
+});
+t('effects: nothing runs on a timer or in the background', () => {
+  const fx = all.slice(all.indexOf('/* ===================== 2.1 effects'));
+  assert.doesNotMatch(fx, /setInterval/);
+  assert.match(fnBody('fxNum'), /if\(k<1\)requestAnimationFrame\(step\)/);
+  assert.match(fnBody('fxNum'), /if\(!span\.isConnected\)/);
+});
+t('effects: reduced motion turns every animation off', () => {
+  assert.match(html, /@media \(prefers-reduced-motion: reduce\)\{#app\.page-enter,\.fx-rise,\.row\.fx-new,\.msg\.fx-pop/);
+  assert.match(fnBody('fxNum'), /if\(fxOff\(\)\|\|from===to\)/);
+  assert.match(fnBody('fxSaved'), /if\(fxOff\(\)\)return/);
+});
+t('effects: a refresh from the server does not replay the page animation', () => assert.match(fnBody('fxAfterRender'), /if\(key===FX\.view&&!FX\.unlocked\)\{app\.classList\.remove\('page-enter'/));
+t('effects: the code screen still hides after unlock (id changes at once)', () => assert.match(fnBody('closePinGate'), /e\.id='pinGateOut'/));
+
 // Pure helpers
 const pureSrc = html.slice(html.indexOf('/*PURE-BEGIN*/'), html.indexOf('/*PURE-END*/'));
 const ctx = { module: { exports: null }, TextEncoder, Uint8Array, Uint32Array, Math, Date, String, Number, Set, Object, Array, JSON };
