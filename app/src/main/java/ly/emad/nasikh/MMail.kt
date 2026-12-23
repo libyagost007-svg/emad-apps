@@ -184,10 +184,18 @@ object Mail {
         Bridge.readRows().map { it.row }.filter { it.key !in have }.let { rows.addAll(it) }
     }
     /** أوتلوك تغيّر وإحنا على القايمة (رسالة جديدة): نعاودوا القراية. */
-    fun changed() { if (on && scr == S.INBOX && busy == null && !showFolders) act(null) { delay(400); readList() } }
+    fun changed() {
+        if (!on || scr != S.INBOX || busy != null || showFolders) return
+        act(null) {
+            delay(400)
+            val now = Bridge.readRows().map { it.row }
+            for (r in now) { val i = rows.indexOfFirst { it.key == r.key || (it.sender == r.sender && it.subject == r.subject) }; if (i >= 0) { if (rows[i] != r) rows[i] = r } else rows.add(0, r) }
+            updated = System.currentTimeMillis()
+        }
+    }
 
     fun openRow(r: MLogic.Row) = act("نفتحوا الرسالة…") {
-        val n = Bridge.readRows().firstOrNull { it.row.key == r.key }?.node ?: Bridge.readRows().firstOrNull { it.row.sender == r.sender && it.row.subject == r.subject }?.node
+        val n = locate(r)
         if (n == null || !Bridge.click(n)) { problem = "ما لقيناش الرسالة في أوتلوك، حدّث القايمة"; return@act }
         if (!Bridge.until(7000) { Bridge.isMessage() }) { problem = "الرسالة ما انفتحتش في أوتلوك"; return@act }
         delay(500)
@@ -195,6 +203,14 @@ object Mail {
         readMessage(r)
         scr = S.READ
         val i = rows.indexOfFirst { it.key == r.key }; if (i >= 0) rows[i] = rows[i].copy(unread = false)
+    }
+    /** الرسالة لازم تكون ظاهرة في أوتلوك باش نضغطوها: لو نزلت عنها نطلعوا لفوق وننزلوا لين نلقوها. */
+    private suspend fun locate(r: MLogic.Row): AccessibilityNodeInfo? {
+        fun see() = Bridge.readRows().let { l -> l.firstOrNull { it.row.key == r.key } ?: l.firstOrNull { it.row.sender == r.sender && it.row.subject == r.subject } }?.node
+        see()?.let { return it }
+        Bridge.scrollTop(); delay(400)
+        repeat(25) { see()?.let { return it }; if (!Bridge.scrollMore()) return see(); delay(450) }
+        return see()
     }
     private fun readMessage(r: MLogic.Row) {
         val all = Bridge.roots().flatMap { root -> Bridge.dfs(root).filter { it.isVisibleToUser && !it.isClickable }.flatMap { n -> listOfNotNull(n.text?.toString(), n.contentDescription?.toString().takeIf { d -> n.text.isNullOrBlank() && !d.isNullOrBlank() }) } }
@@ -434,7 +450,8 @@ private fun initials(s: String): String {
         Banner()
         Spacer(Modifier.height(8.dp))
         val st = rememberLazyListState()
-        val atEnd by remember { derivedStateOf { st.layoutInfo.visibleItemsInfo.lastOrNull()?.index == st.layoutInfo.totalItemsCount - 1 && st.layoutInfo.totalItemsCount > 4 } }
+        // نزيدوا الأقدم بس لما تنزل انت لآخر القايمة (مش لما القايمة قصيرة وتبان كلها)
+        val atEnd by remember { derivedStateOf { st.canScrollBackward && st.layoutInfo.visibleItemsInfo.lastOrNull()?.index == st.layoutInfo.totalItemsCount - 1 && st.layoutInfo.totalItemsCount > 4 } }
         LaunchedEffect(atEnd) { if (atEnd) Mail.more() }
         Box(Modifier.weight(1f)) {
             LazyColumn(Modifier.fillMaxSize().padding(horizontal = 18.dp), st, verticalArrangement = Arrangement.spacedBy(0.dp)) {

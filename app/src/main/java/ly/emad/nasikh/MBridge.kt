@@ -101,7 +101,7 @@ object Bridge {
         val b = Bundle(); b.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, s)
         return n.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, b)
     }
-    fun enter(n: AccessibilityNodeInfo): Boolean = if (Build.VERSION.SDK_INT >= 30) n.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.id) else false
+    fun enter(n: AccessibilityNodeInfo): Boolean { n.performAction(AccessibilityNodeInfo.ACTION_FOCUS); return if (Build.VERSION.SDK_INT >= 30) n.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.id) else false }
 
     suspend fun until(ms: Long, step: Long = 150, f: () -> Boolean): Boolean {
         val end = System.currentTimeMillis() + ms
@@ -124,8 +124,13 @@ object Bridge {
     class Seen(val row: MLogic.Row, val node: AccessibilityNodeInfo)
 
     /** أكبر قايمة تتمرر في الشاشة. */
-    fun listNode(): AccessibilityNodeInfo? = all().filter { it.isScrollable && it.isVisibleToUser && it.className?.toString()?.contains("Pager") != true }
-        .maxByOrNull { val r = rect(it); r.width().toLong() * r.height() }
+    fun listNode(): AccessibilityNodeInfo? {
+        val ns = all().filter { it.isVisibleToUser }
+        ns.filter { it.isScrollable && it.className?.toString()?.contains("Pager") != true }.maxByOrNull { val r = rect(it); r.width().toLong() * r.height() }?.let { return it }
+        // قايمة قصيرة ما تتمررش (مجلد فيه رسايل قليلة): العنصر اللي أكثر أولاده أسطر رسايل
+        return ns.filter { it.childCount >= 1 }.map { n -> n to (0 until n.childCount).count { i -> n.getChild(i)?.let { c -> val ss = strings(c); ss.size in 2..14 && MLogic.parseRow(ss) != null && ss.none { s -> L_DRAWER.any { it.equals(s, true) } } } ?: false } }
+            .filter { it.second >= 1 }.maxByOrNull { it.second }?.first
+    }
 
     /** أسطر الرسايل الظاهرة: كل ولد من القايمة فيه نصين على الأقل سطر (ولو هو غلاف فيه أسطر كثيرة ننزلوا فيه). */
     fun readRows(): List<Seen> {

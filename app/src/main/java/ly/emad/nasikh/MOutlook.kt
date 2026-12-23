@@ -161,9 +161,10 @@ class SendService : AccessibilityService() {
     private fun check() {
         val j = AutoSend.job ?: return
         val now = SystemClock.uptimeMillis()
-        val root = runCatching { rootInActiveWindow }.getOrNull()
-        val inApp = root?.packageName?.toString() == j.pkg
-        val nodes = if (inApp && root != null) AutoSend.all(root) else emptyList()
+        // نوافذ أوتلوك كلها (مش بس النافذة النشطة: الكيبورد ولا قايمة منبثقة ممكن تكون هي النشطة)
+        val roots = Bridge.roots().ifEmpty { listOfNotNull(runCatching { rootInActiveWindow }.getOrNull()?.takeIf { it.packageName?.toString() == j.pkg }) }
+        val inApp = roots.isNotEmpty()
+        val nodes = roots.flatMap { AutoSend.all(it) }
         val ours = inApp && AutoSend.ours(nodes, j.subject)
         if (j.clickedAt > 0) {
             // ضغطنا «إرسال»: لما شاشة الكتابة تسكّر، الرسالة طلعت
