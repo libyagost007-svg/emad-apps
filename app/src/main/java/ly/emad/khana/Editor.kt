@@ -326,7 +326,7 @@ private fun actOf(st: EditorState, id: String, blank: Boolean): (String) -> Unit
                 val r = w.box ?: continue; val er = st.erased(w.item, w.idx); val col = if (er) Alarm else Green; val pad = 3f
                 val tl = Offset(o.x + (r.left - pad) * s, o.y + (r.top - pad) * s); val sz = Size((r.width() + pad * 2) * s, (r.height() + pad * 2) * s)
                 drawRoundRect(col.copy(alpha = if (er) .14f else .2f), tl, sz, CornerRadius(4.dp.toPx()))
-                drawRoundRect(col, tl, sz, CornerRadius(4.dp.toPx()), style = Stroke((if (er) 1.2 else 2).dp.toPx()))
+                drawRoundRect(col, tl, sz, CornerRadius(4.dp.toPx()), style = Stroke(if (er) 1.2.dp.toPx() else 2.dp.toPx()))
                 if (!er) {
                     // علامة ✓ صغيرة في الركن: الكلمة هذي تقعد
                     val c = Offset(tl.x + sz.width, tl.y); val rr = 7.dp.toPx()
