@@ -1,38 +1,8 @@
 
-ly.emad.khana.FlowTest:
-Error in a_flow(ly.emad.khana.FlowTest):
-androidx.compose.ui.test.ComposeTimeoutException: Condition still not satisfied after 40000 ms
-	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$AndroidComposeUiTestImpl.waitUntil(ComposeUiTest.android.kt:441)
-	at androidx.compose.ui.test.junit4.AndroidComposeTestRule.waitUntil(AndroidComposeTestRule.android.kt:306)
-	at ly.emad.khana.FlowTest.waitDesc(FlowTest.kt:34)
-	at ly.emad.khana.FlowTest.a_flow$lambda$20(FlowTest.kt:86)
-	at ly.emad.khana.FlowTest.$r8$lambda$KZ-dJWSPS2vjTQ960IDceuvdIr8(Unknown Source:0)
-	at ly.emad.khana.FlowTest$$ExternalSyntheticLambda15.invoke(D8$$SyntheticClass:0)
-	at ly.emad.khana.FlowTest.waitOrDump(FlowTest.kt:39)
-	at ly.emad.khana.FlowTest.a_flow(FlowTest.kt:86)
+ly.emad.khana.FlowTest:..
 
-Error in b_saveLoop(ly.emad.khana.FlowTest):
-java.lang.AssertionError: الحفظ علق في المرة 3
-	at ly.emad.khana.FlowTest.b_saveLoop(FlowTest.kt:136)
+Time: 61.213
 
-
-Time: 98.699
-There were 2 failures:
-1) a_flow(ly.emad.khana.FlowTest)
-androidx.compose.ui.test.ComposeTimeoutException: Condition still not satisfied after 40000 ms
-	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$AndroidComposeUiTestImpl.waitUntil(ComposeUiTest.android.kt:441)
-	at androidx.compose.ui.test.junit4.AndroidComposeTestRule.waitUntil(AndroidComposeTestRule.android.kt:306)
-	at ly.emad.khana.FlowTest.waitDesc(FlowTest.kt:34)
-	at ly.emad.khana.FlowTest.a_flow$lambda$20(FlowTest.kt:86)
-	at ly.emad.khana.FlowTest.$r8$lambda$KZ-dJWSPS2vjTQ960IDceuvdIr8(Unknown Source:0)
-	at ly.emad.khana.FlowTest$$ExternalSyntheticLambda15.invoke(D8$$SyntheticClass:0)
-	at ly.emad.khana.FlowTest.waitOrDump(FlowTest.kt:39)
-	at ly.emad.khana.FlowTest.a_flow(FlowTest.kt:86)
-2) b_saveLoop(ly.emad.khana.FlowTest)
-java.lang.AssertionError: الحفظ علق في المرة 3
-	at ly.emad.khana.FlowTest.b_saveLoop(FlowTest.kt:136)
-
-FAILURES!!!
-Tests run: 2,  Failures: 2
+OK (2 tests)
 
 

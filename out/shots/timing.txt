@@ -1,1 +1,2 @@
-save: 40010 ms علق
+save: 339 ms تمام
+blank: 357 ms تمام
