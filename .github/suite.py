@@ -2724,6 +2724,33 @@ def typed_sugs_keep(word, timeout=5):
 
 
 # ====================================================================== main
+def learn_ids():
+    """Part «b» alone: what part «a» leaves behind that part b's checks use, with no checks of its own:
+    the key ids from the real keyboard (DEF: letters page, «أبج» of symbols page 1) and a learned prediction."""
+    if not ensure_kb():
+        say("could not open the real keyboard to learn the key ids")
+        return
+    for k in kb.keys():
+        DEF.setdefault(k.name, k.id)
+    kb.press("الرموز")
+    if page_is("sym1"):
+        k = kb.by_name(kb.keys(), "الحروف")
+        if k:
+            DEF["sym1:الحروف"] = k.id
+        kb.press("الحروف")
+        page_is("ar")
+    # prefix learning, as part a's suggestions section does it: pick the 3rd prediction for «مس»
+    # (the conflicts section checks that word still comes first)
+    clear_field()
+    s = typed_sugs("مس", 3)
+    if len(s) >= 3:
+        kb.tap(s[2][1], s[2][2])
+        time.sleep(0.5)
+        HEAVY["learned"] = s[2][0]
+        say("learned «%s» for «مس» (like part a)" % s[2][0])
+    clear_field()
+
+
 def section(title, fn, *a, need=60):
     if left() < need:
         bad("time budget used up before «%s»" % title)
@@ -2747,37 +2774,54 @@ def main():
         return 2
     apk = sys.argv[1]
     say("Midad 3.0 device tests — %s" % apk)
+    # MIDAD_PART: «a» أو «b» = نص الاختبارات بس (كل نص على محاكي لحاله في نفس الوقت)، فاضي = الكل زي قبل.
+    # a = الصفحات والكتابة والاقتراحات والدوك وصفحة الجمل والترجمة؛ b = محرر الأزرار والتصميم الثقيل وكل اللي يحتاجه
+    # (ومعاه السلايدرات والثيمات لأنهم يفحصوا زر اللغة وألوان ب من التصميم الثقيل).
+    part = os.environ.get("MIDAD_PART", "").strip().lower()
+    A, B = part in ("", "a"), part in ("", "b")
+    if part:
+        say("part «%s» of the device tests (the other part runs on another emulator at the same time)" % part)
     if not section("install and enable", s_setup, apk):
         bad("cannot continue without the app")
     else:
-        section("settings pages and the docked test keyboard", s_pages)
-        if section("default layout (his screenshot) and corner symbols", s_default_layout):
-            section("typing, shift, delete, enter", s_typing)
-            section("space: language swipe and the lens", s_space)
-            section("symbols and the number pad", s_symbols)
-            section("long-press lists, tashkeel, long-press delay, speeds, effects, number row", s_popups)
-            section("suggestions, phrases, Libyan, autocorrect, prefix learning", s_suggestions)
+        if A:
+            section("settings pages and the docked test keyboard", s_pages)
+            if section("default layout (his screenshot) and corner symbols", s_default_layout):
+                section("typing, shift, delete, enter", s_typing)
+                section("space: language swipe and the lens", s_space)
+                section("symbols and the number pad", s_symbols)
+                section("long-press lists, tashkeel, long-press delay, speeds, effects, number row", s_popups)
+                section("suggestions, phrases, Libyan, autocorrect, prefix learning", s_suggestions)
         heavy = False
-        if section("key editor: move, save, reset, «تجاهل», save sheet", s_editor_basics, need=200):
-            heavy = section("key editor: the heavy design", s_editor_heavy, need=240)
-        if heavy:
-            section("the heavy design on the real keyboard", s_heavy_real)
-            section("saved settings (profiles)", s_profiles)
-        section("live dock on a settings page + «تجاهل»", s_live_dock)
-        section("sliders and choices of the settings pages + «تجاهل»", s_settings_ui)
-        section("his phrases page", s_phrases)
-        if heavy:
+        if B and not A:
+            learn_ids()
+        if B:
+            if section("key editor: move, save, reset, «تجاهل», save sheet", s_editor_basics, need=200):
+                heavy = section("key editor: the heavy design", s_editor_heavy, need=240)
+            if heavy:
+                section("the heavy design on the real keyboard", s_heavy_real)
+                section("saved settings (profiles)", s_profiles)
+        if A:
+            section("live dock on a settings page + «تجاهل»", s_live_dock)
+        if B:  # in part b: its language-key check needs the heavy design's «تبديل اللغة» key
+            section("sliders and choices of the settings pages + «تجاهل»", s_settings_ui)
+        if A:
+            section("his phrases page", s_phrases)
+        if B and heavy:
             section("copy / paste / cut / select keys and the text menu", s_text_keys)
             section("bar tools when there are no suggestions", s_bar_tools)
             section("emoji", s_emoji)
             section("language switch by key only + emoji style", s_lang_key)
             section("clipboard", s_clipboard, need=120)
-        section("themes and a key's own colour", s_themes)
-        section("floating translate", s_translate)
-        if heavy:
-            section("conflicts on the heavy design", s_conflicts, need=90)
-        else:
-            bad("the heavy design was not built: the command-key, clipboard, emoji and conflict sections were skipped")
+        if B:  # in part b: it checks ب keeps the heavy design's own colours under every theme
+            section("themes and a key's own colour", s_themes)
+        if A:
+            section("floating translate", s_translate)
+        if B:
+            if heavy:
+                section("conflicts on the heavy design", s_conflicts, need=90)
+            else:
+                bad("the heavy design was not built: the command-key, clipboard, emoji and conflict sections were skipped")
     say("\n=== crash watch  (%s) ===" % elapsed())
     Crashes.new()
     all_logs = ui.sh("logcat -d -b crash -v threadtime", timeout=40)
