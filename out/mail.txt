@@ -1,36 +1,8 @@
 
-ly.emad.nasikh.MailTest:.
-Error in m02_scrollLoadsOlder(ly.emad.nasikh.MailTest):
-java.lang.AssertionError: ما زادش رسايل أقدم
-	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.Base.until(Base.kt:63)
-	at ly.emad.nasikh.MailTest.m02_scrollLoadsOlder(MailTest.kt:37)
-.........
-Error in m12_scanAndAttachFromMail(ly.emad.nasikh.MailTest):
-java.lang.AssertionError: ما ظهرش: ابعت الآن
-	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.Base.obj(Base.kt:42)
-	at ly.emad.nasikh.Base.tap(Base.kt:44)
-	at ly.emad.nasikh.Base.tap$default(Base.kt:44)
-	at ly.emad.nasikh.MailTest.m12_scanAndAttachFromMail(MailTest.kt:153)
+ly.emad.nasikh.MailTest:............
 
+Time: 219.647
 
-Time: 275.785
-There were 2 failures:
-1) m02_scrollLoadsOlder(ly.emad.nasikh.MailTest)
-java.lang.AssertionError: ما زادش رسايل أقدم
-	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.Base.until(Base.kt:63)
-	at ly.emad.nasikh.MailTest.m02_scrollLoadsOlder(MailTest.kt:37)
-2) m12_scanAndAttachFromMail(ly.emad.nasikh.MailTest)
-java.lang.AssertionError: ما ظهرش: ابعت الآن
-	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.Base.obj(Base.kt:42)
-	at ly.emad.nasikh.Base.tap(Base.kt:44)
-	at ly.emad.nasikh.Base.tap$default(Base.kt:44)
-	at ly.emad.nasikh.MailTest.m12_scanAndAttachFromMail(MailTest.kt:153)
-
-FAILURES!!!
-Tests run: 12,  Failures: 2
+OK (12 tests)
 
 
