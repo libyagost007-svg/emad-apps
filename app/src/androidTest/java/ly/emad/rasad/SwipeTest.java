@@ -113,6 +113,14 @@ public class SwipeTest {
         });
     }
 
+    @Test public void s00_pagesFillTheScreenAndPillSitsUnderTheTab() {
+        int[] r = area();
+        assertTrue("منطقة الصفحات لها ارتفاع حقيقي: " + diag(), r[3] > 200);
+        int[] pill = on(a -> { View p = (View) a.pager().getRootView().findViewWithTag("pill"); int[] o = new int[2]; p.getLocationOnScreen(o); return new int[]{o[0], o[1], p.getWidth(), p.getHeight()}; });
+        int[] t0 = on(a -> { View t = a.tabView(0); int[] o = new int[2]; t.getLocationOnScreen(o); return new int[]{o[0], o[1], t.getWidth(), t.getHeight()}; });
+        assertTrue("الحبة الذهبية تحت تبويب «الآن»", Math.abs((pill[0] + pill[2] / 2) - (t0[0] + t0[2] / 2)) < 6 && pill[3] > 10 && pill[3] <= t0[3] + 2);
+    }
+
     @Test public void s01_swipeWalksThroughAllTabsBothWays() {
         for (int t = 1; t <= 2; t++) { swipe(nextDir(), .6f); assertEquals("السحب للتبويب " + t + " (لمسات وصلت=" + on(a -> a.pager().downs) + ") " + diag(), t, tab()); }
         for (int t = 1; t >= 0; t--) { swipe(-nextDir(), .6f); assertEquals("الرجوع بالسحب للتبويب " + t, t, tab()); }

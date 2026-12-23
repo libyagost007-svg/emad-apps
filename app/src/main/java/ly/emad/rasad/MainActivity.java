@@ -51,6 +51,7 @@ public class MainActivity extends Activity {
     private int pendingShow = -1;
     int currentTab() { return tab; }              // للاختبارات
     Pager pager() { return pager; }               // للاختبارات
+    View tabView(int i) { return tabs[i]; }       // للاختبارات
     private final TextView[] tabs = new TextView[3];
     private final Map<Integer, Object[]> cards = new HashMap<>(); // subId → {PulseView, title, state}
     private Set<Integer> shownIds = new HashSet<>();
@@ -136,8 +137,10 @@ public class MainActivity extends Activity {
         barWrap.setBackground(Ui.round(this, Ui.NAVY, Ui.LINE, 1, 22));
         barWrap.setPadding(Ui.dpi(this, 5), Ui.dpi(this, 5), Ui.dpi(this, 5), Ui.dpi(this, 5));
         pill = new View(this);
+        pill.setTag("pill");
         pill.setBackground(Ui.grad(this, Ui.GOLD1, Ui.GOLD2, 18, GradientDrawable.Orientation.TL_BR));
-        barWrap.addView(pill, new FrameLayout.LayoutParams(0, -1));
+        // ارتفاع الحبة يتحدد بعد ما يتقاس الشريط (لو خليناها «ملء الأب» تاكل الشاشة كلها وتخلي الصفحات بلا ارتفاع)
+        barWrap.addView(pill, new FrameLayout.LayoutParams(0, 0));
         bar = new LinearLayout(this);
         String[] names = {"الآن", "السجل والتشخيص", "الإعدادات"};
         for (int i = 0; i < 3; i++) {
@@ -673,7 +676,7 @@ public class MainActivity extends Activity {
             float cw = inner / 3f;
             boolean rtl = bar.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
             ViewGroup.LayoutParams lp = pill.getLayoutParams();
-            if (lp.width != Math.round(cw)) { lp.width = Math.round(cw); pill.setLayoutParams(lp); }
+            if (lp.width != Math.round(cw) || lp.height != bar.getHeight()) { lp.width = Math.round(cw); lp.height = bar.getHeight(); pill.setLayoutParams(lp); }
             // الحبة محطوطة من البداية (يمين في العربي): نحركوها بالنسبة لمكانها الأصلي
             float base = rtl ? inner - cw : 0;
             float x = rtl ? inner - (pos + 1) * cw : pos * cw;
