@@ -60,16 +60,20 @@ fun HomeScreen(a: MainActivity) {
     var trim by remember { mutableStateOf(false) }
     var range by remember { mutableStateOf(0f..1f) }
 
+    var gen by remember { mutableIntStateOf(0) }   // رقم آخر جلب: نتيجة جلب قديم بطيء ما تغطيش جلب أحدث
     fun fetch(u: String) {
         val link = findUrl(u) ?: u.trim()
         if (link.isBlank()) return
         val retryAfterLogin = gate != Gate.NONE
+        val my = ++gen
         focus.clearFocus(); loading = true; err = null; gate = Gate.NONE; fixed = false; info = null; trim = false
         scope.launch {
-            runCatching { withContext(Dispatchers.IO) { TestHooks.err?.let { throw RuntimeException(it) }; TestHooks.info ?: Engine.info(c, link) } }
-                .onSuccess { i -> info = i; fixed = retryAfterLogin; height = i.qualities.firstOrNull { it.height in 1..1080 }?.height ?: i.qualities.first().height; range = 0f..1f }
+            val r = runCatching { withContext(Dispatchers.IO) { TestHooks.err?.let { throw RuntimeException(it) }; TestHooks.info ?: Engine.info(c, link) } }
+            if (my != gen) return@launch
+            r.onSuccess { i -> info = i; fixed = retryAfterLogin; height = i.qualities.firstOrNull { it.height in 1..1080 }?.height ?: i.qualities.first().height; range = 0f..1f }
                 .onFailure { t ->
                     val g = withContext(Dispatchers.IO) { Engine.gate(c, t.message) }
+                    if (my != gen) return@launch
                     // الدخول انتهى: نمسحوه من جالب باش المرة الجاية يطلب دخول جديد بدل ما يطيح بنفس الخطأ
                     if (g == Gate.IG_EXPIRED) withContext(Dispatchers.IO) { Cookies.remove(c, "instagram") }
                     gate = g; err = if (g == Gate.NONE) Engine.friendly(t.message) else ""
@@ -111,7 +115,7 @@ fun HomeScreen(a: MainActivity) {
             AnimatedVisibility(auto) {
                 Text("لُصق تلقائياً", color = Snow, fontSize = 11.sp, modifier = Modifier.padding(start = 6.dp).clip(RoundedCornerShape(8.dp)).background(Royal).padding(horizontal = 8.dp, vertical = 3.dp))
             }
-            if (url.isNotEmpty()) Icon(Icons.Rounded.Close, "مسح", tint = Muted, modifier = Modifier.padding(start = 6.dp).size(22.dp).press { url = ""; info = null; err = null; auto = false })
+            if (url.isNotEmpty()) Icon(Icons.Rounded.Close, "مسح", tint = Muted, modifier = Modifier.padding(start = 6.dp).size(22.dp).press { gen++; loading = false; url = ""; info = null; err = null; gate = Gate.NONE; auto = false })
             else Icon(Icons.Rounded.ContentPaste, "لصق", tint = Royal, modifier = Modifier.padding(start = 6.dp).size(24.dp).press { readUrl(c)?.let { url = it; fetch(it) } })
         }
         if (info == null && !loading) BigButton("جلب الفيديو", Icons.Rounded.Search, Modifier.fillMaxWidth(), enabled = url.isNotBlank()) { fetch(url) }
