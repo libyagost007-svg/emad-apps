@@ -13,6 +13,7 @@ adb install -r -g app/build/outputs/apk/debug/app-debug.apk; adb install -r app/
 adb shell pm grant ly.emad.jalib android.permission.POST_NOTIFICATIONS; adb shell appops set ly.emad.jalib SYSTEM_ALERT_WINDOW allow
 timeout 1700 adb shell am instrument -w -e debug false ly.emad.jalib.test/androidx.test.runner.AndroidJUnitRunner | tee $O/test.txt
 adb pull /sdcard/Android/data/ly.emad.jalib/files/shots $O/
+adb pull /sdcard/Android/data/ly.emad.jalib/files/swipe $O/
 adb shell ls -la /sdcard/Movies/جالب /sdcard/Music/جالب > $O/files.txt 2>&1
 adb logcat -d | grep -E "jalib|AndroidRuntime|youtubedl|FATAL" | tail -250 > $O/logcat.txt
 # النسخة النهائية: تشتغل وتفتح

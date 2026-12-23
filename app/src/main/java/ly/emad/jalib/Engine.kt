@@ -19,6 +19,9 @@ data class Info(
     val playlist: Boolean = false, val entries: List<Entry> = emptyList(),
 )
 
+/** للاختبارات فقط: معلومات جاهزة بدل الجلب من الموقع (فاضية في الاستعمال العادي). */
+object TestHooks { @Volatile var info: Info? = null }
+
 /** محرك yt-dlp: الجلب والتحميل والتحويل والتحديث. */
 object Engine {
     @Volatile var ready = false; private set

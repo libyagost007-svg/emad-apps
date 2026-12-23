@@ -18,6 +18,9 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -142,7 +145,7 @@ fun LibraryScreen(a: MainActivity) {
     var ask by remember { mutableStateOf<Rec?>(null) }
     Column(Modifier.fillMaxSize()) {
         Text("المكتبة", fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 18.dp))
-        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.semantics { contentDescription = "فلاتر المكتبة" }.nestedScroll(KeepHorizontal).horizontalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Chip("الكل", filter == "all") { filter = "all" }
             Chip("فيديو", filter == "video", Icons.Rounded.Movie) { filter = "video" }
             Chip("صوت", filter == "audio", Icons.Rounded.MusicNote) { filter = "audio" }

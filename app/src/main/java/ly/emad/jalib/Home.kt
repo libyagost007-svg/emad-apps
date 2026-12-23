@@ -63,7 +63,7 @@ fun HomeScreen(a: MainActivity) {
         if (link.isBlank()) return
         focus.clearFocus(); loading = true; err = null; info = null; trim = false
         scope.launch {
-            runCatching { withContext(Dispatchers.IO) { Engine.info(c, link) } }
+            runCatching { withContext(Dispatchers.IO) { TestHooks.info ?: Engine.info(c, link) } }
                 .onSuccess { i -> info = i; height = i.qualities.firstOrNull { it.height in 1..1080 }?.height ?: i.qualities.first().height; range = 0f..1f }
                 .onFailure { err = Engine.friendly(it.message) }
             loading = false
@@ -214,7 +214,7 @@ private fun TrimBox(dur: Int, on: Boolean, range: ClosedFloatingPointRange<Float
             Switch(on, setOn, colors = switchColors())
         }
         AnimatedVisibility(on) {
-            RangeSlider(range, { setRange(it) }, valueRange = 0f..1f, colors = SliderDefaults.colors(thumbColor = Royal, activeTrackColor = Royal, inactiveTrackColor = Ice))
+            RangeSlider(range, { setRange(it) }, Modifier.semantics { contentDescription = "شريط القص" }, valueRange = 0f..1f, colors = SliderDefaults.colors(thumbColor = Royal, activeTrackColor = Royal, inactiveTrackColor = Ice))
         }
     }
 }

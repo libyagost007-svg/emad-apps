@@ -12,6 +12,9 @@ import androidx.biometric.BiometricPrompt
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -24,6 +27,15 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.unit.IntOffset
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -39,6 +51,7 @@ class MainActivity : FragmentActivity() {
     var playing by mutableStateOf<Rec?>(null)
     var shared by mutableStateOf<String?>(null)   // رابط وصل بالمشاركة
     var unlocked by mutableStateOf(false)
+    @Volatile var unlockAsks = 0                 // للاختبار: كم مرة طلبنا البصمة
 
     override fun onCreate(s: Bundle?) {
         super.onCreate(s)
@@ -61,6 +74,7 @@ class MainActivity : FragmentActivity() {
 
     /** قفل المكتبة بالبصمة (أو رمز القفل لو ما فيه بصمة). */
     fun unlock(ok: () -> Unit) {
+        unlockAsks++
         if (!Prefs.lock || unlocked) { ok(); return }
         val strong = BiometricManager.Authenticators.BIOMETRIC_WEAK or BiometricManager.Authenticators.DEVICE_CREDENTIAL
         val can = BiometricManager.from(this).canAuthenticate(strong)
@@ -76,11 +90,18 @@ class MainActivity : FragmentActivity() {
 private fun Root(a: MainActivity) {
     LaunchedEffect(a.tab) { if (a.tab == 2 && Prefs.lock && !a.unlocked) a.unlock {} }
     BackHandler(a.page != null || a.tab != 0) { if (a.page != null) a.page = if (a.page == "accounts") "settings" else null else a.tab = 0 }
+    // التبويبات تتبدل بالسحب كمان: الصفحة تمشي مع الصبع، والتبويب يتحسب بس لما توقف الصفحة
+    val pager = rememberPagerState(initialPage = a.tab) { TABS }
+    val focus = LocalFocusManager.current
+    LaunchedEffect(a.tab) { if (pager.targetPage != a.tab) pager.animateScrollToPage(a.tab) }
+    LaunchedEffect(pager) { snapshotFlow { pager.settledPage }.collect { a.tab = it } }
+    LaunchedEffect(pager) { snapshotFlow { pager.isScrollInProgress }.collect { if (it) focus.clearFocus() } }
     Box(Modifier.fillMaxSize().background(Snow)) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             TopBar(a)
-            Box(Modifier.weight(1f)) {
-                AnimatedContent(a.tab, transitionSpec = { fadeIn(tween()) + slideInVertically { it / 24 } togetherWith fadeOut(tween(120)) }, label = "tab") { t ->
+            HorizontalPager(pager, Modifier.weight(1f).semantics { contentDescription = "صفحات جالب" }, userScrollEnabled = a.page == null,
+                beyondViewportPageCount = 0, key = { it }) { t ->
+                Box(Modifier.fillMaxSize()) {
                     when (t) {
                         0 -> HomeScreen(a)
                         1 -> QueueScreen(a)
@@ -89,7 +110,7 @@ private fun Root(a: MainActivity) {
                     }
                 }
             }
-            BottomBar(a)
+            BottomBar(a, pager)
         }
         AnimatedVisibility(a.page != null, enter = slideInHorizontally { -it } + fadeIn(), exit = slideOutHorizontally { -it } + fadeOut()) {
             Box(Modifier.fillMaxSize().background(Snow)) {
@@ -102,6 +123,8 @@ private fun Root(a: MainActivity) {
         }
     }
 }
+
+const val TABS = 4
 
 @Composable
 private fun TopBar(a: MainActivity) {
@@ -118,31 +141,48 @@ private fun TopBar(a: MainActivity) {
 }
 
 @Composable
-private fun BottomBar(a: MainActivity) {
+private fun BottomBar(a: MainActivity, pager: PagerState) {
     val active = Queue.jobs.count { it.active }
+    // مكان الصفحة الحالي (رقم عشري): الحبة الزرقا تمشي معاه بين الأزرار وأنت تسحب
+    val pos by remember { derivedStateOf { (pager.currentPage + pager.currentPageOffsetFraction).coerceIn(0f, TABS - 1f) } }
+    val centers = remember { mutableStateListOf(*Array(TABS) { -1f }) }
+    val d = LocalDensity.current
     Column(Modifier.fillMaxWidth().background(Snow)) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(Line))
-        Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-            NavItem("تحميل", Icons.Rounded.Download, a.tab == 0) { a.tab = 0 }
-            NavItem("الطابور", Icons.AutoMirrored.Rounded.List, a.tab == 1, badge = active) { a.tab = 1 }
-            NavItem("المكتبة", Icons.Rounded.VideoLibrary, a.tab == 2) { a.tab = 2 }
-            NavItem("تحويل", Icons.Rounded.AudioFile, a.tab == 3) { a.tab = 3 }
+        Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(vertical = 8.dp)) {
+            if (centers.none { it < 0f }) {
+                val i = pos.toInt().coerceAtMost(TABS - 2); val f = pos - i
+                val x = centers[i] + (centers[i + 1] - centers[i]) * f
+                Box(Modifier.absoluteOffset { IntOffset((x - with(d) { 28.dp.toPx() }).roundToInt(), 0) }
+                    .size(56.dp, 32.dp).clip(RoundedCornerShape(50)).background(Ice))
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                val labels = listOf("تحميل", "الطابور", "المكتبة", "تحويل")
+                val icons = listOf(Icons.Rounded.Download, Icons.AutoMirrored.Rounded.List, Icons.Rounded.VideoLibrary, Icons.Rounded.AudioFile)
+                for (k in 0 until TABS) {
+                    val w = (1f - abs(pos - k)).coerceIn(0f, 1f)
+                    NavItem(labels[k], icons[k], w, if (k == 1) active else 0,
+                        Modifier.onGloballyPositioned { c -> centers[k] = c.positionInParent().x + c.size.width / 2f }) { a.tab = k }
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun NavItem(label: String, icon: ImageVector, sel: Boolean, badge: Int = 0, onClick: () -> Unit) {
-    Column(Modifier.width(76.dp).semantics { contentDescription = label }.press(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
+private fun NavItem(label: String, icon: ImageVector, w: Float, badge: Int, modifier: Modifier, onClick: () -> Unit) {
+    val sel = w > .5f
+    val tint = lerp(Muted, Royal, w)
+    Column(modifier.width(76.dp).semantics { contentDescription = label; selected = sel }.press(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
         Box {
-            Box(Modifier.clip(RoundedCornerShape(50)).background(if (sel) Ice else Snow).padding(horizontal = 16.dp, vertical = 4.dp)) {
-                Icon(icon, null, tint = if (sel) Royal else Muted, modifier = Modifier.size(24.dp))
+            Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+                Icon(icon, null, tint = tint, modifier = Modifier.size(24.dp))
             }
             if (badge > 0) Box(Modifier.align(Alignment.TopEnd).size(18.dp).clip(CircleShape).background(Royal), contentAlignment = Alignment.Center) {
                 Text("$badge", color = Snow, fontSize = 10.sp, fontWeight = FontWeight.Bold)
             }
         }
-        Text(label, fontSize = 12.sp, color = if (sel) Royal else Muted, fontWeight = if (sel) FontWeight.Bold else FontWeight.Normal)
+        Text(label, fontSize = 12.sp, color = tint, fontWeight = if (sel) FontWeight.Bold else FontWeight.Normal)
     }
 }
 

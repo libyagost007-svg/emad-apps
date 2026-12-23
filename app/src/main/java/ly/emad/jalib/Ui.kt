@@ -138,3 +138,11 @@ fun siteIcon(s: String): ImageVector = when (s) {
 }
 
 @Composable fun SectionTitle(t: String) = Text(t, color = Muted, fontSize = 13.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 6.dp, bottom = 2.dp))
+
+/** صف يتمرر بالعرض (زي فلاتر المكتبة): لما يوصل لطرفه ما يسلّمش السحبة للصفحات، فالتبويب ما يتبدلش وأنت تقلّب فيه. */
+val KeepHorizontal = object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
+    override fun onPostScroll(consumed: androidx.compose.ui.geometry.Offset, available: androidx.compose.ui.geometry.Offset,
+                              source: androidx.compose.ui.input.nestedscroll.NestedScrollSource) = androidx.compose.ui.geometry.Offset(available.x, 0f)
+    override suspend fun onPostFling(consumed: androidx.compose.ui.unit.Velocity, available: androidx.compose.ui.unit.Velocity) =
+        androidx.compose.ui.unit.Velocity(available.x, 0f)
+}
