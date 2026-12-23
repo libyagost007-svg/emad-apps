@@ -51,6 +51,9 @@ import android.view.accessibility.AccessibilityNodeInfo
  * البريد كيف أوتلوك: الوارد والمجلدات وقراءة الرسالة والرد والرد على الكل والتحويل والبحث،
  * وكل شي يطلع من أوتلوك نفسه اللي شغّال ورا شاشة مِرسال.
  */
+/** اللي كتبته في رسالة البريد قبل ما تمسح المستند. */
+object ScanPrefill { var to: List<String> = emptyList(); var subject: String = "" }
+
 object Mail {
     enum class S { INBOX, READ, COMPOSE, SEARCH }
     enum class Kind(val title: String) { NEW("رسالة جديدة"), REPLY("رد"), REPLY_ALL("رد على الكل"), FORWARD("تحويل"), PICK("دليل الشغل") }
@@ -135,7 +138,7 @@ object Mail {
     }
 
     /** نسكّروا: لو فيه رسالة مكتوبة ما انبعتتش نتجاهلوها في أوتلوك، ونرجعوا لمِرسال. */
-    fun end(c: Context, tab: Int?, outlook: Boolean = false) {
+    fun end(c: Context, tab: Int?, outlook: Boolean = false, then: (() -> Unit)? = null) {
         if (!on) return
         scope.launch {
             lock.withLock {
@@ -145,6 +148,7 @@ object Mail {
                 val t = tab ?: backTab
                 if (t >= 0) MTabs.cur = t
                 if (onPick != null) { val l = picked.toList(); val f = onPick; onPick = null; f?.invoke(l) }
+                then?.invoke()
                 if (outlook) Bridge.launchInbox(c) else runCatching { c.startActivity(Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)) }
                 clear()
             }
@@ -328,6 +332,12 @@ object Mail {
         if (scr == S.INBOX) readList()
     }
     fun pickDone(c: Context) = end(c, null)
+
+    /** «امسح وارفق»: نسكّروا الرسالة هنا ونفتحوا الماسح (نفس ناسخ)، والمستلمين والموضوع يمشوا معاه. */
+    fun scanAttach(c: Context) {
+        ScanPrefill.to = picked.map { it.email }; ScanPrefill.subject = subject
+        end(c, 0) { Nav.home(); Nav.go(Scr.Cam(Store.create(Mode.COLOR))) }
+    }
 
     fun name(k: Bridge.F) = when (k) { Bridge.F.TO -> "إلى"; Bridge.F.CC -> "نسخة"; Bridge.F.BCC -> "مخفية"; Bridge.F.SUBJECT -> "الموضوع"; Bridge.F.BODY -> "النص" }
 }
@@ -556,6 +566,7 @@ private fun folderIcon(f: String): ImageVector = when {
             SuggList()
             if (!pick) {
                 IceInput(Mail.body, { Mail.body = it }, "", hint = "اكتب رسالتك", lines = 6)
+                if (Mail.kind == Mail.Kind.NEW) Chip("امسح مستند وارفقه", icon = Icons.Rounded.DocumentScanner) { Mail.scanAttach(c) }
                 Text(if (Mail.kind == Mail.Kind.NEW) "توقيعك متاع أوتلوك ينزل وحده تحت" else "الرسالة الأصلية تنزل تحت ردّك كيف أوتلوك", color = GoldInk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             }
             Spacer(Modifier.height(6.dp))

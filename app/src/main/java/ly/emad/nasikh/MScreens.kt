@@ -423,8 +423,9 @@ fun Modifier.onFocus(f: () -> Unit) = this.then(Modifier.onFocusChanged { if (it
 
 // ---------------- بعد المسح: لمن نبعته؟ ----------------
 @Composable fun MSendDoc(d: Doc) {
-    val to = remember(d) { mutableStateListOf<String>() }; val cc = remember(d) { mutableStateListOf<String>() }
-    var title by remember(d) { mutableStateOf(d.shownTitle) }; var edited by remember(d) { mutableStateOf(false) }
+    val to = remember(d) { mutableStateListOf<String>().apply { addAll(ScanPrefill.to); ScanPrefill.to = emptyList() } }; val cc = remember(d) { mutableStateListOf<String>() }
+    val pre = remember(d) { ScanPrefill.subject.also { ScanPrefill.subject = "" } }
+    var title by remember(d) { mutableStateOf(pre.ifBlank { d.shownTitle }) }; var edited by remember(d) { mutableStateOf(pre.isNotBlank()) }
     // العنوان المقترح من نص الصفحة يجي بعد شوية: ناخذوه لو ما كتبتش انت
     LaunchedEffect(d.title) { if (d.title.isNotBlank() && !edited) title = d.title }
     val top = remember(M.log.size, M.depts.size) { M.people().take(6) }

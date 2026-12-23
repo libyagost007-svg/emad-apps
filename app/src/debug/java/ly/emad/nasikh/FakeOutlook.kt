@@ -89,7 +89,7 @@ class FakeInbox : Activity() {
         bar.addView(search, LinearLayout.LayoutParams(0, -2, 2f))
         bar.addView(ImageButton(this).apply { contentDescription = "بحث"; setImageResource(android.R.drawable.ic_menu_search); setOnClickListener { search.visibility = View.VISIBLE; up.visibility = View.VISIBLE; title.visibility = View.GONE } })
         col.addView(bar)
-        list = ListView(this).apply { adapter = this@FakeInbox.adapter; setOnItemClickListener { _, _, p, _ -> val m = shown[p]; m.unread = false; adapter.notifyDataSetChanged(); startActivity(Intent(this@FakeInbox, FakeMessage::class.java).putExtra("id", m.id)) } }
+        list = ListView(this).apply { adapter = this@FakeInbox.adapter; setOnItemClickListener { _, _, p, _ -> val m = shown[p]; m.unread = false; this@FakeInbox.adapter.notifyDataSetChanged(); startActivity(Intent(this@FakeInbox, FakeMessage::class.java).putExtra("id", m.id)) } }
         col.addView(list, LinearLayout.LayoutParams(-1, 0, 1f))
         col.addView(Button(this).apply { id = R.id.fabmenuview_primary_button; text = "رسالة جديدة"; contentDescription = "New email"; setOnClickListener { startActivity(Intent(this@FakeInbox, FakeCompose::class.java)) } })
         root.addView(col)

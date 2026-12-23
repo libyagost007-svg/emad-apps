@@ -135,4 +135,24 @@ class MailTest : Base() {
         assertTrue(has("شغّل مِرسال في إمكانية الوصول")); assertFalse(Mail.on)
         service(true)
     }
+
+    /** رسالة جديدة: «امسح مستند وارفقه» يفتح ماسح ناسخ، والمستلم والموضوع يمشوا معاه، والـPDF يطلع مرفق من أوتلوك. */
+    @Test fun m12_scanAndAttachFromMail() {
+        openMail()
+        tap("رسالة جديدة"); until(15000, "رسالة جديدة") { Mail.scr == Mail.S.COMPOSE && Mail.busy == null }
+        type("مستلم إلى", "amal"); until(10000, "الاقتراحات") { Mail.sugg.isNotEmpty() }; tap("اختار Amal Example"); until(8000, "إلى") { Mail.picked.isNotEmpty() }
+        type("الموضوع", "كشف المقاصة")
+        CamTest.slow = 1; CamTest.photo = photo("p1.jpg")
+        val old = Store.docs.map { it.id }.toSet(); tap("امسح مستند وارفقه")
+        until(15000, "البريد ما سكّرش") { !Mail.on && !Overlay.shown }
+        until(40000, "ما التقطش") { newDoc(old)?.pages?.isNotEmpty() == true }
+        val d = newDoc(old)!!; until(300000, "المعالجة") { d.pages.all { it.done } }; Thread.sleep(1200); CamTest.photo = null
+        tap("إنهاء"); obj("لمن نبعته؟", 20000); shot("attach_doc")
+        assertTrue("الموضوع مشى", has("كشف المقاصة"))
+        assertEquals("الإدارة مكتوبة في الإذونات القديمة بس", 1, FakeCompose.discarded)
+        tap("ابعت من أوتلوك"); Thread.sleep(800); tap("ابعت الآن")
+        until(60000, "المرفق ما وصلش") { FakeCompose.last?.file != null }; until(30000, "ما ضغطش إرسال") { FakeCompose.sent == 1 }
+        val g = FakeCompose.last!!
+        assertEquals(listOf("amal.example@alwaha.test"), g.to); assertEquals("كشف المقاصة", g.subject); assertTrue(String(g.file!!.copyOf(5)) == "%PDF-")
+    }
 }
