@@ -147,7 +147,8 @@ class FlowTest {
 
             // ---------- 1.7: أدوات الملفات ----------
             ins.runOnMainSync { Nav.home() }; Thread.sleep(1500); shot("home_tools")
-            for (t in listOf("صور إلى PDF", "PDF إلى صور", "نسخ النص", "تعبئة نموذج")) if (!dev.wait(Until.hasObject(By.text(t)), 8000)) { dev.dumpWindowHierarchy(File(out, "tools_tree.xml")); fail("أداة $t في الشاشة الأولى") }
+            assertFalse("«تعبئة نموذج» انشالت", dev.hasObject(By.text("تعبئة نموذج")))
+            for (t in listOf("صور إلى PDF", "PDF إلى صور", "نسخ النص")) if (!dev.wait(Until.hasObject(By.text(t)), 8000)) { dev.dumpWindowHierarchy(File(out, "tools_tree.xml")); fail("أداة $t في الشاشة الأولى") }
             // صور إلى PDF «كما هي»: صورتين بأبعادهم الأصلية
             val sh = File(c.cacheDir, "share").apply { mkdirs() }
             val imgs = listOf("p5.jpg", "c1.jpg").map { a -> File(sh, a).also { f -> photo(a).copyTo(f, true) }.let { androidx.core.content.FileProvider.getUriForFile(c, "ly.emad.nasikh.files", it) } }

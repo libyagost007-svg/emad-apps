@@ -193,7 +193,7 @@ class ScenarioTest {
         try {
             sh("settings put system font_scale 1.3"); Thread.sleep(1500); launch(); Thread.sleep(1500); shot("home")
             val sw = dev.displayWidth; val sh2 = dev.displayHeight
-            for (t in listOf("مسح مستند", "المستندات الممسوحة", "صور إلى PDF", "PDF إلى صور", "نسخ النص", "تعبئة نموذج")) {
+            for (t in listOf("مسح مستند", "المستندات الممسوحة", "صور إلى PDF", "PDF إلى صور", "نسخ النص")) {
                 val o = dev.wait(Until.findObject(By.text(t)), 6000); assertNotNull("«$t» ظاهر بالخط الكبير", o); val r = o!!.visibleBounds
                 note("$t $r"); assertTrue("«$t» داخل الشاشة", r.left >= 0 && r.right <= sw && r.bottom <= sh2 && r.height() > 10)
             }
@@ -509,7 +509,8 @@ class ScenarioTest {
     }
 
     @Test fun s40_longPressDelete() = scenario("s40", "يضغط مطوّل على مستند في المكتبة، يختار ثاني، يحذفهم الاثنين مرة وحدة بعد التأكيد، والثالث يقعد") {
-        launch(); val a = docOf("p5.jpg"); val b = docOf("p2.jpg"); val k = docOf("p5.jpg")
+        // مكتبة فيها بس المستندات الثلاثة، باش يبانوا كلهم في الشاشة
+        launch(); main { Store.docs.toList().forEach { Store.delete(it) } }; val a = docOf("p5.jpg"); val b = docOf("p2.jpg"); val k = docOf("p5.jpg")
         main { a.title = "قديم أول"; a.autoTitle = false; b.title = "قديم ثاني"; b.autoTitle = false; k.title = "يقعد"; k.autoTitle = false; Store.keep(a); Store.keep(b); Store.keep(k); Nav.go(Scr.Library) }; Thread.sleep(1500)
         assertNotNull("تلميح الضغط المطوّل", find("اضغط مطوّل"))
         fun cardAt(t: String): android.graphics.Rect { val r = dev.wait(Until.findObject(By.text(t)), 6000)!!.visibleBounds; return android.graphics.Rect(r.centerX(), r.top - 160, 0, 0) }
