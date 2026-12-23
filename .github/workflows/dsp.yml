@@ -32,12 +32,12 @@ jobs:
           K=${{ matrix.kind }}; n=$([ $K = wa ] && echo whatsapp || echo line)
           mkdir -p out
           ffmpeg -loglevel error -y -t 45 -i phone.ogg -c:a flac out/$n-0-phone-original.flac
-          for t in A_current_8 D_level_eq_8 E_level_eq_dn_8 F_soft_gate_8 J_24k_8 A_current_24 E_level_eq_dn_24 J_24k_24; do
+          ffmpeg -loglevel error -y -t 45 -i ideal16.wav -c:a flac out/$n-0-ideal-reference.flac
+          for t in A_current_8 K_autobw_8 L_aut_level_8 M_aut_level_dn_8 N_aut_level_dn_eq_8 A_current_24 L_aut_level_24 M_aut_level_dn_24 N_aut_level_dn_eq_24; do
             [ -f $t.ogg ] || continue
             cp $t.ogg out/$n-$t.ogg
             ffmpeg -loglevel error -y -t 45 -i $t.ogg -c:a flac out/$n-$t.flac
           done
-          for t in A_current_8 E_level_eq_dn_8; do [ -f ${t}_nolace.wav ] && ffmpeg -loglevel error -y -t 45 -i ${t}_nolace.wav -c:a flac out/$n-$t-nolace.flac; done
           cp dsp_$K.json out/
           ls -la out
       - uses: actions/upload-artifact@v4

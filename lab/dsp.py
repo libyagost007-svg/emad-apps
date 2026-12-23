@@ -13,17 +13,16 @@ NB, MB, WB, SWB = 0, 1, 2, 3
 LEVEL, EQ, LIMIT, DEN = 1, 2, 4, 8
 cur_bw = NB if kind == 'line' else WB
 # (الاسم، المعدل، الأعلام، البوابة، الإطار، النطاق، التعقيد، الوصف)
+LVOLD, AUTOBW = 64, 32
 V = [
     ('A_current', 16000, 0, 0.08, 60, cur_bw, 9, 'الحالي في صدى 1.01'),
-    ('B_wide', 16000, 0, 0.08, 60, WB, 9, 'الحالي + نطاق عريض'),
-    ('C_level', 16000, LEVEL | LIMIT, 0.08, 60, WB, 9, 'نطاق عريض + موازنة المستوى'),
-    ('D_level_eq', 16000, LEVEL | LIMIT | EQ, 0.08, 60, WB, 9, 'موازنة + إبراز الحروف'),
-    ('E_level_eq_dn', 16000, LEVEL | LIMIT | EQ | DEN, 0.08, 60, WB, 9, 'موازنة + إبراز + إزالة ضجة'),
-    ('F_soft_gate', 16000, LEVEL | LIMIT | EQ | DEN, 0.15, 60, WB, 9, 'E + سكوت أطبع'),
-    ('G_40ms', 16000, LEVEL | LIMIT | EQ | DEN, 0.08, 40, WB, 9, 'E بإطار 40 مل'),
-    ('H_cx10', 16000, LEVEL | LIMIT | EQ | DEN, 0.08, 60, WB, 10, 'E بتعقيد 10'),
-    ('I_mb', 16000, LEVEL | LIMIT | EQ | DEN, 0.08, 60, MB, 10, 'E بنطاق متوسط'),
-    ('J_24k', 24000, LEVEL | LIMIT | EQ | DEN, 0.08, 60, SWB, 10, 'E على 24 كيلو ونطاق أعرض'),
+    ('B_wide', 16000, 0, 0.08, 60, WB, 9, 'الحالي + نطاق عريض للكل'),
+    ('K_autobw', 16000, AUTOBW, 0.08, 60, WB, 9, 'نطاق يتبدل كل جملة'),
+    ('L_aut_level', 16000, AUTOBW | LEVEL | LIMIT, 0.08, 60, WB, 9, 'نطاق لكل جملة + رفع الطرف الواطي'),
+    ('M_aut_level_dn', 16000, AUTOBW | LEVEL | LIMIT | DEN, 0.08, 60, WB, 9, 'L + إزالة ضجة خفيفة'),
+    ('N_aut_level_dn_eq', 16000, AUTOBW | LEVEL | LIMIT | DEN | EQ, 0.08, 60, WB, 9, 'M + إبراز الحروف'),
+    ('O_aut_dn', 16000, AUTOBW | DEN, 0.08, 60, WB, 9, 'نطاق لكل جملة + إزالة ضجة بس'),
+    ('P_round1_E', 16000, LVOLD | LIMIT | EQ | DEN, 0.08, 60, WB, 9, 'أفضل الجولة الأولى (موازنة متحركة)'),
 ]
 def align(ref, deg):
     a = ref[:160000]; best, lag = -1e18, 0
@@ -82,13 +81,12 @@ rec = wav16('phone.ogg')
 rows.append(measure('0_phone', 'التسجيل الأصلي قبل صدى 8 (Opus 32)', os.path.getsize('phone.ogg') * 8 / DUR / 1000, rec))
 for B in (8000, 24000):
     for name, rate, flags, gate, fms, bw, cx, desc in V:
-        if name == 'I_mb' and B > 8000: continue
         tag = f'{name}_{B // 1000}'
         out = sh('./s8/s8cli', f'rec{rate // 1000}.pcm', rate, flags, gate, fms, bw, cx, B, f'{tag}.ogg', f'{tag}.pkts', f'{tag}.dsp.pcm').split()
         kb = os.path.getsize(f'{tag}.ogg') * 8 / DUR / 1000
         r = measure(tag, desc, kb, wav16(f'{tag}.ogg')); r['budget'] = B; r['speech_bps'] = int(out[0]); rows.append(r)
         # نفس الملف بفك محسّن وقت التشغيل (NoLACE) — الحجم ما يتبدلش
-        if rate == 16000 and name in ('A_current', 'D_level_eq', 'E_level_eq_dn') and os.path.exists('s8/dec_152'):
+        if False:
             try:
                 sh('./s8/dec_152', f'{tag}.pkts', '/tmp/d.pcm', fms, 7, 16000, 0)
                 sh('ffmpeg', '-y', '-f', 's16le', '-ar', 16000, '-ac', 1, '-i', '/tmp/d.pcm', '-c:a', 'pcm_s16le', f'{tag}_nolace.wav')

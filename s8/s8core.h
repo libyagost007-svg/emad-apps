@@ -11,6 +11,8 @@ typedef struct { unsigned char *d; size_t n, cap; } S8Buf;
 #define S8_LIMIT   4   // سقف ناعم يمنع التشوه بعد الرفع
 #define S8_DENOISE 8   // إزالة ضجة خفيفة (مختبر بس لو ما فيش RNNoise)
 #define S8_SOFTGATE 16 // السكوت يتخفّض ×0.15 بدل ×0.08 (أطبع)
+#define S8_AUTOBW  32  // النطاق يتبدل كل جملة: صوتك بنطاق عريض، وصوت الخط الضيق بنطاق ضيق (البتات ما تضيعش)
+#define S8_LEVELOLD 64 // الموازنة القديمة (نافذة متحركة) للمقارنة بس
 
 // عرض النطاق الأقصى
 #define S8_NB 0
@@ -24,10 +26,13 @@ typedef struct {
     int maxbw;       // S8_NB..S8_SWB
     int flags;       // S8_LEVEL | S8_EQ | ...
     int complexity;  // 0..10
+    const unsigned char *nm; int nnm; // خريطة المقاطع الضيقة (S8_AUTOBW)، من s8_narrow قبل البوابة
 } S8Opts;
 
 // كاشف الكلام لكل 20 مل (نفس قاعدة التطبيق: فوق أرضية الضجة بـ9 ديسيبل، 60 مل قبل و200 بعد).
 int s8_speech(const short *s, int n, int rate, unsigned char *out, int maxn);
+// لكل 20 مل: 1 = المقطع صوت خط ضيق (ما فيهش شي فوق 4 كيلو). على الصوت قبل البوابة. يرجع العدد، والمصفوفة على المتصل يحررها.
+unsigned char *s8_narrow(const short *pcm, int n, int rate, int *outn);
 // السكوت بس يتخفّض بانتقال ناعم
 void s8_gate(short *s, int n, int rate, const unsigned char *sp, int nsp, float g);
 // المعالجة قبل الضغط (موازنة/تنظيف/سقف) على نفس المكان

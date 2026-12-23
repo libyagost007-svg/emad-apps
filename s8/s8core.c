@@ -123,7 +123,7 @@ static void denoise(float *x, int n, int rate) {
 }
 
 /* ---------------- موازنة مستوى الكلام (على الملف كامل، بدون ضخ) ---------------- */
-static void level(float *x, int n, int rate) {
+static void level_window(float *x, int n, int rate) {
     int F = rate / 50, nf = n / F; if (nf < 10) return;
     double *db = malloc(sizeof(double) * nf), *so = malloc(sizeof(double) * nf), *g = malloc(sizeof(double) * nf), *t = malloc(sizeof(double) * nf);
     for (int i = 0; i < nf; i++) { double e = 0; for (int j = i * F; j < (i + 1) * F; j++) e += (double) x[j] * x[j]; db[i] = 10 * log10(e / F / (32768.0 * 32768.0) + 1e-12); }
@@ -154,6 +154,43 @@ static void level(float *x, int n, int rate) {
     free(db); free(so); free(g); free(t);
 }
 
+
+/* موازنة لكل جملة: كل مقطع كلام (يفصله سكوت 200 مل) ياخذ رفع واحد ثابت لين مستوى الهدف.
+   رفع بس (الصوت العالي ما ينقصش)، فصوت القريب يقعد زي ما هو والطرف الواطي يطلع. */
+static void level(float *x, int n, int rate) {
+    int F = rate / 50, nf = n / F; if (nf < 10) return;
+    double *db = malloc(sizeof(double) * nf), *so = malloc(sizeof(double) * nf), *g = calloc(nf, sizeof(double)), *t = malloc(sizeof(double) * nf);
+    unsigned char *sp = calloc(nf, 1), *sd = calloc(nf, 1);
+    for (int i = 0; i < nf; i++) { double e = 0; for (int j = i * F; j < (i + 1) * F; j++) e += (double) x[j] * x[j]; db[i] = 10 * log10(e / F / (32768.0 * 32768.0) + 1e-12); }
+    memcpy(so, db, sizeof(double) * nf); qsort(so, nf, sizeof(double), cmpd);
+    double fl = so[(int) (nf * 0.10)];
+    for (int i = 0; i < nf; i++) sp[i] = db[i] > fl + 6 && db[i] > -62;
+    for (int i = 0; i < nf; i++) if (sp[i]) for (int j = i - 2; j <= i + 6; j++) if (j >= 0 && j < nf) sd[j] = 1;
+    const double target = -20, maxb = 16;
+    int i = 0;
+    while (i < nf) {
+        if (!sd[i]) { i++; continue; }
+        int a = i, b = i, quiet = 0;
+        for (int k = i; k < nf; k++) { if (sd[k]) { b = k; quiet = 0; } else if (++quiet > 10) break; }
+        double p = 0; int c = 0;
+        for (int k = a; k <= b; k++) if (sp[k]) { p += pow(10, db[k] / 10); c++; }
+        if (c >= 5) {
+            double G = target - 10 * log10(p / c); if (G < 0) G = 0; if (G > maxb) G = maxb;
+            for (int k = a; k <= b; k++) g[k] = G;
+        }
+        i = b + 1;
+    }
+    for (int pass = 0; pass < 2; pass++) { // انتقال 60 مل على الحواف بس
+        for (int k = 0; k < nf; k++) { double s2 = 0; int c = 0; for (int j = k - 1; j <= k + 1; j++) if (j >= 0 && j < nf) { s2 += g[j]; c++; } t[k] = s2 / c; }
+        memcpy(g, t, sizeof(double) * nf);
+    }
+    for (int k = 0; k < n; k++) {
+        double pos = (double) k / F - 0.5; int a = pos < 0 ? 0 : (int) pos; if (a >= nf - 1) a = nf - 2; double fr = pos - a; if (fr < 0) fr = 0; if (fr > 1) fr = 1;
+        x[k] *= (float) pow(10, (g[a] * (1 - fr) + g[a + 1] * fr) / 20);
+    }
+    free(db); free(so); free(g); free(t); free(sp); free(sd);
+}
+
 /* ---------------- سقف ناعم (نظرة قدام 5 مل) ---------------- */
 static void limit(float *x, int n, int rate) {
     const float ceil = 0.89f * 32767; int L = rate / 200; float rel = 1 - expf(-1.0f / (0.06f * rate));
@@ -168,14 +205,15 @@ static void limit(float *x, int n, int rate) {
 }
 
 void s8_dsp(short *s, int n, int rate, int flags) {
-    if (!(flags & (S8_LEVEL | S8_EQ | S8_LIMIT | S8_DENOISE)) || n < rate / 5) return;
+    if (!(flags & (S8_LEVEL | S8_LEVELOLD | S8_EQ | S8_LIMIT | S8_DENOISE)) || n < rate / 5) return;
     float *x = malloc(sizeof(float) * n);
     for (int i = 0; i < n; i++) x[i] = s[i];
     if (flags & S8_EQ) { Bq hp; bq_hp(&hp, rate, 80, 0.707); for (int i = 0; i < n; i++) x[i] = (float) bq_run(&hp, x[i]); }
     if (flags & S8_DENOISE) denoise(x, n, rate);
-    if (flags & S8_LEVEL) level(x, n, rate);
+    if (flags & S8_LEVELOLD) level_window(x, n, rate);
+    else if (flags & S8_LEVEL) level(x, n, rate);
     if (flags & S8_EQ) { Bq pk; bq_peak(&pk, rate, 2800, 0.9, 3.0); for (int i = 0; i < n; i++) x[i] = (float) bq_run(&pk, x[i]); }
-    if (flags & (S8_LIMIT | S8_LEVEL)) limit(x, n, rate);
+    if (flags & (S8_LIMIT | S8_LEVEL | S8_LEVELOLD)) limit(x, n, rate);
     for (int i = 0; i < n; i++) { float v = x[i]; if (v > 32767) v = 32767; if (v < -32768) v = -32768; s[i] = (short) lrintf(v); }
     free(x);
 }
@@ -183,7 +221,26 @@ void s8_dsp(short *s, int n, int rate, int flags) {
 /* ---------------- الضغط ---------------- */
 static int bwval(int b) { return b == S8_NB ? OPUS_BANDWIDTH_NARROWBAND : b == S8_MB ? OPUS_BANDWIDTH_MEDIUMBAND : b == S8_WB ? OPUS_BANDWIDTH_WIDEBAND : OPUS_BANDWIDTH_SUPERWIDEBAND; }
 
-static int encode_pass(const short *pcm, int n, const unsigned char *sp, int nsp, const S8Opts *o, int sp_bps, int si_bps, S8Buf *og, S8Buf *pkf) {
+/* لكل 20 مل: المحتوى ضيق؟ صوت الخط الضيق ما يطلعش فوق 4 كيلو أبداً (الطاقة هناك تقعد على مستوى الضجة)،
+   وصوتك العريض يطلع هناك في الحروف (س، ش، ف، ت). نحكموا على نافذة نص ثانية. */
+unsigned char *s8_narrow(const short *pcm, int n, int rate, int *outn) {
+    int F = rate / 50, nf = n / F; *outn = nf; if (nf <= 0) return NULL;
+    Bq h1, h2, h3; bq_hp(&h1, rate, 5000, 0.518); bq_hp(&h2, rate, 5000, 0.707); bq_hp(&h3, rate, 5000, 1.932); // بتروورث درجة 6: صوت الخط (تحت 4 كيلو) ما يعديش
+    double *hd = malloc(sizeof(double) * nf), *ad = malloc(sizeof(double) * nf), *so = malloc(sizeof(double) * nf);
+    unsigned char *m = calloc(nf, 1), *wide = calloc(nf, 1), *act = calloc(nf, 1);
+    for (int i = 0; i < nf; i++) { double eh = 0, ea = 0;
+        for (int j = i * F; j < (i + 1) * F; j++) { double h = bq_run(&h3, bq_run(&h2, bq_run(&h1, pcm[j]))); eh += h * h; ea += (double) pcm[j] * pcm[j]; }
+        hd[i] = 10 * log10(eh / F + 1); ad[i] = 10 * log10(ea / F + 1); }
+    memcpy(so, hd, sizeof(double) * nf); qsort(so, nf, sizeof(double), cmpd); double hf = so[(int) (nf * 0.10)];
+    memcpy(so, ad, sizeof(double) * nf); qsort(so, nf, sizeof(double), cmpd); double af = so[(int) (nf * 0.10)];
+    for (int i = 0; i < nf; i++) { act[i] = ad[i] > af + 9; wide[i] = hd[i] > hf + 10; }
+    for (int i = 0; i < nf; i++) { int a = 0, w = 0;
+        for (int j = i - 12; j <= i + 12; j++) if (j >= 0 && j < nf && act[j]) { a++; if (wide[j]) w++; }
+        m[i] = a >= 5 && w * 10 < a; }
+    free(hd); free(ad); free(so); free(wide); free(act); return m;
+}
+
+static int encode_pass(const short *pcm, int n, const unsigned char *sp, int nsp, const S8Opts *o, int sp_bps, int si_bps, S8Buf *og, S8Buf *pkf, const unsigned char *nm, int nnm) {
     const int rate = o->rate, fms = o->fms, fs = rate / 1000 * fms, F = rate / 50;
     int err; OpusEncoder *e = opus_encoder_create(rate, 1, OPUS_APPLICATION_VOIP, &err);
     if (!e) return -1;
@@ -214,6 +271,8 @@ static int encode_pass(const short *pcm, int n, const unsigned char *sp, int nsp
         int speech = 0;
         for (int k = 0; k < fms / 20; k++) { int idx = at / F + k; if (idx < nsp && sp[idx]) speech = 1; }
         opus_encoder_ctl(e, OPUS_SET_BITRATE(speech ? sp_bps : si_bps));
+        if (nm) { int nar = 0; for (int k = 0; k < fms / 20; k++) { int idx = at / F + k; if (idx < nnm && nm[idx]) nar++; }
+            opus_encoder_ctl(e, OPUS_SET_MAX_BANDWIDTH(nar * 2 > fms / 20 ? OPUS_BANDWIDTH_NARROWBAND : bwval(o->maxbw))); }
         unsigned char out[1500];
         int len = opus_encode(e, frame, fs, out, sizeof out);
         if (len < 0) { free(frame); goto fail; }
@@ -241,15 +300,16 @@ int s8_encode(const short *pcm, int n, const unsigned char *sp, int nsp, const S
     double secs = (double) n / o->rate;
     long long limit_b = (long long) (target_bps * secs / 8.0);
     int lo = 6000, hi = 64000, best = -1; S8Buf keep = {0}, keepk = {0};
+    int nnm = o->nnm; const unsigned char *nm = (o->flags & S8_AUTOBW) && o->maxbw > S8_NB ? o->nm : NULL;
     for (int it = 0; it < 8 && lo <= hi; it++) {
         int mid = (lo + hi) / 2; S8Buf b = {0}, k = {0};
-        if (encode_pass(pcm, n, sp, nsp, o, mid, 6000, &b, pkout ? &k : NULL)) { free(b.d); free(k.d); break; }
+        if (encode_pass(pcm, n, sp, nsp, o, mid, 6000, &b, pkout ? &k : NULL, nm, nnm)) { free(b.d); free(k.d); break; }
         if ((long long) b.n <= limit_b) { best = mid; free(keep.d); free(keepk.d); keep = b; keepk = k; lo = mid + 1; }
         else { free(b.d); free(k.d); hi = mid - 1; }
     }
     if (best < 0) {
         S8Buf b = {0}, k = {0};
-        if (!encode_pass(pcm, n, sp, nsp, o, 6000, 6000, &b, pkout ? &k : NULL)) { keep = b; keepk = k; best = 6000; }
+        if (!encode_pass(pcm, n, sp, nsp, o, 6000, 6000, &b, pkout ? &k : NULL, nm, nnm)) { keep = b; keepk = k; best = 6000; }
     }
     *ogg = keep;
     if (pkout) *pkout = keepk; else free(keepk.d);
