@@ -1,4 +1,4 @@
-engine init 1510ms, yt-dlp ؟
+engine init 3506ms, yt-dlp ؟
 video: clip.mp4 276122B video/mp4 audio=false
 trim box hidden: clip has no duration from the server
 audio: clip.mp3 483128B audio/mpeg
@@ -6,9 +6,9 @@ trim: clip.mp4 67153B dur=4
 androidx.test.uiautomator.StaleObjectException
 	at androidx.test.uiautomator.UiObject2.getAccessibilityNodeInfo(UiObject2.java:1018)
 	at androidx.test.uiautomator.UiObject2.click(UiObject2.java:516)
-	at ly.emad.jalib.FlowTest.tap(FlowTest.kt:30)
-	at ly.emad.jalib.FlowTest.tap$default(FlowTest.kt:30)
-	at ly.emad.jalib.FlowTest.flow(FlowTest.kt:74)
+	at ly.emad.jalib.FlowTest.tap(FlowTest.kt:32)
+	at ly.emad.jalib.FlowTest.tap$default(FlowTest.kt:31)
+	at ly.emad.jalib.FlowTest.flow(FlowTest.kt:76)
 	at java.lang.reflect.Method.invoke(Native Method)
 	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
 	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
