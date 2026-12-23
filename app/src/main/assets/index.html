@@ -150,7 +150,7 @@ let callLogExpanded=false,hiddenCallIds=new Set();
 let managerLabels={name:'عماد',subtitle:''},managerLabelUnsub=null;
 function logFirestoreError(path,operation,e){const detail=(e&&e.message)||String(e||'unknown');callDebugError(operation+' '+path+': '+detail);console.error('[Firestore]',operation,path,e);}
 
-const ICON_PATHS={phone:'<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.78.62 2.63a2 2 0 0 1-.45 2.11L8 9.73a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.85.29 1.73.5 2.63.62A2 2 0 0 1 22 16.92z"/>',phoneOff:'<path d="M10.7 5.1A20 20 0 0 1 13 5.7"/><path d="M17.5 14.5 22 19"/><path d="M3 3l18 18"/><path d="M8.3 8.3 5.2 11.4a19.5 19.5 0 0 0 6 6l1.5-1.5"/><path d="M2.1 4.2A2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.5.2 1 .3 1.5"/>',video:'<path d="m22 8-6 4 6 4V8Z"/><rect x="2" y="6" width="14" height="12" rx="2"/>',videoOff:'<path d="m10.7 7.2 1.3.8 4-2v12l-4-2-1.3.8"/><path d="M22 8l-6 4 6 4V8Z"/><path d="m3 3 18 18"/><rect x="2" y="6" width="8" height="12" rx="2"/>',mic:'<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3M8 22h8"/>',micOff:'<path d="m3 3 18 18"/><path d="M9 9v3a3 3 0 0 0 5.1 2.1M15 9V5a3 3 0 0 0-5.8-1"/><path d="M19 10v2a7 7 0 0 1-11.3 5.5M12 19v3M8 22h8"/>',volume:'<path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M19.1 9a5 5 0 0 1 0 6M22 6.8a10 10 0 0 1 0 11.4"/>',ear:'<path d="M20 13a8 8 0 1 0-16 0c0 3 2 4 3 6 1 2 4 2 5 0l1-2"/><path d="M12 13c0-2 3-2 3-5a3 3 0 0 0-6 0"/>',switch:'<path d="m16 3 4 4-4 4"/><path d="M4 7h16M8 21l-4-4 4-4"/><path d="M20 17H4"/>',lock:'<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',history:'<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/>',chevron:'<path d="m6 9 6 6 6-6"/>',chevronUp:'<path d="m18 15-6-6-6 6"/>'};
+const ICON_PATHS={send:'<path d="M22 2 11 13"/><path d="M22 2 15 22 11 13 2 9 22 2z"/>',chat:'<path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 12.5 3 8.5 8.5 0 0 1 21 11.5z"/>',phone:'<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.78.62 2.63a2 2 0 0 1-.45 2.11L8 9.73a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.85.29 1.73.5 2.63.62A2 2 0 0 1 22 16.92z"/>',phoneOff:'<path d="M10.7 5.1A20 20 0 0 1 13 5.7"/><path d="M17.5 14.5 22 19"/><path d="M3 3l18 18"/><path d="M8.3 8.3 5.2 11.4a19.5 19.5 0 0 0 6 6l1.5-1.5"/><path d="M2.1 4.2A2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.5.2 1 .3 1.5"/>',video:'<path d="m22 8-6 4 6 4V8Z"/><rect x="2" y="6" width="14" height="12" rx="2"/>',videoOff:'<path d="m10.7 7.2 1.3.8 4-2v12l-4-2-1.3.8"/><path d="M22 8l-6 4 6 4V8Z"/><path d="m3 3 18 18"/><rect x="2" y="6" width="8" height="12" rx="2"/>',mic:'<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3M8 22h8"/>',micOff:'<path d="m3 3 18 18"/><path d="M9 9v3a3 3 0 0 0 5.1 2.1M15 9V5a3 3 0 0 0-5.8-1"/><path d="M19 10v2a7 7 0 0 1-11.3 5.5M12 19v3M8 22h8"/>',volume:'<path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M19.1 9a5 5 0 0 1 0 6M22 6.8a10 10 0 0 1 0 11.4"/>',ear:'<path d="M20 13a8 8 0 1 0-16 0c0 3 2 4 3 6 1 2 4 2 5 0l1-2"/><path d="M12 13c0-2 3-2 3-5a3 3 0 0 0-6 0"/>',switch:'<path d="m16 3 4 4-4 4"/><path d="M4 7h16M8 21l-4-4 4-4"/><path d="M20 17H4"/>',lock:'<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',history:'<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/>',chevron:'<path d="m6 9 6 6 6-6"/>',chevronUp:'<path d="m18 15-6-6-6 6"/>'};
 function svgIcon(name,size=24){return `<svg class="svg-icon" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[name]||''}</svg>`;}
 
 function lockHeaderButton(){return '<button class="circle" onclick="openPrivateSection()" title="القسم الخاص">'+svgIcon('lock',24)+'</button>'; }
@@ -203,7 +203,7 @@ async function fetchCallIceServers(){
   const fallback=[{urls:'stun:stun.cloudflare.com:3478'},{urls:'stun:stun.l.google.com:19302'}];
   if(iceCache&&iceCache.expiresAt>Date.now()){callDebugMark('ice','cache '+iceCache.list.length+' server(s), expires '+Math.max(0,Math.round((iceCache.expiresAt-Date.now())/60000))+'m');return iceCache.list;}
   if(iceFetchPromise)return iceFetchPromise;
-  iceFetchPromise=(async()=>{const started=performance.now(),controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);try{if(!fb.auth||!fb.auth.currentUser)throw new Error('not signed in');callDebugStep('ice fetch start');let token=await getCallToken(false);let r=await fetch(NOTIFY_WORKER_URL,{method:'POST',signal:controller.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'ice',idToken:token})});let text=await r.text();iceHttpDetail='HTTP '+r.status+' | response hidden for security';callDebugRender();if(r.status===401){token=await getCallToken(true);r=await fetch(NOTIFY_WORKER_URL,{method:'POST',signal:controller.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'ice',idToken:token})});text=await r.text();iceHttpDetail='HTTP '+r.status+' | response hidden for security';callDebugRender();}if(!r.ok)throw new Error('HTTP '+r.status+(r.status===401?' | Worker FIREBASE_API_KEY قد يكون غير صحيح':''));const d=JSON.parse(text),list=Array.isArray(d.iceServers)?d.iceServers:[],urls=list.flatMap(x=>Array.isArray(x.urls)?x.urls:[x.urls]).filter(Boolean);if(!list.length)throw new Error('رد Worker بدون iceServers: '+text.slice(0,260));iceCache={list,expiresAt:Date.now()+86400000};callDebugMark('ice',list.length+' server(s), turn: '+(urls.some(x=>String(x).startsWith('turn:'))?'YES':'NO')+' | fetch '+Math.round(performance.now()-started)+'ms');callDebugStep('ice fetch done');return list;}catch(e){const msg=e&&e.name==='AbortError'?'timeout after 10s':(e.message||String(e));callDebugMark('ice',(iceCache&&iceCache.list?'cache fallback ':'fallback STUN | ')+msg+' | fetch '+Math.round(performance.now()-started)+'ms');callDebugStep('ice fetch error logged; continuing');return iceCache&&iceCache.list?iceCache.list:fallback;}finally{clearTimeout(timer);iceFetchPromise=null;}})();
+  iceFetchPromise=(async()=>{const started=performance.now(),controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);try{if(!fb.auth||!fb.auth.currentUser)throw new Error('not signed in');callDebugStep('ice fetch start');let token=await getCallToken(false);let r=await fetch(NOTIFY_WORKER_URL,{method:'POST',signal:controller.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'ice',idToken:token})});let text=await r.text();iceHttpDetail='HTTP '+r.status+' | response hidden for security';callDebugRender();if(r.status===401){token=await getCallToken(true);r=await fetch(NOTIFY_WORKER_URL,{method:'POST',signal:controller.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'ice',idToken:token})});text=await r.text();iceHttpDetail='HTTP '+r.status+' | response hidden for security';callDebugRender();}if(!r.ok)throw new Error('HTTP '+r.status+(r.status===401?' | Worker FIREBASE_API_KEY قد يكون غير صحيح':''));const d=JSON.parse(text),list=Array.isArray(d.iceServers)?d.iceServers:[],urls=list.flatMap(x=>Array.isArray(x.urls)?x.urls:[x.urls]).filter(Boolean);if(!list.length)throw new Error('رد Worker بدون iceServers: '+text.slice(0,260));iceCache={list,expiresAt:Date.now()+1800000};callDebugMark('ice',list.length+' server(s), turn: '+(urls.some(x=>String(x).startsWith('turn:'))?'YES':'NO')+' | fetch '+Math.round(performance.now()-started)+'ms');callDebugStep('ice fetch done');return list;}catch(e){const msg=e&&e.name==='AbortError'?'timeout after 10s':(e.message||String(e));callDebugMark('ice',(iceCache&&iceCache.list?'cache fallback ':'fallback STUN | ')+msg+' | fetch '+Math.round(performance.now()-started)+'ms');callDebugStep('ice fetch error logged; continuing');return iceCache&&iceCache.list?iceCache.list:fallback;}finally{clearTimeout(timer);iceFetchPromise=null;}})();
   return iceFetchPromise;
 }
 function prefetchCallIce(){if(!fb.auth?.currentUser)return;fetchCallIceServers().catch(e=>callDebugError(e));}
@@ -213,6 +213,7 @@ function notifyAccount(accountId,title,body){
 function openReceiptInApp(url,type){
   const safe=esc(url);
   if(/^image\//.test(type)||/^data:image\//.test(url)) return openSheet(`<h2>الإيصال</h2><img src="${safe}" style="display:block;max-width:100%;max-height:65vh;margin:auto;border-radius:12px"><button class="btn sec" onclick="closeSheet()">إغلاق</button>`);
+  if(window.Android?.openUrl&&/^https?:/.test(url)){Android.openUrl(url);return;}
   return openSheet(`<h2>الإيصال</h2><iframe src="${safe}" style="width:100%;height:65vh;border:1px solid #ddd;border-radius:12px"></iframe><button class="btn sec" onclick="closeSheet()">إغلاق</button>`);
 }
 function cashierSound(){try{const C=window.AudioContext||window.webkitAudioContext,c=new C(),now=c.currentTime;[[784,0,.12],[1047,.13,.16],[1319,.31,.22]].forEach(([f,at,d])=>{const o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,now+at);g.gain.exponentialRampToValueAtTime(.22,now+at+.015);g.gain.exponentialRampToValueAtTime(.0001,now+at+d);o.connect(g).connect(c.destination);o.start(now+at);o.stop(now+at+d+.02);});setTimeout(()=>c.close(),900);}catch(e){}}
@@ -230,7 +231,7 @@ function stopRinging(callId,reason){
   try{const id=callId||activeCallId;if(id&&window.Android?.cancelCallNotification)Android.cancelCallNotification(id);}catch(e){}
   if(reason)callDebugStep('ringing stopped ('+reason+')');
 }
-const APP_BUILD_VERSION='1.0.22',APP_BUILD_TIME='2026-12-16 19:48';
+const APP_BUILD_VERSION='2.0',APP_BUILD_TIME='2026-12-23';
 let callStream=null,callAudioOn=true,callVideoOn=true,callSpeakerOn=true,callModeVideo=false,callConnectedAt=0,mediaPermissionReady=false,callIceQueue=[],activeCallId=null,callDocId='—',callCallerUid='—',callCalleeUid='—',callRole='—',answerApplied=false,callInProgress=false,incomingPromptId=null,callSignalUnsubs=[],callAttemptTimer=null,firstCandidateWriteLogged=false;
 try{['callInProgress','activeCallId','ledger_callInProgress','ledger_activeCallId'].forEach(k=>{localStorage.removeItem(k);sessionStorage.removeItem(k);});}catch(e){}
 const FORCE_RELAY=localStorage.getItem('ledger_force_relay')==='1';
@@ -242,7 +243,7 @@ function callDebugTime(){return new Date().toLocaleTimeString('en-GB');}
 function callDebugMark(k,v){callDebug[k]=v+' ('+callDebugTime()+')';callDebugRender();}
 function callDebugStep(v){callDebug.trace.push(callDebugTime()+' '+v);if(callDebug.trace.length>20)callDebug.trace.shift();callDebugRender();}
 function callDebugError(e){const msg=e&&e.stack?e.stack.slice(0,500):(e&&e.message||String(e));callDebugMark('error',msg);try{toast('خطأ في المكالمة: '+String(msg).slice(0,140));}catch(_){} }
-function callSetupFailure(label,e){const msg=e&&e.name==='AbortError'?'timeout after 10s':(e&&e.message||String(e));callDebugStep(label+' error: '+msg);callDebugError(new Error(label+': '+msg));callInProgress=false;incomingPromptId=null;stopRinging(activeCallId,'setup failure');const h=document.querySelector('#sheet .hint');if(h)h.textContent='تعذر الاتصال، تحقق من الإنترنت';}
+function callSetupFailure(label,e){const msg=e&&e.name==='AbortError'?'timeout after 10s':(e&&e.message||String(e));callDebugStep(label+' error: '+msg);callDebugError(new Error(label+': '+msg));callInProgress=false;incomingPromptId=null;stopRinging(activeCallId,'setup failure');releaseFailedCall();const h=document.querySelector('#sheet .hint');if(h)h.textContent='تعذر الاتصال، تحقق من الإنترنت';}
 function withCallTimeout(p,label){let timer;return Promise.race([p,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(label+' timeout after 10s')),10000)})]).finally(()=>clearTimeout(timer));}
 function clearCallAttemptTimer(){if(callAttemptTimer){clearTimeout(callAttemptTimer);callAttemptTimer=null;}}
 function startCallAttemptTimer(){clearCallAttemptTimer();callAttemptTimer=setTimeout(()=>{callDebugStep('call timeout after 45s');const h=document.querySelector('#sheet .hint');if(h)h.textContent='تعذر الاتصال، تحقق من الإنترنت';endCall('timeout','لم يتم الرد');},45000);}
@@ -252,7 +253,7 @@ window.addEventListener('error',e=>{callDebugError(e.error||e.message||e);try{to
 function callDebugPanel(){return '<pre id="callDebug" dir="ltr" style="display:none;white-space:pre-wrap;text-align:left;direction:ltr;background:#111827;color:#D1FAE5;border-radius:10px;padding:9px;font:11px monospace;max-height:190px;overflow:auto;margin:10px 0">بدء التشخيص…</pre>';}
 function callDebugCandidate(c,remote){const text=c&&c.candidate||'';const typ=(text.match(/ typ (host|srflx|relay) /)||[])[1];if(typ){(remote?callDebug.remote:callDebug.local)[typ]++;callDebugRender();}}
 function callDebugPeer(pc){const update=()=>{callDebug.gather=pc.iceGatheringState;callDebug.iceState=pc.iceConnectionState;callDebug.conn=pc.connectionState;callDebug.signal=pc.signalingState;callDebugRender();};['icegatheringstatechange','iceconnectionstatechange','connectionstatechange','signalingstatechange'].forEach(x=>pc.addEventListener(x,update));update();startCallStats(pc);}
-function startCallStats(pc){if(callStatsTimer)clearInterval(callStatsTimer);const sample=async()=>{try{const st=await pc.getStats(),out=[],inn=[],pairs=[];st.forEach(r=>{if(r.type==='outbound-rtp'&&(r.kind==='audio'||r.mediaType==='audio'))out.push(r);if(r.type==='inbound-rtp'&&(r.kind==='audio'||r.mediaType==='audio'))inn.push(r);if(r.type==='inbound-rtp'&&(r.kind==='video'||r.mediaType==='video'))callDebug.videoIn='framesDecoded '+(r.framesDecoded??'—')+' | fps '+(r.framesPerSecond??'—')+' | dropped '+(r.framesDropped??'—')+' | freezes '+(r.freezeCount??'—')+' | '+(r.bytesReceived??0)+' bytes';if(r.type==='outbound-rtp'&&(r.kind==='video'||r.mediaType==='video'))callDebug.videoOut='framesEncoded '+(r.framesEncoded??'—')+' | fps '+(r.framesPerSecond??'—')+' | limit '+(r.qualityLimitationReason??'—')+' | '+(r.bytesSent??0)+' bytes';if(r.type==='candidate-pair'&&(r.state==='succeeded'||r.nominated||r.selected))pairs.push(r);});const oBytes=out.reduce((n,r)=>n+(r.bytesSent||0),0),oPackets=out.reduce((n,r)=>n+(r.packetsSent||0),0),iBytes=inn.reduce((n,r)=>n+(r.bytesReceived||0),0),iPackets=inn.reduce((n,r)=>n+(r.packetsReceived||0),0);callDebug.audioOut=oBytes+' bytes / '+oPackets+' packets';callDebug.audioIn=iBytes+' bytes / '+iPackets+' packets';callDebug.audioLevel=inn.map(r=>r.audioLevel??'—').join(',')||'—';const pair=pairs[0];if(pair)callDebug.candidatePair='rtt '+(pair.currentRoundTripTime??'—')+'s | outgoing '+(pair.availableOutgoingBitrate??'—')+' bps';const tracks=pc.getSenders().map(x=>x.track).filter(Boolean);callDebug.mic=tracks.filter(t=>t.kind==='audio').map(t=>'enabled='+t.enabled+' muted='+t.muted+' state='+t.readyState).join(' | ')||'—';callDebug.senders=String(pc.getSenders().length);callDebug.receivers=String(pc.getReceivers().length);callDebugRender();}catch(e){callDebugMark('error','getStats: '+(e.message||e));}};sample();callStatsTimer=setInterval(sample,2000);}
+function startCallStats(pc){if(callStatsTimer)clearInterval(callStatsTimer);const sample=async()=>{if(!document.querySelector('#callDebug.debug-visible'))return;try{const st=await pc.getStats(),out=[],inn=[],pairs=[];st.forEach(r=>{if(r.type==='outbound-rtp'&&(r.kind==='audio'||r.mediaType==='audio'))out.push(r);if(r.type==='inbound-rtp'&&(r.kind==='audio'||r.mediaType==='audio'))inn.push(r);if(r.type==='inbound-rtp'&&(r.kind==='video'||r.mediaType==='video'))callDebug.videoIn='framesDecoded '+(r.framesDecoded??'—')+' | fps '+(r.framesPerSecond??'—')+' | dropped '+(r.framesDropped??'—')+' | freezes '+(r.freezeCount??'—')+' | '+(r.bytesReceived??0)+' bytes';if(r.type==='outbound-rtp'&&(r.kind==='video'||r.mediaType==='video'))callDebug.videoOut='framesEncoded '+(r.framesEncoded??'—')+' | fps '+(r.framesPerSecond??'—')+' | limit '+(r.qualityLimitationReason??'—')+' | '+(r.bytesSent??0)+' bytes';if(r.type==='candidate-pair'&&(r.state==='succeeded'||r.nominated||r.selected))pairs.push(r);});const oBytes=out.reduce((n,r)=>n+(r.bytesSent||0),0),oPackets=out.reduce((n,r)=>n+(r.packetsSent||0),0),iBytes=inn.reduce((n,r)=>n+(r.bytesReceived||0),0),iPackets=inn.reduce((n,r)=>n+(r.packetsReceived||0),0);callDebug.audioOut=oBytes+' bytes / '+oPackets+' packets';callDebug.audioIn=iBytes+' bytes / '+iPackets+' packets';callDebug.audioLevel=inn.map(r=>r.audioLevel??'—').join(',')||'—';const pair=pairs[0];if(pair)callDebug.candidatePair='rtt '+(pair.currentRoundTripTime??'—')+'s | outgoing '+(pair.availableOutgoingBitrate??'—')+' bps';const tracks=pc.getSenders().map(x=>x.track).filter(Boolean);callDebug.mic=tracks.filter(t=>t.kind==='audio').map(t=>'enabled='+t.enabled+' muted='+t.muted+' state='+t.readyState).join(' | ')||'—';callDebug.senders=String(pc.getSenders().length);callDebug.receivers=String(pc.getReceivers().length);callDebugRender();}catch(e){callDebugMark('error','getStats: '+(e.message||e));}};sample();callStatsTimer=setInterval(sample,2000);}
 
 function stopCallStats(){if(callStatsTimer){clearInterval(callStatsTimer);callStatsTimer=null;}}
 async function getCallMedia(constraints){try{const c=Object.assign({},constraints);if(c.video===true)c.video={width:{ideal:640},height:{ideal:480},frameRate:{ideal:15,max:20},facingMode:'user'};const stream=await navigator.mediaDevices.getUserMedia(c);callAudioOn=true;stream.getAudioTracks().forEach(t=>t.enabled=true);callDebugMark('gum','OK');return stream;}catch(e){callDebugMark('gum',e&&e.name?e.name+': '+(e.message||''):String(e));throw e;}}
@@ -313,20 +314,20 @@ async function createOutgoingCall(accountId,mode,targetUid){
   else {callDebugStep('manager lookup start');const managerRead=fb.db.doc('meta/admin').get();const timeout=new Promise((_,reject)=>setTimeout(()=>reject(new Error('manager lookup timeout after 5s')),5000));const adminSnap=await Promise.race([managerRead,timeout]);callDebugStep('manager lookup done');calleeUid=adminSnap.data()?.uid;callRole='viewer';}
   if(!calleeUid)throw new Error('لا يوجد طرف للاتصال');
   if(calleeUid===me.uid){callDebugError(new Error('تم منع الاتصال بالنفس: الهدف هو نفس المستخدم الحالي'));if(window.Android?.stopCallRingtone)Android.stopCallRingtone();throw new Error('لا يمكن الاتصال بنفس الجهاز');}
-  callCallerUid=me.uid;callCalleeUid=calleeUid;const ref=fb.db.collection('calls').doc();callDoc=ref;callDocId=ref.id;activeCallId=ref.id;callConnectedAt=0;answerApplied=false;callIceQueue=[];callDebugRender();
+  callCallerUid=me.uid;callCalleeUid=calleeUid;const ref=fb.db.collection('calls').doc();callDoc=ref;callDocId=ref.id;activeCallId=ref.id;callIsCaller=true;iceRestartN=0;lastRestartAnswered=0;nativeCallStart(ref.id,isAdmin?callLabel(account):managerCallLabel(),mode==='video');callConnectedAt=0;answerApplied=false;callIceQueue=[];callDebugRender();
   callDebugStep('call doc write start');startCallAttemptTimer();
   await withCallTimeout(ref.set({callerUid:me.uid,calleeUid,callerName:me.admin?managerCallLabel():callLabel(acc(accountId)),accountId,mode,status:'preparing',created:Date.now()}),'call doc write');
   callDebugStep('call doc write done');
   const isCaller = me.uid === callCallerUid;
   const localCandidateCollection = isCaller ? 'callerCandidates' : 'calleeCandidates';
   const remoteCandidateCollection = isCaller ? 'calleeCandidates' : 'callerCandidates';
-  const iceServers=await fetchCallIceServers();const rtcOptions={iceServers};if(FORCE_RELAY)rtcOptions.iceTransportPolicy='relay';callPc=new RTCPeerConnection(rtcOptions);callDebugStep('pc created');callDebugPeer(callPc);callPc.onconnectionstatechange=()=>{const state=callPc.connectionState;if(state==='connected')callConnected();else if((state==='failed'||state==='closed')&&callInProgress)endCall('connection-'+state,'تعذر الاتصال بالطرف الآخر');else{const h=document.querySelector('#sheet .hint');if(h)h.textContent='جاري الاتصال…';}};addCallTracks(callPc);callPc.ontrack=e=>{attachRemoteMedia(e.streams[0]||new MediaStream([e.track]),e.track);};
+  const iceServers=await fetchCallIceServers();const rtcOptions={iceServers};if(FORCE_RELAY)rtcOptions.iceTransportPolicy='relay';callPc=new RTCPeerConnection(rtcOptions);callDebugStep('pc created');callDebugPeer(callPc);callPc.onconnectionstatechange=onCallConnectionState;addCallTracks(callPc);callPc.ontrack=e=>{attachRemoteMedia(e.streams[0]||new MediaStream([e.track]),e.track);};
   callPc.onicecandidate=e=>{if(e.candidate){callDebugCandidate(e.candidate,false);writeIceCandidate(ref,localCandidateCollection,{candidate:e.candidate.toJSON()});}};
   listenRemoteCandidates(ref,remoteCandidateCollection);callDebugStep('listening '+remoteCandidateCollection);
   const offer=await callPc.createOffer();callDebugStep('offer created');callDebugMark('offer','created');await callPc.setLocalDescription(offer);
   await withCallTimeout(ref.update({status:'ringing',offer:{type:offer.type,sdp:offer.sdp}}),'offer send');callDebugStep('offer sent');callDebugMark('offer','sent');setCallStatus('يرن…');
   notifyWorker({type:'call',accountId,targetUid:calleeUid,callId:ref.id,mode,callerName:me.admin?managerCallLabel():callLabel(acc(accountId)),callName:me.admin?'':callLabel(acc(accountId)),managerCallName:me.admin?managerCallLabel():''}).catch(callDebugError);
-  trackCallListener(ref.onSnapshot(async s=>{const d=s.data();if(d?.answer&&!answerApplied){answerApplied=true;clearCallAttemptTimer();stopRinging(ref.id,'answer received');callDebugStep('answer received');callDebugMark('answer','received');try{await callPc.setRemoteDescription(new RTCSessionDescription(d.answer));callDebugStep('remote desc set');await flushCallIce();const h=document.querySelector('#sheet .hint');if(h)h.textContent='تم الاتصال';}catch(e){callDebugError(e);}}if(d?.status==='rejected'||d?.status==='declined'){stopRinging(ref.id,'call declined');endCall('declined','تم رفض المكالمة');}else if(d?.status==='busy'){stopRinging(ref.id,'busy');endCall('busy','الطرف الآخر في مكالمة');}else if(d?.status==='active'){stopRinging(ref.id,'call active');}else if(d?.status==='ended'){stopRinging(ref.id,'call ended');endCall('remote-ended','تم إنهاء المكالمة');}},callDebugError));
+  trackCallListener(ref.onSnapshot(async s=>{const d=s.data();if(d?.answer&&!answerApplied){answerApplied=true;clearCallAttemptTimer();stopRinging(ref.id,'answer received');callDebugStep('answer received');callDebugMark('answer','received');try{await callPc.setRemoteDescription(new RTCSessionDescription(d.answer));callDebugStep('remote desc set');await flushCallIce();const h=document.querySelector('#sheet .hint');if(h)h.textContent='تم الاتصال';}catch(e){callDebugError(e);}}if(d?.status==='rejected'||d?.status==='declined'){stopRinging(ref.id,'call declined');endCall('declined','تم رفض المكالمة');}else if(d?.status==='busy'){stopRinging(ref.id,'busy');endCall('busy','الطرف الآخر في مكالمة');}else if(d?.status==='active'){stopRinging(ref.id,'call active');}else if(d?.status==='ended'){stopRinging(ref.id,'call ended');endCall('remote-ended','تم إنهاء المكالمة');}handleRestartSignals(d);},callDebugError));
 }
 function trackCallListener(unsub){if(typeof unsub==='function')callSignalUnsubs.push(unsub);return unsub;}
 function removeCallListeners(){callSignalUnsubs.splice(0).forEach(u=>{try{u();}catch(e){}});}
@@ -354,11 +355,37 @@ function callConnected(){callConnectedAt=callConnectedAt||Date.now();applyCallAu
 function callDurationText(){const sec=Math.max(0,Math.floor((Date.now()-(callConnectedAt||Date.now()))/1000));return String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');}
 function toggleCallFullscreen(){const sheet=document.getElementById('sheet'),stage=document.getElementById('callStage');if(!sheet||!stage)return;sheet.classList.toggle('call-fullscreen');stage.classList.toggle('call-fullscreen-stage');}
 
-function toggleCallAudio(){if(!callStream)return;callAudioOn=!callAudioOn;callStream.getAudioTracks().forEach(t=>t.enabled=callAudioOn);if(window.Android?.callAudio)Android.callAudio(callAudioOn);const b=document.getElementById('callAudioBtn');if(b)b.innerHTML=`<span class="control-icon">${svgIcon(callAudioOn?'mic':'micOff',24)}</span><span class="control-label">${callAudioOn?'كتم':'فتح الصوت'}</span>`;}
+function toggleCallAudio(){if(!callStream)return;callAudioOn=!callAudioOn;callStream.getAudioTracks().forEach(t=>t.enabled=callAudioOn);const b=document.getElementById('callAudioBtn');if(b)b.innerHTML=`<span class="control-icon">${svgIcon(callAudioOn?'mic':'micOff',24)}</span><span class="control-label">${callAudioOn?'كتم':'فتح الصوت'}</span>`;}
 function toggleCallSpeaker(){callSpeakerOn=!callSpeakerOn;applyCallAudioRoute();}
 function toggleCallVideo(){if(!callStream)return;callVideoOn=!callVideoOn;callStream.getVideoTracks().forEach(t=>t.enabled=callVideoOn);const b=document.getElementById('callVideoBtn');if(b)b.innerHTML=`<span class="control-icon">${svgIcon(callVideoOn?'video':'videoOff',24)}</span><span class="control-label">${callVideoOn?'كاميرا':'فيديو'}</span>`;}
-async function endCall(reason='hangup',notice){const endingId=activeCallId;if(callStatusTimer){clearInterval(callStatusTimer);callStatusTimer=null;}if(remoteAudioRetryTimer){clearTimeout(remoteAudioRetryTimer);remoteAudioRetryTimer=null;}try{try{stopCallStats();stopRinging(endingId,reason);if(window.Android?.callAudio)Android.callAudio(false);}catch(e){callDebugError(e);}try{if(incomingOverlayUnsub){incomingOverlayUnsub();incomingOverlayUnsub=null;}}catch(e){callDebugError(e);}try{clearCallAttemptTimer();}catch(e){callDebugError(e);}try{incomingPromptId=null;removeCallListeners();activeCallId=null;answerApplied=false;}catch(e){callDebugError(e);}try{if(callPc){callPc.close();callPc=null;}}catch(e){callDebugError(e);}const oldCallDoc=callDoc;callDoc=null;try{if(oldCallDoc){oldCallDoc.update({status:'ended',endedAt:Date.now(),duration:callConnectedAt?callDurationText():''}).catch(callDebugError);}}catch(e){callDebugError(e);}try{if(callStream){callStream.getTracks().forEach(t=>t.stop());callStream=null;}}catch(e){callDebugError(e);}callInProgress=false;callDebugStep('guard reset ('+reason+')');const finalNotice=notice||'تم إنهاء المكالمة';try{closeSheet();openSheet('<h2>'+finalNotice+(callConnectedAt?' · '+callDurationText():'')+'</h2><button class=\"btn sec\" onclick=\"closeSheet()\">إغلاق</button>');} catch(e){callDebugError(e);}}finally{callInProgress=false;}}
+async function endCall(reason='hangup',notice){const endingId=activeCallId;if(callStatusTimer){clearInterval(callStatusTimer);callStatusTimer=null;}if(remoteAudioRetryTimer){clearTimeout(remoteAudioRetryTimer);remoteAudioRetryTimer=null;}try{try{stopCallStats();stopRinging(endingId,reason);nativeCallEnd();}catch(e){callDebugError(e);}try{if(incomingOverlayUnsub){incomingOverlayUnsub();incomingOverlayUnsub=null;}}catch(e){callDebugError(e);}try{clearCallAttemptTimer();}catch(e){callDebugError(e);}try{incomingPromptId=null;removeCallListeners();activeCallId=null;answerApplied=false;}catch(e){callDebugError(e);}try{if(callPc){callPc.close();callPc=null;}}catch(e){callDebugError(e);}const oldCallDoc=callDoc;callDoc=null;try{if(oldCallDoc){oldCallDoc.update({status:'ended',endedAt:Date.now(),duration:callConnectedAt?callDurationText():''}).catch(callDebugError);}}catch(e){callDebugError(e);}try{if(callStream){callStream.getTracks().forEach(t=>t.stop());callStream=null;}}catch(e){callDebugError(e);}callInProgress=false;callDebugStep('guard reset ('+reason+')');const finalNotice=notice||'تم إنهاء المكالمة';try{closeSheet();openSheet('<h2>'+finalNotice+(callConnectedAt?' · '+callDurationText():'')+'</h2><button class=\"btn sec\" onclick=\"closeSheet()\">إغلاق</button>');} catch(e){callDebugError(e);}}finally{callInProgress=false;}}
 function endVideoCall(){return endCall('hangup');}
+/* ---- 2.0: call lifecycle shared with the phone (audio, call service, reconnection) ---- */
+let callHeartbeatTimer=null,iceRestartTimer=null,iceGiveUpTimer=null,iceRestartN=0,callIsCaller=false,lastRestartAnswered=0;
+function liveCall(){return !!(callPc||callStream||activeCallId);}
+function nativeCallStart(id,name,video){try{window.Android?.callStarted?.(id||'',name||'',!!video);}catch(e){}if(callHeartbeatTimer)clearInterval(callHeartbeatTimer);callHeartbeatTimer=setInterval(()=>{try{window.Android?.callHeartbeat?.();}catch(e){}lastActivity=Date.now();},5000);}
+function nativeCallEnd(){if(callHeartbeatTimer){clearInterval(callHeartbeatTimer);callHeartbeatTimer=null;}clearIceTimers();try{window.Android?.callEnded?.();}catch(e){}try{window.Android?.callAudio?.(false);}catch(e){}}
+function clearIceTimers(){if(iceRestartTimer){clearTimeout(iceRestartTimer);iceRestartTimer=null;}if(iceGiveUpTimer){clearTimeout(iceGiveUpTimer);iceGiveUpTimer=null;}}
+/* A call that failed while starting: give back the microphone, camera and the phone's audio, and tell the other side. */
+function releaseFailedCall(){try{removeCallListeners();}catch(e){}try{if(callPc){callPc.close();callPc=null;}}catch(e){}try{if(callStream){callStream.getTracks().forEach(t=>t.stop());callStream=null;}}catch(e){}try{if(callDoc){callDoc.update({status:'ended',endedAt:Date.now(),endedReason:'setup failure'}).catch(()=>{});}}catch(e){}callDoc=null;activeCallId=null;answerApplied=false;stopOutgoingRingback();clearCallAttemptTimer();nativeCallEnd();}
+function onCallConnectionState(){const st=callPc?.connectionState;if(!st)return;if(st==='connected'){clearIceTimers();callConnected();return;}
+  if(st==='closed'){if(callInProgress)endCall('connection-closed','تعذر الاتصال بالطرف الآخر');return;}
+  if(st==='disconnected'||st==='failed'){
+    if(!callConnectedAt){if(st==='failed'&&callInProgress)endCall('connection-failed','تعذر الاتصال بالطرف الآخر');return;}
+    setCallStatus('يعاود يتصل…');scheduleIceRestart(st==='failed'?0:2500);
+    if(!iceGiveUpTimer)iceGiveUpTimer=setTimeout(()=>{iceGiveUpTimer=null;if(callPc&&callPc.connectionState!=='connected'&&callInProgress)endCall('connection-lost','انقطع الاتصال');},25000);
+    return;}
+  const h=document.querySelector('#sheet .hint');if(h)h.textContent='جاري الاتصال…';}
+/* Network changed (Wi-Fi <-> mobile data): the caller renegotiates the route without dropping the call. */
+function scheduleIceRestart(delay){if(!callIsCaller||!callDoc||!callPc||iceRestartTimer)return;iceRestartTimer=setTimeout(async()=>{iceRestartTimer=null;try{if(!callPc||callPc.connectionState==='connected')return;const n=++iceRestartN;const offer=await callPc.createOffer({iceRestart:true});await callPc.setLocalDescription(offer);await callDoc.update({restartOffer:{n,type:offer.type,sdp:offer.sdp}});callDebugStep('ice restart offer '+n);}catch(e){callDebugError(e);}},delay);}
+async function handleRestartSignals(d){try{if(!callPc||!d)return;
+  if(callIsCaller){const a=d.restartAnswer;if(a&&a.n===iceRestartN&&a.n>lastRestartAnswered&&callPc.signalingState==='have-local-offer'){lastRestartAnswered=a.n;await callPc.setRemoteDescription(new RTCSessionDescription({type:a.type,sdp:a.sdp}));callDebugStep('ice restart answer '+a.n);}}
+  else{const o=d.restartOffer;if(o&&o.n>lastRestartAnswered){lastRestartAnswered=o.n;await callPc.setRemoteDescription(new RTCSessionDescription({type:o.type,sdp:o.sdp}));const ans=await callPc.createAnswer();await callPc.setLocalDescription(ans);await callDoc.update({restartAnswer:{n:o.n,type:ans.type,sdp:ans.sdp}});callDebugStep('ice restart answered '+o.n);}}
+}catch(e){callDebugError(e);}}
+window.addEventListener('online',()=>{if(callPc&&callConnectedAt&&callPc.connectionState!=='connected')scheduleIceRestart(500);});
+function shareNativeSession(u,admin){try{if(!window.Android?.setSession||!u)return;Android.setSession(JSON.stringify({refreshToken:u.refreshToken,uid:u.uid,apiKey:FIREBASE_CONFIG.apiKey,projectId:FIREBASE_CONFIG.projectId,admin:!!admin,name:admin?managerCallLabel():(u.email||'').replace('@'+USER_DOMAIN,'')}));}catch(e){}}
+window.onAppVisible=function(v){if(v&&me)try{shareNativeSession(fb.auth.currentUser,!RO);}catch(e){}};
+window.onFcmTokenChanged=function(t){if(me)registerFcmToken();};
 function watchIncomingCalls(){
   if(callUnsub){try{callUnsub();}catch(e){callDebugError(e);}callUnsub=null;}
   callUnsub=fb.db.collection('calls').where('calleeUid','==',me.uid).onSnapshot(s=>s.docChanges().forEach(ch=>{const d=ch.doc.data();if(ch.type==='added'&&d.status==='ringing'&&d.callerUid!==me.uid&&!seenIncomingCalls.has(ch.doc.id)){seenIncomingCalls.add(ch.doc.id);showIncomingCall(ch.doc.id,d);}}),e=>{logFirestoreError('/calls where calleeUid='+me.uid,'onSnapshot',e);toast('تعذّر استقبال المكالمة: '+authErr(e));});
@@ -372,8 +399,8 @@ function incomingCallerLabel(d){
   }catch(e){}
   return d?.callerName||managerCallLabel();
 }
-function showIncomingCall(id,d){if(callInProgress&&incomingPromptId!==id)return;if(incomingPromptId===id)return;callInProgress=true;incomingPromptId=id;callDebugReset();callDocId=id;callDebugRender();callDebugStep('call doc received');if(window.Android?.startCallRingtone)Android.startCallRingtone(id);try{if(incomingOverlayUnsub)incomingOverlayUnsub();}catch(e){callDebugError(e);}incomingOverlayUnsub=fb.db.collection('calls').doc(id).onSnapshot(s=>{const x=s.data();if(!s.exists||!x||x.status!=='ringing'){stopRinging(id,'call doc status '+(x?.status||'missing'));try{if(!s.exists||x?.status==='missed')window.Android?.showMissedCallNotification?.(d.callerName||'مدير الحسابات');}catch(e){}try{if(incomingOverlayUnsub){incomingOverlayUnsub();incomingOverlayUnsub=null;}}catch(e){}incomingPromptId=null;callInProgress=false;try{closeSheet();}catch(e){}}},callDebugError);openSheet(`<h2 ${callTitleAttrs()}>مكالمة واردة</h2><div class="hint" style="text-align:center;font-size:17px">${esc(incomingCallerLabel(d))} يطلب ${d.mode==='video'?'مكالمة فيديو':'مكالمة صوتية'}</div>${callDebugPanel()}<button class="btn main" onclick="acceptIncomingCall('${id}')">قبول</button><button class="btn danger" onclick="rejectIncomingCall('${id}')">رفض</button>`);}
-window.handleIncomingCallNotification=function(id,mode,callerName,action){let tries=0;const open=()=>{if(callInProgress)return;if(!fb.ready||!me){if(tries++<30)setTimeout(open,500);return;}fb.db.collection('calls').doc(id).get().then(s=>{const d=s.data();if(d&&d.status==='ringing'&&d.calleeUid===me.uid&&d.callerUid!==me.uid){seenIncomingCalls.add(id);if(action==='reject'){fb.db.collection('calls').doc(id).update({status:'declined',endedAt:Date.now()}).catch(callDebugError);return;}showIncomingCall(id,Object.assign({mode:mode||'audio',callerName:callerName||'صاحب الحساب'},d));if(action==='accept')setTimeout(()=>acceptIncomingCall(id),120);}else if(!d||d.status!=='ringing'){toast('انتهت المكالمة أو تم الرد عليها');}}).catch(e=>{callDebugError(e);if(tries++<3)setTimeout(open,700);});};open();};
+function showIncomingCall(id,d,opts){if(callInProgress&&incomingPromptId!==id){if(liveCall())fb.db.collection('calls').doc(id).update({status:'busy',endedAt:Date.now()}).catch(()=>{});return;}if(incomingPromptId===id)return;callInProgress=true;incomingPromptId=id;callDebugReset();callDocId=id;callDebugRender();callDebugStep('call doc received');if(!opts?.silent&&window.Android?.startCallRingtone)Android.startCallRingtone(id);try{if(incomingOverlayUnsub)incomingOverlayUnsub();}catch(e){callDebugError(e);}incomingOverlayUnsub=fb.db.collection('calls').doc(id).onSnapshot(s=>{const x=s.data();if(!s.exists||!x||x.status!=='ringing'){stopRinging(id,'call doc status '+(x?.status||'missing'));try{if(!s.exists||x?.status==='missed')window.Android?.showMissedCallNotification?.(d.callerName||'مدير الحسابات');}catch(e){}try{if(incomingOverlayUnsub){incomingOverlayUnsub();incomingOverlayUnsub=null;}}catch(e){}incomingPromptId=null;callInProgress=false;try{closeSheet();}catch(e){}}},callDebugError);openSheet(`<h2 ${callTitleAttrs()}>مكالمة واردة</h2><div class="hint" style="text-align:center;font-size:17px">${esc(incomingCallerLabel(d))} يطلب ${d.mode==='video'?'مكالمة فيديو':'مكالمة صوتية'}</div>${callDebugPanel()}<button class="btn main" onclick="acceptIncomingCall('${id}')">قبول</button><button class="btn danger" onclick="rejectIncomingCall('${id}')">رفض</button>`);}
+window.handleIncomingCallNotification=function(id,mode,callerName,action){let tries=0;const open=()=>{if(callInProgress)return;if(!fb.ready||!me||!roleReady){if(tries===4&&!me)toast('سجّل الدخول باش ترد على المكالمة');if(tries++<90)setTimeout(open,500);return;}fb.db.collection('calls').doc(id).get().then(s=>{const d=s.data();if(d&&d.status==='ringing'&&d.calleeUid===me.uid&&d.callerUid!==me.uid){seenIncomingCalls.add(id);if(action==='reject'){fb.db.collection('calls').doc(id).update({status:'declined',endedAt:Date.now()}).catch(callDebugError);return;}showIncomingCall(id,Object.assign({mode:mode||'audio',callerName:callerName||'صاحب الحساب'},d),{silent:action==='accept'});if(action==='accept')setTimeout(()=>acceptIncomingCall(id),120);}else if(!d||d.status!=='ringing'){toast('انتهت المكالمة أو تم الرد عليها');}}).catch(e=>{callDebugError(e);if(tries++<3)setTimeout(open,700);});};open();};
 async function rejectIncomingCall(id){try{incomingPromptId=null;stopRinging(id,'decline');try{if(incomingOverlayUnsub){incomingOverlayUnsub();incomingOverlayUnsub=null;}}catch(e){callDebugError(e);}await fb.db.collection('calls').doc(id).update({status:'declined',endedAt:Date.now()}).catch(callDebugError);try{closeSheet();}catch(e){}}finally{callInProgress=false;}}
 async function acceptIncomingCall(id){
   if(activeCallId===id&&callPc)return;
@@ -397,9 +424,9 @@ async function acceptIncomingCall(id){
 async function startIncomingCall(id){
   try{
     if(activeCallId&&callPc){try{callPc.close();}catch(e){}callPc=null;}
-    activeCallId=id;callDocId=id;callConnectedAt=0;answerApplied=false;callIceQueue=[];
+    activeCallId=id;callDocId=id;callConnectedAt=0;answerApplied=false;callIceQueue=[];callIsCaller=false;iceRestartN=0;lastRestartAnswered=0;
     callDebugStep('call doc read start');
-    const ref=fb.db.collection('calls').doc(id),snap=await withCallTimeout(ref.get(),'call doc read'),d=snap.data();
+    const ref=fb.db.collection('calls').doc(id),snap=await withCallTimeout(ref.get(),'call doc read'),d=snap.data();callDoc=ref;
     callDebugStep('call doc read done');
     if(!d)throw new Error('call doc not found');
     callCallerUid=d.callerUid||'—';callCalleeUid=d.calleeUid||me.uid;callRole=me?.admin?'manager':'viewer';
@@ -410,12 +437,13 @@ async function startIncomingCall(id){
     callDebugRender();callDebugMark('offer','received');
     // Open the call screen before network/media awaits so the user immediately sees progress and diagnostics.
     openSheet(`<h2 ${callTitleAttrs()}>${videoMode?'مكالمة فيديو':'مكالمة صوتية'}</h2>${videoMode?`<div class="call-stage" id="callStage"><video id="callRemoteVideo" autoplay playsinline></video><audio id="callRemoteAudio" autoplay playsinline></audio><video id="callLocalVideo" autoplay playsinline muted style="position:absolute;right:12px;bottom:12px;width:110px;height:145px;border:2px solid #fff;border-radius:12px"></video><div class="call-label">أنت <button style="border:0;background:none;color:#fff" onclick="toggleCallFullscreen()">⛶</button></div></div>`:`<div class="voice-call-stage" id="callStage"><div class="voice-avatar">${esc((callerLabel||'م')[0])}</div><div class="voice-name">${esc(callerLabel)}</div><div id="callStatus" class="voice-status">جاري الاتصال…</div><audio id="callRemoteAudio" class="call-audio-hidden" autoplay playsinline></audio></div>`}${callDebugPanel()}<div class="call-controls">${controlMarkup('callSpeakerBtn',callSpeakerOn?'volume':'ear',callSpeakerOn?'سبيكر':'سماعة','toggleCallSpeaker()')}${controlMarkup('callAudioBtn',callAudioOn?'mic':'micOff',callAudioOn?'كتم':'فتح الصوت','toggleCallAudio()')}${controlMarkup('callEndBtn','phoneOff','إنهاء','endCall(\'hangup\')','end')}</div>`);
-    callDebugStep('call screen opened');
+    callDebugStep('call screen opened');nativeCallStart(id,callerLabel,videoMode);
+    trackCallListener(ref.onSnapshot(s=>{const x=s.data();if(!x)return;handleRestartSignals(x);if(x.status==='ended'&&callInProgress&&activeCallId===id){stopRinging(id,'call ended');endCall('remote-ended','تم إنهاء المكالمة');}},callDebugError));
     callDebugStep('ice fetch start'); const iceServers=await fetchCallIceServers(); callDebugStep('ice fetch done');
     callDebugStep('getUserMedia start'); callStream=await getCallMedia(videoMode?{video:true,audio:true}:{video:false,audio:true}); callDebugStep('getUserMedia done');
     const v=document.getElementById('callLocalVideo');if(v)safeAttachMedia(v,callStream);applyCallAudioRoute();
     const rtcOptions={iceServers};if(FORCE_RELAY)rtcOptions.iceTransportPolicy='relay';callPc=new RTCPeerConnection(rtcOptions);callDebugStep('pc created');callDebugPeer(callPc);
-    callPc.onconnectionstatechange=()=>{const state=callPc.connectionState;if(state==='connected')callConnected();else if((state==='failed'||state==='closed')&&callInProgress)endCall('connection-'+state,'تعذر الاتصال بالطرف الآخر');else{const h=document.querySelector('#sheet .hint');if(h)h.textContent='جاري الاتصال…';}};
+    callPc.onconnectionstatechange=onCallConnectionState;
     addCallTracks(callPc);callPc.ontrack=e=>{attachRemoteMedia(e.streams[0]||new MediaStream([e.track]),e.track);};
     callPc.onicecandidate=e=>{if(e.candidate){callDebugCandidate(e.candidate,false);writeIceCandidate(ref,localCandidateCollection,{candidate:e.candidate.toJSON()});}};
     callDebugStep('listening '+remoteCandidateCollection);listenRemoteCandidates(ref,remoteCandidateCollection);
@@ -460,15 +488,16 @@ window.addEventListener('focus',()=>{if(!document.hidden)resetIdleCallState();})
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)resetIdleCallState();else lockPrivate('background');});
 document.addEventListener('visibilitychange',()=>{if(!callStream)return;const tracks=callStream.getVideoTracks();if(!tracks.length)return;tracks.forEach(t=>t.enabled=!document.hidden);callDebugStep(document.hidden?'video disabled (background)':'video re-enabled (resume)');});
 function touchSession(){if(me){lastActivity=Date.now();touchPrivate();}}
-function startSessionTimer(){clearInterval(sessionTimer);if(rememberMe)return;lastActivity=Date.now();sessionTimer=setInterval(()=>{if(me&&Date.now()-lastActivity>=SESSION_LIMIT){clearInterval(sessionTimer);sessionTimer=null;toast('انتهت الجلسة بعد 15 دقيقة من عدم الاستخدام');logout();}},1000);}
+function startSessionTimer(){clearInterval(sessionTimer);if(rememberMe)return;lastActivity=Date.now();sessionTimer=setInterval(()=>{if(me&&!liveCall()&&Date.now()-lastActivity>=SESSION_LIMIT){clearInterval(sessionTimer);sessionTimer=null;toast('انتهت الجلسة بعد 15 دقيقة من عدم الاستخدام');idleLogout();}},1000);}
 function stopSessionTimer(){if(sessionTimer){clearInterval(sessionTimer);sessionTimer=null;}}
-document.addEventListener('click',touchSession,{passive:true});document.addEventListener('touchstart',touchSession,{passive:true});document.addEventListener('keydown',touchSession,{passive:true});document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me&&Date.now()-lastActivity>=SESSION_LIMIT){logout();}});
+document.addEventListener('click',touchSession,{passive:true});document.addEventListener('touchstart',touchSession,{passive:true});document.addEventListener('keydown',touchSession,{passive:true});document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me&&!liveCall()&&!rememberMe&&Date.now()-lastActivity>=SESSION_LIMIT){idleLogout();}});
 
 /* ---------- views ---------- */
 function render(){
   const app=document.getElementById('app');
   app.classList.remove('page-enter'); void app.offsetWidth; app.classList.add('page-enter');
   if(view.name==='login'||(CLOUD&&!me)) { app.innerHTML=loginHTML(); return; }
+  if(me&&roleReady&&view.name==='chat'){const ca=acc(view.id);if(ca){app.innerHTML=chatHTML(ca);renderChatMessages();return;}view={name:'home',q:''};}
   if(CLOUD && me && !roleReady) { app.innerHTML='<div class="bar"><span class="circle ghost"></span><h1>دفتر الحسابات</h1><span class="circle ghost"></span></div><div class="empty" style="padding-top:30vh">جاري تحديد صلاحية الدخول…</div>'; return; }
   if(me && RO && !holderPermissions.calls && !holderPermissions.private) { app.innerHTML=permissionsMessage(); return; }
   if(me && RO && !holderCanCalls() && holderCanPrivate() && privateUnlocked) { if(view.name!=='home'&&view.name!=='acc')view={name:'home',q:''}; }
@@ -502,8 +531,8 @@ function callLogGroups(items){const sorted=items.filter(x=>!hiddenCallIds.has(x.
 function callsHTML(){
   hiddenCallIds=loadHiddenCallIds();
   const admin=!!me?.admin;
-  const contacts=admin?(db.accounts||[]).map(a=>`<div class="row"><div class="ic person">${esc((callLabel(a)||'؟')[0])}</div><div class="mid"><div class="t">${esc(callLabel(a)||'صاحب الحساب')}</div><div class="s">${esc(callSubtitle(a)||'صاحب الحساب')}</div></div><div class="call-actions"><button class="btn sec" onclick="openMediaCallPanel('${a.id}','audio','${a.viewerUid||''}')" aria-label="مكالمة صوتية">${svgIcon('phone',22)}</button><button class="btn main" onclick="openMediaCallPanel('${a.id}','video','${a.viewerUid||''}')" aria-label="مكالمة فيديو">${svgIcon('video',22)}</button></div></div>`).join(''):
-    `<div class="row"><div class="ic person">م</div><div class="mid"><div class="t">${esc(managerCallLabel())}</div><div class="s">${esc(managerCallSubtitle()||'اتصال صوتي أو فيديو')}</div></div><div class="call-actions"><button class="btn sec" onclick="openMediaCallPanel('${db.accounts[0]?.id||''}','audio')" aria-label="مكالمة صوتية">${svgIcon('phone',22)}</button><button class="btn main" onclick="openMediaCallPanel('${db.accounts[0]?.id||''}','video')" aria-label="مكالمة فيديو">${svgIcon('video',22)}</button></div></div>`;
+  const contacts=admin?(db.accounts||[]).map(a=>`<div class="row"><div class="ic person">${esc((callLabel(a)||'؟')[0])}</div><div class="mid"><div class="t">${esc(callLabel(a)||'صاحب الحساب')}</div><div class="s">${esc(callSubtitle(a)||'صاحب الحساب')}</div></div><div class="call-actions">${holderCanChat()?`<button class="btn sec" onclick="openChat('${a.id}')" aria-label="محادثة">${svgIcon('chat',22)}${chatBadge(chatUnread(a.id))}</button>`:''}<button class="btn sec" onclick="openMediaCallPanel('${a.id}','audio','${a.viewerUid||''}')" aria-label="مكالمة صوتية">${svgIcon('phone',22)}</button><button class="btn main" onclick="openMediaCallPanel('${a.id}','video','${a.viewerUid||''}')" aria-label="مكالمة فيديو">${svgIcon('video',22)}</button></div></div>`).join(''):
+    `<div class="row"><div class="ic person">م</div><div class="mid"><div class="t">${esc(managerCallLabel())}</div><div class="s">${esc(managerCallSubtitle()||'اتصال صوتي أو فيديو')}</div></div><div class="call-actions">${holderCanChat()&&db.accounts[0]?`<button class="btn sec" onclick="openChat('${db.accounts[0].id}')" aria-label="محادثة">${svgIcon('chat',22)}${chatBadge(chatUnread(db.accounts[0].id))}</button>`:''}<button class="btn sec" onclick="openMediaCallPanel('${db.accounts[0]?.id||''}','audio')" aria-label="مكالمة صوتية">${svgIcon('phone',22)}</button><button class="btn main" onclick="openMediaCallPanel('${db.accounts[0]?.id||''}','video')" aria-label="مكالمة فيديو">${svgIcon('video',22)}</button></div></div>`;
   const visible=myCalls.filter(x=>!hiddenCallIds.has(x.id));
   const missed=visible.filter(x=>x.status==='missed').length;
   const groups=callLogGroups(myCalls);
@@ -537,7 +566,7 @@ function homeList(){
   if(!list.length) return `<div class="empty">لا نتائج</div>`;
   return list.map(a=>{const b=balance(a);const last=a.tx.length?Math.max(...a.tx.map(t=>t.ts)):a.created;
     return `<div class="row" onclick="go('${a.id}')"><div class="ic person">${esc(accountLabel(a).trim()[0]||'؟')}</div>
-    <div class="mid"><div class="t">${esc(accountLabel(a))}</div><div class="s">${accountSubtitle(a)||''} ${a.tx.length} حركة · ${fmtDate(last)}</div></div>
+    <div class="mid"><div class="t">${esc(accountLabel(a))}${chatBadge(chatUnread(a.id))}${(()=>{const L=P2.limitState(b,a.limit,a.alertPct);return L.on&&(L.near||L.over)?' <span title="قريب من الحد" style="color:'+(L.over?'#C43D4B':'#D98A00')+'">⚠</span>':'';})()}</div><div class="s">${accountSubtitle(a)||''} ${a.tx.length} حركة · ${fmtDate(last)}</div></div>
     <div class="amt"><div class="a ${b<0?'neg':'pos'}">${fmt(b)}</div></div></div>`}).join('');
 }
 function accountHTML(a){
@@ -549,9 +578,10 @@ function accountHTML(a){
     <button class="circle ${RO&&db.accounts.length<2?'ghost':''}" onclick="goHome()">→</button></div>
   <div class="hero"><div class="card"><div class="lbl">الرصيد الحالي</div>
     <div class="big ${b<0?'neg':'pos'}"><small>LYD</small>${fmt(b)}</div></div></div>
+  ${limitHTML(a)}${balanceChartHTML(a)}
   ${a.tx.length?`<div class="tools"><input class="search" id="q" placeholder="بحث في البيان…" style="flex:2">
     <button onclick="openStatement()">🖨 كشف</button>${RO||CLOUD?'':'<button onclick="shareLink()">🔗 رابط</button>'}</div>`:''}
-  <div class="tools"><button class="btn sec" style="margin-top:0" onclick="${RO?`openCallTypePanel('${a.id}')`:`openManagerCallPanel('${a.id}')`}">${RO?svgIcon('phone',20)+' اتصل بمدير الحسابات':svgIcon('phone',20)+' اتصل بصاحب الحساب'}</button>${RO?`<button class="btn main" style="margin-top:0" onclick="openWithdrawalRequest('${a.id}')">طلب سحب من المدير</button>`:''}</div>
+  <div class="tools"><button class="btn sec" style="margin-top:0" onclick="${RO?`openCallTypePanel('${a.id}')`:`openManagerCallPanel('${a.id}')`}">${RO?svgIcon('phone',20)+' اتصل بمدير الحسابات':svgIcon('phone',20)+' اتصل بصاحب الحساب'}</button>${RO?`<button class="btn main" style="margin-top:0" onclick="openWithdrawalRequest('${a.id}')">طلب سحب من المدير</button>`:''}${holderCanChat()?`<button class="btn sec" style="margin-top:0;flex:.7" onclick="openChat('${a.id}')">${svgIcon('chat',20)} محادثة${chatBadge(chatUnread(a.id))}</button>`:''}</div>
   <div id="list">${txList(a)}</div><div class="pad"></div>
   ${canWrite?`<button class="fab" onclick="openTxForm()">+</button>`:''}${bottomNav('private')}`;
 }
@@ -587,10 +617,10 @@ function isSheetOpen(){return document.getElementById('shade').classList.contain
 function holderCanCalls(){return !RO || holderPermissions.calls!==false;}
 function holderCanPrivate(){return !RO || holderPermissions.private!==false;}
 function accountPermissions(a,uid){const v=(a?.viewerUsers||[]).find(x=>x.uid===uid);return v?.permissions||a?.permissions||{calls:true,private:true};}
-function syncUserPermission(uid,perms){if(!fb.ready||!me||RO)return Promise.resolve();return fb.db.collection('users').doc(uid).set({calls:perms.calls!==false,private:perms.private!==false,updated:Date.now()},{merge:true});}
-function watchHolderPermissions(uid){if(userPermUnsub){try{userPermUnsub();}catch(e){}userPermUnsub=null;}if(!fb.ready||!RO)return;const ref=fb.db.collection('users').doc(uid);userPermUnsub=ref.onSnapshot(s=>{holderUserDoc=s.exists?s.data():{calls:true,private:true};const d=holderUserDoc;holderPermissions={calls:d.calls!==false,private:d.private!==false};if(!holderPermissions.calls&&callUnsub){try{callUnsub();}catch(e){}callUnsub=null;}else if(holderPermissions.calls&&me)watchIncomingCalls();if(!holderPermissions.private){privateUnlocked=false;closePinGate();}if(!isSheetOpen())render();},e=>{holderUserDoc=null;logFirestoreError('/users/'+uid,'onSnapshot',e);toast('تعذّر قراءة صلاحيات المستخدم: '+authErr(e));});}
+function syncUserPermission(uid,perms){if(!fb.ready||!me||RO)return Promise.resolve();return fb.db.collection('users').doc(uid).set({calls:perms.calls!==false,private:perms.private!==false,chat:perms.chat!==false,updated:Date.now()},{merge:true});}
+function watchHolderPermissions(uid){if(userPermUnsub){try{userPermUnsub();}catch(e){}userPermUnsub=null;}if(!fb.ready||!RO)return;const ref=fb.db.collection('users').doc(uid);userPermUnsub=ref.onSnapshot(s=>{holderUserDoc=s.exists?s.data():{calls:true,private:true};const d=holderUserDoc;holderPermissions={calls:d.calls!==false,private:d.private!==false,chat:d.chat!==false};if(!holderPermissions.calls&&callUnsub){try{callUnsub();}catch(e){}callUnsub=null;}else if(holderPermissions.calls&&me)watchIncomingCalls();if(!holderPermissions.private){privateUnlocked=false;closePinGate();}if(!isSheetOpen())render();},e=>{holderUserDoc=null;logFirestoreError('/users/'+uid,'onSnapshot',e);toast('تعذّر قراءة صلاحيات المستخدم: '+authErr(e));});}
 function permissionsMessage(){return `<div class="bar"><span class="circle ghost"></span><h1>دفتر الحسابات</h1><span class="circle ghost"></span></div><div class="empty" style="padding-top:25vh">لا توجد صلاحيات مفعّلة، تواصل مع المدير</div>`;}
-function permissionToggles(prefix,perms){return `<div style="display:flex;gap:14px;flex-wrap:wrap;font-size:14px;color:#555;margin-top:8px"><label><input type="checkbox" id="${prefix}Calls" ${perms.calls!==false?'checked':''}> ${svgIcon('phone',18)} المكالمات</label><label><input type="checkbox" id="${prefix}Private" ${perms.private!==false?'checked':''}> ${svgIcon('lock',18)} القسم الخاص</label></div>`;}
+function permissionToggles(prefix,perms){return `<div style="display:flex;gap:14px;flex-wrap:wrap;font-size:14px;color:#555;margin-top:8px"><label><input type="checkbox" id="${prefix}Calls" ${perms.calls!==false?'checked':''}> ${svgIcon('phone',18)} المكالمات</label><label><input type="checkbox" id="${prefix}Private" ${perms.private!==false?'checked':''}> ${svgIcon('lock',18)} القسم الخاص</label><label><input type="checkbox" id="${prefix}Chat" ${perms.chat!==false?'checked':''}> ${svgIcon('chat',18)} المحادثة</label></div>`;}
 
 function openUserForm(){
   if(RO) return;
@@ -628,7 +658,7 @@ async function createUserFromPanel(){
     await sec.auth().signOut();
     const ins=new Set([...document.querySelectorAll('input[name="uIn"]:checked')].map(x=>x.value));
     const outs=new Set([...document.querySelectorAll('input[name="uOut"]:checked')].map(x=>x.value)), voices=new Set([...document.querySelectorAll('input[name="uVoice"]:checked')].map(x=>x.value)), videos=new Set([...document.querySelectorAll('input[name="uVideo"]:checked')].map(x=>x.value));
-    const sectionPerms={calls:!!document.getElementById('uCalls')?.checked,private:!!document.getElementById('uPrivate')?.checked};
+    const sectionPerms={calls:!!document.getElementById('uCalls')?.checked,private:!!document.getElementById('uPrivate')?.checked,chat:!!document.getElementById('uChat')?.checked};
     await syncUserPermission(targetUid,sectionPerms);
     for(const id of ids){ const a=acc(id); a.viewerUids=Array.from(new Set([...(a.viewerUids||[]),targetUid])); a.viewerUsers=Array.from(a.viewerUsers||[]).filter(x=>x.uid!==targetUid); a.viewerUsers.push({uid:targetUid,username:u,in:ins.has(id),out:outs.has(id),callVoice:voices.has(id),callVideo:videos.has(id),permissions:sectionPerms});a.permissions=sectionPerms; }
     save(); closeSheet(); render(); toast(cred.additionalUserInfo?'تم إنشاء المستخدم ومنحه الصلاحيات':'تمت إعادة ربط المستخدم ومنحه الصلاحيات');
@@ -657,7 +687,7 @@ function openEditUserPermissions(uid){
   openSheet(`<h2>تعديل صلاحية ${esc(name)}</h2><div class="hint">حدد الحسابات والصلاحيات الجديدة ثم احفظ.</div>${permissionToggles('e'+uid,section)}${opts}<button class="btn main" onclick="saveUserPermissions('${uid}')">حفظ التعديلات</button><button class="btn sec" onclick="openUsersPermissions()">رجوع</button>`);
 }
 function saveUserPermissions(uid){
-  const sectionPerms={calls:!!document.getElementById('e'+uid+'Calls')?.checked,private:!!document.getElementById('e'+uid+'Private')?.checked};userPermissions[uid]=sectionPerms;syncUserPermission(uid,sectionPerms).catch(callDebugError);
+  const sectionPerms={calls:!!document.getElementById('e'+uid+'Calls')?.checked,private:!!document.getElementById('e'+uid+'Private')?.checked,chat:!!document.getElementById('e'+uid+'Chat')?.checked};userPermissions[uid]=sectionPerms;syncUserPermission(uid,sectionPerms).catch(callDebugError);
   const selected=new Set([...document.querySelectorAll('input[name="ePerm"]:checked')].map(x=>x.value));
   const ins=new Set([...document.querySelectorAll('input[name="eIn"]:checked')].map(x=>x.value));
   const outs=new Set([...document.querySelectorAll('input[name="eOut"]:checked')].map(x=>x.value));
@@ -717,11 +747,6 @@ async function markTransferred(id){try{const r=approvedRequests.find(x=>x.id===i
 function openReceiptUpload(accountId,txId){
   openSheet(`<h2>إيصال التحويل</h2><div class="hint">إرفاق صورة أو PDF اختياري. إذا لم يكن لديك إيصال اضغط تخطي.</div><input id="receiptFile" type="file" accept="image/*,application/pdf" style="padding:10px"><button class="btn main" onclick="uploadReceipt('${accountId}','${txId}')">رفع الإيصال</button><button class="btn sec" onclick="closeSheet()">تخطي</button>`);
 }
-async function uploadReceipt(accountId,txId){
-  const file=document.getElementById('receiptFile')?.files?.[0];if(!file)return toast('اختر صورة أو ملف PDF أولًا');
-  if(file.size>10*1024*1024)return toast('حجم الإيصال يجب ألا يتجاوز 10 ميجابايت');
-  try{const ref=fb.storage.ref('ledger-receipts/'+accountId+'/'+txId+'-'+file.name.replace(/[^\w.\-]/g,'_'));await ref.put(file);const url=await ref.getDownloadURL();const a=acc(accountId),t=a&&a.tx.find(x=>x.id===txId);if(!t)return toast('الحركة غير موجودة');t.receiptUrl=url;t.receiptName=file.name;t.receiptType=file.type;save();closeSheet();toast('تم حفظ إيصال التحويل');}catch(e){if(file.size>700*1024)return toast('تعذّر رفع الإيصال؛ جرّب ملفًا أقل من 700 كيلوبايت أو اضغط تخطي');try{const data=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(file)});const a=acc(accountId),t=a&&a.tx.find(x=>x.id===txId);if(!t)return toast('الحركة غير موجودة');t.receiptUrl=data;t.receiptName=file.name;t.receiptType=file.type;save();closeSheet();toast('تم حفظ الإيصال داخل الحركة');}catch(x){toast('تعذّر حفظ الإيصال');}}
-}
 function openResetUserPassword(uid,name){
   openSheet(`<h2>إعادة ضبط كلمة المرور</h2><div class="hint">المستخدم: <b>${name}</b><br>ضع كلمة مرور مؤقتة من 6 أرقام، ثم سلّمها للمستخدم ليغيّرها لاحقًا.</div><label>كلمة المرور المؤقتة</label><input id="resetPass" type="password" inputmode="numeric" maxlength="6" style="direction:ltr"><button class="btn main" onclick="resetUserPassword('${uid}')">حفظ كلمة المرور الجديدة</button><button class="btn sec" onclick="closeSheet()">إلغاء</button>`);
 }
@@ -735,7 +760,7 @@ async function resetUserPassword(uid){
 
 function openSheet(html){document.getElementById('sheet').innerHTML='<div class="grip"></div>'+html;document.getElementById('shade').classList.add('on')}
 function closeSheet(){document.getElementById('shade').classList.remove('on');if(!activeCallId&&!callPc&&!incomingPromptId)callInProgress=false;if(pendingRender){pendingRender=false;render();}}
-document.getElementById('shade').addEventListener('click',e=>{if(e.target.id==='shade')closeSheet()});
+document.getElementById('shade').addEventListener('click',e=>{if(e.target.id==='shade'&&!liveCall()&&!incomingPromptId)closeSheet()});
 
 function openAccountForm(id){
   if(RO) return;
@@ -743,6 +768,8 @@ function openAccountForm(id){
   openSheet(`<h2>${a?'تعديل الحساب':'حساب جديد'}</h2>
     <label>الاسم</label><input id="fName" value="${a?esc(accountLabel(a)):''}" placeholder="مثال: معتز">
     ${a?'':`<label>رصيد افتتاحي (اختياري)</label><input id="fOpen" class="num" inputmode="decimal" placeholder="0">`}
+    <label>أقصى سالب مسموح (اختياري)</label><input id="fLimit" class="num" inputmode="decimal" value="${a&&a.limit?a.limit:''}" placeholder="بدون حد">
+    <label>نبهني لما يوصل (%)</label><input id="fAlert" class="num" inputmode="numeric" value="${a&&a.alertPct?a.alertPct:80}">
     <button class="btn main" onclick="saveAccount('${id||''}')">حفظ</button>
     ${a&&CLOUD?viewerSection(a):''}
     ${a?`<button class="btn danger" onclick="openDeleteAccount('${a.id}')">حذف الحساب وكل حركاته</button>`:''}
@@ -752,9 +779,10 @@ function openAccountForm(id){
 function saveAccount(id){
   const name=document.getElementById('fName').value.trim();
   if(!name) return toast('اكتب الاسم');
-  if(id){acc(id).name=name;acc(id).accountName=name;}
+  const limRaw=parseNum(document.getElementById('fLimit')?.value||'0'),lim=isNaN(limRaw)?0:Math.abs(limRaw),alertPct=Math.min(100,Math.max(1,parseInt(enDigits(document.getElementById('fAlert')?.value||'80'))||80));
+  if(id){acc(id).name=name;acc(id).accountName=name;acc(id).limit=lim>0?lim:null;acc(id).alertPct=alertPct;}
   else{
-    const a={id:uid(),name,accountName:name,callName:name,callSubtitle:'',accountSubtitle:'',created:Date.now(),tx:[]};
+    const a={id:uid(),name,accountName:name,callName:name,callSubtitle:'',accountSubtitle:'',created:Date.now(),tx:[],limit:lim>0?lim:null,alertPct};
     const o=parseNum(document.getElementById('fOpen').value||'0');
     if(o&&!isNaN(o)) a.tx.push({id:uid(),type:o<0?'out':'in',amount:Math.abs(o),note:'رصيد افتتاحي',ts:Date.now(),created:Date.now()});
     db.accounts.unshift(a);
@@ -772,7 +800,7 @@ async function delAccount(id){
   try{
     const sec=firebase.apps.find(x=>x.name==='deleteCheck')||firebase.initializeApp(FIREBASE_CONFIG,'deleteCheck');
     await sec.auth().signInWithEmailAndPassword(toEmail(me.name),p);await sec.auth().signOut();
-    db.accounts=db.accounts.filter(a=>a.id!==id);save();closeSheet();goHome();toast('تم حذف الحساب وحركاته');
+    const goneAcc=acc(id);if(goneAcc)auditLog('deleteAccount',goneAcc,null,goneAcc);db.accounts=db.accounts.filter(a=>a.id!==id);save();closeSheet();goHome();toast('انحذف الحساب، تقدر ترجّعه من المحذوفات');setTimeout(driveAuto,1500);
   }catch(e){toast('كلمة مرور المدير غير صحيحة');}
 }
 
@@ -808,6 +836,7 @@ function openTxForm(tid){
     <label>التاريخ والوقت</label><input id="fTs" lang="en" dir="ltr" type="text" inputmode="numeric" placeholder="2026-12-15T09:30" style="direction:ltr;font-family:Arial,sans-serif" value="${toLocalInput(t?t.ts:Date.now())}">
     ${t&&t.receiptUrl?`<button class="btn sec" data-url="${esc(t.receiptUrl)}" data-type="${esc(t.receiptType||'')}" onclick="openReceiptInApp(this.dataset.url,this.dataset.type)">📎 اضغط لفتح الإيصال</button>`:''}
     ${t&&!t.receiptUrl&&!RO?`<button class="btn sec" onclick="openReceiptUpload('${a.id}','${t.id}')">إرفاق إيصال تحويل</button>`:''}
+    ${!RO&&!t?`<div class="opt-row"><div><b>إشعار لصاحب الحساب</b><div class="hint">في الإيداع والخصم، الخيار لك كل مرة. لو طفيته الحركة تبان في حسابه عادي من غير إشعار.</div></div><label class="switch"><input type="checkbox" id="fNotify" ${localStorage.getItem('ledger_tx_notify')!=='0'?'checked':''}><span></span></label></div><label>إيصال (اختياري): صورة ولا PDF</label><input id="fReceipt" type="file" accept="image/*,application/pdf" style="padding:10px;font-size:14px">`:''}
     <button class="btn main" onclick="saveTx('${tid||''}')">حفظ</button>
     ${t?`<button class="btn danger" onclick="delTx('${t.id}')">حذف الحركة</button>`:''}
     <button class="btn sec" onclick="closeSheet()">إلغاء</button>`);
@@ -828,13 +857,21 @@ function saveTx(tid){
   let ts;
   if(tsv===fTs.defaultValue) ts=old?old.ts:Date.now();   // date not changed: keep exact time
   else ts=tsv?new Date(tsv).getTime():Date.now();
-  if(tid){Object.assign(a.tx.find(x=>x.id===tid),{type:txType,amount,note,ts});}
-  else a.tx.push({id:uid(),type:txType,amount,note,ts,created:Date.now()});
+  const notifyOwner=!RO&&!tid&&!!document.getElementById('fNotify')?.checked,receipt=!RO&&!tid?document.getElementById('fReceipt')?.files?.[0]:null;
+  if(receipt){const big=receiptTooBig(receipt);if(big)return toast(big);}
+  if(!RO&&txType==='out'){const o0=tid?a.tx.find(x=>x.id===tid):null;const back=o0?(o0.type==='in'?-o0.amount:o0.amount):0;const L=P2.limitState(balance(a)+back-amount,a.limit,a.alertPct);if(L.on&&L.over&&!confirm('السحب هذا يتعدى حد الحساب بـ '+fmt(L.overBy)+'. نكمل؟'))return;}
+  let saved;
+  if(tid){const o=a.tx.find(x=>x.id===tid);const before=Object.assign({},o);Object.assign(o,{type:txType,amount,note,ts});saved=o;auditLog('edit',a,o,before);}
+  else{saved={id:uid(),type:txType,amount,note,ts,created:Date.now()};a.tx.push(saved);auditLog('add',a,saved);}
+  if(!RO&&!tid)localStorage.setItem('ledger_tx_notify',notifyOwner?'1':'0');
   save();if(!tid&&txType==='out') cashierSound();closeSheet();render();toast('تم الحفظ');
+  if(notifyOwner)notifyAccount(a.id,txType==='in'?'إيداع في حسابك':'خصم من حسابك',(txType==='in'?'انضافلك ':'انخصم من حسابك ')+fmt(amount)+' د.ل'+(note?' · '+note:''));
+  if(receipt)uploadReceiptFile(a.id,saved.id,receipt);
+  if(!RO){const L=P2.limitState(balance(a),a.limit,a.alertPct);if(L.on&&(L.near||L.over))setTimeout(()=>toast(L.over?'الحساب متعدي الحد بـ '+fmt(L.overBy):'الحساب وصل '+L.pct+'% من الحد'),1900);}
 }
 function delTx(tid){
   if(RO) return toast('لا تملك صلاحية حذف الحركة');
-  const a=acc(view.id);a.tx=a.tx.filter(x=>x.id!==tid);save();closeSheet();render();toast('تم حذف الحركة، الرصيد الجديد: '+fmt(balance(a)));
+  const a=acc(view.id);const gone=a.tx.find(x=>x.id===tid);a.tx=a.tx.filter(x=>x.id!==tid);auditLog('delete',a,gone);save();closeSheet();render();toast('انحذفت، تلقاها في المحذوفات · الرصيد: '+fmt(balance(a)));
 }
 
 /* ---------- statement / PDF ---------- */
@@ -842,24 +879,23 @@ function openStatement(){
   const a=acc(view.id);
   const first=a.tx.length?Math.min(...a.tx.map(t=>t.ts)):Date.now();
   const d0=toLocalInput(first).slice(0,10), d1=toLocalInput(Date.now()).slice(0,10);
+  stmtType='all';
   openSheet(`<h2>كشف حساب: ${esc(a.name)}</h2>
     <label>من تاريخ</label><input id="fFrom" lang="en" dir="ltr" type="text" inputmode="numeric" placeholder="2026-12-01" style="direction:ltr;font-family:Arial,sans-serif" value="${d0}">
     <label>إلى تاريخ</label><input id="fTo" lang="en" dir="ltr" type="text" inputmode="numeric" placeholder="2026-12-31" style="direction:ltr;font-family:Arial,sans-serif" value="${d1}">
+    <label>نوع الحركات</label><div id="stmtSeg"><button data-t="all" class="on" onclick="setStmtType('all')">الكل</button><button data-t="in" onclick="setStmtType('in')">إيداعات بس</button><button data-t="out" onclick="setStmtType('out')">سحوبات بس</button></div>
     <button class="btn main" onclick="printStatement('pdf')">⬇ تصدير PDF</button>
+    ${!RO&&ownerPhone(a)?`<button class="btn" style="background:#25D366;color:#fff" onclick="printStatement('whatsapp')">ابعته لصاحب الحساب على واتساب</button><div class="hint">واتساب يتفتح على رقمه والملف جاهز، وأنت اللي تضغط إرسال.</div>`:''}
     <div class="hint">يُحفظ الملف مباشرة في «التنزيلات» وتفتح قائمة المشاركة لإرساله.</div>
     <button class="btn sec" onclick="printStatement('print')">🖨 طباعة</button>
     <button class="btn sec" onclick="closeSheet()">إلغاء</button>`);
 }
 function statementHTML(a,from,to){
-  const asc=[...a.tx].sort((x,y)=>x.ts-y.ts||x.created-y.created);
-  let open=0; const rows=[]; let tin=0,tout=0,run;
-  for(const t of asc){const v=t.type==='in'?t.amount:-t.amount;
-    if(t.ts<from){open+=v;continue;} if(t.ts>to) break; rows.push(t);}
-  run=open;
+  const sd=P2.statement(a.tx,from,to,stmtType);const open=sd.open,tin=sd.tin,tout=sd.tout,rows=sd.rows;const run=sd.close;
   const d=ts=>enDigits((()=>{const x=new Date(ts);return `${x.getFullYear()}/${pad(x.getMonth()+1)}/${pad(x.getDate())}`})());
-  const body=rows.map((t,i)=>{const isIn=t.type==='in'; if(isIn)tin+=t.amount; else tout+=t.amount; run+=isIn?t.amount:-t.amount;
+  const body=rows.map((t,i)=>{const isIn=t.type==='in';
     return `<tr><td>${i+1}</td><td class="n">${d(t.ts)}</td><td>${esc(t.note||(isIn?'إيداع':'سحب'))}</td>
-      <td class="n g">${isIn?fmt(t.amount):''}</td><td class="n r">${isIn?'':fmt(t.amount)}</td><td class="n b">${fmt(run)}</td></tr>`}).join('');
+      <td class="n g">${isIn?fmt(t.amount):''}</td><td class="n r">${isIn?'':fmt(t.amount)}</td><td class="n b">${fmt(t.run)}</td></tr>`}).join('');
   return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>كشف حساب - ${esc(a.name)}</title>
   <style>@page{size:A4;margin:14mm}body{font-family:Tahoma,"Noto Sans Arabic",Arial,sans-serif;color:#111;font-size:12px;margin:0}
   .hd{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #F5C518;padding-bottom:8px;margin-bottom:12px}
@@ -872,7 +908,7 @@ function statementHTML(a,from,to){
   tfoot td{font-weight:700;background:#f3f3f3}.ft{margin-top:18px;color:#777;font-size:10px;text-align:center}
   thead{display:table-header-group}tr{page-break-inside:avoid}</style></head><body>
   <div class="hd"><div><h1>كشف حساب</h1><div class="meta">الاسم: <b>${esc(accountLabel(a))}</b></div></div>
-  <div class="meta">من ${d(from)} إلى ${d(to)}<br>تاريخ الإصدار: ${fmtDate(Date.now())}</div></div>
+  <div class="meta">من ${d(from)} إلى ${d(to)}${stmtType!=='all'?'<br>'+(stmtType==='in'?'إيداعات بس':'سحوبات بس'):''}<br>تاريخ الإصدار: ${fmtDate(Date.now())}</div></div>
   <div class="sum"><div>رصيد أول المدة<b>${fmt(open)}</b></div><div>إجمالي الإيداع<b style="color:#2E7D32">${fmt(tin)}</b></div>
   <div>إجمالي السحب<b style="color:#C62828">${fmt(tout)}</b></div><div>رصيد آخر المدة<b>${fmt(run)}</b></div></div>
   <table><thead><tr><th>#</th><th>التاريخ</th><th>البيان</th><th>إيداع</th><th>سحب</th><th>الرصيد</th></tr></thead>
@@ -889,6 +925,7 @@ function printStatement(mode){
   const file=('كشف حساب - '+accountLabel(a)+' - '+toLocalInput(Date.now()).slice(0,10)).replace(/[\\/:*?"<>|]/g,' ')+'.pdf';
   closeSheet();
   if(mode==='pdf') return exportPdf(a,from,to,file);
+  if(mode==='whatsapp') return exportPdf(a,from,to,file,'whatsapp');
   if(window.Android&&Android.print){Android.print(html,title);return;}
   // Browser fallback: show the statement full-screen, with a print button
   const wrap=document.createElement('div');
@@ -902,13 +939,7 @@ function printStatement(mode){
 }
 
 /* ---------- direct PDF (no libraries, works offline) ---------- */
-function stmtData(a,from,to){
-  const asc=[...a.tx].sort((x,y)=>x.ts-y.ts||x.created-y.created);
-  let open=0,tin=0,tout=0; const rows=[];
-  for(const t of asc){const v=t.type==='in'?t.amount:-t.amount; if(t.ts<from){open+=v;continue;} if(t.ts>to)break; rows.push(t);}
-  let run=open; const out=rows.map(t=>{const isIn=t.type==='in'; if(isIn)tin+=t.amount; else tout+=t.amount; run+=isIn?t.amount:-t.amount; return {...t,run};});
-  return {open,tin,tout,close:run,rows:out};
-}
+function stmtData(a,from,to){return P2.statement(a.tx,from,to,stmtType);}
 function drawPages(a,from,to){
   const S=2, W=595, H=842, M=36, d=stmtData(a,from,to);
   const dd=ts=>enDigits((()=>{const x=new Date(ts);return `${x.getFullYear()}/${pad(x.getMonth()+1)}/${pad(x.getDate())}`})());
@@ -922,7 +953,7 @@ function drawPages(a,from,to){
     x.fillStyle='#fff'; x.fillRect(0,0,W,H); x.direction='rtl'; pages.push(c); pageNo++; y=M;
     if(pageNo===1){
       x.fillStyle='#111'; x.font=`bold 20px ${F}`; x.textAlign='right'; x.fillText('كشف حساب',W-M,y+18);
-      x.font=`12px ${F}`; x.fillStyle='#444'; x.fillText('الاسم: '+accountLabel(a),W-M,y+38);
+      x.font=`12px ${F}`; x.fillStyle='#444'; x.fillText('الاسم: '+accountLabel(a)+(stmtType!=='all'?' · '+(stmtType==='in'?'إيداعات بس':'سحوبات بس'):''),W-M,y+38);
       x.textAlign='left'; x.fillText(`من ${dd(from)} إلى ${dd(to)}`,M,y+18); x.fillText('تاريخ الإصدار: '+fmtDate(Date.now()),M,y+38);
       y+=48; x.fillStyle='#F5C518'; x.fillRect(M,y,W-2*M,3); y+=14;
       const boxes=[['رصيد أول المدة',fmt(d.open),'#111'],['إجمالي الإيداع',fmt(d.tin),'#2E7D32'],['إجمالي السحب',fmt(d.tout),'#C62828'],['رصيد آخر المدة',fmt(d.close),'#111']];
@@ -983,10 +1014,11 @@ function buildPdf(pages){
   put(t+`trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
   const out=new Uint8Array(len); let o=0; for(const p of parts){out.set(p,o);o+=p.length;} return out;
 }
-function exportPdf(a,from,to,file){
+function exportPdf(a,from,to,file,how){
   toast('جاري إنشاء PDF…');
   setTimeout(()=>{ try{
     const bytes=buildPdf(drawPages(a,from,to));
+    if(how==='whatsapp'&&window.Android?.shareFile){Android.shareFile(bytesToB64(bytes),file,'application/pdf',ownerPhone(a),true);return;}
     if(window.Android&&Android.saveBase64Pdf){ let s=''; for(let i=0;i<bytes.length;i+=0x8000) s+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000)); Android.saveBase64Pdf(btoa(s),file); return; }
     const url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));
     const l=document.createElement('a'); l.href=url; l.download=file; document.body.appendChild(l); l.click(); l.remove();
@@ -1091,7 +1123,7 @@ async function onUser(u){
   const my=++userGen;
   if(unsub){try{unsub();}catch(e){}unsub=null;}
   roleReady=false;
-  if(!u){ stopSessionTimer();if(requestUnsub){try{requestUnsub();}catch(e){}requestUnsub=null;}if(callUnsub){try{callUnsub();}catch(e){}callUnsub=null;}if(myCallsUnsub){try{myCallsUnsub();}catch(e){}myCallsUnsub=null;}if(userPermUnsub){try{userPermUnsub();}catch(e){}userPermUnsub=null;}if(managerLabelUnsub){try{managerLabelUnsub();}catch(e){}managerLabelUnsub=null;}if(incomingOverlayUnsub){try{incomingOverlayUnsub();}catch(e){}incomingOverlayUnsub=null;}callInProgress=false;incomingPromptId=null;me=null;RO=false;roleReady=false;pendingRequests=[];approvedRequests=[];db={accounts:[]};synced={};pendingCloud={};view={name:'login',q:''};render();return; }
+  if(!u){ stopSessionTimer();try{closeChat(true);if(chatState.metaUnsub){chatState.metaUnsub();chatState.metaUnsub=null;}chatState.metaKey=null;}catch(e){}if(requestUnsub){try{requestUnsub();}catch(e){}requestUnsub=null;}if(callUnsub){try{callUnsub();}catch(e){}callUnsub=null;}if(myCallsUnsub){try{myCallsUnsub();}catch(e){}myCallsUnsub=null;}if(userPermUnsub){try{userPermUnsub();}catch(e){}userPermUnsub=null;}if(managerLabelUnsub){try{managerLabelUnsub();}catch(e){}managerLabelUnsub=null;}if(incomingOverlayUnsub){try{incomingOverlayUnsub();}catch(e){}incomingOverlayUnsub=null;}callInProgress=false;incomingPromptId=null;me=null;RO=false;roleReady=false;pendingRequests=[];approvedRequests=[];db={accounts:[]};synced={};pendingCloud={};view={name:'login',q:''};render();return; }
   // Keep the UI in a neutral loader until the role and holder account query resolve.
   accountLoadError=null;holderUserDoc=null;me={uid:u.uid,name:(u.email||'').replace('@'+USER_DOMAIN,''),admin:null};RO=false;render();
   let admin=false;
@@ -1102,9 +1134,9 @@ async function onUser(u){
     try{await fb.db.collection('accounts').where('viewerUid','==',u.uid).limit(1).get();}catch(e){firestoreFailure('/accounts where viewerUid == '+u.uid+' limit(1)','get role',e);}
   }
   if(my!==userGen)return;
-  me={uid:u.uid,name:(u.email||'').replace('@'+USER_DOMAIN,''),admin};RO=!admin;roleReady=true;watchManagerLabels();holderPermissions={calls:true,private:true};if(!admin)watchHolderPermissions(u.uid);
-  resetIdleCallState();cleanupStaleCallDocs(me.uid).catch(callDebugError);registerFcmToken();prefetchCallIce();startSessionTimer();privateUnlocked=false;hiddenCallIds=loadHiddenCallIds();callLogExpanded=false;view={name:'home',q:''};watchMyCalls();render();ensurePrivatePin(me.uid).then(()=>{if(!me)return;if(RO&&!holderCanCalls()&&holderCanPrivate()){openPrivateSection();return;}privateUnlocked=false;view={name:'home',q:''};render();});
-  const applySnap=snap=>{accountLoadError=null;db.accounts=snap.docs.map(d=>{const x=pendingCloud[d.id]?JSON.parse(pendingCloud[d.id]):d.data();x.id=d.id;x.tx=x.tx||[];return x;}).sort((a,b)=>(b.created||0)-(a.created||0));synced={};db.accounts.forEach(a=>synced[a.id]=JSON.stringify(a));if(RO&&privateUnlocked&&db.accounts.length===1&&view.name==='home')view={name:'acc',id:db.accounts[0].id,q:''};if(isSheetOpen())pendingRender=true;else render();};
+  me={uid:u.uid,name:(u.email||'').replace('@'+USER_DOMAIN,''),admin};RO=!admin;roleReady=true;shareNativeSession(u,admin);watchManagerLabels();holderPermissions={calls:true,private:true};if(!admin)watchHolderPermissions(u.uid);
+  resetIdleCallState();cleanupStaleCallDocs(me.uid).catch(callDebugError);registerFcmToken();prefetchCallIce();startSessionTimer();privateUnlocked=false;hiddenCallIds=loadHiddenCallIds();callLogExpanded=false;view={name:'home',q:''};watchMyCalls();retryPendingReceipts();maybeShowReadiness();render();ensurePrivatePin(me.uid).then(()=>{if(!me)return;if(RO&&!holderCanCalls()&&holderCanPrivate()){openPrivateSection();return;}privateUnlocked=false;view={name:'home',q:''};render();});
+  const applySnap=snap=>{accountLoadError=null;db.accounts=snap.docs.map(d=>{const x=pendingCloud[d.id]?JSON.parse(pendingCloud[d.id]):d.data();x.id=d.id;x.tx=x.tx||[];return x;}).sort((a,b)=>(b.created||0)-(a.created||0));synced={};db.accounts.forEach(a=>synced[a.id]=JSON.stringify(a));if(RO&&privateUnlocked&&db.accounts.length===1&&view.name==='home')view={name:'acc',id:db.accounts[0].id,q:''};ensureChatMeta();if(isSheetOpen())pendingRender=true;else render();};
   if(admin){watchIncomingCalls();unsub=fb.db.collection('accounts').onSnapshot(applySnap,e=>firestoreFailure('/accounts','onSnapshot/listen',e));let firstRequests=true;requestUnsub=fb.db.collection('requests').onSnapshot(s=>{firstRequests=false;const all=s.docs.map(d=>{const x=d.data();x.id=d.id;return x;});pendingRequests=all.filter(x=>x.status==='pending').sort((a,b)=>(b.created||0)-(a.created||0));approvedRequests=all.filter(x=>x.status==='approved').sort((a,b)=>(b.created||0)-(a.created||0));if(!isSheetOpen())render();},e=>firestoreFailure('/requests','onSnapshot/listen',e));}
   else {const q=fb.db.collection('accounts').where('viewerUid','==',u.uid).onSnapshot(s=>{applySnap(s);},e=>{accountLoadError={code:e?.code||'firestore/error',path:'/accounts where viewerUid == '+u.uid, message:e?.message||String(e)};firestoreFailure(accountLoadError.path,'onSnapshot/listen',e);render();});unsub=()=>q();let initial=true;requestUnsub=fb.db.collection('requests').where('byUid','==',u.uid).onSnapshot(s=>{userRequests=s.docs.map(d=>{const x=d.data();x.id=d.id;return x;});s.docChanges().forEach(ch=>{const x=ch.doc.data();if(!initial&&ch.type==='modified'&&(x.status==='approved'||x.status==='rejected'||x.status==='transferred'))toast(x.status==='approved'?'تمت الموافقة على طلب السحب وإضافة الحركة':x.status==='transferred'?'تم التحويل':('تم رفض سحب'+(x.rejectionNote?' — '+x.rejectionNote:'')));});initial=false;if(!isSheetOpen())render();},e=>firestoreFailure('/requests where byUid == '+u.uid,'onSnapshot/listen',e));}
   if(!admin&&holderCanCalls())watchIncomingCalls();
@@ -1157,7 +1189,9 @@ async function createAdmin(){
   catch(e){ try{await cred.user.delete();}catch(_){} settingUp=false; await fb.auth.signOut(); onUser(null); return toast('يوجد مدير بالفعل لهذا التطبيق'); }
   settingUp=false; closeSheet(); await onUser(cred.user); toast('تم إنشاء حساب المدير');
 }
-async function logout(){closeSheet();const uid=me&&me.uid;await unregisterFcmToken(uid);await fb.auth.signOut();}
+async function logout(){if(liveCall())await endCall('logout');closeSheet();const uid=me&&me.uid;await unregisterFcmToken(uid);try{window.Android?.clearSession?.();}catch(e){}await fb.auth.signOut();}
+/* Idle lock: back to the login screen, but the phone keeps ringing for calls (push token and call session stay). */
+async function idleLogout(){if(liveCall())return;closeSheet();try{await fb.auth.signOut();}catch(e){}}
 function cloudSync(){
   if(RO||!me) return;
   const now={};
@@ -1240,7 +1274,7 @@ function openBackup(){
   const changePass=CLOUD&&me?`<button class="btn sec" onclick="openPasswordChange()">تغيير كلمة المرور</button>`:'';
   const biometric=CLOUD&&me&&window.Android?`<button class="btn sec" onclick="openBiometricSetup()">تفعيل الدخول بالبصمة</button>`:'';
   const logout=CLOUD&&me?`<button class="btn danger" onclick="logout()">تسجيل الخروج</button>`:'';
-  if(RO){ openSheet(`<h2>الإعدادات</h2>${who}${biometric}${changePass}${logout}<button class="btn sec" onclick="closeSheet()">إغلاق</button>`); return; }
+  if(RO){ openSheet(`<h2>الإعدادات</h2>${who}${biometric}${changePass}${window.Android?.readiness?'<button class="btn sec" onclick="openReadiness()">جاهزية المكالمات</button>':''}${logout}<button class="btn sec" onclick="closeSheet()">إغلاق</button>`); return; }
   let local=[]; if(CLOUD){ try{ const d=JSON.parse(localStorage.getItem(KEY)||'null'); if(d&&d.accounts&&d.accounts.length) local=d.accounts; }catch(e){} }
   openSheet(`<h2>الإعدادات والنسخ الاحتياطي</h2>${who}${biometric}
     ${CLOUD?'':`<label>رابط الموقع (لمشاركة الحسابات برابط)</label>
@@ -1253,7 +1287,12 @@ function openBackup(){
     <div class="hint">يحفظ ملفًا خاصًا بالتطبيق داخل مجلد التنزيلات.</div>
     <button class="btn sec" onclick="chooseBackupFile()">استرجاع من ملف</button>
     <div id="backupProgress" style="display:none;margin-top:12px"><div style="height:10px;background:#eee;border-radius:8px;overflow:hidden"><div id="backupBar" style="height:100%;width:0;background:#2E8B3A;transition:width .2s"></div></div><div id="backupPct" class="hint" style="text-align:center">0%</div></div>
-    <div class="hint">الاستعادة تستبدل البيانات الحالية وتزامنها مع Firebase.</div>
+    <div class="hint">الاستعادة تحدّث الحسابات اللي في الملف، وما تمسحش حتى حساب.</div>
+    ${driveHTML()}
+    <button class="btn sec" onclick="exportExcel()">تصدير إكسل</button>
+    <button class="btn sec" onclick="openMonthly()">ملخص الشهر</button>
+    <button class="btn sec" onclick="openAudit()">سجل التعديلات والمحذوفات</button>
+    ${window.Android?.readiness?'<button class="btn sec" onclick="openReadiness()">جاهزية المكالمات</button>':''}
     ${logout}
     <button class="btn sec" onclick="closeSheet()">إغلاق</button>`);
 }
@@ -1275,20 +1314,314 @@ function chooseBackupFile(){
 }
 function backupProgress(p){const bar=document.getElementById('backupBar'),pct=document.getElementById('backupPct');if(bar)bar.style.width=p+'%';if(pct)pct.textContent=p+'%';}
 function receiveBackupFile(b64){
-  try{const s=decodeURIComponent(escape(atob(b64))).trim();if(!s.startsWith('LEDGER1:'))throw 0;const d=JSON.parse(s.slice(8));if(!d||!Array.isArray(d.accounts))throw 0;backupProgress(100);db=d;save();setTimeout(()=>{closeSheet();goHome();toast('تمت الاستعادة بنجاح والمزامنة');},500);}catch(e){toast('ملف النسخة غير صالح');}
+  try{const s=decodeURIComponent(escape(atob(b64))).trim();if(!s.startsWith('LEDGER1:'))throw 0;const d=JSON.parse(s.slice(8));if(!d||!Array.isArray(d.accounts))throw 0;backupProgress(100);setTimeout(()=>askRestore(d),300);}catch(e){toast('ملف النسخة غير صالح');}
 }
 function restore(){
   let s=document.getElementById('fRestore').value.trim();
   if(s.startsWith('LEDGER1:')) s=s.slice(8);
   try{const d=JSON.parse(s); if(!d||!Array.isArray(d.accounts)) throw 0;
-    db=d;save();closeSheet();goHome();toast('تمت الاستعادة والمزامنة');
+    askRestore(d);
   }catch(e){toast('النص غير صالح');}
 }
 
 /* Android back button hook */
-window.onBack=function(){ if(isSheetOpen()){closeSheet();return true;} if(view.name!=='home'){goHome();return true;} return false; };
+window.onBack=function(){ if(isSheetOpen()){if(liveCall()||incomingPromptId)return true;closeSheet();return true;} if(view.name!=='home'){goHome();return true;} return false; };
 
 if(!viewerMode()) { render(); if(CLOUD) cloudInit(); }
+
+/*PURE-BEGIN*/
+/* 2.0 helpers with no page or Firebase access, tested in CI with node (ci/web-tests.mjs). */
+const LedgerPure=(()=>{
+  const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+  function crc32(u){let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRC[(c^u[i])&0xFF]^(c>>>8);return (c^0xFFFFFFFF)>>>0;}
+  /* A zip with stored (uncompressed) entries: enough for .xlsx, and needs no library. */
+  function zip(files){const enc=new TextEncoder(),parts=[],central=[];let off=0;
+    const u16=v=>[v&255,(v>>>8)&255],u32=v=>[v&255,(v>>>8)&255,(v>>>16)&255,(v>>>24)&255];
+    for(const f of files){const name=enc.encode(f.name),data=typeof f.data==='string'?enc.encode(f.data):f.data,crc=crc32(data);
+      const local=new Uint8Array([...u32(0x04034b50),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(crc),...u32(data.length),...u32(data.length),...u16(name.length),...u16(0)]);
+      parts.push(local,name,data);
+      central.push(new Uint8Array([...u32(0x02014b50),...u16(20),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(crc),...u32(data.length),...u32(data.length),...u16(name.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(off)]),name);
+      off+=local.length+name.length+data.length;}
+    const cdSize=central.reduce((s,p)=>s+p.length,0);
+    const end=new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),...u16(files.length),...u16(files.length),...u32(cdSize),...u32(off),...u16(0)]);
+    const all=[...parts,...central,end],len=all.reduce((s,p)=>s+p.length,0),out=new Uint8Array(len);let o=0;for(const p of all){out.set(p,o);o+=p.length;}return out;}
+  const xe=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'');
+  function colName(i){let s='';i++;while(i>0){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26);}return s;}
+  function sheetName(n,used){let s=String(n||'ورقة').replace(/[\[\]:*?\/\\]/g,' ').trim().slice(0,31)||'ورقة';let b=s,k=2;while(used.has(s)){const suf=' ('+(k++)+')';s=b.slice(0,31-suf.length)+suf;}used.add(s);return s;}
+  /* sheets: [{name, rows:[[cell,...]], widths:[...]}]; a number cell becomes a number, anything else text. Row 1 is bold. */
+  function xlsx(sheets){const used=new Set(),names=sheets.map(s=>sheetName(s.name,used));
+    const sheetXml=s=>{const rows=s.rows.map((r,ri)=>`<row r="${ri+1}">`+r.map((v,ci)=>{const ref=colName(ci)+(ri+1),st=ri===0?' s="1"':(typeof v==='number'?' s="2"':'');
+        if(v===null||v===undefined||v==='')return '';
+        return typeof v==='number'&&isFinite(v)?`<c r="${ref}"${st}><v>${v}</v></c>`:`<c r="${ref}" t="inlineStr"${st}><is><t xml:space="preserve">${xe(v)}</t></is></c>`;}).join('')+'</row>').join('');
+      const cols=(s.widths||[]).length?'<cols>'+s.widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')+'</cols>':'';
+      return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView rightToLeft="1" workbookViewId="0"/></sheetViews>${cols}<sheetData>${rows}</sheetData></worksheet>`;};
+    const files=[
+      {name:'[Content_Types].xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`},
+      {name:'_rels/.rels',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
+      {name:'xl/workbook.xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${names.map((n,i)=>`<sheet name="${xe(n)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`},
+      {name:'xl/_rels/workbook.xml.rels',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`},
+      {name:'xl/styles.xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.##"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><name val="Arial"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFF3C4"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`},
+      ...sheets.map((s,i)=>({name:`xl/worksheets/sheet${i+1}.xml`,data:sheetXml(s)}))];
+    return zip(files);}
+  /* Libyan numbers to WhatsApp's international form: 0912345678 -> 218912345678. */
+  function waPhone(p){let d=String(p||'').replace(/[^\d+]/g,'').replace(/^\+/,'').replace(/^00/,'');if(!d)return '';if(/^0\d{9}$/.test(d))d='218'+d.slice(1);else if(/^9\d{8}$/.test(d))d='218'+d;return d;}
+  const ym=ts=>{const d=new Date(ts);return d.getFullYear()*100+d.getMonth()+1;};
+  function monthStart(k){return new Date(Math.floor(k/100),k%100-1,1).getTime();}
+  function nextMonth(k){const y=Math.floor(k/100),m=k%100;return m===12?(y+1)*100+1:y*100+m+1;}
+  function prevMonth(k){const y=Math.floor(k/100),m=k%100;return m===1?(y-1)*100+12:y*100+m-1;}
+  /* Statement rows for a period: the running balance always counts every transaction; type 'in'/'out' only filters what is listed and totalled. */
+  function statement(tx,from,to,type){const asc=[...tx].sort((x,y)=>x.ts-y.ts||(x.created||0)-(y.created||0));let open=0,run=0,tin=0,tout=0;const rows=[];
+    for(const t of asc){const v=t.type==='in'?t.amount:-t.amount;if(t.ts<from){open+=v;continue;}if(t.ts>to)break;}
+    run=open;for(const t of asc){if(t.ts<from||t.ts>to)continue;const isIn=t.type==='in';run+=isIn?t.amount:-t.amount;if(type&&type!=='all'&&t.type!==type)continue;if(isIn)tin+=t.amount;else tout+=t.amount;rows.push({...t,run});}
+    return {open,tin,tout,close:run,rows};}
+  /* Month-end balances for the chart, oldest first, at most `count` months, ending this month. */
+  function monthlyBalances(tx,now,count){if(!tx.length)return [];const first=ym(Math.min(...tx.map(t=>t.ts)));let k=ym(now);const keys=[];while(keys.length<count&&k>=first){keys.unshift(k);k=prevMonth(k);}
+    return keys.map(key=>{const end=monthStart(nextMonth(key))-1;let b=0;for(const t of tx)if(t.ts<=end)b+=t.type==='in'?t.amount:-t.amount;return {key,balance:Math.round(b*100)/100};});}
+  /* Deposits and withdrawals of every account in one month. */
+  function monthTotals(accounts,key){const from=monthStart(key),to=monthStart(nextMonth(key))-1;let tin=0,tout=0;
+    const rows=accounts.map(a=>{let i=0,o=0,n=0;for(const t of a.tx||[])if(t.ts>=from&&t.ts<=to){n++;if(t.type==='in')i+=t.amount;else o+=t.amount;}tin+=i;tout+=o;return {id:a.id,name:a.accountName||a.name||'حساب',in:i,out:o,count:n};});
+    return {from,to,tin,tout,rows};}
+  /* Limit check: how far a balance is into the allowed negative. */
+  function limitState(balance,limit,alertPct){limit=Number(limit)||0;if(limit<=0)return {on:false};const used=balance<0?-balance:0,pct=Math.min(999,Math.round(used*100/limit));return {on:true,used,pct,over:used>limit,near:pct>=(Number(alertPct)||80),overBy:Math.max(0,Math.round((used-limit)*100)/100)};}
+  return {crc32,zip,xlsx,waPhone,ym,monthStart,nextMonth,prevMonth,statement,monthlyBalances,monthTotals,limitState,colName};
+})();
+if(typeof module!=='undefined')module.exports=LedgerPure;
+/*PURE-END*/
+
+/* ===================== 2.0 features ===================== */
+const P2=LedgerPure;
+function isManager(){return !!(me&&!RO);}
+function fmtYM(k){const m=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];return m[k%100-1]+' '+Math.floor(k/100);}
+function fmtShortYM(k){return ['ينا','فبر','مار','أبر','ماي','يون','يول','أغس','سبت','أكت','نوف','ديس'][k%100-1];}
+function bytesToB64(bytes){let s='';for(let i=0;i<bytes.length;i+=0x8000)s+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));return btoa(s);}
+function permDenied(e){return e&&(e.code==='permission-denied'||/permission/i.test(e.message||''));}
+
+/* ---------- audit log and «المحذوفات» (manager only) ---------- */
+let auditWarned=false;
+function auditLog(action,a,tx,before){if(!isManager()||!fb.ready||!a)return;try{fb.db.collection('audit').add({ts:Date.now(),by:me.uid,action,accountId:a.id,accountName:accountLabel(a),tx:tx?JSON.parse(JSON.stringify(tx)):null,before:before?JSON.parse(JSON.stringify(before)):null,restored:false,purged:false}).catch(auditError);}catch(e){auditError(e);}}
+function auditError(e){if(auditWarned)return;auditWarned=true;toast(permDenied(e)?'سجل التعديلات يبيله تحديث قواعد فايربيس':'ما انحفظش التعديل في السجل');}
+function auditLine(x){if(x.action==='deleteAccount')return 'حساب '+esc(x.accountName)+' كامل · '+((x.before&&x.before.tx)||[]).length+' حركة';const t=x.tx||{},b=x.before||{},kind=t.type==='in'?'إيداع':'سحب';
+  if(x.action==='edit'){const parts=[];if(b.amount!==t.amount)parts.push('المبلغ من '+fmt(b.amount)+' لـ '+fmt(t.amount));if((b.note||'')!==(t.note||''))parts.push('البيان');if(b.ts!==t.ts)parts.push('التاريخ');if(b.type!==t.type)parts.push('النوع');return esc(x.accountName)+' · '+(parts.join('، ')||'تعديل');}
+  return esc(x.accountName)+' · '+kind+' '+fmt(t.amount||0)+(t.note?' · '+esc(t.note):'');}
+const AUDIT_LABEL={deleteAccount:['حذف حساب','#C43D4B','#FDEBED'],add:['إضافة','#258653','#E6F6ED'],edit:['تعديل','#2B5BA8','#E7EEFA'],delete:['حذف','#C43D4B','#FDEBED'],restore:['استرجاع','#9A7A00','#FFF8E7']};
+async function openAudit(tab){if(!isManager())return;tab=tab||'all';
+  openSheet(`<h2>سجل التعديلات</h2><div class="empty" style="padding:30px">جاري التحميل…</div>`);
+  try{const s=await fb.db.collection('audit').orderBy('ts','desc').limit(300).get();const items=s.docs.map(d=>Object.assign({id:d.id},d.data()));
+    const deleted=items.filter(x=>(x.action==='delete'||x.action==='deleteAccount')&&!x.restored&&!x.purged),list=tab==='deleted'?deleted:items;
+    const rows=list.map(x=>{const L=AUDIT_LABEL[x.action]||['—','#666','#eee'];return `<div class="audit-row"><span class="chip" style="color:${L[1]};background:${L[2]}">${L[0]}</span><div class="mid"><div class="t">${auditLine(x)}</div><div class="s">${fmtDate(x.ts)}</div></div>${tab==='deleted'?`<div class="audit-actions"><button class="btn sec" onclick="restoreDeleted('${x.id}')">رجّعها</button><button class="btn danger" onclick="purgeDeleted('${x.id}')">مسح نهائي</button></div>`:''}</div>`;}).join('')||`<div class="empty" style="padding:30px">${tab==='deleted'?'ما فيش حركات محذوفة':'ما فيش تعديلات بعد'}</div>`;
+    openSheet(`<h2>سجل التعديلات</h2><div class="seg"><button class="${tab==='all'?'on in':''}" onclick="openAudit('all')">كل التعديلات</button><button class="${tab==='deleted'?'on out':''}" onclick="openAudit('deleted')">المحذوفات (${deleted.length})</button></div><div class="audit-list">${rows}</div><div class="hint">الحذف ما يمسحش نهائي: يمشي للمحذوفات وترجّعه، والرصيد يرجع معاه.</div><button class="btn sec" onclick="closeSheet()">إغلاق</button>`);
+  }catch(e){openSheet(`<h2>سجل التعديلات</h2><div class="empty" style="padding:30px">${permDenied(e)?'السجل يبيله تحديث قواعد فايربيس':'تعذّر تحميل السجل، تحقق من النت'}</div><button class="btn sec" onclick="closeSheet()">إغلاق</button>`);}}
+async function restoreDeleted(id){try{const ref=fb.db.collection('audit').doc(id),s=await ref.get(),x=s.data();
+  if(x&&x.action==='deleteAccount'&&x.before){const back=x.before;back.tx=back.tx||[];if(!acc(back.id))db.accounts.unshift(back);save();await ref.update({restored:true,restoredAt:Date.now()});auditLog('restore',back,null);render();toast('رجع الحساب بكل حركاته');return openAudit('deleted');}
+  if(!x||!x.tx)return toast('ما لقيتش الحركة');const a=acc(x.accountId);if(!a)return toast('الحساب نفسه مش موجود');
+  if(!a.tx.some(t=>t.id===x.tx.id))a.tx.push(x.tx);save();await ref.update({restored:true,restoredAt:Date.now()});auditLog('restore',a,x.tx);render();toast('رجعت الحركة، الرصيد: '+fmt(balance(a)));openAudit('deleted');}catch(e){toast('تعذّر الاسترجاع');}}
+async function purgeDeleted(id){if(!confirm('تمسحها نهائي؟ ما تقدرش ترجّعها بعدها.'))return;try{const ref=fb.db.collection('audit').doc(id),x=(await ref.get()).data();
+  const urls=x?.action==='deleteAccount'?((x.before&&x.before.tx)||[]).map(t=>t.receiptUrl):[x?.tx?.receiptUrl];for(const u of urls){if(u&&/^https:\/\/firebasestorage/.test(u)){try{await fb.storage.refFromURL(u).delete();}catch(e){}}}
+  await ref.update({purged:true,purgedAt:Date.now()});toast('انمسحت نهائي');openAudit('deleted');}catch(e){toast('تعذّر المسح');}}
+
+/* ---------- receipts: compressed, uploaded after the transaction is saved, retried when the network comes back ---------- */
+const PDF_MAX=5*1024*1024,FILE_MAX=10*1024*1024;
+function idb(){return new Promise((ok,no)=>{const r=indexedDB.open('ledger-pending',1);r.onupgradeneeded=()=>r.result.createObjectStore('receipts');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);});}
+async function idbDo(mode,fn){const d=await idb();return new Promise((ok,no)=>{const t=d.transaction('receipts',mode),st=t.objectStore('receipts');const r=fn(st);t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>no(t.error);});}
+const idbPut=(k,v)=>idbDo('readwrite',s=>s.put(v,k)),idbDel=k=>idbDo('readwrite',s=>s.delete(k)),idbAll=()=>idbDo('readonly',s=>s.getAll());
+async function compressImage(file){if(!file||!/^image\//.test(file.type)||file.type==='image/gif')return file;const img=await createImageBitmap(file);const sc=Math.min(1,1600/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.width*sc));c.height=Math.max(1,Math.round(img.height*sc));c.getContext('2d').drawImage(img,0,0,c.width,c.height);const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',0.8));return blob?new File([blob],(file.name||'receipt').replace(/\.\w+$/,'')+'.jpg',{type:'image/jpeg'}):file;}
+function receiptTooBig(f){if(!f)return '';if(f.type==='application/pdf'&&f.size>PDF_MAX)return 'ملف PDF أكبر من 5 ميغا، صغّره وارفعه';if(f.size>FILE_MAX&&!/^image\//.test(f.type))return 'الملف أكبر من 10 ميغا';return '';}
+async function uploadReceiptFile(accountId,txId,file,quiet){if(!file)return;let f=file;try{f=await compressImage(file);}catch(e){}
+  const a=acc(accountId),t=a&&a.tx.find(x=>x.id===txId);if(!t)return idbDel(txId).catch(()=>{});
+  if(!t.receiptPending){t.receiptPending=true;save();}
+  try{const ref=fb.storage.ref('ledger-receipts/'+accountId+'/'+txId+'-'+(f.name||'receipt').replace(/[^\w.\-]/g,'_'));await ref.put(f);const url=await ref.getDownloadURL();
+    const a2=acc(accountId),t2=a2&&a2.tx.find(x=>x.id===txId);if(t2){t2.receiptUrl=url;t2.receiptName=f.name;t2.receiptType=f.type;delete t2.receiptPending;save();if(!isSheetOpen())render();}
+    idbDel(txId).catch(()=>{});if(!quiet)toast('انحفظ الإيصال');
+  }catch(e){idbPut(txId,{accountId,txId,file:f}).catch(()=>{});if(!quiet)toast('الإيصال يستنى النت، يترفع بروحه');}}
+async function retryPendingReceipts(){if(!isManager()||!fb.ready)return;try{const all=await idbAll();for(const p of all||[])await uploadReceiptFile(p.accountId,p.txId,p.file,true);}catch(e){}}
+window.addEventListener('online',()=>retryPendingReceipts());
+async function uploadReceipt(accountId,txId){const file=document.getElementById('receiptFile')?.files?.[0];if(!file)return toast('اختار صورة ولا ملف PDF');const big=receiptTooBig(file);if(big)return toast(big);closeSheet();await uploadReceiptFile(accountId,txId,file);}
+
+/* ---------- account limit ---------- */
+function limitHTML(a){const L=P2.limitState(balance(a),a.limit,a.alertPct);if(!L.on)return '';const col=L.over?'var(--red)':L.near?'#D98A00':'var(--green)';
+  return `<div class="limit-box"><div class="limit-top"><span>${L.over?'متعدي الحد بـ '+fmt(L.overBy):'وصل '+L.pct+'% من الحد'}</span><span dir="ltr">-${fmt(Number(a.limit))}</span></div><div class="limit-bar"><div style="width:${Math.min(100,L.pct)}%;background:${col}"></div></div></div>`;}
+
+/* ---------- monthly summary + PDF ---------- */
+let summaryKey=null;
+function openMonthly(key){if(!isManager())return;summaryKey=key||summaryKey||P2.ym(Date.now());const s=P2.monthTotals(db.accounts,summaryKey);
+  const rows=s.rows.filter(r=>r.count).map(r=>`<tr><td>${esc(r.name)}</td><td class="pos" dir="ltr">${fmt(r.in)}</td><td class="neg" dir="ltr">${fmt(r.out)}</td></tr>`).join('')||`<tr><td colspan="3" style="text-align:center;color:var(--muted)">ما فيش حركات في الشهر هذا</td></tr>`;
+  openSheet(`<h2>ملخص الشهر</h2><div class="sum-boxes"><div><span>إيداعات</span><b class="pos" dir="ltr">${fmt(s.tin)}</b></div><div><span>سحوبات</span><b class="neg" dir="ltr">${fmt(s.tout)}</b></div></div>
+    <table class="sum-table"><thead><tr><th>الحساب</th><th>إيداع</th><th>سحب</th></tr></thead><tbody>${rows}</tbody></table>
+    <div class="month-nav"><button onclick="openMonthly(${P2.prevMonth(summaryKey)})">‹ ${fmtYM(P2.prevMonth(summaryKey))}</button><b>${fmtYM(summaryKey)}</b><button onclick="openMonthly(${P2.nextMonth(summaryKey)})" ${P2.nextMonth(summaryKey)>P2.ym(Date.now())?'disabled':''}>${fmtYM(P2.nextMonth(summaryKey))} ›</button></div>
+    <button class="btn main" onclick="exportMonthlyPdf()">طلّع PDF</button><button class="btn sec" onclick="closeSheet()">إغلاق</button>`);}
+function drawSummaryPages(key){const S=2,W=595,H=842,M=36,s=P2.monthTotals(db.accounts,key),F='Tahoma,"Noto Sans Arabic",Arial,sans-serif',RH=22;const pages=[];let c,x,y;
+  const cols=[['الحساب',W-2*M-3*110,'r'],['إيداع',110,'c'],['سحب',110,'c'],['الصافي',110,'c']];
+  function page(){c=document.createElement('canvas');c.width=W*S;c.height=H*S;x=c.getContext('2d');x.scale(S,S);x.fillStyle='#fff';x.fillRect(0,0,W,H);x.direction='rtl';pages.push(c);y=M;
+    if(pages.length===1){x.fillStyle='#111';x.font=`bold 20px ${F}`;x.textAlign='right';x.fillText('ملخص الشهر',W-M,y+18);x.font=`12px ${F}`;x.fillStyle='#444';x.fillText(fmtYM(key)+' · كل الحسابات',W-M,y+38);x.textAlign='left';x.fillText('تاريخ الإصدار: '+fmtDate(Date.now()),M,y+18);y+=48;x.fillStyle='#F5C518';x.fillRect(M,y,W-2*M,3);y+=14;
+      [['إجمالي الإيداع',fmt(s.tin),'#2E7D32'],['إجمالي السحب',fmt(s.tout),'#C62828'],['الصافي',fmt(s.tin-s.tout),'#111']].forEach((b,i)=>{const bw=(W-2*M-16)/3,bx=W-M-(i+1)*bw-i*8;x.strokeStyle='#ddd';x.strokeRect(bx,y,bw,44);x.textAlign='center';x.fillStyle='#666';x.font=`11px ${F}`;x.fillText(b[0],bx+bw/2,y+16);x.fillStyle=b[2];x.font=`bold 14px ${F}`;x.direction='ltr';x.fillText(b[1],bx+bw/2,y+35);x.direction='rtl';});y+=58;}
+    row(cols.map(c=>c[0]),{bg:'#FFF3C4',bold:true});}
+  function row(v,o={}){let cx=W-M;cols.forEach((col,i)=>{const w=col[1];cx-=w;if(o.bg){x.fillStyle=o.bg;x.fillRect(cx,y,w,RH);}x.strokeStyle='#ddd';x.lineWidth=.6;x.strokeRect(cx,y,w,RH);x.fillStyle=(o.colors&&o.colors[i])||'#111';x.font=`${o.bold?'bold ':''}11px ${F}`;x.direction=i?'ltr':'rtl';if(col[2]==='c'){x.textAlign='center';x.fillText(String(v[i]),cx+w/2,y+15);}else{x.textAlign='right';x.fillText(String(v[i]),cx+w-5,y+15);}x.direction='rtl';});y+=RH;}
+  page();const list=s.rows.filter(r=>r.count);if(!list.length)row(['ما فيش حركات في الشهر هذا','','','']);
+  list.forEach((r,i)=>{if(y+RH>H-M-14)page();row([r.name,fmt(r.in),fmt(r.out),fmt(r.in-r.out)],{bg:i%2?'#fafafa':null,colors:{1:'#2E7D32',2:'#C62828'}});});
+  if(y+RH>H-M-14)page();row(['الإجمالي',fmt(s.tin),fmt(s.tout),fmt(s.tin-s.tout)],{bg:'#f0f0f0',bold:true,colors:{1:'#2E7D32',2:'#C62828'}});return pages;}
+function exportMonthlyPdf(){const key=summaryKey;toast('جاري إنشاء PDF…');setTimeout(()=>{try{const bytes=buildPdf(drawSummaryPages(key)),file='ملخص '+fmtYM(key)+'.pdf';if(window.Android?.saveBase64Pdf){Android.saveBase64Pdf(bytesToB64(bytes),file);return;}const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));l.download=file;l.click();}catch(e){toast('تعذّر إنشاء PDF');}},30);}
+
+/* ---------- balance chart on the account page ---------- */
+function balanceChartHTML(a){const pts=P2.monthlyBalances(a.tx||[],Date.now(),6);if(pts.length<2)return '';
+  const W=340,H=120,px=18,py=14,vals=pts.map(p=>p.balance),mx=Math.max(...vals,0),mn=Math.min(...vals,0),span=(mx-mn)||1;
+  const X=i=>W-px-i*(W-2*px)/(pts.length-1),Y=v=>py+(mx-v)*(H-2*py)/span;
+  const line=pts.map((p,i)=>`${i?'L':'M'}${X(i).toFixed(1)} ${Y(p.balance).toFixed(1)}`).join(' ');
+  const zero=mn<0&&mx>0?`<line x1="${px}" x2="${W-px}" y1="${Y(0).toFixed(1)}" y2="${Y(0).toFixed(1)}" stroke="#C43D4B" stroke-dasharray="4 4" stroke-opacity=".5"/>`:'';
+  const dots=pts.map((p,i)=>`<g onclick="openStatementMonth(${p.key})" style="cursor:pointer"><circle cx="${X(i).toFixed(1)}" cy="${Y(p.balance).toFixed(1)}" r="12" fill="transparent"/><circle cx="${X(i).toFixed(1)}" cy="${Y(p.balance).toFixed(1)}" r="4" fill="#D7AF45"/></g>`).join('');
+  const labels=pts.map((p,i)=>`<div style="right:${(i*(100/(pts.length-1))).toFixed(2)}%">${fmtShortYM(p.key)}</div>`).join('');
+  return `<div class="chart-card"><div class="chart-head"><b>الرصيد على الشهور</b><span>تضغط على أي شهر يفتح كشفه</span></div><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${zero}<path d="${line} L${X(pts.length-1).toFixed(1)} ${H} L${X(0).toFixed(1)} ${H} Z" fill="rgba(215,175,69,.15)"/><path d="${line}" fill="none" stroke="#D7AF45" stroke-width="2.4" stroke-linejoin="round"/>${dots}</svg><div class="chart-labels">${labels}</div></div>`;}
+function openStatementMonth(key){openStatement();const f=document.getElementById('fFrom'),t=document.getElementById('fTo');const s=new Date(P2.monthStart(key)),e=new Date(P2.monthStart(P2.nextMonth(key))-86400000);const d=x=>`${x.getFullYear()}-${pad(x.getMonth()+1)}-${pad(x.getDate())}`;if(f)f.value=d(s);if(t)t.value=d(e);}
+
+/* ---------- statement type filter + WhatsApp ---------- */
+let stmtType='all';
+function setStmtType(t){stmtType=t;document.querySelectorAll('#stmtSeg button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));}
+function ownerPhone(a){return P2.waPhone(a?.username||(a?.viewerUsers||[])[0]?.username||'');}
+
+/* ---------- Excel export ---------- */
+function exportExcel(){toast('جاري تجهيز ملف الإكسل…');setTimeout(()=>{try{const d=ts=>{const x=new Date(ts);return `${x.getFullYear()}/${pad(x.getMonth()+1)}/${pad(x.getDate())} ${pad(x.getHours())}:${pad(x.getMinutes())}`;};
+  const accs=db.accounts||[];const summary={name:'الملخص',widths:[26,16,12,20],rows:[['الحساب','الرصيد','عدد الحركات','آخر حركة'],...accs.map(a=>[accountLabel(a),Math.round(balance(a)*100)/100,a.tx.length,a.tx.length?d(Math.max(...a.tx.map(t=>t.ts))):''])]};
+  summary.rows.push(['الإجمالي',Math.round(accs.reduce((s,a)=>s+balance(a),0)*100)/100,accs.reduce((s,a)=>s+a.tx.length,0),'']);
+  const sheets=[summary,...accs.map(a=>({name:accountLabel(a),widths:[18,34,14,14,14],rows:[['التاريخ','البيان','إيداع','سحب','الرصيد'],...[...withRunning(a)].reverse().map(t=>[d(t.ts),t.note||(t.type==='in'?'إيداع':'سحب'),t.type==='in'?t.amount:'',t.type==='in'?'':t.amount,Math.round(t.run*100)/100])]}))];
+  const bytes=P2.xlsx(sheets),name='دفتر-الحسابات-'+new Date().toISOString().slice(0,10)+'.xlsx',mime='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  if(window.Android?.saveFile){Android.saveFile(bytesToB64(bytes),name,mime);return;}const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([bytes],{type:mime}));l.download=name;l.click();}catch(e){toast('تعذّر تجهيز الإكسل');}},30);}
+
+/* ---------- Google Drive backup ---------- */
+function driveStatus(){try{return JSON.parse(window.Android?.driveStatus?.()||'{}');}catch(e){return {};}}
+function driveHTML(){if(!window.Android?.driveStatus)return '';const s=driveStatus();const last=s.lastOk?fmtDate(s.lastOk):'ما صارتش نسخة بعد';
+  return `<div class="opt-card"><b>النسخ على درايف</b>${s.set?`<div class="hint">${s.lastError?'<span class="neg">'+esc(s.lastError)+'</span><br>':''}آخر نسخة نجحت: ${last}<br>تنسخ كل ليلة والجوال على واي فاي ويشحن، وبعد كل تعديل كبير.</div><button class="btn main" onclick="driveNow()">انسخ على درايف توا</button><button class="btn sec" onclick="driveSetupNow()">غيّر الملف</button><button class="btn sec" onclick="driveOffNow()">وقّف النسخ على درايف</button>`
+    :`<div class="hint">أول مرة تختار وين ينحفظ الملف (اختار Google Drive من القائمة)، وبعدها ينسخ كل ليلة بروحه.</div><button class="btn main" onclick="driveSetupNow()">اختار مكان النسخة على درايف</button>`}</div>`;}
+function backupText(){return 'LEDGER1:'+JSON.stringify(db);}
+function driveSetupNow(){window.Android?.driveSetup?.();}
+window.onDriveChanged=function(ok){if(ok){toast('تمام، أول نسخة توا');driveNow();}else if(isSheetOpen())openBackup();};
+function driveNow(){if(!window.Android?.driveBackupNow)return;window.driveDone=err=>{toast(err||'انحفظت نسخة على درايف');if(isSheetOpen()&&document.querySelector('.opt-card'))openBackup();};Android.driveBackupNow(backupText(),'window.driveDone');}
+function driveAuto(){try{if(window.Android?.driveBackupNow&&driveStatus().set){window.driveAutoDone=()=>{};Android.driveBackupNow(backupText(),'window.driveAutoDone');}}catch(e){}}
+function driveOffNow(){if(!confirm('توقّف النسخ على درايف؟ الملف اللي على درايف يقعد زي ما هو.'))return;window.Android?.driveOff?.();openBackup();}
+
+/* ---------- safe restore: confirm, save the current state first, merge without deleting ---------- */
+let pendingRestore=null;
+function askRestore(d){pendingRestore=d;const inFile=d.accounts.length,now=db.accounts.length,ids=new Set(d.accounts.map(a=>a.id)),kept=db.accounts.filter(a=>!ids.has(a.id)).length;
+  openSheet(`<h2>استعادة نسخة</h2><div class="hint" style="font-size:15px;line-height:1.9">الملف فيه <b>${inFile}</b> حساب. حساباتك توا <b>${now}</b>.<br>الحسابات اللي في الملف تتحدث منه، و<b>${kept}</b> حساب مش في الملف يقعدوا زي ما هم، ما ينمسحش حتى حساب.<br>قبل الاستعادة ننحفظلك نسخة من الوضع الحالي في التنزيلات.</div><button class="btn main" onclick="doRestore()">استعادة</button><button class="btn sec" onclick="pendingRestore=null;closeSheet()">إلغاء</button>`);}
+function doRestore(){const d=pendingRestore;pendingRestore=null;if(!d)return;try{downloadBackupFile();}catch(e){}
+  for(const a of d.accounts){if(!a||!a.id)continue;a.tx=a.tx||[];const i=db.accounts.findIndex(x=>x.id===a.id);if(i>=0)db.accounts[i]=a;else db.accounts.push(a);}
+  save();closeSheet();goHome();toast('تمت الاستعادة، وما انمسح حتى حساب');setTimeout(driveAuto,1500);}
+
+/* ---------- readiness for ringing outside the app ---------- */
+function readiness(){try{return JSON.parse(window.Android?.readiness?.()||'{}');}catch(e){return {};}}
+const READY_ROWS=[['notifications','الإشعارات','مسموحة','مقفولة: ما يوصلكش لا اتصال ولا رسالة'],['fullScreen','شاشة المكالمة الكاملة','مسموحة','مقفولة: يجيك إشعار بس بدل الشاشة'],['battery','البطارية بدون قيود','بدون قيود','مقيّدة: ممكن ما يرنش والجوال نايم'],['mic','المايك','مسموح','مقفول: الطرف الثاني ما يسمعكش'],['camera','الكاميرا','مسموحة','مقفولة: مكالمات الفيديو ما تشتغلش']];
+function readinessMissing(){const r=readiness();return READY_ROWS.filter(x=>r[x[0]]===false);}
+function openReadiness(){if(!window.Android?.readiness)return;const r=readiness();const rows=READY_ROWS.map(([k,t,ok,bad])=>{const good=r[k]!==false;return `<div class="ready-row"><span class="ready-dot ${good?'ok':'bad'}">${good?'✓':'!'}</span><div class="mid"><b>${t}</b><div class="${good?'hint':'neg'}" style="font-size:12px">${good?ok:bad}</div></div>${good?'':`<button class="btn sec" onclick="Android.openFix('${k}')">صلّح</button>`}</div>`;}).join('');
+  openSheet(`<h2>جاهزية المكالمات</h2><div class="hint">يفحصها التطبيق بروحه، ويوريك الناقص بس.</div><div class="ready-list">${rows}</div><div class="hint">في سامسونج: تأكد إن التطبيق مش في «التطبيقات النائمة» في إعدادات البطارية.</div><button class="btn sec" onclick="Android.openFix('app')">إعدادات التطبيق</button><button class="btn sec" onclick="closeSheet()">إغلاق</button>`);}
+window.onReadinessChanged=function(){if(isSheetOpen()&&document.querySelector('.ready-list'))openReadiness();};
+function maybeShowReadiness(){try{if(!window.Android?.readiness||localStorage.getItem('ledger_ready_v2')==='1')return;if(!readinessMissing().length){localStorage.setItem('ledger_ready_v2','1');return;}setTimeout(()=>{if(!isSheetOpen()&&!liveCall()){localStorage.setItem('ledger_ready_v2','1');openReadiness();}},2500);}catch(e){}}
+const _onAppVisible=window.onAppVisible;window.onAppVisible=function(v){try{_onAppVisible&&_onAppVisible(v);}catch(e){}if(v)window.onReadinessChanged();if(v&&chatState.id)markChatRead();};
+
+/* ===================== chat (WhatsApp style) ===================== */
+const chatState={id:null,unsub:null,msgs:[],metaUnsub:null,meta:{},replyTo:null,typingAt:0,rec:null,recChunks:[],recStart:0,recTimer:null,pendingFiles:{}};
+function holderCanChat(){return !RO||(holderPermissions.chat!==false&&holderUserDoc?.chat!==false);}
+function chatPeers(a){if(!a)return [];if(RO)return currentAdminUid?[currentAdminUid]:[];const u=new Set();if(a.viewerUid)u.add(a.viewerUid);(a.viewerUsers||[]).forEach(v=>v.uid&&u.add(v.uid));return [...u];}
+function chatUnread(accountId){const m=chatState.meta[accountId];return m&&me?Number((m.unread||{})[me.uid]||0):0;}
+function chatUnreadTotal(){return Object.keys(chatState.meta).reduce((s,k)=>s+(acc(k)?chatUnread(k):0),0);}
+function watchChatMeta(){if(chatState.metaUnsub){try{chatState.metaUnsub();}catch(e){}chatState.metaUnsub=null;}chatState.meta={};if(!fb.ready||!me||!holderCanChat())return;
+  const onDoc=d=>{chatState.meta[d.id]=d.data()||{};};const rerender=()=>{if(view.name==='chat')renderChatHeader();else if(!isSheetOpen())render();};
+  if(!RO){chatState.metaUnsub=fb.db.collection('chats').onSnapshot(s=>{s.docs.forEach(onDoc);rerender();},e=>{});}
+  else{const subs=(db.accounts||[]).map(a=>fb.db.collection('chats').doc(a.id).onSnapshot(s=>{chatState.meta[a.id]=s.data()||{};rerender();},e=>{}));chatState.metaUnsub=()=>subs.forEach(f=>f());}}
+function chatBadge(n){return n?`<span class="chat-badge">${n>99?'99+':n}</span>`:'';}
+function openChat(accountId){const a=acc(accountId);if(!a)return toast('الحساب مش موجود');if(!holderCanChat())return toast('المحادثة مقفولة لهالمستخدم');
+  closeChat(true);view={name:'chat',id:accountId,q:''};chatState.id=accountId;chatState.msgs=[];chatState.replyTo=null;try{window.Android?.setChatOpen?.(accountId);}catch(e){}render();
+  chatState.unsub=fb.db.collection('chats').doc(accountId).collection('messages').orderBy('ts','desc').limit(150).onSnapshot({includeMetadataChanges:true},s=>{
+    chatState.msgs=s.docs.map(d=>Object.assign({id:d.id,_pending:d.metadata.hasPendingWrites},d.data())).reverse();renderChatMessages();markChatRead();
+  },e=>{const l=document.getElementById('chatList');if(l)l.innerHTML=`<div class="empty">${permDenied(e)?'المحادثة تبيلها تحديث قواعد فايربيس':'تعذّر تحميل المحادثة'}</div>`;});}
+function closeChat(silent){if(chatState.unsub){try{chatState.unsub();}catch(e){}chatState.unsub=null;}if(chatState.rec)cancelVoice();chatState.id=null;try{window.Android?.setChatOpen?.('');}catch(e){}if(!silent&&view.name==='chat'){const a=view.id;view=RO?{name:'home',q:''}:{name:'acc',id:a,q:''};render();}}
+window.openChatFromNotification=function(id){let n=0;const go=()=>{if(!me||!roleReady||!acc(id)){if(n++<60)setTimeout(go,500);return;}if(!privateUnlocked&&RO&&!holderCanCalls()){}openChat(id);};go();};
+function markChatRead(){const id=chatState.id;if(!id||!me||document.hidden)return;const unreadDocs=chatState.msgs.filter(m=>m.from!==me.uid&&!m.readAt&&!m._pending);
+  if(unreadDocs.length){const b=fb.db.batch(),now=Date.now();unreadDocs.slice(0,400).forEach(m=>b.update(fb.db.collection('chats').doc(id).collection('messages').doc(m.id),{readAt:now,deliveredAt:m.deliveredAt||now}));b.commit().catch(()=>{});}
+  if(chatUnread(id))fb.db.collection('chats').doc(id).set({unread:{[me.uid]:0}},{merge:true}).catch(()=>{});}
+function chatHTML(a){const name=RO?managerCallLabel():callLabel(a);
+  return `<div class="chat-shell"><div class="bar"><button class="circle" onclick="closeChat()">→</button><div class="chat-title"><b>${esc(name)}</b><span id="chatTyping"></span></div><span class="circle ghost"></span></div>
+  <main id="chatList" class="chat-list"><div class="empty">جاري التحميل…</div></main>
+  <div id="chatReply"></div><div class="chat-compose" id="chatCompose">${composeHTML()}</div></div>`;}
+function composeHTML(){if(chatState.rec)return `<button class="cbtn" onclick="cancelVoice()" aria-label="إلغاء">✕</button><div class="rec-live"><span class="rec-dot"></span><span id="recTime">0:00</span> يسجّل…</div><button class="cbtn send" onclick="stopVoice(true)" aria-label="إرسال">${svgIcon('send',22)}</button>`;
+  return `<label class="cbtn" aria-label="إرفاق">+<input type="file" id="chatFile" accept="image/*,application/pdf,*/*" style="display:none" onchange="sendChatFile(this.files[0]);this.value=''"></label><textarea id="chatText" rows="1" placeholder="اكتب رسالة…" oninput="chatTyping(this)"></textarea><button class="cbtn send" id="chatSend" onclick="chatSendOrRecord()" aria-label="إرسال">${svgIcon('mic',22)}</button>`;}
+function chatTyping(el){el.style.height='auto';el.style.height=Math.min(120,el.scrollHeight)+'px';const b=document.getElementById('chatSend');if(b)b.innerHTML=svgIcon(el.value.trim()?'send':'mic',22);
+  const now=Date.now();if(el.value.trim()&&now-chatState.typingAt>3000&&chatState.id){chatState.typingAt=now;fb.db.collection('chats').doc(chatState.id).set({typing:{[me.uid]:now}},{merge:true}).catch(()=>{});}}
+function renderChatHeader(){const el=document.getElementById('chatTyping');if(!el)return;const m=chatState.meta[chatState.id]||{},t=m.typing||{};const other=Object.keys(t).some(u=>u!==me.uid&&Date.now()-t[u]<6000);el.textContent=other?'يكتب…':'';if(other)setTimeout(renderChatHeader,6000);}
+function ticks(m){if(m.from!==me.uid)return '';if(m._pending)return '<span class="tick">🕓</span>';if(m.readAt)return '<span class="tick read">✓✓</span>';if(m.deliveredAt)return '<span class="tick">✓✓</span>';return '<span class="tick">✓</span>';}
+function msgBody(m){if(m.deleted)return '<i class="deleted">تم حذف الرسالة</i>';const q=m.replyTo?`<div class="quote"><b>${m.replyTo.from===me.uid?'أنت':'هو'}</b>${esc(String(m.replyTo.text||'').slice(0,90))}</div>`:'';
+  if(m.kind==='image')return q+(m.url?`<img src="${esc(m.url)}" onclick="openReceiptInApp('${esc(m.url)}','image/jpeg')">`:'<div class="uploading">جاري الرفع…</div>')+(m.text?`<div>${esc(m.text)}</div>`:'');
+  if(m.kind==='voice')return q+(m.url?`<audio controls preload="none" src="${esc(m.url)}"></audio>`:'<div class="uploading">جاري رفع الصوت…</div>');
+  if(m.kind==='file')return q+(m.url?`<a class="file" onclick="Android?.openUrl?Android.openUrl('${esc(m.url)}'):window.open('${esc(m.url)}')">📄 ${esc(m.name||'ملف')}</a>`:'<div class="uploading">جاري رفع الملف…</div>');
+  return q+`<div>${esc(m.text||'').replace(/\n/g,'<br>')}</div>`;}
+function renderChatMessages(){const l=document.getElementById('chatList');if(!l)return;if(!chatState.msgs.length){l.innerHTML='<div class="empty">ما فيش رسائل بعد<br>ابدأ المحادثة</div>';return;}
+  let lastDay='';const html=chatState.msgs.map(m=>{const day=new Date(m.ts).toDateString();const sep=day!==lastDay?`<div class="day-sep">${fmtDate(m.ts).split(' ')[0]}</div>`:'';lastDay=day;const mine=m.from===me.uid;const t=new Date(m.ts);
+    return sep+`<div class="msg ${mine?'mine':'theirs'}" onclick="msgActions('${m.id}')">${msgBody(m)}<div class="meta">${pad(t.getHours())}:${pad(t.getMinutes())}${ticks(m)}</div></div>`;}).join('');
+  const atBottom=l.scrollHeight-l.scrollTop-l.clientHeight<80;l.innerHTML=html;if(atBottom||!l.dataset.init){l.scrollTop=l.scrollHeight;l.dataset.init='1';}renderChatHeader();}
+function msgActions(id){const m=chatState.msgs.find(x=>x.id===id);if(!m||m.deleted)return;const mine=m.from===me.uid;
+  openSheet(`<h2>رسالة</h2><button class="btn sec" onclick="setReply('${id}')">رد</button>${m.text?`<button class="btn sec" onclick="copyMsg('${id}')">نسخ</button>`:''}${mine?`<button class="btn danger" onclick="deleteForAll('${id}')">امسح للكل</button>`:''}<button class="btn sec" onclick="closeSheet()">إلغاء</button>`);}
+function setReply(id){const m=chatState.msgs.find(x=>x.id===id);closeSheet();if(!m)return;chatState.replyTo={id:m.id,from:m.from,text:m.text||(m.kind==='voice'?'رسالة صوتية':m.kind==='image'?'صورة':m.name||'ملف')};
+  const r=document.getElementById('chatReply');if(r)r.innerHTML=`<div class="reply-bar"><div><b>رد على</b> ${esc(chatState.replyTo.text.slice(0,80))}</div><button onclick="chatState.replyTo=null;document.getElementById('chatReply').innerHTML=''">✕</button></div>`;document.getElementById('chatText')?.focus();}
+function copyMsg(id){const m=chatState.msgs.find(x=>x.id===id);closeSheet();try{navigator.clipboard.writeText(m.text);toast('انتسخت');}catch(e){}}
+function deleteForAll(id){closeSheet();const m=chatState.msgs.find(x=>x.id===id);if(m?.url&&/^https:\/\/firebasestorage/.test(m.url)){try{fb.storage.refFromURL(m.url).delete().catch(()=>{});}catch(e){}}
+  fb.db.collection('chats').doc(chatState.id).collection('messages').doc(id).update({deleted:true,text:'',url:null,deletedAt:Date.now()}).catch(()=>toast('تعذّر المسح'));}
+function chatSendOrRecord(){const el=document.getElementById('chatText');const text=(el?.value||'').trim();if(!text)return startVoice();el.value='';chatTyping(el);sendChatMessage({kind:'text',text});}
+async function sendChatMessage(fields,uploadFile){const id=chatState.id,a=acc(id);if(!id||!a)return;const peers=chatPeers(a);
+  const ref=fb.db.collection('chats').doc(id).collection('messages').doc();const msg=Object.assign({from:me.uid,fromAdmin:!RO,ts:Date.now(),deliveredAt:null,readAt:null,deleted:false},fields);
+  if(chatState.replyTo){msg.replyTo=chatState.replyTo;chatState.replyTo=null;const r=document.getElementById('chatReply');if(r)r.innerHTML='';}
+  ref.set(msg).catch(e=>toast(permDenied(e)?'المحادثة تبيلها تحديث قواعد فايربيس':'الرسالة تستنى النت'));
+  const preview=fields.kind==='text'?fields.text:fields.kind==='voice'?'🎤 رسالة صوتية':fields.kind==='image'?'📷 صورة':'📄 '+(fields.name||'ملف');
+  const unread={};peers.forEach(u=>unread[u]=firebase.firestore.FieldValue.increment(1));
+  fb.db.collection('chats').doc(id).set({lastText:preview,lastTs:msg.ts,lastFrom:me.uid,unread,typing:{[me.uid]:0}},{merge:true}).catch(()=>{});
+  if(uploadFile){try{const sref=fb.storage.ref('chat-files/'+id+'/'+ref.id+'-'+(uploadFile.name||'file').replace(/[^\w.\-]/g,'_'));await sref.put(uploadFile);const url=await sref.getDownloadURL();await ref.update({url});}catch(e){toast('ما انرفعش الملف، جرّب مرة ثانية');ref.update({deleted:true,text:'',url:null}).catch(()=>{});return;}}
+  pushChat(a,ref.id,preview,peers);}
+function pushChat(a,messageId,preview,peers){const senderName=RO?callLabel(a):managerCallLabel();
+  notifyWorker({type:'chat',accountId:a.id,messageId,text:preview,senderName,targetUids:peers}).then(r=>{if(r&&r.ok===false)throw 0;}).catch(()=>{ if(!RO)notifyWorker({type:'tx',accountId:a.id,title:'رسالة من '+managerCallLabel(),body:preview}).catch(()=>{}); });}
+async function sendChatFile(file){if(!file)return;if(file.size>FILE_MAX&&!/^image\//.test(file.type))return toast('الملف أكبر من 10 ميغا');let f=file;if(/^image\//.test(file.type)){try{f=await compressImage(file);}catch(e){}return sendChatMessage({kind:'image',text:''},f);}
+  sendChatMessage({kind:'file',name:file.name,size:file.size,mime:file.type},f);}
+async function startVoice(){try{if(!window.MediaRecorder)return toast('تسجيل الصوت مش متاح هنا');const stream=await navigator.mediaDevices.getUserMedia({audio:true});const type=MediaRecorder.isTypeSupported('audio/webm;codecs=opus')?'audio/webm;codecs=opus':'';
+  const r=new MediaRecorder(stream,type?{mimeType:type,audioBitsPerSecond:24000}:{});chatState.rec=r;chatState.recChunks=[];chatState.recStart=Date.now();r.ondataavailable=e=>e.data.size&&chatState.recChunks.push(e.data);r.start();
+  document.getElementById('chatCompose').innerHTML=composeHTML();chatState.recTimer=setInterval(()=>{const s=Math.floor((Date.now()-chatState.recStart)/1000),el=document.getElementById('recTime');if(el)el.textContent=Math.floor(s/60)+':'+pad(s%60);if(s>=300)stopVoice(true);},500);}catch(e){toast('اسمح للمايك باش تسجل رسالة صوتية');}}
+function stopVoice(send){const r=chatState.rec;if(!r)return;clearInterval(chatState.recTimer);const dur=Math.round((Date.now()-chatState.recStart)/1000);
+  r.onstop=()=>{r.stream.getTracks().forEach(t=>t.stop());const blob=new Blob(chatState.recChunks,{type:r.mimeType||'audio/webm'});chatState.rec=null;const c=document.getElementById('chatCompose');if(c)c.innerHTML=composeHTML();
+    if(send&&dur>=1)sendChatMessage({kind:'voice',dur},new File([blob],'voice.webm',{type:blob.type}));};r.stop();}
+function cancelVoice(){stopVoice(false);}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&chatState.rec)stopVoice(true);if(!document.hidden&&chatState.id)markChatRead();});
+
+/* ---------- styles for 2.0 ---------- */
+(()=>{const st=document.createElement('style');st.textContent=`
+.opt-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding:12px 14px;border:1px solid var(--yellow-mid);background:var(--yellow-soft);border-radius:16px}
+.opt-row b{font-size:15px}.opt-row .hint{margin-top:2px}
+.switch{position:relative;width:52px;height:30px;flex:none;margin:0}.switch input{opacity:0;width:0;height:0}.switch span{position:absolute;inset:0;border-radius:15px;background:#CBD3DE;transition:.2s}
+.switch span:before{content:"";position:absolute;width:24px;height:24px;border-radius:50%;background:#fff;top:3px;right:3px;transition:.2s;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.switch input:checked+span{background:linear-gradient(135deg,var(--yellow),#B98927)}.switch input:checked+span:before{transform:translateX(-22px)}
+.opt-card{border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-top:14px;background:#FBFCFE}.opt-card .btn{margin-top:10px}
+.limit-box{margin:0 16px 4px;padding:12px 14px;background:#fff;border:1px solid var(--line);border-radius:16px}.limit-top{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);font-weight:700}
+.limit-bar{height:10px;border-radius:6px;background:#EEF2F7;margin-top:8px;overflow:hidden}.limit-bar div{height:100%;border-radius:6px}
+.chart-card{margin:8px 12px;padding:12px 14px 22px;background:#fff;border:1px solid var(--line);border-radius:17px;position:relative}.chart-card svg{width:100%;height:120px;display:block}
+.chart-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}.chart-head span{font-size:11px;color:var(--muted)}
+.chart-labels{position:relative;height:14px;margin:4px 18px 0}.chart-labels div{position:absolute;transform:translateX(50%);font-size:11px;color:var(--muted)}
+.sum-boxes{display:flex;gap:10px}.sum-boxes div{flex:1;border:1px solid var(--line);border-radius:14px;padding:10px;text-align:center}.sum-boxes span{display:block;font-size:12px;color:var(--muted)}.sum-boxes b{font-size:20px}
+.sum-table{width:100%;border-collapse:collapse;margin-top:12px}.sum-table th{background:#FFF3C4;padding:8px;font-size:13px}.sum-table td{border-bottom:1px solid var(--line);padding:9px 6px;font-size:15px}
+.month-nav{display:flex;justify-content:space-between;align-items:center;margin-top:14px}.month-nav button{border:1px solid var(--line);background:#fff;border-radius:12px;padding:9px 10px;font-size:13px}.month-nav button:disabled{opacity:.35}
+.audit-list{max-height:52vh;overflow:auto}.audit-row{display:flex;gap:10px;align-items:center;padding:10px 2px;border-bottom:1px solid var(--line)}.audit-row .mid{flex:1;min-width:0}.audit-row .t{font-weight:700;font-size:14px}.audit-row .s{font-size:12px;color:var(--muted)}
+.chip{font-size:12px;font-weight:800;padding:4px 10px;border-radius:12px;flex:none}.audit-actions{display:flex;flex-direction:column;gap:6px}.audit-actions .btn{margin:0;padding:7px 10px;font-size:13px;width:auto}
+.ready-row{display:flex;gap:12px;align-items:center;padding:12px 2px;border-bottom:1px solid var(--line)}.ready-row .mid{flex:1}.ready-row .btn{width:auto;margin:0;padding:9px 16px}
+.ready-dot{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;flex:none}.ready-dot.ok{background:var(--green-soft);color:var(--green)}.ready-dot.bad{background:#FFF1DC;color:#D98A00}
+.chat-badge{display:inline-block;min-width:20px;padding:1px 6px;border-radius:10px;background:#25A244;color:#fff;font-size:12px;font-weight:800;text-align:center;margin-right:6px}
+.chat-shell{height:100dvh;display:flex;flex-direction:column;background:#EFE9DD}.chat-title{display:flex;flex-direction:column;align-items:center;color:#fff}.chat-title b{font-size:18px}.chat-title span{font-size:12px;color:#BFF2C9;min-height:15px}
+.chat-list{flex:1;overflow-y:auto;padding:10px 10px 6px}.msg{max-width:80%;margin:4px 0;padding:7px 10px 4px;border-radius:14px;font-size:16px;line-height:1.5;box-shadow:0 1px 1px rgba(0,0,0,.08);word-wrap:break-word}
+.msg.mine{background:#DCF7C5;margin-right:auto;border-top-left-radius:4px}.msg.theirs{background:#fff;margin-left:auto;border-top-right-radius:4px}
+.msg .meta{font-size:11px;color:#7A8A7A;text-align:left;direction:ltr;margin-top:2px}.tick{margin-left:4px;color:#8C9A8C}.tick.read{color:#34B7F1}
+.msg img{display:block;max-width:100%;border-radius:10px;margin:2px 0}.msg audio{width:220px;max-width:100%}.msg .deleted{color:#8C8C8C}.msg .file{display:block;padding:8px;background:rgba(0,0,0,.05);border-radius:8px;cursor:pointer}
+.quote{border-right:4px solid #25A244;background:rgba(0,0,0,.05);border-radius:8px;padding:4px 8px;margin-bottom:4px;font-size:13px;color:#555}.quote b{display:block;color:#25A244;font-size:12px}
+.day-sep{text-align:center;margin:10px auto;font-size:12px;color:#556;background:#E1F0F7;border-radius:8px;padding:3px 10px;width:fit-content}.uploading{color:#888;font-size:13px}
+.chat-compose{display:flex;align-items:flex-end;gap:8px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:#F0F2F5}
+.chat-compose textarea{flex:1;resize:none;border-radius:22px;padding:11px 16px;font-size:16px;max-height:120px;background:#fff;border:1px solid #DDE3EA}
+.cbtn{width:48px;height:48px;flex:none;border-radius:50%;border:0;background:#fff;color:var(--navy);font-size:26px;display:flex;align-items:center;justify-content:center;cursor:pointer}.cbtn.send{background:#25A244;color:#fff}
+.rec-live{flex:1;display:flex;align-items:center;gap:8px;font-weight:700;color:#C43D4B}.rec-dot{width:12px;height:12px;border-radius:50%;background:#C43D4B;animation:blink 1s infinite}@keyframes blink{50%{opacity:.2}}
+.reply-bar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;background:#F7F7F7;border-top:1px solid #ddd;font-size:13px}.reply-bar button{border:0;background:none;font-size:18px}
+#stmtSeg{display:flex;gap:8px;margin-top:6px}#stmtSeg button{flex:1;padding:10px;border-radius:12px;border:2px solid #eee;background:#fff;font-size:14px}#stmtSeg button.on{border-color:var(--yellow);background:var(--yellow-soft)}
+`;document.head.appendChild(st);})();
+
+function ensureChatMeta(){const key=(db.accounts||[]).map(a=>a.id).join(',');if(chatState.metaKey===key&&chatState.metaUnsub)return;chatState.metaKey=key;watchChatMeta();}
 </script>
 </body>
 </html>

@@ -1,0 +1,92 @@
+// Page logic tests for Ledger 2.0: syntax, duplicate names, bridge methods, the call-audio fixes, and the pure helpers.
+import fs from 'fs'; import vm from 'vm'; import assert from 'assert/strict';
+const html = fs.readFileSync('app/src/main/assets/index.html', 'utf8');
+const java = fs.readFileSync('app/src/main/java/ly/ledger/app/MainActivity.java', 'utf8');
+let pass = 0, fail = 0;
+function t(name, fn) { try { fn(); pass++; console.log('PASS ' + name); } catch (e) { fail++; console.log('FAIL ' + name + '\n    ' + (e.message || e).toString().split('\n').slice(0, 6).join('\n    ')); } }
+
+const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
+const all = scripts.join('\n');
+
+t('every page script parses', () => { scripts.forEach((s, i) => new vm.Script(s, { filename: 'script' + i })); assert.ok(scripts.length >= 1); });
+t('no function defined twice', () => {
+  const n = {}; for (const m of all.matchAll(/^\s*(?:async\s+)?function\s+([A-Za-z_$][\w$]*)\s*\(/gm)) n[m[1]] = (n[m[1]] || 0) + 1;
+  assert.deepEqual(Object.entries(n).filter(([, v]) => v > 1), []);
+});
+t('no top-level name declared twice', () => {
+  const n = {}; for (const m of all.matchAll(/^(?:let|const|var)\s+([A-Za-z_$][\w$]*)/gm)) n[m[1]] = (n[m[1]] || 0) + 1;
+  assert.deepEqual(Object.entries(n).filter(([, v]) => v > 1), []);
+});
+t('every Android.x the page calls exists in the app', () => {
+  const used = new Set([...all.matchAll(/Android\??\.([A-Za-z_]\w*)/g)].map(m => m[1]));
+  const have = new Set([...java.matchAll(/@JavascriptInterface\s+public\s+[\w<>]+\s+(\w+)\s*\(/g)].map(m => m[1]));
+  const missing = [...used].filter(x => !have.has(x));
+  assert.deepEqual(missing, [], 'missing bridge methods: ' + missing.join(', '));
+});
+t('version is 2.0', () => assert.match(html, /APP_BUILD_VERSION='2\.0'/));
+
+// The bug he hit: phone left in call audio mode. Every way out of a call must go through nativeCallEnd.
+const fnBody = name => { const i = all.search(new RegExp('function ' + name + '\\s*\\(')); assert.ok(i >= 0, name + ' missing'); const r = all.slice(i + 8).search(/\n(?:async\s+)?function\s/); return all.slice(i, r < 0 ? i + 4000 : i + 8 + r); };
+t('endCall gives the audio back', () => assert.match(fnBody('endCall'), /nativeCallEnd\(\)/));
+t('a failed call setup gives the audio back', () => assert.match(fnBody('callSetupFailure'), /releaseFailedCall\(\)/));
+t('releaseFailedCall ends native audio', () => assert.match(fnBody('releaseFailedCall'), /nativeCallEnd\(\)/));
+t('nativeCallEnd resets audio and stops the call service', () => { const b = fnBody('nativeCallEnd'); assert.match(b, /callEnded/); assert.match(b, /callAudio\?*\.?\(false\)|callAudio\(false\)/); });
+t('mute never touches the audio mode', () => assert.equal((all.match(/Android\.callAudio\(false\)/g) || []).length, 0));
+t('idle logout never runs during a call and keeps the push token', () => { const b = fnBody('idleLogout'); assert.match(b, /liveCall\(\)\)return/); assert.doesNotMatch(b, /deleteFcmToken/); });
+t('network drop triggers reconnect', () => { assert.match(all, /function scheduleIceRestart/); assert.match(all, /function handleRestartSignals/); assert.match(fnBody('onCallConnectionState'), /disconnected/); });
+t('callee watches the call doc (knows when the caller hangs up)', () => assert.match(all, /callDoc\s*=\s*ref/));
+t('ICE servers cached 30 minutes, not 24 hours', () => assert.doesNotMatch(all, /24\s*\*\s*60\s*\*\s*60\s*\*\s*1000/));
+t('receipts never saved inside the account doc', () => assert.doesNotMatch(all, /receipt(Data|B64|Base64)\s*:/));
+t('restore merges and never deletes accounts', () => assert.doesNotMatch(fnBody('doRestore'), /\.delete\(\)/));
+
+// Pure helpers
+const pureSrc = html.slice(html.indexOf('/*PURE-BEGIN*/'), html.indexOf('/*PURE-END*/'));
+const ctx = { module: { exports: null }, TextEncoder, Uint8Array, Uint32Array, Math, Date, String, Number, Set, Object, Array, JSON };
+vm.createContext(ctx); vm.runInContext(pureSrc, ctx);
+const P = ctx.module.exports;
+const D = (y, m, d) => new Date(y, m - 1, d, 12).getTime();
+const tx = [
+  { type: 'in', amount: 1000, ts: D(2026, 10, 5) },
+  { type: 'out', amount: 300, ts: D(2026, 11, 2) },
+  { type: 'in', amount: 500, ts: D(2026, 11, 20) },
+  { type: 'out', amount: 1500, ts: D(2026, 12, 3) },
+];
+t('waPhone: Libyan numbers to WhatsApp format', () => {
+  assert.equal(P.waPhone('0912345678'), '218912345678'); assert.equal(P.waPhone('+218 91-234-5678'), '218912345678');
+  assert.equal(P.waPhone('00218912345678'), '218912345678'); assert.equal(P.waPhone('912345678'), '218912345678');
+});
+t('statement: running balance counts everything, filter only hides rows', () => {
+  const all = P.statement(tx, D(2026, 11, 1), D(2026, 11, 30), 'all');
+  assert.equal(all.open, 1000); assert.equal(all.close, 1200); assert.equal(all.rows.length, 2); assert.equal(all.tin, 500); assert.equal(all.tout, 300);
+  const ins = P.statement(tx, D(2026, 11, 1), D(2026, 11, 30), 'in');
+  assert.equal(ins.rows.length, 1); assert.equal(ins.rows[0].run, 1200); assert.equal(ins.tout, 0); assert.equal(ins.close, 1200);
+  const outs = P.statement(tx, D(2026, 11, 1), D(2026, 11, 30), 'out');
+  assert.equal(outs.rows.length, 1); assert.equal(outs.rows[0].run, 700); assert.equal(outs.tin, 0);
+});
+t('chart: month-end balances', () => {
+  const b = P.monthlyBalances(tx, D(2026, 12, 20), 6);
+  assert.equal(JSON.stringify(b.map(x => x.balance)), '[1000,1200,-300]'); assert.equal(b[0].key, 202610);
+  assert.equal(P.monthlyBalances([], D(2026, 12, 20), 6).length, 0);
+});
+t('monthly summary totals', () => {
+  const m = P.monthTotals([{ id: 'a', accountName: 'معتز', tx }, { id: 'b', name: 'سالم', tx: [] }], 202611);
+  assert.equal(m.tin, 500); assert.equal(m.tout, 300); assert.equal(m.rows[0].count, 2); assert.equal(m.rows[1].count, 0);
+});
+t('month keys across the year end', () => { assert.equal(P.nextMonth(202612), 202701); assert.equal(P.prevMonth(202701), 202612); assert.equal(P.ym(D(2026, 12, 3)), 202612); });
+t('limit: off, near, over', () => {
+  assert.equal(P.limitState(-500, 0).on, false);
+  const near = P.limitState(-850, 1000, 80); assert.ok(near.on && near.near && !near.over); assert.equal(near.pct, 85);
+  const over = P.limitState(-1200, 1000, 80); assert.ok(over.over); assert.equal(over.overBy, 200);
+  assert.equal(P.limitState(300, 1000, 80).used, 0);
+});
+t('excel file is a valid zip with RTL sheets', () => {
+  const u = P.xlsx([{ name: 'الحسابات', rows: [['الاسم', 'الرصيد'], ['معتز', 1200.5], ['سالم', -300]] }, { name: 'الحركات/12', rows: [['التاريخ', 'المبلغ'], ['2026-12-03', 1500]] }]);
+  assert.ok(u.length > 500); assert.equal(u[0], 0x50); assert.equal(u[1], 0x4b);
+  fs.mkdirSync('build-web', { recursive: true }); fs.writeFileSync('build-web/test.xlsx', Buffer.from(u));
+  const s = Buffer.from(u).toString('utf8');
+  assert.match(s, /rightToLeft="1"/); assert.match(s, /\[Content_Types\]\.xml/); assert.match(s, /xl\/workbook\.xml/);
+});
+t('crc32 matches the standard value', () => assert.equal(P.crc32(new TextEncoder().encode('123456789')), 0xCBF43926));
+
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

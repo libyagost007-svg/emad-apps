@@ -1,0 +1,6 @@
+build-web/
+.gradle/
+build/
+app/build/
+app/app.keystore
+local.properties
