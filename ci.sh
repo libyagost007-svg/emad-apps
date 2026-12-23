@@ -5,7 +5,7 @@ O=$PWD/out; adb root; sleep 4; adb wait-for-device; adb logcat -c
 adb shell settings put global hide_error_dialogs 1; adb shell settings put secure anr_show_background 0; adb shell wm size 720x1600; adb shell wm density 280; sleep 45; adb shell input keyevent 4; adb shell input keyevent 3
 adb install -r app/build/outputs/apk/debug/app-debug.apk; adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 # التقسيم على أكثر من محاكي في نفس الوقت: SHARDS = عدد الأجزاء، SHARD = رقم الجزء. حالات EdgeTest والنسخة النهائية على الجزء 0 بس.
-SH=""; [ -n "${SHARDS:-}" ] && SH="-e numShards $SHARDS -e shardIndex ${SHARD:-0}"; S0=yes; [ -n "${SHARDS:-}" ] && [ "${SHARD:-0}" != 0 ] && S0=no
+SH=""; if [ -n "${SHARDS:-}" ]; then adb shell am instrument -w -r -e log true -e notClass ly.emad.nasikh.EdgeTest ly.emad.nasikh.test/androidx.test.runner.AndroidJUnitRunner > $O/dry.txt; SH="-e class $(python3 .github/shard.py $O/dry.txt $SHARDS ${SHARD:-0})"; fi; S0=yes; [ -n "${SHARDS:-}" ] && [ "${SHARD:-0}" != 0 ] && S0=no
 ONLY=$(cat ci_only.txt 2>/dev/null); if [ -n "$ONLY" ]; then timeout 2700 adb shell am instrument -w -e debug false -e class $ONLY ly.emad.nasikh.test/androidx.test.runner.AndroidJUnitRunner | tee $O/test.txt; else
 timeout 2400 adb shell am instrument -w -e debug false -e notClass ly.emad.nasikh.EdgeTest $SH ly.emad.nasikh.test/androidx.test.runner.AndroidJUnitRunner | tee $O/test.txt; fi
 if [ $S0 = yes ]; then
