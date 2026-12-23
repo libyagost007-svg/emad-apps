@@ -1,8 +1,21 @@
 
-ly.emad.nasikh.MailTest:............
+ly.emad.nasikh.MailTest:...
+Error in m04_newMailDirectoryToCcBcc(ly.emad.nasikh.MailTest):
+java.lang.AssertionError: مخفية
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:63)
+	at ly.emad.nasikh.MailTest.m04_newMailDirectoryToCcBcc(MailTest.kt:70)
+........
 
-Time: 260.851
+Time: 228.755
+There was 1 failure:
+1) m04_newMailDirectoryToCcBcc(ly.emad.nasikh.MailTest)
+java.lang.AssertionError: مخفية
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:63)
+	at ly.emad.nasikh.MailTest.m04_newMailDirectoryToCcBcc(MailTest.kt:70)
 
-OK (12 tests)
+FAILURES!!!
+Tests run: 12,  Failures: 1
 
 
