@@ -301,7 +301,7 @@ def type_into(spec, text, label):
             return True
         foc = n is not None and getattr(n, "focused", None)
         trail = [l.split("MidadFocus", 1)[-1].strip(" :") for l in ui.sh("logcat -d -s MidadFocus:I").splitlines()
-                 if "MidadFocus" in l][-10:]
+                 if "MidadFocus" in l][-4:]
         warn("%s: after typing %r the field holds %r (keyboard shown %r, focused %r; focus moves: %s)"
              % (label, text, got, ui.ime_shown(), foc, " | ".join(trail)))
         if n is not None and not foc:

@@ -82,9 +82,22 @@ public final class MainActivity extends Activity {
             dock.setImeUp(wi != null && wi.isVisible(WindowInsets.Type.ime()));
         });
         // test trace: every focus move in the settings window (what a tap on a field really focused)
-        root.getViewTreeObserver().addOnGlobalFocusChangeListener((o, n) -> android.util.Log.i("MidadFocus",
-                desc(o) + " -> " + desc(n) + " ime " + (root.getRootWindowInsets() != null
-                        && root.getRootWindowInsets().isVisible(WindowInsets.Type.ime()))));
+        root.getViewTreeObserver().addOnGlobalFocusChangeListener((o, n) -> {
+            android.util.Log.i("MidadFocus", desc(o) + " -> " + desc(n) + " ime " + (root.getRootWindowInsets() != null
+                    && root.getRootWindowInsets().isVisible(WindowInsets.Type.ime())));
+            if (o != null && n == null) {
+                // who dropped the focus: the frames of this call, our own and the framework's that matter
+                StringBuilder sb = new StringBuilder("drop");
+                for (StackTraceElement f : new Throwable().getStackTrace()) {
+                    String cl = f.getClassName();
+                    if (cl.startsWith("ly.emad") || cl.startsWith("android.view") || cl.startsWith("android.widget"))
+                        sb.append(" < ").append(cl.substring(cl.lastIndexOf('.') + 1)).append('.').append(f.getMethodName())
+                                .append(':').append(f.getLineNumber());
+                    if (sb.length() > 900) break;
+                }
+                android.util.Log.i("MidadFocus", sb.toString());
+            }
+        });
         handle(getIntent());
     }
 
