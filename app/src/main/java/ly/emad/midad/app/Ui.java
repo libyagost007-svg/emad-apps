@@ -75,7 +75,12 @@ final class Ui {
             Typeface cur = t.getTypeface();
             int w = cur == null ? 400 : cur.getWeight();
             Typeface want = font(w);
-            if (cur != want) t.setTypeface(want);
+            if (cur != want) {
+                t.setTypeface(want);
+                // line height from the Latin face, as iOS keeps it: the Arabic face's tall metrics would make every line and
+                // page much taller than with the phone's font
+                t.setFallbackLineSpacing(!ly.emad.midad.core.Style.compact(fontId));
+            }
         }
         if (v instanceof ViewGroup) { ViewGroup g = (ViewGroup) v; for (int i = 0; i < g.getChildCount(); i++) fontTree(g.getChildAt(i)); }
     }

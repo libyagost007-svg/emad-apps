@@ -47,6 +47,9 @@ public final class Style {
         }
     }
 
+    /** True for the bundled fonts: lines keep the Latin face's height (see Ui.fontTree). */
+    public static boolean compact(String id) { return files(id) != null; }
+
     /** iOS 7 drew thin letters: the old-iPhone font asks one step lighter for plain text. */
     private static int weightFor(String id, int w) { return "ios".equals(id) && w <= 400 ? Math.min(w, 300) : w; }
 
@@ -89,7 +92,10 @@ public final class Style {
                 Typeface cur = t.getTypeface();
                 boolean b = cur != null && (cur.getWeight() >= 600 || cur.isBold());
                 Typeface want = b ? bold : plain;
-                if (cur != want) t.setTypeface(want);
+                if (cur != want) {
+                    t.setTypeface(want);
+                    t.setFallbackLineSpacing(want == Typeface.DEFAULT || want == Typeface.DEFAULT_BOLD);
+                }
             }
         }
         if (v instanceof android.view.ViewGroup) {

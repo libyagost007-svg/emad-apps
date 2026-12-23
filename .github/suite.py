@@ -1367,10 +1367,17 @@ def ed_key(kid, home=True):
 
 
 def ed_select(kid):
-    """Taps key kid on the canvas (a tap without moving selects it: EditorCanvas onSelect)."""
+    """Taps key kid on the canvas (a tap without moving selects it: EditorCanvas onSelect). A key of a low row under the dock
+    is scrolled into view first."""
     k = ed_key(kid)
     if k is None:
         return None
+    for _ in range(4):
+        if ed_visible(k):
+            break
+        ui.scroll(True, ed_avoid(), frac=0.25)
+        time.sleep(0.5)
+        k = kb.editor().key(kid) or k
     ui.tap_xy(k.cx, k.cy)
     return kb.wait_editor(lambda e: e.selected == kid, 3)
 
@@ -1662,7 +1669,9 @@ def pick_colour(what, exclude=None):
         if n is not None:
             break
         if not ui.scroll(True, ed_avoid(), frac=0.3, x=x):
-            break
+            time.sleep(0.6)   # the page may still be moving: look again before giving up
+            if i >= 3:
+                break
     if n is None:
         bad("colour swatches «%s #RRGGBB» in the key panel" % what)
         ui.save_dump("no-swatch")
@@ -1894,7 +1903,16 @@ def s_editor_heavy():
             cells = long_cells()
             if check(len(cells) == 3 and [c[2] for c in cells] == ["=", "x", "ئ"] and cells[0][0] < cells[1][0] < cells[2][0],
                      "the card shows ي's list left to right like the popup (= x ئ)", repr(cells)):
-                time.sleep(1.2)  # the page's scroll has fully stopped (a moving ScrollView takes the touch)
+                # the row must sit above the docked test keyboard (a touch there goes to the dock), and the page's scroll
+                # must have stopped (a moving ScrollView takes the touch)
+                for _ in range(5):
+                    time.sleep(1.0)
+                    cells = long_cells()
+                    dt = ui.dock_top(ui.dump())
+                    if cells and (dt is None or max(c[1] for c in cells) + ui.dp(34) < dt):
+                        break
+                    ui.scroll(True, ed_avoid(), frac=0.2)
+                time.sleep(1.0)
                 cells = long_cells()
                 (x0, y0, _), (x2, y2, _) = cells[0], cells[2]
                 ui.gesture([("DOWN", x2, y2, 0.6), ("MOVE", (x2 + x0) / 2, y2, 0.12), ("MOVE", x0 + 4, y0, 0.25), ("UP", x0 + 4, y0, 0)])
@@ -3062,6 +3080,7 @@ def s_bar_tools():
         else:
             ui.sh("input keyevent KEYCODE_BACK")
         time.sleep(0.6)
+    clear_field()
     kb.type_text("مر")
     st = kb.wait_state(lambda s: s.all("sug"), 3)
     check(st and not st.all("bar_tool"), "typing a word replaces the bar tools with suggestions", repr(kb.state().all("bar_tool")))
