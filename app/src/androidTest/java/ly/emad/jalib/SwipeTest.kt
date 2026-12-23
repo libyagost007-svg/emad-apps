@@ -168,6 +168,8 @@ class SwipeTest {
             var t: String? = null; val end = System.currentTimeMillis() + 8000
             while (t == null && System.currentTimeMillis() < end) {
                 t = (dev.findObject(By.textContains(" إلى ")) ?: dev.findObject(By.textStartsWith("من ")) ?: dev.findObject(By.descContains(" إلى ")))?.let { it.text ?: it.contentDescription }
+                // البحث بالنص أحياناً يقرا نسخة قديمة من الشاشة: ندوروا في كل النصوص الباينة
+                    ?: dev.findObjects(By.textContains("")).mapNotNull { runCatching { it.text }.getOrNull() }.firstOrNull { it.contains(" إلى ") && it.contains("من ") }
                 if (t == null) Thread.sleep(200)
             }
             if (t == null) runCatching { dev.dumpWindowHierarchy(File(out, "10_tree.xml")) }
