@@ -84,7 +84,11 @@ public class CallEngine {
     }
 
     public synchronized Rec onCallEnd(String key) {
-        if (!recorder.isActive()) return null;
+        if (!recorder.isActive()) {
+            // مكالمة تطبيق ما بداش تسجيلها (قواعد/مايك مشغول): ما نخلّوش اسمها معلّق
+            if (key != null && key.startsWith("app:") && key.equals("app:" + AppCallWatch.pkg)) AppCallWatch.pkg = null;
+            return null;
+        }
         if (key != null && activeKey != null && !key.equals(activeKey)) return null;
         activeKey = null;
         long recStart = recorder.startedAt();

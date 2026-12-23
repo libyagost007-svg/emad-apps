@@ -112,6 +112,17 @@ else
   echo "INFO: emulator connected the call before 'busy' (talk>0) — unanswered case covered by the call-log rule"
 fi
 
+echo "## 7) رقم خدمة (120) والشبكة ما حسبتهاش مردود عليها: التسجيل ينحفظ كامل"
+adb logcat -c
+adb shell am start -a android.intent.action.CALL -d tel:120 >/dev/null
+sleep 1
+adb emu gsm busy 120
+sleep 3
+endcall 120
+sleep 8
+D=$(diag); echo "$D" | grep -E "رد|انحفظ|خدمة" | tail -6
+echo "$D" | grep -q "رقم خدمة" && echo "$D" | grep -q "انحفظ في المكتبة" && ! echo "$D" | grep -q "ما تمّش الرد عليها" && pass "service number 120 kept even with zero talk time" || fail "service number 120 recording dropped"
+
 adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 4
 shot "2-library"
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; UIX=$(adb shell cat /sdcard/ui.xml)

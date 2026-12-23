@@ -75,4 +75,13 @@ public class VoipLineTest {
         for (Rec x : st.all()) if (x.time >= r.time - 1000) st.delete(x);
         Log.i("SadaTest", "التسجيلات قبل " + before + " بعد " + st.all().size());
     }
+
+    /** مكالمة تطبيق ما تسجلتش (قواعد/مايك مشغول): اسمها ما يقعدش معلّق ويخلّي مكالمات الخط تتخطى. */
+    @Test public void appCallThatNeverRecordedDoesNotBlockLineCalls() {
+        CallEngine e = CallEngine.get(Seed.app());
+        assertFalse(e.isRecording());
+        AppCallWatch.begin("com.whatsapp", System.currentTimeMillis());
+        assertNull(e.onCallEnd("app:com.whatsapp"));
+        assertNull("اسم مكالمة الواتساب قعد معلّق", AppCallWatch.pkg);
+    }
 }

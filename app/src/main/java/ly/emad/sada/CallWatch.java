@@ -119,6 +119,16 @@ public final class CallWatch {
         return -1;
     }
 
+    /** رقم خدمة قصير (120، 1414، *123#...) مش رقم شخص: 6 أرقام أو أقل، أو فيه * أو #. */
+    static boolean serviceNumber(String number) {
+        if (number == null) return false;
+        String n = number.trim();
+        if (n.isEmpty()) return false;
+        if (n.contains("*") || n.contains("#")) return true;
+        String d = Phone.digits(n);
+        return !d.isEmpty() && d.length() <= 6;
+    }
+
     /**
      * آخر المكالمة الصادرة: ينقص الرنين من أول الملف.
      * لحظة الرد من عدّاد شاشة المكالمة (دقيق)، أو من مدة الكلام في سجل المكالمات (احتياط).
@@ -129,6 +139,12 @@ public final class CallWatch {
         long recLen = Math.max(0, recEndMs - recStartMs);
         long talk = callLogTalkMs(c, r.number, recStartMs);
         Diag.log(c, "رد", "سجل المكالمات: مدة الكلام " + (talk < 0 ? "غير معروفة" : talk + "مل") + "، التسجيل " + recLen + "مل");
+        if (serviceNumber(r.number)) {
+            // أرقام الخدمة (120 وغيرها): الرد الآلي يحكي قبل ما الشبكة تحسب المكالمة «مردود عليها»،
+            // فسجل المكالمات يكتب مدة صفر. نخلّوا التسجيل كامل بدون قص وبدون مسح.
+            Diag.log(c, "رد", "رقم خدمة (" + r.number + "): التسجيل ينحفظ كامل حتى لو السجل كتب صفر");
+            return r;
+        }
         if (talk == 0 && ans == 0) {
             Diag.log(c, "رد", "مكالمة صادرة ما تمّش الرد عليها — ما انحفظتش (كانت رنين بس)");
             st.delete(r);

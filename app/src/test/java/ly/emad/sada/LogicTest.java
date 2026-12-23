@@ -317,4 +317,9 @@ public class LogicTest {
         assertEquals("+218912345678", SamsungLibrary.nameAndNumber("علي +218 91 234 5678 2026-12-22.m4a")[1]);
         assertEquals("0912223344", SamsungLibrary.nameAndNumber("علي (0912223344) 2026-12-22 09-00-00.wav")[1]);
     }
+
+    @Test public void serviceNumbersAreNeverDroppedAsUnanswered() {
+        for (String n : new String[]{"120", "1414", "*123#", "#100#", "177"}) assertTrue(n, CallWatch.serviceNumber(n));
+        for (String n : new String[]{"0912345678", "+218912345678", "", null, "912345678"}) assertFalse(String.valueOf(n), CallWatch.serviceNumber(n));
+    }
 }

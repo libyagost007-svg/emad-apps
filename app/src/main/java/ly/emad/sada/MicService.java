@@ -123,7 +123,8 @@ public class MicService extends Service {
 
     /** فيه مكالمة شريحة حقيقية؟ (مكالمات التطبيقات المدارة ذاتياً ما تحسبش). نعاود نسأل شوية لو الجواب لا. */
     private boolean isSimCall() {
-        if (AppCallWatch.pkg != null) return false; // مكالمة تطبيق شغالة من إشعارها
+        // نظام الاتصال هو الحكم: مكالمة شريحة = isInManagedCall. (قبل 1.04 كنا نرفضوا الخط لو فيه اسم تطبيق
+        // معلّق من مكالمة واتساب قديمة ما تسكّرتش صح، فتنضاع مكالمات الخط اللي بعدها.)
         for (int i = 0; i < 4; i++) {
             Boolean m = managedCall(this);
             if (m == null || m) return true;   // ما نعرفوش ← نسجلوا كالعادة
