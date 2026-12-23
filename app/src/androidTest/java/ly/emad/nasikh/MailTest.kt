@@ -66,7 +66,7 @@ class MailTest : Base() {
         tap("البحث في الدليل"); until(10000, "الدليل") { Mail.sugg.size > 5 }; shot("directory")
         tap("اختار Amira Example"); until(8000, "ما تزادش") { Mail.to.contains("Amira Example") }
         tap("نسخة ومخفية"); Thread.sleep(400)
-        type("مستلم نسخة", "haz"); until(10000, "نسخة") { Mail.sugg.any { it.name == "Hazem Example" } }; tap("اختار Hazem Example"); until(8000, "نسخة") { Mail.cc.contains("Hazem Example") }
+        type("مستلم نسخة", "haz"); until(10000, "نسخة") { Mail.sugg.any { it.name == "Hazem Example" } }; tap("اختار Hazem Example"); until(8000, "نسخة") { Mail.cc.contains("Hazem Example") }; Thread.sleep(600)
         type("مستلم مخفية", "hamd"); until(10000, "مخفية") { Mail.sugg.any { it.name == "Hamdi Example" } }; tap("اختار Hamdi Example"); until(8000, "مخفية") { Mail.bcc.contains("Hamdi Example") }
         type("الموضوع", "تجربة مِرسال"); type("اكتب رسالتك", "نص تجريبي من مِرسال"); shot("filled")
         tap("ابعت"); until(20000, "ما انبعتتش") { FakeCompose.sent == 1 }

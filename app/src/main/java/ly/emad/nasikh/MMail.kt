@@ -79,6 +79,8 @@ object Mail {
     var subject by mutableStateOf("")
     var body by mutableStateOf("")
     var typing by mutableStateOf<Bridge.F?>(null)
+    /** الاقتراحات اللي ظاهرة توا تبع أنهي خانة (باش الاختيار يمشي للخانة الصحيحة حتى لو بدّلت بسرعة). */
+    var suggFor by mutableStateOf<Bridge.F?>(null)
     var q by mutableStateOf("")
     val sugg = mutableStateListOf<MLogic.Person>()
     var dir by mutableStateOf(false)
@@ -104,7 +106,7 @@ object Mail {
     fun ready(c: Context) = AutoSend.enabled(c) && SendService.me != null && Outlook.installed(c)
 
     private fun clear() {
-        rows.clear(); folders.clear(); lines.clear(); to.clear(); cc.clear(); bcc.clear(); picked.clear(); sugg.clear()
+        rows.clear(); folders.clear(); lines.clear(); to.clear(); cc.clear(); bcc.clear(); picked.clear(); sugg.clear(); suggFor = null
         open = null; subject = ""; body = ""; q = ""; typing = null; problem = null; note = null; showFolders = false; askDiscard = false; searchQ = ""; dir = false
     }
 
@@ -254,7 +256,7 @@ object Mail {
 
     // ---------- الكتابة ----------
     fun compose(c: Context, k: Kind) = act(if (k == Kind.NEW) "نفتحوا رسالة جديدة…" else "نجهّزوا ${k.title}…") {
-        kind = k; to.clear(); cc.clear(); bcc.clear(); picked.clear(); subject = ""; body = ""; q = ""; sugg.clear(); typing = null
+        kind = k; to.clear(); cc.clear(); bcc.clear(); picked.clear(); subject = ""; body = ""; q = ""; sugg.clear(); suggFor = null; typing = null
         val ok = when (k) {
             Kind.NEW -> Bridge.launchCompose(c)
             else -> {
@@ -273,6 +275,7 @@ object Mail {
 
     /** حرف حرف: نكتبوه في نفس الخانة في أوتلوك، ونقروا اقتراحاته. */
     fun type(k: Bridge.F, text: String) {
+        if (suggFor != null && suggFor != k) { sugg.clear(); dir = false; suggFor = null }
         typing = k; q = text
         if (text.trim().length < 2) { sugg.clear(); dir = false; return }
         act(null) {
@@ -280,11 +283,11 @@ object Mail {
             var f = Bridge.field(k)
             if (f == null && k != Bridge.F.TO) { Bridge.expandCc(); Bridge.until(1500) { Bridge.field(k) != null }; f = Bridge.field(k) }
             if (f == null) { problem = "ما لقيناش خانة «${name(k)}» في أوتلوك"; return@act }
-            Bridge.setText(f, text)
+            f.performAction(AccessibilityNodeInfo.ACTION_FOCUS); Bridge.setText(f, text)
             Bridge.until(1800, 200) { Bridge.suggestions(Bridge.field(k)).isNotEmpty() }
-            if (q != text) return@act
+            if (q != text || typing != k) return@act
             val s = Bridge.suggestions(Bridge.field(k)).map { it.p }
-            sugg.clear(); sugg.addAll(s.take(5)); dir = Bridge.dirButton() != null
+            sugg.clear(); sugg.addAll(s.take(5)); suggFor = k; dir = Bridge.dirButton() != null
             Bridge.learn(s)
         }
     }
@@ -292,18 +295,20 @@ object Mail {
         val k = typing ?: Bridge.F.TO
         if (!Bridge.click(Bridge.dirButton())) return@act
         Bridge.until(4000, 250) { Bridge.suggestions(Bridge.field(k)).size > sugg.size }
-        val s = Bridge.suggestions(Bridge.field(k)).map { it.p }; sugg.clear(); sugg.addAll(s); dir = false; Bridge.learn(s)
+        val s = Bridge.suggestions(Bridge.field(k)).map { it.p }; sugg.clear(); sugg.addAll(s); suggFor = k; dir = false; Bridge.learn(s)
     }
     fun pick(p: MLogic.Person) = act(null) {
-        val k = typing ?: Bridge.F.TO
+        val k = suggFor ?: typing ?: Bridge.F.TO
         val n = Bridge.suggestions(Bridge.field(k)).firstOrNull { it.p.email == p.email }?.node
-        if (!Bridge.click(n)) { Bridge.field(k)?.let { f -> Bridge.setText(f, p.email); Bridge.enter(f) } }
+        if (!Bridge.click(n)) { Bridge.field(k)?.let { f -> f.performAction(AccessibilityNodeInfo.ACTION_FOCUS); Bridge.setText(f, p.email); Bridge.enter(f) } }
         delay(500)
-        val now = Bridge.recipients(k)
-        val l = recips(k); l.clear(); l.addAll(now.ifEmpty { l.toList() + p.name })
-        if (l.none { it == p.name || it.equals(p.email, true) }) l.add(p.name)
+        // نعرضوا اللي في أوتلوك بالضبط في الخانات الثلاثة (أوتلوك هو الأصل)
+        val fs = listOf(Bridge.F.TO, Bridge.F.CC, Bridge.F.BCC)
+        for (x in fs) { val now = Bridge.recipients(x); if (now.isNotEmpty()) { val l = recips(x); l.clear(); l.addAll(now) } }
+        fun has(l: List<String>) = l.any { it == p.name || it.equals(p.email, true) }
+        if (fs.none { has(recips(it)) }) recips(k).add(p.name)
         if (picked.none { it.email == p.email }) picked.add(p)
-        q = ""; sugg.clear(); dir = false
+        q = ""; sugg.clear(); suggFor = null; dir = false
         M.learn(listOf(p.copy(count = 1)))
     }
     fun remove(k: Bridge.F, who: String) = act(null) {
