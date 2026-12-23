@@ -40,6 +40,8 @@ public final class KeyboardView extends View {
         void onLensStart();
         void onLensMove(int steps, boolean words);
         void onLensEnd();
+        /** Letters the lens can still move to the right (+1) or left (-1) on screen; -1 = unknown. */
+        default int onLensRoom(int dir) { return -1; }
         /** Preview / popup shown or hidden, page drawn again: the test files are written again. */
         void onVisualChange();
     }
@@ -801,6 +803,11 @@ public final class KeyboardView extends View {
         @Override public boolean hasLongCmd(int key) { String c = keys.get(key).longCmd; return c != null && !c.isEmpty(); }
         @Override public boolean hasOwnList(int key) { return !keys.get(key).pops.isEmpty(); }
         @Override public float rowTop(int key) { return rowTops[Math.min(rowIdx.get(key), rowTops.length - 1)]; }
+        @Override public float[] span(int key) {
+            if (key < 0 || key >= rects.size()) return null;
+            RectF r = rects.get(key);
+            return new float[]{r.left, r.right};
+        }
     };
 
     private final Gestures.Out gout = new Gestures.Out() {
@@ -862,6 +869,7 @@ public final class KeyboardView extends View {
         @Override public void lensStart() { listener.onLensStart(); }
         @Override public void lensMove(int steps, boolean words) { listener.onLensMove(steps, words); }
         @Override public void lensEnd() { listener.onLensEnd(); }
+        @Override public int lensRoom(int dir) { return listener.onLensRoom(dir); }
         @Override public void changed() { invalidate(); listener.onVisualChange(); }
     };
 

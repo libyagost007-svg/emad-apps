@@ -267,6 +267,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     private String emojiOne, emojiOneAt;        // the emoji just typed, and the text before the cursor right after it
     private String multE, multAt;               // the emoji multiplied, and the text before the cursor right after (one ⌫ = back to one)
     private int multN;
+    private boolean emojiAdd;                   // 3.1.2: the ×n strip stays after a tap, and the next tap adds n more
     // the newest copy in the bar (his words: «يظهر اخر نص منسوخ ف تبويب مقترحات ك ايقونة وجنبها علامة اكس لاغلاقها»)
     static String clipClosed;                   // id of the copy he closed with ×: hidden until a new copy
     static final long CLIP_FRESH_MS = 10 * 60_000L;
@@ -277,6 +278,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         CharSequence b = editor.before(800);
         emojiOneAt = b == null ? "" : b.toString();
         multE = null;
+        emojiAdd = false;
     }
 
     /** The bar's own items before the word suggestions: the emoji ×n, or the newest copy. null = the usual suggestions. */
@@ -611,6 +613,16 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         out.schedule();
     }
 
+    @Override public int onLensRoom(int dir) {
+        if (!lensActive) return -1;
+        String all = lensText;
+        int cur = Math.max(0, Math.min(all.length(), lensCur));
+        int d = TextLogic.rtlAt(all.substring(0, cur), all.substring(cur));
+        boolean rtl = d == 1 || (d == -1 && "ar".equals(lang));
+        int before = cur, after = all.length() - cur;
+        return (dir > 0) != rtl ? after : before;   // right on screen = later in LTR text, earlier in RTL text
+    }
+
     @Override public void onLensEnd() {
         if (!lensActive) return;
         hideLens();
@@ -683,7 +695,10 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         if (b == null || !b.toString().endsWith(e)) { emojiOne = null; afterEdit(); return; }
         StringBuilder all = new StringBuilder();
         for (int i = 0; i < s.n; i++) all.append(e);
-        editor.replaceBefore(e.length(), all.toString());
+        // his words «نبي لما نضغط الإيموجي 20 يسمح لي نضغط أخرى إيموجي 20»: the first tap makes the one he typed n, every
+        // tap after it adds n more, and the strip stays until he types something else or taps ✕
+        boolean add = emojiAdd;
+        if (add) editor.commit(all.toString()); else editor.replaceBefore(e.length(), all.toString());
         // a field that takes only part of it (a length limit) may have cut the last emoji: drop that piece
         CharSequence after = editor.before(e.length() * s.n + 8);
         String a = after == null ? "" : after.toString();
@@ -691,11 +706,14 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
             int cut = TextLogic.lastCluster(a);
             if (cut > 0) editor.deleteBefore(cut);
         }
-        emojiOne = null;
         multE = e;
-        multN = s.n;
+        multN = add ? s.n + 1 : s.n;  // one ⌫ right after takes back just this tap (to one after the first)
         CharSequence b2 = editor.before(800);
         multAt = b2 == null ? "" : b2.toString();
+        String now = multAt;
+        emojiOne = now.endsWith(e) ? e : null;
+        emojiOneAt = now;
+        emojiAdd = emojiOne != null;
         afterEdit();
     }
 

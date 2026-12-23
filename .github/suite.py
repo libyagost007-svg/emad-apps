@@ -1111,7 +1111,7 @@ def s_space():
     check(held and held.lens == 1, "holding space opens the lens (state lens 1)", repr(held))
     after = kb.wait_state(lambda s: s.lens == 0, 2)
     c1 = after.cursor if after else None
-    check(moved and c1 is not None and 2 <= abs(c1 - c0) <= 4,
+    check(moved and c1 is not None and 2 <= abs(c1 - c0) <= len(t0),
           "sliding ~1.1 key on the held space moves the cursor letter by letter (%s → %s)" % (c0, c1))
     check(after and after.lens == 0, "lifting the finger hides the lens (lens 0)", repr(after))
     check(field_text() == t0, "the space hold + slide typed nothing", "%r → %r" % (t0, field_text()))
@@ -1127,6 +1127,26 @@ def s_space():
         check(t0[:held.cursor].endswith(b3) or not b3,
               "the cursor is on the letter the lens shows (%r before %d in %r)" % (b3, held.cursor, t0))
     shot("lens-chars")
+    # 3.1.2 his words «مؤشر مايمشيش لنهاية العبارة» / «نبيه يعتمد علي زر مسافة ويمشي يمين ويسار من بداية لنهاية»: a long
+    # text is crossed from end to start and back within the space bar's own width
+    clear_field()
+    kb.type_text("سلام عليكم يا جماعة الخير كيف الحال اليوم في بنغازي")
+    t0 = field_text()
+    sp = space_key()
+    uw = kb.unit_w()
+    if sp and uw and t0:
+        to_end = (sp.w / 2.0 - 0.1 * uw) / uw          # to the bar's own end (not past it)
+        c0 = kb.state().cursor
+        held, out = lens_slide(to_end)                 # right = towards the start of Arabic text
+        after = kb.wait_state(lambda s: s.lens == 0, 2)
+        c1 = after.cursor if after else None
+        check(c0 == len(t0) and c1 == 0, "within the space bar, sliding right takes the cursor from the end of %d letters "
+              "to the start (%s → %s)" % (len(t0), c0, c1))
+        held, out = lens_slide(-to_end)
+        after = kb.wait_state(lambda s: s.lens == 0, 2)
+        c2 = after.cursor if after else None
+        check(c2 == len(t0), "and sliding left within the bar takes it back to the end (%s → %s of %d)" % (c1, c2, len(t0)))
+        check(field_text() == t0, "the long slides typed nothing", repr(field_text()))
     # above the row: by words
     clear_field()
     kb.type_text("واحد اثنين ثلاثة")
@@ -3169,7 +3189,21 @@ def s_emoji():
         kb.tap(int(p[1]), int(p[2]))
         time.sleep(0.6)
         check(field_text() == ch * 10, "×10 makes it 10 of %s (not 11)" % ch, repr(field_text()))
-        check(not kb.state().all("emoji_x"), "the ×n offer goes after one tap (no 100 by mistake)", repr(kb.state().all("emoji_x")))
+        # 3.1.2 his words «نبي لما نضغط الإيموجي 20 يسمح لي نضغط أخرى إيموجي 20»: the strip stays, each tap adds n more
+        s6 = kb.wait_state(lambda s: len(s.all("emoji_x")) == 4, 3)
+        check(s6 is not None, "the ×n strip stays after a tap (he can tap it again)", repr(kb.state().all("emoji_x")))
+        if s6:
+            x20 = [v for v in s6.all("emoji_x") if v.split()[0] == "20"]
+            for want in (30, 50):
+                if not x20:
+                    break
+                q = x20[0].rsplit(" ", 2)
+                kb.tap(int(q[1]), int(q[2]))
+                time.sleep(0.6)
+                check(field_text() == ch * want, "×20 again adds 20 more (%d of %s)" % (want, ch), "%d" % (len(field_text()) // max(1, len(ch))))
+                s7 = kb.wait_state(lambda s: len(s.all("emoji_x")) == 4, 3)
+                x20 = [v for v in s7.all("emoji_x") if v.split()[0] == "20"] if s7 else []
+            check(kb.state().panel == "emoji", "the emoji panel stays open through the ×20 taps", repr(kb.state().panel))
         d = kb.state().xy("emoji_del")
         if d:
             kb.tap(*d)

@@ -28,6 +28,8 @@ final class Gestures {
         boolean hasOwnList(int key);
         /** Top edge of the key's row (lens: above it = word steps). */
         float rowTop(int key);
+        /** {left, right} of the key (the lens fits the whole text into the space bar's width); null = unknown. */
+        default float[] span(int key) { return null; }
     }
 
     interface Out {
@@ -45,6 +47,8 @@ final class Gestures {
         void lensStart();
         void lensMove(int steps, boolean words);
         void lensEnd();
+        /** Letters the lens can still move to the right (dir +1) or left (-1) on screen; -1 = unknown. */
+        default int lensRoom(int dir) { return -1; }
         void changed();
     }
 
@@ -74,6 +78,8 @@ final class Gestures {
         float lensBase;
         int lensSteps;
         boolean lensWords;
+        float lensX0, rateL, rateR;   // where the lens opened; letters per px to the left / right of lensBase
+        float[] lensSpan;             // the space bar's {left, right} (null: the keyboard's edges, as before)
         Object longT, repeatT, edgeT;
         int edgeDir;
         long downAt = -1;   // event time of the down (-1: not known, as in the unit tests)
@@ -187,6 +193,30 @@ final class Gestures {
     /** One letter per this many key widths of finger travel. */
     static final float LETTER_STEP = 0.5f;
 
+    /** The space bar's own ends: a fifth of a key inside it. */
+    static final float SPACE_EDGE = 0.2f;
+
+    /** His words: «نبيه يعتمد علي زر مسافة ويمشي يمين ويسار من بداية لنهاية» — from where the lens opened, the rest of the
+     *  space bar on each side holds all the text on that side (never coarser than half a key per letter, so short texts
+     *  keep the same fine steps); at the bar's ends it keeps stepping until the finger lifts. */
+    private void lensRates(Ptr p) {
+        float fine = 1f / (unitW * LETTER_STEP);
+        p.rateL = p.rateR = fine;
+        if (p.lensSpan == null) return;
+        float e = unitW * SPACE_EDGE;
+        int right = out.lensRoom(1), left = out.lensRoom(-1);
+        if (right > 0) p.rateR = Math.max(fine, right / Math.max(unitW * 0.5f, p.lensSpan[1] - e - p.lensBase));
+        if (left > 0) p.rateL = Math.max(fine, left / Math.max(unitW * 0.5f, p.lensBase - (p.lensSpan[0] + e)));
+    }
+
+    /** Edge of the lens: the space bar's ends once the finger has moved a little (a hold right at an end doesn't start it). */
+    private int lensEdge(Ptr p, float x) {
+        if (p.lensSpan == null) return edgeOf(x);
+        if (Math.abs(x - p.lensX0) < unitW * 0.3f) return 0;
+        float e = unitW * SPACE_EDGE;
+        return x <= p.lensSpan[0] + e ? -1 : x >= p.lensSpan[1] - e ? 1 : 0;
+    }
+
     /** -1 at the left edge, +1 at the right edge, 0 elsewhere (edge = half a key). */
     int edgeOf(float x) {
         if (width <= 0) return 0;
@@ -230,9 +260,12 @@ final class Gestures {
         if (p.fromSpace && lensOn && Cmd.SPACE.equals(keys.cmd(k))) {
             p.mode = LENS;
             p.lensBase = p.x;
+            p.lensX0 = p.x;
             p.lensSteps = 0;
             p.lensWords = false;
+            p.lensSpan = keys.span(k);
             out.lensStart();
+            lensRates(p);
         }
         // any other key: nothing on hold; the release types it as a tap
     }
@@ -249,18 +282,19 @@ final class Gestures {
                 return;
             case LENS: {
                 boolean words = y < keys.rowTop(p.key);
-                if (words != p.lensWords) { p.lensWords = words; p.lensBase = x; p.lensSteps = 0; }
-                // half a key = one letter, always the same distance (his words: «نبي عملها دقيق»)
+                if (words != p.lensWords) { p.lensWords = words; p.lensBase = x; p.lensSteps = 0; if (!words) lensRates(p); }
+                // half a key = one letter at least (his words: «نبي عملها دقيق»), more when the text is longer than the bar
                 float step = words ? unitW : unitW * LETTER_STEP;
-                int edge = edgeOf(x);
+                int edge = words ? edgeOf(x) : lensEdge(p, x);
                 if (edge != p.edgeDir) {
                     if (p.edgeT != null) { timer.cancel(p.edgeT); p.edgeT = null; }
-                    if (p.edgeDir != 0) { p.lensBase = x; p.lensSteps = 0; }   // back from the edge: carry on from here
+                    if (p.edgeDir != 0) { p.lensBase = x; p.lensSteps = 0; if (!words) lensRates(p); }   // back from the edge
                     p.edgeDir = edge;
                     if (edge != 0) edgeTick(p);
                 }
                 if (p.edgeDir != 0) return;
-                int n = KbGeom.steps(x - p.lensBase, step);
+                float dx = x - p.lensBase;
+                int n = words ? KbGeom.steps(dx, step) : (int) (dx * (dx >= 0 ? p.rateR : p.rateL));
                 if (n != p.lensSteps) {
                     int d = n - p.lensSteps;
                     p.lensSteps = n;

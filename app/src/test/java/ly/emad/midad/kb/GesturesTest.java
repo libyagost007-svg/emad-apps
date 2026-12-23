@@ -291,6 +291,92 @@ public class GesturesTest {
         assertEquals("lensEnd", only(null).get(only(null).size() - 1));
     }
 
+    /** 3.1.2 his words «نبيه يعتمد علي زر مسافة ويمشي يمين ويسار من بداية لنهاية»: the space bar's width holds the text. */
+    Gestures lensOnSpaceBar(int roomRight, int roomLeft) {
+        Gestures.Keys sk = new Gestures.Keys() {
+            public int keyAt(float x, float y) { return keys.keyAt(x, y); }
+            public boolean contains(int k, float x, float y) { return keys.contains(k, x, y); }
+            public String cmd(int k) { return keys.cmd(k); }
+            public boolean hasLongCmd(int k) { return keys.hasLongCmd(k); }
+            public boolean hasOwnList(int k) { return keys.hasOwnList(k); }
+            public float rowTop(int k) { return keys.rowTop(k); }
+            public float[] span(int k) { return new float[]{R[k][0], R[k][2]}; }
+        };
+        Gestures.Out so = new Gestures.Out() {
+            public void press(int k) { out.press(k); }
+            public void release(int k) { }
+            public void tap(int k) { out.tap(k); }
+            public void command(int k, String c) { out.command(k, c); }
+            public void longCmd(int k) { out.longCmd(k); }
+            public boolean openPopup(int k) { return out.openPopup(k); }
+            public void trackPopup(float x, float y) { }
+            public void closePopup(boolean commit) { }
+            public void swipe(int dir) { out.swipe(dir); }
+            public void lensStart() { out.lensStart(); }
+            public void lensMove(int st, boolean w) { out.lensMove(st, w); }
+            public void lensEnd() { out.lensEnd(); }
+            public int lensRoom(int dir) { return dir > 0 ? roomRight : roomLeft; }
+            public void changed() { }
+        };
+        Gestures sg = new Gestures(sk, so, timer);
+        sg.longMs = 350;
+        sg.unitW = 100;
+        sg.width = 400;
+        return sg;
+    }
+
+    static int moved(List<String> l) {
+        int n = 0;
+        for (String e : l) if (e.startsWith("move ") && !e.endsWith(" w")) n += Integer.parseInt(e.substring(5));
+        return n;
+    }
+
+    @Test public void lensCrossesALongTextWithinTheSpaceBar() {
+        Gestures sg = lensOnSpaceBar(120, 80);   // space bar 100..300 (two keys); 120 letters right, 80 left
+        sg.firstDown();
+        sg.down(0, 200, 150);
+        advance(350);
+        sg.move(0, 279, 150);     // just short of the bar's right end: almost all 120
+        int r = moved(only(null));
+        assertTrue("right part of the bar covers the text on the right: " + r, r >= 118 && r <= 120);
+        sg.move(0, 290, 150);     // the bar's right end: keeps stepping while held
+        advance(Gestures.EDGE_MS * 3 + 5);
+        assertTrue("held at the end it goes on: " + moved(only(null)), moved(only(null)) >= r + 3);
+        sg.up(0, 290, 150);
+        assertEquals("lensEnd", only(null).get(only(null).size() - 1));
+    }
+
+    @Test public void lensReachesTheStartFromTheMiddleOfTheBar() {
+        Gestures sg = lensOnSpaceBar(0, 80);
+        sg.firstDown();
+        sg.down(0, 200, 150);
+        advance(350);
+        sg.move(0, 121, 150);     // left part of the bar (to 120): all 80
+        int l = moved(only(null));
+        assertTrue("left part covers the 80 on the left: " + l, l <= -78 && l >= -80);
+        sg.up(0, 121, 150);
+    }
+
+    @Test public void lensKeepsFineStepsForAShortText() {
+        Gestures sg = lensOnSpaceBar(3, 3);
+        sg.firstDown();
+        sg.down(0, 200, 150);
+        advance(350);
+        sg.move(0, 251, 150);     // half a key = one letter, as before
+        assertEquals(1, moved(only(null)));
+        sg.up(0, 251, 150);
+    }
+
+    @Test public void lensHoldAtTheBarsEndDoesNotJumpBeforeTheFingerMoves() {
+        Gestures sg = lensOnSpaceBar(50, 0);
+        sg.firstDown();
+        sg.down(0, 295, 150);     // held right at the bar's end
+        advance(350);
+        advance(Gestures.EDGE_MS * 3);
+        assertEquals("no moves until the finger moves", 0, moved(only(null)));
+        sg.up(0, 295, 150);
+    }
+
     @Test public void busyPhoneQuickSwipeIsNotTakenForAHold() {
         // the hold timer fires late (a busy frame); the swipe's moves, queued behind it, happened at 40 and 80 ms
         g.clock = () -> now + 50; // the timer runs 50 ms late
