@@ -4,5 +4,5 @@ Log in link node: false
 after Log in tap: 
 form: {Password=false, password=false, Phone number=false, username=false, Forgot=false, Log in=false}
 auto-detected login and refetched
-public reel without account: FAILED
+public reel without account: not shown: visitor-limit card
 DONE
