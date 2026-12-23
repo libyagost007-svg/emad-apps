@@ -1,9 +1,24 @@
 
 ly.emad.jalib.FlowTest:.
-ly.emad.jalib.SwipeTest:.............
+ly.emad.jalib.SwipeTest:............
+Error in t10_trimSliderMovesOnlyTheSlider(ly.emad.jalib.SwipeTest):
+java.lang.AssertionError: المقبض تحرك. Actual: null
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failEquals(Assert.java:187)
+	at org.junit.Assert.assertNotEquals(Assert.java:163)
+	at ly.emad.jalib.SwipeTest.t10_trimSliderMovesOnlyTheSlider(SwipeTest.kt:160)
 
-Time: 272.313
 
-OK (14 tests)
+Time: 247.492
+There was 1 failure:
+1) t10_trimSliderMovesOnlyTheSlider(ly.emad.jalib.SwipeTest)
+java.lang.AssertionError: المقبض تحرك. Actual: null
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failEquals(Assert.java:187)
+	at org.junit.Assert.assertNotEquals(Assert.java:163)
+	at ly.emad.jalib.SwipeTest.t10_trimSliderMovesOnlyTheSlider(SwipeTest.kt:160)
+
+FAILURES!!!
+Tests run: 14,  Failures: 1
 
 
