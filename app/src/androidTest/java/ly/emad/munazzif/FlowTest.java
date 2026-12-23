@@ -236,4 +236,26 @@ public class FlowTest {
         waitFor("btn_open_settings", 5000); fits();
         Log.i("munazzif", "screens fit");
     }
+
+    @Test public void v11PreviewShowsTypoAndCountLine() throws Exception {
+        Seed.local(c, "عبدالرازق", "0918030874", "091803087");
+        Seed.local(c, "قروض العبيدي", "0918030875", "00218918030875", "0928030875");
+        sc = ActivityScenario.launch(MainActivity.class);
+        tap("btn_scan");
+        waitFor("btn_review", 15000);
+        assertEquals("1", text("cat_splits"));
+        tap("btn_review");
+        waitFor("note_typo", 5000); fits();
+        tap("btn_next");
+        waitFor("check_split", 5000); fits();
+        AtomicReference<Boolean> found = new AtomicReference<>(false);
+        sc.onActivity(a -> found.set(hasText(a.root, "رقمين، واحد منهم مكتوب بصيغتين")));
+        assertTrue("سطر «قبل»", found.get());
+    }
+
+    static boolean hasText(View v, String t) {
+        if (v instanceof TextView && ((TextView) v).getText().toString().equals(t)) return true;
+        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) if (hasText(((ViewGroup) v).getChildAt(i), t)) return true;
+        return false;
+    }
 }

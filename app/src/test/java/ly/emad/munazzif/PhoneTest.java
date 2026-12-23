@@ -70,4 +70,19 @@ public class PhoneTest {
         assertEquals(Phone.Kind.OTHER, Phone.parse("1001234567").kind);
         assertEquals(Phone.Kind.OTHER, Phone.parse("12345678901").kind);
     }
+
+    @Test public void foreignLocalShapesAreNotLibyan() {
+        for (String s : new String[]{"0791234567", "0781234567", "0771234567", "01001234567", "01112345678", "01212345678", "01512345678"})
+            assertEquals(s, Phone.Kind.OTHER, Phone.parse(s).kind);
+        assertEquals(Phone.Kind.LY_LAND, Phone.parse("0712345678").kind); // سبها 071
+    }
+
+    @Test public void oneMissingOrExtra() {
+        assertEquals(true, Phone.oneMissingOrExtra("91803087", "918030874"));
+        assertEquals(true, Phone.oneMissingOrExtra("9180308744", "918030874"));
+        assertEquals(true, Phone.oneMissingOrExtra("98030874", "918030874"));
+        assertEquals(false, Phone.oneMissingOrExtra("928030874", "918030874"));
+        assertEquals(false, Phone.oneMissingOrExtra("9180308", "918030874"));
+        assertEquals("91803087", Phone.parse("+21891803087").rest);
+    }
 }

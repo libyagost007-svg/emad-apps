@@ -222,4 +222,88 @@ public class PlanTest {
         Plan.Result again = plan(b);
         assertEquals(0, again.pairs.size() + again.splits.size());
     }
+
+    // ---------- نسخة 1.1 ----------
+    @Test public void missingDigitCompletedFromCorrectNumber() {
+        Book b = new Book();
+        b.add("عبدالرازق", null, "0918030874", "091803087");
+        Plan.Result r = plan(b);
+        assertEquals(0, r.splits.size()); assertEquals(0, r.decide.size()); assertEquals(1, r.pairs.size());
+        assertEquals(1, r.pairs.get(0).notes.size());
+        b.apply(r);
+        assertEquals(Arrays.asList("0918030874", "+218918030874"), b.nums("عبدالرازق"));
+    }
+
+    @Test public void extraDigitFixedAndIntlMissingDigit() {
+        Book b = new Book();
+        b.add("سالم", null, "0925550123", "09255501233");
+        b.add("فرج", null, "+218918030874", "+21891803087", "0918030874");
+        b.add("نوري", null, "0918030874", "002189180308744");
+        b.apply(plan(b));
+        assertEquals(Arrays.asList("0925550123", "+218925550123"), b.nums("سالم"));
+        assertEquals(2, b.nums("فرج").size());
+        assertTrue(b.nums("فرج").contains("0918030874") && b.nums("فرج").contains("+218918030874"));
+        assertEquals(Arrays.asList("0918030874", "+218918030874"), b.nums("نوري"));
+        assertTrue(b.byName("سالم 2") == null && b.byName("فرج 2") == null);
+    }
+
+    @Test public void typoKeepsBothFormsWhenAlreadyComplete() {
+        Book b = new Book();
+        b.add("هاني", null, "0918030874", "+218918030874", "91803087");
+        b.apply(plan(b));
+        assertEquals(Arrays.asList("0918030874", "+218918030874"), b.nums("هاني"));
+    }
+
+    @Test public void typoMatchingTwoNumbersGoesToDecisions() {
+        Book b = new Book();
+        b.add("مريم", null, "0911234567", "0911234568", "091123456");
+        Plan.Result r = plan(b);
+        assertEquals(1, r.decide.size());
+        assertEquals(Plan.Why.BAD_NUMBER, r.decide.get(0).why);
+        b.apply(r);
+        assertEquals(3, b.nums("مريم").size());
+    }
+
+    @Test public void typoWithNothingToMatchStays() {
+        Book b = new Book();
+        b.add("بلال", null, "091234567", "0922222222");
+        Plan.Result r = plan(b);
+        assertEquals(1, r.decide.size());
+    }
+
+    @Test public void sameLengthOneDigitDifferentIsTwoNumbers() {
+        Book b = new Book();
+        b.add("عبدالرازق قروض", null, "0918030874", "00218918030874", "0928030874");
+        Plan.Result r = plan(b);
+        assertEquals(1, r.splits.size());
+        Plan.Change ch = r.splits.get(0);
+        assertEquals(2, ch.distinct); assertEquals(1, ch.multiForm);
+        b.apply(r);
+        assertEquals(Arrays.asList("0918030874", "+218918030874"), b.nums("عبدالرازق قروض"));
+        assertEquals(Arrays.asList("0928030874", "+218928030874"), b.nums("عبدالرازق قروض 2"));
+    }
+
+    @Test public void landlineMissingDigitMerged() {
+        Book b = new Book();
+        b.add("مكتب", null, "0612223344", "+21861222334");
+        Plan.Result r = plan(b);
+        assertEquals(0, r.splits.size());
+        b.apply(r);
+        assertEquals(Arrays.asList("0612223344", "+218612223344"), b.nums("مكتب"));
+    }
+
+    @Test public void foreignLocalNumbersLeftAlone() {
+        Book b = new Book();
+        b.add("عمر عمّان", null, "0791234567");
+        b.add("حسام القاهرة", null, "01001234567");
+        b.add("سامي", null, "0911111111", "0791234567");
+        b.add("تونسي", null, "98123456");
+        Plan.Result r = plan(b);
+        assertEquals(0, r.decide.size());
+        b.apply(r);
+        assertEquals(Arrays.asList("0791234567"), b.nums("عمر عمّان"));
+        assertEquals(Arrays.asList("01001234567"), b.nums("حسام القاهرة"));
+        assertEquals(Arrays.asList("98123456"), b.nums("تونسي"));
+        assertEquals(Arrays.asList("0911111111", "0791234567", "+218911111111"), b.nums("سامي"));
+    }
 }

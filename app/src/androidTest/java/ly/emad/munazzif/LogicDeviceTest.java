@@ -227,4 +227,26 @@ public class LogicDeviceTest {
         Journal.file(c).delete();
         assertNull(Journal.load(c).start);
     }
+
+    @Test public void v11TypoForeignAndUndoOnDevice() throws Exception {
+        Seed.local(c, "عبدالرازق", "0918030874", "091803087");
+        Seed.local(c, "سالم", "0925550123", "09255501233");
+        Seed.local(c, "عمر عمّان", "0791234567");
+        Seed.local(c, "حسام القاهرة", "01001234567");
+        Seed.local(c, "قروض", "0937770001", "0021893777000", "0947770001");
+        List<String> before = Seed.snapshot(c);
+        Plan.Result r = Plan.build(Book.read(c, pf), pf.settings(), null);
+        assertEquals(0, r.decide.size());
+        List<Journal.Entry> es = applyAll(r);
+        List<Model.Contact> after = Book.read(c, pf);
+        assertEquals(new HashSet<>(Arrays.asList("0918030874", "+218918030874")), new HashSet<>(Seed.nums(Seed.byName(after, "عبدالرازق"))));
+        assertEquals(new HashSet<>(Arrays.asList("0925550123", "+218925550123")), new HashSet<>(Seed.nums(Seed.byName(after, "سالم"))));
+        assertEquals(Arrays.asList("0791234567"), Seed.nums(Seed.byName(after, "عمر عمّان")));
+        assertEquals(Arrays.asList("01001234567"), Seed.nums(Seed.byName(after, "حسام القاهرة")));
+        assertEquals(new HashSet<>(Arrays.asList("0937770001", "+218937770001")), new HashSet<>(Seed.nums(Seed.byName(after, "قروض"))));
+        assertEquals(new HashSet<>(Arrays.asList("0947770001", "+218947770001")), new HashSet<>(Seed.nums(Seed.byName(after, "قروض 2"))));
+        assertNull(Seed.byName(after, "عبدالرازق 2"));
+        for (int i = es.size() - 1; i >= 0; i--) Book.undo(c, es.get(i));
+        assertEquals(before, Seed.snapshot(c));
+    }
 }

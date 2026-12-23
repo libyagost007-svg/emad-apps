@@ -38,7 +38,9 @@ jobs:
         run: |
           V=$(grep -oP 'versionName "\K[^"]+' app/build.gradle); echo "V=$V" >> "$GITHUB_ENV"
           cp app/build/outputs/apk/release/app-release.apk "Munazzif-$V.apk"
-          $ANDROID_HOME/build-tools/*/aapt dump permissions "Munazzif-$V.apk" | sort -u | tee perms.txt
+          AAPT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/aapt
+          "$AAPT" dump permissions "Munazzif-$V.apk" | sort -u | tee perms.txt
+          grep -q "android.permission.READ_CONTACTS" perms.txt || { echo "::error::could not read permissions"; exit 1; }
           if grep -q "android.permission.INTERNET" perms.txt; then echo "::error::INTERNET permission found"; exit 1; fi
           python3 .github/tools/release-guard.py munazzif-v "Munazzif-$V.apk"
       - uses: actions/upload-artifact@v4

@@ -361,6 +361,11 @@ public class MainActivity extends Activity {
         c.addView(top);
         c.addView(beforeAfter("قبل", String.join("   ", ch.before), Ui.SUB), Ui.lp(this, 10));
         c.addView(beforeAfter("بعد", String.join("   ", ch.afterOriginal), Ui.GOLD_L), Ui.lp(this, 6));
+        for (String note : ch.notes) {
+            TextView t = Ui.text(this, note, 12, Ui.med, Ui.AMBER);
+            t.setTag("note_typo");
+            c.addView(t, Ui.lp(this, 8));
+        }
         c.setOnClickListener(v -> {
             ch.selected = !ch.selected;
             if (ch.selected) State.deselected.remove(ch.contact.id); else State.deselected.add(ch.contact.id);
@@ -398,11 +403,12 @@ public class MainActivity extends Activity {
         LinearLayout before = Ui.card(this, 0xFF161B26, 0x40D9B46C);
         line(before, "قبل", 11.5f, Ui.MUTE, 0);
         line(before, nm, 16, Ui.TXT, 6);
-        line(before, "جهة وحدة فيها " + n(ch.before.size()) + " أرقام", 12, Ui.SUB, 4);
+        line(before, countLine(ch), 12, Ui.GOLD_L, 4);
         TextView nums = Ui.num(this, String.join("   ", ch.before), 12.5f, Ui.reg, Ui.SUB);
         nums.setSingleLine(false); nums.setMaxLines(3);
         nums.setGravity(Gravity.END);
         before.addView(nums, Ui.lp(this, 8));
+        for (String note : ch.notes) before.addView(Ui.text(this, note, 11.5f, Ui.med, Ui.AMBER), Ui.lp(this, 6));
         body.addView(before);
         line(body, "بعد · " + n(ch.splits.size() + 1) + " أسماء", 13, Ui.GOLD, 12).setTypeface(Ui.bold);
         body.addView(afterCard(nm, ch.afterOriginal, "الأصلي: الصورة والإيميل والملاحظات والمفضلة", true), Ui.lp(this, 8));
@@ -428,6 +434,17 @@ public class MainActivity extends Activity {
         s.twoGhosts("السابق", "btn_prev", v -> { if (splitIndex > 0) { splitIndex--; splits(); } },
                 "اللي بعده", "btn_following", v -> { if (splitIndex < r.splits.size() - 1) { splitIndex++; splits(); } });
         s.gold(nextLabel("splits"), "btn_next", v -> next("splits"));
+    }
+
+    /** «رقمين، واحد منهم مكتوب بصيغتين» بدل عدد الصفوف. */
+    static String countLine(Plan.Change ch) {
+        int d = ch.distinct;
+        String head = d == 2 ? "رقمين" : d >= 3 && d <= 10 ? d + " أرقام" : d + " رقم";
+        StringBuilder b = new StringBuilder(head);
+        if (ch.multiForm == 1) b.append("، واحد منهم مكتوب بصيغتين");
+        else if (ch.multiForm > 1) b.append("، ").append(ch.multiForm).append(" منهم مكتوبين بصيغتين");
+        if (!ch.notes.isEmpty()) b.append("، وفيه رقم ناقص ولا زايد يتصلح");
+        return b.toString();
     }
 
     View afterCard(String name, List<String> nums, String note, boolean original) {

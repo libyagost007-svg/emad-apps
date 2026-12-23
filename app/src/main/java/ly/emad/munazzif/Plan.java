@@ -64,6 +64,10 @@ public final class Plan {
         public final List<String> afterOriginal = new ArrayList<>();
         public final List<NewContact> splits = new ArrayList<>();
         public boolean selected = true;
+        /** كم رقم مختلف فعلاً، وكم واحد منهم مكتوب بأكثر من صيغة. */
+        public int distinct, multiForm;
+        /** ملاحظات تبان في المعاينة: رقم ناقص ولا زايد اتصلح من الرقم الصحيح. */
+        public final List<String> notes = new ArrayList<>();
         Change(Model.Contact c) { contact = c; }
         public int newContacts() { int n = 0; for (Op o : ops) if (o instanceof NewContact) n++; return n; }
     }
@@ -144,15 +148,45 @@ public final class Plan {
             return ch;
         }
 
-        for (Ref r : refs) if (r.p.kind == Phone.Kind.BAD) {
-            ch.cat = Cat.DECIDE; ch.why = Why.BAD_NUMBER;
-            ch.whyNote = "رقم ناقص ولا غلط: " + r.row.number;
-            return ch;
-        }
-
         // نجمعوا الأرقام: نفس الرقم بأي صيغة = مجموعة وحدة
         LinkedHashMap<String, List<Ref>> groups = new LinkedHashMap<>();
         for (Ref r : refs) if (r.p.real()) groups.computeIfAbsent(r.p.key, k -> new ArrayList<>()).add(r);
+
+        // أرضي مكتوب ناقص رقم (8 بدل 9) وجنبه نفس الرقم كامل: هو نفسه، يتكمل من الكامل
+        for (String k : new ArrayList<>(groups.keySet())) {
+            Phone p = groups.get(k).get(0).p;
+            if (p.kind != Phone.Kind.LY_LAND || p.rest.length() != 8) continue;
+            String match = null; int hits = 0;
+            for (String k2 : groups.keySet()) {
+                Phone q = groups.get(k2).get(0).p;
+                if (!k2.equals(k) && q.libyan() && q.rest.length() == 9 && Phone.oneMissingOrExtra(p.rest, q.rest)) { match = k2; hits++; }
+            }
+            if (hits == 1) {
+                for (Ref r : groups.remove(k)) { groups.get(match).add(r); ch.notes.add(r.row.number + " ناقص رقم: يتكمل من " + groups.get(match).get(0).p.national); }
+            }
+        }
+        // رقم ناقص ولا زايد: لو يشبه رقم صحيح واحد في نفس الاسم، يتكمل منه. غير هكي يقعد زي ما هو
+        for (Ref r : refs) if (r.p.kind == Phone.Kind.BAD || (r.p.kind == Phone.Kind.OTHER && r.p.rest != null)) {
+            String match = null; int hits = 0;
+            if (r.p.rest != null) for (String k : groups.keySet()) {
+                Phone q = groups.get(k).get(0).p;
+                if (q.libyan() && Phone.oneMissingOrExtra(r.p.rest, q.rest)) { match = k; hits++; }
+            }
+            if (hits == 1) {
+                boolean shorter = r.p.rest.length() < groups.get(match).get(0).p.rest.length();
+                groups.get(match).add(r);
+                ch.notes.add(r.row.number + (shorter ? " ناقص رقم: يتكمل من " : " زايد رقم: يتصلح من ") + groups.get(match).get(0).p.national);
+                continue;
+            }
+            if (r.p.kind == Phone.Kind.OTHER) continue; // ما يشبه شي: يقعد زي ما هو
+            ch.cat = Cat.DECIDE; ch.why = Why.BAD_NUMBER;
+            ch.whyNote = hits > 1 ? "رقم ناقص ولا زايد يشبه أكثر من رقم: " + r.row.number : "رقم ناقص ولا غلط: " + r.row.number;
+            ch.notes.clear();
+            return ch;
+        }
+        ch.distinct = groups.size();
+        for (List<Ref> g : groups.values()) if (g.size() > 1) ch.multiForm++;
+
         List<String> keep = new ArrayList<>(), split = new ArrayList<>();
         for (String k : groups.keySet()) {
             Phone p = groups.get(k).get(0).p;
@@ -192,7 +226,9 @@ public final class Plan {
             Phone p = groups.get(k).get(0).p;
             for (String f : p.forms(st.landPairs)) ch.afterOriginal.add(f);
         }
-        for (Ref r : refs) if (!r.p.real()) ch.afterOriginal.add(r.row.number);
+        java.util.Set<Ref> grouped = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        for (List<Ref> g : groups.values()) grouped.addAll(g);
+        for (Ref r : refs) if (!grouped.contains(r)) ch.afterOriginal.add(r.row.number);
 
         int n = 2;
         for (String k : split) {
@@ -213,7 +249,6 @@ public final class Plan {
         }
         if (!ch.splits.isEmpty()) ch.cat = Cat.SPLIT;
         else if (!ch.ops.isEmpty()) ch.cat = Cat.PAIRS;
-        if (ch.cat == Cat.NONE && dec.processAnyway.contains(c.id)) ch.cat = Cat.NONE;
         return ch;
     }
 

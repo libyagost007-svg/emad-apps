@@ -16,9 +16,13 @@ public final class Phone {
     public final String national;
     /** +218912345678 ولا +201001234567 */
     public final String intl;
+    /** الأرقام الليبية بعد 0 ولا 218 (حتى لو الطول غلط)، باش نلقوا الرقم الصحيح اللي يشبهه. */
+    public final String rest;
 
-    private Phone(String raw, Kind kind, String key, String national, String intl) {
-        this.raw = raw; this.kind = kind; this.key = key; this.national = national; this.intl = intl;
+    private Phone(String raw, Kind kind, String key, String national, String intl) { this(raw, kind, key, national, intl, null); }
+
+    private Phone(String raw, Kind kind, String key, String national, String intl, String rest) {
+        this.raw = raw; this.kind = kind; this.key = key; this.national = national; this.intl = intl; this.rest = rest;
     }
 
     public boolean libyan() { return kind == Kind.LY_MOBILE || kind == Kind.LY_LAND; }
@@ -80,6 +84,8 @@ public final class Phone {
         if (n.startsWith("0")) return libya(raw, n.substring(1), false);
         // جوال مخزن من غير صفر: 912345678
         if (n.length() == 9 && n.charAt(0) == '9') return libya(raw, n, false);
+        // 8 ولا 10 أرقام تبدا بـ 9: ممكن جوال ليبي ناقص ولا زايد (ولا تونسي)، نخلوه زي ما هو إلا لو يشبه رقم في نفس الاسم
+        if ((n.length() == 8 || n.length() == 10) && n.charAt(0) == '9') return new Phone(raw, Kind.OTHER, "o:" + n, null, null, n);
         return new Phone(raw, Kind.OTHER, "o:" + n, null, null);
     }
 
@@ -88,12 +94,30 @@ public final class Phone {
         if (fromIntl && rest.startsWith("0")) rest = rest.substring(1); // +2180912… غلط شايع
         if (rest.isEmpty()) return new Phone(raw, Kind.BAD, "b:" + rest, null, null);
         if (rest.charAt(0) == '9') {
-            if (rest.length() == 9) return new Phone(raw, Kind.LY_MOBILE, "+218" + rest, "0" + rest, "+218" + rest);
-            return new Phone(raw, Kind.BAD, "b:218" + rest, null, null);
+            if (rest.length() == 9) return new Phone(raw, Kind.LY_MOBILE, "+218" + rest, "0" + rest, "+218" + rest, rest);
+            return new Phone(raw, Kind.BAD, "b:218" + rest, null, null, rest);
+        }
+        if (!fromIntl) {
+            // أرقام أجنبية مخزنة من غير كود: ما نحسبوهاش ليبية
+            if (rest.length() == 9 && rest.charAt(0) == '7' && rest.charAt(1) >= '7') // أردني 077/078/079
+                return new Phone(raw, Kind.OTHER, "o:0" + rest, null, null);
+            if (rest.length() == 10 && rest.charAt(0) == '1')                          // مصري 010/011/012/015
+                return new Phone(raw, Kind.OTHER, "o:0" + rest, null, null);
         }
         if (rest.charAt(0) >= '1' && rest.charAt(0) <= '8' && (rest.length() == 8 || rest.length() == 9))
-            return new Phone(raw, Kind.LY_LAND, "+218" + rest, "0" + rest, "+218" + rest);
-        return new Phone(raw, Kind.BAD, "b:218" + rest, null, null);
+            return new Phone(raw, Kind.LY_LAND, "+218" + rest, "0" + rest, "+218" + rest, rest);
+        if (fromIntl) return new Phone(raw, Kind.BAD, "b:218" + rest, null, null, rest);
+        return new Phone(raw, Kind.OTHER, "o:0" + rest, null, null);
+    }
+
+    /** نفس الرقم بفرق رقم واحد ناقص ولا زايد (مش رقم مختلف في النص). */
+    public static boolean oneMissingOrExtra(String a, String b) {
+        if (a == null || b == null) return false;
+        if (a.length() == b.length() + 1) { String t = a; a = b; b = t; }
+        if (b.length() != a.length() + 1) return false;
+        int i = 0;
+        while (i < a.length() && a.charAt(i) == b.charAt(i)) i++;
+        return a.substring(i).equals(b.substring(i + 1));
     }
 
     @Override public String toString() { return kind + " " + raw + " -> " + key; }
