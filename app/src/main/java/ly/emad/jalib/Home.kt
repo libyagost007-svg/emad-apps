@@ -39,8 +39,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private object Clip { var last: String? = null }
-
 @Composable
 fun HomeScreen(a: MainActivity) {
     val c = LocalContext.current
@@ -59,10 +57,15 @@ fun HomeScreen(a: MainActivity) {
     var subs by remember { mutableStateOf(Prefs.subs) }
     var trim by remember { mutableStateOf(false) }
     var range by remember { mutableStateOf(0f..1f) }
+    var many by remember { mutableStateOf<List<String>?>(null) }   // لصقت كذا رابط مع بعض
+    var pickedEntries by remember { mutableStateOf<Set<Int>>(emptySet()) }  // مقاطع القائمة اللي تبي تحملها
 
     var gen by remember { mutableIntStateOf(0) }   // رقم آخر جلب: نتيجة جلب قديم بطيء ما تغطيش جلب أحدث
     fun fetch(u: String) {
-        val link = findUrl(u) ?: u.trim()
+        val links = findUrls(u)
+        if (links.size > 1) { gen++; focus.clearFocus(); loading = false; info = null; err = null; gate = Gate.NONE; many = links; return }
+        many = null
+        val link = links.firstOrNull() ?: u.trim()
         if (link.isBlank()) return
         val retryAfterLogin = gate != Gate.NONE
         val my = ++gen
@@ -70,7 +73,7 @@ fun HomeScreen(a: MainActivity) {
         scope.launch {
             val r = runCatching { withContext(Dispatchers.IO) { TestHooks.err?.let { throw RuntimeException(it) }; TestHooks.info ?: Engine.info(c, link) } }
             if (my != gen) return@launch
-            r.onSuccess { i -> info = i; fixed = retryAfterLogin; height = i.qualities.firstOrNull { it.height in 1..1080 }?.height ?: i.qualities.first().height; range = 0f..1f }
+            r.onSuccess { i -> info = i; fixed = retryAfterLogin; pickedEntries = i.entries.indices.toSet(); height = i.qualities.firstOrNull { it.height in 1..1080 }?.height ?: i.qualities.first().height; range = 0f..1f }
                 .onFailure { t ->
                     val g = withContext(Dispatchers.IO) { Engine.gate(c, t.message) }
                     if (my != gen) return@launch
@@ -86,20 +89,21 @@ fun HomeScreen(a: MainActivity) {
     LaunchedEffect(a.afterLogin) { if (a.afterLogin > 0 && url.isNotBlank()) fetch(url) }
 
     // رابط من زر المشاركة
-    LaunchedEffect(a.shared) { a.shared?.let { url = it; auto = false; a.shared = null; fetch(it) } }
+    LaunchedEffect(a.shared) { a.shared?.let { url = it; auto = false; a.shared = null; if (a.offer.any { o -> it.contains(o) }) a.offer = emptyList(); fetch(it) } }
 
-    // لصق تلقائي: أندرويد يسمح بقراءة الحافظة لما تكون النافذة في المقدمة فقط
-    val win = LocalWindowInfo.current
-    LaunchedEffect(win.isWindowFocused) {
-        if (win.isWindowFocused) {
-            val u = readUrl(c)
-            if (u != null && u != Clip.last && u != url && !loading) { Clip.last = u; url = u; auto = true; fetch(u) }
-        }
+    // الحافظة فيها رابط جديد: نسألوا «نحمله؟» (الشاشة الرئيسية بتجيب نفسها لهني من أي تبويب)
+    val offer = a.offer.takeIf { it.isNotEmpty() && !loading && info == null && many == null && !(it.size == 1 && it[0] == url) }
+    fun acceptOffer(l: List<String>) {
+        a.offer = emptyList()
+        if (l.size > 1) fetch(l.joinToString(" ")) else { url = l[0]; auto = true; fetch(l[0]) }
     }
 
     val showGate = gate != Gate.NONE && err != null && !loading
+    val bottomBar = showGate || offer != null
     Box(Modifier.fillMaxSize()) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(bottom = if (showGate) 150.dp else 18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(bottom = if (bottomBar) 150.dp else 18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        // سؤال الحافظة فوق، وأزراره تحت
+        if (offer != null) OfferCard(offer)
         // حقل الرابط
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Frost).border(1.dp, if (url.isNotBlank()) Royal.copy(alpha = .5f) else Line, RoundedCornerShape(18.dp))
             .padding(start = 14.dp, end = 8.dp).height(58.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -115,13 +119,17 @@ fun HomeScreen(a: MainActivity) {
             AnimatedVisibility(auto) {
                 Text("لُصق تلقائياً", color = Snow, fontSize = 11.sp, modifier = Modifier.padding(start = 6.dp).clip(RoundedCornerShape(8.dp)).background(Royal).padding(horizontal = 8.dp, vertical = 3.dp))
             }
-            if (url.isNotEmpty()) Icon(Icons.Rounded.Close, "مسح", tint = Muted, modifier = Modifier.padding(start = 6.dp).size(22.dp).press { gen++; loading = false; url = ""; info = null; err = null; gate = Gate.NONE; auto = false })
-            else Icon(Icons.Rounded.ContentPaste, "لصق", tint = Royal, modifier = Modifier.padding(start = 6.dp).size(24.dp).press { readUrl(c)?.let { url = it; fetch(it) } })
+            if (url.isNotEmpty()) Icon(Icons.Rounded.Close, "مسح", tint = Muted, modifier = Modifier.padding(start = 6.dp).size(22.dp).press { gen++; loading = false; url = ""; info = null; err = null; gate = Gate.NONE; auto = false; many = null })
+            else Icon(Icons.Rounded.ContentPaste, "لصق", tint = Royal, modifier = Modifier.padding(start = 6.dp).size(24.dp).press { readUrls(c)?.let { url = it; a.offer = emptyList(); Prefs.lastClip = findUrls(it).joinToString(" "); fetch(it) } })
         }
-        if (info == null && !loading) BigButton("جلب الفيديو", Icons.Rounded.Search, Modifier.fillMaxWidth(), enabled = url.isNotBlank()) { fetch(url) }
+        if (info == null && !loading && many == null && offer == null) BigButton("جلب الفيديو", Icons.Rounded.Search, Modifier.fillMaxWidth(), enabled = url.isNotBlank()) { fetch(url) }
 
         AnimatedContent(Triple(loading, info, err), transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(120)) }, label = "home") { (ld, inf, e) ->
+            val links = many
             when {
+                links != null && !ld -> ManyCard(links, kind, { kind = it }) {
+                    enqueueMany(c, links, kind); many = null; url = ""; auto = false; a.tab = 1
+                }
                 ld -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Shimmer(Modifier.fillMaxWidth().height(190.dp)); Shimmer(Modifier.fillMaxWidth(.8f).height(20.dp)); Shimmer(Modifier.fillMaxWidth().height(48.dp))
                     Text("يجلب المعلومات من الموقع…", color = Muted, fontSize = 13.sp)
@@ -160,22 +168,35 @@ fun HomeScreen(a: MainActivity) {
                         }
                     }
                     if (!inf.playlist && inf.duration > 2) TrimBox(inf.duration, trim, range, { trim = it }, { range = it })
+                    if (inf.playlist) EntryPicker(inf, pickedEntries) { pickedEntries = it }
                     val label = when {
-                        inf.playlist -> "تحميل الكل (${inf.entries.size})"
+                        inf.playlist -> if (pickedEntries.size == inf.entries.size) "تحميل الكل (${inf.entries.size})" else "تحميل المختار (${pickedEntries.size})"
                         kind == Kind.VIDEO -> "تحميل الفيديو"; else -> "تحميل الصوت"
                     }
-                    BigButton(label, Icons.Rounded.Download, Modifier.fillMaxWidth().height(56.dp)) {
+                    BigButton(label, Icons.Rounded.Download, Modifier.fillMaxWidth().height(56.dp), enabled = !inf.playlist || pickedEntries.isNotEmpty()) {
                         val (f, t) = if (trim) (range.start * inf.duration).toInt() to (range.endInclusive * inf.duration).toInt() else null to null
-                        enqueue(c, inf, kind, if (kind == Kind.VIDEO) maxOf(height, 0) else 0, f, t, afmt, subs)
+                        val h = if (kind == Kind.VIDEO) maxOf(height, 0) else 0
+                        // الحجم المتوقع (لحد الواي فاي): جودة الفيديو اللي اخترتها، ولا الصوت تقريباً
+                        val est = if (kind == Kind.VIDEO) inf.qualities.firstOrNull { it.height == h }?.size ?: 0L
+                            else if (inf.duration > 0) inf.duration * 40_000L else inf.audioSize
+                        val part = if (f != null && t != null && inf.duration > 0) est * (t - f) / inf.duration else est
+                        enqueue(c, inf, kind, h, f, t, afmt, subs, pick = pickedEntries, size = part)
                         info = null; url = ""; auto = false
                     }
                 }
-                else -> Hints()
+                else -> Hints(a)
             }
         }
         ActiveMini(a)
     }
     // أزرار الدخول تحت قريبة من الصبع، والشرح فوق
+    AnimatedVisibility(offer != null && !showGate, Modifier.align(Alignment.BottomCenter), enter = slideInVertically { it } + fadeIn(), exit = fadeOut()) {
+        val l = offer ?: emptyList()
+        Column(Modifier.fillMaxWidth().background(Snow).padding(horizontal = 18.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            BigButton(if (l.size > 1) "حمّلهم (${l.size})" else "حمّله", Icons.Rounded.Download, Modifier.fillMaxWidth().height(56.dp)) { acceptOffer(l) }
+            BigButton("لا، شكراً", null, Modifier.fillMaxWidth(), primary = false) { a.offer = emptyList() }
+        }
+    }
     AnimatedVisibility(showGate, Modifier.align(Alignment.BottomCenter), enter = slideInVertically { it } + fadeIn(), exit = fadeOut()) {
         Column(Modifier.fillMaxWidth().background(Snow).padding(horizontal = 18.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             when (gate) {
@@ -234,10 +255,6 @@ private fun Preview(inf: Info) {
                 .clip(RoundedCornerShape(8.dp)).background(Ink.copy(alpha = .8f)).padding(horizontal = 8.dp, vertical = 2.dp))
         }
         Text(inf.title, Modifier.padding(14.dp), fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        if (inf.playlist) Column(Modifier.padding(start = 14.dp, end = 14.dp, bottom = 12.dp)) {
-            inf.entries.take(4).forEachIndexed { i, e -> Text("${i + 1}. ${e.title}", color = Muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-            if (inf.entries.size > 4) Text("و${inf.entries.size - 4} غيرها", color = Muted, fontSize = 13.sp)
-        }
     }
 }
 
@@ -287,8 +304,17 @@ private fun TrimBox(dur: Int, on: Boolean, range: ClosedFloatingPointRange<Float
 }
 
 @Composable
-private fun Hints() {
+private fun Hints(a: MainActivity) {
     Column(Modifier.fillMaxWidth().padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Frost).border(1.dp, Line, RoundedCornerShape(16.dp)).press { a.page = "statuses" }.padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.Forum, null, tint = Good); Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text("حالات واتساب", fontWeight = FontWeight.Bold)
+                Text("احفظ الحالات اللي شفتها في المعرض", color = Muted, fontSize = 12.sp)
+            }
+            Icon(Icons.Rounded.ChevronLeft, null, tint = Muted)
+        }
         SectionTitle("يحمّل من")
         val sites = listOf("youtube", "tiktok", "instagram", "facebook", "snapchat", "x")
         sites.chunked(3).forEach { row ->
@@ -320,5 +346,80 @@ private fun ActiveMini(a: MainActivity) {
             }
             Spacer(Modifier.height(8.dp)); Progress(j.progress, indeterminate = j.state != St.RUNNING || j.progress <= 0f)
         }
+    }
+}
+
+/** سؤال الحافظة: رابط (ولا كذا رابط) نسخته من تطبيق ثاني. */
+@Composable
+private fun OfferCard(l: List<String>) {
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Frost).border(1.5.dp, Royal, RoundedCornerShape(18.dp)).padding(14.dp)
+        .semantics { contentDescription = "لقيت رابط منسوخ" }) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.ContentPaste, null, tint = Royal, modifier = Modifier.size(20.dp)); Spacer(Modifier.width(8.dp))
+            Text(if (l.size > 1) "لقيت ${l.size} روابط منسوخة" else "لقيت رابط منسوخ", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            SiteBadge(Engine.siteOf("", l[0]))
+        }
+        Spacer(Modifier.height(6.dp))
+        l.take(3).forEach { Text(it, color = Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(textDirection = TextDirection.Ltr)) }
+        if (l.size > 3) Text("و${l.size - 3} غيرهم", color = Muted, fontSize = 12.sp)
+        Spacer(Modifier.height(4.dp))
+        Text(if (l.size > 1) "نحطهم كلهم في الطابور؟" else "نسخته قبل شوي. نحمله؟", color = Royal, fontWeight = FontWeight.Medium, fontSize = 14.sp)
+    }
+}
+
+/** لصقت كذا رابط: يتحطوا كلهم في الطابور ويتحملوا وحدة بوحدة. */
+@Composable
+private fun ManyCard(l: List<String>, kind: Kind, setKind: (Kind) -> Unit, go: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Card {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.PlaylistAdd, null, tint = Royal); Spacer(Modifier.width(8.dp))
+                Text("لقيت ${l.size} روابط", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            }
+            Spacer(Modifier.height(8.dp))
+            l.take(6).forEachIndexed { i, u ->
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 2.dp)) {
+                    Icon(siteIcon(Engine.siteOf("", u)), null, tint = siteColor(Engine.siteOf("", u)), modifier = Modifier.size(16.dp)); Spacer(Modifier.width(6.dp))
+                    Text("${i + 1}. $u", color = Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(textDirection = TextDirection.Ltr))
+                }
+            }
+            if (l.size > 6) Text("و${l.size - 6} غيرهم", color = Muted, fontSize = 12.sp)
+            Spacer(Modifier.height(6.dp))
+            Text("يتحملوا وحدة بوحدة في الخلفية، والإشعار يوريك «1 من ${l.size}». الفيديو بجودة 1080 أو أقل.", color = Muted, fontSize = 13.sp, lineHeight = 19.sp)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Segment("فيديو", Icons.Rounded.Movie, kind == Kind.VIDEO, Modifier.weight(1f)) { setKind(Kind.VIDEO) }
+            Segment("صوت", Icons.Rounded.MusicNote, kind == Kind.AUDIO, Modifier.weight(1f)) { setKind(Kind.AUDIO) }
+        }
+        BigButton("حمّلهم كلهم (${l.size})", Icons.Rounded.Download, Modifier.fillMaxWidth().height(56.dp), onClick = go)
+    }
+}
+
+/** مقاطع قائمة التشغيل: تختار اللي تبيه (الكل مختار من الأول). */
+@Composable
+private fun EntryPicker(inf: Info, sel: Set<Int>, set: (Set<Int>) -> Unit) {
+    var all by remember(inf) { mutableStateOf(inf.entries.size <= 30) }
+    Card(pad = 12) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("اخترت ${sel.size} من ${inf.entries.size}", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text(if (sel.size == inf.entries.size) "شيل الكل" else "اختار الكل", color = Royal, fontWeight = FontWeight.Bold, fontSize = 14.sp,
+                modifier = Modifier.press { set(if (sel.size == inf.entries.size) emptySet() else inf.entries.indices.toSet()) }.padding(6.dp))
+        }
+        Spacer(Modifier.height(6.dp))
+        val shown = if (all) inf.entries.indices else inf.entries.indices.take(30)
+        shown.forEach { i ->
+            val on = i in sel
+            Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(12.dp)).background(if (on) Frost else Snow)
+                .border(1.dp, if (on) Royal.copy(alpha = .6f) else Line, RoundedCornerShape(12.dp)).press { set(if (on) sel - i else sel + i) }
+                .semantics { contentDescription = "مقطع ${i + 1}" }.padding(horizontal = 10.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(22.dp).clip(RoundedCornerShape(6.dp)).background(if (on) Royal else Snow).border(1.5.dp, if (on) Royal else Line, RoundedCornerShape(6.dp)), contentAlignment = Alignment.Center) {
+                    if (on) Icon(Icons.Rounded.Check, null, tint = Snow, modifier = Modifier.size(16.dp))
+                }
+                Spacer(Modifier.width(10.dp))
+                Text("${i + 1}. ${inf.entries[i].title}", fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        if (!all) Text("ورّيني الـ${inf.entries.size - 30} الباقيين", color = Royal, fontWeight = FontWeight.Medium, fontSize = 13.sp,
+            modifier = Modifier.press { all = true }.padding(8.dp))
     }
 }

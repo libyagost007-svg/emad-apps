@@ -19,6 +19,7 @@ import kotlin.concurrent.thread
 /** خدمة التحميل في الخلفية: تشتغل حتى لو قفلت التطبيق، مهمة وحدة في كل مرة، وتكمل من مكانها لو انقطع النت. */
 class DownloadService : Service() {
     @Volatile private var worker: Thread? = null
+    @Volatile private var sessionDone = 0   // كم مهمة خلصت من بداية هالدفعة: «2 من 4» في الإشعار
     private val netLock = Object()
     private var cb: ConnectivityManager.NetworkCallback? = null
     private var wake: PowerManager.WakeLock? = null
@@ -50,27 +51,36 @@ class DownloadService : Service() {
         super.onDestroy()
     }
 
-    private fun canRun(): String? {
+    /** null = ما فيش إنترنت، true = بيانات الجوال (أو شبكة بفلوس)، false = واي فاي. */
+    private fun netState(): Boolean? {
         val cm = getSystemService(ConnectivityManager::class.java)
-        val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return "بانتظار الإنترنت"
-        if (!caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) return "بانتظار الإنترنت"
-        if (Prefs.wifiOnly && !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)) return "بانتظار الواي فاي (توفير البيانات)"
-        return null
+        val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return null
+        if (!caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) return null
+        return !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+    }
+
+    private fun blocked(j: Job, net: Boolean?): String? = when {
+        j.kind == Kind.CONVERT -> null
+        net == null -> "بانتظار الإنترنت"
+        Engine.waitsForWifi(Prefs.wifiOnly, net, Prefs.wifiLimit, j.size) ->
+            if (Prefs.wifiLimit > 0) "بانتظار الواي فاي (أكبر من ${Prefs.wifiLimit} ميقا أو حجمه مش معروف)" else "بانتظار الواي فاي (توفير البيانات)"
+        else -> null
     }
 
     private fun loop() {
         try {
             Engine.init(this)
             while (true) {
-                val j = Queue.next() ?: break
-                if (j.kind != Kind.CONVERT) {
-                    val why = canRun()
-                    if (why != null) {
-                        Queue.update(j.id) { it.copy(state = St.WAITING, msg = why) }
-                        show(note("بانتظار الاتصال", why, -1f))
-                        synchronized(netLock) { netLock.wait(30_000) }
-                        continue
-                    }
+                val pend = Queue.pending()
+                if (pend.isEmpty()) break
+                val net = netState()
+                // أول مهمة تقدر تمشي توا: الصغيرة تمشي على البيانات حتى لو قبلها كبيرة تستنى الواي فاي
+                val j = pend.firstOrNull { blocked(it, net) == null }
+                for (p in pend) if (p !== j) blocked(p, net)?.let { why -> if (p.state != St.WAITING || p.msg != why) Queue.update(p.id) { it.copy(state = St.WAITING, msg = why) } }
+                if (j == null) {
+                    show(note("بانتظار الاتصال", blocked(pend.first(), net) ?: "", -1f))
+                    synchronized(netLock) { netLock.wait(30_000) }
+                    continue
                 }
                 run(j)
             }
@@ -81,52 +91,63 @@ class DownloadService : Service() {
             wake?.let { if (it.isHeld) it.release() }
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
-            if (Queue.next() != null) kick(this)
+            if (Queue.pending().any { blocked(it, netState()) == null }) kick(this)
         }
     }
 
     private fun run(j0: Job) {
-        val dir = File(cacheDir, "jobs/${j0.id}").apply { mkdirs() }
+        val dir = jobDir(this, j0.id)
         Queue.update(j0.id) { it.copy(state = St.RUNNING, msg = "يبدأ…", tries = it.tries + 1) }
         val j = Queue.get(j0.id) ?: return
         wake?.acquire(3 * 60 * 60 * 1000L)
         var last = 0L
+        val total = sessionDone + Queue.jobs.count { it.active }
+        val pos = if (total > 1) "${sessionDone + 1} من $total · " else ""
         try {
             Engine.init(this) // ينتظر لو المحرك يتحدّث الآن
             val req = Engine.request(this, j, dir)
             YoutubeDL.getInstance().execute(req, processId = j.id, callback = { p: Float, eta: Long, line: String ->
+                if (line.contains("Destination:") && Queue.get(j.id)?.autoTitle == true)
+                    Engine.titleFromLine(line)?.let { t -> Queue.update(j.id) { it.copy(title = t, autoTitle = false) } }
                 val now = System.currentTimeMillis()
                 if (now - last > 400) {
                     last = now
                     val stage = when {
                         line.contains("[Merger]") -> "دمج الصوت والصورة…"
                         line.contains("[ExtractAudio]") -> "تحويل الصوت…"
+                        line.contains("[EmbedThumbnail]") -> "إضافة صورة الغلاف…"
                         line.contains("[EmbedSubtitle]") -> "إضافة الترجمة…"
                         p > 0 -> ""
                         else -> "يجهّز…"
                     }
                     Queue.update(j.id, persist = false) { it.copy(progress = p.coerceIn(0f, 100f) / 100f, eta = eta, msg = stage) }
-                    show(note(j.title, if (p > 0) "${p.toInt()}%" else stage, p / 100f, j.id))
+                    val title = Queue.get(j.id)?.title ?: j.title
+                    show(note(title, pos + if (p > 0) "${p.toInt()}%" else stage, p / 100f, j.id))
                 }
             })
             val f = dir.listFiles()?.filter { it.isFile && it.extension.lowercase() !in setOf("part", "ytdl", "vtt", "srt", "ass", "jpg", "webp", "png", "json", "temp") && !it.name.contains(".part") && !it.name.startsWith("in.") }
                 ?.maxByOrNull { it.length() } ?: throw IllegalStateException("لم يُعثر على الملف بعد التحميل")
-            val rec = Library.publish(this, f, j)
+            val cur = Queue.get(j.id) ?: j
+            val rec = Library.publish(this, f, cur)
             Queue.update(j.id) { it.copy(state = St.DONE, progress = 1f, msg = "", recId = rec.id) }
             dir.deleteRecursively()
-            done(j.title, true)
+            sessionDone++
+            done(cur.title, true)
         } catch (t: Throwable) {
             val cur = Queue.get(j.id)
             if (cur == null || cur.state == St.CANCELLED || t is YoutubeDL.CanceledException) { dir.deleteRecursively(); return }
             val m = t.message ?: t.toString()
             android.util.Log.w("jalib", "job ${j.id} failed: $m")
-            if (Engine.isNetwork(m) && cur.tries < 8) {
-                // نحتفظ بالجزء المحمّل ونكمل منه لما يرجع النت
-                Queue.update(j.id) { it.copy(state = St.WAITING, msg = "انقطع الاتصال، سيكمل تلقائيًا") }
-                synchronized(netLock) { netLock.wait(10_000) }
+            val offline = netState() == null
+            if (Engine.isNetwork(m) && (offline || cur.tries < 30)) {
+                // نحتفظ بالجزء المحمّل ونكمل منه لما يرجع النت. لما النت طافي ما تتحسبش محاولة
+                val pct = (cur.progress * 100).toInt()
+                Queue.update(j.id) { it.copy(state = St.WAITING, msg = if (pct > 0) "النت قطع عند $pct%، يكمل وحده" else "انقطع الاتصال، سيكمل تلقائيًا", tries = if (offline) 0 else it.tries) }
+                synchronized(netLock) { netLock.wait(if (offline) 30_000 else minOf(60_000L, 5_000L * cur.tries)) }
             } else {
                 Queue.update(j.id) { it.copy(state = St.FAILED, msg = Engine.friendly(m)) }
-                done(j.title, false)
+                sessionDone++
+                done(cur.title, false)
             }
         }
     }
@@ -134,7 +155,7 @@ class DownloadService : Service() {
     private fun cancel(id: String) {
         Queue.update(id) { it.copy(state = St.CANCELLED, msg = "") }
         runCatching { YoutubeDL.getInstance().destroyProcessById(id) }
-        thread { Thread.sleep(1500); File(cacheDir, "jobs/$id").deleteRecursively() }
+        thread { Thread.sleep(1500); jobDir(this, id).deleteRecursively() }
     }
 
     private fun open(): PendingIntent = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java).putExtra("tab", 1).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
@@ -161,6 +182,13 @@ class DownloadService : Service() {
 
     companion object {
         const val ID = 7
+        /** الجزء المحمّل يتحفظ في مكان ما يمسحهوش أندرويد وحده (مش الكاش)، باش يكمل منه حتى بعد أيام. */
+        fun jobDir(c: Context, id: String): File {
+            val d = File(c.noBackupFilesDir, "jobs/$id")
+            val old = File(c.cacheDir, "jobs/$id")
+            if (!d.exists() && old.isDirectory && old.list()?.any { !it.startsWith("in.") } == true) { d.parentFile?.mkdirs(); old.renameTo(d) }
+            return d.apply { mkdirs() }
+        }
         fun kick(c: Context) { runCatching { c.startForegroundService(Intent(c, DownloadService::class.java)) } }
         fun cancel(c: Context, id: String) { runCatching { c.startForegroundService(Intent(c, DownloadService::class.java).putExtra("cancel", id)) } }
     }

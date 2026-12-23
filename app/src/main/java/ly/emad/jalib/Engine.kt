@@ -188,6 +188,8 @@ object Engine {
                 r.addOption("--audio-format", j.audioFmt)
                 r.addOption("--audio-quality", if (j.audioFmt == "mp3") "320K" else "0")
                 r.addOption("--embed-metadata")
+                // صورة المقطع تتحط غلاف للصوت (لو للمقطع صورة)، والفنان من اسم القناة
+                if (j.kind == Kind.AUDIO) { r.addOption("--embed-thumbnail"); r.addOption("--convert-thumbnails", "jpg") }
             }
         }
         if (j.from != null && j.to != null && j.to > j.from) {
@@ -232,6 +234,17 @@ object Engine {
         // مقيّد حسب العمر أو البلد، ولا إنستقرام قافل الجلب كزائر (كثرة طلبات من نفس الشبكة)
         if (listOf("available to everyone", "certain audiences", "Restricted Video", "registered users").any { m.contains(it, true) }) return Gate.IG_LOGIN
         return if (igGated.any { m.contains(it, true) }) Gate.IG_VISITOR_LIMIT else Gate.NONE
+    }
+
+    /** هل المهمة تستنى الواي فاي: الخيار شغّال، والشبكة بالبيانات، والحجم فوق الحد (الحجم المجهول يتحسب كبير). */
+    fun waitsForWifi(wifiOnly: Boolean, metered: Boolean, limitMb: Int, size: Long): Boolean =
+        wifiOnly && metered && (limitMb <= 0 || size <= 0 || size > limitMb * 1_000_000L)
+
+    /** اسم المقطع من سطر المحرك «Destination: …/الاسم.mp4» (للروابط اللي تنضاف للطابور قبل ما نعرفوا عنوانها). */
+    fun titleFromLine(line: String): String? {
+        val m = Regex("""Destination: (.+)$""").find(line.trim()) ?: return null
+        val n = java.io.File(m.groupValues[1]).name.substringBeforeLast('.').replace(Regex("""\.f[\w-]+$"""), "").trim()
+        return n.takeIf { it.isNotBlank() }
     }
 
     fun isNetwork(msg: String?): Boolean {

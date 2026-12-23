@@ -17,11 +17,14 @@ data class Job(
     val from: Int? = null, val to: Int? = null, val duration: Int = 0,
     val state: St = St.QUEUED, val progress: Float = 0f, val eta: Long = -1, val msg: String = "",
     val tries: Int = 0, val created: Long = System.currentTimeMillis(), val recId: String? = null,
+    val size: Long = 0,            // الحجم المتوقع بالبايت (0 = مش معروف): حد الواي فاي
+    val autoTitle: Boolean = false, // انضاف من لصق كذا رابط: العنوان يتعرف وقت التحميل
 ) {
     fun json() = JSONObject().apply {
         put("id", id); put("url", url); put("title", title); put("thumb", thumb ?: ""); put("site", site); put("kind", kind.name)
         put("height", height); put("afmt", audioFmt); put("subs", subs); put("from", from ?: -1); put("to", to ?: -1); put("dur", duration)
         put("state", state.name); put("progress", progress.toDouble()); put("msg", msg); put("tries", tries); put("created", created); put("rec", recId ?: "")
+        put("size", size); put("autot", autoTitle)
     }
     val active get() = state == St.QUEUED || state == St.RUNNING || state == St.WAITING
 
@@ -31,7 +34,7 @@ data class Job(
             Kind.valueOf(o.getString("kind")), o.optInt("height"), o.optString("afmt", "mp3"), o.optBoolean("subs"),
             o.optInt("from", -1).takeIf { it >= 0 }, o.optInt("to", -1).takeIf { it >= 0 }, o.optInt("dur"),
             St.valueOf(o.getString("state")), o.optDouble("progress").toFloat(), -1, o.optString("msg"), o.optInt("tries"),
-            o.optLong("created"), o.optString("rec").ifBlank { null },
+            o.optLong("created"), o.optString("rec").ifBlank { null }, o.optLong("size"), o.optBoolean("autot"),
         )
     }
 }
@@ -68,6 +71,9 @@ object Queue {
     fun clearFinished() = runOnMain { jobs.removeAll { it.state == St.DONE || it.state == St.CANCELLED }; save() }
 
     fun next(): Job? = jobs.lastOrNull { it.state == St.QUEUED || it.state == St.WAITING }
+
+    /** المهام اللي تستنى دورها، الأقدم أول. */
+    fun pending(): List<Job> = jobs.toList().filter { it.state == St.QUEUED || it.state == St.WAITING }.reversed()
 }
 
 private val main = android.os.Handler(android.os.Looper.getMainLooper())

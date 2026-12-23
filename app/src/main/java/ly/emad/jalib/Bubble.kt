@@ -135,7 +135,17 @@ fun readUrl(c: Context): String? {
     return findUrl(t)
 }
 
-fun findUrl(t: String): String? = Regex("""(https?://|file://)[^\s"'<>]+""").find(t)?.value?.trimEnd('.', ',', ')', '»')
+fun findUrl(t: String): String? = findUrls(t).firstOrNull()
+
+/** كل روابط الحافظة في سطر واحد (لصق كذا رابط مرة وحدة). */
+fun readUrls(c: Context): String? {
+    val cm = c.getSystemService(ClipboardManager::class.java)
+    val t = runCatching { cm.primaryClip?.getItemAt(0)?.coerceToText(c)?.toString() }.getOrNull() ?: return null
+    return findUrls(t).takeIf { it.isNotEmpty() }?.joinToString(" ")
+}
+
+/** كل الروابط اللي في النص، بدون تكرار وبنفس الترتيب. */
+fun findUrls(t: String): List<String> = Regex("""(https?://|file://)[^\s"'<>]+""").findAll(t).map { it.value.trimEnd('.', ',', ')', '»', '،') }.distinct().toList()
 
 @Composable
 private fun QuickSheet(clip: String?, asked: Boolean, close: () -> Unit) {
@@ -181,13 +191,26 @@ private fun QuickSheet(clip: String?, asked: Boolean, close: () -> Unit) {
     }
 }
 
-fun enqueue(c: Context, inf: Info, kind: Kind, height: Int = 0, from: Int? = null, to: Int? = null, afmt: String = Prefs.audioFmt, subs: Boolean = Prefs.subs) {
+fun enqueue(c: Context, inf: Info, kind: Kind, height: Int = 0, from: Int? = null, to: Int? = null, afmt: String = Prefs.audioFmt, subs: Boolean = Prefs.subs,
+            pick: Set<Int>? = null, size: Long = 0) {
     if (inf.playlist) {
-        Queue.addAll(c, inf.entries.map { Job(url = it.url, title = it.title, site = inf.site, kind = kind, height = height, audioFmt = afmt, subs = subs) })
-        Toast.makeText(c, "أُضيف ${inf.entries.size} مقطع للطابور", Toast.LENGTH_SHORT).show()
+        val chosen = inf.entries.filterIndexed { i, _ -> pick == null || i in pick }
+        // الطابور يمشي من الأقدم: نحطوهم بالعكس باش يتحملوا بنفس ترتيب القائمة
+        Queue.addAll(c, chosen.map { Job(url = it.url, title = it.title, site = inf.site, kind = kind, height = height, audioFmt = afmt, subs = subs) }.reversed())
+        Toast.makeText(c, "أُضيف ${chosen.size} مقطع للطابور", Toast.LENGTH_SHORT).show()
     } else {
         Queue.add(c, Job(url = inf.url, title = inf.title, thumb = inf.thumb, site = inf.site, kind = kind, height = height, audioFmt = afmt,
-            subs = subs && inf.hasSubs && kind == Kind.VIDEO, from = from, to = to, duration = inf.duration))
+            subs = subs && inf.hasSubs && kind == Kind.VIDEO, from = from, to = to, duration = inf.duration, size = size))
         Toast.makeText(c, "بدأ التحميل", Toast.LENGTH_SHORT).show()
     }
+}
+
+/** كذا رابط ملصوقين مع بعض: كلهم للطابور بنفس الترتيب، والعنوان يتعرف وقت التحميل. */
+fun enqueueMany(c: Context, links: List<String>, kind: Kind) {
+    val jobs = links.map { u ->
+        val host = runCatching { android.net.Uri.parse(u).host?.removePrefix("www.") }.getOrNull() ?: "رابط"
+        Job(url = u, title = host, site = Engine.siteOf("", u), kind = kind, height = if (kind == Kind.VIDEO) 1080 else 0, audioFmt = Prefs.audioFmt, autoTitle = true)
+    }
+    Queue.addAll(c, jobs.reversed())
+    Toast.makeText(c, "حطيت ${jobs.size} روابط في الطابور", Toast.LENGTH_SHORT).show()
 }

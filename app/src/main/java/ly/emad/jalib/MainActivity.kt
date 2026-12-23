@@ -55,6 +55,7 @@ class MainActivity : FragmentActivity() {
     var loginSite by mutableStateOf<String?>(null) // دخول طلبته شاشة الجلب (مثلاً ريل إنستقرام مقيّد)
     var afterLogin by mutableIntStateOf(0)        // يزيد لما الدخول يكمل، فالشاشة تعاود الجلب وحدها
     var unlocked by mutableStateOf(false)
+    var offer by mutableStateOf<List<String>>(emptyList())   // روابط لقيناها في الحافظة: نسألوا «نحمله؟»
     @Volatile var unlockAsks = 0                 // للاختبار: كم مرة طلبنا البصمة
     @Volatile var visiblePages: List<Int> = emptyList()   // للاختبار: الصفحات الباينة على الشاشة توا
 
@@ -71,8 +72,29 @@ class MainActivity : FragmentActivity() {
 
     private fun handle(i: Intent?) {
         if (i == null) return
-        if (i.action == Intent.ACTION_SEND) i.getStringExtra(Intent.EXTRA_TEXT)?.let { t -> findUrl(t)?.let { shared = it; tab = 0; page = null } }
+        if (i.action == Intent.ACTION_SEND) i.getStringExtra(Intent.EXTRA_TEXT)?.let { t -> findUrls(t).takeIf { it.isNotEmpty() }?.let { shared = it.joinToString(" "); tab = 0; page = null } }
         if (i.hasExtra("tab")) { tab = i.getIntExtra("tab", 0); page = null }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        // حفظ الحالات الجديدة لما يتفتح جالب (لو الخيار شغّال): قراءة مجلد وحدة، بلا شغل في الخلفية
+        if (Prefs.statusAuto && Prefs.statusTrees.isNotEmpty()) kotlin.concurrent.thread(name = "statuses") {
+            val n = runCatching { Statuses.saveNew(this) }.getOrDefault(0)
+            if (n > 0) runOnUiThread { android.widget.Toast.makeText(this, "حفظت $n حالة جديدة في ألبوم «جالب حالات»", android.widget.Toast.LENGTH_LONG).show() }
+        }
+    }
+
+    /** أندرويد يخلي جالب يقرا الحافظة بس لما تكون نافذته قدامك: نشيكوا مرة لما يجي للمقدمة، بلا أي مراقبة في الخلفية. */
+    fun checkClipboard() {
+        val t = runCatching { getSystemService(android.content.ClipboardManager::class.java).primaryClip?.getItemAt(0)?.coerceToText(this)?.toString() }.getOrNull() ?: return
+        val urls = findUrls(t).filter { it.startsWith("http") }
+        if (urls.isEmpty()) return
+        val key = urls.joinToString(" ")
+        if (key == Prefs.lastClip) return          // نفس الرابط ما نسألوش عليه مرتين
+        Prefs.lastClip = key
+        offer = urls
+        if (page == null || page == "player") { page = null; tab = 0 }
     }
 
     override fun onStop() { super.onStop(); if (!isChangingConfigurations) unlocked = false }
@@ -94,6 +116,8 @@ class MainActivity : FragmentActivity() {
 @Composable
 private fun Root(a: MainActivity) {
     LaunchedEffect(a.tab) { if (a.tab == 2 && Prefs.lock && !a.unlocked) a.unlock {} }
+    val win = androidx.compose.ui.platform.LocalWindowInfo.current
+    LaunchedEffect(win.isWindowFocused) { if (win.isWindowFocused) a.checkClipboard() }
     BackHandler(a.page != null || a.tab != 0) { if (a.page != null) a.page = if (a.page == "accounts") "settings" else null else a.tab = 0 }
     // التبويبات تتبدل بالسحب كمان: الصفحة تمشي مع الصبع، والتبويب يتحسب بس لما توقف الصفحة
     val pager = rememberPagerState(initialPage = a.tab) { TABS }
@@ -130,6 +154,7 @@ private fun Root(a: MainActivity) {
                         }
                     }
                     "player" -> a.playing?.let { PlayerScreen(it) { a.page = null } }
+                    "statuses" -> StatusesScreen(a)
                 }
             }
         }

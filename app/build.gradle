@@ -8,15 +8,19 @@ android {
         applicationId "ly.emad.jalib"
         minSdk 29
         targetSdk 35
-        versionCode 3
-        versionName "1.2"
+        versionCode 4
+        versionName "1.3"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
-        ndk { abiFilters(*(emu ? ["x86_64"] : ["arm64-v8a", "armeabi-v7a"])) }
+        // جوالات 64-بت بس (جوالك منهم): نسخة المحرك القديمة 32-بت كانت تاكل 27 ميقا
+        ndk { abiFilters(*(emu ? ["x86_64"] : ["arm64-v8a"])) }
     }
     signingConfigs {
         debug { storeFile file("app.keystore"); storePassword "android"; keyAlias "androiddebugkey"; keyPassword "android" }
     }
-    buildTypes { release { signingConfig signingConfigs.debug; minifyEnabled false } }
+    buildTypes {
+        // تنظيف الكود والصور اللي ما تُستعملش (أغلبها أيقونات المكتبة الكاملة)، والمحرك محمي بقواعد proguard-rules.pro
+        release { signingConfig signingConfigs.debug; minifyEnabled true; shrinkResources true; proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro" }
+    }
     // محرك yt-dlp وffmpeg ملفات تنفيذية تُشغَّل من مجلد المكتبات، لذلك يجب أن تُفك من الحزمة
     packaging { jniLibs { useLegacyPackaging true } }
     buildFeatures { compose true }

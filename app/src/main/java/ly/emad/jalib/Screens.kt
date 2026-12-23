@@ -183,7 +183,9 @@ fun LibraryScreen(a: MainActivity) {
 private fun Thumb(r: Rec, m: Modifier) {
     val c = LocalContext.current
     val bmp by produceState<Bitmap?>(null, r.uri) {
-        value = if (r.audio) null else withContext(Dispatchers.IO) { runCatching { c.contentResolver.loadThumbnail(Uri.parse(r.uri), android.util.Size(320, 200), null) }.getOrNull() }
+        value = if (r.audio) null else withContext(Dispatchers.IO) { runCatching {
+            if (r.hidden) android.media.ThumbnailUtils.createVideoThumbnail(File(Uri.parse(r.uri).path!!), android.util.Size(320, 200), null)
+            else c.contentResolver.loadThumbnail(Uri.parse(r.uri), android.util.Size(320, 200), null) }.getOrNull() }
     }
     Box(m.clip(RoundedCornerShape(12.dp)).background(Ice), contentAlignment = Alignment.Center) {
         when {
@@ -196,7 +198,9 @@ private fun Thumb(r: Rec, m: Modifier) {
 }
 
 fun share(c: Context, r: Rec) {
-    val i = Intent(Intent.ACTION_SEND).setType(r.mime).putExtra(Intent.EXTRA_STREAM, Uri.parse(r.uri)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    // الفيديو المخفي من المعرض يتشارك عن طريق جالب نفسه (رابط مؤقت للتطبيق اللي تختاره بس)
+    val u = if (r.hidden) androidx.core.content.FileProvider.getUriForFile(c, "${c.packageName}.files", File(Uri.parse(r.uri).path!!)) else Uri.parse(r.uri)
+    val i = Intent(Intent.ACTION_SEND).setType(r.mime).putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     c.startActivity(Intent.createChooser(i, "مشاركة").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 }
 
@@ -264,7 +268,7 @@ fun ConvertScreen(a: MainActivity) {
                         val title = name.substringBeforeLast('.').ifBlank { "صوت" }
                         val ext = name.substringAfterLast('.', "mp4").lowercase().take(5)
                         val job = Job(url = "", title = title, site = "local", kind = Kind.CONVERT, audioFmt = fmt)
-                        val f = File(c.cacheDir, "jobs/${job.id}/in.$ext").apply { parentFile!!.mkdirs() }
+                        val f = File(DownloadService.jobDir(c, job.id), "in.$ext")
                         c.contentResolver.openInputStream(u)!!.use { i -> f.outputStream().use { i.copyTo(it, 1 shl 16) } }
                         Queue.add(c, job.copy(url = Uri.fromFile(f).toString()))
                     }
@@ -299,7 +303,19 @@ fun SettingsScreen(a: MainActivity) {
         Header("الإعدادات") { a.page = null }
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             SectionTitle("التحميل")
-            Toggle(Icons.Rounded.Wifi, "التحميل على الواي فاي فقط", "توفير البيانات: ينتظر الواي فاي بدل ما يستهلك رصيدك", Prefs.wifiOnly) { Prefs.saveWifi(it); if (!it) DownloadService.kick(c) }
+            Toggle(Icons.Rounded.Wifi, "التحميل على الواي فاي فقط", "توفير البيانات: ينتظر الواي فاي بدل ما يستهلك رصيدك", Prefs.wifiOnly) { Prefs.saveWifi(it); DownloadService.kick(c) }
+            AnimatedVisibility(Prefs.wifiOnly) {
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Frost).padding(14.dp)) {
+                    Text("اللي يستنى الواي فاي:", fontWeight = FontWeight.Medium)
+                    Text("الأصغر من الحد يمشي على البيانات. اللي حجمه مش معروف يستنى الواي فاي.", color = Muted, fontSize = 12.sp, lineHeight = 17.sp)
+                    Spacer(Modifier.height(8.dp))
+                    Row(Modifier.nestedScroll(KeepHorizontal).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf(0 to "الكل", 50 to "فوق 50 ميقا", 100 to "فوق 100 ميقا", 300 to "فوق 300 ميقا").forEach { (v, t) ->
+                            Chip(t, Prefs.wifiLimit == v) { Prefs.saveWifiLimit(v); DownloadService.kick(c) }
+                        }
+                    }
+                }
+            }
             Toggle(Icons.Rounded.ClosedCaption, "تحميل الترجمة تلقائيًا", "عربي وإنجليزي لو موجودة، داخل ملف الفيديو", Prefs.subs) { Prefs.saveSubs(it) }
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).border(1.dp, Line, RoundedCornerShape(16.dp)).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.MusicNote, null, tint = Royal); Spacer(Modifier.width(12.dp))
@@ -316,6 +332,8 @@ fun SettingsScreen(a: MainActivity) {
             Toggle(Icons.Rounded.Fingerprint, "قفل المكتبة بالبصمة", "ما تنفتح المكتبة إلا ببصمتك", Prefs.lock) { on ->
                 if (on) { a.unlocked = false; Prefs.saveLock(true); a.unlock { } } else a.unlock { Prefs.saveLock(false) }
             }
+            HideVideosRow()
+            Nav(Icons.Rounded.Forum, "حالات واتساب", "احفظ الحالات اللي شفتها في المعرض") { a.page = "statuses" }
             Nav(Icons.Rounded.AccountCircle, "حسابات المواقع", "تسجيل الدخول لتحميل المحتوى الخاص في إنستقرام وفيسبوك وغيرها") { a.page = "accounts" }
             SectionTitle("محرك التحميل")
             Card(pad = 14) {
@@ -340,7 +358,7 @@ fun SettingsScreen(a: MainActivity) {
                 }
             }
             Spacer(Modifier.height(8.dp))
-            Text("جالب 1.0 · تطوير: م. عماد بكار", color = Muted, fontSize = 12.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
+            Text("جالب ${BuildConfigVersion.name} · تطوير: م. عماد بكار", color = Muted, fontSize = 12.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
             Text("حمّل للاستخدام الشخصي واحترم حقوق أصحاب المحتوى", color = Muted, fontSize = 12.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
         }
     }
@@ -501,4 +519,51 @@ fun AccountsScreen(a: MainActivity) {
             }
         }
     }
+}
+
+object BuildConfigVersion { val name: String get() = runCatching { App.ctx.packageManager.getPackageInfo(App.ctx.packageName, 0).versionName }.getOrNull() ?: "" }
+
+/** خيار إخفاء فيديوهات جالب من المعرض: ينقلهم لمكان جالب الخاص، ويرجعهم لما يطفى. */
+@Composable
+private fun HideVideosRow() {
+    val c = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var moving by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    var ask by remember { mutableStateOf(false) }
+    fun apply(hide: Boolean) {
+        Prefs.saveHideVideos(hide); moving = 0 to 0
+        scope.launch {
+            val r = withContext(Dispatchers.IO) { Library.moveVideos(c, hide) { d, t -> moving = d to t } }
+            moving = null
+            val msg = when {
+                r.ok == 0 && r.failed == 0 -> if (hide) "الفيديوهات الجاية ما تبانش في المعرض" else "الفيديوهات الجاية تبان في المعرض"
+                r.failed == 0 -> if (hide) "خبيت ${r.ok} فيديو من المعرض" else "رجعت ${r.ok} فيديو للمعرض"
+                else -> "تم ${r.ok}، وما قدرتش على ${r.failed} (ممكن تحمّلوا قبل ما يتعاود تركيب جالب). يقعدوا وين كانوا"
+            }
+            Toast.makeText(c, msg, Toast.LENGTH_LONG).show()
+        }
+    }
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).border(1.dp, Line, RoundedCornerShape(16.dp)).press(enabled = moving == null) { if (Prefs.hideVideos) apply(false) else ask = true }
+        .semantics { contentDescription = "إخفاء فيديوهات جالب من المعرض" }.padding(14.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.VisibilityOff, null, tint = Royal); Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text("إخفاء فيديوهات جالب من المعرض", fontWeight = FontWeight.Medium)
+                Text("تتشاف وتتشارك من مكتبة جالب بس. الصوت والحالات ما يتخبوش.", color = Muted, fontSize = 12.sp, lineHeight = 17.sp)
+            }
+            Spacer(Modifier.width(8.dp))
+            if (moving != null) CircularProgressIndicator(Modifier.size(22.dp), color = Royal, strokeWidth = 2.5.dp)
+            else Switch(Prefs.hideVideos, { if (it) ask = true else apply(false) }, colors = switchColors())
+        }
+        moving?.let { (d, t) -> if (t > 0) { Spacer(Modifier.height(8.dp)); Progress(d.toFloat() / t); Text("ينقل $d من $t…", color = Royal, fontSize = 12.sp) } }
+        if (Prefs.hideVideos && moving == null) {
+            Spacer(Modifier.height(6.dp))
+            Text("لو مسحت جالب من الجوال، الفيديوهات المخفية تنمسح معاه. طفّي الخيار قبل باش يرجعوا للمعرض.", color = Danger, fontSize = 12.sp, lineHeight = 17.sp)
+        }
+    }
+    if (ask) AlertDialog(onDismissRequest = { ask = false }, containerColor = Snow,
+        title = { Text("نخبي فيديوهات جالب من المعرض؟", fontWeight = FontWeight.Bold) },
+        text = { Text("الفيديوهات اللي حملتها والجاية تنتقل لمكان جالب الخاص، وتتشاف من مكتبة جالب بس. لو مسحت جالب تنمسح معاه، فطفّي الخيار قبل ما تمسحه. المعرض ممكن ياخذ دقيقة باش يحدّث.", lineHeight = 21.sp) },
+        confirmButton = { TextButton({ ask = false; apply(true) }) { Text("خبّيهم", color = Royal, fontWeight = FontWeight.Bold) } },
+        dismissButton = { TextButton({ ask = false }) { Text("إلغاء", color = Muted) } })
 }
