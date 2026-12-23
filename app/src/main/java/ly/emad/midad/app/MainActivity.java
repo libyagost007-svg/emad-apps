@@ -76,36 +76,20 @@ public final class MainActivity extends Activity {
         showHome();
         draft.listen(onDraft);
         remember(getResources().getConfiguration());
-        // the phone keyboard up for a field of a page: the test keyboard steps aside
+        // the phone keyboard up for a field of a page: the test keyboard steps aside. It has to step aside while the
+        // window insets arrive, before the smaller window is measured: measured with the dock still in it, the page gets
+        // no height for a moment, and Android takes the focus off the field he just tapped (his typing went nowhere).
+        root.setOnApplyWindowInsetsListener((v, wi) -> {
+            dock.setImeUp(wi.isVisible(WindowInsets.Type.ime()));
+            return v.onApplyWindowInsets(wi);
+        });
         root.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
             WindowInsets wi = root.getRootWindowInsets();
             dock.setImeUp(wi != null && wi.isVisible(WindowInsets.Type.ime()));
         });
-        // test trace: every focus move in the settings window (what a tap on a field really focused)
-        root.getViewTreeObserver().addOnGlobalFocusChangeListener((o, n) -> {
-            android.util.Log.i("MidadFocus", desc(o) + " -> " + desc(n) + " ime " + (root.getRootWindowInsets() != null
-                    && root.getRootWindowInsets().isVisible(WindowInsets.Type.ime())));
-            if (o != null && n == null) {
-                // who dropped the focus: the frames of this call, our own and the framework's that matter
-                StringBuilder sb = new StringBuilder("drop");
-                for (StackTraceElement f : new Throwable().getStackTrace()) {
-                    String cl = f.getClassName();
-                    if (cl.startsWith("ly.emad") || cl.startsWith("android.view") || cl.startsWith("android.widget"))
-                        sb.append(" < ").append(cl.substring(cl.lastIndexOf('.') + 1)).append('.').append(f.getMethodName())
-                                .append(':').append(f.getLineNumber());
-                    if (sb.length() > 900) break;
-                }
-                android.util.Log.i("MidadFocus", sb.toString());
-            }
-        });
         handle(getIntent());
     }
 
-    private static String desc(View v) {
-        if (v == null) return "null";
-        CharSequence d = v.getContentDescription();
-        return v.getClass().getSimpleName() + "(" + (d == null ? "" : d) + ")";
-    }
 
     @Override protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
@@ -141,7 +125,6 @@ public final class MainActivity extends Activity {
         int night = c.uiMode & Configuration.UI_MODE_NIGHT_MASK;
         boolean layout = c.screenWidthDp != lastW || c.screenHeightDp != lastH || c.densityDpi != lastDpi
                 || c.orientation != lastOrient || night != lastNight;
-        android.util.Log.i("MidadFocus", "config " + c.screenWidthDp + "x" + c.screenHeightDp + " rebuild " + layout);
         remember(c);
         dock.kb.reload();
         // only a real change of the screen rebuilds the page: a rebuild drops the field he is typing in (and what he
@@ -439,7 +422,6 @@ public final class MainActivity extends Activity {
     private void showPage(String id) {
         Page p = Pages.make(this, id);
         if (p == null) return;
-        android.util.Log.i("MidadFocus", "showPage " + id);
         hideKeyboard();
         View f = getCurrentFocus();
         if (f != null) f.clearFocus();

@@ -297,7 +297,9 @@ def type_into(spec, text, label):
         got = ui.edit_text(n) if n is not None else None
         if got == text:
             if attempt:
-                warn("%s: the first `input text` was dropped, the second one landed" % label)
+                bad("%s: the field lost the focus when the phone keyboard opened (the 2nd tap worked)" % label)
+            else:
+                ok("%s: the tapped field keeps the focus when the phone keyboard opens, and takes the text" % label)
             return True
         foc = n is not None and getattr(n, "focused", None)
         trail = [l.split("MidadFocus", 1)[-1].strip(" :") for l in ui.sh("logcat -d -s MidadFocus:I").splitlines()
