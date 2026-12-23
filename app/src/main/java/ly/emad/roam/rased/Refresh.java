@@ -97,10 +97,13 @@ final class Refresh {
         // من الهاتف نكتبوا الخيار في نافذة الشركة، فما نستعملوش الكود المتسلسل اللي تعلمناه
         String learned = Store.customFor(c, l, kind) || Ussd.dialing(c) ? "" : Store.learned(c, l.key(), kind);
         String fb = Store.customFor(c, l, kind) ? "" : Codes.menuFallback(l.op, kind);
-        Runnable next = () -> step(c, l, s, kinds, i + 1, done);
+        // لو الكود هذا جاب رقمه، نرجّعوا الخطأ اللي كان قبله (متاع كود ثاني) وما نمسحوهش:
+        // كل رقم ما وصلش يقعد سببه ظاهر في الكرت
+        String before = s.error;
+        Ok next = got -> { if (got) s.error = before; step(c, l, s, kinds, i + 1, done); };
         if (!learned.isEmpty() && !learned.equals(code)) {
             // الطريق اللي لقيناه في القائمة قبل: نجربوه أول، ولو ما نفعش نرجعوا للكود الأصلي
-            ask(c, l, s, kind, learned, 0, ok -> { if (ok || Ussd.stops(s.error)) next.run(); else { Store.forget(c, l.key(), kind); ask(c, l, s, kind, code, 0, ok2 -> fallback(c, l, s, kind, code, fb, ok2, next)); } });
+            ask(c, l, s, kind, learned, 0, ok -> { if (ok || Ussd.stops(s.error)) next.ok(ok); else { Store.forget(c, l.key(), kind); ask(c, l, s, kind, code, 0, ok2 -> fallback(c, l, s, kind, code, fb, ok2, next)); } });
             return;
         }
         ask(c, l, s, kind, code, 0, ok -> fallback(c, l, s, kind, code, fb, ok, next));
@@ -109,9 +112,9 @@ final class Refresh {
     interface Ok { void ok(boolean got); }
 
     /** لو الكود ما جابش الرقم، نجربوا القائمة البديلة (زي *000# ← الحصة الحالية). */
-    private static void fallback(Context c, Lines.Line l, Store.Snap s, int kind, String code, String fb, boolean ok, Runnable next) {
-        if (ok || fb.isEmpty() || fb.equals(code) || Ussd.stops(s.error)) { next.run(); return; }
-        ask(c, l, s, kind, fb, 0, got -> next.run());
+    private static void fallback(Context c, Lines.Line l, Store.Snap s, int kind, String code, String fb, boolean ok, Ok next) {
+        if (ok || fb.isEmpty() || fb.equals(code) || Ussd.stops(s.error)) { next.ok(ok); return; }
+        ask(c, l, s, kind, fb, 0, next);
     }
 
     /**

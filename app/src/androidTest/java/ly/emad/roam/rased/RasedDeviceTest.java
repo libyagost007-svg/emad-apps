@@ -1102,11 +1102,15 @@ public class RasedDeviceTest {
             ly.emad.roam.FakeUssdActivity.second.put("*000#", "1. الباقات\n2. نت لغيرك\n3. الحصة الحالية");
             try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
                 waitIdle();
+                ly.emad.roam.UssdWin.typed.clear();
+                ly.emad.roam.FakeUssdActivity.visited.clear();
+                waitView(s, "line.refresh.s2", 8000);
+                click(s, "line.refresh.s2");
+                String e = waitText(s, "line.error.s2", "تغيّرت", 45000);
+                assertTrue(e, e.contains("ما كتبتش"));
                 assertTrue("ما كتبش شي", typed().isEmpty());
                 assertFalse(visited("*000#|2"));
                 assertFalse(visited("*000#|3"));
-                String e = waitText(s, "line.error.s2", "تغيّرت", 20000);
-                assertTrue(e, e.contains("ما كتبتش"));
             }
         } finally {
             companyWindowOff();
