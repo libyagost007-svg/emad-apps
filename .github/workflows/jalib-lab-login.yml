@@ -1,6 +1,6 @@
 name: Jalib lab login page
 on:
-  push: { branches: [jalib-lab-img], paths: [lab/login-lab.py, .github/workflows/jalib-lab-login.yml] }
+  push: { branches: [jalib-lab-img], paths: [lab/login-lab.py, lab/tproxy.py, .github/workflows/jalib-lab-login.yml] }
 permissions: { contents: read }
 jobs:
   login:
@@ -8,8 +8,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { ref: jalib-v1.3, net: "240" }
-          - { ref: jalib-v1.3, net: "120" }
+          - { ref: jalib-v1.3, net: "0" }
+          - { ref: jalib-v1.3, net: "30" }
     name: "دخول إنستقرام ${{ matrix.ref }} ${{ matrix.net }}"
     runs-on: ubuntu-latest
     timeout-minutes: 40

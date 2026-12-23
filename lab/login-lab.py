@@ -78,4 +78,5 @@ cl = adb("logcat", "-d")
 interesting = [l for l in cl.splitlines() if re.search(r"chromium|cr_|Renderer|WebView|FATAL|jalib|ERR_|net::", l)]
 open(os.path.join(OUT, "logcat.txt"), "w").write("\n".join(interesting[-400:]))
 for l in interesting[-40:]: log("LC " + l[:220])
+log("PROXY " + (open("/tmp/tproxy.log").read()[-300:] if os.path.exists("/tmp/tproxy.log") else "none"))
 log(f"RESULT first_content={first_any} first_login_fields={first_fields}")
