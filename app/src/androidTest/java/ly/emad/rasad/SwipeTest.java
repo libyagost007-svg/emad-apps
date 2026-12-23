@@ -122,7 +122,9 @@ public class SwipeTest {
         assertEquals("التحديث ما نطّش الصفحة", px, on(a -> a.pager().pageX()), 1f);
         ev(MotionEvent.ACTION_UP, x1, cy); settle();
         assertEquals("لما رفع الصبع كمّل للتبويب الجاي", 1, tab());
-        assertTrue("الصفحة الجديدة في مكانها والمعاينة اختفت", !on(a -> a.pager().peekShown()) && Math.abs(on(a -> a.pager().pageX())) < 1);
+        boolean peek = on(a -> a.pager().peekShown());
+        float x = on(a -> a.pager().pageX());
+        assertTrue("الصفحة الجديدة في مكانها والمعاينة اختفت", !peek && Math.abs(x) < 1);
     }
 
     @Test public void s06_tapWhileSettlingGoesToTappedTab() {
