@@ -554,4 +554,146 @@ class EngineTest {
         note("  جيمناي نانو في المحاكي: $s، جواب=${h?.style}، $ms ms")
         assertTrue("نانو علّق: $ms", ms < 9000)
     }
+
+    // ── تحديد كلمات وتبديلها، ومع جيمناي ──
+
+    private fun naskh() = Store.templates.firstOrNull { it.name == "form_naskh" } ?: imp("form_naskh.png")
+    private fun around(r: RectF, left: Float = .6f, right: Float = .6f) = RectF(r.left - r.height() * left, r.top - r.height() * .45f, r.right + r.height() * right, r.bottom + r.height() * .45f)
+    /** نسبة البكسلات اللي تغيّرت داخل مستطيل. */
+    private fun changedIn(a: Bitmap, b: Bitmap, r: RectF): Double {
+        var ch = 0; var n = 0
+        for (y in max(0, r.top.toInt()) until min(a.height, r.bottom.toInt())) for (x in max(0, r.left.toInt()) until min(a.width, r.right.toInt())) { if (abs(lum(a.getPixel(x, y)) - lum(b.getPixel(x, y))) > 24) ch++; n++ }
+        return ch * 100.0 / max(1, n)
+    }
+    private fun render(t: Template, sw: List<Swap>): Bitmap = Render.page(Store.pageBitmap(t, 0), t.items.filter { it.page == 0 }, emptyMap(), t.glyphs.filter { it.page == 0 }, swaps = sw)
+    private fun word(st: EditorState, text: String): BWord = st.words(0).firstOrNull { norm(it.text) == norm(text) } ?: throw AssertionError("ما لقيناش كلمة «$text»: " + st.words(0).joinToString { it.text })
+
+    @Test fun j1_swapOneWordOfTwo() {
+        val t = naskh(); val st = EditorState(t, false); st.startPick()
+        val w0 = word(st, "دفاتر"); val w1 = word(st, "إيصالات")
+        st.pick(w0.item, w0.idx); assertEquals(1, st.groups().size); assertTrue(!st.ready())
+        st.typed[0] = "أقلام"; assertTrue(st.ready()); st.commit()
+        assertEquals(1, st.swaps.size); assertTrue(!st.picking); assertEquals(1, st.changed())
+        val src = Store.pageBitmap(t, 0); val out = render(t, st.swaps); save(out, "swap_one.png")
+        val got = readAllAt(out, around(w0.box!!, 1.2f, .4f)); note("  كلمة وحدة: $got")
+        assertTrue("الجديد ما انكتبش: $got", got.any { norm(it).contains("اقلام") })
+        val keep = changedIn(src, out, RectF(w1.box!!).apply { inset(2f, 2f) }); note("  الكلمة اللي جنبها تغيّرت: ${"%.1f".format(keep)}%")
+        assertTrue("الكلمة اللي جنبها تلمست: $keep%", keep < 3.0)
+        assertTrue("الورقة برّا الكلمة تغيّرت", diffOutside(src, out, listOf(w0.box)) < .3)
+    }
+
+    @Test fun j2_mergeTwoWordsIntoOne() {
+        val t = naskh(); val st = EditorState(t, false); st.startPick(); st.merge = true
+        val w0 = word(st, "دفاتر"); val w1 = word(st, "إيصالات")
+        st.pick(w0.item, w0.idx); st.pick(w1.item, w1.idx)
+        assertEquals("الكلمتين جنب بعض يولّوا مكان واحد", 1, st.groups().size)
+        st.typed[0] = "أقلام حبر"; st.commit()
+        val out = render(t, st.swaps); save(out, "swap_merge.png")
+        val u = RectF(w0.box!!).apply { union(w1.box!!) }
+        val got = readAllAt(out, around(u, 1f, 1f)); note("  كلمتين بكلمة: $got")
+        assertTrue("الجديد ما انكتبش: $got", got.any { norm(it).contains("اقلام") && norm(it).contains("حبر") })
+        assertTrue("القديم قاعد: $got", got.none { norm(it).contains("ايصالات") })
+    }
+
+    @Test fun j3_scatteredWords() {
+        val t = naskh(); val st = EditorState(t, false); st.startPick(); st.merge = true
+        val a = word(st, "عماد"); val b = word(st, "الخزينة"); val keep = word(st, "بكار")
+        st.pick(a.item, a.idx); st.pick(b.item, b.idx)
+        assertEquals(2, st.groups().size); assertEquals("أول كلمة لمسها هي اللي تاخذ الجديد", a.idx.toLong() + a.item * 1000L, st.groups()[0][0])
+        st.typed[0] = "سالم"; val d = st.draft(); assertEquals("", d[1].text); st.commit()
+        val src = Store.pageBitmap(t, 0); val out = render(t, st.swaps); save(out, "swap_scattered.png")
+        val ga = readAllAt(out, around(a.box!!, .8f, .4f)); val gb = readAllAt(out, around(b.box!!))
+        note("  مكانين: «عماد» ← $ga ، «الخزينة» ← $gb")
+        assertTrue(ga.any { norm(it).contains("سالم") })
+        assertTrue("الثانية ما تمسحتش: $gb", gb.all { norm(it).count { ch -> ch.isLetter() } <= 1 })
+        assertTrue("«بكار» تلمست", changedIn(src, out, RectF(keep.box!!).apply { inset(2f, 2f) }) < 3.0)
+    }
+
+    @Test fun j4_eraseAndLonger() {
+        val t = naskh(); val st = EditorState(t, false); st.startPick()
+        val seven = word(st, "7"); val dep = word(st, "الخزينة")
+        st.pick(seven.item, seven.idx); st.pick(dep.item, dep.idx)
+        st.typed[0] = ""; st.typed[1] = "إدارة الخزينة العامة للمصرف"; st.commit()
+        val src = Store.pageBitmap(t, 0); val out = render(t, st.swaps); save(out, "swap_erase_long.png")
+        val g7 = readAllAt(out, around(seven.box!!)); note("  مكان 7 بعد المسح: $g7")
+        assertTrue("7 ما تمسحتش", g7.all { it.none { ch -> ch.isDigit() } })
+        val lab = t.items.first { it.role == Role.LABEL && norm(it.text).contains("القسم") }
+        val labCh = changedIn(src, out, lab.box); note("  عنوان القسم تغيّر: ${"%.1f".format(labCh)}%")
+        assertTrue("الكلام الطويل غطّى العنوان", labCh < 1.0)
+        val long = readAllAt(out, RectF(0f, dep.box!!.top - 20, dep.box.right + 10, dep.box.bottom + 20)); note("  الطويل: $long")
+        assertTrue(long.any { norm(it).contains("الخزينه") && norm(it).contains("العامه") })
+    }
+
+    /** نعملوا روحنا جيمناي: نكتبوا الجديد في كل شريط، ونبدّلوا مقاس الصورة، ونخرّبوا عمود الأرقام. */
+    private fun fakeGemini(job: Gemini.Job, wrong: Int? = null, scale: Float = 1.37f, cut: Int = 0): Bitmap {
+        val sheet = BitmapFactory.decodeFile(job.sheet.path).copy(Bitmap.Config.ARGB_8888, true)
+        val cv = android.graphics.Canvas(sheet)
+        for (s in job.strips) {
+            val r = s.inSheet; val bg = sheet.getPixel(r.left.toInt() + 2, r.top.toInt() + 2)
+            cv.drawRect(RectF(r.left + 3, r.top + 3, r.right - 3, r.bottom - 3), android.graphics.Paint().apply { color = bg })
+            val text = if (s.n == wrong) "خطأ" else s.text
+            if (text.isNotBlank()) cv.drawText(text, r.right - 8, r.bottom - r.height() * .3f, Fonts.paint(Fonts.get("naskh"), r.height() * .48f, 0xFF1B2A4A.toInt()).apply { textAlign = android.graphics.Paint.Align.RIGHT })
+        }
+        cv.drawRect(0f, 0f, 40f, sheet.height.toFloat(), android.graphics.Paint().apply { color = Color.LTGRAY })
+        val big = Bitmap.createScaledBitmap(sheet, (sheet.width * scale).toInt(), (sheet.height * scale).toInt(), true)
+        return if (cut > 0) Bitmap.createBitmap(big, 0, 0, big.width - cut, big.height) else big
+    }
+
+    @Test fun j5_geminiRoundTrip() {
+        val t = naskh(); val st = EditorState(t, false); st.startPick()
+        val a = word(st, "الخزينة"); val b = word(st, "دفاتر"); val e = word(st, "إيصالات")
+        st.pick(a.item, a.idx); st.pick(b.item, b.idx); st.pick(e.item, e.idx)
+        st.typed[0] = "المحاسبة"; st.typed[1] = "أقلام"; st.typed[2] = "حبر"
+        val job = Gemini.prepare(c, t, st.draft(), { st.words(it) }, { st.src(it) })
+        note("  الطلب:\n${job.prompt}")
+        assertEquals(3, job.strips.size); assertTrue(job.sheet.exists())
+        assertTrue(job.prompt.contains("«الخزينة» بـ «المحاسبة»"))
+        // جيمناي ما يشوفش الورقة: الصورة اللي تمشي أصغر واجد من الصفحة
+        val pg = t.pages[0]; val area = job.w.toLong() * job.h; note("  الصورة اللي تمشي: ${job.w}×${job.h} من صفحة ${pg.w}×${pg.h}")
+        assertTrue("الصورة اللي تمشي كبيرة: $area", area < pg.w.toLong() * pg.h / 4)
+        save(BitmapFactory.decodeFile(job.sheet.path), "gemini_sent.png")
+        assertNotNull(Gemini.pending(c))
+        val back = fakeGemini(job); save(back, "gemini_back.png")
+        val res = Gemini.receive(c, Gemini.pending(c)!!, back)
+        note("  رجع: " + res.backs.joinToString { "${it.strip.n}:${it.read}:${it.ok}" } + " مقاس مختلف=${res.sizeOff}")
+        assertTrue("قرينا غلط: ${res.backs.map { it.read }}", res.backs.all { it.ok }); assertTrue(!res.sizeOff)
+        st.commit(res.swaps)
+        val src = Store.pageBitmap(t, 0); val out = render(t, st.swaps); save(out, "gemini_page.png")
+        // برّا الشرائط ولا بكسل يتغيّر
+        var outside = 0
+        for (y in 0 until out.height step 2) for (x in 0 until out.width step 2) if (job.strips.none { it.rect.contains(x.toFloat(), y.toFloat()) } && out.getPixel(x, y) != src.getPixel(x, y)) outside++
+        note("  بكسلات تغيّرت برّا الشرائط: $outside"); assertEquals(0, outside)
+        assertTrue(readAllAt(out, around(a.box!!, 1.5f, .4f)).any { norm(it).contains("المحاسبه") })
+        val o = runBlocking { Store.make(t, emptyMap(), st.swaps) }; note("  النسخة: ${o.changes}")
+        assertTrue(o.changes.any { it.contains("(جيمناي)") })
+        Gemini.clear(c); assertEquals(null, Gemini.pending(c))
+    }
+
+    @Test fun j6_geminiWrongAndSize() {
+        val t = naskh(); val st = EditorState(t, false); st.startPick()
+        val a = word(st, "الخزينة"); val b = word(st, "عماد")
+        st.pick(a.item, a.idx); st.pick(b.item, b.idx); st.typed[0] = "المحاسبة"; st.typed[1] = "سالم"
+        val job = Gemini.prepare(c, t, st.draft(), { st.words(it) }, { st.src(it) })
+        val res = Gemini.receive(c, job, fakeGemini(job, wrong = 2, cut = 90))
+        note("  غلط ومقاس: " + res.backs.joinToString { "${it.strip.n}:${it.read}:${it.ok}" } + " مقاس مختلف=${res.sizeOff}")
+        assertTrue("ما نبّهش على الشريط الغلط", !res.backs.first { it.strip.n == 2 }.ok)
+        assertTrue("ما نبّهش على المقاس", res.sizeOff)
+        Gemini.clear(c)
+    }
+
+    @Test fun j7_geminiIntentAndUndo() {
+        val t = naskh(); val st = EditorState(t, false); st.startPick()
+        val a = word(st, "الخزينة"); st.pick(a.item, a.idx); st.typed[0] = "المحاسبة"
+        val job = Gemini.prepare(c, t, st.draft(), { st.words(it) }, { st.src(it) })
+        val i = runBlocking(kotlinx.coroutines.Dispatchers.Main) { Gemini.intent(c, job) }
+        val inner = if (i.action == android.content.Intent.ACTION_CHOOSER) i.getParcelableExtra<android.content.Intent>(android.content.Intent.EXTRA_INTENT)!! else i
+        assertEquals(android.content.Intent.ACTION_SEND, inner.action); assertEquals("image/png", inner.type); assertEquals(job.prompt, inner.getStringExtra(android.content.Intent.EXTRA_TEXT))
+        @Suppress("DEPRECATION") val u = inner.getParcelableExtra<Uri>(android.content.Intent.EXTRA_STREAM)!!
+        val n = c.contentResolver.openInputStream(u)!!.use { it.readBytes().size }; note("  جيمناي موجود في المحاكي: ${Gemini.installed(c)}، الصورة ${n / 1024} ك.ب"); assertTrue(n > 500)
+        Gemini.clear(c)
+        // التراجع يشيل التبديل
+        st.commit(); assertEquals(1, st.swaps.size); st.undo(); assertEquals(0, st.swaps.size); st.redo(); assertEquals(1, st.swaps.size)
+        // نفس الكلمة مرة ثانية: التبديل الجديد ياخذ مكان القديم
+        st.startPick(); st.pick(a.item, a.idx); st.typed[0] = "الإدارة"; st.commit(); assertEquals(1, st.swaps.size); assertEquals("الإدارة", st.swaps[0].text)
+    }
 }

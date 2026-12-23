@@ -54,6 +54,12 @@ data class Edit(val text: String, val font: String? = null, val scale: Float = 1
     companion object { fun from(o: JSONObject) = Edit(o.optString("t"), o.optString("f").ifBlank { null }, o.optDouble("k", 1.0).toFloat()) }
 }
 
+/**
+ * تبديل كلمات: الكلمات (مفاتيح Blank.key) تتمسح، والنص الجديد ينكتب في مكانها بخط الكلام نفسه ("" = تتمسح بس).
+ * patch/rect: لو رجع الشريط من جيمناي، الصورة اللي رجعت تتركّب في المستطيل هذا بدل الكتابة.
+ */
+data class Swap(val page: Int, val words: List<Long>, val old: String, val text: String, val patch: String? = null, val rect: RectF? = null)
+
 /** معلومات صفحة: مقاسها بالبكسل في صورة العمل، ومقاسها الأصلي بالنقاط (للـ PDF). */
 data class PageInfo(val w: Int, val h: Int, val ptW: Float, val ptH: Float) {
     fun json() = JSONObject().put("w", w).put("h", h).put("pw", ptW.toDouble()).put("ph", ptH.toDouble())

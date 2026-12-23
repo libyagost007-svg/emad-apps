@@ -1,0 +1,209 @@
+package ly.emad.khana
+
+import android.graphics.Bitmap
+import android.graphics.RectF
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlin.math.max
+import kotlin.math.min
+
+/** صورة رجعت من جيمناي (مشاركة → خانة)، تستنى النموذج يتفتح. */
+object GeminiInbox { var uri by mutableStateOf<Uri?>(null) }
+
+/** تحت وهو يحدد الكلمات: كل كلمة بروحها ولا كلهم بكلمة وحدة، وكم حدد، وزر «شن يخرج مكانهم؟». */
+@Composable fun PickFooter(st: EditorState) {
+    Column(Modifier.fillMaxWidth().background(Color(0xFF0C111B)).navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Choice("كل كلمة بروحها", !st.merge) { st.merge = false; st.typed.clear() }
+            Choice("كلهم بكلمة وحدة", st.merge) { st.merge = true; st.typed.clear() }
+        }
+        val n = st.picked.size
+        Text(if (n == 0) "المس الكلمات اللي تبي تبدّلها" else "حددت ${countWord(n, "كلمة وحدة", "كلمتين", "كلمات", "كلمة")}، والمسها مرة ثانية باش تلغيها",
+            Modifier.semantics { contentDescription = "عدد الكلمات المحددة: $n" }, color = if (n == 0) Sub else GoldLight, fontSize = 13.sp)
+        GoldButton(if (n == 0) "حدد كلمة على الأقل" else "شن يخرج مكانهم؟ · ${if (st.merge) 1 else st.groups().size}", Modifier.fillMaxWidth(), Icons.Rounded.Edit, n > 0) { st.live = true }
+    }
+}
+
+/**
+ * مباشر: فوق الأصل (ما يتلمسش)، تحت المخرج يتبدّل مع كل حرف، وتحتهم خانة لكل مكان.
+ * نوريوا الجزء اللي فيه الكلمات بس (مكبّر)، وزر يوري الصفحة كاملة.
+ */
+@Composable fun LivePane(st: EditorState) {
+    val info = st.tpl.pages.getOrNull(st.page) ?: return
+    var whole by remember { mutableStateOf(false) }
+    val ws = st.pageWords(); val gs = st.groups()
+    val boxes = st.picked.mapNotNull { ws[it]?.box }
+    val area = remember(st.picked.toList(), whole) {
+        if (whole || boxes.isEmpty()) RectF(0f, 0f, info.w.toFloat(), info.h.toFloat()) else {
+            val u = RectF(boxes[0]); boxes.forEach { u.union(it) }
+            val h = max(20f, boxes.maxOf { it.height() })
+            RectF(0f, max(0f, u.top - h * 2.2f), info.w.toFloat(), min(info.h.toFloat(), u.bottom + h * 2.2f))
+        }
+    }
+    var orig by remember { mutableStateOf<ImageBitmap?>(null) }
+    var out by remember { mutableStateOf<ImageBitmap?>(null) }
+    val key = st.draft(); val sw = st.swaps.toList(); val ed = st.edits.toMap()
+    LaunchedEffect(area) { orig = withContext(Dispatchers.Default) { crop(st.src(st.page), area).asImageBitmap() } }
+    LaunchedEffect(area, key, sw, ed) {
+        delay(if (out == null) 0 else 90)
+        out = withContext(Dispatchers.Default) {
+            val its = st.pageItems(); val e = ed.filterKeys { k -> its.any { it.id == k } }
+            val all = sw.filter { it.page == st.page && it.words.none { k -> k in st.picked } } + key
+            crop(Render.page(st.src(st.page), its, e, st.tpl.glyphs.filter { it.page == st.page }, swaps = all), area).asImageBitmap()
+        }
+    }
+    Column(Modifier.fillMaxSize().padding(horizontal = 12.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("الأصل", color = Sub, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.weight(1f))
+            Text(if (whole) "الكلمات بس" else "الصفحة كاملة", Modifier.clip(CircleShape).background(Card2).press(desc = "بدّل العرض") { whole = !whole }.padding(horizontal = 12.dp, vertical = 5.dp), color = Gold, fontSize = 12.sp)
+        }
+        Pane(orig, area, "الأصل")
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("المخرج", color = Gold, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.weight(1f))
+            Text("مباشر", Modifier.clip(CircleShape).background(Green.copy(alpha = .15f)).padding(horizontal = 10.dp, vertical = 4.dp), color = Green, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        }
+        Pane(out, area, "المخرج المباشر")
+        val n = if (st.merge) 1 else gs.size
+        for (i in 0 until n) {
+            val g = gs.getOrNull(i) ?: continue
+            val old = if (st.merge) gs.joinToString(" و") { st.oldText(it) } else st.oldText(g)
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Card).border(1.dp, Edge, RoundedCornerShape(16.dp)).padding(12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(24.dp).clip(CircleShape).background(Gold), Alignment.Center) { Text("${i + 1}", color = Night, fontWeight = FontWeight.Bold, fontSize = 12.sp) }
+                    Spacer(Modifier.width(8.dp))
+                    Text(if (st.merge) "شيل: $old" else "الموجود: $old", color = Sub, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                Field(st.typed[i] ?: "", { st.typed[i] = it }, if (st.merge) "وحط مكانهم" else "يخرج مكانها", Modifier.padding(top = 6.dp))
+            }
+        }
+        if (st.merge && gs.size > 1) Text("الجديد ينكتب في مكان أول كلمة لمستها، والباقيات يتمسحن", color = Mute, fontSize = 12.sp)
+        Text("خلّي الخانة فاضية لو تبي الكلمة تتمسح بس", color = Mute, fontSize = 12.sp)
+        Spacer(Modifier.height(8.dp))
+    }
+}
+
+@Composable private fun Pane(img: ImageBitmap?, area: RectF, desc: String) {
+    val ratio = (area.width() / max(1f, area.height())).coerceIn(.4f, 6f)
+    Box(Modifier.fillMaxWidth().aspectRatio(ratio).clip(RoundedCornerShape(12.dp)).background(Color(0xFF070A10)).semantics { contentDescription = desc }, Alignment.Center) {
+        if (img != null) Image(img, desc, Modifier.fillMaxSize(), contentScale = ContentScale.Fit) else Text("لحظة…", color = Sub)
+    }
+}
+
+fun crop(b: Bitmap, r: RectF): Bitmap {
+    val l = r.left.toInt().coerceIn(0, b.width - 1); val t = r.top.toInt().coerceIn(0, b.height - 1)
+    return Bitmap.createBitmap(b, l, t, r.width().toInt().coerceIn(1, b.width - l), r.height().toInt().coerceIn(1, b.height - t))
+}
+
+/** تحت في المباشر: ابعتها لجيمناي (الشرائط بس)، ولا طبّق في التطبيق. */
+@Composable fun LiveFooter(st: EditorState) {
+    val c = LocalContext.current
+    Column(Modifier.fillMaxWidth().background(Color(0xFF0C111B)).navigationBarsPadding().imePadding().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        val ok = st.ready()
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
+            GhostButton("ابعتها لجيمناي", Modifier.weight(1f), Icons.Rounded.AutoAwesome, ok, height = 50.dp) {
+                runCatching {
+                    val job = Gemini.prepare(c, st.tpl, st.draft(), { st.words(it) }, { st.src(it) })
+                    c.startActivity(Gemini.intent(c, job))
+                    Nav.say(if (Gemini.installed(c)) "الطلب انتسخ. في جيمناي الصقه لو مش مكتوب، وبعدين شارك الصورة لخانة" else "ما لقيناش تطبيق جيمناي. اختاره من القائمة، والطلب انتسخ")
+                }.onFailure { Nav.say(it.message ?: "ما قدرناش نجهزوا الطلب", true) }
+            }
+            GoldButton("طبّق", Modifier.weight(1f), Icons.Rounded.Check, ok, height = 50.dp) { st.commit() }
+        }
+        if (!ok) Text("اكتب اللي يخرج مكان كل كلمة (ولا خلّيها فاضية تتمسح)", color = Mute, fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+    }
+}
+
+/**
+ * رجعت صورة من جيمناي: نركّبوا الشرائط في مكانها ونوريوه شن قرينا في كل شريط.
+ * لو الصورة مش من جيمناي (صورة نموذج جديد)، زر يفتحها نموذج جديد.
+ */
+@Composable fun GeminiInbox(st: EditorState) {
+    val c = LocalContext.current
+    val u = GeminiInbox.uri
+    var busy by remember { mutableStateOf(false) }
+    val job = remember(st.tpl.id, u, st.gem) { Gemini.pending(c)?.takeIf { it.tpl == st.tpl.id } }
+    fun take(uri: Uri) {
+        val j = Gemini.pending(c)?.takeIf { it.tpl == st.tpl.id } ?: return
+        busy = true
+        Nav.scope.launch {
+            try {
+                val img = withContext(Dispatchers.IO) { Gemini.decode(c, uri) }
+                if (img == null) { Nav.say("ما قدرناش نفتحوا الصورة", true); return@launch }
+                st.gem = withContext(Dispatchers.Default) { Gemini.receive(c, j, img) }
+            } finally { busy = false }
+        }
+    }
+    LaunchedEffect(u) { if (u != null) { GeminiInbox.uri = null; take(u) } }
+    val gallery = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { x -> if (x != null) take(x) }
+    // مستني صورة جيمناي (مثلاً نزّلها للصور بدل ما يشاركها)
+    if (job != null && st.gem == null && !st.picking) {
+        Box(Modifier.fillMaxSize(), Alignment.BottomCenter) {
+            Row(Modifier.navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 150.dp).clip(RoundedCornerShape(16.dp)).background(Card2).border(1.dp, Gold.copy(alpha = .4f), RoundedCornerShape(16.dp)).padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.weight(1f)) {
+                    Text("مستنين الصورة من جيمناي", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text("شاركها لخانة، ولا لو نزّلتها اختارها من الصور", color = Sub, fontSize = 12.sp)
+                }
+                GhostButton("اختارها", Modifier.width(96.dp), busy = busy, height = 40.dp) { gallery.launch("image/*") }
+                Icon(Icons.Rounded.Close, "لغي طلب جيمناي", Modifier.clip(CircleShape).press(desc = "لغي طلب جيمناي") { Gemini.clear(c); st.gem = null; Nav.say("تلغى طلب جيمناي") }.padding(4.dp), tint = Sub)
+            }
+        }
+    }
+    val g = st.gem
+    Sheet(g != null, { st.gem = null }) {
+        if (g == null) return@Sheet
+        val bad = g.backs.count { !it.ok }
+        Text(if (bad == 0) "رجعت الكلمات من جيمناي" else "رجعت، بس فيه ${countWord(bad, "شريط واحد", "شريطين", "شرائط", "شريط")} مش زي اللي طلبته", fontWeight = FontWeight.Bold, fontSize = 19.sp)
+        if (g.sizeOff) Text("الصورة رجعت بمقاس مختلف. ركّبناها على المقاس الأصلي، فقارن كويس قبل ما تحفظ", color = Amber, fontSize = 13.sp)
+        for (b in g.backs) Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Card).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(if (b.ok) Icons.Rounded.CheckCircle else Icons.Rounded.ErrorOutline, null, tint = if (b.ok) Green else Amber)
+            Spacer(Modifier.width(8.dp))
+            Column(Modifier.weight(1f)) {
+                Text("${b.strip.n}) ${b.strip.old} ← ${b.strip.text.ifBlank { "(تتمسح)" }}", fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(if (b.ok) "قريناها: ${b.read.ifBlank { "فاضية" }}" else "قريناها: «${b.read.ifBlank { "ما قريناش شي" }}»", color = Sub, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        Text("باقي الورقة ما تلمستش، والشرائط تتركّب في مكانها وحجمها بالضبط", color = Mute, fontSize = 12.sp)
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
+            GhostButton("عدّلها في التطبيق", Modifier.weight(1f)) {
+                st.commit(g.backs.map { Swap(it.strip.page, it.strip.words, it.strip.old, it.strip.text) }); Gemini.clear(c); st.gem = null
+            }
+            GoldButton("ركّبهم", Modifier.weight(1f), Icons.Rounded.Check) { st.commit(g.swaps); Gemini.clear(c); st.gem = null; Nav.say("تركّبوا. شوف المخرج واحفظ") }
+        }
+        GhostButton("هذي صورة نموذج جديد، مش من جيمناي", Modifier.fillMaxWidth(), height = 42.dp) { st.gem = null; u?.let { Nav.go(Scr.Reading(it)) } }
+    }
+}

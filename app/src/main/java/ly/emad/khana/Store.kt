@@ -185,11 +185,12 @@ object Store {
     private fun stamp() = SimpleDateFormat("d/M HH:mm", Locale.US).format(Date())
 
     /** يطلّع نسخة جديدة بالتعديلات. الأصل ما يتلمسش. */
-    suspend fun make(t: Template, edits: Map<Int, Edit>): Output = withContext(Dispatchers.IO) {
-        check(edits.isNotEmpty()) { "ما غيّرت شي" }
+    suspend fun make(t: Template, edits: Map<Int, Edit>, swaps: List<Swap> = emptyList()): Output = withContext(Dispatchers.IO) {
+        check(edits.isNotEmpty() || swaps.isNotEmpty()) { "ما غيّرت شي" }
         val id = newId(); val dir = File(root, "o/$id").apply { mkdirs() }
         val changes = edits.mapNotNull { (k, e) -> val it = t.items.firstOrNull { x -> x.id == k } ?: return@mapNotNull null
-            when { it.added -> "زدت: ${e.text}"; e.text.isBlank() -> "مسحت: ${it.text}"; else -> "${it.text} ← ${e.text}" } }
+            when { it.added -> "زدت: ${e.text}"; e.text.isBlank() -> "مسحت: ${it.text}"; else -> "${it.text} ← ${e.text}" } } +
+            swaps.map { s -> if (s.text.isBlank()) "مسحت: ${s.old}" else "${s.old} ← ${s.text}" + if (s.patch != null) " (جيمناي)" else "" }
         val n = t.outputsCount() + 1
         try {
             val o = when (t.kind) {
@@ -201,7 +202,8 @@ object Store {
                     val ext = if (t.ext == "jpg") "jpg" else "png"
                     for (i in t.pages.indices) {
                         val src = pageBitmap(t, i); val pe = edits.filterKeys { k -> t.items.firstOrNull { it.id == k }?.page == i }
-                        val b = if (pe.isEmpty()) src else Render.page(src, t.items.filter { it.page == i }, pe, t.glyphs.filter { it.page == i })
+                        val ps = swaps.filter { it.page == i }
+                        val b = if (pe.isEmpty() && ps.isEmpty()) src else Render.page(src, t.items.filter { it.page == i }, pe, t.glyphs.filter { it.page == i }, swaps = ps)
                         File(dir, "p$i.$ext").outputStream().use { b.compress(if (ext == "jpg") Bitmap.CompressFormat.JPEG else Bitmap.CompressFormat.PNG, 95, it) }
                         if (b !== src) b.recycle(); src.recycle()
                     }

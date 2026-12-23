@@ -58,6 +58,7 @@ val Sub = Color(0xFF97A0B0)
 val Mute = Color(0xFF5E6878)
 val Green = Color(0xFF3DD68C)
 val Blue = Color(0xFF7FA7D9)
+val Amber = Color(0xFFF2B84B)
 val Alarm = Color(0xFFFF7A6B)
 val PaperC = Color(0xFFF1EDE4)
 

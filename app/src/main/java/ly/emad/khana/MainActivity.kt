@@ -75,6 +75,10 @@ class MainActivity : ComponentActivity() {
     private fun incoming(i: Intent?) {
         if (i?.action != Intent.ACTION_SEND) return
         @Suppress("DEPRECATION") val u = (i.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)) ?: return
+        // صورة راجعة من جيمناي لطلب مستني: تفتح في نفس النموذج وتتركّب الشرائط
+        val job = Gemini.pending(this)
+        val type = i.type ?: contentResolver.getType(u) ?: ""
+        if (job != null && type.startsWith("image") && Store.tpl(job.tpl) != null) { GeminiInbox.uri = u; Nav.home(); Nav.go(Scr.Edit(job.tpl)); return }
         Nav.home(); Nav.go(Scr.Reading(u))
     }
 }

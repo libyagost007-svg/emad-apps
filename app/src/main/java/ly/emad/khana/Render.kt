@@ -27,8 +27,9 @@ object Render {
      * يطلّع نسخة جديدة من الصفحة: يمسح النصوص المعدّلة من مكانها، ويكتب الجديد في نفس المكان
      * بنفس الحجم واللون والخط (أو ينسخ نفس الأرقام من الصفحة). الأصل ما يتغيرش.
      */
-    fun page(src: Bitmap, items: List<Item>, edits: Map<Int, Edit>, glyphs: List<Glyph>, report: MutableMap<Int, How>? = null): Bitmap {
+    fun page(src: Bitmap, items: List<Item>, edits: Map<Int, Edit>, glyphs: List<Glyph>, report: MutableMap<Int, How>? = null, swaps: List<Swap> = emptyList()): Bitmap {
         val orig = Px(src); val out = orig.copy()
+        if (swaps.isNotEmpty()) swap(out, orig, items, swaps)
         val todo = items.filter { edits.containsKey(it.id) && (it.added || norm(edits[it.id]!!.text) != norm(it.text) || edits[it.id]!!.font != null || edits[it.id]!!.scale != 1f) }
         for (it in todo) if (!it.added) erase(out, orig, it.box, it.ink)
         for (it in todo) {
@@ -115,12 +116,13 @@ object Render {
     }
 
     /** يكتب النص الجديد بأقرب خط، بنفس الحجم واللون وخط الكتابة، ونفس نعومة الحواف. */
-    fun write(p: Px, orig: Px, it: Item, text: String, e: Edit) {
+    fun write(p: Px, orig: Px, it: Item, text: String, e: Edit, maxW: Float? = null) {
         val face = Fonts.get(e.font ?: it.font)
         val size = it.size * e.scale
         var d = Fonts.draw(text, face, size, it.rtl)
-        // خانة زدناها: لو الكلام أطول من السطر، يصغر لين يدخل (لين نص الحجم)
-        if (it.added && it.box.width() > 4f && d.inkRect.width() > it.box.width()) d = Fonts.draw(text, face, size * max(.5f, it.box.width() / d.inkRect.width()), it.rtl)
+        // خانة زدناها (ولا كلمة تبدّلت): لو الكلام أطول من مكانه، يصغر لين يدخل (لين نص الحجم)
+        val lim = maxW ?: if (it.added) it.box.width() else null
+        if (lim != null && lim > 4f && d.inkRect.width() > lim) d = Fonts.draw(text, face, size * max(.5f, lim / d.inkRect.width()), it.rtl)
         var m = d.mask
         if (!it.added) {
             val bg = Ink.ringColor(orig, it.box, 1, 4)
@@ -180,6 +182,51 @@ object Render {
         val left = if (it.rtl) it.box.right - width else it.box.left
         for (pl in placed) paste(p, pl.m, left + pl.x - 1, pl.y, it.ink)
         return true
+    }
+
+    /**
+     * تبديل الكلمات: الشرائط اللي رجعت من جيمناي تتركّب في مكانها، والباقي نمسحوا كلماته ونكتبوا الجديد في مكانها
+     * بخط الكلام وحجمه ولونه. الكلمات اللي جنبها ما تتلمسش.
+     */
+    fun swap(out: Px, orig: Px, items: List<Item>, swaps: List<Swap>) {
+        val byId = items.associateBy { it.id }
+        val ws = Blank.words(items.filter { !it.added && swaps.any { s -> s.words.any { k -> k / 1000 == it.id.toLong() } } }, orig).associateBy { Blank.key(it.item, it.idx) }
+        for (s in swaps) if (s.patch != null && s.rect != null) runCatching { patch(out, s.patch, s.rect) }
+        val plain = swaps.filter { it.patch == null }
+        // المسح: لو كل كلمات النص تتمسح، نمسحوه كامل مرة وحدة (أنظف)
+        val gone = plain.flatMap { it.words }.toSet()
+        for ((id, keys) in gone.groupBy { (it / 1000).toInt() }) {
+            val it = byId[id] ?: continue
+            if (keys.size >= Blank.tokens(it.text).size) erase(out, orig, it.box, it.ink)
+            else for (k in keys) { val w = ws[k] ?: continue; if (w.box != null) erase(out, orig, w.box, it.ink, w.seg, it.box) }
+        }
+        for (s in plain) {
+            val t = s.text.trim(); if (t.isEmpty()) continue
+            val boxes = s.words.mapNotNull { ws[it]?.box }; if (boxes.isEmpty()) continue
+            val parent = byId[(s.words.first() / 1000).toInt()] ?: continue
+            val u = RectF(boxes[0]); boxes.forEach { u.union(it) }
+            write(out, orig, parent.copy(text = t, box = u), t, Edit(t), room(out, u, parent.rtl))
+        }
+    }
+
+    /** المكان الفاضي للكتابة: من مكان الكلمة لين أول حبر في اتجاه الكتابة (الكلمة اللي بعدها) ولا حد معقول. */
+    fun room(p: Px, u: RectF, rtl: Boolean): Float {
+        val h = max(6f, u.height()); val t = u.top.toInt().coerceIn(0, p.h - 1); val b = u.bottom.toInt().coerceIn(0, p.h - 1)
+        val paper = Ink.ringColor(p, u, 1, 4); val pl = lum(paper)
+        fun dark(x: Int): Boolean { if (x !in 0 until p.w) return true; for (y in t..b) if (p.lumAt(x, y) < pl - 60) return true; return false }
+        val max = (h * 8).toInt(); var n = 0
+        if (rtl) { var x = u.left.toInt() - 1; while (n < max && !dark(x)) { x--; n++ } } else { var x = u.right.toInt() + 1; while (n < max && !dark(x)) { x++; n++ } }
+        return u.width() + max(0f, n - h * .35f)
+    }
+
+    /** يركّب صورة شريط (رجعت من جيمناي) في مستطيلها في الصفحة، بالبكسل. */
+    fun patch(out: Px, file: String, r: RectF) {
+        val b = android.graphics.BitmapFactory.decodeFile(file) ?: return
+        val w = r.width().roundToInt().coerceAtLeast(1); val h = r.height().roundToInt().coerceAtLeast(1)
+        val s = Bitmap.createScaledBitmap(b, w, h, true); if (s !== b) b.recycle()
+        val px = IntArray(w * h); s.getPixels(px, 0, w, 0, 0, w, h); s.recycle()
+        val l = r.left.roundToInt(); val t = r.top.roundToInt()
+        for (y in 0 until h) for (x in 0 until w) { val X = l + x; val Y = t + y; if (X in 0 until out.w && Y in 0 until out.h) out.px[Y * out.w + X] = px[y * w + x] or (0xFF shl 24) }
     }
 
     fun mix(a: Int, b: Int, t: Float): Int {

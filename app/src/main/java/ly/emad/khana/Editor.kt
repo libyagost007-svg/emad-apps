@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
@@ -85,21 +86,21 @@ class EditorState(val tpl: Template, blank: Boolean) {
     fun px(i: Int): Px = pxs.getOrPut(i) { Px(src(i)) }
     fun pageItems() = items.filter { it.page == page }
     fun current(it: Item) = edits[it.id]?.text ?: it.text
-    fun changed() = edits.count { (k, e) -> val it = items.firstOrNull { x -> x.id == k }; it != null && (e.text != it.text || e.font != null || e.scale != 1f) }
+    fun changed() = swaps.size + edits.count { (k, e) -> val it = items.firstOrNull { x -> x.id == k }; it != null && (e.text != it.text || e.font != null || e.scale != 1f) }
 
     // ── التراجع: كل تغيير ينحفظ قبله شكل الشغل كامل (النصوص، الخانات المزيودة، اختيار التفريغ) ──
-    private data class Snap(val edits: Map<Int, Edit>, val items: List<Item>, val erase: Map<Long, Boolean>)
+    private data class Snap(val edits: Map<Int, Edit>, val items: List<Item>, val erase: Map<Long, Boolean>, val swaps: List<Swap>)
     private val undos = ArrayDeque<Snap>(); private val redos = ArrayDeque<Snap>()
     var undoN by mutableIntStateOf(0); private set
     var redoN by mutableIntStateOf(0); private set
-    private fun snap() = Snap(edits.toMap(), tpl.items, wErase.toMap())
+    private fun snap() = Snap(edits.toMap(), tpl.items, wErase.toMap(), swaps.toList())
     private fun sync() { undoN = undos.size; redoN = redos.size }
     /** ينادى قبل أي تغيير. */
     fun mark() { val s = snap(); if (undos.lastOrNull() != s) undos.addLast(s); if (undos.size > 200) undos.removeFirst(); redos.clear(); sync() }
     private fun restore(s: Snap) {
         edits.clear(); edits.putAll(s.edits)
         if (tpl.items != s.items) { tpl.items = s.items; Store.save(tpl); items = tpl.items; wcache.clear() }
-        wErase.clear(); wErase.putAll(s.erase); sel = null
+        wErase.clear(); wErase.putAll(s.erase); swaps.clear(); swaps.addAll(s.swaps); sel = null
     }
     fun undo() { val now = snap(); while (undos.lastOrNull() == now) undos.removeLast(); val s = undos.removeLastOrNull() ?: return sync(); redos.addLast(now); restore(s); sync() }
     fun redo() { val s = redos.removeLastOrNull() ?: return sync(); undos.addLast(snap()); restore(s); sync() }
@@ -127,6 +128,45 @@ class EditorState(val tpl: Template, blank: Boolean) {
         return Analyze.scores(p, it.box, bg, it.ink, it.text, it.rtl).sortedByDescending { f -> f.score }.distinctBy { f -> f.face.key }.take(n)
             .map { f -> f.face to (f.score.coerceIn(0f, 1f) * 100).roundToInt() }
     }
+    // ── تحديد كلمات وتبديلها ──
+    /** التبديلات اللي تطبّقت (تتحفظ مع النسخة). */
+    val swaps = mutableStateListOf<Swap>()
+    var picking by mutableStateOf(false)
+    /** الكلمات المحددة بالترتيب اللي لمسها بيه. */
+    val picked = mutableStateListOf<Long>()
+    var merge by mutableStateOf(false)
+    /** رقم المجموعة → اللي يخرج مكانها (null = ما كتبش لسه). */
+    val typed = mutableStateMapOf<Int, String>()
+    var live by mutableStateOf(false)
+    var gem by mutableStateOf<Gemini.Result?>(null)
+
+    fun startPick() { picking = true; live = false; picked.clear(); typed.clear(); sel = null; adding = false }
+    fun stopPick() { picking = false; live = false; picked.clear(); typed.clear() }
+    fun pick(item: Int, idx: Int) { val k = Blank.key(item, idx); if (k in picked) picked.remove(k) else picked.add(k); typed.clear() }
+    fun pageWords(): Map<Long, BWord> = words(page).associateBy { Blank.key(it.item, it.idx) }
+
+    /**
+     * المجموعات: كل كلمة بروحها، ولا (كلهم بكلمة وحدة) الكلمات المتلاصقة في نفس النص تولّي مكان واحد.
+     * في «كلهم بكلمة وحدة» أول مجموعة (فيها أول كلمة لمسها) ياخذ الجديد، والباقيات يتمسحن.
+     */
+    fun groups(): List<List<Long>> {
+        if (!merge) return picked.map { listOf(it) }
+        val runs = ArrayList<MutableList<Long>>()
+        for (k in picked.sorted()) { val last = runs.lastOrNull()?.last(); if (last != null && last / 1000 == k / 1000 && k == last + 1) runs.last() += k else runs += mutableListOf(k) }
+        val first = picked.firstOrNull()
+        return runs.sortedBy { r -> if (first in r) -1 else picked.indexOf(r.first()) }
+    }
+    fun oldText(g: List<Long>): String { val ws = pageWords(); return g.mapNotNull { ws[it]?.text }.joinToString(" ") }
+    /** التبديلات اللي قاعد يكتب فيها توا (معاينة مباشرة). */
+    fun draft(): List<Swap> {
+        val gs = groups()
+        return if (merge) { val t0 = typed[0] ?: return emptyList(); gs.mapIndexed { i, g -> Swap(page, g, oldText(g), if (i == 0) t0 else "") } }
+        else gs.mapIndexedNotNull { i, g -> typed[i]?.let { Swap(page, g, oldText(g), it) } }
+    }
+    fun ready() = picked.isNotEmpty() && (if (merge) typed[0] != null else groups().indices.all { typed[it] != null })
+    /** يطبّق اللي كتبه (ولا اللي رجع من جيمناي) ويرجع للنموذج. */
+    fun commit(list: List<Swap> = draft()) { if (list.isEmpty()) return; mark(); val keys = list.flatMap { it.words }.toSet(); swaps.removeAll { s -> s.words.any { it in keys } }; swaps.addAll(list); stopPick() }
+
     fun revert(id: Int) { if (edits.containsKey(id)) { mark(); edits.remove(id) } }
 
     fun apply(it: Item, text: String, font: String?, scale: Float) {
@@ -243,20 +283,22 @@ private val states = HashMap<String, EditorState>()
         states.getOrPut(id + blank) { EditorState(t, blank) }
     }
     val doAct = remember(st) { actOf(st, id, blank) }
-    BackHandler(st.sel != null || st.changed() > 0 && !st.leaving || st.adding) {
-        when { st.sel != null -> st.sel = null; st.adding -> st.adding = false; else -> st.leaving = true }
+    BackHandler(st.sel != null || st.changed() > 0 && !st.leaving || st.adding || st.picking) {
+        when { st.sel != null -> st.sel = null; st.adding -> st.adding = false; st.live -> st.live = false; st.picking -> st.stopPick(); else -> st.leaving = true }
     }
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Header(st)
         Box(Modifier.weight(1f)) {
             when {
+                st.live -> LivePane(st)
                 st.mode == Mode.LIST -> TextList(st)
                 st.mode == Mode.BLANK && st.tpl.kind == Kind.DOCX -> BlankList(st)
                 else -> PreviewPane(st)
             }
         }
-        Footer(st) { act -> doAct(act) }
+        if (st.live) LiveFooter(st) else if (st.picking) PickFooter(st) else Footer(st) { act -> doAct(act) }
     }
+    GeminiInbox(st)
     Sheet(st.confirmAll, { st.confirmAll = false }) {
         Text("نمسحوا كل الكلام؟", fontWeight = FontWeight.Bold, fontSize = 19.sp)
         Text("ما اخترتش حتى كلمة تقعد، فالنموذج يطلع بخطوطه وجداوله بس", color = Sub, fontSize = 14.sp)
@@ -280,7 +322,7 @@ private fun actOf(st: EditorState, id: String, blank: Boolean): (String) -> Unit
     val t = st.tpl
     if (!st.busy) {
         st.busy = true
-        val snap = st.wErase.toMap(); val edits = st.edits.toMap()
+        val snap = st.wErase.toMap(); val edits = st.edits.toMap(); val sw = st.swaps.toList()
         // الحفظ يمشي على مستوى التطبيق (مش الشاشة): ما يتلغاش لو الشاشة تبدّلت، و«لحظة…» ترجع ديما في الآخر
         Nav.scope.launch { try {
             runCatching {
@@ -288,7 +330,7 @@ private fun actOf(st: EditorState, id: String, blank: Boolean): (String) -> Unit
                     val n = Store.blankWords(t) { a, b -> snap[Blank.key(a, b)] == true }
                     states.remove(id + blank); Nav.replace(Scr.Edit(n.id)); Nav.say("انحفظ «${n.name}» في نماذجك")
                 } else {
-                    val o = Store.make(t, edits); Nav.go(Scr.Result(o.id))
+                    val o = Store.make(t, edits, sw); Nav.go(Scr.Result(o.id))
                 }
             }.onFailure { if (it !is kotlinx.coroutines.CancellationException) Nav.say(it.message ?: "ما قدرناش نحفظوا", true) }
         } finally { st.busy = false } }
@@ -299,14 +341,14 @@ private fun actOf(st: EditorState, id: String, blank: Boolean): (String) -> Unit
     val t = st.tpl
     Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            RoundIcon(Icons.Rounded.ArrowForward, "رجوع") { if (st.changed() > 0) st.leaving = true else Nav.back() }
+            RoundIcon(Icons.Rounded.ArrowForward, "رجوع") { when { st.live -> st.live = false; st.picking -> st.stopPick(); st.changed() > 0 -> st.leaving = true; else -> Nav.back() } }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(when (st.mode) { Mode.BLANK -> "تفريغ النموذج"; else -> t.name }, fontWeight = FontWeight.Bold, fontSize = 19.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(when (st.mode) {
                     Mode.BLANK -> "المس الكلمة اللي تبيها تقعد، والباقي يتمسح"
                     Mode.LIST -> "كل نصوص النموذج، عدّل اللي تبيه"
-                    Mode.VIEW -> if (st.adding) "اضغط على كلام ما عليهش إطار، ولا مكان فاضي" else "المس أي نص وغيّره"
+                    Mode.VIEW -> when { st.live -> "فوق الأصل، تحت المخرج وهو يتعدّل"; st.picking -> "المس الكلمات اللي تبي تبدّلها"; st.adding -> "اضغط على كلام ما عليهش إطار، ولا مكان فاضي"; else -> "المس أي نص وغيّره" }
                 }, color = Sub, fontSize = 13.sp)
             }
             if (t.pages.size > 1 && st.mode != Mode.LIST) {
@@ -324,7 +366,7 @@ private fun actOf(st: EditorState, id: String, blank: Boolean): (String) -> Unit
                 Pill("${keys.size} كلمة", Gold); Pill("${keys.size - er} تقعد ✓", Green); Pill("$er تتمسح", Alarm)
             }
         }
-        if (t.kind != Kind.DOCX && st.mode != Mode.BLANK) {
+        if (t.kind != Kind.DOCX && st.mode != Mode.BLANK && !st.picking) {
             Spacer(Modifier.height(12.dp))
             Row(Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(14.dp)).background(Card).padding(4.dp)) {
                 listOf(Mode.VIEW to "على النموذج", Mode.LIST to "كنص").forEach { (m, l) ->
@@ -342,16 +384,16 @@ private fun actOf(st: EditorState, id: String, blank: Boolean): (String) -> Unit
 @Composable private fun PreviewPane(st: EditorState) {
     val t = st.tpl; val info = t.pages.getOrNull(st.page) ?: return
     var img by remember(st.page) { mutableStateOf<ImageBitmap?>(null) }
-    val editsKey = st.edits.toMap(); val eraseKey = st.wErase.toMap()
-    LaunchedEffect(st.page, editsKey, eraseKey, st.mode, st.items) {
+    val editsKey = st.edits.toMap(); val eraseKey = st.wErase.toMap(); val swapKey = st.swaps.toList()
+    LaunchedEffect(st.page, editsKey, eraseKey, st.mode, st.items, swapKey) {
         delay(if (img == null) 0 else 160)
         img = withContext(Dispatchers.Default) {
             val its = st.pageItems()
             // في التفريغ نخلّوا الصفحة الأصلية باينة: لازم يشوف الكلمة باش يقرر تقعد ولا تتمسح
             if (st.mode == Mode.BLANK) st.src(st.page).asImageBitmap()
             else {
-                val e = editsKey.filterKeys { k -> its.any { it.id == k } }
-                if (e.isEmpty()) st.src(st.page).asImageBitmap() else Render.page(st.src(st.page), its, e, t.glyphs.filter { it.page == st.page }).asImageBitmap()
+                val e = editsKey.filterKeys { k -> its.any { it.id == k } }; val sw = swapKey.filter { it.page == st.page }
+                if (e.isEmpty() && sw.isEmpty()) st.src(st.page).asImageBitmap() else Render.page(st.src(st.page), its, e, t.glyphs.filter { it.page == st.page }, swaps = sw).asImageBitmap()
             }
         }
     }
@@ -372,6 +414,11 @@ private fun actOf(st: EditorState, id: String, blank: Boolean): (String) -> Unit
                     val pad = 10f / s
                     val hit = st.pageItems().filter { RectF(it.box).apply { inset(-pad, -pad) }.contains(x, y) }.minByOrNull { it.box.width() * it.box.height() }
                     when {
+                        st.picking -> {
+                            val w = st.words(st.page).filter { w -> w.box != null && RectF(w.box).apply { inset(-pad, -pad) }.contains(x, y) }.minByOrNull { w -> w.box!!.width() * w.box.height() }
+                            if (w != null) st.pick(w.item, w.idx)
+                            else st.grabAt(x, y)?.let { g -> Blank.tokens(g.text).indices.forEach { i -> st.pick(g.id, i) } }
+                        }
                         st.mode == Mode.BLANK -> {
                             val w = st.words(st.page).filter { w -> w.box != null && RectF(w.box).apply { inset(-pad, -pad) }.contains(x, y) }.minByOrNull { w -> w.box!!.width() * w.box.height() }
                             if (w != null) st.toggle(w.item, w.idx) else st.grabAt(x, y)
@@ -396,7 +443,20 @@ private fun actOf(st: EditorState, id: String, blank: Boolean): (String) -> Unit
                     drawPath(path, Night, style = Stroke(1.6.dp.toPx()))
                 }
             }
-            if (st.mode != Mode.BLANK) for (it in st.pageItems()) {
+            if (st.picking) {
+                val gs = st.groups(); val ws = st.pageWords()
+                gs.forEachIndexed { gi, g ->
+                    g.forEachIndexed { j, k ->
+                        val r = ws[k]?.box ?: return@forEachIndexed; val pad = 3f
+                        val tl = Offset(o.x + (r.left - pad) * s, o.y + (r.top - pad) * s); val sz = Size((r.width() + pad * 2) * s, (r.height() + pad * 2) * s)
+                        drawRoundRect(Gold.copy(alpha = .18f), tl, sz, CornerRadius(4.dp.toPx())); drawRoundRect(Gold, tl, sz, CornerRadius(4.dp.toPx()), style = Stroke(2.2.dp.toPx()))
+                        if (j == 0) {
+                            val c = Offset(tl.x, tl.y); val rr = 9.dp.toPx(); drawCircle(Gold, rr, c)
+                            drawContext.canvas.nativeCanvas.drawText("${gi + 1}", c.x, c.y + rr * .4f, android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF0A0E16.toInt(); textSize = rr * 1.2f; textAlign = android.graphics.Paint.Align.CENTER; isFakeBoldText = true })
+                        }
+                    }
+                }
+            } else if (st.mode != Mode.BLANK) for (it in st.pageItems()) {
                 val e = st.edits[it.id]
                 val col = when {
                     it.added -> Blue
@@ -413,7 +473,7 @@ private fun actOf(st: EditorState, id: String, blank: Boolean): (String) -> Unit
             }
         }
         if (img == null) Box(Modifier.align(Alignment.Center)) { Text("نجهزوا الصفحة…", color = Sub) }
-        if (st.mode == Mode.VIEW) {
+        if (st.mode == Mode.VIEW && !st.picking) {
             Row(Modifier.align(Alignment.BottomStart).padding(12.dp).clip(CircleShape).background(if (st.adding) GoldBrush else androidx.compose.ui.graphics.SolidColor(Card2))
                 .border(1.dp, Gold.copy(alpha = .5f), CircleShape).press(desc = "زيد نص في خانة فاضية") { st.adding = !st.adding }.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.Add, null, Modifier.size(20.dp), tint = if (st.adding) Night else Gold); Spacer(Modifier.width(6.dp))
@@ -463,6 +523,8 @@ private fun actOf(st: EditorState, id: String, blank: Boolean): (String) -> Unit
             }
             Text("لمسة على الكلمة تخليها تقعد، ولمسة ثانية ترجّعها للمسح", Modifier.fillMaxWidth(), color = Mute, fontSize = 12.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         } else {
+            if (st.mode == Mode.VIEW && st.tpl.kind != Kind.DOCX)
+                GhostButton("حدد كلمات وبدّلها", Modifier.fillMaxWidth(), Icons.Rounded.AutoFixHigh, height = 46.dp) { st.startPick() }
             val n = st.changed()
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(.9f)) {
@@ -497,7 +559,7 @@ private fun actOf(st: EditorState, id: String, blank: Boolean): (String) -> Unit
     }
 }
 
-@Composable private fun Choice(t: String, on: Boolean, click: () -> Unit) {
+@Composable internal fun Choice(t: String, on: Boolean, click: () -> Unit) {
     Text(t, Modifier.clip(CircleShape).background(if (on) GoldBrush else androidx.compose.ui.graphics.SolidColor(Card2)).border(1.dp, if (on) Color.Transparent else Edge, CircleShape)
         .press(desc = t, onClick = click).padding(horizontal = 16.dp, vertical = 8.dp), color = if (on) Night else Sub, fontWeight = FontWeight.Bold, fontSize = 14.sp)
 }
