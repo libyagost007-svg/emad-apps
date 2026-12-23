@@ -24,6 +24,7 @@ import androidx.compose.material.icons.automirrored.rounded.List
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -153,7 +154,8 @@ private fun BottomBar(a: MainActivity, pager: PagerState) {
             if (centers.none { it < 0f }) {
                 val i = pos.toInt().coerceAtMost(TABS - 2); val f = pos - i
                 val x = centers[i] + (centers[i + 1] - centers[i]) * f
-                Box(Modifier.absoluteOffset { IntOffset((x - with(d) { 28.dp.toPx() }).roundToInt(), 0) }
+                // من اليسار مباشرة (مش من البداية): الواجهة عربية والإحداثيات بالبكسل من اليسار
+                Box(Modifier.align(AbsoluteAlignment.TopLeft).absoluteOffset { IntOffset((x - with(d) { 28.dp.toPx() }).roundToInt(), 0) }
                     .size(56.dp, 32.dp).clip(RoundedCornerShape(50)).background(Ice))
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
@@ -162,7 +164,7 @@ private fun BottomBar(a: MainActivity, pager: PagerState) {
                 for (k in 0 until TABS) {
                     val w = (1f - abs(pos - k)).coerceIn(0f, 1f)
                     NavItem(labels[k], icons[k], w, if (k == 1) active else 0,
-                        Modifier.onGloballyPositioned { c -> centers[k] = c.positionInParent().x + c.size.width / 2f }) { a.tab = k }
+                        Modifier.onGloballyPositioned { c -> val v = c.positionInParent().x + c.size.width / 2f; if (centers[k] != v) centers[k] = v }) { a.tab = k }
                 }
             }
         }

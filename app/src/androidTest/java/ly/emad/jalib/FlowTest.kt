@@ -27,7 +27,9 @@ class FlowTest {
 
     private fun shot(s: String) { dev.takeScreenshot(File(out, "%02d_%s.png".format(java.util.Locale.US, n++, s)), 1f, 90) }
     private fun find(t: String, ms: Long = 15000) = dev.wait(Until.findObject(By.textContains(t)), ms) ?: dev.wait(Until.findObject(By.descContains(t)), 3000)
-    private fun tap(t: String, ms: Long = 15000) { val o = find(t, ms); if (o == null) { shot("missing"); fail("لم يظهر: $t") }; o!!.click() }
+    // الواجهة ممكن تتعاود ترسم بين ما نلقوا الزر وما نضغطوه (صفحات السحب): نعاودوا ندوروا عليه مرة
+    private fun tap(t: String, ms: Long = 15000) { val o = find(t, ms); if (o == null) { shot("missing"); fail("لم يظهر: $t") }
+        try { o!!.click() } catch (e: androidx.test.uiautomator.StaleObjectException) { Thread.sleep(500); val o2 = find(t, ms); assertNotNull("لم يظهر: $t", o2); o2!!.click() } }
     private fun until(ms: Long, what: String, f: () -> Boolean) { val e = System.currentTimeMillis() + ms; while (!f()) { if (System.currentTimeMillis() > e) { shot("timeout"); fail(what + "\n" + Queue.jobs.joinToString("\n") { "${it.title} ${it.state} ${it.msg}" }) }; Thread.sleep(200) } }
     private fun note(s: String) { log.append(s).append('\n'); android.util.Log.i("jalib-test", s) }
     private fun clip(t: String) = ins.runOnMainSync { c.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("u", t)) }

@@ -30,8 +30,10 @@ class SwipeTest {
     private val labels = listOf("تحميل", "الطابور", "المكتبة", "تحويل")
 
     private fun shot(s: String) { dev.takeScreenshot(File(out, "$s.png"), 1f, 90) }
-    private fun act(): MainActivity { var a: MainActivity? = null; ins.runOnMainSync { a = ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED).filterIsInstance<MainActivity>().firstOrNull() }; return a!! }
-    private fun tab(): Int { var t = -1; ins.runOnMainSync { t = act().tab }; return t }
+    /** يتنادى على الخيط الرئيسي بس. */
+    private fun actMain(): MainActivity = ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED).filterIsInstance<MainActivity>().first()
+    private fun act(): MainActivity { var a: MainActivity? = null; ins.runOnMainSync { a = actMain() }; return a!! }
+    private fun tab(): Int { var t = -1; ins.runOnMainSync { t = actMain().tab }; return t }
     private fun nav(i: Int) = dev.wait(Until.findObject(By.desc(labels[i])), 10000)!!
     private fun pages(): Rect = dev.wait(Until.findObject(By.desc("صفحات جالب")), 10000)!!.visibleBounds
     private fun waitTab(t: Int, ms: Long = 4000) { val e = SystemClock.uptimeMillis() + ms; while (tab() != t && SystemClock.uptimeMillis() < e) Thread.sleep(50); Thread.sleep(500) }
@@ -113,7 +115,7 @@ class SwipeTest {
         dev.wait(Until.findObject(By.desc("الإعدادات")), 5000)!!.click(); Thread.sleep(1200)
         val r = dev.displayHeight / 2; swipe(nextDir(), y = r); Thread.sleep(800)
         assertEquals("السحب ما يخدمش والإعدادات مفتوحة", 0, tab())
-        var page: String? = null; ins.runOnMainSync { page = act().page }; assertEquals("settings", page)
+        var page: String? = null; ins.runOnMainSync { page = actMain().page }; assertEquals("settings", page)
         dev.pressBack(); Thread.sleep(800)
     }
 
@@ -150,13 +152,13 @@ class SwipeTest {
     }
 
     @Test fun t12_lockedLibraryAsksOnlyAfterLanding() {
-        ins.runOnMainSync { Prefs.saveLock(true); act().unlocked = false; act().unlockAsks = 0 }
+        ins.runOnMainSync { Prefs.saveLock(true); actMain().unlocked = false; actMain().unlockAsks = 0 }
         nav(1).click(); waitTab(1)
         val r = pages(); val y = r.centerY().toFloat(); val x0 = r.centerX() - nextDir() * r.width() * .3f
         downAt = SystemClock.uptimeMillis(); ev(MotionEvent.ACTION_DOWN, x0, y); dragTo(x0, y, x0 + nextDir() * r.width() * .45f); Thread.sleep(600)
-        var asks = -1; ins.runOnMainSync { asks = act().unlockAsks }; assertEquals("البصمة ما تطلعش وأنت تعدّي", 0, asks)
+        var asks = -1; ins.runOnMainSync { asks = actMain().unlockAsks }; assertEquals("البصمة ما تطلعش وأنت تعدّي", 0, asks)
         ev(MotionEvent.ACTION_UP, x0 + nextDir() * r.width() * .45f, y); waitTab(2); Thread.sleep(800)
-        ins.runOnMainSync { asks = act().unlockAsks }; assertEquals("البصمة طلعت مرة وحدة لما وقفت على المكتبة", 1, asks)
+        ins.runOnMainSync { asks = actMain().unlockAsks }; assertEquals("البصمة طلعت مرة وحدة لما وقفت على المكتبة", 1, asks)
         dev.pressBack(); Thread.sleep(500)
     }
 
