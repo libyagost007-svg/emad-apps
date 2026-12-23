@@ -307,7 +307,8 @@ class EngineTest {
         val b = Store.pageBitmap(nt, 0); save(b, "blank_words.png")
         // نقروا السطر كامل في مكان الاسم: لازم «عماد» بس
         val row = readAllAt(b, around(name.box)); note("بعد التفريغ في مكان الاسم: $row")
-        assertTrue("«عماد» لازم تقعد", row.any { x -> norm(x).filter { ch -> ch.isLetter() }.let { n -> dist(n, norm("عماد")) <= 1 } })
+        // (النقاط الفاضية مكان «بكار» القارئ يقراها حروف لاتينية زايدة، فنقبلوا أي قراية فيها «عماد»)
+        assertTrue("«عماد» لازم تقعد", row.any { x -> norm(x).contains(norm("عماد")) })
         assertTrue("«بكار» لازم تنمسح", row.none { x -> norm(x).contains(norm("بكار")) || norm(x).contains(norm("بكا")) })
         // ومكان «بكار» صار ورقة: ما فيهش حبر غامق
         val bx = a1; var ink = 0
