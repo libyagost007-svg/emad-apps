@@ -1744,6 +1744,53 @@ def s_editor_heavy():
                   "the dock's long-press on ك opens the text menu (no list)", repr(seen))
             dock_close_panel()
 
+    def his_case():
+        """His report (Dec 23): «أمر الضغط» on ت turned the key into «تحديد الكل» and lost the letter. Now the editor asks
+        whether the command goes on the long press (letter kept) or replaces the key, and «بدون» gives the letter back."""
+        ta = DEF.get("ت")
+        if not ta:
+            bad("ت in the default layout")
+            return
+
+        def pick_tap(cmd_label):
+            ed_home()
+            if not ed_select(ta):
+                return False
+            if not ed_control("desc:أمر الضغط"):
+                return False
+            if not ui.wait("text:بدون (يكتب نصه)", 3, save=False):
+                return False
+            return ui.tap("text:" + cmd_label, 3) is not None
+
+        # 1) the whole key becomes the command, then «بدون» brings ت back
+        if pick_tap("تحديد الكل"):
+            asked = ui.wait("text:بالضغط المطوّل، و«ت» يقعد", 3, save=False)
+            check(asked and ui.find("text:الزر كله يتحول لـ«تحديد الكل»"),
+                  "«أمر الضغط» on the letter ت asks: on the long press with «ت» kept, or the whole key")
+            if asked and ui.tap("text:الزر كله يتحول لـ«تحديد الكل»", 3):
+                time.sleep(0.8)
+                check(dock_key("تحديد الكل") and not kb.by_name(kb.keys(dock=True), "ت"),
+                      "«الزر كله» turns ت into the «تحديد الكل» key (dock)")
+        else:
+            bad("«تحديد الكل» in the «أمر الضغط» chooser for ت")
+        if pick_tap("بدون (يكتب نصه)"):
+            time.sleep(0.8)
+            check(dock_key("ت"), "«أمر الضغط: بدون» gives the key its letter ت back")
+        else:
+            bad("«بدون (يكتب نصه)» for the «تحديد الكل» key")
+        # 2) what he wanted: the long press selects all, the key keeps showing and typing ت
+        if pick_tap("تحديد الكل") and ui.wait("text:بالضغط المطوّل، و«ت» يقعد", 3, save=False) \
+                and ui.tap("text:بالضغط المطوّل، و«ت» يقعد", 3):
+            time.sleep(0.8)
+            check(find_scrolling("text:أمر الضغط المطوّل: تحديد الكل", 4, ed_avoid())
+                  and find_scrolling("text:أمر الضغط: بدون (يكتب نصه)", 4, ed_avoid()),
+                  "choosing «بالضغط المطوّل» sets ت's long-press command and keeps its letter")
+            k = dock_key("ت")
+            check(k is not None, "the dock still shows ت")
+            HEAVY["ta_long"] = bool(k)
+        else:
+            bad("ت: «تحديد الكل» on the long press")
+
     def add_letter():
         ed_home()
         t = ed_add_key("letter", "لا")
@@ -1813,7 +1860,7 @@ def s_editor_heavy():
 
     for name, fn in (("move ض", move_dad), ("ظ to the end of row 1", zah_to_end), ("new row", new_row), ("width", width),
                      ("text size", text_size), ("colours", colours), ("long-press list", pop_list),
-                     ("long-press command", long_cmd), ("add a letter key", add_letter), ("add command keys", add_cmds), ("language key on English", lang_key_en),
+                     ("long-press command", long_cmd), ("his case: a command on ت", his_case), ("add a letter key", add_letter), ("add command keys", add_cmds), ("language key on English", lang_key_en),
                      ("delete a key", delete_dash), ("«أبج» stays", abc_stays)):
         if left() < 240:
             bad("time budget: editor step «%s» skipped" % name)
@@ -1918,6 +1965,19 @@ def s_heavy_real():
           repr(names))
     shot("text-menu")
     close_panel()
+    # his case: ت types ت, its long press selects all
+    if HEAVY.get("ta_long"):
+        clear_field()
+        kb.press("ت")
+        check(field_text() == "ت", "a tap on ت still types «ت» (its long press is «تحديد الكل»)", repr(field_text()))
+        clear_field()
+        kb.type_text("مرحبا")
+        k = kb.by_name(kb.keys(), "ت")
+        pop, seen = long_press_popup(k)
+        check(pop is None and field_text() == "مرحبا", "long-press ت opens no list and types nothing", repr((pop, field_text())))
+        kb.press("ب")
+        check(field_text() == "ب", "long-press ت selected all the text: the next letter replaces it", repr(field_text()))
+        clear_field()
     # «أبج» still on the symbol page
     kb.press("الرموز")
     page_is("sym1")

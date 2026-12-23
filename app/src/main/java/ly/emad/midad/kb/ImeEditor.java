@@ -153,10 +153,32 @@ public final class ImeEditor implements Editor {
     @Override public boolean contextAction(int id) {
         InputConnection ic = ic();
         if (ic == null) return false;
-        boolean ok = ic.performContextMenuAction(id);
+        EditFallback.run(ic, id, clip);
         pending++;
-        return ok;
+        return true;
     }
+
+    private final EditFallback.Clip clip = new EditFallback.Clip() {
+        private android.content.ClipboardManager cm() {
+            return (android.content.ClipboardManager) ims.getSystemService(android.content.Context.CLIPBOARD_SERVICE);
+        }
+
+        @Override public CharSequence get() {
+            try {
+                android.content.ClipboardManager cm = cm();
+                android.content.ClipData d = cm == null ? null : cm.getPrimaryClip();
+                if (d == null || d.getItemCount() == 0) return null;
+                return d.getItemAt(0).coerceToText(ims);
+            } catch (Throwable t) { return null; }
+        }
+
+        @Override public void set(CharSequence text) {
+            try {
+                android.content.ClipboardManager cm = cm();
+                if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("مِداد", text));
+            } catch (Throwable ignored) { }
+        }
+    };
 
     @Override public boolean commitImage(File f, String mime) {
         InputConnection ic = ic();

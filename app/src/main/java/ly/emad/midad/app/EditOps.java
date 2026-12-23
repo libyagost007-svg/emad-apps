@@ -175,15 +175,30 @@ public final class EditOps {
             if (b != null) return b;
         }
         if (cmd == null) {
-            String text = k.label != null && !k.label.isEmpty() ? k.label : Cmd.name(k.cmd);
+            // back to a letter: the letter it had (kept while it was a command), else the default layout's letter for
+            // this key, else what it showed
+            String text = k.out != null && !k.out.isEmpty() ? k.out : defaultOut(k.id);
+            if (text == null || text.isEmpty()) text = k.label != null && !k.label.isEmpty() ? k.label : Cmd.name(k.cmd);
             k.cmd = null;
             k.out = text;
             k.label = null;
         } else {
+            // the letter stays stored in out, so «بدون» gives it back
             k.cmd = cmd;
-            k.out = "";
             k.label = null;
         }
+        return null;
+    }
+
+    /** What the key with this id types in the default layout, or null. */
+    static String defaultOut(String id) {
+        if (id == null) return null;
+        try {
+            ly.emad.midad.kb.Design def = ly.emad.midad.kb.Defaults.design();
+            for (String pg : ly.emad.midad.kb.Design.PAGES)
+                for (java.util.List<KeyDef> r : def.rows(pg))
+                    for (KeyDef d : r) if (id.equals(d.id) && !d.isCmd() && d.out != null && !d.out.isEmpty()) return d.out;
+        } catch (Throwable ignored) { }
         return null;
     }
 

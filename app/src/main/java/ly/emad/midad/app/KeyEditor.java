@@ -277,12 +277,6 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
         card.addView(label("لون الحرف"));
         card.addView(palette(k.fg, "لون الحرف", "اللون الافتراضي للحرف", col -> { k.fg = col; commit(); refreshPanel(); }));
 
-        // tap command
-        card.addView(label("أمر الضغط"));
-        TextView tap = Ui.secondary(c, "أمر الضغط: " + (k.isCmd() ? Cmd.name(k.cmd) : "بدون (يكتب نصه)"), v -> chooseTap(k));
-        tap.setContentDescription("أمر الضغط");
-        card.addView(tap, Ui.lpm(Ui.MATCH, Ui.WRAP, c, 0, 4, 0, 4));
-
         // long press: corner symbol + list, or a command
         card.addView(label("الضغط المطوّل"));
         TextView rule = Ui.note(c, "الزر عنده يا قائمة بالضغط المطوّل (والرمز اللي في الزاوية أول اختيار فيها) يا أمر بالضغط المطوّل، "
@@ -297,6 +291,14 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
         longCmdBtn.setContentDescription("أمر الضغط المطوّل");
         updateLongBtn(k);
         card.addView(longCmdBtn, Ui.lpm(Ui.MATCH, Ui.WRAP, c, 0, 6, 0, 4));
+
+        // tap command: turns the whole key into a command (after the long press, so a long-press command is found first)
+        card.addView(label("الزر كله أمر (بالضغط العادي)"));
+        card.addView(Ui.note(c, k.isCmd() ? "الزر يدير الأمر هذا لما تضغطه. «بدون» يرجّعه يكتب حرفه."
+                : "لو اخترت أمر هني، الزر يبطّل يكتب «" + k.out + "» ويبان عليه اسم الأمر. باش الحرف يقعد والأمر بالضغط المطوّل، استعمل «أمر الضغط المطوّل» اللي فوق."));
+        TextView tap = Ui.secondary(c, "أمر الضغط: " + (k.isCmd() ? Cmd.name(k.cmd) : "بدون (يكتب نصه)"), v -> chooseTap(k));
+        tap.setContentDescription("أمر الضغط");
+        card.addView(tap, Ui.lpm(Ui.MATCH, Ui.WRAP, c, 0, 4, 0, 4));
 
         card.addView(label("الرمز في الزاوية"));
         EditText hint = Ui.field(c, "مثلاً ! ولا @ (فاضي = بدون)", "الرمز في الزاوية");
@@ -465,11 +467,36 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
         vals.add(Cmd.PREV);
         labels.add("السابق (صفحة الرموز اللي قبلها)");
         a.choose("أمر الضغط", "الزر لما تضغطه يدير الأمر هذا بدل ما يكتب.", labels.toArray(new String[0]), i -> {
-            String msg = EditOps.setTapCmd(work, k, vals.get(i));
-            if (msg != null) { a.toast(msg); return; }
-            commit();
-            refreshPanel();
+            String v = vals.get(i);
+            if (v != null && !k.isCmd() && Cmd.editable(v)) {
+                // a letter key: ask whether he wants the command on the long press with the letter kept (what he
+                // usually means), or the whole key turned into the command
+                String name = labels.get(i);
+                a.choose("«" + k.out + "» يقعد ولا يتبدّل؟",
+                        "تبي «" + name + "» بالضغط المطوّل، والزر يقعد يبان عليه «" + k.out + "» ويكتبه بالضغط العادي؟",
+                        new String[]{"بالضغط المطوّل، و«" + k.out + "» يقعد", "الزر كله يتحول لـ«" + name + "»"}, j -> {
+                            if (j == 0) setLong(k, v);
+                            else applyTap(k, v);
+                        });
+                return;
+            }
+            applyTap(k, v);
         });
+    }
+
+    private void applyTap(KeyDef k, String v) {
+        String msg = EditOps.setTapCmd(work, k, v);
+        if (msg != null) { a.toast(msg); return; }
+        commit();
+        refreshPanel();
+    }
+
+    private void setLong(KeyDef k, String v) {
+        boolean hadList = !k.pops.isEmpty() || k.hint != null;
+        EditOps.setLongCmd(k, v);
+        if (v != null && hadList) a.toast("انمسحت القائمة بالضغط المطوّل");
+        commit();
+        refreshPanel();
     }
 
     private void chooseLong(KeyDef k) {
@@ -478,14 +505,8 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
         vals.add(null);
         labels.add("بدون (القائمة)");
         for (String[] e : Cmd.EDITABLE) { vals.add(e[0]); labels.add(e[1]); }
-        a.choose("أمر الضغط المطوّل", "اختيار أمر يمسح القائمة والرمز اللي في الزاوية.", labels.toArray(new String[0]), i -> {
-            String v = vals.get(i);
-            boolean hadList = !k.pops.isEmpty() || k.hint != null;
-            EditOps.setLongCmd(k, v);
-            if (v != null && hadList) a.toast("انمسحت القائمة بالضغط المطوّل");
-            commit();
-            refreshPanel();
-        });
+        a.choose("أمر الضغط المطوّل", "الحرف يقعد على الزر ويكتب بالضغط العادي. اختيار أمر يمسح القائمة والرمز اللي في الزاوية.",
+                labels.toArray(new String[0]), i -> setLong(k, vals.get(i)));
     }
 
     private void moveToPage(KeyDef k, String p) {

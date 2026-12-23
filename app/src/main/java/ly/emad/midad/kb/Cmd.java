@@ -31,6 +31,13 @@ public final class Cmd {
             {LETTERS, "الحروف"}, {LANG, "تبديل اللغة"}, {EMOJI, "إيموجي"}, {CLIPBOARD, "الحافظة"}, {SETTINGS, "الإعدادات"},
             {SHIFT, "شفت"}, {DELETE, "حذف"}, {ENTER, "إدخال"}, {SPACE, "مسافة"}};
 
+    /** True for a command the editor offers on a key (EDITABLE). */
+    public static boolean editable(String cmd) {
+        if (cmd == null) return false;
+        for (String[] e : EDITABLE) if (e[0].equals(cmd)) return true;
+        return false;
+    }
+
     /** Arabic name of a command (keys.tsv name of a command key), or the command itself. */
     public static String name(String cmd) {
         if (cmd == null) return "";
