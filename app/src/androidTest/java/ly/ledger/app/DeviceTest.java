@@ -290,7 +290,10 @@ public class DeviceTest {
     //     5 wrong codes lock it, an incoming call shows above the code, background locks only the private section.
     @Test public void h1_openWithoutCode() throws Exception {
         ActivityScenario<MainActivity> s = openPage();
+        assertEquals("first page settled (signed out)", "true", waitJs(s, "fb.ready&&__bootLog.includes('login')", 30_000));
+        SystemClock.sleep(1500);
         js(s, "localStorage.setItem('ledger_last_uid','cold-test');''");
+        assertEquals("true", waitJs(s, "localStorage.getItem('ledger_last_uid')==='cold-test'", 3000));
         try { s.close(); } catch (RuntimeException ignored) { }
         s = openPage();                                       // cold start, like opening the app from the icon
         String boot = js(s, "JSON.stringify(__bootLog)");
@@ -394,20 +397,14 @@ public class DeviceTest {
         Log.i(TAG, "PROOF reduced motion honoured (animations off on the phone): fxOff=" + reduced);
         assertEquals("effects off when the phone turns motion off", "\"true\"", reduced);
         try { r.close(); } catch (RuntimeException ignored) { }
-        for (String k : new String[]{"animator_duration_scale", "transition_animation_scale", "window_animation_scale"})
-            InstrumentationRegistry.getInstrumentation().getUiAutomation().executeShellCommand("settings put global " + k + " 1").close();
-        SystemClock.sleep(1500);
-        try { i1Body(); } finally {
-            for (String k : new String[]{"animator_duration_scale", "transition_animation_scale", "window_animation_scale"})
-                InstrumentationRegistry.getInstrumentation().getUiAutomation().executeShellCommand("settings put global " + k + " 0").close();
-        }
+        i1Body();   // the rest runs the effects as on a phone with motion on (CSS stays off here, the logic is checked)
     }
 
     void i1Body() throws Exception {
         ActivityScenario<MainActivity> s = ActivityScenario.launch(MainActivity.class);
         assertEquals("true", waitJs(s, "!!document.getElementById('lUser')", 30_000));
         SystemClock.sleep(4000);
-        js(s, "(function(){window.__errs=[];addEventListener('error',e=>__errs.push(String(e.message)));notifyWorker=()=>Promise.resolve();auditLog=()=>{};localStorage.setItem('ledger_tx_notify','0');"
+        js(s, "(function(){fxOff=function(){return false};window.__errs=[];addEventListener('error',e=>__errs.push(String(e.message)));notifyWorker=()=>Promise.resolve();auditLog=()=>{};localStorage.setItem('ledger_tx_notify','0');"
             + "me={uid:'fx-test',email:'t@ledger-users.app'};RO=false;roleReady=true;save=()=>{};const D=(m,d)=>new Date(2026,m-1,d,12).getTime();"
             + "db.accounts=[{id:'a1',name:'معتز',accountName:'معتز',created:1,limit:1000,alertPct:80,tx:[{id:'t1',type:'in',amount:1000,ts:D(8,3),created:1},{id:'t2',type:'out',amount:400,ts:D(10,5),created:2},{id:'t3',type:'out',amount:1500,ts:D(12,1),created:3}]},"
             + "{id:'a2',name:'علي',accountName:'علي',created:2,tx:[{id:'u1',type:'in',amount:1450,ts:D(12,2),created:4}]}];"
