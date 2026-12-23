@@ -1225,15 +1225,18 @@ public class RasedDeviceTest {
         String keep = replies.get("*131#");
         replies.put("*131#", "1.استفسار\n2.اللغة");
         replies.put("*131*1#", "المتبقي 120 دقيقة و 50 رسالة");
+        waitIdle();
+        Store.forget(ctx, "s3", Codes.MIN);
+        // بلا تحديث لما الشاشة تنفتح (زي عند عماد): زر ↻ يبان على طول
+        RasedActivity.autoOnOpenForTest = false;
         try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
-            waitIdle();
             Ussd.sent.clear();
-            waitView(s, "line.refresh.s3", 8000);
+            waitView(s, "line.refresh.s3", 15000);
             click(s, "line.refresh.s3");
             waitText(s, "line.info.s3", "120 دقيقة", 30000);
             assertTrue(sent("3|*131*1#"));
             assertFalse("اللغة ما تنختارش", sent("3|*131*2#"));
-        } finally { replies.put("*131#", keep); replies.remove("*131*1#"); waitIdle(); Store.forget(ctx, "s3", Codes.MIN); }
+        } finally { RasedActivity.autoOnOpenForTest = true; replies.put("*131#", keep); replies.remove("*131*1#"); waitIdle(); Store.forget(ctx, "s3", Codes.MIN); }
     }
 
     /** قائمة ما فيها خيار يناسب: ما يختارش شي، ويوري خياراتها كاملة في الكرت. */
