@@ -1,8 +1,50 @@
 
-ly.emad.khana.FlowTest:.
+ly.emad.khana.FlowTest:
+Error in a_flow(ly.emad.khana.FlowTest):
+androidx.compose.ui.test.ComposeTimeoutException: Condition still not satisfied after 30000 ms
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$AndroidComposeUiTestImpl.waitUntil(ComposeUiTest.android.kt:441)
+	at androidx.compose.ui.test.junit4.AndroidComposeTestRule.waitUntil(AndroidComposeTestRule.android.kt:306)
+	at ly.emad.khana.FlowTest.waitText(FlowTest.kt:33)
+	at ly.emad.khana.FlowTest.a_flow(FlowTest.kt:89)
 
-Time: 48.101
+Error in b_saveLoop(ly.emad.khana.FlowTest):
+java.lang.AssertionError: No node found that matches (SetText is defined) && (Text + EditableText contains 'الخزينة' (ignoreCase: false)) in scrollable container
+Semantics of the node:
+Node #587 at (l=0.0, t=409.0, r=1080.0, b=2076.0)px
+IsTraversalGroup = 'true'
+VerticalScrollAxisRange = 'ScrollAxisRange(value=9682.0, maxValue=9682.0, reverseScrolling=false)'
+CollectionInfo = 'androidx.compose.ui.semantics.CollectionInfo@2bcc1be'
+Actions = [ScrollBy, ScrollByOffset, IndexForKey, ScrollToIndex, GetScrollViewportLength]
+Has 15 children, 8 siblings
+Selector used: ((ScrollBy is defined)[0])
 
-OK (1 test)
+	at androidx.compose.ui.test.ActionsKt.performScrollToNode(Actions.kt:264)
+	at ly.emad.khana.FlowTest.b_saveLoop(FlowTest.kt:119)
+
+
+Time: 65.649
+There were 2 failures:
+1) a_flow(ly.emad.khana.FlowTest)
+androidx.compose.ui.test.ComposeTimeoutException: Condition still not satisfied after 30000 ms
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$AndroidComposeUiTestImpl.waitUntil(ComposeUiTest.android.kt:441)
+	at androidx.compose.ui.test.junit4.AndroidComposeTestRule.waitUntil(AndroidComposeTestRule.android.kt:306)
+	at ly.emad.khana.FlowTest.waitText(FlowTest.kt:33)
+	at ly.emad.khana.FlowTest.a_flow(FlowTest.kt:89)
+2) b_saveLoop(ly.emad.khana.FlowTest)
+java.lang.AssertionError: No node found that matches (SetText is defined) && (Text + EditableText contains 'الخزينة' (ignoreCase: false)) in scrollable container
+Semantics of the node:
+Node #587 at (l=0.0, t=409.0, r=1080.0, b=2076.0)px
+IsTraversalGroup = 'true'
+VerticalScrollAxisRange = 'ScrollAxisRange(value=9682.0, maxValue=9682.0, reverseScrolling=false)'
+CollectionInfo = 'androidx.compose.ui.semantics.CollectionInfo@2bcc1be'
+Actions = [ScrollBy, ScrollByOffset, IndexForKey, ScrollToIndex, GetScrollViewportLength]
+Has 15 children, 8 siblings
+Selector used: ((ScrollBy is defined)[0])
+
+	at androidx.compose.ui.test.ActionsKt.performScrollToNode(Actions.kt:264)
+	at ly.emad.khana.FlowTest.b_saveLoop(FlowTest.kt:119)
+
+FAILURES!!!
+Tests run: 2,  Failures: 2
 
 
