@@ -1,14 +1,14 @@
-engine init 667ms, yt-dlp 2026.12.12
+engine init 1643ms, yt-dlp 2024.09.27
 video: clip.mp4 276122B video/mp4 audio=false
 trim box hidden: clip has no duration from the server
 audio: clip.mp3 483128B audio/mpeg
 trim: clip.mp4 67153B dur=4
-player state=3 pos=2274 playing=true err=null size=640x360
+player state=3 pos=2490 playing=true err=null size=640x360
 convert: تحويل تجريبي.mp3 483216B site=local
 bubble: clip.mp3
-update: ALREADY_UP_TO_DATE -> 2026.12.12
-REAL youtube fail: يوتيوب رفض الطلب مؤقتًا. حدّث المحرك من الإعدادات أو جرّب بعد شوي | ERROR: [youtube] jNQXAC9IVRw: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp  for how to manually pass cookies. Also see  https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies  for tips on effectively exporting YouTube cookies
-REAL youtube-playlist ok 2797ms: Django & React - Full Stack Web App Tutorial site=youtube q=[] playlist=true entries=17
-REAL tiktok ok 3123ms: Scramble up ur name & I’ll try to guess it😍❤️ #foryoupage #petsoftikt... site=tiktok q=[(1080, 2953029)] playlist=false entries=0
-REAL vimeo fail: [vimeo] 76979871: The web client only works when logged-in. Use --cookies, --cookies-from-browser, --username and --password, --netrc-cmd, or --netrc (vimeo) to | ERROR: [vimeo] 76979871: The web client only works when logged-in. Use --cookies, --cookies-from-browser, --username and --password, --netrc-cmd, or --netrc (vimeo) to provide account credentials. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp  for how to manually pass cookies
-REAL tiktok download: Scramble up ur name & I’ll try to guess it😍❤️ #foryoupage #petsoftikt....mp4 1542130B
+update fail: failed to update youtube-dl
+REAL youtube fail: يوتيوب رفض الطلب مؤقتًا. حدّث المحرك من الإعدادات أو جرّب بعد شوي | ERROR: [youtube] jNQXAC9IVRw: Sign in to confirm you’re not a bot
+REAL youtube-playlist ok 2345ms: Django & React - Full Stack Web App Tutorial site=youtube q=[] playlist=true entries=0
+REAL tiktok ok 2482ms: Scramble up ur name & I’ll try to guess it😍❤️ #foryoupage #petsoftiktok #aesthetic site=tiktok q=[(1080, 2953029)] playlist=false entries=0
+REAL vimeo fail: 76979871: An extractor error has occurred. (caused by KeyError('config_url')); please report this issue on  https://github.com/yt-dlp/yt-dlp/issues?q= , filling | ERROR: 76979871: An extractor error has occurred. (caused by KeyError('config_url')); please report this issue on  https://github.com/yt-dlp/yt-dlp/issues?q= , filling out the appropriate issue template. Confirm you are on the latest version using  yt-dlp -U
+REAL tiktok download: Scramble up ur name & I’ll try to guess it😍❤️ #foryoupage #petsoftiktok #aestheti.mp4 1542130B
