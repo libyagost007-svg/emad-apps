@@ -1,9 +1,20 @@
 
-ly.emad.nasikh.FlowTest:.
-ly.emad.nasikh.ScenarioTest:.........................................
+ly.emad.nasikh.FlowTest:
+Error in flow(ly.emad.nasikh.FlowTest):
+kotlin.UninitializedPropertyAccessException: lateinit property sp has not been initialized
+	at ly.emad.nasikh.Prefs.setAuto(Store.kt:96)
+	at ly.emad.nasikh.FlowTest.flow(FlowTest.kt:55)
 
-Time: 1,782.635
+ly.emad.nasikh.ScenarioTest:...............
 
-OK (42 tests)
+Time: 430.359
+There was 1 failure:
+1) flow(ly.emad.nasikh.FlowTest)
+kotlin.UninitializedPropertyAccessException: lateinit property sp has not been initialized
+	at ly.emad.nasikh.Prefs.setAuto(Store.kt:96)
+	at ly.emad.nasikh.FlowTest.flow(FlowTest.kt:55)
+
+FAILURES!!!
+Tests run: 16,  Failures: 1
 
 

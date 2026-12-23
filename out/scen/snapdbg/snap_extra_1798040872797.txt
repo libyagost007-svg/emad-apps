@@ -1,0 +1,7 @@
+block:
+18 a
+43 PA
+12 DS SN Ne
+19 Sa
+8 ES ae ad
+95 ID 0123456789

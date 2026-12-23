@@ -1,0 +1,62 @@
+=== part 0 ===
+
+ly.emad.nasikh.FlowTest:
+Error in flow(ly.emad.nasikh.FlowTest):
+kotlin.UninitializedPropertyAccessException: lateinit property sp has not been initialized
+	at ly.emad.nasikh.Prefs.setAuto(Store.kt:96)
+	at ly.emad.nasikh.FlowTest.flow(FlowTest.kt:55)
+
+ly.emad.nasikh.ScenarioTest:...............
+
+Time: 430.359
+There was 1 failure:
+1) flow(ly.emad.nasikh.FlowTest)
+kotlin.UninitializedPropertyAccessException: lateinit property sp has not been initialized
+	at ly.emad.nasikh.Prefs.setAuto(Store.kt:96)
+	at ly.emad.nasikh.FlowTest.flow(FlowTest.kt:55)
+
+FAILURES!!!
+Tests run: 16,  Failures: 1
+
+
+=== part 1 ===
+
+ly.emad.nasikh.ScenarioTest:................
+
+Time: 490.435
+
+OK (16 tests)
+
+
+=== part 2 ===
+
+ly.emad.nasikh.ScenarioTest:...
+Error in s36_kartShopSign(ly.emad.nasikh.ScenarioTest):
+java.lang.AssertionError: لم يظهر: حفظ في الأسماء
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.ScenarioTest.tap(ScenarioTest.kt:46)
+	at ly.emad.nasikh.ScenarioTest.tapR(ScenarioTest.kt:402)
+	at ly.emad.nasikh.ScenarioTest.s36_kartShopSign$lambda$192(ScenarioTest.kt:506)
+	at ly.emad.nasikh.ScenarioTest.$r8$lambda$b6qqfknBwNP2hqu4zbdkdIcaTcg(Unknown Source:0)
+	at ly.emad.nasikh.ScenarioTest$$ExternalSyntheticLambda164.invoke(D8$$SyntheticClass:0)
+	at ly.emad.nasikh.ScenarioTest.scenario(ScenarioTest.kt:61)
+	at ly.emad.nasikh.ScenarioTest.s36_kartShopSign(ScenarioTest.kt:501)
+...........
+
+Time: 576.689
+There was 1 failure:
+1) s36_kartShopSign(ly.emad.nasikh.ScenarioTest)
+java.lang.AssertionError: لم يظهر: حفظ في الأسماء
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.ScenarioTest.tap(ScenarioTest.kt:46)
+	at ly.emad.nasikh.ScenarioTest.tapR(ScenarioTest.kt:402)
+	at ly.emad.nasikh.ScenarioTest.s36_kartShopSign$lambda$192(ScenarioTest.kt:506)
+	at ly.emad.nasikh.ScenarioTest.$r8$lambda$b6qqfknBwNP2hqu4zbdkdIcaTcg(Unknown Source:0)
+	at ly.emad.nasikh.ScenarioTest$$ExternalSyntheticLambda164.invoke(D8$$SyntheticClass:0)
+	at ly.emad.nasikh.ScenarioTest.scenario(ScenarioTest.kt:61)
+	at ly.emad.nasikh.ScenarioTest.s36_kartShopSign(ScenarioTest.kt:501)
+
+FAILURES!!!
+Tests run: 15,  Failures: 1
+
+
