@@ -37,8 +37,12 @@ class SwipeTest {
     private fun nav(i: Int) = dev.wait(Until.findObject(By.desc(labels[i])), 10000)!!
     private fun pages(): Rect = dev.wait(Until.findObject(By.desc("صفحات جالب")), 10000)!!.visibleBounds
     private fun waitTab(t: Int, ms: Long = 4000) { val e = SystemClock.uptimeMillis() + ms; while (tab() != t && SystemClock.uptimeMillis() < e) Thread.sleep(50); Thread.sleep(500) }
-    /** اتجاه حركة الصبع اللي يجيب التبويب اللي بعده: +1 لليمين (الواجهة من اليمين للشمال). */
-    private fun nextDir(): Int = if (nav(1).visibleCenter.x < nav(0).visibleCenter.x) 1 else -1
+    /** اتجاه حركة الصبع اللي يجيب التبويب اللي بعده: +1 لليمين (الواجهة من اليمين للشمال). يتحسب مرة في البداية. */
+    private var dir = 1
+    private fun nextDir(): Int = dir
+    /** Compose يعلّم التبويب المختار «محدد» أو «مؤشَّر» حسب نوع الزر. */
+    private fun sel(i: Int) = nav(i).let { it.isSelected || it.isChecked }
+    private fun onScreen(o: androidx.test.uiautomator.UiObject2) = runCatching { val b = o.visibleBounds; b.width() > 4 && b.height() > 4 && b.centerX() in 0 until dev.displayWidth }.getOrDefault(false)
 
     private fun swipe(dir: Int, frac: Float = .6f, steps: Int = 12, y: Int = -1) {
         val r = pages(); val cy = if (y > 0) y else r.centerY(); val half = (r.width() * frac / 2).toInt()
@@ -61,12 +65,13 @@ class SwipeTest {
         androidx.test.uiautomator.Configurator.getInstance().waitForIdleTimeout = 0L
         ins.runOnMainSync { Prefs.saveLock(false) }; TestHooks.info = null
         launch(0)
+        dir = if (nav(1).visibleCenter.x < nav(0).visibleCenter.x) 1 else -1
     }
     @After fun tearDown() { ins.runOnMainSync { Prefs.saveLock(false) }; TestHooks.info = null }
 
     @Test fun t01_swipeWalksThroughAllTabsBothWays() {
         shot("01_home")
-        for (t in 1..3) { swipeNext(); waitTab(t); assertEquals("السحب للتبويب رقم $t", t, tab()); assertTrue(labels[t] + " مختار", nav(t).isSelected) }
+        for (t in 1..3) { swipeNext(); waitTab(t); assertEquals("السحب للتبويب رقم $t", t, tab()); assertTrue(labels[t] + " مختار", sel(t)) }
         shot("01_last")
         for (t in 2 downTo 0) { swipePrev(); waitTab(t); assertEquals("الرجوع بالسحب للتبويب رقم $t", t, tab()) }
     }
@@ -94,7 +99,8 @@ class SwipeTest {
         dragTo(x0, y, x0 + nextDir() * r.width() * .45f)
         Thread.sleep(400); shot("05_mid_drag")
         val moved = dev.findObject(By.text("الطابور"))?.visibleBounds
-        val libVisible = dev.findObject(By.text("المكتبة").hasAncestor(By.desc("صفحات جالب"))) != null || dev.findObject(By.textContains("مقفولة")) != null
+        // «المكتبة» مكتوبة في زر التبويب تحت، ولو بانت مرة ثانية يعني عنوان صفحة المكتبة داخل من الجنب
+        val libVisible = dev.findObjects(By.text("المكتبة")).count { onScreen(it) } >= 2 || dev.findObjects(By.textContains("مقفولة")).any { onScreen(it) }
         assertEquals("التبويب ما يتحسبش وأنت ماسك", 1, tab())
         ev(MotionEvent.ACTION_MOVE, x0 + nextDir() * r.width() * .45f, y); ev(MotionEvent.ACTION_UP, x0 + nextDir() * r.width() * .45f, y)
         assertTrue("الصفحة مشت مع الصبع (العنوان تحرك)", moved == null || kotlin.math.abs(moved.centerX() - title.centerX()) > r.width() / 5)
@@ -103,7 +109,7 @@ class SwipeTest {
     }
 
     @Test fun t06_tapWhileMovingGoesToTappedTab() {
-        swipeNext(); nav(3).click(); waitTab(3, 6000); assertEquals(3, tab()); assertTrue(nav(3).isSelected)
+        swipeNext(); nav(3).click(); waitTab(3, 6000); assertEquals(3, tab()); assertTrue(sel(3))
     }
 
     @Test fun t07_backReturnsToFirstTab() {

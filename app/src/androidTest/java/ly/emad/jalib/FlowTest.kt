@@ -26,7 +26,16 @@ class FlowTest {
     private val clipUrl = "http://10.0.2.2:8080/clip.mp4"
 
     private fun shot(s: String) { dev.takeScreenshot(File(out, "%02d_%s.png".format(java.util.Locale.US, n++, s)), 1f, 90) }
-    private fun find(t: String, ms: Long = 15000) = dev.wait(Until.findObject(By.textContains(t)), ms) ?: dev.wait(Until.findObject(By.descContains(t)), 3000)
+    // بس اللي باين على الشاشة: صفحات التبويبات اللي جنب (تتجهز قبل ما تسحبلها) مخفية ونتجاهلوها
+    private fun onScreen(o: androidx.test.uiautomator.UiObject2) = runCatching { val b = o.visibleBounds; b.width() > 4 && b.height() > 4 && b.centerX() in 0 until dev.displayWidth }.getOrDefault(false)
+    private fun find(t: String, ms: Long = 15000): androidx.test.uiautomator.UiObject2? {
+        val end = System.currentTimeMillis() + ms
+        while (true) {
+            (dev.findObjects(By.textContains(t)) + dev.findObjects(By.descContains(t))).firstOrNull { onScreen(it) }?.let { return it }
+            if (System.currentTimeMillis() > end) return null
+            Thread.sleep(250)
+        }
+    }
     // الواجهة ممكن تتعاود ترسم بين ما نلقوا الزر وما نضغطوه (صفحات السحب): نعاودوا ندوروا عليه مرة
     private fun tap(t: String, ms: Long = 15000) { val o = find(t, ms); if (o == null) { shot("missing"); fail("لم يظهر: $t") }
         try { o!!.click() } catch (e: androidx.test.uiautomator.StaleObjectException) { Thread.sleep(500); val o2 = find(t, ms); assertNotNull("لم يظهر: $t", o2); o2!!.click() } }

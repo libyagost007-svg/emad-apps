@@ -13,6 +13,7 @@ import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.layout.*
@@ -100,8 +101,9 @@ private fun Root(a: MainActivity) {
     Box(Modifier.fillMaxSize().background(Snow)) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             TopBar(a)
+            // يكفي تسحب ثلث الشاشة (أو سحبة سريعة) باش يكمّل للتبويب، زي باقي تطبيقاتك
             HorizontalPager(pager, Modifier.weight(1f).semantics { contentDescription = "صفحات جالب" }, userScrollEnabled = a.page == null,
-                beyondViewportPageCount = 0, key = { it }) { t ->
+                beyondViewportPageCount = 0, key = { it }, flingBehavior = PagerDefaults.flingBehavior(pager, snapPositionalThreshold = 0.33f)) { t ->
                 Box(Modifier.fillMaxSize()) {
                     when (t) {
                         0 -> HomeScreen(a)
