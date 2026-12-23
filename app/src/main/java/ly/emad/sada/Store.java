@@ -127,8 +127,9 @@ public class Store {
     public boolean showRings() { return sp.getBoolean("showRings", false); }
     public void setShowRings(boolean on) { sp.edit().putBoolean("showRings", on).apply(); }
 
-    public boolean autoTranscribe() { return sp.getBoolean("autoTx", true); }
-    public void setAutoTranscribe(boolean on) { sp.edit().putBoolean("autoTx", on).apply(); }
+    /** من 1.03: التفريغ بالزر بس، إلا لو شغّلت التلقائي من الإعدادات (مفتاح جديد، فالقديم المشغول ما يتنقلش). */
+    public boolean autoTranscribe() { return sp.getBoolean("autoTx2", false); }
+    public void setAutoTranscribe(boolean on) { sp.edit().putBoolean("autoTx2", on).apply(); }
 
     /** يمسح تسجيلات صدى الأقدم من المدة المختارة، ويخلي المفضلة. يرجع عدد الممسوح. */
     public synchronized int cleanup() {

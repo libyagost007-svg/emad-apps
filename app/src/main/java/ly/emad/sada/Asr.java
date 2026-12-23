@@ -28,7 +28,7 @@ public final class Asr {
     public static final String MODEL_URL = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q8_0.bin";
     public static final long MODEL_MIN_BYTES = 800L * 1024 * 1024;
     /** يوجّه المحرك لكلمات لهجة بنغازي (المنطقة الشرقية) وكلمات الشغل في المصرف. */
-    static final String PROMPT = "مكالمة هاتفية باللهجة الليبية الشرقية من بنغازي. السلام عليكم، شن الأخبار، شن أحوالك، باهي، توا، هلبا، نبي، نبيك، زعما، لين توا، ما فيش، معليش، ساهل، غدوة، العشية، الحوش، قداش، كان فيه، يا راجل، المصرف، الفرع، الحوالة، المنظومة، السيولة، كشف الحساب، دينار.";
+    static final String PROMPT = "مكالمة هاتفية باللهجة الليبية الشرقية من بنغازي. السلام عليكم، شن الأخبار، شن أحوالك، باهي، توا، هلبا، نبي، نبيك، زعما، لين توا، ما فيش، معليش، ساهل، غدوة، العشية، الحوش، قداش، كان فيه، يا راجل، المصرف، الفرع، الحوالة، المنظومة، السيولة، كشف الحساب، دينار. الرصيد، تعبئة الرصيد، اضغط واحد، اضغط اثنين، باقات الإنترنت، خدمة العملاء، المدار، ليبيانا، الكرت، الشريحة.";
 
     private static native long nInit(String path);
     private static native void nFree(long ctx);
@@ -169,11 +169,16 @@ public final class Asr {
      */
     public static synchronized List<Seg> transcribe(Context c, float[] pcm16k, Progress cb, Partial part) {
         if (!ready(c)) return null;
+        // السكوت الطويل (أكثر من ثانية ونص) يتقص لنص ثانية قبل التفريغ: المحرك كان يطيّح الجملة اللي بعد سكوت طويل.
+        // وكاشف الكلام (VAD) مقفول: كان يقص مقاطع من الكلام نفسه (ثبت في المختبر: الغلط في الحروف 15-50% بيه، 7-8% بدونه).
+        Squeeze sq = Squeeze.of(pcm16k);
+        final float[] orig = pcm16k;
+        pcm16k = sq.pcm;
         List<Seg> out = new ArrayList<>();
         final int chunk = 16000 * 30;
         long t = SystemClock.uptimeMillis();
         int skipped = 0;
-        final String vad = vadPath(c);
+        final String vad = "";
         for (int at = 0, n; at < pcm16k.length; at += n) {
             n = cutPoint(pcm16k, at, chunk);
             if (n < 16000 / 2) break;
@@ -191,7 +196,7 @@ public final class Asr {
                 String txt = clean(x[2]);
                 if (txt.isEmpty()) continue;
                 try {
-                    got.add(new Seg(off + Long.parseLong(x[0]) * 10, off + Long.parseLong(x[1]) * 10, txt));
+                    got.add(new Seg(sq.orig(off + Long.parseLong(x[0]) * 10), sq.orig(off + Long.parseLong(x[1]) * 10), txt));
                 } catch (NumberFormatException ignore) {}
             }
             got = dropRepeats(out, got);
@@ -199,7 +204,7 @@ public final class Asr {
             if (part != null && !got.isEmpty()) part.on(got);
             if (cb != null) cb.on(at + n, pcm16k.length);
         }
-        android.util.Log.i("SadaAsr", "transcribed " + (pcm16k.length / 16) + "ms audio in " + (SystemClock.uptimeMillis() - t)
+        android.util.Log.i("SadaAsr", "transcribed " + (orig.length / 16) + "ms audio (" + (pcm16k.length / 16) + "ms after squeezing silences) in " + (SystemClock.uptimeMillis() - t)
                 + "ms, " + out.size() + " segments, skipped " + skipped + " quiet chunks, threads=" + threads());
         return out;
     }
@@ -242,6 +247,50 @@ public final class Asr {
             if (e < bestE) { bestE = e; best = s + win / 2; }
         }
         return best - at;
+    }
+
+    /** قص السكوت الطويل، مع خريطة ترجّع وقت كل جملة لمكانها في التسجيل الأصلي (المشغّل يقعد مضبوط). */
+    static final class Squeeze {
+        static final int FRAME = 320;                 // 20 مل
+        static final float SILENT_RMS = 0.0056f;      // تقريباً -45 ديسيبل
+        static final int LONG = 16000 * 3 / 2;        // ثانية ونص
+        static final int KEEP = 16000 / 4;            // نخلّوا ربع ثانية من كل جهة
+        float[] pcm;
+        final List<long[]> map = new ArrayList<>();   // {بداية في المقصوص (مل), بداية في الأصل (مل)}
+
+        static Squeeze of(float[] a) {
+            Squeeze q = new Squeeze();
+            int frames = a.length / FRAME;
+            boolean[] sil = new boolean[frames];
+            for (int f = 0; f < frames; f++) {
+                double e = 0;
+                for (int i = f * FRAME; i < (f + 1) * FRAME; i++) e += a[i] * a[i];
+                sil[f] = Math.sqrt(e / FRAME) < SILENT_RMS;
+            }
+            float[] out = new float[a.length];
+            int w = 0, src = 0;
+            q.map.add(new long[]{0, 0});
+            for (int f = 0; f < frames; ) {
+                if (!sil[f]) { f++; continue; }
+                int g = f; while (g < frames && sil[g]) g++;
+                int s0 = f * FRAME, s1 = g * FRAME;
+                if (s1 - s0 > LONG) {
+                    int cutFrom = s0 + KEEP, cutTo = s1 - KEEP;
+                    System.arraycopy(a, src, out, w, cutFrom - src); w += cutFrom - src; src = cutTo;
+                    q.map.add(new long[]{w * 1000L / 16000, src * 1000L / 16000});
+                }
+                f = g;
+            }
+            System.arraycopy(a, src, out, w, a.length - src); w += a.length - src;
+            q.pcm = w == a.length ? a : java.util.Arrays.copyOf(out, w);
+            return q;
+        }
+
+        long orig(long ms) {
+            long[] best = map.get(0);
+            for (long[] m : map) { if (m[0] <= ms) best = m; else break; }
+            return best[1] + (ms - best[0]);
+        }
     }
 
     /** جزء ساكت: أعلى صوت فيه أقل من ~1% من الأقصى. */

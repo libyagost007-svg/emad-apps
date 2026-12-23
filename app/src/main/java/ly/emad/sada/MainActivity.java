@@ -384,14 +384,8 @@ public class MainActivity extends AppCompatActivity {
                 lastData = data;
                 post(data);
                 Diag.log(MainActivity.this, "مكتبة", "القراءة كاملة: " + data.size() + " تسجيل في " + (android.os.SystemClock.uptimeMillis() - t) + " مل");
-                // ملفات كيوب: نفحصوا اللي فيها حديث واللي رنين بس (مرة وحدة لكل ملف، الأحدث أولاً) في خيط بروحه
-                final Context app = getApplicationContext();
-                new Thread(() -> CubeTalk.fill(app, data, 20 * 60_000L, () -> {
-                    List<Rec> d = lastData;
-                    if (d == null) return;
-                    CubeTalk.apply(app, d);
-                    post(d);
-                }), "sada-cube-talk").start();
+                // ملفات كيوب وسامسونج: الشريحة بس من سجل المكالمات (بدون فك أي ملف)، وما يتخبى حتى ملف
+                if (CubeTalk.fill(getApplicationContext(), data) > 0) post(data);
                 if (ExtDurations.fill(MainActivity.this, data, 180_000) > 0) post(data);
             } catch (Throwable e) {
                 Diag.log(MainActivity.this, "مكتبة", "القراءة وقفت: " + e.getClass().getSimpleName());

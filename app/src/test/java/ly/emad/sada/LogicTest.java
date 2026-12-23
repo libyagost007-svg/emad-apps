@@ -340,4 +340,28 @@ public class LogicTest {
         assertEquals(base, Sada8.flagsFor("واتساب", 8));
         assertEquals(base, Sada8.flagsFor("واتساب", 24));
     }
+
+    @org.junit.Test
+    public void longSilenceIsSqueezedAndTimesMapBack() {
+        int sr = 16000;
+        float[] a = new float[sr * 7];                         // 2 ث كلام، 3 ث سكوت، 2 ث كلام
+        for (int i = 0; i < a.length; i++) if (i < sr * 2 || i >= sr * 5) a[i] = (float) (0.3 * Math.sin(i * 0.05));
+        ly.emad.sada.Asr.Squeeze q = ly.emad.sada.Asr.Squeeze.of(a);
+        org.junit.Assert.assertTrue("squeezed", q.pcm.length < sr * 5);
+        org.junit.Assert.assertTrue("kept speech", q.pcm.length > sr * 4);
+        long after = q.pcm.length * 1000L / sr - 1000;          // ثانية قبل الآخر في المقصوص
+        org.junit.Assert.assertEquals(6000, q.orig(after), 30);  // = ثانية قبل الآخر في الأصل
+        org.junit.Assert.assertEquals(500, q.orig(500));
+        float[] b = new float[sr * 3];
+        for (int i = 0; i < b.length; i++) b[i] = (float) (0.3 * Math.sin(i * 0.05));
+        org.junit.Assert.assertSame(b, ly.emad.sada.Asr.Squeeze.of(b).pcm);
+    }
+
+    @org.junit.Test
+    public void cubeFilesAreNeverHidden() {
+        Rec r = new Rec(); r.external = true; r.source = "كيوب";
+        r.talk = -1;                                                           // CubeTalk.apply يحطها -1 دايماً، حتى لو نسخة قديمة كانت حافظة «رنين»
+        org.junit.Assert.assertFalse(Tabs.isRing(r));
+        org.junit.Assert.assertTrue(Tabs.shows(r, 2, false));
+    }
 }

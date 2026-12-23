@@ -199,6 +199,15 @@ public class ScreensTest {
             assertTrue(after.get(1).text.contains("مية ألف دينار"));
             assertEquals(64000, after.get(1).t0);
             assertNotNull(dev.findObject(By.res(PKG, "txCopy")));
+            // تسجيل متفرّغ: الزر «عاود»، ويسأل قبل ما يبدّل النص، و«لا» تخلّي النص زي ما هو
+            UiObject2 again = scrollToId("txAction");
+            assertEquals("عاود", again.getText());
+            again.click();
+            UiObject2 no = dev.wait(Until.findObject(By.text("لا")), 4000);
+            assertNotNull("ما سألش قبل ما يعاود التفريغ", no);
+            no.click();
+            SystemClock.sleep(800);
+            assertTrue("النص تبدّل بعد «لا»", Transcripts.load(Seed.app(), line.file).get(1).text.contains("مية ألف دينار"));
             dev.findObject(By.scrollable(true)).scroll(androidx.test.uiautomator.Direction.UP, 1f);
             waitId("play").click();
             SystemClock.sleep(1500);
@@ -395,18 +404,22 @@ public class ScreensTest {
             }
             scrollTo("سالم بوزيد");   // ملف كيوب فيه رقم بس، والاسم من جهات الاتصال
             Seed.shot("25-names-sim-whatsapp");
-            // كيوب: الرنين مخفي، والشريط يعرضه
-            waitChipText("كيوب ", "كيوب 3", 120_000).click();
-            UiObject2 bar = dev.wait(Until.findObject(By.desc("ringBar")), 5000);
-            assertNotNull("شريط الرنين المخفي ما ظهرش", bar);
-            assertTrue(bar.getText(), bar.getText().contains("1"));
-            Seed.shot("26-cube-rings-hidden");
-            bar.click();
-            waitChipText("كيوب ", "كيوب 4", 10_000);
-            scrollTo("رنين بس");
-            Seed.shot("27-cube-rings-shown");
-            dev.findObject(By.desc("ringBar")).click();
-            waitChipText("كيوب ", "كيوب 3", 10_000);
+            // كيوب: كل الملفات تبان (حتى الرنين)، بدون شريط ولا إخفاء، والبحث بالاسم والرقم يخدم في تبويب كيوب
+            waitChipText("كيوب ", "كيوب 4", 120_000).click();
+            assertNull("شريط إخفاء الرنين لسه موجود", dev.wait(Until.findObject(By.desc("ringBar")), 2000));
+            scrollTo("0916660009");
+            Seed.shot("26-cube-all-shown");
+            UiObject2 q = waitId("search");
+            q.setText("سالم");
+            waitText("سالم بوزيد");
+            assertNull("البحث بالاسم في كيوب طلّع ملف ثاني", dev.wait(Until.findObject(By.text("هدى")), 1500));
+            q.setText("0915550001");
+            waitText("سالم بوزيد");
+            q.setText("6660009");
+            waitText("0916660009");
+            assertNull("البحث بالرقم في كيوب طلّع ملف ثاني", dev.wait(Until.findObject(By.text("سالم بوزيد")), 1500));
+            Seed.shot("27-cube-search");
+            q.setText("");
         }
         // المسح بين التبويبات: من «الكل» لـ«صدى»
         try (ActivityScenario<MainActivity> s = ActivityScenario.launch(MainActivity.class)) {
@@ -472,8 +485,8 @@ public class ScreensTest {
             waitText("خالد الشريف");
             scrollTo("علي");   // الكل فيه تسجيلات كيوب وسامسونج كمان
             Seed.shot("18-all-with-external");
-            // كيوب: علي وهدى وسالم فيهم كلام، وملف الرنين بس (ما ردّوش) ينفحص في الخلفية وينخفى
-            UiObject2 cube = waitChipText("كيوب ", "كيوب 3", 120_000);
+            // كيوب: علي وهدى وسالم والرنين، كلهم يبانوا (ما نفحصوش ولا نخبّوا)
+            UiObject2 cube = waitChipText("كيوب ", "كيوب 4", 120_000);
             cube.click();
             scrollTo("علي");
             scrollTo("هدى");
