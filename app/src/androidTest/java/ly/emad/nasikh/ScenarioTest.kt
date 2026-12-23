@@ -42,7 +42,14 @@ class ScenarioTest {
         var r: Result<T>? = null; main { Engine.scope.launch { r = runCatching { f() } } }
         until(400000, what) { r != null }; return r!!.getOrThrow()
     }
-    private fun find(t: String, ms: Long = 12000) = dev.wait(Until.findObject(By.textContains(t)), ms) ?: dev.wait(Until.findObject(By.descContains(t)), 2000)
+    private fun find(t: String, ms: Long = 12000) = dev.wait(Until.findObject(By.textContains(t)), ms) ?: dev.wait(Until.findObject(By.descContains(t)), 2000) ?: fresh(t)
+    /** ساعات شجرة الشاشة اللي يقراها التست تقعد قديمة (الشاشة نفسها فيها الزر، والشجرة فيها بس الشريط اللي تحت):
+     *  نمسحوا نسخة الشجرة المحفوظة ونقروها من جديد. */
+    private fun fresh(t: String): androidx.test.uiautomator.UiObject2? {
+        if (android.os.Build.VERSION.SDK_INT < 34) return null
+        repeat(3) { runCatching { ins.uiAutomation.clearCache() }; dev.waitForIdle(1000); (dev.wait(Until.findObject(By.textContains(t)), 2500) ?: dev.findObject(By.descContains(t)))?.let { note("tree refreshed: $t"); return it } }
+        return null
+    }
     private fun tap(t: String) { repeat(6) { val o = find(t) ?: run { shot("missing"); try { dev.dumpWindowHierarchy(File(out, "${name}_missing.xml")) } catch (_: Exception) {}; fail("لم يظهر: $t"); return }; try { o.click(); return } catch (e: androidx.test.uiautomator.StaleObjectException) { Thread.sleep(500) } }; fail("ما قدرناش نضغط: $t") }
     private fun launch() {
         c.startActivity(c.packageManager.getLaunchIntentForPackage(c.packageName)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
