@@ -2,7 +2,7 @@
 ly.emad.jalib.FlowTest:.
 ly.emad.jalib.SwipeTest:.............
 
-Time: 333.09
+Time: 272.313
 
 OK (14 tests)
 
