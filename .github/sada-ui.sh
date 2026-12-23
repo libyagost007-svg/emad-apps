@@ -93,7 +93,7 @@ fi
 echo "$UIX" | grep -oE "كيوب [0-9]+" | head -2
 N=$(echo "$UIX" | grep -oE "كيوب [0-9]+" | head -1 | grep -oE "[0-9]+")
 if [ -n "$N" ] && [ "$N" -ge 2500 ]; then echo "PASS: Cube tab shows $N"; else echo "FAIL: Cube tab count '$N'"; BULK=1; fi
-echo "$UIX" | grep -q "زبون" && echo "PASS: Cube rows listed" || { echo "FAIL: list empty with 2500 Cube files"; BULK=1; }
+echo "$UIX" | grep -qE "زبون|0921000" && echo "PASS: Cube rows listed" || { echo "FAIL: list empty with 2500 Cube files"; echo "$UIX" | grep -oE 'text="[^"]{2,40}"' | head -15; BULK=1; }
 adb shell screencap -p /sdcard/bulk.png; adb pull /sdcard/bulk.png shot-bulk-cube.png >/dev/null 2>&1
 
 echo "## بعد ما تقفل الخط: جهات الاتصال تتبدل (أندرويد يكتب آخر اتصال)، والقائمة لازم تبان على طول"

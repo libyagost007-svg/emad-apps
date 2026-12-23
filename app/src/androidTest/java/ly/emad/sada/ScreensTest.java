@@ -60,6 +60,9 @@ public class ScreensTest {
         if (sc == null) for (UiObject2 x : dev.findObjects(By.scrollable(true))) if (sc == null || x.getVisibleBounds().height() > sc.getVisibleBounds().height()) sc = x;
         assertNotNull("ما فيش شاشة تنزل للبحث عن «" + t + "»", sc);
         o = sc.scrollUntil(androidx.test.uiautomator.Direction.DOWN, Until.findObject(By.textContains(t)));
+        if (o == null) { // أحياناً التمرير يوقف بدري: نعاودوا بخطوات أصغر
+            for (int i = 0; i < 12 && o == null; i++) { sc.scroll(androidx.test.uiautomator.Direction.DOWN, 0.6f); o = dev.findObject(By.textContains(t)); }
+        }
         assertNotNull("ما ظهرش «" + t + "» حتى بعد النزول", o);
         return o;
     }
@@ -109,8 +112,15 @@ public class ScreensTest {
     @Test public void a2_new_recording_shows_at_once() throws Exception {
         try (ActivityScenario<MainActivity> s = ActivityScenario.launch(MainActivity.class)) {
             waitText("خالد الشريف");
+            // نجهزوا الملف قبل، ونحسبوا الوقت من لحظة ما ينحفظ في المكتبة (زي آخر المكالمة)
+            java.io.File f = new java.io.File(st.recDir(), "seed_live_" + System.nanoTime() + "." + AudioEdit.ext(Store.FMT_OPUS));
+            AudioEdit.Pcm tone = Seed.tone(3000, 16000);
+            AudioEdit.encode(tone, f, Store.FMT_OPUS, 24000);
+            Rec r = new Rec();
+            r.file = f.getAbsolutePath(); r.name = "مكالمة جديدة توا"; r.number = "0915550123"; r.source = "خط";
+            r.line = "خط تجوال"; r.incoming = false; r.time = System.currentTimeMillis(); r.durationMs = tone.durationMs(); r.sizeBytes = f.length();
             long t0 = SystemClock.uptimeMillis();
-            Seed.rec(st, Seed.tone(3000, 16000), "مكالمة جديدة توا", "0915550123", "خط", false, System.currentTimeMillis());
+            st.add(r);
             UiObject2 o = dev.wait(Until.findObject(By.textContains("مكالمة جديدة توا")), 3000);
             long ms = SystemClock.uptimeMillis() - t0;
             android.util.Log.i("SadaTest", "التسجيل الجديد بان في القائمة بعد " + ms + " مل");

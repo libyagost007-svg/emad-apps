@@ -138,6 +138,7 @@ echo "$UIX" | grep -q "KhaledSharif" && pass "recording named by contact name" |
 SIMD=$(echo "$UIX" | grep -o 'content-desc="sim:[^"]*"' | head -3)
 [ -n "$SIMD" ] && pass "SIM line shown on line calls: $SIMD" || echo "INFO: no SIM shown on the emulator's line call (call log account: $(adb shell content query --uri content://call_log/calls --projection subscription_id | head -2 | tr -d '\r'))"
 adb logcat -d -s SadaDiag | grep -E "شريحة|اسم" | tail -6
-adb logcat -d | grep -E "FATAL EXCEPTION|AndroidRuntime" -A3 | grep -q "$PKG" && fail "app crashed" || pass "no crash"
+CR=$(adb logcat -d -b crash 2>/dev/null; adb logcat -d | grep -E "FATAL EXCEPTION|Fatal signal" -A30)
+if echo "$CR" | grep -q "Process: $PKG\|>>> $PKG\|pid.*$PKG"; then echo "$CR" | grep -E "FATAL|Process|Exception|Caused|at ly\.emad|Fatal signal|backtrace|#0[0-9]" | head -40; fail "app crashed"; else pass "no crash"; fi
 
 [ $FAIL = 0 ] && echo "ALL TESTS PASSED" || { echo "TESTS FAILED"; exit 1; }
