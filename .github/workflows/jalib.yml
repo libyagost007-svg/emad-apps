@@ -1,12 +1,12 @@
-name: Build Jalib APK
+name: Speed lab Jalib (no release)
 on:
-  push: { branches: [jalib] }
+  push: { branches: [speed2-lab-jalib] }
 permissions: { contents: write }
-concurrency: { group: jalib, cancel-in-progress: true }
+concurrency: { group: speed2-lab-jalib, cancel-in-progress: true }
 jobs:
   # ملف الجوال يتبنى في نفس الوقت مع اختبارات المحاكي
   phone:
-    if: contains(github.event.head_commit.message, '[apk]')
+    if: true
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -77,7 +77,7 @@ jobs:
           tail -20 out/test.txt
           grep -q "^OK (" out/test.txt && ! grep -q "FAILURES" out/test.txt || { echo "::error::device tests failed"; exit 1; }
       - name: Keep results on this branch
-        if: always()
+        if: false
         run: |
           grep -E "^e: |error:|FAILED|What went wrong" -A3 out/build*.txt > out/errors.txt || true; for f in out/build*.txt; do tail -c 60000 $f > t && mv t $f; done
           sudo rm -f /var/lib/man-db/auto-update  # بدون تحديث فهارس man: تثبيت apt من دقايق لثواني
@@ -89,7 +89,7 @@ jobs:
   # النشر بس بعد ما تنجح كل اختبارات المحاكي على نفس الكود، وبعد ما يتأكد إنه يتثبت فوق اللي قبله
   publish:
     needs: [phone, build]
-    if: contains(github.event.head_commit.message, '[apk]')
+    if: false
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
