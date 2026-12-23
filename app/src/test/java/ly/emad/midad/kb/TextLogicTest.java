@@ -107,4 +107,12 @@ public class TextLogicTest {
         assertEquals("بَ".length(), TextLogic.lastCluster("ابَ"));
         assertEquals(0, TextLogic.lastCluster(""));
     }
+
+    @Test public void harakatShowOnADottedCircleInTheList() {
+        assertEquals("\u25CC\u0651", TextLogic.onCircle("\u0651"));
+        assertEquals("\u25CC\u064E", TextLogic.onCircle("\u064E"));
+        assertEquals("أ", TextLogic.onCircle("أ"));
+        assertEquals("ـ", TextLogic.onCircle("ـ"));
+        assertEquals("!", TextLogic.onCircle("!"));
+    }
 }

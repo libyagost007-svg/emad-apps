@@ -44,6 +44,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     private final Root root;
     private final LinearLayout column;
     private final SugBar bar;
+    private final EditRow editRow;
     private final KeyArea keyArea;
     private final KeyboardView kv;
     private final Popups popups;
@@ -55,7 +56,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     private int shift;
     private long lastShiftTap;
     private Panel panel;
-    private Panel clipPanel, emojiPanel, textMenu;
+    private Panel clipPanel, emojiPanel, textMenu, moreMenu, translatePanel;
     private EditorInfo info;
     private boolean noSuggest, noCorrect, noLearn;
     private boolean destroyed;
@@ -89,9 +90,12 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         column.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         bar = new SugBar(ctx, look);
         bar.listener = this;
+        editRow = new EditRow(ctx, look);
+        editRow.runner = cmd -> { fb.key(null); runEdit(cmd); };
         kv = new KeyboardView(ctx, look, true);
         kv.listener = this;
         keyArea = new KeyArea(ctx, kv);
+        column.addView(editRow, new LinearLayout.LayoutParams(-1, -2));
         column.addView(bar, new LinearLayout.LayoutParams(-1, -2));
         column.addView(keyArea, new LinearLayout.LayoutParams(-1, -2));
         popups = new Popups(ctx, look);
@@ -134,6 +138,9 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         if (AUTO_NUMPAD && info != null && (cls == InputType.TYPE_CLASS_NUMBER || cls == InputType.TYPE_CLASS_PHONE
                 || cls == InputType.TYPE_CLASS_DATETIME)) page = "numpad";
         updateKv();
+        // text from a photo («إدراج» in استخراج النص) goes into the field he came back to
+        String pend = Pending.take();
+        if (pend != null) try { editor.commit(pend); } catch (Throwable ignored) { }
         requestSuggestions();
         out.schedule();
     }
@@ -152,6 +159,8 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         look = new Look(ctx, src);
         kv.setLook(look);
         bar.setLook(look);
+        editRow.setLook(look);
+        editRow.setVisibility(src.b(Prefs.EDIT_ROW, true) ? View.VISIBLE : View.GONE);
         popups.setLook(look);
         column.setBackground(look.background()); // a theme's background (picture / scene) spans bar + keys
         design = design(src);
@@ -170,7 +179,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         // panels are built again with the new colours/settings
         String open = panel == null ? null : panel.id();
         closePanelQuiet();
-        clipPanel = emojiPanel = textMenu = null;
+        clipPanel = emojiPanel = textMenu = moreMenu = translatePanel = null;
         if (open != null) openPanel(open);
         requestSuggestions();
         out.schedule();
@@ -250,7 +259,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     private String sugFor = "";                 // test hook: the last word the bar was worked out for
 
     // emoji ×n (his words: «نضغط يطلع ايموجي واحد بعدين يطلع مقترح 😄10x 20😁», only the emoji he just tapped)
-    static final int[] EMOJI_TIMES = {10, 20};
+    static final int[] EMOJI_TIMES = {3, 5, 10, 20};
     private String emojiOne, emojiOneAt;        // the emoji just typed, and the text before the cursor right after it
     private String multE, multAt;               // the emoji multiplied, and the text before the cursor right after (one ⌫ = back to one)
     private int multN;
@@ -291,6 +300,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
 
     private void updateSuggestions() {
         if (destroyed) return;
+        editRow.setRtl(isRtlLang());
         List<Suggester.Sug> l = null;
         sugFor = "";
         if (sug != null && !noSuggest && !lensActive) {
@@ -346,6 +356,22 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
             case Cmd.EMOJI: openPanel("emoji"); break;
             case Cmd.CLIPBOARD: openPanel("clipboard"); break;
             case Cmd.TEXT_MENU: openPanel("text_menu"); break;
+            case Cmd.TRANSLATE: openPanel("translate"); break;
+            case Cmd.MORE: openPanel("more"); break;
+            case Cmd.SCAN:
+                closePanelQuiet();
+                if (!live) try {
+                    ctx.startActivity(new Intent().setClassName(ctx, "ly.emad.midad.app.ScanTextActivity")
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION));
+                } catch (Throwable ignored) { }
+                out.schedule();
+                break;
+            case MoreMenu.EDIT_KEYS:
+                if (!live) try {
+                    ctx.startActivity(new Intent().setClassName(ctx, "ly.emad.midad.app.MainActivity").putExtra("page", "editor")
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED));
+                } catch (Throwable ignored) { }
+                break;
             case Cmd.TASHKEEL: onText(k, "\u0651"); break;
             case Cmd.TATWEEL: doTatweel(); break;
             case Cmd.SETTINGS:
@@ -610,6 +636,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     /** × on the newest copy in the bar: hidden until something new is copied. */
     @Override public void onClipClose(Suggester.Sug s) {
         if (s == null) return;
+        if (s.kind == Suggester.Sug.EMOJI_X) { emojiOne = null; afterEdit(); return; }
         clipClosed = s.data;
         afterEdit();
     }
@@ -671,6 +698,12 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
                 case "emoji":
                     if (emojiPanel == null) emojiPanel = new ly.emad.midad.emoji.EmojiPanel(this);
                     return emojiPanel;
+                case "more":
+                    if (moreMenu == null) moreMenu = new MoreMenu(this, cmd -> { closePanelQuiet(); page = lang; updateKv(); onTool(cmd); });
+                    return moreMenu;
+                case "translate":
+                    if (translatePanel == null) translatePanel = new TranslatePanel(this);
+                    return translatePanel;
                 case "text_menu":
                     if (textMenu == null) textMenu = new TextMenu(this, this::runEdit);
                     return textMenu;
@@ -701,6 +734,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         keyArea.setPanel(v);
         kv.setVisibility(View.INVISIBLE);
         try { p.onShow(); } catch (Throwable ignored) { }
+        ly.emad.midad.core.Style.fontTree(v, look.font, look.fontBold);
         out.schedule();
     }
 
@@ -795,8 +829,17 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
             if (r == null) continue;
             int[] loc = new int[2];
             bar.getLocationOnScreen(loc);
-            s.append("bar_tool ").append(Cmd.name(SugBar.TOOLS[i])).append(' ')
+            s.append("bar_tool ").append(Cmd.name(SugBar.TOOLS[i]).replace(" ", "_")).append(' ')
                     .append(Math.round(loc[0] + r.centerX())).append(' ').append(Math.round(loc[1] + r.centerY())).append('\n');
+        }
+        if (editRow.getVisibility() == View.VISIBLE && editRow.getWidth() > 0) {
+            editRow.getLocationOnScreen(loc);
+            for (int i = 0; i < EditRow.ITEMS.length; i++) {
+                RectF r = editRow.cell(i);
+                if (r == null) continue;
+                s.append("edit_row ").append(EditRow.ITEMS[i][1].replace(' ', '_')).append(' ')
+                        .append(Math.round(loc[0] + r.centerX())).append(' ').append(Math.round(loc[1] + r.centerY())).append('\n');
+            }
         }
         if (lastEffect != null) s.append("effect ").append(lastEffect).append(' ').append(lastEffectMs).append('\n');
         if (!kv.lastSpace().isEmpty()) s.append("space_last ").append(kv.lastSpace()).append('\n');

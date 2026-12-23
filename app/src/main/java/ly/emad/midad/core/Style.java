@@ -79,4 +79,28 @@ public final class Style {
         cache.put(key, t);
         return t;
     }
+
+    /** Puts plain/bold on every text inside v (bold where the text asked for 600+). Text with no letter or digit (emoji tabs,
+     *  icons) keeps its own font, so a chosen emoji style still draws. */
+    public static void fontTree(android.view.View v, Typeface plain, Typeface bold) {
+        if (v instanceof android.widget.TextView) {
+            android.widget.TextView t = (android.widget.TextView) v;
+            if (hasLetter(t.getText())) {
+                Typeface cur = t.getTypeface();
+                boolean b = cur != null && (cur.getWeight() >= 600 || cur.isBold());
+                Typeface want = b ? bold : plain;
+                if (cur != want) t.setTypeface(want);
+            }
+        }
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) fontTree(g.getChildAt(i), plain, bold);
+        }
+    }
+
+    static boolean hasLetter(CharSequence s) {
+        if (s == null) return false;
+        for (int i = 0; i < s.length(); i++) if (Character.isLetterOrDigit(s.charAt(i))) return true;
+        return false;
+    }
 }

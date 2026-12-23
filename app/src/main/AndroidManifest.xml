@@ -35,6 +35,11 @@
             <intent-filter><action android:name="android.view.InputMethod" /></intent-filter>
             <meta-data android:name="android.view.im" android:resource="@xml/method" />
         </service>
+        <!-- 3.1.1: text from a photo (the bar's [T]); the camera app writes the photo through ScanFiles -->
+        <activity android:name=".app.ScanTextActivity" android:exported="false" android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:excludeFromRecents="true" android:taskAffinity="" android:windowSoftInputMode="adjustResize" />
+        <provider android:name=".app.ScanFiles" android:authorities="ly.emad.midad.scanfiles" android:exported="false"
+            android:grantUriPermissions="true" />
         <!-- clipboard images sent to apps through InputConnection.commitContent (read grant only) -->
         <provider android:name=".kb.ClipFiles" android:authorities="ly.emad.midad.clipfiles" android:exported="false"
             android:grantUriPermissions="true" />

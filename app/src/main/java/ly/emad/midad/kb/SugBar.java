@@ -3,6 +3,7 @@ package ly.emad.midad.kb;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.RectF;
 import android.text.TextPaint;
 import android.text.TextUtils;
@@ -14,39 +15,32 @@ import java.util.List;
 
 import ly.emad.midad.text.Suggester;
 
-/** The suggestions bar above the keys: up to sug_count cells; the first suggestion on the right for Arabic, on the left for
- *  English; a phrase is shown in the accent colour. Tap = pick. */
+/** The bar above the keys (3.1.1, like the Samsung keyboard he sent: «نبي زيهم»).
+ *  Words: up to sug_count cells, the first on the right for Arabic, on the left for English.
+ *  Emoji just typed: ×3 ×5 ×10 ×20 and ✕ (Keyboard Pro's strip).
+ *  Nothing to suggest: the tools 😊 📋 文A [T] ⋯; a fresh copy shows first as a white pill (blue paste icon, its text, grey ×),
+ *  at most about half the bar («ايقونة الخط المنسوخ نبيها هك»). */
 public final class SugBar extends View {
     public interface Listener { void onPick(Suggester.Sug s); default void onTool(String cmd) { } default void onClipClose(Suggester.Sug s) { } }
 
-    /** When there is no suggestion the bar shows these so the clipboard, emoji and settings he asked for are always one tap away
-     *  (the default layout of his screenshot has no key for them). */
-    static final String[] TOOLS = {Cmd.CLIPBOARD, Cmd.EMOJI, Cmd.SETTINGS};
-    private final List<RectF> toolCells = new ArrayList<>();
-    private final Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final RectF t2 = new RectF();
-    private int pressedTool = -1;
-    private final RectF closeCell = new RectF();
-    private boolean pressedClose;
-
-    private boolean clipShown() { return items.size() == 1 && items.get(0).kind == Suggester.Sug.CLIP; }
-
-    /** The × of the newest copy, or null. */
-    RectF closeCell() { return clipShown() && !closeCell.isEmpty() ? closeCell : null; }
-
-    static final float HEIGHT_DP = 42f;
+    /** The tools, in reading order (from the right in Arabic). ⋯ always shows; the others give way to the copy pill. */
+    static final String[] TOOLS = {Cmd.EMOJI, Cmd.CLIPBOARD, Cmd.TRANSLATE, Cmd.SCAN, Cmd.MORE};
+    static final float HEIGHT_DP = 44f;
 
     private Look look;
-
-    void setLook(Look l) { look = l; invalidate(); }
     Listener listener;
     private final List<Suggester.Sug> items = new ArrayList<>();
     private final List<RectF> cells = new ArrayList<>();
+    /** Tool cells by index in TOOLS; null = not shown. */
+    private final RectF[] toolCells = new RectF[TOOLS.length];
+    private final RectF closeCell = new RectF();
     private boolean rtl = true;
-    private int pressed = -1;
+    private int pressed = -1, pressedTool = -1;
+    private boolean pressedClose;
     private final TextPaint text = new TextPaint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final RectF tmp = new RectF();
+    private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF tmp = new RectF(), t2 = new RectF();
+    private final Path path = new Path();
 
     public SugBar(Context c, Look look) {
         super(c);
@@ -58,30 +52,38 @@ public final class SugBar extends View {
         setSoundEffectsEnabled(false);
     }
 
+    void setLook(Look l) { look = l; layoutCells(); invalidate(); }
+
+    /** Kept for callers; the bar keeps its own height now (the copy is a pill, not a key-tall cell). */
+    void setKeyHeight(float px) { }
+
+    private boolean clipShown() { return items.size() == 1 && items.get(0).kind == Suggester.Sug.CLIP; }
+
+    private boolean emojiShown() { return !items.isEmpty() && items.get(0).kind == Suggester.Sug.EMOJI_X; }
+
+    private boolean toolsShown() { return items.isEmpty() || clipShown(); }
+
+    /** The × of the copy pill or of the emoji strip, or null. */
+    RectF closeCell() { return (clipShown() || emojiShown()) && !closeCell.isEmpty() ? closeCell : null; }
+
     @Override protected void onMeasure(int ws, int hs) {
         int w = MeasureSpec.getSize(ws);
         if (MeasureSpec.getMode(ws) == MeasureSpec.UNSPECIFIED || w <= 0) w = getResources().getDisplayMetrics().widthPixels;
-        float h = look.dp(HEIGHT_DP);
-        // the newest copy is as tall as a key (his words: «نبيها تبان بنفس حجم زر كيبورد»): the bar grows while it shows
-        if (clipShown() && keyH > 0) h = Math.max(h, keyH + look.dp(2));
-        setMeasuredDimension(w, Math.round(h));
+        setMeasuredDimension(w, Math.round(look.dp(HEIGHT_DP)));
     }
 
-    /** Height of a drawn key (px), so the newest copy can be as tall. */
-    private float keyH;
-    void setKeyHeight(float px) { if (px != keyH) { keyH = px; requestLayout(); } }
-
     void set(List<Suggester.Sug> list, int max, boolean rtl) {
-        boolean wasClip = clipShown();
         items.clear();
         if (list != null) for (Suggester.Sug s : list) {
             if (s == null || s.text == null || s.text.isEmpty()) continue;
-            if (items.size() >= max) break;
+            // the emoji strip always shows all its counts
+            if (items.size() >= max && s.kind != Suggester.Sug.EMOJI_X) break;
             items.add(s);
         }
         this.rtl = rtl;
         pressed = -1;
-        if (wasClip != clipShown()) requestLayout();
+        pressedTool = -1;
+        pressedClose = false;
         layoutCells();
         invalidate();
     }
@@ -90,52 +92,81 @@ public final class SugBar extends View {
 
     @Override protected void onSizeChanged(int w, int h, int ow, int oh) { super.onSizeChanged(w, h, ow, oh); layoutCells(); }
 
+    /** x of a cell that starts at the reading start: from the right in Arabic. */
+    private float startX(float w, float from, float width) { return rtl ? w - from - width : from; }
+
     private void layoutCells() {
         cells.clear();
-        toolCells.clear();
-        {
-            float w = getWidth() > 0 ? getWidth() : getMeasuredWidth();
-            float h = getHeight() > 0 ? getHeight() : look.dp(HEIGHT_DP);
-            float cw = look.dp(52), pad = look.dp(6);
-            for (int i = 0; i < TOOLS.length && w > 0; i++) {
-                // RTL: tools start at the right edge; LTR: at the left edge
-                float l = rtl ? w - pad - (i + 1) * cw : pad + i * cw;
-                toolCells.add(new RectF(l, 0, l + cw, h));
-            }
-        }
-        int n = items.size();
+        closeCell.setEmpty();
+        for (int i = 0; i < toolCells.length; i++) toolCells[i] = null;
         float w = getWidth() > 0 ? getWidth() : getMeasuredWidth();
         float h = getHeight() > 0 ? getHeight() : look.dp(HEIGHT_DP);
-        if (n == 0 || w <= 0) return;
-        closeCell.setEmpty();
-        if (clipShown()) {
-            // the newest copy: one long cell as tall as the bar (about a key's height), and a × of the same height at its end
-            float pad = look.dp(4), xw = h - look.dp(2);
-            float l = pad, r = w - pad;
-            if (rtl) { closeCell.set(l, look.dp(1), l + xw, h - look.dp(1)); l += xw + pad; }
-            else { closeCell.set(r - xw, look.dp(1), r, h - look.dp(1)); r -= xw + pad; }
-            cells.add(new RectF(l, look.dp(1), r, h - look.dp(1)));
+        if (w <= 0) return;
+        float pad = look.dp(6);
+        if (toolsShown()) {
+            float used = pad;
+            if (clipShown()) {
+                // the pill: as wide as its text needs, at most 52% of the bar
+                text.setTextSize(look.dp(14.5f));
+                float want = text.measureText(items.get(0).text) + look.dp(30 + 34);
+                float pw = Math.max(look.dp(96), Math.min(w * 0.52f, want));
+                float ph = h - look.dp(10);
+                float l = startX(w, used, pw);
+                cells.add(new RectF(l, (h - ph) / 2f, l + pw, (h + ph) / 2f));
+                // × at the pill's far end
+                float xw = look.dp(30);
+                if (rtl) closeCell.set(l, (h - ph) / 2f, l + xw, (h + ph) / 2f);
+                else closeCell.set(l + pw - xw, (h - ph) / 2f, l + pw, (h + ph) / 2f);
+                used += pw + look.dp(4);
+            }
+            float rest = w - used - pad;
+            float min = look.dp(46);
+            int fit = Math.max(1, Math.min(TOOLS.length, (int) (rest / min)));
+            // keep ⋯ (the last) whatever fits
+            List<Integer> show = new ArrayList<>();
+            for (int i = 0; i < TOOLS.length - 1 && show.size() < fit - 1; i++) show.add(i);
+            show.add(TOOLS.length - 1);
+            float cw = rest / show.size();
+            for (int k = 0; k < show.size(); k++) {
+                float l = startX(w, used + k * cw, cw);
+                toolCells[show.get(k)] = new RectF(l, 0, l + cw, h);
+            }
             return;
         }
-        float pad = look.dp(6), cw = (w - 2 * pad) / n;
+        int n = items.size();
+        if (emojiShown()) {
+            // ×3 ×5 ×10 ×20 then ✕ at the reading end
+            float xw = look.dp(44);
+            float cw = (w - 2 * pad - xw) / n;
+            for (int i = 0; i < n; i++) {
+                float l = startX(w, pad + i * cw, cw);
+                cells.add(new RectF(l, 0, l + cw, h));
+            }
+            float l = startX(w, pad + n * cw, xw);
+            closeCell.set(l, 0, l + xw, h);
+            return;
+        }
+        float cw = (w - 2 * pad) / n;
         for (int i = 0; i < n; i++) {
-            int slot = rtl ? n - 1 - i : i;
-            cells.add(new RectF(pad + slot * cw, 0, pad + (slot + 1) * cw, h));
+            float l = startX(w, pad + i * cw, cw);
+            cells.add(new RectF(l, 0, l + cw, h));
         }
     }
 
-    /** Tool i's cell while the bar shows tools (no suggestions), else null. */
-    RectF toolCell(int i) { return items.isEmpty() && i >= 0 && i < toolCells.size() ? toolCells.get(i) : null; }
+    /** Tool i's cell while it shows, else null. */
+    RectF toolCell(int i) { return toolsShown() && i >= 0 && i < toolCells.length ? toolCells[i] : null; }
 
-    /** Centre of suggestion i in this view's coordinates. */
+    /** Cell of item i (a suggestion, an emoji count or the copy pill). */
     RectF cell(int i) { return i >= 0 && i < cells.size() ? cells.get(i) : null; }
 
     @Override protected void onDraw(Canvas c) {
         text.setTypeface(look.font);
         if (!look.themed()) c.drawColor(look.bg); // a theme's background is the keyboard column's background
-        if (cells.size() != items.size()) layoutCells();
-        if (items.isEmpty()) { drawTools(c); return; }
-        if (clipShown()) { drawClip(c); return; }
+        if (toolsShown()) {
+            if (clipShown()) drawPill(c);
+            drawTools(c);
+            return;
+        }
         float ts = look.dp(17);
         for (int i = 0; i < items.size() && i < cells.size(); i++) {
             Suggester.Sug s = items.get(i);
@@ -147,117 +178,166 @@ public final class SugBar extends View {
             }
             text.setColor(s.kind == Suggester.Sug.PHRASE || s.kind == Suggester.Sug.EMOJI_X ? look.barAccent : look.barText);
             text.setTextSize(ts);
-            text.setTypeface(i == 0 ? look.fontBold : look.font);
+            text.setTypeface(i == 0 && s.kind != Suggester.Sug.EMOJI_X ? look.fontBold : look.font);
             CharSequence t = TextUtils.ellipsize(s.text, text, r.width() - look.dp(10), TextUtils.TruncateAt.END);
             Paint.FontMetrics fm = text.getFontMetrics();
             c.drawText(t, 0, t.length(), r.centerX(), r.centerY() - (fm.ascent + fm.descent) / 2f, text);
             if (i < items.size() - 1) {
-                // separator on the side of the next cell
                 RectF nx = cells.get(i + 1);
                 float x = nx.left > r.left ? r.right : r.left;
                 fill.setColor(look.barSep);
                 c.drawRect(x - look.dp(0.5f), r.top + look.dp(12), x + look.dp(0.5f), r.bottom - look.dp(12), fill);
             }
         }
+        if (emojiShown() && !closeCell.isEmpty()) {
+            if (pressedClose) {
+                tmp.set(closeCell.left + look.dp(4), closeCell.top + look.dp(6), closeCell.right - look.dp(4), closeCell.bottom - look.dp(6));
+                fill.setColor(look.pressed & 0x66FFFFFF);
+                c.drawRoundRect(tmp, look.dp(10), look.dp(10), fill);
+            }
+            drawX(c, closeCell.centerX(), closeCell.centerY(), look.dp(5.5f), look.barText);
+        }
     }
 
-    /** The newest copy: 📋 + its start, in a key-shaped cell, and × to close it. */
-    private void drawClip(Canvas c) {
+    private void drawX(Canvas c, float cx, float cy, float d, int color) {
+        stroke.setStyle(Paint.Style.STROKE);
+        stroke.setColor(color);
+        stroke.setStrokeWidth(look.dp(1.8f));
+        stroke.setStrokeCap(Paint.Cap.ROUND);
+        c.drawLine(cx - d, cy - d, cx + d, cy + d, stroke);
+        c.drawLine(cx - d, cy + d, cx + d, cy - d, stroke);
+    }
+
+    /** White pill: blue paste icon, the copied text, grey × (the Samsung look in his screenshot). */
+    private void drawPill(Canvas c) {
         if (cells.isEmpty()) return;
         RectF r = cells.get(0);
-        float rad = look.dp(7);
+        float rad = r.height() / 2f;
         fill.setStyle(Paint.Style.FILL);
-        fill.setColor(pressed == 0 ? look.pressed : (look.key & 0x00FFFFFF) | 0xFF000000);
+        int body = look.dark && !look.themed() ? 0xFF3A3C41 : 0xFFFFFFFF;
+        fill.setColor(pressed == 0 ? look.pressed : body);
         c.drawRoundRect(r, rad, rad, fill);
-        stroke.setStyle(Paint.Style.STROKE);
-        stroke.setStrokeWidth(look.dp(1.2f));
-        stroke.setColor(look.accent);
-        c.drawRoundRect(r, rad, rad, stroke);
-        text.setColor(look.keyText);
-        text.setTextSize(look.dp(16));
+        // paste icon on the reading start side
+        float s = look.dp(17), iconX = rtl ? r.right - look.dp(12) - s / 2f : r.left + look.dp(12) + s / 2f;
+        drawPasteIcon(c, iconX, r.centerY(), s, look.accent);
+        // the text between the icon and the ×
         text.setTypeface(look.font);
-        String icon = "📋";
-        float iw = text.measureText(icon) + look.dp(8);
-        float avail = r.width() - iw - look.dp(16);
-        CharSequence t = TextUtils.ellipsize(items.get(0).text, text, Math.max(10, avail), TextUtils.TruncateAt.END);
+        text.setTextSize(look.dp(14.5f));
+        text.setColor(look.dark && !look.themed() ? 0xFFF1F3F4 : 0xFF1F2023);
+        float l = rtl ? closeCell.right + look.dp(2) : iconX + s / 2f + look.dp(8);
+        float rr = rtl ? iconX - s / 2f - look.dp(8) : closeCell.left - look.dp(2);
+        CharSequence t = TextUtils.ellipsize(items.get(0).text, text, Math.max(10, rr - l), TextUtils.TruncateAt.END);
         Paint.FontMetrics fm = text.getFontMetrics();
-        float y = r.centerY() - (fm.ascent + fm.descent) / 2f;
-        text.setTextAlign(Paint.Align.LEFT);
-        float tw = text.measureText(t, 0, t.length());
-        float total = iw + tw;
-        float x0 = r.centerX() - total / 2f;
-        if (rtl) {
-            c.drawText(t, 0, t.length(), x0, y, text);
-            c.drawText(icon, x0 + tw + look.dp(8), y, text);
-        } else {
-            c.drawText(icon, x0, y, text);
-            c.drawText(t, 0, t.length(), x0 + iw, y, text);
-        }
+        text.setTextAlign(rtl ? Paint.Align.RIGHT : Paint.Align.LEFT);
+        c.drawText(t, 0, t.length(), rtl ? rr : l, r.centerY() - (fm.ascent + fm.descent) / 2f, text);
         text.setTextAlign(Paint.Align.CENTER);
-        if (!closeCell.isEmpty()) {
-            fill.setColor(pressedClose ? look.pressed : (look.cmdKey & 0x00FFFFFF) | 0xFF000000);
-            c.drawRoundRect(closeCell, rad, rad, fill);
-            stroke.setColor(look.keyText);
-            stroke.setStrokeWidth(look.dp(2));
-            stroke.setStrokeCap(Paint.Cap.ROUND);
-            float cx = closeCell.centerX(), cy = closeCell.centerY(), d = look.dp(6.5f);
-            c.drawLine(cx - d, cy - d, cx + d, cy + d, stroke);
-            c.drawLine(cx - d, cy + d, cx + d, cy - d, stroke);
+        if (pressedClose) {
+            fill.setColor(look.pressed & 0x66FFFFFF);
+            c.drawCircle(closeCell.centerX(), closeCell.centerY(), closeCell.height() * 0.38f, fill);
         }
+        drawX(c, closeCell.centerX(), closeCell.centerY(), look.dp(4.5f), 0xFF8E9299);
+    }
+
+    /** Clipboard with an arrow into it (the paste icon). */
+    private void drawPasteIcon(Canvas c, float cx, float cy, float s, int color) {
+        stroke.setStyle(Paint.Style.STROKE);
+        stroke.setColor(color);
+        stroke.setStrokeWidth(Math.max(1.5f, s * 0.1f));
+        stroke.setStrokeCap(Paint.Cap.ROUND);
+        stroke.setStrokeJoin(Paint.Join.ROUND);
+        float w = s * 0.78f, h = s;
+        t2.set(cx - w / 2f, cy - h / 2f + s * 0.06f, cx + w / 2f, cy + h / 2f);
+        c.drawRoundRect(t2, s * 0.12f, s * 0.12f, stroke);
+        t2.set(cx - w / 4.5f, cy - h / 2f - s * 0.04f, cx + w / 4.5f, cy - h / 2f + s * 0.16f);
+        c.drawRoundRect(t2, s * 0.05f, s * 0.05f, stroke);
+        float ay = cy + s * 0.12f, ax0 = cx - w * 0.18f, ax1 = cx + w * 0.62f;
+        c.drawLine(ax0, ay, ax1, ay, stroke);
+        c.drawLine(ax0, ay, ax0 + s * 0.18f, ay - s * 0.16f, stroke);
+        c.drawLine(ax0, ay, ax0 + s * 0.18f, ay + s * 0.16f, stroke);
     }
 
     private void drawTools(Canvas c) {
-        if (toolCells.size() != TOOLS.length) layoutCells();
         stroke.setStyle(Paint.Style.STROKE);
         stroke.setStrokeCap(Paint.Cap.ROUND);
+        stroke.setStrokeJoin(Paint.Join.ROUND);
         fill.setStyle(Paint.Style.FILL);
-        for (int i = 0; i < toolCells.size(); i++) {
-            RectF r = toolCells.get(i);
+        int hole = look.themed() ? 0xFFFFFFFF & look.bg | 0xFF000000 : look.bg;
+        for (int i = 0; i < TOOLS.length; i++) {
+            RectF r = toolCells[i];
+            if (r == null) continue;
             if (i == pressedTool) {
-                tmp.set(r.left + look.dp(4), r.top + look.dp(5), r.right - look.dp(4), r.bottom - look.dp(5));
+                float sz = Math.min(r.width(), r.height()) - look.dp(8);
+                tmp.set(r.centerX() - sz / 2f, r.centerY() - sz / 2f, r.centerX() + sz / 2f, r.centerY() + sz / 2f);
                 fill.setColor(look.pressed & 0x66FFFFFF);
                 c.drawRoundRect(tmp, look.dp(10), look.dp(10), fill);
             }
             int fg = look.barText;
             stroke.setColor(fg);
             fill.setColor(fg);
-            float s = look.dp(18), cx = r.centerX(), cy = r.centerY();
-            stroke.setStrokeWidth(Math.max(1.5f, s * 0.11f));
+            float s = look.dp(19), cx = r.centerX(), cy = r.centerY();
+            stroke.setStrokeWidth(Math.max(1.5f, s * 0.09f));
             switch (TOOLS[i]) {
                 case Cmd.CLIPBOARD: {
-                    float w = s * 0.8f, hh = s;
-                    t2.set(cx - w / 2f, cy - hh / 2f + s * 0.08f, cx + w / 2f, cy + hh / 2f + s * 0.08f);
-                    c.drawRoundRect(t2, s * 0.1f, s * 0.1f, stroke);
-                    t2.set(cx - w / 4f, cy - hh / 2f - s * 0.06f, cx + w / 4f, cy - hh / 2f + s * 0.18f);
-                    c.drawRoundRect(t2, s * 0.06f, s * 0.06f, fill);
+                    float w = s * 0.78f, hh = s;
+                    t2.set(cx - w / 2f, cy - hh / 2f + s * 0.08f, cx + w / 2f, cy + hh / 2f + s * 0.04f);
+                    c.drawRoundRect(t2, s * 0.12f, s * 0.12f, fill);
+                    fill.setColor(hole);
+                    t2.set(cx - w / 4.5f, cy - hh / 2f - s * 0.02f, cx + w / 4.5f, cy - hh / 2f + s * 0.2f);
+                    c.drawRoundRect(t2, s * 0.05f, s * 0.05f, fill);
+                    stroke.setColor(hole);
+                    stroke.setStrokeWidth(Math.max(1.2f, s * 0.07f));
+                    for (int k = 0; k < 3; k++) {
+                        float y = cy + s * (0.02f + k * 0.17f);
+                        c.drawLine(cx - w * 0.28f, y, cx + w * 0.28f, y, stroke);
+                    }
                     break;
                 }
                 case Cmd.EMOJI: {
-                    float rr = s * 0.5f;
-                    c.drawCircle(cx, cy, rr, stroke);
-                    c.drawCircle(cx - rr * 0.35f, cy - rr * 0.2f, rr * 0.1f, fill);
-                    c.drawCircle(cx + rr * 0.35f, cy - rr * 0.2f, rr * 0.1f, fill);
-                    t2.set(cx - rr * 0.5f, cy - rr * 0.25f, cx + rr * 0.5f, cy + rr * 0.55f);
-                    c.drawArc(t2, 20, 140, false, stroke);
+                    float rr = s * 0.52f;
+                    c.drawCircle(cx, cy, rr, fill);
+                    fill.setColor(hole);
+                    c.drawCircle(cx - rr * 0.34f, cy - rr * 0.2f, rr * 0.11f, fill);
+                    c.drawCircle(cx + rr * 0.34f, cy - rr * 0.2f, rr * 0.11f, fill);
+                    stroke.setColor(hole);
+                    t2.set(cx - rr * 0.45f, cy - rr * 0.15f, cx + rr * 0.45f, cy + rr * 0.55f);
+                    c.drawArc(t2, 25, 130, false, stroke);
                     break;
                 }
-                default: {
-                    float rr = s * 0.38f;
-                    c.drawCircle(cx, cy, rr, stroke);
-                    c.drawCircle(cx, cy, rr * 0.35f, stroke);
-                    for (int a = 0; a < 8; a++) {
-                        double t = a * Math.PI / 4;
-                        c.drawLine(cx + (float) Math.cos(t) * rr, cy + (float) Math.sin(t) * rr,
-                                cx + (float) Math.cos(t) * rr * 1.4f, cy + (float) Math.sin(t) * rr * 1.4f, stroke);
-                    }
+                case Cmd.TRANSLATE: {
+                    text.setColor(fg);
+                    text.setTypeface(look.fontBold);
+                    text.setTextSize(s * 0.78f);
+                    Paint.FontMetrics fm = text.getFontMetrics();
+                    c.drawText("文", cx - s * 0.2f, cy - s * 0.12f - (fm.ascent + fm.descent) / 2f, text);
+                    text.setTextSize(s * 0.62f);
+                    fm = text.getFontMetrics();
+                    c.drawText("A", cx + s * 0.32f, cy + s * 0.2f - (fm.ascent + fm.descent) / 2f, text);
+                    text.setTypeface(look.font);
+                    break;
+                }
+                case Cmd.SCAN: {
+                    float h2 = s * 0.5f, k = s * 0.22f;
+                    path.reset();
+                    path.moveTo(cx - h2, cy - h2 + k); path.lineTo(cx - h2, cy - h2); path.lineTo(cx - h2 + k, cy - h2);
+                    path.moveTo(cx + h2 - k, cy - h2); path.lineTo(cx + h2, cy - h2); path.lineTo(cx + h2, cy - h2 + k);
+                    path.moveTo(cx + h2, cy + h2 - k); path.lineTo(cx + h2, cy + h2); path.lineTo(cx + h2 - k, cy + h2);
+                    path.moveTo(cx - h2 + k, cy + h2); path.lineTo(cx - h2, cy + h2); path.lineTo(cx - h2, cy + h2 - k);
+                    c.drawPath(path, stroke);
+                    c.drawLine(cx - s * 0.2f, cy - s * 0.2f, cx + s * 0.2f, cy - s * 0.2f, stroke);
+                    c.drawLine(cx, cy - s * 0.2f, cx, cy + s * 0.22f, stroke);
+                    break;
+                }
+                default: { // ⋯
+                    float rr = s * 0.09f, gap = s * 0.34f;
+                    for (int k = -1; k <= 1; k++) c.drawCircle(cx + k * gap, cy, rr, fill);
                 }
             }
         }
     }
 
     private int toolAt(float x) {
-        if (!items.isEmpty()) return -1;
-        for (int i = 0; i < toolCells.size(); i++) { RectF r = toolCells.get(i); if (x >= r.left && x < r.right) return i; }
+        if (!toolsShown()) return -1;
+        for (int i = 0; i < toolCells.length; i++) { RectF r = toolCells[i]; if (r != null && x >= r.left && x < r.right) return i; }
         return -1;
     }
 
@@ -266,34 +346,37 @@ public final class SugBar extends View {
         return -1;
     }
 
+    private boolean onClose(float x) { RectF cc = closeCell(); return cc != null && x >= cc.left && x <= cc.right; }
+
     @Override public boolean onTouchEvent(MotionEvent e) {
+        float x = e.getX();
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
-                pressedClose = closeCell() != null && closeCell.contains(e.getX(), Math.max(closeCell.top, Math.min(closeCell.bottom - 1, e.getY())));
+                pressedClose = onClose(x);
                 if (pressedClose) { pressed = -1; pressedTool = -1; invalidate(); return true; }
-                pressedTool = toolAt(e.getX());
-                pressed = at(e.getX());
+                pressedTool = toolAt(x);
+                pressed = pressedTool >= 0 ? -1 : at(x);
                 invalidate();
                 return true;
             case MotionEvent.ACTION_MOVE:
-                if (pressed >= 0 && at(e.getX()) != pressed) { pressed = -1; invalidate(); }
-                if (pressedTool >= 0 && toolAt(e.getX()) != pressedTool) { pressedTool = -1; invalidate(); }
+                if (pressed >= 0 && at(x) != pressed) { pressed = -1; invalidate(); }
+                if (pressedTool >= 0 && toolAt(x) != pressedTool) { pressedTool = -1; invalidate(); }
+                if (pressedClose && !onClose(x)) { pressedClose = false; invalidate(); }
                 return true;
             case MotionEvent.ACTION_UP: {
                 if (pressedClose) {
                     pressedClose = false;
                     invalidate();
-                    RectF cc = closeCell();
-                    if (cc != null && e.getX() >= cc.left && e.getX() <= cc.right && listener != null) listener.onClipClose(items.get(0));
+                    if (onClose(x) && listener != null && !items.isEmpty()) listener.onClipClose(items.get(0));
                     return true;
                 }
                 int ti = pressedTool;
                 pressedTool = -1;
-                if (ti >= 0 && toolAt(e.getX()) == ti && listener != null) { invalidate(); listener.onTool(TOOLS[ti]); return true; }
+                if (ti >= 0 && toolAt(x) == ti && listener != null) { invalidate(); listener.onTool(TOOLS[ti]); return true; }
                 int i = pressed;
                 pressed = -1;
                 invalidate();
-                if (i >= 0 && i < items.size() && at(e.getX()) == i && listener != null) listener.onPick(items.get(i));
+                if (i >= 0 && i < items.size() && at(x) == i && listener != null) listener.onPick(items.get(i));
                 return true;
             }
             case MotionEvent.ACTION_CANCEL:

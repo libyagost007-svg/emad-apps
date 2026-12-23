@@ -280,7 +280,7 @@ public final class Popups extends View {
                 c.drawRoundRect(tmp, look.dp(8), look.dp(8), fill);
             }
             text.setColor(((on ? look.popupSelText : look.popupText) & 0x00FFFFFF) | (a << 24));
-            String shown = TextLogic.display(items.get(i));
+            String shown = TextLogic.onCircle(items.get(i));
             float ts = uSize;
             float tw = text.measureText(shown);
             if (tw > tmp.width() - look.dp(4)) { text.setTextSize(ts * (tmp.width() - look.dp(4)) / tw); }

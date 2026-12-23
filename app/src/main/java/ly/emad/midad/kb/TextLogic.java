@@ -232,6 +232,10 @@ public final class TextLogic {
         return s == null ? "" : s;
     }
 
+    /** How a choice shows in the long-press list (3.1.1, like Keyboard Pro): a lone haraka sits on a dotted circle «◌» so each
+     *  one is clear; only the mark is typed. Anything else shows as it is. */
+    public static String onCircle(String s) { return loneMark(s) ? "\u25CC" + s : display(s); }
+
     /** True for a string that is one combining mark (a haraka) and nothing else. */
     public static boolean loneMark(String s) {
         if (s == null || s.isEmpty()) return false;

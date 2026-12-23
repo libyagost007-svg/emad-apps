@@ -24,12 +24,16 @@ public final class Cmd {
     public static final String SELECT_WORD = "k:select_word";
     public static final String TEXT_MENU = "k:text_menu";  // chooser: select all / select word / copy / cut / paste
     public static final String SETTINGS = "k:settings";
+    public static final String TRANSLATE = "k:translate";  // the bar's 文A: translate the selection or the field (3.1.1)
+    public static final String SCAN = "k:scan";            // the bar's [T]: text from a photo (3.1.1)
+    public static final String MORE = "k:more";            // the bar's ⋯: the rest of the tools (3.1.1)
 
     /** Commands offered in the key editor, with their Arabic names (order = menu order). */
     public static final String[][] EDITABLE = {
             {COPY, "نسخ"}, {PASTE, "لصق"}, {CUT, "قص"}, {SELECT_ALL, "تحديد الكل"}, {SELECT_WORD, "تحديد كلمة"},
             {TEXT_MENU, "قائمة التحديد والنسخ"}, {TASHKEEL, "التشكيل"}, {TATWEEL, "المد"}, {NUMPAD, "لوحة الأرقام"}, {SYMBOLS, "الرموز"},
             {LETTERS, "الحروف"}, {LANG, "تبديل اللغة"}, {EMOJI, "إيموجي"}, {CLIPBOARD, "الحافظة"}, {SETTINGS, "الإعدادات"},
+            {TRANSLATE, "الترجمة"}, {SCAN, "استخراج النص"}, {MORE, "باقي الأدوات"},
             {SHIFT, "شفت"}, {DELETE, "حذف"}, {ENTER, "إدخال"}, {SPACE, "مسافة"}};
 
     /** True for a command the editor offers on a key (EDITABLE). */
