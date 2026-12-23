@@ -189,14 +189,15 @@ public class DeviceTest {
     static void fakeCharge(int from, int to, long uahFrom, long uahTo, int temp) {
         battery("ac", 0); battery("usb", 0); battery("wireless", 0);
         until("مفصول", () -> session() == null);
-        battery("level", from); battery("counter", uahFrom); battery("temp", 300);
+        battery("counter", uahFrom); battery("temp", 300); battery("level", from);
         battery("ac", 1);
         until("بداية الشحن", () -> { Health.Session x = session(); return x != null && x.startLevel == from && x.endUah == uahFrom; });
         int mid = (from + to) / 2;
         long midU = (uahFrom + uahTo) / 2;
-        battery("level", mid); battery("counter", midU); battery("temp", temp);
+        // أندرويد 16 يبعت رسالة البطارية مع تغيّر النسبة بس، فالعدّاد والحرارة نحطوهم قبل النسبة (زي الجوال الحقيقي)
+        battery("counter", midU); battery("temp", temp); battery("level", mid);
         until("نص الشحن", () -> { Health.Session x = session(); return x != null && x.endUah == midU && x.maxTemp >= temp; });
-        battery("level", to); battery("counter", uahTo); battery("temp", 300);
+        battery("counter", uahTo); battery("temp", 300); battery("level", to);
         until("آخر الشحن", () -> { Health.Session x = session(); return x != null && x.endLevel == to && x.endUah == uahTo; });
         battery("ac", 0);
         until("نهاية الشحنة", () -> session() == null);
