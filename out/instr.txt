@@ -1,8 +1,23 @@
 
-ly.emad.jalib.LabTest:.
+ly.emad.jalib.IgGateTest:.
+Error in flow(ly.emad.jalib.IgGateTest):
+java.lang.AssertionError: لم يظهر: ادخل لحسابك في إنستغرام
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.jalib.IgGateTest.see(IgGateTest.kt:39)
+	at ly.emad.jalib.IgGateTest.see$default(IgGateTest.kt:39)
+	at ly.emad.jalib.IgGateTest.flow(IgGateTest.kt:95)
 
-Time: 19.69
 
-OK (1 test)
+Time: 41.232
+There was 1 failure:
+1) flow(ly.emad.jalib.IgGateTest)
+java.lang.AssertionError: لم يظهر: ادخل لحسابك في إنستغرام
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.jalib.IgGateTest.see(IgGateTest.kt:39)
+	at ly.emad.jalib.IgGateTest.see$default(IgGateTest.kt:39)
+	at ly.emad.jalib.IgGateTest.flow(IgGateTest.kt:95)
+
+FAILURES!!!
+Tests run: 2,  Failures: 1
 
 
