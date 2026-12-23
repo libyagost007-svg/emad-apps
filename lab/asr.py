@@ -21,9 +21,7 @@ def score(ref, hyp):
 MODELS = {'turbo_q8': 'm_turbo_q8.bin', 'v3_q5': 'm_v3_q5.bin', 'v3_q8': 'm_v3_q8.bin'}
 # (الاسم، الموديل، شعاع البحث، الكلمات المساعدة، كاشف الكلام)
 V = [
-    ('A_now_turbo_greedy_vad', 'turbo_q8', 1, P_DIALECT, 'vad'),
     ('D_beam5_wide_novad', 'turbo_q8', 5, P_WIDE, None),
-    ('H_beam5_wide_vad_soft', 'turbo_q8', 5, P_WIDE, 'soft'),
     ('I_greedy_wide_novad', 'turbo_q8', 1, P_WIDE, None),
 ]
 samples = json.load(open('samples.json', encoding='utf-8'))
