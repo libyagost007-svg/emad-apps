@@ -1,37 +1,85 @@
 name: Build RoamGuard APK
 on:
   push: { branches: [roam] }
+  workflow_dispatch:
 permissions: { contents: write }
+
+# كل الأجزاء مع بعض: البناء والتوقيع وفحص النسخة أول، ومن بعدها اختبارات الجهاز (3 أجزاء على 3 محاكيات) والبطارية في نفس الوقت.
+# لو جزء فشل، يتعاود هو بروحه (Re-run failed jobs)، والنشر يستنى الكل.
 jobs:
-  test:
-    name: اختبارات على محاكي أندرويد
+  build:
+    name: البناء والتوقيع واختبارات الحساب
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 30
+    outputs: { v: "${{ steps.ver.outputs.v }}" }
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/cache@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      # نفس المفتاح متاع 1.15 وما بعدها (D0:AF…). ما نولّدوش مفتاح جديد أبدًا: النسخة لازم تنزل فوق اللي قبلها
+      - uses: actions/cache/restore@v4
         with: { path: /tmp/fallback.keystore, key: roam-fallback-keystore-v1 }
-      - name: Signing key
+      - name: Signing key (same key as the last release)
         env: { K: "${{ secrets.SIGNING_KEYSTORE }}" }
         run: |
           printf %s "$K" | tr -d '[:space:]' | base64 -d > app/app.keystore 2>/dev/null || true
           if ! keytool -list -keystore app/app.keystore -storepass android -alias androiddebugkey > /dev/null 2>&1; then
-            echo "::warning::SIGNING_KEYSTORE unusable, using the fallback key"
-            [ -s /tmp/fallback.keystore ] || keytool -genkeypair -keystore /tmp/fallback.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 12000 -dname "CN=RoamGuard, C=LY"
+            [ -s /tmp/fallback.keystore ] || { echo "::error::signing key missing from the cache: a new key would not install over 1.26"; exit 1; }
             cp /tmp/fallback.keystore app/app.keystore
           fi
           keytool -list -v -keystore app/app.keystore -storepass android -alias androiddebugkey | grep -m1 SHA256 | sed 's/^/KEY /'
-      - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 17 }
+      - name: Logic tests and build (debug + device tests + release)
+        run: chmod +x gradlew && (./gradlew --no-daemon testDebugUnitTest assembleDebug assembleDebugAndroidTest assembleRelease || (sleep 60 && ./gradlew --no-daemon testDebugUnitTest assembleDebug assembleDebugAndroidTest assembleRelease))
+      - id: ver
+        run: |
+          V=$(grep -oP 'versionName "\K[^"]+' app/build.gradle)
+          echo "V=$V" >> "$GITHUB_ENV"
+          echo "v=$V" >> "$GITHUB_OUTPUT"
+          cp app/build/outputs/apk/release/app-release.apk "RoamGuard-$V.apk"
+      - name: Installs over the previous release (same key, higher version)
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: python3 .github/release-guard.py roam-v "RoamGuard-$V.apk"
+      - name: Runs on his phone (arm64-v8a)
+        run: unzip -l "RoamGuard-$V.apk" | awk '{print $4}' | grep -q '^lib/arm64-v8a/' && echo "arm64-v8a ok"
+      - if: always()
+        name: Logic test summary
+        run: |
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          t = f = 0
+          for p in glob.glob('app/build/test-results/**/*.xml', recursive=True):
+              r = ET.parse(p).getroot(); t += int(r.get('tests')); f += int(r.get('failures')) + int(r.get('errors'))
+              for tc in r.iter('testcase'):
+                  if tc.find('failure') is not None: print("FAIL", tc.get('classname'), tc.get('name'), (tc.find('failure').get('message') or '')[:300])
+          print(f"LOGIC {t} tests, {f} failures")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apks
+          retention-days: 3
+          path: |
+            RoamGuard-*.apk
+            app/build/outputs/apk/debug/app-debug.apk
+            app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+
+  device:
+    name: اختبارات الجهاز (جزء ${{ matrix.shard }} من 3)
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix: { shard: [0, 1, 2] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: apks, path: apks }
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Unit tests (رصيد)
-        run: chmod +x gradlew && ./gradlew --no-daemon testDebugUnitTest
-      - run: ./gradlew --no-daemon assembleDebug assembleDebugAndroidTest assembleRelease
-      - name: Run instrumented tests
+      - name: Device tests on Android 14 emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -39,52 +87,62 @@ jobs:
           arch: x86_64
           disable-animations: true
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
-          script: adb logcat -c && (adb logcat -s RoamTest:E RasedTest:I Rased:W AndroidRuntime:E > logcat.txt &) && ./gradlew --no-daemon connectedDebugAndroidTest
+          script: |
+            adb install -r -g "$(find apks -name app-debug.apk)"
+            adb install -r "$(find apks -name app-debug-androidTest.apk)"
+            adb logcat -c; (adb logcat -s RoamTest:E RoamTest:I RasedTest:I Rased:W AndroidRuntime:E > logcat.txt &)
+            adb shell am instrument -w -r -e numShards 3 -e shardIndex ${{ matrix.shard }} ly.emad.roam.test/androidx.test.runner.AndroidJUnitRunner > inst.txt 2>&1 || true
+            python3 .github/tools/inst-summary.py inst.txt
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: test-report, path: "app/build/reports/androidTests/\nlogcat.txt" }
-      - if: always()
-        name: Summary
-        run: |
-          python3 - <<'PY'
-          import glob, xml.etree.ElementTree as ET
-          for f in glob.glob('app/build/outputs/androidTest-results/connected/**/*.xml', recursive=True) + glob.glob('app/build/test-results/**/*.xml', recursive=True):
-              r = ET.parse(f).getroot()
-              print(f"{r.get('tests')} tests, {r.get('failures')} failures, {r.get('errors')} errors")
-              for tc in r.iter('testcase'):
-                  fail = tc.find('failure')
-                  print(("FAIL " if fail is not None else "PASS ") + tc.get('name'))
-                  if fail is not None: print("   ", (fail.get('message') or fail.text or '')[:400])
-          PY
-          grep -E 'BENCH|SPEED' logcat.txt || true
-          awk '/REPORT/{c=220} c&&c--' logcat.txt | sed -E 's/^.{31}//' | head -500 || true
+        with: { name: "device-${{ matrix.shard }}", path: "inst.txt\nlogcat.txt", if-no-files-found: ignore }
 
-  release:
-    needs: test
+  # البطارية: 3 دقايق في الخلفية والشاشة مطفية، ويفشل لو يصرف أكثر من النسخة اللي قبله
+  battery:
+    name: البطارية (الخلفية والشاشة مطفية)
+    needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/cache@v4
-        with: { path: /tmp/fallback.keystore, key: roam-fallback-keystore-v1 }
-      - name: Signing key
-        env: { K: "${{ secrets.SIGNING_KEYSTORE }}" }
+      - uses: actions/download-artifact@v4
+        with: { name: apks, path: apks }
+      - name: Enable KVM
         run: |
-          printf %s "$K" | tr -d '[:space:]' | base64 -d > app/app.keystore 2>/dev/null || true
-          if ! keytool -list -keystore app/app.keystore -storepass android -alias androiddebugkey > /dev/null 2>&1; then
-            echo "::warning::SIGNING_KEYSTORE unusable, using the fallback key"
-            [ -s /tmp/fallback.keystore ] || keytool -genkeypair -keystore /tmp/fallback.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 12000 -dname "CN=RoamGuard, C=LY"
-            cp /tmp/fallback.keystore app/app.keystore
-          fi
-          keytool -list -v -keystore app/app.keystore -storepass android -alias androiddebugkey | grep -m1 SHA256 | sed 's/^/KEY /'
-      - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 17 }
-      - run: chmod +x gradlew && ./gradlew --no-daemon assembleRelease
-      - run: |
-          V=$(grep -oP 'versionName "\K[^"]+' app/build.gradle)
-          echo "V=$V" >> "$GITHUB_ENV"
-          cp app/build/outputs/apk/release/app-release.apk "RoamGuard-$V.apk"
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      # ملف النشر arm64 بس، والمحاكي x86_64: نقيسوا نسخة الاختبار (نفس الكود، وفيها كل المعالجات)
+      - name: Measure (3 minutes, screen off)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: python3 .github/tools/battery-check.py measure "$(find apks -name app-debug.apk)" battery.json 180
+      - name: Not more than the previous release
+        env: { GH_TOKEN: "${{ github.token }}", COMMIT_MSG: "${{ github.event.head_commit.message }}" }
+        run: |
+          cat battery-raw.txt || true
+          python3 .github/tools/battery-check.py compare roam-v battery.json
+      - uses: actions/upload-artifact@v4
+        with: { name: battery-json, path: "battery*.json\nbattery-note.txt", retention-days: 3, if-no-files-found: ignore }
+
+  release:
+    needs: [build, device, battery]
+    runs-on: ubuntu-latest
+    env: { V: "${{ needs.build.outputs.v }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: apks, path: apks }
+      - uses: actions/download-artifact@v4
+        with: { name: battery-json, path: . }
       - name: Publish release
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
+          cp "apks/RoamGuard-$V.apk" .
           gh release delete "roam-v$V" -y --cleanup-tag || true
-          gh release create "roam-v$V" "RoamGuard-$V.apk" --target roam --title "حارس التجوال $V" --notes "اجتاز كل الاختبارات على المحاكي. ملف التثبيت: RoamGuard-$V.apk" --latest=false
+          gh release create "roam-v$V" "RoamGuard-$V.apk" battery.json --target roam --title "حارس التجوال $V" --notes "اجتاز كل الاختبارات (حساب + جهاز على 3 محاكيات + البطارية)، ونفس المفتاح ورقم أعلى: ينزل فوق النسخة اللي قبله. ملف التثبيت: RoamGuard-$V.apk" --latest=false

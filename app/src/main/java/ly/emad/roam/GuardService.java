@@ -891,6 +891,9 @@ public class GuardService extends AccessibilityService {
                 if (opt != null) { ov.setStep("اختيار " + target, 3); click(opt); selPicked = true; again(550); return; }
             } else {
                 if (rowValueContains(roots, DATA_ROW, new String[]{target}) || Boolean.TRUE.equals(Lines.isDataLine(this, target))) {
+                    // «باقتي»: من توا الصرف على الخط الجديد (النظام ياخذ لحظة يبدّل، فنسجّلوه بعد شوية كمان)
+                    final android.content.Context app = getApplicationContext();
+                    h.postDelayed(() -> BaqaStats.markNow(app), 1500);
                     finish(true, "تم تعيين خط البيانات", target); return;
                 }
                 AccessibilityNodeInfo b = findButton(roots);

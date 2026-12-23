@@ -57,6 +57,30 @@ public class MonitorService extends Service {
         channel();
         startForegroundSafe();
         hook();
+        hookData();
+        BaqaCheck.Watch.start(this);
+    }
+
+    /** «باقتي»: لما سامسونج يبدّل خط البيانات (حتى مؤقتًا وانت في مكالمة) نسجّلوه في وقته. */
+    private TelephonyCallback dataCb;
+    private TelephonyManager dataTm;
+
+    private void hookData() {
+        if (Build.VERSION.SDK_INT < 31) return;
+        try {
+            dataTm = getSystemService(TelephonyManager.class);
+            final Context app = getApplicationContext();
+            dataCb = new DataCb(app);
+            dataTm.registerTelephonyCallback(getMainExecutor(), dataCb);
+        } catch (RuntimeException e) { dataCb = null; }
+    }
+
+    private static final class DataCb extends TelephonyCallback implements TelephonyCallback.ActiveDataSubscriptionIdListener {
+        private final Context c;
+        DataCb(Context c) { this.c = c; }
+        @Override public void onActiveDataSubscriptionIdChanged(int subId) {
+            if (subId >= 0) BaqaStore.mark(c, subId, BaqaStats.subName(c, subId), System.currentTimeMillis());
+        }
     }
 
     @Override public int onStartCommand(Intent i, int flags, int id) {
@@ -70,6 +94,8 @@ public class MonitorService extends Service {
             try { managers.get(k).unregisterTelephonyCallback(callbacks.get(k)); } catch (RuntimeException ignored) { }
         }
         callbacks.clear(); managers.clear();
+        if (dataCb != null) { try { dataTm.unregisterTelephonyCallback(dataCb); } catch (RuntimeException ignored) { } dataCb = null; }
+        BaqaCheck.Watch.stop(this);
         synchronized (state) { state.clear(); lostAt.clear(); }
         if (self == this) self = null;
         super.onDestroy();

@@ -104,6 +104,15 @@ public class MainActivity extends Activity {
 
         buildStaticLinesTab();
         buildButtonsTab();
+        openTabFrom(getIntent());
+    }
+
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); openTabFrom(i); }
+
+    /** تنبيه «باقتي» يفتح على «البيانات». */
+    private void openTabFrom(Intent i) {
+        int t = i == null ? -1 : i.getIntExtra("tab", -1);
+        if (t >= 0 && t < TABS.length && t != tab) switchTab(t);
     }
 
     // ===== شريط التبويبات =====
@@ -437,17 +446,54 @@ public class MainActivity extends Activity {
 
     // ===== تبويب البيانات =====
 
+    private int baqaGen;
+    static volatile BaqaUi.Data lastBaqa;   // للاختبارات: آخر بيانات انرسمت في «البيانات»
+
+    /** «البيانات» + «باقتي»: الاستهلاك فوق (لكل خط ولكل تطبيق)، والأزرار وخط البيانات تحت. */
     private void buildDataTab() {
         dataCol.removeAllViews();
-        dataCol.addView(sectionTitle("أي خط يحمل بيانات الإنترنت؟", "اختر الخط، ويحوّل التطبيق البيانات إليه عبر الإعدادات."));
-        if (lines.isEmpty()) { dataCol.addView(empty("اسمح بقراءة الخطوط لعرضها")); return; }
+        BaqaStats.markNow(this);
+        if (!BaqaStats.hasAccess(this)) { lastBaqa = null; BaqaUi.permission(this, dataCol, dataChips()); return; }
+        final int g = ++baqaGen;
+        final int period = BaqaStore.period(this);
+        final android.content.Context app = getApplicationContext();
+        final List<Lines.Line> ls = new ArrayList<>(lines);
+        if (lastBaqa != null && lastBaqa.period == period) renderBaqa(lastBaqa);
+        else { TextView w = Ui.text(this, "جاري الحساب…", 13, Ui.reg, Ui.MUTED); w.setPadding(dp(6), dp(20), dp(6), dp(20)); dataCol.addView(w); }
+        new Thread(() -> {
+            BaqaUi.Data d = BaqaUi.load(app, ls, period, System.currentTimeMillis());
+            runOnUiThread(() -> { if (g == baqaGen && !isFinishing()) { lastBaqa = d; if (tab == 1) renderBaqa(d); } });
+        }, "baqa-tab").start();
+    }
+
+    private void renderBaqa(BaqaUi.Data d) {
+        dataCol.removeAllViews();
+        BaqaUi.render(this, dataCol, d, lines, d.hit == null ? dataChips() : null, new BaqaUi.Actions() {
+            @Override public void switchData(String to) { setData(to); }
+            @Override public void lockLine(String line) { lockNamed(line); }
+            @Override public void reload() { lastBaqa = null; buildDataTab(); }
+        });
+    }
+
+    /** أزرار خط البيانات (3 في السطر): الخط اللي يحمل البيانات ذهبي، والضغط يحوّل. */
+    private View dataChips() {
+        if (lines.isEmpty()) return empty("اسمح بقراءة الخطوط لعرضها");
+        List<View> chips = new ArrayList<>();
         for (Lines.Line l : lines) {
-            boolean isData = l.data;
-            LinearLayout c = selectCard(l.name, l.carrier, isData, isData ? "يحمل البيانات الآن" : "اضغط لتحويل البيانات إليه", "🌐");
             final String nm = l.name;
-            c.setOnClickListener(v -> { Ui.buzz(this, true); setData(nm); });
-            dataCol.addView(c);
+            TextView ch = BaqaUi.chip(this, nm, l.data, v -> { if (!l.data) setData(nm); });
+            ch.setTag("data.chip." + nm);
+            chips.add(ch);
         }
+        return BaqaUi.chipGrid(this, chips, 3, 30);
+    }
+
+    /** «اقفل الخط» من «وصل الحد». */
+    private void lockNamed(String name) {
+        if (!svcReady()) return;
+        Ui.buzz(this, true);
+        GuardService.self.run(name, GuardService.LOCK, MainActivity.class, true);
+        reopen(GuardService.LOCK);
     }
 
     private void setData(String line) {
