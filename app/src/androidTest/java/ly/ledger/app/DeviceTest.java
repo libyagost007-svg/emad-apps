@@ -267,7 +267,7 @@ public class DeviceTest {
         String direct = js(s, "(function(){try{saveTx('t1');delTx('t1');openTxForm('t1');openStatement();printStatement('pdf');return 'ok '+JSON.stringify(__errs)}catch(e){return 'THROW '+e.message}})()");
         Log.i(TAG, "PROOF stale form actions after lock: " + direct);
         assertTrue("stale form actions are safe: " + direct, direct.contains("ok []"));
-        s.close();
+        try { s.close(); } catch (RuntimeException ignored) { }   // the activity was brought back by us, not by the scenario
     }
 
 }
