@@ -1,21 +1,19 @@
 
 ly.emad.nasikh.EdgeTest:
 Error in p0_noContactsPermission(ly.emad.nasikh.EdgeTest):
-java.lang.AssertionError
-	at org.junit.Assert.fail(Assert.java:87)
-	at org.junit.Assert.assertTrue(Assert.java:42)
-	at org.junit.Assert.assertTrue(Assert.java:53)
-	at ly.emad.nasikh.EdgeTest.p0_noContactsPermission(EdgeTest.kt:124)
+java.lang.AssertionError: ما قدرناش نكتبوا في: اكتب اسم ولا إيميل
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.type(Base.kt:53)
+	at ly.emad.nasikh.EdgeTest.p0_noContactsPermission(EdgeTest.kt:123)
 
 
-Time: 14.598
+Time: 16.435
 There was 1 failure:
 1) p0_noContactsPermission(ly.emad.nasikh.EdgeTest)
-java.lang.AssertionError
-	at org.junit.Assert.fail(Assert.java:87)
-	at org.junit.Assert.assertTrue(Assert.java:42)
-	at org.junit.Assert.assertTrue(Assert.java:53)
-	at ly.emad.nasikh.EdgeTest.p0_noContactsPermission(EdgeTest.kt:124)
+java.lang.AssertionError: ما قدرناش نكتبوا في: اكتب اسم ولا إيميل
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.type(Base.kt:53)
+	at ly.emad.nasikh.EdgeTest.p0_noContactsPermission(EdgeTest.kt:123)
 
 FAILURES!!!
 Tests run: 1,  Failures: 1

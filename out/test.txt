@@ -1,25 +1,23 @@
 
 ly.emad.nasikh.FlowTest:
 Error in a_exitPermitSentInBackground(ly.emad.nasikh.FlowTest):
-java.lang.AssertionError: الخدمة ما اشتغلتش
+java.lang.AssertionError: ما قدرناش نكتبوا في: اسم الإدارة
 	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.Base.until(Base.kt:40)
-	at ly.emad.nasikh.Base.service(Base.kt:45)
-	at ly.emad.nasikh.FlowTest.a_exitPermitSentInBackground(FlowTest.kt:18)
+	at ly.emad.nasikh.Base.type(Base.kt:53)
+	at ly.emad.nasikh.Base.addDept(Base.kt:75)
+	at ly.emad.nasikh.FlowTest.a_exitPermitSentInBackground(FlowTest.kt:20)
 
 Error in b_typeAheadFromPhoneContactsAndHistory(ly.emad.nasikh.FlowTest):
-java.lang.AssertionError: الخدمة ما اشتغلتش
+java.lang.AssertionError: ما قدرناش نكتبوا في: اكتب اسم ولا إيميل
 	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.Base.until(Base.kt:40)
-	at ly.emad.nasikh.Base.service(Base.kt:45)
-	at ly.emad.nasikh.FlowTest.b_typeAheadFromPhoneContactsAndHistory(FlowTest.kt:43)
+	at ly.emad.nasikh.Base.type(Base.kt:53)
+	at ly.emad.nasikh.FlowTest.b_typeAheadFromPhoneContactsAndHistory(FlowTest.kt:45)
 
 Error in c_scanAndSendToMostUsed(ly.emad.nasikh.FlowTest):
-java.lang.AssertionError: الخدمة ما اشتغلتش
+java.lang.AssertionError: الأكثر إرسال فوق
 	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.Base.until(Base.kt:40)
-	at ly.emad.nasikh.Base.service(Base.kt:45)
-	at ly.emad.nasikh.FlowTest.c_scanAndSendToMostUsed(FlowTest.kt:59)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at ly.emad.nasikh.FlowTest.c_scanAndSendToMostUsed(FlowTest.kt:66)
 
 Error in d_sentListSearch(ly.emad.nasikh.FlowTest):
 java.lang.AssertionError
@@ -29,34 +27,30 @@ java.lang.AssertionError
 	at ly.emad.nasikh.FlowTest.d_sentListSearch(FlowTest.kt:84)
 
 Error in e_designTemplateAndAssign(ly.emad.nasikh.FlowTest):
-java.lang.AssertionError: ما ظهرش: التاريخ
+java.lang.AssertionError: ما قدرناش نكتبوا في: اسم القالب
 	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.Base.obj(Base.kt:35)
-	at ly.emad.nasikh.Base.tap(Base.kt:37)
-	at ly.emad.nasikh.Base.tap$default(Base.kt:37)
+	at ly.emad.nasikh.Base.type(Base.kt:53)
 	at ly.emad.nasikh.FlowTest.e_designTemplateAndAssign(FlowTest.kt:95)
 
 
-Time: 90.285
+Time: 94.821
 There were 5 failures:
 1) a_exitPermitSentInBackground(ly.emad.nasikh.FlowTest)
-java.lang.AssertionError: الخدمة ما اشتغلتش
+java.lang.AssertionError: ما قدرناش نكتبوا في: اسم الإدارة
 	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.Base.until(Base.kt:40)
-	at ly.emad.nasikh.Base.service(Base.kt:45)
-	at ly.emad.nasikh.FlowTest.a_exitPermitSentInBackground(FlowTest.kt:18)
+	at ly.emad.nasikh.Base.type(Base.kt:53)
+	at ly.emad.nasikh.Base.addDept(Base.kt:75)
+	at ly.emad.nasikh.FlowTest.a_exitPermitSentInBackground(FlowTest.kt:20)
 2) b_typeAheadFromPhoneContactsAndHistory(ly.emad.nasikh.FlowTest)
-java.lang.AssertionError: الخدمة ما اشتغلتش
+java.lang.AssertionError: ما قدرناش نكتبوا في: اكتب اسم ولا إيميل
 	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.Base.until(Base.kt:40)
-	at ly.emad.nasikh.Base.service(Base.kt:45)
-	at ly.emad.nasikh.FlowTest.b_typeAheadFromPhoneContactsAndHistory(FlowTest.kt:43)
+	at ly.emad.nasikh.Base.type(Base.kt:53)
+	at ly.emad.nasikh.FlowTest.b_typeAheadFromPhoneContactsAndHistory(FlowTest.kt:45)
 3) c_scanAndSendToMostUsed(ly.emad.nasikh.FlowTest)
-java.lang.AssertionError: الخدمة ما اشتغلتش
+java.lang.AssertionError: الأكثر إرسال فوق
 	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.Base.until(Base.kt:40)
-	at ly.emad.nasikh.Base.service(Base.kt:45)
-	at ly.emad.nasikh.FlowTest.c_scanAndSendToMostUsed(FlowTest.kt:59)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at ly.emad.nasikh.FlowTest.c_scanAndSendToMostUsed(FlowTest.kt:66)
 4) d_sentListSearch(ly.emad.nasikh.FlowTest)
 java.lang.AssertionError
 	at org.junit.Assert.fail(Assert.java:87)
@@ -64,11 +58,9 @@ java.lang.AssertionError
 	at org.junit.Assert.assertTrue(Assert.java:53)
 	at ly.emad.nasikh.FlowTest.d_sentListSearch(FlowTest.kt:84)
 5) e_designTemplateAndAssign(ly.emad.nasikh.FlowTest)
-java.lang.AssertionError: ما ظهرش: التاريخ
+java.lang.AssertionError: ما قدرناش نكتبوا في: اسم القالب
 	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.Base.obj(Base.kt:35)
-	at ly.emad.nasikh.Base.tap(Base.kt:37)
-	at ly.emad.nasikh.Base.tap$default(Base.kt:37)
+	at ly.emad.nasikh.Base.type(Base.kt:53)
 	at ly.emad.nasikh.FlowTest.e_designTemplateAndAssign(FlowTest.kt:95)
 
 FAILURES!!!
