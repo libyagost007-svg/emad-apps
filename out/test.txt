@@ -1,48 +1,22 @@
 
 ly.emad.jalib.FlowTest:.
-ly.emad.jalib.SwipeTest:
-Error in t06_tapWhileMovingGoesToTappedTab(ly.emad.jalib.SwipeTest):
-java.lang.AssertionError
-	at org.junit.Assert.fail(Assert.java:87)
-	at org.junit.Assert.assertTrue(Assert.java:42)
-	at org.junit.Assert.assertTrue(Assert.java:53)
-	at ly.emad.jalib.SwipeTest.t06_tapWhileMovingGoesToTappedTab(SwipeTest.kt:112)
-...
-Error in t01_swipeWalksThroughAllTabsBothWays(ly.emad.jalib.SwipeTest):
-java.lang.AssertionError: الطابور مختار
+ly.emad.jalib.SwipeTest:...
+Error in t05_pageFollowsFingerAndIndicatorMovesOnlyOnRelease(ly.emad.jalib.SwipeTest):
+java.lang.AssertionError: الصفحة الجاية بانت وأنت تسحب
 	at org.junit.Assert.fail(Assert.java:89)
 	at org.junit.Assert.assertTrue(Assert.java:42)
-	at ly.emad.jalib.SwipeTest.t01_swipeWalksThroughAllTabsBothWays(SwipeTest.kt:74)
+	at ly.emad.jalib.SwipeTest.t05_pageFollowsFingerAndIndicatorMovesOnlyOnRelease(SwipeTest.kt:115)
+.........
 
-Error in t08_noSwipeUnderSettingsPage(ly.emad.jalib.SwipeTest):
-java.lang.NullPointerException
-	at ly.emad.jalib.SwipeTest.pages(SwipeTest.kt:38)
-	at ly.emad.jalib.SwipeTest.swipe(SwipeTest.kt:48)
-	at ly.emad.jalib.SwipeTest.swipe$default(SwipeTest.kt:47)
-	at ly.emad.jalib.SwipeTest.t08_noSwipeUnderSettingsPage(SwipeTest.kt:122)
-.......
-
-Time: 344.556
-There were 3 failures:
-1) t06_tapWhileMovingGoesToTappedTab(ly.emad.jalib.SwipeTest)
-java.lang.AssertionError
-	at org.junit.Assert.fail(Assert.java:87)
-	at org.junit.Assert.assertTrue(Assert.java:42)
-	at org.junit.Assert.assertTrue(Assert.java:53)
-	at ly.emad.jalib.SwipeTest.t06_tapWhileMovingGoesToTappedTab(SwipeTest.kt:112)
-2) t01_swipeWalksThroughAllTabsBothWays(ly.emad.jalib.SwipeTest)
-java.lang.AssertionError: الطابور مختار
+Time: 250.46
+There was 1 failure:
+1) t05_pageFollowsFingerAndIndicatorMovesOnlyOnRelease(ly.emad.jalib.SwipeTest)
+java.lang.AssertionError: الصفحة الجاية بانت وأنت تسحب
 	at org.junit.Assert.fail(Assert.java:89)
 	at org.junit.Assert.assertTrue(Assert.java:42)
-	at ly.emad.jalib.SwipeTest.t01_swipeWalksThroughAllTabsBothWays(SwipeTest.kt:74)
-3) t08_noSwipeUnderSettingsPage(ly.emad.jalib.SwipeTest)
-java.lang.NullPointerException
-	at ly.emad.jalib.SwipeTest.pages(SwipeTest.kt:38)
-	at ly.emad.jalib.SwipeTest.swipe(SwipeTest.kt:48)
-	at ly.emad.jalib.SwipeTest.swipe$default(SwipeTest.kt:47)
-	at ly.emad.jalib.SwipeTest.t08_noSwipeUnderSettingsPage(SwipeTest.kt:122)
+	at ly.emad.jalib.SwipeTest.t05_pageFollowsFingerAndIndicatorMovesOnlyOnRelease(SwipeTest.kt:115)
 
 FAILURES!!!
-Tests run: 14,  Failures: 3
+Tests run: 14,  Failures: 1
 
 
