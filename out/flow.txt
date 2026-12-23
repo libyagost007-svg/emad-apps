@@ -1,15 +1,21 @@
 
 ly.emad.khana.FlowTest:
 Error in a_flow(ly.emad.khana.FlowTest):
-java.util.NoSuchElementException: Collection contains no element matching the predicate.
-	at ly.emad.khana.FlowTest.a_flow(FlowTest.kt:128)
+androidx.compose.ui.test.ComposeTimeoutException: Condition still not satisfied after 30000 ms
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$AndroidComposeUiTestImpl.waitUntil(ComposeUiTest.android.kt:441)
+	at androidx.compose.ui.test.junit4.AndroidComposeTestRule.waitUntil(AndroidComposeTestRule.android.kt:306)
+	at ly.emad.khana.FlowTest.waitDesc(FlowTest.kt:34)
+	at ly.emad.khana.FlowTest.a_flow(FlowTest.kt:73)
 
 
-Time: 28.609
+Time: 59.508
 There was 1 failure:
 1) a_flow(ly.emad.khana.FlowTest)
-java.util.NoSuchElementException: Collection contains no element matching the predicate.
-	at ly.emad.khana.FlowTest.a_flow(FlowTest.kt:128)
+androidx.compose.ui.test.ComposeTimeoutException: Condition still not satisfied after 30000 ms
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$AndroidComposeUiTestImpl.waitUntil(ComposeUiTest.android.kt:441)
+	at androidx.compose.ui.test.junit4.AndroidComposeTestRule.waitUntil(AndroidComposeTestRule.android.kt:306)
+	at ly.emad.khana.FlowTest.waitDesc(FlowTest.kt:34)
+	at ly.emad.khana.FlowTest.a_flow(FlowTest.kt:73)
 
 FAILURES!!!
 Tests run: 1,  Failures: 1
