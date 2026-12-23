@@ -313,6 +313,7 @@ private fun actOf(st: EditorState, id: String, blank: Boolean): (String) -> Unit
                     when {
                         st.mode == Mode.BLANK -> {
                             val w = st.words(st.page).filter { w -> w.box != null && RectF(w.box).apply { inset(-pad, -pad) }.contains(x, y) }.minByOrNull { w -> w.box!!.width() * w.box.height() }
+                            android.util.Log.i("khana", "blank tap x=$x y=$y hit=${w?.text}")
                             if (w != null) st.toggle(w.item, w.idx) else st.grabAt(x, y)
                         }
                         st.adding -> { st.adding = false; st.sel = hit ?: st.grabAt(x, y) ?: st.addAt(x, y) }

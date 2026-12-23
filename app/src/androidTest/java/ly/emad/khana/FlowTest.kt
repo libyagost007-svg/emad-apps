@@ -99,14 +99,17 @@ class FlowTest {
         rule.onNodeWithContentDescription("لا، نختار", substring = true).performClick(); Thread.sleep(800)
         rule.onNodeWithContentDescription("رجّع زي الأول").performClick(); Thread.sleep(500)
         // نلمسوا الرقم 7 على الصفحة: يولّي يقعد
-        val before = rule.onAllNodesWithContentDescription("عدّاد التفريغ", substring = true).fetchSemanticsNodes().first().config.toString()
+        fun counter() = rule.onAllNodesWithContentDescription("عدّاد التفريغ", substring = true).fetchSemanticsNodes().first().config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription)?.joinToString() ?: ""
+        val before = counter()
         val pg = rule.onNodeWithContentDescription("صفحة النموذج"); val psz = pg.fetchSemanticsNode().size; val pinfo = t.pages[0]
         val pf = min(psz.width.toFloat() / pinfo.w, psz.height.toFloat() / pinfo.h)
         val pox = (psz.width - pinfo.w * pf) / 2f; val poy = (psz.height - pinfo.h * pf) / 2f
         pg.performTouchInput { click(Offset(pox + seven.box.cx() * pf, poy + seven.box.cy() * pf)) }
-        Thread.sleep(800); shot("14c_kept_seven")
-        val after = rule.onAllNodesWithContentDescription("عدّاد التفريغ", substring = true).fetchSemanticsNodes().first().config.toString()
-        org.junit.Assert.assertTrue("العدّاد ما تبدّلش: $after", before != after)
+        runCatching { rule.waitUntil(4000) { counter() != before } }
+        Thread.sleep(1500); shot("14c_kept_seven")
+        val after = counter()
+        File(shots, "blank_counter.txt").writeText("قبل: $before\nبعد: $after\n")
+        org.junit.Assert.assertTrue("العدّاد ما تبدّلش: $before → $after", before != after && after.contains("تقعد"))
         rule.onNodeWithContentDescription("فرّغه", substring = true).performClick()
         waitOrDump("blank", 60000) { waitText("(فاضي)", 60000) }; Thread.sleep(1500); shot("15_blank_saved")
         // خانة جديدة
