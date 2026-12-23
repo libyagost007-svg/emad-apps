@@ -995,7 +995,8 @@ def s_popups():
     time.sleep(0.8)  # the «=» list from the hold above closes first
     k = space_key()
     ok_none = lambda s: s.lang == "en" and (s.get("effect") or "").startswith("none")
-    ui.swipe(k.cx - 1.4 * kb.unit_w(), k.cy, k.cx + 1.4 * kb.unit_w(), k.cy, 120)
+    # 3.1: the space is 3 units wide (the «ـ» key took one), so the swipe starts inside it (±1.3 units, as swipe_space)
+    swipe_space(1)
     st = kb.wait_state(ok_none, 3)
     if not st:
         s0 = kb.state()
@@ -1008,8 +1009,7 @@ def s_popups():
                 k, s0.keys_area))
         say("   state: " + " | ".join("%s %s" % kv for kv in s0.lines if kv[0] not in ("key",))[:1500])
         if set_prefs({"long_ms": 400}, "long_ms 400 for the swipe") and ensure_kb():
-            k = space_key()
-            ui.swipe(k.cx - 1.4 * kb.unit_w(), k.cy, k.cx + 1.4 * kb.unit_w(), k.cy, 120)
+            swipe_space(1)
             st = kb.wait_state(ok_none, 3)
     check(st, "language switch effect none (state effect %r)" % kb.state().get("effect"))
     if ms_fast > 0:
