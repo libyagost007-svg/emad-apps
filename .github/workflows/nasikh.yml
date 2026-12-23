@@ -98,12 +98,46 @@ jobs:
         with: { name: "out-${{ matrix.shard }}", path: out/, retention-days: 3, if-no-files-found: ignore }
 
   # بعد الأجزاء الثلاثة: نتأكدوا إنها نجحت كلها وإن ما فيش اختبار نقص، بعدين النشر وحفظ النتائج زي قبل
+  # البطارية: نفس الملف اللي انبنى، في نفس الوقت مع الاختبارات. يوقف النشر لو التطبيق يصرف أكثر من النسخة اللي قبله
+  battery:
+    needs: build
+    name: البطارية (التطبيق في الخلفية والشاشة مطفية)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: emu-apks, path: app/build/outputs/apk/ }
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Measure (3 minutes in the background, screen off)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: python3 .github/tools/battery-check.py measure app/build/outputs/apk/release/app-release.apk battery.json 180
+      - name: Not more than the previous release
+        env: { GH_TOKEN: "${{ github.token }}", COMMIT_MSG: "${{ github.event.head_commit.message }}" }
+        run: |
+          cat battery-raw.txt || true
+          python3 .github/tools/battery-check.py compare nasikh-v battery.json
+      - uses: actions/upload-artifact@v4
+        with: { name: battery-json, path: "battery*.json\nbattery-note.txt", retention-days: 3, if-no-files-found: ignore }
+
   finish:
-    needs: [phone, build, test]
+    needs: [phone, build, test, battery]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with: { name: battery-json, path: /tmp/bat }
       - uses: actions/download-artifact@v4
         with: { pattern: "out-*", path: parts }
       - uses: actions/download-artifact@v4
@@ -131,17 +165,17 @@ jobs:
           fi
           [ $F = 0 ]
       - name: Release guard (نفس المفتاح، رقم أعلى، arm64 بمحاذاة 16KB)
-        if: needs.phone.result == 'success' && needs.build.result == 'success' && needs.test.result == 'success' && contains(github.event.head_commit.message, '[apk]') && github.ref_name == 'nasikh'
+        if: needs.phone.result == 'success' && needs.build.result == 'success' && needs.test.result == 'success' && needs.battery.result == 'success' && contains(github.event.head_commit.message, '[apk]') && github.ref_name == 'nasikh'
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           python3 .github/tools/release-guard.py nasikh-v "/tmp/Nasikh-$V.apk"
           python3 .github/tools/abicheck.py "/tmp/Nasikh-$V.apk" | tee out/abi.txt; tail -1 out/abi.txt | grep -qx OK
       - name: Publish release (بس لو الاختبارات نجحت)
-        if: needs.phone.result == 'success' && needs.build.result == 'success' && needs.test.result == 'success' && contains(github.event.head_commit.message, '[apk]') && github.ref_name == 'nasikh'
+        if: needs.phone.result == 'success' && needs.build.result == 'success' && needs.test.result == 'success' && needs.battery.result == 'success' && contains(github.event.head_commit.message, '[apk]') && github.ref_name == 'nasikh'
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           gh release delete "nasikh-v$V" -y --cleanup-tag || true
-          gh release create "nasikh-v$V" "/tmp/Nasikh-$V.apk" --target nasikh --title "ناسخ $V" --notes "اجتاز كل الاختبارات. ملف التثبيت: Nasikh-$V.apk" --latest=false
+          gh release create "nasikh-v$V" "/tmp/Nasikh-$V.apk" /tmp/bat/battery.json --target nasikh --title "ناسخ $V" --notes "اجتاز كل الاختبارات. ملف التثبيت: Nasikh-$V.apk" --latest=false
       - name: Keep results on this branch
         if: always()
         run: |
