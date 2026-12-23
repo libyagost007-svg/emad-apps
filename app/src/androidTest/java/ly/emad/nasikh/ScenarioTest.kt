@@ -677,7 +677,7 @@ class ScenarioTest {
         CamTest.photo = photo("p2.jpg"); Thread.sleep(4000); assertEquals("الكاميرا واقفة وهي تستنى: حتى لو تبدلت الورقة ما تصوّرش", 1, d.pages.size)
         tap("صوّر صفحة ثانية"); until(20000, "الثانية") { d.pages.size == 2 }; assertNotNull(find("انلقطت الصفحة 2", 8000)); shot("asked2")
         val old = d.pages[1]; tap("عاود الصفحة"); Thread.sleep(300); assertFalse("الصورة القديمة انمسحت", d.pages.contains(old)); assertFalse(old.raw.exists() && old.out(false).exists())
-        until(20000, "عاود صوّر الثانية") { d.pages.size == 2 && d.pages[1] !== old }; assertNotNull(find("انلقطت الصفحة 2", 8000))
+        until(20000, "عاود صوّر الثانية") { d.pages.size == 2 && d.pages[1] !== old }; Thread.sleep(1500) /* تأثير الالتقاط يكمّل وبعده يظهر السؤال */; dev.waitForIdle(1500); assertNotNull(find("انلقطت الصفحة 2", 8000)); shot("retaken")
         dev.pressBack(); assertTrue("رجوع يسكّر السؤال بس", dev.wait(Until.gone(By.textContains("انلقطت الصفحة")), 4000)); assertTrue("الكاميرا مازالت مفتوحة", Nav.stack.last() is Scr.Cam)
         Thread.sleep(3000); assertEquals("نفس الورقة ما تتعاودش بعد ما سكّر السؤال", 2, d.pages.size)
         CamTest.photo = photo("p6.jpg"); until(20000, "الثالثة") { d.pages.size == 3 }; assertNotNull(find("انلقطت الصفحة 3", 8000))
