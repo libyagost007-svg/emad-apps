@@ -711,4 +711,102 @@ class EngineTest {
         st.apply(dep, "الإدارة", null, 1f); assertTrue(st.swaps.none { s -> s.words.any { it / 1000 == dep.id.toLong() } })
         st.undo(); assertEquals("التراجع يرجّع التبديل", 1, st.swaps.size)
     }
+
+    // ── جيمناي من داخل خانة (المفتاح) ──
+
+    private fun ans(json: String) = 200 to org.json.JSONObject().put("candidates", org.json.JSONArray().put(org.json.JSONObject().put("content",
+        org.json.JSONObject().put("parts", org.json.JSONArray().put(org.json.JSONObject().put("text", json)))))).toString()
+    private fun <T> withFake(h: (String, String, String?) -> Pair<Int, String>, f: () -> T): T { val old = GeminiApi.transport; GeminiApi.transport = h; try { return f() } finally { GeminiApi.transport = old } }
+    private fun stripsIn(body: String): List<Bitmap> { val parts = org.json.JSONObject(body).getJSONArray("contents").getJSONObject(0).getJSONArray("parts")
+        return (0 until parts.length()).mapNotNull { parts.getJSONObject(it).optJSONObject("inline_data")?.getString("data") }.map { d -> val b = android.util.Base64.decode(d, 0); BitmapFactory.decodeByteArray(b, 0, b.size) } }
+
+    @Test fun l1_keyStoredLocked() {
+        val k = "AIzaSyKhanaTest_1234567890abcdefXYZ"
+        ApiKey.save(c, k); assertEquals(k, ApiKey.load(c)); assertTrue(ApiKey.has(c))
+        val raw = File(c.filesDir, "khana/gk.bin").readText(); note("  الملف: ${raw.length} حرف، فيه المفتاح؟ ${raw.contains("AIza")}")
+        assertTrue("المفتاح محفوظ مكشوف", !raw.contains("AIza") && !raw.contains("Khana"))
+        assertEquals("AIza••••••••••••XYZ", ApiKey.masked(k))
+        ApiKey.clear(c); assertTrue(!ApiKey.has(c)); assertEquals(null, ApiKey.load(c))
+    }
+
+    @Test fun l2_freeLookAndReview() {
+        val t = naskh(); val st = EditorState(t, false); st.startPick()
+        val w = word(st, "الخزينة"); st.pick(w.item, w.idx); st.type(0, "المحاسبة")
+        val s0 = st.draft()[0]; val src = Store.pageBitmap(t, 0)
+        val seen = ArrayList<Triple<String, String, String?>>()
+        val d = withFake({ url, key, body -> seen += Triple(url, key, body)
+            if (body!!.contains("Pick the typeface")) ans("{\"read\":\"الخزينة\",\"font\":\"scheherazade\",\"bold\":false,\"color\":\"#1B2A4A\"}")
+            else ans("{\"match\":88,\"size\":\"bigger\",\"weight\":\"ok\",\"read\":\"المحاسبة\"}") }) { AiEdit.free(t, s0, st.words(0), src, "AIzaFAKE") }
+        note("  ببلاش: ${d.note} خط=${d.swap.font} حجم=${"%.2f".format(d.swap.scale)}")
+        assertEquals(2, seen.size); assertTrue(seen[0].first.endsWith("/models/gemini-2.5-flash:generateContent"))
+        assertTrue("المفتاح في الرابط", seen.none { it.first.contains("AIza") }); assertEquals("AIzaFAKE", seen[0].second)
+        val sent = stripsIn(seen[0].third!!); note("  اللي مشى لجيمناي: ${sent.map { "${it.width}×${it.height}" }}")
+        assertEquals(1, sent.size); assertTrue("مشى أكثر من شريط", sent[0].width * sent[0].height < t.pages[0].w * t.pages[0].h / 20)
+        assertEquals(2, stripsIn(seen[1].third!!).size)
+        assertEquals("scheherazade", Fonts.get(d.swap.font!!).family); assertTrue(d.note.contains("مطابق 88%")); assertTrue(d.note.contains("الحجم"))
+        // الحجم كبر شوية بعد المراجعة («bigger»)
+        val plain = withFake({ _, _, body -> if (body!!.contains("Pick")) ans("{\"read\":\"x\",\"font\":\"scheherazade\",\"bold\":false}") else ans("{\"match\":95,\"size\":\"ok\",\"weight\":\"ok\"}") }) { AiEdit.free(t, s0, st.words(0), src, "AIzaFAKE") }
+        assertTrue(d.swap.scale > plain.swap.scale)
+        // المعاينة والنسخة تمشي بخط جيمناي
+        st.tuned[0] = d.swap; assertEquals("scheherazade", Fonts.get(st.draft()[0].font!!).family)
+        val out = render(t, st.draft()); save(out, "ai_free.png")
+        assertTrue(readAllAt(out, around(w.box!!, 1.5f, .4f)).any { norm(it).contains("المحاسبه") })
+        assertTrue("الورقة برّا الكلمة تغيّرت", diffOutside(src, out, listOf(w.box)) < .3)
+        // لو كتب حاجة ثانية، ضبط جيمناي يطيح (ما يقعدش على كلمة قديمة)
+        st.type(0, "الإدارة"); assertEquals(null, st.draft()[0].font)
+    }
+
+    @Test fun l3_failuresFallBack() {
+        val t = naskh(); val st = EditorState(t, false); st.startPick()
+        val w = word(st, "الخزينة"); st.pick(w.item, w.idx); st.type(0, "المحاسبة"); val s0 = st.draft()[0]; val src = Store.pageBitmap(t, 0)
+        fun fails(key: String?, paid: Boolean = false, h: (String, String, String?) -> Pair<Int, String>): GeminiApi.Fail? = withFake(h) {
+            runCatching { if (paid) AiEdit.paid(c, t, s0, st.words(0), src, key) else AiEdit.free(t, s0, st.words(0), src, key) }.exceptionOrNull() as? GeminiApi.Fail }
+        val cases = listOf(
+            "ما فيش مفتاح" to fails(null) { _, _, _ -> 200 to "{}" },
+            "خلص الحد" to fails("k") { _, _, _ -> 429 to "{\"error\":{\"code\":429,\"message\":\"You exceeded your current quota\",\"status\":\"RESOURCE_EXHAUSTED\"}}" },
+            "مفتاح غلط" to fails("k") { _, _, _ -> 400 to "{\"error\":{\"code\":400,\"message\":\"API key not valid. Please pass a valid API key.\",\"status\":\"INVALID_ARGUMENT\"}}" },
+            "ما فيش نت" to fails("k") { _, _, _ -> throw java.net.UnknownHostException("generativelanguage.googleapis.com") },
+            "جواب مش مفهوم" to fails("k") { _, _, _ -> 200 to "hello" },
+            "خط مش عندنا" to fails("k") { _, _, _ -> ans("{\"font\":\"comic\",\"bold\":false}") },
+            "مدفوع من غير بطاقة" to fails("k", true) { _, _, _ -> 429 to "{\"error\":{\"code\":429,\"message\":\"Quota exceeded for metric: generate_content_free_tier_requests, limit: 0\",\"status\":\"RESOURCE_EXHAUSTED\"}}" },
+            "مدفوع والفوترة مقفلة" to fails("k", true) { _, _, _ -> 400 to "{\"error\":{\"code\":400,\"message\":\"Billing is not enabled\",\"status\":\"FAILED_PRECONDITION\"}}" },
+        )
+        cases.forEach { (n, f) -> note("  $n → ${f?.why}") }
+        val want = listOf(GeminiApi.Fail.NoKey, GeminiApi.Fail.Quota, GeminiApi.Fail.BadKey, GeminiApi.Fail.Offline, GeminiApi.Fail.Garbled, GeminiApi.Fail.Garbled, GeminiApi.Fail.Billing, GeminiApi.Fail.Billing)
+        cases.zip(want).forEach { (cs, w0) -> assertEquals(cs.first, w0, cs.second) }
+        // المراجعة لو فشلت: الخط اللي حدده يقعد، ما يطيحش كل شي
+        val d = withFake({ _, _, body -> if (body!!.contains("Pick")) ans("{\"font\":\"amiri\",\"bold\":false}") else 500 to "oops" }) { AiEdit.free(t, s0, st.words(0), src, "k") }
+        assertEquals("amiri", Fonts.get(d.swap.font!!).family)
+    }
+
+    @Test fun l4_paidPaint() {
+        val t = naskh(); val st = EditorState(t, false); st.startPick()
+        val w = word(st, "الخزينة"); st.pick(w.item, w.idx); st.type(0, "المحاسبة"); val s0 = st.draft()[0]; val src = Store.pageBitmap(t, 0)
+        fun painter(text: String) = { url: String, _: String, body: String? ->
+            assertTrue(url.endsWith("/models/gemini-2.5-flash-image:generateContent"))
+            val strip = stripsIn(body!!)[0].copy(Bitmap.Config.ARGB_8888, true); val cv = android.graphics.Canvas(strip)
+            cv.drawRect(4f, 4f, strip.width - 4f, strip.height - 4f, android.graphics.Paint().apply { color = strip.getPixel(2, 2) })
+            cv.drawText(text, strip.width - 10f, strip.height * .68f, Fonts.paint(Fonts.get("naskh"), strip.height * .45f, 0xFF1B2A4A.toInt()).apply { textAlign = android.graphics.Paint.Align.RIGHT })
+            val big = Bitmap.createScaledBitmap(strip, (strip.width * 1.3f).toInt(), (strip.height * 1.3f).toInt(), true)
+            val o = java.io.ByteArrayOutputStream(); big.compress(Bitmap.CompressFormat.PNG, 100, o)
+            200 to org.json.JSONObject().put("candidates", org.json.JSONArray().put(org.json.JSONObject().put("content", org.json.JSONObject().put("parts",
+                org.json.JSONArray().put(org.json.JSONObject().put("inlineData", org.json.JSONObject().put("mimeType", "image/png").put("data", android.util.Base64.encodeToString(o.toByteArray(), android.util.Base64.NO_WRAP)))))))).toString()
+        }
+        val d = withFake(painter("المحاسبة")) { AiEdit.paid(c, t, s0, st.words(0), src, "k") }
+        note("  مدفوع: ${d.note}"); assertTrue(d.ok); assertNotNull(d.swap.patch); assertNotNull(d.swap.rect)
+        val out = render(t, listOf(d.swap)); save(out, "ai_paid.png")
+        var outside = 0
+        for (y in 0 until out.height step 2) for (x in 0 until out.width step 2) if (!d.swap.rect!!.contains(x.toFloat(), y.toFloat()) && out.getPixel(x, y) != src.getPixel(x, y)) outside++
+        assertEquals("تغيّر برّا الشريط", 0, outside)
+        val bad = withFake(painter("خطأ")) { AiEdit.paid(c, t, s0, st.words(0), src, "k") }
+        note("  مدفوع وكتب غلط: ${bad.note}"); assertTrue("ما نبّهش", !bad.ok)
+        assertTrue(String.format(java.util.Locale.US, "%.3f", 2 * GeminiApi.PRICE) == "0.078")
+    }
+
+    @Test fun l5_realGoogleRejectsBadKey() {
+        // نداء حقيقي لجوجل بمفتاح غلط: لازم يرجع «مفتاح غلط» (ولا «ما فيش نت» لو المحاكي مقطوع)، مش يطيح
+        val f = runCatching { GeminiApi.test("AIzaSyKhanaInvalidKeyForTest00000000000") }.exceptionOrNull()
+        note("  جوجل بمفتاح غلط: ${(f as? GeminiApi.Fail)?.why ?: f}")
+        assertTrue("$f", f is GeminiApi.Fail.BadKey || f is GeminiApi.Fail.Offline)
+    }
 }

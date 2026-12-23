@@ -152,6 +152,12 @@ class FlowTest {
         waitOrDump("live", 10000) { waitDesc("المخرج المباشر: المحاسبة", 10000) }
         Thread.sleep(800); shot("22_live")
         androidx.test.espresso.Espresso.closeSoftKeyboard(); rule.waitForIdle(); Thread.sleep(600)
+        // جيمناي من غير مفتاح: تطلع ورقة المفتاح، والمعاينة تقعد بكتابة خانة
+        ApiKey.clear(rule.activity)
+        rule.onNodeWithContentDescription("جيمناي يضبطها · ببلاش").performClick(); waitText("الصق المفتاح هني"); Thread.sleep(600); shot("22b_key_sheet")
+        androidx.test.espresso.Espresso.pressBack(); Thread.sleep(800)
+        rule.onNodeWithContentDescription("ارسمها \$").performClick(); waitText("الصق المفتاح هني"); androidx.test.espresso.Espresso.pressBack(); Thread.sleep(800)
+        waitDesc("المخرج المباشر: المحاسبة")
         rule.onNodeWithContentDescription("طبّق").performClick(); Thread.sleep(1500); shot("23_swapped")
         rule.onNodeWithContentDescription("احفظ نسخة جديدة").performClick()
         waitOrDump("swapsave", 40000) { waitDesc("الصفحة الجديدة", 40000) }; shot("24_swap_result")

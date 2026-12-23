@@ -58,20 +58,7 @@ object Gemini {
         require(swaps.isNotEmpty()) { "ما حددتش كلمات" }
         dir(c).listFiles()?.forEach { it.delete() }
         val crops = ArrayList<Pair<Swap, RectF>>()
-        for (s in swaps) {
-            val ws = words(s.page).associateBy { Blank.key(it.item, it.idx) }
-            val bs = s.words.mapNotNull { ws[it]?.box }; if (bs.isEmpty()) continue
-            val u = RectF(bs[0]); bs.forEach { u.union(it) }
-            val it = t.items.first { x -> x.id.toLong() == s.words.first() / 1000 }
-            val h = max(8f, it.box.height()); val b = src(s.page)
-            // مكان زيادة في اتجاه الكتابة لو الجديد أطول، لين الكلمة اللي جنبها
-            val need = if (s.text.isBlank()) 0f else Fonts.paint(Fonts.get(it.font), it.size).measureText(s.text) * 1.1f
-            val room = Render.room(Px(b), u, it.rtl)
-            val extra = (min(max(need, u.width()), room) - u.width()).coerceAtLeast(0f)
-            val r = RectF(u.left - h * .25f - if (it.rtl) extra else 0f, u.top - h * .35f, u.right + h * .25f + if (it.rtl) 0f else extra, u.bottom + h * .35f)
-            r.intersect(0f, 0f, b.width.toFloat(), b.height.toFloat())
-            crops += s to RectF(r.left.roundToInt().toFloat(), r.top.roundToInt().toFloat(), r.right.roundToInt().toFloat(), r.bottom.roundToInt().toFloat())
-        }
+        for (s in swaps) { val r = stripRect(t, s, words(s.page), src(s.page)) ?: continue; crops += s to r }
         require(crops.isNotEmpty()) { "ما لقيناش مكان الكلمات" }
         // الصورة اللي تمشي: الشرائط فوق بعض، وكل وحدة رقمها على اليسار
         val w = EDGE * 2 + NUM + crops.maxOf { it.second.width().toInt() }
@@ -91,6 +78,21 @@ object Gemini {
         val job = Job(t.id, System.currentTimeMillis(), w, h, strips, prompt(strips), f)
         jobFile(c).apply { parentFile?.mkdirs() }.writeText(job.json().put("sheet", f.path).toString())
         return job
+    }
+
+    /** مستطيل الشريط في الصفحة: الكلمات وحواليها شوية، ومكان زيادة في اتجاه الكتابة لو الجديد أطول (لين الكلمة اللي جنبها). */
+    fun stripRect(t: Template, s: Swap, pageWords: List<BWord>, b: Bitmap): RectF? {
+        val ws = pageWords.associateBy { Blank.key(it.item, it.idx) }
+        val bs = s.words.mapNotNull { ws[it]?.box }; if (bs.isEmpty()) return null
+        val u = RectF(bs[0]); bs.forEach { u.union(it) }
+        val it = t.items.firstOrNull { x -> x.id.toLong() == s.words.first() / 1000 } ?: return null
+        val h = max(8f, it.box.height())
+        val need = if (s.text.isBlank()) 0f else Fonts.paint(Fonts.get(it.font), it.size).measureText(s.text) * 1.1f
+        val room = Render.room(Px(b), u, it.rtl)
+        val extra = (min(max(need, u.width()), room) - u.width()).coerceAtLeast(0f)
+        val r = RectF(u.left - h * .25f - if (it.rtl) extra else 0f, u.top - h * .35f, u.right + h * .25f + if (it.rtl) 0f else extra, u.bottom + h * .35f)
+        r.intersect(0f, 0f, b.width.toFloat(), b.height.toFloat())
+        return RectF(r.left.roundToInt().toFloat(), r.top.roundToInt().toFloat(), r.right.roundToInt().toFloat(), r.bottom.roundToInt().toFloat())
     }
 
     /** الطلب بالعربي، شريط شريط. */

@@ -89,8 +89,16 @@ object GeminiInbox { var uri by mutableStateOf<Uri?>(null) }
         st.liveInfo = key.joinToString(" ") { it.text }
     }
     Column(Modifier.fillMaxSize().padding(horizontal = 12.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        val note = st.aiNote
+        if (note != null) Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Card).border(1.dp, (if (st.aiBad) Amber else Green).copy(alpha = .5f), RoundedCornerShape(14.dp))
+            .semantics { contentDescription = "جيمناي: $note" }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(if (st.aiBusy) Icons.Rounded.AutoAwesome else if (st.aiBad) Icons.Rounded.ErrorOutline else Icons.Rounded.CheckCircle, null, tint = if (st.aiBad) Amber else Green)
+            Spacer(Modifier.width(8.dp)); Text(note, fontSize = 13.sp, lineHeight = 18.sp)
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("الأصل", color = Sub, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.weight(1f))
+            Text("مفتاح جيمناي", Modifier.clip(CircleShape).background(Card2).press(desc = "مفتاح جيمناي") { st.keySheet = true }.padding(horizontal = 12.dp, vertical = 5.dp), color = Gold, fontSize = 12.sp)
+            Spacer(Modifier.width(6.dp))
             Text(if (whole) "الكلمات بس" else "الصفحة كاملة", Modifier.clip(CircleShape).background(Card2).press(desc = "بدّل العرض") { whole = !whole }.padding(horizontal = 12.dp, vertical = 5.dp), color = Gold, fontSize = 12.sp)
         }
         Pane(orig, area, "الأصل")
@@ -109,7 +117,7 @@ object GeminiInbox { var uri by mutableStateOf<Uri?>(null) }
                     Spacer(Modifier.width(8.dp))
                     Text(if (st.merge) "شيل: $old" else "الموجود: $old", color = Sub, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                Field(st.typed[i] ?: "", { st.typed[i] = it }, if (st.merge) "وحط مكانهم" else "يخرج مكانها", Modifier.padding(top = 6.dp))
+                Field(st.typed[i] ?: "", { st.type(i, it) }, if (st.merge) "وحط مكانهم" else "يخرج مكانها", Modifier.padding(top = 6.dp))
             }
         }
         if (st.merge && gs.size > 1) Text("الجديد ينكتب في مكان أول كلمة لمستها، والباقيات يتمسحن", color = Mute, fontSize = 12.sp)
@@ -130,22 +138,96 @@ fun crop(b: Bitmap, r: RectF): Bitmap {
     return Bitmap.createBitmap(b, l, t, r.width().toInt().coerceIn(1, b.width - l), r.height().toInt().coerceIn(1, b.height - t))
 }
 
-/** تحت في المباشر: ابعتها لجيمناي (الشرائط بس)، ولا طبّق في التطبيق. */
+/** تحت في المباشر: جيمناي يضبطها (ببلاش)، ولا يرسمها (مدفوع)، ولا طبّق. */
 @Composable fun LiveFooter(st: EditorState) {
     val c = LocalContext.current
     Column(Modifier.fillMaxWidth().background(Color(0xFF0C111B)).navigationBarsPadding().imePadding().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         val ok = st.ready()
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
-            GhostButton("ابعتها لجيمناي", Modifier.weight(1f), Icons.Rounded.AutoAwesome, ok, height = 50.dp) {
-                runCatching {
-                    val job = Gemini.prepare(c, st.tpl, st.draft(), { st.words(it) }, { st.src(it) })
-                    c.startActivity(Gemini.intent(c, job))
-                    Nav.say(if (Gemini.installed(c)) "الطلب انتسخ. في جيمناي الصقه لو مش مكتوب، وبعدين شارك الصورة لخانة" else "ما لقيناش تطبيق جيمناي. اختاره من القائمة، والطلب انتسخ")
-                }.onFailure { Nav.say(it.message ?: "ما قدرناش نجهزوا الطلب", true) }
-            }
-            GoldButton("طبّق", Modifier.weight(1f), Icons.Rounded.Check, ok, height = 50.dp) { st.commit() }
+            GhostButton("جيمناي يضبطها · ببلاش", Modifier.weight(1.45f), Icons.Rounded.AutoAwesome, ok && !st.aiBusy, st.aiBusy, height = 48.dp) { runAi(c, st, false) }
+            GhostButton("ارسمها \$", Modifier.weight(1f), Icons.Rounded.Brush, ok && !st.aiBusy, height = 48.dp) { if (!ApiKey.has(c)) st.keySheet = true else st.payAsk = true }
         }
+        GoldButton("طبّق", Modifier.fillMaxWidth(), Icons.Rounded.Check, ok && !st.aiBusy, height = 50.dp) { st.commit() }
         if (!ok) Text("اكتب اللي يخرج مكان كل كلمة (ولا خلّيها فاضية تتمسح)", color = Mute, fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+    }
+}
+
+/** يشغّل جيمناي على الأماكن المحددة. أي غلط: رسالة واضحة، والمعاينة تقعد بكتابة خانة. */
+fun runAi(c: android.content.Context, st: EditorState, paid: Boolean) {
+    if (!ApiKey.has(c)) { st.keySheet = true; return }
+    val list = st.draft(); if (list.isEmpty() || st.aiBusy) return
+    st.aiBusy = true; st.aiBad = false; st.aiNote = if (paid) "جيمناي يرسم…" else "جيمناي يشوف الخط…"
+    Nav.scope.launch {
+        try {
+            val notes = ArrayList<String>(); var bad = false
+            withContext(Dispatchers.IO) {
+                val key = ApiKey.load(c)
+                list.forEachIndexed { i, s ->
+                    if (!paid && s.text.isBlank()) return@forEachIndexed
+                    val d = if (paid) AiEdit.paid(c, st.tpl, s, st.words(s.page), st.src(s.page), key) else AiEdit.free(st.tpl, s, st.words(s.page), st.src(s.page), key)
+                    withContext(Dispatchers.Main) { st.tuned[i] = d.swap }
+                    notes += d.note; if (!d.ok) bad = true
+                }
+            }
+            st.aiNote = notes.joinToString("\n").ifBlank { null }; st.aiBad = bad
+        } catch (e: GeminiApi.Fail) { st.aiNote = e.why; st.aiBad = true; if (e is GeminiApi.Fail.BadKey || e is GeminiApi.Fail.NoKey) st.keySheet = true }
+        catch (e: Throwable) { if (e is kotlinx.coroutines.CancellationException) throw e; st.aiNote = "جيمناي ما ردّش. خانة كملت بروحها"; st.aiBad = true }
+        finally { st.aiBusy = false }
+    }
+}
+
+/** مفتاح جيمناي: يتلصق مرة، يتجرّب، وينحفظ مقفول بقفل الهاتف. */
+@Composable fun KeySheet(st: EditorState) {
+    val c = LocalContext.current
+    var v by remember(st.keySheet) { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var msg by remember(st.keySheet) { mutableStateOf<Pair<String, Boolean>?>(null) }
+    val cur = remember(st.keySheet) { if (st.keySheet) ApiKey.load(c) else null }
+    Sheet(st.keySheet, { st.keySheet = false }) {
+        Text("مفتاح جيمناي", fontWeight = FontWeight.Bold, fontSize = 20.sp)
+        Text("تجيبه مرة وحدة ببلاش من موقع Google AI Studio بحسابك، من غير بطاقة. ينحفظ مقفول بقفل الهاتف، وما يمشي إلا لجوجل.", color = Sub, fontSize = 13.sp, lineHeight = 19.sp)
+        if (cur != null) Text("المحفوظ توا: ${ApiKey.masked(cur)}", color = GoldLight, fontSize = 13.sp)
+        Field(v, { v = it.trim() }, if (cur == null) "الصق المفتاح هني" else "الصق مفتاح جديد")
+        msg?.let { (t, bad) -> Text(t, color = if (bad) Alarm else Green, fontSize = 13.sp) }
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
+            GhostButton("امسح المفتاح", Modifier.weight(1f), Icons.Rounded.DeleteOutline, cur != null, color = Alarm) { ApiKey.clear(c); st.keySheet = false; Nav.say("تمسح مفتاح جيمناي من الهاتف") }
+            GoldButton("احفظ وجرّب", Modifier.weight(1.3f), Icons.Rounded.Check, v.length >= 20, busy) {
+                busy = true
+                Nav.scope.launch {
+                    try {
+                        val r = withContext(Dispatchers.IO) { runCatching { GeminiApi.test(v) } }
+                        val f = r.exceptionOrNull() as? GeminiApi.Fail
+                        when {
+                            r.isSuccess || f is GeminiApi.Fail.Quota -> { ApiKey.save(c, v); st.keySheet = false; Nav.say("المفتاح شغّال وانحفظ") }
+                            f is GeminiApi.Fail.Offline -> { ApiKey.save(c, v); msg = "انحفظ، بس ما قدرناش نجربوه: ما فيش نت" to false }
+                            f is GeminiApi.Fail.BadKey -> msg = "المفتاح هذا غلط. انسخه من جديد من AI Studio" to true
+                            else -> msg = (f?.why ?: "ما قدرناش نجربوه توا") to true
+                        }
+                    } finally { busy = false }
+                }
+            }
+        }
+        Text("في المجاني، جوجل تستعمل الشريط اللي يمشيلها لتحسين خدماتها. في المدفوع ما تستعملهش. الورقة كاملة ما تمشيش.", color = Mute, fontSize = 11.sp, lineHeight = 15.sp)
+    }
+}
+
+/** قبل الرسم المدفوع: السعر قدامه، وما يمشي شي إلا بضغطة «ارسمها». */
+@Composable fun PaySheet(st: EditorState) {
+    val c = LocalContext.current
+    val n = if (st.payAsk) st.draft().size else 0
+    val price = "%.3f".format(java.util.Locale.US, n * GeminiApi.PRICE)
+    Sheet(st.payAsk, { st.payAsk = false }) {
+        Text("ترسمها بجيمناي المدفوع؟", fontWeight = FontWeight.Bold, fontSize = 20.sp)
+        Text(if (n == 1) "جيمناي يرسم الكلمة الجديدة بنفسه" else "جيمناي يرسم ${countWord(n, "مكان واحد", "مكانين", "أماكن", "مكان")} بنفسه", color = Sub, fontSize = 13.sp)
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color(0xFF1F1A10)).border(1.5.dp, Gold, RoundedCornerShape(16.dp)).padding(14.dp)) {
+            Text("السعر", color = Sub, fontSize = 12.sp)
+            Text("$price دولار", color = GoldLight, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+            Text("${GeminiApi.PRICE} دولار لكل مكان، من حساب جوجل بتاعك. جوجل تحسبه حتى لو الرسمة طلعت غلط.", color = Sub, fontSize = 12.sp, lineHeight = 17.sp)
+        }
+        Text("يمشي شريط الكلمة بس، مش الورقة. ولو جيمناي كتب غلط، خانة تنبّهك قبل ما تطبّق.", color = Mute, fontSize = 12.sp, lineHeight = 17.sp)
+        Text("السعر من صفحة أسعار جوجل: ${GeminiApi.PRICING_URL}", color = Mute, fontSize = 11.sp)
+        GoldButton("ارسمها · $price\$", Modifier.fillMaxWidth(), Icons.Rounded.Brush) { st.payAsk = false; runAi(c, st, true) }
+        GhostButton("لا، خلّي خانة تكتبها ببلاش", Modifier.fillMaxWidth(), height = 46.dp) { st.payAsk = false }
     }
 }
 

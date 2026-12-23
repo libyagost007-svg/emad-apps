@@ -205,7 +205,8 @@ object Render {
             val boxes = s.words.mapNotNull { ws[it]?.box }; if (boxes.isEmpty()) continue
             val parent = byId[(s.words.first() / 1000).toInt()] ?: continue
             val u = RectF(boxes[0]); boxes.forEach { u.union(it) }
-            write(out, orig, parent.copy(text = t, box = u), t, Edit(t), room(out, u, parent.rtl))
+            val it = Item(parent.id, parent.page, t, RectF(u), parent.conf, parent.role, s.font ?: parent.font, parent.size * s.scale, parent.baseline, s.ink ?: parent.ink, parent.rtl, parent.line)
+            write(out, orig, it, t, Edit(t), room(out, u, parent.rtl))
         }
     }
 

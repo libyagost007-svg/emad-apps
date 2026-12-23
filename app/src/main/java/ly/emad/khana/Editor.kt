@@ -138,13 +138,21 @@ class EditorState(val tpl: Template, blank: Boolean) {
     /** رقم المجموعة → اللي يخرج مكانها (null = ما كتبش لسه). */
     val typed = mutableStateMapOf<Int, String>()
     var live by mutableStateOf(false)
+    /** اللي ضبطه جيمناي لكل مكان (رقم المجموعة → التبديل بخطه وحجمه، ولا بالشريط اللي رسمه). */
+    val tuned = mutableStateMapOf<Int, Swap>()
+    var aiNote by mutableStateOf<String?>(null)
+    var aiBad by mutableStateOf(false)
+    var aiBusy by mutableStateOf(false)
+    var keySheet by mutableStateOf(false)
+    var payAsk by mutableStateOf(false)
     /** آخر معاينة مباشرة ترسمت بشن (للاختبار ولقارئ الشاشة). */
     var liveInfo by mutableStateOf("")
     var gem by mutableStateOf<Gemini.Result?>(null)
 
-    fun startPick() { picking = true; live = false; picked.clear(); typed.clear(); sel = null; adding = false }
-    fun stopPick() { picking = false; live = false; picked.clear(); typed.clear() }
-    fun pick(item: Int, idx: Int) { val k = Blank.key(item, idx); if (k in picked) picked.remove(k) else picked.add(k); typed.clear() }
+    fun startPick() { picking = true; live = false; picked.clear(); typed.clear(); tuned.clear(); aiNote = null; sel = null; adding = false }
+    fun stopPick() { picking = false; live = false; picked.clear(); typed.clear(); tuned.clear(); aiNote = null }
+    fun pick(item: Int, idx: Int) { val k = Blank.key(item, idx); if (k in picked) picked.remove(k) else picked.add(k); typed.clear(); tuned.clear() }
+    fun type(i: Int, v: String) { typed[i] = v; tuned.remove(i); if (merge) tuned.clear() }
     fun pageWords(): Map<Long, BWord> = words(page).associateBy { Blank.key(it.item, it.idx) }
 
     /**
@@ -162,8 +170,10 @@ class EditorState(val tpl: Template, blank: Boolean) {
     /** التبديلات اللي قاعد يكتب فيها توا (معاينة مباشرة). */
     fun draft(): List<Swap> {
         val gs = groups()
-        return if (merge) { val t0 = typed[0] ?: return emptyList(); gs.mapIndexed { i, g -> Swap(page, g, oldText(g), if (i == 0) t0 else "") } }
+        val base = if (merge) { val t0 = typed[0] ?: return emptyList(); gs.mapIndexed { i, g -> Swap(page, g, oldText(g), if (i == 0) t0 else "") } }
         else gs.mapIndexedNotNull { i, g -> typed[i]?.let { Swap(page, g, oldText(g), it) } }
+        // اللي ضبطه جيمناي ياخذ مكان العادي، لو لسه نفس الكلمات ونفس الكتابة
+        return base.mapIndexed { i, s -> tuned[i]?.takeIf { x -> x.words == s.words && x.text == s.text } ?: s }
     }
     fun ready() = picked.isNotEmpty() && (if (merge) typed[0] != null else groups().indices.all { typed[it] != null })
     /** يطبّق اللي كتبه (ولا اللي رجع من جيمناي) ويرجع للنموذج. */
@@ -293,8 +303,8 @@ private val states = HashMap<String, EditorState>()
         states.getOrPut(id + blank) { EditorState(t, blank) }
     }
     val doAct = remember(st) { actOf(st, id, blank) }
-    BackHandler(st.sel != null || st.changed() > 0 && !st.leaving || st.adding || st.picking) {
-        when { st.sel != null -> st.sel = null; st.adding -> st.adding = false; st.live -> st.live = false; st.picking -> st.stopPick(); else -> st.leaving = true }
+    BackHandler(st.sel != null || st.changed() > 0 && !st.leaving || st.adding || st.picking || st.keySheet || st.payAsk) {
+        when { st.keySheet -> st.keySheet = false; st.payAsk -> st.payAsk = false; st.sel != null -> st.sel = null; st.adding -> st.adding = false; st.live -> st.live = false; st.picking -> st.stopPick(); else -> st.leaving = true }
     }
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Header(st)
@@ -309,6 +319,7 @@ private val states = HashMap<String, EditorState>()
         if (st.live) LiveFooter(st) else if (st.picking) PickFooter(st) else Footer(st) { act -> doAct(act) }
     }
     GeminiInbox(st)
+    KeySheet(st); PaySheet(st)
     Sheet(st.confirmAll, { st.confirmAll = false }) {
         Text("نمسحوا كل الكلام؟", fontWeight = FontWeight.Bold, fontSize = 19.sp)
         Text("ما اخترتش حتى كلمة تقعد، فالنموذج يطلع بخطوطه وجداوله بس", color = Sub, fontSize = 14.sp)
