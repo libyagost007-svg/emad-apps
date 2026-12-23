@@ -1,0 +1,42 @@
+--------- beginning of main
+12-23 20:48:55.046  4062  4127 I SouqTest: LIVE fetched=2
+12-23 20:48:55.046  4062  4127 I SouqTest: LIVE tg:lydollar قبل 3 ساعات {usd=11.2, eur=11.98, chq=11.4, gbp=14.1, tnd=3.4482758620689657, egp=0.2061855670103093}
+12-23 20:48:55.046  4062  4127 I SouqTest: LIVE cbl قبل 12 ساعات {usd=6.5502, eur=6.9944, gbp=8.3588, tnd=2.0908, try=0.1272}
+12-23 20:48:55.046  4062  4127 I SouqTest: LIVE status tg:lydollar: 
+12-23 20:48:55.046  4062  4127 I SouqTest: LIVE status ean: 
+12-23 20:48:55.046  4062  4127 I SouqTest: LIVE status wasat: 
+12-23 20:48:55.046  4062  4127 I SouqTest: LIVE status cbl: 
+12-23 20:48:55.046  4062  4127 I SouqTest: LIVE status manual: 
+12-23 20:48:55.046  4062  4127 I SouqTest: LIVE wasat tag error java.io.IOException: HTTP 403
+12-23 20:48:55.046  4062  4127 I SouqTest: LIVE parallel {}
+12-23 20:48:55.046  4062  4127 I SouqTest: LIVE official {usd=6.5502, eur=6.9944, gbp=8.3588, tnd=2.0908, try=0.1272}
+12-23 20:48:55.059  4062  4127 I SouqTest: LIVE fetched=2
+12-23 20:48:55.059  4062  4127 I SouqTest: LIVE tg:lydollar قبل 3 ساعات {usd=11.2, eur=11.98, chq=11.4, gbp=14.1, tnd=3.4482758620689657, egp=0.2061855670103093}
+12-23 20:48:55.059  4062  4127 I SouqTest: LIVE cbl قبل 12 ساعات {usd=6.5502, eur=6.9944, gbp=8.3588, tnd=2.0908, try=0.1272}
+12-23 20:48:55.059  4062  4127 I SouqTest: LIVE status tg:lydollar: 
+12-23 20:48:55.059  4062  4127 I SouqTest: LIVE status ean: 
+12-23 20:48:55.059  4062  4127 I SouqTest: LIVE status wasat: 
+12-23 20:48:55.059  4062  4127 I SouqTest: LIVE status cbl: 
+12-23 20:48:55.059  4062  4127 I SouqTest: LIVE status manual: 
+12-23 20:48:55.059  4062  4127 I SouqTest: LIVE wasat tag error java.io.IOException: HTTP 403
+12-23 20:48:55.059  4062  4127 I SouqTest: LIVE parallel {}
+12-23 20:48:55.059  4062  4127 I SouqTest: LIVE official {usd=6.5502, eur=6.9944, gbp=8.3588, tnd=2.0908, try=0.1272}
+12-23 20:48:55.059  4062  4127 I SouqTest: LIVE tripoli {usd=11.2, eur=11.98, chq=11.4, gbp=14.1, tnd=3.4482758620689657, egp=0.2061855670103093} when=اليوم 18:49 src=@lydollar old=false
+12-23 20:49:00.134  4062  4127 I SouqTest: DISCOVER يدوّر: سعر الدولار بنغازي صكوك
+12-23 20:49:00.802  4062  4127 I SouqTest: DISCOVER يدوّر: أسعار الدولار السوق الموازي ليبيا
+12-23 20:49:00.858  4062  4127 I SouqTest: DISCOVER يدوّر: سعر الدولار اليوم ليبيا كاش صك t.me
+12-23 20:49:01.361  4062  4127 I SouqTest: DISCOVER يدوّر: أسعار العملات بنغازي سوق الصرافة
+12-23 20:49:01.404  4062  4127 I SouqTest: DISCOVER يدوّر: سعر الدولار في ليبيا اليوم صفحة فيسبوك
+12-23 20:49:02.300  4062  4127 I SouqTest: DISCOVER يراجع قناة dollar_ly
+12-23 20:49:02.727  4062  4127 I SouqTest: DISCOVER engines=5 searched=1 found=3
+12-23 20:49:02.727  4062  4127 I SouqTest: DISCOVER tg dollar_ly score=75 ok ينشر 2 مرات في اليوم · كاش وصك
+12-23 20:49:02.727  4062  4127 I SouqTest: DISCOVER fb dolllar.ly score=-1 ok تتابعها وتشغّل إشعاراتها، و«سوق» يلقط منها
+12-23 20:49:02.727  4062  4127 I SouqTest: DISCOVER fb essale.ly score=-1 ok تتابعها وتشغّل إشعاراتها، و«سوق» يلقط منها
+12-23 20:49:12.555  4062  4127 I SouqTest: NAME eur scale 1.0 sp=14.0 w=74.0
+12-23 20:49:12.556  4062  4127 I SouqTest: NAME gbp scale 1.0 sp=14.0 w=74.0
+12-23 20:49:12.556  4062  4127 I SouqTest: NAME egp scale 1.0 sp=14.0 w=74.0
+12-23 20:49:12.557  4062  4127 I SouqTest: NAME tnd scale 1.0 sp=14.0 w=74.0
+12-23 20:49:19.933  4062  4127 I SouqTest: NAME eur scale 1.3 sp=14.461538 w=74.0
+12-23 20:49:19.933  4062  4127 I SouqTest: NAME gbp scale 1.3 sp=14.461538 w=74.0
+12-23 20:49:19.934  4062  4127 I SouqTest: NAME egp scale 1.3 sp=12.011522 w=74.0
+12-23 20:49:19.935  4062  4127 I SouqTest: NAME tnd scale 1.3 sp=11.290831 w=74.0
