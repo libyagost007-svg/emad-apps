@@ -31,8 +31,12 @@ def package_of(apk):
     raise SystemExit("could not read the package name of " + apk)
 
 def uid_of(pkg):
-    m = re.search(r"userId=(\d+)", adb(f"shell dumpsys package {pkg}"))
-    return int(m.group(1)) if m else None
+    m = re.search(r"package:" + re.escape(pkg) + r"\s+uid:(\d+)", adb(f"shell cmd package list packages -U {pkg}"))
+    if not m:
+        m = re.search(r"(?:userId|appId)=(\d+)", adb(f"shell dumpsys package {pkg}"))
+    if not m:
+        raise SystemExit("could not read the uid of " + pkg)
+    return int(m.group(1))
 
 def collect(uid, pkg):
     chk = adb("shell dumpsys batterystats --checkin", 180)
@@ -56,7 +60,18 @@ def collect(uid, pkg):
                 v["mah"] += float(p[5])
         except (ValueError, IndexError):
             pass
-    open("battery-raw.txt", "a").write("\n".join(l for l in chk.splitlines() if l.split(",")[1:2] == [str(uid)]) + "\n")
+    mine = [l for l in chk.splitlines() if l.split(",")[1:2] == [str(uid)]]
+    open("battery-raw.txt", "a").write(f"# uid {uid}: {len(mine)} of {len(chk.splitlines())} checkin lines\n" + "\n".join(mine) + "\n")
+    if not chk.strip():
+        raise SystemExit("batterystats gave nothing: no measurement")
+    # منبهات وتصحيات مجدولة للتطبيق (تصحّي الجهاز حتى لو بعد ما خلص القياس)
+    al = adb("shell dumpsys alarm")
+    v["alarms"] = len(re.findall(r"_WAKEUP #\d+: Alarm\{[^}]*\b" + re.escape(pkg) + r"\b", al))
+    js = adb(f"shell dumpsys jobscheduler {pkg}")
+    reg = js.split("Registered", 1)[-1].split("\n\n", 1)[0] if "Registered" in js else ""
+    v["sched_jobs"] = len(re.findall(r"JOB #\S+: \S+ " + re.escape(pkg) + r"/", reg))
+    open("battery-raw.txt", "a").write("# alarms:\n" + "\n".join(l for l in al.splitlines() if pkg in l)[:3000]
+                                        + "\n# jobs:\n" + reg[:3000] + "\n")
     svc = adb(f"shell dumpsys activity services {pkg}")
     v["fg"] = len(re.findall(r"isForeground=true", svc))
     v["mah"] = round(v["mah"], 4)
@@ -86,14 +101,16 @@ def measure(apk, out, seconds):
     report(out)
 
 # الهامش: نسبة + حد أدنى ثابت لكل رقم (تفاوت المحاكي)
-MARGIN = dict(mah=(0.30, 0.02), cpu_ms=(0.30, 1500), wl_ms=(0.30, 2000), wakeups=(0.30, 2), jobs=(0.30, 2), fg=(0.0, 0))
+MARGIN = dict(mah=(0.30, 0.02), cpu_ms=(0.30, 1500), wl_ms=(0.30, 2000), wakeups=(0.30, 2), jobs=(0.30, 2), fg=(0.0, 0),
+              alarms=(0.0, 1), sched_jobs=(0.0, 1))
 LABEL = dict(mah="الطاقة المقدّرة (mAh)", cpu_ms="وقت المعالج (ms)", wl_ms="أقفال الإيقاظ (ms)",
-             wakeups="منبهات تصحّي الجهاز", jobs="مهام الخلفية", fg="خدمات أمامية شغالة")
+             wakeups="منبهات تصحّي الجهاز", jobs="مهام الخلفية", fg="خدمات أمامية شغالة",
+             alarms="منبهات مجدولة تصحّي الجهاز", sched_jobs="مهام خلفية مجدولة")
 
 def report(out):
     v = json.load(open(out))
     print(f"battery idle {v.get('seconds')}s, screen off, API {v.get('api')}: " +
-          ", ".join(f"{k}={v[k]}" for k in MARGIN))
+          ", ".join(f"{k}={v.get(k, 0)}" for k in MARGIN))
 
 def previous(prefix):
     rel = json.loads(sh(f"gh api 'repos/{os.environ['GITHUB_REPOSITORY']}/releases?per_page=100'") or "[]")

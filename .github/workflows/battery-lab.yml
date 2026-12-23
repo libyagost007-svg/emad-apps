@@ -33,7 +33,7 @@ jobs:
             python3 .github/tools/battery-check.py measure apk/*.apk run1.json 180
             python3 .github/tools/battery-check.py measure apk/*.apk run2.json 180
       - if: always()
-        run: cat run1.json run2.json; echo; head -60 battery-raw.txt
+        run: cat run1.json run2.json; echo; head -150 battery-raw.txt
       - if: always()
         env: { GH_TOKEN: "${{ github.token }}" }
         run: python3 .github/tools/battery-check.py compare ${{ matrix.app }}-v run2.json || true
