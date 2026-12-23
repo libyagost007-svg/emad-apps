@@ -147,8 +147,8 @@ C/C++: 7 warnings generated.
 > Task :app:buildKotlinToolingMetadata
 > Task :app:mergeReleaseNativeLibs
 > Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
-> Task :app:checkReleaseDuplicateClasses
 > Task :app:generateReleaseBuildConfig
+> Task :app:checkReleaseDuplicateClasses
 > Task :app:checkReleaseAarMetadata
 > Task :app:stripReleaseDebugSymbols
 > Task :app:generateReleaseResValues
@@ -205,7 +205,7 @@ w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh
 > Task :app:packageRelease
 > Task :app:createReleaseApkListingFileRedirect
 > Task :app:assembleRelease
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_3-1798041364148.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_3-1798042919488.json
 
 [Incubating] Problems report is available at: file:///home/runner/work/emad-apps/emad-apps/build/reports/problems/problems-report.html
 
@@ -215,6 +215,6 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.14.3/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD SUCCESSFUL in 3m 15s
+BUILD SUCCESSFUL in 2m 52s
 52 actionable tasks: 52 executed
--rw-r--r-- 1 runner runner 21484381 Dec 23 15:59 /tmp/Nasikh-2.4.apk
+-rw-r--r-- 1 runner runner 21484381 Dec 23 16:24 /tmp/Nasikh-2.4.apk
