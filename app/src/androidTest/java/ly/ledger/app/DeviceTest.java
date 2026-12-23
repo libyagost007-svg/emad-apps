@@ -226,4 +226,48 @@ public class DeviceTest {
         BackupWorker.prefs(c).edit().clear().apply();
         c.getContentResolver().delete(u, null, null);
     }
+    String js(ActivityScenario<MainActivity> s, String code) throws Exception {
+        AtomicReference<String> r = new AtomicReference<>(); CountDownLatch l = new CountDownLatch(1);
+        s.onActivity(a -> a.web.evaluateJavascript(code, v -> { r.set(v); l.countDown(); }));
+        l.await(10, TimeUnit.SECONDS); return r.get();
+    }
+
+    // 12. His crash on 2.0 (2026-12-23): edit a transaction, the phone goes to the background (private section locks),
+    //     come back, press save -> "Cannot read properties of undefined (reading 'tx')". Same steps, on the real page.
+    @Test public void g1_editAfterPrivateSectionLocks() throws Exception {
+        ActivityScenario<MainActivity> s = ActivityScenario.launch(MainActivity.class);
+        long t0 = SystemClock.elapsedRealtime();
+        while (SystemClock.elapsedRealtime() - t0 < 30_000 && !String.valueOf(js(s, "!!document.getElementById('lUser')")).equals("true")) SystemClock.sleep(1000);
+        SystemClock.sleep(4000); // let the sign-in check settle (signed out)
+        String setup = "(function(){window.__errs=[];addEventListener('error',e=>__errs.push(String(e.message)));"
+            + "me={uid:'test-manager',email:'t@ledger-users.app'};RO=false;roleReady=true;privateUnlocked=true;save=()=>{};"
+            + "db.accounts=[{id:'a1',name:'معتز',accountName:'معتز',created:1,tx:[{id:'t1',type:'out',amount:2000,note:'طلب سحب كاش',ts:Date.now()-86400000,created:1}]}];"
+            + "view={name:'acc',id:'a1',q:''};render();openTxForm('t1');"
+            + "return JSON.stringify({sheet:document.getElementById('shade').classList.contains('on'),amt:document.getElementById('fAmt')?.value})})()";
+        String st = js(s, setup);
+        Log.i(TAG, "edit sheet " + st);
+        assertTrue("edit form open: " + st, st.contains("2000") && st.contains("sheet\\\":true"));
+        shot("12a-edit-open");
+        js(s, "document.getElementById('fAmt').value='2500';''");
+        dev.pressHome();                                  // phone to background: the private section locks
+        SystemClock.sleep(2500);
+        c.startActivity(new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        SystemClock.sleep(2500);
+        shot("12b-back-after-lock");
+        String how = js(s, "(function(){if(privateUnlocked){lockPrivate('inactivity');return 'idle lock'}return 'background lock'})()");
+        Log.i(TAG, "lock path " + how);
+        String after = js(s, "(function(){const b=document.querySelector('#sheet button.main');if(b)b.click();"
+            + "return JSON.stringify({locked:!privateUnlocked,sheet:document.getElementById('shade').classList.contains('on'),amount:db.accounts[0].tx[0].amount,errs:__errs})})()");
+        Log.i(TAG, "after lock " + after);
+        assertTrue("private section locked in the background: " + after, after.contains("locked\\\":true"));
+        assertTrue("the form closed when the section locked: " + after, after.contains("sheet\\\":false"));
+        assertTrue("no script error: " + after, after.contains("errs\\\":[]"));
+        assertTrue("nothing saved while locked: " + after, after.contains("amount\\\":2000"));
+        // direct call too, as if the button were pressed on a stale form
+        String direct = js(s, "(function(){try{saveTx('t1');delTx('t1');openTxForm('t1');openStatement();printStatement('pdf');return 'ok '+JSON.stringify(__errs)}catch(e){return 'THROW '+e.message}})()");
+        Log.i(TAG, "PROOF stale form actions after lock: " + direct);
+        assertTrue("stale form actions are safe: " + direct, direct.contains("ok []"));
+        s.close();
+    }
+
 }

@@ -7,6 +7,7 @@ function t(name, fn) { try { fn(); pass++; console.log('PASS ' + name); } catch 
 
 const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
 const all = scripts.join('\n');
+const fnBody = name => { const i = all.search(new RegExp('function ' + name + '\\s*\\(')); assert.ok(i >= 0, name + ' missing'); const r = all.slice(i + 8).search(/\n(?:async\s+)?function\s/); return all.slice(i, r < 0 ? i + 4000 : i + 8 + r); };
 
 t('every page script parses', () => { scripts.forEach((s, i) => new vm.Script(s, { filename: 'script' + i })); assert.ok(scripts.length >= 1); });
 t('no function defined twice', () => {
@@ -23,10 +24,18 @@ t('every Android.x the page calls exists in the app', () => {
   const missing = [...used].filter(x => !have.has(x));
   assert.deepEqual(missing, [], 'missing bridge methods: ' + missing.join(', '));
 });
-t('version is 2.0', () => assert.match(html, /APP_BUILD_VERSION='2\.0'/));
+t('version matches the build file', () => { const v = fs.readFileSync('app/build.gradle', 'utf8').match(/versionName "([^"]+)"/)[1]; assert.ok(html.includes(`APP_BUILD_VERSION='${v}'`), 'page says another version than ' + v); });
+// 2.0.1: saving an edit after the private section locked crashed with "reading 'tx'".
+t('locking the private section closes its open form', () => assert.match(fnBody('lockPrivate'), /closePrivateSheet\(\)/));
+t('closing on lock never hides a live call', () => assert.match(fnBody('closePrivateSheet'), /liveCall\(\)\|\|incomingPromptId/));
+t('no form reads the current account without a check', () => {
+  const bad = [];
+  for (const m of all.matchAll(/acc\(view\.id\)/g)) { const k = all.lastIndexOf('function ', m.index); const name = all.slice(k + 9, all.indexOf('(', k)); if (!['render', 'renderList', 'curAcc'].includes(name)) bad.push(name); }
+  assert.deepEqual(bad, [], 'unchecked: ' + bad.join(', '));
+});
+t('every form action checks the account first', () => { for (const f of ['openTxForm', 'saveTx', 'delTx', 'openStatement', 'printStatement', 'shareLink']) assert.match(fnBody(f), /const a=curAcc\(\);if\(!a\)return;/, f); });
 
 // The bug he hit: phone left in call audio mode. Every way out of a call must go through nativeCallEnd.
-const fnBody = name => { const i = all.search(new RegExp('function ' + name + '\\s*\\(')); assert.ok(i >= 0, name + ' missing'); const r = all.slice(i + 8).search(/\n(?:async\s+)?function\s/); return all.slice(i, r < 0 ? i + 4000 : i + 8 + r); };
 t('endCall gives the audio back', () => assert.match(fnBody('endCall'), /nativeCallEnd\(\)/));
 t('a failed call setup gives the audio back', () => assert.match(fnBody('callSetupFailure'), /releaseFailedCall\(\)/));
 t('releaseFailedCall ends native audio', () => assert.match(fnBody('releaseFailedCall'), /nativeCallEnd\(\)/));

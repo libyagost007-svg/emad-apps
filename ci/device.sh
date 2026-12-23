@@ -14,6 +14,13 @@ adb logcat -c
 adb logcat -v time > "shots/$F/logcat.txt" 2>&1 &
 LC=$!
 adb shell am instrument -w -r -e debug false "$PKG.test/androidx.test.runner.AndroidJUnitRunner" | tee "shots/$F/instrument.txt"
+# The emulator's own Google Play services sometimes die and Android kills our process with them (not our code):
+# run the whole suite once more in that case only. Any other crash fails as it is.
+if grep -q "Process crashed" "shots/$F/instrument.txt" && grep -q "in dying proc com.google.android.gms" "shots/$F/logcat.txt"; then
+  echo "::warning::Google Play services on the emulator died mid-run; running all tests again"
+  sleep 20
+  adb shell am instrument -w -r -e debug false "$PKG.test/androidx.test.runner.AndroidJUnitRunner" | tee "shots/$F/instrument.txt"
+fi
 sleep 2; kill $LC 2>/dev/null
 adb pull "/sdcard/Android/data/$PKG/files/shots/." "shots/$F/" > /dev/null 2>&1 || true
 grep -E "LedgerTest|FATAL|AndroidRuntime" "shots/$F/logcat.txt" | head -80 > "shots/$F/proof.txt"

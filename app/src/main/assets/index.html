@@ -231,7 +231,7 @@ function stopRinging(callId,reason){
   try{const id=callId||activeCallId;if(id&&window.Android?.cancelCallNotification)Android.cancelCallNotification(id);}catch(e){}
   if(reason)callDebugStep('ringing stopped ('+reason+')');
 }
-const APP_BUILD_VERSION='2.0',APP_BUILD_TIME='2026-12-23';
+const APP_BUILD_VERSION='2.0.1',APP_BUILD_TIME='2026-12-23';
 let callStream=null,callAudioOn=true,callVideoOn=true,callSpeakerOn=true,callModeVideo=false,callConnectedAt=0,mediaPermissionReady=false,callIceQueue=[],activeCallId=null,callDocId='—',callCallerUid='—',callCalleeUid='—',callRole='—',answerApplied=false,callInProgress=false,incomingPromptId=null,callSignalUnsubs=[],callAttemptTimer=null,firstCandidateWriteLogged=false;
 try{['callInProgress','activeCallId','ledger_callInProgress','ledger_activeCallId'].forEach(k=>{localStorage.removeItem(k);sessionStorage.removeItem(k);});}catch(e){}
 const FORCE_RELAY=localStorage.getItem('ledger_force_relay')==='1';
@@ -519,7 +519,11 @@ function showPinEntry(uid){pinGateActive=true;document.body.insertAdjacentHTML('
 async function submitPinGate(setup){const uid=me?.uid;if(!uid)return;const a=document.getElementById('pin1')?.value||'',b=document.getElementById('pin2')?.value||'',msg=document.getElementById('pinMsg');if(!/^\d{4}$/.test(a)){if(msg)msg.textContent='اكتب 4 أرقام بالضبط';return;}if(setup&&a!==b){if(msg)msg.textContent='الرمزان غير متطابقين';return;}if(!setup&&Date.now()<pinLockedUntil){if(msg)msg.textContent='محاولات كثيرة، انتظر قليلاً';return;}if(setup){const salt=crypto.getRandomValues(new Uint8Array(16));const saltText=Array.from(salt).map(x=>x.toString(16).padStart(2,'0')).join('');const hash=await pinHash(uid,a,saltText);localStorage.setItem(pinKey(uid),JSON.stringify({salt:saltText,hash}));closePinGate();privateUnlocked=true;startPrivateLockTimer();toast('تم إنشاء الرمز');if(window._pinResolve)window._pinResolve(true);window._pinResolve=null;privateLanding();return;}const rec=getPinRecord(uid),hash=rec?await pinHash(uid,a,rec.salt):'';if(rec&&hash===rec.hash){pinAttempts=0;closePinGate();privateUnlocked=true;startPrivateLockTimer();privateLanding();}else{pinAttempts++;if(pinAttempts>=5){pinLockedUntil=Date.now()+60000;pinAttempts=0;if(msg)msg.textContent='تم قفل المحاولة لمدة دقيقة';}else if(msg)msg.textContent='الرمز غير صحيح';}}
 function cancelPinGate(){if(window._pinResolve){window._pinResolve(false);window._pinResolve=null;}closePinGate();}
 function openPrivateSection(){if(!me)return;const rec=getPinRecord(me.uid);if(!rec){showPinSetup(me.uid);return;}showPinEntry(me.uid);}
-function lockPrivate(reason){if(privateUnlocked){privateUnlocked=false;view={name:'home',id:null,q:''};if(privateLockTimer){clearTimeout(privateLockTimer);privateLockTimer=null;}render();}}
+function lockPrivate(reason){if(privateUnlocked){privateUnlocked=false;view={name:'home',id:null,q:''};closePrivateSheet();if(privateLockTimer){clearTimeout(privateLockTimer);privateLockTimer=null;}render();}}
+/* 2.0.1: when the private section locks (screen off, app in background, 2 minutes idle) an open form of it closes,
+   so nothing private stays on screen and no button acts on an account that is no longer open. */
+function closePrivateSheet(){const sh=document.getElementById('shade');if(!sh||!sh.classList.contains('on'))return;if(liveCall()||incomingPromptId)return;try{document.activeElement?.blur?.();}catch(e){}closeSheet();}
+function curAcc(){const a=acc(view.id);if(!a){closeSheet();toast('القسم الخاص انقفل، افتحه وعاود');}return a;}
 function startPrivateLockTimer(){if(privateLockTimer)clearTimeout(privateLockTimer);privateLockTimer=setTimeout(()=>lockPrivate('inactivity'),120000);}
 function touchPrivate(){if(privateUnlocked)startPrivateLockTimer();}
 function loadHiddenCallIds(){if(!me)return new Set();try{return new Set(JSON.parse(localStorage.getItem('ledger_call_log_hidden_'+me.uid)||'[]'));}catch(e){return new Set();}}
@@ -821,7 +825,7 @@ function showRequestProgress(){
 
 let txType='out';
 function openTxForm(tid){
-  const a=acc(view.id); const t=tid?a.tx.find(x=>x.id===tid):null;
+  const a=curAcc();if(!a)return; const t=tid?a.tx.find(x=>x.id===tid):null;
   const perm=accountPerm(a);
   if(RO&&tid) return openSheet(`<h2>تفاصيل الحركة</h2><div class="hint" style="font-size:18px;color:var(--ink);line-height:1.8">${esc(t.note||'حركة')}</div><div class="hint">${fmtDate(t.ts)}</div>${t.receiptUrl?`<button class="btn sec" data-url="${esc(t.receiptUrl)}" data-type="${esc(t.receiptType||'')}" onclick="openReceiptInApp(this.dataset.url,this.dataset.type)">📎 اضغط لفتح الإيصال</button>`:''}<button class="btn sec" onclick="closeSheet()">إغلاق</button>`);
   if(RO&&!perm.in&&!perm.out) return toast('ليست لديك صلاحية إضافة حركات لهذا الحساب');
@@ -845,7 +849,7 @@ function openTxForm(tid){
 }
 function setType(k){txType=k;const o=document.getElementById('sOut'),i=document.getElementById('sIn');if(o)o.classList.toggle('on',k==='out');if(i)i.classList.toggle('on',k==='in')}
 function saveTx(tid){
-  const a=acc(view.id);
+  const a=curAcc();if(!a)return;
   const perm=accountPerm(a);
   if(RO&&tid) return toast('لا يمكن تعديل الحركات؛ الصلاحية للإضافة فقط');
   if(RO&&(txType==='in'?!perm.in:!perm.out)) return toast('ليست لديك صلاحية لهذه العملية');
@@ -871,12 +875,12 @@ function saveTx(tid){
 }
 function delTx(tid){
   if(RO) return toast('لا تملك صلاحية حذف الحركة');
-  const a=acc(view.id);const gone=a.tx.find(x=>x.id===tid);a.tx=a.tx.filter(x=>x.id!==tid);auditLog('delete',a,gone);save();closeSheet();render();toast('انحذفت، تلقاها في المحذوفات · الرصيد: '+fmt(balance(a)));
+  const a=curAcc();if(!a)return;const gone=a.tx.find(x=>x.id===tid);a.tx=a.tx.filter(x=>x.id!==tid);auditLog('delete',a,gone);save();closeSheet();render();toast('انحذفت، تلقاها في المحذوفات · الرصيد: '+fmt(balance(a)));
 }
 
 /* ---------- statement / PDF ---------- */
 function openStatement(){
-  const a=acc(view.id);
+  const a=curAcc();if(!a)return;
   const first=a.tx.length?Math.min(...a.tx.map(t=>t.ts)):Date.now();
   const d0=toLocalInput(first).slice(0,10), d1=toLocalInput(Date.now()).slice(0,10);
   stmtType='all';
@@ -917,7 +921,7 @@ function statementHTML(a,from,to){
   <div class="ft">العملة: دينار ليبي (LYD) · عدد الحركات: ${rows.length}</div></body></html>`;
 }
 function printStatement(mode){
-  const a=acc(view.id);
+  const a=curAcc();if(!a)return;
   const fv=enDigits(document.getElementById('fFrom').value), tv=enDigits(document.getElementById('fTo').value); document.getElementById('fFrom').value=fv; document.getElementById('fTo').value=tv;
   const from=fv?new Date(fv+'T00:00').getTime():0, to=tv?new Date(tv+'T23:59:59').getTime():Date.now();
   if(from>to) return toast('تاريخ البداية بعد النهاية');
@@ -1032,7 +1036,7 @@ function b64d(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='='
 function shareLink(){
   const base=(db.siteUrl||'').trim();
   if(!base){ toast('ضع رابط الموقع أولًا من ⋮ في الصفحة الرئيسية'); return; }
-  const a=acc(view.id);
+  const a=curAcc();if(!a)return;
   const pack={n:a.name,at:Date.now(),t:[...a.tx].sort((x,y)=>x.ts-y.ts).map(t=>[t.type==='in'?1:0,t.amount,t.note||'',Math.round(t.ts/60000)])};
   const url=base.replace(/#.*$/,'')+'#v='+b64e(JSON.stringify(pack));
   const msg='كشف حساب '+a.name+'\n'+url;
