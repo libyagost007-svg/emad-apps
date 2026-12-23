@@ -8,9 +8,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { ref: jalib-v1.3, net: full }
-          - { ref: jalib-v1.3, net: gprs }
-          - { ref: jalib-v1.2, net: gprs }
+          - { ref: jalib-v1.3, net: "240" }
+          - { ref: jalib-v1.3, net: "120" }
     name: "دخول إنستقرام ${{ matrix.ref }} ${{ matrix.net }}"
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -34,7 +33,7 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
-        with: { api-level: 34, arch: x86_64, target: google_apis, profile: pixel_6, cores: 2, emulator-boot-timeout: 400, disk-size: 6144M, ram-size: 4096M, disable-animations: true, emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -netspeed ${{ matrix.net }} -netdelay ${{ matrix.net != 'full' && matrix.net || 'none' }}", script: "sleep 30; python3 lab/lab/login-lab.py app/app/build/outputs/apk/release/app-release.apk out ${{ matrix.ref }}-${{ matrix.net }}" }
+        with: { api-level: 34, arch: x86_64, target: google_apis, profile: pixel_6, cores: 2, emulator-boot-timeout: 400, disk-size: 6144M, ram-size: 4096M, disable-animations: true, emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim ", script: "sleep 30; ./lab/lab/throttle.sh ${{ matrix.net }}; python3 lab/lab/login-lab.py app/app/build/outputs/apk/release/app-release.apk out ${{ matrix.ref }}-${{ matrix.net }}" }
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "login-${{ matrix.ref }}-${{ matrix.net }}", path: out/ }
