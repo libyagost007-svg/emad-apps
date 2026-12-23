@@ -92,7 +92,17 @@ class IgGateTest {
             see("ادخل لإنستقرام وجيبه")
 
             // ٢) صفحة الدخول داخل جالب (صفحة إنستقرام الحقيقية)
+            TestHooks.web.clear()
             tap("ادخل لإنستقرام وجيبه"); see("ادخل لحسابك في إنستقرام"); Thread.sleep(12000); shot("صفحة-الدخول")
+            note("login page: " + TestHooks.web.joinToString(" | ").take(600))
+            // نضغطوا «Log in» في صفحة إنستقرام: هل نموذج الدخول يطلع ولا ينرفض؟
+            TestHooks.web.clear()
+            val li = dev.findObject(By.text("Log in")) ?: dev.findObject(By.desc("Log in"))
+            note("Log in link node: ${li != null}")
+            if (li != null) li.click() else dev.click((dev.displayWidth * 0.42).toInt(), (dev.displayHeight * 0.624).toInt())
+            Thread.sleep(15000); shot("بعد-Log-in")
+            note("after Log in tap: " + TestHooks.web.joinToString(" | ").take(600))
+            note("form: " + listOf("Password", "password", "Phone number", "username", "Forgot", "Log in").associateWith { dev.findObject(By.textContains(it)) != null || dev.findObject(By.descContains(it)) != null })
 
             // ٣) الدخول كمل: جالب يلقطه وحده ويرجع يجيب الريل بدون ما تضغط شي
             TestHooks.err = null
