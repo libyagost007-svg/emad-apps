@@ -1,4 +1,8 @@
-real fetch, no account: restricted card shown
+real fetch, no account: card NOT shown
+login page: ua Mozilla/5.0 (Linux; Android 14; sdk_gphone64_x86_64 Build/UE1A.230829.050) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/113.0.5672.136 Mobile Safari/537.36 | finished https://www.instagram.com/accounts/login/ title=Instagram | finished https://www.instagram.com/accounts/login/ title=Instagram | finished https://www.instagram.com/accounts/login/ title=Instagram
+Log in link node: false
+after Log in tap: 
+form: {Password=false, password=false, Phone number=false, username=false, Forgot=false, Log in=false}
 auto-detected login and refetched
-public reel without account: preview OK
+public reel without account: FAILED
 DONE

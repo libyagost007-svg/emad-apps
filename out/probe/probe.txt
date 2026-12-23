@@ -1,7 +1,0 @@
-== app default (login → fallback)
-ua Mozilla/5.0 (Linux; Android 14; sdk_gphone64_x86_64 Build/UE1A.230829.050) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/113.0.5672.136 Mobile Safari/537.36
-hint shown: false
-Log in link found: false
-== after tapping Log in
-
-form fields: {Password=false, Phone number=false, username=false, Log in with Facebook=false, Forgot password=false}
