@@ -977,6 +977,8 @@ public class RasedDeviceTest {
 
     /** تشغيل خدمة حارس (إمكانية الوصول) باش تقرا النافذة المقلّدة. */
     static void companyWindowOn() {
+        // UiAutomation العادية توقف خدمات إمكانية الوصول وقت الاختبار: نبوها تخلّيها شغالة
+        ui = ins.getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES);
         if (ly.emad.roam.GuardService.self == null) {
             shell("settings put secure enabled_accessibility_services ly.emad.roam/ly.emad.roam.GuardService");
             shell("settings put secure accessibility_enabled 1");
@@ -1006,12 +1008,24 @@ public class RasedDeviceTest {
         ly.emad.roam.FakeUssdActivity.tree.put("*121#", HIS_121);
         ly.emad.roam.FakeUssdActivity.tree.put("*121#|1", "رصيدك 9.350 د.ل صالح حتى " + date(40));
         Store.forget(ctx, "s3", Codes.BAL);
-        companyWindowOn();
+        try {
+            companyWindowOn();
+            t31body();
+        } finally {
+            companyWindowOff();
+            replies.put("*121#", keep121); replies.put("*121*1#", keep1);
+            ly.emad.roam.FakeUssdActivity.tree.clear();
+            Store.forget(ctx, "s3", Codes.BAL);
+        }
+    }
+
+    static void t31body() {
         try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
             waitIdle();
             Ussd.sent.clear();
             ly.emad.roam.UssdWin.typed.clear();
             ly.emad.roam.FakeUssdActivity.visited.clear();
+            Store.forget(ctx, "s3", Codes.BAL);
             waitView(s, "line.refresh.s3", 8000);
             click(s, "line.refresh.s3");
             String b = waitText(s, "line.balance.s3", "9.350");
@@ -1024,11 +1038,6 @@ public class RasedDeviceTest {
             for (String x : new String[]{"*121#|2", "*121#|3", "*121#|4"}) assertFalse(x, ly.emad.roam.FakeUssdActivity.visited.contains(x));
             assertTrue("سكّر النافذة", ly.emad.roam.UssdWin.closes >= 2);
             shot("31-company-window");
-        } finally {
-            companyWindowOff();
-            replies.put("*121#", keep121); replies.put("*121*1#", keep1);
-            ly.emad.roam.FakeUssdActivity.tree.clear();
-            Store.forget(ctx, "s3", Codes.BAL);
         }
     }
 
@@ -1041,11 +1050,25 @@ public class RasedDeviceTest {
         ly.emad.roam.FakeUssdActivity.tree.put("*000#", "1. الباقات\n2. الحصة الحالية\n3. نت لغيرك\n4. نت في وقته");
         ly.emad.roam.FakeUssdActivity.tree.put("*000#|2", "متبقي 3.2 GB من 20 GB، تنتهي في " + date(15));
         Store.forget(ctx, "s2", Codes.DATA);
-        companyWindowOn();
+        try {
+            companyWindowOn();
+            t32body();
+        } finally {
+            companyWindowOff();
+            replies.put("*000*0#", keep);
+            replies.remove("*000#"); replies.remove("*000*2#");
+            ly.emad.roam.FakeUssdActivity.tree.clear();
+            Store.forget(ctx, "s2", Codes.DATA);
+        }
+    }
+
+    static void t32body() {
         try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
             waitIdle();
             Ussd.sent.clear();
             ly.emad.roam.UssdWin.typed.clear();
+            ly.emad.roam.FakeUssdActivity.visited.clear();
+            Store.forget(ctx, "s2", Codes.DATA);
             waitView(s, "line.refresh.s2", 8000);
             click(s, "line.refresh.s2");
             String d = waitText(s, "line.data.s2", "3.2");
@@ -1055,12 +1078,6 @@ public class RasedDeviceTest {
             assertEquals(List.of("2"), new ArrayList<>(ly.emad.roam.UssdWin.typed));
             for (String x : new String[]{"*000#|1", "*000#|3", "*000#|4"}) assertFalse("ما يختارش " + x, ly.emad.roam.FakeUssdActivity.visited.contains(x));
             shot("32-madar-window");
-        } finally {
-            companyWindowOff();
-            replies.put("*000*0#", keep);
-            replies.remove("*000#"); replies.remove("*000*2#");
-            ly.emad.roam.FakeUssdActivity.tree.clear();
-            Store.forget(ctx, "s2", Codes.DATA);
         }
     }
 
@@ -1077,8 +1094,8 @@ public class RasedDeviceTest {
             waitView(s, "codes.check.use", 60000);
             String box = text(s, "codes.check.st.*111#");
             assertTrue(box, box.contains("✕"));
-            assertTrue(text(s, "codes.check.st.*000*0#").contains("✓"));
-            assertTrue(text(s, "codes.check.st.*140#").contains("☰"));
+            assertTrue("النت", text(s, "codes.check.st.*000*0#").contains("✓"));
+            assertTrue("قائمة *140#", text(s, "codes.check.st.*140#").contains("☰"));
             // ما طلب حتى كود فيه فلوس
             for (String x : new String[]{"2|*112", "2|*140*5#", "2|*140*4*4#", "2|*001#"}) assertFalse(x, sentAny(x));
             shot("33-code-check");
