@@ -28,7 +28,9 @@ for i in range(len(lines)):
     if role == 'near':
         ide = at(x, -20); rc = at(x, -19)
     else:
-        sf.write('f_in.wav', x, sr)
+        # وشّة الخط جاية من الشبكة نفسها (تتضغط معاه)، 30 ديسيبل تحت الكلام
+        xn = x + rng.standard_normal(len(x)).astype('float32') * 10 ** ((rms_db(x) - 30) / 20)
+        sf.write('f_in.wav', xn, sr)
         if kind == 'line':
             if has_amr:
                 sh('ffmpeg', '-y', '-i', 'f_in.wav', '-af', 'highpass=f=300,lowpass=f=3400', '-ar', '8000', '-c:a', 'libopencore_amrnb', '-b:a', '12.2k', 'f.amr')
@@ -46,7 +48,7 @@ for i in range(len(lines)):
         # سماعة الأذن في المايك: واطي، فيه صدى غرفة خفيف وضجة خط
         sf.write('f_net2.wav', y, sr)
         sh('ffmpeg', '-y', '-i', 'f_net2.wav', '-af', 'aecho=0.7:0.4:18|37:0.22|0.12', 'f_leak.wav')
-        rc = at(rd('f_leak.wav')[:len(y)], lvl) + rng.standard_normal(len(y)).astype('float32') * 10 ** (-52 / 20)
+        rc = at(rd('f_leak.wav')[:len(y)], lvl)
     n = len(ide)
     segs.append(dict(role=role, a=t, b=t + n))
     ideal += [ide, np.zeros(gap, 'float32')]

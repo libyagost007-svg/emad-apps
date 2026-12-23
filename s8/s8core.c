@@ -87,7 +87,7 @@ static void fft(double *re, double *im, int N, int inv) {
                 double t = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = t; } } }
     if (inv) for (int i = 0; i < N; i++) { re[i] /= N; im[i] /= N; }
 }
-static void denoise(float *x, int n, int rate) {
+static void denoise(float *x, int n, int rate, double gmin) {
     int N = rate >= 24000 ? 1024 : 512, H = N / 2, K = N / 2 + 1;
     int nfr = (n + H - 1) / H + 1; if (nfr < 3) return;
     double *win = malloc(sizeof(double) * N); for (int i = 0; i < N; i++) win[i] = sqrt(0.5 - 0.5 * cos(2 * M_PI * i / N));
@@ -105,7 +105,6 @@ static void denoise(float *x, int n, int rate) {
     for (int f = 0; f < nfr; f++) if (fe[f] <= thr) { for (int k = 0; k < K; k++) nz[k] += pw[f * K + k]; cnt++; }
     if (cnt == 0) cnt = 1; for (int k = 0; k < K; k++) nz[k] = nz[k] / cnt + 1e-9;
     double *prevA = calloc(K, sizeof(double));
-    const double gmin = 0.25; // -12 ديسيبل: الضجة تنزل والكلام ما يتعدنش (ما فيش صوت معدني)
     for (int f = 0; f < nfr; f++) {
         for (int i = 0; i < N; i++) { re[i] = pad[f * H + i] * win[i]; im[i] = 0; } fft(re, im, N, 0);
         for (int k = 0; k < K; k++) {
@@ -209,9 +208,12 @@ void s8_dsp(short *s, int n, int rate, int flags) {
     float *x = malloc(sizeof(float) * n);
     for (int i = 0; i < n; i++) x[i] = s[i];
     if (flags & S8_EQ) { Bq hp; bq_hp(&hp, rate, 80, 0.707); for (int i = 0; i < n; i++) x[i] = (float) bq_run(&hp, x[i]); }
-    if (flags & S8_DENOISE) denoise(x, n, rate);
+    // الأرضية: -12 ديسيبل (أو -8 الأخف) — الضجة تنزل والكلام ما يتعدنش، فما فيش صوت معدني
+    double gmin = (flags & S8_DNSOFT) ? 0.4 : 0.25;
+    if ((flags & S8_DENOISE) && !(flags & S8_DNAFTER)) denoise(x, n, rate, gmin);
     if (flags & S8_LEVELOLD) level_window(x, n, rate);
     else if (flags & S8_LEVEL) level(x, n, rate);
+    if ((flags & S8_DENOISE) && (flags & S8_DNAFTER)) denoise(x, n, rate, gmin);
     if (flags & S8_EQ) { Bq pk; bq_peak(&pk, rate, 2800, 0.9, 3.0); for (int i = 0; i < n; i++) x[i] = (float) bq_run(&pk, x[i]); }
     if (flags & (S8_LIMIT | S8_LEVEL | S8_LEVELOLD)) limit(x, n, rate);
     for (int i = 0; i < n; i++) { float v = x[i]; if (v > 32767) v = 32767; if (v < -32768) v = -32768; s[i] = (short) lrintf(v); }
@@ -231,9 +233,15 @@ unsigned char *s8_narrow(const short *pcm, int n, int rate, int *outn) {
     for (int i = 0; i < nf; i++) { double eh = 0, ea = 0;
         for (int j = i * F; j < (i + 1) * F; j++) { double h = bq_run(&h3, bq_run(&h2, bq_run(&h1, pcm[j]))); eh += h * h; ea += (double) pcm[j] * pcm[j]; }
         hd[i] = 10 * log10(eh / F + 1); ad[i] = 10 * log10(ea / F + 1); }
-    memcpy(so, hd, sizeof(double) * nf); qsort(so, nf, sizeof(double), cmpd); double hf = so[(int) (nf * 0.10)];
     memcpy(so, ad, sizeof(double) * nf); qsort(so, nf, sizeof(double), cmpd); double af = so[(int) (nf * 0.10)];
-    for (int i = 0; i < nf; i++) { act[i] = ad[i] > af + 9; wide[i] = hd[i] > hf + 10; }
+    // أرضية محلية للنطاق العالي (أقل قيمة في ثانية حوالين الإطار): الضجة الثابتة (وشّة الخط) ما تحسبش «عريض»
+    double *hs = malloc(sizeof(double) * nf);
+    for (int i = 0; i < nf; i++) { double s2 = 0; int c = 0; for (int j = i - 1; j <= i + 1; j++) if (j >= 0 && j < nf) { s2 += hd[j]; c++; } hs[i] = s2 / c; }
+    for (int i = 0; i < nf; i++) {
+        double lf = 1e9; for (int j = i - 50; j <= i + 50; j++) if (j >= 0 && j < nf && hs[j] < lf) lf = hs[j];
+        act[i] = ad[i] > af + 9; wide[i] = hd[i] > lf + 12;
+    }
+    free(hs);
     for (int i = 0; i < nf; i++) { int a = 0, w = 0;
         for (int j = i - 12; j <= i + 12; j++) if (j >= 0 && j < nf && act[j]) { a++; if (wide[j]) w++; }
         m[i] = a >= 5 && w * 10 < a; }

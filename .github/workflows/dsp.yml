@@ -33,7 +33,7 @@ jobs:
           mkdir -p out
           ffmpeg -loglevel error -y -t 45 -i phone.ogg -c:a flac out/$n-0-phone-original.flac
           ffmpeg -loglevel error -y -t 45 -i ideal16.wav -c:a flac out/$n-0-ideal-reference.flac
-          for t in A_current_8 K_autobw_8 L_aut_level_8 M_aut_level_dn_8 N_aut_level_dn_eq_8 A_current_24 L_aut_level_24 M_aut_level_dn_24 N_aut_level_dn_eq_24; do
+          for t in A_current_8 L_aut_level_8 Q_aut_level_dnsoft_8 R_aut_level_dnsoft_after_8 A_current_24 L_aut_level_24 Q_aut_level_dnsoft_24 R_aut_level_dnsoft_after_24; do
             [ -f $t.ogg ] || continue
             cp $t.ogg out/$n-$t.ogg
             ffmpeg -loglevel error -y -t 45 -i $t.ogg -c:a flac out/$n-$t.flac

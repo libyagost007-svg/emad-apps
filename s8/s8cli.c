@@ -10,11 +10,12 @@ int main(int c, char **v) {
   int target = atoi(v[8]);
   FILE *f = fopen(v[1], "rb"); fseek(f, 0, SEEK_END); long sz = ftell(f); fseek(f, 0, SEEK_SET);
   int n = sz / 2; short *s = malloc(sz); if (fread(s, 2, n, f) != (size_t) n) return 3; fclose(f);
+  int nnm = 0; unsigned char *nm = (flags & S8_AUTOBW) ? s8_narrow(s, n, rate, &nnm) : NULL; // على الصوت الأصلي قبل الرفع
   s8_dsp(s, n, rate, flags);
   FILE *d = fopen(v[11], "wb"); fwrite(s, 2, n, d); fclose(d);
   int maxn = n / (rate / 50) + 1; unsigned char *sp = calloc(maxn, 1);
   int nsp = s8_speech(s, n, rate, sp, maxn);
-  int nnm = 0; unsigned char *nm = (flags & S8_AUTOBW) ? s8_narrow(s, n, rate, &nnm) : NULL; o.nm = nm; o.nnm = nnm;
+  o.nm = nm; o.nnm = nnm;
   int nc = 0; for (int i = 0; i < nnm; i++) nc += nm[i];
   s8_gate(s, n, rate, sp, nsp, gate);
   S8Buf og = {0}, pk = {0};

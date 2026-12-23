@@ -16,13 +16,13 @@ cur_bw = NB if kind == 'line' else WB
 LVOLD, AUTOBW = 64, 32
 V = [
     ('A_current', 16000, 0, 0.08, 60, cur_bw, 9, 'الحالي في صدى 1.01'),
-    ('B_wide', 16000, 0, 0.08, 60, WB, 9, 'الحالي + نطاق عريض للكل'),
     ('K_autobw', 16000, AUTOBW, 0.08, 60, WB, 9, 'نطاق يتبدل كل جملة'),
     ('L_aut_level', 16000, AUTOBW | LEVEL | LIMIT, 0.08, 60, WB, 9, 'نطاق لكل جملة + رفع الطرف الواطي'),
-    ('M_aut_level_dn', 16000, AUTOBW | LEVEL | LIMIT | DEN, 0.08, 60, WB, 9, 'L + إزالة ضجة خفيفة'),
-    ('N_aut_level_dn_eq', 16000, AUTOBW | LEVEL | LIMIT | DEN | EQ, 0.08, 60, WB, 9, 'M + إبراز الحروف'),
-    ('O_aut_dn', 16000, AUTOBW | DEN, 0.08, 60, WB, 9, 'نطاق لكل جملة + إزالة ضجة بس'),
-    ('P_round1_E', 16000, LVOLD | LIMIT | EQ | DEN, 0.08, 60, WB, 9, 'أفضل الجولة الأولى (موازنة متحركة)'),
+    ('M_aut_level_dn', 16000, AUTOBW | LEVEL | LIMIT | DEN, 0.08, 60, WB, 9, 'L + إزالة ضجة'),
+    ('Q_aut_level_dnsoft', 16000, AUTOBW | LEVEL | LIMIT | DEN | 128, 0.08, 60, WB, 9, 'L + إزالة ضجة أخف'),
+    ('R_aut_level_dnsoft_after', 16000, AUTOBW | LEVEL | LIMIT | DEN | 128 | 256, 0.08, 60, WB, 9, 'L + إزالة ضجة أخف بعد الرفع'),
+    ('S_aut_level_dn_after', 16000, AUTOBW | LEVEL | LIMIT | DEN | 256, 0.08, 60, WB, 9, 'L + إزالة ضجة بعد الرفع'),
+    ('O_aut_dnsoft', 16000, AUTOBW | DEN | 128, 0.08, 60, WB, 9, 'نطاق لكل جملة + إزالة ضجة أخف بس'),
 ]
 def align(ref, deg):
     a = ref[:160000]; best, lag = -1e18, 0
@@ -84,7 +84,7 @@ for B in (8000, 24000):
         tag = f'{name}_{B // 1000}'
         out = sh('./s8/s8cli', f'rec{rate // 1000}.pcm', rate, flags, gate, fms, bw, cx, B, f'{tag}.ogg', f'{tag}.pkts', f'{tag}.dsp.pcm').split()
         kb = os.path.getsize(f'{tag}.ogg') * 8 / DUR / 1000
-        r = measure(tag, desc, kb, wav16(f'{tag}.ogg')); r['budget'] = B; r['speech_bps'] = int(out[0]); rows.append(r)
+        r = measure(tag, desc, kb, wav16(f'{tag}.ogg')); r['budget'] = B; r['speech_bps'] = int(out[0]); r['narrow'] = float(out[4]); rows.append(r); print(f'   {tag}: جمل ضيقة {float(out[4]):.0%}', flush=True)
         # نفس الملف بفك محسّن وقت التشغيل (NoLACE) — الحجم ما يتبدلش
         if False:
             try:
