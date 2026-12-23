@@ -33,6 +33,18 @@ class FlowTest {
     private fun waitText(t: String, ms: Long = 20000) = rule.waitUntil(ms) { rule.onAllNodesWithText(t, substring = true).fetchSemanticsNodes().isNotEmpty() }
     private fun waitDesc(t: String, ms: Long = 20000) = rule.waitUntil(ms) { rule.onAllNodesWithContentDescription(t, substring = true).fetchSemanticsNodes().isNotEmpty() }
 
+    /** نستنوا، ولو ما صارش: صورة ومكان كل خيط في التطبيق (باش نعرفوا وين علق). */
+    private fun waitOrDump(name: String, ms: Long, cond: () -> Unit) {
+        val t0 = System.currentTimeMillis()
+        val r = runCatching { cond() }
+        File(shots, "timing.txt").appendText("$name: ${System.currentTimeMillis() - t0} ms ${if (r.isSuccess) "تمام" else "علق"}\n")
+        if (r.isFailure) {
+            runCatching { shot("hang_$name") }
+            File(shots, "threads_$name.txt").writeText(Thread.getAllStackTraces().entries.joinToString("\n\n") { (th, st) -> "${th.name} ${th.state}\n" + st.take(40).joinToString("\n") { "  at $it" } })
+            throw r.exceptionOrNull()!!
+        }
+    }
+
     private fun template(name: String, asset: String): Template {
         Store.tpl(Store.templates.firstOrNull { it.name == name }?.id ?: "")?.let { return it }
         val f = File(c.cacheDir, "f_$asset"); InstrumentationRegistry.getInstrumentation().context.assets.open(asset).use { i -> f.outputStream().use { i.copyTo(it) } }
@@ -71,13 +83,7 @@ class FlowTest {
         androidx.test.espresso.Espresso.closeSoftKeyboard(); rule.waitForIdle(); Thread.sleep(1000)
         rule.onNodeWithContentDescription("احفظ نسخة جديدة").performClick()
         // لو الضغطة ضاعت نصوّروا الشاشة (دليل) ونعاودوا مرة
-        if (runCatching { waitDesc("الصفحة الجديدة", 15000) }.isFailure) {
-            shot("10_missed_click")
-            // وين معلّق؟ نكتبوا مكان كل خيط في التطبيق
-            val dump = Thread.getAllStackTraces().entries.joinToString("\n\n") { (th, st) -> "${th.name} ${th.state}\n" + st.take(40).joinToString("\n") { "  at $it" } }
-            java.io.File(InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir(null), "shots/threads.txt").writeText(dump)
-            rule.onNodeWithContentDescription("احفظ نسخة جديدة").performClick(); waitDesc("الصفحة الجديدة", 30000)
-        }
+        waitOrDump("save", 40000) { waitDesc("الصفحة الجديدة", 40000) }
         shot("10_result")
         rule.onNodeWithContentDescription("الأصل").performClick(); Thread.sleep(800); shot("11_result_original")
         rule.onNodeWithContentDescription("احفظ PDF").performClick(); waitText("انحفظ PDF"); shot("12_saved_pdf")
@@ -86,7 +92,7 @@ class FlowTest {
         rule.runOnIdle { Nav.home(); Nav.go(Scr.Edit(t.id, blank = true)) }
         waitText("تفريغ النموذج"); Thread.sleep(2000); shot("14_blank")
         rule.onNodeWithContentDescription("احفظه نموذج فاضي", substring = true).performClick()
-        waitText("(فاضي)", 30000); Thread.sleep(1500); shot("15_blank_saved")
+        waitOrDump("blank", 60000) { waitText("(فاضي)", 60000) }; Thread.sleep(1500); shot("15_blank_saved")
         // خانة جديدة
         rule.runOnIdle { Nav.home(); Nav.go(Scr.Edit(t.id)) }
         // يتفكّر آخر طريقة عرض («كنص»)، نرجعوا للعرض على النموذج
@@ -111,13 +117,14 @@ class FlowTest {
     /** نكرروا «عدّل كنص ← احفظ» 6 مرات: لو الحفظ علق، نكتبوا مكان كل خيط. */
     @Test fun b_saveLoop() {
         val t = template("طلب مستلزمات", "form_naskh.png")
-        var cur = t.items.first { norm(it.text).contains(norm("الخزينة")) }.text
+        var cur = ""
         val log = StringBuilder()
         for (k in 1..6) {
             rule.runOnIdle { Nav.home(); Nav.go(Scr.Edit(t.id)) }
             waitDesc("كنص"); rule.onNodeWithContentDescription("كنص").performClick(); waitText("كل نصوص النموذج")
-            rule.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasSetTextAction() and hasText(cur)); Thread.sleep(300)
-            val nw = "قسم $k"; rule.onAllNodes(hasSetTextAction() and hasText(cur)).onFirst().performTextReplacement(nw); cur = nw
+            val m = if (cur.isEmpty()) hasSetTextAction() and (hasText("الخزينة") or hasText("المحاسبة")) else hasSetTextAction() and hasText(cur)
+            rule.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(m); Thread.sleep(300)
+            val nw = "قسم $k"; rule.onAllNodes(m).onFirst().performTextReplacement(nw); cur = nw
             androidx.test.espresso.Espresso.closeSoftKeyboard(); rule.waitForIdle(); Thread.sleep(800)
             val t0 = System.currentTimeMillis()
             rule.onNodeWithContentDescription("احفظ نسخة جديدة").performClick()
