@@ -3003,11 +3003,13 @@ def s_style():
     """3.1.1: the blue (all its shades in the settings) and the font, on the keyboard."""
     st = kb.state() if ensure_kb() else None
     check(st and st.get("accent") == "0A84FF", "the keyboard's accent is iPhone's dark blue by default (%r)" % (st and st.get("accent")))
-    check(st and st.get("font") == "ios", "the font is «آيفون القديم» by default (%r)" % (st and st.get("font")))
+    check(st and st.get("font") == "phone", "the keys draw with the phone's font, as in 3.1 (%r)" % (st and st.get("font")))
+    check(st and st.get("ui_font") == "ios", "the settings font is «آيفون القديم» by default (%r)" % (st and st.get("ui_font")))
     if set_prefs({"accent": "3478F6", "font": "tajawal"}, "blue and font") and ensure_kb():
         st = kb.wait_state(lambda s: s.get("accent") == "3478F6", 3)
-        check(st and st.get("font") == "tajawal", "a chosen blue and font reach the keyboard (%r %r)"
-              % (kb.state().get("accent"), kb.state().get("font")))
+        check(st and st.get("accent") == "3478F6" and st.get("ui_font") == "tajawal",
+              "a chosen blue reaches the keyboard and the font choice is saved (%r %r)" % (kb.state().get("accent"), kb.state().get("ui_font")))
+        check(st and st.get("font") == "phone", "a chosen settings font leaves the keys on the phone's font (%r)" % (st and st.get("font")))
         shot("style-tajawal")
         set_prefs({"accent": None, "font": None}, "blue and font back")
     if open_page("style"):
@@ -3015,7 +3017,7 @@ def s_style():
         n = sum(1 for b in ("أزرق آيفون (غامق)", "أزرق آيفون (فاتح)", "أزرق الكيبورد", "أفتح شوية")
                 if ui.find("desc:لون مِداد: " + b, d) or ui.find("desc:لون مِداد: " + b + "، مختار", d))
         check(n == 4, "«اللون والخط والشريط» shows the four blues (%d)" % n)
-        check(find_scrolling("desc:خط مِداد: تجوال", 4), "the page has the font choices (خط مِداد: تجوال)")
+        check(find_scrolling("desc:خط صفحات الإعدادات: تجوال", 4), "the page has the settings font choices (خط صفحات الإعدادات: تجوال)")
         check(find_scrolling("text:أزرار تحديد الكل ونسخ ولصق", 6), "the page has the pills switch")
         shot("style-page")
     no_crash("style")

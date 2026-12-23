@@ -178,10 +178,12 @@ public final class SugBar extends View {
             }
             text.setColor(s.kind == Suggester.Sug.PHRASE || s.kind == Suggester.Sug.EMOJI_X ? look.barAccent : look.barText);
             text.setTextSize(ts);
-            text.setTypeface(i == 0 && s.kind != Suggester.Sug.EMOJI_X ? look.fontBold : look.font);
+            text.setTypeface(look.font);
+            text.setFakeBoldText(i == 0 && s.kind != Suggester.Sug.EMOJI_X);  // as 3.1 drew the first suggestion
             CharSequence t = TextUtils.ellipsize(s.text, text, r.width() - look.dp(10), TextUtils.TruncateAt.END);
             Paint.FontMetrics fm = text.getFontMetrics();
             c.drawText(t, 0, t.length(), r.centerX(), r.centerY() - (fm.ascent + fm.descent) / 2f, text);
+            text.setFakeBoldText(false);
             if (i < items.size() - 1) {
                 RectF nx = cells.get(i + 1);
                 float x = nx.left > r.left ? r.right : r.left;

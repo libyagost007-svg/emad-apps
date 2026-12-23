@@ -204,8 +204,8 @@ final class Pages {
             TextView sample = Ui.text(c, "السلام عليكم ورحمة الله · Hello 123", 18, 400, Ui.TEXT);
             sample.setPadding(Ui.dp(c, 18), Ui.dp(c, 4), Ui.dp(c, 18), Ui.dp(c, 14));
             sample.setContentDescription("مثال الخط");
-            col.addView(group(choice(Prefs.FONT, ly.emad.midad.core.Style.DEFAULT_FONT, "خط مِداد",
-                    "واحد للإعدادات والكيبورد. «آيفون القديم» أقرب بديل مجاني لخط iOS 7، و«آريل» هو Arimo بنفس مقاسات آريل", fonts), sample));
+            col.addView(group(choice(Prefs.FONT, ly.emad.midad.core.Style.DEFAULT_FONT, "خط صفحات الإعدادات",
+                    "لصفحات مِداد بس. الكيبورد يقعد بخط التليفون زي ما كان. «آيفون القديم» أقرب بديل مجاني لخط iOS 7، و«آريل» هو Arimo بنفس مقاسات آريل", fonts), sample));
             col.addView(Ui.section(c, "الشريط"));
             col.addView(group(sw(Prefs.EDIT_ROW, true, "أزرار تحديد الكل ونسخ ولصق", "صف فوق الشريط، تخفيه وتظهره من هني")));
             col.addView(noteBox("جرّب في الكيبورد اللي تحت: كل تغيير يبان على طول."));

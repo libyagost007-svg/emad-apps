@@ -78,7 +78,8 @@ public final class Style {
                 t = b.setSystemFallback("sans-serif").setStyle(new FontStyle(weightFor(id, weight), FontStyle.FONT_SLANT_UPRIGHT)).build();
             } catch (Throwable e) { t = null; }
         }
-        if (t == null) t = Typeface.create(Typeface.DEFAULT, weight, false);
+        // «خط التليفون»: the very same faces 3.1 drew with (Paint's default), not a rebuilt copy
+        if (t == null) t = weight >= 600 ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT;
         cache.put(key, t);
         return t;
     }
@@ -101,6 +102,24 @@ public final class Style {
         if (v instanceof android.view.ViewGroup) {
             android.view.ViewGroup g = (android.view.ViewGroup) v;
             for (int i = 0; i < g.getChildCount(); i++) fontTree(g.getChildAt(i), plain, bold);
+        }
+    }
+
+    /** The keyboard's panels: the phone's own font at each text's weight, as 3.1 drew them (Typeface.create(DEFAULT, w)). */
+    public static void phoneTree(android.view.View v) {
+        if (v instanceof android.widget.TextView) {
+            android.widget.TextView t = (android.widget.TextView) v;
+            if (hasLetter(t.getText())) {
+                Typeface cur = t.getTypeface();
+                int w = cur == null ? 400 : (cur.isBold() ? Math.max(700, cur.getWeight()) : cur.getWeight());
+                Typeface want = Typeface.create(Typeface.DEFAULT, w, false);
+                if (cur != want) t.setTypeface(want);
+                t.setFallbackLineSpacing(true);
+            }
+        }
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) phoneTree(g.getChildAt(i));
         }
     }
 

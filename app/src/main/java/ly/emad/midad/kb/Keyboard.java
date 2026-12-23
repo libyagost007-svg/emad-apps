@@ -768,7 +768,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         keyArea.setPanel(v);
         kv.setVisibility(View.INVISIBLE);
         try { p.onShow(); } catch (Throwable ignored) { }
-        ly.emad.midad.core.Style.fontTree(v, look.font, look.fontBold);
+        ly.emad.midad.core.Style.phoneTree(v);
         out.schedule();
     }
 
@@ -796,7 +796,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
 
     @Override public int[] colors() { return look.colors(); }
 
-    @Override public void restyle(View v) { ly.emad.midad.core.Style.fontTree(v, look.font, look.fontBold); }
+    @Override public void restyle(View v) { ly.emad.midad.core.Style.phoneTree(v); }
 
     @Override public void changed() {
         if (panel != null) afterEdit(); else out.schedule();
@@ -843,7 +843,8 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
                     .append(KeyboardView.clean(all.substring(cur, Math.min(all.length(), cur + 3)))).append('\n');
         }
         s.append("accent ").append(String.format("%06X", look.accent & 0xFFFFFF)).append('\n');
-        s.append("font ").append(ly.emad.midad.core.Style.fontId(src)).append('\n');
+        s.append("font phone\n");  // the keys always draw with the phone's font (3.1.2)
+        s.append("ui_font ").append(ly.emad.midad.core.Style.fontId(src)).append('\n');
         if (bar.getWidth() > 0) {
             bar.getLocationOnScreen(loc);
             s.append("bar_box ").append(loc[0]).append(' ').append(loc[1]).append(' ').append(loc[0] + bar.getWidth()).append(' ')

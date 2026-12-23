@@ -46,9 +46,10 @@ public final class Look {
     public Look(Context c, Prefs.Src src) {
         density = c.getResources().getDisplayMetrics().density;
         String id = src == null ? "" : src.s(Prefs.THEME, "");
-        String fid = ly.emad.midad.core.Style.fontId(src);
-        font = ly.emad.midad.core.Style.typeface(c, fid, 400);
-        fontBold = ly.emad.midad.core.Style.typeface(c, fid, 600);
+        // 3.1.2, his words «خلي خط السابق … نقصد تغيير خط اعدادات التطبيق»: the keys keep the phone's font as 3.1 drew
+        // them; «خط مِداد» is for the settings pages only
+        font = android.graphics.Typeface.DEFAULT;
+        fontBold = android.graphics.Typeface.DEFAULT_BOLD;
         int blue = ly.emad.midad.core.Style.accent(src);
         KTheme t = null;
         try { t = Themes.resolve(c, id); } catch (Throwable ignored) { }
