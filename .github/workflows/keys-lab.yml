@@ -1,0 +1,82 @@
+name: Signing keys lab (throwaway key only)
+on:
+  push: { branches: [keys-lab], paths: [.github/workflows/keys-lab.yml, .github/tools/keybox.mjs, .github/actions/**] }
+  workflow_dispatch:
+permissions: { contents: write, actions: read }
+# A public, worthless passphrase. keybox.mjs refuses it for every real app.
+env: { LAB: "lab-only-7Rk2vQ9xTn4Lw8Zb3Hc6Yd1Fm5Gp" }
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    outputs: { fresh: "${{ steps.s.outputs.fresh }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with: { path: /tmp/fallback.keystore, key: keyslab-fallback-keystore-v1 }
+      - id: s
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          if [ -f keys/keyslab.keybox ]; then echo "already sealed by an earlier run; this run only opens it"; exit 0; fi
+          [ -s /tmp/fallback.keystore ] || keytool -genkeypair -keystore /tmp/fallback.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 12000 -dname "CN=KeysLab throwaway"
+          F=$(node .github/tools/keybox.mjs fp /tmp/fallback.keystore)
+          sed -i '/^keyslab\t/d' keys/certs.tsv; printf 'keyslab\t%s\tkeyslab-fallback-keystore-v1\tkeys-lab\n' "$F" >> keys/certs.tsv
+          mkdir -p keys/lab; gh release download munazzif-v1.0 -p '*.apk' -O keys/lab/published.apk --clobber
+          S=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/apksigner
+          $S sign --ks /tmp/fallback.keystore --ks-pass pass:android --ks-key-alias androiddebugkey --v4-signing-enabled false keys/lab/published.apk
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add keys; git commit -qm "lab: throwaway published app [skip ci]"; git push -q; echo "fresh=1" >> "$GITHUB_OUTPUT"
+  seal:
+    needs: setup
+    if: ${{ needs.setup.outputs.fresh == '1' }}
+    uses: ./.github/workflows/keys.yml
+    with: { mode: seal }
+    secrets: { APP_KEYS_PASSPHRASE: "lab-only-7Rk2vQ9xTn4Lw8Zb3Hc6Yd1Fm5Gp" }
+  build:
+    name: A later build signs an update from the encrypted file (no cache)
+    needs: [setup, seal]
+    if: ${{ !cancelled() && !failure() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ github.ref_name }}" }
+      - uses: ./.github/actions/signing-key
+        with: { app: keyslab, passphrase: "${{ env.LAB }}", out: /tmp/k.keystore }
+      - name: Sign the update with the opened key, and a copy with a different key
+        run: |
+          S=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/apksigner
+          curl -sSfLo update.apk "https://github.com/$GITHUB_REPOSITORY/releases/download/munazzif-v1.0/Munazzif-1.0.apk"; cp update.apk other.apk
+          keytool -genkeypair -keystore /tmp/o.ks -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 100 -dname "CN=Other"
+          $S sign --ks /tmp/k.keystore --ks-pass pass:android --ks-key-alias androiddebugkey --v4-signing-enabled false update.apk
+          $S sign --ks /tmp/o.ks --ks-pass pass:android --ks-key-alias androiddebugkey --v4-signing-enabled false other.apk
+          for f in keys/lab/published.apk update.apk other.apk; do echo "$f $($S verify --print-certs $f | grep -m1 -i 'SHA-256 digest')"; done
+          cat > inst.sh <<'S'
+          set -e
+          adb install keys/lab/published.apk | tee i1.txt; grep -q Success i1.txt
+          adb install -r update.apk | tee i2.txt; grep -q Success i2.txt
+          adb install -r other.apk 2>&1 | tee i3.txt || true; grep -q INSTALL_FAILED_UPDATE_INCOMPATIBLE i3.txt
+          echo "PASS: the update installs over the published app, a different key is refused"
+          S
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with: { api-level: 34, target: google_apis, arch: x86_64, disable-animations: true, emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim, script: bash inst.sh }
+  refuse:
+    name: Every wrong case stops the build
+    needs: [setup, seal]
+    if: ${{ !cancelled() && !failure() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ github.ref_name }}" }
+      - { id: nosecret, continue-on-error: true, uses: ./.github/actions/signing-key, with: { app: keyslab, passphrase: "${{ secrets.NO_SUCH_SECRET }}", out: /tmp/a.ks } }
+      - { id: wrong, continue-on-error: true, uses: ./.github/actions/signing-key, with: { app: keyslab, passphrase: "lab-only-WRONG-0123456789abcdef", out: /tmp/a.ks } }
+      - { id: nobox, continue-on-error: true, uses: ./.github/actions/signing-key, with: { app: souq, passphrase: "xlab-7Rk2vQ9xTn4Lw8Zb3Hc6Yd1", out: /tmp/a.ks } }
+      - run: "cp keys/certs.tsv /tmp/c; sed -i 's/^keyslab\\t[0-9a-f]\\{8\\}/keyslab\\t00000000/' keys/certs.tsv; grep keyslab keys/certs.tsv"
+      - { id: otherkey, continue-on-error: true, uses: ./.github/actions/signing-key, with: { app: keyslab, passphrase: "${{ env.LAB }}", out: /tmp/a.ks } }
+      - run: "cp /tmp/c keys/certs.tsv; node -e \"const f='keys/keyslab.keybox',fs=require('fs'),b=JSON.parse(fs.readFileSync(f));b.data=(b.data[0]=='A'?'B':'A')+b.data.slice(1);fs.writeFileSync(f,JSON.stringify(b))\""
+      - { id: changed, continue-on-error: true, uses: ./.github/actions/signing-key, with: { app: keyslab, passphrase: "${{ env.LAB }}", out: /tmp/a.ks } }
+      - run: |
+          echo "no secret=${{ steps.nosecret.outcome }} wrong=${{ steps.wrong.outcome }} no file=${{ steps.nobox.outcome }} other key=${{ steps.otherkey.outcome }} changed file=${{ steps.changed.outcome }}"
+          [ "${{ steps.nosecret.outcome }}${{ steps.wrong.outcome }}${{ steps.nobox.outcome }}${{ steps.otherkey.outcome }}${{ steps.changed.outcome }}" = failurefailurefailurefailurefailure ]
+          [ ! -e /tmp/a.ks ]; ls /tmp/*.part 2>/dev/null && exit 1; echo "PASS: 5 of 5 stopped, no key was left or made"
