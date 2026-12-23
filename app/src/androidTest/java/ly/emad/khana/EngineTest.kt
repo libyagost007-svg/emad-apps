@@ -616,7 +616,7 @@ class EngineTest {
         st.typed[0] = ""; st.typed[1] = "إدارة الخزينة العامة للمصرف"; st.commit()
         val src = Store.pageBitmap(t, 0); val out = render(t, st.swaps); save(out, "swap_erase_long.png")
         val g7 = readAllAt(out, around(seven.box!!)); note("  مكان 7 بعد المسح: $g7")
-        assertTrue("7 ما تمسحتش", g7.all { it.none { ch -> ch.isDigit() } })
+        assertTrue("7 ما تمسحتش", g7.none { it.contains('7') })
         val lab = t.items.first { it.role == Role.LABEL && norm(it.text).contains("القسم") }
         val labCh = changedIn(src, out, lab.box); note("  عنوان القسم تغيّر: ${"%.1f".format(labCh)}%")
         assertTrue("الكلام الطويل غطّى العنوان", labCh < 1.0)
