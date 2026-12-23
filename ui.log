@@ -1,0 +1,260 @@
+Performing Streamed Install
+Success
+Performing Streamed Install
+Success
+-rw-r--r-- 1 runner runner 117836 Jan  1  1981 /tmp/apk/assets/speech.mp3
+ext1.wav: 1 file pushed, 0 skipped. 0.6 MB/s (192044 bytes in 0.328s)
+/tmp/apk/assets/speech.mp3: 1 file pushed, 0 skipped. 143.4 MB/s (117836 bytes in 0.001s)
+/tmp/apk/assets/speech.mp3: 1 file pushed, 0 skipped. 125.2 MB/s (117836 bytes in 0.001s)
+/tmp/apk/assets/speech.mp3: 1 file pushed, 0 skipped. 142.8 MB/s (117836 bytes in 0.001s)
+ring.wav: 1 file pushed, 0 skipped. 347.8 MB/s (800044 bytes in 0.002s)
+Row: 0 display_name=سالم بوزيد, data1=+218 91-555-0001
+Row: 1 display_name=عادل الفيتوري, data1=00218917770002
+Row: 2 display_name=KhaledSharif, data1=0911222555
+Row: 3 display_name=نوري, data1=0917770003
+/sdcard/Android/media/com.catalinagroup.callrecorder/CubeCallRecorder/All:
+total 1148
+-rw-rw---- 1 u0_a184 media_rw 117836 1981-01-01 01:01 0915550001 2026-12-22 06-00-00.mp3
+-rw-rw---- 1 u0_a184 media_rw 800044 2026-12-23 00:25 0916660009 2026-12-22 05-00-00.wav
+-rw-rw---- 1 u0_a184 media_rw 117836 1981-01-01 01:01 Call@هدى_20261222080000.mp3
+-rw-rw---- 1 u0_a184 media_rw 117836 1981-01-01 01:01 علي (0912223344) 2026-12-22 09-00-00.mp3
+
+/sdcard/Recordings/Call:
+total 192
+-rw-rw---- 1 u0_a184 media_rw 192044 2026-12-23 00:25 Call recording محمد_241222_101530.wav
+INSTRUMENTATION_STATUS: class=ly.emad.sada.AppCallTest
+INSTRUMENTATION_STATUS: test=unansweredCallIsNotKept
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=ly.emad.sada.AppCallTest
+INSTRUMENTATION_STATUS: test=unansweredCallIsNotKept
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=ly.emad.sada.AppCallTest
+INSTRUMENTATION_STATUS: test=answeredCallLosesTheRinging
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=ly.emad.sada.AppCallTest
+INSTRUMENTATION_STATUS: test=answeredCallLosesTheRinging
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=ly.emad.sada.AppCallTest
+INSTRUMENTATION_STATUS: test=noSignalsKeepsWholeRecording
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=ly.emad.sada.AppCallTest
+INSTRUMENTATION_STATUS: test=noSignalsKeepsWholeRecording
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=ly.emad.sada.AsrSilenceTest
+INSTRUMENTATION_STATUS: test=silenceMakesNoTextAndTimesStayRight
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=ly.emad.sada.AsrSilenceTest
+INSTRUMENTATION_STATUS: test=silenceMakesNoTextAndTimesStayRight
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=ly.emad.sada.AudioEditTest
+INSTRUMENTATION_STATUS: test=encodeDecodeEveryFormat
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=ly.emad.sada.AudioEditTest
+INSTRUMENTATION_STATUS: test=encodeDecodeEveryFormat
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=ly.emad.sada.AudioEditTest
+INSTRUMENTATION_STATUS: test=mergeWithGapAndMixedRates
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=ly.emad.sada.AudioEditTest
+INSTRUMENTATION_STATUS: test=mergeWithGapAndMixedRates
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=ly.emad.sada.AudioEditTest
+INSTRUMENTATION_STATUS: test=saveTrimAndMergeIntoLibrary
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=ly.emad.sada.AudioEditTest
+INSTRUMENTATION_STATUS: test=saveTrimAndMergeIntoLibrary
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=ly.emad.sada.AudioEditTest
+INSTRUMENTATION_STATUS: test=decodesAllInputFormats
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=ly.emad.sada.AudioEditTest
+INSTRUMENTATION_STATUS: test=decodesAllInputFormats
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=ly.emad.sada.AudioEditTest
+INSTRUMENTATION_STATUS: test=trimKeepAndRemove
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=ly.emad.sada.AudioEditTest
+INSTRUMENTATION_STATUS: test=trimKeepAndRemove
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=ly.emad.sada.GeminiTest
+INSTRUMENTATION_STATUS: test=refusedKeyFallsBackToPhoneEngine
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=ly.emad.sada.GeminiTest
+INSTRUMENTATION_STATUS: test=refusedKeyFallsBackToPhoneEngine
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=ly.emad.sada.GeminiTest
+INSTRUMENTATION_STATUS: test=requestAndParse
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=ly.emad.sada.GeminiTest
+INSTRUMENTATION_STATUS: test=requestAndParse
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=ly.emad.sada.OpusTuneTest
+INSTRUMENTATION_STATUS: test=opusSizeAndClarity
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=ly.emad.sada.OpusTuneTest
+INSTRUMENTATION_STATUS: test=opusSizeAndClarity
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=ly.emad.sada.PublicCopyTest
+INSTRUMENTATION_STATUS: test=oldRecordingsGetCopiesOnce
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=ly.emad.sada.PublicCopyTest
+INSTRUMENTATION_STATUS: test=oldRecordingsGetCopiesOnce
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=ly.emad.sada.PublicCopyTest
+INSTRUMENTATION_STATUS: test=copyForComputerWithNameAndTags
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=ly.emad.sada.PublicCopyTest
+INSTRUMENTATION_STATUS: test=copyForComputerWithNameAndTags
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=ly.emad.sada.Sada8Test
+INSTRUMENTATION_STATUS: test=lineCallBecomes8kbps
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=ly.emad.sada.Sada8Test
+INSTRUMENTATION_STATUS: test=lineCallBecomes8kbps
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=ly.emad.sada.Sada8Test
+INSTRUMENTATION_STATUS: test=whatsappCallBecomes8kbpsAndStillTranscribes
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=ly.emad.sada.Sada8Test
+INSTRUMENTATION_STATUS: test=whatsappCallBecomes8kbpsAndStillTranscribes
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=ly.emad.sada.Sada8Test
+INSTRUMENTATION_STATUS: test=maxQualitySourceEndsAt8kbps
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=ly.emad.sada.Sada8Test
+INSTRUMENTATION_STATUS: test=maxQualitySourceEndsAt8kbps
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=ly.emad.sada.Sada8Test
+INSTRUMENTATION_STATUS: test=silentRecordingStaysPlayable
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=ly.emad.sada.Sada8Test
+INSTRUMENTATION_STATUS: test=silentRecordingStaysPlayable
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=ly.emad.sada.ScreensTest
+INSTRUMENTATION_STATUS: test=a_library
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=ly.emad.sada.ScreensTest
+INSTRUMENTATION_STATUS: test=a_library
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=ly.emad.sada.ScreensTest
+INSTRUMENTATION_STATUS: test=b_player_trim
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=ly.emad.sada.ScreensTest
+INSTRUMENTATION_STATUS: test=b_player_trim
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=ly.emad.sada.ScreensTest
+INSTRUMENTATION_STATUS: test=c2_cut_parts
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=ly.emad.sada.ScreensTest
+INSTRUMENTATION_STATUS: test=c2_cut_parts
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=ly.emad.sada.ScreensTest
+INSTRUMENTATION_STATUS: test=c_merge
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=ly.emad.sada.ScreensTest
+INSTRUMENTATION_STATUS: test=c_merge
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=ly.emad.sada.ScreensTest
+INSTRUMENTATION_STATUS: test=d_settings
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=ly.emad.sada.ScreensTest
+INSTRUMENTATION_STATUS: test=d_settings
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=ly.emad.sada.ScreensTest
+INSTRUMENTATION_STATUS: test=e_settings_tabs_sim
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=ly.emad.sada.ScreensTest
+INSTRUMENTATION_STATUS: test=e_settings_tabs_sim
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=ly.emad.sada.ScreensTest
+INSTRUMENTATION_STATUS: test=f_cube_samsung_tabs
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=ly.emad.sada.ScreensTest
+INSTRUMENTATION_STATUS: test=f_cube_samsung_tabs
+INSTRUMENTATION_STATUS_CODE: 0
+I/SadaAsr ( 5705): init /data/user/0/ly.emad.sada/no_backup/asr-turbo.bin -> 0x7ce81df19c50
+I/SadaAsr ( 5705): transcribed 59592ms audio in 84302ms, 2 segments, skipped 0 quiet chunks, threads=3
+I/SadaTest( 5705): سكوت+كلام+سكوت: 20s السلام عليكم يا خالد. الحوالة وصلت للمصرف اليوم الصبح. مية ألف دينار. | 29s والفرع في بنغازي يفتح بكرة الساعة ثمانية. | 
+I/SadaTest( 5705): صيغة rt_0.ogg = 9524 بايت لـ 3 ثواني
+I/SadaTest( 5705): صيغة rt_1.awb = 9159 بايت لـ 3 ثواني
+I/SadaTest( 5705): صيغة rt_2.amr = 4806 بايت لـ 3 ثواني
+I/SadaTest( 5705): صيغة rt_3.m4a = 15102 بايت لـ 3 ثواني
+I/SadaAsr ( 5705): transcribed 14597ms audio in 41879ms, 1 segments, skipped 0 quiet chunks, threads=3
+I/SadaAsr ( 5705): transcribed 14592ms audio in 41912ms, 1 segments, skipped 0 quiet chunks, threads=3
+I/SadaTest( 5705): Opus تفريغ: السلام عليكم يا خالد. الحوالة وصلت للمصرف اليوم الصبح مية ألف دينار والفرع في بنغازي يفتح بكرة الساعة ثمانية. 
+I/SadaTest( 5705): Opus مرجع (الأصل): كلمات=6/7
+I/SadaAsr ( 5705): transcribed 14597ms audio in 42226ms, 1 segments, skipped 0 quiet chunks, threads=3
+I/SadaTest( 5705): Opus تفريغ: السلام عليكم يا خالد. الحوالة وصلت للمصرف اليوم الصبحي. مية ألف دينار. والفرع في بنغازي يفتح بكرة الساعة ثمانية. 
+I/SadaTest( 5705): Opus 16kHz 12kbps: 88 ك.ب/دقيقة، كلمات=6/7
+I/SadaAsr ( 5705): transcribed 14596ms audio in 42011ms, 1 segments, skipped 0 quiet chunks, threads=3
+I/SadaTest( 5705): Opus تفريغ: السلام عليكم يا خالد. الحوالة وصلت للمصرف اليوم الصبح مية ألف دينار، والفرع في بنغازي يفتح بكرة الساعة ثمانية. 
+I/SadaTest( 5705): Opus 24kHz 16kbps: 117 ك.ب/دقيقة، كلمات=6/7
+I/SadaAsr ( 5705): transcribed 14596ms audio in 41456ms, 1 segments, skipped 0 quiet chunks, threads=3
+I/SadaTest( 5705): Opus تفريغ: السلام عليكم يا خالد. الحوالة وصلت للمصرف اليوم الصبح مية ألف دينار والفرع في بنغازي يفتح بكرة الساعة ثمانية. 
+I/SadaTest( 5705): Opus 24kHz 24kbps: 171 ك.ب/دقيقة، كلمات=6/7
+I/SadaTest( 5705): Opus الافتراضي 24kHz 16kbps: 117 ك.ب/دقيقة
+I/SadaTest( 5705): صدى 8 خط: 118210 ← 40019 بايت، 7.77 كيلوبت
+I/SadaTest( 5705): صدى 8 واتساب: 118210 ← 40941 بايت، 7.95 كيلوبت
+I/SadaAsr ( 5705): transcribed 41213ms audio in 85421ms, 3 segments, skipped 0 quiet chunks, threads=3
+I/SadaTest( 5705): تفريغ صدى 8: السلام عليكم يا خالد، الحوالة وصلت للمصرف اليوم الصبحي، مية ألف دينار، والفرع في بنغازي يفتح بكرة الساعة ثمانية. السلام عليكم يا خالد، الحوالة وصلت للمصرف اليوم الصبحي. مية ألف دينار، والفرع في بنغازي يفتح بكرة الساعة ثمانية. 
+I/SadaTest( 5705): عالية جدًا + صدى 8: 158244 ← 40737 بايت، 7.91 كيلوبت
+I/SadaTest( 5705): فتح التسجيل من المكتبة: 857 مل
+I/SadaTest( 5705): فتح شاشة القص: 1864 مل
+I/SadaAsr ( 5705): transcribed 55313ms audio in 1441ms, 0 segments, skipped 0 quiet chunks, threads=3
+I/SadaAsr ( 5705): transcribed 322056ms audio in 301287ms, 0 segments, skipped 0 quiet chunks, threads=3
+I/SadaTest( 5705): أيقونة الخط: خط|app:com.google.android.dialer
+I/SadaAsr ( 5705): transcribed 14592ms audio in 43657ms, 1 segments, skipped 0 quiet chunks, threads=3
+I/SadaTest( 5705): حساب الشريحة في المحاكي: 1
+I/SadaTest( 5705): الشريحة في القائمة: sim:1:+15551234567:icon «+15551234567»
+I/SadaAsr ( 5705): transcribed 14597ms audio in 41888ms, 1 segments, skipped 0 quiet chunks, threads=3
+I/SadaTest( 5705): التفريغ (42 ث): السلام عليكم يا خالد. الحوالة وصلت للمصرف اليوم الصبح مية ألف دينار والفرع في بنغازي يفتح بكرة الساعة ثمانية. 
+I/SadaTest( 5705): مكالمة تطبيق ذاتية: أندرويد بلّغ مكالمة جارية=true، مكالمة شريحة=false
+I/SadaAsr ( 5705): transcribed 3293ms audio in 5ms, 0 segments, skipped 1 quiet chunks, threads=3
+I/SadaTest( 5705): التسجيلات قبل 0 بعد 0
+I/AndroidRuntime( 5694): VM exiting with result code 0.
+01-library.png
+02-search-in-call.png
+03-player-from-search.png
+04-player.png
+04b-player-transcript.png
+04c-transcript-edit.png
+05-player-playing.png
+06-trim.png
+07-trim-cut-mode.png
+07b-trim-save.png
+08-after-trim.png
+09-merge-pick.png
+10-merge-list.png
+11-merged-player.png
+12-settings-rules.png
+12a-settings-top.png
+12b-settings-tab-order.png
+12c-settings-sim.png
+12z-settings-switches-quality.png
+13-settings-transcribe-cleanup.png
+14-cut.png
+15-cut-two-parts.png
+16-cut-saved.png
+17-edited-tab.png
+18-all-with-external.png
+19-cube-tab.png
+20-samsung-tab.png
+21-sada-tab.png
+22a-apps-sort.png
+22b-apps-whatsapp.png
+23-cube-player.png
+24-contact-names.png
+25-names-sim-whatsapp.png
+26-cube-rings-hidden.png
+27-cube-rings-shown.png
+28-swiped-to-sada.png
+29-custom-tab-order.png
+## مجلد كيوب فيه 2500 تسجيل: القائمة لازم تبان وما تتعطلش
+/tmp/apk/assets/speech.mp3: 1 file pushed, 0 skipped. 139.9 MB/s (117836 bytes in 0.001s)
+2500
+12-23 01:06:30.125  6021  6055 I SadaDiag: [مكتبة] القراءة كاملة: 2505 تسجيل في 2478 مل
+PASS: 2500 Cube files read in 3 s
+كيوب 2503
+PASS: Cube tab shows 2503
+PASS: Cube rows listed
+UI TESTS PASSED
