@@ -3169,9 +3169,12 @@ def main():
     # a = الصفحات والكتابة والاقتراحات والدوك وصفحة الجمل والترجمة؛ b = محرر الأزرار والتصميم الثقيل وكل اللي يحتاجه
     # (ومعاه السلايدرات والثيمات لأنهم يفحصوا زر اللغة وألوان ب من التصميم الثقيل).
     part = os.environ.get("MIDAD_PART", "").strip().lower()
-    A, B = part in ("", "a"), part in ("", "b")
+    # «b1» و«b2»: النص الثاني مقسوم على محاكيين؛ كل واحد يبني التصميم الثقيل وبعدين نص الأقسام اللي تحتاجه (بنفس الترتيب)
+    A = part in ("", "a")
+    B1, B2 = part in ("", "b", "b1"), part in ("", "b", "b2")
+    B = B1 or B2
     if part:
-        say("part «%s» of the device tests (the other part runs on another emulator at the same time)" % part)
+        say("part «%s» of the device tests (the other parts run on other emulators at the same time)" % part)
     if not section("install and enable", s_setup, apk):
         bad("cannot continue without the app")
     else:
@@ -3189,30 +3192,33 @@ def main():
         if B:
             if section("key editor: move, save, reset, «تجاهل», save sheet", s_editor_basics, need=200):
                 heavy = section("key editor: the heavy design", s_editor_heavy, need=240)
-            if heavy:
+            if heavy and B1:
                 section("the heavy design on the real keyboard", s_heavy_real)
                 section("saved settings (profiles)", s_profiles)
         if A:
             section("live dock on a settings page + «تجاهل»", s_live_dock)
-        if B:  # in part b: its language-key check needs the heavy design's «تبديل اللغة» key
+        if B1:  # with the heavy design: its language-key check needs the heavy design's «تبديل اللغة» key
             section("sliders and choices of the settings pages + «تجاهل»", s_settings_ui)
         if A:
             section("his phrases page", s_phrases)
-        if B and heavy:
+        if B1 and heavy:
             section("copy / paste / cut / select keys and the text menu", s_text_keys)
             section("bar tools when there are no suggestions", s_bar_tools)
             section("emoji", s_emoji)
             section("language switch by key only + emoji style", s_lang_key)
+        if B2 and heavy:
             section("clipboard", s_clipboard, need=120)
-        if B:  # in part b: it checks ب keeps the heavy design's own colours under every theme
+        if B2:  # with the heavy design: it checks ب keeps the heavy design's own colours under every theme
             section("themes and a key's own colour", s_themes)
         if A:
             section("floating translate", s_translate)
-        if B:
+        if B2:
             if heavy:
                 section("conflicts on the heavy design", s_conflicts, need=90)
             else:
                 bad("the heavy design was not built: the command-key, clipboard, emoji and conflict sections were skipped")
+        elif B1 and not heavy:
+            bad("the heavy design was not built: the command-key and emoji sections were skipped")
     say("\n=== crash watch  (%s) ===" % elapsed())
     Crashes.new()
     all_logs = ui.sh("logcat -d -b crash -v threadtime", timeout=40)

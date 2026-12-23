@@ -46,7 +46,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [a, b]
+        part: [a, b1, b2]
     env: { MIDAD_PART: "${{ matrix.part }}" }
     steps:
       - uses: actions/checkout@v4
@@ -57,7 +57,7 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Device tests on Android 14 emulator (part ${{ matrix.part }} of a, b)
+      - name: Device tests on Android 14 emulator (part ${{ matrix.part }} of a, b1, b2)
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -90,7 +90,7 @@ jobs:
       - name: Save test screens to branch "ci-${GITHUB_REF_NAME}"
         run: |
           mkdir -p /tmp/ci
-          for p in a b; do d=parts/screens-$p; [ -d $d ] || continue; cp $d/shot-*.png /tmp/ci/ 2>/dev/null; for f in $d/dump-*; do [ -e "$f" ] && cp "$f" "/tmp/ci/$p-$(basename "$f")"; done; [ -f $d/smoke.log ] && { cp $d/smoke.log /tmp/ci/smoke-$p.log; cat $d/smoke.log >> /tmp/ci/smoke.log; }; done
+          for p in a b1 b2; do d=parts/screens-$p; [ -d $d ] || continue; cp $d/shot-*.png /tmp/ci/ 2>/dev/null; for f in $d/dump-*; do [ -e "$f" ] && cp "$f" "/tmp/ci/$p-$(basename "$f")"; done; [ -f $d/smoke.log ] && { cp $d/smoke.log /tmp/ci/smoke-$p.log; cat $d/smoke.log >> /tmp/ci/smoke.log; }; done
           cd /tmp/ci && git init -q && git checkout -q -b "ci-${GITHUB_REF_NAME}"
           git add -A && git -c user.name=ci -c user.email=ci@local commit -qm "نتائج الاختبار ${{ github.sha }}" || exit 0
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "ci-${GITHUB_REF_NAME}"
