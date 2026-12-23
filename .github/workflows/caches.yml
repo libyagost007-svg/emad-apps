@@ -1,13 +1,21 @@
-name: Speed lab - list Actions caches (read only, list again)
+name: Cache clean (21 old library copies he approved, no keys)
 on:
-  push: { branches: [speed-lab-caches] }
-  workflow_dispatch:
-permissions: { actions: read, contents: read }
+  push: { branches: [speed-lab-cache-clean] }
+permissions: { actions: write, contents: read }
 jobs:
-  list:
+  clean:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - env: { GH_TOKEN: "${{ github.token }}", R: "${{ github.repository }}" }
         run: |
-          gh api repos/$R/actions/cache/usage
+          echo "before:"; gh api repos/$R/actions/cache/usage
+          K0=$(gh api --paginate "repos/$R/actions/caches?per_page=100" --jq '.actions_caches[]|select(.key|contains("keystore"))|.id' | wc -l); echo "keystore entries before: $K0"
+          while IFS=$'\t' read -r ref key; do
+            case "$key" in setup-java-Linux-x64-gradle-*) ;; *) echo "SKIP not a library copy: $key"; continue;; esac
+            case "$key" in *keystore*) echo "SKIP keystore: $key"; continue;; esac
+            gh api -X DELETE "repos/$R/actions/caches?key=$key&ref=$ref" --jq '"deleted \(.total_count) \(.actions_caches[0].ref) \(.actions_caches[0].key[0:40])"' || echo "not found: $ref $key"
+          done < .github/cache-delete.tsv
+          echo "after:"; gh api repos/$R/actions/cache/usage
+          K1=$(gh api --paginate "repos/$R/actions/caches?per_page=100" --jq '.actions_caches[]|select(.key|contains("keystore"))|.id' | wc -l); echo "keystore entries after: $K1"
           gh api --paginate "repos/$R/actions/caches?per_page=100" --jq '.actions_caches[]|"\(.size_in_bytes/1048576|floor)MB\t\(.last_accessed_at)\t\(.ref)\t\(.key)"' | sort -k2
