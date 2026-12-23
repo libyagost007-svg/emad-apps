@@ -164,7 +164,6 @@ private val states = HashMap<String, EditorState>()
         if (!states.containsKey(id + blank) && states.size >= 2) states.keys.filter { it != id + blank }.take(states.size - 1).forEach { states.remove(it) }
         states.getOrPut(id + blank) { EditorState(t, blank) }
     }
-    val scope = rememberCoroutineScope()
     BackHandler(st.sel != null || st.changed() > 0 && !st.leaving || st.adding) {
         when { st.sel != null -> st.sel = null; st.adding -> st.adding = false; else -> st.leaving = true }
     }
@@ -179,7 +178,8 @@ private val states = HashMap<String, EditorState>()
         Footer(st) { act ->
             if (st.busy) return@Footer
             st.busy = true
-            scope.launch {
+            // الحفظ يمشي على مستوى التطبيق (مش الشاشة): ما يتلغاش لو الشاشة تبدّلت، و«لحظة…» ترجع ديما في الآخر
+            Nav.scope.launch { try {
                 runCatching {
                     if (act == "blank") {
                         val ids = st.erase.filterValues { it }.keys
@@ -187,9 +187,8 @@ private val states = HashMap<String, EditorState>()
                     } else {
                         val o = Store.make(t, st.edits.toMap()); Nav.go(Scr.Result(o.id))
                     }
-                }.onFailure { Nav.say(it.message ?: "ما قدرناش نحفظوا", true) }
-                st.busy = false
-            }
+                }.onFailure { if (it !is kotlinx.coroutines.CancellationException) Nav.say(it.message ?: "ما قدرناش نحفظوا", true) }
+            } finally { st.busy = false } }
         }
     }
     EditSheet(st)

@@ -39,7 +39,7 @@ import kotlinx.coroutines.withContext
     var confirmDel by remember { mutableStateOf(false) }
     fun run(tag: String, f: suspend () -> Unit) {
         if (busy != null) return; busy = tag
-        scope.launch { runCatching { f() }.onFailure { Nav.say(it.message ?: "صار خطأ", true) }; busy = null }
+        Nav.scope.launch { try { runCatching { f() }.onFailure { if (it !is kotlinx.coroutines.CancellationException) Nav.say(it.message ?: "صار خطأ", true) } } finally { busy = null } }
     }
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Row(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
