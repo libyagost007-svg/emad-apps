@@ -873,6 +873,7 @@ public final class KeyboardView extends View {
         if (!interactive || listener == null) return false;
         gestures.longMs = longMs;
         gestures.unitW = unitW;
+        gestures.width = getWidth();
         gestures.lensOn = lensOn;
         gestures.swipeOn = swipeOn;
         gestures.evTime = e.getEventTime();

@@ -257,8 +257,9 @@ public class GesturesTest {
         g.move(0, 160, 150);      // small jitter before the hold
         advance(350);
         assertEquals(Arrays.asList("lens"), only(null));
-        g.move(0, 194, 150);      // +34 from the lens start (160): one char (1/3 key = 33.3)
-        g.move(0, 230, 150);      // +70: two chars
+        g.move(0, 194, 150);      // +34 from the lens start (160): less than half a key, nothing yet
+        g.move(0, 211, 150);      // +51: one letter (half a key = 50, always the same distance)
+        g.move(0, 262, 150);      // +102: two letters
         g.move(0, 100, 150);      // -60: back to -1
         assertEquals(Arrays.asList("lens", "move 1", "move 1", "move -3"), only(null));
         g.move(0, 100, 80);       // finger above the space row: word steps, counted from here
@@ -266,6 +267,28 @@ public class GesturesTest {
         g.move(0, 0, 80);         // -100: one word back... -1 total
         g.up(0, 0, 80);
         assertEquals(Arrays.asList("lens", "move 1", "move 1", "move -3", "move 1 w", "move -2 w", "lensEnd"), only(null));
+    }
+
+    @Test public void lensKeepsMovingWhileTheFingerRestsAtAnEdge() {
+        g.width = 1000;
+        g.firstDown();
+        g.down(0, 150, 150);
+        advance(350);
+        g.move(0, 980, 150);      // to the right edge (within half a key): steps every EDGE_MS while it stays
+        advance(Gestures.EDGE_MS * 3 + 5);
+        List<String> l = only(null);
+        assertEquals("lens", l.get(0));
+        long edgeMoves = l.stream().filter("move 1"::equals).count();
+        assertTrue("moves at the edge: " + l, edgeMoves >= 3);
+        // back from the edge: no jump, carries on from where the finger is
+        g.move(0, 900, 150);
+        int before = only(null).size();
+        advance(Gestures.EDGE_MS * 3);
+        assertEquals("no more edge moves once off the edge", before, only(null).size());
+        g.move(0, 849, 150);      // -51: one letter back
+        assertEquals("move -1", only(null).get(only(null).size() - 1));
+        g.up(0, 849, 150);
+        assertEquals("lensEnd", only(null).get(only(null).size() - 1));
     }
 
     @Test public void busyPhoneQuickSwipeIsNotTakenForAHold() {

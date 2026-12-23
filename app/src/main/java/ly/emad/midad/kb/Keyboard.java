@@ -550,11 +550,29 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     }
 
     // ================================================================== lens
+    // The lens keeps its own copy of the text around the cursor from the moment it opens, and its own cursor in it (his words:
+    // «نبي عملها دقيق»): every step is worked out there, never from what a slow app reports back, so the cursor lands exactly on
+    // the letter the lens shows when the finger lifts.
+    private String lensText = "";
+    private int lensCur, lensAbs0 = -1;
+
     @Override public void onLensStart() {
         lensActive = true;
         int[] s = editor.selection();
-        lensPos = s[0] >= 0 ? Math.min(s[0], s[1]) : -1;
-        if (lensPos >= 0 && s[0] != s[1]) editor.select(lensPos, lensPos);
+        CharSequence b = editor.before(4000), a = editor.after(4000);
+        String bs = b == null ? "" : b.toString(), as = a == null ? "" : a.toString();
+        int start = s[0] >= 0 ? Math.min(s[0], s[1]) : -1;
+        if (start >= 0 && s[0] != s[1]) {
+            // a selection: the lens starts at its start
+            CharSequence sel = editor.selected();
+            int n = sel == null ? 0 : sel.length();
+            if (as.length() >= n) as = as.substring(n);
+            editor.select(start, start);
+        }
+        lensText = bs + as;
+        lensCur = bs.length();
+        lensAbs0 = start >= 0 ? start - bs.length() : -1;
+        lensPos = start;
         fb.longPress();
         showLens();
         h.removeCallbacks(sugTask);
@@ -563,12 +581,12 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
 
     @Override public void onLensMove(int steps, boolean words) {
         if (!lensActive || steps == 0) return;
-        CharSequence b = editor.before(200), a = editor.after(200);
-        int dir = TextLogic.rtlAt(b, a);
+        String all = lensText;
+        int cur = Math.max(0, Math.min(all.length(), lensCur));
+        int dir = TextLogic.rtlAt(all.substring(0, cur), all.substring(cur));
         boolean rtl = dir == 1 || (dir == -1 && "ar".equals(lang));
         int logical = TextLogic.logical(steps, rtl);
-        String all = b.toString() + a;
-        int cur = b.length();
+        int was = cur;
         for (int i = 0; i < Math.abs(logical); i++) {
             int d;
             if (logical > 0) {
@@ -582,9 +600,10 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
             }
             if (d == 0) break;
         }
-        int delta = cur - b.length();
-        if (delta == 0) return;
-        if (lensPos >= 0) { lensPos += delta; editor.select(lensPos, lensPos); }
+        int delta = cur - was;
+        if (delta == 0) return;   // at the start or end: the cursor stays, nothing typed
+        lensCur = cur;
+        if (lensAbs0 >= 0) { lensPos = lensAbs0 + cur; editor.select(lensPos, lensPos); }
         else editor.moveCursor(delta);
         fb.tick();
         showLens();
@@ -598,16 +617,27 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         out.schedule();
     }
 
+    private final int[] lb = new int[2], lp2 = new int[2];
+
+    /** The lens sits where the suggestions bar is (his words: «عدسة اليوم نبيها في موقع شريط المقترحات»), so no key is
+     *  covered. Overlay coordinates. */
+    private RectF barRect() {
+        bar.getLocationInWindow(lb);
+        popups.getLocationInWindow(lp2);
+        float l = lb[0] - lp2[0], t = lb[1] - lp2[1];
+        return new RectF(l, t, l + bar.getWidth(), t + bar.getHeight());
+    }
+
     private void showLens() {
-        RectF sp = kv.spaceRect();
-        if (sp == null) return;
-        CharSequence b = editor.before(6), a = editor.after(6);
-        String bs = b.toString(), as = a.toString();
+        if (bar.getWidth() <= 0) return;
+        String all = lensText;
+        int cur = Math.max(0, Math.min(all.length(), lensCur));
+        String bs = all.substring(Math.max(0, cur - 14), cur), as = all.substring(cur, Math.min(all.length(), cur + 14));
         if (!bs.isEmpty() && Character.isLowSurrogate(bs.charAt(0))) bs = bs.substring(1);
         if (!as.isEmpty() && Character.isHighSurrogate(as.charAt(as.length() - 1))) as = as.substring(0, as.length() - 1);
         int dir = TextLogic.rtlAt(bs, as);
         boolean rtl = dir == 1 || (dir == -1 && "ar".equals(lang));
-        popups.showLens(bs, as, rtl, kv.toOverlay(sp), kv.baseKey() * 0.5f);
+        popups.showLens(bs, as, rtl, barRect(), look.dp(19));
     }
 
     private void hideLens() {

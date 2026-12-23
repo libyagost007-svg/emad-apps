@@ -180,11 +180,8 @@ public final class Popups extends View {
         lRtl = rtl;
         lAnchor.set(space);
         lPaint.setTextSize(textSize);
-        float W = getWidth() > 0 ? getWidth() : getResources().getDisplayMetrics().widthPixels;
-        float bw = Math.min(W - look.dp(16), look.dp(300)), bh = textSize * 2.1f;
-        float left = Math.max(look.dp(8), Math.min(space.centerX() - bw / 2f, W - look.dp(8) - bw));
-        float bottom = space.top - look.dp(10);
-        lBox.set(left, bottom - bh, left + bw, bottom);
+        // in the bar's place: as wide as the bar, a little inside it
+        lBox.set(space.left + look.dp(6), space.top + look.dp(3), space.right - look.dp(6), space.bottom - look.dp(3));
         invalidate();
     }
 

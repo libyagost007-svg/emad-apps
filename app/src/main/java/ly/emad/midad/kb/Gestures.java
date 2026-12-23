@@ -61,6 +61,9 @@ final class Gestures {
     private final Timer timer;
     int longMs = 350;
     float unitW = 100;
+    /** Keyboard width (px): the lens keeps moving while the finger rests at either edge. 0 = unknown (no edge moves). */
+    float width;
+    static final int EDGE_MS = 110;
     boolean lensOn = true, swipeOn = true;
 
     final class Ptr {
@@ -71,7 +74,8 @@ final class Gestures {
         float lensBase;
         int lensSteps;
         boolean lensWords;
-        Object longT, repeatT;
+        Object longT, repeatT, edgeT;
+        int edgeDir;
         long downAt = -1;   // event time of the down (-1: not known, as in the unit tests)
         int defers;
         boolean held;       // the hold (long_ms) was handled
@@ -180,10 +184,32 @@ final class Gestures {
         }, longMs);
     }
 
+    /** One letter per this many key widths of finger travel. */
+    static final float LETTER_STEP = 0.5f;
+
+    /** -1 at the left edge, +1 at the right edge, 0 elsewhere (edge = half a key). */
+    int edgeOf(float x) {
+        if (width <= 0) return 0;
+        float e = unitW * 0.5f;
+        return x < e ? -1 : x > width - e ? 1 : 0;
+    }
+
+    /** While the finger rests at an edge the lens keeps moving, one step at a time. */
+    private void edgeTick(Ptr p) {
+        p.edgeT = timer.post(() -> {
+            p.edgeT = null;
+            if (p.mode != LENS || p.edgeDir == 0) return;
+            out.lensMove(p.edgeDir, p.lensWords);
+            edgeTick(p);
+        }, EDGE_MS);
+    }
+
     private void cancelTimers(Ptr p) {
         if (p.longT != null) timer.cancel(p.longT);
         if (p.repeatT != null) timer.cancel(p.repeatT);
-        p.longT = p.repeatT = null;
+        if (p.edgeT != null) timer.cancel(p.edgeT);
+        p.longT = p.repeatT = p.edgeT = null;
+        p.edgeDir = 0;
     }
 
     private void longPress(Ptr p) {
@@ -224,7 +250,16 @@ final class Gestures {
             case LENS: {
                 boolean words = y < keys.rowTop(p.key);
                 if (words != p.lensWords) { p.lensWords = words; p.lensBase = x; p.lensSteps = 0; }
-                float step = words ? unitW : unitW / 3f;
+                // half a key = one letter, always the same distance (his words: «نبي عملها دقيق»)
+                float step = words ? unitW : unitW * LETTER_STEP;
+                int edge = edgeOf(x);
+                if (edge != p.edgeDir) {
+                    if (p.edgeT != null) { timer.cancel(p.edgeT); p.edgeT = null; }
+                    if (p.edgeDir != 0) { p.lensBase = x; p.lensSteps = 0; }   // back from the edge: carry on from here
+                    p.edgeDir = edge;
+                    if (edge != 0) edgeTick(p);
+                }
+                if (p.edgeDir != 0) return;
                 int n = KbGeom.steps(x - p.lensBase, step);
                 if (n != p.lensSteps) {
                     int d = n - p.lensSteps;
