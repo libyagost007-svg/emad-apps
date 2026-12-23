@@ -1,6 +1,6 @@
-name: Build Souq APK
+name: Battery lab 3 (souq copy, no release)
 on:
-  push: { branches: [souq, souq-next] }
+  push: { branches: [battery-lab3] }
   workflow_dispatch:
 permissions: { contents: write }
 jobs:
@@ -123,7 +123,7 @@ jobs:
 
   release:
     needs: [test, battery]
-    if: github.ref == 'refs/heads/souq'
+    if: github.ref == 'refs/heads/battery-lab3'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -157,5 +157,5 @@ jobs:
       - name: Publish release
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          gh release delete "souq-v$V" -y --cleanup-tag || true
-          gh release create "souq-v$V" "Souq-$V.apk" battery.json --target souq --title "سوق $V" --notes "اجتاز كل الاختبارات (منطق، محاكي، إشعارات القروبات، مصادر حقيقية)، ويتثبت فوق النسخة اللي قبله. ملف التثبيت: Souq-$V.apk" --latest=false
+          echo LAB would delete "souq-v$V" -y --cleanup-tag || true
+          ls -la battery.json && echo LAB would create "souq-v$V" "Souq-$V.apk" battery.json --target souq --title "سوق $V" --notes "اجتاز كل الاختبارات (منطق، محاكي، إشعارات القروبات، مصادر حقيقية)، ويتثبت فوق النسخة اللي قبله. ملف التثبيت: Souq-$V.apk" --latest=false
