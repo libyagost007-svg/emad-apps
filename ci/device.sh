@@ -25,8 +25,11 @@ sleep 2; kill $LC 2>/dev/null
 adb pull "/sdcard/Android/data/$PKG/files/shots/." "shots/$F/" > /dev/null 2>&1 || true
 # 2.1.1 proof, manager copy only: the weak-network test must fail on the published 2.1 and pass on this build.
 if [ "$F" = manager ]; then
-  slow() { adb emu network speed 1:1; adb emu network delay 1500:1500; sleep 2; }
-  fast() { adb emu network speed full; adb emu network delay none; sleep 2; }
+  # The emulator's Wi-Fi ignores "network speed", so the weak network is a slow proxy on this machine (ci/slowproxy.py).
+  python3 ci/slowproxy.py 8899 > "shots/$F/slowproxy.txt" 2>&1 &
+  SP=$!; sleep 1
+  slow() { adb shell settings put global http_proxy 10.0.2.2:8899; sleep 2; }
+  fast() { adb shell settings put global http_proxy :0; sleep 2; }
   K2="-e throttled true -e class ly.ledger.app.DeviceTest#k2_savedSignInOnWeakNetwork"
   curl -sSL -o /tmp/old21.apk https://github.com/libyagost007-svg/emad-apps/releases/download/ledger-v2.1/Ledger-2.1.apk
   adb uninstall "$PKG" > /dev/null; adb install -g /tmp/old21.apk; adb install -r -g "$TEST"
@@ -36,6 +39,8 @@ if [ "$F" = manager ]; then
   adb logcat -d -s LedgerTest:I | grep "weak network" | tee "shots/$F/k2-proof.txt"
   grep -q "OK (1 test)" "shots/$F/k2-on-new.txt" && echo "k2 on this build: PASS" || { echo "::error::weak-network test fails on this build"; cat "shots/$F/k2-on-new.txt" | tail -20; K2FAIL=1; }
   grep -q "OK (1 test)" "shots/$F/k2-on-2.1.txt" && echo "::warning::k2 passed on 2.1 too (not a proof)" || echo "k2 on published 2.1: FAILS as expected"
+  grep -c "slow tunnel" "shots/$F/slowproxy.txt" | sed 's/^/connections through the weak network: /'
+  kill $SP 2>/dev/null
 fi
 grep -E "LedgerTest|FATAL|AndroidRuntime" "shots/$F/logcat.txt" | head -80 > "shots/$F/proof.txt"
 cat "shots/$F/proof.txt"
