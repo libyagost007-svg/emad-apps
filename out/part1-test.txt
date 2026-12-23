@@ -1,8 +1,29 @@
 
-ly.emad.nasikh.ScenarioTest:................
+ly.emad.nasikh.ScenarioTest:.............
+Error in s30_muhlaPassportEditDelete(ly.emad.nasikh.ScenarioTest):
+java.lang.AssertionError: لم يظهر: صوّر وثيقة جديدة
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.ScenarioTest.tap(ScenarioTest.kt:46)
+	at ly.emad.nasikh.ScenarioTest.s30_muhlaPassportEditDelete$lambda$170(ScenarioTest.kt:427)
+	at ly.emad.nasikh.ScenarioTest.$r8$lambda$wuSHsPZgPsXh0rw3CPrnVsDy5RU(Unknown Source:0)
+	at ly.emad.nasikh.ScenarioTest$$ExternalSyntheticLambda111.invoke(D8$$SyntheticClass:0)
+	at ly.emad.nasikh.ScenarioTest.scenario(ScenarioTest.kt:61)
+	at ly.emad.nasikh.ScenarioTest.s30_muhlaPassportEditDelete(ScenarioTest.kt:425)
+..
 
-Time: 490.435
+Time: 469.121
+There was 1 failure:
+1) s30_muhlaPassportEditDelete(ly.emad.nasikh.ScenarioTest)
+java.lang.AssertionError: لم يظهر: صوّر وثيقة جديدة
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.ScenarioTest.tap(ScenarioTest.kt:46)
+	at ly.emad.nasikh.ScenarioTest.s30_muhlaPassportEditDelete$lambda$170(ScenarioTest.kt:427)
+	at ly.emad.nasikh.ScenarioTest.$r8$lambda$wuSHsPZgPsXh0rw3CPrnVsDy5RU(Unknown Source:0)
+	at ly.emad.nasikh.ScenarioTest$$ExternalSyntheticLambda111.invoke(D8$$SyntheticClass:0)
+	at ly.emad.nasikh.ScenarioTest.scenario(ScenarioTest.kt:61)
+	at ly.emad.nasikh.ScenarioTest.s30_muhlaPassportEditDelete(ScenarioTest.kt:425)
 
-OK (16 tests)
+FAILURES!!!
+Tests run: 16,  Failures: 1
 
 

@@ -1,6 +1,6 @@
 
 == s33 | التنبيهات: قبل شهر وأسبوع ويوم الانتهاء، وحدة بس لكل وقت، وما تتكررش
-s33: n1=4 [تنتهي اليوم (23-12-2026), تنتهي بعد 30 يوم، يوم 22-01-2027, تنتهي بعد 7 أيام، يوم 30-12-2026, انتهت يوم 20-12-2026. جددها في أقرب وقت, null]
+s33: n1=4 [تنتهي بعد 7 أيام، يوم 30-12-2026, انتهت يوم 20-12-2026. جددها في أقرب وقت, تنتهي اليوم (23-12-2026), null, تنتهي بعد 30 يوم، يوم 22-01-2027]
 s33: PASS
 
 == s34 | يصوّر كرت محاسب عربي، يصلّح الاسم، ويحفظه في الأسماء
@@ -18,32 +18,7 @@ s35: PASS
 == s36 | لافتة صيدلية على حيط: يضغط الزر، والاسم والرقمين ينقروا
 s36: lines=[صيدلية السفاء, للأدوية ومستحضرات التجميل, 0925556677 - 0914443322]
 s36: ocr=91:صيدلية السفاء | 87:للأدوية ومستحضرات التجميل | 92:0925556677 - 0914443322
-s36: tapR retry 0: حفظ في الأسماء
-s36: tapR retry 1: حفظ في الأسماء
-s36: tapR retry 2: حفظ في الأسماء
-s36: tapR retry 3: حفظ في الأسماء
-s36: FAIL لم يظهر: حفظ في الأسماء
-java.lang.AssertionError: لم يظهر: حفظ في الأسماء
-	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.ScenarioTest.tap(ScenarioTest.kt:46)
-	at ly.emad.nasikh.ScenarioTest.tapR(ScenarioTest.kt:402)
-	at ly.emad.nasikh.ScenarioTest.s36_kartShopSign$lambda$192(ScenarioTest.kt:506)
-	at ly.emad.nasikh.ScenarioTest.$r8$lambda$b6qqfknBwNP2hqu4zbdkdIcaTcg(Unknown Source:0)
-	at ly.emad.nasikh.ScenarioTest$$ExternalSyntheticLambda164.invoke(D8$$SyntheticClass:0)
-	at ly.emad.nasikh.ScenarioTest.scenario(ScenarioTest.kt:61)
-	at ly.emad.nasikh.ScenarioTest.s36_kartShopSign(ScenarioTest.kt:501)
-	at java.lang.reflect.Method.invoke(Native Method)
-	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
-	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
-	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
-	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
-	at androidx.test.internal.runner.junit4.statement.RunBefores.evaluate(RunBefores.java:80)
-	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
-	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
-	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
-	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
-	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
-	at org.junit.r
+s36: PASS
 
 == s37 | التلفون عليه رقم سري: يفتح «مستنداتي» بالرقم، يصوّر بطاقته، ما تظهرش في المستندات العادية، وتتقفل لما يطلع
 s37: PASS
@@ -53,8 +28,8 @@ s38: PASS
 
 == s39 | يشغّل النسخة المشفرة (يختار مكانها من نافذة الملفات)، تتحدث لحالها، ويرجّعها في «تلفون جديد» بكلمة السر
 s39: picker pkg com.google.android.documentsui
-s39: uri content://com.android.providers.downloads.documents/document/14
-s39: size 1377054
+s39: uri content://com.android.providers.downloads.documents/document/16
+s39: size 1377053
 s39: auto sync ok
 s39: PASS
 
@@ -71,7 +46,7 @@ s41: photo-like mrc=true
 s41: PASS
 
 == s42 | «نسخ النص» من صورة شهادة ميلاد فيها جدول (صورة تلفون على واتساب، وممسوحة مستقيمة): الخانات وقيمها تنقرا، بلا كلام إنجليزي غلط
-s42: f1.jpg ms=2018 recall=89% missing=[المولود, خالد, حسن, الأم, فاطمة, مكان]
+s42: f1.jpg ms=1525 recall=89% missing=[المولود, خالد, حسن, الأم, فاطمة, مكان]
 STATE OF LIBYA ‏دولة ليبيا‎
 CIVIL REGISTRY AUTHORITY ‏وزا زة الداخلية‎
 مصلحة الأحوال المدنية
@@ -89,7 +64,7 @@ CIVIL REGISTRY AUTHORITY ‏وزا زة الداخلية‎
 رقم ورقة العائلة 52614 1
 السنة 2005
 حرر بتاريخ: 20/12/2026 أمين السجل المدني
-s42: f2.jpg ms=1765 recall=96% missing=[خالد, الأم]
+s42: f2.jpg ms=1285 recall=96% missing=[خالد, الأم]
 STATE OF LIBYA   دولة ليبيا
 CIVIL REGISTRY AUTHORITY   وزارة الداخلية
 مصلحة الأحوال المدنية

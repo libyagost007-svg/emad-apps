@@ -95,14 +95,14 @@ C/C++: 7 warnings generated.
 > Task :app:checkReleaseDuplicateClasses
 > Task :app:generateReleaseBuildConfig
 > Task :app:checkReleaseAarMetadata
-> Task :app:generateReleaseResValues
 > Task :app:stripReleaseDebugSymbols
+> Task :app:generateReleaseResValues
+> Task :app:extractReleaseNativeSymbolTables
 > Task :app:mapReleaseSourceSetPaths
 > Task :app:generateReleaseResources
-> Task :app:extractReleaseNativeSymbolTables
+> Task :app:mergeReleaseNativeDebugMetadata
 > Task :app:packageReleaseResources
 > Task :app:mergeReleaseResources
-> Task :app:mergeReleaseNativeDebugMetadata
 > Task :app:createReleaseCompatibleScreenManifests
 > Task :app:extractDeepLinksRelease
 > Task :app:parseReleaseLocalResources
@@ -136,12 +136,12 @@ C/C++: 7 warnings generated.
 > Task :app:convertLinkedResourcesToProtoRelease
 > Task :app:createDebugCompatibleScreenManifests
 > Task :app:extractDeepLinksDebug
-> Task :app:parseDebugLocalResources
 > Task :app:processDebugMainManifest
 > Task :app:processDebugManifest
+> Task :app:parseDebugLocalResources
 > Task :app:javaPreCompileDebug
-> Task :app:processDebugManifestForPackage
 > Task :app:mergeDebugShaders
+> Task :app:processDebugManifestForPackage
 > Task :app:compileDebugShaders NO-SOURCE
 > Task :app:generateDebugAssets UP-TO-DATE
 > Task :app:mergeDebugAssets
@@ -149,7 +149,12 @@ C/C++: 7 warnings generated.
 > Task :app:compressDebugAssets
 > Task :app:mergeDebugResources
 > Task :app:checkDebugDuplicateClasses
+> Task :app:configureCMakeDebug[x86_64]
+
 > Task :app:compileReleaseKotlin
+e: The daemon has terminated unexpectedly on startup attempt #1 with error code: 0. The daemon process output:
+    1. Kotlin compile daemon is ready
+
 > Task :app:processDebugResources
 > Task :app:mergeExtDexDebug
 
@@ -168,7 +173,6 @@ w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh
 > Task :app:processReleaseJavaRes
 > Task :app:expandReleaseArtProfileWildcards
 > Task :app:mergeLibDexDebug
-> Task :app:configureCMakeDebug[x86_64]
 > Task :app:mergeReleaseJavaResource
 
 > Task :app:buildCMakeDebug[x86_64]
@@ -272,10 +276,10 @@ w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh
 > Task :app:bundleDebugClassesToCompileJar
 > Task :app:mergeProjectDexDebug
 > Task :app:mergeDebugJavaResource
-> Task :app:minifyReleaseWithR8
 > Task :app:packageDebug
 > Task :app:createDebugApkListingFileRedirect
 > Task :app:assembleDebug
+> Task :app:minifyReleaseWithR8
 
 > Task :app:compileDebugAndroidTestKotlin
 w: file:///home/runner/work/emad-apps/emad-apps/app/src/androidTest/java/ly/emad/nasikh/FlowTest.kt:146:179 'field scaledDensity: Float' is deprecated. Deprecated in Java.
@@ -296,7 +300,7 @@ w: file:///home/runner/work/emad-apps/emad-apps/app/src/androidTest/java/ly/emad
 > Task :app:packageRelease
 > Task :app:createReleaseApkListingFileRedirect
 > Task :app:assembleRelease
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_3-1798039895099.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_3-1798041356783.json
 
 [Incubating] Problems report is available at: file:///home/runner/work/emad-apps/emad-apps/build/reports/problems/problems-report.html
 
@@ -306,5 +310,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.14.3/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD SUCCESSFUL in 5m 32s
+BUILD SUCCESSFUL in 5m 7s
 118 actionable tasks: 118 executed
