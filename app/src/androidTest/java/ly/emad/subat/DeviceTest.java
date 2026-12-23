@@ -177,6 +177,74 @@ public class DeviceTest {
         sh("settings put global development_settings_enabled 0");
     }
 
+    // ───────────── «صحة البطارية» ─────────────
+    static void battery(String k, Object v) { sh("dumpsys battery set " + k + " " + v); SystemClock.sleep(700); }
+
+    /** شحنة حقيقية (من الشاحن) من 30% لـ 85%: سُبات يتعلّم السعة منها. */
+    static void fakeCharge(int from, int to, long uahFrom, long uahTo, int temp) {
+        battery("ac", 0); battery("level", from); battery("counter", uahFrom); battery("temp", 300);
+        battery("ac", 1);
+        battery("level", (from + to) / 2); battery("counter", (uahFrom + uahTo) / 2); battery("temp", temp);
+        battery("level", to); battery("counter", uahTo); battery("temp", 300);
+        battery("ac", 0);
+        SystemClock.sleep(1500);
+    }
+
+    @Test public void healthLearnsFromChargeAndIgnoresBadOnes() {
+        MonitorService.kick(c, MonitorService.ACT_START);
+        Battery.reset(c);
+        SystemClock.sleep(2000);
+        try {
+            fakeCharge(30, 85, 1_410_000, 3_995_000, 320);
+            java.util.List<Double> h = Health.parseList(Battery.prefs(c).getString("history", ""));
+            assertEquals("ما تعلّمش من الشحنة: " + Battery.prefs(c).getString("last_note", ""), 1, h.size());
+            assertEquals(4700, h.get(0), 30);
+            // قصيرة: ما تنحسبش
+            fakeCharge(60, 75, 3_000_000, 3_700_000, 300);
+            assertTrue(Battery.prefs(c).getString("last_note", "").contains("أقل"));
+            // سخونة: ما تنحسبش
+            fakeCharge(20, 90, 1_000_000, 4_290_000, 460);
+            assertTrue(Battery.prefs(c).getString("last_note", "").contains("سخونة"));
+            assertEquals(1, Health.parseList(Battery.prefs(c).getString("history", "")).size());
+            Battery.Reading r = Battery.read(c);
+            if (Battery.systemSoh(c) < 0 && Battery.prefs(c).getInt("samsung_soh", -1) < 0) {
+                assertTrue("المصدر: " + r.source, r.source.startsWith("تقدير"));
+                assertEquals(4700, r.capMah, 30);
+            }
+            Battery.reset(c);
+            assertEquals(0, Health.parseList(Battery.prefs(c).getString("history", "")).size());
+        } finally { sh("dumpsys battery reset"); }
+    }
+
+    @Test public void healthScreenShowsReadingWithButtonsLow() {
+        try (ActivityScenario<HealthActivity> s = ActivityScenario.launch(HealthActivity.class)) {
+            assertTrue(waitFor(() -> HealthActivity.live != null && HealthActivity.live.shown != null, 15_000));
+            Battery.Reading r = HealthActivity.live.shown;
+            assertTrue(r.temp > 0);
+            SystemClock.sleep(800);
+        }
+    }
+
+    /** الفحص العميق بعد الربط: ياخذ إذن قراءة البطارية مرة، ويطفي خيارات المطور والتصحيح بعده. */
+    @Test public void healthDeepCheckGrantsPermissionThenTurnsOff() {
+        String p = c.getPackageName();
+        sh("pm grant " + p + " android.permission.WRITE_SECURE_SETTINGS");
+        sh("pm revoke " + p + " android.permission.BATTERY_STATS");
+        sh("settings put global adb_wifi_enabled 0");
+        sh("settings put global development_settings_enabled 0");
+        Precise.Link link = new Precise.Link() {
+            @Override public void open(Context cc) { }
+            @Override public String run(String cmd) { return cmd.equals("true") ? "" : sh(cmd); }
+            @Override public void close() { }
+        };
+        try { Battery.deep(c, link); } catch (Exception e) { throw new AssertionError(e); }
+        assertEquals("ترتيب الخطوات: " + Precise.trace, Arrays.asList("dev_on", "on", "read", "off", "dev_off"), Precise.trace);
+        assertTrue("إذن قراءة البطارية ما انعطاش", Battery.statsGranted(c));
+        assertEquals("0", sh("settings get global development_settings_enabled"));
+        assertEquals("0", sh("settings get global adb_wifi_enabled"));
+        Battery.systemSoh(c); // ما يطيحش حتى لو المحاكي ما يعطيش الرقم
+    }
+
     @Test public void handForceStopsRealApp() {
         assertTrue("لم يتصل الموصّل", Hand.on());
         assertNotNull("ما فيش تطبيق نظام نجرب عليه", target);

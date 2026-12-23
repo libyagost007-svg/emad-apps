@@ -63,10 +63,14 @@ final class Precise {
         p.edit().remove(WE_WIFI).remove(WE_DEV).commit();
     }
 
-    static Drain.Result measure(Context c, Link link) throws Exception {
+    /**
+     * جلسة قصيرة: يشعّل خيارات المطور والتصحيح اللاسلكي (لو مطفيين)، ينفّذ الأوامر، ويطفيهم فور ما تطلع النتيجة.
+     * يرجّع مخرجات الأوامر بالترتيب.
+     */
+    static String[] session(Context c, Link link, String reading, String... cmds) throws Exception {
         SharedPreferences p = Engine.prefs(c);
         boolean devOn = false, wifiOn = false;
-        String dump;
+        String[] out = new String[cmds.length];
         trace.clear();
         measuring = true;
         try {
@@ -85,9 +89,9 @@ final class Precise {
                 wifiOn = true;
                 trace.add("on");
             }
-            line = "يقرأ أرقام البطارية…";
+            line = reading;
             link.open(c);
-            dump = link.run(Drain.CMD);
+            for (int i = 0; i < cmds.length; i++) out[i] = link.run(cmds[i]);
             trace.add("read");
         } finally {
             link.close();
@@ -101,7 +105,14 @@ final class Precise {
             measuring = false;
             line = devOn ? "طفّى التصحيح اللاسلكي وخيارات المطور ✓" : wifiOn ? "طفّى التصحيح اللاسلكي ✓" : "";
         }
+        return out;
+    }
+
+    static Drain.Result measure(Context c, Link link) throws Exception {
+        String[] o = session(c, link, "يقرأ أرقام البطارية…", Drain.CMD);
+        String dump = o[0];
         Drain.Stats st = Drain.parse(dump);
+        if (st.capacity >= 1000 && st.capacity <= 20000) Engine.prefs(c).edit().putInt("design_mah", (int) st.capacity).apply();
         if (st.global.isEmpty() && st.uids.isEmpty()) throw new Exception("أندرويد ما عطاش أرقام بطارية. اشحن شوية وحاول من جديد.");
         long now = System.currentTimeMillis();
         Map<Integer, Drain.Line> lines = Radio.lines(c, now - Engine.DAY, now);

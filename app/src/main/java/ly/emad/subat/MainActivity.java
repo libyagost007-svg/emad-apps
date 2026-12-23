@@ -138,6 +138,9 @@ public class MainActivity extends Activity {
         TextView drain = navBtn("الأكثر استنزاف", "تطبيقات · خدمات النظام · اتصالات · بالنسبة المئوية");
         drain.setOnClickListener(v -> startActivity(new Intent(this, DrainActivity.class)));
         root.addView(drain, lp(-1, -2, 12));
+        TextView health = navBtn("صحة البطارية", "النسبة الحقيقية · السعة · دورات الشحن");
+        health.setOnClickListener(v -> startActivity(new Intent(this, HealthActivity.class)));
+        root.addView(health, lp(-1, -2, 12));
 
         note = Ui.text(this, "", 12.5f, Ui.reg, Ui.MUTED);
         root.addView(note, lp(-1, -2, 10));

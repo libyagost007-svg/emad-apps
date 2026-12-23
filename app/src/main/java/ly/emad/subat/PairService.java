@@ -84,6 +84,7 @@ public class PairService extends Service {
                     a.disconnect();
                     a.connectTls(this, 15_000);
                     a.exec("pm grant " + getPackageName() + " android.permission.WRITE_SECURE_SETTINGS");
+                    a.exec("pm grant " + getPackageName() + " android.permission.BATTERY_STATS");
                     a.disconnect();
                 } catch (Throwable ignored) { /* يظهر في النص أدناه */ }
             }

@@ -39,6 +39,15 @@ public class MonitorService extends Service {
 
     private final ExecutorService work = Executors.newSingleThreadExecutor();
 
+    // «صحة البطارية»: كل تغيّر في البطارية يدخل لحساب الشحنة
+    private final BroadcastReceiver battery = new BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent i) {
+            Intent x = Intent.ACTION_POWER_DISCONNECTED.equals(i.getAction())
+                    ? c.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED)) : i;
+            work.execute(() -> Battery.onChanged(c, x));
+        }
+    };
+
     private final BroadcastReceiver screen = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
             if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) onScreenOff();
@@ -70,6 +79,10 @@ public class MonitorService extends Service {
         scheduleReport();
         Radio.start(this);
         Precise.cleanup(this);
+        IntentFilter bf = new IntentFilter(Intent.ACTION_BATTERY_CHANGED);
+        bf.addAction(Intent.ACTION_POWER_DISCONNECTED);
+        Intent sticky = registerReceiver(battery, bf);
+        if (sticky != null) work.execute(() -> Battery.onChanged(this, sticky));
     }
 
     @Override public int onStartCommand(Intent i, int flags, int id) {
@@ -82,6 +95,7 @@ public class MonitorService extends Service {
 
     @Override public void onDestroy() {
         try { unregisterReceiver(screen); } catch (Throwable ignored) { }
+        try { unregisterReceiver(battery); } catch (Throwable ignored) { }
         work.shutdownNow();
         super.onDestroy();
     }
