@@ -179,8 +179,9 @@ private fun QuickSheet(clip: String?, asked: Boolean, close: () -> Unit) {
                             SiteBadge(inf.site)
                             Text(inf.title, color = Ink, maxLines = 2, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
                         }
-                        if (inf.playlist) Text("قائمة فيها ${inf.entries.size} مقطع", color = Muted)
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        if (inf.playlist) Text(if (inf.entries.any { it.image }) "منشور فيه ${inf.entries.size}: ${inf.entries.count { it.image }} صور و${inf.entries.count { !it.image }} فيديو" else "قائمة فيها ${inf.entries.size} مقطع", color = Muted)
+                        if (inf.image) BigButton("تحميل الصورة", Icons.Rounded.Image, Modifier.fillMaxWidth()) { enqueue(c, inf, Kind.IMAGE); close() }
+                        else Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             BigButton("فيديو", Icons.Rounded.Movie, Modifier.weight(1f)) { enqueue(c, inf, Kind.VIDEO); close() }
                             BigButton(if (Prefs.audioFmt == "mp3") "صوت MP3" else "صوت M4A", Icons.Rounded.MusicNote, Modifier.weight(1f), primary = false) { enqueue(c, inf, Kind.AUDIO); close() }
                         }
@@ -193,11 +194,19 @@ private fun QuickSheet(clip: String?, asked: Boolean, close: () -> Unit) {
 
 fun enqueue(c: Context, inf: Info, kind: Kind, height: Int = 0, from: Int? = null, to: Int? = null, afmt: String = Prefs.audioFmt, subs: Boolean = Prefs.subs,
             pick: Set<Int>? = null, size: Long = 0) {
-    if (inf.playlist) {
+    if (inf.image) {
+        Queue.add(c, Job(url = inf.url, title = inf.title, thumb = inf.thumb, site = inf.site, kind = Kind.IMAGE, imageUrl = inf.imageUrl))
+        Toast.makeText(c, "بدأ تحميل الصورة", Toast.LENGTH_SHORT).show()
+    } else if (inf.playlist) {
         val chosen = inf.entries.filterIndexed { i, _ -> pick == null || i in pick }
         // الطابور يمشي من الأقدم: نحطوهم بالعكس باش يتحملوا بنفس ترتيب القائمة
-        Queue.addAll(c, chosen.map { Job(url = it.url, title = it.title, site = inf.site, kind = kind, height = height, audioFmt = afmt, subs = subs) }.reversed())
-        Toast.makeText(c, "أُضيف ${chosen.size} مقطع للطابور", Toast.LENGTH_SHORT).show()
+        Queue.addAll(c, chosen.map { e ->
+            when {
+                e.image -> Job(url = e.url, title = e.title, thumb = e.thumb, site = inf.site, kind = Kind.IMAGE, item = e.index, imageUrl = e.imageUrl)
+                else -> Job(url = e.url, title = e.title, thumb = e.thumb, site = inf.site, kind = kind, height = height, audioFmt = afmt, subs = subs, item = e.index)
+            }
+        }.reversed())
+        Toast.makeText(c, "أُضيف ${chosen.size} للطابور", Toast.LENGTH_SHORT).show()
     } else {
         Queue.add(c, Job(url = inf.url, title = inf.title, thumb = inf.thumb, site = inf.site, kind = kind, height = height, audioFmt = afmt,
             subs = subs && inf.hasSubs && kind == Kind.VIDEO, from = from, to = to, duration = inf.duration, size = size))

@@ -4,6 +4,8 @@ import http.server, os, re, sys, json, time, threading
 SENT = {}; RANGES = {}; LOCK = threading.Lock()
 class H(http.server.SimpleHTTPRequestHandler):
     def do_GET(self):
+        if self.path.startswith("/forbidden"):
+            self.send_response(403); self.send_header("Content-Length", "0"); self.end_headers(); return
         if self.path.startswith("/stats"):
             d = {}
             with LOCK:

@@ -14,6 +14,10 @@ if [ "$CLS" = "StatusTest" ]; then
   adb shell mkdir -p $D; adb push /tmp/s1.jpg $D/s1.jpg; adb push /tmp/s2.jpg $D/s2.jpg; adb push /tmp/srv/clip.mp4 $D/s3.mp4; adb shell touch $D/.nomedia
   adb shell ls -la $D
 fi
+if [ "$CLS" = "LoginTest" ]; then
+  # نت بطيء زي نت المستخدم لما الصفحة طلعت بيضا (13 لين 46 ك.ب في الثانية)
+  adb emu network speed gprs; adb emu network delay edge; echo "network throttled"
+fi
 adb install -r -g app/build/outputs/apk/debug/app-debug.apk; adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 adb shell pm grant ly.emad.jalib android.permission.POST_NOTIFICATIONS; adb shell appops set ly.emad.jalib SYSTEM_ALERT_WINDOW allow
 timeout 1500 adb shell am instrument -w -e debug false -e class ly.emad.jalib.$CLS ly.emad.jalib.test/androidx.test.runner.AndroidJUnitRunner | tee $O/test.txt

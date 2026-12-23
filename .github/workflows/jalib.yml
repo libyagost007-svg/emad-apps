@@ -108,6 +108,8 @@ jobs:
           - { cls: StatusTest, dir: status }
           - { cls: PlaylistTest, dir: playlist }
           - { cls: HideTest, dir: hide }
+          - { cls: InstaTest, dir: insta }
+          - { cls: LoginTest, dir: login }
     name: "اختبار ${{ matrix.cls }}"
     runs-on: ubuntu-latest
     timeout-minutes: 45

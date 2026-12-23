@@ -18,6 +18,7 @@ data class Rec(
 ) {
     /** مخفي من المعرض: الملف في مكان جالب الخاص. */
     val hidden get() = uri.startsWith("file:")
+    val image get() = mime.startsWith("image")
     fun json() = JSONObject().apply {
         put("id", id); put("title", title); put("site", site); put("audio", audio); put("uri", uri); put("size", size)
         put("dur", duration); put("date", date); put("mime", mime); put("thumb", thumb ?: ""); put("name", name)
@@ -47,10 +48,11 @@ object Library {
     /** ينقل الملف المكتمل إلى ذاكرة الجهاز العامة ويضيفه للمكتبة. */
     fun publish(c: Context, f: File, j: Job): Rec {
         val ext = f.extension.lowercase()
-        val audio = j.kind != Kind.VIDEO || ext in setOf("mp3", "m4a", "opus", "ogg", "aac", "wav", "flac")
-        val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) ?: if (audio) "audio/mpeg" else "video/mp4"
+        val img = j.kind == Kind.IMAGE || ext in setOf("jpg", "jpeg", "png", "webp")
+        val audio = !img && (j.kind != Kind.VIDEO || ext in setOf("mp3", "m4a", "opus", "ogg", "aac", "wav", "flac"))
+        val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) ?: if (img) "image/jpeg" else if (audio) "audio/mpeg" else "video/mp4"
         val dur = j.to?.let { t -> t - (j.from ?: 0) } ?: j.duration
-        if (!audio && Prefs.hideVideos) {
+        if (!audio && !img && Prefs.hideVideos) {
             // الفيديوهات مخفية من المعرض: تتحفظ في مكان جالب الخاص، وتتشاف من المكتبة بس
             val dst = unique(hiddenDir(c), f.name)
             if (!f.renameTo(dst)) { f.inputStream().use { i -> dst.outputStream().use { i.copyTo(it, 1 shl 16) } } }
@@ -58,9 +60,11 @@ object Library {
             runOnMain { items.add(0, rec); save() }
             return rec
         }
-        val col = if (audio) MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
-        else MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
-        val dir = if (audio) "Music/جالب" else "Movies/جالب"
+        val col = when { img -> MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+            audio -> MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+            else -> MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY) }
+        // الصور في «Pictures/جالب»: ألبوم جالب في المعرض جنب الفيديوهات
+        val dir = when { img -> "Pictures/جالب"; audio -> "Music/جالب"; else -> "Movies/جالب" }
         val name = f.name
         val cv = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, name); put(MediaStore.MediaColumns.MIME_TYPE, mime)
@@ -111,7 +115,7 @@ object Library {
      * ينسخ، يتأكد إن الحجم نفسه، وبعدين يمسح القديم. لو التطبيق تسكّر في النص، اللي ما كملش يقعد في مكانه القديم سليم.
      */
     fun moveVideos(c: Context, hide: Boolean, progress: (Int, Int) -> Unit = { _, _ -> }): Moved {
-        val todo = items.toList().filter { !it.audio && it.hidden != hide }
+        val todo = items.toList().filter { !it.audio && !it.image && it.hidden != hide }
         var ok = 0; var failed = 0
         todo.forEachIndexed { i, r ->
             progress(i, todo.size)

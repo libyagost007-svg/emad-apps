@@ -146,7 +146,16 @@ fun HomeScreen(a: MainActivity) {
                         Text("دخلت لإنستقرام، وهذا الريل المقيّد جاهز", color = Good, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                     }
                     Preview(inf)
-                    // فيديو أو صوت
+                    if (inf.image) Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Frost).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Rounded.Image, null, tint = Royal); Spacer(Modifier.width(8.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text("هالمنشور صورة", fontWeight = FontWeight.Bold)
+                            Text(if (inf.imageW > 0) "تتحمل بأعلى دقة (${inf.imageW}×${inf.imageH}) لألبوم جالب" else "تتحمل بأعلى دقة لألبوم جالب في المعرض", color = Muted, fontSize = 13.sp)
+                        }
+                    }
+                    // فيديو أو صوت (للمنشور المخلوط: يخص الفيديوهات بس، والصور تتحمل صور)
+                    if (inf.hasVideo) {
+                    if (inf.playlist && inf.entries.any { it.image }) Text("الفيديوهات اللي في المنشور:", color = Muted, fontSize = 13.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Segment("فيديو", Icons.Rounded.Movie, kind == Kind.VIDEO, Modifier.weight(1f)) { kind = Kind.VIDEO }
                         Segment("صوت", Icons.Rounded.MusicNote, kind == Kind.AUDIO, Modifier.weight(1f)) { kind = Kind.AUDIO }
@@ -156,7 +165,7 @@ fun HomeScreen(a: MainActivity) {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             qs.forEach { q -> Option(Engine.qualityLabel(q.height), if (q.size > 0) "≈ ${size(q.size)}" else "", height == q.height) { height = q.height } }
                         }
-                        if (inf.hasSubs || inf.playlist) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        if (inf.hasSubs || (inf.playlist && inf.entries.none { it.image })) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Rounded.ClosedCaption, null, tint = Royal); Spacer(Modifier.width(8.dp))
                             Text("تحميل الترجمة مع الفيديو", Modifier.weight(1f)); Switch(subs, { subs = it }, colors = switchColors())
                         }
@@ -167,9 +176,11 @@ fun HomeScreen(a: MainActivity) {
                             Option("M4A · الجودة الأصلية", if (inf.audioSize > 0) "≈ ${size(inf.audioSize)}" else "أصغر حجمًا", afmt == "m4a") { afmt = "m4a" }
                         }
                     }
-                    if (!inf.playlist && inf.duration > 2) TrimBox(inf.duration, trim, range, { trim = it }, { range = it })
+                    }
+                    if (!inf.playlist && !inf.image && inf.duration > 2) TrimBox(inf.duration, trim, range, { trim = it }, { range = it })
                     if (inf.playlist) EntryPicker(inf, pickedEntries) { pickedEntries = it }
                     val label = when {
+                        inf.image -> "تحميل الصورة"
                         inf.playlist -> if (pickedEntries.size == inf.entries.size) "تحميل الكل (${inf.entries.size})" else "تحميل المختار (${pickedEntries.size})"
                         kind == Kind.VIDEO -> "تحميل الفيديو"; else -> "تحميل الصوت"
                     }
@@ -180,7 +191,7 @@ fun HomeScreen(a: MainActivity) {
                         val est = if (kind == Kind.VIDEO) inf.qualities.firstOrNull { it.height == h }?.size ?: 0L
                             else if (inf.duration > 0) inf.duration * 40_000L else inf.audioSize
                         val part = if (f != null && t != null && inf.duration > 0) est * (t - f) / inf.duration else est
-                        enqueue(c, inf, kind, h, f, t, afmt, subs, pick = pickedEntries, size = part)
+                        enqueue(c, inf, if (inf.image) Kind.IMAGE else kind, h, f, t, afmt, subs, pick = pickedEntries, size = part)
                         info = null; url = ""; auto = false
                     }
                 }
@@ -248,9 +259,9 @@ private fun Preview(inf: Info) {
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).border(1.dp, Line, RoundedCornerShape(20.dp)).background(Snow)) {
         Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).background(Ice)) {
             if (inf.thumb != null) AsyncImage(inf.thumb, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            else Icon(if (inf.playlist) Icons.Rounded.PlaylistPlay else Icons.Rounded.PlayCircle, null, tint = Royal, modifier = Modifier.align(Alignment.Center).size(52.dp))
+            else Icon(if (inf.image) Icons.Rounded.Image else if (inf.playlist) Icons.Rounded.PlaylistPlay else Icons.Rounded.PlayCircle, null, tint = Royal, modifier = Modifier.align(Alignment.Center).size(52.dp))
             Box(Modifier.align(Alignment.TopStart).padding(10.dp)) { SiteBadge(inf.site) }
-            val tag = if (inf.playlist) "${inf.entries.size} مقطع" else if (inf.duration > 0) clock(inf.duration) else null
+            val tag = if (inf.image) "صورة" else if (inf.playlist) "${inf.entries.size} ${if (inf.entries.any { it.image }) "عناصر" else "مقطع"}" else if (inf.duration > 0) clock(inf.duration) else null
             if (tag != null) Text(tag, color = Snow, fontSize = 12.sp, modifier = Modifier.align(Alignment.BottomEnd).padding(10.dp)
                 .clip(RoundedCornerShape(8.dp)).background(Ink.copy(alpha = .8f)).padding(horizontal = 8.dp, vertical = 2.dp))
         }
@@ -416,7 +427,13 @@ private fun EntryPicker(inf: Info, sel: Set<Int>, set: (Set<Int>) -> Unit) {
                     if (on) Icon(Icons.Rounded.Check, null, tint = Snow, modifier = Modifier.size(16.dp))
                 }
                 Spacer(Modifier.width(10.dp))
-                Text("${i + 1}. ${inf.entries[i].title}", fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                val e = inf.entries[i]
+                if (e.thumb != null) Box(Modifier.size(40.dp).clip(RoundedCornerShape(8.dp)).background(Ice)) {
+                    AsyncImage(e.thumb, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                    if (!e.image) Icon(Icons.Rounded.PlayCircle, null, tint = Snow, modifier = Modifier.align(Alignment.Center).size(18.dp))
+                } else if (e.index > 0) Icon(if (e.image) Icons.Rounded.Image else Icons.Rounded.Movie, null, tint = Royal, modifier = Modifier.size(20.dp))
+                if (e.thumb != null || e.index > 0) Spacer(Modifier.width(10.dp))
+                Text(if (e.index > 0) e.title else "${i + 1}. ${e.title}", fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         if (!all) Text("ورّيني الـ${inf.entries.size - 30} الباقيين", color = Royal, fontWeight = FontWeight.Medium, fontSize = 13.sp,

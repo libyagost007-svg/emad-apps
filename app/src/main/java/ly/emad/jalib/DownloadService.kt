@@ -119,6 +119,15 @@ class DownloadService : Service() {
         val total = sessionDone + Queue.jobs.count { it.active }
         val pos = if (total > 1) "${sessionDone + 1} من $total · " else ""
         try {
+            if (j.kind == Kind.IMAGE) {
+                // الصورة: تحميل مباشر لأعلى دقة، بلا المحرك
+                val f = image(j, dir, pos)
+                val cur = Queue.get(j.id) ?: j
+                val rec = Library.publish(this, f, cur)
+                Queue.update(j.id) { it.copy(state = St.DONE, progress = 1f, msg = "", recId = rec.id) }
+                dir.deleteRecursively(); sessionDone++; done(cur.title, true)
+                return
+            }
             Engine.init(this) // ينتظر لو المحرك يتحدّث الآن
             val req = Engine.request(this, j, dir)
             Engine.using { YoutubeDL.getInstance().execute(req, processId = j.id, callback = { p: Float, eta: Long, line: String ->
@@ -166,6 +175,53 @@ class DownloadService : Service() {
             }
         }
     }
+
+    /**
+     * يحمّل صورة المنشور. روابط صور إنستغرام موقّعة وتنتهي بعد ساعات: لو الموقع رفض (403/404/410)،
+     * نجيبوا رابط جديد من نفس المنشور ونعاودوا مرة.
+     */
+    private fun image(j: Job, dir: File, pos: String): File {
+        var link = j.imageUrl ?: throw IllegalStateException("الصورة ما عندهاش رابط")
+        repeat(2) { attempt ->
+            val c = (java.net.URL(link).openConnection() as java.net.HttpURLConnection).apply {
+                connectTimeout = 20_000; readTimeout = 30_000; instanceFollowRedirects = true
+                setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36")
+                setRequestProperty("Referer", "https://www.instagram.com/")
+            }
+            try {
+                val code = c.responseCode
+                if (code in listOf(403, 404, 410) && attempt == 0) {
+                    link = freshImage(j) ?: throw IllegalStateException("HTTP Error $code: الصورة انمسحت")
+                    Queue.update(j.id) { it.copy(imageUrl = link) }
+                    return@repeat
+                }
+                if (code !in 200..299) throw IllegalStateException("HTTP Error $code")
+                val ext = when { c.contentType?.contains("png") == true -> "png"; c.contentType?.contains("webp") == true -> "webp"; else -> "jpg" }
+                val f = File(dir, Engine.safe(j.title) + ".$ext")
+                val total = c.contentLengthLong
+                var got = 0L; var last = 0L
+                c.inputStream.use { i -> f.outputStream().use { o ->
+                    val b = ByteArray(1 shl 15)
+                    while (true) {
+                        val n = i.read(b); if (n < 0) break
+                        o.write(b, 0, n); got += n
+                        val now = System.currentTimeMillis()
+                        if (total > 0 && now - last > 400) { last = now; val p = got.toFloat() / total
+                            Queue.update(j.id, persist = false) { it.copy(progress = p, msg = "") }; show(note(j.title, pos + "${(p * 100).toInt()}%", p, j.id)) }
+                    }
+                } }
+                check(got > 0 && (total <= 0 || got == total)) { "Connection reset: الصورة ما كملتش" }
+                return f
+            } finally { c.disconnect() }
+        }
+        throw IllegalStateException("HTTP Error 403: الصورة ما تحمّلتش")
+    }
+
+    /** رابط جديد لنفس الصورة من المنشور (الرابط القديم انتهى). */
+    private fun freshImage(j: Job): String? = runCatching {
+        val inf = TestHooks.refresh ?: Engine.info(this, j.url)
+        if (j.item > 0) inf.entries.firstOrNull { it.index == j.item }?.imageUrl else inf.imageUrl
+    }.getOrNull()
 
     private fun cancel(id: String) {
         Queue.update(id) { it.copy(state = St.CANCELLED, msg = "") }

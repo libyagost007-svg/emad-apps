@@ -80,12 +80,12 @@ private fun JobRow(c: Context, a: MainActivity, j: Job) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(54.dp, 40.dp).clip(RoundedCornerShape(10.dp)).background(Ice), contentAlignment = Alignment.Center) {
                 if (j.thumb != null) AsyncImage(j.thumb, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                else Icon(if (j.kind == Kind.VIDEO) Icons.Rounded.Movie else Icons.Rounded.MusicNote, null, tint = Royal)
+                else Icon(when (j.kind) { Kind.VIDEO -> Icons.Rounded.Movie; Kind.IMAGE -> Icons.Rounded.Image; else -> Icons.Rounded.MusicNote }, null, tint = Royal)
             }
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(j.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
-                val what = when (j.kind) { Kind.VIDEO -> "فيديو · ${Engine.qualityLabel(j.height)}"; Kind.AUDIO -> "صوت · ${j.audioFmt.uppercase()}"; Kind.CONVERT -> "تحويل إلى ${j.audioFmt.uppercase()}" }
+                val what = when (j.kind) { Kind.VIDEO -> "فيديو · ${Engine.qualityLabel(j.height)}"; Kind.AUDIO -> "صوت · ${j.audioFmt.uppercase()}"; Kind.CONVERT -> "تحويل إلى ${j.audioFmt.uppercase()}"; Kind.IMAGE -> "صورة بأعلى دقة" }
                 val cut = if (j.from != null && j.to != null) " · من ${clock(j.from)} إلى ${clock(j.to)}" else ""
                 Text(siteName(j.site) + " · " + what + cut, color = Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
@@ -141,7 +141,7 @@ fun LibraryScreen(a: MainActivity) {
     LaunchedEffect(Unit) { withContext(Dispatchers.IO) { Library.prune(c) } }
     var filter by remember { mutableStateOf("all") }
     val sites = Library.items.map { it.site }.distinct()
-    val shown = Library.items.filter { when (filter) { "all" -> true; "video" -> !it.audio; "audio" -> it.audio; else -> it.site == filter } }
+    val shown = Library.items.filter { when (filter) { "all" -> true; "video" -> !it.audio && !it.image; "audio" -> it.audio; "image" -> it.image; else -> it.site == filter } }
     var ask by remember { mutableStateOf<Rec?>(null) }
     Column(Modifier.fillMaxSize()) {
         Text("المكتبة", fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 18.dp))
@@ -149,6 +149,7 @@ fun LibraryScreen(a: MainActivity) {
             Chip("الكل", filter == "all") { filter = "all" }
             Chip("فيديو", filter == "video", Icons.Rounded.Movie) { filter = "video" }
             Chip("صوت", filter == "audio", Icons.Rounded.MusicNote) { filter = "audio" }
+            if (Library.items.any { it.image }) Chip("صور", filter == "image", Icons.Rounded.Image) { filter = "image" }
             sites.forEach { s -> Chip(siteName(s), filter == s, siteIcon(s)) { filter = s } }
         }
         if (shown.isEmpty()) Empty(Icons.Rounded.VideoLibrary, "المكتبة فاضية", "الفيديوهات والصوتيات اللي تحملها تظهر هنا مرتبة حسب المنصة")
@@ -190,10 +191,11 @@ private fun Thumb(r: Rec, m: Modifier) {
     Box(m.clip(RoundedCornerShape(12.dp)).background(Ice), contentAlignment = Alignment.Center) {
         when {
             bmp != null -> Image(bmp!!.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            r.image -> AsyncImage(r.uri, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             r.thumb != null && !r.audio -> AsyncImage(r.thumb, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             else -> Icon(if (r.audio) Icons.Rounded.MusicNote else Icons.Rounded.Movie, null, tint = Royal, modifier = Modifier.size(28.dp))
         }
-        if (!r.audio) Icon(Icons.Rounded.PlayCircle, null, tint = Snow.copy(alpha = .9f), modifier = Modifier.size(24.dp))
+        if (!r.audio && !r.image) Icon(Icons.Rounded.PlayCircle, null, tint = Snow.copy(alpha = .9f), modifier = Modifier.size(24.dp))
     }
 }
 
@@ -210,6 +212,7 @@ fun share(c: Context, r: Rec) {
 @Composable
 fun PlayerScreen(r: Rec, back: () -> Unit) {
     val c = LocalContext.current
+    if (r.image) { ImageViewer(r, back); return }
     val player = remember(r.uri) { ExoPlayer.Builder(c).build().apply { setMediaItem(MediaItem.fromUri(r.uri)); prepare(); playWhenReady = true } }
     DisposableEffect(player) { PlayerProbe.p = player; onDispose { PlayerProbe.p = null; player.release() } }
     Column(Modifier.fillMaxSize().background(Color(0xFF050A14)).statusBarsPadding().navigationBarsPadding()) {
@@ -421,7 +424,14 @@ object Cookies {
         val p = kv.trim().split("=", limit = 2); p.size == 2 && p[0] == s.auth && p[1].isNotBlank() }
 }
 
-/** صفحة دخول الموقع داخل جالب. البيانات فوق، والأزرار تحت قريبة من الصبع. ترجع وحدها أول ما الدخول يكمل. */
+/** للاختبار: حالة صفحة الدخول (تحميل، بانت، نسبة، فشل). */
+object LoginProbe { @Volatile var loading = false; @Volatile var visible = false; @Volatile var progress = 0; @Volatile var failed: String? = null }
+
+/**
+ * صفحة دخول الموقع داخل جالب. البيانات فوق، والأزرار تحت قريبة من الصبع. ترجع وحدها أول ما الدخول يكمل.
+ * صفحة إنستقرام ثقيلة (ميقات من الجافاسكربت): على نت بطيء تقعد بيضا دقيقة وأكثر. لهذا: تحميل باين بالنسبة،
+ * ولو طوّلت أو فشلت رسالة واضحة وزر إعادة، و«دخلت» ما يشتغلش لين الصفحة تبان.
+ */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 fun LoginPage(s: Site, why: String? = null, onDone: (Boolean) -> Unit) {
@@ -429,12 +439,26 @@ fun LoginPage(s: Site, why: String? = null, onDone: (Boolean) -> Unit) {
     var web by remember { mutableStateOf<WebView?>(null) }
     var finished by remember { mutableStateOf(false) }
     var hint by remember { mutableStateOf<String?>(null) }   // ملاحظة فوق لو فتحنا الصفحة الرئيسية بدل صفحة الدخول
-    var failed by remember { mutableStateOf(false) }         // إنستقرام ما فتحش (نت أو رفض): رسالتنا بدل صفحة الخطأ
+    var failed by remember { mutableStateOf<String?>(null) } // سبب عدم الفتح، بالعربي (نت، رفض، توقف المتصفح، طوّلت)
+    var visible by remember { mutableStateOf(false) }        // الصفحة رسمت شي على الشاشة
+    var progress by remember { mutableIntStateOf(0) }
+    var started by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var gen by remember { mutableIntStateOf(0) }             // يزيد لما نعاودوا نبنوا المتصفح (لو توقف)
+    var elapsed by remember { mutableIntStateOf(0) }
     fun finish(ok: Boolean) { if (finished) return; finished = true
         if (ok) Toast.makeText(c, "دخلت لـ${siteName(s.key)} ✓", Toast.LENGTH_SHORT).show(); onDone(ok) }
-    // نتأكدوا من الدخول بس والصفحة مفتوحة (ثانية ونص)، وتوقف أول ما تتسكر: ما فيش شغل في الخلفية
-    if (s.auth != null) LaunchedEffect(s.key) {
-        while (!finished) { kotlinx.coroutines.delay(1500); if (Cookies.loggedIn(s) && Cookies.capture(c, s)) finish(true) }
+    fun retry(url: String? = null) { failed = null; visible = false; progress = 0; started = System.currentTimeMillis(); val w = web
+        if (w == null) gen++ else w.loadUrl(url ?: w.url?.takeIf { it.startsWith("http") } ?: s.login) }
+    LaunchedEffect(visible, failed, progress) { LoginProbe.visible = visible; LoginProbe.failed = failed; LoginProbe.progress = progress; LoginProbe.loading = !visible && failed == null }
+    // نتأكدوا من الدخول، ونعدّوا وقت التحميل، بس والصفحة مفتوحة (كل ثانية ونص)، وتوقف أول ما تتسكر: ما فيش شغل في الخلفية
+    LaunchedEffect(s.key) {
+        while (!finished) {
+            kotlinx.coroutines.delay(1500)
+            if (s.auth != null && Cookies.loggedIn(s) && Cookies.capture(c, s)) finish(true)
+            elapsed = ((System.currentTimeMillis() - started) / 1000).toInt()
+            // دقيقة ونص وما بان شي: نوقفوا ونقولوا بصراحة بدل الشاشة البيضا
+            if (!visible && failed == null && elapsed >= 90) { web?.stopLoading(); failed = "slow" }
+        }
     }
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp).clip(RoundedCornerShape(18.dp)).background(Frost).border(1.dp, Line, RoundedCornerShape(18.dp)).padding(14.dp)) {
@@ -447,13 +471,23 @@ fun LoginPage(s: Site, why: String? = null, onDone: (Boolean) -> Unit) {
             hint?.let { Spacer(Modifier.height(6.dp)); Text(it, color = Royal, fontWeight = FontWeight.Bold, fontSize = 13.sp) }
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
+        key(gen) {
         AndroidView({ WebView(it).apply {
             settings.javaScriptEnabled = true; settings.domStorageEnabled = true
             settings.userAgentString = settings.userAgentString.replace("; wv", "").replace(Regex("Version/[\\d.]+ "), "")
             CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
+            webChromeClient = object : android.webkit.WebChromeClient() {
+                override fun onProgressChanged(v: WebView?, p: Int) { progress = p }
+            }
             webViewClient = object : WebViewClient() {
                 var fellBack = false
-                override fun onPageFinished(v: WebView?, u: String?) { if (Cookies.loggedIn(s) && Cookies.capture(c, s)) finish(true) }
+                override fun onPageStarted(v: WebView?, u: String?, f: Bitmap?) { if (failed == null) started = System.currentTimeMillis() }
+                // أول رسم حقيقي للصفحة: نشيلوا شاشة التحميل
+                override fun onPageCommitVisible(v: WebView?, u: String?) { visible = true }
+                override fun onPageFinished(v: WebView?, u: String?) {
+                    if (progress >= 100 && failed == null) visible = true
+                    if (Cookies.loggedIn(s) && Cookies.capture(c, s)) finish(true)
+                }
                 // روابط تفتح تطبيق إنستقرام (Open Instagram) تطلعك من جالب: نخلوك هني
                 override fun shouldOverrideUrlLoading(v: WebView?, r: android.webkit.WebResourceRequest?): Boolean {
                     val sc = r?.url?.scheme ?: return false
@@ -464,32 +498,58 @@ fun LoginPage(s: Site, why: String? = null, onDone: (Boolean) -> Unit) {
                     if (r?.isForMainFrame != true) return
                     // صفحة الدخول المباشرة ممكن ترفض (429 كثرة طلبات): نفتحوا الصفحة الرئيسية، وفيها زر Log in يفتح نفس النموذج
                     if (!fellBack && s.home != null && (e?.statusCode ?: 0) >= 400) { fellBack = true; hint = "اضغط «Log in» تحت وادخل"; v?.post { v.loadUrl(s.home) } }
-                    else if ((e?.statusCode ?: 0) >= 400) failed = true
+                    else if ((e?.statusCode ?: 0) >= 400) failed = if (e?.statusCode == 429) "busy" else "refused"
                 }
                 override fun onReceivedError(v: WebView?, r: android.webkit.WebResourceRequest?, e: android.webkit.WebResourceError?) {
-                    if (r?.isForMainFrame == true) failed = true
+                    if (r?.isForMainFrame == true) failed = "net"
+                }
+                // المتصفح وقف (ذاكرة الجوال): ما نطيحوش جالب، نبنوا متصفح جديد لما تضغط إعادة
+                override fun onRenderProcessGone(v: WebView?, d: android.webkit.RenderProcessGoneDetail?): Boolean {
+                    android.util.Log.w("jalib", "login webview renderer gone crash=${d?.didCrash()}")
+                    runCatching { (v?.parent as? android.view.ViewGroup)?.removeView(v); v?.destroy() }
+                    web = null; failed = "crash"; return true
                 }
             }
-            loadUrl(s.login); web = this
+            started = System.currentTimeMillis(); loadUrl(s.login); web = this
         } }, Modifier.fillMaxSize())
-            if (failed) Column(Modifier.fillMaxSize().background(Snow).padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(Icons.Rounded.WifiOff, null, tint = Muted, modifier = Modifier.size(40.dp)); Spacer(Modifier.height(10.dp))
-                Text("${siteName(s.key)} ما فتحش توا", fontWeight = FontWeight.Bold); Spacer(Modifier.height(4.dp))
-                Text("تأكد من النت، أو ${siteName(s.key)} رافض مؤقتًا. جرّب بعد شوي.", color = Muted, fontSize = 13.sp)
-                Spacer(Modifier.height(14.dp)); BigButton("حاول مرة ثانية", Icons.Rounded.Refresh, Modifier.fillMaxWidth(.7f), primary = false) { failed = false; web?.loadUrl(s.home ?: s.login) }
+        }
+            // التحميل باين (الصفحة الثقيلة على نت بطيء تقعد بيضا)
+            if (!visible && failed == null) Column(Modifier.fillMaxSize().background(Snow).padding(24.dp).semantics { contentDescription = "يفتح صفحة الدخول" },
+                verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                CircularProgressIndicator(color = Royal, strokeWidth = 3.dp); Spacer(Modifier.height(14.dp))
+                Text("يفتح صفحة ${siteName(s.key)}…", fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(8.dp)); Progress(progress / 100f, Modifier.fillMaxWidth(.7f)); Spacer(Modifier.height(6.dp))
+                Text("$progress%", color = Royal, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                if (elapsed >= 15) { Spacer(Modifier.height(10.dp))
+                    Text("النت بطيء، والصفحة كبيرة. خليها تكمل، ولو تبي اضغط تحديث تحت.", color = Muted, fontSize = 13.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
+            }
+            failed?.let { why ->
+                Column(Modifier.fillMaxSize().background(Snow).padding(24.dp).semantics { contentDescription = "صفحة الدخول ما فتحتش" }, verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(Icons.Rounded.WifiOff, null, tint = Muted, modifier = Modifier.size(40.dp)); Spacer(Modifier.height(10.dp))
+                    Text("${siteName(s.key)} ما فتحش", fontWeight = FontWeight.Bold); Spacer(Modifier.height(4.dp))
+                    Text(when (why) {
+                        "slow" -> "الصفحة ما بانتش في دقيقة ونص. النت بطيء جداً توا، جرّب مرة ثانية ولا استنى نت أقوى."
+                        "busy" -> "${siteName(s.key)} رافض مؤقتاً (طلبات كثيرة من نفس الشبكة). جرّب بعد شوي."
+                        "crash" -> "متصفح الصفحة وقف (ذاكرة الجوال). اضغط حاول مرة ثانية."
+                        "refused" -> "${siteName(s.key)} رفض يفتح الصفحة توا. جرّب بعد شوي."
+                        else -> "ما فيش اتصال بالنت، أو انقطع. تأكد منه وجرّب."
+                    }, color = Muted, fontSize = 13.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    Spacer(Modifier.height(14.dp)); BigButton("حاول مرة ثانية", Icons.Rounded.Refresh, Modifier.fillMaxWidth(.7f), primary = false) { retry(s.home ?: s.login) }
+                }
             }
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             BigButton("إلغاء", Icons.Rounded.Close, Modifier.weight(1f), primary = false) { finish(false) }
             // لو الصفحة طلعت فاضية أو علقت
-            Box(Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)).border(1.dp, Line, RoundedCornerShape(16.dp)).press { failed = false; web?.reload() }.semantics { contentDescription = "تحديث الصفحة" },
+            Box(Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)).border(1.dp, Line, RoundedCornerShape(16.dp)).press { retry() }.semantics { contentDescription = "تحديث الصفحة" },
                 contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Refresh, null, tint = Royal) }
-            BigButton("دخلت", Icons.Rounded.Check, Modifier.weight(1f)) {
+            // «دخلت» ما يشتغلش لين الصفحة تبان (ما فيش شي تدخل فيه قبلها)
+            BigButton("دخلت", Icons.Rounded.Check, Modifier.weight(1f).semantics { contentDescription = "زر دخلت" }, enabled = visible && failed == null) {
                 if (Cookies.capture(c, s)) finish(true) else Toast.makeText(c, "لسه ما دخلتش لـ${siteName(s.key)}", Toast.LENGTH_SHORT).show()
             }
         }
     }
-    DisposableEffect(Unit) { onDispose { web?.destroy() } }
+    DisposableEffect(Unit) { onDispose { web?.destroy(); LoginProbe.loading = false; LoginProbe.visible = false } }
 }
 
 @Composable
@@ -566,4 +626,18 @@ private fun HideVideosRow() {
         text = { Text("الفيديوهات اللي حملتها والجاية تنتقل لمكان جالب الخاص، وتتشاف من مكتبة جالب بس. لو مسحت جالب تنمسح معاه، فطفّي الخيار قبل ما تمسحه. المعرض ممكن ياخذ دقيقة باش يحدّث.", lineHeight = 21.sp) },
         confirmButton = { TextButton({ ask = false; apply(true) }) { Text("خبّيهم", color = Royal, fontWeight = FontWeight.Bold) } },
         dismissButton = { TextButton({ ask = false }) { Text("إلغاء", color = Muted) } })
+}
+
+/** عرض صورة من المكتبة بالحجم الكامل. */
+@Composable
+private fun ImageViewer(r: Rec, back: () -> Unit) {
+    val c = LocalContext.current
+    Column(Modifier.fillMaxSize().background(Color(0xFF050A14)).statusBarsPadding().navigationBarsPadding()) {
+        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconBtn(Icons.AutoMirrored.Rounded.ArrowBack, "رجوع", Snow, back)
+            Text(r.title, color = Snow, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(horizontal = 8.dp), fontWeight = FontWeight.Medium)
+            IconBtn(Icons.Rounded.Share, "مشاركة", Snow) { share(c, r) }
+        }
+        AsyncImage(r.uri, r.title, Modifier.weight(1f).fillMaxWidth().semantics { contentDescription = "الصورة" }, contentScale = ContentScale.Fit)
+    }
 }
