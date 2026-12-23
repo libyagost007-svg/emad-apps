@@ -1,19 +1,21 @@
 
 ly.emad.khana.EngineTest:.............
 Error in k1_blankWords(ly.emad.khana.EngineTest):
-java.lang.AssertionError: «عماد» لازم تقعد
-	at org.junit.Assert.fail(Assert.java:89)
+java.lang.AssertionError
+	at org.junit.Assert.fail(Assert.java:87)
 	at org.junit.Assert.assertTrue(Assert.java:42)
-	at ly.emad.khana.EngineTest.k1_blankWords(EngineTest.kt:310)
+	at org.junit.Assert.assertTrue(Assert.java:53)
+	at ly.emad.khana.EngineTest.k1_blankWords(EngineTest.kt:316)
 ...
 
-Time: 50.393
+Time: 35.475
 There was 1 failure:
 1) k1_blankWords(ly.emad.khana.EngineTest)
-java.lang.AssertionError: «عماد» لازم تقعد
-	at org.junit.Assert.fail(Assert.java:89)
+java.lang.AssertionError
+	at org.junit.Assert.fail(Assert.java:87)
 	at org.junit.Assert.assertTrue(Assert.java:42)
-	at ly.emad.khana.EngineTest.k1_blankWords(EngineTest.kt:310)
+	at org.junit.Assert.assertTrue(Assert.java:53)
+	at ly.emad.khana.EngineTest.k1_blankWords(EngineTest.kt:316)
 
 FAILURES!!!
 Tests run: 17,  Failures: 1
