@@ -476,6 +476,7 @@ fun Modifier.onFocus(f: () -> Unit) = this.then(Modifier.onFocusChanged { if (it
         when {
             !outlook -> GoldButton("نزّل أوتلوك", Icons.Rounded.Download) { Outlook.store(c) }
             !auto -> GoldButton("شغّل مِرسال في إمكانية الوصول", Icons.Rounded.Settings) { AutoSend.openSettings(c) }
+            SendService.me == null -> GoldButton("طفّي مِرسال وشغّله في إمكانية الوصول", Icons.Rounded.Settings) { AutoSend.openSettings(c) }
             else -> GoldButton("افتح البريد", Icons.Rounded.Mail) { if (!Mail.start(c)) Nav.say("ما قدرناش نفتحوا البريد، عاود", true) }
         }
         LineButton("افتح أوتلوك نفسه", Icons.Rounded.OpenInNew, color = Ink) { Bridge.launchInbox(c) }
@@ -483,6 +484,10 @@ fun Modifier.onFocus(f: () -> Unit) = this.then(Modifier.onFocusChanged { if (it
         IceCard {
             Text("كيف يخدم", fontWeight = FontWeight.Bold)
             Text("مِرسال يفتح أوتلوك وراه، ويوريك الرسايل والمجلدات بشكله هو. تقرا وترد وترد على الكل وتحوّل، والإرسال يطلع من أوتلوك نفسه.", color = Sub, fontSize = 13.sp)
+        }
+        if (auto && outlook && SendService.me == null) IceCard {
+            Text("الخدمة شاغلة بس واقفة", fontWeight = FontWeight.Bold, color = Bad)
+            Text("صار لمِرسال قفل من النظام (توفير البطارية ولا «إيقاف إجباري»). طفّي «مِرسال» في إمكانية الوصول وشغّله مرة ثانية.", color = Sub, fontSize = 13.sp)
         }
         if (!auto && outlook) IceCard {
             Text("ناقص خطوة وحدة", fontWeight = FontWeight.Bold, color = Bad)

@@ -63,6 +63,8 @@ open class Base {
 
     fun service(on: Boolean) {
         val me = "${c.packageName}/ly.emad.nasikh.SendService"
+        // التطبيق انقفل وتفتح من جديد: الإعداد لو نفسه أندرويد ما يربطش الخدمة، فنمسحوه ونرجعوه
+        if (on && SendService.me == null) { sh("settings delete secure enabled_accessibility_services"); Thread.sleep(800) }
         if (on) { sh("settings put secure enabled_accessibility_services $me"); sh("settings put secure accessibility_enabled 1"); until(15000, "الخدمة ما اشتغلتش") { SendService.me != null } }
         else { sh("settings delete secure enabled_accessibility_services"); until(15000, "الخدمة ما وقفتش") { !AutoSend.enabled(c) } }
     }
