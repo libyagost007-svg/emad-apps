@@ -1,0 +1,213 @@
+Midad 3.0 device tests — Midad-3.1.1.apk
+part «a» of the device tests (the other parts run on other emulators at the same time)
+
+=== install and enable  (0m00s) ===
+PASS: adb root (needed to set settings for the tests)
+   system settled after 85s (idle 196%)
+   screen (1080, 2400), density 2.62, config: config: mcc310-mnc260-en-rUS-ldltr-sw411dp-w411dp-h842dp-normal-long-notround-nowidecg-lowdr-port-notnight-420dpi-finger-keysexposed-qwerty-navhidden-nonav-2209x1080-v34
+PASS: install Midad-3.1.1.apk
+PASS: keyboard enabled (ime list -s)
+PASS: «مِداد» is the default input method
+   installed version: 3.1.1
+
+=== settings pages and the docked test keyboard  (1m35s) ===
+PASS: the app opens (main screen)
+PASS: the main screen has the field «حقل تجربة الكيبورد», no «حفظ» and no dock
+PASS: tapping «الاختصارات» on the main list opens that page (title, «حفظ», dock)
+PASS: page «themes» opens with «حفظ» and the docked test keyboard
+PASS: page «style» opens with «حفظ» and the docked test keyboard
+PASS: page «editor» opens with «حفظ» and the docked test keyboard
+PASS: page «typing» opens with «حفظ» and the docked test keyboard
+PASS: page «phrases» opens with «حفظ» and the docked test keyboard
+PASS: page «clipboard» opens with «حفظ» and the docked test keyboard
+PASS: page «emoji» opens with «حفظ» and the docked test keyboard
+PASS: page «motion» opens with «حفظ» and the docked test keyboard
+PASS: page «languages» opens with «حفظ» and the docked test keyboard
+PASS: page «translate» opens with «حفظ» and the docked test keyboard
+PASS: page «feedback» opens with «حفظ» and the docked test keyboard
+PASS: page «profiles» opens with «حفظ» and the docked test keyboard
+PASS: the docked test keyboard writes dock_keys.tsv (letters shown)
+PASS: tapping the test field does not bring the real keyboard over the dock
+PASS: the dock types into its own test field «حقل التجربة» (بي)
+PASS: the dock folds («إخفاء كيبورد التجربة»)
+PASS: the dock opens again («إظهار كيبورد التجربة»)
+
+=== default layout (his screenshot) and corner symbols  (3m15s) ===
+   test field: the app's own ('' hint='' desc='حقل تجربة الكيبورد')
+PASS: the real keyboard opens on a test field
+PASS: it opens on the Arabic letters
+PASS: default layout = his screenshot + «ـ» (number row; ض…ج; ش…ك; ظ…ث ⌫; ?123 ّ ـ - space . ؟ ↵)
+PASS: the symbols key shows «?123»
+PASS: the tashkeel key shows the shadda «ّ» (3.1, like the iPhone)
+PASS: the tatweel key «ـ» sits next to the tashkeel key
+PASS: the space shows «العربية»
+PASS: number row on by default (state numrow 1)
+   defaults: {'preview_ms': '70', 'popup_ms': '180 expand', 'long_ms': '350'}, langs ar,en
+PASS: long-press ض lists the corner symbol first, then its letters: !
+PASS: releasing the long-press on ض types its first choice «!»
+PASS: long-press ي lists the corner symbol first, then its letters: = ى ئ
+PASS: releasing the long-press on ي types its first choice «=»
+PASS: long-press ا lists the corner symbol first, then its letters: ] أ إ آ ء ٱ
+PASS: releasing the long-press on ا types its first choice «]»
+
+=== typing, shift, delete, enter  (3m37s) ===
+PASS: typing Arabic letters (مرحبا)
+PASS: tapping space types a space
+PASS: delete removes one letter
+PASS: holding delete repeats (20 → 11 letters)
+PASS: enter types a new line
+PASS: space swipe switches to English
+PASS: English letters (q w e …)
+PASS: typing English (hello)
+PASS: shift: state shift 1 and the keys are capitals
+PASS: shift types one capital and goes back to small letters
+PASS: double tap on shift locks capitals (shift 2)
+PASS: caps lock stays on while typing
+PASS: space swipe switches back to Arabic
+
+=== space: language swipe and the lens  (4m17s) ===
+PASS: a quick swipe on space switches the language (ar → en)
+PASS: the default language effect is «slide» (state effect 'slide 220')
+PASS: swiping the other way switches back (en → ar)
+PASS: a language swipe types nothing
+PASS: holding space opens the lens (state lens 1)
+PASS: sliding ~1.1 key on the held space moves the cursor letter by letter (8 → 6)
+PASS: lifting the finger hides the lens (lens 0)
+PASS: the space hold + slide typed nothing
+PASS: the lens is in the bar's place, above the keys (lens [16, 1420, 1064, 1520] bar [0, 1412, 1080, 1528] keys top 1528)
+PASS: the cursor is on the letter the lens shows ('ا ب' before 7 in 'مرحبا بك')
+PASS: sliding above the space row moves the cursor by words (16 → 11 in 'واحد اثنين ثلاثة')
+PASS: the word slide typed nothing
+
+=== symbols and the number pad  (4m50s) ===
+PASS: ?123 opens symbols page 1 (1 2 3 … 0)
+PASS: symbols page 1 has «أبج»
+PASS: › goes to symbols page 2
+PASS: › goes to symbols page 3
+PASS: ‹ goes back to symbols page 2
+PASS: ‹ goes back to symbols page 1
+PASS: «أبج» on sym1 goes back to the letters
+PASS: «أبج» on sym2 goes back to the letters
+PASS: «أبج» on sym3 goes back to the letters
+PASS: a symbol types (@)
+PASS: long-press ?123 opens the number pad
+PASS: number pad 4×3 like a calculator (1 2 3 ⌫ / 4 5 6 . / 7 8 9 ↵ / أبج 0 ، space)
+PASS: number pad types digits and deletes (120)
+PASS: «أبج» on the number pad goes back to the letters
+PASS: «123» on the symbols page opens the number pad
+
+=== long-press lists, tashkeel, long-press delay, speeds, effects, number row  (5m10s) ===
+PASS: long-press ا and slide to the 3rd choice types «إ»
+PASS: tashkeel key tap types a shadda «ّ» (بّ)
+PASS: tashkeel long-press lists ّ َ ُ ِ ْ ً ٌ ٍ (no «ـ» under them)
+PASS: tashkeel long-press + slide to the 4th types «ِ» (بِ)
+PASS: a tap on «ـ» after «سلام» types one (سلامـ)
+PASS: holding «ـ» keeps stretching while held (11 «ـ»)
+PASS: it stops the moment the finger lifts (11 → 11)
+PASS: «ـ» after a space types nothing
+PASS: «ـ» in an empty field types nothing
+PASS: press effect «glow» at 200% → 45 ms (state press)
+PASS: fast typing with «glow» loses no letter
+PASS: press effect «grow» at 50% → 180 ms (state press)
+PASS: fast typing with «grow» loses no letter
+PASS: press effect «ripple» at 100% → 90 ms (state press)
+PASS: fast typing with «ripple» loses no letter
+PASS: press effect «lift» at 300% → 30 ms (state press)
+PASS: fast typing with «lift» loses no letter
+PASS: press effect «none» at 100% → 90 ms (state press)
+PASS: fast typing with «none» loses no letter
+PASS: press effect «dark» at 25% → 360 ms (state press)
+PASS: fast typing with «dark» loses no letter
+PASS: language switch effect «zoom» at 25% (state effect 'zoom 880')
+PASS: language switch effect «cube» at 300% (state effect 'cube 73')
+PASS: long_ms 900 reaches the keyboard (state long_ms)
+PASS: with long_ms 900 a 380 ms hold types the letter (ي)
+PASS: preview speed 200% halves the preview time (70 → 35 ms)
+PASS: popup speed 300% + effect bounce (popup_ms 180 → 60 bounce)
+PASS: language switch effect fade (state effect 'fade 110')
+PASS: number row off: state numrow 0 and the digits row is gone
+PASS: long_ms 150 reaches the keyboard
+PASS: with long_ms 150 a 700 ms hold opens the list and types its first choice «=»
+PASS: preview speed 50% slows the preview (70 → 140 ms)
+PASS: popup speed 50% + effect fade (popup_ms 180 → 360 fade)
+PASS: language switch effect none (state effect 'none 0')
+   lang effect ms at 200%: 110
+
+=== suggestions, phrases, Libyan, autocorrect, prefix learning  (9m07s) ===
+PASS: number row back on (and the default long-press delay)
+PASS: sug_count 7 shows 7 suggestions
+WARN: suggestions for 'هاض': the bar was for 'هاض' (0 items)
+PASS: ly_east off hides the east-only word هاضا
+PASS: ly_east off keeps the west word برشا
+PASS: ly_east off keeps هلبا (both regions)
+PASS: east on shows the east word هاضا
+PASS: ly_west off hides the west-only word برشا
+PASS: default sug_count 3 shows 3 suggestions
+PASS: picking «مرحبا» writes it with a space
+PASS: typing «الس» shows «السلام عليكم ورحمة الله وبركاته» first
+PASS: tapping it replaces «الس» with the phrase
+PASS: Libyan «هلبا» is offered for «هلب»
+PASS: Libyan «هاضا» + space stays as typed (no autocorrect)
+PASS: Libyan «باهي» + space stays as typed (no autocorrect)
+PASS: Libyan «شنو» + space stays as typed (no autocorrect)
+PASS: a typo is corrected on space (مرحبت → مرحبا)
+PASS: delete right after the correction restores what he typed (مرحبت)
+PASS: picked the 3rd prediction «مستحيل»
+PASS: next time «مس» shows the picked «مستحيل» first
+PASS: his typo «خارس» + space becomes «حارس»
+PASS: «خارس» already in the text is kept as he wrote it
+PASS: after «تمام» the word that followed it in this text comes first («نشوفك»)
+
+=== live dock on a settings page + «تجاهل»  (11m05s) ===
+PASS: page «typing» has the «صف الأرقام» switch
+PASS: the «صف الأرقام» switch changes the dock at once (numrow 0)
+PASS: the switch shows its new state
+PASS: the top bar counts «1 تعديل ما تحفظش» and lights «حفظ»
+PASS: …but the real keyboard's setting is unchanged until «حفظ»
+PASS: leaving the page with an unsaved change asks (حفظ / تجاهل)
+PASS: «تجاهل» keeps the saved number row setting
+
+=== 3.1.1 the select all / copy / paste pills and their switch  (11m27s) ===
+PASS: three pills above the bar: تحديد الكل، نسخ، لصق
+PASS: the pills sit above the bar
+PASS: تحديد الكل → نسخ → لصق puts the text back
+PASS: the setting hides the pills
+
+=== 3.1.1 the blue and the font  (12m01s) ===
+PASS: the keyboard's accent is iPhone's dark blue by default ('0A84FF')
+PASS: the font is «آيفون القديم» by default ('ios')
+PASS: a chosen blue and font reach the keyboard ('3478F6' 'tajawal')
+PASS: «اللون والخط والشريط» shows the four blues (4)
+PASS: the page has the font choices (خط مِداد: تجوال)
+PASS: the page has the pills switch
+
+=== his phrases page  (12m44s) ===
+PASS: the phrases page shows his example «الس» → «السلام عليكم ورحمة الله وبركاته»
+PASS: his example has its «تعديل» and «حذف» buttons
+PASS: «تعديل الس» puts «الس» in the form and offers «حفظ التعديل» / «إلغاء»
+PASS: «إلغاء» goes back to «أضف الاختصار»
+PASS: opening and cancelling an edit changes nothing (no unsaved count)
+PASS: phrases «الحروف»: the tapped field keeps the focus when the phone keyboard opens, and takes the text
+PASS: phrases «الجملة»: the tapped field keeps the focus when the phone keyboard opens, and takes the text
+PASS: the phrases form holds «brb» and «be right back» before «أضف الاختصار»
+PASS: adding a shortcut on the phrases page (brb → be right back) lists it («تعديل brb»)
+PASS: the new shortcut is one unsaved change
+PASS: «حفظ» saves the new shortcut in the phrases setting
+PASS: his example «الس» is kept
+PASS: typing «brb» shows his phrase «be right back» first
+PASS: tapping it replaces the shortcut
+
+=== floating translate  (14m21s) ===
+PASS: copying shows the floating translate button («ترجمة المنسوخ»)
+PASS: tapping it opens the translation card
+PASS: the card shows an Arabic translation (صباح الخير)
+
+=== crash watch  (14m47s) ===
+PASS: no FATAL EXCEPTION of ly.emad.midad in logcat
+PASS: no ANR in ly.emad.midad
+
+170 passed, 0 failed, 1 warnings, 30 screenshots, 14m47s
+warnings: suggestions for 'هاض': the bar was for 'هاض' (0 items)
+ALL TESTS PASSED
+Performing Streamed Install
+Success
