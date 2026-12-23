@@ -12,10 +12,28 @@ def tree():
     try: return ET.fromstring(x[x.index("<?xml"):x.rindex(">") + 1])
     except Exception: return None
 def nodes(root): return [] if root is None else [(n.get("text") or "", n.get("content-desc") or "", n.get("bounds"), n.get("class") or "") for n in root.iter("node")]
+def anr(ns):
+    for t, d, b, _ in ns:
+        if t in ("Wait", "انتظار") and any("isn't responding" in x[0] for x in ns):
+            x1, y1, x2, y2 = map(int, re.findall(r"\d+", b)); adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2)); log("closed emulator ANR dialog"); time.sleep(1); return True
+    return False
+def rx():
+    # بايتات النت اللي استلمها جالب (المتصفح داخل جالب يتحسب عليه)
+    uid = re.search(r"userId=(\d+)", adb("shell", "dumpsys", "package", "ly.emad.jalib"))
+    if not uid: return 0
+    st = adb("shell", "cat", f"/proc/uid_stat/{uid.group(1)}/tcp_rcv")
+    if st.strip().isdigit(): return int(st.strip())
+    tot = 0
+    for l in adb("shell", "dumpsys", "netstats", "--uid").splitlines():
+        pass
+    m = adb("shell", "cmd", "netstats") if False else ""
+    return tot
 def tap(label, ms=40, exact=False):
     end = time.time() + ms
     while time.time() < end:
-        for t, d, b, _ in nodes(tree()):
+        ns = nodes(tree())
+        if anr(ns): continue
+        for t, d, b, _ in ns:
             hit = (t == label or d == label) if exact else (label in t or label in d)
             if hit:
                 x1, y1, x2, y2 = map(int, re.findall(r"\d+", b)); adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2)); log(f"tap {label}"); return True
@@ -30,22 +48,30 @@ def web_state():
     texts = [m.get("text") or m.get("content-desc") or "" for m in inner]
     return len(webs), len(inner), len(edits), [t for t in texts if t][:12]
 
-adb("shell", "settings", "put", "global", "hide_error_dialogs", "1"); adb("shell", "input", "keyevent", "4")
+adb("shell", "settings", "put", "global", "hide_error_dialogs", "1"); adb("shell", "input", "keyevent", "4"); time.sleep(20); anr(nodes(tree())); adb("shell", "input", "keyevent", "4")
 log(adb("install", "-r", "-g", APK).strip()[-80:])
 adb("logcat", "-c")
 adb("shell", "am", "start", "-W", "-n", "ly.emad.jalib/.MainActivity"); time.sleep(8); shot("0-home")
 tap("الإعدادات") and time.sleep(2)
 tap("حسابات المواقع") and time.sleep(2)
 shot("1-accounts")
-t0 = time.time()
+t0 = time.time(); rx0 = int(adb("shell", "cat", "/proc/net/dev").split("eth0:")[-1].split()[0]) if "eth0:" in adb("shell", "cat", "/proc/net/dev") else 0
+def rxall():
+    d = adb("shell", "cat", "/proc/net/dev"); tot = 0
+    for l in d.splitlines():
+        if ":" in l and not l.strip().startswith(("lo:", "Inter", "face")):
+            try: tot += int(l.split(":")[1].split()[0])
+            except Exception: pass
+    return tot
+rx_start = rxall()
 if not tap("تسجيل الدخول", exact=True): sys.exit(0)
 first_fields = None; first_any = None
-for k in range(40):
+for k in range(60):
     time.sleep(3); el = time.time() - t0
     st = web_state()
-    log(f"t={el:5.1f}s web={st}")
+    log(f"t={el:5.1f}s rx={(rxall()-rx_start)//1024}KB web={str(st)[:120]}")
     if st and st[1] > 0 and first_any is None: first_any = el
-    if st and st[2] >= 2 and first_fields is None: first_fields = el; shot(f"2-fields-{int(el)}s")
+    if st and st[2] >= 2 and first_fields is None: first_fields = el; fields_kb = (rxall()-rx_start)//1024; log(f"LOGIN FIELDS at {el:.1f}s after {fields_kb} KB"); shot(f"2-fields-{int(el)}s")
     if k in (1, 4, 9, 19): shot(f"t{int(el)}s")
     if first_fields and el - first_fields > 6: break
 cl = adb("logcat", "-d")

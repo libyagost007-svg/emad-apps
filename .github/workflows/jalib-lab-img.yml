@@ -1,6 +1,6 @@
 name: Jalib lab images
 on:
-  push: { branches: [jalib-lab-img] }
+  push: { branches: [jalib-lab-img], paths: [lab/lab-img.py, .github/workflows/jalib-lab-img.yml] }
 permissions: { contents: read }
 jobs:
   lab:
