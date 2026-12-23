@@ -118,6 +118,12 @@ object AutoSend {
     }
 
     /** أوتلوك فاتح بحساب ثاني؟ لو فيه إيميل ظاهر مش من المستلمين ومش حساب الشغل. */
+    /** شاشة الكتابة لسه فاتحة: الموضوع داخل خانة كتابة (مش سطر في قائمة الرسايل). */
+    fun composing(nodes: List<AccessibilityNodeInfo>, subject: String): Boolean {
+        val key = subject.trim().take(24); if (key.isEmpty()) return false
+        return nodes.any { (it.isEditable || it.className?.toString()?.contains("EditText") == true) && (it.text ?: "").toString().contains(key) }
+    }
+
     fun wrongAccount(nodes: List<AccessibilityNodeInfo>, j: Job): Boolean {
         if (j.account.isBlank()) return false
         val ours = (j.to + j.cc).map { it.lowercase() }.toSet(); val acc = j.account.trim().lowercase()
@@ -149,7 +155,7 @@ class SendService : AccessibilityService() {
         val ours = inApp && AutoSend.ours(nodes, j.subject)
         if (j.clickedAt > 0) {
             // ضغطنا «إرسال»: لما شاشة الكتابة تسكّر، الرسالة طلعت
-            if (!ours) { AutoSend.done(j, Sent.SENT); back(); return }
+            if (!(inApp && AutoSend.composing(nodes, j.subject))) { AutoSend.done(j, Sent.SENT); back(); return }
             if (now - j.clickedAt > 8000) { AutoSend.done(j, Sent.UNSURE); return }
             return
         }

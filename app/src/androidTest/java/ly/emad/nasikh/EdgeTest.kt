@@ -77,8 +77,8 @@ class EdgeTest : Base() {
     /** إيميل مكتوب غلط ما يتزادش، وإدارة بنفس الاسم ما تنحفظش. */
     @Test fun e07_badMailAndDuplicateDept() {
         fresh(); tap("الإدارات والقوالب"); tap("إدارة جديدة"); type("اسم الإدارة", "الخزينة")
-        type("اكتب اسم ولا إيميل", "treasury@alwaha"); Thread.sleep(600); assertFalse(has("زيد treasury@alwaha", 1200)); shot("bad_mail")
-        type("اكتب اسم ولا إيميل", "treasury@alwaha.test"); tap("زيد treasury@alwaha.test"); tap("احفظ الإدارة"); Thread.sleep(700)
+        type("اكتب اسم ولا إيميل", "audit@alwaha"); Thread.sleep(600); assertFalse(has("زيد audit@alwaha", 1200)); shot("bad_mail")
+        type("اكتب اسم ولا إيميل", "audit@alwaha.test"); tap("زيد audit@alwaha.test"); tap("احفظ الإدارة"); Thread.sleep(700)
         tap("إدارة جديدة"); type("اسم الإدارة", "الخزينة"); Thread.sleep(400); assertTrue(has("فيه إدارة بنفس الاسم")); shot("dup"); dev.pressBack(); Thread.sleep(400)
         assertEquals(1, M.depts.size)
     }
