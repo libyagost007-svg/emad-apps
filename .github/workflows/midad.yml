@@ -6,6 +6,7 @@ permissions: { contents: write }
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs: { v: "${{ steps.ver.outputs.v }}" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -23,9 +24,11 @@ jobs:
           fi
       - name: Unit tests and build
         run: chmod +x gradlew && (./gradlew --no-daemon testReleaseUnitTest assembleRelease || (sleep 90 && ./gradlew --no-daemon testReleaseUnitTest assembleRelease) || (sleep 180 && ./gradlew --no-daemon testReleaseUnitTest assembleRelease))
-      - run: |
+      - id: ver
+        run: |
           V=$(grep -oP 'versionName "\K[^"]+' app/build.gradle)
           echo "V=$V" >> "$GITHUB_ENV"
+          echo "v=$V" >> "$GITHUB_OUTPUT"
           cp app/build/outputs/apk/release/app-release.apk "Midad-$V.apk"
       - name: Phone build (arm64-v8a only, same code and signature)
         run: |
@@ -34,14 +37,27 @@ jobs:
           ls -l Midad-*.apk
       - uses: actions/upload-artifact@v4
         with: { name: apk, path: "Midad-*.apk", retention-days: 5 }
+
+  # اختبارات الجهاز (حوالي 31 دقيقة) مقسومة نصين على محاكيين يخدموا في نفس الوقت؛ كل نص يبدا بالتثبيت والتفعيل وينتهي بمراقبة الانهيارات
+  device:
+    needs: build
+    if: github.ref == 'refs/heads/midad' || contains(github.event.head_commit.message, '[test]')
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [a, b]
+    env: { MIDAD_PART: "${{ matrix.part }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: apk }
       - name: Enable KVM
-        if: github.ref == 'refs/heads/midad' || contains(github.event.head_commit.message, '[test]')
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Device tests on Android 14 emulator
-        if: github.ref == 'refs/heads/midad' || contains(github.event.head_commit.message, '[test]')
+      - name: Device tests on Android 14 emulator (part ${{ matrix.part }} of a, b)
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -52,14 +68,42 @@ jobs:
           disk-size: 6000M
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: bash .github/smoke.sh "Midad-${{ env.V }}.apk" 2>&1 | tee smoke.log; adb logcat -d > dump-logcat.txt; adb install -r --abi arm64-v8a "Midad-${{ env.V }}-arm64.apk" | tee -a smoke.log; grep -q "ALL TESTS PASSED" smoke.log && grep -q "^Success" smoke.log
+          script: bash .github/smoke.sh "Midad-${{ needs.build.outputs.v }}.apk" 2>&1 | tee smoke.log; adb logcat -d > dump-logcat.txt; adb install -r --abi arm64-v8a "Midad-${{ needs.build.outputs.v }}-arm64.apk" | tee -a smoke.log; grep -q "ALL TESTS PASSED" smoke.log && grep -q "^Success" smoke.log
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: "screens-${{ matrix.part }}"
+          if-no-files-found: ignore
+          path: |
+            shot-*.png
+            dump-*
+            smoke.log
+
+  # صور الشاشات والسجل من النصين في فرع ci-<الفرع> زي قبل (smoke.log = النصين ورا بعض)
+  screens:
+    needs: device
+    if: always() && needs.device.result != 'skipped'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { pattern: "screens-*", path: parts }
       - name: Save test screens to branch "ci-${GITHUB_REF_NAME}"
-        if: always()
         run: |
-          mkdir -p /tmp/ci && cp shot-*.png dump-* smoke.log /tmp/ci/ 2>/dev/null || true
+          mkdir -p /tmp/ci
+          for p in a b; do d=parts/screens-$p; [ -d $d ] || continue; cp $d/shot-*.png /tmp/ci/ 2>/dev/null; for f in $d/dump-*; do [ -e "$f" ] && cp "$f" "/tmp/ci/$p-$(basename "$f")"; done; [ -f $d/smoke.log ] && { cp $d/smoke.log /tmp/ci/smoke-$p.log; cat $d/smoke.log >> /tmp/ci/smoke.log; }; done
           cd /tmp/ci && git init -q && git checkout -q -b "ci-${GITHUB_REF_NAME}"
           git add -A && git -c user.name=ci -c user.email=ci@local commit -qm "نتائج الاختبار ${{ github.sha }}" || exit 0
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "ci-${GITHUB_REF_NAME}"
+
+  release:
+    needs: [build, device]
+    if: github.ref == 'refs/heads/midad'
+    runs-on: ubuntu-latest
+    env: { V: "${{ needs.build.outputs.v }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: apk }
       - name: Release guard (same key and a higher versionCode than the last release)
         if: github.ref == 'refs/heads/midad'
         env: { GH_TOKEN: "${{ github.token }}" }
