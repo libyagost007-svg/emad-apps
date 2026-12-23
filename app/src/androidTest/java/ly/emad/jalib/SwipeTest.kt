@@ -108,11 +108,12 @@ class SwipeTest {
         Thread.sleep(400); shot("05_mid_drag")
         val moved = dev.findObject(By.text("الطابور"))?.visibleBounds
         // «المكتبة» مكتوبة في زر التبويب تحت، ولو بانت مرة ثانية يعني عنوان صفحة المكتبة داخل من الجنب
-        val libVisible = dev.findObjects(By.text("المكتبة")).count { onScreen(it) } >= 2 || dev.findObjects(By.textContains("مقفولة")).any { onScreen(it) }
+        var shown = emptyList<Int>(); ins.runOnMainSync { shown = actMain().visiblePages }
+        val libVisible = 1 in shown && 2 in shown
         assertEquals("التبويب ما يتحسبش وأنت ماسك", 1, tab())
         ev(MotionEvent.ACTION_MOVE, x0 + nextDir() * r.width() * .45f, y); ev(MotionEvent.ACTION_UP, x0 + nextDir() * r.width() * .45f, y)
         assertTrue("الصفحة مشت مع الصبع (العنوان تحرك)", moved == null || kotlin.math.abs(moved.centerX() - title.centerX()) > r.width() / 5)
-        assertTrue("الصفحة الجاية بانت وأنت تسحب", libVisible)
+        assertTrue("الصفحة الجاية بانت وأنت تسحب: $shown", libVisible)
         waitTab(2); assertEquals("لما رفع الصبع كمّل للمكتبة", 2, tab())
     }
 

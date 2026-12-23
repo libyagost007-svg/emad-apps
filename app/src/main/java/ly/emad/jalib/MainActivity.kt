@@ -54,6 +54,7 @@ class MainActivity : FragmentActivity() {
     var shared by mutableStateOf<String?>(null)   // رابط وصل بالمشاركة
     var unlocked by mutableStateOf(false)
     @Volatile var unlockAsks = 0                 // للاختبار: كم مرة طلبنا البصمة
+    @Volatile var visiblePages: List<Int> = emptyList()   // للاختبار: الصفحات الباينة على الشاشة توا
 
     override fun onCreate(s: Bundle?) {
         super.onCreate(s)
@@ -98,6 +99,7 @@ private fun Root(a: MainActivity) {
     LaunchedEffect(a.tab) { if (pager.targetPage != a.tab) pager.animateScrollToPage(a.tab) }
     LaunchedEffect(pager) { snapshotFlow { pager.settledPage }.collect { a.tab = it } }
     LaunchedEffect(pager) { snapshotFlow { pager.isScrollInProgress }.collect { if (it) focus.clearFocus() } }
+    LaunchedEffect(pager) { snapshotFlow { pager.layoutInfo.visiblePagesInfo.map { it.index } }.collect { a.visiblePages = it } }
     Box(Modifier.fillMaxSize().background(Snow)) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             TopBar(a)
