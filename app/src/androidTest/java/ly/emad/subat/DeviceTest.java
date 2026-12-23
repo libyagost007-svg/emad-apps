@@ -180,14 +180,26 @@ public class DeviceTest {
     // ───────────── «صحة البطارية» ─────────────
     static void battery(String k, Object v) { sh("dumpsys battery set " + k + " " + v); SystemClock.sleep(700); }
 
-    /** شحنة حقيقية (من الشاحن) من 30% لـ 85%: سُبات يتعلّم السعة منها. */
+    static Health.Session session() { return Health.Session.load(Battery.prefs(c).getString("session", null)); }
+
+    /** ينتظر لين سُبات يستلم القراءة (أندرويد يدمج رسائل البطارية لو جات ورا بعض بسرعة). */
+    static void until(String why, BooleanSupplier ok) { assertTrue("ما وصلتش قراءة البطارية: " + why, waitFor(ok, 10_000)); }
+
+    /** شحنة حقيقية (من الشاحن) من نسبة لنسبة، خطوة خطوة وكل خطوة نتأكد إنها وصلت. */
     static void fakeCharge(int from, int to, long uahFrom, long uahTo, int temp) {
-        battery("ac", 0); battery("level", from); battery("counter", uahFrom); battery("temp", 300);
+        battery("ac", 0); battery("usb", 0); battery("wireless", 0);
+        until("مفصول", () -> session() == null);
+        battery("level", from); battery("counter", uahFrom); battery("temp", 300);
         battery("ac", 1);
-        battery("level", (from + to) / 2); battery("counter", (uahFrom + uahTo) / 2); battery("temp", temp);
+        until("بداية الشحن", () -> { Health.Session x = session(); return x != null && x.startLevel == from && x.endUah == uahFrom; });
+        int mid = (from + to) / 2;
+        long midU = (uahFrom + uahTo) / 2;
+        battery("level", mid); battery("counter", midU); battery("temp", temp);
+        until("نص الشحن", () -> { Health.Session x = session(); return x != null && x.endUah == midU && x.maxTemp >= temp; });
         battery("level", to); battery("counter", uahTo); battery("temp", 300);
+        until("آخر الشحن", () -> { Health.Session x = session(); return x != null && x.endLevel == to && x.endUah == uahTo; });
         battery("ac", 0);
-        SystemClock.sleep(1500);
+        until("نهاية الشحنة", () -> session() == null);
     }
 
     @Test public void healthLearnsFromChargeAndIgnoresBadOnes() {

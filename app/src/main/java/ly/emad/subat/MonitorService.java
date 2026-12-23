@@ -42,7 +42,7 @@ public class MonitorService extends Service {
     // «صحة البطارية»: كل تغيّر في البطارية يدخل لحساب الشحنة
     private final BroadcastReceiver battery = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
-            Intent x = Intent.ACTION_POWER_DISCONNECTED.equals(i.getAction())
+            Intent x = !Intent.ACTION_BATTERY_CHANGED.equals(i.getAction())
                     ? c.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED)) : i;
             work.execute(() -> Battery.onChanged(c, x));
         }
@@ -81,6 +81,7 @@ public class MonitorService extends Service {
         Precise.cleanup(this);
         IntentFilter bf = new IntentFilter(Intent.ACTION_BATTERY_CHANGED);
         bf.addAction(Intent.ACTION_POWER_DISCONNECTED);
+        bf.addAction(Intent.ACTION_POWER_CONNECTED);
         Intent sticky = registerReceiver(battery, bf);
         if (sticky != null) work.execute(() -> Battery.onChanged(this, sticky));
     }
