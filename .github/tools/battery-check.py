@@ -66,16 +66,48 @@ def collect(uid, pkg):
         raise SystemExit("batterystats gave nothing: no measurement")
     # منبهات وتصحيات مجدولة للتطبيق (تصحّي الجهاز حتى لو بعد ما خلص القياس)
     al = adb("shell dumpsys alarm")
-    v["alarms"] = len(re.findall(r"_WAKEUP #\d+: Alarm\{[^}]*\b" + re.escape(pkg) + r"\b", al))
-    js = adb(f"shell dumpsys jobscheduler {pkg}")
-    reg = js.split("Registered", 1)[-1].split("\n\n", 1)[0] if "Registered" in js else ""
-    v["sched_jobs"] = len(re.findall(r"JOB #\S+: \S+ " + re.escape(pkg) + r"/", reg))
-    open("battery-raw.txt", "a").write("# alarms:\n" + "\n".join(l for l in al.splitlines() if pkg in l)[:3000]
-                                        + "\n# jobs:\n" + reg[:3000] + "\n")
+    jsd = adb(f"shell dumpsys jobscheduler {pkg}")
+    v.update(scheduled(al, jsd, pkg))
     svc = adb(f"shell dumpsys activity services {pkg}")
     v["fg"] = len(re.findall(r"isForeground=true", svc))
     v["mah"] = round(v["mah"], 4)
     return v
+
+def dur_s(t):
+    """+1h0m30s0ms -> 3630"""
+    sec = 0.0
+    for n, u in re.findall(r"(\d+)(ms|d|h|m|s)", t):
+        sec += int(n) * dict(d=86400, h=3600, m=60, s=1, ms=0.001)[u]
+    return sec
+
+def scheduled(al, jsd, pkg):
+    """عدد المنبهات اللي تصحّي الجهاز والمهام المجدولة، وأقصر تكرار ثابت بينهم (ثواني). المنبه اللي يعيد جدولة نفسه ينحسب في wakeups."""
+    lines = al.splitlines()
+    alarms, periods, raw = 0, [], []
+    head = re.compile(r"(RTC|ELAPSED)(_WAKEUP)? #\d+: Alarm\{\S+ type (\d) origWhen (\d+) whenElapsed (\d+) (\S+)\}")
+    for i, l in enumerate(lines):
+        m = head.search(l)
+        if not m or m.group(6) != pkg or not m.group(2):
+            continue
+        alarms += 1
+        block = [l]
+        for k in lines[i + 1:i + 12]:
+            if head.search(k) or re.search(r"#\d+: Alarm\{", k):
+                break
+            block.append(k)
+        raw += block
+        rep = re.search(r"repeatInterval=(\d+)", "\n".join(block))
+        if rep and int(rep.group(1)) > 0:
+            periods.append(int(rep.group(1)) / 1000)
+    reg = jsd.split("Registered", 1)[-1] if "Registered" in jsd else ""
+    reg = re.split(r"\n\S", reg, 1)[0]
+    jobs = re.findall(r"JOB #\S+: \S+ " + re.escape(pkg) + r"/", reg)
+    for t in re.findall(r"PERIODIC: interval=(\S+)", reg):
+        periods.append(dur_s(t))
+    open("battery-raw.txt", "a").write("# wakeup alarms:\n" + "\n".join(raw)[:4000] + "\n# periodic jobs: " +
+                                        ", ".join(re.findall(r"PERIODIC: interval=\S+", reg)) + "\n")
+    return dict(alarms=alarms, sched_jobs=len(jobs),
+                period_s=round(min(periods)) if periods else 0)
 
 def measure(apk, out, seconds):
     pkg = package_of(apk)
@@ -102,10 +134,11 @@ def measure(apk, out, seconds):
 
 # الهامش: نسبة + حد أدنى ثابت لكل رقم (تفاوت المحاكي)
 MARGIN = dict(mah=(0.30, 0.02), cpu_ms=(0.30, 1500), wl_ms=(0.30, 2000), wakeups=(0.30, 2), jobs=(0.30, 2), fg=(0.0, 0),
-              alarms=(0.0, 1), sched_jobs=(0.0, 1))
+              alarms=(0.0, 1), sched_jobs=(0.0, 1), period_s=(0.30, 60))
 LABEL = dict(mah="الطاقة المقدّرة (mAh)", cpu_ms="وقت المعالج (ms)", wl_ms="أقفال الإيقاظ (ms)",
              wakeups="منبهات تصحّي الجهاز", jobs="مهام الخلفية", fg="خدمات أمامية شغالة",
-             alarms="منبهات مجدولة تصحّي الجهاز", sched_jobs="مهام خلفية مجدولة")
+             alarms="منبهات مجدولة تصحّي الجهاز", sched_jobs="مهام خلفية مجدولة",
+             period_s="أقصر مدة بين تصحية وتصحية (ثانية)")
 
 def report(out):
     v = json.load(open(out))
@@ -137,6 +170,15 @@ def compare(prefix, out):
     print(f"compared with {tag}:")
     for k, (pct, slack) in MARGIN.items():
         o, n = float(old.get(k, 0)), float(new.get(k, 0))
+        if k == "period_s":                     # أقصر = يصحّي أكثر. 0 = ما فيش تصحية مجدولة
+            limit = max(0.0, o * (1 - pct) - slack)
+            ok = n == 0 or (o != 0 and n >= limit)
+            if o == 0 and n != 0:
+                ok = n >= 6 * 3600              # تصحية جديدة: مقبولة لو مرة كل 6 ساعات أو أقل
+            print(f"  {'OK  ' if ok else 'MORE'} {LABEL[k]}: {n:g} (before {o:g})")
+            if not ok:
+                bad.append(LABEL[k])
+            continue
         limit = o * (1 + pct) + slack
         ok = n <= limit
         print(f"  {'OK  ' if ok else 'MORE'} {LABEL[k]}: {n:g} (before {o:g}, limit {limit:g})")
