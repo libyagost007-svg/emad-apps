@@ -1,0 +1,138 @@
+package ly.emad.nasikh
+
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.*
+import org.junit.FixMethodOrder
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.junit.runners.MethodSorters
+
+/**
+ * البريد كيف أوتلوك، على أوتلوك تجريبي مبني على شكل فيديوهات عماد (الأسماء أمثلة):
+ * الوارد، النزول لتحت، قراءة رسالة، الرد على الكل، رسالة جديدة بالدليل (إلى/نسخة/مخفية)،
+ * شيل مستلم، التجاهل، المجلدات، البحث، الشاشة طفت، الدليل من نموذج الإذن، الخدمة طافية، أوتلوك تغيّر.
+ */
+@RunWith(AndroidJUnit4::class)
+@FixMethodOrder(MethodSorters.NAME_ASCENDING)
+class MailTest : Base() {
+    override val tag = "mail"
+
+    private fun openMail() {
+        service(true); fresh(); tap("البريد")
+        until(25000, "الوارد ما طلعش") { Mail.on && Mail.rows.size >= 5 && Mail.busy == null }
+        Thread.sleep(600)
+    }
+
+    @Test fun m01_inboxFromOutlook() {
+        openMail(); shot("inbox")
+        assertTrue(has("رسالة من Amal Example: تخويل الحركات"))
+        assertEquals("الوارد", Mail.folder)
+        assertTrue("مش مقروءة", Mail.rows.first { it.subject == "تخويل الحركات" }.unread)
+        assertFalse(Mail.rows.first { it.subject == "موضوع تجريبي رقم 10" }.unread)
+    }
+
+    @Test fun m02_scrollLoadsOlder() {
+        openMail(); val n0 = Mail.rows.size
+        repeat(6) { dev.swipe(dev.displayWidth / 2, dev.displayHeight * 3 / 4, dev.displayWidth / 2, dev.displayHeight / 4, 15); Thread.sleep(700) }
+        until(15000, "ما زادش رسايل أقدم") { Mail.rows.size > n0 }; shot("older")
+        assertEquals("ما فيش تكرار", Mail.rows.size, Mail.rows.map { it.key }.toSet().size)
+    }
+
+    @Test fun m03_readAndReplyAll() {
+        openMail()
+        tap("رسالة من Amal Example: تخويل الحركات"); until(15000, "الرسالة ما انفتحتش") { Mail.scr == Mail.S.READ && Mail.lines.isNotEmpty() }
+        Thread.sleep(500); shot("read")
+        assertTrue(has("نأمل تخويل الحركات قبل نهاية الدوام."))
+        assertFalse("انقرت", Mail.rows.first { it.subject == "تخويل الحركات" }.unread)
+        tap("رد على الكل"); until(15000, "الرد ما انفتحش") { Mail.scr == Mail.S.COMPOSE && Mail.busy == null }
+        Thread.sleep(500); shot("reply_all")
+        assertTrue(Mail.to.toString(), Mail.to.contains("Amal Example"))
+        assertTrue(Mail.cc.toString(), Mail.cc.containsAll(listOf("Amina Example", "Amran Example")))
+        type("اكتب رسالتك", "تم التخويل، وشكراً.")
+        tap("ابعت"); until(20000, "ما انبعتتش") { FakeCompose.sent == 1 }
+        val g = FakeCompose.sentGot!!
+        assertEquals(listOf("amal.example@alwaha.test"), g.to)
+        assertEquals(listOf("amina.example@alwaha.test", "amran.example@alwaha.test"), g.cc)
+        assertTrue(g.text, g.text.startsWith("تم التخويل، وشكراً.") && g.text.contains("نأمل تخويل"))
+        assertTrue(g.subject.startsWith("رد: تخويل الحركات"))
+        until(10000, "ما رجعش للرسالة") { Mail.scr == Mail.S.READ }; shot("after_send")
+    }
+
+    @Test fun m04_newMailDirectoryToCcBcc() {
+        openMail()
+        tap("رسالة جديدة"); until(15000, "رسالة جديدة") { Mail.scr == Mail.S.COMPOSE && Mail.busy == null }
+        type("مستلم إلى", "am"); until(10000, "الاقتراحات") { Mail.sugg.isNotEmpty() }; Thread.sleep(400); shot("sugg")
+        assertTrue("لين 5 كيف أوتلوك", Mail.sugg.size <= 5); assertTrue(Mail.dir)
+        tap("البحث في الدليل"); until(10000, "الدليل") { Mail.sugg.size > 5 }; shot("directory")
+        tap("اختار Amira Example"); until(8000, "ما تزادش") { Mail.to.contains("Amira Example") }
+        tap("نسخة ومخفية"); Thread.sleep(400)
+        type("مستلم نسخة", "haz"); until(10000, "نسخة") { Mail.sugg.any { it.name == "Hazem Example" } }; tap("اختار Hazem Example"); until(8000, "نسخة") { Mail.cc.contains("Hazem Example") }
+        type("مستلم مخفية", "hamd"); until(10000, "مخفية") { Mail.sugg.any { it.name == "Hamdi Example" } }; tap("اختار Hamdi Example"); until(8000, "مخفية") { Mail.bcc.contains("Hamdi Example") }
+        type("الموضوع", "تجربة مِرسال"); type("اكتب رسالتك", "نص تجريبي من مِرسال"); shot("filled")
+        tap("ابعت"); until(20000, "ما انبعتتش") { FakeCompose.sent == 1 }
+        val g = FakeCompose.sentGot!!
+        assertEquals(listOf("amira.example@alwaha.test"), g.to); assertEquals(listOf("hazem.example@alwaha.test"), g.cc); assertEquals(listOf("hamdi.example@alwaha.test"), g.bcc)
+        assertEquals("تجربة مِرسال", g.subject); assertTrue(g.text.startsWith("نص تجريبي من مِرسال"))
+        assertTrue("حفظ اللي شافهم", M.learned.any { it.email == "amira.example@alwaha.test" })
+    }
+
+    @Test fun m05_removeRecipientAndDiscard() {
+        openMail()
+        tap("رسالة جديدة"); until(15000, "رسالة جديدة") { Mail.scr == Mail.S.COMPOSE && Mail.busy == null }
+        type("مستلم إلى", "amal"); until(10000, "الاقتراحات") { Mail.sugg.isNotEmpty() }; tap("اختار Amal Example"); until(8000, "إلى") { Mail.to.contains("Amal Example") }
+        type("مستلم إلى", "amer"); until(10000, "الاقتراحات") { Mail.sugg.any { it.name == "Amer Example" } }; tap("اختار Amer Example"); until(8000, "إلى") { Mail.to.contains("Amer Example") }
+        tap("Amal Example  ✕"); until(10000, "ما تشالش") { !Mail.to.contains("Amal Example") && Mail.busy == null }; shot("removed")
+        assertTrue(Mail.to.contains("Amer Example"))
+        dev.pressBack(); obj("نتجاهلوا الرسالة؟"); shot("ask_discard")
+        tap("إيه، تجاهلها"); until(15000, "ما تجاهلهاش") { FakeCompose.discarded == 1 && Mail.scr == Mail.S.INBOX }
+        assertEquals("ما قعدتش مسودة", 0, FakeCompose.drafts); assertEquals(0, FakeCompose.sent)
+    }
+
+    @Test fun m06_folders() {
+        openMail()
+        tap("افتح المجلدات"); until(10000, "المجلدات") { Mail.showFolders && Mail.folders.isNotEmpty() }; Thread.sleep(400); shot("folders")
+        assertTrue(Mail.folders.toString(), Mail.folders.map { it.first }.containsAll(listOf("الوارد", "المرسل", "المسودات", "العناصر المحذوفة")))
+        assertEquals(3, Mail.folders.first { it.first == "الوارد" }.second)
+        tap("مجلد المرسل"); until(10000, "المرسل") { Mail.folder == "المرسل" && Mail.rows.any { it.subject == "رد مرسل رقم 1" } && Mail.busy == null }; shot("sent")
+        assertFalse(Mail.rows.any { it.subject == "تخويل الحركات" })
+    }
+
+    @Test fun m07_search() {
+        openMail()
+        tap("ابحث في البريد"); type("دوّر على اسم ولا موضوع", "تخويل"); tap("دوّر")
+        until(15000, "البحث") { Mail.rows.size == 1 && Mail.busy == null }; shot("search")
+        assertEquals("تخويل الحركات", Mail.rows[0].subject)
+        dev.pressBack(); until(15000, "رجوع من البحث") { Mail.scr == Mail.S.INBOX && Mail.rows.size >= 5 && Mail.busy == null }
+    }
+
+    @Test fun m08_screenOffClosesEverything() {
+        openMail()
+        dev.sleep(); until(15000, "ما سكّرش لما الشاشة طفت") { !Mail.on && !Overlay.shown }
+        dev.wakeUp(); sh("wm dismiss-keyguard"); Thread.sleep(1500)
+    }
+
+    @Test fun m09_directoryFromPermitForm() {
+        service(true); fresh(); addDept("شؤون الموظفين", "hr@alwaha.test", "إذن خروج")
+        tap("إذن خروج"); Thread.sleep(700)
+        tap("دوّر في دليل الشغل"); until(20000, "الدليل ما انفتحش") { Mail.on && Mail.kind == Mail.Kind.PICK && Mail.busy == null }
+        type("مستلم إلى", "hama"); until(10000, "الاقتراحات") { Mail.sugg.any { it.name == "Hamam Example" } }; shot("pick")
+        tap("اختار Hamam Example"); until(8000, "ما تزادش") { Mail.picked.any { it.email == "hamam.example@alwaha.test" } }
+        tap("زيدهم (1)"); until(15000, "ما رجعش للنموذج") { !Mail.on && !Overlay.shown }
+        obj("Hamam Example  ✕"); shot("form_with_pick")
+        assertEquals("الرسالة الفاضية في أوتلوك تتجاهلت", 1, FakeCompose.discarded)
+    }
+
+    @Test fun m10_outlookChangedFallsBack() {
+        service(true); fresh(); Outlook.inboxActivity = "ly.emad.nasikh.FakeCompose"
+        tap("البريد")
+        until(25000, "ما قالش إنه ما قدرش يقرا") { Mail.problem != null && Mail.busy == null }; shot("problem")
+        assertTrue(Mail.problem!!.contains("ما قدرناش نقروا"))
+        tap(Mail.problem!!); until(15000, "ما سكّرش") { !Mail.on }
+    }
+
+    @Test fun m11_serviceOffShowsSetup() {
+        service(false); fresh(); tap("البريد"); Thread.sleep(800); shot("setup")
+        assertTrue(has("شغّل مِرسال في إمكانية الوصول")); assertFalse(Mail.on)
+        service(true)
+    }
+}

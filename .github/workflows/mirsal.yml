@@ -45,7 +45,7 @@ jobs:
         with: { api-level: 34, arch: x86_64, target: google_apis, profile: pixel_6, cores: 2, emulator-boot-timeout: 400, disk-size: 4096M, ram-size: 4096M, disable-animations: false, emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back virtualscene", script: ./ci.sh }
       - name: Tests passed?
         run: |
-          for f in test0 test edge; do echo "== $f"; tail -25 out/$f.txt; grep -q "^OK (" out/$f.txt && ! grep -q "FAILURES" out/$f.txt || { echo "::error::$f failed"; exit 1; }; done
+          for f in test0 test edge mail; do echo "== $f"; tail -25 out/$f.txt; grep -q "^OK (" out/$f.txt && ! grep -q "FAILURES" out/$f.txt || { echo "::error::$f failed"; exit 1; }; done
           [ -s out/rel_alive.txt ] || { echo "::error::release crashed on start"; exit 1; }
           [ "$(cat out/jobs.txt)" = 0 ] && [ "$(cat out/alarms.txt)" = 0 ] || { echo "::error::background work found"; exit 1; }
       - name: ABI check (arm64 بمحاذاة 16KB)

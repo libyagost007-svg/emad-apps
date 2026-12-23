@@ -71,7 +71,7 @@ fun statusColor(s: Sent) = when (s) { Sent.SENT, Sent.MANUAL -> Ok; Sent.UNSURE 
             }
         }
         if (M.log.isNotEmpty()) {
-            SectionTitle("آخر اللي بعتته", "الكل ›") { MTabs.cur = 1 }
+            SectionTitle("آخر اللي بعتته", "الكل ›") { Nav.go(Scr.MLogS) }
             IceCard(pad = 10.dp) { M.log.take(2).forEachIndexed { i, e -> if (i > 0) Divider(); LogRow(e) } }
         }
         if (M.depts.isEmpty()) IceCard(fill = Color(0xFFFFF7E4)) {
@@ -215,7 +215,7 @@ fun statusColor(s: Sent) = when (s) { Sent.SENT, Sent.MANUAL -> Ok; Sent.UNSURE 
     fun add(m: String) { val l = if (toCc) cc else to; val k = m.trim().lowercase(); if ((to + cc).none { it.equals(k, true) }) l.add(k); q = "" }
     val qt = q.trim()
     if (qt.isNotEmpty()) {
-        val res = remember(qt, Phone.people, M.log.size, M.depts.size) { MLogic.search(MLogic.merge(M.people(), Phone.people), qt) }
+        val res = remember(qt, Phone.people, M.log.size, M.depts.size, M.learned.size) { MLogic.search(MLogic.merge(M.people(), M.learned, Phone.people), qt) }
         if (qt.length < 2) Text("اكتب حرفين وتطلع الجهات", color = Mute, fontSize = 12.sp)
         else {
             Text(if (res.isEmpty()) "ما فيش جهة تبدا بـ «$qt»" else "${res.size} ${if (res.size == 1) "جهة" else "جهات"} تبدا بـ «$qt»", fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
@@ -223,6 +223,7 @@ fun statusColor(s: Sent) = when (s) { Sent.SENT, Sent.MANUAL -> Ok; Sent.UNSURE 
         }
         if (MLogic.isMail(qt) && res.none { it.email == qt.lowercase() }) Chip("زيد $qt", icon = Icons.Rounded.Add) { add(qt) }
     }
+    if (Mail.ready(c)) Text("دوّر في دليل الشغل من أوتلوك ›", color = Info, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp).press { Mail.startPick(c) { ps -> ps.forEach { p -> add(p.email) } } }.semantics { contentDescription = "دوّر في دليل الشغل" })
     if (!allowed) Text("اسمح بجهات التلفون باش تطلع أسماء الشغل من أوتلوك ›", color = Info, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp).press { perm.launch(Manifest.permission.READ_CONTACTS) })
 }
 
@@ -250,7 +251,7 @@ fun statusColor(s: Sent) = when (s) { Sent.SENT, Sent.MANUAL -> Ok; Sent.UNSURE 
 @Composable fun MLog() {
     var q by remember { mutableStateOf("") }; var f by remember { mutableStateOf<String?>(null) }; var open by remember { mutableStateOf<Entry?>(null) }
     val c = LocalContext.current as Activity
-    IceScreen("المرسل", "كل اللي بعتته من مِرسال، محفوظ في تلفونك", tab = 1) {
+    IceScreen("المرسل من مِرسال", "كل الإذونات اللي بعتتها، محفوظة في تلفونك", back = true) {
         IceInput(q, { q = it }, "", hint = "دوّر بالموضوع، الإدارة، المستلم…")
         val kinds = M.log.map { it.tpl }.distinct()
         if (kinds.size > 1) Flow { Chip("الكل", f == null) { f = null }; kinds.forEach { k -> Chip(k, f == k) { f = k } } }
@@ -461,5 +462,34 @@ fun Modifier.onFocus(f: () -> Unit) = this.then(Modifier.onFocusChanged { if (it
             } }
         }
         IceCard { Recips(to, cc) }
+    }
+}
+
+
+/** تبويب البريد في مِرسال: يفتح البريد فوق أوتلوك، ولا يقول شنو ناقص. */
+@Composable fun MMailHome() {
+    val c = LocalContext.current
+    var outlook by remember { mutableStateOf(Outlook.installed(c)) }; var auto by remember { mutableStateOf(AutoSend.enabled(c)) }
+    LaunchedEffect(MSend.resumes) { outlook = Outlook.installed(c); auto = AutoSend.enabled(c) }
+    IceScreen("البريد", "الوارد والمرسل والرد على الكل، من أوتلوك نفسه", tab = 1, bottom = {
+        when {
+            !outlook -> GoldButton("نزّل أوتلوك", Icons.Rounded.Download) { Outlook.store(c) }
+            !auto -> GoldButton("شغّل مِرسال في إمكانية الوصول", Icons.Rounded.Settings) { AutoSend.openSettings(c) }
+            else -> GoldButton("افتح البريد", Icons.Rounded.Mail) { if (!Mail.start(c)) Nav.say("ما قدرناش نفتحوا البريد، عاود", true) }
+        }
+        LineButton("افتح أوتلوك نفسه", Icons.Rounded.OpenInNew, color = Ink) { Bridge.launchInbox(c) }
+    }) {
+        IceCard {
+            Text("كيف يخدم", fontWeight = FontWeight.Bold)
+            Text("مِرسال يفتح أوتلوك وراه، ويوريك الرسايل والمجلدات بشكله هو. تقرا وترد وترد على الكل وتحوّل، والإرسال يطلع من أوتلوك نفسه.", color = Sub, fontSize = 13.sp)
+        }
+        if (!auto && outlook) IceCard {
+            Text("ناقص خطوة وحدة", fontWeight = FontWeight.Bold, color = Bad)
+            Text("شغّل «مِرسال» من إمكانية الوصول. لو طلعلك «إعداد مقيّد»: افتح معلومات التطبيق ⋮ واختار «السماح بالإعدادات المقيدة».", color = Sub, fontSize = 13.sp)
+        }
+        IceCard {
+            Text("البطارية", fontWeight = FontWeight.Bold)
+            Text("يخدم بس والبريد مفتوح قدامك. تطفي الشاشة ولا تطلع، يوقف كله. إشعارات الرسايل الجديدة تجيك من أوتلوك كيف العادة.", color = Sub, fontSize = 13.sp)
+        }
     }
 }

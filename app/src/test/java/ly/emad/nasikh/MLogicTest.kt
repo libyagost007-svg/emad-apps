@@ -69,4 +69,23 @@ class MLogicTest {
         assertEquals(1, m.size); assertEquals(2, m[0].count); assertEquals("شؤون الموظفين", m[0].name)
         assertEquals("ش", MLogic.initial(m[0])); assertEquals("إ", MLogic.initial(MLogic.Person("الإدارة العامة", "g@x.ly")))
     }
+
+    @Test fun outlookRows() {
+        val a = MLogic.parseRow(listOf("غير مقروءة", "Amal Example", "2:53 م", "تخويل الحركات", "السادة مدراء الفروع"))!!
+        assertEquals("Amal Example", a.sender); assertEquals("تخويل الحركات", a.subject); assertEquals("2:53 م", a.time); assertTrue(a.unread); assertEquals("السادة مدراء الفروع", a.preview)
+        val b = MLogic.parseRow(listOf("Unread, Faez Example, Meeting today, 12:48 PM, The manager asked…"))!!
+        assertEquals("Faez Example", b.sender); assertEquals("Meeting today", b.subject); assertEquals("12:48 PM", b.time); assertTrue(b.unread)
+        val c = MLogic.parseRow(listOf("Suliman Example", "4", "ربط بطاقة الشخصية", "أمس", "تم الانتهاء"))!!
+        assertEquals("ربط بطاقة الشخصية", c.subject); assertEquals("أمس", c.time); assertFalse(c.unread)
+        assertNull(MLogic.parseRow(listOf("", " ")))
+    }
+    @Test fun outlookSuggestionsAndFolders() {
+        val p = MLogic.parseSuggestion(listOf("Amal Ajal", "Amal.Ajal@alwahabank.ly"))!!
+        assertEquals("Amal Ajal", p.name); assertEquals("amal.ajal@alwahabank.ly", p.email)
+        assertEquals("ayman.x@a.ly", MLogic.parseSuggestion(listOf("ayman x <ayman.x@a.ly>"))!!.email)
+        assertNull(MLogic.parseSuggestion(listOf("البحث في الدليل")))
+        assertEquals("الوارد" to 67, MLogic.parseFolder(listOf("الوارد", "67")))
+        assertEquals("المرسل" to 0, MLogic.parseFolder(listOf("المرسل")))
+        assertEquals(listOf("نأمل التخويل", "شكراً"), MLogic.bodyLines(listOf("رد", "نأمل التخويل", "نأمل التخويل", "شكراً", "الرد على الكل"), listOf("رد", "الرد على الكل")))
+    }
 }

@@ -1,0 +1,146 @@
+package ly.emad.nasikh
+
+import android.app.Activity
+import android.content.Intent
+import android.graphics.Color
+import android.graphics.Typeface
+import android.os.Bundle
+import android.view.View
+import android.view.ViewGroup
+import android.view.inputmethod.EditorInfo
+import android.widget.BaseAdapter
+import android.widget.Button
+import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.ImageButton
+import android.widget.LinearLayout
+import android.widget.ListView
+import android.widget.TextView
+
+/** بيانات الأوتلوك التجريبي: أسماء وإيميلات أمثلة بس، ورسايل أمثلة. */
+object FakeData {
+    class P(val name: String, val mail: String)
+    class Msg(val id: Int, val folder: String, val from: P, val to: List<P>, val cc: List<P>, val subject: String, val body: String, val time: String, var unread: Boolean)
+
+    val dir = listOf(
+        P("Amal Example", "amal.example@alwaha.test"), P("Amani Example", "amani.example@alwaha.test"), P("Amer Example", "amer.example@alwaha.test"),
+        P("Amina Example", "amina.example@alwaha.test"), P("Amjad Example", "amjad.example@alwaha.test"), P("Amran Example", "amran.example@alwaha.test"),
+        P("Amira Example", "amira.example@alwaha.test"), P("Hazem Example", "hazem.example@alwaha.test"), P("Hamam Example", "hamam.example@alwaha.test"),
+        P("Hamdi Example", "hamdi.example@alwaha.test"), P("Branches Example", "branches@alwaha.test"), P("Afaf Example", "afaf.example@alwaha.test"))
+    fun isMail(s: String) = Regex("^[^@\\s]+@[^@\\s]+\\.[a-z]{2,}$").matches(s)
+    fun byMail(m: String) = dir.firstOrNull { it.mail.equals(m, true) } ?: P(m, m)
+    fun search(q: String): List<P> { val l = q.lowercase(); return dir.filter { p -> p.name.lowercase().split(' ').any { it.startsWith(l) } || p.mail.startsWith(l) } }
+
+    val msgs = ArrayList<Msg>()
+    fun reset() {
+        msgs.clear()
+        val me = P("Emad Example", "emad.example@alwaha.test")
+        for (k in 0 until 30) {
+            val f = dir[k % dir.size]
+            msgs.add(Msg(k, "الوارد", f, listOf(me, dir[(k + 3) % dir.size]), listOf(dir[(k + 5) % dir.size]),
+                if (k == 0) "تخويل الحركات" else "موضوع تجريبي رقم ${k + 1}",
+                if (k == 0) "السادة مدراء الفروع،\nتحية طيبة،\nنأمل تخويل الحركات قبل نهاية الدوام." else "نص الرسالة التجريبية رقم ${k + 1}.",
+                "${1 + (k % 11)}:${10 + k}", k < 3))
+        }
+        for (k in 0 until 4) msgs.add(Msg(100 + k, "المرسل", me, listOf(dir[k]), emptyList(), "رد مرسل رقم ${k + 1}", "نص مرسل.", "12:0$k", false))
+    }
+    init { reset() }
+}
+
+/** للاختبار بس: الوارد كيف أوتلوك (عنوان المجلد، درج المجلدات، البحث، القايمة، رسالة جديدة). */
+class FakeInbox : Activity() {
+    private var folder = "الوارد"
+    private var query: String? = null
+    private lateinit var list: ListView
+    private lateinit var title: TextView
+    private lateinit var drawer: LinearLayout
+    private lateinit var search: EditText
+    private lateinit var up: ImageButton
+    private val shown = ArrayList<FakeData.Msg>()
+
+    private val adapter = object : BaseAdapter() {
+        override fun getCount() = shown.size
+        override fun getItem(p: Int) = shown[p]
+        override fun getItemId(p: Int) = shown[p].id.toLong()
+        override fun getView(p: Int, v: View?, parent: ViewGroup?): View {
+            val m = shown[p]
+            val r = LinearLayout(this@FakeInbox).apply { orientation = LinearLayout.VERTICAL; setPadding(24, 18, 24, 18) }
+            if (m.unread) r.addView(TextView(this@FakeInbox).apply { text = "غير مقروءة"; textSize = 9f; setTextColor(Color.BLUE) })
+            r.addView(TextView(this@FakeInbox).apply { text = m.from.name; setTypeface(null, if (m.unread) Typeface.BOLD else Typeface.NORMAL) })
+            r.addView(TextView(this@FakeInbox).apply { text = m.time; setTextColor(Color.GRAY) })
+            r.addView(TextView(this@FakeInbox).apply { text = m.subject })
+            r.addView(TextView(this@FakeInbox).apply { text = m.body.lines().first(); setTextColor(Color.GRAY) })
+            return r
+        }
+    }
+
+    override fun onCreate(b: Bundle?) {
+        super.onCreate(b)
+        opened++
+        val root = FrameLayout(this).apply { setBackgroundColor(Color.WHITE) }
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, 80, 0, 0) }
+        val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(16, 0, 16, 0) }
+        bar.addView(ImageButton(this).apply { id = R.id.account_button; contentDescription = "فتح درج التنقل"; setImageResource(android.R.drawable.ic_menu_sort_by_size); setOnClickListener { drawer.visibility = View.VISIBLE } })
+        up = ImageButton(this).apply { contentDescription = "الانتقال لأعلى"; setImageResource(android.R.drawable.ic_menu_revert); visibility = View.GONE; setOnClickListener { endSearch() } }
+        bar.addView(up)
+        title = TextView(this).apply { text = folder; textSize = 20f }
+        bar.addView(title, LinearLayout.LayoutParams(0, -2, 1f))
+        search = EditText(this).apply { hint = "بحث"; visibility = View.GONE; isSingleLine = true; imeOptions = EditorInfo.IME_ACTION_SEARCH; setOnEditorActionListener { v, _, _ -> query = v.text.toString(); load(); true } }
+        bar.addView(search, LinearLayout.LayoutParams(0, -2, 2f))
+        bar.addView(ImageButton(this).apply { contentDescription = "بحث"; setImageResource(android.R.drawable.ic_menu_search); setOnClickListener { search.visibility = View.VISIBLE; up.visibility = View.VISIBLE; title.visibility = View.GONE } })
+        col.addView(bar)
+        list = ListView(this).apply { adapter = this@FakeInbox.adapter; setOnItemClickListener { _, _, p, _ -> val m = shown[p]; m.unread = false; adapter.notifyDataSetChanged(); startActivity(Intent(this@FakeInbox, FakeMessage::class.java).putExtra("id", m.id)) } }
+        col.addView(list, LinearLayout.LayoutParams(-1, 0, 1f))
+        col.addView(Button(this).apply { id = R.id.fabmenuview_primary_button; text = "رسالة جديدة"; contentDescription = "New email"; setOnClickListener { startActivity(Intent(this@FakeInbox, FakeCompose::class.java)) } })
+        root.addView(col)
+        drawer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Color.rgb(245, 245, 245)); setPadding(30, 120, 30, 30); visibility = View.GONE }
+        drawer.addView(TextView(this).apply { text = "emad.example@alwaha.test" })
+        listOf("الوارد" to 3, "المرسل" to 0, "المسودات" to 2, "المؤرشف" to 0, "العناصر المحذوفة" to 0, "بريد غير هام" to 0).forEach { (f, n) ->
+            val r = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; isClickable = true; setPadding(0, 22, 0, 22); setOnClickListener { folder = f; title.text = f; drawer.visibility = View.GONE; load() } }
+            r.addView(TextView(this).apply { text = f; textSize = 16f }, LinearLayout.LayoutParams(0, -2, 1f))
+            if (n > 0) r.addView(TextView(this).apply { text = "$n" })
+            drawer.addView(r)
+        }
+        root.addView(drawer, FrameLayout.LayoutParams((resources.displayMetrics.widthPixels * .8).toInt(), -1, android.view.Gravity.START))
+        setContentView(root)
+        load()
+    }
+    override fun onResume() { super.onResume(); load() }
+    private fun endSearch() { query = null; search.setText(""); search.visibility = View.GONE; up.visibility = View.GONE; title.visibility = View.VISIBLE; load() }
+    private fun load() {
+        shown.clear()
+        shown.addAll(FakeData.msgs.filter { it.folder == folder && (query == null || it.subject.contains(query!!) || it.from.name.contains(query!!, true)) })
+        adapter.notifyDataSetChanged()
+    }
+    @Deprecated("") override fun onBackPressed() { if (drawer.visibility == View.VISIBLE) drawer.visibility = View.GONE else if (query != null || search.visibility == View.VISIBLE) endSearch() else super.onBackPressed() }
+    companion object { @Volatile var opened = 0 }
+}
+
+/** للاختبار بس: قراءة رسالة كيف أوتلوك (رجوع فوق، المرسل والمستلمين، النص، رد / رد على الكل / إعادة توجيه). */
+class FakeMessage : Activity() {
+    override fun onCreate(b: Bundle?) {
+        super.onCreate(b)
+        val m = FakeData.msgs.first { it.id == intent.getIntExtra("id", 0) }
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(24, 80, 24, 24); setBackgroundColor(Color.WHITE) }
+        col.addView(ImageButton(this).apply { contentDescription = "الانتقال لأعلى"; setImageResource(android.R.drawable.ic_menu_revert); setOnClickListener { finish() } })
+        col.addView(TextView(this).apply { text = m.subject; textSize = 20f })
+        col.addView(TextView(this).apply { text = m.from.name + " <" + m.from.mail + ">" })
+        col.addView(TextView(this).apply { text = "إلى: " + m.to.joinToString("، ") { it.name } })
+        if (m.cc.isNotEmpty()) col.addView(TextView(this).apply { text = "نسخة: " + m.cc.joinToString("، ") { it.name } })
+        m.body.lines().forEach { l -> col.addView(TextView(this).apply { text = l; textSize = 15f }) }
+        val btns = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        fun go(mode: String) {
+            val me = "emad.example@alwaha.test"
+            val to = when (mode) { "fwd" -> emptyList(); else -> listOf(m.from.mail) }
+            val cc = if (mode == "all") (m.to + m.cc).map { it.mail }.filter { it != me && it != m.from.mail } else emptyList()
+            val subj = (if (mode == "fwd") "إعادة توجيه: " else "رد: ") + m.subject
+            startActivity(Intent(this, FakeCompose::class.java).putExtra(Intent.EXTRA_EMAIL, to.toTypedArray()).putExtra(Intent.EXTRA_CC, cc.toTypedArray())
+                .putExtra(Intent.EXTRA_SUBJECT, subj).putExtra(Intent.EXTRA_TEXT, "\n\n-----\nمن: ${m.from.name}\n${m.body}").putExtra("title", subj))
+        }
+        btns.addView(Button(this).apply { text = "رد"; setOnClickListener { go("one") } })
+        btns.addView(Button(this).apply { text = "الرد على الكل"; setOnClickListener { go("all") } })
+        btns.addView(Button(this).apply { text = "إعادة توجيه"; setOnClickListener { go("fwd") } })
+        col.addView(btns)
+        setContentView(col)
+    }
+}

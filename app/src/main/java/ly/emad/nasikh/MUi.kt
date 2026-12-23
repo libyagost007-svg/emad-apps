@@ -89,13 +89,14 @@ val GoldEdge = Brush.linearGradient(listOf(Gold.copy(alpha = .75f), Color(0xFFC9
 object MTabs { var cur by mutableIntStateOf(0) }
 
 @Composable fun MTabBar(cur: Int) {
-    val items = listOf(Triple("إرسال", Icons.Rounded.Send, 0), Triple("المرسل", Icons.Rounded.Inbox, 1), Triple("الحساب", Icons.Rounded.Person, 2))
+    val c = androidx.compose.ui.platform.LocalContext.current
+    val items = listOf(Triple("إرسال", Icons.Rounded.Send, 0), Triple("البريد", Icons.Rounded.Mail, 1), Triple("الحساب", Icons.Rounded.Person, 2))
     Column(Modifier.fillMaxWidth().background(Card1)) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(Gold.copy(alpha = .45f)))
         Row(Modifier.fillMaxWidth().navigationBarsPadding().height(66.dp)) {
             items.forEach { (t, ic, i) ->
                 val on = i == cur; val col by animateColorAsState(if (on) GoldDeep else Mute, label = "tab")
-                Column(Modifier.weight(1f).fillMaxHeight().press { if (MTabs.cur != i) { MTabs.cur = i; Nav.home() } }.semantics { contentDescription = t }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                Column(Modifier.weight(1f).fillMaxHeight().press { if (i == 1 && Mail.ready(c)) Mail.start(c) else if (MTabs.cur != i) { MTabs.cur = i; Nav.home() } }.semantics { contentDescription = t }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                     Box(Modifier.width(28.dp).height(3.dp).clip(RoundedCornerShape(2.dp)).background(if (on) GoldDeep else Color.Transparent))
                     Spacer(Modifier.height(7.dp)); Icon(ic, null, tint = col, modifier = Modifier.size(25.dp)); Text(t, fontSize = 12.sp, color = col, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal)
                 }
@@ -146,12 +147,12 @@ fun iconOf(k: String): ImageVector = when (k) {
 }
 
 /** خانة كتابة ثلجية (نص عادي، والمؤشر يقعد في مكانه). */
-@Composable fun IceInput(value: String, onChange: (String) -> Unit, label: String, modifier: Modifier = Modifier, hint: String = "", lines: Int = 1, mail: Boolean = false, ltr: Boolean = false) {
+@Composable fun IceInput(value: String, onChange: (String) -> Unit, label: String, modifier: Modifier = Modifier, hint: String = "", lines: Int = 1, mail: Boolean = false, ltr: Boolean = false, desc: String? = null) {
     var tf by remember { mutableStateOf(TextFieldValue(value, androidx.compose.ui.text.TextRange(value.length))) }
     val shown = if (tf.text == value) tf else TextFieldValue(value, androidx.compose.ui.text.TextRange(value.length))
     Column(modifier.fillMaxWidth()) {
         if (label.isNotEmpty()) Text(label, fontSize = 12.5.sp, color = Sub, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
-        BasicTextField(shown, { tf = it; if (it.text != value) onChange(it.text) }, Modifier.fillMaxWidth().semantics { contentDescription = label.ifEmpty { hint } }, singleLine = lines == 1, minLines = lines, maxLines = if (lines == 1) 1 else 14,
+        BasicTextField(shown, { tf = it; if (it.text != value) onChange(it.text) }, Modifier.fillMaxWidth().semantics { contentDescription = desc ?: label.ifEmpty { hint } }, singleLine = lines == 1, minLines = lines, maxLines = if (lines == 1) 1 else 14,
             textStyle = TextStyle(fontFamily = Tajawal, color = Ink, fontSize = 15.sp, lineHeight = 23.sp, textDirection = if (ltr) androidx.compose.ui.text.style.TextDirection.Ltr else androidx.compose.ui.text.style.TextDirection.Content),
             cursorBrush = SolidColor(GoldDeep), keyboardOptions = if (mail) KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Done) else KeyboardOptions.Default,
             decorationBox = { inner -> Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Card2).border(1.dp, Color(0xFFDCE3EA), RoundedCornerShape(14.dp)).padding(horizontal = 14.dp, vertical = 12.dp)) { if (value.isEmpty() && hint.isNotEmpty()) Text(hint, color = Mute, fontSize = 14.sp); inner() } })

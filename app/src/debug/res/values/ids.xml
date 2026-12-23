@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- نفس معرّفات أوتلوك أندرويد، باش الأوتلوك التجريبي يشبهه -->
+<resources>
+    <item name="send" type="id" />
+    <item name="snackbar_action" type="id" />
+    <item name="account_button" type="id" />
+    <item name="fabmenuview_primary_button" type="id" />
+</resources>

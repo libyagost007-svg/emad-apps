@@ -46,6 +46,8 @@ object Outlook {
     /** للاختبار: تطبيق بدل أوتلوك. */
     @Volatile var pkg = PKG
     @Volatile var activity: String? = null
+    /** للاختبار: شاشة الوارد بدل أوتلوك. */
+    @Volatile var inboxActivity: String? = null
     fun installed(c: Context) = runCatching { c.packageManager.getPackageInfo(pkg, 0); true }.getOrDefault(false)
 
     fun intent(c: Context, to: List<String>, cc: List<String>, subject: String, body: String, file: File?): Intent {
@@ -142,9 +144,19 @@ class SendService : AccessibilityService() {
     override fun onServiceConnected() { me = this; only(AutoSend.job?.pkg ?: Outlook.pkg); if (AutoSend.job != null) kick() }
     /** أندرويد ما يبعتلناش إلا أحداث أوتلوك: صفر شغل وصفر بطارية وقت أي تطبيق ثاني. */
     fun only(pkg: String) { runCatching { serviceInfo = serviceInfo.apply { packageNames = arrayOf(pkg) } } }
-    override fun onDestroy() { if (me === this) me = null; h.removeCallbacks(tick); super.onDestroy() }
+    override fun onDestroy() { if (me === this) me = null; h.removeCallbacks(tick); h.removeCallbacks(changed); if (Mail.on) Mail.end(this, null); super.onDestroy() }
     override fun onInterrupt() {}
-    override fun onAccessibilityEvent(e: AccessibilityEvent?) { val j = AutoSend.job ?: return; if (e?.packageName?.toString() == j.pkg) kick() }
+    override fun onAccessibilityEvent(e: AccessibilityEvent?) {
+        if (watching && e?.packageName?.toString() == Outlook.pkg) { h.removeCallbacks(changed); h.postDelayed(changed, 1200) }
+        val j = AutoSend.job ?: return; if (e?.packageName?.toString() == j.pkg) kick()
+    }
+    /** البريد مفتوح: نسمعوا لتغييرات أوتلوك (رسالة جديدة) ونقروا النوافذ كلها. وقت ما يسكّر نوقفوا. */
+    private var watching = false
+    private val changed = Runnable { Mail.changed() }
+    fun watch(on: Boolean) {
+        watching = on; if (!on) h.removeCallbacks(changed)
+        runCatching { serviceInfo = serviceInfo.apply { flags = if (on) flags or android.accessibilityservice.AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS else flags and android.accessibilityservice.AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS.inv(); packageNames = arrayOf(Outlook.pkg) } }
+    }
 
     private fun check() {
         val j = AutoSend.job ?: return

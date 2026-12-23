@@ -51,6 +51,7 @@ sealed interface Scr {
     data class MDept(val id: String?, val forTpl: String?) : Scr
     data class MTpl(val id: String?) : Scr
     data class MSendDoc(val doc: Doc) : Scr
+    data object MLogS : Scr
 }
 
 object Nav {
@@ -137,7 +138,8 @@ class MainActivity : ComponentActivity() {
             else (fadeIn(tween(260)) + slideInVertically(spring(.82f, 320f)) { it / 5 }) togetherWith (fadeOut(tween(220)) + scaleOut(tween(320), .94f))
         }, label = "nav") { s ->
             when (s) {
-                is Scr.Home -> when (MTabs.cur) { 1 -> MLog(); 2 -> MSetup(); else -> MHome() }
+                is Scr.Home -> when (MTabs.cur) { 1 -> MMailHome(); 2 -> MSetup(); else -> MHome() }
+                is Scr.MLogS -> MLog()
                 is Scr.MForm -> MForm(s.tplId)
                 is Scr.MDepts -> MDepts()
                 is Scr.MDept -> MDeptEdit(s.id, s.forTpl)

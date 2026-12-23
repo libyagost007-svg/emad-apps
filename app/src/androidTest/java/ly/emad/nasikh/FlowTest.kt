@@ -80,7 +80,7 @@ class FlowTest : Base() {
 
     @Test fun d_sentListSearch() {
         fresh(true)
-        tap("المرسل"); Thread.sleep(900); shot("log")
+        tap("الكل ›"); Thread.sleep(900); shot("log")
         assertTrue(has("إذن خروج ·")); assertTrue(has("طلب إجازة سنوية"))
         type("دوّر بالموضوع، الإدارة، المستلم…", "اجازه"); Thread.sleep(700); shot("log_search")
         assertTrue(has("طلب إجازة سنوية")); assertFalse("الفلتر", dev.hasObject(By.textStartsWith("إذن خروج ·")))

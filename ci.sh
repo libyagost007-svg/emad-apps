@@ -18,6 +18,7 @@ adb shell pm grant $P android.permission.READ_CONTACTS; adb shell am force-stop 
 timeout 2700 $I -e class ly.emad.nasikh.FlowTest $R | tee $O/test.txt
 adb shell am force-stop $P
 timeout 2700 $I -e class ly.emad.nasikh.EdgeTest -e notClass ly.emad.nasikh.EdgeTest#p0_noContactsPermission $R | tee $O/edge.txt
+timeout 2700 $I -e class ly.emad.nasikh.MailTest $R | tee $O/mail.txt
 adb pull /sdcard/Android/data/$P/files/shots $O/
 adb logcat -d | grep -E "mirsal|nasikh|AndroidRuntime|FATAL|DEBUG  " | tail -200 > $O/logcat.txt
 # النسخة النهائية (release) تفتح وما تطيحش

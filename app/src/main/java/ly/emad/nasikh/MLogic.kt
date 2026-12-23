@@ -123,4 +123,62 @@ object MLogic {
 
     /** الإيميلات من نص فيه فواصل ولا مسافات. */
     fun splitMails(s: String): List<String> = s.split(',', ';', '،', ' ', '\n').map { it.trim().trim('<', '>') }.filter { it.isNotEmpty() }
+
+    // ---------- قراءة شاشات أوتلوك ----------
+    /** سطر في قايمة الرسايل كيف ما قريناه من أوتلوك. */
+    data class Row(val sender: String, val subject: String, val preview: String, val time: String, val unread: Boolean, val attach: Boolean = false) {
+        val key get() = norm(sender) + "|" + norm(subject) + "|" + time
+    }
+
+    private val timeRx = Regex("^(\\d{1,2}[:٫.]\\d{2}\\s?([صمAaPp]\\.?[Mm]?\\.?)?|([صم])\\s?\\d{1,2}:\\d{2}|\\d{1,2}/\\d{1,2}(/\\d{2,4})?|\\d{1,2}\\s?\\S{3,9}|أمس|البارحة|Yesterday|Today|اليوم|السبت|الأحد|الاثنين|الإثنين|الثلاثاء|الأربعاء|الخميس|الجمعة|Mon|Tue|Wed|Thu|Fri|Sat|Sun)$")
+    private val unreadWords = listOf("غير مقروء", "غير مقروءة", "unread", "لم تتم قراءته", "لم تتم قراءتها")
+    private val attachWords = listOf("مرفق", "attachment", "has attachment", "يحتوي على مرفقات")
+    private val noise = setOf("flagged", "مُعلَّمة", "معلمة", "مثبتة", "pinned", "تعليم", "علامة")
+
+    fun isTime(s: String) = timeRx.matches(s.trim())
+
+    /** يفكّ نصوص السطر الواحد (بالترتيب اللي في الشاشة) لمرسل وموضوع ومعاينة ووقت.
+     *  أوتلوك ساعات يعطي السطر كله في وصف واحد مفصول بفواصل، وساعات كل جزء وحده. */
+    fun parseRow(raw: List<String>): Row? {
+        var parts = raw.map { it.trim() }.filter { it.isNotEmpty() }
+        if (parts.size == 1 && (parts[0].contains(", ") || parts[0].contains("، "))) parts = parts[0].split(", ", "، ").map { it.trim() }.filter { it.isNotEmpty() }
+        if (parts.isEmpty()) return null
+        val low = parts.map { it.lowercase() }
+        val unread = low.any { l -> unreadWords.any { l == it || l.startsWith("$it ") } }
+        val attach = low.any { l -> attachWords.any { l == it } }
+        val rest = parts.filterIndexed { i, _ -> val l = low[i]; unreadWords.none { l == it } && attachWords.none { l == it } && l !in noise && !(l.all { c -> c.isDigit() } && l.length <= 3) }
+        val time = rest.firstOrNull { isTime(it) } ?: ""
+        val text = rest.filter { it != time }.map { t -> unreadWords.fold(t) { a, w -> if (a.lowercase().startsWith("$w ")) a.substring(w.length + 1) else a } }
+        if (text.isEmpty()) return null
+        val sender = text[0]; val subject = text.getOrElse(1) { "" }; val preview = text.drop(2).joinToString(" ")
+        return Row(sender, subject, preview, time, unread, attach)
+    }
+
+    /** اقتراح مستلم من قايمة أوتلوك: اسم وإيميل (الإيميل لازم يكون موجود). */
+    fun parseSuggestion(raw: List<String>): Person? {
+        val parts = raw.flatMap { it.split("\n", ", ", "، ") }.map { it.trim().trim('<', '>', '(', ')') }.filter { it.isNotEmpty() }
+        val mail = parts.firstOrNull { isMail(it) } ?: parts.flatMap { it.split(' ') }.firstOrNull { isMail(it.trim('<', '>', '(', ')')) }?.trim('<', '>', '(', ')') ?: return null
+        val name = parts.firstOrNull { !isMail(it) && it.length > 1 && it.any { c -> c.isLetter() } && !it.contains(mail) } ?: mail
+        return Person(name, mail.lowercase())
+    }
+
+    /** أسماء المجلدات اللي نعرفوها، بالعربي والإنجليزي، باش نلقوها في قايمة أوتلوك. */
+    val folderNames = listOf("الوارد", "البريد الوارد", "Inbox", "المرسل", "العناصر المرسلة", "Sent", "Sent Items", "المسودات", "Drafts", "المؤرشف", "الأرشيف", "Archive",
+        "العناصر المحذوفة", "Deleted Items", "Deleted", "بريد غير هام", "البريد غير الهام", "Junk", "Junk Email", "صندوق الصادر", "Outbox", "المجدولة", "Scheduled")
+
+    /** سطر في قايمة المجلدات: اسم وعدد (لو فيه). */
+    fun parseFolder(raw: List<String>): Pair<String, Int>? {
+        val parts = raw.map { it.trim() }.filter { it.isNotEmpty() }
+        val name = parts.firstOrNull { p -> p.any { it.isLetter() } && !isMail(p) && p.length <= 40 } ?: return null
+        val n = parts.firstNotNullOfOrNull { p -> p.filter { it.isDigit() }.takeIf { d -> d.isNotEmpty() && d.length == p.trim().length }?.toIntOrNull() } ?: 0
+        return name to n
+    }
+
+    /** نص الرسالة: نشيلوا الأزرار والأسطر اللي عندنا من القايمة، ونقعدوا الباقي بالترتيب. */
+    fun bodyLines(all: List<String>, drop: Collection<String>): List<String> {
+        val d = drop.map { norm(it.trim()) }.filter { it.isNotEmpty() }.toSet()
+        val out = ArrayList<String>()
+        for (s in all) { val t = s.trim(); if (t.isEmpty() || norm(t) in d) continue; if (out.lastOrNull() == t) continue; out.add(t) }
+        return out
+    }
 }

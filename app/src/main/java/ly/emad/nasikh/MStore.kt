@@ -57,6 +57,8 @@ object M {
     /** إيميل حساب الشغل: مِرسال ما يضغطش «إرسال» لو أوتلوك فاتح بحساب ثاني. */
     var account by mutableStateOf("")
     var autoSend by mutableStateOf(true)
+    /** أسماء وإيميلات شفناها في أوتلوك (اقتراحاته ورسايله)، باش تطلع حتى بلا نت. */
+    val learned = mutableStateListOf<MLogic.Person>()
     private lateinit var file: File
     private var ready = false
 
@@ -81,6 +83,7 @@ object M {
         o.getJSONArray("log").let { a -> for (i in 0 until a.length()) runCatching { log.add(Entry.from(a.getJSONObject(i))) } }
         o.optJSONObject("past")?.let { p -> p.keys().forEach { k -> past[k] = Dept.list(p.optJSONArray(k)).toMutableList() } }
         signature = o.optString("sign", defaultSign); account = o.optString("account"); autoSend = o.optBoolean("auto", true)
+        learned.clear(); o.optJSONArray("learned")?.let { a -> for (i in 0 until a.length()) a.optJSONObject(i)?.let { p -> learned.add(MLogic.Person(p.optString("n"), p.optString("e"), p.optInt("c"))) } }
     }
 
     fun save() {
@@ -88,6 +91,7 @@ object M {
         val o = JSONObject().put("tpls", JSONArray().apply { tpls.forEach { put(it.json()) } }).put("depts", JSONArray().apply { depts.forEach { put(it.json()) } })
             .put("log", JSONArray().apply { log.forEach { put(it.json()) } }).put("sign", signature).put("account", account).put("auto", autoSend)
             .put("past", JSONObject().apply { past.forEach { (k, v) -> put(k, JSONArray(v)) } })
+            .put("learned", JSONArray().apply { learned.forEach { put(JSONObject().put("n", it.name).put("e", it.email).put("c", it.count)) } })
         val t = File(file.parentFile, "data.tmp")
         runCatching { t.writeText(o.toString()); if (!t.renameTo(file)) { file.delete(); t.renameTo(file) } }
     }
@@ -95,7 +99,7 @@ object M {
     fun newId() = UUID.randomUUID().toString().take(10)
 
     private fun seed() {
-        tpls.clear(); depts.clear(); log.clear(); past.clear(); account = ""; autoSend = true
+        tpls.clear(); depts.clear(); log.clear(); past.clear(); learned.clear(); account = ""; autoSend = true
         signature = defaultSign
         tpls.add(Tpl(newId(), "إذن خروج", "إذن خروج · [التاريخ] · [من] – [إلى]",
             "السيد/ مدير إدارة شؤون الموظفين المحترم،\nتحية طيبة وبعد،\n\nنحيطكم علماً بإذن خروج [صاحب الإذن] يوم [اسم اليوم] [التاريخ] من الساعة [من] إلى الساعة [إلى]، وذلك لـ[السبب].\n\nوتقبلوا فائق الاحترام،\n[التوقيع]", "exit"))
@@ -125,7 +129,20 @@ object M {
         return MLogic.merge(fromLog, fromDepts)
     }
     /** أسماء معروفة لإيميل: من الإدارات، ولا من جهات التلفون. */
-    fun nameOf(mail: String): String = depts.firstOrNull { (it.to + it.cc).size == 1 && (it.to + it.cc)[0].equals(mail, true) }?.name ?: Phone.name(mail) ?: mail
+    fun nameOf(mail: String): String = depts.firstOrNull { (it.to + it.cc).size == 1 && (it.to + it.cc)[0].equals(mail, true) }?.name ?: Phone.name(mail) ?: learned.firstOrNull { it.email.equals(mail, true) && it.name != it.email }?.name ?: mail
+
+    /** نحفظوا اللي شفناه في أوتلوك (آخر 600 اسم). */
+    fun learn(ps: List<MLogic.Person>) {
+        var ch = false
+        for (p in ps) {
+            val e = p.email.trim().lowercase(); if (!MLogic.isMail(e)) continue
+            val i = learned.indexOfFirst { it.email == e }
+            if (i < 0) { learned.add(0, MLogic.Person(p.name.ifBlank { e }, e, p.count)); ch = true }
+            else { val o = learned[i]; val n = o.copy(name = if (o.name == o.email && p.name.isNotBlank()) p.name else o.name, count = o.count + p.count); if (n != o) { learned[i] = n; ch = true } }
+        }
+        while (learned.size > 600) learned.removeAt(learned.lastIndex)
+        if (ch) save()
+    }
 
     fun add(e: Entry) { log.add(0, e); save() }
     fun mark(id: String, s: Sent) { log.firstOrNull { it.id == id }?.let { it.status = s; save() } }

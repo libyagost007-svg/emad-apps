@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
         <!-- للاختبار بس: شاشة كتابة إيميل تشبه أوتلوك (ما تنزلش في النسخة اللي تنزّلها) -->
-        <activity android:name=".FakeCompose" android:exported="false" android:theme="@android:style/Theme.Material.Light" />
+        <activity android:name=".FakeCompose" android:exported="false" android:theme="@android:style/Theme.Material.Light" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".FakeInbox" android:exported="false" android:theme="@android:style/Theme.Material.Light.NoActionBar" />
+        <activity android:name=".FakeMessage" android:exported="false" android:theme="@android:style/Theme.Material.Light.NoActionBar" />
     </application>
 </manifest>
