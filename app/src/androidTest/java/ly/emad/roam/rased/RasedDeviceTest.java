@@ -1038,10 +1038,7 @@ public class RasedDeviceTest {
         replies.put("*000*0#", "ERR:-1");
         replies.put("*000#", "WIN");
         replies.put("*000*2#", "ERR:-1");
-        ly.emad.roam.FakeUssdActivity.tree.put("*000#", "1. الباقات
-2. الحصة الحالية
-3. نت لغيرك
-4. نت في وقته");
+        ly.emad.roam.FakeUssdActivity.tree.put("*000#", "1. الباقات\n2. الحصة الحالية\n3. نت لغيرك\n4. نت في وقته");
         ly.emad.roam.FakeUssdActivity.tree.put("*000#|2", "متبقي 3.2 GB من 20 GB، تنتهي في " + date(15));
         Store.forget(ctx, "s2", Codes.DATA);
         companyWindowOn();
@@ -1070,10 +1067,7 @@ public class RasedDeviceTest {
     /** فحص الأكواد: يطلب أكواد الاستعلام بس، ويعلّم كل واحد، و«اعتمد اللي خدموا» يبدّل اللي ما خدمش بس. */
     @Test public void t33_codeCheckRunsInquiryOnlyAndKeepsWorking() {
         String keep = replies.remove("*111#");
-        replies.put("*140#", "1.كلمني
-2.حولي
-4.الرصيد
-7.اللغة");
+        replies.put("*140#", "1.كلمني\n2.حولي\n4.الرصيد\n7.اللغة");
         try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
             waitIdle();
             click(s, "home.codes");
