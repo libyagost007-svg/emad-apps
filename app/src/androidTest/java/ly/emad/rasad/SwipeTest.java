@@ -1,0 +1,167 @@
+package ly.emad.rasad;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertTrue;
+
+import android.app.Instrumentation;
+import android.os.SystemClock;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ScrollView;
+import android.widget.SeekBar;
+
+import androidx.test.core.app.ActivityScenario;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
+
+/** السحب بين تبويبات رَصَد وكل حالات «شن يصير لو…». الأحداث تنحقن بالتوقيت الحقيقي زي صبع. */
+@RunWith(AndroidJUnit4.class)
+public class SwipeTest {
+    private Instrumentation ins;
+    private ActivityScenario<MainActivity> sc;
+    private long downAt;
+
+    @Before public void up() {
+        ins = InstrumentationRegistry.getInstrumentation();
+        DeviceTest.ins = ins;
+        DeviceTest.ui = ins.getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES);
+        DeviceTest.shell("pm grant ly.emad.rasad android.permission.READ_PHONE_STATE");
+        DeviceTest.shell("pm grant ly.emad.rasad android.permission.POST_NOTIFICATIONS");
+        sc = ActivityScenario.launch(MainActivity.class);
+        SystemClock.sleep(1500);
+    }
+
+    @After public void down() { if (sc != null) sc.close(); }
+
+    private <T> T on(java.util.function.Function<MainActivity, T> f) {
+        AtomicReference<T> r = new AtomicReference<>();
+        sc.onActivity(a -> r.set(f.apply(a)));
+        return r.get();
+    }
+    private int tab() { return on(MainActivity::currentTab); }
+    /** مستطيل منطقة الصفحات على الشاشة. */
+    private int[] area() {
+        return on(a -> { View p = a.pager(); int[] o = new int[2]; p.getLocationOnScreen(o); return new int[]{o[0], o[1], p.getWidth(), p.getHeight()}; });
+    }
+    /** اتجاه الصبع اللي يجيب التبويب اللي بعده (+1 يمين). */
+    private int nextDir() { return on(a -> a.pager().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL ? 1 : -1); }
+
+    private void ev(int action, float x, float y) {
+        MotionEvent e = MotionEvent.obtain(downAt, SystemClock.uptimeMillis(), action, x, y, 0);
+        ins.sendPointerSync(e);
+        e.recycle();
+    }
+    /** سحبة كاملة: من (x0,y0) لـ (x1,y1) في ms. */
+    private void drag(float x0, float y0, float x1, float y1, long ms, boolean lift) {
+        downAt = SystemClock.uptimeMillis();
+        ev(MotionEvent.ACTION_DOWN, x0, y0);
+        int steps = (int) Math.max(6, ms / 16);
+        for (int k = 1; k <= steps; k++) { ev(MotionEvent.ACTION_MOVE, x0 + (x1 - x0) * k / steps, y0 + (y1 - y0) * k / steps); SystemClock.sleep(ms / steps); }
+        if (lift) ev(MotionEvent.ACTION_UP, x1, y1);
+    }
+    private void swipe(int dir, float frac) {
+        int[] r = area(); float cx = r[0] + r[2] / 2f, cy = r[1] + r[3] / 2f, half = r[2] * frac / 2;
+        drag(cx - dir * half, cy, cx + dir * half, cy, 180, true);
+        settle();
+    }
+    private void settle() { long e = SystemClock.uptimeMillis() + 3000; while (on(a -> a.pager().busy()) && SystemClock.uptimeMillis() < e) SystemClock.sleep(40); SystemClock.sleep(300); }
+    private void tap(int k) { sc.onActivity(a -> clickNth(a, k)); SystemClock.sleep(500); }
+    private static void clickNth(MainActivity a, int k) {
+        String[] names = {"الآن", "السجل والتشخيص", "الإعدادات"};
+        DeviceTest.clickText(a.getWindow().getDecorView(), names[k]);
+    }
+
+    @Test public void s01_swipeWalksThroughAllTabsBothWays() {
+        for (int t = 1; t <= 2; t++) { swipe(nextDir(), .6f); assertEquals("السحب للتبويب " + t, t, tab()); }
+        for (int t = 1; t >= 0; t--) { swipe(-nextDir(), .6f); assertEquals("الرجوع بالسحب للتبويب " + t, t, tab()); }
+    }
+
+    @Test public void s02_edgesStayPutAndBounceBack() {
+        swipe(-nextDir(), .6f); assertEquals("قبل أول تبويب ما فيش شي", 0, tab());
+        assertEquals("الصفحة رجعت لمكانها", 0f, on(a -> a.pager().pageX()), 0.5f);
+        tap(2); assertEquals(2, tab());
+        swipe(nextDir(), .6f); assertEquals("بعد آخر تبويب ما فيش شي", 2, tab());
+        assertEquals(0f, on(a -> a.pager().pageX()), 0.5f);
+    }
+
+    @Test public void s03_shortSlowDragSnapsBack() {
+        int[] r = area(); float cx = r[0] + r[2] / 2f, cy = r[1] + r[3] / 2f;
+        drag(cx, cy, cx + nextDir() * r[2] * .18f, cy, 900, true); settle();
+        assertEquals("سحبة قصيرة ترجع لمكانها", 0, tab());
+        assertEquals(0f, on(a -> a.pager().pageX()), 0.5f);
+    }
+
+    @Test public void s04_mostlyVerticalDragDoesNotSwitch() {
+        int[] r = area(); float cx = r[0] + r[2] / 2f;
+        drag(cx, r[1] + r[3] * .8f, cx + nextDir() * r[2] * .12f, r[1] + r[3] * .2f, 250, true); settle();
+        assertEquals("سحبة لفوق مايلة شوية ما تبدلش التبويب", 0, tab());
+    }
+
+    @Test public void s05_pageFollowsFingerPeekShowsAndTabCountsOnlyOnRelease() {
+        int[] r = area(); float cy = r[1] + r[3] / 2f, x0 = r[0] + r[2] / 2f - nextDir() * r[2] * .3f, x1 = x0 + nextDir() * r[2] * .45f;
+        drag(x0, cy, x1, cy, 400, false);
+        SystemClock.sleep(300);
+        float px = on(a -> a.pager().pageX());
+        assertTrue("الصفحة مشت مع الصبع: " + px, Math.abs(px) > r[2] * .3f);
+        assertTrue("صفحة التبويب الجاي باينة", on(a -> a.pager().peekShown()));
+        float pos = on(a -> a.pager().pos);
+        assertTrue("الحبة الذهبية في النص بين التبويبين: " + pos, pos > .2f && pos < .8f);
+        assertEquals("التبويب ما يتحسبش وأنت ماسك", 0, tab());
+        // ماسك الصبع ثانيتين: التحديث كل ثانية ما يحركش الصفحة من تحته
+        SystemClock.sleep(2200);
+        assertEquals("التحديث ما نطّش الصفحة", px, on(a -> a.pager().pageX()), 1f);
+        ev(MotionEvent.ACTION_UP, x1, cy); settle();
+        assertEquals("لما رفع الصبع كمّل للتبويب الجاي", 1, tab());
+        assertTrue("الصفحة الجديدة في مكانها والمعاينة اختفت", !on(a -> a.pager().peekShown()) && Math.abs(on(a -> a.pager().pageX())) < 1);
+    }
+
+    @Test public void s06_tapWhileSettlingGoesToTappedTab() {
+        int[] r = area(); float cx = r[0] + r[2] / 2f, cy = r[1] + r[3] / 2f, half = r[2] * .3f;
+        drag(cx - nextDir() * half, cy, cx + nextDir() * half, cy, 120, true);
+        tap(2); settle();
+        assertEquals("الضغطة على التبويب غلبت", 2, tab());
+        assertEquals(0f, on(a -> a.pager().pageX()), 0.5f);
+    }
+
+    @Test public void s07_settingsSliderMovesOnlyTheSlider() {
+        tap(2); assertEquals(2, tab());
+        AtomicReference<SeekBar> sb = new AtomicReference<>();
+        sc.onActivity(a -> {
+            SeekBar s = find(a.getWindow().getDecorView());
+            sb.set(s);
+            if (s != null) { ScrollView sv = (ScrollView) a.pager().getChildAt(1); int[] o = new int[2]; s.getLocationInWindow(o); int[] p = new int[2]; sv.getLocationInWindow(p); sv.scrollBy(0, o[1] - p[1] - sv.getHeight() / 3); }
+        });
+        assertTrue("فيه شريط في الإعدادات", sb.get() != null);
+        SystemClock.sleep(500);
+        int before = on(a -> sb.get().getProgress());
+        int[] o = on(a -> { int[] q = new int[2]; sb.get().getLocationOnScreen(q); return new int[]{q[0], q[1], sb.get().getWidth(), sb.get().getHeight()}; });
+        float y = o[1] + o[3] / 2f, x0 = o[0] + o[2] * (nextDir() > 0 ? .2f : .8f), x1 = o[0] + o[2] * (nextDir() > 0 ? .8f : .2f);
+        drag(x0, y, x1, y, 350, true); settle();
+        assertEquals("الشريط ما يبدلش التبويب", 2, tab());
+        assertNotEquals("الشريط تحرك", before, (int) on(a -> sb.get().getProgress()));
+        // نرجعوه زي ما كان
+        sc.onActivity(a -> sb.get().setProgress(before));
+    }
+
+    @Test public void s08_tapsStillWork() {
+        AtomicInteger seen = new AtomicInteger();
+        for (int k : new int[]{1, 2, 0}) { tap(k); assertEquals(k, tab()); seen.incrementAndGet(); }
+        assertEquals(3, seen.get());
+    }
+
+    private static SeekBar find(View v) {
+        if (v instanceof SeekBar && v.isShown()) return (SeekBar) v;
+        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) { SeekBar s = find(((ViewGroup) v).getChildAt(i)); if (s != null) return s; }
+        return null;
+    }
+}
