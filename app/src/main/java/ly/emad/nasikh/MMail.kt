@@ -283,7 +283,7 @@ object Mail {
             var f = Bridge.field(k)
             if (f == null && k != Bridge.F.TO) { Bridge.expandCc(); Bridge.until(1500) { Bridge.field(k) != null }; f = Bridge.field(k) }
             if (f == null) { problem = "ما لقيناش خانة «${name(k)}» في أوتلوك"; return@act }
-            f.performAction(AccessibilityNodeInfo.ACTION_FOCUS); Bridge.setText(f, text)
+            Bridge.setText(f, text)
             Bridge.until(1800, 200) { Bridge.suggestions(Bridge.field(k)).isNotEmpty() }
             if (q != text || typing != k) return@act
             val s = Bridge.suggestions(Bridge.field(k)).map { it.p }
@@ -300,7 +300,7 @@ object Mail {
     fun pick(p: MLogic.Person) = act(null) {
         val k = suggFor ?: typing ?: Bridge.F.TO
         val n = Bridge.suggestions(Bridge.field(k)).firstOrNull { it.p.email == p.email }?.node
-        if (!Bridge.click(n)) { Bridge.field(k)?.let { f -> f.performAction(AccessibilityNodeInfo.ACTION_FOCUS); Bridge.setText(f, p.email); Bridge.enter(f) } }
+        if (!Bridge.click(n)) { Bridge.field(k)?.let { f -> Bridge.setText(f, p.email); Bridge.enter(f) } }
         delay(500)
         // نعرضوا اللي في أوتلوك بالضبط في الخانات الثلاثة (أوتلوك هو الأصل)
         val fs = listOf(Bridge.F.TO, Bridge.F.CC, Bridge.F.BCC)
