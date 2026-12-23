@@ -133,6 +133,29 @@ class FlowTest {
         rule.runOnIdle { Nav.home() }; waitText("نماذجي"); shot("20_home_end")
     }
 
+    /** حدد كلمة ← اكتب الجديد ← الأصل والمخرج مباشر ← طبّق ← احفظ. */
+    @Test fun c_swapFlow() {
+        val t = template("طلب مستلزمات", "form_naskh.png")
+        rule.runOnIdle { Nav.home(); Nav.go(Scr.Edit(t.id)) }
+        runCatching { waitDesc("على النموذج", 8000); rule.onNodeWithContentDescription("على النموذج").performClick() }
+        waitDesc("صفحة النموذج"); Thread.sleep(1200)
+        rule.onNodeWithContentDescription("حدد كلمات وبدّلها").performClick(); waitText("المس الكلمات اللي تبي تبدّلها"); Thread.sleep(600)
+        val dep = t.items.first { norm(it.text).contains(norm("الخزينة")) }
+        val node = rule.onNodeWithContentDescription("صفحة النموذج")
+        val sz = node.fetchSemanticsNode().size; val info = t.pages[0]
+        val fit = min(sz.width.toFloat() / info.w, sz.height.toFloat() / info.h)
+        val ox = (sz.width - info.w * fit) / 2f; val oy = (sz.height - info.h * fit) / 2f
+        node.performTouchInput { click(Offset(ox + dep.box.cx() * fit, oy + dep.box.cy() * fit)) }
+        waitDesc("عدد الكلمات المحددة: 1", 8000); shot("21_picked")
+        rule.onNodeWithContentDescription("شن يخرج مكانهم", substring = true).performClick()
+        waitDesc("المخرج المباشر"); rule.onNodeWithText("يخرج مكانها").performTextReplacement("المحاسبة")
+        Thread.sleep(2500); shot("22_live")
+        androidx.test.espresso.Espresso.closeSoftKeyboard(); rule.waitForIdle(); Thread.sleep(600)
+        rule.onNodeWithContentDescription("طبّق").performClick(); Thread.sleep(1500); shot("23_swapped")
+        rule.onNodeWithContentDescription("احفظ نسخة جديدة").performClick()
+        waitOrDump("swapsave", 40000) { waitDesc("الصفحة الجديدة", 40000) }; shot("24_swap_result")
+    }
+
     /** نكرروا «عدّل كنص ← احفظ» 6 مرات: لو الحفظ علق، نكتبوا مكان كل خيط. */
     @Test fun b_saveLoop() {
         val t = template("طلب مستلزمات", "form_naskh.png")
