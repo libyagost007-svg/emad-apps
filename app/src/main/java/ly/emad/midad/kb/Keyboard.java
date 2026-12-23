@@ -163,7 +163,8 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         kv.setLook(look);
         bar.setLook(look);
         editRow.setLook(look);
-        editRow.setVisibility(src.b(Prefs.EDIT_ROW, true) ? View.VISIBLE : View.GONE);
+        // the settings' test keyboard leaves the pills out: it must stay low so the page above keeps its room
+        editRow.setVisibility(!live && src.b(Prefs.EDIT_ROW, true) ? View.VISIBLE : View.GONE);
         popups.setLook(look);
         column.setBackground(look.background()); // a theme's background (picture / scene) spans bar + keys
         design = design(src);

@@ -364,10 +364,10 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
     private TextView header(String s) {
         TextView t = new TextView(c);
         t.setText(s);
-        t.setTextSize(12);
+        t.setTextSize(11.5f);
         t.setTypeface(Typeface.DEFAULT_BOLD);
         t.setTextColor(col[3]);
-        t.setPadding(dp(6), dp(8), dp(6), dp(4));
+        t.setPadding(dp(6), dp(4), dp(6), dp(2));
         return t;
     }
 
@@ -376,14 +376,14 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
         LinearLayout wrap = new LinearLayout(c);
         wrap.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams wl = new LinearLayout.LayoutParams(-1, -2);
-        wl.setMargins(0, dp(3), 0, dp(3));
+        wl.setMargins(0, dp(2), 0, dp(2));
         wrap.setLayoutParams(wl);
 
         LinearLayout card = new LinearLayout(c);
         card.setOrientation(LinearLayout.HORIZONTAL);
         card.setGravity(Gravity.CENTER_VERTICAL);
-        card.setMinimumHeight(dp(46));
-        card.setPadding(dp(pinned ? 2 : 8), dp(4), dp(2), dp(4));
+        card.setMinimumHeight(dp(42));
+        card.setPadding(dp(pinned ? 2 : 8), dp(2), dp(2), dp(2));
         GradientDrawable g = new GradientDrawable();
         g.setCornerRadius(dp(14));
         g.setColor(col[1]);
@@ -398,7 +398,7 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
             hd.setTextColor(sub());
             hd.setGravity(Gravity.CENTER);
             hd.setContentDescription("اسحب باش ترتّب");
-            card.addView(hd, new LinearLayout.LayoutParams(dp(40), dp(44)));
+            card.addView(hd, new LinearLayout.LayoutParams(dp(40), dp(40)));
             hd.setOnTouchListener(new Drag(wrap));
             handles.add(new Object[]{hd, index});
         }
@@ -426,7 +426,7 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
         pin.setAlpha(it.pinned ? 1f : 0.3f);
         pin.setContentDescription(it.pinned ? "فك التثبيت" : "ثبّت");
         pin.setOnClickListener(v -> { openActions = null; toTop = true; ClipStore.pin(c, it.id, !it.pinned); });
-        card.addView(pin, new LinearLayout.LayoutParams(dp(36), dp(44)));
+        card.addView(pin, new LinearLayout.LayoutParams(dp(36), dp(40)));
 
         TextView more = new TextView(c);
         more.setText("⋮");
@@ -435,7 +435,7 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
         more.setGravity(Gravity.CENTER);
         more.setContentDescription("خيارات");
         more.setOnClickListener(v -> toggleActions(it.id));
-        card.addView(more, new LinearLayout.LayoutParams(dp(40), dp(44)));
+        card.addView(more, new LinearLayout.LayoutParams(dp(40), dp(40)));
         menus.add(new Object[]{more, index});
 
         card.setOnClickListener(v -> paste(it));
@@ -573,7 +573,7 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
             del.setGravity(Gravity.CENTER);
             del.setContentDescription("احذف الجملة");
             del.setOnClickListener(v -> { ClipTabs.remove(c, tab, text); rebuildOther(); });
-            card.addView(del, new LinearLayout.LayoutParams(dp(40), dp(44)));
+            card.addView(del, new LinearLayout.LayoutParams(dp(40), dp(40)));
         }
         card.setOnClickListener(v -> {
             try { host.editor().commit(text); } catch (Throwable ignored) { }

@@ -1103,9 +1103,11 @@ def s_space():
     ka = [int(x) for x in ((held and held.get("keys_area")) or "0 0 0 0").split()]
     check(lb[3] > 0 and lb[1] >= bb[1] - 2 and lb[3] <= bb[3] + 2 and lb[3] <= ka[1] + 2,
           "the lens is in the bar's place, above the keys (lens %r bar %r keys top %r)" % (lb, bb, ka[1] if ka else None))
-    if held and held.get("lens_at") and c1 is not None:
+    if held and held.get("lens_at") and held.cursor is not None:
+        # the lens and the field agree: the letters the lens shows before its cursor are the ones before the field's cursor
         b3 = (held.get("lens_at") or "|").split("|")[0]
-        check(t0[:c1].endswith(b3) or not b3, "the cursor lands on the letter the lens showed (%r before %d in %r)" % (b3, c1, t0))
+        check(t0[:held.cursor].endswith(b3) or not b3,
+              "the cursor is on the letter the lens shows (%r before %d in %r)" % (b3, held.cursor, t0))
     shot("lens-chars")
     # above the row: by words
     clear_field()
@@ -1892,6 +1894,8 @@ def s_editor_heavy():
             cells = long_cells()
             if check(len(cells) == 3 and [c[2] for c in cells] == ["=", "x", "ئ"] and cells[0][0] < cells[1][0] < cells[2][0],
                      "the card shows ي's list left to right like the popup (= x ئ)", repr(cells)):
+                time.sleep(1.2)  # the page's scroll has fully stopped (a moving ScrollView takes the touch)
+                cells = long_cells()
                 (x0, y0, _), (x2, y2, _) = cells[0], cells[2]
                 ui.gesture([("DOWN", x2, y2, 0.6), ("MOVE", (x2 + x0) / 2, y2, 0.12), ("MOVE", x0 + 4, y0, 0.25), ("UP", x0 + 4, y0, 0)])
                 time.sleep(0.8)
@@ -2589,8 +2593,30 @@ def open_clip(timeout=5):
     return kb.wait_state(lambda s: s.panel == "clipboard" and s.clip_count is not None, timeout)
 
 
+def clip_scroll_to(text, tries=5):
+    """Scrolls the clipboard list until the copy «text» is in view (3.1.1: tabs on top and the bottom bar leave fewer rows
+    in view). The state with it, or None."""
+    for i in range(tries):
+        st = kb.state()
+        if st.clip(text):
+            return st
+        ys = [c["y"] for c in st.clips]
+        if not ys:
+            return None
+        cx = st.clips[0]["x"]
+        y1, y0 = max(ys), min(ys)
+        down = i < tries - 2
+        ui.swipe(cx, y1 if down else y0, cx, (y1 if down else y0) - ui.dp(120) * (1 if down else -1), 450)
+        time.sleep(0.8)
+    st = kb.state()
+    return st if st.clip(text) else None
+
+
 def clip_menu_act(st, text, act):
     c = st.clip(text)
+    if not c:
+        st = clip_scroll_to(text) or st
+        c = st.clip(text)
     if not c:
         return False
     m = st.indexed_xy("clip_menu").get(c["i"])
