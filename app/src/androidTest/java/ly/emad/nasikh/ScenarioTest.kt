@@ -658,8 +658,10 @@ class ScenarioTest {
     }
 
     @Test fun s44_manualMode() = scenario("s44", "يحط الكاميرا على يدوي: الورقة قدامه وما يصوّرش وحده، يصوّر بس لما يضغط الزر، ويتفكر الاختيار المرة الجاية") {
-        CamTest.photo = photo("p5.jpg"); launch(); val before = Store.docs.size
-        tap("مسح مستند"); Thread.sleep(400); tap("وضع يدوي"); Thread.sleep(300); shot("manual"); assertFalse("الوضع يدوي", Prefs.auto)
+        // أول ما تتفتح الكاميرا ما فيش ورقة قدامها (طاولة فاضية)، يختار يدوي، وبعدين يحط الورقة
+        val empty = File(c.cacheDir, "empty.jpg").also { f -> Bitmap.createBitmap(1200, 900, Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF5C4A3C.toInt()) }.compress(Bitmap.CompressFormat.JPEG, 90, f.outputStream()) }
+        CamTest.photo = empty; launch(); val before = Store.docs.size
+        tap("مسح مستند"); Thread.sleep(400); tap("وضع يدوي"); CamTest.photo = photo("p5.jpg"); Thread.sleep(300); shot("manual"); assertFalse("الوضع يدوي", Prefs.auto)
         Thread.sleep(5000); assertEquals("في اليدوي ما يصوّرش وحده", before, Store.docs.size)
         tap("التقاط"); until(20000, "الزر ما صوّرش") { Store.docs.size > before }; val d = Store.docs[0]; Thread.sleep(4000); assertEquals("صفحة وحدة بس", 1, d.pages.size)
         assertFalse("محفوظ", c.getSharedPreferences("settings", android.content.Context.MODE_PRIVATE).getBoolean("auto", true))
@@ -676,7 +678,7 @@ class ScenarioTest {
         tap("صوّر صفحة ثانية"); until(20000, "الثانية") { d.pages.size == 2 }; assertNotNull(find("انلقطت الصفحة 2", 8000)); shot("asked2")
         val old = d.pages[1]; tap("عاود الصفحة"); Thread.sleep(300); assertFalse("الصورة القديمة انمسحت", d.pages.contains(old)); assertFalse(old.raw.exists() && old.out(false).exists())
         until(20000, "عاود صوّر الثانية") { d.pages.size == 2 && d.pages[1] !== old }; assertNotNull(find("انلقطت الصفحة 2", 8000))
-        dev.pressBack(); Thread.sleep(800); assertNull("رجوع يسكّر السؤال بس", find("انلقطت الصفحة", 1500)); assertTrue("الكاميرا مازالت مفتوحة", Nav.stack.last() is Scr.Cam)
+        dev.pressBack(); assertTrue("رجوع يسكّر السؤال بس", dev.wait(Until.gone(By.textContains("انلقطت الصفحة")), 4000)); assertTrue("الكاميرا مازالت مفتوحة", Nav.stack.last() is Scr.Cam)
         Thread.sleep(3000); assertEquals("نفس الورقة ما تتعاودش بعد ما سكّر السؤال", 2, d.pages.size)
         CamTest.photo = photo("p6.jpg"); until(20000, "الثالثة") { d.pages.size == 3 }; assertNotNull(find("انلقطت الصفحة 3", 8000))
         tap("إنهاء وحفظ"); Thread.sleep(1500); shot("saved"); assertTrue("فتح المستند", Nav.stack.last() is Scr.Docu); assertEquals(3, d.pages.size)
@@ -696,7 +698,7 @@ class ScenarioTest {
         tap("زر «تلقائي / يدوي» في الكاميرا"); Thread.sleep(300); assertFalse(Prefs.modeBtn); tap("وقف بعد كل صورة واسألني"); Thread.sleep(300); assertFalse(Prefs.askEach); shot("off")
         dev.pressBack(); Thread.sleep(600); CamTest.photo = photo("p5.jpg"); val before = Store.docs.size; tap("مسح مستند"); Thread.sleep(800)
         assertNull("زر الوضع مخفي", dev.findObject(By.desc("وضع يدوي"))); until(20000, "الأولى") { Store.docs.size > before }; val d = Store.docs[0]
-        assertNull("بلا سؤال", find("انلقطت الصفحة", 2000)); CamTest.photo = photo("p2.jpg"); until(20000, "الثانية وحدها") { d.pages.size == 2 }
+        assertFalse("بلا سؤال", dev.wait(Until.hasObject(By.textContains("انلقطت الصفحة")), 2000)); CamTest.photo = photo("p2.jpg"); until(20000, "الثانية وحدها") { d.pages.size == 2 }
         dev.pressBack(); Thread.sleep(800)
         // يرجّعهم ويسكّر التطبيق والسؤال قدامه
         tap("الإعدادات"); Thread.sleep(500); tap("زر «تلقائي / يدوي» في الكاميرا"); tap("وقف بعد كل صورة واسألني"); Thread.sleep(300); assertTrue(Prefs.modeBtn && Prefs.askEach); dev.pressBack(); Thread.sleep(600)

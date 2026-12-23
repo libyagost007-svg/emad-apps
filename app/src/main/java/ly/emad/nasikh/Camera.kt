@@ -297,7 +297,7 @@ private class Fx(val bmp: Bitmap, val quad: List<Offset>)
                 Sheet(a, 300, Modifier.size(84.dp, 116.dp))
                 WideButton("إنهاء وحفظ", Icons.Rounded.DoneAll, Modifier.fillMaxWidth()) { asked = null; finish() }
                 if (canMulti && Prefs.multi) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
-                    WideButton("صوّر صفحة ثانية", Icons.Rounded.PhotoCamera, Modifier.weight(1f), primary = false) { asked = null }
+                    WideButton("صفحة ثانية", Icons.Rounded.PhotoCamera, Modifier.weight(1f), primary = false) { asked = null }
                     WideButton("مستند جديد", Icons.Rounded.NoteAdd, Modifier.weight(1f), primary = false) { asked = null; Store.keep(doc); if (doc !in batch) batch.add(doc); doc = Store.create(doc.mode); Nav.say("المستند ${batch.size + 1}: صوّر أول ورقة") }
                 } else WideButton("صوّر صفحة ثانية", Icons.Rounded.PhotoCamera, Modifier.fillMaxWidth(), primary = false) { asked = null }
                 Text(if (n > 0) "عاود الصفحة $n" else "عاود الصفحة", Modifier.press { asked = null; a.token++; doc.pages.remove(a); a.wipe(); Store.save(doc); track.armed = true; track.lastShot = null; Nav.say("انمسحت، صوّرها من جديد") }.semantics { contentDescription = "عاود الصفحة" }.padding(12.dp), color = Mist, fontSize = 16.sp, fontWeight = FontWeight.Bold)
