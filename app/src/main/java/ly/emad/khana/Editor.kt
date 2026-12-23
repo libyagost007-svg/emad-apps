@@ -287,7 +287,8 @@ private fun actOf(st: EditorState, id: String, blank: Boolean): (String) -> Unit
         delay(if (img == null) 0 else 160)
         img = withContext(Dispatchers.Default) {
             val its = st.pageItems()
-            if (st.mode == Mode.BLANK) Blank.bitmap(st.src(st.page), its, st.words(st.page)) { a, b -> eraseKey[Blank.key(a, b)] == true }.asImageBitmap()
+            // في التفريغ نخلّوا الصفحة الأصلية باينة: لازم يشوف الكلمة باش يقرر تقعد ولا تتمسح
+            if (st.mode == Mode.BLANK) st.src(st.page).asImageBitmap()
             else {
                 val e = editsKey.filterKeys { k -> its.any { it.id == k } }
                 if (e.isEmpty()) st.src(st.page).asImageBitmap() else Render.page(st.src(st.page), its, e, t.glyphs.filter { it.page == st.page }).asImageBitmap()
@@ -313,7 +314,6 @@ private fun actOf(st: EditorState, id: String, blank: Boolean): (String) -> Unit
                     when {
                         st.mode == Mode.BLANK -> {
                             val w = st.words(st.page).filter { w -> w.box != null && RectF(w.box).apply { inset(-pad, -pad) }.contains(x, y) }.minByOrNull { w -> w.box!!.width() * w.box.height() }
-                            android.util.Log.i("khana", "blank tap x=$x y=$y hit=${w?.text}")
                             if (w != null) st.toggle(w.item, w.idx) else st.grabAt(x, y)
                         }
                         st.adding -> { st.adding = false; st.sel = hit ?: st.grabAt(x, y) ?: st.addAt(x, y) }
