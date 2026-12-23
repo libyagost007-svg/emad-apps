@@ -141,7 +141,16 @@ public final class Design {
         for (List<List<KeyDef>> p : d.pages.values()) for (List<KeyDef> r : p) for (KeyDef k : r)
             if (k.id.startsWith("k")) try { d.seq = Math.max(d.seq, Integer.parseInt(k.id.substring(1)) + 1); } catch (NumberFormatException ignored) { }
         if (o.optInt("v", 3) < 4) addTatweel(d);
+        dropOldTashkeelLabel(d);
         return d;
+    }
+
+    /** Up to 3.0.2 the tashkeel key was saved with the label «ـَ». 3.1 draws the shadda «ّ» in the middle of it instead (his
+     *  words: «نبي زر التشكيل يظهر علامة الشدة نفس ايفون»), but a saved label wins over the drawn one, so a design saved by an
+     *  older version kept «ـَ». That old label is taken off whatever version saved it (a 3.1 save of an old design keeps it too). */
+    static void dropOldTashkeelLabel(Design d) {
+        for (List<List<KeyDef>> p : d.pages.values()) for (List<KeyDef> r : p) for (KeyDef k : r)
+            if (Cmd.TASHKEEL.equals(k.cmd) && "\u0640\u064E".equals(k.label)) k.label = null;
     }
 
     /** A design saved before 3.1 gets the new «ـ» key once, next to the tashkeel key on the Arabic page (the space gives it one

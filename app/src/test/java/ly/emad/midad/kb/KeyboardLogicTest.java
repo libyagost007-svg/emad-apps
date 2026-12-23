@@ -99,6 +99,25 @@ public class KeyboardLogicTest {
         for (List<KeyDef> r : again.rows("ar")) for (KeyDef k : r) assertFalse(Cmd.TATWEEL.equals(k.cmd));
     }
 
+    @Test public void oldTashkeelLabelGoesSoTheShaddaShows() throws Exception {
+        // his phone: a design saved by 3.0.x kept «ـَ» on the tashkeel key, and a 3.1 save of it kept it too
+        for (int v : new int[]{3, 4}) {
+            Design d = Defaults.design();
+            for (List<KeyDef> r : d.rows("ar")) for (KeyDef k : r) if (Cmd.TASHKEEL.equals(k.cmd)) k.label = "\u0640\u064E";
+            org.json.JSONObject o = d.toJson();
+            o.put("v", v);
+            Design m = Design.fromJson(o);
+            for (List<KeyDef> r : m.rows("ar")) for (KeyDef k : r) if (Cmd.TASHKEEL.equals(k.cmd)) assertNull("v" + v, k.label);
+        }
+        // a label he typed himself stays
+        Design d = Defaults.design();
+        for (List<KeyDef> r : d.rows("ar")) for (KeyDef k : r) if (Cmd.TASHKEEL.equals(k.cmd)) k.label = "تشكيل";
+        Design m = Design.fromJson(d.toJson());
+        boolean kept = false;
+        for (List<KeyDef> r : m.rows("ar")) for (KeyDef k : r) if (Cmd.TASHKEEL.equals(k.cmd)) kept = "تشكيل".equals(k.label);
+        assertTrue(kept);
+    }
+
     @Test public void hintShowRoundTrips() {
         KeyDef k = new KeyDef();
         k.id = "k1"; k.out = "ت"; k.hint = "]"; k.hintShow = KeyDef.HINT_NEVER;
