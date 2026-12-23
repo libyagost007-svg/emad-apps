@@ -4,6 +4,40 @@ on:
 permissions: { contents: write }
 concurrency: { group: jalib, cancel-in-progress: true }
 jobs:
+  # ملف الجوال يتبنى في نفس الوقت مع اختبارات المحاكي
+  phone:
+    if: contains(github.event.head_commit.message, '[apk]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk
+        run: chmod +x gradlew; rm -rf out; mkdir -p out; sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/share/swift /usr/local/share/boost; df -h /
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+      # مفتاح احتياطي ثابت لو سر التوقيع غير صالح، حتى تُثبَّت التحديثات فوق بعضها
+      - uses: actions/cache@v4
+        with: { path: /tmp/fallback.keystore, key: jalib-fallback-keystore-v1 }
+      - name: Signing key
+        env: { K: "${{ secrets.SIGNING_KEYSTORE }}" }
+        run: |
+          printf %s "$K" | tr -d '[:space:]' | base64 -d > app/app.keystore 2>/dev/null || true
+          if keytool -list -keystore app/app.keystore -storepass android -alias androiddebugkey > /dev/null 2>&1; then echo "secret" > out/key.txt
+          else
+            echo "::warning::SIGNING_KEYSTORE is not a valid keystore, using the fallback key"
+            [ -s /tmp/fallback.keystore ] || keytool -genkeypair -keystore /tmp/fallback.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 12000 -dname "CN=Jalib, O=Emad Bkkar, C=LY"
+            cp /tmp/fallback.keystore app/app.keystore; echo "fallback" > out/key.txt
+          fi
+          keytool -list -v -keystore app/app.keystore -storepass android | grep -m1 SHA256 >> out/key.txt
+      - name: Build phone APK
+        run: |
+          mkdir -p phone; set -o pipefail; ./gradlew --no-daemon assembleRelease 2>&1 | tee out/build.txt
+          V=$(grep -oP 'versionName "\K[^"]+' app/build.gradle); echo "V=$V" >> "$GITHUB_ENV"
+          cp app/build/outputs/apk/release/app-release.apk "phone/Jalib-$V.apk"; ls -la phone/*.apk >> out/build.txt
+      - uses: actions/upload-artifact@v4
+        with: { name: phone-apk, path: phone/, retention-days: 3 }
+
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -28,18 +62,6 @@ jobs:
             cp /tmp/fallback.keystore app/app.keystore; echo "fallback" > out/key.txt
           fi
           keytool -list -v -keystore app/app.keystore -storepass android | grep -m1 SHA256 >> out/key.txt
-      - name: Build phone APK
-        if: contains(github.event.head_commit.message, '[apk]')
-        run: |
-          set -o pipefail; ./gradlew --no-daemon assembleRelease 2>&1 | tee out/build.txt
-          V=$(grep -oP 'versionName "\K[^"]+' app/build.gradle); echo "V=$V" >> "$GITHUB_ENV"
-          cp app/build/outputs/apk/release/app-release.apk "/tmp/Jalib-$V.apk"; ls -la /tmp/*.apk >> out/build.txt
-      - name: Publish release
-        if: contains(github.event.head_commit.message, '[apk]')
-        env: { GH_TOKEN: "${{ github.token }}" }
-        run: |
-          gh release delete "jalib-v$V" -y --cleanup-tag || true
-          gh release create "jalib-v$V" "/tmp/Jalib-$V.apk" --target jalib --title "جالب $V" --notes "ملف التثبيت: Jalib-$V.apk" --latest=false
       - name: Build emulator APKs
         run: set -o pipefail; rm -rf app/build; ./gradlew --no-daemon -Pemu assembleRelease assembleDebug assembleDebugAndroidTest 2>&1 | tee out/build2.txt
       - name: Tools for the test server
@@ -50,6 +72,10 @@ jobs:
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
         with: { api-level: 34, arch: x86_64, target: google_apis, profile: pixel_6, cores: 2, emulator-boot-timeout: 400, disk-size: 6144M, ram-size: 4096M, disable-animations: false, emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim", script: ./ci.sh }
+      - name: Tests passed?
+        run: |
+          tail -20 out/test.txt
+          grep -q "^OK (" out/test.txt && ! grep -q "FAILURES" out/test.txt || { echo "::error::device tests failed"; exit 1; }
       - name: Keep results on this branch
         if: always()
         run: |
@@ -59,3 +85,22 @@ jobs:
           find out -name '*.png' -exec mogrify -format jpg -quality 80 {} +; find out -name '*.png' -delete
           git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
           git add -f out; git commit -qm "نتائج البناء والاختبار"; git push -q origin HEAD:jalib
+
+  # النشر بس بعد ما تنجح كل اختبارات المحاكي على نفس الكود، وبعد ما يتأكد إنه يتثبت فوق اللي قبله
+  publish:
+    needs: [phone, build]
+    if: contains(github.event.head_commit.message, '[apk]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: phone-apk, path: phone }
+      - run: echo "V=$(grep -oP 'versionName "\K[^"]+' app/build.gradle)" >> "$GITHUB_ENV"
+      - name: Release guard (same key and a higher versionCode than the last release)
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: python3 .github/tools/release-guard.py jalib-v "phone/Jalib-$V.apk"
+      - name: Publish release
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release delete "jalib-v$V" -y --cleanup-tag || true
+          gh release create "jalib-v$V" "phone/Jalib-$V.apk" --target jalib --title "جالب $V" --notes "ملف التثبيت: Jalib-$V.apk" --latest=false
