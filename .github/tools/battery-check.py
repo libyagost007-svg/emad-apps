@@ -157,6 +157,10 @@ def previous(prefix):
     data = sh(f"gh api -H 'Accept: application/octet-stream' repos/{os.environ['GITHUB_REPOSITORY']}/releases/assets/{best['b']}")
     return best["tag"], json.loads(data)
 
+# حدود ثابتة لأي نسخة، حتى أول نسخة بدون قياس قبلها: 3 دقايق في الخلفية والشاشة مطفية
+CEILING = dict(cpu_ms=10000, wl_ms=15000, wakeups=6, jobs=6)
+MIN_PERIOD_S = 900   # ما فيش تكرار ثابت أقصر من ربع ساعة
+
 def compare(prefix, out):
     new = json.load(open(out))
     tag, old = previous(prefix)
