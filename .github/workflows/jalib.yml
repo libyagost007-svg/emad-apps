@@ -35,6 +35,11 @@ jobs:
           mkdir -p phone; set -o pipefail; ./gradlew --no-daemon assembleRelease 2>&1 | tee out/build.txt
           V=$(grep -oP 'versionName "\K[^"]+' app/build.gradle); echo "V=$V" >> "$GITHUB_ENV"
           cp app/build/outputs/apk/release/app-release.apk "phone/Jalib-$V.apk"; ls -la phone/*.apk >> out/build.txt
+      # فحص التثبيت فوق اللي قبله (نفس المفتاح وإصدار أعلى) هني مع البناء، باش النشر يرفع بس
+      - name: Release guard (same key and a higher versionCode than the last release)
+        if: contains(github.event.head_commit.message, '[apk]')
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: python3 .github/tools/release-guard.py jalib-v "phone/Jalib-$V.apk"
       - uses: actions/upload-artifact@v4
         with: { name: phone-apk, path: phone/, retention-days: 3 }
 
@@ -190,9 +195,6 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: battery-json, path: . }
       - run: echo "V=$(grep -oP 'versionName "\K[^"]+' app/build.gradle)" >> "$GITHUB_ENV"
-      - name: Release guard (same key and a higher versionCode than the last release)
-        env: { GH_TOKEN: "${{ github.token }}" }
-        run: python3 .github/tools/release-guard.py jalib-v "phone/Jalib-$V.apk"
       - name: Publish release
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
