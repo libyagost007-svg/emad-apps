@@ -149,7 +149,13 @@ class SwipeTest {
         dev.wait(Until.findObject(By.text("جلب الفيديو")), 5000)!!.click()
         assertNotNull(dev.wait(Until.findObject(By.text("قص المقطع")), 15000)); dev.findObject(By.text("قص المقطع")).click(); Thread.sleep(800)
         var s = dev.wait(Until.findObject(By.desc("شريط القص")), 3000)
-        repeat(4) { if (s == null || s!!.visibleBounds.bottom > pages().bottom - 10) { dev.swipe(dev.displayWidth / 2, pages().bottom - 80, dev.displayWidth / 2, pages().top + 120, 25); Thread.sleep(800); s = dev.wait(Until.findObject(By.desc("شريط القص")), 3000) } }
+        repeat(4) {
+            // الضغطة ممكن تجي والبطاقة لسه تتحرك فما تشغّلش القص: لو لسه «حمّل جزء معيّن بس» باينة نشغلوه مرة ثانية
+            if (s == null && dev.findObject(By.textContains("حمّل جزء معيّن بس")) != null) { dev.findObject(By.text("قص المقطع"))?.click(); Thread.sleep(1000); s = dev.wait(Until.findObject(By.desc("شريط القص")), 3000) }
+            if (s == null || s!!.visibleBounds.bottom > pages().bottom - 10) { dev.swipe(dev.displayWidth / 2, pages().bottom - 80, dev.displayWidth / 2, pages().top + 120, 25); Thread.sleep(800); s = dev.wait(Until.findObject(By.desc("شريط القص")), 3000) }
+        }
+        if (s == null) { shot("10_no_slider"); runCatching { dev.dumpWindowHierarchy(File(out, "10_tree.xml")) }
+            println("DIAG t10 screen: " + dev.findObjects(By.textContains("")).mapNotNull { runCatching { it.text }.getOrNull() }.filter { it.isNotBlank() }.distinct().joinToString(" | ")) }
         assertNotNull("شريط القص ظهر", s)
         // نص الوقت «من … إلى …»: ممكن يجي لوحده أو مدموج مع عنوان «قص المقطع» في نفس العنصر، فندوروا عليه بـ«إلى»
         val trimText = {
