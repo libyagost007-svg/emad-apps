@@ -148,7 +148,8 @@ public class SwipeTest {
         float y = o[1] + o[3] / 2f, x0 = o[0] + o[2] * (nextDir() > 0 ? .2f : .8f), x1 = o[0] + o[2] * (nextDir() > 0 ? .8f : .2f);
         drag(x0, y, x1, y, 350, true); settle();
         assertEquals("الشريط ما يبدلش التبويب", 2, tab());
-        assertNotEquals("الشريط تحرك", before, (int) on(a -> sb.get().getProgress()));
+        int after = on(a -> sb.get().getProgress());
+        assertNotEquals("الشريط تحرك", before, after);
         // نرجعوه زي ما كان
         sc.onActivity(a -> sb.get().setProgress(before));
     }
