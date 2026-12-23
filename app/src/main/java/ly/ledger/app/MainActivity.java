@@ -220,6 +220,10 @@ public class MainActivity extends FragmentActivity {
 
     @Override protected void onResume() { super.onResume(); foreground = true; current = new WeakReference<>(this); js("window.onAppVisible && onAppVisible(true)"); }
     @Override protected void onPause() { foreground = false; js("window.onAppVisible && onAppVisible(false)"); super.onPause(); }
+    /** 2.1: in the background with no call, the page stops drawing (its JavaScript and listeners keep running, so calls and messages still arrive). */
+    @Override protected void onStop() { if (web != null && !CallService.isRunning()) { web.onPause(); webPaused = true; } super.onStop(); }
+    @Override protected void onStart() { super.onStart(); if (web != null && webPaused) { web.onResume(); webPaused = false; } }
+    private boolean webPaused;
 
     @Override public void onBackPressed() {
         web.evaluateJavascript("window.onBack ? window.onBack() : false", v -> { if (!"true".equals(v)) moveTaskToBack(true); });
