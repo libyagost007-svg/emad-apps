@@ -2,6 +2,7 @@
 # صدى 1.02 على المحاكي: كم ياكل معالج وهو ساكت، وهو يستقبل أحداث الإتاحة من تطبيقات ثانية، ومع ملفات كيوب.
 APK=$1; P=ly.emad.sada
 adb install -r -g "$APK" >/dev/null && echo "installed $APK"
+adb shell dumpsys battery unplug; echo "battery: $(adb shell dumpsys battery | grep -E "AC powered|USB powered" | tr -d "\r" | tr "\n" " ")"
 adb shell settings put secure enabled_accessibility_services $P/$P.CallConnectorService
 adb shell settings put secure accessibility_enabled 1
 adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 10
