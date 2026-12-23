@@ -47,6 +47,7 @@ def check(code, label):
         log(f"[{label}] FAIL -J with ignore: rc={rc} {e.strip()[-600:]}"); return False
     j = json.loads(o.strip().splitlines()[-1])
     with open(os.path.join(OUT, f"{label}-{code}.json"), "w") as f: json.dump(j, f, ensure_ascii=False)
+    print("JSONDUMP " + code + " " + json.dumps(j, ensure_ascii=False)[:20000])
     items = j.get("entries") if j.get("_type") == "playlist" else [j]
     log(f"[{label}] type={j.get('_type','video')} title={j.get('title')} items={len(items)}")
     ok = True
@@ -68,16 +69,22 @@ def check(code, label):
     log(f"[{label}] engine write-thumbnail rc={rc} files={[x for x in os.listdir(OUT) if x.startswith('eng-'+label)]}")
     return ok
 
-accounts = ["nasa", "natgeo", "instagram", "unicef", "who", "bbcnews"]
-img = car = None
-for a in accounts:
-    for code, t, kinds in profile(a):
-        if t == "GraphImage" and not img: img = code
-        if t == "GraphSidecar" and kinds and (not car or ("GraphVideo" in kinds and "GraphImage" in kinds)): car = (code, kinds)
-    if img and car and "GraphVideo" in car[1]: break
-    time.sleep(2)
-log(f"chosen image={img} carousel={car}")
+# منشورات عامة عادية (أمثلة منشورة في صفحات أدوات عامة؛ حساب ناسا الرسمي وغيره)
+codes = ["DP861NijuwE", "DbtErSrlB2J", "Cuf4s0MNqNr", "DbTB7BCDhX2", "DWZitMjgHp1"]
 res = {}
-if img: res["image"] = check(img, "image")
-if car: res["carousel"] = check(car[0], "carousel")
+for c in codes:
+    try: res[c] = check(c, "post")
+    except Exception as e: log(f"[{c}] EXC {e}"); res[c] = False
+    time.sleep(3)
+# فيديو داخل منشور فيه أكثر من حاجة: برقمه
+for f in sorted(os.listdir(OUT)):
+    if f.startswith("post-") and f.endswith(".json"):
+        j = json.load(open(os.path.join(OUT, f)))
+        if j.get("_type") == "playlist":
+            for i, it in enumerate(j.get("entries") or []):
+                if it.get("formats"):
+                    code = f[5:-5]
+                    rc, o, e = ytdlp("--playlist-items", str(i + 1), "-f", "b/bv*+ba", "-o", os.path.join(OUT, f"item-{code}-{i+1}.%(ext)s"), f"https://www.instagram.com/p/{code}/")
+                    log(f"[{code}] carousel video item {i+1} rc={rc} files={[x for x in os.listdir(OUT) if x.startswith('item-'+code)]} {e.strip()[-300:] if rc else ''}")
+                    break
 log("RESULT " + json.dumps(res))

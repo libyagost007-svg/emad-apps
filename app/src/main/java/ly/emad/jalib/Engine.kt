@@ -10,14 +10,18 @@ import org.json.JSONObject
 import java.io.File
 
 data class Quality(val height: Int, val size: Long)
-data class Entry(val url: String, val title: String)
+/** مقطع من قائمة. index = رقمه داخل المنشور (لمنشورات إنستغرام اللي ما لعناصرها روابط)، image = صورة مش فيديو. */
+data class Entry(val url: String, val title: String, val index: Int = 0, val image: Boolean = false, val thumb: String? = null, val imageUrl: String? = null)
 
 /** ما يعرفه التطبيق عن الرابط قبل التحميل. */
 data class Info(
     val url: String, val title: String, val thumb: String?, val duration: Int, val site: String,
     val qualities: List<Quality>, val audioSize: Long, val hasSubs: Boolean,
     val playlist: Boolean = false, val entries: List<Entry> = emptyList(),
-)
+    val image: Boolean = false, val imageUrl: String? = null, val imageW: Int = 0, val imageH: Int = 0,   // منشور صورة (إنستغرام)
+) {
+    val hasVideo get() = !image && (!playlist || entries.any { !it.image })
+}
 
 /** للاختبارات فقط: معلومات جاهزة بدل الجلب من الموقع (فاضية في الاستعمال العادي). */
 object TestHooks { @Volatile var info: Info? = null; @Volatile var err: String? = null }
@@ -89,25 +93,45 @@ object Engine {
         val r = YoutubeDLRequest(url)
         r.addOption("-J"); r.addOption("--flat-playlist")
         if (isSingleVideo(url)) r.addOption("--no-playlist")
+        // منشورات الصور: المحرك يقول «ما فيش فيديو» ويوقف. بهذا يكمل ويرجّع الصور بأحجامها
+        if (isInstagram(url)) r.addOption("--ignore-no-formats-error")
         common(c, r)
         val out = using { YoutubeDL.getInstance().execute(r).out }
         val line = out.lineSequence().map { it.trim() }.lastOrNull { it.startsWith("{") } ?: throw IllegalStateException("لم يرجع المحرك أي معلومات")
         return parse(url, JSONObject(line))
     }
 
+    fun isInstagram(url: String) = runCatching { Uri.parse(url).host?.contains("instagram.com") == true }.getOrDefault(false) || url.contains("instagram.com/")
+
     private fun isSingleVideo(url: String) = url.contains("v=") || url.contains("youtu.be/") || url.contains("/shorts/")
 
     fun parse(url: String, j: JSONObject): Info {
         val site = siteOf(j.optString("extractor_key"), j.optString("webpage_url", url))
         val title = j.optString("title").ifBlank { j.optString("id").ifBlank { "مقطع" } }
+        val ig = isInstagram(url) || j.optString("extractor_key").startsWith("Instagram")
+        val owner = j.optString("channel").ifBlank { j.optString("uploader") }
         if (j.optString("_type") == "playlist") {
             val es = j.optJSONArray("entries") ?: JSONArray()
             val list = (0 until es.length()).mapNotNull { i ->
                 val e = es.optJSONObject(i) ?: return@mapNotNull null
-                val u = e.optString("url").ifBlank { e.optString("webpage_url") }.ifBlank { null } ?: return@mapNotNull null
+                val u = e.optString("url").ifBlank { e.optString("webpage_url") }.ifBlank { null }
+                if (ig && !e.optString("url").startsWith("http") || u == null) {
+                    // عنصر داخل منشور إنستغرام: ما عندهش رابط، يتحمّل برقمه من نفس المنشور
+                    if (!ig) return@mapNotNull null
+                    val img = isImage(e)
+                    val best = bestThumb(e)
+                    return@mapNotNull Entry(url, (if (img) "صورة ${i + 1}" else "فيديو ${i + 1}") + (if (owner.isNotBlank()) " · $owner" else ""),
+                        index = i + 1, image = img, thumb = best?.first ?: thumbOf(e), imageUrl = if (img) best?.first else null)
+                }
                 Entry(if (u.startsWith("http")) u else "https://www.youtube.com/watch?v=$u", e.optString("title").ifBlank { "مقطع ${i + 1}" })
             }
-            return Info(url, title, thumbOf(j), 0, site, emptyList(), 0, false, true, list)
+            return Info(url, if (ig && owner.isNotBlank()) "منشور $owner (${list.size})" else title, thumbOf(j) ?: list.firstOrNull()?.thumb, 0, site, emptyList(), 0, false, true, list)
+        }
+        if (ig && isImage(j)) {
+            val best = bestThumb(j)
+            val cap = j.optString("description").lineSequence().firstOrNull { it.isNotBlank() }?.trim()?.take(60)
+            val t = cap?.takeIf { it.isNotBlank() } ?: if (owner.isNotBlank()) "صورة من $owner" else "صورة إنستغرام"
+            return Info(url, t, best?.first, 0, site, emptyList(), 0, false, image = true, imageUrl = best?.first, imageW = best?.second ?: 0, imageH = best?.third ?: 0)
         }
         val dur = j.optDouble("duration", 0.0).toInt()
         val fs = j.optJSONArray("formats") ?: JSONArray()
@@ -134,6 +158,21 @@ object Engine {
         val qualities = qs.ifEmpty { listOf(Quality(0, single)) }
         val subs = (j.optJSONObject("subtitles")?.length() ?: 0) > 0
         return Info(url, title, thumbOf(j), dur, site, qualities, if (bestAudio > 0) bestAudio else single / 8, subs)
+    }
+
+    /** المنشور صورة: ما فيه حتى صيغة فيديو، وفيه صور. */
+    fun isImage(j: JSONObject): Boolean {
+        val fs = j.optJSONArray("formats")
+        val video = fs != null && (0 until fs.length()).mapNotNull { fs.optJSONObject(it) }.any { f ->
+            f.optString("vcodec", "none") != "none" || f.optInt("height", 0) > 0 || f.optString("ext") == "mp4" || f.optString("url").contains(".mp4") }
+        return !video && (j.optJSONArray("thumbnails")?.length() ?: 0) > 0 && j.optString("url").isBlank()
+    }
+
+    /** أكبر صورة (أعلى دقة) من صور المنشور: الرابط والعرض والطول. */
+    fun bestThumb(j: JSONObject): Triple<String, Int, Int>? {
+        val ts = j.optJSONArray("thumbnails") ?: return null
+        return (0 until ts.length()).mapNotNull { ts.optJSONObject(it) }.filter { it.optString("url").startsWith("http") }
+            .maxByOrNull { it.optInt("width", 0).toLong() * it.optInt("height", 0) }?.let { Triple(it.optString("url"), it.optInt("width", 0), it.optInt("height", 0)) }
     }
 
     private fun thumbOf(j: JSONObject): String? {
@@ -176,7 +215,8 @@ object Engine {
         val r = YoutubeDLRequest(j.url)
         val name = if (j.kind == Kind.CONVERT) safe(j.title) else "%(title).90B"
         r.addOption("-o", File(dir, "$name.%(ext)s").absolutePath)
-        r.addOption("--no-playlist")
+        // فيديو داخل منشور فيه أكثر من حاجة: نجيبوه برقمه
+        if (j.item > 0) r.addOption("--playlist-items", j.item.toString()) else r.addOption("--no-playlist")
         r.addOption("--newline")
         common(c, r)
         when (j.kind) {
@@ -188,6 +228,7 @@ object Engine {
                 r.addOption("--merge-output-format", "mp4")
                 if (j.subs) { r.addOption("--write-subs"); r.addOption("--sub-langs", "ar.*,en.*"); r.addOption("--embed-subs") }
             }
+            Kind.IMAGE -> {}   // الصور تتحمل مباشرة (DownloadService.image)، مش من المحرك
             Kind.AUDIO, Kind.CONVERT -> {
                 if (j.kind == Kind.CONVERT) r.addOption("--enable-file-urls") else r.addOption("-f", "ba/b")
                 r.addOption("-x")
@@ -212,16 +253,24 @@ object Engine {
         val m = msg ?: return "تعذّر التحميل"
         return when {
             m.contains("not a bot", true) -> "يوتيوب رفض الطلب مؤقتًا. حدّث المحرك من الإعدادات أو جرّب بعد شوي"
-            m.contains("Sign in to confirm", true) || m.contains("login required", true) || m.contains("log in", true) ->
+            m.contains("Sign in to confirm", true) || m.contains("login required", true) || m.contains("log in", true) || m.contains("registered users", true) ->
                 "الموقع يطلب تسجيل دخول. سجّل من الإعدادات ← حسابات المواقع"
-            m.contains("Private", true) -> "المقطع خاص ولا يمكن الوصول إليه"
+            m.contains("no video in this post", true) || m.contains("No video formats found", true) || m.contains("no video in", true) ->
+                "هالرابط ما فيهش فيديو ولا صور نقدر نحملوها"
+            m.contains("stories", true) && m.contains("instagram", true) -> "قصص إنستقرام تبي دخول. سجّل من الإعدادات ← حسابات المواقع"
+            m.contains("Private", true) || m.contains("only available for registered users who follow", true) -> "المنشور خاص، يتشاف بس للي يتابعوا صاحبه"
             m.contains("Unsupported URL", true) -> "هذا الرابط غير مدعوم أو لا يحتوي فيديو"
-            m.contains("Unable to download", true) || m.contains("timed out", true) || m.contains("Network", true) ||
-                m.contains("getaddrinfo", true) || m.contains("Connection", true) -> "انقطع الاتصال بالإنترنت"
             m.contains("Requested format is not available", true) -> "الجودة المطلوبة غير متوفرة"
+            m.contains("HTTP Error 404", true) || m.contains("Video unavailable", true) || m.contains("has been removed", true) || m.contains("does not exist", true) || m.contains("not available", true) ->
+                "المقطع انمسح أو مش متاح توا"
+            isNetwork(m) || m.contains("Unable to download", true) || m.contains("Network", true) || m.contains("Connection", true) -> "انقطع الاتصال بالإنترنت"
             m.contains("DRM", true) -> "المقطع محمي ولا يمكن تحميله"
-            else -> m.lineSequence().map { it.trim() }.lastOrNull { it.startsWith("ERROR") }?.removePrefix("ERROR:")?.trim()?.take(160)
-                ?: m.trim().lines().last().take(160)
+            m.contains("HTTP Error 403", true) || m.contains("HTTP Error 429", true) || m.contains("rate-limit", true) || m.contains("rate limit", true) -> "الموقع رفض الطلب مؤقتًا. جرّب بعد شوي"
+            m.contains("Unable to extract", true) || m.contains("Failed to parse", true) || m.contains("KeyError", true) || m.contains("Traceback", true) ->
+                "الموقع غيّر طريقته. حدّث المحرك من الإعدادات وجرّب من جديد"
+            m.contains("لم يُعثر") || m.contains("تعذّر") -> m.trim().lines().last().take(160)
+            // أي خطأ ثاني: رسالة عربية واضحة بدل سطر المحرك بالإنجليزي (السطر الأصلي في سجل التطبيق)
+            else -> { android.util.Log.w("jalib", "engine error: ${m.takeLast(400)}"); "ما قدرتش نجيب هالرابط. تأكد إنه يفتح عندك، ولو يفتح حدّث المحرك من الإعدادات" }
         }
     }
 
@@ -256,6 +305,7 @@ object Engine {
     fun isNetwork(msg: String?): Boolean {
         val m = msg ?: return false
         return listOf("timed out", "Network is unreachable", "getaddrinfo", "Connection reset", "Connection refused", "Temporary failure",
-            "Read timed out", "Remote end closed", "IncompleteRead", "No address associated", "Errno 101", "Errno 7").any { m.contains(it, true) }
+            "Read timed out", "Remote end closed", "IncompleteRead", "No address associated", "Errno 101", "Errno 7",
+            "Unable to resolve host", "failed to connect", "SocketTimeout", "SSLException", "unexpected end of stream").any { m.contains(it, true) }
     }
 }
