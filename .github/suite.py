@@ -29,7 +29,7 @@ PREFS_XML = "/data/data/%s/shared_prefs/midad3.xml" % PKG
 START = time.time()
 BUDGET = float(os.environ.get("MIDAD_BUDGET", 42 * 60))
 
-PAGES = ["themes", "editor", "typing", "phrases", "clipboard", "emoji", "motion", "languages", "translate", "feedback", "profiles"]
+PAGES = ["themes", "style", "editor", "typing", "phrases", "clipboard", "emoji", "motion", "languages", "translate", "feedback", "profiles"]
 # the app's own labels (app/MainActivity.java, LiveDock.java, KeyEditor.java, Pages.java …): every lookup below matches them exactly
 DOCK = "desc:كيبورد التجربة"            # LiveDock: the live test keyboard view
 DOCK_FIELD = "desc:حقل التجربة"         # LiveDock: its test field (hint DOCK_HINT)
@@ -1022,6 +1022,20 @@ SPEEDS_BACK = {"long_ms": None, "preview_speed": None, "popup_speed": None, "pop
 
 
 # ====================================================================== 6. the space bar
+def long_cells():
+    """The key card's long-press row: [(x, y, text)] in list order (editor_state.tsv long_cell lines)."""
+    out = []
+    try:
+        txt = kb.cat("editor_state.tsv")
+    except Exception:
+        txt = ""
+    for line in (txt or "").splitlines():
+        p = line.split(" ", 4)
+        if len(p) >= 5 and p[0] == "long_cell":
+            out.append((int(p[2]), int(p[3]), p[4]))
+    return out
+
+
 def lens_slide(dx_units, up=False, hold_extra=0.45):
     """Space: hold past long_ms, (optionally move up above the row), slide dx_units key widths, read the state while held, lift.
     Returns (state while the finger was down, output of the gesture)."""
@@ -1083,6 +1097,15 @@ def s_space():
           "sliding ~1.1 key on the held space moves the cursor letter by letter (%s → %s)" % (c0, c1))
     check(after and after.lens == 0, "lifting the finger hides the lens (lens 0)", repr(after))
     check(field_text() == t0, "the space hold + slide typed nothing", "%r → %r" % (t0, field_text()))
+    # 3.1.1: the lens sits where the bar is, covering no key, and the cursor ends on the letter it shows
+    lb = [int(x) for x in ((held and held.get("lens_box")) or "0 0 0 0").split()]
+    bb = [int(x) for x in ((held and held.get("bar_box")) or "0 0 0 0").split()]
+    ka = [int(x) for x in ((held and held.get("keys_area")) or "0 0 0 0").split()]
+    check(lb[3] > 0 and lb[1] >= bb[1] - 2 and lb[3] <= bb[3] + 2 and lb[3] <= ka[1] + 2,
+          "the lens is in the bar's place, above the keys (lens %r bar %r keys top %r)" % (lb, bb, ka[1] if ka else None))
+    if held and held.get("lens_at") and c1 is not None:
+        b3 = (held.get("lens_at") or "|").split("|")[0]
+        check(t0[:c1].endswith(b3) or not b3, "the cursor lands on the letter the lens showed (%r before %d in %r)" % (b3, c1, t0))
     shot("lens-chars")
     # above the row: by words
     clear_field()
@@ -1852,6 +1875,8 @@ def s_editor_heavy():
         ed_control("desc:أضف للقائمة")
         check(find_scrolling("desc:شيل x", 3, ed_avoid()), "«أضف للقائمة» adds x to ي's list (its «شيل x» button)")
         ed_control("desc:طلّع x")
+        # 3.1.1: the list is a row like the popup; tap a letter to pick it, then «شيل»
+        ed_control("desc:اختيار ى")
         ed_control("desc:شيل ى")
         check(ui.wait_gone("desc:اختيار ى", 3) and find_scrolling("desc:اختيار x", 3, ed_avoid()),
               "«شيل ى» removes ى from the list")
@@ -1860,6 +1885,24 @@ def s_editor_heavy():
         if k:
             pop, _ = long_press_popup(k, dock=True)
             check(pop == ["=", "x", "ئ"], "the dock's long-press on ي shows the edited list at once (= x ئ)", repr(pop))
+        # 3.1.1 his ask: the list in the card is laid out like the popup (left to right) and a letter is moved by holding it
+        # and sliding it left or right
+        if ed_select(ya):
+            find_scrolling("desc:اختيار ئ", 10, ed_avoid())
+            cells = long_cells()
+            if check(len(cells) == 3 and [c[2] for c in cells] == ["=", "x", "ئ"] and cells[0][0] < cells[1][0] < cells[2][0],
+                     "the card shows ي's list left to right like the popup (= x ئ)", repr(cells)):
+                (x0, y0, _), (x2, y2, _) = cells[0], cells[2]
+                ui.gesture([("DOWN", x2, y2, 0.6), ("MOVE", (x2 + x0) / 2, y2, 0.12), ("MOVE", x0 + 4, y0, 0.25), ("UP", x0 + 4, y0, 0)])
+                time.sleep(0.8)
+                after = long_cells()
+                check([c[2] for c in after] == ["ئ", "=", "x"],
+                      "holding ئ and sliding it to the left puts it first (ئ = x)", repr(after))
+                ed_home()
+                k = dock_key("ي")
+                if k:
+                    pop, _ = long_press_popup(k, dock=True)
+                    check(pop and pop[0] == "ئ", "the dock's long press on ي now starts with ئ", repr(pop))
             dock_close_panel()
 
     def long_cmd():
@@ -2735,10 +2778,12 @@ def s_clipboard():
         if check(st, "a new copy shows in the suggestions bar (clip_chip)", repr(kb.state().all("clip_chip"))):
             v = st.all("clip_chip")[0].split()
             chip_h = int(v[-1])
-            key_h = kb.by_name(kb.keys(), "ب").h
+            bb = [int(x) for x in (st.get("bar_box") or "0 0 0 0").split()]
             check(v[0] == "delta4", "the bar shows the copied text «delta4»", repr(v))
-            # keys.tsv gives a key's whole cell (with the gaps around the drawn key)
-            check(chip_h >= key_h * 0.78, "it is about as tall as a key (%d vs a %d px key cell)" % (chip_h, key_h))
+            # 3.1.1 his screenshot: a white pill in the bar (paste icon, text, ×), beside the tools
+            check(0 < chip_h <= bb[3] - bb[1] and bb[1] <= int(v[-2]) <= bb[3],
+                  "it is a pill inside the bar (%d px high, bar %r)" % (chip_h, bb))
+            check(len(st.all("bar_tool")) >= 2, "the bar's tools stay beside the pill", repr(st.all("bar_tool")))
             kb.tap(int(v[-3]), int(v[-2]))
             time.sleep(0.6)
             check(field_text() == "delta4", "tapping it pastes it", repr(field_text()))
@@ -2766,9 +2811,9 @@ def s_clipboard():
         st = open_clip()
         st = kb.wait_state(lambda s: s.panel == "clipboard" and s.clip("golf7"), 4) or kb.state()
         c = st.clip("golf7")
-        back = st.xy("clip_back")
+        back = st.named_xy("clip_tab").get("clip")
         check(st.int("clip_top", 0) == 1 and c and back and c["y"] < back[1],
-              "«آخر نسخ» shows above the panel's top bar", "%r %r %r" % (st.get("clip_top"), c, back))
+              "«آخر نسخ» shows above the panel's tabs", "%r %r %r" % (st.get("clip_top"), c, back))
         shot("clip-top")
         close_panel()
         set_prefs({"clip_last_top": None}, "clip_last_top back")
@@ -2776,11 +2821,11 @@ def s_clipboard():
     if ensure_kb():
         st = open_clip()
         a = st.xy("clip_add") if st else None
-        if check(a, "the clipboard has «+ نص جديد» by the pinned ones (clip_add)"):
+        if check(a, "the clipboard's bottom bar has ＋ (clip_add)"):
             kb.tap(*a)
             time.sleep(2.0)
             f = find_scrolling("desc:نص جديد للمثبّتة", 6)
-            if check(f, "«+ نص جديد» opens the app on «ثبّت نص جديد» with its field"):
+            if check(f, "＋ opens the app on «ثبّت نص جديد» with its field"):
                 ui.tap_xy(*f.center)
                 type_into("desc:نص جديد للمثبّتة", "hotel8", "pin field")
                 hide_ime()
@@ -2795,18 +2840,129 @@ def s_clipboard():
                     c = st.clip("hotel8")
                     check(c and c["pinned"], "«hotel8» he typed in is pinned in the clipboard", repr(st.clips[:4]))
                     close_panel()
+    s_clipboard_kp()
     no_crash("clipboard")
+
+
+def s_clipboard_kp():
+    """3.1.1: the clipboard like Keyboard Pro: four tabs, 🗑 ⚙ 🔒 ＋ at the bottom, its own sentence tabs, the lock."""
+    if not ensure_kb():
+        return
+    clear_field()
+    st = open_clip()
+    if not st:
+        bad("clipboard for the 3.1.1 checks")
+        return
+    tabs = st.named_xy("clip_tab")
+    check(list(tabs.keys()) == ["clip", "phrases", "deco", "love"],
+          "four tabs on top: الحافظة، الجمل المستخدمة، جمل مزخرفة، حب", repr(list(tabs.keys())))
+    tools = st.named_xy("clip_tool")
+    check(set(tools.keys()) >= {"add", "lock", "settings", "trash"}, "the bottom bar has ＋ 🔒 ⚙ 🗑", repr(list(tools.keys())))
+    shot("clipboard-kp")
+    if "phrases" in tabs:
+        kb.tap(*tabs["phrases"])
+        s2 = kb.wait_state(lambda s: s.get("clip_tab_on") == "phrases" and s.all("clip_line"), 3)
+        if check(s2, "«الجمل المستخدمة» lists his phrases", repr(kb.state().all("clip_line"))):
+            p = s2.all("clip_line")[0].split(" ", 3)
+            kb.tap(int(p[1]), int(p[2]))
+            time.sleep(0.6)
+            check(field_text() == p[3], "tapping a phrase types it (%r)" % p[3], repr(field_text()))
+            clear_field()
+    if "deco" in tabs:
+        kb.tap(*tabs["deco"])
+        s2 = kb.wait_state(lambda s: s.get("clip_tab_on") == "deco", 3)
+        check(s2 and not s2.all("clip_line"), "«جمل مزخرفة» starts empty (nothing copied from Keyboard Pro)",
+              repr(kb.state().all("clip_line")))
+        kb.tap(*tabs["clip"])
+        kb.wait_state(lambda s: s.get("clip_tab_on") == "clip", 3)
+    # 🗑: a second tap within 3 s clears the copies, the pinned stay
+    st = kb.state()
+    t = st.named_xy("clip_tool").get("trash")
+    cc0 = st.clip_count
+    if t and cc0:
+        kb.tap(*t)
+        s2 = kb.wait_state(lambda s: s.get("clip_msg"), 3)
+        check(s2 and (kb.state().clip_count or cc0) == cc0, "the first 🗑 only asks (%r)" % (s2 and s2.get("clip_msg")))
+        kb.tap(*t)
+        s3 = kb.wait_state(lambda s: s.clip_count and s.clip_count[0] == 0 and s.clip_count[2] == 0, 3)
+        check(s3 and s3.clip_count[1] == cc0[1], "the second 🗑 clears the copies and keeps the pinned (%r → %r)"
+              % (cc0, kb.state().clip_count))
+    close_panel()
+    # 🔒: locked → the clipboard shows the lock and the bar hides the newest copy
+    if set_prefs({"clip_lock": True}, "clipboard lock on") and ensure_kb():
+        copy_ascii("lima9")
+        clear_field()
+        s0 = kb.wait_state(lambda s: s.all("bar_tool"), 3) or kb.state()
+        check(not s0.all("clip_chip"), "while locked the bar shows no copy", repr(s0.all("clip_chip")))
+        st = open_clip()
+        st = kb.wait_state(lambda s: s.panel == "clipboard" and s.get("clip_locked"), 3)
+        check(st and st.xy("clip_unlock") and not st.clips, "the locked clipboard hides the copies and offers to open it",
+              repr(kb.state().clips))
+        shot("clipboard-locked")
+        close_panel()
+        set_prefs({"clip_lock": None}, "clipboard lock back")
+
+
+def s_edit_row():
+    """3.1.1: «تحديد الكل / نسخ / لصق» pills above the bar, and the setting that hides them."""
+    if not ensure_kb():
+        bad("keyboard for the edit row")
+        return
+    clear_field()
+    st = kb.wait_state(lambda s: len(s.named_xy("edit_row")) == 3, 3)
+    if not check(st, "three pills above the bar: تحديد الكل، نسخ، لصق", repr(kb.state().all("edit_row"))):
+        return
+    er = st.named_xy("edit_row")
+    bb = [int(x) for x in (st.get("bar_box") or "0 0 0 0").split()]
+    check(all(v[1] < bb[1] for v in er.values()), "the pills sit above the bar", "%r %r" % (er, bb))
+    shot("edit-row")
+    kb.type_text("مرحبا")
+    kb.tap(*er["تحديد_الكل"])
+    time.sleep(0.5)
+    kb.tap(*er["نسخ"])
+    time.sleep(0.8)
+    clear_field()
+    kb.tap(*er["لصق"])
+    time.sleep(0.8)
+    check(field_text() == "مرحبا", "تحديد الكل → نسخ → لصق puts the text back", repr(field_text()))
+    clear_field()
+    if set_prefs({"edit_row": False}, "edit row off") and ensure_kb():
+        st = kb.wait_state(lambda s: s.all("bar_tool"), 3) or kb.state()
+        check(not st.all("edit_row"), "the setting hides the pills", repr(st.all("edit_row")))
+        set_prefs({"edit_row": None}, "edit row back")
+    no_crash("edit row")
+
+
+def s_style():
+    """3.1.1: the blue (all its shades in the settings) and the font, on the keyboard."""
+    st = kb.state() if ensure_kb() else None
+    check(st and st.get("accent") == "0A84FF", "the keyboard's accent is iPhone's dark blue by default (%r)" % (st and st.get("accent")))
+    check(st and st.get("font") == "ios", "the font is «آيفون القديم» by default (%r)" % (st and st.get("font")))
+    if set_prefs({"accent": "3478F6", "font": "tajawal"}, "blue and font") and ensure_kb():
+        st = kb.wait_state(lambda s: s.get("accent") == "3478F6", 3)
+        check(st and st.get("font") == "tajawal", "a chosen blue and font reach the keyboard (%r %r)"
+              % (kb.state().get("accent"), kb.state().get("font")))
+        shot("style-tajawal")
+        set_prefs({"accent": None, "font": None}, "blue and font back")
+    if open_page("style"):
+        d = ui.dump(windows=True)
+        n = sum(1 for b in ("أزرق آيفون (غامق)", "أزرق آيفون (فاتح)", "أزرق الكيبورد", "أفتح شوية")
+                if ui.find("desc:لون مِداد: " + b, d) or ui.find("desc:لون مِداد: " + b + "، مختار", d))
+        check(n == 4, "«اللون والخط والشريط» shows the four blues (%d)" % n)
+        check(find_scrolling("desc:خط مِداد: تجوال", 4), "the page has the font choices (خط مِداد: تجوال)")
+        check(find_scrolling("text:أزرار تحديد الكل ونسخ ولصق", 6), "the page has the pills switch")
+        shot("style-page")
+    no_crash("style")
 
 
 # ====================================================================== 18. emoji
 def s_bar_tools():
-    """No suggestions → the bar shows «الحافظة», «إيموجي», «الإعدادات» (the default layout has no key for the clipboard or emoji)."""
+    """3.1.1 (the Samsung keyboard he sent): no suggestions → the bar shows 😊 📋 文A [T] ⋯; a fresh copy shows first as a pill."""
     if not ensure_kb():
         bad("keyboard for the bar tools")
         return
     clear_field()
-    # 3.1: a copy made in the last minutes shows in the bar first (copied by the text keys before): × closes it
-    st = kb.wait_state(lambda s: s.all("clip_chip") or len(s.all("bar_tool")) == 3, 4)
+    st = kb.wait_state(lambda s: s.all("clip_chip") or len(s.all("bar_tool")) == 5, 4)
     if st and st.all("clip_chip"):
         x = st.xy("clip_close")
         check(x, "the newest copy in the bar has its × (clip_close)", repr(st.all("clip_chip")))
@@ -2814,27 +2970,106 @@ def s_bar_tools():
             kb.tap(*x)
             st2 = kb.wait_state(lambda s: not s.all("clip_chip"), 3)
             check(st2, "× closes the newest copy in the bar", repr(kb.state().all("clip_chip")))
-    st = kb.wait_state(lambda s: len(s.all("bar_tool")) == 3, 4)
-    if not check(st, "empty bar shows 3 tools (الحافظة، إيموجي، الإعدادات)", repr(kb.state().all("bar_tool"))):
+    st = kb.wait_state(lambda s: len(s.all("bar_tool")) == 5, 4)
+    if not check(st, "empty bar shows 5 tools (إيموجي، الحافظة، الترجمة، استخراج النص، باقي الأدوات)",
+                 repr(kb.state().all("bar_tool"))):
         return
     tools = {}
     for v in st.all("bar_tool"):
         p = v.split()
         tools[" ".join(p[:-2])] = (int(p[-2]), int(p[-1]))
-    for name, panel in (("الحافظة", "clipboard"), ("إيموجي", "emoji")):
+    xs = [tools[n][0] for n in ("إيموجي", "الحافظة", "الترجمة", "استخراج_النص", "باقي_الأدوات") if n in tools]
+    check(len(xs) == 5 and xs == sorted(xs, reverse=True), "the tools read from the right in Arabic (😊 📋 文A [T] ⋯)", repr(tools))
+    shot("bar-tools")
+    for name, panel in (("الحافظة", "clipboard"), ("إيموجي", "emoji"), ("الترجمة", "translate"), ("باقي_الأدوات", "more")):
         if name not in tools:
             bad("bar tool «%s»" % name)
             continue
         kb.tap(*tools[name])
         s2 = kb.wait_state(lambda s: s.panel == panel, 4)
         check(s2, "bar tool «%s» opens the %s panel" % (name, panel), repr(kb.state().panel))
+        if panel == "translate":
+            s3 = kb.wait_state(lambda s: s.get("tr_status"), 3)
+            check(s3 and "اكتب" in (s3.get("tr_status") or ""), "with an empty field 文A asks for text first (%r)"
+                  % (s3 and s3.get("tr_status")))
+        if panel == "more":
+            m = kb.state().named_xy("more")
+            check(set(m.keys()) >= {"الإعدادات", "تعديل_الأزرار", "التحديد_والنسخ", "تبديل_اللغة", "لوحة_الأرقام", "الرموز"},
+                  "⋯ has the other tools", repr(list(m.keys())))
+            if "لوحة_الأرقام" in m:
+                kb.tap(*m["لوحة_الأرقام"])
+                check(kb.wait_state(lambda s: s.panel == "keyboard" and s.page == "numpad", 3), "⋯ → «لوحة الأرقام» opens the number pad",
+                      repr((kb.state().panel, kb.state().page)))
+                kb.press("أبج")
+                kb.wait_state(lambda s: s.page == "ar", 3)
+                continue
         close_panel()
         kb.wait_state(lambda s: s.panel == "keyboard", 3)
+    # text from a photo: [T] opens «استخراج النص»; a picture with English words is read and «إدراج» types it
+    if "استخراج_النص" in tools:
+        img = make_text_png("MIDAD 311 OK")
+        pushed = img and push_app_file(img, "scan_test.png")
+        clear_field()
+        kb.tap(*tools["استخراج_النص"])
+        ok = ui.wait("text:استخراج النص", 6, windows=True)
+        check(ok, "[T] opens «استخراج النص»")
+        if ok and pushed:
+            en = ui.find("text:English", ui.dump(windows=True))
+            if en:
+                ui.tap_xy(*en.center)
+            got = None
+            for _ in range(20):
+                n = ui.find("desc:النص المستخرج", ui.dump(windows=True))
+                t = ui.edit_text(n) if n else ""
+                if t and "MIDAD" in t.upper():
+                    got = t
+                    break
+                time.sleep(0.6)
+            check(got, "the picture's English text is read on the phone (%r)" % got)
+            shot("scan-text")
+            ins = ui.find("text:إدراج", ui.dump(windows=True))
+            if got and ins:
+                ui.tap_xy(*ins.center)
+                time.sleep(1.5)
+                f = field_text()
+                check(f and "MIDAD" in f.upper(), "«إدراج» types it into the field he came from (%r)" % f)
+        else:
+            ui.sh("input keyevent KEYCODE_BACK")
+        time.sleep(0.6)
     kb.type_text("مر")
     st = kb.wait_state(lambda s: s.all("sug"), 3)
     check(st and not st.all("bar_tool"), "typing a word replaces the bar tools with suggestions", repr(kb.state().all("bar_tool")))
     clear_field()
     no_crash("bar tools")
+
+
+def make_text_png(text):
+    """A white picture with big black text (for the text-from-photo check); its path, or None."""
+    try:
+        from PIL import Image, ImageDraw, ImageFont
+    except Exception:
+        warn("no PIL on the runner: text-from-photo reading not checked")
+        return None
+    img = Image.new("RGB", (900, 300), "white")
+    d = ImageDraw.Draw(img)
+    font = None
+    for f in ("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"):
+        if os.path.exists(f):
+            font = ImageFont.truetype(f, 96)
+            break
+    d.text((40, 90), text, fill="black", font=font or ImageFont.load_default())
+    fd, path = tempfile.mkstemp(suffix=".png")
+    os.close(fd)
+    img.save(path)
+    return path
+
+
+def push_app_file(local, name):
+    """Puts a file in the app's own external files folder (where the test files are)."""
+    dst = "/sdcard/Android/data/%s/files/%s" % (PKG, name)
+    ui.run(["push", local, "/data/local/tmp/" + name], timeout=30)
+    ui.sh("mkdir -p /sdcard/Android/data/%s/files; cp /data/local/tmp/%s %s; rm -f /data/local/tmp/%s" % (PKG, name, dst, name))
+    return "No such" not in ui.sh("ls %s" % dst)
 
 
 def s_emoji():
@@ -2853,10 +3088,13 @@ def s_emoji():
     check(field_text() == ch, "tapping an emoji types it (%s)" % ch, repr(field_text()))
     shot("emoji")
     # 3.1 emoji ×n: only the emoji just tapped, in the suggestions bar; one tap = 10 (not 11); once; ⌫ = back to one
-    s2 = kb.wait_state(lambda s: len(s.all("emoji_x")) == 2, 3)
+    s2 = kb.wait_state(lambda s: len(s.all("emoji_x")) == 4, 3)
     xs = s2.all("emoji_x") if s2 else []
-    check(len(xs) == 2 and all(ch in v for v in xs) and xs[0].startswith("10 ") and xs[1].startswith("20 "),
-          "the bar offers %s ×10 and ×20 (the emoji just tapped only)" % ch, repr(xs))
+    check(len(xs) == 4 and all(ch in v for v in xs) and [v.split()[0] for v in xs] == ["3", "5", "10", "20"],
+          "the bar offers %s ×3 ×5 ×10 ×20 (the emoji just tapped only)" % ch, repr(xs))
+    check(s2 and s2.xy("clip_close"), "the ×n strip has its ✕")
+    check(kb.state().panel == "emoji", "the emoji panel stays open after a tap (he can tap again)", repr(kb.state().panel))
+    xs = [v for v in xs if v.split()[0] in ("10", "20")]
     if len(xs) == 2:
         p = xs[0].rsplit(" ", 2)
         kb.tap(int(p[1]), int(p[2]))
@@ -2875,9 +3113,9 @@ def s_emoji():
         if st.emojis:
             ch, x, y = st.emojis[0]
             kb.tap(x, y)
-            s3 = kb.wait_state(lambda s: len(s.all("emoji_x")) == 2, 3)
+            s3 = kb.wait_state(lambda s: len(s.all("emoji_x")) == 4, 3)
             if s3:
-                p = s3.all("emoji_x")[1].rsplit(" ", 2)
+                p = s3.all("emoji_x")[3].rsplit(" ", 2)
                 kb.tap(int(p[1]), int(p[2]))
                 time.sleep(0.6)
                 check(field_text() == ch * 20, "×20 makes it 20", repr(field_text()))
@@ -3236,9 +3474,12 @@ def main():
     # a = الصفحات والكتابة والاقتراحات والدوك وصفحة الجمل والترجمة؛ b = محرر الأزرار والتصميم الثقيل وكل اللي يحتاجه
     # (ومعاه السلايدرات والثيمات لأنهم يفحصوا زر اللغة وألوان ب من التصميم الثقيل).
     part = os.environ.get("MIDAD_PART", "").strip().lower()
-    A, B = part in ("", "a"), part in ("", "b")
+    # «b1» و«b2»: النص الثاني مقسوم على محاكيين؛ كل واحد يبني التصميم الثقيل وبعدين نص الأقسام اللي تحتاجه (بنفس الترتيب)
+    A = part in ("", "a")
+    B1, B2 = part in ("", "b", "b1"), part in ("", "b", "b2")
+    B = B1 or B2
     if part:
-        say("part «%s» of the device tests (the other part runs on another emulator at the same time)" % part)
+        say("part «%s» of the device tests (the other parts run on other emulators at the same time)" % part)
     if not section("install and enable", s_setup, apk):
         bad("cannot continue without the app")
     else:
@@ -3256,30 +3497,35 @@ def main():
         if B:
             if section("key editor: move, save, reset, «تجاهل», save sheet", s_editor_basics, need=200):
                 heavy = section("key editor: the heavy design", s_editor_heavy, need=240)
-            if heavy:
+            if heavy and B1:
                 section("the heavy design on the real keyboard", s_heavy_real)
                 section("saved settings (profiles)", s_profiles)
         if A:
             section("live dock on a settings page + «تجاهل»", s_live_dock)
-        if B:  # in part b: its language-key check needs the heavy design's «تبديل اللغة» key
+            section("3.1.1 the select all / copy / paste pills and their switch", s_edit_row)
+            section("3.1.1 the blue and the font", s_style)
+        if B1:  # with the heavy design: its language-key check needs the heavy design's «تبديل اللغة» key
             section("sliders and choices of the settings pages + «تجاهل»", s_settings_ui)
         if A:
             section("his phrases page", s_phrases)
-        if B and heavy:
+        if B1 and heavy:
             section("copy / paste / cut / select keys and the text menu", s_text_keys)
             section("bar tools when there are no suggestions", s_bar_tools)
             section("emoji", s_emoji)
             section("language switch by key only + emoji style", s_lang_key)
-            section("clipboard", s_clipboard, need=120)
-        if B:  # in part b: it checks ب keeps the heavy design's own colours under every theme
+        if B2 and heavy:
+            section("clipboard", s_clipboard, need=150)
+        if B2:  # with the heavy design: it checks ب keeps the heavy design's own colours under every theme
             section("themes and a key's own colour", s_themes)
         if A:
             section("floating translate", s_translate)
-        if B:
+        if B2:
             if heavy:
                 section("conflicts on the heavy design", s_conflicts, need=90)
             else:
                 bad("the heavy design was not built: the command-key, clipboard, emoji and conflict sections were skipped")
+        elif B1 and not heavy:
+            bad("the heavy design was not built: the command-key and emoji sections were skipped")
     say("\n=== crash watch  (%s) ===" % elapsed())
     Crashes.new()
     all_logs = ui.sh("logcat -d -b crash -v threadtime", timeout=40)

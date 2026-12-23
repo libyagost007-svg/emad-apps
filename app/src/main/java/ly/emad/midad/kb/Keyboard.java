@@ -831,6 +831,23 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         s.append("numrow ").append(src.b(Prefs.NUMBER_ROW, true) ? 1 : 0).append('\n');
         s.append("design ").append(KeyboardView.clean(design.name)).append('\n');
         s.append("lens ").append(lensActive && popups.lensShown() ? 1 : 0).append('\n');
+        if (lensActive && popups.lensShown()) {
+            RectF lb = popups.lensBox();
+            popups.getLocationOnScreen(loc);
+            s.append("lens_box ").append(Math.round(loc[0] + lb.left)).append(' ').append(Math.round(loc[1] + lb.top)).append(' ')
+                    .append(Math.round(loc[0] + lb.right)).append(' ').append(Math.round(loc[1] + lb.bottom)).append('\n');
+            String all = lensText;
+            int cur = Math.max(0, Math.min(all.length(), lensCur));
+            s.append("lens_at ").append(KeyboardView.clean(all.substring(Math.max(0, cur - 3), cur))).append('|')
+                    .append(KeyboardView.clean(all.substring(cur, Math.min(all.length(), cur + 3)))).append('\n');
+        }
+        s.append("accent ").append(String.format("%06X", look.accent & 0xFFFFFF)).append('\n');
+        s.append("font ").append(ly.emad.midad.core.Style.fontId(src)).append('\n');
+        if (bar.getWidth() > 0) {
+            bar.getLocationOnScreen(loc);
+            s.append("bar_box ").append(loc[0]).append(' ').append(loc[1]).append(' ').append(loc[0] + bar.getWidth()).append(' ')
+                    .append(loc[1] + bar.getHeight()).append('\n');
+        }
         int[] sel;
         try { sel = editor.selection(); } catch (Throwable t) { sel = new int[]{-1, -1}; }
         s.append("cursor ").append(sel[0]).append('\n');

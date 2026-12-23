@@ -118,9 +118,14 @@ public class ScanTextActivity extends Activity {
         root.addView(sheet, new FrameLayout.LayoutParams(Ui.MATCH, Ui.WRAP, Gravity.BOTTOM));
         setContentView(root);
         Ui.fontTree(root);
-        // tests: a picture given by path (only while test mode is on)
-        String test = getIntent() == null ? null : getIntent().getStringExtra("test_image");
-        if (test != null && ly.emad.midad.core.TestMode.on(this)) show(load(Uri.fromFile(new File(test)), 2200));
+        // tests: a picture the test put in the app's files (only while test mode is on), as if picked from the gallery
+        File test = getExternalFilesDir(null) == null ? null : new File(getExternalFilesDir(null), "scan_test.png");
+        if (test != null && test.isFile() && ly.emad.midad.core.TestMode.on(this)) {
+            Bitmap tb = load(Uri.fromFile(test), 2200);
+            //noinspection ResultOfMethodCallIgnored
+            test.delete();
+            show(tb);
+        }
     }
 
     private LinearLayout.LayoutParams lp(int top) {

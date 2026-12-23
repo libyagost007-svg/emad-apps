@@ -193,6 +193,9 @@ public final class Popups extends View {
 
     boolean lensShown() { return lShown; }
 
+    /** The lens box in this view's coordinates (empty when hidden). */
+    RectF lensBox() { return lShown ? new RectF(lBox) : new RectF(); }
+
     // ================================================================== drawing
     @Override protected void onDraw(Canvas c) {
         text.setTypeface(look.font);
