@@ -1,7 +1,7 @@
 
 ly.emad.khana.FlowTest:.
 
-Time: 56.836
+Time: 46.294
 
 OK (1 test)
 
