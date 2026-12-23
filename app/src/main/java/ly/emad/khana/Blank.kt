@@ -77,7 +77,7 @@ object Blank {
             val er = ws.filter { w -> erased(it.id, w.idx) }
             if (er.isEmpty()) continue
             if (er.size == ws.size) Render.erase(out, orig, it.box, it.ink)
-            else for (w in er) if (w.box != null) Render.erase(out, orig, w.box, it.ink, w.seg)
+            else for (w in er) if (w.box != null) Render.erase(out, orig, w.box, it.ink, w.seg, it.box)
         }
         return out
     }

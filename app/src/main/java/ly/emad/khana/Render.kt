@@ -41,7 +41,7 @@ object Render {
     }
 
     /** يمسح الحبر من مستطيل ويرجّع لون الورقة، ويخلّي خطوط النموذج (السطور وحدود الجداول) زي ما هي. */
-    fun erase(p: Px, orig: Px, box: RectF, ink: Int, clamp: RectF? = null) {
+    fun erase(p: Px, orig: Px, box: RectF, ink: Int, clamp: RectF? = null, outer: RectF? = null) {
         val h = max(4f, box.height()); val pad = max(2, (h * .12f).roundToInt())
         // clamp: ما نعدّوش حدود الكلمة (لما نمسحوا كلمة وحدة والكلمة اللي جنبها تقعد)
         val l = max(max(0, box.left.toInt() - pad), clamp?.left?.toInt() ?: 0); val t = max(0, box.top.toInt() - pad)
@@ -85,7 +85,9 @@ object Render {
             val dens = FloatArray(b - t + 1)
             for (y in t..b) {
                 var n = 0; var m = 0
-                val xs = if (side == 0) (l - win until l) else (r + 1..r + win)
+                // outer: النص كامل (لما نمسحوا كلمة منه): نقيسوا برّا النص، باش الكلمة اللي جنبها ما تبانش سطر منقّط
+                val ol = outer?.left?.toInt() ?: l; val orr = outer?.right?.roundToInt() ?: r
+                val xs = if (side == 0) (ol - win until ol) else (orr + 1..orr + win)
                 for (x in xs) if (x in 0 until orig.w) { m++; if (isInk(x, y)) n++ }
                 dens[y - t] = if (m == 0) 0f else n.toFloat() / m
             }
