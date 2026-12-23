@@ -645,12 +645,17 @@ def s_setup(apk):
         if ui.sh("getprop sys.boot_completed").strip() == "1":
             break
         time.sleep(2)
-    o = ui.run(["root"], timeout=30)
-    if "restarting" in o or "already running as root" in o:
-        time.sleep(2)
-        ui.run(["wait-for-device"], timeout=60)
-        time.sleep(1)
-    ROOTED[0] = ui.sh("id -u").strip() == "0"
+    # adbd restarts as root in the background: "id -u" right after can still reach the old one, so try a few times
+    for _ in range(6):
+        o = ui.run(["root"], timeout=30)
+        if "restarting" in o or "already running as root" in o:
+            time.sleep(2)
+            ui.run(["wait-for-device"], timeout=60)
+            time.sleep(1)
+        ROOTED[0] = ui.sh("id -u").strip() == "0"
+        if ROOTED[0]:
+            break
+        time.sleep(3)
     check(ROOTED[0], "adb root (needed to set settings for the tests)")
     settle_system()
     ui.sh("input keyevent 224; wm dismiss-keyguard; svc power stayon true; settings put system screen_off_timeout 1800000; "
@@ -1024,6 +1029,17 @@ SPEEDS_BACK = {"long_ms": None, "preview_speed": None, "popup_speed": None, "pop
 
 
 # ====================================================================== 6. the space bar
+def long_sel():
+    """The selected cell of the key card's long-press row (editor_state.tsv long_sel), -1 for none."""
+    try:
+        for line in (kb.cat("editor_state.tsv") or "").splitlines():
+            if line.startswith("long_sel "):
+                return int(line.split()[1])
+    except Exception:
+        pass
+    return -1
+
+
 def long_cells():
     """The key card's long-press row: [(x, y, text)] in list order (editor_state.tsv long_cell lines)."""
     out = []
@@ -1923,7 +1939,9 @@ def s_editor_heavy():
                 check([c[2] for c in after] == ["ئ", "=", "x"],
                       "holding ئ and sliding it to the left puts it first (ئ = x)", repr(after))
                 # «لورا →» twice moves it back to the end (the later tests expect = x ئ)
-                ed_control("desc:اختيار ئ الأول")
+                # the drag leaves ئ selected (a tap on it now would unselect it and hide the buttons)
+                if long_sel() != 0:
+                    ed_control("desc:اختيار ئ الأول")
                 ed_control("desc:نزّل ئ")
                 ed_control("desc:نزّل ئ")
                 back = long_cells()
