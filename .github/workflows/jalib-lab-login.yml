@@ -1,0 +1,41 @@
+name: Jalib lab login page
+on:
+  push: { branches: [jalib-lab-img] }
+permissions: { contents: read }
+jobs:
+  login:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { ref: jalib-v1.3, net: full }
+          - { ref: jalib-v1.3, net: edge }
+          - { ref: jalib-v1.2, net: full }
+          - { ref: jalib-v1.2, net: edge }
+    name: "دخول إنستقرام ${{ matrix.ref }} ${{ matrix.net }}"
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: lab }
+      - uses: actions/checkout@v4
+        with: { ref: "${{ matrix.ref }}", path: app }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build the emulator release APK of that version (same shrink rules as the phone file)
+        working-directory: app
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          keytool -genkeypair -keystore app/app.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 100 -dname "CN=lab" > /dev/null
+          chmod +x gradlew; for i in 1 2 3; do ./gradlew --no-daemon -Pemu assembleRelease && break; sleep 45; done
+          ls -la app/build/outputs/apk/release/
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with: { api-level: 34, arch: x86_64, target: google_apis, profile: pixel_6, cores: 2, emulator-boot-timeout: 400, disk-size: 6144M, ram-size: 4096M, disable-animations: true, emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -netspeed ${{ matrix.net }} -netdelay ${{ matrix.net == 'edge' && 'edge' || 'none' }}", script: "sleep 30; python3 lab/lab/login-lab.py app/app/build/outputs/apk/release/app-release.apk out ${{ matrix.ref }}-${{ matrix.net }}" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "login-${{ matrix.ref }}-${{ matrix.net }}", path: out/ }
