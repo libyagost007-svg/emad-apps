@@ -32,6 +32,16 @@ else
     echo "== مهام في الخلفية"; adb shell dumpsys jobscheduler | grep -i "ly.emad.khana" || echo "ما فيش"
     echo "== خدمات"; adb shell dumpsys activity services ly.emad.khana | grep -i "ServiceRecord" || echo "ما فيش"
   } > $O/power.txt 2>&1
+  # التنزيل فوق النسخ اللي عند المستخدم: ننزّلوا النسخ المنشورة نفسها من GitHub ونركّبوا الجديدة فوقها
+  REL=https://github.com/libyagost007-svg/emad-apps/releases/download
+  { for OLD in 1.1 1.3 1.4 1.5.2; do
+      adb uninstall ly.emad.khana > /dev/null 2>&1
+      curl -sfL -o old.apk "$REL/khana-v$OLD/Khana-$OLD.apk" || { echo "$OLD: ما نزلتش"; continue; }
+      echo "== القديمة $OLD: $(adb install old.apk 2>&1 | tail -1)"
+      for NEW in 1.6; do curl -sfL -o new.apk "$REL/khana-v$NEW/Khana-$NEW.apk"; echo "   فوقها $NEW المنشورة: $(adb install -r new.apk 2>&1 | tail -1)"; done
+      echo "   فوقها المبنية توا: $(adb install -r apks/app-release.apk 2>&1 | tail -1)"
+      adb shell dumpsys package ly.emad.khana | grep -E "versionCode|signatures" | head -3
+    done; } > $O/upgrade.txt 2>&1
 fi
 adb logcat -d | grep -E "khana|AndroidRuntime|FATAL|tesseract" | tail -250 > $O/logcat_$PART.txt
 exit 0
