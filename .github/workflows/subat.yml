@@ -1,6 +1,6 @@
-name: Build Subat APK
+name: Speed lab Subat (no release)
 on:
-  push: { branches: [subat] }
+  push: { branches: [speed2-lab-subat] }
   workflow_dispatch:
 permissions: { contents: write }
 jobs:
@@ -89,9 +89,4 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk "Subat-$V.apk"
       - name: Installs over the previous release (same key, higher version)
         env: { GH_TOKEN: "${{ github.token }}" }
-        run: python3 .github/release-guard.py subat-v "Subat-$V.apk"
-      - name: Publish release
-        env: { GH_TOKEN: "${{ github.token }}" }
-        run: |
-          gh release delete "subat-v$V" -y --cleanup-tag || true
-          gh release create "subat-v$V" "Subat-$V.apk" --target subat --title "سُبات $V" --notes "بلا ADB ولا تصحيح لاسلكي: الموصّل (إمكانية الوصول) وسجل الاستخدام فقط. اجتاز كل الاختبارات (منطق + محاكي). ملف التثبيت: Subat-$V.apk" --latest=false
+        run: python3 .github/release-guard.py subat-v "Subat-$V.apk" || echo "lab - same version as the last release is expected here"
