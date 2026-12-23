@@ -84,12 +84,12 @@ t('effects: the code screen still hides after unlock (id changes at once)', () =
 
 
 // 2.1: the app opens with no code at all; only «القسم الخاص» asks its own code, when its tab is pressed.
-t('opening the app shows no code screen', () => { assert.doesNotMatch(all, /autoGate|lockApp/); const b = fnBody('onUser'); assert.doesNotMatch(b, /ensurePrivatePin/); assert.match(b, /booting=false;render\(\);if\(RO&&!holderCanCalls\(\)&&holderCanPrivate\(\)\)openPrivateSection\(\)/); });
+t('opening the app shows no code screen', () => { assert.doesNotMatch(all, /autoGate|lockApp/); const b = fnBody('onUser'); assert.doesNotMatch(b, /ensurePrivatePin/); assert.match(b, /booting=false;try\{diagSignedIn\(\);\}catch\(e\)\{\}render\(\);if\(RO&&!holderCanCalls\(\)&&holderCanPrivate\(\)\)openPrivateSection\(\)/); });
 t('the app never locks or signs out by itself', () => { assert.equal(fnBody('startSessionTimer').trim().replace(/\s+/g,''), 'functionstartSessionTimer(){clearInterval(sessionTimer);sessionTimer=null;}'); });
 t('coming back to the app does not ask for a code', () => assert.match(all, /document\.addEventListener\('visibilitychange',\(\)=>\{if\(!document\.hidden\)resetIdleCallState\(\);else lockPrivate\('background'\);\}\);/));
 t('the private code shows only from its tab', () => { const calls = [...all.matchAll(/openPrivateSection\(\)/g)].length; assert.ok(calls <= 6, 'openPrivateSection used ' + calls + ' times'); assert.match(fnBody('bottomNav'), /onclick="openPrivateSection\(\)"/); });
 t('the code screen never covers an incoming or live call', () => { const z = +fnBody('pinGateHTML').match(/z-index:(\d+)/)[1]; const zs = sel => +html.match(new RegExp('\\.' + sel + '\\{[^}]*?z-index:(\\d+)'))[1]; assert.ok(z < zs('shade') && z < 9999 && z > zs('calls-bottom'), 'gate z ' + z); });
-t('cold start: the saved sign-in shows the app frame, never the login card', () => { assert.match(all, /let booting = CLOUD && !!localStorage\.getItem\('ledger_last_uid'\)/); assert.match(fnBody('render'), /if\(booting\)\{app\.innerHTML=bootHTML\(\)/); assert.match(fnBody('onUser'), /if\(!u\)\{ booting=false;localStorage\.removeItem\('ledger_last_uid'\)/); });
+t('cold start: the saved sign-in shows the app frame, never the login card', () => { assert.match(all, /let booting = CLOUD && !!localStorage\.getItem\('ledger_last_uid'\)/); assert.match(fnBody('render'), /if\(booting\)\{app\.innerHTML=bootHTML\(\)/); assert.match(fnBody('onUser'), /if\(!u\)\{ if\(!settingUp\)diagExplain\(\)\.catch\(\(\)=>\{\}\); booting=false;localStorage\.removeItem\('ledger_last_uid'\)/); });
 t('in the background with no call the page stops drawing', () => { const j = fs.readFileSync('app/src/main/java/ly/ledger/app/MainActivity.java','utf8'); assert.match(j, /onStop\(\) \{ if \(web != null && !CallService\.isRunning\(\)\) \{ web\.onPause\(\)/); assert.match(j, /onStart\(\) \{ super\.onStart\(\); if \(web != null && webPaused\) \{ web\.onResume\(\)/); });
 t('no white frame before the page draws', () => assert.match(fs.readFileSync('app/src/main/java/ly/ledger/app/MainActivity.java','utf8'), /web\.setBackgroundColor\(0xFFF5F7FB\)/));
 t('public / private: a choice on every account, old accounts stay private', () => {
@@ -109,6 +109,21 @@ t('Firebase ships inside the app (no download at start)', () => {
 });
 t('slow start keeps the app frame, never falls back to the login card', () => { const i = all.indexOf('if(booting)setTimeout('); const line = all.slice(i, all.indexOf('\n', i)); assert.doesNotMatch(line, /booting=false/); assert.match(line, /bootMsg/); });
 t('login hint matches 2.1 (no code)', () => { assert.doesNotMatch(all, /يفتح بالرمز السري/); assert.match(all, /تدخل مرة وحدة بس على هذا الجوال، وبعدها يفتح طول/); });
+
+
+// 2.1.2: the reason line on the login card.
+t('reason line: every case has its own code and Arabic text', () => {
+  for (const c of ['FIRST_SIGNIN', 'NOT_SAVED', 'GONE_BEFORE_START', 'LOGOUT_BUTTON', 'STORAGE_UNAVAILABLE', 'ORIGIN_CHANGED', 'GOOGLE_OK']) assert.ok(all.includes(c + ":'"), c);
+  const e = fnBody('diagExplain'); for (const c of ['STORAGE_UNAVAILABLE', 'ORIGIN_CHANGED', 'LOGOUT_BUTTON', 'FIRST_SIGNIN', 'NOT_SAVED', 'GONE_BEFORE_START']) assert.ok(e.includes("'" + c + "'"), c);
+  assert.match(e, /diagAskGoogle\(pre\.sts\)/);
+});
+t('reason line: the saved sign-in is read before Firebase starts', () => { const c = fnBody('cloudInit'); assert.ok(c.indexOf('diagPre=await diagReadSaved()') > 0 && c.indexOf('diagPre=await diagReadSaved()') < c.indexOf('firebase.initializeApp(FIREBASE_CONFIG)')); });
+t('reason line: no token, phone or user id shown or kept', () => {
+  const r = fnBody('diagRender'); assert.doesNotMatch(r, /uid|refreshToken|email|phone|me\./);
+  const g = fnBody('diagAskGoogle'); assert.doesNotMatch(g, /diagSet|localStorage/); assert.match(g, /return 'GOOGLE_OK'/);
+  assert.doesNotMatch(fnBody('diagSignedIn') + fnBody('diagExplain'), /uid|refreshToken|email/);
+});
+t('reason line: logout button and fresh sign-in are recorded', () => { assert.match(fnBody('logout'), /diagSet\(\{logoutAt:Date\.now\(\)\}\)/); assert.match(fnBody('login'), /diagFresh=true/); });
 
 // Pure helpers
 const pureSrc = html.slice(html.indexOf('/*PURE-BEGIN*/'), html.indexOf('/*PURE-END*/'));

@@ -279,7 +279,7 @@ function stopRinging(callId,reason){
   try{const id=callId||activeCallId;if(id&&window.Android?.cancelCallNotification)Android.cancelCallNotification(id);}catch(e){}
   if(reason)callDebugStep('ringing stopped ('+reason+')');
 }
-const APP_BUILD_VERSION='2.1.1',APP_BUILD_TIME='2026-12-23';
+const APP_BUILD_VERSION='2.1.2',APP_BUILD_TIME='2026-12-23';
 let callStream=null,callAudioOn=true,callVideoOn=true,callSpeakerOn=true,callModeVideo=false,callConnectedAt=0,mediaPermissionReady=false,callIceQueue=[],activeCallId=null,callDocId='—',callCallerUid='—',callCalleeUid='—',callRole='—',answerApplied=false,callInProgress=false,incomingPromptId=null,callSignalUnsubs=[],callAttemptTimer=null,firstCandidateWriteLogged=false;
 try{['callInProgress','activeCallId','ledger_callInProgress','ledger_activeCallId'].forEach(k=>{localStorage.removeItem(k);sessionStorage.removeItem(k);});}catch(e){}
 const FORCE_RELAY=localStorage.getItem('ledger_force_relay')==='1';
@@ -550,7 +550,7 @@ document.addEventListener('click',touchSession,{passive:true});document.addEvent
 function render(){
   const app=document.getElementById('app');
   app.classList.remove('page-enter'); void app.offsetWidth; app.classList.add('page-enter');
-  if(view.name==='login'||(CLOUD&&!me)) { if(booting){app.innerHTML=bootHTML();if(__bootLog.length<8)__bootLog.push('boot');return;} app.innerHTML=loginHTML(); if(__bootLog.length<8)__bootLog.push('login'); return; }
+  if(view.name==='login'||(CLOUD&&!me)) { if(booting){app.innerHTML=bootHTML();if(__bootLog.length<8)__bootLog.push('boot');return;} app.innerHTML=loginHTML(); try{diagRender();}catch(e){} if(__bootLog.length<8)__bootLog.push('login'); return; }
   if(__bootLog.length<8)__bootLog.push(view.name);
   if(me&&roleReady&&view.name==='chat'){const ca=acc(view.id);if(ca){app.innerHTML=chatHTML(ca);renderChatMessages();return;}view={name:'home',q:''};}
   if(CLOUD && me && !roleReady) { app.innerHTML='<div class="bar"><span class="circle ghost"></span><h1>دفتر الحسابات</h1><span class="circle ghost"></span></div><div class="empty" style="padding-top:30vh">جاري تحديد صلاحية الدخول…</div>'; return; }
@@ -1133,6 +1133,7 @@ function loginHTML(){
     <label>رقم الهاتف</label><input id="lUser" inputmode="tel" autocapitalize="none" autocomplete="username" style="direction:ltr" placeholder="0912345678">
     <label>كلمة المرور</label><input id="lPass" type="password" autocomplete="current-password" style="direction:ltr">
     <div class="hint" style="color:#DCE4F2;text-align:center">تدخل مرة وحدة بس على هذا الجوال، وبعدها يفتح طول</div>
+    <div id="diagLine" dir="rtl" style="margin-top:10px;font-size:12px;line-height:1.6;color:#FDE68A;text-align:center;word-break:break-word"></div>
     <button class="btn main" id="lBtn" onclick="login()">دخول</button>
     ${window.Android&&Android.hasBiometric&&Android.hasBiometric()?'<button class="btn sec" onclick="startBiometric()">الدخول بالبصمة</button>':''}
   </div></div>`;
@@ -1156,6 +1157,7 @@ async function cloudInit(){
   try{
     for(const f of ['firebase-app-compat.js','firebase-auth-compat.js','firebase-firestore-compat.js','firebase-functions-compat.js','firebase-storage-compat.js']) if(!window.firebase||!firebase[f.split('-')[1]]) await loadScript(base+f);
   }catch(e){ const m=document.getElementById('lMsg')||document.getElementById('bootMsg'); if(m) m.textContent='تعذّر تشغيل التطبيق، سكّره وافتحه من جديد'; return; }
+  try{diagPre=await diagReadSaved();}catch(e){diagPre={present:false,error:String(e)};}
   firebase.initializeApp(FIREBASE_CONFIG);
   fb.auth=firebase.auth(); fb.db=firebase.firestore(); fb.functions=firebase.functions(); fb.storage=firebase.storage();
   // 2.0.2: sign in once with phone and password; after that the app opens with the 4-digit code only.
@@ -1192,7 +1194,7 @@ async function onUser(u){
   const my=++userGen;
   if(unsub){try{unsub();}catch(e){}unsub=null;}
   roleReady=false;
-  if(!u){ booting=false;localStorage.removeItem('ledger_last_uid'); stopSessionTimer();try{closeChat(true);if(chatState.metaUnsub){chatState.metaUnsub();chatState.metaUnsub=null;}chatState.metaKey=null;}catch(e){}if(requestUnsub){try{requestUnsub();}catch(e){}requestUnsub=null;}if(callUnsub){try{callUnsub();}catch(e){}callUnsub=null;}if(myCallsUnsub){try{myCallsUnsub();}catch(e){}myCallsUnsub=null;}if(userPermUnsub){try{userPermUnsub();}catch(e){}userPermUnsub=null;}if(managerLabelUnsub){try{managerLabelUnsub();}catch(e){}managerLabelUnsub=null;}if(incomingOverlayUnsub){try{incomingOverlayUnsub();}catch(e){}incomingOverlayUnsub=null;}callInProgress=false;incomingPromptId=null;me=null;RO=false;roleReady=false;pendingRequests=[];approvedRequests=[];db={accounts:[]};synced={};pendingCloud={};view={name:'login',q:''};render();return; }
+  if(!u){ if(!settingUp)diagExplain().catch(()=>{}); booting=false;localStorage.removeItem('ledger_last_uid'); stopSessionTimer();try{closeChat(true);if(chatState.metaUnsub){chatState.metaUnsub();chatState.metaUnsub=null;}chatState.metaKey=null;}catch(e){}if(requestUnsub){try{requestUnsub();}catch(e){}requestUnsub=null;}if(callUnsub){try{callUnsub();}catch(e){}callUnsub=null;}if(myCallsUnsub){try{myCallsUnsub();}catch(e){}myCallsUnsub=null;}if(userPermUnsub){try{userPermUnsub();}catch(e){}userPermUnsub=null;}if(managerLabelUnsub){try{managerLabelUnsub();}catch(e){}managerLabelUnsub=null;}if(incomingOverlayUnsub){try{incomingOverlayUnsub();}catch(e){}incomingOverlayUnsub=null;}callInProgress=false;incomingPromptId=null;me=null;RO=false;roleReady=false;pendingRequests=[];approvedRequests=[];db={accounts:[]};synced={};pendingCloud={};view={name:'login',q:''};render();return; }
   // 2.0.2: the role is remembered on this phone, so the app opens at once; the server check runs behind it.
   const roleKey='ledger_role_'+u.uid,cachedRole=localStorage.getItem(roleKey);
   accountLoadError=null;holderUserDoc=null;
@@ -1212,7 +1214,7 @@ async function onUser(u){
     fb.db.doc('meta/admin').get().then(d=>{if(my!==userGen)return;currentAdminUid=d.exists?(d.data().uid||''):'';const real=!!(currentAdminUid&&currentAdminUid===u.uid);if(real!==admin){localStorage.setItem(roleKey,real?'1':'0');location.reload();}}).catch(e=>firestoreFailure('/meta/admin','check role',e));
   }
   me={uid:u.uid,name:(u.email||'').replace('@'+USER_DOMAIN,''),admin};RO=!admin;roleReady=true;shareNativeSession(u,admin);watchManagerLabels();holderPermissions={calls:true,private:true};if(!admin)watchHolderPermissions(u.uid);
-  resetIdleCallState();cleanupStaleCallDocs(me.uid).catch(callDebugError);registerFcmToken();prefetchCallIce();startSessionTimer();privateUnlocked=false;hiddenCallIds=loadHiddenCallIds();callLogExpanded=false;view={name:'home',q:''};watchMyCalls();retryPendingReceipts();maybeShowReadiness();localStorage.setItem('ledger_last_uid',u.uid);booting=false;render();if(RO&&!holderCanCalls()&&holderCanPrivate())openPrivateSection();
+  resetIdleCallState();cleanupStaleCallDocs(me.uid).catch(callDebugError);registerFcmToken();prefetchCallIce();startSessionTimer();privateUnlocked=false;hiddenCallIds=loadHiddenCallIds();callLogExpanded=false;view={name:'home',q:''};watchMyCalls();retryPendingReceipts();maybeShowReadiness();localStorage.setItem('ledger_last_uid',u.uid);booting=false;try{diagSignedIn();}catch(e){}render();if(RO&&!holderCanCalls()&&holderCanPrivate())openPrivateSection();
   const applySnap=snap=>{accountLoadError=null;db.accounts=snap.docs.map(d=>{const x=pendingCloud[d.id]?JSON.parse(pendingCloud[d.id]):d.data();x.id=d.id;x.tx=x.tx||[];return x;}).sort((a,b)=>(b.created||0)-(a.created||0));synced={};db.accounts.forEach(a=>synced[a.id]=JSON.stringify(a));if(RO&&privateUnlocked&&db.accounts.length===1&&view.name==='home')view={name:'acc',id:db.accounts[0].id,q:''};ensureChatMeta();if(isSheetOpen())pendingRender=true;else render();};
   if(admin){watchIncomingCalls();unsub=fb.db.collection('accounts').onSnapshot(applySnap,e=>firestoreFailure('/accounts','onSnapshot/listen',e));let firstRequests=true;requestUnsub=fb.db.collection('requests').onSnapshot(s=>{firstRequests=false;const all=s.docs.map(d=>{const x=d.data();x.id=d.id;return x;});pendingRequests=all.filter(x=>x.status==='pending').sort((a,b)=>(b.created||0)-(a.created||0));approvedRequests=all.filter(x=>x.status==='approved').sort((a,b)=>(b.created||0)-(a.created||0));if(!isSheetOpen())render();},e=>firestoreFailure('/requests','onSnapshot/listen',e));}
   else {const q=fb.db.collection('accounts').where('viewerUid','==',u.uid).onSnapshot(s=>{applySnap(s);},e=>{accountLoadError={code:e?.code||'firestore/error',path:'/accounts where viewerUid == '+u.uid, message:e?.message||String(e)};firestoreFailure(accountLoadError.path,'onSnapshot/listen',e);render();});unsub=()=>q();let initial=true;requestUnsub=fb.db.collection('requests').where('byUid','==',u.uid).onSnapshot(s=>{userRequests=s.docs.map(d=>{const x=d.data();x.id=d.id;return x;});s.docChanges().forEach(ch=>{const x=ch.doc.data();if(!initial&&ch.type==='modified'&&(x.status==='approved'||x.status==='rejected'||x.status==='transferred'))toast(x.status==='approved'?'تمت الموافقة على طلب السحب وإضافة الحركة':x.status==='transferred'?'تم التحويل':('تم رفض سحب'+(x.rejectionNote?' — '+x.rejectionNote:'')));});initial=false;if(!isSheetOpen())render();},e=>firestoreFailure('/requests where byUid == '+u.uid,'onSnapshot/listen',e));}
@@ -1223,7 +1225,7 @@ async function login(){
   const u=document.getElementById('lUser').value, p=document.getElementById('lPass').value;
   if(!u||!p) return toast('اكتب اسم المستخدم وكلمة المرور');
   const b=document.getElementById('lBtn'); b.disabled=true; b.textContent='…';
-  rememberMe=true;localStorage.setItem('ledger_remember','1');
+  rememberMe=true;localStorage.setItem('ledger_remember','1');diagFresh=true;
   try{ await fb.auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL); await fb.auth.signInWithEmailAndPassword(toEmail(u),p); }
   catch(e){ toast(authErr(e)); b.disabled=false; b.textContent='دخول'; }
 }
@@ -1265,7 +1267,7 @@ async function createAdmin(){
   catch(e){ try{await cred.user.delete();}catch(_){} settingUp=false; await fb.auth.signOut(); onUser(null); return toast('يوجد مدير بالفعل لهذا التطبيق'); }
   settingUp=false; closeSheet(); await onUser(cred.user); toast('تم إنشاء حساب المدير');
 }
-async function logout(){if(liveCall())await endCall('logout');closeSheet();const uid=me&&me.uid;try{if(uid)localStorage.removeItem('ledger_role_'+uid);}catch(e){}await unregisterFcmToken(uid);try{window.Android?.clearSession?.();}catch(e){}await fb.auth.signOut();}
+async function logout(){if(liveCall())await endCall('logout');closeSheet();try{diagSet({logoutAt:Date.now()});}catch(e){}const uid=me&&me.uid;try{if(uid)localStorage.removeItem('ledger_role_'+uid);}catch(e){}await unregisterFcmToken(uid);try{window.Android?.clearSession?.();}catch(e){}await fb.auth.signOut();}
 /* Idle lock: back to the login screen, but the phone keeps ringing for calls (push token and call session stay). */
 async function idleLogout(){if(liveCall())return;closeSheet();try{await fb.auth.signOut();}catch(e){}}
 function cloudSync(){
@@ -1738,6 +1740,59 @@ function fxChat(list){const fresh=FX.chatKey!==chatState.id||!FX.seenMsgs;if(fre
     if(!fresh&&!FX.seenMsgs.has(id)&&!fxOff())el.classList.add('fx-pop');
     if(!fresh&&FX.ticks[id]!==undefined&&FX.ticks[id]!==tk&&!fxOff())el.querySelector('.tick')?.classList.add('fx-tick');
     FX.seenMsgs.add(id);FX.ticks[id]=tk;});}
+
+/* ===================== 2.1.2 sign-in reason line =====================
+   Shows on the login card why it appeared, so one screenshot tells the cause. No phone number, user id or token is shown or kept
+   in the line. The saved Firebase sign-in is read once before Firebase starts (Firebase deletes it when Google rejects it). */
+const DIAG_KEY='ledger_diag';
+let diagPre=null,diagFresh=false,diagLine='';
+function diagGet(){try{return JSON.parse(localStorage.getItem(DIAG_KEY)||'{}')||{};}catch(e){return {storageError:String(e&&e.name||e)};}}
+function diagSet(p){try{const d=Object.assign(diagGet(),p);localStorage.setItem(DIAG_KEY,JSON.stringify(d));return d;}catch(e){return p;}}
+function fbUserKey(){return 'firebase:authUser:'+FIREBASE_CONFIG.apiKey+':[DEFAULT]';}
+/* The saved sign-in as Firebase keeps it: IndexedDB first, localStorage if Firebase fell back to it. */
+async function diagReadSaved(){const r={present:false,store:'',sts:null,error:''};
+  try{const ls=localStorage.getItem(fbUserKey());if(ls){const u=JSON.parse(ls);r.present=true;r.store='ls';r.sts=u.stsTokenManager||null;}}catch(e){r.error='ls:'+(e&&e.name||e);}
+  if(r.present)return r;
+  try{if(!window.indexedDB){r.error='no-idb';return r;}
+    if(indexedDB.databases){const list=await indexedDB.databases();if(!list.some(d=>d.name==='firebaseLocalStorageDb'))return r;}
+    const v=await new Promise((ok,no)=>{const q=indexedDB.open('firebaseLocalStorageDb');q.onerror=()=>no(q.error);q.onsuccess=()=>{const db=q.result;
+      if(!db.objectStoreNames.contains('firebaseLocalStorage')){db.close();return ok(null);}
+      const g=db.transaction('firebaseLocalStorage','readonly').objectStore('firebaseLocalStorage').get(fbUserKey());g.onsuccess=()=>{db.close();ok(g.result||null);};g.onerror=()=>{db.close();no(g.error);};};});
+    if(v&&v.value){r.present=true;r.store='idb';r.sts=v.value.stsTokenManager||null;}
+  }catch(e){r.error='idb:'+(e&&e.name||e);}
+  return r;}
+/* Ask Google ourselves why a saved sign-in was refused: refresh it, then look it up. Only the error code is kept. */
+async function diagAskGoogle(sts){if(!sts||!sts.refreshToken)return 'NO_TOKEN';const key=FIREBASE_CONFIG.apiKey;
+  try{const r=await fetch('https://securetoken.googleapis.com/v1/token?key='+encodeURIComponent(key),{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(sts.refreshToken),referrerPolicy:'no-referrer'});
+    const j=await r.json().catch(()=>({}));if(!r.ok)return 'REFRESH_'+String(j?.error?.message||r.status).split(' ')[0];
+    const l=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key='+encodeURIComponent(key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:j.id_token}),referrerPolicy:'no-referrer'});
+    const k=await l.json().catch(()=>({}));if(!l.ok)return 'LOOKUP_'+String(k?.error?.message||l.status).split(' ')[0];
+    return 'GOOGLE_OK';
+  }catch(e){return 'NET_'+String(e&&e.name||'error');}}
+function diagCopy(){try{const i=JSON.parse(window.Android?.appInfo?.()||'{}');return (i.variant||'')+' '+(i.version||APP_BUILD_VERSION);}catch(e){return APP_BUILD_VERSION;}}
+function diagAgo(t){if(!t)return 'ما فيش';const m=Math.round((Date.now()-t)/60000);return m<1?'أقل من دقيقة':m<60?m+' دقيقة':m<1440?Math.round(m/60)+' ساعة':Math.round(m/1440)+' يوم';}
+const DIAG_TEXT={FIRST_SIGNIN:'أول دخول على هذا الجوال',NOT_SAVED:'آخر دخول ما انحفظش في الجوال',GONE_BEFORE_START:'الدخول انحفظ وراح قبل ما يفتح التطبيق',
+  LOGOUT_BUTTON:'طلعت بزر تسجيل الخروج',STORAGE_UNAVAILABLE:'تخزين الجوال مقفول على التطبيق',ORIGIN_CHANGED:'عنوان صفحة التطبيق تغيّر',
+  GOOGLE_OK:'جوجل تقبل الدخول، لكن فايربيس طلّعك',CHECKING:'نسأل جوجل…'};
+function diagRender(){const el=document.getElementById('diagLine');if(!el)return;const d=diagGet(),r=d.lastReason||{};if(!r.code){el.textContent='';return;}
+  const code=r.code,txt=DIAG_TEXT[code]||(/^(REFRESH|LOOKUP)_/.test(code)?'جوجل رفضت الدخول المحفوظ':/^NET_/.test(code)?'ما قدرناش نسألوا جوجل (النت)':'');
+  el.textContent=`السبب: ${code}${txt?' · '+txt:''} · آخر دخول قبل: ${diagAgo(d.lastSignInAt)} · النسخة: ${diagCopy()} · ${r.store||'-'}${d.origin&&d.origin!==location.origin?' · o!':''}`;}
+/* Called when Firebase says "signed out" at start. */
+async function diagExplain(){const d=diagGet();const pre=diagPre||{present:false};let code,store=pre.store||'';
+  if(!pre.present&&d.lastReason&&d.lastReason.code&&d.lastReason.code!=='CHECKING'&&(d.lastReason.at||0)>(d.lastSignInAt||0)){diagRender();return d.lastReason.code;}   // keep the last reason until the next sign-in
+  if(d.storageError||/^(ls|idb):|no-idb/.test(pre.error||''))code='STORAGE_UNAVAILABLE';
+  else if(d.origin&&d.origin!==location.origin)code='ORIGIN_CHANGED';
+  else if(d.logoutAt&&(!d.lastSignInAt||d.logoutAt>=d.lastSignInAt))code='LOGOUT_BUTTON';
+  else if(pre.present){diagSet({lastReason:{code:'CHECKING',at:Date.now(),store}});diagRender();code=await diagAskGoogle(pre.sts);}
+  else if(!d.lastSignInAt)code='FIRST_SIGNIN';
+  else if(d.savedAfterLogin===false)code='NOT_SAVED';
+  else code='GONE_BEFORE_START';
+  diagSet({lastReason:{code,at:Date.now(),store}});diagRender();return code;}
+/* Called when signed in: after a fresh sign-in, check that Firebase really saved it on the phone. */
+function diagSignedIn(){const fresh=diagFresh;diagFresh=false;const now=Date.now();
+  if(fresh){diagSet({lastSignInAt:now,origin:location.origin,logoutAt:0,savedAfterLogin:null});setTimeout(async()=>{const s=await diagReadSaved();diagSet({savedAfterLogin:s.present,savedStore:s.store});},2500);}
+  else diagSet({lastRestoreAt:now,origin:location.origin});}
+try{diagRender();}catch(e){}
 </script>
 </body>
 </html>

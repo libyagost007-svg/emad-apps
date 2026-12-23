@@ -505,4 +505,56 @@ public class DeviceTest {
         assertTrue("no login card while the saved sign-in is being checked: " + r, r.contains("card\\\":false") && !r.contains("\\\"login\\\""));
     }
 
+    String diagCase(String setupJs) throws Exception {
+        ActivityScenario<MainActivity> s = openPage();
+        assertEquals("true", waitJs(s, "!!fb.ready", 60_000));
+        waitJs(s, "(()=>{const e=document.getElementById('diagLine');return !!e&&/السبب: /.test(e.textContent)&&!/CHECKING/.test(e.textContent)})()", 45_000);
+        js(s, "(function(){window.__setup=0;" + setupJs + "if(!window.__async)window.__setup=1;return ''})()");
+        assertEquals("setup done", "true", waitJs(s, "window.__setup===1", 15_000));
+        SystemClock.sleep(300);
+        try { s.close(); } catch (RuntimeException ignored) { }
+        s = openPage();
+        String ok = waitJs(s, "(()=>{const e=document.getElementById('diagLine');return !!e&&/السبب: /.test(e.textContent)&&!/CHECKING/.test(e.textContent)})()", 45_000);
+        String line = js(s, "(document.getElementById('diagLine')||{}).textContent||''");
+        try { s.close(); } catch (RuntimeException ignored) { }
+        Log.i(TAG, "PROOF reason line: " + line);
+        assertEquals("reason line shows: " + line, "true", ok);
+        return line;
+    }
+    static final String CLEAN = "window.__async=0;localStorage.removeItem('ledger_diag');localStorage.removeItem('ledger_last_uid');try{indexedDB.deleteDatabase('firebaseLocalStorageDb')}catch(e){};";
+
+    // 18. 2.1.2 reason line on the login card: each case shows its own code, with version and copy, no personal data,
+    //     and the last reason stays after a restart.
+    @Test public void l1_signInReasonLine() throws Exception {
+        String now = "Date.now()";
+        String first = diagCase(CLEAN);
+        assertTrue(first, first.contains("FIRST_SIGNIN") && first.contains("2.1.2") && first.contains("النسخة"));
+        String notSaved = diagCase(CLEAN + "localStorage.setItem('ledger_diag',JSON.stringify({lastSignInAt:" + now + "-300000,savedAfterLogin:false,origin:location.origin}));");
+        assertTrue(notSaved, notSaved.contains("NOT_SAVED") && notSaved.contains("5 دقيقة"));
+        String gone = diagCase(CLEAN + "localStorage.setItem('ledger_diag',JSON.stringify({lastSignInAt:" + now + "-120000,savedAfterLogin:true,origin:location.origin}));");
+        assertTrue(gone, gone.contains("GONE_BEFORE_START"));
+        String logout = diagCase(CLEAN + "localStorage.setItem('ledger_diag',JSON.stringify({lastSignInAt:" + now + "-600000,logoutAt:" + now + "-60000,savedAfterLogin:true,origin:location.origin}));");
+        assertTrue(logout, logout.contains("LOGOUT_BUTTON"));
+        String origin = diagCase(CLEAN + "localStorage.setItem('ledger_diag',JSON.stringify({lastSignInAt:" + now + "-60000,savedAfterLogin:true,origin:'https://other.example'}));");
+        assertTrue(origin, origin.contains("ORIGIN_CHANGED"));
+        String rejected = diagCase(CLEAN + "localStorage.setItem('ledger_diag',JSON.stringify({lastSignInAt:" + now + "-60000,savedAfterLogin:true,origin:location.origin}));"
+            + "const key='firebase:authUser:'+FIREBASE_CONFIG.apiKey+':[DEFAULT]';const user={uid:'diag-user',email:'0910000000@'+USER_DOMAIN,emailVerified:false,isAnonymous:false,providerData:[],"
+            + "stsTokenManager:{refreshToken:'r',accessToken:'a.b.c',expirationTime:Date.now()-1000},createdAt:'1',lastLoginAt:'1',apiKey:FIREBASE_CONFIG.apiKey,appName:'[DEFAULT]'};"
+            + "window.__async=1;firebase.app().delete().then(()=>{"     // stop Firebase in this page so it does not pick the record up before the restart
+            + "const rq=indexedDB.open('firebaseLocalStorageDb',1);rq.onupgradeneeded=()=>{const d=rq.result;if(!d.objectStoreNames.contains('firebaseLocalStorage'))d.createObjectStore('firebaseLocalStorage',{keyPath:'fbase_key'});};"
+            + "rq.onsuccess=()=>{const db=rq.result;const tx=db.transaction('firebaseLocalStorage','readwrite');tx.objectStore('firebaseLocalStorage').put({fbase_key:key,value:user});tx.oncomplete=()=>{db.close();window.__setup=1;};};});");
+        assertTrue("Google's own code for a refused saved sign-in: " + rejected, rejected.contains("REFRESH_INVALID_REFRESH_TOKEN") && rejected.contains("جوجل رفضت"));
+        // restart: the reason stays
+        ActivityScenario<MainActivity> s = openPage();
+        waitJs(s, "(()=>{const e=document.getElementById('diagLine');return !!e&&/السبب: /.test(e.textContent)&&!/CHECKING/.test(e.textContent)})()", 45_000);
+        String again = js(s, "(document.getElementById('diagLine')||{}).textContent||''");
+        Log.i(TAG, "PROOF reason after restart: " + again);
+        shot("18-reason-line");
+        assertTrue("last reason stays after restart: " + again, again.contains("REFRESH_INVALID_REFRESH_TOKEN"));
+        for (String l : new String[]{first, notSaved, gone, logout, origin, rejected, again})
+            assertTrue("no personal data in the line: " + l, !l.contains("0910000000") && !l.contains("diag-user") && !l.contains("a.b.c"));
+        js(s, CLEAN + "''");
+        try { s.close(); } catch (RuntimeException ignored) { }
+    }
+
 }
