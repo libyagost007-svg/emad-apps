@@ -56,7 +56,8 @@ class IgGateTest {
     @Test fun gateRules() {
         clearLogin()
         assertEquals(Gate.IG_LOGIN, Engine.gate(c, restrictedMsg))
-        assertEquals(Gate.IG_LOGIN, Engine.gate(c, "ERROR: [Instagram] X: Instagram sent an empty media response. Check if this post is accessible"))
+        assertEquals(Gate.IG_VISITOR_LIMIT, Engine.gate(c, "ERROR: [Instagram] X: Instagram sent an empty media response. Check if this post is accessible"))
+        assertEquals(Gate.IG_VISITOR_LIMIT, Engine.gate(c, "ERROR: [Instagram] X: The webpage request was redirected to the login page. You have exceeded the rate-limit for accessing posts anonymously"))
         assertEquals(Gate.IG_LOGIN, Engine.gate(c, "ERROR: [Instagram] X: Restricted Video: You must be 18 years old"))
         assertEquals(Gate.NONE, Engine.gate(c, "ERROR: [Instagram] X: Unable to download webpage: <urlopen error [Errno 7] No address associated with hostname>"))
         assertEquals(Gate.NONE, Engine.gate(c, "ERROR: [youtube] abc: Sign in to confirm your age"))
@@ -85,7 +86,7 @@ class IgGateTest {
             c.startActivity(c.packageManager.getLaunchIntentForPackage(c.packageName)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
             assertNotNull(dev.wait(Until.findObject(By.text("جالب")), 30000)); Thread.sleep(1500)
             enterUrl(reel)
-            val real = find("هالريل مقيّد على الزوار", 60000)
+            val real = find("هالريل مقيّد على الزوار", 120000)
             note("real fetch, no account: " + (if (real != null) "restricted card shown" else "card NOT shown"))
             if (real == null) { TestHooks.err = restrictedMsg; enterUrl(reel); see("هالريل مقيّد على الزوار") }
             Thread.sleep(800); shot("ريل-مقيد-بدون-حساب")
@@ -130,7 +131,11 @@ class IgGateTest {
 
             // ٧) ريل عام بدون حساب: ما تغيرش شي
             clearLogin(); enterUrl("https://www.instagram.com/reel/Chunk8-jurw/")
-            val pub = find("تحميل الفيديو", 60000); note("public reel without account: " + (if (pub != null) "preview OK" else "FAILED")); Thread.sleep(800); shot("ريل-عام")
+            val pub = find("تحميل الفيديو", 60000); note("public reel without account: " + (if (pub != null) "preview OK" else "not shown: " + (find("إنستقرام يبي دخول", 1000)?.let { "visitor-limit card" } ?: find("مقيّد", 1000)?.let { "restricted card" } ?: "other")))
+            Thread.sleep(800); shot("ريل-عام")
+            // زائر مقفول (كثرة طلبات): نفس الدخول يحلها
+            TestHooks.err = "ERROR: [Instagram] X: The webpage request was redirected to the login page. You have exceeded the rate-limit for accessing posts anonymously"
+            enterUrl(reel); see("إنستقرام يبي دخول باش يعطيك هالفيديو"); Thread.sleep(800); shot("زائر-مقفول"); TestHooks.err = null
             note("DONE")
         } finally { TestHooks.err = null; TestHooks.info = null; clearLogin() }
     }

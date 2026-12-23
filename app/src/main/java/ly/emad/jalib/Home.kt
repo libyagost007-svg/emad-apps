@@ -197,6 +197,8 @@ private fun GateCard(g: Gate) {
             "إنستقرام طلّعك من الحساب اللي في جالب (تغيّرت كلمة السر أو الجلسة قدمت). ادخل من جديد، وجالب يرجع يجيب الريل وحده.")
         Gate.IG_BLOCKED -> Triple(Icons.Rounded.Block, "إنستقرام مانع هالريل حتى على حسابك",
             "حسابك داخل في جالب، لكن إنستقرام ما يخليه يشوف هالريل (ممكن عمر الحساب أو بلده). افتحه في تطبيق إنستقرام بنفس الحساب: لو ما ظهرش، ادخل بحساب ثاني.")
+        Gate.IG_VISITOR_LIMIT -> Triple(Icons.Rounded.Lock, "إنستقرام يبي دخول باش يعطيك هالفيديو",
+            "إنستقرام قافل الجلب كزائر توا (كثرة طلبات من نفس الشبكة، أو المنشور يبي حساب). ادخل لحسابك مرة وحدة من جالب، وبعدها يجيبه عادي.")
         else -> Triple(Icons.Rounded.Lock, "هالريل مقيّد على الزوار",
             "صاحبه خلاه يبان بس للحسابات الداخلة (حسب العمر أو البلد)، وجالب يجلب كزائر. ادخل لحسابك في إنستقرام مرة وحدة من جالب، وبعدها يجيب هالريل وأي ريل مقيّد زيه.")
     }
@@ -206,7 +208,7 @@ private fun GateCard(g: Gate) {
             Spacer(Modifier.width(10.dp)); Text(title, fontWeight = FontWeight.Bold, fontSize = 16.sp)
         }
         Spacer(Modifier.height(8.dp)); Text(body, color = Muted, fontSize = 14.sp, lineHeight = 21.sp)
-        if (g == Gate.IG_LOGIN) {
+        if (g == Gate.IG_LOGIN || g == Gate.IG_VISITOR_LIMIT) {
             Spacer(Modifier.height(10.dp))
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Frost).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.Shield, null, tint = Good, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(8.dp))

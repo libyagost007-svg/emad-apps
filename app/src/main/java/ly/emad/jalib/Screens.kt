@@ -465,6 +465,9 @@ fun LoginPage(s: Site, why: String? = null, onDone: (Boolean) -> Unit) {
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             BigButton("إلغاء", Icons.Rounded.Close, Modifier.weight(1f), primary = false) { finish(false) }
+            // لو الصفحة طلعت فاضية أو علقت
+            Box(Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)).border(1.dp, Line, RoundedCornerShape(16.dp)).press { failed = false; web?.reload() }.semantics { contentDescription = "تحديث الصفحة" },
+                contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Refresh, null, tint = Royal) }
             BigButton("دخلت", Icons.Rounded.Check, Modifier.weight(1f)) {
                 if (Cookies.capture(c, s)) finish(true) else Toast.makeText(c, "لسه ما دخلتش لـ${siteName(s.key)}", Toast.LENGTH_SHORT).show()
             }

@@ -24,7 +24,7 @@ object TestHooks { @Volatile var info: Info? = null; @Volatile var err: String? 
     val web = java.util.concurrent.CopyOnWriteArrayList<String>() }
 
 /** ليش الجلب طاح، لو السبب حساب إنستغرام (مش خطأ عادي). */
-enum class Gate { NONE, IG_LOGIN, IG_EXPIRED, IG_BLOCKED }
+enum class Gate { NONE, IG_LOGIN, IG_VISITOR_LIMIT, IG_EXPIRED, IG_BLOCKED }
 
 /** محرك yt-dlp: الجلب والتحميل والتحويل والتحديث. */
 object Engine {
@@ -230,7 +230,9 @@ object Engine {
         if (m.contains("cookies are no longer valid", true) || (logged && (m.contains("Failed to parse JSON", true) || m.contains("redirected to the login page", true))))
             return Gate.IG_EXPIRED
         if (logged) return if (m.contains("ERROR", true)) Gate.IG_BLOCKED else Gate.NONE
-        return if (igGated.any { m.contains(it, true) }) Gate.IG_LOGIN else Gate.NONE
+        // مقيّد حسب العمر أو البلد، ولا إنستقرام قافل الجلب كزائر (كثرة طلبات من نفس الشبكة)
+        if (listOf("available to everyone", "certain audiences", "Restricted Video", "registered users").any { m.contains(it, true) }) return Gate.IG_LOGIN
+        return if (igGated.any { m.contains(it, true) }) Gate.IG_VISITOR_LIMIT else Gate.NONE
     }
 
     fun isNetwork(msg: String?): Boolean {
