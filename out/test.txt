@@ -1,4 +1,58 @@
 
-ly.emad.nasikh.FillTest:......
-ly.emad.nasikh.FlowTest:.
-ly.emad.nasikh.ScenarioTest:.....................................
+ly.emad.nasikh.FlowTest:
+Error in flow(ly.emad.nasikh.FlowTest):
+java.lang.AssertionError: أداة تعبئة نموذج في الشاشة الأولى
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.FlowTest.flow(FlowTest.kt:150)
+
+ly.emad.nasikh.ScenarioTest:...........
+Error in s12_bigFont(ly.emad.nasikh.ScenarioTest):
+java.lang.AssertionError: «تعبئة نموذج» ظاهر بالخط الكبير
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at org.junit.Assert.assertNotNull(Assert.java:713)
+	at ly.emad.nasikh.ScenarioTest.s12_bigFont$lambda$76(ScenarioTest.kt:197)
+	at ly.emad.nasikh.ScenarioTest.$r8$lambda$gDY_FTFfoCsUGOk9go_znR-pNFI(Unknown Source:0)
+	at ly.emad.nasikh.ScenarioTest$$ExternalSyntheticLambda61.invoke(D8$$SyntheticClass:0)
+	at ly.emad.nasikh.ScenarioTest.scenario(ScenarioTest.kt:61)
+	at ly.emad.nasikh.ScenarioTest.s12_bigFont(ScenarioTest.kt:192)
+..........................
+Error in s40_longPressDelete(ly.emad.nasikh.ScenarioTest):
+java.lang.NullPointerException
+	at ly.emad.nasikh.ScenarioTest.s40_longPressDelete$lambda$197$cardAt(ScenarioTest.kt:515)
+	at ly.emad.nasikh.ScenarioTest.s40_longPressDelete$lambda$197(ScenarioTest.kt:516)
+	at ly.emad.nasikh.ScenarioTest.$r8$lambda$DuvWBnqN91vP4bD18166KJJ5pCg(Unknown Source:0)
+	at ly.emad.nasikh.ScenarioTest$$ExternalSyntheticLambda101.invoke(D8$$SyntheticClass:0)
+	at ly.emad.nasikh.ScenarioTest.scenario(ScenarioTest.kt:61)
+	at ly.emad.nasikh.ScenarioTest.s40_longPressDelete(ScenarioTest.kt:511)
+..
+
+Time: 1,733.006
+There were 3 failures:
+1) flow(ly.emad.nasikh.FlowTest)
+java.lang.AssertionError: أداة تعبئة نموذج في الشاشة الأولى
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.FlowTest.flow(FlowTest.kt:150)
+2) s12_bigFont(ly.emad.nasikh.ScenarioTest)
+java.lang.AssertionError: «تعبئة نموذج» ظاهر بالخط الكبير
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at org.junit.Assert.assertNotNull(Assert.java:713)
+	at ly.emad.nasikh.ScenarioTest.s12_bigFont$lambda$76(ScenarioTest.kt:197)
+	at ly.emad.nasikh.ScenarioTest.$r8$lambda$gDY_FTFfoCsUGOk9go_znR-pNFI(Unknown Source:0)
+	at ly.emad.nasikh.ScenarioTest$$ExternalSyntheticLambda61.invoke(D8$$SyntheticClass:0)
+	at ly.emad.nasikh.ScenarioTest.scenario(ScenarioTest.kt:61)
+	at ly.emad.nasikh.ScenarioTest.s12_bigFont(ScenarioTest.kt:192)
+3) s40_longPressDelete(ly.emad.nasikh.ScenarioTest)
+java.lang.NullPointerException
+	at ly.emad.nasikh.ScenarioTest.s40_longPressDelete$lambda$197$cardAt(ScenarioTest.kt:515)
+	at ly.emad.nasikh.ScenarioTest.s40_longPressDelete$lambda$197(ScenarioTest.kt:516)
+	at ly.emad.nasikh.ScenarioTest.$r8$lambda$DuvWBnqN91vP4bD18166KJJ5pCg(Unknown Source:0)
+	at ly.emad.nasikh.ScenarioTest$$ExternalSyntheticLambda101.invoke(D8$$SyntheticClass:0)
+	at ly.emad.nasikh.ScenarioTest.scenario(ScenarioTest.kt:61)
+	at ly.emad.nasikh.ScenarioTest.s40_longPressDelete(ScenarioTest.kt:511)
+
+FAILURES!!!
+Tests run: 42,  Failures: 3
+
+

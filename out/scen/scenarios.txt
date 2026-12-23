@@ -1,0 +1,290 @@
+
+== s01 | أول مرة يفتح الكاميرا ويرفض الإذن مرتين
+s01: PASS
+
+== s02 | يفتح الكاميرا على طاولة فاضية، ما يلقطش شي، ويسكّر
+s02: PASS
+
+== s03 | ورقة على طاولة بيضاء، وورقة عليها ظل حاد: تنلقط وما تضيعش الكتابة
+s03: rot=0 lit ink=0.030720184 shadow ink=0.041830067
+s03: bw black=0.032350283
+s03: PASS
+
+== s04 | يلقط ورقة ويضغط رجوع على طول وهي تتصوّر
+s04: PASS
+
+== s05 | يختار من الصور: صورة خربانة، وصورة 200 ميغابكسل من كاميرا S25 Ultra
+s05: bad=1 pages=2 ms=22178 sizes=[1626x2300 117KB failed=false, 1201x1699 85KB failed=false]
+s05: PASS
+
+== s06 | يسمّي المستند باسم فيه / و: و؟ ويحفظه مرتين
+s06: file=طلب إجازة عماد؟ 2026.pdf
+s06: downloads=2
+s06: blank=مستند 2026-12-23 00.20.pdf
+s06: PASS
+
+== s07 | يبدّل بين ملوّن وأبيض وأسود ورمادي بسرعة
+s07: bw=true g4=true jpg=false failed=false
+s07: bw=true g4=true jpg=false failed=false
+s07: bw=true g4=true jpg=false failed=false
+s07: PASS
+
+== s08 | يحذف كل صفحات المستند وحدة وحدة
+s08: PASS
+
+== s09 | يدوّر بدون همزات وبأرقام هندية
+s09: q=اجازه -> 
+s09: q=إجازة -> 
+s09: q=١٢٥٠ -> المبلغ 1250 دينار
+s09: q=۱۲۵۰ -> المبلغ 1250 دينار
+s09: q=رييس -> رئيس القسم
+s09: q=سنويه -> الموضوع: طلب إجازة سنوية
+s09: PASS
+
+== s10 | يسحب زوايا القص كلها لنقطة وحدة أو يعكسها
+s10: collapsed failed=true
+s10: PASS
+
+== s11 | يحذف المستند وهو لسه يتعالج
+s11: PASS
+
+== s12 | الخط كبير في التلفون (كبار السن)
+s12: مسح مستند Rect(369, 1106 - 612, 1150)
+s12: المستندات الممسوحة Rect(60, 1072 - 257, 1150)
+s12: صور إلى PDF Rect(500, 1358 - 660, 1388)
+s12: PDF إلى صور Rect(280, 1358 - 440, 1388)
+s12: نسخ النص Rect(68, 1358 - 213, 1388)
+s12: FAIL «تعبئة نموذج» ظاهر بالخط الكبير
+java.lang.AssertionError: «تعبئة نموذج» ظاهر بالخط الكبير
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at org.junit.Assert.assertNotNull(Assert.java:713)
+	at ly.emad.nasikh.ScenarioTest.s12_bigFont$lambda$76(ScenarioTest.kt:197)
+	at ly.emad.nasikh.ScenarioTest.$r8$lambda$gDY_FTFfoCsUGOk9go_znR-pNFI(Unknown Source:0)
+	at ly.emad.nasikh.ScenarioTest$$ExternalSyntheticLambda61.invoke(D8$$SyntheticClass:0)
+	at ly.emad.nasikh.ScenarioTest.scenario(ScenarioTest.kt:61)
+	at ly.emad.nasikh.ScenarioTest.s12_bigFont(ScenarioTest.kt:192)
+	at java.lang.reflect.Method.invoke(Native Method)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at androidx.test.internal.runner.junit4.statement.RunBefores.evaluate(RunBefores.java:80)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunne
+
+== s13 | مستند طويل: 24 صفحة
+s13: process=150s pdf=0s size=1678KB
+s13: PASS
+
+== s15 | أدوات الملفات: PDF خربان، صورة بلا كتابة
+s15: bad pdf -> الملف مش PDF سليم
+s15: empty -> الملف مش PDF سليم
+s15: blank text=''
+s15: PASS
+
+== s16 | وضع البطاقة: يصوّر الوجه ويرجع يغيّر رايه لمستند
+s16: PASS
+
+== s17 | يدوّر الصفحة أربع مرات
+s17: rot 0->0 1201x1699 -> 1201x1699
+s17: PASS
+
+== s18 | صوّر في الظلام (الضي طافي)
+s18: note=(الصورة مظلمة. شغّل الكشاف وعاود التقاطها, true)
+s18: pdf -> فيه صفحة مظلمة، عاود التقاطها
+s18: PASS
+
+== s19 | يبعت المستند على الواتساب وبعدها على طول يحفظه
+s19: first=/data/user/0/ly.emad.nasikh/cache/share/mxze81qw9ubq/مستند 2026-12-23 00.27.pdf exists=true
+s19: PASS
+
+== s20 | المكتبة: البحث، التسمية من القائمة، والحذف بالتأكيد
+s20: title=
+s20: PASS
+
+== s21 | يضغط مرتين ورا بعض على «مسح مستند» وعلى «المستندات الممسوحة»
+s21: stack=[Home, Cam]
+s21: stack=[Home, Library]
+s21: PASS
+
+== s21b | تلفون تقيل: الضغطة الثانية توصل للتطبيق متأخرة بعد ما المكتبة فتحت
+s21b: stack=[Home, Library]
+s21b: PASS
+
+== s23 | التطبيق ما يسمّيش من راسه: يقترح عناوين من الورقة وهو يختار أو يكتب
+s23: suggestions=[طلب إجازة سنوية, طلب إجازة سنوية 17-12-2026, مستند 23-12-2026] title=''
+s23: typed title=طلب إجازة عماد
+s23: PASS
+
+== s24 | يحفظ مستند صفحتين صور، وفيهم صفحة أبيض وأسود، ويجمع مستندين في PDF بفهرس
+s24: images=[طلب إجازة - 1.jpg, طلب إجازة - 2.jpg]
+s24: bw 2333x3300
+s24: merged=مستندان 23-12-2026.pdf 193KB
+s24: downloads 4 -> 6
+s24: PASS
+
+== s25 | يضغط مشاركة: يختار صور، ويحفظ في التلفون من نفس النافذة
+s25: apps on emulator: [كويك شير, جيميل, درايف]
+s25: saved images: 2
+s25: PASS
+
+== s26 | يختار مستندين من المكتبة بالترتيب ويجمعهم في PDF واحد
+s26: PASS
+
+== s27 | يختار «عدة مستندات» في الكاميرا: يصوّر مستند، يضغط مستند جديد، يصوّر الثاني، وينهي
+s27: PASS
+
+== s28 | يقلب الورقة على طول بعد الالتقاط: الثانية تنلقط بسرعة، ونفس الورقة ما تتعاودش
+s28: between pages 2614ms
+s28: PASS
+
+== s29 | يفتح «صلاحية وثائق» أول مرة، يصوّر رخصة السيارة، يتأكد من التاريخ ويحفظ، ويسمح بالتنبيهات
+s29: lines=[رقم اللوحة: 5-123456, اسم المالك: عماد سالم, تاريخ الإصدار: 14/01/2025, تاريخ الانتهاء: 14/01/2027]
+s29: ocr=94:رقم اللوحة: 5-123456 | 96:اسم المالك: عماد سالم | 96:تاريخ الإصدار: 14/01/2025 | 96:تاريخ الانتهاء: 14/01/2027
+s29: alarm ok
+s29: PASS
+
+== s30 | يصوّر الجواز (فيه ميلاد وإصدار وانتهاء)، يعدّل الاسم، ويفتح التقويم، وبعدين يحذفه
+s30: lines=[جواز سفر ‎PASSPORT‏, Date of birth, 27 MAR 1985, Date of issue, 03 SEP 2021, Date of expiry, 03 SEP 2031, AB12345671LBY8503275M3109035<<<<<<<<<<<<<<Q2]
+s30: ocr=93:جواز سفر ‎PASSPORT‏ | 96:Date of birth | 95:27 MAR 1985 | 96:Date of issue | 96:03 SEP 2021 | 96:Date of expiry | 96:03 SEP 2031 | 14:P<LBYBKKAR<<EMAD<<<<<<<<<<cceceeceeecceecc | 73:AB12345671LBY8503275M3109035<<<<<<<<<<<<<<Q2
+s30: PASS
+
+== s31 | وثيقة تأمين فيها «من … إلى …»: ياخذ التاريخ الثاني
+s31: lines=[الشركة الليبية للتأمين, رقم الوثيقة: 778899, اسم المؤمن له: عماد سالم, نوع المركبة: تويوتا كورولا, مدة التأمين من, 28/02/2027 - 28/02/2026, ‎pies‏ التأمين ‎Ly ly‏ خلال المدة أعلاه فقط]
+s31: ocr=96:الشركة الليبية للتأمين | 95:رقم الوثيقة: 778899 | 96:اسم المؤمن له: عماد سالم | 96:نوع المركبة: تويوتا كورولا | 91:مدة التأمين من | 96:28/02/2027 - 28/02/2026 | 80:‎pies‏ التأمين ‎Ly ly‏ خلال المدة أعلاه فقط
+s31: PASS
+
+== s32 | يصوّر بطاقة ما فيهاش تاريخ: التطبيق يقوله، وهو يحدد التاريخ من التقويم
+s32: lines=[6899572210 0١, | | ا, il |||]
+s32: ocr=59:6899572210 0١ | 56:| | ا | 72:il |||
+s32: PASS
+
+== s33 | التنبيهات: قبل شهر وأسبوع ويوم الانتهاء، وحدة بس لكل وقت، وما تتكررش
+s33: n1=4 [تنتهي بعد 7 أيام، يوم 30-12-2026, انتهت يوم 20-12-2026. جددها في أقرب وقت, تنتهي بعد 30 يوم، يوم 22-01-2027, تنتهي اليوم (23-12-2026), null]
+s33: PASS
+
+== s34 | يصوّر كرت محاسب عربي، يصلّح الاسم، ويحفظه في الأسماء
+s34: lines=[أحمد علي المصراتي - محاسب قانوني, +218 91 234 8, +218 91 234 5678, info@example.ly, بنغازي - شارع جمال عبدالناصر]
+s34: ocr=91:أحمد علي المصراتي - محاسب قانوني | 94:+218 91 234 8 | 95:+218 91 234 5678 | 90:info@example.ly | 89:بنغازي - شارع جمال عبدالناصر
+s34: name shown: أحمد علي المصراتي
+s34: opened com.google.android.contacts
+s34: PASS
+
+== s35 | كرت إنجليزي: الاسم والوظيفة والشركة ورقمين والإيميل والموقع
+s35: lines=[AL NOOR TRADING CO., www.example.ly, Sales Manager, Mob: +218 92 765 4321, E-mail: sara@example.ly, Sara Ben Ali]
+s35: ocr=95:AL NOOR TRADING CO. | 88:www.example.ly | 95:Sales Manager | 96:Mob: +218 92 765 4321 | 92:E-mail: sara@example.ly | 95:Sara Ben Ali
+s35: PASS
+
+== s36 | لافتة صيدلية على حيط: يضغط الزر، والاسم والرقمين ينقروا
+s36: lines=[صيدلية السفاء, للأدوية ومستحضرات التجميل, 0925556677 - 0914443322]
+s36: ocr=91:صيدلية السفاء | 91:للأدوية ومستحضرات التجميل | 93:0925556677 - 0914443322
+s36: PASS
+
+== s37 | التلفون عليه رقم سري: يفتح «مستنداتي» بالرقم، يصوّر بطاقته، ما تظهرش في المستندات العادية، وتتقفل لما يطلع
+s37: PASS
+
+== s38 | ينقل رخصة السيارة من المستندات العادية للخاصة، يشغّل التنبيه، ويرجّعها
+s38: PASS
+
+== s39 | يشغّل النسخة المشفرة (يختار مكانها من نافذة الملفات)، تتحدث لحالها، ويرجّعها في «تلفون جديد» بكلمة السر
+s39: picker pkg com.google.android.documentsui
+s39: uri content://com.android.providers.downloads.documents/document/14
+s39: size 1359778
+s39: auto sync ok
+s39: PASS
+
+== s40 | يضغط مطوّل على مستند في المكتبة، يختار ثاني، يحذفهم الاثنين مرة وحدة بعد التأكيد، والثالث يقعد
+s40: FAIL null
+java.lang.NullPointerException
+	at ly.emad.nasikh.ScenarioTest.s40_longPressDelete$lambda$197$cardAt(ScenarioTest.kt:515)
+	at ly.emad.nasikh.ScenarioTest.s40_longPressDelete$lambda$197(ScenarioTest.kt:516)
+	at ly.emad.nasikh.ScenarioTest.$r8$lambda$DuvWBnqN91vP4bD18166KJJ5pCg(Unknown Source:0)
+	at ly.emad.nasikh.ScenarioTest$$ExternalSyntheticLambda101.invoke(D8$$SyntheticClass:0)
+	at ly.emad.nasikh.ScenarioTest.scenario(ScenarioTest.kt:61)
+	at ly.emad.nasikh.ScenarioTest.s40_longPressDelete(ScenarioTest.kt:511)
+	at java.lang.reflect.Method.invoke(Native Method)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at androidx.test.internal.runner.junit4.statement.RunBefores.evaluate(RunBefores.java:80)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentR
+
+== s41 | يحفظ مستند ملوّن PDF: الملف أخف بواضح من الصورة العادية، والصفحة نفسها والكتابة أوضح، والختم الأزرق بلونه
+s41: page 1626x2300 jpg=128KB mrc=true 2050x2899 mask=14KB bg=26KB
+s41: page 1201x1699 jpg=85KB mrc=false 0x0 mask=0KB bg=0KB
+s41: page 1626x2300 jpg=127KB mrc=true 2050x2899 mask=16KB bg=16KB
+s41: pdf=128KB vs pages jpg=213KB gray pdf=34KB vs 127KB
+s41: mean diff=2.295999172508022 ink=8058 kept=99%
+s41: photo-like mrc=true
+s41: PASS
+
+== s42 | «نسخ النص» من صورة شهادة ميلاد فيها جدول (صورة تلفون على واتساب، وممسوحة مستقيمة): الخانات وقيمها تنقرا، بلا كلام إنجليزي غلط
+s42: f1.jpg ms=2843 recall=92% missing=[مكتب, السجل, حسن, ذكر]
+STATE OF LIBYA   دولة ليبيا
+CIVIL REGISTRY AUTHORITY   وزارة الداخلية
+مصلحة الأحوال المدنية
+نموذج رقم )2( مكرر
+شهادة ميلاد
+مستخرج رسمي لإثبات واقعة الميلاد
+بنغازي المركز
+رقم القيد   4417302
+الرقم الوطني   119980000417
+اسم المولود   خالد محمد علي
+2 ال |
+اسم الأب
+اسم الأم   فاطمة علي محمد
+تاريخ الميلاد   14/06/2005
+مكان الميلاد
+ااا ل ‎Sa‏
+الجنس   353
+رقم ورقة العائلة   52614
+السنة   2005
+حرر بتاريخ: 20/12/2026
+s42: f2.jpg ms=2489 recall=96% missing=[خالد, الأم]
+STATE OF LIBYA   دولة ليبيا
+CIVIL REGISTRY AUTHORITY   وزارة الداخلية
+مصلحة الأحوال المدنية
+نموذج رقم )2( مكرر
+شهادة ميلاد
+مستخرج رسمي لإثبات واقعة الميلاد
+مكتب السجل المدني 2 بنغازي المركز
+رقم القيد 000 4417302 777
+الرقم الوطني 119980000417
+اسم المولود ‎JL‏ مخمد علي
+اسم الأب محمد علي حسن
+اسم ‎pil‏ فاطمة علي محمد
+تاريخ الميلاد 14/06/2005
+مكان الميلاد بنفغازي
+الجنس | ذكر
+رقم ورقة العائلة 52614
+السنة 2005
+حرر بتاريخ: 20/12/2026 أمين السجل المدني
+s42: PASS
+
+== e1_prep
+e1_prep: PASS
+
+== e1 الذاكرة مليانة
+edge: free=0MB
+edge: save -> (ذاكرة الهاتف مليانة. فضّي شوية مساحة وعاود, true)
+e1 الذاكرة مليانة: PASS
+
+== e2_prep
+edge: prepared mxzepq7e raw=3557271
+e2_prep: PASS
+
+== e2 التطبيق تسكّر بالغصب وهو يعالج
+edge: resumed title= failed=false raw left=false
+e2 التطبيق تسكّر بالغصب وهو يعالج: PASS
