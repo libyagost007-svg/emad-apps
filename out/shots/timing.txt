@@ -1,3 +1,4 @@
-save: 618 ms تمام
-blank: 869 ms تمام
-swapsave: 231 ms تمام
+save: 615 ms تمام
+blank: 794 ms تمام
+live: 482 ms تمام
+swapsave: 251 ms تمام

@@ -1,7 +1,7 @@
 
 ly.emad.khana.EngineTest:...............................
 
-Time: 65.226
+Time: 88.85
 
 OK (31 tests)
 
