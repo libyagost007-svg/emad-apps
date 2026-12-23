@@ -1,0 +1,31 @@
+name: Sada battery lab
+on:
+  push: { branches: [sada-lab-battery] }
+jobs:
+  bat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy: { fail-fast: false, matrix: { ver: ["1.01", "1.02"] } }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get APK
+        run: |
+          curl -sSLf -o sada.apk https://github.com/libyagost007-svg/emad-apps/releases/download/sada-v${{ matrix.ver }}/Sada-${{ matrix.ver }}.apk
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          ffmpeg -loglevel error -f lavfi -i "sine=f=300:d=20" -ar 16000 -b:a 32k b.mp3
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          cores: 4
+          ram-size: 4096M
+          disk-size: 8000M
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim
+          script: bash bat/bat.sh sada.apk b.mp3 2>&1 | tee bat.log
