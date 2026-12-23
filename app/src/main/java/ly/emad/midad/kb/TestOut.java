@@ -45,7 +45,7 @@ final class TestOut {
     }
 
     void schedule() {
-        if (stopped) return;
+        if (stopped || !ly.emad.midad.core.TestMode.on(ctx)) return;
         main.removeCallbacks(task);
         main.postDelayed(task, 50);
     }

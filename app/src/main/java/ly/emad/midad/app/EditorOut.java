@@ -28,6 +28,7 @@ final class EditorOut {
     }
 
     static void write(Context ctx, String editor, String state) {
+        if (!ly.emad.midad.core.TestMode.on(ctx)) return;
         final Context c = ctx.getApplicationContext();
         final int s = ++seq;
         io().post(() -> {

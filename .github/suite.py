@@ -340,9 +340,30 @@ def leave_page():
     return False
 
 
+def sheet_tap(label, timeout=3.0):
+    """Taps «label» in the app's bottom sheet. The sheet is drawn over the page, and the page under it can have a chip with the
+    same words (the key card's «قائمة التحديد والنسخ»): ui.find takes the smallest match, the chip, and the tap then lands on
+    whatever sheet row is over it. So: the match drawn last (on top), once two dumps agree it stopped sliding up."""
+    spec = "text:" + label
+    end = time.time() + timeout
+    prev = None
+    while time.time() < end:
+        ms = [n for n in ui.nodes(ui.dump()) if ui.match(n, spec) and n.visible]
+        if ms:
+            n = max(ms, key=lambda m: m.index)
+            if prev is not None and (prev.x1, prev.y1, prev.x2, prev.y2) == (n.x1, n.y1, n.x2, n.y2):
+                ui.tap_xy(*n.center)
+                return n
+            prev = n
+        time.sleep(0.3)
+    if prev is not None:  # still moving at the end: tap where it was last seen
+        ui.tap_xy(*prev.center)
+    return prev
+
+
 def sheet_yes(label, timeout=3.0):
     """Taps the yes item of the app's confirm sheet (MainActivity.confirm: «<label>» and «رجوع»). True when it showed."""
-    n = ui.tap("text:" + label, timeout, save=False)
+    n = sheet_tap(label, timeout)
     if n:
         time.sleep(0.6)
     return n is not None
@@ -971,9 +992,15 @@ def s_popups():
     check(slow[0] is not None and slow[0] > base_p, "preview speed 50%% slows the preview (%s → %s ms)" % (base_p, slow[0]))
     check(len(slow[1]) >= 2 and int(slow[1][0]) > base_u and slow[1][1] == "fade",
           "popup speed 50%% + effect fade (popup_ms %s → %s)" % (base_u, " ".join(slow[1])))
+    time.sleep(0.8)  # the «=» list from the hold above closes first
     k = space_key()
-    ui.swipe(k.cx - 1.4 * kb.unit_w(), k.cy, k.cx + 1.4 * kb.unit_w(), k.cy, 60)
-    st = kb.wait_state(lambda s: s.lang == "en" and (s.get("effect") or "").startswith("none"), 3)
+    ok_none = lambda s: s.lang == "en" and (s.get("effect") or "").startswith("none")
+    ui.swipe(k.cx - 1.4 * kb.unit_w(), k.cy, k.cx + 1.4 * kb.unit_w(), k.cy, 120)
+    st = kb.wait_state(ok_none, 3)
+    if not st:
+        warn("the first space swipe after the 700 ms hold did not switch (lang %s); swiping again" % kb.state().lang)
+        ui.swipe(k.cx - 1.4 * kb.unit_w(), k.cy, k.cx + 1.4 * kb.unit_w(), k.cy, 120)
+        st = kb.wait_state(ok_none, 3)
     check(st, "language switch effect none (state effect %r)" % kb.state().get("effect"))
     if ms_fast > 0:
         say("   lang effect ms at 200%%: %d" % ms_fast)
@@ -1273,9 +1300,17 @@ def ed_avoid(e=None):
 
 
 def ed_home():
-    if ui.SCROLL_DEPTH[0] > 0:
-        ui.scroll_top(ed_avoid(), times=4)
-        time.sleep(0.5)
+    """Back to the top of the editor page (the key canvas). The key card is long in 3.1, so go up until the page chips show
+    rather than only as far as this run counted."""
+    for _ in range(10):
+        x = ui.dump()
+        chip = ui.find("desc:صفحة العربية", x) or ui.find("desc:صفحة English", x)
+        if chip is not None and chip.y2 - chip.y1 >= ui.dp(14):
+            break
+        if not ui.scroll(False, ed_avoid(), frac=0.7, x=x):
+            break
+    ui.SCROLL_DEPTH[0] = 0
+    time.sleep(0.5)
 
 
 def ed_visible(k):
@@ -1830,7 +1865,7 @@ def s_editor_heavy():
         if not ed_control("desc:أمر الضغط المطوّل"):
             bad("chooser «أمر الضغط المطوّل»")
             return
-        if not ui.wait("text:بدون (القائمة)", 3, save=False) or not ui.tap("text:قائمة التحديد والنسخ", 3):
+        if not ui.wait("text:بدون (القائمة)", 3, save=False) or not sheet_tap("قائمة التحديد والنسخ", 3):
             bad("«قائمة التحديد والنسخ» in the long-press command chooser")
             return
         check(sheet_yes("كمل"), "a command where there are symbols asks first («كمل»)")
@@ -1908,7 +1943,7 @@ def s_editor_heavy():
         ui.tap_xy(*f.center)
         type_into("desc:نص الزر", "q", "«بدّل الحرف» field")
         hide_ime()
-        if not ui.tap("text:بدّل", 3):
+        if not sheet_tap("بدّل", 3):
             bad("«بدّل» in the sheet")
             return
         time.sleep(0.8)

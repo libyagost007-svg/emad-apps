@@ -509,7 +509,10 @@ public final class KeyboardView extends View {
             }
             c.restoreToCount(save);
         }
-        if (t.animatedLabels() || p.effectsActive(now)) postInvalidateOnAnimation();
+        // a key effect runs at full speed; a theme whose labels move all the time is drawn at 30 frames a second, which looks
+        // the same and uses about half the battery (his rule: «يعمل باقل طاقة ممكنة بدون مايتاثر علي جودة تشغيل تطبيق»)
+        if (p.effectsActive(now)) postInvalidateOnAnimation();
+        else if (t.animatedLabels()) postInvalidateDelayed(33);
     }
 
     private void drawIcon(Canvas c, KeyDef k, RectF r, int fg) {

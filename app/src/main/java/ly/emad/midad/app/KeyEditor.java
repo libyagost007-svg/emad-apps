@@ -672,6 +672,7 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
 
     // ================================================================== test files
     private void scheduleOut() {
+        if (!ly.emad.midad.core.TestMode.on(a)) return;
         h.removeCallbacks(out);
         h.postDelayed(out, 80);
     }
