@@ -1,5 +1,5 @@
 title= suggestions=[طلب إجازة سنوية, طلب إجازة سنوية 17-12-2026, مستند 23-12-2026]
-rot=1 1626x2300 125KB
+rot=1 1626x2300 124KB
 rot=0 1626x2300 128KB
 rot=2 1626x2300 120KB
 bw 2333x3300 18KB
@@ -9,43 +9,14 @@ dark rejected ok
 wood edge darkest=252
 finger rot=0 skin=0.0
 fold wood=0.0
-fold ink=0.028910598
+fold ink=0.028916173
 pen before=0.097990505 after=0.0 strokes=1
 card 1626x2300
-androidx.test.uiautomator.StaleObjectException
-	at androidx.test.uiautomator.UiObject2.getAccessibilityNodeInfo(UiObject2.java:1018)
-	at androidx.test.uiautomator.UiObject2.getVisibleBounds(UiObject2.java:310)
-	at ly.emad.nasikh.FlowTest.flow(FlowTest.kt:126)
-	at java.lang.reflect.Method.invoke(Native Method)
-	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
-	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
-	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
-	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
-	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
-	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
-	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
-	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
-	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
-	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
-	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
-	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
-	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
-	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
-	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
-	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
-	at androidx.test.ext.junit.runners.AndroidJUnit4.run(AndroidJUnit4.java:162)
-	at org.junit.runners.Suite.runChild(Suite.java:128)
-	at org.junit.runners.Suite.runChild(Suite.java:27)
-	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
-	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
-	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
-	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
-	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
-	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
-	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
-	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
-	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
-	at androidx.test.internal.runner.TestExecutor.execute(TestExecutor.java:68)
-	at androidx.test.internal.runner.TestExecutor.execute(TestExecutor.java:59)
-	at androidx.test.runner.AndroidJUnitRunner.onStart(AndroidJUnitRunner.java:463)
-	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2402)
+order before=[c9b4593e-5fa, 0f1b7df9-ea4] after=[0f1b7df9-ea4, c9b4593e-5fa]
+undo text w=70 need=70.0
+plain 1500x2000 failed=false
+plain 1500x2000 failed=false
+pdf page0 600x800 dark=2722
+gallery images=2
+pdf text chars=1576 has=true
+image text chars=743

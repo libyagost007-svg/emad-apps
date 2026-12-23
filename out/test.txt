@@ -1,39 +1,9 @@
 
-ly.emad.nasikh.FlowTest:
-Error in flow(ly.emad.nasikh.FlowTest):
-androidx.test.uiautomator.StaleObjectException
-	at androidx.test.uiautomator.UiObject2.getAccessibilityNodeInfo(UiObject2.java:1018)
-	at androidx.test.uiautomator.UiObject2.getVisibleBounds(UiObject2.java:310)
-	at ly.emad.nasikh.FlowTest.flow(FlowTest.kt:126)
+ly.emad.nasikh.FlowTest:.
+ly.emad.nasikh.ScenarioTest:.........................................
 
-ly.emad.nasikh.ScenarioTest:......................................
-Error in s40_longPressDelete(ly.emad.nasikh.ScenarioTest):
-java.lang.NullPointerException
-	at ly.emad.nasikh.ScenarioTest.s40_longPressDelete$lambda$199$cardAt(ScenarioTest.kt:516)
-	at ly.emad.nasikh.ScenarioTest.s40_longPressDelete$lambda$199(ScenarioTest.kt:517)
-	at ly.emad.nasikh.ScenarioTest.$r8$lambda$GYyKZULEdqDsRMtQfnHw4Wx-s6Y(Unknown Source:0)
-	at ly.emad.nasikh.ScenarioTest$$ExternalSyntheticLambda114.invoke(D8$$SyntheticClass:0)
-	at ly.emad.nasikh.ScenarioTest.scenario(ScenarioTest.kt:61)
-	at ly.emad.nasikh.ScenarioTest.s40_longPressDelete(ScenarioTest.kt:511)
-..
+Time: 1,782.635
 
-Time: 1,392.926
-There were 2 failures:
-1) flow(ly.emad.nasikh.FlowTest)
-androidx.test.uiautomator.StaleObjectException
-	at androidx.test.uiautomator.UiObject2.getAccessibilityNodeInfo(UiObject2.java:1018)
-	at androidx.test.uiautomator.UiObject2.getVisibleBounds(UiObject2.java:310)
-	at ly.emad.nasikh.FlowTest.flow(FlowTest.kt:126)
-2) s40_longPressDelete(ly.emad.nasikh.ScenarioTest)
-java.lang.NullPointerException
-	at ly.emad.nasikh.ScenarioTest.s40_longPressDelete$lambda$199$cardAt(ScenarioTest.kt:516)
-	at ly.emad.nasikh.ScenarioTest.s40_longPressDelete$lambda$199(ScenarioTest.kt:517)
-	at ly.emad.nasikh.ScenarioTest.$r8$lambda$GYyKZULEdqDsRMtQfnHw4Wx-s6Y(Unknown Source:0)
-	at ly.emad.nasikh.ScenarioTest$$ExternalSyntheticLambda114.invoke(D8$$SyntheticClass:0)
-	at ly.emad.nasikh.ScenarioTest.scenario(ScenarioTest.kt:61)
-	at ly.emad.nasikh.ScenarioTest.s40_longPressDelete(ScenarioTest.kt:511)
-
-FAILURES!!!
-Tests run: 42,  Failures: 2
+OK (42 tests)
 
 
