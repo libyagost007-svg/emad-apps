@@ -19,7 +19,7 @@ import java.util.List;
 public final class CubeTalk {
     private CubeTalk() {}
 
-    static final long LONG_CALL_MS = 150_000;  // أطول من هكي أكيد مكالمة (الرنين يقف قبل الدقيقة)
+    static final long LONG_CALL_MS = 90_000;   // أطول من هكي أكيد مكالمة (الشبكة تقطع الرنين قبل الدقيقة ونص)
     static final int MIN_SPEECH_MS = 1500;       // أقل كلام يخلّي الملف «فيه حديث»
     static final float VAD_THRESHOLD = 0.5f;
 
@@ -75,7 +75,7 @@ public final class CubeTalk {
     /** فحص الناقص (الأحدث أولاً) لين الوقت يخلص. progress ينادى كل شوية حتى القائمة تتحدّث. */
     static int fill(Context c, List<Rec> list, long budgetMs, Runnable progress) {
         if (!running.compareAndSet(false, true)) return 0;
-        int done = 0, rings = 0;
+        int done = 0, rings = 0; boolean stopped = false;
         long t0 = System.currentTimeMillis(), lastPost = t0;
         try {
             List<Rec> todo = new ArrayList<>();
@@ -86,9 +86,23 @@ public final class CubeTalk {
             if (todo.isEmpty()) return 0;
             java.util.Collections.sort(todo, (a, b) -> Long.compare(b.time, a.time));
             CallIdx idx = CallIdx.load(c);
+            // 1) الرخيص: سجل المكالمات والمدة بس، بدون فك أي ملف. 2) الغالي (فك وتحليل): بس وصدى قدامك ولا الجوال على الشاحن
+            List<Rec> heavy = new ArrayList<>();
             for (Rec r : todo) {
-                if (System.currentTimeMillis() - t0 > budgetMs) break;
                 if (System.currentTimeMillis() - r.time < 30_000) continue; // لسه يتكتب
+                int t = cheap(c, r, idx);
+                if (t < 0) { heavy.add(r); continue; }
+                if ("كيوب".equals(r.source)) { r.talk = t; if (t == 0) rings++; }
+                synchronized (CubeTalk.class) {
+                    try { root(c).put(key(r), t + "|" + (r.sim == null ? "" : r.sim)); } catch (Exception ignore) {}
+                }
+                done++;
+                if (done % 100 == 0) save(c);
+            }
+            int light = done;
+            for (Rec r : heavy) {
+                if (System.currentTimeMillis() - t0 > budgetMs) break;
+                if (!allowHeavy(c)) { stopped = true; break; }
                 int t = classify(c, r, idx);
                 if ("كيوب".equals(r.source)) { r.talk = t; if (t == 0) rings++; }
                 synchronized (CubeTalk.class) {
@@ -100,13 +114,39 @@ public final class CubeTalk {
             }
             if (done > 0) {
                 save(c);
-                Diag.log(c, "كيوب", "فحصت " + done + " ملف: " + rings + " منهم رنين بس (انخفوا)، في " + (System.currentTimeMillis() - t0) + " مل");
+                Diag.log(c, "كيوب", "فحصت " + done + " ملف (" + (done - light) + " منهم بالتحليل): " + rings + " منهم رنين بس (انخفوا)، في " + (System.currentTimeMillis() - t0) + " مل" + (stopped ? "، ووقفت لين ترجع لصدى ولا تحط الشاحن" : ""));
                 if (progress != null) progress.run();
             }
         } finally {
             running.set(false);
         }
         return done;
+    }
+
+    /** صدى قدامك على الشاشة؟ (يتحط من MainActivity) */
+    static volatile boolean onScreen;
+
+    /** الفك والتحليل يخدموا بس وصدى قدامك ولا الجوال على الشاحن: ما ياكلوش بطارية وأنت مسكّره. */
+    static boolean allowHeavy(Context c) {
+        if (onScreen) return true;
+        try {
+            android.content.Intent b = c.registerReceiver(null, new android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED));
+            int plug = b == null ? 0 : b.getIntExtra(android.os.BatteryManager.EXTRA_PLUGGED, 0);
+            return plug != 0;
+        } catch (Throwable t) { return false; }
+    }
+
+    /** بدون فك: من سجل المكالمات ولا من المدة. -1 لو يحتاج تحليل الصوت. */
+    static int cheap(Context c, Rec r, CallIdx idx) {
+        CallIdx.Hit h = idx.find(r.number, r.time);
+        if (h != null) {
+            if (h.acc != null && !h.acc.isEmpty()) r.sim = h.acc;
+            return h.durSec > 0 ? 1 : 0;
+        }
+        if (!"كيوب".equals(r.source)) return 1;
+        long d = r.durationMs > 0 ? r.durationMs : ExtDurations.measure(c, r.file);
+        if (d > LONG_CALL_MS) return 1;
+        return -1;
     }
 
     /** 1 فيه حديث، 0 رنين بس. لو ما قدرناش نعرفوا نعتبروه فيه حديث (يقعد ظاهر). */
@@ -136,7 +176,7 @@ public final class CubeTalk {
                     if (vad == 0) return -1;
                 }
             }
-            AudioEdit.Pcm pcm = AudioEdit.resample(AudioEdit.decode(c, path), 16000);
+            AudioEdit.Pcm pcm = AudioEdit.resample(AudioEdit.decode(c, path, LONG_CALL_MS), 16000);
             int n = Math.min(pcm.s.length, (int) (16000L * LONG_CALL_MS / 1000));
             if (n < 1600) return 0;
             float[] f = new float[n];

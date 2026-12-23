@@ -81,6 +81,7 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        CubeTalk.onScreen = true;
         if (store.biometricLock() && !unlocked && canBiometric()) {
             promptBiometric();
         } else {
@@ -345,6 +346,7 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onPause() {
         super.onPause();
+        CubeTalk.onScreen = false;
         Store.listener = null;
         ui.removeCallbacks(live);
     }

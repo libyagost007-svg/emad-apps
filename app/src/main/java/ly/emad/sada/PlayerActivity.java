@@ -267,16 +267,18 @@ public class PlayerActivity extends AppCompatActivity {
         List<Asr.Seg> segs = Transcripts.load(this, rec.file);
         if (segs.isEmpty()) {
             act.setVisibility(View.VISIBLE);
+            ((TextView) act).setText("فرّغ");
             findViewById(R.id.txCopy).setVisibility(View.GONE);
             findViewById(R.id.txEditBtn).setVisibility(View.GONE);
             st.setVisibility(View.VISIBLE);
             String err = Transcripts.lastError(rec);
             st.setText(err != null ? "ما زبطش التفريغ: " + err :
                     Transcripts.has(this, rec) ? "ما فيش كلام واضح في التسجيل." :
-                    (Transcripts.available(this) ? "اضغط «فرّغ لنص» وتقرا المكالمة بدل ما تسمعها." : "نزّل محرك التفريغ مرة وحدة من الإعدادات، وبعدها يخدم بدون نت."));
+                    (Transcripts.available(this) ? "اضغط «فرّغ» وتقرا المكالمة بدل ما تسمعها." : "نزّل محرك التفريغ مرة وحدة من الإعدادات، وبعدها يخدم بدون نت."));
             return;
         }
-        act.setVisibility(View.GONE);
+        act.setVisibility(View.VISIBLE);
+        ((TextView) act).setText("عاود");
         findViewById(R.id.txCopy).setVisibility(View.VISIBLE);
         findViewById(R.id.txEditBtn).setVisibility(View.VISIBLE);
         st.setVisibility(View.GONE);
@@ -330,6 +332,20 @@ public class PlayerActivity extends AppCompatActivity {
                     .setMessage("التفريغ يخدم داخل جوالك بدون نت. يحتاج تنزيل المحرك مرة وحدة (قرابة 870 م.ب) من الإعدادات.")
                     .setPositiveButton("فتح الإعدادات", (d, w) -> startActivity(new Intent(this, SettingsActivity.class)))
                     .setNegativeButton("لاحقًا", null)
+                    .show();
+            return;
+        }
+        if (!Transcripts.load(this, rec.file).isEmpty()) {
+            // فيه نص: نعاودوا التفريغ بعد تأكيد، لأن النص الحالي (وتعديلاتك عليه) يتبدل
+            new AlertDialog.Builder(this)
+                    .setTitle("نعاودوا التفريغ؟")
+                    .setMessage("النص الحالي وأي تعديل درته عليه يتبدل بالنص الجديد.")
+                    .setPositiveButton("عاود", (d, w) -> {
+                        Transcripts.delete(this, rec.file);
+                        Transcripts.enqueueNow(this, rec, (segs, err) -> runOnUiThread(this::renderTranscript));
+                        renderTranscript();
+                    })
+                    .setNegativeButton("لا", null)
                     .show();
             return;
         }

@@ -44,7 +44,10 @@ public final class AudioEdit {
     // ---------------- فك الصيغ ----------------
 
     /** يفك ملف (مسار أو content://) لصوت خام أحادي. */
-    public static Pcm decode(Context ctx, String pathOrUri) throws IOException {
+    public static Pcm decode(Context ctx, String pathOrUri) throws IOException { return decode(ctx, pathOrUri, 0); }
+
+    /** نفسها، بس لو maxMs أكبر من صفر نفكوا أول maxMs بس (ما نضيعوش معالج على باقي الملف). */
+    public static Pcm decode(Context ctx, String pathOrUri, long maxMs) throws IOException {
         if (pathOrUri == null) throw new IOException("لا يوجد ملف");
         boolean content = pathOrUri.startsWith("content://");
         if (!content && pathOrUri.toLowerCase(Locale.ROOT).endsWith(".wav")) {
@@ -99,6 +102,7 @@ public final class AudioEdit {
                     if (ii >= 0) {
                         ByteBuffer b = dec.getInputBuffer(ii);
                         int n = b == null ? -1 : ex.readSampleData(b, 0);
+                        if (n >= 0 && maxMs > 0 && ex.getSampleTime() > maxMs * 1000L) n = -1;
                         if (n < 0) {
                             dec.queueInputBuffer(ii, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM);
                             inDone = true;
