@@ -392,7 +392,9 @@ def find_scrolling(spec, scrolls=5, avoid=(), min_h=None):
             return n
         if i < scrolls:
             if not ui.scroll(True, avoid, x=x):
-                break
+                time.sleep(0.6)  # a page still moving can leave no safe place to swipe for a moment: try once more
+                if not ui.scroll(True, avoid):
+                    break
         elif i < 2 * scrolls:
             ui.scroll(False, avoid, x=x)
     return None
@@ -1920,11 +1922,17 @@ def s_editor_heavy():
                 after = long_cells()
                 check([c[2] for c in after] == ["ئ", "=", "x"],
                       "holding ئ and sliding it to the left puts it first (ئ = x)", repr(after))
-                ed_home()
                 k = dock_key("ي")
                 if k:
                     pop, _ = long_press_popup(k, dock=True)
                     check(pop and pop[0] == "ئ", "the dock's long press on ي now starts with ئ", repr(pop))
+                # «لورا →» twice moves it back to the end (the later tests expect = x ئ)
+                ed_control("desc:اختيار ئ الأول")
+                ed_control("desc:نزّل ئ")
+                ed_control("desc:نزّل ئ")
+                back = long_cells()
+                check([c[2] for c in back] == ["=", "x", "ئ"], "«لورا →» moves ئ back step by step (= x ئ)", repr(back))
+                ed_home()
             dock_close_panel()
 
     def long_cmd():
@@ -2101,7 +2109,7 @@ def s_editor_heavy():
         if not ed_select(dash):
             bad("select «-»")
             return
-        if not ed_control("desc:حذف الزر"):
+        if not ed_control("desc:حذف الزر", scrolls=18):
             bad("button «حذف الزر»")
             return
         e = kb.wait_editor(lambda e: e.key(dash) is None, 3)
@@ -2382,7 +2390,7 @@ def s_settings_ui():
         check(st, "picking «موجة» gives the dock the ripple press effect at once", repr(kb.state(dock=True).get("press")))
     v = find_scrolling("desc:سرعة تأثير الضغط على الحرف القيمة", 5)
     check(v and v.text == "100%", "the press-effect speed slider shows its percentage «100%»", repr(v))
-    chip = tap_scrolling("desc:شكل الانبثاق: نطّة", 5)
+    chip = tap_scrolling("desc:شكل الانبثاق: نطّة", 9)
     if check(chip, "page motion: choice chip «شكل الانبثاق: نطّة»"):
         st = kb.wait_state(lambda s: (s.get("popup_ms") or "").endswith(" bounce"), 4, dock=True)
         check(st, "picking «نطّة» gives the dock the bounce popup effect at once", repr(kb.state(dock=True).get("popup_ms")))
