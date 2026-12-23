@@ -34,6 +34,15 @@ def jpeg_size(b):
         i += 2 + struct.unpack(">H", b[i + 2:i + 4])[0]
     return None
 
+import re
+def score(u, w=0, h=0):
+    # نفس قاعدة Engine.thumbScore في جالب
+    m = re.search(r"[?&]stp=([^&]+)", u); stp = m.group(1) if m else ""
+    crop = re.search(r"(^|_)c\d+\.\d+\.\d+\.\d+a", stp) is not None
+    sz = re.search(r"_[ps](\d+)x(\d+)", stp)
+    area = w * h if w and h else (int(sz.group(1)) * int(sz.group(2)) if sz else (100_000_000 if (stp or "cdninstagram" in u or "fbcdn" in u) else 1))
+    return area // 1000 if crop else area
+
 def ytdlp(*a):
     r = subprocess.run([sys.executable, "-m", "yt_dlp", *a], capture_output=True, text=True, timeout=120)
     return r.returncode, r.stdout, r.stderr
@@ -54,13 +63,14 @@ def check(code, label):
     for i, it in enumerate(items):
         fm = [f for f in (it.get("formats") or []) if f.get("vcodec") not in (None, "none")]
         th = it.get("thumbnails") or []
-        best = max(th, key=lambda t: (t.get("width") or 0) * (t.get("height") or 0)) if th else None
+        best = max(th, key=lambda t: score(t["url"], t.get("width") or 0, t.get("height") or 0)) if th else None
         kind = "video" if fm else ("image" if best else "none")
         log(f"  item {i+1}: {kind} formats={len(fm)} thumbs={len(th)} best={best and (best.get('width'), best.get('height'))} url={'yes' if it.get('url') else 'no'}")
         if kind == "image":
             req = urllib.request.Request(best["url"], headers={"User-Agent": UA, "Referer": "https://www.instagram.com/"})
             b = urllib.request.urlopen(req, timeout=30).read()
             wh = jpeg_size(b) if b[:2] == b"\xff\xd8" else None
+            log(f"    chosen stp={re.search(r'stp=([^&]+)', best['url']).group(1) if 'stp=' in best['url'] else '-'}")
             log(f"    direct download {len(b)} B {'jpeg' if b[:2]==b'\\xff\\xd8' else b[:4]} size={wh}")
             open(os.path.join(OUT, f"{label}-{code}-{i+1}.jpg"), "wb").write(b)
             ok = ok and len(b) > 20000 and (wh or (0, 0))[0] >= 640
