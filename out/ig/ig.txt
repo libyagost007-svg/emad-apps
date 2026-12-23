@@ -1,1 +1,4 @@
 real fetch, no account: restricted card shown
+auto-detected login and refetched
+public reel without account: preview OK
+DONE
