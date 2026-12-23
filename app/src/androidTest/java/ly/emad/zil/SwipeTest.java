@@ -121,7 +121,9 @@ public class SwipeTest {
         assertTrue("المعاينة ما زالت باينة", on(a -> a.pager.peekShown()));
         ev(MotionEvent.ACTION_UP, x1, cy); settle();
         assertEquals("لما رفع الصبع كمّل للوسائط", 1, tab());
-        assertTrue(!on(a -> a.pager.peekShown()) && Math.abs(on(a -> a.pager.pageX())) < 1);
+        boolean peek = on(a -> a.pager.peekShown());
+        float x = on(a -> a.pager.pageX());
+        assertTrue("الصفحة الجديدة في مكانها والمعاينة اختفت", !peek && Math.abs(x) < 1);
     }
 
     @Test public void s06_tapWhileSettlingGoesToTappedTab() {
