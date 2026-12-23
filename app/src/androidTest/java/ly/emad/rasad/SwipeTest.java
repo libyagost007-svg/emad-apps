@@ -98,8 +98,23 @@ public class SwipeTest {
         DeviceTest.clickText(a.getWindow().getDecorView(), names[k]);
     }
 
+    /** وصف للتشخيص: مكان وحجم منطقة الصفحات والنافذة وشن اللي تحت نص المنطقة. */
+    private String diag() {
+        return on(a -> {
+            View p = a.pager(), d = a.getWindow().getDecorView();
+            int[] o = new int[2], od = new int[2];
+            p.getLocationOnScreen(o); d.getLocationOnScreen(od);
+            StringBuilder b = new StringBuilder("pager=" + o[0] + "," + o[1] + " " + p.getWidth() + "x" + p.getHeight() + " shown=" + p.isShown()
+                    + " decor=" + od[0] + "," + od[1] + " " + d.getWidth() + "x" + d.getHeight() + " path=");
+            View v = p;
+            while (v != null) { b.append(v.getClass().getSimpleName()).append('(').append(v.getWidth()).append('x').append(v.getHeight()).append(")<");
+                v = v.getParent() instanceof View ? (View) v.getParent() : null; }
+            return b.toString();
+        });
+    }
+
     @Test public void s01_swipeWalksThroughAllTabsBothWays() {
-        for (int t = 1; t <= 2; t++) { swipe(nextDir(), .6f); assertEquals("السحب للتبويب " + t + " (لمسات وصلت=" + on(a -> a.pager().downs) + ")", t, tab()); }
+        for (int t = 1; t <= 2; t++) { swipe(nextDir(), .6f); assertEquals("السحب للتبويب " + t + " (لمسات وصلت=" + on(a -> a.pager().downs) + ") " + diag(), t, tab()); }
         for (int t = 1; t >= 0; t--) { swipe(-nextDir(), .6f); assertEquals("الرجوع بالسحب للتبويب " + t, t, tab()); }
     }
 
@@ -129,7 +144,7 @@ public class SwipeTest {
         drag(x0, cy, x1, cy, 400, false);
         SystemClock.sleep(300);
         float px = on(a -> a.pager().pageX());
-        assertTrue("الصفحة مشت مع الصبع: " + px + " لمسات وصلت=" + on(a -> a.pager().downs) + " تركيز=" + on(a -> a.hasWindowFocus()), Math.abs(px) > r[2] * .3f);
+        assertTrue("الصفحة مشت مع الصبع: " + px + " لمسات وصلت=" + on(a -> a.pager().downs) + " تركيز=" + on(a -> a.hasWindowFocus()) + " " + diag(), Math.abs(px) > r[2] * .3f);
         assertTrue("صفحة التبويب الجاي باينة", on(a -> a.pager().peekShown()));
         float pos = on(a -> a.pager().pos);
         assertTrue("الحبة الذهبية في النص بين التبويبين: " + pos, pos > .2f && pos < .8f);
