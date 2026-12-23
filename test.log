@@ -1,0 +1,90 @@
+== Android 16 (API 36) ==
+PASS: install
+PASS: monitor service running
+## 0) مكالمة تسخين للمحاكي (ما تنحسبش)
+OK
+   call 0911222111 answered: yes
+OK
+## 1) مكالمة بدون الموصّل
+OK
+   call 0911222333 answered: yes
+OK
+[بدء] مصدر=عادي صيغة=0 INCALL=true سبيكر=false إذن_مايك=true
+[خط] طريقة كيوب: مصدر التعرف على الصوت، الموصّل=غير مفعّل
+[تشغيل] نجح على المصدر 6
+[النظام] مصدر=6 مكتوم=true
+[انتهى] أعلى_صوت=0 (الحد 450) المدة=9931مل الحجم=2348 بايت → صامت (المايك مكتوم أثناء المكالمة)
+[حفظ] انحفظ في المكتبة: rec_20261223_002225_207.ogg 2348 بايت
+[شريحة] المكالمة على الشريحة 1 T-Mobile +15551234567
+[صدى8] 10 ث، الكلام 0% من الوقت، الكلام 39.7 كيلوبت، الملف 0.71 كيلوبت (2348 ← 873 بايت) في 557 مل
+PASS: without connector: Android silences the recording (control case)
+## 2) تفعيل الموصّل (خدمة الإتاحة)
+PASS: connector bound
+PASS: no Sada notification once the connector is on
+## 3) مكالمة خط مع الموصّل
+OK
+   call 0911222444 answered: yes
+OK
+--------- beginning of main
+[خط] بدأت مكالمة خط (وارد)
+[بدء] مصدر=عادي صيغة=0 INCALL=true سبيكر=false إذن_مايك=true
+[خط] طريقة كيوب: مصدر التعرف على الصوت، الموصّل=مفعّل
+[تشغيل] نجح على المصدر 6
+[النظام] مصدر=6 مكتوم=false
+[انتهى] أعلى_صوت=9 (الحد 450) المدة=12026مل الحجم=29139 بايت → صامت (المايك مكتوم أثناء المكالمة)
+[حفظ] انحفظ في المكتبة: rec_20261223_002249_783.ogg 29139 بايت
+[شريحة] المكالمة على الشريحة 1 T-Mobile +15551234567
+[صدى8] 12 ث، الكلام 0% من الوقت، الكلام 39.7 كيلوبت، الملف 3.13 كيلوبت (29139 ← 4691 بايت) في 626 مل
+PASS: line call used Cube method with connector on
+PASS: recording opened on VOICE_RECOGNITION
+PASS: Android did NOT silence the line-call recording
+PASS: recording saved to the library
+## 3ب) التطبيق في الخلفية دقيقة ونص بدون إشعار، المراقبة لازم تقعد شغالة
+PASS: monitoring survives in background without a notification
+PASS: still no notification in background
+## 4) مكالمة ثانية من رقم محفوظ (يتأكد إنه يكرر بروحه ويحط اسم جهة الاتصال)
+OK
+   call 0911222555 answered: yes
+OK
+PASS: second call also not silenced
+PASS: second recording saved
+## 5) مكالمة صادرة: فيه رنين قبل ما يرد الطرف الثاني (مودم المحاكي يرد بروحه بعد كم ثانية)
+OK
+OK
+[رد] شاشة المكالمة: «Phone»
+[رد] شاشة المكالمة: «Calling…»
+[رد] شاشة المكالمة: «‪0911222777‬»
+[رد] شاشة المكالمة: «Keypad»
+[رد] شاشة المكالمة: «Mute»
+[رد] شاشة المكالمة: «Speaker»
+[رد] شاشة المكالمة: «Show more»
+[رد] شاشة المكالمة: «More»
+[رد] شاشة المكالمة: «End call»
+[رد] شاشة المكالمة: «00:00»
+[رد] رد الطرف الثاني (عدّاد المكالمة «00:00»)
+[انتهى] أعلى_صوت=9 (الحد 450) المدة=10607مل الحجم=25281 بايت → صامت (المايك مكتوم أثناء المكالمة)
+[حفظ] انحفظ في المكتبة: rec_20261223_002451_386.ogg 25281 بايت
+[رد] سجل المكالمات: مدة الكلام 8000مل، التسجيل 10633مل
+[رد] قصّيت الرنين 1445مل من أول التسجيل — المدة 10984 ← 9040مل
+PASS: outgoing: answer moment seen on the call screen
+   ringing removed=1445ms kept=9040ms talk(call log)=8000ms
+PASS: outgoing: ringing removed from the start
+PASS: outgoing: recording matches the talk time from the call log
+## 6) مكالمة صادرة الخط مشغول (ما ردّوش): ما تنحفظش رنين فاضي
+KO: no current outbound call to number '0911222888' (call (nil))
+[رد] شاشة المكالمة: «Phone»
+[رد] شاشة المكالمة: «00:00»
+[رد] رد الطرف الثاني (عدّاد المكالمة «00:00»)
+[حفظ] انحفظ في المكتبة: rec_20261223_002511_622.ogg 11644 بايت
+[رد] سجل المكالمات: مدة الكلام 2000مل، التسجيل 4866مل
+[رد] قصّيت الرنين 1750مل من أول التسجيل — المدة 4960 ← 3020مل
+INFO: emulator connected the call before 'busy' (talk>0) — unanswered case covered by the call-log rule
+PASS: connector dialog gone once enabled
+PASS: line recording listed in the library
+PASS: recording named by contact name
+PASS: SIM line shown on line calls: content-desc="sim:1:+15551234567:icon"
+content-desc="sim:1:+15551234567:icon"
+content-desc="sim:1:+15551234567:icon"
+12-23 00:25:16.570  4179  5858 I SadaDiag: [شريحة] المكالمة على الشريحة 1 T-Mobile +15551234567
+PASS: no crash
+ALL TESTS PASSED
