@@ -70,7 +70,12 @@ class FlowTest {
         // نسكّروا الكيبورد ونستنوا الشاشة تهدى قبل ما نضغطوا احفظ
         androidx.test.espresso.Espresso.closeSoftKeyboard(); rule.waitForIdle(); Thread.sleep(1000)
         rule.onNodeWithContentDescription("احفظ نسخة جديدة").performClick()
-        waitDesc("الصفحة الجديدة", 30000); shot("10_result")
+        // لو الضغطة ضاعت نصوّروا الشاشة (دليل) ونعاودوا مرة
+        if (runCatching { waitDesc("الصفحة الجديدة", 15000) }.isFailure) {
+            shot("10_missed_click"); android.util.Log.w("khana", "save click missed, busy/notes on screen")
+            rule.onNodeWithContentDescription("احفظ نسخة جديدة").performClick(); waitDesc("الصفحة الجديدة", 30000)
+        }
+        shot("10_result")
         rule.onNodeWithContentDescription("الأصل").performClick(); Thread.sleep(800); shot("11_result_original")
         rule.onNodeWithContentDescription("احفظ PDF").performClick(); waitText("انحفظ PDF"); shot("12_saved_pdf")
         rule.runOnIdle { Nav.home(1) }; waitText("المخرجات"); shot("13_outputs")
