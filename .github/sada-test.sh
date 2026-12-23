@@ -127,11 +127,13 @@ adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 4
 shot "2-library"
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; UIX=$(adb shell cat /sdcard/ui.xml)
 echo "$UIX" | grep -q "تفعيل التقاط صوت المكالمة" && fail "connector dialog still shown after enabling" || pass "connector dialog gone once enabled"
-echo "$UIX" | grep -q "0911222444" && pass "line recording listed in the library" || fail "recording not listed in the library"
-if ! echo "$UIX" | grep -q "KhaledSharif"; then
+# مكالمة 120 زادت سطر فوق، فالتسجيلات القديمة ممكن تنزل تحت الشاشة: نمرّروا القائمة لو ما بانتش
+if ! echo "$UIX" | grep -q "KhaledSharif" || ! echo "$UIX" | grep -q "0911222444"; then
   adb shell input swipe 160 560 160 200 400; sleep 1
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; UIX="$UIX$(adb shell cat /sdcard/ui.xml)"
 fi
+echo "$UIX" | grep -q "0911222444" && pass "line recording listed in the library" || fail "recording not listed in the library"
+echo "$UIX" | grep -q "120" && pass "service-number recording listed in the library" || fail "120 recording not listed"
 echo "$UIX" | grep -q "KhaledSharif" && pass "recording named by contact name" || fail "contact name not shown for saved number"
 SIMD=$(echo "$UIX" | grep -o 'content-desc="sim:[^"]*"' | head -3)
 [ -n "$SIMD" ] && pass "SIM line shown on line calls: $SIMD" || echo "INFO: no SIM shown on the emulator's line call (call log account: $(adb shell content query --uri content://call_log/calls --projection subscription_id | head -2 | tr -d '\r'))"
