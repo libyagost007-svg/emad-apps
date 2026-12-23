@@ -102,6 +102,9 @@ public class TextLogicTest {
         assertEquals(2, TextLogic.lastCluster("😄😄"));
         assertEquals("👍🏽".length(), TextLogic.lastCluster("x👍🏽"));
         assertEquals(1, TextLogic.lastCluster("ab"));
+        assertEquals("👨‍👩‍👧".length(), TextLogic.lastCluster("a👨‍👩‍👧"));
+        assertEquals("🇱🇾".length(), TextLogic.lastCluster("x🇱🇾"));
+        assertEquals("بَ".length(), TextLogic.lastCluster("ابَ"));
         assertEquals(0, TextLogic.lastCluster(""));
     }
 }

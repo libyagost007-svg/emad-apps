@@ -251,12 +251,36 @@ public final class TextLogic {
         return ch >= '\u0620' && ch <= '\u064A' && "\u0621\u0622\u0623\u0624\u0625\u0627\u0629\u062F\u0630\u0631\u0632\u0648".indexOf(ch) < 0;
     }
 
-    /** Length (in chars) of the last character cluster of s (a whole emoji, a flag, a letter with its marks). */
+    /** Length (in chars) of the last character cluster of s: a whole emoji (skin tone, joined people, flags, keycaps), or a
+     *  letter with its marks. Done by hand so it is the same on every Android version. */
     public static int lastCluster(String s) {
         if (s == null || s.isEmpty()) return 0;
-        java.text.BreakIterator it = java.text.BreakIterator.getCharacterInstance();
-        it.setText(s);
-        int end = it.last(), prev = it.previous();
-        return prev == java.text.BreakIterator.DONE ? s.length() : end - prev;
+        int i = s.length();
+        int cp = s.codePointBefore(i);
+        i -= Character.charCount(cp);
+        // regional-indicator pair = one flag
+        if (isRegional(cp) && i > 0 && isRegional(s.codePointBefore(i))) return s.length() - (i - Character.charCount(s.codePointBefore(i)));
+        while (i > 0) {
+            int prev = s.codePointBefore(i);
+            if (isExtend(cp)) {              // cp extends prev (tone, VS16, keycap, tag, mark): take prev too
+                i -= Character.charCount(prev);
+                cp = prev;
+                continue;
+            }
+            if (prev == 0x200D) {            // ZWJ: the emoji before it is part of this one
+                i -= Character.charCount(prev);
+                if (i == 0) break;
+                cp = s.codePointBefore(i);
+                i -= Character.charCount(cp);
+                continue;
+            }
+            break;
+        }
+        return s.length() - i;
+    }
+
+    private static boolean isExtend(int cp) {
+        return (cp >= 0x1F3FB && cp <= 0x1F3FF) || cp == 0xFE0F || cp == 0xFE0E || cp == 0x20E3 || (cp >= 0xE0020 && cp <= 0xE007F)
+                || isMark(cp);
     }
 }
