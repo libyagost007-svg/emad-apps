@@ -195,21 +195,26 @@ public class DeviceTest {
         Battery.reset(c);
         SystemClock.sleep(2000);
         try {
-            fakeCharge(30, 85, 1_410_000, 3_995_000, 320);
+            // سعة البطارية الأصلية في المحاكي تختلف عن الجوال؛ نبني شحنة صحتها 94% من سعته هو
+            int design = Battery.design(c);
+            double cap = design > 0 ? design * 0.94 : 4700;
+            long uah0 = Math.round(cap * 1000 * 0.30), uah1 = Math.round(cap * 1000 * 0.85);
+            fakeCharge(30, 85, uah0, uah1, 320);
             java.util.List<Double> h = Health.parseList(Battery.prefs(c).getString("history", ""));
-            assertEquals("ما تعلّمش من الشحنة: " + Battery.prefs(c).getString("last_note", ""), 1, h.size());
-            assertEquals(4700, h.get(0), 30);
+            assertEquals("ما تعلّمش من الشحنة (السعة الأصلية " + design + "): " + Battery.prefs(c).getString("last_note", ""), 1, h.size());
+            assertEquals(cap, h.get(0), cap * 0.01);
             // قصيرة: ما تنحسبش
-            fakeCharge(60, 75, 3_000_000, 3_700_000, 300);
+            fakeCharge(60, 75, Math.round(cap * 600), Math.round(cap * 750), 300);
             assertTrue(Battery.prefs(c).getString("last_note", "").contains("أقل"));
             // سخونة: ما تنحسبش
-            fakeCharge(20, 90, 1_000_000, 4_290_000, 460);
+            fakeCharge(20, 90, Math.round(cap * 200), Math.round(cap * 900), 460);
             assertTrue(Battery.prefs(c).getString("last_note", "").contains("سخونة"));
             assertEquals(1, Health.parseList(Battery.prefs(c).getString("history", "")).size());
             Battery.Reading r = Battery.read(c);
             if (Battery.systemSoh(c) < 0 && Battery.prefs(c).getInt("samsung_soh", -1) < 0) {
                 assertTrue("المصدر: " + r.source, r.source.startsWith("تقدير"));
-                assertEquals(4700, r.capMah, 30);
+                assertEquals(cap, r.capMah, cap * 0.01);
+                assertEquals(94, r.pct);
             }
             Battery.reset(c);
             assertEquals(0, Health.parseList(Battery.prefs(c).getString("history", "")).size());
