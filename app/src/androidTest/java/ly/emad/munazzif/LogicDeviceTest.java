@@ -172,8 +172,12 @@ public class LogicDeviceTest {
         }
         try (java.io.InputStream in = c.getContentResolver().openInputStream(m.uri)) {
             String all = new String(in.readAllBytes(), "UTF-8");
-            assertTrue(all.contains("0913334455"));
-            assertTrue(all.contains("+218925550123"));
+            // الـ vcf يكتب الأرقام بمسافات وشرطات حسب ما يعرضها الجوال: نقارنوا الأرقام بس
+            StringBuilder lines = new StringBuilder();
+            for (String ln : all.split("\n")) if (ln.startsWith("TEL")) lines.append(ln.substring(ln.indexOf(':') + 1).replaceAll("[^0-9+]", "")).append('|');
+            assertTrue(lines.toString(), lines.toString().contains("0913334455|"));
+            assertTrue(lines.toString(), lines.toString().contains("+218925550123|"));
+            assertTrue(all.contains("FN:محمد الفيتوري"));
         }
     }
 
