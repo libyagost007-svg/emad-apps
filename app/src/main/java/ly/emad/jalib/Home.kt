@@ -173,7 +173,7 @@ fun HomeScreen(a: MainActivity) {
                         inf.playlist -> if (pickedEntries.size == inf.entries.size) "تحميل الكل (${inf.entries.size})" else "تحميل المختار (${pickedEntries.size})"
                         kind == Kind.VIDEO -> "تحميل الفيديو"; else -> "تحميل الصوت"
                     }
-                    BigButton(label, Icons.Rounded.Download, Modifier.fillMaxWidth().height(56.dp), enabled = !inf.playlist || pickedEntries.isNotEmpty()) {
+                    BigButton(label, Icons.Rounded.Download, Modifier.fillMaxWidth().height(56.dp).semantics { contentDescription = "زر التحميل" }, enabled = !inf.playlist || pickedEntries.isNotEmpty()) {
                         val (f, t) = if (trim) (range.start * inf.duration).toInt() to (range.endInclusive * inf.duration).toInt() else null to null
                         val h = if (kind == Kind.VIDEO) maxOf(height, 0) else 0
                         // الحجم المتوقع (لحد الواي فاي): جودة الفيديو اللي اخترتها، ولا الصوت تقريباً

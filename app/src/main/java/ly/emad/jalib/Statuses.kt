@@ -236,7 +236,7 @@ fun StatusesScreen(a: MainActivity) {
                 BigButton("اختار مجلد واتساب", Icons.Rounded.FolderOpen, Modifier.fillMaxWidth().height(56.dp)) { lost.forEach { Statuses.remove(c, it) }; pick.launch(Statuses.initialUri(false)) }
                 BigButton("واتساب أعمال", Icons.Rounded.Business, Modifier.fillMaxWidth(), primary = false) { pick.launch(Statuses.initialUri(true)) }
             } else {
-                BigButton(if (picked.isEmpty()) "اختار حالات من فوق" else "احفظ المختار (${picked.size})", Icons.Rounded.Download, Modifier.fillMaxWidth().height(56.dp), enabled = picked.isNotEmpty() && !busy) {
+                BigButton(if (picked.isEmpty()) "اختار حالات من فوق" else "احفظ المختار (${picked.size})", Icons.Rounded.Download, Modifier.fillMaxWidth().height(56.dp).semantics { contentDescription = "زر حفظ المختار" }, enabled = picked.isNotEmpty() && !busy) {
                     doSave(l.filter { it.key in picked })
                 }
                 val fresh = l.filter { it.key !in saved }

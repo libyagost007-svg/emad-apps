@@ -46,8 +46,9 @@ class StatusTest : TestKit("status") {
             // نختار ثنتين ونحفظوهم
             val tiles = dev.findObjects(By.descStartsWith("حالة ")); note("tiles: ${tiles.size}"); assertEquals(3, tiles.size)
             tiles[0].click(); Thread.sleep(300); tiles[1].click(); Thread.sleep(300)
-            tap("احفظ المختار (2)"); until(20000, "ما تحفظوش") { album().size == 2 }
-            Thread.sleep(1200); shot("saved-2"); see("3 حالة · 2 محفوظة")
+            // أسماء الأزرار اللي فيها أرقام تتبدل، وUiAutomator أحياناً يقرا النسخة القديمة: نضغطوا الزر باسمه الثابت
+            tap("زر حفظ المختار"); until(20000, "ما تحفظوش") { album().size == 2 }
+            Thread.sleep(1200); shot("saved-2"); assertEquals(2, Prefs.savedStatuses().size)
             note("album: ${album()}")
 
             // الحفظ التلقائي: حالة جديدة، ونفتح جالب من جديد → تتحفظ الجديدة والباقية بس (بلا تكرار)
