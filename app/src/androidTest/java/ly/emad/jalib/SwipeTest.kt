@@ -41,7 +41,15 @@ class SwipeTest {
     private var dir = 1
     private fun nextDir(): Int = dir
     /** Compose يعلّم التبويب المختار «محدد» أو «مؤشَّر» حسب نوع الزر. */
-    private fun sel(i: Int) = nav(i).let { it.isSelected || it.isChecked }
+    private fun sel(i: Int) = nav(i).let { it.isSelected || it.isChecked } || pillUnder(i)
+    /** الحبة الزرقا الفاتحة (Ice) تحت أيقونة التبويب: نقرو لون نقطة داخل الحبة وبرا الأيقونة من صورة الشاشة. */
+    private fun pillUnder(i: Int): Boolean {
+        val b = nav(i).visibleBounds; val d = c.resources.displayMetrics.density
+        val shot = ins.uiAutomation.takeScreenshot() ?: return false
+        val px = shot.getPixel((b.centerX() - 22 * d).toInt(), (b.top + 16 * d).toInt())
+        val r = android.graphics.Color.red(px); val g = android.graphics.Color.green(px); val bl = android.graphics.Color.blue(px)
+        return bl > 230 && r in 200..240 && g in 225..250   // Ice = #E8F0FC، والأبيض 255,255,255
+    }
     private fun onScreen(o: androidx.test.uiautomator.UiObject2) = runCatching { val b = o.visibleBounds; b.width() > 4 && b.height() > 4 && b.centerX() in 0 until dev.displayWidth }.getOrDefault(false)
 
     private fun swipe(dir: Int, frac: Float = .6f, steps: Int = 12, y: Int = -1) {
@@ -71,7 +79,7 @@ class SwipeTest {
 
     @Test fun t01_swipeWalksThroughAllTabsBothWays() {
         shot("01_home")
-        for (t in 1..3) { swipeNext(); waitTab(t); assertEquals("السحب للتبويب رقم $t", t, tab()); assertTrue(labels[t] + " مختار", sel(t)) }
+        for (t in 1..3) { swipeNext(); waitTab(t); assertEquals("السحب للتبويب رقم $t", t, tab()); assertTrue(labels[t] + " مختار", sel(t)); assertFalse(labels[t - 1] + " ما عادش مختار", pillUnder(t - 1)) }
         shot("01_last")
         for (t in 2 downTo 0) { swipePrev(); waitTab(t); assertEquals("الرجوع بالسحب للتبويب رقم $t", t, tab()) }
     }
@@ -118,8 +126,9 @@ class SwipeTest {
     }
 
     @Test fun t08_noSwipeUnderSettingsPage() {
+        val r = pages()   // نحسبوها قبل ما تغطيها صفحة الإعدادات
         dev.wait(Until.findObject(By.desc("الإعدادات")), 5000)!!.click(); Thread.sleep(1200)
-        val r = dev.displayHeight / 2; swipe(nextDir(), y = r); Thread.sleep(800)
+        val half = (r.width() * .3f).toInt(); dev.swipe(r.centerX() - nextDir() * half, r.centerY(), r.centerX() + nextDir() * half, r.centerY(), 12); Thread.sleep(800)
         assertEquals("السحب ما يخدمش والإعدادات مفتوحة", 0, tab())
         var page: String? = null; ins.runOnMainSync { page = actMain().page }; assertEquals("settings", page)
         dev.pressBack(); Thread.sleep(800)
