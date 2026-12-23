@@ -452,7 +452,13 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
         a.toast("رجعنا خطوة");
     }
 
+    private LongRow longRow;
+    private List<String> longItems;
+    private int longSel = -1;
+    private String longFor;
+
     private void addListEditor(LinearLayout card, KeyDef k) {
+        if (!String.valueOf(k.id).equals(longFor)) { longSel = -1; longFor = String.valueOf(k.id); }
         card.addView(label("الرمز اللي فوق الحرف"));
         EditText hint = Ui.field(c, "مثلاً ! ولا @ (فاضي = بدون)", "الرمز في الزاوية");
         hint.setSingleLine(true);
@@ -476,23 +482,44 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
         card.addView(show, Ui.lpm(Ui.MATCH, Ui.WRAP, c, 0, 4, 0, 4));
         card.addView(Ui.note(c, "المخفي يقعد أول اختيار في القائمة بالضغط المطوّل."));
 
-        card.addView(label("القائمة بالضغط المطوّل" + (k.pops.isEmpty() ? " (فاضية)" : "")));
-        for (int i = 0; i < k.pops.size(); i++) {
-            final int idx = i;
-            String p = k.pops.get(i);
-            LinearLayout row = Ui.hbox(c);
-            row.setPadding(Ui.dp(c, 10), Ui.dp(c, 4), Ui.dp(c, 4), Ui.dp(c, 4));
-            row.setBackground(Ui.round(0x12FFFFFF, Ui.dp(c, 12)));
-            TextView t = Ui.text(c, p, 18, 600, Ui.TEXT);
-            t.setContentDescription("اختيار " + p);
-            row.addView(t, Ui.lp(0, Ui.WRAP, 1));
-            row.addView(Ui.small(c, "↑", "طلّع " + p, v -> { if (EditOps.movePop(k, idx, -1)) { commit(); refreshPanel(); } }));
-            row.addView(Ui.small(c, "↓", "نزّل " + p, v -> { if (EditOps.movePop(k, idx, 1)) { commit(); refreshPanel(); } }), gapStart());
-            TextView del = Ui.small(c, "✕", "شيل " + p, v -> { if (EditOps.removePop(k, idx)) { commit(); refreshPanel(); } });
-            del.setTextColor(Ui.DANGER);
-            row.addView(del, gapStart());
-            card.addView(row, Ui.lpm(Ui.MATCH, Ui.WRAP, c, 0, 4, 0, 0));
-        }
+        List<String> items = EditOps.longList(k);
+        card.addView(label("القائمة بالضغط المطوّل" + (items.isEmpty() ? " (فاضية)" : "")));
+        if (!items.isEmpty()) {
+            // like the popup itself: left to right, the first in blue; hold a letter and slide it to move it
+            if (longSel >= items.size()) longSel = -1;
+            boolean hiddenFirst = k.hint != null && !k.hint.isEmpty() && (k.hintShow == KeyDef.HINT_NEVER
+                    || (k.hintShow != KeyDef.HINT_ALWAYS && !d.b(Prefs.SYMBOL_HINTS, true)));
+            longRow = new LongRow(c);
+            longItems = items;
+            longRow.set(items, hiddenFirst, longSel, new LongRow.Listener() {
+                @Override public void picked(int i) { longSel = longSel == i ? -1 : i; refreshPanel(); }
+                @Override public void moved(int from, int to) {
+                    if (EditOps.moveLong(k, from, to)) { longSel = to; commit(); refreshPanel(); }
+                }
+            });
+            card.addView(longRow, Ui.lpm(Ui.MATCH, Ui.WRAP, c, 0, 4, 0, 2));
+            card.addView(Ui.note(c, "الأول من اليسار هو اللي تحت صبعك. اضغط مطوّل على حرف واسحبه يمين ولا يسار."));
+            if (longSel >= 0) {
+                final int i = longSel;
+                String p = items.get(i);
+                LinearLayout acts = Ui.hbox(c);
+                TextView fw = Ui.secondary(c, "← لقدّام", v -> { if (EditOps.moveLong(k, i, i - 1)) { longSel = i - 1; commit(); refreshPanel(); } });
+                fw.setContentDescription("طلّع " + p);
+                fw.setEnabled(i > 0);
+                fw.setAlpha(i > 0 ? 1f : 0.4f);
+                TextView bk = Ui.secondary(c, "لورا →", v -> { if (EditOps.moveLong(k, i, i + 1)) { longSel = i + 1; commit(); refreshPanel(); } });
+                bk.setContentDescription("نزّل " + p);
+                bk.setEnabled(i < items.size() - 1);
+                bk.setAlpha(i < items.size() - 1 ? 1f : 0.4f);
+                TextView del = Ui.danger(c, "شيل «" + p + "»", v -> { if (EditOps.removeLong(k, i)) { longSel = -1; commit(); refreshPanel(); } });
+                del.setContentDescription("شيل " + p);
+                acts.addView(fw, Ui.lp(0, Ui.WRAP, 1));
+                acts.addView(bk, Ui.lpm(0, Ui.WRAP, c, 6, 0, 6, 0));
+                ((LinearLayout.LayoutParams) bk.getLayoutParams()).weight = 1;
+                acts.addView(del, Ui.lp(0, Ui.WRAP, 1));
+                card.addView(acts, Ui.lpm(Ui.MATCH, Ui.WRAP, c, 0, 6, 0, 0));
+            }
+        } else { longRow = null; longItems = null; }
         LinearLayout add = Ui.hbox(c);
         EditText nf = Ui.field(c, "حرف جديد", "حرف جديد للقائمة");
         nf.setSingleLine(true);
@@ -513,6 +540,7 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
             boolean hadCmd = k.longCmd != null;
             if (!EditOps.addPop(k, st)) { a.toast("«" + st + "» موجود في القائمة"); return; }
             pendingPop = "";
+            longSel = EditOps.longList(k).size() - 1;
             if (hadCmd) a.toast("انمسح أمر الضغط المطوّل");
             a.hideKeyboard();
             commit();
@@ -689,6 +717,8 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
         s.append("rows ").append(work.rows(page).size()).append('\n');
         s.append("drag ").append(canvas.dragging() ? 1 : 0).append('\n');
         for (String w : EditOps.warnings(work)) s.append("warn ").append(w).append('\n');
+        if (longRow != null && longRow.isAttachedToWindow() && longItems != null) longRow.testLines(s, longItems);
+        s.append("long_sel ").append(longSel).append('\n');
         EditorOut.write(c, e.toString(), s.toString());
     }
 

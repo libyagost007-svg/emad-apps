@@ -236,6 +236,31 @@ public final class EditOps {
         return true;
     }
 
+    /** The long-press list as it shows (corner symbol first, then the list). */
+    public static List<String> longList(KeyDef k) { return k.popChoices(true); }
+
+    /** Moves item from → to in the list as it shows (3.1.1, dragged in the key card). The first item stays the corner symbol
+     *  when the key has one, so the one moved to the front becomes the corner symbol. */
+    public static boolean moveLong(KeyDef k, int from, int to) {
+        List<String> l = longList(k);
+        if (from < 0 || from >= l.size() || to < 0 || to >= l.size() || from == to) return false;
+        l.add(to, l.remove(from));
+        boolean hasHint = k.hint != null && !k.hint.isEmpty();
+        k.pops.clear();
+        if (hasHint) { k.hint = l.get(0); k.pops.addAll(l.subList(1, l.size())); }
+        else k.pops.addAll(l);
+        return true;
+    }
+
+    /** Removes item i of the list as it shows (the corner symbol when i = 0 and the key has one). */
+    public static boolean removeLong(KeyDef k, int i) {
+        boolean hasHint = k.hint != null && !k.hint.isEmpty();
+        if (hasHint && i == 0) { k.hint = null; return true; }
+        List<String> l = longList(k);
+        if (i < 0 || i >= l.size()) return false;
+        return k.pops.remove(l.get(i));
+    }
+
     public static boolean removePop(KeyDef k, int i) {
         if (i < 0 || i >= k.pops.size()) return false;
         k.pops.remove(i);

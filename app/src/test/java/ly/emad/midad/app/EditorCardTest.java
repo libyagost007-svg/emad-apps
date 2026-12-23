@@ -105,4 +105,39 @@ public class EditorCardTest {
         assertEquals("يدير: تحديد الكل", EditOps.longShows(ta));
         assertEquals("ما يطلع شي", EditOps.longShows(EditOps.textKey("لا")));
     }
+
+    @Test public void draggingInTheRowMovesTheChoiceAndTheFrontOneIsTheCornerSymbol() {
+        KeyDef k = new KeyDef();
+        k.out = "ي";
+        k.hint = "=";
+        k.pops.add("ى");
+        k.pops.add("ئ");
+        assertEquals(java.util.Arrays.asList("=", "ى", "ئ"), EditOps.longList(k));
+        // ئ to the front: it becomes the corner symbol and the first under the finger
+        assertTrue(EditOps.moveLong(k, 2, 0));
+        assertEquals("ئ", k.hint);
+        assertEquals(java.util.Arrays.asList("ئ", "=", "ى"), EditOps.longList(k));
+        // one step right
+        assertTrue(EditOps.moveLong(k, 0, 1));
+        assertEquals(java.util.Arrays.asList("=", "ئ", "ى"), EditOps.longList(k));
+        assertFalse(EditOps.moveLong(k, 0, 3));
+        assertFalse(EditOps.moveLong(k, 1, 1));
+        // removing the first removes the corner symbol
+        assertTrue(EditOps.removeLong(k, 0));
+        assertNull(k.hint);
+        assertEquals(java.util.Arrays.asList("ئ", "ى"), EditOps.longList(k));
+    }
+
+    @Test public void aKeyWithoutCornerSymbolJustReorders() {
+        KeyDef k = new KeyDef();
+        k.out = "ا";
+        k.pops.add("أ");
+        k.pops.add("إ");
+        k.pops.add("آ");
+        assertTrue(EditOps.moveLong(k, 0, 2));
+        assertNull(k.hint);
+        assertEquals(java.util.Arrays.asList("إ", "آ", "أ"), EditOps.longList(k));
+        assertTrue(EditOps.removeLong(k, 1));
+        assertEquals(java.util.Arrays.asList("إ", "أ"), EditOps.longList(k));
+    }
 }
