@@ -1,6 +1,6 @@
-name: Build Khana APK
+name: Speed lab Khana (no release)
 on:
-  push: { branches: [khana, khana-qa] }
+  push: { branches: [speed2-lab-khana] }
 permissions: { contents: write }
 concurrency: { group: "khana-${{ github.ref_name }}", cancel-in-progress: true }
 jobs:
