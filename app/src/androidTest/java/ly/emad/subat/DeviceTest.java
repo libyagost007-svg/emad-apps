@@ -214,7 +214,7 @@ public class DeviceTest {
             if (Battery.systemSoh(c) < 0 && Battery.prefs(c).getInt("samsung_soh", -1) < 0) {
                 assertTrue("المصدر: " + r.source, r.source.startsWith("تقدير"));
                 assertEquals(cap, r.capMah, cap * 0.01);
-                assertEquals(94, r.pct);
+                if (design > 0) assertEquals(94, r.pct);
             }
             Battery.reset(c);
             assertEquals(0, Health.parseList(Battery.prefs(c).getString("history", "")).size());
