@@ -105,6 +105,20 @@ final class LiveDock extends LinearLayout {
 
     boolean folded() { return folded; }
 
+    /** Never more than the column can give while leaving the page some height. When the phone keyboard opens, the window
+     *  shrinks one layout pass before the dock steps aside; measured at full height in that pass, the dock left the page
+     *  0 px, and Android drops the focus of a field that is inside a view of no height (View.sizeChange → clearFocus):
+     *  the field he had just tapped lost its focus and his first letters went nowhere. */
+    @Override protected void onMeasure(int widthSpec, int heightSpec) {
+        int mode = MeasureSpec.getMode(heightSpec);
+        if (mode != MeasureSpec.UNSPECIFIED) {
+            int size = MeasureSpec.getSize(heightSpec);
+            int cap = Math.max(0, size - Ui.dp(getContext(), 160));
+            if (cap < size) heightSpec = MeasureSpec.makeMeasureSpec(cap, MeasureSpec.AT_MOST);
+        }
+        super.onMeasure(widthSpec, heightSpec);
+    }
+
     /** The phone keyboard is up for a field of the page: the dock steps aside. */
     void setImeUp(boolean up) {
         if (imeUp == up) return;
