@@ -1,22 +1,9 @@
 
 ly.emad.jalib.FlowTest:.
-ly.emad.jalib.SwipeTest:...
-Error in t05_pageFollowsFingerAndIndicatorMovesOnlyOnRelease(ly.emad.jalib.SwipeTest):
-java.lang.AssertionError: الصفحة الجاية بانت وأنت تسحب
-	at org.junit.Assert.fail(Assert.java:89)
-	at org.junit.Assert.assertTrue(Assert.java:42)
-	at ly.emad.jalib.SwipeTest.t05_pageFollowsFingerAndIndicatorMovesOnlyOnRelease(SwipeTest.kt:115)
-.........
+ly.emad.jalib.SwipeTest:.............
 
-Time: 250.46
-There was 1 failure:
-1) t05_pageFollowsFingerAndIndicatorMovesOnlyOnRelease(ly.emad.jalib.SwipeTest)
-java.lang.AssertionError: الصفحة الجاية بانت وأنت تسحب
-	at org.junit.Assert.fail(Assert.java:89)
-	at org.junit.Assert.assertTrue(Assert.java:42)
-	at ly.emad.jalib.SwipeTest.t05_pageFollowsFingerAndIndicatorMovesOnlyOnRelease(SwipeTest.kt:115)
+Time: 333.09
 
-FAILURES!!!
-Tests run: 14,  Failures: 1
+OK (14 tests)
 
 
