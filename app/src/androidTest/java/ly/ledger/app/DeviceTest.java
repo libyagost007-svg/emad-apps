@@ -270,4 +270,78 @@ public class DeviceTest {
         try { s.close(); } catch (RuntimeException ignored) { }   // the activity was brought back by us, not by the scenario
     }
 
+    String waitJs(ActivityScenario<MainActivity> s, String cond, long ms) throws Exception {
+        long t0 = SystemClock.elapsedRealtime(); String v = null;
+        while (SystemClock.elapsedRealtime() - t0 < ms) { v = js(s, cond); if ("true".equals(v)) return v; SystemClock.sleep(300); }
+        return v;
+    }
+
+    // 13. 2.0.2: signed in before, the app opens straight on the 4-digit code with no server wait and no loader flash.
+    //     Then the cases from the preview: 5 wrong codes, right code, incoming call above the code screen,
+    //     back from the background shows the code again, 15 minutes idle locks without signing out.
+    @Test public void h1_codeOnlyLoginAndCases() throws Exception {
+        ActivityScenario<MainActivity> s = ActivityScenario.launch(MainActivity.class);
+        assertEquals("true", waitJs(s, "!!document.getElementById('lUser')", 30_000));
+        SystemClock.sleep(4000);
+        js(s, "(function(){['registerFcmToken','prefetchCallIce','watchIncomingCalls','watchMyCalls','watchManagerLabels','shareNativeSession','retryPendingReceipts','maybeShowReadiness','watchHolderPermissions'].forEach(n=>{try{window[n]=function(){};eval(n+'=function(){}')}catch(e){}});"
+            + "cleanupStaleCallDocs=()=>Promise.resolve();window.__errs=[];addEventListener('error',e=>__errs.push(String(e.message)));"
+            + "localStorage.setItem('ledger_role_test-manager','1');const salt='00112233445566778899aabbccddeeff';"
+            + "pinHash('test-manager','1234',salt).then(h=>{localStorage.setItem(pinKey('test-manager'),JSON.stringify({salt,hash:h}));window.__pin=1});return ''})()");
+        assertEquals("true", waitJs(s, "window.__pin===1", 5000));
+        String open = "(function(){window.__loader=false;window.__gateAt=0;const r0=render;render=function(){r0.apply(this,arguments);if(document.getElementById('app').innerHTML.includes('جاري تحديد'))window.__loader=true;};"
+            + "new MutationObserver(()=>{if(!window.__gateAt&&document.getElementById('pinGate'))window.__gateAt=performance.now();}).observe(document.body,{childList:true});"
+            + "window.__t0=performance.now();onUser({uid:'test-manager',email:'0910000000@ledger-users.app',refreshToken:''});return ''})()";
+        js(s, open);
+        assertEquals("code screen shows", "true", waitJs(s, "!!document.getElementById('pinGate')", 5000));
+        String speed = js(s, "JSON.stringify({ms:Math.round(window.__gateAt-window.__t0),loader:window.__loader,admin:!RO,phoneBox:!!document.getElementById('lUser')})");
+        Log.i(TAG, "PROOF code screen after " + speed);
+        shot("13a-code-screen");
+        assertTrue("no loader flash: " + speed, speed.contains("loader\\\":false"));
+        assertTrue("no phone/password box: " + speed, speed.contains("phoneBox\\\":false"));
+        int ms = Integer.parseInt(speed.replaceAll(".*ms\\\\\":(-?\\d+).*", "$1"));
+        assertTrue("opens in under 1 s, was " + ms + " ms", ms >= 0 && ms < 1000);
+
+        // 5 wrong codes lock for a minute; the right code is refused while locked
+        for (int i = 0; i < 5; i++) { js(s, "document.getElementById('pin1').value='9999';submitPinGate(false);''"); SystemClock.sleep(400); }
+        String m1 = js(s, "document.getElementById('pinMsg').textContent");
+        js(s, "document.getElementById('pin1').value='1234';submitPinGate(false);''"); SystemClock.sleep(600);
+        String m2 = js(s, "document.getElementById('pinMsg').textContent+'|'+privateUnlocked");
+        Log.i(TAG, "PROOF 5 wrong codes: " + m1 + " / then right code: " + m2);
+        shot("13b-locked-after-5");
+        assertTrue("locked after 5 wrong: " + m1, m1.contains("تم قفل المحاولة"));
+        assertTrue("right code refused while locked: " + m2, m2.contains("محاولات كثيرة") && m2.contains("false"));
+        js(s, "pinLockedUntil=0;document.getElementById('pin1').value='1234';submitPinGate(false);''");
+        assertEquals("right code opens", "true", waitJs(s, "privateUnlocked&&!document.getElementById('pinGate')", 5000));
+        shot("13c-unlocked");
+
+        // 15 minutes idle: locks with the code, still signed in
+        js(s, "lastActivity=Date.now()-16*60*1000;lockApp('idle');''");
+        String idle = js(s, "JSON.stringify({gate:!!document.getElementById('pinGate'),signedIn:!!me,locked:!privateUnlocked})");
+        Log.i(TAG, "PROOF idle: " + idle);
+        assertTrue("idle locks, stays signed in: " + idle, idle.contains("gate\\\":true") && idle.contains("signedIn\\\":true") && idle.contains("locked\\\":true"));
+
+        // an incoming call shows above the code screen and can be answered; accounts stay locked
+        js(s, "openSheet('<h2 id=\"callTest\">مكالمة واردة</h2><button class=\"btn main\" id=\"ansTest\">رد</button>');''");
+        SystemClock.sleep(500);
+        String top = js(s, "(function(){const b=document.getElementById('ansTest').getBoundingClientRect();const el=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2);return JSON.stringify({onTop:!!el&&!!el.closest('#sheet'),locked:!privateUnlocked})})()");
+        Log.i(TAG, "PROOF call above code screen: " + top);
+        shot("13d-call-above-code");
+        assertTrue("call answerable above the code screen: " + top, top.contains("onTop\\\":true") && top.contains("locked\\\":true"));
+        js(s, "closeSheet();''");
+
+        // unlock, go to the background, come back: code screen again
+        js(s, "document.getElementById('pin1').value='1234';submitPinGate(false);''");
+        assertEquals("true", waitJs(s, "privateUnlocked", 5000));
+        dev.pressHome(); SystemClock.sleep(2500);
+        c.startActivity(new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        String back = waitJs(s, "!privateUnlocked&&!!document.getElementById('pinGate')", 8000);
+        Log.i(TAG, "PROOF back from background shows the code: " + back);
+        shot("13e-back-code");
+        assertEquals("code screen after coming back", "true", back);
+        String errs = js(s, "JSON.stringify(__errs)");
+        assertEquals("no script errors", "\"[]\"", errs);
+        js(s, "localStorage.removeItem('ledger_role_test-manager');localStorage.removeItem(pinKey('test-manager'));''");
+        try { s.close(); } catch (RuntimeException ignored) { }
+    }
+
 }

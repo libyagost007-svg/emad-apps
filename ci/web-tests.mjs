@@ -48,6 +48,24 @@ t('ICE servers cached 30 minutes, not 24 hours', () => assert.doesNotMatch(all, 
 t('receipts never saved inside the account doc', () => assert.doesNotMatch(all, /receipt(Data|B64|Base64)\s*:/));
 t('restore merges and never deletes accounts', () => assert.doesNotMatch(fnBody('doRestore'), /\.delete\(\)/));
 
+
+// 2.0.2: sign in once, then the 4-digit code only; no 3-second wait or flicker.
+t('signing in keeps the session on this phone', () => { const b = fnBody('login'); assert.match(b, /Persistence\.LOCAL/); assert.doesNotMatch(b, /Persistence\.NONE/); assert.doesNotMatch(all, /id="rememberMe"/); });
+t('15 minutes idle locks with the code and never signs out', () => { const b = fnBody('startSessionTimer'); assert.match(b, /lockApp\(/); assert.doesNotMatch(b, /idleLogout|signOut/); assert.doesNotMatch(b, /if\(rememberMe\)return/); });
+t('idle check runs every 30 s, only while the app is on screen', () => { assert.match(fnBody('startSessionTimer'), /,30000\)/); assert.match(all, /clearInterval\(sessionTimer\);sessionTimer=null;lockPrivate\('background'\)/); });
+t('the code screen never covers an incoming or live call', () => {
+  const z = +fnBody('pinGateHTML').match(/z-index:(\d+)/)[1];
+  const zs = sel => +html.match(new RegExp('\\.' + sel + '\\{[^}]*?z-index:(\\d+)'))[1];
+  assert.ok(z < zs('shade') && z < 9999 && z > zs('calls-bottom') && z > zs('fab') && z > zs('bar'), 'gate z ' + z);
+  assert.match(fnBody('autoGate'), /liveCall\(\)\|\|incomingPromptId/);
+});
+t('remembered role: no server wait before the first screen', () => { const b = fnBody('onUser'); assert.match(b, /ledger_role_/); assert.match(b, /if\(cachedRole===null\)\{/); assert.match(b, /location\.reload\(\)/); });
+t('one draw after sign-in, then the code screen', () => assert.match(fnBody('onUser'), /ensurePrivatePin\(me\.uid\)\.then\(\(\)=>\{if\(!me\)return;autoGate\(\);\}\)/));
+t('coming back to the app shows the code screen', () => assert.match(all, /setTimeout\(autoGate,0\)/));
+t('wrong code 5 times locks for a minute', () => assert.match(fnBody('submitPinGate'), /pinAttempts>=5\)\{pinLockedUntil=Date\.now\(\)\+60000/));
+t('forgot code needs the account password', () => assert.match(fnBody('forgotPrivatePin'), /reauthenticateWithCredential/));
+t('signing out forgets the remembered role', () => assert.match(fnBody('logout'), /removeItem\('ledger_role_'/));
+
 // Pure helpers
 const pureSrc = html.slice(html.indexOf('/*PURE-BEGIN*/'), html.indexOf('/*PURE-END*/'));
 const ctx = { module: { exports: null }, TextEncoder, Uint8Array, Uint32Array, Math, Date, String, Number, Set, Object, Array, JSON };

@@ -231,7 +231,7 @@ function stopRinging(callId,reason){
   try{const id=callId||activeCallId;if(id&&window.Android?.cancelCallNotification)Android.cancelCallNotification(id);}catch(e){}
   if(reason)callDebugStep('ringing stopped ('+reason+')');
 }
-const APP_BUILD_VERSION='2.0.1',APP_BUILD_TIME='2026-12-23';
+const APP_BUILD_VERSION='2.0.2',APP_BUILD_TIME='2026-12-23';
 let callStream=null,callAudioOn=true,callVideoOn=true,callSpeakerOn=true,callModeVideo=false,callConnectedAt=0,mediaPermissionReady=false,callIceQueue=[],activeCallId=null,callDocId='—',callCallerUid='—',callCalleeUid='—',callRole='—',answerApplied=false,callInProgress=false,incomingPromptId=null,callSignalUnsubs=[],callAttemptTimer=null,firstCandidateWriteLogged=false;
 try{['callInProgress','activeCallId','ledger_callInProgress','ledger_activeCallId'].forEach(k=>{localStorage.removeItem(k);sessionStorage.removeItem(k);});}catch(e){}
 const FORCE_RELAY=localStorage.getItem('ledger_force_relay')==='1';
@@ -485,10 +485,13 @@ async function cleanupActiveCallDocs(uid,reason){
 }
 async function cleanupStaleCallDocs(uid){return cleanupActiveCallDocs(uid,'startup cleanup');}
 window.addEventListener('focus',()=>{if(!document.hidden)resetIdleCallState();});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)resetIdleCallState();else lockPrivate('background');});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){resetIdleCallState();if(me&&roleReady)startSessionTimer();setTimeout(autoGate,0);}else{clearInterval(sessionTimer);sessionTimer=null;lockPrivate('background');}});
 document.addEventListener('visibilitychange',()=>{if(!callStream)return;const tracks=callStream.getVideoTracks();if(!tracks.length)return;tracks.forEach(t=>t.enabled=!document.hidden);callDebugStep(document.hidden?'video disabled (background)':'video re-enabled (resume)');});
 function touchSession(){if(me){lastActivity=Date.now();touchPrivate();}}
-function startSessionTimer(){clearInterval(sessionTimer);if(rememberMe)return;lastActivity=Date.now();sessionTimer=setInterval(()=>{if(me&&!liveCall()&&Date.now()-lastActivity>=SESSION_LIMIT){clearInterval(sessionTimer);sessionTimer=null;toast('انتهت الجلسة بعد 15 دقيقة من عدم الاستخدام');idleLogout();}},1000);}
+function startSessionTimer(){clearInterval(sessionTimer);lastActivity=Date.now();sessionTimer=setInterval(()=>{if(me&&roleReady&&!liveCall()&&!incomingPromptId&&Date.now()-lastActivity>=SESSION_LIMIT){lastActivity=Date.now();lockApp('idle');}},30000);}
+/* 2.0.2: locking never signs out. It closes private forms and shows the code screen; calls still ring and can be answered. */
+function lockApp(reason){if(!me||!roleReady)return;lockPrivate(reason);closePrivateSheet();autoGate();}
+function autoGate(){if(!me||!roleReady||privateUnlocked||pinGateActive||liveCall()||incomingPromptId)return;if(RO&&!holderCanPrivate())return;if(!getPinRecord(me.uid))return;openPrivateSection();}
 function stopSessionTimer(){if(sessionTimer){clearInterval(sessionTimer);sessionTimer=null;}}
 document.addEventListener('click',touchSession,{passive:true});document.addEventListener('touchstart',touchSession,{passive:true});document.addEventListener('keydown',touchSession,{passive:true});document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me&&!liveCall()&&!rememberMe&&Date.now()-lastActivity>=SESSION_LIMIT){idleLogout();}});
 
@@ -513,7 +516,7 @@ async function pinHash(uid,pin,salt){const data=new TextEncoder().encode(salt+':
 function pinKey(uid){return 'ledger_private_pin_'+uid;}
 function getPinRecord(uid){try{return JSON.parse(localStorage.getItem(pinKey(uid))||'null');}catch(e){return null;}}
 function closePinGate(){const e=document.getElementById('pinGate');if(e)e.remove();pinGateActive=false;}
-function pinGateHTML(title,setup){return `<div id="pinGate" style="position:fixed;inset:0;z-index:10000;background:linear-gradient(145deg,#17243B,#304568);color:#fff;display:flex;align-items:center;justify-content:center;padding:24px;direction:rtl"><div style="width:min(420px,100%);text-align:center"><div style="display:flex;justify-content:center">${svgIcon('lock',52)}</div><h2>${title}</h2><div id="pinMsg" style="min-height:28px;color:#FDE68A;margin:12px">${setup?'أدخل رمزاً من 4 أرقام ثم أكّده':'أدخل رمز القسم الخاص'}</div><div style="display:flex;justify-content:center;gap:12px;margin:18px"><input id="pin1" inputmode="numeric" maxlength="4" type="password" style="font-size:30px;text-align:center;width:150px;border-radius:14px;padding:10px;letter-spacing:10px" autofocus></div>${setup?`<input id="pin2" inputmode="numeric" maxlength="4" type="password" placeholder="تأكيد الرمز" style="font-size:24px;text-align:center;width:190px;border-radius:14px;padding:10px;letter-spacing:8px">`:''}<button class="btn main" style="margin-top:18px;width:100%" onclick="submitPinGate(${setup?'true':'false'})">${setup?'حفظ الرمز':'فتح القسم الخاص'}</button>${setup?'':`<button class="btn sec" style="margin-top:10px;width:100%" onclick="forgotPrivatePin()">نسيت الرمز؟</button>`}<button class="btn sec" style="margin-top:10px;width:100%" onclick="cancelPinGate()">رجوع للمكالمات</button></div></div>`;}
+function pinGateHTML(title,setup){return `<div id="pinGate" style="position:fixed;inset:0;z-index:15;background:linear-gradient(145deg,#17243B,#304568);color:#fff;display:flex;align-items:center;justify-content:center;padding:24px;direction:rtl"><div style="width:min(420px,100%);text-align:center"><div style="display:flex;justify-content:center">${svgIcon('lock',52)}</div><h2>${title}</h2><div id="pinMsg" style="min-height:28px;color:#FDE68A;margin:12px">${setup?'أدخل رمزاً من 4 أرقام ثم أكّده':'أدخل رمز القسم الخاص'}</div><div style="display:flex;justify-content:center;gap:12px;margin:18px"><input id="pin1" inputmode="numeric" maxlength="4" type="password" style="font-size:30px;text-align:center;width:150px;border-radius:14px;padding:10px;letter-spacing:10px" autofocus></div>${setup?`<input id="pin2" inputmode="numeric" maxlength="4" type="password" placeholder="تأكيد الرمز" style="font-size:24px;text-align:center;width:190px;border-radius:14px;padding:10px;letter-spacing:8px">`:''}<button class="btn main" style="margin-top:18px;width:100%" onclick="submitPinGate(${setup?'true':'false'})">${setup?'حفظ الرمز':'فتح القسم الخاص'}</button>${setup?'':`<button class="btn sec" style="margin-top:10px;width:100%" onclick="forgotPrivatePin()">نسيت الرمز؟</button>`}<button class="btn sec" style="margin-top:10px;width:100%" onclick="cancelPinGate()">رجوع للمكالمات</button></div></div>`;}
 function showPinSetup(uid){return new Promise(resolve=>{pinGateActive=true;document.body.insertAdjacentHTML('beforeend',pinGateHTML('أنشئ رمزًا من 4 أرقام لحماية القسم الخاص',true));window._pinResolve=resolve;setTimeout(()=>document.getElementById('pin1')?.focus(),50);});}
 function showPinEntry(uid){pinGateActive=true;document.body.insertAdjacentHTML('beforeend',pinGateHTML('القسم الخاص '+svgIcon('lock',24),false));}
 async function submitPinGate(setup){const uid=me?.uid;if(!uid)return;const a=document.getElementById('pin1')?.value||'',b=document.getElementById('pin2')?.value||'',msg=document.getElementById('pinMsg');if(!/^\d{4}$/.test(a)){if(msg)msg.textContent='اكتب 4 أرقام بالضبط';return;}if(setup&&a!==b){if(msg)msg.textContent='الرمزان غير متطابقين';return;}if(!setup&&Date.now()<pinLockedUntil){if(msg)msg.textContent='محاولات كثيرة، انتظر قليلاً';return;}if(setup){const salt=crypto.getRandomValues(new Uint8Array(16));const saltText=Array.from(salt).map(x=>x.toString(16).padStart(2,'0')).join('');const hash=await pinHash(uid,a,saltText);localStorage.setItem(pinKey(uid),JSON.stringify({salt:saltText,hash}));closePinGate();privateUnlocked=true;startPrivateLockTimer();toast('تم إنشاء الرمز');if(window._pinResolve)window._pinResolve(true);window._pinResolve=null;privateLanding();return;}const rec=getPinRecord(uid),hash=rec?await pinHash(uid,a,rec.salt):'';if(rec&&hash===rec.hash){pinAttempts=0;closePinGate();privateUnlocked=true;startPrivateLockTimer();privateLanding();}else{pinAttempts++;if(pinAttempts>=5){pinLockedUntil=Date.now()+60000;pinAttempts=0;if(msg)msg.textContent='تم قفل المحاولة لمدة دقيقة';}else if(msg)msg.textContent='الرمز غير صحيح';}}
@@ -1068,7 +1071,7 @@ function loginHTML(){
     <div id="lMsg" class="hint" style="text-align:center;min-height:18px">${fb.ready?'':'جاري الاتصال…'}</div>
     <label>رقم الهاتف</label><input id="lUser" inputmode="tel" autocapitalize="none" autocomplete="username" style="direction:ltr" placeholder="0912345678">
     <label>كلمة المرور</label><input id="lPass" type="password" autocomplete="current-password" style="direction:ltr">
-    <label style="display:flex;align-items:center;gap:8px;color:#F7FAFF"><input id="rememberMe" type="checkbox" style="width:auto" ${rememberMe?'checked':''}> تذكرني بهذا الهاتف</label>
+    <div class="hint" style="color:#DCE4F2;text-align:center">تدخل مرة وحدة بس، وبعدها يفتح بالرمز السري</div>
     <button class="btn main" id="lBtn" onclick="login()">دخول</button>
     ${window.Android&&Android.hasBiometric&&Android.hasBiometric()?'<button class="btn sec" onclick="startBiometric()">الدخول بالبصمة</button>':''}
   </div></div>`;
@@ -1093,10 +1096,10 @@ async function cloudInit(){
   }catch(e){ const m=document.getElementById('lMsg'); if(m) m.textContent='لا يوجد اتصال بالإنترنت، أعد فتح التطبيق'; return; }
   firebase.initializeApp(FIREBASE_CONFIG);
   fb.auth=firebase.auth(); fb.db=firebase.firestore(); fb.functions=firebase.functions(); fb.storage=firebase.storage();
-  // لا تحفظ جلسة الدخول بين مرات فتح التطبيق؛ يجب إدخال الرقم وكلمة المرور كل مرة.
+  // 2.0.2: sign in once with phone and password; after that the app opens with the 4-digit code only.
   try{ fb.db.enablePersistence({synchronizeTabs:true}).catch(()=>{}); }catch(e){}
-  rememberMe=localStorage.getItem('ledger_remember')==='1';
-  fb.auth.setPersistence(rememberMe?firebase.auth.Auth.Persistence.LOCAL:firebase.auth.Auth.Persistence.NONE).catch(()=>{}).then(()=>{
+  rememberMe=true;localStorage.setItem('ledger_remember','1');
+  fb.auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(()=>{}).then(()=>{
     fb.ready=true; const m=document.getElementById('lMsg'); if(m) m.textContent='';
     fb.auth.onAuthStateChanged(onUser);
   });
@@ -1128,18 +1131,26 @@ async function onUser(u){
   if(unsub){try{unsub();}catch(e){}unsub=null;}
   roleReady=false;
   if(!u){ stopSessionTimer();try{closeChat(true);if(chatState.metaUnsub){chatState.metaUnsub();chatState.metaUnsub=null;}chatState.metaKey=null;}catch(e){}if(requestUnsub){try{requestUnsub();}catch(e){}requestUnsub=null;}if(callUnsub){try{callUnsub();}catch(e){}callUnsub=null;}if(myCallsUnsub){try{myCallsUnsub();}catch(e){}myCallsUnsub=null;}if(userPermUnsub){try{userPermUnsub();}catch(e){}userPermUnsub=null;}if(managerLabelUnsub){try{managerLabelUnsub();}catch(e){}managerLabelUnsub=null;}if(incomingOverlayUnsub){try{incomingOverlayUnsub();}catch(e){}incomingOverlayUnsub=null;}callInProgress=false;incomingPromptId=null;me=null;RO=false;roleReady=false;pendingRequests=[];approvedRequests=[];db={accounts:[]};synced={};pendingCloud={};view={name:'login',q:''};render();return; }
-  // Keep the UI in a neutral loader until the role and holder account query resolve.
-  accountLoadError=null;holderUserDoc=null;me={uid:u.uid,name:(u.email||'').replace('@'+USER_DOMAIN,''),admin:null};RO=false;render();
-  let admin=false;
-  try{const d=await fb.db.doc('meta/admin').get();currentAdminUid=d.exists?(d.data().uid||''):'';admin=!!(currentAdminUid&&currentAdminUid===u.uid);}catch(e){firestoreFailure('/meta/admin','get role',e);}
+  // 2.0.2: the role is remembered on this phone, so the app opens at once; the server check runs behind it.
+  const roleKey='ledger_role_'+u.uid,cachedRole=localStorage.getItem(roleKey);
+  accountLoadError=null;holderUserDoc=null;
+  let admin=cachedRole==='1';
+  if(cachedRole===null){
+  me={uid:u.uid,name:(u.email||'').replace('@'+USER_DOMAIN,''),admin:null};RO=false;render();
+  let roleOk=false;
+  try{const d=await fb.db.doc('meta/admin').get();currentAdminUid=d.exists?(d.data().uid||''):'';admin=!!(currentAdminUid&&currentAdminUid===u.uid);roleOk=true;}catch(e){firestoreFailure('/meta/admin','get role',e);}
   if(my!==userGen)return;
   if(!admin){
     // A non-admin is a holder only after Firebase confirms an account link.
     try{await fb.db.collection('accounts').where('viewerUid','==',u.uid).limit(1).get();}catch(e){firestoreFailure('/accounts where viewerUid == '+u.uid+' limit(1)','get role',e);}
   }
   if(my!==userGen)return;
+  if(roleOk)localStorage.setItem(roleKey,admin?'1':'0');
+  }else{
+    fb.db.doc('meta/admin').get().then(d=>{if(my!==userGen)return;currentAdminUid=d.exists?(d.data().uid||''):'';const real=!!(currentAdminUid&&currentAdminUid===u.uid);if(real!==admin){localStorage.setItem(roleKey,real?'1':'0');location.reload();}}).catch(e=>firestoreFailure('/meta/admin','check role',e));
+  }
   me={uid:u.uid,name:(u.email||'').replace('@'+USER_DOMAIN,''),admin};RO=!admin;roleReady=true;shareNativeSession(u,admin);watchManagerLabels();holderPermissions={calls:true,private:true};if(!admin)watchHolderPermissions(u.uid);
-  resetIdleCallState();cleanupStaleCallDocs(me.uid).catch(callDebugError);registerFcmToken();prefetchCallIce();startSessionTimer();privateUnlocked=false;hiddenCallIds=loadHiddenCallIds();callLogExpanded=false;view={name:'home',q:''};watchMyCalls();retryPendingReceipts();maybeShowReadiness();render();ensurePrivatePin(me.uid).then(()=>{if(!me)return;if(RO&&!holderCanCalls()&&holderCanPrivate()){openPrivateSection();return;}privateUnlocked=false;view={name:'home',q:''};render();});
+  resetIdleCallState();cleanupStaleCallDocs(me.uid).catch(callDebugError);registerFcmToken();prefetchCallIce();startSessionTimer();privateUnlocked=false;hiddenCallIds=loadHiddenCallIds();callLogExpanded=false;view={name:'home',q:''};watchMyCalls();retryPendingReceipts();maybeShowReadiness();render();ensurePrivatePin(me.uid).then(()=>{if(!me)return;autoGate();});
   const applySnap=snap=>{accountLoadError=null;db.accounts=snap.docs.map(d=>{const x=pendingCloud[d.id]?JSON.parse(pendingCloud[d.id]):d.data();x.id=d.id;x.tx=x.tx||[];return x;}).sort((a,b)=>(b.created||0)-(a.created||0));synced={};db.accounts.forEach(a=>synced[a.id]=JSON.stringify(a));if(RO&&privateUnlocked&&db.accounts.length===1&&view.name==='home')view={name:'acc',id:db.accounts[0].id,q:''};ensureChatMeta();if(isSheetOpen())pendingRender=true;else render();};
   if(admin){watchIncomingCalls();unsub=fb.db.collection('accounts').onSnapshot(applySnap,e=>firestoreFailure('/accounts','onSnapshot/listen',e));let firstRequests=true;requestUnsub=fb.db.collection('requests').onSnapshot(s=>{firstRequests=false;const all=s.docs.map(d=>{const x=d.data();x.id=d.id;return x;});pendingRequests=all.filter(x=>x.status==='pending').sort((a,b)=>(b.created||0)-(a.created||0));approvedRequests=all.filter(x=>x.status==='approved').sort((a,b)=>(b.created||0)-(a.created||0));if(!isSheetOpen())render();},e=>firestoreFailure('/requests','onSnapshot/listen',e));}
   else {const q=fb.db.collection('accounts').where('viewerUid','==',u.uid).onSnapshot(s=>{applySnap(s);},e=>{accountLoadError={code:e?.code||'firestore/error',path:'/accounts where viewerUid == '+u.uid, message:e?.message||String(e)};firestoreFailure(accountLoadError.path,'onSnapshot/listen',e);render();});unsub=()=>q();let initial=true;requestUnsub=fb.db.collection('requests').where('byUid','==',u.uid).onSnapshot(s=>{userRequests=s.docs.map(d=>{const x=d.data();x.id=d.id;return x;});s.docChanges().forEach(ch=>{const x=ch.doc.data();if(!initial&&ch.type==='modified'&&(x.status==='approved'||x.status==='rejected'||x.status==='transferred'))toast(x.status==='approved'?'تمت الموافقة على طلب السحب وإضافة الحركة':x.status==='transferred'?'تم التحويل':('تم رفض سحب'+(x.rejectionNote?' — '+x.rejectionNote:'')));});initial=false;if(!isSheetOpen())render();},e=>firestoreFailure('/requests where byUid == '+u.uid,'onSnapshot/listen',e));}
@@ -1150,9 +1161,8 @@ async function login(){
   const u=document.getElementById('lUser').value, p=document.getElementById('lPass').value;
   if(!u||!p) return toast('اكتب اسم المستخدم وكلمة المرور');
   const b=document.getElementById('lBtn'); b.disabled=true; b.textContent='…';
-  rememberMe=!!document.getElementById('rememberMe')?.checked;
-  localStorage.setItem('ledger_remember',rememberMe?'1':'0');
-  try{ await fb.auth.setPersistence(rememberMe?firebase.auth.Auth.Persistence.LOCAL:firebase.auth.Auth.Persistence.NONE); await fb.auth.signInWithEmailAndPassword(toEmail(u),p); }
+  rememberMe=true;localStorage.setItem('ledger_remember','1');
+  try{ await fb.auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL); await fb.auth.signInWithEmailAndPassword(toEmail(u),p); }
   catch(e){ toast(authErr(e)); b.disabled=false; b.textContent='دخول'; }
 }
 function startBiometric(){
@@ -1193,7 +1203,7 @@ async function createAdmin(){
   catch(e){ try{await cred.user.delete();}catch(_){} settingUp=false; await fb.auth.signOut(); onUser(null); return toast('يوجد مدير بالفعل لهذا التطبيق'); }
   settingUp=false; closeSheet(); await onUser(cred.user); toast('تم إنشاء حساب المدير');
 }
-async function logout(){if(liveCall())await endCall('logout');closeSheet();const uid=me&&me.uid;await unregisterFcmToken(uid);try{window.Android?.clearSession?.();}catch(e){}await fb.auth.signOut();}
+async function logout(){if(liveCall())await endCall('logout');closeSheet();const uid=me&&me.uid;try{if(uid)localStorage.removeItem('ledger_role_'+uid);}catch(e){}await unregisterFcmToken(uid);try{window.Android?.clearSession?.();}catch(e){}await fb.auth.signOut();}
 /* Idle lock: back to the login screen, but the phone keeps ringing for calls (push token and call session stay). */
 async function idleLogout(){if(liveCall())return;closeSheet();try{await fb.auth.signOut();}catch(e){}}
 function cloudSync(){
