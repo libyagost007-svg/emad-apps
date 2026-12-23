@@ -25,6 +25,12 @@ def tap(label, exact=False, ms=60):
                 x1, y1, x2, y2 = map(int, re.findall(r"\d+", b)); adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2)); log(f"tap {label}"); return
         time.sleep(1.5)
     shot("missing"); log("SCREEN: " + " | ".join(t for t, _, _ in nodes() if t)); raise SystemExit(f"FAIL: «{label}» ما ظهرش")
+def wait_text(label, ms=120):
+    end = time.time() + ms
+    while time.time() < end:
+        if any(label in t or label in d for t, d, _ in nodes()): return
+        time.sleep(1.5)
+    shot("missing"); raise SystemExit(f"FAIL: «{label}» ما ظهرش")
 def files(d): return [l.strip() for l in adb("shell", "ls", d).splitlines() if l.strip() and "No such" not in l]
 def wait_file(d, ext, before, ms=180):
     end = time.time() + ms
@@ -42,7 +48,7 @@ adb("logcat", "-c"); adb("shell", "am", "start", "-W", "-n", "ly.emad.jalib/.Mai
 M, A = "/sdcard/Movies/جالب", "/sdcard/Music/جالب"
 b = files(M); share("http://10.0.2.2:8080/clip.mp4"); tap("تحميل الفيديو", ms=120); shot("2-preview")
 v = wait_file(M, ".mp4", b); log("video ok: " + v)
-b = files(A); share("http://10.0.2.2:8080/song.html"); tap("تحميل الفيديو", ms=120); tap("صوت", exact=True); time.sleep(1); tap("تحميل الصوت"); shot("3-audio")
+b = files(A); share("http://10.0.2.2:8080/song.html"); wait_text("تحميل الفيديو"); tap("صوت", exact=True); time.sleep(1); tap("تحميل الصوت"); shot("3-audio")
 a = wait_file(A, ".mp3", b); log("mp3 ok: " + a); time.sleep(2)
 adb("pull", f"{A}/{a}", f"{OUT}/song.mp3")
 probe = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,codec_name:format_tags=title,artist", "-of", "compact", f"{OUT}/song.mp3"], capture_output=True, text=True).stdout

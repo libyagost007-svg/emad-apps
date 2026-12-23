@@ -27,7 +27,7 @@ class CoverTest : TestKit("cover") {
             // صفحة فيها فيديو وصورته (زي أي موقع): الجلب يلقى الصورة
             val inf = Engine.info(c, "$srv/song.html"); note("info: ${inf.title} thumb=${inf.thumb}"); assertNotNull("الصفحة ما فيهاش صورة", inf.thumb)
             for ((i, fmt) in listOf("mp3", "m4a").withIndex()) {
-                enqueue(c, inf, Kind.AUDIO, afmt = fmt)
+                ins.runOnMainSync { enqueue(c, inf, Kind.AUDIO, afmt = fmt) }
                 waitLib(i + 1)
                 val r = Library.items.first(); val (pic, title, artist) = meta(r.uri)
                 note("$fmt: ${r.name} ${r.size}B cover=${pic?.size} title=$title artist=$artist path=${relPath(r.uri)}")

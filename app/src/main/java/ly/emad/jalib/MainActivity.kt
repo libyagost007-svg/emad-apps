@@ -62,11 +62,15 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(s: Bundle?) {
         super.onCreate(s)
         enableEdgeToEdge()
-        handle(intent)
+        // لو أندرويد سكّر جالب وأنت في شاشة ثانية (مثلاً تختار مجلد الحالات)، يرجعك لنفس الصفحة
+        s?.let { b -> tab = b.getInt("tab", 0); page = b.getString("page")?.takeIf { it != "player" && it != "login" } }
+        if (s == null) handle(intent)
         if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != 0)
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         setContent { AppTheme { Root(this) } }
     }
+
+    override fun onSaveInstanceState(o: Bundle) { super.onSaveInstanceState(o); o.putInt("tab", tab); o.putString("page", page) }
 
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); handle(i) }
 

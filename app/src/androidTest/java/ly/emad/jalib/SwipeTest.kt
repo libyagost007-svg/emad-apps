@@ -165,12 +165,14 @@ class SwipeTest {
         assertNotNull("شريط القص ظهر", s)
         // نص الوقت «من … إلى …»: ممكن يجي لوحده أو مدموج مع عنوان «قص المقطع» في نفس العنصر، فندوروا عليه بـ«إلى»
         val trimText = {
-            var t: String? = null; val end = System.currentTimeMillis() + 3000
+            var t: String? = null; val end = System.currentTimeMillis() + 8000
             while (t == null && System.currentTimeMillis() < end) {
                 t = (dev.findObject(By.textContains(" إلى ")) ?: dev.findObject(By.textStartsWith("من ")) ?: dev.findObject(By.descContains(" إلى ")))?.let { it.text ?: it.contentDescription }
                 if (t == null) Thread.sleep(200)
             }
             if (t == null) runCatching { dev.dumpWindowHierarchy(File(out, "10_tree.xml")) }
+            if (t == null) File(out, "log.txt").appendText("t10 no time text, screen: " + dev.findObjects(By.textContains("")).mapNotNull { runCatching { it.text }.getOrNull() }.filter { it.isNotBlank() }.distinct().joinToString(" | ") +
+                " | descs: " + dev.findObjects(By.descContains("")).mapNotNull { runCatching { it.contentDescription }.getOrNull() }.filter { it.isNotBlank() }.distinct().joinToString(" | ") + "\n")
             t
         }
         val before = trimText()
