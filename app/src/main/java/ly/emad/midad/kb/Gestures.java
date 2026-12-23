@@ -113,7 +113,7 @@ final class Gestures {
     void firstDown() { swallow = false; }
 
     void down(int id, float x, float y) {
-        if (swallow || blocking()) return;
+        if (swallow || blocking()) { lastSpace = swallow ? "down-swallowed" : "down-blocked"; return; }
         int ki = keys.keyAt(x, y);
         if (ki < 0) return;
         // a key still held is typed now, before the new one
@@ -266,10 +266,18 @@ final class Gestures {
         }
     }
 
+    /** For the tests' state file: how the last touch that started on the space ended («tap 35 120» = mode, dx px, ms). */
+    String lastSpace = "";
+
     void up(int id, float x, float y) {
-        if (swallow) return;
+        if (swallow) { lastSpace = "swallowed"; return; }
         Ptr p = ptrs.remove(id);
         if (p == null) return;
+        if (p.fromSpace) {
+            String[] names = {"tap", "popup", "swipe", "lens", "repeat", "done"};
+            lastSpace = (p.mode >= 0 && p.mode < names.length ? names[p.mode] : "?") + " " + Math.round(x - p.downX) + " "
+                    + (p.downAt >= 0 && evTime >= 0 ? (evTime - p.downAt) : -1);
+        }
         cancelTimers(p);
         switch (p.mode) {
             case NORMAL:

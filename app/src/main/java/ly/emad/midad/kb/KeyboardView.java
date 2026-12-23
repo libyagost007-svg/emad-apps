@@ -865,6 +865,7 @@ public final class KeyboardView extends View {
 
     private int popupKey = -1;
     private final Gestures gestures = new Gestures(gkeys, gout, timer);
+    String lastSpace() { return gestures.lastSpace; }
 
     @Override public boolean onTouchEvent(MotionEvent e) {
         if (!interactive || listener == null) return false;

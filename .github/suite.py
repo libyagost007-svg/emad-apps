@@ -999,8 +999,14 @@ def s_popups():
     st = kb.wait_state(ok_none, 3)
     if not st:
         s0 = kb.state()
-        warn("with long_ms 150 the space swipe did not switch (lang %s, cursor %s, effect %r); again with long_ms 400"
-             % (s0.lang, s0.get("cursor"), s0.get("effect")))
+        ks0 = kb.keys()
+        bottom = sorted([q for q in ks0 if abs(q.cy - k.cy) < q.h / 2.0], key=lambda q: q.cx)
+        warn("with long_ms 150 the space swipe did not switch (lang %s, cursor %s, effect %r, text %r, space_last %r); swiped %d→%d at y %d, "
+             "unit %.0f; bottom row now: %s; space then %r; keys_area %r"
+             % (s0.lang, s0.get("cursor"), s0.get("effect"), field_text(), s0.get("space_last"), k.cx - 1.4 * kb.unit_w(), k.cx + 1.4 * kb.unit_w(),
+                k.cy, kb.unit_w(), " ".join("%s[%d..%d,%d]" % (q.name, q.cx - q.w / 2, q.cx + q.w / 2, q.cy) for q in bottom),
+                k, s0.keys_area))
+        say("   state: " + " | ".join("%s %s" % kv for kv in s0.lines if kv[0] not in ("key",))[:1500])
         if set_prefs({"long_ms": 400}, "long_ms 400 for the swipe") and ensure_kb():
             k = space_key()
             ui.swipe(k.cx - 1.4 * kb.unit_w(), k.cy, k.cx + 1.4 * kb.unit_w(), k.cy, 120)
