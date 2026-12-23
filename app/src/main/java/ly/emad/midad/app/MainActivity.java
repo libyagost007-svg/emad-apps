@@ -75,6 +75,7 @@ public final class MainActivity extends Activity {
         home = buildHome();
         showHome();
         draft.listen(onDraft);
+        remember(getResources().getConfiguration());
         // the phone keyboard up for a field of a page: the test keyboard steps aside
         root.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
             WindowInsets wi = root.getRootWindowInsets();
@@ -120,10 +121,27 @@ public final class MainActivity extends Activity {
         if (f) checkSetup(); // the keyboard picker closes without onResume
     }
 
+    private int lastW = -1, lastH = -1, lastDpi = -1, lastOrient = -1, lastNight = -1;
+
     @Override public void onConfigurationChanged(Configuration c) {
         super.onConfigurationChanged(c);
+        int night = c.uiMode & Configuration.UI_MODE_NIGHT_MASK;
+        boolean layout = c.screenWidthDp != lastW || c.screenHeightDp != lastH || c.densityDpi != lastDpi
+                || c.orientation != lastOrient || night != lastNight;
+        android.util.Log.i("MidadFocus", "config " + c.screenWidthDp + "x" + c.screenHeightDp + " rebuild " + layout);
+        remember(c);
         dock.kb.reload();
-        if (page != null) showPage(page.id());
+        // only a real change of the screen rebuilds the page: a rebuild drops the field he is typing in (and what he
+        // typed), so the phone keyboard opening (keyboard flags) must never rebuild it
+        if (layout && page != null) showPage(page.id());
+    }
+
+    private void remember(Configuration c) {
+        lastW = c.screenWidthDp;
+        lastH = c.screenHeightDp;
+        lastDpi = c.densityDpi;
+        lastOrient = c.orientation;
+        lastNight = c.uiMode & Configuration.UI_MODE_NIGHT_MASK;
     }
 
     @Override protected void onDestroy() {
@@ -408,6 +426,7 @@ public final class MainActivity extends Activity {
     private void showPage(String id) {
         Page p = Pages.make(this, id);
         if (p == null) return;
+        android.util.Log.i("MidadFocus", "showPage " + id);
         hideKeyboard();
         View f = getCurrentFocus();
         if (f != null) f.clearFocus();
