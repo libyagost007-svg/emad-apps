@@ -21,8 +21,6 @@ class LoginProbe {
 
     @Test fun probe() {
         androidx.test.uiautomator.Configurator.getInstance().waitForIdleTimeout = 0L
-        var def = ""; ins.runOnMainSync { def = WebSettings.getDefaultUserAgent(c) }
-        val chrome = "Mozilla/5.0 (Linux; Android 14; Pixel 6) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
         c.startActivity(c.packageManager.getLaunchIntentForPackage(c.packageName)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
         assertNotNull(dev.wait(Until.findObject(By.text("جالب")), 30000)); Thread.sleep(1500)
         dev.wait(Until.findObject(By.desc("الإعدادات")), 5000)?.click(); Thread.sleep(1500)
