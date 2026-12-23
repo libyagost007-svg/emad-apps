@@ -190,7 +190,7 @@ let db = CLOUD ? {accounts:[]} : load();
 let view = {name: CLOUD ? 'login' : 'home', id:null, q:''};
 /* 2.1: while Firebase restores the saved sign-in, show the app's own frame instead of the login card. */
 let booting = CLOUD && !!localStorage.getItem('ledger_last_uid');
-if(booting)setTimeout(()=>{if(booting&&!me){const m=document.getElementById('bootMsg');if(m)m.textContent='النت ضعيف، الحسابات تطلع من آخر نسخة محفوظة على الجوال';}},8000);
+if(booting)setTimeout(()=>{if(booting&&!me){const m=document.getElementById('bootMsg');if(m)m.textContent='النت ضعيف، نستنى نتأكد من دخولك. ما تحتاجش تدخل الرقم وكلمة السر';}},8000);
 window.__bootLog=[];
 let privateUnlocked=false,pinGateActive=false,myCalls=[],myCallsUnsub=null,privateLockTimer=null,pinAttempts=0,pinLockedUntil=0;
 let holderPermissions={calls:true,private:true},userPermUnsub=null,userPermissions={},accountLoadError=null,holderUserDoc=null;
