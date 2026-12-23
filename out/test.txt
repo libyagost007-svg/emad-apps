@@ -1,8 +1,8 @@
 
-ly.emad.khana.EngineTest:..............................
+ly.emad.khana.EngineTest:...............................
 
-Time: 82.475
+Time: 65.226
 
-OK (30 tests)
+OK (31 tests)
 
 
