@@ -32,9 +32,10 @@ jobs:
           keytool -list -v -keystore app/app.keystore -storepass android | grep -m1 SHA256 >> out/key.txt
       - name: Build phone APK
         run: |
-          mkdir -p phone; set -o pipefail; ./gradlew --no-daemon assembleRelease 2>&1 | tee out/build.txt
+          mkdir -p phone; set -o pipefail; for i in 1 2 3; do ./gradlew --no-daemon assembleRelease 2>&1 | tee out/build.txt && break; [ $i = 3 ] && exit 1; echo "::warning::gradle retry $i (maven 429?)"; sleep 45; done
           V=$(grep -oP 'versionName "\K[^"]+' app/build.gradle); echo "V=$V" >> "$GITHUB_ENV"
           cp app/build/outputs/apk/release/app-release.apk "phone/Jalib-$V.apk"; ls -la phone/*.apk >> out/build.txt
+          echo "::notice::Jalib $V APK size: $(stat -c %s phone/Jalib-$V.apk) bytes"; unzip -l "phone/Jalib-$V.apk" | grep -E "lib/" | awk '{print $4}' | cut -d/ -f2 | sort | uniq -c
       # فحص التثبيت فوق اللي قبله (نفس المفتاح وإصدار أعلى) هني مع البناء، باش النشر يرفع بس
       - name: Release guard (same key and a higher versionCode than the last release)
         if: contains(github.event.head_commit.message, '[apk]')
@@ -49,7 +50,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Free disk
-        run: chmod +x gradlew ci.sh; rm -rf out; mkdir -p out; sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/share/swift /usr/local/share/boost; df -h /
+        run: chmod +x gradlew ci.sh media.sh; rm -rf out; mkdir -p out; sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/share/swift /usr/local/share/boost; df -h /
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
@@ -68,7 +69,7 @@ jobs:
           fi
           keytool -list -v -keystore app/app.keystore -storepass android | grep -m1 SHA256 >> out/key.txt
       - name: Build emulator APKs
-        run: set -o pipefail; rm -rf app/build; ./gradlew --no-daemon -Pemu assembleRelease assembleDebug assembleDebugAndroidTest 2>&1 | tee out/build2.txt
+        run: set -o pipefail; rm -rf app/build; for i in 1 2 3; do ./gradlew --no-daemon -Pemu assembleRelease assembleDebug assembleDebugAndroidTest 2>&1 | tee out/build2.txt && break; [ $i = 3 ] && exit 1; echo "::warning::gradle retry $i (maven 429?)"; sleep 45; done
       - name: Tools for the test server
         run: sudo rm -f /var/lib/man-db/auto-update; which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null)
       - name: Enable KVM
@@ -99,13 +100,21 @@ jobs:
         include:
           - { cls: SwipeTest, dir: swipe }
           - { cls: IgGateTest, dir: ig }
+          - { cls: ClipTest, dir: clip }
+          - { cls: QueueTest, dir: queue }
+          - { cls: ResumeTest, dir: resume }
+          - { cls: WifiTest, dir: wifi }
+          - { cls: CoverTest, dir: cover }
+          - { cls: StatusTest, dir: status }
+          - { cls: PlaylistTest, dir: playlist }
+          - { cls: HideTest, dir: hide }
     name: "اختبار ${{ matrix.cls }}"
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - name: Free disk
-        run: chmod +x gradlew part.sh; rm -rf out; mkdir -p out; sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/share/swift /usr/local/share/boost
+        run: chmod +x gradlew part.sh media.sh; rm -rf out; mkdir -p out; sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/share/swift /usr/local/share/boost
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
@@ -117,7 +126,7 @@ jobs:
           printf %s "$K" | tr -d '[:space:]' | base64 -d > app/app.keystore 2>/dev/null || true
           keytool -list -keystore app/app.keystore -storepass android -alias androiddebugkey > /dev/null 2>&1 || cp /tmp/fallback.keystore app/app.keystore
       - name: Build emulator APKs
-        run: ./gradlew --no-daemon -Pemu assembleDebug assembleDebugAndroidTest
+        run: for i in 1 2 3; do ./gradlew --no-daemon -Pemu assembleDebug assembleDebugAndroidTest && break; [ $i = 3 ] && exit 1; echo "::warning::gradle retry $i (maven 429?)"; sleep 45; done
       - name: Tools for the test server
         run: sudo rm -f /var/lib/man-db/auto-update; which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null)
       - name: Enable KVM
@@ -131,7 +140,7 @@ jobs:
         with: { name: "results-${{ matrix.cls }}", path: out/, retention-days: 7 }
       - name: Tests passed?
         run: |
-          tail -20 out/test.txt; cat out/ig/ig.txt 2>/dev/null || true
+          tail -20 out/test.txt; cat out/ig/ig.txt out/*/log.txt 2>/dev/null || true
           grep -q "^OK (" out/test.txt && ! grep -q "FAILURES" out/test.txt || { echo "::error::${{ matrix.cls }} failed"; exit 1; }
 
   # البطارية: نفس الكود (نسخة المحاكي)، في نفس الوقت مع الاختبارات. يوقف النشر لو يصرف أكثر من النسخة اللي قبله
@@ -142,7 +151,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Free disk
-        run: chmod +x gradlew ci.sh; rm -rf out; mkdir -p out; sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/share/swift /usr/local/share/boost; df -h /
+        run: chmod +x gradlew ci.sh media.sh; rm -rf out; mkdir -p out; sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/share/swift /usr/local/share/boost; df -h /
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
@@ -161,7 +170,7 @@ jobs:
           fi
           keytool -list -v -keystore app/app.keystore -storepass android | grep -m1 SHA256 >> out/key.txt
       - name: Build the emulator release APK
-        run: ./gradlew --no-daemon -Pemu assembleRelease
+        run: for i in 1 2 3; do ./gradlew --no-daemon -Pemu assembleRelease && break; [ $i = 3 ] && exit 1; echo "::warning::gradle retry $i (maven 429?)"; sleep 45; done
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -183,9 +192,46 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: battery-json, path: "battery*.json\nbattery-note.txt", retention-days: 3, if-no-files-found: ignore }
 
+  # النسخة المنظّفة نفسها (R8 + تنظيف الصور، نفس قواعد ملف الجوال): المحرك وffmpeg والغلاف يخدموا وما فيش انهيار
+  shrink:
+    name: "اختبار النسخة الخفيفة (المحرك بعد التنظيف)"
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk
+        run: chmod +x gradlew media.sh; rm -rf out; mkdir -p out; sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/share/swift /usr/local/share/boost
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: actions/cache/restore@v4
+        with: { path: /tmp/fallback.keystore, key: jalib-fallback-keystore-v1 }
+      - name: Signing key
+        env: { K: "${{ secrets.SIGNING_KEYSTORE }}" }
+        run: |
+          printf %s "$K" | tr -d '[:space:]' | base64 -d > app/app.keystore 2>/dev/null || true
+          keytool -list -keystore app/app.keystore -storepass android -alias androiddebugkey > /dev/null 2>&1 || cp /tmp/fallback.keystore app/app.keystore
+      - name: Build the shrunk emulator release APK
+        run: for i in 1 2 3; do ./gradlew --no-daemon -Pemu assembleRelease && break; [ $i = 3 ] && exit 1; echo "::warning::gradle retry $i (maven 429?)"; sleep 45; done
+      - name: Tools for the test server
+        run: sudo rm -f /var/lib/man-db/auto-update; which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null)
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Start the test server
+        run: ./media.sh && (cd /tmp/srv && setsid nohup python3 $GITHUB_WORKSPACE/serve.py 8080 > /tmp/http.txt 2>&1 < /dev/null &) && sleep 2 && curl -sI http://127.0.0.1:8080/clip.mp4 | head -1
+      - uses: reactivecircus/android-emulator-runner@v2
+        with: { api-level: 34, arch: x86_64, target: google_apis, profile: pixel_6, cores: 2, emulator-boot-timeout: 400, disk-size: 6144M, ram-size: 4096M, disable-animations: true, emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim", script: "sleep 30; python3 .github/tools/shrink-test.py app/build/outputs/apk/release/app-release.apk out/shrink" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: results-shrink, path: out/, retention-days: 7 }
+      - name: Passed?
+        run: cat out/shrink/shrink.txt; grep -q "SHRINK OK" out/shrink/shrink.txt
+
   # النشر بس بعد ما تنجح كل اختبارات المحاكي على نفس الكود، وبعد ما يتأكد إنه يتثبت فوق اللي قبله
   publish:
-    needs: [phone, build, battery, parts]
+    needs: [phone, build, battery, parts, shrink]
     if: contains(github.event.head_commit.message, '[apk]')
     runs-on: ubuntu-latest
     steps:
@@ -199,4 +245,4 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           gh release delete "jalib-v$V" -y --cleanup-tag || true
-          gh release create "jalib-v$V" "phone/Jalib-$V.apk" battery.json --target jalib --title "جالب $V" --notes "ملف التثبيت: Jalib-$V.apk" --latest=false
+          gh release create "jalib-v$V" "phone/Jalib-$V.apk" battery.json --target jalib --title "جالب $V" --notes "ملف التثبيت: Jalib-$V.apk ($(( $(stat -c %s phone/Jalib-$V.apk) / 1048576 )) ميقا)" --latest=false

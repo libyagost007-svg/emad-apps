@@ -3,7 +3,7 @@
 set -x
 O=$PWD/out; mkdir -p $O /tmp/srv
 # فيديو تجريبي 12 ثانية بصوت، يقدّمه خادم محلي يصل له الهاتف الافتراضي على 10.0.2.2
-ffmpeg -y -loglevel error -f lavfi -i testsrc=size=640x360:rate=25 -f lavfi -i sine=frequency=440:sample_rate=44100 -t 12 -c:v libx264 -pix_fmt yuv420p -c:a aac -b:a 128k /tmp/srv/clip.mp4
+./media.sh
 ls -la /tmp/srv
 S=$PWD/serve.py; (cd /tmp/srv && setsid nohup python3 $S 8080 > $O/http.txt 2>&1 < /dev/null &)
 sleep 2; curl -sI http://127.0.0.1:8080/clip.mp4 | head -3
