@@ -215,26 +215,37 @@ object Store {
     private fun Template.outputsCount() = outputs.count { it.tpl == id }
 
     /** نموذج فاضي: يمسح القيم المختارة ويحفظ النتيجة نموذج جديد يتعبّى كل مرة. */
-    suspend fun blank(t: Template, ids: Set<Int>): Template = withContext(Dispatchers.IO) {
-        check(ids.isNotEmpty()) { "اختار شن يتمسح" }
+    /** تفريغ نصوص مختارة: تتمسح القيمة، والعنوان اللي قبل النقطتين (لو فيه) يقعد. */
+    suspend fun blank(t: Template, ids: Set<Int>): Template {
+        val by = t.items.associateBy { it.id }
+        return blankWords(t) { item, i -> item in ids && by[item]?.let { it -> !Blank.keepByDefault(it.copy(role = Role.VALUE), Blank.tokens(it.text), i) } == true }
+    }
+
+    /** تفريغ كلمة كلمة: erased(نص، رقم الكلمة) = تتمسح. الأصل ما يتلمسش، والنتيجة نموذج جديد «(فاضي)». */
+    suspend fun blankWords(t: Template, erased: (Int, Int) -> Boolean): Template = withContext(Dispatchers.IO) {
+        val any = t.items.any { it -> Blank.tokens(it.text).indices.any { i -> erased(it.id, i) } }
+        check(any) { "اختار شن يتمسح" }
         val id = newId(); val dir = File(root, "t/$id").apply { mkdirs() }
         try {
             when (t.kind) {
                 Kind.DOCX -> {
-                    val ed = t.items.filter { it.id in ids }.associate { it.page to (if (it.text.contains(":")) it.text.substringBeforeLast(':') + ": " else "") }
+                    val ed = t.items.mapNotNull { it -> Blank.docxText(it, erased)?.let { s -> it.page to s } }.toMap()
                     File(dir, "src.docx").writeBytes(Docx.edit(t.src.readBytes(), ed))
                     build(app, id, "${t.name} (فاضي)", Kind.DOCX, "docx") { _, _ -> }
                 }
                 else -> {
-                    val edits = ids.associateWith { Edit("") }
+                    val keep = ArrayList<Item>()
                     for (i in t.pages.indices) {
-                        val src = pageBitmap(t, i)
-                        val b = Render.page(src, t.items.filter { it.page == i }, edits.filterKeys { k -> t.items.firstOrNull { it.id == k }?.page == i }, emptyList())
-                        save(b, File(dir, "p$i.png")); if (b !== src) b.recycle(); src.recycle()
+                        val src = pageBitmap(t, i); val orig = Px(src)
+                        val its = t.items.filter { it.page == i }
+                        val ws = Blank.words(its, orig)
+                        save(Blank.apply(orig, its, ws, erased).bitmap(), File(dir, "p$i.png")); src.recycle()
+                        keep += Blank.keptItems(its, ws, erased)
                     }
                     t.src.copyTo(File(dir, "src.${t.ext}"), true)
-                    val keep = t.items.filter { it.id !in ids }
-                    val nt = Template(id, "${t.name} (فاضي)", t.kind, System.currentTimeMillis(), t.ext, t.pages, keep, t.glyphs.filter { g -> keep.any { it.id == g.item } }, System.currentTimeMillis())
+                    val kb = keep.associateBy { it.id }
+                    val gl = t.glyphs.filter { g -> kb[g.item]?.let { k -> RectF.intersects(k.box, g.box) } == true }
+                    val nt = Template(id, "${t.name} (فاضي)", t.kind, System.currentTimeMillis(), t.ext, t.pages, keep, gl, System.currentTimeMillis())
                     save(nt); nt
                 }
             }

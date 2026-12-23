@@ -283,6 +283,80 @@ class EngineTest {
         assertTrue("مجلدات ناقصة: $dirs", dirs.isEmpty())
     }
 
+    /** التفريغ كلمة كلمة: «عماد» تقعد و«بكار» تتمسح، والعناوين والسطر المنقّط يقعدوا. */
+    @Test fun k1_blankWords() {
+        val t = Store.templates.first { it.name == "form_naskh" }
+        val st = EditorState(t, true)
+        val name = find(t, "عماد بكار"); val lab = find(t, "الاسم:"); val seven = find(t, "7")
+        assertTrue("القيمة لازم تتمسح من الأول", st.erased(name.id, 0) && st.erased(name.id, 1) && st.erased(seven.id, 0))
+        assertTrue("العنوان لازم يقعد من الأول", !st.erased(lab.id, 0))
+        val ws = st.words(0).filter { it.item == name.id }; assertEquals(2, ws.size)
+        note("كلمات الاسم: ${ws.joinToString { "${it.text}${it.box?.toShortString()}" }}")
+        assertTrue("الكلمة الأولى لازم تكون على اليمين", ws[0].box!!.centerX() > ws[1].box!!.centerX())
+        val src = Store.pageBitmap(t, 0)
+        fun around(r: RectF) = RectF(r.left - r.height() * .4f, r.top - r.height() * .45f, r.right + r.height() * .4f, r.bottom + r.height() * .45f)
+        val r0 = readAllAt(src, around(ws[0].box!!)); val r1 = readAllAt(src, around(ws[1].box!!))
+        note("نقرا كل كلمة وحدها: $r0 | $r1")
+        assertTrue(r0.any { x -> dist(norm(x), norm("عماد")) <= 1 }); assertTrue(r1.any { x -> dist(norm(x), norm("بكار")) <= 1 })
+        st.toggle(name.id, 0)   // «عماد» تقعد
+        assertTrue(!st.erased(name.id, 0) && st.erased(name.id, 1))
+        val nt = runBlocking { Store.blankWords(t) { a, b -> st.erased(a, b) } }
+        val b = Store.pageBitmap(nt, 0); save(b, "blank_words.png")
+        val k0 = readAllAt(b, around(ws[0].box!!)); val k1 = readAllAt(b, around(ws[1].box!!))
+        note("بعد التفريغ: مكان عماد $k0 | مكان بكار $k1")
+        assertTrue("«عماد» لازم تقعد", k0.any { x -> dist(norm(x), norm("عماد")) <= 1 })
+        assertTrue("«بكار» لازم تنمسح", k1.none { x -> dist(norm(x), norm("بكار")) <= 1 })
+        assertTrue(nt.items.any { it.text == "عماد" }); assertTrue(nt.items.none { it.text.contains("بكار") })
+        assertTrue(nt.items.any { it.text.startsWith("الاسم") }); assertTrue(nt.items.none { norm(it.text) == "7" })
+        // برّا الكلمات اللي انمسحت ما تبدّلش شي (السطر المنقّط والعناوين)
+        val gone = st.words(0).filter { st.erased(it.item, it.idx) }.mapNotNull { it.box }
+        val d = diffOutside(src, b, gone); note("فرق برّا الكلمات الممسوحة: $d"); assertTrue(d < .05)
+        // السطر المنقّط تحت الاسم قاعد
+        val ly = (name.box.bottom + name.box.height() * .2f).toInt()..(name.box.bottom + name.box.height() * .9f).toInt()
+        fun dark(bm: Bitmap) = ly.sumOf { yy -> (name.box.left.toInt()..name.box.right.toInt()).count { xx -> Color.red(bm.getPixel(xx, yy)) < 150 } }
+        note("نقاط السطر تحت الاسم: قبل ${dark(src)} بعد ${dark(b)}"); assertTrue(dark(b) >= dark(src) * .8)
+    }
+
+    /** Word: نفس الشي كلمة كلمة، والعنوان يقعد. */
+    @Test fun k2_blankWordsDocx() {
+        val t = Store.templates.first { it.name == "form" && it.kind == Kind.DOCX }
+        val p = t.items.first { it.text.startsWith("الاسم") }; val toks = Blank.tokens(p.text)
+        val st = EditorState(t, true)
+        assertTrue(!st.erased(p.id, 0) && toks.indices.drop(1).all { st.erased(p.id, it) })
+        st.toggle(p.id, 1)   // أول كلمة بعد العنوان تقعد
+        val nt = runBlocking { Store.blankWords(t) { a, b -> st.erased(a, b) } }
+        val ps = Docx.paragraphs(File(Store.root, "t/${nt.id}/src.docx").readBytes())
+        note("Word بعد التفريغ كلمة كلمة: $ps")
+        assertTrue(ps.any { it.trim() == "${toks[0]} ${toks[1]}" })
+    }
+
+    /** كلام القارئ فوّته: تلمسه في التفريغ يتحدد للمسح وينمسح. */
+    @Test fun k3_blankGrab() {
+        val t = Store.templates.first { it.name == "form_naskh" }
+        val missed = t.items.filter { x -> x.box.contains(840f, 470f) || norm(x.text).contains(norm("الخزينة")) && !x.text.contains(":") }
+        missed.forEach { x -> t.items = t.items.filterNot { y -> y.id == x.id } }; Store.save(t)
+        var g: Item? = null
+        try {
+            val st = EditorState(t, true)
+            g = st.grabAt(840f, 470f); assertNotNull(g); g!!
+            assertTrue("الكلام اللي مسكناه لازم يتحدد للمسح", Blank.tokens(g.text).indices.all { i -> st.erased(g.id, i) })
+            val nt = runBlocking { Store.blankWords(t) { a, b -> st.erased(a, b) } }
+            val r = readAllAt(Store.pageBitmap(nt, 0), RectF(g.box.left - 10, g.box.top - 15, g.box.right + 10, g.box.bottom + 15))
+            note("مسكنا «${g.text}» في التفريغ وبعده: $r"); assertTrue(r.none { x -> dist(norm(x), norm("الخزينة")) <= 2 })
+        } finally { t.items = t.items.filterNot { x -> x.id == g?.id } + missed; Store.save(t) }
+    }
+
+    /** PDF صفحتين: التفريغ في الصفحة الأولى بس، والثانية زي ما هي. */
+    @Test fun k4_blankPdfPages() {
+        val t = Store.templates.firstOrNull { it.name == "صفحتين" } ?: return
+        val st = EditorState(t, true)
+        val nt = runBlocking { Store.blankWords(t) { a, b -> st.erased(a, b) && t.items.first { it.id == a }.page == 0 } }
+        assertEquals(2, nt.pages.size)
+        val p1 = t.items.filter { it.page == 1 }.map { it.text }.sorted(); val n1 = nt.items.filter { it.page == 1 }.map { it.text }.sorted()
+        note("PDF صفحتين: الصفحة الثانية ${p1.size} نص قبل و${n1.size} بعد"); assertEquals(p1, n1)
+        assertTrue(nt.items.count { it.page == 0 } < t.items.count { it.page == 0 })
+    }
+
     /** «شن يصير لو…»: حالات حقيقية وشن يدير التطبيق في كل وحدة. */
     @Test fun g2_whatIf() {
         val t = Store.templates.first { it.name == "form_naskh" }

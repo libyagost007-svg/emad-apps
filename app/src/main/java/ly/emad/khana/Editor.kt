@@ -60,8 +60,24 @@ class EditorState(val tpl: Template, blank: Boolean) {
     var mode by mutableStateOf(if (blank) Mode.BLANK else if (tpl.kind == Kind.DOCX) Mode.LIST else Mode.VIEW)
     var sel by mutableStateOf<Item?>(null)
     var adding by mutableStateOf(false)
-    val erase = mutableStateMapOf<Int, Boolean>().apply { tpl.items.filter { it.role == Role.VALUE }.forEach { put(it.id, true) } }
     var items by mutableStateOf(tpl.items)
+    /** التفريغ كلمة كلمة: true = تتمسح. */
+    val wErase = mutableStateMapOf<Long, Boolean>()
+    var confirmAll by mutableStateOf(false)
+    private val wcache = HashMap<Int, List<BWord>>()
+    fun resetItem(it: Item) { val toks = Blank.tokens(it.text); toks.indices.forEach { i -> wErase[Blank.key(it.id, i)] = !Blank.keepByDefault(it, toks, i) } }
+    init { tpl.items.forEach { resetItem(it) } }
+    fun erased(item: Int, idx: Int) = wErase[Blank.key(item, idx)] == true
+    fun toggle(item: Int, idx: Int) { val k = Blank.key(item, idx); wErase[k] = wErase[k] != true }
+    /** كلمات الصفحة بمكانها (للصور وPDF)؛ في Word من غير مكان. */
+    fun words(pg: Int): List<BWord> = if (tpl.kind == Kind.DOCX) items.flatMap { it -> Blank.tokens(it.text).mapIndexed { i, w -> BWord(it.id, i, w, null, null) } }
+        else wcache.getOrPut(pg) { Blank.words(items.filter { it.page == pg && !it.added }, px(pg)) }
+    fun wordKeys() = items.filter { !it.added }.flatMap { it -> Blank.tokens(it.text).indices.map { i -> Blank.key(it.id, i) } }
+    fun keepTitles() { items.forEach { it -> val toks = Blank.tokens(it.text); toks.indices.forEach { i -> if (Blank.keepByDefault(it, toks, i)) wErase[Blank.key(it.id, i)] = false } } }
+    fun eraseAll() { wordKeys().forEach { wErase[it] = true } }
+    fun resetAll() { items.forEach { resetItem(it) } }
+    fun isDefault() = items.filter { !it.added }.all { it -> val toks = Blank.tokens(it.text); toks.indices.all { i -> erased(it.id, i) == !Blank.keepByDefault(it, toks, i) } }
+    fun titlesKept() = items.filter { !it.added }.all { it -> val toks = Blank.tokens(it.text); toks.indices.all { i -> !Blank.keepByDefault(it, toks, i) || !erased(it.id, i) } }
     var busy by mutableStateOf(false)
     var leaving by mutableStateOf(false)
     private val srcs = HashMap<Int, Bitmap>(); private val pxs = HashMap<Int, Px>()
@@ -110,7 +126,9 @@ class EditorState(val tpl: Template, blank: Boolean) {
         val id = (items.maxOfOrNull { it.id } ?: 0) + 1 + 500000
         val it = Item(id, page, shown, box, conf, Role.VALUE, fit?.face?.key ?: (items.groupBy { it.font }.maxByOrNull { it.value.size }?.key ?: "naskh"),
             fit?.size ?: box.height() * 1.4f, fit?.baseline ?: box.bottom, ink, rtl, -1, added = false)
-        Store.addField(tpl, it); items = tpl.items
+        Store.addField(tpl, it); items = tpl.items; wcache.clear()
+        // في التفريغ: الكلام اللي مسكته يتحدد للمسح، ولمسة ثانية تخليه
+        Blank.tokens(it.text).indices.forEach { i -> wErase[Blank.key(it.id, i)] = mode == Mode.BLANK }
         return it
     }
 
@@ -164,39 +182,56 @@ private val states = HashMap<String, EditorState>()
         if (!states.containsKey(id + blank) && states.size >= 2) states.keys.filter { it != id + blank }.take(states.size - 1).forEach { states.remove(it) }
         states.getOrPut(id + blank) { EditorState(t, blank) }
     }
+    val doAct = remember(st) { actOf(st, id, blank) }
     BackHandler(st.sel != null || st.changed() > 0 && !st.leaving || st.adding) {
         when { st.sel != null -> st.sel = null; st.adding -> st.adding = false; else -> st.leaving = true }
     }
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Header(st)
         Box(Modifier.weight(1f)) {
-            when (st.mode) {
-                Mode.LIST -> TextList(st)
+            when {
+                st.mode == Mode.LIST -> TextList(st)
+                st.mode == Mode.BLANK && st.tpl.kind == Kind.DOCX -> BlankList(st)
                 else -> PreviewPane(st)
             }
         }
-        Footer(st) { act ->
-            if (st.busy) return@Footer
-            st.busy = true
-            // الحفظ يمشي على مستوى التطبيق (مش الشاشة): ما يتلغاش لو الشاشة تبدّلت، و«لحظة…» ترجع ديما في الآخر
-            Nav.scope.launch { try {
-                runCatching {
-                    if (act == "blank") {
-                        val ids = st.erase.filterValues { it }.keys
-                        val n = Store.blank(t, ids); states.remove(id + blank); Nav.replace(Scr.Edit(n.id)); Nav.say("انحفظ «${n.name}» في نماذجك")
-                    } else {
-                        val o = Store.make(t, st.edits.toMap()); Nav.go(Scr.Result(o.id))
-                    }
-                }.onFailure { if (it !is kotlinx.coroutines.CancellationException) Nav.say(it.message ?: "ما قدرناش نحفظوا", true) }
-            } finally { st.busy = false } }
-        }
+        Footer(st) { act -> doAct(act) }
     }
+    Sheet(st.confirmAll, { st.confirmAll = false }) {
+        Text("نمسحوا كل الكلام؟", fontWeight = FontWeight.Bold, fontSize = 19.sp)
+        Text("ما اخترتش حتى كلمة تقعد، فالنموذج يطلع بخطوطه وجداوله بس", color = Sub, fontSize = 14.sp)
+        GoldButton("إيه، امسح الكل", Modifier.fillMaxWidth()) { st.confirmAll = false; doAct("blank") }
+        GhostButton("لا، نختار", Modifier.fillMaxWidth()) { st.confirmAll = false }
+    }
+    EditSheetAndLeave(st)
+}
+
+@Composable private fun EditSheetAndLeave(st: EditorState) {
     EditSheet(st)
     Sheet(st.leaving, { st.leaving = false }) {
         Text("تطلع من غير ما تحفظ؟", fontWeight = FontWeight.Bold, fontSize = 19.sp)
         Text("غيّرت ${st.changed()}، والتعديلات تقعد هنا لين تقفل التطبيق", color = Sub, fontSize = 14.sp)
         GoldButton("كمّل التعديل", Modifier.fillMaxWidth()) { st.leaving = false }
         GhostButton("اطلع", Modifier.fillMaxWidth()) { st.leaving = false; Nav.back() }
+    }
+}
+
+private fun actOf(st: EditorState, id: String, blank: Boolean): (String) -> Unit = { act ->
+    val t = st.tpl
+    if (!st.busy) {
+        st.busy = true
+        val snap = st.wErase.toMap(); val edits = st.edits.toMap()
+        // الحفظ يمشي على مستوى التطبيق (مش الشاشة): ما يتلغاش لو الشاشة تبدّلت، و«لحظة…» ترجع ديما في الآخر
+        Nav.scope.launch { try {
+            runCatching {
+                if (act == "blank") {
+                    val n = Store.blankWords(t) { a, b -> snap[Blank.key(a, b)] == true }
+                    states.remove(id + blank); Nav.replace(Scr.Edit(n.id)); Nav.say("انحفظ «${n.name}» في نماذجك")
+                } else {
+                    val o = Store.make(t, edits); Nav.go(Scr.Result(o.id))
+                }
+            }.onFailure { if (it !is kotlinx.coroutines.CancellationException) Nav.say(it.message ?: "ما قدرناش نحفظوا", true) }
+        } finally { st.busy = false } }
     }
 }
 
@@ -209,7 +244,7 @@ private val states = HashMap<String, EditorState>()
             Column(Modifier.weight(1f)) {
                 Text(when (st.mode) { Mode.BLANK -> "تفريغ النموذج"; else -> t.name }, fontWeight = FontWeight.Bold, fontSize = 19.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(when (st.mode) {
-                    Mode.BLANK -> "اختار شن يتمسح، والتصميم يقعد"
+                    Mode.BLANK -> "المس الكلمة اللي تبيها تقعد، والباقي يتمسح"
                     Mode.LIST -> "كل نصوص النموذج، عدّل اللي تبيه"
                     Mode.VIEW -> if (st.adding) "اضغط على كلام ما عليهش إطار، ولا مكان فاضي" else "المس أي نص وغيّره"
                 }, color = Sub, fontSize = 13.sp)
@@ -218,6 +253,15 @@ private val states = HashMap<String, EditorState>()
                 RoundIcon(Icons.Rounded.ChevronRight, "الصفحة اللي قبل", if (st.page > 0) Gold else Mute, 38.dp) { if (st.page > 0) st.page-- }
                 Text("${st.page + 1}/${t.pages.size}", Modifier.padding(horizontal = 6.dp), color = Sub, fontSize = 13.sp)
                 RoundIcon(Icons.Rounded.ChevronLeft, "الصفحة الجاية", if (st.page < t.pages.size - 1) Gold else Mute, 38.dp) { if (st.page < t.pages.size - 1) st.page++ }
+            }
+        }
+        if (st.mode == Mode.BLANK) {
+            // فوق: كم كلمة، كم تقعد، كم تتمسح
+            val keys = st.wordKeys(); val er = keys.count { st.wErase[it] == true }
+            Spacer(Modifier.height(10.dp))
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Card).padding(10.dp).semantics(mergeDescendants = true) { contentDescription = "عدّاد التفريغ: ${keys.size} كلمة، ${keys.size - er} تقعد، $er تتمسح" },
+                horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Pill("${keys.size} كلمة", Gold); Pill("${keys.size - er} تقعد ✓", Green); Pill("$er تتمسح", Alarm)
             }
         }
         if (t.kind != Kind.DOCX && st.mode != Mode.BLANK) {
@@ -238,13 +282,16 @@ private val states = HashMap<String, EditorState>()
 @Composable private fun PreviewPane(st: EditorState) {
     val t = st.tpl; val info = t.pages.getOrNull(st.page) ?: return
     var img by remember(st.page) { mutableStateOf<ImageBitmap?>(null) }
-    val editsKey = st.edits.toMap(); val eraseKey = st.erase.toMap()
+    val editsKey = st.edits.toMap(); val eraseKey = st.wErase.toMap()
     LaunchedEffect(st.page, editsKey, eraseKey, st.mode, st.items) {
         delay(if (img == null) 0 else 160)
         img = withContext(Dispatchers.Default) {
             val its = st.pageItems()
-            val e = if (st.mode == Mode.BLANK) its.filter { eraseKey[it.id] == true }.associate { it.id to Edit("") } else editsKey.filterKeys { k -> its.any { it.id == k } }
-            if (e.isEmpty()) st.src(st.page).asImageBitmap() else Render.page(st.src(st.page), its, e, t.glyphs.filter { it.page == st.page }).asImageBitmap()
+            if (st.mode == Mode.BLANK) Blank.bitmap(st.src(st.page), its, st.words(st.page)) { a, b -> eraseKey[Blank.key(a, b)] == true }.asImageBitmap()
+            else {
+                val e = editsKey.filterKeys { k -> its.any { it.id == k } }
+                if (e.isEmpty()) st.src(st.page).asImageBitmap() else Render.page(st.src(st.page), its, e, t.glyphs.filter { it.page == st.page }).asImageBitmap()
+            }
         }
     }
     var z by remember(st.page) { mutableFloatStateOf(1f) }
@@ -264,7 +311,10 @@ private val states = HashMap<String, EditorState>()
                     val pad = 10f / s
                     val hit = st.pageItems().filter { RectF(it.box).apply { inset(-pad, -pad) }.contains(x, y) }.minByOrNull { it.box.width() * it.box.height() }
                     when {
-                        st.mode == Mode.BLANK -> if (hit != null) st.erase[hit.id] = !(st.erase[hit.id] ?: false)
+                        st.mode == Mode.BLANK -> {
+                            val w = st.words(st.page).filter { w -> w.box != null && RectF(w.box).apply { inset(-pad, -pad) }.contains(x, y) }.minByOrNull { w -> w.box!!.width() * w.box.height() }
+                            if (w != null) st.toggle(w.item, w.idx) else st.grabAt(x, y)
+                        }
                         st.adding -> { st.adding = false; st.sel = hit ?: st.grabAt(x, y) ?: st.addAt(x, y) }
                         hit != null -> st.sel = hit
                     }
@@ -272,10 +322,22 @@ private val states = HashMap<String, EditorState>()
             }) {
             val o = origin(); val s = fit * z
             img?.let { drawImage(it, dstOffset = IntOffset(o.x.roundToInt(), o.y.roundToInt()), dstSize = IntSize((info.w * s).roundToInt(), (info.h * s).roundToInt())) }
-            for (it in st.pageItems()) {
+            if (st.mode == Mode.BLANK) for (w in st.words(st.page)) {
+                val r = w.box ?: continue; val er = st.erased(w.item, w.idx); val col = if (er) Alarm else Green; val pad = 3f
+                val tl = Offset(o.x + (r.left - pad) * s, o.y + (r.top - pad) * s); val sz = Size((r.width() + pad * 2) * s, (r.height() + pad * 2) * s)
+                drawRoundRect(col.copy(alpha = if (er) .14f else .2f), tl, sz, CornerRadius(4.dp.toPx()))
+                drawRoundRect(col, tl, sz, CornerRadius(4.dp.toPx()), style = Stroke((if (er) 1.2 else 2).dp.toPx()))
+                if (!er) {
+                    // علامة ✓ صغيرة في الركن: الكلمة هذي تقعد
+                    val c = Offset(tl.x + sz.width, tl.y); val rr = 7.dp.toPx()
+                    drawCircle(Green, rr, c)
+                    val path = androidx.compose.ui.graphics.Path().apply { moveTo(c.x - rr * .45f, c.y); lineTo(c.x - rr * .1f, c.y + rr * .38f); lineTo(c.x + rr * .5f, c.y - rr * .35f) }
+                    drawPath(path, Night, style = Stroke(1.6.dp.toPx()))
+                }
+            }
+            if (st.mode != Mode.BLANK) for (it in st.pageItems()) {
                 val e = st.edits[it.id]
                 val col = when {
-                    st.mode == Mode.BLANK -> if (st.erase[it.id] == true) Alarm else Gold.copy(alpha = .35f)
                     it.added -> Blue
                     e != null -> Green
                     it.role == Role.VALUE -> Gold
@@ -284,7 +346,7 @@ private val states = HashMap<String, EditorState>()
                 val r = RectF(it.box); if (it.added && e != null && e.text.isNotEmpty()) { val w = Fonts.paint(Fonts.get(e.font ?: it.font), it.size * e.scale).measureText(e.text); if (it.rtl) r.left = r.right - w else r.right = r.left + w }
                 val pad = 3f
                 val tl = Offset(o.x + (r.left - pad) * s, o.y + (r.top - pad) * s); val sz = Size((r.width() + pad * 2) * s, (r.height() + pad * 2) * s)
-                val fill = when { st.mode == Mode.BLANK && st.erase[it.id] == true -> .18f; it == st.sel -> .25f; else -> .08f }
+                val fill = when { it == st.sel -> .25f; else -> .08f }
                 drawRoundRect(col.copy(alpha = col.alpha * fill / .5f * .5f), tl, sz, CornerRadius(4.dp.toPx()))
                 drawRoundRect(col, tl, sz, CornerRadius(4.dp.toPx()), style = Stroke(if (it == st.sel || e != null) 2.2.dp.toPx() else 1.2.dp.toPx()))
             }
@@ -325,14 +387,16 @@ private val states = HashMap<String, EditorState>()
 @Composable private fun Footer(st: EditorState, act: (String) -> Unit) {
     Column(Modifier.fillMaxWidth().background(Color(0xFF0C111B)).navigationBarsPadding().imePadding().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (st.mode == Mode.BLANK) {
-            val its = st.items
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Choice("القيم بس", its.all { (st.erase[it.id] == true) == (it.role == Role.VALUE) }) { its.forEach { i -> st.erase[i.id] = i.role == Role.VALUE } }
-                Choice("الكل", its.all { st.erase[it.id] == true }) { its.forEach { i -> st.erase[i.id] = true } }
-                Choice("ولا شي", its.none { st.erase[it.id] == true }) { its.forEach { i -> st.erase[i.id] = false } }
+                Choice("خلّي العناوين", st.titlesKept()) { st.keepTitles() }
+                Choice("امسح الكل", st.wordKeys().all { st.wErase[it] == true }) { st.eraseAll() }
+                Choice("رجّع زي الأول", st.isDefault()) { st.resetAll() }
             }
-            val n = st.erase.count { it.value }
-            GoldButton(if (n == 0) "اختار شن يتمسح" else "احفظه نموذج فاضي (يتمسح ${countWord(n, "نص واحد", "نصين", "نصوص", "نص")})", Modifier.fillMaxWidth(), Icons.Rounded.CleaningServices, n > 0, st.busy) { act("blank") }
+            val keys = st.wordKeys(); val n = keys.count { st.wErase[it] == true }
+            GoldButton(if (n == 0) "المس الكلمات اللي تتمسح" else "فرّغه · تتمسح ${countWord(n, "كلمة وحدة", "كلمتين", "كلمات", "كلمة")}", Modifier.fillMaxWidth(), Icons.Rounded.CleaningServices, n > 0, st.busy) {
+                if (n == keys.size) st.confirmAll = true else act("blank")
+            }
+            Text("لمسة على الكلمة تخليها تقعد، ولمسة ثانية ترجّعها للمسح", Modifier.fillMaxWidth(), color = Mute, fontSize = 12.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         } else {
             val n = st.changed()
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -343,6 +407,28 @@ private val states = HashMap<String, EditorState>()
                 GoldButton("احفظ نسخة جديدة", Modifier.weight(1.4f), Icons.Rounded.Check, n > 0, st.busy, 52.dp) { act("make") }
             }
         }
+    }
+}
+
+/** تفريغ ملف Word: كل فقرة وكلماتها، المس الكلمة تقعد. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable private fun BlankList(st: EditorState) {
+    val its = st.items.sortedBy { it.page }
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        items(its, key = { it.id }) { it ->
+            FlowRow(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Card).border(1.dp, Edge, RoundedCornerShape(16.dp)).padding(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Blank.tokens(it.text).forEachIndexed { i, w ->
+                    val er = st.erased(it.id, i); val col = if (er) Alarm else Green
+                    Row(Modifier.clip(RoundedCornerShape(10.dp)).background(col.copy(alpha = if (er) .12f else .18f)).border(1.dp, col, RoundedCornerShape(10.dp))
+                        .press(desc = "كلمة $w") { st.toggle(it.id, i) }.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (!er) { Icon(Icons.Rounded.Check, null, Modifier.size(14.dp), tint = Green); Spacer(Modifier.width(4.dp)) }
+                        Text(w, color = if (er) Alarm else Ivory, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+        item { Spacer(Modifier.height(40.dp)) }
     }
 }
 

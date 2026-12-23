@@ -41,10 +41,11 @@ object Render {
     }
 
     /** يمسح الحبر من مستطيل ويرجّع لون الورقة، ويخلّي خطوط النموذج (السطور وحدود الجداول) زي ما هي. */
-    fun erase(p: Px, orig: Px, box: RectF, ink: Int) {
+    fun erase(p: Px, orig: Px, box: RectF, ink: Int, clamp: RectF? = null) {
         val h = max(4f, box.height()); val pad = max(2, (h * .12f).roundToInt())
-        val l = max(0, box.left.toInt() - pad); val t = max(0, box.top.toInt() - pad)
-        val r = min(p.w - 1, box.right.roundToInt() + pad); val b = min(p.h - 1, box.bottom.roundToInt() + pad)
+        // clamp: ما نعدّوش حدود الكلمة (لما نمسحوا كلمة وحدة والكلمة اللي جنبها تقعد)
+        val l = max(max(0, box.left.toInt() - pad), clamp?.left?.toInt() ?: 0); val t = max(0, box.top.toInt() - pad)
+        val r = min(min(p.w - 1, box.right.roundToInt() + pad), clamp?.right?.roundToInt() ?: (p.w - 1)); val b = min(p.h - 1, box.bottom.roundToInt() + pad)
         if (r <= l || b <= t) return
         val paper = Ink.ringColor(orig, RectF(l.toFloat(), t.toFloat(), r.toFloat(), b.toFloat()), 1, 5)
         val pl = lum(paper); val il = lum(ink); val span = max(30, pl - il)

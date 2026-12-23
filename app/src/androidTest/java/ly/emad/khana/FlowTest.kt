@@ -91,7 +91,23 @@ class FlowTest {
         // التفريغ
         rule.runOnIdle { Nav.home(); Nav.go(Scr.Edit(t.id, blank = true)) }
         waitText("تفريغ النموذج"); Thread.sleep(2000); shot("14_blank")
-        rule.onNodeWithContentDescription("احفظه نموذج فاضي", substring = true).performClick()
+        // العدّاد فوق، و«امسح الكل» يسأل قبل ما يمسح
+        waitDesc("عدّاد التفريغ")
+        rule.onNodeWithContentDescription("امسح الكل").performClick(); Thread.sleep(500)
+        rule.onNodeWithContentDescription("فرّغه", substring = true).performClick()
+        waitText("نمسحوا كل الكلام؟"); shot("14b_confirm_all")
+        rule.onNodeWithContentDescription("لا، نختار", substring = true).performClick(); Thread.sleep(800)
+        rule.onNodeWithContentDescription("رجّع زي الأول").performClick(); Thread.sleep(500)
+        // نلمسوا الرقم 7 على الصفحة: يولّي يقعد
+        val before = rule.onAllNodesWithContentDescription("عدّاد التفريغ", substring = true).fetchSemanticsNodes().first().config.toString()
+        val pg = rule.onNodeWithContentDescription("صفحة النموذج"); val psz = pg.fetchSemanticsNode().size; val pinfo = t.pages[0]
+        val pf = min(psz.width.toFloat() / pinfo.w, psz.height.toFloat() / pinfo.h)
+        val pox = (psz.width - pinfo.w * pf) / 2f; val poy = (psz.height - pinfo.h * pf) / 2f
+        pg.performTouchInput { click(Offset(pox + seven.box.cx() * pf, poy + seven.box.cy() * pf)) }
+        Thread.sleep(800); shot("14c_kept_seven")
+        val after = rule.onAllNodesWithContentDescription("عدّاد التفريغ", substring = true).fetchSemanticsNodes().first().config.toString()
+        org.junit.Assert.assertTrue("العدّاد ما تبدّلش: $after", before != after)
+        rule.onNodeWithContentDescription("فرّغه", substring = true).performClick()
         waitOrDump("blank", 60000) { waitText("(فاضي)", 60000) }; Thread.sleep(1500); shot("15_blank_saved")
         // خانة جديدة
         rule.runOnIdle { Nav.home(); Nav.go(Scr.Edit(t.id)) }
