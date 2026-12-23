@@ -510,7 +510,7 @@ class ScenarioTest {
 
     @Test fun s40_longPressDelete() = scenario("s40", "يضغط مطوّل على مستند في المكتبة، يختار ثاني، يحذفهم الاثنين مرة وحدة بعد التأكيد، والثالث يقعد") {
         // مكتبة فيها بس المستندات الثلاثة، باش يبانوا كلهم في الشاشة
-        launch(); main { Store.docs.toList().forEach { Store.delete(it) } }; val a = docOf("p5.jpg"); val b = docOf("p2.jpg"); val k = docOf("p5.jpg")
+        launch(); main { Store.docs.toList().forEach { Store.delete(it) } }; val k = docOf("p5.jpg"); val b = docOf("p2.jpg"); val a = docOf("p5.jpg") // الأحدث فوق
         main { a.title = "قديم أول"; a.autoTitle = false; b.title = "قديم ثاني"; b.autoTitle = false; k.title = "يقعد"; k.autoTitle = false; Store.keep(a); Store.keep(b); Store.keep(k); Nav.go(Scr.Library) }; Thread.sleep(1500)
         assertNotNull("تلميح الضغط المطوّل", find("اضغط مطوّل"))
         fun cardAt(t: String): android.graphics.Rect { val r = dev.wait(Until.findObject(By.text(t)), 6000)!!.visibleBounds; return android.graphics.Rect(r.centerX(), r.top - 160, 0, 0) }
@@ -527,7 +527,7 @@ class ScenarioTest {
         assertFalse("الاختيار يتسكّر", Pick.on); val left = Store.docs.map { it.id }
         assertFalse(a.id in left); assertFalse(b.id in left); assertTrue("اللي ما اخترناهوش يقعد", k.id in left); assertFalse("الملفات انمسحت", a.dir.exists() || b.dir.exists())
         // «اختار الكل» ورجوع يلغي
-        val rk = cardAt("يقعد"); dev.swipe(rk.left, rk.top, rk.left, rk.top, 220); Thread.sleep(800); assertTrue(Pick.on)
+        reveal("يقعد"); val rk = cardAt("يقعد"); dev.swipe(rk.left, rk.top, rk.left, rk.top, 220); Thread.sleep(800); assertTrue(Pick.on)
         dev.pressBack(); Thread.sleep(600); assertFalse(Pick.on); assertTrue(k.id in Store.docs.map { it.id })
     }
 

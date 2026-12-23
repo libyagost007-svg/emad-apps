@@ -123,7 +123,9 @@ class FlowTest {
             Prefs.cardMode = false; tap("إنهاء"); until(60000, "شاشة البطاقة") { dev.hasObject(By.desc("الرئيسية")) }; Thread.sleep(2500); shot("card_doc")
             // ترتيب الصفحات بالسحب: الأولى تنزل مكان الثانية
             ins.runOnMainSync { Nav.go(Scr.Docu(d, false)) }; Thread.sleep(1500); val ids = d.pages.map { it.id }
-            val n1 = dev.wait(Until.findObject(By.text("1")), 5000)!!.visibleBounds; val n2 = dev.findObject(By.text("2")).visibleBounds
+            // الأرقام ممكن تتحرك شوية وهي تبان: نعاودوا لين نقروا مكانها ثابت
+            fun at(t: String): android.graphics.Rect { repeat(8) { try { return dev.wait(Until.findObject(By.text(t)), 5000)!!.visibleBounds } catch (e: androidx.test.uiautomator.StaleObjectException) { Thread.sleep(400) } }; fail("ما لقيناش $t"); throw IllegalStateException() }
+            Thread.sleep(800); val n1 = at("1"); val n2 = at("2")
             val a = android.graphics.Point(n1.centerX(), n1.top - 140); val b = android.graphics.Point(n2.centerX(), n2.top - 140)
             longDrag(a, b); Thread.sleep(1500); shot("reorder")
             log.append("order before=$ids after=${d.pages.map { it.id }}\n"); assertEquals("انسحبت الصفحة", ids[1], d.pages[0].id)
