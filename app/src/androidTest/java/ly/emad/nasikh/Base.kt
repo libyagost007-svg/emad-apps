@@ -45,6 +45,8 @@ open class Base {
     /** يكتب في الخانة ويتأكد إن الكتابة دخلت. الوصف على غلاف الخانة، والكتابة نفسها في الـEditText اللي داخله. */
     private fun edit(o: UiObject2): UiObject2? = o.findObject(By.clazz("android.widget.EditText")) ?: if (o.className == "android.widget.EditText") o else dev.findObject(By.clazz("android.widget.EditText").focused(true))
     /** يسكّر الكيبورد لو مفتوح، باش ما يغطيش الأزرار اللي تحته. */
+    /** المستند الجديد اللي انفتح في الاختبار هذا (مش مستند قديم من اختبار قبله). */
+    fun newDoc(old: Set<String>) = Store.docs.firstOrNull { it.id !in old }
     fun hideKeys() { if (sh("dumpsys input_method").contains("mInputShown=true")) { dev.pressBack(); Thread.sleep(400) } }
     fun type(desc: String, text: String) {
         repeat(6) { try {

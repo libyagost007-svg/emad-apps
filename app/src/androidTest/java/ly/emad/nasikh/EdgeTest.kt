@@ -111,8 +111,8 @@ class EdgeTest : Base() {
     @Test fun e11_bigAttachment() {
         service(true); fresh(); ins.runOnMainSync { M.depts.add(Dept(M.newId(), "شؤون الموظفين", listOf("hr@alwaha.test"), emptyList(), null)); M.save() }
         MSend.maxMb = 0; CamTest.slow = 1; CamTest.photo = photo("p2.jpg")
-        tap("مسح مستند وإرسال"); until(40000, "التقاط") { Store.docs.isNotEmpty() && Store.docs[0].pages.isNotEmpty() }
-        val d = Store.docs[0]; until(300000, "معالجة") { d.pages.all { it.done } }; CamTest.photo = null
+        val old = Store.docs.map { it.id }.toSet(); tap("مسح مستند وإرسال"); until(40000, "التقاط") { newDoc(old)?.pages?.isNotEmpty() == true }
+        val d = newDoc(old)!!; until(300000, "معالجة") { d.pages.all { it.done } }; CamTest.photo = null
         tap("إنهاء"); obj("لمن نبعته؟", 20000); tap("مستلم شؤون الموظفين"); tap("ابعت من أوتلوك"); tap("ابعت الآن"); Thread.sleep(2500); shot("too_big")
         assertEquals(0, FakeCompose.opened); assertEquals(0, M.log.size)
     }

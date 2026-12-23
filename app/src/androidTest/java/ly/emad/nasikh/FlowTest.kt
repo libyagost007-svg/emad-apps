@@ -58,9 +58,9 @@ class FlowTest : Base() {
     @Test fun c_scanAndSendToMostUsed() {
         fresh(true); service(true)
         CamTest.slow = 1; CamTest.photo = photo("p1.jpg")
-        tap("مسح مستند وإرسال")
-        until(40000, "ما التقطش") { Store.docs.isNotEmpty() && Store.docs[0].pages.isNotEmpty() }
-        val d = Store.docs[0]; until(300000, "المعالجة") { d.pages.all { it.done } }; Thread.sleep(1500); shot("cam")
+        val old = Store.docs.map { it.id }.toSet(); tap("مسح مستند وإرسال")
+        until(40000, "ما التقطش") { newDoc(old)?.pages?.isNotEmpty() == true }
+        val d = newDoc(old)!!; until(300000, "المعالجة") { d.pages.all { it.done } }; Thread.sleep(1500); shot("cam")
         CamTest.photo = null
         tap("إنهاء"); Thread.sleep(1500); obj("لمن نبعته؟", 20000); shot("send_doc")
         assertTrue("الأكثر إرسال فوق", has("الأكثر إرسال"))
