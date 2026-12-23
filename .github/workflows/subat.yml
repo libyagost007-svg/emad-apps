@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [34, 35, 36]
+        api: ${{ fromJSON(contains(github.event.head_commit.message, '[part:34,35]') && '[34,35]' || contains(github.event.head_commit.message, '[part:34,36]') && '[34,36]' || contains(github.event.head_commit.message, '[part:35,36]') && '[35,36]' || contains(github.event.head_commit.message, '[part:34]') && '[34]' || contains(github.event.head_commit.message, '[part:35]') && '[35]' || contains(github.event.head_commit.message, '[part:36]') && '[36]' || '[34,35,36]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -121,6 +121,7 @@ jobs:
         with: { name: battery-json, path: "battery*.json\nbattery-note.txt", retention-days: 3, if-no-files-found: ignore }
 
   release:
+    if: ${{ !contains(github.event.head_commit.message, '[part:') }}
     needs: [test, battery]
     runs-on: ubuntu-latest
     steps:
