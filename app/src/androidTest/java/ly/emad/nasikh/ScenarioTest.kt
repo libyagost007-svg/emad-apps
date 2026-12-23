@@ -390,6 +390,8 @@ class ScenarioTest {
     /** الزر تحت الشاشة: يسحب لفوق لين يبان كامل، زي ما يدير الإنسان. */
     private fun reveal(t: String) {
         val h = dev.displayHeight; val w = dev.displayWidth
+        // أول: نحركوا الصفحة نفسها (الجزء اللي يتمرر) لين يبان الزر، زي ما يدير الإنسان بإصبعه
+        runCatching { dev.findObject(By.scrollable(true))?.scrollUntil(androidx.test.uiautomator.Direction.DOWN, Until.findObject(By.textContains(t))) }; dev.waitForIdle(1000)
         repeat(6) { val o = dev.findObject(By.textContains(t)); if (o != null) { val b = o.visibleBounds; if (b.height() > 30 && b.bottom < h - 140 && b.top > 120) return }; dev.swipe(w / 2, h * 3 / 4, w / 2, h / 3, 25); Thread.sleep(500) }
     }
     /** شجرة الشاشة اللي يقراها التست ساعات تقعد قديمة بعد الكيبورد والسحب (الشاشة نفسها سليمة):

@@ -52,7 +52,7 @@ class FlowTest {
     @Test fun flow() {
         androidx.test.uiautomator.Configurator.getInstance().waitForIdleTimeout = 0L
         try {
-            CamTest.slow = 3; CamTest.photo = photo("p1.jpg"); Prefs.auto = true; Prefs.modeBtn = true; Prefs.askEach = false
+            CamTest.slow = 3; CamTest.photo = photo("p1.jpg"); Prefs.init(c); Prefs.auto = true; Prefs.modeBtn = true; Prefs.askEach = false
             ins.runOnMainSync { Tabs.cur = 0; Nav.home() }
             c.startActivity(c.packageManager.getLaunchIntentForPackage(c.packageName)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
             dev.wait(Until.findObject(By.text("مسح مستند")), 30000); Thread.sleep(900); shot("home_a"); Thread.sleep(2500); shot("home_b")
