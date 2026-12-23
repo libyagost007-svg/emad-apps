@@ -37,6 +37,12 @@ public class SwipeTest {
         DeviceTest.ui = ins.getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES);
         DeviceTest.shell("pm grant ly.emad.rasad android.permission.READ_PHONE_STATE");
         DeviceTest.shell("pm grant ly.emad.rasad android.permission.POST_NOTIFICATIONS");
+        // خدمة الإرجاع (إمكانية الوصول) من اختبارات الطيران ممكن تكون حاطة غطاء فوق الشاشة ياكل اللمس: نطفوها هنا
+        DeviceTest.shell("settings delete secure enabled_accessibility_services");
+        DeviceTest.shell("settings put secure accessibility_enabled 0");
+        DeviceTest.shell("input keyevent KEYCODE_WAKEUP");
+        DeviceTest.shell("wm dismiss-keyguard");
+        SystemClock.sleep(1500);
         sc = ActivityScenario.launch(MainActivity.class);
         SystemClock.sleep(1500);
     }
@@ -82,7 +88,7 @@ public class SwipeTest {
     }
 
     @Test public void s01_swipeWalksThroughAllTabsBothWays() {
-        for (int t = 1; t <= 2; t++) { swipe(nextDir(), .6f); assertEquals("السحب للتبويب " + t, t, tab()); }
+        for (int t = 1; t <= 2; t++) { swipe(nextDir(), .6f); assertEquals("السحب للتبويب " + t + " (لمسات وصلت=" + on(a -> a.pager().downs) + ")", t, tab()); }
         for (int t = 1; t >= 0; t--) { swipe(-nextDir(), .6f); assertEquals("الرجوع بالسحب للتبويب " + t, t, tab()); }
     }
 
@@ -112,7 +118,7 @@ public class SwipeTest {
         drag(x0, cy, x1, cy, 400, false);
         SystemClock.sleep(300);
         float px = on(a -> a.pager().pageX());
-        assertTrue("الصفحة مشت مع الصبع: " + px, Math.abs(px) > r[2] * .3f);
+        assertTrue("الصفحة مشت مع الصبع: " + px + " لمسات وصلت=" + on(a -> a.pager().downs) + " تركيز=" + on(a -> a.hasWindowFocus()), Math.abs(px) > r[2] * .3f);
         assertTrue("صفحة التبويب الجاي باينة", on(a -> a.pager().peekShown()));
         float pos = on(a -> a.pager().pos);
         assertTrue("الحبة الذهبية في النص بين التبويبين: " + pos, pos > .2f && pos < .8f);

@@ -772,7 +772,9 @@ public class MainActivity extends Activity {
             return false;
         }
 
+        int downs;                                 // للاختبارات: كم لمسة وصلت للصفحات
         private void down(MotionEvent e) {
+            downs++;
             sx = e.getX(); sy = e.getY(); dragging = false;
             if (anim != null) { android.animation.ValueAnimator a = anim; a.end(); }
             blocked = grabsHorizontal(sv, (int) e.getRawX(), (int) e.getRawY());
