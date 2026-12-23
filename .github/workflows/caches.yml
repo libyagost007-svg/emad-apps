@@ -1,4 +1,4 @@
-name: Speed lab - list Actions caches (read only)
+name: Speed lab - list Actions caches (read only, list again)
 on:
   push: { branches: [speed-lab-caches] }
   workflow_dispatch:
