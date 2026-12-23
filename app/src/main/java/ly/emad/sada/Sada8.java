@@ -7,7 +7,8 @@ import java.io.File;
 /**
  * صدى 8: بعد ما تسكّر المكالمة، التسجيل يتعاد ضغطه بـ8 كيلوبت فعلياً:
  * الكلام ياخذ أغلب البتات (حوالي 14)، والسكوت بين الجمل يتخفّض ويسكت المرمّز، والخط ينضغط على نطاقه الحقيقي.
- * الكلام نفسه ما يتلمسش (لا تنظيف ولا فلتر)، والملف Ogg Opus عادي. أي مشكلة = التسجيل الأصلي يقعد زي ما هو.
+ * من 1.02: قبل الضغط، الطرف الواطي يترفع لمستوى صوتك (لكل جملة، رفع بس)، ضجة خفيفة تنشال، وجمل الخط الضيقة
+ * تنضغط بنطاقها والعريضة (صوتك) بنطاق عريض، فالبتات تروح للكلام. والملف Ogg Opus عادي. أي مشكلة = التسجيل الأصلي يقعد زي ما هو.
  */
 public final class Sada8 {
     private Sada8() {}
@@ -18,51 +19,21 @@ public final class Sada8 {
         try { System.loadLibrary("sada8"); loaded = true; } catch (Throwable t) { loaded = false; }
     }
 
-    static native int nEncode(short[] pcm16k, byte[] speech, boolean narrow, int targetBps, String out);
+    // نفس أعلام s8core.h
+    static final int LEVEL = 1, EQ = 2, LIMIT = 4, DENOISE = 8, AUTOBW = 32, DNSOFT = 128;
+    static final int WB = 2;
+    /** التركيبة اللي فازت في المختبر بنفس الحجم (sada-dsp، 4 جولات): رفع الطرف الواطي لكل جملة + إزالة ضجة خفيفة + سقف ضد التشوه. */
+    static final int BASE_FLAGS = LEVEL | LIMIT | DENOISE | DNSOFT;
 
-    /** كاشف كلام بسيط لكل 20 مل: فوق مستوى الضجة بـ9 ديسيبل = كلام، و60 مل قبله و200 بعده يقعدوا كلام. */
-    static byte[] speech(short[] s) {
-        int n = s.length / 320;
-        if (n == 0) return new byte[0];
-        double[] db = new double[n];
-        for (int i = 0; i < n; i++) {
-            double e = 0;
-            for (int j = i * 320; j < (i + 1) * 320; j++) e += (double) s[j] * s[j];
-            db[i] = 10 * Math.log10(e / 320 + 1);
-        }
-        double[] sorted = db.clone();
-        java.util.Arrays.sort(sorted);
-        double floor = sorted[Math.max(0, (int) (n * 0.10) - 1)];
-        byte[] raw = new byte[n];
-        for (int i = 0; i < n; i++) raw[i] = (byte) (db[i] > floor + 9 && db[i] > 30 ? 1 : 0);
-        byte[] out = new byte[n];
-        for (int i = 0; i < n; i++) if (raw[i] == 1)
-            for (int j = Math.max(0, i - 3); j < Math.min(n, i + 11); j++) out[j] = 1;
-        return out;
+    /** مكالمة خط على 8 أو 12 كيلوبت: كمان نطاق لكل جملة (جمل الخط الضيقة بنطاقها، وصوتك عريض) — هذا اللي فاز على الأقل.
+     *  على 16 و24 وفي مكالمات التطبيقات: نطاق عريض للكل فاز. */
+    static int flagsFor(String source, int kbps) {
+        boolean line = source == null || source.isEmpty() || "خط".equals(source);
+        return line && kbps <= 12 ? BASE_FLAGS | AUTOBW : BASE_FLAGS;
     }
 
-    /** السكوت بس يتخفّض (×0.08) بانتقال ناعم، والكلام يقعد زي ما هو بالضبط. */
-    static void gate(short[] s, byte[] sp) {
-        int n = sp.length;
-        float[] g = new float[s.length];
-        for (int i = 0; i < s.length; i++) {
-            int f = i / 320;
-            g[i] = f < n && sp[f] == 0 ? 0.08f : 1f;
-        }
-        // تنعيم 10 مل عشان ما يطلعش طقطقة
-        float acc = 0; int w = 160; float[] sm = new float[s.length];
-        for (int i = 0; i < s.length; i++) {
-            acc += g[i];
-            if (i >= w) acc -= g[i - w];
-            sm[i] = acc / Math.min(i + 1, w);
-        }
-        for (int i = 0; i < s.length; i++) s[i] = (short) Math.round(s[i] * sm[i]);
-    }
-
-    static double speechShare(byte[] sp) {
-        int k = 0; for (byte b : sp) k += b;
-        return sp.length == 0 ? 0 : (double) k / sp.length;
-    }
+    /** المعالجة والضغط في المحرك (نفس كود المختبر): يرجع معدل الكلام أو -1. */
+    static native int nProcess(short[] pcm, int rate, int flags, float gate, int frameMs, int maxBw, int complexity, int targetBps, String out);
 
     /** يعيد ضغط التسجيل بصدى 8 ويرجع التسجيل الجديد، أو نفس التسجيل لو ما زبطش. */
     public static Rec convert(Context c, Store st, Rec r) {
@@ -74,11 +45,8 @@ public final class Sada8 {
         try {
             AudioEdit.Pcm p = AudioEdit.resample(AudioEdit.decode(c, r.file), 16000);
             if (p.s.length < 16000) return r;
-            short[] s = p.s.clone();
-            byte[] sp = speech(s);
-            gate(s, sp);
-            boolean narrow = "خط".equals(r.source) || r.source == null || r.source.isEmpty();
-            int br = nEncode(s, sp, narrow, st.sada8Kbps() * 1000, out.getPath());
+            int kb = st.sada8Kbps();
+            int br = nProcess(p.s, 16000, flagsFor(r.source, kb), 0.08f, 60, WB, 9, kb * 1000, out.getPath());
             if (br <= 0 || out.length() < 64) { out.delete(); return r; }
             long dur = p.durationMs();
             // نتأكدوا إن الملف الجديد يتفك وطوله صح قبل ما نمسحوا الأصل
@@ -97,8 +65,8 @@ public final class Sada8 {
             r.sizeBytes = dst.length();
             r.durationMs = dur;
             st.replaceFile(oldPath, r);
-            Diag.log(c, "صدى8", String.format(java.util.Locale.US, "%.0f ث، الكلام %.0f%% من الوقت، الكلام %.1f كيلوبت، الملف %.2f كيلوبت (%d ← %d بايت) في %d مل",
-                    dur / 1000.0, speechShare(sp) * 100, br / 1000.0, dst.length() * 8.0 / Math.max(1, dur), before, dst.length(),
+            Diag.log(c, "صدى8", String.format(java.util.Locale.US, "%.0f ث، موازنة ونطاق لكل جملة، الكلام %.1f كيلوبت، الملف %.2f كيلوبت (%d ← %d بايت) في %d مل",
+                    dur / 1000.0, br / 1000.0, dst.length() * 8.0 / Math.max(1, dur), before, dst.length(),
                     android.os.SystemClock.uptimeMillis() - t0));
             return r;
         } catch (Throwable e) {

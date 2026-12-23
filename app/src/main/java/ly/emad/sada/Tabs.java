@@ -70,4 +70,16 @@ final class Tabs {
         if (out.isEmpty()) out.add(0);
         return out;
     }
+
+    /** ترتيب جديد للتبويبات الظاهرة (بالسحب في الشاشة): المخفية تقعد في أماكنها. */
+    static List<Integer> withVisibleOrder(List<Integer> saved, Set<Integer> hidden, List<Integer> newVisible) {
+        List<Integer> full = fullOrder(saved);
+        List<Integer> out = new ArrayList<>();
+        int k = 0;
+        for (int v : full) {
+            if (hidden.contains(v) || !newVisible.contains(v)) out.add(v);
+            else out.add(newVisible.get(k++));
+        }
+        return out;
+    }
 }

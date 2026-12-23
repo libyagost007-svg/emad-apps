@@ -139,7 +139,7 @@ public class SettingsActivity extends AppCompatActivity {
         s8t.setContentDescription("sada8");
         s8.addView(s8t);
         TextView s8h = new TextView(this);
-        s8h.setText("بعد ما تسكّر المكالمة ينضغط التسجيل بـ8 كيلوبت: الكلام ياخذ أغلب البتات والسكوت تقريباً ببلاش. الكلام نفسه ما يتلمسش، والملف يشتغل في أي مشغل.");
+        s8h.setText("بعد ما تسكّر المكالمة ينضغط التسجيل على المستوى اللي تختاره: الكلام ياخذ أغلب البتات والسكوت تقريباً ببلاش. صوت الطرف الثاني الواطي يترفع لمستوى صوتك، والضجة الخفيفة تنشال، وصوتك ياخذ نطاقه العريض حتى في مكالمات الخط. نفس الحجم، والملف يشتغل في أي مشغل.");
         s8h.setTextColor(ContextCompat.getColor(this, R.color.ink));
         s8h.setAlpha(0.7f);
         s8h.setTextSize(13);
@@ -187,7 +187,7 @@ public class SettingsActivity extends AppCompatActivity {
         header("ترتيب التبويبات");
         LinearLayout tb = col();
         TextView tbh = new TextView(this);
-        tbh.setText("اسحب من ≡ أو استعمل الأسهم. الأول يبان على اليمين. العين تخفي التبويب أو تظهره.");
+        tbh.setText("اسحب من ≡ أو استعمل الأسهم. الأول يبان على اليمين. العين تخفي التبويب أو تظهره. وفي الشاشة الرئيسية: اضغط مطوّل على أي تبويب واسحبه لمكانه.");
         tbh.setTextColor(ContextCompat.getColor(this, R.color.sub));
         tbh.setTextSize(12);
         tbh.setPadding(0, 0, 0, dp(6));

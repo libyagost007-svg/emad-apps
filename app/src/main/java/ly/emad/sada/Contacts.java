@@ -77,6 +77,18 @@ public class Contacts {
         } catch (Throwable ignore) {}
     }
 
+    /** من الفهرس اللي في الذاكرة بس (بدون بحث أندرويد البطيء): سريع حتى مع آلاف الأرقام. */
+    static String lookupIndex(Context ctx, String number) {
+        if (TextUtils.isEmpty(number)) return null;
+        String k = Phone.key(number);
+        if (k.length() < 6) return null;
+        ensure(ctx);
+        Map<String, String> m = index;
+        String nm = m == null ? null : m.get(k);
+        if (nm == null && m != null && k.length() > 9) nm = m.get(k.substring(k.length() - 9));
+        return nm;
+    }
+
     /** اسم جهة الاتصال للرقم، أو null لو مش محفوظ (أو الإذن مقفول). */
     public static String lookup(Context ctx, String number) {
         if (TextUtils.isEmpty(number)) return null;

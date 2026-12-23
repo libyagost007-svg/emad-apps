@@ -347,12 +347,17 @@ public class Store {
         return out;
     }
 
+    /** الشاشة المفتوحة تسمع هنا: أي تسجيل ينحفظ أو يتبدل يبان على طول بدون ما تعاود تفتح. */
+    static volatile Runnable listener;
+
     public synchronized void saveAll(List<Rec> list) {
         try {
             JSONArray a = new JSONArray();
             for (Rec r : list) a.put(r.toJson());
             Io.writeText(indexFile(), a.toString());
         } catch (Exception ignore) {}
+        Runnable l = listener;
+        if (l != null) try { l.run(); } catch (Throwable ignore) {}
     }
 
     public synchronized void add(Rec r) {

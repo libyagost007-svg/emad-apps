@@ -322,4 +322,22 @@ public class LogicTest {
         for (String n : new String[]{"120", "1414", "*123#", "#100#", "177"}) assertTrue(n, CallWatch.serviceNumber(n));
         for (String n : new String[]{"0912345678", "+218912345678", "", null, "912345678"}) assertFalse(String.valueOf(n), CallWatch.serviceNumber(n));
     }
+
+    @Test public void dragOrderKeepsHiddenTabsInPlace() {
+        java.util.List<Integer> saved = java.util.Arrays.asList(0, 1, 2, 3, 4, 5, 6);
+        java.util.Set<Integer> hidden = new java.util.HashSet<>(java.util.Arrays.asList(2));
+        java.util.List<Integer> moved = java.util.Arrays.asList(4, 0, 1, 3, 5, 6);
+        java.util.List<Integer> got = Tabs.withVisibleOrder(saved, hidden, moved);
+        assertEquals(java.util.Arrays.asList(4, 0, 2, 1, 3, 5, 6).subList(0, 7), got.subList(0, 7));
+        assertEquals(moved, Tabs.visible(got, hidden).subList(0, moved.size()));
+    }
+
+    @Test public void sada8PicksTheLabWinnerPerCallType() {
+        int base = Sada8.LEVEL | Sada8.LIMIT | Sada8.DENOISE | Sada8.DNSOFT;
+        assertEquals(base | Sada8.AUTOBW, Sada8.flagsFor("خط", 8));
+        assertEquals(base | Sada8.AUTOBW, Sada8.flagsFor(null, 12));
+        assertEquals(base, Sada8.flagsFor("خط", 24));
+        assertEquals(base, Sada8.flagsFor("واتساب", 8));
+        assertEquals(base, Sada8.flagsFor("واتساب", 24));
+    }
 }

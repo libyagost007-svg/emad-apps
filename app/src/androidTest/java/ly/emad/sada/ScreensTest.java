@@ -105,6 +105,69 @@ public class ScreensTest {
         }
     }
 
+    /** تسجيل جديد ينحفظ والمكتبة مفتوحة (زي ما تقفل الخط وصدى قدامك): يبان على طول بدون ما تعاود تفتح. */
+    @Test public void a2_new_recording_shows_at_once() throws Exception {
+        try (ActivityScenario<MainActivity> s = ActivityScenario.launch(MainActivity.class)) {
+            waitText("خالد الشريف");
+            long t0 = SystemClock.uptimeMillis();
+            Seed.rec(st, Seed.tone(3000, 16000), "مكالمة جديدة توا", "0915550123", "خط", false, System.currentTimeMillis());
+            UiObject2 o = dev.wait(Until.findObject(By.textContains("مكالمة جديدة توا")), 3000);
+            long ms = SystemClock.uptimeMillis() - t0;
+            android.util.Log.i("SadaTest", "التسجيل الجديد بان في القائمة بعد " + ms + " مل");
+            assertNotNull("التسجيل الجديد ما بانش في القائمة المفتوحة", o);
+            assertTrue("التسجيل الجديد تأخر يبان: " + ms + " مل", ms < 1500);
+            Seed.shot("01b-new-recording-live");
+        }
+    }
+
+    /** ضغط مستمر على تبويب وسحبه لمكان ثاني: الترتيب يتبدل وينحفظ. */
+    @Test public void a3_tab_long_press_drag() throws Exception {
+        java.util.List<Integer> before = st.tabOrder();
+        st.setTabOrder(Tabs.fullOrder(new java.util.ArrayList<>()));
+        try (ActivityScenario<MainActivity> s = ActivityScenario.launch(MainActivity.class)) {
+            waitText("خالد الشريف");
+            UiObject2 row = waitId("filters");
+            java.util.List<UiObject2> chips = row.getChildren();
+            assertTrue("التبويبات أقل من 3", chips.size() >= 3);
+            int first = st.visibleTabs().get(0);
+            android.graphics.Rect a = chips.get(0).getVisibleBounds(), b = chips.get(2).getVisibleBounds();
+            longDrag(a.centerX(), a.centerY(), b.centerX(), b.centerY());
+            java.util.List<Integer> now = null;
+            for (int i = 0; i < 20; i++) {
+                now = new Store(Seed.app()).visibleTabs();
+                if (now.indexOf(first) > 0) break;
+                SystemClock.sleep(200);
+            }
+            android.util.Log.i("SadaTest", "الترتيب بعد السحب: " + now);
+            assertTrue("التبويب ما تحركش بالضغط المستمر والسحب: " + now, now.indexOf(first) >= 1);
+            Seed.shot("01c-tab-dragged");
+        } finally {
+            st.setTabOrder(before);
+        }
+    }
+
+    /** ضغط مستمر (أكثر من ثانية بلا حركة) وبعدين سحب، زي الإصبع. */
+    private void longDrag(int x0, int y0, int x1, int y1) {
+        android.app.UiAutomation ua = InstrumentationRegistry.getInstrumentation().getUiAutomation();
+        long t = SystemClock.uptimeMillis();
+        inject(ua, android.view.MotionEvent.obtain(t, t, android.view.MotionEvent.ACTION_DOWN, x0, y0, 0));
+        SystemClock.sleep(1100);
+        for (int i = 1; i <= 24; i++) {
+            float x = x0 + (x1 - x0) * i / 24f, y = y0 + (y1 - y0) * i / 24f;
+            inject(ua, android.view.MotionEvent.obtain(t, SystemClock.uptimeMillis(), android.view.MotionEvent.ACTION_MOVE, x, y, 0));
+            SystemClock.sleep(40);
+        }
+        SystemClock.sleep(400);
+        inject(ua, android.view.MotionEvent.obtain(t, SystemClock.uptimeMillis(), android.view.MotionEvent.ACTION_UP, x1, y1, 0));
+        SystemClock.sleep(600);
+    }
+
+    private static void inject(android.app.UiAutomation ua, android.view.MotionEvent e) {
+        e.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
+        ua.injectInputEvent(e, true);
+        e.recycle();
+    }
+
     @Test public void b_player_trim() {
         Intent it = new Intent(Seed.app(), PlayerActivity.class).putExtra("file", line.file);
         try (ActivityScenario<PlayerActivity> s = ActivityScenario.launch(it)) {

@@ -66,6 +66,8 @@ CUBEDOC=/sdcard/Documents/CubeCallRecorder/All
 adb shell mkdir -p "$CUBEDOC"
 adb push "$TALK" /sdcard/Download/bulk.mp3 >/dev/null
 adb shell 'i=0; while [ $i -lt 2500 ]; do n=$((10000000+i)); cp /sdcard/Download/bulk.mp3 "'$CUBEDOC'/زبون $i (09$n) 2026-11-20 10-00-00.mp3"; i=$((i+1)); done'
+# 400 ملف اسمها رقم بس (زي كيوب لما الرقم مش محفوظ): هذول اللي كانوا يأخروا القائمة بعد كل مكالمة
+adb shell 'i=0; while [ $i -lt 400 ]; do n=$((1000000+i)); cp /sdcard/Download/bulk.mp3 "'$CUBEDOC'/092$n 2026-11-19 09-00-00.mp3"; i=$((i+1)); done'
 adb shell "ls '$CUBEDOC' | wc -l"
 adb shell am force-stop $P
 adb shell settings put secure enabled_accessibility_services $P/$P.CallConnectorService
@@ -93,6 +95,19 @@ N=$(echo "$UIX" | grep -oE "كيوب [0-9]+" | head -1 | grep -oE "[0-9]+")
 if [ -n "$N" ] && [ "$N" -ge 2500 ]; then echo "PASS: Cube tab shows $N"; else echo "FAIL: Cube tab count '$N'"; BULK=1; fi
 echo "$UIX" | grep -q "زبون" && echo "PASS: Cube rows listed" || { echo "FAIL: list empty with 2500 Cube files"; BULK=1; }
 adb shell screencap -p /sdcard/bulk.png; adb pull /sdcard/bulk.png shot-bulk-cube.png >/dev/null 2>&1
+
+echo "## بعد ما تقفل الخط: جهات الاتصال تتبدل (أندرويد يكتب آخر اتصال)، والقائمة لازم تبان على طول"
+adb shell input keyevent HOME; sleep 2
+addc "زبون جديد" "0925559999"
+sleep 1
+adb logcat -c
+adb shell am start -W -n $P/.MainActivity >/dev/null
+for k in $(seq 1 30); do adb logcat -d -s SadaDiag | grep -q "الأسماء جت بعد العرض" && break; sleep 1; done
+SHOWN=$(adb logcat -d -s SadaDiag | grep -o "القائمة بانت في [0-9]* مل.*" | tail -1)
+NAMEMS=$(adb logcat -d -s SadaDiag | grep -o "الأسماء جت بعد العرض في [0-9]* مل.*" | tail -1)
+echo "   $SHOWN"; echo "   $NAMEMS"
+MS=$(echo "$SHOWN" | grep -oE "[0-9]+" | head -1)
+if [ -n "$MS" ] && [ "$MS" -le 800 ]; then echo "PASS: list shown in $MS ms after contacts changed (2900 Cube files)"; else echo "FAIL: list took '${MS:-?}' ms after contacts changed"; BULK=1; fi
 adb logcat -d | grep -E "FATAL EXCEPTION" -A3 | grep -q "$P" && { echo "FAIL: crash with 2500 files"; BULK=1; }
 adb shell rm -rf "$CUBEDOC"
 

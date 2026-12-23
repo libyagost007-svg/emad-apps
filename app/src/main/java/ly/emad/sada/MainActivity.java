@@ -166,6 +166,14 @@ public class MainActivity extends AppCompatActivity {
             chip.setLayoutParams(lp);
             // الضغط على التبويب ينقل على طول (المسح هو اللي فيه حركة)
             chip.setOnClickListener(v -> pager.setCurrentItem(p, false));
+            // ضغط مستمر على التبويب واسحبه يمين ولا يسار: الترتيب يتبدل وينحفظ
+            chip.setOnLongClickListener(v -> {
+                v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+                v.setAlpha(0.35f);
+                v.startDragAndDrop(null, new View.DragShadowBuilder(v), v, 0);
+                return true;
+            });
+            chip.setOnDragListener(this::onChipDrag);
             row.addView(chip);
         }
         int start = Math.max(0, tabs.indexOf(keep));
@@ -174,6 +182,49 @@ public class MainActivity extends AppCompatActivity {
         pager.setAdapter(pagerAdapter);
         pager.setCurrentItem(start, false);
         refreshChips();
+    }
+
+    /** السحب بعد الضغط المستمر: التبويب ينقل مكان اللي تحته، والصف يتمرر لو وصلت للحافة. */
+    private boolean onChipDrag(View v, android.view.DragEvent e) {
+        android.widget.LinearLayout row = findViewById(R.id.filters);
+        android.widget.HorizontalScrollView box = findViewById(R.id.filtersBox);
+        Object dragged = e.getLocalState();
+        if (!(dragged instanceof View) || row == null) return false;
+        View d = (View) dragged;
+        switch (e.getAction()) {
+            case android.view.DragEvent.ACTION_DRAG_STARTED:
+                return true;
+            case android.view.DragEvent.ACTION_DRAG_ENTERED:
+                if (v != d) {
+                    int to = row.indexOfChild(v);
+                    row.removeView(d);
+                    row.addView(d, to);
+                }
+                return true;
+            case android.view.DragEvent.ACTION_DRAG_LOCATION:
+                if (box != null) {
+                    float x = v.getLeft() + e.getX() - box.getScrollX();
+                    int edge = (int) (48 * getResources().getDisplayMetrics().density);
+                    if (x < edge) box.smoothScrollBy(-40, 0);
+                    else if (x > box.getWidth() - edge) box.smoothScrollBy(40, 0);
+                }
+                return true;
+            case android.view.DragEvent.ACTION_DROP:
+                return true;
+            case android.view.DragEvent.ACTION_DRAG_ENDED:
+                if (v == d) {
+                    d.setAlpha(1f);
+                    List<Integer> now = new java.util.ArrayList<>();
+                    for (int i = 0; i < row.getChildCount(); i++) now.add((Integer) row.getChildAt(i).getTag());
+                    if (!now.equals(tabs)) {
+                        store.setTabOrder(Tabs.withVisibleOrder(store.tabOrder(), store.hiddenTabs(), now));
+                        Diag.log(this, "تبويبات", "ترتيب جديد بالسحب: " + Tabs.joinOrder(store.tabOrder()));
+                        ui.post(this::setupTabs);
+                    }
+                }
+                return true;
+        }
+        return true;
     }
 
     /** داخل «تطبيقات»: تطبيق واحد (null = كلهم). */
@@ -274,16 +325,47 @@ public class MainActivity extends AppCompatActivity {
         t.setTextColor(ContextCompat.getColor(this, on ? R.color.bg : R.color.ink));
     }
 
+    /** تسجيلات صدى (من الفهرس) + ملفات كيوب/سامسونج من آخر قراءة، الأحدث فوق. */
+    private List<Rec> quickList() {
+        List<Rec> quick = new java.util.ArrayList<>(store.all());
+        List<Rec> prev = lastData;
+        if (prev != null) for (Rec r : prev) if (r.external) quick.add(r);
+        java.util.Collections.sort(quick, (a, b) -> Long.compare(b.time, a.time));
+        return quick;
+    }
+
+    // تسجيل جديد انحفظ والشاشة مفتوحة: نعرضوه على طول (نجمعوا التغييرات اللي في نفس اللحظة)
+    private final android.os.Handler ui = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable live = () -> new Thread(() -> {
+        List<Rec> q = quickList();
+        namesCached(q);
+        post(q);
+    }, "sada-live").start();
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        Store.listener = null;
+        ui.removeCallbacks(live);
+    }
+
     private void refresh() {
         updateBanner();
+        Store.listener = () -> { ui.removeCallbacks(live); ui.postDelayed(live, 120); };
         new Thread(() -> {
-            // 1) على طول: تسجيلات صدى + ملفات كيوب/سامسونج من آخر قراءة
-            List<Rec> quick = new java.util.ArrayList<>(store.all());
+            // 1) على طول: القائمة تبان بالأسماء اللي نعرفوها، قبل أي قراءة لجهات الاتصال
+            // (قبل 1.02: الأسماء كانت تتجاب قبل العرض، ولما جهات الاتصال تتبدل بعد كل مكالمة
+            // كانت تاخذ ثواني مع ملفات كيوب اللي اسمها رقم، فالتسجيل الجديد يتأخر يبان)
+            long t0 = android.os.SystemClock.uptimeMillis();
+            List<Rec> quick = quickList();
             List<Rec> prev = lastData;
-            if (prev != null) for (Rec r : prev) if (r.external) quick.add(r);
-            java.util.Collections.sort(quick, (a, b) -> Long.compare(b.time, a.time));
-            names(quick);
+            namesCached(quick);
             post(quick);
+            Diag.log(MainActivity.this, "مكتبة", "القائمة بانت في " + (android.os.SystemClock.uptimeMillis() - t0) + " مل (" + quick.size() + " تسجيل)");
+            long t1 = android.os.SystemClock.uptimeMillis();
+            int slow = names(quick);
+            post(quick);
+            Diag.log(MainActivity.this, "اسم", "الأسماء جت بعد العرض في " + (android.os.SystemClock.uptimeMillis() - t1) + " مل (" + slow + " بحث بطيء)");
             if (!oldFixed) {
                 oldFixed = true;
                 try { CallWatch.backfillOld(MainActivity.this, store); } catch (Throwable ignore) {}
@@ -332,19 +414,38 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /** اسم الجهة من جهات الاتصال لأي تسجيل اسمه رقم أو عام، في كل التبويبات (صدى وكيوب وسامسونج والقديم). */
-    private void names(List<Rec> data) {
+    /** الأسماء من الذاكرة بس، بدون أي قراءة: للعرض الفوري. */
+    private static void namesCached(List<Rec> data) {
+        for (Rec r : data) {
+            if (!needsName(r)) continue;
+            String nm = NAMES.get(Phone.key(r.number));
+            if (nm != null && !nm.isEmpty()) r.name = nm;
+        }
+    }
+
+    // أرقام سألنا عليها أندرويد (البحث البطيء) مرة: ما نعاودوش لكل رقم بعد كل مكالمة
+    private static final java.util.Set<String> SLOW_TRIED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private static boolean namesAllowed;
+
+    /** يرجّع كم رقم احتاج البحث البطيء. */
+    private int names(List<Rec> data) {
         int v = Contacts.version(MainActivity.this);
+        boolean ok = Contacts.allowed(MainActivity.this);
+        if (ok != namesAllowed) { SLOW_TRIED.clear(); namesAllowed = ok; }
         if (v != namesVersion) { NAMES.clear(); namesVersion = v; }   // الإذن تعطى أو جهات الاتصال تغيرت
+        int slow = 0;
         for (Rec r : data) {
             if (!needsName(r)) continue;
             String k = Phone.key(r.number);
             String nm = NAMES.get(k);
             if (nm == null) {
-                nm = Contacts.lookup(MainActivity.this, r.number);
+                nm = Contacts.lookupIndex(MainActivity.this, r.number);
+                if (nm == null && SLOW_TRIED.add(k)) { nm = Contacts.lookup(MainActivity.this, r.number); slow++; }
                 NAMES.put(k, nm == null ? "" : nm);
             }
             if (nm != null && !nm.isEmpty()) r.name = nm;
         }
+        return slow;
     }
 
     /** تسجيلات صدى نفسها اللي انحفظت بلا اسم: نكتبوا الاسم فيها (وفي اسم نسخة الكمبيوتر). */

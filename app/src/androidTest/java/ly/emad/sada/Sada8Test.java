@@ -119,4 +119,44 @@ public class Sada8Test {
         assertTrue("المدة " + back, Math.abs(back - 10_000) < 800);
         Seed.wipe(st);
     }
+
+    static double levelDb(short[] s, int a, int b) {
+        double e = 0; int n = 0;
+        for (int i = Math.max(0, a); i < Math.min(s.length, b); i++) { e += (double) s[i] * s[i]; n++; }
+        return 10 * Math.log10(e / Math.max(1, n) / (32768.0 * 32768.0) + 1e-12);
+    }
+
+    /** مكالمة خط: صوتك عادي، والطرف الثاني ضيق (خط) وأوطى بـ16 ديسيبل. بعد صدى 8: الطرف الثاني يطلع قريب منك،
+     *  صوتك ما ينقصش، والحجم يقعد 8 كيلوبت. */
+    @Test public void quietFarSideIsRaisedAtSameSize() throws Exception {
+        Store st = new Store(Seed.app());
+        Seed.wipe(st);
+        st.setSada8Kbps(8);
+        AudioEdit.Pcm sp = AudioEdit.resample(AudioEdit.decode(Seed.app(), Seed.asset("speech.mp3").getPath()), 16000);
+        int L = Math.min(sp.s.length, 16000 * 12), gap = 16000 / 2;
+        // الطرف الثاني: نفس الكلام بنطاق خط (300-3400) وأوطى 16 ديسيبل
+        AudioEdit.Pcm far8 = AudioEdit.resample(new AudioEdit.Pcm(java.util.Arrays.copyOf(sp.s, L), 16000), 8000);
+        short[] far = AudioEdit.resample(far8, 16000).s;
+        short[] all = new short[2 * L + 3 * gap];
+        java.util.Random rnd = new java.util.Random(5);
+        for (int i = 0; i < all.length; i++) all[i] = (short) (rnd.nextGaussian() * 25);
+        for (int i = 0; i < L; i++) all[gap + i] += sp.s[i];
+        double att = Math.pow(10, -16 / 20.0);
+        int fa = 2 * gap + L;
+        for (int i = 0; i < L && i < far.length; i++) all[fa + i] += (short) Math.round(far[i] * att);
+        AudioEdit.Pcm p = new AudioEdit.Pcm(all, 16000);
+        double nearIn = levelDb(all, gap, gap + L), farIn = levelDb(all, fa, fa + L);
+        Rec r = Seed.rec(st, p, "خط هادي", "0912345678", "خط", true, System.currentTimeMillis());
+        Rec x = Sada8.convert(Seed.app(), st, r);
+        assertTrue(x.file.endsWith(".ogg"));
+        double kbps = new File(x.file).length() * 8 / (p.durationMs() / 1000.0) / 1000;
+        short[] o = AudioEdit.resample(AudioEdit.decode(Seed.app(), x.file), 16000).s;
+        double nearOut = levelDb(o, gap, gap + L), farOut = levelDb(o, fa, fa + L);
+        Log.i("SadaTest", String.format(java.util.Locale.US, "صدى 8 خط هادي: قبل صوتك %.1f والطرف الثاني %.1f (فرق %.1f) ← بعد %.1f و%.1f (فرق %.1f)، %.2f كيلوبت",
+                nearIn, farIn, nearIn - farIn, nearOut, farOut, nearOut - farOut, kbps));
+        assertTrue("الحجم كبر: " + kbps, kbps <= 8.3);
+        assertTrue("الطرف الثاني ما طلعش: الفرق " + (nearOut - farOut), nearOut - farOut < 7);
+        assertTrue("صوتك نقص: " + nearIn + " ← " + nearOut, nearOut > nearIn - 2.5);
+        Seed.wipe(st);
+    }
 }
