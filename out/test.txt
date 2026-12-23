@@ -1,23 +1,8 @@
 
-ly.emad.khana.EngineTest:...
-Error in a4_addField(ly.emad.khana.EngineTest):
-java.lang.AssertionError
-	at org.junit.Assert.fail(Assert.java:87)
-	at org.junit.Assert.assertTrue(Assert.java:42)
-	at org.junit.Assert.assertTrue(Assert.java:53)
-	at ly.emad.khana.EngineTest.a4_addField(EngineTest.kt:163)
-.........
+ly.emad.khana.EngineTest:.............
 
-Time: 33.03
-There was 1 failure:
-1) a4_addField(ly.emad.khana.EngineTest)
-java.lang.AssertionError
-	at org.junit.Assert.fail(Assert.java:87)
-	at org.junit.Assert.assertTrue(Assert.java:42)
-	at org.junit.Assert.assertTrue(Assert.java:53)
-	at ly.emad.khana.EngineTest.a4_addField(EngineTest.kt:163)
+Time: 28.32
 
-FAILURES!!!
-Tests run: 13,  Failures: 1
+OK (13 tests)
 
 

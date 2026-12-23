@@ -1,23 +1,8 @@
 
-ly.emad.khana.FlowTest:
-Error in a_flow(ly.emad.khana.FlowTest):
-androidx.compose.ui.test.ComposeTimeoutException: Condition still not satisfied after 30000 ms
-	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$AndroidComposeUiTestImpl.waitUntil(ComposeUiTest.android.kt:441)
-	at androidx.compose.ui.test.junit4.AndroidComposeTestRule.waitUntil(AndroidComposeTestRule.android.kt:306)
-	at ly.emad.khana.FlowTest.waitDesc(FlowTest.kt:34)
-	at ly.emad.khana.FlowTest.a_flow(FlowTest.kt:71)
+ly.emad.khana.FlowTest:.
 
+Time: 56.836
 
-Time: 61.164
-There was 1 failure:
-1) a_flow(ly.emad.khana.FlowTest)
-androidx.compose.ui.test.ComposeTimeoutException: Condition still not satisfied after 30000 ms
-	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$AndroidComposeUiTestImpl.waitUntil(ComposeUiTest.android.kt:441)
-	at androidx.compose.ui.test.junit4.AndroidComposeTestRule.waitUntil(AndroidComposeTestRule.android.kt:306)
-	at ly.emad.khana.FlowTest.waitDesc(FlowTest.kt:34)
-	at ly.emad.khana.FlowTest.a_flow(FlowTest.kt:71)
-
-FAILURES!!!
-Tests run: 1,  Failures: 1
+OK (1 test)
 
 
