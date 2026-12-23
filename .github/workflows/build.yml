@@ -1,7 +1,7 @@
-name: Build Sada APK
+name: Speed lab Sada (no release)
 on:
   push:
-    branches: [sada]
+    branches: [speed2-lab-sada]
   workflow_dispatch:
 permissions:
   contents: write
@@ -77,7 +77,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [35, 36]
+        api: [35]
         # اختبارات الشاشات مقسومة على 4 محاكيات تخدم في نفس الوقت؛ اختبارات المكالمات والتحديث على الجزء 0 بس (مرة لكل أندرويد)
         shard: [0, 1, 2, 3]
     env: { SHARDS: 4, SHARD: "${{ matrix.shard }}" }
@@ -112,7 +112,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with: { name: "inst-${{ matrix.api }}-${{ matrix.shard }}", path: inst.log, if-no-files-found: ignore }
       - name: Save results to branch sada-ci-${{ matrix.api }}-${{ matrix.shard }}
-        if: always()
+        if: false
         run: |
           mkdir -p /tmp/ci && cp upgrade.log test.log ui.log inst.log logcat.txt ui-logcat.txt shot-*.png /tmp/ci/ 2>/dev/null || true
           cp -r shots /tmp/ci/ 2>/dev/null || true
@@ -131,13 +131,14 @@ jobs:
       - run: |
           WANT=$(grep -rhoE "@Test\b" app/src/androidTest | wc -l); echo "tests in androidTest: $WANT"
           F=0
-          for api in 35 36; do
+          for api in 35; do
             GOT=0; for f in inst/inst-$api-*/inst.log; do n=$(grep -oE "^OK \(([0-9]+) tests?\)" "$f" | grep -oE "[0-9]+"); echo "$f: ${n:-0}"; GOT=$((GOT+${n:-0})); done
             echo "API $api ran $GOT of $WANT"; [ "$GOT" = "$WANT" ] || F=1
           done
           [ $F = 0 ] || { echo "::error::the shards did not run every test"; exit 1; }
 
   release:
+    if: false
     needs: [build, test, all-tests-ran]
     runs-on: ubuntu-latest
     steps:
