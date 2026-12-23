@@ -446,4 +446,38 @@ public class DeviceTest {
         try { s.close(); } catch (RuntimeException ignored) { }
     }
 
+    void airplane(boolean on) throws Exception {
+        InstrumentationRegistry.getInstrumentation().getUiAutomation().executeShellCommand("cmd connectivity airplane-mode " + (on ? "enable" : "disable")).close();
+        SystemClock.sleep(on ? 2500 : 6000);
+    }
+
+    // 16. 2.1.1: the repeated sign-in. A phone that is signed in (Firebase's saved sign-in, written the way Firebase writes it)
+    //     opens the app with no network or a bad network: it must land on the main screen and never show the login card.
+    @Test public void k1_savedSignInSurvivesNoNetwork() throws Exception {
+        ActivityScenario<MainActivity> s = openPage();
+        assertEquals("Firebase ready online", "true", waitJs(s, "!!fb.ready&&__bootLog.includes('login')", 60_000));
+        String put = "(function(){const key='firebase:authUser:'+FIREBASE_CONFIG.apiKey+':[DEFAULT]';"
+            + "const user={uid:'saved-user',email:'0910000000@'+USER_DOMAIN,emailVerified:false,isAnonymous:false,"
+            + "providerData:[{providerId:'password',uid:'0910000000@'+USER_DOMAIN,email:'0910000000@'+USER_DOMAIN,displayName:null,photoURL:null,phoneNumber:null}],"
+            + "stsTokenManager:{refreshToken:'r',accessToken:'a.b.c',expirationTime:Date.now()+3600e3},createdAt:'1',lastLoginAt:'1',apiKey:FIREBASE_CONFIG.apiKey,appName:'[DEFAULT]'};"
+            + "const rq=indexedDB.open('firebaseLocalStorageDb');rq.onsuccess=()=>{const db=rq.result;const tx=db.transaction('firebaseLocalStorage','readwrite');tx.objectStore('firebaseLocalStorage').put({fbase_key:key,value:user});tx.oncomplete=()=>{window.__saved=1;db.close();};};rq.onerror=()=>{window.__saved=-1};"
+            + "localStorage.setItem('ledger_last_uid','saved-user');localStorage.setItem('ledger_role_saved-user','1');return ''})()";
+        js(s, put);
+        assertEquals("saved sign-in written", "true", waitJs(s, "window.__saved===1", 5000));
+        try { s.close(); } catch (RuntimeException ignored) { }
+        airplane(true);
+        String result;
+        try {
+            s = openPage();
+            SystemClock.sleep(15_000);                         // longer than the 8 s fallback of 2.1
+            result = js(s, "JSON.stringify({log:__bootLog,ready:!!fb.ready,me:me&&me.uid,card:!!document.getElementById('lUser'),msg:(document.getElementById('lMsg')||{}).textContent||''})");
+            Log.i(TAG, "PROOF offline cold start with a saved sign-in: " + result);
+            shot("16a-offline-saved-sign-in");
+        } finally { airplane(false); }
+        try { s.close(); } catch (RuntimeException ignored) { }
+        js(openPage(), "localStorage.removeItem('ledger_last_uid');localStorage.removeItem('ledger_role_saved-user');indexedDB.deleteDatabase('firebaseLocalStorageDb');''");
+        assertTrue("never shows the login card while signed in: " + result, !result.contains("login") && result.contains("card\\\":false"));
+        assertTrue("signed in from the saved sign-in with no network: " + result, result.contains("me\\\":\\\"saved-user"));
+    }
+
 }
