@@ -95,13 +95,46 @@ jobs:
           git add -A && git -c user.name=ci -c user.email=ci@local commit -qm "نتائج الاختبار ${{ github.sha }}" || exit 0
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "ci-${GITHUB_REF_NAME}"
 
+  # البطارية: نفس الملف اللي انبنى، في نفس الوقت مع الاختبارات. يوقف النشر لو التطبيق يصرف أكثر من النسخة اللي قبله
+  battery:
+    needs: build
+    name: البطارية (التطبيق في الخلفية والشاشة مطفية)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: apk }
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Measure (3 minutes in the background, screen off)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: python3 .github/tools/battery-check.py measure "Midad-${{ needs.build.outputs.v }}.apk" battery.json 180
+      - name: Not more than the previous release
+        env: { GH_TOKEN: "${{ github.token }}", COMMIT_MSG: "${{ github.event.head_commit.message }}" }
+        run: |
+          cat battery-raw.txt || true
+          python3 .github/tools/battery-check.py compare midad-v battery.json
+      - uses: actions/upload-artifact@v4
+        with: { name: battery-json, path: "battery*.json\nbattery-note.txt", retention-days: 3, if-no-files-found: ignore }
+
   release:
-    needs: [build, device]
+    needs: [build, device, battery]
     if: github.ref == 'refs/heads/midad'
     runs-on: ubuntu-latest
     env: { V: "${{ needs.build.outputs.v }}" }
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: battery-json, path: . }
       - uses: actions/download-artifact@v4
         with: { name: apk }
       - name: Release guard (same key and a higher versionCode than the last release)
@@ -114,4 +147,4 @@ jobs:
         run: |
           gh release delete "midad-v$V" -y --cleanup-tag || true
           cp "Midad-$V-arm64.apk" "Midad-$V.apk"
-          gh release create "midad-v$V" "Midad-$V.apk" --target midad --title "مِداد $V" --notes "ملف التثبيت: Midad-$V.apk — نجحت كل الاختبارات" --latest=false
+          gh release create "midad-v$V" "Midad-$V.apk" battery.json --target midad --title "مِداد $V" --notes "ملف التثبيت: Midad-$V.apk — نجحت كل الاختبارات" --latest=false
