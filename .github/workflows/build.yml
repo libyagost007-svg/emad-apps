@@ -78,7 +78,7 @@ jobs:
       fail-fast: false
       matrix:
         api: [35, 36]
-        # اختبارات الشاشات (24) مقسومة على 4 محاكيات تخدم في نفس الوقت؛ كل جزء يشغّل قبلها اختبارات المكالمات زي ما كان
+        # اختبارات الشاشات مقسومة على 4 محاكيات تخدم في نفس الوقت؛ اختبارات المكالمات والتحديث على الجزء 0 بس (مرة لكل أندرويد)
         shard: [0, 1, 2, 3]
     env: { SHARDS: 4, SHARD: "${{ matrix.shard }}" }
     steps:
@@ -105,9 +105,9 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim
           script: |
             if [ "$SHARD" = 0 ]; then bash .github/upgrade-test.sh Sada-${{ needs.build.outputs.v }}.apk 2>&1 | tee upgrade.log; else echo "upgrade test runs on shard 0" > upgrade.log; fi
-            bash .github/sada-test.sh Sada-${{ needs.build.outputs.v }}.apk 2>&1 | tee test.log; adb logcat -d > logcat.txt
+            if [ "$SHARD" = 0 ]; then bash .github/sada-test.sh Sada-${{ needs.build.outputs.v }}.apk 2>&1 | tee test.log; adb logcat -d > logcat.txt; else echo "call tests run on shard 0" > test.log; fi
             bash .github/sada-ui.sh 2>&1 | tee ui.log
-            grep -q "ALL TESTS PASSED" test.log && grep -q "UI TESTS PASSED" ui.log && { [ "$SHARD" != 0 ] || grep -q "UPGRADE PASSED" upgrade.log; }
+            grep -q "UI TESTS PASSED" ui.log && { [ "$SHARD" != 0 ] || { grep -q "ALL TESTS PASSED" test.log && grep -q "UPGRADE PASSED" upgrade.log; }; }
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: "inst-${{ matrix.api }}-${{ matrix.shard }}", path: inst.log, if-no-files-found: ignore }
