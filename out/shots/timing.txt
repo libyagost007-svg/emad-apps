@@ -1,2 +1,2 @@
-save: 475 ms تمام
-blank: 704 ms تمام
+save: 538 ms تمام
+blank: 886 ms تمام
