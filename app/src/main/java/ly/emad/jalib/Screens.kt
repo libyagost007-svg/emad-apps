@@ -353,7 +353,7 @@ fun SettingsScreen(a: MainActivity) {
                     scope.launch {
                         val r = runCatching { withContext(Dispatchers.IO) { Engine.update(c) } }
                         ver = withContext(Dispatchers.IO) { Engine.version(c) }; updating = false
-                        Toast.makeText(c, r.fold({ if (it.contains("ALREADY")) "المحرك محدّث أصلًا" else "تم تحديث المحرك" }, { "تعذّر التحديث، تأكد من الإنترنت" }), Toast.LENGTH_LONG).show()
+                        Toast.makeText(c, r.fold({ if (it.contains("ALREADY")) "المحرك محدّث أصلًا" else "تم تحديث المحرك" }, { e -> e.message?.takeIf { m -> m.contains("تحميل شغال") } ?: "تعذّر التحديث، تأكد من الإنترنت" }), Toast.LENGTH_LONG).show()
                     }
                 }
             }

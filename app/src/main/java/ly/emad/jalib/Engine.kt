@@ -30,6 +30,9 @@ object Engine {
     @Volatile var ready = false; private set
     @Volatile var initError: String? = null; private set
     private val lock = Any()
+    // تحديث المحرك يكتب فوق ملف yt-dlp: ما يصيرش وفي جلب ولا تحميل شغال (كان يطيّح أول جلب بعد فتح جالب)
+    private val rw = java.util.concurrent.locks.ReentrantReadWriteLock()
+    fun <T> using(f: () -> T): T { rw.readLock().lock(); try { return f() } finally { rw.readLock().unlock() } }
 
     fun init(c: Context) {
         synchronized(lock) {
@@ -45,13 +48,16 @@ object Engine {
     fun version(c: Context): String = runCatching {
         init(c)
         val r = YoutubeDLRequest(emptyList<String>()); r.addOption("--version")
-        YoutubeDL.getInstance().execute(r).out.trim().lines().last().trim()
+        using { YoutubeDL.getInstance().execute(r).out }.trim().lines().last().trim()
     }.getOrDefault("؟")
 
-    fun update(c: Context): String {
+    fun update(c: Context, waitSec: Long = 60): String {
         init(c)
-        val st = synchronized(lock) { YoutubeDL.getInstance().updateYoutubeDL(c.applicationContext) }
-        return st?.name ?: "DONE"
+        if (!rw.writeLock().tryLock(waitSec, java.util.concurrent.TimeUnit.SECONDS)) throw IllegalStateException("في تحميل شغال، المحرك يتحدّث بعد ما يكمل")
+        try {
+            val st = synchronized(lock) { YoutubeDL.getInstance().updateYoutubeDL(c.applicationContext) }
+            return st?.name ?: "DONE"
+        } finally { rw.writeLock().unlock() }
     }
 
     /** المحرك المدمج في التطبيق يقدم بسرعة، فيتحدّث تلقائيًا مرة في اليوم. */
@@ -59,7 +65,7 @@ object Engine {
         val sp = c.getSharedPreferences("engine", Context.MODE_PRIVATE)
         if (System.currentTimeMillis() - sp.getLong("upd", 0) < 20 * 3600_000L) return
         // نمسك نفس القفل حتى لا يبدأ تحميل والمحرك يُستبدل
-        synchronized(lock) { runCatching { update(c) } }.onSuccess { sp.edit().putLong("upd", System.currentTimeMillis()).apply(); android.util.Log.i("jalib", "engine auto-update: $it") }
+        runCatching { update(c, waitSec = 5) }.onSuccess { sp.edit().putLong("upd", System.currentTimeMillis()).apply(); android.util.Log.i("jalib", "engine auto-update: $it") }
             .onFailure { android.util.Log.w("jalib", "engine auto-update failed: ${it.message}") }
     }
 
@@ -84,7 +90,7 @@ object Engine {
         r.addOption("-J"); r.addOption("--flat-playlist")
         if (isSingleVideo(url)) r.addOption("--no-playlist")
         common(c, r)
-        val out = YoutubeDL.getInstance().execute(r).out
+        val out = using { YoutubeDL.getInstance().execute(r).out }
         val line = out.lineSequence().map { it.trim() }.lastOrNull { it.startsWith("{") } ?: throw IllegalStateException("لم يرجع المحرك أي معلومات")
         return parse(url, JSONObject(line))
     }

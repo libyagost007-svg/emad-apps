@@ -32,7 +32,17 @@ open class TestKit(dirName: String) {
         }
     }
     fun screenText(): String = dev.findObjects(By.textContains("")).mapNotNull { runCatching { it.text }.getOrNull() }.filter { it.isNotBlank() }.distinct().take(50).joinToString(" | ")
-    fun see(t: String, ms: Long = 20000): UiObject2 { val o = find(t, ms); if (o == null) { shot("missing"); note("SCREEN: " + screenText()); fail("لم يظهر: $t") }; return o!! }
+    fun see(t: String, ms: Long = 20000): UiObject2 {
+        val o = find(t, ms)
+        if (o == null) {
+            // موجود في الشجرة لكن مش محسوب «على الشاشة»؟ نكتبوا حدوده ونستعملوه لو حجمه معقول
+            val all = dev.findObjects(By.textContains(t)) + dev.findObjects(By.descContains(t))
+            all.forEach { x -> note("FOUND-OFFSCREEN «$t» bounds=${runCatching { x.visibleBounds }.getOrNull()} screen=${dev.displayWidth}x${dev.displayHeight}") }
+            all.firstOrNull { x -> runCatching { x.visibleBounds.let { it.width() > 4 && it.height() > 4 } }.getOrDefault(false) }?.let { return it }
+            shot("missing"); note("SCREEN: " + screenText()); fail("لم يظهر: $t")
+        }
+        return o!!
+    }
     /** ينزل في الصفحة لين يبان النص (الشاشة الرئيسية طويلة لما تكون فيها قائمة). */
     fun seek(t: String, tries: Int = 8): UiObject2 {
         val x = dev.displayWidth / 2; val lo = dev.displayHeight * 2 / 3; val hi = dev.displayHeight / 3

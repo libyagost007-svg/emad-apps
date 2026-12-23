@@ -73,7 +73,7 @@ fun HomeScreen(a: MainActivity) {
         scope.launch {
             val r = runCatching { withContext(Dispatchers.IO) { TestHooks.err?.let { throw RuntimeException(it) }; TestHooks.info ?: Engine.info(c, link) } }
             if (my != gen) return@launch
-            r.onSuccess { i -> info = i; fixed = retryAfterLogin; pickedEntries = i.entries.indices.toSet(); height = i.qualities.firstOrNull { it.height in 1..1080 }?.height ?: i.qualities.first().height; range = 0f..1f }
+            r.onSuccess { i -> info = i; fixed = retryAfterLogin; pickedEntries = i.entries.indices.toSet(); height = i.qualities.firstOrNull { it.height in 1..1080 }?.height ?: i.qualities.firstOrNull()?.height ?: 1080; range = 0f..1f }
                 .onFailure { t ->
                     val g = withContext(Dispatchers.IO) { Engine.gate(c, t.message) }
                     if (my != gen) return@launch

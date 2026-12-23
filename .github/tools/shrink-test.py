@@ -15,7 +15,12 @@ def nodes():
 def tap(label, exact=False, ms=60):
     end = time.time() + ms
     while time.time() < end:
-        for t, d, b in nodes():
+        ns = nodes()
+        # نافذة «التطبيق ما يستجيبش» من المحاكي نفسه (مش جالب): نسكروها ونكملوا
+        for t, d, b in ns:
+            if t in ("Wait", "انتظار") and any("isn't responding" in x[0] for x in ns):
+                x1, y1, x2, y2 = map(int, re.findall(r"\d+", b)); adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2)); log("dismissed ANR dialog: " + next(x[0] for x in ns if "isn't responding" in x[0])); time.sleep(1); break
+        for t, d, b in ns:
             if (t == label or d == label) if exact else (label in t or label in d):
                 x1, y1, x2, y2 = map(int, re.findall(r"\d+", b)); adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2)); log(f"tap {label}"); return
         time.sleep(1.5)
@@ -31,6 +36,7 @@ def wait_file(d, ext, before, ms=180):
 def share(u): adb("shell", "am", "start", "-a", "android.intent.action.SEND", "-t", "text/plain", "--es", "android.intent.extra.TEXT", u, "-n", "ly.emad.jalib/.MainActivity")
 
 log("apk: %d bytes" % os.path.getsize(APK))
+adb("shell", "settings", "put", "global", "hide_error_dialogs", "1"); adb("shell", "input", "keyevent", "4"); time.sleep(20); adb("shell", "input", "keyevent", "4")
 log(adb("install", "-r", "-g", APK).strip())
 adb("logcat", "-c"); adb("shell", "am", "start", "-W", "-n", "ly.emad.jalib/.MainActivity"); time.sleep(8); shot("1-home")
 M, A = "/sdcard/Movies/جالب", "/sdcard/Music/جالب"

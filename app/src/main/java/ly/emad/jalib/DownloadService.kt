@@ -19,6 +19,8 @@ import kotlin.concurrent.thread
 /** خدمة التحميل في الخلفية: تشتغل حتى لو قفلت التطبيق، مهمة وحدة في كل مرة، وتكمل من مكانها لو انقطع النت. */
 class DownloadService : Service() {
     @Volatile private var worker: Thread? = null
+    private val stateLock = Any()
+    @Volatile private var lastStart = 0
     @Volatile private var sessionDone = 0   // كم مهمة خلصت من بداية هالدفعة: «2 من 4» في الإشعار
     private val netLock = Object()
     private var cb: ConnectivityManager.NetworkCallback? = null
@@ -39,9 +41,13 @@ class DownloadService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         intent?.getStringExtra("cancel")?.let { cancel(it) }
+        // كل طلب تشغيل لازم يوصل لـ startForeground قبل أي إيقاف، وإلا أندرويد يطيّح التطبيق
         startForeground(ID, note("جالب يحمّل", "", -1f), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+        synchronized(stateLock) {
+            lastStart = startId
+            if (worker == null) worker = thread(name = "dl") { loop() }
+        }
         synchronized(netLock) { netLock.notifyAll() }
-        if (worker?.isAlive != true) worker = thread(name = "dl") { loop() }
         return START_STICKY
     }
 
@@ -67,6 +73,8 @@ class DownloadService : Service() {
         else -> null
     }
 
+    @Volatile private var crashed = false
+
     private fun loop() {
         try {
             Engine.init(this)
@@ -86,12 +94,19 @@ class DownloadService : Service() {
             }
         } catch (t: Throwable) {
             android.util.Log.e("jalib", "loop", t)
+            crashed = true
         } finally {
-            worker = null
             wake?.let { if (it.isHeld) it.release() }
-            stopForeground(STOP_FOREGROUND_REMOVE)
-            stopSelf()
-            if (Queue.pending().any { blocked(it, netState()) == null }) kick(this)
+            synchronized(stateLock) {
+                if (!crashed && Queue.pending().isNotEmpty()) {
+                    // مهمة انضافت والحلقة تقفل: نكملوا بدل ما نوقفوا
+                    worker = thread(name = "dl") { loop() }
+                } else {
+                    worker = null
+                    // نوقفوا بس لو ما فيش طلب تشغيل أحدث (stopSelfResult)، باش ما يطيحش التطبيق
+                    if (stopSelfResult(lastStart)) stopForeground(STOP_FOREGROUND_REMOVE)
+                }
+            }
         }
     }
 
@@ -106,7 +121,7 @@ class DownloadService : Service() {
         try {
             Engine.init(this) // ينتظر لو المحرك يتحدّث الآن
             val req = Engine.request(this, j, dir)
-            YoutubeDL.getInstance().execute(req, processId = j.id, callback = { p: Float, eta: Long, line: String ->
+            Engine.using { YoutubeDL.getInstance().execute(req, processId = j.id, callback = { p: Float, eta: Long, line: String ->
                 if (line.contains("Destination:") && Queue.get(j.id)?.autoTitle == true)
                     Engine.titleFromLine(line)?.let { t -> Queue.update(j.id) { it.copy(title = t, autoTitle = false) } }
                 val now = System.currentTimeMillis()
@@ -124,7 +139,7 @@ class DownloadService : Service() {
                     val title = Queue.get(j.id)?.title ?: j.title
                     show(note(title, pos + if (p > 0) "${p.toInt()}%" else stage, p / 100f, j.id))
                 }
-            })
+            }) }
             val f = dir.listFiles()?.filter { it.isFile && it.extension.lowercase() !in setOf("part", "ytdl", "vtt", "srt", "ass", "jpg", "webp", "png", "json", "temp") && !it.name.contains(".part") && !it.name.startsWith("in.") }
                 ?.maxByOrNull { it.length() } ?: throw IllegalStateException("لم يُعثر على الملف بعد التحميل")
             val cur = Queue.get(j.id) ?: j
