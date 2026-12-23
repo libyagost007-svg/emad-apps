@@ -107,4 +107,27 @@ class FlowTest {
         // PDF متعدد ومحاكاة رجوع
         rule.runOnIdle { Nav.home() }; waitText("نماذجي"); shot("20_home_end")
     }
+
+    /** نكرروا «عدّل كنص ← احفظ» 6 مرات: لو الحفظ علق، نكتبوا مكان كل خيط. */
+    @Test fun b_saveLoop() {
+        val t = template("طلب مستلزمات", "form_naskh.png")
+        var cur = t.items.first { norm(it.text).contains(norm("الخزينة")) }.text
+        val log = StringBuilder()
+        for (k in 1..6) {
+            rule.runOnIdle { Nav.home(); Nav.go(Scr.Edit(t.id)) }
+            waitDesc("كنص"); rule.onNodeWithContentDescription("كنص").performClick(); waitText("كل نصوص النموذج")
+            rule.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasSetTextAction() and hasText(cur)); Thread.sleep(300)
+            val nw = "قسم $k"; rule.onAllNodes(hasSetTextAction() and hasText(cur)).onFirst().performTextReplacement(nw); cur = nw
+            androidx.test.espresso.Espresso.closeSoftKeyboard(); rule.waitForIdle(); Thread.sleep(800)
+            val t0 = System.currentTimeMillis()
+            rule.onNodeWithContentDescription("احفظ نسخة جديدة").performClick()
+            val ok = runCatching { waitDesc("الصفحة الجديدة", 20000) }.isSuccess
+            log.append("مرة $k: ${if (ok) "تمام" else "علق"} ${System.currentTimeMillis() - t0} ms\n"); File(shots, "loop.txt").writeText(log.toString())
+            if (!ok) {
+                shot("loop_hang_$k")
+                File(shots, "threads_$k.txt").writeText(Thread.getAllStackTraces().entries.joinToString("\n\n") { (th, st) -> "${th.name} ${th.state}\n" + st.take(40).joinToString("\n") { "  at $it" } })
+                throw AssertionError("الحفظ علق في المرة $k")
+            }
+        }
+    }
 }
