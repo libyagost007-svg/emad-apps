@@ -19,6 +19,10 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk "Rasaili-$V.apk"
       - uses: actions/upload-artifact@v4
         with: { name: Rasaili-APK, path: "Rasaili-*.apk" }
+      # فحص المفتاح والرقم هنا أول ما ينبني الملف، جنب اختبارات الجهاز، والنشر بعدها رفع بس
+      - name: Installs over the previous release (same key, higher version)
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: python3 .github/tools/release-guard.py rasaili-v "Rasaili-$V.apk"
     outputs:
       v: ${{ steps.ver.outputs.v }}
 
@@ -158,14 +162,10 @@ jobs:
     needs: [build, device, tones, battery]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { name: Rasaili-APK }
       - uses: actions/download-artifact@v4
         with: { name: battery-json, path: . }
-      - name: Installs over the previous release (same key, higher version)
-        env: { GH_TOKEN: "${{ github.token }}" }
-        run: python3 .github/tools/release-guard.py rasaili-v "Rasaili-${{ needs.build.outputs.v }}.apk"
       - name: Publish release
         env: { GH_TOKEN: "${{ github.token }}", V: "${{ needs.build.outputs.v }}", GH_REPO: "${{ github.repository }}" }
         run: |
