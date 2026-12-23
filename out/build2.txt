@@ -85,10 +85,10 @@ C/C++: 7 warnings generated.
 > Task :app:mergeReleaseResources
 > Task :app:processReleaseMainManifest
 > Task :app:processReleaseManifest
-> Task :app:javaPreCompileRelease
 > Task :app:processReleaseManifestForPackage
-> Task :app:mergeReleaseArtProfile
+> Task :app:javaPreCompileRelease
 > Task :app:extractProguardFiles
+> Task :app:mergeReleaseArtProfile
 > Task :app:mergeReleaseStartupProfile
 > Task :app:mergeReleaseShaders
 > Task :app:compileReleaseShaders NO-SOURCE
@@ -97,6 +97,7 @@ C/C++: 7 warnings generated.
 > Task :app:compressReleaseAssets
 > Task :app:extractReleaseVersionControlInfo
 > Task :app:collectReleaseDependencies
+> Task :app:processReleaseResources
 > Task :app:sdkReleaseDependencyData
 > Task :app:validateSigningRelease
 > Task :app:writeReleaseAppMetadata
@@ -104,25 +105,24 @@ C/C++: 7 warnings generated.
 > Task :app:preDebugBuild UP-TO-DATE
 > Task :app:mergeDebugNativeDebugMetadata NO-SOURCE
 > Task :app:generateDebugBuildConfig
-> Task :app:processReleaseResources
 > Task :app:checkDebugAarMetadata
 > Task :app:generateDebugResValues
 > Task :app:mapDebugSourceSetPaths
 > Task :app:generateDebugResources
-> Task :app:convertLinkedResourcesToProtoRelease
 > Task :app:packageDebugResources
+> Task :app:convertLinkedResourcesToProtoRelease
 > Task :app:createDebugCompatibleScreenManifests
-> Task :app:extractDeepLinksDebug
 > Task :app:parseDebugLocalResources
+> Task :app:extractDeepLinksDebug
 > Task :app:processDebugMainManifest
 > Task :app:processDebugManifest
 > Task :app:processDebugManifestForPackage
+> Task :app:mergeDebugResources
 > Task :app:javaPreCompileDebug
 > Task :app:mergeDebugShaders
 > Task :app:compileDebugShaders NO-SOURCE
 > Task :app:generateDebugAssets UP-TO-DATE
 > Task :app:mergeDebugAssets
-> Task :app:mergeDebugResources
 > Task :app:desugarDebugFileDependencies
 > Task :app:compressDebugAssets
 > Task :app:checkDebugDuplicateClasses
@@ -136,7 +136,7 @@ w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh
 w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/DocScreens.kt:189:36 'val Icons.Rounded.RotateRight: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.RotateRight.
 w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/Home.kt:134:49 'val Icons.Rounded.ArrowForward: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.ArrowForward.
 w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/Home.kt:239:87 'val Icons.Rounded.ArrowForward: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.ArrowForward.
-w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/MOutlook.kt:148:34 Condition is always 'true'.
+w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/MOutlook.kt:154:34 Condition is always 'true'.
 w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/MScreens.kt:388:54 'val Icons.Rounded.Send: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.Send.
 w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/MUi.kt:92:54 'val Icons.Rounded.Send: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.Send.
 w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/MUi.kt:112:77 'val Icons.Rounded.Send: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.Send.
@@ -220,27 +220,27 @@ C/C++: 7 warnings generated.
 > Task :app:generateDebugAndroidTestResources
 > Task :app:javaPreCompileDebugAndroidTest
 > Task :app:mergeDebugAndroidTestShaders
+> Task :app:mergeDebugAndroidTestResources
 > Task :app:compileDebugAndroidTestShaders NO-SOURCE
 > Task :app:generateDebugAndroidTestAssets UP-TO-DATE
-> Task :app:mergeDebugAndroidTestResources
 > Task :app:mergeDebugAndroidTestAssets
 > Task :app:compressDebugAndroidTestAssets
 > Task :app:desugarDebugAndroidTestFileDependencies
 > Task :app:processDebugAndroidTestResources
 > Task :app:checkDebugAndroidTestDuplicateClasses
 > Task :app:mergeDebugAndroidTestJniLibFolders
+> Task :app:mergeExtDexDebugAndroidTest
 > Task :app:mergeLibDexDebugAndroidTest
 > Task :app:mergeDebugAndroidTestNativeLibs NO-SOURCE
 > Task :app:stripDebugAndroidTestDebugSymbols NO-SOURCE
 > Task :app:validateSigningDebugAndroidTest
 > Task :app:writeDebugAndroidTestSigningConfigVersions
-> Task :app:mergeExtDexDebugAndroidTest
 > Task :app:compileDebugKotlin
 w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/Camera.kt:263:115 'val Icons.Rounded.NoteAdd: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.NoteAdd.
 w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/DocScreens.kt:189:36 'val Icons.Rounded.RotateRight: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.RotateRight.
 w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/Home.kt:134:49 'val Icons.Rounded.ArrowForward: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.ArrowForward.
 w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/Home.kt:239:87 'val Icons.Rounded.ArrowForward: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.ArrowForward.
-w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/MOutlook.kt:148:34 Condition is always 'true'.
+w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/MOutlook.kt:154:34 Condition is always 'true'.
 w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/MScreens.kt:388:54 'val Icons.Rounded.Send: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.Send.
 w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/MUi.kt:92:54 'val Icons.Rounded.Send: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.Send.
 w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/MUi.kt:112:77 'val Icons.Rounded.Send: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.Send.
@@ -250,17 +250,17 @@ w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh
 w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/Tools.kt:221:38 'val Icons.Rounded.TextSnippet: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.TextSnippet.
 
 > Task :app:compileDebugJavaWithJavac
+> Task :app:minifyReleaseWithR8
 > Task :app:dexBuilderDebug
-> Task :app:processDebugJavaRes
 > Task :app:mergeDebugGlobalSynthetics
+> Task :app:processDebugJavaRes
 > Task :app:bundleDebugClassesToCompileJar
 > Task :app:mergeProjectDexDebug
 > Task :app:mergeDebugJavaResource
-> Task :app:minifyReleaseWithR8
+> Task :app:compileDebugAndroidTestKotlin
 > Task :app:packageDebug
 > Task :app:createDebugApkListingFileRedirect
 > Task :app:assembleDebug
-> Task :app:compileDebugAndroidTestKotlin
 > Task :app:compileDebugAndroidTestJavaWithJavac
 > Task :app:dexBuilderDebugAndroidTest
 > Task :app:mergeDebugAndroidTestGlobalSynthetics
@@ -277,7 +277,7 @@ w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh
 > Task :app:packageRelease
 > Task :app:createReleaseApkListingFileRedirect
 > Task :app:assembleRelease
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_5-1798027937180.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_5-1798029100243.json
 
 [Incubating] Problems report is available at: file:///home/runner/work/emad-apps/emad-apps/build/reports/problems/problems-report.html
 
@@ -287,5 +287,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.14.3/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD SUCCESSFUL in 3m 38s
+BUILD SUCCESSFUL in 4m 14s
 118 actionable tasks: 118 executed

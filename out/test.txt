@@ -1,81 +1,8 @@
 
-ly.emad.nasikh.FlowTest:
-Error in a_exitPermitSentInBackground(ly.emad.nasikh.FlowTest):
-java.lang.AssertionError: ما تسجلتش اتبعت
-	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.Base.until(Base.kt:59)
-	at ly.emad.nasikh.FlowTest.a_exitPermitSentInBackground(FlowTest.kt:37)
+ly.emad.nasikh.FlowTest:.....
 
-Error in b_typeAheadFromPhoneContactsAndHistory(ly.emad.nasikh.FlowTest):
-java.lang.AssertionError: ما ظهرش: إذن تأخير
-	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.Base.obj(Base.kt:42)
-	at ly.emad.nasikh.Base.tap(Base.kt:44)
-	at ly.emad.nasikh.Base.tap$default(Base.kt:44)
-	at ly.emad.nasikh.FlowTest.b_typeAheadFromPhoneContactsAndHistory(FlowTest.kt:44)
+Time: 193.641
 
-Error in c_scanAndSendToMostUsed(ly.emad.nasikh.FlowTest):
-java.lang.AssertionError: ما ظهرش: مسح مستند وإرسال
-	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.Base.obj(Base.kt:42)
-	at ly.emad.nasikh.Base.tap(Base.kt:44)
-	at ly.emad.nasikh.Base.tap$default(Base.kt:44)
-	at ly.emad.nasikh.FlowTest.c_scanAndSendToMostUsed(FlowTest.kt:61)
-
-Error in d_sentListSearch(ly.emad.nasikh.FlowTest):
-java.lang.AssertionError: ما ظهرش: المرسل
-	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.Base.obj(Base.kt:42)
-	at ly.emad.nasikh.Base.tap(Base.kt:44)
-	at ly.emad.nasikh.Base.tap$default(Base.kt:44)
-	at ly.emad.nasikh.FlowTest.d_sentListSearch(FlowTest.kt:83)
-
-Error in e_designTemplateAndAssign(ly.emad.nasikh.FlowTest):
-java.lang.AssertionError: ما ظهرش: الإدارات والقوالب
-	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.Base.obj(Base.kt:42)
-	at ly.emad.nasikh.Base.tap(Base.kt:44)
-	at ly.emad.nasikh.Base.tap$default(Base.kt:44)
-	at ly.emad.nasikh.FlowTest.e_designTemplateAndAssign(FlowTest.kt:94)
-
-
-Time: 161.461
-There were 5 failures:
-1) a_exitPermitSentInBackground(ly.emad.nasikh.FlowTest)
-java.lang.AssertionError: ما تسجلتش اتبعت
-	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.Base.until(Base.kt:59)
-	at ly.emad.nasikh.FlowTest.a_exitPermitSentInBackground(FlowTest.kt:37)
-2) b_typeAheadFromPhoneContactsAndHistory(ly.emad.nasikh.FlowTest)
-java.lang.AssertionError: ما ظهرش: إذن تأخير
-	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.Base.obj(Base.kt:42)
-	at ly.emad.nasikh.Base.tap(Base.kt:44)
-	at ly.emad.nasikh.Base.tap$default(Base.kt:44)
-	at ly.emad.nasikh.FlowTest.b_typeAheadFromPhoneContactsAndHistory(FlowTest.kt:44)
-3) c_scanAndSendToMostUsed(ly.emad.nasikh.FlowTest)
-java.lang.AssertionError: ما ظهرش: مسح مستند وإرسال
-	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.Base.obj(Base.kt:42)
-	at ly.emad.nasikh.Base.tap(Base.kt:44)
-	at ly.emad.nasikh.Base.tap$default(Base.kt:44)
-	at ly.emad.nasikh.FlowTest.c_scanAndSendToMostUsed(FlowTest.kt:61)
-4) d_sentListSearch(ly.emad.nasikh.FlowTest)
-java.lang.AssertionError: ما ظهرش: المرسل
-	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.Base.obj(Base.kt:42)
-	at ly.emad.nasikh.Base.tap(Base.kt:44)
-	at ly.emad.nasikh.Base.tap$default(Base.kt:44)
-	at ly.emad.nasikh.FlowTest.d_sentListSearch(FlowTest.kt:83)
-5) e_designTemplateAndAssign(ly.emad.nasikh.FlowTest)
-java.lang.AssertionError: ما ظهرش: الإدارات والقوالب
-	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.Base.obj(Base.kt:42)
-	at ly.emad.nasikh.Base.tap(Base.kt:44)
-	at ly.emad.nasikh.Base.tap$default(Base.kt:44)
-	at ly.emad.nasikh.FlowTest.e_designTemplateAndAssign(FlowTest.kt:94)
-
-FAILURES!!!
-Tests run: 5,  Failures: 5
+OK (5 tests)
 
 
