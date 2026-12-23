@@ -145,11 +145,13 @@ fun iconOf(k: String): ImageVector = when (k) {
     "exit" -> Icons.Rounded.ExitToApp; "late" -> Icons.Rounded.Schedule; "leave" -> Icons.Rounded.DateRange; "scan" -> Icons.Rounded.DocumentScanner; else -> Icons.Rounded.Email
 }
 
-/** خانة كتابة ثلجية. */
+/** خانة كتابة ثلجية (نص عادي، والمؤشر يقعد في مكانه). */
 @Composable fun IceInput(value: String, onChange: (String) -> Unit, label: String, modifier: Modifier = Modifier, hint: String = "", lines: Int = 1, mail: Boolean = false, ltr: Boolean = false) {
+    var tf by remember { mutableStateOf(TextFieldValue(value, androidx.compose.ui.text.TextRange(value.length))) }
+    val shown = if (tf.text == value) tf else TextFieldValue(value, androidx.compose.ui.text.TextRange(value.length))
     Column(modifier.fillMaxWidth()) {
         if (label.isNotEmpty()) Text(label, fontSize = 12.5.sp, color = Sub, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
-        BasicTextField(value, onChange, Modifier.fillMaxWidth().semantics { contentDescription = label.ifEmpty { hint } }, singleLine = lines == 1, minLines = lines, maxLines = if (lines == 1) 1 else 14,
+        BasicTextField(shown, { tf = it; if (it.text != value) onChange(it.text) }, Modifier.fillMaxWidth().semantics { contentDescription = label.ifEmpty { hint } }, singleLine = lines == 1, minLines = lines, maxLines = if (lines == 1) 1 else 14,
             textStyle = TextStyle(fontFamily = Tajawal, color = Ink, fontSize = 15.sp, lineHeight = 23.sp, textDirection = if (ltr) androidx.compose.ui.text.style.TextDirection.Ltr else androidx.compose.ui.text.style.TextDirection.Content),
             cursorBrush = SolidColor(GoldDeep), keyboardOptions = if (mail) KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Done) else KeyboardOptions.Default,
             decorationBox = { inner -> Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Card2).border(1.dp, Color(0xFFDCE3EA), RoundedCornerShape(14.dp)).padding(horizontal = 14.dp, vertical = 12.dp)) { if (value.isEmpty() && hint.isNotEmpty()) Text(hint, color = Mute, fontSize = 14.sp); inner() } })

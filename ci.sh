@@ -25,5 +25,5 @@ adb uninstall $P.test; adb uninstall $P; adb logcat -c
 adb install app/build/outputs/apk/release/app-release.apk && adb shell am start -W -n $P/ly.emad.nasikh.MainActivity; sleep 8; adb exec-out screencap -p > $O/shots/rel_home.png
 adb shell pidof $P > $O/rel_alive.txt; adb logcat -d | grep -E "AndroidRuntime|FATAL" | tail -40 > $O/logcat_rel.txt
 # بطارية: بعد دقيقة بلا استعمال، التطبيق ما يخدمش في الخلفية
-adb shell input keyevent 3; sleep 60; adb shell dumpsys cpuinfo | grep -i mirsal > $O/cpu_idle.txt; adb shell dumpsys jobscheduler | grep -c $P > $O/jobs.txt; adb shell dumpsys alarm | grep -c $P > $O/alarms.txt
+adb shell input keyevent 3; sleep 60; adb shell dumpsys cpuinfo | grep -i mirsal > $O/cpu_idle.txt; adb shell dumpsys jobscheduler | grep $P > $O/jobs_lines.txt; grep -c "JOB #" $O/jobs_lines.txt > $O/jobs.txt; adb shell dumpsys alarm | grep -c $P > $O/alarms.txt; adb shell dumpsys activity services $P | grep -c ServiceRecord > $O/services.txt
 exit 0

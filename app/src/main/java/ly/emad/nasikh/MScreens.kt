@@ -91,7 +91,7 @@ fun statusColor(s: Sent) = when (s) { Sent.SENT, Sent.MANUAL -> Ok; Sent.UNSURE 
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Tile("مسح مستند وإرسال", "نفس ناسخ: صوّر، PDF، وابعته", Icons.Rounded.DocumentScanner, Modifier.weight(1.4f), warm = true) { Nav.go(Scr.Cam(Store.create(Mode.COLOR))) }
+            Tile("مسح مستند وإرسال", "نفس ناسخ: صوّر، PDF، وابعته", Icons.Rounded.DocumentScanner, Modifier.weight(1f), warm = true) { Nav.go(Scr.Cam(Store.create(Mode.COLOR))) }
             Tile("الإدارات والقوالب", "${M.depts.size} إدارة · ${M.tpls.size} قالب", Icons.Rounded.Business, Modifier.weight(1f)) { Nav.go(Scr.MDepts) }
         }
     }
@@ -100,7 +100,7 @@ fun statusColor(s: Sent) = when (s) { Sent.SENT, Sent.MANUAL -> Ok; Sent.UNSURE 
 @Composable fun Tile(t: String, s: String, icon: androidx.compose.ui.graphics.vector.ImageVector, modifier: Modifier = Modifier, warm: Boolean = false, onClick: () -> Unit) {
     Row(modifier.height(68.dp).clip(RoundedCornerShape(20.dp)).background(if (warm) Color(0xFFFFF8E8) else Card1).border(1.dp, GoldEdge, RoundedCornerShape(20.dp)).press(onClick = onClick).semantics { contentDescription = t }.padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Badge(icon, size = 40.dp); Spacer(Modifier.width(8.dp))
-        Column(Modifier.weight(1f)) { Text(t, fontWeight = FontWeight.Bold, fontSize = 14.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis); Text(s, color = Sub, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        Column(Modifier.weight(1f)) { Text(t, fontWeight = FontWeight.Bold, fontSize = 13.5.sp, lineHeight = 17.sp, maxLines = 2, overflow = TextOverflow.Ellipsis); Text(s, color = Sub, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
     }
 }
 

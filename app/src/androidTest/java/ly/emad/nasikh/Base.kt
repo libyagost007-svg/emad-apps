@@ -26,16 +26,32 @@ open class Base {
     private val out by lazy { File(c.getExternalFilesDir(null), "shots").apply { mkdirs() } }
     private var n = 0
     fun shot(s: String) { runCatching { dev.takeScreenshot(File(out, "%s_%02d_%s.png".format(java.util.Locale.US, tag, n++, s)), 1f, 85) } }
-    fun sh(cmd: String): String = ins.uiAutomation.executeShellCommand(cmd).let { p -> android.os.ParcelFileDescriptor.AutoCloseInputStream(p).use { it.readBytes().decodeToString() } }
+    fun sh(cmd: String): String = dev.let { ins.getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES) }.executeShellCommand(cmd).let { p -> android.os.ParcelFileDescriptor.AutoCloseInputStream(p).use { it.readBytes().decodeToString() } }
 
     fun find(sel: BySelector, ms: Long = 12000): UiObject2? = dev.wait(Until.findObject(sel), ms)
+    private fun look(t: String) = dev.findObject(By.desc(t)) ?: dev.findObject(By.text(t))
+    /** يلقى العنصر، ولو مش باين يمرّر الشاشة لين يلقاه. */
     fun obj(t: String, ms: Long = 12000): UiObject2 {
-        val end = System.currentTimeMillis() + ms
-        while (System.currentTimeMillis() < end) { (dev.findObject(By.desc(t)) ?: dev.findObject(By.text(t)))?.let { return it }; Thread.sleep(150) }
+        val end = System.currentTimeMillis() + minOf(ms, 5000)
+        while (System.currentTimeMillis() < end) { look(t)?.let { return it }; Thread.sleep(150) }
+        val x = dev.displayWidth / 2; val a = dev.displayHeight * 42 / 100; val b = dev.displayHeight * 18 / 100
+        repeat(6) { dev.swipe(x, a, x, b, 25); Thread.sleep(350); look(t)?.let { return it } }
+        repeat(10) { dev.swipe(x, b, x, a, 25); Thread.sleep(350); look(t)?.let { return it } }
+        val end2 = System.currentTimeMillis() + maxOf(0, ms - 5000)
+        while (System.currentTimeMillis() < end2) { look(t)?.let { return it }; Thread.sleep(200) }
         return dev.findObject(By.descStartsWith(t)) ?: dev.findObject(By.textStartsWith(t)) ?: run { shot("missing"); fail("ما ظهرش: $t"); throw IllegalStateException() }
     }
     fun tap(t: String, ms: Long = 12000) { repeat(6) { try { obj(t, ms).click(); Thread.sleep(450); return } catch (e: androidx.test.uiautomator.StaleObjectException) { Thread.sleep(500) } }; fail("ما قدرناش نضغط: $t") }
-    fun type(desc: String, text: String) { repeat(6) { try { val o = find(By.desc(desc)) ?: run { shot("notype"); fail("خانة مش موجودة: $desc"); return }; o.click(); Thread.sleep(250); o.text = text; Thread.sleep(500); return } catch (e: androidx.test.uiautomator.StaleObjectException) { Thread.sleep(500) } } }
+    /** يكتب في الخانة ويتأكد إن الكتابة دخلت. */
+    fun type(desc: String, text: String) {
+        repeat(6) { try {
+            val o = obj(desc); o.click(); Thread.sleep(350)
+            val o2 = find(By.desc(desc), 3000) ?: return@repeat; o2.text = text; Thread.sleep(500)
+            val got = find(By.desc(desc), 2000)?.text ?: ""
+            if (text.isEmpty() || got.contains(text.trim())) return
+        } catch (e: androidx.test.uiautomator.StaleObjectException) { Thread.sleep(500) } }
+        shot("notype"); fail("ما قدرناش نكتبوا في: $desc")
+    }
     fun has(t: String, ms: Long = 4000) = dev.wait(Until.hasObject(By.textContains(t)), ms) || dev.wait(Until.hasObject(By.descContains(t)), 800)
     fun until(ms: Long, what: String, f: () -> Boolean) { val e = System.currentTimeMillis() + ms; while (!f()) { if (System.currentTimeMillis() > e) { shot("timeout"); fail(what) }; Thread.sleep(80) } }
     fun photo(a: String) = File(c.cacheDir, a).also { f -> ins.context.assets.open(a).use { i -> f.outputStream().use { i.copyTo(it) } } }
@@ -51,7 +67,7 @@ open class Base {
         ins.runOnMainSync { if (!keepData) { M.reset(c); M.account = "" }; Nav.home(); MTabs.cur = 0; MSend.confirm = null; MSend.ask = null; MSend.wrong = null; MSend.noOutlook = false; MSend.pending = null; AutoSend.cancel() }
         FakeCompose.reset(); Outlook.pkg = c.packageName; Outlook.activity = "ly.emad.nasikh.FakeCompose"; AutoSend.limitMs = 15000; MSend.maxMb = 20
         c.startActivity(c.packageManager.getLaunchIntentForPackage(c.packageName)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
-        obj("مِرسال", 30000); Thread.sleep(800)
+        until(30000, "التطبيق ما فتحش") { look("مِرسال") != null || dev.hasObject(By.textStartsWith("بعتت «")) }; Thread.sleep(800)
     }
 
     /** إدارة كاملة من الشاشة نفسها. */

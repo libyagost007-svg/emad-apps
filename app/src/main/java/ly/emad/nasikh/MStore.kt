@@ -95,6 +95,7 @@ object M {
     fun newId() = UUID.randomUUID().toString().take(10)
 
     private fun seed() {
+        tpls.clear(); depts.clear(); log.clear(); past.clear(); account = ""; autoSend = true
         signature = defaultSign
         tpls.add(Tpl(newId(), "إذن خروج", "إذن خروج · [التاريخ] · [من] – [إلى]",
             "السيد/ مدير إدارة شؤون الموظفين المحترم،\nتحية طيبة وبعد،\n\nنحيطكم علماً بإذن خروج [صاحب الإذن] يوم [اسم اليوم] [التاريخ] من الساعة [من] إلى الساعة [إلى]، وذلك لـ[السبب].\n\nوتقبلوا فائق الاحترام،\n[التوقيع]", "exit"))
