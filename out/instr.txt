@@ -1,9 +1,0 @@
-
-ly.emad.jalib.LoginProbe:.
-ly.emad.jalib.IgGateTest:..
-
-Time: 160.246
-
-OK (3 tests)
-
-
