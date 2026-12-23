@@ -30,9 +30,11 @@ S=($(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | tr x ' ')); X=$((S
 # زر «مسح مستند» من شجرة الشاشة (مكانه تغيّر بعد شريط التبويبات)
 adb shell uiautomator dump /sdcard/u.xml > /dev/null; B=($(adb shell cat /sdcard/u.xml | grep -o 'text="مسح مستند"[^>]*bounds="[^"]*"' | grep -oE 'bounds="[^"]*"' | head -1 | grep -oE '[0-9]+')); echo "scan bounds ${B[*]}" > $O/rel_tap.txt
 if [ ${#B[@]} -eq 4 ]; then adb shell input tap $(( (B[0]+B[2])/2 )) $(( (B[1]+B[3])/2 )); else adb shell input tap $((S[0]*62/100)) $((S[1]*64/100)); fi; sleep 12; adb exec-out screencap -p > $O/shots/rel_cam.png
-adb shell input tap $X $((S[1]*92/100)); sleep 14; adb exec-out screencap -p > $O/shots/rel_shot.png
-adb shell input tap $((S[0]*16/100)) $((S[1]*92/100)); sleep 12; adb exec-out screencap -p > $O/shots/rel_doc.png
-adb shell input tap $((S[0]*72/100)) $((S[1]*92/100)); sleep 5; adb exec-out screencap -p > $O/shots/rel_save.png; adb shell ls -la /sdcard/Download /sdcard/Download/* > $O/rel_files.txt
+# من 2.4: الأزرار تنضغط باسمها من شجرة الشاشة (زر التصوير طلع فوق زر «تلقائي / يدوي»، وبعد الصورة يظهر السؤال)
+tapt() { adb shell uiautomator dump /sdcard/u.xml > /dev/null; local B=($(adb shell cat /sdcard/u.xml | grep -oE "(text|content-desc)=\"$1\"[^>]*bounds=\"[^\"]*\"" | grep -oE 'bounds="[^"]*"' | head -1 | grep -oE '[0-9]+')); echo "$1: ${B[*]}" >> $O/rel_tap.txt; [ ${#B[@]} -eq 4 ] && adb shell input tap $(( (B[0]+B[2])/2 )) $(( (B[1]+B[3])/2 )); }
+tapt "التقاط"; sleep 14; adb exec-out screencap -p > $O/shots/rel_shot.png
+tapt "إنهاء وحفظ"; sleep 12; adb exec-out screencap -p > $O/shots/rel_doc.png
+tapt "حفظ"; sleep 5; adb exec-out screencap -p > $O/shots/rel_save.png; adb shell ls -la /sdcard/Download /sdcard/Download/* > $O/rel_files.txt
 # النسخة النهائية: تبويب «صلاحية وثائق» و«كَرت»
 adb shell am start -W --activity-clear-top --activity-single-top -n ly.emad.nasikh/.MainActivity --ei tab 1; sleep 4; adb exec-out screencap -p > $O/shots/rel_muhla.png
 adb shell am start -W --activity-clear-top --activity-single-top -n ly.emad.nasikh/.MainActivity --ei tab 2; sleep 4; adb exec-out screencap -p > $O/shots/rel_kart.png

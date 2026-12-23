@@ -91,7 +91,19 @@ object Prefs {
     private var _multi by mutableStateOf(false)
     /** الكاميرا: عدة مستندات ورا بعض (كل واحد بعنوانه) تطلع في PDF واحد. */
     var multi: Boolean get() = _multi; set(v) { _multi = v; sp.edit().putBoolean("multi", v).apply() }
-    fun init(c: Context) { sp = c.getSharedPreferences("settings", Context.MODE_PRIVATE); _outlook = sp.getBoolean("outlook", true); _images = sp.getBoolean("images", false); _multi = sp.getBoolean("multi", false) }
+    private var _auto by mutableStateOf(true)
+    /** الكاميرا تصوّر وحدها لما تلقى الورقة (تلقائي)، ولا بس بالزر (يدوي). يتفكر آخر وضع. */
+    var auto: Boolean get() = _auto; set(v) { _auto = v; sp.edit().putBoolean("auto", v).apply() }
+    private var _modeBtn by mutableStateOf(true)
+    /** الإعدادات: زر «تلقائي / يدوي» تحت في الكاميرا. */
+    var modeBtn: Boolean get() = _modeBtn; set(v) { _modeBtn = v; sp.edit().putBoolean("modeBtn", v).apply() }
+    private var _askEach by mutableStateOf(true)
+    /** الإعدادات: بعد كل صورة الكاميرا توقف وتسأل «صفحة ثانية» ولا «إنهاء». */
+    var askEach: Boolean get() = _askEach; set(v) { _askEach = v; sp.edit().putBoolean("askEach", v).apply() }
+    fun init(c: Context) { sp = c.getSharedPreferences("settings", Context.MODE_PRIVATE); _outlook = sp.getBoolean("outlook", true); _images = sp.getBoolean("images", false); _multi = sp.getBoolean("multi", false)
+        // الوضع التلقائي كان محفوظ قبل 2.4 في ملف ثاني: ناخذوه منه أول مرة
+        _auto = if (sp.contains("auto")) sp.getBoolean("auto", true) else c.getSharedPreferences("ui", Context.MODE_PRIVATE).getBoolean("auto", true)
+        _modeBtn = sp.getBoolean("modeBtn", true); _askEach = sp.getBoolean("askEach", true) }
 }
 
 object Store {
