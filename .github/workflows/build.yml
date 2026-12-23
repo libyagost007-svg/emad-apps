@@ -137,11 +137,44 @@ jobs:
           done
           [ $F = 0 ] || { echo "::error::the shards did not run every test"; exit 1; }
 
+  # البطارية: نفس الملف اللي انبنى، في نفس الوقت مع الاختبارات. يوقف النشر لو التطبيق يصرف أكثر من النسخة اللي قبله
+  battery:
+    needs: build
+    name: البطارية (التطبيق في الخلفية والشاشة مطفية)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: Sada-APK }
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Measure (3 minutes in the background, screen off)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: python3 .github/tools/battery-check.py measure Sada-*.apk battery.json 180
+      - name: Not more than the previous release
+        env: { GH_TOKEN: "${{ github.token }}", COMMIT_MSG: "${{ github.event.head_commit.message }}" }
+        run: |
+          cat battery-raw.txt || true
+          python3 .github/tools/battery-check.py compare sada-v battery.json
+      - uses: actions/upload-artifact@v4
+        with: { name: battery-json, path: "battery*.json\nbattery-note.txt", retention-days: 3, if-no-files-found: ignore }
+
   release:
-    needs: [build, test, all-tests-ran]
+    needs: [build, test, all-tests-ran, battery]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: battery-json, path: . }
       - uses: actions/download-artifact@v4
         with: { name: Sada-APK }
       # إصدار فيه ملف APK مباشر للتحميل من الجوال — بس لو نجحت كل الفحوصات
@@ -149,4 +182,4 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}", V: "${{ needs.build.outputs.v }}" }
         run: |
           gh release delete "sada-v$V" -y --cleanup-tag || true
-          gh release create "sada-v$V" "Sada-$V.apk" --title "صدى $V" --notes "ملف التثبيت: Sada-$V.apk — صوت أوضح بنفس الحجم: صوت الطرف الثاني الواطي يترفع لمستوى صوتك، الضجة الخفيفة تنشال، وصوتك ياخذ نطاقه العريض حتى في مكالمات الخط (اتجرب على نفس المكالمة مقابل النسخة القديمة، النتائج في sada-dsp). والتسجيل يبان في القائمة أول ما تقفل الخط، وترتيب التبويبات بالضغط المستمر والسحب. يتثبت فوق 1.01. فُحصت على محاكي أندرويد 15 و16." --latest
+          gh release create "sada-v$V" "Sada-$V.apk" battery.json --title "صدى $V" --notes "ملف التثبيت: Sada-$V.apk — صوت أوضح بنفس الحجم: صوت الطرف الثاني الواطي يترفع لمستوى صوتك، الضجة الخفيفة تنشال، وصوتك ياخذ نطاقه العريض حتى في مكالمات الخط (اتجرب على نفس المكالمة مقابل النسخة القديمة، النتائج في sada-dsp). والتسجيل يبان في القائمة أول ما تقفل الخط، وترتيب التبويبات بالضغط المستمر والسحب. يتثبت فوق 1.01. فُحصت على محاكي أندرويد 15 و16." --latest
