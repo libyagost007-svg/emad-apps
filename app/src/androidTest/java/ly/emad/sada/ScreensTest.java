@@ -279,6 +279,14 @@ public class ScreensTest {
 
     private String selectedTab() {
         UiObject2 o = dev.wait(Until.findObject(By.desc("tab-on")), 4000);
+        if (o == null) {
+            UiObject2 row = dev.findObject(By.res(PKG, "filtersBox"));
+            if (row != null) for (androidx.test.uiautomator.Direction d : new androidx.test.uiautomator.Direction[]{androidx.test.uiautomator.Direction.RIGHT, androidx.test.uiautomator.Direction.LEFT}) {
+                o = row.scrollUntil(d, Until.findObject(By.desc("tab-on")));
+                if (o != null) break;
+            }
+        }
+        if (o == null) Seed.shot("fail-no-selected-tab");
         assertNotNull("ما فيش تبويب مختار", o);
         return o.getText();
     }
