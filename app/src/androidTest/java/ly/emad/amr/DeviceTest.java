@@ -790,6 +790,25 @@ public class DeviceTest {
 
     /** عند عماد 2509 جهة اتصال: الفهم والتجهيز لازم يكونوا سريعين. */
     @Test public void t28_fastWithThousandsOfContacts() throws Exception {
+        // «عبد العظيم» تنضاف في t23؛ لو الاختبار هذا يشتغل في محاكي لحاله (التقسيم على أكثر من محاكي) نضيفها هنا بنفس الطريقة
+        People.reset();
+        if (People.find(ctx, "عبد العظيم") == null) {
+            ArrayList<android.content.ContentProviderOperation> one = new ArrayList<>();
+            one.add(android.content.ContentProviderOperation.newInsert(android.provider.ContactsContract.RawContacts.CONTENT_URI)
+                    .withValue(android.provider.ContactsContract.RawContacts.ACCOUNT_TYPE, null)
+                    .withValue(android.provider.ContactsContract.RawContacts.ACCOUNT_NAME, null).build());
+            one.add(android.content.ContentProviderOperation.newInsert(android.provider.ContactsContract.Data.CONTENT_URI)
+                    .withValueBackReference(android.provider.ContactsContract.Data.RAW_CONTACT_ID, 0)
+                    .withValue(android.provider.ContactsContract.Data.MIMETYPE, android.provider.ContactsContract.CommonDataKinds.StructuredName.CONTENT_ITEM_TYPE)
+                    .withValue(android.provider.ContactsContract.CommonDataKinds.StructuredName.DISPLAY_NAME, "عبد العظيم").build());
+            one.add(android.content.ContentProviderOperation.newInsert(android.provider.ContactsContract.Data.CONTENT_URI)
+                    .withValueBackReference(android.provider.ContactsContract.Data.RAW_CONTACT_ID, 0)
+                    .withValue(android.provider.ContactsContract.Data.MIMETYPE, android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_ITEM_TYPE)
+                    .withValue(android.provider.ContactsContract.CommonDataKinds.Phone.NUMBER, "0912223344")
+                    .withValue(android.provider.ContactsContract.CommonDataKinds.Phone.TYPE, 2).build());
+            ctx.getContentResolver().applyBatch(android.provider.ContactsContract.AUTHORITY, one);
+            assertTrue("جهة الاتصال ما انضافتش", waitFor(() -> { People.reset(); return People.find(ctx, "عبد العظيم") != null; }, 8000));
+        }
         String[] first = {"محمد", "أحمد", "علي", "عبد الله", "خالد", "سالم", "عمر", "يوسف", "مصطفى", "طارق", "Mohamed", "Ahmed"};
         String[] last = {"الشريف", "العبيدي", "المسماري", "الفيتوري", "البرعصي", "Alsharif", "بن علي"};
         java.util.Random r = new java.util.Random(3);
