@@ -371,9 +371,9 @@ fun SettingsScreen(a: MainActivity) {
 
 // ———————————————————— حسابات المواقع ————————————————————
 
-data class Site(val key: String, val login: String, val hosts: List<String>, val domain: String, val auth: String? = null)
+data class Site(val key: String, val login: String, val hosts: List<String>, val domain: String, val auth: String? = null, val home: String? = null)
 val sitesList = listOf(
-    Site("instagram", "https://www.instagram.com/accounts/login/", listOf("https://www.instagram.com", "https://i.instagram.com"), ".instagram.com", auth = "sessionid"),
+    Site("instagram", "https://www.instagram.com/accounts/login/", listOf("https://www.instagram.com", "https://i.instagram.com"), ".instagram.com", auth = "sessionid", home = "https://www.instagram.com/"),
     Site("facebook", "https://m.facebook.com/login/", listOf("https://www.facebook.com", "https://m.facebook.com"), ".facebook.com"),
     Site("tiktok", "https://www.tiktok.com/login", listOf("https://www.tiktok.com"), ".tiktok.com"),
     Site("x", "https://x.com/i/flow/login", listOf("https://x.com"), ".x.com"),
@@ -410,6 +410,8 @@ fun LoginPage(s: Site, why: String? = null, onDone: (Boolean) -> Unit) {
     val c = LocalContext.current
     var web by remember { mutableStateOf<WebView?>(null) }
     var finished by remember { mutableStateOf(false) }
+    var hint by remember { mutableStateOf<String?>(null) }   // ملاحظة فوق لو فتحنا الصفحة الرئيسية بدل صفحة الدخول
+    var failed by remember { mutableStateOf(false) }         // إنستقرام ما فتحش (نت أو رفض): رسالتنا بدل صفحة الخطأ
     fun finish(ok: Boolean) { if (finished) return; finished = true
         if (ok) Toast.makeText(c, "دخلت لـ${siteName(s.key)} ✓", Toast.LENGTH_SHORT).show(); onDone(ok) }
     // نتأكدوا من الدخول بس والصفحة مفتوحة (ثانية ونص)، وتوقف أول ما تتسكر: ما فيش شغل في الخلفية
@@ -424,23 +426,43 @@ fun LoginPage(s: Site, why: String? = null, onDone: (Boolean) -> Unit) {
             }
             Spacer(Modifier.height(6.dp))
             Text(why ?: "كلمة السر تكتبها في صفحة ${siteName(s.key)} نفسها. جالب يحفظ الدخول في جوالك بس، وأول ما تدخل يرجع وحده.", color = Muted, fontSize = 13.sp, lineHeight = 19.sp)
+            hint?.let { Spacer(Modifier.height(6.dp)); Text(it, color = Royal, fontWeight = FontWeight.Bold, fontSize = 13.sp) }
         }
+        Box(Modifier.weight(1f).fillMaxWidth()) {
         AndroidView({ WebView(it).apply {
             settings.javaScriptEnabled = true; settings.domStorageEnabled = true
             settings.userAgentString = TestHooks.ua ?: settings.userAgentString.replace("; wv", "").replace(Regex("Version/[\\d.]+ "), "")
             CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
             webViewClient = object : WebViewClient() {
+                var fellBack = false
                 override fun onPageFinished(v: WebView?, u: String?) { TestHooks.web.add("finished $u title=${v?.title}"); if (Cookies.loggedIn(s) && Cookies.capture(c, s)) finish(true) }
+                // روابط تفتح تطبيق إنستقرام (Open Instagram) تطلعك من جالب: نخلوك هني
+                override fun shouldOverrideUrlLoading(v: WebView?, r: android.webkit.WebResourceRequest?): Boolean {
+                    val sc = r?.url?.scheme ?: return false
+                    if (sc == "http" || sc == "https") return false
+                    Toast.makeText(c, "خلّيك هني: اضغط Log in وادخل من الصفحة", Toast.LENGTH_SHORT).show(); return true
+                }
                 override fun onReceivedHttpError(v: WebView?, r: android.webkit.WebResourceRequest?, e: android.webkit.WebResourceResponse?) {
-                    if (r?.isForMainFrame == true) TestHooks.web.add("http ${e?.statusCode} ${r.url}")
+                    if (r?.isForMainFrame != true) return
+                    TestHooks.web.add("http ${e?.statusCode} ${r.url}")
+                    // صفحة الدخول المباشرة ممكن ترفض (429 كثرة طلبات): نفتحوا الصفحة الرئيسية، وفيها زر Log in يفتح نفس النموذج
+                    if (!fellBack && s.home != null && (e?.statusCode ?: 0) >= 400) { fellBack = true; hint = "اضغط «Log in» تحت وادخل"; v?.post { v.loadUrl(s.home) } }
+                    else if ((e?.statusCode ?: 0) >= 400) failed = true
                 }
                 override fun onReceivedError(v: WebView?, r: android.webkit.WebResourceRequest?, e: android.webkit.WebResourceError?) {
-                    if (r?.isForMainFrame == true) TestHooks.web.add("error ${e?.errorCode} ${e?.description} ${r.url}")
+                    if (r?.isForMainFrame == true) { TestHooks.web.add("error ${e?.errorCode} ${e?.description} ${r.url}"); failed = true }
                 }
             }
             TestHooks.web.add("ua ${settings.userAgentString}")
             loadUrl(TestHooks.loginUrl ?: s.login); web = this
-        } }, Modifier.weight(1f).fillMaxWidth())
+        } }, Modifier.fillMaxSize())
+            if (failed) Column(Modifier.fillMaxSize().background(Snow).padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(Icons.Rounded.WifiOff, null, tint = Muted, modifier = Modifier.size(40.dp)); Spacer(Modifier.height(10.dp))
+                Text("${siteName(s.key)} ما فتحش توا", fontWeight = FontWeight.Bold); Spacer(Modifier.height(4.dp))
+                Text("تأكد من النت، أو ${siteName(s.key)} رافض مؤقتًا. جرّب بعد شوي.", color = Muted, fontSize = 13.sp)
+                Spacer(Modifier.height(14.dp)); BigButton("حاول مرة ثانية", Icons.Rounded.Refresh, Modifier.fillMaxWidth(.7f), primary = false) { failed = false; web?.loadUrl(s.home ?: s.login) }
+            }
+        }
         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             BigButton("إلغاء", Icons.Rounded.Close, Modifier.weight(1f), primary = false) { finish(false) }
             BigButton("دخلت", Icons.Rounded.Check, Modifier.weight(1f)) {

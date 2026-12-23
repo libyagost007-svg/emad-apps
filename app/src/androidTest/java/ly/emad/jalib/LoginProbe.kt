@@ -1,7 +1,6 @@
 package ly.emad.jalib
 
 import android.content.Intent
-import android.webkit.WebSettings
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -24,25 +23,24 @@ class LoginProbe {
         androidx.test.uiautomator.Configurator.getInstance().waitForIdleTimeout = 0L
         var def = ""; ins.runOnMainSync { def = WebSettings.getDefaultUserAgent(c) }
         val chrome = "Mozilla/5.0 (Linux; Android 14; Pixel 6) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
-        val variants = listOf(
-            Triple("app-ua-login", null, null),
-            Triple("app-ua-home", null, "https://www.instagram.com/"),
-            Triple("default-ua-login", def, null),
-            Triple("chrome-ua-login", chrome, null),
-            Triple("default-ua-home", def, "https://www.instagram.com/"),
-        )
         c.startActivity(c.packageManager.getLaunchIntentForPackage(c.packageName)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
         assertNotNull(dev.wait(Until.findObject(By.text("جالب")), 30000)); Thread.sleep(1500)
         dev.wait(Until.findObject(By.desc("الإعدادات")), 5000)?.click(); Thread.sleep(1500)
         dev.wait(Until.findObject(By.text("حسابات المواقع")), 8000)?.click(); Thread.sleep(1200)
-        for ((name, ua, url) in variants) {
-            TestHooks.web.clear(); TestHooks.ua = ua; TestHooks.loginUrl = url
-            val b = dev.wait(Until.findObject(By.text("تسجيل الدخول")), 8000); if (b == null) { note("$name: no login button"); continue }
-            b.click(); Thread.sleep(15000)
-            dev.takeScreenshot(File(out, "$name.png"), 1f, 80)
-            note("== $name\n" + TestHooks.web.joinToString("\n"))
-            dev.wait(Until.findObject(By.text("إلغاء")), 5000)?.click(); Thread.sleep(1500)
-        }
+        TestHooks.web.clear(); TestHooks.ua = null; TestHooks.loginUrl = null
+        dev.wait(Until.findObject(By.text("تسجيل الدخول")), 8000)!!.click(); Thread.sleep(15000)
+        dev.takeScreenshot(File(out, "1-fallback.png"), 1f, 80); note("== app default (login → fallback)\n" + TestHooks.web.joinToString("\n"))
+        note("hint shown: " + (dev.findObject(By.textContains("Log in»")) != null))
+        // نضغطوا Log in في صفحة إنستقرام نفسها: هل النموذج يطلع (تنقل داخل الصفحة) ولا يطلب صفحة الدخول من الخادم ويترفض؟
+        TestHooks.web.clear()
+        val li = dev.wait(Until.findObject(By.text("Log in")), 10000); note("Log in link found: ${li != null}")
+        li?.click(); Thread.sleep(15000)
+        dev.takeScreenshot(File(out, "2-after-login-tap.png"), 1f, 80)
+        note("== after tapping Log in\n" + TestHooks.web.joinToString("\n"))
+        val form = listOf("Password", "Phone number", "username", "Log in with Facebook", "Forgot password").associateWith { dev.findObject(By.textContains(it)) != null || dev.findObject(By.descContains(it)) != null }
+        note("form fields: $form")
+        // Open Instagram (يفتح التطبيق) لازم يقعد داخل جالب
+        dev.wait(Until.findObject(By.text("إلغاء")), 5000)?.click(); Thread.sleep(1500)
         TestHooks.ua = null; TestHooks.loginUrl = null
     }
 }
