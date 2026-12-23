@@ -127,8 +127,9 @@ object Bridge {
     fun listNode(): AccessibilityNodeInfo? {
         val ns = all().filter { it.isVisibleToUser }
         ns.filter { it.isScrollable && it.className?.toString()?.contains("Pager") != true }.maxByOrNull { val r = rect(it); r.width().toLong() * r.height() }?.let { return it }
-        // قايمة قصيرة ما تتمررش (مجلد فيه رسايل قليلة): العنصر اللي أكثر أولاده أسطر رسايل
-        return ns.filter { it.childCount >= 1 }.map { n -> n to (0 until n.childCount).count { i -> n.getChild(i)?.let { c -> val ss = strings(c); ss.size in 2..14 && MLogic.parseRow(ss) != null && ss.none { s -> L_DRAWER.any { it.equals(s, true) } } } ?: false } }
+        // قايمة قصيرة ما تتمررش (مجلد فيه رسايل قليلة): قايمة حقيقية، وأسطرها فيها وقت ولا تاريخ
+        fun listy(n: AccessibilityNodeInfo) = n.collectionInfo != null || n.className?.toString()?.let { c -> listOf("ListView", "RecyclerView", "GridView").any { c.contains(it) } } == true
+        return ns.filter { it.childCount >= 1 && listy(it) }.map { n -> n to (0 until n.childCount).count { i -> n.getChild(i)?.let { c -> val ss = strings(c); ss.size in 2..14 && MLogic.parseRow(ss) != null && ss.any { s -> MLogic.isTime(s) } && ss.none { s -> L_DRAWER.any { it.equals(s, true) } } } ?: false } }
             .filter { it.second >= 1 }.maxByOrNull { it.second }?.first
     }
 

@@ -66,7 +66,7 @@ class FlowTest : Base() {
         assertTrue("الأكثر إرسال فوق", has("الأكثر إرسال"))
         tap("مستلم شؤون الموظفين"); Thread.sleep(400); shot("picked")
         type("الموضوع", "طلب إجازة سنوية")
-        tap("ابعت من أوتلوك"); Thread.sleep(800); assertTrue(has("المرفق")); shot("confirm_doc")
+        tap("ابعت من أوتلوك"); Thread.sleep(800); need("المرفق"); shot("confirm_doc")
         tap("ابعت الآن")
         until(60000, "المرفق ما وصلش") { FakeCompose.last != null }
         until(30000, "ما ضغطش إرسال") { FakeCompose.sent == 1 }

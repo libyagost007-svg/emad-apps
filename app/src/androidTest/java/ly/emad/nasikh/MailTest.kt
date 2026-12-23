@@ -25,10 +25,10 @@ class MailTest : Base() {
 
     @Test fun m01_inboxFromOutlook() {
         openMail(); shot("inbox")
-        assertTrue(has("رسالة من Amal Example: تخويل الحركات"))
+        need("رسالة من Amal Example: تخويل الحركات")
         assertEquals("الوارد", Mail.folder)
         assertTrue("مش مقروءة", Mail.rows.first { it.subject == "تخويل الحركات" }.unread)
-        assertFalse(Mail.rows.first { it.subject == "موضوع تجريبي رقم 10" }.unread)
+        assertFalse(Mail.rows.first { it.subject == "موضوع تجريبي رقم 5" }.unread)
     }
 
     @Test fun m02_scrollLoadsOlder() {

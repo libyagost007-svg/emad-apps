@@ -85,7 +85,9 @@ class FakeInbox : Activity() {
         bar.addView(up)
         title = TextView(this).apply { text = folder; textSize = 20f }
         bar.addView(title, LinearLayout.LayoutParams(0, -2, 1f))
-        search = EditText(this).apply { hint = "بحث"; visibility = View.GONE; isSingleLine = true; imeOptions = EditorInfo.IME_ACTION_SEARCH; setOnEditorActionListener { v, _, _ -> query = v.text.toString(); load(); true } }
+        search = EditText(this).apply { hint = "بحث"; visibility = View.GONE; isSingleLine = true; imeOptions = EditorInfo.IME_ACTION_SEARCH; setOnEditorActionListener { v, _, _ -> query = v.text.toString(); load(); true }
+            // أوتلوك يدوّر وانت تكتب
+            addTextChangedListener(object : android.text.TextWatcher { override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}; override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}; override fun afterTextChanged(s: android.text.Editable?) { if (visibility == View.VISIBLE && !s.isNullOrBlank()) { query = s.toString(); load() } } }) }
         bar.addView(search, LinearLayout.LayoutParams(0, -2, 2f))
         bar.addView(ImageButton(this).apply { contentDescription = "بحث"; setImageResource(android.R.drawable.ic_menu_search); setOnClickListener { search.visibility = View.VISIBLE; up.visibility = View.VISIBLE; title.visibility = View.GONE } })
         col.addView(bar)
