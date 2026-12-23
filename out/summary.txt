@@ -1,1 +1,1 @@
-build=failure test=skipped
+build=success test=success
