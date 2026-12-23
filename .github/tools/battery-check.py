@@ -146,18 +146,16 @@ def report(out):
           ", ".join(f"{k}={v.get(k, 0)}" for k in MARGIN))
 
 def previous(prefix):
-    rel = json.loads(sh(f"gh api 'repos/{os.environ['GITHUB_REPOSITORY']}/releases?per_page=100'") or "[]")
-    best = None
-    for r in rel:
-        if not r["tag_name"].startswith(prefix):
-            continue
-        a = [x for x in r.get("assets", []) if x["name"] == "battery.json"]
-        if a and (best is None or r["created_at"] > best[0]["created_at"]):
-            best = (r, a[0])
-    if not best:
+    # كل الصفحات (أكثر من 100 نسخة)، سطر لكل نسخة
+    out = sh(f"gh api 'repos/{os.environ['GITHUB_REPOSITORY']}/releases?per_page=100' --paginate --jq "
+             "'.[] | {tag: .tag_name, at: .created_at, b: ([.assets[] | select(.name == \"battery.json\") | .id][0])} | @json'")
+    rel = [json.loads(l) for l in out.splitlines() if l.strip()]
+    rel = sorted([r for r in rel if r["tag"].startswith(prefix) and r["b"]], key=lambda r: r["at"])
+    if not rel:
         return None, None
-    data = sh(f"gh api -H 'Accept: application/octet-stream' repos/{os.environ['GITHUB_REPOSITORY']}/releases/assets/{best[1]['id']}")
-    return best[0]["tag_name"], json.loads(data)
+    best = rel[-1]
+    data = sh(f"gh api -H 'Accept: application/octet-stream' repos/{os.environ['GITHUB_REPOSITORY']}/releases/assets/{best['b']}")
+    return best["tag"], json.loads(data)
 
 # حدود ثابتة لأي نسخة، حتى أول نسخة بدون قياس قبلها: 3 دقايق في الخلفية والشاشة مطفية
 CEILING = dict(cpu_ms=10000, wl_ms=15000, wakeups=6, jobs=6)
