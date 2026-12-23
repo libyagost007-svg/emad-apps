@@ -168,12 +168,12 @@ public class EditOpsTest {
         KeyDef k = d.find(idOf("ar", "ث"));
         assertNull(EditOps.setTapCmd(d, k, Cmd.CUT));
         assertEquals(Cmd.CUT, k.cmd);
-        assertEquals("", k.out);
+        assertEquals("ث", k.out);           // the letter is kept while the key is a command (3.0.2)
         EditOps.setText(k, "قص الكل");
         assertEquals("قص الكل", k.label);
         assertNull(EditOps.setTapCmd(d, k, null));
         assertNull(k.cmd);
-        assertEquals("قص الكل", k.out);
+        assertEquals("ث", k.out);           // «بدون» gives the letter back, not the command's name
         EditOps.setText(k, "ڨ");
         assertEquals("ڨ", k.out);
         assertNull(k.label);
