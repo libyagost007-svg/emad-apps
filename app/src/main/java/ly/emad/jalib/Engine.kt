@@ -20,7 +20,8 @@ data class Info(
 )
 
 /** للاختبارات فقط: معلومات جاهزة بدل الجلب من الموقع (فاضية في الاستعمال العادي). */
-object TestHooks { @Volatile var info: Info? = null; @Volatile var err: String? = null }
+object TestHooks { @Volatile var info: Info? = null; @Volatile var err: String? = null; @Volatile var ua: String? = null; @Volatile var loginUrl: String? = null
+    val web = java.util.concurrent.CopyOnWriteArrayList<String>() }
 
 /** ليش الجلب طاح، لو السبب حساب إنستغرام (مش خطأ عادي). */
 enum class Gate { NONE, IG_LOGIN, IG_EXPIRED, IG_BLOCKED }

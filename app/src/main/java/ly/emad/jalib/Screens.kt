@@ -390,7 +390,7 @@ object Cookies {
         val all = dir(c).listFiles()?.filter { it.extension == "txt" }?.joinToString("\n") { it.readText() } ?: ""
         Engine.cookieFile(c).writeText("# Netscape HTTP Cookie File\n$all\n")
     }
-    /** ينسخ دخول الموقع من متصفح جالب. يرجع false لو الدخول ما كملش (إنستغرام: ما فيش sessionid). */
+    /** ينسخ دخول الموقع من متصفح جالب. يرجع false لو الدخول ما كملش (إنستقرام: ما فيش sessionid). */
     fun capture(c: Context, s: Site): Boolean {
         val cm = CookieManager.getInstance(); cm.flush()
         val exp = System.currentTimeMillis() / 1000 + 365L * 86400
@@ -427,12 +427,19 @@ fun LoginPage(s: Site, why: String? = null, onDone: (Boolean) -> Unit) {
         }
         AndroidView({ WebView(it).apply {
             settings.javaScriptEnabled = true; settings.domStorageEnabled = true
-            settings.userAgentString = settings.userAgentString.replace("; wv", "").replace(Regex("Version/[\\d.]+ "), "")
+            settings.userAgentString = TestHooks.ua ?: settings.userAgentString.replace("; wv", "").replace(Regex("Version/[\\d.]+ "), "")
             CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
             webViewClient = object : WebViewClient() {
-                override fun onPageFinished(v: WebView?, u: String?) { if (Cookies.loggedIn(s) && Cookies.capture(c, s)) finish(true) }
+                override fun onPageFinished(v: WebView?, u: String?) { TestHooks.web.add("finished $u title=${v?.title}"); if (Cookies.loggedIn(s) && Cookies.capture(c, s)) finish(true) }
+                override fun onReceivedHttpError(v: WebView?, r: android.webkit.WebResourceRequest?, e: android.webkit.WebResourceResponse?) {
+                    if (r?.isForMainFrame == true) TestHooks.web.add("http ${e?.statusCode} ${r.url}")
+                }
+                override fun onReceivedError(v: WebView?, r: android.webkit.WebResourceRequest?, e: android.webkit.WebResourceError?) {
+                    if (r?.isForMainFrame == true) TestHooks.web.add("error ${e?.errorCode} ${e?.description} ${r.url}")
+                }
             }
-            loadUrl(s.login); web = this
+            TestHooks.web.add("ua ${settings.userAgentString}")
+            loadUrl(TestHooks.loginUrl ?: s.login); web = this
         } }, Modifier.weight(1f).fillMaxWidth())
         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             BigButton("إلغاء", Icons.Rounded.Close, Modifier.weight(1f), primary = false) { finish(false) }

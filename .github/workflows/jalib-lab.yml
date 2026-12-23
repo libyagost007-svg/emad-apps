@@ -19,6 +19,13 @@ jobs:
         run: keytool -genkeypair -keystore app/app.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 100 -dname "CN=Lab"
       - name: Build emulator APKs
         run: set -o pipefail; ./gradlew --no-daemon -Pemu assembleDebug assembleDebugAndroidTest 2>&1 | tail -40 | tee out/build.txt
+      - name: Instagram from the runner (status per UA)
+        run: |
+          for ua in "Mozilla/5.0 (Linux; Android 14; Pixel 6) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36" "Mozilla/5.0 (Linux; Android 14; Pixel 6; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.0.0 Mobile Safari/537.36"; do
+            for u in https://www.instagram.com/accounts/login/ https://www.instagram.com/; do
+              echo "$(curl -s -o /dev/null -w '%{http_code}' -A "$ua" "$u") $u $ua" | tee -a out/curl.txt
+            done
+          done
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -28,6 +35,6 @@ jobs:
       - name: Keep results on this branch
         if: always()
         run: |
-          cat out/instr.txt out/ig/ig.txt || true
+          cat out/curl.txt out/instr.txt out/ig/ig.txt out/probe/probe.txt || true
           git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
           git add -f out; git commit -qm "lab results [skip ci]"; git push -q origin HEAD:jalib-lab-ig

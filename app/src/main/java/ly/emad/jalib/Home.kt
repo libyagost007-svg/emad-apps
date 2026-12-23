@@ -52,7 +52,7 @@ fun HomeScreen(a: MainActivity) {
     var info by remember { mutableStateOf<Info?>(null) }
     var err by remember { mutableStateOf<String?>(null) }
     var gate by remember { mutableStateOf(Gate.NONE) }
-    var fixed by remember { mutableStateOf(false) }   // الجلب نجح بعد ما دخلت لإنستغرام
+    var fixed by remember { mutableStateOf(false) }   // الجلب نجح بعد ما دخلت لإنستقرام
     var kind by remember { mutableStateOf(Kind.VIDEO) }
     var height by remember { mutableIntStateOf(-1) }
     var afmt by remember { mutableStateOf(Prefs.audioFmt) }
@@ -131,7 +131,7 @@ fun HomeScreen(a: MainActivity) {
                 inf != null -> Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     if (fixed) Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Good.copy(alpha = .1f)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Rounded.CheckCircle, null, tint = Good); Spacer(Modifier.width(8.dp))
-                        Text("دخلت لإنستغرام، وهذا الريل المقيّد جاهز", color = Good, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        Text("دخلت لإنستقرام، وهذا الريل المقيّد جاهز", color = Good, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                     }
                     Preview(inf)
                     // فيديو أو صوت
@@ -180,7 +180,7 @@ fun HomeScreen(a: MainActivity) {
                     BigButton("إعادة المحاولة", Icons.Rounded.Refresh, Modifier.weight(1f)) { fetch(url) }
                 }
                 else -> {
-                    BigButton(if (gate == Gate.IG_EXPIRED) "ادخل من جديد وجيبه" else "ادخل لإنستغرام وجيبه", Icons.Rounded.Login, Modifier.fillMaxWidth().height(56.dp)) { a.loginSite = "instagram"; a.page = "login" }
+                    BigButton(if (gate == Gate.IG_EXPIRED) "ادخل من جديد وجيبه" else "ادخل لإنستقرام وجيبه", Icons.Rounded.Login, Modifier.fillMaxWidth().height(56.dp)) { a.loginSite = "instagram"; a.page = "login" }
                     BigButton("إعادة المحاولة", Icons.Rounded.Refresh, Modifier.fillMaxWidth(), primary = false) { fetch(url) }
                 }
             }
@@ -193,12 +193,12 @@ fun HomeScreen(a: MainActivity) {
 @Composable
 private fun GateCard(g: Gate) {
     val (icon, title, body) = when (g) {
-        Gate.IG_EXPIRED -> Triple(Icons.Rounded.LockClock, "دخولك لإنستغرام انتهى",
-            "إنستغرام طلّعك من الحساب اللي في جالب (تغيّرت كلمة السر أو الجلسة قدمت). ادخل من جديد، وجالب يرجع يجيب الريل وحده.")
-        Gate.IG_BLOCKED -> Triple(Icons.Rounded.Block, "إنستغرام مانع هالريل حتى على حسابك",
-            "حسابك داخل في جالب، لكن إنستغرام ما يخليه يشوف هالريل (ممكن عمر الحساب أو بلده). افتحه في تطبيق إنستغرام بنفس الحساب: لو ما ظهرش، ادخل بحساب ثاني.")
+        Gate.IG_EXPIRED -> Triple(Icons.Rounded.LockClock, "دخولك لإنستقرام انتهى",
+            "إنستقرام طلّعك من الحساب اللي في جالب (تغيّرت كلمة السر أو الجلسة قدمت). ادخل من جديد، وجالب يرجع يجيب الريل وحده.")
+        Gate.IG_BLOCKED -> Triple(Icons.Rounded.Block, "إنستقرام مانع هالريل حتى على حسابك",
+            "حسابك داخل في جالب، لكن إنستقرام ما يخليه يشوف هالريل (ممكن عمر الحساب أو بلده). افتحه في تطبيق إنستقرام بنفس الحساب: لو ما ظهرش، ادخل بحساب ثاني.")
         else -> Triple(Icons.Rounded.Lock, "هالريل مقيّد على الزوار",
-            "صاحبه خلاه يبان بس للحسابات الداخلة (حسب العمر أو البلد)، وجالب يجلب كزائر. ادخل لحسابك في إنستغرام مرة وحدة من جالب، وبعدها يجيب هالريل وأي ريل مقيّد زيه.")
+            "صاحبه خلاه يبان بس للحسابات الداخلة (حسب العمر أو البلد)، وجالب يجلب كزائر. ادخل لحسابك في إنستقرام مرة وحدة من جالب، وبعدها يجيب هالريل وأي ريل مقيّد زيه.")
     }
     Card {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -210,7 +210,7 @@ private fun GateCard(g: Gate) {
             Spacer(Modifier.height(10.dp))
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Frost).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.Shield, null, tint = Good, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(8.dp))
-                Text("كلمة السر تكتبها في صفحة إنستغرام نفسها، والدخول يتحفظ في جوالك بس.", color = Ink, fontSize = 12.sp, lineHeight = 17.sp)
+                Text("كلمة السر تكتبها في صفحة إنستقرام نفسها، والدخول يتحفظ في جوالك بس.", color = Ink, fontSize = 12.sp, lineHeight = 17.sp)
             }
         }
     }

@@ -13,7 +13,7 @@ import org.junit.runner.RunWith
 import java.io.File
 
 /**
- * ريلز إنستغرام المقيّدة: الرسالة الصح، الدخول من نفس الشاشة، الرجوع والجلب وحده، الدخول المنتهي، الحساب الممنوع.
+ * ريلز إنستقرام المقيّدة: الرسالة الصح، الدخول من نفس الشاشة، الرجوع والجلب وحده، الدخول المنتهي، الحساب الممنوع.
  * ما فيه حساب حقيقي: الدخول يتحاكى بكوكي sessionid وهمية، والجلب بعد الدخول بمعلومات جاهزة.
  */
 @RunWith(AndroidJUnit4::class)
@@ -81,7 +81,7 @@ class IgGateTest {
         androidx.test.uiautomator.Configurator.getInstance().waitForIdleTimeout = 0L
         clearLogin(); TestHooks.info = null
         try {
-            // ١) الجلب الحقيقي من إنستغرام بدون حساب: نفس اللي صار على جواله، لكن بالرسالة والأزرار الجديدة
+            // ١) الجلب الحقيقي من إنستقرام بدون حساب: نفس اللي صار على جواله، لكن بالرسالة والأزرار الجديدة
             c.startActivity(c.packageManager.getLaunchIntentForPackage(c.packageName)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
             assertNotNull(dev.wait(Until.findObject(By.text("جالب")), 30000)); Thread.sleep(1500)
             enterUrl(reel)
@@ -89,10 +89,10 @@ class IgGateTest {
             note("real fetch, no account: " + (if (real != null) "restricted card shown" else "card NOT shown"))
             if (real == null) { TestHooks.err = restrictedMsg; enterUrl(reel); see("هالريل مقيّد على الزوار") }
             Thread.sleep(800); shot("ريل-مقيد-بدون-حساب")
-            see("ادخل لإنستغرام وجيبه")
+            see("ادخل لإنستقرام وجيبه")
 
-            // ٢) صفحة الدخول داخل جالب (صفحة إنستغرام الحقيقية)
-            tap("ادخل لإنستغرام وجيبه"); see("ادخل لحسابك في إنستغرام"); Thread.sleep(12000); shot("صفحة-الدخول")
+            // ٢) صفحة الدخول داخل جالب (صفحة إنستقرام الحقيقية)
+            tap("ادخل لإنستقرام وجيبه"); see("ادخل لحسابك في إنستقرام"); Thread.sleep(12000); shot("صفحة-الدخول")
 
             // ٣) الدخول كمل: جالب يلقطه وحده ويرجع يجيب الريل بدون ما تضغط شي
             TestHooks.err = null
@@ -104,10 +104,10 @@ class IgGateTest {
 
             // ٤) الدخول انتهى
             TestHooks.info = null; TestHooks.err = expiredMsg; enterUrl(reel)
-            see("دخولك لإنستغرام انتهى"); Thread.sleep(800); shot("الدخول-انتهى")
+            see("دخولك لإنستقرام انتهى"); Thread.sleep(800); shot("الدخول-انتهى")
             assertFalse("الدخول المنتهي يتمسح", Cookies.has(c, "instagram")); see("ادخل من جديد وجيبه")
 
-            // ٥) داخل، لكن إنستغرام مانع الريل على الحساب
+            // ٥) داخل، لكن إنستقرام مانع الريل على الحساب
             fakeLogin(); ins.runOnMainSync { Cookies.capture(c, sitesList.first { it.key == "instagram" }) }
             TestHooks.err = restrictedMsg; enterUrl(reel)
             see("مانع هالريل حتى على حسابك"); Thread.sleep(800); shot("الحساب-ممنوع")
