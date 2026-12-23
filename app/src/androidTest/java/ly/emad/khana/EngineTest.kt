@@ -295,17 +295,24 @@ class EngineTest {
         assertTrue("الكلمة الأولى لازم تكون على اليمين", ws[0].box!!.centerX() > ws[1].box!!.centerX())
         val src = Store.pageBitmap(t, 0)
         fun around(r: RectF) = RectF(r.left - r.height() * .4f, r.top - r.height() * .45f, r.right + r.height() * .4f, r.bottom + r.height() * .45f)
-        val r0 = readAllAt(src, around(ws[0].box!!)); val r1 = readAllAt(src, around(ws[1].box!!))
-        note("نقرا كل كلمة وحدها: $r0 | $r1")
-        assertTrue(r0.any { x -> dist(norm(x), norm("عماد")) <= 1 }); assertTrue(r1.any { x -> dist(norm(x), norm("بكار")) <= 1 })
+        // القارئ ما يقراش كلمة قصيرة وحدها فوق نقاط بثقة، فنتأكدوا من التقسيم بالمكان: مربعين ما يتداخلوش وبيناتهم فراغ
+        val a0 = ws[0].box!!; val a1 = ws[1].box!!
+        note("فراغ بين الكلمتين: ${a0.left - a1.right} بكسل، عرض عماد ${a0.width()} وبكار ${a1.width()}")
+        assertTrue(a1.right < a0.left && a0.width() > 20 && a1.width() > 20)
+        val r0 = readAllAt(src, around(a0)); note("نقرا «عماد» وحدها: $r0")
+        assertTrue(r0.any { x -> dist(norm(x).filter { ch -> ch.isLetter() }, norm("عماد")) <= 1 })
         st.toggle(name.id, 0)   // «عماد» تقعد
         assertTrue(!st.erased(name.id, 0) && st.erased(name.id, 1))
         val nt = runBlocking { Store.blankWords(t) { a, b -> st.erased(a, b) } }
         val b = Store.pageBitmap(nt, 0); save(b, "blank_words.png")
-        val k0 = readAllAt(b, around(ws[0].box!!)); val k1 = readAllAt(b, around(ws[1].box!!))
-        note("بعد التفريغ: مكان عماد $k0 | مكان بكار $k1")
-        assertTrue("«عماد» لازم تقعد", k0.any { x -> dist(norm(x), norm("عماد")) <= 1 })
-        assertTrue("«بكار» لازم تنمسح", k1.none { x -> dist(norm(x), norm("بكار")) <= 1 })
+        // نقروا السطر كامل في مكان الاسم: لازم «عماد» بس
+        val row = readAllAt(b, around(name.box)); note("بعد التفريغ في مكان الاسم: $row")
+        assertTrue("«عماد» لازم تقعد", row.any { x -> norm(x).filter { ch -> ch.isLetter() }.let { n -> dist(n, norm("عماد")) <= 1 } })
+        assertTrue("«بكار» لازم تنمسح", row.none { x -> norm(x).contains(norm("بكار")) || norm(x).contains(norm("بكا")) })
+        // ومكان «بكار» صار ورقة: ما فيهش حبر غامق
+        val bx = a1; var ink = 0
+        for (yy in bx.top.toInt()..bx.bottom.toInt()) for (xx in bx.left.toInt()..bx.right.toInt()) if (Color.red(b.getPixel(xx, yy)) < 120) ink++
+        note("حبر باقي مكان «بكار»: $ink بكسل"); assertTrue(ink < 15)
         assertTrue(nt.items.any { it.text == "عماد" }); assertTrue(nt.items.none { it.text.contains("بكار") })
         assertTrue(nt.items.any { it.text.startsWith("الاسم") }); assertTrue(nt.items.none { norm(it.text) == "7" })
         // برّا الكلمات اللي انمسحت ما تبدّلش شي (السطر المنقّط والعناوين)
