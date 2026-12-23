@@ -7,8 +7,8 @@ android {
         applicationId "ly.emad.khana"
         minSdk 29
         targetSdk 35
-        versionCode 7
-        versionName "1.5.1"
+        versionCode 8
+        versionName "1.5.2"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         ndk { abiFilters(*(emu ? ["x86_64"] : ["arm64-v8a", "armeabi-v7a"])) }
     }

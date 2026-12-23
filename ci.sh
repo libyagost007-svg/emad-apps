@@ -24,6 +24,14 @@ else
   sleep 45; adb exec-out screencap -p > $O/shots/rel_read.png
   adb logcat -d | grep -E "khana|AndroidRuntime|FATAL" | tail -80 > $O/logcat_rel.txt
   grep -q "FATAL EXCEPTION" $O/logcat_rel.txt && echo "RELEASE CRASH" >> $O/flow.txt
+  # البطارية: بعد ما يتسكّر للخلفية، ما يقعدش يخدم ولا يمسك الهاتف صاحي ولا عنده منبهات ولا مهام
+  adb shell input keyevent KEYCODE_HOME; sleep 20
+  { echo "== CPU بعد 20 ثانية في الخلفية"; adb shell top -b -n 1 -o %CPU,ARGS | grep -i "ly.emad.khana" || echo "مش شغّال"
+    echo "== قفل صحيان (wakelock)"; adb shell dumpsys power | grep -i "ly.emad.khana" || echo "ما فيش"
+    echo "== منبهات"; adb shell dumpsys alarm | grep -i "ly.emad.khana" || echo "ما فيش"
+    echo "== مهام في الخلفية"; adb shell dumpsys jobscheduler | grep -i "ly.emad.khana" || echo "ما فيش"
+    echo "== خدمات"; adb shell dumpsys activity services ly.emad.khana | grep -i "ServiceRecord" || echo "ما فيش"
+  } > $O/power.txt 2>&1
 fi
 adb logcat -d | grep -E "khana|AndroidRuntime|FATAL|tesseract" | tail -250 > $O/logcat_$PART.txt
 exit 0

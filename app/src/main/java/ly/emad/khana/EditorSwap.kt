@@ -79,8 +79,7 @@ object GeminiInbox { var uri by mutableStateOf<Uri?>(null) }
     val key = st.draft(); val sw = st.swaps.toList(); val ed = st.edits.toMap()
     LaunchedEffect(area) { orig = withContext(Dispatchers.Default) { crop(st.src(st.page), area).asImageBitmap() } }
     LaunchedEffect(area, key, sw, ed) {
-        delay(if (out == null) 0 else 90)
-        android.util.Log.i("khana", "live render: ${key.size} swaps ${key.joinToString { it.text }} picked=${st.picked.toList()}")
+        delay(if (out == null) 0 else 220)
         out = withContext(Dispatchers.Default) {
             val its = st.pageItems(); val touched = st.picked.map { (it / 1000).toInt() }.toSet()
             val e = ed.filterKeys { k -> its.any { it.id == k } && k !in touched }
