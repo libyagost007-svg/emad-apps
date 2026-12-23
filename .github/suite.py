@@ -1692,8 +1692,9 @@ def s_editor_heavy():
         if not ed_select(ya):
             bad("select ي")
             return
-        x = find_scrolling("desc:اختيار ى", 10, ed_avoid())
-        if not check(x and ui.find("desc:اختيار ئ"), "ي's long-press list shows «ى» and «ئ» (items «اختيار ى» …)",
+        # each item scrolled into view on its own: the list can run under the dock
+        x = find_scrolling("desc:اختيار ى", 10, ed_avoid()) and find_scrolling("desc:اختيار ئ", 10, ed_avoid())
+        if not check(x, "ي's long-press list shows «ى» and «ئ» (items «اختيار ى» …)",
                      "selected %r page %r" % (kb.editor().selected, kb.editor().page)):
             shot("editor-ya-list")
             ui.save_dump("editor-ya-list")
