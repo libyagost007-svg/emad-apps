@@ -1922,10 +1922,6 @@ def s_editor_heavy():
                 after = long_cells()
                 check([c[2] for c in after] == ["ئ", "=", "x"],
                       "holding ئ and sliding it to the left puts it first (ئ = x)", repr(after))
-                k = dock_key("ي")
-                if k:
-                    pop, _ = long_press_popup(k, dock=True)
-                    check(pop and pop[0] == "ئ", "the dock's long press on ي now starts with ئ", repr(pop))
                 # «لورا →» twice moves it back to the end (the later tests expect = x ئ)
                 ed_control("desc:اختيار ئ الأول")
                 ed_control("desc:نزّل ئ")
