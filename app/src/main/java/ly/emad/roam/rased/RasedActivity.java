@@ -415,6 +415,9 @@ public class RasedActivity extends Activity {
             spin.setTag("line.spin." + l.key());
             top.addView(spin, Ui.lp(dp(26), dp(26)));
         } else if (justDone) {
+            // لو الشاشة انفتحت والتحديث توه خالص: بعد الثلاث ثواني يرجع زر ↻ (كان يقعد «✓ تم» لين حاجة ثانية تعاود ترسم)
+            h.removeCallbacks(afterDone);
+            h.postDelayed(afterDone, Math.max(50, 3050 - (now - pr.doneAt)));
             TextView ok = Ui.text(this, "✓ تم", 15, Ui.bold, 0xFF8FC9A3);
             ok.setTag("line.done." + l.key());
             ok.setPadding(dp(14), dp(6), dp(14), dp(6));
@@ -515,6 +518,13 @@ public class RasedActivity extends Activity {
     }
 
     /** يحرّك خطوط التقدّم بلا ما يعيد رسم الشاشة (كل ربع ثانية، وقت ما فيه تحديث). */
+    private final Runnable afterDone = () -> {
+        if (detailKey != null || tab != HOME || page == null) return;
+        quiet = true;
+        render();
+        quiet = false;
+    };
+
     private final Runnable tick = new Runnable() {
         @Override public void run() {
             boolean any = false;

@@ -1245,6 +1245,9 @@ public class RasedDeviceTest {
         waitRefreshDone("s3");
         try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
             Ussd.sent.clear();
+            // لو الشاشة انفتحت و«✓ تم» من التحديث اللي قبل: زر ↻ يرجع بعد 3 ثواني وحده
+            long until = SystemClock.uptimeMillis() + 5000;
+            while (find(s, "line.refresh.s3") == null && SystemClock.uptimeMillis() < until) SystemClock.sleep(200);
             if (find(s, "line.refresh.s3") == null) {
                 StringBuilder b = new StringBuilder();
                 for (String t : new String[]{"line.spin.s3", "line.done.s3", "line.balance.s3", "line.error.s3", "line.info.s3"}) b.append(t).append('=').append(find(s, t) != null ? text(s, t) + "✓" : "—").append(' ');
