@@ -122,14 +122,48 @@ jobs:
           git add -A && git -c user.name=ci -c user.email=ci@local commit -qm "tones ${{ github.sha }}" || exit 0
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "rasaili-tones-ci-${{ matrix.img }}"
 
+  # البطارية: نفس الملف اللي انبنى، في نفس الوقت مع اختبارات الجهاز. يوقف النشر لو يصرف أكثر من النسخة اللي قبله
+  battery:
+    needs: build
+    name: البطارية (التطبيق في الخلفية والشاشة مطفية)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: Rasaili-APK }
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Measure (3 minutes in the background, screen off)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: python3 .github/tools/battery-check.py measure "Rasaili-${{ needs.build.outputs.v }}.apk" battery.json 180
+      - name: Not more than the previous release
+        env: { GH_TOKEN: "${{ github.token }}", COMMIT_MSG: "${{ github.event.head_commit.message }}" }
+        run: |
+          cat battery-raw.txt || true
+          python3 .github/tools/battery-check.py compare rasaili-v battery.json
+      - uses: actions/upload-artifact@v4
+        with: { name: battery-json, path: "battery*.json\nbattery-note.txt", retention-days: 3, if-no-files-found: ignore }
+
   publish:
-    needs: [build, device, tones]
+    needs: [build, device, tones, battery]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
         with: { name: Rasaili-APK }
+      - uses: actions/download-artifact@v4
+        with: { name: battery-json, path: . }
       - name: Publish release
         env: { GH_TOKEN: "${{ github.token }}", V: "${{ needs.build.outputs.v }}", GH_REPO: "${{ github.repository }}" }
         run: |
           gh release delete "rasaili-v$V" -y --cleanup-tag || true
-          gh release create "rasaili-v$V" "Rasaili-$V.apk" --target rasaili --title "رسائلي $V" --notes "ملف التثبيت: Rasaili-$V.apk — نجحت كل الاختبارات" --latest=false
+          gh release create "rasaili-v$V" "Rasaili-$V.apk" battery.json --target rasaili --title "رسائلي $V" --notes "ملف التثبيت: Rasaili-$V.apk — نجحت كل الاختبارات" --latest=false
