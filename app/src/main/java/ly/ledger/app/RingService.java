@@ -37,21 +37,53 @@ public class RingService extends Service {
 
     static volatile String ringingId;
     private Ringtone ringtone; private Vibrator vibrator; private ToneGenerator waitTone;
-    private HandlerThread thread; private Handler bg; private long startedAt; private String callId, caller;
+    private HandlerThread thread; private Handler bg; private long startedAt; private String callId, caller; private boolean byPhone;
 
     /** Called from the push. Falls back to an insistent notification when Android does not let the service start. */
-    public static void start(Context c, String id, String mode, String name) {
-        if (id == null || id.isEmpty()) return;
-        if (CallService.isRunning()) { markBusy(c, id); return; }               // already in a call: the caller hears «busy»
+    public static String start(Context c, String id, String mode, String name) {
+        if (id == null || id.isEmpty()) return "none";
+        if (id.equals(ringingId)) return "ring";                                         // the page and the push both bring the same call: one ring
+        if (CallService.isRunning()) { if (id.equals(CallService.currentId())) return "none"; markBusy(c, id); return "busy"; }   // already in a call: the caller hears «busy»
         Intent i = new Intent(c, RingService.class).putExtra(EXTRA_ID, id).putExtra(EXTRA_MODE, mode).putExtra(EXTRA_NAME, name);
-        try { c.startForegroundService(i); }
-        catch (Exception e) {                                                      // e.g. a normal-priority push: no service allowed
-            Notify.post(c, Notify.id("call", id), builder(c, id, mode, name, Notify.CH_RING_SOUND, true));
+        // Not allowed for a normal-priority push (exception), nor when the app is «Restricted» in the battery settings (refused silently: null).
+        try { if (!backgroundRestricted(c) && c.startForegroundService(i) != null) return "ring"; } catch (Exception ignored) { }
+        fallback(c, id, mode, name);
+        return "fallback";
+    }
+
+    static boolean backgroundRestricted(Context c) {
+        try { return !MainActivity.isForeground() && c.getSystemService(android.app.ActivityManager.class).isBackgroundRestricted(); } catch (Exception e) { return false; }
+    }
+
+    /** Without the service: a call notification that keeps ringing by itself until he touches it, the call ends, or 45 seconds pass. */
+    static void fallback(Context c, String id, String mode, String name) {
+        Notification n = builder(c, id, mode, name, Notify.CH_RING_SOUND, true).build();
+        n.flags |= Notification.FLAG_INSISTENT;
+        fallbackId = id;
+        try { c.getSystemService(NotificationManager.class).notify(Notify.id("call", id), n); } catch (SecurityException ignored) { }
+    }
+    private static volatile String fallbackId;
+
+    /** Runs on the push thread while the fallback rings, so it stops when the caller hangs up or another phone answers. */
+    static void watchFallback(Context c, String id, String name) {
+        long end = android.os.SystemClock.elapsedRealtime() + RING_MS;
+        while (id.equals(fallbackId)) {
+            android.os.SystemClock.sleep(POLL_MS);
+            String st = "ringing"; boolean over = android.os.SystemClock.elapsedRealtime() > end;
+            if (!over && Session.has(c)) try { JSONObject d = Session.get(c, "calls/" + id, 4000); st = d == null ? "missing" : d.optString("status"); } catch (Exception ignored) { }
+            if (!id.equals(fallbackId)) return;                                    // answered or declined here
+            if (over || !("ringing".equals(st) || "preparing".equals(st))) {
+                stop(c, id);
+                c.sendBroadcast(new Intent(ACTION_RING_ENDED).setPackage(c.getPackageName()).putExtra(EXTRA_ID, id));
+                if (over || !("active".equals(st) || "declined".equals(st))) Notify.missed(c, id, name);
+                return;
+            }
         }
     }
 
     public static void stop(Context c, String id) {
         c.getSystemService(NotificationManager.class).cancel(Notify.id("call", id));
+        if (id != null && id.equals(fallbackId)) fallbackId = null;
         if (id != null && id.equals(ringingId)) c.startService(new Intent(c, RingService.class).setAction(ACTION_STOP));
     }
 
@@ -79,30 +111,41 @@ public class RingService extends Service {
         return b;
     }
 
+    private int lastStart;
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
+        lastStart = startId;
         if (intent != null && ACTION_STOP.equals(intent.getAction())) { finish(false); return START_NOT_STICKY; }
         if (intent == null) { stopSelf(); return START_NOT_STICKY; }
+        String before = callId; boolean same = before != null && before.equals(intent.getStringExtra(EXTRA_ID));   // the page and the push at the same moment
+        if (before != null && !same) {                                  // the caller hung up and called again at once: the new call takes the place of the old one
+            silence(); getSystemService(NotificationManager.class).cancel(Notify.id("call", before));
+            sendBroadcast(new Intent(ACTION_RING_ENDED).setPackage(getPackageName()).putExtra(EXTRA_ID, before));
+        }
         callId = intent.getStringExtra(EXTRA_ID); caller = intent.getStringExtra(EXTRA_NAME);
         String mode = intent.getStringExtra(EXTRA_MODE);
-        Notification n = builder(this, callId, mode, caller, Notify.CH_RING, false).build();
-        if (Build.VERSION.SDK_INT >= 34) startForeground(Notify.id("call", callId), n, ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL);
-        else startForeground(Notify.id("call", callId), n);
+        // Do Not Disturb: only Android knows whether this caller may ring, so the notification itself rings and Android decides. Otherwise we ring.
+        byPhone = getSystemService(NotificationManager.class).getCurrentInterruptionFilter() > NotificationManager.INTERRUPTION_FILTER_ALL;
+        Notification n = builder(this, callId, mode, caller, byPhone ? Notify.CH_RING_SOUND : Notify.CH_RING, byPhone).build();
+        if (byPhone) n.flags |= Notification.FLAG_INSISTENT;
+        try {
+            if (Build.VERSION.SDK_INT >= 34) startForeground(Notify.id("call", callId), n, ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL);
+            else startForeground(Notify.id("call", callId), n);
+        } catch (Exception e) { android.util.Log.w("RingService", e); fallback(this, callId, mode, caller); callId = null; stopSelf(startId); return START_NOT_STICKY; }
+        if (same) return START_NOT_STICKY;                       // already ringing for it
         ringingId = callId; startedAt = System.currentTimeMillis();
         alert();
         if (thread == null) { thread = new HandlerThread("ring-poll"); thread.start(); bg = new Handler(thread.getLooper()); }
         bg.removeCallbacksAndMessages(null);
-        bg.postDelayed(this::poll, POLL_MS);
+        bg.postDelayed(this::poll, 300);                       // the first check at once: the caller may have hung up already
         return START_NOT_STICKY;
     }
 
     /** Rings the way the phone is set: ring + vibrate, vibrate only, silent, Do Not Disturb, or a soft beep during another call. */
     private void alert() {
         AudioManager am = getSystemService(AudioManager.class);
-        NotificationManager nm = getSystemService(NotificationManager.class);
         int mode = am.getRingerMode();
         boolean inOtherCall = am.getMode() == AudioManager.MODE_IN_CALL || am.getMode() == AudioManager.MODE_IN_COMMUNICATION;
-        boolean dndBlocks = dndBlocksCalls(nm);
-        if (dndBlocks || mode == AudioManager.RINGER_MODE_SILENT) return;
+        if (byPhone || mode == AudioManager.RINGER_MODE_SILENT) return;
         if (inOtherCall) {
             try { waitTone = new ToneGenerator(AudioManager.STREAM_VOICE_CALL, 60); waitTone.startTone(ToneGenerator.TONE_SUP_CALL_WAITING, 3000); } catch (Exception ignored) { }
             return;
@@ -141,6 +184,7 @@ public class RingService extends Service {
         try {
             if (Session.has(this)) {
                 JSONObject d = Session.get(this, "calls/" + id);
+                if (!id.equals(callId)) return;                                          // a newer call took over meanwhile, it has its own check
                 String st = d == null ? "missing" : d.optString("status");
                 if (!"ringing".equals(st) && !"preparing".equals(st)) {
                     if (!"active".equals(st) && !"declined".equals(st)) Notify.missed(this, id, caller);
@@ -148,19 +192,23 @@ public class RingService extends Service {
                 }
             }
         } catch (Exception ignored) { }                                                  // no network: keep ringing until the 45 s end
-        if (bg != null) bg.postDelayed(this::poll, POLL_MS);
+        if (bg != null && id.equals(callId)) bg.postDelayed(this::poll, POLL_MS);
     }
 
-    private void finish(boolean tellScreen) {
+    private void silence() {
         if (ringtone != null) { try { ringtone.stop(); } catch (Exception ignored) { } ringtone = null; }
         if (vibrator != null) { vibrator.cancel(); vibrator = null; }
         if (waitTone != null) { waitTone.release(); waitTone = null; }
+    }
+
+    private void finish(boolean tellScreen) {
+        silence();
         if (bg != null) bg.removeCallbacksAndMessages(null);
         String id = callId; ringingId = null; callId = null;
         if (id != null) getSystemService(NotificationManager.class).cancel(Notify.id("call", id));
         if (tellScreen || id != null) sendBroadcast(new Intent(ACTION_RING_ENDED).setPackage(getPackageName()).putExtra(EXTRA_ID, id));
         stopForeground(STOP_FOREGROUND_REMOVE);
-        stopSelf();
+        stopSelf(lastStart);                                     // a new call that is starting right now is not stopped with the old one
     }
 
     @Override public void onDestroy() {

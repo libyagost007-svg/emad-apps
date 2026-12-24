@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Median of the battery readings taken side by side on several machines -> battery-old.json and battery.json. Needs all of them."""
+"""Median of the battery readings taken side by side on several machines -> battery-old.json, battery-prev.json and battery.json. Needs all of them."""
 import glob, json, statistics, sys
 d = sys.argv[1]
-for name in ("battery-old.json", "battery.json"):
+for name in ("battery-old.json", "battery-prev.json", "battery.json"):
     runs = [json.load(open(p)) for p in sorted(glob.glob(f"{d}/*/{name}"))]
     if len(runs) < 5: print(f"::error::only {len(runs)} of 5 readings for {name}"); sys.exit(1)
     out = dict(runs[0])

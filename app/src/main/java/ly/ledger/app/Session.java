@@ -34,6 +34,7 @@ public final class Session {
     private static final String PREFS = "ledger_session";
     private static final String KEY_ALIAS = "ledger_session_key";
     private static String idToken; private static long idTokenExp;
+    static java.util.function.UnaryOperator<String> testUrl;   // only the test build sets this
 
     private Session() {}
 
@@ -204,8 +205,9 @@ public final class Session {
     }
 
     /** Reads a Firestore document as plain JSON (null when it does not exist). */
-    public static JSONObject get(Context c, String path) throws Exception {
-        String raw = http("GET", docUrl(c, path), null, null, token(c));
+    public static JSONObject get(Context c, String path) throws Exception { return get(c, path, 10000); }
+    public static JSONObject get(Context c, String path, int timeoutMs) throws Exception {
+        String raw = http("GET", docUrl(c, path), null, null, token(c), timeoutMs);
         if (raw == null) return null;
         JSONObject d = new JSONObject(raw);
         return fromFields(d.optJSONObject("fields"));
@@ -234,14 +236,24 @@ public final class Session {
         http("PATCH", docUrl(c, path) + mask + "&currentDocument.exists=true", "application/json", new JSONObject().put("fields", toFields(values)).toString(), token(c));
     }
 
+    /** The phone's push address changed while the app is closed: same record the page writes, and the server is told. */
+    static void registerPushToken(Context c, String token) throws Exception {
+        if (!token.matches("[\\w:.\\-]+")) return;
+        JSONObject entry = new JSONObject().put("updated", System.currentTimeMillis()).put("device", "android");
+        http("PATCH", docUrl(c, "fcmTokens/" + uid(c)) + "?updateMask.fieldPaths=" + URLEncoder.encode("tokens.`" + token + "`", "UTF-8") + "&updateMask.fieldPaths=updated", "application/json",
+                new JSONObject().put("fields", toFields(new JSONObject().put("updated", System.currentTimeMillis()).put("tokens", new JSONObject().put(token, entry)))).toString(), token(c));
+        http("POST", MainActivity.NOTIFY_URL, "application/json", new JSONObject().put("type", "registerToken").put("token", token).put("idToken", token(c)).toString(), null);
+    }
+
     /** Adds a new document with an automatic id. */
     public static void add(Context c, String collection, JSONObject values) throws Exception {
         http("POST", docUrl(c, collection), "application/json", new JSONObject().put("fields", toFields(values)).toString(), token(c));
     }
 
-    static String http(String method, String url, String type, String body, String bearer) throws Exception {
-        HttpURLConnection h = (HttpURLConnection) new URL(url).openConnection();
-        h.setConnectTimeout(8000); h.setReadTimeout(10000);
+    static String http(String method, String url, String type, String body, String bearer) throws Exception { return http(method, url, type, body, bearer, 10000); }
+    static String http(String method, String url, String type, String body, String bearer, int timeoutMs) throws Exception {
+        HttpURLConnection h = (HttpURLConnection) new URL(testUrl == null ? url : testUrl.apply(url)).openConnection();
+        h.setConnectTimeout(Math.min(8000, timeoutMs)); h.setReadTimeout(timeoutMs);
         if ("PATCH".equals(method)) { h.setRequestMethod("POST"); h.setRequestProperty("X-HTTP-Method-Override", "PATCH"); }
         else h.setRequestMethod(method);
         if (bearer != null) h.setRequestProperty("Authorization", "Bearer " + bearer);

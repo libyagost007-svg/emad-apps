@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Test build only: lets the page reach the test sign-in server on the build machine. The release build does not have this. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application android:networkSecurityConfig="@xml/test_network"/>
+    <application android:networkSecurityConfig="@xml/test_network">
+        <provider android:name=".Lab" android:authorities="${applicationId}.lab" android:exported="false"/>
+    </application>
 </manifest>
