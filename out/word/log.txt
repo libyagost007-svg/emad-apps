@@ -1,0 +1,4 @@
+android 34, webview 113.0.5672.136
+letter.docx: 7 pages, 3820 ms, 59 KB, replaced []
+table.docx: 1 pages, 1330 ms, 30 KB, replaced [(Times New Roman, Liberation Serif)]
+mixed.docx: 1 pages, 808 ms, 40 KB, replaced [(Times New Roman, Liberation Serif)]

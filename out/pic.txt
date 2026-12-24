@@ -1,0 +1,22 @@
+
+ly.emad.khana.PdfPagesTest:.............
+ly.emad.khana.ToWordTest:
+Error in a_drawnNumbers(ly.emad.khana.ToWordTest):
+java.lang.AssertionError: 555-0142 انرسم غلط: [0654321-, 5582, م.ش/2026-88, 46, 45-ب, 0026-12-, 4267, 0922331-]
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at ly.emad.khana.ToWordTest.a_drawnNumbers(ToWordTest.kt:65)
+...........
+
+Time: 209.633
+There was 1 failure:
+1) a_drawnNumbers(ly.emad.khana.ToWordTest)
+java.lang.AssertionError: 555-0142 انرسم غلط: [0654321-, 5582, م.ش/2026-88, 46, 45-ب, 0026-12-, 4267, 0922331-]
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at ly.emad.khana.ToWordTest.a_drawnNumbers(ToWordTest.kt:65)
+
+FAILURES!!!
+Tests run: 25,  Failures: 1
+
+

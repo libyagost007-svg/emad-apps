@@ -1,0 +1,250 @@
+12-24 09:38:37.895   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{531df79 com.android.systemui.emulation.pixel_3/10012} BLOCKED
+12-24 09:38:37.895   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{8e934be com.android.systemui.emulation.pixel_4/10034} BLOCKED
+12-24 09:38:37.895   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{251891f com.android.systemui.emulation.pixel_5/10071} BLOCKED
+12-24 09:38:37.895   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{179046c com.android.systemui.emulation.pixel_6/10074} BLOCKED
+12-24 09:38:37.895   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{767fa35 com.android.systemui.emulation.pixel_7/10072} BLOCKED
+12-24 09:38:37.895   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{f7fdeca com.android.systemui.emulation.pixel_8/10070} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{98f983b com.android.nfc.auto_generated_rro_product__/10024} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{b27fb58 com.android.printspooler/10103} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{cab04b1 com.android.emergency.auto_generated_rro_product__/10041} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{2251d96 com.google.android.connectivity.resources.goldfish.overlay/10079} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{d57d17 com.android.dreams.basic/10104} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{dcd7504 com.google.android.networkstack.tethering.emulator/10020} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{f3a3aed com.android.providers.settings.auto_generated_rro_product__/10002} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{a0d7d22 com.google.android.as.oss/10121} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{e2ad3b3 com.android.traceur.auto_generated_rro_product__/10004} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{42edd70 com.google.android.devicelockcontroller/10188} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{40c98e9 com.google.android.dialer/10130} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{d2a496e com.android.internal.emulation.pixel_3/10046} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{674f80f com.android.internal.emulation.pixel_4/10060} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{dfc609c com.android.internal.emulation.pixel_5/10013} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{e8cdaa5 com.android.internal.emulation.pixel_6/10035} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{d358e7a com.android.internal.emulation.pixel_7/10067} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{d93062b com.android.internal.emulation.pixel_8/10036} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{3bcea88 com.google.android.captiveportallogin/10114} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{4157c21 com.android.musicfx/10088} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{b7e1846 com.google.android.apps.docs/10155} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{7fdaac1 com.google.android.apps.maps/10153} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{c39da07 com.google.android.modulemetadata/10147} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{d7a2734 com.google.android.markup/10135} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{b2cb95d com.android.providers.settings.auto_generated_rro_vendor__/10080} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{7900fa3 com.google.android.rkpdapp/10182} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{6cbd30c com.google.android.contacts/10154} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{2808e59 com.android.server.telecom.auto_generated_rro_product__/10033} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{df1ea1e com.google.android.overlay.googleconfig/10055} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{68a02ff com.android.chrome/10150} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{5e728cc com.android.bips.auto_generated_rro_product__/10037} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{ba2b715 com.google.android.apps.customization.pixel/10143} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{74e8a2a com.google.android.tag/10082} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{105d01b com.google.android.overlay.permissioncontroller/10029} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{4c405b8 com.google.android.partnersetup/10124} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{584af91 com.google.android.apps.wallpaper.nexus/10141} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{2231ef6 com.google.android.apps.nexuslauncher/10169} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{4a752f7 com.google.android.nearby.halfsheet/10190} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{88fc564 com.android.theme.font.notoserifsource/10066} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{2b3b3cd com.google.android.safetycenter.resources/10170} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{4da3482 com.android.internal.display.cutout.emulation.waterfall/10040} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{b742793 com.android.internal.systemui.navbar.transparent/10026} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{335d3d0 com.google.android.connectivity.resources/10189} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{754bfc9 com.android.providers.contacts.auto_generated_rro_product__/10016} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{ffb16ce com.google.android.feedback/10162} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{2fa9ef com.google.android.printservice.recommendation/10109} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{7ec5cfc com.google.android.apps.photos/10140} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{7a15f45 com.google.android.calendar/10142} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{ae08f85 com.google.android.documentsui/10098} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{335d1da com.android.systemui.emulation.pixel_3a_xl/10019} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{c76f60b com.android.systemui.emulation.pixel_6_pro/10063} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{5204ce8 com.android.systemui.emulation.pixel_7_pro/10054} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{99f9f01 com.android.systemui.emulation.pixel_8_pro/10001} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{72f31a6 com.google.mainline.telemetry/10151} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{c9ce7e7 com.android.carrierconfig.auto_generated_rro_product__/10064} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{1214f94 com.android.providers.partnerbookmarks/10102} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{1e62a3d com.android.wallpaper.livepicker/10090} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{80cc232 com.android.providers.telephony.auto_generated_rro_product__/10062} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{5461b83 com.android.phone.auto_generated_rro_vendor__/10078} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{58dd100 com.google.mainline.adservices/10136} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{9102d39 com.android.imsserviceentitlement/10117} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{cc0cf7e com.google.android.healthconnect.controller/10179} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{6c4ecdf com.android.internal.emulation.pixel_2_xl/10017} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{57efd2c com.android.internal.emulation.pixel_3_xl/10056} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{43d63f5 com.android.internal.emulation.pixel_4_xl/10047} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{716658a com.android.internal.emulation.pixel_fold/10005} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{a3577fb com.android.bookmarkprovider/10113} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{a74c018 com.google.android.overlay.pixelconfigcommon/10011} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{cd4a71 com.android.systemui.accessibility.accessibilitymenu.auto_generated_rro_product__/10050} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{87d5056 com.android.systemui.emulation.pixel_3a/10010} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{45998d7 com.android.systemui.emulation.pixel_4a/10000} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{401c5c4 com.android.systemui.emulation.pixel_6a/10042} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{89b1cad com.android.systemui.emulation.pixel_7a/10014} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{7961be2 com.google.android.settings.intelligence/10118} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{5bba01c com.google.android.projection.gearhead/10123} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{a34eb73 com.google.android.uwb.resources/10181} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{d53e425 com.android.cts.ctsshim/10176} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{6377a30 com.google.android.wifi.resources/10183} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{df9d6a9 com.google.android.wifi.dialog/10184} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{27e142e com.google.android.apps.wallpaper/10161} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{368cbcf com.google.android.odad/10122} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{2d2095c com.android.settings.auto_generated_rro_product__/10025} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{b703465 com.android.internal.systemui.navbar.gestural/10051} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{9db453a com.google.android.apps.youtube.music/10156} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{65055eb com.android.bluetoothmidiservice/10107} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{9245f48 com.android.storagemanager.auto_generated_rro_product__/10023} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{334b1e1 com.google.android.cellbroadcastreceiver/10172} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{a87b06 com.android.phone.auto_generated_rro_product__/10061} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{9dc65c7 android.auto_generated_rro_product__/10069} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{8c427f4 com.android.internal.systemui.navbar.gestural_narrow_back/10052} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{a698b1d com.google.android.inputmethod.latin/10145} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{cc14192 android.auto_generated_rro_vendor__/10075} BLOCKED
+12-24 09:38:37.896   533  2564 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{92f9763 com.google.android.apps.restore/10120} BLOCKED
+12-24 09:38:37.916  5447  5447 W ly.emad.khana: Accessing hidden method Landroid/os/Trace;->isTagEnabled(J)Z (unsupported, reflection, allowed)
+12-24 09:38:37.916  5447  5447 W ly.emad.khana: Accessing hidden method Landroid/os/Trace;->traceBegin(JLjava/lang/String;)V (unsupported, reflection, allowed)
+12-24 09:38:37.916  5447  5447 W ly.emad.khana: Accessing hidden method Landroid/os/Trace;->traceEnd(J)V (unsupported, reflection, allowed)
+12-24 09:38:37.916  5447  5447 W ly.emad.khana: Accessing hidden method Landroid/os/Trace;->asyncTraceBegin(JLjava/lang/String;I)V (unsupported, reflection, allowed)
+12-24 09:38:37.916  5447  5447 W ly.emad.khana: Accessing hidden method Landroid/os/Trace;->asyncTraceEnd(JLjava/lang/String;I)V (unsupported, reflection, allowed)
+12-24 09:38:37.929  5447  5836 I cr_VariationsUtils: Failed reading seed file "/data/user/0/ly.emad.khana/app_webview/variations_seed_new"
+12-24 09:38:37.929  5447  5836 I cr_VariationsUtils: Failed reading seed file "/data/user/0/ly.emad.khana/app_webview/variations_seed"
+12-24 09:38:37.972   533   561 I ActivityManager: Start proc 5841:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0ai9000 for  {ly.emad.khana/org.chromium.content.app.SandboxedProcessService0:0}
+12-24 09:38:38.061  5447  5856 E chromium: [ERROR:simple_file_enumerator.cc(21)] opendir /data/user/0/ly.emad.khana/cache/WebView/Default/HTTP Cache/Code Cache/wasm: No such file or directory (2)
+12-24 09:38:38.061  5447  5856 E chromium: [ERROR:simple_file_enumerator.cc(21)] opendir /data/user/0/ly.emad.khana/cache/WebView/Default/HTTP Cache/Code Cache/js: No such file or directory (2)
+12-24 09:38:38.083   533  2583 D ConnectivityService: requestNetwork for uid/pid:10192/5447 activeRequest: null callbackRequest: 141 [NetworkRequest [ REQUEST id=142, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: ly.emad.khana UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
+12-24 09:38:38.084   533   797 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=142, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: ly.emad.khana UnderlyingNetworks: Null] ]
+12-24 09:38:38.084   533   797 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=142, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: ly.emad.khana UnderlyingNetworks: Null] ]
+12-24 09:38:38.084   533   797 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=142, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: ly.emad.khana UnderlyingNetworks: Null] ]
+12-24 09:38:38.084   533   797 D MultiInternetWifiNetworkFactory: got request NetworkRequest [ REQUEST id=142, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: ly.emad.khana UnderlyingNetworks: Null] ]
+12-24 09:38:38.909  5447  5447 I khana   : word laid +1035 ms
+12-24 09:38:39.147   533   586 I AppsFilter: interaction: PackageSetting{f5ab22c ly.emad.khana.test/10193} -> PackageSetting{f8fcf0d com.google.android.contacts/10154} BLOCKED
+12-24 09:38:39.147   533   586 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{f8fcf0d com.google.android.contacts/10154} BLOCKED
+12-24 09:38:39.196  5447  5447 I khana   : word printed +287 ms
+12-24 09:38:39.391  5447  5457 I ly.emad.khana: Background concurrent copying GC freed 77653(4352KB) AllocSpace objects, 108(70MB) LOS objects, 49% free, 8399KB/16MB, paused 21us,12us total 134.921ms
+12-24 09:38:39.464  5447  5829 I khana   : word fixed +268 ms
+12-24 09:38:50.524  5447  5478 I khana   :   الأرقام المرسومة: 35/44 ناقص=[555-0142, 7654321-091, 1, م.ش/88-2026, 45, 46-ب, 2026-12-01, 021-4567, 092-111-2233] زايد=[0654321-, 5582, م.ش/2026-88, 46, 45-ب, 0026-12-, 4267, 0922331-]
+12-24 09:38:50.528  5447  5478 E TestRunner: failed: a_drawnNumbers(ly.emad.khana.ToWordTest)
+12-24 09:38:50.529  5447  5478 E TestRunner: 	at ly.emad.khana.ToWordTest.a_drawnNumbers(ToWordTest.kt:65)
+12-24 09:38:50.532  5447  5478 I TestRunner: finished: a_drawnNumbers(ly.emad.khana.ToWordTest)
+12-24 09:38:50.535  5447  5478 I TestRunner: started: a_table(ly.emad.khana.ToWordTest)
+12-24 09:38:57.363   533   586 I AppsFilter: interaction: PackageSetting{f5ab22c ly.emad.khana.test/10193} -> PackageSetting{dd7c661 com.google.android.googlequicksearchbox/10132} BLOCKED
+12-24 09:38:57.364   533   586 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{dd7c661 com.google.android.googlequicksearchbox/10132} BLOCKED
+12-24 09:38:57.560  5447  5457 I ly.emad.khana: Background concurrent copying GC freed 658798(13MB) AllocSpace objects, 245(64MB) LOS objects, 49% free, 11MB/22MB, paused 1.602ms,10us total 136.576ms
+12-24 09:38:57.648  5447  5478 I khana   : [pic/invoice.png] ai=false pages=1 unsure=2 unread=0 aiPages=0 note=null 7108ms 724KB
+12-24 09:38:57.775  5447  5478 I khana   :   كلام 100% أرقام 100%
+12-24 09:38:57.790   533  1220 D ConnectivityService: requestNetwork for uid/pid:10192/5447 activeRequest: null callbackRequest: 144 [NetworkRequest [ REQUEST id=145, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: ly.emad.khana UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
+12-24 09:38:57.791   533   797 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=145, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: ly.emad.khana UnderlyingNetworks: Null] ]
+12-24 09:38:57.791   533   797 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=145, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: ly.emad.khana UnderlyingNetworks: Null] ]
+12-24 09:38:57.792   533   797 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=145, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: ly.emad.khana UnderlyingNetworks: Null] ]
+12-24 09:38:57.792   533   797 D MultiInternetWifiNetworkFactory: got request NetworkRequest [ REQUEST id=145, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: ly.emad.khana UnderlyingNetworks: Null] ]
+12-24 09:38:57.855   533   561 I ActivityManager: Start proc 5978:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:1/u0i1 for  {ly.emad.khana/org.chromium.content.app.SandboxedProcessService0:1}
+12-24 09:38:58.384  5447  5447 I khana   : word laid +602 ms
+12-24 09:38:58.548  5447  5447 I khana   : word printed +164 ms
+12-24 09:38:58.698  5447  5827 I khana   : word fixed +150 ms
+12-24 09:38:58.807  5447  5478 I TestRunner: finished: a_table(ly.emad.khana.ToWordTest)
+12-24 09:38:58.810  5447  5478 I TestRunner: started: b_photo(ly.emad.khana.ToWordTest)
+12-24 09:38:59.002  5447  5457 I ly.emad.khana: Background concurrent copying GC freed 238399(6103KB) AllocSpace objects, 86(11MB) LOS objects, 49% free, 20MB/41MB, paused 217us,26us total 116.341ms
+12-24 09:39:07.911  5447  5478 I khana   : [pic/letter2_photo.jpg] ai=false pages=1 unsure=0 unread=0 aiPages=0 note=null 9095ms 974KB
+12-24 09:39:07.986  5447  5478 I khana   :   كلام 100% أرقام 100%
+12-24 09:39:07.993   533  1852 D ConnectivityService: requestNetwork for uid/pid:10192/5447 activeRequest: null callbackRequest: 147 [NetworkRequest [ REQUEST id=148, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: ly.emad.khana UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
+12-24 09:39:07.994   533   797 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=148, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: ly.emad.khana UnderlyingNetworks: Null] ]
+12-24 09:39:07.994   533   797 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=148, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: ly.emad.khana UnderlyingNetworks: Null] ]
+12-24 09:39:07.994   533   797 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=148, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: ly.emad.khana UnderlyingNetworks: Null] ]
+12-24 09:39:07.995   533   797 D MultiInternetWifiNetworkFactory: got request NetworkRequest [ REQUEST id=148, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: ly.emad.khana UnderlyingNetworks: Null] ]
+12-24 09:39:08.027   533   561 I ActivityManager: Start proc 6015:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:2/u0i2 for  {ly.emad.khana/org.chromium.content.app.SandboxedProcessService0:2}
+12-24 09:39:08.671  5447  5447 I khana   : word laid +683 ms
+12-24 09:39:08.747  5447  5447 I khana   : word printed +76 ms
+12-24 09:39:08.833  5447  5829 I khana   : word fixed +86 ms
+12-24 09:39:08.910  5447  5478 I TestRunner: finished: b_photo(ly.emad.khana.ToWordTest)
+12-24 09:39:08.911  5447  5478 I TestRunner: started: c_severalPagesInOrder(ly.emad.khana.ToWordTest)
+12-24 09:39:11.783  5447  5457 I ly.emad.khana: Background young concurrent copying GC freed 594615(10MB) AllocSpace objects, 120(13MB) LOS objects, 10% free, 87MB/97MB, paused 43us,13us total 105.476ms
+12-24 09:39:12.088  5447  5457 I ly.emad.khana: Background concurrent copying GC freed 11338(607KB) AllocSpace objects, 291(66MB) LOS objects, 24% free, 75MB/99MB, paused 9.612ms,12us total 239.301ms
+12-24 09:39:13.451  5447  5457 I ly.emad.khana: Background concurrent copying GC freed 7646(605KB) AllocSpace objects, 277(45MB) LOS objects, 25% free, 68MB/92MB, paused 15us,12us total 114.854ms
+12-24 09:39:14.224   533   586 I AppsFilter: interaction: PackageSetting{f5ab22c ly.emad.khana.test/10193} -> PackageSetting{759c3f2 com.google.android.contacts/10154} BLOCKED
+12-24 09:39:14.224   533   586 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{759c3f2 com.google.android.contacts/10154} BLOCKED
+12-24 09:39:20.545  5447  5478 I khana   : [pic/form.png, pic/invoice.png] ai=false pages=2 unsure=2 unread=0 aiPages=0 note=null 11631ms 898KB
+12-24 09:39:20.682   533  2160 D ConnectivityService: requestNetwork for uid/pid:10192/5447 activeRequest: null callbackRequest: 152 [NetworkRequest [ REQUEST id=153, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: ly.emad.khana UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
+12-24 09:39:20.683   533   797 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=153, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: ly.emad.khana UnderlyingNetworks: Null] ]
+12-24 09:39:20.683   533   797 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=153, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: ly.emad.khana UnderlyingNetworks: Null] ]
+12-24 09:39:20.683   533   797 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=153, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: ly.emad.khana UnderlyingNetworks: Null] ]
+12-24 09:39:20.684   533   797 D MultiInternetWifiNetworkFactory: got request NetworkRequest [ REQUEST id=153, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: ly.emad.khana UnderlyingNetworks: Null] ]
+12-24 09:39:20.719   533   561 I ActivityManager: Start proc 6118:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:3/u0i3 for  {ly.emad.khana/org.chromium.content.app.SandboxedProcessService0:3}
+12-24 09:39:21.388  5447  5447 I khana   : word laid +711 ms
+12-24 09:39:21.505  5447  5447 I khana   : word printed +117 ms
+12-24 09:39:21.593  5447  5827 I khana   : word fixed +87 ms
+12-24 09:39:21.595  5447  5478 I TestRunner: finished: c_severalPagesInOrder(ly.emad.khana.ToWordTest)
+12-24 09:39:21.596  5447  5478 I TestRunner: started: d_weakAsksAndStaysOnPhone(ly.emad.khana.ToWordTest)
+12-24 09:39:24.236   533   586 I AppsFilter: interaction: PackageSetting{f5ab22c ly.emad.khana.test/10193} -> PackageSetting{8d97423 com.google.android.contacts/10154} BLOCKED
+12-24 09:39:24.236   533   586 I AppsFilter: interaction: PackageSetting{69d77dc ly.emad.khana/10192} -> PackageSetting{8d97423 com.google.android.contacts/10154} BLOCKED
+12-24 09:39:30.576  5447  5478 I khana   : [pic/letter2_bad.jpg] ai=false pages=1 unsure=6 unread=1 aiPages=0 note=null 8969ms 694KB
+12-24 09:39:30.673  5447  5478 I khana   :   كلام 87% أرقام 75%
+12-24 09:39:30.681   533  2186 D ConnectivityService: requestNetwork for uid/pid:10192/5447 activeRequest: null callbackRequest: 155 [NetworkRequest [ REQUEST id=156, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: ly.emad.khana UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
+12-24 09:39:30.682   533   797 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=156, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: ly.emad.khana UnderlyingNetworks: Null] ]
+12-24 09:39:30.682   533   797 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=156, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: ly.emad.khana UnderlyingNetworks: Null] ]
+12-24 09:39:30.682   533   797 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=156, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: ly.emad.khana UnderlyingNetworks: Null] ]
+12-24 09:39:30.682   533   797 D MultiInternetWifiNetworkFactory: got request NetworkRequest [ REQUEST id=156, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: ly.emad.khana UnderlyingNetworks: Null] ]
+12-24 09:39:30.719   533   561 I ActivityManager: Start proc 6155:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:4/u0i4 for  {ly.emad.khana/org.chromium.content.app.SandboxedProcessService0:4}
+12-24 09:39:31.365  5447  5447 I khana   : word laid +689 ms
+12-24 09:39:31.447  5447  5447 I khana   : word printed +82 ms
+12-24 09:39:31.527  5447  5829 I khana   : word fixed +79 ms
+12-24 09:39:31.532  5447  5478 I TestRunner: finished: d_weakAsksAndStaysOnPhone(ly.emad.khana.ToWordTest)
+12-24 09:39:31.533  5447  5478 I TestRunner: started: e_geminiHelpsAndInventsNothing(ly.emad.khana.ToWordTest)
+12-24 09:39:43.640  5447  5478 I khana   : [pic/letter2_bad.jpg] ai=true pages=1 unsure=15 unread=0 aiPages=1 note=null 12096ms 1245KB
+12-24 09:39:43.721  5447  5478 I khana   :   أصفر: [Palm, Purchasing, Department, 1467, /ش.م, بعد, نهديكم, أكثر, نتمكن, نشكر, محمد, مدير, المقتريات, الملف, -, الحسابات]
+12-24 09:39:43.737  5447  5478 I khana   :   كلام 98% أرقام 75%
+12-24 09:39:43.745   533   949 D ConnectivityService: requestNetwork for uid/pid:10192/5447 activeRequest: null callbackRequest: 159 [NetworkRequest [ REQUEST id=160, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: ly.emad.khana UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
+12-24 09:39:43.746   533   797 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=160, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: ly.emad.khana UnderlyingNetworks: Null] ]
+12-24 09:39:43.746   533   797 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=160, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: ly.emad.khana UnderlyingNetworks: Null] ]
+12-24 09:39:43.746   533   797 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=160, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: ly.emad.khana UnderlyingNetworks: Null] ]
+12-24 09:39:43.746   533   797 D MultiInternetWifiNetworkFactory: got request NetworkRequest [ REQUEST id=160, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: ly.emad.khana UnderlyingNetworks: Null] ]
+12-24 09:39:43.783   533   561 I ActivityManager: Start proc 6192:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:5/u0i5 for  {ly.emad.khana/org.chromium.content.app.SandboxedProcessService0:5}
+12-24 09:39:44.422  5447  5447 I khana   : word laid +682 ms
+12-24 09:39:44.504  5447  5447 I khana   : word printed +82 ms
+12-24 09:39:44.573  5447  5829 I khana   : word fixed +69 ms
+12-24 09:39:44.578  5447  5478 I TestRunner: finished: e_geminiHelpsAndInventsNothing(ly.emad.khana.ToWordTest)
+12-24 09:39:44.581  5447  5478 I TestRunner: started: f_geminiFailures(ly.emad.khana.ToWordTest)
+12-24 09:39:54.208  5447  5478 I khana   : [pic/letter2_bad.jpg] ai=true pages=1 unsure=6 unread=1 aiPages=0 note=لا يوجد مفتاح جيمناي 9623ms 694KB
+12-24 09:40:04.720  5447  5478 I khana   : [pic/letter2_bad.jpg] ai=true pages=1 unsure=6 unread=1 aiPages=0 note=انتهى الحد المجاني لجيمناي حاليًا. أكملت خانة العمل بدونه 10466ms 694KB
+12-24 09:40:14.559  5447  5478 I khana   : [pic/letter2_bad.jpg] ai=true pages=1 unsure=6 unread=1 aiPages=0 note=مفتاح جيمناي غير صحيح أو ملغى 9796ms 694KB
+12-24 09:40:24.288  5447  5478 I khana   : [pic/letter2_bad.jpg] ai=true pages=1 unsure=6 unread=1 aiPages=0 note=لا يوجد اتصال بالإنترنت. أكملت خانة العمل بدونه 9686ms 694KB
+12-24 09:40:34.073  5447  5478 I khana   : [pic/letter2_bad.jpg] ai=true pages=1 unsure=6 unread=1 aiPages=0 note=وصل من جيمناي رد غير مفهوم. أكملت خانة العمل بدونه 9744ms 694KB
+12-24 09:40:43.772  5447  5478 I khana   : [pic/letter2_bad.jpg] ai=true pages=1 unsure=6 unread=1 aiPages=0 note=وصل من جيمناي رد غير مفهوم. أكملت خانة العمل بدونه 9652ms 694KB
+12-24 09:40:49.464  5447  5456 I ly.emad.khana: Compiler allocated 5476KB to compile void ly.emad.khana.PicPage.numbers(ly.emad.khana.PicPage$Text, java.util.List)
+12-24 09:40:53.559  5447  5478 I khana   : [pic/letter2_bad.jpg] ai=true pages=1 unsure=6 unread=1 aiPages=0 note=وصل من جيمناي رد غير مفهوم. أكملت خانة العمل بدونه 9740ms 694KB
+12-24 09:41:03.252  5447  5478 I khana   : [pic/letter2_bad.jpg] ai=true pages=1 unsure=6 unread=1 aiPages=0 note=لم يستجب جيمناي (503). أكملت خانة العمل بدونه 9652ms 694KB
+12-24 09:41:03.298  5447  5478 I TestRunner: finished: f_geminiFailures(ly.emad.khana.ToWordTest)
+12-24 09:41:03.300  5447  5478 I TestRunner: started: g_shiftedAnswerIgnored(ly.emad.khana.ToWordTest)
+12-24 09:41:14.738  5447  5478 I khana   : [pic/letter2_bad.jpg] ai=true pages=1 unsure=18 unread=0 aiPages=1 note=null 11426ms 690KB
+12-24 09:41:14.809  5447  5478 I khana   :   كلام 87% أرقام 75%
+12-24 09:41:14.864  5447  5478 I TestRunner: finished: g_shiftedAnswerIgnored(ly.emad.khana.ToWordTest)
+12-24 09:41:14.866  5447  5478 I TestRunner: started: h_mergeRules(ly.emad.khana.ToWordTest)
+12-24 09:41:14.873  5447  5478 I TestRunner: finished: h_mergeRules(ly.emad.khana.ToWordTest)
+12-24 09:41:14.874  5447  5478 I TestRunner: started: i_pdfTextAndScan(ly.emad.khana.ToWordTest)
+12-24 09:41:23.726  5447  5478 I khana   : [pdf/scanmix.pdf] ai=false pages=2 unsure=4 unread=0 aiPages=0 note=null 8851ms 1237KB
+12-24 09:41:23.841   533  1845 D ConnectivityService: requestNetwork for uid/pid:10192/5447 activeRequest: null callbackRequest: 164 [NetworkRequest [ REQUEST id=165, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: ly.emad.khana UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
+12-24 09:41:23.843   533   797 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=165, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: ly.emad.khana UnderlyingNetworks: Null] ]
+12-24 09:41:23.843   533   797 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=165, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: ly.emad.khana UnderlyingNetworks: Null] ]
+12-24 09:41:23.843   533   797 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=165, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: ly.emad.khana UnderlyingNetworks: Null] ]
+12-24 09:41:23.843   533   797 D MultiInternetWifiNetworkFactory: got request NetworkRequest [ REQUEST id=165, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: ly.emad.khana UnderlyingNetworks: Null] ]
+12-24 09:41:23.875   533   561 I ActivityManager: Start proc 6266:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:6/u0i6 for  {ly.emad.khana/org.chromium.content.app.SandboxedProcessService0:6}
+12-24 09:41:24.187  5447  5447 I khana   : word laid +350 ms
+12-24 09:41:24.327  5447  5447 I khana   : word printed +140 ms
+12-24 09:41:24.428  5447  5829 I khana   : word fixed +101 ms
+12-24 09:41:24.458  5447  5478 I khana   :   [الساعة 10:30 صباحًا، علمًا بأن عدد المقاعد لا يتجاوز 25 مقعدًا، وأن الرسوم 1,250.50 دينارًا (تشمل, الأدوات)., لا ُقبل الطلبات الناقصة، ولا الأولى قبل اكتمال الأوراق: والإلغاء خلال 7 أيام مجاني %100 وبعدها يُخصم, %15 من القيمة., أولا: البرنامج (الأسبوع الأول), -1 تعريف بأنواع الخطوط: النسخ والرقعة والثلث., -2 تمارين يومية على الحروف المفردة، ثم المتصلة., -3 قراءة في كتاب «أسرار الحروف» للمؤلف سالم المختار., يُرجى الا الالتزام بالمواعيد المحددة, Contact: Khaled Office, Tel. 555-0142, Fax 555-0143 (ext. 12), للاستفسار عن برنامج 2021 Excel أو Word يرجى الاتصال بالمدرب على الرقم 0142-555, المساحة 25120]
+12-24 09:41:24.898  5447  5478 I khana   : [pdf/mixed.pdf] ai=false pages=3 unsure=0 unread=0 aiPages=0 note=null 440ms 149KB
+12-24 09:41:24.920   533  1845 D ConnectivityService: requestNetwork for uid/pid:10192/5447 activeRequest: null callbackRequest: 167 [NetworkRequest [ REQUEST id=168, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: ly.emad.khana UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
+12-24 09:41:24.921   533   797 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=168, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: ly.emad.khana UnderlyingNetworks: Null] ]
+12-24 09:41:24.921   533   797 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=168, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: ly.emad.khana UnderlyingNetworks: Null] ]
+12-24 09:41:24.921   533   797 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=168, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: ly.emad.khana UnderlyingNetworks: Null] ]
+12-24 09:41:24.921   533   797 D MultiInternetWifiNetworkFactory: got request NetworkRequest [ REQUEST id=168, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: ly.emad.khana UnderlyingNetworks: Null] ]
+12-24 09:41:24.954   533   561 I ActivityManager: Start proc 6292:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:7/u0i7 for  {ly.emad.khana/org.chromium.content.app.SandboxedProcessService0:7}
+12-24 09:41:25.123  5447  5447 I khana   : word laid +210 ms
+12-24 09:41:25.200  5447  5447 I khana   : word printed +76 ms
+12-24 09:41:25.257  5447  5829 I khana   : word fixed +57 ms
+12-24 09:41:40.164  5447  5478 I khana   : [pdf/nomap.pdf] ai=false pages=3 unsure=10 unread=0 aiPages=0 note=null 14905ms 738KB
+12-24 09:41:40.228  5447  5478 I TestRunner: finished: i_pdfTextAndScan(ly.emad.khana.ToWordTest)
+12-24 09:41:40.230  5447  5478 I TestRunner: started: j_pdfPassword(ly.emad.khana.ToWordTest)
+12-24 09:41:40.983  5447  5478 I khana   : [pdf/userpw.pdf] ai=false pages=1 unsure=0 unread=0 aiPages=0 note=null 748ms 679KB
+12-24 09:41:41.209  5447  5478 I TestRunner: finished: j_pdfPassword(ly.emad.khana.ToWordTest)
+12-24 09:41:41.210  5447  5478 I TestRunner: started: k_blankAndCancel(ly.emad.khana.ToWordTest)
+12-24 09:41:43.564  5447  5478 I khana   :   الإلغاء وقف بعد 42ms
+12-24 09:41:43.565  5447  5478 I TestRunner: finished: k_blankAndCancel(ly.emad.khana.ToWordTest)
+12-24 09:41:43.573   533  1845 I ActivityManager: Force stopping ly.emad.khana appid=10192 user=0: finished inst
+12-24 09:41:43.575  5427  5427 I AndroidRuntime: VM exiting with result code 0.
+12-24 09:41:43.578   533  1845 I ActivityManager: Killing 5447:ly.emad.khana/u0a192 (adj 0): stop ly.emad.khana due to finished inst
+12-24 09:41:43.605   533  2304 V ActivityManager: Got obituary of 5447:ly.emad.khana
