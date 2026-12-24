@@ -227,9 +227,8 @@ class MailTest : Base() {
         // المرسل والمستلمين في البطاقة فوق، مش سطور في نص الرسالة
         assertEquals("amal.example@alwaha.test", Mail.head.from); assertTrue(Mail.head.to.isNotEmpty())
         assertTrue("الرأس مش في النص", Mail.lines.none { it.contains("@") || it.startsWith("إلى") || it.startsWith("نسخة") })
-        // أزرار مِرسال بس (أوتلوك التجريبي تحت الغطاء فيه أزرار بنفس الأسماء)
-        val me = c.packageName
-        val reply = dev.findObject(androidx.test.uiautomator.By.text("رد").pkg(me)).visibleBounds; val all = dev.findObject(androidx.test.uiautomator.By.text("رد على الكل").pkg(me)).visibleBounds
+        // أزرار مِرسال بس: أوتلوك التجريبي جزء من نفس التطبيق في نسخة الاختبار وفيه أزرار نصها «رد»، وأزرار مِرسال لها وصف وأزراره لا
+        val reply = dev.findObject(androidx.test.uiautomator.By.desc("رد")).visibleBounds; val all = dev.findObject(androidx.test.uiautomator.By.desc("رد على الكل")).visibleBounds
         assertTrue("«رد» قبل «رد على الكل» من اليمين", reply.left > all.left)
         tap("أغلق البريد"); gone("✕")
     }
@@ -271,7 +270,7 @@ class MailTest : Base() {
         until(25000, "الوارد") { Mail.on && Mail.rows.size >= 5 && Mail.busy == null }
         tap("رسالة من Amal Example: تخويل الحركات"); until(15000, "الرسالة") { Mail.scr == Mail.S.READ && Mail.busy == null }
         Thread.sleep(1700) // التطبيق يتجاهل ضغطة في ثانية ونص من آخر لمسة لو الشاشة تبدّلت بينهم (Nav.calm)
-        dev.findObject(androidx.test.uiautomator.By.text("رد على الكل").pkg(c.packageName)).click(); until(15000, "الرد على الكل ما انفتحش: ${Mail.problem}") { Mail.scr == Mail.S.COMPOSE && Mail.busy == null }
+        dev.findObject(androidx.test.uiautomator.By.desc("رد على الكل")).click(); until(15000, "الرد على الكل ما انفتحش: ${Mail.problem}") { Mail.scr == Mail.S.COMPOSE && Mail.busy == null }
         Thread.sleep(500); shot("reply_collapsed")
         assertEquals("ما يفتحش «المزيد»", 0, FakeCompose.moreOpened); assertNull(Mail.problem)
         assertTrue("المستلمين من ملخص أوتلوك", Mail.to.isNotEmpty())
@@ -282,7 +281,7 @@ class MailTest : Base() {
         until(25000, "الوارد") { Mail.on && Mail.rows.size >= 5 && Mail.busy == null }
         tap("رسالة من Amal Example: تخويل الحركات"); until(15000, "الرسالة") { Mail.scr == Mail.S.READ && Mail.busy == null }
         Thread.sleep(1700) // التطبيق يتجاهل ضغطة في ثانية ونص من آخر لمسة لو الشاشة تبدّلت بينهم (Nav.calm)
-        dev.findObject(androidx.test.uiautomator.By.desc("رد").pkg(c.packageName))?.click() ?: dev.findObject(androidx.test.uiautomator.By.text("رد").pkg(c.packageName)).click()
+        dev.findObject(androidx.test.uiautomator.By.desc("رد")).click()
         // على المحاكي ضغطة UiAutomator على هذا الزر ساعات ما توصلش (مرتين في الجولات)؛ المقصود هنا مسار الرد في أوتلوك نفسه
         Thread.sleep(2000); if (Mail.busy == null && Mail.scr == Mail.S.READ) { File(out, "m29_tap_missed.txt").writeText("tap missed, called Mail.compose directly\n"); ins.runOnMainSync { Mail.compose(c, Mail.Kind.REPLY) } }
         until(15000, "الرد ما انفتحش: ${Mail.problem}") { Mail.scr == Mail.S.COMPOSE && Mail.busy == null }
