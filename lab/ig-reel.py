@@ -6,6 +6,7 @@ import re, os, sys, time, json, asyncio, subprocess, urllib.request
 from playwright.async_api import async_playwright
 UA = "Mozilla/5.0 (Linux; Android 14; SM-S938B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
 CODES = [("public", c) for c in ["Chunk8-jurw", "C2xiOlzr1Na", "CugQtV7LZXj", "DXMl0MNDFks", "DYmvmjzkSUL", "Ck2yDEfr-ee"]]
+CODES = [] if os.environ.get("EXTRA") else CODES
 CODES = [("his", c.strip()) for c in os.environ.get("EXTRA", "").split(",") if c.strip()] + CODES
 def tag(kind, c): return "HIS" if kind == "his" else c
 def ytdlp(url):
@@ -50,6 +51,13 @@ async def page(b, url, block):
         src = await p.evaluate("() => { const v = document.querySelector('video'); return v ? (v.currentSrc || v.src || '') : '' }")
         if src or hv or jsonvv: t_src = time.time() - t0; break
         await p.wait_for_timeout(500)
+    if not (src or hv or jsonvv):
+        await p.wait_for_timeout(8000)
+        txt = (await p.evaluate("() => document.body ? document.body.innerText : ''")).lower()
+        keys = ["log in", "sign up", "تسجيل الدخول", "age", "18", "21", "restricted", "isn't available", "not available", "غير متاح", "sensitive", "قيود", "العمر", "continue as", "see this video", "watch this reel"]
+        print("   visible phrases:", [k for k in keys if k in txt], "text_len=", len(txt))
+        src = await p.evaluate("() => { const v = document.querySelector('video'); return v ? (v.currentSrc || v.src || 'novideo-src') : 'no-video-el' }")
+        print("   after 8s more:", src[:30])
     login = await p.evaluate("() => !!document.querySelector('input[name=username]') || /accounts\\/login/.test(location.href)")
     print(f"   page block={block} http={st} final={'login' if 'login' in p.url else 'post'} dcl={tdcl:.1f}s found={t_src and round(t_src,1)} html_vv={bool(hv)} json_vv={len(jsonvv)} "
           f"video_src={src[:40]!r} mp4_reqs={len(mp4)} login_wall={login} reqs={n['req']} html={len(html)//1024}KB")
