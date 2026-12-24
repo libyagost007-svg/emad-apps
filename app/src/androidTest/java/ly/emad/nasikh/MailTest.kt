@@ -115,7 +115,7 @@ class MailTest : Base() {
     @Test fun m09_directoryFromPermitForm() {
         service(true); fresh(); addDept("شؤون الموظفين", "hr@alwaha.test", "إذن خروج")
         tap("إذن خروج"); Thread.sleep(700)
-        tap("ابحث في دليل العمل"); until(20000, "الدليل ما انفتحش") { Mail.on && Mail.kind == Mail.Kind.PICK && Mail.busy == null }
+        tapA11y("ابحث في دليل العمل"); until(20000, "الدليل ما انفتحش") { Mail.on && Mail.kind == Mail.Kind.PICK && Mail.busy == null }
         type("مستلم إلى", "hama"); until(10000, "الاقتراحات") { Mail.sugg.any { it.name == "Hamam Example" } }; shot("pick")
         tap("اختر Hamam Example"); until(8000, "ما تزادش") { Mail.picked.any { it.email == "hamam.example@alwaha.test" } }
         tap("أضفهم (1)"); until(15000, "ما رجعش للنموذج") { !Mail.on && !Overlay.shown }

@@ -10,6 +10,7 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import org.junit.Assert.fail
+import org.junit.Assert.assertTrue
 import java.io.File
 
 /** أدوات مشتركة للاختبارات: الضغط، الكتابة، الصور، وأوتلوك المزيّف. */
@@ -42,6 +43,24 @@ open class Base {
         return dev.findObject(By.descStartsWith(t)) ?: dev.findObject(By.textStartsWith(t)) ?: run { shot("missing"); fail("ما ظهرش: $t"); throw IllegalStateException() }
     }
     fun tap(t: String, ms: Long = 12000) { repeat(6) { try { obj(t, ms).click(); Thread.sleep(450); return } catch (e: androidx.test.uiautomator.StaleObjectException) { Thread.sleep(500) } }; fail("ما قدرناش نضغط: $t") }
+    /**
+     * يضغط بفعل إمكانية الوصول (مش بإحداثيات الشاشة): للعناصر اللي ممكن يغطيها الزر الثابت أسفل الشاشة
+     * وهي لسه في الشجرة (UiAutomator يلقاها ويضغط على الزر اللي فوقها).
+     */
+    fun tapA11y(t: String) {
+        obj(t)
+        val ua = ins.getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES)
+        fun walk(n: android.view.accessibility.AccessibilityNodeInfo?): android.view.accessibility.AccessibilityNodeInfo? {
+            if (n == null) return null
+            if (n.contentDescription?.toString() == t || n.text?.toString() == t) return n
+            for (i in 0 until n.childCount) walk(n.getChild(i))?.let { return it }
+            return null
+        }
+        val n = walk(ua.rootInActiveWindow) ?: run { fail("ما لقيناش: $t"); return }
+        var c: android.view.accessibility.AccessibilityNodeInfo? = n
+        while (c != null && !c.isClickable) c = c.parent
+        assertTrue("ما انضغطش: $t", (c ?: n).performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK)); Thread.sleep(450)
+    }
     /** يكتب في الخانة ويتأكد إن الكتابة دخلت. الوصف على غلاف الخانة، والكتابة نفسها في الـEditText اللي داخله. */
     private fun edit(o: UiObject2): UiObject2? = o.findObject(By.clazz("android.widget.EditText")) ?: if (o.className == "android.widget.EditText") o else dev.findObject(By.clazz("android.widget.EditText").focused(true))
     /** يسكّر الكيبورد لو مفتوح، باش ما يغطيش الأزرار اللي تحته. */
