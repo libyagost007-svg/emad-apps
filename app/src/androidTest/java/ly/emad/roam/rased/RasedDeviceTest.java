@@ -593,6 +593,7 @@ public class RasedDeviceTest {
         // الشركة تتأخر 3 ثواني في كل رد، باش نشوفوا الدائرة والخطوة والكود والخط يمشي
         Ussd.fakeDelay = 3000;
         try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
+            waitView(s, "line.refresh.s2", 8000);
             click(s, "line.refresh.s2");
             waitView(s, "line.spin.s2", 5000);
             waitText(s, "line.progress.text.s2", "جارٍ الاستعلام عن الرصيد");
@@ -624,6 +625,7 @@ public class RasedDeviceTest {
         Ussd.sent.clear();
         RasedActivity.autoOnOpenForTest = false;     // التحديث وقت الفتح يخبّي زر ↻ لو ما فيش قراية جديدة لأي خط
         try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
+            waitView(s, "line.refresh.s2", 8000);     // «✓ تم» من اختبار قبله تقعد 3 ثواني مكان الزر
             click(s, "line.refresh.s2");
             String e = waitText(s, "line.error.s2", "لا توجد شبكة");
             assertTrue(e, e.contains("آخر قراءة"));
@@ -646,6 +648,7 @@ public class RasedDeviceTest {
         RasedActivity.autoOnOpenForTest = false;     // التحديث وقت الفتح يخبّي زر ↻ لو ما فيش قراية جديدة لأي خط
         try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
             Ussd.fakeAirplane = true;
+            waitView(s, "line.refresh.s2", 8000);     // «✓ تم» من اختبار قبله تقعد 3 ثواني مكان الزر
             click(s, "line.refresh.s2");
             waitText(s, "line.error.s2", "وضع الطيران");
             assertFalse("ما يبعثش كود في وضع الطيران", sentAny("2|"));
@@ -653,6 +656,7 @@ public class RasedDeviceTest {
             Ussd.TIMEOUT_MS = 2500;
             Ussd.fake = (sub, code) -> sub == 2 ? "ERR:SILENT" : f0.reply(sub, code);
             SystemClock.sleep(600);
+            waitView(s, "line.refresh.s2", 8000);     // «✓ تم» من اختبار قبله تقعد 3 ثواني مكان الزر
             click(s, "line.refresh.s2");
             waitText(s, "line.error.s2", "لم ترد الشركة");
             assertTrue(text(s, "line.balance.s2").contains("18.750"));
