@@ -1,0 +1,164 @@
+12-24 12:11:00.689  3689  3689 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-24 12:11:00.696  3689  3689 I AndroidRuntime: Using default boot image
+12-24 12:11:00.697  3689  3689 I AndroidRuntime: Leaving lock profiling enabled
+12-24 12:11:01.039   675  1225 I AppsFilter: interaction: PackageSetting{70c519d ly.emad.marsam/10216} -> PackageSetting{845661a com.google.android.settings.intelligence/10136} BLOCKED
+12-24 12:11:01.039   675  1225 I AppsFilter: interaction: PackageSetting{42852b9 ly.emad.marsam.test/10217} -> PackageSetting{845661a com.google.android.settings.intelligence/10136} BLOCKED
+12-24 12:11:01.085   675  1212 I AppsFilter: interaction: PackageSetting{70c519d ly.emad.marsam/10216} -> PackageSetting{cc4954b com.google.android.settings.intelligence/10136} BLOCKED
+12-24 12:11:01.086   675  1212 I AppsFilter: interaction: PackageSetting{42852b9 ly.emad.marsam.test/10217} -> PackageSetting{cc4954b com.google.android.settings.intelligence/10136} BLOCKED
+12-24 12:11:01.267  3689  3689 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-24 12:11:01.447   675  1377 I ActivityManager: Force stopping ly.emad.marsam appid=10216 user=0: start instr
+12-24 12:11:01.458   675  1377 I AppsFilter: interaction: PackageSetting{3b3f874 com.android.microdroid.empty_payload/10211} -> PackageSetting{a088525 ly.emad.marsam/10216} BLOCKED
+12-24 12:11:01.504  3713  3713 I ly.emad.marsam: Late-enabling -Xcheck:jni
+12-24 12:11:01.541  3713  3713 I ly.emad.marsam: Using CollectorTypeCMC GC.
+12-24 12:11:01.543  3713  3713 W ly.emad.marsam: Unexpected CPU variant for x86: x86_64.
+12-24 12:11:01.543  3713  3713 W ly.emad.marsam: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, alderlake, default
+12-24 12:11:01.627   675   716 I ActivityManager: Start proc 3713:ly.emad.marsam/u0a216 for added application ly.emad.marsam
+12-24 12:11:01.768   675  1051 I AppWidgetServiceImpl: Updating package stopped masked state for uid 10216 package ly.emad.marsam isStopped false
+12-24 12:11:01.961  3713  3713 W ActivityThread: Package uses different ABI(s) than its instrumentation: package[ly.emad.marsam]: x86_64, null instrumentation[ly.emad.marsam.test]: null, null
+12-24 12:11:02.072  3713  3713 W ly.emad.marsam: ClassLoaderContext shared library size mismatch. Expected=2, found=0 (PCL[]{PCL[/system/framework/android.test.base.jar*2789897741]#PCL[/system/framework/android.test.mock.jar*3361312393]} | PCL[])
+12-24 12:11:02.151  3713  3713 W ly.emad.marsam: ClassLoaderContext classpath size mismatch. expected=0, found=1 (PCL[] | PCL[/system/framework/android.test.runner.jar*895143020])
+12-24 12:11:02.154  3713  3713 W ly.emad.marsam: ClassLoaderContext classpath size mismatch. expected=0, found=2 (PCL[] | PCL[/system/framework/android.test.runner.jar*895143020:/system/framework/android.test.mock.jar*3361312393])
+12-24 12:11:03.082  3551  3571 I Launcher.IconCache: Database bulk icon loading failed, using fallback bulk icon loading for: ComponentInfo{ly.emad.marsam/ly.emad.marsam.MainActivity}
+12-24 12:11:03.094  3713  3713 D nativeloader: Configuring clns-9 for other apk /system/framework/android.test.runner.jar:/system/framework/android.test.mock.jar:/system/framework/android.test.base.jar:/data/app/~~9BG3fkQ3VbxUkZj_LMCYsA==/ly.emad.marsam.test-m1KL78ggpelFkBeHQjx84Q==/base.apk:/data/app/~~xY4QA4591qTmuq68T7vXzw==/ly.emad.marsam-fORdO3pu4d1uvikHJmKhPg==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~9BG3fkQ3VbxUkZj_LMCYsA==/ly.emad.marsam.test-m1KL78ggpelFkBeHQjx84Q==/lib/x86_64:/data/app/~~xY4QA4591qTmuq68T7vXzw==/ly.emad.marsam-fORdO3pu4d1uvikHJmKhPg==/lib/x86_64:/data/app/~~9BG3fkQ3VbxUkZj_LMCYsA==/ly.emad.marsam.test-m1KL78ggpelFkBeHQjx84Q==/base.apk!/lib/x86_64:/data/app/~~xY4QA4591qTmuq68T7vXzw==/ly.emad.marsam-fORdO3pu4d1uvikHJmKhPg==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/ly.emad.marsam
+12-24 12:11:03.116  3713  3713 I ly.emad.marsam: AssetManager2(0x710683715138) locale list changing from [] to [en-US]
+12-24 12:11:03.130  3713  3713 V GraphicsEnvironment: ly.emad.marsam is not listed in per-application setting
+12-24 12:11:03.130  3713  3713 V GraphicsEnvironment: ly.emad.marsam is not listed in ANGLE allowlist or settings, returning default
+12-24 12:11:03.196  3713  3713 D nativeloader: Configuring clns-10 for other apk /system/framework/android.test.mock.jar. target_sdk_version=36, uses_libraries=ALL, library_path=/data/app/~~9BG3fkQ3VbxUkZj_LMCYsA==/ly.emad.marsam.test-m1KL78ggpelFkBeHQjx84Q==/lib/x86_64:/data/app/~~xY4QA4591qTmuq68T7vXzw==/ly.emad.marsam-fORdO3pu4d1uvikHJmKhPg==/lib/x86_64, permitted_path=/data:/mnt/expand
+12-24 12:11:03.200  3713  3713 D nativeloader: Configuring clns-11 for other apk /system/framework/android.test.runner.jar. target_sdk_version=36, uses_libraries=ALL, library_path=/data/app/~~9BG3fkQ3VbxUkZj_LMCYsA==/ly.emad.marsam.test-m1KL78ggpelFkBeHQjx84Q==/lib/x86_64:/data/app/~~xY4QA4591qTmuq68T7vXzw==/ly.emad.marsam-fORdO3pu4d1uvikHJmKhPg==/lib/x86_64, permitted_path=/data:/mnt/expand
+12-24 12:11:03.210  3713  3713 W ly.emad.marsam: ClassLoaderContext shared library size mismatch. Expected=2, found=3 (PCL[]{PCL[/system/framework/android.test.base.jar*2789897741]#PCL[/system/framework/android.test.mock.jar*3361312393]} | PCL[]{PCL[/system/framework/android.test.base.jar*2789897741]#PCL[/system/framework/android.test.mock.jar*3361312393]#PCL[/system/framework/android.test.runner.jar*895143020]{PCL[/system/framework/android.test.base.jar*2789897741]#PCL[/system/framework/android.test.mock.jar*3361312393]}};PCL[/system/framework/android.test.runner.jar*895143020:/system/framework/android.test.mock.jar*3361312393:/system/framework/android.test.base.jar*2789897741:/data/app/~~9BG3fkQ3VbxUkZj_LMCYsA==/ly.emad.marsam.test-m1KL78ggpelFkBeHQjx84Q==/base.apk*2649651088:/data/app/~~xY4QA4591qTmuq68T7vXzw==/ly.emad.marsam-fORdO3pu4d1uvikHJmKhPg==/base.apk*3676439300])
+12-24 12:11:03.212  3713  3713 W ly.emad.marsam: ClassLoaderContext classpath size mismatch. expected=0, found=1 (PCL[] | PCL[/system/framework/android.test.runner.jar*895143020]{PCL[/system/framework/android.test.base.jar*2789897741]#PCL[/system/framework/android.test.mock.jar*3361312393]#PCL[/system/framework/android.test.runner.jar*895143020]{PCL[/system/framework/android.test.base.jar*2789897741]#PCL[/system/framework/android.test.mock.jar*3361312393]}};PCL[/system/framework/android.test.runner.jar*895143020:/system/framework/android.test.mock.jar*3361312393:/system/framework/android.test.base.jar*2789897741:/data/app/~~9BG3fkQ3VbxUkZj_LMCYsA==/ly.emad.marsam.test-m1KL78ggpelFkBeHQjx84Q==/base.apk*2649651088:/data/app/~~xY4QA4591qTmuq68T7vXzw==/ly.emad.marsam-fORdO3pu4d1uvikHJmKhPg==/base.apk*3676439300])
+12-24 12:11:03.213  3713  3713 W ly.emad.marsam: ClassLoaderContext classpath size mismatch. expected=0, found=2 (PCL[] | PCL[/system/framework/android.test.runner.jar*895143020:/system/framework/android.test.mock.jar*3361312393]{PCL[/system/framework/android.test.base.jar*2789897741]#PCL[/system/framework/android.test.mock.jar*3361312393]#PCL[/system/framework/android.test.runner.jar*895143020]{PCL[/system/framework/android.test.base.jar*2789897741]#PCL[/system/framework/android.test.mock.jar*3361312393]}};PCL[/system/framework/android.test.runner.jar*895143020:/system/framework/android.test.mock.jar*3361312393:/system/framework/android.test.base.jar*2789897741:/data/app/~~9BG3fkQ3VbxUkZj_LMCYsA==/ly.emad.marsam.test-m1KL78ggpelFkBeHQjx84Q==/base.apk*2649651088:/data/app/~~xY4QA4591qTmuq68T7vXzw==/ly.emad.marsam-fORdO3pu4d1uvikHJmKhPg==/base.apk*3676439300])
+12-24 12:11:03.753  3713  3713 I ly.emad.marsam: AssetManager2(0x71068370fcd8) locale list changing from [] to [en-US]
+12-24 12:11:04.184  3713  3787 I TestRunner: started: a_everyDirection(ly.emad.marsam.EngineTest)
+12-24 12:11:04.865   675   741 I AppsFilter: interaction: PackageSetting{a088525 ly.emad.marsam/10216} -> PackageSetting{4d4dadb com.google.android.youtube/10152} BLOCKED
+12-24 12:11:04.866   675   741 I AppsFilter: interaction: PackageSetting{42852b9 ly.emad.marsam.test/10217} -> PackageSetting{4d4dadb com.google.android.youtube/10152} BLOCKED
+12-24 12:11:04.866   675   741 I AppsFilter: interaction: PackageSetting{a088525 ly.emad.marsam/10216} -> PackageSetting{9b21978 com.google.android.googlequicksearchbox/10147} BLOCKED
+12-24 12:11:04.866   675   741 I AppsFilter: interaction: PackageSetting{42852b9 ly.emad.marsam.test/10217} -> PackageSetting{9b21978 com.google.android.googlequicksearchbox/10147} BLOCKED
+12-24 12:11:04.866   675   741 I AppsFilter: interaction: PackageSetting{a088525 ly.emad.marsam/10216} -> PackageSetting{f679851 com.android.camera2/10153} BLOCKED
+12-24 12:11:04.866   675   741 I AppsFilter: interaction: PackageSetting{42852b9 ly.emad.marsam.test/10217} -> PackageSetting{f679851 com.android.camera2/10153} BLOCKED
+12-24 12:11:04.866   675   741 I AppsFilter: interaction: PackageSetting{a088525 ly.emad.marsam/10216} -> PackageSetting{2114cca com.google.android.apps.maps/10159} BLOCKED
+12-24 12:11:04.866   675   741 I AppsFilter: interaction: PackageSetting{42852b9 ly.emad.marsam.test/10217} -> PackageSetting{2114cca com.google.android.apps.maps/10159} BLOCKED
+12-24 12:11:04.866   675   741 I AppsFilter: interaction: PackageSetting{a088525 ly.emad.marsam/10216} -> PackageSetting{f2ab8b6 com.google.android.rkpdapp/10208} BLOCKED
+12-24 12:11:04.866   675   741 I AppsFilter: interaction: PackageSetting{42852b9 ly.emad.marsam.test/10217} -> PackageSetting{f2ab8b6 com.google.android.rkpdapp/10208} BLOCKED
+12-24 12:11:04.866   675   741 I AppsFilter: interaction: PackageSetting{a088525 ly.emad.marsam/10216} -> PackageSetting{c3c49b7 com.google.android.settings.intelligence/10136} BLOCKED
+12-24 12:11:04.866   675   741 I AppsFilter: interaction: PackageSetting{42852b9 ly.emad.marsam.test/10217} -> PackageSetting{c3c49b7 com.google.android.settings.intelligence/10136} BLOCKED
+12-24 12:11:06.265   675  1377 I AppsFilter: interaction: PackageSetting{a088525 ly.emad.marsam/10216} -> PackageSetting{f4478b2 com.google.android.apps.messaging/10146} BLOCKED
+12-24 12:11:06.265   675  1377 I AppsFilter: interaction: PackageSetting{42852b9 ly.emad.marsam.test/10217} -> PackageSetting{f4478b2 com.google.android.apps.messaging/10146} BLOCKED
+12-24 12:11:06.289   675  2381 I AppsFilter: interaction: PackageSetting{a088525 ly.emad.marsam/10216} -> PackageSetting{17cad41 com.google.android.apps.safetyhub/10137} BLOCKED
+12-24 12:11:06.289   675  2381 I AppsFilter: interaction: PackageSetting{42852b9 ly.emad.marsam.test/10217} -> PackageSetting{17cad41 com.google.android.apps.safetyhub/10137} BLOCKED
+12-24 12:11:09.444  3713  3787 D nativeloader: Load /data/app/~~xY4QA4591qTmuq68T7vXzw==/ly.emad.marsam-fORdO3pu4d1uvikHJmKhPg==/lib/x86_64/libmarsam.so using class loader ns clns-9 (caller=/data/app/~~xY4QA4591qTmuq68T7vXzw==/ly.emad.marsam-fORdO3pu4d1uvikHJmKhPg==/base.apk!classes3.dex): ok
+12-24 12:11:09.583  3713  3787 I ly.emad.marsam: hiddenapi: Accessing hidden field Landroid/graphics/Bitmap;->mNativePtr:J (runtime_flags=0, domain=platform, api=unsupported) from Lly/emad/marsam/Source; (domain=app) using JNI: allowed
+12-24 12:11:09.636  3713  4060 D ProfileInstaller: Installing profile for ly.emad.marsam
+12-24 12:11:11.004  3713  3787 I MARSAM  : LAB turn o=1 read=0.000 outside_max=0 kept=98.66
+12-24 12:11:11.652  3713  3787 I MARSAM  : LAB turn o=2 read=0.000 outside_max=0 kept=98.66
+12-24 12:11:12.632  3713  3787 I MARSAM  : LAB turn o=3 read=0.000 outside_max=0 kept=98.73
+12-24 12:11:13.527  3713  3718 W ly.emad.marsam: Suspending all threads took: 13.080ms
+12-24 12:11:13.770  3713  3787 I MARSAM  : LAB turn o=4 read=0.000 outside_max=0 kept=98.73
+12-24 12:11:14.759  3713  3787 I MARSAM  : LAB turn o=5 read=0.000 outside_max=0 kept=98.73
+12-24 12:11:15.443  3713  3718 W ly.emad.marsam: Suspending all threads took: 5.481ms
+12-24 12:11:15.489  3713  3787 I MARSAM  : LAB turn o=6 read=0.000 outside_max=0 kept=98.73
+12-24 12:11:16.152  3713  3787 I MARSAM  : LAB turn o=7 read=0.000 outside_max=0 kept=98.66
+12-24 12:11:16.821  3713  3787 I MARSAM  : LAB turn o=8 read=0.000 outside_max=0 kept=98.66
+12-24 12:11:16.823  3713  3787 I TestRunner: finished: a_everyDirection(ly.emad.marsam.EngineTest)
+12-24 12:11:16.827  3713  3787 I TestRunner: started: b_twelveMegapixels(ly.emad.marsam.EngineTest)
+12-24 12:11:17.868  3713  3787 I MARSAM  : LAB exact12 kept=98.613 changed_far=0.0 ms=199.486342
+12-24 12:11:17.868  3713  3787 I TestRunner: finished: b_twelveMegapixels(ly.emad.marsam.EngineTest)
+12-24 12:11:17.873  3713  3787 I TestRunner: started: c_wideColours(ly.emad.marsam.EngineTest)
+12-24 12:11:17.948   675   741 I AppsFilter: interaction: PackageSetting{a088525 ly.emad.marsam/10216} -> PackageSetting{4526509 com.google.android.apps.messaging/10146} BLOCKED
+12-24 12:11:17.948   675   741 I AppsFilter: interaction: PackageSetting{42852b9 ly.emad.marsam.test/10217} -> PackageSetting{4526509 com.google.android.apps.messaging/10146} BLOCKED
+12-24 12:11:17.949   675   741 I AppsFilter: interaction: PackageSetting{a088525 ly.emad.marsam/10216} -> PackageSetting{fd3f30e com.google.android.apps.safetyhub/10137} BLOCKED
+12-24 12:11:17.949   675   741 I AppsFilter: interaction: PackageSetting{42852b9 ly.emad.marsam.test/10217} -> PackageSetting{fd3f30e com.google.android.apps.safetyhub/10137} BLOCKED
+12-24 12:11:17.949   675   741 I AppsFilter: interaction: PackageSetting{a088525 ly.emad.marsam/10216} -> PackageSetting{c20f12f com.google.android.as/10145} BLOCKED
+12-24 12:11:17.949   675   741 I AppsFilter: interaction: PackageSetting{42852b9 ly.emad.marsam.test/10217} -> PackageSetting{c20f12f com.google.android.as/10145} BLOCKED
+12-24 12:11:18.296  3713  3787 D nativeloader: Load /data/app/~~xY4QA4591qTmuq68T7vXzw==/ly.emad.marsam-fORdO3pu4d1uvikHJmKhPg==/lib/x86_64/libonnxruntime4j_jni.so using class loader ns clns-9 (caller=/data/app/~~xY4QA4591qTmuq68T7vXzw==/ly.emad.marsam-fORdO3pu4d1uvikHJmKhPg==/base.apk): ok
+12-24 12:11:19.471   675   741 I AppsFilter: interaction: PackageSetting{a088525 ly.emad.marsam/10216} -> PackageSetting{d727a8b com.google.android.apps.messaging/10146} BLOCKED
+12-24 12:11:19.471   675   741 I AppsFilter: interaction: PackageSetting{42852b9 ly.emad.marsam.test/10217} -> PackageSetting{d727a8b com.google.android.apps.messaging/10146} BLOCKED
+12-24 12:11:24.368  3713  3787 I TestRunner: finished: c_wideColours(ly.emad.marsam.EngineTest)
+12-24 12:11:24.376  3713  3787 I TestRunner: started: d_rebuild(ly.emad.marsam.EngineTest)
+12-24 12:11:24.610   675   741 I AppsFilter: interaction: PackageSetting{a088525 ly.emad.marsam/10216} -> PackageSetting{377c573 com.google.android.apps.messaging/10146} BLOCKED
+12-24 12:11:24.610   675   741 I AppsFilter: interaction: PackageSetting{42852b9 ly.emad.marsam.test/10217} -> PackageSetting{377c573 com.google.android.apps.messaging/10146} BLOCKED
+12-24 12:11:32.241   220   220 I lowmemorykiller: lmkd data connection established
+12-24 12:11:32.281   220   220 I lowmemorykiller: Wakeup counter is reset from 72 to 0
+12-24 12:11:32.281   220   220 I lowmemorykiller: Using psi monitors for memory pressure detection
+12-24 12:11:32.281   220   220 I lowmemorykiller: Properties reinitilized
+12-24 12:11:32.281  4526  4526 I lowmemorykiller: lmkd updated properties successfully
+12-24 12:11:32.281   220   220 I lowmemorykiller: lmkd data connection dropped
+12-24 12:11:32.281   220   220 I lowmemorykiller: closing lmkd data connection
+12-24 12:11:34.445   675   741 I AppsFilter: interaction: PackageSetting{a088525 ly.emad.marsam/10216} -> PackageSetting{f9707fd com.google.android.as/10145} BLOCKED
+12-24 12:11:34.445   675   741 I AppsFilter: interaction: PackageSetting{42852b9 ly.emad.marsam.test/10217} -> PackageSetting{f9707fd com.google.android.as/10145} BLOCKED
+12-24 12:11:34.445   675   741 I AppsFilter: interaction: PackageSetting{a088525 ly.emad.marsam/10216} -> PackageSetting{26bacf2 com.google.android.photopicker/10192} BLOCKED
+12-24 12:11:34.445   675   741 I AppsFilter: interaction: PackageSetting{42852b9 ly.emad.marsam.test/10217} -> PackageSetting{26bacf2 com.google.android.photopicker/10192} BLOCKED
+12-24 12:11:35.197  3713  3787 I MARSAM  : LAB rebuild pic=1_sand.jpg size=1600x1067 psnr=13.34 ms=7065 red_left=0 outside_max=0
+12-24 12:11:44.600  3713  3787 I MARSAM  : LAB rebuild pic=2_pagoda.jpg size=1600x1067 psnr=12.71 ms=5908 red_left=0 outside_max=0
+12-24 12:11:50.413  3713  3787 I MARSAM  : LAB rebuild pic=3_lantern.jpg size=1600x1092 psnr=11.76 ms=4100 red_left=0 outside_max=0
+12-24 12:11:50.413  3713  3787 I MARSAM  : LAB rebuild_all psnr=12.61 ms=5908
+12-24 12:11:50.414  3713  3787 I TestRunner: finished: d_rebuild(ly.emad.marsam.EngineTest)
+12-24 12:11:50.415  3713  3787 I TestRunner: started: e_lightAndUndo(ly.emad.marsam.EngineTest)
+12-24 12:11:51.080  3713  3787 I MARSAM  : LAB light screen_to_file=0.749
+12-24 12:11:51.658  3713  3787 I TestRunner: finished: e_lightAndUndo(ly.emad.marsam.EngineTest)
+12-24 12:11:51.659  3713  3787 I TestRunner: started: f_twoHundredMegapixels(ly.emad.marsam.EngineTest)
+12-24 12:11:51.662  3713  4907 I ly.emad.marsam: Using smaps_rollup for pss collection
+12-24 12:11:55.778  3713  3787 I MARSAM  : LAB big file=big50.jpg open_ms=297 change_ms=2616 save_ms=649 peak_mb=540 kept=99.9495 mb=11
+12-24 12:12:06.458  3713  3787 I MARSAM  : LAB big file=big200.jpg open_ms=1449 change_ms=3526 save_ms=3776 peak_mb=886 kept=99.9523 mb=78
+12-24 12:12:06.468  3713  3787 I TestRunner: finished: f_twoHundredMegapixels(ly.emad.marsam.EngineTest)
+12-24 12:12:06.469  3713  3787 I TestRunner: started: g_things(ly.emad.marsam.EngineTest)
+12-24 12:12:13.303  3713  3787 I MARSAM  : LAB things kinds_found=47/51 ms=71 outline_ms=2034
+12-24 12:12:13.304  3713  3787 I TestRunner: finished: g_things(ly.emad.marsam.EngineTest)
+12-24 12:12:13.306  3713  3787 I TestRunner: started: h_outline(ly.emad.marsam.EngineTest)
+12-24 12:12:15.988  3713  3787 I MARSAM  : LAB outline iou=0.989
+12-24 12:12:15.988  3713  3787 I TestRunner: finished: h_outline(ly.emad.marsam.EngineTest)
+12-24 12:12:15.989  3713  3787 I TestRunner: started: k_realThings(ly.emad.marsam.EngineTest)
+12-24 12:12:17.485  3713  3787 I MARSAM  : gate read=0 letters=0 area=0.0 found=3 foundArea=0.0021343045 on=0 sheet=0.5681912 paper=0.014994131 inside=0.002817919 -> photo
+12-24 12:12:22.493  3713  3787 I MARSAM  : LAB real pic=1_sand.jpg page=false choices=3 share=0.007 ms=2872
+12-24 12:12:23.637  3713  3787 I MARSAM  : gate read=0 letters=0 area=0.0 found=1 foundArea=0.0012011245 on=0 sheet=0.6748452 paper=0.0045627933 inside=0.0016902515 -> photo
+12-24 12:12:25.546   675  2379 I AppsFilter: interaction: PackageSetting{a088525 ly.emad.marsam/10216} -> PackageSetting{c39a50 com.google.android.settings.intelligence/10136} BLOCKED
+12-24 12:12:25.546   675  2379 I AppsFilter: interaction: PackageSetting{42852b9 ly.emad.marsam.test/10217} -> PackageSetting{c39a50 com.google.android.settings.intelligence/10136} BLOCKED
+12-24 12:12:30.336  3713  3787 I MARSAM  : LAB real pic=2_pagoda.jpg page=false choices=3 share=0.036 ms=4073
+12-24 12:12:31.475  3713  3787 I MARSAM  : gate read=0 letters=0 area=0.0 found=0 foundArea=0.0 on=0 sheet=0.56700796 paper=0.0036697248 inside=1.230315E-4 -> photo
+12-24 12:12:36.582  3713  3787 I MARSAM  : LAB real pic=3_lantern.jpg page=false choices=4 share=0.028 ms=2765
+12-24 12:12:36.582  3713  3787 I TestRunner: finished: k_realThings(ly.emad.marsam.EngineTest)
+12-24 12:12:36.583  3713  3787 I TestRunner: started: a_refusalsAreFinal(ly.emad.marsam.CloudTest)
+12-24 12:12:39.358  3713  3787 I MARSAM  : LAB refused case=SAFETY asked=1 phone_ran=false
+12-24 12:12:42.053  3713  3787 I MARSAM  : LAB refused case=IMAGE_SAFETY asked=1 phone_ran=false
+12-24 12:12:44.853  3713  3787 I MARSAM  : LAB refused case=PROHIBITED_CONTENT asked=1 phone_ran=false
+12-24 12:12:47.580  3713  3787 I MARSAM  : LAB refused case=IMAGE_PROHIBITED_CONTENT asked=1 phone_ran=false
+12-24 12:12:50.337  3713  3787 I MARSAM  : LAB refused case=RECITATION asked=1 phone_ran=false
+12-24 12:12:53.036  3713  3787 I MARSAM  : LAB refused case=IMAGE_RECITATION asked=1 phone_ran=false
+12-24 12:12:55.764  3713  3787 I MARSAM  : LAB refused case=SPII asked=1 phone_ran=false
+12-24 12:12:58.483  3713  3787 I MARSAM  : LAB refused case=BLOCKLIST asked=1 phone_ran=false
+12-24 12:13:01.380  3713  3787 I MARSAM  : LAB refused case=blocked_prompt asked=1 phone_ran=false
+12-24 12:13:04.164  3713  3787 I MARSAM  : LAB refused case=blocked_prompt_2 asked=1 phone_ran=false
+12-24 12:13:06.986  3713  3787 I MARSAM  : LAB refused case=blocked_prompt_3 asked=1 phone_ran=false
+12-24 12:13:09.726  3713  3787 I MARSAM  : LAB refused case=says_no_in_words asked=1 phone_ran=false
+12-24 12:13:12.503  3713  3787 I MARSAM  : LAB refused case=error_with_policy asked=1 phone_ran=false
+12-24 12:13:12.503  3713  3787 I TestRunner: finished: a_refusalsAreFinal(ly.emad.marsam.CloudTest)
+12-24 12:13:12.504  3713  3787 I TestRunner: started: b_faultsGoToThePhone(ly.emad.marsam.CloudTest)
+12-24 12:13:17.527  3713  3787 I MARSAM  : LAB fault case=no_network by=PHONE
+12-24 12:13:22.739  3713  3787 I MARSAM  : LAB fault case=timeout by=PHONE
+12-24 12:13:27.989  3713  3787 I MARSAM  : LAB fault case=quota by=PHONE
+12-24 12:13:33.069  3713  3787 I MARSAM  : LAB fault case=free_tier_has_none by=PHONE
+12-24 12:13:38.055  3713  3787 I MARSAM  : LAB fault case=server_500 by=PHONE
+12-24 12:13:43.071  3713  3787 I MARSAM  : LAB fault case=server_503 by=PHONE
+12-24 12:13:48.092  3713  3787 I MARSAM  : LAB fault case=504 by=PHONE
+12-24 12:13:53.054  3713  3787 I MARSAM  : LAB fault case=bad_key by=PHONE
+12-24 12:13:54.966   675  2374 I AppsFilter: interaction: PackageSetting{a088525 ly.emad.marsam/10216} -> PackageSetting{e7875ee com.google.android.apps.photos/10158} BLOCKED
+12-24 12:13:54.966   675  2374 I AppsFilter: interaction: PackageSetting{42852b9 ly.emad.marsam.test/10217} -> PackageSetting{e7875ee com.google.android.apps.photos/10158} BLOCKED
+12-24 12:13:56.187   675   741 I AppsFilter: interaction: PackageSetting{a088525 ly.emad.marsam/10216} -> PackageSetting{1479bca com.google.android.apps.photos/10158} BLOCKED
+12-24 12:13:56.187   675   741 I AppsFilter: interaction: PackageSetting{42852b9 ly.emad.marsam.test/10217} -> PackageSetting{1479bca com.google.android.apps.photos/10158} BLOCKED
+12-24 12:13:58.395  3713  3787 I MARSAM  : LAB fault case=403 by=PHONE
+12-24 12:14:00.991  3713  3787 I TestRunner: finished: b_faultsGoToThePhone(ly.emad.marsam.CloudTest)
+12-24 12:14:00.992  3713  3787 I TestRunner: started: c_strangeAnswers(ly.emad.marsam.CloudTest)
+12-24 12:14:11.239  3713  3787 I TestRunner: finished: c_strangeAnswers(ly.emad.marsam.CloudTest)
+12-24 12:14:11.242  3713  3787 I TestRunner: started: d_onlyTheMarkedPlace(ly.emad.marsam.CloudTest)
+12-24 12:14:15.392  3713  3787 I TestRunner: finished: d_onlyTheMarkedPlace(ly.emad.marsam.CloudTest)
+12-24 12:14:15.393  3713  3787 I TestRunner: started: e_whatIsSent(ly.emad.marsam.CloudTest)
+12-24 12:14:17.722  3713  3787 I TestRunner: finished: e_whatIsSent(ly.emad.marsam.CloudTest)
+12-24 12:14:17.723  3713  3787 I TestRunner: started: f_keyIsLocked(ly.emad.marsam.CloudTest)
+12-24 12:14:18.012  3713  3787 I TestRunner: finished: f_keyIsLocked(ly.emad.marsam.CloudTest)
+12-24 12:14:18.013  3713  3787 I TestRunner: started: g_realDoorOffline(ly.emad.marsam.CloudTest)
+12-24 12:14:21.286  3713  3787 I MARSAM  : LAB offline why=OFFLINE
+12-24 12:14:21.315  3713  3787 I TestRunner: finished: g_realDoorOffline(ly.emad.marsam.CloudTest)
+12-24 12:14:21.341   675  2038 I ActivityManager: Force stopping ly.emad.marsam appid=10216 user=0: finished inst
+12-24 12:14:21.347  3689  3689 I AndroidRuntime: VM exiting with result code 0.
+12-24 12:14:21.357   675  2038 I ActivityManager: Killing 3713:ly.emad.marsam/u0a216 (adj 0): stop ly.emad.marsam due to finished inst
+12-24 12:14:21.432   675  2039 V ActivityManager: Got obituary of 3713:ly.emad.marsam

@@ -1,0 +1,44 @@
+LAB turn o=1 read=0.000 outside_max=0 kept=98.66
+LAB turn o=2 read=0.000 outside_max=0 kept=98.66
+LAB turn o=3 read=0.000 outside_max=0 kept=98.73
+LAB turn o=4 read=0.000 outside_max=0 kept=98.73
+LAB turn o=5 read=0.000 outside_max=0 kept=98.73
+LAB turn o=6 read=0.000 outside_max=0 kept=98.73
+LAB turn o=7 read=0.000 outside_max=0 kept=98.66
+LAB turn o=8 read=0.000 outside_max=0 kept=98.66
+LAB exact12 kept=98.613 changed_far=0.0 ms=199.486342
+LAB rebuild pic=1_sand.jpg size=1600x1067 psnr=13.34 ms=7065 red_left=0 outside_max=0
+LAB rebuild pic=2_pagoda.jpg size=1600x1067 psnr=12.71 ms=5908 red_left=0 outside_max=0
+LAB rebuild pic=3_lantern.jpg size=1600x1092 psnr=11.76 ms=4100 red_left=0 outside_max=0
+LAB rebuild_all psnr=12.61 ms=5908
+LAB light screen_to_file=0.749
+LAB big file=big50.jpg open_ms=297 change_ms=2616 save_ms=649 peak_mb=540 kept=99.9495 mb=11
+LAB big file=big200.jpg open_ms=1449 change_ms=3526 save_ms=3776 peak_mb=886 kept=99.9523 mb=78
+LAB things kinds_found=47/51 ms=71 outline_ms=2034
+LAB outline iou=0.989
+LAB real pic=1_sand.jpg page=false choices=3 share=0.007 ms=2872
+LAB real pic=2_pagoda.jpg page=false choices=3 share=0.036 ms=4073
+LAB real pic=3_lantern.jpg page=false choices=4 share=0.028 ms=2765
+LAB refused case=SAFETY asked=1 phone_ran=false
+LAB refused case=IMAGE_SAFETY asked=1 phone_ran=false
+LAB refused case=PROHIBITED_CONTENT asked=1 phone_ran=false
+LAB refused case=IMAGE_PROHIBITED_CONTENT asked=1 phone_ran=false
+LAB refused case=RECITATION asked=1 phone_ran=false
+LAB refused case=IMAGE_RECITATION asked=1 phone_ran=false
+LAB refused case=SPII asked=1 phone_ran=false
+LAB refused case=BLOCKLIST asked=1 phone_ran=false
+LAB refused case=blocked_prompt asked=1 phone_ran=false
+LAB refused case=blocked_prompt_2 asked=1 phone_ran=false
+LAB refused case=blocked_prompt_3 asked=1 phone_ran=false
+LAB refused case=says_no_in_words asked=1 phone_ran=false
+LAB refused case=error_with_policy asked=1 phone_ran=false
+LAB fault case=no_network by=PHONE
+LAB fault case=timeout by=PHONE
+LAB fault case=quota by=PHONE
+LAB fault case=free_tier_has_none by=PHONE
+LAB fault case=server_500 by=PHONE
+LAB fault case=server_503 by=PHONE
+LAB fault case=504 by=PHONE
+LAB fault case=bad_key by=PHONE
+LAB fault case=403 by=PHONE
+LAB offline why=OFFLINE
