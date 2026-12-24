@@ -9,12 +9,22 @@ def paper(im):
     s = fit(im, 320).astype(int); l = (s[..., 0] * 77 + s[..., 1] * 150 + s[..., 2] * 29) >> 8; top = np.sort(l.ravel())[-max(1, l.size // 20)]
     if top < 90: return 0.
     mx, mn = s.max(2), s.min(2); q = (l > top * .72) & (mx - mn < mx * .2); f = np.zeros_like(q); f[1:-1, 1:-1] = q[1:-1, 1:-1] & (abs(l[1:-1, 1:-1] - l[1:-1, 2:]) < 7) & (abs(l[1:-1, 1:-1] - l[2:, 1:-1]) < 7) & (abs(l[1:-1, 1:-1] - l[1:-1, :-2]) < 7) & (abs(l[1:-1, 1:-1] - l[:-2, 1:-1]) < 7); return float(f.mean())
+def ok(t, c): return c >= .85 and sum(k.isalnum() for k in t) >= 3
+def best(c):
+    # as it stands, then upside down; a standing strip is laid down both ways
+    if min(c.shape[:2]) <= 4: return '', 0
+    turns = [c, c[::-1, ::-1]] if c.shape[1] >= 1.3 * c.shape[0] else [c, np.rot90(c), np.rot90(c, 3), c[::-1, ::-1]]; r = ('', 0)
+    for k in turns:
+        t, cf = W(np.ascontiguousarray(k))
+        if ok(t, cf): return t, cf
+        if cf > r[1]: r = (t, cf)
+    return r
 def one(im, name):
     im = fit(im, 2048); H, WW = im.shape[:2]; a = rgba(im); q = np.zeros(8, np.float32); s = L.g_page(a.ctypes.data_as(ctypes.c_void_p), WW, H, q.ctypes.data_as(ctypes.c_void_p)); b = a.copy(); L.g_clean(b.ctypes.data_as(ctypes.c_void_p), WW, H, 1); Z = []
     for p, src, thr in ((1, im, .55), (2, b[..., :3].copy(), .62)):
         z = ocr.det(src, box=thr)
         for k, (Q, sc) in enumerate(sorted(z, key=lambda t: -t[1])[:24]):
-            c = ocr.crop(src, Q, (.25, .08)); t, cf = W(c) if min(c.shape[:2]) > 4 else ('', 0); g = cv2.cvtColor(c, cv2.COLOR_RGB2GRAY); Z.append(dict(p=p, s=round(sc, 3), q=[round(float(v), 1) for v in Q.ravel()], t=t, c=round(cf, 3), gap=round(float(np.percentile(g, 99) - np.percentile(g, 1)) / 255, 3)))
+            c = ocr.crop(src, Q, (.25, .08)); t, cf = best(c); g = cv2.cvtColor(c, cv2.COLOR_RGB2GRAY); Z.append(dict(p=p, s=round(sc, 3), q=[round(float(v), 1) for v in Q.ravel()], t=t, c=round(cf, 3), gap=round(float(np.percentile(g, 99) - np.percentile(g, 1)) / 255, 3)))
     # paper only inside the sheet that was found
     inn = 0.
     if s > .3: P = q.reshape(4, 2); x0, y0 = P.min(0).clip(0); x1, y1 = P.max(0); c = im[int(y0):int(y1) + 1, int(x0):int(x1) + 1]; inn = paper(c) if min(c.shape[:2]) > 8 else 0.
