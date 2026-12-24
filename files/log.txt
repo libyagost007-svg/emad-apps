@@ -1,0 +1,159 @@
+api36 TYPE kind=ed pages=1 median=3.6ms p90=8.2ms max=24.8ms pss=79MB
+api36 TYPE kind=ed pages=1 median=2.9ms p90=5.3ms max=7.4ms pss=81MB
+api36 TYPE kind=ed pages=5 median=2.9ms p90=4.9ms max=6.2ms pss=79MB
+api36 TYPE kind=ed pages=25 median=3.1ms p90=4.3ms max=6.3ms pss=80MB
+api36 TYPE kind=ed pages=100 median=5.0ms p90=8.7ms max=12.0ms pss=93MB
+api36 TYPE kind=field pages=1 median=14.4ms p90=38.2ms max=45.8ms pss=85MB
+api36 TYPE kind=field pages=1 median=9.4ms p90=18.0ms max=36.3ms pss=81MB
+api36 TYPE kind=field pages=5 median=12.8ms p90=20.7ms max=28.2ms pss=81MB
+api36 TYPE kind=field pages=25 median=48.0ms p90=68.3ms max=78.0ms pss=95MB
+api36 TYPE kind=field pages=100 median=290.2ms p90=313.9ms max=352.6ms pss=123MB
+api36 TYPE kind=edit pages=1 median=6.3ms p90=11.0ms max=32.8ms pss=89MB
+api36 TYPE kind=edit pages=1 median=4.3ms p90=5.3ms max=9.3ms pss=83MB
+api36 TYPE kind=edit pages=5 median=8.0ms p90=10.2ms max=11.0ms pss=82MB
+api36 TYPE kind=edit pages=25 median=33.9ms p90=38.9ms max=45.2ms pss=86MB
+api36 TYPE kind=edit pages=100 median=120.6ms p90=178.1ms max=182.7ms pss=91MB
+api36 TYPE kind=blocks pages=1 median=2.9ms p90=3.3ms max=6.4ms pss=84MB
+api36 TYPE kind=blocks pages=1 median=2.8ms p90=3.3ms max=5.9ms pss=84MB
+api36 TYPE kind=blocks pages=5 median=2.8ms p90=3.4ms max=6.4ms pss=82MB
+api36 TYPE kind=blocks pages=25 median=2.9ms p90=3.9ms max=4.1ms pss=95MB
+api36 TYPE kind=blocks pages=100 median=2.5ms p90=2.9ms max=3.3ms pss=82MB
+api36 IME session=true keyboardShown=true
+api36 IME compose ok=true composingLeft=-1
+api36 IME delete ok=false head=«مرحبالأقسام بح» calls=[finish, select, compose, compose, compose, commit, delete]
+api36 IME enter+backspace paragraphs 12 -> 13 -> 12 sum=1809 text=1809
+api36 IME relaid after one letter=1 of 12
+api36 SELECT across paragraphs, table, picture: 11 breaks, objects=3
+api36 CELL typed=true composing=true calls=15
+api36 MIDAD typed «» pars=1 calls={}
+api36 FUZZ 3000 edits, wrong=0 
+api36 JUSTIFY amiri.ttf line ink (2, 894) plain (89, 894) cursorStart=900 cursorEnd=87 plainEnd=87 back=0
+api36 JUSTIFY cairo.ttf line ink (2, 897) plain (76, 897) cursorStart=900 cursorEnd=74 plainEnd=74 back=0
+api36 JUSTIFY plex.ttf line ink (2, 896) plain (49, 896) cursorStart=900 cursorEnd=47 plainEnd=47 back=0
+api36 JCURSOR amiri.ttf n=160 android median=17.0 max=86.67969 | corrected median=17.0 p95=71.12109 max=86.67969
+api36 JCURSOR cairo.ttf n=157 android median=21.0 max=102.0 | corrected median=21.0 p95=86.0 max=102.0
+api36 JCURSOR plex.ttf n=161 android median=18.0 max=155.0 | corrected median=17.999939 p95=72.796875 max=154.99994
+api36 HAMZA tajawal size100 cutTop/cutBottom px: pad=true (1, 0) pad=false (37, 0)
+api36 HAMZA amiri size100 cutTop/cutBottom px: pad=true (0, 0) pad=false (20, 0)
+api36 HAMZA cairo size100 cutTop/cutBottom px: pad=true (0, 0) pad=false (0, 0)
+api36 HAMZA almarai size100 cutTop/cutBottom px: pad=true (0, 0) pad=false (12, 9)
+api36 HAMZA plex size100 cutTop/cutBottom px: pad=true (8, 0) pad=false (8, 0)
+api36 FIELD styled ok spans=1812
+api36 PDFOUT amiri.ttf pages=1 ms=67 bytes=48772
+api36 PDFOUT almarai.ttf pages=1 ms=13 bytes=24753
+api36 PDFOUT plex.ttf pages=1 ms=9 bytes=27670
+api36 PDFOUT long pages=82 ms=201 bytes=349537 paragraphsSplitAcrossPages=1
+api36 PDFFIX amiri.ttf fonts=1 glyphs=169 learn=20ms write=54ms
+api36 PDFFIX almarai.ttf fonts=1 glyphs=115 learn=11ms write=23ms
+api36 PDFFIX plex.ttf fonts=1 glyphs=120 learn=7ms write=11ms
+api36 PDFFIX cairo.ttf fonts=1 glyphs=120 learn=5ms write=7ms
+api36 PDFFIX long fonts=1 glyphs=152 learn=31ms write=70ms
+api36 PRINT layout media=NA_LETTER
+api36 PRINT written
+api36 ISO uid=99003 isolated=true files=null net=SocketException:socket failed: EACCES (Permission denied)
+api36 IMPORT bad_bomb.pdf pdfbox 254ms len=61 ERR IOException Maximum allowed scratch file memory exceeded.
+api36 IMPORT bad_bomb.pdf system 1766ms len=16 ok
+api36 IMPORT bad_cut.pdf pdfbox 25ms len=61 ERR IOException Missing root object specification in trailer.
+api36 IMPORT bad_cut.pdf system 1ms len=44 ERR IOException Unable to load the document!
+api36 IMPORT bad_empty.pdf pdfbox 0ms len=61 ERR IOException Error: End-of-File, expected line at offset 0
+api36 IMPORT bad_empty.pdf system 1ms len=44 ERR IOException Unable to load the document!
+api36 IMPORT bad_locked.pdf pdfbox 8ms len=74 ERR InvalidPasswordException Cannot decrypt PDF, the password is incorrect
+api36 IMPORT bad_locked.pdf system 0ms len=58 ERR SecurityException Password required to access document
+api36 IMPORT bad_notpdf.pdf pdfbox 2ms len=64 ERR IOException Error: End-of-File, expected line at offset 5004
+api36 IMPORT bad_notpdf.pdf system 1ms len=44 ERR IOException Unable to load the document!
+api36 IMPORT cr_almarai.pdf pdfbox 76ms len=622 ok
+api36 IMPORT cr_almarai.pdf system 15ms len=311 ok
+api36 IMPORT cr_amiri.pdf pdfbox 44ms len=623 ok
+api36 IMPORT cr_amiri.pdf system 11ms len=637 ok
+api36 IMPORT cr_cairo.pdf pdfbox 43ms len=622 ok
+api36 IMPORT cr_cairo.pdf system 10ms len=312 ok
+api36 IMPORT fz_00.pdf pdfbox 2ms len=61 ERR IOException Missing root object specification in trailer.
+api36 IMPORT fz_00.pdf system 1ms len=44 ERR IOException Unable to load the document!
+api36 IMPORT fz_01.pdf pdfbox 36ms len=61 ERR IOException Missing root object specification in trailer.
+api36 IMPORT fz_01.pdf system 5ms len=16 ok
+api36 IMPORT fz_02.pdf pdfbox 8ms len=104 ERR IOException Unknown dir object c='>' cInt=62 peek='>' peekInt=62 at offset 1483 (start offset: 1483)
+api36 IMPORT fz_02.pdf system 1ms len=44 ERR IOException Unable to load the document!
+api36 IMPORT fz_03.pdf pdfbox 102ms len=54 ERR IOException expected='>' actual='T' at offset 1869
+api36 IMPORT fz_03.pdf system 9ms len=316 ok
+api36 IMPORT fz_04.pdf pdfbox 12ms len=80 ERR IOException java.util.zip.DataFormatException: invalid distance too far back
+api36 IMPORT fz_04.pdf system 8ms len=16 ok
+api36 IMPORT fz_05.pdf pdfbox 46ms len=104 ERR IOException Unknown dir object c='>' cInt=62 peek='>' peekInt=62 at offset 1898 (start offset: 1898)
+api36 IMPORT fz_05.pdf system 2ms len=44 ERR IOException Unable to load the document!
+api36 IMPORT fz_06.pdf pdfbox 15ms len=55 ERR IOException expected='R' actual='ã' at offset 23028
+api36 IMPORT fz_06.pdf system 8ms len=289 ok
+api36 IMPORT fz_07.pdf pdfbox 28ms len=54 ERR IOException expected='>' actual=' ' at offset 2550
+api36 IMPORT fz_07.pdf system 10ms len=558 ok
+api36 IMPORT fz_08.pdf pdfbox 18ms len=0 ok
+api36 IMPORT fz_08.pdf system 1ms len=44 ERR IOException Unable to load the document!
+api36 IMPORT fz_09.pdf pdfbox 8ms len=106 ERR IOException Unknown dir object c='>' cInt=62 peek='>' peekInt=62 at offset 21955 (start offset: 21955)
+api36 IMPORT fz_09.pdf system 1ms len=44 ERR IOException Unable to load the document!
+api36 IMPORT fz_10.pdf pdfbox 10ms len=80 ERR IOException java.util.zip.DataFormatException: invalid distance too far back
+api36 IMPORT fz_10.pdf system 6ms len=151 ok
+api36 IMPORT fz_11.pdf pdfbox 5ms len=55 ERR IOException expected='>' actual=' ' at offset 21631
+api36 IMPORT fz_11.pdf system 6ms len=16 ok
+api36 IMPORT fz_12.pdf pdfbox 9ms len=80 ERR IOException java.util.zip.DataFormatException: invalid distance too far back
+api36 IMPORT fz_12.pdf system 6ms len=37 ok
+api36 IMPORT fz_13.pdf pdfbox 9ms len=106 ERR IOException Unknown dir object c='>' cInt=62 peek='>' peekInt=62 at offset 22882 (start offset: 22882)
+api36 IMPORT fz_13.pdf system 9ms len=461 ok
+api36 IMPORT fz_14.pdf pdfbox 7ms len=80 ERR IOException java.util.zip.DataFormatException: invalid distance too far back
+api36 IMPORT fz_14.pdf system 7ms len=151 ok
+api36 IMPORT fz_15.pdf pdfbox 9ms len=0 ok
+api36 IMPORT fz_15.pdf system 5ms len=16 ok
+api36 IMPORT fz_16.pdf pdfbox 10ms len=52 ERR IOException Invalid filter: COSName{FlatËDecode}
+api36 IMPORT fz_16.pdf system 1ms len=44 ERR IOException Unable to load the document!
+api36 IMPORT fz_17.pdf pdfbox 9ms len=55 ERR IOException expected='R' actual='.' at offset 21816
+api36 IMPORT fz_17.pdf system 7ms len=37 ok
+api36 IMPORT fz_18.pdf pdfbox 19ms len=106 ERR IOException Unknown dir object c=']' cInt=93 peek=']' peekInt=93 at offset 21626 (start offset: 21626)
+api36 IMPORT fz_18.pdf system 1ms len=44 ERR IOException Unable to load the document!
+api36 IMPORT fz_19.pdf pdfbox 39ms len=638 ok
+api36 IMPORT fz_19.pdf system 14ms len=595 ok
+api36 IMPORT fz_20.pdf pdfbox 23ms len=68 ERR IOException Missing closing bracket for hex string. Reached EOS.
+api36 IMPORT fz_20.pdf system 11ms len=263 ok
+api36 IMPORT fz_21.pdf pdfbox 46ms len=104 ERR IOException Unknown dir object c='>' cInt=62 peek='>' peekInt=62 at offset 4226 (start offset: 4226)
+api36 IMPORT fz_21.pdf system 1ms len=44 ERR IOException Unable to load the document!
+api36 IMPORT fz_22.pdf pdfbox 7ms len=32 ERR IOException Not a number: 0E
+api36 IMPORT fz_22.pdf system 6ms len=37 ok
+api36 IMPORT fz_23.pdf pdfbox 6ms len=55 ERR IOException expected='>' actual=' ' at offset 21755
+api36 IMPORT fz_23.pdf system 7ms len=16 ok
+api36 IMPORT lo_almarai.pdf pdfbox 20ms len=637 ok
+api36 IMPORT lo_almarai.pdf system 13ms len=635 ok
+api36 IMPORT lo_amiri.pdf pdfbox 17ms len=639 ok
+api36 IMPORT lo_amiri.pdf system 8ms len=632 ok
+api36 IMPORT lo_cairo.pdf pdfbox 37ms len=638 ok
+api36 IMPORT lo_cairo.pdf system 9ms len=635 ok
+api36 IMPORT scan.pdf pdfbox 2ms len=1 ok
+api36 IMPORT scan.pdf system 19ms len=16 ok
+api36 IMPORT own_amiri.ttf.pdf pdfbox 51ms len=623 ok
+api36 IMPORT own_amiri.ttf.pdf system 10ms len=17 ok
+api36 IMPORT own_almarai.ttf.pdf pdfbox 23ms len=622 ok
+api36 IMPORT own_almarai.ttf.pdf system 17ms len=653 ok
+api36 IMPORT own_plex.ttf.pdf pdfbox 26ms len=624 ok
+api36 IMPORT own_plex.ttf.pdf system 13ms len=666 ok
+api36 IMPORT own_cairo.ttf.pdf pdfbox 36ms len=622 ok
+api36 IMPORT own_cairo.ttf.pdf system 9ms len=662 ok
+api36 ISO kill: DIED DeadObjectException then uid=99004 isolated=true files=
+api36 ISO hang: TIMEOUT stopped after 3002ms then uid=99005 isolated=true files=
+api36 KHANA cr_almarai.pdf 275ms len=621 تقرير المتابعة الشهري اجتمعت لجنة المتابعة صباح اليوم في مقر
+api36 KHANA cr_amiri.pdf 102ms len=623 تقرير المتابعة الشهري اجتمعت لجنة المتابعة صباح اليوم في مقر
+api36 KHANA cr_cairo.pdf 104ms len=621 تقرير المتابعة الشهري اجتمعت لجنة المتابعة صباح اليوم في مقر
+api36 KHANA fixed_almarai.ttf.pdf 60ms len=621 تقرير المتابعة الشهري اجتمعت لجنة المتابعة صباح اليوم في مقر
+api36 KHANA fixed_amiri.ttf.pdf 75ms len=621 تقرير المتابعة الشهري اجتمعت لجنة المتابعة صباح اليوم في مقر
+api36 KHANA fixed_cairo.ttf.pdf 56ms len=621 تقرير المتابعة الشهري اجتمعت لجنة المتابعة صباح اليوم في مقر
+api36 KHANA fixed_plex.ttf.pdf 72ms len=621 تقرير المتابعة الشهري اجتمعت لجنة المتابعة صباح اليوم في مقر
+api36 KHANA lo_almarai.pdf 62ms len=621 تقرير المتابعة الشهري اجتمعت لجنة المتابعة صباح اليوم في مقر
+api36 KHANA lo_amiri.pdf 46ms len=621 تقرير المتابعة الشهري اجتمعت لجنة المتابعة صباح اليوم في مقر
+api36 KHANA lo_cairo.pdf 43ms len=621 تقرير المتابعة الشهري اجتمعت لجنة المتابعة صباح اليوم في مقر
+api36 KHANA scan.pdf 3ms len=23 [picture page: no text]
+api36 DB insert 900 blocks 18.1ms
+api36 DB open doc 4.5ms
+api36 DB save one block median 0.86ms, whole doc (307 KB) median 1.96ms
+api36 DB 3MB row bundled: Success(1500000)
+api36 DB 3MB row framework: Failure(android.database.sqlite.SQLiteBlobTooBigException: Row too big to fit into CursorWindow requiredPos=0, totalRows=1)
+api36 DB framework fts5: Failure(android.database.sqlite.SQLiteException: no such module: fts5 (code 1 SQLITE_ERROR))
+api36 SEARCH «احمد» hits=1 target=true 1.0ms
+api36 SEARCH «أحمد» hits=1 target=true 0.6ms
+api36 SEARCH «عثمان» hits=1 target=true 0.6ms
+api36 SEARCH «مراجعه» hits=401 target=true 1.1ms
+api36 SEARCH «المراجعة» hits=1 target=true 0.4ms
+api36 SEARCH «نهائي» hits=1 target=true 0.4ms
+api36 SEARCH «راجع» hits=401 target=true 1.1ms
