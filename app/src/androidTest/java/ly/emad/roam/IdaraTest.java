@@ -235,12 +235,29 @@ public class IdaraTest {
         SystemClock.sleep(600);
     }
 
+    /** الشاشة اللي قدامك توا (RESUMED) من نوع معيّن، أو null. */
+    private static Activity resumed(Class<?> cls) {
+        AtomicReference<Activity> r = new AtomicReference<>();
+        ins.runOnMainSync(() -> {
+            for (Activity x : androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance()
+                    .getActivitiesInStage(androidx.test.runner.lifecycle.Stage.RESUMED))
+                if (cls.isInstance(x) && !x.isFinishing()) r.set(x);
+        });
+        return r.get();
+    }
+
+    private static Activity waitResumed(Class<?> cls, String why) {
+        AtomicReference<Activity> r = new AtomicReference<>();
+        boolean ok = waitFor(() -> { r.set(resumed(cls)); return r.get() != null; }, 10000);
+        assertTrue(why + ": go=" + Tabs.lastGo, ok);
+        SystemClock.sleep(1200);
+        return r.get();
+    }
+
     /** 1.0 كان السحب يوقف عند «التطبيقات»: شاشة سُبات والمنظف ما فيهمش سحب. توا يمشي الست في الاتجاهين. */
     @Test(timeout = 180000) public void t03_swipeThroughAllSixBothWays() {
         Tabs.lastGo = "";
         MainActivity a = openMain();
-        Instrumentation.ActivityMonitor subat = ins.addMonitor(ly.emad.subat.MainActivity.class.getName(), null, false);
-        Instrumentation.ActivityMonitor names = ins.addMonitor(ly.emad.munazzif.MainActivity.class.getName(), null, false);
         try {
             assertEquals(0, a.tab);
             swipeOn(a, -1, 0.45f);
@@ -250,46 +267,37 @@ public class IdaraTest {
             swipeOn(a, 1, 0.45f);
             assertTrue("الشبكة ← المراقبة", waitFor(() -> a.tab == 3, 3000));
             swipeOn(a, 1, 0.45f);
-            Activity s = ins.waitForMonitorWithTimeout(subat, 10000);
-            assertNotNull("المراقبة ← التطبيقات", s);
-            SystemClock.sleep(2000);
+            Activity s = waitResumed(ly.emad.subat.MainActivity.class, "المراقبة ← التطبيقات");
+            SystemClock.sleep(800);
             // فوق القائمة: التمرير العمودي يقعد في التطبيقات
             scrollOn(s);
             assertFalse("التمرير بدّل التبويب", s.isFinishing());
             swipeOn(s, 1, 0.55f);
-            Activity m = ins.waitForMonitorWithTimeout(names, 10000);
-            assertNotNull("التطبيقات ← الأسماء (هني كان يوقف)", m);
+            Activity m = waitResumed(ly.emad.munazzif.MainActivity.class, "التطبيقات ← الأسماء (هني كان يوقف)");
             assertTrue("سُبات اتسكر", waitFor(s::isDestroyed, 8000));
-            SystemClock.sleep(1500);
-            MainActivity.shown = null;
             swipeOn(m, 1, 0.5f);
-            assertTrue("الأسماء ← الأزرار", waitFor(() -> MainActivity.shown != null && MainActivity.shown.tab == 4, 10000));
-            MainActivity b = MainActivity.shown;
-            SystemClock.sleep(800);
+            MainActivity b = (MainActivity) waitResumed(MainActivity.class, "الأسماء ← الأزرار");
+            assertEquals("الأسماء ← الأزرار", 4, b.tab);
             swipeOn(b, 1, 0.45f);
             assertEquals("بعد الأزرار ما فيش تبويب", 4, b.tab);
             // ورا: الأزرار ← الأسماء ← التطبيقات ← المراقبة
             swipeOn(b, -1, 0.45f);
-            Activity m2 = ins.waitForMonitorWithTimeout(names, 10000);
-            assertNotNull("الأزرار ← الأسماء: tab=" + b.tab + " go=" + Tabs.lastGo + " shown=" + (MainActivity.shown == b) + " finishing=" + b.isFinishing()
-                    + " top=" + shell("dumpsys activity activities | grep -E 'topResumedActivity|mResumedActivity' | head -3"), m2);
-            SystemClock.sleep(1500);
+            Activity m2 = waitResumed(ly.emad.munazzif.MainActivity.class, "الأزرار ← الأسماء");
             swipeOn(m2, -1, 0.5f);
-            Activity s2 = ins.waitForMonitorWithTimeout(subat, 10000);
-            assertNotNull("الأسماء ← التطبيقات", s2);
-            SystemClock.sleep(2000);
-            MainActivity.shown = null;
+            Activity s2 = waitResumed(ly.emad.subat.MainActivity.class, "الأسماء ← التطبيقات");
+            SystemClock.sleep(800);
             swipeOn(s2, -1, 0.3f);
-            assertTrue("التطبيقات ← المراقبة", waitFor(() -> MainActivity.shown != null && MainActivity.shown.tab == 3, 10000));
-            MainActivity c = MainActivity.shown;
+            MainActivity c = (MainActivity) waitResumed(MainActivity.class, "التطبيقات ← المراقبة");
+            assertEquals("التطبيقات ← المراقبة", 3, c.tab);
             swipeOn(c, -1, 0.45f);
             assertTrue("المراقبة ← الشبكة", waitFor(() -> c.tab == 1 || c.tab == 2, 3000));
             swipeOn(c, -1, 0.45f);
             assertTrue("الشبكة ← الخطوط", waitFor(() -> c.tab == 0, 3000));
         } finally {
-            ins.removeMonitor(subat);
-            ins.removeMonitor(names);
-            ins.runOnMainSync(() -> { if (MainActivity.shown != null) MainActivity.shown.finish(); });
+            ins.runOnMainSync(() -> {
+                for (Activity x : androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance()
+                        .getActivitiesInStage(androidx.test.runner.lifecycle.Stage.RESUMED)) x.finish();
+            });
             shell("input keyevent KEYCODE_HOME");
             SystemClock.sleep(800);
         }
