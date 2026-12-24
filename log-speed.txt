@@ -1,0 +1,68 @@
+[0;93m2026-12-24 10:42:24.687171396 [W:onnxruntime:Default, device_discovery.cc:95 GetPciBusId] Skipping pci_bus_id for PCI path at "/sys/devices/LNXSYSTM:00/LNXSYBUS:00/ACPI0004:00/MSFT1000:00/5620e0c7-8062-4dce-aeb7-520c7ef76171" because filename "5620e0c7-8062-4dce-aeb7-520c7ef76171" did not match expected pattern of [0-9a-f]+:[0-9a-f]+:[0-9a-f]+[.][0-9a-f]+[m
+MI-GAN {'ms': 272, 'MB': 26.6}
+LaMa {'ms': 3393, 'MB': 208.0}
+U2-Net-p {'ms': 251, 'MB': 4.6}
+slim encoder {'ms': 1035, 'MB': 23.3}
+slim decoder {'ms': 28, 'MB': 16.6}
+slimq encoder {'ms': 872, 'MB': 8.9}
+slimq decoder {'ms': 18, 'MB': 4.9}
+MobileSAM encoder {'ms': 597, 'MB': 28.2}
+YOLOX-nano {'ms': 12, 'MB': 3.7}
+YOLOX-tiny {'ms': 43, 'MB': 20.2}
+YOLOX-s {'ms': 163, 'MB': 35.9}
+dfine {'ms': 61, 'MB': 15.3}
+dfineq {'ms': 46, 'MB': 4.5}
+{
+ "MI-GAN": {
+  "ms": 272,
+  "MB": 26.6
+ },
+ "LaMa": {
+  "ms": 3393,
+  "MB": 208.0
+ },
+ "U2-Net-p": {
+  "ms": 251,
+  "MB": 4.6
+ },
+ "slim encoder": {
+  "ms": 1035,
+  "MB": 23.3
+ },
+ "slim decoder": {
+  "ms": 28,
+  "MB": 16.6
+ },
+ "slimq encoder": {
+  "ms": 872,
+  "MB": 8.9
+ },
+ "slimq decoder": {
+  "ms": 18,
+  "MB": 4.9
+ },
+ "MobileSAM encoder": {
+  "ms": 597,
+  "MB": 28.2
+ },
+ "YOLOX-nano": {
+  "ms": 12,
+  "MB": 3.7
+ },
+ "YOLOX-tiny": {
+  "ms": 43,
+  "MB": 20.2
+ },
+ "YOLOX-s": {
+  "ms": 163,
+  "MB": 35.9
+ },
+ "dfine": {
+  "ms": 61,
+  "MB": 15.3
+ },
+ "dfineq": {
+  "ms": 46,
+  "MB": 4.5
+ }
+}

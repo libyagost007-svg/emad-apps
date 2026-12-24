@@ -1,0 +1,54 @@
+{
+ "MI-GAN": {
+  "ms": 272,
+  "MB": 26.6
+ },
+ "LaMa": {
+  "ms": 3393,
+  "MB": 208.0
+ },
+ "U2-Net-p": {
+  "ms": 251,
+  "MB": 4.6
+ },
+ "slim encoder": {
+  "ms": 1035,
+  "MB": 23.3
+ },
+ "slim decoder": {
+  "ms": 28,
+  "MB": 16.6
+ },
+ "slimq encoder": {
+  "ms": 872,
+  "MB": 8.9
+ },
+ "slimq decoder": {
+  "ms": 18,
+  "MB": 4.9
+ },
+ "MobileSAM encoder": {
+  "ms": 597,
+  "MB": 28.2
+ },
+ "YOLOX-nano": {
+  "ms": 12,
+  "MB": 3.7
+ },
+ "YOLOX-tiny": {
+  "ms": 43,
+  "MB": 20.2
+ },
+ "YOLOX-s": {
+  "ms": 163,
+  "MB": 35.9
+ },
+ "dfine": {
+  "ms": 61,
+  "MB": 15.3
+ },
+ "dfineq": {
+  "ms": 46,
+  "MB": 4.5
+ }
+}
