@@ -103,8 +103,11 @@ fun EditorView(
     val scroll = rememberScrollableState { d -> -engine.scrollBy(-d) }
     val art = remember(engine) { Art(engine) }
 
-    // الاسم على الإطار لا على النص، حتى يقرأ قارئ الشاشة المكتوب نفسه
-    Box(modifier.clipToBounds().semantics { contentDescription = labels.document }) {
+    // الاسم والتمرير على الإطار، والنص وحده حقل كتابة: لو اجتمعا في عنصر واحد لأعلنه قارئ الشاشة منطقة تمرير لا حقلًا
+    Box(modifier.clipToBounds().semantics {
+        engine.version.intValue; contentDescription = labels.document
+        verticalScrollAxisRange = ScrollAxisRange({ engine.progress }, { if (engine.fits) 0f else 1f }); scrollBy { _, y -> engine.scrollBy(y) != 0f }
+    }) {
         Layout(
             modifier = Modifier
                 .semantics {
@@ -112,8 +115,6 @@ fun EditorView(
                     isEditable = true
                     val (a, b) = engine.visibleRange()
                     editableText = AnnotatedString(engine.text.substring(a, b)); textSelectionRange = TextRange((engine.selectionStart - a).coerceIn(0, b - a), (engine.selectionEnd - a).coerceIn(0, b - a))
-                    verticalScrollAxisRange = ScrollAxisRange({ engine.progress }, { if (engine.fits) 0f else 1f })
-                    scrollBy { _, y -> engine.scrollBy(y) != 0f }
                     onClick { focus.requestFocus(); engine.showKeyboard?.invoke(); true }
                     setText { engine.replaceRange(a, b, it.text); true }
                     insertTextAtCursor { engine.insert(it.text); true }

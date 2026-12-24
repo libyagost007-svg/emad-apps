@@ -55,7 +55,14 @@ object Kit {
     fun activity(): MainActivity = ui { androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(androidx.test.runner.lifecycle.Stage.RESUMED).first() as MainActivity }
     fun home() { dev.pressHome(); Thread.sleep(700) }
 
-    fun find(s: BySelector, ms: Long = 10000): UiObject2? { val end = System.currentTimeMillis() + ms; while (true) { unblock(); dev.findObject(s)?.let { return it }; if (System.currentTimeMillis() > end) return null; Thread.sleep(80) } }
+    /** ما رسمه التطبيق فعلًا، من شجرته هو لا من نسخة UiAutomator المخبأة. */
+    fun drawn(t: String): Boolean = ui {
+        fun roots(v: android.view.View): List<androidx.compose.ui.node.RootForTest> = (if (v is androidx.compose.ui.node.RootForTest) listOf(v) else emptyList()) + (if (v is android.view.ViewGroup) (0 until v.childCount).flatMap { roots(v.getChildAt(it)) } else emptyList())
+        fun has(n: androidx.compose.ui.semantics.SemanticsNode): Boolean = n.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsProperties.Text) { null }.orEmpty().any { it.text == t } || n.children.any { has(it) }
+        androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(androidx.test.runner.lifecycle.Stage.RESUMED).any { a -> roots(a.window.decorView).any { has(it.semanticsOwner.unmergedRootSemanticsNode) } }
+    }
+    /** نسخة UiAutomator من الشاشة قد تبقى قديمة بعد تغيّر سريع: تُفرَّغ إن طال البحث، ويُسجَّل ذلك. */
+    fun find(s: BySelector, ms: Long = 10000): UiObject2? { val t0 = System.currentTimeMillis(); val end = t0 + ms; var fresh = t0 + 1500; while (true) { unblock(); dev.findObject(s)?.let { if (fresh > t0 + 1500) log("CASE found only after a fresh look: $s"); return it }; if (System.currentTimeMillis() > fresh && android.os.Build.VERSION.SDK_INT >= 34) { fresh = System.currentTimeMillis() + 1500; ins.uiAutomation.clearCache() }; if (System.currentTimeMillis() > end) return null; Thread.sleep(80) } }
     private fun unblock() { if (System.currentTimeMillis() % 7 == 0L) dev.findObject(By.res("android:id/aerr_wait"))?.click() }
     fun need(s: BySelector, ms: Long = 10000): UiObject2 = find(s, ms) ?: run { shot("missing_" + System.currentTimeMillis() % 100000); error("missing $s; faults ${repo.faults}; on screen: " + dev.findObjects(By.pkg(app.packageName)).mapNotNull { o -> runCatching { o.text ?: o.contentDescription }.getOrNull() }.filter { it.isNotBlank() }.take(40)) }
     fun hasText(t: String, ms: Long = 10000) = find(By.textContains(t), ms) != null

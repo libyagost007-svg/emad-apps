@@ -73,8 +73,8 @@ class CaseTest {
         Kit.waitSaved(); assertTrue(Kit.editor.isEnabled); Kit.leave()
     }
     @Test fun n_openingNeverFails() {
-        Kit.start(); repeat(24) { n -> io { Kit.repo.eraseAll() }; val id = io { Kit.make("فتح $n", listOf("نص $n")) }; val t = System.nanoTime(); Kit.need(By.text("فتح $n"), 25000); val ms = (System.nanoTime() - t) / 1e6; if (ms > 2000) Kit.log("CASE the list took $ms ms for $n"); Kit.tapText("فتح $n"); Kit.need(By.desc(str(R.string.doc_label)), 5000); Kit.leave(); if (n % 3 == 0) { Kit.dev.pressHome(); Thread.sleep(200); Kit.start() }; assertNotNull(id) }
-        assertTrue("faults ${Kit.repo.faults}", Kit.repo.faults.isEmpty())
+        var slowest = 0.0; Kit.start(); repeat(24) { n -> io { Kit.repo.eraseAll() }; val id = io { Kit.make("فتح $n", listOf("نص $n")) }; val t = System.nanoTime(); while (!Kit.drawn("فتح $n")) { check(System.nanoTime() - t < 5e9) { Kit.shot("n_late"); "the list did not show $n in 5 s" }; Thread.sleep(20) }; slowest = maxOf(slowest, (System.nanoTime() - t) / 1e6); Kit.tapText("فتح $n"); Kit.need(By.desc(str(R.string.doc_label)), 5000); Kit.leave(); if (n % 3 == 0) { Kit.dev.pressHome(); Thread.sleep(200); Kit.start() }; assertNotNull(id) }
+        Kit.log(Kit.fmt("CASE the list showed 24 new documents, slowest %.0f ms", slowest)); assertTrue("faults ${Kit.repo.faults}", Kit.repo.faults.isEmpty())
     }
     @Test fun z_damagedDatabaseSaysSo() {
         io { Kit.make("مهم", listOf("نص مهم")) }; Kit.stop(); io { Kit.repo.settle() }; Kit.repo.close(); val f = app.getDatabasePath("matn.db"); File(f.path + "-wal").delete(); val good = f.readBytes(); f.writeBytes(good.copyOf().also { it.fill(1, 0, 6000) }); Kit.repo.retryOpen(); Kit.start()

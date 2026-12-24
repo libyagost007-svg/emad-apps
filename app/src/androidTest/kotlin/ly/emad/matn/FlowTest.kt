@@ -21,7 +21,7 @@ class FlowTest {
 
     @Test fun a_writeLeaveAndComeBack() {
         Kit.start(); assertTrue(Kit.hasText(str(R.string.empty_title))); Kit.shot("f_empty"); Kit.newDoc(); assertTrue(Kit.hasText(str(R.string.untitled)))
-        val c = Kit.ime(); for (w in listOf("خطة", "الرحلة", "إلى", "الجبل")) { ui { c.setComposingText(w.dropLast(1), 1); c.setComposingText(w, 1); c.commitText("$w ", 1) }; Thread.sleep(80) }; ui { c.commitText("\n", 1); c.commitText("اليوم الأول: الانطلاق صباحًا", 1) }
+        val c = Kit.ime(); for (w in listOf("خطة", "الرحلة", "إلى", "الجبل")) { ui { c.finishComposingText(); c.setComposingText(w.dropLast(1), 1); c.setComposingText(w, 1); c.commitText("$w ", 1) }; Thread.sleep(80) }; ui { c.finishComposingText(); c.commitText("\n", 1); c.commitText("اليوم الأول: الانطلاق صباحًا", 1) }
         Kit.waitSaved(); assertTrue("title is the first line", Kit.hasText("خطة الرحلة إلى الجبل")); assertTrue(Kit.editor.text.contains("اليوم الأول")); assertTrue(Kit.hasText("8 كلمات")); Kit.shot("f_writing"); Kit.leave()
         assertTrue(Kit.hasText("خطة الرحلة إلى الجبل")); assertTrue(Kit.hasText("اليوم الأول")); Kit.shot("f_home"); Kit.tapText("خطة الرحلة إلى الجبل"); assertEquals("خطة الرحلة إلى الجبل \nاليوم الأول: الانطلاق صباحًا", Kit.editor.text); Kit.focusOnly(); Kit.type(" وأكثر"); Kit.waitSaved(); assertTrue("the cursor place was forgotten", Kit.text(Kit.docs()[0].id)!!.endsWith("صباحًا وأكثر"))
     }
