@@ -1,4 +1,5 @@
-# وثائق اختبار مصطنعة بالكامل: لا أسماء حقيقية ولا مستندات حقيقية.
+# وثائق اختبار WordRender، مصطنعة بالكامل: لا أسماء حقيقية ولا مستندات حقيقية.
+# python3 word-fixtures.py app/src/androidTest/assets/word app/src/main/assets/fonts/tajawal.ttf
 import io, sys, zipfile, struct, os
 from docx import Document
 from docx.shared import Pt, Cm, RGBColor, Emu
@@ -184,3 +185,52 @@ open(O+'/old.doc','wb').write(ole+entry('Root Entry')+entry('WordDocument')+entr
 z=zipfile.ZipFile(O+'/notword.docx','w'); z.writestr('hello.txt','hello'); z.close()
 # نص يحاول الحقن: يجب أن يظهر حرفيًا
 d=base(); par(d,'<img src=x onerror="document.title=1"><script>alert(1)</script>',bidi=False); par(d,'نص عادي بعده'); d.save(O+'/inject.docx')
+from docx.opc.part import Part
+from docx.opc.packuri import PackURI
+NSW=nsdecls('w')
+import uuid, re
+# 11) حواشٍ سفلية
+d=base(); hf(d,'مستند بحواشٍ')
+fn=f'<w:footnotes {NSW}><w:footnote w:type="separator" w:id="-1"><w:p><w:r><w:separator/></w:r></w:p></w:footnote><w:footnote w:type="continuationSeparator" w:id="0"><w:p><w:r><w:continuationSeparator/></w:r></w:p></w:footnote>'
+for k in range(1,5): fn+=f'<w:footnote w:id="{k}"><w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/><w:bidi/></w:pPr><w:r><w:rPr><w:vertAlign w:val="superscript"/><w:rtl/></w:rPr><w:footnoteRef/></w:r><w:r><w:rPr><w:sz w:val="20"/><w:szCs w:val="20"/><w:rtl/></w:rPr><w:t xml:space="preserve"> حاشية تجريبية رقم {k} تشرح ما ورد في المتن أعلاه.</w:t></w:r></w:p></w:footnote>'
+part=Part(PackURI('/word/footnotes.xml'),'application/vnd.openxmlformats-officedocument.wordprocessingml.footnotes+xml',(fn+'</w:footnotes>').encode(),d.part.package); d.part.relate_to(part,'http://schemas.openxmlformats.org/officeDocument/2006/relationships/footnotes')
+for k in range(12):
+    p=par(d,text(45,k+60),jc='both')
+    if k in(1,2,6,9): r=run(p,''); r._r.get_or_add_rPr().append(E('w:vertAlign',val='superscript')); r._r.append(E('w:footnoteReference',id={1:1,2:2,6:3,9:4}[k]))
+d.save(O+'/footnotes.docx')
+# 12) عمودان من اليمين، ثم مقطع متصل بعمود واحد
+d=base(); par(d,'نشرة تجريبية',jc='center',b=True,size=20); s=d.sections[0]
+s2=d.add_section(WD_SECTION.CONTINUOUS); [par(d,text(40,k+80),jc='both') for k in range(5)]; c=s2._sectPr.find(qn('w:cols')); c is not None and s2._sectPr.remove(c); s2._sectPr.append(E('w:cols',num=2,space=567)); s2._sectPr.append(E('w:bidi'))
+s3=d.add_section(WD_SECTION.CONTINUOUS); c=s3._sectPr.find(qn('w:cols')); s3._sectPr.remove(c); s3._sectPr.append(E('w:cols',num=1,space=708)); par(d,'فقرة بعرض الصفحة بعد العمودين.',b=True); par(d,text(30,99)); d.save(O+'/columns.docx')
+# 13) فواصل الصفحات المحفوظة من Word مع خط بديل: يجب أن تبقى الصفحات كما كانت
+d=base('Simplified Arabic',14); n=0
+for k in range(24):
+    p=par(d,'',jc='both'); t=text(42,k+7).split(' ')
+    if k in(6,12,18): run(p,' '.join(t[:20])+' '); r=run(p,''); r._r.append(E('w:lastRenderedPageBreak')); run(p,' '.join(t[20:]))
+    else: run(p,' '.join(t))
+d.save(O+'/hints_.docx')
+zi=zipfile.ZipFile(O+'/hints_.docx'); zo=zipfile.ZipFile(O+'/hints.docx','w',zipfile.ZIP_DEFLATED)
+for i in zi.namelist(): b=zi.read(i); zo.writestr(i,re.sub(rb'<Application>[^<]*<',b'<Application>Microsoft Office Word<',b) if i=='docProps/app.xml' else b)
+zo.close(); zi.close(); os.remove(O+'/hints_.docx')
+# 14) متفرقات: علامة مائية VML، رأس مختلف للأولى، حدود فقرات، جدول داخل جدول، نص عمودي، مربع اختيار، تغييرات متتبعة، خط مضمّن
+d=base(compat=15); s=d.sections[0]; s.different_first_page_header_footer=True; hp=s.first_page_header.paragraphs[0]; run(hp,'رأس الصفحة الأولى فقط'); hp._p.get_or_add_pPr().append(E('w:bidi'))
+wm=parse_xml(f'<w:r {nsdecls("w")} xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office"><w:pict><v:shape id="wm" type="#_x0000_t136" style="position:absolute;margin-left:0;margin-top:0;width:400pt;height:100pt;rotation:315;z-index:-2;mso-position-horizontal:center;mso-position-horizontal-relative:margin;mso-position-vertical:center;mso-position-vertical-relative:margin" fillcolor="silver" stroked="f"><v:fill opacity=".5"/><v:textpath style="font-family:&quot;Arial&quot;;font-size:1pt" string="DRAFT"/></v:shape></w:pict></w:r>'); hp._p.append(wm)
+p=par(d,'فقرة محاطة بإطار وخلفية'); b=E('w:pBdr'); [b.append(E('w:'+k,val='single',sz=12,space=4,color='2E75B6')) for k in('top','left','bottom','right')]; p._p.pPr.append(b); p._p.pPr.append(E('w:shd',val='clear',color='auto',fill='FFF2CC'))
+p=par(d); run(p,'☐ لم يتم   '); run(p,'نص '); x=parse_xml(f'<w:ins {NSW} w:id="1" w:author="a"><w:r><w:rPr><w:rtl/></w:rPr><w:t>مضاف</w:t></w:r></w:ins>'); p._p.append(x); x=parse_xml(f'<w:del {NSW} w:id="2" w:author="a"><w:r><w:delText>محذوف</w:delText></w:r></w:del>'); p._p.append(x)
+p=par(d); r=run(p,'حروف مضغوطة إلى ثمانين بالمئة'); r._r.rPr.append(E('w:w',val=80)); p=par(d); r=run(p,'حروف ممددة إلى مئة وخمسين'); r._r.rPr.append(E('w:w',val=150))
+t=tbl(d,2,[4500,4500]); cell(t.cell(0,0),'خلية خارجية'); inner=tbl(d,2,[1500,1500]); [cell(inner.cell(a,b),f'داخلي {a+1}{b+1}',size=10) for a in range(2) for b in range(2)]; t.cell(0,1)._tc.insert(1,inner._tbl); cell(t.cell(0,1),''); cell(t.cell(1,0),'نص عمودي'); t.cell(1,0)._tc.tcPr.append(E('w:textDirection',val='btLr')); t.rows[1]._tr.get_or_add_trPr().append(E('w:trHeight',val=1700)); cell(t.cell(1,1),'أسفل الخلية',va='bottom')
+par(d); p=par(d); run(p,'هذا بخط مضمّن في الملف باسم مجهول ABC 123',font='Embedded Test'); run(p,' وهذا بالخط العادي')
+g=uuid.UUID('12345678-9ABC-4DEF-8123-456789ABCDEF'); raw=bytearray(open(sys.argv[2],'rb').read()); key=bytes.fromhex(g.hex)[::-1]
+for i in range(32): raw[i]^=key[i%16]
+ft=[r.target_part for r in d.part.rels.values() if r.reltype.endswith('/fontTable')]; fp=Part(PackURI('/word/fonts/font1.odttf'),'application/vnd.openxmlformats-officedocument.obfuscatedFont',bytes(raw),d.part.package)
+if ft: f=ft[0]; rid=f.relate_to(fp,'http://schemas.openxmlformats.org/officeDocument/2006/relationships/font'); f._blob=f.blob.replace(b'</w:fonts>',f'<w:font w:name="Embedded Test"><w:embedRegular xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:id="{rid}" w:fontKey="{{{str(g).upper()}}}"/></w:font></w:fonts>'.encode())
+[par(d,text(50,k+5),jc='both') for k in range(9)]; d.save(O+'/misc.docx')
+# 15) إنجليزي بأنماط جداول Word، ومستند طويل
+d=Document(); d.add_heading('Quarterly sample report',0); d.add_heading('Introduction',1); d.add_paragraph('This is an entirely invented report used to check headings, styles and tables. '*6)
+for st in ['Light Grid Accent 1','Medium Shading 1 Accent 2','Light List Accent 3','Table Grid','Colorful Grid Accent 5']:
+    d.add_heading(st,2); t=d.add_table(rows=4,cols=4); t.style=st
+    for r in range(4):
+        for c in range(4): t.cell(r,c).text=f'R{r}C{c}' if r and c else f'Head {r}{c}'
+for st in ('List Bullet','List Number'): [d.add_paragraph(f'{st} item {k}',style=st) for k in range(3)]
+d.add_paragraph('Quoted text here',style='Intense Quote'); d.save(O+'/english.docx')
+d=base(); hf(d,'مستند طويل جدًا'); [par(d,('' if k%9 else 'عنوان فرعي ')+text(60+k%30,k+1),jc='both',b=k%9==0) for k in range(160)]; d.save(O+'/long.docx')

@@ -68,6 +68,11 @@ class WordRenderTest {
         val m = convert("fonts.docx", 1).replaced.toMap()
         assertEquals("Noto Naskh Arabic", m["Simplified Arabic"]); assertEquals("Amiri", m["Traditional Arabic"]); assertEquals("Lateef", m["Sakkal Majalla"])
     }
+    @Test fun i2_more() {
+        convert("footnotes.docx", 3); convert("columns.docx", 1); convert("misc.docx", 2); convert("english.docx", 2)
+        convert("hints.docx", 4) // خط بديل، والصفحات تبقى حيث قسمها Word
+        convert("long.docx", 41)
+    }
     @Test fun j_inject() { convert("inject.docx", 1) }
 
     @Test fun k_images() = runBlocking {

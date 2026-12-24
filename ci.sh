@@ -13,6 +13,15 @@ if [ "$PART" = engine ]; then
 elif [ "$PART" = word ]; then
   timeout 1200 adb shell am instrument -w -e debug false -e class ly.emad.khana.WordRenderTest $R | tee $O/word.txt
   adb pull $F/word $O/
+  # النسخة النهائية المضغوطة (R8): khana-word.yml يضيف إليها عند البناء فقط بابًا للتجربة
+  if [ -f apks/app-release-hook.apk ]; then
+    adb uninstall ly.emad.khana.test; adb uninstall ly.emad.khana; adb logcat -c; adb install apks/app-release-hook.apk
+    adb shell am start -W -n ly.emad.khana/.MainActivity; sleep 5; adb shell am force-stop ly.emad.khana
+    adb push app/src/androidTest/assets/word/misc.docx $F/t.docx; adb shell chmod 666 $F/t.docx
+    adb shell am start -W -n ly.emad.khana/.MainActivity --ez w2p true; sleep 25
+    adb logcat -d | grep W2P > $O/release.txt; adb logcat -d | grep -E "AndroidRuntime|FATAL" | head -30 >> $O/release.txt; cat $O/release.txt; adb pull $F/t.pdf $O/word/release.pdf
+    grep -q "W2P OK 2" $O/release.txt || echo "RELEASE FAILURES" >> $O/word.txt
+  fi
 else
   timeout 1500 adb shell am instrument -w -e debug false -e class ly.emad.khana.FlowTest $R | tee $O/flow.txt
   adb pull $F/shots $O/; adb pull "/sdcard/Download/خانة" $O/downloads
