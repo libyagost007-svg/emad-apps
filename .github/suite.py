@@ -37,7 +37,7 @@ DOCK_HINT = "جرّب الكتابة هنا…"
 HOME_FIELD = "desc:حقل تجربة لوحة المفاتيح"  # MainActivity home: the field typed by the real keyboard (hint «جرّب مِداد هنا…»)
 SAVE = ["desc:حفظ الإعدادات"]            # top bar «حفظ» (selected while something is unsaved)
 UNSAVED = r"^(\d+) تعديل غير محفوظ$"      # top bar count (desc = text), GONE when nothing is unsaved
-SHEET = "~تحفظ التعديلات"               # askSave sheet title «تحفظ التعديلات؟»
+SHEET = "~حفظ التعديلات"               # askSave sheet title «هل تريد حفظ التعديلات؟»
 SAVE_OVER = "~احفظ على"                 # «احفظ على «<in use>»»
 SAVE_NEW = "text:احفظ باسم جديد"
 DISCARD = "text:تجاهل"
@@ -1573,7 +1573,7 @@ def ed_reset():
     if not ed_control("desc:الرجوع للافتراضي"):
         bad("button «الرجوع للافتراضي»")
         return False
-    asked = ui.wait("~ترجع ترتيب وأزرار الكيبورد", 3, save=False)
+    asked = ui.wait("~إعادة ترتيب لوحة المفاتيح", 3, save=False)
     yes = sheet_yes("استعد الافتراضي")
     return check(asked and yes, "«الرجوع للافتراضي» asks first («استعد الافتراضي» / «رجوع»)")
 
@@ -2544,7 +2544,7 @@ def s_settings_ui():
         return
     if tap_scrolling("desc:طريقة تبديل اللغة: زر اللغة", 5):
         has_key = saved_has_lang_key()
-        w = find_scrolling("~لا تحتوي على زر «تبديل اللغة»", 3)
+        w = find_scrolling("~لا يحتوي على زر «تبديل اللغة»", 3)
         if has_key:
             check(not w, "«زر اللغة» with his «تبديل اللغة» key in the layout: no warning")
         else:
@@ -2552,7 +2552,7 @@ def s_settings_ui():
     else:
         bad("choice chip «طريقة تبديل اللغة: زر اللغة»")
     if tap_scrolling("desc:لغات لوحة المفاتيح: العربية فقط", 5):
-        check(find_scrolling("~لغة وحدة بس", 3), "«العربية فقط»: the page says switching does nothing with one language")
+        check(find_scrolling("~لغة واحدة فقط", 3), "«العربية فقط»: the page says switching does nothing with one language")
         st = kb.wait_state(lambda s: s.get("langs") == "ar", 4, dock=True)
         check(st, "the dock has only Arabic at once (langs ar)", repr(kb.state(dock=True).get("langs")))
     else:
