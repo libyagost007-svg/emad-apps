@@ -45,7 +45,7 @@ public class TransitionTest {
     @Test public void b_zoom() throws Exception { one2("zoom"); }
     @Test public void c_strips() throws Exception { one2("strips"); }
     void one2(String id) throws Exception {
-        Fx.firstUs = -1; Fx.frames = 0; File f = out("t_" + id + ".mp4"); R r = run(mix(id, 540, 960), f, null, -1); report("t_" + id, r, f); log("t_pts", "first", Fx.firstUs, "last", Fx.lastUs, "frames", Fx.frames);
+        Fx.firstUs = -1; Fx.frames = 0; File f = out("t_" + id + ".mp4"); Lab.Res r = run(mix(id, 540, 960), f, null, -1); report("t_" + id, r, f); log("t_pts", "first", Fx.firstUs, "last", Fx.lastUs, "frames", Fx.frames);
     }
     /** Arabic captions, word by word with the spoken word lit, drawn on a canvas. */
     static Effect words(int w, int h, int style) {
@@ -68,10 +68,10 @@ public class TransitionTest {
         return new OverlayEffect(ImmutableList.of(o));
     }
     @Test public void d_text() throws Exception {
-        File f = out("d_text.mp4"); R r = run(one(new EditedMediaItem.Builder(item("b30.mp4", 0, 3000)).setEffects(vfx(tall(1080, 1920), words(1080, 1920, 0))).build()), f, null, -1); report("d_text", r, f); assertNull(r.e);
+        File f = out("d_text.mp4"); Lab.Res r = run(one(new EditedMediaItem.Builder(item("b30.mp4", 0, 3000)).setEffects(vfx(tall(1080, 1920), words(1080, 1920, 0))).build()), f, null, -1); report("d_text", r, f); assertNull(r.e);
     }
     @Test public void e_stack() throws Exception { // filter + effect + transition + text together
-        File f = out("e_stack.mp4"); R r = run(mix("spin", 540, 960, new Fx(frag("filter", "cinema"), t -> new float[]{(float) t, .8f, 0, 0, 0}), new Fx(frag("effect", "beatshake"), t -> new float[]{(float) t, .8f, (float) Math.exp(-5 * (t % .5)), 0, 0}), words(540, 960, 0)), f, null, -1); report("e_stack", r, f); }
+        File f = out("e_stack.mp4"); Lab.Res r = run(mix("spin", 540, 960, new Fx(frag("filter", "cinema"), t -> new float[]{(float) t, .8f, 0, 0, 0}), new Fx(frag("effect", "beatshake"), t -> new float[]{(float) t, .8f, (float) Math.exp(-5 * (t % .5)), 0, 0}), words(540, 960, 0)), f, null, -1); report("e_stack", r, f); }
 
     int play(String k, Composition c, int w, int h, int sec) throws Exception {
         AtomicInteger n = new AtomicInteger(); AtomicReference<Throwable> err = new AtomicReference<>(); AtomicReference<CompositionPlayer> pl = new AtomicReference<>(); AtomicLong first = new AtomicLong(), last = new AtomicLong();

@@ -49,11 +49,11 @@ final class Lab {
     static AudioProcessor gain(float g) { return new GainProcessor(new DefaultGainProvider.Builder(g).build()); }
     static Presentation tall(int w, int h) { return Presentation.createForWidthAndHeight(w, h, Presentation.LAYOUT_SCALE_TO_FIT); }
 
-    static final class R { ExportResult r; Throwable e; long ms; int maxProgress; boolean cancelled; }
+    static final class Res { ExportResult r; Throwable e; long ms; int maxProgress; boolean cancelled; }
 
     /** Runs one export on the main looper; cancelAt >= 0 cancels once progress reaches it. */
-    static R run(Composition c, File f, java.util.function.Consumer<Transformer.Builder> cfg, int cancelAt) throws Exception {
-        R r = new R(); CountDownLatch l = new CountDownLatch(1); Handler h = new Handler(Looper.getMainLooper());
+    static Res run(Composition c, File f, java.util.function.Consumer<Transformer.Builder> cfg, int cancelAt) throws Exception {
+        Res r = new Res(); CountDownLatch l = new CountDownLatch(1); Handler h = new Handler(Looper.getMainLooper());
         long t0 = SystemClock.elapsedRealtime();
         h.post(() -> {
             // work in the picture's own colours, so the preview page and the export look the same
@@ -78,7 +78,7 @@ final class Lab {
         r.ms = SystemClock.elapsedRealtime() - t0;
         return r;
     }
-    static void report(String k, R r, File f) {
+    static void report(String k, Res r, File f) {
         if (r.e != null) { Throwable c = r.e; while (c.getCause() != null) c = c.getCause(); log(k, "FAILED", r.e.getMessage(), "cause", c); return; }
         log(k, "ms", r.ms, "dur", r.r == null ? -1 : r.r.approximateDurationMs, "size", f.length(), "wh", r.r == null ? "" : r.r.width + "x" + r.r.height, "frames", r.r == null ? 0 : r.r.videoFrameCount,
             "vconv", r.r == null ? -1 : r.r.videoConversionProcess, "opt", r.r == null ? -1 : r.r.optimizationResult, "enc", r.r == null ? "" : r.r.videoEncoderName, "progress", r.maxProgress);

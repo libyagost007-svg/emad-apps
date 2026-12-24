@@ -3,28 +3,6 @@ on: { push: { branches: [laqta-lab] } }
 permissions: { contents: read }
 concurrency: { group: laqta-lab, cancel-in-progress: true }
 jobs:
-  arm:
-    if: ${{ !contains(github.event.head_commit.message, '[noarm]') }}
-    runs-on: ubuntu-24.04-arm
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@v4
-      - name: Tools
-        run: |
-          (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null) &
-          pip install -q torch onnx onnxruntime pillow edge-tts soundfile &
-          (git clone -q --depth 1 --branch v1.7.6 https://github.com/ggml-org/whisper.cpp && cmake -S whisper.cpp -B b -DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=OFF -DGGML_CPU_ARM_ARCH=armv8.2-a+dotprod+fp16+i8mm -DGGML_OPENMP=OFF > /dev/null && cmake --build b -j4 --target whisper-cli > /dev/null) &
-          curl -sSLf -o migan_traced.pt https://github.com/Sanster/models/releases/download/migan/migan_traced.pt &
-          H=https://huggingface.co/ggerganov/whisper.cpp/resolve/main
-          curl -sSLf -o turbo_q8.bin $H/ggml-large-v3-turbo-q8_0.bin & curl -sSLf -o turbo_q5.bin $H/ggml-large-v3-turbo-q5_0.bin & curl -sSLf -o small_q8.bin $H/ggml-small-q8_0.bin & wait; ls -la *.bin *.pt b/bin
-      - run: python3 lab/arm.py
-      - uses: actions/upload-artifact@v4
-        with: { name: migan, path: migan.onnx }
-      - env: { LC_ALL: C.UTF-8, PYTHONUTF8: "1" }
-        run: python3 lab/asr.py '{"turbo_q8":["turbo_q8.bin","large.v3.turbo"],"turbo_q5":["turbo_q5.bin","large.v3.turbo"],"small_q8":["small_q8.bin","small"]}'
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: arm-out, path: out/ }
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 20
