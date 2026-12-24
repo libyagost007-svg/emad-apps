@@ -198,6 +198,12 @@ def main():
     import suite  # noqa: E402
     suite.ROOTED[0] = True
     ui.sh("settings put global midad_test 1")
+    # the Android 16 and 17 emulator images report a hardware QWERTY keyboard («keysexposed-qwerty»), and then Android shows
+    # no on-screen keyboard at all, 3.1.5 and the phone's own Gboard included. His phone has no hardware keyboard: this is
+    # the phone's own «show the keyboard with a physical keyboard» switch, so the emulator behaves like his phone
+    ui.sh("settings put secure show_ime_with_hard_keyboard 1")
+    print("   device: " + " ".join(ui.sh("am get-config | head -1").split())[-60:] + " | Android "
+          + ui.sh("getprop ro.build.version.release").strip(), flush=True)
     ui.sh("ime enable " + IME)
     ui.sh("ime set " + IME)
     for cmd in [c for c in RAS_SETUP.split(";") if c.strip()]:
@@ -495,6 +501,12 @@ def main_stress(mode):
     import suite  # noqa: E402
     suite.ROOTED[0] = True
     ui.sh("settings put global midad_test 1")
+    # the Android 16 and 17 emulator images report a hardware QWERTY keyboard («keysexposed-qwerty»), and then Android shows
+    # no on-screen keyboard at all, 3.1.5 and the phone's own Gboard included. His phone has no hardware keyboard: this is
+    # the phone's own «show the keyboard with a physical keyboard» switch, so the emulator behaves like his phone
+    ui.sh("settings put secure show_ime_with_hard_keyboard 1")
+    print("   device: " + " ".join(ui.sh("am get-config | head -1").split())[-60:] + " | Android "
+          + ui.sh("getprop ro.build.version.release").strip(), flush=True)
     ui.sh("ime enable " + IME)
     ui.sh("ime set " + IME)
     for cmd in [c for c in RAS_SETUP.split(";") if c.strip()]:
