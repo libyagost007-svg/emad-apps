@@ -1,17 +1,23 @@
 android 35, webview 124.0.6367.219
-letter.docx: 7 pages, 7568 ms, 60 KB, replaced []
-table.docx: 1 pages, 681 ms, 30 KB, replaced [(Times New Roman, Liberation Serif)]
-mixed.docx: 1 pages, 818 ms, 41 KB, replaced [(Times New Roman, Liberation Serif)]
-pictures.docx: 2 pages, 1638 ms, 27 KB, replaced []
-landscape.docx: 3 pages, 2848 ms, 34 KB, replaced []
+letter.docx: 7 pages, 10414 ms, 59 KB, replaced []
+table.docx: 1 pages, 891 ms, 30 KB, replaced [(Times New Roman, Liberation Serif)]
+mixed.docx: 1 pages, 711 ms, 40 KB, replaced [(Times New Roman, Liberation Serif)]
+pictures.docx: 2 pages, 1535 ms, 27 KB, replaced []
+landscape.docx: 3 pages, 1718 ms, 34 KB, replaced []
 sizes [(595, 841), (841, 595), (595, 841)]
-lists.docx: 2 pages, 945 ms, 29 KB, replaced []
-shapes.docx: 1 pages, 1574 ms, 27 KB, replaced []
-longtable.docx: 4 pages, 3992 ms, 45 KB, replaced [(Times New Roman, Liberation Serif)]
-fonts.docx: 1 pages, 833 ms, 78 KB, replaced [(Simplified Arabic, Noto Naskh Arabic), (Traditional Arabic, Amiri), (Arial, Noto Sans Arabic), (Calibri, Noto Sans Arabic), (Tahoma, Noto Sans Arabic), (Sakkal Majalla, Lateef), (خط غير معروف, Noto Sans Arabic)]
-inject.docx: 1 pages, 626 ms, 10 KB, replaced [(Times New Roman, Liberation Serif)]
-images jpg=false 2230 ms 1653x2336 [449, 84, 292] KB
-images jpg=true 1323 ms 1653x2336 [350, 104, 240] KB
+lists.docx: 2 pages, 511 ms, 29 KB, replaced []
+shapes.docx: 1 pages, 728 ms, 27 KB, replaced []
+longtable.docx: 4 pages, 1573 ms, 44 KB, replaced [(Times New Roman, Liberation Serif)]
+footnotes.docx: 3 pages, 1501 ms, 28 KB, replaced [(Times New Roman, Liberation Serif)]
+columns.docx: 1 pages, 786 ms, 25 KB, replaced []
+misc.docx: 2 pages, 1869 ms, 32 KB, replaced [(Arial, Liberation Sans)]
+english.docx: 2 pages, 677 ms, 25 KB, replaced [(Calibri, Carlito), (Cambria, Caladea)]
+hints.docx: 4 pages, 2351 ms, 30 KB, replaced [(Simplified Arabic, Noto Naskh Arabic)]
+long.docx: 41 pages, 30878 ms, 260 KB, replaced []
+fonts.docx: 1 pages, 552 ms, 78 KB, replaced [(Simplified Arabic, Noto Naskh Arabic), (Traditional Arabic, Amiri), (Arial, Noto Sans Arabic), (Calibri, Noto Sans Arabic), (Tahoma, Noto Sans Arabic), (Sakkal Majalla, Lateef), (خط غير معروف, Noto Sans Arabic)]
+inject.docx: 1 pages, 364 ms, 10 KB, replaced [(Times New Roman, Liberation Serif)]
+images jpg=false 1626 ms 1653x2336 [449, 84, 292] KB
+images jpg=true 1014 ms 1653x2336 [350, 104, 240] KB
 old.doc → OldDoc: هذا ملف Word قديم (doc). احفظه بصيغة docx ثم أعد المحاولة
 locked.docx → Locked: الملف محمي بكلمة مرور. أزل الحماية ثم أعد المحاولة
 damaged.docx → Broken: الملف تالف أو ليس ملف Word
@@ -23,4 +29,4 @@ cancel at 150 ms: cancelled
 cancel at 400 ms: cancelled
 cancel at 800 ms: cancelled
 cancel at 1300 ms: cancelled
-table.docx: 1 pages, 469 ms, 30 KB, replaced [(Times New Roman, Liberation Serif)]
+table.docx: 1 pages, 349 ms, 30 KB, replaced [(Times New Roman, Liberation Serif)]

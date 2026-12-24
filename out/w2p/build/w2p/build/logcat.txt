@@ -1,0 +1,250 @@
+12-22 20:56:27.145   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{fb99170 com.android.internal.emulation.pixel_7/10067} BLOCKED
+12-22 20:56:27.145   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{8f33ce9 com.android.internal.emulation.pixel_8/10039} BLOCKED
+12-22 20:56:27.145   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{1561d6e com.google.android.captiveportallogin/10114} BLOCKED
+12-22 20:56:27.145   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{fb63c0f com.android.musicfx/10088} BLOCKED
+12-22 20:56:27.145   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{97e549c com.google.android.apps.docs/10155} BLOCKED
+12-22 20:56:27.145   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{bfcec43 com.google.android.apps.maps/10154} BLOCKED
+12-22 20:56:27.145   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{539bea5 com.google.android.modulemetadata/10146} BLOCKED
+12-22 20:56:27.145   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{a4aa27a com.google.android.markup/10135} BLOCKED
+12-22 20:56:27.145   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{3a48a2b com.android.providers.settings.auto_generated_rro_vendor__/10080} BLOCKED
+12-22 20:56:27.145   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{76a1e88 com.google.android.webview/10134} BLOCKED
+12-22 20:56:27.145   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{2aca021 com.google.android.rkpdapp/10176} BLOCKED
+12-22 20:56:27.145   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{c74ae0c com.google.android.contacts/10153} BLOCKED
+12-22 20:56:27.145   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{bdf9e07 com.android.server.telecom.auto_generated_rro_product__/10032} BLOCKED
+12-22 20:56:27.145   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{c69b34 com.google.android.overlay.googleconfig/10055} BLOCKED
+12-22 20:56:27.145   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{6121d5d com.android.chrome/10150} BLOCKED
+12-22 20:56:27.145   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{d9706d2 com.android.bips.auto_generated_rro_product__/10035} BLOCKED
+12-22 20:56:27.145   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{5ce13a3 com.google.android.apps.customization.pixel/10145} BLOCKED
+12-22 20:56:27.145   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{5cc36a0 com.google.android.tag/10082} BLOCKED
+12-22 20:56:27.145   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{583259 com.google.android.overlay.permissioncontroller/10003} BLOCKED
+12-22 20:56:27.145   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{ebabe1e com.google.android.partnersetup/10124} BLOCKED
+12-22 20:56:27.145   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{4a446ff com.google.android.apps.wallpaper.nexus/10141} BLOCKED
+12-22 20:56:27.145   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{fce1ccc com.google.android.apps.nexuslauncher/10169} BLOCKED
+12-22 20:56:27.145   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{9509b15 com.google.android.nearby.halfsheet/10179} BLOCKED
+12-22 20:56:27.145   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{dd09e2a com.android.theme.font.notoserifsource/10066} BLOCKED
+12-22 20:56:27.145   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{80541b com.google.android.safetycenter.resources/10188} BLOCKED
+12-22 20:56:27.145   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{82639b8 com.android.internal.display.cutout.emulation.waterfall/10040} BLOCKED
+12-22 20:56:27.145   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{a2cd391 com.android.internal.systemui.navbar.transparent/10029} BLOCKED
+12-22 20:56:27.145   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{b272f6 com.google.android.connectivity.resources/10178} BLOCKED
+12-22 20:56:27.145   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{b4616f7 com.android.providers.contacts.auto_generated_rro_product__/10019} BLOCKED
+12-22 20:56:27.145   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{1e13964 com.google.android.feedback/10162} BLOCKED
+12-22 20:56:27.146   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{3ba17cd com.google.android.printservice.recommendation/10109} BLOCKED
+12-22 20:56:27.146   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{f0ac882 com.google.android.apps.photos/10142} BLOCKED
+12-22 20:56:27.146   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{1442ca7 com.google.android.calendar/10144} BLOCKED
+12-22 20:56:27.146   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{73b2b93 com.google.android.documentsui/10098} BLOCKED
+12-22 20:56:27.146   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{22a87d0 com.android.systemui.emulation.pixel_3a_xl/10021} BLOCKED
+12-22 20:56:27.146   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{c5d63c9 com.android.systemui.emulation.pixel_6_pro/10063} BLOCKED
+12-22 20:56:27.146   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{ea0eace com.android.systemui.emulation.pixel_7_pro/10054} BLOCKED
+12-22 20:56:27.146   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{b62edef com.android.systemui.emulation.pixel_8_pro/10001} BLOCKED
+12-22 20:56:27.146   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{37850fc com.google.mainline.telemetry/10151} BLOCKED
+12-22 20:56:27.146   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{1cf7385 com.android.carrierconfig.auto_generated_rro_product__/10064} BLOCKED
+12-22 20:56:27.146   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{864e5da com.android.providers.partnerbookmarks/10101} BLOCKED
+12-22 20:56:27.146   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{19a7a0b com.android.wallpaper.livepicker/10089} BLOCKED
+12-22 20:56:27.146   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{f7780e8 com.android.providers.telephony.auto_generated_rro_product__/10062} BLOCKED
+12-22 20:56:27.146   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{a98c301 com.android.phone.auto_generated_rro_vendor__/10081} BLOCKED
+12-22 20:56:27.146   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{23b85a6 com.google.mainline.adservices/10137} BLOCKED
+12-22 20:56:27.146   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{a74abe7 com.android.imsserviceentitlement/10117} BLOCKED
+12-22 20:56:27.146   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{bb7c394 com.google.android.healthconnect.controller/10171} BLOCKED
+12-22 20:56:27.146   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{34d8e3d com.android.internal.emulation.pixel_2_xl/10016} BLOCKED
+12-22 20:56:27.146   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{98a5632 com.android.internal.emulation.pixel_3_xl/10056} BLOCKED
+12-22 20:56:27.146   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{2d61f83 com.android.internal.emulation.pixel_4_xl/10047} BLOCKED
+12-22 20:56:27.146   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{5178500 com.android.internal.emulation.pixel_fold/10006} BLOCKED
+12-22 20:56:27.146   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{389d139 com.android.bookmarkprovider/10113} BLOCKED
+12-22 20:56:27.146   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{a83a37e com.google.android.overlay.pixelconfigcommon/10014} BLOCKED
+12-22 20:56:27.146   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{75130df com.android.systemui.accessibility.accessibilitymenu.auto_generated_rro_product__/10050} BLOCKED
+12-22 20:56:27.146   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{5eff12c com.android.systemui.emulation.pixel_3a/10013} BLOCKED
+12-22 20:56:27.146   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{6ad47f5 com.android.systemui.emulation.pixel_4a/10000} BLOCKED
+12-22 20:56:27.146   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{32798a com.android.systemui.emulation.pixel_6a/10042} BLOCKED
+12-22 20:56:27.146   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{141fbfb com.android.systemui.emulation.pixel_7a/10017} BLOCKED
+12-22 20:56:27.146   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{300f418 com.google.android.settings.intelligence/10118} BLOCKED
+12-22 20:56:27.146   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{2adbac6 com.google.android.projection.gearhead/10123} BLOCKED
+12-22 20:56:27.146   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{4576e71 com.google.android.uwb.resources/10177} BLOCKED
+12-22 20:56:27.146   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{e050a87 com.android.cts.ctsshim/10191} BLOCKED
+12-22 20:56:27.146   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{946a456 com.google.android.wifi.resources/10184} BLOCKED
+12-22 20:56:27.146   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{9aa5cd7 com.google.android.wifi.dialog/10185} BLOCKED
+12-22 20:56:27.146   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{b1d39c4 com.google.android.apps.wallpaper/10161} BLOCKED
+12-22 20:56:27.146   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{4a380ad com.google.android.odad/10121} BLOCKED
+12-22 20:56:27.146   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{da0afe2 com.android.settings.auto_generated_rro_product__/10028} BLOCKED
+12-22 20:56:27.146   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{dcdef73 com.android.internal.systemui.navbar.gestural/10051} BLOCKED
+12-22 20:56:27.146   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{5962e30 com.google.android.apps.youtube.music/10156} BLOCKED
+12-22 20:56:27.146   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{c247aa9 com.android.bluetoothmidiservice/10106} BLOCKED
+12-22 20:56:27.146   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{9de82e com.android.storagemanager.auto_generated_rro_product__/10026} BLOCKED
+12-22 20:56:27.146   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{18e0fcf com.google.android.cellbroadcastreceiver/10180} BLOCKED
+12-22 20:56:27.146   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{b67fd5c com.android.phone.auto_generated_rro_product__/10061} BLOCKED
+12-22 20:56:27.146   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{ba11865 android.auto_generated_rro_product__/10069} BLOCKED
+12-22 20:56:27.146   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{c24593a com.android.internal.systemui.navbar.gestural_narrow_back/10052} BLOCKED
+12-22 20:56:27.146   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{b85d9eb com.google.android.inputmethod.latin/10140} BLOCKED
+12-22 20:56:27.146   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{7259348 android.auto_generated_rro_vendor__/10075} BLOCKED
+12-22 20:56:27.146   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{f8fd5e1 com.google.android.apps.restore/10120} BLOCKED
+12-22 20:56:27.156   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{c6f7ff3 com.android.cts.priv.ctsshim/10190} BLOCKED
+12-22 20:56:27.156  6004  6004 D nativeloader: Configuring clns-7 for other apk /system/framework/android.test.runner.jar. target_sdk_version=35, uses_libraries=ALL, library_path=/data/app/~~oKwO2jeXJdoYjKCmMo7jUQ==/ly.emad.khana.test-tFi8mI2yM8ONn4lcXZTfVA==/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/ly.emad.khana.test
+12-22 20:56:27.156   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{d67b4b0 com.google.android.youtube/10139} BLOCKED
+12-22 20:56:27.156   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{e55bf29 com.android.internal.display.cutout.emulation.corner/10025} BLOCKED
+12-22 20:56:27.156   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{d7712ae com.android.internal.display.cutout.emulation.double/10048} BLOCKED
+12-22 20:56:27.156   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{a6bc708 com.google.android.googlequicksearchbox/10132} BLOCKED
+12-22 20:56:27.156   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{90b6bdc com.google.android.onetimeinitializer/10125} BLOCKED
+12-22 20:56:27.156   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{ce224e5 com.google.android.ext.shared/10100} BLOCKED
+12-22 20:56:27.156   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{1a5abba com.android.internal.systemui.navbar.gestural_wide_back/10007} BLOCKED
+12-22 20:56:27.156   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{9b8fa6b com.android.virtualmachine.res/10181} BLOCKED
+12-22 20:56:27.156   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{9d169c8 com.google.android.federatedcompute/10183} BLOCKED
+12-22 20:56:27.156   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{5152a61 com.android.managedprovisioning.auto_generated_rro_product__/10024} BLOCKED
+12-22 20:56:27.156   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{4f2c986 com.android.carrierconfig.auto_generated_rro_vendor__/10078} BLOCKED
+12-22 20:56:27.156   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{86ad247 com.android.systemui.emulation.pixel_3_xl/10034} BLOCKED
+12-22 20:56:27.156   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{b775a74 com.android.systemui.emulation.pixel_4_xl/10059} BLOCKED
+12-22 20:56:27.156   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{9190b9d com.android.systemui.emulation.pixel_fold/10009} BLOCKED
+12-22 20:56:27.156   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{9a1f812 com.android.simappdialog.auto_generated_rro_product__/10030} BLOCKED
+12-22 20:56:27.156   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{3784be3 com.android.htmlviewer/10115} BLOCKED
+12-22 20:56:27.156   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{5e9a9e0 com.google.android.health.connect.backuprestore/10172} BLOCKED
+12-22 20:56:27.156   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{97fc499 com.android.systemui.auto_generated_rro_product__/10031} BLOCKED
+12-22 20:56:27.156   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{a3835e com.google.android.apps.messaging/10129} BLOCKED
+12-22 20:56:27.156   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{59c33f com.google.android.soundpicker/10136} BLOCKED
+12-22 20:56:27.156   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{16f840c com.google.android.marvin.talkbackoverlay/10077} BLOCKED
+12-22 20:56:27.156   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{3ff1155 com.google.android.configupdater/10130} BLOCKED
+12-22 20:56:27.156   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{7a0776a com.android.internal.emulation.pixel_3a_xl/10044} BLOCKED
+12-22 20:56:27.156   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{9b1545b com.android.internal.emulation.pixel_6_pro/10018} BLOCKED
+12-22 20:56:27.156   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{196d4f8 com.android.internal.emulation.pixel_7_pro/10004} BLOCKED
+12-22 20:56:27.156   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{1ec6dd1 com.android.internal.emulation.pixel_8_pro/10058} BLOCKED
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{bc6a036 com.android.internal.emulation.pixel_3a/10053} BLOCKED
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{826db37 com.android.internal.emulation.pixel_4a/10011} BLOCKED
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{2e048a4 com.android.internal.emulation.pixel_6a/10023} BLOCKED
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{279160d com.android.internal.emulation.pixel_7a/10033} BLOCKED
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{d5489c2 com.google.android.overlay.googlewebview/10049} BLOCKED
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{d03f3d3 com.google.android.hotspot2.osulogin/10186} BLOCKED
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{72b4b10 com.android.simappdialog/10112} BLOCKED
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{cae0609 com.android.internal.display.cutout.emulation.hole/10073} BLOCKED
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{fe5800e com.android.internal.display.cutout.emulation.tall/10065} BLOCKED
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{a8ffa2f com.android.internal.systemui.navbar.threebutton/10068} BLOCKED
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{ce2083c com.android.camera2/10147} BLOCKED
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{527f9c5 com.android.systemui.auto_generated_rro_vendor__/10076} BLOCKED
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{37d8f1a com.google.android.deskclock/10152} BLOCKED
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{62c0a4b com.android.internal.systemui.navbar.twobutton/10020} BLOCKED
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{ce56c28 com.google.android.as/10126} BLOCKED
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{3936d41 com.google.android.gm/10143} BLOCKED
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{25582e6 com.android.internal.systemui.navbar.gestural_extra_wide_back/10045} BLOCKED
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{2f0027 com.android.systemui.emulation.pixel_3/10015} BLOCKED
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{b3922d4 com.android.systemui.emulation.pixel_4/10037} BLOCKED
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{3e89c7d com.android.systemui.emulation.pixel_5/10071} BLOCKED
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{f66e772 com.android.systemui.emulation.pixel_6/10074} BLOCKED
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{d8177c3 com.android.systemui.emulation.pixel_7/10072} BLOCKED
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{66f9840 com.android.systemui.emulation.pixel_8/10070} BLOCKED
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{f678379 com.android.nfc.auto_generated_rro_product__/10027} BLOCKED
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{1b808be com.android.printspooler/10104} BLOCKED
+12-22 20:56:27.157  6004  6004 W ziparchive: Unable to open '/data/app/~~oKwO2jeXJdoYjKCmMo7jUQ==/ly.emad.khana.test-tFi8mI2yM8ONn4lcXZTfVA==/base.dm': No such file or directory
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{ef9cd1f com.android.emergency.auto_generated_rro_product__/10041} BLOCKED
+12-22 20:56:27.157  6004  6004 W ziparchive: Unable to open '/data/app/~~oKwO2jeXJdoYjKCmMo7jUQ==/ly.emad.khana.test-tFi8mI2yM8ONn4lcXZTfVA==/base.dm': No such file or directory
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{1d5f86c com.google.android.connectivity.resources.goldfish.overlay/10079} BLOCKED
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{953de35 com.android.dreams.basic/10103} BLOCKED
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{867f2ca com.google.android.networkstack.tethering.emulator/10022} BLOCKED
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{2781c3b com.android.providers.settings.auto_generated_rro_product__/10002} BLOCKED
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{6602f58 com.google.android.as.oss/10122} BLOCKED
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{b7128b1 com.android.traceur.auto_generated_rro_product__/10005} BLOCKED
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{37a7196 com.google.android.devicelockcontroller/10170} BLOCKED
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{9c24117 com.google.android.dialer/10128} BLOCKED
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{654e904 com.android.internal.emulation.pixel_3/10046} BLOCKED
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{e3e9eed com.android.internal.emulation.pixel_4/10060} BLOCKED
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{d641122 com.android.internal.emulation.pixel_5/10012} BLOCKED
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{31fd7b3 com.android.internal.emulation.pixel_6/10038} BLOCKED
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{fb99170 com.android.internal.emulation.pixel_7/10067} BLOCKED
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{8f33ce9 com.android.internal.emulation.pixel_8/10039} BLOCKED
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{1561d6e com.google.android.captiveportallogin/10114} BLOCKED
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{fb63c0f com.android.musicfx/10088} BLOCKED
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{97e549c com.google.android.apps.docs/10155} BLOCKED
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{bfcec43 com.google.android.apps.maps/10154} BLOCKED
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{539bea5 com.google.android.modulemetadata/10146} BLOCKED
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{a4aa27a com.google.android.markup/10135} BLOCKED
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{3a48a2b com.android.providers.settings.auto_generated_rro_vendor__/10080} BLOCKED
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{76a1e88 com.google.android.webview/10134} BLOCKED
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{2aca021 com.google.android.rkpdapp/10176} BLOCKED
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{3fdf355 com.google.android.contacts/10153} BLOCKED
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{bdf9e07 com.android.server.telecom.auto_generated_rro_product__/10032} BLOCKED
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{c69b34 com.google.android.overlay.googleconfig/10055} BLOCKED
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{6121d5d com.android.chrome/10150} BLOCKED
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{d9706d2 com.android.bips.auto_generated_rro_product__/10035} BLOCKED
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{5ce13a3 com.google.android.apps.customization.pixel/10145} BLOCKED
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{5cc36a0 com.google.android.tag/10082} BLOCKED
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{583259 com.google.android.overlay.permissioncontroller/10003} BLOCKED
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{ebabe1e com.google.android.partnersetup/10124} BLOCKED
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{4a446ff com.google.android.apps.wallpaper.nexus/10141} BLOCKED
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{fce1ccc com.google.android.apps.nexuslauncher/10169} BLOCKED
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{9509b15 com.google.android.nearby.halfsheet/10179} BLOCKED
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{dd09e2a com.android.theme.font.notoserifsource/10066} BLOCKED
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{80541b com.google.android.safetycenter.resources/10188} BLOCKED
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{82639b8 com.android.internal.display.cutout.emulation.waterfall/10040} BLOCKED
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{a2cd391 com.android.internal.systemui.navbar.transparent/10029} BLOCKED
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{b272f6 com.google.android.connectivity.resources/10178} BLOCKED
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{b4616f7 com.android.providers.contacts.auto_generated_rro_product__/10019} BLOCKED
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{1e13964 com.google.android.feedback/10162} BLOCKED
+12-22 20:56:27.157   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{3ba17cd com.google.android.printservice.recommendation/10109} BLOCKED
+12-22 20:56:27.158   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{f0ac882 com.google.android.apps.photos/10142} BLOCKED
+12-22 20:56:27.158   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{1442ca7 com.google.android.calendar/10144} BLOCKED
+12-22 20:56:27.158   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{73b2b93 com.google.android.documentsui/10098} BLOCKED
+12-22 20:56:27.158   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{22a87d0 com.android.systemui.emulation.pixel_3a_xl/10021} BLOCKED
+12-22 20:56:27.158   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{c5d63c9 com.android.systemui.emulation.pixel_6_pro/10063} BLOCKED
+12-22 20:56:27.158   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{ea0eace com.android.systemui.emulation.pixel_7_pro/10054} BLOCKED
+12-22 20:56:27.158   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{b62edef com.android.systemui.emulation.pixel_8_pro/10001} BLOCKED
+12-22 20:56:27.158   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{37850fc com.google.mainline.telemetry/10151} BLOCKED
+12-22 20:56:27.158   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{1cf7385 com.android.carrierconfig.auto_generated_rro_product__/10064} BLOCKED
+12-22 20:56:27.158   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{864e5da com.android.providers.partnerbookmarks/10101} BLOCKED
+12-22 20:56:27.158   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{19a7a0b com.android.wallpaper.livepicker/10089} BLOCKED
+12-22 20:56:27.158   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{f7780e8 com.android.providers.telephony.auto_generated_rro_product__/10062} BLOCKED
+12-22 20:56:27.158   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{a98c301 com.android.phone.auto_generated_rro_vendor__/10081} BLOCKED
+12-22 20:56:27.158   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{23b85a6 com.google.mainline.adservices/10137} BLOCKED
+12-22 20:56:27.158   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{a74abe7 com.android.imsserviceentitlement/10117} BLOCKED
+12-22 20:56:27.158   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{bb7c394 com.google.android.healthconnect.controller/10171} BLOCKED
+12-22 20:56:27.158   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{34d8e3d com.android.internal.emulation.pixel_2_xl/10016} BLOCKED
+12-22 20:56:27.158   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{98a5632 com.android.internal.emulation.pixel_3_xl/10056} BLOCKED
+12-22 20:56:27.158   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{2d61f83 com.android.internal.emulation.pixel_4_xl/10047} BLOCKED
+12-22 20:56:27.158   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{5178500 com.android.internal.emulation.pixel_fold/10006} BLOCKED
+12-22 20:56:27.158   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{389d139 com.android.bookmarkprovider/10113} BLOCKED
+12-22 20:56:27.158   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{a83a37e com.google.android.overlay.pixelconfigcommon/10014} BLOCKED
+12-22 20:56:27.158   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{75130df com.android.systemui.accessibility.accessibilitymenu.auto_generated_rro_product__/10050} BLOCKED
+12-22 20:56:27.158   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{5eff12c com.android.systemui.emulation.pixel_3a/10013} BLOCKED
+12-22 20:56:27.158   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{6ad47f5 com.android.systemui.emulation.pixel_4a/10000} BLOCKED
+12-22 20:56:27.158   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{32798a com.android.systemui.emulation.pixel_6a/10042} BLOCKED
+12-22 20:56:27.158   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{141fbfb com.android.systemui.emulation.pixel_7a/10017} BLOCKED
+12-22 20:56:27.158   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{300f418 com.google.android.settings.intelligence/10118} BLOCKED
+12-22 20:56:27.158   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{2adbac6 com.google.android.projection.gearhead/10123} BLOCKED
+12-22 20:56:27.158   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{4576e71 com.google.android.uwb.resources/10177} BLOCKED
+12-22 20:56:27.158   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{e050a87 com.android.cts.ctsshim/10191} BLOCKED
+12-22 20:56:27.158   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{946a456 com.google.android.wifi.resources/10184} BLOCKED
+12-22 20:56:27.158   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{9aa5cd7 com.google.android.wifi.dialog/10185} BLOCKED
+12-22 20:56:27.158   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{b1d39c4 com.google.android.apps.wallpaper/10161} BLOCKED
+12-22 20:56:27.158   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{4a380ad com.google.android.odad/10121} BLOCKED
+12-22 20:56:27.158   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{da0afe2 com.android.settings.auto_generated_rro_product__/10028} BLOCKED
+12-22 20:56:27.158   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{dcdef73 com.android.internal.systemui.navbar.gestural/10051} BLOCKED
+12-22 20:56:27.158   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{5962e30 com.google.android.apps.youtube.music/10156} BLOCKED
+12-22 20:56:27.158   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{c247aa9 com.android.bluetoothmidiservice/10106} BLOCKED
+12-22 20:56:27.158   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{9de82e com.android.storagemanager.auto_generated_rro_product__/10026} BLOCKED
+12-22 20:56:27.158   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{18e0fcf com.google.android.cellbroadcastreceiver/10180} BLOCKED
+12-22 20:56:27.158   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{b67fd5c com.android.phone.auto_generated_rro_product__/10061} BLOCKED
+12-22 20:56:27.158   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{ba11865 android.auto_generated_rro_product__/10069} BLOCKED
+12-22 20:56:27.158   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{c24593a com.android.internal.systemui.navbar.gestural_narrow_back/10052} BLOCKED
+12-22 20:56:27.158   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{b85d9eb com.google.android.inputmethod.latin/10140} BLOCKED
+12-22 20:56:27.158   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{7259348 android.auto_generated_rro_vendor__/10075} BLOCKED
+12-22 20:56:27.158   522  2248 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{f8fd5e1 com.google.android.apps.restore/10120} BLOCKED
+12-22 20:56:27.185  6004  6004 D nativeloader: Configuring clns-8 for other apk /data/app/~~oKwO2jeXJdoYjKCmMo7jUQ==/ly.emad.khana.test-tFi8mI2yM8ONn4lcXZTfVA==/base.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~oKwO2jeXJdoYjKCmMo7jUQ==/ly.emad.khana.test-tFi8mI2yM8ONn4lcXZTfVA==/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/ly.emad.khana.test
+12-22 20:56:27.207  6004  6004 V GraphicsEnvironment: ANGLE GameManagerService for ly.emad.khana.test: false
+12-22 20:56:27.207  6004  6004 V GraphicsEnvironment: ly.emad.khana.test is not listed in per-application setting
+12-22 20:56:27.357  5782  5782 D LifecycleMonitor: Lifecycle status change: ly.emad.khana.MainActivity@ad027cb in: STOPPED
+12-22 20:56:27.357  5782  5782 V ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=ly.emad.khana.MainActivity@ad027cb
+12-22 20:56:27.365   522   833 D CoreBackPreview: Window{268e172 u0 ly.emad.khana.test/androidx.test.core.app.InstrumentationActivityInvoker$EmptyActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@998376e, mPriority=0, mIsAnimationCallback=false}
+12-22 20:56:27.468  5782  5782 D LifecycleMonitor: Lifecycle status change: ly.emad.khana.MainActivity@ad027cb in: DESTROYED
+12-22 20:56:27.492   522   833 W InputManager-JNI: Input channel object 'f51f3ad ly.emad.khana/ly.emad.khana.MainActivity (client)' was disposed without first being removed with the input manager!
+12-22 20:56:27.511   522  1241 I WindowManager: setOnBackInvokedCallback(): No window state for package:ly.emad.khana
+12-22 20:56:27.671  5782  5802 E TestRunner: failed: a_flow(ly.emad.khana.FlowTest)
+12-22 20:56:27.683  5782  5802 E TestRunner: 	at ly.emad.khana.FlowTest.a_flow(FlowTest.kt:123)
+12-22 20:56:27.695  5782  5802 I TestRunner: finished: a_flow(ly.emad.khana.FlowTest)
+12-22 20:56:27.770   522   541 W ziparchive: Unable to open '/data/app/~~oKwO2jeXJdoYjKCmMo7jUQ==/ly.emad.khana.test-tFi8mI2yM8ONn4lcXZTfVA==/base.dm': No such file or directory
+12-22 20:56:27.773   522   541 I ActivityTaskManager: Displayed ly.emad.khana.test/androidx.test.core.app.InstrumentationActivityInvoker$EmptyActivity for user 0: +1s324ms
+12-22 20:56:27.791   522  1899 I ActivityManager: Force stopping ly.emad.khana appid=10192 user=0: finished inst
+12-22 20:56:27.794  5769  5769 I AndroidRuntime: VM exiting with result code 0.
+12-22 20:56:27.808   522   833 D CoreBackPreview: Window{85b9ccb u0 Splash Screen ly.emad.khana.test EXITING}: Setting back callback null
+12-22 20:56:27.811   522  2248 I ImeTracker: ly.emad.khana.test:ee7024c2: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+12-22 20:56:27.823   522  2248 I ImeTracker: ly.emad.khana.test:ee7024c2: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-22 20:56:27.828   522  2220 W InputManager-JNI: Input channel object '85b9ccb Splash Screen ly.emad.khana.test (client)' was disposed without first being removed with the input manager!
+12-22 20:56:27.841  1595  1595 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=ly.emad.khana.test fieldId=0 fieldName=null extras=null}, false)
+12-22 20:56:27.916   522  1899 I ActivityManager: Killing 5782:ly.emad.khana/u0a192 (adj 0): stop ly.emad.khana due to finished inst
+12-22 20:56:28.100   522   576 I AppsFilter: interaction: PackageSetting{f1553f ly.emad.khana.test/10193} -> PackageSetting{3fdf355 com.google.android.contacts/10153} BLOCKED
+12-22 20:56:28.101   522   576 I AppsFilter: interaction: PackageSetting{f843262 ly.emad.khana/10192} -> PackageSetting{3fdf355 com.google.android.contacts/10153} BLOCKED
+12-22 20:56:28.151   522  2247 V ActivityManager: Got obituary of 5782:ly.emad.khana
+12-22 20:56:28.551   847   881 V WindowManagerShell: Transition requested: android.os.BinderProxy@2bd8d05 TransitionRequestInfo { type = CLOSE, triggerTask = TaskInfo{userId=0 taskId=9 displayId=0 isRunning=false baseIntent=Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10000000 cmp=ly.emad.khana.test/androidx.test.core.app.InstrumentationActivityInvoker$EmptyActivity } baseActivity=null topActivity=null origActivity=null realActivity=ComponentInfo{ly.emad.khana.test/androidx.test.core.app.InstrumentationActivityInvoker$EmptyActivity} numActivities=0 lastActiveTime=163245 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@28ac15a} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 125 - 0, 0) topActivityInfo=null launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=true isVisibleRequested=true isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
