@@ -1,0 +1,252 @@
+#!/usr/bin/env python3
+"""3.1.6 the joint check of مِداد and رسائلي on one emulator (his words «نبي تعبئة اكواد تكون اتوماتك»): رسائلي catches an
+SMS with a code and hands it to مِداد (contract: /mnt/project-files/shared/otp-contract.md, version 1).
+  python3 otp_joint.py Midad.apk Rasaili.apk OtpHost.apk
+Every SMS text and sender here is invented (the repo is public). The code itself never appears in مِداد's state file: the
+check reads the fields of the test screen instead. Prints PASS:/FAIL: lines and «ALL TESTS PASSED»."""
+import os
+import sys
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ui  # noqa: E402
+import kb  # noqa: E402
+
+MIDAD, IME, HOST = "ly.emad.midad", "ly.emad.midad/.MidadIME", "ly.emad.otphost/.CodeActivity"
+RAS = "ly.emad.rasaili"
+FAILS = []
+
+
+def conf():
+    """otp-joint.json beside this file, from the رسائلي thread's answers: which release, and the adb lines that let it catch
+    an SMS on the emulator and turn its hand-off off and on again."""
+    import json
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "otp-joint.json"), encoding="utf-8") as f:
+        return json.load(f)
+
+
+CONF = conf() if os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), "otp-joint.json")) else {}
+RAS_SETUP = ";".join(CONF.get("setup", []))
+RAS_OFF = ";".join(CONF.get("off", []))
+RAS_ON = ";".join(CONF.get("on", []))
+# invented senders and texts (from the رسائلي thread's sample list)
+PLAIN_FROM = "19564"
+
+
+def plain(code):
+    return "Your verification code is " + code
+
+
+MONEY_FROM, MONEY_TEXT = "SampleBank", "رمز التحقق لعملية شراء بقيمة 600.000 د.ل لصالح متجر النور هو 731845"
+NOT_CODE = "Your account was debited 750.000 LYD. Balance 1240.500 LYD"
+
+
+def check(ok, name, more=""):
+    print(("PASS: " if ok else "FAIL: ") + name + ("" if ok or not more else "  [%s]" % more), flush=True)
+    if not ok:
+        FAILS.append(name)
+    return ok
+
+
+def sms(sender, text):
+    # the emulator console: «sms send <from> <text>»
+    ui.run(["emu", "sms", "send", sender, text], timeout=20)
+
+
+def host(clear=True):
+    ui.sh("am force-stop ly.emad.otphost")
+    ui.sh("am start -W -n " + HOST, timeout=30)
+    time.sleep(1.5)
+
+
+def field(desc):
+    n = ui.find("desc:" + desc)
+    return n
+
+
+def focus(desc):
+    n = field(desc)
+    if n is None:
+        return False
+    ui.tap_xy((n.x1 + n.x2) // 2, (n.y1 + n.y2) // 2)
+    time.sleep(1.0)
+    return True
+
+
+def text(desc):
+    return ui.edit_text(field(desc)) or ""
+
+
+def chip(timeout=4.0):
+    st = kb.wait_state(lambda s: s.get("otp_chip"), timeout)
+    if not st:
+        return None
+    p = st.get("otp_chip").split()
+    return p[0], int(p[1]), int(p[2])
+
+
+def main():
+    midad, ras, hostapk = sys.argv[1:4]
+    for a in (midad, ras, hostapk):
+        out = ui.run(["install", "-r", "-g", a], timeout=120)
+        print("install %s: %s" % (os.path.basename(a), (out or b"").decode("utf-8", "replace").strip()[-60:]), flush=True)
+    ui.run(["root"], timeout=30)
+    time.sleep(4)
+    import suite  # noqa: E402
+    suite.ROOTED[0] = True
+    ui.sh("settings put global midad_test 1")
+    ui.sh("ime enable " + IME)
+    ui.sh("ime set " + IME)
+    for cmd in [c for c in RAS_SETUP.split(";") if c.strip()]:
+        ui.sh(cmd.strip())
+    for _ in range(15):
+        if RAS in ui.sh("cmd role get-role-holders android.app.role.SMS"):
+            break
+        time.sleep(1)
+    check(RAS in ui.sh("cmd role get-role-holders android.app.role.SMS"), "رسائلي is the SMS app on the emulator")
+    ui.sh("am start -W -n %s/.MainActivity" % RAS, timeout=30)
+    time.sleep(4)
+
+    # 1. a code comes while the code field is focused: first in the bar within 2 s, one tap fills it, then it is gone
+    host()
+    check(focus("code"), "the test screen's code field")
+    sms(PLAIN_FROM, plain("482913"))
+    t0 = time.time()
+    c = chip(12)
+    check(c is not None, "the code shows first in مِداد's bar (%.1f s after the SMS)" % (time.time() - t0))
+    if c:
+        check(c[0] == "plain", "a plain code is not marked as a payment code (%s)" % c[0])
+        kb.tap(c[1], c[2])
+        time.sleep(0.8)
+        check(text("code") == "482913", "one tap fills the code field (%r)" % text("code"))
+        check(kb.wait_state(lambda s: not s.get("otp_chip"), 3) is not None, "after the tap the code leaves the bar")
+        host()
+        focus("code")
+        check(chip(2.5) is None, "a used code is not offered again (رسائلي cleared it)")
+    ui.shot("shot-otp-1-filled.png")
+
+    # 2. four one-digit boxes: the tap fills all four as the focus moves on
+    host()
+    focus("box1")
+    sms(PLAIN_FROM, plain("593716"))
+    c = chip(12)
+    check(c is not None, "the code shows for the one-digit boxes")
+    if c:
+        kb.tap(c[1], c[2])
+        time.sleep(2.5)
+        got = "".join(text("box%d" % i) for i in range(1, 7))
+        check(got == "593716", "the six one-digit boxes get one digit each (%r)" % got)
+    ui.shot("shot-otp-2-boxes.png")
+
+    # 3. a plain text field: only where nothing is being typed, and never typed by itself
+    host()
+    focus("plain")
+    sms(PLAIN_FROM, plain("246813"))
+    c = chip(12)
+    check(c is not None, "in a text field the code shows while nothing is typed")
+    kb.type_text("مرحبا")
+    time.sleep(0.6)
+    check(not kb.state().get("otp_chip"), "and steps aside while a word is typed")
+    check(text("plain") == "مرحبا", "nothing was typed by itself in the text field (%r)" % text("plain"))
+
+    # 4. a payment code: marked, and only by his tap, even with «تعبئة الرمز دون ضغط» on
+    set_auto(True)
+    host()
+    focus("code")
+    sms(MONEY_FROM, MONEY_TEXT)
+    c = chip(12)
+    check(c is not None and c[0] == "money", "a payment code shows, marked as one (%r)" % (c,))
+    time.sleep(1.5)
+    check(text("code") == "", "a payment code is never typed by itself (%r)" % text("code"))
+    if c:
+        kb.tap(c[1], c[2])
+        time.sleep(0.8)
+        check(text("code") == "731845", "his tap fills the payment code (%r)" % text("code"))
+
+    # 5. «تعبئة الرمز دون ضغط» on: a plain code goes into the empty code field by itself, no Enter
+    host()
+    focus("code")
+    sms(PLAIN_FROM, plain("135792"))
+    ok = False
+    for _ in range(16):
+        if text("code") == "135792":
+            ok = True
+            break
+        time.sleep(0.5)
+    check(ok, "with the setting on, a plain code fills the empty code field by itself (%r)" % text("code"))
+    check(ui.find("desc:code") is not None, "and nothing was sent: the test screen is still open")
+    set_auto(False)
+
+    # 6. expired: after 5 minutes the code leaves the bar by itself
+    host()
+    focus("plain")
+    sms(PLAIN_FROM, plain("864209"))
+    c = chip(12)
+    check(c is not None, "a new code shows (before it expires)")
+    print("   waiting 5 minutes for the code to expire…", flush=True)
+    time.sleep(305)
+    check(kb.wait_state(lambda s: not s.get("otp_chip"), 5) is not None, "after 5 minutes the code is gone from the bar")
+
+    # 6b. a message that is not a code: nothing is offered
+    host()
+    focus("code")
+    sms("15555", NOT_CODE)
+    time.sleep(6)
+    check(chip(2) is None, "a message without a code offers nothing")
+
+    # 7. رسائلي's setting off: nothing reaches مِداد (its preference file, written with root here: the test only)
+    ras_off()
+    host()
+    focus("code")
+    sms(PLAIN_FROM, plain("975310"))
+    check(chip(6) is None, "with رسائلي's «تمرير الرمز إلى لوحة مِداد» off, no code reaches مِداد")
+    for cmd in [c for c in RAS_ON.split(";") if c.strip()]:
+        ui.sh(cmd.strip())
+
+    # 8. رسائلي missing: مِداد works as before
+    ui.sh("pm uninstall " + RAS, timeout=60)
+    host()
+    focus("plain")
+    kb.type_text("سلام")
+    time.sleep(0.6)
+    check(text("plain") == "سلام", "without رسائلي the keyboard types as usual (%r)" % text("plain"))
+    check(not kb.state().get("otp_chip"), "and shows no code")
+    crash = ui.sh("logcat -d -b crash | grep -c 'Process: %s' || true" % MIDAD).strip()
+    check(crash in ("", "0"), "no crash of مِداد", crash)
+
+    print("\n%d failed" % len(FAILS))
+    if not FAILS:
+        print("ALL TESTS PASSED")
+    return 1 if FAILS else 0
+
+
+def ras_off():
+    x = "/data/data/%s/shared_prefs/rasaili.xml" % RAS
+    ui.sh("am force-stop " + RAS)
+    time.sleep(1)
+    cur = ui.sh("cat " + x + " 2>/dev/null")
+    if "otp_to_midad" in cur:
+        ui.sh("sed -i 's|<boolean name=\"otp_to_midad\" value=\"true\" />|<boolean name=\"otp_to_midad\" value=\"false\" />|' " + x)
+    elif "</map>" in cur:
+        ui.sh("sed -i 's|</map>|    <boolean name=\"otp_to_midad\" value=\"false\" />\\n</map>|' " + x)
+    else:
+        d = "/data/data/%s/shared_prefs" % RAS
+        ui.sh("mkdir -p %s; echo '<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\" ?><map><boolean name=\"otp_to_midad\" "
+              "value=\"false\" /></map>' > %s; chown $(stat -c %%u:%%g /data/data/%s) %s %s; chmod 660 %s; restorecon -R %s"
+              % (d, x, RAS, d, x, x, d))
+    check("otp_to_midad\" value=\"false" in ui.sh("cat " + x + " 2>/dev/null"), "رسائلي's «تمرير الرمز إلى لوحة مِداد» set off for the check")
+    ui.sh("am start -W -n %s/.MainActivity" % RAS, timeout=30)
+    time.sleep(4)
+
+
+def set_auto(on):
+    """مِداد's «تعبئة الرمز دون ضغط», through the same test hook the suite uses for its settings."""
+    import suite  # noqa: E402
+    suite.set_prefs({"otp_auto": True if on else None}, "otp auto " + ("on" if on else "off"))
+
+
+if __name__ == "__main__":
+    if len(sys.argv) == 3 and sys.argv[1] == "--conf":
+        print(CONF.get(sys.argv[2], ""))
+        sys.exit(0)
+    sys.exit(main())

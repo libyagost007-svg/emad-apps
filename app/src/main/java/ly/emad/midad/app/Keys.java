@@ -40,6 +40,8 @@ public final class Keys {
         b(Prefs.EMOJI_SUG, true);
         b(Prefs.SMART_TOUCH, false);
         b(Prefs.INLINE_AUTOFILL, true);
+        b(Prefs.OTP_STRIP, true);
+        b(Prefs.OTP_AUTO, false);
         s(Prefs.PHRASES, null);
         s(Prefs.CLIP_KEEP, "7d");
         i(Prefs.CLIP_MAX, 50);

@@ -58,6 +58,8 @@ public final class Prefs {
     public static final String PREFIX_LEARN = "prefix_learn";     // bool true
     public static final String EMOJI_SUG = "emoji_sug";           // bool true  3.1.6 emoji and flags in the bar
     public static final String INLINE_AUTOFILL = "inline_autofill"; // bool true 3.1.6 the phone's autofill suggestions in the bar
+    public static final String OTP_STRIP = "otp_strip";           // bool true  3.1.6 codes from رسائلي in the bar
+    public static final String OTP_AUTO = "otp_auto";             // bool false 3.1.6 type the code without a tap (code fields only)
     public static final String SMART_TOUCH = "smart_touch";       // bool false 3.1.6 a tap between two keys takes the letter that completes a word
     public static final String PHRASES = "phrases";               // JSON array [{"k":"سع","v":"السلام عليكم ورحمة الله وبركاته"}]
     public static final String CLIP_KEEP = "clip_keep";           // "1h" | "1d" | "3d" | "7d" (default) | "30d" | "forever"

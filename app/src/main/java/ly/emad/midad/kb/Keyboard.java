@@ -154,6 +154,8 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         passwordField = password;
         noCorrect = noSuggest || addr;
         noLearn = password || (info != null && (info.imeOptions & EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) != 0);
+        otpKind = ly.emad.midad.otp.Otp.fieldKind(type, info == null ? null : info.hintText);
+        startSeq++;
         closeSearch(false);
         closePanelQuiet();
         closeStrip();
@@ -169,6 +171,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         String pend = Pending.take();
         if (pend != null) try { editor.commit(pend); } catch (Throwable ignored) { }
         if (Pending.takeClipboard()) openPanel("clipboard");
+        otpNextBox();
         requestSuggestions();
         out.schedule();
     }
@@ -323,6 +326,93 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     }
 
     /** The bar's own items before the word suggestions: the emoji ×n, or the newest copy. null = the usual suggestions. */
+    // ================================================================== 3.1.6 verification codes from رسائلي
+    private ly.emad.midad.otp.Otp otp;
+    private int otpKind = ly.emad.midad.otp.Otp.NONE;
+    private String otpLeft;                     // split one-digit boxes: what is still to type as the focus moves
+    private long otpLeftUntil;
+    /** Tells رسائلي a code was used (set by MidadIME). */
+    public java.util.function.Consumer<String> onOtpUsed;
+    private final Runnable otpExpire = () -> { requestSuggestions(); Keyboard.this.out.schedule(); };
+
+    /** A code from رسائلي, or null. Main thread. */
+    public void setOtp(ly.emad.midad.otp.Otp o) {
+        long now = System.currentTimeMillis();
+        otp = o != null && o.fresh(now) ? o : null;
+        h.removeCallbacks(otpExpire);
+        if (otp != null) {
+            h.postDelayed(otpExpire, Math.max(500, Math.min(otp.expires, otp.at + ly.emad.midad.otp.Otp.FIVE_MIN) - now + 200));
+            if (otp.autoFill(otpKind, src.b(Prefs.OTP_AUTO, false), editor.before(40), editor.after(40), now)) fillOtp();
+        }
+        requestSuggestions();
+        out.schedule();
+    }
+
+    /** True when text is the code رسائلي just handed over: it never goes into the clipboard history. */
+    public boolean isOtp(String text) {
+        ly.emad.midad.otp.Otp o = otp;
+        return o != null && text != null && text.trim().equals(o.code);
+    }
+
+    private boolean otpOn() { return src.b(Prefs.OTP_STRIP, true) && !live; }
+
+    /** The code first in the bar: in a code or number field always, in any other text field only where the newest copy would
+     *  show (nothing being typed). Never in an address field, and in a password field only when it says it is for a code. */
+    private List<Suggester.Sug> otpItems() {
+        if (otp == null || !otpOn() || otpKind == ly.emad.midad.otp.Otp.NONE) return null;
+        if (!otp.fresh(System.currentTimeMillis())) { otp = null; return null; }
+        if (otpKind == ly.emad.midad.otp.Otp.TEXT && !TextLogic.currentWord(editor.before(60)).isEmpty()) return null;
+        List<Suggester.Sug> l = new ArrayList<>();
+        l.add(new Suggester.Sug(otp.label(), Suggester.Sug.OTP, otp.code, null, otp.money ? 1 : 0));
+        return l;
+    }
+
+    /** Types the code (no Enter, no send). A field that kept only the first character (one-digit boxes) gets the rest as the
+     *  app moves the focus on. Then the code is gone, here and in رسائلي. */
+    private void fillOtp() {
+        ly.emad.midad.otp.Otp o = otp;
+        if (o == null || !o.fresh(System.currentTimeMillis())) { otp = null; requestSuggestions(); return; }
+        otp = null;
+        h.removeCallbacks(otpExpire);
+        acArmed = false;
+        smartUndo = null;
+        typeCodePart(o.code);
+        if (onOtpUsed != null) try { onOtpUsed.accept(o.id); } catch (Throwable ignored) { }
+        afterEdit();
+    }
+
+    private int startSeq;
+
+    /** Commits part of a code. In a number or code field the rest after its first character is kept for a moment, in case
+     *  this is a one-digit box and the app moves the focus to the next one (which may happen before the check below). */
+    private void typeCodePart(String part) {
+        editor.commit(part);
+        boolean boxes = otpKind == ly.emad.midad.otp.Otp.NUMBER || otpKind == ly.emad.midad.otp.Otp.CODE;
+        otpLeft = boxes && part.length() > 1 ? part.substring(1) : null;
+        otpLeftUntil = System.currentTimeMillis() + 1500;
+        final int seq = startSeq;
+        h.postDelayed(() -> checkOtpLeft(part, seq), 220);
+    }
+
+    /** Still in the same field: it took the whole part (nothing left) or only its first characters. */
+    private void checkOtpLeft(String typed, int seq) {
+        if (seq != startSeq) return;            // the focus moved on: the rest waits for the next box
+        String left = ly.emad.midad.otp.Otp.leftAfter(typed, editor.before(typed.length() + 4));
+        otpLeft = left.isEmpty() ? null : left;
+        otpLeftUntil = System.currentTimeMillis() + 1500;
+    }
+
+    /** A new field after a one-digit box: its next character goes in, while the boxes keep moving on. */
+    private void otpNextBox() {
+        String left = otpLeft;
+        otpLeft = null;
+        if (left == null || left.isEmpty() || System.currentTimeMillis() > otpLeftUntil) return;
+        if (otpKind != ly.emad.midad.otp.Otp.NUMBER && otpKind != ly.emad.midad.otp.Otp.CODE) return;
+        CharSequence b = editor.before(4), a = editor.after(4);
+        if ((b != null && b.length() > 0) || (a != null && a.length() > 0)) return;   // a box with something in it is left alone
+        typeCodePart(left);
+    }
+
     private List<Suggester.Sug> ownItems(CharSequence before) {
         String b = before == null ? "" : before.toString();
         if (emojiOne != null) {
@@ -350,7 +440,9 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         editRow.setRtl(isRtlLang());
         List<Suggester.Sug> l = null;
         sugFor = "";
-        if (sug != null && !noSuggest && !lensActive && !searching()) {
+        List<Suggester.Sug> code = lensActive || searching() ? null : otpItems();
+        if (code != null) l = code;
+        else if (sug != null && !noSuggest && !lensActive && !searching()) {
             try {
                 if (editor.selected().length() == 0) {
                     // a long look back: the words of this field count first in the suggestions
@@ -848,6 +940,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         if (s == null || s.text == null) return;
         fb.key(null);
         if (s.kind == Suggester.Sug.EMOJI_X) { multiplyEmoji(s); return; }
+        if (s.kind == Suggester.Sug.OTP) { fillOtp(); return; }
         if (s.kind == Suggester.Sug.EMOJI) {
             // 3.1.6: the emoji or flag goes after the word, which stays as he typed it
             CharSequence bb = editor.before(2);
@@ -1089,6 +1182,8 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         if (trStrip != null && trStrip.shown()) trStrip.stateLines(s);
         if (searching()) eSearch.stateLines(s);
         if (afCount > 0 && afScroll.getVisibility() == View.VISIBLE) s.append("autofill ").append(afCount).append('\n');
+        s.append("otp_field ").append(otpKind).append('\n');
+        if (otp != null) s.append("otp ").append(otp.money ? "money" : "plain").append('\n');   // never the code itself
         s.append("lang ").append(lang).append('\n');
         s.append("page ").append(page).append('\n');
         if (!smartLast.isEmpty()) s.append("smart ").append(smartLast).append('\n');
@@ -1137,6 +1232,11 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
                 RectF r = bar.cell(i);
                 if (r == null) continue;
                 Suggester.Sug it = items.get(i);
+                if (it.kind == Suggester.Sug.OTP) {   // the test file names the chip, never the code
+                    s.append("otp_chip ").append(it.n == 1 ? "money" : "plain").append(' ').append(Math.round(loc[0] + r.centerX()))
+                            .append(' ').append(Math.round(loc[1] + r.centerY())).append('\n');
+                    continue;
+                }
                 String tag = it.kind == Suggester.Sug.CLIP ? "clip_chip " : it.kind == Suggester.Sug.EMOJI_X ? "emoji_x " + it.n + " " : "sug ";
                 s.append(tag).append(KeyboardView.clean(it.text)).append(' ')
                         .append(Math.round(loc[0] + r.centerX())).append(' ').append(Math.round(loc[1] + r.centerY()));

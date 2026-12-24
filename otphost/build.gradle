@@ -1,0 +1,10 @@
+plugins { id "com.android.application" }
+// 3.1.6: a test screen for the verification-code check on the emulator only (never released): one code field, four
+// one-digit boxes that move on by themselves, and one plain text field.
+android {
+    namespace "ly.emad.otphost"
+    compileSdk 34
+    defaultConfig { applicationId "ly.emad.otphost"; minSdk 30; targetSdk 34; versionCode 1; versionName "1" }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    lint { checkReleaseBuilds false; abortOnError false }
+}

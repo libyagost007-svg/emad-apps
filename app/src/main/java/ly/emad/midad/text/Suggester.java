@@ -12,6 +12,8 @@ public interface Suggester {
         public static final int WORD = 0, PHRASE = 1, CORRECTION = 2, TYPED = 3, EMOJI_X = 4, CLIP = 5;
         /** 3.1.6: an emoji or a flag for the word just typed (tap adds it after the word). */
         public static final int EMOJI = 6;
+        /** 3.1.6: a verification code from رسائلي (data = the code; tap types it). Kept in memory only. */
+        public static final int OTP = 7;
         public final String text;
         public final int kind;
         /** EMOJI_X: the emoji and its count; CLIP: the item id and the full text. */

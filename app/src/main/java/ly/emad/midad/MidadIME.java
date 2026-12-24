@@ -21,6 +21,7 @@ import ly.emad.midad.kb.Keyboard;
 /** The input method service «مِداد»: one {@link Keyboard} on the focused field's InputConnection. */
 public class MidadIME extends InputMethodService {
     private Keyboard kb;
+    private ly.emad.midad.otp.OtpSource otpSource;
     private ImeEditor editor;
     private final Handler h = new Handler(Looper.getMainLooper());
     private final Runnable reload = () -> { if (kb != null) kb.reload(); };
@@ -37,6 +38,8 @@ public class MidadIME extends InputMethodService {
         ly.emad.midad.text.Suggester sug = null;
         try { sug = new ly.emad.midad.text.Suggest(this); } catch (Throwable t) { android.util.Log.w("Midad", "suggest", t); }
         kb = new Keyboard(this, editor, Prefs.real(this), sug, false);
+        otpSource = new ly.emad.midad.otp.OtpSource(this);
+        kb.onOtpUsed = id -> otpSource.used(id);
         Prefs.get(this).registerOnSharedPreferenceChangeListener(prefs);
         try {
             clipboard = getSystemService(ClipboardManager.class);
@@ -63,6 +66,9 @@ public class MidadIME extends InputMethodService {
         super.onStartInputView(info, restarting);
         editor.reset(info);
         kb.start(info);
+        // 3.1.6: the newest code from رسائلي, while the keyboard is shown (nothing runs when it is hidden)
+        if (Prefs.real(this).b(Prefs.OTP_STRIP, true)) otpSource.start(kb::setOtp);
+        else kb.setOtp(null);
     }
 
     // ================================================================== 3.1.6 autofill in the bar
@@ -122,6 +128,7 @@ public class MidadIME extends InputMethodService {
     }
 
     @Override public void onFinishInputView(boolean finishing) {
+        otpSource.stop();
         kb.finish();
         super.onFinishInputView(finishing);
     }
@@ -173,6 +180,8 @@ public class MidadIME extends InputMethodService {
         } catch (Throwable t) {
             return;
         }
+        // 3.1.6: a verification code (رسائلي copies it too) stays out of the clipboard history
+        if (kb != null && kb.isOtp(text)) return;
         try { ly.emad.midad.clip.ClipStore.onCopied(this, text); } catch (Throwable ignored) { }
         try { ly.emad.midad.clip.CopyBubble.onCopied(this, text, Prefs.real(this)); } catch (Throwable ignored) { }
     }

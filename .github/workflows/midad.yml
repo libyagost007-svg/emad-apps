@@ -35,8 +35,14 @@ jobs:
           ./gradlew --no-daemon assembleRelease -Pabis=arm64-v8a || (sleep 90 && ./gradlew --no-daemon assembleRelease -Pabis=arm64-v8a)
           cp app/build/outputs/apk/release/app-release.apk "Midad-$V-arm64.apk"
           ls -l Midad-*.apk
+      - name: The code test screen (emulator only, never released)
+        run: |
+          ./gradlew --no-daemon :otphost:assembleDebug || (sleep 60 && ./gradlew --no-daemon :otphost:assembleDebug)
+          cp otphost/build/outputs/apk/debug/otphost-debug.apk OtpHost.apk
       - uses: actions/upload-artifact@v4
         with: { name: apk, path: "Midad-*.apk", retention-days: 5 }
+      - uses: actions/upload-artifact@v4
+        with: { name: otphost, path: "OtpHost.apk", retention-days: 5 }
 
   # اختبارات الجهاز (حوالي 31 دقيقة) مقسومة نصين على محاكيين يخدموا في نفس الوقت؛ كل نص يبدا بالتثبيت والتفعيل وينتهي بمراقبة الانهيارات
   device:
@@ -89,6 +95,48 @@ jobs:
             dump-*
             smoke.log
 
+  # 3.1.6 رموز التحقق: مِداد ورسائلي مع بعض على محاكي واحد (رسالة مصنوعة، الرمز يطلع في الشريط، ضغطة تعبيه، المقسمة،
+  # المستعمل والمنتهي يختفوا، رمز الدفع بضغطته بس، الاختيار مطفي، ورسائلي مش موجود)
+  otp:
+    needs: build
+    if: github.ref == 'refs/heads/midad' || contains(github.event.head_commit.message, '[test]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: apk }
+      - uses: actions/download-artifact@v4
+        with: { name: otphost }
+      - name: رسائلي with the code provider
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          url=$(python3 .github/otp_joint.py --conf url); want=$(python3 .github/otp_joint.py --conf sha256)
+          curl -sSfL --retry 3 -o Rasaili.apk "$url"
+          signer=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner
+          got=$("$signer" verify --print-certs Rasaili.apk | grep -m1 'certificate SHA-256 digest' | sed 's/.*digest: //' | tr -d ' :' | tr 'A-F' 'a-f')
+          echo "رسائلي certificate: $got"
+          [ "$got" = "$want" ] || { echo "::error::Rasaili.apk is not signed with رسائلي's key"; exit 1; }
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Joint check on Android 14 emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          ram-size: 4096M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: python3 -u .github/otp_joint.py "Midad-${{ needs.build.outputs.v }}.apk" Rasaili.apk OtpHost.apk 2>&1 | tee otp.log; grep -q "ALL TESTS PASSED" otp.log
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: screens-otp, if-no-files-found: ignore, path: "shot-otp-*.png\notp.log" }
+
   # البطارية: الكيبورد مفعّل ومختار، في الخلفية والشاشة مطفية 3 دقايق؛ يفشل النشر لو يصرف أكثر من النسخة اللي قبله
   battery:
     needs: build
@@ -140,7 +188,7 @@ jobs:
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "ci-${GITHUB_REF_NAME}"
 
   release:
-    needs: [build, device, battery]
+    needs: [build, device, battery, otp]
     if: github.ref == 'refs/heads/midad'
     runs-on: ubuntu-latest
     env: { V: "${{ needs.build.outputs.v }}" }
