@@ -1,0 +1,18 @@
+plugins { id "com.android.application" }
+def m3 = "1.11.0"
+android {
+    namespace "ly.emad.laqta.lab"
+    compileSdk 36
+    defaultConfig { applicationId "ly.emad.laqta.lab"; minSdk 29; targetSdk 36; versionCode 1; versionName "0.1"; testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"; ndk { abiFilters "x86_64" } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    lint { checkReleaseBuilds false; abortOnError false }
+}
+dependencies {
+    implementation "androidx.media3:media3-transformer:$m3"
+    implementation "androidx.media3:media3-effect:$m3"
+    implementation "androidx.media3:media3-common:$m3"
+    implementation "androidx.media3:media3-muxer:$m3"
+    implementation "com.microsoft.onnxruntime:onnxruntime-android:1.29.0"
+    androidTestImplementation "androidx.test:runner:1.6.2"
+    androidTestImplementation "androidx.test.ext:junit:1.2.1"
+}

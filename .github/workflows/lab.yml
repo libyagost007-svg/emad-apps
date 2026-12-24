@@ -1,0 +1,72 @@
+name: Laqta lab
+on: { push: { branches: [laqta-lab] } }
+permissions: { contents: read }
+concurrency: { group: laqta-lab, cancel-in-progress: true }
+jobs:
+  arm:
+    if: ${{ !contains(github.event.head_commit.message, '[noarm]') }}
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools
+        run: |
+          (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null) &
+          pip install -q torch onnx onnxruntime pillow edge-tts soundfile &
+          (git clone -q --depth 1 --branch v1.7.6 https://github.com/ggml-org/whisper.cpp && cmake -S whisper.cpp -B b -DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=OFF -DGGML_CPU_ARM_ARCH=armv8.2-a+dotprod+fp16+i8mm -DGGML_OPENMP=OFF > /dev/null && cmake --build b -j4 --target whisper-cli > /dev/null) &
+          curl -sSLf -o migan_traced.pt https://github.com/Sanster/models/releases/download/migan/migan_traced.pt &
+          H=https://huggingface.co/ggerganov/whisper.cpp/resolve/main
+          curl -sSLf -o turbo_q8.bin $H/ggml-large-v3-turbo-q8_0.bin & curl -sSLf -o turbo_q5.bin $H/ggml-large-v3-turbo-q5_0.bin & curl -sSLf -o small_q8.bin $H/ggml-small-q8_0.bin & wait; ls -la *.bin *.pt b/bin
+      - run: python3 lab/arm.py
+      - uses: actions/upload-artifact@v4
+        with: { name: migan, path: migan.onnx }
+      - env: { LC_ALL: C.UTF-8, PYTHONUTF8: "1" }
+        run: python3 lab/asr.py '{"turbo_q8":["turbo_q8.bin","large.v3.turbo"],"turbo_q5":["turbo_q5.bin","large.v3.turbo"],"small_q8":["small_q8.bin","small"]}'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: arm-out, path: out/ }
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Samples and build, together
+        run: |
+          (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null && bash lab/samples.sh > s.log 2>&1; cat s.log) & S=$!
+          chmod +x gradlew; ./gradlew --no-daemon -q assembleDebug assembleDebugAndroidTest; wait $S; cp lab/img/*.jpg lab/img/*.mask.png lab/u2netp.onnx s/; cp lab/img/er0_clean.png s/photo.jpg; cp lab/img/er1.png s/erase.png; cp lab/img/er1_mask.png s/erase_mask.png
+          curl -sSLf -o /dev/null https://github.com && ls -la s app/build/outputs/apk/*/*
+      - uses: actions/upload-artifact@v4
+        with: { name: apks, path: "app/build/outputs/apk/**/*.apk\ns/" }
+  dev:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy: { fail-fast: false, matrix: { cls: [EditTest, TransitionTest, FxTest, AiTest] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: apks, path: a }
+      - name: KVM and ffmpeg
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null; pip install -q numpy
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          cores: 4
+          ram-size: 4096M
+          disk-size: 6144M
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: bash lab/dev.sh ${{ matrix.cls }}
+      - if: always()
+        run: python3 lab/check.py; cat dev/files/log.txt; sed -n 1,60p dev/crash.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "dev-${{ matrix.cls }}", path: dev/ }
