@@ -76,7 +76,9 @@ class DocxOut(private val fontBytes: (String) -> ByteArray?) {
         val f = esc(r.font); val hp = max(2, (r.size * 2).roundToInt()); val s = StringBuilder("<w:rPr><w:rFonts w:ascii=\"$f\" w:hAnsi=\"$f\" w:eastAsia=\"$f\" w:cs=\"$f\"/>")
         if (r.bold) s.append("<w:b/><w:bCs/>"); if (r.italic) s.append("<w:i/><w:iCs/>")
         s.append("<w:color w:val=\"${hex(r.color)}\"/>")
-        if (r.scale != 100) s.append("<w:w w:val=\"${r.scale.coerceIn(33, 300)}\"/>")
+        if (r.spacing != 0f) s.append("<w:spacing w:val=\"${tw(r.spacing)}\"/>")
+        if (r.scale != 100) s.append("<w:w w:val=\"${r.scale.coerceIn(10, 600)}\"/>")
+        if (r.rise != 0f) s.append("<w:position w:val=\"${(r.rise * 2).roundToInt()}\"/>")
         s.append("<w:sz w:val=\"$hp\"/><w:szCs w:val=\"$hp\"/>")
         if (r.unsure) s.append("<w:highlight w:val=\"yellow\"/>")
         if (r.underline) s.append("<w:u w:val=\"single\"/>")
@@ -89,7 +91,7 @@ class DocxOut(private val fontBytes: (String) -> ByteArray?) {
         val m = ArrayList<TRun>()
         for (r in l.runs) { if (r.text.isEmpty()) continue; val p = m.lastOrNull(); if (p != null && p.copy(text = "") == r.copy(text = "")) m[m.size - 1] = p.copy(text = p.text + r.text) else m += r }
         val s = StringBuilder()
-        for (r in m) for ((t, rtl) in split(r.text, l.rtl)) s.append("<w:r>").append(rpr(r, rtl)).append("<w:t xml:space=\"preserve\">").append(esc(t)).append("</w:t></w:r>")
+        for (r in m) for ((t, rtl) in r.ltr?.let { listOf(r.text to !it) } ?: split(r.text, l.rtl)) s.append("<w:r>").append(rpr(r, rtl)).append("<w:t xml:space=\"preserve\">").append(esc(t)).append("</w:t></w:r>")
         return s.toString()
     }
 
@@ -285,7 +287,9 @@ class DocxOut(private val fontBytes: (String) -> ByteArray?) {
             progress(i)
             val els = p.lines.filter { l -> l.text.isNotBlank() }.map { El(it, null) } + p.tables.map { El(null, it) }
             // الهوامش: من حدود الكلام نفسه
-            val x0 = (els.minOfOrNull { it.x0 } ?: 36f).coerceIn(0f, p.w * .45f); val x1 = (els.maxOfOrNull { it.x1 } ?: (p.w - 36f)).coerceIn(p.w * .55f, p.w)
+            var x0 = (els.minOfOrNull { it.x0 } ?: 36f).coerceIn(0f, p.w * .45f); var x1 = (els.maxOfOrNull { it.x1 } ?: (p.w - 36f)).coerceIn(p.w * .55f, p.w)
+            // جدول من اليمين: Word يحسب إزاحته من الهامش الأيمن وLibreOffice من الأيسر، فنخلّوا الهامشين متساويين حوله باش يجي في مكانه في الاثنين
+            p.tables.filter { it.rtl }.maxByOrNull { it.xs.last() - it.xs[0] }?.let { t -> val c = t.xs[0] + t.xs.last(); if (x0 + x1 < c) x1 = min(p.w, c - x0) else x0 = max(0f, c - x1) }
             val all = p.lines + p.tables.flatMap { t -> t.cells.flatMap { it.lines } }
             val rtl = all.count { it.rtl } * 2 >= all.size
             val top = max(0f, (els.minOfOrNull { it.y0 } ?: 36f) - 4f)

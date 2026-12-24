@@ -8,9 +8,12 @@ package ly.emad.khana
 /**
  * قطعة نص بتنسيق واحد، بترتيب القراءة. font: اسم الخط اللي ينكتب في Word. face: مفتاح الخط المرفق اللي يندمج في الملف (null = ما يندمجش).
  * scale: عرض الحروف بالمئة (w:w) باش السطر ياخذ نفس عرضه في الأصل. unsure: كلمة قراءتها مش أكيدة، تتعلّم بالأصفر.
+ * rise: مرفوع عن خط الكتابة بالنقاط (م²)، سالب = منزّل. spacing: فراغ زايد بين الحروف بالنقاط.
+ * ltr: اتجاه القطعة معروف (true من اليسار)، null = DocxOut يعرفه من الحروف.
  */
 data class TRun(val text: String, val font: String, val face: String?, val size: Float, val bold: Boolean = false, val italic: Boolean = false,
-               val underline: Boolean = false, val color: Int = 0, val scale: Int = 100, val unsure: Boolean = false)
+               val underline: Boolean = false, val color: Int = 0, val scale: Int = 100, val unsure: Boolean = false, val rise: Float = 0f,
+               val spacing: Float = 0f, val ltr: Boolean? = null)
 
 /** نص في سطر واحد: من x0 إلى x1 وخط كتابته baseline. */
 class TLine(val x0: Float, val x1: Float, val baseline: Float, val size: Float, val runs: List<TRun>, val rtl: Boolean) {
