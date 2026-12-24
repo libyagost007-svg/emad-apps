@@ -1,0 +1,14 @@
+-rw-r--r-- 1 runner runner  1133487 Dec 24 13:58 app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+-rw-r--r-- 1 runner runner 62294378 Dec 24 13:58 app/build/outputs/apk/debug/app-debug.apk
+77316201 
+20266284 classes.dex
+13361468 classes8.dex
+8358484 classes9.dex
+3640348 org/bouncycastle/pqc/crypto/picnic/lowmc.properties
+1939925 org/bouncycastle/pqc/crypto/sike/p751.properties
+1281456 lib/arm64-v8a/libsqliteJni.so
+1254892 lib/armeabi-v7a/libsqliteJni.so
+1189688 lib/x86_64/libsqliteJni.so
+1154869 org/bouncycastle/pqc/crypto/sike/p610.properties
+1140764 lib/x86/libsqliteJni.so
+765399 org/bouncycastle/pqc/crypto/sike/p503.properties
