@@ -36,7 +36,7 @@ class PicPage(private val c: Context, src: Bitmap, private val ptW: Float? = nul
     /** كلمة مقروية: conf من 0 إلى 100. */
     class Word(var text: String, val box: IntArray, var conf: Float, val rtl: Boolean, var sure: Boolean = true)
     /** سطر كلام في الصورة قبل وبعد القراءة. box: حدود الحبر [يسار، فوق، يمين، تحت]. */
-    class Text(val box: IntArray, val comps: List<Comp>, var words: List<Word> = emptyList()) { var rtl = true; var conf = 0f; var asPic = false; var big = false; var fromAi = false }
+    class Text(val box: IntArray, var comps: List<Comp>, var words: List<Word> = emptyList()) { var rtl = true; var conf = 0f; var asPic = false; var big = false; var fromAi = false }
     /** كتلة حبر متصلة. */
     class Comp(val id: Int, var l: Int, var t: Int, var r: Int, var b: Int, var n: Int) { val w get() = r - l; val h get() = b - t; val cx get() = (l + r) / 2; val cy get() = (t + b) / 2 }
 
@@ -368,6 +368,9 @@ class PicPage(private val c: Context, src: Bitmap, private val ptW: Float? = nul
         // كلمة مقسومة على اثنين (خط فراغاته واسعة): نلصقوها لو مع بعض كلمة شائعة والفراغ أضيق من فراغ الكلمات
         run { val gg = ws.zipWithNext { a, b -> a.box.left - b.box.right }.filter { it > 0 }.sorted(); val lim = if (gg.size < 4) em * .1f else gg[gg.size / 2] * .5f; val m = ArrayList<OWord>(); for (x in ws) { val q = m.lastOrNull(); val g = if (q == null) 1e9f else q.box.left - x.box.right
             if (q != null && g < lim && g > -em * .3f && arabicIn(q.text) && arabicIn(x.text) && q.text.last().isLetter() && rank(q.text + x.text) == 2) m[m.size - 1] = OWord(q.text + x.text, RectF(q.box).apply { union(x.box) }, max(min(q.conf, x.conf), 70f)) else m += x }; ws = m }
+        // بقية حد الخانة على طرف السطر تنقرا «|»: مش من الكلام
+        val bars = if (ws.size < 2) emptyList() else listOf(ws.first(), ws.last()).filter { it.text.all { ch -> ch in "|¦" } }
+        if (bars.isNotEmpty()) { ws = ws - bars.toSet(); t.comps = t.comps.filter { q -> bars.none { q.cx >= it.box.left - 2 && q.cx <= it.box.right + 2 && q.w < em * .2f } } }
         val o = ws.map { Word(it.text, intArrayOf(it.box.left.roundToInt(), it.box.top.roundToInt(), it.box.right.roundToInt(), it.box.bottom.roundToInt()), it.conf, arabicIn(it.text)) }.toMutableList()
         t.rtl = o.any { it.rtl } && o.count { it.rtl } * 2 >= o.count { x -> x.text.any { it.isLetter() } }
         numbers(t, o); if (t.rtl) marks(t, o)
