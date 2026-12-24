@@ -3181,7 +3181,7 @@ def s_tamam():
     check(dl and (dl.bg & 0xFFFFFF) == 0xABAFBA, "the delete key is Tamam's darker grey (%06X)" % ((dl.bg & 0xFFFFFF) if dl else 0))
     s_ = kb.by_name(ks, "س")
     check(s_ and (s_.bg & 0xFFFFFF) == 0xFDFDFF and (s_.fg & 0xFFFFFF) == 0, "letter keys white with black letters",
-          "%r" % (s_ and ("%06X" % (s_.bg & 0xFFFFFF), "%06X" % (s_.fg & 0xFFFFFF))))
+          repr(s_ and ("%06X" % (s_.bg & 0xFFFFFF), "%06X" % (s_.fg & 0xFFFFFF))))
     check(sp and kb.by_name(ks, "المد") is not None, "his own keys stay (the tatweel key beside the space)")
     shot("theme-tamam")
     # the gallery: «تمام» first, and «رجّع شكلي قبل تمام» back to what he had
