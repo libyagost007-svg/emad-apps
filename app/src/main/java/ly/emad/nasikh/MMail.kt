@@ -437,14 +437,6 @@ private fun initials(s: String): String {
     Box(Modifier.size(size.dp).clip(CircleShape).background(avColor(name)), Alignment.Center) { Text(initials(name), color = Color.White, fontWeight = FontWeight.Bold, fontSize = (size * .36f).sp) }
 }
 
-/** الغطاء يرسم تحت شريط الحالة، وCompose في نافذة الغطاء ممكن ما يعرفش طوله (يرجع صفر): نزيدوا الفرق من طول الشريط في النظام. */
-@Composable private fun sbExtra(): androidx.compose.ui.unit.Dp {
-    val c = LocalContext.current; val d = androidx.compose.ui.platform.LocalDensity.current
-    val sys = remember { c.resources.getIdentifier("status_bar_height", "dimen", "android").let { if (it > 0) c.resources.getDimensionPixelSize(it) else 0 } }
-    val got = androidx.compose.foundation.layout.WindowInsets.statusBars.getTop(d)
-    return with(d) { (sys - got).coerceAtLeast(0).toDp() }
-}
-
 @Composable fun MailRoot() = Ice {
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(IceTop, IceMid, IceLow)))) {
         when (Mail.scr) {
@@ -457,14 +449,14 @@ private fun initials(s: String): String {
         DiscardAsk()
         val n = Mail.note
         LaunchedEffect(n) { if (n != null) { delay(2600); Mail.note = null } }
-        AnimatedVisibility(n != null, Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = sbExtra()).padding(top = 8.dp), enter = fadeIn(), exit = fadeOut()) {
+        AnimatedVisibility(n != null, Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 8.dp), enter = fadeIn(), exit = fadeOut()) {
             Text(n ?: "", Modifier.clip(RoundedCornerShape(16.dp)).background(Ink).padding(horizontal = 20.dp, vertical = 12.dp), color = Color.White, fontWeight = FontWeight.Bold)
         }
     }
 }
 
 @Composable private fun MailHeader(title: String, sub: String, back: (() -> Unit)?, actions: @Composable RowScope.() -> Unit = {}) {
-    Row(Modifier.fillMaxWidth().statusBarsPadding().padding(top = sbExtra()).padding(start = 20.dp, end = 12.dp, top = 12.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 20.dp, end = 12.dp, top = 12.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(title, fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (sub.isNotEmpty()) Text(sub, fontSize = 12.5.sp, color = Sub, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -576,7 +568,7 @@ private fun initials(s: String): String {
     AnimatedVisibility(Mail.showFolders, enter = fadeIn(), exit = fadeOut()) {
         val c = LocalContext.current
         Box(Modifier.fillMaxSize().background(Color(0x591E2A38)).clickable(remember { MutableInteractionSource() }, null) { Mail.back(c) }, Alignment.CenterEnd) {
-            Column(Modifier.fillMaxHeight().fillMaxWidth(.82f).background(Card1).clickable(remember { MutableInteractionSource() }, null) {}.statusBarsPadding().padding(top = sbExtra()).navigationBarsPadding().padding(18.dp).verticalScroll(rememberScrollState())) {
+            Column(Modifier.fillMaxHeight().fillMaxWidth(.82f).background(Card1).clickable(remember { MutableInteractionSource() }, null) {}.statusBarsPadding().navigationBarsPadding().padding(18.dp).verticalScroll(rememberScrollState())) {
                 Text("المجلدات", fontSize = 24.sp, fontWeight = FontWeight.Bold); if (M.account.isNotBlank()) Text(M.account, color = Sub, fontSize = 12.sp)
                 Spacer(Modifier.height(12.dp))
                 Mail.folders.forEach { (f, n) ->

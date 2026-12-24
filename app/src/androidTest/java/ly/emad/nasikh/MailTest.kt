@@ -219,6 +219,9 @@ class MailTest : Base() {
         val sb = c.resources.getIdentifier("status_bar_height", "dimen", "android").let { if (it > 0) c.resources.getDimensionPixelSize(it) else 0 }
         val title = dev.findObject(androidx.test.uiautomator.By.text("الوارد")).visibleBounds
         assertTrue("العنوان على اليمين: $title", title.right > dev.displayWidth * 0.6); assertTrue("العنوان تحت شريط الحالة: $title", title.top >= sb)
+        // الغطاء ما يغطيش شريط الحالة (الساعة والبطارية تقعد ظاهرة)
+        val ow = SendService.me!!.windows.first { it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY }.let { w -> android.graphics.Rect().also { w.getBoundsInScreen(it) } }
+        assertTrue("الغطاء تحت شريط الحالة: $ow", ow.top >= sb)
         val name = dev.findObject(androidx.test.uiautomator.By.text("Amal Example")).visibleBounds
         assertTrue("الاسم اللاتيني على اليمين: $name", name.right > dev.displayWidth * 0.6)
         tap("رسالة من Amal Example: تخويل الحركات"); until(15000, "الرسالة ما انفتحتش") { Mail.scr == Mail.S.READ && Mail.lines.isNotEmpty() }

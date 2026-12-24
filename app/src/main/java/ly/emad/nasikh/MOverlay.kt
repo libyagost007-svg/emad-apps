@@ -72,11 +72,8 @@ object Overlay {
             PixelFormat.TRANSLUCENT)
         p.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
         p.title = "مِرسال"
-        // الغطاء يغطي شريط الحالة كمان (بألوان مِرسال بدل لون أوتلوك اللي تحته)، والمحتوى ينزل تحته بـ statusBarsPadding
-        if (Build.VERSION.SDK_INT >= 30) { p.fitInsetsTypes = p.fitInsetsTypes and android.view.WindowInsets.Type.statusBars().inv(); p.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS }
+        // الغطاء ما يغطيش شريط الحالة: نافذة إمكانية الوصول فوقه، ولو غطّته تختفي الساعة والبطارية
         if (runCatching { wm.addView(box, p) }.isFailure) { o.stop(); return false }
-        // أيقونات شريط الحالة غامقة فوق الخلفية الثلجية
-        if (Build.VERSION.SDK_INT >= 30) runCatching { box.windowInsetsController?.setSystemBarsAppearance(android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS, android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS) }
         root = box; owner = o; host = s
         // الشاشة طفت: نسكّروا كل شي، ما يقعد شي يخدم
         // ومع زر الرئيسية ولا التطبيقات الأخيرة (لو النظام بعت الإشارة؛ والخدمة تراقب التطبيق اللي قدّام زيادة)
