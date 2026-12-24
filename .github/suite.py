@@ -2743,9 +2743,19 @@ def copy_ascii(t):
 
 def open_clip(timeout=5):
     close_panel()
-    # the «الحافظة» tool shows on the suggestion bar once the suggestions of what was just deleted are gone
-    kb.wait_keys(lambda ks: kb.by_name(ks, "الحافظة") is not None, 3)
-    if not kb.press("الحافظة"):
+    if kb.by_name(kb.keys(), "الحافظة") is None:
+        # a design of his own without the «الحافظة» key (the update check): the bar's 📋 tool, the way he opens it
+        st = kb.wait_state(lambda s: any(v.split()[0] == "الحافظة" for v in s.all("bar_tool")), 4)
+        xy = None
+        for v in (st.all("bar_tool") if st else []):
+            q = v.split()
+            if q[0] == "الحافظة":
+                xy = (int(q[-2]), int(q[-1]))
+        if xy is None:
+            print("   no «الحافظة» key or bar tool; bar: %r" % (kb.state().all("bar_tool"),), flush=True)
+            return None
+        kb.tap(*xy)
+    elif not kb.press("الحافظة"):
         return None
     return kb.wait_state(lambda s: s.panel == "clipboard" and s.clip_count is not None, timeout)
 
