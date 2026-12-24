@@ -5,7 +5,8 @@ android {
     defaultConfig { minSdk = 29 }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
 }
-ksp { arg("room.schemaLocation", "$projectDir/schemas") }
+// المخطط يُكتب بأمر منفصل: ./gradlew :data:kspReleaseKotlin -Pschema
+if (hasProperty("schema")) ksp { arg("room.schemaLocation", "$projectDir/schemas") }
 dependencies {
     api(project(":model"))
     api("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")

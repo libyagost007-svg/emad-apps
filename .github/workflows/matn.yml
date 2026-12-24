@@ -39,7 +39,7 @@ jobs:
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-37.2" > sdk.log 2>&1 || tail -3 sdk.log
           chmod +x gradlew; mkdir -p out dev
           ./gradlew --no-daemon -q --continue :model:test :data:testDebugUnitTest assembleRelease 2>&1 | grep -vE "^w: |^warning" | tee dev/build.txt | head -150; C=${PIPESTATUS[0]}
-          cp -r data/schemas dev/ || true
+          [ -d data/schemas ] || { ./gradlew --no-daemon -q :data:kspReleaseKotlin -Pschema 2>&1 | grep -v '^w' | head; cp -r data/schemas dev/ || true; }
           python3 - <<'PY' | tee dev/logic.txt
           import glob, xml.etree.ElementTree as ET
           t = f = 0
