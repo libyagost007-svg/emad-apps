@@ -274,6 +274,10 @@ class MailTest : Base() {
         Thread.sleep(500); shot("reply_collapsed")
         assertEquals("ما يفتحش «المزيد»", 0, FakeCompose.moreOpened); assertNull(Mail.problem)
         assertTrue("المستلمين من ملخص أوتلوك", Mail.to.isNotEmpty())
+        // ما يبانش إنك تقدر تشيل مستلم وأوتلوك يبعتله
+        assertTrue(Mail.fixedRecips); assertFalse("ما فيش ✕ على المستلمين", has("Amal Example  ✕", 1500))
+        val n0 = Mail.to.size; ins.runOnMainSync { Mail.remove(Bridge.F.TO, Mail.to.first()) }; Thread.sleep(800)
+        assertEquals("الحذف ما يمشيش من غير خانة في أوتلوك", n0, Mail.to.size); assertTrue(Mail.problem!!.contains("يحددهم أوتلوك"))
         ins.runOnMainSync { Mail.end(c, null, quiet = true) }; until(10000, "الغطاء") { !Mail.on && !Overlay.shown }
     }
     @Test fun m29_replyCollapsedCompose() {

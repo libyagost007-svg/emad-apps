@@ -74,6 +74,8 @@ object Mail {
     var head by mutableStateOf(MLogic.Head())
     /** المسافة بين أعلى نافذة الغطاء وأسفل شريط الحالة (بكسل)، تتقاس من النافذة نفسها. */
     var barGap by mutableStateOf(0)
+    /** الرد في أوتلوك بلا خانة «إلى»: المستلمون يحددهم أوتلوك، فنعرضوهم بلا حذف ولا إضافة (وإلا يبان إنهم انشالوا وهم لا). */
+    var fixedRecips by mutableStateOf(false)
     // الكتابة
     var kind by mutableStateOf(Kind.NEW)
     val to = mutableStateListOf<String>(); val cc = mutableStateListOf<String>(); val bcc = mutableStateListOf<String>()
@@ -318,7 +320,7 @@ object Mail {
 
     // ---------- الكتابة ----------
     fun compose(c: Context, k: Kind) = act(if (k == Kind.NEW) "جارٍ فتح رسالة جديدة…" else "جارٍ تجهيز ${k.title}…") {
-        kind = k; to.clear(); cc.clear(); bcc.clear(); picked.clear(); subject = ""; body = ""; q = ""; sugg.clear(); suggFor = null; typing = null
+        kind = k; to.clear(); cc.clear(); bcc.clear(); picked.clear(); subject = ""; body = ""; q = ""; sugg.clear(); suggFor = null; typing = null; fixedRecips = false
         val ok = when (k) {
             Kind.NEW -> Bridge.launchCompose(c)
             else -> {
@@ -336,7 +338,8 @@ object Mail {
         }
         delay(400); readCompose()
         // الرد بلا خانة «إلى»: المستلمين من ملخص أوتلوك، وإلا من رأس الرسالة
-        if (k != Kind.NEW && k != Kind.FORWARD && to.isEmpty()) {
+        if (k != Kind.NEW && k != Kind.FORWARD && to.isEmpty() && Bridge.field(Bridge.F.TO) == null) {
+            fixedRecips = true
             val sum = Bridge.composeSummary()
             if (sum.isNotEmpty()) to.addAll(sum)
             else open?.let { r -> to.add(r.sender); if (k == Kind.REPLY_ALL) { head.to.split('،', ',').map { it.trim() }.filter { it.isNotEmpty() }.forEach { to.add(it) }; head.cc.split('،', ',').map { it.trim() }.filter { it.isNotEmpty() }.forEach { cc.add(it) } } }
@@ -389,7 +392,9 @@ object Mail {
         M.learn(listOf(p.copy(count = 1)))
     }
     fun remove(k: Bridge.F, who: String) = act(null) {
-        val f = Bridge.field(k); val p = f?.parent
+        val f = Bridge.field(k)
+        if (f == null) { problem = "المستلمون في هذا الرد يحددهم أوتلوك. لتغييرهم افتح الرد في أوتلوك."; return@act }
+        val p = f.parent
         val chip = p?.let { pp -> (0 until pp.childCount).mapNotNull { pp.getChild(it) }.flatMap { Bridge.dfs(it, 60) }.firstOrNull { Bridge.label(it) == who } }
         var ok = false
         if (chip != null && Bridge.click(chip)) { delay(400); ok = Bridge.tap(Bridge.L_REMOVE); delay(400) }
@@ -703,12 +708,17 @@ private fun folderIcon(f: String): ImageVector = when {
 }
 
 @Composable private fun RecipRow(k: Bridge.F, trailing: (@Composable () -> Unit)? = null) {
-    val l = Mail.recips(k)
+    val l = Mail.recips(k); val c0 = LocalContext.current
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(Mail.name(k), color = Sub, fontSize = 13.sp, modifier = Modifier.width(62.dp))
         Column(Modifier.weight(1f)) {
-            if (l.isNotEmpty()) Flow { l.toList().forEach { who -> Chip("$who  ✕") { Mail.remove(k, who) } } }
-            IceInput(if (Mail.typing == k) Mail.q else "", { Mail.type(k, it) }, "", hint = "اكتب حرفين…", mail = true, desc = "مستلم ${Mail.name(k)}")
+            if (Mail.fixedRecips) {
+                if (l.isNotEmpty()) Flow { l.toList().forEach { who -> Chip(who) {} } }
+                if (k == Bridge.F.TO) Text("المستلمون كما حددهم أوتلوك لهذا الرد. لتغييرهم افتح الرد في أوتلوك ›", color = Info, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp).press { Mail.end(c0, null, outlook = true) })
+            } else {
+                if (l.isNotEmpty()) Flow { l.toList().forEach { who -> Chip("$who  ✕") { Mail.remove(k, who) } } }
+                IceInput(if (Mail.typing == k) Mail.q else "", { Mail.type(k, it) }, "", hint = "اكتب حرفين…", mail = true, desc = "مستلم ${Mail.name(k)}")
+            }
         }
         trailing?.invoke()
     }
