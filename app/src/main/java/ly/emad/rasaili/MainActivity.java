@@ -461,6 +461,16 @@ public class MainActivity extends Activity {
             slop = android.view.ViewConfiguration.get(c).getScaledTouchSlop();
         }
 
+        /** عرض منطقة سحبة الرجوع على الحافتين (من النظام، وعلى الأقل 24dp). */
+        private int edgeInset() {
+            int min = Ui.dp(getContext(), 24);
+            if (android.os.Build.VERSION.SDK_INT >= 29 && getRootWindowInsets() != null) {
+                android.graphics.Insets g = getRootWindowInsets().getSystemGestureInsets();
+                return Math.max(min, Math.max(g.left, g.right));
+            }
+            return min;
+        }
+
         private boolean inHeader(float y) {
             return list.getFirstVisiblePosition() == 0 && header.getParent() != null && y < header.getBottom();
         }
@@ -555,7 +565,9 @@ public class MainActivity extends Activity {
                     sx = e.getX(); sy = e.getY(); dragging = false;
                     if (calling) stopCalling();
                     boolean head = inHeader(e.getY());
-                    if (head) callRow = null; else findRow(e.getX(), e.getY());
+                    // من حافة الشاشة (مكان سحبة الرجوع في أندرويد): تبويب بس، عمره ما يكون اتصال
+                    if (head || CallSwipe.fromEdge(e.getRawX(), getResources().getDisplayMetrics().widthPixels, edgeInset())) callRow = null;
+                    else findRow(e.getX(), e.getY());
                     blocked = head || (tabOrder.size() < 2 && callRow == null);
                     if (vt != null) vt.recycle();
                     vt = android.view.VelocityTracker.obtain();

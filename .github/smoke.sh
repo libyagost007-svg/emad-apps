@@ -77,10 +77,12 @@ UI has "See you after Asr" 6 && pass "swipe left goes back to inbox" || fail "sw
 # «input motionevent» بطيء على المحاكي (كل حركة عملية جديدة)، فنطوّل وقت الضغطة الطويلة لين تخلص تجارب السحب
 LPT=$(adb shell settings get secure long_press_timeout | tr -d '\r'); adb shell settings put secure long_press_timeout 6000
 callstate() { adb shell dumpsys telephony.registry | grep -oE "mCallState=[0-9]" | head -1; }
-rowy() { local y; y=$(UI pos "$1" 4 | awk '{print $2}')
-  if [ -z "$y" ]; then shot rowy-miss; adb shell input keyevent BACK; sleep 1; adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 2; UI tap "=صندوق الوارد" 3 >/dev/null 2>&1; sleep 2; y=$(UI pos "$1" 4 | awk '{print $2}'); fi
+# مكان العنصر: أرقام بس («not found» ما ينحسبش مكان)
+pos2() { UI pos "$1" "$2" 2>/dev/null | grep -E "^[0-9]+ [0-9]+$" | head -1; }
+rowy() { local y; y=$(pos2 "$1" 4 | awk '{print $2}')
+  if [ -z "$y" ]; then shot rowy-miss; adb shell input keyevent BACK; sleep 1; adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 2; UI tap "=صندوق الوارد" 3 >/dev/null 2>&1; sleep 2; y=$(pos2 "$1" 4 | awk '{print $2}'); fi
   echo "${y:-$((H/3))}"; }
-rowx() { UI pos "$1" 3 | awk '{print $1}'; }
+rowx() { pos2 "$1" 3 | awk '{print $1}'; }
 # سحبة على مهل في أمر واحد (نفس اللمسة): من 10% لـ X% وتقعد، والترك عند END% (فاضي = نفس المكان)
 slow() { local y=$1 to=$2 end=${3:-$2}; adb shell "input motionevent DOWN $((W*10/100)) $y; input motionevent MOVE $((W*14/100)) $y; input motionevent MOVE $((W*25/100)) $y; input motionevent MOVE $((W*40/100)) $y; input motionevent MOVE $((W*55/100)) $y; input motionevent MOVE $((W*to/100)) $y; sleep 0.4; input motionevent MOVE $((W*end/100)) $y; input motionevent UP $((W*end/100)) $y"; sleep 2; }
 backinbox() { UI tap "=صندوق الوارد" 4 >/dev/null 2>&1; sleep 2; }
@@ -114,6 +116,7 @@ adb shell input swipe $((W/2)) $((H/3)) $((W/2)) $((H*3/4)) 300; sleep 1; backin
 RY=$(rowy "See you after Asr")
 adb shell input swipe 2 $RY $((W*60/100)) $RY 500; sleep 2
 UI hasnt "اختيار خط الاتصال" 2 && pass "swipe call: swipe from the screen edge never calls" || fail "swipe call: edge swipe called"
+UI hasnt "اختيار خط الاتصال" 1 >/dev/null || adb shell input keyevent BACK; sleep 1
 adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 2; alive "main list after an edge swipe"; backinbox
 # مصرف أو رقم قصير: السحبة الطويلة تبويب بس
 BY=$(rowy "15555"); slow $BY 85

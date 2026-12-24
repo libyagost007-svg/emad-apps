@@ -49,6 +49,11 @@ final class CallSwipe {
         return width > 0 && dragPx >= width * CALL_AT;
     }
 
+    /** السحبة بدت عند حافة الشاشة (مكان سحبة الرجوع): ما تكونش اتصال. */
+    static boolean fromEdge(float rawX, float screenWidth, float inset) {
+        return rawX < inset || rawX > screenWidth - inset;
+    }
+
     /** السحبة على مهل (مش نفضة سريعة): السريعة ديما تبديل تبويب مهما طالت. */
     static boolean slowEnough(float velocityX, float width) {
         return Math.abs(velocityX) < width * FLICK;

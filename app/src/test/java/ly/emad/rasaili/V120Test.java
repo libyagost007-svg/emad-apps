@@ -33,4 +33,9 @@ public class V120Test {
         assertEquals((byte) 0x30, b[31]);
         assertEquals(5 * 60_000L, OtpShare.TTL);
     }
+    @Test public void edgeStartNeverCalls() {
+        assertTrue(CallSwipe.fromEdge(10, 1080, 63));
+        assertTrue(CallSwipe.fromEdge(1075, 1080, 63));
+        assertFalse(CallSwipe.fromEdge(110, 1080, 63));
+    }
 }
