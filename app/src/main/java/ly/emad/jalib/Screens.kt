@@ -166,6 +166,7 @@ fun LibraryScreen(a: MainActivity) {
                             Text(listOfNotNull(siteName(r.site), size(r.size), r.duration.takeIf { it > 0 }?.let { clock(it) }).joinToString(" · "), color = Muted, fontSize = 12.sp)
                         }
                     }
+                    if (r.image) IconBtn(Icons.Rounded.LibraryMusic, "إضافة موسيقى", Royal) { a.mixPhotos = listOf(r); a.page = "mix" }
                     IconBtn(Icons.Rounded.Share, "مشاركة") { share(c, r) }
                     IconBtn(Icons.Rounded.DeleteOutline, "حذف من المكتبة") { ask = r }
                 }
@@ -210,9 +211,9 @@ fun share(c: Context, r: Rec) {
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @Composable
-fun PlayerScreen(r: Rec, back: () -> Unit) {
+fun PlayerScreen(r: Rec, onMusic: (Rec) -> Unit = {}, back: () -> Unit) {
     val c = LocalContext.current
-    if (r.image) { ImageViewer(r, back); return }
+    if (r.image) { ImageViewer(r, onMusic, back); return }
     val player = remember(r.uri) { ExoPlayer.Builder(c).build().apply { setMediaItem(MediaItem.fromUri(r.uri)); prepare(); playWhenReady = true } }
     DisposableEffect(player) { PlayerProbe.p = player; onDispose { PlayerProbe.p = null; player.release() } }
     Column(Modifier.fillMaxSize().background(Color(0xFF050A14)).statusBarsPadding().navigationBarsPadding()) {
@@ -653,7 +654,7 @@ private fun HideVideosRow() {
 
 /** عرض صورة من المكتبة بالحجم الكامل. */
 @Composable
-private fun ImageViewer(r: Rec, back: () -> Unit) {
+private fun ImageViewer(r: Rec, onMusic: (Rec) -> Unit, back: () -> Unit) {
     val c = LocalContext.current
     Column(Modifier.fillMaxSize().background(Color(0xFF050A14)).statusBarsPadding().navigationBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -662,5 +663,13 @@ private fun ImageViewer(r: Rec, back: () -> Unit) {
             IconBtn(Icons.Rounded.Share, "مشاركة", Snow) { share(c, r) }
         }
         AsyncImage(r.uri, r.title, Modifier.weight(1f).fillMaxWidth().semantics { contentDescription = "الصورة" }, contentScale = ContentScale.Fit)
+        // منشور صورة عليه موسيقى: إنستغرام ما يعطيهاش بدون دخول، فالمستخدم يختار الصوت وجالب يركّبهم فيديو
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color(0xFF13213A)).padding(12.dp)) {
+                Text("منشور فيه موسيقى؟", color = Snow, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                Text("أضفها من رابط ريل أو من ملف صوت على جوالك", color = Color(0xFFAFC2E6), fontSize = 12.sp)
+            }
+            BigButton("إضافة موسيقى", Icons.Rounded.MusicNote, Modifier.fillMaxWidth()) { onMusic(r) }
+        }
     }
 }

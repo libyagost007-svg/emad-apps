@@ -111,6 +111,8 @@ jobs:
           - { cls: InstaTest, dir: insta }
           - { cls: SnapTest, dir: snap, api: 36 }   # متصفح أندرويد 14 في المحاكي قديم (كروم 113) وسناب يرفضه؛ جوالك متصفحه حديث
           - { cls: LoginTest, dir: login }
+          - { cls: MusicTest, dir: music }
+          - { cls: MusicEdgeTest, dir: music-edge }
     name: "اختبار ${{ matrix.cls }}"
     runs-on: ubuntu-latest
     timeout-minutes: 45

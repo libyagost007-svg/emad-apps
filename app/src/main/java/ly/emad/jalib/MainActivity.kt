@@ -51,6 +51,7 @@ class MainActivity : FragmentActivity() {
     var tab by mutableIntStateOf(0)
     var page by mutableStateOf<String?>(null)     // صفحة فوق التبويبات: settings / accounts / player
     var playing by mutableStateOf<Rec?>(null)
+    var mixPhotos by mutableStateOf<List<Rec>>(emptyList())   // صور «إضافة موسيقى»
     var shared by mutableStateOf<String?>(null)   // رابط وصل بالمشاركة
     var loginSite by mutableStateOf<String?>(null) // دخول طلبته شاشة الجلب (مثلاً ريل إنستقرام مقيّد)
     var afterLogin by mutableIntStateOf(0)        // يزيد لما الدخول يكمل، فالشاشة تعاود الجلب وحدها
@@ -63,7 +64,7 @@ class MainActivity : FragmentActivity() {
         super.onCreate(s)
         enableEdgeToEdge()
         // لو أندرويد سكّر جالب وأنت في شاشة ثانية (مثلاً تختار مجلد الحالات)، يرجعك لنفس الصفحة
-        s?.let { b -> tab = b.getInt("tab", 0); page = b.getString("page")?.takeIf { it != "player" && it != "login" } }
+        s?.let { b -> tab = b.getInt("tab", 0); page = b.getString("page")?.takeIf { it != "player" && it != "login" && it != "mix" } }
         if (s == null) handle(intent)
         if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != 0)
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
@@ -157,7 +158,8 @@ private fun Root(a: MainActivity) {
                             a.page = null; if (ok) a.afterLogin++
                         }
                     }
-                    "player" -> a.playing?.let { PlayerScreen(it) { a.page = null } }
+                    "player" -> a.playing?.let { PlayerScreen(it, onMusic = { r -> a.mixPhotos = listOf(r); a.page = "mix" }) { a.page = null } }
+                    "mix" -> MixScreen(a)
                     "statuses" -> StatusesScreen(a)
                 }
             }

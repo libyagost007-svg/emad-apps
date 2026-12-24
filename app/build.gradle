@@ -8,8 +8,8 @@ android {
         applicationId "ly.emad.jalib"
         minSdk 29
         targetSdk 35
-        versionCode 6
-        versionName "1.5"
+        versionCode 7
+        versionName "1.6"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         // جوالات 64-بت بس (جوالك منهم): نسخة المحرك القديمة 32-بت كانت تاكل 27 ميقا
         ndk { abiFilters(*(emu ? ["x86_64"] : ["arm64-v8a"])) }
