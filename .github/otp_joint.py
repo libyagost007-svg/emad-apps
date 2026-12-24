@@ -575,6 +575,15 @@ def afstrip(reps=6):
                 diag()
             ui.sh("input keycombination 113 29; input keyevent 67")
             st = kb.wait_state(lambda s: s.get("autofill_box"), 6)
+            if not st:
+                # Android doesn't always ask the service again when the field is emptied (5 of 6 times it did): what the
+                # keyboard had then, and the suggestion asked for again by focus, as a person would tap the field
+                s0 = kb.state()
+                print("   autofill %d: no suggestion after clearing the field (keyboard autofill %r); asking again by focus" % (
+                    i + 1, s0.get("autofill")), flush=True)
+                focus("plain")
+                focus("login")
+                st = kb.wait_state(lambda s: s.get("autofill_box"), 8)
             if st:
                 x1, y1, x2, y2 = [int(v) for v in st.get("autofill_box").split()]
                 kb.tap((x1 + x2) // 2, (y1 + y2) // 2)
