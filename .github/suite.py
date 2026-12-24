@@ -3221,11 +3221,79 @@ def s_edit_row():
     check(field_text() == "مرحبا", "تحديد الكل → نسخ → لصق puts the text back", repr(field_text()))
     clear_field()
     word_ops_checks(er)
+    edit_row_switch_checks()
     if set_prefs({"edit_row": False}, "edit row off") and ensure_kb():
         st = kb.wait_state(lambda s: s.all("bar_tool"), 3) or kb.state()
         check(not st.all("edit_row"), "the setting hides the pills", repr(st.all("edit_row")))
         set_prefs({"edit_row": None}, "edit row back")
     no_crash("edit row")
+
+
+def edit_row_switch_checks():
+    """3.1.6 his picture «الازرار مايختفوش»: the switch was on, and in Arabic a switch that is on has its thumb on the left, so
+    he read it as off. Now its state is written beside it. Turned off on the page and saved (as he does it), the pills are
+    gone from the real keyboard in another app: as it opens, with text selected, after the keyboard restarts and turned."""
+    title = "أزرار تحديد الكل ونسخ ولصق"
+    if not open_page("style"):
+        bad("the style page for the pills switch")
+        return
+
+    def state_of():
+        sw = find_scrolling("desc:" + title, 5)
+        if sw is None:
+            return None, None
+        x = ui.dump()
+        cy = (sw.y1 + sw.y2) // 2
+        for n in ui.nodes(x):
+            if n.desc.startswith("الحالة ") and n.visible and n.y1 - 20 <= cy <= n.y2 + 20:
+                return sw, n.desc[len("الحالة "):]
+        return sw, ""
+
+    sw, st = state_of()
+    if not check(sw is not None, "the pills switch is on the style page"):
+        return
+    check(st == "مفعّل", "the switch says «مفعّل» beside it while it is on (%r)" % st)
+    shot("switch-on")
+    ui.tap_xy((sw.x1 + sw.x2) // 2, (sw.y1 + sw.y2) // 2)
+    time.sleep(0.6)
+    sw, st = state_of()
+    check(st == "متوقف", "after a tap it says «متوقف» (%r)" % st)
+    shot("switch-off")
+    check(press_save(), "«حفظ» saves the switch")
+    FIELD["opened"] = False
+    if not ensure_kb():
+        bad("keyboard after turning the pills off")
+        return
+
+    def none(what):
+        st2 = kb.wait_state(lambda s: s.all("bar_tool") or s.sugs or s.get("bar_box"), 3) or kb.state()
+        check(not st2.all("edit_row"), "no pills %s" % what, repr(st2.all("edit_row")))
+
+    none("as the keyboard opens in another app")
+    kb.type_text("مرحبا")
+    ui.sh("input keycombination 113 29")
+    time.sleep(0.6)
+    none("with the text selected")
+    shot("pills-off-selected")
+    clear_field()
+    ui.sh("am force-stop " + PKG)
+    time.sleep(1)
+    ui.sh("ime enable " + IME)
+    ui.sh("ime set " + IME)
+    FIELD["opened"] = False
+    if ensure_kb():
+        none("after the keyboard restarts")
+    ui.sh("settings put system accelerometer_rotation 0; settings put system user_rotation 1")
+    time.sleep(2.5)
+    FIELD["opened"] = False
+    if ensure_kb():
+        none("with the phone turned sideways")
+        shot("pills-off-landscape")
+    ui.sh("settings put system user_rotation 0")
+    time.sleep(2.5)
+    FIELD["opened"] = False
+    set_prefs({"edit_row": None}, "pills back on")
+    ensure_kb()
 
 
 def word_ops_checks(er):

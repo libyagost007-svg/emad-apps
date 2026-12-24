@@ -302,16 +302,30 @@ final class Ui {
             texts.addView(s);
         }
         row.addView(texts, lp(0, WRAP, 1));
+        // 3.1.6 (his picture: the switch was on and he read it as off): in Arabic the thumb of a switch that is on sits on the
+        // left, so the state is also written beside it, and on and off differ clearly: white thumb on a solid track when on,
+        // a dim grey thumb on a faint track when off.
+        TextView state = text(c, "", 12, 700, TEXT2);
+        state.setPadding(dp(c, 8), 0, dp(c, 6), 0);
         Switch sw = new Switch(c);
         sw.setChecked(value);
         sw.setContentDescription(title);
-        sw.setThumbTintList(new ColorStateList(new int[][]{{android.R.attr.state_checked}, {}}, new int[]{GOLD2, 0xFFB9BED0}));
-        sw.setTrackTintList(new ColorStateList(new int[][]{{android.R.attr.state_checked}, {}}, new int[]{Ui.ga(0x99), 0x44FFFFFF}));
-        sw.setOnCheckedChangeListener((b, v) -> on.on(v));
+        sw.setThumbTintList(new ColorStateList(new int[][]{{android.R.attr.state_checked}, {}}, new int[]{0xFFFFFFFF, 0xFF7C8299}));
+        sw.setTrackTintList(new ColorStateList(new int[][]{{android.R.attr.state_checked}, {}}, new int[]{GOLD, 0x33FFFFFF}));
+        sw.setTrackTintMode(android.graphics.PorterDuff.Mode.SRC_IN);
+        setState(state, value);
+        sw.setOnCheckedChangeListener((b, v) -> { setState(state, v); on.on(v); });
+        row.addView(state, lp(WRAP, WRAP));
         row.addView(sw, lp(WRAP, WRAP));
         row.setOnClickListener(v -> sw.toggle());
         row.setBackground(ripple(null, round(Color.WHITE, dp(c, 16))));
         return row;
+    }
+
+    private static void setState(TextView t, boolean on) {
+        t.setText(on ? "مفعّل" : "متوقف");
+        t.setTextColor(on ? GOLD2 : 0xFF8A90A6);
+        t.setContentDescription(on ? "الحالة مفعّل" : "الحالة متوقف");
     }
 
     /** Title, value pill and a gold slider with − / + steps (desc "<title> أقل" / "<title> أكثر"; the slider's desc = title). */
