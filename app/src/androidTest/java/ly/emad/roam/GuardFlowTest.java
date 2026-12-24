@@ -1648,6 +1648,25 @@ public class GuardFlowTest {
                 String note = ((android.widget.TextView) a.getWindow().getDecorView().findViewWithTag("net.note")).getText().toString();
                 assertTrue("حد الـ5G مكتوب: " + note, note.contains("المثبّت على 5G لا يُلاحَظ تغيّره من خارج حارس"));
             });
+            // الحالة فوق، والأزرار في النص التحتي من الشاشة
+            ins.runOnMainSync(() -> {
+                android.view.View root = a.getWindow().getDecorView();
+                int[] c = new int[2], p = new int[2], m = new int[2];
+                root.findViewWithTag("net.card.z900000002").getLocationOnScreen(c);
+                for (String n : new String[]{"MADAR", "z900000002"}) {
+                    root.findViewWithTag("net.pin." + n).getLocationOnScreen(p);
+                    root.findViewWithTag("net.mode.3G." + n).getLocationOnScreen(m);
+                    assertTrue("زر تحت: " + p[1] + " من " + root.getHeight(), p[1] > root.getHeight() * 0.55 && m[1] > root.getHeight() * 0.55);
+                    assertTrue("الحالة فوق الأزرار", c[1] < p[1]);
+                }
+                // الهمزة فوق الألف ما تنقصش: فراغ أول سطر يكفيها
+                android.widget.TextView t = new Txt(a);
+                t.setTypeface(Ui.bold); t.setTextSize(20); t.setText("يقرأ");
+                t.measure(0, 0); t.layout(0, 0, t.getMeasuredWidth(), t.getMeasuredHeight());
+                android.graphics.Rect r = new android.graphics.Rect();
+                t.getPaint().getTextBounds("أ", 0, 1, r);
+                assertTrue("همزة " + r.top + " سطر " + t.getBaseline(), t.getBaseline() + r.top >= 0);
+            });
             shot130("130-net");
             // خط مثبّت واختار له نوع ثاني: التثبيت يتبعه
             GuardService.lastResult = null;

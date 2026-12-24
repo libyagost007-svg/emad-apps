@@ -469,7 +469,7 @@ public class RasedActivity extends Activity {
         LinearLayout bc = Ui.col(this);
         bc.addView(Ui.text(this, "الرصيد", 12, Ui.med, Ui.SUB));
         TextView bal = s.r.balance == null ? Ui.text(this, missing(s), 15, Ui.bold, Ui.MUTE)
-                : Ui.num(this, Alerts.money(s.r.balance) + (l.foreign() ? "" : " د.ل"), 26, Ui.GOLD);
+                : Ui.text(this, (s.r.balance < 0 ? Ui.ltr(Alerts.money(s.r.balance)) : Alerts.money(s.r.balance)) + (l.foreign() ? "" : " د.ل"), 26, Ui.bold, Ui.GOLD);
         bal.setTag("line.balance." + l.key());
         bc.addView(bal);
         vals.addView(bc, Ui.lp(0, -2, 1));
