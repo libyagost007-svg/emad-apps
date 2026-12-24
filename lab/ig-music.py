@@ -21,7 +21,7 @@ def find_keys(t):
     out = {}
     for k in KEYS:
         i = t.find('"' + k + '"')
-        if i >= 0: out[k] = t[i:i + 260].replace("\\/", "/")
+        if i >= 0: out[k] = t[max(0, i - 220):i + 420].replace("\\/", "/")
     return out
 async def main():
     async with async_playwright() as p:
@@ -30,7 +30,7 @@ async def main():
         # صفحات الحسابات بلا دخول ما تبينش المنشورات، فنجمعوا منشورات مدموجة في مقالات مواقع أخبار عامة
         codes = [("known", c) for c in ["DP861NijuwE", "Cuf4s0MNqNr", "DWZitMjgHp1", "DbtErSrlB2J", "DbTB7BCDhX2"]]
         SITES = ["https://hypebeast.com/music", "https://www.billboard.com/c/music/", "https://www.rollingstone.com/music/music-news/",
-                 "https://www.vogue.com/fashion", "https://www.complex.com/music", "https://www.eonline.com/news", "https://people.com/celebrity/", "https://www.elle.com/culture/celebrities/"]
+                 "https://www.vogue.com/fashion", "https://www.complex.com/music", "https://www.eonline.com/news", "https://people.com/celebrity/", "https://www.elle.com/culture/celebrities/", "https://www.harpersbazaar.com/celebrity/", "https://www.instyle.com/celebrity", "https://www.cosmopolitan.com/entertainment/celebs/", "https://www.teenvogue.com/culture", "https://www.nme.com/news/music", "https://www.thefader.com/news"]
         arts = []
         for site in SITES:
             page = await ctx.new_page()
@@ -38,11 +38,11 @@ async def main():
                 await page.goto(site, wait_until="domcontentloaded", timeout=40000); await page.wait_for_timeout(2500)
                 host = re.match(r"https://[^/]+", site).group(0)
                 links = await page.evaluate("Array.from(document.querySelectorAll('a[href]')).map(a=>a.href)")
-                links = [l for l in dict.fromkeys(links) if l.startswith(host) and l.count("/") >= 4 and len(l) > len(host) + 25][:8]
+                links = [l for l in dict.fromkeys(links) if l.startswith(host) and l.count("/") >= 4 and len(l) > len(host) + 25][:20]
                 arts += links; print(f"{site}: {len(links)} articles")
             except Exception as e: print(f"{site}: {str(e)[:80]}")
             await page.close()
-        for u in arts[:50]:
+        for u in arts[:160]:
             page = await ctx.new_page()
             try:
                 await page.goto(u, wait_until="domcontentloaded", timeout=30000); await page.wait_for_timeout(1500)
@@ -50,7 +50,7 @@ async def main():
                 codes += [(u.split("/")[2], c) for c in found if (u, c) not in codes]
             except Exception: pass
             await page.close()
-            if len(codes) >= 80: break
+            if len(codes) >= 150: break
         codes = list(dict.fromkeys(codes)); print(f"posts collected: {len(codes)}")
         withmusic = 0
         for a, c in codes:
@@ -68,7 +68,9 @@ async def main():
             audio_link = re.search(r'/reels/audio/(\d+)', html)
             allt = html + "".join(t for _, t in bodies)
             ks = find_keys(allt)
-            if audio_link or ks.get("music_metadata") or ks.get("music_info"):
+            mi = re.search(r'"music_info":\{', allt) or re.search(r'"music_metadata":\{', allt) or re.search(r'"clips_music_attribution_info":\{', allt)
+            if a == "known" and not mi: print(f"  {c}: keys={list(ks.keys())} music_info-sample={ks.get('music_info', '')[:300]}")
+            if audio_link or mi:
                 withmusic += 1
                 print(f"\n=== @{a} /p/{c}: audio-link={audio_link.group(1) if audio_link else None} json-bodies={len(bodies)}")
                 for k, v in ks.items(): print(f"    {k}: {v[:240]}")
