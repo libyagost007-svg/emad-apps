@@ -257,7 +257,7 @@ object Store {
     // ===================== الحفظ والإرسال =====================
 
     private fun shareDir() = File(app.cacheDir, "share").apply { mkdirs() }
-    private fun safe(n: String) = n.replace(Regex("[\\\\/:*?\"<>|]"), "-").take(80)
+    internal fun safe(n: String) = n.replace(Regex("[\\\\/:*?\"<>|]"), "-").take(80)
 
     /** PDF للنسخة: كل صفحة بمقاسها الأصلي. */
     fun pdf(o: Output): File {
@@ -319,8 +319,20 @@ object Store {
             put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/خانة"); put(MediaStore.Downloads.IS_PENDING, 1)
         }
         val r = app.contentResolver; val u = checkNotNull(r.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv)) { "تعذّر الحفظ في التنزيلات" }
-        checkNotNull(r.openOutputStream(u)) { "تعذّرت كتابة الملف" }.use { o -> f.inputStream().use { it.copyTo(o) } }
+        try { checkNotNull(r.openOutputStream(u)) { "تعذّرت كتابة الملف" }.use { o -> f.inputStream().use { it.copyTo(o) } } } catch (e: Throwable) { runCatching { r.delete(u, null, null) }; throw e }
         r.update(u, ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }, null, null)
+        return u
+    }
+
+    /** يحفظ صورة في الاستوديو، ألبوم «خانة». */
+    fun gallery(f: File, mime: String): Uri {
+        val cv = ContentValues().apply {
+            put(MediaStore.Images.Media.DISPLAY_NAME, f.name); put(MediaStore.Images.Media.MIME_TYPE, mime)
+            put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/خانة"); put(MediaStore.Images.Media.IS_PENDING, 1)
+        }
+        val r = app.contentResolver; val u = checkNotNull(r.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, cv)) { "تعذّر الحفظ في الاستوديو" }
+        try { checkNotNull(r.openOutputStream(u)) { "تعذّرت كتابة الصورة" }.use { o -> f.inputStream().use { it.copyTo(o) } } } catch (e: Throwable) { runCatching { r.delete(u, null, null) }; throw e }
+        r.update(u, ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }, null, null)
         return u
     }
 

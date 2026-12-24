@@ -1,5 +1,5 @@
 #!/bin/bash
-# يشتغل داخل الهاتف الافتراضي في GitHub Actions. $1 = engine ولا flow ولا word
+# يشتغل داخل الهاتف الافتراضي في GitHub Actions. $1 = engine ولا flow ولا word ولا ui
 set -x
 PART=${1:-engine}; O=$PWD/out; rm -rf $O; mkdir -p $O/shots; adb root; sleep 4; adb wait-for-device; adb logcat -c
 adb shell settings put global hide_error_dialogs 1; adb shell settings put secure anr_show_background 0; adb shell wm size 1080x2340; adb shell wm density 420; sleep 30; adb shell input keyevent 4; adb shell input keyevent 3
@@ -24,6 +24,9 @@ elif [ "$PART" = word ]; then
     { echo "== في الخلفية بعد التحويل"; adb shell top -b -n 1 -o %CPU,ARGS | grep -iE "ly.emad.khana|sandboxed_process" || echo "مش شغّال"; echo "== wakelock"; adb shell dumpsys power | grep -i "ly.emad.khana" || echo "ما فيش"; echo "== ملفات مؤقتة"; adb shell ls /data/data/ly.emad.khana/cache; } >> $O/release.txt 2>&1
     grep -q "W2P OK 2" $O/release.txt || echo "RELEASE FAILURES" >> $O/word.txt
   fi
+elif [ "$PART" = ui ]; then
+  timeout 1500 adb shell am instrument -w -e debug false -e class ${CLS:-ly.emad.khana.FlowTest} $R | tee $O/flow.txt
+  adb pull $F/shots $O/; adb logcat -d | grep -E "khana|AndroidRuntime|FATAL|System.err" | tail -400 > $O/logcat_flowtest.txt
 else
   timeout 1500 adb shell am instrument -w -e debug false -e class ly.emad.khana.FlowTest $R | tee $O/flow.txt
   adb pull $F/shots $O/; adb pull "/sdcard/Download/خانة" $O/downloads

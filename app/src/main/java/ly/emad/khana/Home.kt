@@ -67,9 +67,9 @@ fun kindName(k: Kind) = when (k) { Kind.IMAGE -> "صورة"; Kind.PDF -> "PDF"; 
 
 @Composable private fun BottomBar(tab: Int, set: (Int) -> Unit) {
     Row(Modifier.fillMaxWidth().background(Color(0xFF0C111B)).navigationBarsPadding().height(70.dp)) {
-        listOf(Triple("نماذجي", Icons.Rounded.Description, 0), Triple("المخرجات", Icons.Rounded.Download, 1)).forEach { (t, ic, i) ->
+        listOf(Triple("نماذجي", Icons.Rounded.Description, 0), Triple("تحويل الملفات", Icons.Rounded.SyncAlt, 2), Triple("المخرجات", Icons.Rounded.Download, 1)).forEach { (t, ic, i) ->
             val on = tab == i
-            Column(Modifier.weight(1f).fillMaxHeight().press(desc = t) { set(i) }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            Column(Modifier.weight(1f).fillMaxHeight().press(desc = t) { if (i == 2) { if (Nav.top is Scr.Home) Nav.go(Scr.Convert) } else set(i) }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 Box(Modifier.width(28.dp).height(3.dp).clip(CircleShape).background(if (on) Gold else Color.Transparent)); Spacer(Modifier.height(8.dp))
                 Icon(ic, null, Modifier.size(24.dp), tint = if (on) Gold else Mute)
                 Text(t, color = if (on) Gold else Mute, fontSize = 12.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal)
@@ -83,6 +83,7 @@ fun kindName(k: Kind) = when (k) { Kind.IMAGE -> "صورة"; Kind.PDF -> "PDF"; 
     var menu by remember { mutableStateOf<Template?>(null) }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { Title("نماذجي", "نماذجك التي صممتها، املأها وعدّلها من الهاتف") }
+        if (Converter.run != null) item { ConvertCard() }
         item { NanoCard() }
         item { Spacer(Modifier.height(4.dp)); GoldButton("نموذج جديد", Modifier.fillMaxWidth(), Icons.Rounded.Add) { Pick.open = true } }
         if (Store.templates.isEmpty()) item { Empty(Icons.Rounded.Description, "لا توجد نماذج بعد", "صوّر نموذجك أو اختر صورة أو ملف PDF أو Word، وسنحوّله إلى نصوص قابلة للتعديل") }

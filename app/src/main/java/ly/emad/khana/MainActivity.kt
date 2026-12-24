@@ -44,6 +44,10 @@ sealed interface Scr {
     data class Reading(val uri: Uri, val name: String? = null) : Scr
     data class Edit(val tpl: String, val blank: Boolean = false) : Scr
     data class Result(val out: String) : Scr
+    // تحويل الملفات: الاختيار، ثم التقدّم، ثم النتيجة. البيانات في Converter
+    data object Convert : Scr
+    data object Converting : Scr
+    data object Converted : Scr
 }
 
 object Nav {
@@ -113,12 +117,15 @@ object Pick { var open by mutableStateOf(false) }
     Box(Modifier.fillMaxSize().appBg()) {
         AnimatedContent(Nav.top, transitionSpec = {
             (fadeIn(tween(220)) + slideInHorizontally(tween(260)) { -it / 8 }) togetherWith fadeOut(tween(160))
-        }, label = "nav", contentKey = { it::class.simpleName + (it as? Scr.Edit)?.tpl + (it as? Scr.Result)?.out + (it as? Scr.Reading)?.uri }) { s ->
+        }, label = "nav", contentKey = { it::class.simpleName + (it as? Scr.Edit)?.tpl + (it as? Scr.Result)?.out + (it as? Scr.Reading)?.uri + when (it) { is Scr.Convert -> "c1"; is Scr.Converting -> "c2"; is Scr.Converted -> "c3"; else -> "" } }) { s ->
             when (s) {
                 is Scr.Home -> HomeScreen(s.tab)
                 is Scr.Reading -> ReadingScreen(s)
                 is Scr.Edit -> EditorScreen(s.tpl, s.blank)
                 is Scr.Result -> ResultScreen(s.out)
+                is Scr.Convert -> ConvertScreen()
+                is Scr.Converting -> ConvertingScreen()
+                is Scr.Converted -> ConvertedScreen()
             }
         }
         SourceSheet(Pick.open, { Pick.open = false }) { k ->

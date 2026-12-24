@@ -177,20 +177,23 @@ fun runAi(c: android.content.Context, st: EditorState, paid: Boolean) {
 }
 
 /** مفتاح جيمناي: يتلصق مرة، يتجرّب، وينحفظ مقفول بقفل الهاتف. */
-@Composable fun KeySheet(st: EditorState) {
+@Composable fun KeySheet(st: EditorState) = KeySheet(st.keySheet) { st.keySheet = false }
+
+/** page: تُفتح من تحويل الملفات، وهناك تُرسل صورة الصفحة كاملة لا شريط الكلمة. */
+@Composable fun KeySheet(open: Boolean, page: Boolean = false, close: () -> Unit) {
     val c = LocalContext.current
-    var v by remember(st.keySheet) { mutableStateOf("") }
+    var v by remember(open) { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
-    var msg by remember(st.keySheet) { mutableStateOf<Pair<String, Boolean>?>(null) }
-    val cur = remember(st.keySheet) { if (st.keySheet) ApiKey.load(c) else null }
-    Sheet(st.keySheet, { st.keySheet = false }) {
+    var msg by remember(open) { mutableStateOf<Pair<String, Boolean>?>(null) }
+    val cur = remember(open) { if (open) ApiKey.load(c) else null }
+    Sheet(open, close) {
         Text("مفتاح جيمناي", fontWeight = FontWeight.Bold, fontSize = 20.sp)
         Text("احصل عليه مرة واحدة مجانًا من موقع Google AI Studio بحسابك، دون بطاقة. يُحفظ محميًا بقفل الهاتف، ولا يُرسل إلا إلى جوجل.", color = Sub, fontSize = 13.sp, lineHeight = 19.sp)
         if (cur != null) Text("المفتاح المحفوظ: ${ApiKey.masked(cur)}", color = GoldLight, fontSize = 13.sp)
         Field(v, { v = it.trim() }, if (cur == null) "الصق المفتاح هنا" else "الصق مفتاحًا جديدًا")
         msg?.let { (t, bad) -> Text(t, color = if (bad) Alarm else Green, fontSize = 13.sp) }
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
-            GhostButton("مسح المفتاح", Modifier.weight(1f), Icons.Rounded.DeleteOutline, cur != null, color = Alarm) { ApiKey.clear(c); st.keySheet = false; Nav.say("مُسح مفتاح جيمناي من الهاتف") }
+            GhostButton("مسح المفتاح", Modifier.weight(1f), Icons.Rounded.DeleteOutline, cur != null, color = Alarm) { ApiKey.clear(c); close(); Nav.say("مُسح مفتاح جيمناي من الهاتف") }
             GoldButton("حفظ وتجربة", Modifier.weight(1.3f), Icons.Rounded.Check, v.length >= 20, busy) {
                 busy = true
                 Nav.scope.launch {
@@ -198,7 +201,7 @@ fun runAi(c: android.content.Context, st: EditorState, paid: Boolean) {
                         val r = withContext(Dispatchers.IO) { runCatching { GeminiApi.test(v) } }
                         val f = r.exceptionOrNull() as? GeminiApi.Fail
                         when {
-                            r.isSuccess || f is GeminiApi.Fail.Quota -> { ApiKey.save(c, v); st.keySheet = false; Nav.say("المفتاح يعمل، وقد حُفظ") }
+                            r.isSuccess || f is GeminiApi.Fail.Quota -> { ApiKey.save(c, v); close(); Nav.say("المفتاح يعمل، وقد حُفظ") }
                             f is GeminiApi.Fail.Offline -> { ApiKey.save(c, v); msg = "حُفظ المفتاح، وتعذّرت تجربته لعدم وجود اتصال بالإنترنت" to false }
                             f is GeminiApi.Fail.BadKey -> msg = "هذا المفتاح غير صحيح. انسخه مجددًا من AI Studio" to true
                             else -> msg = (f?.why ?: "تعذّرت تجربة المفتاح حاليًا") to true
@@ -207,7 +210,8 @@ fun runAi(c: android.content.Context, st: EditorState, paid: Boolean) {
                 }
             }
         }
-        Text("في الخطة المجانية، تستخدم جوجل الشريط المُرسل إليها لتحسين خدماتها، ولا تستخدمه في المدفوعة. لا تُرسل الورقة كاملة.", color = Mute, fontSize = 11.sp, lineHeight = 15.sp)
+        Text(if (page) "في تحويل الملفات تُرسل صورة الصفحة كاملة، بعد موافقتك كل مرة. وفي الخطة المجانية قد تستخدمها جوجل لتحسين منتجاتها."
+            else "في الخطة المجانية، تستخدم جوجل الشريط المُرسل إليها لتحسين خدماتها، ولا تستخدمه في المدفوعة. لا تُرسل الورقة كاملة.", color = Mute, fontSize = 11.sp, lineHeight = 15.sp)
     }
 }
 
