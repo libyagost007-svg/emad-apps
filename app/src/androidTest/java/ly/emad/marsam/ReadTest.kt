@@ -25,4 +25,6 @@ class ReadTest {
         val g = Lab.work(s).read(b, Mode.GEMINI, "t"); assertEquals(Mode.GEMINI, g.by); assertEquals(listOf(1), g.value.doubtful); assertEquals(mine[1].text, g.value.lines[1].text); assertTrue(s.keys.all { it == "a-pretend-key" }); assertTrue(s.asked.all { it.first.startsWith("https://generativelanguage.googleapis.com/") && "key" !in it.first }) }
     @Test fun d_stop() { val b = Trial.pages(c)[0].first; var n = 0; val l = Reader.read(c, b, stop = { n++ >= 2 }); assertTrue("${l.size}", l.size <= 2) }
     @Test fun e_empty() { assertEquals(0, Reader.read(c, Lab.scene(1200, 900)).size) }
+    /** The reading trial the person runs on the phone. */
+    @Test fun f_trial() { val (e, ms) = Trial.reading(c, { i, w, g -> Lab.log("trial_line", "page", i, "want", w, "got", g) }); Lab.log("trial_reading", "cer", Lab.f(e, 2), "ms", ms); assertTrue("$e", e < 3.0) }
 }
