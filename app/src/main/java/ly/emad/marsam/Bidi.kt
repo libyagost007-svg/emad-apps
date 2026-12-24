@@ -5,7 +5,7 @@ object Order {
     private val mirror = mapOf('(' to ')', ')' to '(', '[' to ']', ']' to '[', '{' to '}', '}' to '{', '<' to '>', '>' to '<', '«' to '»', '»' to '«')
     private fun rtl(c: Char) = c in '\u0590'..'\u065f' || c in '\u066e'..'\u06ef' || c in '\u06fa'..'\u08ff' || c in '\ufb50'..'\ufefc'
     private const val D = "0-9A-Za-z٠-٩۰-۹"
-    private val island = Regex("[$D](?:[$D.,:/@%_+\\-٫٬ ×]*[$D%])?")
+    private val island = Regex("%?[$D](?:[$D.,:/@%_+\\-٫٬ ×]*[$D%])?")
     fun logical(seen: String): String {
         if (seen.none(::rtl)) return seen
         val r = buildString { for (i in seen.indices.reversed()) append(mirror[seen[i]] ?: seen[i]) }
