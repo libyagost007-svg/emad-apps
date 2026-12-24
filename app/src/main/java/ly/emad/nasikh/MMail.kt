@@ -87,8 +87,10 @@ object Mail {
     var busy by mutableStateOf<String?>(null)
     /** متى بدت الخطوة الشغالة (للحد الأقصى: ما يقعدش البريد مغطّي الشاشة وأوتلوك ما يردّش). */
     @Volatile var busySince = 0L
+    /** ليش آخر مرة سكّرنا (للاختبار والفحص). */
+    @Volatile var why = ""
     /** أطول وقت تقعد فيه خطوة مع أوتلوك قبل ما نسكّروا الغطاء. */
-    @Volatile var MAX_WAIT = 15000L
+    @Volatile var MAX_WAIT = 45000L
     /** آخر سبب سكّرنا عليه البريد ورجعنا لمِرسال (يبان فوق في شاشة البريد). */
     var lastProblem by mutableStateOf<String?>(null)
     private val jobs = java.util.Collections.synchronizedSet(HashSet<kotlinx.coroutines.Job>())
@@ -182,7 +184,7 @@ object Mail {
     /** طلع من البريد بطريقة النظام (الرئيسية، الأخيرة، تطبيق ثاني، مكالمة، الشاشة طفت). */
     fun leave(c: Context) = end(c, null, quiet = true)
     /** ما قدرناش: نسكّروا الغطاء ونرجعوا لشاشة البريد في مِرسال والسبب فوق. */
-    fun fail(c: Context, why: String) { lastProblem = why; end(c, 1) }
+    fun fail(c: Context, why: String) { lastProblem = why; this.why = "ما قدرناش: $why"; end(c, 1) }
     /** زر ✕: من الرسالة الجديدة اللي فيها كتابة نسألوا قبل، ومن غيرها نسكّروا. */
     fun close(c: Context) {
         if (scr == S.COMPOSE && kind != Kind.PICK && (to.isNotEmpty() || cc.isNotEmpty() || bcc.isNotEmpty() || subject.isNotBlank() || body.isNotBlank())) { closeAfter = true; askDiscard = true }

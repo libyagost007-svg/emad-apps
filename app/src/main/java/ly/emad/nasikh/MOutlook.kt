@@ -150,7 +150,7 @@ class SendService : AccessibilityService() {
         val pkg = e?.packageName?.toString()
         // البريد مفتوح وطلعت لتطبيق ثاني (الرئيسية، التطبيقات الأخيرة، مكالمة…): الغطاء ينشال على طول.
         // ما نقروش محتوى التطبيقات الثانية: اسم التطبيق اللي قدّام بس.
-        if (watching && e?.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && pkg != null && !allowed(pkg)) { Mail.leave(this); return }
+        if (watching && e?.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && pkg != null && !allowed(pkg) && fullApp(e.windowId)) { Mail.why = "تطبيق قدّام: $pkg"; Mail.leave(this); return }
         if (watching && pkg == Outlook.pkg) { h.removeCallbacks(changed); h.postDelayed(changed, 1200) }
         val j = AutoSend.job ?: return; if (e?.packageName?.toString() == j.pkg) kick()
     }
@@ -164,6 +164,13 @@ class SendService : AccessibilityService() {
     }
     /** الفحص يحتاج يشوف نوافذ أوتلوك كلها. */
     fun windowsOn() { runCatching { serviceInfo = serviceInfo.apply { flags = flags or android.accessibilityservice.AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS } } }
+    /** نافذة تطبيق كاملة (مش كيبورد ولا قايمة اقتراحات ولا نافذة صغيرة فوق أوتلوك). */
+    private fun fullApp(id: Int): Boolean {
+        val w = runCatching { windows.firstOrNull { it.id == id } }.getOrNull() ?: return true
+        if (w.type != android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION) return false
+        val r = android.graphics.Rect(); w.getBoundsInScreen(r); val dm = resources.displayMetrics
+        return r.width() >= dm.widthPixels * 0.9 && r.height() >= dm.heightPixels * 0.6
+    }
     /** التطبيقات اللي ما يسكّرش عليها البريد: أوتلوك، مِرسال، الكيبورد، وشريط النظام. */
     private fun allowed(pkg: String): Boolean {
         if (pkg == Outlook.pkg || pkg == packageName || pkg == "com.android.systemui") return true
@@ -175,9 +182,9 @@ class SendService : AccessibilityService() {
         if (!watching) return
         if (Overlay.shown && !Mail.on) { Overlay.hide(this@SendService); return }
         val mode = runCatching { (getSystemService(AUDIO_SERVICE) as android.media.AudioManager).mode }.getOrDefault(0)
-        if (mode == android.media.AudioManager.MODE_RINGTONE || mode == android.media.AudioManager.MODE_IN_CALL || mode == android.media.AudioManager.MODE_IN_COMMUNICATION) { Mail.leave(this@SendService); return }
+        if (mode == android.media.AudioManager.MODE_RINGTONE || mode == android.media.AudioManager.MODE_IN_CALL || mode == android.media.AudioManager.MODE_IN_COMMUNICATION) { Mail.why = "مكالمة"; Mail.leave(this@SendService); return }
         val front = runCatching { windows.firstOrNull { it.isActive && it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION }?.root?.packageName?.toString() }.getOrNull()
-        if (front != null && !allowed(front)) { Mail.leave(this@SendService); return }
+        if (front != null && !allowed(front)) { Mail.why = "النافذة النشطة: $front"; Mail.leave(this@SendService); return }
         if (Mail.busy != null && System.currentTimeMillis() - Mail.busySince > Mail.MAX_WAIT) { Mail.fail(this@SendService, "أوتلوك ما ردّش. سكّرنا البريد باش ما يغطيش الشاشة."); return }
         h.postDelayed(this, 1000)
     } }

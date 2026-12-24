@@ -144,7 +144,7 @@ class MailTest : Base() {
     @Test fun m16_closeWhileLoading() { startSlow(); tap("سكّر البريد"); gone("✕ وقت التحميل") }
     @Test fun m17_outlookNeverAnswers() {
         service(true); fresh(); FakeData.slowMs = 60000; Mail.MAX_WAIT = 6000
-        try { tap("البريد"); until(30000, "الحد الأقصى ما سكّرش الغطاء") { !Overlay.shown && !Mail.on && Mail.lastProblem != null } } finally { Mail.MAX_WAIT = 15000 }
+        try { tap("البريد"); until(30000, "الحد الأقصى ما سكّرش الغطاء") { !Overlay.shown && !Mail.on && Mail.lastProblem != null } } finally { Mail.MAX_WAIT = 45000 }
     }
     @Test fun m18_homeFromInboxAndCompose() {
         openMail(); dev.pressHome(); gone("الرئيسية من الوارد")

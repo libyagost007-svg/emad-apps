@@ -60,7 +60,7 @@ open class Base {
     /** لازم يبان، ولو ما بانش نصوّروا الشاشة قبل ما نوقفوا. */
     fun need(t: String, ms: Long = 8000) { if (!has(t, ms)) { shot("missing"); fail("ما بانش: $t") } }
     fun has(t: String, ms: Long = 4000) = dev.wait(Until.hasObject(By.textContains(t)), ms) || dev.wait(Until.hasObject(By.descContains(t)), 800)
-    fun until(ms: Long, what: String, f: () -> Boolean) { val e = System.currentTimeMillis() + ms; while (!f()) { if (System.currentTimeMillis() > e) { shot("timeout"); fail(what) }; Thread.sleep(80) } }
+    fun until(ms: Long, what: String, f: () -> Boolean) { val e = System.currentTimeMillis() + ms; while (!f()) { if (System.currentTimeMillis() > e) { shot("timeout"); fail(what + (if (Mail.why.isNotEmpty()) " | آخر تسكير: " + Mail.why else "")) }; Thread.sleep(80) } }
     fun photo(a: String) = File(c.cacheDir, a).also { f -> ins.context.assets.open(a).use { i -> f.outputStream().use { i.copyTo(it) } } }
 
     fun service(on: Boolean) {

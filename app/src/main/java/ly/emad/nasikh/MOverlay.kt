@@ -76,7 +76,7 @@ object Overlay {
         // الشاشة طفت: نسكّروا كل شي، ما يقعد شي يخدم
         // ومع زر الرئيسية ولا التطبيقات الأخيرة (لو النظام بعت الإشارة؛ والخدمة تراقب التطبيق اللي قدّام زيادة)
         off = object : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) {
-            if (i.action == Intent.ACTION_SCREEN_OFF || i.getStringExtra("reason") in setOf("homekey", "recentapps", "assist")) Mail.leave(c)
+            if (i.action == Intent.ACTION_SCREEN_OFF || i.getStringExtra("reason") in setOf("homekey", "recentapps", "assist")) { Mail.why = "إشارة النظام: ${i.action?.substringAfterLast('.')} ${i.getStringExtra("reason") ?: ""}"; Mail.leave(c) }
         } }
         ContextCompat.registerReceiver(s, off, IntentFilter(Intent.ACTION_SCREEN_OFF).apply { @Suppress("DEPRECATION") addAction(Intent.ACTION_CLOSE_SYSTEM_DIALOGS) }, ContextCompat.RECEIVER_NOT_EXPORTED)
         return true
