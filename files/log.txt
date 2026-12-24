@@ -1,0 +1,18 @@
+LAB mid rgb=[119, 31, 124] ms=5657
+LAB play_two_rows sec=8.329 frames=29 err=null
+LAB fx_live id=beatshake fps=4.666666666666667
+LAB fx_live id=beatzoom fps=3.6666666666666665
+LAB fx_live id=glitch fps=4.333333333333333
+LAB fx_live id=rgb fps=4.0
+LAB fx_live id=oldfilm fps=5.333333333333333
+LAB fx_live id=vhs fps=4.333333333333333
+LAB fx_live id=neon fps=4.666666666666667
+LAB fx_live id=mirror fps=4.666666666666667
+LAB fx_live id=kaleido fps=4.666666666666667
+LAB fx_live id=glow fps=3.6666666666666665
+LAB fx_live id=leak fps=5.333333333333333
+LAB fx_live id=pixel fps=4.666666666666667
+LAB fx_live id=snow fps=4.333333333333333
+LAB fx_live id=strobe fps=5.333333333333333
+LAB fx_live id=waves fps=3.6666666666666665
+LAB fx_live id=dream fps=4.666666666666667
