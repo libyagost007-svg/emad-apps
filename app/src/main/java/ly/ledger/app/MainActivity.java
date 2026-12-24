@@ -459,6 +459,12 @@ public class MainActivity extends FragmentActivity {
         // 2.1.4: password-only screen. "Unlocked" belongs to this open screen: closing the app ends it, a page reload or the system rebuilding the screen does not.
         @JavascriptInterface public boolean isUnlocked() { return unlocked; }
         @JavascriptInterface public void setUnlocked(boolean on) { unlocked = on; }
+        @JavascriptInterface public boolean setPin(String pin) { return Session.setPin(MainActivity.this, pin); }
+        @JavascriptInterface public String pinUnlock(String pin) { return Session.pinUnlock(MainActivity.this, pin).toString(); }
+        /** "Remove this account from the phone": nothing of it stays here, the fingerprint sign-in included. */
+        @JavascriptInterface public void forgetAccount() { Session.clearAll(MainActivity.this); bio.edit().clear().commit(); }
+        /** A clock that changing the phone's time does not move, and the number of the current start. */
+        @JavascriptInterface public String bootClock() { return android.os.SystemClock.elapsedRealtime() + ":" + android.provider.Settings.Global.getInt(getContentResolver(), android.provider.Settings.Global.BOOT_COUNT, 0); }
         @JavascriptInterface public boolean checkPassword(String typed) { return Session.checkPassword(MainActivity.this, typed); }
         @JavascriptInterface public String lockInfo() {
             JSONObject o = Session.lockInfo(MainActivity.this);

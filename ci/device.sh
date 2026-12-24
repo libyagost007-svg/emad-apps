@@ -45,10 +45,12 @@ adm "projects/legal-9ff40/accounts:update" "{\"localId\":\"$UID_\",\"validSince\
 wipe; step deleted-and-cancelled still m2_passwordOnly
 step logout-button out m3_logout
 step after-logout still m2_passwordOnly
+step five-wrong-1 five m5_fiveWrong "-e part 1"
+step five-wrong-2 five m5_fiveWrong "-e part 2"
 adm "projects/legal-9ff40/accounts:update" "{\"localId\":\"$UID_\",\"password\":\"999999\"}" > /dev/null; sleep 2
 step password-changed-elsewhere card m4_refused "-e refuse true"
 adm "projects/legal-9ff40/accounts:update" "{\"localId\":\"$UID_\",\"password\":\"482913\"}" > /dev/null; sleep 2
-step password-only-again still m2_passwordOnly
+step password-only-again still m2_passwordOnly "-e mode pass"
 adm "projects/legal-9ff40/accounts:update" "{\"localId\":\"$UID_\",\"disableUser\":true}" > /dev/null; sleep 1
 step account-disabled card m4_refused
 adb logcat -d -s LedgerTest:I | grep PROOF | tail -12 | tee "shots/$F/signin-proof.txt"

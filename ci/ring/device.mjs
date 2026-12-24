@@ -70,6 +70,7 @@ const answer=()=>tapText(/^(Answer|رد|الرد)$/);
 const one=l=>l.ringing===1&&l.otherRing===0;
 const T={
  'open: rings once with the call screen':async()=>{launch();await waitJs('!!(me&&me.uid&&roleReady)',40000);await sleep(1500);await ring();const l=look();const sheet=await js("/مكالمة واردة/.test(document.getElementById('sheet').innerText)");shot('open');return [one(l)&&!!sheet,l,'call screen='+sheet];},
+'the 4-digit screen shows: ring, answer, still locked after':async()=>{launch();await waitJs("!!document.getElementById('lockScreen')&&lockMode()==='pin'",30000);const {id}=await ring();const l=look();const t=await tapText(/^قبول$/);const r=await talking(id);await hang();await sleep(2500);const st=await js("JSON.stringify({locked,mode:lockMode(),shows:!!document.getElementById('lockScreen')})");await js("closeSheet();''");await js("[...'4827'].forEach(d=>lockKey(d));''");await sleep(1500);const open=await js('!locked');shot('pin-after-call');return [one(l)&&t&&r.ok&&/"locked":true,"mode":"pin","shows":true/.test(st)&&open===true,l,`tapped=${t}, ${r.txt}; after the call ${st}, digits open it=${open}`];},
  'background: rings once':async()=>{launch();await waitJs('!!(me&&me.uid&&roleReady)',40000);sh('input keyevent HOME');await sleep(2000);await ring();const l=look();shot('background');return [one(l)&&/ring/.test(l.notif),l];},
  'background: answer':async()=>{launch();await waitJs('!!(me&&me.uid&&roleReady)',40000);sh('input keyevent HOME');await sleep(2000);const {id}=await ring();sh('cmd statusbar expand-notifications');await sleep(900);const t=await answer();const r=await talking(id);shot('background-answered');return [t&&r.ok,null,'tapped='+t+', '+r.txt];},
  'closed: rings once, call notification':async()=>{const dead=!pid();await ring();const l=look();shot('closed');return [dead&&one(l)&&l.svc==='fg'&&/ring/.test(l.notif),l,'process gone before='+dead];},
@@ -106,7 +107,7 @@ link();W=await L.world();A=await L.chrome(role==='owner'?W.nm:W.no);const mynum=
 await L.signIn(A);
 for(const p of PERMS)sh(`pm grant ${PKG} android.permission.${p}`);
 launch();const card=await waitJs("typeof fb!=='undefined'&&fb.ready",60000);
-const inn=await js(`fb.auth.signInWithEmailAndPassword('${mynum}@ledger-users.app','${PASS}').then(()=>{locked=false;Android.setUnlocked(true);Android.saveLogin('${mynum}@ledger-users.app','${PASS}');return 'ok'}).catch(e=>String(e))`);
+const inn=await js(`fb.auth.signInWithEmailAndPassword('${mynum}@ledger-users.app','${PASS}').then(()=>{locked=false;Android.setUnlocked(true);Android.saveLogin('${mynum}@ledger-users.app','${PASS}');Android.setPin&&Android.setPin('4827');return 'ok'}).catch(e=>String(e))`);
 const me=await waitJs('!!(me&&me.uid&&roleReady)',40000);await sleep(2500);console.log(`API ${API} ${PKG} page ready=${card} sign-in=${inn} in=${me} asked=${asked.map(x=>x.type)}`);
 if(!me){shot('setup-failed');console.log(sh('logcat -d -t 200'));process.exit(2);}
 const rows=[];let bad=0;
