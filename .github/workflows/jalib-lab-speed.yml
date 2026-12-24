@@ -1,0 +1,11 @@
+name: Jalib lab speed
+on:
+  push: { branches: [jalib-lab-img], paths: [lab/speed-lab.py, .github/workflows/jalib-lab-speed.yml] }
+permissions: { contents: read }
+jobs:
+  speed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q -U yt-dlp playwright && python3 -m playwright install --with-deps chromium > /dev/null && python3 lab/speed-lab.py
