@@ -42,7 +42,7 @@ public class MidadIME extends InputMethodService {
         kb = new Keyboard(this, editor, Prefs.real(this), sug, false);
         otpSource = new ly.emad.midad.otp.OtpSource(this);
         kb.onOtpUsed = id -> otpSource.used(id);
-        if (ly.emad.midad.core.TestMode.on(this)) watchMainThread();
+        if (ly.emad.midad.core.TestMode.on(this)) { ly.emad.midad.kb.Timing.on = true; watchMainThread(); }
         Prefs.get(this).registerOnSharedPreferenceChangeListener(prefs);
         try {
             clipboard = getSystemService(ClipboardManager.class);
@@ -63,8 +63,12 @@ public class MidadIME extends InputMethodService {
             t0[0] = 0;
             if (ms < 60) return;
             String w = what[0];
-            int a = w.indexOf('{'), b = w.lastIndexOf('}');
-            String name = (a >= 0 && b > a ? w.substring(a, b + 1) : w).replaceAll("@[0-9a-f]+", "").replace(' ', '_');
+            // «>>>>> Dispatching to Handler (class) {hash} callback: what»: keep the handler's class and the callback
+            int p1 = w.indexOf('('), p2 = w.indexOf(')'), b = w.indexOf('}');
+            String hc = p1 >= 0 && p2 > p1 ? w.substring(p1 + 1, p2) : "";
+            String cb = b >= 0 ? w.substring(b + 1).trim() : w;
+            String name = (hc.substring(hc.lastIndexOf('.') + 1) + "/" + cb).replaceAll("@[0-9a-f]+", "").replaceAll("\\s+", "_");
+            if (name.length() > 90) name = name.substring(0, 90);
             slow.put(ms * 1000 + (slow.size() % 1000), name + ":" + ms);
             while (slow.size() > 4) slow.remove(slow.lastKey());
             if (kb != null) kb.slowLine = String.join(" ", slow.values());
@@ -87,6 +91,11 @@ public class MidadIME extends InputMethodService {
     }
 
     @Override public void onStartInputView(EditorInfo info, boolean restarting) {
+        long t0 = ly.emad.midad.kb.Timing.start();
+        try { startInputView(info, restarting); } finally { ly.emad.midad.kb.Timing.end("startInputView", t0); }
+    }
+
+    private void startInputView(EditorInfo info, boolean restarting) {
         super.onStartInputView(info, restarting);
         editor.reset(info);
         kb.start(info);

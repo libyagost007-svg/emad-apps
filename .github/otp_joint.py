@@ -112,7 +112,7 @@ def diag():
         st = kb.cat("state.tsv")
         keep = [l for l in st.splitlines() if l.split(" ")[0] in ("panel", "page", "lang", "otp_field", "otp", "otp_chip", "sug_for",
                                                                  "cursor", "lens", "popup", "bar_emoji", "touch_root", "touch_bar",
-                                                                 "touch_keys", "insets", "show", "slow", "bar_box", "autofill", "keys_area",
+                                                                 "touch_keys", "insets", "show", "slow", "timing", "otp_next", "bar_box", "autofill", "keys_area",
                                                                  "shift", "smart", "press", "space_last")]
         print("   state: " + " | ".join(keep)[:600], flush=True)
         print("   state file age: " + ui.sh("stat -c %Y " + kb.D + "state.tsv; date +%s").replace("\n", " "), flush=True)

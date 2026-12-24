@@ -205,6 +205,11 @@ public final class SugBar extends View {
     RectF cell(int i) { return i >= 0 && i < cells.size() ? cells.get(i) : null; }
 
     @Override protected void onDraw(Canvas c) {
+        long t0 = Timing.start();
+        try { onDrawTimed(c); } finally { Timing.end("barDraw", t0); }
+    }
+
+    private void onDrawTimed(Canvas c) {
         text.setTypeface(look.font);
         if (!look.themed()) c.drawColor(look.bg); // a theme's background is the keyboard column's background
         if (toolsShown()) {

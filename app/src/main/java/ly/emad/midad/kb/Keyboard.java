@@ -154,6 +154,8 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     public String showLine = "-";
     /** Test mode: the slowest main-thread tasks (test lines only). */
     public String slowLine = "-";
+    /** Test lines: how long after the last box the next one opened, and whether the rest of the code was dropped as late. */
+    String otpNextLine = "-";
     public void writeTestLines() { out.schedule(); }
 
     /** The keyboard's own area (bar + keys) inside {@link #view()}: the IME's content and touch region. */
@@ -162,6 +164,11 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     public static Design design(Prefs.Src src) { return Design.load(src.s(Prefs.DESIGN, "")); }
 
     public void start(EditorInfo info) {
+        long t0 = Timing.start();
+        try { startTimed(info); } finally { Timing.end("start", t0); }
+    }
+
+    private void startTimed(EditorInfo info) {
         // theme: day/night member, time of day or the app's colour may have changed since the look was built
         if (look.outdated(ctx, src, info == null ? null : info.packageName)) reload();
         this.info = info;
@@ -214,6 +221,11 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     }
 
     public void reload() {
+        long t0 = Timing.start();
+        try { reloadTimed(); } finally { Timing.end("reload", t0); }
+    }
+
+    private void reloadTimed() {
         if (destroyed) return;
         look = new Look(ctx, src);
         kv.setLook(look);
@@ -312,6 +324,11 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     }
 
     private void updateKv() {
+        long t0 = Timing.start();
+        try { updateKvTimed(); } finally { Timing.end("updateKv", t0); }
+    }
+
+    private void updateKvTimed() {
         if ("ar".equals(page)) shift = 0;
         kv.setState(page, lang, shift, spaceText(), enterAction());
     }
@@ -360,6 +377,11 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
 
     /** A code from رسائلي, or null. Main thread. */
     public void setOtp(ly.emad.midad.otp.Otp o) {
+        long t0 = Timing.start();
+        try { setOtpTimed(o); } finally { Timing.end("setOtp", t0); }
+    }
+
+    private void setOtpTimed(ly.emad.midad.otp.Otp o) {
         long now = System.currentTimeMillis();
         ly.emad.midad.otp.Otp was = otp;
         otp = o != null && o.fresh(now) ? o : null;
@@ -435,6 +457,8 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     private void otpNextBox() {
         String left = otpLeft;
         otpLeft = null;
+        if (left != null && !left.isEmpty())
+            otpNextLine = (System.currentTimeMillis() - (otpLeftUntil - 1500)) + "ms" + (System.currentTimeMillis() > otpLeftUntil ? " late" : "");
         if (left == null || left.isEmpty() || System.currentTimeMillis() > otpLeftUntil) return;
         if (otpKind != ly.emad.midad.otp.Otp.NUMBER && otpKind != ly.emad.midad.otp.Otp.CODE) return;
         CharSequence b = editor.before(4), a = editor.after(4);
@@ -465,6 +489,11 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     }
 
     private void updateSuggestions() {
+        long t0 = Timing.start();
+        try { updateSuggestionsTimed(); } finally { Timing.end("suggest", t0); }
+    }
+
+    private void updateSuggestionsTimed() {
         if (destroyed) return;
         editRow.setRtl(isRtlLang());
         List<Suggester.Sug> l = null;
@@ -1258,6 +1287,8 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         s.append("insets ").append(insetsLine).append('\n');
         s.append("show ").append(showLine).append('\n');
         s.append("slow ").append(slowLine).append('\n');
+        s.append("timing ").append(Timing.line()).append('\n');
+        s.append("otp_next ").append(otpNextLine).append('\n');
         s.append("accent ").append(String.format("%06X", look.accent & 0xFFFFFF)).append('\n');
         s.append("font phone\n");
         s.append("look ").append(look.tamam ? "tamam" : look.themed() ? "theme" : "default").append('\n');  // the keys always draw with the phone's font (3.1.2)

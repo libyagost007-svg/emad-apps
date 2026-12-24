@@ -229,6 +229,11 @@ public final class KeyboardView extends View {
     }
 
     @Override protected void onSizeChanged(int w, int hgt, int ow, int oh) {
+        long t0 = Timing.start();
+        try { onSizeChangedTimed(w, hgt, ow, oh); } finally { Timing.end("keysLayout", t0); }
+    }
+
+    private void onSizeChangedTimed(int w, int hgt, int ow, int oh) {
         super.onSizeChanged(w, hgt, ow, oh);
         relayout();
     }
@@ -370,6 +375,11 @@ public final class KeyboardView extends View {
     // ================================================================== drawing
 
     @Override protected void onDraw(Canvas c) {
+        long t0 = Timing.start();
+        try { onDrawTimed(c); } finally { Timing.end("keysDraw", t0); }
+    }
+
+    private void onDrawTimed(Canvas c) {
         text.setTypeface(look.font);
         hintP.setTypeface(look.font);
         if (trEffect != null && snap != null) {
