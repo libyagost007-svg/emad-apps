@@ -176,6 +176,8 @@ object Beats {
         var bv = -1.0; var bt = per.toDouble(); var bp = 0.0
         for (k in 0..60) { val t = per * (.97 + .001 * k); val cnt = ((m - 1) / t).toInt(); var ph = 0.0
             while (ph < t) { var s = 0.0; for (i in 0 until cnt) s += at(ph + t * i); s /= cnt; if (s > bv) { bv = s; bt = t; bp = ph }; ph += 1.0 } }
+        // twice too fast: every other beat is only a soft hit between two drums
+        if (60 * fr / bt > 135) { var even = 0.0; var odd = 0.0; var i = 0; var q = bp; while (q < m) { if (i++ % 2 == 0) even += at(q) else odd += at(q); q += bt }; if (min(even, odd) < .5 * max(even, odd)) { if (odd > even) bp += bt; bt *= 2 } }
         val out = ArrayList<Int>(); var q = bp
         while (q < m) { var i = q.toInt(); var top = -1.0; for (r in max(0, q.toInt() - 3) until min(m, q.toInt() + 5)) if (e[r] > top) { top = e[r]; i = r }
             if (top <= sd) i = q.toInt(); out += (((i + 1) * h + n / 2) * 1000.0 / RATE + 10).toInt(); q += bt }

@@ -1,0 +1,62 @@
+package ly.emad.laqta
+
+import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Color
+import android.media.MediaMetadataRetriever
+import android.net.Uri
+import android.os.SystemClock
+import android.util.Log
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.UiObject2
+import androidx.test.uiautomator.Until
+import java.io.File
+import java.util.regex.Pattern
+import kotlin.math.abs
+
+object Kit {
+    const val IN = "/data/local/tmp/laqta/"
+    val ins get() = InstrumentationRegistry.getInstrumentation(); val c: Context get() = ins.targetContext.applicationContext
+    val dev: UiDevice by lazy { UiDevice.getInstance(ins).also { it.wakeUp(); it.executeShellCommand("wm dismiss-keyguard") } }
+    val shots by lazy { File(c.getExternalFilesDir(null), "shots").apply { mkdirs() } }
+    fun log(k: String, vararg kv: Any?) { val s = "LAB $k " + kv.toList().chunked(2).joinToString(" ") { "${it[0]}=${it.getOrNull(1)}" }; Log.i("LAQTA", s); File(c.getExternalFilesDir(null), "log.txt").appendText(s + "\n") }
+    fun uri(f: String): Uri = Uri.fromFile(File(IN + f))
+    fun <T> main(f: () -> T): T { var r: Result<T>? = null; ins.runOnMainSync { r = runCatching(f) }; return r!!.getOrThrow() }
+    fun until(sec: Int, what: String, f: () -> Boolean) { val end = SystemClock.elapsedRealtime() + sec * 1000L; while (!f()) { if (SystemClock.elapsedRealtime() > end) throw AssertionError("still waiting after $sec s: $what"); SystemClock.sleep(80) } }
+    fun save(b: Bitmap, n: String) = File(shots, "$n.jpg").outputStream().use { b.compress(Bitmap.CompressFormat.JPEG, 82, it) }
+    fun shot(n: String): Bitmap { SystemClock.sleep(350); val b = ins.uiAutomation.takeScreenshot().copy(Bitmap.Config.ARGB_8888, false); save(Bitmap.createScaledBitmap(b, 432, 432 * b.height / b.width, true), n); return b }
+    fun open(i: Intent = Intent(c, MainActivity::class.java)): MainActivity {
+        i.setClass(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK); val m = ins.addMonitor(MainActivity::class.java.name, null, false); c.startActivity(i)
+        val a = ins.waitForMonitorWithTimeout(m, 20_000) as? MainActivity ?: throw AssertionError("the app did not open"); ins.removeMonitor(m); dev.wait(Until.hasObject(By.pkg("ly.emad.laqta")), 10_000); return a
+    }
+    fun clip(f: String, id: String = f.substringBefore('.')) = Media.clip(c, uri(f), Store.dir(c, "src")).copy(id = id)
+    fun project(vararg k: Clip) = Project(Media.id(), "تجربة", clips = k.toList())
+    /** Runs the app's own export, service and all, and gives back its last word. */
+    fun export(p: Project, short: Int = 540, sec: Int = 240): ExportState {
+        main { Exporter.state.value = ExportState.Idle; Exporter.start(c, p, short) }; until(sec, "export") { Exporter.state.value !is ExportState.Running }
+        val s = Exporter.state.value; log("export", "ms", (s as? ExportState.Done)?.ms, "bytes", (s as? ExportState.Done)?.bytes, "wh", (s as? ExportState.Done)?.let { "${it.w}x${it.h}" }, "say", (s as? ExportState.Failed)?.say, "cause", if (s is ExportState.Failed) Exporter.lastCause?.stackTraceToString()?.take(900) else ""); return s
+    }
+    fun done(p: Project, short: Int = 540): Film { val s = export(p, short); if (s !is ExportState.Done) throw AssertionError("export: $s · ${Exporter.lastCause?.stackTraceToString()?.take(1500)}"); return Film(s) }
+    class Film(val s: ExportState.Done) {
+        val f = File(c.cacheDir, "check.mp4").also { t -> c.contentResolver.openInputStream(s.uri)!!.use { i -> t.outputStream().use { i.copyTo(it) } } }
+        private val r = MediaMetadataRetriever().apply { setDataSource(f.path) }; val ms = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)!!.toLong(); val audio = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_AUDIO) == "yes"
+        val w = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)!!.toInt(); val h = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)!!.toInt(); val turn = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toInt() ?: 0
+        fun at(t: Long, n: String? = null): Bitmap = r.getFrameAtTime(t * 1000, MediaMetadataRetriever.OPTION_CLOSEST)!!.copy(Bitmap.Config.ARGB_8888, false).also { if (n != null) save(Bitmap.createScaledBitmap(it, 270 * it.width / maxOf(it.width, it.height), 270 * it.height / maxOf(it.width, it.height), true), n) }
+        fun strip(n: String, vararg t: Long) { val b = t.map { at(it) }; val h = 240; val w = h * b[0].width / b[0].height; val o = Bitmap.createBitmap(w * b.size, h, Bitmap.Config.ARGB_8888); val cv = android.graphics.Canvas(o); b.forEachIndexed { i, x -> cv.drawBitmap(Bitmap.createScaledBitmap(x, w, h, true), i * w.toFloat(), 0f, null) }; save(o, n) }
+        fun sound() = Media.sound(c, Uri.fromFile(f).toString(), 16000) ?: FloatArray(0)
+    }
+    /** Mean colour of a small patch; positions are shares of the picture. */
+    fun patch(b: Bitmap, x: Float, y: Float): IntArray { val s = IntArray(3); var n = 0; for (i in -4..4) for (j in -4..4) { val p = b.getPixel((x * b.width).toInt().plus(i).coerceIn(0, b.width - 1), (y * b.height).toInt().plus(j).coerceIn(0, b.height - 1)); s[0] += Color.red(p); s[1] += Color.green(p); s[2] += Color.blue(p); n++ }; return IntArray(3) { s[it] / n } }
+    fun near(want: Int, b: Bitmap, x: Float = .5f, y: Float = .5f, tol: Int = 40) { val g = patch(b, x, y); val w = intArrayOf(Color.red(want), Color.green(want), Color.blue(want)); if ((0..2).any { abs(g[it] - w[it]) > tol }) throw AssertionError("at $x,$y wanted ${w.toList()} got ${g.toList()}") }
+    fun loud(x: FloatArray, a: Int, b: Int): Double { var s = 0.0; val p = (a * 16).coerceAtMost(x.size); val q = (b * 16).coerceAtMost(x.size); for (i in p until q) s += x[i] * x[i]; return Math.sqrt(s / maxOf(1, q - p)) }
+
+    // ---- hands
+    fun find(t: String, sec: Int = 15): UiObject2 = dev.wait(Until.findObject(By.text(t)), sec * 1000L) ?: dev.wait(Until.findObject(By.desc(t)), 1500) ?: dev.findObject(By.text(Pattern.compile(".*" + Pattern.quote(t) + ".*"))) ?: throw AssertionError("«$t» is not on the screen").also { shot("missing") }
+    fun has(t: String) = dev.hasObject(By.textContains(t)) || dev.hasObject(By.desc(t))
+    fun tap(t: String, sec: Int = 15) { find(t, sec).click(); SystemClock.sleep(350) }
+    fun type(hint: String, s: String) { tap(hint); SystemClock.sleep(300); (dev.findObject(By.focused(true)) ?: dev.findObject(By.clazz("android.widget.EditText"))).text = s; SystemClock.sleep(200) }
+    fun send(vararg f: Uri, type: String = "video/*") = if (f.size == 1) Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM, f[0]) else Intent(Intent.ACTION_SEND_MULTIPLE).setType(type).putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(f.toList()))
+}
