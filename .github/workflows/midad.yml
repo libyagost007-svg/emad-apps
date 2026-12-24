@@ -55,7 +55,7 @@ jobs:
   # اختبارات الجهاز (حوالي 31 دقيقة) مقسومة نصين على محاكيين يخدموا في نفس الوقت؛ كل نص يبدا بالتثبيت والتفعيل وينتهي بمراقبة الانهيارات
   device:
     needs: build
-    if: github.ref == 'refs/heads/midad' || contains(github.event.head_commit.message, '[test]')
+    if: (github.ref == 'refs/heads/midad' || contains(github.event.head_commit.message, '[test]')) && !contains(github.event.head_commit.message, '[only-upgrade]')
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -114,7 +114,7 @@ jobs:
   # المستعمل والمنتهي يختفوا، رمز الدفع بضغطته بس، الاختيار مطفي، ورسائلي مش موجود)
   otp:
     needs: build
-    if: github.ref == 'refs/heads/midad' || contains(github.event.head_commit.message, '[test]')
+    if: (github.ref == 'refs/heads/midad' || contains(github.event.head_commit.message, '[test]')) && !contains(github.event.head_commit.message, '[only-upgrade]')
     runs-on: ubuntu-latest
     timeout-minutes: 55
     # two full runs on two emulators at once: a fault that shows only now and then has two chances to show
@@ -209,7 +209,7 @@ jobs:
   # البطارية: الكيبورد مفعّل ومختار، في الخلفية والشاشة مطفية 3 دقايق؛ يفشل النشر لو يصرف أكثر من النسخة اللي قبله
   battery:
     needs: build
-    if: github.ref == 'refs/heads/midad' || contains(github.event.head_commit.message, '[test]')
+    if: (github.ref == 'refs/heads/midad' || contains(github.event.head_commit.message, '[test]')) && !contains(github.event.head_commit.message, '[only-upgrade]')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -255,6 +255,40 @@ jobs:
           cd /tmp/ci && git init -q && git checkout -q -b "ci-${GITHUB_REF_NAME}"
           git add -A && git -c user.name=ci -c user.email=ci@local commit -qm "نتائج الاختبار ${{ github.sha }}" || exit 0
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "ci-${GITHUB_REF_NAME}"
+
+  # «[only-upgrade]»: the update from 3.1.5 (his kind of data: a design with his edits, a shortcut, a learned word, a pinned
+  # copy) on Android 17, three times on three emulators; never a release run
+  upgrade17:
+    needs: build
+    if: contains(github.event.head_commit.message, '[only-upgrade]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        run: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: apk }
+      - name: 3.1.5, the build on his phone
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh release download midad-v3.1.5 -p "Midad-3.1.5.apk" -O prev.apk -R "${{ github.repository }}" && ls -l prev.apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Update from 3.1.5 on Android 17 emulator (run ${{ matrix.run }})
+        run: bash .github/tools/emu-img.sh 37.0 bash -c 'adb shell settings put global midad_test 1; adb shell settings put secure show_ime_with_hard_keyboard 1; MIDAD_ONLY=upgrade MIDAD_PREV_APK=$PWD/prev.apk python3 -u .github/suite.py "Midad-${{ needs.build.outputs.v }}.apk" 2>&1 | tee up.log; grep -q "ALL TESTS PASSED" up.log'
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: "upgrade17-${{ matrix.run }}"
+          if-no-files-found: ignore
+          path: |
+            shot-*.png
+            up.log
 
   release:
     needs: [build, device, battery, otp]

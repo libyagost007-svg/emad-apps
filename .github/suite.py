@@ -4430,6 +4430,18 @@ def main():
         return 1 if FAILS else 0
     if A and os.environ.get("MIDAD_PREV_APK"):
         section("the last release with his data, before the update", s_upgrade_prep)
+    if os.environ.get("MIDAD_ONLY") == "upgrade":   # the update from 3.1.5 alone (commit «[only-upgrade]»), never a release
+        if section("the last release with his data, before the update", s_upgrade_prep) and \
+                section("install and enable", s_setup, apk):
+            section("update over the last release: nothing of his is lost", s_upgrade_check)
+        Crashes.new()
+        say("\n%d passed, %d failed" % (NPASS[0], len(FAILS)))
+        if FAILS:
+            say("failed: " + " | ".join(FAILS))
+            say("TESTS FAILED")
+            return 1
+        say("ALL TESTS PASSED")
+        return 0
     if os.environ.get("MIDAD_ONLY") == "lens":   # a quick look at the lens on the heavy design (commit «[only-lens]»), never a release
         if section("install and enable", s_setup, apk):
             learn_ids()
