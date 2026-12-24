@@ -73,6 +73,9 @@ UI has "See you after Asr" 6 && pass "swipe left goes back to inbox" || fail "sw
 
 # 1.19: السحب يمين يقعد تبديل تبويب، إلا لو بدا على محادثة فيها رقم والصبع وصل لآخر الشاشة وقعد شوية: يتحول اتصال.
 # ما فيش مكالمة حقيقية: المحاكي بس
+# «input motionevent» بطيء على المحاكي (كل حركة عملية جديدة)، فالضغطة الطويلة تفتح قائمة المحادثة قبل الحركة الثانية.
+# نطوّل وقت الضغطة الطويلة لين تخلص تجارب السحب، ونرجعه بعدها
+LPT=$(adb shell settings get secure long_press_timeout | tr -d '\r'); adb shell settings put secure long_press_timeout 6000
 callstate() { adb shell dumpsys telephony.registry | grep -oE "mCallState=[0-9]" | head -1; }
 rowy() { local y; y=$(UI pos "$1" 4 | awk '{print $2}'); [ -z "$y" ] && { UI tap "=صندوق الوارد" 3 >/dev/null 2>&1; sleep 2; y=$(UI pos "$1" 4 | awk '{print $2}'); }; echo "$y"; }
 # الحركة كلها في أمر واحد على الجهاز (نفس اللمسة)، والصبع يقعد عند الحافة 0.6 ثانية
@@ -99,7 +102,7 @@ UI hasnt "اختيار خط الاتصال" 3 && [ "$(callstate)" = "mCallState=
 # من الحافة ورجع قبل الترك: يرجع سحب تبويب
 RY=$(rowy "See you after Asr")
 adb shell "input motionevent DOWN $((W*10/100)) $RY; input motionevent MOVE $((W*55/100)) $RY; input motionevent MOVE $((W-4)) $RY; sleep 0.6; input motionevent MOVE $((W*75/100)) $RY; input motionevent MOVE $((W*60/100)) $RY; input motionevent UP $((W*60/100)) $RY"; sleep 3
-adb logcat -d -s Rasaili:I | grep "swipe up:" | tail -2
+adb logcat -d -s Rasaili:I | grep "swipe up:" | tail -1
 UI hasnt "اختيار خط الاتصال" 2 && UI has "1,240.500" 5 && pass "swipe call: moving back from the edge returns to the tab swipe" || fail "swipe call: moving back from the edge still called"
 backinbox
 # الإذن مرفوض: يفتح الرقم في تطبيق الاتصال من غير مكالمة
@@ -125,6 +128,7 @@ adb emu gsm cancel 0912345678 >/dev/null 2>&1; adb shell input keyevent KEYCODE_
 adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 2
 alive "main list after the call"
 backinbox
+case "$LPT" in ''|null) adb shell settings delete secure long_press_timeout >/dev/null 2>&1 ;; *) adb shell settings put secure long_press_timeout "$LPT" ;; esac
 UI tap "19564" && sleep 3
 alive "chat opens"
 UI has "نسخ الرمز 482913" 2 && pass "chat shows messages within 2 seconds" || fail "copy-code chip missing"
