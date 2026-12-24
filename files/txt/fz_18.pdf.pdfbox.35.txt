@@ -1,0 +1,1 @@
+ERR IOException Unknown dir object c=']' cInt=93 peek=']' peekInt=93 at offset 21626 (start offset: 21626)
