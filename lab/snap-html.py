@@ -21,10 +21,10 @@ async def main():
             keys = {}
             for k in re.findall(r'"([A-Za-z]{4,30})"\s*:', h): keys[k] = keys.get(k, 0) + 1
             print(f"@{u} http={st} len={len(h)} top keys:", sorted(keys.items(), key=lambda x: -x[1])[:60])
-            for pat in ["snapId", "snapUrls", "mediaUrl", "snapMediaType", "storyId", "snapList", "mediaPreviewUrl", "spotlight"]:
+            for pat in ["startIndex", "endedPolicy", "dateMs", "stories", "snapUrls", "snapMediaType", "mediaPreviewUrl", "snapIndex"]:
                 i = h.find('"' + pat + '"')
-                if i >= 0: print(f"  [{pat}] ...{h[max(0,i-200):i+500]}...")
-            ids = re.findall(r'"snapId"\s*:\s*\{\s*"value"\s*:\s*"([^"]+)"', h) or re.findall(r'"snapId"\s*:\s*"([^"]+)"', h)
+                if i >= 0: print(f"  [{pat}] ...{h[max(0,i-1500):i+1500]}...")
+            ids = [x for x in re.findall(r'"snapId"\s*:\s*\{\s*"value"\s*:\s*"([^"]+)"', h) + re.findall(r'"id"\s*:\s*"([A-Za-z0-9_-]{30,})"', h) if not x.startswith("$")]
             print(f"  ids={len(ids)} sample={ids[:3]}")
             if ids and u == "nba":
                 for sid in (ids[0], ids[-1]):
