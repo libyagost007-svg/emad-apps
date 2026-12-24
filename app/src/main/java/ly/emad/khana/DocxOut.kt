@@ -88,11 +88,13 @@ class DocxOut(private val fontBytes: (String) -> ByteArray?) {
     }
 
     /** نفس التنسيق: ندمجوهم قبل التقسيم باش الرقم اللي مقسوم على قطعتين يقعد واحد. */
-    private fun runs(l: TLine): String {
+    private fun runs(l: TLine, para: Boolean = l.rtl): String {
         val m = ArrayList<TRun>()
         for (r in l.runs) { if (r.text.isEmpty()) continue; val p = m.lastOrNull(); if (p != null && p.copy(text = "") == r.copy(text = "")) m[m.size - 1] = p.copy(text = p.text + r.text) else m += r }
         val s = StringBuilder()
-        for (r in m) for ((t, rtl) in r.ltr?.let { listOf(r.text to !it) } ?: split(r.text, l.rtl)) s.append("<w:r>").append(rpr(r, rtl)).append("<w:t xml:space=\"preserve\">").append(esc(t)).append("</w:t></w:r>")
+        val ps = ArrayList<Pair<TRun, Pair<String, Boolean>>>(); for (r in m) for (x in r.ltr?.let { listOf(r.text to !it) } ?: split(r.text, l.rtl)) ps += r to x
+        val ts = Order.fix(ps.map { it.second }, if (ps.none { it.second.second }) para else l.rtl) // رقم بروحه في فقرة عربية ياخذ اتجاه الفقرة
+        for ((i, q) in ps.withIndex()) s.append("<w:r>").append(rpr(q.first, q.second.second)).append("<w:t xml:space=\"preserve\">").append(esc(ts[i])).append("</w:t></w:r>")
         return s.toString()
     }
 
@@ -140,7 +142,7 @@ class DocxOut(private val fontBytes: (String) -> ByteArray?) {
                 body.append(runs(l))
             } else {
                 ind = "<w:ind w:left=\"${tw(start(o[0]))}\" w:right=\"${tw(-SLACK)}\"/>"
-                o.forEachIndexed { i, l -> if (i > 0) { tabs.append("<w:tab w:val=\"left\" w:pos=\"${tw(start(l))}\"/>"); body.append("<w:r><w:tab/></w:r>") }; body.append(runs(l)) }
+                o.forEachIndexed { i, l -> if (i > 0) { tabs.append("<w:tab w:val=\"left\" w:pos=\"${tw(start(l))}\"/>"); body.append("<w:r><w:tab/></w:r>") }; body.append(runs(l, rtl)) }
             }
             if (tabs.isNotEmpty()) out.append("<w:tabs>$tabs</w:tabs>")
             if (rtl) out.append("<w:bidi/>")
@@ -351,5 +353,43 @@ class DocxOut(private val fontBytes: (String) -> ByteArray?) {
             val k = guid.replace("-", "").chunked(2).map { it.toInt(16).toByte() }.reversed(); val o = f.copyOf()
             for (i in 0 until min(32, o.size)) o[i] = (o[i].toInt() xor k[i % 16].toInt()).toByte(); return o
         }
+    }
+}
+
+/**
+ * الأرقام في السطر العربي لازم تنرسم زي الأصل: 2026-12-24 ما تولّيش 24-12-2026. برامج العرض ترتّب الحروف بقاعدة يونيكود، والشرطة فيها تقلب الرقم اللي بعد كلام عربي.
+ * نحسبوا الترتيب اللي بترسمه القاعدة، ولو طلع غير المطلوب نحوطوا الرقم بعلامة اتجاه مخفية (LRM)، تفهمها كل البرامج.
+ */
+internal object Order {
+    private const val LRM = '\u200E'; private const val RLM = '\u200F'
+    private fun hidden(c: Char) = c == LRM || c == RLM
+    /** ترتيب الرسم المطلوب: القطع من جهة السطر، وكل مجموعة متتابعة عكس اتجاهه تنقرا باتجاهها هي. */
+    private fun want(ps: List<Pair<String, Boolean>>, rtl: Boolean): List<Int> {
+        val idx = ArrayList<IntRange>(); var at = 0; for ((t, _) in ps) { idx += at until at + t.length; at += t.length }
+        val out = ArrayList<Int>(); var i = 0
+        while (i < ps.size) { var j = i; while (j + 1 < ps.size && ps[j + 1].second == ps[i].second) j++; val g = (i..j).flatMap { idx[it] }; val v = if (ps[i].second) g.reversed() else g; if (rtl) out.addAll(0, v) else out.addAll(v); i = j + 1 }
+        return out
+    }
+    /** الترتيب اللي ترسمه قاعدة يونيكود. before: كلام عربي قبله في نفس الفقرة (عمود ثاني)، يأثر على الأرقام. */
+    private fun drawn(s: String, rtl: Boolean, before: String): List<Int> {
+        val b = java.text.Bidi(before + s, if (rtl) java.text.Bidi.DIRECTION_RIGHT_TO_LEFT else java.text.Bidi.DIRECTION_LEFT_TO_RIGHT)
+        val lv = ByteArray(s.length) { b.getLevelAt(it + before.length).toByte() }; val ix = Array<Any>(s.length) { it }; java.text.Bidi.reorderVisually(lv, 0, ix, 0, ix.size); return ix.map { it as Int }
+    }
+    fun ok(ps: List<Pair<String, Boolean>>, rtl: Boolean): Boolean {
+        val s = ps.joinToString("") { it.first }; if (s.isEmpty()) return true
+        fun vis(l: List<Int>) = l.filter { !hidden(s[it]) && s[it] != ' ' }
+        // الرقم العربي الشرقي جوّا قطعة عربية ترتيبه معروف للبرامج: نقارنوا القطع اللي من اليسار بس، ومكان القطع
+        val own = IntArray(s.length); var at = 0; ps.forEachIndexed { i, (t, _) -> repeat(t.length) { own[at++] = i } }
+        fun key(l: List<Int>) = vis(l).map { if (ps[own[it]].second) -1 - own[it] else it }
+        val w = key(want(ps, rtl)); return key(drawn(s, rtl, "")) == w && key(drawn(s, rtl, "\u0627\t")) == w
+    }
+    /** (النص، من اليمين؟) → نفس النصوص، ومعاها علامات لو لازم. */
+    fun fix(ps: List<Pair<String, Boolean>>, rtl: Boolean): List<String> {
+        if (ps.isEmpty() || !ps.any { !it.second } && rtl || !rtl && ps.none { it.second } && ps.none { p -> p.first.any { c -> c.isDigit() } } || ok(ps, rtl)) return ps.map { it.first }
+        val o = ps.map { it.first }.toMutableList(); var i = 0
+        while (i < ps.size) { var j = i; while (j + 1 < ps.size && ps[j + 1].second == ps[i].second) j++
+            if (!ps[i].second) { if (o[i].firstOrNull() != LRM) o[i] = LRM + o[i]; if (o[j].lastOrNull() != LRM) o[j] = o[j] + LRM } else { if (!o[i][0].let { it.isLetter() || hidden(it) }) o[i] = RLM + o[i]; if (!o[j].last().let { it.isLetter() || hidden(it) }) o[j] = o[j] + RLM }
+            i = j + 1 }
+        return o
     }
 }

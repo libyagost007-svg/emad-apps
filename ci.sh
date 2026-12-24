@@ -15,7 +15,7 @@ elif [ "$PART" = pic ]; then
   adb pull $F/pic $O/
 elif [ "$PART" = word ]; then
   timeout 1200 adb shell am instrument -w -e debug false -e class ly.emad.khana.WordRenderTest $R | tee $O/word.txt
-  adb pull $F/word $O/
+  adb pull $F/word $O/; adb logcat -d -b crash | tail -60; adb logcat -d | grep -E "chromium|lowmemorykiller|am_kill|Process ly.emad|has died|libc|DEBUG" | tail -40
   # النسخة النهائية المضغوطة (R8): البناء يضيف إليها بابًا للتجربة في هذا الملف وحده، ولا يدخل النسخة المنشورة
   if [ -f apks/app-release-hook.apk ]; then
     adb uninstall ly.emad.khana.test; adb uninstall ly.emad.khana; adb logcat -c; adb install apks/app-release-hook.apk
@@ -61,4 +61,5 @@ else
     done; } > $O/upgrade.txt 2>&1
 fi
 adb logcat -d | grep -E "khana|AndroidRuntime|FATAL|tesseract" | tail -250 > $O/logcat_$PART.txt
+adb logcat -d -b crash | tail -80 > $O/crash_$PART.txt; echo "== crash log"; cat $O/crash_$PART.txt; [ -f $O/pic/log.txt ] && cat $O/pic/log.txt
 exit 0

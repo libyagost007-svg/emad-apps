@@ -11,6 +11,13 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 internal var DEBUG = false
+private val TIMES = Regex("(?<=\\d)[Xx](?=\\d)")
+/** كم نقطة لكل حرف. */
+private val DOTS = mapOf('ب' to 1, 'ت' to 2, 'ث' to 3, 'ج' to 1, 'خ' to 1, 'ذ' to 1, 'ز' to 1, 'ش' to 3, 'ض' to 1, 'ظ' to 1, 'غ' to 1, 'ف' to 1, 'ق' to 2, 'ن' to 1, 'ي' to 2, 'ة' to 2, 'ئ' to 1)
+/** حروف من غير نقاط، واللي زيها بنقاط. */
+private val TWINS = mapOf('ح' to "جخ", 'ر' to "ز", 'د' to "ذ", 'س' to "ش", 'ص' to "ض", 'ط' to "ظ", 'ع' to "غ", 'ه' to "ة", 'ى' to "ي")
+/** ترقيم يلتصق بالرقم من برّا وما هوش منه. */
+private const val EDGE = ".,،؛;:()[]«»\"'"
 /** علامة الكلمة اللي ما انقرتش. */
 const val GAP = "[؟]"
 /** خطوط المستندات العادية: تتقدّم على خطوط الزينة لما يتقاربوا. */
@@ -355,6 +362,7 @@ class PicPage(private val c: Context, src: Bitmap, private val ptW: Float? = nul
         // كلمة لاتينية مش أكيدة وسط سطر عربي: نقروها بروحها بالقارئ العربي، وناخذوها لو طلعت كلمة معروفة
         if (ws.count { arabicIn(it.text) } > 0) ws = ws.map { x -> if (!latinIn(x.text) || arabicIn(x.text) || x.conf >= 86f) x else {
             val g = t.comps.filter { it.cx > x.box.left && it.cx < x.box.right }; if (g.isEmpty()) x else solo(Text(boxOf(g), g)).filter { arabicIn(it.text) && rank(it.text) > 0 }.maxByOrNull { it.conf } ?: x } }
+        ws = latinSpans(t, ws)
         ws = ws.map { x -> // كلمة ما نعرفوهاش وقراءتها ضعيفة، وفيه كلمة شائعة وحدة تفرق عليها بنقطة: ناخذوها ونعلّموها بالأصفر
             if (arabicIn(x.text) && !latinIn(x.text) && x.conf < 84 && rank(x.text) == 0) Lex.near(c, x.text)?.let { OWord(it, x.box, 55f) } ?: OWord(x.text, x.box, min(x.conf, 61f)) else x }
         // كلمة مقسومة على اثنين (خط فراغاته واسعة): نلصقوها لو مع بعض كلمة شائعة والفراغ أضيق من فراغ الكلمات
@@ -363,6 +371,8 @@ class PicPage(private val c: Context, src: Bitmap, private val ptW: Float? = nul
         val o = ws.map { Word(it.text, intArrayOf(it.box.left.roundToInt(), it.box.top.roundToInt(), it.box.right.roundToInt(), it.box.bottom.roundToInt()), it.conf, arabicIn(it.text)) }.toMutableList()
         t.rtl = o.any { it.rtl } && o.count { it.rtl } * 2 >= o.count { x -> x.text.any { it.isLetter() } }
         numbers(t, o); if (t.rtl) marks(t, o)
+        for (x in o) if (!x.rtl) x.text = x.text.replace(TIMES, "×")
+        o.forEach { dots(t, it) }
         t.words = o.filter { it.text.isNotBlank() }
         if (DEBUG && o.isEmpty()) crop(t).first.compress(Bitmap.CompressFormat.PNG, 100, java.io.File("/tmp/empty_${t.box[0]}_${t.box[1]}.png").outputStream())
         t.conf = if (o.isEmpty()) 0f else (o.sumOf { it.conf.toDouble() * it.text.length } / max(1, o.sumOf { it.text.length })).toFloat()
@@ -386,36 +396,88 @@ class PicPage(private val c: Context, src: Bitmap, private val ptW: Float? = nul
     /** الأرقام تنقرا مرة ثانية بقارئ الأرقام، ونعدّوا الحروف في الصورة: رقم من 3 كتل ما ينفعش ينقرا «0». */
     private fun numbers(t: Text, ws: MutableList<Word>) {
         val e = (t.box[3] - t.box[1]).toFloat(); val arab = ws.filter { it.rtl && !eastern(it.text) }
-        val free = t.comps.filter { q -> arab.none { a -> min(a.box[2], q.r) - max(a.box[0], q.l) > .5f * q.w } }.sortedBy { it.l }
+        // خانات من الرقم دخلت في مربع الكلمة العربية اللي جنبه («400 جم» انقرت «0 جم»): كتلة بطول الرقم وعلى سطره ولاصقة فيه ترجع له
+        val own = t.comps.filterTo(HashSet()) { q -> ws.any { x -> !x.rtl && x.text.any { it.isDigit() } && q.cx > x.box[0] && q.cx < x.box[2] } }
+        var more = true; while (more) { more = false
+            for (q in t.comps) { if (q in own || q.h < em * .3f) continue
+                if (own.any { o -> o.h > em * .3f && abs(o.b - q.b) < o.h * .14f && abs(o.t - q.t) < o.h * .14f && max(o.l - q.r, q.l - o.r) < o.h * .2f }) { own += q; more = true } } }
+        val free = t.comps.filter { q -> q in own || arab.none { a -> min(a.box[2], q.r) - max(a.box[0], q.l) > .5f * q.w } }.sortedBy { it.l }
         val gs = ArrayList<MutableList<Comp>>(); var end = -9999
         for (q in free) { if (gs.isEmpty() || q.l - end > em * .75f || arab.any { it.box[0] >= end - 2 && it.box[2] <= q.l + 2 }) gs += mutableListOf(q) else gs.last() += q; end = max(end, q.r) }
-        for (g in gs) {
+        // رقم بفراغات (091 123 4567) ولا معادلة: كل كلمة بكتلها
+        val one = gs.flatMap { g -> val o = ws.filter { x -> !x.rtl && g.any { q -> q.cx >= x.box[0] && q.cx <= x.box[2] } }
+            if (o.size < 2) return@flatMap listOf(g)
+            val m = g.groupBy { q -> o.minByOrNull { x -> if (q.cx < x.box[0]) x.box[0] - q.cx else if (q.cx > x.box[2]) q.cx - x.box[2] else 0 } }.values.map { it.toMutableList() }.sortedBy { l -> l.minOf { it.l } }
+            // القارئ يقسم الرقم أحيانًا («2,54» و«5.250»): لو ما فيش فراغ كلمة بينهم يرجعوا واحد
+            val r = ArrayList<MutableList<Comp>>(); for (l in m) { val q = r.lastOrNull(); if (q != null && l.minOf { it.l } - q.maxOf { it.r } < (l + q).maxOf { it.h } * .24f) q += l else r += l }; r }
+        for (g in one) {
             val tall = g.filter { it.h > em * .3f }; if (tall.isEmpty()) continue
-            val b = intArrayOf(g.minOf { it.l }, g.minOf { it.t }, g.maxOf { it.r }, g.maxOf { it.b })
+            val b = boxOf(g)
             val old = ws.filter { x -> !x.rtl && min(x.box[2], b[2]) - max(x.box[0], b[0]) > .4f * min(x.box[2] - x.box[0], b[2] - b[0]) }
             if (old.any { eastern(it.text) || latinIn(it.text) && it.conf > 75 }) continue
             if (old.isEmpty() && (tall.size < 2 && arab.isNotEmpty())) continue
             val sub = Text(b, g)
             val n = listOf(ocr(sub, 52f) { Ocr.latin(c, it, true) }, ocr(sub, 38f) { Ocr.latin(c, it, true) }).map { it.sortedBy { x -> x.box.left } }
             fun digits(s: String) = s.count { it.isDigit() }
-            // كل رقم كتلة طويلة وحدة (الفواصل والنقاط أقصر)
-            fun score(s: String, cf: Float) = cf - 22f * abs(digits(s) + s.count { it == '/' || it == '(' || it == ')' || it == '%' } - tall.size).coerceAtMost(4)
+            // كل رقم كتلة طويلة وحدة (الفواصل والنقاط أقصر، و% ثلاث كتل ولا وحدة)
+            fun score(s: String, cf: Float): Float { val m = digits(s) + s.count { it in "/()+" }; val pc = s.count { it == '%' }; return cf - 22f * min(abs(m + pc - tall.size), abs(m + pc * 3 - tall.size)).coerceAtMost(4) }
+            // قارئ الأرقام يقرا من اليسار زي ما هي مرسومة: اللي على يسار الرقم في السطر العربي يجي بعده
+            fun logical(s: String): String { if (!t.rtl) return s; val a = s.indexOfFirst { it !in EDGE }; if (a < 0) return s; val z = s.indexOfLast { it !in EDGE }; return s.substring(z + 1).reversed().map { mirror(it) }.joinToString("") + s.substring(a, z + 1) + s.substring(0, a).reversed().map { mirror(it) }.joinToString("") }
             val cand = n.filter { x -> x.isNotEmpty() && x.any { digits(it.text) > 0 } }.map { x -> x to score(x.joinToString("") { it.text }, mean(x)) }
-            if (DEBUG) println("NUM tall=${tall.size} old=${old.map { it.text + it.conf.toInt() }} cand=${cand.map { x -> x.first.map { it.text + it.conf.toInt() } to x.second }} n=${n.map { x -> x.map { it.text } }}")
-            val best = cand.maxByOrNull { it.second } ?: continue
+            val best = cand.maxByOrNull { it.second }
+            if (DEBUG) println("NUM tall=${tall.size} old=${old.map { it.text + it.conf.toInt() }} cand=${cand.map { x -> x.first.map { it.text + it.conf.toInt() } to x.second }}")
+            fun put(nw: List<Word>) { val at = if (old.isNotEmpty()) old.minOf { ws.indexOf(it) } else { val i = ws.indexOfFirst { x -> if (t.rtl) x.box[2] <= b[0] + 4 else x.box[0] >= b[2] - 4 }; if (i < 0) ws.size else i }; ws.removeAll(old); ws.addAll(at.coerceAtMost(ws.size), nw) }
+            if (best == null || best.second < 45f) { // مش رقم صافي: فيه حروف (A4-80g) ولا علامة ما يعرفهاش (21×29.7)
+                val l = ocr(sub, 52f) { Ocr.latin(c, it, false) }.sortedBy { it.box.left }; val lt = l.joinToString("") { it.text }
+                if (latinIn(lt) && mean(l) >= 60f && lt.count { it.isLetterOrDigit() } >= max(2, tall.size - 1)) { put(l.map { Word(it.text, intArrayOf(it.box.left.toInt(), it.box.top.toInt(), it.box.right.toInt(), it.box.bottom.toInt()), min(it.conf, 84f), false) }); continue }
+                val hh = tall.map { it.h }.sorted()[tall.size / 2]; val xs = tall.filter { it.h < hh * .82f && it.w > it.h * .7f && it.w < it.h * 1.4f }; val core = best?.first?.joinToString("") { it.text } ?: old.joinToString("") { it.text }
+                if (xs.size == 1 && digits(core) == tall.size - 1 && core.none { it in "+" }) { val left = tall.count { it.cx < xs[0].cx }; var seen = 0; var cut = core.length; for ((i, ch) in core.withIndex()) if (ch.isDigit() && ++seen > left) { cut = i; break }; put(listOf(Word(logical(core.substring(0, cut) + "×" + core.substring(cut)), b, 60f, false))); continue }
+                val sound = old.isNotEmpty() && best == null && old.all { it.conf > 85f && it.text.none { ch -> ch.isLetter() } } && old.sumOf { digits(it.text) } == tall.size
+                if (!sound) old.forEach { it.conf = min(it.conf, 58f) }; if (best == null || old.isNotEmpty()) continue
+            }
             // قارئ الأرقام اختلف مع نفسه بين حجمين: الرقم مش أكيد
             val split = cand.size == 2 && cand[0].first.joinToString("") { it.text }.filter { it.isDigit() } != cand[1].first.joinToString("") { it.text }.filter { it.isDigit() } && abs(cand[0].second - cand[1].second) < 14
             val ot = old.joinToString("") { it.text }; val oc = if (old.isEmpty()) -99f else score(ot, old.minOf { it.conf }) - if (latinIn(ot)) 15 else 0
-            val nt = best.first.joinToString("") { it.text }
-            if (nt == ot || nt == old.sortedBy { it.box[0] }.joinToString("") { it.text }) { old.forEach { it.conf = if (split) 58f else max(it.conf, 90f) }; continue }
+            val nt = logical(best!!.first.joinToString("") { it.text })
+            fun core(s: String) = s.trim { it in EDGE }
+            if (core(nt) == core(ot)) { old.forEach { it.conf = if (split) 58f else max(it.conf, 90f) }; if (old.size == 1 && old[0].text.any { it in "()[]«»" }) old[0].text = nt; continue }
+            // نفس الحروف بترتيب ثاني: الترتيب المرسوم هو الصحيح
+            if (old.size == 1 && core(nt).toList().sorted() == core(ot).toList().sorted()) { old[0].text = nt; old[0].conf = if (split) 58f else max(old[0].conf, 85f); continue }
             if (best.second < 40 || best.second < oc + 3) { if (best.second > 55 && oc < best.second + 12) old.forEach { it.conf = min(it.conf, 58f) }; continue }
-            // تتبدّل في مكانها
-            val lo = tall.minOf { it.l }; val dot = t.rtl && g.any { it.r <= lo + 1 && it.h < em * .28f && it.w < em * .28f && it.cy > (b[1] + b[3]) / 2 }
             val both = cand.size == 2 && cand[0].first.joinToString("") { it.text } == cand[1].first.joinToString("") { it.text }
-            val nw = best.first.map { Word(if (dot && best.first.size == 1) it.text.trim('.', ',', '-') + "." else it.text, intArrayOf(it.box.left.toInt(), it.box.top.toInt(), it.box.right.toInt(), it.box.bottom.toInt()), if (both && digits(nt) >= tall.size - 1) max(it.conf, 80f) else min(it.conf, 60f), false) }
-            val at = if (old.isNotEmpty()) old.minOf { ws.indexOf(it) } else { val i = ws.indexOfFirst { x -> if (t.rtl) x.box[2] <= b[0] + 4 else x.box[0] >= b[2] - 4 }; if (i < 0) ws.size else i }
-            ws.removeAll(old); ws.addAll(at.coerceAtMost(ws.size), nw)
+            val cf = best.first.minOf { it.conf }.let { if (both && best.second > 70f) max(it, 80f) else min(it, 60f) }
+            put(listOf(Word(nt, b, cf, false)))
         }
+    }
+    private fun mirror(ch: Char) = when (ch) { '(' -> ')'; ')' -> '('; '[' -> ']'; ']' -> '['; '«' -> '»'; '»' -> '«'; ',' -> '،'; else -> ch }
+
+    /** بريد ولا موقع ولا اسم إنجليزي وسط سطر عربي: القارئ المختلط يطلّعه مخربش. كلمات متتابعة ما نعرفوهاش نقروها بالقارئ الإنجليزي بروحها. */
+    private fun latinSpans(t: Text, ws: List<OWord>): List<OWord> {
+        if (ws.none { arabicIn(it.text) }) return ws
+        fun fine(x: OWord) = arabicIn(x.text) && !latinIn(x.text) && Lex.rank(c, x.text) > 0 && x.conf > 70f || x.conf > 88f && x.text.all { it.isDigit() || it in EDGE || it in "/-%+" } && x.text.any { it.isDigit() }
+        val out = ArrayList<OWord>(); var i = 0
+        while (i < ws.size) { if (fine(ws[i])) { out += ws[i++]; continue }
+            var j = i; while (j + 1 < ws.size && !fine(ws[j + 1])) j++
+            val g = ws.subList(i, j + 1); val l = g.minOf { it.box.left }; val r = g.maxOf { it.box.right }; val cs = t.comps.filter { it.cx > l && it.cx < r }; i = j + 1
+            if (cs.size < 4 || g.all { arabicIn(it.text) && it.text.all { ch -> ch.isLetter() || ch in EDGE } }) { out += g; continue }
+            val e = ocr(Text(boxOf(cs), cs), 52f) { Ocr.latin(c, it, false) }.sortedBy { it.box.left }; val s = e.joinToString("") { it.text }
+            if (DEBUG) println("SPAN ${g.map { it.text + it.conf.toInt() }} -> ${e.map { it.text + it.conf.toInt() }}")
+            if (s.count { it.isLetter() } >= 4 && s.count { it.isLetterOrDigit() || it in ".@-_/: " } > s.length * .9f && mean(e) >= 58f && mean(e) > mean(g) - 4f) out += e else out += g }
+        return out
+    }
+
+    /** نقاط الكلمة في الصورة لازم تطابق حروفها: «حم» وتحتها نقطة = «جم». القارئ يقولها بثقة عالية، فالعدّ يكشفها. */
+    private fun dots(t: Text, x: Word) {
+        val s = x.text; if (!x.rtl || latinIn(s) || s.any { it.isDigit() } || s.none { it.isLetter() }) return
+        val cs = t.comps.filter { it.cx > x.box[0] - 2 && it.cx < x.box[2] + 2 }; val e = cs.maxOfOrNull { it.h } ?: return; val lim = min(em * .3f, e * .34f)
+        val n = cs.count { it.h <= lim && it.w <= em * .42f && it.n >= max(4f, em * em * .004f) }
+        val most = s.sumOf { DOTS[it] ?: 0 } + s.sumOf { (when (it) { 'أ', 'إ', 'آ', 'ؤ', 'ئ', 'ء', 'ك', 'ـ' -> 1; ':', '؛' -> 2; '.', '،', ',', '-', '!', '؟' -> 1; in '\u064B'..'\u0652' -> 2; else -> 0 }).toInt() }
+        val need = s.count { (DOTS[it] ?: 0) > 0 }
+        if (n <= most + if (need > 0) 1 else 0) return
+        if (DEBUG) println("DOTS $s n=$n most=$most conf=${x.conf.toInt()}")
+        // حرف واحد يتبدّل باللي يشبهه وعنده نفس عدد النقاط، ويطلع كلمة أشهر: ناخذوه. وفي الحالتين الكلمة تتعلّم بالأصفر
+        if (need == 0) { val r = Lex.rank(c, s); s.indices.flatMap { i -> (TWINS[s[i]] ?: "").map { o -> s.substring(0, i) + o + s.substring(i + 1) } }.filter { v -> v.sumOf { DOTS[it] ?: 0 } == n && Lex.rank(c, v) > r }.singleOrNull()?.let { x.text = it } }
+        x.conf = min(x.conf, 55f)
     }
 
     /** علامات آخر الكلمة من شكلها: الفاصلة العربية تنقرا أحيانًا «ء» ولا نقطة. */
@@ -532,7 +594,7 @@ class PicPage(private val c: Context, src: Bitmap, private val ptW: Float? = nul
         private val sizes: Map<Text, Float>; private val bold: Map<Text, Boolean>
         private val fam: Map<Text, String>
         private val ink = HashMap<Text, Int>()
-        private var deep = 1f
+        private var deep = 1f; private var base = 0f
         private var lat = "latin"; private var num = "latin"
 
         init {
@@ -562,7 +624,7 @@ class PicPage(private val c: Context, src: Bitmap, private val ptW: Float? = nul
             val raw = use.associateWith { t -> measure(t, faceKey(fam[t]!!, false)) }
             // التغبيش في الصورة المتصوّرة يسمّك كل الكلام: نقيسوا من أرفع كلام في الصفحة، والعريض هو اللي يزيد عليه بوضوح
             val wt = use.associateWith { weight(fam[it]!!, it, raw[it]!!) }; val rel = use.filter { wt[it] != null }.associateWith { sw[it]!! / max(.5f, wt[it]!!.first) }
-            val all = rel.entries.flatMap { (t, v) -> List(min(60, t.words.sumOf { it.text.length })) { v } }.sorted(); val base = if (all.isEmpty()) 1f else all[(all.size * .22f).toInt()].coerceIn(.85f, 1f + (1 - paper.sharp) * .9f + if (paper.warped) .12f else 0f)
+            val all = rel.entries.flatMap { (t, v) -> List(min(60, t.words.sumOf { it.text.length })) { v } }.sorted(); base = if (all.isEmpty()) 1f else all[(all.size * .22f).toInt()].coerceIn(.85f, 1f + (1 - paper.sharp) * .9f + if (paper.warped) .4f else 0f)
             bold = use.associateWith { t -> val v = wt[t]; if (v == null) false else rel[t]!! > base * (1 + (v.second / max(.5f, v.first) - 1) * (if (t.words.any { it.rtl }) .52f else .7f)) }
             val sz = use.associateWith { t -> if (bold[t]!!) measure(t, faceKey(fam[t]!!, true)) else raw[t]!! }
             // الأسطر المتقاربة في الحجم تاخذ نفس الحجم (وسيط موزون بالطول)
@@ -606,6 +668,23 @@ class PicPage(private val c: Context, src: Bitmap, private val ptW: Float? = nul
         /** عرض حبر الكلمة الحقيقي من كتلها. */
         private fun hull(x: Word, t: Text): Int { val cs = t.comps.filter { it.cx > x.box[0] && it.cx < x.box[2] }; return if (cs.isEmpty()) 0 else cs.maxOf { it.r } - cs.minOf { it.l } }
 
+        /** العنوان عريض والقيمة عادية في نفس السطر («الاسم: خالد»): نقيسوا كل كلمة، ونقسموا السطر في مكان واحد لو الفرق واضح. */
+        private fun heavy(t: Text): BooleanArray {
+            val n = t.words.size; val b0 = bold[t] ?: false; val o = BooleanArray(n) { b0 }; if (n < 2 || base <= 0f) return o
+            val v = FloatArray(n) { -1f }; var step = 0f
+            for ((i, x) in t.words.withIndex()) { if (x.text.count { it.isLetterOrDigit() } < 2) continue
+                val cs = t.comps.filter { it.cx > x.box[0] && it.cx < x.box[2] }; if (cs.isEmpty()) continue
+                val one = Text(x.box, cs, listOf(x)); one.rtl = x.rtl; val q = weight(fam[t]!!, one, (sizes[t] ?: return o) / k) ?: continue
+                val r = q.second / max(.5f, q.first) - 1; if (r < .12f) continue; v[i] = (stroke(one) / max(.5f, q.first) / base - 1) / r; step++ } // 0 = عادي، 1 = عريض
+            if (step < 2) return o
+            var best = 0f; var at = -1
+            for (i in 1 until n) { val a = (0 until i).filter { v[it] > -1f }; val z = (i until n).filter { v[it] > -1f }; if (a.isEmpty() || z.isEmpty()) continue; fun m(l: List<Int>): Float { val w = l.sumOf { t.words[it].text.length }; return l.sumOf { (v[it] * t.words[it].text.length).toDouble() }.toFloat() / w }
+                val d = m(a) - m(z) + if (t.words[i - 1].text.endsWith(':')) .12f else 0f; if (abs(d) > abs(best) + .01f) { best = d; at = i } }
+            if (DEBUG) println("HEAVY b=$b0 best=$best at=$at ${t.words.indices.map { t.words[it].text.length.toString() + "=" + "%.2f".format(v[it]) }}")
+            if (at < 0 || abs(best) < .55f) return o
+            for (i in 0 until n) o[i] = (i < at) == (best > 0); return o
+        }
+
         fun line(t: Text): TLine? {
             if (t.words.isEmpty()) return null; val size = sizes[t] ?: return null; val b = bold[t] ?: false; val f = fam[t]!!
             val f0 = faceKey(f, b); val dr = Fonts.draw(t.words.joinToString(" ") { it.text }.take(60), Fonts.get(f0), size / k, t.rtl)
@@ -614,7 +693,8 @@ class PicPage(private val c: Context, src: Bitmap, private val ptW: Float? = nul
             val base = ((t.box[1] + asc) + (t.box[3] - desc)) / 2
             val all = ink[t]!!; val runs = ArrayList<TRun>(); val x0 = t.box[0] * k; val x1 = t.box[2] * k
             val parts = ArrayList<Triple<Word, String, Int>>()
-            for (x in t.words) { val face = pickFace(x.text, f0, b); val q = deepen(color(x.box, null)); parts += Triple(x, face, if (dist(q, all) > 60 && x.conf > 50) q else all) }
+            val hv = heavy(t); val f1 = faceKey(f, true); val f2 = faceKey(f, false)
+            for ((i, x) in t.words.withIndex()) { val face = pickFace(x.text, if (hv[i]) f1 else f2, hv[i]); val q = deepen(color(x.box, null)); parts += Triple(x, face, if (dist(q, all) > 60 && x.conf > 50) q else all) }
             // عرض الحروف من الكلمات نفسها، والباقي مسافات: السطر المضبوط (justify) مسافاته أوسع وحروفه عادية
             val rs = ArrayList<Float>(); var wsum = 0f; var spn = 0f
             for ((i, q) in parts.withIndex()) { val n = kit.measure(q.first.text, q.second, size); wsum += n; if (i < parts.size - 1) spn += kit.measure(" ", q.second, size)
@@ -625,9 +705,14 @@ class PicPage(private val c: Context, src: Bitmap, private val ptW: Float? = nul
             if (parts.size > 1 && ws in .965f..1.035f) ws = 1f
             val sc = (ws * 100).roundToInt().coerceIn(60, 160)
             val sp = if (spn <= 0f) 100 else ((full - wsum * sc / 100f) / spn * 100).roundToInt().coerceIn(35, 500)
+            // الاتجاه من مكان الكلمة في الصورة: كلمة لاتينية ولا رقم على يمين اللي قبله = مجموعة تنقرا من اليسار (رقم هاتف بفراغات، اسم إنجليزي)
+            val ltr = BooleanArray(parts.size) { !arabicIn(parts[it].first.text) && parts[it].first.text.any { c -> c.isLetterOrDigit() } }
             for ((i, q) in parts.withIndex()) { val nm = PdfLayout.NAMES[q.second.removeSuffix("_b")] ?: "Noto Naskh Arabic"
-                fun r(s: String, un: Boolean, z: Int) = TRun(s, nm, q.second, size, b, color = q.third, scale = z, unsure = un)
-                runs += r(q.first.text, !q.first.sure, sc); if (i < parts.size - 1) runs += r(" ", false, sp) }
+                fun r(s: String, un: Boolean, z: Int, l: Boolean?) { if (s.isNotEmpty()) runs += TRun(s, nm, q.second, size, hv[i], color = q.third, scale = z, unsure = un, ltr = l) }
+                val s = q.first.text; val un = !q.first.sure
+                if (!t.rtl || !ltr[i]) r(s, un, sc, null) else { // علامات الترقيم اللي حوالين الرقم تمشي مع السطر، والرقم نفسه (وإشارته ونسبته) قطعة وحدة من اليسار
+                    val a = s.indexOfFirst { it !in EDGE }; val z = s.indexOfLast { it !in EDGE }; r(s.substring(0, a), un, sc, false); r(s.substring(a, z + 1), un, sc, true); r(s.substring(z + 1), un, sc, false) }
+                if (i < parts.size - 1) { val g = t.rtl && ltr[i] && ltr[i + 1] && s.last() !in EDGE && parts[i + 1].first.let { n -> n.box[0] >= q.first.box[2] - 3 && n.text[0] !in EDGE }; r(" ", false, sp, if (g) true else if (t.rtl) false else null) } }
             return TLine(x0, x1, base * k, size, runs, t.rtl)
         }
         /** خط ما فيهش الحروف هذي (لاتيني في خط عربي): أقرب خط فيهن. */

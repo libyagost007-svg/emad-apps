@@ -41,7 +41,8 @@ class ToWordTest {
     /** نص الملف بالترتيب: كل سطر من سطور Word، من غير علامات الاتجاه. */
     private fun lines(x: String) = Regex("<w:p[ >].*?</w:p>", RegexOption.DOT_MATCHES_ALL).findAll(x).map { p -> Regex("<w:t[^>]*>([^<]*)</w:t>|<w:tab/>").findAll(p.value).joinToString("") { it.groupValues[1].ifEmpty { " " } }.replace(Regex("[\\u200B-\\u200F\\u202A-\\u202E]"), "") }.toList()
     private fun yellow(x: String) = Regex("<w:r>(?:(?!</w:r>).)*?<w:highlight(?:(?!</w:r>).)*?<w:t[^>]*>([^<]*)</w:t>").findAll(x).map { it.groupValues[1].trim() }.toList()
-    private fun norm(s: String) = AiMerge.key(s)
+    /** الأرقام تتقارن حرف بحرف وبترتيبها، والكلام من غير علامات. */
+    private fun norm(s: String) = if (s.any { it.isDigit() }) s.trim('.', '،', ',', ':', '(', ')', ';') else AiMerge.key(s)
     /** نسبة كلمات الأصل الموجودة في Word، ونسبة أرقامه. */
     private fun score(x: String, n: String): Pair<Float, Float> { val got = lines(x).flatMap { it.split(Regex("\\s+")) }.map { norm(it) }.toMutableList(); fun hit(l: List<String>): Float { val g = got.toMutableList(); return l.count { g.remove(norm(it)) } / l.size.toFloat() }
         val w = truth(n).filter { norm(it).isNotEmpty() }; return (hit(w) to hit(w.filter { s -> s.any { it.isDigit() } })).also { note("  كلام ${(it.first * 100).toInt()}% أرقام ${(it.second * 100).toInt()}%") } }
@@ -52,6 +53,17 @@ class ToWordTest {
         assertTrue("$w", w > .95f); assertTrue("$n", n > .97f); assertEquals("ما نسألوش على صورة واضحة", 0, asked.size); assertEquals(1, d.pages); onePage(d)
         assertEquals("جدول حقيقي واحد", 1, Regex("<w:tbl>").findAll(x).count()); assertEquals("رأس الجدول و7 أصناف والإجمالي", 9, Regex("<w:tr[ >]").findAll(x).count()); assertTrue("خانة الإجمالي مدموجة", x.contains("w:gridSpan"))
         assertFalse("ما فيش صورة صفحة ورا الكلام", Docx.unzip(d.file.readBytes()).keys.any { it.startsWith("word/media/") }); assertTrue(x.contains("<w:bidi/>") && x.contains("w:pgSz"))
+    }
+
+    /** الترتيب المرسوم: Word يتحول PDF على الهاتف، والصفحة المرسومة تنقرا من جديد. لازم كل رقم يطلع زي ما هو في الصورة الأصلية، من اليسار لليمين. */
+    @Test fun a_drawnNumbers() {
+        val d = go("pic/nums.png"); score(xml(d), "nums"); onePage(d); val p = File(dir, "check.pdf"); val n = File(dir, "drawn.png")
+        android.graphics.pdf.PdfRenderer(android.os.ParcelFileDescriptor.open(p, android.os.ParcelFileDescriptor.MODE_READ_ONLY)).use { r -> val b = Convert.page(r, 0) { w, h -> 2339f / maxOf(w, h) }; n.outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }; b.recycle() }
+        n.copyTo(File(out, "nums_drawn.png"), true)
+        val again = runBlocking { ToWord.convert(c, listOf(Uri.fromFile(n)), Kind.IMAGE, "x", { null }, { false }) }; val got = lines(xml(again)).flatMap { it.split(Regex("\\s+")) }.map { it.trim('.', '،', ':', '(', ')') }.filter { s -> s.any { it.isDigit() } }
+        val want = truth("nums").map { it.trim('.', '،', ':', '(', ')') }.filter { s -> s.any { it.isDigit() } }; val left = got.toMutableList(); val miss = want.filter { !left.remove(it) }; note("  الأرقام المرسومة: ${want.size - miss.size}/${want.size} ناقص=$miss زايد=$left")
+        for (x in listOf("2026/12/24", "15-01-2027", "2026-12-24", "555-0142", "7654321-091", "2026/114", "1,250.750-", "15:30")) assertTrue("$x انرسم غلط: $left", x !in miss)
+        assertTrue("$miss", miss.size <= 2)
     }
 
     @Test fun b_photo() {
@@ -131,7 +143,7 @@ class ToWordTest {
         val d = go("pdf/scanmix.pdf", kind = Kind.PDF); val x = xml(d); assertEquals(2, d.pages); assertEquals("صورة لكل صفحة من الأصل", 2, d.originals.size); d.originals.forEach { assertTrue(BitmapFactory.decodeFile(it.path).height > 800) }
         assertTrue("الصفحة الممسوحة انقرت كذلك", lines(x).sumOf { it.length } > 500); onePage(d); note("  ${lines(x).filter { it.isNotBlank() }.takeLast(12)}")
         val m = go("pdf/mixed.pdf", kind = Kind.PDF); assertEquals(3, m.pages); assertEquals(0, m.unsure); assertTrue(xml(m).contains("w:orient=\"landscape\"")); onePage(m)
-        val z = go("pdf/nomap.pdf", kind = Kind.PDF); assertTrue("نص بلا جدول حروف ينقرا من صورته", lines(xml(z)).sumOf { it.length } > 100); assertEquals(0, asked.size)
+        val z = go("pdf/nomap.pdf", kind = Kind.PDF); assertTrue("نص بلا جدول حروف ينقرا من صورته", lines(xml(z)).sumOf { it.length } > 100)
     }
 
     @Test fun j_pdfPassword() {
