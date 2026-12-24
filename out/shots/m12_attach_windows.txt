@@ -1,0 +1,99 @@
+problem=أُغلقت رسالة أوتلوك قبل الإرفاق. الملف محفوظ باسم «مستند 2026-12-24 20.32 2032.pdf» في «مِرسال» داخل منتقي الملفات.
+W type=4 active=true pkg=ly.emad.mirsal
+  FrameLayout id=null t=null d=null
+    ComposeView id=null t=null d=null
+      View id=null t=null d=null
+        TextView id=null t=رسالة جديدة d=null
+        TextView id=null t=خانات أوتلوك نفسها وبالترتيب نفسه d=null
+        Button id=null t=null d=رجوع [c]
+        Button id=null t=null d=أغلق البريد [c]
+        View id=null t=null d=null [c]
+          TextView id=null t=أُغلقت رسالة أوتلوك قبل الإرفاق. الملف محفوظ باسم «مستند 2026-12-24 20.32 2032.pdf» في «مِرسال» داخل منتقي الملفات. d=null
+          TextView id=null t=افتح أوتلوك › d=null
+          Button id=null t=null d=null
+        ScrollView id=null t=null d=null
+          TextView id=null t=إلى d=null
+          View id=null t=null d=null [c]
+            View id=null t=null d=Amal Example  ✕
+            TextView id=null t=Amal Example  ✕ d=null
+            Button id=null t=null d=null
+          EditText id=null t= d=null [c]
+            View id=null t=null d=مستلم إلى
+            TextView id=null t=اكتب حرفين… d=null
+          Button id=null t=null d=نسخة ومخفية [c]
+          TextView id=null t=الموضوع d=null
+          EditText id=null t=كشف المقاصة d=الموضوع [c]
+          EditText id=null t= d=null [c]
+            View id=null t=null d=اكتب رسالتك
+            TextView id=null t=اكتب رسالتك d=null
+          TextView id=null t=يُضاف توقيعك في أوتلوك تلقائيًا في الأسفل d=null
+        View id=null t=null d=null [c]
+          View id=null t=null d=امسح مستندًا
+          TextView id=null t=امسح مستندًا d=null
+          Button id=null t=null d=null
+        View id=null t=null d=null [c]
+          View id=null t=null d=ملف أو صورة
+          TextView id=null t=ملف أو صورة d=null
+          Button id=null t=null d=null
+        View id=null t=null d=null [c]
+          View id=null t=null d=أرسل الآن
+          TextView id=null t=أرسل الآن d=null
+          Button id=null t=null d=null
+W type=3 active=false pkg=com.android.systemui
+  FrameLayout id=null t=null d=null
+    FrameLayout id=status_bar_launch_animation_container t=null d=null
+    FrameLayout id=status_bar_container t=null d=null
+      FrameLayout id=status_bar t=null d=null
+        LinearLayout id=status_bar_contents t=null d=null
+          FrameLayout id=status_bar_start_side_container t=null d=null
+            FrameLayout id=status_bar_start_side_content t=null d=null
+              LinearLayout id=status_bar_start_side_except_heads_up t=null d=null
+                TextView id=clock t=8:34  d=8:34 PM
+                FrameLayout id=notification_icon_area t=null d=null
+                  ViewGroup id=notificationIcons t=null d=null
+                    ImageView id=null t=null d=Android System notification: 
+          View id=cutout_space_view t=null d=null
+          FrameLayout id=status_bar_end_side_container t=null d=null
+            LinearLayout id=status_bar_end_side_content t=null d=null
+              LinearLayout id=system_icons t=null d=null
+                LinearLayout id=statusIcons t=null d=null
+                  FrameLayout id=wifi_combo t=null d=null
+                    LinearLayout id=wifi_group t=null d=null
+                      FrameLayout id=wifi_combo t=null d=null
+                        ImageView id=wifi_signal t=null d=Wifi signal full.
+                  FrameLayout id=mobile_combo t=null d=Phone signal full.
+                    LinearLayout id=mobile_group t=null d=null
+                      FrameLayout id=null t=null d=null
+                        ImageView id=mobile_signal t=null d=null
+                LinearLayout id=battery t=null d=Battery charging, 100 percent.
+                  ImageView id=null t=null d=null
+W type=1 active=false pkg=ly.emad.mirsal
+  FrameLayout id=null t=null d=null
+    ViewGroup id=decor_content_parent t=null d=null
+      FrameLayout id=action_bar_container t=null d=null
+        ViewGroup id=action_bar t=null d=null
+          TextView id=null t=مِرسال d=null
+          LinearLayout id=null t=null d=null [hidden]
+      FrameLayout id=content t=null d=null
+        ScrollView id=null t=null d=null
+          LinearLayout id=null t=null d=null
+            LinearLayout id=null t=null d=null
+              ImageButton id=null t=null d=إغلاق [c]
+              TextView id=null t=رسالة جديدة d=null
+              Button id=send t=إرسال d=إرسال [c]
+            LinearLayout id=null t=null d=null
+              LinearLayout id=null t=null d=null
+                TextView id=null t=إلى d=null
+                LinearLayout id=null t=null d=null
+                  LinearLayout id=null t=null d=null
+                    TextView id=null t=Amal Example d=null [c]
+                EditText id=null t=إلى d=null [c]
+                ImageButton id=null t=null d=إظهار نسخة ونسخة مخفية [c]
+            LinearLayout id=null t=null d=null [hidden]
+            EditText id=null t=كشف المقاصة d=null [c]
+            EditText id=null t=النص d=null [c]
+            LinearLayout id=compose_attachments t=null d=null [hidden]
+            ImageButton id=null t=null d=إرفاق [c]
+            TextView id=null t=Emad Example · توقيع أوتلوك d=null
+    View id=statusBarBackground t=null d=null [hidden]
+    View id=navigationBarBackground t=null d=null
