@@ -1,0 +1,21 @@
+
+ly.emad.nasikh.MailTest:....................
+Error in m21_textlessRowsStayInOutlook(ly.emad.nasikh.MailTest):
+java.lang.AssertionError: ما رجعش لأوتلوك نفسه | آخر تسكير: ما قدرناش: ما قدرناش نقروا قايمة الرسايل من أوتلوك على تلفونك. سكّرنا البريد باش ما يغطيش الشاشة.
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:63)
+	at ly.emad.nasikh.MailTest.m21_textlessRowsStayInOutlook(MailTest.kt:179)
+..
+
+Time: 419.698
+There was 1 failure:
+1) m21_textlessRowsStayInOutlook(ly.emad.nasikh.MailTest)
+java.lang.AssertionError: ما رجعش لأوتلوك نفسه | آخر تسكير: ما قدرناش: ما قدرناش نقروا قايمة الرسايل من أوتلوك على تلفونك. سكّرنا البريد باش ما يغطيش الشاشة.
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:63)
+	at ly.emad.nasikh.MailTest.m21_textlessRowsStayInOutlook(MailTest.kt:179)
+
+FAILURES!!!
+Tests run: 23,  Failures: 1
+
+
