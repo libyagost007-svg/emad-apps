@@ -1,0 +1,56 @@
+[0;93m2026-12-24 10:49:39.846350231 [W:onnxruntime:Default, device_discovery.cc:95 GetPciBusId] Skipping pci_bus_id for PCI path at "/sys/devices/LNXSYSTM:00/LNXSYBUS:00/ACPI0004:00/MSFT1000:00/5620e0c7-8062-4dce-aeb7-520c7ef76171" because filename "5620e0c7-8062-4dce-aeb7-520c7ef76171" did not match expected pattern of [0-9a-f]+:[0-9a-f]+:[0-9a-f]+[.][0-9a-f]+[m
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1798109383.018521    2319 task_runner.cc:85] GPU suport is not available: INTERNAL: ; RET_CHECK failure (mediapipe/gpu/gl_context_egl.cc:84) egl_initializedUnable to initialize EGL
+INFO: Created TensorFlow Lite XNNPACK delegate for CPU.
+W0000 00:00:1798109383.047695    2362 inference_feedback_manager.cc:114] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+loading annotations into memory...
+Done (t=0.32s)
+creating index...
+index created!
+{
+ "SlimSAM-77 | tap": {
+  "mIoU": 0.513,
+  "good75": 0.331,
+  "ms": 1583
+ },
+ "SlimSAM-77 | box": {
+  "mIoU": 0.224,
+  "good75": 0.106,
+  "ms": 1540
+ },
+ "SlimSAM-77 int8 | tap": {
+  "mIoU": 0.515,
+  "good75": 0.322,
+  "ms": 1536
+ },
+ "SlimSAM-77 int8 | box": {
+  "mIoU": 0.256,
+  "good75": 0.128,
+  "ms": 1508
+ },
+ "MobileSAM | tap": {
+  "mIoU": 0.585,
+  "good75": 0.463,
+  "ms": 695
+ },
+ "MobileSAM | box": {
+  "mIoU": 0.821,
+  "good75": 0.778,
+  "ms": 660
+ },
+ "Magic Touch (MediaPipe) | tap": {
+  "mIoU": 0.655,
+  "good75": 0.497,
+  "ms": 73
+ },
+ "U2-Net-p | box": {
+  "mIoU": 0.571,
+  "good75": 0.434,
+  "ms": 226
+ },
+ "GrabCut | box": {
+  "mIoU": 0.569,
+  "good75": 0.4,
+  "ms": 404
+ }
+}

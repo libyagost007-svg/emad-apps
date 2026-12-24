@@ -1,0 +1,47 @@
+{
+ "SlimSAM-77 | tap": {
+  "mIoU": 0.513,
+  "good75": 0.331,
+  "ms": 1583
+ },
+ "SlimSAM-77 | box": {
+  "mIoU": 0.224,
+  "good75": 0.106,
+  "ms": 1540
+ },
+ "SlimSAM-77 int8 | tap": {
+  "mIoU": 0.515,
+  "good75": 0.322,
+  "ms": 1536
+ },
+ "SlimSAM-77 int8 | box": {
+  "mIoU": 0.256,
+  "good75": 0.128,
+  "ms": 1508
+ },
+ "MobileSAM | tap": {
+  "mIoU": 0.585,
+  "good75": 0.463,
+  "ms": 695
+ },
+ "MobileSAM | box": {
+  "mIoU": 0.821,
+  "good75": 0.778,
+  "ms": 660
+ },
+ "Magic Touch (MediaPipe) | tap": {
+  "mIoU": 0.655,
+  "good75": 0.497,
+  "ms": 73
+ },
+ "U2-Net-p | box": {
+  "mIoU": 0.571,
+  "good75": 0.434,
+  "ms": 226
+ },
+ "GrabCut | box": {
+  "mIoU": 0.569,
+  "good75": 0.4,
+  "ms": 404
+ }
+}
