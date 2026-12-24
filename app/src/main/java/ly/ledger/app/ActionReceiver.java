@@ -45,7 +45,7 @@ public class ActionReceiver extends BroadcastReceiver {
                     Chat.sendFromNotification(c, acc, text.toString().trim());
                     c.getSystemService(NotificationManager.class).cancel(Notify.id("chat", acc));
                 } catch (Exception e) {
-                    Notify.simple(c, Notify.CH_CHAT, "ما انبعتش الرد", "افتح التطبيق وابعته من المحادثة");
+                    Notify.simple(c, Notify.CH_CHAT, "لم يتم إرسال الرد", "افتح التطبيق وأرسله من المحادثة");
                     c.getSystemService(NotificationManager.class).cancel(Notify.id("chat", acc));
                 }
                 pr.finish();

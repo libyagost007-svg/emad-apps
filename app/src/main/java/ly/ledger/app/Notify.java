@@ -75,7 +75,7 @@ public final class Notify {
         Intent reply = new Intent(c, ActionReceiver.class).setAction(ActionReceiver.CHAT_REPLY).putExtra("accountId", accountId);
         PendingIntent rp = PendingIntent.getBroadcast(c, id("reply", accountId), reply, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE);
         NotificationCompat.Action act = new NotificationCompat.Action.Builder(0, "رد", rp)
-                .addRemoteInput(new RemoteInput.Builder(KEY_REPLY).setLabel("اكتب ردك…").build())
+                .addRemoteInput(new RemoteInput.Builder(KEY_REPLY).setLabel("اكتب ردّك…").build())
                 .setAllowGeneratedReplies(false).setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_REPLY).build();
         Person me = new Person.Builder().setName("أنا").build();
         Person who = new Person.Builder().setName(sender == null || sender.isEmpty() ? "رسالة" : sender).build();

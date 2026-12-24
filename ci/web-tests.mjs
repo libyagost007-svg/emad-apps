@@ -95,7 +95,7 @@ t('no white frame before the page draws', () => assert.match(fs.readFileSync('ap
 t('public / private: a choice on every account, old accounts stay private', () => {
   assert.match(fnBody('openAccountForm'), /id="fScope"/); assert.match(fnBody('saveAccount'), /x\.scope=scope/); assert.match(fnBody('saveAccount'), /alertPct,scope\}/);
   assert.match(fnBody('isPublic'), /a\.scope==='public'/);
-  assert.match(fnBody('saveAccount'), /افتح القسم الخاص باش تطلّعه منه/);
+  assert.match(fnBody('saveAccount'), /افتح القسم الخاص أولًا لإخراجه منه/);
 });
 t('public accounts open without the code, private ones stay behind it', () => { const r = fnBody('render'); assert.ok(r.indexOf('pubOpen()') < r.indexOf("app.innerHTML=callsHTML(); return;"), 'public check before the lock'); assert.match(fnBody('lockPrivate'), /const keep=pubOpen\(\)/); });
 
@@ -108,7 +108,14 @@ t('Firebase ships inside the app (no download at start)', () => {
   for (const line of sums) { const [h, f] = line.split(/\s+/); const got = crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex'); assert.equal(got, h, f); }
 });
 t('slow start keeps the app frame, never falls back to the login card', () => { const i = all.indexOf('if(booting)setTimeout('); const line = all.slice(i, all.indexOf('\n', i)); assert.doesNotMatch(line, /booting=false/); assert.match(line, /bootMsg/); });
-t('login hint matches 2.1.4 (number once, then the password)', () => { assert.doesNotMatch(all, /يفتح بالرمز السري/); assert.match(all, /الرقم تكتبه مرة وحدة بس، وبعدها كلمة السر تكفي/); });
+t('everything the app says is Modern Standard Arabic, no dialect (page, notifications, errors)', () => {
+  const files = ['app/src/main/assets/index.html', ...fs.readdirSync('app/src/main/java/ly/ledger/app').map(f => 'app/src/main/java/ly/ledger/app/' + f)];
+  const bad = /(?<![ء-ي])(مش|مو|فيش|باش|توا|بس|لو|اللي|هال[ء-ي]+|الجوال|النت|نت|[تي]?ستنى|و?عاود|بروح[ء-ي]+|ولا البصمة|و?اختار|السر|غلط|ثاني|وين|لين|و?شوف|[يت]قعد[ء-ي]*|كاش|كمّل|انحفظ[ء-ي]*|انمسح[ء-ي]*|انقفل|مقفول[ء-ي]*|يبي[ء-ي]*|تبي[ء-ي]*|جوجل|فايربيس|جرّب|سكّر[ء-ي]*|تمام|صلّح|ارجع|نكمل|لما|انضاف[ء-ي]*|انخصم|ما [يتناقف][ء-ي]+ش|ن[ء-ي]+وا)(?![ء-ي])/;
+  const hits = [];
+  for (const f of files) fs.readFileSync(f, 'utf8').split('\n').forEach((l, i) => { if (/^\s*(\/\/|\/?\*)/.test(l)) return; for (const m of l.matchAll(/[^'"`<>{}\\|]*[ء-ي][^'"`<>{}\\|]*/g)) if (bad.test(m[0])) hits.push(f.split('/').pop() + ':' + (i + 1) + ' ' + m[0].trim()); });
+  assert.deepEqual(hits, []);
+});
+t('login hint matches 2.1.4 (number once, then the password)', () => { assert.doesNotMatch(all, /يفتح بالرمز السري/); assert.match(all, /يُكتب الرقم مرة واحدة فقط، وبعدها تكفي كلمة المرور/); });
 
 
 // 2.1.2: the reason line on the login card.

@@ -38,7 +38,7 @@ public class BackupWorker extends Worker {
     /** Writes the given backup text to the picked Drive file. Returns an error message or null. */
     public static String write(Context c, String text) {
         String u = prefs(c).getString("uri", null);
-        if (u == null) return "ما اخترتش ملف على درايف";
+        if (u == null) return "لم تختر ملفًا على درايف";
         try (OutputStream o = c.getContentResolver().openOutputStream(Uri.parse(u), "wt")) {
             if (o == null) throw new IllegalStateException("no stream");
             o.write(text.getBytes(StandardCharsets.UTF_8));
@@ -46,9 +46,9 @@ public class BackupWorker extends Worker {
             return null;
         } catch (SecurityException e) {
             prefs(c).edit().putString("lastError", "lost").apply();
-            return "درايف ما عادش يسمح بالملف، اختاره من جديد";
+            return "لم يعد درايف يسمح باستخدام الملف، اختره من جديد";
         } catch (Exception e) {
-            String msg = String.valueOf(e.getMessage()).toLowerCase().contains("space") ? "درايف مليان" : "ما قدرش يحفظ على درايف";
+            String msg = String.valueOf(e.getMessage()).toLowerCase().contains("space") ? "مساحة درايف ممتلئة" : "تعذّر الحفظ على درايف";
             prefs(c).edit().putString("lastError", msg).apply();
             return msg;
         }
@@ -75,7 +75,7 @@ public class BackupWorker extends Worker {
         long last = p.getLong("lastOk", 0), warned = p.getLong("warned", 0), now = System.currentTimeMillis();
         if (last > 0 && now - last > 3 * 86_400_000L && now - warned > 86_400_000L) {
             p.edit().putLong("warned", now).apply();
-            Notify.simple(c, Notify.CH_GENERAL, "النسخة على درايف متأخرة", "آخر نسخة نجحت من أكثر من 3 أيام. افتح النسخ الاحتياطي وشوف السبب.");
+            Notify.simple(c, Notify.CH_GENERAL, "النسخة على درايف متأخرة", "آخر نسخة ناجحة كانت قبل أكثر من 3 أيام. افتح النسخ الاحتياطي لمعرفة السبب.");
         }
     }
 }

@@ -107,15 +107,15 @@ jobs:
         uses: actions/upload-artifact@v4
         with: { name: "shots-${{ matrix.flavor }}", path: "shots/", if-no-files-found: ignore }
 
-  # One 3-minute reading swings by a third from run to run, so three machines measure both versions and the medians are compared (same limits).
+  # One 3-minute reading swings by a third from run to run, so five machines measure both versions; more = the median is over the limit and 4 of the 5 agree.
   battery-measure:
-    name: قياس البطارية (${{ matrix.sample }} من 3)
+    name: قياس البطارية (${{ matrix.sample }} من 5)
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 40
     strategy:
       fail-fast: false
-      matrix: { sample: [1, 2, 3] }
+      matrix: { sample: [1, 2, 3, 4, 5] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -134,9 +134,7 @@ jobs:
           disable-animations: true
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           script: |
-            python3 .github/tools/battery-check.py measure ci/old-1.0.28.apk battery-old.json 180 && cp battery-raw.txt battery-raw-old.txt || true
-            adb uninstall ly.ledger.app || true
-            python3 .github/tools/battery-check.py measure "$(find apks -name app-manager-release.apk)" battery.json 180
+            bash ci/battery-pair.sh ${{ matrix.sample }}
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: "battery-sample-${{ matrix.sample }}", path: "battery*.json\nbattery*.txt", retention-days: 3, if-no-files-found: ignore }
@@ -155,7 +153,7 @@ jobs:
         run: |
           echo "== 1.0.28 (Manus)"; python3 .github/tools/battery-check.py report battery-old.json || true
           python3 .github/tools/battery-check.py compare ledger-v battery.json
-          python3 ci/battery-vs-old.py battery-old.json battery.json
+          python3 ci/battery-vs-old.py battery-old.json battery.json samples
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: battery-json, path: "battery*.json\nbattery*.txt", retention-days: 3, if-no-files-found: ignore }
@@ -223,4 +221,4 @@ jobs:
         run: |
           V=$(grep -oP 'versionName "\K[^"]+' app/build.gradle)
           gh release delete "ledger-v$V" -y --cleanup-tag || true
-          gh release create "ledger-v$V" "out/Ledger-$V.apk" "out/Ledger-Owner-$V.apk" battery.json --target ledger --title "دفتر الحسابات $V" --notes "اجتاز كل الاختبارات (منطق الصفحة، المحاكي لنسختين المدير وصاحب الحساب)، والبطارية مش أكثر من نسخة 1.0.28. Ledger-$V.apk نسخة المدير، Ledger-Owner-$V.apk نسخة صاحب الحساب للتجربة." --latest=false
+          gh release create "ledger-v$V" "out/Ledger-$V.apk" "out/Ledger-Owner-$V.apk" battery.json --target ledger --title "دفتر الحسابات $V" --notes "اجتاز كل الاختبارات (منطق الصفحة، المحاكي لنسختين المدير وصاحب الحساب)، واستهلاك البطارية لا يزيد على نسخة 1.0.28. Ledger-$V.apk نسخة المدير، Ledger-Owner-$V.apk نسخة صاحب الحساب للتجربة." --latest=false

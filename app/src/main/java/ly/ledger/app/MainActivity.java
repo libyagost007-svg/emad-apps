@@ -220,7 +220,8 @@ public class MainActivity extends FragmentActivity {
         }
     }
 
-    void js(String code) { if (web != null) web.post(() -> web.evaluateJavascript(code, null)); }
+    /** The screen can be destroyed (Android rebuilds it after a font, language or display change) before a posted line runs. */
+    void js(String code) { WebView w = web; if (w != null) w.post(() -> { if (w == web) w.evaluateJavascript(code, null); }); }
 
     void jsToast(String m) { js("window.toast && toast(" + JSONObject.quote(m) + ")"); }
 
@@ -232,7 +233,7 @@ public class MainActivity extends FragmentActivity {
     private boolean webPaused;
 
     @Override public void onBackPressed() {
-        web.evaluateJavascript("window.onBack ? window.onBack() : false", v -> { if (!"true".equals(v)) moveTaskToBack(true); });
+        if (web != null) web.evaluateJavascript("window.onBack ? window.onBack() : false", v -> { if (!"true".equals(v)) moveTaskToBack(true); });
     }
 
     @Override protected void onDestroy() {
@@ -260,7 +261,7 @@ public class MainActivity extends FragmentActivity {
                     BackupWorker.prefs(this).edit().putString("uri", u.toString()).putString("lastError", "").apply();
                     BackupWorker.schedule(this, true);
                     js("window.onDriveChanged && onDriveChanged(true)");
-                } catch (Exception e) { jsToast("ما قدرش يستعمل الملف هذا، جرّب تختاره من درايف"); }
+                } catch (Exception e) { jsToast("تعذّر استخدام هذا الملف، حاول اختياره من درايف"); }
             } else js("window.onDriveChanged && onDriveChanged(false)");
         }
     }
@@ -306,7 +307,7 @@ public class MainActivity extends FragmentActivity {
                     startActivity(w); return;
                 } catch (Exception ignored) { }
             }
-            jsToast("واتساب مش متركب، اختار وين تبعته");
+            jsToast("واتساب غير مثبّت، اختر وسيلة الإرسال");
         }
         startActivity(Intent.createChooser(i, "مشاركة"));
     }
@@ -317,7 +318,7 @@ public class MainActivity extends FragmentActivity {
         new Thread(() -> {
             try {
                 String s = new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8); f.delete();
-                runOnUiThread(() -> new android.app.AlertDialog.Builder(this).setTitle("التطبيق توقف المرة اللي فاتت").setMessage(s)
+                runOnUiThread(() -> new android.app.AlertDialog.Builder(this).setTitle("توقف التطبيق في المرة السابقة").setMessage(s)
                         .setPositiveButton("نسخ", (d, w) -> {
                             ClipboardManager cm = getSystemService(ClipboardManager.class);
                             if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("تقرير", s));
@@ -354,7 +355,7 @@ public class MainActivity extends FragmentActivity {
     // ---------- biometric (password kept encrypted in the phone's keystore) ----------
     void authenticate() {
         if (BiometricManager.from(this).canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_WEAK) != BiometricManager.BIOMETRIC_SUCCESS) {
-            jsToast("البصمة مش متاحة على هالجوال"); return;
+            jsToast("البصمة غير متاحة على هذا الهاتف"); return;
         }
         BiometricPrompt p = new BiometricPrompt(this, ContextCompat.getMainExecutor(this), new BiometricPrompt.AuthenticationCallback() {
             @Override public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult r) {
@@ -372,10 +373,10 @@ public class MainActivity extends FragmentActivity {
     /** Forgotten password: the phone's own lock proves it is him. */
     void authenticateByPhone() {
         int how = BiometricManager.Authenticators.BIOMETRIC_WEAK | BiometricManager.Authenticators.DEVICE_CREDENTIAL;
-        if (BiometricManager.from(this).canAuthenticate(how) != BiometricManager.BIOMETRIC_SUCCESS) { jsToast("الجوال ما فيهش قفل شاشة"); return; }
+        if (BiometricManager.from(this).canAuthenticate(how) != BiometricManager.BIOMETRIC_SUCCESS) { jsToast("لا يوجد قفل شاشة على هذا الهاتف"); return; }
         new BiometricPrompt(this, ContextCompat.getMainExecutor(this), new BiometricPrompt.AuthenticationCallback() {
             @Override public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult r) { js("window.phoneUnlocked && phoneUnlocked()"); }
-        }).authenticate(new BiometricPrompt.PromptInfo.Builder().setTitle("دفتر الحسابات").setSubtitle("افتح بقفل الجوال").setAllowedAuthenticators(how).build());
+        }).authenticate(new BiometricPrompt.PromptInfo.Builder().setTitle("دفتر الحسابات").setSubtitle("الفتح بقفل الهاتف").setAllowedAuthenticators(how).build());
     }
 
     // ---------- the bridge the page talks to ----------
@@ -488,7 +489,7 @@ public class MainActivity extends FragmentActivity {
                 try {
                     Uri u = saveToDownloads(bytes, name, mime);
                     runOnUiThread(() -> {
-                        jsToast("انحفظ في التنزيلات › دفتر الحسابات");
+                        jsToast("تم الحفظ في التنزيلات › دفتر الحسابات");
                         if (mime.equals("application/pdf") || mime.contains("spreadsheet")) {
                             try { startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(u, mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)); } catch (Exception ignored) { }
                         }

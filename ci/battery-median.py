@@ -4,7 +4,7 @@ import glob, json, statistics, sys
 d = sys.argv[1]
 for name in ("battery-old.json", "battery.json"):
     runs = [json.load(open(p)) for p in sorted(glob.glob(f"{d}/*/{name}"))]
-    if len(runs) < 3: print(f"::error::only {len(runs)} of 3 readings for {name}"); sys.exit(1)
+    if len(runs) < 5: print(f"::error::only {len(runs)} of 5 readings for {name}"); sys.exit(1)
     out = dict(runs[0])
     for k in runs[0]:
         v = [r.get(k) for r in runs]

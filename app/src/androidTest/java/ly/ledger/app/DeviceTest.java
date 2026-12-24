@@ -313,6 +313,8 @@ public class DeviceTest {
         assertEquals("true", waitJs(s, "window.__pin===1", 5000));
         js(s, "(function(){window.__t0=performance.now();onUser({uid:'test-manager',email:'0910000000@ledger-users.app',refreshToken:''});window.__t1=performance.now();return ''})()");
         SystemClock.sleep(800);
+        assertEquals("2.1.4: a fresh opening asks the password first, nothing behind it", "true", js(s, "locked&&!!document.getElementById('lockScreen')&&!document.getElementById('app').innerHTML.includes('جهات الاتصال')"));
+        js(s, "unlockApp();''"); SystemClock.sleep(800);      // the right password
         String open = js(s, "JSON.stringify({gate:!!document.getElementById('pinGate'),calls:document.getElementById('app').innerHTML.includes('جهات الاتصال'),login:!!document.getElementById('lUser'),locked:!privateUnlocked,pub:document.getElementById('app').innerHTML.includes('الحسابات'),timer:sessionTimer,last:localStorage.getItem('ledger_last_uid')})");
         Log.i(TAG, "PROOF open after 2.0.2 state: " + open);
         shot("13b-main-screen-no-code");
@@ -547,7 +549,7 @@ public class DeviceTest {
             + "window.__async=1;firebase.app().delete().then(()=>{"     // stop Firebase in this page so it does not pick the record up before the restart
             + "const rq=indexedDB.open('firebaseLocalStorageDb');rq.onerror=()=>{window.__setup=-1};"
             + "rq.onsuccess=()=>{const db=rq.result;const tx=db.transaction('firebaseLocalStorage','readwrite');const st=tx.objectStore('firebaseLocalStorage');st.clear();st.put({fbase_key:key,value:user});tx.oncomplete=()=>{db.close();window.__setup=1;};};});");
-        assertTrue("Google's own code for a refused saved sign-in: " + rejected, rejected.contains("REFRESH_INVALID_REFRESH_TOKEN") && rejected.contains("جوجل رفضت"));
+        assertTrue("Google's own code for a refused saved sign-in: " + rejected, rejected.contains("REFRESH_INVALID_REFRESH_TOKEN") && rejected.contains("رفض Google"));
         // restart: the reason stays
         ActivityScenario<MainActivity> s = openPage();
         waitJs(s, "(()=>{const e=document.getElementById('diagLine');return !!e&&/السبب: /.test(e.textContent)&&!/CHECKING/.test(e.textContent)})()", 45_000);
@@ -640,7 +642,7 @@ public class DeviceTest {
         shot("19-" + why);
         if ("app-closed".equals(why)) {
             type(s, "111111");
-            assertEquals("a wrong password stays locked: " + signInState(s), "true", waitJs(s, "locked&&/غلط/.test(document.getElementById('lockMsg').textContent)", 20_000));
+            assertEquals("a wrong password stays locked: " + signInState(s), "true", waitJs(s, "locked&&/غير صحيحة/.test(document.getElementById('lockMsg').textContent)", 20_000));
         }
         type(s, "482913");
         String in = waitJs(s, IN, 60_000);
@@ -679,7 +681,7 @@ public class DeviceTest {
         ActivityScenario<MainActivity> s = openOnTestServer("card");
         lockAsksPasswordOnly(s, why);
         type(s, "482913");
-        String say = "account-disabled".equals(why) ? "موقوف" : "تبدلت|غلط";
+        String say = "account-disabled".equals(why) ? "موقوف" : "تغيّرت كلمة المرور|غير صحيحة";
         String ok = waitJs(s, "!me&&/" + say + "/.test((document.getElementById('lockMsg')||{}).textContent||'')", 60_000);
         SystemClock.sleep(3000);
         String st = signInState(s);

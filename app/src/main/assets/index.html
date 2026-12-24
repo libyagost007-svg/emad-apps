@@ -202,7 +202,7 @@ let locked=CLOUD&&!/^#v=/.test(location.hash)&&!(()=>{try{return !!window.Androi
 let loggingOut=false,healing=false,healRun=0,healMsg='',healOut=false;   // 2.1.3, used by the first frame already
 /* 2.1: while Firebase restores the saved sign-in, show the app's own frame instead of the login card. */
 let booting = CLOUD && (!!localStorage.getItem('ledger_last_uid') || (()=>{try{return !!window.Android?.hasSavedLogin?.();}catch(e){return false;}})());   // 2.1.3: the phone's own encrypted copy counts too
-if(booting)setTimeout(()=>{if(booting&&!me){const m=document.getElementById('bootMsg');if(m)m.textContent='النت ضعيف، نستنى نتأكد من دخولك. ما تحتاجش تدخل الرقم وكلمة السر';}},8000);
+if(booting)setTimeout(()=>{if(booting&&!me){const m=document.getElementById('bootMsg');if(m)m.textContent='الاتصال ضعيف، جارٍ التحقق من تسجيل دخولك. لا حاجة إلى إدخال الرقم وكلمة المرور';}},8000);
 window.__bootLog=[];
 let privateUnlocked=false,pinGateActive=false,myCalls=[],myCallsUnsub=null,privateLockTimer=null,pinAttempts=0,pinLockedUntil=0;
 let holderPermissions={calls:true,private:true},userPermUnsub=null,userPermissions={},accountLoadError=null,holderUserDoc=null;
@@ -328,14 +328,14 @@ function ensureMediaPermissions(next){
 }
 async function openVideoCallPanel(accountId){
   const a=acc(accountId); if(!a)return;
-  openSheet(`<h2>مكالمة فيديو</h2><div class="call-stage"><video id="callLocalVideo" autoplay playsinline muted></video><div class="call-label">أنت</div></div><div class="hint" style="text-align:center">جاري تجهيز الكاميرا والميكروفون</div>${callDebugPanel()}<div class="call-controls">${controlMarkup('callSpeakerBtn','volume','سبيكر','toggleCallSpeaker()')}${controlMarkup('callAudioBtn','mic','كتم','toggleCallAudio()')}${controlMarkup('callVideoBtn','video','كاميرا','toggleCallVideo()')}${controlMarkup('callEndBtn','phoneOff','إنهاء','endCall(\'hangup\')','end')}</div>`);
+  openSheet(`<h2>مكالمة فيديو</h2><div class="call-stage"><video id="callLocalVideo" autoplay playsinline muted></video><div class="call-label">أنت</div></div><div class="hint" style="text-align:center">جاري تجهيز الكاميرا والميكروفون</div>${callDebugPanel()}<div class="call-controls">${controlMarkup('callSpeakerBtn','volume','مكبر الصوت','toggleCallSpeaker()')}${controlMarkup('callAudioBtn','mic','كتم','toggleCallAudio()')}${controlMarkup('callVideoBtn','video','كاميرا','toggleCallVideo()')}${controlMarkup('callEndBtn','phoneOff','إنهاء','endCall(\'hangup\')','end')}</div>`);
   try{callStream=await getCallMedia({video:true,audio:true});const v=document.getElementById('callLocalVideo');if(v)safeAttachMedia(v,callStream);const h=document.querySelector('#sheet .hint');if(h)h.textContent='الكاميرا والميكروفون جاهزان — سيتم ربط الطرف الآخر في الخطوة التالية';}
   catch(e){const h=document.querySelector('#sheet .hint');if(h)h.innerHTML='تعذّر تشغيل الكاميرا أو الميكروفون؛ فعّل الصلاحيات من إعدادات التطبيق <button class="btn sec" style="margin-top:8px" onclick="Android.openAppSettings()">فتح إعدادات الصلاحيات</button>';}
 }
 function openCallTypePanel(accountId){
   const a=acc(accountId),p=accountPerm(a);if(!a)return;
   if(!p.callVoice&&!p.callVideo)return toast('ليس لديك صلاحية طلب مكالمة');
-  openSheet(`<h2>اتصل بمدير الحسابات</h2><div class="hint" style="text-align:center">اختار طريقة الاتصال</div>${p.callVoice?`<button class="btn main" onclick="openMediaCallPanel('${a.id}','audio')">${svgIcon('phone',20)} مكالمة صوتية</button>`:''}${p.callVideo?`<button class="btn sec" onclick="openMediaCallPanel('${a.id}','video')">${svgIcon('video',20)} مكالمة فيديو</button>`:''}<button class="btn sec" onclick="closeSheet()">إلغاء</button>`);
+  openSheet(`<h2>اتصل بمدير الحسابات</h2><div class="hint" style="text-align:center">اختر طريقة الاتصال</div>${p.callVoice?`<button class="btn main" onclick="openMediaCallPanel('${a.id}','audio')">${svgIcon('phone',20)} مكالمة صوتية</button>`:''}${p.callVideo?`<button class="btn sec" onclick="openMediaCallPanel('${a.id}','video')">${svgIcon('video',20)} مكالمة فيديو</button>`:''}<button class="btn sec" onclick="closeSheet()">إلغاء</button>`);
 }
 async function openMediaCallPanel(accountId,mode,targetUid){
   const targetAccount=acc(accountId);if(me?.admin&&targetAccount&&accountPermissions(targetAccount,targetUid||targetAccount.viewerUid).calls===false)return toast('المستخدم غير مفعّل للمكالمات');
@@ -349,7 +349,7 @@ async function startOutgoingCallPanel(accountId,mode,targetUid){
     const a=acc(accountId),videoMode=mode==='video';if(!a){callInProgress=false;return;}if(me?.admin&&accountPermissions(a,targetUid||a.viewerUid).calls===false){callInProgress=false;return toast('المستخدم غير مفعّل للمكالمات');}
   callVideoOn=videoMode;callModeVideo=videoMode;callSpeakerOn=videoMode;
   const callTitle=me.admin?'مكالمة مع '+callLabel(a):'مكالمة مع '+managerCallLabel();
-  openSheet(`<h2 ${callTitleAttrs()}>${videoMode?'مكالمة فيديو':'مكالمة صوتية'}</h2>${videoMode?`<div class="call-stage" id="callStage"><video id="callRemoteVideo" autoplay playsinline></video><audio id="callRemoteAudio" autoplay playsinline></audio><video id="callLocalVideo" autoplay playsinline muted style="position:absolute;right:12px;bottom:12px;width:110px;height:145px;border:2px solid #fff;border-radius:12px"></video><div class="call-label">أنت <button style="border:0;background:none;color:#fff" onclick="toggleCallFullscreen()">⛶</button></div></div>`:`<div class="voice-call-stage" id="callStage"><div class="voice-avatar">${esc((callLabel(a)||callTitle||'م')[0])}</div><div class="voice-name">${esc(callTitle)}</div><div id="callStatus" class="voice-status">جاري الاتصال…</div><audio id="callRemoteAudio" class="call-audio-hidden" autoplay playsinline></audio></div>`}${videoMode?`<div class="hint" style="text-align:center">جاري تجهيز الكاميرا والميكروفون</div>`:''}${callDebugPanel()}<div class="call-controls">${controlMarkup('callSpeakerBtn',callSpeakerOn?'volume':'ear',callSpeakerOn?'سبيكر':'سماعة','toggleCallSpeaker()')}${controlMarkup('callAudioBtn',callAudioOn?'mic':'micOff',callAudioOn?'كتم':'فتح الصوت','toggleCallAudio()')}${controlMarkup('callVideoBtn',videoMode?'video':'videoOff',videoMode?'كاميرا':'فيديو','toggleCallMode()')}${controlMarkup('callEndBtn','phoneOff','إنهاء','endCall(\'hangup\')','end')}</div>`);
+  openSheet(`<h2 ${callTitleAttrs()}>${videoMode?'مكالمة فيديو':'مكالمة صوتية'}</h2>${videoMode?`<div class="call-stage" id="callStage"><video id="callRemoteVideo" autoplay playsinline></video><audio id="callRemoteAudio" autoplay playsinline></audio><video id="callLocalVideo" autoplay playsinline muted style="position:absolute;right:12px;bottom:12px;width:110px;height:145px;border:2px solid #fff;border-radius:12px"></video><div class="call-label">أنت <button style="border:0;background:none;color:#fff" onclick="toggleCallFullscreen()">⛶</button></div></div>`:`<div class="voice-call-stage" id="callStage"><div class="voice-avatar">${esc((callLabel(a)||callTitle||'م')[0])}</div><div class="voice-name">${esc(callTitle)}</div><div id="callStatus" class="voice-status">جاري الاتصال…</div><audio id="callRemoteAudio" class="call-audio-hidden" autoplay playsinline></audio></div>`}${videoMode?`<div class="hint" style="text-align:center">جاري تجهيز الكاميرا والميكروفون</div>`:''}${callDebugPanel()}<div class="call-controls">${controlMarkup('callSpeakerBtn',callSpeakerOn?'volume':'ear',callSpeakerOn?'مكبر الصوت':'سماعة','toggleCallSpeaker()')}${controlMarkup('callAudioBtn',callAudioOn?'mic':'micOff',callAudioOn?'كتم':'فتح الصوت','toggleCallAudio()')}${controlMarkup('callVideoBtn',videoMode?'video':'videoOff',videoMode?'كاميرا':'فيديو','toggleCallMode()')}${controlMarkup('callEndBtn','phoneOff','إنهاء','endCall(\'hangup\')','end')}</div>`);
   try{
     if(!mediaPermissionReady&&window.Android?.requestMediaPermissions){
       const allowed=await new Promise(resolve=>{window.mediaPermissionDone=resolve;Android.requestMediaPermissions('mediaPermissionDone');});
@@ -398,14 +398,14 @@ function candidateType(c){return (String(c&&c.candidate||'').match(/ typ (host|s
 function openManagerCallPanel(accountId){
   const a=acc(accountId),users=[];if(a.viewerUid)users.push({uid:a.viewerUid,name:a.username||'صاحب الحساب'});(a.viewerUsers||[]).forEach(x=>{if(!users.some(y=>y.uid===x.uid))users.push({uid:x.uid,name:x.username||'صاحب الحساب'});});
   if(!users.length)return toast('لا يوجد مستخدم مرتبط بهذا الحساب');
-  const opts=users.map(x=>`<button class="btn sec" onclick="openMediaCallPanel('${a.id}','audio','${x.uid}')">${svgIcon('phone',20)} صوت مع ${esc(x.name)}</button><button class="btn sec" onclick="openMediaCallPanel('${a.id}','video','${x.uid}')">${svgIcon('video',20)} فيديو مع ${esc(x.name)}</button>`).join('');openSheet(`<h2>اتصل بصاحب الحساب</h2><div class="hint" style="text-align:center">اختار المستخدم وطريقة الاتصال</div>${opts}<button class="btn sec" onclick="closeSheet()">إلغاء</button>`);
+  const opts=users.map(x=>`<button class="btn sec" onclick="openMediaCallPanel('${a.id}','audio','${x.uid}')">${svgIcon('phone',20)} صوت مع ${esc(x.name)}</button><button class="btn sec" onclick="openMediaCallPanel('${a.id}','video','${x.uid}')">${svgIcon('video',20)} فيديو مع ${esc(x.name)}</button>`).join('');openSheet(`<h2>اتصل بصاحب الحساب</h2><div class="hint" style="text-align:center">اختر المستخدم وطريقة الاتصال</div>${opts}<button class="btn sec" onclick="closeSheet()">إلغاء</button>`);
 }
 async function toggleCallMode(){
   if(!callStream)return;
   if(callVideoOn){callStream.getVideoTracks().forEach(t=>{t.stop();callStream.removeTrack(t);});callVideoOn=false;const v=document.getElementById('callLocalVideo');if(v)v.srcObject=null;const b=document.getElementById('callVideoBtn');if(b)b.innerHTML=`<span class="control-icon">${svgIcon('videoOff',24)}</span><span class="control-label">فيديو</span>`;const h=document.querySelector('#sheet .hint');if(h)h.textContent='تحولت المكالمة إلى صوت فقط';return;}
-  try{const extra=await navigator.mediaDevices.getUserMedia({video:true});extra.getVideoTracks().forEach(t=>callStream.addTrack(t));callVideoOn=true;const v=document.getElementById('callLocalVideo');if(v)safeAttachMedia(v,callStream);const b=document.getElementById('callVideoBtn');if(b)b.innerHTML=`<span class="control-icon">${svgIcon('volume',24)}</span><span class="control-label">سبيكر</span>`;const h=document.querySelector('#sheet .hint');if(h)h.textContent='تم تشغيل الفيديو';}catch(e){toast('تعذّر تشغيل الكاميرا');}
+  try{const extra=await navigator.mediaDevices.getUserMedia({video:true});extra.getVideoTracks().forEach(t=>callStream.addTrack(t));callVideoOn=true;const v=document.getElementById('callLocalVideo');if(v)safeAttachMedia(v,callStream);const b=document.getElementById('callVideoBtn');if(b)b.innerHTML=`<span class="control-icon">${svgIcon('volume',24)}</span><span class="control-label">مكبر الصوت</span>`;const h=document.querySelector('#sheet .hint');if(h)h.textContent='تم تشغيل الفيديو';}catch(e){toast('تعذّر تشغيل الكاميرا');}
 }
-function updateCallSpeakerButton(){const b=document.getElementById('callSpeakerBtn');if(b){b.innerHTML=`<span class="control-icon">${svgIcon(callSpeakerOn?'volume':'ear',24)}</span><span class="control-label">${callSpeakerOn?'سبيكر':'سماعة'}</span>`;b.classList.toggle('active',callSpeakerOn);}}
+function updateCallSpeakerButton(){const b=document.getElementById('callSpeakerBtn');if(b){b.innerHTML=`<span class="control-icon">${svgIcon(callSpeakerOn?'volume':'ear',24)}</span><span class="control-label">${callSpeakerOn?'مكبر الصوت':'سماعة'}</span>`;b.classList.toggle('active',callSpeakerOn);}}
 function applyCallAudioRoute(){if(window.Android?.callAudio)Android.callAudio(true);if(window.Android?.speaker)Android.speaker(callSpeakerOn);else if(window.Android?.setCallSpeaker)Android.setCallSpeaker(callSpeakerOn);if(window.Android?.proximity)Android.proximity(!callModeVideo&&!callSpeakerOn);updateCallSpeakerButton();}
 let callStatusTimer=null;
 function setCallStatus(text){const e=document.getElementById('callStatus');if(e)e.textContent=text;}
@@ -432,7 +432,7 @@ function onCallConnectionState(){const st=callPc?.connectionState;if(!st)return;
   if(st==='closed'){if(callInProgress)endCall('connection-closed','تعذر الاتصال بالطرف الآخر');return;}
   if(st==='disconnected'||st==='failed'){
     if(!callConnectedAt){if(st==='failed'&&callInProgress)endCall('connection-failed','تعذر الاتصال بالطرف الآخر');return;}
-    setCallStatus('يعاود يتصل…');scheduleIceRestart(st==='failed'?0:2500);
+    setCallStatus('جارٍ إعادة الاتصال…');scheduleIceRestart(st==='failed'?0:2500);
     if(!iceGiveUpTimer)iceGiveUpTimer=setTimeout(()=>{iceGiveUpTimer=null;if(callPc&&callPc.connectionState!=='connected'&&callInProgress)endCall('connection-lost','انقطع الاتصال');},25000);
     return;}
   const h=document.querySelector('#sheet .hint');if(h)h.textContent='جاري الاتصال…';}
@@ -460,7 +460,7 @@ function incomingCallerLabel(d){
   return d?.callerName||managerCallLabel();
 }
 function showIncomingCall(id,d,opts){if(callInProgress&&incomingPromptId!==id){if(liveCall())fb.db.collection('calls').doc(id).update({status:'busy',endedAt:Date.now()}).catch(()=>{});return;}if(incomingPromptId===id)return;callInProgress=true;incomingPromptId=id;callDebugReset();callDocId=id;callDebugRender();callDebugStep('call doc received');if(!opts?.silent&&window.Android?.startCallRingtone)Android.startCallRingtone(id);try{if(incomingOverlayUnsub)incomingOverlayUnsub();}catch(e){callDebugError(e);}incomingOverlayUnsub=fb.db.collection('calls').doc(id).onSnapshot(s=>{const x=s.data();if(!s.exists||!x||x.status!=='ringing'){stopRinging(id,'call doc status '+(x?.status||'missing'));try{if(!s.exists||x?.status==='missed')window.Android?.showMissedCallNotification?.(d.callerName||'مدير الحسابات');}catch(e){}try{if(incomingOverlayUnsub){incomingOverlayUnsub();incomingOverlayUnsub=null;}}catch(e){}incomingPromptId=null;callInProgress=false;try{closeSheet();}catch(e){}}},callDebugError);openSheet(`<h2 ${callTitleAttrs()}>مكالمة واردة</h2><div class="hint" style="text-align:center;font-size:17px">${esc(incomingCallerLabel(d))} يطلب ${d.mode==='video'?'مكالمة فيديو':'مكالمة صوتية'}</div>${callDebugPanel()}<button class="btn main" onclick="acceptIncomingCall('${id}')">قبول</button><button class="btn danger" onclick="rejectIncomingCall('${id}')">رفض</button>`);}
-window.handleIncomingCallNotification=function(id,mode,callerName,action){let tries=0;const open=()=>{if(callInProgress)return;if(!fb.ready||!me||!roleReady){if(tries===4&&!me)toast('سجّل الدخول باش ترد على المكالمة');if(tries++<90)setTimeout(open,500);return;}fb.db.collection('calls').doc(id).get().then(s=>{const d=s.data();if(d&&d.status==='ringing'&&d.calleeUid===me.uid&&d.callerUid!==me.uid){seenIncomingCalls.add(id);if(action==='reject'){fb.db.collection('calls').doc(id).update({status:'declined',endedAt:Date.now()}).catch(callDebugError);return;}showIncomingCall(id,Object.assign({mode:mode||'audio',callerName:callerName||'صاحب الحساب'},d),{silent:action==='accept'});if(action==='accept')setTimeout(()=>acceptIncomingCall(id),120);}else if(!d||d.status!=='ringing'){toast('انتهت المكالمة أو تم الرد عليها');}}).catch(e=>{callDebugError(e);if(tries++<3)setTimeout(open,700);});};open();};
+window.handleIncomingCallNotification=function(id,mode,callerName,action){let tries=0;const open=()=>{if(callInProgress)return;if(!fb.ready||!me||!roleReady){if(tries===4&&!me)toast('سجّل الدخول للرد على المكالمة');if(tries++<90)setTimeout(open,500);return;}fb.db.collection('calls').doc(id).get().then(s=>{const d=s.data();if(d&&d.status==='ringing'&&d.calleeUid===me.uid&&d.callerUid!==me.uid){seenIncomingCalls.add(id);if(action==='reject'){fb.db.collection('calls').doc(id).update({status:'declined',endedAt:Date.now()}).catch(callDebugError);return;}showIncomingCall(id,Object.assign({mode:mode||'audio',callerName:callerName||'صاحب الحساب'},d),{silent:action==='accept'});if(action==='accept')setTimeout(()=>acceptIncomingCall(id),120);}else if(!d||d.status!=='ringing'){toast('انتهت المكالمة أو تم الرد عليها');}}).catch(e=>{callDebugError(e);if(tries++<3)setTimeout(open,700);});};open();};
 async function rejectIncomingCall(id){try{incomingPromptId=null;stopRinging(id,'decline');try{if(incomingOverlayUnsub){incomingOverlayUnsub();incomingOverlayUnsub=null;}}catch(e){callDebugError(e);}await fb.db.collection('calls').doc(id).update({status:'declined',endedAt:Date.now()}).catch(callDebugError);try{closeSheet();}catch(e){}}finally{callInProgress=false;}}
 async function acceptIncomingCall(id){
   if(activeCallId===id&&callPc)return;
@@ -496,7 +496,7 @@ async function startIncomingCall(id){
     const callerLabel=incomingCallerLabel(d), videoMode=d.mode==='video';callModeVideo=videoMode;callSpeakerOn=videoMode;
     callDebugRender();callDebugMark('offer','received');
     // Open the call screen before network/media awaits so the user immediately sees progress and diagnostics.
-    openSheet(`<h2 ${callTitleAttrs()}>${videoMode?'مكالمة فيديو':'مكالمة صوتية'}</h2>${videoMode?`<div class="call-stage" id="callStage"><video id="callRemoteVideo" autoplay playsinline></video><audio id="callRemoteAudio" autoplay playsinline></audio><video id="callLocalVideo" autoplay playsinline muted style="position:absolute;right:12px;bottom:12px;width:110px;height:145px;border:2px solid #fff;border-radius:12px"></video><div class="call-label">أنت <button style="border:0;background:none;color:#fff" onclick="toggleCallFullscreen()">⛶</button></div></div>`:`<div class="voice-call-stage" id="callStage"><div class="voice-avatar">${esc((callerLabel||'م')[0])}</div><div class="voice-name">${esc(callerLabel)}</div><div id="callStatus" class="voice-status">جاري الاتصال…</div><audio id="callRemoteAudio" class="call-audio-hidden" autoplay playsinline></audio></div>`}${callDebugPanel()}<div class="call-controls">${controlMarkup('callSpeakerBtn',callSpeakerOn?'volume':'ear',callSpeakerOn?'سبيكر':'سماعة','toggleCallSpeaker()')}${controlMarkup('callAudioBtn',callAudioOn?'mic':'micOff',callAudioOn?'كتم':'فتح الصوت','toggleCallAudio()')}${controlMarkup('callEndBtn','phoneOff','إنهاء','endCall(\'hangup\')','end')}</div>`);
+    openSheet(`<h2 ${callTitleAttrs()}>${videoMode?'مكالمة فيديو':'مكالمة صوتية'}</h2>${videoMode?`<div class="call-stage" id="callStage"><video id="callRemoteVideo" autoplay playsinline></video><audio id="callRemoteAudio" autoplay playsinline></audio><video id="callLocalVideo" autoplay playsinline muted style="position:absolute;right:12px;bottom:12px;width:110px;height:145px;border:2px solid #fff;border-radius:12px"></video><div class="call-label">أنت <button style="border:0;background:none;color:#fff" onclick="toggleCallFullscreen()">⛶</button></div></div>`:`<div class="voice-call-stage" id="callStage"><div class="voice-avatar">${esc((callerLabel||'م')[0])}</div><div class="voice-name">${esc(callerLabel)}</div><div id="callStatus" class="voice-status">جاري الاتصال…</div><audio id="callRemoteAudio" class="call-audio-hidden" autoplay playsinline></audio></div>`}${callDebugPanel()}<div class="call-controls">${controlMarkup('callSpeakerBtn',callSpeakerOn?'volume':'ear',callSpeakerOn?'مكبر الصوت':'سماعة','toggleCallSpeaker()')}${controlMarkup('callAudioBtn',callAudioOn?'mic':'micOff',callAudioOn?'كتم':'فتح الصوت','toggleCallAudio()')}${controlMarkup('callEndBtn','phoneOff','إنهاء','endCall(\'hangup\')','end')}</div>`);
     callDebugStep('call screen opened');nativeCallStart(id,callerLabel,videoMode);
     trackCallListener(ref.onSnapshot(s=>{const x=s.data();if(!x)return;handleRestartSignals(x);if(x.status==='ended'&&callInProgress&&activeCallId===id){stopRinging(id,'call ended');endCall('remote-ended','تم إنهاء المكالمة');}},callDebugError));
     callDebugStep('ice fetch start'); const iceServers=await fetchCallIceServers(); callDebugStep('ice fetch done');
@@ -591,12 +591,12 @@ function showPinEntry(uid){pinGateActive=true;document.body.insertAdjacentHTML('
 async function submitPinGate(setup){const uid=me?.uid;if(!uid)return;const a=document.getElementById('pin1')?.value||'',b=document.getElementById('pin2')?.value||'',msg=document.getElementById('pinMsg');if(!/^\d{4}$/.test(a)){if(msg)msg.textContent='اكتب 4 أرقام بالضبط';return;}if(setup&&a!==b){if(msg)msg.textContent='الرمزان غير متطابقين';return;}if(!setup&&Date.now()<pinLockedUntil){if(msg)msg.textContent='محاولات كثيرة، انتظر قليلاً';return;}if(setup){const salt=crypto.getRandomValues(new Uint8Array(16));const saltText=Array.from(salt).map(x=>x.toString(16).padStart(2,'0')).join('');const hash=await pinHash(uid,a,saltText);localStorage.setItem(pinKey(uid),JSON.stringify({salt:saltText,hash}));closePinGate();privateUnlocked=true;startPrivateLockTimer();toast('تم إنشاء الرمز');if(window._pinResolve)window._pinResolve(true);window._pinResolve=null;privateLanding();return;}const rec=getPinRecord(uid),hash=rec?await pinHash(uid,a,rec.salt):'';if(rec&&hash===rec.hash){pinAttempts=0;closePinGate();privateUnlocked=true;FX.unlocked=true;startPrivateLockTimer();privateLanding();}else{pinAttempts++;if(pinAttempts>=5){pinLockedUntil=Date.now()+60000;pinAttempts=0;if(msg)msg.textContent='تم قفل المحاولة لمدة دقيقة';fxPinBad();}else if(msg)msg.textContent='الرمز غير صحيح';fxPinBad();}}
 function cancelPinGate(){if(window._pinResolve){window._pinResolve(false);window._pinResolve=null;}closePinGate();}
 function openPrivateSection(){if(!me)return;if(locked){afterUnlock.push(openPrivateSection);return;}const rec=getPinRecord(me.uid);if(!rec){showPinSetup(me.uid);return;}showPinEntry(me.uid);}
-function bootHTML(){return `<div class="calls-shell"><div class="bar"><span class="circle ghost"></span><h1>دفتر الحسابات</h1><span class="circle ghost"></span></div><main class="calls-content"><div class="boot-dots"><i></i><i></i><i></i></div><div id="bootMsg" class="hint" style="text-align:center;margin-top:14px">${healMsg}</div>${healOut?'<button class="btn sec" id="healOut" style="margin:18px auto 0;display:block" onclick="healByHand()">ندخل بالرقم وكلمة السر</button>':''}</main></div>`;}
+function bootHTML(){return `<div class="calls-shell"><div class="bar"><span class="circle ghost"></span><h1>دفتر الحسابات</h1><span class="circle ghost"></span></div><main class="calls-content"><div class="boot-dots"><i></i><i></i><i></i></div><div id="bootMsg" class="hint" style="text-align:center;margin-top:14px">${healMsg}</div>${healOut?'<button class="btn sec" id="healOut" style="margin:18px auto 0;display:block" onclick="healByHand()">الدخول بالرقم وكلمة المرور</button>':''}</main></div>`;}
 function lockPrivate(reason){if(privateUnlocked){privateUnlocked=false;const keep=pubOpen();if(!keep){view={name:'home',id:null,q:''};closePrivateSheet();}if(privateLockTimer){clearTimeout(privateLockTimer);privateLockTimer=null;}render();}}
 /* 2.0.1: when the private section locks (screen off, app in background, 2 minutes idle) an open form of it closes,
    so nothing private stays on screen and no button acts on an account that is no longer open. */
 function closePrivateSheet(){const sh=document.getElementById('shade');if(!sh||!sh.classList.contains('on'))return;if(liveCall()||incomingPromptId)return;try{document.activeElement?.blur?.();}catch(e){}closeSheet();}
-function curAcc(){const a=acc(view.id);if(!a){closeSheet();toast('القسم الخاص انقفل، افتحه وعاود');}return a;}
+function curAcc(){const a=acc(view.id);if(!a){closeSheet();toast('أُغلق القسم الخاص، افتحه وحاول مرة أخرى');}return a;}
 function startPrivateLockTimer(){if(privateLockTimer)clearTimeout(privateLockTimer);privateLockTimer=setTimeout(()=>lockPrivate('inactivity'),120000);}
 function touchPrivate(){if(privateUnlocked)startPrivateLockTimer();}
 function loadHiddenCallIds(){if(!me)return new Set();try{return new Set(JSON.parse(localStorage.getItem('ledger_call_log_hidden_'+me.uid)||'[]'));}catch(e){return new Set();}}
@@ -637,7 +637,7 @@ function homeHTML(){
 }
 function homeList(){
   if(accountLoadError){const x=accountLoadError;return `<div class="empty error-state"><b>تعذّر تحميل الحساب</b><br><small dir="ltr">${esc(x.code||'error')} · ${esc(x.path||'')}<br>${esc(x.message||'')}</small></div>`;}
-  if(!scopeAccounts().length&&!RO) return view.name==='pub'?`<div class="empty">ما فيش حسابات عامة بعد<br>اضغط + وختار «عام»</div>`:`<div class="empty">ما فيش حسابات خاصة</div>`;
+  if(!scopeAccounts().length&&!RO) return view.name==='pub'?`<div class="empty">لا توجد حسابات عامة بعد<br>اضغط + واختر «عام»</div>`:`<div class="empty">لا توجد حسابات خاصة</div>`;
   if(!db.accounts.length) return RO?`<div class="empty">لا يوجد حساب مرتبط بهذا المستخدم بعد</div>`:`<div class="empty">لا توجد حسابات بعد<br>اضغط + لإضافة شخص أو حساب</div>`;
   const q=view.q.trim();
   const list=scopeAccounts().filter(a=>!q||accountLabel(a).includes(q));
@@ -674,7 +674,7 @@ function txList(a){
   if(!a.tx.length && !(RO&&userRequests.some(r=>r.accountId===a.id&&r.status==='pending'))) return `<div class="empty">لا توجد حركات${RO?'':'<br>اضغط + لإضافة إيداع أو سحب'}</div>`;
   const q=view.q.trim();
   const rows=withRunning(a).filter(t=>!q||(t.note||'').includes(q));
-  const pending=RO?userRequests.filter(r=>r.accountId===a.id&&r.status==='pending'&&(!q||(r.note||'').includes(q))).map(r=>`<div class="row" style="cursor:default"><div class="ic out">↑</div><div class="mid"><div class="t">طلب سحب ${r.method==='transfer'?'تحويل':'كاش'}: ${esc(r.note||'بدون بيان')} — في انتظار الموافقة</div><div class="s">اضغط لعرض تفاصيل الحركة · ${fmtDate(r.created||Date.now())}</div></div><div class="amt"><div class="a neg">-${fmt(r.amount)}</div><div class="r">في انتظار الموافقة</div></div></div>`):[];
+  const pending=RO?userRequests.filter(r=>r.accountId===a.id&&r.status==='pending'&&(!q||(r.note||'').includes(q))).map(r=>`<div class="row" style="cursor:default"><div class="ic out">↑</div><div class="mid"><div class="t">طلب سحب ${r.method==='transfer'?'تحويل':'نقدًا'}: ${esc(r.note||'بدون بيان')} — في انتظار الموافقة</div><div class="s">اضغط لعرض تفاصيل الحركة · ${fmtDate(r.created||Date.now())}</div></div><div class="amt"><div class="a neg">-${fmt(r.amount)}</div><div class="r">في انتظار الموافقة</div></div></div>`):[];
   if(!rows.length&&!pending.length) return `<div class="empty">لا نتائج</div>`;
   return pending.concat(rows.map(t=>{const out=t.type==='out';
     return `<div class="row" data-tx="${t.id}" onclick="openTxForm('${t.id}')"><div class="ic ${out?'out':'in'}">${out?'↑':'↓'}</div>
@@ -707,7 +707,7 @@ function openUserForm(){
   const opts=db.accounts.map(a=>`<div style="border-bottom:1px solid #eee;padding:8px 0"><label style="display:flex;align-items:center;gap:8px;margin:2px 0;font-weight:700"><input type="checkbox" name="uPerm" value="${a.id}"><span>${esc(a.name)} (عرض)</span></label><div style="display:flex;gap:14px;font-size:13px;color:#666;flex-wrap:wrap"><label><input type="checkbox" name="uIn" value="${a.id}"> إضافة إيداع</label><label><input type="checkbox" name="uOut" value="${a.id}"> إضافة سحب</label><label><input type="checkbox" name="uVoice" value="${a.id}" checked> اتصال صوت</label><label><input type="checkbox" name="uVideo" value="${a.id}" checked> اتصال فيديو</label></div></div>`).join('');
   openSheet(`<h2>إضافة صلاحية مستخدم</h2>
     <div class="hint">أنشئ بيانات دخول وحدد الحسابات التي يراها المستخدم. الحسابات والحركات تُضاف منفصلة من زر +.</div>
-    <label>رقم الهاتف (7 إلى 15 رقمًا)</label><input id="uPhone" inputmode="tel" style="direction:ltr" placeholder="0916906969">
+    <label>رقم الهاتف (7 إلى 15 رقمًا)</label><input id="uPhone" inputmode="tel" style="direction:ltr" placeholder="09XXXXXXXX">
     <label>كلمة المرور (6 أرقام)</label><input id="uPass" inputmode="numeric" type="password" maxlength="6" style="direction:ltr">
     <label>صلاحيات الأقسام</label>${permissionToggles('u',{calls:true,private:true})}
     <label>الحسابات المسموح برؤيتها</label><div style="border:1px solid #eee;border-radius:12px;padding:8px">${opts}</div>
@@ -806,14 +806,14 @@ async function deleteUserAccess(uid){
 }
 function openRequests(){
   if(RO)return;
-  const waiting=pendingRequests.map(r=>`<div style="border:1px solid #eee;border-radius:14px;padding:12px;margin:10px 0"><b>${esc(r.requesterName||'مستخدم')}</b><div class="hint">الحساب: ${esc(r.accountName||'')}<br>النوع: <b>${r.method==='transfer'?'تحويل':'كاش'}</b><br>القيمة: <b class="neg">${fmt(r.amount)}</b><br>البيان: ${esc(r.note||'')}</div><div style="display:flex;gap:8px"><button class="btn main" style="margin-top:8px" onclick="approveRequest('${r.id}')">موافقة وإضافة الحركة</button><button class="btn danger" style="margin-top:8px" onclick="openRejectRequest('${r.id}')">رفض</button></div></div>`).join('');
+  const waiting=pendingRequests.map(r=>`<div style="border:1px solid #eee;border-radius:14px;padding:12px;margin:10px 0"><b>${esc(r.requesterName||'مستخدم')}</b><div class="hint">الحساب: ${esc(r.accountName||'')}<br>النوع: <b>${r.method==='transfer'?'تحويل':'نقدًا'}</b><br>القيمة: <b class="neg">${fmt(r.amount)}</b><br>البيان: ${esc(r.note||'')}</div><div style="display:flex;gap:8px"><button class="btn main" style="margin-top:8px" onclick="approveRequest('${r.id}')">موافقة وإضافة الحركة</button><button class="btn danger" style="margin-top:8px" onclick="openRejectRequest('${r.id}')">رفض</button></div></div>`).join('');
   const approved=approvedRequests.map(r=>{const a=acc(r.accountId),t=a&&a.tx.find(x=>x.id===r.txId);return `<div style="border:1px solid #EBD18A;border-radius:14px;padding:12px;margin:10px 0"><b>${esc(r.requesterName||'مستخدم')}</b><div class="hint">الحساب: ${esc(r.accountName||'')}<br>القيمة: <b class="neg">${fmt(r.amount)}</b><br>الحالة: تمت الموافقة</div>${t&&t.receiptUrl?`<a href="${esc(t.receiptUrl)}" target="_blank" download class="btn sec" style="display:block;text-align:center;text-decoration:none;margin-top:8px">عرض الإيصال</a>`:`<button class="btn sec" onclick="openReceiptUpload('${r.accountId}','${r.txId}')">إرفاق إيصال (اختياري)</button>`}<button class="btn main" onclick="markTransferred('${r.id}')">تم التحويل</button></div>`}).join('');
   if(!waiting&&!approved)return openSheet('<h2>طلبات السحب</h2><div class="empty">لا توجد طلبات</div><button class="btn sec" onclick="closeSheet()">إغلاق</button>');
   openSheet(`<h2>طلبات السحب</h2>${waiting?`<div class="hint" style="font-weight:700">طلبات بانتظار الموافقة</div>${waiting}`:''}${approved?`<div class="hint" style="font-weight:700">تمت الموافقة وتنتظر تأكيد التحويل</div>${approved}`:''}<button class="btn sec" onclick="closeSheet()">إغلاق</button>`);
 }
 async function approveRequest(id){
   const r=pendingRequests.find(x=>x.id===id),a=r&&acc(r.accountId);if(!r||!a)return toast('الحساب غير موجود');
-  const now=Date.now(),txId=uid();a.tx.push({id:txId,type:'out',amount:r.amount,note:'طلب سحب '+(r.method==='transfer'?'تحويل':'كاش')+': '+(r.note||'بدون بيان')+' — تمت الموافقة',ts:now,created:now});
+  const now=Date.now(),txId=uid();a.tx.push({id:txId,type:'out',amount:r.amount,note:'طلب سحب '+(r.method==='transfer'?'تحويل':'نقدًا')+': '+(r.note||'بدون بيان')+' — تمت الموافقة',ts:now,created:now});
   try{showProcessingProgress('جاري معالجة الموافقة');save();await fb.db.collection('requests').doc(id).update({status:'approved',approvedAt:now,approvedBy:me.uid,txId});await notifyAccount(a.id,'تمت الموافقة على طلب السحب','تمت الموافقة وإضافة حركة السحب إلى حسابك');clearInterval(requestProgressTimer);requestProgressTimer=null;cashierSound();openReceiptUpload(a.id,txId);toast('تمت الموافقة وإضافة الحركة');}catch(e){clearInterval(requestProgressTimer);requestProgressTimer=null;closeSheet();toast('تعذّرت الموافقة');}
 }
 function showProcessingProgress(title){
@@ -848,7 +848,7 @@ function openAccountForm(id){
     ${a?'':`<label>رصيد افتتاحي (اختياري)</label><input id="fOpen" class="num" inputmode="decimal" placeholder="0">`}
     <label>نوع الحساب</label><div class="seg" id="fScope" data-v="${a?(isPublic(a)?'public':'private'):(view.name==='pub'||view.name==='calls'||!privateUnlocked?'public':'private')}"><button type="button" data-s="public" onclick="setScope('public')">عام · بدون رمز</button><button type="button" data-s="private" onclick="setScope('private')">خاص · في القسم الخاص</button></div>
     <label>أقصى سالب مسموح (اختياري)</label><input id="fLimit" class="num" inputmode="decimal" value="${a&&a.limit?a.limit:''}" placeholder="بدون حد">
-    <label>نبهني لما يوصل (%)</label><input id="fAlert" class="num" inputmode="numeric" value="${a&&a.alertPct?a.alertPct:80}">
+    <label>التنبيه عند بلوغ (%)</label><input id="fAlert" class="num" inputmode="numeric" value="${a&&a.alertPct?a.alertPct:80}">
     <button class="btn main" onclick="saveAccount('${id||''}')">حفظ</button>
     ${a&&CLOUD?viewerSection(a):''}
     ${a?`<button class="btn danger" onclick="openDeleteAccount('${a.id}')">حذف الحساب وكل حركاته</button>`:''}
@@ -862,7 +862,7 @@ function saveAccount(id){
   if(!name) return toast('اكتب الاسم');
   const limRaw=parseNum(document.getElementById('fLimit')?.value||'0'),lim=isNaN(limRaw)?0:Math.abs(limRaw),alertPct=Math.min(100,Math.max(1,parseInt(enDigits(document.getElementById('fAlert')?.value||'80'))||80));
   const scope=document.getElementById('fScope')?.dataset.v==='private'?'private':'public';
-  if(id){const x=acc(id);if(!x)return;if(isPublic(x)!==(scope==='public')&&scope==='public'&&!privateUnlocked)return toast('افتح القسم الخاص باش تطلّعه منه');x.name=name;x.accountName=name;x.limit=lim>0?lim:null;x.alertPct=alertPct;const moved=isPublic(x)!==(scope==='public');x.scope=scope;if(moved){view=scope==='public'?{name:'acc',id:x.id,q:''}:(privateUnlocked?{name:'acc',id:x.id,q:''}:{name:'pub',id:null,q:''});toast(scope==='public'?'انتقل للحسابات العامة':'انتقل للقسم الخاص');}}
+  if(id){const x=acc(id);if(!x)return;if(isPublic(x)!==(scope==='public')&&scope==='public'&&!privateUnlocked)return toast('افتح القسم الخاص أولًا لإخراجه منه');x.name=name;x.accountName=name;x.limit=lim>0?lim:null;x.alertPct=alertPct;const moved=isPublic(x)!==(scope==='public');x.scope=scope;if(moved){view=scope==='public'?{name:'acc',id:x.id,q:''}:(privateUnlocked?{name:'acc',id:x.id,q:''}:{name:'pub',id:null,q:''});toast(scope==='public'?'انتقل للحسابات العامة':'انتقل للقسم الخاص');}}
   else{
     const a={id:uid(),name,accountName:name,callName:name,callSubtitle:'',accountSubtitle:'',created:Date.now(),tx:[],limit:lim>0?lim:null,alertPct,scope};
     if(scope==='public'&&view.name!=='pub'&&!(view.name==='acc'))view={name:'pub',id:null,q:''};
@@ -883,13 +883,13 @@ async function delAccount(id){
   try{
     const sec=firebase.apps.find(x=>x.name==='deleteCheck')||firebase.initializeApp(FIREBASE_CONFIG,'deleteCheck');
     await sec.auth().signInWithEmailAndPassword(toEmail(me.name),p);await sec.auth().signOut();keepLogin(toEmail(me.name),p);
-    const goneAcc=acc(id);if(goneAcc)auditLog('deleteAccount',goneAcc,null,goneAcc);db.accounts=db.accounts.filter(a=>a.id!==id);save();closeSheet();goHome();toast('انحذف الحساب، تقدر ترجّعه من المحذوفات');setTimeout(driveAuto,1500);
+    const goneAcc=acc(id);if(goneAcc)auditLog('deleteAccount',goneAcc,null,goneAcc);db.accounts=db.accounts.filter(a=>a.id!==id);save();closeSheet();goHome();toast('تم حذف الحساب، ويمكنك استرجاعه من المحذوفات');setTimeout(driveAuto,1500);
   }catch(e){toast('كلمة مرور المدير غير صحيحة');}
 }
 
 function openWithdrawalRequest(id){
   const a=acc(id); if(!a||!RO)return;
-  openSheet(`<h2>طلب سحب من الحساب</h2><div class="hint">سيصل الطلب إلى المدير. لا يتم خصم المبلغ إلا بعد موافقته.</div><label>نوع السحب</label><select id="reqMethod" style="width:100%;padding:13px;border:1px solid #DCE2EB;border-radius:14px;font-size:17px;font-family:inherit;background:#FBFCFE"><option value="cash">كاش</option><option value="transfer">تحويل</option></select><label>القيمة</label><input id="reqAmt" class="num" inputmode="decimal" placeholder="0"><label>البيان</label><input id="reqNote" placeholder="مثال: مصاريف أو تحويل"><button class="btn main" onclick="sendWithdrawalRequest('${id}')">إرسال الطلب</button><button class="btn sec" onclick="closeSheet()">إلغاء</button>`);
+  openSheet(`<h2>طلب سحب من الحساب</h2><div class="hint">سيصل الطلب إلى المدير. لا يتم خصم المبلغ إلا بعد موافقته.</div><label>نوع السحب</label><select id="reqMethod" style="width:100%;padding:13px;border:1px solid #DCE2EB;border-radius:14px;font-size:17px;font-family:inherit;background:#FBFCFE"><option value="cash">نقدًا</option><option value="transfer">تحويل</option></select><label>القيمة</label><input id="reqAmt" class="num" inputmode="decimal" placeholder="0"><label>البيان</label><input id="reqNote" placeholder="مثال: مصاريف أو تحويل"><button class="btn main" onclick="sendWithdrawalRequest('${id}')">إرسال الطلب</button><button class="btn sec" onclick="closeSheet()">إلغاء</button>`);
 }
 async function sendWithdrawalRequest(id){
   const amount=parseNum(document.getElementById('reqAmt').value), note=document.getElementById('reqNote').value.trim(), method=document.getElementById('reqMethod')?.value||'cash';
@@ -919,7 +919,7 @@ function openTxForm(tid){
     <label>التاريخ والوقت</label><input id="fTs" lang="en" dir="ltr" type="text" inputmode="numeric" placeholder="2026-12-15T09:30" style="direction:ltr;font-family:Arial,sans-serif" value="${toLocalInput(t?t.ts:Date.now())}">
     ${t&&t.receiptUrl?`<button class="btn sec" data-url="${esc(t.receiptUrl)}" data-type="${esc(t.receiptType||'')}" onclick="openReceiptInApp(this.dataset.url,this.dataset.type)">📎 اضغط لفتح الإيصال</button>`:''}
     ${t&&!t.receiptUrl&&!RO?`<button class="btn sec" onclick="openReceiptUpload('${a.id}','${t.id}')">إرفاق إيصال تحويل</button>`:''}
-    ${!RO&&!t?`<div class="opt-row"><div><b>إشعار لصاحب الحساب</b><div class="hint">في الإيداع والخصم، الخيار لك كل مرة. لو طفيته الحركة تبان في حسابه عادي من غير إشعار.</div></div><label class="switch"><input type="checkbox" id="fNotify" ${localStorage.getItem('ledger_tx_notify')!=='0'?'checked':''}><span></span></label></div><label>إيصال (اختياري): صورة ولا PDF</label><input id="fReceipt" type="file" accept="image/*,application/pdf" style="padding:10px;font-size:14px">`:''}
+    ${!RO&&!t?`<div class="opt-row"><div><b>إشعار لصاحب الحساب</b><div class="hint">في الإيداع والخصم، الخيار لك في كل مرة. إذا أوقفته تظهر الحركة في حسابه دون إشعار.</div></div><label class="switch"><input type="checkbox" id="fNotify" ${localStorage.getItem('ledger_tx_notify')!=='0'?'checked':''}><span></span></label></div><label>إيصال (اختياري): صورة أو PDF</label><input id="fReceipt" type="file" accept="image/*,application/pdf" style="padding:10px;font-size:14px">`:''}
     <button class="btn main" onclick="saveTx('${tid||''}')">حفظ</button>
     ${t?`<button class="btn danger" onclick="delTx('${t.id}')">حذف الحركة</button>`:''}
     <button class="btn sec" onclick="closeSheet()">إلغاء</button>`);
@@ -942,20 +942,20 @@ function saveTx(tid){
   else ts=tsv?new Date(tsv).getTime():Date.now();
   const notifyOwner=!RO&&!tid&&!!document.getElementById('fNotify')?.checked,receipt=!RO&&!tid?document.getElementById('fReceipt')?.files?.[0]:null;
   if(receipt){const big=receiptTooBig(receipt);if(big)return toast(big);}
-  if(!RO&&txType==='out'){const o0=tid?a.tx.find(x=>x.id===tid):null;const back=o0?(o0.type==='in'?-o0.amount:o0.amount):0;const L=P2.limitState(balance(a)+back-amount,a.limit,a.alertPct);if(L.on&&L.over&&!confirm('السحب هذا يتعدى حد الحساب بـ '+fmt(L.overBy)+'. نكمل؟'))return;}
+  if(!RO&&txType==='out'){const o0=tid?a.tx.find(x=>x.id===tid):null;const back=o0?(o0.type==='in'?-o0.amount:o0.amount):0;const L=P2.limitState(balance(a)+back-amount,a.limit,a.alertPct);if(L.on&&L.over&&!confirm('هذا السحب يتجاوز حد الحساب بـ '+fmt(L.overBy)+'. هل تريد المتابعة؟'))return;}
   let saved;
   if(tid){const o=a.tx.find(x=>x.id===tid);const before=Object.assign({},o);Object.assign(o,{type:txType,amount,note,ts});saved=o;auditLog('edit',a,o,before);}
   else{saved={id:uid(),type:txType,amount,note,ts,created:Date.now()};a.tx.push(saved);auditLog('add',a,saved);}
   if(!RO&&!tid)localStorage.setItem('ledger_tx_notify',notifyOwner?'1':'0');
   if(!tid)FX.newTx={id:saved.id,out:txType==='out'};
   save();if(!tid&&txType==='out') cashierSound();closeSheet();render();toast('تم الحفظ');fxSaved();
-  if(notifyOwner)notifyAccount(a.id,txType==='in'?'إيداع في حسابك':'خصم من حسابك',(txType==='in'?'انضافلك ':'انخصم من حسابك ')+fmt(amount)+' د.ل'+(note?' · '+note:''));
+  if(notifyOwner)notifyAccount(a.id,txType==='in'?'إيداع في حسابك':'خصم من حسابك',(txType==='in'?'أُضيف إلى حسابك ':'خُصم من حسابك ')+fmt(amount)+' د.ل'+(note?' · '+note:''));
   if(receipt)uploadReceiptFile(a.id,saved.id,receipt);
-  if(!RO){const L=P2.limitState(balance(a),a.limit,a.alertPct);if(L.on&&(L.near||L.over))setTimeout(()=>toast(L.over?'الحساب متعدي الحد بـ '+fmt(L.overBy):'الحساب وصل '+L.pct+'% من الحد'),1900);}
+  if(!RO){const L=P2.limitState(balance(a),a.limit,a.alertPct);if(L.on&&(L.near||L.over))setTimeout(()=>toast(L.over?'الحساب تجاوز الحد بـ '+fmt(L.overBy):'بلغ الحساب '+L.pct+'% من الحد'),1900);}
 }
 function delTx(tid){
   if(RO) return toast('لا تملك صلاحية حذف الحركة');
-  const a=curAcc();if(!a)return;const gone=a.tx.find(x=>x.id===tid);a.tx=a.tx.filter(x=>x.id!==tid);auditLog('delete',a,gone);save();closeSheet();render();toast('انحذفت، تلقاها في المحذوفات · الرصيد: '+fmt(balance(a)));
+  const a=curAcc();if(!a)return;const gone=a.tx.find(x=>x.id===tid);a.tx=a.tx.filter(x=>x.id!==tid);auditLog('delete',a,gone);save();closeSheet();render();toast('تم الحذف، وتجدها في المحذوفات · الرصيد: '+fmt(balance(a)));
 }
 
 /* ---------- statement / PDF ---------- */
@@ -967,9 +967,9 @@ function openStatement(){
   openSheet(`<h2>كشف حساب: ${esc(a.name)}</h2>
     <label>من تاريخ</label><input id="fFrom" lang="en" dir="ltr" type="text" inputmode="numeric" placeholder="2026-12-01" style="direction:ltr;font-family:Arial,sans-serif" value="${d0}">
     <label>إلى تاريخ</label><input id="fTo" lang="en" dir="ltr" type="text" inputmode="numeric" placeholder="2026-12-31" style="direction:ltr;font-family:Arial,sans-serif" value="${d1}">
-    <label>نوع الحركات</label><div id="stmtSeg"><button data-t="all" class="on" onclick="setStmtType('all')">الكل</button><button data-t="in" onclick="setStmtType('in')">إيداعات بس</button><button data-t="out" onclick="setStmtType('out')">سحوبات بس</button></div>
+    <label>نوع الحركات</label><div id="stmtSeg"><button data-t="all" class="on" onclick="setStmtType('all')">الكل</button><button data-t="in" onclick="setStmtType('in')">الإيداعات فقط</button><button data-t="out" onclick="setStmtType('out')">السحوبات فقط</button></div>
     <button class="btn main" onclick="printStatement('pdf')">⬇ تصدير PDF</button>
-    ${!RO&&ownerPhone(a)?`<button class="btn" style="background:#25D366;color:#fff" onclick="printStatement('whatsapp')">ابعته لصاحب الحساب على واتساب</button><div class="hint">واتساب يتفتح على رقمه والملف جاهز، وأنت اللي تضغط إرسال.</div>`:''}
+    ${!RO&&ownerPhone(a)?`<button class="btn" style="background:#25D366;color:#fff" onclick="printStatement('whatsapp')">إرسال إلى صاحب الحساب عبر واتساب</button><div class="hint">يُفتح واتساب على رقمه والملف جاهز، وأنت من يضغط إرسال.</div>`:''}
     <div class="hint">يُحفظ الملف مباشرة في «التنزيلات» وتفتح قائمة المشاركة لإرساله.</div>
     <button class="btn sec" onclick="printStatement('print')">🖨 طباعة</button>
     <button class="btn sec" onclick="closeSheet()">إلغاء</button>`);
@@ -992,7 +992,7 @@ function statementHTML(a,from,to){
   tfoot td{font-weight:700;background:#f3f3f3}.ft{margin-top:18px;color:#777;font-size:10px;text-align:center}
   thead{display:table-header-group}tr{page-break-inside:avoid}</style></head><body>
   <div class="hd"><div><h1>كشف حساب</h1><div class="meta">الاسم: <b>${esc(accountLabel(a))}</b></div></div>
-  <div class="meta">من ${d(from)} إلى ${d(to)}${stmtType!=='all'?'<br>'+(stmtType==='in'?'إيداعات بس':'سحوبات بس'):''}<br>تاريخ الإصدار: ${fmtDate(Date.now())}</div></div>
+  <div class="meta">من ${d(from)} إلى ${d(to)}${stmtType!=='all'?'<br>'+(stmtType==='in'?'الإيداعات فقط':'السحوبات فقط'):''}<br>تاريخ الإصدار: ${fmtDate(Date.now())}</div></div>
   <div class="sum"><div>رصيد أول المدة<b>${fmt(open)}</b></div><div>إجمالي الإيداع<b style="color:#2E7D32">${fmt(tin)}</b></div>
   <div>إجمالي السحب<b style="color:#C62828">${fmt(tout)}</b></div><div>رصيد آخر المدة<b>${fmt(run)}</b></div></div>
   <table><thead><tr><th>#</th><th>التاريخ</th><th>البيان</th><th>إيداع</th><th>سحب</th><th>الرصيد</th></tr></thead>
@@ -1037,7 +1037,7 @@ function drawPages(a,from,to){
     x.fillStyle='#fff'; x.fillRect(0,0,W,H); x.direction='rtl'; pages.push(c); pageNo++; y=M;
     if(pageNo===1){
       x.fillStyle='#111'; x.font=`bold 20px ${F}`; x.textAlign='right'; x.fillText('كشف حساب',W-M,y+18);
-      x.font=`12px ${F}`; x.fillStyle='#444'; x.fillText('الاسم: '+accountLabel(a)+(stmtType!=='all'?' · '+(stmtType==='in'?'إيداعات بس':'سحوبات بس'):''),W-M,y+38);
+      x.font=`12px ${F}`; x.fillStyle='#444'; x.fillText('الاسم: '+accountLabel(a)+(stmtType!=='all'?' · '+(stmtType==='in'?'الإيداعات فقط':'السحوبات فقط'):''),W-M,y+38);
       x.textAlign='left'; x.fillText(`من ${dd(from)} إلى ${dd(to)}`,M,y+18); x.fillText('تاريخ الإصدار: '+fmtDate(Date.now()),M,y+38);
       y+=48; x.fillStyle='#F5C518'; x.fillRect(M,y,W-2*M,3); y+=14;
       const boxes=[['رصيد أول المدة',fmt(d.open),'#111'],['إجمالي الإيداع',fmt(d.tin),'#2E7D32'],['إجمالي السحب',fmt(d.tout),'#C62828'],['رصيد آخر المدة',fmt(d.close),'#111']];
@@ -1148,11 +1148,11 @@ function loginHTML(){
     <div id="lMsg" class="hint" style="text-align:center;min-height:18px">${fb.ready?'':'جاري الاتصال…'}</div>
     <label>رقم الهاتف</label><input id="lUser" inputmode="tel" autocapitalize="none" autocomplete="username" style="direction:ltr" placeholder="0912345678">
     <label>كلمة المرور</label><input id="lPass" type="password" autocomplete="current-password" style="direction:ltr">
-    <div class="hint" style="color:#DCE4F2;text-align:center">الرقم تكتبه مرة وحدة بس، وبعدها كلمة السر تكفي</div>
+    <div class="hint" style="color:#DCE4F2;text-align:center">يُكتب الرقم مرة واحدة فقط، وبعدها تكفي كلمة المرور</div>
     <div id="diagLine" dir="rtl" style="margin-top:10px;font-size:12px;line-height:1.6;color:#FDE68A;text-align:center;word-break:break-word"></div>
     <button class="btn main" id="lBtn" onclick="login()">دخول</button>
     ${window.Android&&Android.hasBiometric&&Android.hasBiometric()?'<button class="btn sec" onclick="startBiometric()">الدخول بالبصمة</button>':''}
-    ${lockOther&&lockNumber()?`<button class="btn sec" onclick="lockBack()">ارجع</button>`:''}
+    ${lockOther&&lockNumber()?`<button class="btn sec" onclick="lockBack()">رجوع</button>`:''}
   </div></div>`;
 }
 const toEmail=u=>{u=u.trim().toLowerCase(); return u.includes('@')?u:u+'@'+USER_DOMAIN;};
@@ -1173,7 +1173,7 @@ async function cloudInit(){
   const base='vendor/';
   try{
     for(const f of ['firebase-app-compat.js','firebase-auth-compat.js','firebase-firestore-compat.js','firebase-functions-compat.js','firebase-storage-compat.js']) if(!window.firebase||!firebase[f.split('-')[1]]) await loadScript(base+f);
-  }catch(e){ const m=document.getElementById('lMsg')||document.getElementById('bootMsg'); if(m) m.textContent='تعذّر تشغيل التطبيق، سكّره وافتحه من جديد'; return; }
+  }catch(e){ const m=document.getElementById('lMsg')||document.getElementById('bootMsg'); if(m) m.textContent='تعذّر تشغيل التطبيق، أغلقه وافتحه من جديد'; return; }
   try{diagPre=await diagReadSaved();}catch(e){diagPre={present:false,error:String(e)};}
   if(!diagPre.present)try{await restoreFromPhone();}catch(e){}   // 2.1.3: the page's copy vanished, put the phone's copy back before Firebase looks
   firebase.initializeApp(FIREBASE_CONFIG);
@@ -1295,7 +1295,7 @@ async function createAdmin(){
   settingUp=false; closeSheet(); keepLogin(toEmail(u),p); await onUser(cred.user); unlockApp(); toast('تم إنشاء حساب المدير');
 }
 /* After signing out only the password opens the app, so he is told before it. */
-function askLogout(){openSheet(`<h2>تسجيل الخروج</h2><div class="hint" style="font-size:15px">بعد الخروج ما يدخلك إلا كلمة السر، والمكالمات توقف لين تدخل. لو مش حافظها، بدلها توا.</div><button class="btn danger" onclick="logout()">خروج</button><button class="btn sec" onclick="openPasswordChange()">تغيير كلمة المرور</button><button class="btn sec" onclick="closeSheet()">إلغاء</button>`);}
+function askLogout(){openSheet(`<h2>تسجيل الخروج</h2><div class="hint" style="font-size:15px">بعد الخروج لا يمكنك الدخول إلا بكلمة المرور، وتتوقف المكالمات حتى تدخل. إذا كنت لا تتذكرها، فغيّرها الآن.</div><button class="btn danger" onclick="logout()">خروج</button><button class="btn sec" onclick="openPasswordChange()">تغيير كلمة المرور</button><button class="btn sec" onclick="closeSheet()">إلغاء</button>`);}
 async function logout(switching){if(liveCall())await endCall('logout');loggingOut=true;closeSheet();if(!switching){lockOther=false;}lockNote='';locked=true;try{window.Android?.setUnlocked?.(false);}catch(e){}try{diagSet({logoutAt:Date.now()});}catch(e){}const uid=me&&me.uid;try{if(uid)localStorage.removeItem('ledger_role_'+uid);}catch(e){}stopHeal();try{window.Android?.clearSession?.();}catch(e){}await Promise.race([unregisterFcmToken(uid).catch(()=>{}),new Promise(r=>setTimeout(r,6000))]);await fb.auth.signOut();loggingOut=false;}
 /* Idle lock: back to the login screen, but the phone keeps ringing for calls (push token and call session stay). */
 async function idleLogout(){if(liveCall())return;closeSheet();try{await fb.auth.signOut();}catch(e){}}
@@ -1382,7 +1382,7 @@ function openBackup(){
   const who=CLOUD&&me?`<div class="hint" style="text-align:center;font-size:14px">مسجّل الدخول: <b>${esc(me.name)}</b> ${RO?'(عرض فقط)':'(المدير)'}</div>`:'';
   const changePass=CLOUD&&me?`<button class="btn sec" onclick="openPasswordChange()">تغيير كلمة المرور</button>`:'';
   const biometric=CLOUD&&me&&window.Android?`<button class="btn sec" onclick="openBiometricSetup()">تفعيل الدخول بالبصمة</button>`:'';
-  const logout=CLOUD&&me?`<button class="btn sec" onclick="switchAccount()">الدخول بحساب ثاني</button><button class="btn danger" onclick="askLogout()">تسجيل الخروج</button>`:'';
+  const logout=CLOUD&&me?`<button class="btn sec" onclick="switchAccount()">الدخول بحساب آخر</button><button class="btn danger" onclick="askLogout()">تسجيل الخروج</button>`:'';
   if(RO){ openSheet(`<h2>الإعدادات</h2>${who}${biometric}${changePass}${window.Android?.readiness?'<button class="btn sec" onclick="openReadiness()">جاهزية المكالمات</button>':''}${logout}<button class="btn sec" onclick="closeSheet()">إغلاق</button>`); return; }
   let local=[]; if(CLOUD){ try{ const d=JSON.parse(localStorage.getItem(KEY)||'null'); if(d&&d.accounts&&d.accounts.length) local=d.accounts; }catch(e){} }
   openSheet(`<h2>الإعدادات والنسخ الاحتياطي</h2>${who}${biometric}
@@ -1396,7 +1396,7 @@ function openBackup(){
     <div class="hint">يحفظ ملفًا خاصًا بالتطبيق داخل مجلد التنزيلات.</div>
     <button class="btn sec" onclick="chooseBackupFile()">استرجاع من ملف</button>
     <div id="backupProgress" style="display:none;margin-top:12px"><div style="height:10px;background:#eee;border-radius:8px;overflow:hidden"><div id="backupBar" style="height:100%;width:0;background:#2E8B3A;transition:width .2s"></div></div><div id="backupPct" class="hint" style="text-align:center">0%</div></div>
-    <div class="hint">الاستعادة تحدّث الحسابات اللي في الملف، وما تمسحش حتى حساب.</div>
+    <div class="hint">تُحدِّث الاستعادة الحسابات الموجودة في الملف، ولا تحذف أي حساب.</div>
     ${driveHTML()}
     <button class="btn sec" onclick="exportExcel()">تصدير إكسل</button>
     <button class="btn sec" onclick="openMonthly()">ملخص الشهر</button>
@@ -1508,25 +1508,25 @@ function permDenied(e){return e&&(e.code==='permission-denied'||/permission/i.te
 /* ---------- audit log and «المحذوفات» (manager only) ---------- */
 let auditWarned=false;
 function auditLog(action,a,tx,before){if(!isManager()||!fb.ready||!a)return;try{fb.db.collection('audit').add({ts:Date.now(),by:me.uid,action,accountId:a.id,accountName:accountLabel(a),tx:tx?JSON.parse(JSON.stringify(tx)):null,before:before?JSON.parse(JSON.stringify(before)):null,restored:false,purged:false}).catch(auditError);}catch(e){auditError(e);}}
-function auditError(e){if(auditWarned)return;auditWarned=true;toast(permDenied(e)?'سجل التعديلات يبيله تحديث قواعد فايربيس':'ما انحفظش التعديل في السجل');}
+function auditError(e){if(auditWarned)return;auditWarned=true;toast(permDenied(e)?'سجل التعديلات يحتاج إلى تحديث قواعد Firebase':'لم يُحفظ التعديل في السجل');}
 function auditLine(x){if(x.action==='deleteAccount')return 'حساب '+esc(x.accountName)+' كامل · '+((x.before&&x.before.tx)||[]).length+' حركة';const t=x.tx||{},b=x.before||{},kind=t.type==='in'?'إيداع':'سحب';
-  if(x.action==='edit'){const parts=[];if(b.amount!==t.amount)parts.push('المبلغ من '+fmt(b.amount)+' لـ '+fmt(t.amount));if((b.note||'')!==(t.note||''))parts.push('البيان');if(b.ts!==t.ts)parts.push('التاريخ');if(b.type!==t.type)parts.push('النوع');return esc(x.accountName)+' · '+(parts.join('، ')||'تعديل');}
+  if(x.action==='edit'){const parts=[];if(b.amount!==t.amount)parts.push('المبلغ من '+fmt(b.amount)+' إلى '+fmt(t.amount));if((b.note||'')!==(t.note||''))parts.push('البيان');if(b.ts!==t.ts)parts.push('التاريخ');if(b.type!==t.type)parts.push('النوع');return esc(x.accountName)+' · '+(parts.join('، ')||'تعديل');}
   return esc(x.accountName)+' · '+kind+' '+fmt(t.amount||0)+(t.note?' · '+esc(t.note):'');}
 const AUDIT_LABEL={deleteAccount:['حذف حساب','#C43D4B','#FDEBED'],add:['إضافة','#258653','#E6F6ED'],edit:['تعديل','#2B5BA8','#E7EEFA'],delete:['حذف','#C43D4B','#FDEBED'],restore:['استرجاع','#9A7A00','#FFF8E7']};
 async function openAudit(tab){if(!isManager())return;tab=tab||'all';
   openSheet(`<h2>سجل التعديلات</h2><div class="empty" style="padding:30px">جاري التحميل…</div>`);
   try{const s=await fb.db.collection('audit').orderBy('ts','desc').limit(300).get();const items=s.docs.map(d=>Object.assign({id:d.id},d.data()));
     const deleted=items.filter(x=>(x.action==='delete'||x.action==='deleteAccount')&&!x.restored&&!x.purged),list=tab==='deleted'?deleted:items;
-    const rows=list.map(x=>{const L=AUDIT_LABEL[x.action]||['—','#666','#eee'];return `<div class="audit-row"><span class="chip" style="color:${L[1]};background:${L[2]}">${L[0]}</span><div class="mid"><div class="t">${auditLine(x)}</div><div class="s">${fmtDate(x.ts)}</div></div>${tab==='deleted'?`<div class="audit-actions"><button class="btn sec" onclick="restoreDeleted('${x.id}')">رجّعها</button><button class="btn danger" onclick="purgeDeleted('${x.id}')">مسح نهائي</button></div>`:''}</div>`;}).join('')||`<div class="empty" style="padding:30px">${tab==='deleted'?'ما فيش حركات محذوفة':'ما فيش تعديلات بعد'}</div>`;
-    openSheet(`<h2>سجل التعديلات</h2><div class="seg"><button class="${tab==='all'?'on in':''}" onclick="openAudit('all')">كل التعديلات</button><button class="${tab==='deleted'?'on out':''}" onclick="openAudit('deleted')">المحذوفات (${deleted.length})</button></div><div class="audit-list">${rows}</div><div class="hint">الحذف ما يمسحش نهائي: يمشي للمحذوفات وترجّعه، والرصيد يرجع معاه.</div><button class="btn sec" onclick="closeSheet()">إغلاق</button>`);
-  }catch(e){openSheet(`<h2>سجل التعديلات</h2><div class="empty" style="padding:30px">${permDenied(e)?'السجل يبيله تحديث قواعد فايربيس':'تعذّر تحميل السجل، تحقق من النت'}</div><button class="btn sec" onclick="closeSheet()">إغلاق</button>`);}}
+    const rows=list.map(x=>{const L=AUDIT_LABEL[x.action]||['—','#666','#eee'];return `<div class="audit-row"><span class="chip" style="color:${L[1]};background:${L[2]}">${L[0]}</span><div class="mid"><div class="t">${auditLine(x)}</div><div class="s">${fmtDate(x.ts)}</div></div>${tab==='deleted'?`<div class="audit-actions"><button class="btn sec" onclick="restoreDeleted('${x.id}')">استرجاع</button><button class="btn danger" onclick="purgeDeleted('${x.id}')">حذف نهائي</button></div>`:''}</div>`;}).join('')||`<div class="empty" style="padding:30px">${tab==='deleted'?'لا توجد حركات محذوفة':'لا توجد تعديلات بعد'}</div>`;
+    openSheet(`<h2>سجل التعديلات</h2><div class="seg"><button class="${tab==='all'?'on in':''}" onclick="openAudit('all')">كل التعديلات</button><button class="${tab==='deleted'?'on out':''}" onclick="openAudit('deleted')">المحذوفات (${deleted.length})</button></div><div class="audit-list">${rows}</div><div class="hint">لا يُمحى المحذوف نهائيًا، بل يُنقل إلى المحذوفات ويمكنك استرجاعه مع رصيده.</div><button class="btn sec" onclick="closeSheet()">إغلاق</button>`);
+  }catch(e){openSheet(`<h2>سجل التعديلات</h2><div class="empty" style="padding:30px">${permDenied(e)?'السجل يحتاج إلى تحديث قواعد Firebase':'تعذّر تحميل السجل، تحقق من الإنترنت'}</div><button class="btn sec" onclick="closeSheet()">إغلاق</button>`);}}
 async function restoreDeleted(id){try{const ref=fb.db.collection('audit').doc(id),s=await ref.get(),x=s.data();
-  if(x&&x.action==='deleteAccount'&&x.before){const back=x.before;back.tx=back.tx||[];if(!acc(back.id))db.accounts.unshift(back);save();await ref.update({restored:true,restoredAt:Date.now()});auditLog('restore',back,null);render();toast('رجع الحساب بكل حركاته');return openAudit('deleted');}
-  if(!x||!x.tx)return toast('ما لقيتش الحركة');const a=acc(x.accountId);if(!a)return toast('الحساب نفسه مش موجود');
-  if(!a.tx.some(t=>t.id===x.tx.id))a.tx.push(x.tx);save();await ref.update({restored:true,restoredAt:Date.now()});auditLog('restore',a,x.tx);render();toast('رجعت الحركة، الرصيد: '+fmt(balance(a)));openAudit('deleted');}catch(e){toast('تعذّر الاسترجاع');}}
-async function purgeDeleted(id){if(!confirm('تمسحها نهائي؟ ما تقدرش ترجّعها بعدها.'))return;try{const ref=fb.db.collection('audit').doc(id),x=(await ref.get()).data();
+  if(x&&x.action==='deleteAccount'&&x.before){const back=x.before;back.tx=back.tx||[];if(!acc(back.id))db.accounts.unshift(back);save();await ref.update({restored:true,restoredAt:Date.now()});auditLog('restore',back,null);render();toast('تم استرجاع الحساب بكل حركاته');return openAudit('deleted');}
+  if(!x||!x.tx)return toast('لم يُعثر على الحركة');const a=acc(x.accountId);if(!a)return toast('الحساب نفسه غير موجود');
+  if(!a.tx.some(t=>t.id===x.tx.id))a.tx.push(x.tx);save();await ref.update({restored:true,restoredAt:Date.now()});auditLog('restore',a,x.tx);render();toast('تم استرجاع الحركة، الرصيد: '+fmt(balance(a)));openAudit('deleted');}catch(e){toast('تعذّر الاسترجاع');}}
+async function purgeDeleted(id){if(!confirm('هل تريد حذفها نهائيًا؟ لا يمكن استرجاعها بعد ذلك.'))return;try{const ref=fb.db.collection('audit').doc(id),x=(await ref.get()).data();
   const urls=x?.action==='deleteAccount'?((x.before&&x.before.tx)||[]).map(t=>t.receiptUrl):[x?.tx?.receiptUrl];for(const u of urls){if(u&&/^https:\/\/firebasestorage/.test(u)){try{await fb.storage.refFromURL(u).delete();}catch(e){}}}
-  await ref.update({purged:true,purgedAt:Date.now()});toast('انمسحت نهائي');openAudit('deleted');}catch(e){toast('تعذّر المسح');}}
+  await ref.update({purged:true,purgedAt:Date.now()});toast('تم الحذف نهائيًا');openAudit('deleted');}catch(e){toast('تعذّر المسح');}}
 
 /* ---------- receipts: compressed, uploaded after the transaction is saved, retried when the network comes back ---------- */
 const PDF_MAX=5*1024*1024,FILE_MAX=10*1024*1024;
@@ -1534,30 +1534,30 @@ function idb(){return new Promise((ok,no)=>{const r=indexedDB.open('ledger-pendi
 async function idbDo(mode,fn){const d=await idb();return new Promise((ok,no)=>{const t=d.transaction('receipts',mode),st=t.objectStore('receipts');const r=fn(st);t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>no(t.error);});}
 const idbPut=(k,v)=>idbDo('readwrite',s=>s.put(v,k)),idbDel=k=>idbDo('readwrite',s=>s.delete(k)),idbAll=()=>idbDo('readonly',s=>s.getAll());
 async function compressImage(file){if(!file||!/^image\//.test(file.type)||file.type==='image/gif')return file;const img=await createImageBitmap(file);const sc=Math.min(1,1600/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.width*sc));c.height=Math.max(1,Math.round(img.height*sc));c.getContext('2d').drawImage(img,0,0,c.width,c.height);const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',0.8));return blob?new File([blob],(file.name||'receipt').replace(/\.\w+$/,'')+'.jpg',{type:'image/jpeg'}):file;}
-function receiptTooBig(f){if(!f)return '';if(f.type==='application/pdf'&&f.size>PDF_MAX)return 'ملف PDF أكبر من 5 ميغا، صغّره وارفعه';if(f.size>FILE_MAX&&!/^image\//.test(f.type))return 'الملف أكبر من 10 ميغا';return '';}
+function receiptTooBig(f){if(!f)return '';if(f.type==='application/pdf'&&f.size>PDF_MAX)return 'ملف PDF أكبر من 5 ميغابايت، صغّره ثم ارفعه';if(f.size>FILE_MAX&&!/^image\//.test(f.type))return 'الملف أكبر من 10 ميغابايت';return '';}
 async function uploadReceiptFile(accountId,txId,file,quiet){if(!file)return;let f=file;try{f=await compressImage(file);}catch(e){}
   const a=acc(accountId),t=a&&a.tx.find(x=>x.id===txId);if(!t)return idbDel(txId).catch(()=>{});
   if(!t.receiptPending){t.receiptPending=true;save();}
   try{const ref=fb.storage.ref('ledger-receipts/'+accountId+'/'+txId+'-'+(f.name||'receipt').replace(/[^\w.\-]/g,'_'));await ref.put(f);const url=await ref.getDownloadURL();
     const a2=acc(accountId),t2=a2&&a2.tx.find(x=>x.id===txId);if(t2){t2.receiptUrl=url;t2.receiptName=f.name;t2.receiptType=f.type;delete t2.receiptPending;save();if(!isSheetOpen())render();}
-    idbDel(txId).catch(()=>{});if(!quiet)toast('انحفظ الإيصال');
-  }catch(e){idbPut(txId,{accountId,txId,file:f}).catch(()=>{});if(!quiet)toast('الإيصال يستنى النت، يترفع بروحه');}}
+    idbDel(txId).catch(()=>{});if(!quiet)toast('تم حفظ الإيصال');
+  }catch(e){idbPut(txId,{accountId,txId,file:f}).catch(()=>{});if(!quiet)toast('الإيصال في انتظار الإنترنت، وسيُرفع تلقائيًا');}}
 async function retryPendingReceipts(){if(!isManager()||!fb.ready)return;try{const all=await idbAll();for(const p of all||[])await uploadReceiptFile(p.accountId,p.txId,p.file,true);}catch(e){}}
 window.addEventListener('online',()=>retryPendingReceipts());
-async function uploadReceipt(accountId,txId){const file=document.getElementById('receiptFile')?.files?.[0];if(!file)return toast('اختار صورة ولا ملف PDF');const big=receiptTooBig(file);if(big)return toast(big);closeSheet();await uploadReceiptFile(accountId,txId,file);}
+async function uploadReceipt(accountId,txId){const file=document.getElementById('receiptFile')?.files?.[0];if(!file)return toast('اختر صورة أو ملف PDF');const big=receiptTooBig(file);if(big)return toast(big);closeSheet();await uploadReceiptFile(accountId,txId,file);}
 
 /* ---------- account limit ---------- */
 function limitHTML(a){const L=P2.limitState(balance(a),a.limit,a.alertPct);if(!L.on)return '';const col=L.over?'var(--red)':L.near?'#D98A00':'var(--green)';
-  return `<div class="limit-box"><div class="limit-top"><span>${L.over?'متعدي الحد بـ '+fmt(L.overBy):'وصل '+L.pct+'% من الحد'}</span><span dir="ltr">-${fmt(Number(a.limit))}</span></div><div class="limit-bar"><div style="width:${Math.min(100,L.pct)}%;background:${col}"></div></div></div>`;}
+  return `<div class="limit-box"><div class="limit-top"><span>${L.over?'تجاوز الحد بـ '+fmt(L.overBy):'بلغ '+L.pct+'% من الحد'}</span><span dir="ltr">-${fmt(Number(a.limit))}</span></div><div class="limit-bar"><div style="width:${Math.min(100,L.pct)}%;background:${col}"></div></div></div>`;}
 
 /* ---------- monthly summary + PDF ---------- */
 let summaryKey=null;
 function openMonthly(key){if(!isManager())return;summaryKey=key||summaryKey||P2.ym(Date.now());const s=P2.monthTotals(db.accounts,summaryKey);
-  const rows=s.rows.filter(r=>r.count).map(r=>`<tr><td>${esc(r.name)}</td><td class="pos" dir="ltr">${fmt(r.in)}</td><td class="neg" dir="ltr">${fmt(r.out)}</td></tr>`).join('')||`<tr><td colspan="3" style="text-align:center;color:var(--muted)">ما فيش حركات في الشهر هذا</td></tr>`;
+  const rows=s.rows.filter(r=>r.count).map(r=>`<tr><td>${esc(r.name)}</td><td class="pos" dir="ltr">${fmt(r.in)}</td><td class="neg" dir="ltr">${fmt(r.out)}</td></tr>`).join('')||`<tr><td colspan="3" style="text-align:center;color:var(--muted)">لا توجد حركات في هذا الشهر</td></tr>`;
   openSheet(`<h2>ملخص الشهر</h2><div class="sum-boxes"><div><span>إيداعات</span><b class="pos" dir="ltr">${fmt(s.tin)}</b></div><div><span>سحوبات</span><b class="neg" dir="ltr">${fmt(s.tout)}</b></div></div>
     <table class="sum-table"><thead><tr><th>الحساب</th><th>إيداع</th><th>سحب</th></tr></thead><tbody>${rows}</tbody></table>
     <div class="month-nav"><button onclick="openMonthly(${P2.prevMonth(summaryKey)})">‹ ${fmtYM(P2.prevMonth(summaryKey))}</button><b>${fmtYM(summaryKey)}</b><button onclick="openMonthly(${P2.nextMonth(summaryKey)})" ${P2.nextMonth(summaryKey)>P2.ym(Date.now())?'disabled':''}>${fmtYM(P2.nextMonth(summaryKey))} ›</button></div>
-    <button class="btn main" onclick="exportMonthlyPdf()">طلّع PDF</button><button class="btn sec" onclick="closeSheet()">إغلاق</button>`);}
+    <button class="btn main" onclick="exportMonthlyPdf()">تصدير PDF</button><button class="btn sec" onclick="closeSheet()">إغلاق</button>`);}
 function drawSummaryPages(key){const S=2,W=595,H=842,M=36,s=P2.monthTotals(db.accounts,key),F='Tahoma,"Noto Sans Arabic",Arial,sans-serif',RH=22;const pages=[];let c,x,y;
   const cols=[['الحساب',W-2*M-3*110,'r'],['إيداع',110,'c'],['سحب',110,'c'],['الصافي',110,'c']];
   function page(){c=document.createElement('canvas');c.width=W*S;c.height=H*S;x=c.getContext('2d');x.scale(S,S);x.fillStyle='#fff';x.fillRect(0,0,W,H);x.direction='rtl';pages.push(c);y=M;
@@ -1565,7 +1565,7 @@ function drawSummaryPages(key){const S=2,W=595,H=842,M=36,s=P2.monthTotals(db.ac
       [['إجمالي الإيداع',fmt(s.tin),'#2E7D32'],['إجمالي السحب',fmt(s.tout),'#C62828'],['الصافي',fmt(s.tin-s.tout),'#111']].forEach((b,i)=>{const bw=(W-2*M-16)/3,bx=W-M-(i+1)*bw-i*8;x.strokeStyle='#ddd';x.strokeRect(bx,y,bw,44);x.textAlign='center';x.fillStyle='#666';x.font=`11px ${F}`;x.fillText(b[0],bx+bw/2,y+16);x.fillStyle=b[2];x.font=`bold 14px ${F}`;x.direction='ltr';x.fillText(b[1],bx+bw/2,y+35);x.direction='rtl';});y+=58;}
     row(cols.map(c=>c[0]),{bg:'#FFF3C4',bold:true});}
   function row(v,o={}){let cx=W-M;cols.forEach((col,i)=>{const w=col[1];cx-=w;if(o.bg){x.fillStyle=o.bg;x.fillRect(cx,y,w,RH);}x.strokeStyle='#ddd';x.lineWidth=.6;x.strokeRect(cx,y,w,RH);x.fillStyle=(o.colors&&o.colors[i])||'#111';x.font=`${o.bold?'bold ':''}11px ${F}`;x.direction=i?'ltr':'rtl';if(col[2]==='c'){x.textAlign='center';x.fillText(String(v[i]),cx+w/2,y+15);}else{x.textAlign='right';x.fillText(String(v[i]),cx+w-5,y+15);}x.direction='rtl';});y+=RH;}
-  page();const list=s.rows.filter(r=>r.count);if(!list.length)row(['ما فيش حركات في الشهر هذا','','','']);
+  page();const list=s.rows.filter(r=>r.count);if(!list.length)row(['لا توجد حركات في هذا الشهر','','','']);
   list.forEach((r,i)=>{if(y+RH>H-M-14)page();row([r.name,fmt(r.in),fmt(r.out),fmt(r.in-r.out)],{bg:i%2?'#fafafa':null,colors:{1:'#2E7D32',2:'#C62828'}});});
   if(y+RH>H-M-14)page();row(['الإجمالي',fmt(s.tin),fmt(s.tout),fmt(s.tin-s.tout)],{bg:'#f0f0f0',bold:true,colors:{1:'#2E7D32',2:'#C62828'}});return pages;}
 function exportMonthlyPdf(){const key=summaryKey;toast('جاري إنشاء PDF…');setTimeout(()=>{try{const bytes=buildPdf(drawSummaryPages(key)),file='ملخص '+fmtYM(key)+'.pdf';if(window.Android?.saveBase64Pdf){Android.saveBase64Pdf(bytesToB64(bytes),file);return;}const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));l.download=file;l.click();}catch(e){toast('تعذّر إنشاء PDF');}},30);}
@@ -1578,7 +1578,7 @@ function balanceChartHTML(a){const pts=P2.monthlyBalances(a.tx||[],Date.now(),6)
   const zero=mn<0&&mx>0?`<line x1="${px}" x2="${W-px}" y1="${Y(0).toFixed(1)}" y2="${Y(0).toFixed(1)}" stroke="#C43D4B" stroke-dasharray="4 4" stroke-opacity=".5"/>`:'';
   const dots=pts.map((p,i)=>`<g onclick="openStatementMonth(${p.key})" style="cursor:pointer"><circle cx="${X(i).toFixed(1)}" cy="${Y(p.balance).toFixed(1)}" r="12" fill="transparent"/><circle cx="${X(i).toFixed(1)}" cy="${Y(p.balance).toFixed(1)}" r="4" fill="#D7AF45" class="fx-dot" style="animation-delay:${(300+i*110)}ms"/></g>`).join('');
   const labels=pts.map((p,i)=>`<div style="right:${(i*(100/(pts.length-1))).toFixed(2)}%">${fmtShortYM(p.key)}</div>`).join('');
-  return `<div class="chart-card"><div class="chart-head"><b>الرصيد على الشهور</b><span>تضغط على أي شهر يفتح كشفه</span></div><svg class="fx-chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${zero}<path d="${line} L${X(pts.length-1).toFixed(1)} ${H} L${X(0).toFixed(1)} ${H} Z" fill="rgba(215,175,69,.15)"/><path class="fx-line" pathLength="1" d="${line}" fill="none" stroke="#D7AF45" stroke-width="2.4" stroke-linejoin="round"/>${dots}</svg><div class="chart-labels">${labels}</div></div>`;}
+  return `<div class="chart-card"><div class="chart-head"><b>الرصيد على الشهور</b><span>اضغط على أي شهر لفتح كشفه</span></div><svg class="fx-chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${zero}<path d="${line} L${X(pts.length-1).toFixed(1)} ${H} L${X(0).toFixed(1)} ${H} Z" fill="rgba(215,175,69,.15)"/><path class="fx-line" pathLength="1" d="${line}" fill="none" stroke="#D7AF45" stroke-width="2.4" stroke-linejoin="round"/>${dots}</svg><div class="chart-labels">${labels}</div></div>`;}
 function openStatementMonth(key){openStatement();const f=document.getElementById('fFrom'),t=document.getElementById('fTo');const s=new Date(P2.monthStart(key)),e=new Date(P2.monthStart(P2.nextMonth(key))-86400000);const d=x=>`${x.getFullYear()}-${pad(x.getMonth()+1)}-${pad(x.getDate())}`;if(f)f.value=d(s);if(t)t.value=d(e);}
 
 /* ---------- statement type filter + WhatsApp ---------- */
@@ -1596,30 +1596,30 @@ function exportExcel(){toast('جاري تجهيز ملف الإكسل…');setTi
 
 /* ---------- Google Drive backup ---------- */
 function driveStatus(){try{return JSON.parse(window.Android?.driveStatus?.()||'{}');}catch(e){return {};}}
-function driveHTML(){if(!window.Android?.driveStatus)return '';const s=driveStatus();const last=s.lastOk?fmtDate(s.lastOk):'ما صارتش نسخة بعد';
-  return `<div class="opt-card"><b>النسخ على درايف</b>${s.set?`<div class="hint">${s.lastError?'<span class="neg">'+esc(s.lastError)+'</span><br>':''}آخر نسخة نجحت: ${last}<br>تنسخ كل ليلة والجوال على واي فاي ويشحن، وبعد كل تعديل كبير.</div><button class="btn main" onclick="driveNow()">انسخ على درايف توا</button><button class="btn sec" onclick="driveSetupNow()">غيّر الملف</button><button class="btn sec" onclick="driveOffNow()">وقّف النسخ على درايف</button>`
-    :`<div class="hint">أول مرة تختار وين ينحفظ الملف (اختار Google Drive من القائمة)، وبعدها ينسخ كل ليلة بروحه.</div><button class="btn main" onclick="driveSetupNow()">اختار مكان النسخة على درايف</button>`}</div>`;}
+function driveHTML(){if(!window.Android?.driveStatus)return '';const s=driveStatus();const last=s.lastOk?fmtDate(s.lastOk):'لم تُنشأ نسخة بعد';
+  return `<div class="opt-card"><b>النسخ على درايف</b>${s.set?`<div class="hint">${s.lastError?'<span class="neg">'+esc(s.lastError)+'</span><br>':''}آخر نسخة نجحت: ${last}<br>تُنشأ نسخة كل ليلة والهاتف متصل بالواي فاي والشاحن، وبعد كل تعديل كبير.</div><button class="btn main" onclick="driveNow()">النسخ على درايف الآن</button><button class="btn sec" onclick="driveSetupNow()">تغيير الملف</button><button class="btn sec" onclick="driveOffNow()">إيقاف النسخ على درايف</button>`
+    :`<div class="hint">في المرة الأولى تختار مكان حفظ الملف (اختر Google Drive من القائمة)، وبعدها يُنسخ تلقائيًا كل ليلة.</div><button class="btn main" onclick="driveSetupNow()">اختيار مكان النسخة على درايف</button>`}</div>`;}
 function backupText(){return 'LEDGER1:'+JSON.stringify(db);}
 function driveSetupNow(){window.Android?.driveSetup?.();}
-window.onDriveChanged=function(ok){if(ok){toast('تمام، أول نسخة توا');driveNow();}else if(isSheetOpen())openBackup();};
-function driveNow(){if(!window.Android?.driveBackupNow)return;window.driveDone=err=>{toast(err||'انحفظت نسخة على درايف');if(isSheetOpen()&&document.querySelector('.opt-card'))openBackup();};Android.driveBackupNow(backupText(),'window.driveDone');}
+window.onDriveChanged=function(ok){if(ok){toast('تم، وستُنشأ أول نسخة الآن');driveNow();}else if(isSheetOpen())openBackup();};
+function driveNow(){if(!window.Android?.driveBackupNow)return;window.driveDone=err=>{toast(err||'تم حفظ نسخة على درايف');if(isSheetOpen()&&document.querySelector('.opt-card'))openBackup();};Android.driveBackupNow(backupText(),'window.driveDone');}
 function driveAuto(){try{if(window.Android?.driveBackupNow&&driveStatus().set){window.driveAutoDone=()=>{};Android.driveBackupNow(backupText(),'window.driveAutoDone');}}catch(e){}}
-function driveOffNow(){if(!confirm('توقّف النسخ على درايف؟ الملف اللي على درايف يقعد زي ما هو.'))return;window.Android?.driveOff?.();openBackup();}
+function driveOffNow(){if(!confirm('هل تريد إيقاف النسخ على درايف؟ سيبقى الملف الموجود على درايف كما هو.'))return;window.Android?.driveOff?.();openBackup();}
 
 /* ---------- safe restore: confirm, save the current state first, merge without deleting ---------- */
 let pendingRestore=null;
 function askRestore(d){pendingRestore=d;const inFile=d.accounts.length,now=db.accounts.length,ids=new Set(d.accounts.map(a=>a.id)),kept=db.accounts.filter(a=>!ids.has(a.id)).length;
-  openSheet(`<h2>استعادة نسخة</h2><div class="hint" style="font-size:15px;line-height:1.9">الملف فيه <b>${inFile}</b> حساب. حساباتك توا <b>${now}</b>.<br>الحسابات اللي في الملف تتحدث منه، و<b>${kept}</b> حساب مش في الملف يقعدوا زي ما هم، ما ينمسحش حتى حساب.<br>قبل الاستعادة ننحفظلك نسخة من الوضع الحالي في التنزيلات.</div><button class="btn main" onclick="doRestore()">استعادة</button><button class="btn sec" onclick="pendingRestore=null;closeSheet()">إلغاء</button>`);}
+  openSheet(`<h2>استعادة نسخة</h2><div class="hint" style="font-size:15px;line-height:1.9">الملف فيه <b>${inFile}</b> حساب. حساباتك الآن <b>${now}</b>.<br>تُحدَّث الحسابات الموجودة في الملف منه، و<b>${kept}</b> حساب غير موجود في الملف يبقى كما هو، ولا يُحذف أي حساب.<br>قبل الاستعادة تُحفظ نسخة من الوضع الحالي في التنزيلات.</div><button class="btn main" onclick="doRestore()">استعادة</button><button class="btn sec" onclick="pendingRestore=null;closeSheet()">إلغاء</button>`);}
 function doRestore(){const d=pendingRestore;pendingRestore=null;if(!d)return;try{downloadBackupFile();}catch(e){}
   for(const a of d.accounts){if(!a||!a.id)continue;a.tx=a.tx||[];const i=db.accounts.findIndex(x=>x.id===a.id);if(i>=0)db.accounts[i]=a;else db.accounts.push(a);}
-  save();closeSheet();goHome();toast('تمت الاستعادة، وما انمسح حتى حساب');setTimeout(driveAuto,1500);}
+  save();closeSheet();goHome();toast('تمت الاستعادة، ولم يُحذف أي حساب');setTimeout(driveAuto,1500);}
 
 /* ---------- readiness for ringing outside the app ---------- */
 function readiness(){try{return JSON.parse(window.Android?.readiness?.()||'{}');}catch(e){return {};}}
-const READY_ROWS=[['notifications','الإشعارات','مسموحة','مقفولة: ما يوصلكش لا اتصال ولا رسالة'],['fullScreen','شاشة المكالمة الكاملة','مسموحة','مقفولة: يجيك إشعار بس بدل الشاشة'],['battery','البطارية بدون قيود','بدون قيود','مقيّدة: ممكن ما يرنش والجوال نايم'],['mic','المايك','مسموح','مقفول: الطرف الثاني ما يسمعكش'],['camera','الكاميرا','مسموحة','مقفولة: مكالمات الفيديو ما تشتغلش']];
+const READY_ROWS=[['notifications','الإشعارات','مسموحة','مغلقة: لن تصلك المكالمات ولا الرسائل'],['fullScreen','شاشة المكالمة الكاملة','مسموحة','مغلقة: يصلك إشعار فقط بدل الشاشة'],['battery','البطارية بدون قيود','بدون قيود','مقيّدة: قد لا يرن الهاتف أثناء سكونه'],['mic','الميكروفون','مسموح','مغلق: لن يسمعك الطرف الآخر'],['camera','الكاميرا','مسموحة','مغلقة: لن تعمل مكالمات الفيديو']];
 function readinessMissing(){const r=readiness();return READY_ROWS.filter(x=>r[x[0]]===false);}
-function openReadiness(){if(!window.Android?.readiness)return;const r=readiness();const rows=READY_ROWS.map(([k,t,ok,bad])=>{const good=r[k]!==false;return `<div class="ready-row"><span class="ready-dot ${good?'ok':'bad'}">${good?'✓':'!'}</span><div class="mid"><b>${t}</b><div class="${good?'hint':'neg'}" style="font-size:12px">${good?ok:bad}</div></div>${good?'':`<button class="btn sec" onclick="Android.openFix('${k}')">صلّح</button>`}</div>`;}).join('');
-  openSheet(`<h2>جاهزية المكالمات</h2><div class="hint">يفحصها التطبيق بروحه، ويوريك الناقص بس.</div><div class="ready-list">${rows}</div><div class="hint">في سامسونج: تأكد إن التطبيق مش في «التطبيقات النائمة» في إعدادات البطارية.</div>${healLine()?`<div class="hint">${esc(healLine())}</div>`:''}<button class="btn sec" onclick="Android.openFix('app')">إعدادات التطبيق</button><button class="btn sec" onclick="closeSheet()">إغلاق</button>`);}
+function openReadiness(){if(!window.Android?.readiness)return;const r=readiness();const rows=READY_ROWS.map(([k,t,ok,bad])=>{const good=r[k]!==false;return `<div class="ready-row"><span class="ready-dot ${good?'ok':'bad'}">${good?'✓':'!'}</span><div class="mid"><b>${t}</b><div class="${good?'hint':'neg'}" style="font-size:12px">${good?ok:bad}</div></div>${good?'':`<button class="btn sec" onclick="Android.openFix('${k}')">إصلاح</button>`}</div>`;}).join('');
+  openSheet(`<h2>جاهزية المكالمات</h2><div class="hint">يفحصها التطبيق تلقائيًا، ويعرض لك الناقص فقط.</div><div class="ready-list">${rows}</div><div class="hint">في أجهزة سامسونج: تأكد أن التطبيق ليس ضمن «التطبيقات النائمة» في إعدادات البطارية.</div>${healLine()?`<div class="hint">${esc(healLine())}</div>`:''}<button class="btn sec" onclick="Android.openFix('app')">إعدادات التطبيق</button><button class="btn sec" onclick="closeSheet()">إغلاق</button>`);}
 window.onReadinessChanged=function(){if(isSheetOpen()&&document.querySelector('.ready-list'))openReadiness();};
 function maybeShowReadiness(){if(locked){afterUnlock.push(maybeShowReadiness);return;}try{if(!window.Android?.readiness||localStorage.getItem('ledger_ready_v2')==='1')return;if(!readinessMissing().length){localStorage.setItem('ledger_ready_v2','1');return;}setTimeout(()=>{if(!isSheetOpen()&&!liveCall()){localStorage.setItem('ledger_ready_v2','1');openReadiness();}},2500);}catch(e){}}
 const _onAppVisible=window.onAppVisible;window.onAppVisible=function(v){try{_onAppVisible&&_onAppVisible(v);}catch(e){}if(v)window.onReadinessChanged();if(v&&chatState.id)markChatRead();};
@@ -1635,11 +1635,11 @@ function watchChatMeta(){if(chatState.metaUnsub){try{chatState.metaUnsub();}catc
   if(!RO){chatState.metaUnsub=fb.db.collection('chats').onSnapshot(s=>{s.docs.forEach(onDoc);rerender();},e=>{});}
   else{const subs=(db.accounts||[]).map(a=>fb.db.collection('chats').doc(a.id).onSnapshot(s=>{chatState.meta[a.id]=s.data()||{};rerender();},e=>{}));chatState.metaUnsub=()=>subs.forEach(f=>f());}}
 function chatBadge(n){return n?`<span class="chat-badge">${n>99?'99+':n}</span>`:'';}
-function openChat(accountId){const a=acc(accountId);if(!a)return toast('الحساب مش موجود');if(!holderCanChat())return toast('المحادثة مقفولة لهالمستخدم');
+function openChat(accountId){const a=acc(accountId);if(!a)return toast('الحساب غير موجود');if(!holderCanChat())return toast('المحادثة غير متاحة لهذا المستخدم');
   closeChat(true);view={name:'chat',id:accountId,q:''};chatState.id=accountId;chatState.msgs=[];chatState.replyTo=null;try{window.Android?.setChatOpen?.(accountId);}catch(e){}render();
   chatState.unsub=fb.db.collection('chats').doc(accountId).collection('messages').orderBy('ts','desc').limit(150).onSnapshot({includeMetadataChanges:true},s=>{
     chatState.msgs=s.docs.map(d=>Object.assign({id:d.id,_pending:d.metadata.hasPendingWrites},d.data())).reverse();renderChatMessages();markChatRead();
-  },e=>{const l=document.getElementById('chatList');if(l)l.innerHTML=`<div class="empty">${permDenied(e)?'المحادثة تبيلها تحديث قواعد فايربيس':'تعذّر تحميل المحادثة'}</div>`;});}
+  },e=>{const l=document.getElementById('chatList');if(l)l.innerHTML=`<div class="empty">${permDenied(e)?'المحادثة تحتاج إلى تحديث قواعد Firebase':'تعذّر تحميل المحادثة'}</div>`;});}
 function closeChat(silent){if(chatState.unsub){try{chatState.unsub();}catch(e){}chatState.unsub=null;}if(chatState.rec)cancelVoice();chatState.id=null;try{window.Android?.setChatOpen?.('');}catch(e){}if(!silent&&view.name==='chat'){const a=view.id;view=RO?{name:'home',q:''}:{name:'acc',id:a,q:''};render();}}
 window.openChatFromNotification=function(id){if(locked){afterUnlock.push(()=>window.openChatFromNotification(id));return;}let n=0;const go=()=>{if(!me||!roleReady||!acc(id)){if(n++<60)setTimeout(go,500);return;}if(!privateUnlocked&&RO&&!holderCanCalls()){}openChat(id);};go();};
 function markChatRead(){const id=chatState.id;if(!id||!me||document.hidden)return;const unreadDocs=chatState.msgs.filter(m=>m.from!==me.uid&&!m.readAt&&!m._pending);
@@ -1649,7 +1649,7 @@ function chatHTML(a){const name=RO?managerCallLabel():callLabel(a);
   return `<div class="chat-shell"><div class="bar"><button class="circle" onclick="closeChat()">→</button><div class="chat-title"><b>${esc(name)}</b><span id="chatTyping"></span></div><span class="circle ghost"></span></div>
   <main id="chatList" class="chat-list"><div class="empty">جاري التحميل…</div></main>
   <div id="chatReply"></div><div class="chat-compose" id="chatCompose">${composeHTML()}</div></div>`;}
-function composeHTML(){if(chatState.rec)return `<button class="cbtn" onclick="cancelVoice()" aria-label="إلغاء">✕</button><div class="rec-live"><span class="rec-dot"></span><span id="recTime">0:00</span> يسجّل…</div><button class="cbtn send" onclick="stopVoice(true)" aria-label="إرسال">${svgIcon('send',22)}</button>`;
+function composeHTML(){if(chatState.rec)return `<button class="cbtn" onclick="cancelVoice()" aria-label="إلغاء">✕</button><div class="rec-live"><span class="rec-dot"></span><span id="recTime">0:00</span> جارٍ التسجيل…</div><button class="cbtn send" onclick="stopVoice(true)" aria-label="إرسال">${svgIcon('send',22)}</button>`;
   return `<label class="cbtn" aria-label="إرفاق">+<input type="file" id="chatFile" accept="image/*,application/pdf,*/*" style="display:none" onchange="sendChatFile(this.files[0]);this.value=''"></label><textarea id="chatText" rows="1" placeholder="اكتب رسالة…" oninput="chatTyping(this)"></textarea><button class="cbtn send" id="chatSend" onclick="chatSendOrRecord()" aria-label="إرسال">${svgIcon('mic',22)}</button>`;}
 function chatTyping(el){el.style.height='auto';el.style.height=Math.min(120,el.scrollHeight)+'px';const b=document.getElementById('chatSend');if(b)b.innerHTML=svgIcon(el.value.trim()?'send':'mic',22);
   const now=Date.now();if(el.value.trim()&&now-chatState.typingAt>3000&&chatState.id){chatState.typingAt=now;fb.db.collection('chats').doc(chatState.id).set({typing:{[me.uid]:now}},{merge:true}).catch(()=>{});}}
@@ -1660,34 +1660,34 @@ function msgBody(m){if(m.deleted)return '<i class="deleted">تم حذف الرس
   if(m.kind==='voice')return q+(m.url?`<audio controls preload="none" src="${esc(m.url)}"></audio>`:'<div class="uploading">جاري رفع الصوت…</div>');
   if(m.kind==='file')return q+(m.url?`<a class="file" onclick="Android?.openUrl?Android.openUrl('${esc(m.url)}'):window.open('${esc(m.url)}')">📄 ${esc(m.name||'ملف')}</a>`:'<div class="uploading">جاري رفع الملف…</div>');
   return q+`<div>${esc(m.text||'').replace(/\n/g,'<br>')}</div>`;}
-function renderChatMessages(){const l=document.getElementById('chatList');if(!l)return;if(!chatState.msgs.length){l.innerHTML='<div class="empty">ما فيش رسائل بعد<br>ابدأ المحادثة</div>';return;}
+function renderChatMessages(){const l=document.getElementById('chatList');if(!l)return;if(!chatState.msgs.length){l.innerHTML='<div class="empty">لا توجد رسائل بعد<br>ابدأ المحادثة</div>';return;}
   let lastDay='';const html=chatState.msgs.map(m=>{const day=new Date(m.ts).toDateString();const sep=day!==lastDay?`<div class="day-sep">${fmtDate(m.ts).split(' ')[0]}</div>`:'';lastDay=day;const mine=m.from===me.uid;const t=new Date(m.ts);
     return sep+`<div class="msg ${mine?'mine':'theirs'}" data-m="${m.id}" onclick="msgActions('${m.id}')">${msgBody(m)}<div class="meta">${pad(t.getHours())}:${pad(t.getMinutes())}${ticks(m)}</div></div>`;}).join('');
   const atBottom=l.scrollHeight-l.scrollTop-l.clientHeight<80;l.innerHTML=html;fxChat(l);if(atBottom||!l.dataset.init){l.scrollTop=l.scrollHeight;l.dataset.init='1';}renderChatHeader();}
 function msgActions(id){const m=chatState.msgs.find(x=>x.id===id);if(!m||m.deleted)return;const mine=m.from===me.uid;
-  openSheet(`<h2>رسالة</h2><button class="btn sec" onclick="setReply('${id}')">رد</button>${m.text?`<button class="btn sec" onclick="copyMsg('${id}')">نسخ</button>`:''}${mine?`<button class="btn danger" onclick="deleteForAll('${id}')">امسح للكل</button>`:''}<button class="btn sec" onclick="closeSheet()">إلغاء</button>`);}
+  openSheet(`<h2>رسالة</h2><button class="btn sec" onclick="setReply('${id}')">رد</button>${m.text?`<button class="btn sec" onclick="copyMsg('${id}')">نسخ</button>`:''}${mine?`<button class="btn danger" onclick="deleteForAll('${id}')">حذف لدى الجميع</button>`:''}<button class="btn sec" onclick="closeSheet()">إلغاء</button>`);}
 function setReply(id){const m=chatState.msgs.find(x=>x.id===id);closeSheet();if(!m)return;chatState.replyTo={id:m.id,from:m.from,text:m.text||(m.kind==='voice'?'رسالة صوتية':m.kind==='image'?'صورة':m.name||'ملف')};
   const r=document.getElementById('chatReply');if(r)r.innerHTML=`<div class="reply-bar"><div><b>رد على</b> ${esc(chatState.replyTo.text.slice(0,80))}</div><button onclick="chatState.replyTo=null;document.getElementById('chatReply').innerHTML=''">✕</button></div>`;document.getElementById('chatText')?.focus();}
-function copyMsg(id){const m=chatState.msgs.find(x=>x.id===id);closeSheet();try{navigator.clipboard.writeText(m.text);toast('انتسخت');}catch(e){}}
+function copyMsg(id){const m=chatState.msgs.find(x=>x.id===id);closeSheet();try{navigator.clipboard.writeText(m.text);toast('تم النسخ');}catch(e){}}
 function deleteForAll(id){closeSheet();const m=chatState.msgs.find(x=>x.id===id);if(m?.url&&/^https:\/\/firebasestorage/.test(m.url)){try{fb.storage.refFromURL(m.url).delete().catch(()=>{});}catch(e){}}
   fb.db.collection('chats').doc(chatState.id).collection('messages').doc(id).update({deleted:true,text:'',url:null,deletedAt:Date.now()}).catch(()=>toast('تعذّر المسح'));}
 function chatSendOrRecord(){const el=document.getElementById('chatText');const text=(el?.value||'').trim();if(!text)return startVoice();el.value='';chatTyping(el);sendChatMessage({kind:'text',text});}
 async function sendChatMessage(fields,uploadFile){const id=chatState.id,a=acc(id);if(!id||!a)return;const peers=chatPeers(a);
   const ref=fb.db.collection('chats').doc(id).collection('messages').doc();const msg=Object.assign({from:me.uid,fromAdmin:!RO,ts:Date.now(),deliveredAt:null,readAt:null,deleted:false},fields);
   if(chatState.replyTo){msg.replyTo=chatState.replyTo;chatState.replyTo=null;const r=document.getElementById('chatReply');if(r)r.innerHTML='';}
-  ref.set(msg).catch(e=>toast(permDenied(e)?'المحادثة تبيلها تحديث قواعد فايربيس':'الرسالة تستنى النت'));
+  ref.set(msg).catch(e=>toast(permDenied(e)?'المحادثة تحتاج إلى تحديث قواعد Firebase':'الرسالة في انتظار الإنترنت'));
   const preview=fields.kind==='text'?fields.text:fields.kind==='voice'?'🎤 رسالة صوتية':fields.kind==='image'?'📷 صورة':'📄 '+(fields.name||'ملف');
   const unread={};peers.forEach(u=>unread[u]=firebase.firestore.FieldValue.increment(1));
   fb.db.collection('chats').doc(id).set({lastText:preview,lastTs:msg.ts,lastFrom:me.uid,unread,typing:{[me.uid]:0}},{merge:true}).catch(()=>{});
-  if(uploadFile){try{const sref=fb.storage.ref('chat-files/'+id+'/'+ref.id+'-'+(uploadFile.name||'file').replace(/[^\w.\-]/g,'_'));await sref.put(uploadFile);const url=await sref.getDownloadURL();await ref.update({url});}catch(e){toast('ما انرفعش الملف، جرّب مرة ثانية');ref.update({deleted:true,text:'',url:null}).catch(()=>{});return;}}
+  if(uploadFile){try{const sref=fb.storage.ref('chat-files/'+id+'/'+ref.id+'-'+(uploadFile.name||'file').replace(/[^\w.\-]/g,'_'));await sref.put(uploadFile);const url=await sref.getDownloadURL();await ref.update({url});}catch(e){toast('تعذّر رفع الملف، حاول مرة أخرى');ref.update({deleted:true,text:'',url:null}).catch(()=>{});return;}}
   pushChat(a,ref.id,preview,peers);}
 function pushChat(a,messageId,preview,peers){const senderName=RO?callLabel(a):managerCallLabel();
   notifyWorker({type:'chat',accountId:a.id,messageId,text:preview,senderName,targetUids:peers}).then(r=>{if(r&&r.ok===false)throw 0;}).catch(()=>{ if(!RO)notifyWorker({type:'tx',accountId:a.id,title:'رسالة من '+managerCallLabel(),body:preview}).catch(()=>{}); });}
-async function sendChatFile(file){if(!file)return;if(file.size>FILE_MAX&&!/^image\//.test(file.type))return toast('الملف أكبر من 10 ميغا');let f=file;if(/^image\//.test(file.type)){try{f=await compressImage(file);}catch(e){}return sendChatMessage({kind:'image',text:''},f);}
+async function sendChatFile(file){if(!file)return;if(file.size>FILE_MAX&&!/^image\//.test(file.type))return toast('الملف أكبر من 10 ميغابايت');let f=file;if(/^image\//.test(file.type)){try{f=await compressImage(file);}catch(e){}return sendChatMessage({kind:'image',text:''},f);}
   sendChatMessage({kind:'file',name:file.name,size:file.size,mime:file.type},f);}
-async function startVoice(){try{if(!window.MediaRecorder)return toast('تسجيل الصوت مش متاح هنا');const stream=await navigator.mediaDevices.getUserMedia({audio:true});const type=MediaRecorder.isTypeSupported('audio/webm;codecs=opus')?'audio/webm;codecs=opus':'';
+async function startVoice(){try{if(!window.MediaRecorder)return toast('تسجيل الصوت غير متاح هنا');const stream=await navigator.mediaDevices.getUserMedia({audio:true});const type=MediaRecorder.isTypeSupported('audio/webm;codecs=opus')?'audio/webm;codecs=opus':'';
   const r=new MediaRecorder(stream,type?{mimeType:type,audioBitsPerSecond:24000}:{});chatState.rec=r;chatState.recChunks=[];chatState.recStart=Date.now();r.ondataavailable=e=>e.data.size&&chatState.recChunks.push(e.data);r.start();
-  document.getElementById('chatCompose').innerHTML=composeHTML();chatState.recTimer=setInterval(()=>{const s=Math.floor((Date.now()-chatState.recStart)/1000),el=document.getElementById('recTime');if(el)el.textContent=Math.floor(s/60)+':'+pad(s%60);if(s>=300)stopVoice(true);},500);}catch(e){toast('اسمح للمايك باش تسجل رسالة صوتية');}}
+  document.getElementById('chatCompose').innerHTML=composeHTML();chatState.recTimer=setInterval(()=>{const s=Math.floor((Date.now()-chatState.recStart)/1000),el=document.getElementById('recTime');if(el)el.textContent=Math.floor(s/60)+':'+pad(s%60);if(s>=300)stopVoice(true);},500);}catch(e){toast('اسمح باستخدام الميكروفون لتسجيل رسالة صوتية');}}
 function stopVoice(send){const r=chatState.rec;if(!r)return;clearInterval(chatState.recTimer);const dur=Math.round((Date.now()-chatState.recStart)/1000);
   r.onstop=()=>{r.stream.getTracks().forEach(t=>t.stop());const blob=new Blob(chatState.recChunks,{type:r.mimeType||'audio/webm'});chatState.rec=null;const c=document.getElementById('chatCompose');if(c)c.innerHTML=composeHTML();
     if(send&&dur>=1)sendChatMessage({kind:'voice',dur},new File([blob],'voice.webm',{type:blob.type}));};r.stop();}
@@ -1786,11 +1786,11 @@ function lockLeft(){return Math.max(0,Math.ceil(((lockTries().until||0)-Date.now
 function lockHTML(){lockTyped='';const i=lockInfo(),text=lockText||i.digits===false,bio=!!window.Android?.hasBiometric?.();
   const key=k=>`<button class="lk" onclick="lockKey('${k}')">${k}</button>`;
   return `<div id="lockScreen" class="lock-screen"><div class="lock-top"><div class="lock-badge">${svgIcon('lock',34)}</div><h1>دفتر الحسابات</h1>
-    <div id="lockMsg" class="lock-msg" aria-live="polite">${esc(lockNote||'اكتب كلمة السر')}</div>
+    <div id="lockMsg" class="lock-msg" aria-live="polite">${esc(lockNote||'أدخل كلمة المرور')}</div>
     <div id="diagLine" dir="rtl" class="lock-diag"></div></div>
-  <div class="lock-low">${text?`<form onsubmit="event.preventDefault();lockSubmit(document.getElementById('lockPass').value)"><input id="lockPass" class="lock-field" type="password" autocomplete="current-password" placeholder="كلمة السر"><button class="btn main" id="lockGo">دخول</button>${bio?'<button type="button" class="btn sec" onclick="startBiometric()">الدخول بالبصمة</button>':''}</form>`
+  <div class="lock-low">${text?`<form onsubmit="event.preventDefault();lockSubmit(document.getElementById('lockPass').value)"><input id="lockPass" class="lock-field" type="password" autocomplete="current-password" placeholder="كلمة المرور"><button class="btn main" id="lockGo">دخول</button>${bio?'<button type="button" class="btn sec" onclick="startBiometric()">الدخول بالبصمة</button>':''}</form>`
     :`<div class="lock-dots" id="lockDots">${'<i></i>'.repeat(6)}</div><div class="lock-pad" dir="ltr">${[1,2,3,4,5,6,7,8,9].map(key).join('')}${bio?`<button class="lk ghost" onclick="startBiometric()" aria-label="البصمة">${svgIcon('finger',30)}</button>`:'<span></span>'}${key(0)}<button class="lk ghost" onclick="lockKey('x')" aria-label="امسح">⌫</button></div>`}
-    <div class="lock-links"><button onclick="lockForgot()">نسيت كلمة السر؟</button><button onclick="lockSwap()">${text?'لوحة الأرقام':'كلمة السر فيها حروف'}</button></div></div></div>`;}
+    <div class="lock-links"><button onclick="lockForgot()">هل نسيت كلمة المرور؟</button><button onclick="lockSwap()">${text?'لوحة الأرقام':'كلمة مرور بالحروف'}</button></div></div></div>`;}
 function lockDraw(){document.querySelectorAll('#lockDots i').forEach((e,k)=>e.classList.toggle('on',k<lockTyped.length));}
 function lockSay(m,bad){const e=document.getElementById('lockMsg');if(e){e.textContent=m;e.classList.toggle('bad',!!bad);}if(bad){const d=document.getElementById('lockDots');if(d&&!fxOff()){d.classList.remove('shake');void d.offsetWidth;d.classList.add('shake');}}}
 function lockKey(k){if(lockBusy)return;if(k==='x')lockTyped=lockTyped.slice(0,-1);else if(lockTyped.length<6)lockTyped+=k;lockDraw();if(lockTyped.length===6){const p=lockTyped;setTimeout(()=>lockSubmit(p),90);}}
@@ -1799,30 +1799,30 @@ function lockRedraw(){document.getElementById('app').innerHTML='';render();}
 function lockShowOther(){if(lockBusy)return;lockOther=true;lockRedraw();const m=document.getElementById('lMsg');if(m&&fb.ready)m.textContent='';}
 function lockBack(){lockOther=false;if(!locked&&me)view={name:'home',id:null,q:''};lockRedraw();}
 /* From the settings: sign in with another account. The current one stays until the other one is accepted. */
-function switchAccount(){closeSheet();if(liveCall())return toast('كمّل المكالمة الأول');lockPrivate('navigation');view={name:'login',id:null,q:''};lockShowOther();}
+function switchAccount(){closeSheet();if(liveCall())return toast('أنهِ المكالمة أولًا');lockPrivate('navigation');view={name:'login',id:null,q:''};lockShowOther();}
 /* Forgotten password. Locked with a live sign-in: the phone's own lock (PIN, pattern, fingerprint) opens it, then he picks a new password.
    Signed out: only the password opens it, or another account. */
 function lockForgot(){if(lockBusy)return;const live=!!(fb.auth&&fb.auth.currentUser)||hasPhoneLogin();
-  openSheet(live?`<h2>نسيت كلمة السر؟</h2><div class="hint" style="font-size:15px">افتحه بقفل الجوال نفسه (الرمز ولا البصمة)، وبعدها تختار كلمة سر جديدة.</div><button class="btn main" onclick="closeSheet();Android.unlockByPhone()">افتح بقفل الجوال</button><button class="btn sec" onclick="closeSheet()">إلغاء</button>`
-    :`<h2>نسيت كلمة السر؟</h2><div class="hint" style="font-size:15px">أنت خارج من الحساب، وما يدخلك إلا كلمة السر${window.Android?.hasBiometric?.()?' ولا البصمة':''}.</div><button class="btn sec" onclick="closeSheet();lockShowOther()">الدخول بحساب ثاني</button><button class="btn sec" onclick="closeSheet()">إلغاء</button>`);}
-window.phoneUnlocked=function(){if(!locked||!(hasPhoneLogin()||(fb.auth&&fb.auth.currentUser)))return;unlockApp();let n=0;const go=()=>{if(me&&roleReady){openPasswordChange();toast('اختار كلمة سر جديدة');}else if(n++<60)setTimeout(go,500);};go();};
+  openSheet(live?`<h2>هل نسيت كلمة المرور؟</h2><div class="hint" style="font-size:15px">افتح التطبيق بقفل الهاتف نفسه (الرمز أو البصمة)، ثم اختر كلمة مرور جديدة.</div><button class="btn main" onclick="closeSheet();Android.unlockByPhone()">الفتح بقفل الهاتف</button><button class="btn sec" onclick="closeSheet()">إلغاء</button>`
+    :`<h2>هل نسيت كلمة المرور؟</h2><div class="hint" style="font-size:15px">أنت خارج من الحساب، ولا يمكن الدخول إلا بكلمة المرور${window.Android?.hasBiometric?.()?' أو البصمة':''}.</div><button class="btn sec" onclick="closeSheet();lockShowOther()">الدخول بحساب آخر</button><button class="btn sec" onclick="closeSheet()">إلغاء</button>`);}
+window.phoneUnlocked=function(){if(!locked||!(hasPhoneLogin()||(fb.auth&&fb.auth.currentUser)))return;unlockApp();let n=0;const go=()=>{if(me&&roleReady){openPasswordChange();toast('اختر كلمة مرور جديدة');}else if(n++<60)setTimeout(go,500);};go();};
 function lockSwap(){lockText=!(lockText||lockInfo().digits===false);lockRedraw();}
-function lockWrong(m){const t=lockTries(),n=(t.until&&t.until<Date.now()?0:t.n||0)+1;const w=n>=5;try{localStorage.setItem(LOCK_KEY,JSON.stringify(w?{n:0,until:Date.now()+60000}:{n}));}catch(e){}lockClear();lockSay(w?'غلطت 5 مرات، استنى دقيقة وعاود':m,true);}
-async function lockSubmit(p,finger){if(lockBusy||!p)return;const left=lockLeft();if(left){lockClear();lockSay('استنى '+left+' ثانية وعاود',true);return;}
+function lockWrong(m){const t=lockTries(),n=(t.until&&t.until<Date.now()?0:t.n||0)+1;const w=n>=5;try{localStorage.setItem(LOCK_KEY,JSON.stringify(w?{n:0,until:Date.now()+60000}:{n}));}catch(e){}lockClear();lockSay(w?'خمس محاولات خاطئة، انتظر دقيقة ثم حاول مرة أخرى':m,true);}
+async function lockSubmit(p,finger){if(lockBusy||!p)return;const left=lockLeft();if(left){lockClear();lockSay('انتظر '+arN(left,'ثانية','ثانيتين','ثوانٍ','ثانية')+' ثم حاول مرة أخرى',true);return;}
   lockBusy=true;const email=toEmail(lockNumber());let ok=false;
   try{
     const live=()=>hasPhoneLogin()||!!(fb.auth&&fb.auth.currentUser);
     if(live()&&window.Android?.checkPassword?.(p))ok=true;
     else{
-      lockSay('نتأكدوا من كلمة السر…');
+      lockSay('جارٍ التحقق من كلمة المرور…');
       for(let i=0;i<100&&!fb.ready;i++)await new Promise(r=>setTimeout(r,200));
-      if(!fb.ready){lockClear();lockSay('التطبيق ما كملش التشغيل، عاود',true);return;}
+      if(!fb.ready){lockClear();lockSay('لم يكتمل تشغيل التطبيق، حاول مرة أخرى',true);return;}
       const had=!!fb.auth.currentUser;if(!had)diagFresh=true;
       try{await fb.auth.signInWithEmailAndPassword(email,p);keepLogin(email,p);ok=true;}
       catch(e){if(!had)diagFresh=false;const c=String(e&&e.code||e);
-        if(/wrong-password|invalid-credential|invalid-login|user-not-found/.test(c))lockWrong(finger?'كلمة السر تبدلت، اكتبها بيدك':'كلمة السر غلط');
-        else if(/network/.test(c)){if(live()&&lockInfo().hasPass)lockWrong('كلمة السر غلط. لو بدلتها من جهاز ثاني، افتح النت وعاود');else{lockClear();lockSay('ما فيش نت، افتحه وعاود',true);}}
-        else{lockClear();lockSay(/disabled/.test(c)?'الحساب هذا موقوف':/too-many/.test(c)?'محاولات كثيرة، استنى شوية وعاود':authErr(e),true);}}
+        if(/wrong-password|invalid-credential|invalid-login|user-not-found/.test(c))lockWrong(finger?'تغيّرت كلمة المرور، اكتبها يدويًا':'كلمة المرور غير صحيحة');
+        else if(/network/.test(c)){if(live()&&lockInfo().hasPass)lockWrong('كلمة المرور غير صحيحة. إذا غيّرتها من جهاز آخر، فاتصل بالإنترنت وحاول مرة أخرى');else{lockClear();lockSay('لا يوجد اتصال بالإنترنت، فعّله وحاول مرة أخرى',true);}}
+        else{lockClear();lockSay(/disabled/.test(c)?'هذا الحساب موقوف':/too-many/.test(c)?'محاولات كثيرة، انتظر قليلًا ثم حاول مرة أخرى':authErr(e),true);}}
     }
   }finally{lockBusy=false;}
   if(ok)unlockApp();}
@@ -1871,7 +1871,7 @@ async function healSignIn(){if(healing)return;healing=true;const my=++healRun;le
     if(n.user&&n.pass){
       try{await fb.auth.signInWithEmailAndPassword(n.user,n.pass);return done('password');}
       catch(e){const c=String(e&&e.code||e);v=HEAL_FINAL.test(c)?'final':/network/.test(c)?'net':'busy';
-        if(v==='final'){lockNote=/disabled/.test(c)?'الحساب هذا موقوف':'كلمة السر تبدلت، اكتب الجديدة';try{Android.forgetPassword();}catch(_){}continue;}}
+        if(v==='final'){lockNote=/disabled/.test(c)?'هذا الحساب موقوف':'تغيّرت كلمة المرور، اكتب الجديدة';try{Android.forgetPassword();}catch(_){}continue;}}
     }else if(n.refreshToken&&n.uid){
       const c=await diagAskGoogle({refreshToken:n.refreshToken});if(my!==healRun)return;
       if(c==='GOOGLE_OK'){await putSavedSignIn(n);for(let k=0;k<12&&!fb.auth.currentUser;k++)await new Promise(r=>setTimeout(r,250));
@@ -1882,7 +1882,7 @@ async function healSignIn(){if(healing)return;healing=true;const my=++healRun;le
     }
     if(my!==healRun)return;
     if(v==='final'){stopHeal();try{Android.forgetLogin();}catch(e){}booting=false;try{localStorage.removeItem('ledger_last_uid');}catch(e){}if(!me||!fb.auth.currentUser)onUser(null);if(lockShown()&&lockNote&&!lockBusy)lockSay(lockNote,true);return;}
-    healSay(v==='net'?'النت ضعيف، ونرجّعوا دخولك بروحنا أول ما يمشي':'جوجل مش راده توا، نعاودوا بروحنا');
+    healSay(v==='net'?'الاتصال ضعيف، وسيُستعاد دخولك تلقائيًا عند تحسنه':'لا يستجيب خادم Google الآن، وستُعاد المحاولة تلقائيًا');
     await healWait([1000,3000,8000,20000,40000,60000][Math.min(i,5)]);
   }}
 
@@ -1915,13 +1915,14 @@ async function diagAskGoogle(sts){if(!sts||!sts.refreshToken)return 'NO_TOKEN';c
     return 'GOOGLE_OK';
   }catch(e){return 'NET_'+String(e&&e.name||'error');}}
 function diagCopy(){try{const i=JSON.parse(window.Android?.appInfo?.()||'{}');return (i.variant||'')+' '+(i.version||APP_BUILD_VERSION);}catch(e){return APP_BUILD_VERSION;}}
-function diagAgo(t){if(!t)return 'ما فيش';const m=Math.round((Date.now()-t)/60000);return m<1?'أقل من دقيقة':m<60?m+' دقيقة':m<1440?Math.round(m/60)+' ساعة':Math.round(m/1440)+' يوم';}
-const DIAG_TEXT={FIRST_SIGNIN:'أول دخول على هذا الجوال',NOT_SAVED:'آخر دخول ما انحفظش في الجوال',GONE_BEFORE_START:'الدخول انحفظ وراح قبل ما يفتح التطبيق',
-  LOGOUT_BUTTON:'طلعت بزر تسجيل الخروج',STORAGE_UNAVAILABLE:'تخزين الجوال مقفول على التطبيق',ORIGIN_CHANGED:'عنوان صفحة التطبيق تغيّر',
-  GOOGLE_OK:'جوجل تقبل الدخول، لكن فايربيس طلّعك',CHECKING:'نسأل جوجل…'};
+function arN(n,one,two,few,many){const h=n%100;return n===1?one:n===2?two:h>=3&&h<=10?n+' '+few:n+' '+many;}
+function diagAgo(t){if(!t)return 'لا يوجد';const m=Math.round((Date.now()-t)/60000);return m<1?'أقل من دقيقة':m<60?arN(m,'دقيقة','دقيقتين','دقائق','دقيقة'):m<1440?arN(Math.round(m/60),'ساعة','ساعتين','ساعات','ساعة'):arN(Math.round(m/1440),'يوم','يومين','أيام','يومًا');}
+const DIAG_TEXT={FIRST_SIGNIN:'أول دخول على هذا الهاتف',NOT_SAVED:'لم يُحفظ آخر دخول في الهاتف',GONE_BEFORE_START:'حُفظ الدخول ثم فُقد قبل فتح التطبيق',
+  LOGOUT_BUTTON:'خرجت بزر تسجيل الخروج',STORAGE_UNAVAILABLE:'تخزين الهاتف مغلق أمام التطبيق',ORIGIN_CHANGED:'عنوان صفحة التطبيق تغيّر',
+  GOOGLE_OK:'يقبل Google الدخول، لكن Firebase أخرجك',CHECKING:'جارٍ سؤال Google…'};
 function diagRender(){const el=document.getElementById('diagLine');if(!el)return;const d=diagGet(),r=d.lastReason||{};if(!r.code){el.textContent='';return;}
   if(/LOGOUT_BUTTON|FIRST_SIGNIN/.test(r.code)&&(lockShown()||lockOther)){el.textContent='';return;}   // his own logout is no news
-  const code=r.code,txt=DIAG_TEXT[code]||(/^(REFRESH|LOOKUP)_/.test(code)?'جوجل رفضت الدخول المحفوظ':/^NET_/.test(code)?'ما قدرناش نسألوا جوجل (النت)':'');
+  const code=r.code,txt=DIAG_TEXT[code]||(/^(REFRESH|LOOKUP)_/.test(code)?'رفض Google الدخول المحفوظ':/^NET_/.test(code)?'تعذّر سؤال Google (الإنترنت)':'');
   el.textContent=`السبب: ${code}${txt?' · '+txt:''} · آخر دخول قبل: ${diagAgo(d.lastSignInAt)} · النسخة: ${diagCopy()} · ${r.store||'-'}${d.origin&&d.origin!==location.origin?' · o!':''}`;}
 /* Why the saved sign-in is not in the page's storage. */
 function diagMissing(){const d=diagGet(),pre=diagPre||{};
@@ -1931,7 +1932,7 @@ function diagMissing(){const d=diagGet(),pre=diagPre||{};
   if(!d.lastSignInAt)return 'FIRST_SIGNIN';
   return d.savedAfterLogin===false?'NOT_SAVED':'GONE_BEFORE_START';}
 /* For the readiness page: how often the sign-in came back by itself, and why it was lost. */
-function healLine(){const d=diagGet(),h=d.lastHeal;return h?`الدخول رجع بروحه ${d.healCount||1} مرة، آخرها قبل ${diagAgo(h.at)} · السبب: ${h.code}`:'';}
+function healLine(){const d=diagGet(),h=d.lastHeal;return h?`استُعيد الدخول تلقائيًا ${arN(d.healCount||1,'مرة واحدة','مرتين','مرات','مرة')}، آخرها قبل ${diagAgo(h.at)} · السبب: ${h.code}`:'';}
 /* Called when Firebase says "signed out" at start. */
 async function diagExplain(){const d=diagGet();const pre=diagPre||{present:false};let code,store=pre.store||'';
   if(!pre.present&&d.lastReason&&d.lastReason.code&&d.lastReason.code!=='CHECKING'&&(d.lastReason.at||0)>(d.lastSignInAt||0)){diagRender();return d.lastReason.code;}   // keep the last reason until the next sign-in
