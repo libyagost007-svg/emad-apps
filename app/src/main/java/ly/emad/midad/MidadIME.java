@@ -30,7 +30,9 @@ public class MidadIME extends InputMethodService {
         h.postDelayed(reload, 150);
     };
     private ClipboardManager clipboard;
-    private final ClipboardManager.OnPrimaryClipChangedListener clipListener = this::onClip;
+    private final ClipboardManager.OnPrimaryClipChangedListener clipListener = () -> onClip(true);
+    /** 3.1.6: the time of the newest clip already taken into the history (ClipDescription's own timestamp). */
+    private long clipSeen = -1;
 
     @Override public void onCreate() {
         super.onCreate();
@@ -66,6 +68,9 @@ public class MidadIME extends InputMethodService {
         super.onStartInputView(info, restarting);
         editor.reset(info);
         kb.start(info);
+        // 3.1.6 his words «نلقاه في الحافظة بس يطول مايظهر»: a copy made while the keyboard was hidden is taken in as soon as the
+        // keyboard opens, from the clip itself, so it never waits for the phone's late notice (one read, no polling)
+        onClip(false);
         // 3.1.6: the newest code from رسائلي, while the keyboard is shown (nothing runs when it is hidden)
         if (Prefs.real(this).b(Prefs.OTP_STRIP, true)) otpSource.start(kb::setOtp);
         else kb.setOtp(null);
@@ -163,11 +168,20 @@ public class MidadIME extends InputMethodService {
         if (kb != null) h.post(reload);
     }
 
-    private void onClip() {
+    private void onClip(boolean notice) {
         String text;
         try {
+            if (clipboard == null) return;
+            ClipDescription head = clipboard.getPrimaryClipDescription();
+            long stamp = head == null ? 0 : head.getTimestamp();
+            if (head == null || (stamp > 0 && stamp <= clipSeen)) return;   // nothing new since the last one taken in
             ClipData d = clipboard.getPrimaryClip();
             if (d == null || d.getItemCount() == 0) return;
+            // the first look after the keyboard started takes a copy only from the last two minutes, so an old clip he may have
+            // cleared from the history doesn't come back each time the keyboard restarts
+            boolean first = clipSeen < 0;
+            clipSeen = Math.max(clipSeen, stamp);
+            if (first && !notice && System.currentTimeMillis() - stamp > 120_000L) return;
             ClipDescription desc = d.getDescription();
             if (desc != null && Build.VERSION.SDK_INT >= 33) {
                 PersistableBundle ex = desc.getExtras();
@@ -183,6 +197,6 @@ public class MidadIME extends InputMethodService {
         // 3.1.6: a verification code (رسائلي copies it too) stays out of the clipboard history
         if (kb != null && kb.isOtp(text)) return;
         try { ly.emad.midad.clip.ClipStore.onCopied(this, text); } catch (Throwable ignored) { }
-        try { ly.emad.midad.clip.CopyBubble.onCopied(this, text, Prefs.real(this)); } catch (Throwable ignored) { }
+        if (notice) try { ly.emad.midad.clip.CopyBubble.onCopied(this, text, Prefs.real(this)); } catch (Throwable ignored) { }
     }
 }

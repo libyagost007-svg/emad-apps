@@ -2794,6 +2794,50 @@ def s_copy_history():
     time.sleep(0.8)
     check(field_text() == "echo5cut", "and it pastes (%r)" % field_text())
     clear_field()
+    copy_timing_checks()
+
+
+def copy_timing_checks():
+    """3.1.6 his words «نلقاه في الحافظة بس يطول مايظهر»: with a full history (40 copies), a copy shows in the open clipboard
+    at once, and a copy made while the keyboard is hidden is there as soon as the keyboard opens. Timed, no waiting loops
+    in the app (the app reads the clip once when it opens)."""
+    if not set_prefs({"clip_max": 50}, "a big clipboard"):
+        return
+    if not ensure_kb():
+        bad("keyboard for the copy timing")
+        return
+    for i in range(40):
+        copy_ascii("fill%02d some longer text to make the history heavy %d" % (i, i * 7919))
+    clear_field()
+    ui.text_input("foxtrot6open")
+    st = open_clip()
+    if not check(st, "the clipboard opens with 40 copies", repr(kb.state().panel)):
+        return
+    t0 = time.time()
+    ui.sh("input keycombination 113 29; input keycombination 113 31")
+    st = kb.wait_state(lambda s: s.clips and s.clips[0]["text"] == "foxtrot6open", 6)
+    dt = time.time() - t0
+    say("   copy → top of the open clipboard: %.2f s" % dt)
+    check(st and dt < 1.5, "a copy shows at the top of the open clipboard in %.2f s (limit 1.5 s)" % dt, repr([c["text"] for c in kb.state().clips[:2]]))
+    close_panel()
+    clear_field()
+    ui.text_input("golf7hidden")
+    ui.key(4)                      # back: the keyboard hides, the field keeps its text
+    time.sleep(1.5)
+    ui.sh("input keycombination 113 29; input keycombination 113 31")
+    time.sleep(0.5)
+    FIELD["opened"] = False
+    if ensure_kb(clear=False):
+        t0 = time.time()
+        st = open_clip()
+        st = kb.wait_state(lambda s: s.clips and s.clips[0]["text"] == "golf7hidden", 6)
+        dt = time.time() - t0
+        check(st and dt < 4, "a copy made with the keyboard hidden is in the clipboard when it opens (%.1f s)" % dt,
+              repr([c["text"] for c in kb.state().clips[:2]]))
+        shot("copy-hidden")
+        close_panel()
+    clear_field()
+    set_prefs({"clip_max": None}, "clipboard size back")
 
 
 def open_clip(timeout=5):

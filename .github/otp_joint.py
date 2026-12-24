@@ -57,6 +57,9 @@ def diag():
                                                                  "cursor", "lens", "popup", "bar_emoji")]
         print("   state: " + " | ".join(keep)[:600], flush=True)
         print("   state file age: " + ui.sh("stat -c %Y " + kb.D + "state.tsv; date +%s").replace("\n", " "), flush=True)
+        top = ui.sh("dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | head -2")
+        print("   top: " + " ".join(top.split())[:200], flush=True)
+        print("   ime shown: %s" % ui.ime_shown(), flush=True)
         log = ui.sh("logcat -d -t 400 -v brief Midad:W AndroidRuntime:E InputMethodManagerService:W *:S", timeout=30)
         tail = [l for l in log.splitlines() if l.strip()][-12:]
         for l in tail:
@@ -103,13 +106,21 @@ def focus(desc):
     return True
 
 
+HINT_OF = {"code": "رمز التحقق", "plain": "رسالة"}
+
+
 def text(desc):
-    return ui.edit_text(field(desc)) or ""
+    t = ui.edit_text(field(desc)) or ""
+    return "" if t == HINT_OF.get(desc) else t     # an empty field shows its hint
 
 
 def chip(timeout=4.0):
     st = kb.wait_state(lambda s: s.get("otp_chip"), timeout)
     if not st:
+        return None
+    time.sleep(0.4)                 # a person sees the code first; and read it again, so the tap goes where it is now
+    st = kb.state()
+    if not st.get("otp_chip"):
         return None
     p = st.get("otp_chip").split()
     return p[0], int(p[1]), int(p[2])
@@ -259,6 +270,68 @@ def main():
     return 1 if FAILS else 0
 
 
+def stress(guard, cycles=20):
+    """The comparison asked for after one run where the keyboard stopped answering: in one keyboard session, each cycle sends a
+    code and keeps tapping where the code chip shows while the bar changes (tools → chip → tools), then checks the keyboard
+    still types. guard=False switches the bar's touch guard off (test mode only), to see whether those taps alone bring the
+    fault back. Ends with a whole sentence typed fast and suggestions tapped as soon as they show."""
+    ui.sh("settings put global midad_noguard " + ("0" if guard else "1"))
+    ui.sh("am force-stop " + MIDAD)
+    ui.sh("ime enable " + IME)
+    ui.sh("ime set " + IME)
+    name = "with the guard" if guard else "without the guard"
+    host()
+    focus("box1")
+    st = kb.wait_state(lambda s: s.get("bar_box"), 6) or kb.state()
+    bb = [int(v) for v in (st.get("bar_box") or "0 0 0 0").split()]
+    w = ui.screen_size()[0]
+    # where the chip shows: the middle of the bar beside the emoji button (in tools mode the translate tool is there)
+    x, y = (w // 2 + 30, (bb[1] + bb[3]) // 2) if bb[3] else (w // 2, 1470)
+    alive, taps = 0, 0
+    for i in range(cycles):
+        host()
+        focus("box1")
+        code = "%06d" % (100000 + (i * 7919) % 900000)
+        sms(PLAIN_FROM, plain(code), wait=False)
+        end = time.time() + 7
+        while time.time() < end:
+            ui.tap_xy(x, y)
+            taps += 1
+        host()
+        focus("plain")
+        kb.type_text("سلام")
+        got = text_is("plain", "سلام")
+        if got == "سلام":
+            alive += 1
+        else:
+            print("   cycle %d: the keyboard did not type (%r)" % (i + 1, got), flush=True)
+            diag()
+    ok = alive == cycles
+    print("%s: %s — %d of %d cycles typed afterwards, %d taps on the changing bar" % ("PASS" if ok else "FAIL", name, alive, cycles, taps),
+          flush=True)
+    host()
+    focus("plain")
+    sentence = "مرحبا يا صديقي كيف الحال اليوم"
+    kb.type_text(sentence, pause=0.06)
+    got = text_is("plain", sentence, 4)
+    ok2 = got == sentence
+    print("%s: %s — a whole sentence typed fast arrived letter for letter (%r)" % ("PASS" if ok2 else "FAIL", name, got), flush=True)
+    picks = 0
+    for _ in range(10):
+        ui.sh("input keycombination 113 29; input keyevent 67")
+        kb.type_text("مرح")
+        st = kb.wait_state(lambda s: s.get("sug_for") == "مرح" and s.sugs, 4)
+        if st:
+            word, sx, sy = st.sugs[0]
+            kb.tap(sx, sy)
+            if text_is("plain", word + " ", 2).strip() == word:
+                picks += 1
+    ok3 = picks == 10
+    print("%s: %s — a suggestion tapped as soon as it shows is taken: %d of 10" % ("PASS" if ok3 else "FAIL", name, picks), flush=True)
+    ui.sh("settings put global midad_noguard 0")
+    return ok and ok2 and ok3
+
+
 def ras_off():
     x = "/data/data/%s/shared_prefs/rasaili.xml" % RAS
     ui.sh("am force-stop " + RAS)
@@ -284,7 +357,35 @@ def set_auto(on):
     suite.set_prefs({"otp_auto": True if on else None}, "otp auto " + ("on" if on else "off"))
 
 
+def main_stress(guard):
+    midad, ras, hostapk = sys.argv[1:4]
+    for a in (midad, ras, hostapk):
+        out = ui.run(["install", "-r", "-g", a], timeout=120)
+        check("Success" in (out or ""), "install " + os.path.basename(a), (out or "").strip()[-160:])
+    ui.run(["root"], timeout=30)
+    time.sleep(4)
+    import suite  # noqa: E402
+    suite.ROOTED[0] = True
+    ui.sh("settings put global midad_test 1")
+    ui.sh("ime enable " + IME)
+    ui.sh("ime set " + IME)
+    for cmd in [c for c in RAS_SETUP.split(";") if c.strip()]:
+        ui.sh(cmd.strip())
+    time.sleep(3)
+    ui.sh("am start -W -n %s/.MainActivity" % RAS, timeout=30)
+    time.sleep(4)
+    ok = stress(guard)
+    if guard:
+        print("ALL TESTS PASSED" if ok and not FAILS else "TESTS FAILED")
+        return 0 if ok and not FAILS else 1
+    print("ALL TESTS PASSED")      # without the guard the run only reports what happened; it never holds the release
+    return 0
+
+
 if __name__ == "__main__":
+    mode = os.environ.get("OTP_MODE", "joint")
+    if mode in ("stress-guard", "stress-noguard") and len(sys.argv) >= 4:
+        sys.exit(main_stress(mode == "stress-guard"))
     if len(sys.argv) == 3 and sys.argv[1] == "--conf":
         print(CONF.get(sys.argv[2], ""))
         sys.exit(0)

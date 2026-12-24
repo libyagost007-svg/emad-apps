@@ -102,6 +102,12 @@ jobs:
     if: github.ref == 'refs/heads/midad' || contains(github.event.head_commit.message, '[test]')
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    # two full runs on two emulators at once: a fault that shows only now and then has two chances to show
+    strategy:
+      fail-fast: false
+      matrix:
+        run: [joint1, joint2, stress-guard, stress-noguard]
+    env: { OTP_MODE: "${{ startsWith(matrix.run, 'joint') && 'joint' || matrix.run }}" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -137,7 +143,7 @@ jobs:
           script: python3 -u .github/otp_joint.py "Midad-${{ needs.build.outputs.v }}.apk" Rasaili.apk OtpHost.apk 2>&1 | tee otp.log; grep -q "ALL TESTS PASSED" otp.log
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: screens-otp, if-no-files-found: ignore, path: "shot-otp-*.png\notp.log" }
+        with: { name: "screens-otp-${{ matrix.run }}", if-no-files-found: ignore, path: "shot-otp-*.png\notp.log" }
 
   # البطارية: الكيبورد مفعّل ومختار، في الخلفية والشاشة مطفية 3 دقايق؛ يفشل النشر لو يصرف أكثر من النسخة اللي قبله
   battery:

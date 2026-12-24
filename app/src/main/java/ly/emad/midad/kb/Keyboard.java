@@ -226,6 +226,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         hideLens();
         kv.configure(design, page, lang, src);
         kv.smartTouch = src.b(Prefs.SMART_TOUCH, false);
+        bar.guard = !noGuardForTest();
         updateKv();
         // panels are built again with the new colours/settings
         String open = panel == null ? null : panel.id();
@@ -490,6 +491,13 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     /** 3.1.6 smart touch: {letter typed, letter tapped, text before the cursor right after} — one ⌫ then types the tapped one. */
     private String[] smartUndo;
     String smartLast = "";                       // test hook: «tapped>typed» of the last choice
+
+    private boolean noGuardForTest() {
+        try {
+            return ly.emad.midad.core.TestMode.on(ctx)
+                    && "1".equals(android.provider.Settings.Global.getString(ctx.getContentResolver(), "midad_noguard"));
+        } catch (Throwable t) { return false; }
+    }
 
     private boolean smartOn() {
         return src.b(Prefs.SMART_TOUCH, false) && SmartTouch.fieldAllows(info == null ? 0x1 : info.inputType) && !noCorrect
