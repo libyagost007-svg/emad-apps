@@ -63,7 +63,16 @@ final class Pages {
                     slider(Prefs.SUG_COUNT, 3, 1, 7, 1, "", "عدد الاقتراحات", "عدد الكلمات التي تظهر فوق الحروف"),
                     sw(Prefs.LY_EAST, true, "كلمات ليبية شرقية", "من القاموس الليبي، وتظهر في الاقتراحات"),
                     sw(Prefs.LY_WEST, true, "كلمات ليبية غربية", null),
-                    sw(Prefs.PREFIX_LEARN, true, "يتعلم من أول حرفين", "تظهر الكلمة التي تختارها أولًا في المرة القادمة عندما تكتب الحرفين الأولين نفسيهما"),
+                    sw(Prefs.PREFIX_LEARN, true, "يتعلم من أول حرفين", "تظهر الكلمة التي تختارها أولًا في المرة القادمة عندما تكتب الحرفين الأولين نفسيهما")));
+            col.addView(Ui.section(c, "التصحيح"));
+            col.addView(group(sw(Prefs.AUTOCORRECT, true, "التصحيح التلقائي", "يصحّح الأخطاء ولا يغيّر الكلمات الليبية إلى الفصحى")));
+            col.addView(Ui.section(c, "الأزرار"));
+            col.addView(group(
+                    sw(Prefs.NUMBER_ROW, true, "صف الأرقام", "صف من 1 إلى 0 فوق الحروف"),
+                    sw(Prefs.SYMBOL_HINTS, true, "الرموز في زوايا الحروف", "تُكتب بالضغط المطوّل والاختيار")));
+            // 3.1.6: the new groups go last, so the settings he knows keep their places on the page
+            col.addView(Ui.section(c, "في الشريط"));
+            col.addView(group(
                     sw(Prefs.EMOJI_SUG, true, "الرموز التعبيرية والأعلام في الاقتراحات", "اكتب اسم دولة ليظهر علمها، أو كلمة مثل «حب» ليظهر رمزها"),
                     sw(Prefs.INLINE_AUTOFILL, true, "اقتراحات الملء التلقائي في الشريط",
                             "كلمات المرور والعناوين التي تحفظها خدمة الملء في الهاتف. ترسمها الخدمة نفسها، ولا يقرأ مِداد محتواها ولا يحفظه")));
@@ -76,12 +85,6 @@ final class Pages {
             col.addView(Ui.section(c, "الكتابة الذكية"));
             col.addView(group(sw(Prefs.SMART_TOUCH, false, "اللمس الذكي",
                     "عند الضغط بين حرفين يختار الحرف الذي يكمل كلمة، والحذف مرة واحدة يعيد الحرف الذي ضغطته. لا يعمل في خانات كلمات المرور والأرقام والبريد والروابط")));
-            col.addView(Ui.section(c, "التصحيح"));
-            col.addView(group(sw(Prefs.AUTOCORRECT, true, "التصحيح التلقائي", "يصحّح الأخطاء ولا يغيّر الكلمات الليبية إلى الفصحى")));
-            col.addView(Ui.section(c, "الأزرار"));
-            col.addView(group(
-                    sw(Prefs.NUMBER_ROW, true, "صف الأرقام", "صف من 1 إلى 0 فوق الحروف"),
-                    sw(Prefs.SYMBOL_HINTS, true, "الرموز في زوايا الحروف", "تُكتب بالضغط المطوّل والاختيار")));
             return scroll(col);
         }
     }
