@@ -564,6 +564,14 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         CharSequence b = editor.before(4000), a = editor.after(4000);
         String bs = b == null ? "" : b.toString(), as = a == null ? "" : a.toString();
         int start = s[0] >= 0 ? Math.min(s[0], s[1]) : -1;
+        if (bs.isEmpty() && as.isEmpty() && start != 0) {
+            // the field answered with nothing (it can, for a moment, right after a panel closed): ask once more, or the lens
+            // opens on an empty text and can't move
+            b = editor.before(4000);
+            a = editor.after(4000);
+            bs = b == null ? "" : b.toString();
+            as = a == null ? "" : a.toString();
+        }
         if (start >= 0 && s[0] != s[1]) {
             // a selection: the lens starts at its start
             CharSequence sel = editor.selected();
@@ -861,6 +869,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         s.append("numrow ").append(src.b(Prefs.NUMBER_ROW, true) ? 1 : 0).append('\n');
         s.append("design ").append(KeyboardView.clean(design.name)).append('\n');
         s.append("lens ").append(lensActive && popups.lensShown() ? 1 : 0).append('\n');
+        if (lensActive) s.append("lens_text ").append(lensText.length()).append(' ').append(lensCur).append('\n');
         if (lensActive && popups.lensShown()) {
             RectF lb = popups.lensBox();
             popups.getLocationOnScreen(loc);

@@ -2045,8 +2045,13 @@ def s_editor_heavy():
                 for _ in range(5):
                     time.sleep(1.0)
                     cells = long_cells()
-                    dt = ui.dock_top(ui.dump())
-                    if cells and (dt is None or max(c[1] for c in cells) + ui.dp(34) < dt):
+                    x = ui.dump()
+                    dt = ui.dock_top(x)
+                    # 3.1.3: the big keyboard sits under the card: a touch on it would take a key, not the letter
+                    cv = ui.find("desc:لوحة تعديل الأزرار", x)
+                    lim = min([v for v in (dt, cv.y1 if cv is not None else None) if v is not None] or [None]) \
+                        if (dt is not None or cv is not None) else None
+                    if cells and (lim is None or max(c[1] for c in cells) + ui.dp(34) < lim):
                         break
                     ui.scroll(True, ed_avoid(), frac=0.2)
                 time.sleep(1.0)
@@ -3590,9 +3595,15 @@ def s_conflicts():
     # the lens
     c0 = kb.state().cursor
     held, _ = lens_slide(1.1)
+    first = held
     if not (held and held.cursor not in (None, c0)):
         held, _ = lens_slide(-1.1)
-    check(held and held.lens == 1 and held.cursor != c0, "conflict: the lens moves the cursor", repr(held))
+    if not check(held and held.lens == 1 and held.cursor != c0, "conflict: the lens moves the cursor", repr(held)):
+        # what the lens had to work with (length of its text, its cursor), the space key and the key width
+        sp = space_key(kb.keys())
+        say("   lens: c0 %r, 1st %r (text %r), 2nd text %r, space %r, unit %r" % (
+            c0, first and first.cursor, first and first.get("lens_text"), held and held.get("lens_text"),
+            sp and (sp.cx, sp.w), kb.unit_w()))
     cursor_to_end()
     same("lens (cursor back to the end)")
     # his phrase and a learned pick show, nothing is typed by them
