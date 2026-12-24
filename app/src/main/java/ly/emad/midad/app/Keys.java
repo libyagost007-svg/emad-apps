@@ -48,6 +48,12 @@ public final class Keys {
         b(Prefs.CLIP_SCREENS, true);
         b(Prefs.CLIP_LAST_TOP, false);
         b(Prefs.CLIP_CHIP, true);
+        // 3.1.6 (his «لما نحفظ تغيير يقولي لايوجد شي للحفظ»): these four were missing here, so the draft ignored their switches
+        // and choices on the settings pages: the pills, the clipboard lock, the settings font and the app's colour.
+        b(Prefs.EDIT_ROW, true);
+        b(Prefs.CLIP_LOCK, false);
+        s(Prefs.FONT, ly.emad.midad.core.Style.DEFAULT_FONT);
+        s(Prefs.ACCENT, ly.emad.midad.core.Style.DEFAULT_ACCENT);
         s(Prefs.EMOJI_STYLE, "system");
         b(Prefs.PREVIEW, true);
         i(Prefs.PREVIEW_SPEED, 100);

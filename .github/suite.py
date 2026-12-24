@@ -3259,7 +3259,13 @@ def edit_row_switch_checks():
     sw, st = state_of()
     check(st == "متوقف", "after a tap it says «متوقف» (%r)" % st)
     shot("switch-off")
+    cnt, sel = save_state()
+    # 3.1.5 ignored this switch: «حفظ» then said «لا توجد تعديلات جديدة» (his words «يقولي لايوجد شي للحفظ»)
+    check(cnt >= 1 or sel, "the page counts the switch as a change to save (count %d, حفظ selected %s)" % (cnt, sel))
     check(press_save(), "«حفظ» saves the switch")
+    check(ui.find("~لا توجد تعديلات") is None, "«حفظ» doesn't say there is nothing to save")
+    check(read_prefs_xml().find('name="edit_row" value="false"') >= 0 if ROOTED[0] else True,
+          "the saved settings file holds the pills off", read_prefs_xml()[:300] if ROOTED[0] else "")
     FIELD["opened"] = False
     if not ensure_kb():
         bad("keyboard after turning the pills off")
