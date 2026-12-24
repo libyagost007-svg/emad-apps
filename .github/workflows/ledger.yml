@@ -107,11 +107,15 @@ jobs:
         uses: actions/upload-artifact@v4
         with: { name: "shots-${{ matrix.flavor }}", path: "shots/", if-no-files-found: ignore }
 
-  battery:
-    name: البطارية مقارنة بنسخة مانوس 1.0.28
+  # One 3-minute reading swings by a third from run to run, so three machines measure both versions and the medians are compared (same limits).
+  battery-measure:
+    name: قياس البطارية (${{ matrix.sample }} من 3)
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix: { sample: [1, 2, 3] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -133,11 +137,23 @@ jobs:
             python3 .github/tools/battery-check.py measure ci/old-1.0.28.apk battery-old.json 180 && cp battery-raw.txt battery-raw-old.txt || true
             adb uninstall ly.ledger.app || true
             python3 .github/tools/battery-check.py measure "$(find apks -name app-manager-release.apk)" battery.json 180
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "battery-sample-${{ matrix.sample }}", path: "battery*.json\nbattery*.txt", retention-days: 3, if-no-files-found: ignore }
+
+  battery:
+    name: البطارية مقارنة بنسخة مانوس 1.0.28
+    needs: battery-measure
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { pattern: "battery-sample-*", path: samples }
+      - run: python3 ci/battery-median.py samples
       - name: Not more than the previous release, and not more than 1.0.28
         env: { GH_TOKEN: "${{ github.token }}", COMMIT_MSG: "${{ github.event.head_commit.message }}" }
         run: |
-          echo "== 1.0.28 (Manus)"; cat battery-raw-old.txt || true; python3 .github/tools/battery-check.py report battery-old.json || true
-          echo "== new"; cat battery-raw.txt || true
+          echo "== 1.0.28 (Manus)"; python3 .github/tools/battery-check.py report battery-old.json || true
           python3 .github/tools/battery-check.py compare ledger-v battery.json
           python3 ci/battery-vs-old.py battery-old.json battery.json
       - if: always()

@@ -587,7 +587,10 @@ public class DeviceTest {
 
     ActivityScenario<MainActivity> openOnTestServer(String mode) throws Exception {
         org.junit.Assume.assumeTrue("only in the real sign-in pass", mode.equals(signinArg()));
-        MainActivity.pageStartScript = TO_TEST_SERVER;
+        // The test server does not cancel old sign-ins when a password changes; Google does, with exactly this answer.
+        boolean refuse = "true".equals(InstrumentationRegistry.getArguments().getString("refuse"));
+        MainActivity.pageStartScript = !refuse ? TO_TEST_SERVER : TO_TEST_SERVER + ";(()=>{const g=window.fetch;window.fetch=function(u,o){const s=String(u&&u.url||u);"
+                + "if(/securetoken\\.googleapis|accounts:lookup/.test(s))return Promise.resolve(new Response(JSON.stringify({error:{code:400,message:'TOKEN_EXPIRED'}}),{status:400,headers:{'content-type':'application/json'}}));return g.apply(window,arguments);};})()";
         return openPage();
     }
 

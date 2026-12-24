@@ -28,9 +28,9 @@ AS=http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1
 adm() { curl -s --noproxy '*' -XPOST "$AS/$1" -H 'authorization: Bearer owner' -H 'content-type: application/json' -d "$2"; }
 UID_=$(adm "accounts:signUp?key=k" '{"email":"0917776655@ledger-users.app","password":"482913"}' | python3 -c 'import json,sys;print(json.load(sys.stdin)["localId"])')
 adb reverse tcp:9099 tcp:9099
-step() { # name, mode, test
+step() { # name, mode, test, extra
   adb shell am force-stop "$PKG"; sleep 1
-  adb shell am instrument -w -r -e signin "$2" -e why "$1" -e class "ly.ledger.app.DeviceTest#$3" "$PKG.test/androidx.test.runner.AndroidJUnitRunner" > "shots/$F/signin-$1.txt" 2>&1
+  adb shell am instrument -w -r -e signin "$2" -e why "$1" $4 -e class "ly.ledger.app.DeviceTest#$3" "$PKG.test/androidx.test.runner.AndroidJUnitRunner" > "shots/$F/signin-$1.txt" 2>&1
   if grep -q "OK (1 test)" "shots/$F/signin-$1.txt" && ! grep -q "STATUS_CODE: -[34]" "shots/$F/signin-$1.txt"; then echo "PASS sign-in: $1" | tee -a "shots/$F/signin.txt"
   else echo "::error::sign-in: $1 failed"; echo "FAIL sign-in: $1" >> "shots/$F/signin.txt"; grep -E "stack=|Assert|Error" "shots/$F/signin-$1.txt" | head -5; SFAIL=1; fi
 }
@@ -47,7 +47,11 @@ step logout-button out m3_logout
 step after-logout card m4_loginCard
 step typed-again in m1_realSignIn
 adm "projects/legal-9ff40/accounts:update" "{\"localId\":\"$UID_\",\"password\":\"999999\"}" > /dev/null; sleep 2
-step password-changed-elsewhere card m4_loginCard
+step password-changed-elsewhere card m4_loginCard "-e refuse true"
+adm "projects/legal-9ff40/accounts:update" "{\"localId\":\"$UID_\",\"password\":\"482913\"}" > /dev/null; sleep 2
+step typed-a-third-time in m1_realSignIn
+adm "projects/legal-9ff40/accounts:update" "{\"localId\":\"$UID_\",\"disableUser\":true}" > /dev/null; sleep 1
+step account-disabled card m4_loginCard
 adb logcat -d -s LedgerTest:I | grep PROOF | tail -12 | tee "shots/$F/signin-proof.txt"
 adb pull "/sdcard/Android/data/$PKG/files/shots/." "shots/$F/" > /dev/null 2>&1 || true
 adb reverse --remove-all
