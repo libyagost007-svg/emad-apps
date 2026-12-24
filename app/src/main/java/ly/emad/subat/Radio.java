@@ -102,8 +102,27 @@ final class Radio {
         }
     }
 
+    // «إدارة» 1.1: تغيّر الإشارة يجي واجد؛ نجمعوه في الذاكرة ونكتبوه دفعة وحدة (كل 15 دقيقة أو 40 تغيير)
+    // بدل ما نعاودوا كتابة سجل 3 أيام كامل على الذاكرة مع كل تغيير. المكالمات تنكتب على طول.
+    static final long FLUSH_MS = 15 * 60_000L;
+    static final int FLUSH_N = 40;
+    private static final List<String> pending = new ArrayList<>();
+    private static long pendingSince;
+    static volatile int writes;
+
     private static synchronized void put(Context c, String entry) {
         long now = System.currentTimeMillis();
+        if (pending.isEmpty()) pendingSince = now;
+        pending.add(now + "|" + entry);
+        if (!entry.startsWith("c:") && pending.size() < FLUSH_N && now - pendingSince < FLUSH_MS) return;
+        flush(c);
+    }
+
+    /** يكتب اللي متجمع (قبل أي قراءة للسجل، ومع وقوف الخدمة). */
+    static synchronized void flush(Context c) {
+        if (pending.isEmpty()) return;
+        long now = System.currentTimeMillis();
+        writes++;
         String s = log(c).getString("log", "");
         StringBuilder b = new StringBuilder();
         for (String e : s.split(";")) {
@@ -111,11 +130,17 @@ final class Radio {
             if (k <= 0) continue;
             try { if (now - Long.parseLong(e.substring(0, k)) < KEEP) b.append(e).append(';'); } catch (NumberFormatException ignored) { }
         }
-        b.append(now).append('|').append(entry);
+        for (String e : pending) b.append(e).append(';');
+        pending.clear();
+        if (b.length() > 0 && b.charAt(b.length() - 1) == ';') b.setLength(b.length() - 1);
         log(c).edit().putString("log", b.toString()).apply();
     }
 
+    /** للتجارب: كم تغيير مستني الكتابة. */
+    static synchronized int pendingCount() { return pending.size(); }
+
     static Map<Integer, Drain.Line> lines(Context c, long t0, long t1) {
+        flush(c);
         List<long[]> l = new ArrayList<>();
         Map<Integer, String> labels = new HashMap<>();
         for (String e : log(c).getString("log", "").split(";")) {
@@ -130,6 +155,7 @@ final class Radio {
     }
 
     static long callMs(Context c, long t0, long t1) {
+        flush(c);
         List<long[]> l = new ArrayList<>();
         for (String e : log(c).getString("log", "").split(";")) {
             String[] p = e.split("[|:]");
@@ -144,6 +170,53 @@ final class Radio {
             NetworkStatsManager ns = c.getSystemService(NetworkStatsManager.class);
             NetworkStats.Bucket b = ns.querySummaryForDevice(mobile ? ConnectivityManager.TYPE_MOBILE : ConnectivityManager.TYPE_WIFI, null, t0, t1);
             return b == null ? -1 : b.getRxBytes() + b.getTxBytes();
+        } catch (Throwable t) { return -1; }
+    }
+
+    /**
+     * نت كل تطبيق وهو في الخلفية في فترة: الباكدج ← {خط، واي فاي} بالبايت. يحتاج إذن بيانات الاستخدام بس.
+     * هذا اللي يفرّق تطبيق يخدم في الخلفية من تطبيق خدمته موجودة ونايمة.
+     */
+    static Map<String, long[]> bgBytesByApp(Context c, long t0, long t1) {
+        Map<String, long[]> out = new HashMap<>();
+        android.content.pm.PackageManager pm = c.getPackageManager();
+        Map<Integer, String> names = new HashMap<>();
+        for (int k = 0; k < 2; k++) {
+            NetworkStats st = null;
+            try {
+                NetworkStatsManager ns = c.getSystemService(NetworkStatsManager.class);
+                st = ns.querySummary(k == 0 ? ConnectivityManager.TYPE_MOBILE : ConnectivityManager.TYPE_WIFI, null, t0, t1);
+                NetworkStats.Bucket b = new NetworkStats.Bucket();
+                while (st.hasNextBucket()) {
+                    st.getNextBucket(b);
+                    if (b.getState() != NetworkStats.Bucket.STATE_DEFAULT) continue; // الخلفية بس
+                    int uid = b.getUid();
+                    if (uid < android.os.Process.FIRST_APPLICATION_UID) continue;
+                    String pkg = names.get(uid);
+                    if (pkg == null && !names.containsKey(uid)) {
+                        String[] ps = null;
+                        try { ps = pm.getPackagesForUid(uid); } catch (RuntimeException ignored) { }
+                        pkg = ps == null || ps.length == 0 ? null : ps[0];
+                        names.put(uid, pkg);
+                    }
+                    if (pkg == null) continue;
+                    long[] v = out.get(pkg);
+                    if (v == null) { v = new long[2]; out.put(pkg, v); }
+                    v[k] += b.getRxBytes() + b.getTxBytes();
+                }
+            } catch (Throwable ignored) {
+            } finally { if (st != null) try { st.close(); } catch (Throwable ignored) { } }
+        }
+        return out;
+    }
+
+    /** وقت معالج تطبيقنا (ms) في آخر windowMs، مقاس من العملية نفسها. */
+    static long ownCpuMs(long windowMs) {
+        try {
+            long cpu = android.os.Process.getElapsedCpuTime();
+            long up = android.os.SystemClock.elapsedRealtime() - android.os.Process.getStartElapsedRealtime();
+            if (cpu <= 0 || up <= 0) return -1;
+            return up <= windowMs ? cpu : Math.round(cpu * (double) windowMs / up);
         } catch (Throwable t) { return -1; }
     }
 

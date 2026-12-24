@@ -56,6 +56,9 @@ public class MainActivity extends Activity {
     private final String[] TABS = {"الخطوط", "البيانات", "الشبكة", "المراقبة", "الأزرار"};
     private final View[] tabViews = new View[5];
     private final LinearLayout[] cols = new LinearLayout[5];
+    /** للتجارب: عمود التبويب الداخلي (0 الخطوط … 4 الأزرار) وزر القفل. */
+    LinearLayout colForTest(int i) { return cols[i]; }
+    View bigForTest() { return big; }
 
     private int dp(float v) { return Ui.dpi(this, v); }
 
@@ -94,7 +97,7 @@ public class MainActivity extends Activity {
         for (int i = 0; i < 5; i++) {
             // كل تبويب كامل في الشاشة بدون سكرول: لو المحتوى أطول من الشاشة يصغر شوية باش يدخل كله
             FitFrame sv = new FitFrame(this);
-            LinearLayout c = new LinearLayout(this);
+            GrowCol c = new GrowCol(this);
             c.setOrientation(LinearLayout.VERTICAL);
             c.setPadding(dp(16), dp(4), dp(16), dp(12));
             sv.addView(c, new FrameLayout.LayoutParams(-1, -2));
@@ -316,6 +319,7 @@ public class MainActivity extends Activity {
         bl.topMargin = dp(6);
         linesCol.addView(big, bl);
         big.setOnClickListener(v -> act());
+        ((GrowCol) linesCol).grow(big, dp(36));
 
         // بطاقاتي وأرقامي تحت زر القفل، و«رصيد» تحتهم
         LinearLayout quick = new LinearLayout(this);
@@ -325,12 +329,15 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams ql = new LinearLayout.LayoutParams(-1, -2);
         ql.topMargin = dp(12);
         linesCol.addView(quick, ql);
+        ((GrowCol) linesCol).grow(quick.getChildAt(0), dp(14));
+        ((GrowCol) linesCol).grow(quick.getChildAt(1), dp(14));
 
         View bal = quickEntry("رصيد", "رصيدك ونتك لكل خط، وتعبئة الكرت", ly.emad.roam.rased.RasedActivity.class);
         bal.setTag("entry.rased");
         LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-1, -2);
         rl.topMargin = dp(10);
         linesCol.addView(bal, rl);
+        ((GrowCol) linesCol).grow(bal, dp(14));
     }
 
     /** فراغ مرن: يدفّ أزرار التحكم لتحت لما الشاشة فيها مكان. */
@@ -1030,6 +1037,68 @@ public class MainActivity extends Activity {
         press(c);
         c.setOnClickListener(v -> { Ui.buzz(this, false); startActivity(new Intent(this, to)); overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out); });
         return c;
+    }
+
+    /**
+     * عمود التبويب في «إدارة» 1.1: لما الشاشة فيها فراغ (الفراغ المرن «spacer»)، ما يمشيش كله فوق الأزرار.
+     * خُمس الفراغ يكبّر كل زر مسجّل (لين حده)، و40% من الباقي تحت الأزرار (حده 72dp) فيترفعوا عن الشريط،
+     * والباقي يقعد بين البيانات (فوق) والأزرار. لو ما فيش فراغ، يقعد زي ما هو (والإطار يصغّر لو لزم).
+     */
+    static final class GrowCol extends LinearLayout {
+        private final java.util.ArrayList<View> gv = new java.util.ArrayList<>();
+        private final java.util.ArrayList<int[]> gp = new java.util.ArrayList<>(); // {الطول الأصلي, الحد}
+        int lastGap, lastExtra;
+
+        GrowCol(Context c) { super(c); }
+
+        void grow(View v, int cap) { gv.add(v); gp.add(new int[]{v.getLayoutParams().height, cap}); }
+
+        private boolean hasSpacer() {
+            for (int i = 0; i < getChildCount(); i++) if ("spacer".equals(getChildAt(i).getTag()) && getChildAt(i).getVisibility() != GONE) return true;
+            return false;
+        }
+
+        private void reset() {
+            for (int i = 0; i < gv.size(); i++) gv.get(i).getLayoutParams().height = gp.get(i)[0];
+        }
+
+        @Override protected void onMeasure(int wSpec, int hSpec) {
+            reset();
+            lastGap = 0; lastExtra = 0;
+            if (MeasureSpec.getMode(hSpec) != MeasureSpec.EXACTLY || !hasSpacer()) { super.onMeasure(wSpec, hSpec); return; }
+            int h = MeasureSpec.getSize(hSpec);
+            super.onMeasure(wSpec, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+            int extra = h - getMeasuredHeight();
+            if (extra <= 0) { super.onMeasure(wSpec, hSpec); return; }
+            lastExtra = extra;
+            int used = 0;
+            for (int i = 0; i < gv.size(); i++) {
+                View v = gv.get(i);
+                if (v.getVisibility() == GONE || v.getParent() == null) continue;
+                int add = Math.min(gp.get(i)[1], extra / 5);
+                v.getLayoutParams().height = v.getMeasuredHeight() + add;
+                used += add;
+            }
+            // زرّين في صف واحد يكبروا مع بعض: نحسبوا الزيادة مرة وحدة للصف
+            used -= rowDup();
+            int rem = Math.max(0, extra - used);
+            int gap = Math.min((int) (rem * 0.4f), (int) (getResources().getDisplayMetrics().density * 72));
+            lastGap = gap;
+            super.onMeasure(wSpec, MeasureSpec.makeMeasureSpec(h - gap, MeasureSpec.EXACTLY));
+            setMeasuredDimension(getMeasuredWidth(), h);
+        }
+
+        /** الزيادة اللي انحسبت مرتين لأزرار في نفس الصف. */
+        private int rowDup() {
+            int dup = 0;
+            java.util.HashSet<Object> seen = new java.util.HashSet<>();
+            for (int i = 0; i < gv.size(); i++) {
+                View v = gv.get(i);
+                if (v.getParent() == this || v.getVisibility() == GONE) continue;
+                if (!seen.add(v.getParent())) dup += Math.min(gp.get(i)[1], lastExtra / 5);
+            }
+            return dup;
+        }
     }
 
     /**

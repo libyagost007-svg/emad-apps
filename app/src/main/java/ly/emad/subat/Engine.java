@@ -43,6 +43,9 @@ public final class Engine {
         long bg = -1;
         long bgOff;
         int startsOff;
+        /** «إدارة» 1.1: كلفة الشغل الفعلي في الخلفية آخر 24 ساعة (mAh تقريبي: تصحيات ونت)؛ الخدمة النايمة صفر. */
+        double busy;
+        long[] bgBytes;
     }
 
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences("subat", Context.MODE_PRIVATE); }
@@ -131,10 +134,12 @@ public final class Engine {
         for (long v : st.values()) from = Math.min(from, v);
         from = Math.max(from, now - 3 * DAY);
         Meter.Result day = null, since = null;
+        Map<String, long[]> dayBytes = new java.util.HashMap<>();
         boolean ua = usageAccess(c);
         if (ua) {
             List<Meter.Ev> evs = events(c, from - 3 * 3_600_000L, now);
             day = Meter.compute(evs, now - DAY, now, screenOn(c));
+            dayBytes = Radio.bgBytesByApp(c, now - DAY, now);
             since = Meter.compute(evs, from, now, screenOn(c));
         }
         // من نوّمناه ثم اشتغل (فتحته أو شغّله غيره) يرجع نشط
@@ -169,6 +174,8 @@ public final class Engine {
                 a.bg = s.bgMs();
                 a.bgOff = s.bgOffMs;
                 a.startsOff = s.startsOff;
+                a.bgBytes = dayBytes.get(pkg);
+                a.busy = Drain.bgCost(s, a.bgBytes);
             }
             out.add(a);
         }

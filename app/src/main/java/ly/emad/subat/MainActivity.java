@@ -36,6 +36,14 @@ import java.util.concurrent.Executors;
 
 
 public class MainActivity extends Activity {
+    // «إدارة»: السحب يمين ويسار يكمّل للتبويبات اللي بعد/قبل
+    private ly.emad.idara.Tabs.Swiper idaraSwipe;
+    @Override public boolean dispatchTouchEvent(android.view.MotionEvent e) {
+        if (idaraSwipe == null) idaraSwipe = new ly.emad.idara.Tabs.Swiper(this, ly.emad.idara.Tabs.APPS);
+        if (idaraSwipe.onTouch(e, getWindow())) return true;
+        return super.dispatchTouchEvent(e);
+    }
+
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final ExecutorService bg = Executors.newSingleThreadExecutor();
 
@@ -340,12 +348,13 @@ public class MainActivity extends Activity {
             if (!query.isEmpty() && !a.label.toLowerCase(Locale.ROOT).contains(query) && !a.pkg.contains(query)) continue;
             if (listTab == 0 && !dormant(a)) continue;
             if (listTab == 1 && dormant(a)) continue;
-            if (listTab == 2 && a.bg <= 0) continue;
+            // «الأكثر شغلًا»: بالشغل الفعلي (تصحيات ونت في الخلفية)، مش بطول بقاء الخدمة
+            if (listTab == 2 && a.busy <= 0) continue;
             shown.add(a);
         }
         if (listTab == 0) shown.sort((x, y) -> x.label.compareToIgnoreCase(y.label));
         else shown.sort((x, y) -> {
-            int c = Long.compare(y.bg, x.bg);
+            int c = listTab == 2 ? Double.compare(y.busy, x.busy) : Long.compare(y.bg, x.bg);
             return c != 0 ? c : x.label.compareToIgnoreCase(y.label);
         });
         if (listTab == 2 && shown.size() > 10) shown.subList(10, shown.size()).clear();
@@ -484,6 +493,12 @@ public class MainActivity extends Activity {
         long t = 0;
         for (Engine.App a : all) if (a.bg > 0) t += a.bg;
         return t;
+    }
+
+    private double maxBusy() {
+        double m = 0;
+        for (Engine.App a : all) m = Math.max(m, a.busy);
+        return m;
     }
 
     private long maxBg() {
@@ -656,10 +671,16 @@ public class MainActivity extends Activity {
             else if (a.slept) { badge.setText("نائم"); badge.setTextColor(Ui.GOLD1); badge.setBackground(Ui.round(root.getContext(), 0x22C79A3E, 0, 0, 10)); }
             else { badge.setText("نشط"); badge.setTextColor(Ui.GREEN); badge.setBackground(Ui.round(root.getContext(), 0x223DDC97, 0, 0, 10)); }
             if (a.bg < 0) mah.setText("النشاط: يحتاج إذن بيانات الاستخدام");
-            else if (a.bg == 0) mah.setText("ما اشتغلش في الخلفية آخر 24 ساعة");
-            else mah.setText("خلفية " + MonitorActivity.duration(a.bg) + " · منها " + MonitorActivity.duration(a.bgOff) + " والشاشة مطفأة");
-            long max = maxBg();
-            final float frac = (float) (max > 0 && a.bg > 0 ? (double) a.bg / max : 0);
+            else if (a.bg == 0 && listTab != 2) mah.setText("ما اشتغلش في الخلفية آخر 24 ساعة");
+            else if (listTab == 2) {
+                Meter.Stat st = new Meter.Stat(); st.startsOff = a.startsOff;
+                String bt = Drain.busyText(st, a.bgBytes);
+                mah.setText(bt + (a.bg > 0 ? (bt.isEmpty() ? "" : " · ") + "موجود في الخلفية " + MonitorActivity.duration(a.bg) : ""));
+            }
+            else mah.setText("موجود في الخلفية " + MonitorActivity.duration(a.bg) + " · منها " + MonitorActivity.duration(a.bgOff) + " والشاشة مطفأة");
+            final float frac;
+            if (listTab == 2) { double mb = maxBusy(); frac = (float) (mb > 0 ? a.busy / mb : 0); }
+            else { long max = maxBg(); frac = (float) (max > 0 && a.bg > 0 ? (double) a.bg / max : 0); }
             track.post(() -> {
                 ViewGroup.LayoutParams p = bar.getLayoutParams();
                 p.width = Math.round(track.getWidth() * frac);

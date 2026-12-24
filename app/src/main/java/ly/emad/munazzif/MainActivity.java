@@ -39,6 +39,14 @@ import java.util.concurrent.Executors;
 
 /** كل الشاشات: الرئيسية، الفحص، المعاينة، القرارات، التأكيد، التطبيق، النتيجة، التراجع، الإعدادات، النسخ. */
 public class MainActivity extends Activity {
+    // «إدارة»: السحب يمين ويسار يكمّل للتبويبات اللي بعد/قبل
+    private ly.emad.idara.Tabs.Swiper idaraSwipe;
+    @Override public boolean dispatchTouchEvent(android.view.MotionEvent e) {
+        if (idaraSwipe == null) idaraSwipe = new ly.emad.idara.Tabs.Swiper(this, ly.emad.idara.Tabs.CONTACTS);
+        if (idaraSwipe.onTouch(e, getWindow())) return true;
+        return super.dispatchTouchEvent(e);
+    }
+
     static final int REQ = 11;
     FrameLayout root;
     Prefs pf;

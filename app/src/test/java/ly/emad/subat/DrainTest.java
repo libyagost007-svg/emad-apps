@@ -3,6 +3,7 @@ package ly.emad.subat;
 import static org.junit.Assert.*;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -125,7 +126,7 @@ public class DrainTest {
     @Test public void estimateSumsTo100AndSplitsTabs() {
         Drain.In in = new Drain.In();
         Meter.Stat wa = new Meter.Stat(); wa.fgMs = HR; wa.bgOffMs = 2 * HR; wa.startsOff = 10;
-        Meter.Stat gms = new Meter.Stat(); gms.bgOffMs = 3 * HR;
+        Meter.Stat gms = new Meter.Stat(); gms.bgOffMs = 3 * HR; gms.startsOff = 6;
         in.apps.put("com.whatsapp", wa);
         in.apps.put("com.google.android.gms", gms);
         in.onMs = 3 * HR; in.offMs = 21 * HR;
@@ -174,5 +175,96 @@ public class DrainTest {
         assertEquals("38%", Drain.pct(37.5));
         assertEquals("4.2%", Drain.pct(4.24));
         assertEquals("0.1%", Drain.pct(0.06));
+    }
+
+    // ───────── «إدارة» 1.1: الخدمة النايمة ما تتحسبش استنزاف ─────────
+
+    /** زي اللي في جوال عماد: سُبات خدمته موجودة 22 س 54 د ونايمة، وواتساب قدامك 2 س 42 د. */
+    @Test public void idleForegroundServiceDoesNotTopTheList() {
+        Drain.In in = new Drain.In();
+        Meter.Stat idle = new Meter.Stat(); idle.fgMs = 2 * M; idle.bgOffMs = 20 * HR; idle.bgOnMs = 2 * HR + 54 * M; idle.startsOff = 1;
+        Meter.Stat wa = new Meter.Stat(); wa.fgMs = 2 * HR + 42 * M; wa.bgOnMs = 26 * M;
+        Meter.Stat tt = new Meter.Stat(); tt.fgMs = 2 * HR + 14 * M;
+        in.apps.put("ly.emad.subat", idle);
+        in.apps.put("com.whatsapp", wa);
+        in.apps.put("com.tiktok", tt);
+        in.onMs = 6 * HR; in.offMs = 18 * HR;
+        Drain.Result r = Drain.estimate(in, p -> p, p -> false);
+        List<Drain.Row> apps = r.tab(Drain.APPS);
+        assertEquals("com.whatsapp", apps.get(0).key);
+        Drain.Row s = row(r, "ly.emad.subat");
+        assertNotNull(s);
+        assertEquals("الوجود في الخلفية ما يتحسبش", 2.0 / 60 * Drain.FG_MA + Drain.START_OFF_MAH, s.mah, 0.001);
+        assertTrue(s.pct < 1);
+        assertTrue(s.detail, s.detail.contains("موجود في الخلفية"));
+        assertTrue(row(r, "com.whatsapp").mah > 20 * s.mah);
+    }
+
+    /** خدمة نايمة 23 ساعة بلا ولا تصحية ولا نت: ما تطلعش في القائمة أصلًا. */
+    @Test public void sleepingServiceAloneIsNotDrain() {
+        Drain.In in = new Drain.In();
+        Meter.Stat idle = new Meter.Stat(); idle.bgOffMs = 20 * HR; idle.bgOnMs = 3 * HR;
+        in.apps.put("com.acr.helper", idle);
+        in.onMs = HR; in.offMs = 23 * HR;
+        Drain.Result r = Drain.estimate(in, p -> p, p -> false);
+        for (Drain.Row x : r.rows) assertNotEquals("الخدمة النايمة طلعت", "com.acr.helper", x.key);
+        assertTrue(Drain.busyTop(in.apps, new HashMap<>(), 5, "ly.emad.idara").isEmpty());
+    }
+
+    /** تطبيق يخدم فعلًا في الخلفية (يصحّي الجوال ويسحب نت) يطلع ويسبق الخدمة النايمة. */
+    @Test public void busyBackgroundAppStillShows() {
+        Drain.In in = new Drain.In();
+        Meter.Stat idle = new Meter.Stat(); idle.bgOffMs = 23 * HR; idle.startsOff = 1;
+        Meter.Stat busy = new Meter.Stat(); busy.bgOffMs = 3 * HR; busy.startsOff = 40;
+        in.apps.put("ly.emad.subat", idle);
+        in.apps.put("com.busy", busy);
+        in.bgBytes.put("com.busy", new long[]{150_000_000L, 20_000_000L});
+        // تطبيق بلا خدمة بس يسحب نت في الخلفية (مزامنة)
+        in.bgBytes.put("com.sync", new long[]{0, 400_000_000L});
+        in.onMs = HR; in.offMs = 23 * HR; in.mobileBytes = 200_000_000L; in.wifiBytes = 500_000_000L;
+        Drain.Result r = Drain.estimate(in, p -> p, p -> false);
+        List<Drain.Row> apps = r.tab(Drain.APPS);
+        assertEquals("com.busy", apps.get(0).key);
+        Drain.Row b = row(r, "com.busy");
+        assertEquals(40 * Drain.START_OFF_MAH + 150 * Drain.MOBILE_MAH_PER_MB + 20 * Drain.WIFI_MAH_PER_MB, b.mah, 0.01);
+        assertTrue(b.detail, b.detail.contains("صحّى الجوال 40 مرة"));
+        assertTrue(b.detail, b.detail.contains("نت في الخلفية"));
+        row(r, "com.sync"); // المزامنة بلا خدمة تطلع
+        // النت اللي انحسب على التطبيقات ما ينحسبش مرتين
+        assertEquals(50 * Drain.MOBILE_MAH_PER_MB, row(r, "mobile").mah, 0.01);
+        assertEquals(80 * Drain.WIFI_MAH_PER_MB, row(r, "wifi").mah, 0.01);
+        List<String> top = Drain.busyTop(in.apps, in.bgBytes, 5, "ly.emad.idara");
+        assertEquals(Arrays.asList("com.busy", "com.sync"), top);
+        assertTrue(Drain.busyText(busy, in.bgBytes.get("com.busy")).startsWith("صحّى الجوال 40 مرة · نت "));
+    }
+
+    /** تطبيقنا: معالجه المقاس هو اللي ينحسب، ووجوده في الخلفية لا، وما يطلعش في كاشف المستنزف. */
+    @Test public void ownAppUsesMeasuredCpu() {
+        Drain.In in = new Drain.In();
+        Meter.Stat own = new Meter.Stat(); own.bgOffMs = 22 * HR; own.fgMs = 5 * M; own.startsOff = 2;
+        in.apps.put("ly.emad.idara", own);
+        in.ownPkg = "ly.emad.idara"; in.ownCpuMs = 90_000; // دقيقة ونص معالج في اليوم
+        in.onMs = HR; in.offMs = 23 * HR;
+        Drain.Result r = Drain.estimate(in, p -> p, p -> false);
+        Drain.Row o = row(r, "ly.emad.idara");
+        assertEquals(5.0 / 60 * Drain.FG_MA + 2 * Drain.START_OFF_MAH + 90_000 / Drain.H * Drain.CPU_MA, o.mah, 0.001);
+        assertTrue(o.detail, o.detail.contains("معالج مقاس"));
+        Map<String, long[]> nb = new HashMap<>();
+        Meter.Stat own2 = new Meter.Stat(); own2.startsOff = 30;
+        Map<String, Meter.Stat> m = new HashMap<>(); m.put("ly.emad.idara", own2);
+        assertTrue(Drain.busyTop(m, nb, 5, "ly.emad.idara").isEmpty());
+    }
+
+    /** البطارية: والجوال مش على الشاحن، تغيّر الحرارة لوحده ما يكتبش. */
+    @Test public void batteryGateSkipsTemperatureOnlyChanges() {
+        Battery.resetGate();
+        assertTrue(Battery.worth(80, false));
+        assertFalse(Battery.worth(80, false));
+        assertFalse(Battery.worth(80, false));
+        assertTrue(Battery.worth(79, false));
+        assertTrue(Battery.worth(79, true));   // دخل الشاحن
+        assertTrue(Battery.worth(79, true));   // على الشاحن كل قراءة تنفع لصحة البطارية
+        assertTrue(Battery.worth(80, false));  // طلع من الشاحن
+        assertFalse(Battery.worth(80, false));
     }
 }

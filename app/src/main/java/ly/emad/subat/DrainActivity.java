@@ -162,6 +162,9 @@ public class DrainActivity extends Activity {
         in.wifiBytes = Radio.bytes(c, false, t0, now);
         in.lines = Radio.lines(c, t0, now);
         in.callMs = Radio.callMs(c, t0, now);
+        in.bgBytes = Radio.bgBytesByApp(c, t0, now);
+        in.ownPkg = c.getPackageName();
+        in.ownCpuMs = Radio.ownCpuMs(Engine.DAY);
         PackageManager pm = c.getPackageManager();
         Map<String, Boolean> sys = new HashMap<>();
         return Drain.estimate(in, p -> Precise.label(pm, p), p -> {
@@ -239,7 +242,7 @@ public class DrainActivity extends Activity {
         pToggle.setBackground(on ? Ui.grad(this, Ui.GOLD1, Ui.GOLD2, 14, GradientDrawable.Orientation.TL_BR) : Ui.round(this, 0, Ui.LINE, 1, 14));
         pToggle.setTextColor(on ? Ui.INK : Ui.TEXT);
         String status;
-        if (!on) status = "مطفي: النسب تقدير من وقت الاستعمال، بلا تصحيح لاسلكي.";
+        if (!on) status = "مطفي: النسب تقدير من وقت الشاشة ومرات تصحية الجوال ونت الخلفية، بلا تصحيح لاسلكي. الخدمة اللي قاعدة نايمة ما تتحسبش.";
         else if (!ready()) status = PairService.line.isEmpty() ? "إعداد لمرة واحدة: شغّل خيارات المطور مرة، اتصل بالواي فاي واكتب رمز الاقتران في إشعار سُبات. بعدها سُبات يطفيها ويديرها وحده." : PairService.line;
         else if (measuring) status = Precise.line.isEmpty() ? "يقيس…" : Precise.line;
         else if (!err.isEmpty()) status = err;
@@ -260,7 +263,7 @@ public class DrainActivity extends Activity {
         Drain.Result r = shown();
         boolean p = r != null && r.precise;
         long ago = (System.currentTimeMillis() - Precise.at(this)) / 60_000;
-        sub.setText(p ? "منذ آخر شحن · قياس دقيق " + (ago < 1 ? "توا" : "قبل " + Drain.dur(ago * 60_000)) : "آخر 24 ساعة · تقدير من وقت الاستعمال");
+        sub.setText(p ? "منذ آخر شحن · قياس دقيق " + (ago < 1 ? "توا" : "قبل " + Drain.dur(ago * 60_000)) : "آخر 24 ساعة · تقدير من الاستعمال الفعلي");
 
         for (int i = 0; i < 3; i++) {
             boolean s = i == tab;

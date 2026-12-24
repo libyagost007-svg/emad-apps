@@ -34,6 +34,29 @@ final class Battery {
         return v <= 0 || v == Long.MIN_VALUE ? Long.MIN_VALUE : v;
     }
 
+    private static int gLevel = -1, gPlug = -1;
+
+    /**
+     * «إدارة» 1.1: «تغيّر البطارية» يجي كل ما تتغير الحرارة أو الفولت (عشرات المرات في الساعة).
+     * والجوال مش على الشاحن ما نحتاجوه إلا لما النسبة أو الشاحن يتغيروا، فالباقي نتجاهلوه بدون كتابة على الذاكرة.
+     * على الشاحن كل قراءة تنفع لحساب صحة البطارية، فتعدّي.
+     */
+    static synchronized boolean worth(int level, boolean plugged) {
+        int pl = plugged ? 1 : 0;
+        boolean w = plugged || level != gLevel || pl != gPlug;
+        gLevel = level; gPlug = pl;
+        return w;
+    }
+
+    static synchronized void resetGate() { gLevel = -1; gPlug = -1; }
+
+    static boolean worth(Intent i) {
+        if (i == null) return false;
+        int lv = i.getIntExtra(BatteryManager.EXTRA_LEVEL, -1), sc = i.getIntExtra(BatteryManager.EXTRA_SCALE, 100);
+        if (lv < 0 || sc <= 0) return false;
+        return worth(Math.round(lv * 100f / sc), i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0);
+    }
+
     /** من «تغيّر البطارية» في خدمة المراقبة. */
     static synchronized void onChanged(Context c, Intent i) {
         if (i == null) return;
@@ -54,7 +77,7 @@ final class Battery {
             finish(c, s, ed);
             ed.remove("session");
         }
-        ed.commit();
+        ed.apply();
     }
 
     /** آخر نتيجة شحنة: نص للواجهة. */

@@ -205,6 +205,191 @@ public class IdaraTest {
         }
     }
 
+    // ───────────── السحب بين الست (1.1) ─────────────
+
+    /** سحب أفقي على مستوى الشاشة كلها (يمر من dispatchTouchEvent متاع الشاشة نفسها). dir=+1 الإصبع لليمين. */
+    private static void swipeOn(Activity a, int dir, float yFrac) {
+        ins.runOnMainSync(() -> {
+            View d = a.getWindow().getDecorView();
+            float y = d.getHeight() * yFrac, x0 = d.getWidth() * 0.5f, dx = d.getResources().getDisplayMetrics().density * 150 * dir;
+            long t = SystemClock.uptimeMillis();
+            a.dispatchTouchEvent(android.view.MotionEvent.obtain(t, t, android.view.MotionEvent.ACTION_DOWN, x0 - dx / 2, y, 0));
+            for (int k = 1; k <= 8; k++)
+                a.dispatchTouchEvent(android.view.MotionEvent.obtain(t, t + k * 16, android.view.MotionEvent.ACTION_MOVE, x0 - dx / 2 + dx * k / 8f, y + k, 0));
+            a.dispatchTouchEvent(android.view.MotionEvent.obtain(t, t + 160, android.view.MotionEvent.ACTION_UP, x0 + dx / 2, y + 8, 0));
+        });
+        SystemClock.sleep(700);
+    }
+
+    /** سحب عمودي (تمرير القائمة): ما يبدّلش التبويب. */
+    private static void scrollOn(Activity a) {
+        ins.runOnMainSync(() -> {
+            View d = a.getWindow().getDecorView();
+            float x = d.getWidth() * 0.5f, y0 = d.getHeight() * 0.6f, dy = -d.getResources().getDisplayMetrics().density * 200;
+            long t = SystemClock.uptimeMillis();
+            a.dispatchTouchEvent(android.view.MotionEvent.obtain(t, t, android.view.MotionEvent.ACTION_DOWN, x, y0, 0));
+            for (int k = 1; k <= 8; k++)
+                a.dispatchTouchEvent(android.view.MotionEvent.obtain(t, t + k * 16, android.view.MotionEvent.ACTION_MOVE, x + k * 2, y0 + dy * k / 8f, 0));
+            a.dispatchTouchEvent(android.view.MotionEvent.obtain(t, t + 160, android.view.MotionEvent.ACTION_UP, x + 16, y0 + dy, 0));
+        });
+        SystemClock.sleep(600);
+    }
+
+    /** 1.0 كان السحب يوقف عند «التطبيقات»: شاشة سُبات والمنظف ما فيهمش سحب. توا يمشي الست في الاتجاهين. */
+    @Test(timeout = 180000) public void t03_swipeThroughAllSixBothWays() {
+        MainActivity a = openMain();
+        Instrumentation.ActivityMonitor subat = ins.addMonitor(ly.emad.subat.MainActivity.class.getName(), null, false);
+        Instrumentation.ActivityMonitor names = ins.addMonitor(ly.emad.munazzif.MainActivity.class.getName(), null, false);
+        try {
+            assertEquals(0, a.tab);
+            swipeOn(a, -1, 0.45f);
+            assertEquals("قبل الخطوط ما فيش تبويب", 0, a.tab);
+            swipeOn(a, 1, 0.45f);
+            assertTrue("الخطوط ← الشبكة", waitFor(() -> a.tab == 1, 3000));
+            swipeOn(a, 1, 0.45f);
+            assertTrue("الشبكة ← المراقبة", waitFor(() -> a.tab == 3, 3000));
+            swipeOn(a, 1, 0.45f);
+            Activity s = ins.waitForMonitorWithTimeout(subat, 10000);
+            assertNotNull("المراقبة ← التطبيقات", s);
+            SystemClock.sleep(2000);
+            // فوق القائمة: التمرير العمودي يقعد في التطبيقات
+            scrollOn(s);
+            assertFalse("التمرير بدّل التبويب", s.isFinishing());
+            swipeOn(s, 1, 0.55f);
+            Activity m = ins.waitForMonitorWithTimeout(names, 10000);
+            assertNotNull("التطبيقات ← الأسماء (هني كان يوقف)", m);
+            assertTrue("سُبات اتسكر", waitFor(s::isDestroyed, 8000));
+            SystemClock.sleep(1500);
+            MainActivity.shown = null;
+            swipeOn(m, 1, 0.5f);
+            assertTrue("الأسماء ← الأزرار", waitFor(() -> MainActivity.shown != null && MainActivity.shown.tab == 4, 10000));
+            MainActivity b = MainActivity.shown;
+            SystemClock.sleep(800);
+            swipeOn(b, 1, 0.45f);
+            assertEquals("بعد الأزرار ما فيش تبويب", 4, b.tab);
+            // ورا: الأزرار ← الأسماء ← التطبيقات ← المراقبة
+            swipeOn(b, -1, 0.45f);
+            Activity m2 = ins.waitForMonitorWithTimeout(names, 10000);
+            assertNotNull("الأزرار ← الأسماء", m2);
+            SystemClock.sleep(1500);
+            swipeOn(m2, -1, 0.5f);
+            Activity s2 = ins.waitForMonitorWithTimeout(subat, 10000);
+            assertNotNull("الأسماء ← التطبيقات", s2);
+            SystemClock.sleep(2000);
+            MainActivity.shown = null;
+            swipeOn(s2, -1, 0.3f);
+            assertTrue("التطبيقات ← المراقبة", waitFor(() -> MainActivity.shown != null && MainActivity.shown.tab == 3, 10000));
+            MainActivity c = MainActivity.shown;
+            swipeOn(c, -1, 0.45f);
+            assertTrue("المراقبة ← الشبكة", waitFor(() -> c.tab == 1 || c.tab == 2, 3000));
+            swipeOn(c, -1, 0.45f);
+            assertTrue("الشبكة ← الخطوط", waitFor(() -> c.tab == 0, 3000));
+        } finally {
+            ins.removeMonitor(subat);
+            ins.removeMonitor(names);
+            ins.runOnMainSync(() -> { if (MainActivity.shown != null) MainActivity.shown.finish(); });
+            SystemClock.sleep(600);
+        }
+    }
+
+    /** ترتيب السحب في الطرفين. */
+    @Test public void t04_targetOrder() {
+        assertEquals(Tabs.CONTACTS, Tabs.target(Tabs.APPS, 1));
+        assertEquals(Tabs.BUTTONS, Tabs.target(Tabs.CONTACTS, 1));
+        assertEquals(Tabs.MON, Tabs.target(Tabs.APPS, -1));
+        assertEquals(-1, Tabs.target(Tabs.BUTTONS, 1));
+        assertEquals(-1, Tabs.target(Tabs.LINES, -1));
+    }
+
+    // ───────────── الأزرار أعلى والفراغ يتقسم (1.1) ─────────────
+
+    private static int[] box(View v) { int[] p = new int[2]; v.getLocationInWindow(p); return new int[]{p[1], p[1] + (int) (v.getHeight() * scaleOf(v))}; }
+
+    private static float scaleOf(View v) {
+        float s = 1; View p = v;
+        while (p != null) { s *= p.getScaleY(); p = p.getParent() instanceof View ? (View) p.getParent() : null; }
+        return s;
+    }
+
+    private static void linesLayout(int n, boolean notice) {
+        List<Lines.TestSub> subs = new ArrayList<>();
+        for (int i = 0; i < n; i++) subs.add(new Lines.TestSub(i == 0 ? "z912345678" : "LINE" + i, i + 1, i == 0, i == 0));
+        Lines.testSubs = subs;
+        if (notice) {
+            Coexist.testInstalled = new HashSet<>(Arrays.asList(Coexist.OLD_ROAM));
+            Coexist.testServices = "ly.emad.idara/ly.emad.roam.GuardService:ly.emad.roam/ly.emad.roam.GuardService";
+            Coexist.setAsked(ctx);
+        }
+        MainActivity b = openMain();
+        try {
+            SystemClock.sleep(1500);
+            ins.runOnMainSync(() -> {
+                MainActivity.GrowCol col = (MainActivity.GrowCol) b.colForTest(0);
+                View root = b.getWindow().getDecorView();
+                assertEquals("التنبيه الأصفر", notice, root.findViewWithTag("coexist") != null);
+                View big = b.bigForTest();
+                View bal = root.findViewWithTag("entry.rased");
+                View bar = findDesc(root, "tab_0");
+                assertNotNull(big); assertNotNull(bal); assertNotNull(bar);
+                float d = b.getResources().getDisplayMetrics().density;
+                int[] bb = box(big), lb = box(bal), tb = box((View) bar.getParent());
+                assertTrue("رصيد داخل الشاشة فوق الشريط (" + lb[1] + " > " + tb[0] + ")", lb[1] <= tb[0] + 1);
+                assertTrue("القفل تحت الخطوط", bb[0] < lb[0]);
+                // آخر خط فوق القفل (ما فيش تراكب)
+                View last = findTextView(root, n == 1 ? "z912345678" : "LINE" + (n - 1));
+                assertNotNull("الخط الأخير", last);
+                assertTrue("الخطوط فوق القفل", box(last)[1] <= bb[0]);
+                String info = "خطوط=" + n + " تنبيه=" + notice + " فراغ=" + Math.round(col.lastExtra / d) + "dp تحت=" + Math.round(col.lastGap / d) + "dp قفل=" + Math.round(big.getHeight() / d) + "dp";
+                android.util.Log.i("IdaraTest", info);
+                if (col.lastExtra > d * 40) {
+                    assertTrue("الأزرار ما ترفعتش: " + info, col.lastGap > d * 8);
+                    assertTrue("القفل ما كبرش: " + info, big.getHeight() > d * 104 + 2);
+                    assertTrue("الفراغ تحت أكبر من حده: " + info, col.lastGap <= d * 72 + 1);
+                    // بين رصيد والشريط فيه مسافة الفراغ تحت
+                    assertTrue("رصيد لاصق في الشريط: " + info, tb[0] - lb[1] >= col.lastGap * scaleOf(col) - d * 16);
+                } else if (col.lastExtra == 0) {
+                    assertEquals("بدون فراغ القفل يقعد 104: " + info, Math.round(d * 104), big.getHeight());
+                    assertEquals(0, col.lastGap);
+                }
+            });
+        } finally {
+            Lines.testSubs = null;
+            ins.runOnMainSync(() -> { if (MainActivity.shown != null) MainActivity.shown.finish(); });
+            SystemClock.sleep(600);
+        }
+    }
+
+    @Test(timeout = 60000) public void t40_linesRaisedOneLine() { linesLayout(1, false); }
+    @Test(timeout = 60000) public void t41_linesRaisedTwoLinesNotice() { linesLayout(2, true); }
+    @Test(timeout = 60000) public void t42_linesRaisedTwoLinesNoNotice() { linesLayout(2, false); }
+    @Test(timeout = 60000) public void t43_linesFourLinesNotice() { linesLayout(4, true); }
+    @Test(timeout = 60000) public void t44_linesManyLinesStillFits() { linesLayout(8, true); }
+
+    /** المراقبة والأزرار: نفس الشي، الأزرار تحت تترفع شوية لو فيه فراغ، وكل شي داخل الشاشة. */
+    @Test(timeout = 90000) public void t45_monitorAndButtonsRaised() {
+        MainActivity a = openMain();
+        try {
+            for (int bar : new int[]{Tabs.MON, Tabs.BUTTONS}) {
+                ins.runOnMainSync(() -> findDesc(a.getWindow().getDecorView(), "tab_" + bar).performClick());
+                SystemClock.sleep(1200);
+                final int in = bar == Tabs.MON ? 3 : 4;
+                ins.runOnMainSync(() -> {
+                    MainActivity.GrowCol col = (MainActivity.GrowCol) a.colForTest(in);
+                    float d = a.getResources().getDisplayMetrics().density;
+                    View last = col.getChildAt(col.getChildCount() - 1);
+                    int[] lb = box(last), tb = box((View) findDesc(a.getWindow().getDecorView(), "tab_0").getParent());
+                    String info = "تبويب " + bar + " فراغ=" + Math.round(col.lastExtra / d) + " تحت=" + Math.round(col.lastGap / d);
+                    android.util.Log.i("IdaraTest", info);
+                    assertTrue("آخر زر داخل الشاشة: " + info, lb[1] <= tb[0] + 1);
+                    if (col.lastExtra > d * 40) assertTrue("ما ترفعش: " + info, col.lastGap > d * 8);
+                });
+            }
+        } finally {
+            ins.runOnMainSync(a::finish);
+            SystemClock.sleep(600);
+        }
+    }
+
     /** «الشبكة» فيها البيانات ونمط الشبكة: الاختيار فوق يبدّل بينهم. */
     @Test(timeout = 90000) public void t02_netTabHasDataAndMode() {
         MainActivity a = openMain();

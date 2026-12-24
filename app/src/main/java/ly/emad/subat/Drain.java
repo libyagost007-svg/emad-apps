@@ -116,24 +116,83 @@ final class Drain {
 
     // تيار تقريبي (mA) لجوال حديث؛ المهم هنا النسبة بين البنود، مش الرقم نفسه
     static final double SCREEN_MA = 220, FG_MA = 70, BG_ON_MA = 22, BG_OFF_MA = 38, START_OFF_MAH = 0.25,
-            IDLE_MA = 7, CELL_MA = 4, WEAK_EXTRA_MA = 22, CALL_MA = 190, MOBILE_MAH_PER_MB = 0.9, WIFI_MAH_PER_MB = 0.12;
+            IDLE_MA = 7, CELL_MA = 4, WEAK_EXTRA_MA = 22, CALL_MA = 190, MOBILE_MAH_PER_MB = 0.9, WIFI_MAH_PER_MB = 0.12,
+            CPU_MA = 120;
     static final double H = 3_600_000.0;
 
     static final class In {
         Map<String, Meter.Stat> apps = new HashMap<>();
         long onMs, offMs, mobileBytes = -1, wifiBytes = -1, callMs;
         Map<Integer, Line> lines = new LinkedHashMap<>();
+        /** نت كل تطبيق وهو في الخلفية {خط، واي فاي} بالبايت (من إحصائيات الشبكة، بدون ADB). */
+        Map<String, long[]> bgBytes = new HashMap<>();
+        /** تطبيقنا: وقت المعالج المقاس فعلًا (ms) من بداية العملية؛ -1 = ما فيش. */
+        String ownPkg; long ownCpuMs = -1;
+    }
+
+    /**
+     * كم يكلّف تطبيق في الخلفية فعلًا (mAh)، من إشارات تفرّق النايم من اللي يخدم:
+     * مرات تشغيله والشاشة مطفأة (كل مرة يصحّي الجوال) والنت اللي سحبه وهو في الخلفية.
+     * وجود «خدمة أمامية» طول اليوم ما يتحسبش: أغلب الوقت تكون نايمة، وسجل الاستخدام ما يفرّقش.
+     */
+/** أقل كلفة خلفية (mAh) نعتبر فيها التطبيق «يخدم» مش نايم: 4 تصحيات، أو ~1 ميجا خط، أو ~8 ميجا واي فاي. */
+    static final double BUSY_MAH = 1.0;
+
+    /** الأكثر شغل فعلي في الخلفية (تنازلي)، بدون تطبيقنا، واللي كلفته أقل من BUSY_MAH ما يدخلش. */
+    static List<String> busyTop(Map<String, Meter.Stat> apps, Map<String, long[]> bytes, int n, String own) {
+        java.util.Set<String> keys = new java.util.HashSet<>(apps.keySet());
+        if (bytes != null) keys.addAll(bytes.keySet());
+        keys.remove(own);
+        List<String> l = new ArrayList<>();
+        Map<String, Double> cost = new HashMap<>();
+        for (String k : keys) {
+            Meter.Stat s = apps.containsKey(k) ? apps.get(k) : new Meter.Stat();
+            double c = bgCost(s, bytes == null ? null : bytes.get(k));
+            if (c >= BUSY_MAH) { l.add(k); cost.put(k, c); }
+        }
+        l.sort((a, b) -> Double.compare(cost.get(b), cost.get(a)));
+        return l.size() > n ? new ArrayList<>(l.subList(0, n)) : l;
+    }
+
+    /** وصف قصير لشغل الخلفية: «صحّى الجوال 6 مرات · نت 3.2 ميجا». */
+    static String busyText(Meter.Stat s, long[] b) {
+        List<String> d = new ArrayList<>();
+        if (s.startsOff > 0) d.add("صحّى الجوال " + s.startsOff + " مرة");
+        if (b != null && b[0] + b[1] >= 100_000) d.add("نت " + size(b[0] + b[1]));
+        return String.join(" · ", d);
+    }
+
+        static double bgCost(Meter.Stat s, long[] bytes) {
+        double mah = s.startsOff * START_OFF_MAH;
+        if (bytes != null) mah += bytes[0] / 1e6 * MOBILE_MAH_PER_MB + bytes[1] / 1e6 * WIFI_MAH_PER_MB;
+        return mah;
     }
 
     static Result estimate(In in, Function<String, String> label, Predicate<String> system) {
         Result r = new Result();
-        for (Map.Entry<String, Meter.Stat> e : in.apps.entrySet()) {
-            Meter.Stat s = e.getValue();
-            double mah = s.fgMs / H * FG_MA + s.bgOnMs / H * BG_ON_MA + s.bgOffMs / H * BG_OFF_MA + s.startsOff * START_OFF_MAH;
+        long attMobile = 0, attWifi = 0;
+        java.util.Set<String> keys = new java.util.LinkedHashSet<>(in.apps.keySet());
+        keys.addAll(in.bgBytes.keySet());
+        if (in.ownPkg != null && in.ownCpuMs > 0) keys.add(in.ownPkg);
+        for (String k : keys) {
+            Meter.Stat s = in.apps.containsKey(k) ? in.apps.get(k) : new Meter.Stat();
+            long[] b = in.bgBytes.get(k);
+            if (b != null) { attMobile += b[0]; attWifi += b[1]; }
+            boolean own = k.equals(in.ownPkg) && in.ownCpuMs > 0;
+            // قدامك يتحسب بوقت الشاشة؛ الخلفية بالإشارات الحقيقية بس (bgCost)، وتطبيقنا بمعالجه المقاس
+            double mah = s.fgMs / H * FG_MA + bgCost(s, b) + (own ? in.ownCpuMs / H * CPU_MA : 0);
             if (mah <= 0) continue;
-            String d = (s.fgMs > 0 ? "قدامك " + dur(s.fgMs) : "") + (s.bgMs() > 0 ? (s.fgMs > 0 ? " · " : "") + "خلفية " + dur(s.bgMs()) : "");
-            r.rows.add(new Row(e.getKey(), label.apply(e.getKey()), system.test(e.getKey()) ? SYS : APPS, mah, d));
+            List<String> d = new ArrayList<>();
+            if (s.fgMs > 0) d.add("قدامك " + dur(s.fgMs));
+            if (own) d.add("معالج مقاس " + dur(in.ownCpuMs));
+            if (s.startsOff > 0) d.add("صحّى الجوال " + s.startsOff + " مرة");
+            if (b != null && b[0] + b[1] >= 100_000) d.add("نت في الخلفية " + size(b[0] + b[1]));
+            if (s.bgMs() >= 60_000) d.add("موجود في الخلفية " + dur(s.bgMs()));
+            r.rows.add(new Row(k, label.apply(k), system.test(k) ? SYS : APPS, mah, String.join(" · ", d)));
         }
+        // النت اللي انحسب على التطبيقات ما ينحسبش مرة ثانية في «بيانات الخط» و«الواي فاي»
+        if (in.mobileBytes > 0) in.mobileBytes = Math.max(0, in.mobileBytes - attMobile);
+        if (in.wifiBytes > 0) in.wifiBytes = Math.max(0, in.wifiBytes - attWifi);
         if (in.onMs > 0) r.rows.add(new Row("screen", "الشاشة", SYS, in.onMs / H * SCREEN_MA, "مفتوحة " + dur(in.onMs)));
         if (in.offMs > 0) r.rows.add(new Row("idle", "الجهاز وهو خامل", SYS, in.offMs / H * IDLE_MA, "الشاشة مطفأة " + dur(in.offMs)));
         int n = 0;

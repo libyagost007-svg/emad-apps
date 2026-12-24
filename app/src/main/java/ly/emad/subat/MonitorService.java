@@ -45,6 +45,7 @@ public class MonitorService extends Service {
         @Override public void onReceive(Context c, Intent i) {
             Intent x = !Intent.ACTION_BATTERY_CHANGED.equals(i.getAction())
                     ? c.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED)) : i;
+            if (!Battery.worth(x)) return;
             work.execute(() -> Battery.onChanged(c, x));
         }
     };
@@ -86,7 +87,8 @@ public class MonitorService extends Service {
         bf.addAction(Intent.ACTION_POWER_DISCONNECTED);
         bf.addAction(Intent.ACTION_POWER_CONNECTED);
         Intent sticky = registerReceiver(battery, bf);
-        if (sticky != null) work.execute(() -> Battery.onChanged(this, sticky));
+        Battery.resetGate();
+        if (sticky != null && Battery.worth(sticky)) work.execute(() -> Battery.onChanged(this, sticky));
     }
 
     @Override public int onStartCommand(Intent i, int flags, int id) {
@@ -99,6 +101,7 @@ public class MonitorService extends Service {
 
     @Override public void onDestroy() {
         running = false;
+        Radio.flush(this);
         ly.emad.idara.Fg.refresh(this);
         try { unregisterReceiver(screen); } catch (Throwable ignored) { }
         try { unregisterReceiver(battery); } catch (Throwable ignored) { }
@@ -161,18 +164,21 @@ public class MonitorService extends Service {
         Map<String, Engine.App> apps = Engine.byPkg(this);
         Set<String> nv = Engine.never(this);
         Set<String> done = new java.util.HashSet<>(log(this).getStringSet("notified", new java.util.HashSet<>()));
-        for (String pkg : Meter.topOff(r, 5)) {
+        // «إدارة» 1.1: الترتيب بالشغل الفعلي (تصحيات ونت في الخلفية)، مش بطول بقاء الخدمة: الخدمة النايمة ما تنبّهش
+        Map<String, long[]> nb = Radio.bgBytesByApp(this, offAt, now);
+        for (String pkg : Drain.busyTop(r.apps, nb, 5, getPackageName())) {
             Meter.Stat s = r.get(pkg);
-            if (s.bgOffMs < limit) break;
+            // اللي عنده خدمة في الخلفية: لازم كمان تكون قعدت أكثر من الحد اللي اخترته
+            if (s.bgOffMs > 0 && s.bgOffMs < limit) continue;
             Engine.App a = apps.get(pkg);
             if (a == null || nv.contains(pkg) || done.contains(pkg)) continue;
             done.add(pkg);
-            notifyDrain(a, s, now - offAt);
+            notifyDrain(a, s, nb.get(pkg), now - offAt);
         }
         log(this).edit().putStringSet("notified", done).apply();
     }
 
-    private void notifyDrain(Engine.App a, Meter.Stat s, long offMs) {
+    private void notifyDrain(Engine.App a, Meter.Stat s, long[] bytes, long offMs) {
         NotificationManager nm = getSystemService(NotificationManager.class);
         if (nm == null) return;
         int id = 1000 + Math.abs(a.pkg.hashCode() % 5000);
@@ -181,7 +187,7 @@ public class MonitorService extends Service {
         Notification n = new Notification.Builder(this, CH_DRAIN)
                 .setSmallIcon(R.drawable.subat_stat).setColor(Ui.RED)
                 .setContentTitle(a.label + " يشتغل في الخلفية")
-                .setContentText("شغّال " + MonitorActivity.duration(s.bgOffMs) + " من " + MonitorActivity.duration(offMs) + " والشاشة مطفأة")
+                .setContentText(Drain.busyText(s, bytes) + " في " + MonitorActivity.duration(offMs) + " والشاشة مطفأة")
                 .setContentIntent(PendingIntent.getActivity(this, 4, new Intent(this, MonitorActivity.class),
                         PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT))
                 .addAction(new Notification.Action.Builder(null, "نوّمه",
@@ -216,19 +222,20 @@ public class MonitorService extends Service {
             title = "تقرير الصباح";
             body = "اسمح لسُبات بالوصول لبيانات الاستخدام حتى يقرأ نشاط الليل.";
         } else {
+            // «إدارة» 1.1: بالشغل الفعلي في الخلفية (تصحيات ونت)، والخدمة اللي قعدت نايمة ما تتحسبش
+            Map<String, long[]> nb = Radio.bgBytesByApp(this, now - 10 * 3_600_000L, now);
+            List<String> busy = Drain.busyTop(r.apps, nb, 99, getPackageName());
             StringBuilder top = new StringBuilder();
-            long total = 0;
-            for (Meter.Stat s : r.apps.values()) total += s.bgOffMs;
-            for (String p : Meter.topOff(r, 3)) {
+            for (String p : busy.subList(0, Math.min(3, busy.size()))) {
                 Engine.App a = apps.get(p);
-                if (top.length() > 0) top.append(" · ");
-                top.append(a != null ? a.label : p).append(' ').append(MonitorActivity.duration(r.get(p).bgOffMs));
+                if (top.length() > 0) top.append("\n");
+                top.append(a != null ? a.label : p).append(": ").append(Drain.busyText(r.get(p), nb.get(p)));
             }
             int sleeping = 0;
             for (Engine.App a : apps.values()) if (a.slept || a.frozen) sleeping++;
-            title = top.length() == 0 ? "تقرير الصباح: ليلة هادية، ما اشتغل شي في الخلفية"
-                    : "تقرير الصباح: " + MonitorActivity.duration(total) + " نشاط في الخلفية بالليل";
-            body = (top.length() == 0 ? "" : "الأكثر: " + top + "\n") + "نائمة الآن: " + sleeping + " تطبيق";
+            title = busy.isEmpty() ? "تقرير الصباح: ليلة هادية، ما خدم شي في الخلفية"
+                    : "تقرير الصباح: " + busy.size() + (busy.size() == 1 ? " تطبيق خدم" : " تطبيقات خدموا") + " في الخلفية بالليل";
+            body = (top.length() == 0 ? "" : top + "\n") + "نائمة الآن: " + sleeping + " تطبيق";
         }
         NotificationManager nm = getSystemService(NotificationManager.class);
         if (nm != null) nm.notify(ID_REPORT, new Notification.Builder(this, CH_REPORT)
