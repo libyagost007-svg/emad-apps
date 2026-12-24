@@ -110,7 +110,9 @@ backinbox
 # الإذن مرفوض: يفتح الرقم في تطبيق الاتصال من غير مكالمة
 adb shell pm revoke $PKG android.permission.CALL_PHONE >/dev/null 2>&1
 adb shell pm set-permission-flags $PKG android.permission.CALL_PHONE user-fixed >/dev/null 2>&1
-RY=$(rowy "See you after Asr"); toedge $RY
+# سحب الإذن يقفل التطبيق (أندرويد يديرها): نفتحوه من جديد
+sleep 1; adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 3; backinbox
+RY=$(rowy "See you after Asr"); echo "person row y after relaunch: $RY"; toedge $RY
 UI tap "desc:اتصال بـ*" 5; sleep 3
 adb shell dumpsys activity activities | grep -E "topResumedActivity|mResumedActivity" | grep -qiE "dialer|contacts" && [ "$(callstate)" = "mCallState=0" ] && pass "swipe call: permission refused opens the dialer, no call" || fail "swipe call: refused permission path"
 adb shell input keyevent BACK; sleep 1
