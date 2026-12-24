@@ -76,11 +76,10 @@ object PdfFix {
         val votes = HashMap<Int, HashMap<String, HashMap<String, Int>>>()
         for ((id, fs) in contents) {
             val t = text(obj(id)) ?: continue; var cur: Int? = null
-            for (m in SPAN.findAll(t)) {
-                if (m.groupValues[4].isNotEmpty()) { cur = fs[m.groupValues[4]]; continue }
-                TF.findAll(m.groupValues[3]).lastOrNull()?.let { cur = fs[it.groupValues[1]] }
-                val v = votes.getOrPut(cur ?: continue) { HashMap() }
-                for ((g, u) in pairs(m.groupValues[1], glyphs(m.groupValues[3]))) { val k = v.getOrPut(g) { HashMap() }; k[u] = (k[u] ?: 0) + 1 }
+            scan(t, { cur = fs[it] }) { actual, _, g, _ ->
+                val v = cur?.let { votes.getOrPut(it) { HashMap() } }
+                if (v != null) for ((x, u) in pairs(actual, g)) { val k = v.getOrPut(x) { HashMap() }; k[u] = (k[u] ?: 0) + 1 }
+                null
             }
         }
         val maps = HashMap<Int, CMap>()
@@ -141,15 +140,39 @@ object PdfFix {
         i.end(); return bo.toByteArray()
     }
 
-    /** رسوم محاطة بنصها الفعلي (ActualText)، أو اختيار خط. */
-    private val SPAN = Regex("/Span<</ActualText (?:<FEFF([0-9A-Fa-f]*)>|\\((\\\\?.)\\)) >> BDC\\s+((?:(?!EMC)[^/]|/\\S+ [-\\d.]+ Tf)*?)EMC\\s*|/(\\S+) [-\\d.]+ Tf")
-    private val TF = Regex("/(\\S+) [-\\d.]+ Tf")
-    private val ACTUAL = Regex("/ActualText <FEFF([0-9A-Fa-f]{8,})>")
+    private const val OPEN = "/Span<</ActualText "
 
-    /** رسوم الخطوط هنا إما بايت واحد (Type 3) أو بايتان. */
-    private fun glyphs(body: String): List<String> {
-        val h = Regex("<([0-9A-Fa-f]+)> Tj").findAll(body).map { it.groupValues[1].uppercase() }.toList()
-        return if (h.any { it.length == 2 }) h.flatMap { it.chunked(2) } else h.flatMap { it.chunked(4) }
+    /**
+     * يمر على محتوى صفحة سطرًا سطرًا (بلا Regex: الصفحة قد تحمل آلاف القطع). font: عند كل اختيار خط.
+     * span(النص الفعلي بالست عشري، القوس المكتوب حرفًا، الرسوم، الأسطر الداخلية): يرجع البديل، أو null ليبقى كما هو.
+     */
+    private fun scan(t: String, font: (String) -> Unit, out: StringBuilder? = null, span: (String, String, List<String>, String) -> String?) {
+        fun tf(a: Int, b: Int) { if (b - a > 4 && t[a] == '/' && t.startsWith(" Tf", b - 3)) font(t.substring(a + 1, t.indexOf(' ', a))) }
+        var i = 0; var done = 0; val n = t.length
+        while (i < n) {
+            var e = t.indexOf('\n', i); if (e < 0) e = n
+            if (t[i] == '/') {
+                if (t.startsWith(OPEN, i) && t.startsWith(" >> BDC", e - 7)) {
+                    val v = t.substring(i + OPEN.length, e - 7); val g = ArrayList<String>(); val from = e + 1; var p = from; var ok = true
+                    while (p < n) {
+                        var q = t.indexOf('\n', p); if (q < 0) q = n
+                        if (q - p == 3 && t.startsWith("EMC", p)) break
+                        if (t[p] == '/' && !t.startsWith(" Tf", q - 3)) { ok = false; break }
+                        tf(p, q)
+                        if (t.startsWith("> Tj", q - 4)) { val x = t.lastIndexOf('<', q); g += t.substring(x + 1, q - 4).uppercase() }
+                        p = q + 1
+                    }
+                    if (ok && p < n) {
+                        val hex = if (v.startsWith("<FEFF")) v.substring(5, v.length - 1) else ""; val lit = if (v.startsWith("(")) v.substring(1, v.length - 1) else ""
+                        val r = span(hex, lit, if (g.any { it.length == 2 }) g.flatMap { it.chunked(2) } else g.flatMap { it.chunked(4) }, t.substring(from, p))
+                        val next = minOf(n, p + 4); if (r != null && out != null) { out.append(t, done, i).append(r); done = next }
+                        i = next; continue
+                    }
+                } else tf(i, e)
+            }
+            i = e + 1
+        }
+        out?.append(t, done, n)
     }
 
     /** كل رسم وحروفه: رسم واحد يأخذ النص كله، وحرف مع حركته رسمان مرتبان من اليسار، أي بعكس ترتيب النص. */
@@ -162,17 +185,19 @@ object PdfFix {
 
     /** يحذف ActualText حين يكفي جدول الخط: بعض القارئات (pdfium) تعكس الكلمة التي تتخللها هذه العلامات. */
     private fun spans(t: String, fonts: Map<String, Int>, maps: Map<Int, CMap>): String {
-        var cur: CMap? = null
-        val out = SPAN.replace(t) { m ->
-            if (m.groupValues[4].isNotEmpty()) { cur = fonts[m.groupValues[4]]?.let { maps[it] }; return@replace m.value }
-            val body = m.groupValues[3]; TF.findAll(body).lastOrNull()?.let { n -> cur = fonts[n.groupValues[1]]?.let { maps[it] } }
-            val map = cur?.map; val g = glyphs(body)
-            // قوس معكوس الرسم في سطر عربي: القارئات تعكسه بنفسها
-            val same = if (map == null || g.isEmpty()) false else if (m.groupValues[2].isNotEmpty()) g.size == 1 && map[g[0]].let { it != null && it != "0020" } && m.groupValues[2].last() in "()[]{}<>"
-            else g.size == 1 && map[g[0]] == ligature(m.groupValues[1]) // حرف مع حركته يبقى بنصه: مكان الحركة لا يكفي لمعرفة ترتيبها
-            if (same) body else m.value
+        var cur: CMap? = null; val out = StringBuilder(t.length)
+        scan(t, { n -> cur = fonts[n]?.let { maps[it] } }, out) { actual, lit, g, body ->
+            val u = if (g.size == 1) cur?.map?.get(g[0]) else null
+            when {
+                // قوس معكوس الرسم في سطر عربي: القارئات تعكسه بنفسها
+                lit.isNotEmpty() -> if (u != null && u != "0020" && lit.last() in "()[]{}<>") body else null
+                // حرف مع حركته يبقى بنصه: مكان الحركة لا يكفي لمعرفة ترتيبها
+                u != null && u == ligature(actual) -> body
+                actual.length >= 8 -> "$OPEN<FEFF${ligature(actual)}> >> BDC\n${body}EMC\n"
+                else -> null
+            }
         }
-        return ACTUAL.replace(out) { "/ActualText <FEFF" + ligature(it.groupValues[1]) + ">" }
+        return out.toString()
     }
 
     /** جدول ToUnicode: رقم الرسم ← حروفه. */
