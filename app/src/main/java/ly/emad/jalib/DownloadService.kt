@@ -119,7 +119,9 @@ class DownloadService : Service() {
         // «2 من 4» يتحسب كل مرة: الروابط اللي تنضاف وهالمقطع شغال تدخل في العدد
         val pos = { val total = sessionDone + Queue.jobs.count { it.active }; if (total > 1) "${sessionDone + 1} من $total · " else "" }
         try {
-            if (j.kind == Kind.IMAGE) {
+            // لقطة سناب فيديو: ملفها المباشر يتحمل عادي (جربناه)، فما نحتاجوش المحرك إلا لتحويله صوت
+            val snapFile = j.site == "snapchat" && j.imageUrl != null && j.kind != Kind.IMAGE
+            if (j.kind == Kind.IMAGE || (snapFile && j.kind == Kind.VIDEO)) {
                 // الصورة: تحميل مباشر لأعلى دقة، بلا المحرك
                 val f = image(j, dir, pos)
                 val cur = Queue.get(j.id) ?: j
@@ -129,7 +131,11 @@ class DownloadService : Service() {
                 return
             }
             Engine.init(this) // ينتظر لو المحرك يتحدّث الآن
-            val req = Engine.request(this, j, dir)
+            // صوت من لقطة سناب: نحملوا الفيديو أول (in.mp4) ونحولوه بالمحرك زي شاشة التحويل
+            val req = if (snapFile) {
+                val src = image(j, dir, pos, "in")
+                Engine.request(this, j.copy(kind = Kind.CONVERT, url = android.net.Uri.fromFile(src).toString()), dir)
+            } else Engine.request(this, j, dir)
             Engine.using { YoutubeDL.getInstance().execute(req, processId = j.id, callback = { p: Float, eta: Long, line: String ->
                 if (line.contains("Destination:") && Queue.get(j.id)?.autoTitle == true)
                     Engine.titleFromLine(line)?.let { t -> Queue.update(j.id) { it.copy(title = t, autoTitle = false) } }
@@ -185,7 +191,7 @@ class DownloadService : Service() {
      * يحمّل صورة المنشور. روابط صور إنستغرام موقّعة وتنتهي بعد ساعات: لو الموقع رفض (403/404/410)،
      * نجيبوا رابط جديد من نفس المنشور ونعاودوا مرة.
      */
-    private fun image(j: Job, dir: File, pos: () -> String): File {
+    private fun image(j: Job, dir: File, pos: () -> String, base: String? = null): File {
         var link = j.imageUrl ?: throw IllegalStateException("الصورة ما عندهاش رابط")
         repeat(2) { attempt ->
             val c = (java.net.URL(link).openConnection() as java.net.HttpURLConnection).apply {
@@ -201,8 +207,9 @@ class DownloadService : Service() {
                     return@repeat
                 }
                 if (code !in 200..299) throw IllegalStateException("HTTP Error $code")
-                val ext = when { c.contentType?.contains("png") == true -> "png"; c.contentType?.contains("webp") == true -> "webp"; else -> "jpg" }
-                val f = File(dir, Engine.safe(j.title) + ".$ext")
+                val ct = c.contentType ?: ""
+                val ext = when { ct.contains("mp4") || ct.startsWith("video") -> "mp4"; ct.contains("png") -> "png"; ct.contains("webp") -> "webp"; else -> "jpg" }
+                val f = File(dir, (base ?: Engine.safe(j.title)) + ".$ext")
                 val total = c.contentLengthLong
                 var got = 0L; var last = 0L
                 c.inputStream.use { i -> f.outputStream().use { o ->

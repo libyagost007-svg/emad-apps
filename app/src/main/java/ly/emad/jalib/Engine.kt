@@ -229,7 +229,7 @@ object Engine {
     /** يبني طلب التحميل من خيارات المهمة. */
     fun request(c: Context, j: Job, dir: File): YoutubeDLRequest {
         // سناب: المحرك ياخذ ملف اللقطة نفسه (رابط sc-cdn اللي جبناه من الصفحة)، والاسم من عنوان القصة
-        val snap = j.site == "snapchat" && j.imageUrl != null && j.kind != Kind.IMAGE
+        val snap = j.site == "snapchat" && j.imageUrl != null && j.kind != Kind.IMAGE && j.kind != Kind.CONVERT
         val r = YoutubeDLRequest(if (snap) j.imageUrl!! else j.url)
         if (snap) r.addOption("--referer", "https://www.snapchat.com/")
         val name = if (j.kind == Kind.CONVERT || snap) safe(j.title) else "%(title).90B"

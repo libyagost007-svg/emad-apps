@@ -144,6 +144,7 @@ jobs:
       - name: Tests passed?
         run: |
           tail -20 out/test.txt; cat out/ig/ig.txt out/*/log.txt 2>/dev/null || true
+          grep -h -E "AndroidRuntime|FATAL" out/*/logcat.txt 2>/dev/null | grep -v "VM exiting\|Calling main entry\|START com.android" | head -60 || true
           grep -q "^OK (" out/test.txt && ! grep -q "FAILURES" out/test.txt || { echo "::error::${{ matrix.cls }} failed"; exit 1; }
 
   # البطارية: نفس الكود (نسخة المحاكي)، في نفس الوقت مع الاختبارات. يوقف النشر لو يصرف أكثر من النسخة اللي قبله

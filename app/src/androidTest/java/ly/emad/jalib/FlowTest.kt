@@ -66,7 +66,7 @@ class FlowTest {
             // 1) جلب المعلومات وتحميل فيديو
             enterUrl(clipUrl); Thread.sleep(500); shot("fetching")
             assertNotNull("ظهرت المعاينة", dev.wait(Until.findObject(By.text("تحميل الفيديو")), 90000)); Thread.sleep(800); shot("preview")
-            tap("تحميل الفيديو"); Thread.sleep(1200); shot("started")
+            tap("زر التحميل"); Thread.sleep(1200); shot("started")
             waitDone(1); val v = Library.items[0]; note("video: ${v.name} ${v.size}B ${v.mime} audio=${v.audio}")
             assertFalse(v.audio); assertTrue("حجم الفيديو", v.size > 50_000)
             c.contentResolver.openFileDescriptor(Uri.parse(v.uri), "r")!!.use { assertTrue(it.statSize > 50_000) }
@@ -75,7 +75,7 @@ class FlowTest {
             enterUrl(clipUrl); assertNotNull(dev.wait(Until.findObject(By.text("تحميل الفيديو")), 90000))
             tap("صوت"); Thread.sleep(700); shot("audio_opts")
             if (find("قص المقطع", 3000) != null) { tap("قص المقطع"); Thread.sleep(700); shot("trim_on"); tap("قص المقطع"); Thread.sleep(400) } else note("trim box hidden: clip has no duration from the server")
-            tap("تحميل الصوت"); waitDone(2); val au = Library.items[0]; note("audio: ${au.name} ${au.size}B ${au.mime}")
+            tap("زر التحميل"); waitDone(2); val au = Library.items[0]; note("audio: ${au.name} ${au.size}B ${au.mime}")
             assertTrue("ملف mp3", au.name.endsWith(".mp3")); assertTrue(au.audio); assertTrue(au.size > 20_000)
 
             // 3) قص من الثانية 2 إلى 6
