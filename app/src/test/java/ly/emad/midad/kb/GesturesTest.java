@@ -251,6 +251,22 @@ public class GesturesTest {
         assertEquals(Arrays.asList(), only(null));
     }
 
+    @Test public void aLensWhoseFingerUpNeverCameEndsOnTheNextTouch() {
+        g.firstDown();
+        g.down(0, 150, 150);
+        advance(350);
+        assertEquals(Arrays.asList("lens"), only(null));
+        // the finger's up never reached the keyboard; the next touch starts a new gesture
+        g.firstDown();
+        assertEquals(Arrays.asList("lens", "lensEnd"), only(null));
+        g.down(0, 150, 150);
+        advance(350);
+        g.move(0, 250, 150);
+        g.up(0, 250, 150);
+        g.allUp();
+        assertEquals(Arrays.asList("lens", "lensEnd", "lens", "move 2", "lensEnd"), only(null));
+    }
+
     @Test public void lensMovesByCharsThenWordsAndTypesNothing() {
         g.firstDown();
         g.down(0, 150, 150);

@@ -122,7 +122,17 @@ final class Gestures {
     }
 
     // ------------------------------------------------------------------ events
-    void firstDown() { swallow = false; }
+    /** A new first finger. Android has no other finger down then, so a finger still listed here is from a touch whose end
+     *  never reached the keyboard (the system took the touch, the window changed). Left listed, an open lens or list would
+     *  stay on screen and refuse every new touch (down() ignores touches while one is open): end it, as a cancel would. */
+    void firstDown() {
+        if (!ptrs.isEmpty()) {
+            cancelAll();
+            allUp();
+            lastSpace = "stale-cleared";
+        }
+        swallow = false;
+    }
 
     void down(int id, float x, float y) {
         if (swallow || blocking()) { lastSpace = swallow ? "down-swallowed" : "down-blocked"; return; }

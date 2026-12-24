@@ -3700,11 +3700,16 @@ def s_conflicts():
     c0 = kb.state().cursor
     held, _ = lens_slide(1.1)
     first = held
+    after1 = kb.wait_state(lambda s: s.lens != 1, 2.0, 0.15)
+    if after1 is None:
+        warn("the lens stayed open after the finger lifted (its end never reached the keyboard; space_last %r)"
+             % kb.state().get("space_last"))
     if not (held and held.cursor not in (None, c0)):
         held, _ = lens_slide(-1.1)
     if not check(held and held.lens == 1 and held.cursor != c0, "conflict: the lens moves the cursor", repr(held)):
         # what the lens had to work with (length of its text, its cursor), the space key and the key width
         sp = space_key(kb.keys())
+        say("   lens: space_last %r" % kb.state().get("space_last"))
         say("   lens: c0 %r, 1st %r (text %r, dbg %r), 2nd text %r dbg %r, space %r, unit %r" % (
             c0, first and first.cursor, first and first.get("lens_text"), first and first.get("lens_dbg"),
             held and held.get("lens_text"), held and held.get("lens_dbg"), sp and (sp.cx, sp.w), kb.unit_w()))
