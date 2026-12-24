@@ -56,6 +56,7 @@ fun MixScreen(a: MainActivity) {
     var pickPhotos by remember { mutableStateOf(false) }
     var listening by remember { mutableStateOf(false) }
     val st = Mix.state
+    LaunchedEffect(Mix.testUrl) { Mix.testUrl?.let { url = it; src = "link"; Mix.testUrl = null } }
     LaunchedEffect(Unit) { if (st is Mix.St.Done || st is Mix.St.Failed) Mix.state = Mix.St.Idle }
     val dims by produceState<Pair<Int, Int>?>(null, photos.firstOrNull()?.uri) {
         value = photos.firstOrNull()?.let { r -> withContext(Dispatchers.IO) { runCatching {

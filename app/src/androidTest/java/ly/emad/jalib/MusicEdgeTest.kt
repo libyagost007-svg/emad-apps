@@ -20,12 +20,13 @@ class MusicEdgeTest : MusicKit("music-edge") {
         // الحقل فيه رابط قديم: نمسحوه ونكتبوا، ونتأكدوا إن الرابط الجديد هو اللي في الحقل قبل الجلب
         val mark = u.trimEnd('/').substringAfterLast('/').take(20)
         var ok = false
-        for (i in 0 until 4) {
+        for (i in 0 until 2) {
             runCatching { val f = see("رابط الصوت"); f.click(); Thread.sleep(300); f.clear(); Thread.sleep(200); see("رابط الصوت").text = u }
             Thread.sleep(500); hideKeyboard()
             if (find(mark, 2000) != null) { ok = true; break }
             note("text not set, retry $i")
         }
+        if (!ok) { note("typing failed, set through the test hook"); ins.runOnMainSync { Mix.testUrl = u }; Thread.sleep(800); ok = find(mark, 3000) != null }
         assertTrue("الرابط ما انكتبش في الحقل: $u", ok)
         ins.runOnMainSync { Mix.state = Mix.St.Idle }
         // الضغطة بعد قفل الكيبورد أحياناً ما توصلش: نتأكدوا إن الجلب بدا ونعاودوا

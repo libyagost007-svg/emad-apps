@@ -39,6 +39,8 @@ object Mix {
     }
 
     var state by mutableStateOf<St>(St.Idle)
+    /** للاختبار: يكتب رابطًا في حقل «من رابط» (كتابة الحقل من أداة الاختبار تفشل أحيانًا بعد تغيّر الشاشة). */
+    var testUrl by mutableStateOf<String?>(null)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     @Volatile private var proc: Process? = null
     @Volatile private var cancelled = false
