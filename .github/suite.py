@@ -2743,6 +2743,8 @@ def copy_ascii(t):
 
 def open_clip(timeout=5):
     close_panel()
+    # the «الحافظة» tool shows on the suggestion bar once the suggestions of what was just deleted are gone
+    kb.wait_keys(lambda ks: kb.by_name(ks, "الحافظة") is not None, 3)
     if not kb.press("الحافظة"):
         return None
     return kb.wait_state(lambda s: s.panel == "clipboard" and s.clip_count is not None, timeout)
@@ -3694,7 +3696,7 @@ def s_upgrade_check():
     st = kb.wait_state(lambda s: s.sugs, 4) or kb.state()
     check(st.sugs and st.sugs[0][0] == "طرابلسية", "a word learned before the update comes from its first letter",
           repr([x[0] for x in st.sugs]))
-    clear_field()
+    clear_field(verify=True)
     st = open_clip()
     c = st.clip("upgrade-pin-77") if st else None
     check(c and c.get("pinned"), "his pinned copy stays after the update", repr(st and st.clips[:3]))
@@ -3702,6 +3704,10 @@ def s_upgrade_check():
     # back to the defaults the rest of this part expects
     set_prefs({"design": None, "phrases": None}, "update check done")
     ui.sh("rm -f /data/data/%s/files/learn.json /data/data/%s/files/clip.json; am force-stop %s" % (PKG, PKG, PKG))
+    # a stopped keyboard is not brought back by itself: select it again, as set_prefs does
+    ui.sh("ime enable " + IME)
+    ui.sh("ime set " + IME)
+    time.sleep(0.8)
     FIELD["opened"] = False
     no_crash("update")
 
