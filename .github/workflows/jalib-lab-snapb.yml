@@ -1,6 +1,6 @@
 name: Jalib lab snapchat browser
 on:
-  push: { branches: [jalib-lab-img], paths: [lab/snap-browser.py, .github/workflows/jalib-lab-snapb.yml] }
+  push: { branches: [jalib-lab-img], paths: [lab/snap-browser2.py, .github/workflows/jalib-lab-snapb.yml] }
 permissions: { contents: read }
 jobs:
   snap:
@@ -8,4 +8,4 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - run: pip install -q playwright && python3 -m playwright install --with-deps chromium > /dev/null && python3 lab/snap-browser.py
+      - run: pip install -q playwright && python3 -m playwright install --with-deps chromium > /dev/null && python3 lab/snap-browser2.py
