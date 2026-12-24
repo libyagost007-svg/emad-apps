@@ -1,0 +1,54 @@
+[0;93m2026-12-24 10:42:38.864544703 [W:onnxruntime:Default, device_discovery.cc:95 GetPciBusId] Skipping pci_bus_id for PCI path at "/sys/devices/LNXSYSTM:00/LNXSYBUS:00/ACPI0004:00/MSFT1000:00/5620e0c7-8062-4dce-aeb7-520c7ef76171" because filename "5620e0c7-8062-4dce-aeb7-520c7ef76171" did not match expected pattern of [0-9a-f]+:[0-9a-f]+:[0-9a-f]+[.][0-9a-f]+[m
+INFO: [environment.cc:36] Creating LiteRT environment with options
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7fb32c001cb0, name=CpuAccelerator
+INFO: [cpu_registry.cc:75] XNNPACK CPU accelerator registered.
+INFO: [compiled_model.cc:1292] Flatbuffer model initialized directly from incoming litert model.
+INFO: Created TensorFlow Lite XNNPACK delegate for CPU.
+loading annotations into memory...
+Done (t=0.42s)
+creating index...
+index created!
+EfficientDet-Lite0 (MediaPipe) {'AP': np.float64(0.301), 'AP50': np.float64(0.48), 'ms': 38}
+YOLOX-nano {'AP': np.float64(0.314), 'AP50': np.float64(0.485), 'ms': 14}
+YOLOX-tiny {'AP': np.float64(0.383), 'AP50': np.float64(0.558), 'ms': 42}
+YOLOX-s {'AP': np.float64(0.459), 'AP50': np.float64(0.644), 'ms': 159}
+D-FINE-N {'AP': np.float64(0.171), 'AP50': np.float64(0.254), 'ms': 76}
+D-FINE-N int8 {'AP': np.float64(0.177), 'AP50': np.float64(0.26), 'ms': 95}
+{
+ "EfficientDet-Lite0 (MediaPipe)": {
+  "AP": 0.301,
+  "AP50": 0.48,
+  "ms": 38
+ },
+ "YOLOX-nano": {
+  "AP": 0.314,
+  "AP50": 0.485,
+  "ms": 14
+ },
+ "YOLOX-tiny": {
+  "AP": 0.383,
+  "AP50": 0.558,
+  "ms": 42
+ },
+ "YOLOX-s": {
+  "AP": 0.459,
+  "AP50": 0.644,
+  "ms": 159
+ },
+ "D-FINE-N": {
+  "AP": 0.171,
+  "AP50": 0.254,
+  "ms": 76
+ },
+ "D-FINE-N int8": {
+  "AP": 0.177,
+  "AP50": 0.26,
+  "ms": 95
+ }
+}
+Exception ignored in: <function ObjectDetector.__del__ at 0x7fb3659254e0>
+Traceback (most recent call last):
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/mediapipe/tasks/python/vision/object_detector.py", line 546, in __del__
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/mediapipe/tasks/python/vision/object_detector.py", line 524, in close
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/mediapipe/tasks/python/core/async_result_dispatcher.py", line 283, in close
+AttributeError: 'NoneType' object has no attribute 'SHUTTING_DOWN'
