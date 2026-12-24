@@ -1,36 +1,8 @@
 
-ly.emad.nasikh.MailTest:...............................
-Error in m32_scanCancelReturnsToReply(ly.emad.nasikh.MailTest):
-java.lang.AssertionError: مِرسال يشوف رسالة أوتلوك بعد الرجعة
-	at org.junit.Assert.fail(Assert.java:89)
-	at org.junit.Assert.assertTrue(Assert.java:42)
-	at ly.emad.nasikh.MailTest.m32_scanCancelReturnsToReply(MailTest.kt:397)
+ly.emad.nasikh.MailTest:.................................
 
-Error in m33_phoneFileAttachesToReply(ly.emad.nasikh.MailTest):
-java.lang.AssertionError: الملف ما انرفقش في أوتلوك: null | آخر تسكير: تطبيق قدّام: com.google.android.documentsui
-	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.Base.until(Base.kt:84)
-	at ly.emad.nasikh.MailTest.waitAttach(MailTest.kt:336)
-	at ly.emad.nasikh.MailTest.waitAttach$default(MailTest.kt:335)
-	at ly.emad.nasikh.MailTest.m33_phoneFileAttachesToReply(MailTest.kt:418)
+Time: 578.607
 
-
-Time: 711.554
-There were 2 failures:
-1) m32_scanCancelReturnsToReply(ly.emad.nasikh.MailTest)
-java.lang.AssertionError: مِرسال يشوف رسالة أوتلوك بعد الرجعة
-	at org.junit.Assert.fail(Assert.java:89)
-	at org.junit.Assert.assertTrue(Assert.java:42)
-	at ly.emad.nasikh.MailTest.m32_scanCancelReturnsToReply(MailTest.kt:397)
-2) m33_phoneFileAttachesToReply(ly.emad.nasikh.MailTest)
-java.lang.AssertionError: الملف ما انرفقش في أوتلوك: null | آخر تسكير: تطبيق قدّام: com.google.android.documentsui
-	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.Base.until(Base.kt:84)
-	at ly.emad.nasikh.MailTest.waitAttach(MailTest.kt:336)
-	at ly.emad.nasikh.MailTest.waitAttach$default(MailTest.kt:335)
-	at ly.emad.nasikh.MailTest.m33_phoneFileAttachesToReply(MailTest.kt:418)
-
-FAILURES!!!
-Tests run: 33,  Failures: 2
+OK (33 tests)
 
 
