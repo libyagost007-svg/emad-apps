@@ -489,7 +489,7 @@ public class RasedActivity extends Activity {
         else if (s.r.dataMb != null) b.addView(bar(total > 0 ? s.r.dataMb / total : 1), Ui.margins(this, -1, dp(8), 0, 10, 0, 2));
 
         LinearLayout foot = Ui.row(this);
-        String exp = s.r.expiry == null ? null : "تنتهي " + dayMonth(s.r.expiry);
+        String exp = s.r.expiry == null ? null : (s.noNet ? "صلاحية الخط " : "تنتهي ") + Alerts.dayMonthFar(s.r.expiry, System.currentTimeMillis());
         String mins = s.r.minutes == null ? null : s.r.minutes + " دقيقة" + (s.r.sms != null ? " · " + s.r.sms + " رسالة" : "");
         String info = exp != null && mins != null ? exp + " · " + mins : exp != null ? exp : mins != null ? mins : s.at > 0 ? ago(s.at) : "اضغط ↻ للتحديث";
         TextView it = Ui.text(this, info, 12, Ui.reg, Ui.SUB);
@@ -703,7 +703,7 @@ public class RasedActivity extends Activity {
         b.addView(r1);
         LinearLayout r2 = Ui.row(this);
         r2.addView(Ui.text(this, s.r.dataMb == null ? (s.error.isEmpty() ? "اضغط تحديث" : s.error) : "إنترنت: " + Alerts.size(s.r.dataMb), 13, Ui.reg, Ui.SUB), Ui.lp(0, -2, 1));
-        String e = s.r.expiry == null ? "" : "تنتهي " + dayMonth(s.r.expiry);
+        String e = s.r.expiry == null ? "" : (s.noNet ? "صلاحية الخط " : "تنتهي ") + Alerts.dayMonthFar(s.r.expiry, System.currentTimeMillis());
         r2.addView(Ui.text(this, e, 13, Ui.reg, Ui.SUB));
         b.addView(r2, Ui.margins(this, -1, -2, 0, 8, 0, 0));
         b.setOnClickListener(x -> { detailKey = l.key(); render(); scroll.scrollTo(0, 0); });
@@ -744,7 +744,7 @@ public class RasedActivity extends Activity {
         page.addView(top, Ui.margins(this, -1, -2, 0, 16, 0, 0));
 
         LinearLayout grid = Ui.row(this);
-        grid.addView(tile("انتهاء الباقة", s.r.expiry == null ? "—" : dayName(s.r.expiry) + " " + dayMonth(s.r.expiry), "detail.expiry"), Ui.lp(0, -2, 1));
+        grid.addView(tile(s.noNet ? "صلاحية الخط" : "انتهاء الباقة", s.r.expiry == null ? "—" : dayName(s.r.expiry) + " " + Alerts.dayMonthFar(s.r.expiry, System.currentTimeMillis()), "detail.expiry"), Ui.lp(0, -2, 1));
         grid.addView(new View(this), Ui.lp(dp(10), 1));
         grid.addView(tile("الدقائق والرسائل", (s.r.minutes == null ? "—" : s.r.minutes + " دقيقة") + (s.r.sms == null ? "" : " · " + s.r.sms + " رسالة"), "detail.minutes"), Ui.lp(0, -2, 1));
         page.addView(grid, Ui.margins(this, -1, -2, 0, 10, 0, 0));

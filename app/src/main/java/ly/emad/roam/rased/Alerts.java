@@ -46,6 +46,12 @@ final class Alerts {
         } catch (RuntimeException e) { return iso; }
     }
 
+    /** «2 يناير»، ومعها السنة لو التاريخ بعيد (صلاحية الخط ممكن تكون بعد سنة). (من حارس 1.30) */
+    static String dayMonthFar(String iso, long now) {
+        Long d = daysTo(iso, now, TimeZone.getDefault());
+        return dayMonth(iso) + (d != null && d > 300 ? " " + iso.substring(0, 4) : "");
+    }
+
     static List<Alert> check(String line, Parser.Reading r, Limits l, double avgMbPerDay, long now, TimeZone tz) {
         return check(line, r, l, avgMbPerDay, now, tz, false);
     }

@@ -325,5 +325,9 @@ public class LogicTest {
         assertEquals(1, a.size());
         assertTrue(a.get(0).title, a.get(0).title.contains("صلاحية الخط") && !a.get(0).title.contains("الباقة"));
         assertTrue(Alerts.check("المدار", r, new Alerts.Limits(), 0, now, tz).get(0).title.contains("الباقة"));
+        String far = java.time.LocalDate.now().plusDays(400).toString();
+        assertTrue(Alerts.dayMonthFar(far, System.currentTimeMillis()).endsWith(far.substring(0, 4)));
+        String near = java.time.LocalDate.now().plusDays(20).toString();
+        assertFalse(Alerts.dayMonthFar(near, System.currentTimeMillis()).matches(".*\\d{4}$"));
     }
 }
