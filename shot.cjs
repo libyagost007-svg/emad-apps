@@ -1,0 +1,4 @@
+const {chromium}=require('playwright-core'),fs=require('fs');(async()=>{fs.mkdirSync('o',{recursive:true});const b=await chromium.launch({channel:'chrome'});
+for(const j of JSON.parse(fs.readFileSync('jobs.json'))){const p=await b.newPage({viewport:{width:j.w,height:j.h||900},colorScheme:j.dark?'dark':'light',deviceScaleFactor:j.s||1});const er=[];p.on('pageerror',e=>er.push(''+e));await p.goto('file://'+process.cwd()+'/'+j.f);await p.evaluate(()=>document.fonts.ready);await p.waitForTimeout(700);
+fs.appendFileSync('o/log.txt',j.o+' scrollW='+await p.evaluate(()=>document.documentElement.scrollWidth)+' h='+await p.evaluate(()=>document.documentElement.scrollHeight)+' err='+er.join('|')+'\n');
+if(j.sel){const l=await p.locator(j.sel).all();for(let i=0;i<l.length;i++)await l[i].screenshot({path:'o/'+j.o+i+'.jpg',type:'jpeg',quality:88})}else await p.screenshot({path:'o/'+j.o+'.jpg',type:'jpeg',quality:75,fullPage:!!j.full});await p.close()}await b.close()})()

@@ -1,0 +1,11 @@
+name: docs-shots (throwaway page pictures)
+on: { push: { branches: [docs-shots] } }
+permissions: { contents: write }
+env: { GH_TOKEN: "${{ github.token }}" }
+jobs:
+  s:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm i --silent playwright-core@1.56.0 && node shot.cjs && bash push.sh shots o
