@@ -1,0 +1,8 @@
+.gradle/
+build/
+.cxx/
+*.keystore
+app/src/main/cpp/libjpeg-turbo/
+app/src/main/assets/m/look.onnx
+app/src/main/assets/m/cut.onnx
+local.properties
