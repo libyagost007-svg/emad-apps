@@ -1,0 +1,41 @@
+plugins { id "com.android.application" }
+android {
+    namespace "ly.ledger.app"
+    compileSdk 35
+    defaultConfig {
+        applicationId "ly.ledger.app"
+        minSdk 29
+        targetSdk 34
+        versionCode 39
+        versionName "2.1.6"
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+    }
+    flavorDimensions "role"
+    productFlavors {
+        manager { dimension "role" }
+        owner { dimension "role"; applicationIdSuffix ".owner" }
+    }
+    signingConfigs {
+        debug { storeFile file("app.keystore"); storePassword "android"; keyAlias "androiddebugkey"; keyPassword "android" }
+    }
+    buildTypes { release { signingConfig signingConfigs.debug; minifyEnabled false; debuggable false } }
+    lint { checkReleaseBuilds false; abortOnError false }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    testOptions { unitTests.returnDefaultValues = true }
+}
+dependencies {
+    implementation platform("com.google.firebase:firebase-bom:33.7.0")
+    implementation "com.google.firebase:firebase-messaging"
+    implementation "androidx.core:core:1.13.1"
+    implementation "androidx.webkit:webkit:1.12.1"
+    implementation "androidx.biometric:biometric:1.1.0"
+    implementation "androidx.fragment:fragment:1.8.5"
+    implementation "androidx.work:work-runtime:2.9.1"
+    testImplementation "junit:junit:4.13.2"
+    testImplementation "org.json:json:20240303"
+    androidTestImplementation "androidx.test:runner:1.6.2"
+    androidTestImplementation "androidx.test:rules:1.6.1"
+    androidTestImplementation "androidx.test:core:1.6.1"
+    androidTestImplementation "androidx.test.ext:junit:1.2.1"
+    androidTestImplementation "androidx.test.uiautomator:uiautomator:2.3.0"
+}

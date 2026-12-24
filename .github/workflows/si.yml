@@ -19,3 +19,14 @@ jobs:
       - run: |
           for r in 1 2 3 4 5 6; do rm -f s.*; for i in 0 1 2 3 4 5 6 7; do PW=/tmp/fb/node_modules/playwright-core CH=$(which google-chrome) timeout 90 node ci/signin-e2e.mjs app/src/main/assets P02 > s.$i 2>&1 & done; wait; cat s.? | sed 's/^/P02LAB /'; done
           rm -f s.*; for i in 0 1 2 3 4 5 6 7; do PW=/tmp/fb/node_modules/playwright-core CH=$(which google-chrome) SHARD=$i OF=8 node ci/signin-e2e.mjs app/src/main/assets > s.$i 2>&1 & done; wait; cat s.? | sed 's/^/ALLLAB /'
+  calls:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: bash ci/ring/servers.sh
+      - run: |
+          export PW=/tmp/fb/node_modules/playwright-core
+          for n in "open: rings" "hangs up" "background" "closed: answer" "icon" "dead"; do node ci/ring/page.mjs app/src/main/assets 3 "$n" > "p.$n" 2>&1 & done; wait; cat p.*; ! grep -q ^FAIL p.*
