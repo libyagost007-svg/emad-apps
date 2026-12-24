@@ -36,7 +36,7 @@ while True:
     out.write(json.dumps(run(json.loads(line))) + "\n"); out.flush()
 """
 
-    private var proc: Process? = null
+    @Volatile private var proc: Process? = null
     private var w: BufferedWriter? = null
     private var r: BufferedReader? = null
     @Volatile private var ready = false
@@ -89,8 +89,12 @@ while True:
         }
     }
 
-    fun stop() = synchronized(lock) { stopLocked() }
-    private fun stopLocked() { runCatching { proc?.destroy() }; proc = null; w = null; r = null; ready = false }
+    /**
+     * يسكّر المحرك الدافي من غير ما يستنى القفل: يتنادى من onStop في الخيط الرئيسي، والقفل ممكن يكون ماسكه جلب شغال
+     * أو تشغيل المحرك نفسه (ثواني). سكّر العملية يخلّي الجلب الشغال يرجع للطريقة العادية وحده.
+     */
+    fun stop() { val p = proc; ready = false; proc = null; runCatching { p?.destroy() } }
+    private fun stopLocked() { val p = proc; ready = false; proc = null; w = null; r = null; runCatching { p?.destroy() } }
 
     val alive get() = ready && proc?.isAlive == true
 
