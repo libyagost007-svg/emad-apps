@@ -114,15 +114,18 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       # ملف النشر arm64 بس، والمحاكي x86_64: نقيسوا نسخة الاختبار (نفس الكود، وفيها كل المعالجات)
-      - name: Measure (3 minutes, screen off)
+      - name: Measure (3 minutes, screen off), then install over the previous release
         uses: reactivecircus/android-emulator-runner@v2
+        env: { GH_TOKEN: "${{ github.token }}" }
         with:
           api-level: 34
           target: google_apis
           arch: x86_64
           disable-animations: true
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
-          script: python3 .github/tools/battery-check.py measure "$(find apks -name app-debug.apk)" battery.json 180
+          script: |
+            python3 .github/tools/battery-check.py measure "$(find apks -name app-debug.apk)" battery.json 180
+            bash .github/tools/install-over.sh ly.emad.roam roam-v "$(find apks -name 'RoamGuard-*.apk')"
       - name: Not more than the previous release
         env: { GH_TOKEN: "${{ github.token }}", COMMIT_MSG: "${{ github.event.head_commit.message }}" }
         run: |
