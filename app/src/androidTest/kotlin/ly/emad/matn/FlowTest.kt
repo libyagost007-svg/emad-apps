@@ -37,7 +37,8 @@ class FlowTest {
     }
     @Test fun d_sortAndSearch() {
         io { Kit.make("بيانات", listOf("المتابعة الشهرية للمخزن")); Thread.sleep(5); Kit.make("أسعار", listOf("قائمة")); Thread.sleep(5); Kit.make("تقرير", listOf("نص قصير", "تمت مراجعة كل البنود")) }; Kit.start()
-        fun order() = Kit.dev.findObjects(By.text(java.util.regex.Pattern.compile("بيانات|أسعار|تقرير"))).sortedBy { it.visibleCenter.y }.map { it.text }; Kit.need(By.text("بيانات")); assertEquals(listOf("تقرير", "أسعار", "بيانات"), order())
+        fun order() = Kit.dev.findObjects(By.text(java.util.regex.Pattern.compile("بيانات|أسعار|تقرير"))).sortedBy { it.visibleCenter.y }.map { it.text }
+        Kit.need(By.text("بيانات")); assertEquals(listOf("تقرير", "أسعار", "بيانات"), order())
         Kit.tapText(str(R.string.sort_updated)); Kit.shot("f_sort"); Kit.tapText(str(R.string.sort_name)); Kit.back(); Thread.sleep(500); assertEquals(listOf("أسعار", "بيانات", "تقرير"), order()); Kit.tapText(str(R.string.sort_name)); Kit.tapText(str(R.string.za)); Kit.back(); Thread.sleep(500); assertEquals(listOf("تقرير", "بيانات", "أسعار"), order())
         val f = Kit.need(By.desc(str(R.string.search_hint))); f.click(); f.text = "مراجعه"; assertTrue(Kit.gone(By.text("بيانات"))); assertEquals(listOf("تقرير"), order()); assertTrue(Kit.hasText("تمت مراجعة")); Kit.shot("f_search"); Kit.need(By.desc(str(R.string.search_hint))).text = "شيء غائب"; assertTrue(Kit.hasText(str(R.string.no_results))); Kit.tapDesc(str(R.string.clear)); Kit.need(By.text("بيانات"))
     }
