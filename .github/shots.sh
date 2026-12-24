@@ -8,7 +8,7 @@ adb logcat -c
 R=ly.emad.roam.test/androidx.test.runner.AndroidJUnitRunner
 acc() { adb shell settings put secure enabled_accessibility_services '""'; sleep 3; }
 C=ly.emad.roam.rased.RasedDeviceTest; L=""
-for t in $(grep -oE "void t(01|06|07|13|32|33|34|40|50|65|66|67|68|69)_[A-Za-z0-9]+" app/src/androidTest/java/ly/emad/roam/rased/RasedDeviceTest.java | sed 's/void //'); do L="$L,$C#$t"; done
+for t in $(grep -oE "void t(01|02|03|05|14|15|53|57|60|65|68)_[A-Za-z0-9]+" app/src/androidTest/java/ly/emad/roam/rased/RasedDeviceTest.java | sed 's/void //'); do L="$L,$C#$t"; done
 timeout 500 adb shell am instrument -w -r -e class "${L#,}" $R > shots/rased.txt 2>&1
 python3 .github/tools/inst-summary.py shots/rased.txt | tee shots/sum-rased.txt
 acc
