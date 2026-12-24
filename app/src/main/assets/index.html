@@ -291,7 +291,7 @@ function stopRinging(callId,reason){
   try{const id=callId||activeCallId;if(id&&window.Android?.cancelCallNotification)Android.cancelCallNotification(id);}catch(e){}
   if(reason)callDebugStep('ringing stopped ('+reason+')');
 }
-const APP_BUILD_VERSION='2.1.6',APP_BUILD_TIME='2026-12-24';
+const APP_BUILD_VERSION='2.1.5',APP_BUILD_TIME='2026-12-24';
 let callStream=null,callAudioOn=true,callVideoOn=true,callSpeakerOn=true,callModeVideo=false,callConnectedAt=0,mediaPermissionReady=false,callIceQueue=[],activeCallId=null,callDocId='—',callCallerUid='—',callCalleeUid='—',callRole='—',answerApplied=false,callInProgress=false,incomingPromptId=null,callSignalUnsubs=[],callAttemptTimer=null,firstCandidateWriteLogged=false;
 try{['callInProgress','activeCallId','ledger_callInProgress','ledger_activeCallId'].forEach(k=>{localStorage.removeItem(k);sessionStorage.removeItem(k);});}catch(e){}
 const FORCE_RELAY=localStorage.getItem('ledger_force_relay')==='1';
@@ -1790,7 +1790,7 @@ function lockTries(){try{return JSON.parse(localStorage.getItem(LOCK_KEY)||'{}')
 /* The wait after 5 wrong passwords runs on the phone's own clock since it started, so changing the date or time neither shortens nor stretches it. */
 function lockClock(){try{const c=String(window.Android?.bootClock?.()||'').split(':');if(c.length===2&&+c[0]>0)return {now:+c[0],boot:c[1]};}catch(e){}return {now:Date.now(),boot:'0'};}
 function lockLeft(){const t=lockTries(),c=lockClock();if(!t.until||t.boot===undefined)return 0;if(t.boot!==c.boot||t.until-c.now>60000){try{localStorage.setItem(LOCK_KEY,JSON.stringify({n:0,until:c.now+60000,boot:c.boot}));}catch(e){}return 60;}return Math.max(0,Math.ceil((t.until-c.now)/1000));}
-/* 2.1.6: which screen: 'new' picks the four digits, 'pin' asks them, 'pass' asks the account's full password. */
+/* 2.1.5: which screen: 'new' picks the four digits, 'pin' asks them, 'pass' asks the account's full password. */
 function lockMode(i){i=i||lockInfo();return lockNew?'new':i.pin&&!lockFull?'pin':'pass';}
 function lockHTML(){lockTyped='';const i=lockInfo(),mode=lockMode(i),text=mode==='pass'&&(lockText||i.digits===false),bio=mode!=='new'&&!!window.Android?.hasBiometric?.();
   const key=k=>`<button class="lk" onclick="lockKey('${k}')">${k}</button>`;

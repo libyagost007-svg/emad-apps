@@ -98,7 +98,7 @@ public final class Session {
         } catch (Exception e) { LedgerApplication.saveCrash(c, e); }
     }
 
-    // ---------- 2.1.6: the 4-digit code of this phone ----------
+    // ---------- 2.1.5: the 4-digit code of this phone ----------
     // The account keeps its full password at Google; the code never leaves this phone and opens nothing anywhere else.
     // ps: salt. pv: proof of the code, made with a keystore key that cannot be copied out, so the stored file alone cannot be used to try codes.
     // pw: the password, locked under the code and the keystore together: after signing out nobody can read it without the four digits.
