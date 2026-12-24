@@ -22,6 +22,12 @@ public final class Cmd {
     public static final String CUT = "k:cut";
     public static final String SELECT_ALL = "k:select_all";
     public static final String SELECT_WORD = "k:select_word";
+    // 3.1.6: the word around the cursor: copy or cut it whole, or put the cursor at its start, middle or end
+    public static final String COPY_WORD = "k:copy_word";
+    public static final String CUT_WORD = "k:cut_word";
+    public static final String WORD_START = "k:word_start";
+    public static final String WORD_MID = "k:word_mid";
+    public static final String WORD_END = "k:word_end";
     public static final String TEXT_MENU = "k:text_menu";  // chooser: select all / select word / copy / cut / paste
     public static final String SETTINGS = "k:settings";
     public static final String TRANSLATE = "k:translate";  // the bar's 文A: translate the selection or the field (3.1.1)
@@ -31,6 +37,8 @@ public final class Cmd {
     /** Commands offered in the key editor, with their Arabic names (order = menu order). */
     public static final String[][] EDITABLE = {
             {COPY, "نسخ"}, {PASTE, "لصق"}, {CUT, "قص"}, {SELECT_ALL, "تحديد الكل"}, {SELECT_WORD, "تحديد كلمة"},
+            {COPY_WORD, "نسخ الكلمة"}, {CUT_WORD, "قص الكلمة"}, {WORD_START, "أول الكلمة"}, {WORD_MID, "وسط الكلمة"},
+            {WORD_END, "آخر الكلمة"},
             {TEXT_MENU, "قائمة التحديد والنسخ"}, {TASHKEEL, "التشكيل"}, {TATWEEL, "المد"}, {NUMPAD, "لوحة الأرقام"}, {SYMBOLS, "الرموز"},
             {LETTERS, "الحروف"}, {LANG, "تبديل اللغة"}, {EMOJI, "الرموز التعبيرية"}, {CLIPBOARD, "الحافظة"}, {SETTINGS, "الإعدادات"},
             {TRANSLATE, "الترجمة"}, {SCAN, "استخراج النص"}, {MORE, "باقي الأدوات"},

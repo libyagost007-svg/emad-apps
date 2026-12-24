@@ -63,7 +63,13 @@ final class Pages {
                     slider(Prefs.SUG_COUNT, 3, 1, 7, 1, "", "عدد الاقتراحات", "عدد الكلمات التي تظهر فوق الحروف"),
                     sw(Prefs.LY_EAST, true, "كلمات ليبية شرقية", "من القاموس الليبي، وتظهر في الاقتراحات"),
                     sw(Prefs.LY_WEST, true, "كلمات ليبية غربية", null),
-                    sw(Prefs.PREFIX_LEARN, true, "يتعلم من أول حرفين", "تظهر الكلمة التي تختارها أولًا في المرة القادمة عندما تكتب الحرفين الأولين نفسيهما")));
+                    sw(Prefs.PREFIX_LEARN, true, "يتعلم من أول حرفين", "تظهر الكلمة التي تختارها أولًا في المرة القادمة عندما تكتب الحرفين الأولين نفسيهما"),
+                    sw(Prefs.EMOJI_SUG, true, "الرموز التعبيرية والأعلام في الاقتراحات", "اكتب اسم دولة ليظهر علمها، أو كلمة مثل «حب» ليظهر رمزها"),
+                    sw(Prefs.INLINE_AUTOFILL, true, "اقتراحات الملء التلقائي في الشريط",
+                            "كلمات المرور والعناوين التي تحفظها خدمة الملء في الهاتف. ترسمها الخدمة نفسها، ولا يقرأ مِداد محتواها ولا يحفظه")));
+            col.addView(Ui.section(c, "الكتابة الذكية"));
+            col.addView(group(sw(Prefs.SMART_TOUCH, false, "اللمس الذكي",
+                    "عند الضغط بين حرفين يختار الحرف الذي يكمل كلمة، والحذف مرة واحدة يعيد الحرف الذي ضغطته. لا يعمل في خانات كلمات المرور والأرقام والبريد والروابط")));
             col.addView(Ui.section(c, "التصحيح"));
             col.addView(group(sw(Prefs.AUTOCORRECT, true, "التصحيح التلقائي", "يصحّح الأخطاء ولا يغيّر الكلمات الليبية إلى الفصحى")));
             col.addView(Ui.section(c, "الأزرار"));
@@ -309,11 +315,22 @@ final class Pages {
                             new String[][]{{"auto", "تلقائي"}, {"en", "الإنجليزية"}, {"ar", "العربية"}, {"fr", "الفرنسية"}, {"it", "الإيطالية"}, {"tr", "التركية"}}),
                     perm));
             col.addView(noteBox("يحتاج الزر إلى إذن «الظهور فوق التطبيقات»، وتنزّل أول ترجمة ملف اللغة مرة واحدة."));
+            // 3.1.6: the language packs on the phone, so he knows what works without internet
+            col.addView(Ui.section(c, "حزم اللغات"));
+            packs = Ui.text(c, "…", 14, 500, Ui.TEXT2);
+            packs.setPadding(Ui.dp(c, 18), Ui.dp(c, 12), Ui.dp(c, 18), Ui.dp(c, 12));
+            col.addView(group(packs));
             refresh();
             return scroll(col);
         }
+        private TextView packs;
         void refresh() {
             if (state == null) return;
+            if (packs != null) {
+                ly.emad.midad.clip.Translate t = ly.emad.midad.clip.Translate.get();
+                if (t == null) packs.setText("الترجمة غير متاحة في هذه النسخة");
+                else t.downloaded(a, l -> { String s = ly.emad.midad.clip.Translate.packsLine(l); packs.setText(s); });
+            }
             boolean ok = Settings.canDrawOverlays(a);
             state.setText(ok ? "الظهور فوق التطبيقات: مسموح ✓" : "الظهور فوق التطبيقات: غير مسموح");
             state.setTextColor(ok ? Ui.OK : Ui.WARN);

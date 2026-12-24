@@ -13,7 +13,7 @@ import android.view.View;
 final class EditRow extends View {
     interface Runner { void run(String cmd); }
 
-    static final String[][] ITEMS = {{Cmd.SELECT_ALL, "تحديد الكل"}, {Cmd.COPY, "نسخ"}, {Cmd.PASTE, "لصق"}};
+    static final String[][] ITEMS = {{Cmd.SELECT_ALL, "تحديد الكل"}, {Cmd.COPY, "نسخ"}, {Cmd.PASTE, "لصق"}, {Cmd.TEXT_MENU, "الكلمة"}};
     static final float HEIGHT_DP = 44f;
 
     private Look look;
@@ -109,6 +109,14 @@ final class EditRow extends View {
                 c.drawRoundRect(t2, s * 0.08f, s * 0.08f, stroke);
                 c.drawLine(cx - h * 0.85f, cy - h * 0.45f, cx - h * 0.85f, cy + h * 0.9f, stroke);
                 c.drawLine(cx - h * 0.85f, cy + h * 0.9f, cx + h * 0.45f, cy + h * 0.9f, stroke);
+                break;
+            }
+            case Cmd.TEXT_MENU: {
+                // 3.1.6 «الكلمة»: a short word line with a text cursor through its middle
+                c.drawLine(cx - h * 0.95f, cy + h * 0.45f, cx + h * 0.95f, cy + h * 0.45f, stroke);
+                c.drawLine(cx - h * 0.95f, cy - h * 0.1f, cx - h * 0.2f, cy - h * 0.1f, stroke);
+                c.drawLine(cx + h * 0.35f, cy - h * 0.1f, cx + h * 0.95f, cy - h * 0.1f, stroke);
+                c.drawLine(cx + h * 0.08f, cy - h * 0.85f, cx + h * 0.08f, cy + h * 0.75f, stroke);
                 break;
             }
             default: {

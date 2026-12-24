@@ -20,6 +20,8 @@ final class Gestures {
 
     interface Keys {
         int keyAt(float x, float y);
+        /** 3.1.6: a finger went down on key at (x, y) (smart touch works out the key next to it). */
+        default void downAt(int key, float x, float y) { }
         boolean contains(int key, float x, float y);
         /** Command of the key, or null for a text key. */
         String cmd(int key);
@@ -138,6 +140,7 @@ final class Gestures {
         if (swallow || blocking()) { lastSpace = swallow ? "down-swallowed" : "down-blocked"; return; }
         int ki = keys.keyAt(x, y);
         if (ki < 0) return;
+        keys.downAt(ki, x, y);
         // a key still held is typed now, before the new one
         for (Ptr o : new ArrayList<>(ptrs.values())) {
             if (o.mode == NORMAL && keys.cmd(o.key) == null) {

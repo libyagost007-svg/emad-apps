@@ -31,7 +31,13 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     static final boolean AUTO_NUMPAD = true;
 
     private final Context ctx;
-    private final Editor editor;
+    /** Where the keys type: the app's field, or (3.1.6) the emoji search line while it is open. */
+    private Editor editor;
+    private final Editor appEditor;
+    private EmojiSearch eSearch;
+    private android.widget.HorizontalScrollView afScroll;
+    private LinearLayout afRow;
+    private int afCount;
     private Prefs.Src src;
     private final Suggester sug;
     private final boolean live;
@@ -82,6 +88,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     public Keyboard(Context ctx, Editor editor, Prefs.Src src, Suggester sug, boolean live) {
         this.ctx = ctx;
         this.editor = editor;
+        this.appEditor = editor;
         this.src = src;
         this.sug = sug;
         this.live = live;
@@ -99,6 +106,16 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         kv.listener = this;
         keyArea = new KeyArea(ctx, kv);
         column.addView(editRow, new LinearLayout.LayoutParams(-1, -2));
+        // 3.1.6: the phone's autofill suggestions take the bar's place while the service offers them
+        afScroll = new android.widget.HorizontalScrollView(ctx);
+        afScroll.setHorizontalScrollBarEnabled(false);
+        afRow = new LinearLayout(ctx);
+        afRow.setOrientation(LinearLayout.HORIZONTAL);
+        afRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        afRow.setPadding(Math.round(look.dp(6)), Math.round(look.dp(4)), Math.round(look.dp(6)), Math.round(look.dp(4)));
+        afScroll.addView(afRow, new android.widget.HorizontalScrollView.LayoutParams(-2, -1));
+        afScroll.setVisibility(View.GONE);
+        column.addView(afScroll, new LinearLayout.LayoutParams(-1, -2));
         column.addView(bar, new LinearLayout.LayoutParams(-1, -2));
         // 3.1.5: the translation strip sits between the bar and the keys; the letters stay usable under it
         stripBox = new android.widget.FrameLayout(ctx);
@@ -137,6 +154,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         passwordField = password;
         noCorrect = noSuggest || addr;
         noLearn = password || (info != null && (info.imeOptions & EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) != 0);
+        closeSearch(false);
         closePanelQuiet();
         closeStrip();
         kv.cancelAll();
@@ -160,8 +178,10 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         // the clipboard locks again once he leaves the field (the unlock sheet opens it after this)
         if (!live) ly.emad.midad.clip.ClipTabs.relock();
         hideLens();
+        closeSearch(false);
         closePanelQuiet();
         closeStrip();
+        setAutofill(null);
         acArmed = false;
         bar.set(null, 0, isRtlLang());
         out.schedule();
@@ -189,12 +209,15 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
                 KbGeom.duration(180, clamp(src.i(Prefs.POPUP_SPEED, 100), 25, 300)), src.s(Prefs.POPUP_EFFECT, "expand"));
         hideLens();
         kv.configure(design, page, lang, src);
+        kv.smartTouch = src.b(Prefs.SMART_TOUCH, false);
         updateKv();
         // panels are built again with the new colours/settings
         String open = panel == null ? null : panel.id();
         closePanelQuiet();
         clipPanel = emojiPanel = textMenu = moreMenu = null;
         if (open != null) openPanel(open);
+        closeSearch(false);
+        eSearch = null;
         boolean stripWas = trStrip != null && trStrip.shown();
         closeStrip();
         trStrip = null;
@@ -218,6 +241,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         destroyed = true;
         kv.cancelAll();
         h.removeCallbacksAndMessages(null);
+        closeSearch(false);
         closePanelQuiet();
         closeStrip();
         out.stop();
@@ -326,7 +350,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         editRow.setRtl(isRtlLang());
         List<Suggester.Sug> l = null;
         sugFor = "";
-        if (sug != null && !noSuggest && !lensActive) {
+        if (sug != null && !noSuggest && !lensActive && !searching()) {
             try {
                 if (editor.selected().length() == 0) {
                     // a long look back: the words of this field count first in the suggestions
@@ -352,7 +376,28 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     // ================================================================== key actions
     @Override public void onPress(KeyDef k) { fb.key(k); }
 
+    /** 3.1.6 smart touch: {letter typed, letter tapped, text before the cursor right after} — one ⌫ then types the tapped one. */
+    private String[] smartUndo;
+    String smartLast = "";                       // test hook: «tapped>typed» of the last choice
+
+    private boolean smartOn() {
+        return src.b(Prefs.SMART_TOUCH, false) && SmartTouch.fieldAllows(info == null ? 0x1 : info.inputType) && !noCorrect
+                && !passwordField && !searching() && sug != null && page.equals(lang);
+    }
+
+    @Override public void onTextAlt(KeyDef k, String text, String alt) {
+        if (!smartOn()) { onText(k, text); return; }
+        String word = TextLogic.currentWord(editor.before(60));
+        String pick = SmartTouch.choose(word, text, alt, p -> sug.knownPrefix(p));
+        if (pick.equals(text)) { smartLast = text + ">" + text; onText(k, text); return; }
+        onText(k, pick);
+        CharSequence b = editor.before(60);
+        smartUndo = new String[]{pick, text, b == null ? "" : b.toString()};
+        smartLast = text + ">" + pick;
+    }
+
     @Override public void onText(KeyDef k, String text) {
+        smartUndo = null;
         if (text == null || text.isEmpty()) return;
         acArmed = false;
         boolean done = false;
@@ -364,6 +409,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
 
     @Override public void onCommand(KeyDef k, String cmd, boolean longPress) {
         if (cmd == null) return;
+        if (!Cmd.DELETE.equals(cmd)) smartUndo = null;
         if (longPress) fb.longPress();
         switch (cmd) {
             case Cmd.SHIFT: doShift(); break;
@@ -420,6 +466,12 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
                 break;
             case Cmd.SELECT_ALL: editor.contextAction(android.R.id.selectAll); break;
             case Cmd.SELECT_WORD: selectWord(); break;
+            case Cmd.COPY_WORD: wordCopy(false); break;
+            case Cmd.CUT_WORD: wordCopy(true); break;
+            case Cmd.WORD_START: wordCursor(0); break;
+            case Cmd.WORD_MID: wordCursor(1); break;
+            case Cmd.WORD_END: wordCursor(2); break;
+            case Cmd.TEXT_MENU: openPanel("text_menu"); return;
             default: return;
         }
         afterEdit();
@@ -469,6 +521,18 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     }
 
     private void doDelete() {
+        String[] su = smartUndo;
+        smartUndo = null;
+        if (su != null) {
+            CharSequence b = editor.before(60);
+            if (b != null && b.toString().equals(su[2])) {
+                // one ⌫ right after smart touch changed a letter: the letter he tapped comes back
+                editor.replaceBefore(su[0].length(), su[1]);
+                smartLast = su[0] + "<" + su[1];
+                afterEdit();
+                return;
+            }
+        }
         if (multE != null) {
             String e = multE;
             int n = multN;
@@ -509,7 +573,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         String word = TextLogic.currentWord(editor.before(60));
         if (!autocorrectAndCommit(" ")) {
             editor.commit(" ");
-            if (!word.isEmpty() && sug != null && !noLearn) try { sug.typed(word, lang); } catch (Throwable ignored) { }
+            if (!word.isEmpty() && sug != null && !noLearn && !searching()) try { sug.typed(word, lang); } catch (Throwable ignored) { }
         }
         if (shift == 1 && "en".equals(page)) { shift = 0; updateKv(); }
         afterEdit();
@@ -517,7 +581,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
 
     /** When space/punctuation ends a word: replace the word with its correction and type sep. False = nothing changed. */
     private boolean autocorrectAndCommit(String sep) {
-        if (sug == null || noCorrect || !src.b(Prefs.AUTOCORRECT, true)) return false;
+        if (sug == null || noCorrect || searching() || !src.b(Prefs.AUTOCORRECT, true)) return false;
         CharSequence before = editor.before(800);
         String word = TextLogic.currentWord(before);
         if (word.isEmpty() || editor.selected().length() > 0) return false;
@@ -530,6 +594,33 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         acFix = fix;
         acSep = sep;
         return true;
+    }
+
+    /** 3.1.6: copies (or cuts) the whole word around the cursor; after a copy the cursor goes back where it was. */
+    private void wordCopy(boolean cut) {
+        int[] s = editor.selection();
+        if (s[0] < 0) return;
+        int cur = Math.min(s[0], s[1]);
+        int[] w = TextLogic.wordAround(editor.before(200), editor.after(200));
+        if (w == null) return;
+        if (!editor.select(cur + w[0], cur + w[1])) return;
+        if (cut) editor.contextAction(android.R.id.cut);
+        else {
+            editor.contextAction(android.R.id.copy);
+            editor.select(s[0], s[1]);
+        }
+    }
+
+    /** 3.1.6: the cursor to the start (0), middle (1) or end (2) of the word around it. */
+    private void wordCursor(int where) {
+        int[] s = editor.selection();
+        if (s[0] < 0) return;
+        int cur = Math.min(s[0], s[1]);
+        CharSequence b = editor.before(200), a = editor.after(200);
+        int[] w = TextLogic.wordAround(b, a);
+        if (w == null) return;
+        int to = TextLogic.wordPoint(b, a, w, where);
+        editor.select(cur + to, cur + to);
     }
 
     private void selectWord() {
@@ -757,6 +848,15 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         if (s == null || s.text == null) return;
         fb.key(null);
         if (s.kind == Suggester.Sug.EMOJI_X) { multiplyEmoji(s); return; }
+        if (s.kind == Suggester.Sug.EMOJI) {
+            // 3.1.6: the emoji or flag goes after the word, which stays as he typed it
+            CharSequence bb = editor.before(2);
+            boolean afterSpace = bb != null && bb.length() > 0 && bb.charAt(bb.length() - 1) == ' ';
+            editor.commit((afterSpace ? "" : " ") + s.text + " ");
+            acArmed = false;
+            afterEdit();
+            return;
+        }
         if (s.kind == Suggester.Sug.CLIP) {
             editor.commit(s.full == null ? s.text : s.full);
             try { ly.emad.midad.clip.ClipStore.onPasted(ctx, s.data); } catch (Throwable ignored) { }
@@ -804,6 +904,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         Panel p = panelFor(id);
         if (p == null) return;
         if (panel == p) return;
+        closeSearch(false);
         closePanelQuiet();
         View v;
         try { v = p.view(); } catch (Throwable t) { return; }
@@ -831,6 +932,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     }
 
     private void openStrip() {
+        closeSearch(false);
         closePanelQuiet();
         if (trStrip == null) {
             trStrip = new TranslateStrip(new TranslateStrip.Host() {
@@ -865,6 +967,79 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         keyArea.setPanel(null);
         kv.setVisibility(View.VISIBLE);
     }
+
+    // ================================================================== 3.1.6 autofill
+    /** The views the phone's autofill service made (null = none): shown in the bar's place, in the service's own drawing. */
+    public void setAutofill(List<View> views) {
+        afRow.removeAllViews();
+        afCount = views == null ? 0 : views.size();
+        if (afCount == 0 || searching()) {
+            afScroll.setVisibility(View.GONE);
+            bar.setVisibility(View.VISIBLE);
+            out.schedule();
+            return;
+        }
+        for (View v : views) {
+            if (v.getParent() instanceof ViewGroup) ((ViewGroup) v.getParent()).removeView(v);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+            lp.setMarginEnd(Math.round(look.dp(6)));
+            afRow.addView(v, lp);
+        }
+        afScroll.setVisibility(View.VISIBLE);
+        bar.setVisibility(View.GONE);
+        out.schedule();
+    }
+
+
+    public int[] colorsNow() { return look.colors(); }
+
+    // ================================================================== 3.1.6 emoji search
+    @Override public void emojiSearch() {
+        closePanelQuiet();
+        closeStrip();
+        if (eSearch == null) {
+            eSearch = new EmojiSearch(new EmojiSearch.Host() {
+                @Override public Editor appEditor() { return appEditor; }
+                @Override public Context ctx() { return ctx; }
+                @Override public int[] colors() { return Keyboard.this.colors(); }
+                @Override public void typed(String e) {
+                    try { appEditor.commit(e); } catch (Throwable ignored) { }
+                    ly.emad.midad.emoji.EmojiPanel.addRecent(ctx, e);
+                    fb.key(null);
+                    out.schedule();
+                }
+                @Override public void closeSearch(boolean backToPanel) { Keyboard.this.closeSearch(backToPanel); }
+                @Override public void changed() { out.schedule(); }
+            });
+        }
+        View v = eSearch.view();
+        if (v.getParent() == null) stripBox.addView(v, new android.widget.FrameLayout.LayoutParams(-1, -2));
+        stripBox.setVisibility(View.VISIBLE);
+        ly.emad.midad.core.Style.phoneTree(v);
+        editor = eSearch.buffer;
+        acArmed = false;
+        shift = 0;
+        page = lang;
+        updateKv();
+        eSearch.onShow();
+        bar.set(null, 0, isRtlLang());
+        out.schedule();
+    }
+
+    private void closeSearch(boolean backToPanel) {
+        if (eSearch == null || !eSearch.shown()) { editor = appEditor; return; }
+        eSearch.onHide();
+        editor = appEditor;
+        View v = eSearch.view();
+        if (v.getParent() == stripBox) stripBox.removeView(v);
+        stripBox.setVisibility(trStrip != null && trStrip.shown() ? View.VISIBLE : View.GONE);
+        acArmed = false;
+        if (backToPanel) openPanel("emoji");
+        else requestSuggestions();
+        out.schedule();
+    }
+
+    private boolean searching() { return eSearch != null && eSearch.shown(); }
 
     // PanelHost
     @Override public Context ctx() { return ctx; }
@@ -912,8 +1087,11 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         StringBuilder s = new StringBuilder();
         s.append("panel ").append(panel == null ? "keyboard" : panel.id()).append('\n');
         if (trStrip != null && trStrip.shown()) trStrip.stateLines(s);
+        if (searching()) eSearch.stateLines(s);
+        if (afCount > 0 && afScroll.getVisibility() == View.VISIBLE) s.append("autofill ").append(afCount).append('\n');
         s.append("lang ").append(lang).append('\n');
         s.append("page ").append(page).append('\n');
+        if (!smartLast.isEmpty()) s.append("smart ").append(smartLast).append('\n');
         s.append("shift ").append(shift).append('\n');
         s.append("numrow ").append(src.b(Prefs.NUMBER_ROW, true) ? 1 : 0).append('\n');
         s.append("design ").append(KeyboardView.clean(design.name)).append('\n');

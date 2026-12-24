@@ -10,6 +10,8 @@ public interface Suggester {
     final class Sug {
         /** EMOJI_X = the emoji just typed, ×n (one tap types n of it); CLIP = the newest copy, with a × to close it. */
         public static final int WORD = 0, PHRASE = 1, CORRECTION = 2, TYPED = 3, EMOJI_X = 4, CLIP = 5;
+        /** 3.1.6: an emoji or a flag for the word just typed (tap adds it after the word). */
+        public static final int EMOJI = 6;
         public final String text;
         public final int kind;
         /** EMOJI_X: the emoji and its count; CLIP: the item id and the full text. */
@@ -41,4 +43,7 @@ public interface Suggester {
 
     /** 3.1.3: he long-pressed one of his words in the bar: it leaves his words until he types it again. */
     default void forget(String word) { }
+
+    /** 3.1.6 smart touch: does a known word (dictionary or his own) start with prefix? */
+    default boolean knownPrefix(String prefix) { return true; }
 }

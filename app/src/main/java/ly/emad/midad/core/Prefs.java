@@ -56,6 +56,9 @@ public final class Prefs {
     public static final String LY_WEST = "ly_west";               // bool true
     public static final String AUTOCORRECT = "autocorrect";       // bool true (Libyan-safe)
     public static final String PREFIX_LEARN = "prefix_learn";     // bool true
+    public static final String EMOJI_SUG = "emoji_sug";           // bool true  3.1.6 emoji and flags in the bar
+    public static final String INLINE_AUTOFILL = "inline_autofill"; // bool true 3.1.6 the phone's autofill suggestions in the bar
+    public static final String SMART_TOUCH = "smart_touch";       // bool false 3.1.6 a tap between two keys takes the letter that completes a word
     public static final String PHRASES = "phrases";               // JSON array [{"k":"سع","v":"السلام عليكم ورحمة الله وبركاته"}]
     public static final String CLIP_KEEP = "clip_keep";           // "1h" | "1d" | "3d" | "7d" (default) | "30d" | "forever"
     public static final String CLIP_LAST_TOP = "clip_last_top";   // bool false: «آخر نسخ» above the clipboard panel's top bar

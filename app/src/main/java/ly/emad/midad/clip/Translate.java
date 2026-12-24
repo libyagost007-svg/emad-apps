@@ -51,6 +51,33 @@ public interface Translate {
         return arabicLetters ? "ar" : detected;
     }
 
+    /** 3.1.6: about the size of one ML Kit language pack, in MB (each is about 30 MB on the phone). */
+    int PACK_MB = 30;
+
+    /** 3.1.6 (his picture: on-phone translation that downloads the language first and then finishes by itself): the line
+     *  shown while packs download, or null when none is missing. English is built into ML Kit and never downloads. */
+    static String downloadLine(java.util.List<String> missing) {
+        if (missing == null) return null;
+        java.util.List<String> names = new java.util.ArrayList<>();
+        for (String m : missing) if (m != null && !"en".equals(m) && !names.contains(name(m))) names.add(name(m));
+        if (names.isEmpty()) return null;
+        String which = names.size() == 1 ? "حزمة " + names.get(0) : "حزمتي " + names.get(0) + " و" + names.get(1);
+        return "جارٍ تنزيل " + which + " (نحو " + PACK_MB * names.size() + " ميغابايت) مرة واحدة، وتظهر الترجمة وحدها بعدها";
+    }
+
+    /** 3.1.6: the line on the translation page that lists the packs on the phone. */
+    static String packsLine(java.util.List<String> codes) {
+        if (codes == null) return "تعذّرت معرفة حزم اللغات الآن";
+        java.util.List<String> names = new java.util.ArrayList<>();
+        for (String c : codes) if (c != null && !"en".equals(c)) names.add(name(c));
+        if (names.isEmpty()) return "لا توجد حزم منزّلة بعد. تُنزَّل حزمة كل لغة عند أول ترجمة إليها أو منها، نحو " + PACK_MB + " ميغابايت";
+        return "على الهاتف: " + String.join("، ", names) + " (نحو " + PACK_MB * names.size()
+                + " ميغابايت). الإنجليزية مدمجة. تعمل الترجمة بها دون إنترنت";
+    }
+
+    /** 3.1.6: the language packs on the phone (ML Kit codes), or null when it can't tell. Main thread. */
+    default void downloaded(Context c, java.util.function.Consumer<java.util.List<String>> out) { out.accept(null); }
+
     /** Arabic name of a language code. */
     static String name(String code) {
         switch (code == null ? "" : code) {

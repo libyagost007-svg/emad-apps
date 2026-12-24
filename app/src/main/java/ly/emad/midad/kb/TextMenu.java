@@ -20,7 +20,11 @@ final class TextMenu implements Panel {
 
     static final String[][] ITEMS = {
             {Cmd.SELECT_ALL, "تحديد الكل"}, {Cmd.SELECT_WORD, "تحديد كلمة"},
-            {Cmd.COPY, "نسخ"}, {Cmd.CUT, "قص"}, {Cmd.PASTE, "لصق"}};
+            {Cmd.COPY, "نسخ"}, {Cmd.CUT, "قص"}, {Cmd.PASTE, "لصق"},
+            {Cmd.COPY_WORD, "نسخ الكلمة"}, {Cmd.CUT_WORD, "قص الكلمة"},
+            {Cmd.WORD_START, "أول الكلمة"}, {Cmd.WORD_MID, "وسط الكلمة"}, {Cmd.WORD_END, "آخر الكلمة"}};
+    /** Rows of ITEMS: selection, the clipboard, the word, the cursor in the word (3.1.6). */
+    static final int[] ROW_OF = {0, 0, 1, 1, 1, 2, 2, 3, 3, 3};
 
     private final PanelHost host;
     private final LinearLayout root;
@@ -38,19 +42,23 @@ final class TextMenu implements Panel {
         root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         int p = Math.round(6 * d);
         root.setPadding(p, p, p, p);
-        LinearLayout r1 = row(c), r2 = row(c), r3 = row(c);
-        root.addView(r1, new LinearLayout.LayoutParams(-1, 0, 1f));
-        root.addView(r2, new LinearLayout.LayoutParams(-1, 0, 1f));
-        root.addView(r3, new LinearLayout.LayoutParams(-1, 0, 1f));
+        LinearLayout[] rows = new LinearLayout[5];
+        for (int i = 0; i < rows.length; i++) {
+            rows[i] = row(c);
+            root.addView(rows[i], new LinearLayout.LayoutParams(-1, 0, 1f));
+        }
+        LinearLayout r3 = rows[4];
         for (int i = 0; i < ITEMS.length; i++) {
             final String cmd = ITEMS[i][0];
             TextView b = button(c, ITEMS[i][1], col, false, d);
             b.setOnClickListener(v -> {
                 run.run(cmd);
-                if (!Cmd.SELECT_ALL.equals(cmd) && !Cmd.SELECT_WORD.equals(cmd)) host.close();
-                else host.changed();
+                // selecting and moving the cursor keep the menu open (copy or cut can follow); the rest go back to the letters
+                if (Cmd.SELECT_ALL.equals(cmd) || Cmd.SELECT_WORD.equals(cmd) || Cmd.WORD_START.equals(cmd)
+                        || Cmd.WORD_MID.equals(cmd) || Cmd.WORD_END.equals(cmd)) host.changed();
+                else host.close();
             });
-            (i < 2 ? r1 : r2).addView(b, cell(d));
+            rows[ROW_OF[i]].addView(b, cell(d));
         }
         TextView back = button(c, "أبج", col, true, d);
         back.setContentDescription("العودة إلى الحروف");
@@ -75,7 +83,7 @@ final class TextMenu implements Panel {
         TextView t = new TextView(c);
         t.setText(label);
         t.setGravity(Gravity.CENTER);
-        t.setTextSize(17);
+        t.setTextSize(15.5f);
         t.setTypeface(Typeface.DEFAULT_BOLD);
         t.setTextColor(accent ? 0xFFFFFFFF : col[2]);
         GradientDrawable g = new GradientDrawable();

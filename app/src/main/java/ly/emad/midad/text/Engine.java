@@ -66,7 +66,30 @@ public final class Engine implements Suggester {
         Cand(String word, double score) { this.word = word; this.score = score; }
     }
 
+    private volatile EmojiSuggest emoji;
+
+    /** 3.1.6: the emoji and flag list (loaded in the background with the dictionaries). */
+    public void setEmoji(EmojiSuggest e) { emoji = e; }
+
+    /** The words, then (3.1.6) one emoji or flag for the word just typed, in the last place when the bar is full. */
     @Override public List<Sug> suggest(Prefs.Src src, CharSequence before, String lang) {
+        List<Sug> out = suggestWords(src, before, lang);
+        EmojiSuggest em = emoji;
+        if (em == null || !src.b(Prefs.EMOJI_SUG, true) || before == null || before.length() == 0) return out;
+        List<String> found = em.find(before, 1);
+        if (found.isEmpty()) return out;
+        int max = Math.max(1, Math.min(7, src.i(Prefs.SUG_COUNT, 3)));
+        List<Sug> l = new ArrayList<>(out);
+        if (l.size() >= max) {
+            // the emoji takes the last plain word's place; his phrases stay
+            for (int i = l.size() - 1; i >= 0; i--) if (l.get(i).kind != Sug.PHRASE) { l.remove(i); break; }
+            if (l.size() >= max) return out;
+        }
+        l.add(new Sug(found.get(0), Sug.EMOJI));
+        return l;
+    }
+
+    private List<Sug> suggestWords(Prefs.Src src, CharSequence before, String lang) {
         String b = before == null ? "" : before.toString();
         lastBefore = b;
         int max = Math.max(1, Math.min(7, src.i(Prefs.SUG_COUNT, 3)));
@@ -264,6 +287,12 @@ public final class Engine implements Suggester {
     }
 
     // ================================================================== autocorrect
+    @Override public boolean knownPrefix(String prefix) {
+        String n = Norm.norm(prefix), l = Norm.fold(n);
+        if (l.isEmpty()) return true;
+        return lexFor(n).hasPrefix(l, false) || learn.hasUserPrefix(l) || learn.isUserWord(l);
+    }
+
     @Override public String autocorrect(Prefs.Src src, String word, CharSequence before, String lang) {
         if (before != null) lastBefore = before.toString();
         if (word == null || !src.b(Prefs.AUTOCORRECT, true)) return null;

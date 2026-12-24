@@ -65,6 +65,62 @@ public class MidadIME extends InputMethodService {
         kb.start(info);
     }
 
+    // ================================================================== 3.1.6 autofill in the bar
+    /** Android asks the keyboard where it can show the phone's autofill suggestions (passwords, addresses, cards). The
+     *  service draws them in its own views; مِداد only places those views in the bar and never sees what they hold. */
+    @Override public android.view.inputmethod.InlineSuggestionsRequest onCreateInlineSuggestionsRequest(android.os.Bundle uiExtras) {
+        if (kb == null || !Prefs.real(this).b(Prefs.INLINE_AUTOFILL, true)) return null;
+        float d = getResources().getDisplayMetrics().density;
+        int h = Math.round(38 * d), w = getResources().getDisplayMetrics().widthPixels;
+        android.os.Bundle style = null;
+        try {
+            style = (android.os.Bundle) Class.forName("ly.emad.midad.AfStyle").getMethod("style", int.class)
+                    .invoke(null, kb.colorsNow()[2]);
+        } catch (Throwable t) { android.util.Log.w("Midad", "autofill style", t); }
+        android.widget.inline.InlinePresentationSpec.Builder sb = new android.widget.inline.InlinePresentationSpec.Builder(
+                new android.util.Size(Math.round(56 * d), h), new android.util.Size(w, h));
+        if (style != null) sb.setStyle(style);
+        android.widget.inline.InlinePresentationSpec spec = sb.build();
+        return new android.view.inputmethod.InlineSuggestionsRequest.Builder(java.util.Collections.singletonList(spec))
+                .setMaxSuggestionCount(6).build();
+    }
+
+    private int afRound;
+
+    @Override public boolean onInlineSuggestionsResponse(android.view.inputmethod.InlineSuggestionsResponse r) {
+        final int round = ++afRound;
+        java.util.List<android.view.inputmethod.InlineSuggestion> l = r == null ? null : r.getInlineSuggestions();
+        if (kb == null) return false;
+        if (l == null || l.isEmpty()) { kb.setAutofill(null); return true; }
+        final int n = l.size();
+        final View[] views = new View[n];
+        final boolean[] pinned = new boolean[n];
+        final int[] left = {n};
+        float d = getResources().getDisplayMetrics().density;
+        android.util.Size size = new android.util.Size(ViewGroup.LayoutParams.WRAP_CONTENT, Math.round(38 * d));
+        for (int i = 0; i < n; i++) {
+            final int at = i;
+            android.view.inputmethod.InlineSuggestion s = l.get(i);
+            pinned[i] = s.getInfo() != null && s.getInfo().isPinned();
+            try {
+                s.inflate(this, size, getMainExecutor(), v -> {
+                    views[at] = v;
+                    if (--left[0] == 0 && round == afRound) showAutofill(views, pinned);
+                });
+            } catch (Throwable t) {
+                if (--left[0] == 0 && round == afRound) showAutofill(views, pinned);
+            }
+        }
+        return true;
+    }
+
+    private void showAutofill(View[] views, boolean[] pinned) {
+        java.util.List<View> out = new java.util.ArrayList<>();
+        for (int i = 0; i < views.length; i++) if (views[i] != null && !pinned[i]) out.add(views[i]);
+        for (int i = 0; i < views.length; i++) if (views[i] != null && pinned[i]) out.add(views[i]);   // the service's own button last
+        kb.setAutofill(out.isEmpty() ? null : out);
+    }
+
     @Override public void onFinishInputView(boolean finishing) {
         kb.finish();
         super.onFinishInputView(finishing);

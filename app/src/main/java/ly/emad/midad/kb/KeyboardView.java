@@ -35,6 +35,8 @@ public final class KeyboardView extends View {
     public interface Listener {
         void onPress(KeyDef k);
         void onText(KeyDef k, String text);
+        /** 3.1.6: a letter typed by a tap near another key: alt is what that key types (smart touch may take it). */
+        default void onTextAlt(KeyDef k, String text, String alt) { onText(k, text); }
         void onCommand(KeyDef k, String cmd, boolean longPress);
         void onSpaceSwipe(int dir);
         void onLensStart();
@@ -71,6 +73,9 @@ public final class KeyboardView extends View {
     // layout
     private final List<KeyDef> keys = new ArrayList<>();
     private final List<RectF> rects = new ArrayList<>();
+    /** 3.1.6 smart touch: on, and the key next to each finger's tap (-1 = none). */
+    boolean smartTouch;
+    private final java.util.Map<Integer, Integer> altOf = new java.util.HashMap<>();
     private final List<Integer> rowIdx = new ArrayList<>();
     // per key, for theme drawing: index in its row (rowIdx = its row)
     private final List<Integer> colIdx = new ArrayList<>();
@@ -823,6 +828,20 @@ public final class KeyboardView extends View {
 
     private final Gestures.Keys gkeys = new Gestures.Keys() {
         @Override public int keyAt(float x, float y) { return KbGeom.nearest(hit, x, y); }
+        @Override public void downAt(int key, float x, float y) {
+            if (!smartTouch || key < 0 || key >= keys.size()) return;
+            int n = keys.size();
+            float[][] r = new float[n][];
+            boolean[] letter = new boolean[n];
+            for (int i = 0; i < n; i++) {
+                RectF q = rects.get(i);
+                r[i] = new float[]{q.left, q.top, q.right, q.bottom};
+                KeyDef k = keys.get(i);
+                letter[i] = !k.isCmd() && SmartTouch.isLetter(outOf(k));
+            }
+            int a = SmartTouch.neighbour(r, letter, key, x, y);
+            altOf.put(key, a);
+        }
         @Override public boolean contains(int key, float x, float y) { return key >= 0 && key < rects.size() && rects.get(key).contains(x, y); }
         @Override public String cmd(int key) { KeyDef k = keys.get(key); return k.isCmd() ? k.cmd : null; }
         @Override public boolean hasLongCmd(int key) { String c = keys.get(key).longCmd; return c != null && !c.isEmpty(); }
@@ -855,7 +874,10 @@ public final class KeyboardView extends View {
             if (k.isCmd()) listener.onCommand(k, k.cmd, false);
             else {
                 String o = outOf(k);
-                if (!o.isEmpty()) listener.onText(k, o);
+                Integer a = altOf.remove(key);
+                if (o.isEmpty()) return;
+                if (a != null && a >= 0 && a < keys.size()) listener.onTextAlt(k, o, outOf(keys.get(a)));
+                else listener.onText(k, o);
             }
         }
 

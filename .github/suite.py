@@ -3203,8 +3203,8 @@ def s_edit_row():
         bad("keyboard for the edit row")
         return
     clear_field()
-    st = kb.wait_state(lambda s: len(s.named_xy("edit_row")) == 3, 3)
-    if not check(st, "three pills above the bar: تحديد الكل، نسخ، لصق", repr(kb.state().all("edit_row"))):
+    st = kb.wait_state(lambda s: len(s.named_xy("edit_row")) == 4, 3)
+    if not check(st, "four pills above the bar: تحديد الكل، نسخ، لصق، الكلمة (3.1.6)", repr(kb.state().all("edit_row"))):
         return
     er = st.named_xy("edit_row")
     bb = [int(x) for x in (st.get("bar_box") or "0 0 0 0").split()]
@@ -3220,11 +3220,60 @@ def s_edit_row():
     time.sleep(0.8)
     check(field_text() == "مرحبا", "تحديد الكل → نسخ → لصق puts the text back", repr(field_text()))
     clear_field()
+    word_ops_checks(er)
     if set_prefs({"edit_row": False}, "edit row off") and ensure_kb():
         st = kb.wait_state(lambda s: s.all("bar_tool"), 3) or kb.state()
         check(not st.all("edit_row"), "the setting hides the pills", repr(st.all("edit_row")))
         set_prefs({"edit_row": None}, "edit row back")
     no_crash("edit row")
+
+
+def word_ops_checks(er):
+    """3.1.6 (his pictures): the word around the cursor: «الكلمة» opens the menu, the cursor goes to the word's start, middle
+    or end, and the word is copied or cut whole."""
+    if "الكلمة" not in er:
+        bad("the «الكلمة» pill", repr(er))
+        return
+    kb.type_text("مرحبا يا صديقي")
+    time.sleep(0.4)
+
+    def menu():
+        kb.tap(*er["الكلمة"])
+        return kb.wait_state(lambda s: s.panel == "text_menu" and s.named_xy("menu"), 3)
+
+    st = menu()
+    if not check(st, "«الكلمة» opens the text menu", repr(kb.state().panel)):
+        return
+    m = st.named_xy("menu")
+    for label, want, what in (("أول_الكلمة", 9, "start"), ("وسط_الكلمة", 12, "middle"), ("آخر_الكلمة", 14, "end")):
+        if label not in m:
+            bad("menu item «%s»" % label, repr(list(m.keys())))
+            continue
+        kb.tap(*m[label])
+        s2 = kb.wait_state(lambda s: s.cursor == want, 3)
+        check(s2 and s2.panel == "text_menu", "«%s» puts the cursor at the word's %s (%r, want %d)"
+              % (label.replace("_", " "), what, kb.state().cursor, want))
+    shot("text-menu-word")
+    if "نسخ_الكلمة" in m:
+        kb.tap(*m["نسخ_الكلمة"])
+        check(kb.wait_state(lambda s: s.panel == "keyboard", 3), "«نسخ الكلمة» goes back to the letters")
+        time.sleep(0.4)
+        kb.tap(*er["لصق"])
+        time.sleep(0.8)
+        check(field_text() == "مرحبا يا صديقيصديقي", "«نسخ الكلمة» copied «صديقي» whole (%r)" % field_text())
+    clear_field()
+    kb.type_text("مرحبا يا صديقي")
+    time.sleep(0.4)
+    st = menu()
+    m = st.named_xy("menu") if st else {}
+    if "قص_الكلمة" in m:
+        kb.tap(*m["قص_الكلمة"])
+        time.sleep(0.8)
+        check(field_text() == "مرحبا يا ", "«قص الكلمة» cuts «صديقي» whole (%r)" % field_text())
+    else:
+        bad("menu item «قص الكلمة»", repr(list(m.keys())))
+        close_panel()
+    clear_field()
 
 
 def s_tamam():
@@ -3441,6 +3490,125 @@ def push_app_file(local, name):
     ui.run(["push", local, "/data/local/tmp/" + name], timeout=30)
     ui.sh("mkdir -p /sdcard/Android/data/%s/files; cp /data/local/tmp/%s %s; rm -f /data/local/tmp/%s" % (PKG, name, dst, name))
     return "No such" not in ui.sh("ls %s" % dst)
+
+
+def s_emoji_sug():
+    """3.1.6 (his pictures): a country's name shows its flag in the bar's last place, an emoji word shows its emoji, a near
+    spelling still works, a tap puts it after the word, and the setting turns it off."""
+    if not ensure_kb():
+        bad("keyboard for emoji suggestions")
+        return
+    for word, want, what in (("ليبيا", "🇱🇾", "a country's name"), ("ليبيت", "🇱🇾", "one wrong letter"), ("حب", None, "an emoji word")):
+        sg = typed_sugs(word)
+        texts = [t for t, _, _ in sg]
+        hit = [t for t in texts if (t == want if want else any(ord(ch) > 0x2000 and not ("\u0600" <= ch <= "\u06FF") for ch in t))]
+        check(hit and texts[-1] == hit[0], "%s «%s» puts %s in the bar's last place" % (what, word, want or "an emoji"), repr(texts))
+    sg = typed_sugs("ليبيا")
+    flag = [x for x in sg if x[0] == "🇱🇾"]
+    if flag:
+        kb.tap(flag[0][1], flag[0][2])
+        time.sleep(0.6)
+        check(field_text() == "ليبيا 🇱🇾 ", "tapping the flag keeps the word and adds the flag after it (%r)" % field_text())
+    shot("emoji-sug")
+    clear_field()
+    if set_prefs({"emoji_sug": False}, "emoji suggestions off") and ensure_kb():
+        sg = typed_sugs("ليبيا")
+        check(sg and not [x for x in sg if x[0] == "🇱🇾"], "the setting takes the flag off the bar", repr(sg))
+        set_prefs({"emoji_sug": None}, "emoji suggestions back")
+    clear_field()
+
+
+def s_smart_touch():
+    """3.1.6 «اللمس الذكي»: after «كتا», a tap on ي right at its edge next to ب types ب («كتاب»; «كتاي» starts no word), one ⌫
+    brings back the ي he tapped, a tap in the middle of ي stays ي, and with the setting off nothing changes."""
+    if not set_prefs({"smart_touch": True}, "smart touch on") or not ensure_kb():
+        bad("keyboard with smart touch")
+        return
+
+    def edge_tap():
+        ks = kb.keys()
+        y, b = kb.by_name(ks, "ي"), kb.by_name(ks, "ب")
+        if not y or not b:
+            bad("keys ي and ب", repr([k.name for k in ks][:40]))
+            return False
+        dx = -1 if b.cx < y.cx else 1
+        kb.tap(int(y.cx + dx * y.w * 0.42), y.cy)
+        return True
+
+    clear_field()
+    kb.type_text("كتا")
+    if edge_tap():
+        time.sleep(0.5)
+        check(field_text() == "كتاب", "a tap on ي's edge next to ب after «كتا» types ب (%r)" % field_text())
+        check(kb.state().get("smart") == "ي>ب", "smart touch says it took ب for ي (%r)" % kb.state().get("smart"))
+        kb.press("حذف")
+        time.sleep(0.5)
+        check(field_text() == "كتاي", "one ⌫ right after brings back the ي he tapped (%r)" % field_text())
+    clear_field()
+    kb.type_text("كتا")
+    kb.press("ي")
+    time.sleep(0.5)
+    check(field_text() == "كتاي", "a tap in the middle of ي stays ي (%r)" % field_text())
+    clear_field()
+    kb.type_text("سلام")
+    time.sleep(0.4)
+    check(field_text() == "سلام", "a known word typed key by key is untouched (%r)" % field_text())
+    clear_field()
+    if set_prefs({"smart_touch": None}, "smart touch off") and ensure_kb():
+        kb.type_text("كتا")
+        if edge_tap():
+            time.sleep(0.5)
+            check(field_text() == "كتاي", "with the setting off the edge tap types ي (%r)" % field_text())
+    clear_field()
+
+
+def emoji_search_checks():
+    """3.1.6 (his second picture): the emoji panel's search, typed with مِداد's own letters; the app's field stays as it was
+    until a result is tapped, and the search stays open for another."""
+    clear_field()
+    kb.press("الرموز التعبيرية")
+    st = kb.wait_state(lambda s: s.panel == "emoji" and s.xy("emoji_search"), 6)
+    if not check(st, "the emoji panel has «بحث»", repr(kb.state().all("emoji_search"))):
+        close_panel()
+        return
+    kb.tap(*st.xy("emoji_search"))
+    st = kb.wait_state(lambda s: s.get("esearch") == "1" and s.panel == "keyboard", 3)
+    if not check(st, "«بحث» brings the letters back with the search line above them", repr(kb.state().panel)):
+        return
+    kb.type_text("ليبيا")
+    st = kb.wait_state(lambda s: s.get("esearch_q") == "ليبيا" and s.all("esearch_r"), 4)
+    check(st, "the letters type into the search line (%r)" % kb.state().get("esearch_q"))
+    check(field_text() == "", "the app's field is untouched while searching (%r)" % field_text())
+    rs = [v.rsplit(" ", 2) for v in (st.all("esearch_r") if st else [])]
+    check(rs and rs[0][0] == "🇱🇾", "«ليبيا» finds 🇱🇾 first", repr([r[0] for r in rs]))
+    fl = st.xy("esearch_field") if st else None
+    rr = st.xy("esearch_r") if st else None
+    if fl and rs:
+        check(int(rs[0][2]) < fl[1], "the results sit above the search line, the line is low", "%r %r" % (rs[0], fl))
+    shot("emoji-search")
+    if rs:
+        kb.tap(int(rs[0][1]), int(rs[0][2]))
+        time.sleep(0.5)
+        check(field_text() == "🇱🇾", "a result goes into the app's field (%r)" % field_text())
+        check(kb.state().get("esearch") == "1", "the search stays open for another")
+    for _ in range(5):
+        kb.press("حذف")
+    time.sleep(0.3)
+    check(field_text() == "🇱🇾", "⌫ while searching deletes in the search, not in the field (%r)" % field_text())
+    kb.type_text("قلب")
+    st = kb.wait_state(lambda s: s.get("esearch_q") == "قلب" and s.all("esearch_r"), 4)
+    check(st, "«قلب» finds hearts", repr(kb.state().all("esearch_r")))
+    c = kb.state().xy("esearch_close")
+    if c:
+        kb.tap(*c)
+        st = kb.wait_state(lambda s: s.panel == "emoji" and not s.get("esearch"), 3)
+        check(st, "✕ goes back to the emoji panel", repr(kb.state().panel))
+    close_panel()
+    kb.wait_state(lambda s: s.panel == "keyboard", 3)
+    kb.type_text("هلا")
+    time.sleep(0.4)
+    check(field_text() == "🇱🇾هلا", "after the search the letters type in the field again (%r)" % field_text())
+    clear_field()
 
 
 def s_emoji():
@@ -4087,6 +4255,7 @@ def main():
             section("copy / paste / cut / select keys and the text menu", s_text_keys)
             section("bar tools when there are no suggestions", s_bar_tools)
             section("emoji", s_emoji)
+            section("3.1.6 the emoji panel's search", emoji_search_checks)
             section("language switch by key only + emoji style", s_lang_key)
         if B2 and heavy:
             section("clipboard", s_clipboard, need=150)
@@ -4095,6 +4264,8 @@ def main():
         if A:
             section("floating translate", s_translate)
             section("3.1.5 the translation strip above the keys", s_translate_strip)
+            section("3.1.6 emoji and flags in the suggestions", s_emoji_sug)
+            section("3.1.6 smart touch", s_smart_touch)
         if B2:
             if heavy:
                 section("conflicts on the heavy design", s_conflicts, need=90)

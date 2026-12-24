@@ -49,6 +49,7 @@ public final class EmojiPanel implements Panel {
     private final EmojiGrid grid;
     private final TextView status, back, del;
     private final LinearLayout tabs;
+    private TextView searchBtn;
     private final List<TextView> tabViews = new ArrayList<>();
     private final List<String> tabCats = new ArrayList<>();
 
@@ -120,6 +121,14 @@ public final class EmojiPanel implements Panel {
         LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(dp(52), dp(40));
         bl.setMarginEnd(dp(4));
         bar.addView(back, bl);
+        // 3.1.6: search by name, in Arabic or English, typed with the keyboard's own letters
+        TextView find = button("⌕", false);
+        find.setContentDescription("بحث");
+        find.setOnClickListener(v -> host.emojiSearch());
+        LinearLayout.LayoutParams fl = new LinearLayout.LayoutParams(dp(44), dp(40));
+        fl.setMarginEnd(dp(4));
+        bar.addView(find, fl);
+        searchBtn = find;
         tabs = new LinearLayout(c);
         tabs.setOrientation(LinearLayout.HORIZONTAL);
         bar.addView(tabs, new LinearLayout.LayoutParams(0, dp(40), 1f));
@@ -268,7 +277,7 @@ public final class EmojiPanel implements Panel {
 
     private static synchronized List<String> recentsCopy() { return recents == null ? new ArrayList<>() : new ArrayList<>(recents); }
 
-    private static void addRecent(Context c, String e) {
+    public static void addRecent(Context c, String e) {
         final String txt;
         synchronized (EmojiPanel.class) {
             if (recents == null) recents = new ArrayList<>();
@@ -506,6 +515,7 @@ public final class EmojiPanel implements Panel {
         for (int i = 0; i < tabViews.size(); i++) line(sb, "emoji_cat " + tabCats.get(i), tabViews.get(i));
         line(sb, "emoji_back", back);
         line(sb, "emoji_del", del);
+        if (searchBtn != null) line(sb, "emoji_search", searchBtn);
         if (longFor != null && longBar.getVisibility() == View.VISIBLE) {
             sb.append("emoji_long ").append(longFor).append('\n');
             for (int i = 0; i < longBar.getChildCount(); i++) {

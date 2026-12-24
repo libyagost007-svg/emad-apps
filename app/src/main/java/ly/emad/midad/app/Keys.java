@@ -37,6 +37,9 @@ public final class Keys {
         b(Prefs.LY_WEST, true);
         b(Prefs.AUTOCORRECT, true);
         b(Prefs.PREFIX_LEARN, true);
+        b(Prefs.EMOJI_SUG, true);
+        b(Prefs.SMART_TOUCH, false);
+        b(Prefs.INLINE_AUTOFILL, true);
         s(Prefs.PHRASES, null);
         s(Prefs.CLIP_KEEP, "7d");
         i(Prefs.CLIP_MAX, 50);

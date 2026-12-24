@@ -62,6 +62,11 @@ public final class Suggest implements Suggester {
                 english.warm();
                 en.setLists(null, english);
             } catch (Throwable t) { Log.w(TAG, "dict_en", t); }
+            try (InputStreamReader kw = open(assets, "tools/emoji_kw.txt"); InputStreamReader em = open(assets, "tools/emoji.txt")) {
+                EmojiSuggest es = EmojiSuggest.build(kw, em);
+                en.setEmoji(es);
+                EmojiSuggest.setShared(es);
+            } catch (Throwable t) { Log.w(TAG, "emoji", t); }
             Log.i(TAG, "lists " + (arabic == null ? 0 : arabic.size()) + "+" + (english == null ? 0 : english.size())
                     + " in " + (System.currentTimeMillis() - t0) + " ms");
         });
@@ -74,6 +79,8 @@ public final class Suggest implements Suggester {
     }
 
     @Override public List<Sug> suggest(Prefs.Src src, CharSequence before, String lang) { return e.suggest(src, before, lang); }
+
+    @Override public boolean knownPrefix(String prefix) { return e.knownPrefix(prefix); }
 
     @Override public String autocorrect(Prefs.Src src, String word, CharSequence before, String lang) {
         return e.autocorrect(src, word, before, lang);

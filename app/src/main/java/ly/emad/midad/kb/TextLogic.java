@@ -58,6 +58,29 @@ public final class TextLogic {
         return to - i;
     }
 
+    /** 3.1.6: a point of the word w (from {@link #wordAround}, relative to the cursor): 0 = its start, 2 = its end, 1 = its
+     *  middle, moved back to a letter boundary so the cursor never lands inside a letter made of two chars or between a letter
+     *  and its harakat. Relative to the cursor. */
+    public static int wordPoint(CharSequence before, CharSequence after, int[] w, int where) {
+        if (where <= 0) return w[0];
+        if (where >= 2) return w[1];
+        String text = (before == null ? "" : before.toString()) + (after == null ? "" : after.toString());
+        int base = before == null ? 0 : before.length();
+        int st = base + w[0], en = base + w[1];
+        if (st < 0 || en > text.length() || en <= st) return w[0];
+        String word = text.substring(st, en);
+        // the boundaries between letters (a letter keeps its harakat), then the one nearest the middle by letter count
+        java.util.List<Integer> cuts = new java.util.ArrayList<>();
+        int i = 0;
+        cuts.add(0);
+        while (i < word.length()) {
+            i += clusterAfter(word.substring(i));
+            cuts.add(i);
+        }
+        int mid = cuts.get(cuts.size() / 2);
+        return w[0] + mid;
+    }
+
     /** «تحديد كلمة»: the word around the cursor as {start, end} relative to the cursor (start ≤ 0 ≤ end, or both on one side).
      *  The word touching the cursor; else the previous word (spaces after it not selected); else the next word; else null. */
     public static int[] wordAround(CharSequence before, CharSequence after) {

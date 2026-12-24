@@ -61,11 +61,18 @@ public final class MlTranslate implements Translate {
                 .continueWithTask(t1 -> {
                     boolean a = t1.isSuccessful() && Boolean.TRUE.equals(t1.getResult());
                     return mm.isModelDownloaded(new TranslateRemoteModel.Builder(target).build())
-                            .continueWith(t2 -> a && t2.isSuccessful() && Boolean.TRUE.equals(t2.getResult()));
+                            .continueWith(t2 -> {
+                                java.util.List<String> miss = new java.util.ArrayList<>();
+                                if (!a) miss.add(src);
+                                if (!(t2.isSuccessful() && Boolean.TRUE.equals(t2.getResult()))) miss.add(target);
+                                return miss;
+                            });
                 })
                 .addOnCompleteListener(ready -> {
-                    boolean have = ready.isSuccessful() && Boolean.TRUE.equals(ready.getResult());
-                    if (!have) cb.progress("جارٍ تنزيل الترجمة أول مرة…");
+                    java.util.List<String> miss = ready.isSuccessful() ? ready.getResult() : null;
+                    // 3.1.6: the line names the language packs and their size, and the text translates by itself after
+                    String line = Translate.downloadLine(miss);
+                    if (line != null) cb.progress(line);
                     // no Wi-Fi condition: the first download may use any network
                     tr.downloadModelIfNeeded(new DownloadConditions.Builder().build())
                             .addOnSuccessListener(v -> tr.translate(text)
@@ -73,6 +80,18 @@ public final class MlTranslate implements Translate {
                                     .addOnFailureListener(e -> { close(tr); cb.err(msg(e)); }))
                             .addOnFailureListener(e -> { close(tr); cb.err(msg(e)); });
                 });
+    }
+
+    @Override public void downloaded(Context c, java.util.function.Consumer<java.util.List<String>> out) {
+        try {
+            RemoteModelManager.getInstance().getDownloadedModels(TranslateRemoteModel.class)
+                    .addOnCompleteListener(t -> {
+                        java.util.List<String> l = new java.util.ArrayList<>();
+                        if (t.isSuccessful() && t.getResult() != null)
+                            for (TranslateRemoteModel m : t.getResult()) l.add(m.getLanguage());
+                        out.accept(l);
+                    });
+        } catch (Throwable t) { out.accept(null); }
     }
 
     static String msg(Exception e) {
