@@ -58,6 +58,7 @@ public class GuardService extends AccessibilityService {
     // للاختبارات فقط
     static volatile Intent settingsOverride;
     static volatile Intent[] settingsOverrideList;
+    static volatile Intent netOverride;      // صفحة الشبكة وقت إعادة التثبيت بعد القفل والتفعيل
     static volatile boolean includeOwn;
     static volatile long timeoutMs = 24000;
     static volatile String lastResult;
@@ -185,6 +186,7 @@ public class GuardService extends AccessibilityService {
             if (operation == TOGGLE && l != null) op = l.on() ? LOCK : UNLOCK; else op = operation;
             if (op == TOGGLE) op = LOCK;
             h.removeCallbacksAndMessages(null); // لا تتداخل مؤقتات عملية سابقة مع هذه
+            pinning = false; pinQ.clear();
             intentIdx = 0; trail.clear(); choosing = false; maxDone = false; pendingChoices = null;
             busy = true; listen(); scanning = false; selecting = false; target = name; back = backTo;
             toggled = entered = desiredSet = false; scrolls = 0; confirms = 0; wizardClicks = 0; lostAt = 0; lastSysCheck = 0; sysBefore = null; settled = false; settling = false; finishing = false; lastClickAt = 0; lastScrollAt = 0; lastWasSwipe = false; listEnd = false; clickedNav.clear(); sawSimPage = false; navClicks = 0; dismissClicks = 0; sawSimPage = false; navClicks = 0; dismissClicks = 0; lastSig = null;
@@ -204,6 +206,7 @@ public class GuardService extends AccessibilityService {
         h.post(() -> {
             if (busy) return;
             dropRead();
+            pinning = false; pinQ.clear();
             h.removeCallbacksAndMessages(null);
             intentIdx = 0; trail.clear();
             busy = true; listen(); scanning = true; selecting = false; back = backTo; target = null;
@@ -223,6 +226,7 @@ public class GuardService extends AccessibilityService {
         h.post(() -> {
             if (busy || name == null) return;
             dropRead();
+            pinning = false; pinQ.clear();
             op = operation; netArg = arg;
             h.removeCallbacksAndMessages(null);
             intentIdx = 0; trail.clear();
@@ -511,6 +515,7 @@ public class GuardService extends AccessibilityService {
     }
 
     private Intent[] candidates() {
+        if (pinning && netOverride != null) return new Intent[]{netOverride};
         if (settingsOverrideList != null) return settingsOverrideList;
         if (settingsOverride != null) return new Intent[]{settingsOverride};
         return realCandidates(selecting && op == SET_NET ? SET_NET : LOCK);
@@ -814,7 +819,69 @@ public class GuardService extends AccessibilityService {
 
     private boolean finishing; // بعد إعلان النتيجة لا تُعاد أي خطوة (كانت الأحداث توقظ المحرك فيُنهي مرة ثانية)
 
+    // ------------------------------------------------------------------ تثبيت 3G
+    // سامسونج يرجّع نمط الشبكة لـ5G لما يتقفل خط ولا يتفعّل ولا يتبدّل خط البيانات. فبعد أي عملية من هذوم
+    // نفتحوا صفحة الشبكة تحت نفس الغطاء، ونرجّعوا كل خط مثبّت لنوعه، وبعدها بس نعلنوا النتيجة.
+    static volatile long PIN_MS = 9000;
+    private boolean pinning, pinSel;
+    private int pinOp;
+    private String pinTitle, pinSub, pinTarget, pinArg;
+    private final java.util.ArrayDeque<String> pinQ = new java.util.ArrayDeque<>();
+    private final List<String> pinOk = new ArrayList<>(), pinBad = new ArrayList<>();
+
+    /** يرجع true لو مازال فيه تثبيت يندار قبل ما نعلنوا النتيجة. */
+    private boolean pinStep(boolean ok, String title, String sub) {
+        if (!pinning) {
+            boolean moved = selecting ? op == SET_DATA : toggled;       // «الخط موقوف أصلًا»: ما تبدّل شي
+            if (!ok || scanning || !moved || ov == null) return false;
+            pinQ.clear(); pinOk.clear(); pinBad.clear();
+            pinQ.addAll(Lines.pinned(this, !selecting && op == LOCK ? target : null));
+            if (pinQ.isEmpty()) return false;
+            pinning = true;
+            pinOp = op; pinSel = selecting; pinTitle = title; pinSub = sub; pinTarget = target; pinArg = netArg;
+        } else (ok ? pinOk : pinBad).add(target);
+        String next = pinQ.poll();
+        if (next == null) {
+            pinning = false;
+            op = pinOp; selecting = pinSel; target = pinTarget; netArg = pinArg;
+            finish0(true, pinTitle, pinReport(pinSub, pinOk, pinBad));
+            return true;
+        }
+        op = SET_NET; selecting = true; target = next; netArg = "MODE_" + Lines.pin(this, next);
+        intentIdx = 0; entered = false; selPicked = false; selNav = 0; scrolls = 0; confirms = 0; lastSig = null; listEnd = false;
+        settling = false; toggled = false; desiredSet = false; clickedNav.clear();
+        start = SystemClock.elapsedRealtime();
+        ov.setStep("تثبيت " + Lines.pin(this, next) + " على " + next, 3);
+        tr("pin " + netArg + " on " + next);
+        openSettings();
+        again(160);
+        return true;
+    }
+
+    /** «MADAR · ثُبّت 3G على z9» ولو ما نجحش: «لم يُثبَّت 3G على z9». */
+    static String pinReport(String sub, List<String> ok, List<String> bad) {
+        StringBuilder b = new StringBuilder(sub == null ? "" : sub);
+        if (!ok.isEmpty()) b.append(b.length() > 0 ? " · " : "").append("ثُبّت 3G على ").append(String.join(" و", ok));
+        if (!bad.isEmpty()) b.append(b.length() > 0 ? " · " : "").append("لم يُثبَّت 3G على ").append(String.join(" و", bad));
+        return b.toString();
+    }
+
+    /** أي مرة صفحة الشبكة قدامنا: نسجّلوا النوع الحقيقي لكل خط مكتوب فيها. */
+    private void noteModes(List<AccessibilityNodeInfo> rows) {
+        for (AccessibilityNodeInfo r : rows) {
+            String v = rowValue(r);
+            if (v == null) continue;
+            for (String n : Lines.knownNames(this)) if (rowIsFor(r, n)) Lines.setReal(this, n, v);
+        }
+    }
+
     private void finish(boolean ok, String title, String sub) {
+        if (finishing) return;
+        if (pinStep(ok, title, sub)) return;
+        finish0(ok, title, sub);
+    }
+
+    private void finish0(boolean ok, String title, String sub) {
         if (finishing) return;
         // القفل سريع: لا ننتظر صفحة سامسونج (نادرة بعد القفل، ويغلقها المراقب إن ظهرت). التفعيل فقط ينتظرها.
         // التفعيل صار يرجع فورًا مثل القفل: صفحة سامسونج المتأخرة يغلقها المراقب في الخلفية (مع غطاء لحظي)
@@ -897,7 +964,7 @@ public class GuardService extends AccessibilityService {
 
     private void selectTick() {
         long t = SystemClock.elapsedRealtime() - start;
-        if (t > timeoutMs) {
+        if (t > (pinning ? PIN_MS : timeoutMs)) {
             finish(false, "تعذّر إكمال العملية",
                     op == SET_DATA ? "لم أتمكّن من اختيار خط البيانات" : "لم أتمكّن من ضبط نوع الشبكة لـ «" + target + "»");
             return;
@@ -906,6 +973,9 @@ public class GuardService extends AccessibilityService {
         List<AccessibilityNodeInfo> roots = settingsRoots(roots());
         if (roots.isEmpty()) { again(200); return; }
         if (dismissUpdateDialog(roots)) { again(250); return; }
+        // بعد التفعيل سامسونج تفتح «تعديل أسماء SIM» فوق صفحة الشبكة: نكملوها أول
+        if (pinning && wizardNext(roots)) return;
+        if (pinning && t < 300) { again(120); return; }      // صفحة الشرائح مازالت تتقفل: ما نلمسوهاش
         if (op == SET_DATA) selectDataTick(roots, t); else selectNetTick(roots, t);
     }
 
@@ -1127,6 +1197,7 @@ public class GuardService extends AccessibilityService {
     private void modeTick(List<AccessibilityNodeInfo> roots, long t) {
         String want = modeTech(netArg);
         List<AccessibilityNodeInfo> rows = modeRows(roots);
+        noteModes(rows);
         AccessibilityNodeInfo row = null;
         for (AccessibilityNodeInfo r : rows) if (rowIsFor(r, target)) { row = r; modeRowGeneric = false; break; }
         if (row == null) {
@@ -1180,7 +1251,8 @@ public class GuardService extends AccessibilityService {
             return;
         }
         // الصفحة الصحيحة ظاهرة (فيها صفوف نمط الشبكة لخطوط ثانية) والخط مش فيها: سامسونج تعرضه للخطوط المفعّلة بس
-        if (!rows.isEmpty() && (listEnd || scrolls >= 3 || t > 4000)) {
+        // الخط تفعّل توا: صفّه ياخذ ثواني لين يطلع في الصفحة
+        if (!rows.isEmpty() && (pinning ? t > PIN_MS - 1500 : listEnd || scrolls >= 3 || t > 4000)) {
             finish(false, "«" + target + "» غير موجود في صفحة الشبكة", "تعرض سامسونج نمط الشبكة للخطوط المفعّلة فقط. فعّل الخط ثم أعد المحاولة");
             return;
         }
@@ -1194,7 +1266,7 @@ public class GuardService extends AccessibilityService {
             return;
         }
         AccessibilityNodeInfo lineRow = targetRow(roots);
-        if (lineRow != null && selNav < 2 && !hasSwitch(lineRow)) { selNav++; tr("mode: open line " + target); ov.setStep("فتح صفحة الخط", 2); click(lineRow); again(600); return; }
+        if (lineRow != null && selNav < 2 && !hasSwitch(lineRow) && !(pinning && (t < 1500 || !rows.isEmpty()))) { selNav++; tr("mode: open line " + target); ov.setStep("فتح صفحة الخط", 2); click(lineRow); again(600); return; }
         AccessibilityNodeInfo sc = scrollable(roots);
         if (sc != null && scrolls < 8 && t > 500) { ov.setStep("البحث عن نوع الشبكة", 2); if (scrollDown(sc, roots)) scrolls++; }
         again(220);
@@ -1202,6 +1274,7 @@ public class GuardService extends AccessibilityService {
 
     private void okMode(String want) {
         Lines.setNetMode(this, target, want);
+        Lines.setReal(this, target, want);
         finish(true, "تم: " + want + " المفضّلة", modeRowGeneric ? target + " · من صف الصفحة العام" : target);
     }
 

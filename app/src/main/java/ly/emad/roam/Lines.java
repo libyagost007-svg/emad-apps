@@ -378,6 +378,39 @@ public final class Lines {
 
     static void setNetMode(Context c, String name, String tech) { prefs(c).edit().putString("netmode:" + name, tech).apply(); }
 
+    // ------------------------------------------------------------------ تثبيت نوع الشبكة، والنوع الحقيقي
+    /** النوع المثبّت على الخط («3G»)، ولا null. المفتاح «pin:الاسم» يمشي مع الخط لو تبدّل اسمه، وينمسح لو انشال. */
+    static String pin(Context c, String name) { return prefs(c).getString("pin:" + name, null); }
+
+    static void setPin(Context c, String name, String tech) {
+        if (tech == null) prefs(c).edit().remove("pin:" + name).apply(); else prefs(c).edit().putString("pin:" + name, tech).apply();
+    }
+
+    /** الخطوط المثبّتة والمفعّلة توا (صفحة الشبكة تعرض المفعّلة بس)، إلا skip. */
+    static List<String> pinned(Context c, String skip) {
+        List<String> out = new ArrayList<>();
+        boolean any = false;
+        for (String k : prefs(c).getAll().keySet()) if (k.startsWith("pin:")) any = true;
+        if (!any) return out;
+        for (Line l : load(c)) if (pin(c, l.name) != null && !l.name.equals(skip) && l.on()) out.add(l.name);
+        return out;
+    }
+
+    /** آخر نوع قريناه من صفحة الشبكة في الجوال نفسه (مش آخر ضغطة)، ومتى. */
+    static String real(Context c, String name) {
+        String v = prefs(c).getString("real:" + name, null);
+        return v == null ? null : v.substring(0, v.indexOf('|'));
+    }
+
+    static long realAt(Context c, String name) {
+        String v = prefs(c).getString("real:" + name, null);
+        return v == null ? 0 : Long.parseLong(v.substring(v.indexOf('|') + 1));
+    }
+
+    static void setReal(Context c, String name, String tech) {
+        prefs(c).edit().putString("real:" + name, tech + "|" + System.currentTimeMillis()).apply();
+    }
+
     static String autoOff(Context c) { return prefs(c).getString("autoOff", null); }
 
     static void setAutoOff(Context c, String n) {
