@@ -73,6 +73,10 @@ object Snap {
     fun info(c: Context, url: String, limitMs: Long = 0): Info {
         hook?.let { return it(url) }
         check(Looper.myLooper() != Looper.getMainLooper()) { "Snap.info في الخيط الرئيسي" }
+        // بلا نت: نقولوها على طول (المتصفح ممكن يعرض نسخة قديمة من ذاكرته وكأن النت شغال)
+        val cm = c.getSystemService(android.net.ConnectivityManager::class.java)
+        val caps = cm?.getNetworkCapabilities(cm.activeNetwork)
+        if (caps == null || !caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)) throw RuntimeException("Snapchat: net::ERR_INTERNET_DISCONNECTED")
         val wanted = wantedId(url)
         val profile = wanted == null && !url.contains("/spotlight/")
         // رابط المشاركة: صفحة المشاركة تخلي الرقم المطلوب في الرابط حتى لو اللقطة انتهت وتعرض غيرها (قسناها في متصفح الجوال)،
@@ -110,6 +114,7 @@ object Snap {
             web = w
             w.settings.javaScriptEnabled = true; w.settings.domStorageEnabled = true
             w.settings.mediaPlaybackRequiresUserGesture = false
+            w.settings.cacheMode = android.webkit.WebSettings.LOAD_NO_CACHE   // القصة تتبدل: دايماً الجديدة، مش نسخة قديمة
             w.settings.userAgentString = chromeUa(c)
             // المتصفح المدمج يبعت اسم التطبيق في ترويسة X-Requested-With: نشيلوها لو المتصفح يسمح (زي كروم العادي)
             val noXrw = androidx.webkit.WebViewFeature.isFeatureSupported(androidx.webkit.WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST)
