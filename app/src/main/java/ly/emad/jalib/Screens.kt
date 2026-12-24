@@ -425,12 +425,13 @@ object Cookies {
 }
 
 /** للاختبار: حالة صفحة الدخول (تحميل، بانت، نسبة، فشل). */
-object LoginProbe { @Volatile var loading = false; @Volatile var visible = false; @Volatile var progress = 0; @Volatile var failed: String? = null }
+object LoginProbe { @Volatile var loading = false; @Volatile var visible = false; @Volatile var progress = 0; @Volatile var failed: String? = null; @Volatile var kb = 0L }
 
 /**
  * صفحة دخول الموقع داخل جالب. البيانات فوق، والأزرار تحت قريبة من الصبع. ترجع وحدها أول ما الدخول يكمل.
- * صفحة إنستقرام ثقيلة (ميقات من الجافاسكربت): على نت بطيء تقعد بيضا دقيقة وأكثر. لهذا: تحميل باين بالنسبة،
- * ولو طوّلت أو فشلت رسالة واضحة وزر إعادة، و«دخلت» ما يشتغلش لين الصفحة تبان.
+ * صفحة إنستقرام ثقيلة (حوالي 10 ميقا جافاسكربت قبل ما تبان خانات الدخول): على نت 30 ك.ب في الثانية تقعد دقايق
+ * على شعار أبيض (قسناها: 5 دقايق وما كملتش). لهذا: شاشة تحميل فيها كم نزل وسرعة النت، ولو طوّلت رسالة واضحة وزر إعادة،
+ * و«دخلت» ما يشتغلش لين الصفحة فيها شي تضغطه فعلاً (مش أول رسم، لأن أول رسم هو الشعار الأبيض نفسه).
  */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
@@ -445,19 +446,25 @@ fun LoginPage(s: Site, why: String? = null, onDone: (Boolean) -> Unit) {
     var started by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var gen by remember { mutableIntStateOf(0) }             // يزيد لما نعاودوا نبنوا المتصفح (لو توقف)
     var elapsed by remember { mutableIntStateOf(0) }
+    val uid = android.os.Process.myUid()
+    var rx0 by remember { mutableLongStateOf(android.net.TrafficStats.getUidRxBytes(uid)) }
+    var kb by remember { mutableLongStateOf(0L) }                // كم نزل من بداية الفتح
     fun finish(ok: Boolean) { if (finished) return; finished = true
         if (ok) Toast.makeText(c, "دخلت لـ${siteName(s.key)} ✓", Toast.LENGTH_SHORT).show(); onDone(ok) }
-    fun retry(url: String? = null) { failed = null; visible = false; progress = 0; started = System.currentTimeMillis(); val w = web
+    fun retry(url: String? = null) { failed = null; visible = false; progress = 0; started = System.currentTimeMillis(); rx0 = android.net.TrafficStats.getUidRxBytes(uid); kb = 0; val w = web
         if (w == null) gen++ else w.loadUrl(url ?: w.url?.takeIf { it.startsWith("http") } ?: s.login) }
-    LaunchedEffect(visible, failed, progress) { LoginProbe.visible = visible; LoginProbe.failed = failed; LoginProbe.progress = progress; LoginProbe.loading = !visible && failed == null }
+    LaunchedEffect(visible, failed, progress) { LoginProbe.visible = visible; LoginProbe.failed = failed; LoginProbe.progress = progress; LoginProbe.loading = !visible && failed == null; LoginProbe.kb = kb }
     // نتأكدوا من الدخول، ونعدّوا وقت التحميل، بس والصفحة مفتوحة (كل ثانية ونص)، وتوقف أول ما تتسكر: ما فيش شغل في الخلفية
     LaunchedEffect(s.key) {
         while (!finished) {
             kotlinx.coroutines.delay(1500)
             if (s.auth != null && Cookies.loggedIn(s) && Cookies.capture(c, s)) finish(true)
             elapsed = ((System.currentTimeMillis() - started) / 1000).toInt()
-            // دقيقة ونص وما بان شي: نوقفوا ونقولوا بصراحة بدل الشاشة البيضا
-            if (!visible && failed == null && elapsed >= 90) { web?.stopLoading(); failed = "slow" }
+            if (!visible && failed == null) {
+                kb = ((android.net.TrafficStats.getUidRxBytes(uid) - rx0) / 1024).coerceAtLeast(0)
+                // الصفحة جاهزة لما يكون فيها خانات أو أزرار حقيقية (الشعار الأبيض ما فيه شي)
+                web?.evaluateJavascript("document.querySelectorAll('input,button,a[href],[role=button]').length") { n -> if ((n?.trim('"')?.toIntOrNull() ?: 0) >= 3 && failed == null) visible = true }
+            }
         }
     }
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
@@ -482,10 +489,8 @@ fun LoginPage(s: Site, why: String? = null, onDone: (Boolean) -> Unit) {
             webViewClient = object : WebViewClient() {
                 var fellBack = false
                 override fun onPageStarted(v: WebView?, u: String?, f: Bitmap?) { if (failed == null) started = System.currentTimeMillis() }
-                // أول رسم حقيقي للصفحة: نشيلوا شاشة التحميل
-                override fun onPageCommitVisible(v: WebView?, u: String?) { visible = true }
+                // ملاحظة: أول رسم (onPageCommitVisible) في إنستقرام هو الشعار الأبيض، فما نعتمدوش عليه
                 override fun onPageFinished(v: WebView?, u: String?) {
-                    if (progress >= 100 && failed == null) visible = true
                     if (Cookies.loggedIn(s) && Cookies.capture(c, s)) finish(true)
                 }
                 // روابط تفتح تطبيق إنستقرام (Open Instagram) تطلعك من جالب: نخلوك هني
@@ -519,16 +524,21 @@ fun LoginPage(s: Site, why: String? = null, onDone: (Boolean) -> Unit) {
                 CircularProgressIndicator(color = Royal, strokeWidth = 3.dp); Spacer(Modifier.height(14.dp))
                 Text("يفتح صفحة ${siteName(s.key)}…", fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(8.dp)); Progress(progress / 100f, Modifier.fillMaxWidth(.7f)); Spacer(Modifier.height(6.dp))
-                Text("$progress%", color = Royal, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                if (elapsed >= 15) { Spacer(Modifier.height(10.dp))
-                    Text("النت بطيء، والصفحة كبيرة. خليها تكمل، ولو تبي اضغط تحديث تحت.", color = Muted, fontSize = 13.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
+                val speed = if (elapsed > 0) kb / elapsed else 0
+                Text(if (kb > 0) "نزل ${if (kb >= 1024) "%.1f ميقا".format(kb / 1024f) else "$kb ك.ب"} · $speed ك.ب في الثانية" else "$progress%", color = Royal, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                if (elapsed in 15 until 90) { Spacer(Modifier.height(10.dp))
+                    Text("النت بطيء، والصفحة كبيرة. خليها تكمل.", color = Muted, fontSize = 13.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
+                // طوّلت: نقولوا السبب بالأرقام، والتحميل يكمل (اللي نزل ما يضيعش)، وزر إعادة
+                if (elapsed >= 90) { Spacer(Modifier.height(10.dp))
+                    Text("النت ضعيف جداً توا ($speed ك.ب في الثانية). صفحة ${siteName(s.key)} تحتاج حوالي 10 ميقا قبل ما تبان، يعني ممكن تاخذ دقايق. خليها تكمل، ولا جرّب على نت أقوى.",
+                        color = Ink, fontSize = 13.sp, lineHeight = 19.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    Spacer(Modifier.height(12.dp)); BigButton("حاول مرة ثانية", Icons.Rounded.Refresh, Modifier.fillMaxWidth(.7f), primary = false) { retry() } }
             }
             failed?.let { why ->
                 Column(Modifier.fillMaxSize().background(Snow).padding(24.dp).semantics { contentDescription = "صفحة الدخول ما فتحتش" }, verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(Icons.Rounded.WifiOff, null, tint = Muted, modifier = Modifier.size(40.dp)); Spacer(Modifier.height(10.dp))
                     Text("${siteName(s.key)} ما فتحش", fontWeight = FontWeight.Bold); Spacer(Modifier.height(4.dp))
                     Text(when (why) {
-                        "slow" -> "الصفحة ما بانتش في دقيقة ونص. النت بطيء جداً توا، جرّب مرة ثانية ولا استنى نت أقوى."
                         "busy" -> "${siteName(s.key)} رافض مؤقتاً (طلبات كثيرة من نفس الشبكة). جرّب بعد شوي."
                         "crash" -> "متصفح الصفحة وقف (ذاكرة الجوال). اضغط حاول مرة ثانية."
                         "refused" -> "${siteName(s.key)} رفض يفتح الصفحة توا. جرّب بعد شوي."
