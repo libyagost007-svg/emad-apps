@@ -338,12 +338,18 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     /** A code from رسائلي, or null. Main thread. */
     public void setOtp(ly.emad.midad.otp.Otp o) {
         long now = System.currentTimeMillis();
+        ly.emad.midad.otp.Otp was = otp;
         otp = o != null && o.fresh(now) ? o : null;
-        h.removeCallbacks(otpExpire);
-        if (otp != null) {
-            h.postDelayed(otpExpire, Math.max(500, Math.min(otp.expires, otp.at + ly.emad.midad.otp.Otp.FIVE_MIN) - now + 200));
-            if (otp.autoFill(otpKind, src.b(Prefs.OTP_AUTO, false), editor.before(40), editor.after(40), now)) fillOtp();
+        if (otp != null && otp.autoFill(otpKind, src.b(Prefs.OTP_AUTO, false), editor.before(40), editor.after(40), now)) {
+            fillOtp();
+            return;
         }
+        // the same code again (رسائلي tells about each change, and each field asks): nothing to redraw
+        if (was != null && otp != null && was.id.equals(otp.id) && was.code.equals(otp.code)) return;
+        if (was == null && otp == null) return;
+        h.removeCallbacks(otpExpire);
+        if (otp != null)
+            h.postDelayed(otpExpire, Math.max(500, Math.min(otp.expires, otp.at + ly.emad.midad.otp.Otp.FIVE_MIN) - now + 200));
         requestSuggestions();
         out.schedule();
     }

@@ -48,9 +48,21 @@ def check(ok, name, more=""):
     return ok
 
 
-def sms(sender, text):
-    # the emulator console: «sms send <from> <text>»
+def sms(sender, text, wait=True):
+    # the emulator console: «sms send <from> <text>»; the emulator takes 4 to 6 s to deliver (the رسائلي thread's note), so
+    # the check waits for that before it looks, or it could see the code of the section before
     ui.run(["emu", "sms", "send", sender, text], timeout=20)
+    if wait:
+        time.sleep(6)
+
+
+def text_is(desc, want, timeout=3.0):
+    t0 = time.time()
+    while True:
+        got = text(desc)
+        if got == want or time.time() - t0 > timeout:
+            return got
+        time.sleep(0.4)
 
 
 def host(clear=True):
@@ -111,15 +123,15 @@ def main():
     # 1. a code comes while the code field is focused: first in the bar within 2 s, one tap fills it, then it is gone
     host()
     check(focus("code"), "the test screen's code field")
-    sms(PLAIN_FROM, plain("482913"))
     t0 = time.time()
+    sms(PLAIN_FROM, plain("482913"), wait=False)
     c = chip(12)
     check(c is not None, "the code shows first in مِداد's bar (%.1f s after the SMS)" % (time.time() - t0))
     if c:
         check(c[0] == "plain", "a plain code is not marked as a payment code (%s)" % c[0])
         kb.tap(c[1], c[2])
-        time.sleep(0.8)
-        check(text("code") == "482913", "one tap fills the code field (%r)" % text("code"))
+        got = text_is("code", "482913")
+        check(got == "482913", "one tap fills the code field (%r)" % got)
         check(kb.wait_state(lambda s: not s.get("otp_chip"), 3) is not None, "after the tap the code leaves the bar")
         host()
         focus("code")
@@ -146,9 +158,17 @@ def main():
     c = chip(12)
     check(c is not None, "in a text field the code shows while nothing is typed")
     kb.type_text("مرحبا")
-    time.sleep(0.6)
-    check(not kb.state().get("otp_chip"), "and steps aside while a word is typed")
-    check(text("plain") == "مرحبا", "nothing was typed by itself in the text field (%r)" % text("plain"))
+    check(kb.wait_state(lambda s: not s.get("otp_chip"), 3) is not None, "and steps aside while a word is typed")
+    got = text_is("plain", "مرحبا")
+    check(got == "مرحبا", "nothing was typed by itself in the text field (%r)" % got)
+
+    if c:   # use up the plain code of this section, so the next one starts clean
+        clear_plain = ui.find("desc:plain")
+        ui.sh("input keycombination 113 29; input keyevent 67")
+        c2 = chip(3)
+        if c2:
+            kb.tap(c2[1], c2[2])
+            time.sleep(1)
 
     # 4. a payment code: marked, and only by his tap, even with «تعبئة الرمز دون ضغط» on
     set_auto(True)
@@ -161,8 +181,8 @@ def main():
     check(text("code") == "", "a payment code is never typed by itself (%r)" % text("code"))
     if c:
         kb.tap(c[1], c[2])
-        time.sleep(0.8)
-        check(text("code") == "731845", "his tap fills the payment code (%r)" % text("code"))
+        got = text_is("code", "731845")
+        check(got == "731845", "his tap fills the payment code (%r)" % got)
 
     # 5. «تعبئة الرمز دون ضغط» on: a plain code goes into the empty code field by itself, no Enter
     host()

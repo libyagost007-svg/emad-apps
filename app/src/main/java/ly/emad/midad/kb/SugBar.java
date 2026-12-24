@@ -95,6 +95,10 @@ public final class SugBar extends View {
     }
 
     void set(List<Suggester.Sug> list, int max, boolean rtl) {
+        // 3.1.6 (the joint code check lost a tap): a finger already down on an item keeps it when the bar is set again with
+        // the same item in the same place, as happens when a refresh arrives between the finger's down and up.
+        Suggester.Sug held = pressed >= 0 && pressed < items.size() ? items.get(pressed) : null;
+        int heldAt = pressed;
         items.clear();
         if (list != null) for (Suggester.Sug s : list) {
             if (s == null || s.text == null || s.text.isEmpty()) continue;
@@ -102,12 +106,20 @@ public final class SugBar extends View {
             if (items.size() >= max && s.kind != Suggester.Sug.EMOJI_X) break;
             items.add(s);
         }
+        boolean same = held != null && heldAt < items.size() && rtl == this.rtl && sameSug(held, items.get(heldAt));
         this.rtl = rtl;
-        pressed = -1;
+        if (!same) {
+            pressed = -1;
+            removeCallbacks(longTask);
+        }
         pressedTool = -1;
         pressedClose = false;
         layoutCells();
         invalidate();
+    }
+
+    private static boolean sameSug(Suggester.Sug a, Suggester.Sug b) {
+        return a.kind == b.kind && a.n == b.n && a.text.equals(b.text) && java.util.Objects.equals(a.data, b.data);
     }
 
     List<Suggester.Sug> items() { return new ArrayList<>(items); }
