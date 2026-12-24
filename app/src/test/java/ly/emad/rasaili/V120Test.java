@@ -25,4 +25,12 @@ public class V120Test {
         assertEquals("\u2066+218912345678\u2069", CallSwipe.who("+218 912345678", "+218912345678"));
         assertEquals("\u20660912345678\u2069", CallSwipe.who(null, "0912345678"));
     }
+
+    @Test public void midadCertPinIsWellFormed() {
+        byte[] b = OtpShare.hex(OtpShare.MIDAD_CERT);
+        assertEquals(32, b.length);
+        assertEquals((byte) 0xf4, b[0]);
+        assertEquals((byte) 0x30, b[31]);
+        assertEquals(5 * 60_000L, OtpShare.TTL);
+    }
 }

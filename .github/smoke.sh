@@ -163,6 +163,12 @@ adb emu gsm cancel 0912345678 >/dev/null 2>&1; adb shell input keyevent KEYCODE_
 adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 2
 alive "main list after the call"
 backinbox
+# 1.20: آخر رمز تحقق لمِداد بس: أي تطبيق ثاني (هني الـshell) ياخذ جواب فاضي، والرمز ما يدخلش السجل
+adb logcat -c
+adb emu sms send 19564 "Your verification code is 771204"; sleep 6
+R=$(adb shell content call --uri content://ly.emad.rasaili.otp --method latest 2>&1); echo "otp provider answer to shell: $R"
+echo "$R" | grep -q "771204" && fail "otp hand-off: an app that isn't مِداد got the code" || pass "otp hand-off: an app that isn't مِداد gets nothing"
+adb logcat -d | grep -q "771204" && fail "otp hand-off: the code shows in the system log" || pass "otp hand-off: the code never goes to the log"
 case "$LPT" in ''|null) adb shell settings delete secure long_press_timeout >/dev/null 2>&1 ;; *) adb shell settings put secure long_press_timeout "$LPT" ;; esac
 UI tap "19564" && sleep 3
 alive "chat opens"

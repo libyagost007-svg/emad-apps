@@ -511,6 +511,7 @@ public class MoreActivity extends Activity {
         LinearLayout body = Ui.settingsScreen(this, "مزيد من الضبط");
         body.addView(Ui.section(this, "الأكواد والمصارف"));
         LinearLayout c2 = Ui.card(this);
+        c2.addView(Ui.toggle(this, "تمرير الرمز إلى لوحة مِداد", "يظهر رمز التحقق في شريط لوحة مِداد لتكتبه بلمسة، ويُحذف بعد استعماله أو بعد 5 دقائق", Prefs.on(this, OtpShare.ON, true), v -> { Prefs.set(this, OtpShare.ON, v); if (!v) OtpShare.clear(true); }));
         c2.addView(Ui.toggle(this, "نسخ رمز التحقق تلقائياً", "يُنسخ الرمز فور وصوله، لتلصقه في أي تطبيق", Prefs.on(this, Prefs.AUTO_COPY, true), v -> Prefs.set(this, Prefs.AUTO_COPY, v)));
         c2.addView(Ui.toggle(this, "حذف الرموز بعد 24 ساعة", "تُحذف رسائل رموز التحقق القديمة تلقائياً", Prefs.on(this, Prefs.PURGE_CODES, false), v -> Prefs.set(this, Prefs.PURGE_CODES, v)));
         c2.addView(Ui.toggle(this, "إخفاء محتوى إشعارات المصرف", "يظهر «رسالة جديدة من المصرف» فقط", Prefs.on(this, Prefs.HIDE_BANK, true), v -> Prefs.set(this, Prefs.HIDE_BANK, v)));

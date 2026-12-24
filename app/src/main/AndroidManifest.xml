@@ -34,6 +34,7 @@
     <queries>
         <intent><action android:name="android.intent.action.PROCESS_TEXT" /><data android:mimeType="text/plain" /></intent>
         <intent><action android:name="android.speech.action.RECOGNIZE_SPEECH" /></intent>
+        <package android:name="ly.emad.midad" />
     </queries>
 
     <application
@@ -99,6 +100,9 @@
             android:windowSoftInputMode="adjustResize" />
         <receiver android:name=".Receivers$Sent" android:exported="false" />
         <receiver android:name=".Receivers$Delivered" android:exported="false" />
+        <!-- آخر رمز تحقق لمِداد بس: الطالب يتفحص بالاسم وبشهادة التوقيع في كل طلب -->
+        <provider android:name=".OtpShare" android:authorities="ly.emad.rasaili.otp"
+            android:exported="true" android:grantUriPermissions="false" />
         <provider android:name=".ToneProvider" android:authorities="ly.emad.rasaili.tones"
             android:exported="false" android:grantUriPermissions="true" />
         <receiver android:name=".Receivers$Action" android:exported="false" />
