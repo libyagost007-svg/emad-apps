@@ -81,10 +81,12 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - run: bash lab/get.sh
       - uses: gradle/actions/setup-gradle@v4
-      - name: Emulator builds
+      - name: Samples and emulator builds, together
         run: |
-          chmod +x gradlew; ./gradlew --no-daemon -q -Pemu assembleDebug assembleDebugAndroidTest assembleRelease 2>&1 | grep -vE "^w: |^warning" | head -150; test ${PIPESTATUS[0]} = 0
-          mkdir -p a; cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk a/; cp app/build/outputs/apk/release/app-release*.apk a/app-shrunk.apk; ls -la a
+          (pip install -q numpy pillow opencv-python-headless freetype-py && mkdir -p w && cd w && python3 ../lab/samples.py > ../s.log 2>&1; echo "samples $?" >> ../s.log) & S=$!
+          chmod +x gradlew; ./gradlew --no-daemon -q -Pemu assembleDebug assembleDebugAndroidTest assembleRelease 2>&1 | grep -vE "^w: |^warning" | head -150; C=${PIPESTATUS[0]}
+          wait $S; tail -20 s.log; grep -q "samples 0" s.log; test $C = 0; ls -la app/build/outputs/apk/*/*.apk
+          mkdir -p a; mv w/s a/s; cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk a/; cp app/build/outputs/apk/release/app-release*.apk a/app-shrunk.apk; ls -la a
       - uses: actions/upload-artifact@v4
         with: { name: emu, retention-days: 3, path: a/ }
 

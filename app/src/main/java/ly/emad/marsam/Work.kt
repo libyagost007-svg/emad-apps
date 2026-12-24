@@ -41,7 +41,7 @@ class Work(val c: Context, val gemini: Gemini = Gemini({ Key.load(c) }), val led
     fun rebuild(p: Photo, mask: Bitmap, m: Mode): Got<Patch> {
         if (p.kind.page) throw Say("هذه الصورة مستند (${p.kind.why})، ولا يمحو التطبيق شيئًا من المستندات. يمكنك إضافة تصحيح ظاهر من محرّر المستندات")
         val b = Mask.bounds(mask) ?: throw Say("حدّد العنصر أولًا"); if (Mask.share(mask) > .6f) throw Say("المنطقة المحددة أكبر من أن يُعاد بناؤها. حدّد جزءًا أصغر")
-        if (Gate.textShare(mask, p.text) > Gate.MOSTLY_TEXT) throw Say("المنطقة المحددة كتابة أو شعار أو علامة، ولا يمحوها التطبيق من الصور")
+        if (Gate.wipesText(mask, p.text) { Things.find(c, p.src.view).map { it.box } }) throw Say("تحتوي المنطقة المحددة على كتابة أو علامة، ولا يمحوها التطبيق من الصور")
         val v = p.src.view; val box = floatArrayOf(b.left / v.width.toFloat(), b.top / v.height.toFloat(), b.right / v.width.toFloat(), b.bottom / v.height.toFloat()); val wide = Mask.grow(mask, max(2, max(v.width, v.height) / 260))
         val phone = { Rebuild.fill(c, p.src.w, p.src.h, wide, p.src.k) { p.full(it) } }
         if (m == Mode.PHONE) { closed(v, Task.REBUILD, box); ran += Task.REBUILD.name; return Got(phone(), Mode.PHONE, null) }

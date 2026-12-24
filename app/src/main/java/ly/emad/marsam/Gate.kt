@@ -46,6 +46,13 @@ object Gate {
     fun textShare(mask: Bitmap, text: List<RectF>): Float { if (text.isEmpty()) return 0f; val w = mask.width; val h = mask.height; val p = IntArray(w * h); mask.getPixels(p, 0, w, 0, 0, w, h); var all = 0; var hit = 0
         for (y in 0 until h) for (x in 0 until w) if (p[y * w + x] ushr 24 > 60) { all++; if (text.any { it.contains(x + .5f, y + .5f) }) hit++ }
         return if (all == 0) 0f else hit / all.toFloat() }
+    /**
+     * A wide mask can hide a line of writing inside it. A line that is mostly under the mask goes only together with the thing that carries it
+     * (a bottle and its label): the line lies within that thing and the mask takes most of the thing. An owner's name in a corner has no such thing.
+     */
+    fun wipesText(mask: Bitmap, text: List<RectF>, things: () -> List<RectF>): Boolean { if (textShare(mask, text) > MOSTLY_TEXT) return true; val w = mask.width; val h = mask.height; val p = IntArray(w * h); mask.getPixels(p, 0, w, 0, 0, w, h)
+        fun under(r: RectF): Float { var n = 0; var hit = 0; for (y in max(0, r.top.toInt()) until min(h, r.bottom.toInt() + 1)) for (x in max(0, r.left.toInt()) until min(w, r.right.toInt() + 1)) { n++; if (p[y * w + x] ushr 24 > 60) hit++ }; return if (n == 0) 0f else hit / n.toFloat() }
+        val hit = text.filter { under(it) > .4f }; if (hit.isEmpty()) return false; val T = things(); return hit.any { t -> T.none { o -> RectF(o).run { inset(-t.height() * .5f, -t.height() * .5f); contains(t) } && t.width() * t.height() < .5f * o.width() * o.height() && under(o) > .45f } } }
     /** Something pasted over writing changes what the picture says. */
     fun covers(r: RectF, text: List<RectF>): Boolean = text.any { t -> RectF(t).run { intersect(r) && width() * height() > .15f * t.width() * t.height() } }
 }

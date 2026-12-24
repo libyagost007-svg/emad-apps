@@ -53,7 +53,8 @@ object Reader {
             val ca = cos(an); val sa = sin(an); var u0 = 1e9; var u1 = -1e9; var v0 = 1e9; var v1 = -1e9
             for (k in 0 until e) { val x = q[k] % w - mx; val y = q[k] / w - my; val u = x * ca + y * sa; val v = -x * sa + y * ca; if (u < u0) u0 = u; if (u > u1) u1 = u; if (v < v0) v0 = v; if (v > v1) v1 = v }
             val L = u1 - u0 + 1; val T = v1 - v0 + 1; val d = L * T * 1.6 / (2 * (L + T)); u0 -= d; u1 += d + 1; v0 -= d; v1 += d + 1
-            fun X(u: Double, v: Double) = ((mx + u * ca - v * sa) * kx).toFloat(); fun Y(u: Double, v: Double) = ((my + u * sa + v * ca) * ky).toFloat()
+            fun X(u: Double, v: Double) = ((mx + u * ca - v * sa) * kx).toFloat()
+            fun Y(u: Double, v: Double) = ((my + u * sa + v * ca) * ky).toFloat()
             val z = Zone(floatArrayOf(X(u0, v0), Y(u0, v0), X(u1, v0), Y(u1, v0), X(u1, v1), Y(u1, v1), X(u0, v1), Y(u0, v1)), sum / e); if (min(z.w, z.h) >= 5) out += z }
         return out
     }

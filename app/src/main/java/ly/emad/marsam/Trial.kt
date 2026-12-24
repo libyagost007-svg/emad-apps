@@ -82,7 +82,8 @@ object Trial {
         fun heat(): Float = (c.registerReceiver(null, android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED))?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) ?: 0) / 10f
         fun used(): Float { val e = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER); return if (start <= 0 || e <= 0) -1f else (start - e) / 1000f }; fun rise() = heat() - h0; fun end() { on = false } }
     fun performance(c: Context, say: (String) -> Unit = {}, stop: () -> Boolean = { false }): String {
-        val o = StringBuilder(); fun f(x: Double, n: Int = 1) = String.format(Locale.US, "%.${n}f", x); fun put(s: String) { o.append(s).append('\n'); say(s) }; val t00 = System.currentTimeMillis(); val m = Meter(c)
+        val o = StringBuilder(); fun f(x: Double, n: Int = 1) = String.format(Locale.US, "%.${n}f", x)
+        fun put(s: String) { o.append(s).append('\n'); say(s) }; val t00 = System.currentTimeMillis(); val m = Meter(c)
         try { put("مرسم ${BuildConfig.VERSION_NAME} · ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL} · أندرويد ${android.os.Build.VERSION.RELEASE}")
             var bad = 0; var all = 0; val T = ArrayList<Long>(); for ((b, t) in pages(c)) { if (stop()) return o.toString(); val t0 = System.nanoTime(); val l = Reader.read(c, b); T += (System.nanoTime() - t0) / 1_000_000; val left = l.map { it.text }.toMutableList(); for (s in t) { val q = left.minByOrNull { Order.distance(Order.plain(it), Order.plain(s)) }; val (e, n) = err(s, q ?: ""); bad += min(e, n); all += n; if (q != null) left.remove(q) } }
             put("القراءة: صحة الأحرف ${f(100.0 * (all - bad) / all, 2)}٪ · الصفحة ${T.sorted()[T.size / 2]} مللي ثانية"); val S = samples(c); val P = ArrayList<Double>(); val F = ArrayList<Long>(); val L = ArrayList<Long>(); val D = ArrayList<Long>()
