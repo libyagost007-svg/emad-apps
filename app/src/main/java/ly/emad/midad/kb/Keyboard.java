@@ -156,6 +156,8 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     public String slowLine = "-";
     /** Test lines: how long after the last box the next one opened, and whether the rest of the code was dropped as late. */
     String otpNextLine = "-";
+    /** Test lines: what the last code's auto-fill decision saw (never the code). */
+    String otpAutoLine = "-";
     public void writeTestLines() { out.schedule(); }
 
     /** The keyboard's own area (bar + keys) inside {@link #view()}: the IME's content and touch region. */
@@ -385,6 +387,11 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         long now = System.currentTimeMillis();
         ly.emad.midad.otp.Otp was = otp;
         otp = o != null && o.fresh(now) ? o : null;
+        if (otp != null) {
+            CharSequence b0 = editor.before(40), a0 = editor.after(40);
+            otpAutoLine = "kind " + otpKind + " on " + (src.b(Prefs.OTP_AUTO, false) ? 1 : 0) + " money " + (otp.money ? 1 : 0)
+                    + " before " + (b0 == null ? "null" : b0.length()) + " after " + (a0 == null ? "null" : a0.length()) + " seq " + startSeq;
+        }
         if (otp != null && otp.autoFill(otpKind, src.b(Prefs.OTP_AUTO, false), editor.before(40), editor.after(40), now)) {
             fillOtp();
             return;
@@ -1307,6 +1314,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         s.append("slow ").append(slowLine).append('\n');
         s.append("timing ").append(Timing.line()).append('\n');
         s.append("otp_next ").append(otpNextLine).append('\n');
+        s.append("otp_auto ").append(otpAutoLine).append('\n');
         s.append("accent ").append(String.format("%06X", look.accent & 0xFFFFFF)).append('\n');
         s.append("font phone\n");
         s.append("look ").append(look.tamam ? "tamam" : look.themed() ? "theme" : "default").append('\n');  // the keys always draw with the phone's font (3.1.2)

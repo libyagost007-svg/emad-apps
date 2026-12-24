@@ -75,10 +75,20 @@ def probe():
         time.sleep(1.2)
         b = downs()
         print("   probe: keyboard finger-downs %d → %d after one tap on the keys" % (a, b), flush=True)
-        win = ui.sh("dumpsys input | grep -i \"name='.*InputMethod\" | head -3", timeout=30)
+        # the same tap where the check itself taps: the key «م» as keys.tsv gives it (stale or wrong positions show here)
+        ks = kb.keys()
+        km = kb.by_name(ks, "م") or (ks[len(ks) // 2] if ks else None)
+        age = ui.sh("echo $(( $(date +%s) - $(stat -c %Y " + kb.D + "keys.tsv) ))").strip()
+        if km:
+            ui.tap_xy(km.cx, km.cy)
+            time.sleep(1.2)
+            c2 = downs()
+            print("   probe2: key %s at (%d, %d) from keys.tsv (%s s old): finger-downs %d → %d; screen %s" % (
+                km.name, km.cx, km.cy, age, b, c2, ui.screen_size()), flush=True)
+        win = ui.sh("dumpsys input | grep -i \"name='.*InputMethod\" | head -2", timeout=30)
         for l in win.splitlines():
-            i = l.find("touchableRegion")
-            print("   input: " + " ".join(l.split())[:120] + " … " + (l[i:i + 120] if i >= 0 else ""), flush=True)
+            i, f = l.find("touchableRegion"), l.find("frame=")
+            print("   input: " + (l[f:f + 40] if f >= 0 else "") + " " + (l[i:i + 60] if i >= 0 else ""), flush=True)
         foc = ui.sh("dumpsys input | grep -E 'FocusedWindow|TouchStatesByDisplay|TouchedWindows|touchedWindow' -A2 | head -14", timeout=30)
         for l in foc.splitlines():
             print("   touch: " + " ".join(l.split())[:230], flush=True)
@@ -117,7 +127,7 @@ def diag():
         st = kb.cat("state.tsv")
         keep = [l for l in st.splitlines() if l.split(" ")[0] in ("panel", "page", "lang", "otp_field", "otp", "otp_chip", "sug_for",
                                                                  "cursor", "lens", "popup", "bar_emoji", "touch_root", "touch_bar",
-                                                                 "touch_keys", "insets", "show", "slow", "timing", "otp_next", "bar_box", "autofill", "keys_area",
+                                                                 "touch_keys", "insets", "show", "slow", "timing", "otp_next", "otp_auto", "bar_box", "autofill", "keys_area",
                                                                  "shift", "smart", "press", "space_last")]
         print("   state: " + " | ".join(keep)[:600], flush=True)
         print("   state file age: " + ui.sh("stat -c %Y " + kb.D + "state.tsv; date +%s").replace("\n", " "), flush=True)

@@ -114,14 +114,13 @@ jobs:
           - { run: joint1, mode: joint, api: 34, apk: new }
           - { run: joint2, mode: joint, api: 34, apk: new }
           - { run: joint3, mode: joint, api: 34, apk: new }
-          - { run: joint-a16, mode: joint, api: 36, apk: new }
           - { run: joint-a17, mode: joint, api: 37, apk: new }
-          - { run: joint-a17-before-fix, mode: joint, api: 37, apk: new, carry: "1500" }
-          - { run: stress1, mode: stress, api: 34, apk: new }
-          - { run: stress-a17, mode: stress, api: 37, apk: new }
-          - { run: sentence, mode: sentence, api: 34, apk: new }
-          - { run: sentence-a16, mode: sentence, api: 36, apk: new }
-          - { run: sentence-a17, mode: sentence, api: 37, apk: new }
+          - { run: sentence1, mode: sentence, api: 34, apk: new }
+          - { run: sentence2, mode: sentence, api: 34, apk: new }
+          - { run: sentence3, mode: sentence, api: 34, apk: new }
+          - { run: sentence-315-1, mode: sentence-old, api: 34, apk: old }
+          - { run: sentence-315-2, mode: sentence-old, api: 34, apk: old }
+          - { run: sentence-315-3, mode: sentence-old, api: 34, apk: old }
     env: { OTP_MODE: "${{ matrix.mode }}", NO_INLINE: "${{ matrix.noinline }}", RUN_NAME: "${{ matrix.run }}", OTP_CARRY: "${{ matrix.carry }}" }
     steps:
       - uses: actions/checkout@v4
