@@ -1,0 +1,46 @@
+{
+ "Telea (OpenCV)": {
+  "PSNR": 20.29,
+  "SSIM": 0.475,
+  "LPIPS": 0.3463,
+  "sharp": 0.12,
+  "ms": 26
+ },
+ "Navier-Stokes (OpenCV)": {
+  "PSNR": 20.29,
+  "SSIM": 0.476,
+  "LPIPS": 0.348,
+  "sharp": 0.09,
+  "ms": 22
+ },
+ "MI-GAN": {
+  "PSNR": 21.46,
+  "SSIM": 0.471,
+  "LPIPS": 0.1659,
+  "sharp": 0.76,
+  "ms": 649
+ },
+ "MI-GAN + texture (ours)": {
+  "PSNR": 21.4,
+  "SSIM": 0.461,
+  "LPIPS": 0.1605,
+  "sharp": 0.99,
+  "ms": 494
+ },
+ "LaMa": {
+  "PSNR": 22.89,
+  "SSIM": 0.53,
+  "LPIPS": 0.1199,
+  "sharp": 0.75,
+  "ms": 3428
+ },
+ "LaMa + texture (ours)": {
+  "PSNR": 22.66,
+  "SSIM": 0.509,
+  "LPIPS": 0.1311,
+  "sharp": 0.97,
+  "ms": 3174
+ },
+ "cases": 150,
+ "pictures with any pixel changed outside the hole": 0
+}

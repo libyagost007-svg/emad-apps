@@ -1,0 +1,59 @@
+[0;93m2026-12-24 10:42:43.793958801 [W:onnxruntime:Default, device_discovery.cc:95 GetPciBusId] Skipping pci_bus_id for PCI path at "/sys/devices/LNXSYSTM:00/LNXSYBUS:00/ACPI0004:00/MSFT1000:00/5620e0c7-8062-4dce-aeb7-520c7ef76171" because filename "5620e0c7-8062-4dce-aeb7-520c7ef76171" did not match expected pattern of [0-9a-f]+:[0-9a-f]+:[0-9a-f]+[.][0-9a-f]+[m
+/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/torchvision/models/_utils.py:207: UserWarning: The parameter 'pretrained' is deprecated since 0.13 and may be removed in the future, please use 'weights' instead.
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/torchvision/models/_utils.py:222: UserWarning: Arguments other than a weight enum or `None` for 'weights' are deprecated since 0.13 and may be removed in the future. The current behavior is equivalent to passing `weights=AlexNet_Weights.IMAGENET1K_V1`. You can also use `weights=AlexNet_Weights.DEFAULT` to get the most up-to-date weights.
+  warnings.warn(msg)
+loading annotations into memory...
+Done (t=0.34s)
+creating index...
+index created!
+Downloading: "https://download.pytorch.org/models/alexnet-owt-7be5be79.pth" to /home/runner/.cache/torch/hub/checkpoints/alexnet-owt-7be5be79.pth
+  0%|          | 0.00/233M [00:00<?, ?B/s]  9%|▉         | 21.8M/233M [00:00<00:00, 227MB/s] 24%|██▍       | 56.8M/233M [00:00<00:00, 309MB/s] 41%|████      | 95.9M/233M [00:00<00:00, 355MB/s] 57%|█████▋    | 132M/233M [00:00<00:00, 365MB/s]  72%|███████▏  | 167M/233M [00:00<00:00, 364MB/s] 87%|████████▋ | 202M/233M [00:00<00:00, 350MB/s]100%|██████████| 233M/233M [00:00<00:00, 344MB/s]
+/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/lpips/lpips.py:107: UserWarning: Environment variable TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD detected, since the`weights_only` argument was not explicitly passed to `torch.load`, forcing weights_only=False.
+  self.load_state_dict(torch.load(model_path, map_location='cpu'), strict=False)
+{
+ "Telea (OpenCV)": {
+  "PSNR": 20.29,
+  "SSIM": 0.475,
+  "LPIPS": 0.3463,
+  "sharp": 0.12,
+  "ms": 26
+ },
+ "Navier-Stokes (OpenCV)": {
+  "PSNR": 20.29,
+  "SSIM": 0.476,
+  "LPIPS": 0.348,
+  "sharp": 0.09,
+  "ms": 22
+ },
+ "MI-GAN": {
+  "PSNR": 21.46,
+  "SSIM": 0.471,
+  "LPIPS": 0.1659,
+  "sharp": 0.76,
+  "ms": 649
+ },
+ "MI-GAN + texture (ours)": {
+  "PSNR": 21.4,
+  "SSIM": 0.461,
+  "LPIPS": 0.1605,
+  "sharp": 0.99,
+  "ms": 494
+ },
+ "LaMa": {
+  "PSNR": 22.89,
+  "SSIM": 0.53,
+  "LPIPS": 0.1199,
+  "sharp": 0.75,
+  "ms": 3428
+ },
+ "LaMa + texture (ours)": {
+  "PSNR": 22.66,
+  "SSIM": 0.509,
+  "LPIPS": 0.1311,
+  "sharp": 0.97,
+  "ms": 3174
+ },
+ "cases": 150,
+ "pictures with any pixel changed outside the hole": 0
+}
