@@ -93,7 +93,10 @@ public class GuardService extends AccessibilityService {
     private boolean sawSimPage;
     private int navClicks, dismissClicks;
 
-    @Override protected void onServiceConnected() { self = this; listening = true; listen(); }
+    @Override protected void onServiceConnected() { self = this; listening = true; listen(); watch().sync(); }
+
+    private NetWatch watch;
+    NetWatch watch() { if (watch == null) watch = new NetWatch(this); return watch; }
 
     // ------------------------------------------------------------------ البطارية
     // الأحداث تجي من كل التطبيقات (كل تغيّر في أي شاشة)، وكل حدث يصحّي حارس. وهو قاعد ما يديرش شي ما يحتاجهاش:
@@ -159,8 +162,8 @@ public class GuardService extends AccessibilityService {
         return !t.isEmpty();
     }
     @Override public void onInterrupt() { }
-    @Override public boolean onUnbind(Intent i) { self = null; if (bal != null) bal.hide(); return false; }
-    @Override public void onDestroy() { self = null; if (bal != null) bal.hide(); super.onDestroy(); }
+    @Override public boolean onUnbind(Intent i) { self = null; watch().stop(); if (bal != null) bal.hide(); return false; }
+    @Override public void onDestroy() { self = null; watch().stop(); if (bal != null) bal.hide(); super.onDestroy(); }
 
     static int bgMode(Context c) { return c.getSharedPreferences("roam", Context.MODE_PRIVATE).getInt("bgmode", LockView.DISP_SNAPSHOT); }
     static void setBgMode(Context c, int m) { c.getSharedPreferences("roam", Context.MODE_PRIVATE).edit().putInt("bgmode", m).apply(); }
@@ -819,7 +822,7 @@ public class GuardService extends AccessibilityService {
 
     private boolean finishing; // بعد إعلان النتيجة لا تُعاد أي خطوة (كانت الأحداث توقظ المحرك فيُنهي مرة ثانية)
 
-    // ------------------------------------------------------------------ تثبيت 3G
+    // ------------------------------------------------------------------ تثبيت نوع الشبكة
     // سامسونج يرجّع نمط الشبكة لـ5G لما يتقفل خط ولا يتفعّل ولا يتبدّل خط البيانات. فبعد أي عملية من هذوم
     // نفتحوا صفحة الشبكة تحت نفس الغطاء، ونرجّعوا كل خط مثبّت لنوعه، وبعدها بس نعلنوا النتيجة.
     static volatile long PIN_MS = 9000;
@@ -839,7 +842,7 @@ public class GuardService extends AccessibilityService {
             if (pinQ.isEmpty()) return false;
             pinning = true;
             pinOp = op; pinSel = selecting; pinTitle = title; pinSub = sub; pinTarget = target; pinArg = netArg;
-        } else (ok ? pinOk : pinBad).add(target);
+        } else (ok ? pinOk : pinBad).add(Lines.pin(this, target) + " على " + target);
         String next = pinQ.poll();
         if (next == null) {
             pinning = false;
@@ -858,11 +861,11 @@ public class GuardService extends AccessibilityService {
         return true;
     }
 
-    /** «MADAR · ثُبّت 3G على z9» ولو ما نجحش: «لم يُثبَّت 3G على z9». */
+    /** «MADAR · أُعيد 3G على z9» ولو ما نجحش: «تعذّرت إعادة 3G على z9». */
     static String pinReport(String sub, List<String> ok, List<String> bad) {
         StringBuilder b = new StringBuilder(sub == null ? "" : sub);
-        if (!ok.isEmpty()) b.append(b.length() > 0 ? " · " : "").append("ثُبّت 3G على ").append(String.join(" و", ok));
-        if (!bad.isEmpty()) b.append(b.length() > 0 ? " · " : "").append("لم يُثبَّت 3G على ").append(String.join(" و", bad));
+        if (!ok.isEmpty()) b.append(b.length() > 0 ? " · " : "").append("أُعيد ").append(String.join(" و", ok));
+        if (!bad.isEmpty()) b.append(b.length() > 0 ? " · " : "").append("تعذّرت إعادة ").append(String.join(" و", bad));
         return b.toString();
     }
 
@@ -900,6 +903,7 @@ public class GuardService extends AccessibilityService {
             removeOverlay(); busy = false;
             watchUntil = SystemClock.elapsedRealtime() + 15000; listen();
             h.post(lateCheck);
+            watch().sync();
             RoamWidget.refreshAll(this);
             TileService.requestListeningState(this, new ComponentName(this, RoamTile.class));
         };
@@ -1275,6 +1279,7 @@ public class GuardService extends AccessibilityService {
     private void okMode(String want) {
         Lines.setNetMode(this, target, want);
         Lines.setReal(this, target, want);
+        NetWatch.settled(this, target);
         finish(true, "تم: " + want + " المفضّلة", modeRowGeneric ? target + " · من صف الصفحة العام" : target);
     }
 

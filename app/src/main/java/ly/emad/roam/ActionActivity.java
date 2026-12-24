@@ -19,6 +19,11 @@ public class ActionActivity extends Activity {
         Intent i = getIntent();
         String target = i.getStringExtra("target");
         int op = i.getIntExtra("op", GuardService.TOGGLE);
+        if (op == GuardService.SET_NET) {        // من إشعار «تغيّر نوع الشبكة»
+            String mode = i.getStringExtra("mode");
+            if (target != null && mode != null) goNet(target, mode); else finish();
+            return;
+        }
         if (target == null) target = Lines.target(this);
         if (target == null) {
             startActivity(new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
@@ -41,6 +46,19 @@ public class ActionActivity extends Activity {
         g.run(target, op, null, true);          // الغطاء يظهر أولًا
         final android.content.Context c = this;
         new android.os.Handler(getMainLooper()).postDelayed(() -> { GuardService.openSettingsFrom(c); finish(); }, 50); // الغطاء معتم من أول إطار، فلا داعي لانتظار أطول
+    }
+
+    /** يرجّع نوع الشبكة المثبّت، تحت الغطاء زي أي ضغطة في حارس. */
+    private void goNet(String target, String mode) {
+        GuardService g = GuardService.self;
+        if (g == null || !GuardService.enabled(this)) {
+            startActivity(new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            finish();
+            return;
+        }
+        g.select(target, GuardService.SET_NET, "MODE_" + mode, null, true);
+        final android.content.Context c = this;
+        new android.os.Handler(getMainLooper()).postDelayed(() -> { GuardService.openSettingsFrom(c, GuardService.SET_NET); finish(); }, 50);
     }
 
     /** نافذة تأكيد صغيرة بأسلوب التطبيق. */

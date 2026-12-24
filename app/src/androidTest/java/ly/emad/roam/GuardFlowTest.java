@@ -1461,6 +1461,18 @@ public class GuardFlowTest {
         assertEquals(2, FakeNetActivity.optionClicks);
     }
 
+    /** طلبه بالضبط: خط على 3G وخط على 5G، وسامسونج قلبتهم الاثنين. */
+    @Test public void t978_oneLine3GAndTheOther5G() {
+        threeLines();
+        Lines.setPin(ctx, "MADAR", "3G");
+        Lines.setPin(ctx, "z900000002", "5G");
+        FakeNetActivity.mode.put("z900000002", "LTE");
+        assertEquals("ok:تم قفل الخط", run(samsung(false), "0910000001", GuardService.LOCK));
+        assertEquals("3G", FakeNetActivity.mode.get("MADAR"));
+        assertEquals("5G", FakeNetActivity.mode.get("z900000002"));
+        assertEquals(2, FakeNetActivity.optionClicks);
+    }
+
     @Test public void t973_noPinMeansNoExtraPage() {
         threeLines();
         String r = run(samsung(false), "0910000001", GuardService.LOCK);
@@ -1495,7 +1507,7 @@ public class GuardFlowTest {
         assertEquals("ok:تم قفل الخط", run(samsung(false), "0910000001", GuardService.LOCK));
         assertFalse(FakeSimActivity.state.get("0910000001"));
         assertTrue("ما يقعدش يدور", SystemClock.uptimeMillis() - t0 < 25000);
-        assertEquals("MADAR · ثُبّت 3G على a · لم يُثبَّت 3G على b", GuardService.pinReport("MADAR", java.util.List.of("a"), java.util.List.of("b")));
+        assertEquals("MADAR · أُعيد 3G على a و5G على b · تعذّرت إعادة 3G على d", GuardService.pinReport("MADAR", java.util.List.of("3G على a", "5G على b"), java.util.List.of("3G على d")));
     }
 
     @Test public void t977_pinFollowsRenameAndGoesWithRemovedLine() {
@@ -1508,5 +1520,174 @@ public class GuardFlowTest {
         Lines.testSubs = java.util.Arrays.asList(new Lines.TestSub("MADAR", 1, true, true));
         assertTrue(Lines.forget(ctx, "تجوال تونس"));
         assertNull(Lines.pin(ctx, "تجوال تونس"));
+    }
+
+    // ===== 1.30: الملاحظة والإشعار =====
+
+    private static android.service.notification.StatusBarNotification note(String line) {
+        for (int i = 0; i < 15; i++) {
+            for (android.service.notification.StatusBarNotification n : ctx.getSystemService(android.app.NotificationManager.class).getActiveNotifications())
+                if (n.getId() == NetWatch.id(line)) return n;
+            SystemClock.sleep(100);
+        }
+        return null;
+    }
+
+    private static final int R3G = 3, RLTE = 4, R5G = 5;
+
+    @Test public void t980_changeOutsideSendsOneNoteAndTapPutsItBack() throws Exception {
+        shell("pm grant ly.emad.roam android.permission.POST_NOTIFICATIONS");
+        threeLines();
+        Lines.setPin(ctx, "MADAR", "3G");
+        NetWatch.settled(ctx, "MADAR");
+        long t = 5_000_000;
+        assertTrue("نظرة ثانية لازم", NetWatch.judge(ctx, "MADAR", R5G, false, t) > 0);
+        assertNull("نظرة وحدة ما تكفيش", note("MADAR"));
+        assertEquals(0, NetWatch.judge(ctx, "MADAR", RLTE, false, t + 21_000));
+        android.service.notification.StatusBarNotification n = note("MADAR");
+        assertNotNull("ما وصلش الإشعار", n);
+        String title = String.valueOf(n.getNotification().extras.getCharSequence("android.title")), text = String.valueOf(n.getNotification().extras.getCharSequence("android.text"));
+        assertEquals("تغيّر نوع الشبكة على MADAR", title);
+        assertTrue(text, text.contains("LTE") && text.contains("المثبّت 3G"));
+        long posted = n.getPostTime();
+        NetWatch.judge(ctx, "MADAR", R5G, false, t + 60_000);
+        assertEquals("إشعار واحد للتبديل", posted, note("MADAR").getPostTime());
+        // ضغطة وحدة
+        GuardService.settingsOverride = netPage("oneui");
+        GuardService.lastResult = null;
+        android.app.ActivityOptions o = android.app.ActivityOptions.makeBasic();
+        o.setPendingIntentBackgroundActivityStartMode(android.app.ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED);
+        n.getNotification().contentIntent.send(ctx, 0, null, null, null, null, o.toBundle());
+        String r = waitResult();
+        assertTrue("النتيجة: " + r, r != null && r.startsWith("ok:"));
+        assertEquals("3G", FakeNetActivity.mode.get("MADAR"));
+        assertEquals("5G", FakeNetActivity.mode.get("z900000002"));
+        SystemClock.sleep(500);
+        for (android.service.notification.StatusBarNotification x : ctx.getSystemService(android.app.NotificationManager.class).getActiveNotifications())
+            assertFalse("الإشعار لازم ينشال", x.getId() == NetWatch.id("MADAR"));
+    }
+
+    @Test public void t981_noteGoesAwayWhenItComesBackByItself() {
+        shell("pm grant ly.emad.roam android.permission.POST_NOTIFICATIONS");
+        threeLines();
+        Lines.setPin(ctx, "MADAR", "3G");
+        NetWatch.settled(ctx, "MADAR");
+        NetWatch.judge(ctx, "MADAR", R5G, false, 9_000_000);
+        NetWatch.judge(ctx, "MADAR", R5G, false, 9_021_000);
+        assertNotNull(note("MADAR"));
+        NetWatch.judge(ctx, "MADAR", R3G, false, 9_060_000);
+        SystemClock.sleep(600);
+        assertNull(note("MADAR"));
+    }
+
+    @Test public void t982_fiveGPinNeverGuessesAndNeverListens() {
+        threeLines();
+        Lines.setPin(ctx, "z900000002", "5G");
+        assertFalse("مثبّت على 5G: ما فيش شي يتسمع", NetWatch.needed(ctx));
+        ins.runOnMainSync(() -> GuardService.self.watch().sync());
+        assertEquals(0, NetWatch.listeners);
+        for (int k = 0; k < 5; k++) NetWatch.judge(ctx, "z900000002", R3G, false, 20_000_000 + k * 30_000);
+        assertNull(note("z900000002"));
+    }
+
+    @Test public void t983_listensOnlyWithAPinAndScreenOn() {
+        Lines.testSubs = null;
+        java.util.List<Lines.Line> ls = Lines.load(ctx);
+        String real = null;
+        for (Lines.Line l : ls) if (l.on() && l.id >= 0) real = l.name;
+        ins.runOnMainSync(() -> GuardService.self.watch().sync());
+        assertEquals("بلا تثبيت ما يسمع شي", 0, NetWatch.listeners);
+        if (real == null) return;                   // محاكي بلا شريحة
+        Lines.setPin(ctx, real, "3G");
+        shell("input keyevent KEYCODE_WAKEUP");
+        SystemClock.sleep(500);
+        ins.runOnMainSync(() -> GuardService.self.watch().sync());
+        assertEquals(1, NetWatch.listeners);
+        shell("input keyevent KEYCODE_SLEEP");
+        long end = SystemClock.uptimeMillis() + 8000;
+        while (NetWatch.listeners > 0 && SystemClock.uptimeMillis() < end) SystemClock.sleep(100);
+        assertEquals("الشاشة طفت: يبطل", 0, NetWatch.listeners);
+        shell("input keyevent KEYCODE_WAKEUP");
+        shell("wm dismiss-keyguard");
+        SystemClock.sleep(1000);
+        Lines.setPin(ctx, real, null);
+        ins.runOnMainSync(() -> GuardService.self.watch().sync());
+        assertEquals(0, NetWatch.listeners);
+    }
+
+    @Test public void t984_networkTabShowsRealModeAndPins() {
+        threeLines();
+        Lines.setReal(ctx, "MADAR", "3G");
+        GuardService.settingsOverride = netPage("oneui");
+        final MainActivity a = openMain();
+        try {
+            final android.view.View[] frame = new android.view.View[1];
+            ins.runOnMainSync(() -> frame[0] = findSwipe(a.getWindow().getDecorView()));
+            swipe(frame[0], 1); swipe(frame[0], 1);
+            SystemClock.sleep(600);
+            ins.runOnMainSync(() -> {
+                android.view.View root = a.getWindow().getDecorView();
+                assertEquals(2, a.tab);
+                String m = ((android.widget.TextView) root.findViewWithTag("net.real.MADAR")).getText().toString();
+                assertTrue(m, m.contains("المختار في الهاتف: 3G") && m.contains("قُرئ الآن"));
+                String z = ((android.widget.TextView) root.findViewWithTag("net.real.z900000002")).getText().toString();
+                assertEquals("ما قريناهش: ما نقولوش شي مش أكيد", "لم يُقرأ النوع المختار بعد", z);
+                root.findViewWithTag("net.pin.z900000002").performClick();
+                assertNull("بلا نوع معروف ما يتثبّتش", Lines.pin(ctx, "z900000002"));
+                root.findViewWithTag("net.pin.MADAR").performClick();
+                assertEquals("3G", Lines.pin(ctx, "MADAR"));
+                root = a.getWindow().getDecorView();
+                assertEquals("مثبّت", ((android.widget.TextView) root.findViewWithTag("net.pin.MADAR")).getText().toString());
+                Lines.setReal(ctx, "z900000002", "5G");
+                Lines.setPin(ctx, "z900000002", "5G");
+            });
+            SystemClock.sleep(300);
+            ins.runOnMainSync(() -> a.onResume());
+            SystemClock.sleep(400);
+            ins.runOnMainSync(() -> {
+                String note = ((android.widget.TextView) a.getWindow().getDecorView().findViewWithTag("net.note")).getText().toString();
+                assertTrue("حد الـ5G مكتوب: " + note, note.contains("المثبّت على 5G لا يُلاحَظ تغيّره من خارج حارس"));
+            });
+            shot130("130-net");
+            // خط مثبّت واختار له نوع ثاني: التثبيت يتبعه
+            GuardService.lastResult = null;
+            ins.runOnMainSync(() -> a.getWindow().getDecorView().findViewWithTag("net.mode.LTE.MADAR").performClick());
+            String r = waitResult();
+            assertTrue("النتيجة: " + r, r != null && r.startsWith("ok:"));
+            assertEquals("LTE", Lines.pin(ctx, "MADAR"));
+            assertEquals("LTE", FakeNetActivity.mode.get("MADAR"));
+        } finally {
+            ins.runOnMainSync(a::finish);
+            SystemClock.sleep(800);
+        }
+    }
+
+    private static void shot130(String name) {
+        android.graphics.Bitmap b = ui.takeScreenshot();
+        if (b == null) return;
+        java.io.File d = new java.io.File(ctx.getExternalFilesDir(null), "shots");
+        d.mkdirs();
+        try (java.io.FileOutputStream o = new java.io.FileOutputStream(new java.io.File(d, name + ".png"))) { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, o); }
+        catch (Exception ignored) { }
+    }
+
+    /** التثبيت يقعد بعد القفل، والخط المتوقف يبان في سطره. */
+    @Test public void t985_offLineRowSaysItWillBePinned() {
+        Lines.testSubs = java.util.Arrays.asList(new Lines.TestSub("MADAR", 1, false, false), new Lines.TestSub("z900000002", 2, true, true));
+        Lines.setPin(ctx, "MADAR", "3G");
+        final MainActivity a = openMain();
+        try {
+            final android.view.View[] frame = new android.view.View[1];
+            ins.runOnMainSync(() -> frame[0] = findSwipe(a.getWindow().getDecorView()));
+            swipe(frame[0], 1); swipe(frame[0], 1);
+            SystemClock.sleep(600);
+            ins.runOnMainSync(() -> {
+                String t = ((android.widget.TextView) a.getWindow().getDecorView().findViewWithTag("net.off.MADAR")).getText().toString();
+                assertEquals("متوقف · يُثبَّت على 3G عند تفعيله", t);
+            });
+        } finally {
+            ins.runOnMainSync(a::finish);
+            SystemClock.sleep(800);
+        }
     }
 }

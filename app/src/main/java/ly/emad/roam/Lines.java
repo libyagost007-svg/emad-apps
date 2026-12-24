@@ -386,12 +386,18 @@ public final class Lines {
         if (tech == null) prefs(c).edit().remove("pin:" + name).apply(); else prefs(c).edit().putString("pin:" + name, tech).apply();
     }
 
+    /** كل التثبيتات: الاسم ← النوع. */
+    static Map<String, String> pins(Context c) {
+        Map<String, String> m = new LinkedHashMap<>();
+        for (Map.Entry<String, ?> e : prefs(c).getAll().entrySet())
+            if (e.getKey().startsWith("pin:") && e.getValue() instanceof String) m.put(e.getKey().substring(4), (String) e.getValue());
+        return m;
+    }
+
     /** الخطوط المثبّتة والمفعّلة توا (صفحة الشبكة تعرض المفعّلة بس)، إلا skip. */
     static List<String> pinned(Context c, String skip) {
         List<String> out = new ArrayList<>();
-        boolean any = false;
-        for (String k : prefs(c).getAll().keySet()) if (k.startsWith("pin:")) any = true;
-        if (!any) return out;
+        if (pins(c).isEmpty()) return out;
         for (Line l : load(c)) if (pin(c, l.name) != null && !l.name.equals(skip) && l.on()) out.add(l.name);
         return out;
     }
