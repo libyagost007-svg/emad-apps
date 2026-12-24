@@ -1,1 +1,19 @@
-12-24 07:22:27.408  4987  5001 E W2P     : W2P OK 2 [(Arial, Liberation Sans)]
+12-24 07:34:26.735  4961  4977 E W2P     : W2P OK 2 [(Arial, Liberation Sans)]
++ echo '== في الخلفية بعد التحويل'
+== في الخلفية بعد التحويل
++ adb shell top -b -n 1 -o %CPU,ARGS
++ grep -iE 'ly.emad.khana|sandboxed_process'
+ 0.0 ly.emad.khana
+ 0.0 com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
++ echo '== wakelock'
+== wakelock
++ adb shell dumpsys power
++ grep -i ly.emad.khana
++ echo 'ما فيش'
+ما فيش
++ echo '== ملفات مؤقتة'
+== ملفات مؤقتة
++ adb shell ls /data/data/ly.emad.khana/cache
+WebView
+cam
+oat_primary

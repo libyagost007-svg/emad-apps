@@ -1,23 +1,27 @@
 android 35, webview 124.0.6367.219
-letter.docx: 7 pages, 10414 ms, 59 KB, replaced []
-table.docx: 1 pages, 891 ms, 30 KB, replaced [(Times New Roman, Liberation Serif)]
-mixed.docx: 1 pages, 711 ms, 40 KB, replaced [(Times New Roman, Liberation Serif)]
-pictures.docx: 2 pages, 1535 ms, 27 KB, replaced []
-landscape.docx: 3 pages, 1718 ms, 34 KB, replaced []
+letter.docx: 7 pages, 2894 ms, 59 KB, replaced []
+table.docx: 1 pages, 724 ms, 30 KB, replaced [(Times New Roman, Liberation Serif)]
+mixed.docx: 1 pages, 368 ms, 40 KB, replaced [(Times New Roman, Liberation Serif)]
+pictures.docx: 2 pages, 1304 ms, 27 KB, replaced []
+landscape.docx: 3 pages, 572 ms, 34 KB, replaced []
 sizes [(595, 841), (841, 595), (595, 841)]
-lists.docx: 2 pages, 511 ms, 29 KB, replaced []
-shapes.docx: 1 pages, 728 ms, 27 KB, replaced []
-longtable.docx: 4 pages, 1573 ms, 44 KB, replaced [(Times New Roman, Liberation Serif)]
-footnotes.docx: 3 pages, 1501 ms, 28 KB, replaced [(Times New Roman, Liberation Serif)]
-columns.docx: 1 pages, 786 ms, 25 KB, replaced []
-misc.docx: 2 pages, 1869 ms, 32 KB, replaced [(Arial, Liberation Sans)]
-english.docx: 2 pages, 677 ms, 25 KB, replaced [(Calibri, Carlito), (Cambria, Caladea)]
-hints.docx: 4 pages, 2351 ms, 30 KB, replaced [(Simplified Arabic, Noto Naskh Arabic)]
-long.docx: 41 pages, 30878 ms, 260 KB, replaced []
-fonts.docx: 1 pages, 552 ms, 78 KB, replaced [(Simplified Arabic, Noto Naskh Arabic), (Traditional Arabic, Amiri), (Arial, Noto Sans Arabic), (Calibri, Noto Sans Arabic), (Tahoma, Noto Sans Arabic), (Sakkal Majalla, Lateef), (خط غير معروف, Noto Sans Arabic)]
-inject.docx: 1 pages, 364 ms, 10 KB, replaced [(Times New Roman, Liberation Serif)]
-images jpg=false 1626 ms 1653x2336 [449, 84, 292] KB
-images jpg=true 1014 ms 1653x2336 [350, 104, 240] KB
+lists.docx: 2 pages, 424 ms, 29 KB, replaced []
+shapes.docx: 1 pages, 915 ms, 27 KB, replaced []
+longtable.docx: 4 pages, 849 ms, 44 KB, replaced [(Times New Roman, Liberation Serif)]
+footnotes.docx: 3 pages, 489 ms, 28 KB, replaced [(Times New Roman, Liberation Serif)]
+columns.docx: 1 pages, 250 ms, 25 KB, replaced []
+misc.docx: 2 pages, 305 ms, 32 KB, replaced [(Arial, Liberation Sans)]
+english.docx: 2 pages, 263 ms, 25 KB, replaced [(Calibri, Carlito), (Cambria, Caladea)]
+hints.docx: 4 pages, 368 ms, 30 KB, replaced [(Simplified Arabic, Noto Naskh Arabic)]
+long.docx: 41 pages, 2406 ms, 260 KB, replaced []
+khana.docx: 2 pages, 699 ms, 22 KB, replaced [(Simplified Arabic, Noto Naskh Arabic)]
+edge.docx: 5 pages, 356 ms, 42 KB, replaced []
+tall.docx: 9 pages, 1140 ms, 46 KB, replaced [(Times New Roman, Liberation Serif)]
+lost.docx: 1 pages, 629 ms, 10 KB, replaced []
+fonts.docx: 1 pages, 308 ms, 78 KB, replaced [(Simplified Arabic, Noto Naskh Arabic), (Traditional Arabic, Amiri), (Arial, Noto Sans Arabic), (Calibri, Noto Sans Arabic), (Tahoma, Noto Sans Arabic), (Sakkal Majalla, Lateef), (خط غير معروف, Noto Sans Arabic)]
+inject.docx: 1 pages, 229 ms, 10 KB, replaced [(Times New Roman, Liberation Serif)]
+images jpg=false 783 ms 1653x2336 [449, 84, 292] KB
+images jpg=true 421 ms 1653x2336 [350, 104, 240] KB
 old.doc → OldDoc: هذا ملف Word قديم (doc). احفظه بصيغة docx ثم أعد المحاولة
 locked.docx → Locked: الملف محمي بكلمة مرور. أزل الحماية ثم أعد المحاولة
 damaged.docx → Broken: الملف تالف أو ليس ملف Word
@@ -27,6 +31,6 @@ big → TooBig: الملف كبير جدًا. الحد الأقصى 50 ميغا�
 cancel at 5 ms: cancelled
 cancel at 150 ms: cancelled
 cancel at 400 ms: cancelled
-cancel at 800 ms: cancelled
-cancel at 1300 ms: cancelled
-table.docx: 1 pages, 349 ms, 30 KB, replaced [(Times New Roman, Liberation Serif)]
+cancel at 800 ms: done
+cancel at 1300 ms: done
+table.docx: 1 pages, 252 ms, 30 KB, replaced [(Times New Roman, Liberation Serif)]

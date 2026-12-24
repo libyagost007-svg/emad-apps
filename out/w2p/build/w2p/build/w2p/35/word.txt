@@ -1,0 +1,8 @@
+
+ly.emad.khana.WordRenderTest:.............
+
+Time: 28.868
+
+OK (13 tests)
+
+
