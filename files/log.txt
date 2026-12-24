@@ -1,0 +1,21 @@
+api34 IME session=true keyboardShown=true
+api34 IME compose ok=true composingLeft=-1
+api34 IME delete ok=true head=«مرحب بحيث يلتز» calls=[region, select, compose, compose, compose, commit, delete]
+api34 IME enter+backspace paragraphs 12 -> 13 -> 12 sum=1802 text=1802
+api34 IME relaid after one letter=4 of 12
+api34 SELECT across paragraphs, table, picture: 11 breaks, objects=3
+api34 CELL typed=true composing=true calls=18
+api34 MIDAD default=ly.emad.midad/.MidadIME
+api34 MIDAD typed «خعفنابناب تل» pars=1 calls={commit=12}
+api34 FUZZ 3000 edits, wrong=0 
+api34 JC off amiri.ttf line=2 off=141 x=479.27274 real=488 « مستند كما ا»
+api34 JC off amiri.ttf line=4 off=278 x=124.77778 real=128 «ف واحد ثم تُ»
+api34 JC off amiri.ttf line=2 off=163 x=113.0 real=132 « مستند كما ا»
+api34 JCURSOR amiri.ttf n=160 android median=17.0 max=86.67969 | corrected median=0.44444275 p95=3.8888855 max=20.0
+api34 JC off cairo.ttf line=5 off=272 x=283.3994 real=287 «فتُجمع في مل»
+api34 JC off cairo.ttf line=2 off=136 x=263.17078 real=268 « اليوم في مق»
+api34 JCURSOR cairo.ttf n=157 android median=21.0 max=102.0 | corrected median=0.265625 p95=1.2304688 max=5.8292236
+api34 JC off plex.ttf line=1 off=65 x=670.9502 real=674 «فتُجمع في مل»
+api34 JC off plex.ttf line=2 off=139 x=349.25 real=358 « اليوم في مق»
+api34 JC off plex.ttf line=4 off=261 x=139.48871 real=152 «تقريره في مو»
+api34 JCURSOR plex.ttf n=161 android median=18.0 max=155.0 | corrected median=0.222229 p95=0.778656 max=13.5112915

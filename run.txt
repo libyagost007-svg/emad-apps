@@ -1,0 +1,4 @@
+b1_ime code=0 1
+b12_real_keyboard code=0 1
+b2_fuzz code=0 1
+b31_justify_cursor code=0 1
