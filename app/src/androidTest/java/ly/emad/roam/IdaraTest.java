@@ -67,6 +67,9 @@ public class IdaraTest {
         shell("input keyevent KEYCODE_WAKEUP");
         shell("wm dismiss-keyguard");
         shell("settings put system screen_off_timeout 1800000");
+        // المحاكي ساعات يرجّع شاشة القفل وسط الجولة (فتعلق فتحة الشاشات وتقول «الشاشة مقفولة»): نشيلوها خالص
+        shell("locksettings set-disabled true");
+        shell("svc power stayon true");
         long end = SystemClock.uptimeMillis() + 30000;
         while (GuardService.self == null && SystemClock.uptimeMillis() < end) SystemClock.sleep(200);
         assertNotNull("خدمة إدارة ما اشتغلتش", GuardService.self);

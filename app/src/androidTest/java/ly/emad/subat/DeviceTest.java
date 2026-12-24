@@ -73,11 +73,20 @@ public class DeviceTest {
         sh("input keyevent KEYCODE_WAKEUP");
         sh("wm dismiss-keyguard");
         sh("settings put system screen_off_timeout 1800000");
+        // المحاكي ساعات يرجّع شاشة القفل وسط الجولة (فتعلق فتحة الشاشات وتقول «الشاشة مقفولة»): نشيلوها خالص
+        sh("locksettings set-disabled true");
+        sh("svc power stayon true");
         waitFor(Hand::on, 20_000);
         PackageManager pm = c.getPackageManager();
         for (String t : new String[]{"com.android.contacts", "com.android.deskclock", "com.android.dialer", "com.android.camera2", "com.android.calendar"}) {
             if (pm.getLaunchIntentForPackage(t) != null) { target = t; break; }
         }
+    }
+
+    /** قبل كل تجربة: الشاشة شاعلة ومفتوحة. */
+    @org.junit.Before public void awake() {
+        sh("input keyevent KEYCODE_WAKEUP");
+        sh("wm dismiss-keyguard");
     }
 
     static String pid(String pkg) { return sh("pidof " + pkg); }
