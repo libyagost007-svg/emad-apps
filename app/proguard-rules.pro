@@ -1,2 +1,3 @@
 -keep class com.googlecode.** { *; }
 -dontwarn org.slf4j.**
+-keep class android.print.PdfPrint** { *; }
