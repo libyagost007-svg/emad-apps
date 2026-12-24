@@ -37,12 +37,13 @@ public final class Cmd {
     /** Commands offered in the key editor, with their Arabic names (order = menu order). */
     public static final String[][] EDITABLE = {
             {COPY, "نسخ"}, {PASTE, "لصق"}, {CUT, "قص"}, {SELECT_ALL, "تحديد الكل"}, {SELECT_WORD, "تحديد كلمة"},
-            {COPY_WORD, "نسخ الكلمة"}, {CUT_WORD, "قص الكلمة"}, {WORD_START, "أول الكلمة"}, {WORD_MID, "وسط الكلمة"},
-            {WORD_END, "آخر الكلمة"},
             {TEXT_MENU, "قائمة التحديد والنسخ"}, {TASHKEEL, "التشكيل"}, {TATWEEL, "المد"}, {NUMPAD, "لوحة الأرقام"}, {SYMBOLS, "الرموز"},
             {LETTERS, "الحروف"}, {LANG, "تبديل اللغة"}, {EMOJI, "الرموز التعبيرية"}, {CLIPBOARD, "الحافظة"}, {SETTINGS, "الإعدادات"},
             {TRANSLATE, "الترجمة"}, {SCAN, "استخراج النص"}, {MORE, "باقي الأدوات"},
-            {SHIFT, "الأحرف الكبيرة"}, {DELETE, "حذف"}, {ENTER, "إدخال"}, {SPACE, "مسافة"}};
+            {SHIFT, "الأحرف الكبيرة"}, {DELETE, "حذف"}, {ENTER, "إدخال"}, {SPACE, "مسافة"},
+            // 3.1.6: last, so the list a key's chooser already showed keeps its places
+            {COPY_WORD, "نسخ الكلمة"}, {CUT_WORD, "قص الكلمة"}, {WORD_START, "أول الكلمة"}, {WORD_MID, "وسط الكلمة"},
+            {WORD_END, "آخر الكلمة"}};
 
     /** True for a command the editor offers on a key (EDITABLE). */
     public static boolean editable(String cmd) {
