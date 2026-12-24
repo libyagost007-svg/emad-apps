@@ -412,7 +412,7 @@ public class MainActivity extends Activity {
     private TextView empty(String s) {
         TextView e = Ui.text(this, s, 14, Ui.reg, Ui.MUTED);
         e.setGravity(Gravity.CENTER);
-        e.setPadding(0, dp(24), 0, dp(24));
+        e.setPadding(0, dp(14), 0, dp(14));
         e.setBackground(Ui.round(this, 0x0AFFFFFF, 0x12FFFFFF, 1, 20));
         return e;
     }
@@ -703,7 +703,7 @@ public class MainActivity extends Activity {
 
         // حالة الخطوط الآن
         TextView st = Ui.text(this, "التغطية الآن", 13, Ui.med, Ui.LABEL);
-        st.setPadding(dp(6), dp(12), dp(6), dp(6));
+        st.setPadding(dp(6), dp(9), dp(6), dp(5));
         monCol.addView(st);
         monStatus = new LinearLayout(this);
         monStatus.setOrientation(LinearLayout.VERTICAL);
@@ -714,7 +714,7 @@ public class MainActivity extends Activity {
         LinearLayout lg = new LinearLayout(this);
         lg.setOrientation(LinearLayout.HORIZONTAL);
         lg.setGravity(Gravity.CENTER_VERTICAL);
-        lg.setPadding(dp(6), dp(12), dp(6), dp(6));
+        lg.setPadding(dp(6), dp(9), dp(6), dp(5));
         lg.addView(Ui.text(this, "سجل الانقطاعات", 13, Ui.med, Ui.LABEL), new LinearLayout.LayoutParams(0, -2, 1));
         List<MonitorStore.Event> log = MonitorStore.log(this);
         if (!log.isEmpty()) {
@@ -744,7 +744,7 @@ public class MainActivity extends Activity {
         // أزرار التحكم تحت: طريقة التنبيه، وتشغيل/إيقاف المراقبة
         monCol.addView(spacer());
         TextView al = Ui.text(this, "طريقة التنبيه", 13, Ui.med, Ui.LABEL);
-        al.setPadding(dp(6), dp(10), dp(6), dp(6));
+        al.setPadding(dp(6), dp(8), dp(6), dp(5));
         monCol.addView(al);
         monCol.addView(alertRow());
         LinearLayout.LayoutParams swl = new LinearLayout.LayoutParams(-1, -2);
@@ -770,7 +770,7 @@ public class MainActivity extends Activity {
         LinearLayout r = new LinearLayout(this);
         r.setOrientation(LinearLayout.HORIZONTAL);
         r.setGravity(Gravity.CENTER_VERTICAL);
-        r.setPadding(dp(14), dp(13), dp(14), dp(13));
+        r.setPadding(dp(14), dp(11), dp(14), dp(11));
         r.setBackground(Ui.round(this, 0x0AFFFFFF, 0x14FFFFFF, 1, 18));
         LinearLayout t = new LinearLayout(this); t.setOrientation(LinearLayout.VERTICAL);
         t.addView(Ui.text(this, title, 15, Ui.bold, Ui.TEXT));

@@ -98,6 +98,7 @@ public final class ReadCover extends View {
     }
 
     public void done(boolean ok, String m) {
+        if (state != WORKING && state == (ok ? OK : FAIL)) { if (m != null && !m.isEmpty()) msg = m; invalidate(); return; }   // تمت بالفعل (إيقاف من الزر)
         state = ok ? OK : FAIL;
         msg = m == null ? "" : m;
         stateAt = SystemClock.uptimeMillis();
@@ -125,7 +126,7 @@ public final class ReadCover extends View {
 
     @Override public boolean onTouchEvent(MotionEvent e) {
         if (cancel != null && state == WORKING && stopBox.contains(e.getX(), e.getY())) {
-            if (e.getActionMasked() == MotionEvent.ACTION_UP) { Cancel c = cancel; cancel = null; msg = "تم إيقاف القراءة"; c.cancel(); invalidate(); }
+            if (e.getActionMasked() == MotionEvent.ACTION_UP) { Cancel c = cancel; cancel = null; done(false, "تم إيقاف القراءة"); c.cancel(); }
             return true;
         }
         return true; // الغطاء ياخذ اللمس: نافذة الشركة تحته ما تنلمسش بالغلط

@@ -1495,7 +1495,7 @@ public class RasedDeviceTest {
                 assertFalse("القراءة ما وقفتش", pr.running());
                 assertTrue("وقفت بعد " + (SystemClock.uptimeMillis() - t0) + "ms", SystemClock.uptimeMillis() - t0 < 6000);
                 assertEquals(Ussd.CANCELLED, pr.err);
-                assertEquals(ly.emad.idara.ReadCover.FAIL, cv.state());
+                assertEquals("الزر يقلب الغطاء لـ«تم الإيقاف» على طول", ly.emad.idara.ReadCover.FAIL, cv.state());
                 SystemClock.sleep(Ussd.fakeDelay > 0 ? 3000 : 0);
                 assertEquals("ما انطلبش كود بعد الإيقاف: " + Ussd.sent, 1, Ussd.sent.size());
                 assertNull("الغطاء انشال", cover());

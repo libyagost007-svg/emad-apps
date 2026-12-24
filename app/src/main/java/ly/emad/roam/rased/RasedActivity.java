@@ -401,7 +401,7 @@ public class RasedActivity extends Activity {
         boolean justDone = pr != null && !running && pr.ok && now - pr.doneAt < 3000;
         LinearLayout b = box(Lines.isRoamingPick(this, l));
         b.setTag("line." + l.key());
-        b.setPadding(dp(16), dp(11), dp(16), dp(12));
+        b.setPadding(dp(16), dp(10), dp(16), dp(10));
         LinearLayout top = Ui.row(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout nm = Ui.col(this);
