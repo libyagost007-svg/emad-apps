@@ -70,6 +70,9 @@ public class IdaraTest {
         long end = SystemClock.uptimeMillis() + 30000;
         while (GuardService.self == null && SystemClock.uptimeMillis() < end) SystemClock.sleep(200);
         assertNotNull("خدمة إدارة ما اشتغلتش", GuardService.self);
+        // الخدمة تتربط بالموصّل بعد ما تشتغل بلحظة (onServiceConnected): نستنوه شوية بدل ما نفشلوا من أول قراءة
+        long end2 = SystemClock.uptimeMillis() + 15000;
+        while (!ly.emad.subat.Hand.on() && SystemClock.uptimeMillis() < end2) SystemClock.sleep(200);
         assertTrue("الموصّل ما تربطش بالخدمة", ly.emad.subat.Hand.on());
         PackageManager pm = ctx.getPackageManager();
         List<String> picks = new ArrayList<>();
