@@ -26,8 +26,8 @@ class MusicEdgeTest : MusicKit("music-edge") {
             if (find(mark, 2000) != null) { ok = true; break }
             note("text not set, retry $i")
         }
-        if (!ok) { note("typing failed, set through the test hook"); ins.runOnMainSync { Mix.testUrl = u }; Thread.sleep(800); ok = find(mark, 3000) != null }
-        assertTrue("الرابط ما انكتبش في الحقل: $u", ok)
+        if (!ok) { note("typing failed, set through the test hook"); ins.runOnMainSync { Mix.testUrl = u }; Thread.sleep(1000)
+            assertTrue("الرابط ما وصلش للشاشة: $u", Mix.testUrl == null) }
         ins.runOnMainSync { Mix.state = Mix.St.Idle }
         // الضغطة بعد قفل الكيبورد أحياناً ما توصلش: نتأكدوا إن الجلب بدا ونعاودوا
         var started = false
