@@ -77,6 +77,7 @@ public class GuardFlowTest {
         GuardService.lastResult = null;
         GuardService.settingsOverride = null;
         GuardService.settingsOverrideList = null;
+        GuardService.netOverride = null;
         GuardService.setBgMode(ctx, LockView.DISP_FULL);
         ctx.getSharedPreferences("roam", Context.MODE_PRIVATE).edit().clear().commit();
         Diag.file(ctx).delete();
@@ -1442,5 +1443,99 @@ public class GuardFlowTest {
         bench("lock_esim_with_dialog", lockE);
         bench("lock_physical", lockP);
         bench("unlock_esim_with_setup_page", unE);
+    }
+
+    // ===== 1.30: تثبيت 3G، يترجّع مع كل قفل وتفعيل وتبديل خط بيانات =====
+
+    private static void threeLines() {
+        Lines.testSubs = java.util.Arrays.asList(new Lines.TestSub("MADAR", 1, true, true),
+                new Lines.TestSub("0910000001", 7, true, true), new Lines.TestSub("z900000002", 2, true, true));
+        Lines.load(ctx);
+        GuardService.netOverride = netPage("oneui");
+    }
+
+    @Test public void t970_lockPutsPinnedLineBackTo3G() {
+        threeLines();
+        Lines.setPin(ctx, "z900000002", "3G");
+        long t0 = SystemClock.uptimeMillis();
+        String r = run(samsung(false), "0910000001", GuardService.LOCK);      // سامسونج رجّعت z9 لـ5G
+        assertEquals("النتيجة نتيجة القفل", "ok:تم قفل الخط", r);
+        assertFalse(FakeSimActivity.state.get("0910000001"));
+        assertEquals("3G", FakeNetActivity.mode.get("z900000002"));
+        assertEquals("الخط اللي مش مثبّت ما ينلمسش", "5G", FakeNetActivity.mode.get("MADAR"));
+        assertEquals(1, FakeNetActivity.optionClicks);
+        android.util.Log.e("RoamTest", "SPEED lock+pin took " + (SystemClock.uptimeMillis() - t0) + "ms");
+    }
+
+    @Test public void t971_unlockPinnedLineItself() {
+        threeLines();
+        Lines.setPin(ctx, "z900000002", "3G");
+        FakeSimActivity.state.put("z900000002", false);
+        FakeSimActivity.state.put("0910000001", false);
+        String r = run(samsung(false), "z900000002", GuardService.UNLOCK);
+        assertEquals("ok:تم تفعيل الخط", r);
+        assertTrue(FakeSimActivity.state.get("z900000002"));
+        assertEquals("3G", FakeNetActivity.mode.get("z900000002"));
+    }
+
+    @Test public void t972_dataLineChangeKeepsBothPins() {
+        threeLines();
+        Lines.setPin(ctx, "z900000002", "3G");
+        Lines.setPin(ctx, "MADAR", "3G");
+        FakeDataActivity.dataLine = "0910000001";
+        String r = runSel(new Intent(ctx, FakeDataActivity.class), "z900000002", GuardService.SET_DATA, null);
+        assertEquals("ok:تم تعيين خط البيانات", r);
+        assertEquals("3G", FakeNetActivity.mode.get("z900000002"));
+        assertEquals("3G", FakeNetActivity.mode.get("MADAR"));
+        assertEquals(2, FakeNetActivity.optionClicks);
+    }
+
+    @Test public void t973_noPinMeansNoExtraPage() {
+        threeLines();
+        String r = run(samsung(false), "0910000001", GuardService.LOCK);
+        assertEquals("ok:تم قفل الخط", r);
+        assertEquals(0, FakeNetActivity.optionClicks);
+        assertNull("ما فتحش صفحة الشبكة", Lines.real(ctx, "MADAR"));
+    }
+
+    @Test public void t974_pinnedAlready3GTouchesNothing() {
+        threeLines();
+        Lines.setPin(ctx, "z900000002", "3G");
+        FakeNetActivity.mode.put("z900000002", "3G");
+        assertEquals("ok:تم قفل الخط", run(samsung(false), "0910000001", GuardService.LOCK));
+        assertEquals(0, FakeNetActivity.optionClicks);
+        assertEquals("النوع الحقيقي انقرا من الصفحة", "3G", Lines.real(ctx, "z900000002"));
+        assertEquals("5G", Lines.real(ctx, "MADAR"));
+    }
+
+    @Test public void t975_lockedLineIsNotPinnedAndPinSurvives() {
+        threeLines();
+        Lines.setPin(ctx, "0910000001", "3G");
+        assertEquals("ok:تم قفل الخط", run(samsung(false), "0910000001", GuardService.LOCK));
+        assertEquals("الخط المقفول ما عندهش صف", 0, FakeNetActivity.optionClicks);
+        assertEquals("3G", Lines.pin(ctx, "0910000001"));
+    }
+
+    @Test public void t976_pinFailureDoesNotSpoilTheLock() {
+        threeLines();
+        Lines.setPin(ctx, "z900000002", "3G");
+        GuardService.netOverride = netPage("none");
+        long t0 = SystemClock.uptimeMillis();
+        assertEquals("ok:تم قفل الخط", run(samsung(false), "0910000001", GuardService.LOCK));
+        assertFalse(FakeSimActivity.state.get("0910000001"));
+        assertTrue("ما يقعدش يدور", SystemClock.uptimeMillis() - t0 < 25000);
+        assertEquals("MADAR · ثُبّت 3G على a · لم يُثبَّت 3G على b", GuardService.pinReport("MADAR", java.util.List.of("a"), java.util.List.of("b")));
+    }
+
+    @Test public void t977_pinFollowsRenameAndGoesWithRemovedLine() {
+        threeLines();
+        Lines.setPin(ctx, "z900000002", "3G");
+        Lines.testSubs = java.util.Arrays.asList(new Lines.TestSub("MADAR", 1, true, true), new Lines.TestSub("تجوال تونس", 2, true, true));
+        Lines.load(ctx);
+        assertEquals("3G", Lines.pin(ctx, "تجوال تونس"));
+        assertNull(Lines.pin(ctx, "z900000002"));
+        Lines.testSubs = java.util.Arrays.asList(new Lines.TestSub("MADAR", 1, true, true));
+        assertTrue(Lines.forget(ctx, "تجوال تونس"));
+        assertNull(Lines.pin(ctx, "تجوال تونس"));
     }
 }
