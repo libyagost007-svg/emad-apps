@@ -35,12 +35,14 @@ object Kit {
     }
     fun clip(f: String, id: String = f.substringBefore('.')) = Media.clip(c, uri(f), Store.dir(c, "src")).copy(id = id)
     fun project(vararg k: Clip) = Project(Media.id(), "تجربة", clips = k.toList())
+    /** The real reason, at the bottom of the pile. */
+    fun why(t: Throwable? = Exporter.lastCause): String { var e = t ?: return ""; while (e.cause != null) e = e.cause!!; return e.toString() + e.stackTrace.take(7).joinToString("") { " < ${it.className.substringAfterLast('.')}.${it.methodName}:${it.lineNumber}" } }
     /** Runs the app's own export, service and all, and gives back its last word. */
     fun export(p: Project, short: Int = 540, sec: Int = 240): ExportState {
         main { Exporter.state.value = ExportState.Idle; Exporter.start(c, p, short) }; until(sec, "export") { Exporter.state.value !is ExportState.Running }
-        val s = Exporter.state.value; log("export", "ms", (s as? ExportState.Done)?.ms, "bytes", (s as? ExportState.Done)?.bytes, "wh", (s as? ExportState.Done)?.let { "${it.w}x${it.h}" }, "say", (s as? ExportState.Failed)?.say, "cause", if (s is ExportState.Failed) Exporter.lastCause?.stackTraceToString()?.take(900) else ""); return s
+        val s = Exporter.state.value; log("export", "ms", (s as? ExportState.Done)?.ms, "bytes", (s as? ExportState.Done)?.bytes, "wh", (s as? ExportState.Done)?.let { "${it.w}x${it.h}" }, "say", (s as? ExportState.Failed)?.say, "cause", if (s is ExportState.Failed) why() else ""); return s
     }
-    fun done(p: Project, short: Int = 540): Film { val s = export(p, short); if (s !is ExportState.Done) throw AssertionError("export: $s · ${Exporter.lastCause?.stackTraceToString()?.take(1500)}"); return Film(s) }
+    fun done(p: Project, short: Int = 540): Film { val s = export(p, short); if (s !is ExportState.Done) throw AssertionError("export: $s · ${why()}"); return Film(s) }
     class Film(val s: ExportState.Done) {
         val f = File(c.cacheDir, "check.mp4").also { t -> c.contentResolver.openInputStream(s.uri)!!.use { i -> t.outputStream().use { i.copyTo(it) } } }
         private val r = MediaMetadataRetriever().apply { setDataSource(f.path) }; val ms = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)!!.toLong(); val audio = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_AUDIO) == "yes"
@@ -58,6 +60,9 @@ object Kit {
     fun find(t: String, sec: Int = 15): UiObject2 = dev.wait(Until.findObject(By.text(t)), sec * 1000L) ?: dev.wait(Until.findObject(By.desc(t)), 1500) ?: dev.findObject(By.text(Pattern.compile(".*" + Pattern.quote(t) + ".*"))) ?: throw AssertionError("«$t» is not on the screen").also { shot("missing") }
     fun has(t: String) = dev.hasObject(By.textContains(t)) || dev.hasObject(By.desc(t))
     fun tap(t: String, sec: Int = 15) { find(t, sec).click(); SystemClock.sleep(350) }
+    /** Brings a tile into view along its row, then taps it. */
+    fun tile(t: String) { val y = dev.displayHeight; for (i in 0..9) { val o = dev.findObject(By.text(t)); if (o != null && o.visibleBounds.width() > 60) { o.click(); SystemClock.sleep(400); return }; val r = (dev.findObject(By.text("بلا")) ?: dev.findObject(By.text("قطع")))?.visibleBounds?.centerY() ?: row; row = r; dev.swipe(dev.displayWidth / 4, r - 60, dev.displayWidth * 3 / 4, r - 60, 25); SystemClock.sleep(500) }; shot("missing"); throw AssertionError("tile «$t» is not in the row") }
+    private var row = 1500
     fun type(hint: String, s: String) { tap(hint); SystemClock.sleep(300); (dev.findObject(By.focused(true)) ?: dev.findObject(By.clazz("android.widget.EditText"))).text = s; SystemClock.sleep(200) }
     fun send(vararg f: Uri, type: String = "video/*") = if (f.size == 1) Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM, f[0]) else Intent(Intent.ACTION_SEND_MULTIPLE).setType(type).putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(f.toList()))
 }

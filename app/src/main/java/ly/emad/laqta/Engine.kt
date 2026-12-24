@@ -92,10 +92,10 @@ object Engine {
             seqs += b.build()
         }
         return Composition.Builder(seqs).setHdrMode(hdrMode).setEffects(Effects(emptyList(), listOf(WordsLook(live, ctx))))
-            .setVideoCompositorSettings(object : VideoCompositorSettings {
+            .apply { if (rows == 2) setVideoCompositorSettings(object : VideoCompositorSettings {
                 override fun getOutputSize(inputSizes: List<Size>) = Size(w, h)
                 override fun getOverlaySettings(inputId: Int, presentationTimeUs: Long): OverlaySettings = StaticOverlaySettings.Builder().build()
-            }).build()
+            }) }.build()
     }
 
     /** What a rebuild is needed for; everything else (looks, words, places) flows through [Live]. */

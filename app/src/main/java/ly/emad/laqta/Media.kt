@@ -36,7 +36,7 @@ object Media {
 
     /** Reads a picked photo or video into a clip. Throws [Bad] with words for the person when it can't be used. */
     fun clip(c: Context, u: Uri, dir: File): Clip {
-        val type = c.contentResolver.getType(u) ?: when (u.toString().substringAfterLast('.').lowercase()) { "jpg", "jpeg", "png", "webp", "heic" -> "image/*"; else -> "video/*" }
+        val type = (try { c.contentResolver.getType(u) } catch (e: SecurityException) { throw Bad("لم يُسمح للتطبيق بقراءة هذا الملف. أضفه من زر «إضافة مقطع»") }) ?: when (u.toString().substringAfterLast('.').lowercase()) { "jpg", "jpeg", "png", "webp", "heic" -> "image/*"; else -> "video/*" }
         if (type.startsWith("image/")) {
             val b = photo(c, u, 2560); val f = File(dir, "photo-${id()}.jpg"); f.outputStream().use { b.compress(Bitmap.CompressFormat.JPEG, 94, it) }; b.recycle()
             return Clip(id(), Uri.fromFile(f).toString(), true, 600_000, 0, PHOTO_MS, hasAudio = false)

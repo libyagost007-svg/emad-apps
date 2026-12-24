@@ -17,7 +17,7 @@ import kotlin.math.abs
 @FixMethodOrder(MethodSorters.NAME_ASCENDING) @RunWith(AndroidJUnit4::class)
 class PreviewTest {
     private val red = 0xFFE02020.toInt(); private val blue = 0xFF2040E0.toInt(); private lateinit var a: MainActivity; private val vm get() = a.vm
-    private fun start(p: Project) { Store.save(c, p); a = Kit.open(); Kit.main { vm.open(p.id) }; Kit.until(40, "preview ready") { vm.ready } }
+    private fun start(p: Project) { Store.save(c, p); a = Kit.open(); Kit.main { vm.open(p.id) }; try { Kit.until(40, "preview ready") { vm.ready } } catch (e: AssertionError) { throw AssertionError("${e.message}: ${vm.viewError} ${Kit.why(Preview.lastCause)}") } }
     @After fun down() { runCatching { Kit.main { if (vm.p != null) vm.leave() } } }
     private fun view(n: String): Bitmap { val b = Kit.shot(n); val r = Kit.dev.findObject(By.desc("المعاينة")).visibleBounds; return Bitmap.createBitmap(b, r.left, r.top, r.width(), r.height()) }
     private fun two() = Kit.project(Kit.clip("red.mp4", "r").copy(outMs = 3000), Kit.clip("blue.mp4", "b").copy(outMs = 3000, trans = "fade", transMs = 800))

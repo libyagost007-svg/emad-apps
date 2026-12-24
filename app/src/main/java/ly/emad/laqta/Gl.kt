@@ -69,7 +69,7 @@ class Chain {
         var back = 0
         if (bars) { // the empty sides carry a soft, dim copy of the picture itself
             val bw = if (w <= h) 72 else 128; val bh = maxOf(1, bw * h / w); val a = tex(small, 0, bw, bh); val c = tex(small, 1, bw, bh)
-            run(prog("fit") { FIT }, src, a.fbo, bw, bh) { fitArgs(it, s, w / (pw * fill), h / (ph * fill), 0f) }
+            run(prog("fit") { FIT }, src, a.fbo, bw, bh) { fitArgs(it, s, w / (pw * fill), h / (ph * fill), 0f); it.setSamplerTexIdUniform("B", src, 1) }
             repeat(2) { run(prog("soft") { SOFT }, a.id, c.fbo, bw, bh) { it.setFloatsUniform("d", floatArrayOf(1.6f / bw, 0f)) }; run(prog("soft") { SOFT }, c.id, a.fbo, bw, bh) { it.setFloatsUniform("d", floatArrayOf(0f, 1.6f / bh)) } }
             back = a.id
         }
@@ -87,7 +87,6 @@ class Chain {
     }
     private fun fitArgs(g: GlProgram, s: Shot, x: Float, y: Float, bars: Float) {
         g.setFloatsUniform("z", floatArrayOf(x, y)); g.setFloatsUniform("q", floatArrayOf(s.turn.mod(360) / 90f)); g.setFloatsUniform("f", floatArrayOf(if (s.flip) 1f else 0f)); g.setFloatsUniform("o", floatArrayOf(bars))
-        if (bars == 0f) g.setSamplerTexIdUniform("B", 0, 1)
     }
     fun release() { for (p in progs.values) runCatching { p.delete() }; progs.clear(); for (a in listOf(spare, small)) for (i in a.indices) { a[i]?.let { runCatching { it.free() } }; a[i] = null } }
 
@@ -148,7 +147,7 @@ class WordsLook(private val live: Live, private val ctx: Context) : GlEffect {
                     }
                     val c = pen.centre(tl.p.look, h); top = 1f - (c - bh / 2f) / h; bottom = 1f - (c + bh / 2f) / h
                 }
-                GLES20.glDisable(GLES20.GL_BLEND); copy.use(); copy.setSamplerTexIdUniform("T", t, 0); copy.setSamplerTexIdUniform("W", tex, 1); copy.setFloatsUniform("y", floatArrayOf(bottom, top))
+                GLES20.glDisable(GLES20.GL_BLEND); copy.use(); copy.setSamplerTexIdUniform("T", t, 0); copy.setSamplerTexIdUniform("W", if (tex != 0) tex else t, 1); copy.setFloatsUniform("y", floatArrayOf(bottom, top))
                 copy.bindAttributesAndUniforms(); GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4); GlUtil.checkGlError()
             } catch (e: GlUtil.GlException) { throw VideoFrameProcessingException(e, us) }
         }

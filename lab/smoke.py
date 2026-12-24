@@ -24,7 +24,7 @@ def shot(n): sp.run(f'adb exec-out screencap -p > dev/shots/{n}.png',shell=True)
 def give(f,to,kind):
     sh(f'push {f} /sdcard/{to}'); print(sh(f'shell content call --method scan_file --uri content://media --arg /sdcard/{to}')); time.sleep(2)
     q=sh(f"shell content query --uri content://media/external/{kind}/media --projection _id:_data"); i=[re.search(r'_id=(\d+)',l)[1] for l in q.splitlines() if os.path.basename(to) in l][-1]; return f'content://media/external/{kind}/media/{i}'
-def send(u,m): sh(f'shell am start -W -a android.intent.action.SEND -t {m} --eu android.intent.extra.STREAM {u} --grant-read-uri-permission -n {P}/.MainActivity')
+def send(u,m): sh(f'shell am start -W -a android.intent.action.SEND -d {u} -t {m} --eu android.intent.extra.STREAM {u} --grant-read-uri-permission -n {P}/.MainActivity')
 print(sh(f'install -r {sys.argv[1]}')); sh(f'shell pm grant {P} android.permission.POST_NOTIFICATIONS'); sh('logcat -c')
 v=give('a/s/speech.mp4','Movies/speech.mp4','video'); p=give('a/s/handbag.jpg','Pictures/handbag.jpg','images')
 sh('root'); time.sleep(3); sh('wait-for-device'); sh(f'shell am start -W -n {P}/.MainActivity'); time.sleep(2); D=f'/data/media/0/Android/data/{P}/files/speech'; sh(f'shell mkdir -p {D}'); sh(f'push model/ggml-small-q8_0.bin {D}/',300); own=sh(f'shell stat -c %U:%G /data/media/0/Android/data/{P}/files').strip(); sh(f'shell chown -R {own} {D}'); sh(f'shell chmod -R 777 {D}'); print(sh(f'shell ls -la {D}'))
