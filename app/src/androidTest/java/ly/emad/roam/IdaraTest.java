@@ -72,10 +72,19 @@ public class IdaraTest {
         assertNotNull("خدمة إدارة ما اشتغلتش", GuardService.self);
         assertTrue("الموصّل ما تربطش بالخدمة", ly.emad.subat.Hand.on());
         PackageManager pm = ctx.getPackageManager();
-        for (String t : new String[]{"com.android.contacts", "com.android.deskclock", "com.android.dialer", "com.android.camera2", "com.android.calendar", "com.android.settings.intelligence"}) {
-            if (pm.getLaunchIntentForPackage(t) == null) continue;
-            if (target == null) target = t; else if (target2 == null) { target2 = t; break; }
+        List<String> picks = new ArrayList<>();
+        for (String t : new String[]{"com.android.contacts", "com.android.deskclock", "com.android.dialer", "com.android.camera2", "com.android.calendar"})
+            if (pm.getLaunchIntentForPackage(t) != null) picks.add(t);
+        // المحاكي ما فيهش ديما اثنين من فوق: أي تطبيق عنده واجهة ومش من اللي ما يتنوّموش
+        for (android.content.pm.ResolveInfo r : pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)) {
+            String t = r.activityInfo.packageName;
+            if (picks.contains(t) || t.equals(p) || t.startsWith("com.google.android.gms") || t.contains("launcher")
+                    || t.equals("com.android.settings") || t.equals("com.android.vending") || t.equals("com.android.phone")) continue;
+            picks.add(t);
         }
+        if (picks.size() > 0) target = picks.get(0);
+        if (picks.size() > 1) target2 = picks.get(1);
+        android.util.Log.i("RoamTest", "targets " + picks);
     }
 
     private static String shell(String cmd) {
