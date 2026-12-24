@@ -21,7 +21,11 @@ class InstaTest : TestKit("insta") {
         c.contentResolver.openInputStream(Uri.parse(uri))!!.use { BitmapFactory.decodeStream(it, null, o) }; return o.outWidth to o.outHeight }
     // الضغطة الأولى بعد قفل الكيبورد أحياناً ما توصلش: لو الشاشة لسه على البداية (بطاقة حالات واتساب) نعاودوا
     private fun enter(u: String) { val f = see("رابط الفيديو"); f.click(); Thread.sleep(300); f.text = u; dev.pressBack(); Thread.sleep(500)
-        for (i in 0 until 3) { tap("جلب الفيديو"); Thread.sleep(2500); if (find("حالات واتساب", 500) == null) return; note("fetch tap retry $i") } }
+        // الضغطة بعد قفل الكيبورد أحياناً ما توصلش: نتأكدوا إن الجلب بدا فعلاً (عدّاد في التطبيق) ونعاودوا
+        for (i in 0 until 4) { val n = TestHooks.fetches; tap("جلب الفيديو"); val e = System.currentTimeMillis() + 3000
+            while (TestHooks.fetches == n && System.currentTimeMillis() < e) Thread.sleep(150)
+            if (TestHooks.fetches != n) return; note("fetch tap retry $i"); Thread.sleep(500) }
+        fail("زر الجلب ما اشتغلش") }
 
     @Test fun images() {
         try {

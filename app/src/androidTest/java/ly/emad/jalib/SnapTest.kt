@@ -18,7 +18,11 @@ class SnapTest : TestKit("snap") {
     private val brands = listOf("nba", "nfl", "espn", "bleacherreport", "nickelodeon", "mtv", "complex", "ladbible", "dailymail", "foodnetwork")
     private fun relPath(uri: String): String? = c.contentResolver.query(Uri.parse(uri), arrayOf(MediaStore.MediaColumns.RELATIVE_PATH), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }
     private fun enter(u: String) { val f = see("رابط الفيديو"); f.click(); Thread.sleep(300); f.text = u; dev.pressBack(); Thread.sleep(500)
-        for (i in 0 until 3) { tap("جلب الفيديو"); Thread.sleep(2500); if (find("حالات واتساب", 500) == null) return; note("fetch tap retry $i") } }
+        // الضغطة بعد قفل الكيبورد أحياناً ما توصلش: نتأكدوا إن الجلب بدا فعلاً (عدّاد في التطبيق) ونعاودوا
+        for (i in 0 until 4) { val n = TestHooks.fetches; tap("جلب الفيديو"); val e = System.currentTimeMillis() + 3000
+            while (TestHooks.fetches == n && System.currentTimeMillis() < e) Thread.sleep(150)
+            if (TestHooks.fetches != n) return; note("fetch tap retry $i"); Thread.sleep(500) }
+        fail("زر الجلب ما اشتغلش") }
     private fun airplane(on: Boolean) = sh("cmd connectivity airplane-mode ${if (on) "enable" else "disable"}")
     private fun errOf(u: String): String = runCatching { Engine.info(c, u); "" }.exceptionOrNull()?.message ?: ""
 
@@ -38,6 +42,7 @@ class SnapTest : TestKit("snap") {
                 val t0 = System.currentTimeMillis()
                 val r = runCatching { Engine.info(c, "https://www.snapchat.com/add/$b") }
                 note("@$b: ${r.getOrNull()?.let { "ok ${it.title} entries=${it.entries.size} image=${it.image}" } ?: Engine.friendly(r.exceptionOrNull()?.message)} in ${System.currentTimeMillis() - t0}ms")
+                note("   ${Snap.last}")
                 if (r.isSuccess) { user = b; story = r.getOrNull(); break }
             }
             assertNotNull("ولا حساب من الحسابات العامة عنده قصة توا", story)

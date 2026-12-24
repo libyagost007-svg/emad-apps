@@ -62,6 +62,7 @@ fun HomeScreen(a: MainActivity) {
 
     var gen by remember { mutableIntStateOf(0) }   // رقم آخر جلب: نتيجة جلب قديم بطيء ما تغطيش جلب أحدث
     fun fetch(u: String) {
+        TestHooks.fetches++
         val links = findUrls(u)
         if (links.size > 1) { gen++; focus.clearFocus(); loading = false; info = null; err = null; gate = Gate.NONE; many = links; return }
         many = null

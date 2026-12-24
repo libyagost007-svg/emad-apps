@@ -44,6 +44,14 @@ object Snap {
 
     /** للاختبار: يرجّع ردود جاهزة بدل الموقع. */
     @Volatile var hook: ((String) -> Info)? = null
+    /** للاختبار والسجل: آخر محاولة (المتصفح، الرد، هل شلنا ترويسة التطبيق). */
+    @Volatile var last = ""
+
+    /** نفس اللي يبعته كروم العادي (من غير اسم الجهاز ولا علامة المتصفح المدمج)، بنفس رقم نسخة كروم اللي في الجوال. */
+    fun chromeUa(c: Context, major: Int? = null): String {
+        val v = major ?: Regex("Chrome/(\\d+)").find(android.webkit.WebSettings.getDefaultUserAgent(c))?.groupValues?.get(1)?.toIntOrNull() ?: 131
+        return "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/$v.0.0.0 Mobile Safari/537.36"
+    }
 
     private const val JS = "(function(){document.querySelectorAll('video').forEach(function(v){v.muted=true;});" +
         "var v=document.querySelector('video'),vs=v?(v.currentSrc||v.src||''):'';" +
@@ -72,6 +80,7 @@ object Snap {
         var result: Info? = null; var error: String? = null
         val got = LinkedHashMap<String, Snapshot>()
         var title = ""
+        var retried = false
         var web: WebView? = null
         val start = System.currentTimeMillis()
 
@@ -97,7 +106,11 @@ object Snap {
             web = w
             w.settings.javaScriptEnabled = true; w.settings.domStorageEnabled = true
             w.settings.mediaPlaybackRequiresUserGesture = false
-            w.settings.userAgentString = w.settings.userAgentString.replace("; wv", "").replace(Regex("Version/[\\d.]+ "), "")
+            w.settings.userAgentString = chromeUa(c)
+            // المتصفح المدمج يبعت اسم التطبيق في ترويسة X-Requested-With: نشيلوها لو المتصفح يسمح (زي كروم العادي)
+            val noXrw = androidx.webkit.WebViewFeature.isFeatureSupported(androidx.webkit.WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST)
+            if (noXrw) androidx.webkit.WebSettingsCompat.setRequestedWithHeaderOriginAllowList(w.settings, emptySet())
+            last = "ua=${w.settings.userAgentString} default=${android.webkit.WebSettings.getDefaultUserAgent(c)} noXrw=$noXrw"
             CookieManager.getInstance().setAcceptCookie(true)
             // ما تنعرضش على الشاشة، بس لازم يكون لها حجم جوال باش الصفحة ترسم القصة
             val dm = c.resources.displayMetrics
@@ -109,7 +122,13 @@ object Snap {
                 }
                 override fun onReceivedHttpError(v: WebView?, r: WebResourceRequest?, e: WebResourceResponse?) {
                     if (r?.isForMainFrame != true) return
-                    when (e?.statusCode) { 404 -> finish(null, "SNAP:nouser"); 403, 429 -> finish(null, "Snapchat: HTTP Error ${e.statusCode}") }
+                    last += " http=${e?.statusCode} on ${r.url}"
+                    when (e?.statusCode) {
+                        404 -> finish(null, "SNAP:nouser")
+                        // رفض: نعاودوا مرة بنسخة كروم حديثة (لو نسخة المتصفح في الجوال قديمة)، وبعدها نقولوا رفض
+                        403, 429 -> if (!retried) { retried = true; v?.post { v.settings.userAgentString = chromeUa(c, 131); v.loadUrl(url.trim()) } }
+                                    else finish(null, "Snapchat: HTTP Error ${e.statusCode}")
+                    }
                 }
                 // روابط تفتح تطبيق سناب: ما نطلعوش
                 override fun shouldOverrideUrlLoading(v: WebView?, r: WebResourceRequest?) = r?.url?.scheme.let { it != "http" && it != "https" }

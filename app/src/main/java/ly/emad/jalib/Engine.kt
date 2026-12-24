@@ -24,7 +24,7 @@ data class Info(
 }
 
 /** للاختبارات فقط: معلومات جاهزة بدل الجلب من الموقع (فاضية في الاستعمال العادي). */
-object TestHooks { @Volatile var info: Info? = null; @Volatile var err: String? = null; @Volatile var refresh: Info? = null }
+object TestHooks { @Volatile var info: Info? = null; @Volatile var err: String? = null; @Volatile var refresh: Info? = null; @Volatile var fetches = 0 }
 
 /** ليش الجلب طاح، لو السبب حساب إنستغرام (مش خطأ عادي). */
 enum class Gate { NONE, IG_LOGIN, IG_VISITOR_LIMIT, IG_EXPIRED, IG_BLOCKED }
