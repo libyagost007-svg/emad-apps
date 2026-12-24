@@ -45,7 +45,7 @@ public final class EditOps {
         String page = pageOf(d, id);
         if (k == null || page == null) return null;
         if (Cmd.LETTERS.equals(k.cmd) && keepsLetters(page) && count(d, page, Cmd.LETTERS) <= 1)
-            return "زر «أبج» لازم يقعد في " + pageName(page) + " باش ترجع للحروف";
+            return "يجب أن يبقى زر «أبج» في " + pageName(page) + " لتعود إلى الحروف";
         return null;
     }
 
@@ -305,7 +305,7 @@ public final class EditOps {
             List<String> miss = new ArrayList<>();
             for (String[] n : need) if (count(d, page, n[0]) == 0) miss.add(n[1]);
             if (!miss.isEmpty())
-                w.add("صفحة " + pageName(page) + " ما فيهاش زر " + String.join(" ولا ", miss));
+                w.add("صفحة " + pageName(page) + " لا تحتوي على زر " + String.join(" أو ", miss));
         }
         // a letter of the default layout that is gone, or a letter on two keys (his cases «شلت حرف» / «نفس الحرف في زرين»)
         for (String page : new String[]{"ar", "en"}) {
@@ -315,10 +315,10 @@ public final class EditOps {
             List<String> gone = new ArrayList<>();
             for (List<KeyDef> r : ly.emad.midad.kb.Defaults.design().rows(page)) for (KeyDef k : r)
                 if (!k.isCmd() && k.out != null && isLetter(k.out) && !have.containsKey(k.out.toLowerCase(java.util.Locale.ROOT))) gone.add(k.out);
-            if (gone.size() == 1) w.add("الحرف " + gone.get(0) + " مش موجود في الكيبورد");
-            else if (!gone.isEmpty()) w.add("الحروف " + String.join(" ", gone) + " مش موجودة في الكيبورد");
+            if (gone.size() == 1) w.add("الحرف " + gone.get(0) + " غير موجود في لوحة المفاتيح");
+            else if (!gone.isEmpty()) w.add("الحروف " + String.join(" ", gone) + " غير موجودة في لوحة المفاتيح");
             for (java.util.Map.Entry<String, Integer> e : have.entrySet())
-                if (e.getValue() > 1) w.add(e.getKey() + " موجود " + (e.getValue() == 2 ? "مرتين" : e.getValue() + " مرات"));
+                if (e.getValue() > 1) w.add(e.getKey() + " مكرر " + (e.getValue() == 2 ? "مرتين" : e.getValue() + " مرات"));
         }
         return w;
     }
@@ -355,7 +355,7 @@ public final class EditOps {
         else if (Cmd.TASHKEEL.equals(k.cmd)) b.append("الحركات");
         else {
             List<String> l = k.popChoices(true);
-            if (l.isEmpty()) b.append("ما فيش");
+            if (l.isEmpty()) b.append("لا شيء");
             else b.append(String.join(" ", l.size() > 4 ? l.subList(0, 4) : l)).append(l.size() > 4 ? " …" : "");
         }
         return b.toString();
@@ -363,17 +363,17 @@ public final class EditOps {
 
     /** What the long press of k shows, all of it in order: «يطلع: { ى ئ», «يدير: تحديد الكل», or «ما يطلع شي». */
     public static String longShows(KeyDef k) {
-        if (k.longCmd != null && !k.longCmd.isEmpty()) return "يدير: " + Cmd.name(k.longCmd);
+        if (k.longCmd != null && !k.longCmd.isEmpty()) return "ينفّذ: " + Cmd.name(k.longCmd);
         List<String> l = new ArrayList<>();
         if (Cmd.TASHKEEL.equals(k.cmd)) for (String h : new String[]{"ّ", "َ", "ُ", "ِ", "ْ", "ً", "ٌ", "ٍ"}) l.add(h);
         for (String p : k.popChoices(true)) if (!l.contains(p)) l.add(p);
         if (l.isEmpty()) {
             if (Cmd.SPACE.equals(k.cmd)) return "العدسة (تحرك المؤشر)";
-            if (Cmd.DELETE.equals(k.cmd)) return "يمسح ورا بعض";
-            if (Cmd.TATWEEL.equals(k.cmd)) return "يمد وانت شادّه";
-            return "ما يطلع شي";
+            if (Cmd.DELETE.equals(k.cmd)) return "يحذف باستمرار";
+            if (Cmd.TATWEEL.equals(k.cmd)) return "يمدّ ما دمت ضاغطًا";
+            return "لا يظهر شيء";
         }
-        return "يطلع: " + String.join("  ", l);
+        return "يظهر: " + String.join("  ", l);
     }
 
     /** Undo for the key editor: the design as it was before each change, at most {@link #MAX} steps. Pure (unit-tested). */

@@ -22,7 +22,7 @@ public final class EmojiData {
     static final String[][] ICONS = {{FAV, "⭐"}, {RECENT, "🕘"}, {"smileys", "😀"}, {"people", "👋"}, {"nature", "🐻"}, {"food", "🍔"},
             {"travel", "🚗"}, {"activities", "⚽"}, {"objects", "💡"}, {"symbols", "🔣"}, {"flags", "🏁"}};
     /** Arabic names (content descriptions). */
-    static final String[][] NAMES = {{FAV, "المفضلة"}, {RECENT, "المستعملة مؤخراً"}, {"smileys", "الوجوه"}, {"people", "الناس"}, {"nature", "الطبيعة"},
+    static final String[][] NAMES = {{FAV, "المفضلة"}, {RECENT, "المستخدمة مؤخرًا"}, {"smileys", "الوجوه"}, {"people", "الناس"}, {"nature", "الطبيعة"},
             {"food", "الأكل"}, {"travel", "السفر والأماكن"}, {"activities", "الأنشطة"}, {"objects", "الأشياء"}, {"symbols", "الرموز"},
             {"flags", "الأعلام"}};
     public static final int MAX_RECENT = 40;

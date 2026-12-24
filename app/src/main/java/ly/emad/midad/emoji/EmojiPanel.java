@@ -115,7 +115,7 @@ public final class EmojiPanel implements Panel {
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setPadding(dp(4), dp(2), dp(4), dp(4));
         back = button("أبج", true);
-        back.setContentDescription("رجوع للحروف");
+        back.setContentDescription("العودة إلى الحروف");
         back.setOnClickListener(v -> host.close());
         LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(dp(52), dp(40));
         bl.setMarginEnd(dp(4));
@@ -160,13 +160,13 @@ public final class EmojiPanel implements Panel {
         for (TextView tv : tabViews) tv.setTypeface(t);
         if (!"system".equals(s) && !EmojiFonts.downloaded(c, s)) {
             final String want = s;
-            showStatus("نحمّلوا شكل الإيموجي…");
+            showStatus("جارٍ تنزيل شكل الرموز التعبيرية…");
             EmojiFonts.download(c, s, (pc, done, err) -> {
                 if (!shown || !want.equals(style)) return;
                 if (!done) {
-                    showStatus(pc >= 0 ? "نحمّلوا شكل الإيموجي… " + pc + "٪" : "نحمّلوا شكل الإيموجي…");
+                    showStatus(pc >= 0 ? "جارٍ تنزيل شكل الرموز التعبيرية… " + pc + "٪" : "جارٍ تنزيل شكل الرموز التعبيرية…");
                 } else if (err != null) {
-                    showStatus("ما تحمّلش شكل الإيموجي: " + err);
+                    showStatus("لم يُنزَّل شكل الرموز التعبيرية: " + err);
                     h.postDelayed(this::hideStatus, 4000);
                 } else {
                     hideStatus();
@@ -313,8 +313,8 @@ public final class EmojiPanel implements Panel {
         cat = k;
         hideLong();
         List<String> l = EmojiData.RECENT.equals(k) ? recentsCopy() : EmojiData.FAV.equals(k) ? favsCopy() : data == null ? null : data.get(k);
-        String empty = EmojiData.RECENT.equals(k) ? "اللي تستعمله يطلع هني"
-                : EmojiData.FAV.equals(k) ? "اضغط مطوّل على أي إيموجي وزيده هنا" : null;
+        String empty = EmojiData.RECENT.equals(k) ? "يظهر هنا ما تستخدمه"
+                : EmojiData.FAV.equals(k) ? "اضغط مطوّلًا على أي رمز تعبيري لإضافته هنا" : null;
         grid.setItems(l == null ? new ArrayList<>() : new ArrayList<>(l), empty);
         for (int i = 0; i < tabViews.size(); i++) {
             TextView tv = tabViews.get(i);
@@ -397,21 +397,21 @@ public final class EmojiPanel implements Panel {
             longBar.addView(tv, new LinearLayout.LayoutParams(dp(48), dp(44)));
         }
         boolean on = isFav(e);
-        TextView fav = button(on ? "شيله من المفضلة" : "⭐ زيده للمفضلة", !on);
+        TextView fav = button(on ? "أزله من المفضلة" : "⭐ أضفه إلى المفضلة", !on);
         fav.setTextSize(13);
-        fav.setContentDescription(on ? "شيله من المفضلة" : "زيده للمفضلة");
+        fav.setContentDescription(on ? "أزله من المفضلة" : "أضفه إلى المفضلة");
         fav.setOnClickListener(v -> {
             toggleFav(c, e);
             hideLong();
             if (EmojiData.FAV.equals(cat)) select(cat);
-            showStatus(on ? "انشال من المفضلة" : "تزاد للمفضلة ⭐");
+            showStatus(on ? "أُزيل من المفضلة" : "أُضيف إلى المفضلة ⭐");
             h.postDelayed(this::hideStatus, 1500);
         });
         LinearLayout.LayoutParams fl = new LinearLayout.LayoutParams(-2, dp(40));
         fl.setMarginStart(dp(6));
         longBar.addView(fav, fl);
         TextView x = button("✕", false);
-        x.setContentDescription("سكّر");
+        x.setContentDescription("إغلاق");
         x.setOnClickListener(v -> hideLong());
         LinearLayout.LayoutParams xl = new LinearLayout.LayoutParams(dp(40), dp(40));
         xl.setMarginStart(dp(4));

@@ -68,7 +68,7 @@ public class ScanTextActivity extends Activity {
 
         // info at the top, controls low (his rule for every screen)
         sheet.addView(Ui.text(this, "استخراج النص", 19, 700, Ui.TEXT));
-        TextView sub = Ui.text(this, "صوّر ورقة ولا شاشة ولا لوحة، ولا اختار صورة، وينكتب نصها في الخانة اللي كنت فيها.", 13, 400, Ui.MUTED);
+        TextView sub = Ui.text(this, "صوّر ورقة أو شاشة أو لوحة، أو اختر صورة، فيُكتب نصها في الخانة التي كنت فيها.", 13, 400, Ui.MUTED);
         sub.setPadding(0, Ui.dp(this, 6), 0, 0);
         sheet.addView(sub);
 
@@ -85,14 +85,14 @@ public class ScanTextActivity extends Activity {
         status.setContentDescription("حالة القراءة");
         top.addView(status, new LinearLayout.LayoutParams(0, Ui.WRAP, 1));
         resultBox.addView(top);
-        result = Ui.field(this, "النص يطلع هني، وتقدر تعدّله", "النص المستخرج");
+        result = Ui.field(this, "يظهر النص هنا، ويمكنك تعديله", "النص المستخرج");
         result.setMinLines(3);
         result.setMaxLines(8);
         resultBox.addView(result, lp(10));
         sheet.addView(resultBox, lp(14));
 
         LinearLayout langs = Ui.hbox(this);
-        arChip = Ui.chip(this, "العربي", "ar".equals(lang), v -> setLang("ar"));
+        arChip = Ui.chip(this, "العربية", "ar".equals(lang), v -> setLang("ar"));
         enChip = Ui.chip(this, "English", "en".equals(lang), v -> setLang("en"));
         langs.addView(arChip, new LinearLayout.LayoutParams(0, Ui.WRAP, 1));
         langs.addView(new View(this), new LinearLayout.LayoutParams(Ui.dp(this, 8), 1));
@@ -148,14 +148,14 @@ public class ScanTextActivity extends Activity {
         i.putExtra(MediaStore.EXTRA_OUTPUT, u);
         i.setClipData(ClipData.newRawUri("photo", u));
         i.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        try { startActivityForResult(i, REQ_CAM); } catch (ActivityNotFoundException e) { toast("ما لقيتش تطبيق كاميرا"); }
+        try { startActivityForResult(i, REQ_CAM); } catch (ActivityNotFoundException e) { toast("لم يُعثر على تطبيق كاميرا"); }
     }
 
     private void pick() {
         Intent i = new Intent(MediaStore.ACTION_PICK_IMAGES).setType("image/*");
         try { startActivityForResult(i, REQ_PICK); } catch (ActivityNotFoundException e) {
             try { startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE), REQ_PICK); }
-            catch (ActivityNotFoundException e2) { toast("ما لقيتش تطبيق صور"); }
+            catch (ActivityNotFoundException e2) { toast("لم يُعثر على تطبيق صور"); }
         }
     }
 
@@ -171,7 +171,7 @@ public class ScanTextActivity extends Activity {
     }
 
     private void show(Bitmap bm) {
-        if (bm == null) { toast("ما قدرتش نفتح الصورة"); return; }
+        if (bm == null) { toast("تعذّر فتح الصورة"); return; }
         bitmap = bm;
         thumb.setImageBitmap(bm);
         start.setVisibility(View.GONE);
@@ -227,13 +227,13 @@ public class ScanTextActivity extends Activity {
         final int my = ++run;
         Ocr ocr = Ocr.get();
         result.setText("");
-        if (ocr == null) { status.setText("قارئ النص مش موجود في النسخة هذي"); return; }
-        status.setText("نقرا في النص…");
+        if (ocr == null) { status.setText("قارئ النص غير موجود في هذه النسخة"); return; }
+        status.setText("جارٍ قراءة النص…");
         Ocr.Cb cb = new Ocr.Cb() {
             @Override public void ok(String v) {
                 if (my != run) return;
-                if (v == null || v.trim().isEmpty()) { status.setText("ما لقيتش نص في الصورة. جرّب اللغة الثانية ولا صورة أوضح"); return; }
-                status.setText("خلاص، راجع النص وبعدين «إدراج»");
+                if (v == null || v.trim().isEmpty()) { status.setText("لم يُعثر على نص في الصورة. جرّب اللغة الأخرى أو صورة أوضح"); return; }
+                status.setText("انتهى، راجع النص ثم اضغط «إدراج»");
                 result.setText(v.trim());
             }
             @Override public void err(String msg) { if (my == run) status.setText(msg); }
@@ -242,16 +242,16 @@ public class ScanTextActivity extends Activity {
         File parent = new File(getFilesDir(), "tesseract");
         File data = new File(parent, "tessdata/ara.traineddata");
         if (data.exists() && data.length() > 100000) { ocr.arabic(parent, bitmap, cb); return; }
-        status.setText("ننزّل ملف العربي مرة وحدة بس… 0٪");
+        status.setText("جارٍ تنزيل ملف العربية مرة واحدة فقط… 0٪");
         new Thread(() -> {
             String err = null;
             try { download(data, my); } catch (Exception e) { err = e instanceof java.net.UnknownHostException || e instanceof java.net.SocketException
-                    ? "ملف العربي يحتاج نت مرة وحدة بس" : "ما قدرتش ننزّل ملف العربي"; }
+                    ? "يحتاج ملف العربية إلى الإنترنت مرة واحدة فقط" : "تعذّر تنزيل ملف العربية"; }
             final String fe = err;
             runOnUiThread(() -> {
                 if (my != run || isFinishing()) return;
                 if (fe != null) { status.setText(fe); return; }
-                status.setText("نقرا في النص…");
+                status.setText("جارٍ قراءة النص…");
                 ocr.arabic(parent, bitmap, cb);
             });
         }, "midad-tess").start();
@@ -273,7 +273,7 @@ public class ScanTextActivity extends Activity {
                 out.write(buf, 0, n);
                 done += n;
                 int pc = total > 0 ? (int) (done * 100 / total) : -1;
-                if (pc != lastPc && pc >= 0) { lastPc = pc; runOnUiThread(() -> { if (my == run) status.setText("ننزّل ملف العربي مرة وحدة بس… " + pc + "٪"); }); }
+                if (pc != lastPc && pc >= 0) { lastPc = pc; runOnUiThread(() -> { if (my == run) status.setText("جارٍ تنزيل ملف العربية مرة واحدة فقط… " + pc + "٪"); }); }
             }
         } finally { h.disconnect(); }
         if (done < 100000 || !part.renameTo(to)) throw new Exception("short");
@@ -281,16 +281,16 @@ public class ScanTextActivity extends Activity {
 
     private void insert() {
         String t = result.getText().toString();
-        if (t.trim().isEmpty()) { toast("ما فيش نص"); return; }
+        if (t.trim().isEmpty()) { toast("لا يوجد نص"); return; }
         ly.emad.midad.kb.Pending.set(t);
         finish();
     }
 
     private void copy() {
         String t = result.getText().toString();
-        if (t.trim().isEmpty()) { toast("ما فيش نص"); return; }
+        if (t.trim().isEmpty()) { toast("لا يوجد نص"); return; }
         try { getSystemService(android.content.ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("نص", t)); } catch (Throwable ignored) { }
-        toast("تنسخ");
+        toast("نُسخ");
     }
 
     private void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_SHORT).show(); }

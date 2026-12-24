@@ -15,7 +15,7 @@ public class UnlockActivity extends Activity {
         getWindow().setBackgroundDrawable(new ColorDrawable(0x00000000));
         BiometricPrompt p = new BiometricPrompt.Builder(this)
                 .setTitle("افتح الحافظة")
-                .setSubtitle("ببصمتك ولا قفل تليفونك")
+                .setSubtitle("ببصمتك أو بقفل هاتفك")
                 .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_WEAK | BiometricManager.Authenticators.DEVICE_CREDENTIAL)
                 .build();
         p.authenticate(new CancellationSignal(), getMainExecutor(), new BiometricPrompt.AuthenticationCallback() {

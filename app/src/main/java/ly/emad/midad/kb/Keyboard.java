@@ -56,7 +56,10 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     private int shift;
     private long lastShiftTap;
     private Panel panel;
-    private Panel clipPanel, emojiPanel, textMenu, moreMenu, translatePanel;
+    private Panel clipPanel, emojiPanel, textMenu, moreMenu;
+    private android.widget.FrameLayout stripBox;
+    private TranslateStrip trStrip;
+    private boolean passwordField;
     private EditorInfo info;
     private boolean noSuggest, noCorrect, noLearn;
     private boolean destroyed;
@@ -97,6 +100,10 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         keyArea = new KeyArea(ctx, kv);
         column.addView(editRow, new LinearLayout.LayoutParams(-1, -2));
         column.addView(bar, new LinearLayout.LayoutParams(-1, -2));
+        // 3.1.5: the translation strip sits between the bar and the keys; the letters stay usable under it
+        stripBox = new android.widget.FrameLayout(ctx);
+        stripBox.setVisibility(View.GONE);
+        column.addView(stripBox, new LinearLayout.LayoutParams(-1, -2));
         column.addView(keyArea, new LinearLayout.LayoutParams(-1, -2));
         popups = new Popups(ctx, look);
         kv.popups = popups;
@@ -127,9 +134,11 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         boolean addr = cls == InputType.TYPE_CLASS_TEXT && (var == InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
                 || var == InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS || var == InputType.TYPE_TEXT_VARIATION_URI);
         noSuggest = password || noSug || (info != null && cls != InputType.TYPE_CLASS_TEXT && cls != 0);
+        passwordField = password;
         noCorrect = noSuggest || addr;
         noLearn = password || (info != null && (info.imeOptions & EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) != 0);
         closePanelQuiet();
+        closeStrip();
         kv.cancelAll();
         hideLens();
         acArmed = false;
@@ -152,6 +161,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         if (!live) ly.emad.midad.clip.ClipTabs.relock();
         hideLens();
         closePanelQuiet();
+        closeStrip();
         acArmed = false;
         bar.set(null, 0, isRtlLang());
         out.schedule();
@@ -183,8 +193,12 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         // panels are built again with the new colours/settings
         String open = panel == null ? null : panel.id();
         closePanelQuiet();
-        clipPanel = emojiPanel = textMenu = moreMenu = translatePanel = null;
+        clipPanel = emojiPanel = textMenu = moreMenu = null;
         if (open != null) openPanel(open);
+        boolean stripWas = trStrip != null && trStrip.shown();
+        closeStrip();
+        trStrip = null;
+        if (stripWas) openStrip();
         requestSuggestions();
         out.schedule();
     }
@@ -195,6 +209,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     }
 
     public void selectionChanged(int oldS, int oldE, int s, int e) {
+        if (trStrip != null && trStrip.shown()) trStrip.onText();
         requestSuggestions();
         out.schedule();
     }
@@ -204,6 +219,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         kv.cancelAll();
         h.removeCallbacksAndMessages(null);
         closePanelQuiet();
+        closeStrip();
         out.stop();
     }
 
@@ -251,6 +267,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     }
 
     private void afterEdit() {
+        if (trStrip != null && trStrip.shown()) trStrip.onText();
         requestSuggestions();
         out.schedule();
     }
@@ -362,7 +379,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
             case Cmd.EMOJI: openPanel("emoji"); break;
             case Cmd.CLIPBOARD: openPanel("clipboard"); break;
             case Cmd.TEXT_MENU: openPanel("text_menu"); break;
-            case Cmd.TRANSLATE: openPanel("translate"); break;
+            case Cmd.TRANSLATE: toggleStrip(); break;
             case Cmd.MORE: openPanel("more"); break;
             case Cmd.SCAN:
                 closePanelQuiet();
@@ -691,7 +708,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         if (s == null || sug == null || noLearn) return;
         try { sug.forget(s.text); } catch (Throwable ignored) { }
         lastForgot = s.text;
-        try { android.widget.Toast.makeText(ctx, "شلنا «" + s.text + "» من كلماتك", android.widget.Toast.LENGTH_SHORT).show(); } catch (Throwable ignored) { }
+        try { android.widget.Toast.makeText(ctx, "حُذفت «" + s.text + "» من كلماتك", android.widget.Toast.LENGTH_SHORT).show(); } catch (Throwable ignored) { }
         requestSuggestions();
         out.schedule();
     }
@@ -772,9 +789,6 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
                 case "more":
                     if (moreMenu == null) moreMenu = new MoreMenu(this, cmd -> { closePanelQuiet(); page = lang; updateKv(); onTool(cmd); });
                     return moreMenu;
-                case "translate":
-                    if (translatePanel == null) translatePanel = new TranslatePanel(this);
-                    return translatePanel;
                 case "text_menu":
                     if (textMenu == null) textMenu = new TextMenu(this, this::runEdit);
                     return textMenu;
@@ -796,6 +810,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         if (v == null) return;
         kv.cancelAll();
         hideLens();
+        closeStrip();
         page = lang;
         shift = 0;
         updateKv();
@@ -806,6 +821,39 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         kv.setVisibility(View.INVISIBLE);
         try { p.onShow(); } catch (Throwable ignored) { }
         ly.emad.midad.core.Style.phoneTree(v);
+        out.schedule();
+    }
+
+    // ================================================================== 3.1.5 translation strip
+    private void toggleStrip() {
+        if (trStrip != null && trStrip.shown()) closeStrip();
+        else openStrip();
+    }
+
+    private void openStrip() {
+        closePanelQuiet();
+        if (trStrip == null) {
+            trStrip = new TranslateStrip(new TranslateStrip.Host() {
+                @Override public Editor editor() { return editor; }
+                @Override public Context ctx() { return ctx; }
+                @Override public int[] colors() { return Keyboard.this.colors(); }
+                @Override public Prefs.Src src() { return src; }
+                @Override public void closeStrip() { Keyboard.this.closeStrip(); }
+                @Override public void changed() { out.schedule(); }
+            });
+        }
+        View v = trStrip.view();
+        if (v.getParent() == null) stripBox.addView(v, new android.widget.FrameLayout.LayoutParams(-1, -2));
+        stripBox.setVisibility(View.VISIBLE);
+        ly.emad.midad.core.Style.phoneTree(v);
+        trStrip.onShow(passwordField);
+        out.schedule();
+    }
+
+    private void closeStrip() {
+        if (trStrip == null || !trStrip.shown()) return;
+        trStrip.onHide();
+        stripBox.setVisibility(View.GONE);
         out.schedule();
     }
 
@@ -863,6 +911,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         }
         StringBuilder s = new StringBuilder();
         s.append("panel ").append(panel == null ? "keyboard" : panel.id()).append('\n');
+        if (trStrip != null && trStrip.shown()) trStrip.stateLines(s);
         s.append("lang ").append(lang).append('\n');
         s.append("page ").append(page).append('\n');
         s.append("shift ").append(shift).append('\n');

@@ -31,12 +31,12 @@ BUDGET = float(os.environ.get("MIDAD_BUDGET", 42 * 60))
 
 PAGES = ["themes", "style", "editor", "typing", "phrases", "clipboard", "emoji", "motion", "languages", "translate", "feedback", "profiles"]
 # the app's own labels (app/MainActivity.java, LiveDock.java, KeyEditor.java, Pages.java …): every lookup below matches them exactly
-DOCK = "desc:كيبورد التجربة"            # LiveDock: the live test keyboard view
+DOCK = "desc:لوحة التجربة"            # LiveDock: the live test keyboard view
 DOCK_FIELD = "desc:حقل التجربة"         # LiveDock: its test field (hint DOCK_HINT)
 DOCK_HINT = "جرّب الكتابة هنا…"
-HOME_FIELD = "desc:حقل تجربة الكيبورد"  # MainActivity home: the field typed by the real keyboard (hint «جرّب مِداد هنا…»)
+HOME_FIELD = "desc:حقل تجربة لوحة المفاتيح"  # MainActivity home: the field typed by the real keyboard (hint «جرّب مِداد هنا…»)
 SAVE = ["desc:حفظ الإعدادات"]            # top bar «حفظ» (selected while something is unsaved)
-UNSAVED = r"^(\d+) تعديل ما تحفظش$"      # top bar count (desc = text), GONE when nothing is unsaved
+UNSAVED = r"^(\d+) تعديل غير محفوظ$"      # top bar count (desc = text), GONE when nothing is unsaved
 SHEET = "~تحفظ التعديلات"               # askSave sheet title «تحفظ التعديلات؟»
 SAVE_OVER = "~احفظ على"                 # «احفظ على «<in use>»»
 SAVE_NEW = "text:احفظ باسم جديد"
@@ -54,7 +54,7 @@ DEFAULT_ROWS = [
     ["الرموز", "التشكيل", "-", "المد", "مسافة", ".", "؟", "إدخال"],
 ]
 NUMPAD_ROWS = [["1", "2", "3", "حذف"], ["4", "5", "6", "."], ["7", "8", "9", "إدخال"], ["الحروف", "0", "،", "مسافة"]]
-CMD_KEYS = ["نسخ", "لصق", "قص", "تحديد الكل", "تحديد كلمة", "الحافظة", "إيموجي", "تبديل اللغة"]
+CMD_KEYS = ["نسخ", "لصق", "قص", "تحديد الكل", "تحديد كلمة", "الحافظة", "الرموز التعبيرية", "تبديل اللغة"]
 
 # what the run learns as it goes (ids of the default keys, the heavy design's choices)
 DEF = {}          # name → id of the default Arabic page keys (+ "sym1:الحروف")
@@ -468,7 +468,7 @@ def open_field(clear=True):
             eds = [n for n in _edits(x) if n.pkg == PKG]
             if FIELD["sig"]:
                 eds.sort(key=lambda n: 0 if _sig(n) == FIELD["sig"] else 1)
-            else:  # the home screen's own field first (desc «حقل تجربة الكيبورد»), never the dock's field
+            else:  # the home screen's own field first (desc «حقل تجربة لوحة المفاتيح»), never the dock's field
                 eds.sort(key=lambda n: (0 if ui.match(n, HOME_FIELD) else 2 if ui.match(n, DOCK_FIELD) else 1, n.y1))
             for n in eds:
                 st = _try_field(n)
@@ -554,7 +554,7 @@ def close_panel():
             kb.tap(*p)
             break
     else:
-        n = ui.find("desc:رجوع للحروف", ui.dump(windows=True))
+        n = ui.find("desc:العودة إلى الحروف", ui.dump(windows=True))
         if n:
             ui.tap_xy(*n.center)
     return kb.wait_state(lambda s: s.panel == "keyboard", 3) is not None
@@ -715,7 +715,7 @@ def need_dock():
     place)."""
     if not ED_PAGE[0] or not _editor_canvas_on():
         return
-    if ui.tap("desc:إظهار كيبورد التجربة", 2, save=False):
+    if ui.tap("desc:إظهار لوحة التجربة", 2, save=False):
         for _ in range(12):
             time.sleep(0.25)
             if not _editor_canvas_on():
@@ -727,7 +727,7 @@ def need_canvas():
     """3.1.3: on the key editor page, a check of the editing keyboard folds the test keyboard first."""
     if not ED_PAGE[0] or _editor_canvas_on():
         return
-    if ui.tap("desc:إخفاء كيبورد التجربة", 2, save=False):
+    if ui.tap("desc:إخفاء لوحة التجربة", 2, save=False):
         for _ in range(12):
             time.sleep(0.25)
             if _editor_canvas_on():
@@ -740,10 +740,10 @@ kb.HOOKS["editor"] = need_canvas
 
 
 def unfold_dock():
-    """Makes sure the docked test keyboard is open (taps «إظهار كيبورد التجربة» when it is folded)."""
+    """Makes sure the docked test keyboard is open (taps «إظهار لوحة التجربة» when it is folded)."""
     x = ui.dump()
-    if ui.find("desc:إظهار كيبورد التجربة", x):
-        ui.tap("desc:إظهار كيبورد التجربة", 2)
+    if ui.find("desc:إظهار لوحة التجربة", x):
+        ui.tap("desc:إظهار لوحة التجربة", 2)
         time.sleep(0.8)
         return True
     return dock_shown(x)
@@ -756,7 +756,7 @@ def s_pages():
     x = ui.dump()
     check(any(nd.pkg == PKG for nd in ui.nodes(x)), "the app opens (main screen)", ui.focus())
     check(ui.find(HOME_FIELD, x) and not ui.find_any(SAVE, x)[1] and not dock_shown(x),
-          "the main screen has the field «حقل تجربة الكيبورد», no «حفظ» and no dock", repr(ui.find(HOME_FIELD, x)))
+          "the main screen has the field «حقل تجربة لوحة المفاتيح», no «حفظ» and no dock", repr(ui.find(HOME_FIELD, x)))
     nav = tap_scrolling("desc:الاختصارات", 4)
     s, n = ui.wait_any(SAVE, 6)
     x = ui.dump()
@@ -770,7 +770,7 @@ def s_pages():
         s, n = ui.wait_any(SAVE, 10)
         x = ui.dump()
         has_save = ui.find_any(SAVE, x)[1] is not None
-        has_dock = dock_shown(x) or ui.find("desc:إظهار كيبورد التجربة", x) is not None
+        has_dock = dock_shown(x) or ui.find("desc:إظهار لوحة التجربة", x) is not None
         fld = ui.find(DOCK_FIELD, x)
         hint = fld if fld and (fld.hint == ui.norm(DOCK_HINT) or ui.edit_text(fld) == "") else None
         shot("page-" + pid)
@@ -799,15 +799,15 @@ def s_pages():
     x = ui.dump()
     f = ui.find(DOCK_FIELD, x)
     check(f and ui.edit_text(f) == "بي", "the dock types into its own test field «حقل التجربة» (بي)", repr(f))
-    if ui.tap("desc:إخفاء كيبورد التجربة", 3, save=False):
+    if ui.tap("desc:إخفاء لوحة التجربة", 3, save=False):
         time.sleep(0.8)
         x = ui.dump()
-        check(ui.find("desc:إظهار كيبورد التجربة", x) and not dock_shown(x), "the dock folds («إخفاء كيبورد التجربة»)")
-        ui.tap("desc:إظهار كيبورد التجربة", 3, save=False)
+        check(ui.find("desc:إظهار لوحة التجربة", x) and not dock_shown(x), "the dock folds («إخفاء لوحة التجربة»)")
+        ui.tap("desc:إظهار لوحة التجربة", 3, save=False)
         time.sleep(0.8)
-        check(dock_shown(), "the dock opens again («إظهار كيبورد التجربة»)")
+        check(dock_shown(), "the dock opens again («إظهار لوحة التجربة»)")
     else:
-        bad("fold button «إخفاء كيبورد التجربة» on the dock")
+        bad("fold button «إخفاء لوحة التجربة» on the dock")
     shot("dock-typing")
     no_crash("dock")
 
@@ -893,7 +893,7 @@ def s_typing():
     check(ks and rows_names(ks)[1][:3] == ["q", "w", "e"], "English letters (q w e …)", repr(ks and rows_names(ks)[:3]))
     kb.type_text("hello")
     check(field_text() == "hello", "typing English (hello)", repr(field_text()))
-    kb.press("شفت")
+    kb.press("الأحرف الكبيرة")
     st = kb.wait_state(lambda s: s.shift == 1, 2)
     ks = kb.keys()
     check(st and kb.by_name(ks, "Q") is not None and any(k.name == "Q" for k in ks), "shift: state shift 1 and the keys are capitals",
@@ -901,19 +901,19 @@ def s_typing():
     kb.press("Q", ks=ks)
     st = kb.wait_state(lambda s: s.shift == 0, 2)
     check((field_text() or "").endswith("Q") and st, "shift types one capital and goes back to small letters", repr(field_text()))
-    k = kb.by_name(kb.keys(), "شفت")
+    k = kb.by_name(kb.keys(), "الأحرف الكبيرة")
     ui.sh("input tap %d %d; input tap %d %d" % (k.cx, k.cy, k.cx, k.cy))
     st = kb.wait_state(lambda s: s.shift in (1, 2), 2)
     if st and st.shift == 2:
         ok("double tap on shift locks capitals (shift 2)")
         kb.type_text("AB")
         check((field_text() or "").endswith("AB") and kb.state().shift == 2, "caps lock stays on while typing", repr(field_text()))
-        kb.press("شفت")
+        kb.press("الأحرف الكبيرة")
         kb.wait_state(lambda s: s.shift == 0, 2)
     else:
         warn("two adb taps on shift were too slow for a double tap (state %r)" % (st and st.shift))
         if kb.state().shift:
-            kb.press("شفت")
+            kb.press("الأحرف الكبيرة")
     check(switch_lang("ar"), "space swipe switches back to Arabic", repr(kb.state()))
     no_crash("typing")
 
@@ -1569,13 +1569,13 @@ def def_ids():
 
 
 def ed_reset():
-    """«الرجوع للافتراضي» and its confirm sheet («ترجع ترتيب وأزرار الكيبورد كيف كانت أول مرة؟» → «رجّع الافتراضي»)."""
+    """«الرجوع للافتراضي» and its confirm sheet («هل تريد إعادة ترتيب لوحة المفاتيح وأزرارها كما كانت أول مرة؟» → «استعد الافتراضي»)."""
     if not ed_control("desc:الرجوع للافتراضي"):
         bad("button «الرجوع للافتراضي»")
         return False
     asked = ui.wait("~ترجع ترتيب وأزرار الكيبورد", 3, save=False)
-    yes = sheet_yes("رجّع الافتراضي")
-    return check(asked and yes, "«الرجوع للافتراضي» asks first («رجّع الافتراضي» / «رجوع»)")
+    yes = sheet_yes("استعد الافتراضي")
+    return check(asked and yes, "«الرجوع للافتراضي» asks first («استعد الافتراضي» / «رجوع»)")
 
 
 def ed_empty_row(kid, name):
@@ -1602,13 +1602,13 @@ def ed_empty_row(kid, name):
     ed_home()
     folded = False
     er = kb.editor().emptyrow("ar")
-    if not ed_visible(er) and ui.tap("desc:إخفاء كيبورد التجربة", 2, save=False):
+    if not ed_visible(er) and ui.tap("desc:إخفاء لوحة التجربة", 2, save=False):
         folded = True
         time.sleep(1.0)
         er = kb.editor().emptyrow("ar")
     ed_drag_to(kid, er.cx, er.cy)
     if folded:
-        ui.tap("desc:إظهار كيبورد التجربة", 2, save=False)
+        ui.tap("desc:إظهار لوحة التجربة", 2, save=False)
         time.sleep(0.8)
     e = kb.wait_editor(lambda e: pos(e, kid) == ("ar", n0, 0) and e.emptyrow("ar") is None, 4)
     check(e and len(e.row("ar", n0)) == 1, "dropping %s on the empty row puts it there (row %d, index 0); the row is no longer empty"
@@ -1622,7 +1622,7 @@ def s_editor_basics():
     kb.reset_editor()
     if open_page("editor"):
         x = ui.dump()
-        check(ui.find("desc:إظهار كيبورد التجربة", x) is not None and not dock_shown(x),
+        check(ui.find("desc:إظهار لوحة التجربة", x) is not None and not dock_shown(x),
               "the key editor opens with the test keyboard folded (one keyboard on screen)")
         cv = ui.find("desc:لوحة تعديل الأزرار", x)
         w = ui.screen_size()[0]
@@ -1667,7 +1667,7 @@ def s_editor_basics():
     check(e2, "drag ض to row 2, 3rd place → editor.tsv has it at row 1 index 2", repr(kb.editor().key(dad)))
     check(e2 and e2.dirty == "1", "the editor marks the change as unsaved (dirty 1)", repr(kb.editor().state))
     cnt, lit = save_state()
-    check(cnt == 1 and lit, "the top bar shows «1 تعديل ما تحفظش» and «حفظ» lights up (selected)", "count %d lit %s" % (cnt, lit))
+    check(cnt == 1 and lit, "the top bar shows «1 تعديل غير محفوظ» and «حفظ» lights up (selected)", "count %d lit %s" % (cnt, lit))
     ks = kb.wait_keys(lambda ks: same_row_between(ks, "ض", "ش", "س", "ي"), 4, dock=True)
     check(ks, "the docked test keyboard shows ض moved at once (between س and ي)",
           " / ".join(" ".join(r) for r in rows_names(kb.keys(dock=True))))
@@ -1715,19 +1715,19 @@ def s_editor_basics():
         ed_control("desc:حذف الزر")
         e = kb.wait_editor(lambda e: e.key(sp) is None, 3)
         check(e and any("العربية" in w and "مسافة" in w for w in e.warns),
-              "deleting the space warns (editor_state «warn صفحة العربية ما فيهاش زر مسافة»)", repr(e and e.warns))
+              "deleting the space warns (editor_state «warn صفحة العربية لا تحتوي على زر مسافة»)", repr(e and e.warns))
         ed_home()
-        check(find_scrolling("~ما فيهاش زر مسافة", 3, ed_avoid()), "the editor page shows that warning")
+        check(find_scrolling("~لا تحتوي على زر مسافة", 3, ed_avoid()), "the editor page shows that warning")
         ed_home()
     else:
         bad("select the space key in the editor", repr(sp))
     if ed_select(dad):
         hdr = find_scrolling("desc:الزر المختار ض", 4, ed_avoid())
         check(hdr, "the key panel names the selected key («الزر المختار ض»)")
-        ed_control("desc:انقل لصفحة English")
+        ed_control("desc:انقل إلى صفحة English")
         e = kb.wait_editor(lambda e: e.page == "en" and e.key(dad) is not None, 4)
         last = e.row("en", e.nrows("en") - 1) if e else []
-        check(e and last and last[-1].id == dad, "«انقل لصفحة English» moves ض to the end of the English page's last row",
+        check(e and last and last[-1].id == dad, "«انقل إلى صفحة English» moves ض to the end of the English page's last row",
               repr(e and e.key(dad)))
         ed_chip("ar")
     step("empty row", ed_empty_row, DEF.get("ج"), "ج")
@@ -1927,13 +1927,13 @@ def s_editor_heavy():
         if not ed_visible(nr):
             ed_home()
             nr = kb.editor().newrow("ar")
-        if not ed_visible(nr) and ui.tap("desc:إخفاء كيبورد التجربة", 2, save=False):
+        if not ed_visible(nr) and ui.tap("desc:إخفاء لوحة التجربة", 2, save=False):
             folded = True  # the strip is under the dock: fold the dock for the drag
             time.sleep(1.0)
             nr = kb.editor().newrow("ar")
         ed_drag_to(tha, nr.cx, nr.cy)
         if folded:
-            ui.tap("desc:إظهار كيبورد التجربة", 2, save=False)
+            ui.tap("desc:إظهار لوحة التجربة", 2, save=False)
             time.sleep(0.8)
         e2 = kb.wait_editor(lambda e: e.nrows("ar") == n0 + 1 and len(e.row("ar", e.key(tha).row)) == 1
                             and e.key(tha).row == n0, 4)
@@ -2003,8 +2003,8 @@ def s_editor_heavy():
             bad("select ي")
             return
         # 3.1 his ask: selecting a key shows everything its long press has, in order
-        check(find_scrolling("desc:بالضغط المطوّل يطلع: = ى ئ", 6, ed_avoid()),
-              "selecting ي shows what its long press has: «يطلع: = ى ئ»")
+        check(find_scrolling("desc:بالضغط المطوّل يظهر: = ى ئ", 6, ed_avoid()),
+              "selecting ي shows what its long press has: «يظهر: = ى ئ»")
         # each item scrolled into view on its own: the list can run under the dock
         x = find_scrolling("desc:اختيار ى", 10, ed_avoid()) and find_scrolling("desc:اختيار ئ", 10, ed_avoid())
         if not check(x, "ي's long-press list shows «ى» and «ئ» (items «اختيار ى» …)",
@@ -2020,14 +2020,14 @@ def s_editor_heavy():
         n = find_scrolling("desc:حرف جديد للقائمة", 4, ed_avoid())
         if n is None or ui.edit_text(n) != "x":
             warn("editor: «حرف جديد للقائمة» holds %r after the phone keyboard closed" % (n is not None and ui.edit_text(n)))
-        ed_control("desc:أضف للقائمة")
-        check(find_scrolling("desc:شيل x", 3, ed_avoid()), "«أضف للقائمة» adds x to ي's list (its «شيل x» button)")
-        ed_control("desc:طلّع x")
+        ed_control("desc:أضف إلى القائمة")
+        check(find_scrolling("desc:احذف x", 3, ed_avoid()), "«أضف إلى القائمة» adds x to ي's list (its «احذف x» button)")
+        ed_control("desc:قدّم x")
         # 3.1.1: the list is a row like the popup; tap a letter to pick it, then «شيل»
         ed_control("desc:اختيار ى")
-        ed_control("desc:شيل ى")
+        ed_control("desc:احذف ى")
         check(ui.wait_gone("desc:اختيار ى", 3) and find_scrolling("desc:اختيار x", 3, ed_avoid()),
-              "«شيل ى» removes ى from the list")
+              "«احذف ى» removes ى from the list")
         ed_home()
         k = dock_key("ي")
         if k:
@@ -2062,14 +2062,14 @@ def s_editor_heavy():
                 after = long_cells()
                 check([c[2] for c in after] == ["ئ", "=", "x"],
                       "holding ئ and sliding it to the left puts it first (ئ = x)", repr(after))
-                # «لورا →» twice moves it back to the end (the later tests expect = x ئ)
+                # «للخلف →» twice moves it back to the end (the later tests expect = x ئ)
                 # the drag leaves ئ selected (a tap on it now would unselect it and hide the buttons)
                 if long_sel() != 0:
                     ed_control("desc:اختيار ئ الأول")
-                ed_control("desc:نزّل ئ")
-                ed_control("desc:نزّل ئ")
+                ed_control("desc:أخّر ئ")
+                ed_control("desc:أخّر ئ")
                 back = long_cells()
-                check([c[2] for c in back] == ["=", "x", "ئ"], "«لورا →» moves ئ back step by step (= x ئ)", repr(back))
+                check([c[2] for c in back] == ["=", "x", "ئ"], "«للخلف →» moves ئ back step by step (= x ئ)", repr(back))
                 ed_home()
             dock_close_panel()
 
@@ -2089,11 +2089,11 @@ def s_editor_heavy():
         if not ui.wait("text:بدون (القائمة)", 3, save=False) or not sheet_tap("قائمة التحديد والنسخ", 3):
             bad("«قائمة التحديد والنسخ» in the long-press command chooser")
             return
-        check(sheet_yes("كمل"), "a command where there are symbols asks first («كمل»)")
+        check(sheet_yes("متابعة"), "a command where there are symbols asks first («متابعة»)")
         time.sleep(0.6)
         check(find_scrolling("text:أمر الضغط المطوّل: قائمة التحديد والنسخ", 3, ed_avoid()),
               "ك's «أمر الضغط المطوّل» now reads «قائمة التحديد والنسخ»")
-        check(not ui.find("desc:شيل گ") and not ui.find("desc:اختيار گ"), "setting a long-press command clears ك's list (no «گ»)")
+        check(not ui.find("desc:احذف گ") and not ui.find("desc:اختيار گ"), "setting a long-press command clears ك's list (no «گ»)")
         check(kaf in kb.editor().dots, "the editor marks ك with the gold dot (a command on its long press)", repr(kb.editor().dots))
         ed_home()  # the summary sits at the top of the card: from the canvas down, never past it
         check(find_scrolling("desc:ملخص الزر يكتب ك · مطوّل: قائمة التحديد والنسخ", 6, ed_avoid()),
@@ -2122,7 +2122,7 @@ def s_editor_heavy():
         if not ed_control("desc:مطوّل أمر") or not ed_control("desc:أمر مطوّل تحديد الكل"):
             bad("ت: the long-press chip «تحديد الكل»")
             return
-        check(sheet_yes("كمل"), "ت has a corner symbol: the command asks first")
+        check(sheet_yes("متابعة"), "ت has a corner symbol: the command asks first")
         time.sleep(0.6)
         ed_home()
         check(find_scrolling("desc:ملخص الزر يكتب ت · مطوّل: تحديد الكل", 6, ed_avoid()),
@@ -2142,14 +2142,14 @@ def s_editor_heavy():
         if not ed_control("desc:مطوّل أمر") or not ed_control("desc:أمر مطوّل نسخ"):
             bad("ط: the long-press chip «نسخ»")
             return
-        check(sheet_yes("كمل"), "ط has the corner symbol «<»: the command asks first")
+        check(sheet_yes("متابعة"), "ط has the corner symbol «<»: the command asks first")
         time.sleep(0.6)
         check(tah in kb.editor().dots, "ط gets the gold dot")
         if not ed_control("desc:تراجع"):
             bad("«تراجع» in the key card")
             return
         time.sleep(0.6)
-        check(find_scrolling("desc:بالضغط المطوّل يطلع: <", 6, ed_avoid()) and tah not in kb.editor().dots,
+        check(find_scrolling("desc:بالضغط المطوّل يظهر: <", 6, ed_avoid()) and tah not in kb.editor().dots,
               "«تراجع» brings ط's «<» back and takes the dot off")
 
     def swap_letter():
@@ -2172,13 +2172,13 @@ def s_editor_heavy():
         time.sleep(0.8)
         check(dock_key("q"), "the dock shows the new letter q in place of ذ")
         e = kb.wait_editor(lambda e: any("ذ" in w for w in e.warns), 3) or kb.editor()
-        check(any("الحرف ذ مش موجود" in w for w in e.warns), "a red warning says ذ is missing", repr(e.warns))
+        check(any("الحرف ذ غير موجود" in w for w in e.warns), "a red warning says ذ is missing", repr(e.warns))
         ed_control("desc:تراجع")
         time.sleep(0.6)
         check(dock_key("ذ") and not kb.editor().warns, "«تراجع» brings ذ back and the warning goes", repr(kb.editor().warns))
 
     def reset_one():
-        """«رجّع الزر للأصل»: this key only, back to its default (it stays where it is)."""
+        """«أعد الزر إلى أصله»: this key only, back to its default (it stays where it is)."""
         ed_home()
         if not ed_select(zah):
             bad("select ظ")
@@ -2189,11 +2189,11 @@ def s_editor_heavy():
         ed_control("desc:العرض أكبر")
         e1 = kb.wait_editor(lambda e: e.key(zah).w > w0 * 1.1, 3)
         check(e1, "ظ is wider before the reset")
-        if not ed_control("desc:رجّع الزر للأصل"):
-            bad("«رجّع الزر للأصل»")
+        if not ed_control("desc:أعد الزر إلى أصله"):
+            bad("«أعد الزر إلى أصله»")
             return
         e2 = kb.wait_editor(lambda e: abs(e.key(zah).w - w0) <= 2, 3) or kb.editor()
-        check(abs(e2.key(zah).w - w0) <= 2 and pos(e2, zah) == p0, "«رجّع الزر للأصل» gives ظ its width back and leaves it in place",
+        check(abs(e2.key(zah).w - w0) <= 2 and pos(e2, zah) == p0, "«أعد الزر إلى أصله» gives ظ its width back and leaves it in place",
               "%r → %r" % (w0, e2.key(zah)))
 
     def hint_per_key():
@@ -2271,11 +2271,11 @@ def s_editor_heavy():
             time.sleep(0.8)
             check(kb.editor().key(kid) is not None and kb.editor().key(kid).page == "sym1",
                   "«أبج» can't be deleted from the symbol pages (still there)")
-            ed_control("desc:انقل لصفحة العربية")
+            ed_control("desc:انقل إلى صفحة العربية")
             time.sleep(0.8)
             e = kb.editor()
             check(e.page == "sym1" and e.key(kid) is not None and e.key(kid).page == "sym1",
-                  "«أبج» can't be moved off the symbol pages either («انقل لصفحة العربية» keeps it)", repr(e.key(kid)))
+                  "«أبج» can't be moved off the symbol pages either («انقل إلى صفحة العربية» keeps it)", repr(e.key(kid)))
             shot("abc-stays")
         ed_chip("ar")
 
@@ -2315,7 +2315,7 @@ def s_editor_heavy():
 def dock_close_panel():
     st = kb.state(dock=True)
     if st.panel and st.panel != "keyboard":
-        n = ui.find("desc:رجوع للحروف")
+        n = ui.find("desc:العودة إلى الحروف")
         if n:
             ui.tap_xy(*n.center)
             time.sleep(0.6)
@@ -2420,16 +2420,16 @@ def s_profiles():
     check(ui.find("text:الإعدادات المحفوظة", x), "the profiles page «الإعدادات المحفوظة»")
     mine, heavy = ui.find("text:إعداداتي", x), ui.find("text:Heavy1", x)
     check(mine and heavy, "it lists «إعداداتي» and «Heavy1»")
-    check(ui.find("text:المستعملة الآن", x) and ui.find("desc:استعمل إعداداتي", x) and not ui.find("desc:استعمل Heavy1", x)
+    check(ui.find("text:المستخدمة الآن", x) and ui.find("desc:استخدم إعداداتي", x) and not ui.find("desc:استخدم Heavy1", x)
           and ui.find("desc:حذف إعداداتي", x) and not ui.find("desc:حذف Heavy1", x)
           and ui.find("desc:تغيير اسم Heavy1", x) and ui.find("desc:تغيير اسم إعداداتي", x),
-          "«Heavy1» is «المستعملة الآن»: «استعمل» and «حذف» only on the other one, «تغيير الاسم» on both")
+          "«Heavy1» is «المستخدمة الآن»: «استخدم» and «حذف» only on the other one, «تغيير الاسم» on both")
     shot("profiles")
     if not (mine and heavy):
         return
 
     def switch(name):
-        if not tap_scrolling("desc:استعمل " + name, 3, pause=0.8):
+        if not tap_scrolling("desc:استخدم " + name, 3, pause=0.8):
             return False
         for _ in range(10):
             if prefs().get("profile") == name:
@@ -2437,16 +2437,16 @@ def s_profiles():
             time.sleep(0.5)
         return False
 
-    check(switch("إعداداتي"), "«استعمل إعداداتي» switches to it (profile setting)", repr(prefs().get("profile")))
+    check(switch("إعداداتي"), "«استخدم إعداداتي» switches to it (profile setting)", repr(prefs().get("profile")))
     x = ui.dump()
-    check(ui.find("desc:استعمل Heavy1", x) and not ui.find("desc:استعمل إعداداتي", x),
-          "the page then marks «إعداداتي» as in use («استعمل Heavy1» offered)")
+    check(ui.find("desc:استخدم Heavy1", x) and not ui.find("desc:استخدم إعداداتي", x),
+          "the page then marks «إعداداتي» as in use («استخدم Heavy1» offered)")
     if ensure_kb():
         check(rows_names(kb.keys()) == DEFAULT_ROWS, "«إعداداتي» brings back its own (default) layout on the real keyboard",
               " / ".join(" ".join(r) for r in rows_names(kb.keys())))
     if not open_page("profiles"):
         return
-    check(switch("Heavy1"), "«استعمل Heavy1» switches back", repr(prefs().get("profile")))
+    check(switch("Heavy1"), "«استخدم Heavy1» switches back", repr(prefs().get("profile")))
     ks = heavy_on_real("profile-back")
     no_crash("profiles")
     return ks
@@ -2476,7 +2476,7 @@ def s_live_dock():
     sw2 = ui.find("desc:صف الأرقام", x)
     check(sw2 and sw2.checked != was, "the switch shows its new state", repr(sw2))
     cnt, lit = save_state(x)
-    check(cnt == 1 and lit, "the top bar counts «1 تعديل ما تحفظش» and lights «حفظ»", "count %d lit %s" % (cnt, lit))
+    check(cnt == 1 and lit, "the top bar counts «1 تعديل غير محفوظ» and lights «حفظ»", "count %d lit %s" % (cnt, lit))
     check(prefs().get("number_row") == saved, "…but the real keyboard's setting is unchanged until «حفظ»")
     shot("dock-live-numrow")
     asked = leave_page()
@@ -2528,11 +2528,11 @@ def s_settings_ui():
         check(st, "picking «موجة» gives the dock the ripple press effect at once", repr(kb.state(dock=True).get("press")))
     v = find_scrolling("desc:سرعة تأثير الضغط على الحرف القيمة", 5)
     check(v and v.text == "100%", "the press-effect speed slider shows its percentage «100%»", repr(v))
-    chip = tap_scrolling("desc:شكل الانبثاق: نطّة", 9)
-    if check(chip, "page motion: choice chip «شكل الانبثاق: نطّة»"):
+    chip = tap_scrolling("desc:شكل الانبثاق: قفزة", 9)
+    if check(chip, "page motion: choice chip «شكل الانبثاق: قفزة»"):
         st = kb.wait_state(lambda s: (s.get("popup_ms") or "").endswith(" bounce"), 4, dock=True)
-        check(st, "picking «نطّة» gives the dock the bounce popup effect at once", repr(kb.state(dock=True).get("popup_ms")))
-        c2 = ui.find("desc:شكل الانبثاق: نطّة")
+        check(st, "picking «قفزة» gives the dock the bounce popup effect at once", repr(kb.state(dock=True).get("popup_ms")))
+        c2 = ui.find("desc:شكل الانبثاق: قفزة")
         check(c2 and c2.selected, "the picked chip is marked", repr(c2))
     if leave_page():
         ui.tap(DISCARD, 3)
@@ -2542,21 +2542,21 @@ def s_settings_ui():
     if not open_page("languages"):
         bad("page languages")
         return
-    if tap_scrolling("desc:كيف تبدّل اللغة: زر اللغة", 5):
+    if tap_scrolling("desc:طريقة تبديل اللغة: زر اللغة", 5):
         has_key = saved_has_lang_key()
-        w = find_scrolling("~ما فيهاش زر «تبديل اللغة»", 3)
+        w = find_scrolling("~لا تحتوي على زر «تبديل اللغة»", 3)
         if has_key:
             check(not w, "«زر اللغة» with his «تبديل اللغة» key in the layout: no warning")
         else:
             check(w, "«زر اللغة» without a «تبديل اللغة» key in the layout: the page warns he couldn't switch")
     else:
-        bad("choice chip «كيف تبدّل اللغة: زر اللغة»")
-    if tap_scrolling("desc:لغات الكيبورد: العربية بس", 5):
-        check(find_scrolling("~لغة وحدة بس", 3), "«العربية بس»: the page says switching does nothing with one language")
+        bad("choice chip «طريقة تبديل اللغة: زر اللغة»")
+    if tap_scrolling("desc:لغات لوحة المفاتيح: العربية فقط", 5):
+        check(find_scrolling("~لغة وحدة بس", 3), "«العربية فقط»: the page says switching does nothing with one language")
         st = kb.wait_state(lambda s: s.get("langs") == "ar", 4, dock=True)
         check(st, "the dock has only Arabic at once (langs ar)", repr(kb.state(dock=True).get("langs")))
     else:
-        bad("choice chip «لغات الكيبورد: العربية بس»")
+        bad("choice chip «لغات لوحة المفاتيح: العربية فقط»")
     if leave_page():
         ui.tap(DISCARD, 3)
         time.sleep(1.0)
@@ -2675,7 +2675,7 @@ def s_lang_key():
     check(kb.wait_state(lambda s: s.lang == "ar" and s.page == "ar", 3), "the «تبديل اللغة» key switches back to Arabic")
     no_crash("lang key")
     # the emoji style setting (same settings write)
-    kb.press("إيموجي")
+    kb.press("الرموز التعبيرية")
     st = kb.wait_state(lambda s: s.panel == "emoji", 5)
     check(st and st.get("emoji_style") == "noto", "the emoji style setting reaches the panel (noto)", repr(st and st.get("emoji_style")))
     st = kb.wait_state(lambda s: (s.get("emoji_font") or "").endswith(" 1"), 20)
@@ -2848,12 +2848,12 @@ def s_clipboard():
         return
     st = kb.wait_state(lambda s: s.clips and s.clips[0]["text"] == "charlie3", 3) or kb.state()
     top = st.clips[0] if st.clips else None
-    check(top and top["text"] == "charlie3" and top["latest"], "the newest copy is on top as «آخر نسخ»", repr(st.clips[:3]))
+    check(top and top["text"] == "charlie3" and top["latest"], "the newest copy is on top as «آخر منسوخ»", repr(st.clips[:3]))
     # 3.1.4 his words «حول كلمة المثبتة والمنسوخ واخر نسخ … ايقونة هذي ادائرة زي ساعة»: no headings, a small clock on the
     # newest copy (top right of its row)
     x = ui.dump(windows=True)
-    check(not ui.find("text:آخر نسخ", x) and not ui.find("text:المثبّتة", x) and not ui.find("text:المنسوخ", x)
-          and st.get("clip_heads") == "0", "no «آخر نسخ» / «المثبّتة» / «المنسوخ» headings in the clipboard")
+    check(not ui.find("text:آخر منسوخ", x) and not ui.find("text:المثبّتة", x) and not ui.find("text:المنسوخ", x)
+          and st.get("clip_heads") == "0", "no «آخر منسوخ» / «المثبّتة» / «المنسوخ» headings in the clipboard")
     ck = st.xy("clip_clock")
     check(ck and top and ck[0] > top["x"] and abs(ck[1] - top["y"]) < ui.dp(21),
           "the newest copy has the small clock at the top right of its row", "%r %r" % (ck, top))
@@ -2868,7 +2868,7 @@ def s_clipboard():
     st = kb.state()
     lat = [c for c in st.clips if c["latest"]]
     pins = [c for c in st.clips if c["pinned"]]
-    check(lat and pins and lat[0]["y"] < min(c["y"] for c in pins), "«آخر نسخ» stays above the pinned ones",
+    check(lat and pins and lat[0]["y"] < min(c["y"] for c in pins), "«آخر منسوخ» stays above the pinned ones",
           repr(st.clips))
     shot("clipboard-pinned")
     # reorder pinned by dragging ≡
@@ -2888,17 +2888,17 @@ def s_clipboard():
         st = kb.state()
         order = pinned_order(st)
         if len(order) == 2 and clip_menu_act(st, order[1], "up"):
-            check(kb.wait_state(lambda s: pinned_order(s) == order[::-1], 3), "«طلّع فوق» moves a pinned item up")
+            check(kb.wait_state(lambda s: pinned_order(s) == order[::-1], 3), "«انقل للأعلى» moves a pinned item up")
     # pasting the latest drops it into the list
     st = kb.state()
     c = st.clip("charlie3")
     if c:
         kb.tap(c["x"], c["y"])
         time.sleep(0.8)
-        check(field_text() == "charlie3", "tapping «آخر نسخ» pastes it", repr(field_text()))
+        check(field_text() == "charlie3", "tapping «آخر منسوخ» pastes it", repr(field_text()))
         st = kb.wait_state(lambda s: s.clip_count and s.clip_count[0] == 0, 3)
         c2 = st.clip("charlie3") if st else None
-        check(st and (c2 is None or not c2["latest"]), "after pasting, «آخر نسخ» drops into the normal order",
+        check(st and (c2 is None or not c2["latest"]), "after pasting, «آخر منسوخ» drops into the normal order",
               repr(kb.state().clip_count))
     close_panel()
     # at most clip_max unpinned items: the oldest is overwritten, pinned ones never
@@ -2909,7 +2909,7 @@ def s_clipboard():
     st = open_clip()
     cc = st.clip_count if st else None
     check(cc and cc[0] + cc[2] <= 10 and cc[1] == 2, "clip_max 10: at most 10 unpinned items, both pinned kept", repr(cc))
-    check(st and st.clips and st.clips[0]["text"] == "m11" and st.clips[0]["latest"], "the newest copy m11 is «آخر نسخ»",
+    check(st and st.clips and st.clips[0]["text"] == "m11" and st.clips[0]["latest"], "the newest copy m11 is «آخر منسوخ»",
           repr(st and st.clips[:2]))
     close_panel()
     # screenshots show once the photo permission is given; tapping one sends it or says the field can't take images
@@ -2919,7 +2919,7 @@ def s_clipboard():
     st = open_clip()
     st = kb.wait_state(lambda s: s.panel == "clipboard" and (s.clip_count or (0, 0, 0, 0))[3] >= 1, 6)
     for _ in range(4):
-        # the screenshots row sits under «آخر نسخ» and the pinned ones: scroll the panel down to it as he would
+        # the screenshots row sits under «آخر منسوخ» and the pinned ones: scroll the panel down to it as he would
         cur = kb.state()
         if cur.indexed_xy("clip_img"):
             st = cur
@@ -3014,7 +3014,7 @@ def s_clipboard():
                   "a new copy shows again after ×")
         else:
             bad("the × of the newest copy (clip_close)")
-    # 3.1: «آخر نسخ فوق التبويبات»
+    # 3.1: «آخر منسوخ فوق التبويبات»
     if set_prefs({"clip_last_top": True}, "clip_last_top on") and ensure_kb():
         copy_ascii("golf7")
         clear_field()
@@ -3023,7 +3023,7 @@ def s_clipboard():
         c = st.clip("golf7")
         others = [x for x in st.clips if x.get("text") != "golf7"]
         check(st.int("clip_top", 0) == 1 and c and all(c["y"] < x["y"] for x in others if x.get("y")),
-              "«آخر نسخ» shows on top of the panel", "%r %r" % (st.get("clip_top"), c))
+              "«آخر منسوخ» shows on top of the panel", "%r %r" % (st.get("clip_top"), c))
         shot("clip-top")
         close_panel()
         set_prefs({"clip_last_top": None}, "clip_last_top back")
@@ -3034,10 +3034,10 @@ def s_clipboard():
         if check(a, "the clipboard's bottom bar has ＋ (clip_add)"):
             kb.tap(*a)
             time.sleep(2.0)
-            f = find_scrolling("desc:نص جديد للمثبّتة", 6)
+            f = find_scrolling("desc:نص جديد للمثبّت", 6)
             if check(f, "＋ opens the app on «ثبّت نص جديد» with its field"):
                 ui.tap_xy(*f.center)
-                type_into("desc:نص جديد للمثبّتة", "hotel8", "pin field")
+                type_into("desc:نص جديد للمثبّت", "hotel8", "pin field")
                 hide_ime()
                 n = find_scrolling("text:ثبّت النص", 4)
                 if n:
@@ -3117,6 +3117,7 @@ def s_clipboard_kp():
         close_panel()
         clear_field()
         set_prefs({"phrases": None}, "phrases back")
+    clip_swipe_checks()
     # 🔒: locked → the clipboard shows the lock and the bar hides the newest copy
     if set_prefs({"clip_lock": True}, "clipboard lock on") and ensure_kb():
         copy_ascii("lima9")
@@ -3130,6 +3131,65 @@ def s_clipboard_kp():
         shot("clipboard-locked")
         close_panel()
         set_prefs({"clip_lock": None}, "clipboard lock back")
+
+
+def clip_swipe_checks():
+    """3.1.5 his words «تنقل بين حافظة وجمل مستخدمة بالمسح»: a sideways swipe turns the page between the two tabs, right
+    to left as the tabs read; a short or slanted move, or one toward no tab, leaves the tab as it is and the page in place.
+    The «الجمل المستخدمة» tab may be empty here (his sentences were put back), which is one of the cases."""
+    if not ensure_kb():
+        return
+    copy_ascii("swipe7")
+    clear_field()
+    st = open_clip()
+    if not st:
+        bad("clipboard for the swipe checks")
+        return
+    tabs = st.named_xy("clip_tab")
+    tools = st.named_xy("clip_tool")
+    if "clip" not in tabs or "trash" not in tools:
+        bad("clipboard layout for the swipe checks", repr((tabs, tools)))
+        close_panel()
+        return
+    w, _ = ui.screen_size()
+    y = (tabs["clip"][1] + tools["trash"][1]) // 2
+
+    def settle(want_tab, t=3):
+        return kb.wait_state(lambda s: s.get("clip_tab_on") == want_tab and s.get("clip_page_x") == "0", t)
+
+    # finger to the right: «الجمل المستخدمة» (on the left) comes in
+    ui.swipe(w * 0.2, y, w * 0.8, y, 350)
+    s1 = settle("phrases")
+    check(s1 and (s1.get("clip_swipe") or "").startswith("switch phrases"),
+          "a swipe to the right turns the page to «الجمل المستخدمة»",
+          repr(kb.state().get("clip_tab_on")) + " " + repr(kb.state().get("clip_swipe")))
+    shot("clipboard-swipe-phrases")
+    # further right: no tab on that side, the page stretches a little and comes back
+    ui.swipe(w * 0.2, y, w * 0.8, y, 350)
+    s2 = settle("phrases")
+    check(s2 and s2.get("clip_swipe") in ("edge", "back"), "with no tab on that side the page comes back, the tab stays",
+          repr(kb.state().get("clip_tab_on")) + " " + repr(kb.state().get("clip_swipe")))
+    # finger to the left: back to «الحافظة»
+    ui.swipe(w * 0.8, y, w * 0.2, y, 350)
+    s3 = settle("clip")
+    check(s3 and (s3.get("clip_swipe") or "").startswith("switch clip"), "a swipe to the left brings «الحافظة» back",
+          repr(kb.state().get("clip_tab_on")) + " " + repr(kb.state().get("clip_swipe")))
+    # a short slow drag springs back
+    ui.swipe(w * 0.45, y, w * 0.62, y, 700)
+    s4 = settle("clip")
+    check(s4 is not None, "a short slow drag springs back and the tab stays",
+          repr(kb.state().get("clip_tab_on")) + " x " + repr(kb.state().get("clip_page_x")))
+    # a slanted move (as far down as across) is a scroll, never a page turn
+    dy = min(ui.dp(60), max(1, (tools["trash"][1] - tabs["clip"][1]) // 3))
+    ui.swipe(w * 0.4, y - dy // 2, w * 0.4 + dy, y + dy // 2, 300)
+    s5 = settle("clip")
+    check(s5 is not None, "a slanted move does not turn the page", repr(kb.state().get("clip_tab_on")))
+    # a tap on the «الجمل المستخدمة» tab still opens it
+    kb.tap(*tabs["phrases"])
+    s6 = settle("phrases")
+    check(s6 is not None, "a tap on the tab still opens it", repr(kb.state().get("clip_tab_on")))
+    close_panel()
+    clear_field()
 
 
 def s_edit_row():
@@ -3184,11 +3244,11 @@ def s_tamam():
           repr(s_ and ("%06X" % (s_.bg & 0xFFFFFF), "%06X" % (s_.fg & 0xFFFFFF))))
     check(sp and kb.by_name(ks, "المد") is not None, "his own keys stay (the tatweel key beside the space)")
     shot("theme-tamam")
-    # the gallery: «تمام» first, and «رجّع شكلي قبل تمام» back to what he had
+    # the gallery: «تمام» first, and «استعد شكلي قبل تمام» back to what he had
     set_prefs({"theme": None, "tamam_prev": None}, "no theme before the gallery")
     if open_page("themes"):
         x = ui.dump()
-        t, d0 = ui.find("desc:ثيم تمام", x), ui.find("desc:ثيم مِداد (الافتراضي)", x)
+        t, d0 = ui.find("desc:سمة تمام", x), ui.find("desc:سمة مِداد (الافتراضي)", x)
         check(t and d0 and t.center[1] < d0.center[1], "the themes page shows «تمام» first", "%r %r" % (t, d0))
         if t:
             ui.tap_xy(*t.center)
@@ -3205,7 +3265,7 @@ def s_tamam():
                 time.sleep(0.5)
             check(got == "tamam" and prefs().get("tamam_prev") == "", "one tap on «تمام» + «حفظ» picks it, and keeps the look he had",
                   repr((got, prefs().get("tamam_prev"))))
-            if open_page("themes") and tap_scrolling("desc:رجّع شكلي قبل تمام", 2, pause=0.8):
+            if open_page("themes") and tap_scrolling("desc:استعد شكلي قبل تمام", 2, pause=0.8):
                 press_save()
                 if sheet_shown(3):
                     ui.tap(SAVE_OVER, 3)
@@ -3216,9 +3276,9 @@ def s_tamam():
                     if back in (None, ""):
                         break
                     time.sleep(0.5)
-                check(back in (None, ""), "«رجّع شكلي قبل تمام» brings back the look he had", repr(back))
+                check(back in (None, ""), "«استعد شكلي قبل تمام» brings back the look he had", repr(back))
             else:
-                bad("«رجّع شكلي قبل تمام» on the themes page")
+                bad("«استعد شكلي قبل تمام» on the themes page")
     set_prefs({"theme": None, "tamam_prev": None}, "theme back")
     no_crash("tamam")
 
@@ -3238,7 +3298,7 @@ def s_style():
         set_prefs({"accent": None, "font": None}, "blue and font back")
     if open_page("style"):
         d = ui.dump(windows=True)
-        n = sum(1 for b in ("أزرق آيفون (غامق)", "أزرق آيفون (فاتح)", "أزرق الكيبورد", "أفتح شوية")
+        n = sum(1 for b in ("أزرق آيفون (غامق)", "أزرق آيفون (فاتح)", "أزرق لوحة المفاتيح", "أفتح قليلًا")
                 if ui.find("desc:لون مِداد: " + b, d) or ui.find("desc:لون مِداد: " + b + "، مختار", d))
         check(n == 4, "«اللون والخط والشريط» shows the four blues (%d)" % n)
         check(find_scrolling("desc:خط صفحات الإعدادات: تجوال", 4), "the page has the settings font choices (خط صفحات الإعدادات: تجوال)")
@@ -3270,20 +3330,26 @@ def s_bar_tools():
     for v in st.all("bar_tool"):
         p = v.split()
         tools[" ".join(p[:-2])] = (int(p[-2]), int(p[-1]))
-    xs = [tools[n][0] for n in ("إيموجي", "الحافظة", "الترجمة", "استخراج_النص", "باقي_الأدوات") if n in tools]
+    xs = [tools[n][0] for n in ("الرموز_التعبيرية", "الحافظة", "الترجمة", "استخراج_النص", "باقي_الأدوات") if n in tools]
     check(len(xs) == 5 and xs == sorted(xs, reverse=True), "the tools read from the right in Arabic (😊 📋 文A [T] ⋯)", repr(tools))
     shot("bar-tools")
-    for name, panel in (("الحافظة", "clipboard"), ("إيموجي", "emoji"), ("الترجمة", "translate"), ("باقي_الأدوات", "more")):
+    for name, panel in (("الحافظة", "clipboard"), ("الرموز_التعبيرية", "emoji"), ("الترجمة", "translate"), ("باقي_الأدوات", "more")):
         if name not in tools:
             bad("bar tool «%s»" % name)
             continue
         kb.tap(*tools[name])
+        if panel == "translate":
+            # 3.1.5 (his video): 文A opens a strip above the keys; the letters stay and type
+            s3 = kb.wait_state(lambda s: s.get("tr_strip") == "1" and s.get("tr_status"), 4)
+            check(s3 and s3.panel == "keyboard" and "اكتب" in (s3.get("tr_status") or ""),
+                  "文A opens the translation strip above the keys and, with an empty field, says to type (%r)"
+                  % (s3 and (s3.panel, s3.get("tr_status"))))
+            check(kb.by_name(kb.keys(), "ب") is not None, "the letters stay on screen under the translation strip")
+            kb.tap(*tools[name])
+            check(kb.wait_state(lambda s: s.get("tr_strip") is None, 3), "文A again closes the strip")
+            continue
         s2 = kb.wait_state(lambda s: s.panel == panel, 4)
         check(s2, "bar tool «%s» opens the %s panel" % (name, panel), repr(kb.state().panel))
-        if panel == "translate":
-            s3 = kb.wait_state(lambda s: s.get("tr_status"), 3)
-            check(s3 and "اكتب" in (s3.get("tr_status") or ""), "with an empty field 文A asks for text first (%r)"
-                  % (s3 and s3.get("tr_status")))
         if panel == "more":
             m = kb.state().named_xy("more")
             check(set(m.keys()) >= {"الإعدادات", "تعديل_الأزرار", "التحديد_والنسخ", "تبديل_اللغة", "لوحة_الأرقام", "الرموز"},
@@ -3369,7 +3435,7 @@ def s_emoji():
     if not ensure_kb():
         bad("keyboard for emoji")
         return
-    kb.press("إيموجي")
+    kb.press("الرموز التعبيرية")
     st = kb.wait_state(lambda s: s.panel == "emoji" and len(s.emojis) >= 5, 6)
     if not check(st, "the «إيموجي» key opens the emoji panel with emojis", repr(kb.state())):
         close_panel()
@@ -3415,7 +3481,7 @@ def s_emoji():
         # the panel's ⌫ deletes one emoji; the keyboard's ⌫ (letters) is the «back to one» one: try it on the keys
         close_panel()
         clear_field()
-        kb.press("إيموجي")
+        kb.press("الرموز التعبيرية")
         st = kb.wait_state(lambda s: s.panel == "emoji" and len(s.emojis) >= 5, 6) or kb.state()
         if st.emojis:
             ch, x, y = st.emojis[0]
@@ -3432,9 +3498,9 @@ def s_emoji():
                 time.sleep(0.5)
                 check(field_text() == ch, "one ⌫ right after ×20 brings it back to one %s" % ch, repr(field_text()))
     close_panel()
-    # 3.1 favourites: ⭐ first tab; long-press an emoji → «زيده للمفضلة»; it shows in ⭐; long-press again → «شيله»
+    # 3.1 favourites: ⭐ first tab; long-press an emoji → «أضفه إلى المفضلة»; it shows in ⭐; long-press again → «شيله»
     clear_field()
-    kb.press("إيموجي")
+    kb.press("الرموز التعبيرية")
     st = kb.wait_state(lambda s: s.panel == "emoji" and len(s.emojis) >= 5, 6) or kb.state()
     cats = list(st.named_xy("emoji_cat").keys())
     check(cats[:2] == ["fav", "recent"], "the emoji tabs start with ⭐ favourites, then recently used", repr(cats))
@@ -3447,9 +3513,9 @@ def s_emoji():
         kb.hold(x, y, 800)
         s4 = kb.wait_state(lambda s: s.get("emoji_long") == e3, 3)
         btns = s4.named_xy("emoji_long_btn") if s4 else {}
-        check("زيده_للمفضلة" in btns, "long-press %s shows «⭐ زيده للمفضلة»" % e3, repr(btns))
-        if "زيده_للمفضلة" in btns:
-            kb.tap(*btns["زيده_للمفضلة"])
+        check("أضفه_إلى_المفضلة" in btns, "long-press %s shows «⭐ أضفه إلى المفضلة»" % e3, repr(btns))
+        if "أضفه_إلى_المفضلة" in btns:
+            kb.tap(*btns["أضفه_إلى_المفضلة"])
             s5 = kb.wait_state(lambda s: e3 in (s.get("emoji_favs") or "").split(), 3)
             check(s5, "%s is in the favourites" % e3, repr(kb.state().get("emoji_favs")))
             st = kb.state()
@@ -3460,13 +3526,13 @@ def s_emoji():
             if s6:
                 _, x, y = s6.emojis[0]
                 kb.hold(x, y, 800)
-                s7 = kb.wait_state(lambda s: "شيله_من_المفضلة" in s.named_xy("emoji_long_btn"), 3)
+                s7 = kb.wait_state(lambda s: "أزله_من_المفضلة" in s.named_xy("emoji_long_btn"), 3)
                 if s7:
-                    kb.tap(*s7.named_xy("emoji_long_btn")["شيله_من_المفضلة"])
+                    kb.tap(*s7.named_xy("emoji_long_btn")["أزله_من_المفضلة"])
                     check(kb.wait_state(lambda s: s.get("emoji_tab") == "fav" and not s.emojis, 3),
-                          "«شيله من المفضلة» takes it out (⭐ is empty again)", repr(kb.state().emojis))
+                          "«أزله من المفضلة» takes it out (⭐ is empty again)", repr(kb.state().emojis))
                 else:
-                    bad("«شيله من المفضلة» on a favourite")
+                    bad("«أزله من المفضلة» on a favourite")
     else:
         bad("emojis to long-press")
     close_panel()
@@ -3489,12 +3555,12 @@ def s_themes():
         set_prefs({"theme": None}, "no theme")
     if open_page("themes"):
         x = ui.dump()
-        d0 = ui.find("desc:ثيم مِداد (الافتراضي)", x)
+        d0 = ui.find("desc:سمة مِداد (الافتراضي)", x)
         check(d0, "the theme gallery starts with «مِداد (الافتراضي)»")
         shot("themes-page")
-        cell = tap_scrolling("desc:ثيم " + gname, 6, pause=1.0)
+        cell = tap_scrolling("desc:سمة " + gname, 6, pause=1.0)
         if check(cell, "the gallery has «%s»" % gname):
-            c2 = find_scrolling("desc:ثيم " + gname, 2)
+            c2 = find_scrolling("desc:سمة " + gname, 2)
             check(c2 and c2.selected, "tapping «%s» marks it as the theme in use" % gname, repr(c2))
             check(prefs().get("theme") != gid, "…but nothing is saved before «حفظ»", repr(prefs().get("theme")))
             press_save()
@@ -3555,6 +3621,66 @@ def s_themes():
 
 
 # ====================================================================== 20. floating translate
+def s_translate_strip():
+    """3.1.5 his video: in an empty search field 文A hid the letters and the white box did nothing. Now 文A opens a short
+    strip above the keys: he types with the letters under it, the strip translates after a short pause, a tap on the result
+    puts the translation in place of the text, and a password field gets no translation. The language file may not be
+    downloaded on the test phone, so a missing translation is a warning, not a failure; the strip's own behaviour is checked."""
+    if not ensure_kb():
+        return
+    clear_field()
+    st = kb.wait_state(lambda s: any(v.split()[0] == "الترجمة" for v in s.all("bar_tool")), 4)
+    tool = None
+    for v in (st.all("bar_tool") if st else []):
+        q = v.split()
+        if q[0] == "الترجمة":
+            tool = (int(q[-2]), int(q[-1]))
+    if not tool:
+        bad("the bar's 文A tool", repr(kb.state().all("bar_tool")))
+        return
+    kb.tap(*tool)
+    s1 = kb.wait_state(lambda s: s.get("tr_strip") == "1", 4)
+    if not check(s1 and s1.panel == "keyboard", "文A opens the translation strip and the keys stay", repr(kb.state().panel)):
+        return
+    sb = s1.get("tr_strip_box")
+    ks = kb.keys()
+    if sb and ks:
+        top_keys = min(k.cy - k.h // 2 for k in ks)
+        check(int(sb.split()[1]) <= top_keys + 2, "the strip sits above the keys (strip %s, keys from %d)" % (sb, top_keys))
+    shot("translate-strip-empty")
+    # he types with the strip open
+    for ch in "سلام":
+        kb.press(ch)
+    typed = field_text()
+    check(typed != "", "with the strip open the letters type (%r)" % typed)
+    s2 = kb.wait_state(lambda s: s.get("tr_status") and "اكتب" not in s.get("tr_status"), 4)
+    check(s2 is not None, "a moment after typing, the strip starts translating (%r)" % (kb.state().get("tr_status"),))
+    s3 = kb.wait_state(lambda s: s.get("tr_result"), 25)
+    shot("translate-strip-result")
+    if s3 and s3.xy("tr_box"):
+        kb.tap(*s3.xy("tr_box"))
+        time.sleep(1.0)
+        t = field_text()
+        check(t == s3.get("tr_result"), "tapping the result puts the translation in place of the text (%r → %r)" % (typed, t))
+        check(kb.wait_state(lambda s: s.get("tr_strip") is None, 3), "after replacing, the strip closes")
+    else:
+        warn("no translation came (the language file needs a download on this phone): %r" % (kb.state().get("tr_status"),))
+        x = kb.state().named_xy("tr_btn").get("إغلاق")
+        if x:
+            kb.tap(*x)
+        check(kb.wait_state(lambda s: s.get("tr_strip") is None, 3), "✕ closes the translation strip")
+    clear_field()
+    kb.wait_state(lambda s: any(v.split()[0] == "الترجمة" for v in s.all("bar_tool")), 4)
+    # opening another panel closes the strip
+    kb.tap(*tool)
+    if kb.wait_state(lambda s: s.get("tr_strip") == "1", 3):
+        open_clip()
+        check(kb.wait_state(lambda s: s.panel == "clipboard" and s.get("tr_strip") is None, 3),
+              "opening the clipboard closes the translation strip")
+        close_panel()
+    no_crash("translate strip")
+
+
 def s_translate():
     ui.sh("appops set %s SYSTEM_ALERT_WINDOW allow" % PKG)
     p = prefs()
@@ -3687,7 +3813,7 @@ def s_conflicts():
         page_is("ar")
     same("symbols and number pad round trip")
     # panels open and close without typing
-    for key, panel in (("إيموجي", "emoji"), ("الحافظة", "clipboard")):
+    for key, panel in (("الرموز التعبيرية", "emoji"), ("الحافظة", "clipboard")):
         kb.press(key)
         check(kb.wait_state(lambda s: s.panel == panel, 4), "conflict: «%s» opens its panel" % key)
         close_panel()
@@ -3951,6 +4077,7 @@ def main():
             section("themes and a key's own colour", s_themes)
         if A:
             section("floating translate", s_translate)
+            section("3.1.5 the translation strip above the keys", s_translate_strip)
         if B2:
             if heavy:
                 section("conflicts on the heavy design", s_conflicts, need=90)

@@ -17,11 +17,11 @@ public final class Style {
 
     /** Accent choices: hex, name. The first in {@link #DEFAULT_ACCENT}. */
     public static final String[][] BLUES = {
-            {"0A84FF", "أزرق آيفون (غامق)"}, {"007AFF", "أزرق آيفون (فاتح)"}, {"3478F6", "أزرق الكيبورد"}, {"409CFF", "أفتح شوية"}};
+            {"0A84FF", "أزرق آيفون (غامق)"}, {"007AFF", "أزرق آيفون (فاتح)"}, {"3478F6", "أزرق لوحة المفاتيح"}, {"409CFF", "أفتح قليلًا"}};
     public static final String DEFAULT_ACCENT = "0A84FF";
 
     /** Font choices: id, name. */
-    public static final String[][] FONTS = {{"ios", "آيفون القديم"}, {"arial", "آريل"}, {"tajawal", "تجوال"}, {"phone", "خط التليفون"}};
+    public static final String[][] FONTS = {{"ios", "آيفون القديم"}, {"arial", "آريل"}, {"tajawal", "تجوال"}, {"phone", "خط الهاتف"}};
     public static final String DEFAULT_FONT = "ios";
 
     public static int accent(Prefs.Src s) { return parse(s == null ? DEFAULT_ACCENT : s.s(Prefs.ACCENT, DEFAULT_ACCENT)); }

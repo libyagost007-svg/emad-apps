@@ -103,7 +103,7 @@ public final class Saver {
     /** Returns a name problem or null. Renaming the profile in use renames the setting too. */
     public String rename(String from, String to) {
         Profiles.Profile p = profiles.find(from);
-        if (p == null) return "الإعدادات مش موجودة";
+        if (p == null) return "الإعدادات غير موجودة";
         String n = to == null ? "" : to.trim();
         String err = profiles.nameError(n, from);
         if (err != null) return err;
@@ -121,9 +121,9 @@ public final class Saver {
 
     /** Deletes a profile; the one in use can't be deleted. Returns a problem or null. */
     public String delete(String name) {
-        if (name == null || name.equals(inUse())) return "ما تقدرش تحذف الإعدادات اللي تستعمل فيها";
+        if (name == null || name.equals(inUse())) return "لا يمكنك حذف الإعدادات المستخدمة حاليًا";
         Profiles.Profile p = profiles.find(name);
-        if (p == null) return "الإعدادات مش موجودة";
+        if (p == null) return "الإعدادات غير موجودة";
         profiles.list.remove(p);
         store.writeProfiles(profiles.toJson());
         return null;

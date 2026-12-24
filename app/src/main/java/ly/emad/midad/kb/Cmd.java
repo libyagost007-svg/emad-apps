@@ -32,9 +32,9 @@ public final class Cmd {
     public static final String[][] EDITABLE = {
             {COPY, "نسخ"}, {PASTE, "لصق"}, {CUT, "قص"}, {SELECT_ALL, "تحديد الكل"}, {SELECT_WORD, "تحديد كلمة"},
             {TEXT_MENU, "قائمة التحديد والنسخ"}, {TASHKEEL, "التشكيل"}, {TATWEEL, "المد"}, {NUMPAD, "لوحة الأرقام"}, {SYMBOLS, "الرموز"},
-            {LETTERS, "الحروف"}, {LANG, "تبديل اللغة"}, {EMOJI, "إيموجي"}, {CLIPBOARD, "الحافظة"}, {SETTINGS, "الإعدادات"},
+            {LETTERS, "الحروف"}, {LANG, "تبديل اللغة"}, {EMOJI, "الرموز التعبيرية"}, {CLIPBOARD, "الحافظة"}, {SETTINGS, "الإعدادات"},
             {TRANSLATE, "الترجمة"}, {SCAN, "استخراج النص"}, {MORE, "باقي الأدوات"},
-            {SHIFT, "شفت"}, {DELETE, "حذف"}, {ENTER, "إدخال"}, {SPACE, "مسافة"}};
+            {SHIFT, "الأحرف الكبيرة"}, {DELETE, "حذف"}, {ENTER, "إدخال"}, {SPACE, "مسافة"}};
 
     /** True for a command the editor offers on a key (EDITABLE). */
     public static boolean editable(String cmd) {

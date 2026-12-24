@@ -184,7 +184,7 @@ public final class CopyBubble {
         box.addView(orig);
 
         TextView out = new TextView(c);
-        out.setText("نترجموا…");
+        out.setText("جارٍ الترجمة…");
         out.setTextColor(TEXT);
         out.setTextSize(17);
         out.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);
@@ -198,7 +198,7 @@ public final class CopyBubble {
         LinearLayout btns = new LinearLayout(c);
         btns.setGravity(Gravity.END);
         TextView copy = button("نسخ", true);
-        TextView close = button("سكّر", false);
+        TextView close = button("إغلاق", false);
         btns.addView(copy);
         LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-2, -2);
         cl.setMarginStart(dp(8));
@@ -216,7 +216,7 @@ public final class CopyBubble {
                 ClipboardManager cm = c.getSystemService(ClipboardManager.class);
                 cm.setPrimaryClip(ClipData.newPlainText("ترجمة", result[0]));
             } catch (Throwable ignored) { }
-            copy.setText("تنسخت ✓");
+            copy.setText("نُسخ ✓");
             UI.postDelayed(CopyBubble::removeCard, 700);
         });
 
@@ -240,7 +240,7 @@ public final class CopyBubble {
         box.animate().alpha(1f).translationY(0).setDuration(180).start();
 
         Translate tr = Translate.get();
-        if (tr == null) { out.setText("الترجمة مش متاحة في هالنسخة"); return; }
+        if (tr == null) { out.setText("الترجمة غير متاحة في هذه النسخة"); return; }
         final String[] from = {null};
         final int[] runNo = {0};
         final Runnable[] go = new Runnable[1];
@@ -251,7 +251,7 @@ public final class CopyBubble {
             copy.setEnabled(false);
             copy.setAlpha(0.5f);
             out.setTextColor(TEXT);
-            out.setText("نترجموا…");
+            out.setText("جارٍ الترجمة…");
             tr.run(c, text, want[0], new Translate.Cb() {
                 @Override public void progress(String line) { if (card == root && my == runNo[0]) out.setText(line); }
 
@@ -285,7 +285,7 @@ public final class CopyBubble {
                 TextView ch = button(Translate.name(code), false);
                 ch.setTextSize(13);
                 ch.setPadding(dp(10), dp(5), dp(10), dp(5));
-                ch.setContentDescription("ترجم لـ" + Translate.name(code));
+                ch.setContentDescription("ترجم إلى" + Translate.name(code));
                 ch.setOnClickListener(x -> { want[0] = code; pick.setVisibility(View.GONE); go[0].run(); });
                 LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(-2, -2);
                 l.setMarginEnd(dp(6));

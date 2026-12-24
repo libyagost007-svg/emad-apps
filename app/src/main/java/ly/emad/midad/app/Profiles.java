@@ -49,8 +49,8 @@ public final class Profiles {
     public String nameError(String name, String except) {
         String n = name == null ? "" : name.trim();
         if (n.isEmpty()) return "اكتب اسم";
-        if (n.length() > MAX_NAME) return "الاسم طويل (" + MAX_NAME + " حرف بالكثير)";
-        if (find(n) != null && !n.equals(except)) return "فيه إعدادات بنفس الاسم";
+        if (n.length() > MAX_NAME) return "الاسم طويل (" + MAX_NAME + " حرفًا على الأكثر)";
+        if (find(n) != null && !n.equals(except)) return "توجد إعدادات بالاسم نفسه";
         return null;
     }
 

@@ -48,7 +48,7 @@ final class MoreMenu implements Panel {
         last.setOrientation(LinearLayout.HORIZONTAL);
         root.addView(last, new LinearLayout.LayoutParams(-1, 0, 1f));
         TextView back = button(c, "أبج", col, true, d);
-        back.setContentDescription("رجوع للحروف");
+        back.setContentDescription("العودة إلى الحروف");
         back.setOnClickListener(v -> host.close());
         last.addView(back, cell(d));
     }

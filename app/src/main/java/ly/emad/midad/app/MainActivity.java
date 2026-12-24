@@ -232,8 +232,8 @@ public final class MainActivity extends Activity {
         title.setText(onPage ? page.title() : "مِداد");
         int n = draft.count();
         count.setVisibility(onPage && n > 0 ? View.VISIBLE : View.GONE);
-        count.setText(n + " تعديل ما تحفظش");
-        count.setContentDescription(n + " تعديل ما تحفظش");
+        count.setText(n + " تعديل غير محفوظ");
+        count.setContentDescription(n + " تعديل غير محفوظ");
         if (n > 0) {
             save.setBackground(Ui.ripple(Ui.goldGradient(Ui.dp(this, 20)), null));
             save.setTextColor(Ui.ON_GOLD);
@@ -246,11 +246,11 @@ public final class MainActivity extends Activity {
 
     // ================================================================== saving
     private void onSave() {
-        if (!draft.dirty()) { toast("ما فيش تعديلات جديدة"); return; }
+        if (!draft.dirty()) { toast("لا توجد تعديلات جديدة"); return; }
         hideKeyboard();
         if (!saver.askBeforeSave()) {
             saver.saveInUse();
-            toast("تحفظت على «" + saver.inUse() + "» ✓");
+            toast("حُفظت على «" + saver.inUse() + "» ✓");
             return;
         }
         askSave(null);
@@ -266,11 +266,11 @@ public final class MainActivity extends Activity {
     /** «تحفظ التعديلات؟» — after = what follows a save or a drop (null = stay on the page). */
     void askSave(Runnable after) {
         String name = saver.inUse();
-        LinearLayout content = sheetBox("تحفظ التعديلات؟", draft.count() + " تعديل ما تحفظش");
+        LinearLayout content = sheetBox("هل تريد حفظ التعديلات؟", draft.count() + " تعديل غير محفوظ");
         content.addView(sheetItem("احفظ على «" + name + "»", true, v -> {
             closeSheet();
             saver.saveInUse();
-            toast("تحفظت على «" + name + "» ✓");
+            toast("حُفظت على «" + name + "» ✓");
             if (after != null) after.run();
         }));
         content.addView(sheetItem("احفظ باسم جديد", false, v -> {
@@ -278,7 +278,7 @@ public final class MainActivity extends Activity {
             askName("اسم الإعدادات الجديدة", "", "احفظ", n -> {
                 String err = saver.saveAsNew(n);
                 if (err == null) {
-                    toast("تحفظت باسم «" + saver.inUse() + "» ✓");
+                    toast("حُفظت باسم «" + saver.inUse() + "» ✓");
                     if (after != null) h.post(after);
                 }
                 return err;
@@ -287,7 +287,7 @@ public final class MainActivity extends Activity {
         TextView drop = sheetItem("تجاهل", false, v -> {
             closeSheet();
             saver.discard();
-            toast("رجعت الإعدادات المحفوظة");
+            toast("استُعيدت الإعدادات المحفوظة");
             if (after != null) after.run();
             else if (page != null) showPage(page.id());
         });
@@ -527,16 +527,16 @@ public final class MainActivity extends Activity {
 
         LinearLayout setup = Ui.cardBox(this);
         setup.setPadding(Ui.dp(this, 18), Ui.dp(this, 16), Ui.dp(this, 18), Ui.dp(this, 16));
-        TextView hello = Ui.text(this, "أهلاً بيك في مِداد", 20, 700, Ui.GOLD2);
+        TextView hello = Ui.text(this, "أهلًا بك في مِداد", 20, 700, Ui.GOLD2);
         setup.addView(hello);
-        readyLine = Ui.note(this, "خطوتين وتبدا تكتب بيه:");
+        readyLine = Ui.note(this, "خطوتان وتبدأ الكتابة به:");
         setup.addView(readyLine);
         LinearLayout r1 = Ui.hbox(this);
         r1.setPadding(0, Ui.dp(this, 10), 0, 0);
         step1State = Ui.text(this, "", 14, 600, Ui.TEXT2);
         r1.addView(step1State, Ui.lp(0, Ui.WRAP, 1));
         step1Btn = Ui.primary(this, "1. فعّل مِداد", v -> {
-            try { startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)); } catch (Throwable t) { toast("ما قدرتش نفتح الإعداد"); }
+            try { startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)); } catch (Throwable t) { toast("تعذّر فتح الإعداد"); }
         });
         r1.addView(step1Btn);
         setup.addView(r1);
@@ -553,8 +553,8 @@ public final class MainActivity extends Activity {
         setup.setLayoutParams(Ui.lpm(Ui.MATCH, Ui.WRAP, this, 14, 8, 14, 6));
         col.addView(setup);
 
-        col.addView(Ui.section(this, "جرّب الكيبورد"));
-        EditText test = Ui.field(this, "جرّب مِداد هنا…", "حقل تجربة الكيبورد");
+        col.addView(Ui.section(this, "جرّب لوحة المفاتيح"));
+        EditText test = Ui.field(this, "جرّب مِداد هنا…", "حقل تجربة لوحة المفاتيح");
         test.setMinLines(2);
         col.addView(test, Ui.lpm(Ui.MATCH, Ui.WRAP, this, 14, 2, 14, 6));
 
@@ -562,8 +562,8 @@ public final class MainActivity extends Activity {
         LinearLayout list = Ui.vbox(this);
         Ui.card(list);
         list.setPadding(0, Ui.dp(this, 4), 0, Ui.dp(this, 4));
-        String[] subs = {"كل ثيمات مِداد", "الأزرق، الخط، أزرار النسخ واللصق", "انقل، كبّر، لوّن، زيد أزرار وصفوف", "الاقتراحات، الليبي، التصحيح، صف الأرقام",
-                "حروف تكتبها تطلع جملة", "مدة البقاء، العدد، صور الشاشة", "شكل الإيموجي", "السرعات والتأثيرات",
+        String[] subs = {"كل سمات مِداد", "الأزرق، الخط، أزرار النسخ واللصق", "انقل، كبّر، لوّن، وأضف أزرارًا وصفوفًا", "الاقتراحات، الليبي، التصحيح، صف الأرقام",
+                "حروف تكتبها فتظهر جملة", "مدة البقاء، العدد، صور الشاشة", "شكل الرموز التعبيرية", "السرعات والتأثيرات",
                 "تبديل اللغة والعدسة", "زر يترجم المنسوخ", "صوت واهتزاز الأزرار", "نسخك المحفوظة من الإعدادات"};
         for (int i = 0; i < Pages.ALL.length; i++) {
             final String id = Pages.ALL[i][0];
@@ -602,23 +602,23 @@ public final class MainActivity extends Activity {
     private void checkSetup() {
         if (step1State == null) return;
         boolean e = enabled(), ch = chosen();
-        step1State.setText(e ? "✓ مِداد مفعّل" : "مِداد مش مفعّل");
+        step1State.setText(e ? "✓ مِداد مفعّل" : "مِداد غير مفعّل");
         step1State.setTextColor(e ? Ui.OK : Ui.TEXT2);
-        step1State.setContentDescription(e ? "مِداد مفعّل" : "مِداد مش مفعّل");
-        step2State.setText(ch ? "✓ مِداد هو الكيبورد" : "مش مختار");
+        step1State.setContentDescription(e ? "مِداد مفعّل" : "مِداد غير مفعّل");
+        step2State.setText(ch ? "✓ مِداد هو لوحة المفاتيح" : "غير مختار");
         step2State.setTextColor(ch ? Ui.OK : Ui.TEXT2);
-        step2State.setContentDescription(ch ? "مِداد مختار" : "مِداد مش مختار");
+        step2State.setContentDescription(ch ? "مِداد مختار" : "مِداد غير مختار");
         step1Btn.setVisibility(e ? View.GONE : View.VISIBLE);
         step2Btn.setVisibility(ch ? View.GONE : View.VISIBLE);
         step2Btn.setEnabled(e);
         step2Btn.setAlpha(e ? 1f : 0.5f);
-        readyLine.setText(e && ch ? "مِداد جاهز ✓ جرّبه في الحقل اللي تحت." : "خطوتين وتبدا تكتب بيه:");
+        readyLine.setText(e && ch ? "مِداد جاهز ✓ جرّبه في الحقل بالأسفل." : "خطوتان وتبدأ الكتابة به:");
     }
 
     // ================================================================== permissions
     void askPhotos() {
         String p = Pages.photoPermission();
-        if (checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED) { toast("مسموح من قبل ✓"); return; }
+        if (checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED) { toast("مسموح مسبقًا ✓"); return; }
         requestPermissions(new String[]{p}, 41);
     }
 
@@ -626,11 +626,11 @@ public final class MainActivity extends Activity {
         super.onRequestPermissionsResult(code, perms, res);
         if (code != 41) return;
         boolean ok = res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED;
-        if (ok) toast("تم ✓ صور الشاشة بتبان في الحافظة");
+        if (ok) toast("تم ✓ ستظهر صور الشاشة في الحافظة");
         else if (perms.length > 0 && !shouldShowRequestPermissionRationale(perms[0])) {
-            toast("افتح «الأذونات» ← «الصور» وسمح لمِداد");
+            toast("افتح «الأذونات» ← «الصور» واسمح لمِداد");
             try { ly.emad.midad.clip.Screens.openPermission(this); } catch (Throwable ignored) { }
-        } else toast("ما تسمحش، صور الشاشة ما تبانش");
+        } else toast("لا تسمح، فلا تظهر صور الشاشة");
         if (page != null) page.onResume();
     }
 }

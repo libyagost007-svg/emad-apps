@@ -22,7 +22,7 @@ public final class MlTranslate implements Translate {
 
     @Override public void run(Context c, String text, String to, Cb cb) {
         final String target = to == null ? "auto" : to;
-        if (!"auto".equals(target) && TranslateLanguage.fromLanguageTag(target) == null) { cb.err("لغة الترجمة هذي مش متاحة"); return; }
+        if (!"auto".equals(target) && TranslateLanguage.fromLanguageTag(target) == null) { cb.err("لغة الترجمة هذه غير متاحة"); return; }
         final LanguageIdentifier id;
         try {
             id = LanguageIdentification.getClient();
@@ -45,15 +45,15 @@ public final class MlTranslate implements Translate {
     }
 
     private static void go(String text, String src, String to, Cb cb) {
-        if (src == null) { cb.err("ما نقدروش نترجموا من لغة النص هذي"); return; }
+        if (src == null) { cb.err("لا يمكن الترجمة من لغة هذا النص"); return; }
         final String target = TranslateLanguage.fromLanguageTag(Translate.pick(to, src));
-        if (target == null) { cb.err("لغة الترجمة هذي مش متاحة"); return; }
+        if (target == null) { cb.err("لغة الترجمة هذه غير متاحة"); return; }
         cb.langs(src, target);
         final Translator tr;
         try {
             tr = Translation.getClient(new TranslatorOptions.Builder().setSourceLanguage(src).setTargetLanguage(target).build());
         } catch (Throwable t) {
-            cb.err("ما قدرناش نشغّلوا الترجمة");
+            cb.err("تعذّر تشغيل الترجمة");
             return;
         }
         RemoteModelManager mm = RemoteModelManager.getInstance();
@@ -65,7 +65,7 @@ public final class MlTranslate implements Translate {
                 })
                 .addOnCompleteListener(ready -> {
                     boolean have = ready.isSuccessful() && Boolean.TRUE.equals(ready.getResult());
-                    if (!have) cb.progress("نحمّل الترجمة أول مرة…");
+                    if (!have) cb.progress("جارٍ تنزيل الترجمة أول مرة…");
                     // no Wi-Fi condition: the first download may use any network
                     tr.downloadModelIfNeeded(new DownloadConditions.Builder().build())
                             .addOnSuccessListener(v -> tr.translate(text)
@@ -78,10 +78,10 @@ public final class MlTranslate implements Translate {
     static String msg(Exception e) {
         if (e instanceof MlKitException) {
             int code = ((MlKitException) e).getErrorCode();
-            if (code == MlKitException.NETWORK_ISSUE) return "يبي إنترنت أول مرة باش تتحمّل الترجمة";
-            if (code == MlKitException.NOT_ENOUGH_SPACE) return "ما فيش مساحة كافية في الجوال";
+            if (code == MlKitException.NETWORK_ISSUE) return "يتطلب الإنترنت أول مرة لتنزيل الترجمة";
+            if (code == MlKitException.NOT_ENOUGH_SPACE) return "لا توجد مساحة كافية في الهاتف";
         }
-        return "ما قدرناش نترجموا توّا";
+        return "تعذّرت الترجمة الآن";
     }
 
     private static void close(Translator t) { try { t.close(); } catch (Exception ignored) { } }

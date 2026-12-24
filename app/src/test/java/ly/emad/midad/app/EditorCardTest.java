@@ -76,10 +76,10 @@ public class EditorCardTest {
         KeyDef tha = byOut(d, "ث");
         EditOps.delete(d, tha.id);
         List<String> w = EditOps.warnings(d);
-        assertTrue(w.toString(), w.contains("الحرف ث مش موجود في الكيبورد"));
+        assertTrue(w.toString(), w.contains("الحرف ث غير موجود في لوحة المفاتيح"));
         EditOps.addKeyAfter(d, null, "ar", EditOps.textKey("ت"));
         w = EditOps.warnings(d);
-        assertTrue(w.toString(), w.contains("ت موجود مرتين"));
+        assertTrue(w.toString(), w.contains("ت مكرر مرتين"));
         // a word key like «لا» is no letter: no warning for it
         Design d2 = Defaults.design();
         EditOps.addKeyAfter(d2, null, "ar", EditOps.textKey("لا"));
@@ -93,17 +93,17 @@ public class EditorCardTest {
         EditOps.setLongCmd(ta, Cmd.SELECT_ALL);
         assertEquals("يكتب ت · مطوّل: تحديد الكل", EditOps.summary(ta));
         KeyDef n = EditOps.textKey("لا");
-        assertEquals("يكتب لا · مطوّل: ما فيش", EditOps.summary(n));
+        assertEquals("يكتب لا · مطوّل: لا شيء", EditOps.summary(n));
     }
 
     @Test public void longPressShowsEverything() {
         Design d = Defaults.design();
-        assertEquals("يطلع: =  ى  ئ", EditOps.longShows(byOut(d, "ي")));
-        assertEquals("يطلع: ]  أ  إ  آ  ء  ٱ", EditOps.longShows(byOut(d, "ا")));
+        assertEquals("يظهر: =  ى  ئ", EditOps.longShows(byOut(d, "ي")));
+        assertEquals("يظهر: ]  أ  إ  آ  ء  ٱ", EditOps.longShows(byOut(d, "ا")));
         KeyDef ta = byOut(d, "ت");
         EditOps.setLongCmd(ta, Cmd.SELECT_ALL);
-        assertEquals("يدير: تحديد الكل", EditOps.longShows(ta));
-        assertEquals("ما يطلع شي", EditOps.longShows(EditOps.textKey("لا")));
+        assertEquals("ينفّذ: تحديد الكل", EditOps.longShows(ta));
+        assertEquals("لا يظهر شيء", EditOps.longShows(EditOps.textKey("لا")));
     }
 
     @Test public void draggingInTheRowMovesTheChoiceAndTheFrontOneIsTheCornerSymbol() {

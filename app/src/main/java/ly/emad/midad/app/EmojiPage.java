@@ -28,12 +28,12 @@ final class EmojiPage extends Page {
 
     @Override String id() { return "emoji"; }
 
-    @Override String title() { return "الإيموجي"; }
+    @Override String title() { return "الرموز التعبيرية"; }
 
     @Override View build() {
         LinearLayout col = column();
-        col.addView(Ui.section(c, "شكل الإيموجي"));
-        col.addView(noteBox("إيموجي الآيفون والواتساب ممنوع قانونياً ينحطوا في تطبيق آخر؛ هذي أقرب الأشكال المسموحة."));
+        col.addView(Ui.section(c, "شكل الرموز التعبيرية"));
+        col.addView(noteBox("يُمنع قانونيًا وضع رموز الآيفون وواتساب التعبيرية في تطبيق آخر، وهذه أقرب الأشكال المسموحة."));
         View[] rows = new View[EmojiFonts.STYLES.length];
         for (int i = 0; i < rows.length; i++) rows[i] = row(EmojiFonts.STYLES[i]);
         col.addView(group(rows));
@@ -47,7 +47,7 @@ final class EmojiPage extends Page {
         LinearLayout head = Ui.hbox(c);
         TextView mark = Ui.text(c, "○", 18, 700, Ui.GOLD);
         head.addView(mark, Ui.lp(Ui.WRAP, Ui.WRAP));
-        TextView name = Ui.text(c, "system".equals(style) ? "إيموجي الهاتف" : EmojiFonts.name(style), 15, 600, Ui.TEXT);
+        TextView name = Ui.text(c, "system".equals(style) ? "رموز الهاتف التعبيرية" : EmojiFonts.name(style), 15, 600, Ui.TEXT);
         LinearLayout.LayoutParams nl = Ui.lp(0, Ui.WRAP, 1);
         nl.setMarginStart(Ui.dp(c, 10));
         head.addView(name, nl);
@@ -70,7 +70,7 @@ final class EmojiPage extends Page {
         bar.setContentDescription("تنزيل " + EmojiFonts.name(style));
         row.addView(bar, Ui.lpm(Ui.MATCH, Ui.WRAP, c, 0, 6, 0, 0));
         row.setBackground(Ui.ripple(null, Ui.round(0xFFFFFFFF, Ui.dp(c, 16))));
-        row.setContentDescription("إيموجي " + ("system".equals(style) ? "الهاتف" : EmojiFonts.name(style)));
+        row.setContentDescription("رموز تعبيرية " + ("system".equals(style) ? "الهاتف" : EmojiFonts.name(style)));
         row.setOnClickListener(v -> pick(style));
         marks.put(style, mark);
         samples.put(style, sample);
@@ -91,23 +91,23 @@ final class EmojiPage extends Page {
             TextView st = states.get(s);
             ProgressBar bar = bars.get(s);
             if ("system".equals(s)) st.setText(on ? "المختار" : "");
-            else if (!EmojiFonts.supported(s)) st.setText("يبي أندرويد أحدث");
+            else if (!EmojiFonts.supported(s)) st.setText("يتطلب أندرويد أحدث");
             else if (EmojiFonts.downloading(s)) {
                 int p = EmojiFonts.percent(s);
-                st.setText(p >= 0 ? "ينزل " + p + "%" : "ينزل…");
+                st.setText(p >= 0 ? "يُنزَّل " + p + "%" : "جارٍ التنزيل…");
                 bar.setVisibility(View.VISIBLE);
                 bar.setIndeterminate(p < 0);
                 if (p >= 0) bar.setProgress(p);
                 continue;
             } else if (EmojiFonts.downloaded(c, s)) st.setText(on ? "المختار" : "موجود");
-            else st.setText("ينزل أول مرة (" + EmojiFonts.sizeMb(s) + " ميجا)");
+            else st.setText("يُنزَّل أول مرة (" + EmojiFonts.sizeMb(s) + " ميغابايت)");
             bar.setVisibility(View.GONE);
         }
     }
 
     private void pick(String style) {
         if (!"system".equals(style) && !EmojiFonts.supported(style)) {
-            a.toast("الشكل هذا يبي أندرويد 13 أو أحدث");
+            a.toast("هذا الشكل يتطلب أندرويد 13 أو أحدث");
             return;
         }
         if (EmojiFonts.downloaded(c, style)) {
@@ -115,12 +115,12 @@ final class EmojiPage extends Page {
             refresh();
             return;
         }
-        a.toast("ينزل " + EmojiFonts.name(style) + "…");
+        a.toast("يُنزَّل " + EmojiFonts.name(style) + "…");
         EmojiFonts.download(c, style, (pc, done, e) -> {
             if (!alive) return;
             if (!done) { refresh(); return; }
             if (e != null) {
-                a.toast("ما نزلش: " + e);
+                a.toast("لم يُنزَّل: " + e);
             } else {
                 d.put(Prefs.EMOJI_STYLE, style);
                 a.toast("تم: " + EmojiFonts.name(style));

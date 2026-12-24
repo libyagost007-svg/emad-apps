@@ -29,7 +29,7 @@ public final class EmojiFonts {
 
     /** id, name shown, licence, size MB, url, minimum Android API (COLRv1 fonts need Android 13). */
     static final String[][] PACKS = {
-            {"system", "إيموجي الجوال", "", "0", "", "1"},
+            {"system", "رموز الهاتف التعبيرية", "", "0", "", "1"},
             {"noto", "Noto (جوجل)", "SIL OFL 1.1 — Google", "11",
                     "https://github.com/googlefonts/noto-emoji/raw/main/fonts/NotoColorEmoji.ttf", "30"},
             {"twemoji", "Twemoji", "CC BY 4.0 — Twitter, Mozilla", "1.5",
@@ -118,7 +118,7 @@ public final class EmojiFonts {
         final Context c = ctx.getApplicationContext() != null ? ctx.getApplicationContext() : ctx;
         String[] pk = pack(style);
         if (pk == null || "system".equals(style) || !supported(style)) {
-            main().post(() -> p.on(100, true, pk == null ? "شكل مش معروف" : "system".equals(style) ? null : "يبي أندرويد 13 أو أحدث"));
+            main().post(() -> p.on(100, true, pk == null ? "شكل غير معروف" : "system".equals(style) ? null : "يتطلب أندرويد 13 أو أحدث"));
             return;
         }
         if (downloaded(c, style)) { main().post(() -> p.on(100, true, null)); return; }
@@ -137,8 +137,8 @@ public final class EmojiFonts {
                 try {
                     Typeface t = Typeface.createFromFile(file(c, style));
                     // a file Android can't read as a font gives Typeface.DEFAULT
-                    if (t == null || t == Typeface.DEFAULT) err = "الملف مش خط";
-                } catch (Throwable e) { err = "الملف مش خط"; }
+                    if (t == null || t == Typeface.DEFAULT) err = "الملف ليس خطًا";
+                } catch (Throwable e) { err = "الملف ليس خطًا"; }
                 if (err != null) file(c, style).delete();
             }
             final String fe = err;
@@ -178,7 +178,7 @@ public final class EmojiFonts {
             con.setReadTimeout(30000);
             con.setInstanceFollowRedirects(true);
             int code = con.getResponseCode();
-            if (code / 100 != 2) { con.disconnect(); return "التحميل ما نجحش (" + code + ")"; }
+            if (code / 100 != 2) { con.disconnect(); return "فشل التنزيل (" + code + ")"; }
             long len = con.getContentLengthLong(), got = 0;
             try (InputStream in = con.getInputStream(); OutputStream out = new FileOutputStream(tmp)) {
                 byte[] buf = new byte[32768];
@@ -197,11 +197,11 @@ public final class EmojiFonts {
                 tmp.delete();
                 return e;
             }
-            if (!tmp.renameTo(dest)) { tmp.delete(); return "ما قدرناش نحفظوا الخط"; }
+            if (!tmp.renameTo(dest)) { tmp.delete(); return "تعذّر حفظ الخط"; }
             return null;
         } catch (Throwable e) {
             tmp.delete();
-            return "تأكد من الإنترنت وجرّب مرة ثانية";
+            return "تأكد من الاتصال بالإنترنت وحاول مرة أخرى";
         }
     }
 
@@ -224,12 +224,12 @@ public final class EmojiFonts {
                 any = true;
                 if (good) break;
             }
-            if (!any) return "ما لقيناش خط في الملف";
-            if (!part.renameTo(dest)) { part.delete(); return "ما قدرناش نحفظوا الخط"; }
+            if (!any) return "لم يُعثر على خط في الملف";
+            if (!part.renameTo(dest)) { part.delete(); return "تعذّر حفظ الخط"; }
             return null;
         } catch (Throwable ex) {
             part.delete();
-            return "الملف خربان";
+            return "الملف تالف";
         }
     }
 }

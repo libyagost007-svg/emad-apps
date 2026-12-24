@@ -37,13 +37,13 @@ public interface Translate {
     /** Arabic name of a language code. */
     static String name(String code) {
         switch (code == null ? "" : code) {
-            case "ar": return "العربي";
-            case "en": return "الإنجليزي";
-            case "fr": return "الفرنسي";
-            case "it": return "الإيطالي";
-            case "tr": return "التركي";
-            case "de": return "الألماني";
-            case "es": return "الإسباني";
+            case "ar": return "العربية";
+            case "en": return "الإنجليزية";
+            case "fr": return "الفرنسية";
+            case "it": return "الإيطالية";
+            case "tr": return "التركية";
+            case "de": return "الألمانية";
+            case "es": return "الإسبانية";
             default: return code;
         }
     }

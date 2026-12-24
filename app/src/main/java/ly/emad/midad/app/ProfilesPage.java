@@ -17,7 +17,7 @@ final class ProfilesPage extends Page {
     @Override View build() {
         LinearLayout col = column();
         col.addView(Ui.section(c, "إعداداتك"));
-        col.addView(noteBox("كل واحدة نسخة كاملة من كل الإعدادات والترتيب. «استعمل» يطبّقها على الكيبورد على طول."));
+        col.addView(noteBox("كل واحدة نسخة كاملة من الإعدادات والترتيب، و«استخدم» يطبّقها على لوحة المفاتيح فورًا."));
         list = Ui.vbox(c);
         col.addView(list, Ui.lpm(Ui.MATCH, Ui.WRAP, c, 14, 4, 14, 6));
         fill();
@@ -36,7 +36,7 @@ final class ProfilesPage extends Page {
             TextView t = Ui.text(c, name, 16, 700, inUse ? Ui.GOLD2 : Ui.TEXT);
             head.addView(t, Ui.lp(0, Ui.WRAP, 1));
             if (inUse) {
-                TextView badge = Ui.text(c, "المستعملة الآن", 12, 700, Ui.ON_GOLD);
+                TextView badge = Ui.text(c, "المستخدمة الآن", 12, 700, Ui.ON_GOLD);
                 badge.setPadding(Ui.dp(c, 10), Ui.dp(c, 3), Ui.dp(c, 10), Ui.dp(c, 3));
                 badge.setBackground(Ui.goldGradient(Ui.dp(c, 12)));
                 head.addView(badge);
@@ -47,17 +47,17 @@ final class ProfilesPage extends Page {
                 Keys.K k = Keys.ALL.get(e.getKey());
                 if (k != null && !e.getValue().equals(k.def)) changed++;
             }
-            TextView sub = Ui.note(c, changed == 0 ? "كلها على الافتراضي" : changed + " إعداد متغيّر عن الافتراضي");
+            TextView sub = Ui.note(c, changed == 0 ? "كلها على الوضع الافتراضي" : changed + " إعداد مختلف عن الافتراضي");
             card.addView(sub);
             LinearLayout btns = Ui.hbox(c);
             btns.setPadding(0, Ui.dp(c, 8), 0, 0);
             if (!inUse) {
-                TextView use = Ui.secondary(c, "استعمل", v -> a.whenSettled(() -> {
+                TextView use = Ui.secondary(c, "استخدم", v -> a.whenSettled(() -> {
                     a.saver.switchTo(name);
-                    a.toast("صارت «" + name + "» هي المستعملة");
+                    a.toast("أصبحت «" + name + "» هي المستخدمة");
                     fill();
                 }));
-                use.setContentDescription("استعمل " + name);
+                use.setContentDescription("استخدم " + name);
                 btns.addView(use);
             }
             TextView ren = Ui.secondary(c, "تغيير الاسم", v -> a.askName("اسم جديد لـ«" + name + "»", name, "تغيير الاسم", n -> {
@@ -68,9 +68,9 @@ final class ProfilesPage extends Page {
             ren.setContentDescription("تغيير اسم " + name);
             btns.addView(ren, margin());
             if (!inUse) {
-                TextView del = Ui.danger(c, "حذف", v -> a.confirm("تحذف «" + name + "»؟", "احذف", () -> {
+                TextView del = Ui.danger(c, "حذف", v -> a.confirm("هل تريد حذف «" + name + "»؟", "احذف", () -> {
                     String err = a.saver.delete(name);
-                    a.toast(err == null ? "انحذفت «" + name + "»" : err);
+                    a.toast(err == null ? "حُذفت «" + name + "»" : err);
                     fill();
                 }));
                 del.setContentDescription("حذف " + name);

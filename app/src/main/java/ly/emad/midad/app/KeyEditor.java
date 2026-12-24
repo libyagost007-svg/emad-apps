@@ -81,8 +81,8 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
         LinearLayout pageBox = Ui.vbox(c);
         pageBox.addView(hs, Ui.lp(Ui.MATCH, Ui.WRAP));
 
-        col.addView(noteBox("اضغط على زر تطلع بطاقته فوق الكيبورد. اسحبه (ولا اضغط عليه شوية واسحب) لأي مكان في أي صف، "
-                + "ولتحت على «+ صف جديد» يعمل صف جديد. «جرّب الكتابة» تحت يفتح كيبورد التجربة وتكتب بتعديلاتك."));
+        col.addView(noteBox("اضغط على زر لتظهر بطاقته فوق لوحة المفاتيح. اسحبه (أو اضغط عليه قليلًا ثم اسحب) إلى أي مكان في أي صف، "
+                + "أو إلى الأسفل على «+ صف جديد» لإنشاء صف جديد. «جرّب الكتابة» بالأسفل يفتح لوحة التجربة لتكتب بتعديلاتك."));
 
         warnView = Ui.text(c, "", 13, 600, Ui.WARN);
         col.addView(warnView, Ui.lpm(Ui.MATCH, Ui.WRAP, c, 18, 6, 18, 0));
@@ -93,8 +93,8 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
         Ui.Flow actions = new Ui.Flow(c, Ui.dp(c, 8));
         actions.addView(Ui.secondary(c, "إضافة زر", v -> addKeySheet()));
         actions.addView(Ui.secondary(c, "إضافة صف", v -> addRow()));
-        actions.addView(Ui.danger(c, "الرجوع للافتراضي", v -> a.confirm("ترجع ترتيب وأزرار الكيبورد كيف كانت أول مرة؟",
-                "رجّع الافتراضي", this::resetAll)));
+        actions.addView(Ui.danger(c, "الرجوع للافتراضي", v -> a.confirm("هل تريد إعادة ترتيب لوحة المفاتيح وأزرارها كما كانت أول مرة؟",
+                "استعد الافتراضي", this::resetAll)));
         col.addView(actions, Ui.lpm(Ui.MATCH, Ui.WRAP, c, 14, 8, 14, 4));
 
         sv = scroll(col);
@@ -196,7 +196,7 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
         sel = id;
         commit();
         refreshPanel();
-        a.toast("انعمل صف جديد");
+        a.toast("أُنشئ صف جديد");
     }
 
     @Override public void onGeometry() { scheduleOut(); }
@@ -206,7 +206,7 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
         int r = at != null && page.equals(at[0]) ? (Integer) at[1] : work.rows(page).size() - 1;
         EditOps.addRowBelow(work, page, r);
         commit();
-        a.toast("صف جديد فاضي: اسحب له أي زر");
+        a.toast("صف جديد فارغ: اسحب إليه أي زر");
     }
 
     private void resetAll() {
@@ -218,12 +218,12 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
         refreshWarn();
         refreshPanel();
         scheduleOut();
-        a.toast("رجع الترتيب الافتراضي (ما يتحفظش إلا بـ«حفظ»)");
+        a.toast("عاد الترتيب الافتراضي (لا يُحفظ إلا بـ«حفظ»)");
     }
 
     private void addKeySheet() {
         LinearLayout body = Ui.vbox(c);
-        body.addView(Ui.note(c, sel != null ? "يتزاد بعد الزر المختار." : "يتزاد آخر صف في الصفحة هذي."));
+        body.addView(Ui.note(c, sel != null ? "يُضاف بعد الزر المختار." : "يُضاف في آخر صف من هذه الصفحة."));
         LinearLayout r = Ui.hbox(c);
         EditText f = Ui.field(c, "حرف أو نص", "نص الزر الجديد");
         f.setSingleLine(true);
@@ -238,7 +238,7 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
             addKey(EditOps.textKey(t.trim()));
         }), bl);
         body.addView(r, Ui.lpm(Ui.MATCH, Ui.WRAP, c, 0, 8, 0, 8));
-        body.addView(Ui.text(c, "ولا زر يدير أمر:", 14, 600, Ui.TEXT2));
+        body.addView(Ui.text(c, "أو زر ينفّذ أمر:", 14, 600, Ui.TEXT2));
         Ui.Flow flow = new Ui.Flow(c, Ui.dp(c, 8));
         for (String[] e : Cmd.EDITABLE) {
             TextView ch = Ui.chip(c, e[1], false, v -> { a.closeSheet(); addKey(EditOps.cmdKey(e[0])); });
@@ -255,7 +255,7 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
         sel = n.id;
         commit();
         refreshPanel();
-        a.toast("تزاد الزر «" + EditorCanvas.name(n) + "»");
+        a.toast("أُضيف الزر «" + EditorCanvas.name(n) + "»");
     }
 
     // ================================================================== panel
@@ -277,7 +277,7 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
         KeyDef k = sel == null ? null : work.find(sel);
         if (k == null) {
             sel = null;
-            TextView n = Ui.note(c, "ما فيش زر مختار. اضغط على أي زر فوق تطلع بطاقته: الضغطة العادية، والضغطة المطوّلة، والشكل.");
+            TextView n = Ui.note(c, "لا يوجد زر مختار. اضغط على أي زر بالأعلى لتظهر بطاقته: الضغطة العادية والضغطة المطوّلة والشكل.");
             n.setPadding(Ui.dp(c, 6), Ui.dp(c, 4), Ui.dp(c, 6), Ui.dp(c, 4));
             panel.addView(n);
             return;
@@ -297,17 +297,17 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
         // 1) the normal press: locked on the letter
         card.addView(label("الضغطة العادية"));
         if (!k.isCmd()) {
-            card.addView(Ui.note(c, "يكتب «" + k.out + "». الحرف مقفول هني، ما يتبدلش إلا بـ«بدّل الحرف»."));
+            card.addView(Ui.note(c, "يكتب «" + k.out + "». الحرف مقفل هنا، ولا يتغير إلا بـ«بدّل الحرف»."));
             TextView swap = Ui.secondary(c, "بدّل الحرف", v -> swapLetter(k));
             swap.setContentDescription("بدّل الحرف");
             card.addView(swap, Ui.lpm(Ui.MATCH, Ui.WRAP, c, 0, 6, 0, 2));
         } else {
-            card.addView(Ui.note(c, "الزر يدير «" + Cmd.name(k.cmd) + "» لما تضغطه."));
+            card.addView(Ui.note(c, "الزر ينفّذ «" + Cmd.name(k.cmd) + "» عند الضغط عليه."));
             TextView tap = Ui.secondary(c, "أمر الضغط: " + Cmd.name(k.cmd), v -> chooseTap(k));
             tap.setContentDescription("أمر الضغط");
             card.addView(tap, Ui.lpm(Ui.MATCH, Ui.WRAP, c, 0, 6, 0, 2));
-            card.addView(label("اسم الزر (اللي يبان عليه)"));
-            EditText text = Ui.field(c, "فاضي = " + EditorCanvas.name(withoutLabel(k)), "نص الزر");
+            card.addView(label("اسم الزر (الذي يظهر عليه)"));
+            EditText text = Ui.field(c, "فارغ = " + EditorCanvas.name(withoutLabel(k)), "نص الزر");
             text.setSingleLine(true);
             text.setText(k.label == null ? "" : k.label);
             text.addTextChangedListener(watcher(st -> {
@@ -360,7 +360,7 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
         card.addView(label("الشكل"));
         card.addView(stepper("العرض", EditOps.fmt(k.w) + " وحدة", "العرض أصغر", "العرض أكبر", dir -> {
             float n = EditOps.widthStep(k.w, dir);
-            if (n == k.w) { a.toast(dir > 0 ? "أعرض حاجة " + EditOps.fmt(EditOps.W_MAX) + " وحدات" : "أصغر حاجة " + EditOps.fmt(EditOps.W_MIN)); return; }
+            if (n == k.w) { a.toast(dir > 0 ? "الحد الأقصى " + EditOps.fmt(EditOps.W_MAX) + " وحدات" : "الحد الأدنى " + EditOps.fmt(EditOps.W_MIN)); return; }
             k.w = n;
             commit();
             refreshPanel();
@@ -376,13 +376,13 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
         card.addView(palette(k.bg, "لون الزر", "اللون الافتراضي للزر", col -> { k.bg = col; commit(); refreshPanel(); }));
         card.addView(label("لون الحرف"));
         card.addView(palette(k.fg, "لون الحرف", "اللون الافتراضي للحرف", col -> { k.fg = col; commit(); refreshPanel(); }));
-        card.addView(label("انقل لصفحة"));
+        card.addView(label("انقل إلى صفحة"));
         Ui.Flow pages = new Ui.Flow(c, Ui.dp(c, 8));
         for (int i = 0; i < Design.PAGES.length; i++) {
             final String p = Design.PAGES[i];
             if (p.equals(page)) continue;
             TextView ch = Ui.chip(c, Design.PAGE_NAMES[i], false, v -> moveToPage(k, p));
-            ch.setContentDescription("انقل لصفحة " + Design.PAGE_NAMES[i]);
+            ch.setContentDescription("انقل إلى صفحة " + Design.PAGE_NAMES[i]);
             pages.addView(ch);
         }
         card.addView(pages, Ui.lpm(Ui.MATCH, Ui.WRAP, c, 0, 6, 0, 4));
@@ -391,8 +391,8 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
         cardTabs(card, i0, i1, i2, i3);
         // actions, low (one-handed): this key back to its original, delete (undo is in the top bar, his words «زر التراجع نبيه فوق»)
         Ui.Flow act = new Ui.Flow(c, Ui.dp(c, 8));
-        TextView rk = Ui.secondary(c, "رجّع الزر للأصل", v -> resetKey(k));
-        rk.setContentDescription("رجّع الزر للأصل");
+        TextView rk = Ui.secondary(c, "أعد الزر إلى أصله", v -> resetKey(k));
+        rk.setContentDescription("أعد الزر إلى أصله");
         act.addView(rk);
         act.addView(Ui.danger(c, "حذف الزر", v -> {
             String msg = EditOps.delete(work, k.id);
@@ -400,7 +400,7 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
             sel = null;
             commit();
             refreshPanel();
-            a.toast("انحذف الزر (تراجع يرجّعه)");
+            a.toast("حُذف الزر («تراجع» يعيده)");
         }));
         card.addView(act, Ui.lpm(Ui.MATCH, Ui.WRAP, c, 0, 14, 0, 2));
 
@@ -469,10 +469,10 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
                 longView = null;
                 commit();
                 refreshPanel();
-                a.toast("الضغطة المطوّلة ما فيهاش شي (تراجع يرجّعها)");
+                a.toast("لا شيء في الضغطة المطوّلة («تراجع» يعيدها)");
                 return;
             case "list":
-                if ("cmd".equals(now)) { k.longCmd = null; commit(); a.toast("انمسح أمر الضغط المطوّل (تراجع يرجّعه)"); }
+                if ("cmd".equals(now)) { k.longCmd = null; commit(); a.toast("حُذف أمر الضغط المطوّل («تراجع» يعيده)"); }
                 longView = "list";
                 refreshPanel();
                 return;
@@ -487,8 +487,8 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
         if (cmd.equals(k.longCmd)) return;
         boolean hadList = !k.pops.isEmpty() || k.hint != null;
         if (hadList) {
-            a.confirm("الأمر «" + Cmd.name(cmd) + "» يمسح رموز الضغط المطوّل اللي على الزر. تبي تكمل؟ (تراجع يرجّعهم)",
-                    "كمل", () -> setLong(k, cmd));
+            a.confirm("الأمر «" + Cmd.name(cmd) + "» يحذف رموز الضغط المطوّل التي على الزر. هل تريد المتابعة؟ («تراجع» يعيدها)",
+                    "متابعة", () -> setLong(k, cmd));
             return;
         }
         setLong(k, cmd);
@@ -497,7 +497,7 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
     /** «بدّل الحرف»: the only way the letter of a key changes; it says what will change before it does. */
     private void swapLetter(KeyDef k) {
         LinearLayout body = Ui.vbox(c);
-        body.addView(Ui.note(c, "«" + k.out + "» يتبدل بالحرف اللي تكتبه هني، والضغطة المطوّلة تقعد كيف ما هي."));
+        body.addView(Ui.note(c, "«" + k.out + "» يُستبدل بالحرف الذي تكتبه هنا، وتبقى الضغطة المطوّلة كما هي."));
         EditText f = Ui.field(c, "الحرف الجديد", "نص الزر");
         f.setSingleLine(true);
         body.addView(f, Ui.lpm(Ui.MATCH, Ui.WRAP, c, 0, 8, 0, 8));
@@ -509,18 +509,18 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
             EditOps.setText(k, t);
             commit();
             refreshPanel();
-            a.toast("«" + t + "» على الزر (تراجع يرجّع اللي قبله)");
+            a.toast("«" + t + "» على الزر («تراجع» يعيد ما قبله)");
         }));
         a.custom("بدّل الحرف", null, body);
     }
 
     private void resetKey(KeyDef k) {
-        if (!EditOps.hasOriginal(k.id)) { a.toast("الزر هذا انت زدته، ما عندهش أصل يرجعله"); return; }
+        if (!EditOps.hasOriginal(k.id)) { a.toast("هذا الزر أضفته أنت، وليس له أصل يعود إليه"); return; }
         EditOps.resetKey(k);
         longView = null;
         commit();
         refreshPanel();
-        a.toast("رجع الزر كيف كان أول (الزر هذا بس)");
+        a.toast("عاد الزر كما كان أول مرة (هذا الزر فقط)");
     }
 
     @Override boolean hasUndo() { return true; }
@@ -529,9 +529,9 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
     @Override void undoStep() { undo(); }
     @Override void redoStep() {
         String j = history == null ? null : history.redo();
-        if (j == null) { a.toast("ما فيش شي ترجّعه"); return; }
+        if (j == null) { a.toast("لا يوجد ما تعيده"); return; }
         show(j);
-        a.toast("رجّعنا الخطوة");
+        a.toast("أُعيدت الخطوة");
     }
 
     private void show(String j) {
@@ -549,7 +549,7 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
 
     private void undo() {
         String j = history.undo();
-        if (j == null) { a.toast("ما فيش شي ترجعله"); return; }
+        if (j == null) { a.toast("لا يوجد ما تتراجع إليه"); return; }
         work = Design.load(j);
         if (sel != null && work.find(sel) == null) sel = null;
         if (sel != null && !page.equals(EditOps.pageOf(work, sel))) sel = null;
@@ -560,7 +560,7 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
         refreshPanel();
         scheduleOut();
         a.refreshBar();
-        a.toast("رجعنا خطوة");
+        a.toast("تم التراجع خطوة");
     }
 
     private LongRow longRow;
@@ -570,20 +570,20 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
 
     private void addListEditor(LinearLayout card, KeyDef k) {
         if (!String.valueOf(k.id).equals(longFor)) { longSel = -1; longFor = String.valueOf(k.id); }
-        card.addView(label("الرمز اللي فوق الحرف"));
-        EditText hint = Ui.field(c, "مثلاً ! ولا @ (فاضي = بدون)", "الرمز في الزاوية");
+        card.addView(label("الرمز الذي فوق الحرف"));
+        EditText hint = Ui.field(c, "مثلًا ! أو @ (فارغ = بدون)", "الرمز في الزاوية");
         hint.setSingleLine(true);
         hint.setText(k.hint == null ? "" : k.hint);
         hint.addTextChangedListener(watcher(st -> {
             boolean hadCmd = k.longCmd != null;
             EditOps.setHint(k, st);
-            if (hadCmd && k.longCmd == null) a.toast("انمسح أمر الضغط المطوّل (الرمز جزء من القائمة)");
+            if (hadCmd && k.longCmd == null) a.toast("حُذف أمر الضغط المطوّل (الرمز جزء من القائمة)");
             commit();
         }));
         card.addView(hint, Ui.lpm(Ui.MATCH, Ui.WRAP, c, 0, 4, 0, 4));
         // his words: «او تخصيص ظهورها بالحرف»
         Ui.Flow show = new Ui.Flow(c, Ui.dp(c, 8));
-        String[][] hs = {{"0", "مثل الإعدادات"}, {"1", "ديما يبان"}, {"2", "مخفي"}};
+        String[][] hs = {{"0", "مثل الإعدادات"}, {"1", "يظهر دائمًا"}, {"2", "مخفي"}};
         for (String[] h2 : hs) {
             int v = Integer.parseInt(h2[0]);
             TextView ch = Ui.chip(c, h2[1], k.hintShow == v, x -> { k.hintShow = v; commit(); refreshPanel(); });
@@ -591,10 +591,10 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
             show.addView(ch);
         }
         card.addView(show, Ui.lpm(Ui.MATCH, Ui.WRAP, c, 0, 4, 0, 4));
-        card.addView(Ui.note(c, "المخفي يقعد أول اختيار في القائمة بالضغط المطوّل."));
+        card.addView(Ui.note(c, "يبقى المخفي أول خيار في قائمة الضغط المطوّل."));
 
         List<String> items = EditOps.longList(k);
-        card.addView(label("القائمة بالضغط المطوّل" + (items.isEmpty() ? " (فاضية)" : "")));
+        card.addView(label("القائمة بالضغط المطوّل" + (items.isEmpty() ? " (فارغة)" : "")));
         if (!items.isEmpty()) {
             // like the popup itself: left to right, the first in blue; hold a letter and slide it to move it
             if (longSel >= items.size()) longSel = -1;
@@ -609,21 +609,21 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
                 }
             });
             card.addView(longRow, Ui.lpm(Ui.MATCH, Ui.WRAP, c, 0, 4, 0, 2));
-            card.addView(Ui.note(c, "الأول من اليسار هو اللي تحت صبعك. اضغط مطوّل على حرف واسحبه يمين ولا يسار."));
+            card.addView(Ui.note(c, "الأول من اليسار هو الذي يكون تحت إصبعك. اضغط مطوّلًا على حرف واسحبه يمينًا أو يسارًا."));
             if (longSel >= 0) {
                 final int i = longSel;
                 String p = items.get(i);
                 LinearLayout acts = Ui.hbox(c);
-                TextView fw = Ui.secondary(c, "← لقدّام", v -> { if (EditOps.moveLong(k, i, i - 1)) { longSel = i - 1; commit(); refreshPanel(); } });
-                fw.setContentDescription("طلّع " + p);
+                TextView fw = Ui.secondary(c, "← للأمام", v -> { if (EditOps.moveLong(k, i, i - 1)) { longSel = i - 1; commit(); refreshPanel(); } });
+                fw.setContentDescription("قدّم " + p);
                 fw.setEnabled(i > 0);
                 fw.setAlpha(i > 0 ? 1f : 0.4f);
-                TextView bk = Ui.secondary(c, "لورا →", v -> { if (EditOps.moveLong(k, i, i + 1)) { longSel = i + 1; commit(); refreshPanel(); } });
-                bk.setContentDescription("نزّل " + p);
+                TextView bk = Ui.secondary(c, "للخلف →", v -> { if (EditOps.moveLong(k, i, i + 1)) { longSel = i + 1; commit(); refreshPanel(); } });
+                bk.setContentDescription("أخّر " + p);
                 bk.setEnabled(i < items.size() - 1);
                 bk.setAlpha(i < items.size() - 1 ? 1f : 0.4f);
-                TextView del = Ui.danger(c, "شيل «" + p + "»", v -> { if (EditOps.removeLong(k, i)) { longSel = -1; commit(); refreshPanel(); } });
-                del.setContentDescription("شيل " + p);
+                TextView del = Ui.danger(c, "احذف «" + p + "»", v -> { if (EditOps.removeLong(k, i)) { longSel = -1; commit(); refreshPanel(); } });
+                del.setContentDescription("احذف " + p);
                 acts.addView(fw, Ui.lp(0, Ui.WRAP, 1));
                 acts.addView(bk, Ui.lpm(0, Ui.WRAP, c, 6, 0, 6, 0));
                 ((LinearLayout.LayoutParams) bk.getLayoutParams()).weight = 1;
@@ -645,14 +645,14 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
         add.addView(nf, Ui.lp(0, Ui.WRAP, 1));
         LinearLayout.LayoutParams al = Ui.lp(Ui.WRAP, Ui.WRAP);
         al.setMarginStart(Ui.dp(c, 8));
-        add.addView(Ui.secondary(c, "أضف للقائمة", v -> {
+        add.addView(Ui.secondary(c, "أضف إلى القائمة", v -> {
             String st = nf.getText().toString().trim();
             if (st.isEmpty()) { a.toast("اكتب الحرف"); return; }
             boolean hadCmd = k.longCmd != null;
             if (!EditOps.addPop(k, st)) { a.toast("«" + st + "» موجود في القائمة"); return; }
             pendingPop = "";
             longSel = EditOps.longList(k).size() - 1;
-            if (hadCmd) a.toast("انمسح أمر الضغط المطوّل");
+            if (hadCmd) a.toast("حُذف أمر الضغط المطوّل");
             a.hideKeyboard();
             commit();
             refreshPanel();
@@ -674,10 +674,10 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
 
     /** Built-in long presses a list or a command replaces (said, not blocked). */
     private static String longNote(KeyDef k) {
-        if (Cmd.SPACE.equals(k.cmd)) return "انتبه: الضغط المطوّل على المسافة هو العدسة؛ لو حطيت قائمة ولا أمر، العدسة ما تخدمش.";
-        if (Cmd.DELETE.equals(k.cmd)) return "انتبه: الضغط المطوّل على الحذف يمسح ورا بعض؛ لو حطيت قائمة ولا أمر، يبطل.";
-        if (Cmd.TASHKEEL.equals(k.cmd)) return "الحركات كلها (ّ َ ُ ِ ْ ً ٌ ٍ) تطلع وحدها بالضغط المطوّل؛ اللي تزيده يجي بعدها.";
-        if (Cmd.TATWEEL.equals(k.cmd)) return "زر المد يمد وانت شادّه؛ لو حطيت قائمة ولا أمر، يبطل يمد.";
+        if (Cmd.SPACE.equals(k.cmd)) return "تنبيه: الضغط المطوّل على المسافة يفتح العدسة، وإذا وضعت قائمة أو أمرًا لا تعمل العدسة.";
+        if (Cmd.DELETE.equals(k.cmd)) return "تنبيه: الضغط المطوّل على الحذف يحذف باستمرار، وإذا وضعت قائمة أو أمرًا يتوقف ذلك.";
+        if (Cmd.TASHKEEL.equals(k.cmd)) return "تظهر الحركات كلها (ّ َ ُ ِ ْ ً ٌ ٍ) تلقائيًا بالضغط المطوّل، وما تضيفه يأتي بعدها.";
+        if (Cmd.TATWEEL.equals(k.cmd)) return "زر المد يمدّ ما دمت ضاغطًا عليه، وإذا وضعت قائمة أو أمرًا يتوقف المد.";
         return null;
     }
 
@@ -754,10 +754,10 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
         labels.add("بدون (يكتب نصه)");
         for (String[] e : Cmd.EDITABLE) { vals.add(e[0]); labels.add(e[1]); }
         vals.add(Cmd.NEXT);
-        labels.add("التالي (صفحة الرموز الجاية)");
+        labels.add("التالي (صفحة الرموز التالية)");
         vals.add(Cmd.PREV);
-        labels.add("السابق (صفحة الرموز اللي قبلها)");
-        a.choose("أمر الضغط", "الزر لما تضغطه يدير الأمر هذا. «بدون» يرجّعه يكتب حرفه.", labels.toArray(new String[0]),
+        labels.add("السابق (صفحة الرموز السابقة)");
+        a.choose("أمر الضغط", "عند الضغط على الزر ينفّذ هذا الأمر، و«بدون» يعيده لكتابة حرفه.", labels.toArray(new String[0]),
                 i -> applyTap(k, vals.get(i)));
     }
 
@@ -771,7 +771,7 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
     private void setLong(KeyDef k, String v) {
         boolean hadList = !k.pops.isEmpty() || k.hint != null;
         EditOps.setLongCmd(k, v);
-        if (v != null && hadList) a.toast("انمسحت القائمة بالضغط المطوّل");
+        if (v != null && hadList) a.toast("حُذفت قائمة الضغط المطوّل");
         commit();
         refreshPanel();
     }
@@ -782,7 +782,7 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
         vals.add(null);
         labels.add("بدون (القائمة)");
         for (String[] e : Cmd.EDITABLE) { vals.add(e[0]); labels.add(e[1]); }
-        a.choose("أمر الضغط المطوّل", "الحرف يقعد على الزر ويكتب بالضغط العادي. اختيار أمر يمسح القائمة والرمز اللي في الزاوية.",
+        a.choose("أمر الضغط المطوّل", "يبقى الحرف على الزر ويُكتب بالضغط العادي. اختيار أمر يحذف القائمة والرمز الذي في الزاوية.",
                 labels.toArray(new String[0]), i -> { String v = vals.get(i); if (v == null) setLong(k, null); else askLong(k, v); });
     }
 
@@ -791,7 +791,7 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
         if (b != null) { a.toast(b); return; }
         if (!EditOps.moveToPage(work, k.id, p)) return;
         d.put(Prefs.DESIGN, work.toJson().toString());
-        a.toast("انتقل لـ«" + EditOps.pageName(p) + "»");
+        a.toast("انتقل إلى «" + EditOps.pageName(p) + "»");
         setPage(p);
         sel = k.id;
         canvas.select(sel);

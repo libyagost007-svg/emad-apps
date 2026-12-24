@@ -128,7 +128,7 @@ final class EditorCanvas extends ViewGroup {
     private KeyDef placeholder(int r) {
         KeyDef k = new KeyDef();
         k.id = EMPTY + r;
-        k.label = "صف فاضي — اسحب زر لهنا";
+        k.label = "صف فارغ — اسحب زرًا إلى هنا";
         k.w = 10f;
         k.ts = 0.75f;
         k.bg = Ui.ga(0x33);
@@ -321,7 +321,7 @@ final class EditorCanvas extends ViewGroup {
         label.setColor(Ui.GOLD2);
         label.setTextSize(13.5f * d1);
         label.setFakeBoldText(true);
-        c.drawText(dragging ? "+ صف جديد (افلت هنا)" : "+ صف جديد — اسحب زر لهنا", strip.centerX(),
+        c.drawText(dragging ? "+ صف جديد (افلت هنا)" : "+ صف جديد — اسحب زرًا إلى هنا", strip.centerX(),
                 strip.centerY() - (label.descent() + label.ascent()) / 2, label);
         label.setFakeBoldText(false);
         // empty rows get a dashed edge

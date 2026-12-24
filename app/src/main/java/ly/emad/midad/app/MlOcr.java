@@ -22,8 +22,8 @@ public final class MlOcr implements Ocr {
         try {
             TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS).process(InputImage.fromBitmap(b, 0))
                     .addOnSuccessListener(t -> cb.ok(t.getText()))
-                    .addOnFailureListener(e -> cb.err("ما قدرتش نقرا الصورة"));
-        } catch (Throwable t) { cb.err("ما قدرتش نقرا الصورة"); }
+                    .addOnFailureListener(e -> cb.err("تعذّرت قراءة الصورة"));
+        } catch (Throwable t) { cb.err("تعذّرت قراءة الصورة"); }
     }
 
     @Override public void arabic(File parent, Bitmap b, Cb cb) {
@@ -41,7 +41,7 @@ public final class MlOcr implements Ocr {
                 try { api.end(); } catch (Throwable ignored) { }
             }
             final String r = out;
-            UI.post(() -> { if (r == null) cb.err("ما قدرتش نشغّل قارئ العربي"); else cb.ok(r); });
+            UI.post(() -> { if (r == null) cb.err("تعذّر تشغيل قارئ العربية"); else cb.ok(r); });
         }, "midad-ocr").start();
     }
 }

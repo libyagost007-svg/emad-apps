@@ -112,7 +112,7 @@ public class SaverTest {
         draft.put(Prefs.SOUND, true);
         saver.saveInUse();
         draft.put(Prefs.THEME, "gold");
-        assertEquals("فيه إعدادات بنفس الاسم", saver.saveAsNew(Keys.DEFAULT_PROFILE));
+        assertEquals("توجد إعدادات بالاسم نفسه", saver.saveAsNew(Keys.DEFAULT_PROFILE));
         assertEquals("اكتب اسم", saver.saveAsNew("  "));
         assertEquals(1, draft.count()); // a refused name saves nothing
         assertNull(saver.saveAsNew(" الشغل "));

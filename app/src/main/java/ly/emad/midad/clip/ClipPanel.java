@@ -13,6 +13,7 @@ import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
@@ -32,8 +33,8 @@ import ly.emad.midad.kb.PanelHost;
  *  The host measures it EXACTLY as tall as the keys; the list scrolls inside that height and never grows it. */
 public final class ClipPanel implements Panel, ClipStore.Listener {
 
-    private static final String MSG_NO_IMAGES = "الخانة هذي ما تقبلش صور";
-    private static final String MSG_PERM = "اسمح بالصور باش تبان لقطات الشاشة";
+    private static final String MSG_NO_IMAGES = "هذه الخانة لا تقبل الصور";
+    private static final String MSG_PERM = "اسمح بالصور لتظهر لقطات الشاشة";
 
     private final PanelHost host;
     private final Context c;
@@ -156,7 +157,7 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
             tv.setContentDescription(t[1]);
             tv.setClickable(true);
             tv.setSoundEffectsEnabled(false);
-            tv.setOnClickListener(v -> { if (!id.equals(tab)) { tab = id; openActions = null; paintTabs(); rebuild(); } });
+            tv.setOnClickListener(v -> selectTab(id));
             tabBar.addView(tv, new LinearLayout.LayoutParams(-2, -1));
             tabViews.add(new Object[]{tv, id});
         }
@@ -179,7 +180,10 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
         list.setOrientation(LinearLayout.VERTICAL);
         list.setPadding(0, 0, 0, 0);
         scroll.addView(list, new ScrollView.LayoutParams(-1, -2));
-        root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1f));
+        // 3.1.5: the list sits in a frame that turns the page between the tabs by a sideways swipe
+        pager = new SwipeFrame(c);
+        pager.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
+        root.addView(pager, new LinearLayout.LayoutParams(-1, 0, 1f));
         scroll.setOnScrollChangeListener((v, x, y, ox, oy) -> scheduleChanged());
 
         // bottom bar, as in his screenshot: bin, gear, lock, plus from the left; the keyboard key (back to the letters) on the right
@@ -189,16 +193,16 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
         View line = new View(c);
         line.setBackgroundColor(cBarLine);
         bottom.addView(line, new FrameLayout.LayoutParams(-1, 1, Gravity.TOP));
-        tool(ClipIcons.TRASH, "trash", "امسح المنسوخ", v -> trash());
+        tool(ClipIcons.TRASH, "trash", "احذف المنسوخ", v -> trash());
         tool(ClipIcons.GEAR, "settings", "إعدادات الحافظة", v -> openSettings(null));
         lockBtn = tool(ClipIcons.LOCK, "lock", "قفل الحافظة", v -> toggleLock());
-        addPin = tool(ClipIcons.ADD, "add", "زيد", v -> onAdd());
+        addPin = tool(ClipIcons.ADD, "add", "أضف", v -> onAdd());
         for (int i = 0; i < tools.size(); i++) {
             FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(48), -1, Gravity.LEFT | Gravity.CENTER_VERTICAL);
             lp.leftMargin = dp(BAR_X[i] - 24f);
             bottom.addView((View) tools.get(i)[0], lp);
         }
-        back = iconButton(ClipIcons.KEYBOARD, cIcon, 0, "رجوع للحروف", v -> host.close());
+        back = iconButton(ClipIcons.KEYBOARD, cIcon, 0, "العودة إلى الحروف", v -> host.close());
         FrameLayout.LayoutParams bl = new FrameLayout.LayoutParams(dp(48), -1, Gravity.RIGHT | Gravity.CENTER_VERTICAL);
         bl.rightMargin = dp(KBD_RIGHT - 24f);
         bottom.addView(back, bl);
@@ -225,6 +229,141 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
         return t;
     }
 
+    private void selectTab(String id) {
+        if (id.equals(tab)) return;
+        tab = id;
+        openActions = null;
+        paintTabs();
+        rebuild();
+    }
+
+    // ------------------------------------------------------------------ 3.1.5 swipe between the tabs
+    private SwipeFrame pager;
+    private String lastSwipe = "";
+
+    /** Holds the list and turns the page between «الحافظة» and «الجمل المستخدمة» by a sideways swipe. The page follows the
+     *  finger, then lands on the next tab or springs back. It leaves alone: a vertical scroll (the list claims it first),
+     *  a pinned row being held and slid (it asks its parents not to take the touch), a slanted move (TabSwipe.starts) and
+     *  a picture strip that scrolls sideways itself. A tap on a row or a tab works as before: nothing moves under a tap. */
+    private final class SwipeFrame extends FrameLayout {
+        private final float slop = android.view.ViewConfiguration.get(c).getScaledTouchSlop();
+        private final float flingMin = android.view.ViewConfiguration.get(c).getScaledMinimumFlingVelocity() * 4f;
+        private float downX, downY;
+        private boolean swiping, blocked;
+        private String target;
+        private android.view.VelocityTracker vt;
+
+        SwipeFrame(Context cx) { super(cx); }
+
+        private boolean onSideScroller(float x, float y) {
+            // a picture strip (HorizontalScrollView) that can scroll keeps its own sideways drag
+            return findSide(scroll, x, y);
+        }
+
+        private boolean findSide(View v, float x, float y) {
+            if (v.getVisibility() != VISIBLE) return false;
+            int[] loc = new int[2], me = new int[2];
+            v.getLocationOnScreen(loc);
+            getLocationOnScreen(me);
+            float sx = x + me[0], sy = y + me[1];
+            if (sx < loc[0] || sx >= loc[0] + v.getWidth() || sy < loc[1] || sy >= loc[1] + v.getHeight()) return false;
+            if (v instanceof HorizontalScrollView && (v.canScrollHorizontally(1) || v.canScrollHorizontally(-1))) return true;
+            if (v instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) v;
+                for (int i = 0; i < g.getChildCount(); i++) if (findSide(g.getChildAt(i), x, y)) return true;
+            }
+            return false;
+        }
+
+        private void down(MotionEvent e) {
+            downX = e.getX();
+            downY = e.getY();
+            swiping = false;
+            target = null;
+            scroll.animate().cancel();
+            blocked = onSideScroller(downX, downY) || scroll.getTranslationX() != 0;
+            if (vt != null) vt.recycle();
+            vt = android.view.VelocityTracker.obtain();
+            vt.addMovement(e);
+        }
+
+        private boolean tryStart(MotionEvent e) {
+            if (blocked || swiping) return swiping;
+            float dx = e.getX() - downX, dy = e.getY() - downY;
+            if (!TabSwipe.starts(dx, dy, slop)) return false;
+            swiping = true;
+            downX = e.getX();          // count from here, so the page does not jump by the slop
+            if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
+            return true;
+        }
+
+        @Override public boolean onInterceptTouchEvent(MotionEvent e) {
+            switch (e.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN: down(e); return false;
+                case MotionEvent.ACTION_MOVE:
+                    if (vt != null) vt.addMovement(e);
+                    return tryStart(e);
+                case MotionEvent.ACTION_POINTER_DOWN: blocked = true; return false;   // a second finger: no page turn
+                default: return false;
+            }
+        }
+
+        @Override public boolean onTouchEvent(MotionEvent e) {
+            switch (e.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN: down(e); return true;   // a touch below the rows: still a page turn
+                case MotionEvent.ACTION_MOVE: {
+                    if (vt != null) vt.addMovement(e);
+                    if (!tryStart(e)) return true;
+                    float dx = e.getX() - downX;
+                    target = TabSwipe.target(tab, dx);
+                    scroll.setTranslationX(TabSwipe.follow(dx, target != null, getWidth()));
+                    return true;
+                }
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL: {
+                    if (!swiping) { recycle(); return true; }
+                    swiping = false;
+                    float dx = e.getX() - downX, vx = 0;
+                    if (vt != null) { vt.addMovement(e); vt.computeCurrentVelocity(1000); vx = vt.getXVelocity(); }
+                    recycle();
+                    String to = TabSwipe.target(tab, dx);
+                    boolean up = e.getActionMasked() == MotionEvent.ACTION_UP;
+                    if (up && TabSwipe.turns(dx, vx, getWidth(), flingMin, slop, to != null)) turn(to, dx > 0 ? 1 : -1);
+                    else { lastSwipe = to == null && Math.abs(dx) > slop ? "edge" : "back"; springBack(); }
+                    return true;
+                }
+                default: return true;
+            }
+        }
+
+        private void recycle() { if (vt != null) { vt.recycle(); vt = null; } }
+
+        private void springBack() {
+            scroll.animate().translationX(0).setDuration(180)
+                    .setInterpolator(new android.view.animation.DecelerateInterpolator()).withEndAction(ClipPanel.this::scheduleChanged);
+        }
+
+        /** The page leaves the way the finger went, the new tab's page comes in from the other side. With animations off
+         *  in the phone's settings (reduce motion) the tab simply changes. */
+        private void turn(String to, int dir) {
+            lastSwipe = "switch " + to;
+            float w = getWidth();
+            if (!android.animation.ValueAnimator.areAnimatorsEnabled() || w <= 0) {
+                scroll.setTranslationX(0);
+                selectTab(to);
+                return;
+            }
+            scroll.animate().translationX(dir * w).setDuration(140)
+                    .setInterpolator(new android.view.animation.AccelerateInterpolator()).withEndAction(() -> {
+                        selectTab(to);
+                        scroll.setTranslationX(-dir * w);
+                        scroll.animate().translationX(0).setDuration(180)
+                                .setInterpolator(new android.view.animation.DecelerateInterpolator())
+                                .withEndAction(ClipPanel.this::scheduleChanged);
+                    });
+        }
+    }
+
     private void paintTabs() {
         for (Object[] t : tabViews) { View v = (View) t[0]; v.setSelected(t[1].equals(tab)); v.invalidate(); }
         // the lock: black like his screenshot when off, the accent blue when on
@@ -246,7 +385,7 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
                     .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
             if (newIn != null && !"phrases".equals(newIn)) i.putExtra("tab_new", newIn);
             c.startActivity(i);
-        } catch (Throwable t) { flash("ما قدرتش نفتح الإعدادات"); }
+        } catch (Throwable t) { flash("تعذّر فتح الإعدادات"); }
     }
 
     /** 🔒 on / off. Turning it off needs the phone's lock first when it is locked. */
@@ -254,10 +393,10 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
         if (!lockOn()) {
             Prefs.put(c, Prefs.CLIP_LOCK, true);
             ClipTabs.unlocked();   // stays open now; locks when he leaves the field
-            flash("الحافظة تتقفل لما تطلع من الخانة 🔒");
+            flash("تُقفل الحافظة عند الخروج من الخانة 🔒");
         } else if (ClipTabs.isOpen()) {
             Prefs.put(c, Prefs.CLIP_LOCK, false);
-            flash("القفل طفى");
+            flash("أُوقف القفل");
         } else unlock();
         paintTabs();
         rebuild();
@@ -267,17 +406,17 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
         try {
             c.startActivity(new android.content.Intent().setClassName(c, "ly.emad.midad.app.UnlockActivity")
                     .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_ACTIVITY_NO_ANIMATION));
-        } catch (Throwable t) { flash("ما قدرتش نفتح القفل"); }
+        } catch (Throwable t) { flash("تعذّر فتح القفل"); }
     }
 
     /** 🗑: asks once (a second tap within 3 s), then every copy goes and the pinned stay. */
     private void trash() {
-        if (!"clip".equals(tab)) { flash("المسح للحافظة بس، وكل جملة تتمسح من ⋮ متاعها"); return; }
+        if (!"clip".equals(tab)) { flash("الحذف للحافظة فقط، وتُحذف كل جملة من ⋮ الخاصة بها"); return; }
         long now = android.os.SystemClock.uptimeMillis();
-        if (now - trashArmed > 3000) { trashArmed = now; flash("اضغط 🗑 مرة ثانية باش يتمسح المنسوخ، والمثبّت يقعد"); return; }
+        if (now - trashArmed > 3000) { trashArmed = now; flash("اضغط 🗑 مرة أخرى لحذف المنسوخ، ويبقى المثبّت"); return; }
         trashArmed = 0;
         ClipStore.clearUnpinned(c);
-        flash("تمسح المنسوخ، والمثبّت قعد ✓");
+        flash("حُذف المنسوخ، وبقي المثبّت ✓");
     }
 
     // ------------------------------------------------------------------ Panel
@@ -293,6 +432,9 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
         msg.setVisibility(View.GONE);
         tab = "clip";
         trashArmed = 0;
+        lastSwipe = "";
+        scroll.animate().cancel();
+        scroll.setTranslationX(0);
         paintTabs();
         ClipStore.addListener(this);
         shotsLoaded = false;
@@ -385,7 +527,7 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
 
         if (idx == 0 && !hasShots) {
             TextView e = new TextView(c);
-            e.setText("ما فيش منسوخ لين توا");
+            e.setText("لا يوجد منسوخ حتى الآن");
             e.setTextColor(cTabText);
             e.setTextSize(15);
             e.setGravity(Gravity.CENTER);
@@ -500,8 +642,8 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
         else addAct(a, "ثبّت", "pin", true, () -> { openActions = null; toTop = true; ClipStore.pin(c, it.id, true); });
         if (inPinnedList) {
             int i = pinnedShown.indexOf(it);
-            if (i > 0) addAct(a, "طلّع فوق", "up", false, () -> movePinned(it, -1));
-            if (i < view.pinned.size() - 1) addAct(a, "نزّل تحت", "down", false, () -> movePinned(it, 1));
+            if (i > 0) addAct(a, "انقل للأعلى", "up", false, () -> movePinned(it, -1));
+            if (i < view.pinned.size() - 1) addAct(a, "انقل للأسفل", "down", false, () -> movePinned(it, 1));
         }
         addAct(a, "احذف", "delete", false, () -> { openActions = null; ClipStore.delete(c, it.id); });
         return a;
@@ -536,14 +678,14 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
         aboveTop.setVisibility(View.GONE);
         if (locked()) {
             TextView e = new TextView(c);
-            e.setText("🔒\nالحافظة مقفولة");
+            e.setText("🔒\nالحافظة مقفلة");
             e.setTextColor(col[2]);
             e.setTextSize(16);
             e.setGravity(Gravity.CENTER);
             e.setLineSpacing(0, 1.2f);
             e.setPadding(dp(16), dp(18), dp(16), dp(10));
             list.addView(e, new LinearLayout.LayoutParams(-1, -2));
-            TextView open = chip("افتح ببصمتك ولا قفل تليفونك", true);
+            TextView open = chip("افتح ببصمتك أو بقفل هاتفك", true);
             open.setTextSize(14.5f);
             open.setOnClickListener(v -> unlock());
             LinearLayout.LayoutParams ol = new LinearLayout.LayoutParams(-2, -2);
@@ -570,7 +712,7 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
         host.restyle(root);
         if (l.isEmpty()) {
             TextView e = new TextView(c);
-            e.setText("زيد جملك من الإعدادات\n＋ تحت تفتح صفحة «الاختصارات»");
+            e.setText("أضف جملك من الإعدادات\n＋ بالأسفل يفتح صفحة «الاختصارات»");
             e.setTextColor(cTabText);
             e.setTextSize(15);
             e.setGravity(Gravity.CENTER);
@@ -615,7 +757,7 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
         }
         card.setOnClickListener(v -> {
             try { host.editor().commit(text); } catch (Throwable ignored) { }
-            flash("تكتبت ✓");
+            flash("كُتبت ✓");
             host.changed();
         });
         wrap.addView(card, new LinearLayout.LayoutParams(-1, dp(ROW_H)));
@@ -703,7 +845,7 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
     private void paste(ClipRules.Item it) {
         try { host.editor().commit(it.text); } catch (Throwable ignored) { }
         ClipStore.onPasted(c, it.id);
-        flash("تلصّق ✓");
+        flash("أُلصق ✓");
         host.changed();
     }
 
@@ -712,10 +854,10 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
             if (!shown) return;
             boolean ok = false;
             if (f != null) try { ok = host.editor().commitImage(f, s.mime); } catch (Throwable ignored) { }
-            if (!ok) flash(f == null ? "ما قدرناش نقروا الصورة" : MSG_NO_IMAGES);
+            if (!ok) flash(f == null ? "تعذّرت قراءة الصورة" : MSG_NO_IMAGES);
             else {
                 Screens.markUsed(c, s);
-                flash("تبعتت الصورة ✓");
+                flash("أُرسلت الصورة ✓");
                 rebuild();
             }
         });
@@ -728,7 +870,7 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
                     .putExtra("page", "clipboard").putExtra("pin_new", true)
                     .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
             c.startActivity(i);
-        } catch (Throwable t) { flash("ما قدرناش نفتحوا الإعدادات"); }
+        } catch (Throwable t) { flash("تعذّر فتح الإعدادات"); }
     }
 
     private void toggleActions(String id) {
@@ -941,6 +1083,8 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
         }
         if (message != null) sb.append("clip_msg ").append(clean(message)).append('\n');
         sb.append("clip_tab_on ").append(tab).append('\n');
+        if (!lastSwipe.isEmpty()) sb.append("clip_swipe ").append(lastSwipe).append('\n');
+        sb.append("clip_page_x ").append(Math.round(scroll.getTranslationX())).append('\n');
         if (locked()) sb.append("clip_locked 1\n");
         for (Object[] t : tabViews) {
             p = center((View) t[0], null);
@@ -987,12 +1131,12 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
 
     static String ago(long t) {
         long s = Math.max(0, (System.currentTimeMillis() - t) / 1000);
-        if (s < 60) return "توّا";
+        if (s < 60) return "الآن";
         long m = s / 60;
-        if (m < 60) return "قبل " + m + " د";
+        if (m < 60) return "منذ " + m + " د";
         long hrs = m / 60;
-        if (hrs < 24) return "قبل " + hrs + " س";
+        if (hrs < 24) return "منذ " + hrs + " س";
         long days = hrs / 24;
-        return days == 1 ? "قبل يوم" : days == 2 ? "قبل يومين" : "قبل " + days + " أيام";
+        return days == 1 ? "منذ يوم" : days == 2 ? "منذ يومين" : "منذ " + days + " أيام";
     }
 }

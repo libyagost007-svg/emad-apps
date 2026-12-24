@@ -53,7 +53,7 @@ final class TextMenu implements Panel {
             (i < 2 ? r1 : r2).addView(b, cell(d));
         }
         TextView back = button(c, "أبج", col, true, d);
-        back.setContentDescription("رجوع للحروف");
+        back.setContentDescription("العودة إلى الحروف");
         back.setOnClickListener(v -> host.close());
         r3.addView(back, cell(d));
     }

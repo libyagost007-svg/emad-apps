@@ -33,7 +33,7 @@ final class ThemesPage extends Page {
 
     @Override String id() { return "themes"; }
 
-    @Override String title() { return "الثيمات"; }
+    @Override String title() { return "السمات"; }
 
     @Override View build() {
         col = column();
@@ -45,7 +45,7 @@ final class ThemesPage extends Page {
         List<View> tm = new ArrayList<>();
         tm.add(cell(Look.TAMAM, "تمام", plainCard(Look.TAMAM)));
         col.addView(grid(tm));
-        backRow = Ui.secondary(c, "رجّع شكلي قبل تمام", v -> {
+        backRow = Ui.secondary(c, "استعد شكلي قبل تمام", v -> {
             String prev = d.s(Prefs.TAMAM_PREV, "");
             d.put(Prefs.THEME, prev == null ? "" : prev);
             mark();
@@ -116,7 +116,7 @@ final class ThemesPage extends Page {
         t.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
         Ui.ellipsize(t, 1);
         cell.addView(t, Ui.lpm(Ui.MATCH, Ui.WRAP, c, 0, 6, 0, 0));
-        cell.setContentDescription("ثيم " + name);
+        cell.setContentDescription("سمة " + name);
         cell.setOnClickListener(v -> {
             String cur = d.s(Prefs.THEME, "");
             // keep the look he had, for «رجّع شكلي قبل تمام»

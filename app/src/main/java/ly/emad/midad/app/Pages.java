@@ -23,9 +23,9 @@ final class Pages {
 
     /** Page ids (deep link `--es page <id>`) and titles in the order of the home list. */
     static final String[][] ALL = {
-            {"themes", "الثيمات"}, {"style", "اللون والخط والشريط"}, {"editor", "الترتيب وتعديل الأزرار"}, {"typing", "الكتابة والاقتراحات"},
-            {"phrases", "الاختصارات"}, {"clipboard", "الحافظة"}, {"emoji", "الإيموجي"}, {"motion", "الحركة والسرعة"},
-            {"languages", "اللغات وزر المسافة"}, {"translate", "الترجمة العايمة"}, {"feedback", "الصوت والاهتزاز"},
+            {"themes", "السمات"}, {"style", "اللون والخط والشريط"}, {"editor", "الترتيب وتعديل الأزرار"}, {"typing", "الكتابة والاقتراحات"},
+            {"phrases", "الاختصارات"}, {"clipboard", "الحافظة"}, {"emoji", "الرموز التعبيرية"}, {"motion", "الحركة والسرعة"},
+            {"languages", "اللغات وزر المسافة"}, {"translate", "الترجمة العائمة"}, {"feedback", "الصوت والاهتزاز"},
             {"profiles", "الإعدادات المحفوظة"}};
 
     static String title(String id) {
@@ -60,16 +60,16 @@ final class Pages {
             LinearLayout col = column();
             col.addView(Ui.section(c, "الاقتراحات"));
             col.addView(group(
-                    slider(Prefs.SUG_COUNT, 3, 1, 7, 1, "", "عدد الاقتراحات", "كم كلمة تبان فوق الحروف"),
-                    sw(Prefs.LY_EAST, true, "كلمات ليبية شرقاوية", "من القاموس الليبي، تبان في الاقتراحات"),
-                    sw(Prefs.LY_WEST, true, "كلمات ليبية غرباوية", null),
-                    sw(Prefs.PREFIX_LEARN, true, "يتعلم من أول حرفين", "الكلمة اللي تختارها تطلع أول مرة الجاية لما تكتب نفس أول حرفين")));
+                    slider(Prefs.SUG_COUNT, 3, 1, 7, 1, "", "عدد الاقتراحات", "عدد الكلمات التي تظهر فوق الحروف"),
+                    sw(Prefs.LY_EAST, true, "كلمات ليبية شرقية", "من القاموس الليبي، وتظهر في الاقتراحات"),
+                    sw(Prefs.LY_WEST, true, "كلمات ليبية غربية", null),
+                    sw(Prefs.PREFIX_LEARN, true, "يتعلم من أول حرفين", "تظهر الكلمة التي تختارها أولًا في المرة القادمة عندما تكتب الحرفين الأولين نفسيهما")));
             col.addView(Ui.section(c, "التصحيح"));
-            col.addView(group(sw(Prefs.AUTOCORRECT, true, "التصحيح التلقائي", "يصلّح الغلطات وما يغيرش الكلمات الليبية للفصحى")));
+            col.addView(group(sw(Prefs.AUTOCORRECT, true, "التصحيح التلقائي", "يصحّح الأخطاء ولا يغيّر الكلمات الليبية إلى الفصحى")));
             col.addView(Ui.section(c, "الأزرار"));
             col.addView(group(
-                    sw(Prefs.NUMBER_ROW, true, "صف الأرقام", "صف 1 لين 0 فوق الحروف"),
-                    sw(Prefs.SYMBOL_HINTS, true, "الرموز في زوايا الحروف", "تنكتب بالضغط المطوّل والاختيار")));
+                    sw(Prefs.NUMBER_ROW, true, "صف الأرقام", "صف من 1 إلى 0 فوق الحروف"),
+                    sw(Prefs.SYMBOL_HINTS, true, "الرموز في زوايا الحروف", "تُكتب بالضغط المطوّل والاختيار")));
             return scroll(col);
         }
     }
@@ -87,52 +87,52 @@ final class Pages {
             LinearLayout col = column();
             col.addView(Ui.section(c, "مدة بقاء المنسوخ"));
             col.addView(group(
-                    choice(Prefs.CLIP_KEEP, "7d", "يقعد المنسوخ قداش", "المثبّت ما يمشيش أبداً",
+                    choice(Prefs.CLIP_KEEP, "7d", "مدة بقاء المنسوخ", "المثبّت لا يُحذف أبدًا",
                             new String[][]{{"1h", "ساعة"}, {"1d", "يوم"}, {"3d", "3 أيام"}, {"7d", "أسبوع"}, {"30d", "شهر"}, {"forever", "للأبد"}}),
                     slider(Prefs.CLIP_MAX, 50, 10, 200, 10, "", "أقصى عدد للمنسوخ",
-                            "لما يكمل، الجديد يكتب على أقدم واحد مش مثبّت")));
-            col.addView(Ui.section(c, "آخر نسخ"));
+                            "عند الامتلاء يحلّ الجديد محل أقدم عنصر غير مثبّت")));
+            col.addView(Ui.section(c, "آخر منسوخ"));
             col.addView(group(
-                    sw(Prefs.CLIP_CHIP, true, "آخر نسخ في الشريط", "حبة بيضاء في أول الشريط، تضغطها تتلصق، و× تخفيها لين تنسخ حاجة جديدة"),
-                    sw(Prefs.CLIP_LAST_TOP, false, "آخر نسخ فوق التبويبات", "في الحافظة يبان فوق الشريط اللي فيه «أبج» وما يمشيش مع التمرير")));
+                    sw(Prefs.CLIP_CHIP, true, "آخر منسوخ في الشريط", "زر أبيض في بداية الشريط، يُلصق عند الضغط عليه، وتخفيه × حتى تنسخ شيئًا جديدًا"),
+                    sw(Prefs.CLIP_LAST_TOP, false, "آخر منسوخ فوق التبويبات", "يظهر في الحافظة فوق الشريط الذي فيه «أبج» ولا يتحرك مع التمرير")));
             col.addView(Ui.section(c, "ثبّت نص جديد"));
             LinearLayout pin = Ui.vbox(c);
             pin.setPadding(Ui.dp(c, 16), Ui.dp(c, 10), Ui.dp(c, 16), Ui.dp(c, 12));
-            pinField = Ui.field(c, "اكتب النص اللي تبي تثبّته", "نص جديد للمثبّتة");
+            pinField = Ui.field(c, "اكتب النص الذي تريد تثبيته", "نص جديد للمثبّت");
             pinField.setMinLines(2);
             pin.addView(pinField, Ui.lp(Ui.MATCH, Ui.WRAP));
             pin.addView(Ui.primary(c, "ثبّت النص", v -> {
                 String t = pinField.getText().toString();
-                if (t.trim().isEmpty()) { a.toast("اكتب النص الأول"); return; }
+                if (t.trim().isEmpty()) { a.toast("اكتب النص أولًا"); return; }
                 if (ly.emad.midad.clip.ClipStore.addPinned(a, t)) {
                     pinField.setText("");
                     a.hideKeyboard();
-                    a.toast("تثبّت ✓ يبان في المثبّتة في الحافظة");
+                    a.toast("تم التثبيت ✓ ويظهر ضمن المثبّت في الحافظة");
                 }
             }), Ui.lpm(Ui.MATCH, Ui.WRAP, c, 0, 8, 0, 0));
             col.addView(group(pin));
             if (a.takePinNew()) pinField.post(() -> { pinField.requestFocus(); a.showKeyboard(pinField); });
             a.takeTabNew();  // 3.1.3: «جمل مزخرفة» / «حب» are gone from the clipboard (his sentences stay saved, unshown)
             col.addView(Ui.section(c, "قفل الحافظة"));
-            col.addView(group(sw(Prefs.CLIP_LOCK, false, "قفل الحافظة 🔒", "تفتحها ببصمتك ولا قفل تليفونك، وتتقفل لما تطلع من الخانة")));
+            col.addView(group(sw(Prefs.CLIP_LOCK, false, "قفل الحافظة 🔒", "تُفتح ببصمتك أو بقفل هاتفك، وتُقفل عند الخروج من الخانة")));
             col.addView(Ui.section(c, "صور الشاشة"));
             LinearLayout perm = Ui.hbox(c);
             perm.setPadding(Ui.dp(c, 18), Ui.dp(c, 10), Ui.dp(c, 18), Ui.dp(c, 12));
             permState = Ui.text(c, "", 14, 600, Ui.TEXT2);
             perm.addView(permState, Ui.lp(0, Ui.WRAP, 1));
-            permBtn = Ui.secondary(c, "اسمح بالوصول للصور", v -> a.askPhotos());
+            permBtn = Ui.secondary(c, "اسمح بالوصول إلى الصور", v -> a.askPhotos());
             perm.addView(permBtn);
-            col.addView(group(sw(Prefs.CLIP_SCREENS, true, "صور الشاشة تبان في الحافظة",
-                    "آخر لقطة شاشة بس تبان مع المنسوخ، وتختفي من الحافظة أول ما تبعثها"), perm));
+            col.addView(group(sw(Prefs.CLIP_SCREENS, true, "تظهر صور الشاشة في الحافظة",
+                    "تظهر آخر لقطة شاشة فقط مع المنسوخ، وتختفي من الحافظة فور إرسالها"), perm));
             refresh();
             return scroll(col);
         }
         void refresh() {
             if (permState == null) return;
             boolean ok = photosAllowed(a);
-            permState.setText(ok ? "إذن الصور: مسموح ✓" : "إذن الصور: مش مسموح");
+            permState.setText(ok ? "إذن الصور: مسموح ✓" : "إذن الصور: غير مسموح");
             permState.setTextColor(ok ? Ui.OK : Ui.WARN);
-            permState.setContentDescription(ok ? "إذن الصور مسموح" : "إذن الصور مش مسموح");
+            permState.setContentDescription(ok ? "إذن الصور مسموح" : "إذن الصور غير مسموح");
             permBtn.setVisibility(ok ? View.GONE : View.VISIBLE);
         }
         @Override void onResume() { refresh(); }
@@ -155,7 +155,7 @@ final class Pages {
             LinearLayout col = column();
             col.addView(Ui.section(c, "لون مِداد"));
             col.addView(group(swatches()));
-            col.addView(noteBox("الحواف والأزرار المختارة والعدسة وزر الإدخال تولّي باللون هذا. الثيمات تقعد بألوانها."));
+            col.addView(noteBox("تأخذ الحواف والأزرار المختارة والعدسة وزر الإدخال هذا اللون، وتبقى السمات بألوانها."));
             col.addView(Ui.section(c, "الخط"));
             String[][] fonts = new String[ly.emad.midad.core.Style.FONTS.length][];
             for (int i = 0; i < fonts.length; i++) fonts[i] = ly.emad.midad.core.Style.FONTS[i].clone();
@@ -163,10 +163,10 @@ final class Pages {
             sample.setPadding(Ui.dp(c, 18), Ui.dp(c, 4), Ui.dp(c, 18), Ui.dp(c, 14));
             sample.setContentDescription("مثال الخط");
             col.addView(group(choice(Prefs.FONT, ly.emad.midad.core.Style.DEFAULT_FONT, "خط صفحات الإعدادات",
-                    "لصفحات مِداد بس. الكيبورد يقعد بخط التليفون زي ما كان. «آيفون القديم» أقرب بديل مجاني لخط iOS 7، و«آريل» هو Arimo بنفس مقاسات آريل", fonts), sample));
+                    "لصفحات مِداد فقط، وتبقى لوحة المفاتيح بخط الهاتف كما كانت. «آيفون القديم» أقرب بديل مجاني لخط iOS 7، و«آريل» هو Arimo بمقاسات آريل نفسها", fonts), sample));
             col.addView(Ui.section(c, "الشريط"));
-            col.addView(group(sw(Prefs.EDIT_ROW, true, "أزرار تحديد الكل ونسخ ولصق", "صف فوق الشريط، تخفيه وتظهره من هني")));
-            col.addView(noteBox("جرّب في الكيبورد اللي تحت: كل تغيير يبان على طول."));
+            col.addView(group(sw(Prefs.EDIT_ROW, true, "أزرار تحديد الكل ونسخ ولصق", "صف فوق الشريط، تخفيه وتظهره من هنا")));
+            col.addView(noteBox("جرّب في لوحة المفاتيح بالأسفل: يظهر كل تغيير فورًا."));
             return scroll(col);
         }
 
@@ -212,23 +212,23 @@ final class Pages {
             for (int i = 0; i < fx.length; i++) fx[i] = new String[]{ly.emad.midad.kb.PressFx.EFFECTS[i], ly.emad.midad.kb.PressFx.NAMES[i]};
             col.addView(group(
                     choice(Prefs.PRESS_EFFECT, "dark", "تأثير الضغط", null, fx),
-                    slider(Prefs.PRESS_SPEED, 100, 25, 300, 5, "%", "سرعة تأثير الضغط على الحرف", "أكثر = أسرع، والحرف ينكتب على طول")));
+                    slider(Prefs.PRESS_SPEED, 100, 25, 300, 5, "%", "سرعة تأثير الضغط على الحرف", "أكثر = أسرع، ويُكتب الحرف فورًا")));
             col.addView(Ui.section(c, "الحرف فوق الزر"));
             col.addView(group(
-                    sw(Prefs.PREVIEW, true, "يبان الحرف فوق الزر", "لما تضغط على حرف يكبر فوقه"),
+                    sw(Prefs.PREVIEW, true, "يظهر الحرف فوق الزر", "عند الضغط على حرف يكبر فوقه"),
                     slider(Prefs.PREVIEW_SPEED, 100, 25, 300, 5, "%", "سرعة ظهور المنبثق فوق الزر", "أكثر = أسرع")));
             col.addView(Ui.section(c, "الضغط المطوّل"));
             col.addView(group(
-                    slider(Prefs.LONG_MS, 350, 150, 900, 50, " ms", "مدة الضغط المطوّل", "قداش تستنى قبل ما تطلع القائمة"),
+                    slider(Prefs.LONG_MS, 350, 150, 900, 50, " ms", "مدة الضغط المطوّل", "مدة الانتظار قبل ظهور القائمة"),
                     slider(Prefs.POPUP_SPEED, 100, 25, 300, 5, "%", "سرعة القائمة المنبثقة", "أكثر = أسرع"),
                     choice(Prefs.POPUP_EFFECT, "expand", "شكل الانبثاق", null,
-                            new String[][]{{"expand", "تكبير"}, {"slide", "انزلاق"}, {"fade", "تلاشي"}, {"bounce", "نطّة"}, {"none", "بدون"}})));
+                            new String[][]{{"expand", "تكبير"}, {"slide", "انزلاق"}, {"fade", "تلاشي"}, {"bounce", "قفزة"}, {"none", "بدون"}})));
             col.addView(Ui.section(c, "تبديل اللغة"));
             col.addView(group(
                     choice(Prefs.LANG_EFFECT, "slide", "تأثير تبديل اللغة", null,
                             new String[][]{{"slide", "انزلاق"}, {"fade", "تلاشي"}, {"flip", "قلب"}, {"zoom", "تكبير"}, {"cube", "مكعب"}, {"none", "بدون"}}),
                     slider(Prefs.LANG_SPEED, 100, 25, 300, 5, "%", "سرعة تأثير تبديل اللغة", "أكثر = أسرع")));
-            col.addView(noteBox("جرّب في الكيبورد اللي تحت: كل تغيير يبان على طول."));
+            col.addView(noteBox("جرّب في لوحة المفاتيح بالأسفل: يظهر كل تغيير فورًا."));
             return scroll(col);
         }
     }
@@ -243,18 +243,18 @@ final class Pages {
         @Override View build() {
             LinearLayout col = column();
             col.addView(Ui.section(c, "اللغات"));
-            col.addView(group(choice(Prefs.LANGS, "ar,en", "لغات الكيبورد", null,
-                    new String[][]{{"ar", "العربية بس"}, {"ar,en", "العربية والإنجليزي"}})));
+            col.addView(group(choice(Prefs.LANGS, "ar,en", "لغات لوحة المفاتيح", null,
+                    new String[][]{{"ar", "العربية فقط"}, {"ar,en", "العربية والإنجليزية"}})));
             col.addView(Ui.section(c, "تبديل اللغة"));
-            col.addView(group(choice(Prefs.LANG_SWITCH, "both", "كيف تبدّل اللغة", "سحب المسافة يمين أو يسار، أو زر اللغة",
-                    new String[][]{{"swipe", "سحب المسافة"}, {"key", "زر اللغة"}, {"both", "الزوز"}})));
+            col.addView(group(choice(Prefs.LANG_SWITCH, "both", "طريقة تبديل اللغة", "سحب المسافة يمينًا أو يسارًا، أو زر اللغة",
+                    new String[][]{{"swipe", "سحب المسافة"}, {"key", "زر اللغة"}, {"both", "كلاهما"}})));
             warn = Ui.text(c, "", 13, 600, Ui.WARN);
             warn.setPadding(Ui.dp(c, 24), Ui.dp(c, 4), Ui.dp(c, 24), Ui.dp(c, 4));
             col.addView(warn);
             col.addView(Ui.section(c, "عدسة التكبير"));
             col.addView(group(sw(Prefs.LENS, true, "عدسة التكبير على المسافة",
-                    "سحب سريع على المسافة = تبديل اللغة. اضغط واستنى واسحب = العدسة تكبّر الحروف والمؤشر يتحرك حرف حرف، "
-                            + "ولو طلعت صبعك فوق الحروف يتحرك كلمة كلمة. ترفع صبعك تختفي العدسة.")));
+                    "سحب سريع على المسافة = تبديل اللغة. اضغط وانتظر ثم اسحب = تكبّر العدسة الحروف ويتحرك المؤشر حرفًا حرفًا، "
+                            + "وإذا حرّكت إصبعك إلى الحروف يتحرك كلمةً كلمة، وعند رفع إصبعك تختفي العدسة.")));
             listen(this::check);
             check();
             return scroll(col);
@@ -265,9 +265,9 @@ final class Pages {
             String w = "";
             boolean two = d.s(Prefs.LANGS, "ar,en").contains("en");
             String sw = d.s(Prefs.LANG_SWITCH, "both");
-            if (!two) w = "لغة وحدة بس: تبديل اللغة ما يخدمش لين تزيد الإنجليزي.";
+            if (!two) w = "لغة واحدة فقط: لا يعمل تبديل اللغة حتى تضيف الإنجليزية.";
             else if (!"swipe".equals(sw) && !hasLangKey(Keyboard.design(d)))
-                w = "ترتيبك ما فيهاش زر «تبديل اللغة»، فالسحب على المسافة يبقى يبدّل اللغة لين تزيده من «الترتيب وتعديل الأزرار» ← «إضافة زر».";
+                w = "ترتيبك لا يحتوي على زر «تبديل اللغة»، لذا يبقى السحب على المسافة يبدّل اللغة حتى تضيفه من «الترتيب وتعديل الأزرار» ← «إضافة زر».";
             warn.setText(w);
             warn.setVisibility(w.isEmpty() ? View.GONE : View.VISIBLE);
         }
@@ -286,7 +286,7 @@ final class Pages {
 
         Translate(MainActivity a) { super(a); }
         @Override String id() { return "translate"; }
-        @Override String title() { return "الترجمة العايمة"; }
+        @Override String title() { return "الترجمة العائمة"; }
         @Override View build() {
             LinearLayout col = column();
             col.addView(Ui.section(c, "زر الترجمة"));
@@ -298,26 +298,26 @@ final class Pages {
                 try {
                     a.startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + a.getPackageName())));
                 } catch (Throwable t) {
-                    a.toast("ما قدرتش نفتح الإعداد");
+                    a.toast("تعذّر فتح الإعداد");
                 }
             });
             perm.addView(btn);
             col.addView(group(
-                    sw(Prefs.FLOAT_TRANSLATE, false, "زر ترجمة عايم بعد النسخ", "أول ما تنسخ نص في أي تطبيق يطلع زر صغير يترجمه"),
-                    choice(Prefs.TRANSLATE_DIR, ly.emad.midad.clip.Translate.target(d), "يترجم لـ",
-                            "تلقائي: العربي للإنجليزي، وأي لغة ثانية للعربي",
-                            new String[][]{{"auto", "تلقائي"}, {"en", "الإنجليزي"}, {"ar", "العربي"}, {"fr", "الفرنسي"}, {"it", "الإيطالي"}, {"tr", "التركي"}}),
+                    sw(Prefs.FLOAT_TRANSLATE, false, "زر ترجمة عائم بعد النسخ", "عند نسخ نص في أي تطبيق يظهر زر صغير لترجمته"),
+                    choice(Prefs.TRANSLATE_DIR, ly.emad.midad.clip.Translate.target(d), "يترجم إلى",
+                            "تلقائي: العربية إلى الإنجليزية، وأي لغة أخرى إلى العربية",
+                            new String[][]{{"auto", "تلقائي"}, {"en", "الإنجليزية"}, {"ar", "العربية"}, {"fr", "الفرنسية"}, {"it", "الإيطالية"}, {"tr", "التركية"}}),
                     perm));
-            col.addView(noteBox("الزر يبيله إذن «الظهور فوق التطبيقات». أول ترجمة تنزّل ملف اللغة مرة وحدة."));
+            col.addView(noteBox("يحتاج الزر إلى إذن «الظهور فوق التطبيقات»، وتنزّل أول ترجمة ملف اللغة مرة واحدة."));
             refresh();
             return scroll(col);
         }
         void refresh() {
             if (state == null) return;
             boolean ok = Settings.canDrawOverlays(a);
-            state.setText(ok ? "الظهور فوق التطبيقات: مسموح ✓" : "الظهور فوق التطبيقات: مش مسموح");
+            state.setText(ok ? "الظهور فوق التطبيقات: مسموح ✓" : "الظهور فوق التطبيقات: غير مسموح");
             state.setTextColor(ok ? Ui.OK : Ui.WARN);
-            state.setContentDescription(ok ? "الظهور فوق التطبيقات مسموح" : "الظهور فوق التطبيقات مش مسموح");
+            state.setContentDescription(ok ? "الظهور فوق التطبيقات مسموح" : "الظهور فوق التطبيقات غير مسموح");
             btn.setVisibility(ok ? View.GONE : View.VISIBLE);
         }
         @Override void onResume() { refresh(); }
@@ -330,7 +330,7 @@ final class Pages {
         @Override String title() { return "الصوت والاهتزاز"; }
         @Override View build() {
             LinearLayout col = column();
-            col.addView(Ui.section(c, "لما تضغط زر"));
+            col.addView(Ui.section(c, "عند الضغط على زر"));
             col.addView(group(
                     sw(Prefs.SOUND, false, "صوت الأزرار", null),
                     sw(Prefs.VIBRATE, true, "اهتزاز الأزرار", null)));

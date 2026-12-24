@@ -86,17 +86,17 @@ final class PhrasesPage extends Page {
     @Override View build() {
         LinearLayout col = column();
         col.addView(Ui.section(c, "اختصاراتك"));
-        col.addView(noteBox("تكتب الحروف، تطلع الجملة أول اقتراح فوق الكيبورد، تضغط عليها تتبدّل الحروف بالجملة. "
-                + "كل الجمل هنا تبان في الحافظة تحت «الجمل المستخدمة»، وجملة من غير حروف تبان هناك بس."));
+        col.addView(noteBox("عندما تكتب الحروف تظهر الجملة أول اقتراح فوق لوحة المفاتيح، وعند الضغط عليها تُستبدل الحروف بالجملة. "
+                + "تظهر كل الجمل هنا في الحافظة تحت «الجمل المستخدمة»، والجملة التي بلا حروف تظهر هناك فقط."));
         list = Ui.vbox(c);
         col.addView(list, Ui.lpm(Ui.MATCH, Ui.WRAP, c, 14, 4, 14, 6));
         col.addView(Ui.section(c, "اختصار جديد"));
         LinearLayout form = Ui.cardBox(c);
-        keyField = Ui.field(c, "الحروف (مثلاً الس) ولا خليها فاضية", "الحروف");
+        keyField = Ui.field(c, "الحروف (مثلًا الس) أو اتركها فارغة", "الحروف");
         keyField.setFilters(new InputFilter[]{LETTERS, new InputFilter.LengthFilter(12)});
         keyField.setSingleLine(true);
         form.addView(keyField, Ui.lp(Ui.MATCH, Ui.WRAP));
-        phraseField = Ui.field(c, "الجملة اللي تطلع", "الجملة");
+        phraseField = Ui.field(c, "الجملة التي تظهر", "الجملة");
         phraseField.setMaxLines(4);
         form.addView(phraseField, Ui.lpm(Ui.MATCH, Ui.WRAP, c, 0, 8, 0, 0));
         err = Ui.text(c, "", 13, 600, Ui.DANGER);
@@ -121,7 +121,7 @@ final class PhrasesPage extends Page {
         list.removeAllViews();
         List<Item> l = read(d);
         if (l.isEmpty()) {
-            TextView t = Ui.note(c, "ما فيش اختصارات. زيد واحد من تحت.");
+            TextView t = Ui.note(c, "لا توجد اختصارات. أضف واحدًا من الأسفل.");
             t.setPadding(Ui.dp(c, 10), Ui.dp(c, 8), Ui.dp(c, 10), Ui.dp(c, 8));
             list.addView(t);
         }
@@ -151,7 +151,7 @@ final class PhrasesPage extends Page {
                 d.put(Prefs.PHRASES, json(cur));
                 if (editing == idx) stopEditing(); else if (editing > idx) editing--;
                 fill();
-                a.toast("انحذف «" + name + "»");
+                a.toast("حُذف «" + name + "»");
             });
             del.setTextColor(Ui.DANGER);
             row.addView(del, dl);
@@ -191,8 +191,8 @@ final class PhrasesPage extends Page {
         List<Item> l = read(d);
         if (problem == null) for (int i = 0; i < l.size(); i++) {
             if (i == editing) continue;
-            if (!k.isEmpty() && l.get(i).k.equals(k)) { problem = "الحروف «" + k + "» عندها اختصار؛ عدّله من القائمة"; break; }
-            if (k.isEmpty() && l.get(i).k.isEmpty() && l.get(i).v.equals(v)) { problem = "الجملة هذي موجودة"; break; }
+            if (!k.isEmpty() && l.get(i).k.equals(k)) { problem = "الحروف «" + k + "» لها اختصار، عدّله من القائمة"; break; }
+            if (k.isEmpty() && l.get(i).k.isEmpty() && l.get(i).v.equals(v)) { problem = "هذه الجملة موجودة"; break; }
         }
         if (problem != null) {
             err.setText(problem);
@@ -203,7 +203,7 @@ final class PhrasesPage extends Page {
         else l.add(new Item(k, v));
         d.put(Prefs.PHRASES, json(l));
         String nm = k.isEmpty() ? (v.length() > 20 ? v.substring(0, 20) + "…" : v) : k;
-        a.toast(editing >= 0 ? "تعدّل «" + nm + "»" : "تزاد «" + nm + "»");
+        a.toast(editing >= 0 ? "عُدّل «" + nm + "»" : "أُضيف «" + nm + "»");
         stopEditing();
         a.hideKeyboard();
         fill();
