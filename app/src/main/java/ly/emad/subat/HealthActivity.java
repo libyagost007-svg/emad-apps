@@ -87,16 +87,16 @@ public class HealthActivity extends Activity {
         root.addView(status, lp(-1, -2, 8));
         // فراغ يدفع الأزرار لتحت
         root.addView(new View(this), new LinearLayout.LayoutParams(-1, 0, 1));
-        check = Ui.text(this, "افحص توا", 16, Ui.bold, Ui.INK);
+        check = Ui.text(this, "افحص الآن", 16, Ui.bold, Ui.INK);
         check.setGravity(Gravity.CENTER);
         check.setBackground(Ui.grad(this, Ui.GOLD1, Ui.GOLD2, 18, GradientDrawable.Orientation.TL_BR));
         check.setOnClickListener(v -> checkNow());
         root.addView(check, lp(-1, dp(54), 10));
-        TextView reset = Ui.text(this, "بدّلت البطارية؟ ابدأ التعلم من جديد", 13.5f, Ui.med, Ui.MUTED);
+        TextView reset = Ui.text(this, "استبدلت البطارية؟ ابدأ التعلم من جديد", 13.5f, Ui.med, Ui.MUTED);
         reset.setGravity(Gravity.CENTER);
         reset.setBackground(Ui.round(this, 0, Ui.LINE, 1, 16));
-        reset.setOnClickListener(v -> new AlertDialog.Builder(this).setMessage("يمسح الشحنات اللي تعلّمها سُبات ويبدأ من جديد. نكمّل؟")
-                .setPositiveButton("امسح", (d, w) -> { Battery.reset(this); refresh(); toast("مسحت التعلم"); })
+        reset.setOnClickListener(v -> new AlertDialog.Builder(this).setMessage("سيمسح الشحنات التي تعلّمها سُبات ويبدأ من جديد. هل تتابع؟")
+                .setPositiveButton("امسح", (d, w) -> { Battery.reset(this); refresh(); toast("تم مسح التعلم"); })
                 .setNegativeButton("لا", null).show());
         root.addView(reset, lp(-1, dp(46), 10));
         MonitorService.kick(this, MonitorService.ACT_START);
@@ -125,36 +125,36 @@ public class HealthActivity extends Activity {
         shown = r;
         ring.pct = r.pct;
         ring.invalidate();
-        src.setText(r.pct > 0 ? r.source : "لسه ما فيش رقم: اشحن مرة من تحت 50% لفوق 80% وسُبات يتعلّم");
+        src.setText(r.pct > 0 ? r.source : "لا يوجد رقم بعد: اشحن مرة من أقل من 50% إلى أكثر من 80% ليتعلّم سُبات");
         verdict.setText(Health.verdict(r.pct));
         verdict.setTextColor(r.pct >= 80 ? Ui.GREEN : r.pct >= 70 ? 0xFFE0A33A : Ui.RED);
         StringBuilder s = new StringBuilder();
-        if (r.capMah > 0) s.append("السعة توا: ").append(String.format(Locale.US, "%,d", Math.round(r.capMah)))
+        if (r.capMah > 0) s.append("السعة الآن: ").append(String.format(Locale.US, "%,d", Math.round(r.capMah)))
                 .append(r.design > 0 ? " من " + String.format(Locale.US, "%,d", r.design) : "").append(" mAh\n");
         else if (r.design > 0) s.append("السعة الأصلية: ").append(String.format(Locale.US, "%,d", r.design)).append(" mAh\n");
-        s.append("دورات الشحن: ").append(r.cycles >= 0 ? String.valueOf(r.cycles) : "جوالك ما يعطيهاش").append('\n');
-        s.append("الحرارة توا: ").append(r.temp / 10).append("°\n");
+        s.append("دورات الشحن: ").append(r.cycles >= 0 ? String.valueOf(r.cycles) : "هاتفك لا يوفّرها").append('\n');
+        s.append("الحرارة الآن: ").append(r.temp / 10).append("°\n");
         s.append("شحنات محسوبة: ").append(r.sessions).append(r.sessions == 0 ? "" : " (من آخر 5)");
         if (!r.note.isEmpty()) s.append("\nآخر شحنة: ").append(r.note);
         rows.setText(s);
         String st = "";
-        if (r.needsPairing) st = "باش يقرأ الرقم الحقيقي من البطارية: اربط مرة من «الأكثر استنزاف» ← «قياس دقيق»، وبعدها «افحص توا».";
+        if (r.needsPairing) st = "لقراءة الرقم الحقيقي من البطارية: اربط مرة من «الأكثر استنزاف» ← «قياس دقيق»، ثم «افحص الآن».";
         if (!Precise.line.isEmpty()) st = Precise.line + (st.isEmpty() ? "" : "\n" + st);
         status.setText(st);
-        check.setText(busy ? "يفحص…" : "افحص توا");
+        check.setText(busy ? "جارٍ الفحص…" : "افحص الآن");
     }
 
     private void checkNow() {
         if (busy) return;
         boolean ready = Engine.prefs(this).getBoolean("paired", false) && Adb.canToggle(this);
-        if (!ready || Battery.systemSoh(this) > 0) { refresh(); toast("تحدّثت ✓ " + now()); return; }
+        if (!ready || Battery.systemSoh(this) > 0) { refresh(); toast("تم التحديث ✓ " + now()); return; }
         busy = true;
         refresh();
         bg.execute(() -> {
             String e = null;
             try { Battery.deep(this, new Precise.AdbLink()); } catch (Throwable t) { e = t.getMessage() == null ? "تعذر الفحص" : t.getMessage(); }
             String fe = e;
-            ui.post(() -> { busy = false; refresh(); toast(fe == null ? "انفحصت ✓ " + now() : fe); });
+            ui.post(() -> { busy = false; refresh(); toast(fe == null ? "تم الفحص ✓ " + now() : fe); });
         });
     }
 

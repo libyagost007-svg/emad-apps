@@ -21,7 +21,7 @@ final class Notify {
         NotificationManager nm = c.getSystemService(NotificationManager.class);
         if (nm == null || nm.getNotificationChannel(CH) != null) return;
         NotificationChannel ch = new NotificationChannel(CH, "تنبيهات الرصيد", NotificationManager.IMPORTANCE_HIGH);
-        ch.setDescription("لما الرصيد ولا الإنترنت ولا الدقايق ينزلو تحت الحد، ولا الباقة قربت تخلص");
+        ch.setDescription("عند انخفاض الرصيد أو الإنترنت أو الدقائق تحت الحد، أو اقتراب انتهاء الباقة");
         Uri sound = Uri.parse(ContentResolver.SCHEME_ANDROID_RESOURCE + "://" + c.getPackageName() + "/" + R.raw.rased_chime);
         ch.setSound(sound, new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());

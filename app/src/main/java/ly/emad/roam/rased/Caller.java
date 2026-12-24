@@ -27,17 +27,17 @@ final class Caller {
     /** يرجع null لو تمّت، ولا سبب الفشل. */
     static String call(Context c, int subId, String number) {
         if (fake) { placed.add(subId + "|" + number); return null; }
-        if (c.checkSelfPermission(Manifest.permission.CALL_PHONE) != PackageManager.PERMISSION_GRANTED) return "إذن المكالمات مش مفعّل";
+        if (c.checkSelfPermission(Manifest.permission.CALL_PHONE) != PackageManager.PERMISSION_GRANTED) return "إذن المكالمات غير مفعّل";
         try {
             TelecomManager tm = c.getSystemService(TelecomManager.class);
-            if (tm == null) return "الجوال ما فيهش اتصالات";
+            if (tm == null) return "الهاتف لا يدعم الاتصال";
             Bundle extras = new Bundle();
             PhoneAccountHandle h = handleFor(c, tm, subId);
             if (h != null) extras.putParcelable(TelecomManager.EXTRA_PHONE_ACCOUNT_HANDLE, h);
             tm.placeCall(Uri.fromParts("tel", number, null), extras);
             return null;
         } catch (SecurityException e) {
-            return "إذن المكالمات مش مفعّل";
+            return "إذن المكالمات غير مفعّل";
         } catch (RuntimeException e) {
             return "تعذّر الاتصال";
         }

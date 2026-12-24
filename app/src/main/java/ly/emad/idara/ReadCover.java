@@ -40,7 +40,7 @@ public final class ReadCover extends View {
     private final boolean still;
     private final Typeface bold, med;
 
-    private String title = "إدارة تقرا رصيد خطوطك", op = "", label = "", note = "", msg = "";
+    private String title = "إدارة تقرأ رصيد خطوطك", op = "", label = "", note = "", msg = "";
     private int step, total, state = WORKING;
     private long stepAt = SystemClock.uptimeMillis(), stateAt;
     private boolean attached;
@@ -125,7 +125,7 @@ public final class ReadCover extends View {
 
     @Override public boolean onTouchEvent(MotionEvent e) {
         if (cancel != null && state == WORKING && stopBox.contains(e.getX(), e.getY())) {
-            if (e.getActionMasked() == MotionEvent.ACTION_UP) { Cancel c = cancel; cancel = null; msg = "وقّفت القراءة"; c.cancel(); invalidate(); }
+            if (e.getActionMasked() == MotionEvent.ACTION_UP) { Cancel c = cancel; cancel = null; msg = "تم إيقاف القراءة"; c.cancel(); invalidate(); }
             return true;
         }
         return true; // الغطاء ياخذ اللمس: نافذة الشركة تحته ما تنلمسش بالغلط
@@ -208,10 +208,10 @@ public final class ReadCover extends View {
         String line;
         int lc = TEXT;
         if (state == OK) { line = msg.isEmpty() ? "تمت القراءة" : msg; lc = GOLD1; }
-        else if (state == FAIL) { line = msg.isEmpty() ? "ما تمتش القراءة" : msg; lc = RED; }
+        else if (state == FAIL) { line = msg.isEmpty() ? "لم تتم القراءة" : msg; lc = RED; }
         else if (!note.isEmpty() && total == 0) line = note;
-        else if (slow) { line = "الشبكة بطيئة · نستنوا رد " + (op.isEmpty() ? "الشركة" : op); lc = AMBER; }
-        else line = label.isEmpty() ? "نطلبوا الكود…" : "نطلبوا " + label + "…";
+        else if (slow) { line = "الشبكة بطيئة، بانتظار ردّ " + (op.isEmpty() ? "الشركة" : op); lc = AMBER; }
+        else line = label.isEmpty() ? "جارٍ طلب الكود…" : "جارٍ طلب " + label + "…";
         text(cv, line, cx, y, 17, true, lc, w * 0.88f);
 
         // الأرقام: كل واحد ينزل في مكانه

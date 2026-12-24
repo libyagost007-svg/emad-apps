@@ -134,7 +134,7 @@ public class BaqaAppsActivity extends Activity {
             TextView n = Ui.text(this, a.name, 13.5f, Ui.bold, Ui.TEXT);
             n.setSingleLine(true);
             nm.addView(n);
-            String note = a.kind == 1 ? "خدمات أندرويد وسامسونج" : a.kind == 2 ? "اللي شاركته لأجهزة ثانية" : a.kind == 4 ? "واتساب الثاني والمجلد الآمن · مجموع بس" : "";
+            String note = a.kind == 1 ? "خدمات أندرويد وسامسونج" : a.kind == 2 ? "ما شاركته مع أجهزة أخرى" : a.kind == 4 ? "واتساب الثاني والمجلد الآمن · المجموع فقط" : "";
             if (a.roam > 0 && type == BaqaStats.MOBILE) note = (note.isEmpty() ? "" : note + " · ") + "منها " + BaqaLogic.fmt(a.roam) + " تجوال";
             if (!note.isEmpty()) nm.addView(Ui.text(this, note, 10.5f, Ui.reg, Ui.MUTED));
             r.addView(nm, new LinearLayout.LayoutParams(0, -2, 1));
@@ -152,7 +152,7 @@ public class BaqaAppsActivity extends Activity {
             list.addView(line, new LinearLayout.LayoutParams(-1, 1));
         }
         if (list.getChildCount() == 0) {
-            TextView e = Ui.text(this, "ما فيش صرف في هالفترة.", 14, Ui.reg, Ui.MUTED);
+            TextView e = Ui.text(this, "لا يوجد استهلاك في هذه الفترة.", 14, Ui.reg, Ui.MUTED);
             e.setGravity(Gravity.CENTER);
             e.setPadding(0, dp(30), 0, dp(30));
             list.addView(e, new LinearLayout.LayoutParams(-1, -2));

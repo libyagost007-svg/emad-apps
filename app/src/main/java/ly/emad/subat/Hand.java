@@ -213,9 +213,9 @@ public class Hand {
             h.postDelayed(() -> start(apps, en, lk, back, d, since), 300);
             return;
         }
-        if (running) { Out o = new Out(); o.err = "فيه عملية شغالة، استنى شوية"; o.failed = apps.size(); d.done(o); return; }
+        if (running) { Out o = new Out(); o.err = "توجد عملية جارية، انتظر قليلًا"; o.failed = apps.size(); d.done(o); return; }
         KeyguardManager km = svc.getSystemService(KeyguardManager.class);
-        if (km != null && km.isKeyguardLocked()) { Out o = new Out(); o.err = "الشاشة مقفولة: افتح القفل وعاود"; o.failed = apps.size(); d.done(o); return; }
+        if (km != null && km.isKeyguardLocked()) { Out o = new Out(); o.err = "الشاشة مقفلة: افتح القفل وأعد المحاولة"; o.failed = apps.size(); d.done(o); return; }
         running = true; parked = false; pauseReq = false; enable = en; lock = lk; toSubat = back; cb = d; out = new Out();
         try { ly.emad.roam.GuardService.wake(); } catch (Throwable ignored) { }
         t("بدء " + apps.size() + (en ? " تمكين" : " إيقاف"));
@@ -280,7 +280,7 @@ public class Hand {
                     if (el < 1500) { later(tick, 200); return; } // الصفحة أحيانًا تعرض الزر معطّلًا لحظة قبل ما تتحقق
                     t("الزر معطّل (موقوف أصلًا) mine=" + mine + " el=" + el);
                     out.already++; out.ok.add(cur[0]); phase = 2; later(nextR, 150); return; }
-                if (!press(btn)) { fail("ما قدرتش نضغط الزر في " + cur[1]); return; }
+                if (!press(btn)) { fail("تعذر الضغط على الزر في " + cur[1]); return; }
                 t("ضغطت «" + btn.getText() + "» mine=" + mine + " el=" + el);
                 phase = 1;
                 phaseAt = SystemClock.uptimeMillis();
@@ -288,9 +288,9 @@ public class Hand {
                 return;
             }
             if (el > 6000) {
-                if (!page) fail("ما انفتحتش صفحة معلومات " + cur[1]);
-                else if (enable) fail("ما لقيتش زر «تمكين» في صفحة " + cur[1] + ". فكّه من الإعدادات ← التطبيقات");
-                else fail("ما لقيتش زر «فرض الإيقاف» في صفحة " + cur[1]);
+                if (!page) fail("لم تُفتح صفحة معلومات " + cur[1]);
+                else if (enable) fail("لم يُعثر على زر «تمكين» في صفحة " + cur[1] + ". مكّنه من الإعدادات ← التطبيقات");
+                else fail("لم يُعثر على زر «فرض الإيقاف» في صفحة " + cur[1]);
                 return;
             }
             later(tick, 200);
@@ -303,7 +303,7 @@ public class Hand {
             boolean off = es == android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER
                     || es == android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED;
             if (!off) { out.done++; out.ok.add(cur[0]); phase = 2; later(nextR, 150); return; }
-            if (el > 3000) { fail("ما تمكّنش " + cur[1] + ". فكّه من الإعدادات ← التطبيقات"); return; }
+            if (el > 3000) { fail("تعذر تمكين " + cur[1] + ". مكّنه من الإعدادات ← التطبيقات"); return; }
             later(tick, 250);
             return;
         }
@@ -333,7 +333,7 @@ public class Hand {
             AccessibilityNodeInfo again = null;
             for (AccessibilityNodeInfo r : roots) { Find f = new Find(Steps.STOP, null); walk(r, f, 0); if (f.hit != null) { again = f.hit; break; } }
             if (again != null && !again.isEnabled()) { out.done++; out.ok.add(cur[0]); next(); }
-            else fail("ما ظهرتش نافذة تأكيد الإيقاف لـ " + cur[1]);
+            else fail("لم تظهر نافذة تأكيد الإيقاف لـ " + cur[1]);
             return;
         }
         later(tick, 200);

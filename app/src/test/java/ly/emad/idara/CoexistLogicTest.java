@@ -28,8 +28,8 @@ public class CoexistLogicTest {
     }
 
     @Test public void labels() {
-        assertEquals("إدارة يخدمه", Coexist.label(Coexist.IDARA));
-        assertEquals("القديم يخدمه", Coexist.label(Coexist.OLD));
-        assertEquals("الاثنين", Coexist.label(Coexist.BOTH));
+        assertEquals("عبر إدارة", Coexist.label(Coexist.IDARA));
+        assertEquals("عبر القديم", Coexist.label(Coexist.OLD));
+        assertEquals("كلاهما", Coexist.label(Coexist.BOTH));
     }
 }

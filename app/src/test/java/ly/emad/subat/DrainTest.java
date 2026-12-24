@@ -227,15 +227,15 @@ public class DrainTest {
         assertEquals("com.busy", apps.get(0).key);
         Drain.Row b = row(r, "com.busy");
         assertEquals(40 * Drain.START_OFF_MAH + 150 * Drain.MOBILE_MAH_PER_MB + 20 * Drain.WIFI_MAH_PER_MB, b.mah, 0.01);
-        assertTrue(b.detail, b.detail.contains("صحّى الجوال 40 مرة"));
-        assertTrue(b.detail, b.detail.contains("نت في الخلفية"));
+        assertTrue(b.detail, b.detail.contains("أيقظ الهاتف 40 مرة"));
+        assertTrue(b.detail, b.detail.contains("بيانات في الخلفية"));
         row(r, "com.sync"); // المزامنة بلا خدمة تطلع
         // النت اللي انحسب على التطبيقات ما ينحسبش مرتين
         assertEquals(50 * Drain.MOBILE_MAH_PER_MB, row(r, "mobile").mah, 0.01);
         assertEquals(80 * Drain.WIFI_MAH_PER_MB, row(r, "wifi").mah, 0.01);
         List<String> top = Drain.busyTop(in.apps, in.bgBytes, 5, "ly.emad.idara");
         assertEquals(Arrays.asList("com.busy", "com.sync"), top);
-        assertTrue(Drain.busyText(busy, in.bgBytes.get("com.busy")).startsWith("صحّى الجوال 40 مرة · نت "));
+        assertTrue(Drain.busyText(busy, in.bgBytes.get("com.busy")).startsWith("أيقظ الهاتف 40 مرة · بيانات "));
     }
 
     /** تطبيقنا: معالجه المقاس هو اللي ينحسب، ووجوده في الخلفية لا، وما يطلعش في كاشف المستنزف. */
@@ -248,7 +248,7 @@ public class DrainTest {
         Drain.Result r = Drain.estimate(in, p -> p, p -> false);
         Drain.Row o = row(r, "ly.emad.idara");
         assertEquals(5.0 / 60 * Drain.FG_MA + 2 * Drain.START_OFF_MAH + 90_000 / Drain.H * Drain.CPU_MA, o.mah, 0.001);
-        assertTrue(o.detail, o.detail.contains("معالج مقاس"));
+        assertTrue(o.detail, o.detail.contains("معالج مُقاس"));
         Map<String, long[]> nb = new HashMap<>();
         Meter.Stat own2 = new Meter.Stat(); own2.startsOff = 30;
         Map<String, Meter.Stat> m = new HashMap<>(); m.put("ly.emad.idara", own2);

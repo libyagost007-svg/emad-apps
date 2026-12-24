@@ -43,10 +43,10 @@ final class Backup {
         v.put(MediaStore.MediaColumns.RELATIVE_PATH, FOLDER);
         v.put(MediaStore.MediaColumns.IS_PENDING, 1);
         Uri uri = cr.insert(MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), v);
-        if (uri == null) throw new IOException("ما قدرناش نفتحوا ملف النسخة");
+        if (uri == null) throw new IOException("تعذّر فتح ملف النسخة");
         int cards = 0;
         try (OutputStream out = cr.openOutputStream(uri, "w")) {
-            if (out == null) throw new IOException("ما قدرناش نكتبوا ملف النسخة");
+            if (out == null) throw new IOException("تعذّرت كتابة ملف النسخة");
             byte[] buf = new byte[16384];
             final byte[] begin = "BEGIN:VCARD".getBytes();
             int match = 0;
@@ -55,7 +55,7 @@ final class Backup {
                 for (int j = i; j < Math.min(keys.size(), i + 40); j++) { if (sb.length() > 0) sb.append(':'); sb.append(keys.get(j)); }
                 Uri u = Uri.withAppendedPath(ContactsContract.Contacts.CONTENT_MULTI_VCARD_URI, Uri.encode(sb.toString()));
                 try (AssetFileDescriptor fd = cr.openAssetFileDescriptor(u, "r")) {
-                    if (fd == null) throw new IOException("ما قدرناش نقروا الأسماء");
+                    if (fd == null) throw new IOException("تعذّرت قراءة الأسماء");
                     try (InputStream in = fd.createInputStream()) {
                         int n;
                         while ((n = in.read(buf)) > 0) {

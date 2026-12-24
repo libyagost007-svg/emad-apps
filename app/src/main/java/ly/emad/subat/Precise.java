@@ -27,13 +27,13 @@ final class Precise {
     static final class AdbLink implements Link {
         private Adb a;
         @Override public void open(Context c) throws Exception {
-            if (!Radio.onWifi(c)) throw new Exception("القياس الدقيق يحتاج واي فاي. اتصل بالواي فاي وارجع قيس.");
+            if (!Radio.onWifi(c)) throw new Exception("القياس الدقيق يحتاج إلى واي فاي. اتصل بالواي فاي ثم أعد القياس.");
             a = Adb.get(c);
             a.disconnect();
             try { a.connectTls(c, 20_000); }
             catch (io.github.muntashirakon.adb.AdbPairingRequiredException e) {
                 Engine.prefs(c).edit().putBoolean("paired", false).apply();
-                throw new Exception("الهاتف نسي الاقتران. أعد الإعداد لمرة واحدة.");
+                throw new Exception("فقد الهاتف الاقتران. أعد الإعداد لمرة واحدة.");
             }
         }
         @Override public String run(String cmd) throws Exception { return a.exec(cmd); }
@@ -74,16 +74,16 @@ final class Precise {
         trace.clear();
         measuring = true;
         try {
-            if (!Adb.canToggle(c)) throw new Exception("القياس الدقيق يحتاج إعداد لمرة واحدة.");
+            if (!Adb.canToggle(c)) throw new Exception("القياس الدقيق يحتاج إلى إعداد لمرة واحدة.");
             if (!Adb.developer(c)) {
-                line = "يشعّل خيارات المطور…";
+                line = "جارٍ تشغيل خيارات المطور…";
                 p.edit().putBoolean(WE_DEV, true).commit(); // قبل التشغيل، باش لو انقطع نعرف نطفيها
                 Adb.setDeveloper(c, true);
                 devOn = true;
                 trace.add("dev_on");
             }
             if (!Adb.wireless(c)) {
-                line = "يشعّل التصحيح اللاسلكي…";
+                line = "جارٍ تشغيل التصحيح اللاسلكي…";
                 p.edit().putBoolean(WE_WIFI, true).commit();
                 Adb.setWireless(c, true);
                 wifiOn = true;
@@ -103,17 +103,17 @@ final class Precise {
             if (devOn) ed.remove(WE_DEV);
             ed.commit();
             measuring = false;
-            line = devOn ? "طفّى التصحيح اللاسلكي وخيارات المطور ✓" : wifiOn ? "طفّى التصحيح اللاسلكي ✓" : "";
+            line = devOn ? "أُطفئ التصحيح اللاسلكي وخيارات المطور ✓" : wifiOn ? "أُطفئ التصحيح اللاسلكي ✓" : "";
         }
         return out;
     }
 
     static Drain.Result measure(Context c, Link link) throws Exception {
-        String[] o = session(c, link, "يقرأ أرقام البطارية…", Drain.CMD);
+        String[] o = session(c, link, "جارٍ قراءة أرقام البطارية…", Drain.CMD);
         String dump = o[0];
         Drain.Stats st = Drain.parse(dump);
         if (st.capacity >= 1000 && st.capacity <= 20000) Engine.prefs(c).edit().putInt("design_mah", (int) st.capacity).apply();
-        if (st.global.isEmpty() && st.uids.isEmpty()) throw new Exception("أندرويد ما عطاش أرقام بطارية. اشحن شوية وحاول من جديد.");
+        if (st.global.isEmpty() && st.uids.isEmpty()) throw new Exception("لم يُرجع أندرويد أرقام بطارية. اشحن قليلًا وحاول من جديد.");
         long now = System.currentTimeMillis();
         Map<Integer, Drain.Line> lines = Radio.lines(c, now - Engine.DAY, now);
         Drain.Result r = Drain.precise(st, names(c), lines);

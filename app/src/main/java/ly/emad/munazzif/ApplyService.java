@@ -35,8 +35,8 @@ public class ApplyService extends Service {
         nm.createNotificationChannel(new NotificationChannel("work", "ترتيب الأسماء", NotificationManager.IMPORTANCE_LOW));
         PendingIntent open = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
         Notification n = new Notification.Builder(this, "work").setSmallIcon(R.drawable.munazzif_stat)
-                .setContentTitle("undo".equals(mode) ? "قاعد نرجّعوا الأسماء" : "قاعد نرتبوا الأسماء")
-                .setContentText("ما تطولش، وتقدر تسكر التطبيق").setContentIntent(open).setOngoing(true).build();
+                .setContentTitle("undo".equals(mode) ? "جارٍ استرجاع الأسماء" : "جارٍ ترتيب الأسماء")
+                .setContentText("لن يطول الأمر، ويمكنك إغلاق التطبيق").setContentIntent(open).setOngoing(true).build();
         startForeground(7, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
         State.Progress p = new State.Progress();
         State.progress = p;
@@ -86,11 +86,11 @@ public class ApplyService extends Service {
                 Journal.Entry e = Book.apply(this, ch, local);
                 Journal.done(this, e);
                 int nc = ch.newContacts();
-                if (nc > 0) { p.splits++; p.created += nc; p.push(ch.contact.name.isEmpty() ? "بدون اسم" : ch.contact.name, "تفصل لـ " + (nc + 1) + " أسماء"); }
-                else { p.pairs++; p.push(ch.contact.name.isEmpty() ? "بدون اسم" : ch.contact.name, ch.afterOriginal.isEmpty() ? "اتصلح" : "زاد " + added(ch)); }
+                if (nc > 0) { p.splits++; p.created += nc; p.push(ch.contact.name.isEmpty() ? "بدون اسم" : ch.contact.name, "فُصل إلى " + (nc + 1) + " أسماء"); }
+                else { p.pairs++; p.push(ch.contact.name.isEmpty() ? "بدون اسم" : ch.contact.name, ch.afterOriginal.isEmpty() ? "تم تصحيحه" : "أُضيف " + added(ch)); }
             } catch (Exception ex) {
                 p.errors++;
-                p.push(ch.contact.name, "ما اتصلحش");
+                p.push(ch.contact.name, "لم يُصحَّح");
             }
             p.done++;
         }
@@ -110,10 +110,10 @@ public class ApplyService extends Service {
         p.total = list.size();
         for (int i = list.size() - 1; i >= 0; i--) {
             Journal.Entry e = list.get(i);
-            if (Book.changedSince(getContentResolver(), e)) { p.skipped++; p.push(e.name, "عدلته بيدك، ما لمسناهش"); }
+            if (Book.changedSince(getContentResolver(), e)) { p.skipped++; p.push(e.name, "عدّلته يدويًا، فلم يُمس"); }
             else {
-                try { Book.undo(this, e); Journal.undone(this, e.contactId); p.push(e.name, "رجع زي ما كان"); }
-                catch (Exception ex) { p.errors++; p.push(e.name, "ما رجعش"); }
+                try { Book.undo(this, e); Journal.undone(this, e.contactId); p.push(e.name, "عاد كما كان"); }
+                catch (Exception ex) { p.errors++; p.push(e.name, "لم يُسترجع"); }
             }
             p.done++;
         }

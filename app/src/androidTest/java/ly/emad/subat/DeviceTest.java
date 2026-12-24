@@ -236,7 +236,7 @@ public class DeviceTest {
             assertTrue(Battery.prefs(c).getString("last_note", "").contains("أقل"));
             // سخونة: ما تنحسبش
             fakeCharge(20, 90, Math.round(cap * 200), Math.round(cap * 900), 460);
-            assertTrue(Battery.prefs(c).getString("last_note", "").contains("سخونة"));
+            assertTrue(Battery.prefs(c).getString("last_note", "").contains("ساخنة"));
             assertEquals(1, Health.parseList(Battery.prefs(c).getString("history", "")).size());
             Battery.Reading r = Battery.read(c);
             if (Battery.systemSoh(c) < 0 && Battery.prefs(c).getInt("samsung_soh", -1) < 0) {

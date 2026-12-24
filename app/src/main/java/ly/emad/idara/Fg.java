@@ -40,7 +40,7 @@ public final class Fg {
             b.append(out == 0 ? "التغطية: لا انقطاعات اليوم" : "التغطية: " + out + " انقطاع اليوم");
         }
         if (apps) { if (b.length() > 0) b.append(" · "); b.append("نشاط التطبيقات"); }
-        return b.length() == 0 ? "تخدم في الخلفية" : b.toString();
+        return b.length() == 0 ? "تعمل في الخلفية" : b.toString();
     }
 
     public static Notification notif(Context c) {
@@ -50,7 +50,7 @@ public final class Fg {
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         return new Notification.Builder(c, CH)
                 .setSmallIcon(R.drawable.ic_tile)
-                .setContentTitle("إدارة تخدم في الخلفية")
+                .setContentTitle("إدارة تعمل في الخلفية")
                 .setContentText(text(c))
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)

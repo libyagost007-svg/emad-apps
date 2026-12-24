@@ -92,9 +92,9 @@ final class Health {
     static String verdict(int pct) {
         if (pct < 0) return "";
         if (pct >= 90) return "حالتها ممتازة";
-        if (pct >= 80) return "حالتها كويسة";
-        if (pct >= 70) return "بدت تضعف";
-        return "تحتاج تبديل قريب";
+        if (pct >= 80) return "حالتها جيدة";
+        if (pct >= 70) return "بدأت تضعف";
+        return "تحتاج إلى استبدال قريبًا";
     }
 
     static String list(List<Double> l) {

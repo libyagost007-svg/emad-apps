@@ -666,7 +666,7 @@ public class GuardFlowTest {
         String r = runSel(netPage("oneui"), "0910000001", GuardService.SET_NET, "MODE_LTE");
         long took = SystemClock.uptimeMillis() - t0;
         assertTrue("لازم يفشل: " + r, r != null && r.startsWith("fail:"));
-        assertTrue("الرسالة: " + r, r.contains("مش في صفحة الشبكة"));
+        assertTrue("الرسالة: " + r, r.contains("غير موجود في صفحة الشبكة"));
         assertTrue("طوّل قبل ما يفشل: " + took + "ms", took < 12000);
         assertEquals(0, FakeNetActivity.optionClicks);
     }
@@ -797,7 +797,7 @@ public class GuardFlowTest {
                 b.performClick();
                 assertTrue("«استخدام المخصّص» ما طبّق شي", a.cfg.custom);
                 // المعاينة خارج التمرير: ما عندهاش أب من نوع ScrollView
-                android.view.View p = findText(a.getWindow().getDecorView(), "المفعّل يمين والمقفول يسار، ويتبدلوا قدامك مع كل تعديل");
+                android.view.View p = findText(a.getWindow().getDecorView(), "المفعّل يمينًا والمقفول يسارًا، ويتغيّران أمامك مع كل تعديل");
                 assertNotNull(p);
                 for (android.view.ViewParent q = p.getParent(); q != null; q = q.getParent())
                     assertFalse("المعاينة داخل التمرير", q instanceof android.widget.ScrollView);

@@ -186,7 +186,7 @@ public class MonitorService extends Service {
         Intent ig = new Intent(this, Actions.class).setAction(Actions.DISMISS).putExtra("id", id);
         Notification n = new Notification.Builder(this, CH_DRAIN)
                 .setSmallIcon(R.drawable.subat_stat).setColor(Ui.RED)
-                .setContentTitle(a.label + " يشتغل في الخلفية")
+                .setContentTitle(a.label + " يعمل في الخلفية")
                 .setContentText(Drain.busyText(s, bytes) + " في " + MonitorActivity.duration(offMs) + " والشاشة مطفأة")
                 .setContentIntent(PendingIntent.getActivity(this, 4, new Intent(this, MonitorActivity.class),
                         PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT))
@@ -233,8 +233,8 @@ public class MonitorService extends Service {
             }
             int sleeping = 0;
             for (Engine.App a : apps.values()) if (a.slept || a.frozen) sleeping++;
-            title = busy.isEmpty() ? "تقرير الصباح: ليلة هادية، ما خدم شي في الخلفية"
-                    : "تقرير الصباح: " + busy.size() + (busy.size() == 1 ? " تطبيق خدم" : " تطبيقات خدموا") + " في الخلفية بالليل";
+            title = busy.isEmpty() ? "تقرير الصباح: ليلة هادئة، لم يعمل أي تطبيق في الخلفية"
+                    : "تقرير الصباح: " + busy.size() + (busy.size() == 1 ? " تطبيق عمل" : " تطبيقات عملت") + " في الخلفية ليلًا";
             body = (top.length() == 0 ? "" : top + "\n") + "نائمة الآن: " + sleeping + " تطبيق";
         }
         NotificationManager nm = getSystemService(NotificationManager.class);

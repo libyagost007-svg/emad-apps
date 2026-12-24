@@ -149,13 +149,13 @@ public class MainActivity extends Activity {
         stats.setOrientation(LinearLayout.HORIZONTAL);
         TextView[] f = statCard(stats, "نائمة", 0);
         statFrozen = f[0];
-        TextView[] u = statCard(stats, "شغل في الخلفية · 24 ساعة", 12);
+        TextView[] u = statCard(stats, "عمل في الخلفية · 24 ساعة", 12);
         statUsage = u[0];
         statUsageSub = u[1];
         root.addView(stats, lp(-1, -2, 18));
 
         LinearLayout nav = new LinearLayout(this);
-        TextView mon = navBtn("مراقبة النشاط", "الشاشة مطفأة · مفتوحة · من يصحى");
+        TextView mon = navBtn("مراقبة النشاط", "الشاشة مطفأة · مفتوحة · ما ينشط");
         mon.setOnClickListener(v -> startActivity(new Intent(this, MonitorActivity.class)));
         TextView aut = navBtn("الأتمتة", "نوّم واقفل · تنبيهات · تقرير");
         aut.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
@@ -366,13 +366,13 @@ public class MainActivity extends Activity {
         if (listTab == 0) {
             List<String> p = new ArrayList<>();
             for (Engine.App a : all) if (dormant(a)) p.add(a.pkg);
-            if (p.isEmpty()) toast("ما فيش تطبيق نائم");
+            if (p.isEmpty()) toast("لا يوجد تطبيق نائم");
             else act(p, false);
         } else if (listTab == 1) {
             act(new ArrayList<>(Engine.selected(this)), true);
         } else {
             List<String> p = topDrainers();
-            if (p.isEmpty()) toast("ما فيش تطبيقات نشطة شغالة في الخلفية");
+            if (p.isEmpty()) toast("لا توجد تطبيقات نشطة تعمل في الخلفية");
             else act(p, true);
         }
     }
@@ -409,8 +409,8 @@ public class MainActivity extends Activity {
 
     private void restrictedHelp() {
         new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle("الخيار رمادي وما يتفعّلش؟")
-                .setMessage("أندرويد يقفل إذن «إمكانية الوصول» للتطبيقات المثبّتة من خارج المتجر. جرّب تفعيله مرة، بعدها افتح معلومات التطبيق ← النقاط الثلاث ⋮ ← «السماح بالإعدادات المقيّدة»، وارجع فعّله.")
+                .setTitle("الخيار رمادي ولا يتفعّل؟")
+                .setMessage("يقفل أندرويد إذن «إمكانية الوصول» للتطبيقات المثبّتة من خارج المتجر. جرّب تفعيله مرة، ثم افتح معلومات التطبيق ← النقاط الثلاث ⋮ ← «السماح بالإعدادات المقيّدة»، ثم عُد وفعّله.")
                 .setPositiveButton("فتح معلومات إدارة", (d, w) -> startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                         android.net.Uri.fromParts("package", getPackageName(), null))))
                 .setNegativeButton("إغلاق", null).show();
@@ -422,25 +422,25 @@ public class MainActivity extends Activity {
         int frozen = 0;
         for (Engine.App a : all) if (a.frozen) frozen++;
         if (hand && ua) { status.setText("جاهز · بلا تصحيح لاسلكي"); status.setTextColor(Ui.GREEN); }
-        else { status.setText(hand ? "ناقص إذن بيانات الاستخدام" : "الموصّل غير مفعّل"); status.setTextColor(Ui.RED); }
+        else { status.setText(hand ? "ينقصه إذن بيانات الاستخدام" : "الموصّل غير مفعّل"); status.setTextColor(Ui.RED); }
         boolean show = !hand || !ua || frozen > 0;
         setupCard.setVisibility(show ? View.VISIBLE : View.GONE);
         if (!show) return;
 
         if (!hand || !ua) {
-            setupCard.addView(Ui.text(this, "إعداد لمرة وحدة — بدون خيارات المطوّر", 16, Ui.bold, Ui.TEXT));
-            setupCard.addView(Ui.text(this, "التنويم ما يستعملش التصحيح اللاسلكي. يحتاج إذنين من الإعدادات بس:", 13.5f, Ui.reg, Ui.MUTED), lp(-1, -2, 8));
+            setupCard.addView(Ui.text(this, "إعداد لمرة واحدة — بدون خيارات المطوّر", 16, Ui.bold, Ui.TEXT));
+            setupCard.addView(Ui.text(this, "التنويم لا يستخدم التصحيح اللاسلكي. يحتاج إذنين من الإعدادات فقط:", 13.5f, Ui.reg, Ui.MUTED), lp(-1, -2, 8));
             if (!hand) {
-                setupCard.addView(Ui.text(this, "١. «إدارة» في إمكانية الوصول (نفس اللي يقفل الخطوط): هي اللي تضغط «فرض الإيقاف» على التطبيقات اللي تختارها.", 13.5f, Ui.reg, Ui.TEXT), lp(-1, -2, 10));
+                setupCard.addView(Ui.text(this, "١. «إدارة» في إمكانية الوصول (نفس الإذن الذي يقفل الخطوط): هي التي تضغط «فرض الإيقاف» على التطبيقات التي تختارها.", 13.5f, Ui.reg, Ui.TEXT), lp(-1, -2, 10));
                 TextView go = goldBtn("تفعيل الموصّل");
                 go.setOnClickListener(v -> { toast("اختر «إدارة» وفعّلها"); Hand.openSettings(this); });
                 setupCard.addView(go, lp(-1, dp(46), 10));
-                TextView locked = lineBtn("الخيار رمادي وما يتفعّلش؟");
+                TextView locked = lineBtn("الخيار رمادي ولا يتفعّل؟");
                 locked.setOnClickListener(v -> restrictedHelp());
                 setupCard.addView(locked, lp(-1, dp(42), 8));
             }
             if (!ua) {
-                setupCard.addView(Ui.text(this, (hand ? "١" : "٢") + ". «الوصول لبيانات الاستخدام»: حتى يعرف من يشتغل في الخلفية.", 13.5f, Ui.reg, Ui.TEXT), lp(-1, -2, 12));
+                setupCard.addView(Ui.text(this, (hand ? "١" : "٢") + ". «الوصول لبيانات الاستخدام»: ليعرف ما يعمل في الخلفية.", 13.5f, Ui.reg, Ui.TEXT), lp(-1, -2, 12));
                 TextView go2 = goldBtn("فتح الإذن");
                 go2.setOnClickListener(v -> openUsageAccess(this));
                 setupCard.addView(go2, lp(-1, dp(46), 10));
@@ -448,12 +448,12 @@ public class MainActivity extends Activity {
         }
         if (frozen > 0) {
             setupCard.addView(Ui.text(this, frozen + " تطبيق مجمّد من النسخة القديمة", 16, Ui.bold, Ui.TEXT), lp(-1, -2, hand && ua ? 0 : 18));
-            setupCard.addView(Ui.text(this, "هذول اتجمدوا بالتصحيح اللاسلكي. من تبويب «الساكنة» اضغط «أيقظ الكل» والموصّل يحاول يمكّنهم. لو تطبيق ما تمكّنش، فكّه من الإعدادات ← التطبيقات ← اسمه ← تمكين.", 13.5f, Ui.reg, Ui.MUTED), lp(-1, -2, 8));
+            setupCard.addView(Ui.text(this, "جُمّدت هذه بالتصحيح اللاسلكي. من تبويب «الساكنة» اضغط «أيقظ الكل» وسيحاول الموصّل تمكينها. إن لم يتمكّن تطبيق، فمكّنه من الإعدادات ← التطبيقات ← اسمه ← تمكين.", 13.5f, Ui.reg, Ui.MUTED), lp(-1, -2, 8));
         }
     }
 
     private void render() {
-        note.setText("التنويم = «فرض الإيقاف» من صفحة التطبيق: يوقف كليًا وما يشتغلش في الخلفية ولا توصل إشعاراته لين تفتحه أنت. أيقونته تبقى.");
+        note.setText("التنويم = «فرض الإيقاف» من صفحة التطبيق: يتوقف كليًا ولا يعمل في الخلفية ولا تصل إشعاراته حتى تفتحه أنت. تبقى أيقونته.");
 
         int sel = 0, sleeping = 0, drainers = 0;
         for (Engine.App a : all) { if (a.selected && !dormant(a)) sel++; if (dormant(a)) sleeping++; if (a.bg > 0) drainers++; }
@@ -469,14 +469,14 @@ public class MainActivity extends Activity {
         }
         String verb = "نوّم";
         if (busy) mainBtn.setText("جارٍ التنفيذ…");
-        else if (listTab == 0) mainBtn.setText(sleeping == 0 ? "ما فيش تطبيق نائم" : "أيقظ الكل (" + sleeping + ")");
+        else if (listTab == 0) mainBtn.setText(sleeping == 0 ? "لا يوجد تطبيق نائم" : "أيقظ الكل (" + sleeping + ")");
         else if (listTab == 1) mainBtn.setText(sel == 0 ? "اختر تطبيقات من القائمة" : verb + " المختارة (" + sel + ")");
-        else { int n = topDrainers().size(); mainBtn.setText(n == 0 ? "ما فيش قراءة بعد" : verb + " أعلى " + n); }
+        else { int n = topDrainers().size(); mainBtn.setText(n == 0 ? "لا توجد قراءة بعد" : verb + " أعلى " + n); }
         statFrozen.setText(String.valueOf(sleeping));
         long tot = appsTotal();
         statUsage.setText(Engine.usageAccess(this) ? (tot > 0 ? MonitorActivity.duration(tot) : "—") : "—");
         statUsageSub.setText(Engine.usageAccess(this) ? "مجموع وقت الخلفية لتطبيقاتك" : "يحتاج إذن بيانات الاستخدام");
-        listTitle.setText(listTab == 0 ? "نائمة — ما تشتغلش في الخلفية · المس «فتح» لفتحها"
+        listTitle.setText(listTab == 0 ? "نائمة — لا تعمل في الخلفية · المس «فتح» لفتحها"
                 : listTab == 1 ? "نشطة (" + shown.size() + ") · اختر ونوّم"
                 : "مرتّبة من الأكثر شغلًا في الخلفية آخر 24 ساعة");
         selAll.setVisibility(listTab == 1 ? View.VISIBLE : View.GONE);
@@ -561,7 +561,7 @@ public class MainActivity extends Activity {
                         Set<String> s2 = Engine.never(this);
                         if (nv) s2.remove(a.pkg); else { s2.add(a.pkg); a.selected = false; saveSel(); }
                         Engine.setNever(this, s2);
-                        toast(nv ? "أُلغي الاستثناء" : a.label + " ما يتنوّمش أبدًا");
+                        toast(nv ? "أُلغي الاستثناء" : a.label + " لن يُنوَّم أبدًا");
                         render();
                     } else startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                             android.net.Uri.fromParts("package", a.pkg, null)));
@@ -573,7 +573,7 @@ public class MainActivity extends Activity {
         if (a.frozen) { act(java.util.Collections.singletonList(a.pkg), false); return; }
         Intent i = getPackageManager().getLaunchIntentForPackage(a.pkg);
         if (i != null) startActivity(i);
-        else toast("التطبيق هذا ما عندهش واجهة تنفتح");
+        else toast("هذا التطبيق ليست له واجهة تُفتح");
     }
 
     private void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_SHORT).show(); }
@@ -671,7 +671,7 @@ public class MainActivity extends Activity {
             else if (a.slept) { badge.setText("نائم"); badge.setTextColor(Ui.GOLD1); badge.setBackground(Ui.round(root.getContext(), 0x22C79A3E, 0, 0, 10)); }
             else { badge.setText("نشط"); badge.setTextColor(Ui.GREEN); badge.setBackground(Ui.round(root.getContext(), 0x223DDC97, 0, 0, 10)); }
             if (a.bg < 0) mah.setText("النشاط: يحتاج إذن بيانات الاستخدام");
-            else if (a.bg == 0 && listTab != 2) mah.setText("ما اشتغلش في الخلفية آخر 24 ساعة");
+            else if (a.bg == 0 && listTab != 2) mah.setText("لم يعمل في الخلفية آخر 24 ساعة");
             else if (listTab == 2) {
                 Meter.Stat st = new Meter.Stat(); st.startsOff = a.startsOff;
                 String bt = Drain.busyText(st, a.bgBytes);

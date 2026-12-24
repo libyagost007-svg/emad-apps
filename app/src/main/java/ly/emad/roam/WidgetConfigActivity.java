@@ -74,7 +74,7 @@ public class WidgetConfigActivity extends Activity {
         LinearLayout.LayoutParams pvl = new LinearLayout.LayoutParams(-1, dp(176));
         pvl.topMargin = dp(10);
         page.addView(pv, pvl);
-        TextView hint = Ui.text(this, "المفعّل يمين والمقفول يسار، ويتبدلوا قدامك مع كل تعديل", 12, Ui.reg, 0xFF5D6A87);
+        TextView hint = Ui.text(this, "المفعّل يمينًا والمقفول يسارًا، ويتغيّران أمامك مع كل تعديل", 12, Ui.reg, 0xFF5D6A87);
         hint.setGravity(Gravity.CENTER);
         hint.setPadding(0, dp(6), 0, dp(4));
         page.addView(hint);
@@ -102,7 +102,7 @@ public class WidgetConfigActivity extends Activity {
         col.addView(chips(WidgetCfg.BG_AR, cfg.bg, i -> { cfg.bg = i; redraw(); }));
 
         col.addView(label("الشكل (للخلفية الكاملة)"));
-        col.addView(chips(WidgetCfg.SHAPE_AR, cfg.shape, i -> { cfg.shape = i; if (cfg.bg != WidgetCfg.BG_FULL) Toast.makeText(this, "الشكل يبان لما الخلفية «كاملة»", Toast.LENGTH_SHORT).show(); redraw(); }));
+        col.addView(chips(WidgetCfg.SHAPE_AR, cfg.shape, i -> { cfg.shape = i; if (cfg.bg != WidgetCfg.BG_FULL) Toast.makeText(this, "يظهر الشكل عندما تكون الخلفية «كاملة»", Toast.LENGTH_SHORT).show(); redraw(); }));
 
         col.addView(label("الأيقونة"));
         col.addView(chips(WidgetCfg.ICON_AR, cfg.icon, i -> { cfg.icon = i; redraw(); }));
@@ -211,7 +211,7 @@ public class WidgetConfigActivity extends Activity {
         boolean active = paintOff ? cfg.customOff || cfg.custom : cfg.custom;
         if (active) pg.setStroke(dp(2), 0xFFFFFFFF);
         customPrev.setBackground(pg);
-        useCustom.setText(active ? "المخصّص مستعمل ✓" : "استخدام المخصّص");
+        useCustom.setText(active ? "المخصّص مُستخدَم ✓" : "استخدام المخصّص");
     }
 
     /** يطبّق لون الأشرطة على الحالة المختارة. */

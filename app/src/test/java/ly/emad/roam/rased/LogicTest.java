@@ -230,8 +230,8 @@ public class LogicTest {
         List<Alerts.Alert> a = Alerts.check("المدار · 091", r, new Alerts.Limits(), 1200, day(22, 10), TRIPOLI);
         assertEquals(4, a.size());
         assertEquals("bal", a.get(0).key);
-        assertTrue(a.get(1).body.contains("ما تكملش يوم"));
-        assertTrue(a.get(2).title.contains("بكرة"));
+        assertTrue(a.get(1).body.contains("لن تكفي يومًا"));
+        assertTrue(a.get(2).title.contains("غدًا"));
         assertEquals("min", a.get(3).key);
         assertTrue(a.get(2).body.contains("23 ديسمبر"));
     }

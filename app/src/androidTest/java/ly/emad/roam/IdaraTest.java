@@ -458,8 +458,8 @@ public class IdaraTest {
         Coexist.testServices = "ly.emad.idara/ly.emad.roam.GuardService";
         assertNull("خدمتهم مطفية: ما فيش تحذير", Coexist.linesWarning(ctx));
         Coexist.testServices = "ly.emad.idara/ly.emad.roam.GuardService:ly.emad.roam/ly.emad.roam.GuardService:ly.emad.subat/ly.emad.subat.Hand";
-        assertTrue(Coexist.linesWarning(ctx).contains("طفيها"));
-        assertTrue(Coexist.freezeWarning(ctx).contains("طفيه"));
+        assertTrue(Coexist.linesWarning(ctx).contains("أوقفها"));
+        assertTrue(Coexist.freezeWarning(ctx).contains("أوقفه"));
         Coexist.setWho(ctx, Coexist.LINES, Coexist.BOTH);
         assertTrue(Coexist.linesWarning(ctx).contains("الاثنين"));
         assertEquals("الأسماء: الاثنين من الأول (ما فيه تعارض)", Coexist.BOTH, Coexist.who(ctx, Coexist.NAMES));
@@ -509,7 +509,7 @@ public class IdaraTest {
         ins.runOnMainSync(() -> {
             View root = c.getWindow().getDecorView();
             assertTrue(hasText(root, "حارس التجوال مثبّت"));
-            assertTrue(hasText(root, "منظف الأسماء القديم مش مثبّت"));
+            assertTrue(hasText(root, "منظف الأسماء القديم غير مثبّت"));
             assertNull("ما فيش اختيار لتطبيق مش مثبّت", findDesc(root, Coexist.NAMES + "_" + Coexist.OLD));
             findDesc(root, Coexist.LINES + "_" + Coexist.OLD).performClick();
         });

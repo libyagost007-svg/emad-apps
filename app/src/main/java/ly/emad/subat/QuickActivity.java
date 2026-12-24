@@ -30,7 +30,7 @@ public class QuickActivity extends Activity {
                     if (on) pkgs.addAll(Engine.selected(app));
                     else for (Engine.App a : Engine.apps(app)) if (a.frozen || a.slept) pkgs.add(a.pkg);
                     boolean lock = on && Engine.flag(app, Engine.LOCK, false);
-                    if (pkgs.isEmpty() && !lock) msg = on ? "ما اخترتش تطبيقات بعد" : "ما فيش تطبيق نائم";
+                    if (pkgs.isEmpty() && !lock) msg = on ? "لم تختر تطبيقات بعد" : "لا يوجد تطبيق نائم";
                     else msg = Engine.say(Engine.apply(app, pkgs, on, lock, false), on);
                 }
             } catch (Throwable e) { msg = "تعذر التنفيذ"; }

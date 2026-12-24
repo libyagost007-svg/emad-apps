@@ -69,7 +69,7 @@ public class BaqaLimitsActivity extends Activity {
         head.addView(back);
         head.addView(new MainActivity.GoldTitle(this, "الحدود والتنبيه"), new LinearLayout.LayoutParams(0, -2, 1));
         col.addView(head);
-        TextView sub2 = Ui.text(this, "لكل خط حده، والتنبيه يجيك بروحه", 13, Ui.reg, Ui.MUTED);
+        TextView sub2 = Ui.text(this, "لكل خط حدّه، والتنبيه يصلك تلقائيًا", 13, Ui.reg, Ui.MUTED);
         sub2.setPadding(dp(6), dp(4), dp(6), dp(10));
         col.addView(sub2);
 
@@ -90,7 +90,7 @@ public class BaqaLimitsActivity extends Activity {
         LinearLayout nm = new LinearLayout(this);
         nm.setOrientation(LinearLayout.VERTICAL);
         nm.addView(BaqaUi.ltr(Ui.text(this, nameOf(sub), 17, Ui.bold, Ui.TEXT)));
-        nm.addView(Ui.text(this, sub == BaqaStats.dataSub() ? "يحمل البيانات توا" : "ما يحملش البيانات توا", 11.5f, Ui.reg, Ui.MUTED));
+        nm.addView(Ui.text(this, sub == BaqaStats.dataSub() ? "يحمل البيانات الآن" : "لا يحمل البيانات الآن", 11.5f, Ui.reg, Ui.MUTED));
         r.addView(nm, new LinearLayout.LayoutParams(0, -2, 1));
         boolean warn = BaqaLogic.near(ud, ld, lim.pct);
         TextView dt = Ui.text(this, "اليوم " + BaqaLogic.fmt(ud) + (ld > 0 ? " / " + BaqaLogic.fmt(ld) : ""), 12.5f, Ui.bold, warn ? BaqaUi.AMBER : Ui.GOLD1);
@@ -109,7 +109,7 @@ public class BaqaLimitsActivity extends Activity {
         if (left != null) {
             LinearLayout rk = BaqaUi.card(this);
             rk.setTag("lim.rased");
-            rk.addView(Ui.text(this, "الشركة تقول باقيلك " + BaqaLogic.fmt((long) (left * BaqaLogic.MB)), 13.5f, Ui.bold, Ui.TEXT));
+            rk.addView(Ui.text(this, "المتبقي حسب الشركة: " + BaqaLogic.fmt((long) (left * BaqaLogic.MB)), 13.5f, Ui.bold, Ui.TEXT));
             rk.addView(Ui.text(this, "من «رصيد» · " + ly.emad.roam.rased.Bridge.when(this, sub), 11, Ui.reg, Ui.MUTED));
             LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-1, -2);
             rl.topMargin = dp(8);
@@ -118,7 +118,7 @@ public class BaqaLimitsActivity extends Activity {
 
         // ===== تحت: الضبط =====
         col.addView(new View(this), new LinearLayout.LayoutParams(1, 0, 1));
-        col.addView(BaqaUi.label(this, "الخط اللي تضبطه"));
+        col.addView(BaqaUi.label(this, "الخط الذي تضبطه"));
         List<View> chips = new ArrayList<>();
         for (Lines.Line l : lines) {
             if (l.id < 0) continue;
@@ -132,14 +132,14 @@ public class BaqaLimitsActivity extends Activity {
                 dir -> lim.day = BaqaLogic.step(BaqaLogic.DAY_STEPS, lim.day, dir)), lp(48, 10));
         col.addView(stepper("حد الشهر", BaqaLogic.limitText(lim.month), "month",
                 dir -> lim.month = BaqaLogic.step(BaqaLogic.MONTH_STEPS, lim.month, dir)), lp(48, 7));
-        col.addView(stepper("الشهر يبدا يوم", String.valueOf(lim.startDay), "start",
+        col.addView(stepper("يبدأ الشهر يوم", String.valueOf(lim.startDay), "start",
                 dir -> lim.startDay = BaqaLogic.clampDay(lim.startDay + dir)), lp(48, 7));
         col.addView(stepper("نبّهني عند", lim.pct + "%", "pct",
                 dir -> lim.pct = Math.max(50, Math.min(95, lim.pct + 5 * dir))), lp(48, 7));
         col.addView(toggle(), lp(48, 7));
         if (lim.roamOn) col.addView(stepper("حد التجوال في الشهر", BaqaLogic.limitText(lim.roam), "roam",
                 dir -> lim.roam = BaqaLogic.step(BaqaLogic.MONTH_STEPS, lim.roam, dir)), lp(48, 7));
-        TextView save = BaqaUi.button(this, saved ? "✓ انحفظ" : "احفظ الحدود", true, v -> save());
+        TextView save = BaqaUi.button(this, saved ? "✓ تم الحفظ" : "احفظ الحدود", true, v -> save());
         save.setTag("lim.save");
         save.setTextSize(16);
         col.addView(save, lp(54, 12));
@@ -205,8 +205,8 @@ public class BaqaLimitsActivity extends Activity {
         LinearLayout r = BaqaUi.hrow(this);
         r.setPadding(dp(14), 0, dp(10), 0);
         r.setBackground(Ui.round(this, 0xFF0B111D, Ui.LINE, 1, 16));
-        r.addView(Ui.text(this, "حد منفصل للتجوال برا ليبيا", 13.5f, Ui.med, Ui.TEXT), new LinearLayout.LayoutParams(0, -2, 1));
-        TextView sw = Ui.text(this, lim.roamOn ? "شغّال" : "مطفي", 12.5f, Ui.bold, lim.roamOn ? Ui.INK : Ui.MUTED);
+        r.addView(Ui.text(this, "حد منفصل للتجوال خارج ليبيا", 13.5f, Ui.med, Ui.TEXT), new LinearLayout.LayoutParams(0, -2, 1));
+        TextView sw = Ui.text(this, lim.roamOn ? "مُفعّل" : "متوقف", 12.5f, Ui.bold, lim.roamOn ? Ui.INK : Ui.MUTED);
         sw.setGravity(Gravity.CENTER);
         sw.setBackground(lim.roamOn ? Ui.round(this, Ui.GOLD2, Ui.GOLD2, 1, 14) : Ui.round(this, 0xFF2A3344, 0x00000000, 0, 14));
         sw.setTag("lim.roam.toggle");

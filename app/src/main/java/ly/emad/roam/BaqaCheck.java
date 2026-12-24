@@ -142,7 +142,7 @@ final class BaqaCheck {
                     .setSmallIcon(Icon.createWithResource(c, R.drawable.ic_tile))
                     .setContentTitle("إدارة · باقتي")
                     .setContentText(body)
-                    .setStyle(new Notification.BigTextStyle().bigText(body + (level >= 100 ? "\nما قطعتش النت. افتح باش تختار شن ندير." : "")))
+                    .setStyle(new Notification.BigTextStyle().bigText(body + (level >= 100 ? "\nلم يُقطع الإنترنت. افتح التطبيق لتختار ما تريد." : "")))
                     .setColor(0xFFC79A3E)
                     .setContentIntent(pi)
                     .setAutoCancel(true)

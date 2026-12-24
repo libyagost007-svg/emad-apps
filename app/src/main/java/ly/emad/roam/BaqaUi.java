@@ -94,11 +94,11 @@ final class BaqaUi {
             BaqaCheck.State st = r.states.get(s);
             if (period == 0 && lim.day > 0) row.limit = st != null ? st.limDay : lim.day;
             else if (period == 2 && lim.month > 0) row.limit = lim.month;
-            if (row.data) row.sub2 = "يحمل البيانات توا";
+            if (row.data) row.sub2 = "يحمل البيانات الآن";
             else if (row.off) row.sub2 = "موقوف";
             else {
                 long last = lastOn(marks, s);
-                row.sub2 = last > 0 && last >= BaqaLogic.dayStart(now, tz) ? "حمل البيانات لين " + hm.format(new Date(last)) : row.used > 0 ? "حمل البيانات قبل" : "ما صرفش في هالفترة";
+                row.sub2 = last > 0 && last >= BaqaLogic.dayStart(now, tz) ? "حمل البيانات حتى " + hm.format(new Date(last)) : row.used > 0 ? "حمل البيانات سابقًا" : "لم يستهلك في هذه الفترة";
             }
             d.lines.add(row);
             if (st != null && st.hit() && d.hit == null) d.hit = st;
@@ -272,20 +272,20 @@ final class BaqaUi {
         TextView ic = Ui.text(c, "▮▮▮", 18, Ui.bold, Ui.GOLD1);
         ic.setGravity(Gravity.CENTER);
         k.addView(ic);
-        TextView t1 = Ui.text(c, "باش إدارة تحسب استهلاك كل تطبيق", 16, Ui.bold, Ui.TEXT);
+        TextView t1 = Ui.text(c, "لكي تحسب إدارة استهلاك كل تطبيق", 16, Ui.bold, Ui.TEXT);
         t1.setGravity(Gravity.CENTER); t1.setPadding(0, dp(c, 8), 0, dp(c, 6));
         k.addView(t1, new LinearLayout.LayoutParams(-1, -2));
-        TextView t2 = Ui.text(c, "أندرويد يبي منك تفتح «الوصول للاستخدام» لإدارة. يشوف الأرقام بس، ما يشوفش شن فيها، وما يبعت حتى شي برا جوالك.", 12.5f, Ui.reg, Ui.MUTED);
+        TextView t2 = Ui.text(c, "يطلب أندرويد منك فتح «الوصول للاستخدام» لإدارة. ترى إدارة الأرقام فقط، لا محتواها، ولا ترسل أي شيء خارج هاتفك.", 12.5f, Ui.reg, Ui.MUTED);
         t2.setGravity(Gravity.CENTER);
         k.addView(t2, new LinearLayout.LayoutParams(-1, -2));
         long boot = BaqaStats.mobileSinceBoot();
-        TextView t3 = Ui.text(c, boot >= 0 ? "من غيرها: المجموع بس. من آخر تشغيل للجوال صرفت " + BaqaLogic.fmt(boot) + " بيانات." : "من غيرها: المجموع بس، بدون تفصيل التطبيقات.", 12, Ui.bold, AMBER);
+        TextView t3 = Ui.text(c, boot >= 0 ? "بدونه: المجموع فقط. منذ آخر تشغيل للهاتف استهلكت " + BaqaLogic.fmt(boot) + " بيانات." : "بدونه: المجموع فقط، دون تفصيل التطبيقات.", 12, Ui.bold, AMBER);
         t3.setGravity(Gravity.CENTER); t3.setPadding(0, dp(c, 10), 0, 0);
         t3.setTag("baqa.boot");
         k.addView(t3, new LinearLayout.LayoutParams(-1, -2));
         col.addView(k);
         col.addView(label(c, "الخطوات"));
-        String[] steps = {"اضغط الزر تحت", "تفتح صفحة سامسونج على «إدارة»", "شغّل «السماح بالوصول للاستخدام» وارجع"};
+        String[] steps = {"اضغط الزر بالأسفل", "تُفتح صفحة سامسونج على «إدارة»", "فعّل «السماح بالوصول للاستخدام» وارجع"};
         for (int i = 0; i < steps.length; i++) {
             LinearLayout r = hrow(c);
             r.setPadding(dp(c, 12), dp(c, 9), dp(c, 12), dp(c, 9));
@@ -305,7 +305,7 @@ final class BaqaUi {
         TextView go = button(c, "افتح الوصول للاستخدام", true, v -> openUsageAccess(a));
         go.setTag("baqa.grant");
         col.addView(go, new LinearLayout.LayoutParams(-1, dp(c, 54)));
-        if (dataChips != null) { col.addView(label(c, "خط البيانات (اضغط باش تحوّل)")); col.addView(dataChips); }
+        if (dataChips != null) { col.addView(label(c, "خط البيانات (اضغط للتحويل)")); col.addView(dataChips); }
     }
 
     static void openUsageAccess(Activity a) {
@@ -371,14 +371,14 @@ final class BaqaUi {
         LinearLayout wn = new LinearLayout(c);
         wn.setOrientation(LinearLayout.VERTICAL);
         wn.addView(Ui.text(c, "واي فاي", 14.5f, Ui.bold, Ui.TEXT));
-        wn.addView(Ui.text(c, "ما يتحسبش من باقتك", 11, Ui.reg, Ui.MUTED));
+        wn.addView(Ui.text(c, "لا يُحتسب من باقتك", 11, Ui.reg, Ui.MUTED));
         wifi.addView(wn, new LinearLayout.LayoutParams(0, -2, 1));
         TextView wv = Ui.text(c, BaqaLogic.fmt(d.wifi), 12, Ui.bold, Ui.TEXT);
         wv.setTag("baqa.wifi");
         wifi.addView(wv);
         k.addView(wifi);
         if (d.estimated) {
-            TextView e = Ui.text(c, "قبل ما تنصّب إدارة كانت ما تعرفش أي خط حمل البيانات، فحسبها على أول خط عرفه.", 10.5f, Ui.reg, Ui.MUTED);
+            TextView e = Ui.text(c, "قبل تثبيت إدارة لم يكن معروفًا أي خط حمل البيانات، فاحتُسبت على أول خط معروف.", 10.5f, Ui.reg, Ui.MUTED);
             e.setPadding(0, dp(c, 8), 0, 0);
             k.addView(e);
         }
@@ -386,7 +386,7 @@ final class BaqaUi {
 
         // أكثر اللي صرفوا
         if (!d.top.isEmpty()) {
-            col.addView(label(c, "أكثر اللي صرفوا " + PERIODS[d.period] + " (بيانات)"));
+            col.addView(label(c, "الأكثر استهلاكًا " + PERIODS[d.period] + " (بيانات)"));
             LinearLayout apps = card(c);
             apps.setTag("baqa.top");
             apps.setPadding(dp(c, 14), dp(c, 6), dp(c, 14), dp(c, 6));
@@ -432,7 +432,7 @@ final class BaqaUi {
         LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(-1, dp(c, 46));
         bl.topMargin = dp(c, 8);
         col.addView(btns, bl);
-        if (dataChips != null) { col.addView(label(c, "خط البيانات (اضغط باش تحوّل)")); col.addView(dataChips); }
+        if (dataChips != null) { col.addView(label(c, "خط البيانات (اضغط للتحويل)")); col.addView(dataChips); }
     }
 
     /** «وصل الحد»: ما ندير شي بروحي، هو يختار. */
@@ -452,7 +452,7 @@ final class BaqaUi {
         if (s.hitDay) { used = s.usedDay; lim = s.limDay; which = "حد اليوم"; }
         else if (s.hitMonth) { used = s.usedMonth; lim = s.limMonth; which = "حد الشهر"; }
         else { used = s.usedRoam; lim = s.limRoam; which = "حد التجوال"; }
-        TextView t = Ui.text(c, which + " " + BaqaLogic.fmt(lim) + " · صرفت " + BaqaLogic.fmt(used), 12.5f, Ui.reg, Ui.MUTED);
+        TextView t = Ui.text(c, which + " " + BaqaLogic.fmt(lim) + " · استهلكت " + BaqaLogic.fmt(used), 12.5f, Ui.reg, Ui.MUTED);
         t.setPadding(0, dp(c, 6), 0, dp(c, 8));
         k.addView(t);
         Bar b = new Bar(c, 1, Ui.RED1); b.red = true;
@@ -465,7 +465,7 @@ final class BaqaUi {
             k.addView(ap);
         }
         col.addView(k);
-        TextView note = Ui.text(c, "ما ندير شي بروحي: انت تختار تحت.", 12.5f, Ui.bold, Ui.GOLD1);
+        TextView note = Ui.text(c, "لن تتصرّف إدارة تلقائيًا: اختر أنت بالأسفل.", 12.5f, Ui.bold, Ui.GOLD1);
         note.setPadding(dp(c, 14), dp(c, 12), dp(c, 14), dp(c, 12));
         GradientDrawable nb = Ui.round(c, 0x1FC79A3E, 0x73C79A3E, 1, 16);
         note.setBackground(nb);
@@ -494,7 +494,7 @@ final class BaqaUi {
         TimeZone tz = TimeZone.getDefault();
         long now = System.currentTimeMillis();
         TextView more;
-        if (s.hitDay) more = button(c, "زيد 500 ميقا لليوم", false, v -> {
+        if (s.hitDay) more = button(c, "أضف 500 ميجا لليوم", false, v -> {
             BaqaStore.addExtra(c, s.sub, BaqaLogic.dayStart(System.currentTimeMillis(), tz), 500 * BaqaLogic.MB);
             act.reload();
         });
@@ -503,7 +503,7 @@ final class BaqaUi {
         more.setTextSize(13);
         two.addView(more, new LinearLayout.LayoutParams(0, -1, 1));
         two.addView(new View(c), new LinearLayout.LayoutParams(dp(c, 10), 1));
-        TextView later = button(c, "خلّيه لبكرة", false, v -> { BaqaStore.snooze(c, s.sub, BaqaLogic.nextDay(System.currentTimeMillis(), tz)); act.reload(); });
+        TextView later = button(c, "أجّله إلى الغد", false, v -> { BaqaStore.snooze(c, s.sub, BaqaLogic.nextDay(System.currentTimeMillis(), tz)); act.reload(); });
         later.setTag("baqa.later");
         later.setTextSize(13);
         two.addView(later, new LinearLayout.LayoutParams(0, -1, 1));

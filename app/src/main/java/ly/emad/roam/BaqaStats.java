@@ -152,7 +152,7 @@ final class BaqaStats {
             r.uid = uid; r.bytes = u.bytes; r.roam = u.roam;
             String key;
             if (uid == UID_TETHERING) { r.kind = 2; r.name = "نقطة الاتصال"; key = "teth"; }
-            else if (uid == UID_REMOVED) { r.kind = 3; r.name = "تطبيقات انمسحت"; key = "rm"; }
+            else if (uid == UID_REMOVED) { r.kind = 3; r.name = "تطبيقات محذوفة"; key = "rm"; }
             else if (uid >= 0 && uid / 100000 != myUser) { r.kind = 4; r.name = "تطبيقات النسخة الثانية"; key = "other"; }
             else {
                 String label = null; Drawable icon = null; boolean sys = uid % 100000 < Process.FIRST_APPLICATION_UID;
@@ -165,7 +165,7 @@ final class BaqaStats {
                         if (pk.length > 1 || (ai.flags & ApplicationInfo.FLAG_SYSTEM) != 0 && pm.getLaunchIntentForPackage(pk[0]) == null) sys = true;
                     } else sys = true;
                 } catch (Exception ex) { sys = true; }
-                if (sys) { r.kind = 1; r.name = "النظام وتحديثات الجوال"; key = "sys"; }
+                if (sys) { r.kind = 1; r.name = "النظام وتحديثات الهاتف"; key = "sys"; }
                 else { r.kind = 0; r.name = label; r.icon = icon; key = "u" + uid; }
             }
             AppRow have = byKey.get(key);

@@ -157,8 +157,8 @@ final class Drain {
     /** وصف قصير لشغل الخلفية: «صحّى الجوال 6 مرات · نت 3.2 ميجا». */
     static String busyText(Meter.Stat s, long[] b) {
         List<String> d = new ArrayList<>();
-        if (s.startsOff > 0) d.add("صحّى الجوال " + s.startsOff + " مرة");
-        if (b != null && b[0] + b[1] >= 100_000) d.add("نت " + size(b[0] + b[1]));
+        if (s.startsOff > 0) d.add("أيقظ الهاتف " + s.startsOff + " مرة");
+        if (b != null && b[0] + b[1] >= 100_000) d.add("بيانات " + size(b[0] + b[1]));
         return String.join(" · ", d);
     }
 
@@ -183,10 +183,10 @@ final class Drain {
             double mah = s.fgMs / H * FG_MA + bgCost(s, b) + (own ? in.ownCpuMs / H * CPU_MA : 0);
             if (mah <= 0) continue;
             List<String> d = new ArrayList<>();
-            if (s.fgMs > 0) d.add("قدامك " + dur(s.fgMs));
-            if (own) d.add("معالج مقاس " + dur(in.ownCpuMs));
-            if (s.startsOff > 0) d.add("صحّى الجوال " + s.startsOff + " مرة");
-            if (b != null && b[0] + b[1] >= 100_000) d.add("نت في الخلفية " + size(b[0] + b[1]));
+            if (s.fgMs > 0) d.add("في الواجهة " + dur(s.fgMs));
+            if (own) d.add("معالج مُقاس " + dur(in.ownCpuMs));
+            if (s.startsOff > 0) d.add("أيقظ الهاتف " + s.startsOff + " مرة");
+            if (b != null && b[0] + b[1] >= 100_000) d.add("بيانات في الخلفية " + size(b[0] + b[1]));
             if (s.bgMs() >= 60_000) d.add("موجود في الخلفية " + dur(s.bgMs()));
             r.rows.add(new Row(k, label.apply(k), system.test(k) ? SYS : APPS, mah, String.join(" · ", d)));
         }
@@ -201,7 +201,7 @@ final class Drain {
             n++;
             double mah = l.totalMs / H * CELL_MA + l.weakMs / H * WEAK_EXTRA_MA;
             r.rows.add(new Row("line" + e.getKey(), l.label + ": انتظار الشبكة", NET, mah,
-                    l.weakMs > 0 ? "إشارة ضعيفة " + dur(l.weakMs) : "إشارة كويسة"));
+                    l.weakMs > 0 ? "إشارة ضعيفة " + dur(l.weakMs) : "إشارة جيدة"));
         }
         if (n == 0 && in.onMs + in.offMs > 0)
             r.rows.add(new Row("cell", "الخط: انتظار الشبكة", NET, (in.onMs + in.offMs) / H * CELL_MA, "اسمح بقراءة حالة الهاتف لتفصيل الخطين"));

@@ -135,7 +135,7 @@ public final class Plan {
             if (!simRefs.isEmpty()) {
                 Phone p = simRefs.get(0).p;
                 if (!p.real()) return ch;
-                ch.cat = Cat.DECIDE; ch.why = Why.SIM; ch.whyNote = "الشريحة تشيل رقم واحد للاسم";
+                ch.cat = Cat.DECIDE; ch.why = Why.SIM; ch.whyNote = "الشريحة تحفظ رقمًا واحدًا لكل اسم";
                 for (Ref r : simRefs) ch.before.add(r.row.number);
                 if (dec.copySim.contains(c.id)) {
                     NewContact nc = new NewContact(null, null, c.name);
@@ -162,7 +162,7 @@ public final class Plan {
                 if (!k2.equals(k) && q.libyan() && q.rest.length() == 9 && Phone.oneMissingOrExtra(p.rest, q.rest)) { match = k2; hits++; }
             }
             if (hits == 1) {
-                for (Ref r : groups.remove(k)) { groups.get(match).add(r); ch.notes.add(r.row.number + " ناقص رقم: يتكمل من " + groups.get(match).get(0).p.national); }
+                for (Ref r : groups.remove(k)) { groups.get(match).add(r); ch.notes.add(r.row.number + " ينقصه رقم: يُكمَل من " + groups.get(match).get(0).p.national); }
             }
         }
         // رقم ناقص ولا زايد: لو يشبه رقم صحيح واحد في نفس الاسم، يتكمل منه. غير هكي يقعد زي ما هو
@@ -175,12 +175,12 @@ public final class Plan {
             if (hits == 1) {
                 boolean shorter = r.p.rest.length() < groups.get(match).get(0).p.rest.length();
                 groups.get(match).add(r);
-                ch.notes.add(r.row.number + (shorter ? " ناقص رقم: يتكمل من " : " زايد رقم: يتصلح من ") + groups.get(match).get(0).p.national);
+                ch.notes.add(r.row.number + (shorter ? " ينقصه رقم: يُكمَل من " : " فيه رقم زائد: يُصحَّح من ") + groups.get(match).get(0).p.national);
                 continue;
             }
             if (r.p.kind == Phone.Kind.OTHER) continue; // ما يشبه شي: يقعد زي ما هو
             ch.cat = Cat.DECIDE; ch.why = Why.BAD_NUMBER;
-            ch.whyNote = hits > 1 ? "رقم ناقص ولا زايد يشبه أكثر من رقم: " + r.row.number : "رقم ناقص ولا غلط: " + r.row.number;
+            ch.whyNote = hits > 1 ? "رقم ناقص أو زائد يشبه أكثر من رقم: " + r.row.number : "رقم ناقص أو خاطئ: " + r.row.number;
             ch.notes.clear();
             return ch;
         }
@@ -201,7 +201,7 @@ public final class Plan {
             if (name.isEmpty()) {
                 String given = dec.names.get(c.id);
                 if (given == null || given.trim().isEmpty()) {
-                    ch.cat = Cat.DECIDE; ch.why = Why.NO_NAME; ch.whyNote = "ما فيش اسم نزيدوله 2";
+                    ch.cat = Cat.DECIDE; ch.why = Why.NO_NAME; ch.whyNote = "لا يوجد اسم لإضافة 2 إليه";
                     return ch;
                 }
                 name = given.trim();
@@ -213,7 +213,7 @@ public final class Plan {
                     Integer owners = keyOwners.get(k);
                     if (owners != null && owners > 1) {
                         ch.cat = Cat.DECIDE; ch.why = Why.OTHER_CONTACT;
-                        ch.whyNote = "نفس الرقم مخزن في اسم ثاني";
+                        ch.whyNote = "الرقم نفسه محفوظ في اسم آخر";
                         ch.ops.clear();
                         return ch;
                     }

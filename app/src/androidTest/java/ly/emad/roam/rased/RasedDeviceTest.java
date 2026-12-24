@@ -212,7 +212,7 @@ public class RasedDeviceTest {
         Ussd.sent.clear();
         try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
             waitText(s, "line.balance.s2", "18.750");
-            waitText(s, "line.data.s2", "7.4 قيقا من 20 قيقا");
+            waitText(s, "line.data.s2", "7.4 جيجا من 20 جيجا");
             waitText(s, "line.balance.s3", "4.200");
             long end = SystemClock.uptimeMillis() + 10000;
             while (SystemClock.uptimeMillis() < end && !sent("3|*131#")) SystemClock.sleep(200);
@@ -247,7 +247,7 @@ public class RasedDeviceTest {
             waitText(s, "detail.balance", "18.750");
             View ring = find(s, "detail.ring");
             assertTrue(ring.getContentDescription().toString().contains("7.4"));
-            assertTrue(waitText(s, "detail.forecast", "تكفيك").contains("تخلص بعد 9"));
+            assertTrue(waitText(s, "detail.forecast", "تكفيك").contains("تنتهي بعد 9"));
             assertNotNull(find(s, "detail.bars"));
             assertTrue(text(s, "detail.raw").contains("GB"));
             shot("02-detail");
@@ -290,11 +290,11 @@ public class RasedDeviceTest {
             click(s, "charge.go");
             s.onActivity(a -> {
                 TextView m = a.lastDialog.findViewById(android.R.id.message);
-                assertTrue(m.getText().toString(), m.getText().toString().contains("نتصلوا من نفس الشريحة"));
+                assertTrue(m.getText().toString(), m.getText().toString().contains("سيتم الاتصال من نفس الشريحة"));
             });
             assertTrue("ما يتصلش قبل التأكيد", Caller.placed.isEmpty());
             dialogYes(s);
-            waitText(s, "charge.reply", "اتصلنا");
+            waitText(s, "charge.reply", "تم الاتصال");
             assertEquals("[3|1209876543210123]", Caller.placed.toString());
             assertFalse("شحن ليبيانا مش USSD", sentAny("3|120") || sentAny("3|*120"));
         }
@@ -307,8 +307,8 @@ public class RasedDeviceTest {
             click(s, "codes.op.0");
             assertNotNull("قائمة كل أكواد ليبيانا", find(s, "codes.all"));
             click(s, "codes.test.1");
-            String p = waitText(s, "codes.parsed", "التطبيق فهم");
-            assertTrue(p, p.contains("1.1 قيقا"));
+            String p = waitText(s, "codes.parsed", "قرأ التطبيق");
+            assertTrue(p, p.contains("1.1 جيجا"));
             assertTrue(text(s, "codes.raw").contains("1.1GB"));
             shot("05-codes");
             // الرصيد من قائمة *121#
@@ -318,7 +318,7 @@ public class RasedDeviceTest {
             // قائمة كلها فلوس: ما يختارش منها شي
             type(s, "codes.in.0", "*777#");
             click(s, "codes.test.0");
-            waitText(s, "codes.parsed", "ما فيهاش خيار");
+            waitText(s, "codes.parsed", "لا تحتوي خيار");
             assertFalse(sentAny("3|*777*"));
         }
     }
@@ -360,9 +360,9 @@ public class RasedDeviceTest {
         for (StatusBarNotification n : nm.getActiveNotifications())
             titles.add(String.valueOf(n.getNotification().extras.getCharSequence("android.title")));
         Log.i(T, "notifications " + titles);
-        assertTrue(titles.toString(), titles.toString().contains("الرصيد نزل"));
-        assertTrue(titles.toString(), titles.toString().contains("الإنترنت قرب يخلص"));
-        assertTrue(titles.toString(), titles.toString().contains("الباقة تخلص بكرة"));
+        assertTrue(titles.toString(), titles.toString().contains("انخفض الرصيد"));
+        assertTrue(titles.toString(), titles.toString().contains("الإنترنت على وشك النفاد"));
+        assertTrue(titles.toString(), titles.toString().contains("تنتهي الباقة غدًا"));
         nm.cancelAll();
         CountDownLatch again = new CountDownLatch(1);
         ins.runOnMainSync(() -> Refresh.line(ctx, Lines.fake.get(1), again::countDown));
@@ -582,7 +582,7 @@ public class RasedDeviceTest {
             s.onActivity(a -> p1.set(((android.widget.ProgressBar) a.page.findViewWithTag("line.progress.s2")).getProgress()));
             assertTrue("الخط يمشي " + p1.get(), p1.get() > 0 && p1.get() < 50);
             shot("16a-progress");
-            waitText(s, "line.progress.text.s2", "الإنترنت الباقي");
+            waitText(s, "line.progress.text.s2", "الإنترنت المتبقي");
             waitText(s, "line.progress.code.s2", "*000");
             View d = waitView(s, "line.done.s2", 10000);
             assertEquals("✓ تم", text(s, "line.done.s2"));
@@ -604,8 +604,8 @@ public class RasedDeviceTest {
         Ussd.sent.clear();
         try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
             click(s, "line.refresh.s2");
-            String e = waitText(s, "line.error.s2", "ما فيش شبكة");
-            assertTrue(e, e.contains("آخر قراية"));
+            String e = waitText(s, "line.error.s2", "لا توجد شبكة");
+            assertTrue(e, e.contains("آخر قراءة"));
             assertTrue(text(s, "line.balance.s2").contains("18.750"));
             int n = 0;
             synchronized (Ussd.sent) { for (String x : Ussd.sent) if (x.startsWith("2|")) n++; }
@@ -632,7 +632,7 @@ public class RasedDeviceTest {
             Ussd.fake = (sub, code) -> sub == 2 ? "ERR:SILENT" : f0.reply(sub, code);
             SystemClock.sleep(600);
             click(s, "line.refresh.s2");
-            waitText(s, "line.error.s2", "الشركة ما ردتش");
+            waitText(s, "line.error.s2", "لم تردّ الشركة");
             assertTrue(text(s, "line.balance.s2").contains("18.750"));
             shot("18-silent");
         } finally { Ussd.fake = f0; Ussd.TIMEOUT_MS = old; Ussd.fakeAirplane = false; }
@@ -716,8 +716,8 @@ public class RasedDeviceTest {
             assertTrue(text(s, "header.sub").contains("تونس"));
             assertNotNull("جرّب للاستعلام", find(s, "finder.try.*100#"));
             assertNull("ما فيش جرّب لكود فيه فلوس", find(s, "finder.try.*155*3#"));
-            assertEquals("ما يصيرش زر", text(s, "finder.slot.*155*3#"));
-            assertEquals("فيه فلوس", text(s, "finder.kind.*101*PIN#"));
+            assertEquals("لا يصلح زرًا", text(s, "finder.slot.*155*3#"));
+            assertEquals("مدفوع", text(s, "finder.kind.*101*PIN#"));
             // ولا كود يصير زر من غير ما تعتمده
             assertTrue(text(s, "finder.save").contains("اعتمد"));
             click(s, "finder.try.*100#");
@@ -725,7 +725,7 @@ public class RasedDeviceTest {
             click(s, "finder.slot.*100#");
             assertEquals("✓ الرصيد", text(s, "finder.slot.*100#"));
             click(s, "finder.slot.*100*1#");
-            assertEquals("✓ النت", text(s, "finder.slot.*100*1#"));
+            assertEquals("✓ الإنترنت", text(s, "finder.slot.*100*1#"));
             click(s, "finder.slot.*101*PIN#");
             assertEquals("✓ التعبئة", text(s, "finder.slot.*101*PIN#"));
             shot("21b-finder");
@@ -805,10 +805,10 @@ public class RasedDeviceTest {
             waitView(s, "line.refresh.s3", 8000); // بعد «✓ تم» يرجع زر التحديث
             click(s, "line.refresh.s3");
             waitView(s, "line.pkgs.s3", 15000);
-            assertEquals("1.1 قيقا من 5 قيقا", text(s, "line.pkg.s3.نت للكل"));
+            assertEquals("1.1 جيجا من 5 جيجا", text(s, "line.pkg.s3.نت للكل"));
             assertEquals("مشترك", text(s, "line.pkg.s3.لامحدودة"));
             String none = text(s, "line.pkgnone.s3");
-            assertTrue(none, none.contains("نت للصبح") && none.contains("ما عندكش"));
+            assertTrue(none, none.contains("نت للصبح") && none.contains("لا يوجد"));
             for (String x : new String[]{"3|*222#", "3|*222*1#", "3|*222*2#", "3|*222*3#", "3|*222*4#"}) assertTrue(x, sent(x));
             assertEquals("1,4", Store.pkgOpts(ctx, "s3", "*222#"));
             shot("24a-packages");
@@ -941,7 +941,7 @@ public class RasedDeviceTest {
             type(s, "svc.typed", "*999*9#");
             click(s, "svc.typed.go");
             assertNotNull("كود مش معروف: تأكيد", find(s, "sess.confirm"));
-            assertTrue(text(s, "sess.confirm.warn").contains("مش في قائمتنا"));
+            assertTrue(text(s, "sess.confirm.warn").contains("ليس في قائمة التطبيق"));
             assertFalse(sent("3|*999*9#"));
         } finally { replies.remove("*999*9#"); }
     }
@@ -1114,7 +1114,7 @@ public class RasedDeviceTest {
                 waitView(s, "line.refresh.s2", 8000);
                 click(s, "line.refresh.s2");
                 String e = waitText(s, "line.error.s2", "تغيّرت", 45000);
-                assertTrue(e, e.contains("ما كتبتش"));
+                assertTrue(e, e.contains("لم يُكتب"));
                 assertTrue("ما كتبش شي", typed().isEmpty());
                 assertFalse(visited("*000#|2"));
                 assertFalse(visited("*000#|3"));
@@ -1181,8 +1181,8 @@ public class RasedDeviceTest {
                 ly.emad.roam.FakeUssdActivity.visited.clear();
                 waitView(s, "line.refresh.s2", 8000);
                 click(s, "line.refresh.s2");
-                String e = waitText(s, "line.error.s2", "مقفول", 20000);
-                assertTrue(e, e.contains("لما تفتحه"));
+                String e = waitText(s, "line.error.s2", "مقفل", 20000);
+                assertTrue(e, e.contains("عند فتحه"));
                 assertTrue("ما انطلبش شي", ly.emad.roam.FakeUssdActivity.visited.isEmpty());
                 assertTrue("آخر رصيد يقعد", text(s, "line.balance.s2").contains("18.750"));
             }
@@ -1388,9 +1388,9 @@ public class RasedDeviceTest {
                 assertEquals("الرسم وقف بعد ما الغطاء انشال", f0, ly.emad.idara.ReadCover.frames);
                 assertFalse(cv.animating);
                 // الأوقات تبان تحت الكرت
-                String tm = waitText(s, "line.timing.s3", "رد الشركة", 8000);
-                assertTrue(tm, tm.contains("خذت") && tm.contains("إدارة"));
-                assertTrue(Store.timing(ctx, "s3").contains("رد الشركة"));
+                String tm = waitText(s, "line.timing.s3", "ردّ الشركة", 8000);
+                assertTrue(tm, tm.contains("استغرقت") && tm.contains("إدارة"));
+                assertTrue(Store.timing(ctx, "s3").contains("ردّ الشركة"));
             }
         } finally {
             companyWindowOff();
@@ -1439,8 +1439,8 @@ public class RasedDeviceTest {
                 SystemClock.sleep(Ussd.fakeDelay > 0 ? 3000 : 0);
                 assertEquals("ما انطلبش كود بعد الإيقاف: " + Ussd.sent, 1, Ussd.sent.size());
                 assertNull("الغطاء انشال", cover());
-                String e = waitText(s, "line.error.s3", "وقّفت", 8000);
-                assertTrue(e, e.contains("وقّفت القراءة"));
+                String e = waitText(s, "line.error.s3", "إيقاف القراءة", 8000);
+                assertTrue(e, e.contains("تم إيقاف القراءة"));
             }
         } finally {
             Ussd.fakeDelay = keepDelay;

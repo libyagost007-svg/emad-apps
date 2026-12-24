@@ -87,7 +87,7 @@ public class DrainActivity extends Activity {
         pToggle.setOnClickListener(v -> togglePrecise());
         top.addView(pToggle);
         card.addView(top);
-        pNow = Ui.text(this, "قيس توا", 14, Ui.bold, Ui.GOLD1);
+        pNow = Ui.text(this, "قِس الآن", 14, Ui.bold, Ui.GOLD1);
         pNow.setGravity(Gravity.CENTER);
         pNow.setPadding(0, dp(10), 0, dp(10));
         pNow.setBackground(Ui.round(this, 0, Ui.GOLD3, 1, 14));
@@ -205,7 +205,7 @@ public class DrainActivity extends Activity {
             String fe = e;
             ui.post(() -> {
                 measuring = false; if (fr != null) pre = fr; err = fe; render();
-                if (fr != null) toast("انقاس ✓ " + new java.text.SimpleDateFormat("h:mm a", new java.util.Locale("ar")).format(new java.util.Date()));
+                if (fr != null) toast("تم القياس ✓ " + new java.text.SimpleDateFormat("h:mm a", new java.util.Locale("ar")).format(new java.util.Date()));
             });
         });
         ui.postDelayed(this::tick, 400);
@@ -242,28 +242,28 @@ public class DrainActivity extends Activity {
         pToggle.setBackground(on ? Ui.grad(this, Ui.GOLD1, Ui.GOLD2, 14, GradientDrawable.Orientation.TL_BR) : Ui.round(this, 0, Ui.LINE, 1, 14));
         pToggle.setTextColor(on ? Ui.INK : Ui.TEXT);
         String status;
-        if (!on) status = "مطفي: النسب تقدير من وقت الشاشة ومرات تصحية الجوال ونت الخلفية، بلا تصحيح لاسلكي. الخدمة اللي قاعدة نايمة ما تتحسبش.";
-        else if (!ready()) status = PairService.line.isEmpty() ? "إعداد لمرة واحدة: شغّل خيارات المطور مرة، اتصل بالواي فاي واكتب رمز الاقتران في إشعار سُبات. بعدها سُبات يطفيها ويديرها وحده." : PairService.line;
-        else if (measuring) status = Precise.line.isEmpty() ? "يقيس…" : Precise.line;
+        if (!on) status = "مطفأ: النسب تقدير من وقت الشاشة ومرات إيقاظ الهاتف وبيانات الخلفية، بلا تصحيح لاسلكي. الخدمة الخاملة لا تُحتسب.";
+        else if (!ready()) status = PairService.line.isEmpty() ? "إعداد لمرة واحدة: شغّل خيارات المطور مرة، اتصل بالواي فاي واكتب رمز الاقتران في إشعار سُبات. بعدها يطفئها سُبات ويديرها وحده." : PairService.line;
+        else if (measuring) status = Precise.line.isEmpty() ? "جارٍ القياس…" : Precise.line;
         else if (!err.isEmpty()) status = err;
         else {
             long at = Precise.at(this);
-            String when = at <= 0 ? "ما قستش بعد" : "آخر قياس " + new java.text.SimpleDateFormat("h:mm a", new java.util.Locale("ar")).format(new java.util.Date(at));
-            status = when + "\n" + (Adb.developer(this) ? "خيارات المطور: مشغّلة" : "خيارات المطور: مطفية ✓")
-                    + " · " + (Adb.wireless(this) ? "التصحيح اللاسلكي: مشغّل" : "التصحيح اللاسلكي: مطفي ✓")
-                    + (Adb.usb(this) ? "\nالتصحيح بالـ USB مشغّل، والمصارف تشوفه. طفيه من خيارات المطور." : "")
+            String when = at <= 0 ? "لا يوجد قياس بعد" : "آخر قياس " + new java.text.SimpleDateFormat("h:mm a", new java.util.Locale("ar")).format(new java.util.Date(at));
+            status = when + "\n" + (Adb.developer(this) ? "خيارات المطور: مشغّلة" : "خيارات المطور: مطفأة ✓")
+                    + " · " + (Adb.wireless(this) ? "التصحيح اللاسلكي: مشغّل" : "التصحيح اللاسلكي: مطفأ ✓")
+                    + (Adb.usb(this) ? "\nالتصحيح عبر USB مشغّل، وتطبيقات المصارف تكشفه. أطفئه من خيارات المطور." : "")
                     + (Precise.line.isEmpty() ? "" : "\n" + Precise.line)
-                    + "\nيشعّلهم وقت القياس بس ويطفيهم أول ما تطلع النتيجة. يحتاج واي فاي.";
+                    + "\nيشغّلهما وقت القياس فقط ويطفئهما فور ظهور النتيجة. يحتاج إلى واي فاي.";
         }
         pText.setText(status);
         pText.setTextColor(on && !err.isEmpty() && !measuring ? Ui.RED : Ui.MUTED);
         pNow.setVisibility(on ? View.VISIBLE : View.GONE);
-        pNow.setText(!ready() ? "ابدأ الإعداد" : measuring ? "يقيس…" : "قيس توا");
+        pNow.setText(!ready() ? "ابدأ الإعداد" : measuring ? "جارٍ القياس…" : "قِس الآن");
 
         Drain.Result r = shown();
         boolean p = r != null && r.precise;
         long ago = (System.currentTimeMillis() - Precise.at(this)) / 60_000;
-        sub.setText(p ? "منذ آخر شحن · قياس دقيق " + (ago < 1 ? "توا" : "قبل " + Drain.dur(ago * 60_000)) : "آخر 24 ساعة · تقدير من الاستعمال الفعلي");
+        sub.setText(p ? "منذ آخر شحن · قياس دقيق " + (ago < 1 ? "الآن" : "قبل " + Drain.dur(ago * 60_000)) : "آخر 24 ساعة · تقدير من الاستعمال الفعلي");
 
         for (int i = 0; i < 3; i++) {
             boolean s = i == tab;
@@ -272,26 +272,26 @@ public class DrainActivity extends Activity {
         }
         body.removeAllViews();
         if (!Engine.usageAccess(this) && !p) {
-            empty("التقدير يحتاج إذن «الوصول لبيانات الاستخدام». ما يحتاجش تصحيح لاسلكي.");
+            empty("التقدير يحتاج إذن «الوصول لبيانات الاستخدام». لا يحتاج تصحيحًا لاسلكيًا.");
             button("فتح الإذن", v -> MainActivity.openUsageAccess(this));
             return;
         }
-        if (r == null) { empty(loading ? "جارِ القراءة…" : "ما فيش قراءة بعد"); return; }
+        if (r == null) { empty(loading ? "جارِ القراءة…" : "لا توجد قراءة بعد"); return; }
         List<Drain.Row> rows = r.tab(tab);
         double tabSum = 0;
         for (Drain.Row x : rows) tabSum += x.pct;
-        body.addView(Ui.text(this, (tab == 0 ? "التطبيقات" : tab == 1 ? "خدمات النظام" : "الاتصالات") + " مع بعض: " + Drain.pct(tabSum)
-                + " من اللي نزل من البطارية", 12.5f, Ui.med, Ui.LABEL), lp(-1, -2, 4));
+        body.addView(Ui.text(this, (tab == 0 ? "التطبيقات" : tab == 1 ? "خدمات النظام" : "الاتصالات") + " معًا: " + Drain.pct(tabSum)
+                + " مما استُهلك من البطارية", 12.5f, Ui.med, Ui.LABEL), lp(-1, -2, 4));
         if (tab == 2 && !Radio.phoneState(this)) button("اسمح بحالة الهاتف لتفصيل الخطين", v -> requestPermissions(new String[]{Manifest.permission.READ_PHONE_STATE}, 7));
-        if (tab == 1 && !p) body.addView(Ui.text(this, "نظام أندرويد وOne UI يبانوا بالنسبة في القياس الدقيق بس.", 12, Ui.reg, Ui.MUTED), lp(-1, -2, 8));
-        if (rows.isEmpty()) { empty("ما فيش شي هنا."); return; }
+        if (tab == 1 && !p) body.addView(Ui.text(this, "نظام أندرويد وOne UI يظهران بالنسبة في القياس الدقيق فقط.", 12, Ui.reg, Ui.MUTED), lp(-1, -2, 8));
+        if (rows.isEmpty()) { empty("لا يوجد شيء هنا."); return; }
         double max = rows.get(0).pct;
         int rank = 0;
         for (Drain.Row x : rows) body.addView(row(++rank, x, (float) (x.pct / Math.max(0.01, max))));
     }
 
     @Override public void onRequestPermissionsResult(int code, String[] p, int[] g) {
-        if (code == 7 && Radio.phoneState(this)) { Radio.restart(this); toast("تمام، من توا يفصل الخطين"); }
+        if (code == 7 && Radio.phoneState(this)) { Radio.restart(this); toast("تم، من الآن سيفصل بين الخطين"); }
         render();
     }
 

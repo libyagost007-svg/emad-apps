@@ -51,7 +51,7 @@ public class PairService extends Service {
         if (mdns == null) {
             mdns = new AdbMdns(this, AdbMdns.SERVICE_TYPE_TLS_PAIRING, (InetAddress a, int p) -> h.post(() -> {
                 if (busy) return;
-                if (p > 0 && a != null) { host = a.getHostAddress(); port = p; show("وجدت نافذة الاقتران. اكتب الرمز هنا.", true); }
+                if (p > 0 && a != null) { host = a.getHostAddress(); port = p; show("تم العثور على نافذة الاقتران. اكتب الرمز هنا.", true); }
                 else { port = -1; show("أُغلقت نافذة الرمز. افتح «إقران الجهاز برمز الإقران» من جديد.", false); }
             }));
             mdns.start();
@@ -97,7 +97,7 @@ public class PairService extends Service {
                     // الإعداد كمل: نطفي التصحيح اللاسلكي وخيارات المطور باش المصارف تخدم؛ القياس يشعّلهم وقته بس
                     try { Adb.setWireless(this, false); Adb.setDeveloper(this, false); } catch (RuntimeException ignored) { }
                 }
-                line = Adb.canToggle(this) ? "تم الإعداد ✓ طفّيت خيارات المطور والتصحيح اللاسلكي، والقياس الدقيق يشعّلهم وقته بس ويطفيهم."
+                line = Adb.canToggle(this) ? "تم الإعداد ✓ أُطفئت خيارات المطور والتصحيح اللاسلكي، والقياس الدقيق يشغّلهما وقت الحاجة فقط ثم يطفئهما."
                         : "تم الاقتران، لكن الهاتف منع التشغيل التلقائي للتصحيح اللاسلكي. أعد الإعداد من سُبات.";
                 nm.notify(64, base(line).setAutoCancel(true).setContentIntent(open()).build());
                 stopSelf();

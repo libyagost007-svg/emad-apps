@@ -242,7 +242,7 @@ public class BaqaDeviceTest {
         assertEquals("الخط 3 حمل الصبح بس", 190 * MB, (long) per.get(3));
         assertEquals(970 * MB, (long) per.get(2));
         assertEquals("خط البيانات توا أول سطر", 2, d.lines.get(0).sub);
-        assertEquals("يحمل البيانات توا", d.lines.get(0).sub2);
+        assertEquals("يحمل البيانات الآن", d.lines.get(0).sub2);
         assertNotNull(tag(a, "baqa.banner"));
         assertNotNull(tag(a, "baqa.top"));
         assertEquals(4, d.top.size());
@@ -489,7 +489,7 @@ public class BaqaDeviceTest {
         Map<Integer, BaqaStats.AppRow> byKind = new HashMap<>();
         for (BaqaStats.AppRow r : BaqaAppsActivity.lastRows) byKind.put(r.kind, r);
         assertEquals("نقطة الاتصال", byKind.get(2).name);
-        assertEquals("تطبيقات انمسحت", byKind.get(3).name);
+        assertEquals("تطبيقات محذوفة", byKind.get(3).name);
         assertEquals("تطبيقات النسخة الثانية", byKind.get(4).name);
         assertEquals(120 * MB, byKind.get(4).bytes);
         assertTrue(byKind.get(1).bytes >= 60 * MB);
@@ -501,7 +501,7 @@ public class BaqaDeviceTest {
         View root = a.getWindow().getDecorView();
         final View[] v = new View[1];
         ins.runOnMainSync(() -> v[0] = root.findViewWithTag("apps.sum.1"));
-        assertEquals("640 ميقا", text(v[0]));
+        assertEquals("640 ميجا", text(v[0]));
         // فلتر خط: الخط 3 صرف 190 ميقا بس (تطبيق واحد)
         BaqaAppsActivity.lastRows = null;
         ins.runOnMainSync(() -> v[0] = root.findViewWithTag("apps.line.0916595174"));

@@ -40,13 +40,13 @@ public class CoexistActivity extends Activity {
     private void build() {
         col.removeAllViews();
         boolean first = !Coexist.asked(this);
-        col.addView(Ui.text(this, first ? "أهلا في إدارة" : "مين يخدم", 27, Ui.bold, Ui.GOLD1));
+        col.addView(Ui.text(this, first ? "مرحبًا بك في إدارة" : "من يعمل", 27, Ui.bold, Ui.GOLD1));
         TextView sub = Ui.text(this, "حارس التجوال وسُبات ومنظف الأسماء في تطبيق واحد", 13, Ui.med, Ui.MUTED);
         col.addView(sub, lp(6));
 
         LinearLayout info = card();
-        info.addView(Ui.text(this, Coexist.anyOld(this) ? "لقيت في جوالك النسخ اللي بروحها" : "ما فيش نسخ قديمة مثبّتة", 14, Ui.bold, Ui.TEXT));
-        TextView it = Ui.text(this, "تقعد زي ما هي وتجيها تحديثاتها. انت تختار مين يخدم كل جزء، باش ما يخدموش ثنين مع بعض وتنزل البطارية مرتين. إدارة ما تقدرش تطفي خدمة تطبيق ثاني: تفتحلك صفحته وانت تطفيها.", 12, Ui.reg, Ui.MUTED);
+        info.addView(Ui.text(this, Coexist.anyOld(this) ? "وُجدت في هاتفك النسخ المنفصلة" : "لا توجد نسخ قديمة مثبّتة", 14, Ui.bold, Ui.TEXT));
+        TextView it = Ui.text(this, "تبقى كما هي وتصلها تحديثاتها. أنت تختار من يعمل في كل جزء، حتى لا يعمل اثنان معًا فتُستهلك البطارية مرتين. لا تستطيع إدارة إيقاف خدمة تطبيق آخر: تفتح لك صفحته وأنت توقفها.", 12, Ui.reg, Ui.MUTED);
         info.addView(it, lp(6));
         col.addView(info, lp(14));
 
@@ -57,19 +57,19 @@ public class CoexistActivity extends Activity {
         View sp = new View(this);
         col.addView(sp, new LinearLayout.LayoutParams(-1, 0, 1));
 
-        TextView note = Ui.text(this, "«الاثنين» يعني خدمتين وصول وإشعارين ومراقبة مرتين.", 12.5f, Ui.med, Ui.GOLD1);
+        TextView note = Ui.text(this, "«كلاهما» يعني خدمتَي وصول وإشعارين ومراقبة مرتين.", 12.5f, Ui.med, Ui.GOLD1);
         note.setPadding(dp(14), dp(12), dp(14), dp(12));
         note.setBackground(Ui.round(this, 0x1FC79A3E, 0x73C79A3E, 1, 16));
         col.addView(note, lp(8));
 
-        TextView go = Ui.text(this, "كمّل", 16, Ui.bold, Ui.INK);
+        TextView go = Ui.text(this, "متابعة", 16, Ui.bold, Ui.INK);
         go.setGravity(Gravity.CENTER);
         go.setPadding(0, dp(16), 0, dp(16));
         go.setBackground(Ui.grad(this, Ui.GOLD1, Ui.GOLD3, 18, GradientDrawable.Orientation.TL_BR));
         go.setContentDescription("coexist_done");
         go.setOnClickListener(v -> { Ui.buzz(this, true); Coexist.finishInto(this); });
         col.addView(go, lp(10));
-        TextView hint = Ui.text(this, "تقدر تبدّل أي وقت من «الأزرار ← مين يخدم»", 11.5f, Ui.reg, Ui.MUTED);
+        TextView hint = Ui.text(this, "يمكنك التغيير في أي وقت من «الأزرار ← من يعمل»", 11.5f, Ui.reg, Ui.MUTED);
         hint.setGravity(Gravity.CENTER);
         col.addView(hint, lp(8));
     }
@@ -79,9 +79,9 @@ public class CoexistActivity extends Activity {
         c.addView(Ui.text(this, title, 14, Ui.bold, Ui.GOLD1));
         boolean inst = Coexist.installed(this, pkg);
         String s;
-        if (!inst) s = oldName + " القديم مش مثبّت · إدارة يخدمه";
-        else if (Coexist.NAMES.equals(key)) s = oldName + " مثبّت · ما يخدمش في الخلفية، ما فيه تعارض";
-        else s = oldName + " مثبّت · " + (Coexist.serviceOn(this, pkg) ? "إمكانية الوصول فيه شغالة" : "إمكانية الوصول فيه مطفية");
+        if (!inst) s = oldName + " القديم غير مثبّت · يعمل عبر إدارة";
+        else if (Coexist.NAMES.equals(key)) s = oldName + " مثبّت · لا يعمل في الخلفية، لا يوجد تعارض";
+        else s = oldName + " مثبّت · " + (Coexist.serviceOn(this, pkg) ? "إمكانية الوصول فيه مفعّلة" : "إمكانية الوصول فيه متوقفة");
         c.addView(Ui.text(this, s, 11, Ui.reg, Ui.MUTED), lp(4));
         if (inst) c.addView(seg(key), lp(10));
         col.addView(c, lp(10));

@@ -185,26 +185,26 @@ public class MainActivity extends Activity {
 
     // ---------- 1. الرئيسية ----------
     void home() {
-        Scr s = new Scr("home", "الأسماء", "منظف الأسماء جوّا إدارة · ما يغيّر شي قبل ما توافق");
+        Scr s = new Scr("home", "الأسماء", "منظف الأسماء داخل إدارة · لا يغيّر شيئًا قبل موافقتك");
         Journal.Run run = Journal.load(this);
         boolean resumable = run.start != null && (run.interrupted() || "stopped".equals(run.state));
         if (resumable) {
             LinearLayout w = Ui.card(this, Ui.WARM, 0x66F2B544);
-            line(w, "آخر مرة ما كملتش", 15, Ui.TXT, 0);
-            line(w, "اترتب " + n(run.done.size()) + " اسم قبل ما يوقف. تقدر تكمّل من نفس المكان، ولا ترجّع كل شي.", 12.5f, Ui.SUB, 8);
+            line(w, "المرة الأخيرة لم تكتمل", 15, Ui.TXT, 0);
+            line(w, "رُتّب " + n(run.done.size()) + " اسم قبل التوقف. يمكنك المتابعة من المكان نفسه، أو استرجاع كل شيء.", 12.5f, Ui.SUB, 8);
             s.body.addView(w);
         }
-        LinearLayout hero = stats(new String[][]{{"—", "اسم", "total"}, {"—", "ناقصها صيغة", "pairs"}, {"—", "فيها أكثر من رقم", "splits"}}, Ui.GOLD_L);
-        TextView last = Ui.text(this, pf.lastScan() == 0 ? "آخر فحص: ما صارش لين توا" : "آخر فحص: " + when(pf.lastScan()), 11.5f, Ui.reg, Ui.MUTE);
+        LinearLayout hero = stats(new String[][]{{"—", "اسم", "total"}, {"—", "تنقصها صيغة", "pairs"}, {"—", "فيها أكثر من رقم", "splits"}}, Ui.GOLD_L);
+        TextView last = Ui.text(this, pf.lastScan() == 0 ? "آخر فحص: لم يتم بعد" : "آخر فحص: " + when(pf.lastScan()), 11.5f, Ui.reg, Ui.MUTE);
         hero.addView(Ui.line(this));
         hero.addView(last);
         s.body.addView(hero, Ui.lp(this, resumable ? 12 : 0));
         if (!resumable) {
             LinearLayout what = Ui.card(this);
-            line(what, "شن يدير", 14, Ui.GOLD, 0);
-            String[][] rows = {{"كل رقم ليبي يتخزن بصيغتين في نفس الاسم", "0912345678  ·  +218912345678"},
-                    {"الاسم اللي فيه رقمين يتفصل لاسمين", "أحمد  ·  أحمد 2  ·  أحمد 3"},
-                    {"قبل أي تغيير ياخذ نسخة كاملة", "ملف vcf، وتراجع بضغطة"}};
+            line(what, "ماذا يفعل", 14, Ui.GOLD, 0);
+            String[][] rows = {{"كل رقم ليبي يُحفظ بصيغتين في الاسم نفسه", "0912345678  ·  +218912345678"},
+                    {"الاسم الذي فيه رقمان يُفصل إلى اسمين", "أحمد  ·  أحمد 2  ·  أحمد 3"},
+                    {"قبل أي تغيير تُؤخذ نسخة كاملة", "ملف vcf، وتراجع بضغطة واحدة"}};
             for (int i = 0; i < rows.length; i++) {
                 line(what, "•  " + rows[i][0], 13.5f, Ui.TXT, 12).setTypeface(Ui.med);
                 TextView sub = i == 0 ? Ui.num(this, rows[i][1], 12, Ui.reg, Ui.SUB) : Ui.text(this, rows[i][1], 12, Ui.reg, Ui.SUB);
@@ -213,18 +213,18 @@ public class MainActivity extends Activity {
             }
             s.body.addView(what, Ui.lp(this, 12));
             LinearLayout green = Ui.card(this, Ui.GREENCARD, Ui.GREENLINE);
-            line(green, "ما يخدمش في الخلفية، وما يطلعش على النت", 13, Ui.TXT, 0).setTypeface(Ui.med);
-            line(green, "بطاريته صفر لما يكون مسكّر، ولا يحتاج تصحيح لاسلكي", 12, Ui.SUB, 6);
+            line(green, "لا يعمل في الخلفية، ولا يتصل بالإنترنت", 13, Ui.TXT, 0).setTypeface(Ui.med);
+            line(green, "لا يستهلك البطارية وهو مغلق، ولا يحتاج إلى تصحيح لاسلكي", 12, Ui.SUB, 6);
             s.body.addView(green, Ui.lp(this, 12));
         }
         if (resumable) {
-            s.ghost("رجّع كل شي", "btn_undo_interrupted", Ui.GOLD, v -> undoScreen());
-            s.gold("كمّل من وين وقف", "btn_resume", v -> resume(run));
+            s.ghost("استرجاع كل شيء", "btn_undo_interrupted", Ui.GOLD, v -> undoScreen());
+            s.gold("متابعة من حيث توقف", "btn_resume", v -> resume(run));
         } else {
             if (run.undoable()) s.ghost("تراجع عن آخر مرة", "btn_undo", Ui.GOLD, v -> undoScreen());
             s.twoGhosts("الإعدادات", "btn_settings", v -> settings(), "النسخ الاحتياطية", "btn_backups", v -> backups());
-            s.gold("افحص الأسماء", "btn_scan", v -> scan());
-            s.note("الفحص يقرا بس، ما يغيّر حتى حاجة");
+            s.gold("فحص الأسماء", "btn_scan", v -> scan());
+            s.note("الفحص للقراءة فقط، ولا يغيّر أي شيء");
         }
         if (perm()) bg.execute(() -> {
             List<Model.Contact> book = Book.read(this, pf);
@@ -246,7 +246,7 @@ public class MainActivity extends Activity {
     // ---------- الإذن ----------
     void scan() {
         if (!perm()) { requestPermissions(new String[]{Manifest.permission.READ_CONTACTS, Manifest.permission.WRITE_CONTACTS}, REQ); return; }
-        Scr s = new Scr("scanning", "قاعد نفحص", "نقروا الأسماء بس، ما نغيروا شي");
+        Scr s = new Scr("scanning", "جارٍ الفحص", "قراءة الأسماء فقط، دون أي تغيير");
         ProgressBar pb = new ProgressBar(this);
         s.body.setGravity(Gravity.CENTER);
         s.body.addView(pb);
@@ -269,26 +269,26 @@ public class MainActivity extends Activity {
     }
 
     void denied() {
-        Scr s = new Scr("denied", "نحتاجوا إذن الأسماء", "من غيره ما نقدروش نقروا ولا نرتبوا");
+        Scr s = new Scr("denied", "مطلوب إذن الأسماء", "بدونه لا يمكن القراءة ولا الترتيب");
         LinearLayout c = Ui.card(this);
-        line(c, "شن نديروا بالإذن", 14, Ui.TXT, 0);
-        line(c, "نقروا الأرقام باش نوروك شن ناقص، ونكتبوا بس بعد ما توافق على كل تغيير.", 12.5f, Ui.SUB, 8);
-        line(c, "التطبيق ما فيه إذن نت، فالأسماء ما تطلعش من جوالك.", 12.5f, Ui.SUB, 6);
+        line(c, "ماذا نفعل بالإذن", 14, Ui.TXT, 0);
+        line(c, "نقرأ الأرقام لنُريك ما ينقصها، ولا نكتب إلا بعد موافقتك على كل تغيير.", 12.5f, Ui.SUB, 8);
+        line(c, "التطبيق ليس لديه إذن الإنترنت، فلا تخرج الأسماء من هاتفك.", 12.5f, Ui.SUB, 6);
         s.body.addView(c);
         s.ghost("رجوع", "btn_back", Ui.SUB, v -> home());
-        s.gold("افتح الإعدادات", "btn_open_settings", v -> startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null))));
+        s.gold("فتح الإعدادات", "btn_open_settings", v -> startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null))));
     }
 
     // ---------- 2. نتيجة الفحص ----------
     void result() {
         Plan.Result r = State.result;
         if (r == null) { home(); return; }
-        Scr s = new Scr("result", "نتيجة الفحص", n(r.total) + " اسم · خلص في " + Math.max(1, (State.scanMs + 999) / 1000) + " ثانية");
+        Scr s = new Scr("result", "نتيجة الفحص", n(r.total) + " اسم · انتهى في " + Math.max(1, (State.scanMs + 999) / 1000) + " ثانية");
         int newC = 0; for (Plan.Change c : r.splits) newC += c.newContacts();
-        String[][] cats = {{"تكمّل الصيغة", n(r.pairs.size()), "يتزاد لكل رقم صيغته الثانية، و00 تولي +", "cat_pairs"},
-                {"تتفصل", n(r.splits.size()), "اسم فيه رقمين ولا أكثر، يطلع منهم " + n(newC) + " اسم جديد", "cat_splits"},
-                {"تحتاج قرارك", n(r.decide.size()), "حالات ما نحسموهاش بروحنا", "cat_decide"},
-                {"ما تتلمسش", n(r.untouched), "مرتبة، ولا أرقام قصيرة، ولا من واتساب", "cat_none"}};
+        String[][] cats = {{"إكمال الصيغة", n(r.pairs.size()), "تُضاف لكل رقم صيغته الأخرى، و00 تصبح +", "cat_pairs"},
+                {"تُفصل", n(r.splits.size()), "اسم فيه رقمان أو أكثر، ينتج عنها " + n(newC) + " اسم جديد", "cat_splits"},
+                {"تحتاج قرارك", n(r.decide.size()), "حالات لا تُحسم تلقائيًا", "cat_decide"},
+                {"لن تُمس", n(r.untouched), "مرتبة، أو أرقام قصيرة، أو من واتساب", "cat_none"}};
         for (int i = 0; i < cats.length; i++) {
             LinearLayout c = Ui.card(this);
             c.setOrientation(LinearLayout.HORIZONTAL);
@@ -306,9 +306,9 @@ public class MainActivity extends Activity {
         }
         s.ghost("فحص من جديد", "btn_rescan", Ui.SUB, v -> scan());
         boolean any = !r.pairs.isEmpty() || !r.splits.isEmpty() || !r.decide.isEmpty();
-        if (any) s.gold("شوف كل تغيير قبل ما يصير", "btn_review", v -> next("result"));
+        if (any) s.gold("عرض كل تغيير قبل تنفيذه", "btn_review", v -> next("result"));
         else s.gold("كل الأسماء مرتبة", "btn_all_good", v -> home());
-        s.note(any ? "لين توا ما تغيّر شي" : "ما فيش حتى اسم يحتاج تصليح");
+        s.note(any ? "لم يتغيّر شيء حتى الآن" : "لا يوجد اسم يحتاج إلى تصحيح");
     }
 
     /** الشاشة اللي بعد: الصيغ ← الفصل ← القرارات ← التأكيد (ونقفزوا الفاضي). */
@@ -332,15 +332,15 @@ public class MainActivity extends Activity {
 
     String nextLabel(String from) {
         Plan.Result r = State.result;
-        if ("pairs".equals(from) && !r.splits.isEmpty()) return "التالي: اللي يتفصلوا";
-        if (("pairs".equals(from) || "splits".equals(from)) && !r.decide.isEmpty()) return "التالي: اللي تحتاج قرارك";
+        if ("pairs".equals(from) && !r.splits.isEmpty()) return "التالي: الأسماء التي ستُفصل";
+        if (("pairs".equals(from) || "splits".equals(from)) && !r.decide.isEmpty()) return "التالي: ما يحتاج قرارك";
         return "التالي: المراجعة الأخيرة";
     }
 
     // ---------- 3. تكمّل الصيغة ----------
     void pairs() {
         Plan.Result r = State.result;
-        Scr s = new Scr("pairs", "تكمّل الصيغة", n(r.pairs.size()) + " اسم · تقدر تشيل الصح من اللي ما تبيهوش");
+        Scr s = new Scr("pairs", "إكمال الصيغة", n(r.pairs.size()) + " اسم · يمكنك إزالة العلامة عمّا لا تريده");
         ListView lv = new ListView(this);
         lv.setTag("list_pairs");
         lv.setDivider(null);
@@ -353,13 +353,13 @@ public class MainActivity extends Activity {
             public View getView(int i, View cv, ViewGroup p) { return pairCard(r.pairs.get(i), this); }
         });
         s.body.addView(lv, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT));
-        s.ghost("شيل الصح من الكل / رجّعه", "btn_toggle_all", Ui.SUB, v -> {
+        s.ghost("إزالة العلامة من الكل / إعادتها", "btn_toggle_all", Ui.SUB, v -> {
             boolean anyOn = false; for (Plan.Change c : r.pairs) anyOn |= c.selected;
             for (Plan.Change c : r.pairs) { c.selected = !anyOn; if (anyOn) State.deselected.add(c.contact.id); else State.deselected.remove(c.contact.id); }
             ((BaseAdapter) lv.getAdapter()).notifyDataSetChanged();
         });
         s.gold(nextLabel("pairs"), "btn_next", v -> next("pairs"));
-        s.note("الصيغة الدولية ديما بعلامة +، عمرها ما تتكتب 00");
+        s.note("الصيغة الدولية دائمًا بعلامة +، ولا تُكتب 00 أبدًا");
     }
 
     View pairCard(Plan.Change ch, BaseAdapter ad) {
@@ -407,7 +407,7 @@ public class MainActivity extends Activity {
         if (r.splits.isEmpty()) { next("splits"); return; }
         splitIndex = Math.max(0, Math.min(splitIndex, r.splits.size() - 1));
         Plan.Change ch = r.splits.get(splitIndex);
-        Scr s = new Scr("splits", "تتفصل", n(r.splits.size()) + " اسم · الرقم الأول يقعد بالاسم الأصلي");
+        Scr s = new Scr("splits", "تُفصل", n(r.splits.size()) + " اسم · الرقم الأول يبقى في الاسم الأصلي");
         android.widget.ScrollView sv = new android.widget.ScrollView(this);
         sv.setVerticalScrollBarEnabled(false);
         LinearLayout body = new LinearLayout(this);
@@ -436,7 +436,7 @@ public class MainActivity extends Activity {
         pick.setGravity(Gravity.CENTER_VERTICAL);
         Ui.Check ck = new Ui.Check(this); ck.set(ch.selected); ck.setTag("check_split");
         pick.addView(ck);
-        TextView pl = Ui.text(this, "افصل الاسم هذا", 14, Ui.med, Ui.TXT);
+        TextView pl = Ui.text(this, "فصل هذا الاسم", 14, Ui.med, Ui.TXT);
         LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1);
         pp.setMarginStart(Ui.dpi(this, 10));
         pick.addView(pl, pp);
@@ -447,18 +447,18 @@ public class MainActivity extends Activity {
         });
         s.bottom.addView(pick, Ui.lp(this, 4));
         s.twoGhosts("السابق", "btn_prev", v -> { if (splitIndex > 0) { splitIndex--; splits(); } },
-                "اللي بعده", "btn_following", v -> { if (splitIndex < r.splits.size() - 1) { splitIndex++; splits(); } });
+                "التالي", "btn_following", v -> { if (splitIndex < r.splits.size() - 1) { splitIndex++; splits(); } });
         s.gold(nextLabel("splits"), "btn_next", v -> next("splits"));
     }
 
     /** «رقمين، واحد منهم مكتوب بصيغتين» بدل عدد الصفوف. */
     static String countLine(Plan.Change ch) {
         int d = ch.distinct;
-        String head = d == 2 ? "رقمين" : d >= 3 && d <= 10 ? d + " أرقام" : d + " رقم";
+        String head = d == 2 ? "رقمان" : d >= 3 && d <= 10 ? d + " أرقام" : d + " رقم";
         StringBuilder b = new StringBuilder(head);
-        if (ch.multiForm == 1) b.append("، واحد منهم مكتوب بصيغتين");
-        else if (ch.multiForm > 1) b.append("، ").append(ch.multiForm).append(" منهم مكتوبين بصيغتين");
-        if (!ch.notes.isEmpty()) b.append("، وفيه رقم ناقص ولا زايد يتصلح");
+        if (ch.multiForm == 1) b.append("، أحدهما مكتوب بصيغتين");
+        else if (ch.multiForm > 1) b.append("، ").append(ch.multiForm).append(" منها مكتوبة بصيغتين");
+        if (!ch.notes.isEmpty()) b.append("، وفيها رقم ناقص أو زائد سيُصحَّح");
         return b.toString();
     }
 
@@ -475,7 +475,7 @@ public class MainActivity extends Activity {
     // ---------- 5. تحتاج قرارك ----------
     void decide() {
         Plan.Result r = State.result;
-        Scr s = new Scr("decide", "تحتاج قرارك", n(r.decide.size()) + " حالات · الاختيار المبدئي: ما تتلمسش");
+        Scr s = new Scr("decide", "تحتاج قرارك", n(r.decide.size()) + " حالات · الاختيار الافتراضي: لن تُمس");
         ListView lv = new ListView(this);
         lv.setTag("list_decide");
         lv.setDivider(null);
@@ -489,7 +489,7 @@ public class MainActivity extends Activity {
         });
         s.body.addView(lv, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT));
         s.gold("التالي: المراجعة الأخيرة", "btn_next", v -> confirm());
-        s.note("أي حالة ما تختارلهاش، تقعد زي ما هي");
+        s.note("أي حالة لا تختار لها شيئًا تبقى كما هي");
     }
 
     View decideCard(Plan.Change ch) {
@@ -502,10 +502,10 @@ public class MainActivity extends Activity {
         String action;
         long id = ch.contact.id;
         switch (ch.why) {
-            case SIM: title = "على الشريحة"; action = State.decisions.copySim.contains(id) ? "تنسخ ✓" : "انسخه للجوال"; break;
-            case OTHER_CONTACT: title = "الرقم عند اسم ثاني"; action = State.decisions.processAnyway.contains(id) ? "يترتب ✓" : "رتبه عادي"; break;
-            case NO_NAME: title = "بدون اسم"; action = State.decisions.names.containsKey(id) ? "«" + State.decisions.names.get(id) + "»" : "سميه"; break;
-            default: title = "رقم ناقص ولا غلط"; action = "يقعد زي ما هو";
+            case SIM: title = "على الشريحة"; action = State.decisions.copySim.contains(id) ? "سيُنسخ ✓" : "انسخه إلى الهاتف"; break;
+            case OTHER_CONTACT: title = "الرقم لدى اسم آخر"; action = State.decisions.processAnyway.contains(id) ? "سيُرتَّب ✓" : "رتّبه كالمعتاد"; break;
+            case NO_NAME: title = "بدون اسم"; action = State.decisions.names.containsKey(id) ? "«" + State.decisions.names.get(id) + "»" : "سمِّه"; break;
+            default: title = "رقم ناقص أو خاطئ"; action = "يبقى كما هو";
         }
         TextView t = Ui.text(this, "●  " + title, 14.5f, Ui.bold, Ui.TXT);
         txt.addView(t);
@@ -532,8 +532,8 @@ public class MainActivity extends Activity {
             in.setHint("الاسم");
             String old = State.decisions.names.get(id);
             if (old != null) in.setText(old);
-            new AlertDialog.Builder(this).setTitle("شن نسميه؟").setView(in)
-                    .setPositiveButton("تمام", (d, w) -> {
+            new AlertDialog.Builder(this).setTitle("ما الاسم؟").setView(in)
+                    .setPositiveButton("حسنًا", (d, w) -> {
                         String v = in.getText().toString().trim();
                         if (v.isEmpty()) State.decisions.names.remove(id); else State.decisions.names.put(id, v);
                         State.replan(pf); decide();
@@ -552,27 +552,27 @@ public class MainActivity extends Activity {
         for (Plan.Change c : todo) { int nc = c.newContacts(); if (nc > 0) { splits++; created += nc; } else pairs++; }
         int off = State.deselected.size();
         int decided = 0; for (Plan.Change c : State.result.decide) if (c.selected) decided++;
-        Scr s = new Scr("confirm", "قبل ما نطبّق", "راجع الأرقام، وبعدها اضغط تحت");
-        LinearLayout hero = stats(new String[][]{{n(pairs), "تكمّل صيغة", "c_pairs"}, {n(splits), "تتفصل", "c_splits"}, {n(created), "اسم جديد", "c_new"}}, Ui.GOLD_L);
+        Scr s = new Scr("confirm", "قبل التطبيق", "راجع الأرقام، ثم اضغط بالأسفل");
+        LinearLayout hero = stats(new String[][]{{n(pairs), "إكمال صيغة", "c_pairs"}, {n(splits), "تُفصل", "c_splits"}, {n(created), "اسم جديد", "c_new"}}, Ui.GOLD_L);
         hero.addView(Ui.line(this));
-        line(hero, "اللي شلت منهم الصح: " + n(off) + " · قراراتك: " + n(decided) + " من " + n(State.result.decide.size()), 12, Ui.SUB, 0);
-        line(hero, "التغييرات تمشي لحسابات الأسماء (جوجل وسامسونج) وتتزامن", 12, Ui.SUB, 6);
+        line(hero, "ما أزلت عنه العلامة: " + n(off) + " · قراراتك: " + n(decided) + " من " + n(State.result.decide.size()), 12, Ui.SUB, 0);
+        line(hero, "التغييرات تُطبَّق على حسابات الأسماء (جوجل وسامسونج) وتتزامن", 12, Ui.SUB, 6);
         s.body.addView(hero);
         LinearLayout g = Ui.card(this, Ui.GREENCARD, Ui.GREENLINE);
         line(g, "نسخة احتياطية كاملة قبل أي تغيير", 14, Ui.TXT, 0);
-        line(g, n(State.book.size()) + " اسم بكل بياناتهم في ملف واحد", 12.5f, Ui.SUB, 6);
+        line(g, n(State.book.size()) + " اسم بكامل بياناتها في ملف واحد", 12.5f, Ui.SUB, 6);
         line(g, "المكان: مجلد «منظف الأسماء» في Documents", 12, Ui.SUB, 6);
         s.body.addView(g, Ui.lp(this, 12));
         LinearLayout u = Ui.card(this);
-        line(u, "تراجع بضغطة", 14, Ui.TXT, 0);
-        line(u, "يتسجل كل تغيير بالحرف، وتقدر ترجع آخر مرة كاملة، حتى بعد ما تسكر التطبيق ولا تطفي الجوال", 12.5f, Ui.SUB, 6);
+        line(u, "تراجع بضغطة واحدة", 14, Ui.TXT, 0);
+        line(u, "يُسجَّل كل تغيير بدقة، ويمكنك استرجاع آخر مرة كاملة، حتى بعد إغلاق التطبيق أو إطفاء الهاتف", 12.5f, Ui.SUB, 6);
         s.body.addView(u, Ui.lp(this, 12));
         s.ghost("رجوع للمعاينة", "btn_back", Ui.SUB, v -> result());
-        TextView go = s.gold(todo.isEmpty() ? "ما فيش شي مختار" : "خذ النسخة وطبّق", "btn_apply", v -> {
+        TextView go = s.gold(todo.isEmpty() ? "لا يوجد شيء مختار" : "أخذ النسخة والتطبيق", "btn_apply", v -> {
             if (!State.chosen().isEmpty()) startWork("apply");
         });
         go.setEnabled(!todo.isEmpty());
-        s.note("لو النسخة ما انحفظتش، ما يتغير حتى اسم");
+        s.note("إذا لم تُحفظ النسخة، فلن يتغير أي اسم");
     }
 
     void startWork(String mode) {
@@ -587,7 +587,7 @@ public class MainActivity extends Activity {
     // ---------- 7. أثناء الشغل ----------
     void showWorking() {
         boolean undo = State.progress != null && "undo".equals(State.progress.phase);
-        Scr s = new Scr("working", undo ? "قاعد نرجّعوا" : "قاعد نطبّق", "اسم اسم، كل واحد يتحفظ كامل ولا ما يتحفظش");
+        Scr s = new Scr("working", undo ? "جارٍ الاسترجاع" : "جارٍ التطبيق", "اسمًا اسمًا، كل اسم يُحفظ كاملًا أو لا يُحفظ");
         LinearLayout hero = Ui.card(this, 0xFF1A2232, 0x66D9B46C);
         TextView backup = Ui.text(this, "نسخة احتياطية: …", 13, Ui.med, Ui.SUB); backup.setTag("w_backup");
         hero.addView(backup);
@@ -602,15 +602,15 @@ public class MainActivity extends Activity {
         hero.addView(bar, Ui.lp(this, 8));
         s.body.addView(hero);
         LinearLayout recent = Ui.card(this);
-        line(recent, "آخر اللي اتصلحوا", 13, Ui.GOLD, 0);
+        line(recent, "آخر ما تم تصحيحه", 13, Ui.GOLD, 0);
         LinearLayout list = new LinearLayout(this); list.setOrientation(LinearLayout.VERTICAL); list.setTag("w_recent");
         recent.addView(list);
         s.body.addView(recent, Ui.lp(this, 12));
         LinearLayout info = Ui.card(this, Ui.WARM, 0x55D9B46C);
-        line(info, "لو سكرت التطبيق ولا طفى الجوال توا", 13.5f, Ui.TXT, 0);
-        line(info, "يكمّل من نفس الاسم لما تحله، ولا ترجع كل شي", 12, Ui.SUB, 6);
+        line(info, "إذا أغلقت التطبيق أو انطفأ الهاتف الآن", 13.5f, Ui.TXT, 0);
+        line(info, "يتابع من الاسم نفسه عند فتحه، أو يمكنك استرجاع كل شيء", 12, Ui.SUB, 6);
         s.body.addView(info, Ui.lp(this, 12));
-        s.ghost("وقّف هنا", "btn_stop", Ui.RED, v -> { ApplyService.stop = true; ((TextView) v).setText("قاعد نوقف بعد الاسم هذا…"); });
+        s.ghost("توقف هنا", "btn_stop", Ui.RED, v -> { ApplyService.stop = true; ((TextView) v).setText("جارٍ التوقف بعد هذا الاسم…"); });
         poll = new Runnable() {
             @Override public void run() {
                 State.Progress p = State.progress;
@@ -619,7 +619,7 @@ public class MainActivity extends Activity {
                     if (b != null) {
                         if ("undo".equals(p.phase)) b.setText("التراجع من سجل آخر مرة");
                         else if ("backup".equals(p.phase)) b.setText("نسخة احتياطية: " + n(p.backupDone) + " / " + n(p.backupTotal));
-                        else b.setText("نسخة احتياطية: انحفظت ✓");
+                        else b.setText("نسخة احتياطية: حُفظت ✓");
                     }
                     TextView c = root.findViewWithTag("w_count");
                     if (c != null) c.setText(n(p.done) + " / " + n(p.total));
@@ -650,10 +650,10 @@ public class MainActivity extends Activity {
     // ---------- 8. خلصنا ----------
     void done(State.Progress p) {
         if (p.failed) {
-            Scr s = new Scr("failed", "ما بديناش", "ما تغيّر حتى اسم");
+            Scr s = new Scr("failed", "لم يبدأ التطبيق", "لم يتغيّر أي اسم");
             LinearLayout c = Ui.card(this, Ui.WARM, 0x66FF6B6B);
-            line(c, "النسخة الاحتياطية ما انحفظتش", 15, Ui.TXT, 0);
-            line(c, "شوف لو الذاكرة مليانة، وجرّب مرة ثانية. ما نبدوش التصليح من غير نسخة.", 12.5f, Ui.SUB, 8);
+            line(c, "لم تُحفظ النسخة الاحتياطية", 15, Ui.TXT, 0);
+            line(c, "تحقّق مما إذا كانت الذاكرة ممتلئة، وحاول مرة أخرى. لا يبدأ التصحيح دون نسخة.", 12.5f, Ui.SUB, 8);
             line(c, p.error, 11.5f, Ui.MUTE, 8);
             s.body.addView(c);
             s.gold("رجوع", "btn_home", v -> home());
@@ -661,43 +661,43 @@ public class MainActivity extends Activity {
         }
         boolean undo = "undo".equals(p.phase);
         if (undo) {
-            Scr s = new Scr("undone", "رجعت الأسماء", "زي ما كانت قبل آخر مرة");
-            s.body.addView(stats(new String[][]{{n(p.done - p.skipped - p.errors), "رجع زي ما كان", "u_ok"}, {n(p.skipped), "عدلته بيدك", "u_skip"}, {n(p.errors), "ما رجعش", "u_err"}}, Ui.GREEN));
+            Scr s = new Scr("undone", "استُرجعت الأسماء", "كما كانت قبل آخر مرة");
+            s.body.addView(stats(new String[][]{{n(p.done - p.skipped - p.errors), "عاد كما كان", "u_ok"}, {n(p.skipped), "عُدّل يدويًا", "u_skip"}, {n(p.errors), "لم يُسترجع", "u_err"}}, Ui.GREEN));
             if (p.skipped > 0) {
                 LinearLayout c = Ui.card(this, Ui.WARM, 0x55D9B46C);
-                line(c, "الأسماء اللي عدلتها بيدك ما لمسناهاش", 13.5f, Ui.TXT, 0);
-                line(c, "تقدر ترجعهم من ملف النسخة في «النسخ الاحتياطية»", 12, Ui.SUB, 6);
+                line(c, "الأسماء التي عدّلتها يدويًا لم تُمس", 13.5f, Ui.TXT, 0);
+                line(c, "يمكنك استرجاعها من ملف النسخة في «النسخ الاحتياطية»", 12, Ui.SUB, 6);
                 s.body.addView(c, Ui.lp(this, 12));
             }
-            s.gold("تمام", "btn_home", v -> { State.result = null; home(); });
+            s.gold("حسنًا", "btn_home", v -> { State.result = null; home(); });
             return;
         }
         State.result = null;
-        Scr s = new Scr("done", "خلصنا", "الأسماء مرتبة · " + when(System.currentTimeMillis()));
-        LinearLayout hero = stats(new String[][]{{n(p.pairs), "كملت صيغتها", "d_pairs"}, {n(p.splits), "تفصلت", "d_splits"}, {n(p.created), "اسم جديد", "d_new"}}, Ui.GREEN);
+        Scr s = new Scr("done", "اكتمل", "الأسماء مرتبة · " + when(System.currentTimeMillis()));
+        LinearLayout hero = stats(new String[][]{{n(p.pairs), "اكتملت صيغتها", "d_pairs"}, {n(p.splits), "فُصلت", "d_splits"}, {n(p.created), "اسم جديد", "d_new"}}, Ui.GREEN);
         hero.addView(Ui.line(this));
-        line(hero, p.errors == 0 ? "ما صار حتى خطأ" : n(p.errors) + " اسم ما اتصلحش، وقعد زي ما كان", 12, Ui.SUB, 0);
-        line(hero, "واتساب يحدّث أسماءه بروحه خلال دقايق", 12, Ui.SUB, 6);
+        line(hero, p.errors == 0 ? "لم يحدث أي خطأ" : n(p.errors) + " اسم لم يُصحَّح، وبقي كما كان", 12, Ui.SUB, 0);
+        line(hero, "واتساب يحدّث أسماءه تلقائيًا خلال دقائق", 12, Ui.SUB, 6);
         s.body.addView(hero);
         LinearLayout b = Ui.card(this);
-        line(b, "النسخة اللي قبل التغيير", 14, Ui.TXT, 0);
+        line(b, "النسخة السابقة للتغيير", 14, Ui.TXT, 0);
         TextView fn = Ui.num(this, p.backupName, 12.5f, Ui.bold, Ui.GREEN);
         fn.setGravity(Gravity.END);
         b.addView(fn, Ui.lp(this, 8));
         s.body.addView(b, Ui.lp(this, 12));
         if (ApplyService.stop) {
             LinearLayout w = Ui.card(this, Ui.WARM, 0x66F2B544);
-            line(w, "وقفت في النص", 14, Ui.TXT, 0);
-            line(w, "تقدر تكمّل من الرئيسية، ولا ترجّع اللي اترتب", 12, Ui.SUB, 6);
+            line(w, "توقف في المنتصف", 14, Ui.TXT, 0);
+            line(w, "يمكنك المتابعة من الرئيسية، أو استرجاع ما رُتّب", 12, Ui.SUB, 6);
             s.body.addView(w, Ui.lp(this, 12));
         }
         s.ghost("تراجع عن آخر مرة", "btn_undo", Ui.GOLD, v -> undoScreen());
-        s.gold("تمام", "btn_home", v -> home());
+        s.gold("حسنًا", "btn_home", v -> home());
     }
 
     // ---------- 9. التراجع ----------
     void undoScreen() {
-        Scr s = new Scr("undo", "تراجع عن آخر مرة", "نحسبوا شن يرجع…");
+        Scr s = new Scr("undo", "تراجع عن آخر مرة", "جارٍ حساب ما سيُسترجع…");
         ProgressBar pb = new ProgressBar(this);
         s.body.setGravity(Gravity.CENTER);
         s.body.addView(pb);
@@ -716,9 +716,9 @@ public class MainActivity extends Activity {
     }
 
     void undoShow(int ins, int created, int upd, int del, int total, List<String> edited, long at, int unknown) {
-        Scr s = new Scr("undo", "تراجع عن آخر مرة", at == 0 ? "ما فيش شي نرجعوه" : "يرجع الأسماء زي ما كانت قبل " + when(at));
+        Scr s = new Scr("undo", "تراجع عن آخر مرة", at == 0 ? "لا يوجد ما يُسترجع" : "يعيد الأسماء كما كانت قبل " + when(at));
         LinearLayout c = Ui.card(this, 0xFF1A2232, 0x66D9B46C);
-        String[][] rows = {{"الصيغ اللي تزادت", n(ins) + " تنشال"}, {"الأسماء الجديدة", n(created) + " تنمسح"}, {"الأرقام اللي انقلت", n(del) + " ترجع لأصحابها"}, {"الأرقام اللي تصلح شكلها", n(upd) + " ترجع زي ما كانت"}};
+        String[][] rows = {{"الصيغ المضافة", n(ins) + " ستُزال"}, {"الأسماء الجديدة", n(created) + " ستُحذف"}, {"الأرقام المنقولة", n(del) + " ستعود إلى أصحابها"}, {"الأرقام التي صُحّح شكلها", n(upd) + " ستعود كما كانت"}};
         for (int i = 0; i < rows.length; i++) {
             LinearLayout r = new LinearLayout(this);
             r.setOrientation(LinearLayout.HORIZONTAL);
@@ -730,30 +730,30 @@ public class MainActivity extends Activity {
         s.body.addView(c);
         if (!edited.isEmpty()) {
             LinearLayout w = Ui.card(this, Ui.WARM, 0x55D9B46C);
-            line(w, "●  عدلت " + n(edited.size()) + " اسم بيدك بعد التنظيف", 14, Ui.TXT, 0);
-            line(w, "«" + String.join("» و«", edited.subList(0, Math.min(3, edited.size()))) + "»" + (edited.size() > 3 ? " وغيرهم" : ""), 12.5f, Ui.GOLD_L, 6);
-            line(w, "ما نلمسوهمش باش ما يضيعش تعديلك، وتقدر ترجعهم من ملف النسخة لو تبي", 12, Ui.SUB, 6);
+            line(w, "●  عدّلت " + n(edited.size()) + " اسم يدويًا بعد التنظيف", 14, Ui.TXT, 0);
+            line(w, "«" + String.join("» و«", edited.subList(0, Math.min(3, edited.size()))) + "»" + (edited.size() > 3 ? " وغيرها" : ""), 12.5f, Ui.GOLD_L, 6);
+            line(w, "لن تُمس حتى لا يضيع تعديلك، ويمكنك استرجاعها من ملف النسخة إن أردت", 12, Ui.SUB, 6);
             s.body.addView(w, Ui.lp(this, 12));
         }
         if (unknown > 0) {
             LinearLayout w = Ui.card(this, Ui.WARM, 0x55D9B46C);
-            line(w, n(unknown) + " اسم انقطع الجوال وهو يتصلح", 13.5f, Ui.TXT, 0);
-            line(w, "ما عندناش سجله الكامل، فما نلمسوهش. النسخة فيها الأصل.", 12, Ui.SUB, 6);
+            line(w, n(unknown) + " اسم انطفأ الهاتف أثناء تصحيحه", 13.5f, Ui.TXT, 0);
+            line(w, "لا يوجد سجله الكامل، لذلك لن يُمس. النسخة تحتوي على الأصل.", 12, Ui.SUB, 6);
             s.body.addView(w, Ui.lp(this, 12));
         }
         LinearLayout f = Ui.card(this);
-        line(f, "وفي فوق هذا: ملف النسخة", 13.5f, Ui.TXT, 0);
-        line(f, "من «النسخ الاحتياطية» تفتح الملف في الأسماء وترجع منه أي اسم", 12, Ui.SUB, 6);
+        line(f, "وفوق ذلك: ملف النسخة", 13.5f, Ui.TXT, 0);
+        line(f, "من «النسخ الاحتياطية» افتح الملف في الأسماء واسترجع منه أي اسم", 12, Ui.SUB, 6);
         s.body.addView(f, Ui.lp(this, 12));
         s.ghost("رجوع", "btn_back", Ui.SUB, v -> home());
-        TextView go = s.gold(total == 0 ? "ما فيش شي نرجعوه" : "رجّع " + n(total) + " تغيير", "btn_do_undo", v -> { if (total > 0) startWork("undo"); });
+        TextView go = s.gold(total == 0 ? "لا يوجد ما يُسترجع" : "استرجاع " + n(total) + " تغيير", "btn_do_undo", v -> { if (total > 0) startWork("undo"); });
         go.setEnabled(total > 0);
     }
 
     // ---------- الاستكمال ----------
     void resume(Journal.Run run) {
         if (!perm()) { scan(); return; }
-        Scr s = new Scr("scanning", "نجهزوا الاستكمال", "نقروا الأسماء من جديد ونكملوا من وين وقفنا");
+        Scr s = new Scr("scanning", "جارٍ تجهيز المتابعة", "قراءة الأسماء من جديد والمتابعة من حيث توقف");
         ProgressBar pb = new ProgressBar(this);
         s.body.setGravity(Gravity.CENTER);
         s.body.addView(pb);
@@ -782,19 +782,19 @@ public class MainActivity extends Activity {
 
     // ---------- 10. الإعدادات ----------
     void settings() {
-        Scr s = new Scr("settings", "الإعدادات", "الاختيارات المبدئية، وتقدر تغيّرها");
+        Scr s = new Scr("settings", "الإعدادات", "الخيارات الافتراضية، ويمكنك تغييرها");
         LinearLayout c = Ui.card(this);
-        Ui.Toggle land = toggleRow(c, "الأرضي الليبي زي الجوال", "0612223344  ·  +218612223344", pf.landPairs, "t_land", true, false);
-        Ui.Toggle fo = toggleRow(c, "الرقم الأجنبي يتحسب في الفصل", "لو الاسم فيه ليبي ومصري، يتفصلوا", pf.foreignCounts, "t_foreign", false, false);
-        Ui.Toggle ph = toggleRow(c, "الصورة تنسخ للاسم المفصول", "باش تعرفه وقت يتصل", pf.copyPhoto, "t_photo", false, false);
-        toggleRow(c, "الأرقام القصيرة والكودات", "1415 و*123# ما تتلمسش أبداً", false, null, false, true);
-        toggleRow(c, "الصيغة الدولية بعلامة +", "00218 و00 الأجنبي يولوا + ديما", true, null, false, true);
+        Ui.Toggle land = toggleRow(c, "الأرضي الليبي مثل المحمول", "0612223344  ·  +218612223344", pf.landPairs, "t_land", true, false);
+        Ui.Toggle fo = toggleRow(c, "الرقم الأجنبي يُحسب في الفصل", "إذا كان في الاسم رقم ليبي وآخر مصري، يُفصلان", pf.foreignCounts, "t_foreign", false, false);
+        Ui.Toggle ph = toggleRow(c, "تُنسخ الصورة إلى الاسم المفصول", "لتعرفه عند الاتصال", pf.copyPhoto, "t_photo", false, false);
+        toggleRow(c, "الأرقام القصيرة والكودات", "1415 و*123# لا تُمس أبدًا", false, null, false, true);
+        toggleRow(c, "الصيغة الدولية بعلامة +", "00218 و00 للأجنبي تصبح + دائمًا", true, null, false, true);
         s.body.addView(c);
-        line(s.body, "الحسابات اللي يرتبها", 14, Ui.GOLD, 14);
+        line(s.body, "الحسابات التي يرتبها", 14, Ui.GOLD, 14);
         LinearLayout chips = new LinearLayout(this);
         chips.setOrientation(LinearLayout.HORIZONTAL);
         final boolean[] acc = {pf.google, pf.samsung, pf.device};
-        String[] names = {"جوجل", "سامسونج", "الجوال"};
+        String[] names = {"جوجل", "سامسونج", "الهاتف"};
         for (int i = 0; i < 4; i++) {
             TextView chip = Ui.text(this, i < 3 ? names[i] : "الشريحة", 13, Ui.bold, Ui.MUTE);
             chip.setGravity(Gravity.CENTER);
@@ -811,8 +811,8 @@ public class MainActivity extends Activity {
             chips.addView(chip, p);
         }
         s.body.addView(chips, Ui.lp(this, 10));
-        line(s.body, "واتساب وتيليقرام وفايبر: ما نكتبوش في أسماءهم، هم يقروا من أسماءك", 12, Ui.SUB, 10);
-        line(s.body, "الشريحة: تشيل رقم واحد للاسم، فتقعد زي ما هي", 12, Ui.SUB, 4);
+        line(s.body, "واتساب وتيليجرام وفايبر: لا نكتب في أسمائها، بل تقرأ من أسمائك", 12, Ui.SUB, 10);
+        line(s.body, "الشريحة: تحفظ رقمًا واحدًا لكل اسم، فتبقى كما هي", 12, Ui.SUB, 4);
         s.gold("حفظ", "btn_save", v -> {
             pf.landPairs = land.on; pf.foreignCounts = fo.on; pf.copyPhoto = ph.on;
             pf.google = acc[0]; pf.samsung = acc[1]; pf.device = acc[2];
@@ -835,7 +835,7 @@ public class MainActivity extends Activity {
         row.addView(txt, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
         Ui.Toggle tg = new Ui.Toggle(this, on);
         if (locked) {
-            TextView l = Ui.text(this, on ? "ديما" : "مقفول", 12.5f, Ui.bold, on ? Ui.GOLD : Ui.MUTE);
+            TextView l = Ui.text(this, on ? "دائمًا" : "مغلق", 12.5f, Ui.bold, on ? Ui.GOLD : Ui.MUTE);
             row.addView(l);
         } else {
             tg.setTag(tag);
@@ -853,8 +853,8 @@ public class MainActivity extends Activity {
         JSONArray a = pf.backups();
         if (a.length() == 0) {
             LinearLayout c = Ui.card(this);
-            line(c, "ما فيش نسخ لين توا", 14, Ui.TXT, 0);
-            line(c, "أول ما تطبّق، تتاخذ نسخة كاملة من كل الأسماء قبل أي تغيير", 12.5f, Ui.SUB, 6);
+            line(c, "لا توجد نسخ حتى الآن", 14, Ui.TXT, 0);
+            line(c, "عند أول تطبيق، تُؤخذ نسخة كاملة من كل الأسماء قبل أي تغيير", 12.5f, Ui.SUB, 6);
             s.body.addView(c);
         }
         for (int i = a.length() - 1; i >= Math.max(0, a.length() - 5); i--) {
@@ -869,19 +869,19 @@ public class MainActivity extends Activity {
             txt.addView(fn);
             txt.addView(Ui.text(this, n(o.optInt("count")) + " اسم · " + when(o.optLong("at")), 12, Ui.reg, Ui.SUB), Ui.lp(this, 6));
             c.addView(txt, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-            TextView open = Ui.pill(this, "افتحه في الأسماء", Ui.GOLD);
+            TextView open = Ui.pill(this, "فتحه في الأسماء", Ui.GOLD);
             String uri = o.optString("uri");
             open.setOnClickListener(v -> {
                 try {
                     startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(uri), "text/x-vcard").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
                 } catch (RuntimeException e) {
-                    new AlertDialog.Builder(this).setMessage("الملف ما انفتحش. لقاه في Documents › منظف الأسماء").setPositiveButton("تمام", null).show();
+                    new AlertDialog.Builder(this).setMessage("تعذّر فتح الملف. تجده في Documents › منظف الأسماء").setPositiveButton("حسنًا", null).show();
                 }
             });
             c.addView(open);
             s.body.addView(c, Ui.lp(this, 10));
         }
-        line(s.body, "فتح الملف في الأسماء يزيد الأسماء اللي فيه، ما يمسحش حتى اسم", 12, Ui.MUTE, 12);
+        line(s.body, "فتح الملف في الأسماء يضيف الأسماء التي فيه، ولا يحذف أي اسم", 12, Ui.MUTE, 12);
         s.gold("رجوع", "btn_home", v -> home());
     }
 }

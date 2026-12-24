@@ -60,7 +60,7 @@ public class MonitorActivity extends Activity {
         tabs = new LinearLayout(this);
         tabs.setPadding(dp(4), dp(4), dp(4), dp(4));
         tabs.setBackground(Ui.round(this, Ui.NAVY, Ui.LINE, 1, 18));
-        String[] names = {"الشاشة مطفأة", "الشاشة مفتوحة", "يصحى في الخلفية"};
+        String[] names = {"الشاشة مطفأة", "الشاشة مفتوحة", "ينشط في الخلفية"};
         for (int i = 0; i < 3; i++) {
             final int k = i;
             TextView t = Ui.text(this, names[i], 13.5f, Ui.bold, Ui.MUTED);
@@ -133,15 +133,15 @@ public class MonitorActivity extends Activity {
             stat(stats, "مدة الشاشة " + (tab == 0 ? "مطفأة" : "مفتوحة"), duration(tab == 0 ? res.offMs : res.onMs), 12);
         }
         body.addView(stats);
-        TextView hint = Ui.text(this, tab == 0 ? "وقت اشتغال كل تطبيق في الخلفية والشاشة مطفأة. تقدير للنشاط، مش mAh."
-                : tab == 1 ? "وقت ظهوره قدامك مع شغله في الخلفية والشاشة مفتوحة."
+        TextView hint = Ui.text(this, tab == 0 ? "وقت عمل كل تطبيق في الخلفية والشاشة مطفأة. تقدير للنشاط، وليس mAh."
+                : tab == 1 ? "وقت ظهوره في الواجهة مع عمله في الخلفية والشاشة مفتوحة."
                 : "كم مرة شغّل التطبيق نفسه في الخلفية والشاشة مطفأة.", 12.5f, Ui.reg, Ui.MUTED);
         body.addView(hint, lp(-1, -2, 10));
 
         List<String> order = new ArrayList<>(score.keySet());
         order.sort((x, y) -> Double.compare(score.get(y), score.get(x)));
         if (order.size() > 40) order = order.subList(0, 40);
-        if (order.isEmpty()) { empty(tab == 1 ? "ما فيش نشاط مسجّل." : "ما اشتغل شي في الخلفية والشاشة مطفأة."); return; }
+        if (order.isEmpty()) { empty(tab == 1 ? "لا يوجد نشاط مسجّل." : "لم يعمل أي تطبيق في الخلفية والشاشة مطفأة."); return; }
         Set<String> nv = Engine.never(this);
 
         if (tab == 0) {
@@ -166,14 +166,14 @@ public class MonitorActivity extends Activity {
             rank++;
             Meter.Stat s = res.get(p);
             String sub = tab == 0 ? duration(s.bgOffMs) + " في الخلفية · " + s.startsOff + " مرة"
-                    : tab == 1 ? "قدامك " + duration(s.fgMs) + " · خلفية " + duration(s.bgOnMs)
+                    : tab == 1 ? "في الواجهة " + duration(s.fgMs) + " · خلفية " + duration(s.bgOnMs)
                     : s.startsOff + " مرة · " + duration(s.bgOffMs);
             body.addView(row(rank, byPkg.get(p), p, sub, (float) (score.get(p) / max), nv));
         }
     }
 
     private void needAccess() {
-        empty("سُبات يحتاج إذن «الوصول لبيانات الاستخدام» حتى يعرف من يشتغل في الخلفية. ما يحتاجش تصحيح لاسلكي.");
+        empty("سُبات يحتاج إذن «الوصول لبيانات الاستخدام» ليعرف ما يعمل في الخلفية. لا يحتاج تصحيحًا لاسلكيًا.");
         TextView b = Ui.text(this, "فتح الإذن", 15.5f, Ui.bold, Ui.INK);
         b.setGravity(Gravity.CENTER);
         b.setBackground(Ui.grad(this, Ui.GOLD1, Ui.GOLD2, 16, GradientDrawable.Orientation.TL_BR));

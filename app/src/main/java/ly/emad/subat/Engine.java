@@ -233,7 +233,7 @@ public final class Engine {
         // «إدارة»: اخترت إن سُبات القديم هو اللي ينوّم: إدارة ما تنوّمش (ما يخدموش الاثنين)
         if (ly.emad.idara.Coexist.freezeByOld(c)) {
             Hand.Out x = new Hand.Out();
-            x.err = "سُبات القديم هو اللي ينوّم. بدّل من «الأزرار ← مين يخدم»";
+            x.err = "سُبات القديم هو الذي يتولى التنويم. غيّر ذلك من «الأزرار ← من يعمل»";
             x.failed = pkgs.size();
             return x;
         }
@@ -280,7 +280,7 @@ public final class Engine {
         if (o == null) return "تعذر التنفيذ";
         int ok = o.done + o.already;
         String s;
-        if (on) s = ok == 0 && o.failed == 0 ? "ما فيش تطبيق للتنويم" : "تم تنويم " + ok + " تطبيق";
+        if (on) s = ok == 0 && o.failed == 0 ? "لا يوجد تطبيق للتنويم" : "تم تنويم " + ok + " تطبيق";
         else s = o.done == 0 && o.failed == 0 ? "تم الإيقاظ" : "تم تمكين " + o.done + " تطبيق";
         if (o.failed > 0) s += " · تعذر " + o.failed + (o.err != null ? ": " + o.err : "");
         else if (ok == 0 && o.err != null) s = o.err;

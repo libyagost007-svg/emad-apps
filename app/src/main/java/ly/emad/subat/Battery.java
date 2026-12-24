@@ -88,12 +88,12 @@ final class Battery {
             case Health.OK:
                 List<Double> h = Health.add(Health.parseList(prefs(c).getString("history", "")), f[1]);
                 ed.putString("history", Health.list(h));
-                note = "انحسبت (" + s.startLevel + "% ← " + s.endLevel + "%)";
+                note = "احتُسبت (" + s.startLevel + "% ← " + s.endLevel + "%)";
                 break;
-            case Health.SHORT: note = "ما انحسبتش: الفرق أقل من " + Health.MIN_SPAN + "%"; break;
-            case Health.HOT: note = "ما انحسبتش: البطارية كانت سخونة"; break;
-            case Health.ODD: note = "ما انحسبتش: القراءة غريبة"; break;
-            default: note = "ما انحسبتش: الجوال طفى وسط الشحن أو ما فيش عدّاد"; break;
+            case Health.SHORT: note = "لم تُحتسب: الفرق أقل من " + Health.MIN_SPAN + "%"; break;
+            case Health.HOT: note = "لم تُحتسب: البطارية كانت ساخنة"; break;
+            case Health.ODD: note = "لم تُحتسب: القراءة غير طبيعية"; break;
+            default: note = "لم تُحتسب: انطفأ الهاتف أثناء الشحن أو لا يوجد عدّاد"; break;
         }
         ed.putString("last_note", note).putLong("last_at", System.currentTimeMillis());
     }
@@ -168,7 +168,7 @@ final class Battery {
     /** فحص عميق (بعد الربط): ياخذ إذن قراءة البطارية مرة، ويقرأ اللي تعطيه سامسونج. */
     static void deep(Context c, Precise.Link link) throws Exception {
         String pkg = c.getPackageName();
-        String[] o = Precise.session(c, link, "يقرأ صحة البطارية…",
+        String[] o = Precise.session(c, link, "جارٍ قراءة صحة البطارية…",
                 statsGranted(c) ? "true" : "pm grant " + pkg + " android.permission.BATTERY_STATS", "dumpsys battery");
         int[] v = Health.fromDump(o[1]);
         SharedPreferences.Editor ed = prefs(c).edit().putLong("deep_at", System.currentTimeMillis());

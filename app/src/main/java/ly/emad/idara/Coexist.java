@@ -85,10 +85,10 @@ public final class Coexist {
     public static String linesWarning(Context c) {
         if (!installed(c, OLD_ROAM)) return null;
         int w = who(c, LINES);
-        if (w == OLD) return "حارس التجوال القديم هو اللي يخدم الخطوط. القفل والشبكة هني يفتحولك حارس القديم.";
+        if (w == OLD) return "حارس التجوال القديم هو الذي يدير الخطوط. القفل والشبكة هنا يفتحان حارس التجوال القديم.";
         if (serviceOn(c, OLD_ROAM)) return w == BOTH
-                ? "اخترت الاثنين: خلي ضغطة وحدة في المرة، لا تضغط القفل في الاثنين مع بعض."
-                : "إمكانية الوصول في حارس التجوال القديم مازالت شغالة. طفيها باش ما يخدموش الاثنين.";
+                ? "اخترت الاثنين: اضغط في واحد منهما فقط كل مرة، ولا تضغط القفل في الاثنين معًا."
+                : "إمكانية الوصول في حارس التجوال القديم ما زالت مفعّلة. أوقفها حتى لا يعمل الاثنان معًا.";
         return null;
     }
 
@@ -96,10 +96,10 @@ public final class Coexist {
     public static String freezeWarning(Context c) {
         if (!installed(c, OLD_SUBAT)) return null;
         int w = who(c, FREEZE);
-        if (w == OLD) return "سُبات القديم هو اللي ينوّم. التنويم هني يفتحلك سُبات القديم.";
+        if (w == OLD) return "سُبات القديم هو الذي يتولى التنويم. التنويم هنا يفتح سُبات القديم.";
         if (serviceOn(c, OLD_SUBAT)) return w == BOTH
-                ? "اخترت الاثنين: التنويم عند إطفاء الشاشة خليه شغال في واحد بس."
-                : "«الموصّل» في سُبات القديم مازال شغال. طفيه باش ما يخدموش الاثنين.";
+                ? "اخترت الاثنين: أبقِ التنويم عند إطفاء الشاشة مفعّلًا في واحد منهما فقط."
+                : "«الموصّل» في سُبات القديم ما زال مفعّلًا. أوقفه حتى لا يعمل الاثنان معًا.";
         return null;
     }
 
@@ -119,13 +119,13 @@ public final class Coexist {
     /** عملية خط طُلبت وانت مختار القديم: نفتحوا حارس القديم بدلها. يرجّع true لو حوّلناها. */
     public static boolean redirectLines(Context c) {
         if (!linesByOld(c)) return false;
-        try { Toast.makeText(c, "الخطوط يخدمها حارس التجوال القديم", Toast.LENGTH_SHORT).show(); } catch (RuntimeException ignored) { }
+        try { Toast.makeText(c, "حارس التجوال القديم يدير الخطوط", Toast.LENGTH_SHORT).show(); } catch (RuntimeException ignored) { }
         openOld(c, OLD_ROAM);
         return true;
     }
 
     /** نص «مين يخدم» القصير لكل جزء. */
-    public static String label(int w) { return w == OLD ? "القديم يخدمه" : w == BOTH ? "الاثنين" : "إدارة يخدمه"; }
+    public static String label(int w) { return w == OLD ? "عبر القديم" : w == BOTH ? "كلاهما" : "عبر إدارة"; }
 
     public static void finishInto(Activity a) { setAsked(a); a.finish(); }
 }

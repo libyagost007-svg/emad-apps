@@ -249,7 +249,7 @@ public class FlowTest {
         tap("btn_next");
         waitFor("check_split", 5000); fits();
         AtomicReference<Boolean> found = new AtomicReference<>(false);
-        sc.onActivity(a -> found.set(hasText(a.root, "رقمين، واحد منهم مكتوب بصيغتين")));
+        sc.onActivity(a -> found.set(hasText(a.root, "رقمان، أحدهما مكتوب بصيغتين")));
         assertTrue("سطر «قبل»", found.get());
     }
 

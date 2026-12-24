@@ -36,13 +36,13 @@ final class Ussd {
     /** للاختبار: قداش الرد الوهمي يتأخر. */
     static volatile long fakeDelay = 250;
 
-    static final String NO_NET = "ما فيش شبكة على الخط توا";
-    static final String AIRPLANE = "الجوال في وضع الطيران";
-    static final String NO_REPLY = "الشركة ما ردتش";
-    static final String LOCKED = "الجوال مقفول · نكملوا لما تفتحه";
-    static final String CHANGED = "قائمة الشركة تغيّرت، وما كتبتش فيها شي";
-    static final String CANCELLED = "وقّفت القراءة";
-    static final String MENU_NEEDS_WIN = "الشركة ردت بقائمة · شغّل إمكانية الوصول لإدارة باش تقراها (-1)";
+    static final String NO_NET = "لا توجد شبكة على الخط الآن";
+    static final String AIRPLANE = "الهاتف في وضع الطيران";
+    static final String NO_REPLY = "لم تردّ الشركة";
+    static final String LOCKED = "الهاتف مقفل · سنكمل عند فتحه";
+    static final String CHANGED = "قائمة الشركة تغيّرت، ولم يُكتب فيها شيء";
+    static final String CANCELLED = "تم إيقاف القراءة";
+    static final String MENU_NEEDS_WIN = "ردّت الشركة بقائمة · فعّل إمكانية الوصول لإدارة لكي تقرأها (-1)";
     /** للاختبار: كأن الجوال مقفول (شاشة القفل). */
     static volatile boolean fakeLocked;
 
@@ -216,7 +216,7 @@ final class Ussd {
             if (e != null) once.done(null, e);
             return;
         }
-        if (j.picks != null && !j.picks.isEmpty()) { once.done(null, "الشركة ردت بقائمة، وإدارة تحتاج إمكانية الوصول باش تختار فيها"); return; }
+        if (j.picks != null && !j.picks.isEmpty()) { once.done(null, "ردّت الشركة بقائمة، وتحتاج إدارة إمكانية الوصول لكي تختار منها"); return; }
         Fake f = fake;
         if (f != null) {
             h.postDelayed(() -> {
@@ -228,10 +228,10 @@ final class Ussd {
             }, fakeDelay);
             return;
         }
-        if (!allowed(j.c)) { once.done(null, "إذن المكالمات مش مفعّل"); return; }
+        if (!allowed(j.c)) { once.done(null, "إذن المكالمات غير مفعّل"); return; }
         try {
             TelephonyManager tm = j.c.getSystemService(TelephonyManager.class);
-            if (tm == null) { once.done(null, "الجوال ما فيهش اتصالات"); return; }
+            if (tm == null) { once.done(null, "الهاتف لا يدعم الاتصال"); return; }
             if (j.sub >= 0) tm = tm.createForSubscriptionId(j.sub);
             tm.sendUssdRequest(j.code, new TelephonyManager.UssdResponseCallback() {
                 @Override public void onReceiveUssdResponse(TelephonyManager t, String req, CharSequence resp) {
@@ -241,11 +241,11 @@ final class Ussd {
                 @Override public void onReceiveUssdResponseFailed(TelephonyManager t, String req, int code) {
                     // (-1): الشركة ردت بقائمة ولا بشاشة تستنى جواب، وأندرويد رمى نصها (ما يرجّعه للتطبيقات)
                     once.done(null, code == TelephonyManager.USSD_ERROR_SERVICE_UNAVAIL ? NO_NET
-                            : code == TelephonyManager.USSD_RETURN_FAILURE ? MENU_NEEDS_WIN : "الشركة ما قبلتش الكود (" + code + ")");
+                            : code == TelephonyManager.USSD_RETURN_FAILURE ? MENU_NEEDS_WIN : "لم تقبل الشركة الكود (" + code + ")");
                 }
             }, h);
         } catch (SecurityException e) {
-            once.done(null, "إذن المكالمات مش مفعّل");
+            once.done(null, "إذن المكالمات غير مفعّل");
         } catch (RuntimeException e) {
             Log.w(TAG, "ussd", e);
             once.done(null, "تعذّر إرسال الكود");

@@ -27,11 +27,11 @@ final class Refresh {
         long totalMs, opMs;
         int asks, skipped;
 
-        /** «خذت 9 ث · رد الشركة 7 ث · إدارة 2 ث» */
+        /** «استغرقت 9 ث · ردّ الشركة 7 ث · إدارة 2 ث» */
         String timing() {
             if (totalMs <= 0) return "";
-            return "خذت " + sec(totalMs) + " · رد الشركة " + sec(opMs) + " · إدارة " + sec(Math.max(0, totalMs - opMs))
-                    + (skipped > 0 ? " · وفّرنا " + skipped + " كود" : "");
+            return "استغرقت " + sec(totalMs) + " · ردّ الشركة " + sec(opMs) + " · إدارة " + sec(Math.max(0, totalMs - opMs))
+                    + (skipped > 0 ? " · تم الاستغناء عن " + skipped + " كود" : "");
         }
 
         /** من 0 لين 1: الخطوات اللي خلصت، والخطوة الحالية تمشي بشوية لين 90% منها. */
@@ -99,7 +99,7 @@ final class Refresh {
         p.startAt = p.stepAt = System.currentTimeMillis();
         progress.put(l.key(), p);
         if (kinds.isEmpty()) {
-            s.error = l.foreign() ? "ما عندناش أكواد لـ" + l.opName() + " · افتح «كاشف الأكواد»" : "ما فيش كود استعلام محفوظ";
+            s.error = l.foreign() ? "لا توجد أكواد لـ" + l.opName() + " · افتح «كاشف الأكواد»" : "لا يوجد كود استعلام محفوظ";
             p.err = s.error;
         }
         step(c, l, s, kinds, 0, done);
@@ -167,12 +167,12 @@ final class Refresh {
         ly.emad.roam.GuardService g = ly.emad.roam.GuardService.self;
         if (g == null) return;
         if (main == null) main = new Handler(Looper.getMainLooper());
-        String text = "إدارة تقرا رصيد خطوطك\n" + l.opName() + (what.isEmpty() ? "" : " · " + what) + (step > 0 ? "\nالخطوة " + step + " من " + total : "");
+        String text = "إدارة تقرأ رصيد خطوطك\n" + l.opName() + (what.isEmpty() ? "" : " · " + what) + (step > 0 ? "\nالخطوة " + step + " من " + total : "");
         main.post(() -> {
             g.ussdHold(null);
             ly.emad.idara.ReadCover rc = g.readCover();
             if (rc == null) { g.ussdHold(text); return; }
-            rc.title("إدارة تقرا رصيد خطوطك");
+            rc.title("إدارة تقرأ رصيد خطوطك");
             rc.op(l.opName());
             rc.step(what, step, total);
             rc.onCancel(Refresh::cancel);
@@ -188,9 +188,9 @@ final class Refresh {
             ly.emad.idara.ReadCover rc = g.readCover();
             if (rc == null) return;
             if (r.balance != null) rc.value("الرصيد", Alerts.money(r.balance) + " د.ل");
-            if (r.dataMb != null) rc.value("الإنترنت الباقي", Alerts.size(r.dataMb));
-            if (r.minutes != null) rc.value("الدقايق", r.minutes + " دقيقة");
-            if (r.sms != null) rc.value("الرسايل", r.sms + " رسالة");
+            if (r.dataMb != null) rc.value("الإنترنت المتبقي", Alerts.size(r.dataMb));
+            if (r.minutes != null) rc.value("الدقائق", r.minutes + " دقيقة");
+            if (r.sms != null) rc.value("الرسائل", r.sms + " رسالة");
             if (r.expiry != null) rc.value("الصلاحية", r.expiry);
         });
     }
@@ -285,13 +285,13 @@ final class Refresh {
             // نكتبوا خيارات القائمة كاملة، باش أي صورة للكرت توري القائمة الحقيقية
             String all = Menu.labels(opts);
             if (all.length() > 140) all = all.substring(0, 140) + "…";
-            s.error = "قائمة " + code + " ما فيهاش خيار «" + Codes.KIND_NAME[kind] + "» للاستعلام: " + all;
+            s.error = "قائمة " + code + " لا تحتوي خيار «" + Codes.KIND_NAME[kind] + "» للاستعلام: " + all;
             cb.ok(false);
             return;
         }
         s.raw = reply.trim();
         s.rawCode = code;
-        if (r.error) s.error = "الشركة ردت على " + code + " بخطأ";
+        if (r.error) s.error = "ردّت الشركة على " + code + " بخطأ";
         cb.ok(false);
     }
 
@@ -342,7 +342,7 @@ final class Refresh {
             s.raw = reply.trim();
             s.rawCode = code;
             s.at = System.currentTimeMillis();
-            if (got.isEmpty()) s.error = "ما لقيتش باقة نت مشترك فيها";
+            if (got.isEmpty()) s.error = "لم يُعثر على باقة إنترنت مشترك فيها";
             else s.error = "";
             cb.ok(!got.isEmpty());
         });

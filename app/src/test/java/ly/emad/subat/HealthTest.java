@@ -61,9 +61,9 @@ public class HealthTest {
         assertEquals(100, Health.percent(5200, 5000));
         assertEquals(-1, Health.percent(4000, -1));
         assertEquals("حالتها ممتازة", Health.verdict(94));
-        assertEquals("حالتها كويسة", Health.verdict(85));
-        assertEquals("بدت تضعف", Health.verdict(74));
-        assertEquals("تحتاج تبديل قريب", Health.verdict(60));
+        assertEquals("حالتها جيدة", Health.verdict(85));
+        assertEquals("بدأت تضعف", Health.verdict(74));
+        assertEquals("تحتاج إلى استبدال قريبًا", Health.verdict(60));
     }
 
     @Test public void sessionSurvivesSaveLoad() {
