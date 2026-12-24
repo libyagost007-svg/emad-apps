@@ -315,16 +315,13 @@ def main():
     return 1 if FAILS else 0
 
 
-def stress(guard, cycles=20):
+def stress(name, cycles=20):
     """The comparison asked for after one run where the keyboard stopped answering: in one keyboard session, each cycle sends a
     code and keeps tapping where the code chip shows while the bar changes (tools → chip → tools), then checks the keyboard
-    still types. guard=False switches the bar's touch guard off (test mode only), to see whether those taps alone bring the
-    fault back. Ends with a whole sentence typed fast and suggestions tapped as soon as they show."""
-    ui.sh("settings put global midad_noguard " + ("0" if guard else "1"))
-    ui.sh("am force-stop " + MIDAD)
+    still types. Run on this build, on 3.1.5 (the build on his phone) and on Android 16, to see where the fault lives.
+    Ends with a whole sentence typed and suggestions tapped as soon as they show."""
     ui.sh("ime enable " + IME)
     ui.sh("ime set " + IME)
-    name = "with the guard" if guard else "without the guard"
     host()
     focus("box1")
     st = kb.wait_state(lambda s: s.get("bar_box"), 6) or kb.state()
@@ -373,8 +370,44 @@ def stress(guard, cycles=20):
                 picks += 1
     ok3 = picks == 10
     print("%s: %s — a suggestion tapped as soon as it shows is taken: %d of 10" % ("PASS" if ok3 else "FAIL", name, picks), flush=True)
-    ui.sh("settings put global midad_noguard 0")
     return ok and ok2 and ok3
+
+
+def control(cycles=20):
+    """The same taps and SMS with the emulator's own keyboard, to rule out the emulator or the injected taps: after each cycle
+    the host still takes a tap (focus moves to the text field) and typed keys still reach it."""
+    imes = ui.sh("ime list -s -a")
+    other = next((l.strip() for l in imes.splitlines() if l.strip() and "ly.emad.midad" not in l), "")
+    if not other:
+        print("PASS: control — no other keyboard on this emulator, skipped", flush=True)
+        return True
+    ui.sh("ime enable " + other)
+    ui.sh("ime set " + other)
+    print("   control keyboard: " + other, flush=True)
+    host()
+    focus("box1")
+    w, hgt = ui.screen_size()
+    x, y = w // 2 + 30, int(hgt * 0.62)
+    alive, taps = 0, 0
+    for i in range(cycles):
+        host()
+        focus("box1")
+        sms(PLAIN_FROM, plain("%06d" % (200000 + i)), wait=False)
+        end = time.time() + 7
+        while time.time() < end:
+            ui.tap_xy(x, y)
+            taps += 1
+        host()
+        focus("plain")
+        ui.sh("input text abc")
+        if text_is("plain", "abc") == "abc":
+            alive += 1
+        else:
+            print("   control cycle %d: the field did not get the text (%r)" % (i + 1, text("plain")), flush=True)
+    print("%s: control (%s) — %d of %d cycles typed afterwards, %d taps" % ("PASS" if alive == cycles else "FAIL", other, alive, cycles,
+                                                                           taps), flush=True)
+    ui.sh("ime set " + IME)
+    return alive == cycles
 
 
 def ras_off():
@@ -402,7 +435,7 @@ def set_auto(on):
     suite.set_prefs({"otp_auto": True if on else None}, "otp auto " + ("on" if on else "off"))
 
 
-def main_stress(guard):
+def main_stress(mode):
     midad, ras, hostapk = sys.argv[1:4]
     for a in (midad, ras, hostapk):
         out = ui.run(["install", "-r", "-g", a], timeout=120)
@@ -419,18 +452,21 @@ def main_stress(guard):
     time.sleep(3)
     ui.sh("am start -W -n %s/.MainActivity" % RAS, timeout=30)
     time.sleep(4)
-    ok = stress(guard)
-    if guard:
-        print("ALL TESTS PASSED" if ok and not FAILS else "TESTS FAILED")
-        return 0 if ok and not FAILS else 1
-    print("ALL TESTS PASSED")      # without the guard the run only reports what happened; it never holds the release
+    if mode == "control":
+        control()
+    else:
+        ok = stress("3.1.5" if mode == "stress-old" else "this build")
+        if mode == "stress":
+            print("ALL TESTS PASSED" if ok and not FAILS else "TESTS FAILED")
+            return 0 if ok and not FAILS else 1
+    print("ALL TESTS PASSED")      # the 3.1.5 and other-keyboard runs only report what happened; they never hold the release
     return 0
 
 
 if __name__ == "__main__":
     mode = os.environ.get("OTP_MODE", "joint")
-    if mode in ("stress-guard", "stress-noguard") and len(sys.argv) >= 4:
-        sys.exit(main_stress(mode == "stress-guard"))
+    if mode in ("stress", "stress-old", "control") and len(sys.argv) >= 4:
+        sys.exit(main_stress(mode))
     if len(sys.argv) == 3 and sys.argv[1] == "--conf":
         print(CONF.get(sys.argv[2], ""))
         sys.exit(0)

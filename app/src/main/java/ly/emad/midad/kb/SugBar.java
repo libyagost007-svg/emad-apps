@@ -98,11 +98,6 @@ public final class SugBar extends View {
         // 3.1.6 (the joint code check lost a tap): a finger already down on an item keeps it when the bar is set again with
         // the same item in the same place, as happens when a refresh arrives between the finger's down and up.
         Suggester.Sug held = pressed >= 0 && pressed < items.size() ? items.get(pressed) : null;
-        List<Suggester.Sug> before = new ArrayList<>(items);
-        List<RectF> beforeCells = new ArrayList<>();
-        for (RectF r : cells) beforeCells.add(new RectF(r));
-        RectF[] beforeTools = new RectF[toolCells.length];
-        for (int i = 0; i < toolCells.length; i++) beforeTools[i] = toolCells[i] == null ? null : new RectF(toolCells[i]);
         int heldAt = pressed, heldTool = pressedTool;
         items.clear();
         if (list != null) for (Suggester.Sug s : list) {
@@ -112,12 +107,6 @@ public final class SugBar extends View {
             items.add(s);
         }
         boolean same = held != null && heldAt < items.size() && rtl == this.rtl && sameSug(held, items.get(heldAt));
-        if (!sameList(before, items)) {
-            changedAt = android.os.SystemClock.uptimeMillis();
-            oldItems = before;
-            oldCells = beforeCells;
-            oldTools = beforeTools;
-        }
         this.rtl = rtl;
         if (!same) {
             pressed = -1;
@@ -128,33 +117,6 @@ public final class SugBar extends View {
         // a finger on a tool (the emoji button) that is still in the same place keeps it too
         pressedTool = heldTool >= 0 && heldTool < toolCells.length && toolCells[heldTool] != null ? heldTool : -1;
         invalidate();
-    }
-
-    /** 3.1.6: when the bar's items last changed. A finger that comes down within {@link #SETTLE_MS} of a change touched what was
-     *  there before (a code that just appeared over the tools, or the other way round), so that touch does nothing: the code
-     *  check once tapped the photo tool that sat where the code chip was a moment before, and the keyboard went away. */
-    private long changedAt;
-    static final long SETTLE_MS = 180;
-    /** Off only for the emulator check that tries to bring the old fault back (test mode and «midad_noguard»). */
-    boolean guard = true;
-    private List<Suggester.Sug> oldItems = new ArrayList<>();
-    private List<RectF> oldCells = new ArrayList<>();
-    private RectF[] oldTools = new RectF[TOOLS.length];
-
-    /** What a touch at x hits: an item («i» and its words) or a tool («t» and its index), in the bar as given. */
-    private static String target(float x, List<Suggester.Sug> its, List<RectF> cs, RectF[] tools) {
-        for (int i = 0; i < cs.size() && i < its.size(); i++) {
-            RectF r = cs.get(i);
-            if (x >= r.left && x < r.right) { Suggester.Sug s = its.get(i); return "i" + s.kind + ":" + s.text; }
-        }
-        for (int i = 0; i < tools.length; i++) { RectF r = tools[i]; if (r != null && x >= r.left && x < r.right) return "t" + i; }
-        return "";
-    }
-
-    private static boolean sameList(List<Suggester.Sug> a, List<Suggester.Sug> b) {
-        if (a.size() != b.size()) return false;
-        for (int i = 0; i < a.size(); i++) if (!sameSug(a.get(i), b.get(i))) return false;
-        return true;
     }
 
     private static boolean sameSug(Suggester.Sug a, Suggester.Sug b) {
@@ -232,13 +194,6 @@ public final class SugBar extends View {
     }
 
     static final float EMOJI_DP = 46;
-
-    private RectF[] toolsNow() {
-        RectF[] t = new RectF[toolCells.length];
-        if (toolsShown()) System.arraycopy(toolCells, 0, t, 0, t.length);
-        else if (emojiKey() != null) t[0] = toolCells[0];
-        return t;
-    }
 
     /** 3.1.6: the emoji button beside the words, or null. */
     RectF emojiKey() { return !toolsShown() && !emojiShown() ? toolCells[0] : null; }
@@ -442,21 +397,12 @@ public final class SugBar extends View {
     private boolean onClose(float x) { RectF cc = closeCell(); return cc != null && x >= cc.left && x <= cc.right; }
 
     int downs;
-    String lastDrop = "-";
 
     @Override public boolean onTouchEvent(MotionEvent e) {
         if (e.getActionMasked() == MotionEvent.ACTION_DOWN) downs++;
         float x = e.getX();
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
-                // within a moment of a change, a touch whose target changed under it (a code chip that replaced the tools, say)
-                // was aimed at what was there before: it does nothing. A target that stayed the same works at once.
-                if (guard && android.os.SystemClock.uptimeMillis() - changedAt < SETTLE_MS
-                        && !target(x, oldItems, oldCells, oldTools).equals(target(x, items, cells, toolsNow()))) {
-                    pressed = -1; pressedTool = -1; pressedClose = false;
-                    lastDrop = "settle";
-                    return true;
-                }
                 pressedClose = onClose(x);
                 if (pressedClose) { pressed = -1; pressedTool = -1; invalidate(); return true; }
                 pressedTool = toolAt(x);

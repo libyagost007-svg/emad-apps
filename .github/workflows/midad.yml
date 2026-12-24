@@ -105,9 +105,21 @@ jobs:
     # two full runs on two emulators at once: a fault that shows only now and then has two chances to show
     strategy:
       fail-fast: false
+      # joint = every code section in one keyboard session; stress = 20 cycles of taps while the bar changes, then typing;
+      # 3.1.5 = the same stress on the build on his phone (reports only); control = the emulator's own keyboard (reports only)
       matrix:
-        run: [joint1, joint2, stress-guard, stress-noguard]
-    env: { OTP_MODE: "${{ startsWith(matrix.run, 'joint') && 'joint' || matrix.run }}" }
+        include:
+          - { run: joint1, mode: joint, api: 34, apk: new }
+          - { run: joint2, mode: joint, api: 34, apk: new }
+          - { run: joint-a16, mode: joint, api: 36, apk: new }
+          - { run: stress1, mode: stress, api: 34, apk: new }
+          - { run: stress2, mode: stress, api: 34, apk: new }
+          - { run: stress-a16, mode: stress, api: 36, apk: new }
+          - { run: stress-315-1, mode: stress-old, api: 34, apk: old }
+          - { run: stress-315-2, mode: stress-old, api: 34, apk: old }
+          - { run: stress-315-3, mode: stress-old, api: 34, apk: old }
+          - { run: control, mode: control, api: 34, apk: new }
+    env: { OTP_MODE: "${{ matrix.mode }}" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -125,15 +137,20 @@ jobs:
           got=$("$signer" verify --print-certs Rasaili.apk | grep -m1 'certificate SHA-256 digest' | sed 's/.*digest: //' | tr -d ' :' | tr 'A-F' 'a-f')
           echo "رسائلي certificate: $got"
           [ "$got" = "$want" ] || { echo "::error::Rasaili.apk is not signed with رسائلي's key"; exit 1; }
+      - name: The build on his phone (3.1.5), for the comparison
+        if: matrix.apk == 'old'
+        run: |
+          curl -sSfL --retry 3 -o "Midad-${{ needs.build.outputs.v }}.apk" https://github.com/${{ github.repository }}/releases/download/midad-v3.1.5/Midad-3.1.5.apk
+          echo "testing 3.1.5 in place of the new build"
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Joint check on Android 14 emulator
+      - name: Code check on Android ${{ matrix.api }} emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: ${{ matrix.api }}
           arch: x86_64
           target: google_apis
           profile: pixel_6
@@ -197,7 +214,8 @@ jobs:
 
   release:
     needs: [build, device, battery, otp]
-    if: github.ref == 'refs/heads/midad'
+    # «[hold]» in the commit message: every check runs, nothing is published (while a fault is still being traced)
+    if: github.ref == 'refs/heads/midad' && !contains(github.event.head_commit.message, '[hold]')
     runs-on: ubuntu-latest
     env: { V: "${{ needs.build.outputs.v }}" }
     steps:
