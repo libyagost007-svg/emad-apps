@@ -448,13 +448,22 @@ object Mail {
     fun scanAttach(c: Context) {
         if (!on || kind == Kind.PICK || busy != null) return
         val s = SendService.me ?: return
+        if (noAttach()) return
         problem = null; scanning = true; Attach.away = true; Overlay.hide(s)
         ScanAttach.start(c)
+    }
+    /** قبل ما نفتحوا الماسح ولا المنتقي: لو أوتلوك ما فيهش زر إرفاق نعرفوه نقولوا توا (ما تتعبش في المسح على الفاضي). */
+    private fun noAttach(): Boolean {
+        if (Attach.attachButton() != null) return false
+        SendService.me?.let { s -> runCatching { Probe.under = Probe.capture(s, "زر الإرفاق لم يُعثر عليه") } }
+        problem = "لم يجد مِرسال زر الإرفاق في أوتلوك على هاتفك. أرفق الملف من أوتلوك نفسه، و«افحص أوتلوك» يسجّل شكل الشاشة لإصلاحه."
+        return true
     }
     /** «ملف أو صورة»: منتقي ملفات الهاتف، والملف يتّرفق في نفس رسالة أوتلوك. */
     fun fromPhone(c: Context) {
         if (!on || kind == Kind.PICK || busy != null) return
         val s = SendService.me ?: return
+        if (noAttach()) return
         problem = null; scanning = true; Attach.away = true; Overlay.hide(s)
         runCatching { c.startActivity(Intent(c, PickActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.onFailure { resume(c, null) }
     }

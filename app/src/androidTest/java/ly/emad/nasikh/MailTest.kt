@@ -377,7 +377,7 @@ class MailTest : Base() {
         assertTrue(Mail.on && Overlay.shown && Mail.scr == Mail.S.COMPOSE); assertEquals(to0, Mail.to.toList()); assertTrue(Attach.items.isEmpty()); assertTrue(f.exists())
         assertEquals(0, FakeCompose.sent)
         // «ملف أو صورة» نفس الشي
-        ins.runOnMainSync { Mail.fromPhone() }; until(8000, "ملف الهاتف") { Mail.busy == null && Mail.problem?.contains("زر الإرفاق") == true }; assertTrue(Overlay.shown)
+        ins.runOnMainSync { Mail.fromPhone(c) }; until(8000, "ملف الهاتف") { Mail.busy == null && Mail.problem?.contains("زر الإرفاق") == true }; assertTrue(Overlay.shown)
         ins.runOnMainSync { Mail.end(c, null, quiet = true) }; until(10000, "الغطاء") { !Mail.on && !Overlay.shown }
     }
 
