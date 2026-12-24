@@ -10,6 +10,7 @@ import android.widget.TextView;
  * («يقرأ» كانت تبان «يقرا»). نزيدوا فراغ فوق أول سطر قد اللي يطلع بالضبط (العريض أكثر من العادي)، والباقي زي ما هو.
  */
 public class Txt extends TextView {
+    private static final String TALL = "أآٱ";
     private float size;
     private Object face;
     private int rise;
@@ -24,8 +25,9 @@ public class Txt extends TextView {
             size = p.getTextSize();
             face = p.getTypeface();
             Rect r = new Rect();
-            p.getTextBounds("أ", 0, 1, r);
-            rise = Math.max(0, (int) Math.ceil(p.getFontMetrics().ascent - r.top));
+            // الهمزة فوق الألف والمدة («آخر») أعلى حاجة في الخط؛ وبكسل زيادة للتنعيم
+            p.getTextBounds(TALL, 0, TALL.length(), r);
+            rise = Math.max(0, (int) Math.ceil(p.getFontMetrics().ascent - r.top) + 1);
         }
         return rise;
     }
