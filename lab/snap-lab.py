@@ -6,14 +6,21 @@
 import json, re, sys, subprocess, urllib.request, urllib.error, os
 UA = "Mozilla/5.0 (Linux; Android 14; SM-S938B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
 OUT = sys.argv[1] if len(sys.argv) > 1 else "out"; os.makedirs(OUT, exist_ok=True)
+IMP = os.environ.get("IMP") == "1"
 def get(u, method="GET"):
+    if IMP:
+        from curl_cffi import requests as cr
+        try:
+            r = cr.get(u, impersonate="chrome", headers={"Accept-Language": "en-US,en;q=0.9"}, timeout=30, allow_redirects=True)
+            return r.status_code, str(r.url), r.headers.get("content-type", ""), r.content
+        except Exception as e: return -1, u, "", str(e).encode()
     req = urllib.request.Request(u, headers={"User-Agent": UA, "Accept-Language": "en-US,en;q=0.9"}, method=method)
     try:
         r = urllib.request.urlopen(req, timeout=30); return r.status, r.geturl(), r.headers.get("content-type", ""), (r.read() if method == "GET" else b"")
     except urllib.error.HTTPError as e: return e.code, u, e.headers.get("content-type", ""), e.read()
     except Exception as e: return -1, u, "", str(e).encode()
 def ytdlp(u):
-    r = subprocess.run(["yt-dlp", "-J", "--no-playlist", "--no-warnings", u], capture_output=True, text=True, timeout=120)
+    r = subprocess.run(["yt-dlp", "-J", "--no-playlist", "--no-warnings"] + (["--impersonate", "chrome"] if IMP else []) + [u], capture_output=True, text=True, timeout=120)
     if r.returncode == 0:
         try:
             j = json.loads(r.stdout); ents = j.get("entries")
@@ -35,7 +42,7 @@ done_add = False
 for u in users:
     st, final, ct, body = get(f"https://www.snapchat.com/@{u}")
     d = nd(body) if st == 200 else None
-    print(f"\n=== @{u}: status={st} final={final} next_data={'yes' if d else 'no'} bytes={len(body)}")
+    print(f"\n=== @{u}: status={st} final={final} next_data={'yes' if d else 'no'} bytes={len(body)} body={body[:60]!r}")
     if not d: continue
     pp = d.get("props", {}).get("pageProps", {})
     print("pageProps keys:", list(pp.keys())[:40])
