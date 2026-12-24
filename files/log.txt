@@ -1,0 +1,21 @@
+LAB turn o=1 read=0.000 outside_max=0 kept=98.66
+LAB turn o=2 read=0.000 outside_max=0 kept=98.66
+LAB turn o=3 read=0.000 outside_max=0 kept=98.73
+LAB turn o=4 read=0.000 outside_max=0 kept=98.73
+LAB turn o=5 read=0.000 outside_max=0 kept=98.73
+LAB turn o=6 read=0.000 outside_max=0 kept=98.73
+LAB turn o=7 read=0.000 outside_max=0 kept=98.66
+LAB turn o=8 read=0.000 outside_max=0 kept=98.66
+LAB exact12 kept=98.613 changed_far=0.0 ms=119.003882
+LAB rebuild pic=1_sand.jpg size=1600x1067 psnr=13.34 ms=8792 red_left=0 outside_max=0
+LAB rebuild pic=2_pagoda.jpg size=1600x1067 psnr=12.71 ms=7624 red_left=0 outside_max=0
+LAB rebuild pic=3_lantern.jpg size=1600x1092 psnr=11.76 ms=9010 red_left=0 outside_max=0
+LAB rebuild_all psnr=12.61 ms=8792
+LAB light screen_to_file=0.749
+LAB big file=big50.jpg open_ms=319 change_ms=5870 save_ms=737 peak_mb=526 kept=99.9495 mb=11
+LAB big file=big200.jpg open_ms=1621 change_ms=5982 save_ms=3869 peak_mb=875 kept=99.9523 mb=78
+LAB things kinds_found=47/51 ms=213 outline_ms=2160
+LAB outline iou=0.989
+LAB real pic=1_sand.jpg page=false choices=3 share=0.007 ms=3486
+LAB real pic=2_pagoda.jpg page=false choices=3 share=0.036 ms=3314
+LAB real pic=3_lantern.jpg page=false choices=4 share=0.028 ms=3312
