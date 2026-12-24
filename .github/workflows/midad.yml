@@ -110,18 +110,30 @@ jobs:
       # sentence = 20 whole sentences typed fast in one session, every letter checked (blocking on each Android version);
       # old = 3.1.5, the build on his phone (reports only); noinline = no autofill request (reports only)
       matrix:
+        # bisect for the Android 14 lost taps: the same 20-sentence check, 6 runs each, with the autofill strip never made,
+        # with the test-mode touch counter off, and as built; plus the strip with a real inline-suggestions service
         include:
-          - { run: joint1, mode: joint, api: 34, apk: new }
-          - { run: joint2, mode: joint, api: 34, apk: new }
-          - { run: joint3, mode: joint, api: 34, apk: new }
-          - { run: joint-a17, mode: joint, api: 37, apk: new }
-          - { run: sentence1, mode: sentence, api: 34, apk: new }
-          - { run: sentence2, mode: sentence, api: 34, apk: new }
-          - { run: sentence3, mode: sentence, api: 34, apk: new }
-          - { run: sentence-315-1, mode: sentence-old, api: 34, apk: old }
-          - { run: sentence-315-2, mode: sentence-old, api: 34, apk: old }
-          - { run: sentence-315-3, mode: sentence-old, api: 34, apk: old }
-    env: { OTP_MODE: "${{ matrix.mode }}", NO_INLINE: "${{ matrix.noinline }}", RUN_NAME: "${{ matrix.run }}", OTP_CARRY: "${{ matrix.carry }}" }
+          - { run: bisect-control-1, mode: sentence, api: 34, apk: new }
+          - { run: bisect-noafstrip-1, mode: sentence, api: 34, apk: new, bisect: noafstrip }
+          - { run: bisect-nocount-1, mode: sentence, api: 34, apk: new, bisect: nocount }
+          - { run: bisect-control-2, mode: sentence, api: 34, apk: new }
+          - { run: bisect-noafstrip-2, mode: sentence, api: 34, apk: new, bisect: noafstrip }
+          - { run: bisect-nocount-2, mode: sentence, api: 34, apk: new, bisect: nocount }
+          - { run: bisect-control-3, mode: sentence, api: 34, apk: new }
+          - { run: bisect-noafstrip-3, mode: sentence, api: 34, apk: new, bisect: noafstrip }
+          - { run: bisect-nocount-3, mode: sentence, api: 34, apk: new, bisect: nocount }
+          - { run: bisect-control-4, mode: sentence, api: 34, apk: new }
+          - { run: bisect-noafstrip-4, mode: sentence, api: 34, apk: new, bisect: noafstrip }
+          - { run: bisect-nocount-4, mode: sentence, api: 34, apk: new, bisect: nocount }
+          - { run: bisect-control-5, mode: sentence, api: 34, apk: new }
+          - { run: bisect-noafstrip-5, mode: sentence, api: 34, apk: new, bisect: noafstrip }
+          - { run: bisect-nocount-5, mode: sentence, api: 34, apk: new, bisect: nocount }
+          - { run: bisect-control-6, mode: sentence, api: 34, apk: new }
+          - { run: bisect-noafstrip-6, mode: sentence, api: 34, apk: new, bisect: noafstrip }
+          - { run: bisect-nocount-6, mode: sentence, api: 34, apk: new, bisect: nocount }
+          - { run: afstrip-a17, mode: afstrip, api: 37, apk: new }
+          - { run: afstrip-34, mode: afstrip, api: 34, apk: new }
+    env: { OTP_MODE: "${{ matrix.mode }}", NO_INLINE: "${{ matrix.noinline }}", RUN_NAME: "${{ matrix.run }}", OTP_CARRY: "${{ matrix.carry }}", BISECT: "${{ matrix.bisect }}" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4

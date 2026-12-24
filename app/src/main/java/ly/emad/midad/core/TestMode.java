@@ -27,4 +27,11 @@ public final class TestMode {
         }
         return on;
     }
+
+    /** Test mode only: a «midad_<name>» global setting set to 1 (for the comparison runs that switch one part off). */
+    public static boolean flag(Context c, String name) {
+        try {
+            return on(c) && "1".equals(Settings.Global.getString(c.getContentResolver(), "midad_" + name));
+        } catch (Throwable t) { return false; }
+    }
 }

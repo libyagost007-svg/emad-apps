@@ -242,6 +242,11 @@ def main():
     # no on-screen keyboard at all, 3.1.5 and the phone's own Gboard included. His phone has no hardware keyboard: this is
     # the phone's own «show the keyboard with a physical keyboard» switch, so the emulator behaves like his phone
     ui.sh("settings put secure show_ime_with_hard_keyboard 1")
+    for f in [x for x in os.environ.get("BISECT", "").split(",") if x]:
+        ui.sh("settings put global midad_%s 1" % f)          # before the keyboard starts: read once when it is made
+        print("   comparison run: %s" % f, flush=True)
+    if os.environ.get("BISECT"):
+        ui.sh("am force-stop " + MIDAD)
     if os.environ.get("OTP_CARRY"):
         ui.sh("settings put global midad_otp_carry_ms " + os.environ["OTP_CARRY"])
         print("   the rest of a split code waits %s ms (the build before the fix)" % os.environ["OTP_CARRY"], flush=True)
@@ -494,6 +499,48 @@ def sentences(name, reps=20, pause=None):
     return ok
 
 
+def afstrip(reps=6):
+    """The autofill strip with a real inline-suggestions service (a test one standing in for Samsung's on his phone): with the
+    suggestion shown and after it goes, taps on the keys all arrive, and a tap on the suggestion fills the field."""
+    ui.sh("settings put secure autofill_service ly.emad.otphost/.TestAutofill")
+    ui.sh("ime enable " + IME)
+    ui.sh("ime set " + IME)
+    shown = typed = picked = 0
+    for i in range(reps):
+        host()
+        ensure_ime("autofill %d" % (i + 1))
+        focus("login")
+        st = kb.wait_state(lambda s: s.get("autofill_box"), 8)
+        if st:
+            shown += 1
+            kb.type_text("سلام", pause=0.10)          # keys with the strip up
+            if text_is("login", "سلام", 3) == "سلام":
+                typed += 1
+            else:
+                print("   autofill %d: keys with the strip up gave %r" % (i + 1, text("login")), flush=True)
+                diag()
+            ui.sh("input keycombination 113 29; input keyevent 67")
+            st = kb.wait_state(lambda s: s.get("autofill_box"), 6)
+            if st:
+                x1, y1, x2, y2 = [int(v) for v in st.get("autofill_box").split()]
+                kb.tap((x1 + x2) // 2, (y1 + y2) // 2)
+                if text_is("login", "test-user", 4) == "test-user":
+                    picked += 1
+                else:
+                    print("   autofill %d: a tap on the suggestion gave %r" % (i + 1, text("login")), flush=True)
+                    diag()
+        else:
+            print("   autofill %d: no suggestion in the strip (state %r)" % (i + 1, kb.state().get("autofill")), flush=True)
+    host()
+    focus("plain")
+    kb.type_text("مرحبا يا صديقي", pause=0.10)
+    after = text_is("plain", "مرحبا يا صديقي", 4) == "مرحبا يا صديقي"
+    ok = shown == reps and typed == reps and picked == reps and after
+    print("%s: autofill strip — shown %d/%d, keys typed with it up %d/%d, suggestion tap filled %d/%d, typing after it %s" % (
+        "PASS" if ok else "FAIL", shown, reps, typed, reps, picked, reps, "ok" if after else "lost"), flush=True)
+    return ok
+
+
 def control(cycles=20):
     """The same taps and SMS with the emulator's own keyboard, to rule out the emulator or the injected taps: after each cycle
     the host still takes a tap (focus moves to the text field) and typed keys still reach it."""
@@ -573,6 +620,11 @@ def main_stress(mode):
     # no on-screen keyboard at all, 3.1.5 and the phone's own Gboard included. His phone has no hardware keyboard: this is
     # the phone's own «show the keyboard with a physical keyboard» switch, so the emulator behaves like his phone
     ui.sh("settings put secure show_ime_with_hard_keyboard 1")
+    for f in [x for x in os.environ.get("BISECT", "").split(",") if x]:
+        ui.sh("settings put global midad_%s 1" % f)          # before the keyboard starts: read once when it is made
+        print("   comparison run: %s" % f, flush=True)
+    if os.environ.get("BISECT"):
+        ui.sh("am force-stop " + MIDAD)
     if os.environ.get("OTP_CARRY"):
         ui.sh("settings put global midad_otp_carry_ms " + os.environ["OTP_CARRY"])
         print("   the rest of a split code waits %s ms (the build before the fix)" % os.environ["OTP_CARRY"], flush=True)
@@ -585,6 +637,10 @@ def main_stress(mode):
     time.sleep(3)
     ui.sh("am start -W -n %s/.MainActivity" % RAS, timeout=30)
     time.sleep(4)
+    if mode == "afstrip":
+        ok = afstrip()
+        print("ALL TESTS PASSED" if ok else "TESTS FAILED")
+        return 0 if ok else 1
     if mode == "control":
         control()
     elif mode in ("sentence", "sentence-old"):
@@ -606,7 +662,7 @@ def main_stress(mode):
 
 if __name__ == "__main__":
     mode = os.environ.get("OTP_MODE", "joint")
-    if mode in ("stress", "stress-old", "control", "sentence", "sentence-old") and len(sys.argv) >= 4:
+    if mode in ("stress", "stress-old", "control", "sentence", "sentence-old", "afstrip") and len(sys.argv) >= 4:
         sys.exit(main_stress(mode))
     if len(sys.argv) == 3 and sys.argv[1] == "--conf":
         print(CONF.get(sys.argv[2], ""))

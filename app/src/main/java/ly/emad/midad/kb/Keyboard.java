@@ -93,6 +93,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         this.src = src;
         this.sug = sug;
         this.live = live;
+        noCount = ly.emad.midad.core.TestMode.flag(ctx, "nocount");
         look = new Look(ctx, src);
         fb = new Feedback(ctx);
         root = new Root(ctx);
@@ -128,7 +129,9 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         afEmoji.setOnClickListener(v -> { fb.key(null); openPanel("emoji"); });
         afWrap.addView(afEmoji, new LinearLayout.LayoutParams(Math.round(look.dp(SugBar.EMOJI_DP)), -1));
         afWrap.setVisibility(View.GONE);
-        column.addView(afWrap, new LinearLayout.LayoutParams(-1, -2));
+        // comparison run «no autofill strip»: the strip is never put in the keyboard at all
+        noAfStrip = ly.emad.midad.core.TestMode.flag(ctx, "noafstrip");
+        if (!noAfStrip) column.addView(afWrap, new LinearLayout.LayoutParams(-1, -2));
         column.addView(bar, new LinearLayout.LayoutParams(-1, -2));
         // 3.1.5: the translation strip sits between the bar and the keys; the letters stay usable under it
         stripBox = new android.widget.FrameLayout(ctx);
@@ -150,6 +153,9 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     String touchLast = "-";
     /** The touchable area the service last gave Android (test lines only). */
     public String insetsLine = "-";
+    boolean noAfStrip;
+    /** Comparison run «no touch counter»: the test-mode count of finger-downs is not kept. */
+    final boolean noCount;
     /** Android's last «show the keys?» answer and its configuration (test lines only). */
     public String showLine = "-";
     /** Test mode: the slowest main-thread tasks (test lines only). */
@@ -1167,6 +1173,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     // ================================================================== 3.1.6 autofill
     /** The views the phone's autofill service made (null = none): shown in the bar's place, in the service's own drawing. */
     public void setAutofill(List<View> views) {
+        if (noAfStrip) views = null;
         afRow.removeAllViews();
         afCount = views == null ? 0 : views.size();
         if (afCount == 0 || searching()) {
@@ -1284,7 +1291,15 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         s.append("panel ").append(panel == null ? "keyboard" : panel.id()).append('\n');
         if (trStrip != null && trStrip.shown()) trStrip.stateLines(s);
         if (searching()) eSearch.stateLines(s);
-        if (afCount > 0 && afWrap.getVisibility() == View.VISIBLE) s.append("autofill ").append(afCount).append('\n');
+        if (afCount > 0 && afWrap.getVisibility() == View.VISIBLE) {
+            s.append("autofill ").append(afCount).append('\n');
+            if (afRow.getChildCount() > 0 && afRow.getChildAt(0).getWidth() > 0) {
+                View f = afRow.getChildAt(0);
+                f.getLocationOnScreen(loc);
+                s.append("autofill_box ").append(loc[0]).append(' ').append(loc[1]).append(' ').append(loc[0] + f.getWidth()).append(' ')
+                        .append(loc[1] + f.getHeight()).append('\n');
+            }
+        }
         s.append("otp_field ").append(otpKind).append('\n');
         if (otp != null) s.append("otp ").append(otp.money ? "money" : "plain").append('\n');   // never the code itself
         s.append("lang ").append(lang).append('\n');
@@ -1424,7 +1439,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         // test mode only: where each finger-down went, so a keyboard that stops answering shows whether touches still reach it
         @Override public boolean dispatchTouchEvent(android.view.MotionEvent e) {
             boolean r = super.dispatchTouchEvent(e);
-            if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) {
+            if (!noCount && e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) {
                 touchDowns++;
                 touchLast = Math.round(e.getRawX()) + " " + Math.round(e.getRawY()) + " " + (r ? 1 : 0);
                 if (ly.emad.midad.core.TestMode.on(ctx)) out.schedule();

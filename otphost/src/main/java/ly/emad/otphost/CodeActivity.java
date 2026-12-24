@@ -40,6 +40,11 @@ public class CodeActivity extends Activity {
         }
         col.addView(row);
         col.addView(field("plain", "رسالة", InputType.TYPE_CLASS_TEXT));
+        // «login»: a user-name field the test autofill service offers «test-user» for (the keyboard's autofill strip check)
+        EditText login = field("login", "اسم المستخدم", InputType.TYPE_CLASS_TEXT);
+        login.setAutofillHints(android.view.View.AUTOFILL_HINT_USERNAME);
+        login.setImportantForAutofill(android.view.View.IMPORTANT_FOR_AUTOFILL_YES);
+        col.addView(login);
         setContentView(col);
     }
 

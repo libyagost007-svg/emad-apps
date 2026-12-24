@@ -7,5 +7,12 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- a test autofill service: offers one inline suggestion («test-user») for a field with the hint «username», so the
+             keyboard's autofill strip can be checked on the emulator, as Samsung's service would on his phone -->
+        <service android:name=".TestAutofill" android:exported="true" android:label="Test autofill"
+            android:permission="android.permission.BIND_AUTOFILL_SERVICE">
+            <intent-filter><action android:name="android.service.autofill.AutofillService" /></intent-filter>
+            <meta-data android:name="android.autofill" android:resource="@xml/autofill" />
+        </service>
     </application>
 </manifest>
