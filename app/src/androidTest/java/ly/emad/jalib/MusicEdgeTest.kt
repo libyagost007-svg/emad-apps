@@ -14,10 +14,19 @@ import java.io.File
 @RunWith(AndroidJUnit4::class)
 class MusicEdgeTest : MusicKit("music-edge") {
     private fun airplane(on: Boolean) = sh("cmd connectivity airplane-mode ${if (on) "enable" else "disable"}")
+    private fun hideKeyboard() { if (sh("dumpsys input_method").contains("mInputShown=true")) { dev.pressBack(); Thread.sleep(600) } }
     private fun link(u: String) {
         tapExact("من رابط"); Thread.sleep(300)
-        val f = see("رابط الصوت"); f.click(); Thread.sleep(300); f.text = u; Thread.sleep(400); dev.pressBack(); Thread.sleep(600)
-        if (find(u.substringAfter("://").take(16), 3000) == null) { note("text not set, retry"); val g = see("رابط الصوت"); g.click(); Thread.sleep(400); g.text = u; Thread.sleep(400); dev.pressBack(); Thread.sleep(600) }
+        // الحقل فيه رابط قديم: نمسحوه ونكتبوا، ونتأكدوا إن الرابط الجديد هو اللي في الحقل قبل الجلب
+        val mark = u.trimEnd('/').substringAfterLast('/').take(20)
+        var ok = false
+        for (i in 0 until 4) {
+            runCatching { val f = see("رابط الصوت"); f.click(); Thread.sleep(300); f.clear(); Thread.sleep(200); see("رابط الصوت").text = u }
+            Thread.sleep(500); hideKeyboard()
+            if (find(mark, 2000) != null) { ok = true; break }
+            note("text not set, retry $i")
+        }
+        assertTrue("الرابط ما انكتبش في الحقل: $u", ok)
         ins.runOnMainSync { Mix.state = Mix.St.Idle }
         // الضغطة بعد قفل الكيبورد أحياناً ما توصلش: نتأكدوا إن الجلب بدا ونعاودوا
         var started = false
