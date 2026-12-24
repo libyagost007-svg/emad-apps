@@ -1,8 +1,0 @@
-
-ly.emad.nasikh.MailTest:....................
-
-Time: 349.03
-
-OK (20 tests)
-
-
