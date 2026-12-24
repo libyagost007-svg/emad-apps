@@ -142,6 +142,7 @@ object Engine {
     /** يجيب البيانات مرة وحدة لكل رابط: لو فيه جلب شغال لنفس الرابط (مثلاً جلب مسبق)، يستناه بدل ما يبدا ثاني. */
     fun info(c: Context, url: String): Info {
         val key = url.trim()
+        if (Snap.hook != null) return fetchInfo(c, key)   // ردود الاختبار الجاهزة: بلا ذاكرة
         cache[key]?.let { (t, i) -> if (System.currentTimeMillis() - t < KEEP_MS) { Speed.put(mapOf("cache" to 1L, "total" to 0L)); return i } else cache.remove(key) }
         val mine = java.util.concurrent.FutureTask { fetchInfo(c, key) }
         val task = inflight.putIfAbsent(key, mine) ?: mine

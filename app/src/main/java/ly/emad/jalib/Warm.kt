@@ -42,6 +42,8 @@ while True:
     @Volatile private var ready = false
     private val busy = AtomicBoolean(false)
     private val lock = Any()
+    /** للتجربة والسجل: آخر محاولة تشغيل. */
+    @Volatile var last = ""
     /** للتجربة: يقفل المحرك الدافي عشان نقيسوا الطريقة القديمة. */
     @Volatile var disabled = false
 
@@ -68,10 +70,17 @@ while True:
                 val p = pb.start()
                 proc = p; w = p.outputStream.bufferedWriter(); r = p.inputStream.bufferedReader()
                 ready = false
-                val line = r!!.readLine()
-                ready = line == "READY"
+                val t0 = System.currentTimeMillis(); val seen = StringBuilder()
+                // أول سطر لازم «READY»؛ أي سطر قبله (تحذيرات) نتجاوزوه
+                while (true) {
+                    val line = r!!.readLine() ?: break
+                    if (line.trim() == "READY") { ready = true; break }
+                    if (seen.length < 400) seen.append(line.take(120)).append(" | ")
+                }
+                last = "ready=$ready in ${System.currentTimeMillis() - t0}ms alive=${p.isAlive} out=$seen err=${runCatching { File(c.cacheDir, "warm.err").readText().takeLast(400) }.getOrDefault("")}"
+                android.util.Log.i("jalib", "warm engine: $last")
                 if (!ready) stopLocked()
-            }.onFailure { android.util.Log.w("jalib", "warm engine: ${it.message}"); stopLocked() }
+            }.onFailure { last = "fail ${it.message}"; android.util.Log.w("jalib", "warm engine: ${it.message}"); stopLocked() }
         }
     }
 

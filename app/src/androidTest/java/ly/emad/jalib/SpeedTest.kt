@@ -41,7 +41,7 @@ open class SpeedTest : TestKit("speed") {
         // جالب مفتوح قدامك: المحرك الدافي يشتغل وحده (1.6)
         launch(); see("جالب", 30000)
         val wt = t { val e = System.currentTimeMillis() + 20_000; while (!Warm.alive && System.currentTimeMillis() < e) Thread.sleep(100) }
-        row("WARM alive=${Warm.alive} after=${wt}ms")
+        row("WARM alive=${Warm.alive} after=${wt}ms ${Warm.last}")
         // 2) بايثون وحده: تشغيل المحرك بلا أي موقع
         repeat(2) { k -> row("PYTHON #${k + 1} version ms=${t { Engine.version(c) }}") }
         // 3) مواقع حقيقية عامة

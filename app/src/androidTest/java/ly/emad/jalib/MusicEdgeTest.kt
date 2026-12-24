@@ -19,7 +19,16 @@ class MusicEdgeTest : MusicKit("music-edge") {
         val f = see("رابط الصوت"); f.click(); Thread.sleep(300); f.text = u; Thread.sleep(400); dev.pressBack(); Thread.sleep(600)
         if (find(u.substringAfter("://").take(16), 3000) == null) { note("text not set, retry"); val g = see("رابط الصوت"); g.click(); Thread.sleep(400); g.text = u; Thread.sleep(400); dev.pressBack(); Thread.sleep(600) }
         ins.runOnMainSync { Mix.state = Mix.St.Idle }
-        tapExact("جلب الصوت")
+        // الضغطة بعد قفل الكيبورد أحياناً ما توصلش: نتأكدوا إن الجلب بدا ونعاودوا
+        var started = false
+        for (i in 0 until 4) {
+            Thread.sleep(400); tapExact("جلب الصوت")
+            val e = System.currentTimeMillis() + 3000
+            while (System.currentTimeMillis() < e && Mix.state is Mix.St.Idle) Thread.sleep(100)
+            if (Mix.state !is Mix.St.Idle) { started = true; break }
+            note("fetch-sound tap retry $i")
+        }
+        assertTrue("زر جلب الصوت ما اشتغلش", started)
         until(120_000, "جلب الصوت ما خلصش: ${Mix.state}") { Mix.state !is Mix.St.Fetching && find("جارٍ جلب الصوت", 200) == null }
         Thread.sleep(500)
     }
