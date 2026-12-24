@@ -62,6 +62,43 @@ public class TextLogicTest {
         assertEquals(4, TextLogic.wordBack("في بيت "));
     }
 
+    /** 3.1.7: the lens keeps one direction for the whole hold. The sentence of the device check, an Arabic sentence ending in
+     *  «ok 5», with the cursor at its end: the finger's moves came as -6, -7, -6, -7 (left). Until 3.1.6 the direction was
+     *  worked out again at each step and the cursor went 31 → 25 → 31 → 25 → 31; now it never goes back and forth. */
+    @Test public void lensKeepsOneDirection() {
+        String s = "مرحبا يا خوي ضابط ظل ثلاثة ok 5";
+        assertEquals(31, s.length());
+        assertEquals(1, TextLogic.paragraphDir(s, 31));          // the paragraph is Arabic
+        boolean rtl = true;
+        int cur = 31;
+        int[] left = {-6, -7, -6, -7};
+        for (int st : left) {
+            int next = TextLogic.lensStep(s, cur, st, false, rtl);
+            assertTrue("left in an Arabic paragraph never moves back towards the start", next >= cur);
+            cur = next;
+        }
+        assertEquals(31, cur);                                   // at the end already: left has nothing more
+        int[] right = {6, 7, 6, 7};
+        int prev = cur;
+        for (int st : right) {
+            int next = TextLogic.lensStep(s, prev, st, false, rtl);
+            assertTrue("right moves steadily towards the start", next < prev);
+            prev = next;
+        }
+        assertEquals(31 - 26, prev);
+        // and back to the end the other way, steadily
+        int back = TextLogic.lensStep(s, prev, -26, false, rtl);
+        assertEquals(31, back);
+    }
+
+    @Test public void paragraphDirection() {
+        assertEquals(0, TextLogic.paragraphDir("hello مرحبا", 11));
+        assertEquals(1, TextLogic.paragraphDir("مرحبا hello", 3));
+        assertEquals(-1, TextLogic.paragraphDir("123 !!", 2));
+        assertEquals(0, TextLogic.paragraphDir("مرحبا\nok يا", 9));   // the cursor's own paragraph counts
+        assertEquals(-1, TextLogic.paragraphDir(null, 0));
+    }
+
     @Test public void direction() {
         assertEquals(1, TextLogic.rtlAt("مرحبا", ""));
         assertEquals(0, TextLogic.rtlAt("hello", ""));

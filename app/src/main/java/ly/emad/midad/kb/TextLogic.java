@@ -237,6 +237,48 @@ public final class TextLogic {
         return -1;
     }
 
+    /** 3.1.7: the direction of the paragraph the cursor is in (its first strong letter): 1 = right to left, 0 = left to right,
+     *  -1 = none (digits, spaces). The space-hold lens keeps this one direction for the whole hold. */
+    public static int paragraphDir(CharSequence all, int cur) {
+        if (all == null) return -1;
+        int n = all.length();
+        cur = Math.max(0, Math.min(n, cur));
+        int st = cur;
+        while (st > 0 && all.charAt(st - 1) != '\n') st--;
+        for (int i = st; i < n; ) {
+            int cp = Character.codePointAt(all, i);
+            if (cp == '\n') break;
+            int d = strong(cp);
+            if (d >= 0) return d;
+            i += Character.charCount(cp);
+        }
+        return -1;
+    }
+
+    /** 3.1.7: one move of the space-hold lens. visualSteps is the finger's move (+ = right); rtl is the direction fixed when the
+     *  hold began. Until 3.1.6 the direction was worked out again at every step from the letter at the cursor, so in an Arabic
+     *  sentence ending in an English word («… ثلاثة ok 5») the first step left went back into the Arabic, where «left» now meant
+     *  forward, and the next step brought it back: the cursor went back and forth at the border (seen on the emulator about one
+     *  hold in four). Returns the new cursor. */
+    public static int lensStep(String all, int cur, int visualSteps, boolean words, boolean rtl) {
+        cur = Math.max(0, Math.min(all.length(), cur));
+        int logical = logical(visualSteps, rtl);
+        for (int i = 0; i < Math.abs(logical); i++) {
+            int d;
+            if (logical > 0) {
+                String rest = all.substring(cur);
+                d = words ? wordForward(rest) : clusterAfter(rest);
+                cur += d;
+            } else {
+                String pre = all.substring(0, cur);
+                d = words ? wordBack(pre) : clusterBefore(pre);
+                cur -= d;
+            }
+            if (d == 0) break;
+        }
+        return cur;
+    }
+
     static int strong(int cp) {
         byte d = Character.getDirectionality(cp);
         if (d == Character.DIRECTIONALITY_RIGHT_TO_LEFT || d == Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC) return 1;

@@ -77,6 +77,8 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
 
     // lens
     private boolean lensActive;
+    /** 3.1.7: the lens's direction, fixed when the hold began (the paragraph's direction), see {@link TextLogic#lensStep}. */
+    private boolean lensRtl;
     private int lensPos = -1;
 
     private String lastEffect;
@@ -930,6 +932,8 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         }
         lensText = bs + as;
         lensCur = bs.length();
+        int pd = TextLogic.paragraphDir(lensText, lensCur);
+        lensRtl = pd == 1 || (pd == -1 && "ar".equals(lang));
         lensAbs0 = start >= 0 ? start - bs.length() : -1;
         lensPos = start;
         if (ly.emad.midad.core.TestMode.on(ctx)) lensMoveLine = "start sel " + s[0] + "," + s[1] + " b " + bs.length() + " a " + as.length() + " abs " + lensAbs0;
@@ -945,24 +949,10 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
             return;
         }
         String all = lensText;
-        int cur = Math.max(0, Math.min(all.length(), lensCur));
-        int dir = TextLogic.rtlAt(all.substring(0, cur), all.substring(cur));
-        boolean rtl = dir == 1 || (dir == -1 && "ar".equals(lang));
-        int logical = TextLogic.logical(steps, rtl);
-        int was = cur;
-        for (int i = 0; i < Math.abs(logical); i++) {
-            int d;
-            if (logical > 0) {
-                String rest = all.substring(cur);
-                d = words ? TextLogic.wordForward(rest) : TextLogic.clusterAfter(rest);
-                cur += d;
-            } else {
-                String pre = all.substring(0, cur);
-                d = words ? TextLogic.wordBack(pre) : TextLogic.clusterBefore(pre);
-                cur -= d;
-            }
-            if (d == 0) break;
-        }
+        int was = Math.max(0, Math.min(all.length(), lensCur));
+        boolean rtl = lensRtl;
+        int dir = rtl ? 1 : 0;
+        int cur = TextLogic.lensStep(all, was, steps, words, rtl);
         int delta = cur - was;
         boolean log = ly.emad.midad.core.TestMode.on(ctx) && lensMoveLine.length() < 900;
         if (log) lensMoveLine += " | " + steps + " rtl " + (rtl ? 1 : 0) + " dir " + dir + " from " + was + " d " + delta;
@@ -986,8 +976,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         if (!lensActive) return -1;
         String all = lensText;
         int cur = Math.max(0, Math.min(all.length(), lensCur));
-        int d = TextLogic.rtlAt(all.substring(0, cur), all.substring(cur));
-        boolean rtl = d == 1 || (d == -1 && "ar".equals(lang));
+        boolean rtl = lensRtl;
         int before = cur, after = all.length() - cur;
         return (dir > 0) != rtl ? after : before;   // right on screen = later in LTR text, earlier in RTL text
     }
