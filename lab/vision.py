@@ -161,4 +161,4 @@ def speed():
     for k, z in (('nano', 416), ('tiny', 416), ('s', 640)): run('YOLOX-' + k, f'm/yolox_{k}.onnx', {'images': f(1, 3, z, z)})
     for q in ('dfine', 'dfineq'): run(q, f'm/{q}.onnx', {'pixel_values': f(1, 3, 640, 640)})
     save('speed')
-globals()[sys.argv[1]]()
+if __name__ == '__main__': globals()[sys.argv[1]]()
