@@ -146,6 +146,11 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     // ================================================================== public API
     public View view() { return root; }
 
+    int touchDowns;
+    String touchLast = "-";
+    /** The touchable area the service last gave Android (test lines only). */
+    public String insetsLine = "-";
+
     /** The keyboard's own area (bar + keys) inside {@link #view()}: the IME's content and touch region. */
     public View contentView() { return column; }
 
@@ -1250,6 +1255,10 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
             s.append("lens_at ").append(KeyboardView.clean(all.substring(Math.max(0, cur - 3), cur))).append('|')
                     .append(KeyboardView.clean(all.substring(cur, Math.min(all.length(), cur + 3)))).append('\n');
         }
+        s.append("touch_root ").append(touchDowns).append(' ').append(touchLast).append('\n');
+        s.append("touch_bar ").append(bar.downs).append(' ').append(bar.lastDrop).append('\n');
+        s.append("touch_keys ").append(kv.downs).append('\n');
+        s.append("insets ").append(insetsLine).append('\n');
         s.append("accent ").append(String.format("%06X", look.accent & 0xFFFFFF)).append('\n');
         s.append("font phone\n");
         s.append("look ").append(look.tamam ? "tamam" : look.themed() ? "theme" : "default").append('\n');  // the keys always draw with the phone's font (3.1.2)
@@ -1354,6 +1363,17 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
             if (!live && MeasureSpec.getMode(hs) != MeasureSpec.UNSPECIFIED) hgt = Math.max(ch, MeasureSpec.getSize(hs));
             popups.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(hgt, MeasureSpec.EXACTLY));
             setMeasuredDimension(w, hgt);
+        }
+
+        // test mode only: where each finger-down went, so a keyboard that stops answering shows whether touches still reach it
+        @Override public boolean dispatchTouchEvent(android.view.MotionEvent e) {
+            boolean r = super.dispatchTouchEvent(e);
+            if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) {
+                touchDowns++;
+                touchLast = Math.round(e.getRawX()) + " " + Math.round(e.getRawY()) + " " + (r ? 1 : 0);
+                if (ly.emad.midad.core.TestMode.on(ctx)) out.schedule();
+            }
+            return r;
         }
 
         @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {

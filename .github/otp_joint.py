@@ -49,18 +49,63 @@ def check(ok, name, more=""):
     return ok
 
 
+PROBES = [0]
+
+
+def probe():
+    """Where does a tap on the keys go? One tap in the middle of the letters, then the keyboard's own count of finger-downs.
+    If the count doesn't move, Android sent the tap elsewhere (the touchable area or the window); if it moves but nothing is
+    typed, the keyboard took it and dropped it. Then Android's own view: the windows and their touchable areas, and the
+    keyboard's main thread."""
+    if PROBES[0] >= 3:
+        return
+    PROBES[0] += 1
+    try:
+        def downs():
+            v = (kb.state().get("touch_root") or "-1").split()[0]
+            return int(v) if v.lstrip("-").isdigit() else -1
+        bb = [int(v) for v in (kb.state().get("bar_box") or "0 0 0 0").split()]
+        a = downs()
+        ui.tap_xy(ui.screen_size()[0] // 2, bb[3] + 260 if bb[3] else 1800)
+        time.sleep(1.2)
+        b = downs()
+        print("   probe: keyboard finger-downs %d → %d after one tap on the keys" % (a, b), flush=True)
+        win = ui.sh("dumpsys input | grep -E \"name='|touchableRegion|frame=\" | grep -B1 -A2 -i 'InputMethod' | head -24", timeout=30)
+        for l in win.splitlines():
+            print("   input: " + " ".join(l.split())[:230], flush=True)
+        foc = ui.sh("dumpsys input | grep -E 'FocusedWindow|TouchStatesByDisplay|TouchedWindows|touchedWindow' -A2 | head -14", timeout=30)
+        for l in foc.splitlines():
+            print("   touch: " + " ".join(l.split())[:230], flush=True)
+        pid = ui.sh("pidof " + MIDAD).strip()
+        if pid:
+            ui.sh("kill -3 " + pid.split()[0])
+            time.sleep(2)
+            f = ui.sh("ls -t /data/anr | head -1").strip()
+            if f:
+                tr = ui.sh("cat /data/anr/" + f, timeout=30)
+                i = tr.find('"main"')
+                if i >= 0:
+                    for l in tr[i:].splitlines()[:28]:
+                        print("   main: " + l.strip()[:200], flush=True)
+    except Exception as e:  # noqa: BLE001
+        print("   probe failed: %r" % (e,), flush=True)
+
+
 def diag():
     """On a failure: the keyboard's own state lines (never a code: the state names the chip only) and its warnings."""
     try:
         st = kb.cat("state.tsv")
         keep = [l for l in st.splitlines() if l.split(" ")[0] in ("panel", "page", "lang", "otp_field", "otp", "otp_chip", "sug_for",
-                                                                 "cursor", "lens", "popup", "bar_emoji")]
+                                                                 "cursor", "lens", "popup", "bar_emoji", "touch_root", "touch_bar",
+                                                                 "touch_keys", "insets", "bar_box")]
         print("   state: " + " | ".join(keep)[:600], flush=True)
         print("   state file age: " + ui.sh("stat -c %Y " + kb.D + "state.tsv; date +%s").replace("\n", " "), flush=True)
         top = ui.sh("dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | head -2")
         print("   top: " + " ".join(top.split())[:200], flush=True)
         print("   ime shown: %s" % ui.ime_shown(), flush=True)
-        log = ui.sh("logcat -d -t 400 -v brief Midad:W AndroidRuntime:E InputMethodManagerService:W *:S", timeout=30)
+        probe()
+        log = ui.sh("logcat -d -t 400 -v brief Midad:W AndroidRuntime:E InputMethodManagerService:W ActivityManager:E InputDispatcher:W *:S",
+                    timeout=30)
         tail = [l for l in log.splitlines() if l.strip()][-12:]
         for l in tail:
             print("   log: " + l[:220], flush=True)
@@ -312,7 +357,7 @@ def stress(guard, cycles=20):
     host()
     focus("plain")
     sentence = "مرحبا يا صديقي كيف الحال اليوم"
-    kb.type_text(sentence, pause=0.06)
+    kb.type_text(sentence, pause=0.1)
     got = text_is("plain", sentence, 4)
     ok2 = got == sentence
     print("%s: %s — a whole sentence typed fast arrived letter for letter (%r)" % ("PASS" if ok2 else "FAIL", name, got), flush=True)

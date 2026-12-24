@@ -441,7 +441,11 @@ public final class SugBar extends View {
 
     private boolean onClose(float x) { RectF cc = closeCell(); return cc != null && x >= cc.left && x <= cc.right; }
 
+    int downs;
+    String lastDrop = "-";
+
     @Override public boolean onTouchEvent(MotionEvent e) {
+        if (e.getActionMasked() == MotionEvent.ACTION_DOWN) downs++;
         float x = e.getX();
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
@@ -450,6 +454,7 @@ public final class SugBar extends View {
                 if (guard && android.os.SystemClock.uptimeMillis() - changedAt < SETTLE_MS
                         && !target(x, oldItems, oldCells, oldTools).equals(target(x, items, cells, toolsNow()))) {
                     pressed = -1; pressedTool = -1; pressedClose = false;
+                    lastDrop = "settle";
                     return true;
                 }
                 pressedClose = onClose(x);

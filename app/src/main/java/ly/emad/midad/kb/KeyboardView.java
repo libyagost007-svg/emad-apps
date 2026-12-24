@@ -924,7 +924,10 @@ public final class KeyboardView extends View {
     private final Gestures gestures = new Gestures(gkeys, gout, timer);
     String lastSpace() { return gestures.lastSpace; }
 
+    int downs;
+
     @Override public boolean onTouchEvent(MotionEvent e) {
+        if (e.getActionMasked() == MotionEvent.ACTION_DOWN) downs++;
         if (!interactive || listener == null) return false;
         gestures.longMs = longMs;
         gestures.unitW = unitW;

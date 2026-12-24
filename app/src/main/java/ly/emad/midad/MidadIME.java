@@ -161,6 +161,7 @@ public class MidadIME extends InputMethodService {
         out.visibleTopInsets = top;
         out.touchableInsets = Insets.TOUCHABLE_INSETS_REGION;
         out.touchableRegion.set(0, top, loc[0] + col.getWidth(), loc[1] + col.getHeight());
+        kb.insetsLine = top + " " + (loc[0] + col.getWidth()) + " " + (loc[1] + col.getHeight()) + " root " + root.getHeight();
     }
 
     @Override public void onConfigurationChanged(Configuration c) {
