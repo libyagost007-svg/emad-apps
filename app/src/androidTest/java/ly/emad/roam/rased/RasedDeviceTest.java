@@ -1829,4 +1829,30 @@ public class RasedDeviceTest {
             assertTrue(sent("2|*000*0#"));
         } finally { replies.remove("*000#"); }
     }
+
+    private String once(String sticky, long ms) {
+        String keep = replies.put("*000*0#", "1:الباقات الاساسية\n2:باقات 5G");
+        replies.put("*000#", HIS_000);
+        final String[] out = {""};
+        try {
+            reading(s -> {
+                ly.emad.roam.FakeUssdActivity.tree.put("*000#|0", "عذرا, ليس لديك اشتراك انترنت");
+                ly.emad.roam.FakeUssdActivity.stickyCode = sticky;
+                ly.emad.roam.FakeUssdActivity.stickyMs = ms;
+                waitView(s, "line.refresh.s2", 8000);
+                click(s, "line.refresh.s2");
+                waitRefreshDone("s2");
+                Store.Snap n = Store.snap(ctx, "s2");
+                out[0] = n.error;
+                Log.e("REPRO", (sticky == null ? "A window closes" : "B window stays " + ms) + " | error=" + n.error + " | raw=" + n.raw.replace('\n', '/') + " | sent=" + Ussd.sent);
+            });
+        } finally { ly.emad.roam.FakeUssdActivity.stickyCode = null; replies.put("*000*0#", keep); replies.remove("*000#"); }
+        return out[0];
+    }
+
+    @Test public void t98_windowCloses() { once(null, 0); }
+
+    @Test public void t99_windowStays() {
+        assertEquals("قائمة *000# لا تحتوي على خيار «الإنترنت المتبقي» للاستعلام: 1 الباقات الاساسية، 2 باقات 5G", once("*000*0#", 3000));
+    }
 }
