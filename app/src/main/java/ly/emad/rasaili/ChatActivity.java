@@ -814,12 +814,12 @@ public class ChatActivity extends Activity {
         if (in) {
             LinearLayout chips = Ui.row(c);
             String code = Parse.otp(m.body);
-            if (code != null) chips.addView(chip("نسخ الرمز " + code, true, v -> { Notify.copy(this, "رمز", code); Ui.toast(this, "تم نسخ " + code); }));
+            if (code != null) chips.addView(chip("نسخ الرمز " + code, true, v -> { Notify.copySecret(this, "رمز", code); Ui.toast(this, "تم نسخ " + code); }));
             String card = Parse.cardCode(m.body);
             if (card != null) {
                 String ussd = Parse.rechargeUssd(Parse.operator(m.body), card);
                 if (ussd != null) chips.addView(chip("اشحن الكرت", true, v -> startActivity(new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(ussd))))));
-                chips.addView(chip("نسخ الكرت", false, v -> { Notify.copy(this, "كرت", card); Ui.toast(this, "تم نسخ رقم الكرت"); }));
+                chips.addView(chip("نسخ الكرت", false, v -> { Notify.copySecret(this, "كرت", card); Ui.toast(this, "تم نسخ رقم الكرت"); }));
             }
             if (chips.getChildCount() > 0) {
                 chips.setPadding(0, Ui.dp(c, 6), 0, Ui.dp(c, 2));
@@ -1004,7 +1004,7 @@ public class ChatActivity extends Activity {
         Ui.popup(anchor, it.toArray(new String[0]), i -> {
             String s = it.get(i);
             if (s.equals("نسخ النص")) { Notify.copy(this, "رسالة", m.body); Ui.toast(this, "تم النسخ"); }
-            else if (s.startsWith("نسخ الرمز")) { Notify.copy(this, "رمز", code); Ui.toast(this, "تم نسخ " + code); }
+            else if (s.startsWith("نسخ الرمز")) { Notify.copySecret(this, "رمز", code); Ui.toast(this, "تم نسخ " + code); }
             else if (s.equals("تمييز بنجمة") || s.equals("إزالة النجمة")) { Db.get(this).star(m, !starred); Ui.toast(this, starred ? "أُزيلت النجمة" : "أُضيفت للرسائل المميزة"); }
             else if (s.equals("ذكّرني لاحقاً")) Remind.sheet(this, m);
             else if (s.startsWith("إلغاء التذكير") && rem != null) { Receivers.FAST.execute(() -> Remind.cancel(this, rem.id)); Ui.toast(this, "أُلغي التذكير"); }

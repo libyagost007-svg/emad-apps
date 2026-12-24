@@ -164,7 +164,8 @@ jobs:
         with: { name: battery-json, path: "battery*.json\nbattery-note.txt", retention-days: 3, if-no-files-found: ignore }
 
   publish:
-    if: ${{ !contains(github.event.head_commit.message, '[part:') }}
+    # [hold] في رسالة التعديل: كل التجارب تشتغل والـAPK يتحفظ في rasaili-ci، لكن من غير نشر (مثلاً لين تنجح تجربة مع تطبيق ثاني)
+    if: ${{ !contains(github.event.head_commit.message, '[part:') && !contains(github.event.head_commit.message, '[hold]') }}
     needs: [build, device, tones, battery]
     runs-on: ubuntu-latest
     steps:

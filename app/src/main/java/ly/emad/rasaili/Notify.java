@@ -317,10 +317,21 @@ final class Notify {
         try { c.getSystemService(NotificationManager.class).cancel(idFor(thread)); } catch (Exception ignored) { }
     }
 
-    static void copy(Context c, String label, String text) {
+    static void copy(Context c, String label, String text) { copy(c, label, text, false); }
+
+    /** رمز تحقق أو رقم كرت: ينلصق عادي، لكن معلّم «حساس» باش اللوحات (مِداد وغيرها) ما تحفظوش في سجل الحافظة ولا تعرضوه. */
+    static void copySecret(Context c, String label, String text) { copy(c, label, text, true); }
+
+    private static void copy(Context c, String label, String text, boolean secret) {
         try {
             ClipboardManager cm = c.getSystemService(ClipboardManager.class);
-            cm.setPrimaryClip(ClipData.newPlainText(label, text));
+            ClipData clip = ClipData.newPlainText(label, text);
+            if (secret) {
+                android.os.PersistableBundle extras = new android.os.PersistableBundle();
+                extras.putBoolean(Build.VERSION.SDK_INT >= 33 ? android.content.ClipDescription.EXTRA_IS_SENSITIVE : "android.content.extra.IS_SENSITIVE", true);
+                clip.getDescription().setExtras(extras);
+            }
+            cm.setPrimaryClip(clip);
         } catch (Exception ignored) { }
     }
 }

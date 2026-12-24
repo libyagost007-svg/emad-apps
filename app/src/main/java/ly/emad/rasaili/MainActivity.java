@@ -883,7 +883,7 @@ public class MainActivity extends Activity {
         TextView copy = Ui.text(this, "نسخ", 13, Ui.dark ? 0xFF7FD3B6 : 0xFF11604F, false);
         copy.setBackground(Ui.round(Ui.dark ? 0xFF143D35 : 0xFFE4F4F0, Ui.dp(this, 14)));
         copy.setPadding(Ui.dp(this, 14), Ui.dp(this, 4), Ui.dp(this, 14), Ui.dp(this, 4));
-        copy.setOnClickListener(v -> { Notify.copy(this, "رمز", code); Ui.toast(this, "تم نسخ " + code); });
+        copy.setOnClickListener(v -> { Notify.copySecret(this, "رمز", code); Ui.toast(this, "تم نسخ " + code); });
         top.addView(copy);
         c.addView(top);
         TextView big = Ui.text(this, code, 34, Ui.TEXT, true);

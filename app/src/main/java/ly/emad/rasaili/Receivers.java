@@ -47,7 +47,7 @@ public final class Receivers {
         if (code != null) {
             Prefs.get(c).edit().putString("last_code", code).putString("last_code_from", Contacts.display(c, address))
                     .putLong("last_code_at", date).apply();
-            if (Prefs.on(c, Prefs.AUTO_COPY, true)) Notify.copy(c, "رمز التحقق", code);
+            if (Prefs.on(c, Prefs.AUTO_COPY, true)) Notify.copySecret(c, "رمز التحقق", code);
             // لمِداد: الرمز يبان في شريط اللوحة (في الذاكرة بس، 5 دقائق)
             OtpShare.offer(c, code, Contacts.display(c, address), date, cat == Parse.BANK || !Double.isNaN(Parse.amount(body)));
         }
@@ -233,13 +233,13 @@ public final class Receivers {
             long thread = i.getLongExtra("thread", -1);
             String address = i.getStringExtra("address");
             if ("copy".equals(a)) {
-                Notify.copy(c, "رمز التحقق", i.getStringExtra("extra"));
+                Notify.copySecret(c, "رمز التحقق", i.getStringExtra("extra"));
                 Ui.toast(c, "تم نسخ الرمز");
                 Notify.cancel(c, thread);
                 Sms.markRead(c, thread);
             } else if ("copy_last".equals(a)) {
                 String code = Prefs.get(c).getString("last_code", null);
-                if (code != null) { Notify.copy(c, "رمز التحقق", code); Ui.toast(c, "تم نسخ الرمز " + code); }
+                if (code != null) { Notify.copySecret(c, "رمز التحقق", code); Ui.toast(c, "تم نسخ الرمز " + code); }
             } else if ("recharge".equals(a)) {
                 Intent d = new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(i.getStringExtra("extra")))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 try { c.startActivity(d); } catch (Exception ignored) { }
