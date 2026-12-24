@@ -443,9 +443,11 @@ function dress(w) {
   const mk = w._.mk, cs = mk.rtl || mk.cs, size = ((cs ? mk.szCs || mk.sz : mk.sz) || 20) * HP, name = (mk.fonts || {})[cs ? 'cs' : 'ascii'] || 'Times New Roman';
   const mm = Fonts.get(name, !!cs).m, mn = (mm[0] + mm[1] + mm[2]) * size; w._.unit = rule === 'auto' ? mn * L : rule === 'exact' ? L : Math.max(mn, L);
   if (bare(w)) { q.style.height = `calc(${w._.unit.toFixed(2)}px*var(--k))`; q.style.lineHeight = 0; return; }
+  // سطر ليس فيه إلا صورة: تحتها نزول علامة الفقرة
+  if (rule !== 'exact' && !q.textContent.trim()) for (const o of q.querySelectorAll('.obj')) o.style.marginBottom = px((mm[1] * size).toFixed(1));
   if (rule === 'exact') { q.style.lineHeight = `calc(${L}px*var(--k))`; if (big) { q.style.fontFamily = big.css; q.style.fontSize = px(big.s); } w._.exact = L; }
   if (!big) return; const [A, D, G] = big.m, s = big.s, H = rule === 'auto' ? big.n * L : rule === 'exact' ? L : Math.max(big.n, L), now = (H - (A + D) * s) / 2 + A * s;
-  const want = rule === 'exact' ? .8 * L : rule === 'auto' ? (L >= 1 ? (G + A) * s : H - D * s) : H - big.n + (G + A) * s; const t = want - now; if (Math.abs(t) > .5) q.style.top = px(t.toFixed(2)); w._.top = t;
+  const want = rule === 'exact' ? .8 * L : rule === 'auto' ? (L >= 1 ? (G + A) * s : H - D * s) : H - big.n + (G + A) * s; const t = want - now; if (Math.abs(t) > .5) q.style.top = px(t.toFixed(2)); w._.top = t; if (rule === 'auto' && L > 1) w._.slack = big.n * (L - 1); // فراغ التباعد المضاعف تحت آخر سطر لا يمنعه من البقاء في الصفحة
 }
 const bare = w => !w.firstElementChild.textContent && !w.firstElementChild.querySelector('.obj,.tab,br');
 /** المسافات الجدولية: كل tab يأخذ عرضه بعد قياس مكانه الفعلي. */
@@ -574,7 +576,7 @@ function table(e, env) {
   return w;
 }
 /** نسخة عميقة تحفظ خصائصنا على العناصر. */
-function copy(n) { const c = n.cloneNode(true); const a = n.querySelectorAll('*'), b = c.querySelectorAll('*'); const put = (x, y) => { for (const k of ['_', '_f', '_lh', '_col', '_r', '_pt', '_fld', '_fmt', '_jc', '_ok', '_h', '_obj', '_note']) if (x[k] !== undefined) y[k] = x[k]; }; put(n, c); a.forEach((x, i) => put(x, b[i])); return c; }
+function copy(n) { const c = n.cloneNode(true); const a = n.querySelectorAll('*'), b = c.querySelectorAll('*'); const put = (x, y) => { if (x._) y._ = Object.assign({}, x._); for (const k of ['_f', '_lh', '_col', '_r', '_pt', '_fld', '_fmt', '_jc', '_ok', '_h', '_obj', '_note']) if (x[k] !== undefined) y[k] = x[k]; }; put(n, c); a.forEach((x, i) => put(x, b[i])); return c; }
 /** يقسم جدولًا قبل الصف i. */
 function cutTable(w, i, part) {
   const tb = w.querySelector('table'), body = tb.tBodies[0], w2 = w.cloneNode(false), t2 = tb.cloneNode(false), b2 = body.cloneNode(false); w2._ = Object.assign({}, w._, { cont: true }); w2.append(t2); t2.append(tb.querySelector('colgroup').cloneNode(true), b2); mt(w2, 0);
@@ -687,7 +689,7 @@ class Page {
   get limit() { return this.bot - this.noteH; }
   rel(v) { return v - box(this.in).top; }
 }
-const bottom = b => { const r = box(b._.k === 'p' ? b.firstElementChild : b); return b._.k === 'p' ? r.bottom - (b._.done ? b._.top || 0 : 0) + num(b.style.paddingBottom) + num(getComputedStyle(b).borderBottomWidth) : r.bottom; };
+const bottom = b => { const r = box(b._.k === 'p' ? b.firstElementChild : b); return b._.k === 'p' ? r.bottom - (b._.done ? (b._.top || 0) + (b._.slack || 0) : 0) + num(b.style.paddingBottom) + num(getComputedStyle(b).borderBottomWidth) : r.bottom; };
 
 /** أسطر فقرة: بداية كل سطر (عقدة وموضع)، وحدّه الأسفل. */
 function lines(w) {
@@ -712,7 +714,7 @@ function cutPara(w, node, off, soft) {
 /** يقسم فقرة عند حدّ أسفل. null: لا يدخل منها شيء. */
 function splitPara(w, limit, force) {
   const ls = lines(w), n = ls.length; if (n < 2) return null; const shift = w._.top || 0; let k = 0; const base = box(w.firstElementChild).top - shift; const ex = w._.exact;
-  while (k < n && (ex ? base + (k + 1) * ex : ls[k].b - shift) <= limit + EPS) k++; if (k >= n) k = n - 1; const wc = w._.p.widowControl !== false;
+  while (k < n && (ex ? base + (k + 1) * ex : ls[k].b - shift - (w._.slack || 0)) <= limit + EPS) k++; if (k >= n) k = n - 1; const wc = w._.p.widowControl !== false;
   if (!force) { if (w._.p.keepLines) return null; if (wc && !w.closest('td')) { if (n - k < 2) k = n - 2; if (k < 2) return null; } } if (k < 1) { if (!force) return null; k = 1; }
   const l = ls[k]; if (!l.node.isConnected) return null; const pr = l.off > 0 ? l.node.data[l.off - 1] : '', hard = l.off === 0 && l.node.previousSibling && l.node.previousSibling.nodeName === 'BR'; return cutPara(w, l.node, l.off, !hard && pr !== '\n');
 }
@@ -768,26 +770,36 @@ class Flow {
   /** يحفظ الصفحة بعد امتلائها خارج المستند، فيبقى الترتيب سريعًا. */
   seal(pg) { const s = pg.s; if (s.va && pg.regions.length === 1 && s.cols.length === 1) { const b = pg.box, room = pg.limit - pg.rel(this.end(b)); if (room > 0) b.style.marginTop = px(s.va === 'center' ? room / 2 : s.va === 'bottom' ? room : 0); } this.fields(pg, pg.in); hang(pg, pg.in); if (pg.notes) { pg.notes.style.top = px(pg.bot - pg.noteH); } pg.el.remove(); }
   fields(pg, root) { for (const f of root.querySelectorAll('.fld')) if (f._fld === 'PAGE') { f.firstChild.data = fmt(pg.no, f._fmt || pg.s.fmt); const p = f.closest('.p'); if (p) tabs(p); } }
-  end(b) { const l = [...b.children].filter(x => x._); return l.length ? bottom(l[l.length - 1]) : box(b).top; }
+  end(b) { const l = [...b.children].filter(x => x._), z = l[l.length - 1]; return z ? bottom(z) + (z._.slack || 0) : box(b).top; }
   empty(b) { return ![...b.children].some(x => x._ && !x._.frame); }
   next(why) { const pg = this.pg; if (pg.i + 1 < pg.r.boxes.length) { pg.i++; this.fresh = why; return; } this.add(pg.s, false); this.fresh = why; }
   run() {
     this.ss.forEach((s, i) => {
       const prev = this.ss[i - 1], cont = s.type === 'continuous' && prev && this.pg && prev.g.W === s.g.W && prev.g.H === s.g.H;
-      if (cont) { if (this.pg.r.boxes.length > 1) this.balance(); const pg = this.pg, y = Math.max(...pg.r.boxes.map(b => pg.rel(this.end(b)))), l = this.last; pg.region(s, Math.max(pg.top, y)); this.s = s; if (l && !this.empty(pg.regions[pg.regions.length - 2].boxes[0])) this.carry = l; this.fresh = 'cont'; }
+      if (cont) { if (this.pg.r.boxes.length > 1) this.balance(); const pg = this.pg, y = Math.max(...pg.r.boxes.map(b => pg.rel(this.end(b)))), l = this.last; const f = s.items.find(x => x._), lead = l && f && !this.empty(pg.r.boxes[0]) ? gap(l, f) : 0; pg.region(s, Math.max(pg.top, y + lead)); this.fresh = 'cont'; }
       else { if (s.type === 'evenPage' && this.pg && (this.no + 1) % 2) this.add(prev, false); if (s.type === 'oddPage' && this.pg && (this.no + 1) % 2 === 0) this.add(prev, false); this.add(s, true); this.fresh = 'hard'; }
       if (i === this.ss.length - 1 && Doc.endBlocks) s.items.push(...Doc.endBlocks); this.q = s.items; s.items = null; let n = 0; const all = this.q.length; while (this.q.length) { this.place(this.q.shift()); if (++n % 25 === 0) step(all - this.q.length, all, i, this.ss.length); }
     }); if (this.pg) this.seal(this.pg);
   }
   /** يوازن الأعمدة قبل مقطع متصل. */
   balance() {
-    const pg = this.pg, bs = pg.r.boxes, all = bs.flatMap(b => [...b.children].filter(x => x._)); if (!all.length || all.some(x => x._.k === 'p' && (x._.open || x._.cont))) return; const y0 = box(bs[0]).top, n = bs.length; let H = 0; for (const b of bs) H += this.end(b) - box(b).top;
-    for (let h = H / n; h <= H; h += 8 * K) { let i = 0, ok = true; bs.forEach(b => [...b.children].forEach(x => x.remove())); for (const x of all) { bs[i].append(x); if (bottom(x) - y0 > h + EPS && bs[i].children.length > 1) { if (++i >= n) { ok = false; break; } bs[i].append(x); mt(x, 0); } } if (ok) return; } bs.forEach(b => [...b.children].forEach(x => x.remove())); bs[0].append(...all);
+    const pg = this.pg, bs = pg.r.boxes, all = bs.flatMap(b => [...b.children].filter(x => x._)); if (!all.length || all.some(x => x._.floats)) return; const y0 = box(bs[0]).top, n = bs.length; let H = 0; for (const b of bs) H += this.end(b) - box(b).top;
+    // فقرة انقسمت بين عمودين تعود واحدة قبل إعادة التوزيع
+    for (let i = all.length - 1; i > 0; i--) { const a = all[i - 1], b = all[i]; if (a._.k === 'p' && b._.k === 'p' && a._.open && b._.cont) { a.firstElementChild.append(...b.firstElementChild.childNodes); a._.open = b._.open; a.firstElementChild.style.textAlignLast = b.firstElementChild.style.textAlignLast; all.splice(i, 1); } }
+    const clear = () => bs.forEach(b => b.replaceChildren());
+    for (let h = H / n; h <= H * 1.2; h += 6 * K) {
+      const q = all.map(copy); let i = 0, ok = true, prev = null; clear();
+      while (q.length) { const x = q.shift(), b = bs[i]; mt(x, prev ? gap(prev, x) : 0); b.append(x); if (bottom(x) - y0 <= h + EPS) { prev = x; continue; } const r = x._.k === 'p' ? splitPara(x, y0 + h) : splitTable(x, y0 + h); if (r) q.unshift(r); else if (b.children.length > 1) { x.remove(); q.unshift(x); } else { ok = false; break; } if (++i >= n) { ok = false; break; } prev = null; }
+      if (ok) return;
+    }
+    clear(); bs[0].append(...all);
   }
   /** يضيف كتلة إلى العمود الحالي ويجهّزها. */
   put(b, box0) {
-    const pg = this.pg, prev = [...box0.children].filter(x => x._ && !x._.frame).pop(); let g = gap(prev, b); if (!prev) g = this.fresh === 'auto' || b._.cont ? 0 : this.fresh === 'cont' && this.carry ? Math.max(0, gap(this.carry, b)) : bef(b);
-    if (b._.glue && prev) { mt(b, 0); b.style.paddingTop = px(g); } else mt(b, g); box0.append(b); settle(b); if (b.querySelector('.anc')) { wraps(pg, b); tabs(b); if (b._.k === 'p' && b._.floats) refit(b); }
+    const pg = this.pg, prev = [...box0.children].filter(x => x._ && !x._.frame).pop(); let g = gap(prev, b); if (!prev) g = this.fresh === 'auto' || this.fresh === 'cont' || b._.cont ? 0 : bef(b);
+    if (b._.glue && prev) { mt(b, 0); b.style.paddingTop = px(g); } else mt(b, g); box0.append(b); settle(b);
+    // آخر سطر قبل فاصل محفوظ، وبخط بديل: لا يُمدَّد إن كان أقصر من أن يملأ السطر
+    if (b._.hcut) { b._.hcut = false; const q = b.firstElementChild; if (q.style.textAlignLast) { q.style.textAlignLast = 'start'; const r = document.createRange(); r.selectNodeContents(q); const y = box(q).bottom, l = [...r.getClientRects()].filter(z => z.width && z.bottom > y - (b._.unit || 0) * .8), w = l.length ? Math.max(...l.map(z => z.right)) - Math.min(...l.map(z => z.left)) : 0; if (w > box(q).width * .85) q.style.textAlignLast = 'justify'; } } if (b.querySelector('.anc')) { wraps(pg, b); tabs(b); if (b._.k === 'p' && b._.floats) refit(b); }
   }
   place(b) {
     const pg = this.pg; if (b.brk) {
@@ -797,11 +809,11 @@ class Flow {
     if (b._.p && b._.p.frame && !b._.frame) { this.frame(b); return; } if (b._.float) { if (this.floatTable(b)) return; }
     if (b._.k === 'p' && b._.p.pageBreakBefore && !b._.cont && !(this.empty(pg.box) && pg.i === 0 && pg.regions.length === 1)) { this.add(pg.s, false); this.fresh = 'hard'; this.dropHint(); }
     const p2 = this.pg, bx = p2.box, was = this.empty(bx); this.last = b; this.put(b, bx); this.notesOf(b); const lim = () => p2.limit + box(p2.in).top;
-    if (bottom(b) <= lim() + EPS || b._.thin) { this.carry = null; return; }
+    if (bottom(b) <= lim() + EPS || b._.thin) return;
     if (hints && this.squeeze(p2, bx, b, lim)) return;
     const alone = was && (p2.regions.length === 1 || p2.r.boxes.length > 1 && p2.i > 0); const rest = b._.k === 'p' ? splitPara(b, lim(), alone) : splitTable(b, lim(), alone);
     if (rest) { this.renote(b, rest); this.q.unshift(rest); this.next('auto'); return; }
-    if (alone) { this.carry = null; return; } // أكبر من صفحة كاملة: تبقى كما هي
+    if (alone) return; // أكبر من صفحة كاملة: تبقى كما هي
     // لم يدخل منها شيء: تنتقل، ومعها ما يجب أن يبقى مع ما بعده
     const mv = [b]; let ch = [...bx.children].filter(x => x._ && !x._.frame); ch.pop(); while (ch.length > 1 || (ch.length && !was && (p2.regions.length > 1 || p2.i > 0))) { const a = ch[ch.length - 1]; if (a._.k === 'p' && a._.p.keepNext && !a._.open) { mv.unshift(a); ch.pop(); } else break; } if (!ch.length) mv.splice(0, mv.length - 1);
     for (const x of mv) { if (x._.floats) { x._.floats.forEach(f => f.remove()); x._.floats = null; } x.remove(); this.unnote(x); } this.q.unshift(...mv); this.next('auto');
@@ -866,7 +878,7 @@ function explode(w) {
   if (w._.k === 't') { const o = []; let t = w; for (;;) { const rs = [...t.querySelector('table').tBodies[0].rows]; const i = rs.findIndex((r, j) => j > 0 && r._.hint && !(t._.cont && j < (t._.heads || 0))); if (rs[0]._.hint && !t._.cont) { o.push({ brk: 'hint' }); rs[0]._.hint = false; } if (i < 0 || busyAt(rs, i)) { if (i > 0) { rs[i]._.hint = false; continue; } o.push(t); return o; } rs[i]._.hint = false; const u = cutTable(t, i); o.push(t, { brk: 'hint' }); t = u; } }
   const o = []; let cur = w; for (;;) { const m = cur.querySelector('.brk'); if (!m) { o.push(cur); return o; } const t = m._t, r = document.createRange(), q = cur.firstElementChild; r.setStart(q, 0); r.setEndBefore(m); const pre = r.cloneContents(), had = pre.textContent || pre.querySelector('.obj,.tab,.anc,br'); r.setStartAfter(m); r.setEndAfter(q.lastChild); const pc = r.cloneContents(), post = pc.textContent || pc.querySelector('.obj,.tab,.anc,.brk,br');
     if (!had && t === 'hint') { m.remove(); o.push({ brk: 'hint' }); continue; } if (!post) { m.remove(); if (t === 'hint') { o.push(cur); return o; } if (!had) cur._.thin = true; o.push(cur, { brk: t }); if (Doc.set.split) { const e = shell(cur); e._.cont = true; o.push(e); } return o; }
-    const s = m.nextSibling || m.parentNode.nextSibling || m, n = document.createRange(); n.setStartAfter(m); const mk = el('i'); n.insertNode(mk); m.remove(); const w2 = cutPara(cur, mk, -1, t === 'hint'); mk.remove(); if (!had) { cur._.thin = true; } o.push(cur, { brk: t }); cur = w2; }
+    const s = m.nextSibling || m.parentNode.nextSibling || m, n = document.createRange(); n.setStartAfter(m); const mk = el('i'); n.insertNode(mk); m.remove(); const w2 = cutPara(cur, mk, -1, t === 'hint'); mk.remove(); if (!had) { cur._.thin = true; } cur._.hcut = t === 'hint'; o.push(cur, { brk: t }); cur = w2; }
 }
 const bridge = window.Khana || { step() { }, done(s) { window.__done = s; }, fail(k, w) { window.__done = JSON.stringify({ fail: k, why: w }); } };
 let last = 0; const step = (a, b, i = 0, n = 1) => { const v = Math.floor(100 * (i + a / b) / n); if (v !== last) { last = v; bridge.step(v, 100); } };
@@ -879,7 +891,8 @@ async function main() {
   document.head.append(Object.assign(document.createElement('style'), { textContent: CSS_ })); document.body.className = 'lay';
   // المقاطع، ثم كل كتلها عناصر جاهزة
   const list = blocks(body), end = kid(body, 'sectPr'), ss = []; let from = 0; const cut = (e, to) => { const s = section(e, ss[ss.length - 1], rel); s.src = list.slice(from, to); from = to; ss.push(s); }; list.forEach((b, i) => { const x = b.localName === 'p' && path(b, 'pPr', 'sectPr'); if (x) cut(x, i + 1); }); cut(end || document.createElement('sectPr'), list.length); if (ss.length > 1 && !ss[ss.length - 1].src.length) ss.pop();
-  const env = { rel, fld: [] }; for (const s of ss) { const w = s.cols[0].w, nodes = s.src.map(b => b.localName === 'p' ? para(b, Object.assign(env, { w })) : table(b, Object.assign({}, env, { w }))); joinBorders(nodes); nodes.forEach((n, i) => { const e = s.src[i]; if (path(e, 'pPr', 'sectPr') && bare(n)) n._.thin = true; }); s.items = nodes.flatMap(explode); s.src = null; }
+  const env = { rel, fld: [] }; for (const s of ss) { const w = s.cols[0].w, nodes = s.src.map(b => b.localName === 'p' ? para(b, Object.assign(env, { w })) : table(b, Object.assign({}, env, { w }))); joinBorders(nodes); // فقرة لا تحمل إلا فاصل المقطع لا تأخذ سطرًا
+    s.items = nodes.filter((n, i) => !(nodes.length > 1 && path(s.src[i], 'pPr', 'sectPr') && bare(n) && !n.querySelector('.anc,.brk'))).flatMap(explode); s.src = null; }
   if (Doc.endList) Doc.endBlocks = Doc.endList.flatMap(n => { const l = build(Doc.ends.map[n.id], { rel: Doc.ends.rel, fld: [], note: n.t, hf: true, w: ss[ss.length - 1].cols[0].w }); return l; });
   flow = new Flow(ss); for (const s of ss) for (const k in s.hf) if (s.hf[k]) s.make(k.slice(0, 6), k); for (const id in Doc.notes.map || {}) build(Doc.notes.map[id], { rel: Doc.notes.rel, fld: [], note: '1', hf: true, w: 1 });
   await Fonts.ready(); await Promise.all(pics); step(5, 100);
