@@ -27,15 +27,31 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()
         ctx = await b.new_context(user_agent=UA, viewport={"width": 412, "height": 915}, is_mobile=True, has_touch=True, locale="en-US")
-        codes = []
-        for a in ACCOUNTS:
+        # صفحات الحسابات بلا دخول ما تبينش المنشورات، فنجمعوا منشورات مدموجة في مقالات مواقع أخبار عامة
+        codes = [("known", c) for c in ["DP861NijuwE", "Cuf4s0MNqNr", "DWZitMjgHp1", "DbtErSrlB2J", "DbTB7BCDhX2"]]
+        SITES = ["https://hypebeast.com/music", "https://www.billboard.com/c/music/", "https://www.rollingstone.com/music/music-news/",
+                 "https://www.vogue.com/fashion", "https://www.complex.com/music", "https://www.eonline.com/news", "https://people.com/celebrity/", "https://www.elle.com/culture/celebrities/"]
+        arts = []
+        for site in SITES:
             page = await ctx.new_page()
             try:
-                await page.goto(f"https://www.instagram.com/{a}/", wait_until="domcontentloaded", timeout=40000); await page.wait_for_timeout(5000)
-                found = list(dict.fromkeys(re.findall(r'/p/([A-Za-z0-9_-]{8,})/', await page.content())))[:10]
-            except Exception as e: found = []; print(f"@{a}: {e}")
-            print(f"@{a}: {len(found)} photo posts"); codes += [(a, c) for c in found]; await page.close()
-            if len(codes) >= 70: break
+                await page.goto(site, wait_until="domcontentloaded", timeout=40000); await page.wait_for_timeout(2500)
+                host = re.match(r"https://[^/]+", site).group(0)
+                links = await page.evaluate("Array.from(document.querySelectorAll('a[href]')).map(a=>a.href)")
+                links = [l for l in dict.fromkeys(links) if l.startswith(host) and l.count("/") >= 4 and len(l) > len(host) + 25][:8]
+                arts += links; print(f"{site}: {len(links)} articles")
+            except Exception as e: print(f"{site}: {str(e)[:80]}")
+            await page.close()
+        for u in arts[:50]:
+            page = await ctx.new_page()
+            try:
+                await page.goto(u, wait_until="domcontentloaded", timeout=30000); await page.wait_for_timeout(1500)
+                found = list(dict.fromkeys(re.findall(r'instagram\.com/(?:[A-Za-z0-9_.]+/)?p/([A-Za-z0-9_-]{9,})', await page.content())))
+                codes += [(u.split("/")[2], c) for c in found if (u, c) not in codes]
+            except Exception: pass
+            await page.close()
+            if len(codes) >= 80: break
+        codes = list(dict.fromkeys(codes)); print(f"posts collected: {len(codes)}")
         withmusic = 0
         for a, c in codes:
             page = await ctx.new_page(); bodies = []
@@ -58,7 +74,7 @@ async def main():
                 for k, v in ks.items(): print(f"    {k}: {v[:240]}")
                 urls = list(dict.fromkeys(u.replace("\\u0026", "&") for u in re.findall(r'"progressive_download_url":"(https:[^"]+)"', allt.replace("\\/", "/"))))[:2]
                 for u in urls: print(f"    download {u[:90]}... -> {ffprobe(u)}")
-                if withmusic >= 6: await page.close(); break
+                if withmusic >= 5: await page.close(); break
             await page.close()
         print(f"\nposts checked={len(codes)} with music={withmusic}")
         await b.close()
