@@ -1,0 +1,47 @@
+16
+36
+== before
+preferred_network_mode=33
+GPRS|EDGE|UMTS|CDMA|CDMA - EvDo rev. 0|CDMA - EvDo rev. A|CDMA - 1xRTT|HSDPA|HSUPA|HSPA|CDMA - EvDo rev. B|LTE|CDMA - eHRPD|HSPA+|GSM|TD_SCDMA|LTE_CA|NR
+set-allowed-network-types-for-users completed
+== after 3G
+preferred_network_mode=33
+GPRS|EDGE|UMTS|CDMA|CDMA - EvDo rev. A|HSDPA|HSUPA|HSPA|iDEN|CDMA - EvDo rev. B|GSM
+12-24 07:07:21.086  2722  2722 I RoamProbe: key preferred_network_mode0=null
+12-24 07:07:21.087  2722  2722 I RoamProbe: key preferred_network_mode1=null
+12-24 07:07:21.092  2722  2722 I RoamProbe: key preferred_network_mode2=null
+12-24 07:07:21.097  2722  2722 I RoamProbe: allowed java.lang.SecurityException: getAllowedNetworkTypesForReason
+12-24 07:07:21.130  2722  2722 I RoamProbe: data=20 voice=20
+set-allowed-network-types-for-users completed
+== after ALL
+preferred_network_mode=33
+GPRS|EDGE|UMTS|CDMA|CDMA - EvDo rev. 0|CDMA - EvDo rev. A|CDMA - 1xRTT|HSDPA|HSUPA|HSPA|CDMA - EvDo rev. B|LTE|CDMA - eHRPD|HSPA+|GSM|LTE_CA|NR
+== log
+12-24 07:06:42.421   647   782 I ActivityTaskManager: START u0 {act=com.google.android.gms.setupservices.COVERSHEET_WELCOME flg=0x14000000 xflg=0x4 pkg=com.google.android.gms cmp=com.google.android.gms/.setupservices.CoverSheetWelcomeActivity} with LAUNCH_MULTIPLE from uid 10186 (BAL_ALLOW_NON_APP_VISIBLE_WINDOW) result code=0
+12-24 07:06:48.725  2722  2722 I RoamProbe: got watch service=false
+12-24 07:06:48.848  2722  2722 I RoamProbe: watching sub 1
+12-24 07:06:48.878  2722  2722 I RoamProbe: SS sub1 state=0 [dom2 tr2 regfalse tech0] [dom1 tr1 regtrue tech13] [dom2 tr1 regtrue tech13] data=13 voice=13
+12-24 07:06:48.878  2722  2722 I RoamProbe: DI sub1 type=13 over=0
+12-24 07:06:52.899  2722  2722 I RoamProbe: got state service=false
+12-24 07:06:52.924  2722  2722 I RoamProbe: key preferred_network_mode=33
+12-24 07:06:52.929  2722  2722 I RoamProbe: key preferred_network_mode0=null
+12-24 07:06:52.936  2722  2722 I RoamProbe: key preferred_network_mode1=null
+12-24 07:06:52.937  2722  2722 I RoamProbe: key preferred_network_mode2=null
+12-24 07:06:52.955  2722  2722 I RoamProbe: allowed java.lang.SecurityException: getAllowedNetworkTypesForReason
+12-24 07:06:52.980  2722  2722 I RoamProbe: data=13 voice=13
+12-24 07:06:54.748  2722  2722 I RoamProbe: SS sub1 state=0 [dom2 tr2 regfalse tech0] [dom1 tr1 regtrue tech20] [dom2 tr1 regtrue tech20] data=20 voice=20
+12-24 07:06:55.558  2722  2722 I RoamProbe: DI sub1 type=20 over=0
+12-24 07:07:21.085  2722  2722 I RoamProbe: got state service=false
+12-24 07:07:21.085  2722  2722 I RoamProbe: key preferred_network_mode=33
+12-24 07:07:21.086  2722  2722 I RoamProbe: key preferred_network_mode0=null
+12-24 07:07:21.087  2722  2722 I RoamProbe: key preferred_network_mode1=null
+12-24 07:07:21.092  2722  2722 I RoamProbe: key preferred_network_mode2=null
+12-24 07:07:21.097  2722  2722 I RoamProbe: allowed java.lang.SecurityException: getAllowedNetworkTypesForReason
+12-24 07:07:21.130  2722  2722 I RoamProbe: data=20 voice=20
+12-24 07:07:48.577  2722  2722 I RoamProbe: got state service=false
+12-24 07:07:48.577  2722  2722 I RoamProbe: key preferred_network_mode=33
+12-24 07:07:48.577  2722  2722 I RoamProbe: key preferred_network_mode0=null
+12-24 07:07:48.577  2722  2722 I RoamProbe: key preferred_network_mode1=null
+12-24 07:07:48.577  2722  2722 I RoamProbe: key preferred_network_mode2=null
+12-24 07:07:48.578  2722  2722 I RoamProbe: allowed java.lang.SecurityException: getAllowedNetworkTypesForReason
+12-24 07:07:48.579  2722  2722 I RoamProbe: data=20 voice=20
