@@ -594,17 +594,20 @@ public class MainActivity extends Activity {
         netCol.addView(sectionTitle("نوع الشبكة لكل خط",
                 "اضغط النوع ليُضبط الآن، و«تثبيت» ليعيده إدارة مع كل قفل أو تفعيل أو تبديل لخط البيانات."));
         if (lines.isEmpty()) { netCol.addView(empty("اسمح بقراءة الخطوط لعرضها")); return; }
+        // حالة كل خط فوق، وأزراره تحت في متناول الإبهام
         boolean top = false;
         for (Lines.Line l : lines) {
             netCol.addView(l.on() ? netCard(l) : netOff(l), netLp());
             if ("5G".equals(Lines.pin(this, l.name))) top = true;
         }
-        TextView note = Ui.text(this, "أندرويد لا يخبر التطبيقات بالنوع المختار، فيقرؤه حارس كلما فتح صفحة الشبكة."
-                + (top ? " والخط المثبّت على 5G لا يُلاحَظ تغيّره من خارج حارس، فيعود مع العملية التالية أو بضغطتك." : ""), 11, Ui.reg, Ui.MUTED);
+        TextView note = Ui.text(this, "أندرويد لا يخبر التطبيقات بالنوع المختار، فتقرؤه إدارة كلما فتح صفحة الشبكة."
+                + (top ? " والخط المثبّت على 5G لا يُلاحَظ تغيّره من خارج إدارة، فيعود مع العملية التالية أو بضغطتك." : ""), 11, Ui.reg, Ui.MUTED);
         note.setTag("net.note");
         note.setLineSpacing(0, 1.2f);
-        note.setPadding(dp(8), dp(4), dp(8), 0);
+        note.setPadding(dp(8), dp(4), dp(8), dp(8));
         netCol.addView(note);
+        netCol.addView(spacer());
+        for (Lines.Line l : lines) if (l.on()) netCol.addView(netControls(l), netLp());
     }
 
     private LinearLayout.LayoutParams netLp() {
@@ -631,7 +634,7 @@ public class MainActivity extends Activity {
         return r;
     }
 
-    /** بطاقة خط: الاسم والنوع الحقيقي فوق، والأنواع وزر التثبيت تحت. */
+    /** حالة خط: الاسم، وعلى شن متصل، والنوع المختار، وعلى شن مثبّت. */
     private View netCard(Lines.Line l) {
         final String line = l.name, pin = Lines.pin(this, line), real = Lines.real(this, line);
         String live = l.id >= 0 ? NetWatch.now(this, l.id) : null;
@@ -656,11 +659,36 @@ public class MainActivity extends Activity {
         head.addView(lv);
         card.addView(head);
 
-        TextView st = Ui.text(this, moved ? "تغيّر النوع من خارج حارس · اضغط " + pin + " لإعادته"
+        LinearLayout sub = new LinearLayout(this);
+        sub.setGravity(Gravity.CENTER_VERTICAL);
+        TextView st = Ui.text(this, moved ? "تغيّر النوع من خارج إدارة · اضغط " + pin + " لإعادته"
                 : real == null ? "لم يُقرأ النوع المختار بعد" : "المختار في الهاتف: " + real + " · قُرئ " + ago(Lines.realAt(this, line)), 11, Ui.med, moved ? BaqaUi.AMBER : real != null ? Ui.GOLD1 : Ui.MUTED);
         st.setTag("net.real." + line);
-        card.addView(st);
+        sub.addView(st, new LinearLayout.LayoutParams(0, -2, 1));
+        if (pin != null) {
+            TextView pt = Ui.text(this, "مثبّت على " + pin, 11, Ui.bold, Ui.GOLD2);
+            pt.setTag("net.pinned." + line);
+            sub.addView(pt);
+        }
+        LinearLayout.LayoutParams ul = new LinearLayout.LayoutParams(-1, -2);
+        ul.topMargin = dp(2);
+        card.addView(sub, ul);
+        return card;
+    }
 
+    /** أزرار خط: اسمه، والأنواع الثلاثة، وزر التثبيت. */
+    private View netControls(Lines.Line l) {
+        final String line = l.name, pin = Lines.pin(this, line), real = Lines.real(this, line);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setTag("net.ctl." + line);
+        TextView nm = Ui.text(this, line, 13, Ui.bold, Ui.TEXT);
+        nm.setTextDirection(View.TEXT_DIRECTION_LOCALE);
+        nm.setSingleLine(true);
+        nm.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        nm.setGravity(Gravity.RIGHT);
+        nm.setPadding(dp(6), 0, dp(6), 0);
+        box.addView(nm);
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(0, -2, 1);
@@ -676,9 +704,9 @@ public class MainActivity extends Activity {
         pl.setMarginStart(dp(8));
         row.addView(pn, pl);
         LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-1, -2);
-        rl.topMargin = dp(8);
-        card.addView(row, rl);
-        return card;
+        rl.topMargin = dp(5);
+        box.addView(row, rl);
+        return box;
     }
 
     private static String ago(long at) {
@@ -1553,7 +1581,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    static final class GoldTitle extends TextView {
+    static final class GoldTitle extends Txt {
         private final long born = SystemClock.uptimeMillis();
         private final Matrix m = new Matrix();
         private LinearGradient g;
@@ -1562,7 +1590,6 @@ public class MainActivity extends Activity {
             setText(s);
             setTextSize(30);
             setTypeface(Ui.bold);
-            setIncludeFontPadding(false);
             setPadding(Ui.dpi(c, 4), Ui.dpi(c, 6), Ui.dpi(c, 4), Ui.dpi(c, 4));
         }
         @Override protected void onDraw(Canvas cv) {
