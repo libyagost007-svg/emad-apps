@@ -1,7 +1,7 @@
 import sys,re,json,time,numpy as np,cv2,unicodedata,onnxruntime as ort,os
 from rapidfuzz.distance import Levenshtein as Lv
 from bidi.algorithm import get_display
-import pages
+
 def sess(p,n=int(os.environ.get("TH","4"))): o=ort.SessionOptions(); o.intra_op_num_threads=n; o.log_severity_level=3; return ort.InferenceSession(p,o)
 DET=sess('m/lines.onnx')
 def det(im,long=1280,thr=.3,box=.55,un=1.6):
@@ -71,36 +71,3 @@ def match(res,g,M):
     return o
 def score(outs,g,acc):
     for (t,b),o in zip(g,outs):
-        a,c=norm(t),norm(o); acc['ce']+=Lv.distance(a,c); acc['cn']+=len(a); acc['we']+=Lv.distance(a.split(),c.split()); acc['wn']+=len(a.split()); da,dc=re.findall(r'\d[\d.,:/]*',a),re.findall(r'\d[\d.,:/]*',c); acc['dn']+=len(da); acc['dk']+=sum(1 for x in da if x in dc)
-import tesserocr
-from PIL import Image
-class Tess:
-    def __init__(s,kind):
-        d=f'td_{kind}'; os.makedirs(d,exist_ok=True)
-        for a,b in ((f'ara_{kind}.traineddata','ara.traineddata'),('eng_fast.traineddata','eng.traineddata')):
-            if not os.path.exists(d+'/'+b): os.symlink(os.path.abspath('m/'+a),d+'/'+b)
-        s.api=tesserocr.PyTessBaseAPI(path=d,lang='ara+eng',psm=tesserocr.PSM.AUTO); s.line_api=tesserocr.PyTessBaseAPI(path=d,lang='ara+eng',psm=tesserocr.PSM.SINGLE_LINE)
-    def page(s,im):
-        s.api.SetImage(Image.fromarray(im)); L={}
-        for r in s.api.GetTSVText(0).split('\n'):
-            c=r.split('\t')
-            if len(c)==12 and c[0]=='5' and c[11].strip(): L.setdefault(tuple(c[2:5]),[]).append((int(c[6]),int(c[7]),int(c[8]),int(c[9]),c[11]))
-        return [((min(w[0] for w in v)+max(w[0]+w[2] for w in v))/2,float(np.median([w[1]+w[3]/2 for w in v])),' '.join(w[4] for w in v)) for v in L.values()]
-    def __call__(s,c): s.line_api.SetImage(Image.fromarray(cv2.copyMakeBorder(c,8,8,8,8,cv2.BORDER_REPLICATE))); return s.line_api.GetUTF8Text().strip(),s.line_api.MeanTextConf()/100
-def run(name,k,part=0,parts=1):
-    f={'tess-fast page':lambda:Tess('fast').page,'tess-best page':lambda:Tess('best').page}.get(name); lines=None
-    if f: f=f()
-    else: rec,pad={'lines+tess-best':(lambda:Tess('best'),(.1,.05)),'lines+paddle-ar':(Paddle,(.1,.05)),'lines+waraqa':(lambda:Waraqa('o/v1.onnx'),(.25,.08)),'lines+waraqa-int8':(lambda:Waraqa('o/v1-int8.onnx'),(.25,.08))}[name]; rec=rec()
-    A={}; T=[]
-    for i,(font,kind,im,g,M) in enumerate(pages.allpages(k)):
-        if i%parts!=part: continue
-        t=time.time()
-        if f: res=f(im)
-        else: res=[(q[:,0].mean(),q[:,1].mean(),rec(crop(im,q,pad))[0]) for q,_ in det(im)]
-        T.append(time.time()-t); o=match(res,g,M); 
-        for key in (kind,'font '+font): score(o,g,A.setdefault(key,dict(ce=0,cn=0,we=0,wn=0,dn=0,dk=0)))
-    return A,T
-if __name__=='__main__':
-    A,T=run(sys.argv[1],int(sys.argv[2])); print(sys.argv[1],'| median %.2fs'%np.median(T)); 
-    for k in ('clean','scan','photo'): a=A[k]; print('  %-6s CER %.2f%% WER %.2f%% numbers %d/%d'%(k,100*a['ce']/a['cn'],100*a['we']/a['wn'],a['dk'],a['dn']))
-    print('  fonts',{k[5:]:round(100*a['ce']/a['cn'],1) for k,a in A.items() if k.startswith('font')})

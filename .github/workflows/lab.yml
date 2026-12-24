@@ -14,7 +14,7 @@ jobs:
           pip install -q numpy opencv-python-headless onnxruntime pillow freetype-py python-bidi rapidfuzz; mkdir -p o; cd gl; g++ -std=c++17 -O3 -ffast-math -shared -fPIC -o libg.so wrap.cpp page.cpp
           python - <<'P'
           import json, random, zipfile, urllib.request, concurrent.futures as cf, os
-          urllib.request.urlretrieve('http://images.cocodataset.org/annotations/annotations_trainval2017.zip', 'ann.zip'); J = json.load(zipfile.ZipFile('ann.zip').open('annotations/instances_val2017.json')); os.makedirs('ph'); ids = sorted(i['id'] for i in J['images']); a = random.Random(21).sample(ids, 160); b = random.Random(77).sample(ids, 440); json.dump({'a': a, 'b': b}, open('../o/ids.json', 'w'))
+          urllib.request.urlretrieve('http://images.cocodataset.org/annotations/annotations_trainval2017.zip', 'ann.zip'); J = json.load(zipfile.ZipFile('ann.zip').open('annotations/instances_val2017.json')); os.makedirs('ph'); ids = sorted(i['id'] for i in J['images']); a = random.Random(21).sample(ids, 160); b = random.Random(77).sample(ids, 200); json.dump({'a': a, 'b': b}, open('../o/ids.json', 'w'))
           def g(i):
               for _ in range(4):
                   try: return urllib.request.urlretrieve(f'http://images.cocodataset.org/val2017/{i:012d}.jpg', f'ph/{i}.jpg')
