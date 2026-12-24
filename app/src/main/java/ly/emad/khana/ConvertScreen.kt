@@ -81,6 +81,8 @@ object Converter {
     var from by mutableStateOf(Kind.IMAGE)
     var to by mutableStateOf(Kind.DOCX)
     var run by mutableStateOf<Run?>(null)
+    /** صور مختارة تنتظر الترتيب. */
+    var chosen by mutableStateOf<List<Uri>>(emptyList())
 
     class Run(val from: Kind, val to: Kind, val count: Int) {
         var name by mutableStateOf("")
@@ -109,7 +111,7 @@ object Converter {
             if (Nav.top !is Scr.Converting) { Nav.go(Scr.Converting); Nav.say("أكمل التحويل الجاري أو ألغه أولًا", true) }
             return
         }
-        val app = c.applicationContext; val r = Run(from, to, uris.size); run = r
+        val app = c.applicationContext; val r = Run(from, to, uris.size); run = r; Nav.note = null
         if (Nav.top is Scr.Converting) Nav.replace(Scr.Converting) else Nav.go(Scr.Converting)
         r.job = Nav.scope.launch {
             try {
@@ -151,6 +153,8 @@ object Converter {
 
 private fun kindIcon(k: Kind) = when (k) { Kind.IMAGE -> Icons.Rounded.Image; Kind.PDF -> Icons.Rounded.PictureAsPdf; Kind.DOCX -> Icons.Rounded.Article }
 private fun pages(n: Int) = countWord(n, "صفحة واحدة", "صفحتان", "صفحات", "صفحة")
+/** علامتا الاتجاه حول السهم: من دونهما ينقلب «PDF ← Word» لأن الكلمتين لاتينيتان. */
+private fun pair(f: Kind, t: Kind) = "${kindName(f)} \u200F←\u200F ${kindName(t)}\u200F"
 private val Bar = Color(0xFF0C111B)
 
 // ===================== الصفحة الأولى =====================
@@ -182,10 +186,9 @@ private fun about(f: Kind, t: Kind) = when {
 @Composable fun ConvertScreen() {
     val c = LocalContext.current; val f = Converter.from; val t = Converter.to
     var picking by remember { mutableStateOf(false) }
-    var chosen by remember { mutableStateOf<List<Uri>>(emptyList()) }
     fun images(us: List<Uri>) {
         if (us.size > Convert.MAX_PICTURES) Nav.say("أول ${Convert.MAX_PICTURES} صورة فقط، وهو الحد الأقصى في المرة الواحدة", true)
-        val l = us.take(Convert.MAX_PICTURES); if (l.size > 1) chosen = l else Converter.start(c, l, Kind.IMAGE)
+        val l = us.take(Convert.MAX_PICTURES); if (l.size > 1) Converter.chosen = l else Converter.start(c, l, Kind.IMAGE)
     }
     val image = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { us: List<Uri> -> picking = false; images(us) }
     val doc = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u: Uri? -> picking = false; if (u != null) Converter.start(c, listOf(u)) }
@@ -217,7 +220,7 @@ private fun about(f: Kind, t: Kind) = when {
             }
             Row(Modifier.fillMaxWidth().panel(18.dp, true).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.AutoAwesome, null, Modifier.size(24.dp), tint = Gold); Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
+                Column(Modifier.weight(1f), Arrangement.spacedBy(3.dp)) {
                     Text("النتيجة", color = Sub, fontSize = 12.sp, lineHeight = 16.sp)
                     Text(about(f, t), fontWeight = FontWeight.Bold, fontSize = 15.sp, lineHeight = 22.sp)
                     Text(if (t == Kind.DOCX) "يجري التحويل داخل هاتفك. إذا وُجدت صفحات غير واضحة، نسألك قبل إرسالها إلى جيمناي" else "يجري التحويل داخل هاتفك، دون إنترنت", color = Sub, fontSize = 12.5.sp, lineHeight = 18.sp)
@@ -235,13 +238,16 @@ private fun about(f: Kind, t: Kind) = when {
             Row(Modifier.fillMaxWidth(), Arrangement.Center) { RoundIcon(Icons.Rounded.SwapVert, "تبديل الصيغتين") { Converter.swap() } }
             Kinds("إلى", t, { Convert.ok(f, it) }) { Converter.pickTo(it) }
             Spacer(Modifier.height(2.dp))
-            if (f == Kind.IMAGE) GhostButton("تصوير بالكاميرا", Modifier.fillMaxWidth(), Icons.Rounded.PhotoCamera) { camera() }
-            GoldButton(if (f == Kind.IMAGE) "اختيار الصور" else "اختيار الملف", Modifier.fillMaxWidth(), Icons.Rounded.FolderOpen) {
-                open { when (f) { Kind.IMAGE -> image.launch("image/*"); Kind.PDF -> doc.launch(arrayOf("application/pdf")); Kind.DOCX -> doc.launch(arrayOf(Store.mimeDocx, "application/msword")) } }
+            // زر الكاميرا بجانب الاختيار لا فوقه، فلا تتحرك الأزرار عند تبديل الصيغة
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
+                if (f == Kind.IMAGE) GhostButton("تصوير", Modifier.weight(1f), Icons.Rounded.PhotoCamera, height = 58.dp) { camera() }
+                GoldButton(if (f == Kind.IMAGE) "اختيار الصور" else "اختيار الملف", Modifier.weight(1.6f), Icons.Rounded.FolderOpen, height = 58.dp) {
+                    open { when (f) { Kind.IMAGE -> image.launch("image/*"); Kind.PDF -> doc.launch(arrayOf("application/pdf")); Kind.DOCX -> doc.launch(arrayOf(Store.mimeDocx, "application/msword")) } }
+                }
             }
         }
     }
-    OrderSheet(chosen, { chosen = it }) { val l = chosen; chosen = emptyList(); Converter.start(c, l, Kind.IMAGE) }
+    OrderSheet(Converter.chosen, { Converter.chosen = it }) { val l = Converter.chosen; Converter.chosen = emptyList(); Converter.start(c, l, Kind.IMAGE) }
 }
 
 /** ورقة مرسومة بشعار الصيغة. */
@@ -328,7 +334,7 @@ private fun stageText(s: ToWord.Stage) = when (s) {
                 Icon(kindIcon(r.from), null, Modifier.size(28.dp), tint = Gold); Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(r.name.ifEmpty { "لحظة…" }, fontWeight = FontWeight.Bold, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text("${kindName(r.from)} ← ${kindName(r.to)}" + if (r.count > 1) " · ${countWord(r.count, "صورة واحدة", "صورتان", "صور", "صورة")}" else "", color = Sub, fontSize = 13.sp)
+                    Text(pair(r.from, r.to) + if (r.count > 1) " · ${countWord(r.count, "صورة واحدة", "صورتان", "صور", "صورة")}" else "", color = Sub, fontSize = 13.sp)
                 }
             }
         }
@@ -424,7 +430,7 @@ private fun stageText(s: ToWord.Stage) = when (s) {
     Sheet(q != null, {}) {
         Text("الملف محمي بكلمة مرور", fontWeight = FontWeight.Bold, fontSize = 20.sp)
         Text("اكتب كلمة مرور ملف PDF لفتحه. لا نحفظها ولا نرسلها.", color = Sub, fontSize = 14.sp)
-        OutlinedTextField(v, { v = it }, Modifier.fillMaxWidth(), label = { Text("كلمة المرور") }, singleLine = true, isError = wrong && v.isEmpty(),
+        OutlinedTextField(v, { v = it }, Modifier.fillMaxWidth(), label = { Text("كلمة المرور", fontFamily = Tajawal) }, singleLine = true, isError = wrong && v.isEmpty(),
             visualTransformation = if (show) VisualTransformation.None else PasswordVisualTransformation(),
             trailingIcon = { Icon(if (show) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility, null, Modifier.clip(CircleShape).press(desc = if (show) "إخفاء كلمة المرور" else "إظهار كلمة المرور") { show = !show }.padding(8.dp), tint = Gold) },
             textStyle = TextStyle(fontFamily = Tajawal, fontSize = 18.sp, color = Ivory),
@@ -458,7 +464,8 @@ private fun facts(o: Convert.Out) = buildList {
 @Composable fun ConvertedScreen() {
     val r = remember { Converter.run }; val o = r?.out ?: run { LaunchedEffect(Unit) { if (Nav.top is Scr.Converted) Nav.back() }; return }
     val c = LocalContext.current
-    var orig by remember { mutableStateOf(false) }; var page by remember { mutableIntStateOf(0) }; var jpg by remember { mutableStateOf(false) }
+    // معًا: الأصل والناتج جنبًا إلى جنب، وهو أول ما يظهر إن وُجد أصل
+    var view by remember { mutableStateOf(if (o.originals.isNotEmpty()) View.BOTH else View.NEW) }; var page by remember { mutableIntStateOf(0) }; var jpg by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf<String?>(null) }; var kept by remember { mutableStateOf(false) }
     var leaving by remember { mutableStateOf(false) }; var more by remember { mutableStateOf(false) }
     val mime = Convert.mime(o.to, jpg); val fs = remember(o) { facts(o) }
@@ -480,7 +487,7 @@ private fun facts(o: Convert.Out) = buildList {
                 RoundIcon(Icons.Rounded.ArrowForward, "رجوع") { leave() }; Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(o.name, fontWeight = FontWeight.Bold, fontSize = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text("${kindName(o.from)} ← ${kindName(o.to)} · ${pages(o.pages)}", color = Sub, fontSize = 13.sp)
+                    Text("${pair(o.from, o.to)} · ${pages(o.pages)}", color = Sub, fontSize = 13.sp)
                 }
                 Pill("اكتمل التحويل", Green)
             }
@@ -490,18 +497,22 @@ private fun facts(o: Convert.Out) = buildList {
             }
         }
         val total = max(o.pages, max(o.originals.size, o.files.size)).coerceAtLeast(1)
-        Viewer(o, page, orig, Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp))
+        val zoom = remember(page) { Zoom() }
+        Row(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp), Arrangement.spacedBy(8.dp)) {
+            if (view != View.NEW) Viewer(o, page, true, zoom, view == View.BOTH, Modifier.weight(1f).fillMaxHeight())
+            if (view != View.OLD) Viewer(o, page, false, zoom, view == View.BOTH, Modifier.weight(1f).fillMaxHeight())
+        }
         Column(Modifier.fillMaxWidth().padding(top = 10.dp).background(Bar).navigationBarsPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (o.originals.isNotEmpty() || total > 1) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
-                if (o.originals.isNotEmpty()) Row(Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(14.dp)).background(Card).padding(4.dp)) {
-                    listOf(false to "الناتج", true to "الأصل").forEach { (x, l) ->
-                        val on = orig == x
-                        Box(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(11.dp)).background(if (on) GoldBrush else SolidColor(Color.Transparent)).press(desc = l) { orig = x }, Alignment.Center) { Text(l, color = if (on) Night else Sub, fontWeight = FontWeight.Bold, fontSize = 15.sp) }
+                if (o.originals.isNotEmpty()) Row(Modifier.weight(1.25f).height(44.dp).clip(RoundedCornerShape(14.dp)).background(Card).padding(4.dp)) {
+                    listOf(View.BOTH to "معًا", View.OLD to "الأصل", View.NEW to "الناتج").forEach { (x, l) ->
+                        val on = view == x
+                        Box(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(11.dp)).background(if (on) GoldBrush else SolidColor(Color.Transparent)).press(desc = l) { view = x }, Alignment.Center) { Text(l, color = if (on) Night else Sub, fontWeight = FontWeight.Bold, fontSize = 14.sp) }
                     }
                 }
                 if (total > 1) Row(Modifier.weight(1f), Arrangement.Center, Alignment.CenterVertically) {
                     RoundIcon(Icons.Rounded.ChevronRight, "الصفحة السابقة", if (page > 0) Gold else Mute, 42.dp) { if (page > 0) page-- }
-                    Text("${page + 1} من $total", Modifier.padding(horizontal = 12.dp).semantics { contentDescription = "الصفحة ${page + 1} من $total" }, color = Sub, fontSize = 14.sp)
+                    Text("${page + 1} من $total", Modifier.padding(horizontal = 9.dp).semantics { contentDescription = "الصفحة ${page + 1} من $total" }, color = Sub, fontSize = 14.sp)
                     RoundIcon(Icons.Rounded.ChevronLeft, "الصفحة التالية", if (page < total - 1) Gold else Mute, 42.dp) { if (page < total - 1) page++ }
                 }
             }
@@ -533,14 +544,19 @@ private fun facts(o: Convert.Out) = buildList {
     }
 }
 
-/** الصفحة الأصلية أو الناتجة. التكبير بالأصابع مشترك بينهما حتى يُقارن المكان نفسه، ولمستان ترجعانه. */
-@Composable private fun Viewer(o: Convert.Out, page: Int, orig: Boolean, modifier: Modifier) {
+private enum class View { BOTH, OLD, NEW }
+
+/** تكبير مشترك بين الأصل والناتج حتى يُقارن المكان نفسه. */
+private class Zoom { var z by mutableFloatStateOf(1f); var at by mutableStateOf(Offset.Zero) }
+
+/** الصفحة الأصلية أو الناتجة، تُكبَّر بالأصابع، ولمستان ترجعانها. */
+@Composable private fun Viewer(o: Convert.Out, page: Int, orig: Boolean, m: Zoom, label: Boolean, modifier: Modifier) {
     val c = LocalContext.current.applicationContext
     var made by remember(o) { mutableStateOf(if (o.to == Kind.DOCX) o.preview else o.files) }
     var bad by remember(o) { mutableStateOf(false) }
     // معاينة Word تُرسم من الملف الناتج نفسه، وتتوقف عند مغادرة الشاشة
     LaunchedEffect(o) {
-        if (made == null) try { made = WordRender.toImages(c, o.files[0], File(o.work, "preview"), true).second.also { o.preview = it } } catch (e: CancellationException) { throw e } catch (e: Throwable) { android.util.Log.w("khana", "preview", e); bad = true }
+        if (!orig && made == null) try { made = WordRender.toImages(c, o.files[0], File(o.work, "preview"), true).second.also { o.preview = it } } catch (e: CancellationException) { throw e } catch (e: Throwable) { android.util.Log.w("khana", "preview", e); bad = true }
     }
     val cache = remember(o) { LruCache<String, ImageBitmap>(5) }
     val k = "$orig$page"; var img by remember(k, made) { mutableStateOf(cache.get(k)) }; var none by remember(k, made) { mutableStateOf(false) }
@@ -551,16 +567,16 @@ private fun facts(o: Convert.Out) = buildList {
         }.getOrNull()?.asImageBitmap() }
         if (b != null) { cache.put(k, b); img = b } else none = true
     }
-    var z by remember(page) { mutableFloatStateOf(1f) }; var at by remember(page) { mutableStateOf(Offset.Zero) }
     Box(modifier.clip(RoundedCornerShape(14.dp)).background(Color(0xFF070A10)).semantics { contentDescription = if (img == null) "المعاينة قيد التجهيز" else if (orig) "الصفحة الأصلية" else "الصفحة الناتجة" }
-        .pointerInput(page) { detectTransformGestures { _, pan, zoom, _ -> z = (z * zoom).coerceIn(1f, 5f); val mx = size.width * (z - 1) / 2; val my = size.height * (z - 1) / 2; at = Offset((at.x + pan.x).coerceIn(-mx, mx), (at.y + pan.y).coerceIn(-my, my)) } }
-        .pointerInput(page) { detectTapGestures(onDoubleTap = { if (z > 1f) { z = 1f; at = Offset.Zero } else z = 2.5f }) }, Alignment.Center) {
+        .pointerInput(m) { detectTransformGestures { _, pan, zoom, _ -> m.z = (m.z * zoom).coerceIn(1f, 5f); val mx = size.width * (m.z - 1) / 2; val my = size.height * (m.z - 1) / 2; m.at = Offset((m.at.x + pan.x).coerceIn(-mx, mx), (m.at.y + pan.y).coerceIn(-my, my)) } }
+        .pointerInput(m) { detectTapGestures(onDoubleTap = { if (m.z > 1f) { m.z = 1f; m.at = Offset.Zero } else m.z = 2.5f }) }, Alignment.Center) {
         val i = img
         when {
-            i != null -> Image(i, null, Modifier.fillMaxSize().padding(8.dp).graphicsLayer { scaleX = z; scaleY = z; translationX = at.x; translationY = at.y }, contentScale = ContentScale.Fit)
+            i != null -> Image(i, null, Modifier.fillMaxSize().padding(8.dp).graphicsLayer { scaleX = m.z; scaleY = m.z; translationX = m.at.x; translationY = m.at.y }, contentScale = ContentScale.Fit)
             bad && !orig -> Text("تعذّرت معاينة الملف، ويمكنك حفظه أو فتحه", Modifier.padding(24.dp), color = Sub, textAlign = TextAlign.Center)
             none -> Text(if (orig) "لا توجد في الأصل صفحة بهذا الرقم" else "لا توجد في الناتج صفحة بهذا الرقم", Modifier.padding(24.dp), color = Sub, textAlign = TextAlign.Center)
-            else -> Text("يجري تجهيز المعاينة…", color = Sub)
+            else -> Text("يجري تجهيز المعاينة…", Modifier.padding(12.dp), color = Sub, fontSize = 14.sp, textAlign = TextAlign.Center)
         }
+        if (label) Text(if (orig) "الأصل" else "الناتج", Modifier.align(Alignment.TopCenter).padding(8.dp).clip(CircleShape).background(Color(0xE60A0E16)).padding(horizontal = 12.dp, vertical = 3.dp), color = if (orig) Ivory else GoldLight, fontWeight = FontWeight.Bold, fontSize = 13.sp)
     }
 }

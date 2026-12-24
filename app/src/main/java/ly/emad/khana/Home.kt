@@ -71,8 +71,8 @@ fun kindName(k: Kind) = when (k) { Kind.IMAGE -> "صورة"; Kind.PDF -> "PDF"; 
             val on = tab == i
             Column(Modifier.weight(1f).fillMaxHeight().press(desc = t) { if (i == 2) { if (Nav.top is Scr.Home) Nav.go(Scr.Convert) } else set(i) }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 Box(Modifier.width(28.dp).height(3.dp).clip(CircleShape).background(if (on) Gold else Color.Transparent)); Spacer(Modifier.height(8.dp))
-                Icon(ic, null, Modifier.size(24.dp), tint = if (on) Gold else Mute)
-                Text(t, color = if (on) Gold else Mute, fontSize = 12.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal)
+                Icon(ic, null, Modifier.size(24.dp), tint = if (on || i == 2) Gold else Mute)
+                Text(t, color = if (on) Gold else if (i == 2) GoldLight else Mute, fontSize = 12.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal)
             }
         }
     }
