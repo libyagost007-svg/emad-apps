@@ -392,7 +392,7 @@ object Mail {
     /** «امسح وارفق»: نسكّروا الرسالة هنا ونفتحوا الماسح (نفس ناسخ)، والمستلمين والموضوع يمشوا معاه. */
     fun scanAttach(c: Context) {
         ScanPrefill.to = picked.map { it.email }; ScanPrefill.subject = subject
-        end(c, 0) { Nav.home(); Nav.go(Scr.Cam(Store.create(Mode.COLOR))) }
+        end(c, 0, then = { Nav.home(); Nav.go(Scr.Cam(Store.create(Mode.COLOR))) })
     }
 
     fun name(k: Bridge.F) = when (k) { Bridge.F.TO -> "إلى"; Bridge.F.CC -> "نسخة"; Bridge.F.BCC -> "مخفية"; Bridge.F.SUBJECT -> "الموضوع"; Bridge.F.BODY -> "النص" }
