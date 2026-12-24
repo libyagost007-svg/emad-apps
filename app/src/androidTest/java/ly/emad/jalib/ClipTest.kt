@@ -17,7 +17,10 @@ class ClipTest : TestKit("clip") {
             dev.pressHome(); Thread.sleep(800); clip("شوف هالمقطع $clipUrl"); launch()
             see("لقيت رابط منسوخ", 20000); shot("offer"); see("لا، شكراً")
             val a = act()!!; assertEquals("الرئيسية", 0, a.tab)
-            tap("حمّله"); see("تحميل الفيديو", 90000); shot("fetched"); note("offer → fetched ok")
+            // البطاقة تنزل بحركة: الضغطة وسط الحركة ممكن تطيح جنب الزر، نتأكدوا إن الجلب بدا ونعاودوا
+            Thread.sleep(800); run { for (i in 0 until 3) { val n = TestHooks.fetches; tap("حمّله"); val e = System.currentTimeMillis() + 3000
+                while (TestHooks.fetches == n && System.currentTimeMillis() < e) Thread.sleep(150); if (TestHooks.fetches != n) return@run; note("offer tap retry $i"); Thread.sleep(600) } }
+            see("تحميل الفيديو", 90000); shot("fetched"); note("offer → fetched ok")
 
             // 2) نفس الرابط ما يسألش عليه مرة ثانية
             onMain { it.offer = emptyList() }; reopen()
