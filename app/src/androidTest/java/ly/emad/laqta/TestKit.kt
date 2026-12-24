@@ -67,6 +67,10 @@ object Kit {
     /** Brings a tile into view along its row, then taps it. */
     fun tile(t: String) { val y = dev.displayHeight; clear(); for (i in 0..11) { val o = dev.findObject(By.text(t)); try { if (o != null && o.visibleBounds.width() > 60) { o.click(); SystemClock.sleep(400); return } } catch (e: androidx.test.uiautomator.StaleObjectException) { continue }; val r = runCatching { (dev.findObject(By.text("بلا")) ?: dev.findObject(By.text("قطع")))?.visibleBounds?.centerY() }.getOrNull() ?: row; row = r; dev.swipe(dev.displayWidth / 4, r - 60, dev.displayWidth * 3 / 4, r - 60, 25); SystemClock.sleep(500) }; shot("missing"); throw AssertionError("tile «$t» is not in the row") }
     private var row = 1500
-    fun type(hint: String, s: String) { tap(hint); SystemClock.sleep(300); (dev.findObject(By.focused(true)) ?: dev.findObject(By.clazz("android.widget.EditText"))).text = s; SystemClock.sleep(200) }
+    fun type(hint: String, s: String) { tap(hint); SystemClock.sleep(300); (dev.findObject(By.focused(true)) ?: dev.findObject(By.clazz("android.widget.EditText"))).text = s; still() }
+    /** The keyboard rises late on a slow emulator and moves everything: go on when the box has stopped moving. */
+    fun still() { var last = -1; var same = 0; for (i in 0..16) { SystemClock.sleep(300); val y = runCatching { dev.findObject(By.clazz("android.widget.EditText"))?.visibleBounds?.top }.getOrNull() ?: 0; if (y == last) same++ else same = 0; last = y; if (same >= 5) return } }
+    /** Taps, and taps once more if the first one missed because the screen moved under it. */
+    fun tapFor(t: String, f: () -> Boolean) { tap(t); val end = SystemClock.elapsedRealtime() + 5000; while (!f() && SystemClock.elapsedRealtime() < end) SystemClock.sleep(80); if (!f() && has(t)) tap(t) }
     fun send(vararg f: Uri, type: String = "video/*") = if (f.size == 1) Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM, f[0]) else Intent(Intent.ACTION_SEND_MULTIPLE).setType(type).putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(f.toList()))
 }
