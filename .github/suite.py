@@ -1575,6 +1575,16 @@ def ed_empty_row(kid, name):
 
 
 def s_editor_basics():
+    # 3.1.3 (his pick: edit on the keyboard itself): the editor opens with one big keyboard, the test keyboard folded
+    kb.reset_editor()
+    if open_page("editor"):
+        x = ui.dump()
+        check(ui.find("desc:إظهار كيبورد التجربة", x) is not None and not dock_shown(x),
+              "the key editor opens with the test keyboard folded (one keyboard on screen)")
+        cv = ui.find("desc:لوحة تعديل الأزرار", x)
+        w = ui.screen_size()[0]
+        check(cv is not None and (cv.x2 - cv.x1) >= w - ui.dp(30), "the editing keyboard takes the screen's width (%r of %d)"
+              % (cv and (cv.x2 - cv.x1), w))
     e = ed_open()
     if not check(e, "the key editor opens and writes editor.tsv (page ar)", repr(kb.editor().state)):
         ui.save_dump("editor")
@@ -1590,6 +1600,18 @@ def s_editor_basics():
     x = ui.dump()
     check(ui.find("desc:لوحة تعديل الأزرار", x) and ui.find("desc:صفحة العربية", x) and ui.find("desc:صفحة English", x),
           "the editor page has its canvas «لوحة تعديل الأزرار» and the page chips («صفحة العربية» …)")
+    # 3.1.3: the key card has three tabs (الحرف / المطوّل / الشكل); the test run keeps «الكل» on for its other checks
+    if ed_select(DEF["ب"]):
+        if ed_control("desc:تبويب الشكل"):
+            x = ui.dump()
+            check(find_scrolling("desc:العرض أكبر", 6, ed_avoid()) is not None and ui.find("desc:الرمز في الزاوية") is None,
+                  "the «الشكل» tab shows the look (width) and hides the long-press list")
+        if ed_control("desc:تبويب المطوّل"):
+            check(find_scrolling("desc:الرمز في الزاوية", 6, ed_avoid()) is not None and ui.find("desc:العرض أكبر") is None,
+                  "the «المطوّل» tab shows the long-press list and hides the look")
+        ed_control("desc:تبويب الكل")
+        ed_home()
+    e = kb.editor()
     saved_before = prefs().get("design")
     dad, sin, ya = DEF["ض"], DEF["س"], DEF["ي"]
     a, b = e.key(sin), e.key(ya)
@@ -1813,12 +1835,20 @@ def s_editor_heavy():
         ok1 = check(kb.wait_editor(lambda e: pos(e, dad) == ("ar", 1, 2), 4), "heavy: ض moved to row 2, 3rd")
         if not ok1:
             return False
-        # 3.1: «تراجع» in the ordering takes the move back, then the move is made again
-        if ed_control("desc:تراجع الترتيب"):
+        # 3.1.3 his words «زر التراجع نبيه فوق»: «↶ تراجع» in the top bar takes the move back, «↷» brings it back
+        x = ui.dump()
+        u, sv = ui.find("desc:تراجع", x), ui.find(SAVE[0], x)
+        check(u is not None and sv is not None and abs(u.center[1] - sv.center[1]) < ui.dp(20), "«↶ تراجع» sits in the top bar beside «حفظ»",
+              "%r %r" % (u, sv))
+        if ed_control("desc:تراجع"):
             check(kb.wait_editor(lambda e: pos(e, dad) == start, 4), "«تراجع» puts ض back where it was %r" % (start,),
                   repr(kb.editor().key(dad)))
+            if ed_control("desc:إعادة"):
+                return check(kb.wait_editor(lambda e: pos(e, dad) == ("ar", 1, 2), 4), "«↷» makes the move again (ض row 2, 3rd)",
+                             repr(kb.editor().key(dad)))
+            bad("the «↷» button in the top bar")
         else:
-            bad("the «↶ تراجع» button of the ordering")
+            bad("the «↶ تراجع» button in the top bar")
         ed_home()
         e = kb.editor()
         a, b = e.key(sin), e.key(ya)
@@ -3532,6 +3562,107 @@ def typed_sugs_keep(word, timeout=5):
     return sugs_for(word, 1, timeout)
 
 
+# ====================================================================== update from the last release (3.1.3)
+UPG = {}
+
+
+def push_app_files(files):
+    """Writes {name: text} into the app's files dir as the app's own user (needs root)."""
+    for name, text in files.items():
+        fd, tmp = tempfile.mkstemp()
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(text)
+        ui.run(["push", tmp, "/data/local/tmp/" + name], timeout=30)
+        os.unlink(tmp)
+        ui.sh("mkdir -p /data/data/{p}/files; cp /data/local/tmp/{n} /data/data/{p}/files/{n}; "
+              "chown $(stat -c %u:%g /data/data/{p}) /data/data/{p}/files /data/data/{p}/files/{n}; "
+              "chmod 660 /data/data/{p}/files/{n}; restorecon -R /data/data/{p}/files; rm -f /data/local/tmp/{n}"
+              .format(p=PKG, n=name))
+
+
+def s_upgrade_prep():
+    """Before the new APK goes on: the last release, with his kind of data saved by it (a design of 3.1.x with his own edits,
+    a shortcut, a learned word, a pinned copy). s_setup then installs the new APK over it with «install -r»."""
+    prev = os.environ.get("MIDAD_PREV_APK", "")
+    if not prev or not os.path.isfile(prev):
+        bad("the last release's APK for the update check (MIDAD_PREV_APK)", prev)
+        return False
+    ui.run(["wait-for-device"], timeout=120)
+    for _ in range(90):
+        if ui.sh("getprop sys.boot_completed").strip() == "1":
+            break
+        time.sleep(2)
+    for _ in range(6):
+        o = ui.run(["root"], timeout=30)
+        if "restarting" in o or "already running as root" in o:
+            time.sleep(2)
+            ui.run(["wait-for-device"], timeout=60)
+            time.sleep(1)
+        ROOTED[0] = ui.sh("id -u").strip() == "0"
+        if ROOTED[0]:
+            break
+        time.sleep(3)
+    ui.run(["uninstall", PKG], timeout=60)
+    out = ui.run(["install", "-g", "--abi", "arm64-v8a", prev], timeout=300)   # the release is the arm64 phone build
+    if not check("Success" in out, "the last release (%s) installs first" % os.path.basename(prev), out.strip()[-200:]):
+        return False
+    here = os.path.dirname(os.path.abspath(__file__))
+    design = open(os.path.join(here, "fixtures", "design-312.json"), encoding="utf-8").read().strip()
+    phrases = json.dumps([{"k": "الس", "v": "السلام عليكم ورحمة الله وبركاته"}, {"k": "زب", "v": "زبدة الكلام"}], ensure_ascii=False)
+    ui.sh("monkey -p %s -c android.intent.category.LAUNCHER 1" % PKG)   # the app makes its folders
+    time.sleep(3)
+    if not set_prefs({"design": design, "phrases": phrases, "sug_count": 3}, "a 3.1.x design, shortcuts"):
+        return False
+    push_app_files({
+        "learn.json": json.dumps({"v": 1, "seq": 5, "user": [["طرابلسية", 1, 5]], "picks": {}, "pairs": {}, "rejected": []},
+                                 ensure_ascii=False),
+        "clip.json": json.dumps({"v": 1, "seq": 3, "pinned": [{"id": "p1", "t": "upgrade-pin-77", "at": int(time.time() * 1000)}],
+                                 "items": []}),
+    })
+    ui.sh("am force-stop " + PKG)
+    UPG["design"] = json.loads(design)
+    return True
+
+
+def s_upgrade_check():
+    """After «install -r» of the new APK over the last release: nothing of his is lost, the 3.1.3 changes apply on top."""
+    if not UPG:
+        return
+    d = design_json()
+    check(d is not None, "his saved design is still there after the update")
+    if d:
+        r1 = [k.get("o") or k.get("c") for k in d["pages"]["ar"][1]]
+        check(r1 and r1[-1] == "ش", "his own edit stays (ش at the end of its row)", repr(r1))
+    ks = kb.keys() if ensure_kb() else []
+    sp, tat = space_key(ks), kb.by_name(ks, "المد")
+    check(sp and tat and kb.row_of(ks, tat) == kb.row_of(ks, sp) and abs(tat.cx - sp.cx) <= (tat.w + sp.w) / 2.0 + 12,
+          "his saved design gets «ـ» next to the space", repr(tat))
+    ya = None
+    for k in ks:
+        if k.name == "ي":
+            ya = k
+    if ya:
+        pop, _ = long_press_popup(ya)
+        check(pop and "x" in pop, "his edit of ي's list stays (x in it)", repr(pop))
+    p = prefs()
+    check("زبدة الكلام" in (p.get("phrases") or ""), "his shortcuts stay («زب»)", repr(p.get("phrases")))
+    clear_field()
+    kb.type_text("ط")
+    st = kb.wait_state(lambda s: s.sugs, 4) or kb.state()
+    check(st.sugs and st.sugs[0][0] == "طرابلسية", "a word learned before the update comes from its first letter",
+          repr([x[0] for x in st.sugs]))
+    clear_field()
+    st = open_clip()
+    c = st.clip("upgrade-pin-77") if st else None
+    check(c and c.get("pinned"), "his pinned copy stays after the update", repr(st and st.clips[:3]))
+    close_panel()
+    # back to the defaults the rest of this part expects
+    set_prefs({"design": None, "phrases": None}, "update check done")
+    ui.sh("rm -f /data/data/%s/files/learn.json /data/data/%s/files/clip.json; am force-stop %s" % (PKG, PKG, PKG))
+    FIELD["opened"] = False
+    no_crash("update")
+
+
 # ====================================================================== main
 def learn_ids():
     """Part «b» alone: what part «a» leaves behind that part b's checks use, with no checks of its own:
@@ -3593,9 +3724,13 @@ def main():
     B = B1 or B2
     if part:
         say("part «%s» of the device tests (the other parts run on other emulators at the same time)" % part)
+    if A and os.environ.get("MIDAD_PREV_APK"):
+        section("the last release with his data, before the update", s_upgrade_prep)
     if not section("install and enable", s_setup, apk):
         bad("cannot continue without the app")
     else:
+        if A and UPG:
+            section("update over the last release: nothing of his is lost", s_upgrade_check)
         if A:
             section("settings pages and the docked test keyboard", s_pages)
             if section("default layout (his screenshot) and corner symbols", s_default_layout):

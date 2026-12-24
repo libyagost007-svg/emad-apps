@@ -78,17 +78,16 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
         hs.addView(chips);
         col.addView(hs);
 
-        col.addView(noteBox("اضغط على زر تختاره. اسحبه (ولا اضغط عليه شوية واسحب) لأي مكان في أي صف، "
-                + "ولتحت على «+ صف جديد» يعمل صف جديد. اللي تغيّره يبان في الكيبورد اللي تحت على طول."));
+        col.addView(noteBox("اضغط على زر تطلع بطاقته تحته. اسحبه (ولا اضغط عليه شوية واسحب) لأي مكان في أي صف، "
+                + "ولتحت على «+ صف جديد» يعمل صف جديد. «جرّب الكتابة» تحت يفتح الكيبورد وتكتب بتعديلاتك."));
 
         canvas = new EditorCanvas(c, this);
         // keys stay clear of the screen edges: a drag that starts at the edge would be taken by the phone's «back» gesture
-        col.addView(canvas, Ui.lpm(Ui.MATCH, Ui.WRAP, c, 22, 4, 22, 4));
+        // 3.1.3: one big keyboard (the test keyboard folds away on this page; «جرّب الكتابة» opens it), still off the very
+        // edges for the back gesture
+        col.addView(canvas, Ui.lpm(Ui.MATCH, Ui.WRAP, c, 12, 4, 12, 4));
 
         Ui.Flow actions = new Ui.Flow(c, Ui.dp(c, 8));
-        TextView undoTop = Ui.secondary(c, "↶ تراجع", v -> undo());
-        undoTop.setContentDescription("تراجع الترتيب");
-        actions.addView(undoTop);
         actions.addView(Ui.secondary(c, "إضافة زر", v -> addKeySheet()));
         actions.addView(Ui.secondary(c, "إضافة صف", v -> addRow()));
         actions.addView(Ui.danger(c, "الرجوع للافتراضي", v -> a.confirm("ترجع ترتيب وأزرار الكيبورد كيف كانت أول مرة؟",
@@ -116,6 +115,7 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
         String j = work.toJson().toString();
         history.changed(j);
         d.put(Prefs.DESIGN, j);
+        a.refreshBar();
         canvas.show(work, page, sel, d);
         refreshWarn();
         scheduleOut();
@@ -246,6 +246,8 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
         sum.setPadding(0, Ui.dp(c, 2), 0, Ui.dp(c, 4));
         card.addView(sum);
 
+        // 3.1.3 (his pick «كمّل عليه», the first direction): the card has three tabs, الحرف / المطوّل / الشكل
+        final int i0 = card.getChildCount();
         // 1) the normal press: locked on the letter
         card.addView(label("الضغطة العادية"));
         if (!k.isCmd()) {
@@ -271,6 +273,7 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
         }
 
         // 2) the long press: nothing / a list of symbols / a command
+        final int i1 = card.getChildCount();
         card.addView(label("الضغطة المطوّلة"));
         // what the long press shows, in full and in order (his words: «لما نختار زر نبيه يظهرلي شن حروف اللي فيه لما نضغط مطوّل»)
         String shows = EditOps.longShows(k);
@@ -307,6 +310,7 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
         if ("list".equals(mode) || "list".equals(longView)) addListEditor(card, k);
 
         // 3) the look
+        final int i2 = card.getChildCount();
         card.addView(label("الشكل"));
         card.addView(stepper("العرض", EditOps.fmt(k.w) + " وحدة", "العرض أصغر", "العرض أكبر", dir -> {
             float n = EditOps.widthStep(k.w, dir);
@@ -337,11 +341,10 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
         }
         card.addView(pages, Ui.lpm(Ui.MATCH, Ui.WRAP, c, 0, 6, 0, 4));
 
-        // actions, low (one-handed): undo, this key back to its original, delete
+        final int i3 = card.getChildCount();
+        cardTabs(card, i0, i1, i2, i3);
+        // actions, low (one-handed): this key back to its original, delete (undo is in the top bar, his words «زر التراجع نبيه فوق»)
         Ui.Flow act = new Ui.Flow(c, Ui.dp(c, 8));
-        TextView und = Ui.secondary(c, "↶ تراجع", v -> undo());
-        und.setContentDescription("تراجع");
-        act.addView(und);
         TextView rk = Ui.secondary(c, "رجّع الزر للأصل", v -> resetKey(k));
         rk.setContentDescription("رجّع الزر للأصل");
         act.addView(rk);
@@ -356,6 +359,43 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
         card.addView(act, Ui.lpm(Ui.MATCH, Ui.WRAP, c, 0, 14, 0, 2));
 
         panel.addView(card);
+    }
+
+    /** The card's tab: 0 الحرف, 1 المطوّل, 2 الشكل; -1 all three (the test run's «الكل» chip, so its checks reach every
+     *  control). Kept while he moves from key to key. */
+    private static int cardTab = Integer.MIN_VALUE;
+
+    private void cardTabs(LinearLayout card, int i0, int i1, int i2, int i3) {
+        boolean test = ly.emad.midad.core.TestMode.on(c);
+        if (cardTab == Integer.MIN_VALUE) cardTab = test ? -1 : 0;
+        String[] names = test ? new String[]{"الحرف", "المطوّل", "الشكل", "الكل"} : new String[]{"الحرف", "المطوّل", "الشكل"};
+        LinearLayout seg = Ui.hbox(c);
+        seg.setPadding(Ui.dp(c, 3), Ui.dp(c, 3), Ui.dp(c, 3), Ui.dp(c, 3));
+        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+        g.setCornerRadius(Ui.dp(c, 12));
+        g.setColor(0x33000000);
+        seg.setBackground(g);
+        for (int t = 0; t < names.length; t++) {
+            final int id = t == 3 ? -1 : t;
+            boolean on = cardTab == id;
+            TextView tv = Ui.text(c, names[t], 14, 700, on ? 0xFFFFFFFF : Ui.TEXT2);
+            tv.setGravity(android.view.Gravity.CENTER);
+            tv.setPadding(0, Ui.dp(c, 8), 0, Ui.dp(c, 8));
+            if (on) {
+                android.graphics.drawable.GradientDrawable b = new android.graphics.drawable.GradientDrawable();
+                b.setCornerRadius(Ui.dp(c, 9));
+                b.setColor(Ui.GOLD);
+                tv.setBackground(b);
+            }
+            tv.setContentDescription("تبويب " + names[t] + (on ? "، مختار" : ""));
+            tv.setOnClickListener(v -> { if (cardTab != id) { cardTab = id; refreshPanel(); scheduleOut(); } });
+            seg.addView(tv, Ui.lp(0, Ui.WRAP, 1));
+        }
+        int[][] ranges = {{i0, i1}, {i1, i2}, {i2, i3}};
+        for (int t = 0; t < 3; t++)
+            for (int i = ranges[t][0]; i < ranges[t][1]; i++)
+                card.getChildAt(i).setVisibility(cardTab == -1 || cardTab == t ? View.VISIBLE : View.GONE);
+        card.addView(seg, i0, Ui.lpm(Ui.MATCH, Ui.WRAP, c, 0, 4, 0, 8));
     }
 
     /** What the long-press slot shows open: the list or the command picker (null = what the key has). */
@@ -437,6 +477,30 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
         a.toast("رجع الزر كيف كان أول (الزر هذا بس)");
     }
 
+    @Override boolean hasUndo() { return true; }
+    @Override boolean canUndo() { return history != null && history.canUndo(); }
+    @Override boolean canRedo() { return history != null && history.canRedo(); }
+    @Override void undoStep() { undo(); }
+    @Override void redoStep() {
+        String j = history == null ? null : history.redo();
+        if (j == null) { a.toast("ما فيش شي ترجّعه"); return; }
+        show(j);
+        a.toast("رجّعنا الخطوة");
+    }
+
+    private void show(String j) {
+        work = Design.load(j);
+        if (sel != null && work.find(sel) == null) sel = null;
+        if (sel != null && !page.equals(EditOps.pageOf(work, sel))) sel = null;
+        longView = null;
+        d.put(Prefs.DESIGN, j);
+        canvas.show(work, page, sel, d);
+        refreshWarn();
+        refreshPanel();
+        scheduleOut();
+        a.refreshBar();
+    }
+
     private void undo() {
         String j = history.undo();
         if (j == null) { a.toast("ما فيش شي ترجعله"); return; }
@@ -449,6 +513,7 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
         refreshWarn();
         refreshPanel();
         scheduleOut();
+        a.refreshBar();
         a.toast("رجعنا خطوة");
     }
 

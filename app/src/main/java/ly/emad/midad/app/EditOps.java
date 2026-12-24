@@ -384,21 +384,36 @@ public final class EditOps {
 
         public History(String start) { now = start; }
 
-        /** The design changed to json: the old one goes on the stack (nothing when it did not really change). */
+        private final java.util.ArrayDeque<String> fwd = new java.util.ArrayDeque<>();
+
+        /** The design changed to json: the old one goes on the stack (nothing when it did not really change); a new change
+         *  ends what ↷ could bring back. */
         public void changed(String json) {
             if (json == null || json.equals(now)) return;
             if (now != null) back.push(now);
             while (back.size() > MAX) back.removeLast();
+            fwd.clear();
             now = json;
         }
 
         public boolean canUndo() { return !back.isEmpty(); }
+
+        public boolean canRedo() { return !fwd.isEmpty(); }
+
+        /** 3.1.3: ↷ brings back the step ↶ took (and that becomes the current one), or null. */
+        public String redo() {
+            if (fwd.isEmpty()) return null;
+            if (now != null) back.push(now);
+            now = fwd.pop();
+            return now;
+        }
 
         public int size() { return back.size(); }
 
         /** The design one step back (and that becomes the current one), or null. */
         public String undo() {
             if (back.isEmpty()) return null;
+            if (now != null) fwd.push(now);
             now = back.pop();
             return now;
         }

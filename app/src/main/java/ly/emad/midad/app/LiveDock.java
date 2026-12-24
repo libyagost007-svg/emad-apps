@@ -60,7 +60,7 @@ final class LiveDock extends LinearLayout {
         field.setBackground(Ui.outline(0x14FFFFFF, Ui.ga(0x44), Math.max(1, Ui.dp(c, 1)), Ui.dp(c, 14)));
         field.setPadding(Ui.dp(c, 14), Ui.dp(c, 8), Ui.dp(c, 14), Ui.dp(c, 8));
         field.setContentDescription("حقل التجربة");
-        field.setOnFocusChangeListener((v, has) -> { if (has) hidePhoneKeyboard(); });
+        field.setOnFocusChangeListener((v, has) -> { if (has) { hidePhoneKeyboard(); if (folded) setFolded(false); } });
         head.addView(field, Ui.lp(0, Ui.WRAP, 1));
         fold = Ui.small(c, "⌄", "إخفاء كيبورد التجربة", v -> setFolded(!folded));
         LinearLayout.LayoutParams fl = Ui.lp(Ui.WRAP, Ui.WRAP);
@@ -98,7 +98,7 @@ final class LiveDock extends LinearLayout {
     void setFolded(boolean f) {
         folded = f;
         holder.setVisibility(f ? GONE : VISIBLE);
-        fold.setText(f ? "⌃" : "⌄");
+        fold.setText(f ? "جرّب الكتابة ⌃" : "⌄");
         fold.setContentDescription(f ? "إظهار كيبورد التجربة" : "إخفاء كيبورد التجربة");
         if (f) kb.finish(); else kb.start(null);
     }

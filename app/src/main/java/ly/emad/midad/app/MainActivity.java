@@ -39,7 +39,8 @@ public final class MainActivity extends Activity {
     private Page page;
 
     // top bar
-    private TextView back, title, count, save;
+    private TextView back, title, count, save, undoBtn, redoBtn;
+    private Boolean foldedBeforeEditor;  // 3.1.3: the test keyboard folds on the key editor (one big keyboard), and comes back after
     // setup card
     private TextView step1State, step2State, readyLine;
     private View step1Btn, step2Btn;
@@ -188,6 +189,19 @@ public final class MainActivity extends Activity {
         LinearLayout.LayoutParams tl = Ui.lp(0, Ui.WRAP, 1);
         tl.setMarginStart(Ui.dp(this, 10));
         bar.addView(title, tl);
+        // 3.1.3 his words «زر التراجع نبيه فوق»: ↶ تراجع and ↷ beside «حفظ» on a page that has them (the key editor)
+        undoBtn = Ui.text(this, "↶ تراجع", 14, 700, Ui.TEXT);
+        undoBtn.setPadding(Ui.dp(this, 10), Ui.dp(this, 8), Ui.dp(this, 10), Ui.dp(this, 8));
+        undoBtn.setContentDescription("تراجع");
+        undoBtn.setOnClickListener(v -> { if (page != null) page.undoStep(); });
+        Ui.press(undoBtn);
+        bar.addView(undoBtn);
+        redoBtn = Ui.text(this, "↷", 17, 700, Ui.TEXT);
+        redoBtn.setPadding(Ui.dp(this, 8), Ui.dp(this, 6), Ui.dp(this, 8), Ui.dp(this, 6));
+        redoBtn.setContentDescription("إعادة");
+        redoBtn.setOnClickListener(v -> { if (page != null) page.redoStep(); });
+        Ui.press(redoBtn);
+        bar.addView(redoBtn);
         count = Ui.text(this, "", 11.5f, 600, Ui.WARN);
         count.setPadding(Ui.dp(this, 6), 0, Ui.dp(this, 6), 0);
         bar.addView(count);
@@ -208,6 +222,10 @@ public final class MainActivity extends Activity {
         boolean onPage = page != null;
         back.setVisibility(onPage ? View.VISIBLE : View.GONE);
         save.setVisibility(onPage ? View.VISIBLE : View.GONE);
+        boolean u = onPage && page.hasUndo();
+        undoBtn.setVisibility(u ? View.VISIBLE : View.GONE);
+        redoBtn.setVisibility(u ? View.VISIBLE : View.GONE);
+        if (u) { undoBtn.setAlpha(page.canUndo() ? 1f : 0.4f); redoBtn.setAlpha(page.canRedo() ? 1f : 0.4f); }
         title.setText(onPage ? page.title() : "مِداد");
         int n = draft.count();
         count.setVisibility(onPage && n > 0 ? View.VISIBLE : View.GONE);
@@ -463,6 +481,13 @@ public final class MainActivity extends Activity {
         View v = p.build();
         body.addView(v, new FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH));
         dock.setOff(false);
+        if ("editor".equals(id)) {
+            if (foldedBeforeEditor == null) foldedBeforeEditor = dock.folded();
+            dock.setFolded(true);
+        } else if (foldedBeforeEditor != null) {
+            dock.setFolded(foldedBeforeEditor);
+            foldedBeforeEditor = null;
+        }
         refreshBar();
     }
 
@@ -475,6 +500,7 @@ public final class MainActivity extends Activity {
         body.removeAllViews();
         if (home.getParent() != null) ((ViewGroup) home.getParent()).removeView(home);
         body.addView(home, new FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH));
+        if (foldedBeforeEditor != null) { dock.setFolded(foldedBeforeEditor); foldedBeforeEditor = null; }
         dock.setOff(true);
         refreshBar();
         checkSetup();

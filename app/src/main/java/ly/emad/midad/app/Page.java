@@ -30,6 +30,13 @@ abstract class Page {
 
     void onResume() { }
 
+    /** 3.1.3 (his words «زر التراجع نبيه فوق»): a page with ↶ / ↷ in the top bar. */
+    boolean hasUndo() { return false; }
+    boolean canUndo() { return false; }
+    boolean canRedo() { return false; }
+    void undoStep() { }
+    void redoStep() { }
+
     /** Back pressed while this page is open: true = handled here. */
     boolean onBack() { return false; }
 
