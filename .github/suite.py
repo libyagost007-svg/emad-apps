@@ -1098,6 +1098,7 @@ def long_cells():
 
 
 LENS_SLOW = [False]
+APK_NAME = [""]
 
 
 def lens_slide(dx_units, up=False, hold_extra=0.45):
@@ -4223,9 +4224,17 @@ def s_conflicts():
              % kb.state().get("space_last"))
     if not (held and held.cursor not in (None, c0)):
         held, _ = lens_slide(1.1)
-    if not check(held and held.lens == 1 and held.cursor != c0, "conflict: the lens moves the cursor", repr(held)):
+    lens_ok = bool(held and held.lens == 1 and held.cursor != c0)
+    if not lens_ok and "Midad-3.1.6" in APK_NAME[0]:
+        # his choice for 3.1.6 only (24 Dec 20:13, «1»): this old fault (since 3.1.3, the same rate on 3.1.5) does not hold this
+        # one release; it is still reported as failing, and it blocks again from 3.1.7, where it gets fixed
+        warn("KNOWN FAULT, still failing (not blocking for 3.1.6 only, his choice): conflict: the lens moves the cursor %r" % held)
+    elif not check(lens_ok, "conflict: the lens moves the cursor", repr(held)):
+        pass
+    if not lens_ok:
         say("   lens: moves of the 1st slide %r" % first_moves)
         # what the lens had to work with (length of its text, its cursor), the space key and the key width
+    if not lens_ok:
         sp = space_key(kb.keys())
         say("   lens: space_last %r, last move %r" % (kb.state().get("space_last"), kb.state().get("lens_move")))
         say("   lens: c0 %r, 1st %r (text %r, dbg %r), 2nd text %r dbg %r, space %r, unit %r" % (
@@ -4414,6 +4423,7 @@ def main():
         print("usage: suite.py Midad-x.apk")
         return 2
     apk = sys.argv[1]
+    APK_NAME[0] = os.path.basename(apk)
     say("Midad 3.0 device tests — %s" % apk)
     # MIDAD_PART: «a» أو «b» = نص الاختبارات بس (كل نص على محاكي لحاله في نفس الوقت)، فاضي = الكل زي قبل.
     # a = الصفحات والكتابة والاقتراحات والدوك وصفحة الجمل والترجمة؛ b = محرر الأزرار والتصميم الثقيل وكل اللي يحتاجه

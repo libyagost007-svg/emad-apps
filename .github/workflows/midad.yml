@@ -312,4 +312,7 @@ jobs:
         run: |
           gh release delete "midad-v$V" -y --cleanup-tag || true
           cp "Midad-$V-arm64.apk" "Midad-$V.apk"
-          gh release create "midad-v$V" "Midad-$V.apk" battery.json --target midad --title "مِداد $V" --notes "ملف التثبيت: Midad-$V.apk — نجحت كل الاختبارات" --latest=false
+          NOTES="ملف التثبيت: Midad-$V.apk — نجحت كل الاختبارات"
+          # 3.1.6 only (his choice, 24 Dec): published with one old fault still failing, named here
+          [ "$V" = "3.1.6" ] && NOTES="ملف التثبيت: Midad-$V.apk — نجحت كل الاختبارات عدا عيب قديم معروف منذ 3.1.3: على التصميم الثقيل قد لا يتحرك المؤشر عند الضغط المطوّل على المسافة والسحب (نحو سحبة من كل أربع). يُصلَح في 3.1.7."
+          gh release create "midad-v$V" "Midad-$V.apk" battery.json --target midad --title "مِداد $V" --notes "$NOTES" --latest=false
