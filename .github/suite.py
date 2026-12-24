@@ -4220,7 +4220,7 @@ def s_conflicts():
     if not check(held and held.lens == 1 and held.cursor != c0, "conflict: the lens moves the cursor", repr(held)):
         # what the lens had to work with (length of its text, its cursor), the space key and the key width
         sp = space_key(kb.keys())
-        say("   lens: space_last %r" % kb.state().get("space_last"))
+        say("   lens: space_last %r, last move %r" % (kb.state().get("space_last"), kb.state().get("lens_move")))
         say("   lens: c0 %r, 1st %r (text %r, dbg %r), 2nd text %r dbg %r, space %r, unit %r" % (
             c0, first and first.cursor, first and first.get("lens_text"), first and first.get("lens_dbg"),
             held and held.get("lens_text"), held and held.get("lens_dbg"), sp and (sp.cx, sp.w), kb.unit_w()))
@@ -4425,6 +4425,19 @@ def main():
         return 1 if FAILS else 0
     if A and os.environ.get("MIDAD_PREV_APK"):
         section("the last release with his data, before the update", s_upgrade_prep)
+    if os.environ.get("MIDAD_ONLY") == "lens":   # a quick look at the lens on the heavy design (commit «[only-lens]»), never a release
+        if section("install and enable", s_setup, apk):
+            learn_ids()
+            if section("key editor: move, save, reset, «تجاهل», save sheet", s_editor_basics, need=200) and \
+                    section("key editor: the heavy design", s_editor_heavy, need=240):
+                section("clipboard", s_clipboard, need=150)
+                section("themes and a key's own colour", s_themes)
+                section("conflicts on the heavy design", s_conflicts, need=90)
+                section("conflicts on the heavy design, again", s_conflicts, need=90)
+        say("\n%d passed, %d failed" % (NPASS[0], len(FAILS)))
+        if FAILS:
+            say("failed: " + " | ".join(FAILS))
+        return 1 if FAILS else 0
     if not section("install and enable", s_setup, apk):
         bad("cannot continue without the app")
     else:

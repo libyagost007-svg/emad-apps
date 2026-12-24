@@ -61,7 +61,7 @@ jobs:
       fail-fast: false
       matrix:
         part: [a, b1, b2]
-    env: { MIDAD_PART: "${{ matrix.part }}", MIDAD_ONLY: "${{ contains(github.event.head_commit.message, '[only-copy]') && 'copy' || '' }}" }
+    env: { MIDAD_PART: "${{ matrix.part }}", MIDAD_ONLY: "${{ contains(github.event.head_commit.message, '[only-copy]') && 'copy' || contains(github.event.head_commit.message, '[only-lens]') && 'lens' || '' }}" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4

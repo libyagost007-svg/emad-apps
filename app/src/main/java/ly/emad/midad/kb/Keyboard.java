@@ -164,6 +164,8 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     String otpNextLine = "-";
     /** Test lines: what the last code's auto-fill decision saw (never the code). */
     String otpAutoLine = "-";
+    /** Test lines: the lens's last move as the keyboard took it. */
+    String lensMoveLine = "-";
     public void writeTestLines() { out.schedule(); }
 
     /** The keyboard's own area (bar + keys) inside {@link #view()}: the IME's content and touch region. */
@@ -923,10 +925,12 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
             if (d == 0) break;
         }
         int delta = cur - was;
-        if (delta == 0) return;   // at the start or end: the cursor stays, nothing typed
+        lensMoveLine = steps + " logical " + logical + " rtl " + (rtl ? 1 : 0) + " dir " + dir + " from " + was + " delta " + delta
+                + " len " + all.length();
+        if (delta == 0) { out.schedule(); return; }   // at the start or end: the cursor stays, nothing typed
         lensCur = cur;
-        if (lensAbs0 >= 0) { lensPos = lensAbs0 + cur; editor.select(lensPos, lensPos); }
-        else editor.moveCursor(delta);
+        if (lensAbs0 >= 0) { lensPos = lensAbs0 + cur; lensMoveLine += " select " + lensPos + " " + (editor.select(lensPos, lensPos) ? 1 : 0); }
+        else { editor.moveCursor(delta); lensMoveLine += " move"; }
         fb.tick();
         showLens();
         out.schedule();
@@ -1349,6 +1353,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         s.append("lens ").append(lensActive && popups.lensShown() ? 1 : 0).append('\n');
         if (lensActive) s.append("lens_text ").append(lensText.length()).append(' ').append(lensCur).append('\n');
         if (lensActive) s.append("lens_dbg ").append(kv.lensDebug()).append('\n');
+        s.append("lens_move ").append(lensMoveLine).append('\n');
         if (lensActive && popups.lensShown()) {
             RectF lb = popups.lensBox();
             popups.getLocationOnScreen(loc);
