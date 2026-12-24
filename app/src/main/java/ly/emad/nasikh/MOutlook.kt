@@ -188,6 +188,8 @@ class SendService : AccessibilityService() {
         if (pkg == Outlook.pkg || pkg == packageName || pkg == "com.android.systemui") return true
         // منتقي الملفات وقت ما مِرسال يرفق ملف في رسالة أوتلوك
         if (Attach.picking) return true
+        // الماسح ولا منتقي ملفات الهاتف مفتوح من الرسالة: أي تطبيق إلا الشاشة الرئيسية
+        if (Attach.away) return pkg != home()
         val ime = runCatching { android.provider.Settings.Secure.getString(contentResolver, android.provider.Settings.Secure.DEFAULT_INPUT_METHOD) }.getOrNull()?.substringBefore('/')
         return pkg == ime
     }

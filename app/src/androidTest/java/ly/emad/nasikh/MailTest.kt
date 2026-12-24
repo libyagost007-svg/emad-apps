@@ -394,7 +394,7 @@ class MailTest : Base() {
         Thread.sleep(1500); dev.pressBack()
         until(20000, "ما رجعش للرد: ${Mail.problem}") { !Mail.scanning && Overlay.shown && Mail.scr == Mail.S.COMPOSE && Mail.busy == null }
         assertEquals(to0, Mail.to.toList()); assertTrue(Attach.items.isEmpty()); assertNull(Mail.problem); assertFalse(ScanAttach.active)
-        assertTrue("مِرسال يشوف رسالة أوتلوك بعد الرجعة", Bridge.isCompose())
+        until(8000, "مِرسال ما يشوفش رسالة أوتلوك بعد الرجعة") { Bridge.isCompose() }
         ins.runOnMainSync { Mail.end(c, null, quiet = true) }; until(10000, "الغطاء") { !Mail.on && !Overlay.shown }
     }
 
