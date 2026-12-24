@@ -1,0 +1,31 @@
+LAB turn o=1 read=0.000 outside_max=0 kept=98.66
+LAB turn o=2 read=0.000 outside_max=0 kept=98.66
+LAB turn o=3 read=0.000 outside_max=0 kept=98.73
+LAB turn o=4 read=0.000 outside_max=0 kept=98.73
+LAB turn o=5 read=0.000 outside_max=0 kept=98.73
+LAB turn o=6 read=0.000 outside_max=0 kept=98.73
+LAB turn o=7 read=0.000 outside_max=0 kept=98.66
+LAB turn o=8 read=0.000 outside_max=0 kept=98.66
+LAB exact12 kept=98.620 changed_far=0.0 ms=74.95521
+LAB rebuild pic=1_sand.jpg size=1600x1067 psnr=13.34 ms=2764 red_left=0 outside_max=0
+LAB rebuild pic=2_pagoda.jpg size=1600x1067 psnr=12.71 ms=2617 red_left=0 outside_max=0
+LAB rebuild pic=3_lantern.jpg size=1600x1092 psnr=11.76 ms=2701 red_left=0 outside_max=0
+LAB rebuild_all psnr=12.61 ms=2701
+LAB light screen_to_file=0.745
+LAB big file=big50.jpg open_ms=290 change_ms=2469 save_ms=625 peak_mb=727 kept=99.9495 mb=11
+LAB big file=big200.jpg open_ms=1212 change_ms=3365 save_ms=3583 peak_mb=1009 kept=99.9523 mb=78
+LAB things kinds_found=47/51 ms=91 outline_ms=1545
+LAB outline iou=0.989
+LAB real pic=1_sand.jpg page=false choices=3 share=0.007 ms=2577
+LAB real pic=2_pagoda.jpg page=false choices=3 share=0.036 ms=2492
+LAB real pic=3_lantern.jpg page=false choices=4 share=0.028 ms=2288
+LAB broken file=words.jpg said=true
+LAB broken file=empty.jpg said=true
+LAB broken file=head.jpg said=true
+LAB broken file=cut.jpg said=تعذّر فتح الصورة، قد يكون الملف تالفًا أو بصيغة غير مدعومة
+LAB odd file=one.png size=1x1 page=true
+LAB odd file=clear.png size=900x700 page=false
+LAB odd file=cmyk.jpg size=800x600 page=false
+LAB odd file=gray.jpg size=800x600 page=true
+LAB odd file=long.jpg size=6000x300 page=false
+LAB long ms=[2201, 1903, 1873, 1844, 1850, 1779, 1850, 1877, 1884, 1913, 1887, 1844, 1963, 1750, 1799] mb=[179, 220, 180, 211, 199, 478, 184, 489, 685, 521, 206, 189, 208, 221, 223] peak=813 kept=93.54

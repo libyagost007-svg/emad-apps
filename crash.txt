@@ -1,0 +1,220 @@
+12-24 12:10:18.099  4556  4556 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-24 12:10:18.116  4556  4556 I AndroidRuntime: Using default boot image
+12-24 12:10:18.116  4556  4556 I AndroidRuntime: Leaving lock profiling enabled
+12-24 12:10:18.237  4556  4556 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-24 12:10:18.239  1955  3288 I ActivityManager: Force stopping ly.emad.marsam appid=10146 user=0: start instr
+12-24 12:10:18.252  1955  1984 I ActivityManager: Start proc 4571:ly.emad.marsam/u0a146 for added application ly.emad.marsam
+12-24 12:10:18.255  4571  4571 I ly.emad.marsam: Late-enabling -Xcheck:jni
+12-24 12:10:18.268  4571  4571 E ly.emad.marsam: Unknown bits set in runtime_flags: 0x8000
+12-24 12:10:18.269  4571  4571 W ly.emad.marsam: Unexpected CPU variant for X86 using defaults: x86_64
+12-24 12:10:18.335  4571  4571 W ActivityThread: Package uses different ABI(s) than its instrumentation: package[ly.emad.marsam]: x86_64, null instrumentation[ly.emad.marsam.test]: null, null
+12-24 12:10:18.347  4571  4571 I ly.emad.marsam: The ClassLoaderContext is a special shared library.
+12-24 12:10:18.349  4571  4571 I ly.emad.marsam: The ClassLoaderContext is a special shared library.
+12-24 12:10:18.745  4571  4571 I ly.emad.marsam: The ClassLoaderContext is a special shared library.
+12-24 12:10:18.745  4571  4571 I ly.emad.marsam: The ClassLoaderContext is a special shared library.
+12-24 12:10:19.089  4571  4571 W ly.emad.marsam: Accessing hidden method Landroid/app/Instrumentation;->execStartActivity(Landroid/content/Context;Landroid/os/IBinder;Landroid/os/IBinder;Landroid/app/Activity;Landroid/content/Intent;ILandroid/os/Bundle;)Landroid/app/Instrumentation$ActivityResult; (greylist, linking, allowed)
+12-24 12:10:19.089  4571  4571 W ly.emad.marsam: Accessing hidden method Landroid/app/Instrumentation;->execStartActivity(Landroid/content/Context;Landroid/os/IBinder;Landroid/os/IBinder;Ljava/lang/String;Landroid/content/Intent;ILandroid/os/Bundle;)Landroid/app/Instrumentation$ActivityResult; (greylist, linking, allowed)
+12-24 12:10:19.307  4571  4620 I TestRunner: started: a_everyDirection(ly.emad.marsam.EngineTest)
+12-24 12:10:19.926  4571  4620 I MARSAM  : LAB turn o=1 read=0.000 outside_max=0 kept=98.66
+12-24 12:10:20.105  4571  4620 I MARSAM  : LAB turn o=2 read=0.000 outside_max=0 kept=98.66
+12-24 12:10:20.294  4571  4620 I MARSAM  : LAB turn o=3 read=0.000 outside_max=0 kept=98.73
+12-24 12:10:20.479  4571  4585 I ly.emad.marsam: Background young concurrent copying GC freed 9448512(179MB) AllocSpace objects, 11(22MB) LOS objects, 17% free, 28MB/34MB, paused 614us total 210.420ms
+12-24 12:10:20.579  4571  4620 I MARSAM  : LAB turn o=4 read=0.000 outside_max=0 kept=98.73
+12-24 12:10:20.852  4571  4620 I MARSAM  : LAB turn o=5 read=0.000 outside_max=0 kept=98.73
+12-24 12:10:21.141  4571  4620 I MARSAM  : LAB turn o=6 read=0.000 outside_max=0 kept=98.73
+12-24 12:10:21.413  2102  4656 W GCM     : Unexpected forwarded intent: Intent { act=android.intent.action.PACKAGE_ADDED dat=package:ly.emad.marsam flg=0x4000010 cmp=com.google.android.gms/.chimera.PersistentIntentOperationService (has extras) }
+12-24 12:10:21.415  2102  4253 W GCM     : Unexpected forwarded intent: Intent { act=android.intent.action.PACKAGE_ADDED dat=package:ly.emad.marsam flg=0x4000010 cmp=com.google.android.gms/.chimera.PersistentIntentOperationService (has extras) }
+12-24 12:10:21.420  4571  4620 I MARSAM  : LAB turn o=7 read=0.000 outside_max=0 kept=98.66
+12-24 12:10:21.477  2102  4656 W GCM     : Unexpected forwarded intent: Intent { act=android.intent.action.PACKAGE_ADDED dat=package:ly.emad.marsam.test flg=0x4000010 cmp=com.google.android.gms/.chimera.PersistentIntentOperationService (has extras) }
+12-24 12:10:21.480  2102  4656 W GCM     : Unexpected forwarded intent: Intent { act=android.intent.action.PACKAGE_ADDED dat=package:ly.emad.marsam.test flg=0x4000010 cmp=com.google.android.gms/.chimera.PersistentIntentOperationService (has extras) }
+12-24 12:10:21.663  4571  4620 I MARSAM  : LAB turn o=8 read=0.000 outside_max=0 kept=98.66
+12-24 12:10:21.664  4571  4620 I TestRunner: finished: a_everyDirection(ly.emad.marsam.EngineTest)
+12-24 12:10:21.675  4571  4620 I TestRunner: started: b_twelveMegapixels(ly.emad.marsam.EngineTest)
+12-24 12:10:21.851  1955  3686 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:ly.emad.marsam flg=0x4000010 (has extras) } to com.google.android.packageinstaller/com.android.packageinstaller.PackageInstalledReceiver
+12-24 12:10:21.852  1955  1983 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:ly.emad.marsam flg=0x4000010 (has extras) } to com.android.musicfx/.Compatibility$Receiver
+12-24 12:10:21.852  1955  1983 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:ly.emad.marsam flg=0x4000010 (has extras) } to com.google.android.apps.enterprise.dmagent/.AppUpdateReceiver
+12-24 12:10:21.853  1955  1983 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:ly.emad.marsam flg=0x4000010 (has extras) } to com.google.android.gms/.games.chimera.GamesSystemBroadcastReceiverProxy
+12-24 12:10:21.853  1955  1983 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:ly.emad.marsam flg=0x4000010 (has extras) } to com.google.android.gms/.gass.chimera.PackageChangeBroadcastReceiver
+12-24 12:10:21.855  1955  1983 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:ly.emad.marsam flg=0x4000010 (has extras) } to com.google.android.gms/.chimera.GmsIntentOperationService$PersistentTrustedReceiver
+12-24 12:10:21.855  1955  1983 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:ly.emad.marsam flg=0x4000010 (has extras) } to com.google.android.googlequicksearchbox/com.google.android.apps.gsa.googlequicksearchbox.GelStubAppWatcher
+12-24 12:10:21.855  1955  1983 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:ly.emad.marsam flg=0x4000010 (has extras) } to com.google.android.ims/.receivers.RcsAutoStartReceiver
+12-24 12:10:22.196  4571  4620 I MARSAM  : LAB exact12 kept=98.620 changed_far=0.0 ms=74.95521
+12-24 12:10:22.198  4571  4620 I TestRunner: finished: b_twelveMegapixels(ly.emad.marsam.EngineTest)
+12-24 12:10:22.199  4571  4620 I TestRunner: started: c_wideColours(ly.emad.marsam.EngineTest)
+12-24 12:10:22.324  1955  3677 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:ly.emad.marsam.test flg=0x4000010 (has extras) } to com.google.android.packageinstaller/com.android.packageinstaller.PackageInstalledReceiver
+12-24 12:10:22.325  1955  1983 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:ly.emad.marsam.test flg=0x4000010 (has extras) } to com.android.musicfx/.Compatibility$Receiver
+12-24 12:10:22.325  1955  1983 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:ly.emad.marsam.test flg=0x4000010 (has extras) } to com.google.android.apps.enterprise.dmagent/.AppUpdateReceiver
+12-24 12:10:22.325  1955  1983 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:ly.emad.marsam.test flg=0x4000010 (has extras) } to com.google.android.gms/.games.chimera.GamesSystemBroadcastReceiverProxy
+12-24 12:10:22.325  1955  1983 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:ly.emad.marsam.test flg=0x4000010 (has extras) } to com.google.android.gms/.gass.chimera.PackageChangeBroadcastReceiver
+12-24 12:10:22.325  1955  1983 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:ly.emad.marsam.test flg=0x4000010 (has extras) } to com.google.android.gms/.chimera.GmsIntentOperationService$PersistentTrustedReceiver
+12-24 12:10:22.325  1955  1983 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:ly.emad.marsam.test flg=0x4000010 (has extras) } to com.google.android.googlequicksearchbox/com.google.android.apps.gsa.googlequicksearchbox.GelStubAppWatcher
+12-24 12:10:22.325  1955  1983 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:ly.emad.marsam.test flg=0x4000010 (has extras) } to com.google.android.ims/.receivers.RcsAutoStartReceiver
+12-24 12:10:24.020  2323  4771 I ChromeSync: [Sync,SyncIntentOperation] Handling the intent: Intent { act=android.intent.action.PACKAGE_ADDED dat=package:ly.emad.marsam flg=0x4000010 cmp=com.google.android.gms/.chimera.GmsIntentOperationService (has extras) }.
+12-24 12:10:24.259  2323  4768 I FontLog : Package ly.emad.marsam has no metadata [CONTEXT service_id=132 ]
+12-24 12:10:24.588  4571  4823 D ProfileInstaller: Installing profile for ly.emad.marsam
+12-24 12:10:24.844  2323  4771 I ChromeSync: [Persistence,AffiliationManager] One of affiliation or grouping data for android://TflWOMNrL4IetrVCVGuVI1iw1W03VF2G5BgTP1GmJXqYHPWTA_YkIYTI17SCVNQIw79ommmDEPvh06fiMnH--g==@ly.emad.marsam/ was not found. Marking affiliation data as stale...
+12-24 12:10:25.002  4571  4620 I TestRunner: finished: c_wideColours(ly.emad.marsam.EngineTest)
+12-24 12:10:25.012  4571  4620 I TestRunner: started: d_rebuild(ly.emad.marsam.EngineTest)
+12-24 12:10:25.345  4571  4585 I ly.emad.marsam: Background concurrent copying GC freed 107(29KB) AllocSpace objects, 5(27MB) LOS objects, 27% free, 15MB/21MB, paused 3.504ms total 119.661ms
+12-24 12:10:25.511  2323  4806 I ChromeSync: [Sync,SyncIntentOperation] Handling the intent: Intent { act=android.intent.action.PACKAGE_ADDED dat=package:ly.emad.marsam.test flg=0x4000010 cmp=com.google.android.gms/.chimera.GmsIntentOperationService (has extras) }.
+12-24 12:10:25.515  2323  4821 I FontLog : Package ly.emad.marsam.test has no metadata [CONTEXT service_id=132 ]
+12-24 12:10:26.029  2323  4806 I ChromeSync: [Persistence,AffiliationManager] One of affiliation or grouping data for android://TflWOMNrL4IetrVCVGuVI1iw1W03VF2G5BgTP1GmJXqYHPWTA_YkIYTI17SCVNQIw79ommmDEPvh06fiMnH--g==@ly.emad.marsam.test/ was not found. Marking affiliation data as stale...
+12-24 12:10:26.225  4571  4585 I ly.emad.marsam: Background concurrent copying GC freed 89(34KB) AllocSpace objects, 1(4100KB) LOS objects, 24% free, 18MB/24MB, paused 512us total 101.542ms
+12-24 12:10:28.461  4571  4620 I MARSAM  : LAB rebuild pic=1_sand.jpg size=1600x1067 psnr=13.34 ms=2764 red_left=0 outside_max=0
+12-24 12:10:31.503  4571  4585 I ly.emad.marsam: Background concurrent copying GC freed 478426(8879KB) AllocSpace objects, 5(32MB) LOS objects, 29% free, 14MB/20MB, paused 11.557ms total 43.017ms
+12-24 12:10:31.570  4571  4585 I ly.emad.marsam: Background concurrent copying GC freed 1023575(15MB) AllocSpace objects, 0(0B) LOS objects, 33% free, 12MB/18MB, paused 8.959ms total 26.913ms
+12-24 12:10:31.624  4571  4620 I MARSAM  : LAB rebuild pic=2_pagoda.jpg size=1600x1067 psnr=12.71 ms=2617 red_left=0 outside_max=0
+12-24 12:10:34.576  4571  4585 I ly.emad.marsam: Background concurrent copying GC freed 1380316(25MB) AllocSpace objects, 10(29MB) LOS objects, 14% free, 35MB/41MB, paused 11.892ms total 93.329ms
+12-24 12:10:34.836  4571  4620 I MARSAM  : LAB rebuild pic=3_lantern.jpg size=1600x1092 psnr=11.76 ms=2701 red_left=0 outside_max=0
+12-24 12:10:34.840  4571  4620 I MARSAM  : LAB rebuild_all psnr=12.61 ms=2701
+12-24 12:10:34.859  4571  4620 I TestRunner: finished: d_rebuild(ly.emad.marsam.EngineTest)
+12-24 12:10:34.869  4571  4620 I TestRunner: started: e_lightAndUndo(ly.emad.marsam.EngineTest)
+12-24 12:10:35.412  4571  4620 I MARSAM  : LAB light screen_to_file=0.745
+12-24 12:10:35.894  4571  4620 I TestRunner: finished: e_lightAndUndo(ly.emad.marsam.EngineTest)
+12-24 12:10:35.896  4571  4620 I TestRunner: started: f_twoHundredMegapixels(ly.emad.marsam.EngineTest)
+12-24 12:10:35.900  4571  5237 I ly.emad.marsam: Using smaps_rollup for pss collection
+12-24 12:10:38.611  4571  4585 I ly.emad.marsam: Background concurrent copying GC freed 20(32KB) AllocSpace objects, 10(27MB) LOS objects, 51% free, 1439KB/2975KB, paused 5.083ms total 33.235ms
+12-24 12:10:39.737  4571  4620 I MARSAM  : LAB big file=big50.jpg open_ms=290 change_ms=2469 save_ms=625 peak_mb=727 kept=99.9495 mb=11
+12-24 12:10:49.686  4571  4620 I MARSAM  : LAB big file=big200.jpg open_ms=1212 change_ms=3365 save_ms=3583 peak_mb=1009 kept=99.9523 mb=78
+12-24 12:10:49.698  4571  4620 I TestRunner: finished: f_twoHundredMegapixels(ly.emad.marsam.EngineTest)
+12-24 12:10:49.700  4571  4620 I TestRunner: started: g_things(ly.emad.marsam.EngineTest)
+12-24 12:10:49.820  4571  4585 I ly.emad.marsam: Background young concurrent copying GC freed 2974(109KB) AllocSpace objects, 2(9932KB) LOS objects, 0% free, 15MB/15MB, paused 11.014ms total 42.066ms
+12-24 12:10:49.965  4571  4585 I ly.emad.marsam: Background concurrent copying GC freed 495(43KB) AllocSpace objects, 5(12MB) LOS objects, 38% free, 9932KB/15MB, paused 8.976ms total 49.469ms
+12-24 12:10:54.069  4571  4585 I ly.emad.marsam: Background concurrent copying GC freed 1090(47KB) AllocSpace objects, 9(10184KB) LOS objects, 38% free, 10010KB/15MB, paused 28.006ms total 87.244ms
+12-24 12:10:54.136  1955  6701 I PackageManager.DexOptimizer: Running dexopt (dexoptNeeded=1) on: /data/app/ly.emad.marsam.test-db6Svivg2VXfKkp1ft2ppg==/base.apk pkg=ly.emad.marsam.test isa=x86_64 dexoptFlags=boot_complete,debuggable,public,enable_hidden_api_checks targetFilter=verify oatDir=/data/app/ly.emad.marsam.test-db6Svivg2VXfKkp1ft2ppg==/oat classLoaderContext=PCL[]{PCL[/system/framework/android.test.mock.jar]{PCL[/system/framework/android.test.base.jar]}#PCL[/system/framework/android.test.runner.jar]{PCL[/system/framework/android.test.base.jar]#PCL[/system/framework/android.test.mock.jar]{PCL[/system/framework/android.test.base.jar]}}}
+12-24 12:10:54.138  1792  1792 V installd: DexInv: --- BEGIN '/data/app/ly.emad.marsam.test-db6Svivg2VXfKkp1ft2ppg==/base.apk' ---
+12-24 12:10:54.362  6709  6709 I dex2oat : /apex/com.android.runtime/bin/dex2oat --input-vdex-fd=-1 --output-vdex-fd=10 --resolve-startup-const-strings=true --max-image-block-size=524288 --compiler-filter=verify --debuggable --classpath-dir=/data/app/ly.emad.marsam.test-db6Svivg2VXfKkp1ft2ppg== --class-loader-context=PCL[]{PCL[/system/framework/android.test.mock.jar]{PCL[/system/framework/android.test.base.jar]}#PCL[/system/framework/android.test.runner.jar]{PCL[/system/framework/android.test.base.jar]#PCL[/system/framework/android.test.mock.jar]{PCL[/system/framework/android.test.base.jar]}}} --generate-mini-debug-info --compact-dex-level=none --compilation-reason=boot
+12-24 12:10:54.449  4571  4585 I ly.emad.marsam: Background concurrent copying GC freed 1221(50KB) AllocSpace objects, 16(17MB) LOS objects, 49% free, 6082KB/11MB, paused 495us total 143.616ms
+12-24 12:10:55.120  1792  1792 V installd: DexInv: --- END '/data/app/ly.emad.marsam.test-db6Svivg2VXfKkp1ft2ppg==/base.apk' (success) ---
+12-24 12:10:55.780  1955  6701 I PackageManager.DexOptimizer: Running dexopt (dexoptNeeded=1) on: /data/app/ly.emad.marsam-oyMhZIPLe4ARn3-rtV5cQw==/base.apk pkg=ly.emad.marsam isa=x86_64 dexoptFlags=boot_complete,debuggable,public,enable_hidden_api_checks targetFilter=verify oatDir=/data/app/ly.emad.marsam-oyMhZIPLe4ARn3-rtV5cQw==/oat classLoaderContext=PCL[]
+12-24 12:10:55.782  1792  1792 V installd: DexInv: --- BEGIN '/data/app/ly.emad.marsam-oyMhZIPLe4ARn3-rtV5cQw==/base.apk' ---
+12-24 12:10:55.853  6734  6734 I dex2oat : /apex/com.android.runtime/bin/dex2oat --input-vdex-fd=-1 --output-vdex-fd=10 --resolve-startup-const-strings=true --max-image-block-size=524288 --compiler-filter=verify --debuggable --classpath-dir=/data/app/ly.emad.marsam-oyMhZIPLe4ARn3-rtV5cQw== --class-loader-context=PCL[] --generate-mini-debug-info --compact-dex-level=none --compilation-reason=boot
+12-24 12:10:55.887  4571  4585 I ly.emad.marsam: Background concurrent copying GC freed 241(33KB) AllocSpace objects, 4(4592KB) LOS objects, 32% free, 12MB/18MB, paused 8.525ms total 66.090ms
+12-24 12:10:56.472  4571  4585 I ly.emad.marsam: Background concurrent copying GC freed 16(31KB) AllocSpace objects, 0(0B) LOS objects, 15% free, 33MB/39MB, paused 20.854ms total 143.774ms
+12-24 12:10:57.603  4571  4620 I MARSAM  : LAB things kinds_found=47/51 ms=91 outline_ms=1545
+12-24 12:10:57.608  4571  4620 I TestRunner: finished: g_things(ly.emad.marsam.EngineTest)
+12-24 12:10:57.613  4571  4620 I TestRunner: started: h_outline(ly.emad.marsam.EngineTest)
+12-24 12:10:59.402  4571  4620 I MARSAM  : LAB outline iou=0.989
+12-24 12:10:59.405  4571  4620 I TestRunner: finished: h_outline(ly.emad.marsam.EngineTest)
+12-24 12:10:59.406  4571  4620 I TestRunner: started: k_realThings(ly.emad.marsam.EngineTest)
+12-24 12:11:00.748  4571  4620 I MARSAM  : gate read=0 letters=0 area=0.0 found=3 foundArea=0.0021343045 on=0 sheet=0.5681912 paper=0.014994131 inside=0.002817919 -> photo
+12-24 12:11:02.607  1792  1792 V installd: DexInv: --- END '/data/app/ly.emad.marsam-oyMhZIPLe4ARn3-rtV5cQw==/base.apk' (success) ---
+12-24 12:11:02.707  1955  6701 I BackgroundDexOptService: Pinning optimized code {ly.emad.marsam.test, ly.emad.marsam}
+12-24 12:11:05.170  4571  4620 I MARSAM  : LAB real pic=1_sand.jpg page=false choices=3 share=0.007 ms=2577
+12-24 12:11:06.107  4571  4620 I MARSAM  : gate read=0 letters=0 area=0.0 found=1 foundArea=0.0012011245 on=0 sheet=0.6748452 paper=0.0045627933 inside=0.0016902515 -> photo
+12-24 12:11:10.301  4571  4620 I MARSAM  : LAB real pic=2_pagoda.jpg page=false choices=3 share=0.036 ms=2492
+12-24 12:11:11.017  4571  4620 I MARSAM  : gate read=0 letters=0 area=0.0 found=0 foundArea=0.0 on=0 sheet=0.56700796 paper=0.0036697248 inside=1.230315E-4 -> photo
+12-24 12:11:14.616  4571  4620 I MARSAM  : LAB real pic=3_lantern.jpg page=false choices=4 share=0.028 ms=2288
+12-24 12:11:14.618  4571  4620 I TestRunner: finished: k_realThings(ly.emad.marsam.EngineTest)
+12-24 12:11:14.623  4571  4620 I TestRunner: started: a_brokenFiles(ly.emad.marsam.CaseTest)
+12-24 12:11:14.637  4571  4620 I MARSAM  : LAB broken file=words.jpg said=true
+12-24 12:11:14.640  4571  4620 I MARSAM  : LAB broken file=empty.jpg said=true
+12-24 12:11:14.649  4571  4620 I MARSAM  : LAB broken file=head.jpg said=true
+12-24 12:11:14.659  4571  4620 I MARSAM  : LAB broken file=cut.jpg said=تعذّر فتح الصورة، قد يكون الملف تالفًا أو بصيغة غير مدعومة
+12-24 12:11:14.668  4571  4620 I TestRunner: finished: a_brokenFiles(ly.emad.marsam.CaseTest)
+12-24 12:11:14.671  4571  4620 I TestRunner: started: b_oddPictures(ly.emad.marsam.CaseTest)
+12-24 12:11:14.696  4571  4620 I MARSAM  : gate read=0 letters=0 area=0.0 found=0 foundArea=0.0 on=0 sheet=0.0 paper=0.0 inside=0.0 -> الصورة أصغر من أن تُفحص
+12-24 12:11:14.780  4571  4620 I MARSAM  : LAB odd file=one.png size=1x1 page=true
+12-24 12:11:15.223  4571  4620 I MARSAM  : gate read=0 letters=0 area=0.0 found=0 foundArea=0.0 on=0 sheet=0.0 paper=0.0 inside=0.0 -> photo
+12-24 12:11:17.096  4571  4620 I MARSAM  : LAB odd file=clear.png size=900x700 page=false
+12-24 12:11:17.386  4571  4620 I MARSAM  : gate read=0 letters=0 area=0.0 found=0 foundArea=0.0 on=0 sheet=0.0 paper=0.0 inside=0.0 -> photo
+12-24 12:11:19.178  4571  4620 I MARSAM  : LAB odd file=cmyk.jpg size=800x600 page=false
+12-24 12:11:19.422  4571  4620 I MARSAM  : gate read=0 letters=0 area=0.0 found=0 foundArea=0.0 on=0 sheet=0.0 paper=0.98546875 inside=0.0 -> خلفيتها تشبه الورق
+12-24 12:11:21.236  4571  4620 I MARSAM  : LAB odd file=gray.jpg size=800x600 page=true
+12-24 12:11:21.307  4571  4620 I MARSAM  : gate read=0 letters=0 area=0.0 found=0 foundArea=0.0 on=0 sheet=0.0 paper=0.4888672 inside=0.0 -> photo
+12-24 12:11:23.487  4571  4620 I MARSAM  : LAB odd file=long.jpg size=6000x300 page=false
+12-24 12:11:23.489  4571  4620 I TestRunner: finished: b_oddPictures(ly.emad.marsam.CaseTest)
+12-24 12:11:23.490  4571  4620 I TestRunner: started: c_seeThrough(ly.emad.marsam.CaseTest)
+12-24 12:11:23.513  4571  4620 I TestRunner: finished: c_seeThrough(ly.emad.marsam.CaseTest)
+12-24 12:11:23.515  4571  4620 I TestRunner: started: d_closedApp(ly.emad.marsam.CaseTest)
+12-24 12:11:26.624  4571  4620 I TestRunner: finished: d_closedApp(ly.emad.marsam.CaseTest)
+12-24 12:11:26.626  4571  4620 I TestRunner: started: e_longSession(ly.emad.marsam.CaseTest)
+12-24 12:11:29.451  4571  4620 I ly.emad.marsam: Explicit concurrent copying GC freed 274(38KB) AllocSpace objects, 6(14MB) LOS objects, 50% free, 1476KB/3012KB, paused 365us total 4.147ms
+12-24 12:11:31.361  4571  4620 I ly.emad.marsam: Explicit concurrent copying GC freed 95(32KB) AllocSpace objects, 6(14MB) LOS objects, 50% free, 1477KB/3013KB, paused 360us total 3.695ms
+12-24 12:11:33.244  4571  4620 I ly.emad.marsam: Explicit concurrent copying GC freed 116(32KB) AllocSpace objects, 6(14MB) LOS objects, 50% free, 1478KB/3014KB, paused 416us total 3.976ms
+12-24 12:11:35.100  4571  4620 I ly.emad.marsam: Explicit concurrent copying GC freed 137(32KB) AllocSpace objects, 6(14MB) LOS objects, 50% free, 1478KB/3014KB, paused 463us total 4.081ms
+12-24 12:11:36.961  4571  4620 I ly.emad.marsam: Explicit concurrent copying GC freed 161(32KB) AllocSpace objects, 11(30MB) LOS objects, 50% free, 1479KB/3015KB, paused 553us total 6.592ms
+12-24 12:11:38.749  4571  4620 I ly.emad.marsam: Explicit concurrent copying GC freed 185(32KB) AllocSpace objects, 11(30MB) LOS objects, 50% free, 1479KB/3015KB, paused 391us total 4.520ms
+12-24 12:11:40.612  4571  4620 I ly.emad.marsam: Explicit concurrent copying GC freed 206(32KB) AllocSpace objects, 11(30MB) LOS objects, 50% free, 1480KB/3016KB, paused 417us total 4.487ms
+12-24 12:11:42.504  4571  4620 I ly.emad.marsam: Explicit concurrent copying GC freed 221(32KB) AllocSpace objects, 6(14MB) LOS objects, 50% free, 1481KB/3017KB, paused 415us total 9.522ms
+12-24 12:11:42.521  4571  4600 I ly.emad.marsam: Waiting for a blocking GC ProfileSaver
+12-24 12:11:44.398  4571  4620 I ly.emad.marsam: Explicit concurrent copying GC freed 245(32KB) AllocSpace objects, 9(23MB) LOS objects, 50% free, 1481KB/3017KB, paused 441us total 4.240ms
+12-24 12:11:46.331  4571  4620 I ly.emad.marsam: Explicit concurrent copying GC freed 267(32KB) AllocSpace objects, 11(30MB) LOS objects, 50% free, 1482KB/3018KB, paused 371us total 4.235ms
+12-24 12:11:48.233  4571  4620 I ly.emad.marsam: Explicit concurrent copying GC freed 288(32KB) AllocSpace objects, 9(23MB) LOS objects, 50% free, 1483KB/3019KB, paused 474us total 4.410ms
+12-24 12:11:50.087  4571  4620 I ly.emad.marsam: Explicit concurrent copying GC freed 308(32KB) AllocSpace objects, 9(23MB) LOS objects, 50% free, 1483KB/3019KB, paused 425us total 4.481ms
+12-24 12:11:52.059  4571  4620 I ly.emad.marsam: Explicit concurrent copying GC freed 329(32KB) AllocSpace objects, 11(30MB) LOS objects, 50% free, 1484KB/3020KB, paused 392us total 4.122ms
+12-24 12:11:53.819  4571  4620 I ly.emad.marsam: Explicit concurrent copying GC freed 350(32KB) AllocSpace objects, 11(30MB) LOS objects, 50% free, 1485KB/3021KB, paused 404us total 4.225ms
+12-24 12:11:55.629  4571  4620 I ly.emad.marsam: Explicit concurrent copying GC freed 372(32KB) AllocSpace objects, 11(30MB) LOS objects, 50% free, 1485KB/3021KB, paused 416us total 4.224ms
+12-24 12:11:55.833  4571  4620 I MARSAM  : LAB long ms=[2201, 1903, 1873, 1844, 1850, 1779, 1850, 1877, 1884, 1913, 1887, 1844, 1963, 1750, 1799] mb=[179, 220, 180, 211, 199, 478, 184, 489, 685, 521, 206, 189, 208, 221, 223] peak=813 kept=93.54
+12-24 12:11:55.834  4571  4620 I TestRunner: finished: e_longSession(ly.emad.marsam.CaseTest)
+12-24 12:11:55.836  4571  4620 I TestRunner: started: f_together(ly.emad.marsam.CaseTest)
+12-24 12:11:57.471  4571  7776 W ly.emad.marsam: Long monitor contention with owner Thread-6 (7774) at int java.nio.Buffer.nextPutIndex()(Buffer.java:535) waiters=1 in java.lang.Object ly.emad.marsam.Models.use(android.content.Context, ly.emad.marsam.Models$Net, kotlin.jvm.functions.Function1) for 667ms
+12-24 12:11:57.597  4571  7774 W ly.emad.marsam: Long monitor contention with owner Thread-7 (7775) at java.lang.Object ly.emad.marsam.Models.use(android.content.Context, ly.emad.marsam.Models$Net, kotlin.jvm.functions.Function1)(Models.kt:-1) waiters=1 in java.lang.Object ly.emad.marsam.Models.use(android.content.Context, ly.emad.marsam.Models$Net, kotlin.jvm.functions.Function1) for 518ms
+12-24 12:11:57.667  4571  7775 W ly.emad.marsam: Long monitor contention with owner Thread-8 (7776) at java.lang.Object ly.emad.marsam.Models.use(android.content.Context, ly.emad.marsam.Models$Net, kotlin.jvm.functions.Function1)(Models.kt:-1) waiters=1 in java.lang.Object ly.emad.marsam.Models.use(android.content.Context, ly.emad.marsam.Models$Net, kotlin.jvm.functions.Function1) for 185ms
+12-24 12:11:58.201  4571  7774 W ly.emad.marsam: Long monitor contention with owner Thread-7 (7775) at java.lang.Object ly.emad.marsam.Models.use(android.content.Context, ly.emad.marsam.Models$Net, kotlin.jvm.functions.Function1)(Models.kt:-1) waiters=1 in java.lang.Object ly.emad.marsam.Models.use(android.content.Context, ly.emad.marsam.Models$Net, kotlin.jvm.functions.Function1) for 268ms
+12-24 12:11:58.205  4571  7775 W ly.emad.marsam: Long monitor contention with owner Thread-8 (7776) at java.lang.Object ly.emad.marsam.Models.use(android.content.Context, ly.emad.marsam.Models$Net, kotlin.jvm.functions.Function1)(Models.kt:-1) waiters=1 in java.lang.Object ly.emad.marsam.Models.use(android.content.Context, ly.emad.marsam.Models$Net, kotlin.jvm.functions.Function1) for 168ms
+12-24 12:11:59.381  4571  7774 W ly.emad.marsam: Long monitor contention with owner Thread-7 (7775) at java.lang.Object ly.emad.marsam.Models.use(android.content.Context, ly.emad.marsam.Models$Net, kotlin.jvm.functions.Function1)(Models.kt:-1) waiters=0 in java.lang.Object ly.emad.marsam.Models.use(android.content.Context, ly.emad.marsam.Models$Net, kotlin.jvm.functions.Function1) for 106ms
+12-24 12:12:00.074  4571  4585 I ly.emad.marsam: Background young concurrent copying GC freed 39(47KB) AllocSpace objects, 1(5308KB) LOS objects, 0% free, 90MB/90MB, paused 6.652ms total 32.965ms
+12-24 12:12:00.341  4571  7775 W ly.emad.marsam: Long monitor contention with owner Thread-6 (7774) at java.lang.Object ly.emad.marsam.Models.use(android.content.Context, ly.emad.marsam.Models$Net, kotlin.jvm.functions.Function1)(Models.kt:-1) waiters=0 in java.lang.Object ly.emad.marsam.Models.use(android.content.Context, ly.emad.marsam.Models$Net, kotlin.jvm.functions.Function1) for 273ms
+12-24 12:12:01.813  4571  4620 I TestRunner: finished: f_together(ly.emad.marsam.CaseTest)
+12-24 12:12:01.815  4571  4620 I TestRunner: started: g_designs(ly.emad.marsam.CaseTest)
+12-24 12:12:01.975  4571  4620 I TestRunner: finished: g_designs(ly.emad.marsam.CaseTest)
+12-24 12:12:01.977  4571  4620 I TestRunner: started: h_turnedAndRestored(ly.emad.marsam.CaseTest)
+12-24 12:12:02.065  1955  3687 I ActivityTaskManager: START u0 {act=android.intent.action.SEND typ=image/jpeg flg=0x10008001 cmp=ly.emad.marsam/.MainActivity clip={image/jpeg U:file:///data/user/0/ly.emad.marsam/cache/lab/turn.jpg} (has extras)} from uid 10146
+12-24 12:12:02.110  4571  4571 W RenderThread: type=1400 audit(0.0:49): avc: denied { write } for name="property_service" dev="tmpfs" ino=7451 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:property_socket:s0 tclass=sock_file permissive=0 app=ly.emad.marsam
+12-24 12:12:02.184  4571  4571 D LifecycleMonitor: Lifecycle status change: ly.emad.marsam.MainActivity@d1e590c in: PRE_ON_CREATE
+12-24 12:12:02.356  4571  4571 D LifecycleMonitor: Lifecycle status change: ly.emad.marsam.MainActivity@d1e590c in: CREATED
+12-24 12:12:02.357  4571  4571 D LifecycleMonitor: Lifecycle status change: ly.emad.marsam.MainActivity@d1e590c in: STARTED
+12-24 12:12:02.357  4571  4571 D LifecycleMonitor: Lifecycle status change: ly.emad.marsam.MainActivity@d1e590c in: RESUMED
+12-24 12:12:02.518  4571  4620 D UiDevice: Waiting 10000ms for SearchCondition[hasObject=BySelector [PKG='\Qly.emad.marsam\E']].
+12-24 12:12:02.518  4571  4620 D UiDevice: Searching for node with selector: BySelector [PKG='\Qly.emad.marsam\E'].
+12-24 12:12:03.217  4571  4571 W ly.emad.marsam: Accessing hidden method Landroid/view/View;->getViewRootImpl()Landroid/view/ViewRootImpl; (greylist, reflection, allowed)
+12-24 12:12:03.217  4571  4571 W ly.emad.marsam: Accessing hidden field Landroid/view/View$AttachInfo;->mVisibleInsets:Landroid/graphics/Rect; (greylist, reflection, allowed)
+12-24 12:12:03.217  4571  4571 W ly.emad.marsam: Accessing hidden field Landroid/view/ViewRootImpl;->mAttachInfo:Landroid/view/View$AttachInfo; (greylist, reflection, allowed)
+12-24 12:12:03.389  4571  7848 I MARSAM  : gate read=0 letters=0 area=0.0 found=0 foundArea=0.0 on=0 sheet=0.5971396 paper=0.0 inside=0.0 -> photo
+12-24 12:12:03.482  4571  4620 D UiDevice: Searching for node with selector: BySelector [PKG='\Qly.emad.marsam\E'].
+12-24 12:12:03.876  1955  1982 I ActivityTaskManager: Displayed ly.emad.marsam/.MainActivity: +1s804ms
+12-24 12:12:03.930  4571  4620 D UiDevice: Searching for node with selector: BySelector [PKG='\Qly.emad.marsam\E'].
+12-24 12:12:04.078  4571  4620 D UiDevice: Searching for node with selector: BySelector [PKG='\Qly.emad.marsam\E'].
+12-24 12:12:04.267  4571  4585 I ly.emad.marsam: Background concurrent copying GC freed 13422(976KB) AllocSpace objects, 8(43MB) LOS objects, 28% free, 15MB/21MB, paused 9.464ms total 193.045ms
+12-24 12:12:12.888  4571  4620 W ly.emad.marsam: Accessing hidden method Landroid/view/MotionEvent;->setDisplayId(I)V (greylist, reflection, allowed)
+12-24 12:12:14.594  1955  3687 I ActivityTaskManager: START u0 {flg=0x10008000 cmp=ly.emad.marsam/.MainActivity} from uid 10146
+12-24 12:12:14.600  4571  4571 D LifecycleMonitor: Lifecycle status change: ly.emad.marsam.MainActivity@d1e590c in: PAUSED
+12-24 12:12:14.607  4571  4571 D LifecycleMonitor: Lifecycle status change: ly.emad.marsam.MainActivity@db32268 in: PRE_ON_CREATE
+12-24 12:12:14.610  4571  4571 D LifecycleMonitor: Lifecycle status change: ly.emad.marsam.MainActivity@db32268 in: CREATED
+12-24 12:12:14.611  4571  4620 D UiDevice: Waiting 10000ms for SearchCondition[hasObject=BySelector [PKG='\Qly.emad.marsam\E']].
+12-24 12:12:14.611  4571  4620 D UiDevice: Searching for node with selector: BySelector [PKG='\Qly.emad.marsam\E'].
+12-24 12:12:14.612  4571  4571 D LifecycleMonitor: Lifecycle status change: ly.emad.marsam.MainActivity@db32268 in: STARTED
+12-24 12:12:14.612  4571  4571 D LifecycleMonitor: Lifecycle status change: ly.emad.marsam.MainActivity@db32268 in: RESUMED
+12-24 12:12:14.860  4571  4620 W ByMatcher: Node returned null child: android.view.accessibility.AccessibilityNodeInfo@80006cc8; boundsInParent: Rect(0, 0 - 1080, 2400); boundsInScreen: Rect(0, 0 - 1080, 2400); packageName: ly.emad.marsam; className: android.widget.FrameLayout; text: null; error: null; maxTextLength: -1; contentDescription: null; tooltipText: null; viewIdResName: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: true; visible: true; actions: [AccessibilityAction: ACTION_SELECT - null, AccessibilityAction: ACTION_CLEAR_SELECTION - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_SHOW_ON_SCREEN - null]
+12-24 12:12:14.897  4571  4571 D LifecycleMonitor: Lifecycle status change: ly.emad.marsam.MainActivity@d1e590c in: STOPPED
+12-24 12:12:14.913  4571  4571 D LifecycleMonitor: Lifecycle status change: ly.emad.marsam.MainActivity@d1e590c in: DESTROYED
+12-24 12:12:15.911  4571  4620 W UiObject2: Clicking on non-clickable object: android.view.accessibility.AccessibilityNodeInfo@a519; boundsInParent: Rect(0, 0 - 0, 0); boundsInScreen: Rect(95, 543 - 192, 595); packageName: ly.emad.marsam; className: android.widget.TextView; text: متابعة; error: null; maxTextLength: -1; contentDescription: null; tooltipText: null; viewIdResName: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: true; visible: true; actions: [AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_SET_SELECTION - null, AccessibilityAction: ACTION_NEXT_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_PREVIOUS_AT_MOVEMENT_GRANULARITY - null]
+12-24 12:12:16.267  4571  4585 I ly.emad.marsam: Background young concurrent copying GC freed 29027(1392KB) AllocSpace objects, 3(1068KB) LOS objects, 0% free, 60MB/60MB, paused 7.465ms total 88.427ms
+12-24 12:12:16.454  4571  4620 I TestRunner: finished: h_turnedAndRestored(ly.emad.marsam.CaseTest)
+12-24 12:12:16.456  4571  4571 I MonitoringInstr: Finishing activity: ly.emad.marsam.MainActivity@db32268
+12-24 12:12:16.459  4571  4571 D LifecycleMonitor: Lifecycle status change: ly.emad.marsam.MainActivity@db32268 in: PAUSED
+12-24 12:12:17.020  1740  1740 E Layer   : [Surface(name=AppWindowToken{48e2239 token=Token{b267a00 ActivityRecord{ea3c883 u0 ly.emad.marsam/.MainActivity t12}}})/@0xf6b86e1 - animation-leash#0] No local sync point found
+12-24 12:12:17.053  4571  4571 D LifecycleMonitor: Lifecycle status change: ly.emad.marsam.MainActivity@db32268 in: STOPPED
+12-24 12:12:17.064  4571  4620 I TestRunner: started: i_stopButton(ly.emad.marsam.CaseTest)
+12-24 12:12:17.069  1955  2169 I ActivityTaskManager: START u0 {flg=0x10008000 cmp=ly.emad.marsam/.MainActivity} from uid 10146
+12-24 12:12:17.138  4571  4571 D LifecycleMonitor: Lifecycle status change: ly.emad.marsam.MainActivity@db32268 in: DESTROYED
+12-24 12:12:17.196  4571  4571 D LifecycleMonitor: Lifecycle status change: ly.emad.marsam.MainActivity@9446b6e in: PRE_ON_CREATE
+12-24 12:12:17.230  4571  4571 D LifecycleMonitor: Lifecycle status change: ly.emad.marsam.MainActivity@9446b6e in: CREATED
+12-24 12:12:17.231  4571  4620 D UiDevice: Waiting 10000ms for SearchCondition[hasObject=BySelector [PKG='\Qly.emad.marsam\E']].
+12-24 12:12:17.241  4571  4571 D LifecycleMonitor: Lifecycle status change: ly.emad.marsam.MainActivity@9446b6e in: STARTED
+12-24 12:12:17.241  4571  4620 D UiDevice: Searching for node with selector: BySelector [PKG='\Qly.emad.marsam\E'].
+12-24 12:12:17.241  4571  4571 D LifecycleMonitor: Lifecycle status change: ly.emad.marsam.MainActivity@9446b6e in: RESUMED
+12-24 12:12:17.584  1955  1982 I ActivityTaskManager: Displayed ly.emad.marsam/.MainActivity: +504ms
+12-24 12:12:18.805  4571  4620 W UiObject2: Clicking on non-clickable object: android.view.accessibility.AccessibilityNodeInfo@d2a3; boundsInParent: Rect(0, 0 - 0, 0); boundsInScreen: Rect(138, 2139 - 336, 2199); packageName: ly.emad.marsam; className: android.widget.TextView; text: ابدأ التجربة; error: null; maxTextLength: -1; contentDescription: null; tooltipText: null; viewIdResName: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: true; visible: true; actions: [AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_SET_SELECTION - null, AccessibilityAction: ACTION_NEXT_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_PREVIOUS_AT_MOVEMENT_GRANULARITY - null]
+12-24 12:12:18.979  4571  4585 I ly.emad.marsam: Background concurrent copying GC freed 23339(1070KB) AllocSpace objects, 3(12MB) LOS objects, 17% free, 27MB/33MB, paused 8.637ms total 136.745ms
+12-24 12:12:19.899  4571  4620 W UiObject2: Clicking on non-clickable object: android.view.accessibility.AccessibilityNodeInfo@d37c; boundsInParent: Rect(0, 0 - 0, 0); boundsInScreen: Rect(497, 2085 - 584, 2137); packageName: ly.emad.marsam; className: android.widget.TextView; text: إيقاف; error: null; maxTextLength: -1; contentDescription: null; tooltipText: null; viewIdResName: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: true; visible: true; actions: [AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_SET_SELECTION - null, AccessibilityAction: ACTION_NEXT_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_PREVIOUS_AT_MOVEMENT_GRANULARITY - null]
+12-24 12:12:20.557  4571  4620 I TestRunner: finished: i_stopButton(ly.emad.marsam.CaseTest)
+12-24 12:12:20.559  4571  4571 I MonitoringInstr: Finishing activity: ly.emad.marsam.MainActivity@9446b6e
+12-24 12:12:20.563  4571  4571 D LifecycleMonitor: Lifecycle status change: ly.emad.marsam.MainActivity@9446b6e in: PAUSED
+12-24 12:12:20.864  1740  1740 E Layer   : [Surface(name=AppWindowToken{823d011 token=Token{ce15838 ActivityRecord{dd2dc9b u0 ly.emad.marsam/.MainActivity t13}}})/@0x5ca052d - animation-leash#0] No local sync point found
+12-24 12:12:20.956  4571  4571 D LifecycleMonitor: Lifecycle status change: ly.emad.marsam.MainActivity@9446b6e in: STOPPED
+12-24 12:12:21.045  1955  2175 I ActivityManager: Force stopping ly.emad.marsam appid=10146 user=0: finished inst
+12-24 12:12:21.046  1955  2175 I ActivityManager: Killing 4571:ly.emad.marsam/u0a146 (adj 0): stop ly.emad.marsam
+12-24 12:12:21.066  1955  2175 W ActivityTaskManager: Force removing ActivityRecord{dd2dc9b u0 ly.emad.marsam/.MainActivity t13 f}: app died, no saved state
+12-24 12:12:21.074  4556  4556 D AndroidRuntime: Shutting down VM
