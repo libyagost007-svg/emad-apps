@@ -87,7 +87,7 @@ class FakeInbox : Activity() {
             }.apply { minimumHeight = 160; layoutParams = android.widget.AbsListView.LayoutParams(-1, 160)
                 contentDescription = (if (m.unread) "غير مقروءة، " else "") + m.from.name + "، " + m.subject + "، " + m.body.lines().first() + "، " + m.time }
             val r = LinearLayout(this@FakeInbox).apply { orientation = LinearLayout.VERTICAL; setPadding(24, 18, 24, 18)
-                if (FakeData.sensitive && android.os.Build.VERSION.SDK_INT >= 34) accessibilityDataSensitive = View.ACCESSIBILITY_DATA_SENSITIVE_YES }
+                if (FakeData.sensitive && android.os.Build.VERSION.SDK_INT >= 34) setAccessibilityDataSensitive(View.ACCESSIBILITY_DATA_SENSITIVE_YES) }
             if (m.unread) r.addView(TextView(this@FakeInbox).apply { text = "غير مقروءة"; textSize = 9f; setTextColor(Color.BLUE) })
             r.addView(TextView(this@FakeInbox).apply { text = m.from.name; setTypeface(null, if (m.unread) Typeface.BOLD else Typeface.NORMAL) })
             r.addView(TextView(this@FakeInbox).apply { text = m.time; setTextColor(Color.GRAY) })
