@@ -1,0 +1,126 @@
+package ly.emad.matn.data
+
+import android.content.Context
+import androidx.annotation.VisibleForTesting
+import androidx.room3.Room
+import androidx.room3.executeSQL
+import androidx.room3.useWriterConnection
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import ly.emad.matn.model.*
+import java.io.File
+import java.util.concurrent.atomic.AtomicLong
+
+class DocumentContent(val document: Document, val blocks: List<Block>)
+data class Hit(val docId: Long, val snippet: Snippet?)
+
+/** كل ما تفعله الشاشات بالمستندات يمر من هنا. لا يخرج نص أي مستند إلى سجل ولا إلى ملف إلا بطلب المستخدم. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class DocumentRepository(private val context: Context, private val name: String = "matn.db", private val clock: () -> Long = System::currentTimeMillis) {
+    private val db = MutableStateFlow(open())
+    private val dao get() = db.value.documents()
+    private fun open(): MatnDatabase = Room.databaseBuilder<MatnDatabase>(context, name).setDriver(BundledSQLiteDriver()).setQueryCoroutineContext(Dispatchers.IO).build()
+
+    val documents: Flow<List<Document>> = db.flatMapLatest { it.documents().all() }.map { l -> l.map { it.toModel() } }
+    val usage: Flow<Usage> = db.flatMapLatest { it.documents().usage() }
+    fun watch(id: Long): Flow<Document?> = db.flatMapLatest { it.documents().watch(id) }.map { it?.toModel() }
+
+    // أرقام المستندات من الوقت حتى لا يتكرر رقم مستند جديد أُغلق التطبيق قبل حفظه، وأرقام الفقرات متتابعة
+    private val lastDoc = AtomicLong(); private val lastBlock = AtomicLong(-1); private val seed = Mutex()
+    fun newDocumentId(): Long = lastDoc.updateAndGet { maxOf(it + 1, clock()) }
+    fun newBlockId(): Long = lastBlock.incrementAndGet().also { check(it > 0) { "load first" } }
+    private suspend fun seedBlocks() { if (lastBlock.get() < 0) seed.withLock { if (lastBlock.get() < 0) lastBlock.set(dao.lastBlockId()) } }
+
+    /** null إذا لم يعد المستند موجودًا. */
+    suspend fun load(id: Long): DocumentContent? = withContext(Dispatchers.IO) {
+        seedBlocks()
+        val d = dao.get(id) ?: return@withContext null
+        DocumentContent(d.toModel(), dao.blocks(id).map { Block(it.id, it.position, it.text, it.type == "c") })
+    }
+    suspend fun get(id: Long): Document? = dao.get(id)?.toModel()
+    suspend fun save(c: DocumentChange) = dao.save(c, clock())
+    suspend fun saveCursor(id: Long, at: Int) = dao.cursor(id, at)
+
+    /** اسم فارغ يعيد العنوان إلى أول سطر في المستند. */
+    suspend fun rename(id: Long, typed: String) {
+        val t = Titles.typed(typed)
+        val shown = t.ifEmpty { dao.blocks(id).firstOrNull { it.text.isNotBlank() }?.let { Titles.from(it.text) } ?: "" }
+        dao.rename(id, shown, Arabic.key(shown), t.isEmpty())
+    }
+    suspend fun favorite(id: Long, on: Boolean) = dao.favorite(id, on)
+    suspend fun trash(id: Long) = dao.trash(id, clock())
+    suspend fun restore(id: Long) = dao.trash(id, null)
+    suspend fun erase(ids: List<Long>) { dao.erase(ids); scrub() }
+    suspend fun purge(before: Long): Int { val old = dao.expired(before); if (old.isNotEmpty()) erase(old); return old.size }
+    suspend fun eraseAll() { dao.eraseAll(); scrub(); sharedDir().deleteRecursively() }
+
+    suspend fun duplicate(id: Long, title: String): Long? = withContext(Dispatchers.IO) {
+        val c = load(id) ?: return@withContext null; val now = clock(); val new = newDocumentId(); val t = Titles.typed(title)
+        val row = dao.get(id)!!.copy(id = new, title = t, titleKey = Arabic.key(t), autoTitle = false, createdAt = now, updatedAt = now, favorite = false, trashedAt = null)
+        dao.copy(row, c.blocks.map { it.copy(id = newBlockId()) }); new
+    }
+
+    /** كل كلمات البحث يجب أن توجد في المستند، في نصه أو عنوانه وبأي ترتيب. */
+    suspend fun search(query: String): List<Hit> = withContext(Dispatchers.IO) {
+        val words = Arabic.words(query); if (words.isEmpty()) return@withContext emptyList()
+        var docs: Set<Long>? = null; val where = HashMap<Long, Long>()
+        for (w in words.sortedByDescending { it.length }) {
+            val like = "%" + w.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+            // الفهرس يحتاج ثلاثة حروف، والأقصر يُبحث عنه بالمرور على النص الموحّد
+            val hits = if (w.codePointCount(0, w.length) >= 3) dao.match("norm : \"" + w.replace("\"", "\"\"") + "\"") else dao.like(like)
+            val found = HashSet(dao.titles(like)); for (h in hits) { found += h.docId; if (h.docId !in where) where[h.docId] = h.id }
+            docs = docs?.intersect(found) ?: found
+            if (docs.isEmpty()) return@withContext emptyList()
+        }
+        val ids = docs!!.toList(); val texts = HashMap<Long, String>()
+        ids.mapNotNull { where[it] }.take(400).chunked(200).forEach { p -> dao.blocksById(p).forEach { texts[it.docId] = it.text } }
+        ids.map { id -> Hit(id, texts[id]?.let { Snippet.of(it, words) }) }
+    }
+
+    private fun sharedDir() = File(context.cacheDir, "share")
+    /** نسخة نصية من المستند للمشاركة. النسخ السابقة تُمسح أولًا، فلا يتراكم شيء خارج قاعدة البيانات. */
+    suspend fun exportText(id: Long, fallbackName: String): File? = withContext(Dispatchers.IO) {
+        val c = load(id) ?: return@withContext null
+        writeText(c.document.title, fallbackName) { w -> c.blocks.forEachIndexed { i, b -> if (i > 0 && !b.joined) w.append('\n'); w.append(b.text) } }
+    }
+    suspend fun exportText(title: String, text: CharSequence, fallbackName: String): File = withContext(Dispatchers.IO) { writeText(title, fallbackName) { it.append(text) } }
+    private fun writeText(title: String, fallback: String, body: (Appendable) -> Unit): File {
+        val dir = sharedDir(); dir.deleteRecursively(); dir.mkdirs()
+        val f = File(dir, Titles.fileName(title, fallback) + ".txt"); f.bufferedWriter(Charsets.UTF_8).use(body); return f
+    }
+
+    /** حجم قاعدة البيانات على الهاتف. */
+    fun bytes(): Long = files().sumOf { it.length() }
+    private fun files(): List<File> { val f = context.getDatabasePath(name); return listOf(f, File(f.path + "-wal"), File(f.path + "-shm")).filter { it.exists() } }
+
+    /** بعد الحذف النهائي يُعاد بناء الملف حتى لا تبقى بقايا النص داخله. فشل ذلك لا يلغي الحذف نفسه. */
+    private suspend fun scrub() = quietly { db.value.useWriterConnection { c -> c.executeSQL("INSERT INTO find(find) VALUES('optimize')"); c.executeSQL("VACUUM") }; settle() }
+    /** ينقل ما في السجل المؤقت إلى الملف الأصلي، حتى لا يضيع شيء لو انقطعت البطارية. يُستدعى عند مغادرة التطبيق. */
+    suspend fun settle() = quietly { db.value.useWriterConnection { c -> c.usePrepared("PRAGMA wal_checkpoint(TRUNCATE)") { it.step() } } }
+    private suspend fun quietly(f: suspend () -> Unit) { try { f() } catch (e: CancellationException) { throw e } catch (_: Exception) { } }
+
+    /** قاعدة تالفة: يُحفظ ملفها باسم آخر ولا يُمسح، ويبدأ التطبيق بقاعدة جديدة. */
+    suspend fun startFresh(): String = withContext(Dispatchers.IO) {
+        quietly { db.value.close() }
+        val mark = ".damaged-" + clock(); for (f in files()) f.renameTo(File(f.path + mark))
+        lastBlock.set(-1); db.value = open(); context.getDatabasePath(name).name + mark
+    }
+    fun retryOpen() { val old = db.value; db.value = open(); runCatching { old.close() } }
+
+    /** للاختبارات فقط: ملء المساحة عمدًا. */
+    @VisibleForTesting suspend fun raw(sql: String) { db.value.useWriterConnection { c -> c.usePrepared(sql) { while (it.step()) Unit } } }
+    @VisibleForTesting fun close() = db.value.close()
+
+    companion object {
+        fun reason(e: Throwable): SaveError = generateSequence(e) { it.cause }.any { t -> val m = t.message.orEmpty(); "code: 13" in m || "code 13" in m || "is full" in m || "ENOSPC" in m }.let { if (it) SaveError.NO_SPACE else SaveError.OTHER }
+    }
+}

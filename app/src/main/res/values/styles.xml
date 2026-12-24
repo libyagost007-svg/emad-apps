@@ -1,0 +1,5 @@
+<resources>
+    <color name="window">#fbfafb</color>
+    <color name="icon_back">#5a2a5e</color>
+    <style name="Theme.Matn" parent="android:Theme.Material.Light.NoActionBar"><item name="android:windowBackground">@color/window</item><item name="android:statusBarColor">@android:color/transparent</item><item name="android:navigationBarColor">@android:color/transparent</item></style>
+</resources>
