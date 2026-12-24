@@ -22,7 +22,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import java.io.File
 
-/** جهات التلفون اللي عندها إيميل (أوتلوك يحطهم في التلفون لو «حفظ جهات الاتصال» شاغل). */
+/** جهات الهاتف اللي عندها إيميل (أوتلوك يحطهم في التلفون لو «حفظ جهات الاتصال» شاغل). */
 object Phone {
     @Volatile var people: List<MLogic.Person> = emptyList(); private set
     private val byMail = HashMap<String, String>()
@@ -119,7 +119,7 @@ object AutoSend {
         return nodes.any { (it.text ?: "").toString().contains(key) }
     }
 
-    /** أوتلوك فاتح بحساب ثاني؟ لو فيه إيميل ظاهر مش من المستلمين ومش حساب الشغل. */
+    /** أوتلوك فاتح بحساب ثاني؟ لو فيه إيميل ظاهر مش من المستلمين ومش حساب العمل. */
     /** شاشة الكتابة لسه فاتحة: الموضوع داخل خانة كتابة (مش سطر في قائمة الرسايل). */
     fun composing(nodes: List<AccessibilityNodeInfo>, subject: String): Boolean {
         val key = subject.trim().take(24); if (key.isEmpty()) return false
@@ -190,7 +190,7 @@ class SendService : AccessibilityService() {
         val front = front()
         // مرتين ورا بعض (ثانيتين) باش ما نسكّروش في نص حركة انتقال
         if (front != null && !allowed(front)) { if (++away >= 2) { away = 0; Mail.why = "النافذة النشطة: $front"; Mail.leave(this@SendService); return } } else away = 0
-        if (Mail.busy != null && System.currentTimeMillis() - Mail.busySince > Mail.MAX_WAIT) { Mail.fail(this@SendService, "أوتلوك ما ردّش. سكّرنا البريد باش ما يغطيش الشاشة."); return }
+        if (Mail.busy != null && System.currentTimeMillis() - Mail.busySince > Mail.MAX_WAIT) { Mail.fail(this@SendService, "لم يستجب أوتلوك، فأُغلق البريد حتى لا يغطي الشاشة."); return }
         h.postDelayed(this, 1000)
     } }
 

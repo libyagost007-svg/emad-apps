@@ -25,9 +25,9 @@ class FlowTest : Base() {
         tap("وقت من"); find(By.res("android:id/button1"))!!.click(); Thread.sleep(500)
         tap("وقت إلى"); find(By.res("android:id/button1"))!!.click(); Thread.sleep(500)
         dev.swipe(dev.displayWidth / 2, dev.displayHeight * 2 / 3, dev.displayWidth / 2, dev.displayHeight / 4, 20); Thread.sleep(500); shot("form_full")
-        tap("راجع وابعت"); Thread.sleep(800); shot("confirm")
-        assertTrue(has("نبعته من إيميلك"))
-        tap("ابعت الآن")
+        tap("راجع وأرسل"); Thread.sleep(800); shot("confirm")
+        assertTrue(has("إرساله من بريدك"))
+        tap("أرسل الآن")
         until(30000, "الإيميل ما وصلش أوتلوك") { FakeCompose.last != null }
         until(30000, "مِرسال ما ضغطش إرسال") { FakeCompose.sent == 1 }
         val g = FakeCompose.last!!
@@ -42,14 +42,14 @@ class FlowTest : Base() {
     @Test fun b_typeAheadFromPhoneContactsAndHistory() {
         fresh(true); service(true)
         tap("إذن تأخير"); Thread.sleep(700)
-        type("اكتب اسم ولا إيميل", "ش"); Thread.sleep(500); assertTrue("حرف واحد", has("اكتب حرفين")); shot("one_letter")
-        type("اكتب اسم ولا إيميل", "شؤ"); Thread.sleep(700); shot("two_letters")
-        assertTrue(has("جهة تبدا بـ «شؤ»") || has("جهات تبدا بـ «شؤ»"))
-        tap("اختار شؤون الموظفين"); Thread.sleep(400)
-        // من جهات التلفون (حطيناها قبل الاختبار)
-        type("اكتب اسم ولا إيميل", "Sal"); Thread.sleep(700); shot("contacts_latin"); tap("اختار Mohamed Salem")
-        type("اكتب اسم ولا إيميل", "خز"); Thread.sleep(700); shot("contacts_ar"); assertTrue(has("treasury@alwaha.test"))
-        tap("نسخة"); tap("اختار الخزينة"); Thread.sleep(500); shot("recips")
+        type("اكتب اسمًا أو بريدًا", "ش"); Thread.sleep(500); assertTrue("حرف واحد", has("اكتب حرفين")); shot("one_letter")
+        type("اكتب اسمًا أو بريدًا", "شؤ"); Thread.sleep(700); shot("two_letters")
+        assertTrue(has("جهة تبدأ بـ «شؤ»") || has("جهات تبدأ بـ «شؤ»"))
+        tap("اختر شؤون الموظفين"); Thread.sleep(400)
+        // من جهات الهاتف (حطيناها قبل الاختبار)
+        type("اكتب اسمًا أو بريدًا", "Sal"); Thread.sleep(700); shot("contacts_latin"); tap("اختر Mohamed Salem")
+        type("اكتب اسمًا أو بريدًا", "خز"); Thread.sleep(700); shot("contacts_ar"); assertTrue(has("treasury@alwaha.test"))
+        tap("نسخة"); tap("اختر الخزينة"); Thread.sleep(500); shot("recips")
         ins.runOnMainSync {}
         assertTrue(has("Mohamed Salem")); assertTrue(has("الخزينة"))
         dev.pressBack(); Thread.sleep(600)
@@ -62,19 +62,19 @@ class FlowTest : Base() {
         until(40000, "ما التقطش") { newDoc(old)?.pages?.isNotEmpty() == true }
         val d = newDoc(old)!!; until(300000, "المعالجة") { d.pages.all { it.done } }; Thread.sleep(1500); shot("cam")
         CamTest.photo = null
-        tap("إنهاء"); Thread.sleep(1500); obj("لمن نبعته؟", 20000); shot("send_doc")
+        tap("إنهاء"); Thread.sleep(1500); obj("إلى من نرسله؟", 20000); shot("send_doc")
         assertTrue("الأكثر إرسال فوق", has("الأكثر إرسال"))
         tap("مستلم شؤون الموظفين"); Thread.sleep(400); shot("picked")
         type("الموضوع", "طلب إجازة سنوية")
-        tap("ابعت من أوتلوك"); Thread.sleep(800); need("المرفق"); shot("confirm_doc")
-        tap("ابعت الآن")
+        tap("أرسل من أوتلوك"); Thread.sleep(800); need("المرفق"); shot("confirm_doc")
+        tap("أرسل الآن")
         until(60000, "المرفق ما وصلش") { FakeCompose.last != null }
         until(30000, "ما ضغطش إرسال") { FakeCompose.sent == 1 }
         val g = FakeCompose.last!!
         assertEquals("application/pdf", g.type); assertNotNull("الملف", g.file)
         assertTrue("PDF سليم", g.file!!.size > 10_000 && String(g.file!!.copyOf(5)) == "%PDF-")
         assertEquals(listOf("hr@alwaha.test"), g.to); assertEquals("طلب إجازة سنوية", g.subject)
-        until(15000, "اتبعت") { M.log.firstOrNull()?.status == Sent.SENT && M.log[0].attach.endsWith(".pdf") }
+        until(15000, "أُرسلت") { M.log.firstOrNull()?.status == Sent.SENT && M.log[0].attach.endsWith(".pdf") }
         obj("مِرسال", 15000); Thread.sleep(800); shot("home_after_scan")
     }
 
@@ -82,10 +82,10 @@ class FlowTest : Base() {
         fresh(true)
         tap("الكل ›"); Thread.sleep(900); shot("log")
         assertTrue(has("إذن خروج ·")); assertTrue(has("طلب إجازة سنوية"))
-        type("دوّر بالموضوع، الإدارة، المستلم…", "اجازه"); Thread.sleep(700); shot("log_search")
+        type("ابحث بالموضوع أو الإدارة أو المستلم…", "اجازه"); Thread.sleep(700); shot("log_search")
         assertTrue(has("طلب إجازة سنوية")); assertFalse("الفلتر", dev.hasObject(By.textStartsWith("إذن خروج ·")))
-        type("دوّر بالموضوع، الإدارة، المستلم…", ""); Thread.sleep(400)
-        dev.findObject(By.textStartsWith("إذن خروج ·"))!!.click(); Thread.sleep(800); shot("log_detail"); assertTrue(has("عاود ابعتها"))
+        type("ابحث بالموضوع أو الإدارة أو المستلم…", ""); Thread.sleep(400)
+        dev.findObject(By.textStartsWith("إذن خروج ·"))!!.click(); Thread.sleep(800); shot("log_detail"); assertTrue(has("أعد إرسالها"))
         dev.pressBack(); Thread.sleep(500)
     }
 
@@ -93,7 +93,7 @@ class FlowTest : Base() {
         fresh(true)
         tap("الإدارات والقوالب"); Thread.sleep(600); shot("depts")
         tap("قالب جديد"); type("اسم القالب", "تقرير يومي"); type("الموضوع", "تقرير يومي · "); tap("التاريخ")
-        type("النص", "مرفق التقرير اليومي لـ"); tap("+ خانة جديدة"); type("مثلا: رقم الموظف", "اسم الفرع"); tap("حطها"); Thread.sleep(400); shot("tpl_edit")
+        type("النص", "مرفق التقرير اليومي لـ"); tap("+ خانة جديدة"); type("مثلًا: رقم الموظف", "اسم الفرع"); tap("أضفها"); Thread.sleep(400); shot("tpl_edit")
         tap("احفظ القالب"); Thread.sleep(800)
         val t = M.tpls.first { it.name == "تقرير يومي" }
         assertTrue(t.subject, t.subject.contains("[التاريخ]")); assertTrue(t.body, t.body.contains("[اسم الفرع]"))
@@ -106,6 +106,6 @@ class FlowTest : Base() {
     }
 
     private fun addDeptHere(name: String, mail: String, tpl: String) {
-        tap("إدارة جديدة"); type("اسم الإدارة", name); type("اكتب اسم ولا إيميل", mail); tap("زيد $mail"); tap(tpl); tap("احفظ الإدارة"); Thread.sleep(700); shot("depts_after")
+        tap("إدارة جديدة"); type("اسم الإدارة", name); type("اكتب اسمًا أو بريدًا", mail); tap("أضف $mail"); tap(tpl); tap("احفظ الإدارة"); Thread.sleep(700); shot("depts_after")
     }
 }

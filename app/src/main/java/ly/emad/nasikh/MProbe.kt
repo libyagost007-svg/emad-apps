@@ -97,7 +97,7 @@ object Probe {
         }
         val roots = ws.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }.mapNotNull { runCatching { it.root }.getOrNull() }.filter { it.packageName?.toString() == Outlook.pkg }
             .ifEmpty { listOfNotNull(runCatching { s.rootInActiveWindow }.getOrNull()?.takeIf { it.packageName?.toString() == Outlook.pkg }) }
-        if (roots.isEmpty()) { out.append("ما فيش نافذة أوتلوك نقدروا نقروها\n"); return out.toString() }
+        if (roots.isEmpty()) { out.append("لا توجد نافذة أوتلوك يمكن قراءتها\n"); return out.toString() }
         var count = 0
         fun walk(n: AccessibilityNodeInfo, d: Int) {
             if (count++ > 2500) return
@@ -118,15 +118,15 @@ object Probe {
             for (i in 0 until n.childCount) n.getChild(i)?.let { walk(it, d + 1) }
         }
         roots.forEach { walk(it, 0) }
-        if (count > 2500) out.append("…(وقفنا عند 2500 عنصر)\n")
+        if (count > 2500) out.append("…(توقف عند 2500 عنصر)\n")
         // تجربة: أول سطر في القايمة، نحطوا عليه تركيز إمكانية الوصول ونعاودوا نقروه
         Bridge.listNode()?.let { l -> (0 until l.childCount).mapNotNull { l.getChild(it) }.let { k -> k.firstOrNull { it.isClickable } ?: k.firstOrNull { it.collectionItemInfo != null } } }?.let { row ->
             row.performAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS); Thread.sleep(400); row.refresh()
             val kids = (0 until row.childCount).mapNotNull { row.getChild(it)?.also { k -> k.refresh() } }
-            out.append("أول سطر بعد التركيز: t=${mask(row.text)} d=${mask(row.contentDescription)}${more(row)} أولاده=").append(kids.joinToString(" | ") { "t=${mask(it.text)} d=${mask(it.contentDescription)}${flags(it)}" }).append('\n')
+            out.append("أول سطر بعد التركيز: t=${mask(row.text)} d=${mask(row.contentDescription)}${more(row)} أبناؤه=").append(kids.joinToString(" | ") { "t=${mask(it.text)} d=${mask(it.contentDescription)}${flags(it)}" }).append('\n')
             row.performAction(AccessibilityNodeInfo.ACTION_CLEAR_ACCESSIBILITY_FOCUS)
         }
-        out.append("قراية مِرسال: قايمة=${if (Bridge.listNode() != null) "لقيناها" else "ما لقيناهاش"}، أسطر=${Bridge.readRows().size}\n")
+        out.append("قراءة مِرسال: القائمة=${if (Bridge.listNode() != null) "موجودة" else "غير موجودة"}، الأسطر=${Bridge.readRows().size}\n")
         return out.toString()
     }
 
@@ -136,14 +136,14 @@ object Probe {
         append("فحص أوتلوك من مِرسال $mv\n")
         append("الجهاز: ${Build.MANUFACTURER} ${Build.MODEL} · أندرويد ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}) · أوتلوك $ov\n")
         val am = c.getSystemService(Context.ACCESSIBILITY_SERVICE) as android.view.accessibility.AccessibilityManager
-        append("قراية الشاشة (TalkBack وأمثالها): ${if (am.isTouchExplorationEnabled) "شغّالة" else "طافية"} · مِرسال مش أداة إمكانية وصول\n")
-        append("الحروف: P محمي (حساس)، n مش مهم، c ينضغط، s يتمرر، e خانة كتابة، - مش باين.\n")
-        append("كل نص متبدّل بطوله ونوع حروفه: [12ع] عربي، [8L] لاتيني، [3#] أرقام، [10م] مخلوط، @ فيه إيميل.\n\n")
+        append("قارئ الشاشة (TalkBack وأمثاله): ${if (am.isTouchExplorationEnabled) "مفعّل" else "متوقف"} · مِرسال ليس أداة إمكانية وصول\n")
+        append("الرموز: P محمي (حساس)، n غير مهم، c قابل للضغط، s قابل للتمرير، e خانة كتابة، - غير ظاهر.\n")
+        append("كل نص مستبدل بطوله ونوع حروفه: [12ع] عربي، [8L] لاتيني، [3#] أرقام، [10م] مخلوط، @ يحتوي بريدًا.\n\n")
     }
 
     /** نفتحوا أوتلوك (الوارد ثم رسالة جديدة فاضية)، نسجلوا الشكل، ونرجعوا لمِرسال ونوروك التقرير. */
     fun run(c: Context) {
-        val s = SendService.me ?: run { Nav.say("شغّل مِرسال في إمكانية الوصول قبل", true); return }
+        val s = SendService.me ?: run { Nav.say("فعّل مِرسال في إمكانية الوصول أولًا", true); return }
         if (running || Mail.on) return
         running = true
         Mail.scope.launch {
@@ -153,10 +153,10 @@ object Probe {
                 if (Bridge.launchInbox(c)) {
                     // نستنوا لين أوتلوك هو اللي قدّام (المرة اللي فاتت سجلنا قبل ما يبان)
                     Bridge.until(10000) { frontIsOutlook(s) && Bridge.listNode() != null }; delay(2000)
-                    sb.append(capture(s, "الوارد، بدون غطاء")).append('\n')
+                    sb.append(capture(s, "الوارد، دون غطاء")).append('\n')
                     if (Bridge.launchCompose(c)) {
                         Bridge.until(8000) { frontIsOutlook(s) && Bridge.isCompose() }; delay(1500)
-                        sb.append(capture(s, "رسالة جديدة فاضية، بدون غطاء")).append('\n')
+                        sb.append(capture(s, "رسالة جديدة فارغة، دون غطاء")).append('\n')
                         // قايمة اقتراحات المستلمين: نكتبوا حرفين في «إلى»، نسجلوا الشكل، ونمسحوهم
                         Bridge.field(Bridge.F.TO)?.let { f ->
                             Bridge.setText(f, "al"); delay(2500)
@@ -166,9 +166,9 @@ object Probe {
                         s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK); delay(600)
                         if (Bridge.isCompose()) s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
                     }
-                } else sb.append("ما قدرناش نفتحوا أوتلوك\n")
+                } else sb.append("تعذّر فتح أوتلوك\n")
                 under?.let { sb.append(it) }
-            } catch (e: Throwable) { sb.append("خلل وقت الفحص: ${e.javaClass.simpleName}\n") }
+            } catch (e: Throwable) { sb.append("خلل أثناء الفحص: ${e.javaClass.simpleName}\n") }
             report = sb.toString(); running = false
             runCatching { c.startActivity(Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)) }
             Nav.go(Scr.MProbe)
@@ -190,17 +190,17 @@ object Probe {
 @Composable fun MProbeScreen() {
     val c = LocalContext.current
     val t = Probe.report
-    IceScreen("فحص أوتلوك", "شكل الشاشات بس، بلا أسماء ولا مواضيع", back = true, bottom = {
+    IceScreen("فحص أوتلوك", "شكل الشاشات فقط، دون أسماء أو مواضيع", back = true, bottom = {
         if (t != null) GoldButton("شارك الفحص", Icons.Rounded.Share) { Probe.share(c) }
     }) {
         IceCard {
-            Text("شن فيه", fontWeight = FontWeight.Bold)
-            Text("نوع كل عنصر في شاشة أوتلوك ومكانه وشن يقدر يدير. أي اسم ولا موضوع ولا إيميل متبدّل بعدد حروفه، زي [12ع]. اقراه قبل ما تشاركه.", color = Sub, fontSize = 13.sp)
+            Text("ما يحتويه", fontWeight = FontWeight.Bold)
+            Text("نوع كل عنصر في شاشة أوتلوك وموضعه وما يمكنه فعله. كل اسم أو موضوع أو بريد مستبدل بعدد حروفه، مثل [12ع]. اقرأه قبل مشاركته.", color = Sub, fontSize = 13.sp)
         }
-        if (t == null) IceCard { Text(if (Probe.running) "قاعد نفحصوا…" else "ما فيش فحص لسه", color = Sub) }
+        if (t == null) IceCard { Text(if (Probe.running) "جارٍ الفحص…" else "لا يوجد فحص بعد", color = Sub) }
         else IceCard {
             SelectionContainer {
-                Text(t.take(60_000) + if (t.length > 60_000) "\n…(الباقي في الملف لما تشاركه)" else "", fontFamily = FontFamily.Monospace, fontSize = 10.sp, lineHeight = 13.sp,
+                Text(t.take(60_000) + if (t.length > 60_000) "\n…(البقية في الملف عند مشاركته)" else "", fontFamily = FontFamily.Monospace, fontSize = 10.sp, lineHeight = 13.sp,
                     modifier = Modifier.horizontalScroll(rememberScrollState()))
             }
         }

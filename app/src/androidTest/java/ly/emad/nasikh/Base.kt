@@ -78,13 +78,13 @@ open class Base {
         ins.runOnMainSync { if (!keepData) { M.reset(c); M.account = "" }; Nav.home(); MTabs.cur = 0; MSend.confirm = null; MSend.ask = null; MSend.wrong = null; MSend.noOutlook = false; MSend.pending = null; AutoSend.cancel(); Prefs.init(c); Prefs.auto = true; Prefs.modeBtn = true; Prefs.askEach = false; Prefs.multi = false }
         FakeCompose.reset(); Outlook.pkg = c.packageName; Outlook.activity = "ly.emad.nasikh.FakeCompose"; AutoSend.limitMs = 15000; MSend.maxMb = 20
         c.startActivity(c.packageManager.getLaunchIntentForPackage(c.packageName)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
-        until(30000, "التطبيق ما فتحش") { look("مِرسال") != null || dev.hasObject(By.textStartsWith("بعتت «")) }; Thread.sleep(800)
+        until(30000, "التطبيق ما فتحش") { look("مِرسال") != null || dev.hasObject(By.textStartsWith("هل أرسلت «")) }; Thread.sleep(800)
     }
 
     /** إدارة كاملة من الشاشة نفسها. */
     fun addDept(name: String, mail: String, tpl: String?) {
         tap("الإدارات والقوالب"); tap("إدارة جديدة"); type("اسم الإدارة", name)
-        type("اكتب اسم ولا إيميل", mail); tap("زيد $mail")
+        type("اكتب اسمًا أو بريدًا", mail); tap("أضف $mail")
         if (tpl != null) tap(tpl)
         shot("dept_$name"); tap("احفظ الإدارة"); Thread.sleep(600); dev.pressBack(); Thread.sleep(700)
     }

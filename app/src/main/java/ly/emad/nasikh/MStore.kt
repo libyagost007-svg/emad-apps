@@ -27,15 +27,15 @@ class Dept(val id: String, var name: String, var to: List<String>, var cc: List<
 
 enum class Sent(val label: String) {
     /** مِرسال ضغط «إرسال» في أوتلوك، والرسالة سكّرت. */
-    SENT("اتبعت"),
+    SENT("أُرسلت"),
     /** قلت انك بعتها بإيدك من أوتلوك. */
-    MANUAL("بعتها بإيدك"),
+    MANUAL("أُرسلت يدويًا"),
     /** انفتحت في أوتلوك وما تأكدناش. */
-    UNSURE("ما تأكدش"),
+    UNSURE("غير مؤكد"),
     /** قلت ما بعتهاش. */
-    NOT("ما اتبعتش"),
-    /** أوتلوك فاتح بحساب غير حساب الشغل: ما ضغطناش إرسال. */
-    WRONG("حساب غلط، ما اتبعتش")
+    NOT("لم تُرسل"),
+    /** أوتلوك فاتح بحساب غير حساب العمل: ما ضغطناش إرسال. */
+    WRONG("حساب خاطئ، لم تُرسل")
 }
 
 class Entry(val id: String, val at: Long, val tpl: String, val dept: String, val subject: String, val body: String, val to: List<String>, val cc: List<String>, val attach: String, val icon: String) {
@@ -54,7 +54,7 @@ object M {
     /** قيم الخانات اللي كتبتها قبل (لكل خانة آخر القيم)، تطلع اقتراحات. */
     private val past = HashMap<String, MutableList<String>>()
     var signature by mutableStateOf("")
-    /** إيميل حساب الشغل: مِرسال ما يضغطش «إرسال» لو أوتلوك فاتح بحساب ثاني. */
+    /** بريد حساب العمل: مِرسال ما يضغطش «إرسال» لو أوتلوك فاتح بحساب ثاني. */
     var account by mutableStateOf("")
     var autoSend by mutableStateOf(true)
     /** أسماء وإيميلات شفناها في أوتلوك (اقتراحاته ورسايله)، باش تطلع حتى بلا نت. */
@@ -128,7 +128,7 @@ object M {
         val fromDepts = depts.flatMap { d -> (d.to + d.cc).map { MLogic.Person(if (d.to.size + d.cc.size == 1) d.name else nameOf(it), it, 0) } }
         return MLogic.merge(fromLog, fromDepts)
     }
-    /** أسماء معروفة لإيميل: من الإدارات، ولا من جهات التلفون. */
+    /** أسماء معروفة لإيميل: من الإدارات، ولا من جهات الهاتف. */
     fun nameOf(mail: String): String = depts.firstOrNull { (it.to + it.cc).size == 1 && (it.to + it.cc)[0].equals(mail, true) }?.name ?: Phone.name(mail) ?: learned.firstOrNull { it.email.equals(mail, true) && it.name != it.email }?.name ?: mail
 
     /** نحفظوا اللي شفناه في أوتلوك (آخر 600 اسم). */

@@ -56,7 +56,7 @@ object ScanPrefill { var to: List<String> = emptyList(); var subject: String = "
 
 object Mail {
     enum class S { INBOX, READ, COMPOSE, SEARCH }
-    enum class Kind(val title: String) { NEW("رسالة جديدة"), REPLY("رد"), REPLY_ALL("رد على الكل"), FORWARD("تحويل"), PICK("دليل الشغل") }
+    enum class Kind(val title: String) { NEW("رسالة جديدة"), REPLY("رد"), REPLY_ALL("رد على الكل"), FORWARD("تحويل"), PICK("دليل العمل") }
 
     var on by mutableStateOf(false)
     var scr by mutableStateOf(S.INBOX)
@@ -108,7 +108,7 @@ object Mail {
             lock.withLock {
                 if (!on) return@withLock
                 busy = label; busySince = System.currentTimeMillis()
-                try { f() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Throwable) { android.util.Log.e("mirsal", "mail", e); problem = "صار خلل مع أوتلوك. عاود، ولا افتح أوتلوك نفسه." } finally { busy = null }
+                try { f() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Throwable) { android.util.Log.e("mirsal", "mail", e); problem = "حدث خلل مع أوتلوك. أعد المحاولة أو افتح أوتلوك نفسه." } finally { busy = null }
             }
         }
         jobs.add(j); j.invokeOnCompletion { jobs.remove(j) }
@@ -128,21 +128,21 @@ object Mail {
         clear(); scr = S.INBOX; backTab = MTabs.cur
         if (!Overlay.show(s)) return false
         on = true; s.watch(true)
-        act("نفتحوا أوتلوك…") {
-            if (!Bridge.launchInbox(c)) { fail(c, "ما قدرناش نفتحوا أوتلوك"); return@act }
+        act("جارٍ فتح أوتلوك…") {
+            if (!Bridge.launchInbox(c)) { fail(c, "تعذّر فتح أوتلوك"); return@act }
             if (!Bridge.until(9000) { Bridge.listNode() != null && (Bridge.readRows().isNotEmpty() || Bridge.textlessRows()) }) {
                 readList()
                 if (rows.isEmpty()) {
                     // نحفظوا شكل شاشة أوتلوك وهي تحت مِرسال (أنواع ومكان بس، بلا نصوص) للفحص
                     SendService.me?.let { Probe.under = Probe.capture(it, "تحت غطاء مِرسال") }
-                    fail(c, "ما قدرناش نقروا قايمة الرسايل من أوتلوك على تلفونك. سكّرنا البريد باش ما يغطيش الشاشة."); return@act
+                    fail(c, "تعذّرت قراءة قائمة الرسائل من أوتلوك على هاتفك، فأُغلق البريد حتى لا يغطي الشاشة."); return@act
                 }
             }
             if (Bridge.readRows().isEmpty() && Bridge.textlessRows()) {
-                // أوتلوك فتح والرسايل قدامه، بس ما يعطيش نصها لمِرسال: نخلّوك في أوتلوك نفسه، ونتذكروا لين يتحدّث أوتلوك
+                // أوتلوك فتح والرسايل قدامه، بس لا يتيح نصها لمِرسال: نخلّوك في أوتلوك نفسه، ونتذكروا لين يتحدّث أوتلوك
                 SendService.me?.let { Probe.under = Probe.capture(it, "تحت غطاء مِرسال") }
                 setHidden(c, true)
-                lastProblem = "أوتلوك على تلفونك ما يعطيش نص الرسايل للتطبيقات الثانية، فخلّيناك في أوتلوك نفسه تقرا بريدك."
+                lastProblem = "أوتلوك على هاتفك لا يتيح نص الرسائل للتطبيقات الأخرى، لذلك تُركت في أوتلوك نفسه لقراءة بريدك."
                 why = "أسطر بلا نص"; end(c, null, quiet = true); return@act
             }
             readList()
@@ -155,15 +155,15 @@ object Mail {
     fun hidden(c: Context): Boolean { val p = c.getSharedPreferences("mail", Context.MODE_PRIVATE); return p.getLong("hiddenFor", -2L) == ov(c) }
     fun setHidden(c: Context, on: Boolean) { c.getSharedPreferences("mail", Context.MODE_PRIVATE).edit().putLong("hiddenFor", if (on) ov(c) else -2L).apply() }
 
-    /** دليل الشغل من نموذج الإذن: نفتحوا رسالة فاضية في أوتلوك ونستعملوا اقتراحاته، وبعدين نتجاهلوها. */
+    /** دليل العمل من نموذج الإذن: نفتحوا رسالة فاضية في أوتلوك ونستعملوا اقتراحاته، وبعدين نتجاهلوها. */
     fun startPick(c: Context, done: (List<MLogic.Person>) -> Unit): Boolean {
         val s = SendService.me ?: return false
         if (on) return false
         clear(); kind = Kind.PICK; scr = S.COMPOSE; onPick = done; backTab = -1
         if (!Overlay.show(s)) return false
         on = true; s.watch(true)
-        act("نفتحوا دليل أوتلوك…") {
-            if (!Bridge.launchCompose(c) || !Bridge.until(8000) { Bridge.isCompose() }) { Nav.say("ما قدرناش نفتحوا شاشة الكتابة في أوتلوك", true); end(c, null); return@act }
+        act("جارٍ فتح دليل أوتلوك…") {
+            if (!Bridge.launchCompose(c) || !Bridge.until(8000) { Bridge.isCompose() }) { Nav.say("تعذّر فتح شاشة الكتابة في أوتلوك", true); end(c, null); return@act }
             typing = Bridge.F.TO
         }
         return true
@@ -209,7 +209,7 @@ object Mail {
         when {
             askDiscard -> askDiscard = false
             showFolders -> act(null) { closeFolders() }
-            scr == S.READ -> act("نرجعوا للقايمة…") { backToList() }
+            scr == S.READ -> act("جارٍ الرجوع إلى القائمة…") { backToList() }
             scr == S.SEARCH -> act(null) { backToList() }
             scr == S.COMPOSE && kind == Kind.PICK -> end(c, null)
             scr == S.COMPOSE -> askDiscard = true
@@ -244,10 +244,10 @@ object Mail {
         }
     }
 
-    fun openRow(r: MLogic.Row) = act("نفتحوا الرسالة…") {
+    fun openRow(r: MLogic.Row) = act("جارٍ فتح الرسالة…") {
         val n = locate(r)
-        if (n == null || !Bridge.click(n)) { problem = "ما لقيناش الرسالة في أوتلوك، حدّث القايمة"; return@act }
-        if (!Bridge.until(7000) { Bridge.isMessage() }) { problem = "الرسالة ما انفتحتش في أوتلوك"; return@act }
+        if (n == null || !Bridge.click(n)) { problem = "لم نجد الرسالة في أوتلوك، حدّث القائمة"; return@act }
+        if (!Bridge.until(7000) { Bridge.isMessage() }) { problem = "لم تُفتح الرسالة في أوتلوك"; return@act }
         delay(500)
         open = r.copy(unread = false)
         readMessage(r)
@@ -279,13 +279,13 @@ object Mail {
     }
 
     // ---------- المجلدات ----------
-    fun openFolders() = act("نجيبوا المجلدات…") {
-        if (!Bridge.tap(Bridge.L_DRAWER, listOf("account_button")) || !Bridge.until(4000) { Bridge.drawerOpen() }) { problem = "ما قدرناش نفتحوا مجلدات أوتلوك"; return@act }
+    fun openFolders() = act("جارٍ جلب المجلدات…") {
+        if (!Bridge.tap(Bridge.L_DRAWER, listOf("account_button")) || !Bridge.until(4000) { Bridge.drawerOpen() }) { problem = "تعذّر فتح مجلدات أوتلوك"; return@act }
         delay(300); folders.clear(); folders.addAll(Bridge.readFolders()); showFolders = true
     }
-    fun pickFolder(name: String) = act("نفتحوا $name…") {
+    fun pickFolder(name: String) = act("جارٍ فتح $name…") {
         val n = Bridge.find(listOf(name.lowercase()))
-        if (!Bridge.click(n)) { problem = "ما لقيناش مجلد $name"; showFolders = false; return@act }
+        if (!Bridge.click(n)) { problem = "لم نجد مجلد $name"; showFolders = false; return@act }
         showFolders = false; folder = name
         Bridge.until(4000) { !Bridge.drawerOpen() }; delay(700); readList(); folder = name
     }
@@ -293,17 +293,17 @@ object Mail {
 
     // ---------- البحث ----------
     fun openSearch() { scr = S.SEARCH; searchQ = ""; rows.clear() }
-    fun search(qq: String) = act("ندوّروا…") {
+    fun search(qq: String) = act("جارٍ البحث…") {
         if (Bridge.edits().isEmpty()) { Bridge.tap(Bridge.L_SEARCH); Bridge.until(3000) { Bridge.edits().isNotEmpty() } }
         val e = Bridge.edits().firstOrNull()
-        if (e == null) { problem = "ما لقيناش خانة البحث في أوتلوك"; return@act }
+        if (e == null) { problem = "لم نجد خانة البحث في أوتلوك"; return@act }
         Bridge.setText(e, qq); Bridge.enter(e); delay(1500)
         rows.clear(); rows.addAll(Bridge.readRows().map { it.row })
-        if (rows.isEmpty()) note = "ما فيش نتايج لـ «$qq»"
+        if (rows.isEmpty()) note = "لا توجد نتائج لـ «$qq»"
     }
 
     // ---------- الكتابة ----------
-    fun compose(c: Context, k: Kind) = act(if (k == Kind.NEW) "نفتحوا رسالة جديدة…" else "نجهّزوا ${k.title}…") {
+    fun compose(c: Context, k: Kind) = act(if (k == Kind.NEW) "جارٍ فتح رسالة جديدة…" else "جارٍ تجهيز ${k.title}…") {
         kind = k; to.clear(); cc.clear(); bcc.clear(); picked.clear(); subject = ""; body = ""; q = ""; sugg.clear(); suggFor = null; typing = null
         val ok = when (k) {
             Kind.NEW -> Bridge.launchCompose(c)
@@ -312,7 +312,7 @@ object Mail {
                 Bridge.tap(labels) || (Bridge.tap(Bridge.L_MORE) && Bridge.until(2000) { Bridge.find(labels) != null } && Bridge.tap(labels))
             }
         }
-        if (!ok || !Bridge.until(8000) { Bridge.isCompose() }) { problem = "ما قدرناش نفتحوا ${k.title} في أوتلوك"; return@act }
+        if (!ok || !Bridge.until(8000) { Bridge.isCompose() }) { problem = "تعذّر فتح ${k.title} في أوتلوك"; return@act }
         delay(400); readCompose(); scr = S.COMPOSE
     }
     private fun readCompose() {
@@ -330,7 +330,7 @@ object Mail {
             if (q != text) return@act
             var f = Bridge.field(k)
             if (f == null && k != Bridge.F.TO) { Bridge.expandCc(); Bridge.until(1500) { Bridge.field(k) != null }; f = Bridge.field(k) }
-            if (f == null) { problem = "ما لقيناش خانة «${name(k)}» في أوتلوك"; return@act }
+            if (f == null) { problem = "لم نجد خانة «${name(k)}» في أوتلوك"; return@act }
             Bridge.setText(f, text)
             Bridge.until(1800, 200) { Bridge.suggestions(Bridge.field(k)).isNotEmpty() }
             if (q != text || typing != k) return@act
@@ -339,7 +339,7 @@ object Mail {
             Bridge.learn(s)
         }
     }
-    fun searchDir() = act("ندوّروا في الدليل…") {
+    fun searchDir() = act("جارٍ البحث في الدليل…") {
         val k = typing ?: Bridge.F.TO
         if (!Bridge.click(Bridge.dirButton())) return@act
         Bridge.until(4000, 250) { Bridge.suggestions(Bridge.field(k)).size > sugg.size }
@@ -366,25 +366,25 @@ object Mail {
         if (chip != null && Bridge.click(chip)) { delay(400); ok = Bridge.tap(Bridge.L_REMOVE); delay(400) }
         val now = Bridge.recipients(k)
         if (ok || who !in now) { val l = recips(k); l.clear(); l.addAll(now.filter { it != who }); picked.removeAll { it.name == who || it.email == who } }
-        else problem = "ما قدرناش نشيلوا «$who». شيله من أوتلوك."
+        else problem = "تعذّر حذف «$who». احذفه من أوتلوك."
     }
     fun putSubject(s: String) { subject = s; act(null) { if (subject == s) Bridge.field(Bridge.F.SUBJECT)?.let { Bridge.setText(it, s) } } }
 
     /** إرسال: نحطوا ردّك فوق الرسالة الأصلية، ونضغطوا «إرسال» في أوتلوك، ونستنوا شاشة الكتابة تسكّر. */
-    fun send(c: Context) = act("نبعتوا…") {
-        if (to.isEmpty() && picked.isEmpty() && Bridge.recipients(Bridge.F.TO).isEmpty()) { problem = "زيد مستلم واحد على الأقل"; return@act }
+    fun send(c: Context) = act("جارٍ الإرسال…") {
+        if (to.isEmpty() && picked.isEmpty() && Bridge.recipients(Bridge.F.TO).isEmpty()) { problem = "أضف مستلمًا واحدًا على الأقل"; return@act }
         Bridge.field(Bridge.F.SUBJECT)?.let { if (it.text?.toString().orEmpty() != subject && subject.isNotEmpty()) Bridge.setText(it, subject) }
         if (body.isNotBlank()) {
             val b = Bridge.field(Bridge.F.BODY)
-            if (b == null) { problem = "ما لقيناش خانة النص في أوتلوك"; return@act }
+            if (b == null) { problem = "لم نجد خانة النص في أوتلوك"; return@act }
             val old = b.text?.toString().orEmpty()
             if (!(old.isBlank() && Bridge.setText(b, body)) && !Bridge.pasteAtStart(c, b, body)) Bridge.setText(b, body + "\n\n" + old)
             delay(300)
         }
         val btn = Bridge.all().firstOrNull { AutoSend.isSend(it) && it.isVisibleToUser }
-        if (!Bridge.click(btn)) { problem = "ما لقيناش زر «إرسال» في أوتلوك. ابعتها من أوتلوك نفسه."; return@act }
-        if (!Bridge.until(9000) { !Bridge.isCompose() }) { problem = "ضغطنا «إرسال» وما تأكدناش إنها طلعت. شوف «المرسل» في أوتلوك."; return@act }
-        note = "اتبعتت ✓"; delay(400)
+        if (!Bridge.click(btn)) { problem = "لم نجد زر «إرسال» في أوتلوك. أرسلها من أوتلوك نفسه."; return@act }
+        if (!Bridge.until(9000) { !Bridge.isCompose() }) { problem = "ضُغط «إرسال» ولم نتأكد من خروج الرسالة. راجع «المرسل» في أوتلوك."; return@act }
+        note = "أُرسلت ✓"; delay(400)
         scr = if (open != null) S.READ else S.INBOX
         if (scr == S.INBOX) readList()
     }
@@ -395,7 +395,7 @@ object Mail {
         if (Bridge.until(3000) { Bridge.find(Bridge.L_DISCARD, listOf("snackbar_action")) != null }) Bridge.tap(Bridge.L_DISCARD, listOf("snackbar_action"))
         Bridge.until(3000) { !Bridge.isCompose() }
     }
-    fun discard(c: Context? = null) = act("نتجاهلوا الرسالة…") {
+    fun discard(c: Context? = null) = act("جارٍ تجاهل الرسالة…") {
         askDiscard = false; discardNow(); delay(300)
         if (closeAfter && c != null) { closeAfter = false; to.clear(); cc.clear(); bcc.clear(); subject = ""; body = ""; scr = S.INBOX; end(c, null); return@act }
         scr = if (open != null && Bridge.isMessage()) S.READ else S.INBOX
@@ -452,7 +452,7 @@ private fun initials(s: String): String {
         actions()
         if (back != null) CircleBtn(Icons.Rounded.ChevronLeft, "رجوع", back)
         val c = LocalContext.current
-        CircleBtn(Icons.Rounded.Close, "سكّر البريد") { Mail.close(c) }
+        CircleBtn(Icons.Rounded.Close, "أغلق البريد") { Mail.close(c) }
     }
 }
 
@@ -467,8 +467,8 @@ private fun initials(s: String): String {
     val p = Mail.problem; val b = Mail.busy
     val (t, s, col) = when {
         p != null -> Triple(p, "افتح أوتلوك ›", Bad)
-        b != null -> Triple(b, "أوتلوك شغّال ورا مِرسال", Info)
-        else -> Triple("طالع من أوتلوك وراك", if (Mail.updated > 0) "محدّث " + android.text.format.DateFormat.format("h:mm", Mail.updated) else "", Ok)
+        b != null -> Triple(b, "أوتلوك يعمل خلف مِرسال", Info)
+        else -> Triple("مأخوذ من أوتلوك في الخلفية", if (Mail.updated > 0) "حُدّث " + android.text.format.DateFormat.format("h:mm", Mail.updated) else "", Ok)
     }
     val c = LocalContext.current
     Row(Modifier.padding(horizontal = 18.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Card1).border(1.dp, GoldEdge, RoundedCornerShape(16.dp))
@@ -499,7 +499,7 @@ private fun initials(s: String): String {
 @Composable private fun MailInbox() {
     val c = LocalContext.current
     Column(Modifier.fillMaxSize()) {
-        MailHeader(Mail.folder, "حساب الشغل · " + Mail.rows.count { it.unread }.let { if (it > 0) "$it مش مقروءة" else "كلها مقروءة" }, null) {
+        MailHeader(Mail.folder, "حساب العمل · " + Mail.rows.count { it.unread }.let { if (it > 0) "$it غير مقروءة" else "كلها مقروءة" }, null) {
             CircleBtn(Icons.Rounded.Search, "ابحث في البريد") { Mail.openSearch() }
             CircleBtn(Icons.Rounded.Menu, "افتح المجلدات") { Mail.openFolders() }
         }
@@ -514,9 +514,9 @@ private fun initials(s: String): String {
         LaunchedEffect(atEnd) { if (atEnd) Mail.more() }
         Box(Modifier.weight(1f)) {
             LazyColumn(Modifier.fillMaxSize().padding(horizontal = 18.dp), st, verticalArrangement = Arrangement.spacedBy(0.dp)) {
-                if (Mail.rows.isEmpty() && Mail.busy == null) item { Text(if (Mail.problem == null) "ما فيش رسايل في ${Mail.folder}" else "", color = Mute, modifier = Modifier.fillMaxWidth().padding(top = 40.dp), textAlign = TextAlign.Center) }
+                if (Mail.rows.isEmpty() && Mail.busy == null) item { Text(if (Mail.problem == null) "لا توجد رسائل في ${Mail.folder}" else "", color = Mute, modifier = Modifier.fillMaxWidth().padding(top = 40.dp), textAlign = TextAlign.Center) }
                 items(Mail.rows) { r -> MailRowView(r) { Mail.openRow(r) } }
-                if (Mail.rows.size >= 5) item { Text("الأقدم ›", color = Info, fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().press { Mail.more() }.semantics { contentDescription = "حمّل الرسايل الأقدم" }.padding(14.dp)) }
+                if (Mail.rows.size >= 5) item { Text("الأقدم ›", color = Info, fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().press { Mail.more() }.semantics { contentDescription = "حمّل الرسائل الأقدم" }.padding(14.dp)) }
                 item { Spacer(Modifier.height(90.dp)) }
             }
             Box(Modifier.align(Alignment.BottomEnd).padding(18.dp).size(62.dp).clip(RoundedCornerShape(20.dp)).background(GoldGrad).press { Mail.compose(c, Mail.Kind.NEW) }.semantics { contentDescription = "رسالة جديدة" }, Alignment.Center) {
@@ -567,7 +567,7 @@ private fun initials(s: String): String {
                         if (n > 0) Text("$n", color = if (on) GoldDeep else Mute, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     }
                 }
-                Text("المجلدات طالعة من أوتلوك نفسه، بأسمائها", color = Mute, fontSize = 11.sp, modifier = Modifier.padding(top = 10.dp))
+                Text("المجلدات مأخوذة من أوتلوك نفسه بأسمائها", color = Mute, fontSize = 11.sp, modifier = Modifier.padding(top = 10.dp))
             }
         }
     }
@@ -613,9 +613,9 @@ private fun folderIcon(f: String): ImageVector = when {
         MailHeader("بحث", "في ${Mail.folder} وكل البريد، من أوتلوك", { Mail.back(c) })
         Banner()
         Row(Modifier.padding(horizontal = 18.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            IceInput(Mail.searchQ, { Mail.searchQ = it }, "", Modifier.weight(1f), hint = "دوّر على اسم ولا موضوع")
+            IceInput(Mail.searchQ, { Mail.searchQ = it }, "", Modifier.weight(1f), hint = "ابحث عن اسم أو موضوع")
             Spacer(Modifier.width(8.dp))
-            Box(Modifier.size(50.dp).clip(RoundedCornerShape(14.dp)).background(GoldGrad).press(Mail.searchQ.isNotBlank()) { Mail.search(Mail.searchQ.trim()) }.semantics { contentDescription = "دوّر" }, Alignment.Center) { Icon(Icons.Rounded.Search, null, tint = Ink) }
+            Box(Modifier.size(50.dp).clip(RoundedCornerShape(14.dp)).background(GoldGrad).press(Mail.searchQ.isNotBlank()) { Mail.search(Mail.searchQ.trim()) }.semantics { contentDescription = "ابحث" }, Alignment.Center) { Icon(Icons.Rounded.Search, null, tint = Ink) }
         }
         LazyColumn(Modifier.weight(1f).padding(horizontal = 18.dp)) { items(Mail.rows) { r -> MailRowView(r) { Mail.openRow(r) } } }
     }
@@ -625,7 +625,7 @@ private fun folderIcon(f: String): ImageVector = when {
     val c = LocalContext.current; val pick = Mail.kind == Mail.Kind.PICK
     var showCc by remember { mutableStateOf(Mail.cc.isNotEmpty() || Mail.bcc.isNotEmpty()) }
     Column(Modifier.fillMaxSize().imePadding()) {
-        MailHeader(Mail.kind.title, if (pick) "اكتب حرفين، والأسماء من دليل أوتلوك" else "نفس خانات أوتلوك ونفس ترتيبها", { Mail.back(c) })
+        MailHeader(Mail.kind.title, if (pick) "اكتب حرفين لتظهر الأسماء من دليل أوتلوك" else "خانات أوتلوك نفسها وبالترتيب نفسه", { Mail.back(c) })
         Banner()
         Column(Modifier.weight(1f).padding(horizontal = 18.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Spacer(Modifier.height(4.dp))
@@ -643,14 +643,14 @@ private fun folderIcon(f: String): ImageVector = when {
             SuggList()
             if (!pick) {
                 IceInput(Mail.body, { Mail.body = it }, "", hint = "اكتب رسالتك", lines = 6)
-                if (Mail.kind == Mail.Kind.NEW) Chip("امسح مستند وارفقه", icon = Icons.Rounded.DocumentScanner) { Mail.scanAttach(c) }
-                Text(if (Mail.kind == Mail.Kind.NEW) "توقيعك متاع أوتلوك ينزل وحده تحت" else "الرسالة الأصلية تنزل تحت ردّك كيف أوتلوك", color = GoldInk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                if (Mail.kind == Mail.Kind.NEW) Chip("امسح مستندًا وأرفقه", icon = Icons.Rounded.DocumentScanner) { Mail.scanAttach(c) }
+                Text(if (Mail.kind == Mail.Kind.NEW) "يُضاف توقيعك في أوتلوك تلقائيًا في الأسفل" else "تظهر الرسالة الأصلية أسفل ردك كما في أوتلوك", color = GoldInk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             }
             Spacer(Modifier.height(6.dp))
         }
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 18.dp, vertical = 10.dp)) {
-            if (pick) GoldButton(if (Mail.picked.isEmpty()) "رجوع" else "زيدهم (${Mail.picked.size})", Icons.Rounded.Check) { Mail.pickDone(c) }
-            else GoldButton("ابعت", busy = Mail.busy == "نبعتوا…") { Mail.send(c) }
+            if (pick) GoldButton(if (Mail.picked.isEmpty()) "رجوع" else "أضفهم (${Mail.picked.size})", Icons.Rounded.Check) { Mail.pickDone(c) }
+            else GoldButton("أرسل الآن", busy = Mail.busy == "جارٍ الإرسال…") { Mail.send(c) }
         }
     }
 }
@@ -673,9 +673,9 @@ private fun folderIcon(f: String): ImageVector = when {
     val local = remember(Mail.q, Phone.people, M.learned.size) { MLogic.search(MLogic.merge(M.people(), M.learned, Phone.people), Mail.q.trim(), 5) }
     val shown = MLogic.merge(Mail.sugg, local).take(8)
     IceCard(pad = 8.dp) {
-        if (shown.isEmpty() && Mail.busy == null) Text("ما فيش اسم يبدا بـ «${Mail.q.trim()}»", color = Mute, fontSize = 13.sp, modifier = Modifier.padding(8.dp))
+        if (shown.isEmpty() && Mail.busy == null) Text("لا يوجد اسم يبدأ بـ «${Mail.q.trim()}»", color = Mute, fontSize = 13.sp, modifier = Modifier.padding(8.dp))
         shown.forEach { p ->
-            Row(Modifier.fillMaxWidth().press { Mail.pick(p) }.semantics { contentDescription = "اختار " + p.name }.padding(horizontal = 6.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().press { Mail.pick(p) }.semantics { contentDescription = "اختر " + p.name }.padding(horizontal = 6.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Avatar(p.name, 36); Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) { Text(p.name, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis); Text(p.email, fontSize = 11.5.sp, color = Sub, maxLines = 1, overflow = TextOverflow.Ellipsis) }
             }
@@ -692,11 +692,11 @@ private fun folderIcon(f: String): ImageVector = when {
     val c = LocalContext.current
     Box(Modifier.fillMaxSize().background(Color(0x591E2A38)).clickable(remember { MutableInteractionSource() }, null) { Mail.askDiscard = false; Mail.cancelClose() }, Alignment.Center) {
         Column(Modifier.padding(28.dp).clip(RoundedCornerShape(24.dp)).background(Card1).padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("نتجاهلوا الرسالة؟", fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            Text("ما انبعتتش. نتجاهلوها في أوتلوك باش ما تقعدش مسودة.", color = Sub)
+            Text("تجاهل الرسالة؟", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text("لم تُرسل بعد. ستُحذف من أوتلوك حتى لا تبقى مسودة.", color = Sub)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                LineButton("كمّل الكتابة", modifier = Modifier.weight(1f)) { Mail.askDiscard = false; Mail.cancelClose() }
-                LineButton("إيه، تجاهلها", modifier = Modifier.weight(1f), color = Bad) { Mail.discard(c) }
+                LineButton("أكمل الكتابة", modifier = Modifier.weight(1f)) { Mail.askDiscard = false; Mail.cancelClose() }
+                LineButton("نعم، تجاهلها", modifier = Modifier.weight(1f), color = Bad) { Mail.discard(c) }
             }
         }
     }

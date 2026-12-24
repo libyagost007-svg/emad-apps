@@ -50,7 +50,7 @@ class MailTest : Base() {
         assertTrue(Mail.to.toString(), Mail.to.contains("Amal Example"))
         assertTrue(Mail.cc.toString(), Mail.cc.containsAll(listOf("Amina Example", "Amran Example")))
         type("اكتب رسالتك", "تم التخويل، وشكراً.")
-        tap("ابعت"); until(20000, "ما انبعتتش") { FakeCompose.sent == 1 }
+        tap("أرسل الآن"); until(20000, "ما انبعتتش") { FakeCompose.sent == 1 }
         val g = FakeCompose.sentGot!!
         assertEquals(listOf("amal.example@alwaha.test"), g.to)
         assertEquals(listOf("amina.example@alwaha.test", "amran.example@alwaha.test"), g.cc)
@@ -65,12 +65,12 @@ class MailTest : Base() {
         type("مستلم إلى", "am"); until(10000, "الاقتراحات") { Mail.sugg.isNotEmpty() }; Thread.sleep(400); shot("sugg")
         assertTrue("لين 5 كيف أوتلوك", Mail.sugg.size <= 5); assertTrue(Mail.dir)
         tap("البحث في الدليل"); until(10000, "الدليل") { Mail.sugg.size > 5 }; shot("directory")
-        tap("اختار Amira Example"); until(8000, "ما تزادش") { Mail.to.contains("Amira Example") }
+        tap("اختر Amira Example"); until(8000, "ما تزادش") { Mail.to.contains("Amira Example") }
         tap("نسخة ومخفية"); Thread.sleep(400)
-        type("مستلم نسخة", "haz"); until(10000, "نسخة") { Mail.sugg.any { it.name == "Hazem Example" } }; tap("اختار Hazem Example"); until(8000, "نسخة") { Mail.cc.contains("Hazem Example") }; Thread.sleep(600)
-        type("مستلم مخفية", "hamd"); until(10000, "مخفية") { Mail.sugg.any { it.name == "Hamdi Example" } }; tap("اختار Hamdi Example"); until(8000, "مخفية") { Mail.bcc.contains("Hamdi Example") }
+        type("مستلم نسخة", "haz"); until(10000, "نسخة") { Mail.sugg.any { it.name == "Hazem Example" } }; tap("اختر Hazem Example"); until(8000, "نسخة") { Mail.cc.contains("Hazem Example") }; Thread.sleep(600)
+        type("مستلم مخفية", "hamd"); until(10000, "مخفية") { Mail.sugg.any { it.name == "Hamdi Example" } }; tap("اختر Hamdi Example"); until(8000, "مخفية") { Mail.bcc.contains("Hamdi Example") }
         type("الموضوع", "تجربة مِرسال"); type("اكتب رسالتك", "نص تجريبي من مِرسال"); shot("filled")
-        tap("ابعت"); until(20000, "ما انبعتتش") { FakeCompose.sent == 1 }
+        tap("أرسل الآن"); until(20000, "ما انبعتتش") { FakeCompose.sent == 1 }
         val g = FakeCompose.sentGot!!
         assertEquals(listOf("amira.example@alwaha.test"), g.to); assertEquals(listOf("hazem.example@alwaha.test"), g.cc); assertEquals(listOf("hamdi.example@alwaha.test"), g.bcc)
         assertEquals("تجربة مِرسال", g.subject); assertTrue(g.text.startsWith("نص تجريبي من مِرسال"))
@@ -80,12 +80,12 @@ class MailTest : Base() {
     @Test fun m05_removeRecipientAndDiscard() {
         openMail()
         tap("رسالة جديدة"); until(15000, "رسالة جديدة") { Mail.scr == Mail.S.COMPOSE && Mail.busy == null }
-        type("مستلم إلى", "amal"); until(10000, "الاقتراحات") { Mail.sugg.isNotEmpty() }; tap("اختار Amal Example"); until(8000, "إلى") { Mail.to.contains("Amal Example") }
-        type("مستلم إلى", "amer"); until(10000, "الاقتراحات") { Mail.sugg.any { it.name == "Amer Example" } }; tap("اختار Amer Example"); until(8000, "إلى") { Mail.to.contains("Amer Example") }
+        type("مستلم إلى", "amal"); until(10000, "الاقتراحات") { Mail.sugg.isNotEmpty() }; tap("اختر Amal Example"); until(8000, "إلى") { Mail.to.contains("Amal Example") }
+        type("مستلم إلى", "amer"); until(10000, "الاقتراحات") { Mail.sugg.any { it.name == "Amer Example" } }; tap("اختر Amer Example"); until(8000, "إلى") { Mail.to.contains("Amer Example") }
         tap("Amal Example  ✕"); until(10000, "ما تشالش") { !Mail.to.contains("Amal Example") && Mail.busy == null }; shot("removed")
         assertTrue(Mail.to.contains("Amer Example"))
-        dev.pressBack(); obj("نتجاهلوا الرسالة؟"); shot("ask_discard")
-        tap("إيه، تجاهلها"); until(15000, "ما تجاهلهاش") { FakeCompose.discarded == 1 && Mail.scr == Mail.S.INBOX }
+        dev.pressBack(); obj("تجاهل الرسالة؟"); shot("ask_discard")
+        tap("نعم، تجاهلها"); until(15000, "ما تجاهلهاش") { FakeCompose.discarded == 1 && Mail.scr == Mail.S.INBOX }
         assertEquals("ما قعدتش مسودة", 0, FakeCompose.drafts); assertEquals(0, FakeCompose.sent)
     }
 
@@ -100,7 +100,7 @@ class MailTest : Base() {
 
     @Test fun m07_search() {
         openMail()
-        tap("ابحث في البريد"); type("دوّر على اسم ولا موضوع", "تخويل"); tap("دوّر")
+        tap("ابحث في البريد"); type("ابحث عن اسم أو موضوع", "تخويل"); tap("ابحث")
         until(15000, "البحث") { Mail.rows.size == 1 && Mail.busy == null }; shot("search")
         assertEquals("تخويل الحركات", Mail.rows[0].subject)
         dev.pressBack(); until(15000, "رجوع من البحث") { Mail.scr == Mail.S.INBOX && Mail.rows.size >= 5 && Mail.busy == null }
@@ -115,10 +115,10 @@ class MailTest : Base() {
     @Test fun m09_directoryFromPermitForm() {
         service(true); fresh(); addDept("شؤون الموظفين", "hr@alwaha.test", "إذن خروج")
         tap("إذن خروج"); Thread.sleep(700)
-        tap("دوّر في دليل الشغل"); until(20000, "الدليل ما انفتحش") { Mail.on && Mail.kind == Mail.Kind.PICK && Mail.busy == null }
+        tap("ابحث في دليل العمل"); until(20000, "الدليل ما انفتحش") { Mail.on && Mail.kind == Mail.Kind.PICK && Mail.busy == null }
         type("مستلم إلى", "hama"); until(10000, "الاقتراحات") { Mail.sugg.any { it.name == "Hamam Example" } }; shot("pick")
-        tap("اختار Hamam Example"); until(8000, "ما تزادش") { Mail.picked.any { it.email == "hamam.example@alwaha.test" } }
-        tap("زيدهم (1)"); until(15000, "ما رجعش للنموذج") { !Mail.on && !Overlay.shown }
+        tap("اختر Hamam Example"); until(8000, "ما تزادش") { Mail.picked.any { it.email == "hamam.example@alwaha.test" } }
+        tap("أضفهم (1)"); until(15000, "ما رجعش للنموذج") { !Mail.on && !Overlay.shown }
         obj("Hamam Example  ✕"); shot("form_with_pick")
         assertEquals("الرسالة الفاضية في أوتلوك تتجاهلت", 1, FakeCompose.discarded)
     }
@@ -128,8 +128,8 @@ class MailTest : Base() {
         tap("البريد")
         // ما قدرش يقرا: الغطاء ينشال وحده ونرجعوا لشاشة البريد في مِرسال والسبب فوق
         until(25000, "الغطاء ما انشالش لما ما قدرش يقرا") { !Mail.on && !Overlay.shown && Mail.lastProblem != null }
-        need("البريد ما خدمش على أوتلوك متاعك"); shot("problem")
-        assertTrue(Mail.lastProblem!!.contains("ما قدرناش نقروا"))
+        need("تعذّر تشغيل البريد مع أوتلوك لديك"); shot("problem")
+        assertTrue(Mail.lastProblem!!.contains("تعذّرت قراءة"))
         assertNotNull("شكل الشاشة تحت الغطاء انحفظ للفحص", Probe.under)
         // الضغطة الجاية على «البريد» ما تفتحش الغطاء مرة ثانية؛ تقعد في شاشة مِرسال
         tap("البريد"); Thread.sleep(1500); assertFalse(Mail.on); assertFalse(Overlay.shown)
@@ -142,7 +142,7 @@ class MailTest : Base() {
     @Test fun m13_homeWhileLoading() { startSlow(); shot("loading"); dev.pressHome(); gone("الرئيسية وقت التحميل"); shot("home") }
     @Test fun m14_recentsWhileLoading() { startSlow(); dev.pressRecentApps(); gone("التطبيقات الأخيرة وقت التحميل"); dev.pressHome() }
     @Test fun m15_backWhileLoading() { startSlow(); dev.pressBack(); gone("الرجوع وقت التحميل") }
-    @Test fun m16_closeWhileLoading() { startSlow(); tap("سكّر البريد"); gone("✕ وقت التحميل") }
+    @Test fun m16_closeWhileLoading() { startSlow(); tap("أغلق البريد"); gone("✕ وقت التحميل") }
     @Test fun m17_outlookNeverAnswers() {
         service(true); fresh(); FakeData.slowMs = 60000; Mail.MAX_WAIT = 6000
         try { tap("البريد"); until(30000, "الحد الأقصى ما سكّرش الغطاء") { !Overlay.shown && !Mail.on && Mail.lastProblem != null } } finally { Mail.MAX_WAIT = 45000 }
@@ -152,14 +152,14 @@ class MailTest : Base() {
         openMail(); tap("رسالة جديدة"); until(15000, "رسالة جديدة") { Mail.scr == Mail.S.COMPOSE && Mail.busy == null }
         dev.pressRecentApps(); gone("التطبيقات الأخيرة من الرسالة الجديدة"); dev.pressHome()
         openMail(); tap("رسالة من Amal Example: تخويل الحركات"); until(15000, "الرسالة") { Mail.scr == Mail.S.READ }
-        tap("سكّر البريد"); gone("✕ من القراية")
+        tap("أغلق البريد"); gone("✕ من القراية")
     }
     /** أوتلوك اللي أسطره كيف Compose (وصف واحد مدموج لكل سطر). */
     @Test fun m19_mergedRows() {
         service(true); fresh(); FakeData.merged = true; tap("البريد")
         until(25000, "الأسطر المدموجة ما انقراتش") { Mail.on && Mail.rows.size >= 5 && Mail.busy == null }; shot("merged")
         val r = Mail.rows.first { it.subject == "تخويل الحركات" }; assertEquals("Amal Example", r.sender); assertTrue(r.unread)
-        tap("سكّر البريد"); gone("✕")
+        tap("أغلق البريد"); gone("✕")
     }
     /** الفحص: يسجّل الشكل بلا أي اسم ولا موضوع. */
     @Test fun m20_probeHidesText() {
@@ -177,10 +177,10 @@ class MailTest : Base() {
         service(true); fresh(); FakeData.blank = true; val o0 = FakeInbox.opened
         tap("البريد")
         until(20000, "ما رجعش لأوتلوك نفسه") { !Mail.on && !Overlay.shown && Mail.hidden(c) }
-        assertTrue("أوتلوك (التجريبي) قدّامه", FakeInbox.opened > o0); assertTrue(Mail.lastProblem!!.contains("ما يعطيش نص"))
+        assertTrue("أوتلوك (التجريبي) قدّامه", FakeInbox.opened > o0); assertTrue(Mail.lastProblem!!.contains("لا يتيح نص"))
         Thread.sleep(800); shot("textless")
         fresh(); FakeData.blank = true; tap("البريد"); Thread.sleep(1500); assertFalse("المرة الجاية ما يفتحش الغطاء", Mail.on || Overlay.shown)
-        need("أوتلوك على تلفونك ما يعطيش نص الرسايل"); shot("textless_home")
+        need("أوتلوك على هاتفك لا يتيح نص الرسائل"); shot("textless_home")
         ins.runOnMainSync { Mail.setHidden(c, false) }
     }
     /** تجربة (ما تطيحش): أسطر عادية معلّمة «حساسة». نسجلوا شن يشوف مِرسال، باش نقارنوه بملف التلفون. */
@@ -196,7 +196,7 @@ class MailTest : Base() {
         service(true); fresh(); FakeData.blank = true; ins.runOnMainSync { MTabs.cur = 1; Nav.home(); Mail.lastProblem = "تجربة" }; Thread.sleep(800)
         tap("افحص أوتلوك"); until(60000, "الفحص ما كملش") { Probe.report != null && !Probe.running }; Thread.sleep(800)
         val t = Probe.report!!; File(out, "probe_v2.txt").writeText(t)
-        assertTrue("الوارد انسجل وأوتلوك قدّام", t.substringAfter("== الوارد، بدون غطاء").substringBefore("==").contains("W app أوتلوك"))
+        assertTrue("الوارد انسجل وأوتلوك قدّام", t.substringAfter("== الوارد، دون غطاء").substringBefore("==").contains("W app أوتلوك"))
         assertTrue("اقتراحات «إلى»", t.contains("اقتراحات «إلى» بعد حرفين")); assertTrue("تجربة التركيز", t.contains("أول سطر بعد التركيز"))
         for (bad in listOf("Amal", "Example", "تخويل", "alwaha", "موضوع تجريبي")) assertFalse("الفحص فيه نص: $bad", t.contains(bad))
         ins.runOnMainSync { Mail.lastProblem = null }
@@ -204,25 +204,25 @@ class MailTest : Base() {
 
     @Test fun m11_serviceOffShowsSetup() {
         service(false); fresh(); tap("البريد"); Thread.sleep(800); shot("setup")
-        assertTrue(has("شغّل مِرسال في إمكانية الوصول")); assertFalse(Mail.on)
+        assertTrue(has("فعّل مِرسال في إمكانية الوصول")); assertFalse(Mail.on)
         service(true)
     }
 
-    /** رسالة جديدة: «امسح مستند وارفقه» يفتح ماسح ناسخ، والمستلم والموضوع يمشوا معاه، والـPDF يطلع مرفق من أوتلوك. */
+    /** رسالة جديدة: «امسح مستندًا وأرفقه» يفتح ماسح ناسخ، والمستلم والموضوع يمشوا معاه، والـPDF يطلع مرفق من أوتلوك. */
     @Test fun m12_scanAndAttachFromMail() {
         openMail()
         tap("رسالة جديدة"); until(15000, "رسالة جديدة") { Mail.scr == Mail.S.COMPOSE && Mail.busy == null }
-        type("مستلم إلى", "amal"); until(10000, "الاقتراحات") { Mail.sugg.isNotEmpty() }; tap("اختار Amal Example"); until(8000, "إلى") { Mail.picked.isNotEmpty() }
+        type("مستلم إلى", "amal"); until(10000, "الاقتراحات") { Mail.sugg.isNotEmpty() }; tap("اختر Amal Example"); until(8000, "إلى") { Mail.picked.isNotEmpty() }
         type("الموضوع", "كشف المقاصة")
         CamTest.slow = 1; CamTest.photo = photo("p1.jpg"); ins.runOnMainSync { Prefs.askEach = true } // نفس ناسخ 2.4: يوقف بعد الصورة ويسأل
-        val old = Store.docs.map { it.id }.toSet(); tap("امسح مستند وارفقه")
+        val old = Store.docs.map { it.id }.toSet(); tap("امسح مستندًا وأرفقه")
         until(15000, "البريد ما سكّرش") { !Mail.on && !Overlay.shown }
         until(40000, "ما التقطش") { newDoc(old)?.pages?.isNotEmpty() == true }
         val d = newDoc(old)!!; until(300000, "المعالجة") { d.pages.all { it.done } }; Thread.sleep(1200); CamTest.photo = null
-        need("انلقطت الصفحة 1", 20000); shot("ask"); tap("إنهاء وحفظ"); obj("لمن نبعته؟", 20000); Thread.sleep(800); shot("attach_doc")
+        need("انلقطت الصفحة 1", 20000); shot("ask"); tap("إنهاء وحفظ"); obj("إلى من نرسله؟", 20000); Thread.sleep(800); shot("attach_doc")
         assertTrue("الموضوع مشى", has("كشف المقاصة"))
         assertEquals("الإدارة مكتوبة في الإذونات القديمة بس", 1, FakeCompose.discarded)
-        tap("ابعت من أوتلوك"); Thread.sleep(800); tap("ابعت الآن")
+        tap("أرسل من أوتلوك"); Thread.sleep(800); tap("أرسل الآن")
         until(60000, "المرفق ما وصلش") { FakeCompose.last?.file != null }; until(30000, "ما ضغطش إرسال") { FakeCompose.sent == 1 }
         val g = FakeCompose.last!!
         assertEquals(listOf("amal.example@alwaha.test"), g.to); assertEquals("كشف المقاصة", g.subject); assertTrue(String(g.file!!.copyOf(5)) == "%PDF-")
