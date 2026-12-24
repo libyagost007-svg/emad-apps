@@ -83,6 +83,10 @@ public class DeviceTest {
     static String pid(String pkg) { return sh("pidof " + pkg); }
 
     /** التنويم والتقدير ما يلمسوش التصحيح اللاسلكي؛ صلاحيته موجودة للقياس الدقيق بس، وهو مطفي من الأول. */
+    /** تجربة وحدة ما تعلقش الجولة كاملة: بعد 4 دقايق تفشل وتورّي وين وقفت. */
+    @org.junit.Rule public org.junit.rules.Timeout perTest = org.junit.rules.Timeout.builder()
+            .withTimeout(240, java.util.concurrent.TimeUnit.SECONDS).withLookingForStuckThread(true).build();
+
     @Test public void wirelessDebuggingOnlyForPreciseMeasure() throws Exception {
         PackageInfo pi = c.getPackageManager().getPackageInfo(c.getPackageName(), PackageManager.GET_PERMISSIONS);
         String[] req = pi.requestedPermissions == null ? new String[0] : pi.requestedPermissions;
