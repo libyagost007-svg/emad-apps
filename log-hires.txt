@@ -1,0 +1,60 @@
+[0;93m2026-12-24 11:06:04.554489982 [W:onnxruntime:Default, device_discovery.cc:95 GetPciBusId] Skipping pci_bus_id for PCI path at "/sys/devices/LNXSYSTM:00/LNXSYBUS:00/ACPI0004:00/MSFT1000:00/5620e0c7-8062-4dce-aeb7-520c7ef76171" because filename "5620e0c7-8062-4dce-aeb7-520c7ef76171" did not match expected pattern of [0-9a-f]+:[0-9a-f]+:[0-9a-f]+[.][0-9a-f]+[m
+street haswbstatement:P275=Q6938433 0
+beach haswbstatement:P275=Q6938433 0
+garden haswbstatement:P275=Q6938433 30
+mountain haswbstatement:P275=Q6938433 0
+/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/torchvision/models/_utils.py:207: UserWarning: The parameter 'pretrained' is deprecated since 0.13 and may be removed in the future, please use 'weights' instead.
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/torchvision/models/_utils.py:222: UserWarning: Arguments other than a weight enum or `None` for 'weights' are deprecated since 0.13 and may be removed in the future. The current behavior is equivalent to passing `weights=AlexNet_Weights.IMAGENET1K_V1`. You can also use `weights=AlexNet_Weights.DEFAULT` to get the most up-to-date weights.
+  warnings.warn(msg)
+20 pictures
+Downloading: "https://download.pytorch.org/models/alexnet-owt-7be5be79.pth" to /home/runner/.cache/torch/hub/checkpoints/alexnet-owt-7be5be79.pth
+  0%|          | 0.00/233M [00:00<?, ?B/s] 16%|█▌        | 37.8M/233M [00:00<00:00, 394MB/s] 32%|███▏      | 75.4M/233M [00:00<00:00, 337MB/s] 47%|████▋     | 110M/233M [00:00<00:00, 347MB/s]  62%|██████▏   | 143M/233M [00:00<00:00, 349MB/s] 76%|███████▋  | 178M/233M [00:00<00:00, 354MB/s] 92%|█████████▏| 214M/233M [00:00<00:00, 361MB/s]100%|██████████| 233M/233M [00:00<00:00, 359MB/s]
+/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/lpips/lpips.py:107: UserWarning: Environment variable TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD detected, since the`weights_only` argument was not explicitly passed to `torch.load`, forcing weights_only=False.
+  self.load_state_dict(torch.load(model_path, map_location='cpu'), strict=False)
+{
+ "Telea (OpenCV)": {
+  "PSNR": 12.98,
+  "SSIM": 0.248,
+  "LPIPS": 0.5114,
+  "sharp": 0.06,
+  "ms": 909
+ },
+ "Navier-Stokes (OpenCV)": {
+  "PSNR": 13.31,
+  "SSIM": 0.248,
+  "LPIPS": 0.5162,
+  "sharp": 0.04,
+  "ms": 799
+ },
+ "MI-GAN": {
+  "PSNR": 13.48,
+  "SSIM": 0.2,
+  "LPIPS": 0.4473,
+  "sharp": 0.21,
+  "ms": 661
+ },
+ "MI-GAN + texture (ours)": {
+  "PSNR": 13.1,
+  "SSIM": 0.182,
+  "LPIPS": 0.3559,
+  "sharp": 1.23,
+  "ms": 1828
+ },
+ "LaMa": {
+  "PSNR": 14.92,
+  "SSIM": 0.232,
+  "LPIPS": 0.4331,
+  "sharp": 0.2,
+  "ms": 4225
+ },
+ "LaMa + texture (ours)": {
+  "PSNR": 14.5,
+  "SSIM": 0.209,
+  "LPIPS": 0.3344,
+  "sharp": 1.09,
+  "ms": 5004
+ },
+ "cases": 20,
+ "pictures with any pixel changed outside the hole": 0
+}
