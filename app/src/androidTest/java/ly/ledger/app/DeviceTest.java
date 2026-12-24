@@ -314,7 +314,7 @@ public class DeviceTest {
         js(s, "(function(){window.__t0=performance.now();onUser({uid:'test-manager',email:'0910000000@ledger-users.app',refreshToken:''});window.__t1=performance.now();return ''})()");
         SystemClock.sleep(800);
         assertEquals("2.1.4: a fresh opening asks the password first, nothing behind it", "true", js(s, "locked&&!!document.getElementById('lockScreen')&&!document.getElementById('app').innerHTML.includes('جهات الاتصال')"));
-        js(s, "unlockApp();''"); SystemClock.sleep(800);      // the right password
+        assertTrue(Session.setPin(c, "2580")); js(s, "unlockApp();''"); SystemClock.sleep(800);      // opened with his digits
         String open = js(s, "JSON.stringify({gate:!!document.getElementById('pinGate'),calls:document.getElementById('app').innerHTML.includes('جهات الاتصال'),login:!!document.getElementById('lUser'),locked:!privateUnlocked,pub:document.getElementById('app').innerHTML.includes('الحسابات'),timer:sessionTimer,last:localStorage.getItem('ledger_last_uid')})");
         Log.i(TAG, "PROOF open after 2.0.2 state: " + open);
         shot("13b-main-screen-no-code");
@@ -513,14 +513,14 @@ public class DeviceTest {
     String diagCase(String setupJs) throws Exception {
         ActivityScenario<MainActivity> s = openPage();
         assertEquals("true", waitJs(s, "!!fb.ready", 60_000));
-        waitJs(s, "(()=>{const e=document.getElementById('diagLine');return !!e&&/السبب: /.test(e.textContent)&&!/CHECKING/.test(e.textContent)})()", 45_000);
+        waitJs(s, "/السبب: /.test(diagFull())&&!/CHECKING/.test(diagFull())", 45_000);
         js(s, "(function(){window.__setup=0;" + setupJs + "if(!window.__async)window.__setup=1;return ''})()");
         assertEquals("setup done", "true", waitJs(s, "window.__setup===1", 15_000));
         SystemClock.sleep(300);
         try { s.close(); } catch (RuntimeException ignored) { }
         s = openPage();
-        String ok = waitJs(s, "(()=>{const e=document.getElementById('diagLine');return !!e&&/السبب: /.test(e.textContent)&&!/CHECKING/.test(e.textContent)})()", 45_000);
-        String line = js(s, "(document.getElementById('diagLine')||{}).textContent||''");
+        String ok = waitJs(s, "/السبب: /.test(diagFull())&&!/CHECKING/.test(diagFull())", 45_000);
+        String line = js(s, "diagFull()");
         try { s.close(); } catch (RuntimeException ignored) { }
         Log.i(TAG, "PROOF reason line: " + line);
         assertEquals("reason line shows: " + line, "true", ok);
@@ -552,8 +552,9 @@ public class DeviceTest {
         assertTrue("Google's own code for a refused saved sign-in: " + rejected, rejected.contains("REFRESH_INVALID_REFRESH_TOKEN") && rejected.contains("رفض Google"));
         // restart: the reason stays
         ActivityScenario<MainActivity> s = openPage();
-        waitJs(s, "(()=>{const e=document.getElementById('diagLine');return !!e&&/السبب: /.test(e.textContent)&&!/CHECKING/.test(e.textContent)})()", 45_000);
-        String again = js(s, "(document.getElementById('diagLine')||{}).textContent||''");
+        waitJs(s, "/السبب: /.test(diagFull())&&!/CHECKING/.test(diagFull())", 45_000);
+        String again = js(s, "diagFull()"), shown = js(s, "(document.getElementById('diagLine')||{}).textContent||''");
+        assertTrue("one plain sentence on the screen, no code: " + shown, shown.contains("رفض Google") && !shown.contains("REFRESH") && !shown.contains("2.1"));
         Log.i(TAG, "PROOF reason after restart: " + again);
         shot("18-reason-line");
         assertTrue("last reason stays after restart: " + again, again.contains("REFRESH_INVALID_REFRESH_TOKEN"));
@@ -590,6 +591,39 @@ public class DeviceTest {
         Log.i(TAG, "PROOF phone copy is encrypted; logout keeps only the number");
     }
 
+    // 19b. 2.1.6: the 4-digit code, on the phone's real keystore.
+    @Test public void m0_fourDigits() throws Exception {
+        String u = "0912223333@ledger-users.app"; Session.clearAll(c);
+        assertFalse(Session.lockInfo(c).getBoolean("pin")); assertFalse(Session.pinUnlock(c, "2580").getBoolean("ok"));
+        for (String bad : new String[]{null, "", "123", "12345", "12a4", " 123"}) assertFalse("only four digits: " + bad, Session.setPin(c, bad));
+        Session.saveLogin(c, u, "482913"); assertTrue(Session.setPin(c, "2580"));
+        JSONObject i = Session.lockInfo(c); assertTrue(i.getBoolean("pin") && i.getBoolean("pinSet") && !i.getBoolean("pinBlocked"));
+        JSONObject ok = Session.pinUnlock(c, "2580"); assertTrue(ok.getBoolean("ok")); assertFalse("no password handed out while the sign-in is there", ok.has("pass"));
+        // signed out: the open sign-in is gone; the password comes out only with the right digits
+        Session.clear(c); assertFalse(Session.hasLogin(c)); assertFalse(new JSONObject(Session.login(c)).has("pass")); assertTrue(Session.lockInfo(c).getBoolean("pin"));
+        String file = new String(java.nio.file.Files.readAllBytes(new File(c.getDataDir(), "shared_prefs/ledger_session.xml").toPath()), "UTF-8");
+        assertTrue("nothing readable on disk", !file.contains("2580") && !file.contains("482913") && !file.contains("0912223333"));
+        JSONObject no = Session.pinUnlock(c, "2581"); assertFalse(no.getBoolean("ok")); assertEquals(4, no.getInt("left")); assertFalse(no.has("pass"));
+        ok = Session.pinUnlock(c, "2580"); assertEquals("482913", ok.getString("pass")); assertEquals(u, ok.getString("user"));
+        // a password changed after the right digits is locked again under them
+        Session.saveLogin(c, u, "654321"); Session.clear(c); assertEquals("654321", Session.pinUnlock(c, "2580").getString("pass"));
+        // Google refused the kept password: it is erased, the digits stay for the new one
+        Session.forgetPassword(c); assertFalse(Session.lockInfo(c).getBoolean("pin")); assertTrue(Session.lockInfo(c).getBoolean("pinSet"));
+        Session.saveLogin(c, u, "777777"); assertTrue(Session.lockInfo(c).getBoolean("pin")); assertTrue(Session.pinUnlock(c, "2580").getBoolean("ok"));
+        // five wrong: written down before each check, then code and password are erased
+        Session.clear(c);
+        for (int k = 1; k <= 5; k++) { no = Session.pinUnlock(c, "000" + k); assertFalse(no.getBoolean("ok")); assertEquals(5 - k, no.getInt("left"));
+            if (k < 5) assertEquals("the try is on the disk", k, Session.prefs(c).getInt("pf", -1)); }
+        i = Session.lockInfo(c); assertTrue(i.getBoolean("pinBlocked") && !i.getBoolean("pin") && !i.getBoolean("pinSet"));
+        assertFalse("the right digits no longer open", Session.pinUnlock(c, "2580").getBoolean("ok")); assertFalse(Session.prefs(c).contains("pw"));
+        Session.clear(c); assertTrue("still blocked after another sign-out", Session.lockInfo(c).getBoolean("pinBlocked"));
+        Session.saveLogin(c, u, "777777"); assertTrue(Session.setPin(c, "7391")); assertFalse(Session.lockInfo(c).getBoolean("pinBlocked"));
+        // another account: the first one's code and password do not stay
+        Session.saveLogin(c, "0914445555@ledger-users.app", "111222"); assertFalse(Session.lockInfo(c).getBoolean("pinSet")); assertFalse(Session.pinUnlock(c, "7391").getBoolean("ok"));
+        Session.clearAll(c); assertTrue("removing the account leaves nothing", Session.prefs(c).getAll().isEmpty());
+        Log.i(TAG, "PROOF four digits: keystore, counted on disk, erased at five, one account");
+    }
+
     // 20. 2.1.3 proof with a real sign-in: the app's own Firebase against a real Firebase Auth server on the build machine.
     //     ci/device.sh runs these one at a time, each in a new process, and between them kills the app, deletes the page's
     //     storage, or cancels the sign-in on the server. Only Google's sign-in addresses are pointed at that server.
@@ -615,6 +649,7 @@ public class DeviceTest {
         ActivityScenario<MainActivity> s = openOnTestServer("in");
         assertEquals("login card on a new phone: " + signInState(s), "true", waitJs(s, "!!fb.ready&&!!document.getElementById('lUser')", 60_000));
         js(s, "document.getElementById('lUser').value='0917776655';document.getElementById('lPass').value='482913';login();''");
+        pick(s, "2580");                                        // the first full sign-in: he picks his four digits
         String in = waitJs(s, IN, 60_000);
         SystemClock.sleep(3500);
         Log.i(TAG, "PROOF real sign-in: " + signInState(s));
@@ -630,6 +665,13 @@ public class DeviceTest {
         assertTrue("number remembered, shown nowhere, not asked, nothing behind: " + st, st.contains("num\\\":false") && st.contains("known\\\":true") && st.contains("asksNumber\\\":false") && st.contains("behind\\\":false"));
     }
 
+    void waitMode(ActivityScenario<MainActivity> s, String mode) throws Exception {
+        assertEquals("screen " + mode + ": " + signInState(s), "true", waitJs(s, "(document.getElementById('lockScreen')||{dataset:{}}).dataset.mode==='" + mode + "'", 30_000));
+    }
+    void pick(ActivityScenario<MainActivity> s, String digits) throws Exception {
+        waitMode(s, "new"); shot("18b-pick-4-digits"); type(s, digits); SystemClock.sleep(400); type(s, digits);
+    }
+
     /** Presses the keypad on the screen, like a finger. */
     void type(ActivityScenario<MainActivity> s, String digits) throws Exception {
         for (char d : digits.toCharArray()) { js(s, "[...document.querySelectorAll('.lock-pad .lk')].find(b=>b.textContent==='" + d + "').click();''"); SystemClock.sleep(120); }
@@ -639,12 +681,14 @@ public class DeviceTest {
         String why = InstrumentationRegistry.getArguments().getString("why", "");
         ActivityScenario<MainActivity> s = openOnTestServer("still");
         lockAsksPasswordOnly(s, why);
+        String mode = InstrumentationRegistry.getArguments().getString("mode", "pin"); waitMode(s, mode);
         shot("19-" + why);
         if ("app-closed".equals(why)) {
-            type(s, "111111");
-            assertEquals("a wrong password stays locked: " + signInState(s), "true", waitJs(s, "locked&&/غير صحيحة/.test(document.getElementById('lockMsg').textContent)", 20_000));
+            type(s, "1111");
+            assertEquals("a wrong password stays locked: " + signInState(s), "true", waitJs(s, "locked&&/غير صحيح/.test(document.getElementById('lockMsg').textContent)", 20_000));
         }
-        type(s, "482913");
+        if (mode.equals("pin")) type(s, "2580");
+        else { type(s, "482913"); if (!Session.lockInfo(c).getBoolean("pinSet")) pick(s, "2580"); }
         String in = waitJs(s, IN, 60_000);
         SystemClock.sleep(4000);                               // long enough for Firebase to change its mind
         String st = signInState(s);
@@ -667,20 +711,21 @@ public class DeviceTest {
     @Test public void m3_logout() throws Exception {
         ActivityScenario<MainActivity> s = openOnTestServer("out");
         lockAsksPasswordOnly(s, "before-logout");
-        type(s, "482913");
+        waitMode(s, "pin"); type(s, "2580");
         assertEquals("true", waitJs(s, IN, 60_000));
         js(s, "logout();''");
         assertEquals("password screen after the logout button", "true", waitJs(s, "!me&&!!document.getElementById('lockScreen')&&!fb.auth.currentUser", 30_000));
         lockAsksPasswordOnly(s, "logout");
-        assertFalse("the sign-in and the password do not stay on the phone", Session.hasLogin(c) || Session.checkPassword(c, "482913"));
+        waitMode(s, "pin");
+        assertFalse("the open sign-in and password do not stay on the phone", Session.hasLogin(c) || Session.checkPassword(c, "482913"));
     }
 
     /** Google no longer accepts it: he sees why, and stays on the password screen. */
     @Test public void m4_refused() throws Exception {
         String why = InstrumentationRegistry.getArguments().getString("why", "");
         ActivityScenario<MainActivity> s = openOnTestServer("card");
-        lockAsksPasswordOnly(s, why);
-        type(s, "482913");
+        lockAsksPasswordOnly(s, why); waitMode(s, "pin");
+        type(s, "2580");
         String say = "account-disabled".equals(why) ? "موقوف" : "تغيّرت كلمة المرور|غير صحيحة";
         String ok = waitJs(s, "!me&&/" + say + "/.test((document.getElementById('lockMsg')||{}).textContent||'')", 60_000);
         SystemClock.sleep(3000);
@@ -689,5 +734,20 @@ public class DeviceTest {
         shot("20-" + why);
         assertEquals("says why and stays out after " + why + ": " + st, "true", ok);
         assertFalse(Session.hasLogin(c));
+    }
+
+    /** Five wrong tries on the screen, the app closed between them: the full password is asked, then new digits. */
+    @Test public void m5_fiveWrong() throws Exception {
+        ActivityScenario<MainActivity> s = openOnTestServer("five");
+        String part = InstrumentationRegistry.getArguments().getString("part", "1");
+        waitMode(s, "pin");
+        for (int k = 0; k < ("1".equals(part) ? 3 : 2); k++) { type(s, "0" + part + "1" + k); SystemClock.sleep(500); }
+        if ("1".equals(part)) { assertTrue("2 left", js(s, "document.getElementById('lockMsg').textContent").contains("المتبقية: 2")); return; }
+        waitMode(s, "pass"); shot("21-five-wrong");
+        assertFalse("the code is erased", Session.lockInfo(c).getBoolean("pinSet"));
+        type(s, "482913"); pick(s, "7391");
+        assertEquals("true", waitJs(s, IN, 60_000));
+        assertTrue(Session.pinUnlock(c, "7391").getBoolean("ok")); assertTrue(Session.setPin(c, "2580"));
+        Log.i(TAG, "PROOF five wrong tries over two openings: full password, new digits");
     }
 }

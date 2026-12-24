@@ -35,8 +35,8 @@ jobs:
           for i in $(seq 60); do curl -sf http://127.0.0.1:9099/ > /dev/null && break; sleep 1; done; curl -sf http://127.0.0.1:9099/ || { cat /tmp/fb/emu.txt; exit 1; }
       - name: The app's page signs in for real, then loses the sign-in in every way we know
         run: |
-          for i in 0 1 2 3; do PW=/tmp/fb/node_modules/playwright-core CH=$(which google-chrome) SHARD=$i OF=4 node ci/signin-e2e.mjs app/src/main/assets > out.$i 2>&1 & done; wait
-          cat out.? | sort -k2; [ "$(cat out.? | grep -c '^PASS')" = "$(cat out.? | grep -cE '^(PASS|FAIL)')" ] && [ "$(cat out.? | grep -c '^PASS')" -ge 33 ]
+          for i in 0 1 2 3 4 5 6 7; do PW=/tmp/fb/node_modules/playwright-core CH=$(which google-chrome) SHARD=$i OF=8 node ci/signin-e2e.mjs app/src/main/assets > out.$i 2>&1 & done; wait
+          cat out.? | sort -k2; [ "$(cat out.? | grep -c '^PASS')" = "$(cat out.? | grep -cE '^(PASS|FAIL)')" ] && [ "$(cat out.? | grep -c '^PASS')" -ge 54 ]
 
   build:
     name: البناء والتوقيع
