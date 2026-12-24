@@ -1,7 +1,7 @@
 name: marsam-lab
-on: { push: { branches: [marsam-lab] } }
+on: { push: { branches: [marsam-lab2] } }
 permissions: { contents: write }
-concurrency: { group: marsam-lab, cancel-in-progress: true }
+concurrency: { group: marsam-lab2, cancel-in-progress: true }
 jobs:
   vision:
     name: ${{ matrix.j }}
@@ -9,11 +9,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { j: detect, need: "coco yolox dfine mp", os: ubuntu-latest }
           - { j: segment, need: "coco slim mob mp", os: ubuntu-latest }
-          - { j: inpaint, need: "coco lama", os: ubuntu-latest }
           - { j: hires, need: "lama", os: ubuntu-latest }
-          - { j: speed, need: "lama slim mob yolox dfine", os: ubuntu-24.04-arm }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     env: { GH_TOKEN: "${{ github.token }}", TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD: "1" }
@@ -23,7 +20,7 @@ jobs:
         with: { python-version: "3.12" }
       - run: |
           sudo apt-get install -y -qq libegl1 libgles2 > /dev/null 2>&1 || true
-          pip install -q numpy opencv-python-headless onnxruntime scikit-image pycocotools $([ ${{ matrix.j }} = detect ] || [ ${{ matrix.j }} = segment ] && echo mediapipe) $([ ${{ matrix.j }} = inpaint ] || [ ${{ matrix.j }} = hires ] && echo "torch torchvision lpips --extra-index-url https://download.pytorch.org/whl/cpu")
+          pip install -q numpy opencv-python-headless onnxruntime scikit-image pycocotools $([ ${{ matrix.j }} = detect ] || [ ${{ matrix.j }} = segment ] && echo mediapipe==0.10.21) $([ ${{ matrix.j }} = inpaint ] || [ ${{ matrix.j }} = hires ] && echo "torch torchvision lpips --extra-index-url https://download.pytorch.org/whl/cpu")
           g++ -std=c++17 -O3 -ffast-math -march=native -shared -fPIC -o core/libcore.so core/refine.cpp -lpthread
           bash lab/get.sh ${{ matrix.need }}
       - run: python lab/vision.py ${{ matrix.j }} 2>&1 | tee log.txt; test ${PIPESTATUS[0]} = 0

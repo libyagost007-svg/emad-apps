@@ -125,11 +125,14 @@ def inpaint():
     rate(C[:150], 'inpaint', 16)
 def hires():
     # large pictures under CC0 on Wikimedia Commons, for full-resolution behaviour
-    os.makedirs('o', exist_ok=True); UA = {'User-Agent': 'image-lab/1.0 (automated test)'}; q = 'https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6&gsrlimit=60&gsrsearch=' + urllib.request.quote('filetype:bitmap haswbstatement:P275=Q6938433 incategory:"Quality images" landscape OR street OR building OR beach OR garden') + '&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=3000'
-    r = json.load(urllib.request.urlopen(urllib.request.Request(q, headers=UA))); C = []; src = []; rng = np.random.default_rng(3)
-    for p in sorted(r['query']['pages'].values(), key=lambda p: p['pageid']):
+    os.makedirs('o', exist_ok=True); UA = {'User-Agent': 'image-lab/1.0 (automated test)'}; C = []; src = []; rng = np.random.default_rng(3); found = {}
+    for w in ('street', 'building', 'beach', 'garden', 'landscape', 'market', 'mountain'):
+        for lic in ('haswbstatement:P275=Q6938433', 'incategory:CC-Zero'):
+            q = 'https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6&gsrlimit=20&gsrsearch=' + urllib.request.quote(f'filetype:bitmap {lic} incategory:"Quality images" {w}') + '&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=2880'
+            r = json.load(urllib.request.urlopen(urllib.request.Request(q, headers=UA))); g = r.get('query', {}).get('pages', {}); found.update(g); print(w, lic, len(g), flush=True); time.sleep(.5)
+    for p in sorted(found.values(), key=lambda p: p['pageid']):
         ii = p['imageinfo'][0]
-        if ii['mime'] != 'image/jpeg' or ii['width'] < 3000 or len(C) >= 20: continue
+        if ii['mime'] != 'image/jpeg' or ii['width'] < 2880 or len(C) >= 20: continue
         try: b = urllib.request.urlopen(urllib.request.Request(ii.get('thumburl') or ii['url'], headers=UA), timeout=60).read()
         except Exception as e: print('miss', e); time.sleep(2); continue
         im = cv2.imdecode(np.frombuffer(b, np.uint8), 1)
