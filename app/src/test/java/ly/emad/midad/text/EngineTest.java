@@ -188,8 +188,9 @@ public class EngineTest {
         src.put(Prefs.PREFIX_LEARN, false);
         e.picked(src, "مر", "مريض", "ar");
         assertEquals(before, firstWord("مر"));
+        // 3.1.3: once it is on again, a word he wrote (picked or typed) comes back from its first letter
         src.put(Prefs.PREFIX_LEARN, true);
-        assertNotEquals("مريض", firstWord("مر")); // nothing was kept while it was off
+        assertEquals("مريض", firstWord("م"));
     }
 
     @Test public void phrasesStayBeforeLearnedWords() {
@@ -414,5 +415,23 @@ public class EngineTest {
         // «حوشنا» was written before (not a list word): its first letters bring it back
         List<String> l = sug("نبي نمشي حوشنا اليوم، وبعدين حوش");
         assertTrue(l.toString(), l.contains("حوشنا"));
+    }
+
+    /** 3.1.3 his words «لما نكتب كلمة … مرة ثانية مجرد نكتب اول حرف يطلعلي الكلمة ف مقترحات». */
+    @Test public void aWordTypedOnceComesFromItsFirstLetter() {
+        e.typed("بكارو", "ar");
+        assertEquals("بكارو", sug("ب").get(0));
+        e.typed("Duetly", "en");
+        assertEquals("Duetly", texts(e.suggest(src, "D", "en")).get(0));
+        // the newest of his words with that letter comes first; the third place stays for the dictionary
+        e.typed("بنغازيات", "ar");
+        List<String> l = sug("ب");
+        assertEquals(Arrays.asList("بنغازيات", "بكارو"), l.subList(0, 2));
+        assertEquals(3, l.size());
+        // held in the bar: out of his words until he types it again
+        e.forget("بكارو");
+        assertFalse(sug("ب").contains("بكارو"));
+        e.typed("بكارو", "ar");
+        assertTrue(sug("ب").contains("بكارو"));
     }
 }

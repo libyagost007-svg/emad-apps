@@ -38,4 +38,7 @@ public interface Suggester {
 
     /** He undid an autocorrect right after it (delete): never correct that word again. */
     void rejected(String word, String lang);
+
+    /** 3.1.3: he long-pressed one of his words in the bar: it leaves his words until he types it again. */
+    default void forget(String word) { }
 }

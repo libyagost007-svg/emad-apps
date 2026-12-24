@@ -84,4 +84,6 @@ public final class Suggest implements Suggester {
     @Override public void typed(String word, String lang) { e.typed(word, lang); }
 
     @Override public void rejected(String word, String lang) { e.rejected(word, lang); }
+
+    @Override public void forget(String word) { e.forget(word); }
 }

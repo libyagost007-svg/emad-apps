@@ -50,7 +50,7 @@ public final class CopyBubble {
         final String t = text.trim();
         if (t.equals(ownCopy)) { ownCopy = null; return; }
         if (!hasLetter(t)) return;
-        final String to = src.s(Prefs.TRANSLATE_TO, "en");
+        final String to = Translate.target(src);
         UI.post(() -> show(ac, t, to));
     }
 
@@ -154,7 +154,25 @@ public final class CopyBubble {
         head.setTextColor(GOLD);
         head.setTextSize(13);
         head.setTypeface(Typeface.DEFAULT_BOLD);
-        box.addView(head);
+        // 3.1.3: «تلقائي: العربي ← الإنجليزي»; a tap on it shows the languages to translate into instead, for this copy only
+        LinearLayout headRow = new LinearLayout(c);
+        headRow.setGravity(Gravity.CENTER_VERTICAL);
+        headRow.addView(head, new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView dir = new TextView(c);
+        dir.setTextColor(TEXT);
+        dir.setTextSize(12.5f);
+        dir.setPadding(dp(10), dp(4), dp(10), dp(4));
+        GradientDrawable dg = new GradientDrawable();
+        dg.setCornerRadius(dp(12));
+        dg.setColor(0x22FFFFFF);
+        dir.setBackground(dg);
+        dir.setContentDescription("لغة الترجمة");
+        headRow.addView(dir, new LinearLayout.LayoutParams(-2, -2));
+        box.addView(headRow, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout pick = new LinearLayout(c);
+        pick.setVisibility(View.GONE);
+        pick.setPadding(0, dp(6), 0, 0);
+        box.addView(pick, new LinearLayout.LayoutParams(-1, -2));
 
         TextView orig = new TextView(c);
         orig.setText(text.length() > 300 ? text.substring(0, 300) + "…" : text);
@@ -223,23 +241,59 @@ public final class CopyBubble {
 
         Translate tr = Translate.get();
         if (tr == null) { out.setText("الترجمة مش متاحة في هالنسخة"); return; }
-        tr.run(c, text, to, new Translate.Cb() {
-            @Override public void progress(String line) { if (card == root) out.setText(line); }
+        final String[] from = {null};
+        final int[] runNo = {0};
+        final Runnable[] go = new Runnable[1];
+        final String[] want = {to};
+        go[0] = () -> {
+            final int my = ++runNo[0];
+            result[0] = null;
+            copy.setEnabled(false);
+            copy.setAlpha(0.5f);
+            out.setTextColor(TEXT);
+            out.setText("نترجموا…");
+            tr.run(c, text, want[0], new Translate.Cb() {
+                @Override public void progress(String line) { if (card == root && my == runNo[0]) out.setText(line); }
 
-            @Override public void ok(String t) {
-                if (card != root) return;
-                result[0] = t;
-                out.setText(t);
-                copy.setEnabled(true);
-                copy.setAlpha(1f);
-            }
+                @Override public void langs(String f, String t) {
+                    if (card != root || my != runNo[0]) return;
+                    from[0] = f;
+                    dir.setText(("auto".equals(want[0]) ? "تلقائي: " : "") + Translate.name(f) + " ← " + Translate.name(t) + " ▾");
+                    Log.i("MidadTest", "translate " + f + " " + t);
+                }
 
-            @Override public void err(String msg) {
-                if (card != root) return;
-                out.setText(msg);
-                out.setTextColor(0xFFFF8A80);
+                @Override public void ok(String t) {
+                    if (card != root || my != runNo[0]) return;
+                    result[0] = t;
+                    out.setText(t);
+                    copy.setEnabled(true);
+                    copy.setAlpha(1f);
+                }
+
+                @Override public void err(String msg) {
+                    if (card != root || my != runNo[0]) return;
+                    out.setText(msg);
+                    out.setTextColor(0xFFFF8A80);
+                }
+            });
+        };
+        dir.setOnClickListener(v -> {
+            if (pick.getVisibility() == View.VISIBLE) { pick.setVisibility(View.GONE); return; }
+            pick.removeAllViews();
+            for (String code : new String[]{"ar", "en", "fr", "it", "tr"}) {
+                if (code.equals(from[0])) continue;
+                TextView ch = button(Translate.name(code), false);
+                ch.setTextSize(13);
+                ch.setPadding(dp(10), dp(5), dp(10), dp(5));
+                ch.setContentDescription("ترجم لـ" + Translate.name(code));
+                ch.setOnClickListener(x -> { want[0] = code; pick.setVisibility(View.GONE); go[0].run(); });
+                LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(-2, -2);
+                l.setMarginEnd(dp(6));
+                pick.addView(ch, l);
             }
+            pick.setVisibility(View.VISIBLE);
         });
+        go[0].run();
     }
 
     private static TextView button(String s, boolean gold) {

@@ -74,6 +74,9 @@ public final class Prefs {
     public static final String LANG_SPEED = "lang_speed";         // int % 25..300, default 100
     public static final String LENS = "lens";                     // bool true: space long-press magnifier
     public static final String FLOAT_TRANSLATE = "float_translate"; // bool false: floating translate button after copying
+    /** 3.1.3: "auto" (default: Arabic → English, any other language → Arabic) | "en" | "ar" | "fr" | "it" | "tr".
+     *  Read it with clip.Translate.target(src): an older translate_to of "en" (3.1's default) becomes "auto". */
+    public static final String TRANSLATE_DIR = "translate_dir";
     public static final String TRANSLATE_TO = "translate_to";     // "en" (default) | "ar" | "fr" | "it" | "tr"
     public static final String SOUND = "sound";                   // bool false
     public static final String VIBRATE = "vibrate";               // bool true

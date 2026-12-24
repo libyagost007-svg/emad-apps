@@ -40,8 +40,10 @@ public final class Defaults {
         KeyDef mode = cmd(d, Cmd.SYMBOLS, 1.25f); mode.label = "?123"; mode.longCmd = Cmd.NUMPAD; b.add(mode);
         KeyDef tsh = cmd(d, Cmd.TASHKEEL, 1f); b.add(tsh);
         // the tatweel key (3.1) takes the last id, so every key of 3.0 keeps its id (per-key reset finds its original by id)
-        KeyDef tat = new KeyDef(); tat.cmd = Cmd.TATWEEL; b.add(tat);
+        // 3.1.3 his words «نبيه هوا المد»: «ـ» is the key touching the space, «-» sits next to the tashkeel key
+        KeyDef tat = new KeyDef(); tat.cmd = Cmd.TATWEEL;
         KeyDef dash = ch(d, "-"); dash.pops.addAll(Arrays.asList("_", "–", "—", "ـ")); b.add(dash);
+        b.add(tat);
         KeyDef sp = cmd(d, Cmd.SPACE, 3f); b.add(sp);
         KeyDef dot = ch(d, "."); dot.pops.addAll(Arrays.asList("،", "؛", ":", "…")); b.add(dot);
         KeyDef q = ch(d, "؟"); q.pops.addAll(Arrays.asList("?", "!", "؛", ":")); b.add(q);

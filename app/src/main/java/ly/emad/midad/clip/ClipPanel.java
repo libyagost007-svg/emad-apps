@@ -92,26 +92,8 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
         aboveTop.setPadding(dp(8), dp(4), dp(8), 0);
         root.addView(aboveTop, new LinearLayout.LayoutParams(-1, -2));
 
-        // tabs on top, like Keyboard Pro: الحافظة / الجمل المستخدمة / جمل مزخرفة / حب
-        HorizontalScrollView tabsScroll = new HorizontalScrollView(c);
-        tabsScroll.setHorizontalScrollBarEnabled(false);
-        tabsScroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        LinearLayout tabs = new LinearLayout(c);
-        tabs.setOrientation(LinearLayout.HORIZONTAL);
-        tabs.setPadding(dp(6), dp(6), dp(6), dp(2));
-        String[][] T = {{"clip", "الحافظة"}, {"phrases", "الجمل المستخدمة"}, {ClipTabs.DECO, "جمل مزخرفة 🔥"}, {ClipTabs.LOVE, "حب ❤️"}};
-        for (String[] t : T) {
-            TextView tv = chip(t[1], false);
-            tv.setTextSize(13.5f);
-            final String id = t[0];
-            tv.setOnClickListener(v -> { if (!id.equals(tab)) { tab = id; openActions = null; paintTabs(); rebuild(); } });
-            LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-2, -2);
-            tl.setMarginEnd(dp(6));
-            tabs.addView(tv, tl);
-            tabViews.add(new Object[]{tv, id});
-        }
-        tabsScroll.addView(tabs, new HorizontalScrollView.LayoutParams(-2, -2));
-        root.addView(tabsScroll, new LinearLayout.LayoutParams(-1, -2));
+        // 3.1.3 his words «شيلهم … تقعد الحافظة بس من غير اسم الحافظة»: no tab row; the copies start at the top. The
+        // sentences he put under «جمل مزخرفة» / «حب» stay saved (ClipTabs), they just aren't shown.
         msg = new TextView(c);
         msg.setTextSize(13);
         msg.setTextColor(col[3]);

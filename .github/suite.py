@@ -51,7 +51,7 @@ DEFAULT_ROWS = [
     ["ض", "ص", "ق", "ف", "غ", "ع", "ه", "خ", "ح", "ج"],
     ["ش", "س", "ي", "ب", "ل", "ا", "ت", "ن", "م", "ك"],
     ["ظ", "ط", "ذ", "د", "ز", "ر", "و", "ة", "ث", "حذف"],
-    ["الرموز", "التشكيل", "المد", "-", "مسافة", ".", "؟", "إدخال"],
+    ["الرموز", "التشكيل", "-", "المد", "مسافة", ".", "؟", "إدخال"],
 ]
 NUMPAD_ROWS = [["1", "2", "3", "حذف"], ["4", "5", "6", "."], ["7", "8", "9", "إدخال"], ["الحروف", "0", "،", "مسافة"]]
 CMD_KEYS = ["نسخ", "لصق", "قص", "تحديد الكل", "تحديد كلمة", "الحافظة", "إيموجي", "تبديل اللغة"]
@@ -781,7 +781,7 @@ def s_default_layout():
     check(st.page == "ar" and st.lang == "ar", "it opens on the Arabic letters", repr(st))
     ks = kb.keys()
     got = rows_names(ks)
-    check(got == DEFAULT_ROWS, "default layout = his screenshot + «ـ» (number row; ض…ج; ش…ك; ظ…ث ⌫; ?123 ّ ـ - space . ؟ ↵)",
+    check(got == DEFAULT_ROWS, "default layout = his screenshot + «ـ» (number row; ض…ج; ش…ك; ظ…ث ⌫; ?123 ّ - ـ space . ؟ ↵)",
           " / ".join(" ".join(r) for r in got))
     for k in ks:
         DEF.setdefault(k.name, k.id)
@@ -791,9 +791,10 @@ def s_default_layout():
     check(sym and sym.label == "?123", "the symbols key shows «?123»", repr(sym))
     check(tsh and tsh.label == ui.nfc("ّ"), "the tashkeel key shows the shadda «ّ» (3.1, like the iPhone)", repr(tsh))
     tat = kb.by_name(ks, "المد")
-    check(tat and tat.label == "ـ" and tsh and kb.row_of(ks, tat) == kb.row_of(ks, tsh)
-          and abs(tat.cx - tsh.cx) <= (tat.w + tsh.w) / 2.0 + 12,
-          "the tatweel key «ـ» sits next to the tashkeel key", repr(tat))
+    # 3.1.3 his words «نبيه هوا المد»: «ـ» is the key touching the space
+    check(tat and tat.label == "ـ" and sp and kb.row_of(ks, tat) == kb.row_of(ks, sp)
+          and abs(tat.cx - sp.cx) <= (tat.w + sp.w) / 2.0 + 12,
+          "the tatweel key «ـ» touches the space", repr(tat))
     check(sp and "العربية" in sp.label, "the space shows «العربية»", repr(sp))
     check(st.int("numrow") == 1, "number row on by default (state numrow 1)")
     for k in ("preview_ms", "popup_ms", "long_ms"):
@@ -919,13 +920,15 @@ def s_popups():
         check(n1 >= 6, "holding «ـ» keeps stretching while held (%d «ـ»)" % n1, repr(field_text()))
         check(n2 == n1, "it stops the moment the finger lifts (%d → %d)" % (n1, n2))
         shot("tatweel")
+        # 3.1.3: «ـ» types after any character (3.1 refused after ا د ذ ر ز و ة ء, a space, an empty field)
+        for w in ("دار", "هلا", "كلمة "):
+            clear_field()
+            kb.type_text(w)
+            kb.press("المد")
+            check(field_text() == w + "ـ", "«ـ» after «%s» types one" % w, repr(field_text()))
         clear_field()
-        kb.type_text("كلمة ")
         kb.press("المد")
-        check(field_text() == "كلمة ", "«ـ» after a space types nothing", repr(field_text()))
-        clear_field()
-        kb.press("المد")
-        check((field_text() or "") == "", "«ـ» in an empty field types nothing", repr(field_text()))
+        check(field_text() == "ـ", "«ـ» in an empty field types one", repr(field_text()))
     else:
         bad("the «ـ» key")
     no_crash("tatweel")
@@ -1345,6 +1348,25 @@ def s_suggestions():
     first = st.sugs[0][0] if st and st.sugs else None
     check(first == "نشوفك", "after «تمام» the word that followed it in this text comes first («نشوفك»)", repr(st and st.sugs))
     clear_field()
+    # 3.1.3 his words «لما نكتب كلمة … مرة ثانية مجرد نكتب اول حرف يطلعلي الكلمة ف مقترحات»
+    if ensure_kb():
+        clear_field()
+        kb.type_text("بكارو ")
+        time.sleep(0.6)
+        clear_field()
+        kb.type_text("ب")
+        st = kb.wait_state(lambda s: s.sugs, 4) or kb.state()
+        check(st.sugs and st.sugs[0][0] == "بكارو", "a word typed once comes first from its first letter (ب → بكارو)",
+              repr([x[0] for x in st.sugs]))
+        if st.sugs and st.sugs[0][0] == "بكارو":
+            kb.hold(st.sugs[0][1], st.sugs[0][2], 900)
+            time.sleep(0.6)
+            st2 = kb.wait_state(lambda s: s.get("forgot") == "بكارو", 3)
+            st3 = kb.wait_state(lambda s: "بكارو" not in [x[0] for x in s.sugs], 3) or kb.state()
+            check(st2 and "بكارو" not in [x[0] for x in st3.sugs],
+                  "holding it in the bar takes it out of his words", repr([x[0] for x in st3.sugs]))
+            check(field_text() == "ب", "holding a suggestion types nothing", repr(field_text()))
+        clear_field()
     no_crash("suggestions")
 
 
@@ -2897,9 +2919,9 @@ def s_clipboard():
         st = open_clip()
         st = kb.wait_state(lambda s: s.panel == "clipboard" and s.clip("golf7"), 4) or kb.state()
         c = st.clip("golf7")
-        back = st.named_xy("clip_tab").get("clip")
-        check(st.int("clip_top", 0) == 1 and c and back and c["y"] < back[1],
-              "«آخر نسخ» shows above the panel's tabs", "%r %r %r" % (st.get("clip_top"), c, back))
+        others = [x for x in st.clips if x.get("text") != "golf7"]
+        check(st.int("clip_top", 0) == 1 and c and all(c["y"] < x["y"] for x in others if x.get("y")),
+              "«آخر نسخ» shows on top of the panel", "%r %r" % (st.get("clip_top"), c))
         shot("clip-top")
         close_panel()
         set_prefs({"clip_last_top": None}, "clip_last_top back")
@@ -2931,7 +2953,7 @@ def s_clipboard():
 
 
 def s_clipboard_kp():
-    """3.1.1: the clipboard like Keyboard Pro: four tabs, 🗑 ⚙ 🔒 ＋ at the bottom, its own sentence tabs, the lock."""
+    """3.1.1/3.1.3: the clipboard like Keyboard Pro, without tabs (3.1.3): 🗑 ⚙ 🔒 ＋ at the bottom, the lock."""
     if not ensure_kb():
         return
     clear_field()
@@ -2939,28 +2961,12 @@ def s_clipboard_kp():
     if not st:
         bad("clipboard for the 3.1.1 checks")
         return
-    tabs = st.named_xy("clip_tab")
-    check(list(tabs.keys()) == ["clip", "phrases", "deco", "love"],
-          "four tabs on top: الحافظة، الجمل المستخدمة، جمل مزخرفة، حب", repr(list(tabs.keys())))
+    # 3.1.3 his words «شيلهم … تقعد الحافظة بس من غير اسم الحافظة»: no tab row at all
+    check(not st.named_xy("clip_tab") and st.get("clip_tab_on") == "clip",
+          "the clipboard has no tabs (not even «الحافظة»)", repr(list(st.named_xy("clip_tab").keys())))
     tools = st.named_xy("clip_tool")
     check(set(tools.keys()) >= {"add", "lock", "settings", "trash"}, "the bottom bar has ＋ 🔒 ⚙ 🗑", repr(list(tools.keys())))
     shot("clipboard-kp")
-    if "phrases" in tabs:
-        kb.tap(*tabs["phrases"])
-        s2 = kb.wait_state(lambda s: s.get("clip_tab_on") == "phrases" and s.all("clip_line"), 3)
-        if check(s2, "«الجمل المستخدمة» lists his phrases", repr(kb.state().all("clip_line"))):
-            p = s2.all("clip_line")[0].split(" ", 3)
-            kb.tap(int(p[1]), int(p[2]))
-            time.sleep(0.6)
-            check(field_text() == p[3], "tapping a phrase types it (%r)" % p[3], repr(field_text()))
-            clear_field()
-    if "deco" in tabs:
-        kb.tap(*tabs["deco"])
-        s2 = kb.wait_state(lambda s: s.get("clip_tab_on") == "deco", 3)
-        check(s2 and not s2.all("clip_line"), "«جمل مزخرفة» starts empty (nothing copied from Keyboard Pro)",
-              repr(kb.state().all("clip_line")))
-        kb.tap(*tabs["clip"])
-        kb.wait_state(lambda s: s.get("clip_tab_on") == "clip", 3)
     # 🗑: a second tap within 3 s clears the copies, the pinned stay
     st = kb.state()
     t = st.named_xy("clip_tool").get("trash")
@@ -3273,7 +3279,7 @@ def s_emoji():
 THEMES = [("amoled", "أسود", "dark"), ("light", "فاتح", "light"), ("galaxy", "مجرة", "animated")]
 GALLERY_PICK = ("ios", "آيفون (تلقائي)")  # assets/themes/builtin.json: first theme of the first gallery category
 THEME_EXTRA = {"light": {"clip_keep": None, "clip_max": None},
-               "galaxy": {"float_translate": True, "translate_to": "ar"}}  # settings written together to save restarts
+               "galaxy": {"float_translate": True}}  # settings written together to save restarts
 
 
 def s_themes():
@@ -3354,8 +3360,9 @@ def s_themes():
 def s_translate():
     ui.sh("appops set %s SYSTEM_ALERT_WINDOW allow" % PKG)
     p = prefs()
-    if not (p.get("float_translate") is True and p.get("translate_to") == "ar"):
-        if not set_prefs({"float_translate": True, "translate_to": "ar"}, "floating translate"):
+    # 3.1.3: «تلقائي» (no translate_dir, no translate_to) = English → Arabic, Arabic → English
+    if not (p.get("float_translate") is True and p.get("translate_to") is None and p.get("translate_dir") is None):
+        if not set_prefs({"float_translate": True, "translate_to": None, "translate_dir": None}, "floating translate (auto)"):
             return
     if not ensure_kb():
         return
@@ -3391,6 +3398,9 @@ def s_translate():
                 break
             time.sleep(1.5)
         shot("translate-card")
+        d = ui.find("desc:لغة الترجمة", ui.dump(windows=True))
+        check(d and "تلقائي" in (d.text or "") and "الإنجليزي" in (d.text or "") and "العربي" in (d.text or ""),
+              "«تلقائي» finds English and translates it to Arabic (%r)" % (d and d.text))
         if done and out and re.search("[\u0600-\u06ff]", out) and "good morning" not in out.lower():
             ok("the card shows an Arabic translation (%s)" % out[:40])
         else:

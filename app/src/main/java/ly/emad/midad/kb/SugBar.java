@@ -21,7 +21,29 @@ import ly.emad.midad.text.Suggester;
  *  Nothing to suggest: the tools 😊 📋 文A [T] ⋯; a fresh copy shows first as a white pill (blue paste icon, its text, grey ×),
  *  at most about half the bar («ايقونة الخط المنسوخ نبيها هك»). */
 public final class SugBar extends View {
-    public interface Listener { void onPick(Suggester.Sug s); default void onTool(String cmd) { } default void onClipClose(Suggester.Sug s) { } }
+    public interface Listener {
+        void onPick(Suggester.Sug s);
+        default void onTool(String cmd) { }
+        default void onClipClose(Suggester.Sug s) { }
+        /** 3.1.3: a word held for LONG_MS: take it out of his words. */
+        default void onSugLong(Suggester.Sug s) { }
+    }
+
+    static final int LONG_MS = 550;
+    private final Runnable longTask = this::longPress;
+
+    private void longPress() {
+        int i = pressed;
+        if (i < 0 || i >= items.size() || listener == null) return;
+        Suggester.Sug s = items.get(i);
+        if (s.kind != Suggester.Sug.WORD) return;
+        pressed = -1;
+        longDone = true;
+        invalidate();
+        performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+        listener.onSugLong(s);
+    }
+    private boolean longDone;
 
     /** The tools, in reading order (from the right in Arabic). ⋯ always shows; the others give way to the copy pill. */
     static final String[] TOOLS = {Cmd.EMOJI, Cmd.CLIPBOARD, Cmd.TRANSLATE, Cmd.SCAN, Cmd.MORE};
@@ -358,10 +380,13 @@ public final class SugBar extends View {
                 if (pressedClose) { pressed = -1; pressedTool = -1; invalidate(); return true; }
                 pressedTool = toolAt(x);
                 pressed = pressedTool >= 0 ? -1 : at(x);
+                longDone = false;
+                removeCallbacks(longTask);
+                if (pressed >= 0) postDelayed(longTask, LONG_MS);
                 invalidate();
                 return true;
             case MotionEvent.ACTION_MOVE:
-                if (pressed >= 0 && at(x) != pressed) { pressed = -1; invalidate(); }
+                if (pressed >= 0 && at(x) != pressed) { pressed = -1; removeCallbacks(longTask); invalidate(); }
                 if (pressedTool >= 0 && toolAt(x) != pressedTool) { pressedTool = -1; invalidate(); }
                 if (pressedClose && !onClose(x)) { pressedClose = false; invalidate(); }
                 return true;
@@ -375,13 +400,16 @@ public final class SugBar extends View {
                 int ti = pressedTool;
                 pressedTool = -1;
                 if (ti >= 0 && toolAt(x) == ti && listener != null) { invalidate(); listener.onTool(TOOLS[ti]); return true; }
+                removeCallbacks(longTask);
                 int i = pressed;
                 pressed = -1;
                 invalidate();
+                if (longDone) { longDone = false; return true; }
                 if (i >= 0 && i < items.size() && at(x) == i && listener != null) listener.onPick(items.get(i));
                 return true;
             }
             case MotionEvent.ACTION_CANCEL:
+                removeCallbacks(longTask);
                 pressed = -1;
                 pressedTool = -1;
                 pressedClose = false;

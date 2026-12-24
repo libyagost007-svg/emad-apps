@@ -443,10 +443,9 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         out.schedule();
     }
 
-    /** «ـ» only stretches Arabic: after an Arabic letter or another «ـ»; elsewhere (English, numbers, start of a word) nothing. */
+    /** «ـ» types after anything (3.1.3, his words «زر المد … لايعمل»: 3.1 refused after ا د ذ ر ز و ة ء, a space and an empty
+     *  field); held, it repeats until he lifts (Gestures). */
     private void doTatweel() {
-        CharSequence b = editor.before(2);
-        if (!TextLogic.canStretch(b)) return;
         acArmed = false;
         editor.commit("\u0640");
         afterEdit();
@@ -679,6 +678,18 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         return l;
     }
 
+    /** 3.1.3: a word held in the bar leaves his words (it comes back only if he types it again). */
+    @Override public void onSugLong(Suggester.Sug s) {
+        if (s == null || sug == null || noLearn) return;
+        try { sug.forget(s.text); } catch (Throwable ignored) { }
+        lastForgot = s.text;
+        try { android.widget.Toast.makeText(ctx, "شلنا «" + s.text + "» من كلماتك", android.widget.Toast.LENGTH_SHORT).show(); } catch (Throwable ignored) { }
+        requestSuggestions();
+        out.schedule();
+    }
+
+    private String lastForgot;
+
     /** × on the newest copy in the bar: hidden until something new is copied. */
     @Override public void onClipClose(Suggester.Sug s) {
         if (s == null) return;
@@ -863,6 +874,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         s.append("accent ").append(String.format("%06X", look.accent & 0xFFFFFF)).append('\n');
         s.append("font phone\n");  // the keys always draw with the phone's font (3.1.2)
         s.append("ui_font ").append(ly.emad.midad.core.Style.fontId(src)).append('\n');
+        if (lastForgot != null) s.append("forgot ").append(lastForgot.replace(' ', '_')).append('\n');
         if (bar.getWidth() > 0) {
             bar.getLocationOnScreen(loc);
             s.append("bar_box ").append(loc[0]).append(' ').append(loc[1]).append(' ').append(loc[0] + bar.getWidth()).append(' ')

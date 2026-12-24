@@ -73,7 +73,10 @@ public class KeyboardLogicTest {
             if (Cmd.TATWEEL.equals(bottom.get(i).cmd)) s = i;
         }
         assertTrue(t >= 0);
-        assertEquals(t + 1, s);
+        // 3.1.3: ?123 ّ - ـ space: «ـ» touches the space
+        assertEquals("-", bottom.get(t + 1).out);
+        assertEquals(t + 2, s);
+        assertEquals(Cmd.SPACE, bottom.get(s + 1).cmd);
         // every 3.0 key keeps its id: the new key takes the last one
         int max = 0;
         for (String pg : Design.PAGES) for (List<KeyDef> r : d.rows(pg)) for (KeyDef k : r) max = Math.max(max, Integer.parseInt(k.id.substring(1)));
@@ -97,6 +100,43 @@ public class KeyboardLogicTest {
         for (List<KeyDef> r : m.rows("ar")) r.removeIf(k -> Cmd.TATWEEL.equals(k.cmd));
         Design again = Design.fromJson(m.toJson());
         for (List<KeyDef> r : again.rows("ar")) for (KeyDef k : r) assertFalse(Cmd.TATWEEL.equals(k.cmd));
+    }
+
+    /** 3.1.3: a 3.1.x save (v 4) with «ـ» and «-» in 3.1's places gets them swapped, «ـ» loses a list or command; a design
+     *  where he moved them himself keeps his order; a 3.1.3 save (v 5) is never touched again. */
+    @Test public void savedDesignGetsTatweelBySpace() throws Exception {
+        Design d = Defaults.design();
+        List<KeyDef> b = d.rows("ar").get(3);
+        int t = -1;
+        for (int i = 0; i < b.size(); i++) if (Cmd.TATWEEL.equals(b.get(i).cmd)) t = i;
+        KeyDef tat = b.remove(t);
+        b.add(t - 1, tat);                    // 3.1's order: ّ ـ - space
+        tat.pops.add("x");
+        tat.longCmd = Cmd.COPY;
+        org.json.JSONObject o = d.toJson();
+        o.put("v", 4);
+        Design m = Design.fromJson(o);
+        List<KeyDef> mb = m.rows("ar").get(3);
+        int mt = -1;
+        for (int i = 0; i < mb.size(); i++) if (Cmd.TATWEEL.equals(mb.get(i).cmd)) mt = i;
+        assertEquals(Cmd.SPACE, mb.get(mt + 1).cmd);
+        assertEquals("-", mb.get(mt - 1).out);
+        assertTrue(mb.get(mt).pops.isEmpty());
+        assertNull(mb.get(mt).longCmd);
+        // he put «-» somewhere else himself: his order stays
+        Design d2 = Defaults.design();
+        List<KeyDef> b2 = d2.rows("ar").get(3);
+        int t2 = -1;
+        for (int i = 0; i < b2.size(); i++) if (Cmd.TATWEEL.equals(b2.get(i).cmd)) t2 = i;
+        KeyDef tat2 = b2.remove(t2);
+        b2.add(0, tat2);
+        org.json.JSONObject o2 = d2.toJson();
+        o2.put("v", 4);
+        Design m2 = Design.fromJson(o2);
+        assertEquals(Cmd.TATWEEL, m2.rows("ar").get(3).get(0).cmd);
+        // a 3.1.3 save keeps whatever order it has
+        org.json.JSONObject o3 = m2.toJson();
+        assertEquals(5, o3.getInt("v"));
     }
 
     @Test public void oldTashkeelLabelGoesSoTheShaddaShows() throws Exception {

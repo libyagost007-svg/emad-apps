@@ -56,6 +56,7 @@ public final class Keys {
         b(Prefs.LENS, true);
         b(Prefs.FLOAT_TRANSLATE, false);
         s(Prefs.TRANSLATE_TO, "en");
+        s(Prefs.TRANSLATE_DIR, null);
         b(Prefs.SOUND, false);
         b(Prefs.VIBRATE, true);
         s(Prefs.THEME, "");

@@ -15,7 +15,7 @@ import ly.emad.midad.core.Prefs;
 /** The bar's 文A (3.1.1): translates the selected text, or the whole field when nothing is selected, into the chosen language
  *  (ML Kit on the phone; the language pack downloads once). Nothing changes in the field until he taps «بدّل النص». */
 final class TranslatePanel implements Panel {
-    static final String[][] LANGS = {{"en", "الإنجليزي"}, {"ar", "العربي"}, {"fr", "الفرنسي"}, {"it", "الإيطالي"}, {"tr", "التركي"}};
+    static final String[][] LANGS = {{"auto", "تلقائي"}, {"en", "إنجليزي"}, {"ar", "عربي"}, {"fr", "فرنسي"}, {"it", "إيطالي"}, {"tr", "تركي"}};
     static final int MAX = 1500;
 
     private final PanelHost host;
@@ -34,7 +34,7 @@ final class TranslatePanel implements Panel {
         c = host.ctx();
         col = host.colors();
         d = c.getResources().getDisplayMetrics().density;
-        to = host.src().s(Prefs.TRANSLATE_TO, "en");
+        to = ly.emad.midad.clip.Translate.target(host.src());
         root = new LinearLayout(c);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(col[0]);

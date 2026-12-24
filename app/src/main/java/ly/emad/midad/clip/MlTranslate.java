@@ -21,8 +21,8 @@ public final class MlTranslate implements Translate {
     public MlTranslate() { }
 
     @Override public void run(Context c, String text, String to, Cb cb) {
-        final String target = TranslateLanguage.fromLanguageTag(to == null ? "en" : to);
-        if (target == null) { cb.err("لغة الترجمة هذي مش متاحة"); return; }
+        final String target = to == null ? "auto" : to;
+        if (!"auto".equals(target) && TranslateLanguage.fromLanguageTag(target) == null) { cb.err("لغة الترجمة هذي مش متاحة"); return; }
         final LanguageIdentifier id;
         try {
             id = LanguageIdentification.getClient();
@@ -44,9 +44,11 @@ public final class MlTranslate implements Translate {
         return TranslateLanguage.fromLanguageTag(dash > 0 ? tag.substring(0, dash) : tag);
     }
 
-    private static void go(String text, String src, String target, Cb cb) {
+    private static void go(String text, String src, String to, Cb cb) {
         if (src == null) { cb.err("ما نقدروش نترجموا من لغة النص هذي"); return; }
-        if (src.equals(target)) { cb.err("النص أصلاً بنفس لغة الترجمة"); return; }
+        final String target = TranslateLanguage.fromLanguageTag(Translate.pick(to, src));
+        if (target == null) { cb.err("لغة الترجمة هذي مش متاحة"); return; }
+        cb.langs(src, target);
         final Translator tr;
         try {
             tr = Translation.getClient(new TranslatorOptions.Builder().setSourceLanguage(src).setTargetLanguage(target).build());

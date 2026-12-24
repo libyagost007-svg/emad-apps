@@ -91,6 +91,15 @@ public final class Engine implements Suggester {
                 if (out.size() >= max) return out;
                 if (seen.add(Norm.fold(w))) out.add(new Sug(Norm.matchCase(typed, w), Sug.WORD));
             }
+        // 3.1.3: his own words from the first letter (newest first) take up to two places, the rest stays for the dictionary
+        if (src.b(Prefs.PREFIX_LEARN, true)) {
+            int room = Math.max(1, Math.min(2, max - 1)), took = 0;
+            for (Learn.W w : learn.recent(l, 8)) {
+                if (took >= room || out.size() >= max) break;
+                if (seen.add(Norm.fold(w.word))) { out.add(new Sug(Norm.matchCase(typed, w.word), Sug.WORD)); took++; }
+            }
+            if (out.size() >= max) return out;
+        }
         int mask = mask(src);
         // a clear typo (it starts no word): show the fix that space will make
         if (src.b(Prefs.AUTOCORRECT, true) && !lex.hasPrefix(l, true) && !learn.hasUserPrefix(l)) {
@@ -340,6 +349,13 @@ public final class Engine implements Suggester {
         String prev = TextLogic.currentWord(b).equals(word) ? prevWord(b, word.length()) : null;
         learn.typed(w);
         if (prev != null) learn.pair(Norm.norm(prev), w);
+        lastBefore = "";
+        changed();
+    }
+
+    @Override public void forget(String word) {
+        if (word == null || word.isEmpty()) return;
+        learn.forget(Norm.norm(word));
         lastBefore = "";
         changed();
     }

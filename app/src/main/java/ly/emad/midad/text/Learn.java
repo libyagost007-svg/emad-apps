@@ -63,6 +63,28 @@ final class Learn {
 
     synchronized void reject(String normed) { rejected.add(Norm.fold(normed)); }
 
+    /** 3.1.3: he took a word out (long press in the bar): gone from his words, picks and pairs; it comes back only if he
+     *  types it again. */
+    synchronized void forget(String normed) {
+        String k = Norm.fold(normed);
+        user.remove(k);
+        for (HashMap<String, W> m : picks.values()) m.remove(k);
+        picks.values().removeIf(HashMap::isEmpty);
+        pairs.remove(k);
+        for (HashMap<String, W> m : pairs.values()) m.remove(k);
+        pairs.values().removeIf(HashMap::isEmpty);
+    }
+
+    /** 3.1.3 (his words «مجرد نكتب اول حرف يطلعلي الكلمة»): his own words starting with the loose prefix, from one letter,
+     *  newest first, more uses first on a tie. */
+    synchronized List<W> recent(String loose, int n) {
+        List<W> out = new ArrayList<>();
+        if (loose == null || loose.isEmpty()) return out;
+        for (W w : user.subMap(loose, loose + '\uffff').values()) out.add(new W(w.word, w.count, w.seq));
+        out.sort((a, b) -> a.seq != b.seq ? Long.compare(b.seq, a.seq) : Integer.compare(b.count, a.count));
+        return out.size() > n ? new ArrayList<>(out.subList(0, n)) : out;
+    }
+
     private void bump(HashMap<String, W> m, String k, String normed) {
         W w = m.get(k);
         if (w == null) m.put(k, new W(normed, 1, ++seq));

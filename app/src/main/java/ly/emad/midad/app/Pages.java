@@ -112,49 +112,7 @@ final class Pages {
             }), Ui.lpm(Ui.MATCH, Ui.WRAP, c, 0, 8, 0, 0));
             col.addView(group(pin));
             if (a.takePinNew()) pinField.post(() -> { pinField.requestFocus(); a.showKeyboard(pinField); });
-            col.addView(Ui.section(c, "جمل مزخرفة وحب"));
-            LinearLayout tabsBox = Ui.vbox(c);
-            tabsBox.setPadding(Ui.dp(c, 16), Ui.dp(c, 10), Ui.dp(c, 16), Ui.dp(c, 12));
-            android.widget.EditText tabField = Ui.field(c, "اكتب الجملة", "جملة جديدة للتبويب");
-            tabField.setMinLines(2);
-            tabsBox.addView(tabField, Ui.lp(Ui.MATCH, Ui.WRAP));
-            LinearLayout tabBtns = Ui.hbox(c);
-            LinearLayout tabList = Ui.vbox(c);
-            Runnable[] fill = new Runnable[1];
-            fill[0] = () -> {
-                tabList.removeAllViews();
-                for (String[] t : new String[][]{{ly.emad.midad.clip.ClipTabs.DECO, "جمل مزخرفة"}, {ly.emad.midad.clip.ClipTabs.LOVE, "حب"}})
-                    for (String line : ly.emad.midad.clip.ClipTabs.list(a, t[0])) {
-                        LinearLayout r = Ui.hbox(c);
-                        r.setPadding(0, Ui.dp(c, 6), 0, Ui.dp(c, 6));
-                        TextView tv = Ui.text(c, line, 14, 400, Ui.TEXT2);
-                        Ui.ellipsize(tv, 1);
-                        r.addView(tv, Ui.lp(0, Ui.WRAP, 1));
-                        r.addView(Ui.text(c, t[1], 11.5f, 600, Ui.MUTED));
-                        r.addView(Ui.small(c, "✕", "احذف «" + line + "» من " + t[1], v -> { ly.emad.midad.clip.ClipTabs.remove(a, t[0], line); fill[0].run(); }));
-                        tabList.addView(r);
-                    }
-                Ui.fontTree(tabList);
-            };
-            for (String[] t : new String[][]{{ly.emad.midad.clip.ClipTabs.DECO, "زيد لـ«جمل مزخرفة»"}, {ly.emad.midad.clip.ClipTabs.LOVE, "زيد لـ«حب»"}}) {
-                View b = Ui.secondary(c, t[1], v -> {
-                    String txt = tabField.getText().toString();
-                    if (txt.trim().isEmpty()) { a.toast("اكتب الجملة الأول"); return; }
-                    ly.emad.midad.clip.ClipTabs.add(a, t[0], txt);
-                    tabField.setText("");
-                    a.hideKeyboard();
-                    a.toast("تزادت ✓ تبان في الحافظة");
-                    fill[0].run();
-                });
-                tabBtns.addView(b, Ui.lpm(0, Ui.WRAP, c, 0, 0, 6, 0));
-                ((LinearLayout.LayoutParams) b.getLayoutParams()).weight = 1;
-            }
-            tabsBox.addView(tabBtns, Ui.lpm(Ui.MATCH, Ui.WRAP, c, 0, 8, 0, 0));
-            tabsBox.addView(tabList, Ui.lpm(Ui.MATCH, Ui.WRAP, c, 0, 8, 0, 0));
-            fill[0].run();
-            col.addView(group(tabsBox));
-            col.addView(noteBox("تبويبات «جمل مزخرفة» و«حب» في الحافظة فيهن جملك انت بس."));
-            if (a.takeTabNew() != null) tabField.post(() -> { tabField.requestFocus(); a.showKeyboard(tabField); });
+            a.takeTabNew();  // 3.1.3: «جمل مزخرفة» / «حب» are gone from the clipboard (his sentences stay saved, unshown)
             col.addView(Ui.section(c, "قفل الحافظة"));
             col.addView(group(sw(Prefs.CLIP_LOCK, false, "قفل الحافظة 🔒", "تفتحها ببصمتك ولا قفل تليفونك، وتتقفل لما تطلع من الخانة")));
             col.addView(Ui.section(c, "صور الشاشة"));
@@ -346,8 +304,9 @@ final class Pages {
             perm.addView(btn);
             col.addView(group(
                     sw(Prefs.FLOAT_TRANSLATE, false, "زر ترجمة عايم بعد النسخ", "أول ما تنسخ نص في أي تطبيق يطلع زر صغير يترجمه"),
-                    choice(Prefs.TRANSLATE_TO, "en", "يترجم لـ", null,
-                            new String[][]{{"en", "الإنجليزي"}, {"ar", "العربي"}, {"fr", "الفرنسي"}, {"it", "الإيطالي"}, {"tr", "التركي"}}),
+                    choice(Prefs.TRANSLATE_DIR, ly.emad.midad.clip.Translate.target(d), "يترجم لـ",
+                            "تلقائي: العربي للإنجليزي، وأي لغة ثانية للعربي",
+                            new String[][]{{"auto", "تلقائي"}, {"en", "الإنجليزي"}, {"ar", "العربي"}, {"fr", "الفرنسي"}, {"it", "الإيطالي"}, {"tr", "التركي"}}),
                     perm));
             col.addView(noteBox("الزر يبيله إذن «الظهور فوق التطبيقات». أول ترجمة تنزّل ملف اللغة مرة وحدة."));
             refresh();

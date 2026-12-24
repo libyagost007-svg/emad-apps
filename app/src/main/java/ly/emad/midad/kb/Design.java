@@ -85,7 +85,7 @@ public final class Design {
     public JSONObject toJson() {
         JSONObject o = new JSONObject();
         try {
-            o.put("v", 4);
+            o.put("v", 5);
             o.put("name", name);
             o.put("seq", seq);
             JSONObject ps = new JSONObject();
@@ -141,6 +141,7 @@ public final class Design {
         for (List<List<KeyDef>> p : d.pages.values()) for (List<KeyDef> r : p) for (KeyDef k : r)
             if (k.id.startsWith("k")) try { d.seq = Math.max(d.seq, Integer.parseInt(k.id.substring(1)) + 1); } catch (NumberFormatException ignored) { }
         if (o.optInt("v", 3) < 4) addTatweel(d);
+        if (o.optInt("v", 3) < 5) tatweelBySpace(d);
         dropOldTashkeelLabel(d);
         return d;
     }
@@ -166,6 +167,24 @@ public final class Design {
             r.add(i + 1, t);
             for (KeyDef k : r) if (Cmd.SPACE.equals(k.cmd) && k.w >= 3f) { k.w -= 1f; break; }
             return;
+        }
+    }
+
+    /** 3.1.3 (his words «زر المد بجانب المسافة … نبيه هوا المد»): in a design saved before 3.1.3, «ـ» and «-» swap places
+     *  when they are still where 3.1 put them (tashkeel, ـ, -, space): «ـ» then touches the space. If he moved either one
+     *  himself, his order stays. The «ـ» key loses a list or long-press command it was given, because either one turned its
+     *  hold-to-stretch off (it can't be both). */
+    static void tatweelBySpace(Design d) {
+        for (List<List<KeyDef>> p : d.pages.values()) for (List<KeyDef> r : p) for (KeyDef k : r)
+            if (Cmd.TATWEEL.equals(k.cmd)) { k.pops.clear(); k.longCmd = null; }
+        for (List<KeyDef> r : d.rows("ar")) for (int i = 0; i + 3 < r.size(); i++) {
+            KeyDef a = r.get(i), t = r.get(i + 1), m = r.get(i + 2), s = r.get(i + 3);
+            if (Cmd.TASHKEEL.equals(a.cmd) && Cmd.TATWEEL.equals(t.cmd) && !m.isCmd() && "-".equals(m.out)
+                    && Cmd.SPACE.equals(s.cmd)) {
+                r.set(i + 1, m);
+                r.set(i + 2, t);
+                return;
+            }
         }
     }
 

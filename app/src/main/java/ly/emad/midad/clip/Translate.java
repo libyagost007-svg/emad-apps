@@ -12,9 +12,43 @@ public interface Translate {
         void ok(String text);
         /** A short Arabic message. Main thread. */
         void err(String msg);
+        /** The languages it went with (ML Kit codes), before translating. Main thread. */
+        default void langs(String from, String to) { }
     }
 
-    /** Translates text into {@code to} ("en", "ar", "fr", "it", "tr"); the source language is detected. */
+    /** The target he set: translate_dir; when absent, 3.1's translate_to, where "en" (its default) becomes "auto". */
+    static String chosen(String dir, String oldTo) {
+        if (dir != null && !dir.isEmpty()) return dir;
+        return oldTo == null || oldTo.isEmpty() || "en".equals(oldTo) ? "auto" : oldTo;
+    }
+
+    static String target(ly.emad.midad.core.Prefs.Src s) {
+        return s == null ? "auto" : chosen(s.s(ly.emad.midad.core.Prefs.TRANSLATE_DIR, null), s.s(ly.emad.midad.core.Prefs.TRANSLATE_TO, null));
+    }
+
+    /** The language to translate into, once the text's language (src) is known: «تلقائي» = Arabic → English, anything else →
+     *  Arabic (his words «يتعرف على النص تلقائي»); a fixed language that the text is already in does the same instead of
+     *  refusing. */
+    static String pick(String to, String src) {
+        if (to == null || "auto".equals(to) || to.equals(src)) return "ar".equals(src) ? "en" : "ar";
+        return to;
+    }
+
+    /** Arabic name of a language code. */
+    static String name(String code) {
+        switch (code == null ? "" : code) {
+            case "ar": return "العربي";
+            case "en": return "الإنجليزي";
+            case "fr": return "الفرنسي";
+            case "it": return "الإيطالي";
+            case "tr": return "التركي";
+            case "de": return "الألماني";
+            case "es": return "الإسباني";
+            default: return code;
+        }
+    }
+
+    /** Translates text into {@code to} ("auto", "en", "ar", "fr", "it", "tr"); the source language is detected. */
     void run(Context c, String text, String to, Cb cb);
 
     /** The ML Kit translator, or null when it isn't in the app. */
