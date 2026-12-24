@@ -606,7 +606,7 @@ public class DeviceTest {
     }
 
     String signInState(ActivityScenario<MainActivity> s) throws Exception {
-        return js(s, "JSON.stringify({log:__bootLog,me:!!(typeof me!=='undefined'&&me&&me.uid),card:!!document.getElementById('lUser'),heal:diagGet().lastHeal||null,line:(document.getElementById('diagLine')||{}).textContent||'',msg:(document.getElementById('bootMsg')||{}).textContent||'',lock:(document.getElementById('lockMsg')||{}).textContent||'',num:(document.querySelector('.lock-num')||{}).textContent||''})");
+        return js(s, "JSON.stringify({log:__bootLog,me:!!(typeof me!=='undefined'&&me&&me.uid),card:!!document.getElementById('lUser'),heal:diagGet().lastHeal||null,line:(document.getElementById('diagLine')||{}).textContent||'',msg:(document.getElementById('bootMsg')||{}).textContent||'',lock:(document.getElementById('lockMsg')||{}).textContent||''})");
     }
 
     @Test public void m1_realSignIn() throws Exception {
@@ -623,9 +623,9 @@ public class DeviceTest {
     /** The closed app was opened: his number is there, only the password is asked, nothing of the accounts is drawn. */
     void lockAsksPasswordOnly(ActivityScenario<MainActivity> s, String why) throws Exception {
         assertEquals("password screen after " + why + ": " + signInState(s), "true", waitJs(s, "!!document.getElementById('lockScreen')", 30_000));
-        String st = js(s, "JSON.stringify({num:document.querySelector('.lock-num').textContent,asksNumber:!!document.getElementById('lUser'),behind:/المكالمات|القسم الخاص|جهات/.test(document.getElementById('app').innerText)})");
+        String st = js(s, "JSON.stringify({num:/917776655|رقم الهاتف|رقم ثاني/.test(document.getElementById('app').outerHTML+[...document.querySelectorAll('input')].map(i=>i.value).join()),known:lockNumber()==='0917776655',asksNumber:!!document.getElementById('lUser'),behind:/المكالمات|القسم الخاص|جهات/.test(document.getElementById('app').innerText)})");
         Log.i(TAG, "PROOF lock after " + why + ": " + st);
-        assertTrue("number remembered, not asked, nothing behind: " + st, st.contains("num\\\":\\\"0917776655") && st.contains("asksNumber\\\":false") && st.contains("behind\\\":false"));
+        assertTrue("number remembered, shown nowhere, not asked, nothing behind: " + st, st.contains("num\\\":false") && st.contains("known\\\":true") && st.contains("asksNumber\\\":false") && st.contains("behind\\\":false"));
     }
 
     /** Presses the keypad on the screen, like a finger. */

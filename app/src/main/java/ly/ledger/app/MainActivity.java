@@ -369,6 +369,15 @@ public class MainActivity extends FragmentActivity {
         p.authenticate(new BiometricPrompt.PromptInfo.Builder().setTitle("الدخول بالبصمة").setNegativeButtonText("إلغاء").build());
     }
 
+    /** Forgotten password: the phone's own lock proves it is him. */
+    void authenticateByPhone() {
+        int how = BiometricManager.Authenticators.BIOMETRIC_WEAK | BiometricManager.Authenticators.DEVICE_CREDENTIAL;
+        if (BiometricManager.from(this).canAuthenticate(how) != BiometricManager.BIOMETRIC_SUCCESS) { jsToast("الجوال ما فيهش قفل شاشة"); return; }
+        new BiometricPrompt(this, ContextCompat.getMainExecutor(this), new BiometricPrompt.AuthenticationCallback() {
+            @Override public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult r) { js("window.phoneUnlocked && phoneUnlocked()"); }
+        }).authenticate(new BiometricPrompt.PromptInfo.Builder().setTitle("دفتر الحسابات").setSubtitle("افتح بقفل الجوال").setAllowedAuthenticators(how).build());
+    }
+
     // ---------- the bridge the page talks to ----------
     class Bridge {
         // calls
@@ -540,6 +549,7 @@ public class MainActivity extends FragmentActivity {
             catch (Exception e) { jsToast("تعذّر تفعيل البصمة"); }
         }
         @JavascriptInterface public void disableBiometric() { bio.edit().clear().apply(); }
+        @JavascriptInterface public void unlockByPhone() { runOnUiThread(MainActivity.this::authenticateByPhone); }
         @JavascriptInterface public void authenticateBiometric() { runOnUiThread(MainActivity.this::authenticate); }
 
         // app

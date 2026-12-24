@@ -136,7 +136,8 @@ t('the release app never points sign-in at a test server', () => { assert.doesNo
 
 // 2.1.4: closed or signed out -> the password only, the number is remembered.
 t('nothing of the accounts is drawn before the password', () => { const r = fnBody('render'); const i = r.indexOf('(!me||locked)'); assert.ok(i > 0 && i < r.indexOf('__bootLog.push(view.name)')); });
-t('the password screen has no number box, and a way to another number', () => { const b = fnBody('lockHTML'); assert.doesNotMatch(b, /id="lUser"/); assert.match(b, /lockShowOther\(\)/); });
+t('the password screen: no number, no number box, no «رقم ثاني»', () => { const b = fnBody('lockHTML'); assert.doesNotMatch(b, /lUser|lockNumber|\bnum\b|\.number|رقم ثاني|رقمك/); assert.match(b, /lockForgot\(\)/); });
+t('forgotten password: the phone lock opens only a live sign-in; another account is in the settings', () => { assert.match(all, /phoneUnlocked=function\(\)\{if\(!locked\|\|!\(hasPhoneLogin\(\)/); assert.match(fnBody('openBackup'), /switchAccount\(\)/); assert.match(fnBody('openBackup'), /askLogout\(\)/); });
 t('things that open by themselves wait for the password', () => { for (const f of ['openPrivateSection', 'maybeShowReadiness']) assert.match(fnBody(f), /if\(locked\)\{afterUnlock\.push/, f); assert.match(all, /openChatFromNotification=function\(id\)\{if\(locked\)/); });
 t('signing out locks and keeps only the number', () => { assert.match(fnBody('logout'), /locked=true/); const j = fs.readFileSync('app/src/main/java/ly/ledger/app/Session.java', 'utf8'); const c = j.slice(j.indexOf('void clear(Context c)'), j.indexOf('void clearAll')); assert.match(c, /p\.edit\(\)\.clear\(\)/); assert.match(c, /putString\("lu", number\)/); assert.doesNotMatch(c, /"lp"|"rt"|"rec"/); });
 t('5 wrong passwords wait a minute, also after reopening', () => assert.match(fnBody('lockWrong'), /n>=5;try\{localStorage\.setItem\(LOCK_KEY/));

@@ -157,7 +157,7 @@
 @media (max-height:640px){.lock-screen{padding-top:14px!important}.lock-badge{width:46px!important;height:46px!important;box-shadow:none!important}.lock-badge svg{width:24px;height:24px}.lock-top h1{margin:8px 0 6px!important;font-size:18px!important}.lock-msg{margin-top:6px!important}.lock-links button{padding:6px!important}}
 .lock-screen{position:relative;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;justify-content:space-between;background:radial-gradient(120% 60% at 50% 0,#33496F 0,#17243B 55%,#0B1220 100%);color:#fff;padding:calc(env(safe-area-inset-top) + 5vh) 22px calc(env(safe-area-inset-bottom) + 14px);text-align:center;overflow:hidden}
 .lock-badge{width:72px;height:72px;margin:0 auto;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#17243B;background:linear-gradient(145deg,#F3DDA6,#B98927);box-shadow:0 0 0 7px rgba(215,175,69,.16),0 12px 30px rgba(0,0,0,.35)}
-.lock-top h1{font-size:22px;margin:16px 0 10px;color:#F3DDA6}.lock-num{display:inline-block;font-size:21px;font-weight:800;letter-spacing:1.5px;padding:8px 20px;border-radius:999px;border:1px solid rgba(215,175,69,.45);background:rgba(255,255,255,.06)}
+.lock-top h1{font-size:22px;margin:16px 0 10px;color:#F3DDA6}
 .lock-msg{min-height:24px;margin-top:14px;font-size:16px;color:#DCE4F2}.lock-msg.bad{color:#FCA5A5;font-weight:700}.lock-diag{font-size:11px;line-height:1.5;color:#FDE68A;opacity:.85;word-break:break-word}
 .lock-dots{display:flex;justify-content:center;gap:15px;margin:4px 0 2.4vh;direction:ltr}.lock-dots i{width:15px;height:15px;border-radius:50%;border:2px solid #D7AF45;transition:background .12s,transform .12s}.lock-dots i.on{background:#D7AF45;transform:scale(1.12)}.lock-dots.shake{animation:fxShake .4s}
 .lock-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:1.5vh 0;justify-items:center;max-width:330px;margin:0 auto}.lk{width:min(74px,9.6vh);height:min(74px,9.6vh);border-radius:50%;border:1px solid rgba(255,255,255,.13);background:rgba(255,255,255,.09);color:#fff;font-size:29px;font-weight:700;font-family:inherit;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent}.lk:active{background:#D7AF45;color:#17243B}.lk.ghost{background:transparent;border-color:transparent;color:#F3DDA6}
@@ -561,10 +561,11 @@ document.addEventListener('click',touchSession,{passive:true});document.addEvent
 /* ---------- views ---------- */
 function render(){
   const app=document.getElementById('app');
+  if(lockOther&&document.getElementById('lUser'))return;
   if(lockShown()&&(locked||!me||view.name==='login'))return;   // he is typing the password: nothing redraws under his finger
   app.classList.remove('page-enter'); void app.offsetWidth; app.classList.add('page-enter');
   if(view.name==='login'||(CLOUD&&(!me||locked))) { const num=lockNumber();
-    if(num&&!lockOther&&!(booting&&!locked)){app.innerHTML=lockHTML(num);lockDraw();try{diagRender();}catch(e){}if(__bootLog.length<8)__bootLog.push('lock');return;}
+    if(num&&!lockOther&&!(booting&&!locked)){app.innerHTML=lockHTML();lockDraw();try{diagRender();}catch(e){}if(__bootLog.length<8)__bootLog.push('lock');return;}
     if(booting&&!lockOther){app.innerHTML=bootHTML();if(__bootLog.length<8)__bootLog.push('boot');return;} app.innerHTML=loginHTML(); try{diagRender();}catch(e){} if(__bootLog.length<8)__bootLog.push('login'); return; }
   if(__bootLog.length<8)__bootLog.push(view.name);
   if(me&&roleReady&&view.name==='chat'){const ca=acc(view.id);if(ca){app.innerHTML=chatHTML(ca);renderChatMessages();return;}view={name:'home',q:''};}
@@ -1151,7 +1152,7 @@ function loginHTML(){
     <div id="diagLine" dir="rtl" style="margin-top:10px;font-size:12px;line-height:1.6;color:#FDE68A;text-align:center;word-break:break-word"></div>
     <button class="btn main" id="lBtn" onclick="login()">دخول</button>
     ${window.Android&&Android.hasBiometric&&Android.hasBiometric()?'<button class="btn sec" onclick="startBiometric()">الدخول بالبصمة</button>':''}
-    ${lockOther&&lockNumber()?`<button class="btn sec" onclick="lockBack()">ارجع لرقمك <span dir="ltr">${esc(lockNumber())}</span></button>`:''}
+    ${lockOther&&lockNumber()?`<button class="btn sec" onclick="lockBack()">ارجع</button>`:''}
   </div></div>`;
 }
 const toEmail=u=>{u=u.trim().toLowerCase(); return u.includes('@')?u:u+'@'+USER_DOMAIN;};
@@ -1293,6 +1294,8 @@ async function createAdmin(){
   catch(e){ try{await cred.user.delete();}catch(_){} settingUp=false; await fb.auth.signOut(); onUser(null); return toast('يوجد مدير بالفعل لهذا التطبيق'); }
   settingUp=false; closeSheet(); keepLogin(toEmail(u),p); await onUser(cred.user); unlockApp(); toast('تم إنشاء حساب المدير');
 }
+/* After signing out only the password opens the app, so he is told before it. */
+function askLogout(){openSheet(`<h2>تسجيل الخروج</h2><div class="hint" style="font-size:15px">بعد الخروج ما يدخلك إلا كلمة السر، والمكالمات توقف لين تدخل. لو مش حافظها، بدلها توا.</div><button class="btn danger" onclick="logout()">خروج</button><button class="btn sec" onclick="openPasswordChange()">تغيير كلمة المرور</button><button class="btn sec" onclick="closeSheet()">إلغاء</button>`);}
 async function logout(switching){if(liveCall())await endCall('logout');loggingOut=true;closeSheet();if(!switching){lockOther=false;}lockNote='';locked=true;try{window.Android?.setUnlocked?.(false);}catch(e){}try{diagSet({logoutAt:Date.now()});}catch(e){}const uid=me&&me.uid;try{if(uid)localStorage.removeItem('ledger_role_'+uid);}catch(e){}stopHeal();try{window.Android?.clearSession?.();}catch(e){}await Promise.race([unregisterFcmToken(uid).catch(()=>{}),new Promise(r=>setTimeout(r,6000))]);await fb.auth.signOut();loggingOut=false;}
 /* Idle lock: back to the login screen, but the phone keeps ringing for calls (push token and call session stay). */
 async function idleLogout(){if(liveCall())return;closeSheet();try{await fb.auth.signOut();}catch(e){}}
@@ -1365,7 +1368,9 @@ async function changePassword(){
   const p=document.getElementById('newPass').value, p2=document.getElementById('newPass2').value;
   if(!okPass(p)) return toast('كلمة المرور يجب أن تكون 6 أرقام بالضبط');
   if(p!==p2) return toast('كلمتا المرور غير متطابقتين');
-  try{ await fb.auth.currentUser.updatePassword(p); keepLogin(fb.auth.currentUser.email,p); shareNativeSession(fb.auth.currentUser,!RO); closeSheet(); toast('تم تغيير كلمة المرور'); }
+  try{ const kept=phoneLogin();   // the kept password refreshes the sign-in, so a change never asks him to sign out first
+    if(kept.pass&&kept.user)try{await fb.auth.currentUser.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(kept.user,kept.pass));}catch(e){}
+    await fb.auth.currentUser.updatePassword(p); keepLogin(fb.auth.currentUser.email,p); shareNativeSession(fb.auth.currentUser,!RO); closeSheet(); toast('تم تغيير كلمة المرور'); }
   catch(e){
     const c=(e&&e.code)||'';
     toast(c==='auth/requires-recent-login'?'سجّل الخروج ثم ادخل من جديد وحاول مرة أخرى':authErr(e));
@@ -1377,7 +1382,7 @@ function openBackup(){
   const who=CLOUD&&me?`<div class="hint" style="text-align:center;font-size:14px">مسجّل الدخول: <b>${esc(me.name)}</b> ${RO?'(عرض فقط)':'(المدير)'}</div>`:'';
   const changePass=CLOUD&&me?`<button class="btn sec" onclick="openPasswordChange()">تغيير كلمة المرور</button>`:'';
   const biometric=CLOUD&&me&&window.Android?`<button class="btn sec" onclick="openBiometricSetup()">تفعيل الدخول بالبصمة</button>`:'';
-  const logout=CLOUD&&me?`<button class="btn danger" onclick="logout()">تسجيل الخروج</button>`:'';
+  const logout=CLOUD&&me?`<button class="btn sec" onclick="switchAccount()">الدخول بحساب ثاني</button><button class="btn danger" onclick="askLogout()">تسجيل الخروج</button>`:'';
   if(RO){ openSheet(`<h2>الإعدادات</h2>${who}${biometric}${changePass}${window.Android?.readiness?'<button class="btn sec" onclick="openReadiness()">جاهزية المكالمات</button>':''}${logout}<button class="btn sec" onclick="closeSheet()">إغلاق</button>`); return; }
   let local=[]; if(CLOUD){ try{ const d=JSON.parse(localStorage.getItem(KEY)||'null'); if(d&&d.accounts&&d.accounts.length) local=d.accounts; }catch(e){} }
   openSheet(`<h2>الإعدادات والنسخ الاحتياطي</h2>${who}${biometric}
@@ -1778,21 +1783,29 @@ function lockInfo(){try{return JSON.parse(window.Android?.lockInfo?.()||'{}')||{
 function lockNumber(){const n=lockInfo().number||(me&&me.name)||'';return String(n).replace('@'+USER_DOMAIN,'');}
 function lockTries(){try{return JSON.parse(localStorage.getItem(LOCK_KEY)||'{}')||{};}catch(e){return {};}}
 function lockLeft(){return Math.max(0,Math.ceil(((lockTries().until||0)-Date.now())/1000));}
-function lockHTML(num){lockTyped='';const i=lockInfo(),text=lockText||i.digits===false,bio=!!window.Android?.hasBiometric?.();
+function lockHTML(){lockTyped='';const i=lockInfo(),text=lockText||i.digits===false,bio=!!window.Android?.hasBiometric?.();
   const key=k=>`<button class="lk" onclick="lockKey('${k}')">${k}</button>`;
   return `<div id="lockScreen" class="lock-screen"><div class="lock-top"><div class="lock-badge">${svgIcon('lock',34)}</div><h1>دفتر الحسابات</h1>
-    <div class="lock-num" dir="ltr">${esc(num)}</div><div id="lockMsg" class="lock-msg" aria-live="polite">${esc(lockNote||'اكتب كلمة السر')}</div>
+    <div id="lockMsg" class="lock-msg" aria-live="polite">${esc(lockNote||'اكتب كلمة السر')}</div>
     <div id="diagLine" dir="rtl" class="lock-diag"></div></div>
-  <div class="lock-low">${text?`<form onsubmit="event.preventDefault();lockSubmit(document.getElementById('lockPass').value)"><input type="text" autocomplete="username" value="${esc(num)}" readonly hidden><input id="lockPass" class="lock-field" type="password" autocomplete="current-password" placeholder="كلمة السر"><button class="btn main" id="lockGo">دخول</button>${bio?'<button type="button" class="btn sec" onclick="startBiometric()">الدخول بالبصمة</button>':''}</form>`
+  <div class="lock-low">${text?`<form onsubmit="event.preventDefault();lockSubmit(document.getElementById('lockPass').value)"><input id="lockPass" class="lock-field" type="password" autocomplete="current-password" placeholder="كلمة السر"><button class="btn main" id="lockGo">دخول</button>${bio?'<button type="button" class="btn sec" onclick="startBiometric()">الدخول بالبصمة</button>':''}</form>`
     :`<div class="lock-dots" id="lockDots">${'<i></i>'.repeat(6)}</div><div class="lock-pad" dir="ltr">${[1,2,3,4,5,6,7,8,9].map(key).join('')}${bio?`<button class="lk ghost" onclick="startBiometric()" aria-label="البصمة">${svgIcon('finger',30)}</button>`:'<span></span>'}${key(0)}<button class="lk ghost" onclick="lockKey('x')" aria-label="امسح">⌫</button></div>`}
-    <div class="lock-links"><button onclick="lockShowOther()">رقم ثاني</button><button onclick="lockSwap()">${text?'لوحة الأرقام':'كلمة السر فيها حروف'}</button></div></div></div>`;}
+    <div class="lock-links"><button onclick="lockForgot()">نسيت كلمة السر؟</button><button onclick="lockSwap()">${text?'لوحة الأرقام':'كلمة السر فيها حروف'}</button></div></div></div>`;}
 function lockDraw(){document.querySelectorAll('#lockDots i').forEach((e,k)=>e.classList.toggle('on',k<lockTyped.length));}
 function lockSay(m,bad){const e=document.getElementById('lockMsg');if(e){e.textContent=m;e.classList.toggle('bad',!!bad);}if(bad){const d=document.getElementById('lockDots');if(d&&!fxOff()){d.classList.remove('shake');void d.offsetWidth;d.classList.add('shake');}}}
 function lockKey(k){if(lockBusy)return;if(k==='x')lockTyped=lockTyped.slice(0,-1);else if(lockTyped.length<6)lockTyped+=k;lockDraw();if(lockTyped.length===6){const p=lockTyped;setTimeout(()=>lockSubmit(p),90);}}
 function lockClear(){lockTyped='';lockDraw();const f=document.getElementById('lockPass');if(f)f.value='';}
 function lockRedraw(){document.getElementById('app').innerHTML='';render();}
 function lockShowOther(){if(lockBusy)return;lockOther=true;lockRedraw();const m=document.getElementById('lMsg');if(m&&fb.ready)m.textContent='';}
-function lockBack(){lockOther=false;lockRedraw();}
+function lockBack(){lockOther=false;if(!locked&&me)view={name:'home',id:null,q:''};lockRedraw();}
+/* From the settings: sign in with another account. The current one stays until the other one is accepted. */
+function switchAccount(){closeSheet();if(liveCall())return toast('كمّل المكالمة الأول');lockPrivate('navigation');view={name:'login',id:null,q:''};lockShowOther();}
+/* Forgotten password. Locked with a live sign-in: the phone's own lock (PIN, pattern, fingerprint) opens it, then he picks a new password.
+   Signed out: only the password opens it, or another account. */
+function lockForgot(){if(lockBusy)return;const live=!!(fb.auth&&fb.auth.currentUser)||hasPhoneLogin();
+  openSheet(live?`<h2>نسيت كلمة السر؟</h2><div class="hint" style="font-size:15px">افتحه بقفل الجوال نفسه (الرمز ولا البصمة)، وبعدها تختار كلمة سر جديدة.</div><button class="btn main" onclick="closeSheet();Android.unlockByPhone()">افتح بقفل الجوال</button><button class="btn sec" onclick="closeSheet()">إلغاء</button>`
+    :`<h2>نسيت كلمة السر؟</h2><div class="hint" style="font-size:15px">أنت خارج من الحساب، وما يدخلك إلا كلمة السر${window.Android?.hasBiometric?.()?' ولا البصمة':''}.</div><button class="btn sec" onclick="closeSheet();lockShowOther()">الدخول بحساب ثاني</button><button class="btn sec" onclick="closeSheet()">إلغاء</button>`);}
+window.phoneUnlocked=function(){if(!locked||!(hasPhoneLogin()||(fb.auth&&fb.auth.currentUser)))return;unlockApp();let n=0;const go=()=>{if(me&&roleReady){openPasswordChange();toast('اختار كلمة سر جديدة');}else if(n++<60)setTimeout(go,500);};go();};
 function lockSwap(){lockText=!(lockText||lockInfo().digits===false);lockRedraw();}
 function lockWrong(m){const t=lockTries(),n=(t.until&&t.until<Date.now()?0:t.n||0)+1;const w=n>=5;try{localStorage.setItem(LOCK_KEY,JSON.stringify(w?{n:0,until:Date.now()+60000}:{n}));}catch(e){}lockClear();lockSay(w?'غلطت 5 مرات، استنى دقيقة وعاود':m,true);}
 async function lockSubmit(p,finger){if(lockBusy||!p)return;const left=lockLeft();if(left){lockClear();lockSay('استنى '+left+' ثانية وعاود',true);return;}
