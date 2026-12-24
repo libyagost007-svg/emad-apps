@@ -167,8 +167,7 @@ final class Services {
 
         // ================================================================ المدار (almadar.ly و customercare.almadar.ly)
         add(M, I, "الرصيد", "*111#", INQ, USSD, "الرصيد والدين");
-        add(M, I, "الحصة الحالية", "*000*0#", INQ, USSD, "مباشرة، من صفحة نت 6 وباقة الساعة");
-        add(M, I, "قائمة النت", "*000#", INQ, USSD, "تحتوي «الحصة الحالية» والباقات");
+        add(M, I, "قائمة الإنترنت", "*000#", INQ, USSD, "اختر 0: الحصة الحالية");
         add(M, I, "الخدمة الذاتية", "*140#", INQ, USSD, "4 الرصيد ثم 2 قيمة الرصيد");
         add(M, I, "تفاصيل نت مايتمش", "*999*0#", INQ, USSD, null);
         add(M, I, "دعم 4G و5G وeSIM", "*444#", INQ, USSD, "الشريحة والجهاز والمكان");
@@ -349,6 +348,32 @@ final class Services {
         if (reply == null) return true;
         String s = Parser.digits(reply);
         return s.matches("(?s).*(لا يوجد|لايوجد|غير مشترك|لست مشترك|ليس لديك|لا تملك|ما عندك|not subscribed|no active|no bundle).*");
+    }
+
+    private static final java.util.regex.Pattern NO_NET = java.util.regex.Pattern.compile(
+            "(ليس (لديك|لديكم|لك|عندك)|لا ?يوجد|لا توجد|لا (تملك|تمتلك)|ما (عندك|عندكش|فيش)|لم (تشترك|يتم الاشتراك)|غير مشترك|لست مشترك)"
+            + "|not subscribed|(do not|don t|no) (have )?(an |any )?(active |current |valid )*(internet |data )?(subscription|bundle|package|plan)");
+    private static final java.util.regex.Pattern NET_WORD = java.util.regex.Pattern.compile("اشتراك|مشترك|تشترك|باقه|باقات|حصه|subscri|bundle|package|plan");
+    private static final java.util.regex.Pattern NOT_ANSWER = java.util.regex.Pattern.compile("كاف|كافي|اتصال|خطا|رصيدك غير|حاول|connection|enough|sufficient|try again");
+
+    /** نص بلا فروق كتابة: الهمزات والتاء المربوطة والتشكيل والتطويل والعلامات. */
+    static String plain(String s) {
+        return Parser.digits(s == null ? "" : s).toLowerCase(java.util.Locale.ROOT)
+                .replaceAll("[\\u064B-\\u0652\\u0670\\u0640]", "")
+                .replaceAll("[أإآٱ]", "ا").replace('ة', 'ه').replace('ى', 'ي')
+                .replaceAll("[^\\p{L}\\p{N}]+", " ").trim();
+    }
+
+    /**
+     * «عذرا, ليس لديك اشتراك انترنت» (رد المدار على «الحصة الحالية») وأخواتها: إجابة صحيحة، ما فيش باقة على الخط.
+     * قائمة، ولا رد فيه رقم حصة، ولا «رصيدك غير كافٍ» ولا «لا يوجد اتصال»: مش هي. (من حارس 1.30)
+     */
+    static boolean noNet(String reply) {
+        if (reply == null || reply.trim().isEmpty()) return false;
+        Parser.Reading r = Parser.parse(reply);
+        if (r.menu || r.dataMb != null) return false;
+        String t = plain(reply);
+        return NO_NET.matcher(t).find() && NET_WORD.matcher(t).find() && !NOT_ANSWER.matcher(t).find();
     }
 
     /** باقة لامحدودة مشترك فيها (ما فيها ميقات). */

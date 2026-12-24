@@ -29,6 +29,8 @@ public final class UssdWin {
     public static final String CHANGED = "\u0001changed";
 
     private static volatile Got pending;
+    /** نص نافذة الرد اللي كانت مفتوحة لما انطلب الكود (رد قديم، مش الجديد). */
+    private static volatile String stale;
     private static final List<String> replay = Collections.synchronizedList(new ArrayList<>());
     private static volatile long armedAt;
     private static volatile String lastSig;
@@ -64,6 +66,9 @@ public final class UssdWin {
         armedAt = SystemClock.elapsedRealtime();
         lastSig = null;
         GuardService s = GuardService.self;
+        // نافذة رد قديمة (من الكود اللي قبل) مازالت قدامك: نصها ما ينقراش كرد على الكود الجديد
+        stale = null;
+        if (s != null) { Win w0 = find(s); if (w0 != null) stale = String.join("\n", w0.lines).trim(); }
         if (s != null) s.listen();          // الأحداث تشتغل بس وقت نستنوا نافذة الشركة
         if (cover && s != null) s.ussdCover(9000);
         poll();
@@ -122,8 +127,13 @@ public final class UssdWin {
         if (g == null) return;
         if (SystemClock.elapsedRealtime() - lastAction < 350) return;   // النافذة تتبدّل بعد ضغطة: نستنوا
         Win w = find(s);
-        if (w == null) return;
+        if (w == null) { stale = null; return; }
         String text = String.join("\n", w.lines).trim();
+        if (stale != null && stale.equals(text)) {
+            // نفس نافذة الرد السابق: نسكّروها ونستنوا الجديدة
+            if (w.close != null && SystemClock.elapsedRealtime() - lastAction > 500) { click(s, w.close); closes++; lastAction = SystemClock.elapsedRealtime(); }
+            return;
+        }
         String sig = text + "|" + (w.input != null);
         if (sig.equals(lastSig)) return;
         lastSig = sig;

@@ -21,10 +21,16 @@ final class Store {
     static String code(Context c, int op, int kind) {
         String k = "code." + op + "." + kind;
         SharedPreferences sp = p(c);
-        return sp.contains(k) ? sp.getString(k, "") : Codes.def(op, kind);
+        String v = sp.contains(k) ? sp.getString(k, "") : null;
+        // كود محفوظ من نسخة قبل كان ينطلب ويفتح قائمة شراء (*000*0#): نرجعوا للأصلي
+        if (v != null && Codes.forbidden(v)) { sp.edit().remove(k).apply(); v = null; }
+        return v != null ? v : Codes.def(op, kind);
     }
 
-    static boolean custom(Context c, int op, int kind) { return p(c).contains("code." + op + "." + kind); }
+    static boolean custom(Context c, int op, int kind) {
+        String k = "code." + op + "." + kind;
+        return p(c).contains(k) && !Codes.forbidden(p(c).getString(k, ""));
+    }
 
     /** كود الخط: ليبيانا والمدار من أكوادهم، وأي شركة ثانية من اللي حطّه الكاشف لرمزها (MCC-MNC). */
     static String codeFor(Context c, Lines.Line l, int kind) {
@@ -87,7 +93,11 @@ final class Store {
     }
 
     /** الكود المتسلسل اللي وصلنا بيه للرقم من القائمة (زي *121*2#)، نبداو بيه المرة الجاية. */
-    static String learned(Context c, String key, int kind) { return p(c).getString("learn." + key + "." + kind, ""); }
+    static String learned(Context c, String key, int kind) {
+        String v = p(c).getString("learn." + key + "." + kind, "");
+        if (Codes.forbidden(v)) { forget(c, key, kind); return ""; }
+        return v;
+    }
     static void learn(Context c, String key, int kind, String code) { p(c).edit().putString("learn." + key + "." + kind, code).apply(); }
     static void forget(Context c, String key, int kind) { p(c).edit().remove("learn." + key + "." + kind).apply(); }
 
@@ -97,6 +107,8 @@ final class Store {
 
     static final class Snap {
         Parser.Reading r = new Parser.Reading();
+        /** الشركة قالت «ليس لديك اشتراك إنترنت»: إجابة صحيحة (مش خطأ ولا تنبيه). */
+        boolean noNet;
         long at;
         String raw = "", rawCode = "", error = "";
         /** حصة كل باقة (من قائمة *222# متاع ليبيانا)، والباقات اللي ما عندكش. */
@@ -128,6 +140,7 @@ final class Store {
             s.raw = o.optString("raw");
             s.rawCode = o.optString("rc");
             s.error = o.optString("err");
+            s.noNet = o.optBoolean("nn") && s.r.dataMb == null;
             JSONArray pk = o.optJSONArray("pk");
             if (pk != null) for (int i = 0; i < pk.length(); i++) {
                 JSONObject x = pk.getJSONObject(i);
@@ -159,6 +172,9 @@ final class Store {
             if (s.r.sms != null) o.put("s", s.r.sms);
             if (s.r.expiry != null) o.put("e", s.r.expiry);
             o.put("at", s.at); o.put("raw", s.raw); o.put("rc", s.rawCode); o.put("err", s.error);
+            // أي رد فيه حصة (تحديث ولا رسالة شركة) يلغي «لا يوجد اشتراك»
+            s.noNet = s.noNet && s.r.dataMb == null && s.pkgs.isEmpty();
+            if (s.noNet) o.put("nn", true);
             if (!s.pkgs.isEmpty()) {
                 JSONArray pk = new JSONArray();
                 for (Pkg g : s.pkgs) {

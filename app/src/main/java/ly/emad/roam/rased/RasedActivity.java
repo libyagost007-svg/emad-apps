@@ -477,7 +477,10 @@ public class RasedActivity extends Activity {
         LinearLayout dc = Ui.col(this);
         dc.addView(Ui.text(this, "الإنترنت المتبقي", 12, Ui.med, Ui.SUB));
         double total = total(l, s);
-        TextView dv = Ui.text(this, s.r.dataMb == null ? missing(s) : Alerts.size(s.r.dataMb) + (total > 0 ? " من " + Alerts.size(total) : ""), s.r.dataMb == null ? 15 : 18, Ui.bold, s.r.dataMb == null ? Ui.MUTE : Ui.TXT);
+        // «ليس لديك اشتراك انترنت» إجابة صحيحة: تبان بلون عادي، مش ناقصة ولا خطأ
+        TextView dv = Ui.text(this, s.noNet && s.r.dataMb == null ? "لا يوجد اشتراك إنترنت"
+                        : s.r.dataMb == null ? missing(s) : Alerts.size(s.r.dataMb) + (total > 0 ? " من " + Alerts.size(total) : ""),
+                s.r.dataMb == null ? 15 : 18, Ui.bold, s.r.dataMb == null && !s.noNet ? Ui.MUTE : Ui.TXT);
         dv.setTag("line.data." + l.key());
         dc.addView(dv);
         vals.addView(dc, Ui.lp(0, -2, 1));

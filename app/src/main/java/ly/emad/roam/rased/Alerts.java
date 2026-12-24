@@ -47,7 +47,13 @@ final class Alerts {
     }
 
     static List<Alert> check(String line, Parser.Reading r, Limits l, double avgMbPerDay, long now, TimeZone tz) {
+        return check(line, r, l, avgMbPerDay, now, tz, false);
+    }
+
+    /** noNet: الخط بلا باقة إنترنت، فالتاريخ صلاحية الخط مش الباقة. */
+    static List<Alert> check(String line, Parser.Reading r, Limits l, double avgMbPerDay, long now, TimeZone tz, boolean noNet) {
         List<Alert> out = new ArrayList<>();
+        String what = noNet ? "صلاحية الخط" : "الباقة";
         if (r == null) return out;
         if (r.balance != null && l.balance > 0 && r.balance < l.balance)
             out.add(new Alert("bal", "انخفض الرصيد في " + line, "المتبقي " + money(r.balance) + " د.ل، أقل من " + money(l.balance) + "."));
@@ -60,8 +66,8 @@ final class Alerts {
         }
         Long days = daysTo(r.expiry, now, tz);
         if (days != null && l.days > 0 && days >= 0 && days <= l.days)
-            out.add(new Alert("exp", "تنتهي الباقة " + (days == 0 ? "اليوم" : days == 1 ? "غدًا" : "بعد " + days + " أيام") + " في " + line,
-                    "تنتهي الباقة يوم " + dayMonth(r.expiry) + "، جدّدها أو اشحن قبل ذلك."));
+            out.add(new Alert("exp", "تنتهي " + what + " " + (days == 0 ? "اليوم" : days == 1 ? "غدًا" : "بعد " + days + " أيام") + " في " + line,
+                    "تنتهي " + what + " يوم " + dayMonth(r.expiry) + (noNet ? "، فاشحن قبل ذلك." : "، جدّدها أو اشحن قبل ذلك.")));
         if (r.minutes != null && l.minutes > 0 && r.minutes < l.minutes)
             out.add(new Alert("min", "الدقائق على وشك النفاد في " + line, "المتبقي " + r.minutes + " دقيقة."));
         return out;

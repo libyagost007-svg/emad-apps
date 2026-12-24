@@ -195,6 +195,13 @@ final class Refresh {
         });
     }
 
+    private static void showText(Context c, String lab, String v) {
+        ly.emad.roam.GuardService g = ly.emad.roam.GuardService.self;
+        if (g == null || !Ussd.dialing(c)) return;
+        if (main == null) main = new Handler(Looper.getMainLooper());
+        main.post(() -> { ly.emad.idara.ReadCover rc = g.readCover(); if (rc != null) rc.value(lab, v); });
+    }
+
     private static void finishCover(boolean ok, String msg) {
         ly.emad.roam.GuardService g = ly.emad.roam.GuardService.self;
         if (g == null) return;
@@ -230,7 +237,14 @@ final class Refresh {
     }
 
     private static void askPath(Context c, Lines.Line l, Store.Snap s, int kind, String root, List<String> picks, int depth, Ok cb) {
+        if (!picks.isEmpty() && !Ussd.dialing(c) && Codes.neverChain(root)) {
+            // *000# ← 0 متسلسل هو *000*0# (يفتح قائمة شراء): الخيار ينكتب في نافذة الشركة بس
+            s.error = Ussd.MENU_NEEDS_WIN;
+            cb.ok(false);
+            return;
+        }
         String code = picks.isEmpty() ? root : Ussd.chained(root, picks);
+        if (Codes.forbidden(code)) { s.error = Ussd.MENU_NEEDS_WIN; cb.ok(false); return; }
         Progress p = progress.get(l.key());
         if (p != null && p.running() && !code.equals(p.code)) { p.code = code; tell(); }
         if (!picks.isEmpty() && Ussd.dialing(c)) {
@@ -251,7 +265,24 @@ final class Refresh {
             return;
         }
         Parser.Reading r = Parser.parse(reply);
+        if (kind == Codes.DATA && Services.noNet(reply)) {
+            // «ليس لديك اشتراك انترنت»: هذي إجابة، مش خطأ ولا تنبيه
+            s.noNet = true;
+            s.r.dataMb = null;
+            s.r.dataTotalMb = null;
+            s.pkgs.clear();
+            s.raw = reply.trim();
+            s.rawCode = code;
+            s.at = System.currentTimeMillis();
+            s.error = "";
+            Parser.Reading fr = fresh.get(l.key());
+            if (fr != null) fr.dataMb = 0.0;   // جا جواب الإنترنت (ما نعاودوش نطلبوه)
+            showText(c, "الإنترنت المتبقي", "لا يوجد اشتراك");
+            cb.ok(true);
+            return;
+        }
         if (!r.empty()) {
+            if (r.dataMb != null) s.noNet = false;   // اشترك في باقة: الحصة رجعت
             s.r.merge(r);
             Parser.Reading fr = fresh.get(l.key());
             if (fr != null) fr.merge(r);
@@ -382,7 +413,7 @@ final class Refresh {
         if (s.r.dataMb != null && s.at > 0) Store.addHistory(c, l.key(), new Usage.Sample(s.at, s.r.dataMb));
         TimeZone tz = TimeZone.getDefault();
         double avg = Usage.average(Store.history(c, l.key()), now, 7, tz);
-        List<Alerts.Alert> as = Alerts.check(l.title(), s.r, Store.limits(c), avg, now, tz);
+        List<Alerts.Alert> as = Alerts.check(l.title(), s.r, Store.limits(c), avg, now, tz, s.noNet && s.r.dataMb == null);
         List<String> hit = new ArrayList<>();
         for (Alerts.Alert a : as) {
             String key = l.key() + "." + a.key;

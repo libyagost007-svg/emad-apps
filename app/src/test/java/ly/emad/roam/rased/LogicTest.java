@@ -143,8 +143,12 @@ public class LogicTest {
         assertEquals("*112*V#", Codes.def(Codes.MADAR, Codes.RECH));
         assertFalse(Codes.isCall(Codes.def(Codes.MADAR, Codes.RECH)));
         assertEquals("*111#", Codes.def(Codes.MADAR, Codes.BAL));
-        assertEquals("*000*0#", Codes.def(Codes.MADAR, Codes.DATA));
-        assertEquals("*000#", Codes.menuFallback(Codes.MADAR, Codes.DATA));
+        assertEquals("*000#", Codes.def(Codes.MADAR, Codes.DATA));
+        assertEquals("", Codes.menuFallback(Codes.MADAR, Codes.DATA));
+        // *000*0# يفتح قائمة شراء في جوال حقيقي (24 ديسمبر): ما ينطلبش، وخيار *000# ما يتسلسلش
+        assertTrue(Codes.forbidden("*000*0#"));
+        assertTrue(Codes.neverChain("*000#"));
+        assertFalse(Codes.neverChain("*121#"));
         assertEquals("*140#", Codes.menuFallback(Codes.MADAR, Codes.BAL));
         assertEquals("*121#", Codes.def(Codes.LIBYANA, Codes.BAL));
         assertEquals("*222#", Codes.def(Codes.LIBYANA, Codes.DATA));
@@ -299,5 +303,27 @@ public class LogicTest {
         assertEquals("*121*3#", Menu.chain("*121#", 3));
         assertEquals("*140*4*2#", Menu.chain("*140*4#", 2));
         assertNull(Menu.chain("120V", 1));
+    }
+
+    @Test public void noPlanReplyIsAnAnswer() {
+        for (String ok : new String[]{"عذرا, ليس لديك اشتراك انترنت", "عذراً، ليس لديك اشتراك إنترنت.", "عذرا ليس لديك اي اشتراك في الانترنت",
+                "لا يوجد لديك اشتراك في باقة إنترنت", "لايوجد اشتراك", "أنت غير مشترك في أي باقة", "ليس لديك باقة سارية", "ليـس لديكم حصّة",
+                "Sorry, you don't have an active internet subscription", "You are not subscribed to any bundle", "No active data plan"})
+            assertTrue(ok, Services.noNet(ok));
+        for (String no : new String[]{"", null, "خطأ في الاتصال أو رمز MMI غير صالح.", "لا يوجد اتصال بالإنترنت", "ليس لديك رصيد كاف للاشتراك في الباقة",
+                "حصتك الحالية: متبقي 5 GB من 20 GB", "ليس لديك باقة ليلية. باقة نت: متبقي 3 GB", "تم الاشتراك في الباقة", "الخدمة غير متاحة حاليا, حاول لاحقا",
+                "1:الباقات الاساسية\n2:باقات 5G"})
+            assertFalse(String.valueOf(no), Services.noNet(no));
+    }
+
+    @Test public void lineValidityAlertSaysLineWhenNoPlan() {
+        Parser.Reading r = new Parser.Reading();
+        java.util.TimeZone tz = java.util.TimeZone.getTimeZone("UTC");
+        r.expiry = "2026-12-25";
+        long now = java.time.Instant.parse("2026-12-24T10:00:00Z").toEpochMilli();
+        java.util.List<Alerts.Alert> a = Alerts.check("المدار", r, new Alerts.Limits(), 0, now, tz, true);
+        assertEquals(1, a.size());
+        assertTrue(a.get(0).title, a.get(0).title.contains("صلاحية الخط") && !a.get(0).title.contains("الباقة"));
+        assertTrue(Alerts.check("المدار", r, new Alerts.Limits(), 0, now, tz).get(0).title.contains("الباقة"));
     }
 }

@@ -98,7 +98,11 @@ public class ServicesTest {
         }
         assertTrue(Services.byCode(Codes.MADAR, "*000#").money());
         assertFalse(Services.byCode(Codes.MADAR, "*111#").money());
-        assertFalse(Services.byCode(Codes.MADAR, "*000*0#").money());
+        // *000*0# يفتح قائمة شراء الباقات في جوال حقيقي: ما عادش عندنا كاستعلام
+        assertNull(Services.byCode(Codes.MADAR, "*000*0#"));
+        for (int op : new int[]{Codes.LIBYANA, Codes.MADAR})
+            for (int g = 0; g < Services.GROUPS.length; g++)
+                for (Services.Svc x : Services.of(op, g)) assertFalse(x.name, Codes.forbidden(x.code));
         // من المواقع الرسمية اليوم: *626# انشالت صفحته، و*000*0# مكتوب صريح
         assertNull(Services.byCode(Codes.LIBYANA, "*626#"));
         assertNull(Services.byCode(Codes.LIBYANA, "*020#"));
