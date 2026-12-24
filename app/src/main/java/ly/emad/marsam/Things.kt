@@ -31,23 +31,32 @@ object Things {
     }
     fun iou(a: RectF, b: RectF): Float { val i = RectF(a); if (!i.intersect(b)) return 0f; val s = i.width() * i.height(); return s / (a.width() * a.height() + b.width() * b.height() - s) }
 
-    /** A picture the outline finder has looked at; each tap after that is quick. */
-    class Seen(val w: Int, val h: Int, val k: Float, val emb: FloatArray, val pos: FloatArray)
+    /** A picture the outline finder (MobileSAM) has looked at; each tap after that is quick. */
+    class Seen(val w: Int, val h: Int, val k: Float, val emb: FloatArray)
     fun look(c: Context, im: Bitmap): Seen {
-        val S = 1024; val k = S / max(im.width, im.height).toFloat(); val w = (im.width * k).roundToInt(); val h = (im.height * k).roundToInt(); val p = IntArray(w * h); Pic.shrink(im, w, h).getPixels(p, 0, w, 0, 0, w, h); val n = S * S; val f = FloatArray(3 * n)
-        for (y in 0 until h) for (x in 0 until w) { val v = p[y * w + x]; val i = y * S + x; f[i] = ((v shr 16 and 255) - 123.675f) / 58.395f; f[n + i] = ((v shr 8 and 255) - 116.28f) / 57.12f; f[2 * n + i] = ((v and 255) - 103.53f) / 57.375f }
-        return Models.use(c, Models.Net.LOOK) { s -> Models.floats(f, 1, 3, 1024, 1024).use { t -> s.run(mapOf("pixel_values" to t)).use { r -> Seen(im.width, im.height, k, (r.get("image_embeddings").get() as OnnxTensor).array(), (r.get("image_positional_embeddings").get() as OnnxTensor).array()) } } }
+        val S = 1024; val k = S / max(im.width, im.height).toFloat(); val w = (im.width * k).roundToInt(); val h = (im.height * k).roundToInt(); val p = IntArray(w * h); (if (k < 1f) Pic.shrink(im, w, h) else Bitmap.createScaledBitmap(im, w, h, true)).getPixels(p, 0, w, 0, 0, w, h); val f = FloatArray(3 * p.size)
+        for (i in p.indices) { val v = p[i]; f[3 * i] = (v shr 16 and 255).toFloat(); f[3 * i + 1] = (v shr 8 and 255).toFloat(); f[3 * i + 2] = (v and 255).toFloat() }
+        return Models.use(c, Models.Net.LOOK) { s -> Models.floats(f, h.toLong(), w.toLong(), 3).use { t -> s.run(mapOf(s.inputNames.first() to t)).use { r -> Seen(im.width, im.height, k, (r[0] as OnnxTensor).array()) } } }
     }
-    /** Points in the picture's pixels: 1 = part of it, 0 = not part of it; 2 and 3 = the corners of a box. Returns a see-through mask the size of the picture. */
-    fun outline(c: Context, s: Seen, at: List<Pair<PointF, Int>>): Bitmap {
-        val pts = FloatArray(at.size * 2) { i -> at[i / 2].first.let { if (i % 2 == 0) it.x else it.y } * s.k }; val lab = LongArray(at.size) { at[it].second.toLong() }
-        val m = Models.use(c, Models.Net.CUT) { q -> Models.floats(pts, 1, 1, at.size.toLong(), 2).use { a -> OnnxTensor.createTensor(Models.env, LongBuffer.wrap(lab), longArrayOf(1, 1, at.size.toLong())).use { b -> Models.floats(s.emb, 1, 256, 64, 64).use { e -> Models.floats(s.pos, 1, 256, 64, 64).use { p ->
-            q.run(mapOf("input_points" to a, "input_labels" to b, "image_embeddings" to e, "image_positional_embeddings" to p)).use { r -> val iou = (r.get("iou_scores").get() as OnnxTensor).array(); val i = iou.indices.maxBy { iou[it] }; val all = (r.get("pred_masks").get() as OnnxTensor).floatBuffer; FloatArray(65536) { all.get(i * 65536 + it) } } } } } } }
+    /** What one tap can mean, from the part to the whole; [at] is the likeliest. */
+    class Outlines(val s: Seen, val low: List<FloatArray>, val at: Int, val tap: PointF?) { fun mask(i: Int = at): Bitmap = spread(s, low[i], tap) }
+    /** Points in the picture's pixels: 1 = part of it, 0 = not part of it; 2 and 3 = the corners of a box. */
+    fun outlines(c: Context, s: Seen, at: List<Pair<PointF, Int>>): Outlines {
+        val all = if (at.any { it.second == 2 }) at else at + (PointF(0f, 0f) to -1); val n = all.size.toLong(); val pts = FloatArray(all.size * 2) { i -> all[i / 2].first.let { if (i % 2 == 0) it.x else it.y } * s.k }; val lab = FloatArray(all.size) { all[it].second.toFloat() }
+        val (low, iou) = Models.use(c, Models.Net.CUT) { q -> Models.floats(pts, 1, n, 2).use { a -> Models.floats(lab, 1, n).use { b -> Models.floats(s.emb, 1, 256, 64, 64).use { e -> Models.floats(FloatArray(65536), 1, 1, 256, 256).use { p -> Models.floats(floatArrayOf(0f), 1).use { z -> Models.floats(floatArrayOf((s.h * s.k / 4).roundToInt().toFloat(), (s.w * s.k / 4).roundToInt().toFloat()), 2).use { o ->
+            q.run(mapOf("image_embeddings" to e, "point_coords" to a, "point_labels" to b, "mask_input" to p, "has_mask_input" to z, "orig_im_size" to o)).use { r -> val v = (r.get("iou_predictions").get() as OnnxTensor).array(); val f = (r.get("low_res_masks").get() as OnnxTensor).floatBuffer; List(v.size) { i -> FloatArray(65536) { f.get(i * 65536 + it) } } to v } } } } } } } }
+        val best = iou.indices.maxBy { iou[it] }; val tap = at.firstOrNull { it.second == 1 }?.first; fun size(i: Int) = low[i].count { it > 0f }
+        // from small to large, without two that are nearly the same
+        val keep = ArrayList<Int>(); for (i in low.indices.sortedWith(compareBy({ if (it == best) 0 else 1 }, { -iou[it] }))) { val a = size(i); if (a < 12 || i != best && iou[i] < .5f) continue; if (keep.none { k -> val b = size(k); min(a, b) > .8f * max(a, b) }) keep += i }; if (keep.isEmpty()) keep += best; keep.sortBy { size(it) }
+        return Outlines(s, keep.map { low[it] }, keep.indexOf(best).coerceAtLeast(0), tap)
+    }
+    fun outline(c: Context, s: Seen, at: List<Pair<PointF, Int>>): Bitmap = outlines(c, s, at).mask()
+    private fun spread(s: Seen, m: FloatArray, tap: PointF?): Bitmap {
         // 256 -> picture: values are blended before the cut, so edges stay smooth
         val W = s.w; val H = s.h; val out = IntArray(W * H); val z = s.k / 4f
         for (y in 0 until H) { val v = ((y + .5f) * z - .5f).coerceIn(0f, 255f); val y0 = v.toInt(); val y1 = min(255, y0 + 1); val fy = v - y0; for (x in 0 until W) { val u = ((x + .5f) * z - .5f).coerceIn(0f, 255f); val x0 = u.toInt(); val x1 = min(255, x0 + 1); val fx = u - x0
             val a = (m[y0 * 256 + x0] * (1 - fx) + m[y0 * 256 + x1] * fx) * (1 - fy) + (m[y1 * 256 + x0] * (1 - fx) + m[y1 * 256 + x1] * fx) * fy; if (a > 0f) out[y * W + x] = -1 } }
-        val tap = at.firstOrNull { it.second == 1 }?.first; if (tap != null) onlyPiece(out, W, H, tap.x.toInt().coerceIn(0, W - 1), tap.y.toInt().coerceIn(0, H - 1))
+        if (tap != null) onlyPiece(out, W, H, tap.x.toInt().coerceIn(0, W - 1), tap.y.toInt().coerceIn(0, H - 1))
         return Pic.blank(W, H).also { it.setPixels(out, 0, W, 0, 0, W, H) }
     }
     /** Keeps the piece under the finger; if the finger is off the outline, everything stays. */

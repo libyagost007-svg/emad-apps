@@ -44,13 +44,17 @@ object Policy {
 
 /** Remembers refusals: the same task on the same place of the same picture stays closed, for Gemini and for the phone, also after the picture is saved again or resized. */
 class Ledger(private val file: File) {
-    class Row(val print: Long, val task: Task, val box: FloatArray, val reason: String)
-    private val rows = ArrayList<Row>().also { l -> runCatching { file.readLines().forEach { val j = JSONObject(it); val b = j.getJSONArray("b"); l += Row(j.getString("p").toLong(), Task.valueOf(j.getString("t")), FloatArray(4) { i -> b.getDouble(i).toFloat() }, j.getString("r")) } } }
+    class Row(val print: ByteArray, val task: Task, val box: FloatArray, val reason: String)
+    private val rows = ArrayList<Row>().also { l -> runCatching { file.readLines().forEach { val j = JSONObject(it); val b = j.getJSONArray("b"); l += Row(Base64.getDecoder().decode(j.getString("p")), Task.valueOf(j.getString("t")), FloatArray(4) { i -> b.getDouble(i).toFloat() }, j.getString("r")) } } }
     /** [box]: left, top, right, bottom as shares of the picture. */
-    @Synchronized fun add(print: Long, t: Task, box: FloatArray, reason: String) { rows += Row(print, t, box, reason); file.parentFile?.mkdirs(); file.appendText(JSONObject().put("p", print.toString()).put("t", t.name).put("b", JSONArray(box.map { it.toDouble() })).put("r", reason).toString() + "\n") }
-    @Synchronized fun closed(print: Long, t: Task, box: FloatArray): String? = rows.lastOrNull { it.task == t && java.lang.Long.bitCount(it.print xor print) <= 6 && meet(it.box, box) }?.reason
+    @Synchronized fun add(print: ByteArray, t: Task, box: FloatArray, reason: String) { rows += Row(print, t, box, reason); file.parentFile?.mkdirs(); file.appendText(JSONObject().put("p", Base64.getEncoder().encodeToString(print)).put("t", t.name).put("b", JSONArray(box.map { it.toDouble() })).put("r", reason).toString() + "\n") }
+    @Synchronized fun closed(print: ByteArray, t: Task, box: FloatArray): String? = rows.lastOrNull { it.task == t && same(it.print, print) && meet(it.box, box) }?.reason
     private fun meet(a: FloatArray, b: FloatArray): Boolean { val w = minOf(a[2], b[2]) - maxOf(a[0], b[0]); val h = minOf(a[3], b[3]) - maxOf(a[1], b[1]); if (w <= 0 || h <= 0) return false; val small = minOf((a[2] - a[0]) * (a[3] - a[1]), (b[2] - b[0]) * (b[3] - b[1])); return w * h > .1f * small }
-    companion object { /** 64 yes-or-no answers about light, the same for a copy of the picture. [grey] is 9 x 8. */ fun print(grey: IntArray): Long { var v = 0L; for (y in 0 until 8) for (x in 0 until 8) if (grey[y * 9 + x] > grey[y * 9 + x + 1]) v = v or (1L shl (y * 8 + x)); return v } }
+    companion object {
+        const val SIDE = 16
+        /** The same picture, also after it was made smaller, squeezed again or made a little brighter: its 16 x 16 shape of light agrees almost everywhere. */
+        fun same(a: ByteArray, b: ByteArray): Boolean { if (a.size != b.size) return false; val x = DoubleArray(a.size) { (a[it].toInt() and 255).toDouble() }; val y = DoubleArray(b.size) { (b[it].toInt() and 255).toDouble() }; val mx = x.average(); val my = y.average(); var xy = 0.0; var xx = 0.0; var yy = 0.0; for (i in x.indices) { xy += (x[i] - mx) * (y[i] - my); xx += (x[i] - mx) * (x[i] - mx); yy += (y[i] - my) * (y[i] - my) }; if (xx < 256 && yy < 256) return kotlin.math.abs(mx - my) < 6; return xy > .985 * kotlin.math.sqrt(xx * yy) && kotlin.math.abs(mx - my) < 40 }
+    }
 }
 
 class Gemini(private val key: () -> String?, private val send: (String, String, String?) -> Pair<Int, String> = ::http) {

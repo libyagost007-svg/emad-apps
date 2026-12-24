@@ -24,7 +24,7 @@ class Work(val c: Context, val gemini: Gemini = Gemini({ Key.load(c) }), val led
     /** Every task that actually ran, for the record that nothing ran by itself. */
     val ran = ArrayList<String>()
     private fun jpg(b: Bitmap, longest: Int): ByteArray = ByteArrayOutputStream().also { Pic.fit(b, longest).compress(Bitmap.CompressFormat.JPEG, 92, it) }.toByteArray()
-    fun print(b: Bitmap): Long { val p = IntArray(72); Pic.shrink(b, 9, 8).getPixels(p, 0, 9, 0, 0, 9, 8); return Ledger.print(IntArray(72) { (p[it] shr 16 and 255) * 77 + (p[it] shr 8 and 255) * 150 + (p[it] and 255) * 29 }) }
+    fun print(b: Bitmap): ByteArray { val n = Ledger.SIDE; val p = IntArray(n * n); Pic.shrink(b, n, n).getPixels(p, 0, n, 0, 0, n, n); return ByteArray(n * n) { (((p[it] shr 16 and 255) * 77 + (p[it] shr 8 and 255) * 150 + (p[it] and 255) * 29) shr 8).toByte() } }
     private fun closed(view: Bitmap, t: Task, box: FloatArray) { ledger.closed(print(view), t, box)?.let { throw Stopped("سبق أن رفض Gemini هذه المهمة على هذا الموضع (السبب: ${reason(it)}). القرار نهائي، ولا ينفّذها الهاتف بدلًا منه", true) } }
     fun reason(r: String) = when (r) { "SAFETY", "IMAGE_SAFETY" -> "سياسة السلامة"; "PROHIBITED_CONTENT", "IMAGE_PROHIBITED_CONTENT", "POLICY" -> "محتوى محظور"; "RECITATION", "IMAGE_RECITATION" -> "حقوق النشر"; "SPII" -> "بيانات شخصية حساسة"; "BLOCKLIST" -> "كلمات محظورة"; else -> "امتنع عن تنفيذها" }
 

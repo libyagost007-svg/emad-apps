@@ -275,7 +275,7 @@ static void background(const uint8_t* im, int w, int h, int st, F bg[3], int& gw
 }
 static void cleanBorder(uint8_t* im, int w, int h, int st, int thr) {
     // بقايا الطاولة الملتصقة بحافة الورقة
-    int m = max(4, (int)(max(w, h) * .012f)); 
+    int m = min(max(4, (int)(max(w, h) * .012f)), min(w, h) / 2); if (m < 1) return; // a sliver has no border to clean
     auto dark = [&](int x, int y) { uint8_t* p = im + (size_t)y * st + x * 4; return min(p[0], min(p[1], p[2])) < thr; }; auto wipe = [&](int x, int y) { uint8_t* p = im + (size_t)y * st + x * 4; p[0] = p[1] = p[2] = 255; };
     for (int side = 0; side < 4; side++) { int len = side < 2 ? w : h; vector<int> dep(len, 0);
         auto XY = [&](int i, int d, int& x, int& y) { if (side == 0) { x = i; y = d; } else if (side == 1) { x = i; y = h - 1 - d; } else if (side == 2) { x = d; y = i; } else { x = w - 1 - d; y = i; } };

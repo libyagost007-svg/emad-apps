@@ -12,6 +12,10 @@ extern "C" {
 }
 namespace {
 struct Err { jpeg_error_mgr m; jmp_buf j; char t[JMSG_LENGTH_MAX]; };
+// writes into a vector that the caller owns: a jump out of the library in the middle of a broken file then leaves nothing to free twice
+struct Sink { jpeg_destination_mgr m; std::vector<uint8_t>* v; };
+static void sinkRoom(j_compress_ptr c, size_t used) { Sink* k = (Sink*)c->dest; const size_t to = std::max<size_t>(used + used / 2, 1 << 16); k->v->resize(to); k->m.next_output_byte = k->v->data() + used; k->m.free_in_buffer = to - used; }
+static void into(j_compress_ptr c, Sink& k, std::vector<uint8_t>& v) { v.clear(); k.v = &v; c->dest = &k.m; k.m.init_destination = [](j_compress_ptr c) { sinkRoom(c, 0); }; k.m.empty_output_buffer = [](j_compress_ptr c) -> boolean { sinkRoom(c, ((Sink*)c->dest)->v->size()); return TRUE; }; k.m.term_destination = [](j_compress_ptr c) { Sink* k = (Sink*)c->dest; k->v->resize(k->v->size() - k->m.free_in_buffer); }; }
 void onErr(j_common_ptr c) { Err* e = (Err*)c->err; c->err->format_message(c, e->t); longjmp(e->j, 1); }
 void quiet(j_common_ptr, int) {}
 void noMsg(j_common_ptr) {}
@@ -58,9 +62,9 @@ bool ms_jpeg_region(const uint8_t* s, size_t n, int x, int y, int w, int h, uint
     free(row); jpeg_abort_decompress(&d); jpeg_destroy_decompress(&d); return true; }
 static bool patchOne(const uint8_t* s, size_t n, const MsPatch* P, int np, std::vector<uint8_t>& out, long st[4], std::string& err, const std::vector<std::pair<std::string, std::string>>& xmp) {
     jpeg_decompress_struct d, r; jpeg_compress_struct c, z; Err e; memset(&d, 0, sizeof d); memset(&r, 0, sizeof r); memset(&c, 0, sizeof c); memset(&z, 0, sizeof z); setup(e, (j_common_ptr)&d); setup(e, (j_common_ptr)&r); setup(e, (j_common_ptr)&c); setup(e, (j_common_ptr)&z);
-    uint8_t* volatile zb = nullptr; uint8_t* volatile ob = nullptr; uint8_t* volatile reg = nullptr; uint8_t* volatile msk = nullptr; unsigned long zn = 0, on = 0; uint8_t* zp = nullptr; uint8_t* op = nullptr;
-    if (setjmp(e.j)) { err = e.t; jpeg_destroy_decompress(&d); jpeg_destroy_decompress(&r); jpeg_destroy_compress(&c); jpeg_destroy_compress(&z); free(zp); free(op); free(reg); free(msk); return false; }
-    (void)zb; (void)ob; jpeg_create_decompress(&d); keep(d); jpeg_mem_src(&d, s, (unsigned long)n); jpeg_read_header(&d, TRUE);
+    std::vector<uint8_t> zv; Sink zk, ck; uint8_t* volatile reg = nullptr; uint8_t* volatile msk = nullptr;
+    if (setjmp(e.j)) { err = e.t; jpeg_destroy_decompress(&d); jpeg_destroy_decompress(&r); jpeg_destroy_compress(&c); jpeg_destroy_compress(&z); free(reg); free(msk); return false; }
+    jpeg_create_decompress(&d); keep(d); jpeg_mem_src(&d, s, (unsigned long)n); jpeg_read_header(&d, TRUE);
     if (d.data_precision != 8 || (d.jpeg_color_space != JCS_YCbCr && d.jpeg_color_space != JCS_GRAYSCALE && d.jpeg_color_space != JCS_RGB)) { err = "unsupported jpeg kind"; jpeg_destroy_decompress(&d); return false; }
     const int W = d.image_width, H = d.image_height; jvirt_barray_ptr* C = jpeg_read_coefficients(&d); for (int k = 0; k < d.num_components; k++) st[0] += (long)d.comp_info[k].width_in_blocks * d.comp_info[k].height_in_blocks;
     const int one = d.num_components == 1; const int mx = one ? 8 : d.max_h_samp_factor * 8, my = one ? 8 : d.max_v_samp_factor * 8;
@@ -69,17 +73,17 @@ static bool patchOne(const uint8_t* s, size_t n, const MsPatch* P, int np, std::
         reg = (uint8_t*)malloc((size_t)rw * rh * 4); msk = (uint8_t*)calloc((size_t)rw * rh, 1); if (!ms_jpeg_region(s, n, X0, Y0, rw, rh, reg, rw * 4, err)) { strncpy(e.t, err.c_str(), sizeof e.t - 1); longjmp(e.j, 1); }
         for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) { const size_t q = (size_t)(y - p.y) * p.w + (x - p.x); if (!p.mask[q]) continue; const size_t t = (size_t)(y - Y0) * rw + (x - X0); memcpy(reg + t * 4, p.rgba + q * 4, 3); msk[t] = 1; }
         // the area alone, squeezed with the file's own tables and sampling
-        jpeg_create_compress(&z); zp = nullptr; zn = 0; jpeg_mem_dest(&z, &zp, &zn); z.image_width = rw; z.image_height = rh; z.input_components = 4; z.in_color_space = JCS_EXT_RGBX; jpeg_set_defaults(&z); jpeg_set_colorspace(&z, d.jpeg_color_space);
-        for (int t = 0; t < NUM_QUANT_TBLS; t++) if (d.quant_tbl_ptrs[t]) { if (!z.quant_tbl_ptrs[t]) z.quant_tbl_ptrs[t] = jpeg_alloc_quant_table((j_common_ptr)&z); memcpy(z.quant_tbl_ptrs[t]->quantval, d.quant_tbl_ptrs[t]->quantval, sizeof d.quant_tbl_ptrs[t]->quantval); }
+        jpeg_create_compress(&z); into(&z, zk, zv); z.image_width = rw; z.image_height = rh; z.input_components = 4; z.in_color_space = JCS_EXT_RGBX; jpeg_set_defaults(&z); jpeg_set_colorspace(&z, d.jpeg_color_space);
+        for (int t = 0; t < NUM_QUANT_TBLS; t++) if (d.quant_tbl_ptrs[t]) { if (!z.quant_tbl_ptrs[t]) z.quant_tbl_ptrs[t] = jpeg_alloc_quant_table((j_common_ptr)&z); memcpy(z.quant_tbl_ptrs[t]->quantval, d.quant_tbl_ptrs[t]->quantval, sizeof d.quant_tbl_ptrs[t]->quantval); for (auto& q : z.quant_tbl_ptrs[t]->quantval) if (!q) q = 1; }
         for (int k = 0; k < z.num_components; k++) { z.comp_info[k].h_samp_factor = one ? 1 : d.comp_info[k].h_samp_factor; z.comp_info[k].v_samp_factor = one ? 1 : d.comp_info[k].v_samp_factor; z.comp_info[k].quant_tbl_no = d.comp_info[k].quant_tbl_no; }
         z.dct_method = JDCT_ISLOW; z.optimize_coding = TRUE; jpeg_start_compress(&z, TRUE); while (z.next_scanline < z.image_height) { JSAMPROW q = reg + (size_t)z.next_scanline * rw * 4; jpeg_write_scanlines(&z, &q, 1); } jpeg_finish_compress(&z); jpeg_destroy_compress(&z);
-        jpeg_create_decompress(&r); jpeg_mem_src(&r, zp, zn); jpeg_read_header(&r, TRUE); jvirt_barray_ptr* R = jpeg_read_coefficients(&r);
+        jpeg_create_decompress(&r); jpeg_mem_src(&r, zv.data(), (unsigned long)zv.size()); jpeg_read_header(&r, TRUE); jvirt_barray_ptr* R = jpeg_read_coefficients(&r);
         for (int k = 0; k < d.num_components; k++) { jpeg_component_info* a = &d.comp_info[k]; jpeg_component_info* b = &r.comp_info[k]; const int hs = one ? 1 : a->h_samp_factor, vs = one ? 1 : a->v_samp_factor, bw = mx / hs, bh = my / vs, ox = X0 / bw, oy = Y0 / bh; const int nx = std::min<int>(b->width_in_blocks, a->width_in_blocks - ox), ny = std::min<int>(b->height_in_blocks, a->height_in_blocks - oy);
             for (int by = 0; by < ny; by++) { JBLOCKARRAY sa = r.mem->access_virt_barray((j_common_ptr)&r, R[k], by, 1, FALSE); JBLOCKARRAY da = d.mem->access_virt_barray((j_common_ptr)&d, C[k], oy + by, 1, TRUE);
                 for (int bx = 0; bx < nx; bx++) { bool hit = false; const int gx0 = bx * bw, gy0 = by * bh, gx1 = std::min(rw, gx0 + bw), gy1 = std::min(rh, gy0 + bh); for (int y = gy0; y < gy1 && !hit; y++) for (int x = gx0; x < gx1; x++) if (msk[(size_t)y * rw + x]) { hit = true; break; } if (hit) { memcpy(da[0][ox + bx], sa[0][bx], sizeof(JBLOCK)); st[1]++; } } } }
-        jpeg_destroy_decompress(&r); free(zp); zp = nullptr; free(reg); reg = nullptr; free(msk); msk = nullptr; }
-    jpeg_create_compress(&c); jpeg_mem_dest(&c, &op, &on); jpeg_copy_critical_parameters(&d, &c); c.optimize_coding = TRUE; if (d.progressive_mode) jpeg_simple_progression(&c); if (d.saw_JFIF_marker) { c.write_JFIF_header = TRUE; c.density_unit = d.density_unit; c.X_density = d.X_density; c.Y_density = d.Y_density; } else c.write_JFIF_header = FALSE;
-    c.restart_interval = d.restart_interval; jpeg_write_coefficients(&c, C); st[2] = copyMarkers(d, c, xmp); jpeg_finish_compress(&c); out.assign(op, op + on); jpeg_destroy_compress(&c); jpeg_finish_decompress(&d); jpeg_destroy_decompress(&d); free(op); return true; }
+        jpeg_destroy_decompress(&r); free(reg); reg = nullptr; free(msk); msk = nullptr; }
+    jpeg_create_compress(&c); into(&c, ck, out); jpeg_copy_critical_parameters(&d, &c); c.optimize_coding = TRUE; if (d.progressive_mode) jpeg_simple_progression(&c); if (d.saw_JFIF_marker) { c.write_JFIF_header = TRUE; c.density_unit = d.density_unit; c.X_density = d.X_density; c.Y_density = d.Y_density; } else c.write_JFIF_header = FALSE;
+    c.restart_interval = d.restart_interval; jpeg_write_coefficients(&c, C); st[2] = copyMarkers(d, c, xmp); jpeg_finish_compress(&c); jpeg_destroy_compress(&c); jpeg_finish_decompress(&d); jpeg_destroy_decompress(&d); return true; }
 bool ms_jpeg_patch(const uint8_t* s, size_t n, const MsPatch* P, int np, std::vector<uint8_t>& out, long st[4], std::string& err) {
     memset(st, 0, 4 * sizeof(long)); MsInfo I; if (!ms_jpeg_info(s, n, I)) { err = "not a readable jpeg"; return false; } std::vector<Extra> ex = extras(s, n, nullptr); std::vector<std::pair<std::string, std::string>> xmp;
     // the brightness map that phones keep beside the picture must not remember the removed thing: its same area is smoothed too
@@ -92,13 +96,13 @@ bool ms_jpeg_patch(const uint8_t* s, size_t n, const MsPatch* P, int np, std::ve
     if (!patchOne(s, n, P, np, out, st, err, xmp)) return false; finishExtras(out, ex); st[3] = (long)ex.size(); return true; }
 void ms_tone_row(uint8_t* p, int w, int step, const MsTone& t) { for (int i = 0; i < w; i++, p += step) { const float r = t.lut[0][p[0]], g = t.lut[1][p[1]], b = t.lut[2][p[2]]; const float y = .299f * r + .587f * g + .114f * b; p[0] = (uint8_t)std::clamp(y + (r - y) * t.sat + .5f, 0.f, 255.f); p[1] = (uint8_t)std::clamp(y + (g - y) * t.sat + .5f, 0.f, 255.f); p[2] = (uint8_t)std::clamp(y + (b - y) * t.sat + .5f, 0.f, 255.f); } }
 bool ms_jpeg_tone(const uint8_t* s, size_t n, const MsTone& t, std::vector<uint8_t>& out, std::string& err) {
-    jpeg_decompress_struct d; jpeg_compress_struct c; Err e; memset(&d, 0, sizeof d); memset(&c, 0, sizeof c); setup(e, (j_common_ptr)&d); setup(e, (j_common_ptr)&c); uint8_t* volatile row = nullptr; uint8_t* op = nullptr; unsigned long on = 0; if (setjmp(e.j)) { err = e.t; jpeg_destroy_decompress(&d); jpeg_destroy_compress(&c); free(row); free(op); return false; }
+    jpeg_decompress_struct d; jpeg_compress_struct c; Err e; memset(&d, 0, sizeof d); memset(&c, 0, sizeof c); setup(e, (j_common_ptr)&d); setup(e, (j_common_ptr)&c); uint8_t* volatile row = nullptr; Sink ck; if (setjmp(e.j)) { err = e.t; jpeg_destroy_decompress(&d); jpeg_destroy_compress(&c); free(row); return false; }
     jpeg_create_decompress(&d); keep(d); jpeg_mem_src(&d, s, (unsigned long)n); jpeg_read_header(&d, TRUE); d.out_color_space = JCS_RGB; d.dct_method = JDCT_ISLOW; jpeg_start_decompress(&d);
-    jpeg_create_compress(&c); jpeg_mem_dest(&c, &op, &on); c.image_width = d.image_width; c.image_height = d.image_height; c.input_components = 3; c.in_color_space = JCS_RGB; jpeg_set_defaults(&c); jpeg_set_colorspace(&c, d.num_components == 1 ? JCS_GRAYSCALE : JCS_YCbCr);
-    for (int i = 0; i < NUM_QUANT_TBLS; i++) if (d.quant_tbl_ptrs[i]) { if (!c.quant_tbl_ptrs[i]) c.quant_tbl_ptrs[i] = jpeg_alloc_quant_table((j_common_ptr)&c); memcpy(c.quant_tbl_ptrs[i]->quantval, d.quant_tbl_ptrs[i]->quantval, sizeof d.quant_tbl_ptrs[i]->quantval); }
+    jpeg_create_compress(&c); into(&c, ck, out); c.image_width = d.image_width; c.image_height = d.image_height; c.input_components = 3; c.in_color_space = JCS_RGB; jpeg_set_defaults(&c); jpeg_set_colorspace(&c, d.num_components == 1 ? JCS_GRAYSCALE : JCS_YCbCr);
+    for (int i = 0; i < NUM_QUANT_TBLS; i++) if (d.quant_tbl_ptrs[i]) { if (!c.quant_tbl_ptrs[i]) c.quant_tbl_ptrs[i] = jpeg_alloc_quant_table((j_common_ptr)&c); memcpy(c.quant_tbl_ptrs[i]->quantval, d.quant_tbl_ptrs[i]->quantval, sizeof d.quant_tbl_ptrs[i]->quantval); for (auto& q : c.quant_tbl_ptrs[i]->quantval) if (!q) q = 1; }
     for (int k = 0; k < c.num_components; k++) { c.comp_info[k].h_samp_factor = d.num_components == 1 ? 1 : d.comp_info[k].h_samp_factor; c.comp_info[k].v_samp_factor = d.num_components == 1 ? 1 : d.comp_info[k].v_samp_factor; c.comp_info[k].quant_tbl_no = d.comp_info[k].quant_tbl_no; }
     c.dct_method = JDCT_ISLOW; c.write_JFIF_header = d.saw_JFIF_marker; jpeg_start_compress(&c, TRUE);
     // a brightness map made for the old light no longer fits: the marker that lists it is left out with it
     for (jpeg_saved_marker_ptr* q = &d.marker_list; *q;) { if ((*q)->marker == JPEG_APP0 + 2 && begins((*q)->data, (*q)->data_length, "MPF\0", 4)) *q = (*q)->next; else if ((*q)->marker == JPEG_APP0 + 1 && begins((*q)->data, (*q)->data_length, "http://ns.adobe.com/xap/1.0/", 28) && std::string((char*)(*q)->data, (*q)->data_length).find("hdrgm") != std::string::npos) *q = (*q)->next; else q = &(*q)->next; }
     copyMarkers(d, c, {}); row = (uint8_t*)malloc((size_t)d.output_width * 3); JSAMPROW rp = row; while (d.output_scanline < d.output_height) { jpeg_read_scanlines(&d, &rp, 1); ms_tone_row(row, d.output_width, 3, t); jpeg_write_scanlines(&c, &rp, 1); }
-    jpeg_finish_compress(&c); jpeg_finish_decompress(&d); out.assign(op, op + on); jpeg_destroy_compress(&c); jpeg_destroy_decompress(&d); free(row); free(op); return true; }
+    jpeg_finish_compress(&c); jpeg_finish_decompress(&d); jpeg_destroy_compress(&c); jpeg_destroy_decompress(&d); free(row); return true; }
