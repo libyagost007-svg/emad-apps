@@ -3638,6 +3638,41 @@ def s_emoji_sug():
     clear_field()
 
 
+def s_emoji_button():
+    """3.1.6 his words «لما نكتب ونبي نضيف سمايل مانلقىش زر متاعه بسبب ظهور مقترحات»: while words show, the emoji button keeps
+    its place at the bar's end; one tap opens the emoji, and the word he typed stays as it was. With the pills on and off."""
+    for pills in (True, False):
+        if not pills and not set_prefs({"edit_row": False}, "pills off for the emoji button"):
+            return
+        if not ensure_kb():
+            bad("keyboard for the emoji button")
+            return
+        what = "pills on" if pills else "pills off"
+        places = set()
+        for word in ("مر", "مرحب"):
+            clear_field()
+            kb.type_text(word)
+            st = kb.wait_state(lambda s: s.get("sug_for") == word and s.sugs and s.xy("bar_emoji"), 4)
+            check(st, "(%s) with words for «%s» the emoji button shows in the bar" % (what, word),
+                  repr((kb.state().sugs, kb.state().all("bar_emoji"))))
+            if st:
+                places.add(st.xy("bar_emoji"))
+        check(len(places) == 1, "(%s) the emoji button stays in one place as he types (%r)" % (what, places))
+        st = kb.state()
+        if st.xy("bar_emoji"):
+            kb.tap(*st.xy("bar_emoji"))
+            s2 = kb.wait_state(lambda s: s.panel == "emoji" and s.emojis, 5)
+            if check(s2, "(%s) one tap on it opens the emoji" % what, repr(kb.state().panel)):
+                ch, x, y = s2.emojis[0]
+                kb.tap(x, y)
+                time.sleep(0.6)
+                check(field_text() == "مرحب" + ch, "(%s) the emoji goes after «مرحب», which stays as typed (%r)" % (what, field_text()))
+                shot("emoji-button-" + ("pills" if pills else "nopills"))
+                close_panel()
+        clear_field()
+    set_prefs({"edit_row": None}, "pills back on")
+
+
 def s_smart_touch():
     """3.1.6 «اللمس الذكي»: after «كتا», a tap on ي right at its edge next to ب types ب («كتاب»; «كتاي» starts no word), one ⌫
     brings back the ي he tapped, a tap in the middle of ي stays ي, and with the setting off nothing changes."""
@@ -4392,6 +4427,7 @@ def main():
             section("3.1.5 the translation strip above the keys", s_translate_strip)
             section("3.1.6 emoji and flags in the suggestions", s_emoji_sug)
             section("3.1.6 smart touch", s_smart_touch)
+            section("3.1.6 the emoji button beside the words", s_emoji_button)
         if B2:
             if heavy:
                 section("conflicts on the heavy design", s_conflicts, need=90)

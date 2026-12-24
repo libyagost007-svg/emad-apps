@@ -45,7 +45,24 @@ def check(ok, name, more=""):
     print(("PASS: " if ok else "FAIL: ") + name + ("" if ok or not more else "  [%s]" % more), flush=True)
     if not ok:
         FAILS.append(name)
+        diag()
     return ok
+
+
+def diag():
+    """On a failure: the keyboard's own state lines (never a code: the state names the chip only) and its warnings."""
+    try:
+        st = kb.cat("state.tsv")
+        keep = [l for l in st.splitlines() if l.split(" ")[0] in ("panel", "page", "lang", "otp_field", "otp", "otp_chip", "sug_for",
+                                                                 "cursor", "lens", "popup", "bar_emoji")]
+        print("   state: " + " | ".join(keep)[:600], flush=True)
+        print("   state file age: " + ui.sh("stat -c %Y " + kb.D + "state.tsv; date +%s").replace("\n", " "), flush=True)
+        log = ui.sh("logcat -d -t 400 -v brief Midad:W AndroidRuntime:E InputMethodManagerService:W *:S", timeout=30)
+        tail = [l for l in log.splitlines() if l.strip()][-12:]
+        for l in tail:
+            print("   log: " + l[:220], flush=True)
+    except Exception as e:  # noqa: BLE001
+        print("   diag failed: %r" % (e,), flush=True)
 
 
 def sms(sender, text, wait=True):
@@ -66,6 +83,10 @@ def text_is(desc, want, timeout=3.0):
 
 
 def host(clear=True):
+    # each section starts from a fresh keyboard too, so one stuck section can't spoil the next (the code itself lives in رسائلي)
+    ui.sh("am force-stop " + MIDAD)
+    ui.sh("ime enable " + IME)
+    ui.sh("ime set " + IME)
     ui.sh("am force-stop ly.emad.otphost")
     ui.sh("am start -W -n " + HOST, timeout=30)
     time.sleep(1.5)

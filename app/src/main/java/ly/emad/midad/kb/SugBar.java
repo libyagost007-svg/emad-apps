@@ -98,7 +98,7 @@ public final class SugBar extends View {
         // 3.1.6 (the joint code check lost a tap): a finger already down on an item keeps it when the bar is set again with
         // the same item in the same place, as happens when a refresh arrives between the finger's down and up.
         Suggester.Sug held = pressed >= 0 && pressed < items.size() ? items.get(pressed) : null;
-        int heldAt = pressed;
+        int heldAt = pressed, heldTool = pressedTool;
         items.clear();
         if (list != null) for (Suggester.Sug s : list) {
             if (s == null || s.text == null || s.text.isEmpty()) continue;
@@ -112,9 +112,10 @@ public final class SugBar extends View {
             pressed = -1;
             removeCallbacks(longTask);
         }
-        pressedTool = -1;
         pressedClose = false;
         layoutCells();
+        // a finger on a tool (the emoji button) that is still in the same place keeps it too
+        pressedTool = heldTool >= 0 && heldTool < toolCells.length && toolCells[heldTool] != null ? heldTool : -1;
         invalidate();
     }
 
@@ -180,12 +181,22 @@ public final class SugBar extends View {
             closeCell.set(l, 0, l + xw, h);
             return;
         }
-        float cw = (w - 2 * pad) / n;
+        // 3.1.6 his words «لما نكتب ونبي نضيف سمايل مانلقىش زر متاعه بسبب ظهور مقترحات»: the emoji button keeps a fixed
+        // place at the bar's reading end whenever words (or a code) show, so it is one tap away and the words never move
+        float ew = look.dp(EMOJI_DP);
+        float cw = (w - 2 * pad - ew) / n;
         for (int i = 0; i < n; i++) {
             float l = startX(w, pad + i * cw, cw);
             cells.add(new RectF(l, 0, l + cw, h));
         }
+        float l = startX(w, pad + n * cw, ew);
+        toolCells[0] = new RectF(l, 0, l + ew, h);
     }
+
+    static final float EMOJI_DP = 46;
+
+    /** 3.1.6: the emoji button beside the words, or null. */
+    RectF emojiKey() { return !toolsShown() && !emojiShown() ? toolCells[0] : null; }
 
     /** Tool i's cell while it shows, else null. */
     RectF toolCell(int i) { return toolsShown() && i >= 0 && i < toolCells.length ? toolCells[i] : null; }
@@ -225,6 +236,7 @@ public final class SugBar extends View {
                 c.drawRect(x - look.dp(0.5f), r.top + look.dp(12), x + look.dp(0.5f), r.bottom - look.dp(12), fill);
             }
         }
+        if (emojiKey() != null) drawTools(c);
         if (emojiShown() && !closeCell.isEmpty()) {
             if (pressedClose) {
                 tmp.set(closeCell.left + look.dp(4), closeCell.top + look.dp(6), closeCell.right - look.dp(4), closeCell.bottom - look.dp(6));
@@ -372,7 +384,7 @@ public final class SugBar extends View {
     }
 
     private int toolAt(float x) {
-        if (!toolsShown()) return -1;
+        if (!toolsShown()) return emojiKey() != null && x >= emojiKey().left && x < emojiKey().right ? 0 : -1;
         for (int i = 0; i < toolCells.length; i++) { RectF r = toolCells[i]; if (r != null && x >= r.left && x < r.right) return i; }
         return -1;
     }

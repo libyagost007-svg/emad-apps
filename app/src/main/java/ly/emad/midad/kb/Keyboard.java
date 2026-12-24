@@ -36,6 +36,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     private final Editor appEditor;
     private EmojiSearch eSearch;
     private android.widget.HorizontalScrollView afScroll;
+    private LinearLayout afWrap;
     private LinearLayout afRow;
     private int afCount;
     private Prefs.Src src;
@@ -114,8 +115,20 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         afRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
         afRow.setPadding(Math.round(look.dp(6)), Math.round(look.dp(4)), Math.round(look.dp(6)), Math.round(look.dp(4)));
         afScroll.addView(afRow, new android.widget.HorizontalScrollView.LayoutParams(-2, -1));
-        afScroll.setVisibility(View.GONE);
-        column.addView(afScroll, new LinearLayout.LayoutParams(-1, -2));
+        // the emoji button stays beside the autofill items too (3.1.6)
+        afWrap = new LinearLayout(ctx);
+        afWrap.setOrientation(LinearLayout.HORIZONTAL);
+        afWrap.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        afWrap.addView(afScroll, new LinearLayout.LayoutParams(0, -2, 1f));
+        android.widget.TextView afEmoji = new android.widget.TextView(ctx);
+        afEmoji.setText("☺");
+        afEmoji.setTextSize(22);
+        afEmoji.setGravity(android.view.Gravity.CENTER);
+        afEmoji.setContentDescription("الرموز التعبيرية");
+        afEmoji.setOnClickListener(v -> { fb.key(null); openPanel("emoji"); });
+        afWrap.addView(afEmoji, new LinearLayout.LayoutParams(Math.round(look.dp(SugBar.EMOJI_DP)), -1));
+        afWrap.setVisibility(View.GONE);
+        column.addView(afWrap, new LinearLayout.LayoutParams(-1, -2));
         column.addView(bar, new LinearLayout.LayoutParams(-1, -2));
         // 3.1.5: the translation strip sits between the bar and the keys; the letters stay usable under it
         stripBox = new android.widget.FrameLayout(ctx);
@@ -556,8 +569,8 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     void runEdit(String cmd) {
         acArmed = false;
         switch (cmd) {
-            case Cmd.COPY: editor.contextAction(android.R.id.copy); break;
-            case Cmd.CUT: editor.contextAction(android.R.id.cut); break;
+            case Cmd.COPY: { String sel = selectedNow(); editor.contextAction(android.R.id.copy); keepCopy(sel); break; }
+            case Cmd.CUT: { String sel = selectedNow(); editor.contextAction(android.R.id.cut); keepCopy(sel); break; }
             case Cmd.PASTE:
                 editor.contextAction(android.R.id.paste);
                 try { ly.emad.midad.clip.ClipStore.onPasted(ctx, null); } catch (Throwable ignored) { }
@@ -702,11 +715,31 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         int[] w = TextLogic.wordAround(editor.before(200), editor.after(200));
         if (w == null) return;
         if (!editor.select(cur + w[0], cur + w[1])) return;
+        String word = selectedNow();
+        if (word.isEmpty()) {
+            String all = String.valueOf(editor.before(200)) + editor.after(200);
+            int b0 = String.valueOf(editor.before(200)).length();
+            word = all.substring(Math.max(0, b0 + w[0]), Math.min(all.length(), b0 + w[1]));
+        }
+        keepCopy(word);
         if (cut) editor.contextAction(android.R.id.cut);
         else {
             editor.contextAction(android.R.id.copy);
             editor.select(s[0], s[1]);
         }
+    }
+
+    private String selectedNow() {
+        CharSequence s = editor.selected();
+        return s == null ? "" : s.toString();
+    }
+
+    /** 3.1.6 his words «لما نسخ بحرف مخصصه للنسخ زي ن يعطي تم نسخ ومانلقاش ف حافطة»: a copy or cut made by the keyboard goes
+     *  into the history straight away, from the text the keyboard itself copied. It no longer depends only on the phone telling
+     *  the keyboard that the clipboard changed, which his phone doesn't do for every copy. Never a password or a code. */
+    private void keepCopy(String text) {
+        if (text == null || text.trim().isEmpty() || passwordField || isOtp(text)) return;
+        try { ly.emad.midad.clip.ClipStore.onCopied(ctx, text); } catch (Throwable ignored) { }
     }
 
     /** 3.1.6: the cursor to the start (0), middle (1) or end (2) of the word around it. */
@@ -1073,7 +1106,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         afRow.removeAllViews();
         afCount = views == null ? 0 : views.size();
         if (afCount == 0 || searching()) {
-            afScroll.setVisibility(View.GONE);
+            afWrap.setVisibility(View.GONE);
             bar.setVisibility(View.VISIBLE);
             out.schedule();
             return;
@@ -1084,7 +1117,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
             lp.setMarginEnd(Math.round(look.dp(6)));
             afRow.addView(v, lp);
         }
-        afScroll.setVisibility(View.VISIBLE);
+        afWrap.setVisibility(View.VISIBLE);
         bar.setVisibility(View.GONE);
         out.schedule();
     }
@@ -1187,7 +1220,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         s.append("panel ").append(panel == null ? "keyboard" : panel.id()).append('\n');
         if (trStrip != null && trStrip.shown()) trStrip.stateLines(s);
         if (searching()) eSearch.stateLines(s);
-        if (afCount > 0 && afScroll.getVisibility() == View.VISIBLE) s.append("autofill ").append(afCount).append('\n');
+        if (afCount > 0 && afWrap.getVisibility() == View.VISIBLE) s.append("autofill ").append(afCount).append('\n');
         s.append("otp_field ").append(otpKind).append('\n');
         if (otp != null) s.append("otp ").append(otp.money ? "money" : "plain").append('\n');   // never the code itself
         s.append("lang ").append(lang).append('\n');
@@ -1259,6 +1292,12 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
             bar.getLocationOnScreen(loc);
             s.append("bar_tool ").append(Cmd.name(SugBar.TOOLS[i]).replace(" ", "_")).append(' ')
                     .append(Math.round(loc[0] + r.centerX())).append(' ').append(Math.round(loc[1] + r.centerY())).append('\n');
+        }
+        RectF ek = bar.emojiKey();
+        if (ek != null) {
+            int[] l2 = new int[2];
+            bar.getLocationOnScreen(l2);
+            s.append("bar_emoji ").append(Math.round(l2[0] + ek.centerX())).append(' ').append(Math.round(l2[1] + ek.centerY())).append('\n');
         }
         if (editRow.getVisibility() == View.VISIBLE && editRow.getWidth() > 0) {
             editRow.getLocationOnScreen(loc);

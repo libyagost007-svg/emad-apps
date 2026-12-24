@@ -8,5 +8,6 @@
   "pm grant ly.emad.rasaili android.permission.POST_NOTIFICATIONS",
   "cmd role add-role-holder android.app.role.SMS ly.emad.rasaili 0"
  ],
- "_note": "From the رسائلي thread (otp-joint-test.md). Invented senders and texts only."
+ "_note": "From the رسائلي thread (otp-joint-test.md). Invented senders and texts only.",
+ "file_sha256": "ddea31fa50454e569eb44c16623de04291f895d82e1070af15587a3c12594aad"
 }

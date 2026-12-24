@@ -113,6 +113,8 @@ jobs:
         run: |
           url=$(python3 .github/otp_joint.py --conf url); want=$(python3 .github/otp_joint.py --conf sha256)
           curl -sSfL --retry 3 -o Rasaili.apk "$url"
+          fh=$(python3 .github/otp_joint.py --conf file_sha256)
+          if [ -n "$fh" ]; then echo "$fh  Rasaili.apk" | sha256sum -c - || { echo "::error::Rasaili.apk is not the build agreed for the joint check"; exit 1; }; fi
           signer=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner
           got=$("$signer" verify --print-certs Rasaili.apk | grep -m1 'certificate SHA-256 digest' | sed 's/.*digest: //' | tr -d ' :' | tr 'A-F' 'a-f')
           echo "رسائلي certificate: $got"
