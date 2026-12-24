@@ -481,6 +481,7 @@ public class MainActivity extends Activity {
                     dragging = false;
                     removeCallbacks(confirmArm);
                     boolean call = armed && atEdge && e.getActionMasked() == android.view.MotionEvent.ACTION_UP;
+                    android.util.Log.i("Rasaili", "swipe up: dx=" + (int) dx + " armed=" + armed + " edge=" + atEdge + " call=" + call + " action=" + e.getActionMasked());
                     armed = false; atEdge = false;
                     if (call) {
                         final Sms.Thread t = callThread; final String n = callNumber;
