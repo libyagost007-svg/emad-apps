@@ -36,9 +36,9 @@ class LogicTest {
     @Test fun strobeStaysUnderThreeFlashesASecond() { var f = 0; var was = 0f; for (ms in 0L until 10_000 step 10) { val b = Sums.beat(emptyList(), 0, ms); if (b > .5f && was <= .5f) f++; was = b }; assertTrue("$f in 10 s", f <= 21) }
     @Test fun beatFollowsTheMusic() { val b = listOf(100, 600, 1100, 1600); assertEquals(0f, Sums.beat(b, 2000, 50), 0f); assertTrue(Sums.beat(b, 2000, 600) > .99f); assertTrue(Sums.beat(b, 2000, 2600) > .99f); assertTrue(Sums.beat(b, 2000, 1000) < .15f) }
 
-    @Test fun findsBeats() { for (bpm in listOf(84, 100, 120, 128, 140)) { val r = Beats.RATE; val x = FloatArray(r * 14); val step = 60.0 / bpm; val rnd = java.util.Random(3)
+    @Test fun findsBeats() { for (bpm in listOf(76, 84, 92, 100, 110, 120, 128, 140, 150)) { val r = Beats.RATE; val x = FloatArray(r * 14); val step = 60.0 / bpm; val rnd = java.util.Random(3)
         for (i in x.indices) { val t = i / r.toDouble(); val k = (t - .2) % step; if (t >= .2) x[i] += (.8 * exp(-k * 28) * sin(2 * PI * (52 + 60 * exp(-k * 40)) * k)).toFloat(); val h = (t - .2 + step / 2) % step; if (t > .2) x[i] += (.22 * exp(-h * 70) * rnd.nextGaussian()).toFloat(); x[i] += (.05 * sin(2 * PI * 220 * t)).toFloat() }
-        val got = Beats.find(x); assertTrue("$bpm: ${got.size}", got.size in (13 * bpm / 60 - 2)..(14 * bpm / 60 + 2)); val off = got.map { g -> val q = (g / 1000.0 - .2) / step; abs(q - Math.round(q)) * step * 1000 }.sorted(); assertTrue("$bpm off ${off[off.size / 2]}", off[off.size / 2] < 45) } }
+        val got = Beats.find(x); assertTrue("$bpm: ${got.size}", got.size in (13 * bpm / 60 - 2)..(14 * bpm / 60 + 2) || (bpm > 140 && got.size in (13 * bpm / 120 - 2)..(14 * bpm / 120 + 2))); val off = got.map { g -> val q = (g / 1000.0 - .2) / step; abs(q - Math.round(q)) * step * 1000 }.sorted(); assertTrue("$bpm off ${off[off.size / 2]}", off[off.size / 2] < 45) } }
     @Test fun silenceHasNoBeat() { assertEquals(0, Beats.find(FloatArray(Beats.RATE * 10)).size); assertEquals(0, Beats.find(FloatArray(100)).size) }
 
     private fun raw(vararg p: Triple<Int, Int, String>) = ("#0\t100\n" + p.joinToString("") { "${it.first}\t${it.second}\t${it.third}\n" }).toByteArray()

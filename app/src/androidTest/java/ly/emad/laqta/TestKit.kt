@@ -23,7 +23,8 @@ object Kit {
     val dev: UiDevice by lazy { UiDevice.getInstance(ins).also { it.wakeUp(); it.executeShellCommand("wm dismiss-keyguard") } }
     val shots by lazy { File(c.getExternalFilesDir(null), "shots").apply { mkdirs() } }
     fun log(k: String, vararg kv: Any?) { val s = "LAB $k " + kv.toList().chunked(2).joinToString(" ") { "${it[0]}=${it.getOrNull(1)}" }; Log.i("LAQTA", s); File(c.getExternalFilesDir(null), "log.txt").appendText(s + "\n") }
-    fun uri(f: String): Uri = Uri.fromFile(File(IN + f))
+    /** Samples are read from the app's own folder: the system's media service may not open the shell's. */
+    fun uri(f: String): Uri = Uri.fromFile(File(File(c.filesDir, "in").apply { mkdirs() }, f).also { if (!it.exists()) File(IN + f).copyTo(it) })
     fun <T> main(f: () -> T): T { var r: Result<T>? = null; ins.runOnMainSync { r = runCatching(f) }; return r!!.getOrThrow() }
     fun until(sec: Int, what: String, f: () -> Boolean) { val end = SystemClock.elapsedRealtime() + sec * 1000L; while (!f()) { if (SystemClock.elapsedRealtime() > end) throw AssertionError("still waiting after $sec s: $what"); SystemClock.sleep(80) } }
     fun save(b: Bitmap, n: String) = File(shots, "$n.jpg").outputStream().use { b.compress(Bitmap.CompressFormat.JPEG, 82, it) }

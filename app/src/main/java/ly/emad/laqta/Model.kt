@@ -154,15 +154,16 @@ object Beats {
     fun find(x: FloatArray): List<Int> {
         val n = 1024; val h = 256; val frames = (x.size - n) / h; if (frames < 200) return emptyList()
         val win = FloatArray(n) { (.5 - .5 * Math.cos(2 * Math.PI * it / (n - 1))).toFloat() }
-        val re = FloatArray(n); val im = FloatArray(n); var prev = FloatArray(199); val d = DoubleArray(frames - 1)
+        val re = FloatArray(n); val im = FloatArray(n); var prev = FloatArray(199); val d = DoubleArray(frames - 1); val drum = DoubleArray(frames - 1)
         for (f in 0 until frames) {
             for (i in 0 until n) { re[i] = x[f * h + i] * win[i]; im[i] = 0f }
             fft(re, im); val cur = FloatArray(199); var up = 0.0
+            var low = 0.0
             for (k in 1 until 200) { // the drum's low end leads; the rest helps
                 val v = (Math.log1p(5.0 * Math.sqrt((re[k] * re[k] + im[k] * im[k]).toDouble())) * if (k <= 6) 12 else 1).toFloat(); cur[k - 1] = v
-                if (f > 0) up += max(0f, v - prev[k - 1])
+                if (f > 0) { val j = max(0f, v - prev[k - 1]); up += j; if (k <= 6) low += j }
             }
-            if (f > 0) d[f - 1] = up; prev = cur
+            if (f > 0) { d[f - 1] = up + 2 * low; drum[f - 1] = low }; prev = cur
         }
         val m = d.size; val pre = DoubleArray(m + 1); for (i in 0 until m) pre[i + 1] = pre[i] + d[i]
         val e = DoubleArray(m) { i -> val a = max(0, i - 21); val b = min(m, i + 22); max(0.0, d[i] - (pre[b] - pre[a]) / (b - a)) }
@@ -176,8 +177,10 @@ object Beats {
         var bv = -1.0; var bt = per.toDouble(); var bp = 0.0
         for (k in 0..60) { val t = per * (.97 + .001 * k); val cnt = ((m - 1) / t).toInt(); var ph = 0.0
             while (ph < t) { var s = 0.0; for (i in 0 until cnt) s += at(ph + t * i); s /= cnt; if (s > bv) { bv = s; bt = t; bp = ph }; ph += 1.0 } }
-        // twice too fast: every other beat is only a soft hit between two drums
-        if (60 * fr / bt > 135) { var even = 0.0; var odd = 0.0; var i = 0; var q = bp; while (q < m) { if (i++ % 2 == 0) even += at(q) else odd += at(q); q += bt }; if (min(even, odd) < .5 * max(even, odd)) { if (odd > even) bp += bt; bt *= 2 } }
+        // the deep drum has the last word: light hits between the beats neither double the tempo nor take its place
+        fun deep(from: Double, step: Double): Double { var t = 0.0; var n = 0; var q = from; while (q < m) { val r = q.toInt(); t += (max(0, r - 3) until min(m, r + 5)).maxOf { drum[it] }; n++; q += step }; return t / max(1, n) }
+        if (60 * fr / bt > 135) { val a = deep(bp, 2 * bt); val b = deep(bp + bt, 2 * bt); if (min(a, b) < .5 * max(a, b)) { if (b > a) bp += bt; bt *= 2 } }
+        if (deep(bp + bt / 2, bt) > 1.6 * deep(bp, bt)) bp = if (bp >= bt / 2) bp - bt / 2 else bp + bt / 2
         val out = ArrayList<Int>(); var q = bp
         while (q < m) { var i = q.toInt(); var top = -1.0; for (r in max(0, q.toInt() - 3) until min(m, q.toInt() + 5)) if (e[r] > top) { top = e[r]; i = r }
             if (top <= sd) i = q.toInt(); out += (((i + 1) * h + n / 2) * 1000.0 / RATE + 10).toInt(); q += bt }

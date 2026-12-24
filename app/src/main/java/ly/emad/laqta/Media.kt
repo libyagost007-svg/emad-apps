@@ -46,11 +46,12 @@ object Media {
         val r = MediaMetadataRetriever(); val x = MediaExtractor()
         try {
             try { r.setDataSource(c, uri); x.setDataSource(c, uri, null) } catch (e: Exception) { throw Bad("تعذّر فتح المقطع، قد يكون الملف تالفًا") }
-            val dur = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0
+            var dur = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0
             var video = false; var audio = false; var hdr = false
             for (i in 0 until x.trackCount) { val f = x.getTrackFormat(i); val m = f.getString(MediaFormat.KEY_MIME) ?: ""
                 if (m.startsWith("video/")) { video = true; val t = if (f.containsKey(MediaFormat.KEY_COLOR_TRANSFER)) f.getInteger(MediaFormat.KEY_COLOR_TRANSFER) else 0; hdr = t == MediaFormat.COLOR_TRANSFER_HLG || t == MediaFormat.COLOR_TRANSFER_ST2084 }
-                if (m.startsWith("audio/")) audio = true }
+                if (m.startsWith("audio/")) audio = true
+                if (f.containsKey(MediaFormat.KEY_DURATION) && (m.startsWith("video/") || dur < 300)) dur = maxOf(dur, f.getLong(MediaFormat.KEY_DURATION) / 1000) }
             if (!video) throw Bad("لا يحتوي هذا الملف على صورة")
             if (dur < 300) throw Bad("المقطع أقصر من أن يُحرَّر")
             return Clip(id(), uri.toString(), false, dur, 0, dur, hasAudio = audio, hdr = hdr)

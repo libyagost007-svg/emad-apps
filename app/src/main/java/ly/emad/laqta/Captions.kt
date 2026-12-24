@@ -29,6 +29,8 @@ enum class Model(val file: String, val bytes: Long, val ar: String, val turbo: B
     val url get() = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/$file"
     fun at(c: Context) = File(c.getExternalFilesDir("speech"), file)
     fun ready(c: Context) = at(c).length() == bytes
+    /** The system reserves the whole size before the first byte, so the file gets its real name only when it is complete. */
+    fun part(c: Context) = File(at(c).path + ".part")
 }
 
 /** The system's own downloader fetches the engine: it survives a closed app and a lost network, and costs us nothing meanwhile. */
@@ -38,12 +40,12 @@ object Fetch {
     fun start(c: Context, m: Model, wifiOnly: Boolean): String? {
         if (m.ready(c)) return null
         val free = c.getExternalFilesDir(null)?.usableSpace ?: 0; if (free < m.bytes + 100L * 1048576) return "المساحة غير كافية: يحتاج المحرك إلى ${Sums.mb(m.bytes)} والمتاح ${Sums.mb(free)}"
-        stop(c, m); m.at(c).delete()
+        stop(c, m); m.at(c).delete(); m.part(c).delete()
         val d = c.getSystemService(DownloadManager::class.java)
-        val id = d.enqueue(DownloadManager.Request(Uri.parse(m.url)).setTitle("لقطة: محرك كتابة الكلام ${m.ar}").setDestinationUri(Uri.fromFile(m.at(c))).setAllowedOverMetered(!wifiOnly).setAllowedOverRoaming(false).setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE))
+        val id = d.enqueue(DownloadManager.Request(Uri.parse(m.url)).setTitle("لقطة: محرك كتابة الكلام ${m.ar}").setDestinationUri(Uri.fromFile(m.part(c))).setAllowedOverMetered(!wifiOnly).setAllowedOverRoaming(false).setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE))
         pref(c).edit().putLong("dl_${m.name}", id).apply(); return null
     }
-    fun stop(c: Context, m: Model) { val id = pref(c).getLong("dl_${m.name}", -1); if (id >= 0) { c.getSystemService(DownloadManager::class.java).remove(id); pref(c).edit().remove("dl_${m.name}").apply() } }
+    fun stop(c: Context, m: Model) { val id = pref(c).getLong("dl_${m.name}", -1); if (id >= 0) { c.getSystemService(DownloadManager::class.java).remove(id); m.part(c).delete(); pref(c).edit().remove("dl_${m.name}").apply() } }
     fun look(c: Context, m: Model): S {
         val id = pref(c).getLong("dl_${m.name}", -1); if (id < 0) return S.None
         c.getSystemService(DownloadManager::class.java).query(DownloadManager.Query().setFilterById(id)).use { q ->
@@ -51,7 +53,7 @@ object Fetch {
             fun n(k: String) = q.getLong(q.getColumnIndexOrThrow(k))
             val done = n(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR); val pct = (done * 100 / m.bytes).toInt().coerceIn(0, 100)
             return when (n(DownloadManager.COLUMN_STATUS).toInt()) {
-                DownloadManager.STATUS_SUCCESSFUL -> if (m.ready(c)) S.None else { stop(c, m); S.Bad("وصل الملف ناقصًا، أعد التنزيل") }
+                DownloadManager.STATUS_SUCCESSFUL -> if (m.ready(c)) S.None else if (m.part(c).length() == m.bytes && m.part(c).renameTo(m.at(c))) { pref(c).edit().remove("dl_${m.name}").apply(); S.None } else { stop(c, m); S.Bad("وصل الملف ناقصًا، أعد التنزيل") }
                 DownloadManager.STATUS_FAILED -> { val r = n(DownloadManager.COLUMN_REASON).toInt(); stop(c, m); S.Bad(if (r == DownloadManager.ERROR_INSUFFICIENT_SPACE) "المساحة غير كافية للمحرك" else "تعذّر التنزيل، تحقّق من الاتصال ثم أعد المحاولة") }
                 DownloadManager.STATUS_PAUSED -> S.Going(pct, if (n(DownloadManager.COLUMN_REASON).toInt() == DownloadManager.PAUSED_QUEUED_FOR_WIFI) "بانتظار شبكة Wi-Fi" else "بانتظار الاتصال")
                 else -> S.Going(pct, null)
