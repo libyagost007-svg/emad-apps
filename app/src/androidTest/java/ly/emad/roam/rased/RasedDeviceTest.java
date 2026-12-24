@@ -1322,6 +1322,21 @@ public class RasedDeviceTest {
         ins.sendStatus(2, b);
     }
 
+    /** صورة الشاشة (مصغّرة) تنكتب في ملخص التجارب باش تنقارن بالمعاينة. */
+    static void shotToLog(String name) {
+        try {
+            android.graphics.Bitmap b = ui.takeScreenshot();
+            if (b == null) { note(name + " no-shot"); return; }
+            int w = 432, h = Math.round(b.getHeight() * 432f / b.getWidth());
+            android.graphics.Bitmap sm = android.graphics.Bitmap.createScaledBitmap(b, w, h, true);
+            java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+            sm.compress(android.graphics.Bitmap.CompressFormat.JPEG, 72, o);
+            String all = android.util.Base64.encodeToString(o.toByteArray(), android.util.Base64.NO_WRAP);
+            int n = (all.length() + 3999) / 4000;
+            for (int i = 0; i < n; i++) note("SHOT " + name + " " + (i + 1) + "/" + n + " " + all.substring(i * 4000, Math.min(all.length(), (i + 1) * 4000)));
+        } catch (Throwable t) { note(name + " shot-error " + t); }
+    }
+
     private static ly.emad.idara.ReadCover cover() {
         java.util.concurrent.atomic.AtomicReference<ly.emad.idara.ReadCover> r = new java.util.concurrent.atomic.AtomicReference<>();
         ins.runOnMainSync(() -> { if (ly.emad.roam.GuardService.self != null) r.set(ly.emad.roam.GuardService.self.readCover()); });
@@ -1350,6 +1365,8 @@ public class RasedDeviceTest {
                 end = SystemClock.uptimeMillis() + 40000;
                 while (cv.values() == 0 && SystemClock.uptimeMillis() < end) SystemClock.sleep(100);
                 assertTrue("ولا رقم نزل في الغطاء", cv.values() >= 1);
+                SystemClock.sleep(500);
+                shotToLog("cover-working");
                 Refresh.Progress pr = Refresh.progressOf("s3");
                 assertNotNull(pr);
                 waitText(s, "line.balance.s3", "9.350", 45000);
@@ -1403,6 +1420,7 @@ public class RasedDeviceTest {
                 while (!cv.slow() && SystemClock.uptimeMillis() < end) SystemClock.sleep(200);
                 assertTrue("ما قالش الشبكة بطيئة", cv.slow());
                 SystemClock.sleep(400);
+                shotToLog("cover-slow");
                 android.graphics.RectF b = cv.stopBox();
                 assertFalse("زر «إيقاف» مش ظاهر", b.isEmpty());
                 long t0 = SystemClock.uptimeMillis();

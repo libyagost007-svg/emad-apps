@@ -38,6 +38,7 @@ public final class ReadCover extends View {
     private final float d;
     private final long born = SystemClock.uptimeMillis();
     private final boolean still;
+    private final Typeface bold, med;
 
     private String title = "إدارة تقرا رصيد خطوطك", op = "", label = "", note = "", msg = "";
     private int step, total, state = WORKING;
@@ -57,6 +58,9 @@ public final class ReadCover extends View {
         super(c);
         d = c.getResources().getDisplayMetrics().density;
         still = !ValueAnimator.areAnimatorsEnabled();
+        // نفس خط المعاينة اللي اعتمده: Tajawal (عريض للأسماء والأرقام، متوسط للعناوين الصغيرة)
+        ly.emad.roam.Ui.init(c);
+        bold = ly.emad.roam.Ui.bold; med = ly.emad.roam.Ui.med;
         setContentDescription("read_cover");
     }
 
@@ -225,15 +229,15 @@ public final class ReadCover extends View {
             cv.drawRoundRect(new RectF(x0, yy, x1, yy + rowH - d * 10), d * 14, d * 14, p);
             p.setStyle(Paint.Style.FILL);
             tp.setTextAlign(Paint.Align.RIGHT);
-            tp.setTypeface(Typeface.DEFAULT);
+            tp.setTypeface(med);
             tp.setTextSize(d * 13);
             tp.setColor((alpha << 24) | (MUTED & 0xFFFFFF));
             cv.drawText(v.label, x1 - d * 16, yy + (rowH - d * 10) / 2 + d * 5, tp);
             tp.setTextAlign(Paint.Align.LEFT);
-            tp.setTypeface(Typeface.DEFAULT_BOLD);
+            tp.setTypeface(bold);
             tp.setTextSize(d * 17);
             tp.setColor((alpha << 24) | (GOLD1 & 0xFFFFFF));
-            cv.drawText(TextUtils.ellipsize(v.value, tp, (x1 - x0) * 0.55f, TextUtils.TruncateAt.END).toString(), x0 + d * 16, yy + (rowH - d * 10) / 2 + d * 6, tp);
+            cv.drawText(TextUtils.ellipsize(RLM + v.value, tp, (x1 - x0) * 0.55f, TextUtils.TruncateAt.END).toString(), x0 + d * 16, yy + (rowH - d * 10) / 2 + d * 6, tp);
             y += rowH;
         }
 
@@ -260,9 +264,12 @@ public final class ReadCover extends View {
 
     private void text(Canvas cv, String s, float x, float y, float size, boolean bold, int col, float max) {
         tp.setTextAlign(Paint.Align.CENTER);
-        tp.setTypeface(bold ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+        tp.setTypeface(bold ? this.bold : med);
         tp.setTextSize(d * size);
         tp.setColor(col);
-        cv.drawText(TextUtils.ellipsize(s, tp, max, TextUtils.TruncateAt.END).toString(), x, y, tp);
+        cv.drawText(TextUtils.ellipsize(RLM + s, tp, max, TextUtils.TruncateAt.END).toString(), x, y, tp);
     }
+
+    /** علامة اتجاه: السطر يتقرا من اليمين، فالرقم قبل وحدته (9.350 د.ل) مهما كان أول حرف. */
+    static final String RLM = "\u200F";
 }
