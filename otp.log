@@ -1,0 +1,268 @@
+PASS: install Midad-3.1.6.apk
+PASS: install Rasaili.apk
+PASS: install OtpHost.apk
+   comparison run: nocount
+   device: 0dpi-finger-keysexposed-qwerty-navhidden-nonav-2209x1080-v34 | Android 14
+   sentence 1: 'م'
+   state: panel keyboard | otp_field 3 | lang ar | page ar | shift 0 | lens 0 | touch_root 0 - | touch_bar 0 | touch_keys 1 | insets 1168 1080 2146 root 2146 | show 1 kb 2 hkh 1 | slow Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:1295 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:285 Handler/ly.emad.midad.kb.Keyboard$$ExternalSyntheticLambda2:_0:171 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:145 | timing suggest:171/4 startInputView:29/1 | otp_next - | otp_auto - | bar_box 0 1412 1080 1528 
+   state file age: 1798131561 1798131571 
+   top: topResumedActivity=ActivityRecord{7f96788 u0 ly.emad.otphost/.CodeActivity t9}
+   ime shown: True | active keyboard: ly.emad.midad/.MidadIME
+   window: Window #0 Window{e6ad9f3 u0 ScreenDecorOverlayBottom}:
+   window: Window #1 Window{6533c98 u0 ScreenDecorOverlay}:
+   window: Window #2 Window{a75ee00 u0 SecondaryHomeHandle0}:
+   window: Window #3 Window{950fb0e u0 EdgeBackGestureHandler0}:
+   window: Window #4 Window{96541fd u0 NavigationBar0}:
+   window: Window #5 Window{fde2b3b u0 NotificationShade}:
+   window: Window #6 Window{1b186e u0 StatusBar}:
+   window: Window #7 Window{da3158c u0 ShellDropTarget}:
+   window: Window #8 Window{fd307b9 u0 InputMethod}:
+   window: Window #9 Window{a83de7a u0 ly.emad.otphost/ly.emad.otphost.CodeActivity}:
+   probe: keyboard finger-downs 0 → 0 after one tap on the keys
+   probe2: key م at (911, 1898) from keys.tsv (1 s old): finger-downs 0 → 0; screen (1080, 2400)
+   input: frame=[0,128][1080,2400], globalScale=1. touchableRegion=[0,1296][1080,2400], ownerPid=5171, ownerUid
+   input:  
+   touch: FocusedWindows:
+   touch: displayId=0, name='45224e1 Application Not Responding: com.google.android.apps.nexuslauncher'
+   touch: FocusRequests:
+   touch: --
+   touch: FocusedWindows: <none>
+   touch: FocusRequests:
+   touch: displayId=0, name='c18653c com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity' result='NOT_VISIBLE'
+   ims: mCurClient=ClientState{aabc14 mUid=10194 mPid=5023 mSelfReportedDisplayId=0} mCurSeq=4
+   ims: mInputShown=true
+   ims: mDecorViewVisible=true mDecorViewWasVisible=true mWindowVisible=true mInShowWindow=false
+   ims: mInputStarted=true mInputViewStarted=true mCandidatesViewStarted=false
+   ims: mInputEditorInfo:
+   ims: mShowInputRequested=true mLastShowInputRequested=true mShowInputFlags=0x1
+   ims: mCandidatesVisibility=4 mFullscreenApplied=true mIsFullscreen=false mExtractViewHidden=false
+   ims: mIsInputViewShown=true mStatusIcon=0
+   ims: contentTopInsets=1168 visibleTopInsets=1168 touchableInsets=3 touchableRegion=SkRegion((0,1168,1080,2146))
+   cfg: config: mcc310-mnc260-en-rUS-ldltr-sw411dp-w411dp-h842dp-normal-long-notround-nowidecg-lowdr-port-notnight-420dpi-finger-keysexposed-qwerty-navhidden-nonav-2209x1080-v34
+   cfg: abi: x86_64,arm64-v8a
+   cfg: show_ime_with_hard_keyboard=1
+   cfg: release=14
+   main: "main" prio=5 tid=1 Native
+   main: | group="main" sCount=1 ucsCount=0 flags=1 obj=0x72b8f400 self=0x765e7d29b6f0
+   main: | sysTid=5171 nice=-10 cgrp=top-app sched=0/0 handle=0x765f9e43c4f8
+   main: | state=S schedstat=( 95718684 437891498 331 ) utm=5 stm=4 core=0 HZ=100
+   main: | stack=0x7ffcd6c63000-0x7ffcd6c65000 stackSize=8188KB
+   main: | held mutexes=
+   main: native: #00 pc 000b94da  /apex/com.android.runtime/lib64/bionic/libc.so (__epoll_pwait+10) (BuildId: fa337969c798946280caa45e2d71a2e7)
+   main: native: #01 pc 0000fa9f  /system/lib64/libutils.so (android::Looper::pollOnce+303) (BuildId: c777bd164e6d4a5c070cb5e2d9bb92e0)
+   main: native: #02 pc 00179ea3  /system/lib64/libandroid_runtime.so (android::android_os_MessageQueue_nativePollOnce+35) (BuildId: 58f47cb2665b829aa74415f458f1922a)
+   main: at android.os.MessageQueue.nativePollOnce(Native method)
+   main: at android.os.MessageQueue.next(MessageQueue.java:335)
+   main: at android.os.Looper.loopOnce(Looper.java:162)
+   main: at android.os.Looper.loop(Looper.java:294)
+   main: at android.app.ActivityThread.main(ActivityThread.java:8177)
+   main: at java.lang.reflect.Method.invoke(Native method)
+   main: at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
+   main: at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
+   main: 
+   main: "FinalizerDaemon" daemon prio=5 tid=6 Waiting
+   main: | group="system" sCount=1 ucsCount=0 flags=1 obj=0x14a00240 self=0x765e7d299b20
+   main: | sysTid=5179 nice=4 cgrp=top-app sched=0/0 handle=0x765c7d4b6cf0
+   main: | state=S schedstat=( 299289 3267563 4 ) utm=0 stm=0 core=0 HZ=100
+   main: | stack=0x765c7d3b4000-0x765c7d3b6000 stackSize=1035KB
+   main: | held mutexes=
+   main: at java.lang.Object.wait(Native method)
+   main: - waiting on <0x0b04a203> (a java.lang.Object)
+   main: at java.lang.Object.wait(Object.java:386)
+   main: at java.lang.ref.ReferenceQueue.remove(ReferenceQueue.java:210)
+   sentence 2: 'مغ'
+   state: panel keyboard | otp_field 3 | lang ar | page ar | shift 0 | lens 0 | touch_root 0 - | touch_bar 0 | touch_keys 2 | insets 1168 1080 2146 root 2146 | show 1 kb 2 hkh 1 | slow Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:1295 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:285 Handler/ly.emad.midad.kb.Keyboard$$ExternalSyntheticLambda2:_0:171 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:145 | timing suggest:171/6 startInputView:29/1 | otp_next - | otp_auto - | bar_box 0 1412 1080 1528 
+   state file age: 1798131573 1798131591 
+   top: topResumedActivity=ActivityRecord{7f96788 u0 ly.emad.otphost/.CodeActivity t9}
+   ime shown: True | active keyboard: ly.emad.midad/.MidadIME
+   window: Window #0 Window{e6ad9f3 u0 ScreenDecorOverlayBottom}:
+   window: Window #1 Window{6533c98 u0 ScreenDecorOverlay}:
+   window: Window #2 Window{a75ee00 u0 SecondaryHomeHandle0}:
+   window: Window #3 Window{950fb0e u0 EdgeBackGestureHandler0}:
+   window: Window #4 Window{96541fd u0 NavigationBar0}:
+   window: Window #5 Window{fde2b3b u0 NotificationShade}:
+   window: Window #6 Window{1b186e u0 StatusBar}:
+   window: Window #7 Window{da3158c u0 ShellDropTarget}:
+   window: Window #8 Window{fd307b9 u0 InputMethod}:
+   window: Window #9 Window{a83de7a u0 ly.emad.otphost/ly.emad.otphost.CodeActivity}:
+   probe: keyboard finger-downs 0 → 0 after one tap on the keys
+   probe2: key م at (911, 1898) from keys.tsv (1 s old): finger-downs 0 → 0; screen (1080, 2400)
+   input: frame=[0,128][1080,2400], globalScale=1. touchableRegion=[0,1296][1080,2400], ownerPid=5171, ownerUid
+   input:  
+   touch: FocusedWindows:
+   touch: displayId=0, name='3601e14 Application Not Responding: com.google.android.apps.nexuslauncher'
+   touch: FocusRequests:
+   touch: --
+   touch: FocusedWindows: <none>
+   touch: FocusRequests:
+   touch: displayId=0, name='c18653c com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity' result='NOT_VISIBLE'
+   ims: mCurClient=ClientState{aabc14 mUid=10194 mPid=5023 mSelfReportedDisplayId=0} mCurSeq=4
+   ims: mInputShown=true
+   ims: mDecorViewVisible=true mDecorViewWasVisible=true mWindowVisible=true mInShowWindow=false
+   ims: mInputStarted=true mInputViewStarted=true mCandidatesViewStarted=false
+   ims: mInputEditorInfo:
+   ims: mShowInputRequested=true mLastShowInputRequested=true mShowInputFlags=0x1
+   ims: mCandidatesVisibility=4 mFullscreenApplied=true mIsFullscreen=false mExtractViewHidden=false
+   ims: mIsInputViewShown=true mStatusIcon=0
+   ims: contentTopInsets=1168 visibleTopInsets=1168 touchableInsets=3 touchableRegion=SkRegion((0,1168,1080,2146))
+   cfg: config: mcc310-mnc260-en-rUS-ldltr-sw411dp-w411dp-h842dp-normal-long-notround-nowidecg-lowdr-port-notnight-420dpi-finger-keysexposed-qwerty-navhidden-nonav-2209x1080-v34
+   cfg: abi: x86_64,arm64-v8a
+   cfg: show_ime_with_hard_keyboard=1
+   cfg: release=14
+   ilog: I/NearbyFastPair( 6171): NearbyAppHelper: Check Mainline Tethering module version code. [CONTEXT service_id=265 ]
+   ilog: Segmentation fault
+   main: "main" prio=5 tid=1 Native
+   main: | group="main" sCount=1 ucsCount=0 flags=1 obj=0x72b8f400 self=0x765e7d29b6f0
+   main: | sysTid=5171 nice=-10 cgrp=top-app sched=0/0 handle=0x765f9e43c4f8
+   main: | state=S schedstat=( 101789283 450804194 363 ) utm=5 stm=4 core=0 HZ=100
+   main: | stack=0x7ffcd6c63000-0x7ffcd6c65000 stackSize=8188KB
+   main: | held mutexes=
+   main: native: #00 pc 000b94da  /apex/com.android.runtime/lib64/bionic/libc.so (__epoll_pwait+10) (BuildId: fa337969c798946280caa45e2d71a2e7)
+   main: native: #01 pc 0000fa9f  /system/lib64/libutils.so (android::Looper::pollOnce+303) (BuildId: c777bd164e6d4a5c070cb5e2d9bb92e0)
+   main: native: #02 pc 00179ea3  /system/lib64/libandroid_runtime.so (android::android_os_MessageQueue_nativePollOnce+35) (BuildId: 58f47cb2665b829aa74415f458f1922a)
+   main: at android.os.MessageQueue.nativePollOnce(Native method)
+   main: at android.os.MessageQueue.next(MessageQueue.java:335)
+   main: at android.os.Looper.loopOnce(Looper.java:162)
+   main: at android.os.Looper.loop(Looper.java:294)
+   main: at android.app.ActivityThread.main(ActivityThread.java:8177)
+   main: at java.lang.reflect.Method.invoke(Native method)
+   main: at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
+   main: at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
+   main: 
+   main: "FinalizerDaemon" daemon prio=5 tid=6 Waiting
+   main: | group="system" sCount=1 ucsCount=0 flags=1 obj=0x14a00240 self=0x765e7d299b20
+   main: | sysTid=5179 nice=4 cgrp=top-app sched=0/0 handle=0x765c7d4b6cf0
+   main: | state=S schedstat=( 299289 3267563 4 ) utm=0 stm=0 core=0 HZ=100
+   main: | stack=0x765c7d3b4000-0x765c7d3b6000 stackSize=1035KB
+   main: | held mutexes=
+   main: at java.lang.Object.wait(Native method)
+   main: - waiting on <0x0b04a203> (a java.lang.Object)
+   main: at java.lang.Object.wait(Object.java:386)
+   main: at java.lang.ref.ReferenceQueue.remove(ReferenceQueue.java:210)
+   sentence 3: 'مغغ'
+   state: panel keyboard | otp_field 3 | lang ar | page ar | shift 0 | lens 0 | touch_root 0 - | touch_bar 0 | touch_keys 3 | insets 1168 1080 2146 root 2146 | show 1 kb 2 hkh 1 | slow Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:1295 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:285 Handler/ly.emad.midad.kb.Keyboard$$ExternalSyntheticLambda2:_0:171 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:145 | timing suggest:171/7 startInputView:29/1 | otp_next - | otp_auto - | bar_box 0 1412 1080 1528 
+   state file age: 1798131592 1798131609 
+   top: topResumedActivity=ActivityRecord{7f96788 u0 ly.emad.otphost/.CodeActivity t9}
+   ime shown: True | active keyboard: ly.emad.midad/.MidadIME
+   window: Window #0 Window{e6ad9f3 u0 ScreenDecorOverlayBottom}:
+   window: Window #1 Window{6533c98 u0 ScreenDecorOverlay}:
+   window: Window #2 Window{a75ee00 u0 SecondaryHomeHandle0}:
+   window: Window #3 Window{950fb0e u0 EdgeBackGestureHandler0}:
+   window: Window #4 Window{96541fd u0 NavigationBar0}:
+   window: Window #5 Window{fde2b3b u0 NotificationShade}:
+   window: Window #6 Window{1b186e u0 StatusBar}:
+   window: Window #7 Window{da3158c u0 ShellDropTarget}:
+   window: Window #8 Window{fd307b9 u0 InputMethod}:
+   window: Window #9 Window{a83de7a u0 ly.emad.otphost/ly.emad.otphost.CodeActivity}:
+   probe: keyboard finger-downs 0 → 0 after one tap on the keys
+   probe2: key م at (911, 1898) from keys.tsv (2 s old): finger-downs 0 → 0; screen (1080, 2400)
+   input: frame=[0,128][1080,2400], globalScale=1. touchableRegion=[0,1296][1080,2400], ownerPid=5171, ownerUid
+   input:  
+   touch: FocusedWindows:
+   touch: displayId=0, name='c33773f Application Not Responding: com.google.android.apps.nexuslauncher'
+   touch: FocusRequests:
+   touch: --
+   touch: FocusedWindows: <none>
+   touch: FocusRequests:
+   touch: displayId=0, name='c18653c com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity' result='NOT_VISIBLE'
+   ims: mCurClient=ClientState{aabc14 mUid=10194 mPid=5023 mSelfReportedDisplayId=0} mCurSeq=4
+   ims: mInputShown=true
+   ims: mDecorViewVisible=true mDecorViewWasVisible=true mWindowVisible=true mInShowWindow=false
+   ims: mInputStarted=true mInputViewStarted=true mCandidatesViewStarted=false
+   ims: mInputEditorInfo:
+   ims: mShowInputRequested=true mLastShowInputRequested=true mShowInputFlags=0x1
+   ims: mCandidatesVisibility=4 mFullscreenApplied=true mIsFullscreen=false mExtractViewHidden=false
+   ims: mIsInputViewShown=true mStatusIcon=0
+   ims: contentTopInsets=1168 visibleTopInsets=1168 touchableInsets=3 touchableRegion=SkRegion((0,1168,1080,2146))
+   cfg: config: mcc310-mnc260-en-rUS-ldltr-sw411dp-w411dp-h842dp-normal-long-notround-nowidecg-lowdr-port-notnight-420dpi-finger-keysexposed-qwerty-navhidden-nonav-2209x1080-v34
+   cfg: abi: x86_64,arm64-v8a
+   cfg: show_ime_with_hard_keyboard=1
+   cfg: release=14
+   ilog: I/PTCommittedOperation( 6171): Receive new configuration for com.google.android.mainline.release
+   ilog: I/MlBenchmarkInstaller( 6227): COMMITTED Extra package name: com.google.android.mainline.release [CONTEXT service_id=340 ]
+   ilog: W/PhenotypeConfigurationU( 6171): Update for unknown DeviceConfig package com.google.android.mainline.release [CONTEXT service_id=204 ]
+   ilog: W/PhenotypeConfigurationU( 6171): bwix: No package exists for config package: com.google.android.mainline.release
+   ilog: I/PTCommittedOperation( 6171): Receive new configuration for com.google.android.gms.autofill
+   ilog: I/MlBenchmarkInstaller( 6227): COMMITTED Extra package name: com.google.android.gms.autofill [CONTEXT service_id=340 ]
+   ilog: W/PhenotypeConfigurationU( 6171): Update for unknown DeviceConfig package com.google.android.gms.autofill [CONTEXT service_id=204 ]
+   ilog: W/PhenotypeConfigurationU( 6171): bwix: No package exists for config package: com.google.android.gms.autofill
+   main: "main" prio=5 tid=1 Native
+   main: | group="main" sCount=1 ucsCount=0 flags=1 obj=0x72b8f400 self=0x765e7d29b6f0
+   main: | sysTid=5171 nice=-10 cgrp=top-app sched=0/0 handle=0x765f9e43c4f8
+   main: | state=S schedstat=( 107972072 476563651 395 ) utm=5 stm=4 core=0 HZ=100
+   main: | stack=0x7ffcd6c63000-0x7ffcd6c65000 stackSize=8188KB
+   main: | held mutexes=
+   main: native: #00 pc 000b94da  /apex/com.android.runtime/lib64/bionic/libc.so (__epoll_pwait+10) (BuildId: fa337969c798946280caa45e2d71a2e7)
+   main: native: #01 pc 0000fa9f  /system/lib64/libutils.so (android::Looper::pollOnce+303) (BuildId: c777bd164e6d4a5c070cb5e2d9bb92e0)
+   main: native: #02 pc 00179ea3  /system/lib64/libandroid_runtime.so (android::android_os_MessageQueue_nativePollOnce+35) (BuildId: 58f47cb2665b829aa74415f458f1922a)
+   main: at android.os.MessageQueue.nativePollOnce(Native method)
+   main: at android.os.MessageQueue.next(MessageQueue.java:335)
+   main: at android.os.Looper.loopOnce(Looper.java:162)
+   main: at android.os.Looper.loop(Looper.java:294)
+   main: at android.app.ActivityThread.main(ActivityThread.java:8177)
+   main: at java.lang.reflect.Method.invoke(Native method)
+   main: at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
+   main: at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
+   main: 
+   main: "FinalizerDaemon" daemon prio=5 tid=6 Waiting
+   main: | group="system" sCount=1 ucsCount=0 flags=1 obj=0x14a00240 self=0x765e7d299b20
+   main: | sysTid=5179 nice=4 cgrp=top-app sched=0/0 handle=0x765c7d4b6cf0
+   main: | state=S schedstat=( 299289 3267563 4 ) utm=0 stm=0 core=0 HZ=100
+   main: | stack=0x765c7d3b4000-0x765c7d3b6000 stackSize=1035KB
+   main: | held mutexes=
+   main: at java.lang.Object.wait(Native method)
+   main: - waiting on <0x0b04a203> (a java.lang.Object)
+   main: at java.lang.Object.wait(Object.java:386)
+   main: at java.lang.ref.ReferenceQueue.remove(ReferenceQueue.java:210)
+   sentence 4: 'مغغغ'
+   sentence 5: 'السلام'
+   sentence 6: 'شكرا وصلت'
+   sentence 7: 'مرحبا '
+   sentence 8: 'السلام ع'
+   sentence 9: 'شكرا وصل'
+   sentence 10: 'مرحبا ي'
+   sentence 11: 'السلام ع'
+   sentence 12: 'شكرا وص'
+   sentence 13: 'مرحبا يا'
+   sentence 14: 'السلام عل'
+   sentence 15: 'شكرا وصلت'
+   sentence 16: 'مرحبا ي'
+   sentence 17: 'السلام ع'
+   sentence 18: 'شكرا وصلت'
+   sentence 19: 'مرحبا يا '
+   sentence 20: 'السلام '
+FAIL: bisect-nocount-6 — 0 of 20 whole sentences arrived letter for letter, one letter every 0.10 s
+   sentence 1: 'مرحب'
+   state: panel keyboard | otp_field 3 | lang ar | page ar | shift 0 | lens 0 | touch_root 0 - | touch_bar 0 | touch_keys 133 | insets 1168 1080 2146 root 2146 | show 1 kb 2 hkh 1 | slow Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:1295 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:344 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:285 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:221 | timing suggest:182/250 startInputView:29/2 keysDraw:22/176 | otp_next - 
+   state file age: 1798131820 1798131828 
+   top: topResumedActivity=ActivityRecord{df51a6d u0 ly.emad.otphost/.CodeActivity t10}
+   ime shown: True | active keyboard: ly.emad.midad/.MidadIME
+   sentence 2: 'السلام '
+   state: panel keyboard | otp_field 3 | lang ar | page ar | shift 0 | lens 0 | touch_root 0 - | touch_bar 0 | touch_keys 140 | insets 1168 1080 2146 root 2146 | show 1 kb 2 hkh 1 | slow Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:1295 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:344 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:285 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:221 | timing suggest:182/263 startInputView:29/2 keysDraw:22/183 | otp_next - 
+   state file age: 1798131830 1798131838 
+   top: topResumedActivity=ActivityRecord{df51a6d u0 ly.emad.otphost/.CodeActivity t10}
+   ime shown: True | active keyboard: ly.emad.midad/.MidadIME
+   sentence 3: 'شكرا وصل'
+   state: panel keyboard | otp_field 3 | lang ar | page ar | shift 0 | lens 0 | touch_root 0 - | touch_bar 0 | touch_keys 148 | insets 1168 1080 2146 root 2146 | show 1 kb 2 hkh 1 | slow Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:1295 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:344 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:285 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:221 | timing suggest:182/277 startInputView:29/2 keysDraw:22/195 | otp_next - 
+   state file age: 1798131841 1798131849 
+   top: topResumedActivity=ActivityRecord{df51a6d u0 ly.emad.otphost/.CodeActivity t10}
+   ime shown: True | active keyboard: ly.emad.midad/.MidadIME
+   sentence 4: 'مرحبا يا'
+   sentence 5: 'السلام '
+   sentence 6: 'شكرا وص'
+   sentence 7: 'مرحبا ي'
+   sentence 8: 'السلام ع'
+   sentence 9: 'شكرا وصل'
+   sentence 10: 'مرحبا يا'
+   sentence 11: 'السلام ع'
+   sentence 12: 'شكرا وصلت'
+   sentence 13: 'مرحبا يا'
+   sentence 14: 'السلام ع'
+   sentence 15: 'شكرا وصلت'
+   sentence 16: 'مرحبا ي'
+   sentence 17: 'السلام ع'
+   sentence 18: 'شكرا وصل'
+   sentence 19: 'مرحبا يا'
+   sentence 20: 'السلام عل'
+FAIL: bisect-nocount-6 — 0 of 20 whole sentences arrived letter for letter, one letter every 0.08 s
+TESTS FAILED
