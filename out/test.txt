@@ -1,8 +1,23 @@
 
-ly.emad.jalib.FlowTest:.
+ly.emad.jalib.FlowTest:
+Error in flow(ly.emad.jalib.FlowTest):
+java.lang.AssertionError: لم يظهر: تحميل الصوت
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.jalib.FlowTest.tap(FlowTest.kt:40)
+	at ly.emad.jalib.FlowTest.tap$default(FlowTest.kt:40)
+	at ly.emad.jalib.FlowTest.flow(FlowTest.kt:78)
 
-Time: 264.752
 
-OK (1 test)
+Time: 75.728
+There was 1 failure:
+1) flow(ly.emad.jalib.FlowTest)
+java.lang.AssertionError: لم يظهر: تحميل الصوت
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.jalib.FlowTest.tap(FlowTest.kt:40)
+	at ly.emad.jalib.FlowTest.tap$default(FlowTest.kt:40)
+	at ly.emad.jalib.FlowTest.flow(FlowTest.kt:78)
+
+FAILURES!!!
+Tests run: 1,  Failures: 1
 
 
