@@ -16,12 +16,13 @@ jobs:
           - { j: speed, need: "lama slim mob yolox dfine", os: ubuntu-24.04-arm }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
-    env: { GH_TOKEN: "${{ github.token }}" }
+    env: { GH_TOKEN: "${{ github.token }}", TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD: "1" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: |
+          sudo apt-get install -y -qq libegl1 libgles2 > /dev/null 2>&1 || true
           pip install -q numpy opencv-python-headless onnxruntime scikit-image pycocotools $([ ${{ matrix.j }} = detect ] || [ ${{ matrix.j }} = segment ] && echo mediapipe) $([ ${{ matrix.j }} = inpaint ] || [ ${{ matrix.j }} = hires ] && echo "torch torchvision lpips --extra-index-url https://download.pytorch.org/whl/cpu")
           g++ -std=c++17 -O3 -ffast-math -march=native -shared -fPIC -o core/libcore.so core/refine.cpp -lpthread
           bash lab/get.sh ${{ matrix.need }}

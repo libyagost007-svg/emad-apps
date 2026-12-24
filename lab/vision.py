@@ -76,14 +76,14 @@ def segment():
         if not a['iscrowd'] and .015 < f < .6: A.append(a)
     A = rng.sample(sorted(A, key=lambda a: a['id']), 320); d.warm([a['image_id'] for a in A])
     import mediapipe as mp; from mediapipe.tasks.python import vision, BaseOptions; from mediapipe.tasks.python.components.containers import keypoint
-    mt = vision.InteractiveSegmenter.create_from_options(vision.InteractiveSegmenterOptions(base_options=BaseOptions(model_asset_path='m/magic_touch.tflite'), output_confidence_masks=True, output_category_mask=False)); ROI = vision.InteractiveSegmenterRegionOfInterest
+    mt = vision.InteractiveSegmenter.create_from_options(vision.InteractiveSegmenterOptions(base_options=BaseOptions(model_asset_path='m/magic_touch.tflite'))); ROI = vision.InteractiveSegmenterRegionOfInterest
     E = {'SlimSAM-77': Slim(), 'SlimSAM-77 int8': Slim('q'), 'MobileSAM': Mob()}; us = sess('m/u2netp.onnx'); S = {}; T = {}
     def add(n, m, g, t): S.setdefault(n, []).append((m & g).sum() / max(1, (m | g).sum())); T.setdefault(n, []).append(t)
     for a in A:
         im = d.img(a['image_id']); g = d.c.annToMask(a) > 0; b = a['bbox']; q = cv2.distanceTransform(np.pad(g.astype(np.uint8), 1), cv2.DIST_L2, 5)[1:-1, 1:-1]; y, x = np.unravel_index(q.argmax(), q.shape); H, W = g.shape
         for n, e in E.items():
             t = time.time(); e.embed(im); t1 = time.time(); m = e.mask([[x, y]], [1]); t2 = time.time(); add(n + ' | tap', m, g, t2 - t); m = e.mask([[b[0], b[1]], [b[0] + b[2], b[1] + b[3]]], [2, 3]); add(n + ' | box', m, g, t1 - t + time.time() - t2)
-        t = time.time(); r = mt.segment(mp.Image(image_format=mp.ImageFormat.SRGB, data=im.copy()), ROI(format=ROI.Format.KEYPOINT, keypoint=keypoint.NormalizedKeypoint(float(x / W), float(y / H)))); cm = r.confidence_masks[-1].numpy_view().reshape(H, W); add('Magic Touch (MediaPipe) | tap', cm > .5, g, time.time() - t)
+        t = time.time(); r = mt.segment(mp.Image(image_format=mp.ImageFormat.SRGB, data=im.copy()), ROI(format=ROI.Format.KEYPOINT, keypoint=keypoint.NormalizedKeypoint(float(x / W), float(y / H)))); cm = r.confidence_masks[-1].numpy_view().reshape(H, W) > .5 if getattr(r, 'confidence_masks', None) else r.category_mask.numpy_view().reshape(H, W) == 0; add('Magic Touch (MediaPipe) | tap', cm, g, time.time() - t)
         t = time.time(); add('U2-Net-p | box', u2(us, im, b), g, time.time() - t); t = time.time(); add('GrabCut | box', grab(im, b), g, time.time() - t)
     for n in S: v = np.array(S[n]); OUT[n] = dict(mIoU=round(float(v.mean()), 3), good75=round(float((v > .75).mean()), 3), ms=round(1000 * float(np.median(T[n]))))
     save('segment')
