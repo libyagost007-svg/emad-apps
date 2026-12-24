@@ -3168,7 +3168,7 @@ def clip_swipe_checks():
     ui.swipe(w * 0.2, y, w * 0.8, y, 350)
     s2 = settle("phrases")
     check(s2 and s2.get("clip_swipe") in ("edge", "back"), "with no tab on that side the page comes back, the tab stays",
-          repr(kb.state().get("clip_tab_on")) + " " + repr(kb.state().get("clip_swipe")))
+          repr(kb.state().get("clip_tab_on")) + " " + repr(kb.state().get("clip_swipe")) + " x " + repr(kb.state().get("clip_page_x")))
     # finger to the left: back to «الحافظة»
     ui.swipe(w * 0.8, y, w * 0.2, y, 350)
     s3 = settle("clip")
@@ -3343,7 +3343,7 @@ def s_bar_tools():
             s3 = kb.wait_state(lambda s: s.get("tr_strip") == "1" and s.get("tr_status"), 4)
             check(s3 and s3.panel == "keyboard" and "اكتب" in (s3.get("tr_status") or ""),
                   "文A opens the translation strip above the keys and, with an empty field, says to type (%r)"
-                  % (s3 and (s3.panel, s3.get("tr_status"))))
+                  % ((s3 and (s3.panel, s3.get("tr_status"))),))
             check(kb.by_name(kb.keys(), "ب") is not None, "the letters stay on screen under the translation strip")
             kb.tap(*tools[name])
             check(kb.wait_state(lambda s: s.get("tr_strip") is None, 3), "文A again closes the strip")

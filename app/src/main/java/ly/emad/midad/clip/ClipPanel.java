@@ -341,6 +341,14 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
         private void springBack() {
             scroll.animate().translationX(0).setDuration(180)
                     .setInterpolator(new android.view.animation.DecelerateInterpolator()).withEndAction(ClipPanel.this::scheduleChanged);
+            settledLater(180);
+        }
+
+        /** The test files are written again once the page has settled, even when the animation's end call does not come
+         *  (a write during the slide, from the list's scroll listener, left the old position in them: the b2 run of 08:38). */
+        private void settledLater(int ms) {
+            h.removeCallbacks(changedTask);
+            h.postDelayed(changedTask, ms + 150);
         }
 
         /** The page leaves the way the finger went, the new tab's page comes in from the other side. With animations off
@@ -360,6 +368,7 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
                         scroll.animate().translationX(0).setDuration(180)
                                 .setInterpolator(new android.view.animation.DecelerateInterpolator())
                                 .withEndAction(ClipPanel.this::scheduleChanged);
+                        settledLater(180);
                     });
         }
     }
