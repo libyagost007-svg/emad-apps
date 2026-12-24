@@ -37,7 +37,7 @@ public class RingService extends Service {
 
     static volatile String ringingId;
     private Ringtone ringtone; private Vibrator vibrator; private ToneGenerator waitTone;
-    private HandlerThread thread; private Handler bg; private long startedAt; private String callId, caller;
+    private HandlerThread thread; private Handler bg; private long startedAt; private String callId, caller; private boolean byPhone;
 
     /** Called from the push. Falls back to an insistent notification when Android does not let the service start. */
     public static String start(Context c, String id, String mode, String name) {
@@ -121,7 +121,10 @@ public class RingService extends Service {
         }
         callId = intent.getStringExtra(EXTRA_ID); caller = intent.getStringExtra(EXTRA_NAME);
         String mode = intent.getStringExtra(EXTRA_MODE);
-        Notification n = builder(this, callId, mode, caller, Notify.CH_RING, false).build();
+        // Do Not Disturb: only Android knows whether this caller may ring, so the notification itself rings and Android decides. Otherwise we ring.
+        byPhone = getSystemService(NotificationManager.class).getCurrentInterruptionFilter() > NotificationManager.INTERRUPTION_FILTER_ALL;
+        Notification n = builder(this, callId, mode, caller, byPhone ? Notify.CH_RING_SOUND : Notify.CH_RING, byPhone).build();
+        if (byPhone) n.flags |= Notification.FLAG_INSISTENT;
         if (Build.VERSION.SDK_INT >= 34) startForeground(Notify.id("call", callId), n, ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL);
         else startForeground(Notify.id("call", callId), n);
         ringingId = callId; startedAt = System.currentTimeMillis();
@@ -135,11 +138,9 @@ public class RingService extends Service {
     /** Rings the way the phone is set: ring + vibrate, vibrate only, silent, Do Not Disturb, or a soft beep during another call. */
     private void alert() {
         AudioManager am = getSystemService(AudioManager.class);
-        NotificationManager nm = getSystemService(NotificationManager.class);
         int mode = am.getRingerMode();
         boolean inOtherCall = am.getMode() == AudioManager.MODE_IN_CALL || am.getMode() == AudioManager.MODE_IN_COMMUNICATION;
-        boolean dndBlocks = dndBlocksCalls(nm);
-        if (dndBlocks || mode == AudioManager.RINGER_MODE_SILENT) return;
+        if (byPhone || mode == AudioManager.RINGER_MODE_SILENT) return;
         if (inOtherCall) {
             try { waitTone = new ToneGenerator(AudioManager.STREAM_VOICE_CALL, 60); waitTone.startTone(ToneGenerator.TONE_SUP_CALL_WAITING, 3000); } catch (Exception ignored) { }
             return;

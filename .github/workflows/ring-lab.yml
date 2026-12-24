@@ -57,7 +57,7 @@ jobs:
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           script: |
             adb install -r $(find apks -name app-${{ matrix.flavor }}-debug.apk)
-            STRICT=1 PW=/tmp/fb/node_modules/playwright-core WSLIB=/tmp/fb/node_modules/ws node ci/ring/device.mjs ${{ matrix.flavor }} app/src/main/assets
+            AGAIN=3 STRICT=1 PW=/tmp/fb/node_modules/playwright-core WSLIB=/tmp/fb/node_modules/ws node ci/ring/device.mjs ${{ matrix.flavor }} app/src/main/assets
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: "ring-${{ matrix.flavor }}-${{ matrix.api }}", path: ring-out/, retention-days: 3, if-no-files-found: ignore }

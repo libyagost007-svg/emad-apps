@@ -23,6 +23,8 @@ public final class Lab extends android.content.ContentProvider {
         android.app.NotificationManager nm = getContext().getSystemService(android.app.NotificationManager.class);
         if ("clear".equals(method)) nm.cancelAll();
         if ("dndCallsFromAnyone".equals(method)) nm.setNotificationPolicy(new android.app.NotificationManager.Policy(android.app.NotificationManager.Policy.PRIORITY_CATEGORY_CALLS, android.app.NotificationManager.Policy.PRIORITY_SENDERS_ANY, 0));
+        if ("dndStarred".equals(method)) nm.setNotificationPolicy(new android.app.NotificationManager.Policy(android.app.NotificationManager.Policy.PRIORITY_CATEGORY_CALLS, android.app.NotificationManager.Policy.PRIORITY_SENDERS_STARRED, 0));
+        if ("ringer".equals(method)) getContext().getSystemService(android.media.AudioManager.class).setRingerMode(Integer.parseInt(arg));
         if ("newToken".equals(method)) MainActivity.tokenArrived(getContext(), arg);
         return new android.os.Bundle();
     }
