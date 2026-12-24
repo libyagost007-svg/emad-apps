@@ -64,6 +64,9 @@ class ToWordTest {
         val want = truth("nums").map { it.trim('.', '،', ':', '(', ')') }.filter { s -> s.any { it.isDigit() } }; val left = got.toMutableList(); val miss = want.filter { !left.remove(it) }; note("  الأرقام المرسومة: ${want.size - miss.size}/${want.size} ناقص=$miss زايد=$left")
         for (x in listOf("2026/12/24", "15-01-2027", "2026-12-24", "555-0142", "7654321-091", "2026/114", "1,250.750-", "15:30")) assertTrue("$x انرسم غلط: $left", x !in miss)
         assertTrue("$miss", miss.size <= 2)
+        // وترتيبهم في السطر: رقمين في سطر واحد ما يتبادلوش مكانهم
+        fun seq(x: String) = lines(x).map { l -> l.split(Regex("\\s+")).map { it.trim('.', '،', ':', '(', ')') }.filter { s -> s.length > 2 && s.any { it.isDigit() } } }.filter { it.size > 1 }
+        val a = seq(xml(d)); val b = seq(xml(again)).toSet(); val bad = a.filter { it !in b }; note("  أسطر فيها أكثر من رقم: ${a.size - bad.size}/${a.size} $bad"); assertTrue("ترتيب الأرقام في السطر: $bad", bad.size <= 1)
     }
 
     @Test fun b_photo() {

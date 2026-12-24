@@ -422,7 +422,8 @@ function para(e, env) {
   for (let i = 0; i < items.length;) {
     let j = i; if (items[i].x == null) { q.append(items[i].n); i++; continue; } while (j < items.length && items[j].x != null && items[j].rtl === items[i].rtl) j++;
     const g = items.slice(i, j), t = g.map(x => x.x).join(''), ar = ARAB.test(t); const flip = p.bidi ? !items[i].rtl && !ar && /[A-Za-z0-9]/.test(t) : items[i].rtl && ar;
-    if (flip && !g.some(x => x.x === '\t')) { const s = el('span', '', { direction: p.bidi ? 'ltr' : 'rtl', unicodeBidi: 'embed' }); s.append(...g.map(x => x.n)); q.append(s); } else q.append(...g.map(x => x.n)); i = j;
+    // معزولة: الكلمة المضغوطة العرض عنصر محايد، ولو جاءت بين رقمين غير معزولين تبادل الرقمان مكانيهما
+    if (flip && !g.some(x => x.x === '\t')) { const s = el('span', '', { direction: p.bidi ? 'ltr' : 'rtl', unicodeBidi: 'isolate' }); s.append(...g.map(x => x.n)); q.append(s); } else q.append(...g.map(x => x.n)); i = j;
   }
   const c = w.style, ind = p.ind || {}; c.direction = p.bidi ? 'rtl' : 'ltr'; let l = ind.l || 0, r = ind.r || 0;
   const B = p.bdr; if (B && Object.values(B).some(Boolean)) {
@@ -504,7 +505,7 @@ function refit(w) { for (const s of [...w.querySelectorAll('.ws')]) s.replaceWit
 function scaleW(root) {
   for (const s of root.querySelectorAll('.t')) if (s._w) {
     const k = s._w; delete s._w; const ws = s.textContent.split(/(\s+)/).filter(Boolean); s.textContent = '';
-    for (const x of ws) { const a = el('span'), b = el('span'); b.textContent = x; if (/^\s+$/.test(x)) { a.append(b); s.append(a); const w = box(b).width / x.length; b.style.letterSpacing = px(w * (k - 1)); continue; } a.style.display = b.style.display = 'inline-block'; a.append(b); s.append(a); const w = box(b).width; a.style.width = px(w * k); b.style.transformOrigin = getComputedStyle(s).direction === 'rtl' || ARAB.test(x) && a.closest('.p').style.direction === 'rtl' ? 'right' : 'left'; b.style.transform = `scaleX(${k})`; }
+    for (const x of ws) { const a = el('span'), b = el('span'); b.textContent = x; if (/^\s+$/.test(x)) { a.append(b); s.append(a); const w = box(b).width / x.length; b.style.letterSpacing = px(w * (k - 1)); continue; } a.style.display = b.style.display = 'inline-block'; b.style.whiteSpace = 'pre'; a.append(b); s.append(a); const w = box(b).width; a.style.width = px(w * k); b.style.transformOrigin = getComputedStyle(s).direction === 'rtl' || ARAB.test(x) && a.closest('.p').style.direction === 'rtl' ? 'right' : 'left'; b.style.transform = `scaleX(${k})`; }
   }
 }
 /** يجهّز كل فقرات عنصر بعد وضعه في الصفحة. */

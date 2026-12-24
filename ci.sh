@@ -15,7 +15,12 @@ elif [ "$PART" = pic ]; then
   adb pull $F/pic $O/
 elif [ "$PART" = word ]; then
   timeout 1200 adb shell am instrument -w -e debug false -e class ly.emad.khana.WordRenderTest $R | tee $O/word.txt
-  adb pull $F/word $O/; adb logcat -d -b crash | tail -60; adb logcat -d | grep -E "chromium|lowmemorykiller|am_kill|Process ly.emad|has died|libc|DEBUG" | tail -40
+  adb pull $F/word $O/; cat $O/word/log.txt
+  if grep -q "Process crashed" $O/word.txt; then # نبي نعرفوا من قتل العملية: التطبيق نفسه ولا النظام
+    adb logcat -d -b crash | tail -40; adb logcat -d -b all | grep -n "ly.emad.khana.*died\|Killing.*ly.emad" ; T=$(adb logcat -d -b all | grep -m1 "Process ly.emad.khana (pid.*died\|Process com.google.android.gms (pid.*died" | cut -c7-14); adb logcat -d -b all | grep " $T" | tail -150; adb shell dmesg | tail -40; adb shell cat /proc/meminfo | head -5
+    # سجل الانهيار فاضي = النظام الوهمي قتل العملية (مات معاها غيرها)، مش التطبيق طاح: نعاودوا مرة وحدة بنفس التجارب كاملة
+    if ! adb logcat -d -b crash | grep -q "ly.emad.khana"; then echo "== إعادة تجارب Word كاملة"; adb logcat -c; adb shell am force-stop ly.emad.khana; sleep 15; timeout 1200 adb shell am instrument -w -e debug false -e class ly.emad.khana.WordRenderTest $R | tee $O/word.txt; adb pull $F/word $O/; cat $O/word/log.txt; fi
+  fi
   # النسخة النهائية المضغوطة (R8): البناء يضيف إليها بابًا للتجربة في هذا الملف وحده، ولا يدخل النسخة المنشورة
   if [ -f apks/app-release-hook.apk ]; then
     adb uninstall ly.emad.khana.test; adb uninstall ly.emad.khana; adb logcat -c; adb install apks/app-release-hook.apk
