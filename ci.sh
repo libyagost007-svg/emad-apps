@@ -20,6 +20,8 @@ elif [ "$PART" = word ]; then
     adb push app/src/androidTest/assets/word/misc.docx $F/t.docx; adb shell chmod 666 $F/t.docx
     adb shell am start -W -n ly.emad.khana/.MainActivity --ez w2p true; sleep 25
     adb logcat -d | grep W2P > $O/release.txt; adb logcat -d | grep -E "AndroidRuntime|FATAL" | head -30 >> $O/release.txt; cat $O/release.txt; adb pull $F/t.pdf $O/word/release.pdf
+    adb shell input keyevent KEYCODE_HOME; sleep 20
+    { echo "== في الخلفية بعد التحويل"; adb shell top -b -n 1 -o %CPU,ARGS | grep -iE "ly.emad.khana|sandboxed_process" || echo "مش شغّال"; echo "== wakelock"; adb shell dumpsys power | grep -i "ly.emad.khana" || echo "ما فيش"; echo "== ملفات مؤقتة"; adb shell ls /data/data/ly.emad.khana/cache; } >> $O/release.txt 2>&1
     grep -q "W2P OK 2" $O/release.txt || echo "RELEASE FAILURES" >> $O/word.txt
   fi
 else

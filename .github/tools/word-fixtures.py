@@ -234,3 +234,34 @@ for st in ['Light Grid Accent 1','Medium Shading 1 Accent 2','Light List Accent 
 for st in ('List Bullet','List Number'): [d.add_paragraph(f'{st} item {k}',style=st) for k in range(3)]
 d.add_paragraph('Quoted text here',style='Intense Quote'); d.save(O+'/english.docx')
 d=base(); hf(d,'مستند طويل جدًا'); [par(d,('' if k%9 else 'عنوان فرعي ')+text(60+k%30,k+1),jc='both',b=k%9==0) for k in range(160)]; d.save(O+'/long.docx')
+NS=nsdecls('w','wp','a','r','pic')
+# 16) كما يكتبه Docx.fromSheets: صورة الصفحة خلف إطارات في أماكن ثابتة، صفحتان
+d=Document(); b=d.element.body
+for x in list(b): 
+    if x.tag!=qn('w:sectPr'): b.remove(x)
+s=d.sections[0]; s.page_width=Emu(11906*635); s.page_height=Emu(16838*635)
+for m in ('left_margin','right_margin','top_margin','bottom_margin','header_distance','footer_distance'): setattr(s,m,0)
+for x in d.styles.element.iter(qn('w:spacing')): x.set(qn('w:after'),'0'); x.set(qn('w:line'),'240')
+for n in (1,2):
+    p=d.add_paragraph(); r=p.add_run(); r.add_picture(pic(595,842,(90,90,90)),width=Emu(11906*635),height=Emu(16838*635)); inl=r._r.find('.//'+qn('wp:inline')); g=inl.find(qn('a:graphic'))
+    a=parse_xml(f'<wp:anchor {NS} distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="{n}" behindDoc="1" locked="1" layoutInCell="1" allowOverlap="1"><wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="page"><wp:posOffset>0</wp:posOffset></wp:positionH><wp:positionV relativeFrom="page"><wp:posOffset>0</wp:posOffset></wp:positionV><wp:extent cx="{11906*635}" cy="{16838*635}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapNone/><wp:docPr id="{n}" name="p"/><wp:cNvGraphicFramePr/></wp:anchor>'); a.append(g); inl.getparent().replace(inl,a)
+    p._p.get_or_add_pPr().append(E('w:spacing',before=0,after=0,line=20,lineRule='exact'))
+    for k in range(24):
+        q=d.add_paragraph(); pp=q._p.get_or_add_pPr(); pp.append(E('w:framePr',w=4000,h=400,hRule='exact',wrap='around',vAnchor='page',hAnchor='page',x=800+(k%2)*5000,y=1200+(k//2)*1100)); pp.append(E('w:spacing',before=0,after=0,line=400,lineRule='exact')); pp.append(E('w:ind',left=0,right=0)); pp.append(E('w:jc',val='right')); run(q,f'خانة رقم {k+1} صفحة {n}',size=13,font='Simplified Arabic')
+    if n==1: q=d.add_paragraph(); q._p.get_or_add_pPr().append(E('w:spacing',before=0,after=0)); q.add_run().add_break(WD_BREAK.PAGE)
+d.save(O+'/khana.docx')
+# 17) جدول عائم، مربع VML، خلايا مدموجة تعبر الصفحة، عنوان يلازم ما بعده، صف لا ينقسم
+d=base(); par(d,text(30,1)); t=tbl(d,2,[1500,1500]); [cell(t.cell(a,c),f'عائم {a}{c}') for a in(0,1) for c in(0,1)]; t._tbl.tblPr.insert(1,E('w:tblpPr',leftFromText=180,rightFromText=180,vertAnchor='text',horzAnchor='margin',tblpXSpec='left',tblpY=200))
+for k in range(2): par(d,text(60,k+4),jc='both')
+v=parse_xml(f'<w:r {nsdecls("w")} xmlns:v="urn:schemas-microsoft-com:vml"><w:pict><v:rect style="position:absolute;margin-left:20pt;margin-top:10pt;width:150pt;height:50pt;z-index:5" fillcolor="#ffffcc" strokecolor="red" strokeweight="1.5pt"><v:textbox><w:txbxContent><w:p><w:pPr><w:bidi/></w:pPr><w:r><w:rPr><w:rtl/></w:rPr><w:t>مربع قديم VML</w:t></w:r></w:p></w:txbxContent></v:textbox></v:rect></w:pict></w:r>'); p=par(d,text(40,8)); p._p.append(v)
+for k in range(5): par(d,text(45,k+14),jc='both')
+p=par(d,'عنوان يجب ألا يبقى وحيدًا في آخر الصفحة',b=True,size=18); p._p.pPr.insert(0,E('w:keepNext'))
+t=tbl(d,30,[2000,3500,3500]); a=t.cell(0,0).merge(t.cell(29,0)); cell(a,'عمود مدموج بطول الجدول')
+for r in range(30):
+    cell(t.cell(r,1),text(12,r)); cell(t.cell(r,2),str(r)); t.rows[r]._tr.get_or_add_trPr().append(E('w:cantSplit'))
+d.save(O+'/edge.docx')
+# 18) خلية أطول من صفحة، وفقرة أطول من صفحة، وكلمة طويلة بلا مسافات
+d=base(); t=tbl(d,2,[4500,4500]); cell(t.cell(0,0),text(700,5)); cell(t.cell(0,1),'قصير'); cell(t.cell(1,0),'بعده'); par(d,text(900,9),jc='both'); par(d,'W'*300,bidi=False); p=par(d); p.add_run().add_picture(pic(),width=Cm(30),height=Cm(40)); par(d,'النهاية'); d.save(O+'/tall.docx')
+# 19) صورة بصيغة لا يعرضها الهاتف: مكانها فارغ ويُبلَّغ عنها
+d=base(); par(d,'صورة EMF ثم صورة سليمة'); p=par(d); p.add_run().add_picture(pic(),width=Cm(4),height=Cm(3)); p.add_run().add_picture(pic(100,100),width=Cm(4),height=Cm(3)); d.save(O+'/lost_.docx')
+zi=zipfile.ZipFile(O+'/lost_.docx'); zo=zipfile.ZipFile(O+'/lost.docx','w',zipfile.ZIP_DEFLATED); [zo.writestr(n,b'\x01\x00\x00\x00'+bytes(200) if n.endswith('image1.png') else zi.read(n)) for n in zi.namelist()]; zo.close(); zi.close(); os.remove(O+'/lost_.docx')

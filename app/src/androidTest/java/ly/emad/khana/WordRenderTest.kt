@@ -73,6 +73,11 @@ class WordRenderTest {
         convert("hints.docx", 4) // خط بديل، والصفحات تبقى حيث قسمها Word
         convert("long.docx", 41)
     }
+    @Test fun i3_edges() {
+        convert("khana.docx", 2) // كما يكتبه Docx.fromSheets
+        convert("edge.docx", 5); convert("tall.docx", 9)
+        assertEquals(1, convert("lost.docx", 1).lost)
+    }
     @Test fun j_inject() { convert("inject.docx", 1) }
 
     @Test fun k_images() = runBlocking {
