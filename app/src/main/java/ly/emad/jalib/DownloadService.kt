@@ -116,8 +116,8 @@ class DownloadService : Service() {
         val j = Queue.get(j0.id) ?: return
         wake?.acquire(3 * 60 * 60 * 1000L)
         var last = 0L
-        val total = sessionDone + Queue.jobs.count { it.active }
-        val pos = if (total > 1) "${sessionDone + 1} من $total · " else ""
+        // «2 من 4» يتحسب كل مرة: الروابط اللي تنضاف وهالمقطع شغال تدخل في العدد
+        val pos = { val total = sessionDone + Queue.jobs.count { it.active }; if (total > 1) "${sessionDone + 1} من $total · " else "" }
         try {
             if (j.kind == Kind.IMAGE) {
                 // الصورة: تحميل مباشر لأعلى دقة، بلا المحرك
@@ -146,7 +146,7 @@ class DownloadService : Service() {
                     }
                     Queue.update(j.id, persist = false) { it.copy(progress = p.coerceIn(0f, 100f) / 100f, eta = eta, msg = stage) }
                     val title = Queue.get(j.id)?.title ?: j.title
-                    show(note(title, pos + if (p > 0) "${p.toInt()}%" else stage, p / 100f, j.id))
+                    show(note(title, pos() + if (p > 0) "${p.toInt()}%" else stage, p / 100f, j.id))
                 }
             }) }
             val f = dir.listFiles()?.filter { it.isFile && it.extension.lowercase() !in setOf("part", "ytdl", "vtt", "srt", "ass", "jpg", "webp", "png", "json", "temp") && !it.name.contains(".part") && !it.name.startsWith("in.") }
@@ -180,7 +180,7 @@ class DownloadService : Service() {
      * يحمّل صورة المنشور. روابط صور إنستغرام موقّعة وتنتهي بعد ساعات: لو الموقع رفض (403/404/410)،
      * نجيبوا رابط جديد من نفس المنشور ونعاودوا مرة.
      */
-    private fun image(j: Job, dir: File, pos: String): File {
+    private fun image(j: Job, dir: File, pos: () -> String): File {
         var link = j.imageUrl ?: throw IllegalStateException("الصورة ما عندهاش رابط")
         repeat(2) { attempt ->
             val c = (java.net.URL(link).openConnection() as java.net.HttpURLConnection).apply {
@@ -207,7 +207,7 @@ class DownloadService : Service() {
                         o.write(b, 0, n); got += n
                         val now = System.currentTimeMillis()
                         if (total > 0 && now - last > 400) { last = now; val p = got.toFloat() / total
-                            Queue.update(j.id, persist = false) { it.copy(progress = p, msg = "") }; show(note(j.title, pos + "${(p * 100).toInt()}%", p, j.id)) }
+                            Queue.update(j.id, persist = false) { it.copy(progress = p, msg = "") }; show(note(j.title, pos() + "${(p * 100).toInt()}%", p, j.id)) }
                     }
                 } }
                 check(got > 0 && (total <= 0 || got == total)) { "Connection reset: الصورة ما كملتش" }
