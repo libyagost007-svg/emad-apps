@@ -39,7 +39,7 @@ data class Adjust(val light: Float = 0f, val contrast: Float = 0f, val color: Fl
 class Shot(
     val sec: Float, val turn: Int = 0, val crop: Boolean = true, val filter: String? = null, val filterK: Float = 0f, val effect: String? = null, val effectK: Float = 0f, val beat: Float = 0f,
     val trans: List<Triple<String, Float, Int>> = emptyList(), val adjust: Adjust = Adjust(), val flip: Boolean = false
-)
+) { fun with(t: List<Triple<String, Float, Int>>, f: Boolean = flip) = Shot(sec, turn, crop, filter, filterK, effect, effectK, beat, t, adjust, f) }
 
 /** Draws a clip: fit into the frame, then filter, effect and transition, through two spare textures. One GL context only. */
 class Chain {
@@ -85,6 +85,11 @@ class Chain {
         passes.forEachIndexed { i, pass -> if (i == passes.lastIndex) pass(cur, out) else { val t = tex(spare, i % 2, w, h); pass(cur, t.fbo); cur = t.id } }
         GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, out); GLES20.glViewport(0, 0, w, h)
     }
+    /** Lays a see-through picture over what is already drawn in the bound framebuffer. */
+    fun over(tex: Int, w: Int, h: Int) {
+        val b = IntArray(1); GLES20.glGetIntegerv(GLES20.GL_FRAMEBUFFER_BINDING, b, 0); GLES20.glViewport(0, 0, w, h); GLES20.glEnable(GLES20.GL_BLEND); GLES20.glBlendFuncSeparate(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA, GLES20.GL_ONE, GLES20.GL_ONE)
+        val g = prog("copy") { "$H void main(){ gl_FragColor=texture2D(T,v); }" }; g.use(); g.setSamplerTexIdUniform("T", tex, 0); g.setFloatsUniformIfPresent("R", floatArrayOf(w.toFloat(), h.toFloat())); g.bindAttributesAndUniforms(); GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4); GLES20.glDisable(GLES20.GL_BLEND); GlUtil.checkGlError()
+    }
     private fun fitArgs(g: GlProgram, s: Shot, x: Float, y: Float, bars: Float) {
         g.setFloatsUniform("z", floatArrayOf(x, y)); g.setFloatsUniform("q", floatArrayOf(s.turn.mod(360) / 90f)); g.setFloatsUniform("f", floatArrayOf(if (s.flip) 1f else 0f)); g.setFloatsUniform("o", floatArrayOf(bars))
     }
@@ -103,26 +108,52 @@ class Chain {
 /** The project as it is right now. Look changes reach running players through here, with no rebuild. */
 class Live(@Volatile var tl: Timeline)
 
-fun shotAt(tl: Timeline, s: Timeline.Slot, ms: Long): Shot {
+fun shotAt(tl: Timeline, s: Timeline.Slot, ms: Long, joins: Boolean = true): Shot {
     val c = s.clip; val tr = ArrayList<Triple<String, Float, Int>>()
-    val top = s.i % 2 == 0; val next = tl.slots.getOrNull(s.i + 1)
-    if (s.transMs > 0 && ms < s.start + s.transMs && c.trans != null) tr += Triple(c.trans, ((ms - s.start) / s.transMs.toFloat()).coerceIn(0f, 1f), if (top) 1 else 3)
+    val top = s.i % 2 == 0; val next = if (joins) tl.slots.getOrNull(s.i + 1) else null
+    if (joins && s.transMs > 0 && ms < s.start + s.transMs && c.trans != null) tr += Triple(c.trans, ((ms - s.start) / s.transMs.toFloat()).coerceIn(0f, 1f), if (top) 1 else 3)
     if (next != null && next.transMs > 0 && ms >= next.start && next.clip.trans != null) tr += Triple(next.clip.trans, ((ms - next.start) / next.transMs.toFloat()).coerceIn(0f, 1f), if (top) 2 else 0)
     val m = tl.p.music
     return Shot(ms / 1000f, c.turn, c.crop, c.filter, c.filterK, c.effect, c.effectK, Sums.beat(m?.beats ?: emptyList(), m?.durMs ?: 0, ms), tr)
 }
 
-/** All of a clip's looks as one step in the video pipeline. */
-class ClipLook(private val live: Live, private val clipId: String, private val w: Int, private val h: Int) : GlEffect {
+/** The first moments of clips that open with a transition, ready before the preview reaches them. The preview then needs one decoder only. */
+class Coming(private val ctx: Context) {
+    class Reel(val step: Long, val pics: List<Bitmap>) { fun at(ms: Long): Bitmap? = pics.getOrNull((ms / step).toInt().coerceIn(0, maxOf(0, pics.size - 1))) }
+    private val reels = java.util.concurrent.ConcurrentHashMap<String, Reel>(); private val busy = java.util.concurrent.ConcurrentHashMap.newKeySet<String>(); private val exec = java.util.concurrent.Executors.newSingleThreadExecutor()
+    private fun key(c: Clip, ms: Long) = "${c.uri}|${c.inMs}|${c.speed}|$ms"
+    fun get(c: Clip, ms: Long): Reel? = reels[key(c, ms)]
+    /** Looks a few seconds ahead of [pos]; what lies far behind is let go. */
+    fun ready(tl: Timeline, pos: Long, then: () -> Unit) {
+        val want = tl.slots.filter { it.transMs > 0 && it.start + it.transMs >= pos && it.start < pos + 12_000 }.take(3); val keep = want.map { key(it.clip, it.transMs) }.toSet(); reels.keys.retainAll(keep)
+        for (s in want) { val k = key(s.clip, s.transMs); if (reels.containsKey(k) || !busy.add(k)) continue
+            runCatching { exec.execute { try {
+                val n = if (s.clip.photo) 1 else (s.transMs / 100).toInt().coerceIn(1, 12); val first = Media.frame(ctx, s.clip, s.clip.inMs, 640, true)
+                if (first != null) { reels[k] = Reel(s.transMs, listOf(first)); then(); if (n > 1) reels[k] = Reel(100, listOf(first) + (1 until n).map { Media.frame(ctx, s.clip, s.clip.inMs + (it * 100 * s.clip.speed).toLong(), 640, true) ?: first }) }
+            } finally { busy.remove(k) } } } }
+    }
+    fun close() { exec.shutdownNow(); reels.clear() }
+}
+
+/** All of a clip's looks as one step in the video pipeline. With [coming] (the preview) it also draws the next clip over this one's end. */
+class ClipLook(private val live: Live, private val clipId: String, private val w: Int, private val h: Int, private val coming: Coming? = null) : GlEffect {
     override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = object : BaseGlShaderProgram(useHdr, 1) {
-        val chain = Chain(); var iw = 0; var ih = 0
+        val chain = Chain(); var second: Chain? = null; var iw = 0; var ih = 0; var pic = 0; var held: Bitmap? = null; var side = 0; var sideFbo = 0
         override fun configure(a: Int, b: Int): Size { iw = a; ih = b; return Size(w, h) }
         override fun drawFrame(tex: Int, us: Long) {
-            try { val tl = live.tl; val s = tl.slot(clipId); lastUs = us; frames++
-                chain.draw(tex, iw, ih, w, h, if (s == null) Shot(0f) else shotAt(tl, s, us / 1000))
+            try { val tl = live.tl; val s = tl.slot(clipId); val ms = us / 1000; lastUs = us; frames++
+                if (s == null) { chain.draw(tex, iw, ih, w, h, Shot(0f)); return }
+                if (coming == null) { chain.draw(tex, iw, ih, w, h, shotAt(tl, s, ms)); return }
+                val n = tl.slots.getOrNull(s.i + 1)?.takeIf { it.transMs > 0 && ms >= it.start }; val b = n?.let { coming.get(it.clip, it.transMs)?.at(ms - it.start) }; val me = shotAt(tl, s, ms, false)
+                if (n == null || b == null) { chain.draw(tex, iw, ih, w, h, me); return }
+                val p = ((ms - n.start) / n.transMs.toFloat()).coerceIn(0f, 1f); chain.draw(tex, iw, ih, w, h, me.with(listOf(Triple(n.clip.trans!!, p, 0))))
+                val out = IntArray(1); GLES20.glGetIntegerv(GLES20.GL_FRAMEBUFFER_BINDING, out, 0)
+                if (held !== b) { if (pic != 0) GlUtil.deleteTexture(pic); pic = GlUtil.createTexture(b); held = b }; if (side == 0) { side = GlUtil.createTexture(w, h, false); sideFbo = GlUtil.createFboForTexture(side) }
+                val c2 = second ?: Chain().also { second = it }; GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, sideFbo); c2.draw(pic, b.width, b.height, w, h, shotAt(tl, n, ms, false).with(listOf(Triple(n.clip.trans, p, 1)), true))
+                GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, out[0]); c2.over(side, w, h)
             } catch (e: GlUtil.GlException) { throw VideoFrameProcessingException(e, us) }
         }
-        override fun release() { super.release(); chain.release() }
+        override fun release() { super.release(); chain.release(); second?.release(); runCatching { if (pic != 0) GlUtil.deleteTexture(pic); if (side != 0) { GlUtil.deleteFbo(sideFbo); GlUtil.deleteTexture(side) } } }
     }
     companion object { @Volatile var lastUs = 0L; @Volatile var frames = 0 }
 }

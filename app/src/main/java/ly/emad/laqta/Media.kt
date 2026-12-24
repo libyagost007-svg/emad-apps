@@ -52,7 +52,7 @@ object Media {
                 if (m.startsWith("video/")) { video = true; val t = if (f.containsKey(MediaFormat.KEY_COLOR_TRANSFER)) f.getInteger(MediaFormat.KEY_COLOR_TRANSFER) else 0; hdr = t == MediaFormat.COLOR_TRANSFER_HLG || t == MediaFormat.COLOR_TRANSFER_ST2084 }
                 if (m.startsWith("audio/")) audio = true
                 if (f.containsKey(MediaFormat.KEY_DURATION) && (m.startsWith("video/") || dur < 300)) dur = maxOf(dur, f.getLong(MediaFormat.KEY_DURATION) / 1000) }
-            if (!video) throw Bad("لا يحتوي هذا الملف على صورة")
+            if (!video) throw Bad(if (audio) "هذا ملف صوتي، أضفه من «الصوت»" else "تعذّر فتح المقطع، قد يكون الملف تالفًا")
             if (dur < 300) throw Bad("المقطع أقصر من أن يُحرَّر")
             return Clip(id(), uri.toString(), false, dur, 0, dur, hasAudio = audio, hdr = hdr)
         } finally { r.release(); x.release() }
@@ -66,11 +66,11 @@ object Media {
             .let { if (it.config != Bitmap.Config.ARGB_8888) it.copy(Bitmap.Config.ARGB_8888, true) else it }
     } catch (e: OutOfMemoryError) { throw Bad("الصورة أكبر من ذاكرة الهاتف") } catch (e: Exception) { throw Bad("تعذّر فتح الصورة، قد تكون تالفة") }
 
-    fun frame(c: Context, clip: Clip, ms: Long, px: Int): Bitmap? = runCatching {
+    fun frame(c: Context, clip: Clip, ms: Long, px: Int, exact: Boolean = false): Bitmap? = runCatching {
         if (clip.photo) photo(c, Uri.parse(clip.uri), px)
         else MediaMetadataRetriever().run { try { setDataSource(c, Uri.parse(clip.uri)); val w = extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)!!.toInt(); val h = extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)!!.toInt(); val rot = extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toInt() ?: 0
             val (a, b) = if (rot % 180 != 0) h to w else w to h; val k = min(1f, px.toFloat() / max(a, b))
-            getScaledFrameAtTime(ms * 1000, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, max(2, (a * k).toInt()), max(2, (b * k).toInt()))?.let { if (it.config != Bitmap.Config.ARGB_8888) it.copy(Bitmap.Config.ARGB_8888, false) else it } } finally { release() } }
+            getScaledFrameAtTime(ms * 1000, if (exact) MediaMetadataRetriever.OPTION_CLOSEST else MediaMetadataRetriever.OPTION_CLOSEST_SYNC, max(2, (a * k).toInt()), max(2, (b * k).toInt()))?.let { if (it.config != Bitmap.Config.ARGB_8888) it.copy(Bitmap.Config.ARGB_8888, false) else it } } finally { release() } }
     }.getOrNull()
 
     /** One channel of sound at [rate], from [fromMs] to [toMs]. Reads as it goes, so long files don't fill the memory. */

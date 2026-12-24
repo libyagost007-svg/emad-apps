@@ -58,6 +58,7 @@ object Fetch {
                     if (f != null && f.length() == m.bytes && f.renameTo(m.at(c))) { pref(c).edit().remove("dl_${m.name}").apply(); S.None } else { stop(c, m); S.Bad("وصل الملف ناقصًا، أعد التنزيل") } }
                 DownloadManager.STATUS_FAILED -> { val r = n(DownloadManager.COLUMN_REASON).toInt(); stop(c, m); S.Bad(if (r == DownloadManager.ERROR_INSUFFICIENT_SPACE) "المساحة غير كافية للمحرك" else "تعذّر التنزيل، تحقّق من الاتصال ثم أعد المحاولة") }
                 DownloadManager.STATUS_PAUSED -> S.Going(pct, if (n(DownloadManager.COLUMN_REASON).toInt() == DownloadManager.PAUSED_QUEUED_FOR_WIFI) "بانتظار شبكة Wi-Fi" else "بانتظار الاتصال")
+                DownloadManager.STATUS_PENDING -> S.Going(pct, "بانتظار الاتصال")
                 else -> S.Going(pct, null)
             }
         }

@@ -27,7 +27,7 @@ def give(f,to,kind):
 def send(u,m): sh(f'shell am start -W -a android.intent.action.SEND -d {u} -t {m} --eu android.intent.extra.STREAM {u} --grant-read-uri-permission -n {P}/.MainActivity')
 print(sh(f'install -r {sys.argv[1]}')); sh(f'shell pm grant {P} android.permission.POST_NOTIFICATIONS'); sh('logcat -c')
 v=give('a/s/speech.mp4','Movies/speech.mp4','video'); p=give('a/s/handbag.jpg','Pictures/handbag.jpg','images')
-sh('root'); time.sleep(3); sh('wait-for-device'); sh(f'shell am start -W -n {P}/.MainActivity'); time.sleep(2); D=f'/data/media/0/Android/data/{P}/files/speech'; sh(f'shell mkdir -p {D}'); sh(f'push model/ggml-small-q8_0.bin {D}/',300); own=sh(f'shell stat -c %U:%G /data/media/0/Android/data/{P}/files').strip(); sh(f'shell chown -R {own} {D}'); sh(f'shell chmod -R 777 {D}'); print(sh(f'shell ls -la {D}'))
+sh('root'); time.sleep(3); sh('wait-for-device'); sh(f'shell am start -W -n {P}/.MainActivity'); time.sleep(2); D=f'/data/media/0/Android/data/{P}/files/speech'; sh(f'shell mkdir -p {D}'); sh(f'push model/ggml-small-q8_0.bin {D}/',300); own=sh(f'shell stat -c %U:%G /data/media/0/Android/data/{P}/files').strip(); sh(f'shell chown -R {own} {D}'); sh(f'shell chmod -R 777 {D}'); print(sh(f'shell ls -la {D}')); sh('unroot'); time.sleep(3); sh('wait-for-device'); print(sh('shell id'))  # root may not hand out a file's permission
 send(v,'video/mp4'); find('قسّم هنا'); time.sleep(4); shot('s1_editor')
 tap('التأثيرات'); tap('نبضة',sec=60); tap('النص',exact=True); tap('كتابة الكلام'); tap('ابدأ الكتابة'); t=time.time()
 while time.time()-t<600:

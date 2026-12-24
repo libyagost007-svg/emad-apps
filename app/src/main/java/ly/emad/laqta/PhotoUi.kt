@@ -91,7 +91,7 @@ private fun place(w: Float, h: Float, bw: Int, bh: Int): Rect { val k = min(w / 
                 }
             }
         }
-        Box(Modifier.fillMaxWidth().height(142.dp).padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Box(Modifier.fillMaxWidth().height(158.dp).padding(horizontal = 16.dp, vertical = 8.dp)) {
             if (mask != null) Column(Modifier.fillMaxSize(), Arrangement.SpaceBetween) { Seg(listOf(false to "مسح الزائد", true to "إعادة الناقص"), adding) { adding = it }; Slide("حجم الفرشاة", brush, 0f..1f) { brush = it }; T("مرّر إصبعك على الحواف إن احتاجت إلى تعديل", size = 12, color = C.soft) }
             else when (tool) {
                 PTool.FILTER -> Column(Modifier.fillMaxSize(), Arrangement.SpaceBetween) { Tiles(vm, "filter", s.filter, "بلا") { x -> ph.edit { it.copy(filter = x) } }; Slide("القوة", s.k, 0f..1f, Modifier.height(40.dp), on = s.filter != null, start = { ph.mark() }) { v -> ph.set { it.copy(k = v) } } }

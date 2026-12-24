@@ -23,7 +23,7 @@ class FlowTest {
     private fun vm0() { java.io.File(c.filesDir, "photo-session.png").delete(); Exporter.state.value = ExportState.Idle }
     private fun film(vararg f: String) { a = Kit.open(Kit.send(*f.map { Kit.uri(it) }.toTypedArray())); Kit.until(60, "editor") { vm.screen == Screen.Video && vm.ready } }
     /** Every control must lie fully inside the screen. */
-    private fun fits(n: String, sheet: Boolean = false) { val w = dev.displayWidth; val h = dev.displayHeight; for (o in dev.findObjects(By.pkg("ly.emad.laqta").clickable(true))) { val r = o.visibleBounds; assertTrue("$n: ${o.contentDescription ?: o.text} $r", r.left >= 0 && r.right <= w && r.top >= 0 && r.bottom <= h && (dev.hasObject(By.text("إلغاء")) || sheet || (r.width() > 40 && r.height() > 40))) } }
+    private fun fits(n: String, sheet: Boolean = false) { val w = dev.displayWidth; val h = dev.displayHeight; for (o in dev.findObjects(By.pkg("ly.emad.laqta").clickable(true))) { val (r, d) = try { o.visibleBounds to (o.contentDescription ?: o.text) } catch (e: androidx.test.uiautomator.StaleObjectException) { continue }; assertTrue("$n: $d $r", r.left >= 0 && r.right <= w && r.top >= 0 && r.bottom <= h && (dev.hasObject(By.text("إلغاء")) || sheet || (r.width() > 40 && r.height() > 40))) } }
 
     @Test fun a_emptyHome() { a = Kit.open(); Kit.find("فيديو جديد"); assertTrue(Kit.has("لا مشاريع بعد")); fits("home"); Kit.shot("u01_home_empty"); Kit.tap("التراخيص"); Kit.find("MI-GAN"); Kit.shot("u02_about"); Kit.tap("MI-GAN"); SystemClock.sleep(500); dev.pressBack(); Kit.find("فيديو جديد") }
     @Test fun b_wholeVideo() {

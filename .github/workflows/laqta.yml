@@ -48,7 +48,7 @@ jobs:
           AAPT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/aapt
           "$AAPT" dump badging "$A" | grep -E "^package:|application-label:|uses-permission" | tee badging.txt
           grep -q "name='ly.emad.laqta'" badging.txt || { echo "::error::wrong package"; exit 1; }
-          if grep -qE "READ_MEDIA|EXTERNAL_STORAGE|QUERY_ALL|ACCESSIBILITY|BOOT" badging.txt; then echo "::error::a permission it should not have"; exit 1; fi
+          if grep -qE "ACCESS_NETWORK|READ_MEDIA|EXTERNAL_STORAGE|QUERY_ALL|ACCESSIBILITY|BOOT" badging.txt; then echo "::error::a permission it should not have"; exit 1; fi
           unzip -l "$A" | awk '{print $1,$4}' | sort -rn | head -14
           unzip -l "$A" | grep -q ' lib/arm64-v8a/' && ! unzip -l "$A" | grep -qE ' lib/(x86|armeabi)' && echo "arm64-v8a only"
       - name: Installs over the previous release (same key, higher version)
@@ -97,7 +97,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { part: edit, cls: EditTest, api: 34 }
+          - { part: edit, cls: "EditTest#a_joinThreeKinds,ly.emad.laqta.EditTest#c_crossfadeSound,ly.emad.laqta.EditTest#d_shapesAndFit,ly.emad.laqta.EditTest#e_turn,ly.emad.laqta.EditTest#f_speedAndVolume", api: 34 }
+          - { part: edit2, cls: "EditTest#b_everyTransitionBothWays", api: 34 }
+          - { part: edit3, cls: "EditTest#g_musicLoopsAndFades,ly.emad.laqta.EditTest#h_wordsAndLooks,ly.emad.laqta.EditTest#i_cancel,ly.emad.laqta.EditTest#j_oneFrameClipsAndLongList", api: 34 }
           - { part: edit36, cls: "EditTest#a_joinThreeKinds,ly.emad.laqta.EditTest#i_cancel,ly.emad.laqta.CaseTest#f_leavesDuringExport", api: 36 }
           - { part: preview, cls: PreviewTest, api: 34 }
           - { part: speech, cls: CaptionTest, api: 34 }

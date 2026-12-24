@@ -65,7 +65,7 @@ import kotlinx.coroutines.launch
         if (run) { val short = if (Runtime.getRuntime().availableProcessors() >= 8) 720 else 540; vm.preview = Preview(c.applicationContext, vm.live, short) { vm.playing = it.playing; vm.ready = it.ready; vm.viewError = it.error }.also { it.load(true, vm.pos) } }
         onDispose { vm.preview?.let { vm.pos = it.posMs.coerceAtMost(vm.tl.total); it.release() }; vm.preview = null; vm.playing = false; vm.ready = false }
     }
-    LaunchedEffect(vm.playing) { while (vm.playing) { vm.preview?.let { vm.pos = it.posMs }; delay(50) } }
+    LaunchedEffect(vm.playing) { var n = 0; while (vm.playing) { vm.preview?.let { vm.pos = it.posMs; if (n++ % 20 == 0) it.near() }; delay(50) } }
     val act = LocalActivity.current; val awake = vm.playing || hear is Hear.On
     DisposableEffect(awake) { val w = act?.window; if (awake) w?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); onDispose { w?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) } }
     BackHandler { if (sheet != null) sheet = null else vm.leave() }
@@ -73,7 +73,7 @@ import kotlinx.coroutines.launch
     val swap = rememberLauncherForActivityResult(PickVisualMedia()) { if (it != null) vm.replace(it) }
 
     Column(Modifier.fillMaxSize().systemBarsPadding()) {
-        Top(p.name, "${Sums.clock(vm.pos)} / ${Sums.clock(vm.tl.total)}", warn = when { vm.lost.isNotEmpty() -> "ملف أحد المقاطع لم يعد موجودًا في الهاتف. حدّده ثم استبدله أو احذفه."; vm.viewError != null -> vm.viewError; else -> null })
+        Top(p.name, "\u2066${Sums.clock(vm.pos)} / ${Sums.clock(vm.tl.total)}\u2069", warn = when { vm.lost.isNotEmpty() -> "ملف أحد المقاطع لم يعد موجودًا في الهاتف. حدّده ثم استبدله أو احذفه."; vm.viewError != null -> vm.viewError; else -> null })
         Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp), Alignment.Center) {
             Box(Modifier.aspectRatio(p.shape.w.toFloat() / p.shape.h, matchHeightConstraintsFirst = p.shape != Shape.WIDE).clip(RoundedCornerShape(10.dp)).background(Color.Black).clickable { vm.preview?.let { if (it.playing) it.pause() else it.play() } }.semantics { contentDescription = "المعاينة" }) {
                 if (run) key(p.shape) { AndroidView({ SurfaceView(it) }, Modifier.fillMaxSize(), update = { v -> vm.preview?.surface { pl -> pl.setVideoSurfaceView(v) } }) }
@@ -82,7 +82,7 @@ import kotlinx.coroutines.launch
             }
         }
         Spacer(Modifier.height(8.dp)); Strip(vm)
-        Box(Modifier.fillMaxWidth().height(142.dp).padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Box(Modifier.fillMaxWidth().height(158.dp).padding(horizontal = 16.dp, vertical = 8.dp)) {
             if (hear is Hear.On) Column(Modifier.fillMaxSize(), Arrangement.spacedBy(10.dp)) { T("جارٍ كتابة الكلام: ${(hear as Hear.On).pct}٪", size = 15, bold = true); Bar((hear as Hear.On).pct / 100f); T("أبقِ التطبيق مفتوحًا، يتوقف العمل مؤقتًا إذا غادرته", size = 12, color = C.soft); Soft("إيقاف", Modifier.fillMaxWidth(), "close", h = 42.dp) { vm.stopCaption() } }
             else when (vm.tool) { Tool.CUT -> CutPanel(vm) { swap.launch(anyMedia) }; Tool.SPEED -> SpeedPanel(vm); Tool.SOUND -> SoundPanel(vm); Tool.TEXT -> TextPanel(vm) { sheet = it }; Tool.FX -> FxPanel(vm); Tool.TRANS -> TransPanel(vm); Tool.SIZE -> SizePanel(vm) }
         }
