@@ -36,8 +36,12 @@ object FakeData {
     @Volatile var slowMs = 0L
     /** أسطر كيف Compose: كل سطر عنصر واحد بوصف واحد مدموج، بلا نصوص تحته. */
     @Volatile var merged = false
+    /** نفس شجرة أوتلوك 5.26 على تلفون عماد: أسطر تنضغط بلا ولا نص ولا وصف. */
+    @Volatile var blank = false
+    /** تجربة: نفس الأسطر العادية بس معلّمة «بيانات حساسة» (أندرويد 14) — هل تختفي نصوصها على مِرسال؟ */
+    @Volatile var sensitive = false
     fun reset() {
-        msgs.clear(); slowMs = 0; merged = false
+        msgs.clear(); slowMs = 0; merged = false; blank = false; sensitive = false
         val me = P("Emad Example", "emad.example@alwaha.test")
         for (k in 0 until 30) {
             val f = dir[k % dir.size]
@@ -73,12 +77,17 @@ class FakeInbox : Activity() {
             val it0 = items[p]
             if (it0 is String) return TextView(this@FakeInbox).apply { text = it0; textSize = 12f; setTextColor(Color.GRAY); setPadding(24, 14, 24, 4) }
             val m = it0 as FakeData.Msg
+            if (FakeData.blank) return object : View(this@FakeInbox) {
+                val pt = android.graphics.Paint().apply { textSize = 34f; color = Color.BLACK }
+                override fun onDraw(cv: android.graphics.Canvas) { cv.drawText(m.from.name, 24f, 44f, pt); cv.drawText(m.subject, 24f, 90f, pt); cv.drawText(m.time, 24f, 136f, pt) }
+            }.apply { minimumHeight = 200; layoutParams = android.widget.AbsListView.LayoutParams(-1, 200) }
             if (FakeData.merged) return object : View(this@FakeInbox) {
                 val pt = android.graphics.Paint().apply { textSize = 34f; color = Color.BLACK }
                 override fun onDraw(cv: android.graphics.Canvas) { cv.drawText(m.from.name, 24f, 44f, pt); cv.drawText(m.subject, 24f, 90f, pt); cv.drawText(m.time, 24f, 136f, pt) }
             }.apply { minimumHeight = 160; layoutParams = android.widget.AbsListView.LayoutParams(-1, 160)
                 contentDescription = (if (m.unread) "غير مقروءة، " else "") + m.from.name + "، " + m.subject + "، " + m.body.lines().first() + "، " + m.time }
-            val r = LinearLayout(this@FakeInbox).apply { orientation = LinearLayout.VERTICAL; setPadding(24, 18, 24, 18) }
+            val r = LinearLayout(this@FakeInbox).apply { orientation = LinearLayout.VERTICAL; setPadding(24, 18, 24, 18)
+                if (FakeData.sensitive && android.os.Build.VERSION.SDK_INT >= 34) accessibilityDataSensitive = View.ACCESSIBILITY_DATA_SENSITIVE_YES }
             if (m.unread) r.addView(TextView(this@FakeInbox).apply { text = "غير مقروءة"; textSize = 9f; setTextColor(Color.BLUE) })
             r.addView(TextView(this@FakeInbox).apply { text = m.from.name; setTypeface(null, if (m.unread) Typeface.BOLD else Typeface.NORMAL) })
             r.addView(TextView(this@FakeInbox).apply { text = m.time; setTextColor(Color.GRAY) })

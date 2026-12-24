@@ -481,16 +481,16 @@ fun Modifier.onFocus(f: () -> Unit) = this.then(Modifier.onFocusChanged { if (it
             !outlook -> GoldButton("نزّل أوتلوك", Icons.Rounded.Download) { Outlook.store(c) }
             !auto -> GoldButton("شغّل مِرسال في إمكانية الوصول", Icons.Rounded.Settings) { AutoSend.openSettings(c) }
             SendService.me == null -> GoldButton("طفّي مِرسال وشغّله في إمكانية الوصول", Icons.Rounded.Settings) { AutoSend.openSettings(c) }
-            Mail.lastProblem != null -> GoldButton("افتح أوتلوك نفسه", Icons.Rounded.OpenInNew) { Bridge.launchInbox(c) }
+            Mail.lastProblem != null || Mail.hidden(c) -> GoldButton("افتح أوتلوك نفسه", Icons.Rounded.OpenInNew) { Bridge.launchInbox(c) }
             else -> GoldButton("افتح البريد", Icons.Rounded.Mail) { if (!Mail.start(c)) Nav.say("ما قدرناش نفتحوا البريد، عاود", true) }
         }
         if (outlook && auto && SendService.me != null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (Mail.lastProblem != null) LineButton("عاود البريد", Icons.Rounded.Refresh, Modifier.weight(1f), color = Ink) { Mail.lastProblem = null; if (!Mail.start(c)) Nav.say("ما قدرناش نفتحوا البريد، عاود", true) }
+            if (Mail.lastProblem != null || Mail.hidden(c)) LineButton("عاود البريد", Icons.Rounded.Refresh, Modifier.weight(1f), color = Ink) { Mail.lastProblem = null; Mail.setHidden(c, false); if (!Mail.start(c)) Nav.say("ما قدرناش نفتحوا البريد، عاود", true) }
             else LineButton("افتح أوتلوك نفسه", Icons.Rounded.OpenInNew, Modifier.weight(1f), color = Ink) { Bridge.launchInbox(c) }
             LineButton(if (Probe.running) "قاعد نفحصوا…" else "افحص أوتلوك", Icons.Rounded.Search, Modifier.weight(1f), color = Ink, enabled = !Probe.running) { Probe.run(c) }
         } else LineButton("افتح أوتلوك نفسه", Icons.Rounded.OpenInNew, color = Ink) { Bridge.launchInbox(c) }
     }) {
-        Mail.lastProblem?.let { p -> IceCard(fill = Color(0xFFFFF4E5)) {
+        (Mail.lastProblem ?: if (Mail.hidden(c)) "أوتلوك على تلفونك ما يعطيش نص الرسايل للتطبيقات الثانية." else null)?.let { p -> IceCard(fill = Color(0xFFFFF4E5)) {
             Text("البريد ما خدمش على أوتلوك متاعك", fontWeight = FontWeight.Bold, color = Bad)
             Text(p, color = Ink, fontSize = 13.sp)
             Text("الإذونات والمسح يبعتوا عادي. اقرا بريدك في أوتلوك نفسه، و«افحص أوتلوك» يسجّل شكل شاشته بلا أي نص باش نصلّحوا القراية.", color = Sub, fontSize = 13.sp)

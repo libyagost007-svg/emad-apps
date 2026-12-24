@@ -23,7 +23,7 @@ open class Base {
         UiDevice.getInstance(ins)
     }
     open val tag = "t"
-    private val out by lazy { File(c.getExternalFilesDir(null), "shots").apply { mkdirs() } }
+    val out by lazy { File(c.getExternalFilesDir(null), "shots").apply { mkdirs() } }
     private var n = 0
     fun shot(s: String) { runCatching { dev.takeScreenshot(File(out, "%s_%02d_%s.png".format(java.util.Locale.US, tag, n++, s)), 1f, 85) } }
     fun sh(cmd: String): String = dev.let { ins.getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES) }.executeShellCommand(cmd).let { p -> android.os.ParcelFileDescriptor.AutoCloseInputStream(p).use { it.readBytes().decodeToString() } }

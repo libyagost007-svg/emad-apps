@@ -96,7 +96,7 @@ object MTabs { var cur by mutableIntStateOf(0) }
         Row(Modifier.fillMaxWidth().navigationBarsPadding().height(66.dp)) {
             items.forEach { (t, ic, i) ->
                 val on = i == cur; val col by animateColorAsState(if (on) GoldDeep else Mute, label = "tab")
-                Column(Modifier.weight(1f).fillMaxHeight().press { if (i == 1 && Mail.ready(c) && Mail.lastProblem == null) Mail.start(c) else if (MTabs.cur != i) { MTabs.cur = i; Nav.home() } }.semantics { contentDescription = t }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                Column(Modifier.weight(1f).fillMaxHeight().press { if (i == 1 && Mail.ready(c) && Mail.lastProblem == null && !Mail.hidden(c)) Mail.start(c) else if (MTabs.cur != i) { MTabs.cur = i; Nav.home() } }.semantics { contentDescription = t }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                     Box(Modifier.width(28.dp).height(3.dp).clip(RoundedCornerShape(2.dp)).background(if (on) GoldDeep else Color.Transparent))
                     Spacer(Modifier.height(7.dp)); Icon(ic, null, tint = col, modifier = Modifier.size(25.dp)); Text(t, fontSize = 12.sp, color = col, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal)
                 }

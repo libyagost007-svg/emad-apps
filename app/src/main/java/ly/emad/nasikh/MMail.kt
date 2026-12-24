@@ -130,7 +130,7 @@ object Mail {
         on = true; s.watch(true)
         act("نفتحوا أوتلوك…") {
             if (!Bridge.launchInbox(c)) { fail(c, "ما قدرناش نفتحوا أوتلوك"); return@act }
-            if (!Bridge.until(9000) { Bridge.listNode() != null && Bridge.readRows().isNotEmpty() }) {
+            if (!Bridge.until(9000) { Bridge.listNode() != null && (Bridge.readRows().isNotEmpty() || Bridge.textlessRows()) }) {
                 readList()
                 if (rows.isEmpty()) {
                     // نحفظوا شكل شاشة أوتلوك وهي تحت مِرسال (أنواع ومكان بس، بلا نصوص) للفحص
@@ -138,10 +138,22 @@ object Mail {
                     fail(c, "ما قدرناش نقروا قايمة الرسايل من أوتلوك على تلفونك. سكّرنا البريد باش ما يغطيش الشاشة."); return@act
                 }
             }
+            if (Bridge.readRows().isEmpty() && Bridge.textlessRows()) {
+                // أوتلوك فتح والرسايل قدامه، بس ما يعطيش نصها لمِرسال: نخلّوك في أوتلوك نفسه، ونتذكروا لين يتحدّث أوتلوك
+                SendService.me?.let { Probe.under = Probe.capture(it, "تحت غطاء مِرسال") }
+                setHidden(c, true)
+                lastProblem = "أوتلوك على تلفونك ما يعطيش نص الرسايل للتطبيقات الثانية، فخلّيناك في أوتلوك نفسه تقرا بريدك."
+                why = "أسطر بلا نص"; end(c, null, quiet = true); return@act
+            }
             readList()
         }
         return true
     }
+
+    /** أوتلوك يخبّي نص الرسايل: نتذكروها مع رقم نسخة أوتلوك (لو تحدّث نعاودوا نجرّبوا). */
+    private fun ov(c: Context) = runCatching { androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(c.packageManager.getPackageInfo(Outlook.pkg, 0)) }.getOrDefault(-1L)
+    fun hidden(c: Context): Boolean { val p = c.getSharedPreferences("mail", Context.MODE_PRIVATE); return p.getLong("hiddenFor", -2L) == ov(c) }
+    fun setHidden(c: Context, on: Boolean) { c.getSharedPreferences("mail", Context.MODE_PRIVATE).edit().putLong("hiddenFor", if (on) ov(c) else -2L).apply() }
 
     /** دليل الشغل من نموذج الإذن: نفتحوا رسالة فاضية في أوتلوك ونستعملوا اقتراحاته، وبعدين نتجاهلوها. */
     fun startPick(c: Context, done: (List<MLogic.Person>) -> Unit): Boolean {

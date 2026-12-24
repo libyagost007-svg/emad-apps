@@ -149,6 +149,16 @@ object Bridge {
         return out.filter { r -> MLogic.folderNames.none { it.equals(r.row.sender, true) } }
     }
 
+    /**
+     * قايمة الوارد موجودة وأسطرها تنضغط، بس بلا أي نص (كيف أوتلوك 5.26 على تلفون عماد):
+     * أوتلوك ما يعطيش نص الرسايل لمِرسال، فما نقدروش نعرضوها.
+     */
+    fun textlessRows(): Boolean {
+        val l = listNode() ?: return false
+        val kids = (0 until l.childCount).mapNotNull { l.getChild(it) }.filter { it.isClickable || it.collectionItemInfo != null }
+        return kids.size >= 3 && kids.all { strings(it).isEmpty() }
+    }
+
     fun scrollMore(): Boolean = listNode()?.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD) ?: false
     fun scrollTop(): Boolean { var k = 0; while (k < 15 && listNode()?.performAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD) == true) k++; return k > 0 }
 

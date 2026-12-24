@@ -66,6 +66,19 @@ object Probe {
         if (n.isClickable) append('c'); if (n.isLongClickable) append('l'); if (n.isScrollable) append('s'); if (n.isFocusable) append('f')
         if (n.isEditable) append('e'); if (n.isCheckable) append('k'); if (n.isSelected) append('S'); if (!n.isVisibleToUser) append('-')
         if (Build.VERSION.SDK_INT >= 28 && n.isHeading) append('h'); if (!n.isImportantForAccessibility) append('n')
+        // محمي: أوتلوك معلّمه «بيانات حساسة» ما تنعطاش إلا لأدوات إمكانية الوصول (أندرويد 14 وفوق)
+        if (Build.VERSION.SDK_INT >= 34 && n.isAccessibilityDataSensitive) append('P')
+    }
+    /** حقول ثانية ممكن يكون فيها النص (كلها متبدّلة بطولها). */
+    private fun more(n: AccessibilityNodeInfo): String = buildString {
+        if (Build.VERSION.SDK_INT >= 30) { val st = mask(n.stateDescription); if (st.isNotEmpty()) append(" st=").append(st) }
+        if (Build.VERSION.SDK_INT >= 28) { val pt = mask(n.paneTitle); if (pt.isNotEmpty()) append(" pane=").append(pt); val tt = mask(n.tooltipText); if (tt.isNotEmpty()) append(" tip=").append(tt) }
+        if (Build.VERSION.SDK_INT >= 34) { val ct = mask(n.containerTitle); if (ct.isNotEmpty()) append(" box=").append(ct) }
+        val ex = n.extras?.keySet()?.filter { !it.startsWith("android.view.accessibility.") || true }?.map { it.substringAfterLast('.') }.orEmpty()
+        if (ex.isNotEmpty()) append(" x=").append(ex.joinToString(","))
+        val ed = n.availableExtraData.orEmpty(); if (ed.isNotEmpty()) append(" xd=").append(ed.joinToString(",") { it.substringAfterLast('.') })
+        val acts = n.actionList.orEmpty().filter { it.id !in setOf(AccessibilityNodeInfo.ACTION_CLICK, AccessibilityNodeInfo.ACTION_LONG_CLICK, AccessibilityNodeInfo.ACTION_FOCUS, AccessibilityNodeInfo.ACTION_CLEAR_FOCUS, AccessibilityNodeInfo.ACTION_SELECT, AccessibilityNodeInfo.ACTION_CLEAR_SELECTION, AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, AccessibilityNodeInfo.ACTION_CLEAR_ACCESSIBILITY_FOCUS) }
+        if (acts.isNotEmpty()) append(" act=").append(acts.joinToString(",") { a -> a.label?.let { mask(it) } ?: "#${a.id}" })
     }
 
     fun capture(s: AccessibilityService, label: String): String {
@@ -100,11 +113,19 @@ object Probe {
             if (t.isNotEmpty()) out.append(" t=").append(t)
             if (ds.isNotEmpty()) out.append(" d=").append(ds)
             if (hint.isNotEmpty()) out.append(" hint=").append(hint)
+            out.append(more(n))
             out.append(" ch=").append(n.childCount).append('\n')
             for (i in 0 until n.childCount) n.getChild(i)?.let { walk(it, d + 1) }
         }
         roots.forEach { walk(it, 0) }
         if (count > 2500) out.append("…(وقفنا عند 2500 عنصر)\n")
+        // تجربة: أول سطر في القايمة، نحطوا عليه تركيز إمكانية الوصول ونعاودوا نقروه
+        Bridge.listNode()?.let { l -> (0 until l.childCount).mapNotNull { l.getChild(it) }.firstOrNull { it.isClickable || it.collectionItemInfo != null } }?.let { row ->
+            row.performAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS); Thread.sleep(400); row.refresh()
+            val kids = (0 until row.childCount).mapNotNull { row.getChild(it)?.also { k -> k.refresh() } }
+            out.append("أول سطر بعد التركيز: t=${mask(row.text)} d=${mask(row.contentDescription)}${more(row)} أولاده=").append(kids.joinToString(" | ") { "t=${mask(it.text)} d=${mask(it.contentDescription)}${flags(it)}" }).append('\n')
+            row.performAction(AccessibilityNodeInfo.ACTION_CLEAR_ACCESSIBILITY_FOCUS)
+        }
         out.append("قراية مِرسال: قايمة=${if (Bridge.listNode() != null) "لقيناها" else "ما لقيناهاش"}، أسطر=${Bridge.readRows().size}\n")
         return out.toString()
     }
@@ -114,6 +135,9 @@ object Probe {
         val mv = runCatching { c.packageManager.getPackageInfo(c.packageName, 0).versionName }.getOrNull() ?: "؟"
         append("فحص أوتلوك من مِرسال $mv\n")
         append("الجهاز: ${Build.MANUFACTURER} ${Build.MODEL} · أندرويد ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}) · أوتلوك $ov\n")
+        val am = c.getSystemService(Context.ACCESSIBILITY_SERVICE) as android.view.accessibility.AccessibilityManager
+        append("قراية الشاشة (TalkBack وأمثالها): ${if (am.isTouchExplorationEnabled) "شغّالة" else "طافية"} · مِرسال مش أداة إمكانية وصول\n")
+        append("الحروف: P محمي (حساس)، n مش مهم، c ينضغط، s يتمرر، e خانة كتابة، - مش باين.\n")
         append("كل نص متبدّل بطوله ونوع حروفه: [12ع] عربي، [8L] لاتيني، [3#] أرقام، [10م] مخلوط، @ فيه إيميل.\n\n")
     }
 
@@ -127,11 +151,18 @@ object Probe {
             try {
                 s.windowsOn()
                 if (Bridge.launchInbox(c)) {
-                    Bridge.until(6000) { Bridge.roots().isNotEmpty() }; delay(2500)
+                    // نستنوا لين أوتلوك هو اللي قدّام (المرة اللي فاتت سجلنا قبل ما يبان)
+                    Bridge.until(10000) { frontIsOutlook(s) && Bridge.listNode() != null }; delay(2000)
                     sb.append(capture(s, "الوارد، بدون غطاء")).append('\n')
                     if (Bridge.launchCompose(c)) {
-                        Bridge.until(5000) { Bridge.isCompose() }; delay(1500)
+                        Bridge.until(8000) { frontIsOutlook(s) && Bridge.isCompose() }; delay(1500)
                         sb.append(capture(s, "رسالة جديدة فاضية، بدون غطاء")).append('\n')
+                        // قايمة اقتراحات المستلمين: نكتبوا حرفين في «إلى»، نسجلوا الشكل، ونمسحوهم
+                        Bridge.field(Bridge.F.TO)?.let { f ->
+                            Bridge.setText(f, "al"); delay(2500)
+                            sb.append(capture(s, "اقتراحات «إلى» بعد حرفين")).append("اقتراحات قرأها مِرسال: ${Bridge.suggestions(Bridge.field(Bridge.F.TO)).size}\n\n")
+                            Bridge.field(Bridge.F.TO)?.let { Bridge.setText(it, "") }; delay(500)
+                        }
                         s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK); delay(600)
                         if (Bridge.isCompose()) s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
                     }
@@ -143,6 +174,8 @@ object Probe {
             Nav.go(Scr.MProbe)
         }
     }
+
+    private fun frontIsOutlook(s: AccessibilityService) = runCatching { s.windows.firstOrNull { it.isActive && it.type == AccessibilityWindowInfo.TYPE_APPLICATION }?.root?.packageName?.toString() == Outlook.pkg }.getOrDefault(false)
 
     fun share(c: Context) {
         val t = report ?: return

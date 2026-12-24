@@ -2,6 +2,7 @@ package ly.emad.nasikh
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.*
+import java.io.File
 import org.junit.FixMethodOrder
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -167,6 +168,36 @@ class MailTest : Base() {
         tap("افحص أوتلوك"); until(40000, "الفحص ما كملش") { Probe.report != null && !Probe.running }; Thread.sleep(800); shot("probe")
         val t = Probe.report!!
         assertTrue("فيه نوافذ", t.contains("W app أوتلوك")); assertTrue("فيه أزرار أوتلوك", t.contains("account_button"))
+        for (bad in listOf("Amal", "Example", "تخويل", "alwaha", "موضوع تجريبي")) assertFalse("الفحص فيه نص: $bad", t.contains(bad))
+        ins.runOnMainSync { Mail.lastProblem = null }
+    }
+
+    /** أوتلوك اللي أسطره بلا نص (كيف تلفون عماد): ما نغطوش؛ نخلّوه في أوتلوك نفسه ونقولوله ليش، والمرة الجاية «البريد» ما يجربش. */
+    @Test fun m21_textlessRowsStayInOutlook() {
+        service(true); fresh(); FakeData.blank = true; val o0 = FakeInbox.opened
+        tap("البريد")
+        until(20000, "ما رجعش لأوتلوك نفسه") { !Mail.on && !Overlay.shown && Mail.hidden(c) }
+        assertTrue("أوتلوك (التجريبي) قدّامه", FakeInbox.opened > o0); assertTrue(Mail.lastProblem!!.contains("ما يعطيش نص"))
+        Thread.sleep(800); shot("textless")
+        fresh(); FakeData.blank = true; tap("البريد"); Thread.sleep(1500); assertFalse("المرة الجاية ما يفتحش الغطاء", Mail.on || Overlay.shown)
+        need("أوتلوك على تلفونك ما يعطيش نص الرسايل"); shot("textless_home")
+        ins.runOnMainSync { Mail.setHidden(c, false) }
+    }
+    /** تجربة (ما تطيحش): أسطر عادية معلّمة «حساسة». نسجلوا شن يشوف مِرسال، باش نقارنوه بملف التلفون. */
+    @Test fun m22_sensitiveRowsExperiment() {
+        service(true); fresh(); FakeData.sensitive = true
+        ins.runOnMainSync { Bridge.launchInbox(c) }; Thread.sleep(4000)
+        val s = SendService.me!!; var t = ""
+        ins.runOnMainSync { t = Probe.capture(s, "تجربة: أسطر معلّمة حساسة") + "أسطر قرأها مِرسال: ${Bridge.readRows().size} · بلا نص: ${Bridge.textlessRows()}\n" }
+        File(out, "sensitive_rows.txt").writeText(t); shot("sensitive")
+    }
+    /** الفحص الجديد: يستنى أوتلوك قدّام، يسجل الوارد والكتابة واقتراحات «إلى»، وبلا نصوص. */
+    @Test fun m23_probeV2() {
+        service(true); fresh(); FakeData.blank = true; ins.runOnMainSync { MTabs.cur = 1; Nav.home(); Mail.lastProblem = "تجربة" }; Thread.sleep(800)
+        tap("افحص أوتلوك"); until(60000, "الفحص ما كملش") { Probe.report != null && !Probe.running }; Thread.sleep(800)
+        val t = Probe.report!!; File(out, "probe_v2.txt").writeText(t)
+        assertTrue("الوارد انسجل وأوتلوك قدّام", t.substringAfter("== الوارد، بدون غطاء").substringBefore("==").contains("W app أوتلوك"))
+        assertTrue("اقتراحات «إلى»", t.contains("اقتراحات «إلى» بعد حرفين")); assertTrue("تجربة التركيز", t.contains("أول سطر بعد التركيز"))
         for (bad in listOf("Amal", "Example", "تخويل", "alwaha", "موضوع تجريبي")) assertFalse("الفحص فيه نص: $bad", t.contains(bad))
         ins.runOnMainSync { Mail.lastProblem = null }
     }
