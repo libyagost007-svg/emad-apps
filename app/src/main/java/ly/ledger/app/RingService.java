@@ -111,13 +111,15 @@ public class RingService extends Service {
         return b;
     }
 
+    private int lastStart;
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
+        lastStart = startId;
         if (intent != null && ACTION_STOP.equals(intent.getAction())) { finish(false); return START_NOT_STICKY; }
         if (intent == null) { stopSelf(); return START_NOT_STICKY; }
-        String before = callId;
-        if (before != null) {                                  // the caller hung up and called again at once: the new call takes the place of the old one
+        String before = callId; boolean same = before != null && before.equals(intent.getStringExtra(EXTRA_ID));   // the page and the push at the same moment
+        if (before != null && !same) {                                  // the caller hung up and called again at once: the new call takes the place of the old one
             silence(); getSystemService(NotificationManager.class).cancel(Notify.id("call", before));
-            if (!before.equals(intent.getStringExtra(EXTRA_ID))) sendBroadcast(new Intent(ACTION_RING_ENDED).setPackage(getPackageName()).putExtra(EXTRA_ID, before));
+            sendBroadcast(new Intent(ACTION_RING_ENDED).setPackage(getPackageName()).putExtra(EXTRA_ID, before));
         }
         callId = intent.getStringExtra(EXTRA_ID); caller = intent.getStringExtra(EXTRA_NAME);
         String mode = intent.getStringExtra(EXTRA_MODE);
@@ -125,8 +127,11 @@ public class RingService extends Service {
         byPhone = getSystemService(NotificationManager.class).getCurrentInterruptionFilter() > NotificationManager.INTERRUPTION_FILTER_ALL;
         Notification n = builder(this, callId, mode, caller, byPhone ? Notify.CH_RING_SOUND : Notify.CH_RING, byPhone).build();
         if (byPhone) n.flags |= Notification.FLAG_INSISTENT;
-        if (Build.VERSION.SDK_INT >= 34) startForeground(Notify.id("call", callId), n, ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL);
-        else startForeground(Notify.id("call", callId), n);
+        try {
+            if (Build.VERSION.SDK_INT >= 34) startForeground(Notify.id("call", callId), n, ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL);
+            else startForeground(Notify.id("call", callId), n);
+        } catch (Exception e) { LedgerApplication.saveCrash(this, e); fallback(this, callId, mode, caller); callId = null; stopSelf(startId); return START_NOT_STICKY; }
+        if (same) return START_NOT_STICKY;                       // already ringing for it
         ringingId = callId; startedAt = System.currentTimeMillis();
         alert();
         if (thread == null) { thread = new HandlerThread("ring-poll"); thread.start(); bg = new Handler(thread.getLooper()); }
@@ -203,7 +208,7 @@ public class RingService extends Service {
         if (id != null) getSystemService(NotificationManager.class).cancel(Notify.id("call", id));
         if (tellScreen || id != null) sendBroadcast(new Intent(ACTION_RING_ENDED).setPackage(getPackageName()).putExtra(EXTRA_ID, id));
         stopForeground(STOP_FOREGROUND_REMOVE);
-        stopSelf();
+        stopSelf(lastStart);                                     // a new call that is starting right now is not stopped with the old one
     }
 
     @Override public void onDestroy() {
