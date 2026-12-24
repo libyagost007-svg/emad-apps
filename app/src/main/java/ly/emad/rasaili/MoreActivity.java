@@ -50,6 +50,7 @@ public class MoreActivity extends Activity {
             case "lines": linesScreen(); break;
             case "counter": counterScreen(); break;
             case "reports": reportsScreen(); break;
+            case "names": namesScreen(); break;
             case "quick": quick(); break;
             case "commands": commands(); break;
             case "chat": chatSettings(); break;
@@ -102,12 +103,14 @@ public class MoreActivity extends Activity {
         c4.addView(Ui.divider(this));
         c4.addView(Ui.item(this, "سجل التسليم", "كل الرسائل المرسلة بوقت الإرسال والحالة ووقت التسليم", v -> { DLogUi.reset(); go("dlog"); }));
         c4.addView(Ui.divider(this));
-        String crState = !Prefs.on(this, CallReply.ON, true) ? "مطفي" : CallReply.ready(this) ? "شغّال · بتقرير تسليم" : "يحتاج أذونات";
-        c4.addView(Ui.item(this, "رفض المكالمات برسالة", "زر فوق المكالمة الواردة يرفضها ويبعت الرد من رسائلي · " + crState, v -> go("callreply")));
+        String crState = !Prefs.on(this, CallReply.ON, true) ? "متوقف" : CallReply.ready(this) ? "يعمل · مع تقرير تسليم" : "يحتاج أذونات";
+        c4.addView(Ui.item(this, "رفض المكالمات برسالة", "زر فوق المكالمة الواردة يرفضها ويرسل الرد من رسائلي · " + crState, v -> go("callreply")));
         c4.addView(Ui.divider(this));
         c4.addView(Ui.item(this, "التقارير والإحصائيات", "المرسلة والواردة والفاشلة لكل خط وكل فئة وكل يوم", v -> go("reports")));
         c4.addView(Ui.divider(this));
-        c4.addView(Ui.item(this, "رصيد الخطوط", "الرصيد والباقات وتذكير قبل ما تنتهي", v -> go("lines")));
+        c4.addView(Ui.item(this, "أسماء الخطوط", "سمِّ كل خط داخل رسائلي فقط، وتبقى أسماء الجوال كما هي", v -> go("names")));
+        c4.addView(Ui.divider(this));
+        c4.addView(Ui.item(this, "رصيد الخطوط", "الرصيد والباقات وتذكير قبل انتهائها", v -> go("lines")));
         c4.addView(Ui.divider(this));
         c4.addView(Ui.item(this, "حظر الأرقام والأرقام العشوائية", null, v -> {
             try { startActivity(((android.telecom.TelecomManager) getSystemService(TELECOM_SERVICE)).createManageBlockedNumbersIntent()); }
@@ -146,12 +149,12 @@ public class MoreActivity extends Activity {
     private void chatSettings() {
         LinearLayout body = Ui.settingsScreen(this, "ضبط الدردشة");
         LinearLayout c3 = Ui.card(this);
-        c3.addView(Ui.item(this, "خط الإرسال الافتراضي", Sims.name(this, Sims.roamingLine(this)) + " (خط التجوال)", v -> {
+        c3.addView(Ui.item(this, "خط الإرسال الافتراضي", Sims.name(this, Sims.roamingLine(this)), v -> {
             List<Sims.Line> lines = Sims.lines(this);
             if (lines.isEmpty()) { Ui.toast(this, "لا توجد خطوط أو لم يُمنح إذن الهاتف"); return; }
             String[] n = new String[lines.size()];
             for (int i = 0; i < n.length; i++) n[i] = lines.get(i).name;
-            Ui.choose(this, "خط التجوال", n, i -> { Prefs.get(this).edit().putInt("roam_sub", lines.get(i).id).apply(); show(); });
+            Ui.choose(this, "خط الإرسال الافتراضي", n, i -> { Prefs.get(this).edit().putInt("roam_sub", lines.get(i).id).apply(); show(); });
         }));
         c3.addView(Ui.divider(this));
         c3.addView(Ui.item(this, "الرسائل المجدولة", "مرة واحدة، أو تتكرر كل يوم وأسبوع وشهر وسنة، وبالهجري", v -> go("scheduled")));
@@ -162,10 +165,10 @@ public class MoreActivity extends Activity {
         body.addView(c3);
         body.addView(Ui.section(this, "الإرسال والتسليم"));
         LinearLayout cs = Ui.card(this);
-        cs.addView(Ui.toggle(this, "تأكيد الخط قبل الإرسال", "يسألك «الإرسال بأي خط؟» قبل كل رسالة", Prefs.on(this, Tones.CONFIRM, true), v -> Prefs.set(this, Tones.CONFIRM, v)));
+        cs.addView(Ui.toggle(this, "تأكيد الخط قبل الإرسال", "تظهر لك قائمة الخطوط قبل كل رسالة لتختار منها", Prefs.on(this, Tones.CONFIRM, true), v -> Prefs.set(this, Tones.CONFIRM, v)));
 
         cs.addView(Ui.divider(this));
-        cs.addView(Ui.toggle(this, "تقارير التسليم", "تعرف إذا وصلت رسالتك للطرف الثاني", Prefs.on(this, Tones.DELIVERY, true), v -> Prefs.set(this, Tones.DELIVERY, v)));
+        cs.addView(Ui.toggle(this, "تقارير التسليم", "لتعرف إذا وصلت رسالتك إلى الطرف الآخر", Prefs.on(this, Tones.DELIVERY, true), v -> Prefs.set(this, Tones.DELIVERY, v)));
         cs.addView(Ui.divider(this));
         int undo = Prefs.get(this).getInt(ChatActivity.UNDO_SECS, 5);
         cs.addView(Ui.value(this, "مهلة التراجع عن الإرسال", undo <= 0 ? "بدون" : undo + " ثوانٍ", v ->
@@ -191,7 +194,7 @@ public class MoreActivity extends Activity {
         if (req != REQ_AUDIO || toneKey == null || pendingTone == null) return;
         boolean ok = res.length > 0 && res[0] == android.content.pm.PackageManager.PERMISSION_GRANTED;
         if (ok && Tones.onPicked(this, toneKey, pendingTone, pendingDef) == Tones.PICK_OK) Ui.toast(this, "تم حفظ النغمة");
-        else Ui.toast(this, "ما قدرتش نقرا النغمة هذي. اختار نغمة ثانية.");
+        else Ui.toast(this, "تعذّرت قراءة هذه النغمة. اختر نغمة أخرى.");
         pendingTone = null;
         show();
     }
@@ -240,7 +243,7 @@ public class MoreActivity extends Activity {
         LinearLayout c4 = Ui.card(this);
         c4.addView(Ui.value(this, "نغمة التسليم", Tones.deliveryToneName(this, sub), v -> pickTone(Tones.dKey(sub), "نغمة التسليم")));
         c4.addView(Ui.divider(this));
-        c4.addView(Ui.toggle(this, "إشعار «تقرير التوصيل»", "في شريط الإشعارات بعد ما تتسلّم رسالتك", Tones.deliveryNotifOn(this, sub), v -> Tones.setDeliveryNotif(this, sub, v)));
+        c4.addView(Ui.toggle(this, "إشعار «تقرير التوصيل»", "في شريط الإشعارات بعد تسليم رسالتك", Tones.deliveryNotifOn(this, sub), v -> Tones.setDeliveryNotif(this, sub, v)));
         c4.addView(Ui.divider(this));
         c4.addView(Ui.value(this, "شكل إشعار التسليم", Tones.STYLE_NAMES[Tones.deliveryStyle(this) - 1] + " · لكل الخطوط", v -> {
             String[] n = new String[3];
@@ -249,13 +252,13 @@ public class MoreActivity extends Activity {
                 Tones.setDeliveryStyle(this, i + 1);
                 show();
                 Receivers.FAST.execute(() -> Tones.deliveredNotice(this, 0, "تجربة", sub));
-                Ui.toast(this, "نزّل الستار وشوف الشكل " + (i + 1));
+                Ui.toast(this, "اسحب شريط الإشعارات لأسفل وشاهد الشكل " + (i + 1));
             });
         }));
         c4.addView(Ui.divider(this));
-        c4.addView(Ui.item(this, "معاينة إشعار التسليم", "يطلع لك إشعار تجريبي بنغمة وشكل التسليم", v -> {
+        c4.addView(Ui.item(this, "معاينة إشعار التسليم", "يظهر لك إشعار تجريبي بنغمة وشكل التسليم", v -> {
             Receivers.FAST.execute(() -> Tones.deliveredNotice(this, 0, "تجربة", sub));
-            Ui.toast(this, "نزّل الستار وشوف الإشعار");
+            Ui.toast(this, "اسحب شريط الإشعارات لأسفل وشاهد الإشعار");
         }));
         body.addView(c4);
 
@@ -268,12 +271,12 @@ public class MoreActivity extends Activity {
             c5.addView(Ui.value(this, "اسم الخط", nm, v -> rename(sub)));
             c5.addView(Ui.divider(this));
             String num = Sims.number(this, sub);
-            c5.addView(Ui.value(this, "رقم الخط", num.isEmpty() ? "ما بانش · المس واكتبه" : num, v -> renumber(sub)));
+            c5.addView(Ui.value(this, "رقم الخط", num.isEmpty() ? "غير ظاهر · المس لكتابته" : num, v -> renumber(sub)));
             body.addView(c5);
         }
 
         LinearLayout c6 = Ui.card(this);
-        c6.addView(Ui.item(this, "إعدادات الإشعارات في النظام", "صفحة سامسونق لإشعارات التطبيق", v -> notifSettings()));
+        c6.addView(Ui.item(this, "إعدادات الإشعارات في النظام", "صفحة سامسونج لإشعارات التطبيق", v -> notifSettings()));
         body.addView(c6);
     }
 
@@ -326,13 +329,41 @@ public class MoreActivity extends Activity {
         }
     }
 
+    /** أسماء الخطوط: كل خط باسمه في رسائلي واسم الشريحة في الجوال تحته. الاسم مربوط بالشريحة نفسها مش بالمنفذ. */
+    private void namesScreen() {
+        LinearLayout body = Ui.settingsScreen(this, "أسماء الخطوط");
+        List<Sims.Line> lines = Sims.lines(this);
+        LinearLayout c = Ui.card(this);
+        if (lines.isEmpty()) c.addView(Ui.item(this, "لا توجد خطوط فعّالة", "ركّب شريحة أو امنح إذن الهاتف", null));
+        for (int i = 0; i < lines.size(); i++) {
+            Sims.Line l = lines.get(i);
+            if (i > 0) c.addView(Ui.divider(this));
+            String num = Sims.number(this, l.id);
+            String sim = "اسمها في الجوال: " + l.simName + (num.isEmpty() ? "" : " · " + Tones.lineSubtitle(num));
+            View row = Ui.valueWithIcon(this, l.name, sim, LineIcon.of(this, l.id), "أيقونة " + l.name, v -> rename(l.id));
+            row.setContentDescription("اسم الخط " + l.name + "، " + sim + "، المس لتغييره");
+            c.addView(row);
+        }
+        body.addView(c);
+        TextView note = Ui.start(Ui.text(this, "يظهر الاسم في قائمة الخطوط وفي المحادثات والإشعارات والتقارير. أسماء الشرائح في ضبط الجوال لا تتغير. إذا مسحت الاسم يعود اسم الشريحة.", 12.5f, Ui.SUB, false));
+        note.setPadding(Ui.dp(this, 28), Ui.dp(this, 2), Ui.dp(this, 28), Ui.dp(this, 12));
+        body.addView(note);
+    }
+
     private void rename(int sub) {
-        EditText e = field("اسم الخط (مثلاً: تجوال)");
+        EditText e = field("اسم الخط (مثلاً: ليبيانا شخصي)");
+        e.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(Sims.NAME_MAX)});
+        e.setSingleLine(true);
         e.setText(Prefs.get(this).getString("li_name_" + sub, ""));
-        Ui.dialog(this, "اسم الخط في التطبيق", e, "حفظ", () -> {
-            String t = e.getText().toString().trim();
+        Ui.dialog(this, "اسم الخط في رسائلي", e, "حفظ", () -> {
+            String t = Sims.cleanName(e.getText().toString());
+            java.util.Map<Integer, String> others = new java.util.HashMap<>();
+            for (Sims.Line l : Sims.lines(this)) if (l.id != sub) others.put(l.id, l.name);
+            String err = Sims.nameError(t, others);
+            if (err != null) { Ui.toast(this, err); return; }
             if (t.isEmpty()) Prefs.get(this).edit().remove("li_name_" + sub).apply();
             else Prefs.get(this).edit().putString("li_name_" + sub, t).apply();
+            Tones.renameChannels(this, sub);
             show();
         }, "إلغاء");
     }
@@ -368,7 +399,7 @@ public class MoreActivity extends Activity {
         TextView t = Ui.text(this, nm, 17, Ui.TEXT, true);
         t.setPadding(0, Ui.dp(this, 10), 0, Ui.dp(this, 4));
         pc.addView(t);
-        TextView where = Ui.text(this, "تطلع في رأس المحادثة، وجنب وقت كل رسالة، وفي نافذة «الإرسال بأي خط؟»", 12.5f, Ui.SUB, false);
+        TextView where = Ui.text(this, "تظهر في رأس المحادثة، وبجانب وقت كل رسالة، وفي قائمة الخطوط قبل الإرسال", 12.5f, Ui.SUB, false);
         where.setGravity(android.view.Gravity.CENTER);
         pc.addView(where);
         body.addView(pc);
@@ -480,8 +511,8 @@ public class MoreActivity extends Activity {
         LinearLayout body = Ui.settingsScreen(this, "مزيد من الضبط");
         body.addView(Ui.section(this, "الأكواد والمصارف"));
         LinearLayout c2 = Ui.card(this);
-        c2.addView(Ui.toggle(this, "نسخ رمز التحقق تلقائياً", "أول ما يصل الرمز يتنسخ، وتلصقه في أي تطبيق", Prefs.on(this, Prefs.AUTO_COPY, true), v -> Prefs.set(this, Prefs.AUTO_COPY, v)));
-        c2.addView(Ui.toggle(this, "حذف الرموز بعد 24 ساعة", "رسائل رموز التحقق القديمة تنحذف وحدها", Prefs.on(this, Prefs.PURGE_CODES, false), v -> Prefs.set(this, Prefs.PURGE_CODES, v)));
+        c2.addView(Ui.toggle(this, "نسخ رمز التحقق تلقائياً", "يُنسخ الرمز فور وصوله، لتلصقه في أي تطبيق", Prefs.on(this, Prefs.AUTO_COPY, true), v -> Prefs.set(this, Prefs.AUTO_COPY, v)));
+        c2.addView(Ui.toggle(this, "حذف الرموز بعد 24 ساعة", "تُحذف رسائل رموز التحقق القديمة تلقائياً", Prefs.on(this, Prefs.PURGE_CODES, false), v -> Prefs.set(this, Prefs.PURGE_CODES, v)));
         c2.addView(Ui.toggle(this, "إخفاء محتوى إشعارات المصرف", "يظهر «رسالة جديدة من المصرف» فقط", Prefs.on(this, Prefs.HIDE_BANK, true), v -> Prefs.set(this, Prefs.HIDE_BANK, v)));
         float limit = Prefs.get(this).getFloat("big_limit", 500f);
         c2.addView(Ui.toggle(this, "تنبيه المبالغ الكبيرة", "إشعار مميز لأي خصم من " + Ui.money(limit) + " د.ل فما فوق", Prefs.on(this, Prefs.BIG_ALERT, true), v -> Prefs.set(this, Prefs.BIG_ALERT, v)));
@@ -496,7 +527,7 @@ public class MoreActivity extends Activity {
             }, "إلغاء");
         }));
         c2.addView(Ui.item(this, "ملخص الحسابات", "الدخل والمصروف لكل شهر، والمصروف حسب الجهة، وآخر رصيد لكل مصرف", v -> go("summary")));
-        c2.addView(Ui.item(this, "الراتب", "إشعار لما ينزل، والفرق عن الشهر اللي فات", v -> go("salary")));
+        c2.addView(Ui.item(this, "الراتب", "إشعار عند وصوله، والفرق عن الشهر الماضي", v -> go("salary")));
         c2.addView(Ui.item(this, "أزرار الشركات", "استعلام رصيد وشراء باقات بلمسة", v -> go("commands")));
         body.addView(c2);
 
@@ -540,7 +571,7 @@ public class MoreActivity extends Activity {
         body.addView(note);
         LinearLayout c = Ui.card(this);
         List<String> cats = Db.get(this).customCategories(this);
-        for (String cat : cats) c.addView(Ui.item(this, cat, null, v -> Ui.dialog(this, "حذف الفئة «" + cat + "»؟", Ui.text(this, "المحادثات ترجع لصندوق الوارد.", 15, Ui.SUB, false), "حذف", () -> {
+        for (String cat : cats) c.addView(Ui.item(this, cat, null, v -> Ui.dialog(this, "حذف الفئة «" + cat + "»؟", Ui.text(this, "تعود المحادثات إلى صندوق الوارد.", 15, Ui.SUB, false), "حذف", () -> {
             List<String> n = new ArrayList<>(cats); n.remove(cat);
             Prefs.get(this).edit().putString("custom_cats", String.join("\n", n)).apply();
             show();
@@ -566,12 +597,12 @@ public class MoreActivity extends Activity {
     private void tabOrderScreen() {
         LinearLayout body = Ui.settingsScreen(this, "ترتيب التبويبات");
         android.content.SharedPreferences p = Prefs.get(this);
-        TextView note = Ui.text(this, "اسحب ≡ باش ترتب التبويبات، والمفتاح يظهّر أو يخفي التبويب. السحب يمين ويسار في الشاشة الرئيسية يمشي بنفس الترتيب، ومحادثات التبويب المخفي تلقاها في «صندوق الوارد».", 13, Ui.SUB, false);
+        TextView note = Ui.text(this, "اسحب ≡ لترتيب التبويبات، والمفتاح يُظهر التبويب أو يخفيه. السحب يميناً ويساراً في الشاشة الرئيسية يتبع نفس الترتيب، وتجد محادثات التبويب المخفي في «صندوق الوارد».", 13, Ui.SUB, false);
         note.setPadding(Ui.dp(this, 28), 0, Ui.dp(this, 28), Ui.dp(this, 12));
         body.addView(note);
         if (!Prefs.on(this, Prefs.CATS, true)) {
             LinearLayout c0 = Ui.card(this);
-            c0.addView(Ui.toggle(this, "فئات المحادثة", "مطفية: الشاشة الرئيسية فيها «صندوق الوارد» بس. شغّلها باش تظهر التبويبات بالترتيب هذا.", false,
+            c0.addView(Ui.toggle(this, "فئات المحادثة", "عند إيقافها: تعرض الشاشة الرئيسية «صندوق الوارد» فقط. فعّلها لتظهر التبويبات بهذا الترتيب.", false,
                     v -> { Prefs.set(this, Prefs.CATS, v); show(); }));
             body.addView(c0);
         }
@@ -594,11 +625,11 @@ public class MoreActivity extends Activity {
         c2.addView(r2);
         body.addView(c2);
 
-        TextView reset = Ui.text(this, "رجّع الترتيب الأصلي", 16, Ui.dark ? 0xFF7DA6FF : Ui.TOGGLE_ON, true);
+        TextView reset = Ui.text(this, "استعادة الترتيب الأصلي", 16, Ui.dark ? 0xFF7DA6FF : Ui.TOGGLE_ON, true);
         reset.setGravity(Gravity.CENTER);
         reset.setPadding(Ui.dp(this, 20), Ui.dp(this, 14), Ui.dp(this, 20), Ui.dp(this, 14));
         Ui.ripple(reset, true);
-        reset.setOnClickListener(v -> Ui.dialog(this, "ترجّع الترتيب الأصلي؟", Ui.text(this, "التبويبات ترجع لمكانها الأصلي وكلها تظهر.", 15, Ui.SUB, false), "رجّع", () -> {
+        reset.setOnClickListener(v -> Ui.dialog(this, "استعادة الترتيب الأصلي؟", Ui.text(this, "تعود التبويبات إلى مكانها الأصلي وتظهر جميعها.", 15, Ui.SUB, false), "استعادة", () -> {
             p.edit().remove(Tabs.ORDER).remove(Tabs.HIDDEN).apply();
             show();
         }, "إلغاء"));
@@ -647,7 +678,7 @@ public class MoreActivity extends Activity {
         tx.addView(sub);
         r.addView(tx, Ui.lpw(1));
         if (Tabs.INBOX.equals(k)) {
-            TextView always = Ui.text(this, "دايماً ظاهر", 12.5f, Ui.SUB, false);
+            TextView always = Ui.text(this, "ظاهر دائماً", 12.5f, Ui.SUB, false);
             always.setPadding(Ui.dp(this, 8), 0, Ui.dp(this, 8), 0);
             r.addView(always, Ui.lp(Ui.WRAP, Ui.WRAP));
         } else {
@@ -883,7 +914,7 @@ public class MoreActivity extends Activity {
             List<String> names = new ArrayList<>();
             for (String a : s.addresses.split(",")) names.add(Contacts.display(this, a.trim()));
             String hij = s.repeat == Repeat.HIJRI ? " · " + HijriIcu.label(s.at) : "";
-            String sub = (s.repeat == Repeat.ONCE ? "" : "الجاية: ") + Money.whenTime(this, s.at) + hij
+            String sub = (s.repeat == Repeat.ONCE ? "" : "القادمة: ") + Money.whenTime(this, s.at) + hij
                     + " · " + Repeat.SHORT[Math.max(0, Math.min(Repeat.SHORT.length - 1, s.repeat))] + "\n" + s.body;
             c2.addView(Ui.item(this, String.join("، ", names), sub, v -> Ui.dialog(this, "حذف الرسالة المجدولة؟", null, "حذف", () -> {
                 Receivers.cancel(this, s.id); Db.get(this).deleteSched(s.id); show();
@@ -958,23 +989,23 @@ public class MoreActivity extends Activity {
     private void callReplyScreen() {
         LinearLayout body = Ui.settingsScreen(this, "رفض المكالمات برسالة");
         LinearLayout c1 = Ui.card(this);
-        c1.addView(Ui.toggle(this, "زر «رفض مع رسالة» وقت المكالمة", "يطلع فوق شاشة المكالمة الواردة",
+        c1.addView(Ui.toggle(this, "زر «رفض مع رسالة» أثناء المكالمة", "يظهر فوق شاشة المكالمة الواردة",
                 Prefs.on(this, CallReply.ON, true), v -> Prefs.set(this, CallReply.ON, v)));
         body.addView(c1);
 
-        body.addView(Ui.section(this, "الأذونات (مرة وحدة)"));
+        body.addView(Ui.section(this, "الأذونات (مرة واحدة)"));
         LinearLayout c2 = Ui.card(this);
-        c2.addView(permRow("معرّف المتصل", "باش يعرف رقم المتصل في نفس اللحظة", CallReply.screeningRole(this), () -> {
+        c2.addView(permRow("معرّف المتصل", "لمعرفة رقم المتصل في اللحظة نفسها", CallReply.screeningRole(this), () -> {
             try {
                 android.app.role.RoleManager rm = getSystemService(android.app.role.RoleManager.class);
                 startActivityForResult(rm.createRequestRoleIntent(android.app.role.RoleManager.ROLE_CALL_SCREENING), REQ_CALL_ROLE);
-            } catch (Exception e) { Ui.toast(this, "الجوال ما يدعمش معرّف المتصل"); }
+            } catch (Exception e) { Ui.toast(this, "الجوال لا يدعم معرّف المتصل"); }
         }));
         c2.addView(Ui.divider(this));
-        c2.addView(permRow("المكالمات", "باش يرفض المكالمة", CallReply.canReject(this),
+        c2.addView(permRow("المكالمات", "لرفض المكالمة", CallReply.canReject(this),
                 () -> requestPermissions(new String[]{android.Manifest.permission.ANSWER_PHONE_CALLS}, REQ_CALL_PERM)));
         c2.addView(Ui.divider(this));
-        c2.addView(permRow("الظهور فوق التطبيقات", "باش يطلع الزر فوق شاشة المكالمة", CallReply.canOverlay(this), () -> {
+        c2.addView(permRow("الظهور فوق التطبيقات", "لإظهار الزر فوق شاشة المكالمة", CallReply.canOverlay(this), () -> {
             try { startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()))); }
             catch (Exception e) { Ui.toast(this, "افتح الإعدادات ← التطبيقات ← رسائلي ← الظهور فوق التطبيقات"); }
         }));
@@ -999,10 +1030,10 @@ public class MoreActivity extends Activity {
 
         body.addView(Ui.section(this, "الخط"));
         LinearLayout c4 = Ui.card(this);
-        c4.addView(Ui.value(this, "يرد من", "نفس الخط اللي جات عليه المكالمة", null));
+        c4.addView(Ui.value(this, "يرد من", "نفس الخط الذي وردت عليه المكالمة", null));
         body.addView(c4);
-        TextView note = Ui.start(Ui.text(this, "مكان الزر: اسحبه لفوق أو لتحت وقت المكالمة، ويتذكر مكانه. «رفض مع رسالة» متاع شاشة الاتصال يقعد زي ما هو، "
-                + "لكن الجوال يبعته بدون طلب تقرير تسليم.", 12.5f, Ui.SUB, false));
+        TextView note = Ui.start(Ui.text(this, "مكان الزر: اسحبه لأعلى أو لأسفل أثناء المكالمة، ويحفظ مكانه. يبقى «رفض مع رسالة» الخاص بشاشة الاتصال كما هو، "
+                + "لكن الجوال يرسله دون طلب تقرير تسليم.", 12.5f, Ui.SUB, false));
         note.setPadding(Ui.dp(this, 28), Ui.dp(this, 6), Ui.dp(this, 28), Ui.dp(this, 12));
         body.addView(note);
     }
@@ -1073,9 +1104,9 @@ public class MoreActivity extends Activity {
         Receivers.BG.execute(() -> {
             List<Lines.L> l = Lines.compute(this);
             ui.post(() -> {
-                if (l.isEmpty()) { host.addView(empty("ما فيش خطوط، أو ما فيش إذن الهاتف")); return; }
+                if (l.isEmpty()) { host.addView(empty("لا توجد خطوط، أو لم يُمنح إذن الهاتف")); return; }
                 for (Lines.L x : l) host.addView(Lines.card(this, x, this::show));
-                TextView note = Ui.start(Ui.text(this, "تتحدّث لحالها من رسائل ليبيانا والمدار اللي تجيك. وتلقاها فوق تبويب «الشركات».", 12.5f, Ui.SUB, false));
+                TextView note = Ui.start(Ui.text(this, "تتحدّث تلقائياً من رسائل ليبيانا والمدار التي تصلك. وتجدها أعلى تبويب «الشركات».", 12.5f, Ui.SUB, false));
                 note.setPadding(Ui.dp(this, 28), Ui.dp(this, 2), Ui.dp(this, 28), Ui.dp(this, 12));
                 host.addView(note);
             });
@@ -1091,7 +1122,7 @@ public class MoreActivity extends Activity {
         body.addView(Money.monthNav(this, month));
         LinearLayout host = Ui.col(this);
         body.addView(host);
-        TextView wait = Ui.text(this, "قاعد نحسب…", 14, Ui.SUB, false);
+        TextView wait = Ui.text(this, "جارٍ الحساب…", 14, Ui.SUB, false);
         wait.setPadding(Ui.dp(this, 28), Ui.dp(this, 6), Ui.dp(this, 28), Ui.dp(this, 6));
         host.addView(wait);
         Receivers.BG.execute(() -> {
@@ -1134,7 +1165,7 @@ public class MoreActivity extends Activity {
                 // حسب اليوم
                 host.addView(Ui.section(this, "حسب اليوم"));
                 LinearLayout dc = Ui.card(this);
-                if (s.days.isEmpty()) dc.addView(empty("ما فيش رسائل في الشهر هذا"));
+                if (s.days.isEmpty()) dc.addView(empty("لا توجد رسائل في هذا الشهر"));
                 else {
                     dc.addView(tableHead());
                     java.text.SimpleDateFormat in = new java.text.SimpleDateFormat("yyyy/MM/dd", java.util.Locale.ENGLISH);
@@ -1147,7 +1178,7 @@ public class MoreActivity extends Activity {
                     }
                 }
                 host.addView(dc);
-                TextView note = Ui.start(Ui.text(this, "فئة الرسالة هي فئة محادثتها، زي التبويبات. الرسالة في فئة من فئاتك تنحسب فيها وفي فئتها الأصلية.", 12.5f, Ui.SUB, false));
+                TextView note = Ui.start(Ui.text(this, "فئة الرسالة هي فئة محادثتها، مثل التبويبات. الرسالة الموجودة في إحدى فئاتك تُحسب فيها وفي فئتها الأصلية.", 12.5f, Ui.SUB, false));
                 note.setPadding(Ui.dp(this, 28), Ui.dp(this, 2), Ui.dp(this, 28), Ui.dp(this, 16));
                 host.addView(note);
             });
@@ -1203,8 +1234,8 @@ public class MoreActivity extends Activity {
                     host.addView(counterCard(l.name, l.id, l.id == roam, v));
                 }
                 if (lines.size() != 1 && unknown != null && (unknown[0] + unknown[1] + unknown[2]) > 0) host.addView(counterCard("خط غير معروف", -1, false, unknown));
-                if (lines.isEmpty() && unknown == null) host.addView(empty("ما فيش رسائل في الشهر هذا"));
-                TextView note = Ui.start(Ui.text(this, "المرسلة والواردة والفاشلة لكل خط في الشهر. وقت الإرسال من خط التجوال يطلعلك تحذير في «الإرسال بأي خط؟».", 12.5f, Ui.SUB, false));
+                if (lines.isEmpty() && unknown == null) host.addView(empty("لا توجد رسائل في هذا الشهر"));
+                TextView note = Ui.start(Ui.text(this, "المرسلة والواردة والفاشلة لكل خط في الشهر.", 12.5f, Ui.SUB, false));
                 note.setPadding(Ui.dp(this, 28), Ui.dp(this, 2), Ui.dp(this, 28), Ui.dp(this, 12));
                 host.addView(note);
             });
@@ -1223,7 +1254,6 @@ public class MoreActivity extends Activity {
         TextView nm = Ui.text(this, name, 17, Ui.TEXT, true);
         nm.setPadding(Ui.dp(this, 8), 0, Ui.dp(this, 8), 0);
         head.addView(nm);
-        if (roam) head.addView(Ui.text(this, "خط التجوال", 12.5f, 0xFFE35A16, false));
         card.addView(head);
         LinearLayout r = Ui.row(this);
         r.setPadding(0, Ui.dp(this, 10), 0, 0);

@@ -154,7 +154,7 @@ public final class Receivers {
                         boolean first = DLog.sent(c, lid, ok, report, result);
                         if (!ok && (first || lid < 0)) {
                             if (lid >= 0) Tones.failNotice(c, lid, true);
-                            else Notify.simple(c, 99002, "فشل الإرسال", Contacts.display(c, i.getStringExtra("address")) + " : الرسالة ما طلعتش من الجوال");
+                            else Notify.simple(c, 99002, "لم يتم الإرسال", Contacts.display(c, i.getStringExtra("address")) + " : لم تخرج الرسالة من الجوال");
                         }
                         c.sendBroadcast(new Intent(MainActivity.REFRESH).setPackage(c.getPackageName()));
                     } finally { pr.finish(); }
@@ -275,7 +275,7 @@ public final class Receivers {
                             schedule(c, s);
                             long at = s.at;
                             new android.os.Handler(android.os.Looper.getMainLooper()).post(() ->
-                                    Ui.toast(c, "تأجلت لـ " + Rows.when(c, at) + " " + Rows.time(at)));
+                                    Ui.toast(c, "تم التأجيل إلى " + Rows.when(c, at) + " " + Rows.time(at)));
                         }
                     } finally { pr.finish(); }
                 });
@@ -342,8 +342,8 @@ public final class Receivers {
         for (String a : s.addresses.split(",")) if (!a.trim().isEmpty()) names.add(Contacts.display(c, a.trim()));
         String who = names.size() > 2 ? names.get(0) + " و" + (names.size() - 1) + " آخرين" : String.join(" و", names);
         String h = HijriIcu.label(s.at);
-        String title = "رسالتك المجدولة تطلع بكرة الساعة " + Rows.time(s.at) + (h.isEmpty() ? "" : " · " + h);
-        Notify.schedEve(c, s, title, "«" + s.body + "» لـ" + who + ". لو العيد تأجل، أجّلها يوم.");
+        String title = "ستُرسل رسالتك المجدولة غداً الساعة " + Rows.time(s.at) + (h.isEmpty() ? "" : " · " + h);
+        Notify.schedEve(c, s, title, "«" + s.body + "» لـ" + who + ". إذا تأجّل العيد، أجّلها يوماً.");
     }
 
     static long next(Db.Sched s) {

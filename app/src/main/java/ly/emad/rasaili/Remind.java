@@ -81,13 +81,13 @@ final class Remind {
         morning.add(Calendar.DAY_OF_MONTH, 1);
         morning.set(Calendar.HOUR_OF_DAY, 9); morning.set(Calendar.MINUTE, 0); morning.set(Calendar.SECOND, 0); morning.set(Calendar.MILLISECOND, 0);
         long[] times = {now + 3600_000L, now + 3 * 3600_000L, tonight.getTimeInMillis(), morning.getTimeInMillis()};
-        String[] labels = {"بعد ساعة", "بعد 3 ساعات", "الليلة", "بكرة الصبح"};
+        String[] labels = {"بعد ساعة", "بعد 3 ساعات", "الليلة", "غداً صباحاً"};
         for (int k = 0; k < times.length; k++) {
             if (k == 2 && times[2] - now < 30 * 60_000L) continue; // الليلة فاتت
             final long t = times[k];
             box.addView(option(a, labels[k], Rows.time(t), () -> { d[0].dismiss(); save(a, m, t); }));
         }
-        box.addView(option(a, "اختار وقت…", null, () -> { d[0].dismiss(); pick(a, m); }));
+        box.addView(option(a, "اختر وقتاً…", null, () -> { d[0].dismiss(); pick(a, m); }));
         d[0] = Ui.dialog(a, "ذكّرني بالرسالة", box, null, null, "إلغاء");
     }
 
@@ -113,7 +113,7 @@ final class Remind {
             c.set(y, mo, d);
             new TimePickerDialog(a, (tv, h, min) -> {
                 c.set(Calendar.HOUR_OF_DAY, h); c.set(Calendar.MINUTE, min); c.set(Calendar.SECOND, 0); c.set(Calendar.MILLISECOND, 0);
-                if (c.getTimeInMillis() <= System.currentTimeMillis()) { Ui.toast(a, "اختار وقت جاي"); return; }
+                if (c.getTimeInMillis() <= System.currentTimeMillis()) { Ui.toast(a, "اختر وقتاً لاحقاً"); return; }
                 save(a, m, c.getTimeInMillis());
             }, c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE), false).show();
         }, c.get(Calendar.YEAR), c.get(Calendar.MONTH), c.get(Calendar.DAY_OF_MONTH)).show();
@@ -122,6 +122,6 @@ final class Remind {
     private static void save(Activity a, Sms.Msg m, long at) {
         Receivers.FAST.execute(() -> add(a, m, at));
         Schedule.exactCheck(a);
-        Ui.toast(a, "نذكّرك " + Rows.when(a, at) + (android.text.format.DateUtils.isToday(at) ? "" : " " + Rows.time(at)));
+        Ui.toast(a, "سنذكّرك " + Rows.when(a, at) + (android.text.format.DateUtils.isToday(at) ? "" : " " + Rows.time(at)));
     }
 }

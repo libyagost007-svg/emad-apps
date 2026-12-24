@@ -64,20 +64,63 @@ UI tap "المصارف" && sleep 3 && UI has "1,240.500" 8 && pass "banks tab sh
 shot 04-banks-tab
 UI tap "صندوق الوارد"; sleep 2
 
-# السحب بين التصنيفات: إصبع لليمين = التالي (المصارف)، لليسار = السابق (صندوق الوارد)
-adb shell input swipe 90 520 300 520 250; sleep 3
-UI has "1,240.500" 6 && pass "swipe right goes to next category (banks)" || fail "swipe right to next category"
-shot 04b-swiped-banks
+# 1.19: إصبع لليسار = التبويب السابق (ومن الأول يلف للأخير)، واليمين صار للاتصال
+UI tap "المصارف" && sleep 3
+UI has "1,240.500" 6 && shot 04b-banks
 adb shell input swipe 300 520 90 520 250; sleep 3
-UI has "See you after Asr" 6 && pass "swipe left goes back to inbox" || fail "swipe left back to inbox"
+UI has "See you after Asr" 6 && pass "swipe left goes back to the previous tab (inbox)" || fail "swipe left back to inbox"
+adb shell input swipe 300 520 90 520 250; sleep 3
+UI hasnt "See you after Asr" 4 >/dev/null && pass "swipe left on the first tab wraps to the last tab" || fail "swipe left on the first tab did not wrap"
+UI tap "=صندوق الوارد" 4; sleep 2
+
+# 1.19: السحب يمين على محادثة لآخر الشاشة = اتصال، بعد ما تختار الخط. ما فيش مكالمة حقيقية: المحاكي بس
+callstate() { adb shell dumpsys telephony.registry | grep -oE "mCallState=[0-9]" | head -1; }
+rowy() { UI pos "$1" 4 | awk '{print $2}'; }
+RY=$(rowy "See you after Asr"); echo "person row y: $RY"
+adb shell input swipe $((W*15/100)) $RY $((W/2)) $RY 600; sleep 2
+UI hasnt "اختيار خط الاتصال" 3 && pass "swipe call: stopping before the end does nothing" || fail "swipe call: half swipe opened the line list"
+BY=$(rowy "15555"); echo "bank row y: $BY"
+[ -n "$BY" ] && adb shell input swipe $((W*10/100)) $BY $((W-4)) $BY 700; sleep 2
+UI hasnt "اختيار خط الاتصال" 3 && pass "swipe call: short code / bank sender never calls" || fail "swipe call: bank sender opened the line list"
+RY=$(rowy "See you after Asr")
+adb shell input swipe $((W*10/100)) $RY $((W-4)) $RY 700; sleep 2
+UI has 'content-desc="اختيار خط الاتصال' 5 && pass "swipe call: full swipe shows the line list" || fail "swipe call: no line list after a full swipe"
+UI has 'content-desc="اتصال بـ' 2 && UI hasnt "الإرسال بأي خط" 2 && pass "swipe call: clean list (lines only, no title)" || fail "swipe call: line list not clean"
+shot 04c-call-lines
+adb shell input tap $((W/2)) $((H/12)); sleep 2
+UI hasnt "اختيار خط الاتصال" 3 && [ "$(callstate)" = "mCallState=0" ] && pass "swipe call: tapping outside cancels, no call" || fail "swipe call: cancel did not work"
+# الإذن مرفوض: يفتح الرقم في تطبيق الاتصال من غير مكالمة
+adb shell pm revoke $PKG android.permission.CALL_PHONE >/dev/null 2>&1
+adb shell pm set-permission-flags $PKG android.permission.CALL_PHONE user-fixed >/dev/null 2>&1
+RY=$(rowy "See you after Asr")
+adb shell input swipe $((W*10/100)) $RY $((W-4)) $RY 700; sleep 2
+UI tap "desc:اتصال بـ*" 5; sleep 3
+adb shell dumpsys activity activities | grep -E "topResumedActivity|mResumedActivity" | grep -qiE "dialer|contacts" && [ "$(callstate)" = "mCallState=0" ] && pass "swipe call: permission refused opens the dialer, no call" || fail "swipe call: refused permission path"
+adb shell input keyevent BACK; sleep 1
+adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 2
+alive "main list after the dialer"
+# الإذن موجود: المكالمة تطلع من الخط المختار (على المحاكي)
+adb shell pm clear-permission-flags $PKG android.permission.CALL_PHONE user-fixed >/dev/null 2>&1
+adb shell pm grant $PKG android.permission.CALL_PHONE
+adb logcat -c
+RY=$(rowy "See you after Asr")
+adb shell input swipe $((W*10/100)) $RY $((W-4)) $RY 700; sleep 2
+UI tap "desc:اتصال بـ*" 5
+CALLED=no; for i in $(seq 1 10); do [ "$(callstate)" != "mCallState=0" ] && { CALLED=yes; break; }; sleep 1; done
+[ $CALLED = yes ] && pass "swipe call: call placed after picking the line" || fail "swipe call: no call after picking the line"
+adb logcat -d -s Rasaili:I | grep -q "swipe call: sub=[0-9]* account=true" && pass "swipe call: call goes through the chosen SIM's phone account" || fail "swipe call: phone account of the chosen line not used"
+adb emu gsm cancel 0912345678 >/dev/null 2>&1; adb shell input keyevent KEYCODE_ENDCALL; sleep 3
+adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 2
+alive "main list after the call"
 UI tap "19564" && sleep 3
 alive "chat opens"
 UI has "نسخ الرمز 482913" 2 && pass "chat shows messages within 2 seconds" || fail "copy-code chip missing"
 shot 05-chat-code
-UI tap "desc:رسالة عبر خط التجوال" 6 >/dev/null 2>&1
+UI tap "desc:رسالة عبر*" 6 >/dev/null 2>&1
 adb shell input text "hello%sfrom%stest"; sleep 1
 UI tap "desc:إرسال" && sleep 2
-UI has "الإرسال بأي خط؟" 5 && pass "asks which line before sending" || fail "no line confirmation before send"
+UI has 'content-desc="اختيار خط الإرسال"' 5 && pass "asks which line before sending" || fail "no line confirmation before send"
+UI hasnt "الإرسال بأي خط" 2 && UI hasnt "التجوال" 2 && pass "line list has no title, no roaming label and no warning (1.19)" || fail "line list still has the title or the roaming words"
 UI hasnt "هذا الشهر" 3 && pass "line dialog shows no message count (1.18)" || fail "line dialog still shows the monthly count"
 UI has "5555" 2 >/dev/null 2>&1 && echo "INFO: emulator SIM reports its number" || echo "INFO: emulator SIM does not report its number"
 shot 06a-confirm-line
@@ -95,12 +138,12 @@ echo "$ST" | grep -qE "status=(32|0)" && pass "delivery report requested for sen
 alive "after sending"
 # فشل الإرسال: وضع الطيران، لازم يطلع إشعار «فشل الإرسال» بزر إعادة الإرسال ويتسجّل في السجل
 adb shell cmd connectivity airplane-mode enable; sleep 4
-UI tap "desc:رسالة عبر خط التجوال" 6 >/dev/null 2>&1
+UI tap "desc:رسالة عبر*" 6 >/dev/null 2>&1
 adb shell input text "fail%stest"; sleep 1
 UI tap "desc:إرسال" && sleep 2
 UI tap "desc:إرسال عبر *" 5 && sleep 2
 UI tap "Send" 12 >/dev/null 2>&1 || UI tap "إرسال" 2 >/dev/null 2>&1; sleep 6
-adb shell dumpsys notification --noredact | grep -q "فشل الإرسال" && pass "send failure notification (airplane mode)" || fail "no send failure notification"
+adb shell dumpsys notification --noredact | grep -q "لم يتم الإرسال" && pass "send failure notification (airplane mode)" || fail "no send failure notification"
 adb shell dumpsys notification --noredact | grep -q "إعادة الإرسال" && pass "failure notification has a resend button" || fail "failure notification without resend button"
 adb shell cmd statusbar expand-notifications; sleep 2
 shot 06b-fail-notification
@@ -176,12 +219,12 @@ adb shell input keyevent BACK; sleep 1
 seek() { for k in 1 2 3 4 5 6; do UI has "$1" 2 >/dev/null 2>&1 && return 0; adb shell input swipe $((W/2)) $((H*2/3)) $((W/2)) $((H/3)) 300; sleep 1; done; return 1; }
 up() { for k in 1 2 3 4; do adb shell input swipe $((W/2)) $((H/4)) $((W/2)) $((H*3/4)) 300; sleep 0.5; done; }
 UI tap "سجل التسليم" 4 && sleep 3
-UI has "fail test" 8 && UI has "فشل الإرسال" && pass "send failure listed in the log" || fail "send failure in log"
+UI has "fail test" 8 && UI has "لم يتم الإرسال" && pass "send failure listed in the log" || fail "send failure in log"
 seek "السبب" && pass "failure reason in log" || fail "failure reason in log"
 seek "hello from test" && seek "· بعد" && pass "delivered message with send and delivery time in log" || fail "delivery time missing in log"
 shot 08a-delivery-log
 UI tap "«hello" 4 && sleep 3
-UI has "مراحل الرسالة" 6 && UI has "طلعت من جوالك" && UI has "وصلت لجوال" && pass "delivery details timeline" || fail "delivery details timeline"
+UI has "مراحل الرسالة" 6 && UI has "خرجت من جوالك" && UI has "وصلت إلى جوال" && pass "delivery details timeline" || fail "delivery details timeline"
 shot 08c-log-details
 adb shell input keyevent BACK; sleep 3
 UI tap "desc:تبويب فشل" 4 && sleep 3 && UI has "fail test" 6 && pass "failed tab" || fail "failed tab"
@@ -252,14 +295,14 @@ for i in $(seq 1 30); do
 done
 sleep 5
 N=$(adb shell dumpsys notification --noredact)
-echo "$N" | grep -q "نزل الراتب" && pass "salary notification" || fail "no salary notification"
+echo "$N" | grep -q "وصل الراتب" && pass "salary notification" || fail "no salary notification"
 echo "$N" | grep -q "تنتهي اليوم" && pass "bundle expiry reminder" || fail "no bundle expiry reminder"
 adb shell cmd statusbar expand-notifications; sleep 2; shot 14-salary-bundle-notifications; adb shell cmd statusbar collapse; sleep 1
 # 1.14: الراتب والخصم الكبير والباقة يطلعوا بدون صوت بعد إشعار الرسالة، فنغمة الرسالة ما تنكتمش
 MUTE1=$(adb logcat -d | grep "Muting recently noisy" | grep -c "ly.emad.rasaili")
 adb logcat -d | grep "Muting recently noisy" | grep "ly.emad.rasaili" | tail -3
 [ "$MUTE1" = "$MUTE0" ] && pass "no message tone muted by the salary, big-debit or bundle alerts" || fail "a message tone was muted by a companion alert ($MUTE0 -> $MUTE1)"
-for t in "نزل الراتب" "تنبيه: خصم كبير" "تنتهي اليوم"; do
+for t in "وصل الراتب" "تنبيه: خصم كبير" "تنتهي اليوم"; do
   echo "$N" | python3 .github/notif.py silent "$t" | grep -q yes && pass "«$t» shows without a sound of its own" || fail "«$t» still makes its own sound"
 done
 
@@ -308,7 +351,7 @@ UI tap "صندوق الوارد" 4 >/dev/null 2>&1; sleep 1
 # ملخص أدق: المكررة، حسب الجهة، حساباتي، الراتب
 home
 UI tap "desc:المزيد" && sleep 1 && UI tap "ملخص الحسابات" && sleep 5
-UI has "ما حسبناش" 8 && UI has "مكررة" && pass "duplicate bank SMS not counted" || fail "duplicate bank SMS counted"
+UI has "لم تُحتسب" 8 && UI has "مكررة" && pass "duplicate bank SMS not counted" || fail "duplicate bank SMS counted"
 shot 14a-summary
 SEEN=no; for k in 1 2 3 4 5; do UI hasnt "متجر النور" 4 >/dev/null || SEEN=yes; adb shell input swipe $((W/2)) $((H*2/3)) $((W/2)) $((H/3)) 300; sleep 1; done; up
 [ $SEEN = no ] && pass "bank code not counted in the summary" || fail "bank code counted in the summary"
@@ -319,12 +362,12 @@ shot 14c-payee
 adb shell input keyevent BACK; sleep 3
 seek "حساباتي" && seek 'content-desc="إضافة حساب"' && UI tap "desc:إضافة حساب" 4 && sleep 2 && UI tap "class:android.widget.EditText#1" 4 && sleep 1 && adb shell input text "4521" && sleep 1 && UI tap "إضافة" 4 && sleep 6 || fail "add my account"
 up
-UI has "تحويل لحساباتك 500.000" 8 && pass "transfer to my own account not counted" || fail "own-account transfer still counted"
+UI has "تحويل إلى حساباتك 500.000" 8 && pass "transfer to my own account not counted" || fail "own-account transfer still counted"
 shot 14d-own-accounts
-UI tap "عرض الحركات اللي ما انحسبتش" 4 && sleep 4 && UI has "مكررة" 6 && UI has "تحويل لحسابك" && pass "excluded movements screen" || fail "excluded movements screen"
+UI tap "عرض الحركات التي لم تُحتسب" 4 && sleep 4 && UI has "مكررة" 6 && UI has "تحويل إلى حسابك" && pass "excluded movements screen" || fail "excluded movements screen"
 shot 14e-excluded
 adb shell input keyevent BACK; sleep 3
-seek "راتب " && UI tap "راتب " 4 && sleep 4 && UI has "آخر 6 شهور" 6 && UI has "كيف يعرف الراتب" && UI has "3,250.000" && pass "salary screen with 6-month chart" || fail "salary screen"
+seek "راتب " && UI tap "راتب " 4 && sleep 4 && UI has "آخر 6 أشهر" 6 && UI has "طريقة التعرّف على الراتب" && UI has "3,250.000" && pass "salary screen with 6-month chart" || fail "salary screen"
 shot 14f-salary
 home
 
@@ -346,8 +389,27 @@ shot 15b2-reports-cats
 seek "حسب اليوم" && pass "reports: by day" || fail "reports: by day"
 down; shot 15b3-reports-days
 adb shell input keyevent BACK; sleep 2
+# 1.19: أسماء الخطوط داخل رسائلي بس: الاسم الطويل يتقص 20 حرف، الإشعارات تاخذ الاسم، واسم الشريحة في الجوال ما يتغيرش، والفاضي يرجعه
+simnames() { adb shell dumpsys isub 2>/dev/null | grep -oE "displayName=[^,]*" | sort -u | tr '\n' ' '; }
+SN0=$(simnames); echo "system SIM names before: $SN0"
+seek "أسماء الخطوط"; UI tap "أسماء الخطوط" 4 && sleep 3
+UI has "اسمها في الجوال:" 5 && pass "line names page lists lines with the SIM name" || fail "line names page"
+shot 15b4-names
+UI tap "اسمها في الجوال:" 4 && sleep 2
+UI tap "class:android.widget.EditText#1" 3 >/dev/null 2>&1
+adb shell input text "Work%sline%sname%swith%stoo%smany"; sleep 1
+UI tap "=حفظ" 4; sleep 3
+UI has "Work line name with" 5 && UI hasnt "too many" 2 && pass "line name saved and cut at 20 letters" || fail "line name not saved or not cut"
+adb shell dumpsys notification | grep -q "رسائل Work line name with" && pass "line's notification channel takes the new name" || fail "notification channel kept the old name"
+SN1=$(simnames); [ "$SN0" = "$SN1" ] && pass "system SIM name untouched" || fail "system SIM name changed ($SN0 -> $SN1)"
+UI tap "Work line name with" 4 && sleep 2
+UI tap "class:android.widget.EditText#1" 3 >/dev/null 2>&1
+adb shell input keyevent KEYCODE_MOVE_END; adb shell input keyevent $(printf '67 %.0s' $(seq 1 25)); sleep 1
+UI tap "=حفظ" 4; sleep 3
+UI hasnt "Work line" 3 && UI has "اسمها في الجوال:" 2 && pass "empty name falls back to the SIM name" || fail "empty name did not fall back"
+adb shell input keyevent BACK; sleep 2
 home
-(UI tap "الشركات" 4 || { UI tap "الأكواد" 4; sleep 2; adb shell input swipe 90 520 300 520 250; }) >/dev/null 2>&1; sleep 4
+(UI tap "الشركات" 4 || { seek "الشركات"; UI tap "الشركات" 4; }) >/dev/null 2>&1; sleep 4
 UI has "12.350 د.ل" 8 && pass "telecom tab shows the line balance" || fail "telecom tab line balance"
 shot 15c-telecom-tab
 UI tap "صندوق الوارد" 4 >/dev/null 2>&1; sleep 1
@@ -362,7 +424,7 @@ UI has "رقم حساب" 4 && UI has 'content-desc="نسخ رقم حساب"' && 
 shot 16b-account-sheet
 UI tap "desc:نسخ رقم حساب" 4 >/dev/null 2>&1; sleep 1
 UI tap "0925112349" 6 && sleep 2
-UI has "رقم تلفون" 4 && UI has 'text="اتصال"' && pass "tap phone number opens call/copy sheet" || fail "phone number sheet"
+UI has "رقم هاتف" 4 && UI has 'text="اتصال"' && pass "tap phone number opens call/copy sheet" || fail "phone number sheet"
 UI tap "إغلاق" 3 >/dev/null 2>&1; sleep 1
 UI tap "desc:المزيد" 4 && sleep 1 && UI tap "بحث في المحادثة" 4 && sleep 2
 # كتابة adb أحياناً تلخبط أول حرف لو الكيبورد لسه ما جهزش («sar» بدل «asr»): نتأكد من النص، ولو غلط نمسحه ونعاود
@@ -373,18 +435,18 @@ for k in 1 2 3; do
 done
 UI has "2 من 2" 6 && pass "search inside the chat counts matches" || fail "in-chat search count"
 shot 16c-chat-search
-UI tap "desc:النتيجة اللي قبل" 4 && sleep 2 && UI has "1 من 2" 4 && pass "search arrows move between matches" || fail "search arrows"
+UI tap "desc:النتيجة السابقة" 4 && sleep 2 && UI has "1 من 2" 4 && pass "search arrows move between matches" || fail "search arrows"
 shot 16d-chat-search-prev
 UI tap "desc:إغلاق البحث" 4; sleep 2
 UI has 'content-desc="خيارات الإرسال"' 4 && pass "search closes back to the chat" || fail "search did not close"
-UI long "See you after Asr" 6 && sleep 2 && UI tap "ذكّرني بعدين" 4 && sleep 2
+UI long "See you after Asr" 6 && sleep 2 && UI tap "ذكّرني لاحقاً" 4 && sleep 2
 UI has "ذكّرني بالرسالة" 4 && pass "remind-me-later sheet" || fail "remind-me-later sheet"
 shot 16e-remind-sheet
 UI tap "desc:بعد ساعة" 4 && sleep 2
 UI long "See you after Asr" 6 && sleep 2
 UI has "إلغاء التذكير" 4 && pass "reminder saved on the message" || fail "reminder not saved"
 adb shell input keyevent BACK; sleep 1
-UI tap "desc:رسالة عبر خط التجوال" 6 >/dev/null 2>&1
+UI tap "desc:رسالة عبر*" 6 >/dev/null 2>&1
 adb shell input text "undo%sme"; sleep 1
 UI tap "desc:إرسال" 4 && sleep 2 && UI tap "desc:إرسال عبر *" 5
 shot 16x-undo-bar
@@ -408,6 +470,17 @@ T0=$(date +%s); adb shell input tap $P; sleep 1.2
 shot 16y2-send-now
 echo "send-now tapped $(( $(date +%s) - T0 ))s after the check"
 adb shell content query --uri content://sms --projection body:type | grep "now me" | grep -qE "type=(2|4|5|6)" && pass "send-now sent at once (before the 5 seconds)" || fail "send-now did not send at once"
+# 1.19: تأثير «الفقاعة» والحركات شغالة: الرسالة تطلع وتبان، والدائرة ثم الصح، ومن غير انهيار
+for s in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $s 1; done
+adb shell input text "bubble%sfx"; sleep 1
+UI tap "desc:إرسال" 4 && sleep 2 && UI tap "desc:إرسال عبر *" 5; sleep 1
+P2=$(UI pos "desc:أرسل الآن" 3); [ -n "$P2" ] && adb shell input tap $P2
+FX=no; for i in $(seq 1 12); do UI has 'content-desc="أُرسلت"' 1 >/dev/null 2>&1 && { FX=yes; break; }; done
+UI has "bubble fx" 4 && pass "bubble effect: the sent message shows in its place" || fail "bubble effect: message missing"
+[ $FX = yes ] && pass "bubble effect: check mark once the network confirms" || fail "bubble effect: no check mark"
+alive "chat alive with animations on"
+shot 16z-bubble
+for s in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $s 0; done
 UI hasnt 'content-desc="تراجع عن الإرسال"' 2 && pass "undo bar gone after send-now" || fail "undo bar still showing after send-now"
 sleep 5
 adb shell dumpsys input_method | grep -q "mInputShown=true" && { adb shell input keyevent BACK; sleep 2; }
@@ -422,7 +495,7 @@ adb shell content query --uri content://sms --projection body | grep -q "maps.go
 UI has 'content-desc="خريطة الموقع"' 6 && pass "sent location shows a map" || fail "no map on the sent location"
 sleep 3; shot 16g-location-sent
 # جدولة كل سنة بالهجري
-UI tap "desc:رسالة عبر خط التجوال" 6 >/dev/null 2>&1
+UI tap "desc:رسالة عبر*" 6 >/dev/null 2>&1
 adb shell input text "eid%stest"; sleep 1
 UI tap "desc:المزيد" 4 && sleep 1 && UI tap "جدولة رسالة" 4 && sleep 2
 UI tap "اختيار الوقت" 4 && sleep 2
@@ -436,7 +509,7 @@ UI tap "desc:كل سنة بالهجري" 4 && sleep 1 && UI tap "جدولة" 4 &
 UI tap "لاحقاً" 3 >/dev/null 2>&1; sleep 1
 home
 UI tap "desc:المزيد" && sleep 1 && UI tap "الرسائل المجدولة" && sleep 3
-UI has "كل سنة هجري" 6 && UI has "$HL" && pass "hijri yearly message in the scheduled list" || fail "hijri yearly message not listed"
+UI has "كل سنة هجرية" 6 && UI has "$HL" && pass "hijri yearly message in the scheduled list" || fail "hijri yearly message not listed"
 shot 17b-scheduled-list
 home
 
@@ -470,7 +543,7 @@ adb shell content query --uri content://sms --projection body:type | grep "eid t
 adb logcat -d -s Rasaili | tail -8
 home
 UI tap "desc:المزيد" && sleep 1 && UI tap "الرسائل المجدولة" && sleep 3
-UI has "1449" 6 && UI has "كل سنة هجري" && pass "next send moves to the same hijri day next year" || fail "next hijri year not computed"
+UI has "1449" 6 && UI has "كل سنة هجرية" && pass "next send moves to the same hijri day next year" || fail "next hijri year not computed"
 shot 18b-scheduled-next-year
 home
 
@@ -550,7 +623,7 @@ UI sel "صندوق الوارد" 4 >/dev/null
 UI long "=المصارف" 5; sleep 2
 UI has "حرّكه لليسار" 4 && UI has "إخفاء التبويب" 2 && UI has "ترتيب التبويبات…" 2 && pass "long-press tab menu" || fail "long-press tab menu"
 shot 20b-tab-menu
-UI tap "=خلّيه الأول" 4; sleep 2
+UI tap "=اجعله الأول" 4; sleep 2
 UI before "المصارف" "صندوق الوارد" 5 && pass "bank tab moved first" || fail "bank tab not moved first"
 shot 20c-bank-first
 # قائمة «تصفية» بنفس الترتيب، ومنها نفتح «العروض»
@@ -563,16 +636,16 @@ UI hasnt "العروض" 3 && pass "offers tab hidden" || fail "offers tab still 
 UI tap "=صندوق الوارد" 4; sleep 2
 UI has "17777" 6 && pass "hidden offers tab: its chats show in the inbox" || fail "offers chats lost after hiding the tab"
 shot 20d-offers-hidden
-# السحب بين التبويبات يمشي بالترتيب الجديد: من «المصارف» (الأول) إصبع لليمين = التالي «صندوق الوارد»
-UI tap "=المصارف" 4; sleep 2
-UI sel "المصارف" 4 && pass "bank tab selected" || fail "bank tab not selected"
-adb shell input swipe 90 520 300 520 250; sleep 3
-UI sel "صندوق الوارد" 5 && pass "swiping goes to the next tab in the new order" || fail "swiping does not follow the new order"
+# السحب بين التبويبات يمشي بالترتيب الجديد: من «صندوق الوارد» (الثاني) إصبع لليسار = السابق «المصارف»
+UI tap "=صندوق الوارد" 4; sleep 2
+UI sel "صندوق الوارد" 4 && pass "inbox tab selected" || fail "inbox tab not selected"
+adb shell input swipe 300 520 90 520 250; sleep 3
+UI sel "المصارف" 5 && pass "swiping goes to the previous tab in the new order" || fail "swiping does not follow the new order"
 # صفحة «ترتيب التبويبات» من الضبط
 UI tap "desc:المزيد" && sleep 1 && UI tap "الضبط" && sleep 2
 UI has "يبدأ بـ«المصارف» · تبويب واحد مخفي" 5 && pass "settings summary shows the new order" || fail "settings summary"
 UI tap "=ترتيب التبويبات" 4 && sleep 3
-UI has "دايماً ظاهر" 5 && seek "مخفي · محادثاته في صندوق الوارد" && pass "tab order screen with the hidden tab" || fail "tab order screen"
+UI has "ظاهر دائماً" 5 && seek "مخفي · محادثاته في صندوق الوارد" && pass "tab order screen with the hidden tab" || fail "tab order screen"
 shot 20e-taborder
 sleep 2; UI hasnt "فئة تلقائية" 3 && pass "chat counts under the tab names" || fail "no chat counts under the tab names"
 seek "يفتح التطبيق على" && pass "open-on choices shown" || fail "open-on choices missing"
@@ -602,7 +675,7 @@ adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 3
 UI sel "الأكواد" 6 && pass "opens on the first tab in the order" || fail "does not open on the first tab"
 # «رجّع الترتيب الأصلي»: الترتيب يرجع وكل التبويبات تظهر
 UI tap "desc:المزيد" && sleep 1 && UI tap "الضبط" && sleep 2 && UI tap "=ترتيب التبويبات" 4 && sleep 3
-seek "رجّع الترتيب الأصلي" && UI tap "=رجّع الترتيب الأصلي" 4 && sleep 2 && UI tap "=رجّع" 4; sleep 3
+seek "استعادة الترتيب الأصلي" && UI tap "=استعادة الترتيب الأصلي" 4 && sleep 2 && UI tap "=استعادة" 4; sleep 3
 UI before "صندوق الوارد" "المصارف" 4 && pass "reset restores the original order" || fail "reset did not restore the order"
 seek "يفتح التطبيق على"; UI hasnt "مخفي · محادثاته في صندوق الوارد" 3 && pass "reset shows every tab again" || fail "a tab is still hidden after reset"
 shot 20h-reset

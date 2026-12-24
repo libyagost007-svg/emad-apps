@@ -143,7 +143,7 @@ public class ComposeActivity extends Activity {
         body = new EditText(this);
         body.setBackground(null);
         body.setHint("");
-        body.setContentDescription("رسالة عبر خط التجوال");
+        body.setContentDescription("نص الرسالة");
         body.setHintTextColor(Ui.SUB);
         body.setTextColor(Ui.TEXT);
         body.setTextSize(16);

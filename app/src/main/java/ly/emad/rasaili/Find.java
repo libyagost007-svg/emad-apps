@@ -20,7 +20,7 @@ final class Find {
         Item(int start, int end, int type, String value) { this.start = start; this.end = end; this.type = type; this.value = value; }
         String label() {
             switch (type) {
-                case PHONE: return "رقم تلفون";
+                case PHONE: return "رقم هاتف";
                 case AMOUNT: return "مبلغ";
                 case IBAN: return "رقم الآيبان";
                 default: return "رقم حساب";

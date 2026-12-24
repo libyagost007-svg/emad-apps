@@ -68,7 +68,7 @@ public class V116Test {
 
     @Test public void settingsSummary() {
         assertEquals("يبدأ بـ«المصارف»", Tabs.summary("bank\ninbox", "", NONE));
-        assertEquals("يبدأ بـ«المصارف» · تبويبين مخفيين", Tabs.summary("bank\ninbox", "promo\ntelecom", NONE));
+        assertEquals("يبدأ بـ«المصارف» · تبويبان مخفيان", Tabs.summary("bank\ninbox", "promo\ntelecom", NONE));
         assertEquals("يبدأ بـ«صندوق الوارد» · تبويب واحد مخفي", Tabs.summary("", "promo", NONE));
         assertEquals("3 تبويبات مخفية", Tabs.hiddenCount(3));
         assertEquals("famly", Tabs.name("c:famly"));
@@ -81,9 +81,9 @@ public class V116Test {
         assertEquals("فئة تلقائية", Tabs.sub("bank", false, -1));
         assertEquals("فئتك", Tabs.sub("c:famly", false, -1));
         assertEquals("4 محادثات", Tabs.sub("bank", false, 4));
-        assertEquals("فئتك · محادثتين", Tabs.sub("c:famly", false, 2));
-        assertEquals("مافيش محادثات", Tabs.chatCount(0));
-        assertEquals("محادثة وحدة", Tabs.chatCount(1));
+        assertEquals("فئتك · محادثتان", Tabs.sub("c:famly", false, 2));
+        assertEquals("لا توجد محادثات", Tabs.chatCount(0));
+        assertEquals("محادثة واحدة", Tabs.chatCount(1));
         assertEquals("38 محادثة", Tabs.chatCount(38));
         assertEquals("bank", Tabs.keyOf(Parse.BANK));
         assertEquals("promo", Tabs.keyOf(Parse.PROMO));

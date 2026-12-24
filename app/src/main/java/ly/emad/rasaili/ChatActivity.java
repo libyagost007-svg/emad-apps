@@ -66,6 +66,9 @@ public class ChatActivity extends Activity {
     private LinearLayout tools;
     private Icons sendBtn, voiceBtn;
     private long flushedAt;
+    // تأثير «الفقاعة»: أي رسالة طلعت مرة، وأي رسائل لسه تنبعت (عشان نعرف وقت تتأكد أو تفشل)
+    private Sms.Msg risen; private long riseNext; private String riseKey; private boolean riseStarted;
+    private final java.util.Set<Long> sending = new java.util.HashSet<>();
     private TextView sticky, nameView, simBadge;
     private int lineCount = -1;
     private final java.util.Map<Integer, LineIcon> iconCache = new java.util.HashMap<>();
@@ -310,7 +313,7 @@ public class ChatActivity extends Activity {
     private void sendVia(String text, int sub, boolean fromInput) {
         if (fromInput) input.setText("");
         int secs = Prefs.get(this).getInt(UNDO_SECS, 5);
-        if (secs <= 0 || searching) { doSend(text, sub); return; }
+        if (secs <= 0 || searching) { riseNext = System.currentTimeMillis() - 2000; doSend(text, sub); return; }
         flushPending();
         Sms.Msg p = new Sms.Msg();
         p.id = -2; p.thread = thread; p.address = address; p.body = text; p.date = System.currentTimeMillis();
@@ -326,6 +329,25 @@ public class ChatActivity extends Activity {
         ui.removeCallbacks(undoTick);
         ui.postDelayed(undoTick, 100);
         updateSendBtn();
+    }
+
+    /** نستنى القائمة تستقر (الانتقال لآخر رسالة)، وبعدها نحرّك الفقاعة اللي على الشاشة فعلاً. */
+    private void startRise(String key) {
+        riseKey = key; riseStarted = false;
+        ui.postDelayed(() -> {
+            if (!key.equals(riseKey) || riseStarted) return;
+            riseStarted = true;
+            for (int i = 0; i < list.getChildCount(); i++) {
+                Object tag = list.getChildAt(i).getTag();
+                if (tag instanceof Object[] && key.equals(((Object[]) tag)[0])) {
+                    View bv = (View) ((Object[]) tag)[1];
+                    if (bv.getVisibility() == View.INVISIBLE) bv.setVisibility(View.VISIBLE);
+                    SendFx.rise(bv, input);
+                    return;
+                }
+            }
+            adapter.notifyDataSetChanged(); // ما لقيناهاش على الشاشة: تبان في مكانها من غير حركة
+        }, 80);
     }
 
     private static String waitText(int secs) {
@@ -368,7 +390,7 @@ public class ChatActivity extends Activity {
             input.requestFocus();
         }
         updateSendBtn();
-        Ui.toast(this, "ما انبعتتش");
+        Ui.toast(this, "لم يتم الإرسال");
     }
 
     private void doSend(String text, int sub) {
@@ -391,7 +413,7 @@ public class ChatActivity extends Activity {
         super.onRequestPermissionsResult(req, perms, res);
         if (req != LocSend.REQ) return;
         if (LocSend.allowed(this)) LocSend.start(this, this::sendText);
-        else Ui.toast(this, "ما نقدرش نجيب موقعك بدون إذن الموقع");
+        else Ui.toast(this, "لا يمكن تحديد موقعك بدون إذن الموقع");
     }
 
     /** شريط «تُرسل بعد 4 ثوانٍ · تراجع» فوق خانة الكتابة. */
@@ -494,8 +516,8 @@ public class ChatActivity extends Activity {
         navSub = Ui.text(this, "", 12.5f, Ui.SUB, false);
         tx.addView(navSub);
         bar.addView(tx, Ui.lpw(1));
-        navUp = navButton(Icons.UP, "النتيجة اللي قبل", v -> { if (hit > 0) { hit--; afterHitChange(); } });
-        navDown = navButton(Icons.DOWN, "النتيجة اللي بعد", v -> { if (hit < hits.size() - 1) { hit++; afterHitChange(); } });
+        navUp = navButton(Icons.UP, "النتيجة السابقة", v -> { if (hit > 0) { hit--; afterHitChange(); } });
+        navDown = navButton(Icons.DOWN, "النتيجة التالية", v -> { if (hit < hits.size() - 1) { hit++; afterHitChange(); } });
         bar.addView(navUp);
         LinearLayout.LayoutParams dp = new LinearLayout.LayoutParams(Ui.dp(this, 44), Ui.dp(this, 44));
         dp.setMarginStart(Ui.dp(this, 10));
@@ -569,7 +591,7 @@ public class ChatActivity extends Activity {
         }
         hit = hits.size() - 1;
         if (cur != null) for (int k = 0; k < hits.size(); k++) if (hits.get(k)[0] == cur[0] && hits.get(k)[1] == cur[1]) hit = k;
-        navCount.setText(hits.isEmpty() ? "ما فيش نتائج" : (hit + 1) + " من " + hits.size());
+        navCount.setText(hits.isEmpty() ? "لا توجد نتائج" : (hit + 1) + " من " + hits.size());
         navUp.setAlpha(hit > 0 ? 1f : 0.35f);
         navDown.setAlpha(hit >= 0 && hit < hits.size() - 1 ? 1f : 0.35f);
         adapter.notifyDataSetChanged();
@@ -577,8 +599,8 @@ public class ChatActivity extends Activity {
 
     private void afterHitChange() {
         if (hits.isEmpty()) {
-            navCount.setText(query.isEmpty() ? "اكتب كلمة" : "ما فيش نتائج");
-            navSub.setText(query.isEmpty() ? "تتلوّن في المحادثة نفسها" : "«" + query + "» مش موجودة في المحادثة");
+            navCount.setText(query.isEmpty() ? "اكتب كلمة" : "لا توجد نتائج");
+            navSub.setText(query.isEmpty() ? "تتلوّن في المحادثة نفسها" : "«" + query + "» غير موجودة في المحادثة");
         } else {
             navCount.setText((hit + 1) + " من " + hits.size());
             navSub.setText("نتائج «" + query + "» في المحادثة");
@@ -730,6 +752,13 @@ public class ChatActivity extends Activity {
             bubbleView = card;
         } else b.setBackground(bg);
         if (m == pending) bubbleView.setAlpha(0.5f);
+        if (!in && m.type == Sms.FAILED && loc == null) b.setBackground(Ui.round(Ui.RED, Ui.dp(c, 20)));
+        // «الفقاعة»: الرسالة الجديدة تطلع من خانة الكتابة لمكانها، مرة وحدة بس
+        String key = m == pending ? "p" + m.date : "i" + m.id;
+        if (m == pending && risen != pending) { risen = pending; startRise(key); }
+        else if (!in && m != pending && riseNext > 0 && m.date >= riseNext && isLastOut(pos)) { riseNext = 0; startRise(key); }
+        if (key.equals(riseKey) && !riseStarted && SendFx.on()) bubbleView.setVisibility(View.INVISIBLE);
+        outer.setTag(new Object[]{key, bubbleView});
 
         // الوقت يظهر مع آخر رسالة في المجموعة
         boolean showTime = true;
@@ -741,6 +770,9 @@ public class ChatActivity extends Activity {
         t.setPadding(Ui.dp(c, 7), 0, Ui.dp(c, 7), Ui.dp(c, 2));
         View meta = t;
         View mark = showTime ? lineMark(m.sub) : null;
+        if (!in && m != pending && (m.type == Sms.OUTBOX || m.type == Sms.QUEUED)) { sending.add(m.id); mark = new SendFx.Spinner(c, Ui.SENT); }
+        else if (!in && m.type == Sms.SENT && sending.remove(m.id)) mark = new SendFx.Check(c, Ui.SENT, true);
+        else if (!in && m.type == Sms.FAILED && sending.remove(m.id)) SendFx.shake(bubbleView);
         if (m == pending) { // دائرة العد التنازلي مكان الوقت
             t.setText("");
             pendingSecsText = t;
@@ -750,7 +782,8 @@ public class ChatActivity extends Activity {
         if (mark != null) { // أيقونة الخط فوق الوقت، تعرف الرسالة على أي خط
             LinearLayout mc = Ui.col(c);
             mc.setGravity(Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM);
-            LinearLayout.LayoutParams mp = m == pending ? new LinearLayout.LayoutParams(Ui.dp(c, 16), Ui.dp(c, 16)) : new LinearLayout.LayoutParams(Ui.dp(c, 12), Ui.dp(c, 13));
+            boolean big = m == pending || mark instanceof SendFx.Spinner || mark instanceof SendFx.Check;
+            LinearLayout.LayoutParams mp = big ? new LinearLayout.LayoutParams(Ui.dp(c, 16), Ui.dp(c, 16)) : new LinearLayout.LayoutParams(Ui.dp(c, 12), Ui.dp(c, 13));
             mp.bottomMargin = Ui.dp(c, 2);
             mc.addView(mark, mp);
             mc.addView(t);
@@ -770,7 +803,7 @@ public class ChatActivity extends Activity {
             }
         }
         if (m != pending && (m.type == Sms.FAILED || m.type == Sms.OUTBOX || m.type == Sms.QUEUED)) {
-            TextView s = Ui.text(c, m.type == Sms.FAILED ? "لم تُرسل · المس الرسالة لإعادة الإرسال" : "جارٍ الإرسال…", 11.5f, m.type == Sms.FAILED ? Ui.RED : Ui.DATE, false);
+            TextView s = Ui.text(c, m.type == Sms.FAILED ? "لم يتم الإرسال · المس الرسالة لإعادة الإرسال" : "جارٍ الإرسال…", 11.5f, m.type == Sms.FAILED ? Ui.RED : Ui.DATE, false);
             s.setGravity(Gravity.END);
             s.setPadding(0, Ui.dp(c, 2), 0, 0);
             outer.addView(s, Ui.lp(Ui.MATCH, Ui.WRAP));
@@ -962,7 +995,7 @@ public class ChatActivity extends Activity {
         boolean starred = Db.get(this).isStarred(m.id);
         it.add(starred ? "إزالة النجمة" : "تمييز بنجمة");
         Db.Rem rem = Remind.pending(this, m.id);
-        it.add(rem != null ? "إلغاء التذكير (" + Rows.when(this, rem.at) + ")" : "ذكّرني بعدين");
+        it.add(rem != null ? "إلغاء التذكير (" + Rows.when(this, rem.at) + ")" : "ذكّرني لاحقاً");
         it.add("ترجمة");
         it.add("إعادة توجيه");
         it.add("مشاركة");
@@ -972,7 +1005,7 @@ public class ChatActivity extends Activity {
             if (s.equals("نسخ النص")) { Notify.copy(this, "رسالة", m.body); Ui.toast(this, "تم النسخ"); }
             else if (s.startsWith("نسخ الرمز")) { Notify.copy(this, "رمز", code); Ui.toast(this, "تم نسخ " + code); }
             else if (s.equals("تمييز بنجمة") || s.equals("إزالة النجمة")) { Db.get(this).star(m, !starred); Ui.toast(this, starred ? "أُزيلت النجمة" : "أُضيفت للرسائل المميزة"); }
-            else if (s.equals("ذكّرني بعدين")) Remind.sheet(this, m);
+            else if (s.equals("ذكّرني لاحقاً")) Remind.sheet(this, m);
             else if (s.startsWith("إلغاء التذكير") && rem != null) { Receivers.FAST.execute(() -> Remind.cancel(this, rem.id)); Ui.toast(this, "أُلغي التذكير"); }
             else if (s.equals("ترجمة")) translate(m.body);
             else if (s.equals("إعادة توجيه")) startActivity(new Intent(this, ComposeActivity.class).putExtra("body", m.body));
@@ -1016,16 +1049,16 @@ public class ChatActivity extends Activity {
         for (int k = 0; k < lines.size(); k++) if (lines.get(k).id == sub) idx = k;
         simBadge.setText("");
         simBadge.setBackground(LineIcon.of(this, sub));
-        simBadge.setContentDescription("خط الإرسال: " + Sims.name(this, sub) + (roam ? " (خط التجوال)" : ""));
+        simBadge.setContentDescription("خط الإرسال: " + Sims.name(this, sub));
         simBadge.setVisibility(lines.size() > 1 || roam ? View.VISIBLE : View.GONE);
-        if (input != null) input.setContentDescription(roam ? "رسالة عبر خط التجوال" : "رسالة عبر " + Sims.name(this, sub));
+        if (input != null) input.setContentDescription("رسالة عبر " + Sims.name(this, sub));
     }
 
     private void chooseLine() {
         List<Sims.Line> lines = Sims.lines(this);
         if (lines.isEmpty()) { Ui.toast(this, "لا توجد خطوط"); return; }
         String[] n = new String[lines.size() + 1];
-        n[0] = "الافتراضي (خط التجوال)";
+        n[0] = "الافتراضي (" + Sims.name(this, Sims.roamingLine(this)) + ")";
         for (int i = 0; i < lines.size(); i++) n[i + 1] = lines.get(i).name;
         Ui.choose(this, "خط هذه المحادثة", n, i -> {
             Db.get(this).setFlag(address, "sub", i == 0 ? -1 : lines.get(i - 1).id);

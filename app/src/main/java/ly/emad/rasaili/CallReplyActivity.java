@@ -128,14 +128,14 @@ public class CallReplyActivity extends Activity {
         own.setBackground(Ui.round(Ui.dark ? 0xFF242426 : 0xFFF2F1F4, Ui.dp(this, 26)));
         own.setPadding(Ui.dp(this, 16), Ui.dp(this, 2), Ui.dp(this, 4), Ui.dp(this, 2));
         EditText input = new EditText(this);
-        input.setHint("اكتب رد…");
+        input.setHint("اكتب رداً…");
         input.setHintTextColor(Ui.SUB);
         input.setTextColor(Ui.TEXT);
         input.setTextSize(16);
         input.setBackground(null);
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
         input.setMaxLines(3);
-        input.setContentDescription("اكتب رد");
+        input.setContentDescription("اكتب رداً");
         own.addView(input, Ui.lpw(1));
         Icons go = new Icons(this, Icons.SEND, Color.WHITE);
         go.setBackground(Ui.oval(0xFF1AAB93));
@@ -154,7 +154,7 @@ public class CallReplyActivity extends Activity {
         sv.addView(list);
         sheet.addView(sv, new LinearLayout.LayoutParams(Ui.MATCH, 0, 1f));
 
-        TextView note = Ui.text(this, "نرفض المكالمة ونبعت الرد من رسائلي بطلب تقرير تسليم", 12.5f, Ui.SUB, false);
+        TextView note = Ui.text(this, "تُرفض المكالمة ويُرسل الرد من رسائلي مع طلب تقرير تسليم", 12.5f, Ui.SUB, false);
         note.setGravity(Gravity.CENTER);
         note.setPadding(0, Ui.dp(this, 12), 0, Ui.dp(this, 6));
         sheet.addView(note);

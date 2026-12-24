@@ -96,19 +96,25 @@ final class Tabs {
         return order(saved, customs).equals(order("", customs)) && visible(saved, hidden, customs).size() == order(saved, customs).size();
     }
 
+    /** التبويب السابق، ومن الأول يلف للأخير. */
+    static int prevIndex(int idx, int size) {
+        if (size < 2 || idx < 0) return idx;
+        return idx == 0 ? size - 1 : idx - 1;
+    }
+
     /** عدد المخفية بالليبي: تبويب واحد مخفي، تبويبين مخفيين، 3 تبويبات مخفية. */
     static String hiddenCount(int n) {
         if (n == 1) return "تبويب واحد مخفي";
-        if (n == 2) return "تبويبين مخفيين";
+        if (n == 2) return "تبويبان مخفيان";
         if (n >= 3 && n <= 10) return n + " تبويبات مخفية";
         return n + " تبويب مخفي";
     }
 
     /** عدد المحادثات بالليبي: محادثة وحدة، محادثتين، 3 محادثات، 11 محادثة. */
     static String chatCount(int n) {
-        if (n <= 0) return "مافيش محادثات";
-        if (n == 1) return "محادثة وحدة";
-        if (n == 2) return "محادثتين";
+        if (n <= 0) return "لا توجد محادثات";
+        if (n == 1) return "محادثة واحدة";
+        if (n == 2) return "محادثتان";
         if (n <= 10) return n + " محادثات";
         return n + " محادثة";
     }

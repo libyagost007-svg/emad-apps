@@ -40,9 +40,9 @@ final class LocSend {
             return;
         }
         LocationManager lm = a.getSystemService(LocationManager.class);
-        if (lm == null) { Ui.toast(a, "الموقع غير متاح في الجوال هذا"); return; }
+        if (lm == null) { Ui.toast(a, "الموقع غير متاح في هذا الجوال"); return; }
         if (Build.VERSION.SDK_INT >= 28 && !lm.isLocationEnabled()) {
-            Ui.dialog(a, "الموقع مطفي", Ui.text(a, "شغّل الموقع من إعدادات الجوال، وبعدين ارجع واضغط «إرسال موقعي».", 15, Ui.TEXT, false),
+            Ui.dialog(a, "الموقع مغلق", Ui.text(a, "شغّل الموقع من إعدادات الجوال، ثم ارجع واضغط «إرسال موقعي».", 15, Ui.TEXT, false),
                     "فتح الإعدادات", () -> { try { a.startActivity(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)); } catch (Exception ignored) { } }, "إلغاء");
             return;
         }
@@ -85,7 +85,7 @@ final class LocSend {
         LinearLayout.LayoutParams blp = Ui.lp(Ui.MATCH, Ui.WRAP);
         blp.topMargin = Ui.dp(a, 14);
         box.addView(btns, blp);
-        TextView foot = Ui.start(Ui.text(a, "رسالة وحدة. اللي يستلمها يفتح الرابط في الخرائط من أي تلفون.", 12, Ui.SUB, false));
+        TextView foot = Ui.start(Ui.text(a, "رسالة واحدة. يفتح المستلم الرابط في الخرائط من أي هاتف.", 12, Ui.SUB, false));
         foot.setPadding(0, Ui.dp(a, 8), 0, 0);
         box.addView(foot);
 
@@ -136,7 +136,7 @@ final class LocSend {
                 } catch (SecurityException | IllegalArgumentException ignored) { }
             }
             if (timeout[0] != null) h.removeCallbacks(timeout[0]);
-            timeout[0] = () -> { if (best[0] == null) acc.setText("ما قدرتش نحدد موقعك. جرّب «تحديث الموقع»"); };
+            timeout[0] = () -> { if (best[0] == null) acc.setText("تعذّر تحديد موقعك. جرّب «تحديث الموقع»"); };
             h.postDelayed(timeout[0], 25_000);
         };
         // آخر موقع معروف يطلع فوراً، وبعدها نطلب موقع جديد أدق
@@ -150,7 +150,7 @@ final class LocSend {
         again.setOnClickListener(v -> { acc.setText("جاري التحديد…"); acc.setTextColor(Ui.SUB); request.run(); });
         go.setOnClickListener(v -> {
             Location l = best[0];
-            if (l == null) { Ui.toast(a, "لسه ما تحددش موقعك"); return; }
+            if (l == null) { Ui.toast(a, "لم يُحدَّد موقعك بعد"); return; }
             d.dismiss();
             send.accept(Find.locationMessage(l.getLatitude(), l.getLongitude()));
         });
@@ -165,6 +165,6 @@ final class LocSend {
     static void open(Activity a, double lat, double lng) {
         String q = String.format(Locale.US, "%.6f,%.6f", lat, lng);
         try { a.startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("geo:" + q + "?q=" + q))); return; } catch (Exception ignored) { }
-        try { a.startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(Find.mapsLink(lat, lng)))); } catch (Exception e) { Ui.toast(a, "ما فيش تطبيق خرائط"); }
+        try { a.startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(Find.mapsLink(lat, lng)))); } catch (Exception e) { Ui.toast(a, "لا يوجد تطبيق خرائط"); }
     }
 }

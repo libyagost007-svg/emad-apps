@@ -122,16 +122,16 @@ final class Notify {
         channels(c);
         String text = Ui.money(amount) + " د.ل في " + bank;
         if (!Double.isNaN(diff)) {
-            if (Math.abs(diff) < 0.0005) text += " · نفس الشهر اللي فات";
-            else text += " · " + (diff > 0 ? "أكثر" : "أقل") + " من الشهر اللي فات بـ " + Ui.money(Math.abs(diff));
+            if (Math.abs(diff) < 0.0005) text += " · مثل الشهر الماضي";
+            else text += " · " + (diff > 0 ? "أكثر" : "أقل") + " من الشهر الماضي بـ " + Ui.money(Math.abs(diff));
         }
         PendingIntent open = openScreen(c, "salary", 650001);
         Notification.Builder b = quiet(new Notification.Builder(c, CH_SALARY).setSmallIcon(R.drawable.ic_stat)
-                .setContentTitle("نزل الراتب").setContentText(text).setStyle(new Notification.BigTextStyle().bigText(text))
+                .setContentTitle("وصل الراتب").setContentText(text).setStyle(new Notification.BigTextStyle().bigText(text))
                 .setWhen(System.currentTimeMillis()).setShowWhen(true).setAutoCancel(true).setColor(0xFF1AAB93).setContentIntent(open));
         if (Prefs.on(c, Prefs.HIDE_BANK, true)) {
             b.setVisibility(Notification.VISIBILITY_PRIVATE);
-            b.setPublicVersion(new Notification.Builder(c, CH_SALARY).setSmallIcon(R.drawable.ic_stat).setContentTitle("نزل الراتب").setColor(0xFF1AAB93).build());
+            b.setPublicVersion(new Notification.Builder(c, CH_SALARY).setSmallIcon(R.drawable.ic_stat).setContentTitle("وصل الراتب").setColor(0xFF1AAB93).build());
         }
         post(c, 650000, b.build());
     }
@@ -158,7 +158,7 @@ final class Notify {
                 .setContentTitle(title).setContentText(text).setStyle(new Notification.BigTextStyle().bigText(text))
                 .setAutoCancel(true).setColor(0xFF1AAB93).setWhen(System.currentTimeMillis()).setShowWhen(true)
                 .setContentIntent(openScreen(c, "scheduled", 670000 + (int) (s.id % 1000)))
-                .addAction(new Notification.Action.Builder(null, "أجّلها يوم", idAction(c, "sched_postpone", s.id)).build())
+                .addAction(new Notification.Action.Builder(null, "أجّلها يوماً", idAction(c, "sched_postpone", s.id)).build())
                 .addAction(new Notification.Action.Builder(null, "فتح", openScreen(c, "scheduled", 670000 + (int) (s.id % 1000))).build());
         post(c, eveId(s.id), b.build());
     }
@@ -259,7 +259,7 @@ final class Notify {
         String card = Parse.cardCode(body);
         if (card != null && !hideAll) {
             String ussd = Parse.rechargeUssd(Parse.operator(body), card);
-            if (ussd != null) b.addAction(new Notification.Action.Builder(null, "اشحن الكرت", action(c, "recharge", thread, address, ussd, false)).build());
+            if (ussd != null) b.addAction(new Notification.Action.Builder(null, "اشحن البطاقة", action(c, "recharge", thread, address, ussd, false)).build());
         }
         if (Parse.isPhoneNumber(address) || cat == Parse.PERSON) {
             List<String> quick = Db.get(c).quick();
@@ -288,7 +288,7 @@ final class Notify {
         Tones.logTone(c, "mms", sub, channel);
         String who = from == null ? null : Contacts.display(c, from);
         String title = who == null ? "رسالة وسائط (MMS)" : "رسالة وسائط من " + who;
-        String text = "وصلتك رسالة صورة أو صوت. رسائلي يعرض الرسائل النصية بس لحد الآن.";
+        String text = "وصلتك رسالة صورة أو صوت. يعرض رسائلي الرسائل النصية فقط حتى الآن.";
         Notification.Builder b = new Notification.Builder(c, channel).setSmallIcon(R.drawable.ic_stat)
                 .setContentTitle(title).setContentText(text).setStyle(new Notification.BigTextStyle().bigText(text))
                 .setWhen(System.currentTimeMillis()).setShowWhen(true).setAutoCancel(true)

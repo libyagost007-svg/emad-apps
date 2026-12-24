@@ -127,7 +127,7 @@ final class Lines {
         int d = daysUntil(t);
         if (d < 0) return "انتهت";
         if (d == 0) return "تنتهي اليوم";
-        if (d == 1) return "تنتهي بكرة";
+        if (d == 1) return "تنتهي غداً";
         if (d == 2) return "تنتهي بعد يومين";
         return "تنتهي بعد " + d + (d <= 10 ? " أيام" : " يوم");
     }
@@ -245,14 +245,13 @@ final class Lines {
         TextView nm = Ui.text(a, l.line.name, 17, Ui.TEXT, true);
         nm.setPadding(Ui.dp(a, 8), 0, Ui.dp(a, 8), 0);
         head.addView(nm);
-        if (l.roam) head.addView(Ui.text(a, "خط التجوال", 12.5f, 0xFFE35A16, false));
         head.addView(new View(a), Ui.lpw(1));
-        if (l.last > 0) head.addView(Ui.text(a, "تحدّث " + Rows.when(a, l.last), 12, Ui.SUB, false));
+        if (l.last > 0) head.addView(Ui.text(a, "حُدِّث " + Rows.when(a, l.last), 12, Ui.SUB, false));
         card.addView(head);
 
         LineParse.Info in = l.info;
         if (Double.isNaN(in.balance) && in.bundles.isEmpty()) {
-            TextView e = Ui.start(Ui.text(a, "ما وصلتش رسالة رصيد على الخط هذا بعد. لما تجيك رسالة رصيد أو باقة من الشركة يتحدّث هنا وحده.", 13.5f, Ui.SUB, false));
+            TextView e = Ui.start(Ui.text(a, "لم تصل رسالة رصيد على هذا الخط بعد. عندما تصلك رسالة رصيد أو باقة من الشركة يُحدَّث هنا تلقائياً.", 13.5f, Ui.SUB, false));
             e.setPadding(0, Ui.dp(a, 10), 0, Ui.dp(a, 4));
             card.addView(e);
         } else {
@@ -330,7 +329,7 @@ final class Lines {
         });
         Ui.dialog(a, "تعبئة كرت · " + l.line.name, e, "تعبئة", () -> {
             String card = Parse.norm(e.getText().toString()).replaceAll("\\D", "");
-            if (card.length() < 10) { Ui.toast(a, "اكتب رقم الكرت كامل"); return; }
+            if (card.length() < 10) { Ui.toast(a, "اكتب رقم الكرت كاملاً"); return; }
             if (l.op >= 0) dial(a, Parse.rechargeUssd(l.op, card));
             else Ui.choose(a, "شركة الخط", new String[]{"ليبيانا", "المدار"}, k -> dial(a, Parse.rechargeUssd(k == 0 ? 1 : 0, card)));
         }, "إلغاء");
@@ -346,11 +345,11 @@ final class Lines {
     static String miniSub(Context c, L l) {
         LineParse.Bundle b = l.info.bundles.isEmpty() ? null : l.info.bundles.get(0);
         if (b != null) {
-            String s = Double.isNaN(b.left) ? LineParse.kindName(b.kind) : "باقي " + LineParse.amount(b, b.left);
+            String s = Double.isNaN(b.left) ? LineParse.kindName(b.kind) : "المتبقي " + LineParse.amount(b, b.left);
             if (b.expiry > 0) s += " · " + endsIn(b.expiry);
             return s;
         }
-        if (l.last > 0) return "تحدّث " + Rows.when(c, l.last);
-        return "ما فيش رسالة رصيد بعد";
+        if (l.last > 0) return "حُدِّث " + Rows.when(c, l.last);
+        return "لا توجد رسالة رصيد بعد";
     }
 }

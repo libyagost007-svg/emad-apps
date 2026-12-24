@@ -18,14 +18,14 @@ public class DLogTest {
     }
 
     @Test public void networkReasons() {
-        assertEquals("ما فيش رد من جوال الطرف الثاني", DLog.netReason(0x62));
-        assertEquals("انتهت مدة صلاحية الرسالة (الجوال كان مسكّر)", DLog.netReason(0x46));
-        assertEquals("الشبكة رجّعت إنها ما وصلتش", DLog.netReason(0x7F));
+        assertEquals("لا يوجد رد من جوال الطرف الثاني", DLog.netReason(0x62));
+        assertEquals("انتهت مدة صلاحية الرسالة (كان الجوال مغلقاً)", DLog.netReason(0x46));
+        assertEquals("أفادت الشبكة بأن الرسالة لم تصل", DLog.netReason(0x7F));
     }
 
     @Test public void sendReasons() {
-        assertEquals("الإرسال مقفول (وضع الطيران أو الخط مطفي)", DLog.sendReason(2));
-        assertEquals("ما فيش تغطية", DLog.sendReason(4));
+        assertEquals("الإرسال متوقف (وضع الطيران أو الخط مغلق)", DLog.sendReason(2));
+        assertEquals("لا توجد تغطية", DLog.sendReason(4));
         assertTrue(DLog.sendReason(99).contains("99"));
     }
 
@@ -40,15 +40,15 @@ public class DLogTest {
         assertTrue(DLog.matches(fail, DLog.TAB_FAIL));
         assertTrue(DLog.matches(sendFail, DLog.TAB_FAIL));
         assertTrue(DLog.matches(ok, DLog.ALL));
-        assertEquals("فشل الإرسال", DLog.statusName(sendFail));
+        assertEquals("لم يتم الإرسال", DLog.statusName(sendFail));
         assertEquals("قيد التسليم", DLog.statusName(wait));
     }
 
     @Test public void reasonUsesTheRightTable() {
         DLog.E e = new DLog.E(); e.status = DLog.FAILED; e.code = 0x62;
-        assertEquals("ما فيش رد من جوال الطرف الثاني", DLog.reason(e));
+        assertEquals("لا يوجد رد من جوال الطرف الثاني", DLog.reason(e));
         e.status = DLog.SEND_FAILED; e.code = 4;
-        assertEquals("ما فيش تغطية", DLog.reason(e));
+        assertEquals("لا توجد تغطية", DLog.reason(e));
         e.status = DLog.DELIVERED;
         assertNull(DLog.reason(e));
     }

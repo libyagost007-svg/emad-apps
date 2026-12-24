@@ -153,12 +153,12 @@ final class Money {
             LinearLayout tx = Ui.col(a);
             tx.setPaddingRelative(Ui.dp(a, 12), 0, 0, 0);
             int n = m.excluded.size();
-            tx.addView(Ui.start(Ui.text(a, "ما حسبناش " + (n == 1 ? "حركة وحدة" : n == 2 ? "حركتين" : n <= 10 ? n + " حركات" : n + " حركة") + " هذا الشهر:", 15, Ui.TEXT, false)));
+            tx.addView(Ui.start(Ui.text(a, "لم تُحتسب " + (n == 1 ? "حركة واحدة" : n == 2 ? "حركتان" : n <= 10 ? n + " حركات" : n + " حركة") + " هذا الشهر:", 15, Ui.TEXT, false)));
             int dup = m.excludedCount(Ledger.DUPLICATE), oo = m.excludedCount(Ledger.OWN_OUT), oi = m.excludedCount(Ledger.OWN_IN);
-            if (dup > 0) tx.addView(bullet(a, (dup == 1 ? "حركة مكررة" : dup == 2 ? "حركتين مكررات" : dup + " حركات مكررة") + " (نفس الرسالة خلال دقائق)"));
-            if (oo > 0) tx.addView(bullet(a, "تحويل لحساباتك " + Ui.money(m.excludedSum(Ledger.OWN_OUT))));
+            if (dup > 0) tx.addView(bullet(a, (dup == 1 ? "حركة مكررة" : dup == 2 ? "حركتان مكررتان" : dup + " حركات مكررة") + " (نفس الرسالة خلال دقائق)"));
+            if (oo > 0) tx.addView(bullet(a, "تحويل إلى حساباتك " + Ui.money(m.excludedSum(Ledger.OWN_OUT))));
             if (oi > 0) tx.addView(bullet(a, "إيداع من حساباتك " + Ui.money(m.excludedSum(Ledger.OWN_IN))));
-            TextView link = Ui.start(Ui.text(a, "عرض الحركات اللي ما انحسبتش", 14.5f, Ui.LINK, true));
+            TextView link = Ui.start(Ui.text(a, "عرض الحركات التي لم تُحتسب", 14.5f, Ui.LINK, true));
             link.setPadding(0, Ui.dp(a, 8), 0, 0);
             link.setOnClickListener(v -> a.startActivity(new Intent(a, MoreActivity.class).putExtra("screen", "excluded").putExtra("month", a.monthOffset)));
             tx.addView(link);
@@ -177,7 +177,7 @@ final class Money {
                 pc.addView(payeeRow(a, p, m.out));
             }
             host.addView(pc);
-            TextView note = Ui.start(Ui.text(a, "الاسم مأخوذ من الكلام اللي بعد «لصالح» في رسالة المصرف. المس أي جهة تطلع حركاتها.", 12.5f, Ui.SUB, false));
+            TextView note = Ui.start(Ui.text(a, "الاسم مأخوذ من النص الذي يلي «لصالح» في رسالة المصرف. المس أي جهة لعرض حركاتها.", 12.5f, Ui.SUB, false));
             note.setPadding(Ui.dp(a, 28), 0, Ui.dp(a, 28), Ui.dp(a, 12));
             host.addView(note);
         }
@@ -185,11 +185,11 @@ final class Money {
         // الراتب
         host.addView(Ui.section(a, "الراتب"));
         LinearLayout sc = Ui.card(a);
-        if (sal.isEmpty()) sc.addView(Ui.item(a, "الراتب", "ما لقيتش إيداع راتب بعد · المس لضبط كيف يعرفه", v -> a.go("salary")));
+        if (sal.isEmpty()) sc.addView(Ui.item(a, "الراتب", "لم يُعثر على إيداع راتب بعد · المس لضبط طريقة التعرّف عليه", v -> a.go("salary")));
         else {
             Ledger.Salary last = sal.get(sal.size() - 1);
             sc.addView(Ui.value(a, "راتب " + monthName(last.year, last.month) + " · " + Ui.money(last.amount) + " د.ل",
-                    "نزل " + Rows.when(a, last.date) + " · آخر 6 شهور", v -> a.go("salary")));
+                    "أُودع " + Rows.when(a, last.date) + " · آخر 6 أشهر", v -> a.go("salary")));
         }
         host.addView(sc);
 
@@ -223,7 +223,7 @@ final class Money {
         LinearLayout tx = Ui.col(a);
         tx.addView(Ui.start(Ui.oneLine(Ui.text(a, p.name, 15.5f, Ui.TEXT, true))));
         int pct = total > 0 ? (int) Math.round(p.sum * 100 / total) : 0;
-        tx.addView(Ui.start(Ui.text(a, (p.count == 1 ? "حركة" : p.count == 2 ? "حركتين" : p.count + " حركات") + " · " + pct + "%", 12.5f, Ui.SUB, false)));
+        tx.addView(Ui.start(Ui.text(a, (p.count == 1 ? "حركة" : p.count == 2 ? "حركتان" : p.count + " حركات") + " · " + pct + "%", 12.5f, Ui.SUB, false)));
         top.addView(tx, Ui.lpw(1));
         TextView amt = Ui.text(a, "−" + Ui.money(p.sum), 15.5f, Ui.BADGE, true);
         amt.setTextDirection(View.TEXT_DIRECTION_LTR);
@@ -265,7 +265,7 @@ final class Money {
         LinearLayout c = Ui.card(a);
         c.setPadding(Ui.dp(a, 18), Ui.dp(a, 14), Ui.dp(a, 18), Ui.dp(a, 14));
         c.addView(Ui.start(Ui.text(a, "حساباتي", 16, Ui.TEXT, true)));
-        c.addView(Ui.start(Ui.text(a, "لو «لصالح» فيها واحد منهم، ما تنحسبش مصروف. والإيداع اللي يجيك من حسابك الثاني ما ينحسبش دخل.", 12.5f, Ui.SUB, false)));
+        c.addView(Ui.start(Ui.text(a, "إذا ورد أحدها بعد «لصالح»، لا تُحتسب الحركة مصروفاً. والإيداع الذي يصلك من حسابك الآخر لا يُحتسب دخلاً.", 12.5f, Ui.SUB, false)));
         List<String> l = ownList(a);
         LinearLayout row = null;
         int k = 0;
@@ -299,10 +299,10 @@ final class Money {
     }
 
     static void addOwn(MoreActivity a) {
-        EditText e = a.field("اسمك زي ما يطلع في رسالة المصرف، أو رقم حسابك");
+        EditText e = a.field("اسمك كما يظهر في رسالة المصرف، أو رقم حسابك");
         Ui.dialog(a, "حساباتي: اسم أو رقم حساب", e, "إضافة", () -> {
             String s = e.getText().toString().trim().replace("\n", " ");
-            if (s.length() < 3) { Ui.toast(a, "اكتب الاسم كامل أو رقم الحساب"); return; }
+            if (s.length() < 3) { Ui.toast(a, "اكتب الاسم كاملاً أو رقم الحساب"); return; }
             List<String> n = ownList(a);
             if (!n.contains(s)) n.add(s);
             setOwnList(a, n);
@@ -324,7 +324,7 @@ final class Money {
             for (Ledger.Payee x : m.payees) if (x.key.equals(key)) p = x;
             Ledger.Payee fp = p;
             a.runOnUiThread(() -> {
-                if (fp == null) { host.addView(a.empty("ما فيش حركات")); return; }
+                if (fp == null) { host.addView(a.empty("لا توجد حركات")); return; }
                 LinearLayout tot = Ui.card(a);
                 tot.setPadding(Ui.dp(a, 22), Ui.dp(a, 16), Ui.dp(a, 22), Ui.dp(a, 16));
                 tot.addView(Ui.start(Ui.text(a, fp.name, 17, Ui.TEXT, true)));
@@ -345,8 +345,8 @@ final class Money {
     // ---------------- الحركات اللي ما انحسبتش ----------------
     static void excluded(MoreActivity a) {
         int off = a.getIntent().getIntExtra("month", 0);
-        LinearLayout body = Ui.settingsScreen(a, "حركات ما انحسبتش");
-        TextView note = Ui.start(Ui.text(a, "المكررة: نفس رسالة المصرف وصلت مرتين خلال دقائق. وحركات حساباتي: تحويل بين حساباتك اللي في «حساباتي».", 13, Ui.SUB, false));
+        LinearLayout body = Ui.settingsScreen(a, "حركات لم تُحتسب");
+        TextView note = Ui.start(Ui.text(a, "المكررة: وصلت رسالة المصرف نفسها مرتين خلال دقائق. وحركات حساباتي: تحويل بين حساباتك المضافة في «حساباتي».", 13, Ui.SUB, false));
         note.setPadding(Ui.dp(a, 28), 0, Ui.dp(a, 28), Ui.dp(a, 12));
         body.addView(note);
         LinearLayout host = Ui.col(a);
@@ -358,7 +358,7 @@ final class Money {
                 if (m.excluded.isEmpty()) { host.addView(a.empty("كل حركات الشهر محسوبة")); return; }
                 LinearLayout tc = Ui.card(a);
                 for (Ledger.Tx t : m.excluded)
-                    tc.addView(txRow(a, t, t.state == Ledger.DUPLICATE ? "مكررة" : t.state == Ledger.OWN_OUT ? "تحويل لحسابك" : "إيداع من حسابك"));
+                    tc.addView(txRow(a, t, t.state == Ledger.DUPLICATE ? "مكررة" : t.state == Ledger.OWN_OUT ? "تحويل إلى حسابك" : "إيداع من حسابك"));
                 host.addView(tc);
             });
         });
@@ -380,7 +380,7 @@ final class Money {
 
     private static void fillSalary(MoreActivity a, LinearLayout host, List<Ledger.Salary> s, List<String> banks) {
         if (s.isEmpty()) {
-            TextView e = Ui.text(a, "ما لقيتش إيداع راتب في رسائل المصارف.\nتأكد من المصرف والكلمة تحت.", 15, Ui.SUB, false);
+            TextView e = Ui.text(a, "لم يُعثر على إيداع راتب في رسائل المصارف.\nتأكد من المصرف والكلمة أدناه.", 15, Ui.SUB, false);
             e.setGravity(Gravity.CENTER);
             e.setPadding(Ui.dp(a, 20), Ui.dp(a, 20), Ui.dp(a, 20), Ui.dp(a, 24));
             host.addView(e);
@@ -397,17 +397,17 @@ final class Money {
                 chip.setTextDirection(View.TEXT_DIRECTION_LTR);
                 chip.setBackground(Ui.round(up ? (Ui.dark ? 0xFF143D35 : 0xFFE4F4F0) : (Ui.dark ? 0xFF3D1A1A : 0xFFFDECEA), Ui.dp(a, 12)));
                 chip.setPadding(Ui.dp(a, 10), Ui.dp(a, 3), Ui.dp(a, 10), Ui.dp(a, 3));
-                chip.setContentDescription((up ? "أكثر" : "أقل") + " من الشهر اللي فات بـ " + Ui.money(Math.abs(d)));
+                chip.setContentDescription((up ? "أكثر" : "أقل") + " من الشهر الماضي بـ " + Ui.money(Math.abs(d)));
                 top.addView(chip);
             }
             c.addView(top);
             TextView big = Ui.text(a, Ui.money(last.amount) + " د.ل", 28, Ui.TEXT, true);
             big.setTextDirection(View.TEXT_DIRECTION_RTL);
             c.addView(Ui.start(big));
-            c.addView(Ui.start(Ui.text(a, "نزل يوم " + Rows.latinDigits(new SimpleDateFormat("d MMMM", new Locale("ar")).format(last.date)) + " · " + Rows.time(last.date) + " · " + last.bank, 12.5f, Ui.SUB, false)));
+            c.addView(Ui.start(Ui.text(a, "أُودع يوم " + Rows.latinDigits(new SimpleDateFormat("d MMMM", new Locale("ar")).format(last.date)) + " · " + Rows.time(last.date) + " · " + last.bank, 12.5f, Ui.SUB, false)));
             host.addView(c);
 
-            host.addView(Ui.section(a, "آخر 6 شهور"));
+            host.addView(Ui.section(a, "آخر 6 أشهر"));
             LinearLayout cc = Ui.card(a);
             cc.setPadding(Ui.dp(a, 12), Ui.dp(a, 14), Ui.dp(a, 12), Ui.dp(a, 12));
             double[] vals = new double[6]; String[] labels = new String[6];
@@ -420,12 +420,12 @@ final class Money {
                 k.add(Calendar.MONTH, 1);
             }
             Chart ch = new Chart(a, vals, labels);
-            ch.setContentDescription("رسم رواتب آخر 6 شهور");
+            ch.setContentDescription("رسم رواتب آخر 6 أشهر");
             cc.addView(ch, Ui.lp(Ui.MATCH, Ui.dp(a, 170)));
             host.addView(cc);
         }
 
-        host.addView(Ui.section(a, "كيف يعرف الراتب"));
+        host.addView(Ui.section(a, "طريقة التعرّف على الراتب"));
         LinearLayout set = Ui.card(a);
         String bank = salaryBank(a);
         set.addView(Ui.value(a, "المصرف", bank.isEmpty() ? "أي مصرف" : bank, v -> {
@@ -449,7 +449,7 @@ final class Money {
             }, "إلغاء");
         }));
         set.addView(Ui.divider(a));
-        set.addView(Ui.toggle(a, "إشعار لما ينزل", "بالمبلغ والفرق عن الشهر اللي فات", Prefs.on(a, "salary_notify", true), v -> Prefs.set(a, "salary_notify", v)));
+        set.addView(Ui.toggle(a, "إشعار عند إيداعه", "بالمبلغ والفرق عن الشهر الماضي", Prefs.on(a, "salary_notify", true), v -> Prefs.set(a, "salary_notify", v)));
         host.addView(set);
     }
 

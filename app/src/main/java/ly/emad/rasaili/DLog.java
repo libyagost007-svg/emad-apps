@@ -180,11 +180,11 @@ final class DLog {
     /** سبب فشل الإرسال من الجوال (نتيجة SmsManager). */
     static String sendReason(int code) {
         switch (code) {
-            case 2: return "الإرسال مقفول (وضع الطيران أو الخط مطفي)";
-            case 4: return "ما فيش تغطية";
+            case 2: return "الإرسال متوقف (وضع الطيران أو الخط مغلق)";
+            case 4: return "لا توجد تغطية";
             case 9: return "الشبكة غير متاحة";
             case 3: return "خطأ في الرسالة";
-            case 5: return "وصلت حد الرسائل المسموح";
+            case 5: return "تم بلوغ الحد المسموح من الرسائل";
             case 7: case 8: return "الرقم القصير غير مسموح";
             case 10: return "الشبكة رفضت الإرسال";
             case 1: return "الشبكة رفضت الإرسال (رصيد أو خدمة)";
@@ -198,25 +198,25 @@ final class DLog {
         switch (tp) {
             case 0x20: case 0x60: return "الشبكة مزدحمة";
             case 0x21: case 0x61: return "جوال الطرف الثاني مشغول";
-            case 0x22: case 0x62: return "ما فيش رد من جوال الطرف الثاني";
+            case 0x22: case 0x62: return "لا يوجد رد من جوال الطرف الثاني";
             case 0x23: case 0x63: return "الخدمة مرفوضة";
             case 0x24: case 0x64: case 0x44: return "الخدمة غير متاحة";
             case 0x25: case 0x65: return "خطأ في جوال الطرف الثاني";
-            case 0x41: return "الرقم ما يستقبلش رسائل";
+            case 0x41: return "الرقم لا يستقبل الرسائل";
             case 0x42: return "جوال الطرف الثاني رفض الرسالة";
             case 0x43: return "الرقم غير متاح";
-            case 0x45: return "ما فيش ربط بين الشبكتين";
-            case 0x46: return "انتهت مدة صلاحية الرسالة (الجوال كان مسكّر)";
-            case 0x47: case 0x48: return "الرسالة انمسحت من مركز الرسائل";
+            case 0x45: return "لا يوجد ربط بين الشبكتين";
+            case 0x46: return "انتهت مدة صلاحية الرسالة (كان الجوال مغلقاً)";
+            case 0x47: case 0x48: return "حُذفت الرسالة من مركز الرسائل";
             case 0x49: return "الرسالة غير موجودة في مركز الرسائل";
             case 0x40: return "خطأ في الشبكة";
-            default: return "الشبكة رجّعت إنها ما وصلتش";
+            default: return "أفادت الشبكة بأن الرسالة لم تصل";
         }
     }
 
     static String reason(E e) {
-        if (e.status == SEND_FAILED) return e.legacy ? "الرسالة ما طلعتش من الجوال" : sendReason(e.code);
-        if (e.status == FAILED) return e.legacy ? "الشبكة رجّعت إنها ما وصلتش" : netReason(e.code);
+        if (e.status == SEND_FAILED) return e.legacy ? "لم تخرج الرسالة من الجوال" : sendReason(e.code);
+        if (e.status == FAILED) return e.legacy ? "أفادت الشبكة بأن الرسالة لم تصل" : netReason(e.code);
         return null;
     }
 
@@ -226,7 +226,7 @@ final class DLog {
             case PENDING: return "قيد التسليم";
             case QUEUED: return "قيد الإرسال";
             case FAILED: return "فشل التسليم";
-            case SEND_FAILED: return "فشل الإرسال";
+            case SEND_FAILED: return "لم يتم الإرسال";
             default: return "أُرسلت بدون تقرير";
         }
     }

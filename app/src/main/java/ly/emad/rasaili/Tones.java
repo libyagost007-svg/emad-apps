@@ -47,7 +47,7 @@ final class Tones {
 
     static final int DELIVERY_ID = 777000;
     static final String[] VIB_NAMES = {"أساسي", "قصير", "نبضتين", "طويل"};
-    static final String[] STYLE_NAMES = {"أيقونة التطبيق يمين والظرف يسار", "الظرف يمين (أقرب للأصلي)", "أيقونة التطبيق بس"};
+    static final String[] STYLE_NAMES = {"أيقونة التطبيق يمين والظرف يسار", "الظرف يمين (أقرب للأصلي)", "أيقونة التطبيق فقط"};
     static final String[] SEND_NAMES = {"بدون صوت", "الصوت 1 (انسياب)", "الصوت 2 (نقرة)", "نغمة من الجوال"};
 
     private static SharedPreferences p(Context c) { return Prefs.get(c); }
@@ -222,7 +222,7 @@ final class Tones {
         String id = "dlv_" + sub + "_" + p(c).getInt("dchv_" + sub, 0);
         if (nm.getNotificationChannel(id) == null) {
             NotificationChannel ch = new NotificationChannel(id, "تقارير التسليم · " + lineTitle(c, sub), NotificationManager.IMPORTANCE_HIGH);
-            ch.setDescription("إشعار «تقرير التوصيل» لما تتسلّم رسالتك");
+            ch.setDescription("إشعار «تقرير التوصيل» عند تسليم رسالتك");
             ensureOurs(c, p(c).contains(dKey(sub)) ? dKey(sub) : DELIVERY_TONE);
             Uri snd = uriOf(deliveryToneRaw(c, sub));
             grantSound(c, snd);
@@ -459,15 +459,21 @@ final class Tones {
 
     // ---------------- تأكيد الخط قبل الإرسال ----------------
 
-    /** يسأل «الإرسال بأي خط؟» ثم يرجع الخط المختار. خط المحادثة (أو التجوال) أول خيار ومميّز. */
+    /** قبل الإرسال: قائمة الخطوط بس (بلا عنوان ولا تحذير)، وترجع الخط المختار. خط المحادثة أول خيار ومميّز. */
     static void confirmLine(Activity a, String address, java.util.function.IntConsumer go) {
         int def = Sims.forAddress(a, address);
+        if (!Prefs.on(a, CONFIRM, true) || Sims.lines(a).isEmpty()) { go.accept(def); return; }
+        lineSheet(a, def, "إرسال عبر ", "اختيار خط الإرسال", go);
+    }
+
+    /** قائمة الخطوط النظيفة نفسها للإرسال وللاتصال: اسم الخط (من رسائلي) ورقمه تحته. الضغط برا يلغي. */
+    static android.app.AlertDialog lineSheet(Activity a, int def, String rowDesc, String sheetDesc, java.util.function.IntConsumer go) {
         List<Sims.Line> lines = Sims.lines(a);
-        if (!Prefs.on(a, CONFIRM, true) || lines.isEmpty()) { go.accept(def); return; }
+        if (lines.isEmpty()) return null;
         lines.sort((x, y) -> Boolean.compare(y.id == def, x.id == def));
         LinearLayout list = Ui.col(a);
+        list.setContentDescription(sheetDesc);
         android.app.AlertDialog[] h = new android.app.AlertDialog[1];
-        int roam = Sims.roamingLine(a);
         java.util.Map<Integer, android.widget.TextView> subs = new java.util.HashMap<>();
         for (Sims.Line l : lines) {
             LinearLayout r = Ui.row(a);
@@ -479,57 +485,51 @@ final class Tones {
             r.addView(icon, new LinearLayout.LayoutParams(Ui.dp(a, 30), Ui.dp(a, 32)));
             LinearLayout tx = Ui.col(a);
             tx.setPadding(Ui.dp(a, 12), 0, Ui.dp(a, 12), 0);
-            tx.addView(Ui.text(a, l.name, 16.5f, Ui.TEXT, true));
-            android.widget.TextView sub = Ui.text(a, l.id == roam ? "خط التجوال" : "", 12.5f, l.id == roam ? 0xFFE35A16 : Ui.SUB, false);
-            if (l.id != roam) sub.setVisibility(View.GONE);
+            android.widget.TextView nm = Ui.text(a, l.name, 16.5f, Ui.TEXT, true);
+            nm.setSingleLine(true);
+            nm.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            tx.addView(nm);
+            android.widget.TextView sub = Ui.text(a, "", 12.5f, Ui.SUB, false);
+            sub.setVisibility(View.GONE);
             subs.put(l.id, sub);
             tx.addView(sub);
             r.addView(tx, Ui.lpw(1));
-            r.setContentDescription("إرسال عبر " + l.name);
+            r.setContentDescription(rowDesc + l.name);
             Ui.ripple(r, true);
             final int id = l.id;
             r.setOnClickListener(v -> { if (h[0] != null) h[0].dismiss(); go.accept(id); });
             LinearLayout.LayoutParams lp = Ui.lp(Ui.MATCH, Ui.WRAP);
             lp.bottomMargin = Ui.dp(a, 8);
             list.addView(r, lp);
-            if (l.id == roam && lines.size() > 1) { // تحذير: التجوال ممكن يكلّف أكثر
-                android.widget.TextView w = Ui.text(a, "⚠ الإرسال من خط التجوال ممكن يكلّف أكثر", 13, Ui.dark ? 0xFFF2C36B : 0xFF7A4E00, false);
-                w.setBackground(Ui.round(Ui.dark ? 0xFF3A3020 : 0xFFFFF4DF, Ui.dp(a, 14)));
-                w.setPadding(Ui.dp(a, 14), Ui.dp(a, 8), Ui.dp(a, 14), Ui.dp(a, 8));
-                w.setContentDescription("تحذير: الإرسال من خط التجوال ممكن يكلّف أكثر");
-                LinearLayout.LayoutParams wp = Ui.lp(Ui.MATCH, Ui.WRAP);
-                wp.bottomMargin = Ui.dp(a, 8);
-                list.addView(w, wp);
-            }
         }
-        h[0] = Ui.dialog(a, "الإرسال بأي خط؟", list, null, null, "إلغاء");
-        // تحت اسم كل خط رقمه (من غير عدد الرسائل)
+        h[0] = Ui.dialog(a, null, list, null, null, "إلغاء");
+        h[0].setCanceledOnTouchOutside(true);
+        // تحت اسم كل خط رقمه
         Receivers.FAST.execute(() -> {
             java.util.Map<Integer, String> nums = new java.util.HashMap<>();
             for (Integer id : subs.keySet()) nums.put(id, Sims.number(a, id));
             a.runOnUiThread(() -> {
                 for (java.util.Map.Entry<Integer, android.widget.TextView> e : subs.entrySet()) {
-                    String line = lineSubtitle(nums.get(e.getKey()), e.getKey() == roam);
+                    String line = lineSubtitle(nums.get(e.getKey()));
                     e.getValue().setText(line);
                     e.getValue().setVisibility(line.isEmpty() ? View.GONE : View.VISIBLE);
                 }
             });
         });
+        return h[0];
     }
 
-    /** «0925xxxxxxx» أو «خط التجوال · 0925xxxxxxx». */
-    static String lineSubtitle(String number, boolean roam) {
+    /** الرقم بس، من اليسار لليمين وسط النص العربي. بلا رقم: فاضي. */
+    static String lineSubtitle(String number) {
         String n = number == null ? "" : number.trim();
-        if (n.isEmpty()) return roam ? "خط التجوال" : "";
-        String ltr = "\u2066" + n + "\u2069"; // الرقم يقعد من اليسار لليمين وسط النص العربي
-        return roam ? "خط التجوال · " + ltr : ltr;
+        return n.isEmpty() ? "" : "\u2066" + n + "\u2069";
     }
 
     static String sentText(int n) {
-        if (n == 0) return "ما بعتتش منه رسائل هذا الشهر";
-        if (n == 1) return "بعتت منه رسالة وحدة هذا الشهر";
-        if (n == 2) return "بعتت منه رسالتين هذا الشهر";
-        return "بعتت منه " + n + (n <= 10 ? " رسائل" : " رسالة") + " هذا الشهر";
+        if (n == 0) return "لم تُرسل منه رسائل هذا الشهر";
+        if (n == 1) return "أُرسلت منه رسالة واحدة هذا الشهر";
+        if (n == 2) return "أُرسلت منه رسالتان هذا الشهر";
+        return "أُرسلت منه " + n + (n <= 10 ? " رسائل" : " رسالة") + " هذا الشهر";
     }
 
     // ---------------- إشعار التسليم ----------------
@@ -627,15 +627,37 @@ final class Tones {
         migrate(c, nm);
         String id = "fail_" + p(c).getInt("fchv", 0);
         if (nm.getNotificationChannel(id) == null) {
-            NotificationChannel ch = new NotificationChannel(id, "فشل الإرسال والتسليم", NotificationManager.IMPORTANCE_HIGH);
-            ch.setDescription("لما رسالتك ما تطلعش من الجوال أو الشبكة ترجّع إنها ما وصلتش");
+            NotificationChannel ch = new NotificationChannel(id, "لم يتم الإرسال أو التسليم", NotificationManager.IMPORTANCE_HIGH);
+            ch.setDescription("عندما لا تخرج رسالتك من الجوال أو تُبلغ الشبكة بعدم وصولها");
             ensureOurs(c, FAIL_TONE);
             Uri snd = uriOf(toneOf(c, FAIL_TONE));
             grantSound(c, snd);
             ch.setSound(snd, audio());
             nm.createNotificationChannel(ch);
-        }
+        } else renameTo(nm, id, "لم يتم الإرسال أو التسليم");
         return id;
+    }
+
+    /** يغيّر اسم قناة موجودة بس (الصوت يقعد كيف ما هو). */
+    private static void renameTo(NotificationManager nm, String id, String name) {
+        try {
+            NotificationChannel ch = nm.getNotificationChannel(id);
+            if (ch == null || name.contentEquals(ch.getName())) return;
+            ch.setName(name);
+            nm.createNotificationChannel(ch);
+        } catch (Exception ignored) { }
+    }
+
+    /** بعد تسمية خط في رسائلي: أسماء قنواته في إشعارات الجوال تتبع الاسم الجديد. */
+    static void renameChannels(Context c, int sub) {
+        NotificationManager nm = c.getSystemService(NotificationManager.class);
+        try {
+            for (NotificationChannel ch : nm.getNotificationChannels()) {
+                String id = ch.getId();
+                if (id.startsWith("line_" + sub + "_")) renameTo(nm, id, "رسائل " + lineTitle(c, sub));
+                else if (id.startsWith("dlv_" + sub + "_")) renameTo(nm, id, "تقارير التسليم · " + lineTitle(c, sub));
+            }
+        } catch (Exception ignored) { }
     }
 
     private static void bumpFail(Context c) {
@@ -657,8 +679,8 @@ final class Tones {
         DLog.E e = DLog.get(c, lid);
         if (e == null || e.address == null) return;
         String name = Contacts.display(c, e.address);
-        String title = sendFailure ? "فشل الإرسال" : "فشل التسليم";
-        String text = name + " : " + (sendFailure ? "الرسالة ما طلعتش من الجوال" : "لم تُسلَّم الرسالة");
+        String title = sendFailure ? "لم يتم الإرسال" : "فشل التسليم";
+        String text = name + " : " + (sendFailure ? "لم تخرج الرسالة من الجوال" : "لم تُسلَّم الرسالة");
         String reason = DLog.reason(e);
         String body = e.body == null ? "" : e.body.length() > 40 ? e.body.substring(0, 40) + "…" : e.body;
         String detail = "«" + body + "» · " + reason + (e.sub >= 0 ? " · " + Sims.name(c, e.sub) : "");

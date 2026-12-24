@@ -82,7 +82,7 @@ final class DLogUi {
         LinearLayout pc = Ui.card(a);
         pc.setPadding(Ui.dp(a, 12), Ui.dp(a, 12), Ui.dp(a, 12), Ui.dp(a, 12));
         LinearLayout q = Ui.row(a);
-        String[] qn = {"أسبوع", "شهر", "3 شهور", "الكل"};
+        String[] qn = {"أسبوع", "شهر", "3 أشهر", "الكل"};
         int[] qv = {7, 30, 90, -1};
         for (int i = 0; i < qn.length; i++) {
             final int val = qv[i];
@@ -140,7 +140,7 @@ final class DLogUi {
                              Map<Integer, LineIcon> icons, Map<String, String> who) {
         box.removeAllViews();
         if (l.isEmpty()) {
-            TextView t = Ui.text(a, "ما فيش رسائل في الفترة هذي", 15, Ui.SUB, false);
+            TextView t = Ui.text(a, "لا توجد رسائل في هذه الفترة", 15, Ui.SUB, false);
             t.setGravity(Gravity.CENTER);
             t.setPadding(0, Ui.dp(a, 40), 0, Ui.dp(a, 40));
             box.addView(t, Ui.lp(Ui.MATCH, Ui.WRAP));
@@ -289,7 +289,7 @@ final class DLogUi {
         long now = System.currentTimeMillis();
         if (e.status == DLog.DELIVERED) {
             box.addView(kv(a, "سُلّمت", e.done > 0 ? clockOn(e.done, sentAt) + " · بعد " + DLog.dur(e.done - sentAt)
-                    : "— · وقت التسليم ما كانش يتسجّل", Ui.TEXT));
+                    : "— · لم يكن وقت التسليم يُسجَّل", Ui.TEXT));
         } else if (e.waiting()) {
             box.addView(kv(a, "سُلّمت", "— · ينتظر منذ " + DLog.dur(now - sentAt), Ui.TEXT));
         } else if (e.failed()) {
@@ -310,14 +310,14 @@ final class DLogUi {
         LinearLayout box = Ui.col(a);
         AlertDialog[] h = new AlertDialog[1];
         box.addView(Ui.toggle(a, "طلب تقرير تسليم لكل رسالة", null, Prefs.on(a, Tones.DELIVERY, true), v -> Prefs.set(a, Tones.DELIVERY, v)));
-        box.addView(Ui.toggle(a, "إشعار فشل التسليم", "وفشل الإرسال من الجوال", Tones.failNotifOn(a), v -> Prefs.set(a, Tones.FAIL_NOTIF, v)));
+        box.addView(Ui.toggle(a, "إشعار فشل التسليم", "و«لم يتم الإرسال» من الجوال", Tones.failNotifOn(a), v -> Prefs.set(a, Tones.FAIL_NOTIF, v)));
         box.addView(Ui.value(a, "نغمة فشل التسليم", Tones.toneName(a, Tones.FAIL_TONE), v -> {
             if (h[0] != null) h[0].dismiss();
             a.pickTone(Tones.FAIL_TONE, "نغمة فشل التسليم");
         }));
-        box.addView(Ui.item(a, "مسح السجل", "الرسائل نفسها ما تنمسحش", v -> {
+        box.addView(Ui.item(a, "مسح السجل", "لن تُحذف الرسائل نفسها", v -> {
             if (h[0] != null) h[0].dismiss();
-            Ui.dialog(a, "مسح سجل التسليم؟", Ui.text(a, "تنمسح أوقات التسليم المسجّلة. الرسائل في المحادثات تبقى زي ما هي.", 15, Ui.TEXT, false),
+            Ui.dialog(a, "مسح سجل التسليم؟", Ui.text(a, "ستُحذف أوقات التسليم المسجّلة. تبقى الرسائل في المحادثات كما هي.", 15, Ui.TEXT, false),
                     "مسح", () -> { DLog.clear(a); a.show(); }, "إلغاء");
         }));
         android.widget.ScrollView sv = new android.widget.ScrollView(a);
@@ -370,7 +370,7 @@ final class DLogUi {
         DLog.E e = lid >= 0 ? DLog.get(a, lid) : DLog.legacy(a, mid);
         LinearLayout body = Ui.settingsScreen(a, "تفاصيل التسليم");
         if (e == null) {
-            body.addView(Ui.text(a, "الرسالة مش موجودة في السجل", 15, Ui.SUB, false));
+            body.addView(Ui.text(a, "الرسالة غير موجودة في السجل", 15, Ui.SUB, false));
             return;
         }
         String name = Contacts.display(a, e.address);
@@ -407,27 +407,27 @@ final class DLogUi {
         else if (!e.legacy) c2.addView(step(a, "ضغطت إرسال", clock(e.queued), null, gray, false));
         switch (e.status) {
             case DLog.SEND_FAILED:
-                c2.addView(step(a, "فشل الإرسال", e.done > 0 ? clockOn(e.done, e.queued) : null, "السبب: " + DLog.reason(e), RED, true));
+                c2.addView(step(a, "لم يتم الإرسال", e.done > 0 ? clockOn(e.done, e.queued) : null, "السبب: " + DLog.reason(e), RED, true));
                 break;
             case DLog.QUEUED:
-                c2.addView(step(a, "قيد الإرسال", null, "الرسالة لسه ما طلعتش من الجوال", gray, true));
+                c2.addView(step(a, "قيد الإرسال", null, "لم تخرج الرسالة من الجوال بعد", gray, true));
                 break;
             default:
-                c2.addView(step(a, "طلعت من جوالك واستلمتها الشبكة", clockOn(sentAt, e.queued), null, blue, false));
+                c2.addView(step(a, "خرجت من جوالك واستلمتها الشبكة", clockOn(sentAt, e.queued), null, blue, false));
                 if (e.status == DLog.DELIVERED)
-                    c2.addView(step(a, "وصلت لجوال " + name, e.done > 0 ? clockOn(e.done, sentAt) : null,
-                            e.done > 0 ? "تقرير تسليم من الشبكة ✓✓" : "وقت التسليم ما كانش يتسجّل قبل سجل التسليم", GREEN, true));
+                    c2.addView(step(a, "وصلت إلى جوال " + name, e.done > 0 ? clockOn(e.done, sentAt) : null,
+                            e.done > 0 ? "تقرير تسليم من الشبكة ✓✓" : "لم يكن وقت التسليم يُسجَّل قبل سجل التسليم", GREEN, true));
                 else if (e.status == DLog.FAILED)
                     c2.addView(step(a, "فشل التسليم", e.done > 0 ? clockOn(e.done, sentAt) : null,
                             "السبب: " + DLog.reason(e) + (e.legacy ? "" : String.format(Locale.ROOT, " (رمز الشبكة 0x%02X)", e.code)), RED, true));
                 else if (e.status == DLog.PENDING)
-                    c2.addView(step(a, "قيد التسليم", null, "ينتظر منذ " + DLog.dur(now - sentAt) + "، الشبكة لسه تحاول توصلها", gray, true));
+                    c2.addView(step(a, "قيد التسليم", null, "ينتظر منذ " + DLog.dur(now - sentAt) + "، ولا تزال الشبكة تحاول إيصالها", gray, true));
                 else if (e.legacy) // ما تسجلتش وقت الإرسال: «رسائلي» ما بعتهاش (أو قبل السجل)، فالإعداد ما يخصهاش
-                    c2.addView(step(a, "أُرسلت من غير طلب تقرير تسليم", null,
-                            "ما انبعتتش من «رسائلي»: بعتها الجوال أو تطبيق ثاني، زي «رفض مع رسالة» من شاشة الاتصال، "
-                                    + "أو انبعتت قبل سجل التسليم. ما انطلبش لها تقرير، فالشبكة ما تبعتش تقرير تسليم ليها", gray, true));
+                    c2.addView(step(a, "أُرسلت دون طلب تقرير تسليم", null,
+                            "لم تُرسل من «رسائلي»: أرسلها الجوال أو تطبيق آخر، مثل «رفض مع رسالة» من شاشة الاتصال، "
+                                    + "أو أُرسلت قبل سجل التسليم. لم يُطلب لها تقرير، لذا لا ترسل الشبكة تقرير تسليم لها", gray, true));
                 else
-                    c2.addView(step(a, "أُرسلت بدون طلب تقرير تسليم", null, "شغّل «طلب تقرير تسليم» من خيارات السجل", gray, true));
+                    c2.addView(step(a, "أُرسلت بدون طلب تقرير تسليم", null, "فعّل «طلب تقرير تسليم» من خيارات السجل", gray, true));
         }
         body.addView(c2);
 

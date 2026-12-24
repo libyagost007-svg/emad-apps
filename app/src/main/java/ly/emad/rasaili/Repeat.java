@@ -11,7 +11,7 @@ final class Repeat {
 
     static final int ONCE = 0, DAILY = 1, WEEKLY = 2, MONTHLY = 3, YEARLY = 4, HIJRI = 5;
     static final String[] NAMES = {"مرة واحدة", "يومياً", "أسبوعياً", "شهرياً", "كل سنة", "كل سنة بالهجري"};
-    static final String[] SHORT = {"مرة وحدة", "كل يوم", "كل أسبوع", "كل شهر", "كل سنة", "كل سنة هجري"};
+    static final String[] SHORT = {"مرة واحدة", "كل يوم", "كل أسبوع", "كل شهر", "كل سنة", "كل سنة هجرية"};
     static final String[] HIJRI_MONTHS = {"محرم", "صفر", "ربيع الأول", "ربيع الآخر", "جمادى الأولى", "جمادى الآخرة",
             "رجب", "شعبان", "رمضان", "شوال", "ذو القعدة", "ذو الحجة"};
 

@@ -80,11 +80,11 @@ final class Schedule {
         box.addView(lab);
         int[] h = null;
         try { h = HijriIcu.I.toHijri(c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1, c.get(Calendar.DAY_OF_MONTH)); } catch (Exception ignored) { }
-        String[] titles = {"مرة وحدة", "كل يوم", "كل أسبوع", "كل شهر", "كل سنة", "كل سنة بالهجري"};
+        String[] titles = {"مرة واحدة", "كل يوم", "كل أسبوع", "كل شهر", "كل سنة", "كل سنة بالهجري"};
         String[] subs = {null, null,
                 "يوم " + Rows.latinDigits(new java.text.SimpleDateFormat("EEEE", new java.util.Locale("ar")).format(c.getTime())),
                 "يوم " + c.get(Calendar.DAY_OF_MONTH) + " من كل شهر",
-                "نفس التاريخ الميلادي، زي عيد الميلاد",
+                "نفس التاريخ الميلادي، مثل عيد الميلاد",
                 h == null ? "للأعياد ورمضان" : "كل " + Repeat.hijriDayMonth(h[1], h[2]) + "، للأعياد ورمضان"};
         int[] sel = {0};
         java.util.List<android.view.View> dots = new java.util.ArrayList<>();

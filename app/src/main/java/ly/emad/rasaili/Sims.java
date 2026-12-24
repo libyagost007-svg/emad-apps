@@ -16,6 +16,24 @@ final class Sims {
 
     static final class Line { int id; String name, simName; boolean roaming; int slot; }
 
+    static final int NAME_MAX = 20;
+
+    /** اسم الخط بعد التنظيف: بلا مسافات زايدة ولا رموز اتجاه مخفية، وبحد 20 حرف. */
+    static String cleanName(String raw) {
+        if (raw == null) return "";
+        String t = raw.replaceAll("[\\p{Cntrl}\\u200B-\\u200F\\u202A-\\u202E\\u2066-\\u2069\\uFEFF]", "").replaceAll("\\s+", " ").trim();
+        if (t.codePointCount(0, t.length()) > NAME_MAX) t = t.substring(0, t.offsetByCodePoints(0, NAME_MAX)).trim();
+        return t;
+    }
+
+    /** null لو الاسم ينفع. الفاضي ينفع (يرجع اسم الشريحة). الاسم نفسه على خطين ما ينفعش. */
+    static String nameError(String clean, java.util.Map<Integer, String> others) {
+        if (clean == null || clean.isEmpty()) return null;
+        for (String o : others.values())
+            if (o != null && cleanName(o).equalsIgnoreCase(clean)) return "هذا الاسم مستخدم لخط آخر، اختر اسماً غيره";
+        return null;
+    }
+
     static boolean can(Context c) {
         return c.checkSelfPermission(Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED;
     }

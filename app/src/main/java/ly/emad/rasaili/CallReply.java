@@ -327,7 +327,7 @@ final class CallReply {
             long id = Sms.send(app, num, text, line, true);
             Log.i("Rasaili", "call reply sent id=" + id + " sub=" + line + " rejected=" + rejected);
         });
-        Ui.toast(app, rejected ? "رفضنا المكالمة وانبعت الرد · تقرير التسليم يجيك"
-                : "انبعت الرد · ما قدرناش نرفض المكالمة، ارفضها من الشاشة");
+        Ui.toast(app, rejected ? "رُفضت المكالمة وأُرسل الرد · سيصلك تقرير التسليم"
+                : "أُرسل الرد · تعذّر رفض المكالمة، ارفضها من الشاشة");
     }
 }

@@ -226,7 +226,7 @@ public class MainActivity extends Activity {
         List<String> items = new ArrayList<>();
         List<Runnable> acts = new ArrayList<>();
         if (i > 0) {
-            items.add("خلّيه الأول");
+            items.add("اجعله الأول");
             acts.add(() -> p.edit().putString(Tabs.ORDER, Tabs.first(saved, customs, key)).apply());
             items.add("حرّكه لليمين");
             acts.add(() -> p.edit().putString(Tabs.ORDER, Tabs.move(saved, hidden, customs, key, -1)).apply());
@@ -239,7 +239,7 @@ public class MainActivity extends Activity {
             items.add("إخفاء التبويب");
             acts.add(() -> {
                 p.edit().putString(Tabs.HIDDEN, Tabs.setHidden(hidden, key, true)).apply();
-                Ui.toast(this, "انخفى «" + Tabs.name(key) + "» ومحادثاته في صندوق الوارد. ترجّعه من الضبط ← ترتيب التبويبات");
+                Ui.toast(this, "أُخفي «" + Tabs.name(key) + "» وأصبحت محادثاته في صندوق الوارد. يمكنك إرجاعه من الضبط ← ترتيب التبويبات");
             });
         }
         items.add("ترتيب التبويبات…");
@@ -358,10 +358,10 @@ public class MainActivity extends Activity {
     private void settle(float dx, float vx) {
         int w = swipe.getWidth();
         int idx = tabOrder.indexOf(tab);
-        int dir = dx > 0 ? 1 : -1;
-        int target = idx + dir;
+        int dir = -1; // السحب يمين صار للاتصال، فالسحب يسار يبدّل التبويب ويلفّ من الأول للأخير
+        int target = Tabs.prevIndex(idx, tabOrder.size());
         boolean far = Math.abs(dx) > w * 0.25f || (Math.abs(vx) > 900 && Math.signum(vx) == dir);
-        if (far && target >= 0 && target < tabOrder.size()) {
+        if (far && target >= 0 && target < tabOrder.size() && target != idx) {
             animateDrag(dir * w, 140, true, () -> {
                 tab = tabOrder.get(target);
                 refreshTabs();
@@ -375,27 +375,54 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** حاوية القائمة: تلتقط السحب الأفقي فقط، وتترك التمرير العادي والصفوف الأفقية في الرأس. */
+    /**
+     * حاوية القائمة: تلتقط السحب الأفقي فقط، وتترك التمرير العادي والصفوف الأفقية في الرأس.
+     * يمين على محادثة = اتصال (لازم يوصل لآخر الشاشة، وبعدها قائمة الخطوط). يسار = التبويب السابق.
+     */
     private final class SwipeFrame extends FrameLayout {
         private float sx, sy;
-        private boolean dragging, blocked;
+        private boolean dragging, inHead, armed;
+        private int mode; // 1 تبويبات، 2 اتصال
+        private View callRow;
+        private Sms.Thread callThread;
+        private String callNumber;
         private android.view.VelocityTracker vt;
         private final int slop;
+        private final android.graphics.Paint fill = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final android.graphics.Paint ink = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
 
         SwipeFrame(Context c) {
             super(c);
             slop = android.view.ViewConfiguration.get(c).getScaledTouchSlop();
+            setWillNotDraw(false);
+            ink.setColor(0xFFFFFFFF);
+            ink.setTextSize(Ui.dp(c, 15));
+            ink.setFakeBoldText(true);
         }
 
         private boolean inHeader(float y) {
             return list.getFirstVisiblePosition() == 0 && header.getParent() != null && y < header.getBottom();
         }
 
+        /** المحادثة اللي تحت الصبع (لو فيه). */
+        private void findRow(float x, float y) {
+            callRow = null; callThread = null; callNumber = null;
+            int pos = list.pointToPosition((int) (x - list.getLeft()), (int) (y - list.getTop()));
+            int i = pos - list.getHeaderViewsCount();
+            if (pos == AbsListView.INVALID_POSITION || i < 0 || i >= shown.size()) return;
+            View v = list.getChildAt(pos - list.getFirstVisiblePosition());
+            if (v == null) return;
+            callRow = v;
+            callThread = shown.get(i);
+            callNumber = CallSwipe.dialable(callThread.address);
+        }
+
         @Override public boolean onInterceptTouchEvent(android.view.MotionEvent e) {
             switch (e.getActionMasked()) {
                 case android.view.MotionEvent.ACTION_DOWN:
-                    sx = e.getX(); sy = e.getY(); dragging = false;
-                    blocked = inHeader(e.getY()) || tabOrder.size() < 2;
+                    sx = e.getX(); sy = e.getY(); dragging = false; mode = 0; armed = false;
+                    inHead = inHeader(e.getY());
+                    if (!inHead) findRow(e.getX(), e.getY()); else callRow = null;
                     if (vt != null) vt.recycle();
                     vt = android.view.VelocityTracker.obtain();
                     vt.addMovement(e);
@@ -403,9 +430,12 @@ public class MainActivity extends Activity {
                     return false;
                 case android.view.MotionEvent.ACTION_MOVE:
                     if (vt != null) vt.addMovement(e);
-                    if (blocked) return false;
+                    if (inHead) return false;
                     float dx = e.getX() - sx, dy = e.getY() - sy;
                     if (Math.abs(dx) > slop * 1.5f && Math.abs(dx) > Math.abs(dy) * 1.7f) {
+                        if (dx > 0 && callRow != null) mode = 2;
+                        else if (dx < 0 && tabOrder.size() >= 2) mode = 1;
+                        else return false;
                         dragging = true;
                         sx = e.getX() - (dx > 0 ? slop : -slop) * 0.5f;
                         getParent().requestDisallowInterceptTouchEvent(true);
@@ -420,24 +450,95 @@ public class MainActivity extends Activity {
         @Override public boolean onTouchEvent(android.view.MotionEvent e) {
             if (!dragging) return super.onTouchEvent(e);
             if (vt != null) vt.addMovement(e);
-            float dx = e.getX() - sx;
-            int idx = tabOrder.indexOf(tab);
-            boolean edge = (dx > 0 && idx >= tabOrder.size() - 1) || (dx < 0 && idx <= 0);
+            return mode == 2 ? callTouch(e) : tabTouch(e);
+        }
+
+        private boolean tabTouch(android.view.MotionEvent e) {
+            float dx = Math.min(0, e.getX() - sx);
             switch (e.getActionMasked()) {
                 case android.view.MotionEvent.ACTION_MOVE:
-                    setDrag(edge ? dx * 0.25f : dx, !edge);
+                    setDrag(dx, true);
                     return true;
                 case android.view.MotionEvent.ACTION_UP:
                 case android.view.MotionEvent.ACTION_CANCEL:
                     float vx = 0;
                     if (vt != null) { vt.computeCurrentVelocity(1000); vx = vt.getXVelocity(); vt.recycle(); vt = null; }
                     dragging = false;
-                    if (edge) { performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY); animateDrag(0, 220, false, null); }
+                    if (e.getActionMasked() == android.view.MotionEvent.ACTION_CANCEL) animateDrag(0, 180, true, null);
                     else settle(dx, vx);
                     return true;
             }
             return true;
         }
+
+        private boolean callTouch(android.view.MotionEvent e) {
+            if (callRow == null) { dragging = false; return true; }
+            float d = Math.max(0, e.getX() - sx);
+            int screenW = getResources().getDisplayMetrics().widthPixels;
+            if (callNumber == null) d = Math.min(d * 0.2f, Ui.dp(getContext(), 26)); // مصرف أو شركة أو رقم قصير: ما يتصلش
+            switch (e.getActionMasked()) {
+                case android.view.MotionEvent.ACTION_MOVE: {
+                    callRow.setTranslationX(d);
+                    boolean a = callNumber != null && CallSwipe.armed(d, callRow.getWidth(), e.getRawX(), screenW);
+                    if (a != armed) {
+                        armed = a;
+                        if (a) performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+                    }
+                    invalidate();
+                    return true;
+                }
+                case android.view.MotionEvent.ACTION_UP:
+                case android.view.MotionEvent.ACTION_CANCEL: {
+                    if (vt != null) { vt.recycle(); vt = null; }
+                    dragging = false;
+                    boolean go = armed && e.getActionMasked() == android.view.MotionEvent.ACTION_UP;
+                    armed = false;
+                    final View row = callRow;
+                    final String number = callNumber;
+                    final Sms.Thread t = callThread;
+                    row.animate().translationX(0).setDuration(200)
+                            .setUpdateListener(a -> invalidate())
+                            .withEndAction(() -> { row.setTranslationX(0); invalidate(); }).start();
+                    if (go) startCall(t, number);
+                    return true;
+                }
+            }
+            return true;
+        }
+
+        @Override protected void dispatchDraw(android.graphics.Canvas c) {
+            super.dispatchDraw(c);
+            View r = callRow;
+            if (r == null || r.getTranslationX() < 1 || r.getParent() != list) return;
+            float left = list.getLeft() + r.getLeft(), top = list.getTop() + r.getTop();
+            float right = left + r.getTranslationX(), bottom = top + r.getHeight();
+            fill.setColor(callNumber == null ? (Ui.dark ? 0xFF3A3A3C : 0xFFD9D9DE) : armed ? 0xFF0E6B5C : 0xFF13806E);
+            c.save();
+            c.clipRect(left, top, right, bottom);
+            c.drawRect(left, top, right, bottom, fill);
+            if (callNumber != null) {
+                String label = armed ? "اترك لاختيار الخط" : "اتصال";
+                float y = top + r.getHeight() / 2f - (ink.descent() + ink.ascent()) / 2f;
+                c.drawText(label, left + Ui.dp(getContext(), 20), y, ink);
+            }
+            c.restore();
+        }
+    }
+
+    /** بعد ما يوصل السحب لآخر الشاشة: المحظور ما يتصلش، والباقي يختار الخط. */
+    private void startCall(Sms.Thread t, String number) {
+        if (t == null || number == null) return;
+        String who = t.name != null && !t.name.isEmpty() ? t.name : number;
+        Receivers.FAST.execute(() -> {
+            boolean blocked = false;
+            try { blocked = android.provider.BlockedNumberContract.isBlocked(this, number); } catch (Exception ignored) { }
+            final boolean b = blocked;
+            ui.post(() -> {
+                if (isFinishing()) return;
+                if (b) { Ui.toast(this, "هذا الرقم محظور، لا يمكن الاتصال به من هنا"); return; }
+                CallSwipe.ask(this, number, who);
+            });
+        });
     }
 
     /** في الواجهة العربية: نبدأ من اليمين ونُظهر التبويب المختار. */
@@ -588,7 +689,7 @@ public class MainActivity extends Activity {
         card.setPadding(Ui.dp(this, 20), Ui.dp(this, 16), Ui.dp(this, 20), Ui.dp(this, 16));
         card.setBackground(Ui.round(Ui.dark ? 0xFF1C1C1E : 0xFFF2F1F4, Ui.dp(this, 22)));
         card.addView(Ui.text(this, "اجعل «رسائلي» تطبيق الرسائل الافتراضي", 16, Ui.TEXT, true));
-        TextView s = Ui.text(this, "حتى يستقبل الرسائل ويرسلها ويحذفها مكان تطبيق سامسونق.", 13.5f, Ui.SUB, false);
+        TextView s = Ui.text(this, "لكي يستقبل الرسائل ويرسلها ويحذفها بدلاً من تطبيق سامسونج.", 13.5f, Ui.SUB, false);
         s.setPadding(0, Ui.dp(this, 4), 0, Ui.dp(this, 10));
         card.addView(s);
         LinearLayout btns = Ui.row(this);
@@ -598,7 +699,7 @@ public class MainActivity extends Activity {
         set.setPadding(Ui.dp(this, 22), Ui.dp(this, 9), Ui.dp(this, 22), Ui.dp(this, 9));
         set.setOnClickListener(v -> requestRole());
         btns.addView(set);
-        TextView help = Ui.text(this, "ما ظهر الطلب؟", 14, Ui.LINK, false);
+        TextView help = Ui.text(this, "لم يظهر الطلب؟", 14, Ui.LINK, false);
         help.setPadding(Ui.dp(this, 16), Ui.dp(this, 9), Ui.dp(this, 16), Ui.dp(this, 9));
         help.setOnClickListener(v -> restrictedGuide());
         btns.addView(help);
@@ -685,7 +786,7 @@ public class MainActivity extends Activity {
             ui.post(() -> {
                 row.removeAllViews();
                 for (Lines.L l : ls) {
-                    View mc = miniCard(l.line.name + (l.roam ? " · تجوال" : ""), Double.isNaN(l.info.balance) ? "—" : Ui.money(l.info.balance) + " د.ل",
+                    View mc = miniCard(l.line.name, Double.isNaN(l.info.balance) ? "—" : Ui.money(l.info.balance) + " د.ل",
                             Lines.miniSub(this, l), x -> startActivity(new Intent(this, MoreActivity.class).putExtra("screen", "lines")));
                     mc.setContentDescription("رصيد " + l.line.name);
                     row.addView(mc);
@@ -909,6 +1010,7 @@ public class MainActivity extends Activity {
 
     @Override public void onRequestPermissionsResult(int req, String[] p, int[] r) {
         super.onRequestPermissionsResult(req, p, r);
+        if (req == CallSwipe.REQ_CALL) { CallSwipe.onPermission(this, r); return; }
         Contacts.clear();
         load();
         chooseRoamLine();
@@ -920,7 +1022,7 @@ public class MainActivity extends Activity {
         List<Sims.Line> lines = Sims.lines(this);
         if (lines.size() < 2) { if (lines.size() == 1) Prefs.get(this).edit().putInt("roam_sub", lines.get(0).id).apply(); return; }
         String[] names = new String[lines.size()];
-        for (int i = 0; i < names.length; i++) names[i] = lines.get(i).name + (lines.get(i).roaming ? "  (في وضع التجوال)" : "");
-        Ui.choose(this, "اختر خط التجوال — منه تُرسل كل الرسائل", names, i -> Prefs.get(this).edit().putInt("roam_sub", lines.get(i).id).apply());
+        for (int i = 0; i < names.length; i++) names[i] = lines.get(i).name;
+        Ui.choose(this, "اختر خط الإرسال — منه تُرسل كل الرسائل", names, i -> Prefs.get(this).edit().putInt("roam_sub", lines.get(i).id).apply());
     }
 }
