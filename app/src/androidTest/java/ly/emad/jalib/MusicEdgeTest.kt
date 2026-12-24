@@ -16,7 +16,8 @@ class MusicEdgeTest : MusicKit("music-edge") {
     private fun airplane(on: Boolean) = sh("cmd connectivity airplane-mode ${if (on) "enable" else "disable"}")
     private fun link(u: String) {
         tapExact("من رابط"); Thread.sleep(300)
-        val f = see("رابط الصوت"); f.click(); Thread.sleep(300); f.text = u; dev.pressBack(); Thread.sleep(600)
+        val f = see("رابط الصوت"); f.click(); Thread.sleep(300); f.text = u; Thread.sleep(400); dev.pressBack(); Thread.sleep(600)
+        if (find(u.substringAfter("://").take(16), 3000) == null) { note("text not set, retry"); val g = see("رابط الصوت"); g.click(); Thread.sleep(400); g.text = u; Thread.sleep(400); dev.pressBack(); Thread.sleep(600) }
         ins.runOnMainSync { Mix.state = Mix.St.Idle }
         tapExact("جلب الصوت")
         until(120_000, "جلب الصوت ما خلصش: ${Mix.state}") { Mix.state !is Mix.St.Fetching && find("جارٍ جلب الصوت", 200) == null }

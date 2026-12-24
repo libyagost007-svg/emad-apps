@@ -24,6 +24,12 @@ data class Info(
 }
 
 /** للاختبارات فقط: معلومات جاهزة بدل الجلب من الموقع (فاضية في الاستعمال العادي). */
+/** أوقات آخر جلب بالملي ثانية (تجربة السرعة تقراها، والسجل يكتبها): وين راح الوقت قبل ما تبان الخيارات. */
+object Speed {
+    @Volatile var last: Map<String, Long> = emptyMap()
+    fun put(m: Map<String, Long>) { last = m; android.util.Log.i("jalib-speed", m.entries.joinToString(" ") { "${it.key}=${it.value}" }) }
+}
+
 object TestHooks { @Volatile var info: Info? = null; @Volatile var err: String? = null; @Volatile var refresh: Info? = null; @Volatile var fetches = 0 }
 
 /** ليش الجلب طاح، لو السبب حساب إنستغرام (مش خطأ عادي). */
@@ -91,16 +97,23 @@ object Engine {
     fun info(c: Context, url: String): Info {
         // قصص سناب: المحرك ما يعرفهاش وسناب يرفضه، نجيبوها بالمتصفح المخفي (Snap.kt)
         if (Snap.handles(url)) return Snap.info(c, url)
+        val t0 = System.currentTimeMillis()
         init(c)
+        val tInit = System.currentTimeMillis()
         val r = YoutubeDLRequest(url)
         r.addOption("-J"); r.addOption("--flat-playlist")
         if (isSingleVideo(url)) r.addOption("--no-playlist")
         // منشورات الصور: المحرك يقول «ما فيش فيديو» ويوقف. بهذا يكمل ويرجّع الصور بأحجامها
         if (isInstagram(url)) r.addOption("--ignore-no-formats-error")
         common(c, r)
-        val out = using { YoutubeDL.getInstance().execute(r).out }
+        var tLock = 0L
+        val out = using { tLock = System.currentTimeMillis(); YoutubeDL.getInstance().execute(r).out }
+        val tExec = System.currentTimeMillis()
         val line = out.lineSequence().map { it.trim() }.lastOrNull { it.startsWith("{") } ?: throw IllegalStateException("لم يرجع المحرك أي معلومات")
-        return parse(url, JSONObject(line))
+        val res = parse(url, JSONObject(line))
+        val tEnd = System.currentTimeMillis()
+        Speed.put(mapOf("init" to tInit - t0, "prep" to 0L, "lock" to tLock - tInit, "exec" to tExec - tLock, "parse" to tEnd - tExec, "total" to tEnd - t0))
+        return res
     }
 
     fun isInstagram(url: String) = runCatching { Uri.parse(url).host?.contains("instagram.com") == true }.getOrDefault(false) || url.contains("instagram.com/")

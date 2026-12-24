@@ -92,7 +92,11 @@ object Snap {
         var web: WebView? = null
         val start = System.currentTimeMillis()
 
-        fun finish(i: Info?, e: String?) { if (done.count == 0L) return; result = i; error = e; done.countDown() }
+        var tPage = 0L; var tFirst = 0L; var steps = 0
+        fun finish(i: Info?, e: String?) { if (done.count == 0L) return; result = i; error = e
+            val now = System.currentTimeMillis()
+            Speed.put(mapOf("page" to (if (tPage > 0) tPage - start else -1), "first" to (if (tFirst > 0) tFirst - start else -1), "steps" to steps.toLong(), "total" to now - start))
+            done.countDown() }
         fun build(): Info {
             val user = userOf(web?.url ?: url) ?: userOf(url) ?: "سناب"
             val list = got.values.toList()
@@ -141,13 +145,14 @@ object Snap {
                     }
                     if (e?.statusCode == 403 || e?.statusCode == 429) refusedAt = System.currentTimeMillis()
                 }
+                override fun onPageCommitVisible(v: WebView?, u: String?) { if (tPage == 0L) tPage = System.currentTimeMillis() }
                 // روابط تفتح تطبيق سناب: ما نطلعوش
                 override fun shouldOverrideUrlLoading(v: WebView?, r: WebResourceRequest?) = r?.url?.scheme.let { it != "http" && it != "https" }
             }
             w.loadUrl(open.trim())
         }
 
-        var opened = false; var lastNew = 0L; var steps = 0; var mismatch = 0L
+        var opened = false; var lastNew = 0L; var mismatch = 0L
         val owner = userOf(url)?.lowercase()
         val poll = object : Runnable {
             override fun run() {
@@ -174,6 +179,7 @@ object Snap {
                             if (imageOnly < 3) img = ""
                         } else imageOnly = 0
                         if (id != null && (video.isNotEmpty() || img.isNotEmpty())) {
+                            if (tFirst == 0L) tFirst = System.currentTimeMillis()
                             if (id !in got) {
                                 got[id] = Snapshot(id, video, if (video.isEmpty()) img else "", o.optInt(if (video.isEmpty()) "iw" else "vh"),
                                     if (video.isEmpty()) o.optInt("ih") else o.optInt("vh"), o.optString("poster"))
