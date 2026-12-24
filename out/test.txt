@@ -1,25 +1,8 @@
 
-ly.emad.nasikh.FlowTest:.
-Error in b_typeAheadFromPhoneContactsAndHistory(ly.emad.nasikh.FlowTest):
-java.lang.AssertionError: ما ظهرش: اكتب اسم ولا إيميل
-	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.Base.obj(Base.kt:42)
-	at ly.emad.nasikh.Base.obj$default(Base.kt:34)
-	at ly.emad.nasikh.Base.type(Base.kt:53)
-	at ly.emad.nasikh.FlowTest.b_typeAheadFromPhoneContactsAndHistory(FlowTest.kt:45)
-...
+ly.emad.nasikh.FlowTest:.....
 
-Time: 190.15
-There was 1 failure:
-1) b_typeAheadFromPhoneContactsAndHistory(ly.emad.nasikh.FlowTest)
-java.lang.AssertionError: ما ظهرش: اكتب اسم ولا إيميل
-	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.Base.obj(Base.kt:42)
-	at ly.emad.nasikh.Base.obj$default(Base.kt:34)
-	at ly.emad.nasikh.Base.type(Base.kt:53)
-	at ly.emad.nasikh.FlowTest.b_typeAheadFromPhoneContactsAndHistory(FlowTest.kt:45)
+Time: 183.187
 
-FAILURES!!!
-Tests run: 5,  Failures: 1
+OK (5 tests)
 
 
