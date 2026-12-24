@@ -23,6 +23,7 @@ open class SpeedTest : TestKit("speed") {
             Speed.last = emptyMap(); Engine.forget()
             var err: String? = null
             val ms = t { runCatching { info = Engine.info(c, url) }.onFailure { err = it.message?.take(120) } }
+            if ((Speed.last["warmFail"] ?: 0) > 0) row("   warm error: ${Warm.lastErr.takeLast(700).replace('\n', ' ')}")
             val q = info?.let { "q=${it.qualities.size} e=${it.entries.size} img=${it.image}" } ?: "ERR ${err}"
             got["$name#$k"] = Speed.last
             row("SITE $name #$k wall=$ms ${Speed.last.entries.joinToString(" ") { "${it.key}=${it.value}" }} $q")

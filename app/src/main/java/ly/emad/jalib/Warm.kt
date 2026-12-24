@@ -44,6 +44,9 @@ while True:
     private val lock = Any()
     /** جالب قدامك (بين onStart وonStop): المحرك الدافي مطلوب. */
     @Volatile var wanted = false
+    /** للتجربة والسجل: آخر خطأ رجّعه الدافي، وكم مرة رجعنا للطريقة العادية. */
+    @Volatile var lastErr = ""
+    @Volatile var fails = 0
     /** للتجربة والسجل: آخر محاولة تشغيل. */
     @Volatile var last = ""
     /** للتجربة: يقفل المحرك الدافي عشان نقيسوا الطريقة القديمة. */
@@ -93,7 +96,7 @@ while True:
 
     /**
      * يشغّل أوامر المحرك في العملية الدافية. يرجع null لو مش جاهز أو مشغول (فالجلب يرجع للطريقة العادية).
-     * لو المحرك نفسه رجع خطأ (الموقع رفض مثلًا)، يرمي نفس رسالة الخطأ اللي ترجعها الطريقة العادية.
+     * لو رجع خطأ، يرجّع null كمان، والجلب يعاود بالطريقة العادية (نفس النتيجة ونفس رسالة الخطأ).
      */
     fun run(args: List<String>): String? {
         if (disabled || !alive || !busy.compareAndSet(false, true)) return null
@@ -103,7 +106,8 @@ while True:
                 runCatching { ww.write(JSONArray(args).toString()); ww.newLine(); ww.flush(); rr.readLine() }.getOrNull()
             } ?: run { stop(); return null }
             val o = JSONObject(res)
-            if (o.optInt("code") != 0) throw RuntimeException(o.optString("err").ifBlank { o.optString("out") })
+            // أي خطأ في الدافي: نرجعوا للطريقة العادية (عملية جديدة) عشان النتيجة تبقى نفسها بالضبط، ونسجلوا الخطأ
+            if (o.optInt("code") != 0) { lastErr = o.optString("err").takeLast(1500); fails++; android.util.Log.w("jalib", "warm failed, falling back: ${lastErr.takeLast(300)}"); return null }
             return o.optString("out")
         } finally { busy.set(false) }
     }

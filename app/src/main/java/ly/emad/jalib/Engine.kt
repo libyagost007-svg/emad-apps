@@ -174,7 +174,7 @@ object Engine {
         if (isInstagram(url)) r.addOption("--ignore-no-formats-error")
         common(c, r)
         var tLock = 0L
-        var warm = 0L
+        var warm = 0L; val f0 = Warm.fails
         val out = using {
             tLock = System.currentTimeMillis()
             // المحرك الدافي لو جاهز (بلا تشغيل بايثون من الصفر)، وإلا الطريقة العادية
@@ -185,7 +185,7 @@ object Engine {
         val line = out.lineSequence().map { it.trim() }.lastOrNull { it.startsWith("{") } ?: throw IllegalStateException("لم يرجع المحرك أي معلومات")
         val res = parse(url, JSONObject(line))
         val tEnd = System.currentTimeMillis()
-        Speed.put(mapOf("warm" to warm, "init" to tInit - t0, "lock" to tLock - tInit, "exec" to tExec - tLock, "parse" to tEnd - tExec, "total" to tEnd - t0))
+        Speed.put(mapOf("warm" to warm, "warmFail" to (Warm.fails - f0).toLong(), "init" to tInit - t0, "lock" to tLock - tInit, "exec" to tExec - tLock, "parse" to tEnd - tExec, "total" to tEnd - t0))
         return res
     }
 
