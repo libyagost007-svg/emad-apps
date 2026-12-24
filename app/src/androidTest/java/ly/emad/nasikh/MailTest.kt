@@ -270,6 +270,7 @@ class MailTest : Base() {
         service(true); fresh(); FakeData.stateSep = "، "; FakeData.collapsedReply = true; tap("البريد")
         until(25000, "الوارد") { Mail.on && Mail.rows.size >= 5 && Mail.busy == null }
         tap("رسالة من Amal Example: تخويل الحركات"); until(15000, "الرسالة") { Mail.scr == Mail.S.READ && Mail.busy == null }
+        Thread.sleep(1700) // التطبيق يتجاهل ضغطة في ثانية ونص من آخر لمسة لو الشاشة تبدّلت بينهم (Nav.calm)
         dev.findObject(androidx.test.uiautomator.By.text("رد على الكل").pkg(c.packageName)).click(); until(15000, "الرد على الكل ما انفتحش: ${Mail.problem}") { Mail.scr == Mail.S.COMPOSE && Mail.busy == null }
         Thread.sleep(500); shot("reply_collapsed")
         assertEquals("ما يفتحش «المزيد»", 0, FakeCompose.moreOpened); assertNull(Mail.problem)
@@ -280,6 +281,7 @@ class MailTest : Base() {
         service(true); fresh(); FakeData.stateSep = "، "; FakeData.collapsedReply = true; tap("البريد")
         until(25000, "الوارد") { Mail.on && Mail.rows.size >= 5 && Mail.busy == null }
         tap("رسالة من Amal Example: تخويل الحركات"); until(15000, "الرسالة") { Mail.scr == Mail.S.READ && Mail.busy == null }
+        Thread.sleep(1700) // التطبيق يتجاهل ضغطة في ثانية ونص من آخر لمسة لو الشاشة تبدّلت بينهم (Nav.calm)
         dev.findObject(androidx.test.uiautomator.By.text("رد").pkg(c.packageName)).click(); until(15000, "الرد ما انفتحش: ${Mail.problem}") { Mail.scr == Mail.S.COMPOSE && Mail.busy == null }
         assertEquals("ما يفتحش «المزيد»", 0, FakeCompose.moreOpened); assertNull(Mail.problem)
         ins.runOnMainSync { Mail.end(c, null, quiet = true) }; until(10000, "الغطاء") { !Mail.on && !Overlay.shown }
