@@ -449,6 +449,12 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
 
     private int startSeq;
 
+    /** Android has moved the keyboard to another field (its InputConnection now writes there), before the keys start on it.
+     *  Seen on Android 17: the next box's start can come more than 220 ms after the focus moved, so the check of the box just
+     *  filled read the new, empty box, took it for a box that kept nothing and dropped the rest of the code («5» in six
+     *  boxes). Counting the field here makes that check stand aside, and the rest waits for the next box. */
+    public void inputMoved() { startSeq++; }
+
     /** Commits part of a code. In a number or code field the rest after its first character is kept for a moment, in case
      *  this is a one-digit box and the app moves the focus to the next one (which may happen before the check below). */
     private void typeCodePart(String part) {

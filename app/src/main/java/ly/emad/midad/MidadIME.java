@@ -90,6 +90,12 @@ public class MidadIME extends InputMethodService {
         return v;
     }
 
+    @Override public void onStartInput(EditorInfo info, boolean restarting) {
+        super.onStartInput(info, restarting);
+        // a restart of the same field is not a move; «no_move_count» (test mode only) turns the fix off, to show the race
+        if (kb != null && !restarting && !ly.emad.midad.core.TestMode.flag(this, "no_move_count")) kb.inputMoved();
+    }
+
     @Override public void onStartInputView(EditorInfo info, boolean restarting) {
         long t0 = ly.emad.midad.kb.Timing.start();
         try { startInputView(info, restarting); } finally { ly.emad.midad.kb.Timing.end("startInputView", t0); }
@@ -98,7 +104,10 @@ public class MidadIME extends InputMethodService {
     private void startInputView(EditorInfo info, boolean restarting) {
         super.onStartInputView(info, restarting);
         editor.reset(info);
-        kb.start(info);
+        if (ly.emad.midad.core.TestMode.flag(this, "late_start")) {
+            // test mode only: the keys start on the new field 400 ms late, as Android 17 did once (the six-box race)
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> kb.start(info), 400);
+        } else kb.start(info);
         // 3.1.6 his words «نلقاه في الحافظة بس يطول مايظهر»: a copy made while the keyboard was hidden is taken in as soon as the
         // keyboard opens, from the clip itself, so it never waits for the phone's late notice (one read, no polling)
         onClip(false);
