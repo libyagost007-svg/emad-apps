@@ -42,11 +42,33 @@ public class MidadIME extends InputMethodService {
         kb = new Keyboard(this, editor, Prefs.real(this), sug, false);
         otpSource = new ly.emad.midad.otp.OtpSource(this);
         kb.onOtpUsed = id -> otpSource.used(id);
+        if (ly.emad.midad.core.TestMode.on(this)) watchMainThread();
         Prefs.get(this).registerOnSharedPreferenceChangeListener(prefs);
         try {
             clipboard = getSystemService(ClipboardManager.class);
             if (clipboard != null) clipboard.addPrimaryClipChangedListener(clipListener);
         } catch (Throwable ignored) { }
+    }
+
+    /** Test mode only: every main-thread task that takes over 60 ms, slowest first, in the test lines (what it was and how
+     *  long), so a keyboard that misses taps under fast typing shows what held it. */
+    private void watchMainThread() {
+        final long[] t0 = {0};
+        final String[] what = {""};
+        final java.util.TreeMap<Long, String> slow = new java.util.TreeMap<>(java.util.Collections.reverseOrder());
+        android.os.Looper.getMainLooper().setMessageLogging(line -> {
+            if (line.startsWith(">>>>>")) { t0[0] = android.os.SystemClock.uptimeMillis(); what[0] = line; return; }
+            if (!line.startsWith("<<<<<") || t0[0] == 0) return;
+            long ms = android.os.SystemClock.uptimeMillis() - t0[0];
+            t0[0] = 0;
+            if (ms < 60) return;
+            String w = what[0];
+            int a = w.indexOf('{'), b = w.lastIndexOf('}');
+            String name = (a >= 0 && b > a ? w.substring(a, b + 1) : w).replaceAll("@[0-9a-f]+", "").replace(' ', '_');
+            slow.put(ms * 1000 + (slow.size() % 1000), name + ":" + ms);
+            while (slow.size() > 4) slow.remove(slow.lastKey());
+            if (kb != null) kb.slowLine = String.join(" ", slow.values());
+        });
     }
 
     @Override public void onDestroy() {

@@ -112,7 +112,7 @@ def diag():
         st = kb.cat("state.tsv")
         keep = [l for l in st.splitlines() if l.split(" ")[0] in ("panel", "page", "lang", "otp_field", "otp", "otp_chip", "sug_for",
                                                                  "cursor", "lens", "popup", "bar_emoji", "touch_root", "touch_bar",
-                                                                 "touch_keys", "insets", "show", "bar_box", "autofill", "keys_area",
+                                                                 "touch_keys", "insets", "show", "slow", "bar_box", "autofill", "keys_area",
                                                                  "shift", "smart", "press", "space_last")]
         print("   state: " + " | ".join(keep)[:600], flush=True)
         print("   state file age: " + ui.sh("stat -c %Y " + kb.D + "state.tsv; date +%s").replace("\n", " "), flush=True)
@@ -397,10 +397,10 @@ def stress(name, cycles=20):
     return ok and ok2 and ok3
 
 
-SENTENCES = ["مرحبا يا صديقي كيف الحال اليوم", "السلام عليكم نتقابلوا بكرة الساعة عشرة", "شكرا على المساعدة وصلت الرسالة"]
+SENTENCES = ["مرحبا يا صديقي كيف الحال اليوم", "السلام عليكم نتقابلوا بكرة الساعة عشرة", "شكرا وصلت الرسالة نتقابلوا بعد الظهر"]
 
 
-def sentences(name, reps=20):
+def sentences(name, reps=20, pause=None):
     """His typing, his way: whole sentences typed key by key at a fast pace in one keyboard session, each checked letter for
     letter. A keyboard that drops one letter in twenty sentences is not ready."""
     ui.sh("ime enable " + IME)
@@ -412,7 +412,7 @@ def sentences(name, reps=20):
         want = SENTENCES[i % len(SENTENCES)]
         ui.sh("input keycombination 113 29; input keyevent 67")
         time.sleep(0.4)
-        kb.type_text(want, pause=0.12)
+        kb.type_text(want, pause=pause)
         got = text_is("plain", want, 4)
         if got == want:
             good += 1
@@ -422,7 +422,8 @@ def sentences(name, reps=20):
                 shown += 1
                 diag()
     ok = good == reps
-    print("%s: %s — %d of %d whole sentences arrived letter for letter" % ("PASS" if ok else "FAIL", name, good, reps), flush=True)
+    print("%s: %s — %d of %d whole sentences arrived letter for letter, one letter every %.2f s" % ("PASS" if ok else "FAIL", name, good,
+                                                                                                    reps, pause), flush=True)
     return ok
 
 
@@ -517,7 +518,9 @@ def main_stress(mode):
     if mode == "control":
         control()
     elif mode in ("sentence", "sentence-old"):
-        ok = sentences(os.environ.get("RUN_NAME", "this build"))
+        # a fast typist: one letter every 0.10 s (3.1.5 keeps every letter at this pace); then faster, 0.08 s
+        ok = sentences(os.environ.get("RUN_NAME", "this build"), pause=0.10)
+        ok = sentences(os.environ.get("RUN_NAME", "this build"), pause=0.08) and ok
         if mode == "sentence":
             print("ALL TESTS PASSED" if ok else "TESTS FAILED")
             return 0 if ok else 1
