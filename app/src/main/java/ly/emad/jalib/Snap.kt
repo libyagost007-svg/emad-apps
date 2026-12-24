@@ -70,11 +70,15 @@ object Snap {
      * يفتح الرابط ويرجّع اللقطة (أو لقطات القصة لو الرابط لحساب). يشتغل في الخلفية بس (ينتظر المتصفح في الخيط الرئيسي).
      * الأخطاء: SNAP:ended (القصة انتهت)، SNAP:nostory، SNAP:nouser، SNAP:timeout، وأخطاء النت الحقيقية بنصها (net::ERR_…).
      */
-    fun info(c: Context, url: String, timeoutMs: Long = 45_000): Info {
+    fun info(c: Context, url: String, limitMs: Long = 0): Info {
         hook?.let { return it(url) }
         check(Looper.myLooper() != Looper.getMainLooper()) { "Snap.info في الخيط الرئيسي" }
         val wanted = wantedId(url)
         val profile = wanted == null && !url.contains("/spotlight/")
+        // رابط المشاركة: صفحة المشاركة تخلي الرقم المطلوب في الرابط حتى لو اللقطة انتهت وتعرض غيرها (قسناها في متصفح الجوال)،
+        // فنفتحوا صفحة الحساب ونمشوا في قصته لين نلقوا نفس الرقم. لو خلصت القصة وما لقيناهش: انتهت
+        val timeoutMs = if (limitMs > 0) limitMs else if (wanted != null) 120_000L else 45_000L   // البحث في القصة ياخذ وقت أكثر
+        val open = if (wanted != null) userOf(url)?.let { "https://www.snapchat.com/@$it" } ?: url else url
         val main = Handler(Looper.getMainLooper())
         val done = CountDownLatch(1)
         var result: Info? = null; var error: String? = null
@@ -127,7 +131,7 @@ object Snap {
                         404 -> finish(null, "SNAP:nouser")
                         // رفض: نعاودوا مرة بنسخة كروم حديثة (لو نسخة المتصفح في الجوال قديمة). لو رفض ثاني نقولوا رفض
                         // (onReceivedHttpError ما يجيش مرتين أحياناً، فالاستطلاع يوقف بعد 12 ثانية من الرفض)
-                        403, 429 -> if (!retried) { retried = true; v?.post { v.settings.userAgentString = chromeUa(c, 131); v.loadUrl(url.trim()) } }
+                        403, 429 -> if (!retried) { retried = true; v?.post { v.settings.userAgentString = chromeUa(c, 131); v.loadUrl(open.trim()) } }
                                     else finish(null, "Snapchat: HTTP Error ${e.statusCode}")
                     }
                     if (e?.statusCode == 403 || e?.statusCode == 429) refusedAt = System.currentTimeMillis()
@@ -135,7 +139,7 @@ object Snap {
                 // روابط تفتح تطبيق سناب: ما نطلعوش
                 override fun shouldOverrideUrlLoading(v: WebView?, r: WebResourceRequest?) = r?.url?.scheme.let { it != "http" && it != "https" }
             }
-            w.loadUrl(url.trim())
+            w.loadUrl(open.trim())
         }
 
         var opened = false; var lastNew = 0L; var steps = 0; var mismatch = 0L
@@ -145,7 +149,7 @@ object Snap {
                 if (done.count == 0L) return
                 val w = web ?: return
                 val el = System.currentTimeMillis() - start
-                if (el > timeoutMs) { if (got.isNotEmpty()) finish(build(), null) else finish(null, "SNAP:timeout"); return }
+                if (el > timeoutMs) { if (got.isNotEmpty() && wanted == null) finish(build(), null) else finish(null, "SNAP:timeout"); return }
                 // سناب رفض (حتى بعد المحاولة الثانية) وما بان شي: نقولوا رفض بدل ما نستنوا للآخر
                 if (refusedAt > 0 && got.isEmpty() && System.currentTimeMillis() - refusedAt > 12_000) { finish(null, "Snapchat: HTTP Error 403"); return }
                 w.evaluateJavascript(JS) { raw ->
@@ -165,26 +169,18 @@ object Snap {
                             if (imageOnly < 3) img = ""
                         } else imageOnly = 0
                         if (id != null && (video.isNotEmpty() || img.isNotEmpty())) {
-                            // رقم اللقطة تغيّر عن اللي في الرابط: سناب يعرض لقطة ثانية لما اللي طلبتها انتهت
-                            // (نستنوا 3 ثواني باش ما نغلطوش وهي لسه تتنقل)
-                            if (wanted != null && id != wanted && got.isEmpty()) {
-                                if (mismatch == 0L) mismatch = System.currentTimeMillis()
-                                if (System.currentTimeMillis() - mismatch > 3000) { finish(null, "SNAP:ended"); return@evaluateJavascript }
-                                main.postDelayed(this, 900); return@evaluateJavascript
-                            }
                             if (id !in got) {
                                 got[id] = Snapshot(id, video, if (video.isEmpty()) img else "", o.optInt(if (video.isEmpty()) "iw" else "vh"),
                                     if (video.isEmpty()) o.optInt("ih") else o.optInt("vh"), o.optString("poster"))
                                 lastNew = System.currentTimeMillis()
                             }
                             when {
-                                // رابط المشاركة: سناب يبدا من أول لقطة والرابط لسه فيه الرقم المطلوب، وبعدها يبدّله لرقم اللي شغالة فعلاً.
-                                // فما نقبلوش إلا لو الرقم ثبت 3 ثواني والملف باين (لو تبدّل فوق: القصة انتهت)
-                                !profile -> {
-                                    if (matchSince == 0L) matchSince = System.currentTimeMillis()
-                                    if (wanted == null || System.currentTimeMillis() - matchSince > 3000) { finish(build(), null); return@evaluateJavascript }
-                                    got.remove(id)
-                                }
+                                // رابط المشاركة: لقيناها
+                                wanted != null && id == wanted -> { got.keys.retainAll(setOf(id)); finish(build(), null); return@evaluateJavascript }
+                                wanted == null && !profile -> { finish(build(), null); return@evaluateJavascript }
+                                // دورنا في القصة كلها (أو 5 ثواني ما تغيرتش) وما لقيناهاش: انتهت
+                                wanted != null && (got.size >= 60 || System.currentTimeMillis() - lastNew > 5000) -> { finish(null, "SNAP:ended"); return@evaluateJavascript }
+                                wanted != null -> { steps++; w.evaluateJavascript(NEXT, null) }
                                 got.size >= 15 -> { finish(build(), null); return@evaluateJavascript }
                                 // نمشوا للجاية؛ لو ما تغيرتش في 5 ثواني القصة خلصت
                                 System.currentTimeMillis() - lastNew > 5000 -> { finish(build(), null); return@evaluateJavascript }
