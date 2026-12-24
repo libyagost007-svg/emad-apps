@@ -84,17 +84,18 @@ rowy() { local y; y=$(pos2 "$1" 4 | awk '{print $2}')
   echo "${y:-$((H/3))}"; }
 rowx() { pos2 "$1" 3 | awk '{print $1}'; }
 # سحبة على مهل في أمر واحد (نفس اللمسة): من 10% لـ X% وتقعد، والترك عند END% (فاضي = نفس المكان)
-slow() { local y=$1 to=$2 end=${3:-$2}; adb shell "input motionevent DOWN $((W*10/100)) $y; input motionevent MOVE $((W*14/100)) $y; input motionevent MOVE $((W*25/100)) $y; input motionevent MOVE $((W*40/100)) $y; input motionevent MOVE $((W*55/100)) $y; input motionevent MOVE $((W*to/100)) $y; sleep 0.4; input motionevent MOVE $((W*end/100)) $y; input motionevent UP $((W*end/100)) $y"; sleep 2; }
+# بين كل حركة 0.15 ثانية: سحبة على مهل حقيقية، مهما كان المحاكي سريع
+slow() { local y=$1 to=$2 end=${3:-$2}; adb shell "input motionevent DOWN $((W*10/100)) $y; sleep 0.15; input motionevent MOVE $((W*14/100)) $y; sleep 0.15; input motionevent MOVE $((W*25/100)) $y; sleep 0.15; input motionevent MOVE $((W*40/100)) $y; sleep 0.15; input motionevent MOVE $((W*55/100)) $y; sleep 0.15; input motionevent MOVE $((W*to/100)) $y; sleep 0.4; input motionevent MOVE $((W*end/100)) $y; input motionevent UP $((W*end/100)) $y"; sleep 2; }
 backinbox() { UI tap "=صندوق الوارد" 4 >/dev/null 2>&1; sleep 2; }
 
 # وسط السحب: التبويب اللي جنبه (المصارف) لازم يبان في الجهة الفاضية، مش أبيض
 BY=$(rowy "15555"); RY=$(rowy "See you after Asr"); echo "bank row y: $BY, person row y: $RY"
 TOP=$(( (BY < RY ? BY : RY) - 60 ))
-adb shell "input motionevent DOWN $((W*15/100)) $BY; input motionevent MOVE $((W*20/100)) $BY; input motionevent MOVE $((W*30/100)) $BY; input motionevent MOVE $((W*45/100)) $BY"
-sleep 0.5; adb exec-out screencap > mid-drag.raw
+adb exec-out screencap > rest.raw
+adb shell "input motionevent DOWN $((W*15/100)) $BY; sleep 0.15; input motionevent MOVE $((W*20/100)) $BY; sleep 0.15; input motionevent MOVE $((W*30/100)) $BY; sleep 0.15; input motionevent MOVE $((W*45/100)) $BY"
+sleep 0.5; adb exec-out screencap > mid-drag.raw; adb exec-out screencap -p > shot-04a-mid-drag.png
 adb shell input motionevent MOVE $((W*16/100)) $BY; adb shell input motionevent UP $((W*16/100)) $BY; sleep 2
-python3 .github/blank.py mid-drag.raw 0 $TOP $((W*25/100)) $((TOP+400)) 0.03 && pass "pager: the next tab shows beside the finger mid-drag (no blank area)" || fail "pager: blank area beside the finger mid-drag"
-adb exec-out screencap -p > shot-04a-mid-drag.png
+python3 .github/blank.py mid-drag.raw 0 $TOP $((W*25/100)) $((TOP+400)) 0.03 --differs rest.raw 0.05 && pass "pager: the next tab shows beside the finger mid-drag (no blank area)" || fail "pager: blank area beside the finger mid-drag"
 UI hasnt "1,240.500" 2 >/dev/null || backinbox
 
 # سحبة خفيفة على مهل يمين على محادثة فيها رقم = تبويب
@@ -124,7 +125,7 @@ UI hasnt "اختيار خط الاتصال" 2 && pass "swipe call: bank / short-
 backinbox
 # السحبة الطويلة على مهل: الصف بروحه يتحرك والصفحة واقفة، والأخضر فيه الاسم والرقم
 RY=$(rowy "See you after Asr"); BX0=$(rowx "15555")
-adb shell "input motionevent DOWN $((W*10/100)) $RY; input motionevent MOVE $((W*14/100)) $RY; input motionevent MOVE $((W*25/100)) $RY; input motionevent MOVE $((W*40/100)) $RY; input motionevent MOVE $((W*55/100)) $RY; input motionevent MOVE $((W*75/100)) $RY"
+adb shell "input motionevent DOWN $((W*10/100)) $RY; sleep 0.15; input motionevent MOVE $((W*14/100)) $RY; sleep 0.15; input motionevent MOVE $((W*25/100)) $RY; sleep 0.15; input motionevent MOVE $((W*40/100)) $RY; sleep 0.15; input motionevent MOVE $((W*55/100)) $RY; sleep 0.15; input motionevent MOVE $((W*75/100)) $RY"
 sleep 0.5
 UI has "اترك لاختيار الخط" 3 && UI has "0912345678" 2 && pass "swipe call: green area shows the name and number" || fail "swipe call: green area without name and number"
 BX1=$(rowx "15555"); echo "other row x: before $BX0, mid-call $BX1"

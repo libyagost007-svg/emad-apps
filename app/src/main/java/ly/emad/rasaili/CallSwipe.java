@@ -21,8 +21,8 @@ final class CallSwipe {
     private CallSwipe() { }
 
     static final int REQ_CALL = 41;
-    /** بعد ثلث عرض الشاشة السحبة على مهل تتحول اتصال. أسرع من عرضين الشاشة في الثانية = تبويب. */
-    static final float CALL_AT = 1f / 3f, FLICK = 2.2f;
+    /** بعد ثلث عرض الشاشة السحبة على مهل تتحول اتصال. أسرع من 1500dp في الثانية = نفضة = تبويب. */
+    static final float CALL_AT = 1f / 3f, FLICK_DP = 1500f;
 
     private static String pendingNumber;
     private static int pendingSub = -1;
@@ -55,8 +55,8 @@ final class CallSwipe {
     }
 
     /** السحبة على مهل (مش نفضة سريعة): السريعة ديما تبديل تبويب مهما طالت. */
-    static boolean slowEnough(float velocityX, float width) {
-        return Math.abs(velocityX) < width * FLICK;
+    static boolean slowEnough(float velocityPxPerSec, float density) {
+        return Math.abs(velocityPxPerSec) / Math.max(0.5f, density) < FLICK_DP;
     }
 
     /** اللي يطلع في الأخضر: الاسم والرقم، أو الرقم بس لو ما فيش اسم غيره. */

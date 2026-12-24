@@ -605,7 +605,7 @@ public class MainActivity extends Activity {
                     if (callRow != null && callRow.getParent() == list && dx > 0 && CallSwipe.inCallZone(dx, w)) {
                         float vx = 0;
                         if (vt != null) { vt.computeCurrentVelocity(1000); vx = vt.getXVelocity(); }
-                        if (CallSwipe.slowEnough(vx, w)) { startCalling(dx); return true; } // على مهل: اتصال
+                        if (CallSwipe.slowEnough(vx, getResources().getDisplayMetrics().density)) { startCalling(dx); return true; } // على مهل: اتصال
                         // سريعة: تقعد تبويب
                     }
                     if (!edge) showPeek(dx > 0 ? 1 : -1);

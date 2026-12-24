@@ -14,9 +14,12 @@ public class V120Test {
     }
 
     @Test public void quickFlickStaysATab() {
-        assertTrue(CallSwipe.slowEnough(800, 1080));   // على مهل
-        assertTrue(CallSwipe.slowEnough(-800, 1080));
-        assertFalse(CallSwipe.slowEnough(4000, 1080)); // نفضة
+        // جوال كثافته 3.5: 1500dp في الثانية = 5250 نقطة
+        assertTrue(CallSwipe.slowEnough(2000, 3.5f));   // على مهل
+        assertTrue(CallSwipe.slowEnough(-2000, 3.5f));
+        assertFalse(CallSwipe.slowEnough(9000, 3.5f));  // نفضة
+        assertFalse(CallSwipe.slowEnough(2400, 1f));    // نفضة على شاشة صغيرة
+        assertTrue(CallSwipe.slowEnough(900, 1f));
     }
 
     @Test public void greenBarShowsNameAndNumber() {
