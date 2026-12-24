@@ -102,6 +102,11 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
         pageBox.addView(sv, Ui.lp(Ui.MATCH, 0, 1));
 
         canvas = new EditorCanvas(c, this);
+        android.view.ViewTreeObserver.OnGlobalFocusChangeListener fl = (old, now) -> onFocus(now);
+        pageBox.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override public void onViewAttachedToWindow(View v) { v.getViewTreeObserver().addOnGlobalFocusChangeListener(fl); }
+            @Override public void onViewDetachedFromWindow(View v) { v.getViewTreeObserver().removeOnGlobalFocusChangeListener(fl); }
+        });
         // keys stay clear of the screen edges: a drag that starts at the edge would be taken by the phone's «back» gesture
         pageBox.addView(canvas, Ui.lpm(Ui.MATCH, Ui.WRAP, c, 12, 4, 12, 8));
         listen(this::scheduleOut);
@@ -122,15 +127,30 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
      *  field he just tapped (his typing would go nowhere). */
     @Override void imeUp(boolean up) {
         if (imeUp == up) return;
+        if (imeUp && !up) editFocused = false;   // the phone keyboard went down: the big keyboard comes back
         imeUp = up;
         showCanvas();
     }
 
-    private boolean dockFolded = true, imeUp;
+    /** A field of the card got the focus: the big keyboard steps aside right then, before the phone keyboard asks for its
+     *  room (it waited for the window insets in round 3 of the tests, and the first tap lost the focus). */
+    private void onFocus(View now) {
+        boolean f = now instanceof android.widget.EditText && sv != null && inside(now, sv);
+        if (f == editFocused) return;
+        editFocused = f;
+        showCanvas();
+    }
+
+    private static boolean inside(View v, View parent) {
+        for (android.view.ViewParent p = v.getParent(); p != null; p = p.getParent()) if (p == parent) return true;
+        return false;
+    }
+
+    private boolean dockFolded = true, imeUp, editFocused;
 
     private void showCanvas() {
         if (canvas == null) return;
-        int vis = dockFolded && !imeUp ? View.VISIBLE : View.GONE;
+        int vis = dockFolded && !imeUp && !editFocused ? View.VISIBLE : View.GONE;
         if (canvas.getVisibility() != vis) canvas.setVisibility(vis);
         scheduleOut();
     }
