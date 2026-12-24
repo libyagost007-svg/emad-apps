@@ -1,8 +1,21 @@
 
-ly.emad.nasikh.MailTest:..........................
+ly.emad.nasikh.MailTest:............................
+Error in m29_replyCollapsedCompose(ly.emad.nasikh.MailTest):
+java.lang.AssertionError: الرد ما انفتحش: null
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:84)
+	at ly.emad.nasikh.MailTest.m29_replyCollapsedCompose(MailTest.kt:283)
 
-Time: 483.479
 
-OK (26 tests)
+Time: 450.041
+There was 1 failure:
+1) m29_replyCollapsedCompose(ly.emad.nasikh.MailTest)
+java.lang.AssertionError: الرد ما انفتحش: null
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:84)
+	at ly.emad.nasikh.MailTest.m29_replyCollapsedCompose(MailTest.kt:283)
+
+FAILURES!!!
+Tests run: 29,  Failures: 1
 
 
