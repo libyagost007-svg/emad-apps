@@ -1,0 +1,36 @@
+{
+ "one look": {
+  "PSNR": 21.4,
+  "SSIM": 0.461,
+  "LPIPS": 0.1605,
+  "sharp": 0.99,
+  "stray": 0.34,
+  "ms": 548
+ },
+ "median of 3": {
+  "PSNR": 21.91,
+  "SSIM": 0.478,
+  "LPIPS": 0.1542,
+  "sharp": 0.96,
+  "stray": 0.15,
+  "ms": 1533
+ },
+ "median of 4": {
+  "PSNR": 22.0,
+  "SSIM": 0.481,
+  "LPIPS": 0.1576,
+  "sharp": 0.94,
+  "stray": 0.13,
+  "ms": 2027
+ },
+ "nearest of 3": {
+  "PSNR": 21.4,
+  "SSIM": 0.461,
+  "LPIPS": 0.1605,
+  "sharp": 0.99,
+  "stray": 0.34,
+  "ms": 1531
+ },
+ "cases": 150,
+ "pictures with any pixel changed outside the hole": 0
+}

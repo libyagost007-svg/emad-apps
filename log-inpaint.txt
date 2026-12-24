@@ -1,0 +1,49 @@
+[0;93m2026-12-24 12:02:36.250037543 [W:onnxruntime:Default, device_discovery.cc:95 GetPciBusId] Skipping pci_bus_id for PCI path at "/sys/devices/LNXSYSTM:00/LNXSYBUS:00/ACPI0004:00/MSFT1000:00/5620e0c7-8062-4dce-aeb7-520c7ef76171" because filename "5620e0c7-8062-4dce-aeb7-520c7ef76171" did not match expected pattern of [0-9a-f]+:[0-9a-f]+:[0-9a-f]+[.][0-9a-f]+[m
+/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/torchvision/models/_utils.py:207: UserWarning: The parameter 'pretrained' is deprecated since 0.13 and may be removed in the future, please use 'weights' instead.
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/torchvision/models/_utils.py:222: UserWarning: Arguments other than a weight enum or `None` for 'weights' are deprecated since 0.13 and may be removed in the future. The current behavior is equivalent to passing `weights=AlexNet_Weights.IMAGENET1K_V1`. You can also use `weights=AlexNet_Weights.DEFAULT` to get the most up-to-date weights.
+  warnings.warn(msg)
+loading annotations into memory...
+Done (t=0.43s)
+creating index...
+index created!
+Downloading: "https://download.pytorch.org/models/alexnet-owt-7be5be79.pth" to /home/runner/.cache/torch/hub/checkpoints/alexnet-owt-7be5be79.pth
+  0%|          | 0.00/233M [00:00<?, ?B/s] 13%|█▎        | 29.4M/233M [00:00<00:00, 306MB/s] 25%|██▌       | 58.6M/233M [00:00<00:00, 288MB/s] 37%|███▋      | 86.2M/233M [00:00<00:00, 284MB/s] 49%|████▊     | 114M/233M [00:00<00:00, 284MB/s]  60%|██████    | 141M/233M [00:00<00:00, 285MB/s] 72%|███████▏  | 168M/233M [00:00<00:00, 285MB/s] 84%|████████▍ | 196M/233M [00:00<00:00, 288MB/s] 96%|█████████▌| 224M/233M [00:00<00:00, 290MB/s]100%|██████████| 233M/233M [00:00<00:00, 289MB/s]
+/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/lpips/lpips.py:107: UserWarning: Environment variable TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD detected, since the`weights_only` argument was not explicitly passed to `torch.load`, forcing weights_only=False.
+  self.load_state_dict(torch.load(model_path, map_location='cpu'), strict=False)
+{
+ "one look": {
+  "PSNR": 21.4,
+  "SSIM": 0.461,
+  "LPIPS": 0.1605,
+  "sharp": 0.99,
+  "stray": 0.34,
+  "ms": 548
+ },
+ "median of 3": {
+  "PSNR": 21.91,
+  "SSIM": 0.478,
+  "LPIPS": 0.1542,
+  "sharp": 0.96,
+  "stray": 0.15,
+  "ms": 1533
+ },
+ "median of 4": {
+  "PSNR": 22.0,
+  "SSIM": 0.481,
+  "LPIPS": 0.1576,
+  "sharp": 0.94,
+  "stray": 0.13,
+  "ms": 2027
+ },
+ "nearest of 3": {
+  "PSNR": 21.4,
+  "SSIM": 0.461,
+  "LPIPS": 0.1605,
+  "sharp": 0.99,
+  "stray": 0.34,
+  "ms": 1531
+ },
+ "cases": 150,
+ "pictures with any pixel changed outside the hole": 0
+}
