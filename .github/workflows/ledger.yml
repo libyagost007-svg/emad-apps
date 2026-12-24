@@ -216,16 +216,9 @@ jobs:
 
   release:
     needs: [web, signin, emulator, battery, release-prep]
-    if: github.ref == 'refs/heads/ledger' && (contains(github.event.head_commit.message, '[release]') || contains(github.event.head_commit.message, '[hold]'))
+    if: github.ref == 'refs/heads/ledger' && contains(github.event.head_commit.message, '[release]')
     runs-on: ubuntu-latest
     steps:
-      # [hold]: everything above ran, but the files wait for the go: a tag ledger-go-<commit>. No go in 20 minutes = this job alone is run again later.
-      - name: Wait for the go
-        if: contains(github.event.head_commit.message, '[hold]')
-        env: { GH_TOKEN: "${{ github.token }}" }
-        run: |
-          for i in $(seq 80); do gh api "repos/${{ github.repository }}/git/ref/tags/ledger-go-${{ github.sha }}" > /dev/null 2>&1 && exit 0; sleep 15; done
-          echo "::error::no go yet, nothing published"; exit 1
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { name: release-out, path: out }
@@ -237,4 +230,3 @@ jobs:
           V=$(grep -oP 'versionName "\K[^"]+' app/build.gradle)
           gh release delete "ledger-v$V" -y --cleanup-tag || true
           gh release create "ledger-v$V" "out/Ledger-$V.apk" "out/Ledger-Owner-$V.apk" battery.json --target ledger --title "دفتر الحسابات $V" --notes "اجتاز كل الاختبارات (منطق الصفحة، المحاكي لنسختين المدير وصاحب الحساب)، واستهلاك البطارية لا يزيد على نسخة 1.0.28. Ledger-$V.apk نسخة المدير، Ledger-Owner-$V.apk نسخة صاحب الحساب للتجربة." --latest=false
-          gh api -X DELETE "repos/${{ github.repository }}/git/refs/tags/ledger-go-${{ github.sha }}" 2>/dev/null || true
