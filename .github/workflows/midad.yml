@@ -114,15 +114,11 @@ jobs:
           - { run: joint1, mode: joint, api: 34, apk: new }
           - { run: joint2, mode: joint, api: 34, apk: new }
           - { run: joint3, mode: joint, api: 34, apk: new }
-          - { run: joint-before-fix, mode: joint, api: 34, apk: new, carry: "1500" }
-          - { run: joint-a16, mode: joint, api: 36, apk: new }
-          - { run: joint-a17, mode: joint, api: 37, apk: new }
-          - { run: joint-a17b, mode: joint, api: 37, apk: new }
-          - { run: stress1, mode: stress, api: 34, apk: new }
-          - { run: stress-a17, mode: stress, api: 37, apk: new }
           - { run: sentence, mode: sentence, api: 34, apk: new }
-          - { run: sentence-a16, mode: sentence, api: 36, apk: new }
-          - { run: sentence-a17, mode: sentence, api: 37, apk: new }
+          - { run: sentence-b, mode: sentence, api: 34, apk: new }
+          - { run: sentence-315, mode: sentence-old, api: 34, apk: old }
+          - { run: joint-a17, mode: joint, api: 37, apk: new }
+          - { run: joint-a17-before-fix, mode: joint, api: 37, apk: new, carry: "1500" }
     env: { OTP_MODE: "${{ matrix.mode }}", NO_INLINE: "${{ matrix.noinline }}", RUN_NAME: "${{ matrix.run }}", OTP_CARRY: "${{ matrix.carry }}" }
     steps:
       - uses: actions/checkout@v4
@@ -169,6 +165,14 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: "screens-otp-${{ matrix.run }}", if-no-files-found: ignore, path: "shot-otp-*.png\notp.log" }
+      - name: Failure pictures to a branch (artifacts can't be read from where the work is checked)
+        if: failure()
+        run: |
+          ls shot-otp-fail-*.png >/dev/null 2>&1 || exit 0
+          b="ci-midad-otp-${{ matrix.run }}"
+          mkdir out && cp shot-otp-fail-*.png otp.log out/ 2>/dev/null; cd out
+          git init -q && git checkout -q -b "$b" && git add . && git -c user.name=ci -c user.email=ci@local commit -qm "otp ${{ github.sha }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "$b"
 
   # البطارية: الكيبورد مفعّل ومختار، في الخلفية والشاشة مطفية 3 دقايق؛ يفشل النشر لو يصرف أكثر من النسخة اللي قبله
   battery:

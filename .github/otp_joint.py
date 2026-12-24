@@ -64,6 +64,11 @@ def probe():
         def downs():
             v = (kb.state().get("touch_root") or "-1").split()[0]
             return int(v) if v.lstrip("-").isdigit() else -1
+        ui.shot("shot-otp-fail-%d.png" % PROBES[0])          # what is on the screen when taps go nowhere
+        # every window Android knows, top first: which one sits over the keys
+        wins = ui.sh("dumpsys window windows | grep -E 'Window #|mFrame=|mHasSurface|isVisible|mAttrs=' | head -60", timeout=30)
+        for l in [x for x in wins.splitlines() if 'Window #' in x][:10]:
+            print("   window: " + " ".join(l.split())[:200], flush=True)
         bb = [int(v) for v in (kb.state().get("bar_box") or "0 0 0 0").split()]
         a = downs()
         ui.tap_xy(ui.screen_size()[0] // 2, bb[3] + 260 if bb[3] else 1800)
