@@ -131,6 +131,7 @@ t('the phone copy goes back before Firebase starts', () => { const c = fnBody('c
 t('the logout button erases the phone copy first and nothing writes it back', () => { const b = fnBody('logout'); assert.ok(b.indexOf('loggingOut=true') < b.indexOf('clearSession') && b.indexOf('clearSession') < b.indexOf('signOut()')); assert.match(fnBody('shareNativeSession'), /\|\|loggingOut\)return/); });
 t('trying again never runs in the background', () => assert.match(fnBody('healWait'), /if\(!document\.hidden\|\|ms<1500\)t=setTimeout/));
 t('the sign-in is never written to the page storage or logs', () => { assert.doesNotMatch(all, /localStorage\.setItem\([^)]*pass/i); assert.doesNotMatch(fnBody('healLog') + fnBody('healLine'), /user|pass|uid|refreshToken/); });
+t('the kept sign-in stays out of Android backup and out of the logs', () => { assert.match(fs.readFileSync('app/src/main/AndroidManifest.xml', 'utf8'), /android:allowBackup="false"/); assert.doesNotMatch(fs.readFileSync('app/src/main/java/ly/ledger/app/Session.java', 'utf8'), /Log\./); });
 t('the release app never points sign-in at a test server', () => { assert.doesNotMatch(html, /useEmulator|127\.0\.0\.1|localhost/); assert.ok(!fs.existsSync('app/src/release')); assert.doesNotMatch(fs.readFileSync('app/src/main/AndroidManifest.xml', 'utf8'), /networkSecurityConfig|usesCleartextTraffic/); });
 
 // Pure helpers
