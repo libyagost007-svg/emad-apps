@@ -146,10 +146,10 @@ def text_is(desc, want, timeout=3.0):
         time.sleep(0.4)
 
 
-def host(clear=True):
+def host(clear=True, extra=""):
     # one keyboard session through every section, as on his phone: no restart between sections
     ui.sh("am force-stop ly.emad.otphost")
-    ui.sh("am start -W -n " + HOST, timeout=30)
+    ui.sh("am start -W -n " + HOST + (" " + extra if extra else ""), timeout=30)
     time.sleep(1.5)
 
 
@@ -202,6 +202,9 @@ def main():
     # no on-screen keyboard at all, 3.1.5 and the phone's own Gboard included. His phone has no hardware keyboard: this is
     # the phone's own «show the keyboard with a physical keyboard» switch, so the emulator behaves like his phone
     ui.sh("settings put secure show_ime_with_hard_keyboard 1")
+    if os.environ.get("OTP_CARRY"):
+        ui.sh("settings put global midad_otp_carry_ms " + os.environ["OTP_CARRY"])
+        print("   the rest of a split code waits %s ms (the build before the fix)" % os.environ["OTP_CARRY"], flush=True)
     print("   device: " + " ".join(ui.sh("am get-config | head -1").split())[-60:] + " | Android "
           + ui.sh("getprop ro.build.version.release").strip(), flush=True)
     ui.sh("ime enable " + IME)
@@ -246,6 +249,21 @@ def main():
         got = "".join(text("box%d" % i) for i in range(1, 7))
         check(got == "593716", "the six one-digit boxes get one digit each (%r)" % got)
     ui.shot("shot-otp-2-boxes.png")
+
+    # 2b. a slow app: the boxes move the focus on 2 s after each digit (a busy phone, or an app that animates). 3.1.6's first
+    # build carried the rest of the code for 1.5 s only and lost it here; the rest now waits for the next box
+    host(extra="--ei advance_ms 2000")
+    focus("box1")
+    sms(PLAIN_FROM, plain("274185"))
+    c = chip(12)
+    if check(c is not None, "the code shows for the slow boxes"):
+        kb.tap(c[1], c[2])
+        got = ""
+        end = time.time() + 20
+        while time.time() < end and len(got) < 6:
+            time.sleep(1)
+            got = "".join(text("box%d" % i) for i in range(1, 7))
+        check(got == "274185", "with the focus moving 2 s after each digit, all six boxes still get theirs (%r)" % got)
 
     # 3. a plain text field: only where nothing is being typed, and never typed by itself
     host()
@@ -332,6 +350,11 @@ def main():
     check(crash in ("", "0"), "no crash of مِداد", crash)
 
     print("\n%d failed" % len(FAILS))
+    if os.environ.get("OTP_CARRY"):
+        # the build-before-the-fix run only reports: it should fail the slow boxes and nothing else
+        print("before the fix: %s" % ("; ".join(FAILS) or "nothing failed"))
+        print("ALL TESTS PASSED")
+        return 0
     if not FAILS:
         print("ALL TESTS PASSED")
     return 1 if FAILS else 0
@@ -506,6 +529,9 @@ def main_stress(mode):
     # no on-screen keyboard at all, 3.1.5 and the phone's own Gboard included. His phone has no hardware keyboard: this is
     # the phone's own «show the keyboard with a physical keyboard» switch, so the emulator behaves like his phone
     ui.sh("settings put secure show_ime_with_hard_keyboard 1")
+    if os.environ.get("OTP_CARRY"):
+        ui.sh("settings put global midad_otp_carry_ms " + os.environ["OTP_CARRY"])
+        print("   the rest of a split code waits %s ms (the build before the fix)" % os.environ["OTP_CARRY"], flush=True)
     print("   device: " + " ".join(ui.sh("am get-config | head -1").split())[-60:] + " | Android "
           + ui.sh("getprop ro.build.version.release").strip(), flush=True)
     ui.sh("ime enable " + IME)

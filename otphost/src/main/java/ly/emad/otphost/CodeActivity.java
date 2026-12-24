@@ -25,12 +25,17 @@ public class CodeActivity extends Activity {
             boxes[i].setFilters(new InputFilter[]{new InputFilter.LengthFilter(1)});
             row.addView(boxes[i], new LinearLayout.LayoutParams(0, -2, 1f));
         }
+        // «advance_ms»: the focus moves on this long after a digit (a slow or animating app); 0 = at once, as most apps do
+        final int delay = getIntent().getIntExtra("advance_ms", 0);
         for (int i = 0; i < 5; i++) {
             final EditText next = boxes[i + 1];
             boxes[i].addTextChangedListener(new TextWatcher() {
                 @Override public void beforeTextChanged(CharSequence s, int a, int c, int d) { }
                 @Override public void onTextChanged(CharSequence s, int a, int c, int d) { }
-                @Override public void afterTextChanged(Editable s) { if (s.length() == 1) next.requestFocus(); }
+                @Override public void afterTextChanged(Editable s) {
+                    if (s.length() != 1) return;
+                    if (delay > 0) next.postDelayed(next::requestFocus, delay); else next.requestFocus();
+                }
             });
         }
         col.addView(row);

@@ -440,7 +440,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         editor.commit(part);
         boolean boxes = otpKind == ly.emad.midad.otp.Otp.NUMBER || otpKind == ly.emad.midad.otp.Otp.CODE;
         otpLeft = boxes && part.length() > 1 ? part.substring(1) : null;
-        otpLeftUntil = System.currentTimeMillis() + 1500;
+        otpLeftUntil = System.currentTimeMillis() + carryMs();
         final int seq = startSeq;
         h.postDelayed(() -> checkOtpLeft(part, seq), 220);
     }
@@ -450,7 +450,23 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         if (seq != startSeq) return;            // the focus moved on: the rest waits for the next box
         String left = ly.emad.midad.otp.Otp.leftAfter(typed, editor.before(typed.length() + 4));
         otpLeft = left.isEmpty() ? null : left;
-        otpLeftUntil = System.currentTimeMillis() + 1500;
+        otpLeftUntil = System.currentTimeMillis() + carryMs();
+    }
+
+    /** The rest of a split code waits for the next box this long at most. It used to be 1.5 s, which a busy phone can miss
+     *  (the emulator once took 1.3 s on one step and the last four digits were lost); what really ends the wait is the
+     *  chain itself: a key he types, or a field that isn't a code or number box. */
+    static final long OTP_CARRY_MS = 30_000;
+
+    /** Test mode only: «midad_otp_carry_ms» brings the old wait back, so the check can show it failing before the fix. */
+    private long carryMs() {
+        try {
+            if (ly.emad.midad.core.TestMode.on(ctx)) {
+                String v = android.provider.Settings.Global.getString(ctx.getContentResolver(), "midad_otp_carry_ms");
+                if (v != null && !v.isEmpty()) return Long.parseLong(v.trim());
+            }
+        } catch (Throwable ignored) { }
+        return OTP_CARRY_MS;
     }
 
     /** A new field after a one-digit box: its next character goes in, while the boxes keep moving on. */
@@ -458,7 +474,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         String left = otpLeft;
         otpLeft = null;
         if (left != null && !left.isEmpty())
-            otpNextLine = (System.currentTimeMillis() - (otpLeftUntil - 1500)) + "ms" + (System.currentTimeMillis() > otpLeftUntil ? " late" : "");
+            otpNextLine = (System.currentTimeMillis() - (otpLeftUntil - carryMs())) + "ms" + (System.currentTimeMillis() > otpLeftUntil ? " late" : "");
         if (left == null || left.isEmpty() || System.currentTimeMillis() > otpLeftUntil) return;
         if (otpKind != ly.emad.midad.otp.Otp.NUMBER && otpKind != ly.emad.midad.otp.Otp.CODE) return;
         CharSequence b = editor.before(4), a = editor.after(4);
@@ -548,6 +564,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
 
     @Override public void onText(KeyDef k, String text) {
         smartUndo = null;
+        otpLeft = null;                         // he types himself: a code still waiting for the next box is dropped
         if (text == null || text.isEmpty()) return;
         acArmed = false;
         boolean done = false;
@@ -559,6 +576,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
 
     @Override public void onCommand(KeyDef k, String cmd, boolean longPress) {
         if (cmd == null) return;
+        otpLeft = null;
         if (!Cmd.DELETE.equals(cmd)) smartUndo = null;
         if (longPress) fb.longPress();
         switch (cmd) {
