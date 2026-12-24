@@ -93,7 +93,13 @@ object Mix {
         r.addOption("-o", File(d, "s.%(ext)s").absolutePath)
         r.addOption("--print", "after_move:title")
         val res = try { Engine.using { YoutubeDL.getInstance().execute(r) } }
-        catch (e: Throwable) { throw IllegalStateException(soundError(e.message)) }
+        catch (e: Throwable) {
+            android.util.Log.w("jalib", "mix sound fetch: ${e.message?.takeLast(400)}")
+            // نزل ملف بس ما فيهوش صوت (رابط صورة مثلًا): نقولوها صريحة
+            val f = d.listFiles()?.firstOrNull { it.isFile && it.length() > 0 }
+            if (f != null && seconds(f) <= 0) throw IllegalStateException(NO_SOUND)
+            throw IllegalStateException(soundError(e.message))
+        }
         val f = d.listFiles()?.firstOrNull { it.isFile && it.length() > 0 } ?: throw IllegalStateException(NO_SOUND)
         val s = seconds(f)
         if (s <= 0) throw IllegalStateException(NO_SOUND)
@@ -107,7 +113,10 @@ object Mix {
     /** رسالة الخطأ عند جلب صوت رابط: منشور صورة = ما فيهوش صوت، والباقي زي رسائل جالب العادية. */
     fun soundError(m: String?): String {
         val s = m ?: ""
-        if (s.contains("no video", true) || s.contains("No video formats", true) || s.contains("Requested format is not available", true)) return NO_SOUND
+        // منشور صورة، أو رابط ملف ما فيهوش صوت (صورة): المحرك يقول ما فيش فيديو، أو يفشل وهو يطلّع الصوت
+        val noSound = listOf("no video", "No video formats", "Requested format is not available", "Postprocessing", "audio codec", "Unable to extract audio",
+            "does not contain any stream", "matches no streams", "Output file is empty", "Unsupported URL")
+        if (noSound.any { s.contains(it, true) }) return NO_SOUND
         return Engine.friendly(s)
     }
 

@@ -27,6 +27,8 @@ data class Info(
 /** أوقات آخر جلب بالملي ثانية (تجربة السرعة تقراها، والسجل يكتبها): وين راح الوقت قبل ما تبان الخيارات. */
 object Speed {
     @Volatile var last: Map<String, Long> = emptyMap()
+    /** من ضغطة الجلب لين تبان الخيارات: وقت الضغطة، ووقت وصول البيانات، وأول رسم للخيارات. */
+    @Volatile var tapAt = 0L; @Volatile var gotAt = 0L; @Volatile var shownAt = 0L
     fun put(m: Map<String, Long>) { last = m; android.util.Log.i("jalib-speed", m.entries.joinToString(" ") { "${it.key}=${it.value}" }) }
 }
 

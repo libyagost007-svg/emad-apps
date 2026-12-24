@@ -74,8 +74,9 @@ open class SpeedTest : TestKit("speed") {
         Speed.last = emptyMap()
         val a = System.currentTimeMillis(); fetchTap()
         assertNotNull("ظهرت الخيارات", dev.wait(androidx.test.uiautomator.Until.findObject(androidx.test.uiautomator.By.text("تحميل الفيديو")), 90_000))
-        val ui = System.currentTimeMillis() - a
-        row("UI local-clip tap→choices=$ui engine=${Speed.last["total"]} draw≈${ui - (Speed.last["total"] ?: 0)}")
+        run { val e = System.currentTimeMillis() + 10_000; while (Speed.shownAt == 0L && System.currentTimeMillis() < e) Thread.sleep(50) }
+        val ui = Speed.shownAt - Speed.tapAt
+        row("UI local-clip tap→choices=$ui engine=${Speed.last["total"]} data→drawn draw≈${Speed.shownAt - Speed.gotAt} (seen by test after ${System.currentTimeMillis() - a})")
         shot("choices")
         // 5) تحديث المحرك وقت فتح جالب: الجلب يستنى؟ (نصفّر تاريخ آخر تحديث ونبداه، ونجلب على طول)
         c.getSharedPreferences("engine", android.content.Context.MODE_PRIVATE).edit().putLong("upd", 0).commit()

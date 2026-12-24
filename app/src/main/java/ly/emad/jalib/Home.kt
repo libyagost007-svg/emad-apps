@@ -63,6 +63,7 @@ fun HomeScreen(a: MainActivity) {
     var gen by remember { mutableIntStateOf(0) }   // رقم آخر جلب: نتيجة جلب قديم بطيء ما تغطيش جلب أحدث
     fun fetch(u: String) {
         TestHooks.fetches++
+        Speed.tapAt = System.currentTimeMillis(); Speed.gotAt = 0; Speed.shownAt = 0
         val links = findUrls(u)
         if (links.size > 1) { gen++; focus.clearFocus(); loading = false; info = null; err = null; gate = Gate.NONE; many = links; return }
         many = null
@@ -74,7 +75,7 @@ fun HomeScreen(a: MainActivity) {
         scope.launch {
             val r = runCatching { withContext(Dispatchers.IO) { TestHooks.err?.let { throw RuntimeException(it) }; TestHooks.info ?: Engine.info(c, link) } }
             if (my != gen) return@launch
-            r.onSuccess { i -> info = i; fixed = retryAfterLogin; pickedEntries = i.entries.indices.toSet(); height = i.qualities.firstOrNull { it.height in 1..1080 }?.height ?: i.qualities.firstOrNull()?.height ?: 1080; range = 0f..1f }
+            r.onSuccess { i -> Speed.gotAt = System.currentTimeMillis(); info = i; fixed = retryAfterLogin; pickedEntries = i.entries.indices.toSet(); height = i.qualities.firstOrNull { it.height in 1..1080 }?.height ?: i.qualities.firstOrNull()?.height ?: 1080; range = 0f..1f }
                 .onFailure { t ->
                     val g = withContext(Dispatchers.IO) { Engine.gate(c, t.message) }
                     if (my != gen) return@launch
@@ -257,6 +258,7 @@ private fun GateCard(g: Gate) {
 
 @Composable
 private fun Preview(inf: Info) {
+    SideEffect { if (Speed.gotAt > 0 && Speed.shownAt == 0L) Speed.shownAt = System.currentTimeMillis() }
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).border(1.dp, Line, RoundedCornerShape(20.dp)).background(Snow)) {
         Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).background(Ice)) {
             if (inf.thumb != null) AsyncImage(inf.thumb, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
