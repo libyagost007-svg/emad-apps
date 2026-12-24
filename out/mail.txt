@@ -1,0 +1,32 @@
+
+ly.emad.nasikh.MailTest:..
+Error in m03_readAndReplyAll(ly.emad.nasikh.MailTest):
+java.lang.AssertionError: الرد ما انفتحش
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:63)
+	at ly.emad.nasikh.MailTest.m03_readAndReplyAll(MailTest.kt:47)
+
+Error in m04_newMailDirectoryToCcBcc(ly.emad.nasikh.MailTest):
+java.lang.AssertionError: ما انبعتتش
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:63)
+	at ly.emad.nasikh.MailTest.m04_newMailDirectoryToCcBcc(MailTest.kt:72)
+................
+
+Time: 354.183
+There were 2 failures:
+1) m03_readAndReplyAll(ly.emad.nasikh.MailTest)
+java.lang.AssertionError: الرد ما انفتحش
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:63)
+	at ly.emad.nasikh.MailTest.m03_readAndReplyAll(MailTest.kt:47)
+2) m04_newMailDirectoryToCcBcc(ly.emad.nasikh.MailTest)
+java.lang.AssertionError: ما انبعتتش
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:63)
+	at ly.emad.nasikh.MailTest.m04_newMailDirectoryToCcBcc(MailTest.kt:72)
+
+FAILURES!!!
+Tests run: 20,  Failures: 2
+
+
