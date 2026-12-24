@@ -99,7 +99,9 @@ val round = RoundedCornerShape(14.dp)
 @Composable fun Slide(name: String, v: Float, range: ClosedFloatingPointRange<Float>, m: Modifier = Modifier, show: (Float) -> String = { "${(it * 100).toInt()}٪" }, on: Boolean = true, start: () -> Unit = {}, done: () -> Unit = {}, set: (Float) -> Unit) {
     val f by rememberUpdatedState(set); val b by rememberUpdatedState(start); val e by rememberUpdatedState(done); val span = range.endInclusive - range.start; val k = ((v - range.start) / span).coerceIn(0f, 1f)
     Box(m.fillMaxWidth().height(44.dp).alpha(if (on) 1f else .4f).clip(round).background(C.panel).border(1.dp, C.line, round).semantics { contentDescription = name; stateDescription = show(v) }
-        .pointerInput(on, range) { if (on) awaitEachGesture { val d = awaitFirstDown(); b(); fun at(x: Float) = f((range.start + (1 - x / size.width).coerceIn(0f, 1f) * span)); at(d.position.x); d.consume(); drag(d.id) { it.consume(); at(it.position.x) }; e() } }) {
+        .pointerInput(on, range) { if (on) awaitEachGesture { val d = awaitFirstDown(); b()
+            fun at(x: Float) { f(range.start + (1 - x / size.width).coerceIn(0f, 1f) * span) }
+            at(d.position.x); d.consume(); drag(d.id) { it.consume(); at(it.position.x) }; e() } }) {
         val a by animateFloatAsState(k, label = ""); Canvas(Modifier.fillMaxSize()) { val w = size.width * a; drawRect(Brush.horizontalGradient(listOf(Color(0xFF8A3F28), Color(0xFF5B2C22)), size.width - w, size.width), Offset(size.width - w, 0f), Size(w, size.height)); drawRoundRect(C.gold, Offset((size.width - w - 2.dp.toPx()).coerceIn(4.dp.toPx(), size.width - 8.dp.toPx()), size.height * .25f), Size(4.dp.toPx(), size.height * .5f), CornerRadius(4f)) }
         Row(Modifier.fillMaxSize().padding(horizontal = 14.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { T(name, size = 13); T(show(v), size = 13, color = C.gold, bold = true) }
     }

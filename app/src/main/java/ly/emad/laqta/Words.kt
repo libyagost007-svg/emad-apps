@@ -5,15 +5,20 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
+import android.graphics.fonts.Font
+import android.graphics.fonts.FontFamily
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 
+/** Our own letters in their bold cut, with the system's for anything they lack. */
+fun face(c: Context, res: Int): Typeface = Typeface.CustomFallbackBuilder(FontFamily.Builder(Font.Builder(c.resources, res).setFontVariationSettings("'wght' 700").setWeight(700).build()).build()).setSystemFallback("sans-serif").build()
+
 /** Draws a spoken line with its word movement. The same pen serves the preview, the export and the style samples. */
 class Words(ctx: Context) {
-    private val face: Typeface = Typeface.Builder(ctx.resources, R.font.alexandria).setFontVariationSettings("'wght' 700").build() ?: Typeface.DEFAULT_BOLD
+    private val face: Typeface = face(ctx, R.font.alexandria)
     private val p = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply { typeface = face; textAlign = Paint.Align.CENTER }
 
     fun bandHeight(w: Int, h: Int) = min(h, (min(w, h) * .46f).toInt())

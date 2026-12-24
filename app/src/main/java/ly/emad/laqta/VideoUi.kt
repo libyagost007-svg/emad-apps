@@ -103,7 +103,8 @@ import kotlinx.coroutines.launch
 @Composable fun Strip(vm: Vm) = CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
     val total = maxOf(1L, vm.tl.total); val beats = vm.p?.music
     BoxWithConstraints(Modifier.fillMaxWidth().height(58.dp).padding(horizontal = 16.dp).semantics { contentDescription = "الشريط الزمني" }.pointerInput(Unit) {
-        awaitEachGesture { val d = awaitFirstDown(); fun ms(x: Float) = (x / size.width * vm.tl.total).toLong().coerceIn(0, vm.tl.total); vm.preview?.scrub(true)
+        awaitEachGesture { val d = awaitFirstDown(); vm.preview?.scrub(true)
+            fun ms(x: Float): Long { return (x / size.width * vm.tl.total).toLong().coerceIn(0, vm.tl.total) }
             fun go(x: Float) { vm.pos = ms(x); vm.preview?.seek(vm.pos); vm.tl.at(vm.pos)?.let { vm.sel = it.clip.id } }; go(d.position.x); d.consume(); drag(d.id) { it.consume(); go(it.position.x) }; vm.preview?.scrub(false) }
     }) {
         val w = maxWidth

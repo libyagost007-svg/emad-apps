@@ -63,7 +63,9 @@ private fun place(w: Float, h: Float, bw: Int, bh: Int): Rect { val k = min(w / 
         Top(if (vm.cardMode) "بطاقة بضاعة" else "تعديل صورة", if (mask != null) "الخطوة 2 من 3" else if (vm.cardMode) "الخطوة 1 من 3" else "$w×$h")
         Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp)) {
             Canvas(Modifier.fillMaxSize().semantics { contentDescription = "الصورة" }.pointerInput(tool, s.base, s.turn, mask != null, adding, ratio) { awaitEachGesture {
-                val d = awaitFirstDown(); val r = place(size.width.toFloat(), size.height.toFloat(), w, h); fun n(o: Offset) = Offset(((o.x - r.left) / r.width).coerceIn(0f, 1f), ((o.y - r.top) / r.height).coerceIn(0f, 1f)); val a = n(d.position); d.consume()
+                val d = awaitFirstDown(); val r = place(size.width.toFloat(), size.height.toFloat(), w, h)
+                fun n(o: Offset): Offset { return Offset(((o.x - r.left) / r.width).coerceIn(0f, 1f), ((o.y - r.top) / r.height).coerceIn(0f, 1f)) }
+                val a = n(d.position); d.consume()
                 when {
                     mask != null -> { ph.maskMark(); val b = ph.cutBase ?: return@awaitEachGesture; val m = ph.cutMask ?: return@awaitEachGesture; val rad = (.012f + brush * .09f) * max(m.width, m.height); val cv = android.graphics.Canvas(m); val pt = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND; strokeWidth = rad * 2; color = -1; if (!adding) xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR) }
                         var o = a; cv.drawLine(o.x * m.width, o.y * m.height, o.x * m.width + .1f, o.y * m.height, pt); ph.maskTick++; drag(d.id) { it.consume(); val q = n(it.position); cv.drawLine(o.x * m.width, o.y * m.height, q.x * m.width, q.y * m.height, pt); o = q; ph.maskTick++ }; b.hashCode() }
@@ -118,7 +120,7 @@ object ShopCard {
     fun draw(c: android.content.Context, item: Bitmap, style: Int, size: Int, title: String, price: String, shop: String, scale: Float = 1f): Bitmap {
         val st = STYLES[style]; val (w0, h0) = SIZES[size].second; val w = (w0 * scale).toInt(); val h = (h0 * scale).toInt(); val o = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); val cv = android.graphics.Canvas(o); val p = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
         p.shader = android.graphics.LinearGradient(0f, 0f, 0f, h.toFloat(), st.a, st.b, android.graphics.Shader.TileMode.CLAMP); cv.drawRect(0f, 0f, w.toFloat(), h.toFloat(), p); p.shader = null
-        val u = min(w, h) / 100f; val wide = w > h; val bold = android.graphics.Typeface.Builder(c.resources, R.font.alexandria).setFontVariationSettings("'wght' 700").build(); val reem = android.graphics.Typeface.Builder(c.resources, R.font.reemkufi).setFontVariationSettings("'wght' 700").build()
+        val u = min(w, h) / 100f; val wide = w > h; val bold = face(c, R.font.alexandria); val reem = face(c, R.font.reemkufi)
         val tx = if (wide) w * .73f else w / 2f; val tw = if (wide) w * .44f else w * .86f
         fun text(s: String, y: Float, sz: Float, f: android.graphics.Typeface?, col: Int, max: Float): Float { p.typeface = f; p.textSize = sz; p.textAlign = Paint.Align.CENTER; while (p.measureText(s) > max && p.textSize > 6) p.textSize *= .95f; p.color = col; cv.drawText(s, tx, y, p); return p.textSize }
         val area = if (wide) RectF(w * .04f, h * .1f, w * .5f, h * .9f) else RectF(w * .08f, h * (if (h > w) .2f else .17f), w * .92f, h * (if (h > w) .7f else .69f))
