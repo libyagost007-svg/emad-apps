@@ -13,14 +13,14 @@ import java.util.List;
  * حالة مراقبة التغطية (رَصَد مدمج): تشغيل/إيقاف، طريقة التنبيه، وسجل الانقطاعات.
  * السجل يُحفظ محليًا؛ الأحدث أولًا، وبحدّ أقصى 200 حدثًا.
  */
-final class MonitorStore {
+public final class MonitorStore {
     private static SharedPreferences p(Context c) {
         return c.getSharedPreferences("roam", Context.MODE_PRIVATE);
     }
 
-    static boolean enabled(Context c) { return p(c).getBoolean("mon_on", false); }
+    public static boolean enabled(Context c) { return p(c).getBoolean("mon_on", false); }
 
-    static void setEnabled(Context c, boolean on) { p(c).edit().putBoolean("mon_on", on).apply(); }
+    public static void setEnabled(Context c, boolean on) { p(c).edit().putBoolean("mon_on", on).apply(); }
 
     // الصوت والاهتزاز منفصلان: يمكن إلغاء أيٍّ منهما وحده
     static boolean soundOn(Context c) { return p(c).getBoolean("mon_sound", true); }
@@ -83,7 +83,7 @@ final class MonitorStore {
     }
 
     /** عدد انقطاعات آخر 24 ساعة. */
-    static int outagesToday(Context c) {
+    public static int outagesToday(Context c) {
         long since = System.currentTimeMillis() - 24L * 3600 * 1000;
         int n = 0;
         for (Event e : log(c)) if (e.loss && e.at >= since) n++;

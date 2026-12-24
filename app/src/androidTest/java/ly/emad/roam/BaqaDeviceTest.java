@@ -50,9 +50,9 @@ public class BaqaDeviceTest {
         ins = InstrumentationRegistry.getInstrumentation();
         ui = ins.getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES);
         ctx = ins.getTargetContext();
-        shell("pm grant ly.emad.roam android.permission.READ_PHONE_STATE");
-        shell("pm grant ly.emad.roam android.permission.READ_PHONE_NUMBERS");
-        shell("pm grant ly.emad.roam android.permission.POST_NOTIFICATIONS");
+        shell("pm grant ly.emad.idara android.permission.READ_PHONE_STATE");
+        shell("pm grant ly.emad.idara android.permission.READ_PHONE_NUMBERS");
+        shell("pm grant ly.emad.idara android.permission.POST_NOTIFICATIONS");
         shell("settings put global hide_error_dialogs 1");
         // ثلاث تطبيقات حقيقية بأيقونات (أرقام uid من المحاكي نفسه)، أولهم حارس
         android.content.pm.PackageManager pm = ctx.getPackageManager();
@@ -293,10 +293,10 @@ public class BaqaDeviceTest {
 
     /** NetworkStatsManager الحقيقي بإذن «الوصول للاستخدام» الحقيقي (من غير مصدر وهمي). */
     @Test(timeout = 90000) public void b06_realUsageAccessAndRealQueries() {
-        shell("appops set ly.emad.roam GET_USAGE_STATS deny");
+        shell("appops set ly.emad.idara GET_USAGE_STATS deny");
         SystemClock.sleep(300);
         assertFalse(BaqaStats.hasAccess(ctx));
-        shell("appops set ly.emad.roam GET_USAGE_STATS allow");
+        shell("appops set ly.emad.idara GET_USAGE_STATS allow");
         SystemClock.sleep(300);
         assertTrue("الإذن الحقيقي ما وصلش", BaqaStats.hasAccess(ctx));
         BaqaStats.Real r = new BaqaStats.Real(ctx);
@@ -311,7 +311,7 @@ public class BaqaDeviceTest {
         List<BaqaStats.AppRow> rows = BaqaStats.rows(ctx, wapps, wifi);
         for (BaqaStats.AppRow x : rows) assertNotNull(x.name);
         assertTrue("صرف من آخر تشغيل", BaqaStats.mobileSinceBoot() >= -1);
-        shell("appops set ly.emad.roam GET_USAGE_STATS default");
+        shell("appops set ly.emad.idara GET_USAGE_STATS default");
     }
 
     // ===== الحدود والجدولة (البطارية) =====

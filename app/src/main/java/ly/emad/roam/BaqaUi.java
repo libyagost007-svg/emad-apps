@@ -285,7 +285,7 @@ final class BaqaUi {
         k.addView(t3, new LinearLayout.LayoutParams(-1, -2));
         col.addView(k);
         col.addView(label(c, "الخطوات"));
-        String[] steps = {"اضغط الزر تحت", "تفتح صفحة سامسونج على «حارس التجوال»", "شغّل «السماح بالوصول للاستخدام» وارجع"};
+        String[] steps = {"اضغط الزر تحت", "تفتح صفحة سامسونج على «إدارة»", "شغّل «السماح بالوصول للاستخدام» وارجع"};
         for (int i = 0; i < steps.length; i++) {
             LinearLayout r = hrow(c);
             r.setPadding(dp(c, 12), dp(c, 9), dp(c, 12), dp(c, 9));

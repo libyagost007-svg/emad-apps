@@ -19,15 +19,15 @@ import android.view.Gravity;
 import android.widget.TextView;
 
 /** ألوان وخطوط ورسومات مشتركة بين شاشات التطبيق. */
-final class Ui {
-    static final int GOLD1 = 0xFFF7E3A6, GOLD2 = 0xFFC79A3E, GOLD3 = 0xFFA8772A, INK = 0xFF1A1307;
-    static final int BG = 0xFF07090F, NAVY = 0xFF0B0F1A, NAVY2 = 0xFF1D2A44, LINE = 0xFF2B3550;
-    static final int TEXT = 0xFFF3EAD6, MUTED = 0xFF8F9BB5, LABEL = 0xFFA8946A;
-    static final int RED1 = 0xFFFF5A6E, RED2 = 0xFF8C1426, GREEN = 0xFF3DDC97, OFF = 0xFF5D6A87;
+public final class Ui {
+    public static final int GOLD1 = 0xFFF7E3A6, GOLD2 = 0xFFC79A3E, GOLD3 = 0xFFA8772A, INK = 0xFF1A1307;
+    public static final int BG = 0xFF07090F, NAVY = 0xFF0B0F1A, NAVY2 = 0xFF1D2A44, LINE = 0xFF2B3550;
+    public static final int TEXT = 0xFFF3EAD6, MUTED = 0xFF8F9BB5, LABEL = 0xFFA8946A;
+    public static final int RED1 = 0xFFFF5A6E, RED2 = 0xFF8C1426, GREEN = 0xFF3DDC97, OFF = 0xFF5D6A87;
 
-    static Typeface bold, med, reg;
+    public static Typeface bold, med, reg;
 
-    static void init(Context c) {
+    public static void init(Context c) {
         if (bold != null) return;
         Resources r = c.getResources();
         try {
@@ -39,10 +39,10 @@ final class Ui {
         }
     }
 
-    static float dp(Context c, float v) { return v * c.getResources().getDisplayMetrics().density; }
-    static int dpi(Context c, float v) { return Math.round(dp(c, v)); }
+    public static float dp(Context c, float v) { return v * c.getResources().getDisplayMetrics().density; }
+    public static int dpi(Context c, float v) { return Math.round(dp(c, v)); }
 
-    static TextView text(Context c, CharSequence s, float sp, Typeface tf, int color) {
+    public static TextView text(Context c, CharSequence s, float sp, Typeface tf, int color) {
         TextView t = new TextView(c);
         t.setText(s);
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
@@ -54,7 +54,7 @@ final class Ui {
         return t;
     }
 
-    static GradientDrawable round(Context c, int fill, int stroke, float strokeDp, float radiusDp) {
+    public static GradientDrawable round(Context c, int fill, int stroke, float strokeDp, float radiusDp) {
         GradientDrawable g = new GradientDrawable();
         g.setColor(fill);
         g.setCornerRadius(dp(c, radiusDp));
@@ -62,13 +62,13 @@ final class Ui {
         return g;
     }
 
-    static GradientDrawable grad(Context c, int a, int b, float radiusDp, GradientDrawable.Orientation o) {
+    public static GradientDrawable grad(Context c, int a, int b, float radiusDp, GradientDrawable.Orientation o) {
         GradientDrawable g = new GradientDrawable(o, new int[]{a, b});
         g.setCornerRadius(dp(c, radiusDp));
         return g;
     }
 
-    static void buzz(Context c, boolean strong) {
+    public static void buzz(Context c, boolean strong) {
         try {
             Vibrator v = c.getSystemService(Vibrator.class);
             if (v != null && v.hasVibrator())
@@ -77,7 +77,7 @@ final class Ui {
     }
 
     /** شكل شريحة بزاوية مقطوعة، مركزها cx,cy. */
-    static Path sim(float cx, float cy, float w, float h) {
+    public static Path sim(float cx, float cy, float w, float h) {
         float l = cx - w / 2, t = cy - h / 2, r = cx + w / 2, b = cy + h / 2, cut = w * 0.3f, rad = w * 0.12f;
         Path p = new Path();
         p.moveTo(l + rad, t);
@@ -94,7 +94,7 @@ final class Ui {
     }
 
     /** شريحة صغيرة على الشريحة (المربع الذهبي). */
-    static void chip(Canvas cv, float cx, float cy, float w, float h, int fill, int line) {
+    public static void chip(Canvas cv, float cx, float cy, float w, float h, int fill, int line) {
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         p.setColor(fill);
         RectF r = new RectF(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2);
@@ -109,7 +109,7 @@ final class Ui {
     }
 
     /** رمز الإيقاف ⏻ */
-    static void power(Canvas cv, float cx, float cy, float r, int color, float stroke) {
+    public static void power(Canvas cv, float cx, float cy, float r, int color, float stroke) {
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeCap(Paint.Cap.ROUND);
@@ -120,7 +120,7 @@ final class Ui {
     }
 
     /** أعمدة الإشارة (للتفعيل). */
-    static void bars(Canvas cv, float cx, float cy, float r, int color) {
+    public static void bars(Canvas cv, float cx, float cy, float r, int color) {
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         p.setColor(color);
         float w = r * 0.36f, gap = r * 0.18f, total = 4 * w + 3 * gap, x = cx - total / 2, base = cy + r * 0.8f;
@@ -132,7 +132,7 @@ final class Ui {
     }
 
     /** أيقونة الاختصار على الشاشة الرئيسية. */
-    static Bitmap shortcutIcon(boolean lock) {
+    public static Bitmap shortcutIcon(boolean lock) {
         int s = 216;
         Bitmap bm = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888);
         Canvas cv = new Canvas(bm);

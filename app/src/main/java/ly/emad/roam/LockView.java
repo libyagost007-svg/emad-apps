@@ -423,7 +423,7 @@ final class LockView extends View {
         tp.setTypeface(Ui.med);
         tp.setTextSize(dp(13));
         tp.setColor(0x99A8946A);
-        cv.drawText("حارس التجوال", cx, h - dp(48), tp);
+        cv.drawText("إدارة", cx, h - dp(48), tp);
 
         if (choices != null) drawChoice(cv, w, h);
 

@@ -1,34 +1,40 @@
 plugins { id "com.android.application" }
+// «إدارة»: حارس التجوال + سُبات + منظف الأسماء في تطبيق واحد، بحزمة ومفتاح خاصين بيه (يتركب جنب القدام).
+// الكود يقعد في حزمه الأصلية (ly.emad.roam / ly.emad.subat / ly.emad.munazzif) والجديد في ly.emad.idara؛
+// namespace = ly.emad.roam عشان R واحد للكل.
 android {
     namespace "ly.emad.roam"
     compileSdk 34
     defaultConfig {
-        applicationId "ly.emad.roam"
-        minSdk 30
+        applicationId "ly.emad.idara"
+        minSdk 31
         targetSdk 34
-        versionCode 28
-        versionName "1.27"
+        versionCode 1
+        versionName "1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
     signingConfigs {
         debug { storeFile file("app.keystore"); storePassword "android"; keyAlias "androiddebugkey"; keyPassword "android" }
     }
     buildTypes {
-        // الجوال arm64؛ نسخة الاختبار فيها كل المعالجات عشان المحاكي x86_64 (قراية الكرت بالكاميرا)
-        release { signingConfig signingConfigs.debug; minifyEnabled false; ndk { abiFilters "arm64-v8a" } }
+        // الجوال arm64؛ نسخة الاختبار فيها كل المعالجات عشان المحاكي x86_64
+        release { signingConfig signingConfigs.debug; minifyEnabled false; debuggable false; ndk { abiFilters "arm64-v8a" } }
     }
     lint { checkReleaseBuilds false; abortOnError false }
+    packaging { resources { excludes += ["META-INF/versions/**", "META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA"] } }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
 dependencies {
-    // «رصيد» داخل حارس: قراية رقم الكرت من صورة الكاميرا
+    // حارس: «رصيد» يقرا رقم الكرت من صورة الكاميرا
     implementation "androidx.core:core:1.13.1"
-    // ML Kit يجيب kotlin-stdlib-jdk7/jdk8 قديمة، و androidx يجيب الجديدة اللي فيها نفس الكلاسات
     implementation platform("org.jetbrains.kotlin:kotlin-bom:1.8.22")
     implementation "com.google.mlkit:text-recognition:16.0.1"
+    // سُبات: «قياس دقيق» وحده يتصل بالهاتف نفسه وقت القراءة (Apache-2.0)
+    implementation "com.github.MuntashirAkon:libadb-android:3.1.1"
+    implementation "org.conscrypt:conscrypt-android:2.5.3"
     testImplementation "junit:junit:4.13.2"
     testImplementation "org.json:json:20231013"
-    // الصفحات المقلّدة للاختبار فقط (لا تدخل في ملف التثبيت)
+    // صفحات الشرائح المقلّدة للاختبار فقط (لا تدخل في ملف التثبيت)
     debugImplementation "androidx.recyclerview:recyclerview:1.3.2"
     androidTestImplementation "androidx.test:runner:1.6.2"
     androidTestImplementation "androidx.test:rules:1.6.1"

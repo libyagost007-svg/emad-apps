@@ -87,7 +87,7 @@ public class CardsActivity extends Activity {
         scanned.setGravity(Gravity.CENTER);
         scanned.setPadding(0, dp(10), 0, 0);
         col.addView(scanned);
-        TextView note = Ui.text(this, "أندرويد لا يُظهر البطاقات الموقوفة للتطبيقات، لذلك يقرأها «حارس التجوال» من صفحة الشرائح في الإعدادات تحت واجهته.", 12, Ui.reg, 0xFF5D6A87);
+        TextView note = Ui.text(this, "أندرويد لا يُظهر البطاقات الموقوفة للتطبيقات، لذلك يقرأها «إدارة» من صفحة الشرائح في الإعدادات تحت واجهته.", 12, Ui.reg, 0xFF5D6A87);
         note.setPadding(dp(6), dp(16), dp(6), 0);
         col.addView(note);
     }
@@ -105,7 +105,7 @@ public class CardsActivity extends Activity {
         Ui.buzz(this, true);
         GuardService g = GuardService.self;
         if (g == null || !GuardService.enabled(this)) {
-            Toast.makeText(this, "فعّل «حارس التجوال» في إمكانية الوصول أولًا", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "فعّل «إدارة» في إمكانية الوصول أولًا", Toast.LENGTH_LONG).show();
             return;
         }
         g.scan(CardsActivity.class);
@@ -339,7 +339,7 @@ public class CardsActivity extends Activity {
     private void toggle(Lines.Line l) {
         GuardService g = GuardService.self;
         if (g == null || !GuardService.enabled(this)) {
-            Toast.makeText(this, "فعّل «حارس التجوال» في إمكانية الوصول أولًا", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "فعّل «إدارة» في إمكانية الوصول أولًا", Toast.LENGTH_LONG).show();
             return;
         }
         final int opn = l.on() ? GuardService.LOCK : GuardService.UNLOCK;

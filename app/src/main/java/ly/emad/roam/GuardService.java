@@ -92,7 +92,27 @@ public class GuardService extends AccessibilityService {
     private boolean sawSimPage;
     private int navClicks, dismissClicks;
 
-    @Override protected void onServiceConnected() { self = this; listening = true; listen(); }
+    @Override protected void onServiceConnected() { self = this; listening = true; ly.emad.subat.Hand.attach(this); listen(); }
+
+    // ------------------------------------------------------------------ «إدارة»: خدمة وحدة للخطوط والتنويم
+    /** مشغولة بخط ولا بنافذة الشركة؟ (الموصّل يستنى قبل ما يبدا ولا بين تطبيقين). */
+    public static boolean busyNow() { GuardService s = self; return s != null && (s.busy || UssdWin.armed()); }
+
+    /** الموصّل بدا دفعة: نشغّلوا الأحداث. */
+    public static void wake() { GuardService s = self; if (s != null) s.h.post(s::listen); }
+
+    private long handWaitSince;
+
+    /** دفعة تنويم شغالة: توقف في الحال (التطبيق اللي في يدها يرجع للطابور)، ونعاودوا نحاولوا كل 50ms (حد أقصى 4 ثواني). */
+    private boolean holdForHand(Runnable again) {
+        if (!ly.emad.subat.Hand.active() || ly.emad.subat.Hand.parked()) { handWaitSince = 0; return false; }
+        ly.emad.subat.Hand.requestPause();
+        long now = SystemClock.elapsedRealtime();
+        if (handWaitSince == 0) handWaitSince = now;
+        if (now - handWaitSince > 4000) { handWaitSince = 0; return false; }
+        h.postDelayed(again, 50);
+        return true;
+    }
 
     // ------------------------------------------------------------------ البطارية
     // الأحداث تجي من كل التطبيقات (كل تغيّر في أي شاشة)، وكل حدث يصحّي حارس. وهو قاعد ما يديرش شي ما يحتاجهاش:
@@ -102,7 +122,7 @@ public class GuardService extends AccessibilityService {
 
     /** يشغّل الأحداث لو فيه شغل، ويطفيها لو ما فيش (ويعاود يشوف كل ثانية وهي شغالة). */
     public void listen() {
-        boolean need = busy || UssdWin.armed() || SystemClock.elapsedRealtime() < watchUntil;
+        boolean need = busy || UssdWin.armed() || SystemClock.elapsedRealtime() < watchUntil || ly.emad.subat.Hand.active();
         h.removeCallbacks(relisten);
         if (need != listening) {
             android.accessibilityservice.AccessibilityServiceInfo info = getServiceInfo();
@@ -122,6 +142,7 @@ public class GuardService extends AccessibilityService {
 
     /** بعد انتهاء العملية: إذا ظهرت صفحة سامسونج متأخرة نغلقها فور ظهورها. */
     @Override public void onAccessibilityEvent(AccessibilityEvent e) {
+        if (ly.emad.subat.Hand.active() && !ly.emad.subat.Hand.parked() && !busy && !UssdWin.armed()) { ly.emad.subat.Hand.event(e); return; }  // دفعة التنويم (سُبات داخل إدارة)
         if (UssdWin.armed()) UssdWin.onEvent(this);   // نافذة قوائم الشركة اللي طلبها «رصيد»
         // أثناء العملية: كل تغيّر في نافذة الإعدادات يوقظ المحرك فورًا بدل انتظار مؤقت ثابت
         if (busy && !finishing) { if (settling) kickSettle(); else if (!choosing && !scanning) kick(); return; }
@@ -158,8 +179,8 @@ public class GuardService extends AccessibilityService {
         return !t.isEmpty();
     }
     @Override public void onInterrupt() { }
-    @Override public boolean onUnbind(Intent i) { self = null; return false; }
-    @Override public void onDestroy() { self = null; super.onDestroy(); }
+    @Override public boolean onUnbind(Intent i) { self = null; ly.emad.subat.Hand.detach(); return false; }
+    @Override public void onDestroy() { self = null; ly.emad.subat.Hand.detach(); super.onDestroy(); }
 
     static int bgMode(Context c) { return c.getSharedPreferences("roam", Context.MODE_PRIVATE).getInt("bgmode", LockView.DISP_SNAPSHOT); }
     static void setBgMode(Context c, int m) { c.getSharedPreferences("roam", Context.MODE_PRIVATE).edit().putInt("bgmode", m).apply(); }
@@ -179,6 +200,8 @@ public class GuardService extends AccessibilityService {
 
     void run(String name, int operation, Class<?> backTo, boolean preOpened) {
         h.post(() -> {
+            if (ly.emad.idara.Coexist.redirectLines(this)) return;
+            if (holdForHand(() -> run(name, operation, backTo, preOpened))) return;
             if (busy || name == null) return;
             Lines.Line l = Lines.find(this, name);
             if (operation == TOGGLE && l != null) op = l.on() ? LOCK : UNLOCK; else op = operation;
@@ -201,6 +224,8 @@ public class GuardService extends AccessibilityService {
     /** قراءة كل البطاقات من صفحة الشرائح في الإعدادات. */
     void scan(Class<?> backTo) {
         h.post(() -> {
+            if (ly.emad.idara.Coexist.redirectLines(this)) return;
+            if (holdForHand(() -> scan(backTo))) return;
             if (busy) return;
             h.removeCallbacksAndMessages(null);
             intentIdx = 0; trail.clear();
@@ -219,6 +244,8 @@ public class GuardService extends AccessibilityService {
     /** اختيار خط البيانات (SET_DATA) أو نوع التغطية (SET_NET) لخط معيّن. */
     void select(String name, int operation, String arg, Class<?> backTo, boolean preOpened) {
         h.post(() -> {
+            if (ly.emad.idara.Coexist.redirectLines(this)) return;
+            if (holdForHand(() -> select(name, operation, arg, backTo, preOpened))) return;
             if (busy || name == null) return;
             op = operation; netArg = arg;
             h.removeCallbacksAndMessages(null);
@@ -495,6 +522,8 @@ public class GuardService extends AccessibilityService {
     public static boolean openSettingsFrom(Context a) { return openSettingsFrom(a, LOCK); }
 
     public static boolean openSettingsFrom(Context a, int op) {
+        // «إدارة»: الخطوط يخدمها حارس القديم: ما نفتحوش الإعدادات من هني
+        if (ly.emad.idara.Coexist.linesByOld(a)) return false;
         Intent[] cands = settingsOverrideList != null ? settingsOverrideList
                 : settingsOverride != null ? new Intent[]{settingsOverride} : realCandidates(op);
         for (Intent base : cands) {

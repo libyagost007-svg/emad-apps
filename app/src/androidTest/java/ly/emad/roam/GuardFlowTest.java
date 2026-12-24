@@ -45,9 +45,9 @@ public class GuardFlowTest {
         ins = InstrumentationRegistry.getInstrumentation();
         ui = ins.getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES);
         ctx = ins.getTargetContext();
-        shell("pm grant ly.emad.roam android.permission.READ_PHONE_STATE");
-        shell("pm grant ly.emad.roam android.permission.READ_PHONE_NUMBERS");
-        shell("settings put secure enabled_accessibility_services ly.emad.roam/ly.emad.roam.GuardService");
+        shell("pm grant ly.emad.idara android.permission.READ_PHONE_STATE");
+        shell("pm grant ly.emad.idara android.permission.READ_PHONE_NUMBERS");
+        shell("settings put secure enabled_accessibility_services ly.emad.idara/ly.emad.roam.GuardService");
         shell("settings put secure accessibility_enabled 1");
         shell("settings put global hide_error_dialogs 1");
         long end = SystemClock.uptimeMillis() + 30000;
@@ -832,19 +832,30 @@ public class GuardFlowTest {
             final android.view.View[] frame = new android.view.View[1];
             ins.runOnMainSync(() -> frame[0] = findSwipe(a.getWindow().getDecorView()));
             assertNotNull(frame[0]);
-            int[] expect = {1, 2, 3, 4};
+            // «إدارة»: السحب يمشي على ترتيب الشريط: الخطوط ← الشبكة (البيانات) ← المراقبة
+            int[] expect = {1, 3};
             for (int e : expect) {
                 step("swipe to " + e);
                 swipe(frame[0], 1);
                 final int want = e;
                 ins.runOnMainSync(() -> assertEquals("السحب ما بدّلش التبويب", want, a.tab));
             }
+            step("tap buttons tab");
+            ins.runOnMainSync(() -> clickTab(a, ly.emad.idara.Tabs.BUTTONS));
             SystemClock.sleep(800);
-            ins.runOnMainSync(() -> assertNotNull("زر أيقونة جديدة", findText(a.getWindow().getDecorView(), "+  أيقونة جديدة")));
-            step("back");
-            swipe(frame[0], -1);
-            ins.runOnMainSync(() -> assertEquals(3, a.tab));
-            swipe(frame[0], -1);
+            ins.runOnMainSync(() -> {
+                assertEquals(4, a.tab);
+                assertNotNull("زر أيقونة جديدة", findText(a.getWindow().getDecorView(), "+  أيقونة جديدة"));
+                assertNotNull("زر مين يخدم", findDesc(a.getWindow().getDecorView(), "open_coexist"));
+            });
+            step("net tab");
+            ins.runOnMainSync(() -> clickTab(a, ly.emad.idara.Tabs.NET));
+            SystemClock.sleep(600);
+            ins.runOnMainSync(() -> {
+                android.view.View n2 = findDesc(a.getWindow().getDecorView(), "netseg_2");
+                assertNotNull("اختيار نمط الشبكة", n2);
+                n2.performClick();
+            });
             SystemClock.sleep(600);
             ins.runOnMainSync(() -> {
                 assertEquals(2, a.tab);
@@ -858,6 +869,24 @@ public class GuardFlowTest {
             SystemClock.sleep(800);
         }
         step("closed");
+    }
+
+    /** يضغط تبويب في شريط إدارة (مكتوب عليه tab_N). */
+    static void clickTab(MainActivity a, int bar) {
+        android.view.View t = findDesc(a.getWindow().getDecorView(), "tab_" + bar);
+        assertNotNull("تبويب " + bar, t);
+        t.performClick();
+    }
+
+    static android.view.View findDesc(android.view.View v, String d) {
+        if (v == null) return null;
+        CharSequence cd = v.getContentDescription();
+        if (cd != null && d.contentEquals(cd)) return v;
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) { android.view.View r = findDesc(g.getChildAt(i), d); if (r != null) return r; }
+        }
+        return null;
     }
 
     private static android.view.View findSwipe(android.view.View v) {
@@ -1219,7 +1248,7 @@ public class GuardFlowTest {
             ins.runOnMainSync(() -> frame[0] = findSwipe(a.getWindow().getDecorView()));
             for (int t = 0; t < 5; t++) {
                 final int want = t;
-                if (t > 0) { swipe(frame[0], 1); SystemClock.sleep(700); }
+                if (t > 0) { final int tt = t; ins.runOnMainSync(() -> a.switchTab(tt)); SystemClock.sleep(700); }
                 ins.runOnMainSync(() -> {
                     assertEquals(want, a.tab);
                     android.view.View root = a.getWindow().getDecorView();
@@ -1368,7 +1397,7 @@ public class GuardFlowTest {
         try {
             final android.view.View[] frame = new android.view.View[1];
             ins.runOnMainSync(() -> frame[0] = findSwipe(a.getWindow().getDecorView()));
-            for (int i = 0; i < 3; i++) { swipe(frame[0], 1); SystemClock.sleep(600); }
+            ins.runOnMainSync(() -> a.switchTab(3)); SystemClock.sleep(600);
             ins.runOnMainSync(() -> {
                 assertEquals(3, a.tab);
                 android.view.View root = a.getWindow().getDecorView();

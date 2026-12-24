@@ -81,7 +81,7 @@ public class RasedDeviceTest {
         ui = ins.getUiAutomation();
         ctx = ins.getTargetContext();
         for (String p : new String[]{"CALL_PHONE", "READ_PHONE_STATE", "READ_PHONE_NUMBERS", "POST_NOTIFICATIONS", "RECEIVE_SMS"})
-            shell("pm grant ly.emad.roam android.permission." + p);
+            shell("pm grant ly.emad.idara android.permission." + p);
         shell("settings put global window_animation_scale 0");
         Lines.fake = new ArrayList<>(Arrays.asList(
                 line(3, Codes.LIBYANA, "Libyana", "0920000002", false),
@@ -989,7 +989,7 @@ public class RasedDeviceTest {
         // UiAutomation العادية توقف خدمات إمكانية الوصول وقت الاختبار: نبوها تخلّيها شغالة
         ui = ins.getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES);
         if (ly.emad.roam.GuardService.self == null) {
-            shell("settings put secure enabled_accessibility_services ly.emad.roam/ly.emad.roam.GuardService");
+            shell("settings put secure enabled_accessibility_services ly.emad.idara/ly.emad.roam.GuardService");
             shell("settings put secure accessibility_enabled 1");
         }
         long end = SystemClock.uptimeMillis() + 20000;

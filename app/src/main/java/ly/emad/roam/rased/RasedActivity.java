@@ -1706,7 +1706,7 @@ public class RasedActivity extends Activity {
             File dir = new File(getCacheDir(), "scan");
             dir.mkdirs();
             File f = new File(dir, "card.jpg");
-            photo = FileProvider.getUriForFile(this, "ly.emad.roam.files", f);
+            photo = FileProvider.getUriForFile(this, getPackageName() + ".files", f);
             Intent i = new Intent(MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT, photo)
                     .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
             startActivityForResult(i, REQ_PHOTO);

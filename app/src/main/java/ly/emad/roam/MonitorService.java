@@ -30,7 +30,7 @@ import java.util.Map;
 public class MonitorService extends Service {
     static final String CH = "roam_monitor";
     static final int NID = 7801;
-    static volatile boolean running;
+    public static volatile boolean running;
 
     private final List<TelephonyCallback> callbacks = new ArrayList<>();
     private final List<TelephonyManager> managers = new ArrayList<>();
@@ -90,6 +90,7 @@ public class MonitorService extends Service {
 
     @Override public void onDestroy() {
         running = false;
+        ly.emad.idara.Fg.refresh(this);
         for (int k = 0; k < callbacks.size(); k++) {
             try { managers.get(k).unregisterTelephonyCallback(callbacks.get(k)); } catch (RuntimeException ignored) { }
         }
@@ -114,10 +115,11 @@ public class MonitorService extends Service {
 
     private void startForegroundSafe() {
         try {
-            Notification n = notif();
+            // «إدارة»: إشعار واحد مشترك مع مراقبة سُبات
+            Notification n = ly.emad.idara.Fg.notif(this);
             if (Build.VERSION.SDK_INT >= 34)
-                startForeground(NID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
-            else startForeground(NID, n);
+                startForeground(ly.emad.idara.Fg.ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+            else startForeground(ly.emad.idara.Fg.ID, n);
         } catch (RuntimeException ignored) { }
     }
 
@@ -138,7 +140,7 @@ public class MonitorService extends Service {
 
     void refreshNotif() {
         NotificationManager nm = getSystemService(NotificationManager.class);
-        if (nm != null) try { nm.notify(NID, notif()); } catch (RuntimeException ignored) { }
+        ly.emad.idara.Fg.refresh(this);
     }
 
     /** يربط مُستمِعًا لكل خط مفعّل. */

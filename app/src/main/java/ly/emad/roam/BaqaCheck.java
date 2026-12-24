@@ -140,7 +140,7 @@ final class BaqaCheck {
             PendingIntent pi = PendingIntent.getActivity(c, 7301, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
             Notification n = new Notification.Builder(c, CH)
                     .setSmallIcon(Icon.createWithResource(c, R.drawable.ic_tile))
-                    .setContentTitle("حارس التجوال · باقتي")
+                    .setContentTitle("إدارة · باقتي")
                     .setContentText(body)
                     .setStyle(new Notification.BigTextStyle().bigText(body + (level >= 100 ? "\nما قطعتش النت. افتح باش تختار شن ندير." : "")))
                     .setColor(0xFFC79A3E)

@@ -20,7 +20,7 @@ final class Diag {
 
     static void save(Context c, String what, List<AccessibilityNodeInfo> roots) {
         StringBuilder sb = new StringBuilder();
-        sb.append("حارس التجوال — تقرير تشخيص\n");
+        sb.append("إدارة — تقرير تشخيص\n");
         sb.append(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.ROOT).format(new Date())).append('\n');
         sb.append(Build.MANUFACTURER).append(' ').append(Build.MODEL).append(" · Android ").append(Build.VERSION.RELEASE)
                 .append(" · ").append(Build.DISPLAY).append('\n');

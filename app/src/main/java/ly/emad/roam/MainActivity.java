@@ -75,13 +75,21 @@ public class MainActivity extends Activity {
         LinearLayout head = new LinearLayout(this);
         head.setOrientation(LinearLayout.VERTICAL);
         head.setPadding(dp(18), dp(26), dp(18), dp(4));
-        head.addView(new GoldTitle(this, "حارس التجوال"));
+        head.addView(new GoldTitle(this, "إدارة"));
         wrap.addView(head);
+
+        // «إدارة»: تبويب «الشبكة» فيه «البيانات» و«نمط الشبكة» (اختيار فوق المحتوى)
+        netSeg = netSeg();
+        netSeg.setVisibility(View.GONE);
+        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(-1, -2);
+        sl.leftMargin = dp(16); sl.rightMargin = dp(16); sl.bottomMargin = dp(4);
+        wrap.addView(netSeg, sl);
 
         // محتوى التبويبات: بالضغط على الشريط أو بالسحب يمين ويسار
         FrameLayout content = new SwipeFrame(this, dir -> {
-            int next = tab + dir;
-            if (next >= 0 && next < TABS.length) switchTab(next, dir);
+            // السحب يمشي على ترتيب شريط إدارة: الخطوط · الشبكة · المراقبة · التطبيقات · الأسماء · الأزرار
+            int next = barIdx(tab) + dir;
+            if (next >= 0 && next < ly.emad.idara.Tabs.NAMES.length) barGo(next);
         });
         for (int i = 0; i < 5; i++) {
             // كل تبويب كامل في الشاشة بدون سكرول: لو المحتوى أطول من الشاشة يصغر شوية باش يدخل كله
@@ -98,19 +106,94 @@ public class MainActivity extends Activity {
         linesCol = cols[0]; dataCol = cols[1]; netCol = cols[2]; monCol = cols[3]; moreCol = cols[4];
         wrap.addView(content, new LinearLayout.LayoutParams(-1, 0, 1));
 
-        wrap.addView(tabBar());
+        tabBarRef = ly.emad.idara.Tabs.bar(this, 0, idx -> {
+            if (idx == ly.emad.idara.Tabs.APPS || idx == ly.emad.idara.Tabs.CONTACTS) return false;
+            barGo(idx);
+            return true;
+        });
+        wrap.addView(tabBarRef);
         root.addView(wrap);
         setContentView(root);
 
         buildStaticLinesTab();
         buildButtonsTab();
         openTabFrom(getIntent());
+        // أول فتحة وفيه حارس/سُبات/منظف قدام مثبّتين: «مين يخدم»
+        if (ly.emad.idara.Coexist.shouldAsk(this)) startActivity(new Intent(this, ly.emad.idara.CoexistActivity.class));
+    }
+
+    // ===== «إدارة»: الشريط الستة ↔ تبويبات حارس الداخلية (0 الخطوط، 1 البيانات، 2 الشبكة، 3 المراقبة، 4 الأزرار) =====
+    private LinearLayout netSeg;
+    private int netSub = 1; // آخر اختيار داخل «الشبكة»: 1 البيانات، 2 نمط الشبكة
+
+    static int barIdx(int internal) {
+        switch (internal) { case 1: case 2: return ly.emad.idara.Tabs.NET; case 3: return ly.emad.idara.Tabs.MON; case 4: return ly.emad.idara.Tabs.BUTTONS; default: return ly.emad.idara.Tabs.LINES; }
+    }
+
+    private int internalIdx(int bar) {
+        switch (bar) { case ly.emad.idara.Tabs.NET: return netSub; case ly.emad.idara.Tabs.MON: return 3; case ly.emad.idara.Tabs.BUTTONS: return 4; default: return 0; }
+    }
+
+    private void barGo(int bar) {
+        if (bar == ly.emad.idara.Tabs.APPS || bar == ly.emad.idara.Tabs.CONTACTS) { ly.emad.idara.Tabs.go(this, bar, barIdx(tab)); return; }
+        switchTab(internalIdx(bar));
+    }
+
+    private LinearLayout netSeg() {
+        LinearLayout s = new LinearLayout(this);
+        s.setOrientation(LinearLayout.HORIZONTAL);
+        s.setPadding(dp(3), dp(3), dp(3), dp(3));
+        s.setBackground(Ui.round(this, 0xFF0B111D, Ui.LINE, 1, 14));
+        String[] names = {"البيانات", "نمط الشبكة"};
+        for (int i = 0; i < 2; i++) {
+            final int sub = i + 1;
+            TextView t = Ui.text(this, names[i], 13.5f, Ui.med, Ui.TEXT);
+            t.setGravity(Gravity.CENTER);
+            t.setPadding(0, dp(8), 0, dp(8));
+            t.setContentDescription("netseg_" + sub);
+            t.setOnClickListener(v -> { if (tab != sub) switchTab(sub); });
+            s.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+        }
+        return s;
+    }
+
+    private void markNetSeg() {
+        boolean net = tab == 1 || tab == 2;
+        netSeg.setVisibility(net ? View.VISIBLE : View.GONE);
+        if (!net) return;
+        netSub = tab;
+        for (int i = 0; i < netSeg.getChildCount(); i++) {
+            TextView t = (TextView) netSeg.getChildAt(i);
+            boolean on = i + 1 == tab;
+            t.setTextColor(on ? Ui.INK : Ui.TEXT);
+            t.setTypeface(on ? Ui.bold : Ui.med);
+            t.setBackground(on ? Ui.grad(this, Ui.GOLD1, Ui.GOLD3, 11, GradientDrawable.Orientation.TL_BR) : null);
+        }
+    }
+
+    /** تحذير «مين يخدم» فوق الخطوط والمراقبة (حارس القديم مثبّت). */
+    private void addCoexist(LinearLayout col) {
+        String w = ly.emad.idara.Coexist.linesWarning(this);
+        if (w == null) return;
+        TextView t = Ui.text(this, w, 12.5f, Ui.med, Ui.GOLD1);
+        t.setTag("coexist");
+        t.setPadding(dp(14), dp(11), dp(14), dp(11));
+        t.setBackground(Ui.round(this, 0x1FC79A3E, 0x73C79A3E, 1, 16));
+        t.setOnClickListener(v -> {
+            if (ly.emad.idara.Coexist.linesByOld(this)) ly.emad.idara.Coexist.openOld(this, ly.emad.idara.Coexist.OLD_ROAM);
+            else ly.emad.idara.Coexist.openA11y(this);
+        });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.bottomMargin = dp(10);
+        col.addView(t, 0, lp);
     }
 
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); openTabFrom(i); }
 
-    /** تنبيه «باقتي» يفتح على «البيانات». */
+    /** تنبيه «باقتي» يفتح على «البيانات»، وشريط إدارة من شاشة سُبات/المنظف يجي بـ idaraTab. */
     private void openTabFrom(Intent i) {
+        int bar = i == null ? -1 : i.getIntExtra(ly.emad.idara.Tabs.EXTRA, -1);
+        if (bar >= 0) { i.removeExtra(ly.emad.idara.Tabs.EXTRA); int t = internalIdx(bar); if (t != tab) switchTab(t); else { ly.emad.idara.Tabs.mark(tabBarRef, barIdx(tab)); markNetSeg(); } return; }
         int t = i == null ? -1 : i.getIntExtra("tab", -1);
         if (t >= 0 && t < TABS.length && t != tab) switchTab(t);
     }
@@ -152,7 +235,7 @@ public class MainActivity extends Activity {
 
     private LinearLayout tabBarRef;
 
-    private void switchTab(int idx) { switchTab(idx, idx > tab ? 1 : -1); }
+    void switchTab(int idx) { switchTab(idx, idx > tab ? 1 : -1); }
 
     /** dir=+1 التبويب اللي على اليسار (التالي في الواجهة العربية)، -1 اللي على اليمين. */
     private void switchTab(int idx, int dir) {
@@ -161,13 +244,8 @@ public class MainActivity extends Activity {
         tabViews[tab].setVisibility(View.GONE);
         tab = idx;
         tabViews[tab].setVisibility(View.VISIBLE);
-        for (int i = 0; i < tabBarRef.getChildCount(); i++) {
-            View[] parts = (View[]) tabBarRef.getChildAt(i).getTag();
-            ((TextView) parts[0]).setTextColor(i == idx ? Ui.GOLD1 : Ui.MUTED);
-            ((TextView) parts[0]).setTypeface(i == idx ? Ui.bold : Ui.med);
-            GradientDrawable u = (GradientDrawable) parts[1].getBackground();
-            u.setColor(i == idx ? Ui.GOLD2 : 0x00000000);
-        }
+        ly.emad.idara.Tabs.mark(tabBarRef, barIdx(idx));
+        markNetSeg();
         LinearLayout c = cols[idx];
         c.setAlpha(0); c.setTranslationX(-dir * dp(46));
         c.animate().alpha(1).translationX(0).setDuration(300).setInterpolator(new DecelerateInterpolator(2)).start();
@@ -200,10 +278,10 @@ public class MainActivity extends Activity {
 
     private void refreshTab(int idx) {
         switch (idx) {
-            case 0: buildSetup(); buildList(); updateBig(); break;
+            case 0: buildSetup(); addCoexist(setupBox); buildList(); updateBig(); break;
             case 1: buildDataTab(); break;
             case 2: buildNetTab(); break;
-            case 3: buildMonitorTab(); break;
+            case 3: buildMonitorTab(); addCoexist(monCol); break;
             case 4: buildWidgetList(); buildShortcuts(); updateDynamicShortcuts(); buildReport(); break;
         }
     }
@@ -278,7 +356,7 @@ public class MainActivity extends Activity {
                 v -> requestPermissions(PERMS, 1)));
         card.addView(step(2, "السماح بالإعدادات المقيدة", "من معلومات التطبيق ← ⋮ ← «السماح بالإعدادات المقيدة»", svc,
                 v -> startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())))));
-        card.addView(step(3, "تفعيل «حارس التجوال» في إمكانية الوصول", "إمكانية الوصول ← التطبيقات المثبتة ← حارس التجوال", svc,
+        card.addView(step(3, "تفعيل «إدارة» في إمكانية الوصول", "إمكانية الوصول ← التطبيقات المثبتة ← إدارة", svc,
                 v -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.bottomMargin = dp(18);
@@ -432,7 +510,7 @@ public class MainActivity extends Activity {
 
     private boolean svcReady() {
         if (GuardService.self != null && GuardService.enabled(this)) return true;
-        Toast.makeText(this, "فعّل «حارس التجوال» في إمكانية الوصول أولًا", Toast.LENGTH_LONG).show();
+        Toast.makeText(this, "فعّل «إدارة» في إمكانية الوصول أولًا", Toast.LENGTH_LONG).show();
         if (tab != 0) switchTab(0);
         else if (setupBox != null) setupBox.animate().translationX(dp(10)).setDuration(60).withEndAction(() ->
                 setupBox.animate().translationX(0).setInterpolator(new OvershootInterpolator(8)).setDuration(400).start()).start();
@@ -769,8 +847,26 @@ public class MainActivity extends Activity {
         return s == 0 ? m + " دقيقة" : m + ":" + String.format(java.util.Locale.US, "%02d", s) + " دقيقة";
     }
 
+    private boolean monClashOk;
+
     private void toggleMonitor(boolean on) {
         Ui.buzz(this, true);
+        // «إدارة»: الخطوط يخدمها حارس القديم: المراقبة هناك
+        if (on && ly.emad.idara.Coexist.linesByOld(this)) {
+            Toast.makeText(this, "المراقبة يخدمها حارس التجوال القديم. بدّل من «الأزرار ← مين يخدم»", Toast.LENGTH_LONG).show();
+            return;
+        }
+        // حارس القديم مثبّت: لو مراقبته شغالة، كل انقطاع يرن مرتين. نسألوك مرة
+        if (on && !monClashOk && ly.emad.idara.Coexist.installed(this, ly.emad.idara.Coexist.OLD_ROAM)) {
+            new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                    .setTitle("حارس التجوال القديم مثبّت")
+                    .setMessage("لو مراقبته شغالة، كل انقطاع يرن مرتين وتشتغل خدمتين في الخلفية. إدارة ما تقدرش تطفيها من هني: تفتحلك حارس القديم وتطفيها بضغطة.")
+                    .setPositiveButton("افتح حارس القديم", (d, w) -> ly.emad.idara.Coexist.openOld(this, ly.emad.idara.Coexist.OLD_ROAM))
+                    .setNeutralButton("خليهم الاثنين", (d, w) -> { monClashOk = true; toggleMonitor(true); })
+                    .setNegativeButton("إلغاء", null)
+                    .show();
+            return;
+        }
         if (on && !Lines.canRead(this)) { requestPermissions(PERMS, 1); return; }
         MonitorStore.setEnabled(this, on);
         if (on) {
@@ -801,6 +897,18 @@ public class MainActivity extends Activity {
         moreCol.addView(note);
 
         moreCol.addView(spacer());
+
+        // «إدارة»: مين يخدم كل جزء (إدارة ولا التطبيقات القديمة)
+        TextView who = Ui.text(this, "مين يخدم  ·  حارس وسُبات ومنظف القدام", 14, Ui.bold, Ui.GOLD1);
+        who.setGravity(Gravity.CENTER);
+        who.setPadding(dp(10), dp(12), dp(10), dp(12));
+        who.setBackground(Ui.round(this, 0xFF141D2F, 0xE6C79A3E, 1, 18));
+        who.setContentDescription("open_coexist");
+        press(who);
+        who.setOnClickListener(v -> { Ui.buzz(this, false); startActivity(new Intent(this, ly.emad.idara.CoexistActivity.class)); });
+        LinearLayout.LayoutParams wl = new LinearLayout.LayoutParams(-1, -2);
+        wl.topMargin = dp(6);
+        moreCol.addView(who, wl);
 
         TextView sc = Ui.text(this, "الاختصارات", 13, Ui.med, Ui.LABEL);
         sc.setPadding(dp(6), dp(10), dp(6), dp(6));
@@ -896,7 +1004,7 @@ public class MainActivity extends Activity {
         boolean ok = false;
         try { ok = m.isRequestPinAppWidgetSupported() && m.requestPinAppWidget(new ComponentName(this, RoamWidget.class), null, null); }
         catch (RuntimeException ignored) { }
-        if (!ok) Toast.makeText(this, "اضغط مطوّلًا على فراغ في الشاشة الرئيسية ← الأدوات ← حارس التجوال", Toast.LENGTH_LONG).show();
+        if (!ok) Toast.makeText(this, "اضغط مطوّلًا على فراغ في الشاشة الرئيسية ← الأدوات ← إدارة", Toast.LENGTH_LONG).show();
     }
 
     private LinearLayout.LayoutParams quickLp(boolean second) {
@@ -1132,7 +1240,7 @@ public class MainActivity extends Activity {
         bg.setStroke(dp(1), 0x88C79A3E);
         tileHelp.setBackground(bg);
         tileHelp.addView(Ui.text(this, "هاتفك لا يسمح بالإضافة من التطبيق، أضفه يدويًا:", 14, Ui.bold, Ui.GOLD1));
-        String[] st = {"اسحب لوحة الإعدادات السريعة للأسفل بالكامل", "اضغط زر التعديل ✎", "ابحث عن «حارس التجوال» واسحبه إلى اللوحة"};
+        String[] st = {"اسحب لوحة الإعدادات السريعة للأسفل بالكامل", "اضغط زر التعديل ✎", "ابحث عن «إدارة» واسحبه إلى اللوحة"};
         for (int i = 0; i < st.length; i++) {
             TextView t = Ui.text(this, (i + 1) + "   " + st[i], 13, Ui.reg, Ui.TEXT);
             t.setPadding(0, dp(10), 0, 0);

@@ -57,6 +57,7 @@ public final class UssdWin {
 
     /** cover: الطلب من الهاتف، نغطّوا من أول ما يبدا (النافذة تطلع فوق أي حاجة). picks: «رقم» ولا «رقم|اسم الخيار». */
     public static void arm(Got g, List<String> picks, boolean cover) {
+        ly.emad.subat.Hand.requestPause();  // «إدارة»: دفعة تنويم شغالة توقف لين تكمّل نافذة الشركة
         pending = g;
         replay.clear();
         if (picks != null) replay.addAll(picks);
