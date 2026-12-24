@@ -622,6 +622,7 @@ public class RasedDeviceTest {
         Ussd.Fake f0 = Ussd.fake;
         Ussd.fake = (sub, code) -> sub == 2 ? "ERR:NONET" : f0.reply(sub, code);
         Ussd.sent.clear();
+        RasedActivity.autoOnOpenForTest = false;     // التحديث وقت الفتح يخبّي زر ↻ لو ما فيش قراية جديدة لأي خط
         try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
             click(s, "line.refresh.s2");
             String e = waitText(s, "line.error.s2", "لا توجد شبكة");
@@ -631,7 +632,7 @@ public class RasedDeviceTest {
             synchronized (Ussd.sent) { for (String x : Ussd.sent) if (x.startsWith("2|")) n++; }
             assertEquals("ما يكملش باقي الأكواد بلا شبكة", 1, n);
             shot("17-no-network");
-        } finally { Ussd.fake = f0; }
+        } finally { RasedActivity.autoOnOpenForTest = true; Ussd.fake = f0; }
     }
 
     @Test public void t18_airplaneAndSilentCompany() {
@@ -642,6 +643,7 @@ public class RasedDeviceTest {
         Ussd.Fake f0 = Ussd.fake;
         long old = Ussd.TIMEOUT_MS;
         Ussd.sent.clear();
+        RasedActivity.autoOnOpenForTest = false;     // التحديث وقت الفتح يخبّي زر ↻ لو ما فيش قراية جديدة لأي خط
         try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
             Ussd.fakeAirplane = true;
             click(s, "line.refresh.s2");
@@ -655,7 +657,7 @@ public class RasedDeviceTest {
             waitText(s, "line.error.s2", "لم ترد الشركة");
             assertTrue(text(s, "line.balance.s2").contains("18.750"));
             shot("18-silent");
-        } finally { Ussd.fake = f0; Ussd.TIMEOUT_MS = old; Ussd.fakeAirplane = false; }
+        } finally { RasedActivity.autoOnOpenForTest = true; Ussd.fake = f0; Ussd.TIMEOUT_MS = old; Ussd.fakeAirplane = false; }
         long end = SystemClock.uptimeMillis() + 10000;
         while (Ussd.busy() && SystemClock.uptimeMillis() < end) SystemClock.sleep(100);
     }
