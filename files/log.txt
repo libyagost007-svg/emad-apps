@@ -1,0 +1,5 @@
+LAB cut img=handbag iou=0.9512092019489621 ms=2349
+LAB cut img=watch iou=0.9950021920210435 ms=1557
+LAB cut img=running_shoe iou=0.9954283887468031 ms=922
+LAB cut img=headphone iou=0.9831670566982798 ms=966
+LAB erase ms=2075 nativeHeapMB=1636

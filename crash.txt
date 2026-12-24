@@ -1,0 +1,10 @@
+12-24 07:08:09.252  3789  3789 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-24 07:08:09.257  3789  3789 I AndroidRuntime: Using default boot image
+12-24 07:08:09.257  3789  3789 I AndroidRuntime: Leaving lock profiling enabled
+12-24 07:08:09.493  3789  3789 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-24 07:08:13.794  3843  3904 I LAQTA   : LAB cut img=handbag iou=0.9512092019489621 ms=2349
+12-24 07:08:15.862  3843  3904 I LAQTA   : LAB cut img=watch iou=0.9950021920210435 ms=1557
+12-24 07:08:16.915  3843  3904 I LAQTA   : LAB cut img=running_shoe iou=0.9954283887468031 ms=922
+12-24 07:08:17.967  3843  3904 I LAQTA   : LAB cut img=headphone iou=0.9831670566982798 ms=966
+12-24 07:08:20.425  3843  3904 I LAQTA   : LAB erase ms=2075 nativeHeapMB=1636
+12-24 07:08:21.038  3789  3789 I AndroidRuntime: VM exiting with result code 0.
