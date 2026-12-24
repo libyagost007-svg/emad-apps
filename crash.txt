@@ -1,0 +1,25 @@
+12-24 07:09:09.386  2973  2973 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-24 07:09:09.398  2973  2973 I AndroidRuntime: Using default boot image
+12-24 07:09:09.398  2973  2973 I AndroidRuntime: Leaving lock profiling enabled
+12-24 07:09:09.670  2973  2973 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-24 07:09:12.665  3065  3065 I TransformerInternal: Init 5b59443 [AndroidXMedia3/1.11.0] [emu64xa, sdk_gphone64_x86_64, Google, 34]
+12-24 07:09:39.106  3065  3414 I TransformerInternal: Release 5b59443 [AndroidXMedia3/1.11.0] [emu64xa, sdk_gphone64_x86_64, Google, 34] [media3.common, media3.transformer, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor, media3.effect]
+12-24 07:09:39.142  3065  3344 I LAQTA   : LAB t_circle ms=26672 dur=4966 size=1858677 wh=960x540 frames=150 vconv=3 opt=0 enc=c2.android.avc.encoder progress=100
+12-24 07:09:39.144  3065  3344 I LAQTA   : LAB t_pts first=0 last=4966666 frames=180
+12-24 07:09:39.180  3065  3065 I TransformerInternal: Init 143ccfc [AndroidXMedia3/1.11.0] [emu64xa, sdk_gphone64_x86_64, Google, 34]
+12-24 07:10:06.123  3065  5034 I TransformerInternal: Release 143ccfc [AndroidXMedia3/1.11.0] [emu64xa, sdk_gphone64_x86_64, Google, 34] [media3.common, media3.transformer, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor, media3.effect]
+12-24 07:10:06.197  3065  3344 I LAQTA   : LAB t_zoom ms=27018 dur=4966 size=1922123 wh=960x540 frames=150 vconv=3 opt=0 enc=c2.android.avc.encoder progress=100
+12-24 07:10:06.198  3065  3344 I LAQTA   : LAB t_pts first=0 last=4966666 frames=180
+12-24 07:10:06.221  3065  3065 I TransformerInternal: Init e320a5e [AndroidXMedia3/1.11.0] [emu64xa, sdk_gphone64_x86_64, Google, 34]
+12-24 07:10:23.914  3065  6161 I TransformerInternal: Release e320a5e [AndroidXMedia3/1.11.0] [emu64xa, sdk_gphone64_x86_64, Google, 34] [media3.common, media3.transformer, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor, media3.effect]
+12-24 07:10:24.054  3065  3344 I LAQTA   : LAB t_strips ms=17833 dur=4966 size=1820311 wh=960x540 frames=150 vconv=3 opt=0 enc=c2.android.avc.encoder progress=100
+12-24 07:10:24.056  3065  3344 I LAQTA   : LAB t_pts first=0 last=4966666 frames=180
+12-24 07:10:24.063  3065  3065 I TransformerInternal: Init 8960984 [AndroidXMedia3/1.11.0] [emu64xa, sdk_gphone64_x86_64, Google, 34]
+12-24 07:10:37.965  3065  7281 I TransformerInternal: Release 8960984 [AndroidXMedia3/1.11.0] [emu64xa, sdk_gphone64_x86_64, Google, 34] [media3.common, media3.transformer, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor, media3.effect]
+12-24 07:10:38.020  3065  3344 I LAQTA   : LAB d_text ms=13957 dur=2966 size=3893680 wh=1920x1080 frames=90 vconv=1 opt=0 enc=c2.android.avc.encoder progress=100
+12-24 07:10:38.117  3065  3065 I TransformerInternal: Init e90caa4 [AndroidXMedia3/1.11.0] [emu64xa, sdk_gphone64_x86_64, Google, 34]
+12-24 07:11:15.864  3065  7689 I TransformerInternal: Release e90caa4 [AndroidXMedia3/1.11.0] [emu64xa, sdk_gphone64_x86_64, Google, 34] [media3.common, media3.transformer, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor, media3.effect]
+12-24 07:11:16.023  3065  3344 I LAQTA   : LAB e_stack ms=37907 dur=4966 size=1809562 wh=960x540 frames=150 vconv=3 opt=0 enc=c2.android.avc.encoder progress=100
+12-24 07:11:22.193  3065  3344 I LAQTA   : LAB play_plain frames=54 sec=4.444 fps=11.926192619261926 err=null cause=
+12-24 07:11:29.356  3065  3344 I LAQTA   : LAB play_fx frames=37 sec=4.947 fps=7.277137659187386 err=null cause=
+12-24 07:11:29.409  2973  2973 I AndroidRuntime: VM exiting with result code 0.

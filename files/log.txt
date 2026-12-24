@@ -1,0 +1,10 @@
+LAB t_circle ms=26672 dur=4966 size=1858677 wh=960x540 frames=150 vconv=3 opt=0 enc=c2.android.avc.encoder progress=100
+LAB t_pts first=0 last=4966666 frames=180
+LAB t_zoom ms=27018 dur=4966 size=1922123 wh=960x540 frames=150 vconv=3 opt=0 enc=c2.android.avc.encoder progress=100
+LAB t_pts first=0 last=4966666 frames=180
+LAB t_strips ms=17833 dur=4966 size=1820311 wh=960x540 frames=150 vconv=3 opt=0 enc=c2.android.avc.encoder progress=100
+LAB t_pts first=0 last=4966666 frames=180
+LAB d_text ms=13957 dur=2966 size=3893680 wh=1920x1080 frames=90 vconv=1 opt=0 enc=c2.android.avc.encoder progress=100
+LAB e_stack ms=37907 dur=4966 size=1809562 wh=960x540 frames=150 vconv=3 opt=0 enc=c2.android.avc.encoder progress=100
+LAB play_plain frames=54 sec=4.444 fps=11.926192619261926 err=null cause=
+LAB play_fx frames=37 sec=4.947 fps=7.277137659187386 err=null cause=
