@@ -60,7 +60,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # «[only-lens]»: the space-hold check alone, on this build (n1-n3) and on 3.1.5, the build on his phone (o1-o3)
+        # «[only-lens]»: the space-hold check alone on this build, six emulators (n1-n6)
         part: ${{ fromJSON(contains(github.event.head_commit.message, '[only-lens]') && '["n1","n2","n3","n4","n5","n6"]' || '["a","b1","b2"]') }}
     env: { MIDAD_PART: "${{ matrix.part }}", MIDAD_ONLY: "${{ contains(github.event.head_commit.message, '[only-copy]') && 'copy' || contains(github.event.head_commit.message, '[only-lens]') && 'lens' || '' }}" }
     steps:
