@@ -1,0 +1,400 @@
+12-24 07:06:01.930  3850  3850 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-24 07:06:01.936  3850  3850 I AndroidRuntime: Using default boot image
+12-24 07:06:01.936  3850  3850 I AndroidRuntime: Leaving lock profiling enabled
+12-24 07:06:02.201  3850  3850 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-24 07:06:05.120  3912  3912 I TransformerInternal: Init 7f57a35 [AndroidXMedia3/1.11.0] [emu64xa, sdk_gphone64_x86_64, Google, 34]
+12-24 07:06:32.085  3912  4132 I TransformerInternal: Release 7f57a35 [AndroidXMedia3/1.11.0] [emu64xa, sdk_gphone64_x86_64, Google, 34] [media3.common, media3.transformer, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor, media3.effect]
+12-24 07:06:32.182  3912  4107 I LAQTA   : LAB a1_trim ms=27178 dur=4996 size=5883350 wh=1920x1080 frames=150 vconv=1 opt=0 enc=c2.android.avc.encoder progress=100
+12-24 07:06:32.297  3912  3912 I TransformerInternal: Init 7aa97bb [AndroidXMedia3/1.11.0] [emu64xa, sdk_gphone64_x86_64, Google, 34]
+12-24 07:06:35.325  3912  5506 I TransformerInternal: Release 7aa97bb [AndroidXMedia3/1.11.0] [emu64xa, sdk_gphone64_x86_64, Google, 34] [media3.common, media3.transformer, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor, media3.effect]
+12-24 07:06:35.362  3912  3912 I TransformerInternal: Init a415fb2 [AndroidXMedia3/1.11.0] [emu64xa, sdk_gphone64_x86_64, Google, 34]
+12-24 07:06:51.036  3912  5549 I TransformerInternal: Release a415fb2 [AndroidXMedia3/1.11.0] [emu64xa, sdk_gphone64_x86_64, Google, 34] [media3.common, media3.transformer, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor, media3.effect]
+12-24 07:06:51.137  3912  4107 I LAQTA   : LAB a2_trimFast ms=18948 dur=4996 size=5883350 wh=1920x1080 frames=150 vconv=1 opt=6 enc=c2.android.avc.encoder progress=100
+12-24 07:06:51.143  3912  3912 I TransformerInternal: Init 8dff601 [AndroidXMedia3/1.11.0] [emu64xa, sdk_gphone64_x86_64, Google, 34]
+12-24 07:06:56.890  3912  6216 I TransformerInternal: Release 8dff601 [AndroidXMedia3/1.11.0] [emu64xa, sdk_gphone64_x86_64, Google, 34] [media3.common, media3.transformer, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor, media3.effect]
+12-24 07:06:56.962  3912  4107 I LAQTA   : LAB a3_longTrim ms=5820 dur=5991 size=960215 wh=640x360 frames=90 vconv=1 opt=0 enc=c2.android.avc.encoder progress=90
+12-24 07:06:56.970  3912  3912 I TransformerInternal: Init a9ccfde [AndroidXMedia3/1.11.0] [emu64xa, sdk_gphone64_x86_64, Google, 34]
+12-24 07:07:33.841  3912  6613 I TransformerInternal: Release a9ccfde [AndroidXMedia3/1.11.0] [emu64xa, sdk_gphone64_x86_64, Google, 34] [media3.common, media3.transformer, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor, media3.effect]
+12-24 07:07:33.891  3912  4107 I LAQTA   : LAB b1_join ms=36921 dur=8958 size=6394057 wh=1920x1080 frames=342 vconv=1 opt=0 enc=c2.android.avc.encoder progress=99
+12-24 07:07:33.898  3912  3912 I TransformerInternal: Init 475400d [AndroidXMedia3/1.11.0] [emu64xa, sdk_gphone64_x86_64, Google, 34]
+12-24 07:07:50.570  3912  8270 I TransformerInternal: Release 475400d [AndroidXMedia3/1.11.0] [emu64xa, sdk_gphone64_x86_64, Google, 34] [media3.common, media3.transformer, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor, media3.effect]
+12-24 07:07:50.617  3912  4107 I LAQTA   : LAB c1_slow ms=16721 dur=5966 size=2531198 wh=1920x1080 frames=180 vconv=1 opt=0 enc=c2.android.avc.encoder progress=100
+12-24 07:07:50.623  3912  3912 I TransformerInternal: Init 1764e1b [AndroidXMedia3/1.11.0] [emu64xa, sdk_gphone64_x86_64, Google, 34]
+12-24 07:08:04.429  3912  9009 I TransformerInternal: Release 1764e1b [AndroidXMedia3/1.11.0] [emu64xa, sdk_gphone64_x86_64, Google, 34] [media3.common, media3.transformer, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor, media3.effect]
+12-24 07:08:04.467  3912  4107 I LAQTA   : LAB c2_fast ms=13844 dur=3966 size=4866594 wh=1920x1080 frames=120 vconv=1 opt=0 enc=c2.android.avc.encoder progress=100
+12-24 07:08:04.481  3912  3912 I TransformerInternal: Init fa2f6b9 [AndroidXMedia3/1.11.0] [emu64xa, sdk_gphone64_x86_64, Google, 34]
+12-24 07:08:21.397  3912  9489 I TransformerInternal: Release fa2f6b9 [AndroidXMedia3/1.11.0] [emu64xa, sdk_gphone64_x86_64, Google, 34] [media3.common, media3.transformer, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor, media3.effect]
+12-24 07:08:21.439  3912  4107 I LAQTA   : LAB d1_music ms=16958 dur=5966 size=7054639 wh=1920x1080 frames=180 vconv=3 opt=0 enc=c2.android.avc.encoder progress=100
+12-24 07:08:21.444  3912  3912 I TransformerInternal: Init 7fd952e [AndroidXMedia3/1.11.0] [emu64xa, sdk_gphone64_x86_64, Google, 34]
+12-24 07:08:42.687  3912 10084 I TransformerInternal: Release 7fd952e [AndroidXMedia3/1.11.0] [emu64xa, sdk_gphone64_x86_64, Google, 34] [media3.common, media3.transformer, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor, media3.effect]
+12-24 07:08:42.713  3912  4107 I LAQTA   : LAB e1_4kTo1080 ms=21269 dur=3970 size=4817520 wh=1920x1080 frames=120 vconv=1 opt=0 enc=c2.android.avc.encoder progress=100
+12-24 07:08:42.719  3912  3912 I TransformerInternal: Init b89d950 [AndroidXMedia3/1.11.0] [emu64xa, sdk_gphone64_x86_64, Google, 34]
+12-24 07:08:53.270  3912 10568 I TransformerInternal: Release b89d950 [AndroidXMedia3/1.11.0] [emu64xa, sdk_gphone64_x86_64, Google, 34] [media3.common, media3.transformer, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor, media3.effect]
+12-24 07:08:53.291  3912  4107 I LAQTA   : LAB e2_4kKeep ms=10572 dur=1973 size=2672290 wh=1920x1080 frames=60 vconv=1 opt=0 enc=c2.android.avc.encoder progress=100
+12-24 07:08:53.295  3912  3912 I TransformerInternal: Init 3ce3a16 [AndroidXMedia3/1.11.0] [emu64xa, sdk_gphone64_x86_64, Google, 34]
+12-24 07:08:53.343  3912 10763 I TransformerInternal: Release 3ce3a16 [AndroidXMedia3/1.11.0] [emu64xa, sdk_gphone64_x86_64, Google, 34] [media3.common, media3.transformer, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor, media3.effect]
+12-24 07:08:53.360  3912 10764 W TransformerInternal: Export error after export ended
+12-24 07:08:53.360  3912 10764 W TransformerInternal:   androidx.media3.transformer.ExportException: Codec exception: CodecInfo{type=VideoDecoder, configurationFormat={max-bitrate=3422994, exo-pixel-width-height-ratio-float=1.0, sar-width=1, allow-frame-drop=0, mime=video/hevc, bitrate=3422994, language=und, color-standard=6, color-transfer=7, sar-height=1, is-autoselect=0, is-default=0, color-range=2, frame-rate=30.0, max-input-size=38002, rotation-degrees=0, height=1080, track-id=1, is-forced-subtitle=0, level=1024, profile=2, codecs-string=hvc1.2.4.L120.90, encoder-delay=0, width=1920, encoder-padding=0, csd-0=java.nio.HeapByteBuffer[pos=0 lim=2424 cap=2424]}, name=c2.goldfish.hevc.decoder}
+12-24 07:08:53.360  3912 10764 W TransformerInternal:       at androidx.media3.transformer.DefaultCodec.createExportException(DefaultCodec.java:487)
+12-24 07:08:53.360  3912 10764 W TransformerInternal:       at androidx.media3.transformer.DefaultCodec.<init>(DefaultCodec.java:163)
+12-24 07:08:53.360  3912 10764 W TransformerInternal:       at androidx.media3.transformer.DefaultDecoderFactory.createCodecFromDecoderInfos(DefaultDecoderFactory.java:403)
+12-24 07:08:53.360  3912 10764 W TransformerInternal:       at androidx.media3.transformer.DefaultDecoderFactory.createCodecForMediaFormat(DefaultDecoderFactory.java:364)
+12-24 07:08:53.360  3912 10764 W TransformerInternal:       at androidx.media3.transformer.DefaultDecoderFactory.createForVideoDecoding(DefaultDecoderFactory.java:310)
+12-24 07:08:53.360  3912 10764 W TransformerInternal:       at androidx.media3.transformer.DefaultDecoderFactory.createForVideoDecoding(DefaultDecoderFactory.java:55)
+12-24 07:08:53.360  3912 10764 W TransformerInternal:       at androidx.media3.transformer.CapturingDecoderFactory.createForVideoDecoding(CapturingDecoderFactory.java:50)
+12-24 07:08:53.360  3912 10764 W TransformerInternal:       at androidx.media3.transformer.ExoAssetLoaderVideoRenderer.initDecoder(ExoAssetLoaderVideoRenderer.java:131)
+12-24 07:08:53.360  3912 10764 W TransformerInternal:       at androidx.media3.transformer.ExoAssetLoaderBaseRenderer.readInputFormatAndInitDecoderIfNeeded(ExoAssetLoaderBaseRenderer.java:251)
+12-24 07:08:53.360  3912 10764 W TransformerInternal:       at androidx.media3.transformer.ExoAssetLoaderBaseRenderer.render(ExoAssetLoaderBaseRenderer.java:101)
+12-24 07:08:53.360  3912 10764 W TransformerInternal:       at androidx.media3.exoplayer.RendererHolder.render(RendererHolder.java:418)
+12-24 07:08:53.360  3912 10764 W TransformerInternal:       at androidx.media3.exoplayer.ExoPlayerImplInternal.doSomeWork(ExoPlayerImplInternal.java:1484)
+12-24 07:08:53.360  3912 10764 W TransformerInternal:       at androidx.media3.exoplayer.ExoPlayerImplInternal.handleMessage(ExoPlayerImplInternal.java:765)
+12-24 07:08:53.360  3912 10764 W TransformerInternal:       at android.os.Handler.dispatchMessage(Handler.java:102)
+12-24 07:08:53.360  3912 10764 W TransformerInternal:       at android.os.Looper.loopOnce(Looper.java:205)
+12-24 07:08:53.360  3912 10764 W TransformerInternal:       at android.os.Looper.loop(Looper.java:294)
+12-24 07:08:53.360  3912 10764 W TransformerInternal:       at android.os.HandlerThread.run(HandlerThread.java:67)
+12-24 07:08:53.360  3912 10764 W TransformerInternal:   Caused by: java.lang.IllegalArgumentException: The surface has been released
+12-24 07:08:53.360  3912 10764 W TransformerInternal:       at android.media.MediaCodec.native_configure(Native Method)
+12-24 07:08:53.360  3912 10764 W TransformerInternal:       at android.media.MediaCodec.configure(MediaCodec.java:2332)
+12-24 07:08:53.360  3912 10764 W TransformerInternal:       at android.media.MediaCodec.configure(MediaCodec.java:2248)
+12-24 07:08:53.360  3912 10764 W TransformerInternal:       at androidx.media3.transformer.DefaultCodec.configureCodec(DefaultCodec.java:510)
+12-24 07:08:53.360  3912 10764 W TransformerInternal:       at androidx.media3.transformer.DefaultCodec.<init>(DefaultCodec.java:126)
+12-24 07:08:53.360  3912 10764 W TransformerInternal:       ... 15 more
+12-24 07:08:53.362  3912  4107 I LAQTA   : LAB f1_hdrGl FAILED=Video frame processing error cause=androidx.media3.common.util.GlUtil$GlException: ERROR: 0:35: 'GL_EXT_YUV_target' : extension is not supported
+12-24 07:08:53.362  3912  4107 I LAQTA   : ERROR: 0:37: 'uTexSampler' : syntax error 
+12-24 07:08:53.362  3912  4107 I LAQTA   : , source: 
+12-24 07:08:53.362  3912  4107 I LAQTA   : #version 300 es
+12-24 07:08:53.362  3912  4107 I LAQTA   : // Copyright 2022 The Android Open Source Project
+12-24 07:08:53.362  3912  4107 I LAQTA   : //
+12-24 07:08:53.362  3912  4107 I LAQTA   : // Licensed under the Apache License, Version 2.0 (the "License");
+12-24 07:08:53.362  3912  4107 I LAQTA   : // you may not use this file except in compliance with the License.
+12-24 07:08:53.362  3912  4107 I LAQTA   : // You may obtain a copy of the License at
+12-24 07:08:53.362  3912  4107 I LAQTA   : //
+12-24 07:08:53.362  3912  4107 I LAQTA   : //      http://www.apache.org/licenses/LICENSE-2.0
+12-24 07:08:53.362  3912  4107 I LAQTA   : //
+12-24 07:08:53.362  3912  4107 I LAQTA   : // Unless required by applicable law or agreed to in writing, software
+12-24 07:08:53.362  3912  4107 I LAQTA   : // distributed under the License is distributed on an "AS IS" BASIS,
+12-24 07:08:53.362  3912  4107 I LAQTA   : // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+12-24 07:08:53.362  3912  4107 I LAQTA   : // See the License for the specific language governing permissions and
+12-24 07:08:53.362  3912  4107 I LAQTA   : // limitations under the License.
+12-24 07:08:53.362  3912  4107 I LAQTA   : 
+12-24 07:08:53.362  3912  4107 I LAQTA   : // ES 3 fragment shader that:
+12-24 07:08:53.362  3912  4107 I LAQTA   : // 1. Samples electrical (HLG or PQ) BT.2020 YUV from an external texture with
+12-24 07:08:53.362  3912  4107 I LAQTA   : //    uTexSampler, where the sampler uses the EXT_YUV_target extension specified
+12-24 07:08:53.362  3912  4107 I LAQTA   : //    at
+12-24 07:08:53.362  3912  4107 I LAQTA   : //    https://www.khronos.org/registry/OpenGL/extensions/EXT/EXT_YUV_target.txt,
+12-24 07:08:53.362  3912  4107 I LAQTA   : // 2. Applies a YUV to RGB conversion using the specified color transform
+12-24 07:08:53.362  3912  4107 I LAQTA   : //    uYuvToRgbColorTransform, yielding electrical (HLG or PQ) BT.2020 RGB,
+12-24 07:08:53.362  3912  4107 I LAQTA   : // 3. Applies an EOTF based on uInputColorTransfer, yielding optical linear
+12-24 07:08:53.362  3912  4107 I LAQTA   : //    BT.2020 RGB.
+12-24 07:08:53.362  3912  4107 I LAQTA   : // 4. Optionally applies a BT2020 to BT709 OOTF, if OpenGL tone-mapping is
+12-24 07:08:53.362  3912  4107 I LAQTA   : //    requested via uApplyHdrToSdrToneMapping.
+12-24 07:08:53.362  3912  4107 I LAQTA   : // 5. Applies a 4x4 RGB color matrix to change the pixel colors.
+12-24 07:08:53.362  3912  4107 I LAQTA   : // 6. Outputs as requested by uOutputColorTransfer. Use COLOR_TRANSFER_LINEAR
+12-24 07:08:53.362  3912  4107 I LAQTA   : //    for outputting to intermediate shaders, or COLOR_TRANSFER_ST2084 /
+12-24 07:08:53.362  3912  4107 I LAQTA   : //    COLOR_TRANSFER_HLG to output electrical colors via an OETF (e.g. to an
+12-24 07:08:53.362  3912  4107 I LAQTA   : //    encoder).
+12-24 07:08:53.362  3912  4107 I LAQTA   : // The output will be red or blue if an error has occurred.
+12-24 07:08:53.362  3912  4107 I LAQTA   : 
+12-24 07:08:53.362  3912  4107 I LAQTA   : #extension GL_OES_EGL_image_external : require
+12-24 07:08:53.362  3912  4107 I LAQTA   : #extension GL_EXT_YUV_target : require
+12-24 07:08:53.362  3912  4107 I LAQTA   : precision mediump float;
+12-24 07:08:53.362  3912  4107 I LAQTA   : uniform __samplerExternal2DY2YEXT uTexSampler;
+12-24 07:08:53.362  3912  4107 I LAQTA   : uniform mat3 uYuvToRgbColorTransform;
+12-24 07:08:53.362  3912  4107 I LAQTA   : uniform mat4 uRgbMatrix;
+12-24 07:08:53.362  3912  4107 I LAQTA   : // C.java#ColorTransfer value.
+12-24 07:08:53.362  3912  4107 I LAQTA   : // Only COLOR_TRANSFER_ST2084 and COLOR_TRANSFER_HLG are allowed.
+12-24 07:08:53.362  3912  4107 I LAQTA   : uniform int uInputColorTransfer;
+12-24 07:08:53.362  3912  4107 I LAQTA   : uniform int uApplyHdrToSdrToneMapping;
+12-24 07:08:53.362  3912  4107 I LAQTA   : // C.java#ColorTransfer value.
+12-24 07:08:53.362  3912  4107 I LAQTA   : // Only COLOR_TRANSFER_LINEAR, COLOR_TRANSFER_GAMMA_2_2, COLOR_TRANSFER_ST2084,
+12-24 07:08:53.362  3912  4107 I LAQTA   : // and COLOR_TRANSFER_HLG are allowed.
+12-24 07:08:53.362  3912  4107 I LAQTA   : uniform int uOutputColorTransfer;
+12-24 07:08:53.362  3912  4107 I LAQTA   : in vec2 vTexSamplingCoord;
+12-24 07:08:53.362  3912  4107 I LAQTA   : out vec4 outColor;
+12-24 07:08:53.362  3912  4107 I LAQTA   : 
+12-24 07:08:53.362  3912  4107 I LAQTA   : // LINT.IfChange(color_transfer)
+12-24 07:08:53.362  3912  4107 I LAQTA   : const int COLOR_TRANSFER_LINEAR = 1;
+12-24 07:08:53.362  3912  4107 I LAQTA   : const int COLOR_TRANSFER_GAMMA_2_2 = 10;
+12-24 07:08:53.362  3912  4107 I LAQTA   : const int COLOR_TRANSFER_ST2084 = 6;
+12-24 07:08:53.362  3912  4107 I LAQTA   : const int COLOR_TRANSFER_HLG = 7;
+12-24 07:08:53.362  3912  4107 I LAQTA   : // LINT.ThenChange(../../../../../common/src/main/java/androidx/media3/common/C.java:color_transfer)
+12-24 07:08:53.362  3912  4107 I LAQTA   : 
+12-24 07:08:53.362  3912  4107 I LAQTA   : // Matrix values based on computeXYZMatrix(BT2020Primaries, BT2020WhitePoint)
+12-24 07:08:53.362  3912  4107 I LAQTA   : // https://cs.android.com/android/platform/superproject/+/master:frameworks/base/libs/hwui/utils/HostColorSpace.cpp;l=200-232;drc=86bd214059cd6150304888a285941bf74af5b687
+12-24 07:08:53.362  3912  4107 I LAQTA   : const mat3 RGB_BT2020_TO_XYZ =
+12-24 07:08:53.362  3912  4107 I LAQTA   :     mat3(0.63695805f, 0.26270021f, 0.00000000f, 0.14461690f, 0.67799807f,
+12-24 07:08:53.362  3912  4107 I LAQTA   :          0.02807269f, 0.16888098f, 0.05930172f, 1.06098506f);
+12-24 07:08:53.362  3912  4107 I LAQTA   : // Matrix values based on computeXYZMatrix(BT709Primaries, BT709WhitePoint)
+12-24 07:08:53.362  3912  4107 I LAQTA   : const mat3 XYZ_TO_RGB_BT709 =
+12-24 07:08:53.362  3912  4107 I LAQTA   :     mat3(3.24096994f, -0.96924364f, 0.05563008f, -1.53738318f, 1.87596750f,
+12-24 07:08:53.362  3912  4107 I LAQTA   :          -0.20397696f, -0.49861076f, 0.04155506f, 1.05697151f);
+12-24 07:08:53.362  3912  4107 I LAQTA   : 
+12-24 07:08:53.362  3912  4107 I LAQTA   : // Output colors for an obviously visible error.
+12-24 07:08:53.362  3912  4107 I LAQTA   : const vec3 ERROR_COLOR_RED = vec3(1.0, 0.0, 0.0);
+12-24 07:08:53.362  3912  4107 I LAQTA   : const vec3 ERROR_COLOR_GREEN = vec3(0.0, 1.0, 0.0);
+12-24 07:08:53.362  3912  4107 I LAQTA   : const vec3 ERROR_COLOR_BLUE = vec3(0.0, 0.0, 1.0);
+12-24 07:08:53.362  3912  4107 I LAQTA   : 
+12-24 07:08:53.362  3912  4107 I LAQTA   : // BT.2100 / BT.2020 HLG EOTF for one channel.
+12-24 07:08:53.362  3912  4107 I LAQTA   : highp float hlgEotfSingleChannel(highp float hlgChannel) {
+12-24 07:08:53.362  3912  4107 I LAQTA   :   // Specification:
+12-24 07:08:53.362  3912  4107 I LAQTA   :   // https://www.khronos.org/registry/DataFormat/specs/1.3/dataformat.1.3.inline.html#TRANSFER_HLG
+12-24 07:08:53.362  3912  4107 I LAQTA   :   // Reference implementation:
+12-24 07:08:53.362  3912  4107 I LAQTA   :   // https://cs.android.com/android/platform/superproject/+/master:frameworks/native/libs/renderengine/gl/ProgramCache.cpp;l=265-279;drc=de09f10aa504fd8066370591a00c9ff1cafbb7fa
+12-24 07:08:53.362  3912  4107 I LAQTA   :   const highp float a = 0.17883277;
+12-24 07:08:53.362  3912  4107 I LAQTA   :   const highp float b = 0.28466892;
+12-24 07:08:53.362  3912  4107 I LAQTA   :   const highp float c = 0.55991073;
+12-24 07:08:53.362  3912  4107 I LAQTA   :   return hlgChannel <= 0.5 ? hlgChannel * hlgChannel / 3.0
+12-24 07:08:53.362  3912  4107 I LAQTA   :                            : (b + exp((hlgChannel - c) / a)) / 12.0;
+12-24 07:08:53.362  3912  4107 I LAQTA   : }
+12-24 07:08:53.362  3912  4107 I LAQTA   : 
+12-24 07:08:53.362  3912  4107 I LAQTA   : // BT.2100 / BT.2020 HLG EOTF.
+12-24 07:08:53.362  3912  4107 I LAQTA   : highp vec3 hlgEotf(highp vec3 hlgColor) {
+12-24 07:08:53.362  3912  4107 I LAQTA   :   return vec3(hlgEotfSingleChannel(hlgColor.r),
+12-24 07:08:53.362  3912  4107 I LAQTA   :               hlgEotfSingleChannel(hlgColor.g),
+12-24 07:08:53.362  3912  4107 I LAQTA   :               hlgEotfSingleChannel(hlgColor.b));
+12-24 07:08:53.362  3912  4107 I LAQTA   : }
+12-24 07:08:53.362  3912  4107 I LAQTA   : 
+12-24 07:08:53.362  3912  4107 I LAQTA   : // BT.2100 / BT.2020 PQ EOTF.
+12-24 07:08:53.362  3912  4107 I LAQTA   : highp vec3 pqEotf(highp vec3 pqColor) {
+12-24 07:08:53.362  3912  4107 I LAQTA   :   // Specification:
+12-24 07:08:53.362  3912  4107 I LAQTA   :   // https://registry.khronos.org/DataFormat/specs/1.3/dataformat.1.3.inline.html#TRANSFER_PQ
+12-24 07:08:53.362  3912  4107 I LAQTA   :   // Reference implementation:
+12-24 07:08:53.362  3912  4107 I LAQTA   :   // https://cs.android.com/android/platform/superproject/+/master:frameworks/native/libs/renderengine/gl/ProgramCache.cpp;l=250-263;drc=de09f10aa504fd8066370591a00c9ff1cafbb7fa
+12-24 07:08:53.362  3912  4107 I LAQTA   :   const highp float m1 = (2610.0 / 16384.0);
+12-24 07:08:53.362  3912  4107 I LAQTA   :   const highp float m2 = (2523.0 / 4096.0) * 128.0;
+12-24 07:08:53.362  3912  4107 I LAQTA   :   const highp float c1 = (3424.0 / 4096.0);
+12-24 07:08:53.362  3912  4107 I LAQTA   :   const highp float c2 = (2413.0 / 4096.0) * 32.0;
+12-24 07:08:53.362  3912  4107 I LAQTA   :   const highp float c3 = (2392.0 / 4096.0) * 32.0;
+12-24 07:08:53.362  3912  4107 I LAQTA   : 
+12-24 07:08:53.362  3912  4107 I LAQTA   :   highp vec3 temp = pow(clamp(pqColor, 0.0, 1.0), 1.0 / vec3(m2));
+12-24 07:08:53.362  3912  4107 I LAQTA   :   temp = max(temp - c1, 0.0) / (c2 - c3 * temp);
+12-24 07:08:53.362  3912  4107 I LAQTA   :   return pow(temp, 1.0 / vec3(m1));
+12-24 07:08:53.362  3912  4107 I LAQTA   : }
+12-24 07:08:53.362  3912  4107 I LAQTA   : 
+12-24 07:08:53.362  3912  4107 I LAQTA   : // Applies the appropriate EOTF to convert nonlinear electrical values to linear
+12-24 07:08:53.362  3912  4107 I LAQTA   : // optical values. Input and output are both normalized to [0, 1].
+12-24 07:08:53.362  3912  4107 I LAQTA   : highp vec3 applyEotf(highp vec3 electricalColor) {
+12-24 07:08:53.362  3912  4107 I LAQTA   :   if (uInputColorTransfer == COLOR_TRANSFER_ST2084) {
+12-24 07:08:53.362  3912  4107 I LAQTA   :     return pqEotf(electricalColor);
+12-24 07:08:53.362  3912  4107 I LAQTA   :   } else if (uInputColorTransfer == COLOR_TRANSFER_HLG) {
+12-24 07:08:53.362  3912  4107 I LAQTA   :     return hlgEotf(electricalColor);
+12-24 07:08:53.362  3912  4107 I LAQTA   :   } else {
+12-24 07:08:53.362  3912  4107 I LAQTA   :     return ERROR_COLOR_RED;
+12-24 07:08:53.362  3912  4107 I LAQTA   :   }
+12-24 07:08:53.362  3912  4107 I LAQTA   : }
+12-24 07:08:53.362  3912  4107 I LAQTA   : 
+12-24 07:08:53.362  3912  4107 I LAQTA   : // Apply the HLG BT2020 to BT709 OOTF.
+12-24 07:08:53.362  3912  4107 I LAQTA   : highp vec3 applyHlgBt2020ToBt709Ootf(highp vec3 linearRgbBt2020) {
+12-24 07:08:53.362  3912  4107 I LAQTA   :   // Reference ("HLG Reference OOTF" section):
+12-24 07:08:53.362  3912  4107 I LAQTA   :   // https://www.itu.int/dms_pubrec/itu-r/rec/bt/R-REC-BT.2100-2-201807-I!!PDF-E.pdf
+12-24 07:08:53.362  3912  4107 I LAQTA   :   // hlgGamma is 1.2 + 0.42 * log10(nominalPeakLuminance/1000);
+12-24 07:08:53.362  3912  4107 I LAQTA   :   // nominalPeakLuminance was selected to use a 500 as a typical value, used
+12-24 07:08:53.362  3912  4107 I LAQTA   :   // in
+12-24 07:08:53.362  3912  4107 I LAQTA   :   // https://cs.android.com/android/platform/superproject/+/master:frameworks/native/libs/tonemap/tonemap.cpp;drc=7a577450e536aa1e99f229a0cb3d3531c82e8a8d;l=62,
+12-24 07:08:53.362  3912  4107 I LAQTA   :   // b/199162498#comment35, and
+12-24 07:08:53.362  3912  4107 I LAQTA   :   // https://www.microsoft.com/applied-sciences/uploads/projects/investigation-of-hdr-vs-tone-mapped-sdr/investigation-of-hdr-vs-tone-mapped-sdr.pdf.
+12-24 07:08:53.362  3912  4107 I LAQTA   :   const float hlgGamma = 1.0735674018211279;
+12-24 07:08:53.362  3912  4107 I LAQTA   : 
+12-24 07:08:53.362  3912  4107 I LAQTA   :   vec3 linearXyz = RGB_BT2020_TO_XYZ * linearRgbBt2020;
+12-24 07:08:53.362  3912  4107 I LAQTA   :   linearXyz = linearXyz * pow(linearXyz[1], hlgGamma - 1.0);
+12-24 07:08:53.362  3912  4107 I LAQTA   :   vec3 linearRgbBt709 = clamp((XYZ_TO_RGB_BT709 * linearXyz), 0.0, 1.0);
+12-24 07:08:53.362  3912  4107 I LAQTA   :   return linearRgbBt709;
+12-24 07:08:53.362  3912  4107 I LAQTA   : }
+12-24 07:08:53.362  3912  4107 I LAQTA   : 
+12-24 07:08:53.362  3912  4107 I LAQTA   : // Apply the PQ BT2020 to BT709 OOTF.
+12-24 07:08:53.362  3912  4107 I LAQTA   : highp vec3 applyPqBt2020ToBt709Ootf(highp vec3 linearRgbBt2020) {
+12-24 07:08:53.362  3912  4107 I LAQTA   :   // Reference implementation:
+12-24 07:08:53.362  3912  4107 I LAQTA   :   // https://cs.android.com/android/platform/superproject/main/+/main:frameworks/native/libs/renderengine/gl/ProgramCache.cpp;l=343-397;drc=1b988a4ee33de9cab9740ddc1ee70b1734c8e622
+12-24 07:08:53.362  3912  4107 I LAQTA   :   // Constants x0 and y0 from the reference implementation are set to 0 in this
+12-24 07:08:53.362  3912  4107 I LAQTA   :   // implementation.
+12-24 07:08:53.362  3912  4107 I LAQTA   :   const float pqMaxLuminance = 10000.0;
+12-24 07:08:53.362  3912  4107 I LAQTA   :   const float sdrMaxLuminance = 500.0;
+12-24 07:08:53.362  3912  4107 I LAQTA   : 
+12-24 07:08:53.362  3912  4107 I LAQTA   :   // Default value mastering luminance based on experimentation, and as a common
+12-24 07:08:53.362  3912  4107 I LAQTA   :   // industry value.
+12-24 07:08:53.362  3912  4107 I LAQTA   :   // Also happens to match Netflix's minimum HDR mastering guidelines:
+12-24 07:08:53.362  3912  4107 I LAQTA   :   // https://partnerhelp.netflixstudios.com/hc/en-us/articles/360000599948-Dolby-Vision-HDR-Mastering-Guidelines
+12-24 07:08:53.362  3912  4107 I LAQTA   :   //
+12-24 07:08:53.362  3912  4107 I LAQTA   :   // TODO: b/314971953 - Use max_display_mastering_luminance from
+12-24 07:08:53.362  3912  4107 I LAQTA   :   //  ColorInfo.hdrStaticInfo in the bitstream instead.
+12-24 07:08:53.362  3912  4107 I LAQTA   :   const float maxMasteringLuminance = 1000.0;
+12-24 07:08:53.362  3912  4107 I LAQTA   : 
+12-24 07:08:53.362  3912  4107 I LAQTA   :   const float maxInputLuminance = maxMasteringLuminance;
+12-24 07:08:53.362  3912  4107 I LAQTA   :   const float maxOutputLuminance = sdrMaxLuminance;
+12-24 07:08:53.362  3912  4107 I LAQTA   : 
+12-24 07:08:53.362  3912  4107 I LAQTA   :   linearRgbBt2020 = linearRgbBt2020 * pqMaxLuminance;  // Scale luminance.
+12-24 07:08:53.362  3912  4107 I LAQTA   :   float nits = linearRgbBt2020.y;
+12-24 07:08:53.362  3912  4107 I LAQTA   : 
+12-24 07:08:53.362  3912  4107 I LAQTA   :   nits = clamp(nits, 0.0, maxInputLuminance);
+12-24 07:08:53.362  3912  4107 I LAQTA   : 
+12-24 07:08:53.362  3912  4107 I LAQTA   :   // Two control points.
+12-24 07:08:53.362  3912  4107 I LAQTA   :   float x1 = maxOutputLuminance * 0.75;
+12-24 07:08:53.362  3912  4107 I LAQTA   :   float y1 = x1;
+12-24 07:08:53.362  3912  4107 I LAQTA   :   float x2 = x1 + (maxInputLuminance - x1) / 2.0;
+12-24 07:08:53.362  3912  4107 I LAQTA   :   float y2 = y1 + (maxOutputLuminance - y1) * 0.75;
+12-24 07:08:53.362  3912  4107 I LAQTA   : 
+12-24 07:08:53.362  3912  4107 I LAQTA   :   // Horizontal distances between the last three control points.
+12-24 07:08:53.362  3912  4107 I LAQTA   :   float h12 = x2 - x1;
+12-24 07:08:53.362  3912  4107 I LAQTA   :   float h23 = maxInputLuminance - x2;
+12-24 07:08:53.362  3912  4107 I LAQTA   :   // Tangents at the last three control points.
+12-24 07:08:53.362  3912  4107 I LAQTA   :   float m1 = (y2 - y1) / h12;
+12-24 07:08:53.362  3912  4107 I LAQTA   :   float m3 = (maxOutputLuminance - y2) / h23;
+12-24 07:08:53.362  3912  4107 I LAQTA   :   float m2 = (m1 + m3) / 2.0;
+12-24 07:08:53.362  3912  4107 I LAQTA   : 
+12-24 07:08:53.362  3912  4107 I LAQTA   :   if (nits < x1) {
+12-24 07:08:53.362  3912  4107 I LAQTA   :     // Scale [0, x1] to [0, y1] linearly.
+12-24 07:08:53.362  3912  4107 I LAQTA   :     float slope = y1 / x1;
+12-24 07:08:53.362  3912  4107 I LAQTA   :     nits = nits * slope;
+12-24 07:08:53.362  3912  4107 I LAQTA   :   } else if (nits < x2) {
+12-24 07:08:53.362  3912  4107 I LAQTA   :     // Scale [x1, x2] to [y1, y2] using Hermite interpolation.
+12-24 07:08:53.362  3912  4107 I LAQTA   :     float t = (nits - x1) / h12;
+12-24 07:08:53.362  3912  4107 I LAQTA   :     nits = (y1 * (1.0 + 2.0 * t) + h12 * m1 * t) * (1.0 - t) * (1.0 - t) +
+12-24 07:08:53.362  3912  4107 I LAQTA   :            (y2 * (3.0 - 2.0 * t) + h12 * m2 * (t - 1.0)) * t * t;
+12-24 07:08:53.362  3912  4107 I LAQTA   :   } else {
+12-24 07:08:53.362  3912  4107 I LAQTA   :     // Scale [x2, maxInputLuminance] to [y2, maxOutputLuminance] using
+12-24 07:08:53.362  3912  4107 I LAQTA   :     // Hermite interpolation.
+12-24 07:08:53.362  3912  4107 I LAQTA   :     float t = (nits - x2) / h23;
+12-24 07:08:53.362  3912  4107 I LAQTA   :     nits =
+12-24 07:08:53.362  3912  4107 I LAQTA   :         (y2 * (1.0 + 2.0 * t) + h23 * m2 * t) * (1.0 - t) * (1.0 - t) +
+12-24 07:08:53.362  3912  4107 I LAQTA   :         (maxOutputLuminance * (3.0 - 2.0 * t) + h23 * m3 * (t - 1.0)) * t * t;
+12-24 07:08:53.362  3912  4107 I LAQTA   :   }
+12-24 07:08:53.362  3912  4107 I LAQTA   : 
+12-24 07:08:53.362  3912  4107 I LAQTA   :   // linearRgbBt2020.y is greater than 0 and is thus non-zero.
+12-24 07:08:53.362  3912  4107 I LAQTA   :   linearRgbBt2020 = linearRgbBt2020 * (nits / linearRgbBt2020.y);
+12-24 07:08:53.362  3912  4107 I LAQTA   :   linearRgbBt2020 = linearRgbBt2020 / sdrMaxLuminance;  // Normalize luminance.
+12-24 07:08:53.362  3912  4107 I LAQTA   :   vec3 linearRgbBt709 = XYZ_TO_RGB_BT709 * RGB_BT2020_TO_XYZ * linearRgbBt2020;
+12-24 07:08:53.362  3912  4107 I LAQTA   :   return linearRgbBt709;
+12-24 07:08:53.362  3912  4107 I LAQTA   : }
+12-24 07:08:53.362  3912  4107 I LAQTA   : 
+12-24 07:08:53.362  3912  4107 I LAQTA   : highp vec3 applyBt2020ToBt709Ootf(highp vec3 linearRgbBt2020) {
+12-24 07:08:53.362  3912  4107 I LAQTA   :   if (uInputColorTransfer == COLOR_TRANSFER_ST2084) {
+12-24 07:08:53.362  3912  4107 I LAQTA   :     return applyPqBt2020ToBt709Ootf(linearRgbBt2020);
+12-24 07:08:53.362  3912  4107 I LAQTA   :   } else if (uInputColorTransfer == COLOR_TRANSFER_HLG) {
+12-24 07:08:53.362  3912  4107 I LAQTA   :     return applyHlgBt2020ToBt709Ootf(linearRgbBt2020);
+12-24 07:08:53.362  3912  4107 I LAQTA   :   } else {
+12-24 07:08:53.362  3912  4107 I LAQTA   :     return ERROR_COLOR_GREEN;
+12-24 07:08:53.362  3912  4107 I LAQTA   :   }
+12-24 07:08:53.362  3912  4107 I LAQTA   : }
+12-24 07:08:53.362  3912  4107 I LAQTA   : 
+12-24 07:08:53.362  3912  4107 I LAQTA   : // BT.2100 / BT.2020 HLG OETF for one channel.
+12-24 07:08:53.362  3912  4107 I LAQTA   : highp float hlgOetfSingleChannel(highp float linearChannel) {
+12-24 07:08:53.362  3912  4107 I LAQTA   :   // Specification:
+12-24 07:08:53.362  3912  4107 I LAQTA   :   // https://www.khronos.org/registry/DataFormat/specs/1.3/dataformat.1.3.inline.html#TRANSFER_HLG
+12-24 07:08:53.362  3912  4107 I LAQTA   :   // Reference implementation:
+12-24 07:08:53.362  3912  4107 I LAQTA   :   // https://cs.android.com/android/platform/superproject/+/master:frameworks/native/libs/renderengine/gl/ProgramCache.cpp;l=529-543;drc=de09f10aa504fd8066370591a00c9ff1cafbb7fa
+12-24 07:08:53.362  3912  4107 I LAQTA   :   const highp float a = 0.17883277;
+12-24 07:08:53.362  3912  4107 I LAQTA   :   const highp float b = 0.28466892;
+12-24 07:08:53.362  3912  4107 I LAQTA   :   const highp float c = 0.55991073;
+12-24 07:08:53.362  3912  4107 I LAQTA   : 
+12-24 07:08:53.362  3912  4107 I LAQTA   :   return linearChannel <= 1.0 / 12.0 ? sqrt(3.0 * linearChannel)
+12-24 07:08:53.362  3912  4107 I LAQTA   :                                      : a * log(12.0 * linearChannel - b) + c;
+12-24 07:08:53.362  3912  4107 I LAQTA   : }
+12-24 07:08:53.362  3912  4107 I LAQTA   : 
+12-24 07:08:53.362  3912  4107 I LAQTA   : // BT.2100 / BT.2020 HLG OETF.
+12-24 07:08:53.362  3912  4107 I LAQTA   : highp vec3 hlgOetf(highp vec3 linearColor) {
+12-24 07:08:53.362  3912  4107 I LAQTA   :   return vec3(hlgOetfSingleChannel(linearColor.r),
+12-24 07:08:53.362  3912  4107 I LAQTA   :               hlgOetfSingleChannel(linearColor.g),
+12-24 07:08:53.362  3912  4107 I LAQTA   :               hlgOetfSingleChannel(linearColor.b));
+12-24 07:08:53.362  3912  4107 I LAQTA   : }
+12-24 07:08:53.362  3912  4107 I LAQTA   : 
+12-24 07:08:53.362  3912  4107 I LAQTA   : // BT.2100 / BT.2020, PQ / ST2084 OETF.
+12-24 07:08:53.362  3912  4107 I LAQTA   : highp vec3 pqOetf(highp vec3 linearColor) {
+12-24 07:08:53.362  3912  4107 I LAQTA   :   // Specification:
+12-24 07:08:53.362  3912  4107 I LAQTA   :   // https://registry.khronos.org/DataFormat/specs/1.3/dataformat.1.3.inline.html#TRANSFER_PQ
+12-24 07:08:53.362  3912  4107 I LAQTA   :   // Reference implementation:
+12-24 07:08:53.362  3912  4107 I LAQTA   :   // https://cs.android.com/android/platform/superproject/+/master:frameworks/native/libs/renderengine/gl/ProgramCache.cpp;l=514-527;drc=de09f10aa504fd8066370591a00c9ff1cafbb7fa
+12-24 07:08:53.362  3912  4107 I LAQTA   :   const highp float m1 = (2610.0 / 16384.0);
+12-24 07:08:53.362  3912  4107 I LAQTA   :   const highp float m2 = (2523.0 / 4096.0) * 128.0;
+12-24 07:08:53.362  3912  4107 I LAQTA   :   const highp float c1 = (3424.0 / 4096.0);
+12-24 07:08:53.362  3912  4107 I LAQTA   :   const highp float c2 = (2413.0 / 4096.0) * 32.0;
+12-24 07:08:53.362  3912  4107 I LAQTA   :   const highp float c3 = (2392.0 / 4096.0) * 32.0;
+12-24 07:08:53.362  3912  4107 I LAQTA   : 
+12-24 07:08:53.362  3912  4107 I LAQTA   :   highp vec3 temp = pow(linearColor, vec3(m1));
+12-24 07:08:53.362  3912  4107 I LAQTA   :   temp = (c1 + c2 * temp) / (1.0 + c3 * temp);
+12-24 07:08:53.362  3912  4107 I LAQTA   :   return pow(temp, vec3(m2));
+12-24 07:08:53.362  3912  4107 I LAQTA   : }
+12-24 07:08:53.362  3912  4107 I LAQTA   : 
+12-24 07:08:53.362  3912  4107 I LAQTA   : // BT.709 gamma 2.2 OETF for one channel.
+12-24 07:08:53.362  3912  4107 I LAQTA   : float gamma22OetfSingleChannel(highp float linearChannel) {
+12-24 07:08:53.362  3912  4107 I LAQTA   :   // Reference:
+12-24 07:08:53.362  3912  4107 I LAQTA   :   // https://developer.android.com/reference/android/hardware/DataSpace#TRANSFER_GAMMA2_2
+12-24 07:08:53.362  3912  4107 I LAQTA   :   return pow(linearChannel, (1.0 / 2.2));
+12-24 07:08:53.362  3912  4107 I LAQTA   : }
+12-24 07:08:53.362  3912  4107 I LAQTA   : 
+12-24 07:08:53.362  3912  4107 I LAQTA   : // BT.709 gamma 2.2 OETF.
+12-24 07:08:53.362  3912  4107 I LAQTA   : vec3 gamma22Oetf(highp vec3 linearColor) {
+12-24 07:08:53.362  3912  4107 I LAQTA   :   return vec3(gamma22OetfSingleChannel(linearColor.r),
+12-24 07:08:53.362  3912  4107 I LAQTA   :               gamma22OetfSingleChannel(linearColor.g),
+12-24 07:08:53.362  3912  4107 I LAQTA   :               gamma22OetfSingleChannel(linearColor.b));
+12-24 07:08:53.362  3912  4107 I LAQTA   : }
+12-24 07:08:53.362  3912  4107 I LAQTA   : 
+12-24 07:08:53.362  3912  4107 I LAQTA   : // Applies the appropriate OETF to convert linear optical signals to nonlinear
+12-24 07:08:53.362  3912  4107 I LAQTA   : // electrical signals. Input and output are both normalized to [0, 1].
+12-24 07:08:53.362  3912  4107 I LAQTA   : highp vec3 applyOetf(highp vec3 linearColor) {
+12-24 07:08:53.362  3912  4107 I LAQTA   :   if (uOutputColorTransfer == COLOR_TRANSFER_ST2084) {
+12-24 07:08:53.362  3912  4107 I LAQTA   :     return pqOetf(linearColor);
+12-24 07:08:53.362  3912  4107 I LAQTA   :   } else if (uOutputColorTransfer == COLOR_TRANSFER_HLG) {
+12-24 07:08:53.362  3912  4107 I LAQTA   :     return hlgOetf(linearColor);
+12-24 07:08:53.362  3912  4107 I LAQTA   :   } else if (uOutputColorTransfer == COLOR_TRANSFER_GAMMA_2_2) {
+12-24 07:08:53.362  3912  4107 I LAQTA   :     return gamma22Oetf(linearColor);
+12-24 07:08:53.362  3912  4107 I LAQTA   :   } else if (uOutputColorTransfer == COLOR_TRANSFER_LINEAR) {
+12-24 07:08:53.362  3912  4107 I LAQTA   :     return linearColor;
+12-24 07:08:53.362  3912  4107 I LAQTA   :   } else {
+12-24 07:08:53.362  3912  4107 I LAQTA   :     return ERROR_COLOR_BLUE;
+12-24 07:08:53.362  3912  4107 I LAQTA   :   }
+12-24 07:08:53.362  3912  4107 I LAQTA   : }
+12-24 07:08:53.362  3912  4107 I LAQTA   : 
+12-24 07:08:53.362  3912  4107 I LAQTA   : vec3 yuvToRgb(vec3 yuv) {
+12-24 07:08:53.362  3912  4107 I LAQTA   :   const vec3 yuvOffset = vec3(0.0625, 0.5, 0.5);
+12-24 07:08:53.362  3912  4107 I LAQTA   :   return clamp(uYuvToRgbColorTransform * (yuv - yuvOffset), 0.0, 1.0);
+12-24 07:08:53.362  3912  4107 I LAQTA   : }
+12-24 07:08:53.362  3912  4107 I LAQTA   : 
+12-24 07:08:53.362  3912  4107 I LAQTA   : vec3 scaleHdrLuminance(vec3 inputColor) {
+12-24 07:08:53.362  3912  4107 I LAQTA   :   const float PQ_MAX_LUMINANCE = 10000.0;
+12-24 07:08:53.362  3912  4107 I LAQTA   :   const float HLG_MAX_LUMINANCE = 1000.0;
+12-24 07:08:53.362  3912  4107 I LAQTA   :   if (uInputColorTransfer == COLOR_TRANSFER_ST2084) {
+12-24 07:08:53.362  3912  4107 I LAQTA   :     return inputColor * PQ_MAX_LUMINANCE / HLG_MAX_LUMINANCE;
+12-24 07:08:53.362  3912  4107 I LAQTA   :   } else if (uInputColorTransfer == COLOR_TRANSFER_HLG) {
+12-24 07:08:53.362  3912  4107 I LAQTA   :     return inputColor;
+12-24 07:08:53.362  3912  4107 I LAQTA   :   } else {
+12-24 07:08:53.362  3912  4107 I LAQTA   :     return ERROR_COLOR_BLUE;
+12-24 07:08:53.362  3912  4107 I LAQTA   :   }
+12-24 07:08:53.362  3912  4107 I LAQTA   : }
+12-24 07:08:53.362  3912  4107 I LAQTA   : 
+12-24 07:08:53.362  3912  4107 I LAQTA   : void main() {
+12-24 07:08:53.362  3912  4107 I LAQTA   :   vec3 srcYuv = texture(uTexSampler, vTexSamplingCoord).xyz;
+12-24 07:08:53.362  3912  4107 I LAQTA   :   vec3 opticalColorBt2020 = applyEotf(yuvToRgb(srcYuv));
+12-24 07:08:53.362  3912  4107 I LAQTA   :   vec4 opticalColor =
+12-24 07:08:53.362  3912  4107 I LAQTA   :       (uApplyHdrToSdrToneMapping == 1)
+12-24 07:08:53.362  3912  4107 I LAQTA   :           ? vec4(applyBt2020ToBt709Ootf(opticalColorBt2020), 1.0)
+12-24 07:08:53.362  3912  4107 I LAQTA   :           : vec4(scaleHdrLuminance(opticalColorBt2020), 1.0);
+12-24 07:08:53.362  3912  4107 I LAQTA   :   vec4 transformedColors = uRgbMatrix * opticalColor;
+12-24 07:08:53.362  3912  4107 I LAQTA   :   vec3 clampedColors = (uApplyHdrToSdrToneMapping == 1)
+12-24 07:08:53.362  3912  4107 I LAQTA   :                            ? clamp(transformedColors.rgb, 0.0, 1.0)
+12-24 07:08:53.362  3912  4107 I LAQTA   :                            : max(transformedColors.rgb, 0.0);
+12-24 07:08:53.362  3912  4107 I LAQTA   :   outColor = vec4(applyOetf(clampedColors), 1.0);
+12-24 07:08:53.362  3912  4107 I LAQTA   : }
+12-24 07:08:53.371  3912  3912 I TransformerInternal: Init 3ab834e [AndroidXMedia3/1.11.0] [emu64xa, sdk_gphone64_x86_64, Google, 34]
+12-24 07:08:53.427  3912 10772 I TransformerInternal: Release 3ab834e [AndroidXMedia3/1.11.0] [emu64xa, sdk_gphone64_x86_64, Google, 34] [media3.common, media3.transformer, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor, media3.effect]
+12-24 07:08:53.431  3912  4107 I LAQTA   : LAB f2_hdrCodec FAILED=Codec exception: CodecInfo{type=VideoDecoder, configurationFormat={max-bitrate=3422994, exo-pixel-width-height-ratio-float=1.0, sar-width=1, allow-frame-drop=0, mime=video/hevc, bitrate=3422994, language=und, color-standard=6, color-transfer=7, sar-height=1, is-autoselect=0, is-default=0, color-range=2, frame-rate=30.0, max-input-size=38002, rotation-degrees=0, height=1080, track-id=1, is-forced-subtitle=0, level=1024, profile=2, codecs-string=hvc1.2.4.L120.90, encoder-delay=0, width=1920, encoder-padding=0, color-transfer-request=3, csd-0=java.nio.HeapByteBuffer[pos=0 lim=2424 cap=2424]}, name=c2.goldfish.hevc.decoder} cause=java.lang.IllegalArgumentException: Tone-mapping requested but not supported by the decoder.
+12-24 07:08:53.435  3912  3912 I TransformerInternal: Init 2859061 [AndroidXMedia3/1.11.0] [emu64xa, sdk_gphone64_x86_64, Google, 34]
+12-24 07:08:56.704  3912 10781 I TransformerInternal: Release 2859061 [AndroidXMedia3/1.11.0] [emu64xa, sdk_gphone64_x86_64, Google, 34] [media3.common, media3.transformer, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor, media3.effect]
+12-24 07:08:56.731  3912 10782 W TransformerInternal: Export error after export ended
+12-24 07:08:56.731  3912 10782 W TransformerInternal:   androidx.media3.transformer.ExportException: Codec exception: CodecInfo{type=VideoDecoder, configurationFormat={max-bitrate=8006900, exo-pixel-width-height-ratio-float=1.0, sar-width=1, track-id=1, is-forced-subtitle=0, allow-frame-drop=0, level=2048, mime=video/avc, profile=8, bitrate=8006900, language=und, codecs-string=avc1.640028, csd-1=java.nio.HeapByteBuffer[pos=0 lim=8 cap=8], encoder-delay=0, sar-height=1, width=1920, is-autoselect=0, is-default=0, encoder-padding=0, frame-rate=30.0, max-input-size=65687, rotation-degrees=0, height=1080, csd-0=java.nio.HeapByteBuffer[pos=0 lim=31 cap=31]}, name=c2.goldfish.h264.decoder}
+12-24 07:08:56.731  3912 10782 W TransformerInternal:       at androidx.media3.transformer.DefaultCodec.createExportException(DefaultCodec.java:487)
+12-24 07:08:56.731  3912 10782 W TransformerInternal:       at androidx.media3.transformer.DefaultCodec.createExportException(DefaultCodec.java:465)
+12-24 07:08:56.731  3912 10782 W TransformerInternal:       at androidx.media3.transformer.DefaultCodec.maybeDequeueInputBuffer(DefaultCodec.java:197)
+12-24 07:08:56.731  3912 10782 W TransformerInternal:       at androidx.media3.transformer.ExoAssetLoaderBaseRenderer.feedDecoderFromInput(ExoAssetLoaderBaseRenderer.java:305)
+12-24 07:08:56.731  3912 10782 W TransformerInternal:       at androidx.media3.transformer.ExoAssetLoaderBaseRenderer.render(ExoAssetLoaderBaseRenderer.java:112)
+12-24 07:08:56.731  3912 10782 W TransformerInternal:       at androidx.media3.exoplayer.RendererHolder.render(RendererHolder.java:418)
+12-24 07:08:56.731  3912 10782 W TransformerInternal:       at androidx.media3.exoplayer.ExoPlayerImplInternal.doSomeWork(ExoPlayerImplInternal.java:1484)
+12-24 07:08:56.731  3912 10782 W TransformerInternal:       at androidx.media3.exoplayer.ExoPlayerImplInternal.handleMessage(ExoPlayerImplInternal.java:765)
+12-24 07:08:56.731  3912 10782 W TransformerInternal:       at android.os.Handler.dispatchMessage(Handler.java:102)
+12-24 07:08:56.731  3912 10782 W TransformerInternal:       at android.os.Looper.loopOnce(Looper.java:205)
+12-24 07:08:56.731  3912 10782 W TransformerInternal:       at android.os.Looper.loop(Looper.java:294)
+12-24 07:08:56.731  3912 10782 W TransformerInternal:       at android.os.HandlerThread.run(HandlerThread.java:67)
+12-24 07:08:56.731  3912 10782 W TransformerInternal:   Caused by: java.lang.IllegalStateException: Invalid to call at Released state; only valid in executing state
+12-24 07:08:56.731  3912 10782 W TransformerInternal:   
+12-24 07:08:56.731  3912 10782 W TransformerInternal:       at android.media.MediaCodec.native_dequeueInputBuffer(Native Method)
+12-24 07:08:56.731  3912 10782 W TransformerInternal:       at android.media.MediaCodec.dequeueInputBuffer(MediaCodec.java:3139)
+12-24 07:08:56.731  3912 10782 W TransformerInternal:       at androidx.media3.transformer.DefaultCodec.maybeDequeueInputBuffer(DefaultCodec.java:194)
