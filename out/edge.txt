@@ -1,7 +1,7 @@
 
 ly.emad.nasikh.EdgeTest:...........
 
-Time: 249.133
+Time: 226.872
 
 OK (11 tests)
 
