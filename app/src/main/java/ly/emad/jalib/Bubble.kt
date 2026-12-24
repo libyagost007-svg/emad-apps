@@ -203,13 +203,15 @@ fun enqueue(c: Context, inf: Info, kind: Kind, height: Int = 0, from: Int? = nul
         Queue.addAll(c, chosen.map { e ->
             when {
                 e.image -> Job(url = e.url, title = e.title, thumb = e.thumb, site = inf.site, kind = Kind.IMAGE, item = e.index, imageUrl = e.imageUrl)
-                else -> Job(url = e.url, title = e.title, thumb = e.thumb, site = inf.site, kind = kind, height = height, audioFmt = afmt, subs = subs, item = e.index)
+                else -> Job(url = e.url, title = e.title, thumb = e.thumb, site = inf.site, kind = kind, height = height, audioFmt = afmt, subs = subs, item = e.index,
+                    imageUrl = e.imageUrl.takeIf { inf.site == "snapchat" })   // لقطة سناب: ملفها المباشر
             }
         }.reversed())
         Toast.makeText(c, "أُضيف ${chosen.size} للطابور", Toast.LENGTH_SHORT).show()
     } else {
         Queue.add(c, Job(url = inf.url, title = inf.title, thumb = inf.thumb, site = inf.site, kind = kind, height = height, audioFmt = afmt,
-            subs = subs && inf.hasSubs && kind == Kind.VIDEO, from = from, to = to, duration = inf.duration, size = size))
+            subs = subs && inf.hasSubs && kind == Kind.VIDEO, from = from, to = to, duration = inf.duration, size = size,
+            imageUrl = inf.imageUrl.takeIf { inf.site == "snapchat" }))
         Toast.makeText(c, "بدأ التحميل", Toast.LENGTH_SHORT).show()
     }
 }

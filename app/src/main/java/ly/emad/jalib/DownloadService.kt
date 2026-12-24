@@ -163,7 +163,12 @@ class DownloadService : Service() {
             val m = t.message ?: t.toString()
             android.util.Log.w("jalib", "job ${j.id} failed: $m")
             val offline = netState() == null
-            if (Engine.isNetwork(m) && (offline || cur.tries < 30)) {
+            // ملف لقطة سناب انتهى رابطه (موقّع لوقت): نجيبوا رابط جديد من نفس اللقطة ونعاودوا مرة
+            val snapExpired = cur.site == "snapchat" && cur.imageUrl != null && cur.tries <= 1 && Regex("HTTP Error (403|404|410)").containsMatchIn(m)
+            val fresh = if (snapExpired) freshImage(cur) else null
+            if (fresh != null) {
+                Queue.update(j.id) { it.copy(state = St.QUEUED, imageUrl = fresh, msg = "") }
+            } else if (Engine.isNetwork(m) && (offline || cur.tries < 30)) {
                 // نحتفظ بالجزء المحمّل ونكمل منه لما يرجع النت. لما النت طافي ما تتحسبش محاولة
                 val pct = (cur.progress * 100).toInt()
                 Queue.update(j.id) { it.copy(state = St.WAITING, msg = if (pct > 0) "النت قطع عند $pct%، يكمل وحده" else "انقطع الاتصال، سيكمل تلقائيًا", tries = if (offline) 0 else it.tries) }
@@ -186,7 +191,7 @@ class DownloadService : Service() {
             val c = (java.net.URL(link).openConnection() as java.net.HttpURLConnection).apply {
                 connectTimeout = 20_000; readTimeout = 30_000; instanceFollowRedirects = true
                 setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36")
-                setRequestProperty("Referer", "https://www.instagram.com/")
+                setRequestProperty("Referer", if (j.site == "snapchat") "https://www.snapchat.com/" else "https://www.instagram.com/")
             }
             try {
                 val code = c.responseCode

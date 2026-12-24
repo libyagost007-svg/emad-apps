@@ -89,6 +89,8 @@ object Engine {
 
     /** يجلب العنوان والصورة والجودات وأحجامها، أو محتوى القائمة إن كان الرابط قائمة تشغيل. */
     fun info(c: Context, url: String): Info {
+        // قصص سناب: المحرك ما يعرفهاش وسناب يرفضه، نجيبوها بالمتصفح المخفي (Snap.kt)
+        if (Snap.handles(url)) return Snap.info(c, url)
         init(c)
         val r = YoutubeDLRequest(url)
         r.addOption("-J"); r.addOption("--flat-playlist")
@@ -226,8 +228,11 @@ object Engine {
 
     /** يبني طلب التحميل من خيارات المهمة. */
     fun request(c: Context, j: Job, dir: File): YoutubeDLRequest {
-        val r = YoutubeDLRequest(j.url)
-        val name = if (j.kind == Kind.CONVERT) safe(j.title) else "%(title).90B"
+        // سناب: المحرك ياخذ ملف اللقطة نفسه (رابط sc-cdn اللي جبناه من الصفحة)، والاسم من عنوان القصة
+        val snap = j.site == "snapchat" && j.imageUrl != null && j.kind != Kind.IMAGE
+        val r = YoutubeDLRequest(if (snap) j.imageUrl!! else j.url)
+        if (snap) r.addOption("--referer", "https://www.snapchat.com/")
+        val name = if (j.kind == Kind.CONVERT || snap) safe(j.title) else "%(title).90B"
         r.addOption("-o", File(dir, "$name.%(ext)s").absolutePath)
         // فيديو داخل منشور فيه أكثر من حاجة: نجيبوه برقمه
         if (j.item > 0) r.addOption("--playlist-items", j.item.toString()) else r.addOption("--no-playlist")
@@ -273,13 +278,18 @@ object Engine {
                 "هالرابط ما فيهش فيديو ولا صور نقدر نحملوها"
             m.contains("stories", true) && m.contains("instagram", true) -> "قصص إنستقرام تبي دخول. سجّل من الإعدادات ← حسابات المواقع"
             m.contains("Private", true) || m.contains("only available for registered users who follow", true) -> "المنشور خاص، يتشاف بس للي يتابعوا صاحبه"
+            m.contains("SNAP:ended") -> "القصة هذي انتهت. قصص سناب تقعد 24 ساعة بس"
+            m.contains("SNAP:nostory") -> "هالحساب ما عندهش قصة عامة توا، أو قصته للأصحاب بس"
+            m.contains("SNAP:nouser") -> "الحساب هذا مش موجود في سناب، أو الرابط ناقص"
+            m.contains("SNAP:timeout") -> "سناب ما فتحش القصة في الوقت. جرّب مرة ثانية"
             m.contains("Unsupported URL", true) -> "هذا الرابط غير مدعوم أو لا يحتوي فيديو"
             m.contains("Requested format is not available", true) -> "الجودة المطلوبة غير متوفرة"
             m.contains("HTTP Error 404", true) || m.contains("Video unavailable", true) || m.contains("has been removed", true) || m.contains("does not exist", true) || m.contains("not available", true) ->
                 "المقطع انمسح أو مش متاح توا"
-            isNetwork(m) || m.contains("Unable to download", true) || m.contains("Network", true) || m.contains("Connection", true) -> "انقطع الاتصال بالإنترنت"
-            m.contains("DRM", true) -> "المقطع محمي ولا يمكن تحميله"
+            // رفض الموقع (403/429) قبل النت: «Unable to download webpage: HTTP Error 403» مش انقطاع نت (كان يطلع هكي في سناب)
             m.contains("HTTP Error 403", true) || m.contains("HTTP Error 429", true) || m.contains("rate-limit", true) || m.contains("rate limit", true) -> "الموقع رفض الطلب مؤقتًا. جرّب بعد شوي"
+            isNetwork(m) -> "انقطع الاتصال بالإنترنت"
+            m.contains("DRM", true) -> "المقطع محمي ولا يمكن تحميله"
             m.contains("Unable to extract", true) || m.contains("Failed to parse", true) || m.contains("KeyError", true) || m.contains("Traceback", true) ->
                 "الموقع غيّر طريقته. حدّث المحرك من الإعدادات وجرّب من جديد"
             m.contains("لم يُعثر") || m.contains("تعذّر") -> m.trim().lines().last().take(160)
@@ -320,6 +330,7 @@ object Engine {
         val m = msg ?: return false
         return listOf("timed out", "Network is unreachable", "getaddrinfo", "Connection reset", "Connection refused", "Temporary failure",
             "Read timed out", "Remote end closed", "IncompleteRead", "No address associated", "Errno 101", "Errno 7",
-            "Unable to resolve host", "failed to connect", "SocketTimeout", "SSLException", "unexpected end of stream").any { m.contains(it, true) }
+            "Unable to resolve host", "failed to connect", "SocketTimeout", "SSLException", "unexpected end of stream",
+            "ERR_INTERNET_DISCONNECTED", "ERR_NAME_NOT_RESOLVED", "ERR_CONNECTION_", "ERR_TIMED_OUT", "ERR_NETWORK_CHANGED", "ERR_ADDRESS_UNREACHABLE", "ERR_PROXY_CONNECTION_FAILED").any { m.contains(it, true) }
     }
 }
