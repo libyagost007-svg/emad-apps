@@ -63,7 +63,7 @@ import kotlinx.coroutines.launch
     val run = up && ex !is ExportState.Running
     DisposableEffect(run) {
         if (run) { val short = if (Runtime.getRuntime().availableProcessors() >= 8) 720 else 540; vm.preview = Preview(c.applicationContext, vm.live, short) { vm.playing = it.playing; vm.ready = it.ready; vm.viewError = it.error }.also { it.load(true, vm.pos) } }
-        onDispose { vm.preview?.let { vm.pos = it.posMs.coerceAtMost(vm.tl.total); it.release() }; vm.preview = null; vm.playing = false; vm.ready = false }
+        onDispose { vm.preview?.let { vm.pos = it.posMs.coerceAtMost(vm.tl.total); it.release() }; vm.preview = null; vm.playing = false; vm.ready = false; vm.viewError = null }
     }
     LaunchedEffect(vm.playing) { var n = 0; while (vm.playing) { vm.preview?.let { vm.pos = it.posMs; if (n++ % 20 == 0) it.near() }; delay(50) } }
     val act = LocalActivity.current; val awake = vm.playing || hear is Hear.On
