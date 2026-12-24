@@ -113,6 +113,7 @@ jobs:
           - { cls: LoginTest, dir: login }
           - { cls: MusicTest, dir: music }
           - { cls: MusicEdgeTest, dir: music-edge }
+          - { cls: SpeedTest, dir: speed, api: 36 }   # سرعة الجلب: سناب يحتاج متصفح حديث زي SnapTest
     name: "اختبار ${{ matrix.cls }}"
     runs-on: ubuntu-latest
     timeout-minutes: 45

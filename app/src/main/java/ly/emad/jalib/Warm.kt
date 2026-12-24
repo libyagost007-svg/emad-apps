@@ -1,0 +1,99 @@
+package ly.emad.jalib
+
+import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.BufferedReader
+import java.io.BufferedWriter
+import java.io.File
+import java.util.concurrent.atomic.AtomicBoolean
+
+/**
+ * محرك دافي (1.6): في 1.5 كل جلب يشغّل بايثون من الصفر ويحمّل yt-dlp (ثانية أو أكثر قبل ما يبدا يكلم الموقع).
+ * هنا نشغّلوه مرة وحدة لما جالب يكون قدامك، ويستنى الطلبات. لما جالب يروح للخلفية يتسكّر (ما فيش أي شي يشتغل في الخلفية،
+ * والعملية الواقفة تستنى بلا ما تصرف معالج). لو صار فيه أي غلط، الجلب يرجع للطريقة القديمة (عملية جديدة) وحده.
+ */
+object Warm {
+    private const val SCRIPT = """import sys, io, json, contextlib
+sys.path.insert(0, sys.argv[1])
+import yt_dlp
+out = sys.__stdout__
+def run(args):
+    o, e, code = io.StringIO(), io.StringIO(), 0
+    try:
+        with contextlib.redirect_stdout(o), contextlib.redirect_stderr(e):
+            yt_dlp.main(args)
+    except SystemExit as x:
+        code = x.code if isinstance(x.code, int) else (0 if x.code is None else 1)
+    except BaseException as x:
+        code = 1; e.write(repr(x))
+    return {"code": code, "out": o.getvalue(), "err": e.getvalue()}
+run(["--version"])
+out.write("READY\n"); out.flush()
+while True:
+    line = sys.stdin.readline()
+    if not line: break
+    out.write(json.dumps(run(json.loads(line))) + "\n"); out.flush()
+"""
+
+    private var proc: Process? = null
+    private var w: BufferedWriter? = null
+    private var r: BufferedReader? = null
+    @Volatile private var ready = false
+    private val busy = AtomicBoolean(false)
+    private val lock = Any()
+    /** للتجربة: يقفل المحرك الدافي عشان نقيسوا الطريقة القديمة. */
+    @Volatile var disabled = false
+
+    /** يشغّل المحرك الدافي (لو مش شغال). يتنادى في خيط جانبي لما جالب يجي للمقدمة. */
+    fun start(c: Context) {
+        if (disabled) return
+        synchronized(lock) {
+            if (proc?.isAlive == true) return
+            runCatching {
+                Engine.init(c)
+                val lib = File(c.applicationInfo.nativeLibraryDir)
+                val base = File(c.noBackupFilesDir, "youtubedl-android")
+                val pk = File(base, "packages")
+                val py = File(pk, "python")
+                val pb = ProcessBuilder(File(lib, "libpython.so").absolutePath, "-u", "-c", SCRIPT, File(base, "yt-dlp/yt-dlp").absolutePath)
+                pb.environment().apply {
+                    this["LD_LIBRARY_PATH"] = "${py}/usr/lib:${pk}/ffmpeg/usr/lib:${pk}/aria2c/usr/lib"
+                    this["SSL_CERT_FILE"] = "${py}/usr/etc/tls/cert.pem"
+                    this["PATH"] = System.getenv("PATH") + ":" + lib.absolutePath
+                    this["PYTHONHOME"] = "${py}/usr"; this["HOME"] = "${py}/usr"
+                    this["TMPDIR"] = c.cacheDir.absolutePath
+                }
+                pb.redirectError(ProcessBuilder.Redirect.DISCARD)
+                val p = pb.start()
+                proc = p; w = p.outputStream.bufferedWriter(); r = p.inputStream.bufferedReader()
+                ready = false
+                val line = r!!.readLine()
+                ready = line == "READY"
+                if (!ready) stopLocked()
+            }.onFailure { android.util.Log.w("jalib", "warm engine: ${it.message}"); stopLocked() }
+        }
+    }
+
+    fun stop() = synchronized(lock) { stopLocked() }
+    private fun stopLocked() { runCatching { proc?.destroy() }; proc = null; w = null; r = null; ready = false }
+
+    val alive get() = ready && proc?.isAlive == true
+
+    /**
+     * يشغّل أوامر المحرك في العملية الدافية. يرجع null لو مش جاهز أو مشغول (فالجلب يرجع للطريقة العادية).
+     * لو المحرك نفسه رجع خطأ (الموقع رفض مثلًا)، يرمي نفس رسالة الخطأ اللي ترجعها الطريقة العادية.
+     */
+    fun run(args: List<String>): String? {
+        if (disabled || !alive || !busy.compareAndSet(false, true)) return null
+        try {
+            val res = synchronized(lock) {
+                val ww = w ?: return null; val rr = r ?: return null
+                runCatching { ww.write(JSONArray(args).toString()); ww.newLine(); ww.flush(); rr.readLine() }.getOrNull()
+            } ?: run { stop(); return null }
+            val o = JSONObject(res)
+            if (o.optInt("code") != 0) throw RuntimeException(o.optString("err").ifBlank { o.optString("out") })
+            return o.optString("out")
+        } finally { busy.set(false) }
+    }
+}

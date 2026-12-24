@@ -20,19 +20,28 @@ open class SpeedTest : TestKit("speed") {
     private fun site(name: String, url: String, times: Int = 2): Info? {
         var info: Info? = null
         for (k in 1..times) {
-            Speed.last = emptyMap()
+            Speed.last = emptyMap(); Engine.forget()
             var err: String? = null
             val ms = t { runCatching { info = Engine.info(c, url) }.onFailure { err = it.message?.take(120) } }
             val q = info?.let { "q=${it.qualities.size} e=${it.entries.size} img=${it.image}" } ?: "ERR ${err}"
+            got["$name#$k"] = Speed.last
             row("SITE $name #$k wall=$ms ${Speed.last.entries.joinToString(" ") { "${it.key}=${it.value}" }} $q")
         }
+        // الذاكرة القصيرة (1.6): نفس الرابط مرة ثانية
+        runCatching { val ms = t { Engine.info(c, url) }; got["$name#cache"] = Speed.last + ("wall" to ms); row("SITE $name cached wall=$ms ${Speed.last.entries.joinToString(" ") { "${it.key}=${it.value}" }}") }
         return info
     }
 
+    private val got = HashMap<String, Map<String, Long>>()
+
     @Test fun measure() {
         // 1) تشغيل المحرك أول مرة بعد فتح جالب (App.onCreate يبداه في خيط جانبي)
-        row("BUILD ${BuildConfig.VERSION_NAME}")
+        row("BUILD ${BuildConfigVersion.name}")
         row("INIT ms=${t { Engine.init(c) }}")
+        // جالب مفتوح قدامك: المحرك الدافي يشتغل وحده (1.6)
+        launch(); see("جالب", 30000)
+        val wt = t { val e = System.currentTimeMillis() + 20_000; while (!Warm.alive && System.currentTimeMillis() < e) Thread.sleep(100) }
+        row("WARM alive=${Warm.alive} after=${wt}ms")
         // 2) بايثون وحده: تشغيل المحرك بلا أي موقع
         repeat(2) { k -> row("PYTHON #${k + 1} version ms=${t { Engine.version(c) }}") }
         // 3) مواقع حقيقية عامة
@@ -69,6 +78,21 @@ open class SpeedTest : TestKit("speed") {
         val th = Thread { Engine.autoUpdate(c) }; th.start(); Thread.sleep(300)
         site("local-clip-during-update", clipUrl, 1)
         th.join(180_000)
+
+        // ———— حدود ما يرجعش يبطا (اللي في يدنا بس، مش رد الموقع) ————
+        val py = Regex("PYTHON #2 version ms=(\\d+)").find(rows)?.groupValues?.get(1)?.toLong() ?: 0
+        val clip = got["local-clip#2"] ?: emptyMap()
+        assertEquals("المحرك الدافي شغال في الجلب: $clip", 1L, clip["warm"])
+        assertTrue("الجلب الدافي (${clip["total"]}) أسرع من تشغيل بايثون من الصفر ($py)", (clip["total"] ?: Long.MAX_VALUE) < py)
+        val cached = got["local-clip#cache"] ?: emptyMap()
+        assertEquals("نفس الرابط مرة ثانية من الذاكرة: $cached", 1L, cached["cache"]); assertTrue("من الذاكرة فوري: $cached", (cached["wall"] ?: 999) < 100)
+        val upd = got["local-clip-during-update#1"] ?: emptyMap()
+        assertTrue("الجلب ما يستناش تحديث المحرك: $upd", (upd["lock"] ?: Long.MAX_VALUE) < 1000)
+        got.filterKeys { it.startsWith("snap-") && !it.endsWith("cache") }.forEach { (k, m) ->
+            if (m.isNotEmpty() && (m["total"] ?: 0) > 0) { assertEquals("سناب بالطريق السريع: $k $m", 1L, m["fast"]); assertEquals("سناب بلا تنقل: $k $m", 0L, m["steps"]) }
+        }
+        val ui = Regex("draw≈(-?\\d+)").find(rows)?.groupValues?.get(1)?.toLong() ?: 0
+        assertTrue("الرسم بعد ما توصل البيانات: $ui م.ث", ui < 3000)
         assertTrue("نتائج", rows.isNotEmpty())
     }
 }

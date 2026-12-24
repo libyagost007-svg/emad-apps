@@ -64,6 +64,30 @@ object Snap {
     private const val NEXT = "(function(){var x=innerWidth*0.9,y=innerHeight*0.5,e=document.elementFromPoint(x,y);if(!e)return 0;" +
         "['pointerdown','mousedown','pointerup','mouseup','click'].forEach(function(t){e.dispatchEvent(new MouseEvent(t,{bubbles:true,cancelable:true,clientX:x,clientY:y,view:window}))});return 1})()"
 
+    /**
+     * الطريق السريع (1.6): صفحة الحساب نفسها فيها قائمة القصة كاملة (رقم كل لقطة ونوعها ورابط ملفها) في بيانات الصفحة
+     * (self.__next_f)، من غير ما يشتغل أي سكربت ولا تترسم الصفحة. قسناها في كروم: نفس الأرقام اللي يوصلها التنقل لقطة لقطة.
+     * فنحمّلوا ملف الصفحة بس (نمنعوا السكربتات والصور والخطوط والفيديو) ونقروا القائمة: أخف بكثير على نت بطيء،
+     * وما فيش تنقل. لو شكل البيانات تبدل يوم، نرجعوا للطريقة القديمة (التنقل) وحدنا.
+     */
+    private fun listJs(user: String) = """(function(u){try{
+var s=(self.__next_f||[]).map(function(x){return (x&&typeof x[1]==='string')?x[1]:''}).join('');
+if(s.length<1000)return JSON.stringify({err:'nodata'});
+var b=s.toLowerCase().indexOf('"snappathbase":"/@'+u.toLowerCase()+'"');
+if(b<0)return JSON.stringify({nostory:true});
+var a=s.lastIndexOf('"sequence":{"items":[',b);
+if(a<0)return JSON.stringify({err:'noseq'});
+var st=a+'"sequence":{"items":'.length,d=0,i=st,q=false,e=false;
+for(;i<s.length;i++){var c=s[i];if(q){if(e)e=false;else if(c=='\\')e=true;else if(c=='"')q=false;continue}
+if(c=='"')q=true;else if(c=='['||c=='{')d++;else if(c==']'||c=='}'){d--;if(d==0){i++;break}}}
+var it=JSON.parse(s.substring(st,i));
+var t=s.substring(Math.max(0,b-300),b),k=t.lastIndexOf('"title":"'),ti=k>=0?t.substring(k+9,t.indexOf('"',k+9)):'';
+return JSON.stringify({title:ti,items:it.map(function(x){return {k:x.kind||'',id:x.id||'',src:x.src||'',poster:x.posterSrc||''}})});
+}catch(err){return JSON.stringify({err:String(err)})}})('USER')""".replace("USER", user.replace("'", "").replace("\\", ""))
+
+    /** للاختبار: يفرض الطريقة القديمة (التنقل لقطة لقطة) عشان نقارنوا الاثنين. */
+    @Volatile var forceWalk = false
+
     private data class Snapshot(val id: String, val video: String, val image: String, val w: Int, val h: Int, val poster: String)
 
     /**
@@ -93,9 +117,13 @@ object Snap {
         val start = System.currentTimeMillis()
 
         var tPage = 0L; var tFirst = 0L; var steps = 0
+        val fastUser = userOf(url)
+        var fast = !forceWalk && fastUser != null && !url.contains("/spotlight/")
+        var fastTried = false
+        var status = 0
         fun finish(i: Info?, e: String?) { if (done.count == 0L) return; result = i; error = e
             val now = System.currentTimeMillis()
-            Speed.put(mapOf("page" to (if (tPage > 0) tPage - start else -1), "first" to (if (tFirst > 0) tFirst - start else -1), "steps" to steps.toLong(), "total" to now - start))
+            Speed.put(mapOf("fast" to (if (fast) 1L else 0L), "page" to (if (tPage > 0) tPage - start else -1), "first" to (if (tFirst > 0) tFirst - start else -1), "steps" to steps.toLong(), "total" to now - start))
             done.countDown() }
         fun build(): Info {
             val user = userOf(web?.url ?: url) ?: userOf(url) ?: "سناب"
@@ -110,6 +138,34 @@ object Snap {
             }
             return Info(url, "قصة $user (${list.size})", list.first().let { it.image.ifEmpty { it.poster.ifEmpty { null } } }, 0, "snapchat",
                 emptyList(), 0, false, playlist = true, entries = list.mapIndexed { i, s -> entry(i + 1, s) })
+        }
+
+        /** قراءة قائمة القصة من بيانات الصفحة. لو ما نقراتش، نرجعوا للتنقل من غير منع (الصفحة كاملة). */
+        fun fallback(v: WebView) { android.util.Log.w("jalib", "snap fast path failed: $last"); fast = false; got.clear(); v.loadUrl(open.trim()) }
+        fun fastResult(v: WebView, raw: String?) {
+            if (done.count == 0L) return
+            val o = runCatching { JSONObject(JSONObject("{\"v\":$raw}").getString("v")) }.getOrNull()
+            val items = o?.optJSONArray("items")
+            last += " fast=${o?.let { if (items != null) "items:${items.length()}" else if (it.optBoolean("nostory")) "nostory" else it.optString("err") } ?: "null"}"
+            when {
+                items != null && items.length() > 0 -> {
+                    tFirst = System.currentTimeMillis()
+                    for (k in 0 until items.length()) {
+                        val x = items.getJSONObject(k); val id = x.optString("id"); val src = x.optString("src")
+                        if (id.length < 10 || !src.startsWith("http")) continue
+                        val video = x.optString("k") == "video"
+                        got[id] = Snapshot(id, if (video) src else "", if (video) "" else src, 0, 0, x.optString("poster"))
+                    }
+                    title = o?.optString("title") ?: ""
+                    when {
+                        got.isEmpty() -> fallback(v)
+                        wanted != null -> if (wanted in got) { got.keys.retainAll(setOf(wanted)); finish(build(), null) } else finish(null, "SNAP:ended")
+                        else -> finish(build(), null)
+                    }
+                }
+                o != null && o.optBoolean("nostory") -> finish(null, if (wanted != null) "SNAP:ended" else "SNAP:nostory")
+                else -> fallback(v)
+            }
         }
 
         @SuppressLint("SetJavaScriptEnabled")
@@ -135,17 +191,28 @@ object Snap {
                 }
                 override fun onReceivedHttpError(v: WebView?, r: WebResourceRequest?, e: WebResourceResponse?) {
                     if (r?.isForMainFrame != true) return
+                    status = e?.statusCode ?: 0
                     last += " http=${e?.statusCode} on ${r.url}"
                     when (e?.statusCode) {
                         404 -> finish(null, "SNAP:nouser")
                         // رفض: نعاودوا مرة بنسخة كروم حديثة (لو نسخة المتصفح في الجوال قديمة). لو رفض ثاني نقولوا رفض
                         // (onReceivedHttpError ما يجيش مرتين أحياناً، فالاستطلاع يوقف بعد 12 ثانية من الرفض)
-                        403, 429 -> if (!retried) { retried = true; v?.post { v.settings.userAgentString = chromeUa(c, 131); v.loadUrl(open.trim()) } }
+                        403, 429 -> if (!retried) { retried = true; v?.post { fastTried = false; v.settings.userAgentString = chromeUa(c, 131); v.loadUrl(open.trim()) } }
                                     else finish(null, "Snapchat: HTTP Error ${e.statusCode}")
                     }
                     if (e?.statusCode == 403 || e?.statusCode == 429) refusedAt = System.currentTimeMillis()
                 }
                 override fun onPageCommitVisible(v: WebView?, u: String?) { if (tPage == 0L) tPage = System.currentTimeMillis() }
+                override fun onPageStarted(v: WebView?, u: String?, f: android.graphics.Bitmap?) { status = 0 }
+                // الطريق السريع: ملف الصفحة بس، وكل شي ثاني (سكربتات، صور، خطوط، فيديو) ما يتحمّلش
+                override fun shouldInterceptRequest(v: WebView?, r: WebResourceRequest?): WebResourceResponse? =
+                    if (fast && r?.isForMainFrame == false) WebResourceResponse("text/plain", "utf-8", java.io.ByteArrayInputStream(ByteArray(0))) else null
+                override fun onPageFinished(v: WebView?, u: String?) {
+                    if (!fast || fastTried || done.count == 0L || v == null || status >= 400) return
+                    fastTried = true
+                    if (tPage == 0L) tPage = System.currentTimeMillis()
+                    v.evaluateJavascript(listJs(fastUser!!)) { raw -> fastResult(v, raw) }
+                }
                 // روابط تفتح تطبيق سناب: ما نطلعوش
                 override fun shouldOverrideUrlLoading(v: WebView?, r: WebResourceRequest?) = r?.url?.scheme.let { it != "http" && it != "https" }
             }
@@ -162,11 +229,13 @@ object Snap {
                 if (el > timeoutMs) { if (got.isNotEmpty() && wanted == null) finish(build(), null) else finish(null, "SNAP:timeout"); return }
                 // سناب رفض (حتى بعد المحاولة الثانية) وما بان شي: نقولوا رفض بدل ما نستنوا للآخر
                 if (refusedAt > 0 && got.isEmpty() && System.currentTimeMillis() - refusedAt > 12_000) { finish(null, "Snapchat: HTTP Error 403"); return }
+                // الطريق السريع شغال: التنقل ما يبداش إلا لو رجعنا للطريقة القديمة
+                if (fast) { main.postDelayed(this, 500); return }
                 w.evaluateJavascript(JS) { raw ->
                     if (done.count == 0L) return@evaluateJavascript
                     val o = runCatching { JSONObject(JSONObject("{\"v\":$raw}").getString("v")) }.getOrNull()
                     if (o != null) {
-                        title = o.optString("title")
+                        title = o?.optString("title") ?: ""
                         val pageUser = userOf(o.optString("url"))?.lowercase()
                         // بعد آخر لقطة سناب ممكن يفتح قصة حساب ثاني: ما ناخذوهاش
                         val id = idOf(o.optString("url")).takeIf { owner == null || pageUser == null || pageUser == owner }

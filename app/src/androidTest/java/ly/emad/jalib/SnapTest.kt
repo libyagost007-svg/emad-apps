@@ -24,7 +24,7 @@ class SnapTest : TestKit("snap") {
             if (TestHooks.fetches != n) return; note("fetch tap retry $i"); Thread.sleep(500) }
         fail("زر الجلب ما اشتغلش") }
     private fun airplane(on: Boolean) = sh("cmd connectivity airplane-mode ${if (on) "enable" else "disable"}")
-    private fun errOf(u: String): String = runCatching { Engine.info(c, u); "" }.exceptionOrNull()?.message ?: ""
+    private fun errOf(u: String): String = runCatching { Engine.forget(); Engine.info(c, u); "" }.exceptionOrNull()?.message ?: ""
 
     @Test fun real() {
         try {
@@ -60,6 +60,19 @@ class SnapTest : TestKit("snap") {
             val direct = one.imageUrl
             note("share link: ${one.title} image=${one.image} direct=${direct?.take(60)}")
             assertFalse(one.playlist); assertNotNull(direct); assertTrue(direct!!.contains("sc-cdn"))
+            assertEquals("الطريق السريع (قائمة القصة من الصفحة): ${Speed.last} ${Snap.last}", 1L, Speed.last["fast"])
+
+            // 3ب) 1.6: القائمة من بيانات الصفحة لازم تحتوي كل اللي يلقاه التنقل لقطة لقطة (الطريقة القديمة)، وآخر لقطة تنجاب على طول
+            val fastIds = if (s.playlist) s.entries.map { it.url.substringAfterLast('/') } else listOf(id)
+            Snap.forceWalk = true; Engine.forget()
+            val walk = try { runCatching { Engine.info(c, "https://www.snapchat.com/@$user") }.getOrNull() } finally { Snap.forceWalk = false }
+            val walkIds = walk?.let { w -> if (w.playlist) w.entries.map { it.url.substringAfterLast('/') } else emptyList() } ?: emptyList()
+            note("fast=${fastIds.size} walk=${walkIds.size} missing=${walkIds.filter { it !in fastIds }.size} walkSpeed=${Speed.last}")
+            assertTrue("لقطات التنقل كلها في القائمة: ${walkIds.filter { it !in fastIds }}", walkIds.isEmpty() || walkIds.all { it in fastIds })
+            if (fastIds.size > 1) {
+                val lastOne = Engine.info(c, "https://www.snapchat.com/add/$user/${fastIds.last()}?share_id=x")
+                note("last snap (${fastIds.size}): ${Speed.last}"); assertFalse(lastOne.playlist); assertEquals(1L, Speed.last["fast"])
+            }
 
             // 4) التحميل من الشاشة نفسها: لصق رابط المشاركة ← تحميل ← المكتبة
             ins.runOnMainSync { Queue.jobs.clear(); Library.items.clear() }

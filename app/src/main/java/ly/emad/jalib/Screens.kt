@@ -357,7 +357,7 @@ fun SettingsScreen(a: MainActivity) {
                     scope.launch {
                         val r = runCatching { withContext(Dispatchers.IO) { Engine.update(c) } }
                         ver = withContext(Dispatchers.IO) { Engine.version(c) }; updating = false
-                        Toast.makeText(c, r.fold({ if (it.contains("ALREADY")) "المحرك محدَّث بالفعل" else "تم تحديث المحرك" }, { e -> e.message?.takeIf { m -> m.contains("تحميل جارٍ") } ?: "تعذّر التحديث، تأكد من الاتصال بالإنترنت" }), Toast.LENGTH_LONG).show()
+                        Toast.makeText(c, r.fold({ when { it.contains("ALREADY") -> "المحرك محدَّث بالفعل"; it.contains("PENDING") -> "نزل التحديث، وسيُركَّب بعد انتهاء التحميل الجاري"; else -> "تم تحديث المحرك" } }, { e -> e.message?.takeIf { m -> m.contains("تحميل جارٍ") } ?: "تعذّر التحديث، تأكد من الاتصال بالإنترنت" }), Toast.LENGTH_LONG).show()
                     }
                 }
             }
@@ -405,8 +405,8 @@ val sitesList = listOf(
 object Cookies {
     private fun dir(c: Context) = File(c.filesDir, "cookies").apply { mkdirs() }
     fun has(c: Context, k: String) = File(dir(c), "$k.txt").length() > 10
-    fun save(c: Context, k: String, lines: List<String>) { File(dir(c), "$k.txt").writeText(lines.joinToString("\n")); sync(c) }
-    fun remove(c: Context, k: String) { File(dir(c), "$k.txt").delete(); sync(c) }
+    fun save(c: Context, k: String, lines: List<String>) { File(dir(c), "$k.txt").writeText(lines.joinToString("\n")); sync(c); Engine.forget() }
+    fun remove(c: Context, k: String) { File(dir(c), "$k.txt").delete(); sync(c); Engine.forget() }
     /** يبني ملف المحرك من حسابات المواقع (المصدر الثابت). */
     fun sync(c: Context) {
         val all = dir(c).listFiles()?.filter { it.extension == "txt" }?.joinToString("\n") { it.readText() } ?: ""

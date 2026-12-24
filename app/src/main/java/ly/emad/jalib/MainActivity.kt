@@ -83,6 +83,8 @@ class MainActivity : FragmentActivity() {
 
     override fun onStart() {
         super.onStart()
+        // المحرك الدافي: يشتغل وجالب قدامك بس، ويتسكّر في onStop
+        kotlin.concurrent.thread(name = "warm") { Warm.start(this) }
         // حفظ الحالات الجديدة لما يتفتح جالب (لو الخيار شغّال): قراءة مجلد وحدة، بلا شغل في الخلفية
         if (Prefs.statusAuto && Prefs.statusTrees.isNotEmpty()) kotlin.concurrent.thread(name = "statuses") {
             val n = runCatching { Statuses.saveNew(this) }.getOrDefault(0)
@@ -99,10 +101,12 @@ class MainActivity : FragmentActivity() {
         if (key == Prefs.lastClip) return          // نفس الرابط ما نسألوش عليه مرتين
         Prefs.lastClip = key
         offer = urls
+        // نبداو نجيبوا بياناته وهو يقرا السؤال: لما يقول نعم تبان الخيارات على طول (جلب واحد، وبس والتطبيق قدامه)
+        if (urls.size == 1) Engine.prefetch(this, urls[0])
         if (page == null || page == "player") { page = null; tab = 0 }
     }
 
-    override fun onStop() { super.onStop(); if (!isChangingConfigurations) unlocked = false }
+    override fun onStop() { super.onStop(); if (!isChangingConfigurations) { unlocked = false; Warm.stop() } }
 
     /** قفل المكتبة بالبصمة (أو رمز القفل لو ما فيه بصمة). */
     fun unlock(ok: () -> Unit) {

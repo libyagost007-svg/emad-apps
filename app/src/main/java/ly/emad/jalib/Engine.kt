@@ -42,7 +42,8 @@ object Engine {
     private val lock = Any()
     // تحديث المحرك يكتب فوق ملف yt-dlp: ما يصيرش وفي جلب ولا تحميل شغال (كان يطيّح أول جلب بعد فتح جالب)
     private val rw = java.util.concurrent.locks.ReentrantReadWriteLock()
-    fun <T> using(f: () -> T): T { rw.readLock().lock(); try { return f() } finally { rw.readLock().unlock() } }
+    fun <T> using(f: () -> T): T { rw.readLock().lock(); try { return f() } finally { rw.readLock().unlock(); appContext?.let { installPending(it) } } }
+    @Volatile private var appContext: Context? = null
 
     fun init(c: Context) {
         synchronized(lock) {
@@ -61,12 +62,51 @@ object Engine {
         using { YoutubeDL.getInstance().execute(r).out }.trim().lines().last().trim()
     }.getOrDefault("؟")
 
+    /**
+     * تحديث المحرك (1.6): ينزل النسخة الجديدة في ملف جانبي من غير ما يقفل شي، فالجلب والتحميل ما يستنوهش أبدًا
+     * (في 1.5 كان يقفل وهو ينزّل 3 ميقا، وعلى نت بطيء الجلب الأول بعد فتح جالب يستنى دقايق).
+     * التركيب نفسه لحظة (تبديل اسم ملف)، ويصير لما ما فيش جلب ولا تحميل شغال، لأن المحرك يقرا ملفه وهو شغال.
+     */
     fun update(c: Context, waitSec: Long = 60): String {
-        init(c)
-        if (!rw.writeLock().tryLock(waitSec, java.util.concurrent.TimeUnit.SECONDS)) throw IllegalStateException("يوجد تحميل جارٍ، وسيُحدَّث المحرك بعد انتهائه")
+        init(c); appContext = c.applicationContext
+        val sp = c.getSharedPreferences("engine", Context.MODE_PRIVATE)
+        val json = JSONObject(java.net.URL("https://api.github.com/repos/yt-dlp/yt-dlp/releases/latest").openConnection().apply { connectTimeout = 10_000; readTimeout = 15_000 }
+            .getInputStream().use { it.readBytes().decodeToString() })
+        val tag = json.getString("tag_name")
+        val cur = sp.getString("ver", null) ?: YoutubeDL.getInstance().version(c)
+        if (tag == cur && !pendingFile(c).exists()) return "ALREADY_UP_TO_DATE"
+        if (tag != cur) {
+            val assets = json.getJSONArray("assets")
+            val url = (0 until assets.length()).map { assets.getJSONObject(it) }.firstOrNull { it.optString("name") == "yt-dlp" }?.optString("browser_download_url")
+                ?: throw IllegalStateException("لا يوجد ملف للمحرك في الإصدار الجديد")
+            val tmp = File(c.cacheDir, "yt-dlp.download")
+            java.net.URL(url).openConnection().apply { connectTimeout = 10_000; readTimeout = 30_000 }.getInputStream().use { i -> tmp.outputStream().use { i.copyTo(it, 1 shl 16) } }
+            val head = tmp.inputStream().use { val h = ByteArray(2); it.read(h); h }
+            if (tmp.length() < 1_000_000 || head[0] != '#'.code.toByte() || head[1] != '!'.code.toByte()) { tmp.delete(); throw IllegalStateException("ملف المحرك ناقص") }
+            tmp.renameTo(pendingFile(c)); sp.edit().putString("pending", tag).apply()
+        }
+        // التحديث اليدوي يستنى شوية لين يخلص الشغال؛ التلقائي يركّب لما يفضى (آخر جلب أو تحميل)
+        return if (installPending(c, waitSec)) "DONE" else "PENDING"
+    }
+
+    private fun pendingFile(c: Context) = File(c.noBackupFilesDir, "youtubedl-android/yt-dlp.next")
+
+    /** يركّب النسخة اللي نزلت لو ما فيش جلب ولا تحميل شغال. يرجع true لو ركّبها. */
+    fun installPending(c: Context, waitSec: Long = 0): Boolean {
+        val f = pendingFile(c)
+        if (!f.exists()) return false
+        if (!rw.writeLock().tryLock(waitSec, java.util.concurrent.TimeUnit.SECONDS)) return false
         try {
-            val st = synchronized(lock) { YoutubeDL.getInstance().updateYoutubeDL(c.applicationContext) }
-            return st?.name ?: "DONE"
+            if (!f.exists()) return false
+            // المحرك الدافي ماسك الملف القديم: نسكروه، ويرجع يشتغل بالجديد
+            val wasWarm = Warm.alive; Warm.stop()
+            val dir = File(c.noBackupFilesDir, "youtubedl-android/yt-dlp").apply { mkdirs() }
+            if (!f.renameTo(File(dir, "yt-dlp"))) return false
+            if (wasWarm) Thread({ Warm.start(c) }, "warm").start()
+            val sp = c.getSharedPreferences("engine", Context.MODE_PRIVATE)
+            sp.edit().putString("ver", sp.getString("pending", null)).remove("pending").apply()
+            android.util.Log.i("jalib", "engine updated to ${sp.getString("ver", "?")}")
+            return true
         } finally { rw.writeLock().unlock() }
     }
 
@@ -75,7 +115,7 @@ object Engine {
         val sp = c.getSharedPreferences("engine", Context.MODE_PRIVATE)
         if (System.currentTimeMillis() - sp.getLong("upd", 0) < 20 * 3600_000L) return
         // نمسك نفس القفل حتى لا يبدأ تحميل والمحرك يُستبدل
-        runCatching { update(c, waitSec = 5) }.onSuccess { sp.edit().putLong("upd", System.currentTimeMillis()).apply(); android.util.Log.i("jalib", "engine auto-update: $it") }
+        runCatching { update(c, waitSec = 0) }.onSuccess { sp.edit().putLong("upd", System.currentTimeMillis()).apply(); android.util.Log.i("jalib", "engine auto-update: $it") }
             .onFailure { android.util.Log.w("jalib", "engine auto-update failed: ${it.message}") }
     }
 
@@ -93,8 +133,34 @@ object Engine {
         if (ck.length() > 40) r.addOption("--cookies", ck.absolutePath)
     }
 
-    /** يجلب العنوان والصورة والجودات وأحجامها، أو محتوى القائمة إن كان الرابط قائمة تشغيل. */
+    // ذاكرة قصيرة (10 دقايق، في الذاكرة بس): نفس الرابط ما يتجابش مرتين، والجلب المسبق (لما ينسخ رابط) يلقاه جاهز
+    private const val KEEP_MS = 10 * 60_000L
+    private val cache = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, Info>>()
+    private val inflight = java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.FutureTask<Info>>()
+    fun forget() { cache.clear() }
+
+    /** يجيب البيانات مرة وحدة لكل رابط: لو فيه جلب شغال لنفس الرابط (مثلاً جلب مسبق)، يستناه بدل ما يبدا ثاني. */
     fun info(c: Context, url: String): Info {
+        val key = url.trim()
+        cache[key]?.let { (t, i) -> if (System.currentTimeMillis() - t < KEEP_MS) { Speed.put(mapOf("cache" to 1L, "total" to 0L)); return i } else cache.remove(key) }
+        val mine = java.util.concurrent.FutureTask { fetchInfo(c, key) }
+        val task = inflight.putIfAbsent(key, mine) ?: mine
+        if (task === mine) try { mine.run() } finally { inflight.remove(key, mine) }
+        val r = try { task.get() } catch (e: java.util.concurrent.ExecutionException) { throw e.cause ?: e }
+        cache[key] = System.currentTimeMillis() to r
+        if (cache.size > 30) cache.entries.minByOrNull { it.value.first }?.let { cache.remove(it.key) }
+        return r
+    }
+
+    /** جلب مسبق: لما ينسخ رابط ويطلع سؤال «تحميله؟»، نبداو نجيبوا بياناته على طول، فلما يقول نعم تبان الخيارات فورًا. */
+    fun prefetch(c: Context, url: String) {
+        val key = url.trim()
+        if (cache.containsKey(key) || inflight.containsKey(key)) return
+        Thread({ runCatching { info(c.applicationContext, key) } }, "prefetch").start()
+    }
+
+    /** يجلب العنوان والصورة والجودات وأحجامها، أو محتوى القائمة إن كان الرابط قائمة تشغيل. */
+    private fun fetchInfo(c: Context, url: String): Info {
         // قصص سناب: المحرك ما يعرفهاش وسناب يرفضه، نجيبوها بالمتصفح المخفي (Snap.kt)
         if (Snap.handles(url)) return Snap.info(c, url)
         val t0 = System.currentTimeMillis()
@@ -107,12 +173,18 @@ object Engine {
         if (isInstagram(url)) r.addOption("--ignore-no-formats-error")
         common(c, r)
         var tLock = 0L
-        val out = using { tLock = System.currentTimeMillis(); YoutubeDL.getInstance().execute(r).out }
+        var warm = 0L
+        val out = using {
+            tLock = System.currentTimeMillis()
+            // المحرك الدافي لو جاهز (بلا تشغيل بايثون من الصفر)، وإلا الطريقة العادية
+            Warm.run(r.buildCommand() + listOf("--ffmpeg-location", File(c.applicationInfo.nativeLibraryDir, "libffmpeg.so").absolutePath))?.also { warm = 1 }
+                ?: YoutubeDL.getInstance().execute(r).out
+        }
         val tExec = System.currentTimeMillis()
         val line = out.lineSequence().map { it.trim() }.lastOrNull { it.startsWith("{") } ?: throw IllegalStateException("لم يرجع المحرك أي معلومات")
         val res = parse(url, JSONObject(line))
         val tEnd = System.currentTimeMillis()
-        Speed.put(mapOf("init" to tInit - t0, "prep" to 0L, "lock" to tLock - tInit, "exec" to tExec - tLock, "parse" to tEnd - tExec, "total" to tEnd - t0))
+        Speed.put(mapOf("warm" to warm, "init" to tInit - t0, "lock" to tLock - tInit, "exec" to tExec - tLock, "parse" to tEnd - tExec, "total" to tEnd - t0))
         return res
     }
 

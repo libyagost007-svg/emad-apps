@@ -67,6 +67,7 @@ open class TestKit(dirName: String) {
     fun fresh() {
         androidx.test.uiautomator.Configurator.getInstance().waitForIdleTimeout = 0L
         ins.runOnMainSync { Queue.jobs.clear(); Queue.save(); Library.items.clear(); Library.save() }
+        Engine.forget()
         clip("بداية الاختبار")
         launch(); see("جالب", 30000); Thread.sleep(1500)
     }
