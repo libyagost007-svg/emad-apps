@@ -49,6 +49,8 @@ open class Base {
      */
     fun tapA11y(t: String) {
         obj(t)
+        // التطبيق ما يحسبش ضغطة جاية في نفس ثانية ونص من آخر لمسة لو الشاشة تبدّلت بينهم (Nav.calm)؛ فعل إمكانية الوصول ما فيهش لمسة جديدة
+        Thread.sleep(1700)
         val ua = ins.getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES)
         fun walk(n: android.view.accessibility.AccessibilityNodeInfo?): android.view.accessibility.AccessibilityNodeInfo? {
             if (n == null) return null
