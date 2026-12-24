@@ -31,6 +31,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -61,8 +65,11 @@ val Info = Color(0xFF3F74B5)
 val GoldGrad = Brush.linearGradient(listOf(GoldLight, Gold, GoldDark))
 val GoldEdge = Brush.linearGradient(listOf(Gold.copy(alpha = .75f), Color(0xFFC9D6E3).copy(alpha = .6f), Gold.copy(alpha = .5f)))
 
+/** الواجهة من اليمين لليسار في كل مكان (حتى غطاء البريد اللي ما ياخذش اتجاه التطبيق)، وكل فقرة تاخذ اتجاهها من حروفها:
+ *  العربي من اليمين، والاسم اللاتيني يقعد مرتب وعلى اليمين كمان. */
 @Composable fun Ice(content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalTextStyle provides TextStyle(fontFamily = Tajawal, color = Ink, fontSize = 15.sp, lineHeight = 22.sp), content = content)
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl,
+        LocalTextStyle provides TextStyle(fontFamily = Tajawal, color = Ink, fontSize = 15.sp, lineHeight = 22.sp, textDirection = TextDirection.Content, textAlign = TextAlign.Right), content = content)
 }
 
 /** شاشة ثلجية: عنوان فوق، المحتوى في الوسط، والأزرار تحت قريبة من الإبهام. */

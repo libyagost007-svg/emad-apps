@@ -98,6 +98,14 @@ class MLogicTest {
         val n = MLogic.parseRow(listOf("Omar Example Senior وهذا نص طويل بلا أي فاصل بين أجزائه أبدًا"))!!
         assertEquals("Omar Example Senior", n.sender); assertTrue(n.preview.startsWith("وهذا نص طويل"))
     }
+    @Test fun messageHead() {
+        val (h, b) = MLogic.splitHead(listOf("Huda Example <huda.example@alwaha.test>", "إلى: Emad Example، Omar Example", "نسخة: Sara Example", "السادة،", "نرجو التخويل."), "Huda Example")
+        assertEquals("huda.example@alwaha.test", h.from); assertEquals("Emad Example، Omar Example", h.to); assertEquals("Sara Example", h.cc)
+        assertEquals(listOf("السادة،", "نرجو التخويل."), b)
+        // سطر في نص الرسالة فيه إيميل بعد الرأس ما يتشالش
+        val (_, b2) = MLogic.splitHead(listOf("To: Emad Example", "Hello", "contact omar.example@alwaha.test"), "Huda Example")
+        assertEquals(listOf("Hello", "contact omar.example@alwaha.test"), b2)
+    }
     @Test fun outlookSuggestionsAndFolders() {
         val p = MLogic.parseSuggestion(listOf("Amal Example", "Amal.Example@alwaha.test"))!!
         assertEquals("Amal Example", p.name); assertEquals("amal.example@alwaha.test", p.email)

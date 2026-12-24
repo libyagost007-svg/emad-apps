@@ -215,8 +215,19 @@ class MailTest : Base() {
         // سطر في معاينته فواصل: المرسل والموضوع في مكانهم
         val k = FakeData.msgs.first { it.id == 1 }; val r1 = Mail.rows.first { it.subject == k.subject }; assertEquals(k.from.name, r1.sender); assertTrue(r1.preview.contains("فيه فاصلة"))
         assertFalse("ما فيش مشكلة", Mail.lastProblem != null || Mail.hidden(c))
+        // من اليمين لليسار: العنوان والاسم اللاتيني على اليمين، والعنوان تحت شريط الحالة
+        val sb = c.resources.getIdentifier("status_bar_height", "dimen", "android").let { if (it > 0) c.resources.getDimensionPixelSize(it) else 0 }
+        val title = dev.findObject(androidx.test.uiautomator.By.text("الوارد")).visibleBounds
+        assertTrue("العنوان على اليمين: $title", title.right > dev.displayWidth * 0.6); assertTrue("العنوان تحت شريط الحالة: $title", title.top >= sb)
+        val name = dev.findObject(androidx.test.uiautomator.By.text("Amal Example")).visibleBounds
+        assertTrue("الاسم اللاتيني على اليمين: $name", name.right > dev.displayWidth * 0.6)
         tap("رسالة من Amal Example: تخويل الحركات"); until(15000, "الرسالة ما انفتحتش") { Mail.scr == Mail.S.READ && Mail.lines.isNotEmpty() }
         Thread.sleep(500); shot("state_read"); assertTrue(has("نأمل تخويل الحركات قبل نهاية الدوام."))
+        // المرسل والمستلمين في البطاقة فوق، مش سطور في نص الرسالة
+        assertEquals("amal.example@alwaha.test", Mail.head.from); assertTrue(Mail.head.to.isNotEmpty())
+        assertTrue("الرأس مش في النص", Mail.lines.none { it.contains("@") || it.startsWith("إلى") || it.startsWith("نسخة") })
+        val reply = dev.findObject(androidx.test.uiautomator.By.text("رد")).visibleBounds; val all = dev.findObject(androidx.test.uiautomator.By.text("رد على الكل")).visibleBounds
+        assertTrue("«رد» قبل «رد على الكل» من اليمين", reply.left > all.left)
         tap("أغلق البريد"); gone("✕")
     }
     @Test fun m25_stateRowsNewline() {

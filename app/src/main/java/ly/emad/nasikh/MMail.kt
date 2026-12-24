@@ -71,6 +71,7 @@ object Mail {
     var showFolders by mutableStateOf(false)
     var open by mutableStateOf<MLogic.Row?>(null)
     val lines = mutableStateListOf<String>()
+    var head by mutableStateOf(MLogic.Head())
     // الكتابة
     var kind by mutableStateOf(Kind.NEW)
     val to = mutableStateListOf<String>(); val cc = mutableStateListOf<String>(); val bcc = mutableStateListOf<String>()
@@ -273,7 +274,8 @@ object Mail {
             listOfNotNull(n.text?.toString(), d, Bridge.state(n).takeIf { st -> st.isNotEmpty() && n.text.isNullOrBlank() && d == null })
         } }
         val drop = Bridge.L_REPLY_ALL + Bridge.L_REPLY + Bridge.L_FORWARD + Bridge.L_UP + Bridge.L_MORE + Bridge.L_SEARCH + listOf(r.time, r.sender, r.subject)
-        lines.clear(); lines.addAll(MLogic.bodyLines(all, drop))
+        val (h, b) = MLogic.splitHead(MLogic.bodyLines(all, drop), r.sender)
+        head = h; lines.clear(); lines.addAll(b)
         // أوتلوك ما أظهرش نص الرسالة: نسجلوا شكل الشاشة (بلا أي نص) لـ«افحص أوتلوك»
         if (lines.isEmpty()) SendService.me?.let { s -> runCatching { Probe.under = Probe.capture(s, "رسالة مفتوحة من مِرسال") } }
         learnFrom(all)
@@ -285,7 +287,7 @@ object Mail {
     private suspend fun backToList() {
         if (!Bridge.tap(Bridge.L_UP)) { SendService.me?.let { Bridge.launchInbox(it) } }
         Bridge.until(5000) { !Bridge.isMessage() && Bridge.listNode() != null }
-        delay(300); scr = S.INBOX; open = null; lines.clear(); searchQ = ""; readList()
+        delay(300); scr = S.INBOX; open = null; lines.clear(); head = MLogic.Head(); searchQ = ""; readList()
     }
 
     // ---------- المجلدات ----------
@@ -600,18 +602,29 @@ private fun folderIcon(f: String): ImageVector = when {
         Column(Modifier.weight(1f).padding(horizontal = 18.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Spacer(Modifier.height(4.dp))
             if (r != null) IceCard {
-                Row(verticalAlignment = Alignment.CenterVertically) { Avatar(r.sender, 44); Spacer(Modifier.width(12.dp)); Column { Text(r.sender, fontWeight = FontWeight.Bold, fontSize = 15.sp); Text(r.time, color = Sub, fontSize = 12.sp) } }
+                val h = Mail.head
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Avatar(r.sender, 44); Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(r.sender, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (h.from.isNotEmpty() && h.from != r.sender) Text(h.from, color = Sub, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    Text(r.time, color = Sub, fontSize = 12.sp)
+                }
+                if (h.to.isNotEmpty()) Text("إلى: ${h.to}", color = Sub, fontSize = 12.5.sp, modifier = Modifier.padding(top = 8.dp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (h.cc.isNotEmpty()) Text("نسخة: ${h.cc}", color = Sub, fontSize = 12.5.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             IceCard(fill = Color(0xFFF7FAFD)) {
                 if (Mail.lines.isEmpty()) Text("لم يُظهر أوتلوك نص هذه الرسالة لمِرسال. يمكنك قراءتها في أوتلوك نفسه.", color = Sub, fontSize = 14.sp, lineHeight = 22.sp)
-                Mail.lines.forEach { Text(it, fontSize = 14.5.sp, lineHeight = 24.sp, style = androidx.compose.ui.text.TextStyle(textDirection = TextDirection.Content)) }
+                Mail.lines.forEach { Text(it, fontSize = 14.5.sp, lineHeight = 24.sp, modifier = Modifier.fillMaxWidth()) }
             }
             Text(if (Mail.lines.isEmpty()) "افتح الرسالة في أوتلوك ›" else "الصور والتنسيق الكامل والمرفقات في أوتلوك ›", color = Info, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.press { Mail.end(c, null, outlook = true) }.padding(4.dp))
             Spacer(Modifier.height(8.dp))
         }
         Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 18.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            GoldButton("رد على الكل", Icons.Rounded.ReplyAll, Modifier.weight(1.2f)) { Mail.compose(c, Mail.Kind.REPLY_ALL) }
-            LineButton("رد", Icons.Rounded.Reply, Modifier.weight(1f), Ink) { Mail.compose(c, Mail.Kind.REPLY) }
+            // «رد» هو الزر الذهبي: الرد على الكل يكون باختيار مقصود، مش بالغلط
+            GoldButton("رد", Icons.Rounded.Reply, Modifier.weight(1f)) { Mail.compose(c, Mail.Kind.REPLY) }
+            LineButton("رد على الكل", Icons.Rounded.ReplyAll, Modifier.weight(1.2f), Ink) { Mail.compose(c, Mail.Kind.REPLY_ALL) }
             LineButton("تحويل", Icons.Rounded.Forward, Modifier.weight(1f), Ink) { Mail.compose(c, Mail.Kind.FORWARD) }
         }
     }

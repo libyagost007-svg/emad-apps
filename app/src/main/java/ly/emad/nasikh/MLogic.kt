@@ -208,6 +208,24 @@ object MLogic {
     }
 
     /** نص الرسالة: نشيلوا الأزرار والأسطر اللي عندنا من القايمة، ونقعدوا الباقي بالترتيب. */
+    /** رأس الرسالة المفتوحة: إيميل المرسل، «إلى»، «نسخة». نشيلوهم من النص ونحطوهم في بطاقة فوق. */
+    data class Head(val from: String = "", val to: String = "", val cc: String = "")
+    private val mailRx = Regex("[^\\s<>(),;:]+@[^\\s<>(),;:]+\\.[A-Za-z]{2,}")
+    fun splitHead(lines: List<String>, sender: String): Pair<Head, List<String>> {
+        var h = Head(); val body = ArrayList<String>()
+        fun after(l: String, ws: List<String>) = ws.firstOrNull { l.startsWith(it, true) }?.let { l.substring(it.length).trim().trimStart(':').trim() }
+        lines.forEachIndexed { i, l ->
+            if (i < 8) {
+                after(l, listOf("إلى:", "إلى ", "To:", "To "))?.let { h = h.copy(to = it); return@forEachIndexed }
+                after(l, listOf("نسخة:", "نسخة ", "Cc:", "Cc "))?.let { h = h.copy(cc = it); return@forEachIndexed }
+                after(l, listOf("من:", "From:"))?.let { h = h.copy(from = mailRx.find(it)?.value ?: it); return@forEachIndexed }
+                if (h.from.isEmpty() && mailRx.containsMatchIn(l) && (sender.isBlank() || norm(l).contains(norm(sender)) || l.trim().trim('<', '>') == mailRx.find(l)?.value)) { h = h.copy(from = mailRx.find(l)!!.value); return@forEachIndexed }
+            }
+            body.add(l)
+        }
+        return h to body
+    }
+
     fun bodyLines(all: List<String>, drop: Collection<String>): List<String> {
         val d = drop.map { norm(it.trim()) }.filter { it.isNotEmpty() }.toSet()
         val out = ArrayList<String>()
