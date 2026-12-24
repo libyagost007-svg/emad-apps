@@ -5,7 +5,7 @@
 import json, re, sys, asyncio
 from playwright.async_api import async_playwright
 UA = "Mozilla/5.0 (Linux; Android 14; SM-S938B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
-USERS = ["nba", "espn", "cnn", "complex", "mtv", "nasa"]
+USERS = ["nba", "nasa", "mtv", "nfl", "espn", "bleacherreport", "complex"]
 def ids_in(o, out):
     if isinstance(o, dict):
         for k, v in o.items():
@@ -47,19 +47,33 @@ async def visit(ctx, url, tag):
         except Exception: print(f"    head: {t[:200]}")
     html = await page.content()
     sids = sorted(set(re.findall(r'"snapId":\{"value":"([A-Za-z0-9_-]{10,})"', html)))[:5]
+    m = re.search(r"/@[^/]+/([A-Za-z0-9_-]{20,})", page.url)
+    if m: sids = [m.group(1)] + sids
+    imgs = await page.evaluate("Array.from(document.images).filter(i=>i.naturalWidth>=500&&i.getBoundingClientRect().height>300).map(i=>i.naturalWidth+'x'+i.naturalHeight+' '+(i.currentSrc||i.src).slice(0,120))")
+    print(f"  big images on screen: {imgs[:3]}")
     print(f"  snapIds in DOM/RSC: {sids}")
     await page.close(); return sids, vm, final
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()
         ctx = await b.new_context(user_agent=UA, viewport={"width": 412, "height": 915}, is_mobile=True, has_touch=True, locale="en-US")
-        first = None
+        found = []
         for u in USERS:
             sids, vm, final = await visit(ctx, f"https://www.snapchat.com/@{u}", u)
-            if sids and not first: first = (u, sids[0])
-        if first:
-            u, sid = first
-            for url in [f"https://www.snapchat.com/add/{u}/{sid}?share_id=AAAA&locale=en-US", f"https://www.snapchat.com/@{u}/{sid}"]:
-                await visit(ctx, url, "share-form")
+            if sids: found.append((u, sids[0], vm[0][1] if vm else None))
+        import urllib.request
+        for u, sid, vurl in found[:3]:
+            # شكل رابط المشاركة من التطبيق: /add/<user>/<snapId>?share_id=...
+            s2, vm2, fin2 = await visit(ctx, f"https://www.snapchat.com/add/{u}/{sid}?share_id=AAAA&locale=en-US", f"share-add {u}")
+            print(f"  same snap after share link: {sid in fin2}")
+            if vurl:
+                # الفيديو من sc-cdn بعميل HTTP عادي (زي جالب، بلا بصمة كروم)
+                try:
+                    r = urllib.request.urlopen(urllib.request.Request(vurl, headers={"User-Agent": UA, "Referer": "https://www.snapchat.com/"}), timeout=30); b3 = r.read()
+                    print(f"  PLAIN DOWNLOAD {u}: http={r.status} type={r.headers.get('content-type')} bytes={len(b3)} head={b3[4:12]!r}")
+                except Exception as e: print(f"  PLAIN DOWNLOAD {u}: {e}")
+        # لقطة ما عادش موجودة (رقم غلط): شن تقول الصفحة
+        await visit(ctx, "https://www.snapchat.com/add/nba/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA?share_id=AAAA", "expired-id")
+        await visit(ctx, "https://www.snapchat.com/add/this-user-should-not-exist-xq81", "no-user")
         await b.close()
 asyncio.run(main())
