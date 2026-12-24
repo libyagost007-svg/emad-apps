@@ -1,0 +1,13 @@
+slow tunnel firebaseinstallations.googleapis.com:443
+slow tunnel firebaseinstallations.googleapis.com:443
+slow tunnel fonts.googleapis.com:443
+slow tunnel content-autofill.googleapis.com:443
+proxy error [Errno -2] Name or service not known
+slow tunnel apis.google.com:443
+slow tunnel fonts.googleapis.com:443
+slow tunnel android.apis.google.com:443
+proxy error [Errno -2] Name or service not known
+slow tunnel identitytoolkit.googleapis.com:443
+slow tunnel ledger-notify.emadbkkar85.workers.dev:443
+slow tunnel firestore.googleapis.com:443
+slow tunnel firestore.googleapis.com:443

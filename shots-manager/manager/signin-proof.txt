@@ -1,0 +1,12 @@
+12-24 10:14:36.967  9217  9250 I LedgerTest: PROOF after deleted-and-cancelled: "{\"log\":[\"lock\",\"home\"],\"me\":true,\"card\":false,\"heal\":{\"code\":\"GOOGLE_OK\",\"how\":\"password\",\"at\":1798107271778},\"line\":\"\",\"msg\":\"\",\"lock\":\"\"}"
+12-24 10:14:39.905  9412  9443 I LedgerTest: PROOF lock after before-logout: "{\"num\":false,\"known\":true,\"asksNumber\":false,\"behind\":false}"
+12-24 10:14:45.872  9412  9443 I LedgerTest: PROOF lock after logout: "{\"num\":false,\"known\":true,\"asksNumber\":false,\"behind\":false}"
+12-24 10:14:48.442  9604  9641 I LedgerTest: PROOF lock after after-logout: "{\"num\":false,\"known\":true,\"asksNumber\":false,\"behind\":false}"
+12-24 10:14:57.851  9604  9641 I LedgerTest: PROOF after after-logout: "{\"log\":[\"lock\",\"lock\",\"home\",\"home\"],\"me\":true,\"card\":false,\"heal\":{\"code\":\"GOOGLE_OK\",\"how\":\"password\",\"at\":1798107271778},\"line\":\"\",\"msg\":\"\",\"lock\":\"\"}"
+12-24 10:15:14.991  9960  9992 I LedgerTest: PROOF five wrong tries over two openings: full password, new digits
+12-24 10:15:19.524 10137 10170 I LedgerTest: PROOF lock after password-changed-elsewhere: "{\"num\":false,\"known\":true,\"asksNumber\":false,\"behind\":false}"
+12-24 10:15:24.318 10137 10170 I LedgerTest: PROOF after password-changed-elsewhere: "{\"log\":[\"lock\",\"boot\",\"boot\",\"lock\"],\"me\":false,\"card\":false,\"heal\":{\"code\":\"GOOGLE_OK\",\"how\":\"password\",\"at\":1798107271778},\"line\":\"رفض Google الدخول المحفوظ\",\"msg\":\"\",\"lock\":\"تغيّرت كلمة المرور، اكتب الجديدة\"}"
+12-24 10:15:29.745 10316 10348 I LedgerTest: PROOF lock after password-only-again: "{\"num\":false,\"known\":true,\"asksNumber\":false,\"behind\":false}"
+12-24 10:15:39.935 10316 10348 I LedgerTest: PROOF after password-only-again: "{\"log\":[\"lock\",\"lock\",\"home\",\"home\"],\"me\":true,\"card\":false,\"heal\":{\"code\":\"GOOGLE_OK\",\"how\":\"password\",\"at\":1798107271778},\"line\":\"\",\"msg\":\"\",\"lock\":\"\"}"
+12-24 10:15:43.535 10616 10648 I LedgerTest: PROOF lock after account-disabled: "{\"num\":false,\"known\":true,\"asksNumber\":false,\"behind\":false}"
+12-24 10:15:48.331 10616 10648 I LedgerTest: PROOF after account-disabled: "{\"log\":[\"lock\",\"boot\",\"boot\",\"lock\"],\"me\":false,\"card\":false,\"heal\":{\"code\":\"GOOGLE_OK\",\"how\":\"password\",\"at\":1798107271778},\"line\":\"رفض Google الدخول المحفوظ\",\"msg\":\"\",\"lock\":\"هذا الحساب موقوف\"}"

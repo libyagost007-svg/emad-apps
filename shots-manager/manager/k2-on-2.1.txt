@@ -1,0 +1,35 @@
+INSTRUMENTATION_STATUS: class=ly.ledger.app.DeviceTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=1
+INSTRUMENTATION_STATUS: stream=
+ly.ledger.app.DeviceTest:
+INSTRUMENTATION_STATUS: test=k2_savedSignInOnWeakNetwork
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=ly.ledger.app.DeviceTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=1
+INSTRUMENTATION_STATUS: stack=java.lang.NoSuchMethodError: No static method clearAll(Landroid/content/Context;)V in class Lly/ledger/app/Session; or its super classes (declaration of 'ly.ledger.app.Session' appears in /data/app/~~JlkxW4P70lt75tfTESjL5Q==/ly.ledger.app-dx1do5yRCRgNSj5Y7B5KVg==/base.apk)
+	at ly.ledger.app.DeviceTest.setUp(DeviceTest.java:58)
+
+INSTRUMENTATION_STATUS: stream=
+Error in k2_savedSignInOnWeakNetwork(ly.ledger.app.DeviceTest):
+java.lang.NoSuchMethodError: No static method clearAll(Landroid/content/Context;)V in class Lly/ledger/app/Session; or its super classes (declaration of 'ly.ledger.app.Session' appears in /data/app/~~JlkxW4P70lt75tfTESjL5Q==/ly.ledger.app-dx1do5yRCRgNSj5Y7B5KVg==/base.apk)
+	at ly.ledger.app.DeviceTest.setUp(DeviceTest.java:58)
+
+INSTRUMENTATION_STATUS: test=k2_savedSignInOnWeakNetwork
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_RESULT: stream=
+
+Time: 0.053
+There was 1 failure:
+1) k2_savedSignInOnWeakNetwork(ly.ledger.app.DeviceTest)
+java.lang.NoSuchMethodError: No static method clearAll(Landroid/content/Context;)V in class Lly/ledger/app/Session; or its super classes (declaration of 'ly.ledger.app.Session' appears in /data/app/~~JlkxW4P70lt75tfTESjL5Q==/ly.ledger.app-dx1do5yRCRgNSj5Y7B5KVg==/base.apk)
+	at ly.ledger.app.DeviceTest.setUp(DeviceTest.java:58)
+
+FAILURES!!!
+Tests run: 1,  Failures: 1
+
+
+INSTRUMENTATION_CODE: -1
