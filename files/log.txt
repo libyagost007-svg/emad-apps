@@ -1,0 +1,5 @@
+LAB download sec=34
+LAB captions sec=209 wer=0.22 words=35 of=37 matched=29 median_off_ms=15 p10=-18 p90=100 unsure=1
+LAB captions_text t=السلام عليكم، | توّن وصلتنا بضعة جديدة | هلبا في المحل. | عندنا شناطي وساعات وكنادر | والأسعار كويسة ومناسبة | للكل. | الشنطة هذا ب120 دينار | والساعة ب85. | لو تبي تحجز إبعاتنا | على الواتساب والتوصيل داخل | بنغازي في نفس اليوم.
+LAB export ms=29044 bytes=1769720 wh=540x960 say=null cause=
+LAB stop ms=641
