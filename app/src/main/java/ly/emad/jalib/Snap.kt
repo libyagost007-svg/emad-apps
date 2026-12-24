@@ -80,7 +80,7 @@ object Snap {
         var result: Info? = null; var error: String? = null
         val got = LinkedHashMap<String, Snapshot>()
         var title = ""
-        var retried = false; var refusedAt = 0L; var imageOnly = 0
+        var retried = false; var refusedAt = 0L; var imageOnly = 0; var matchSince = 0L
         var web: WebView? = null
         val start = System.currentTimeMillis()
 
@@ -178,7 +178,13 @@ object Snap {
                                 lastNew = System.currentTimeMillis()
                             }
                             when {
-                                !profile -> { finish(build(), null); return@evaluateJavascript }
+                                // رابط المشاركة: سناب يبدا من أول لقطة والرابط لسه فيه الرقم المطلوب، وبعدها يبدّله لرقم اللي شغالة فعلاً.
+                                // فما نقبلوش إلا لو الرقم ثبت 3 ثواني والملف باين (لو تبدّل فوق: القصة انتهت)
+                                !profile -> {
+                                    if (matchSince == 0L) matchSince = System.currentTimeMillis()
+                                    if (wanted == null || System.currentTimeMillis() - matchSince > 3000) { finish(build(), null); return@evaluateJavascript }
+                                    got.remove(id)
+                                }
                                 got.size >= 15 -> { finish(build(), null); return@evaluateJavascript }
                                 // نمشوا للجاية؛ لو ما تغيرتش في 5 ثواني القصة خلصت
                                 System.currentTimeMillis() - lastNew > 5000 -> { finish(build(), null); return@evaluateJavascript }
