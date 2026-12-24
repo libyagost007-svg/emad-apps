@@ -75,9 +75,14 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with: { pattern: "screens-*", path: parts }
+      # الـAPK الموقّع نفسه، باش تطبيق ثاني (مِداد) يتجرب معاه قبل ما يطلع أي رابط
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with: { name: Rasaili-APK, path: apk }
       - name: Save test screens to branch rasaili-ci
         run: |
           mkdir -p /tmp/ci; for d in parts/screens-*; do n=${d##*-}; for f in "$d"/*; do [ -e "$f" ] || continue; b=$(basename "$f"); case "$b" in shot-*) cp "$f" /tmp/ci/;; *) cp "$f" "/tmp/ci/part$n-$b";; esac; done; done
+          cp apk/*.apk /tmp/ci/ 2>/dev/null || true
           cd /tmp/ci && git init -q && git checkout -q -b rasaili-ci
           git add -A && git -c user.name=ci -c user.email=ci@local commit -qm "نتائج الاختبار ${{ github.sha }}" || exit 0
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" rasaili-ci
