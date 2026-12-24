@@ -73,7 +73,7 @@ class CaseTest {
         Kit.waitSaved(); assertTrue(Kit.editor.isEnabled); Kit.leave()
     }
     @Test fun n_openingNeverFails() {
-        Kit.start(); repeat(12) { n -> io { Kit.repo.eraseAll() }; val id = io { Kit.make("فتح $n", listOf("نص $n")) }; Kit.tapText("فتح $n"); Kit.need(By.desc(str(R.string.doc_label)), 5000); Kit.leave(); if (n % 3 == 0) { Kit.dev.pressHome(); Thread.sleep(200); Kit.start() }; assertNotNull(id) }
+        Kit.start(); repeat(24) { n -> io { Kit.repo.eraseAll() }; val id = io { Kit.make("فتح $n", listOf("نص $n")) }; Kit.tapText("فتح $n"); Kit.need(By.desc(str(R.string.doc_label)), 5000); Kit.leave(); if (n % 3 == 0) { Kit.dev.pressHome(); Thread.sleep(200); Kit.start() }; assertNotNull(id) }
         assertTrue("faults ${Kit.repo.faults}", Kit.repo.faults.isEmpty())
     }
     @Test fun z_damagedDatabaseSaysSo() {

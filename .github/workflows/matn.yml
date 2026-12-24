@@ -89,7 +89,7 @@ jobs:
         with: { name: emu, retention-days: 3, path: a/ }
 
   device:
-    name: محاكي · ${{ matrix.part }}
+    name: محاكي · ${{ matrix.name || matrix.part }}
     needs: emu
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -105,13 +105,14 @@ jobs:
           - { part: tablet, cls: ly.emad.matn.TabletTest, api: 34, profile: pixel_tablet }
           - { part: cases, cls: ly.emad.matn.CaseTest, api: 34 }
           - { part: midad, cls: ly.emad.matn.MidadTest, api: 35 }
+          - { part: midad, cls: ly.emad.matn.MidadTest, api: 36, name: midad36 }
           - { part: old29, cls: "ly.emad.matn.EngineTest,ly.emad.matn.DataTest,ly.emad.matn.FlowTest", api: 29 }
           - { part: a31, cls: "ly.emad.matn.EngineTest,ly.emad.matn.DataTest,ly.emad.matn.FlowTest", api: 31 }
           - { part: new36, cls: "ly.emad.matn.EngineTest,ly.emad.matn.DataTest,ly.emad.matn.FlowTest", api: 36 }
           - { part: shrunk, cls: smoke, api: 34 }
     steps:
       - id: sel
-        env: { MSG: "${{ github.event.head_commit.message }}", PART: "${{ matrix.part }}" }
+        env: { MSG: "${{ github.event.head_commit.message }}", PART: "${{ matrix.name || matrix.part }}" }
         run: |
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
           import os, re
@@ -145,7 +146,47 @@ jobs:
         name: What it saw
         run: |
           cat dev/files/log.txt || true; grep -E "AndroidRuntime|F DEBUG|F libc|ANR in" dev/crash.txt | head -40 || true
-          gzip -f dev/logcat.txt || true; [ $(stat -c %s dev/logcat.txt.gz) -lt 9000000 ] || rm -f dev/logcat.txt.gz; bash lab/push.sh ${{ matrix.part }} dev
+          gzip -f dev/logcat.txt || true; [ $(stat -c %s dev/logcat.txt.gz) -lt 9000000 ] || rm -f dev/logcat.txt.gz; bash lab/push.sh ${{ matrix.name || matrix.part }} dev
+          test "$(cat dev/code)" = 0
+
+  # أندرويد 17، إصدار هاتفه. صورته غير موجودة في أداة المحاكي الجاهزة فتُنزَّل هنا
+  a17:
+    name: محاكي · أندرويد 17 · ${{ matrix.part }}
+    needs: emu
+    if: ${{ !contains(github.event.head_commit.message, '[part:') || contains(github.event.head_commit.message, 'a17') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { part: a17-keys, cls: "ly.emad.matn.MidadTest,ly.emad.matn.EngineTest,ly.emad.matn.DataTest" }
+          - { part: a17-flow, cls: "ly.emad.matn.FlowTest,ly.emad.matn.LookTest" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: emu, path: a }
+      - name: Free disk space, enable KVM
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL "$ANDROID_HOME/ndk" || true
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+      - name: Device tests on Android 17
+        run: |
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"; IMG="system-images;android-37.2;google_apis;x86_64"
+          yes | sdkmanager --install "$IMG" emulator platform-tools > /dev/null
+          export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd -n a -k "$IMG" -d pixel_6 --force -p "$ANDROID_AVD_HOME/a.avd" 2>&1 | tail -2
+          CFG="$ANDROID_AVD_HOME/a.avd/config.ini"; sed -i '/^disk.dataPartition.size/d' "$CFG"; echo "disk.dataPartition.size=4096M" >> "$CFG"
+          nohup emulator -avd a -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -memory 4096 -cores 4 > emu.log 2>&1 &
+          timeout 300 adb wait-for-device || { tail -40 emu.log; exit 1; }
+          for i in $(seq 1 200); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 3; done
+          adb shell getprop ro.build.version.release; for s in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $s 0; done
+          adb shell input keyevent 82; sleep 5; bash lab/dev.sh "${{ matrix.cls }}" midad
+      - if: always()
+        name: What it saw
+        run: |
+          cat dev/files/log.txt || true; gzip -f dev/logcat.txt || true; [ $(stat -c %s dev/logcat.txt.gz) -lt 9000000 ] || rm -f dev/logcat.txt.gz; bash lab/push.sh ${{ matrix.part }} dev
           test "$(cat dev/code)" = 0
 
   # battery: 3 minutes in the background with the screen off. The first release becomes the mark for the ones after it
@@ -181,7 +222,7 @@ jobs:
 
   release:
     if: ${{ !contains(github.event.head_commit.message, '[part:') }}
-    needs: [build, device, battery]
+    needs: [build, device, a17, battery]
     runs-on: ubuntu-latest
     env: { V: "${{ needs.build.outputs.v }}" }
     steps:

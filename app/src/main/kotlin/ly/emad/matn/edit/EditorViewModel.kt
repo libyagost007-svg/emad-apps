@@ -27,6 +27,7 @@ import ly.emad.matn.R
 import ly.emad.matn.data.AutoSaver
 import ly.emad.matn.data.DocumentRepository
 import ly.emad.matn.editor.EditorEngine
+import ly.emad.matn.editor.EditorSource
 import ly.emad.matn.model.Document
 import ly.emad.matn.model.DocumentChange
 import ly.emad.matn.model.SaveState
@@ -46,21 +47,22 @@ sealed interface EditState {
     private val _state = MutableStateFlow<EditState>(EditState.Loading); val state: StateFlow<EditState> = _state
     val document: StateFlow<Document?> = repo.watch(id).catch { emit(null) }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
     private val _counts = MutableStateFlow(EditorEngine.Counts(0, 0)); val counts: StateFlow<EditorEngine.Counts> = _counts
-    /** مستند جديد لم يُكتب فيه شيء بعد: يُفتح ومعه لوحة المفاتيح. */
-    var fresh = false; private set
     private var engine: EditorEngine? = null; private var written = 0L; private var create = false; private var counting: Job? = null
 
     private val saver = AutoSaver<DocumentChange>(app, SystemClock::elapsedRealtime, { engine?.changes(id, written, create) }, { try { repo.save(it) } catch (x: Exception) { repo.note(x); throw x } }, { written = it.revision; create = false; engine?.saved(it.revision) }, DocumentRepository::reason)
     val saving: StateFlow<SaveState> = saver.state
 
     init { open() }
+    /** قاعدة مشغولة لحظة تُعاد قراءتها قبل أن يُقال إن المستند لا يُفتح. */
+    private suspend fun <T> patiently(f: suspend () -> T): T { repeat(2) { n -> try { return f() } catch (x: CancellationException) { throw x } catch (x: Exception) { repo.note(x); delay(250L * (n + 1)) } }; return f() }
     fun open() { _state.value = EditState.Loading; viewModelScope.launch {
         closing.wait(id)
         try {
-            val c = repo.load(id)
+            val c = patiently { repo.load(id) }
             if (c == null && !route.isNew) { _state.value = EditState.Missing; return@launch }
-            val e = withContext(Dispatchers.Default) { EditorEngine(c?.blocks ?: emptyList(), repo::newBlockId, prefs.arabic).also { it.counts() } }
-            create = c == null; fresh = c == null; written = if (c == null) 0 else e.revision
+            val source = withContext(Dispatchers.Default) { EditorSource(c?.blocks ?: emptyList(), repo::newBlockId) }
+            // حالة Compose داخل المحرك لا تُنشأ إلا في خيط الشاشة: غير ذلك يفشل فتح المستند أحيانًا
+            val e = EditorEngine(source, repo::newBlockId, prefs.arabic); e.openKeyboard = c == null; create = c == null; written = if (c == null) 0 else e.revision
             c?.document?.cursor?.let { e.select(it) }
             e.onEdit = ::edited; e.onLimit = { messages.show(R.string.limit_reached) }
             engine = e; _counts.value = e.counts(); closing.opened(id, ::flush); _state.value = EditState.Ready(e)

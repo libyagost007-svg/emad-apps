@@ -93,7 +93,7 @@ class EditorTouch {
 @Composable
 fun EditorView(
     engine: EditorEngine, face: Typeface, size: TextUnit, colors: EditorColors, labels: EditorLabels, menuStyle: TextStyle,
-    modifier: Modifier = Modifier, touch: EditorTouch = remember(engine) { EditorTouch() }, side: Dp = 18.dp, openKeyboard: Boolean = false, onClip: (Int, ClipResult) -> Unit = { _, _ -> },
+    modifier: Modifier = Modifier, touch: EditorTouch = remember(engine) { EditorTouch() }, side: Dp = 18.dp, onClip: (Int, ClipResult) -> Unit = { _, _ -> },
 ) {
     val context = LocalContext.current; val density = LocalDensity.current; val haptic = LocalHapticFeedback.current
     val clips = remember(engine) { Clips(context.applicationContext, engine) }; val focus = remember(engine) { FocusRequester() }
@@ -173,7 +173,7 @@ fun EditorView(
         if (focused) snapshotFlow { engine.version.intValue }.collectLatest { blink = true; repeat(40) { delay(500); blink = !blink }; blink = true }
     }
     LaunchedEffect(engine) { var seen = engine.revision; snapshotFlow { engine.version.intValue }.collect { if (engine.revision != seen) { seen = engine.revision; touch.menu = false; touch.handle = false } } }
-    LaunchedEffect(engine) { if (openKeyboard || engine.wantsFocus) focus.requestFocus() }
+    LaunchedEffect(engine) { if (engine.openKeyboard) { engine.openKeyboard = false; focus.requestFocus() } }
 }
 
 /** النص الظاهر وحده يُقرأ لقارئ الشاشة، لا المستند كله. */

@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import ly.emad.matn.AppScope
@@ -58,7 +59,7 @@ sealed interface ListState {
             val rows = if (found == null) list.map { Row(it) } else list.filter { it.id in found }.map { Row(it, found[it.id]) }
             val live = docs.filter { it.trashedAt == null }
             ListState.Ready(shelf, rows, live.size, live.count { it.favorite }, docs.size - live.size, found != null, live.maxOfOrNull { it.updatedAt }) as ListState
-        }.flowOn(Dispatchers.Default).catch { repo.note(it); emit(ListState.Broken) }
+        }.flowOn(Dispatchers.Default).retryWhen { e, n -> repo.note(e); if (n < 2) delay(300 * (n + 1)); n < 2 }.catch { emit(ListState.Broken) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(3000), ListState.Loading)
 
     fun show(s: Shelf) { shelf.value = s; firstRow = 0; firstOffset = 0 }

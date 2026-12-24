@@ -39,15 +39,32 @@ class Paragraph(@JvmField var len: Int, @JvmField val id: Long, @JvmField var re
     internal companion object { const val UNKNOWN = 0; const val LTR = 1; const val RTL = 2; const val NEUTRAL = 3 }
 }
 
+/** تجهيز المستند للفتح: النص وفقراته وعدد كلماتها. ثقيل في المستند الطويل، فيُعمل خارج خيط الشاشة. */
+class EditorSource(blocks: List<Block>, newId: () -> Long) {
+    internal val text: String; internal val paragraphs = ArrayList<Paragraph>()
+    init {
+        val b = StringBuilder()
+        blocks.forEachIndexed { i, x ->
+            val line = if ('\n' in x.text) x.text.replace('\n', ' ') else x.text
+            val end = i < blocks.lastIndex && !blocks[i + 1].joined
+            b.append(line); if (end) b.append('\n')
+            paragraphs += Paragraph(line.length + if (end) 1 else 0, x.id, 0, x.position).apply { words = Counter.words(line); chars = Counter.chars(line) }
+        }
+        if (paragraphs.isEmpty()) paragraphs += Paragraph(0, newId(), 1)
+        text = b.toString()
+    }
+}
+
 /**
  * محرك الكتابة. نص المستند كله قطعة واحدة تراها لوحة المفاتيح، ولكل فقرة تخطيط مستقل.
  * كتابة حرف تعيد حساب فقرته وحدها، ولا يُحسب من المستند إلا ما يظهر على الشاشة.
  *
- * كل الدوال تُستدعى من خيط الشاشة، إلا الإنشاء نفسه فيمكن أن يكون في الخلفية.
+ * يُنشأ ويُستعمل من خيط الشاشة وحده.
  */
-class EditorEngine(blocks: List<Block>, private val newId: () -> Long, private val rtlDefault: Boolean = true, private val limit: Int = Limits.DOCUMENT_CHARS) {
+class EditorEngine(source: EditorSource, private val newId: () -> Long, private val rtlDefault: Boolean = true, private val limit: Int = Limits.DOCUMENT_CHARS) {
+    constructor(blocks: List<Block>, newId: () -> Long, rtlDefault: Boolean = true, limit: Int = Limits.DOCUMENT_CHARS) : this(EditorSource(blocks, newId), newId, rtlDefault, limit)
     val text = SpannableStringBuilder()
-    val paragraphs = ArrayList<Paragraph>()
+    val paragraphs = source.paragraphs
     /** يتغيّر مع كل تعديل أو تحديد أو تمرير، وعليه تُعاد الشاشة. */
     val version = mutableIntStateOf(0)
     /** رقم آخر تعديل في النص نفسه. */
@@ -63,6 +80,9 @@ class EditorEngine(blocks: List<Block>, private val newId: () -> Long, private v
     internal var restartKeyboard: (() -> Unit)? = null
     internal var showKeyboard: (() -> Unit)? = null
     internal var wantsFocus = false
+    /** تُفتح لوحة المفاتيح مع ظهور المستند: مستند جديد، أو شاشة دارت أثناء الكتابة. */
+    var openKeyboard = false
+    fun paused() { openKeyboard = wantsFocus }
     /** عدد الفقرات التي حُسب تخطيطها، للاختبارات. */
     var laidOut = 0; private set
 
@@ -70,15 +90,7 @@ class EditorEngine(blocks: List<Block>, private val newId: () -> Long, private v
     private var editing = false; private var hintIndex = 0; private var hintStart = 0
 
     init {
-        val b = StringBuilder()
-        blocks.forEachIndexed { i, x ->
-            val line = if ('\n' in x.text) x.text.replace('\n', ' ') else x.text
-            val end = i < blocks.lastIndex && !blocks[i + 1].joined
-            b.append(line); if (end) b.append('\n')
-            paragraphs += Paragraph(line.length + if (end) 1 else 0, x.id, 0, x.position)
-        }
-        if (paragraphs.isEmpty()) paragraphs += Paragraph(0, newId(), 1)
-        text.append(b)
+        text.append(source.text)
         Selection.setSelection(text, 0)
         text.filters = arrayOf(InputFilter { src, a, z, dest, da, dz -> admit(src, a, z, dest.length - (dz - da)) })
         text.setSpan(Watch(), 0, text.length, Spanned.SPAN_INCLUSIVE_INCLUSIVE)
@@ -134,10 +146,12 @@ class EditorEngine(blocks: List<Block>, private val newId: () -> Long, private v
         if (top > j) top += pieces.size - old.size else if (top > i) { top = min(top, i + max(0, pieces.size - 1)) }
         top = top.coerceIn(0, paragraphs.lastIndex)
     }
+    /** قراءة نص طويل حرفًا حرفًا من القطعة القابلة للتعديل بطيئة، فتؤخذ منها نسخة أولًا. */
+    private fun flat(letters: Int): CharSequence = if (letters > 40_000) text.toString() else text
     private fun cut(a: Int, b: Int, last: Boolean): List<Int> {
-        val out = ArrayList<Int>(); var s = a
+        val out = ArrayList<Int>(); var s = a; val t = flat(b - a)
         fun piece(end: Int) { while (end - s > LONG) { val c = breakNear(s + PIECE); out += c - s; s = c }; out += end - s; s = end }
-        for (k in a until b) if (text[k] == '\n') piece(k + 1)
+        for (k in a until b) if (t[k] == '\n') piece(k + 1)
         if (last || s < b) piece(b)
         return out
     }
@@ -317,18 +331,18 @@ class EditorEngine(blocks: List<Block>, private val newId: () -> Long, private v
     // ــ الحفظ ــ
     class Counts(val words: Int, val chars: Int)
     fun counts(): Counts {
-        var w = 0; var c = 0; var s = 0
-        for (p in paragraphs) { if (p.words < 0) { p.words = Counter.words(text, s, s + p.len); p.chars = Counter.chars(text, s, s + p.len) }; w += p.words; c += p.chars; s += p.len }
+        var w = 0; var c = 0; var s = 0; val t = flat(paragraphs.sumOf { if (it.words < 0) it.len else 0 })
+        for (p in paragraphs) { if (p.words < 0) { p.words = Counter.words(t, s, s + p.len); p.chars = Counter.chars(t, s, s + p.len) }; w += p.words; c += p.chars; s += p.len }
         return Counts(w, c)
     }
     /** ما تغيّر بعد التعديل رقم [since]. يبقى كل شيء كما هو إذا فشل الحفظ، ويُطلب مرة أخرى بالرقم نفسه. */
     fun changes(docId: Long, since: Long, create: Boolean): DocumentChange {
         val pos = LongArray(paragraphs.size) { paragraphs[it].pos }
         val again = Positions.fill(pos); for (i in pos.indices) { paragraphs[i].pos = pos[i]; if (again) paragraphs[i].rev = revision }
-        val out = ArrayList<Block>(); var s = 0; var title = ""; var preview = ""
+        val out = ArrayList<Block>(); var s = 0; var title = ""; var preview = ""; val t = flat(paragraphs.sumOf { if (it.rev > since) it.len else 0 })
         for (p in paragraphs) {
-            val e = s + p.len; val end = if (p.len > 0 && text[e - 1] == '\n') e - 1 else e
-            if (p.rev > since) out += Block(p.id, p.pos, text.substring(s, end), s > 0 && text[s - 1] != '\n')
+            val e = s + p.len; val end = if (p.len > 0 && t[e - 1] == '\n') e - 1 else e
+            if (p.rev > since) out += Block(p.id, p.pos, t.substring(s, end), s > 0 && t[s - 1] != '\n')
             if (preview.isEmpty() && end > s) { val head = text.substring(s, min(end, s + 300)); if (head.isNotBlank()) { if (title.isEmpty()) title = Titles.from(head) else preview = head.trim().replace(Regex("\\s+"), " ").take(140).let { if (it.last().isHighSurrogate()) it.dropLast(1) else it } } }
             s = e
         }

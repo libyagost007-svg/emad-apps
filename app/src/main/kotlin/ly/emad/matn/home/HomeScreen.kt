@@ -175,10 +175,12 @@ private fun order(s: Sort) = if (s.by == SortBy.NAME) (if (s.descending) R.strin
 }
 
 @Composable private fun SearchField(v: String, change: (String) -> Unit, modifier: Modifier) { val hint = stringResource(R.string.search_hint); val focus = LocalFocusManager.current
+    // النص هنا مباشرة لا عبر ViewModel، وإلا ضاعت حروف مع الكتابة السريعة
+    var text by rememberSaveable { mutableStateOf(v) }; LaunchedEffect(v) { if (v.isEmpty()) text = "" }
     Row(modifier.heightIn(min = 52.dp).clip(RoundedCornerShape(16.dp)).background(tones.surface).border(1.dp, tones.line, RoundedCornerShape(16.dp)).padding(start = 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
         Icon(Icons.search, null, Modifier.size(20.dp), tones.mute)
-        BasicTextField(v, { if (it.length <= 100) change(it) }, Modifier.weight(1f).semantics { contentDescription = hint }, singleLine = true, textStyle = Type.body.copy(color = tones.ink, textDirection = TextDirection.Content), cursorBrush = SolidColor(tones.primary), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
-            decorationBox = { inner -> Box(Modifier.heightIn(min = 48.dp), Alignment.CenterStart) { if (v.isEmpty()) Text(hint, color = tones.mute, style = Type.small, maxLines = 1, overflow = TextOverflow.Ellipsis); inner() } })
-        if (v.isNotEmpty()) IconBtn(Icons.close, stringResource(R.string.clear), size = 18.dp) { change("") }
+        BasicTextField(text, { if (it.length <= 100) { text = it; change(it) } }, Modifier.weight(1f).semantics { contentDescription = hint }, singleLine = true, textStyle = Type.body.copy(color = tones.ink, textDirection = TextDirection.Content), cursorBrush = SolidColor(tones.primary), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
+            decorationBox = { inner -> Box(Modifier.heightIn(min = 48.dp), Alignment.CenterStart) { if (text.isEmpty()) Text(hint, color = tones.mute, style = Type.small, maxLines = 1, overflow = TextOverflow.Ellipsis); inner() } })
+        if (text.isNotEmpty()) IconBtn(Icons.close, stringResource(R.string.clear), size = 18.dp) { text = ""; change("") }
     }
 }

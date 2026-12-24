@@ -85,10 +85,10 @@ import ly.emad.matn.ui.tones
     val context = LocalContext.current; var naming by rememberSaveable { mutableStateOf(false) }; var leaving by rememberSaveable { mutableStateOf(false) }; var gone by remember { mutableStateOf(false) }
     val touch = remember(vm) { EditorTouch() }; val untitled = stringResource(R.string.untitled); val title = doc?.title?.ifBlank { untitled } ?: untitled
     fun exit() { if (!gone) { gone = true; back() } }
-    fun leave() { if (touch.close()) return; vm.leave({ exit() }, { leaving = true }) }
+    fun leave() { touch.close(); vm.leave({ exit() }, { leaving = true }) }
     fun share() = vm.share(untitled) { shareText(context, it) }
-    BackHandler { leave() }
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.hidden() }; LifecycleEventEffect(Lifecycle.Event.ON_START) { vm.visible() }
+    BackHandler { if (!touch.close()) leave() }   // الرجوع من الهاتف يغلق القائمة العائمة أولًا
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.hidden() }; LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { (state as? EditState.Ready)?.engine?.paused() }; LifecycleEventEffect(Lifecycle.Event.ON_START) { vm.visible() }
     LaunchedEffect(doc?.trashedAt) { if (doc?.trashedAt != null) exit() }
 
     Column(Modifier.fillMaxSize().background(tones.surface)) {
@@ -111,7 +111,7 @@ import ly.emad.matn.ui.tones
                 Box(Modifier.weight(1f).fillMaxWidth().background(if (wide) tones.back else tones.surface), Alignment.TopCenter) {
                     EditorView(s.engine, face, size.sp.sp, EditorColors(tones.ink, tones.mute, tones.primary, tones.selection, tones.ink, tones.back),
                         EditorLabels(stringResource(R.string.doc_label), stringResource(R.string.write_here), stringResource(R.string.cut), stringResource(R.string.copy), stringResource(R.string.paste), stringResource(R.string.select_all)), Type.small.copy(fontWeight = Type.button.fontWeight),
-                        Modifier.widthIn(max = 760.dp).fillMaxSize().background(tones.surface), touch, if (wide) 36.dp else 20.dp, vm.fresh, onClip = { id, r -> when {
+                        Modifier.widthIn(max = 760.dp).fillMaxSize().background(tones.surface), touch, if (wide) 36.dp else 20.dp, onClip = { id, r -> when {
                             r == ClipResult.TOO_BIG -> vm.say(R.string.clip_big)
                             r == ClipResult.EMPTY && id == android.R.id.paste -> vm.say(R.string.clip_empty)
                         } })

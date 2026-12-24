@@ -74,7 +74,7 @@ object Kit {
     fun waitSaved(ms: Long = 8000) { need(By.text(str(R.string.saved)), ms) }
     fun back() { dev.pressBack(); Thread.sleep(450) }
     /** يغلق لوحة المفاتيح إن كانت ظاهرة ثم يخرج من المستند. */
-    fun leave() { tapDesc(str(R.string.back)); check(gone(By.desc(str(R.string.doc_label)))) { "the editor stayed open" }; Thread.sleep(300) }
+    fun leave() { tap(By.pkg(app.packageName).desc(str(R.string.back))); check(gone(By.desc(str(R.string.doc_label)))) { "the editor stayed open" }; Thread.sleep(300) }
     fun newDoc(text: String? = null) { tapText(str(R.string.new_doc)); need(By.desc(str(R.string.doc_label))); ime(); Thread.sleep(500); if (text != null) type(text) }
     fun center(o: UiObject2): Point = o.visibleCenter
     fun fmt(f: String, vararg a: Any) = String.format(Locale.US, f, *a)
@@ -85,5 +85,5 @@ class Watch : org.junit.rules.TestWatcher() {
     private var t = 0L
     override fun starting(d: org.junit.runner.Description) { t = System.nanoTime() }
     override fun failed(e: Throwable, d: org.junit.runner.Description) { Kit.log("FAILED ${d.methodName}: ${e.message?.take(300)}; faults ${Kit.repo.faults}"); Kit.shot("fail_${d.methodName}") }
-    override fun finished(d: org.junit.runner.Description) { Kit.log(Kit.fmt("time %s %.1f s", d.methodName, (System.nanoTime() - t) / 1e9)) }
+    override fun finished(d: org.junit.runner.Description) { Kit.log(Kit.fmt("time %s %.1f s", d.methodName, (System.nanoTime() - t) / 1e9)); if (Kit.repo.faults.isNotEmpty()) Kit.log("CASE faults in ${d.methodName}: ${Kit.repo.faults}") }
 }
