@@ -125,11 +125,11 @@ class Coming(private val ctx: Context) {
     fun get(c: Clip, ms: Long): Reel? = reels[key(c, ms)]
     /** Looks a few seconds ahead of [pos]; what lies far behind is let go. */
     fun ready(tl: Timeline, pos: Long, then: () -> Unit) {
-        val want = tl.slots.filter { it.transMs > 0 && it.start + it.transMs >= pos && it.start < pos + 12_000 }.take(3); val keep = want.map { key(it.clip, it.transMs) }.toSet(); reels.keys.retainAll(keep)
+        val want = tl.slots.filter { it.transMs > 0 && it.start + it.transMs >= pos && it.start < pos + 12_000 }.take(3); if (reels.size > 4) { val keep = want.map { key(it.clip, it.transMs) }.toSet(); reels.keys.retainAll(keep) }
         for (s in want) { val k = key(s.clip, s.transMs); if (reels.containsKey(k) || !busy.add(k)) continue
             runCatching { exec.execute { try {
                 val n = if (s.clip.photo) 1 else (s.transMs / 100).toInt().coerceIn(1, 12); val first = Media.frame(ctx, s.clip, s.clip.inMs, 640, true)
-                if (first != null) { reels[k] = Reel(s.transMs, listOf(first)); then(); if (n > 1) reels[k] = Reel(100, listOf(first) + (1 until n).map { Media.frame(ctx, s.clip, s.clip.inMs + (it * 100 * s.clip.speed).toLong(), 640, true) ?: first }) }
+                if (first != null) { reels[k] = Reel(s.transMs, listOf(first)); then(); if (n > 1) reels[k] = Reel(100, listOf(first) + (1 until n).map { Media.frame(ctx, s.clip, s.clip.inMs + (it * 100 * s.clip.speed).toLong(), 640, true) ?: first }) }; then()
             } finally { busy.remove(k) } } } }
     }
     fun close() { exec.shutdownNow(); reels.clear() }

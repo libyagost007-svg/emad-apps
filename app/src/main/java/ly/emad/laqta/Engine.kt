@@ -48,7 +48,8 @@ object Engine {
     }
 
     private fun sound(c: Clip, fades: List<Triple<Long, Long, Boolean>>): List<AudioProcessor> = listOf(stereo(), SonicAudioProcessor().apply { setOutputSampleRateHz(48000) }, gain(c.volume.coerceIn(0f, 2f), fades))
-    /** A stretch of one row where the other row must be seen. The library's own gap is black, which would hide what lies under it. */
+    /** The first row lies on top, so where it is empty it must be see-through. The second lies underneath and starts empty, which only the library's own black gap can do. */
+    private fun empty(ctx: Context, b: EditedMediaItemSequence.Builder, row: Int, us: Long, w: Int, h: Int) { if (row == 0) b.addItem(nothing(ctx, us / 1000, w, h)) else b.addGap(us / 1000 * 1000) }
     private fun nothing(ctx: Context, ms: Long, w: Int, h: Int): EditedMediaItem {
         val f = java.io.File(ctx.cacheDir, "clear.png"); if (f.length() == 0L) f.outputStream().use { android.graphics.Bitmap.createBitmap(16, 16, android.graphics.Bitmap.Config.ARGB_8888).compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
         return EditedMediaItem.Builder(MediaItem.Builder().setUri(Uri.fromFile(f)).setImageDurationMs(ms).setMimeType(MimeTypes.IMAGE_PNG).build()).setDurationUs(ms * 1000).setFrameRate(FPS).setEffects(Effects(emptyList(), listOf(ClearLook(w, h)))).build()
@@ -92,10 +93,10 @@ object Engine {
         for (r in 0 until rows) {
             val b = EditedMediaItemSequence.Builder(both); var at = 0L
             for (s in tl.slots) if (s.i % rows == r) {
-                val gap = s.start * 1000 - at; if (rows == 2 && gap >= 1000) { b.addItem(nothing(ctx, gap / 1000, w, h)); at += gap / 1000 * 1000 }
+                val gap = s.start * 1000 - at; if (rows == 2 && gap >= 1000) { empty(ctx, b, r, gap, w, h); at += gap / 1000 * 1000 }
                 b.addItem(item(live, s, w, h, tl.slots.getOrNull(s.i + 1))); at += if (s.clip.photo) s.clip.playMs * 1000 else ((s.clip.outMs - s.clip.inMs) * 1000 / s.clip.speed).toLong()
             }
-            val left = tl.total * 1000 - at; if (rows == 2 && left > 1000) b.addItem(nothing(ctx, left / 1000, w, h))
+            val left = tl.total * 1000 - at; if (rows == 2 && left > 1000) empty(ctx, b, r, left, w, h)
             seqs += b.build()
         }
         music(tl)?.let { seqs += it }

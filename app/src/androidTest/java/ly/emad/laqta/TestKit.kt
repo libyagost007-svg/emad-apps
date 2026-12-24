@@ -57,7 +57,9 @@ object Kit {
     fun loud(x: FloatArray, a: Int, b: Int): Double { var s = 0.0; val p = (a * 16).coerceAtMost(x.size); val q = (b * 16).coerceAtMost(x.size); for (i in p until q) s += x[i] * x[i]; return Math.sqrt(s / maxOf(1, q - p)) }
 
     // ---- hands
-    fun find(t: String, sec: Int = 15): UiObject2 = dev.wait(Until.findObject(By.text(t)), sec * 1000L) ?: dev.wait(Until.findObject(By.desc(t)), 1500) ?: dev.findObject(By.text(Pattern.compile(".*" + Pattern.quote(t) + ".*"))) ?: throw AssertionError("«$t» is not on the screen").also { shot("missing") }
+    /** The test robot keeps old words of the screen in its own memory; ask it to forget them before giving up. */
+    fun fresh() { if (android.os.Build.VERSION.SDK_INT >= 34) runCatching { androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().uiAutomation.clearCache() } }
+    fun find(t: String, sec: Int = 15): UiObject2 = dev.wait(Until.findObject(By.text(t)), minOf(sec, 6) * 1000L) ?: run { fresh(); dev.wait(Until.findObject(By.text(t)), sec * 1000L) } ?: dev.wait(Until.findObject(By.desc(t)), 1500) ?: dev.findObject(By.text(Pattern.compile(".*" + Pattern.quote(t) + ".*"))) ?: throw AssertionError("«$t» is not on the screen").also { shot("missing") }
     fun has(t: String) = dev.hasObject(By.textContains(t)) || dev.hasObject(By.desc(t))
     fun tap(t: String, sec: Int = 15) { find(t, sec).click(); SystemClock.sleep(350) }
     /** Brings a tile into view along its row, then taps it. */
