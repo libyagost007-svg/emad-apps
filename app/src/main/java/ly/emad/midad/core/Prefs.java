@@ -84,6 +84,7 @@ public final class Prefs {
     public static final String FONT = "font";                     // "ios" (default) | "arial" | "tajawal" | "phone" (core.Style.FONTS)
     public static final String EDIT_ROW = "edit_row";             // bool true: «تحديد الكل / نسخ / لصق» row above the bar
     public static final String CLIP_LOCK = "clip_lock";           // bool false: the clipboard opens only after fingerprint / phone lock
-    public static final String THEME = "theme";                   // "" (default) = the «مِداد» look; else a built-in theme id (theme.Themes.list)
+    public static final String THEME = "theme";
+    public static final String TAMAM_PREV = "tamam_prev";         // 3.1.4: the theme he had before «تمام» («رجّع شكلي قبل تمام»)                   // "" (default) = the «مِداد» look; else a built-in theme id (theme.Themes.list)
     public static final String PROFILE = "profile";               // name of the saved settings in use, default "إعداداتي"
 }

@@ -60,6 +60,7 @@ public final class Keys {
         b(Prefs.SOUND, false);
         b(Prefs.VIBRATE, true);
         s(Prefs.THEME, "");
+        s(Prefs.TAMAM_PREV, null);
         s(Prefs.PROFILE, DEFAULT_PROFILE);
     }
 

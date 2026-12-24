@@ -47,7 +47,8 @@ final class PhrasesPage extends Page {
                 JSONObject o = arr.optJSONObject(i);
                 if (o == null) continue;
                 String k = o.optString("k", "").trim(), v = o.optString("v", "").trim();
-                if (!k.isEmpty() && !v.isEmpty()) out.add(new Item(k, v));
+                // 3.1.4: a sentence with no letters is his own «الجمل المستخدمة» line (shown in the clipboard only)
+                if (!v.isEmpty()) out.add(new Item(k, v));
             }
         } catch (Exception e) {
             out.clear();
@@ -85,12 +86,13 @@ final class PhrasesPage extends Page {
     @Override View build() {
         LinearLayout col = column();
         col.addView(Ui.section(c, "اختصاراتك"));
-        col.addView(noteBox("تكتب الحروف، تطلع الجملة أول اقتراح فوق الكيبورد، تضغط عليها تتبدّل الحروف بالجملة."));
+        col.addView(noteBox("تكتب الحروف، تطلع الجملة أول اقتراح فوق الكيبورد، تضغط عليها تتبدّل الحروف بالجملة. "
+                + "كل الجمل هنا تبان في الحافظة تحت «الجمل المستخدمة»، وجملة من غير حروف تبان هناك بس."));
         list = Ui.vbox(c);
         col.addView(list, Ui.lpm(Ui.MATCH, Ui.WRAP, c, 14, 4, 14, 6));
         col.addView(Ui.section(c, "اختصار جديد"));
         LinearLayout form = Ui.cardBox(c);
-        keyField = Ui.field(c, "الحروف (مثلاً الس)", "الحروف");
+        keyField = Ui.field(c, "الحروف (مثلاً الس) ولا خليها فاضية", "الحروف");
         keyField.setFilters(new InputFilter[]{LETTERS, new InputFilter.LengthFilter(12)});
         keyField.setSingleLine(true);
         form.addView(keyField, Ui.lp(Ui.MATCH, Ui.WRAP));
@@ -130,19 +132,21 @@ final class PhrasesPage extends Page {
             Ui.card(row);
             row.setPadding(Ui.dp(c, 14), Ui.dp(c, 10), Ui.dp(c, 10), Ui.dp(c, 10));
             LinearLayout texts = Ui.vbox(c);
-            TextView k = Ui.text(c, it.k, 16, 700, Ui.GOLD2);
+            TextView k = Ui.text(c, it.k.isEmpty() ? "بدون اختصار" : it.k, it.k.isEmpty() ? 13 : 16, 700,
+                    it.k.isEmpty() ? Ui.TEXT2 : Ui.GOLD2);
             texts.addView(k);
             TextView v = Ui.text(c, it.v, 14, 400, Ui.TEXT2);
             Ui.ellipsize(v, 2);
             texts.addView(v);
             row.addView(texts, Ui.lp(0, Ui.WRAP, 1));
-            row.addView(Ui.small(c, "✎", "تعديل " + it.k, x -> startEditing(idx)));
+            String nm = it.k.isEmpty() ? it.v : it.k;
+            row.addView(Ui.small(c, "✎", "تعديل " + nm, x -> startEditing(idx)));
             LinearLayout.LayoutParams dl = Ui.lp(Ui.WRAP, Ui.WRAP);
             dl.setMarginStart(Ui.dp(c, 6));
-            TextView del = Ui.small(c, "✕", "حذف " + it.k, x -> {
+            TextView del = Ui.small(c, "✕", "حذف " + nm, x -> {
                 List<Item> cur = read(d);
                 if (idx >= cur.size()) return;
-                String name = cur.get(idx).k;
+                String name = cur.get(idx).k.isEmpty() ? cur.get(idx).v : cur.get(idx).k;
                 cur.remove(idx);
                 d.put(Prefs.PHRASES, json(cur));
                 if (editing == idx) stopEditing(); else if (editing > idx) editing--;
@@ -183,11 +187,13 @@ final class PhrasesPage extends Page {
     private void submit() {
         String k = keyField.getText().toString().trim(), v = phraseField.getText().toString().trim();
         String problem = null;
-        if (k.isEmpty()) problem = "اكتب الحروف";
-        else if (v.isEmpty()) problem = "اكتب الجملة";
+        if (v.isEmpty()) problem = "اكتب الجملة";
         List<Item> l = read(d);
-        if (problem == null) for (int i = 0; i < l.size(); i++)
-            if (i != editing && l.get(i).k.equals(k)) { problem = "الحروف «" + k + "» عندها اختصار؛ عدّله من القائمة"; break; }
+        if (problem == null) for (int i = 0; i < l.size(); i++) {
+            if (i == editing) continue;
+            if (!k.isEmpty() && l.get(i).k.equals(k)) { problem = "الحروف «" + k + "» عندها اختصار؛ عدّله من القائمة"; break; }
+            if (k.isEmpty() && l.get(i).k.isEmpty() && l.get(i).v.equals(v)) { problem = "الجملة هذي موجودة"; break; }
+        }
         if (problem != null) {
             err.setText(problem);
             err.setVisibility(View.VISIBLE);
@@ -196,7 +202,8 @@ final class PhrasesPage extends Page {
         if (editing >= 0 && editing < l.size()) { l.get(editing).k = k; l.get(editing).v = v; }
         else l.add(new Item(k, v));
         d.put(Prefs.PHRASES, json(l));
-        a.toast(editing >= 0 ? "تعدّل «" + k + "»" : "تزاد «" + k + "»");
+        String nm = k.isEmpty() ? (v.length() > 20 ? v.substring(0, 20) + "…" : v) : k;
+        a.toast(editing >= 0 ? "تعدّل «" + nm + "»" : "تزاد «" + nm + "»");
         stopEditing();
         a.hideKeyboard();
         fill();

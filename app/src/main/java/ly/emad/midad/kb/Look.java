@@ -29,6 +29,9 @@ public final class Look {
     public final int bg, key, cmdKey, keyText, cmdText, hint, pressed, shadow, accent, accentText, popup, popupSel, popupText,
             barText, barSep, lens, lensText, barAccent, popupSelText;
     public final float density;
+    /** 3.1.4: the theme «تمام» (id {@link #TAMAM}): the Tamam keyboard's sizes and colours (TamamGeo). */
+    public final boolean tamam;
+    public static final String TAMAM = "tamam";
     /** مِداد's font (setting {@code font}): plain and bold. */
     public final android.graphics.Typeface font, fontBold;
     /** The theme in use, or null for the default look. */
@@ -51,8 +54,9 @@ public final class Look {
         font = android.graphics.Typeface.DEFAULT;
         fontBold = android.graphics.Typeface.DEFAULT_BOLD;
         int blue = ly.emad.midad.core.Style.accent(src);
+        tamam = TAMAM.equals(id);
         KTheme t = null;
-        try { t = Themes.resolve(c, id); } catch (Throwable ignored) { }
+        try { if (!tamam) t = Themes.resolve(c, id); } catch (Throwable ignored) { }
         theme = t;
         stateKey = t == null ? "" : Themes.stateKey(c, id);
         if (t != null) {
@@ -80,8 +84,27 @@ public final class Look {
             return;
         }
         painter = null;
-        dark = (c.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-        if (dark) {
+        // «تمام» is a light theme like his screenshot, in the day and at night
+        dark = !tamam && (c.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        if (tamam) {
+            bg = TamamGeo.BG;
+            key = TamamGeo.KEY;
+            cmdKey = TamamGeo.FN_KEY;
+            keyText = TamamGeo.TEXT;
+            cmdText = TamamGeo.TEXT;
+            hint = TamamGeo.HINT_COL;
+            pressed = TamamGeo.PRESSED;
+            shadow = TamamGeo.SHADOW_COL;
+            accent = blue;
+            accentText = 0xFFFFFFFF;
+            popup = 0xFFFFFFFF;
+            popupSel = blue;
+            popupText = TamamGeo.TEXT;
+            barText = 0xFF2A2C30;
+            barSep = 0xFFB9BDC4;
+            lens = 0xFFFFFFFF;
+            lensText = TamamGeo.TEXT;
+        } else if (dark) {
             bg = 0xFF1B1C1F;
             key = 0xFF3A3C41;
             cmdKey = 0xFF2B2D31;
@@ -140,7 +163,8 @@ public final class Look {
     /** Command keys (delete, enter, shift, ?123 …) are a little darker than letter keys. */
     public int keyBg(KeyDef k) {
         if (k.bg != 0) return k.bg;
-        if (k.isCmd() && !Cmd.SPACE.equals(k.cmd) && !Cmd.TASHKEEL.equals(k.cmd)) return cmdKey;
+        if (k.isCmd() && !Cmd.SPACE.equals(k.cmd) && !Cmd.TASHKEEL.equals(k.cmd)
+                && !(tamam && Cmd.TATWEEL.equals(k.cmd))) return cmdKey;
         return key;
     }
 

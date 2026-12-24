@@ -2849,7 +2849,14 @@ def s_clipboard():
     st = kb.wait_state(lambda s: s.clips and s.clips[0]["text"] == "charlie3", 3) or kb.state()
     top = st.clips[0] if st.clips else None
     check(top and top["text"] == "charlie3" and top["latest"], "the newest copy is on top as «آخر نسخ»", repr(st.clips[:3]))
-    check(ui.find("text:آخر نسخ", ui.dump(windows=True)), "the clipboard shows the «آخر نسخ» header")
+    # 3.1.4 his words «حول كلمة المثبتة والمنسوخ واخر نسخ … ايقونة هذي ادائرة زي ساعة»: no headings, a small clock on the
+    # newest copy (top right of its row)
+    x = ui.dump(windows=True)
+    check(not ui.find("text:آخر نسخ", x) and not ui.find("text:المثبّتة", x) and not ui.find("text:المنسوخ", x)
+          and st.get("clip_heads") == "0", "no «آخر نسخ» / «المثبّتة» / «المنسوخ» headings in the clipboard")
+    ck = st.xy("clip_clock")
+    check(ck and top and ck[0] > top["x"] and abs(ck[1] - top["y"]) < ui.dp(21),
+          "the newest copy has the small clock at the top right of its row", "%r %r" % (ck, top))
     check(st.get("clip_perm") is not None and (st.clip_count or (0, 0, 0, 0))[3] == 0,
           "without the photo permission the clipboard offers to allow screenshots (clip_perm)", repr(st.clip_count))
     shot("clipboard-latest")
@@ -2871,12 +2878,13 @@ def s_clipboard():
         h = st.indexed_xy("clip_handle").get(p1["i"])
         if h:
             dy = p1["y"] - p0["y"]
-            ui.gesture([("DOWN", h[0], h[1], 0.15), ("MOVE", h[0], h[1] - dy * 0.3, 0.05), ("MOVE", h[0], h[1] - dy * 0.7, 0.05),
+            # 3.1.4: no ≡ handle (as in Tamam): hold the row, then slide it
+            ui.gesture([("DOWN", h[0], h[1], 0.9), ("MOVE", h[0], h[1] - dy * 0.3, 0.05), ("MOVE", h[0], h[1] - dy * 0.7, 0.05),
                         ("MOVE", h[0], h[1] - dy * 1.15, 0.3), ("UP", h[0], h[1] - dy * 1.15, 0)])
             s2 = kb.wait_state(lambda s: pinned_order(s) == order[::-1], 3)
-            check(s2, "dragging ≡ reorders the pinned items (%s → %s)" % (order, pinned_order(kb.state())))
+            check(s2, "holding a pinned row and sliding it reorders the pinned items (%s → %s)" % (order, pinned_order(kb.state())))
         else:
-            bad("drag handle ≡ of a pinned item (clip_handle)")
+            bad("a pinned row to hold and slide (clip_handle)")
         st = kb.state()
         order = pinned_order(st)
         if len(order) == 2 and clip_menu_act(st, order[1], "up"):
@@ -3047,7 +3055,8 @@ def s_clipboard():
 
 
 def s_clipboard_kp():
-    """3.1.1/3.1.3: the clipboard like Keyboard Pro, without tabs (3.1.3): 🗑 ⚙ 🔒 ＋ at the bottom, the lock."""
+    """3.1.4: the clipboard like Tamam (his screenshot): the tabs «الحافظة» and «الجمل المستخدمة», rows 42 dp, the bin, gear,
+    lock and plus from the left and the keyboard key on the right; sentences with no shortcut; the lock."""
     if not ensure_kb():
         return
     clear_field()
@@ -3055,11 +3064,19 @@ def s_clipboard_kp():
     if not st:
         bad("clipboard for the 3.1.1 checks")
         return
-    # 3.1.3 his words «شيلهم … تقعد الحافظة بس من غير اسم الحافظة»: no tab row at all
-    check(not st.named_xy("clip_tab") and st.get("clip_tab_on") == "clip",
-          "the clipboard has no tabs (not even «الحافظة»)", repr(list(st.named_xy("clip_tab").keys())))
+    # 3.1.4 his words «نبي الحافظة والجمل المستخدمة»: those two tabs only, «الحافظة» first (from the right)
+    tabs = st.named_xy("clip_tab")
+    check(set(tabs.keys()) == {"clip", "phrases"} and st.get("clip_tab_on") == "clip" and tabs["clip"][0] > tabs["phrases"][0],
+          "two tabs: «الحافظة» (open, on the right) and «الجمل المستخدمة»", repr(tabs))
     tools = st.named_xy("clip_tool")
-    check(set(tools.keys()) >= {"add", "lock", "settings", "trash"}, "the bottom bar has ＋ 🔒 ⚙ 🗑", repr(list(tools.keys())))
+    back = st.xy("clip_back")
+    check(set(tools.keys()) >= {"add", "lock", "settings", "trash"} and back
+          and tools["trash"][0] < tools["settings"][0] < tools["lock"][0] < tools["add"][0] < back[0],
+          "the bottom bar: bin, gear, lock, plus from the left, the keyboard key on the right", "%r %r" % (tools, back))
+    ys = sorted(c["y"] for c in st.clips)
+    if len(ys) >= 2:
+        pitch = ys[1] - ys[0]
+        check(abs(pitch - ui.dp(42)) <= 3, "the rows are 42 dp, as in Tamam (%d px, want %d)" % (pitch, ui.dp(42)))
     shot("clipboard-kp")
     # 🗑: a second tap within 3 s clears the copies, the pinned stay
     st = kb.state()
@@ -3074,6 +3091,32 @@ def s_clipboard_kp():
         check(s3 and s3.clip_count[1] == cc0[1], "the second 🗑 clears the copies and keeps the pinned (%r → %r)"
               % (cc0, kb.state().clip_count))
     close_panel()
+    # «الجمل المستخدمة»: his shortcuts' sentences, and a sentence with no shortcut (3.1.4), tap types it
+    ph = json.dumps([{"k": "الس", "v": "السلام عليكم ورحمة الله وبركاته"}, {"k": "", "v": "sentence without letters"}],
+                    ensure_ascii=False)
+    if set_prefs({"phrases": ph}, "a sentence with no shortcut") and ensure_kb():
+        clear_field()
+        st = open_clip()
+        t = st.named_xy("clip_tab").get("phrases") if st else None
+        if t:
+            kb.tap(*t)
+            s2 = kb.wait_state(lambda s: s.get("clip_tab_on") == "phrases" and len(s.all("clip_line")) >= 2, 3)
+            lines = [" ".join(v.split()[3:]) for v in (s2.all("clip_line") if s2 else [])]
+            check(s2 and "sentence without letters" in lines and any("السلام عليكم" in x for x in lines),
+                  "«الجمل المستخدمة» lists his shortcut sentences and the one with no shortcut", repr(lines))
+            shot("clipboard-phrases")
+            for v in (s2.all("clip_line") if s2 else []):
+                if v.endswith("sentence without letters"):
+                    q = v.split()
+                    kb.tap(int(q[1]), int(q[2]))
+                    time.sleep(0.8)
+                    check(field_text() == "sentence without letters", "tapping it types the sentence", repr(field_text()))
+                    break
+        else:
+            bad("tab «الجمل المستخدمة»")
+        close_panel()
+        clear_field()
+        set_prefs({"phrases": None}, "phrases back")
     # 🔒: locked → the clipboard shows the lock and the bar hides the newest copy
     if set_prefs({"clip_lock": True}, "clipboard lock on") and ensure_kb():
         copy_ascii("lima9")
@@ -3117,6 +3160,67 @@ def s_edit_row():
         check(not st.all("edit_row"), "the setting hides the pills", repr(st.all("edit_row")))
         set_prefs({"edit_row": None}, "edit row back")
     no_crash("edit row")
+
+
+def s_tamam():
+    """3.1.4 his words «ديره ليا نظام ثيم نضغط يتعدل حجم الازرار وكل شي سميه ثيم تمام»: the Tamam keyboard's sizes, measured
+    on his screenshot (1080 px wide: rows 150 px apart, keys 96 px with 11 between, delete key grey); his own keys stay."""
+    if not set_prefs({"theme": "tamam"}, "theme تمام") or not ensure_kb():
+        bad("keyboard with the theme تمام")
+        return
+    st = kb.wait_state(lambda s: s.get("look") == "tamam", 3)
+    check(st, "the keyboard draws with «تمام»", repr(kb.state().get("look")))
+    ks = kb.keys()
+    w = ui.screen_size()[0]
+    a, b, dl, sp = kb.by_name(ks, "ض"), kb.by_name(ks, "ش"), kb.by_name(ks, "حذف"), space_key(ks)
+    if a and b:
+        pitch = abs(b.cy - a.cy) / 2.0 if kb.row_of(ks, b) - kb.row_of(ks, a) == 2 else abs(b.cy - a.cy)
+        check(abs(pitch - 150.0 * w / 1080) <= 3, "rows are 150 px apart on a 1080 px screen (%.1f, want %.1f)"
+              % (pitch, 150.0 * w / 1080))
+        check(abs(a.w - 107.0 * w / 1080) <= 3, "a letter's cell is 107 px (key 96 + 11 between) (%d)" % a.w)
+    check(dl and (dl.bg & 0xFFFFFF) == 0xABAFBA, "the delete key is Tamam's darker grey (%06X)" % ((dl.bg & 0xFFFFFF) if dl else 0))
+    s_ = kb.by_name(ks, "س")
+    check(s_ and (s_.bg & 0xFFFFFF) == 0xFDFDFF and (s_.fg & 0xFFFFFF) == 0, "letter keys white with black letters",
+          "%r" % (s_ and ("%06X" % (s_.bg & 0xFFFFFF), "%06X" % (s_.fg & 0xFFFFFF))))
+    check(sp and kb.by_name(ks, "المد") is not None, "his own keys stay (the tatweel key beside the space)")
+    shot("theme-tamam")
+    # the gallery: «تمام» first, and «رجّع شكلي قبل تمام» back to what he had
+    set_prefs({"theme": None, "tamam_prev": None}, "no theme before the gallery")
+    if open_page("themes"):
+        x = ui.dump()
+        t, d0 = ui.find("desc:ثيم تمام", x), ui.find("desc:ثيم مِداد (الافتراضي)", x)
+        check(t and d0 and t.center[1] < d0.center[1], "the themes page shows «تمام» first", "%r %r" % (t, d0))
+        if t:
+            ui.tap_xy(*t.center)
+            time.sleep(0.8)
+            press_save()
+            if sheet_shown(3):
+                ui.tap(SAVE_OVER, 3)
+                time.sleep(1.0)
+            got = None
+            for _ in range(8):
+                got = prefs().get("theme")
+                if got == "tamam":
+                    break
+                time.sleep(0.5)
+            check(got == "tamam" and prefs().get("tamam_prev") == "", "one tap on «تمام» + «حفظ» picks it, and keeps the look he had",
+                  repr((got, prefs().get("tamam_prev"))))
+            if open_page("themes") and tap_scrolling("desc:رجّع شكلي قبل تمام", 2, pause=0.8):
+                press_save()
+                if sheet_shown(3):
+                    ui.tap(SAVE_OVER, 3)
+                    time.sleep(1.0)
+                back = None
+                for _ in range(8):
+                    back = prefs().get("theme")
+                    if back in (None, ""):
+                        break
+                    time.sleep(0.5)
+                check(back in (None, ""), "«رجّع شكلي قبل تمام» brings back the look he had", repr(back))
+            else:
+                bad("«رجّع شكلي قبل تمام» on the themes page")
+    set_prefs({"theme": None, "tamam_prev": None}, "theme back")
+    no_crash("tamam")
 
 
 def s_style():
@@ -3826,6 +3930,7 @@ def main():
             section("live dock on a settings page + «تجاهل»", s_live_dock)
             section("3.1.1 the select all / copy / paste pills and their switch", s_edit_row)
             section("3.1.1 the blue and the font", s_style)
+            section("3.1.4 the theme «تمام»", s_tamam)
         if B1:  # with the heavy design: its language-key check needs the heavy design's «تبديل اللغة» key
             section("sliders and choices of the settings pages + «تجاهل»", s_settings_ui)
         if A:

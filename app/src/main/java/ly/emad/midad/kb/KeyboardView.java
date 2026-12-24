@@ -178,6 +178,12 @@ public final class KeyboardView extends View {
     private float baseFor(int width) {
         float b = look.dp(BASE_DP);
         android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
+        if (look.tamam && width > 0) {
+            // «تمام»: a row is 150 px of a 1080 px wide keyboard, on any phone (and in the small previews)
+            b = TamamGeo.px(TamamGeo.PITCH, width);
+            if (!fixedPage && dm.widthPixels > dm.heightPixels) b = Math.min(b, dm.heightPixels * 0.095f);
+            return b;
+        }
         if (fixedPage) {
             float sw = Math.min(dm.widthPixels, dm.heightPixels);
             if (width > 0 && sw > 0) b = b * Math.min(1f, width / sw);
@@ -229,7 +235,7 @@ public final class KeyboardView extends View {
         if (getHeight() > 0 && Math.abs(getHeight() - want) > 1) requestLayout();
         laidW = w;
         base = baseFor(w);
-        padX = look.dp(fixedPage ? 2 : 4);
+        padX = look.tamam ? TamamGeo.px(TamamGeo.SIDE - TamamGeo.GAP / 2f, w) : look.dp(fixedPage ? 2 : 4);
         padTop = look.dp(fixedPage ? 4 : 6);
         padBottom = look.dp(fixedPage ? 4 : 8);
         List<List<KeyDef>> rows = shownRows(page);
@@ -307,7 +313,7 @@ public final class KeyboardView extends View {
         own = new int[n];
         hintCols = new int[n];
         pics = new String[n];
-        float letter = base * 0.42f;
+        float letter = look.tamam ? base * TamamGeo.FONT / TamamGeo.PITCH : base * 0.42f;
         for (int i = 0; i < n; i++) {
             KeyDef k = keys.get(i);
             String l;
@@ -433,6 +439,14 @@ public final class KeyboardView extends View {
     private void drawPlain(Canvas c, long fxNow) {
         c.drawColor(look.bg);
         float gx = look.dp(fixedPage ? 2 : 3), gy = look.dp(fixedPage ? 3 : 4.5f), rad = look.dp(fixedPage ? 5 : 7);
+        float shadowY = look.dp(1);
+        if (look.tamam) {
+            float w = Math.max(1, getWidth());
+            gx = TamamGeo.px(TamamGeo.GAP / 2f, w);
+            gy = base * (TamamGeo.PITCH - TamamGeo.KEY_H) / 2f / TamamGeo.PITCH;
+            rad = TamamGeo.px(TamamGeo.RADIUS, w);
+            shadowY = TamamGeo.px(TamamGeo.SHADOW, w);
+        }
         for (int i = 0; i < keys.size(); i++) {
             KeyDef k = keys.get(i);
             RectF r = rects.get(i);
@@ -445,9 +459,9 @@ public final class KeyboardView extends View {
             fxUnder(c, tmp, pa, rad);
             if (!look.dark) {
                 fill.setColor(look.shadow);
-                tmp.offset(0, look.dp(1));
+                tmp.offset(0, shadowY);
                 c.drawRoundRect(tmp, rad, rad, fill);
-                tmp.offset(0, -look.dp(1));
+                tmp.offset(0, -shadowY);
             }
             fill.setColor(bg);
             c.drawRoundRect(tmp, rad, rad, fill);
@@ -462,9 +476,18 @@ public final class KeyboardView extends View {
             // corner symbol (not when the key has a long-press command)
             if (hintShown(k)) {
                 hintP.setColor(hintCols[i]);
-                float hs = base * 0.2f * Math.max(0.6f, Math.min(1.4f, k.ts));
-                hintP.setTextSize(hs);
-                c.drawText(TextLogic.display(k.hint), tmp.right - look.dp(4), tmp.top + hs + look.dp(1.5f), hintP);
+                float sc = Math.max(0.6f, Math.min(1.4f, k.ts));
+                if (look.tamam) {
+                    // «تمام»: small, grey, 10 px in from the key's right edge, its top 3 px under the key's top
+                    float w = Math.max(1, getWidth()), hs = base * TamamGeo.HINT / TamamGeo.PITCH * sc;
+                    hintP.setTextSize(hs);
+                    c.drawText(TextLogic.display(k.hint), tmp.right - TamamGeo.px(TamamGeo.HINT_RIGHT, w),
+                            tmp.top + TamamGeo.px(TamamGeo.HINT_TOP, w) + hs * 0.72f, hintP);
+                } else {
+                    float hs = base * 0.2f * sc;
+                    hintP.setTextSize(hs);
+                    c.drawText(TextLogic.display(k.hint), tmp.right - look.dp(4), tmp.top + hs + look.dp(1.5f), hintP);
+                }
             }
             c.restoreToCount(fxSave);
         }

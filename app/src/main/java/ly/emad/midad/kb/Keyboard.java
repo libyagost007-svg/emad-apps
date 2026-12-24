@@ -881,7 +881,8 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
                     .append(KeyboardView.clean(all.substring(cur, Math.min(all.length(), cur + 3)))).append('\n');
         }
         s.append("accent ").append(String.format("%06X", look.accent & 0xFFFFFF)).append('\n');
-        s.append("font phone\n");  // the keys always draw with the phone's font (3.1.2)
+        s.append("font phone\n");
+        s.append("look ").append(look.tamam ? "tamam" : look.themed() ? "theme" : "default").append('\n');  // the keys always draw with the phone's font (3.1.2)
         s.append("ui_font ").append(ly.emad.midad.core.Style.fontId(src)).append('\n');
         if (lastForgot != null) s.append("forgot ").append(lastForgot.replace(' ', '_')).append('\n');
         if (bar.getWidth() > 0) {

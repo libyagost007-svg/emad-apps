@@ -39,6 +39,18 @@ final class ThemesPage extends Page {
         col = column();
         int sw = c.getResources().getDisplayMetrics().widthPixels;
         cellW = (sw - Ui.dp(c, 14) * 2 - Ui.dp(c, 12) * (COLS - 1)) / COLS;
+        // 3.1.4 his words «ديره ليا نظام ثيم نضغط يتعدل حجم الازرار وكل شي سميه ثيم تمام»: one tap gives the Tamam
+        // keyboard's sizes and colours; his own key order, corner symbols, pins and sentences stay as they are
+        col.addView(Ui.section(c, "تمام"));
+        List<View> tm = new ArrayList<>();
+        tm.add(cell(Look.TAMAM, "تمام", plainCard(Look.TAMAM)));
+        col.addView(grid(tm));
+        backRow = Ui.secondary(c, "رجّع شكلي قبل تمام", v -> {
+            String prev = d.s(Prefs.TAMAM_PREV, "");
+            d.put(Prefs.THEME, prev == null ? "" : prev);
+            mark();
+        });
+        col.addView(backRow, Ui.lpm(Ui.WRAP, Ui.WRAP, c, 14, 0, 14, 8));
         col.addView(Ui.section(c, "الافتراضي"));
         List<View> first = new ArrayList<>();
         first.add(cell("", "مِداد (الافتراضي)", defaultCard()));
@@ -69,10 +81,14 @@ final class ThemesPage extends Page {
         mark();
     }
 
-    /** The default «مِداد» look drawn by the keyboard itself (no theme). */
-    private View defaultCard() {
+    private View backRow;
+
+    private View defaultCard() { return plainCard(""); }
+
+    /** A look the keyboard draws itself: the default «مِداد» ("") or «تمام». */
+    private View plainCard(String themeId) {
         Prefs.Src plain = new Prefs.Src() {
-            @Override public String s(String k, String def) { return Prefs.THEME.equals(k) ? "" : def; }
+            @Override public String s(String k, String def) { return Prefs.THEME.equals(k) ? themeId : def; }
             @Override public int i(String k, int def) { return def; }
             @Override public boolean b(String k, boolean def) { return def; }
         };
@@ -102,6 +118,9 @@ final class ThemesPage extends Page {
         cell.addView(t, Ui.lpm(Ui.MATCH, Ui.WRAP, c, 0, 6, 0, 0));
         cell.setContentDescription("ثيم " + name);
         cell.setOnClickListener(v -> {
+            String cur = d.s(Prefs.THEME, "");
+            // keep the look he had, for «رجّع شكلي قبل تمام»
+            if (Look.TAMAM.equals(id) && !Look.TAMAM.equals(cur)) d.put(Prefs.TAMAM_PREV, cur == null ? "" : cur);
             d.put(Prefs.THEME, id);
             mark();
         });
@@ -132,7 +151,8 @@ final class ThemesPage extends Page {
     /** Gold outline on the theme in the draft. */
     private void mark() {
         String cur = d.s(Prefs.THEME, "");
-        if (!cur.isEmpty() && !Themes.exists(c, cur)) cur = "";
+        if (!cur.isEmpty() && !Look.TAMAM.equals(cur) && !Themes.exists(c, cur)) cur = "";
+        if (backRow != null) backRow.setVisibility(Look.TAMAM.equals(cur) && d.s(Prefs.TAMAM_PREV, null) != null ? View.VISIBLE : View.GONE);
         for (Map.Entry<String, View> e : cards.entrySet()) {
             boolean on = e.getKey().equals(cur);
             View cell = e.getValue();
@@ -143,7 +163,7 @@ final class ThemesPage extends Page {
                 cv.setSelected(on);
                 // theme cards draw their own gold outline; the default card gets one from its frame
                 View frame = (View) cv.getParent();
-                if (frame != null && e.getKey().isEmpty()) frame.setBackground(on ? Ui.outline(0, Ui.GOLD, Ui.dp(c, 2), Ui.dp(c, 16)) : null);
+                if (frame != null && (e.getKey().isEmpty() || Look.TAMAM.equals(e.getKey()))) frame.setBackground(on ? Ui.outline(0, Ui.GOLD, Ui.dp(c, 2), Ui.dp(c, 16)) : null);
             }
         }
     }

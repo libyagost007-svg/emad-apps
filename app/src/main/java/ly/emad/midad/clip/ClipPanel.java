@@ -13,6 +13,7 @@ import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
+import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -41,14 +42,15 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
     private final Handler h = new Handler(Looper.getMainLooper());
 
     private final LinearLayout root;
-    private final TextView msg, back;
+    private final TextView msg;
+    private final View back;
     /** The tab on show (3.1.1, Keyboard Pro's tabs): clip | phrases | deco | love. */
     private String tab = "clip";
-    private final List<Object[]> tabViews = new ArrayList<>();   // {TextView, String id}
+    private final List<Object[]> tabViews = new ArrayList<>();   // {View tab, String id, View underline}
     private final List<Object[]> tools = new ArrayList<>();      // {View, String name}
     private final List<Object[]> lines = new ArrayList<>();      // {View, String text} rows of the other tabs
     private View unlockBtn;
-    private TextView lockBtn;
+    private ImageView lockBtn;
     private long trashArmed;
     private final ScrollView scroll;
     private final LinearLayout list;
@@ -69,6 +71,7 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
     private final List<Object[]> acts = new ArrayList<>();      // {View, String name}
     private final List<View> tiles = new ArrayList<>();
     private View permRow;
+    private View latestClock;
 
     // drag
     private LinearLayout pinnedBox;
@@ -76,24 +79,82 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
     private View addPin;
     private final List<ClipRules.Item> pinnedShown = new ArrayList<>();
 
+    // 3.1.4 his words «نبي نفس تصميم الحافظة بضبط … طبق الاصل»: Keyboard Pro's colours and sizes, measured on his screenshot
+    // (his phone, 1080 px wide; dp at 2.8125 px). On a dark theme the same layout takes the theme's own dark colours.
+    private int cTab, cRow, cDiv, cBar, cBarLine, cTabText, cUnder, cClock, cText, cIcon;
+    static final float TAB_H = 46f, ROW_H = 42f, BAR_H = 38f, TEXT_SP = 16f, TAB_SP = 15f, ICON = 24f, CLOCK = 12f;
+    static final float TEXT_LEFT = 62.5f, TEXT_RIGHT = 14f, DOTS_X = 17f, PIN_X = 50.5f;
+    static final float[] BAR_X = {24f, 71.5f, 120f, 168f};   // centres from the left: bin, gear, lock, plus
+    static final float KBD_RIGHT = 29f;                       // the keyboard key's centre from the right
+
+    private void palette() {
+        int bg = col[0];
+        float lum = (0.299f * ((bg >> 16) & 255) + 0.587f * ((bg >> 8) & 255) + 0.114f * (bg & 255)) / 255f;
+        if (lum >= 0.45f) {
+            cTab = 0xFFD3D4D8; cRow = 0xFFE9EAEE; cDiv = 0xFF000000; cBar = 0xFFBEC3C7; cBarLine = 0xFF929395;
+            cTabText = 0xFF66696B; cUnder = 0xFF676B6E; cClock = 0xFF8A8B8D; cText = 0xFF000000; cIcon = 0xFF000000;
+        } else {
+            cRow = bg; cTab = mix(bg, 0xFFFFFFFF, 0.08f); cBar = mix(bg, 0xFFFFFFFF, 0.12f); cBarLine = mix(bg, 0xFFFFFFFF, 0.25f);
+            cDiv = mix(bg, 0xFFFFFFFF, 0.30f); cText = col[2]; cIcon = col[2]; cTabText = (col[2] & 0xFFFFFF) | 0xB3000000;
+            cUnder = col[2]; cClock = (col[2] & 0xFFFFFF) | 0x99000000;
+        }
+    }
+
+    private static int mix(int a, int b, float t) {
+        int r = 0xFF000000;
+        for (int sh = 0; sh <= 16; sh += 8) {
+            int x = (a >> sh) & 255, y = (b >> sh) & 255;
+            r |= Math.round(x + (y - x) * t) << sh;
+        }
+        return r;
+    }
+
     public ClipPanel(PanelHost host) {
         this.host = host;
         this.c = host.ctx();
         this.col = host.colors();
         this.d = c.getResources().getDisplayMetrics().density;
 
+        palette();
         root = new LinearLayout(c);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(col[0]);
+        root.setBackgroundColor(cRow);
         root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
 
         aboveTop = new LinearLayout(c);
         aboveTop.setOrientation(LinearLayout.VERTICAL);
-        aboveTop.setPadding(dp(8), dp(4), dp(8), 0);
         root.addView(aboveTop, new LinearLayout.LayoutParams(-1, -2));
 
-        // 3.1.3 his words «شيلهم … تقعد الحافظة بس من غير اسم الحافظة»: no tab row; the copies start at the top. The
-        // sentences he put under «جمل مزخرفة» / «حب» stay saved (ClipTabs), they just aren't shown.
+        // 3.1.4 his words «نبي الحافظة والجمل المستخدمة»: Keyboard Pro's two tabs, grey bar, a dark line under the open one.
+        // (3.1.3 had no tabs; «جمل مزخرفة» / «حب» stay gone, his sentences there stay saved in ClipTabs.)
+        LinearLayout tabBar = new LinearLayout(c);
+        tabBar.setOrientation(LinearLayout.HORIZONTAL);
+        tabBar.setBackgroundColor(cTab);
+        String[][] T = {{"clip", "الحافظة"}, {"phrases", "الجمل المستخدمة"}};
+        for (String[] t : T) {
+            FrameLayout tb = new FrameLayout(c);
+            TextView tv = new TextView(c);
+            tv.setText(t[1]);
+            tv.setTextSize(TAB_SP);
+            tv.setTextColor(cTabText);
+            tv.setGravity(Gravity.CENTER);
+            tv.setSingleLine(true);
+            tv.setPadding(dp(14), 0, dp(14), 0);
+            tv.setMinWidth(dp(69));
+            tb.addView(tv, new FrameLayout.LayoutParams(-2, -1));
+            View ul = new View(c);
+            ul.setBackgroundColor(cUnder);
+            tb.addView(ul, new FrameLayout.LayoutParams(-1, Math.max(1, Math.round(1.4f * d)), Gravity.BOTTOM));
+            final String id = t[0];
+            tb.setContentDescription(t[1]);
+            tb.setClickable(true);
+            tb.setSoundEffectsEnabled(false);
+            tb.setOnClickListener(v -> { if (!id.equals(tab)) { tab = id; openActions = null; paintTabs(); rebuild(); } });
+            tabBar.addView(tb, new LinearLayout.LayoutParams(-2, -1));
+            tabViews.add(new Object[]{tb, id, ul});
+        }
+        root.addView(tabBar, new LinearLayout.LayoutParams(-1, dp(TAB_H)));
+
         msg = new TextView(c);
         msg.setTextSize(13);
         msg.setTextColor(col[3]);
@@ -103,60 +164,64 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
         msg.setGravity(Gravity.CENTER);
         msg.setVisibility(View.GONE);
         root.addView(msg, new LinearLayout.LayoutParams(-1, -2));
-        back = chip("أبج", true);
         scroll = new ScrollView(c);
         scroll.setFillViewport(false);
         scroll.setVerticalScrollBarEnabled(true);
         scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
         list = new LinearLayout(c);
         list.setOrientation(LinearLayout.VERTICAL);
-        list.setPadding(dp(8), 0, dp(8), dp(8));
+        list.setPadding(0, 0, 0, 0);
         scroll.addView(list, new ScrollView.LayoutParams(-1, -2));
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1f));
         scroll.setOnScrollChangeListener((v, x, y, ox, oy) -> scheduleChanged());
 
-        // bottom bar: «أبج» at the reading start, then ＋ 🔒 ⚙ 🗑 (Keyboard Pro's bar)
-        LinearLayout bottom = new LinearLayout(c);
-        bottom.setOrientation(LinearLayout.HORIZONTAL);
-        bottom.setGravity(Gravity.CENTER_VERTICAL);
-        bottom.setPadding(dp(6), dp(2), dp(6), dp(4));
-        back.setTextSize(15);
-        back.setPadding(dp(18), dp(6), dp(18), dp(6));
-        back.setContentDescription("رجوع للحروف");
-        back.setOnClickListener(v -> host.close());
-        bottom.addView(back, new LinearLayout.LayoutParams(-2, dp(38)));
-        bottom.addView(new View(c), new LinearLayout.LayoutParams(0, 1, 1f));
-        TextView add = tool("＋", "add", "زيد", v -> onAdd());
-        addPin = add;
-        lockBtn = tool("🔒", "lock", "قفل الحافظة", v -> toggleLock());
-        tool("⚙", "settings", "إعدادات الحافظة", v -> openSettings(null));
-        tool("🗑", "trash", "امسح المنسوخ", v -> trash());
-        for (Object[] t : tools) bottom.addView((View) t[0], new LinearLayout.LayoutParams(dp(46), dp(38)));
-        root.addView(bottom, new LinearLayout.LayoutParams(-1, -2));
+        // bottom bar, as in his screenshot: bin, gear, lock, plus from the left; the keyboard key (back to the letters) on the right
+        FrameLayout bottom = new FrameLayout(c);
+        bottom.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        bottom.setBackgroundColor(cBar);
+        View line = new View(c);
+        line.setBackgroundColor(cBarLine);
+        bottom.addView(line, new FrameLayout.LayoutParams(-1, 1, Gravity.TOP));
+        tool(ClipIcons.TRASH, "trash", "امسح المنسوخ", v -> trash());
+        tool(ClipIcons.GEAR, "settings", "إعدادات الحافظة", v -> openSettings(null));
+        lockBtn = tool(ClipIcons.LOCK, "lock", "قفل الحافظة", v -> toggleLock());
+        addPin = tool(ClipIcons.ADD, "add", "زيد", v -> onAdd());
+        for (int i = 0; i < tools.size(); i++) {
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(48), -1, Gravity.LEFT | Gravity.CENTER_VERTICAL);
+            lp.leftMargin = dp(BAR_X[i] - 24f);
+            bottom.addView((View) tools.get(i)[0], lp);
+        }
+        back = iconButton(ClipIcons.KEYBOARD, cIcon, 0, "رجوع للحروف", v -> host.close());
+        FrameLayout.LayoutParams bl = new FrameLayout.LayoutParams(dp(48), -1, Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+        bl.rightMargin = dp(KBD_RIGHT - 24f);
+        bottom.addView(back, bl);
+        root.addView(bottom, new LinearLayout.LayoutParams(-1, dp(BAR_H)));
         paintTabs();
     }
 
-    private TextView tool(String icon, String name, String desc, View.OnClickListener l) {
-        TextView t = new TextView(c);
-        t.setText(icon);
-        t.setTextSize(18);
-        t.setGravity(Gravity.CENTER);
-        t.setTextColor(col[2]);
-        t.setContentDescription(desc);
-        GradientDrawable g = new GradientDrawable();
-        g.setCornerRadius(dp(12));
-        g.setColor(0x00000000);
-        t.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33000000 | (col[3] & 0xFFFFFF)), g, null));
-        t.setClickable(true);
-        t.setSoundEffectsEnabled(false);
-        t.setOnClickListener(l);
+    private ImageView tool(String icon, String name, String desc, View.OnClickListener l) {
+        ImageView t = iconButton(icon, cIcon, 0, desc, l);
         tools.add(new Object[]{t, name});
         return t;
     }
 
+    /** A 24 dp icon in the middle of its touch area, with a round ripple. */
+    private ImageView iconButton(String icon, int color, float rot, String desc, View.OnClickListener l) {
+        ImageView t = new ImageView(c);
+        t.setImageDrawable(ClipIcons.of(icon, dp(ICON), color, rot));
+        t.setScaleType(ImageView.ScaleType.CENTER);
+        t.setContentDescription(desc);
+        t.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33000000 | (cIcon & 0xFFFFFF)), null, null));
+        t.setClickable(true);
+        t.setSoundEffectsEnabled(false);
+        if (l != null) t.setOnClickListener(l);
+        return t;
+    }
+
     private void paintTabs() {
-        for (Object[] t : tabViews) styleChip((TextView) t[0], t[1].equals(tab));
-        if (lockBtn != null) lockBtn.setAlpha(lockOn() ? 1f : 0.45f);
+        for (Object[] t : tabViews) ((View) t[2]).setVisibility(t[1].equals(tab) ? View.VISIBLE : View.INVISIBLE);
+        // the lock: black like his screenshot when off, the accent blue when on
+        if (lockBtn != null) lockBtn.setImageDrawable(ClipIcons.of(ClipIcons.LOCK, dp(ICON), lockOn() ? col[3] : cIcon, 0));
     }
 
     private boolean lockOn() { return Prefs.b(c, Prefs.CLIP_LOCK, false); }
@@ -273,6 +338,7 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
         acts.clear();
         tiles.clear();
         permRow = null;
+        latestClock = null;
         pinnedBox = null;
         pinnedShown.clear();
         int idx = 0;
@@ -282,13 +348,13 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
         if (view.latest != null) {
             // his option «آخر نسخ فوق التبويبات»: the card sits above the panel's top bar (it does not scroll away)
             LinearLayout where = latestTop ? aboveTop : list;
-            where.addView(header("آخر نسخ"));
+            // 3.1.4 his words «حول كلمة المثبتة والمنسوخ واخر نسخ»: no headings; the newest copy is the first row, with its
+            // empty pin and the small clock, as in Keyboard Pro
             where.addView(row(view.latest, idx++, true, false));
         }
         aboveTop.setVisibility(aboveTop.getChildCount() > 0 ? View.VISIBLE : View.GONE);
         if (!view.pinned.isEmpty()) {
-            // «المثبّتة» (his words: «تثبيت نصوص سوا بادخال مني او المنسوخة»); ＋ under the list adds a new one
-            list.addView(header("المثبّتة"));
+            // the pinned ones (his words: «تثبيت نصوص سوا بادخال مني او المنسوخة»), filled pins, in his order
             pinnedBox = new LinearLayout(c);
             pinnedBox.setOrientation(LinearLayout.VERTICAL);
             pinnedBox.setClipChildren(false);
@@ -306,15 +372,14 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
         if (newest != null && Screens.used(c, newest)) newest = null;
         boolean hasShots = wantShots && permOk && newest != null;
         final Screens.Shot shotShown = newest;
-        if (!view.rest.isEmpty() || hasShots || (wantShots && !permOk)) list.addView(header("المنسوخ"));
         if (wantShots && !permOk) list.addView(permissionRow());
         if (hasShots) list.addView(shotStrip(shotShown));
         for (ClipRules.Item it : view.rest) list.addView(row(it, idx++, false, false));
 
         if (idx == 0 && !hasShots) {
             TextView e = new TextView(c);
-            e.setText("الحافظة فاضية\nانسخ أي نص ويطلع هني");
-            e.setTextColor(sub());
+            e.setText("ما فيش منسوخ لين توا");
+            e.setTextColor(cTabText);
             e.setTextSize(15);
             e.setGravity(Gravity.CENTER);
             e.setLineSpacing(0, 1.2f);
@@ -353,76 +418,66 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
         return t;
     }
 
-    /** One copied text: [≡] text [📌] [⋮], and its action chips under it when open. */
+    /** One copied text, as a Keyboard Pro row: ⋮ and the pin on the left, the text in the middle on one line, a black line
+     *  under it; the newest copy has an empty pin and a small clock top right. Its action chips open under it. A pinned row is
+     *  moved by holding it and sliding up or down (Keyboard Pro has no ≡ handle). */
     private View row(ClipRules.Item it, int index, boolean latest, boolean pinned) {
         LinearLayout wrap = new LinearLayout(c);
         wrap.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams wl = new LinearLayout.LayoutParams(-1, -2);
-        wl.setMargins(0, dp(2), 0, dp(2));
-        wrap.setLayoutParams(wl);
+        wrap.setLayoutParams(new LinearLayout.LayoutParams(-1, -2));
+        wrap.setBackgroundColor(cRow);
 
-        LinearLayout card = new LinearLayout(c);
-        card.setOrientation(LinearLayout.HORIZONTAL);
-        card.setGravity(Gravity.CENTER_VERTICAL);
-        card.setMinimumHeight(dp(42));
-        card.setPadding(dp(pinned ? 2 : 8), dp(2), dp(2), dp(2));
-        GradientDrawable g = new GradientDrawable();
-        g.setCornerRadius(dp(14));
-        g.setColor(col[1]);
-        if (latest) g.setStroke(dp(2), col[3]);
-        card.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33000000 | (col[3] & 0xFFFFFF)), g, null));
-        card.setElevation(dp(1));
+        FrameLayout card = new FrameLayout(c);
+        card.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        card.setBackground(new RippleDrawable(ColorStateList.valueOf(0x22000000 | (cIcon & 0xFFFFFF)), null, null));
 
-        if (pinned) {
-            TextView hd = new TextView(c);
-            hd.setText("≡");
-            hd.setTextSize(22);
-            hd.setTextColor(sub());
-            hd.setGravity(Gravity.CENTER);
-            hd.setContentDescription("اسحب باش ترتّب");
-            card.addView(hd, new LinearLayout.LayoutParams(dp(40), dp(40)));
-            hd.setOnTouchListener(new Drag(wrap));
-            handles.add(new Object[]{hd, index});
-        }
-
-        LinearLayout texts = new LinearLayout(c);
-        texts.setOrientation(LinearLayout.VERTICAL);
         TextView t = new TextView(c);
         String shown = it.text.length() > 400 ? it.text.substring(0, 400) : it.text;
         t.setText(shown.replace('\n', ' ').trim());
-        t.setTextSize(15.5f);
-        t.setTextColor(col[2]);
-        // one line in the middle of the row, like Keyboard Pro
+        t.setTextSize(TEXT_SP);
+        t.setTextColor(cText);
         t.setSingleLine(true);
         t.setEllipsize(TextUtils.TruncateAt.END);
         t.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);
         t.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
         t.setGravity(Gravity.CENTER);
-        texts.addView(t, new LinearLayout.LayoutParams(-1, -2));
-        card.addView(texts, new LinearLayout.LayoutParams(0, -2, 1f));
+        FrameLayout.LayoutParams tl = new FrameLayout.LayoutParams(-1, -1);
+        tl.leftMargin = dp(TEXT_LEFT);
+        tl.rightMargin = dp(TEXT_RIGHT);
+        card.addView(t, tl);
 
-        TextView pin = new TextView(c);
-        pin.setText("📌");
-        pin.setTextSize(16);
-        pin.setGravity(Gravity.CENTER);
-        pin.setAlpha(it.pinned ? 1f : 0.3f);
-        pin.setContentDescription(it.pinned ? "فك التثبيت" : "ثبّت");
-        pin.setOnClickListener(v -> { openActions = null; toTop = true; ClipStore.pin(c, it.id, !it.pinned); });
-        card.addView(pin, new LinearLayout.LayoutParams(dp(36), dp(40)));
-
-        TextView more = new TextView(c);
-        more.setText("⋮");
-        more.setTextSize(20);
-        more.setTextColor(sub());
-        more.setGravity(Gravity.CENTER);
-        more.setContentDescription("خيارات");
-        more.setOnClickListener(v -> toggleActions(it.id));
-        card.addView(more, new LinearLayout.LayoutParams(dp(40), dp(40)));
+        ImageView more = iconButton(ClipIcons.DOTS, cIcon, 0, "خيارات", v -> toggleActions(it.id));
+        FrameLayout.LayoutParams ml = new FrameLayout.LayoutParams(dp(DOTS_X * 2), -1, Gravity.LEFT);
+        card.addView(more, ml);
         menus.add(new Object[]{more, index});
 
+        ImageView pin = iconButton(it.pinned ? ClipIcons.PIN : ClipIcons.PIN_EMPTY, cIcon, it.pinned ? 0 : 45,
+                it.pinned ? "فك التثبيت" : "ثبّت", v -> { openActions = null; toTop = true; ClipStore.pin(c, it.id, !it.pinned); });
+        FrameLayout.LayoutParams pl = new FrameLayout.LayoutParams(dp((PIN_X - DOTS_X * 2) * 2), -1, Gravity.LEFT);
+        pl.leftMargin = dp(DOTS_X * 2);
+        card.addView(pin, pl);
+
+        if (latest) {
+            ImageView clock = new ImageView(c);
+            clock.setImageDrawable(ClipIcons.of(ClipIcons.CLOCK, dp(CLOCK), cClock, 0));
+            clock.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            clock.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            FrameLayout.LayoutParams cl = new FrameLayout.LayoutParams(dp(CLOCK), dp(CLOCK), Gravity.RIGHT | Gravity.TOP);
+            cl.rightMargin = dp(1.8f);
+            cl.topMargin = dp(3.6f);
+            card.addView(clock, cl);
+            latestClock = clock;
+        }
+
         card.setOnClickListener(v -> paste(it));
-        card.setOnLongClickListener(v -> { toggleActions(it.id); return true; });
-        wrap.addView(card, new LinearLayout.LayoutParams(-1, -2));
+        if (pinned) {
+            card.setOnTouchListener(new Drag(wrap, card));
+            handles.add(new Object[]{card, index});
+        } else card.setOnLongClickListener(v -> { toggleActions(it.id); return true; });
+        wrap.addView(card, new LinearLayout.LayoutParams(-1, dp(ROW_H)));
+        View div = new View(c);
+        div.setBackgroundColor(cDiv);
+        wrap.addView(div, new LinearLayout.LayoutParams(-1, 1));
 
         if (it.id.equals(openActions)) { wrap.addView(actions(it, pinned)); openWrap = wrap; }
         rows.add(new Object[]{card, it, latest});
@@ -508,8 +563,8 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
         host.restyle(root);
         if (l.isEmpty()) {
             TextView e = new TextView(c);
-            e.setText("phrases".equals(tab) ? "ما فيش اختصارات\nزيدهم بـ＋ من الإعدادات" : "فاضية\nزيد جملك بـ＋");
-            e.setTextColor(sub());
+            e.setText("زيد جملك من الإعدادات\n＋ تحت تفتح صفحة «الاختصارات»");
+            e.setTextColor(cTabText);
             e.setTextSize(15);
             e.setGravity(Gravity.CENTER);
             e.setLineSpacing(0, 1.2f);
@@ -520,53 +575,49 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
         host.changed();
     }
 
-    /** A sentence of the other tabs: tap = type it; ⋮ = remove (his own tabs). */
+    /** A sentence of «الجمل المستخدمة», as a Keyboard Pro row: the sentence in the middle; its shortcut (if any) small on the
+     *  left. Tap = type it. */
     private View line(String text, String key) {
-        LinearLayout card = new LinearLayout(c);
-        card.setOrientation(LinearLayout.HORIZONTAL);
-        card.setGravity(Gravity.CENTER_VERTICAL);
-        card.setMinimumHeight(dp(46));
-        card.setPadding(dp(8), dp(4), dp(2), dp(4));
-        GradientDrawable g = new GradientDrawable();
-        g.setCornerRadius(dp(14));
-        g.setColor(col[1]);
-        card.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33000000 | (col[3] & 0xFFFFFF)), g, null));
+        LinearLayout wrap = new LinearLayout(c);
+        wrap.setOrientation(LinearLayout.VERTICAL);
+        wrap.setBackgroundColor(cRow);
+        FrameLayout card = new FrameLayout(c);
+        card.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        card.setBackground(new RippleDrawable(ColorStateList.valueOf(0x22000000 | (cIcon & 0xFFFFFF)), null, null));
         TextView t = new TextView(c);
         t.setText(text.replace('\n', ' '));
-        t.setTextSize(15.5f);
-        t.setTextColor(col[2]);
+        t.setTextSize(TEXT_SP);
+        t.setTextColor(cText);
         t.setSingleLine(true);
         t.setEllipsize(TextUtils.TruncateAt.END);
         t.setGravity(Gravity.CENTER);
         t.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);
-        card.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
+        t.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
+        FrameLayout.LayoutParams tl = new FrameLayout.LayoutParams(-1, -1);
+        tl.leftMargin = dp(TEXT_LEFT);
+        tl.rightMargin = dp(TEXT_RIGHT);
+        card.addView(t, tl);
         if (key != null && !key.isEmpty()) {
             TextView k = new TextView(c);
             k.setText(key);
             k.setTextSize(12);
-            k.setTextColor(sub());
-            k.setPadding(dp(6), 0, dp(10), 0);
-            card.addView(k, new LinearLayout.LayoutParams(-2, -2));
-        } else if (!"phrases".equals(tab)) {
-            TextView del = new TextView(c);
-            del.setText("✕");
-            del.setTextSize(15);
-            del.setTextColor(sub());
-            del.setGravity(Gravity.CENTER);
-            del.setContentDescription("احذف الجملة");
-            del.setOnClickListener(v -> { ClipTabs.remove(c, tab, text); rebuildOther(); });
-            card.addView(del, new LinearLayout.LayoutParams(dp(40), dp(40)));
+            k.setTextColor(cTabText);
+            k.setSingleLine(true);
+            k.setGravity(Gravity.CENTER);
+            card.addView(k, new FrameLayout.LayoutParams(dp(TEXT_LEFT), -1, Gravity.LEFT));
         }
         card.setOnClickListener(v -> {
             try { host.editor().commit(text); } catch (Throwable ignored) { }
             flash("تكتبت ✓");
             host.changed();
         });
-        LinearLayout.LayoutParams wl = new LinearLayout.LayoutParams(-1, -2);
-        wl.setMargins(0, dp(3), 0, dp(3));
-        card.setLayoutParams(wl);
+        wrap.addView(card, new LinearLayout.LayoutParams(-1, dp(ROW_H)));
+        View div = new View(c);
+        div.setBackgroundColor(cDiv);
+        wrap.addView(div, new LinearLayout.LayoutParams(-1, 1));
+        wrap.setLayoutParams(new LinearLayout.LayoutParams(-1, -2));
         lines.add(new Object[]{card, text});
-        return card;
+        return wrap;
     }
 
     private TextView chip(String label, boolean accent) {
@@ -707,45 +758,73 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
     }
 
     // ------------------------------------------------------------------ drag to reorder (pinned)
-    /** Drags a pinned row by its ≡ handle. The views are not re-parented while the finger is down (that would cancel the touch):
-     *  the dragged row follows the finger and its neighbours slide out of the way; on release the new order is saved. */
+    /** Moves a pinned row: hold it (the long-press time), then slide it up or down; a tap still pastes, ⋮ still opens its
+     *  chips. The views are not re-parented while the finger is down (that would cancel the touch): the dragged row follows the
+     *  finger and its neighbours slide out of the way; on release the new order is saved. */
     private final class Drag implements View.OnTouchListener {
-        private final View row;
-        private float startRaw;
-        private int startScroll, from, to;
+        private final View row, card;
+        private float startRaw, downX, downY;
+        private int startScroll, from = -1, to = -1;
+        private boolean dragging, gone;
         private final List<int[]> spans = new ArrayList<>();   // {top, bottom} of each pinned row at the start
+        private final Runnable begin = this::begin;
 
-        Drag(View row) { this.row = row; }
+        Drag(View row, View card) { this.row = row; this.card = card; }
+
+        private void begin() {
+            if (pinnedBox == null || gone) return;
+            from = to = pinnedBox.indexOfChild(row);
+            if (from < 0) return;
+            dragging = true;
+            startScroll = scroll.getScrollY();
+            spans.clear();
+            for (int i = 0; i < pinnedBox.getChildCount(); i++) {
+                View ch = pinnedBox.getChildAt(i);
+                spans.add(new int[]{ch.getTop(), ch.getBottom()});
+            }
+            scroll.requestDisallowInterceptTouchEvent(true);
+            card.setPressed(false);
+            card.cancelLongPress();
+            row.setElevation(dp(8));
+            row.setScaleX(1.02f);
+            row.setScaleY(1.02f);
+            card.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+        }
 
         @Override public boolean onTouch(View v, MotionEvent e) {
             if (pinnedBox == null) return false;
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
-                    from = to = pinnedBox.indexOfChild(row);
-                    if (from < 0) return false;
+                    dragging = false;
+                    gone = false;
                     startRaw = e.getRawY();
-                    startScroll = scroll.getScrollY();
-                    spans.clear();
-                    for (int i = 0; i < pinnedBox.getChildCount(); i++) {
-                        View ch = pinnedBox.getChildAt(i);
-                        spans.add(new int[]{ch.getTop(), ch.getBottom()});
-                    }
-                    scroll.requestDisallowInterceptTouchEvent(true);
-                    row.setElevation(dp(8));
-                    row.setScaleX(1.02f);
-                    row.setScaleY(1.02f);
-                    return true;
+                    downX = e.getRawX();
+                    downY = e.getRawY();
+                    h.postDelayed(begin, android.view.ViewConfiguration.getLongPressTimeout());
+                    return false;            // the card still gets its tap and its ripple
                 case MotionEvent.ACTION_MOVE:
+                    if (!dragging) {
+                        float slop = android.view.ViewConfiguration.get(c).getScaledTouchSlop();
+                        if (Math.abs(e.getRawX() - downX) > slop || Math.abs(e.getRawY() - downY) > slop) {
+                            gone = true;      // a scroll, not a hold
+                            h.removeCallbacks(begin);
+                        }
+                        return false;
+                    }
                     autoScroll(e.getRawY());
                     move(e.getRawY());
                     return true;
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL:
+                    h.removeCallbacks(begin);
+                    if (!dragging) return false;
+                    dragging = false;
                     scroll.requestDisallowInterceptTouchEvent(false);
+                    card.setPressed(false);
                     finish(e.getActionMasked() == MotionEvent.ACTION_UP);
-                    return true;
+                    return true;             // no tap after a move
                 default:
-                    return true;
+                    return dragging;
             }
         }
 
@@ -769,7 +848,7 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
             float[] centers = new float[n];
             for (int i = 0; i < n; i++) centers[i] = (spans.get(i)[0] + spans.get(i)[1]) / 2f;
             to = ClipRules.dragTarget(centers, from, center);
-            int shift = me[1] - me[0] + dp(6);       // row height + its margins
+            int shift = me[1] - me[0];               // the row's height (its line under it included)
             for (int i = 0; i < n; i++) {
                 if (i == from) continue;
                 View ch = pinnedBox.getChildAt(i);
@@ -815,6 +894,9 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
                     .append(view.rest.size()).append(' ').append(tiles.size()).append('\n');
         sb.append("clip_shots_found ").append(shots.size()).append('\n');
         sb.append("clip_top ").append(aboveTop.getChildCount() > 0 ? 1 : 0).append('\n');
+        int[] ck = center(latestClock, null);
+        if (ck != null) sb.append("clip_clock ").append(ck[0]).append(' ').append(ck[1]).append('\n');
+        sb.append("clip_heads 0\n");   // 3.1.4: no «آخر نسخ» / «المثبّتة» / «المنسوخ» headings
         int[] ad = center(addPin, null);
         if (ad != null) sb.append("clip_add ").append(ad[0]).append(' ').append(ad[1]).append('\n');
         int[] p = center(back, null);
