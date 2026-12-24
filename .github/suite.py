@@ -1134,6 +1134,73 @@ def lens_slide(dx_units, up=False, hold_extra=0.45):
     return held, out
 
 
+def lens_moves(st):
+    """The steps of the last lens hold as the keyboard took them (test line lens_move): the cursor change of each move."""
+    out = []
+    for part in ((st and st.get("lens_move")) or "").split(" | ")[1:]:
+        q = part.split()
+        if "d" in q and q[0] != "skip":
+            try:
+                out.append(int(q[q.index("d") + 1]))
+            except (ValueError, IndexError):
+                pass
+    return out
+
+
+def s_lens_mixed():
+    """3.1.7: the space-hold lens keeps one direction for the whole hold (his phone: an Arabic sentence with an English word
+    or a number at the cursor made the cursor shake in place, about one hold in four on the emulator). Each hold here must
+    move the cursor, and every one of its steps the same way."""
+    if not ensure_kb():
+        bad("keyboard for the mixed-text lens")
+        return
+
+    def hold(name, dx, sign, text):
+        c0 = kb.state().cursor
+        lens_slide(dx * 1.5)
+        after = kb.wait_state(lambda s: s.lens == 0, 2) or kb.state()
+        c1 = after.cursor
+        ds = [d for d in lens_moves(kb.state()) if d != 0]
+        steady = bool(ds) and all((d > 0) == (sign > 0) for d in ds)
+        check(c1 is not None and c0 is not None and (c1 - c0) * sign > 0 and steady,
+              "lens, %s: sliding %s moves the cursor %s, every step the same way (%s → %s, steps %r)"
+              % (name, "right" if dx > 0 else "left", "back" if sign < 0 else "forward", c0, c1, ds))
+        check(field_text() == text, "lens, %s: nothing typed" % name, repr(field_text()))
+
+    def english(word):
+        swipe_space(1)
+        if not check(kb.wait_state(lambda s: s.lang == "en", 3), "lens: English for «%s»" % word):
+            return False
+        kb.type_text(word)
+        swipe_space(-1)
+        return check(kb.wait_state(lambda s: s.lang == "ar" and s.page == "ar", 3), "lens: back to Arabic after «%s»" % word)
+
+    # 1. Arabic with an English word at the cursor (the case that shook): right = towards the start, left = back to the end
+    clear_field()
+    kb.type_text("سلام عليكم ")
+    if english("ok"):
+        t = field_text()
+        hold("Arabic ending in an English word", 1, -1, t)
+        hold("Arabic ending in an English word", -1, 1, t)
+    # 2. Arabic with a number at the cursor
+    clear_field()
+    kb.type_text("السعر 25")
+    t = field_text()
+    hold("Arabic ending in a number", 1, -1, t)
+    hold("Arabic ending in a number", -1, 1, t)
+    # 3. English text (left to right): left = towards the start, right = back to the end
+    clear_field()
+    swipe_space(1)
+    if check(kb.wait_state(lambda s: s.lang == "en", 3), "lens: English for the left-to-right text"):
+        kb.type_text("hello world")
+        t = field_text()
+        hold("English text", -1, -1, t)
+        hold("English text", 1, 1, t)
+        swipe_space(-1)
+        kb.wait_state(lambda s: s.lang == "ar" and s.page == "ar", 3)
+    clear_field()
+
+
 def s_space():
     if not ensure_kb():
         bad("keyboard for the space tests")
@@ -4470,7 +4537,10 @@ def main():
         say("\n%d passed, %d failed" % (NPASS[0], len(FAILS)))
         if FAILS:
             say("failed: " + " | ".join(FAILS))
-        return 1 if FAILS else 0
+            say("TESTS FAILED")
+            return 1
+        say("ALL TESTS PASSED")
+        return 0
     if not section("install and enable", s_setup, apk):
         bad("cannot continue without the app")
     else:
@@ -4481,6 +4551,7 @@ def main():
             if section("default layout (his screenshot) and corner symbols", s_default_layout):
                 section("typing, shift, delete, enter", s_typing)
                 section("space: language swipe and the lens", s_space)
+                section("3.1.7 the lens in mixed right-to-left and left-to-right text", s_lens_mixed)
                 section("symbols and the number pad", s_symbols)
                 section("long-press lists, tashkeel, long-press delay, speeds, effects, number row", s_popups)
                 section("suggestions, phrases, Libyan, autocorrect, prefix learning", s_suggestions)
