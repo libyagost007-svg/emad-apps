@@ -34,6 +34,23 @@ public interface Translate {
         return to;
     }
 
+    /** 3.1.5 (the strip test typed «سلام» and got «مرحبا»): ML Kit often takes a short Arabic or Libyan word for Persian or
+     *  Urdu, which share the letters, and «تلقائي» then translated Arabic into Arabic. Text in Arabic letters detected as one
+     *  of those languages counts as Arabic unless it has a letter only that language uses (پ چ ژ گ ک ی for Persian,
+     *  ٹ ڈ ڑ ں ے ھ for Urdu and the like). */
+    static String arabicScript(String detected, String text) {
+        if (detected == null || text == null) return detected;
+        if (!("fa".equals(detected) || "ur".equals(detected) || "ps".equals(detected) || "sd".equals(detected)
+                || "ku".equals(detected) || "ug".equals(detected))) return detected;
+        boolean arabicLetters = false;
+        for (int i = 0; i < text.length(); i++) {
+            char ch = text.charAt(i);
+            if ("پچژگکیٹڈڑںےھۀۃڤڨ".indexOf(ch) >= 0) return detected;
+            if (ch >= '\u0621' && ch <= '\u064A') arabicLetters = true;
+        }
+        return arabicLetters ? "ar" : detected;
+    }
+
     /** Arabic name of a language code. */
     static String name(String code) {
         switch (code == null ? "" : code) {

@@ -3658,6 +3658,9 @@ def s_translate_strip():
     s3 = kb.wait_state(lambda s: s.get("tr_result"), 25)
     shot("translate-strip-result")
     if s3 and s3.xy("tr_box"):
+        # «تلقائي»: Arabic goes to English (ML Kit can take a short Arabic word for Persian; 3.1.5 keeps it Arabic)
+        check(re.search("[A-Za-z]", s3.get("tr_result") or ""), "«تلقائي» translates the Arabic word into English (%r)"
+              % s3.get("tr_result"))
         kb.tap(*s3.xy("tr_box"))
         time.sleep(1.0)
         t = field_text()

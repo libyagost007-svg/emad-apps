@@ -41,7 +41,7 @@ public final class MlTranslate implements Translate {
         if (tag == null || tag.isEmpty() || LanguageIdentifier.UNDETERMINED_LANGUAGE_TAG.equals(tag) || tag.endsWith("-Latn"))
             return CopyBubble.hasArabic(text) ? TranslateLanguage.ARABIC : TranslateLanguage.ENGLISH;
         int dash = tag.indexOf('-');
-        return TranslateLanguage.fromLanguageTag(dash > 0 ? tag.substring(0, dash) : tag);
+        return TranslateLanguage.fromLanguageTag(Translate.arabicScript(dash > 0 ? tag.substring(0, dash) : tag, text));
     }
 
     private static void go(String text, String src, String to, Cb cb) {
