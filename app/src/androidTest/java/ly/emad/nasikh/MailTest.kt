@@ -227,7 +227,9 @@ class MailTest : Base() {
         // المرسل والمستلمين في البطاقة فوق، مش سطور في نص الرسالة
         assertEquals("amal.example@alwaha.test", Mail.head.from); assertTrue(Mail.head.to.isNotEmpty())
         assertTrue("الرأس مش في النص", Mail.lines.none { it.contains("@") || it.startsWith("إلى") || it.startsWith("نسخة") })
-        val reply = dev.findObject(androidx.test.uiautomator.By.text("رد")).visibleBounds; val all = dev.findObject(androidx.test.uiautomator.By.text("رد على الكل")).visibleBounds
+        // أزرار مِرسال بس (أوتلوك التجريبي تحت الغطاء فيه أزرار بنفس الأسماء)
+        val me = c.packageName
+        val reply = dev.findObject(androidx.test.uiautomator.By.text("رد").pkg(me)).visibleBounds; val all = dev.findObject(androidx.test.uiautomator.By.text("رد على الكل").pkg(me)).visibleBounds
         assertTrue("«رد» قبل «رد على الكل» من اليمين", reply.left > all.left)
         tap("أغلق البريد"); gone("✕")
     }
