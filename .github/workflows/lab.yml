@@ -1,8 +1,19 @@
 name: Laqta lab
 on: { push: { branches: [laqta-lab] } }
-permissions: { contents: read }
+permissions: { contents: write }
 concurrency: { group: laqta-lab, cancel-in-progress: true }
+env: { GH_TOKEN: "${{ github.token }}" }
 jobs:
+  migan:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          pip install -q torch==2.9.1 onnx onnxruntime pillow & curl -sSLf -o migan_traced.pt https://github.com/Sanster/models/releases/download/migan/migan_traced.pt & wait
+          python3 lab/arm.py; cp migan.onnx out/; bash lab/push.sh migan out
+      - uses: actions/upload-artifact@v4
+        with: { name: migan, path: migan.onnx }
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -19,7 +30,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: apks, path: "app/build/outputs/apk/**/*.apk\ns/" }
   dev:
-    needs: build
+    needs: [build, migan]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy: { fail-fast: false, matrix: { cls: [EditTest, TransitionTest, FxTest, AiTest] } }
@@ -27,6 +38,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { name: apks, path: a }
+      - uses: actions/download-artifact@v4
+        with: { name: migan, path: a/s }
       - name: KVM and ffmpeg
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
@@ -44,7 +57,7 @@ jobs:
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           script: bash lab/dev.sh ${{ matrix.cls }}
       - if: always()
-        run: python3 lab/check.py; cat dev/files/log.txt; sed -n 1,60p dev/crash.txt
+        run: python3 lab/check.py; cat dev/files/log.txt; sed -n 1,60p dev/crash.txt; rm -f dev/logcat.txt; bash lab/push.sh ${{ matrix.cls }} dev
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "dev-${{ matrix.cls }}", path: dev/ }
