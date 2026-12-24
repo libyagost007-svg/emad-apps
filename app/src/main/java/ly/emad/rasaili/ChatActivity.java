@@ -68,6 +68,7 @@ public class ChatActivity extends Activity {
     private long flushedAt;
     // تأثير «الفقاعة»: أي رسالة طلعت مرة، وأي رسائل لسه تنبعت (عشان نعرف وقت تتأكد أو تفشل)
     private Sms.Msg risen; private long riseNext; private String riseKey; private boolean riseStarted;
+    private long confirmAfter; // آخر رسالة بعثناها: تاخذ الصح حتى لو الشبكة أكدتها قبل ما تنرسم الدائرة
     private final java.util.Set<Long> sending = new java.util.HashSet<>(), confirmed = new java.util.HashSet<>();
     private TextView sticky, nameView, simBadge;
     private int lineCount = -1;
@@ -394,6 +395,7 @@ public class ChatActivity extends Activity {
     }
 
     private void doSend(String text, int sub) {
+        confirmAfter = System.currentTimeMillis() - 3000;
         Tones.playSend(this, sub);
         Receivers.FAST.execute(() -> {
             long t = Sms.send(this, address, text, sub);
@@ -771,7 +773,9 @@ public class ChatActivity extends Activity {
         View meta = t;
         View mark = showTime ? lineMark(m.sub) : null;
         if (!in && m != pending && (m.type == Sms.OUTBOX || m.type == Sms.QUEUED)) { sending.add(m.id); mark = new SendFx.Spinner(c, Ui.SENT); }
-        else if (!in && m.type == Sms.SENT && sending.remove(m.id)) { confirmed.add(m.id); mark = new SendFx.Check(c, Ui.SENT, true); }
+        else if (!in && m.type == Sms.SENT && (sending.remove(m.id) || (confirmAfter > 0 && m.date >= confirmAfter && isLastOut(pos) && !confirmed.contains(m.id)))) {
+            confirmAfter = 0; confirmed.add(m.id); mark = new SendFx.Check(c, Ui.SENT, true);
+        }
         else if (!in && m.type == Sms.SENT && confirmed.contains(m.id)) mark = new SendFx.Check(c, Ui.SENT, false); // تقعد الصح ظاهرة
         else if (!in && m.type == Sms.FAILED && sending.remove(m.id)) SendFx.shake(bubbleView);
         if (m == pending) { // دائرة العد التنازلي مكان الوقت
