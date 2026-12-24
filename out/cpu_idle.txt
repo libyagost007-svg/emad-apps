@@ -1,1 +1,1 @@
-  30% 7867/ly.emad.mirsal: 13% user + 16% kernel / faults: 509612 minor 3 major
+  26% 7179/ly.emad.mirsal: 11% user + 14% kernel / faults: 497348 minor 4 major
