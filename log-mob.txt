@@ -1,0 +1,28 @@
+[0;93m2026-12-24 11:20:41.823499459 [W:onnxruntime:Default, device_discovery.cc:95 GetPciBusId] Skipping pci_bus_id for PCI path at "/sys/devices/LNXSYSTM:00/LNXSYBUS:00/ACPI0004:00/MSFT1000:00/5620e0c7-8062-4dce-aeb7-520c7ef76171" because filename "5620e0c7-8062-4dce-aeb7-520c7ef76171" did not match expected pattern of [0-9a-f]+:[0-9a-f]+:[0-9a-f]+[.][0-9a-f]+[m
+WARNING:root:Please consider to run pre-processing before quantization. Refer to example: https://github.com/microsoft/onnxruntime-inference-examples/blob/main/quantization/image_classification/cpu/ReadMe.md 
+WARNING:root:Please consider to run pre-processing before quantization. Refer to example: https://github.com/microsoft/onnxruntime-inference-examples/blob/main/quantization/image_classification/cpu/ReadMe.md 
+total 43292
+drwxr-xr-x 2 runner runner     4096 Dec 24 11:20 .
+drwxr-xr-x 8 runner runner     4096 Dec 24 11:20 ..
+-rw-r--r-- 1 runner runner      786 Dec 24 11:20 log-mob.txt
+-rw-r--r-- 1 runner runner  8404687 Dec 24 11:20 mob_dec_h.onnx
+-rw-r--r-- 1 runner runner  4806793 Dec 24 11:20 mob_dec_q.onnx
+-rw-r--r-- 1 runner runner 16742669 Dec 24 11:20 mob_enc_h.onnx
+-rw-r--r-- 1 runner runner 14357197 Dec 24 11:20 mob_enc_q.onnx
+o/mob_enc_h.onnx [('input_image', ['image_height', 'image_width', 3], 'tensor(float)')] [('image_embeddings', [1, 256, 64, 64], 'tensor(float)')] opset 17
+o/mob_dec_h.onnx [('image_embeddings', [1, 256, 64, 64], 'tensor(float)'), ('point_coords', [1, 'num_points', 2], 'tensor(float)'), ('point_labels', [1, 'num_points'], 'tensor(float)'), ('mask_input', [1, 1, 256, 256], 'tensor(float)'), ('has_mask_input', [1], 'tensor(float)'), ('orig_im_size', [2], 'tensor(float)')] [('masks', ['Resizemasks_dim_0', 'Resizemasks_dim_1', 'Resizemasks_dim_2', 'Resizemasks_dim_3'], 'tensor(float)'), ('iou_predictions', ['Gemmiou_predictions_dim_0', 4], 'tensor(float)'), ('low_res_masks', ['Reshapelow_res_masks_dim_0', 'Reshapelow_res_masks_dim_1', 'Reshapelow_res_masks_dim_2', 'Reshapelow_res_masks_dim_3'], 'tensor(float)')] opset 17
+loading annotations into memory...
+Done (t=0.33s)
+creating index...
+index created!
+full tap 0.5971
+full box 0.8199
+full both 0.8225
+half tap 0.5971
+half box 0.8199
+half both 0.8226
+int8 tap 0.6134
+int8 box 0.8192
+int8 both 0.8222
+same 1.0
+{'full': 658, 'half': 664, 'int8': 467}
