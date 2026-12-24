@@ -1,0 +1,39 @@
+LAB page file=00_clean.jpg font=naskh cer=0.00 lines=22/22 ms=24772
+LAB page file=01_scan.jpg font=naskh cer=0.00 lines=22/22 ms=16683
+LAB page file=02_photo.jpg font=naskh cer=0.58 lines=22/22 ms=9962
+LAB page file=03_clean.jpg font=amiri cer=0.00 lines=27/27 ms=5682
+LAB page file=04_scan.jpg font=amiri cer=0.09 lines=27/27 ms=4981
+LAB page file=05_photo.jpg font=amiri cer=0.34 lines=27/27 ms=4957
+LAB page file=06_clean.jpg font=tajawal cer=0.19 lines=24/24 ms=5851
+LAB page file=07_scan.jpg font=tajawal cer=0.48 lines=24/24 ms=5631
+LAB page file=08_photo.jpg font=tajawal cer=1.34 lines=24/24 ms=5858
+LAB page file=09_clean.jpg font=cairo cer=1.29 lines=23/23 ms=5456
+LAB page file=10_scan.jpg font=cairo cer=1.29 lines=23/23 ms=5224
+LAB page file=11_photo.jpg font=cairo cer=0.30 lines=23/23 ms=5446
+LAB page file=12_clean.jpg font=plex cer=0.00 lines=21/21 ms=5976
+LAB page file=13_scan.jpg font=plex cer=0.00 lines=21/21 ms=5115
+LAB page file=14_photo.jpg font=plex cer=0.00 lines=21/21 ms=5205
+LAB page file=15_clean.jpg font=kufi cer=0.00 lines=21/21 ms=5546
+LAB page file=16_scan.jpg font=kufi cer=0.00 lines=21/21 ms=5471
+LAB page file=17_photo.jpg font=kufi cer=0.00 lines=21/21 ms=5558
+LAB page file=18_clean.jpg font=almarai cer=0.23 lines=30/30 ms=6146
+LAB page file=19_scan.jpg font=almarai cer=0.30 lines=30/30 ms=5971
+LAB page file=20_photo.jpg font=almarai cer=0.46 lines=30/30 ms=6365
+LAB page file=21_clean.jpg font=scheherazade cer=0.37 lines=25/25 ms=5063
+LAB page file=22_scan.jpg font=scheherazade cer=0.28 lines=25/25 ms=4907
+LAB page file=23_photo.jpg font=scheherazade cer=0.65 lines=25/25 ms=4970
+LAB page file=24_clean.jpg font=markazi cer=0.31 lines=30/30 ms=5645
+LAB page file=25_scan.jpg font=markazi cer=0.15 lines=30/30 ms=5514
+LAB page file=26_photo.jpg font=markazi cer=1.00 lines=30/30 ms=5371
+LAB page file=27_clean.jpg font=readex cer=0.00 lines=21/21 ms=5265
+LAB page file=28_scan.jpg font=readex cer=0.11 lines=21/21 ms=5154
+LAB page file=29_photo.jpg font=readex cer=0.11 lines=21/21 ms=5341
+LAB read_all cer=0.34 wer=1.26 numbers=328/345 ms=5514
+LAB read_scan cer=0.27 wer=0.64 numbers=111/115 ms=5471
+LAB read_photo cer=0.50 wer=2.60 numbers=105/115 ms=5446
+LAB read_clean cer=0.24 wer=0.53 numbers=112/115 ms=5682
+LAB worst file=08_photo.jpg cer=1.34
+LAB flat file=pages/02_photo.jpg sure=1.1586705 size=1083x1653 paper=0.818
+LAB flat file=pages/hard_bad_light.jpg sure=0.7836505 size=1188x1884 paper=0.732
+LAB flat file=pages/hard_certificate_table.jpg sure=1.0039687 size=609x862 paper=0.936
+LAB trial_reading cer=0.00 ms=1750
