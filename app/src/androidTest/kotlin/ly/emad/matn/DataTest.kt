@@ -23,6 +23,7 @@ import java.io.File
 /** الحفظ والبحث على قاعدة بيانات حقيقية منفصلة عن قاعدة التطبيق. */
 @RunWith(AndroidJUnit4::class)
 class DataTest {
+    @get:org.junit.Rule val watch = Watch()
     private var now = 1_800_000_000_000L; private lateinit var r: DocumentRepository; private val name = "test.db"
     private fun wipe() = app.getDatabasePath(name).parentFile!!.listFiles()!!.filter { it.name.startsWith(name) }.forEach { it.delete() }
     private fun reopen() { r.close(); r = DocumentRepository(app, name) { now } }

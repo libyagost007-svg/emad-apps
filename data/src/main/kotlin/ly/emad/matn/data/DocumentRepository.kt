@@ -106,7 +106,7 @@ class DocumentRepository(private val context: Context, private val name: String 
     private suspend fun scrub() = quietly { db.value.useWriterConnection { c -> c.executeSQL("INSERT INTO find(find) VALUES('optimize')"); c.executeSQL("VACUUM") }; settle() }
     /** ينقل ما في السجل المؤقت إلى الملف الأصلي، حتى لا يضيع شيء لو انقطعت البطارية. يُستدعى عند مغادرة التطبيق. */
     suspend fun settle() = quietly { db.value.useWriterConnection { c -> c.usePrepared("PRAGMA wal_checkpoint(TRUNCATE)") { it.step() } } }
-    private suspend fun quietly(f: suspend () -> Unit) { try { f() } catch (e: CancellationException) { throw e } catch (_: Exception) { } }
+    private suspend fun quietly(f: suspend () -> Unit) { try { f() } catch (e: CancellationException) { throw e } catch (e: Exception) { note(e) } }
 
     /** قاعدة تالفة: يُحفظ ملفها باسم آخر ولا يُمسح، ويبدأ التطبيق بقاعدة جديدة. */
     suspend fun startFresh(): String = withContext(Dispatchers.IO) {
@@ -116,11 +116,17 @@ class DocumentRepository(private val context: Context, private val name: String 
     }
     fun retryOpen() { val old = db.value; db.value = open(); runCatching { old.close() } }
 
+    /** آخر الأعطال بنوعها ورقمها فقط، في الذاكرة. لا يدخلها نص ولا عنوان. */
+    val faults = java.util.concurrent.ConcurrentLinkedDeque<String>()
+    fun note(e: Throwable) { faults.addFirst(code(e)); while (faults.size > 20) faults.pollLast() }
+
     /** للاختبارات فقط: ملء المساحة عمدًا. */
     @VisibleForTesting suspend fun raw(sql: String) { db.value.useWriterConnection { c -> c.usePrepared(sql) { while (it.step()) Unit } } }
     @VisibleForTesting fun close() = db.value.close()
 
     companion object {
+        /** مثل «SQLiteException 13»: يكفي لمعرفة السبب من صورة الشاشة، ولا يحمل شيئًا من المستند. */
+        fun code(e: Throwable): String = e.javaClass.simpleName + (Regex("code:? (\\d+)").find(e.message.orEmpty())?.let { " " + it.groupValues[1] } ?: "") + (e.cause?.takeIf { it !== e }?.let { " / " + it.javaClass.simpleName } ?: "")
         fun reason(e: Throwable): SaveError = generateSequence(e) { it.cause }.any { t -> val m = t.message.orEmpty(); "code: 13" in m || "code 13" in m || "is full" in m || "ENOSPC" in m }.let { if (it) SaveError.NO_SPACE else SaveError.OTHER }
     }
 }

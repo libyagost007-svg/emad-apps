@@ -58,13 +58,13 @@ sealed interface ListState {
             val rows = if (found == null) list.map { Row(it) } else list.filter { it.id in found }.map { Row(it, found[it.id]) }
             val live = docs.filter { it.trashedAt == null }
             ListState.Ready(shelf, rows, live.size, live.count { it.favorite }, docs.size - live.size, found != null, live.maxOfOrNull { it.updatedAt }) as ListState
-        }.flowOn(Dispatchers.Default).catch { emit(ListState.Broken) }
+        }.flowOn(Dispatchers.Default).catch { repo.note(it); emit(ListState.Broken) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(3000), ListState.Loading)
 
     fun show(s: Shelf) { shelf.value = s; firstRow = 0; firstOffset = 0 }
     fun sort(s: Sort) = prefs.sort(s)
     fun newId() = repo.newDocumentId()
-    private fun act(f: suspend () -> Unit) { app.launch { try { f() } catch (e: CancellationException) { throw e } catch (_: Exception) { messages.show(R.string.action_failed) } } }
+    private fun act(f: suspend () -> Unit) { app.launch { try { f() } catch (e: CancellationException) { throw e } catch (e: Exception) { repo.note(e); messages.show(R.string.action_failed) } } }
 
     fun favorite(d: Document) = act { repo.favorite(d.id, !d.favorite) }
     fun rename(id: Long, name: String) = act { repo.rename(id, name); messages.show(R.string.renamed) }

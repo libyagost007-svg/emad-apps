@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -35,12 +36,14 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -50,6 +53,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -90,9 +94,9 @@ import ly.emad.matn.bold
 
 /** اختيار واحد من عدة خيارات قصيرة. */
 @Composable fun <T> Segments(options: List<Pair<T, String>>, chosen: T, modifier: Modifier = Modifier, pick: (T) -> Unit) =
-    Row(modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp)).background(tones.back).border(1.dp, tones.line, RoundedCornerShape(15.dp)).padding(3.dp).selectableGroup(), Arrangement.spacedBy(2.dp)) {
+    Row(modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp)).background(tones.back).border(1.dp, tones.line, RoundedCornerShape(15.dp)).padding(3.dp).height(IntrinsicSize.Min).selectableGroup(), Arrangement.spacedBy(2.dp)) {
         for ((v, t) in options) { val on = v == chosen
-            Box(Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp)).background(if (on) tones.primary else Color.Transparent).selectable(on, role = Role.RadioButton) { pick(v) }.padding(horizontal = 4.dp, vertical = 6.dp), Alignment.Center) { Text(t, color = if (on) tones.onPrimary else tones.ink, style = if (on) Type.small.merge(Type.button.copy(fontSize = Type.small.fontSize, lineHeight = Type.small.lineHeight)) else Type.small, textAlign = TextAlign.Center) } }
+            Box(Modifier.weight(1f).fillMaxHeight().heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp)).background(if (on) tones.primary else Color.Transparent).selectable(on, role = Role.RadioButton) { pick(v) }.padding(horizontal = 4.dp, vertical = 6.dp), Alignment.Center) { Text(t, color = if (on) tones.onPrimary else tones.ink, style = if (on) Type.small.merge(Type.button.copy(fontSize = Type.small.fontSize, lineHeight = Type.small.lineHeight)) else Type.small, textAlign = TextAlign.Center) } }
     }
 
 /** ورقة تخرج من الأسفل، قريبة من الإبهام. */
@@ -135,7 +139,7 @@ class Tab(val icon: ImageVector, val text: String, val on: Boolean, val click: (
         Row(Modifier.fillMaxWidth().selectableGroup().padding(horizontal = 6.dp, vertical = 4.dp)) { for (t in tabs) TabCell(t, Modifier.weight(1f)) } }
 }
 @Composable private fun RowScope.TabCell(t: Tab, m: Modifier) = Column(m.heightIn(min = 54.dp).clip(RoundedCornerShape(14.dp)).selectable(t.on, role = Role.Tab, onClick = t.click).padding(vertical = 5.dp), Arrangement.Center, Alignment.CenterHorizontally) {
-    val c = if (t.on) tones.primary else tones.mute; Icon(t.icon, null, Modifier.size(23.dp), c); Text(t.text, color = c, style = if (t.on) Type.tiny.copy(fontWeight = Type.button.fontWeight) else Type.tiny, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    val c = if (t.on) tones.primary else tones.mute; Icon(t.icon, null, Modifier.size(23.dp), c); Label(t.text, c, if (t.on) Type.tiny.copy(fontWeight = Type.button.fontWeight) else Type.tiny)
 }
 /** شريط جانبي على الأجهزة العريضة، وأزراره في الأسفل. */
 @Composable fun Rail(tabs: List<Tab>, plus: String, create: () -> Unit) = Row {
@@ -147,3 +151,6 @@ class Tab(val icon: ImageVector, val text: String, val on: Boolean, val click: (
     Box(Modifier.width(1.dp).fillMaxHeight().background(tones.line))
 }
 @Composable fun Card(modifier: Modifier = Modifier, on: Boolean = false, content: @Composable () -> Unit) = Surface(modifier, RoundedCornerShape(18.dp), if (on) tones.soft else tones.surface, border = BorderStroke(1.dp, if (on) tones.primary else tones.line), content = content)
+/** اسم تحت أيقونة: يكبر مع خط الهاتف حتى 1.3 فقط، وإلا انقطع بين أربعة أزرار. */
+@Composable fun Label(text: String, color: Color, style: TextStyle) { val d = LocalDensity.current
+    CompositionLocalProvider(LocalDensity provides Density(d.density, minOf(d.fontScale, 1.3f))) { Text(text, color = color, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center) } }

@@ -18,6 +18,7 @@ import org.junit.runners.MethodSorters
 /** الشكل: الوضعان واللغتان وتكبير الخط إلى الضعف والشاشة الصغيرة. لا زر أصغر من 48 ولا شيء خارج الشاشة. */
 @RunWith(AndroidJUnit4::class) @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 class LookTest {
+    @get:org.junit.Rule val watch = Watch()
     @After fun back() { Kit.sh("settings put system font_scale 1.0"); Kit.sh("wm size reset"); Kit.sh("wm density reset"); Thread.sleep(1500) }
     private fun touchable(where: String) {
         val d = Kit.app.resources.displayMetrics.density; val w = Kit.dev.displayWidth; val h = Kit.dev.displayHeight; val bad = ArrayList<String>(); val list = Kit.dev.findObjects(By.pkg(Kit.app.packageName).clickable(true)).mapNotNull { o -> runCatching { Triple(o.visibleBounds, (o.contentDescription ?: o.text ?: o.findObjects(By.clazz("android.widget.TextView")).firstOrNull()?.text ?: "").take(20), o.className) }.getOrNull() }

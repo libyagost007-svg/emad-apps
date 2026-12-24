@@ -13,6 +13,7 @@ import org.junit.runner.RunWith
 /** السرعة في التطبيق نفسه على مستند من مئة صفحة. أرقام المحاكي للمقارنة، وليست سرعة هاتف. */
 @RunWith(AndroidJUnit4::class)
 class SpeedTest {
+    @get:org.junit.Rule val watch = Watch()
     @Test fun a_typingInAHundredPages() {
         Kit.clean(); val small = io { Kit.make("صفحة واحدة", Kit.paragraphs(9)) }; val big = io { Kit.make("مئة صفحة", Kit.paragraphs(1100)) }; Kit.start()
         for ((n, id) in listOf("صفحة واحدة" to small, "مئة صفحة" to big)) {
@@ -31,5 +32,10 @@ class SpeedTest {
     @Test fun c_flingStaysSmooth() {
         Kit.clean(); io { Kit.make("طويل", Kit.paragraphs(1100)) }; Kit.start(); Kit.tapText("طويل"); Kit.editor; Kit.sh("dumpsys gfxinfo ly.emad.matn reset"); repeat(6) { Kit.dev.swipe(500, Kit.dev.displayHeight * 3 / 4, 500, Kit.dev.displayHeight / 4, 6); Thread.sleep(700) }
         val g = Kit.sh("dumpsys gfxinfo ly.emad.matn"); log("SPEED fling " + Regex("(Total frames rendered|Janky frames|50th percentile|90th percentile): [^\\n]+").findAll(g).map { it.value }.distinct().take(4).joinToString("; ")); assertTrue(Kit.dev.hasObject(By.desc(Kit.str(R.string.doc_label)))); Kit.leave()
+    }
+    /** زمن التمرير على المعالج وحده، من غير رسم الشاشة الذي يبطئه المحاكي. */
+    @Test fun d_scrollStepOnTheProcessor() = ui {
+        var id = 0L; val e = ly.emad.matn.editor.EditorEngine(Kit.paragraphs(1100).mapIndexed { i, t -> ly.emad.matn.model.Block(++id, i * 1000L, t) }, { ++id }); e.style(androidx.core.content.res.ResourcesCompat.getFont(Kit.app, R.font.amiri), 52f, 0, 18, 40, 200); e.resize(980, 1800); e.scrollBy(0f)
+        val times = (0 until 400).map { val a = System.nanoTime(); e.scrollBy(120f); var i = e.top; var y = -e.topOffset; while (i < e.paragraphs.size && y < e.height) { y += e.lay(i).height; i++ }; (System.nanoTime() - a) / 1e6 }.sorted(); log(fmt("SPEED a scroll step median %.2f p90 %.2f max %.1f ms", times[200], times[360], times.last())); assertTrue(times[360] < 16)
     }
 }

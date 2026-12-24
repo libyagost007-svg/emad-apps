@@ -16,13 +16,14 @@ import org.junit.runners.MethodSorters
 /** المهام اليومية كما يفعلها المستخدم على الشاشة. */
 @RunWith(AndroidJUnit4::class) @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 class FlowTest {
+    @get:org.junit.Rule val watch = Watch()
     @Before fun fresh() = Kit.clean()
 
     @Test fun a_writeLeaveAndComeBack() {
         Kit.start(); assertTrue(Kit.hasText(str(R.string.empty_title))); Kit.shot("f_empty"); Kit.newDoc(); assertTrue(Kit.hasText(str(R.string.untitled)))
         val c = Kit.ime(); for (w in listOf("خطة", "الرحلة", "إلى", "الجبل")) { ui { c.setComposingText(w.dropLast(1), 1); c.setComposingText(w, 1); c.commitText("$w ", 1) }; Thread.sleep(80) }; ui { c.commitText("\n", 1); c.commitText("اليوم الأول: الانطلاق صباحًا", 1) }
         Kit.waitSaved(); assertTrue("title is the first line", Kit.hasText("خطة الرحلة إلى الجبل")); assertTrue(Kit.editor.text.contains("اليوم الأول")); assertTrue(Kit.hasText("8 كلمات")); Kit.shot("f_writing"); Kit.leave()
-        assertTrue(Kit.hasText("خطة الرحلة إلى الجبل")); assertTrue(Kit.hasText("اليوم الأول")); Kit.shot("f_home"); Kit.tapText("خطة الرحلة إلى الجبل"); assertEquals("خطة الرحلة إلى الجبل \nاليوم الأول: الانطلاق صباحًا", Kit.editor.text); Kit.type(" وأكثر"); Kit.waitSaved(); assertTrue("the cursor place was forgotten", Kit.text(Kit.docs()[0].id)!!.endsWith("صباحًا وأكثر"))
+        assertTrue(Kit.hasText("خطة الرحلة إلى الجبل")); assertTrue(Kit.hasText("اليوم الأول")); Kit.shot("f_home"); Kit.tapText("خطة الرحلة إلى الجبل"); assertEquals("خطة الرحلة إلى الجبل \nاليوم الأول: الانطلاق صباحًا", Kit.editor.text); Kit.focusOnly(); Kit.type(" وأكثر"); Kit.waitSaved(); assertTrue("the cursor place was forgotten", Kit.text(Kit.docs()[0].id)!!.endsWith("صباحًا وأكثر"))
     }
     @Test fun b_nameStarCopy() {
         io { Kit.make(null, listOf("مسودة العقد", "نص")) }; Kit.start(); Kit.tapDesc(str(R.string.more)); Kit.tapText(str(R.string.rename)); val f = Kit.need(By.clazz("android.widget.EditText")); f.text = "عقد التوريد"; Kit.tapText(str(R.string.save)); assertTrue(Kit.hasText("عقد التوريد")); assertTrue(Kit.hasText(str(R.string.renamed)))
@@ -40,7 +41,7 @@ class FlowTest {
         fun order() = Kit.dev.findObjects(By.text(java.util.regex.Pattern.compile("بيانات|أسعار|تقرير"))).sortedBy { it.visibleCenter.y }.map { it.text }
         Kit.need(By.text("بيانات")); assertEquals(listOf("تقرير", "أسعار", "بيانات"), order())
         Kit.tapText(str(R.string.sort_updated)); Kit.shot("f_sort"); Kit.tapText(str(R.string.sort_name)); Kit.back(); Thread.sleep(500); assertEquals(listOf("أسعار", "بيانات", "تقرير"), order()); Kit.tapText(str(R.string.sort_name)); Kit.tapText(str(R.string.za)); Kit.back(); Thread.sleep(500); assertEquals(listOf("تقرير", "بيانات", "أسعار"), order())
-        val f = Kit.need(By.desc(str(R.string.search_hint))); f.click(); f.text = "مراجعه"; assertTrue(Kit.gone(By.text("بيانات"))); assertEquals(listOf("تقرير"), order()); assertTrue(Kit.hasText("تمت مراجعة")); Kit.shot("f_search"); Kit.need(By.desc(str(R.string.search_hint))).text = "شيء غائب"; assertTrue(Kit.hasText(str(R.string.no_results))); Kit.tapDesc(str(R.string.clear)); Kit.need(By.text("بيانات"))
+        val f = Kit.need(By.desc(str(R.string.search_hint))); f.click(); f.text = "مراجعه"; assertTrue("still listed", Kit.gone(By.text("بيانات"))); assertEquals(listOf("تقرير"), order()); assertTrue(Kit.hasText("تمت مراجعة")); Kit.shot("f_search"); Kit.need(By.desc(str(R.string.search_hint))).text = "شيء غائب"; assertTrue(Kit.hasText(str(R.string.no_results))); Kit.tapDesc(str(R.string.clear)); Kit.need(By.text("بيانات"))
     }
     @Test fun e_selectCopyCutPaste() {
         io { Kit.make("تحديد", listOf("كلمة أولى هنا", "سطر آخر")) }; Kit.start(); Kit.tapText("تحديد"); Kit.openEditor(); val b = Kit.editor.visibleBounds; val x = b.right - (60 * Kit.app.resources.displayMetrics.density).toInt(); val y = b.top + (42 * Kit.app.resources.displayMetrics.density).toInt()

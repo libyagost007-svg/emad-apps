@@ -57,7 +57,7 @@ object Kit {
 
     fun find(s: BySelector, ms: Long = 10000): UiObject2? { val end = System.currentTimeMillis() + ms; while (true) { unblock(); dev.findObject(s)?.let { return it }; if (System.currentTimeMillis() > end) return null; Thread.sleep(80) } }
     private fun unblock() { if (System.currentTimeMillis() % 7 == 0L) dev.findObject(By.res("android:id/aerr_wait"))?.click() }
-    fun need(s: BySelector, ms: Long = 10000): UiObject2 = find(s, ms) ?: run { shot("missing_" + System.currentTimeMillis() % 100000); error("missing $s; on screen: " + dev.findObjects(By.pkg(app.packageName)).mapNotNull { o -> runCatching { o.text ?: o.contentDescription }.getOrNull() }.filter { it.isNotBlank() }.take(40)) }
+    fun need(s: BySelector, ms: Long = 10000): UiObject2 = find(s, ms) ?: run { shot("missing_" + System.currentTimeMillis() % 100000); error("missing $s; faults ${repo.faults}; on screen: " + dev.findObjects(By.pkg(app.packageName)).mapNotNull { o -> runCatching { o.text ?: o.contentDescription }.getOrNull() }.filter { it.isNotBlank() }.take(40)) }
     fun hasText(t: String, ms: Long = 10000) = find(By.textContains(t), ms) != null
     fun gone(s: BySelector, ms: Long = 6000): Boolean { val end = System.currentTimeMillis() + ms; while (System.currentTimeMillis() < end) { if (dev.findObject(s) == null) return true; Thread.sleep(80) }; return false }
     fun tapText(t: String, ms: Long = 10000) = tap(By.text(t), ms)
@@ -66,9 +66,11 @@ object Kit {
     fun shot(n: String): Bitmap? { val b = ins.uiAutomation.takeScreenshot() ?: return null; File(out, "$n.png").outputStream().use { b.copy(Bitmap.Config.ARGB_8888, false).compress(Bitmap.CompressFormat.PNG, 90, it) }; return b }
 
     val editor: UiObject2 get() = need(By.desc(str(R.string.doc_label)))
+    /** التركيز بلمسة قارئ الشاشة: لا تنقل المؤشر من مكانه. */
+    fun focusOnly() { fun find(n: AccessibilityNodeInfo?): AccessibilityNodeInfo? { if (n == null) return null; if (n.contentDescription?.toString() == str(R.string.doc_label)) return n; for (i in 0 until n.childCount) find(n.getChild(i))?.let { return it }; return null }; editor; check(find(ins.uiAutomation.rootInActiveWindow)!!.performAction(AccessibilityNodeInfo.ACTION_CLICK)); ime(); Thread.sleep(600) }
     fun openEditor(): UiObject2 { tap(By.desc(str(R.string.doc_label))); ime(); return editor }
     fun ime(): EditorConnection { val end = System.currentTimeMillis() + 10000; while (System.currentTimeMillis() < end) { currentConnection()?.let { return it }; Thread.sleep(50) }; error("no keyboard session") }
-    fun type(s: String) { val c = ime(); ui { c.commitText(s, 1) }; Thread.sleep(60) }
+    fun type(s: String) { val c = ime(); ui { c.finishComposingText(); c.commitText(s, 1) }; Thread.sleep(60) }
     fun waitSaved(ms: Long = 8000) { need(By.text(str(R.string.saved)), ms) }
     fun back() { dev.pressBack(); Thread.sleep(450) }
     /** يغلق لوحة المفاتيح إن كانت ظاهرة ثم يخرج من المستند. */
@@ -76,4 +78,12 @@ object Kit {
     fun newDoc(text: String? = null) { tapText(str(R.string.new_doc)); need(By.desc(str(R.string.doc_label))); ime(); Thread.sleep(500); if (text != null) type(text) }
     fun center(o: UiObject2): Point = o.visibleCenter
     fun fmt(f: String, vararg a: Any) = String.format(Locale.US, f, *a)
+}
+
+/** عند الفشل: صورة الشاشة وآخر الأعطال، وزمن كل اختبار. */
+class Watch : org.junit.rules.TestWatcher() {
+    private var t = 0L
+    override fun starting(d: org.junit.runner.Description) { t = System.nanoTime() }
+    override fun failed(e: Throwable, d: org.junit.runner.Description) { Kit.log("FAILED ${d.methodName}: ${e.message?.take(300)}; faults ${Kit.repo.faults}"); Kit.shot("fail_${d.methodName}") }
+    override fun finished(d: org.junit.runner.Description) { Kit.log(Kit.fmt("time %s %.1f s", d.methodName, (System.nanoTime() - t) / 1e9)) }
 }

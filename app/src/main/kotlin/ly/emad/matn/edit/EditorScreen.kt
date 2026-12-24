@@ -70,6 +70,7 @@ import ly.emad.matn.ui.Confirm
 import ly.emad.matn.ui.Empty
 import ly.emad.matn.ui.IconBtn
 import ly.emad.matn.ui.Icons
+import ly.emad.matn.ui.Label
 import ly.emad.matn.ui.MainButton
 import ly.emad.matn.ui.QuietButton
 import ly.emad.matn.ui.Sheet
@@ -103,7 +104,7 @@ import ly.emad.matn.ui.tones
         when (val s = state) {
             EditState.Loading -> Box(Modifier.weight(1f).fillMaxWidth(), Alignment.Center) { Text(stringResource(R.string.loading), color = tones.mute, style = Type.body) }
             EditState.Missing -> Empty(stringResource(R.string.missing_title), stringResource(R.string.missing_text), Modifier.weight(1f))
-            EditState.Broken -> { Empty(stringResource(R.string.broken_title), stringResource(R.string.action_failed), Modifier.weight(1f)); MainButton(stringResource(R.string.retry), Modifier.fillMaxWidth().padding(16.dp)) { vm.open() } }
+            is EditState.Broken -> { Empty(stringResource(R.string.broken_title), stringResource(R.string.action_failed) + "\n" + s.code, Modifier.weight(1f)); MainButton(stringResource(R.string.retry), Modifier.fillMaxWidth().padding(16.dp)) { vm.open() } }
             is EditState.Ready -> {
                 val face = remember { ResourcesCompat.getFont(context, R.font.amiri)!! }
                 (saving as? SaveState.Failed)?.let { Failure(it.reason, { vm.retry() }, { share() }) }
@@ -142,7 +143,7 @@ import ly.emad.matn.ui.tones
     Row(Modifier.fillMaxWidth().background(tones.surface).padding(horizontal = 6.dp, vertical = 4.dp), Arrangement.Center) {
         val on = doc?.favorite == true
         @Composable fun tool(i: ImageVector, t: Int, tint: Color = tones.ink, label: Int = t, click: () -> Unit) = Column(Modifier.weight(1f).widthIn(max = 110.dp).heightIn(min = 54.dp).clip(RoundedCornerShape(14.dp)).clickable(onClickLabel = stringResource(label), role = Role.Button, onClick = click).padding(vertical = 5.dp), Arrangement.Center, Alignment.CenterHorizontally) {
-            Icon(i, null, Modifier.size(22.dp), tint); Text(stringResource(t), color = tones.mute, style = Type.tiny, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+            Icon(i, null, Modifier.size(22.dp), tint); Label(stringResource(t), tones.mute, Type.tiny)
         }
         tool(Icons.pen, R.string.rename, click = name); tool(if (on) Icons.starFull else Icons.star, R.string.favorite, if (on) tones.gold else tones.ink, if (on) R.string.fav_remove else R.string.fav_add) { favorite(!on) }
         tool(Icons.share, R.string.share, click = share); tool(Icons.copy, R.string.duplicate, click = copy); tool(Icons.trash, R.string.delete, tones.error, click = delete)

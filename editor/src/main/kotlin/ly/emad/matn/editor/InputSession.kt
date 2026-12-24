@@ -99,7 +99,7 @@ internal class InputNode(var engine: EditorEngine, var clips: Clips, var onClip:
     private var session: Job? = null; private var focused = false
     override fun onFocusEvent(focusState: FocusState) { if (focusState.isFocused == focused) return; focused = focusState.isFocused; engine.wantsFocus = focused; if (focused) begin() else end() }
     override fun onDetach() { val was = engine.wantsFocus; end(); engine.wantsFocus = was }
-    private fun end() { session?.cancel(); session = null; engine.tellKeyboard = null; engine.showKeyboard = null; engine.restartKeyboard = null }
+    private fun end() { session?.cancel(); session = null; engine.tellKeyboard = null; engine.showKeyboard = null; engine.restartKeyboard = null; last = null }
     private fun begin() {
         val e = engine
         session = coroutineScope.launch { establishTextInputSession {

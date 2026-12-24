@@ -10,6 +10,7 @@ import org.junit.runner.RunWith
 /** الكتابة بلوحة المفاتيح مِداد نفسها، بضغط مفاتيحها على الشاشة. */
 @RunWith(AndroidJUnit4::class)
 class MidadTest {
+    @get:org.junit.Rule val watch = Watch()
     @Test fun a_tapsBecomeLetters() {
         val pkg = Kit.sh("ime list -a -s").lines().firstOrNull { "midad" in it } ?: run { log("MIDAD is not installed"); fail("no keyboard"); return }
         Kit.sh("ime enable $pkg"); Kit.sh("ime set $pkg"); Thread.sleep(4000); Kit.clean(); Kit.start(); Kit.newDoc(); Thread.sleep(4000); val w = dev.displayWidth; val h = dev.displayHeight; Kit.shot("k_open")

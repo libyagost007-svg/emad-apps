@@ -29,6 +29,7 @@ import kotlin.math.abs
 
 @RunWith(AndroidJUnit4::class)
 class EngineTest {
+    @get:org.junit.Rule val watch = Watch()
     private var ids = 0L
     private val amiri by lazy { ResourcesCompat.getFont(app, R.font.amiri)!! }
     private fun engine(text: String = "", w: Int = 900, h: Int = 1500, limit: Int = 3_000_000): EditorEngine {

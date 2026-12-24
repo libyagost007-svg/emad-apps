@@ -36,7 +36,8 @@ import javax.inject.Inject
 sealed interface EditState {
     data object Loading : EditState
     data object Missing : EditState
-    data object Broken : EditState
+    /** [code] نوع العطل من غير أي نص، ليظهر في صورة الشاشة. */
+    class Broken(val code: String) : EditState
     class Ready(val engine: EditorEngine) : EditState
 }
 
@@ -49,7 +50,7 @@ sealed interface EditState {
     var fresh = false; private set
     private var engine: EditorEngine? = null; private var written = 0L; private var create = false; private var counting: Job? = null
 
-    private val saver = AutoSaver<DocumentChange>(app, SystemClock::elapsedRealtime, { engine?.changes(id, written, create) }, { repo.save(it) }, { written = it.revision; create = false; engine?.saved(it.revision) }, DocumentRepository::reason)
+    private val saver = AutoSaver<DocumentChange>(app, SystemClock::elapsedRealtime, { engine?.changes(id, written, create) }, { try { repo.save(it) } catch (x: Exception) { repo.note(x); throw x } }, { written = it.revision; create = false; engine?.saved(it.revision) }, DocumentRepository::reason)
     val saving: StateFlow<SaveState> = saver.state
 
     init { open() }
@@ -63,7 +64,7 @@ sealed interface EditState {
             c?.document?.cursor?.let { e.select(it) }
             e.onEdit = ::edited; e.onLimit = { messages.show(R.string.limit_reached) }
             engine = e; _counts.value = e.counts(); closing.opened(id, ::flush); _state.value = EditState.Ready(e)
-        } catch (x: CancellationException) { throw x } catch (_: Exception) { _state.value = EditState.Broken }
+        } catch (x: CancellationException) { throw x } catch (x: Exception) { repo.note(x); _state.value = EditState.Broken(DocumentRepository.code(x)) }
     } }
     private fun edited() {
         saver.changed()
@@ -76,7 +77,7 @@ sealed interface EditState {
     fun visible() = saver.wake()
     private suspend fun keepCursor() { val e = engine ?: return; if (!saver.pending && !create) try { repo.saveCursor(id, e.caret.coerceAtLeast(0)) } catch (x: CancellationException) { throw x } catch (_: Exception) { } }
 
-    private fun act(done: Int? = null, f: suspend () -> Unit) { app.launch { try { ensure(); f(); if (done != null) messages.show(done) } catch (x: CancellationException) { throw x } catch (_: Exception) { messages.show(R.string.action_failed) } } }
+    private fun act(done: Int? = null, f: suspend () -> Unit) { app.launch { try { ensure(); f(); if (done != null) messages.show(done) } catch (x: CancellationException) { throw x } catch (x: Exception) { repo.note(x); messages.show(R.string.action_failed) } } }
     /** تسمية مستند جديد أو تمييزه بنجمة قبل كتابة أي حرف: يُحفظ أولًا. */
     private suspend fun ensure() { if (create) saver.changed(); flush() }
     fun rename(name: String) = act(R.string.renamed) { repo.rename(id, name) }
@@ -99,8 +100,8 @@ sealed interface EditState {
         closing.closed(id, app.launch {
             saver.sleep(); keepCursor()
             // مستند جديد خرج منه المستخدم فارغًا وبلا اسم لا يبقى في القائمة
-            val d = try { repo.get(id) } catch (_: Exception) { null }
-            if (d != null && d.autoTitle && !d.favorite && d.trashedAt == null && route.isNew && e.isBlank) try { repo.erase(listOf(id)) } catch (_: Exception) { }
+            val d = try { repo.get(id) } catch (x: Exception) { repo.note(x); null }
+            if (d != null && d.autoTitle && !d.favorite && d.trashedAt == null && route.isNew && e.isBlank) try { repo.erase(listOf(id)) } catch (x: Exception) { repo.note(x) }
         })
     }
 }
