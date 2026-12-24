@@ -724,9 +724,12 @@ public class DeviceTest {
     @Test public void m4_refused() throws Exception {
         String why = InstrumentationRegistry.getArguments().getString("why", "");
         ActivityScenario<MainActivity> s = openOnTestServer("card");
-        lockAsksPasswordOnly(s, why); waitMode(s, "pin");
-        type(s, "2580");
         String say = "account-disabled".equals(why) ? "موقوف" : "تغيّرت كلمة المرور|غير صحيحة";
+        lockAsksPasswordOnly(s, why);
+        // Google's refusal can arrive before he types a digit: then the screen already asks for the new password and says why (P16 in signin-e2e).
+        assertEquals("digits or the reason after " + why + ": " + signInState(s), "true",
+                waitJs(s, "(document.getElementById('lockScreen')||{dataset:{}}).dataset.mode==='pin'||/" + say + "/.test((document.getElementById('lockMsg')||{}).textContent||'')", 30_000));
+        if ("true".equals(js(s, "document.getElementById('lockScreen').dataset.mode==='pin'"))) type(s, "2580");
         String ok = waitJs(s, "!me&&/" + say + "/.test((document.getElementById('lockMsg')||{}).textContent||'')", 60_000);
         SystemClock.sleep(3000);
         String st = signInState(s);
