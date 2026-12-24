@@ -797,7 +797,7 @@ public class MainActivity extends Activity {
         LinearLayout sw = new LinearLayout(this);
         sw.setOrientation(LinearLayout.HORIZONTAL);
         sw.setGravity(Gravity.CENTER_VERTICAL);
-        sw.setPadding(dp(14), dp(10), dp(14), dp(10));
+        sw.setPadding(dp(14), dp(8), dp(14), dp(8));
         GradientDrawable bg = Ui.grad(this, on ? 0x2E3DDC97 : 0x18FFFFFF, 0x08FFFFFF, 20, GradientDrawable.Orientation.TL_BR);
         bg.setStroke(dp(1), on ? 0x663DDC97 : 0x33FFFFFF);
         sw.setBackground(bg);
@@ -868,7 +868,7 @@ public class MainActivity extends Activity {
         monCol.addView(al);
         monCol.addView(alertRow());
         LinearLayout.LayoutParams swl = new LinearLayout.LayoutParams(-1, -2);
-        swl.topMargin = dp(10);
+        swl.topMargin = dp(7);
         monCol.addView(sw, swl);
     }
 
@@ -878,7 +878,7 @@ public class MainActivity extends Activity {
         wrap.addView(toggleRow("صوت التنبيه", "نغمتان مختلفتان للفقدان والعودة", MonitorStore.soundOn(this),
                 on -> { MonitorStore.setSoundOn(this, on); if (on) Tones.alert(this, true); buildMonitorTab(); }));
         View sp = new View(this);
-        wrap.addView(sp, new LinearLayout.LayoutParams(-1, dp(8)));
+        wrap.addView(sp, new LinearLayout.LayoutParams(-1, dp(5)));
         wrap.addView(toggleRow("الاهتزاز", "اهتزاز مميّز للفقدان والعودة", MonitorStore.vibrateOn(this),
                 on -> { MonitorStore.setVibrateOn(this, on); if (on) Ui.buzz(this, true); buildMonitorTab(); }));
         return wrap;

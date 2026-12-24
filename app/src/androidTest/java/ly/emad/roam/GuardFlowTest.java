@@ -1652,7 +1652,8 @@ public class GuardFlowTest {
         try {
             final android.view.View[] frame = new android.view.View[1];
             ins.runOnMainSync(() -> frame[0] = findSwipe(a.getWindow().getDecorView()));
-            swipe(frame[0], 1); swipe(frame[0], 1);
+            // إدارة: الشبكة تبويب واحد (البيانات والنوع)، فنفتحوا صفحة النوع مباشرة مش بسحبتين
+            ins.runOnMainSync(() -> a.switchTab(2));
             SystemClock.sleep(600);
             ins.runOnMainSync(() -> {
                 android.view.View root = a.getWindow().getDecorView();
@@ -1727,7 +1728,8 @@ public class GuardFlowTest {
         try {
             final android.view.View[] frame = new android.view.View[1];
             ins.runOnMainSync(() -> frame[0] = findSwipe(a.getWindow().getDecorView()));
-            swipe(frame[0], 1); swipe(frame[0], 1);
+            // إدارة: الشبكة تبويب واحد (البيانات والنوع)، فنفتحوا صفحة النوع مباشرة مش بسحبتين
+            ins.runOnMainSync(() -> a.switchTab(2));
             SystemClock.sleep(600);
             ins.runOnMainSync(() -> {
                 String t = ((android.widget.TextView) a.getWindow().getDecorView().findViewWithTag("net.off.MADAR")).getText().toString();
