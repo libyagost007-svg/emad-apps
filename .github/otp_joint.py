@@ -83,10 +83,7 @@ def text_is(desc, want, timeout=3.0):
 
 
 def host(clear=True):
-    # each section starts from a fresh keyboard too, so one stuck section can't spoil the next (the code itself lives in رسائلي)
-    ui.sh("am force-stop " + MIDAD)
-    ui.sh("ime enable " + IME)
-    ui.sh("ime set " + IME)
+    # one keyboard session through every section, as on his phone: no restart between sections
     ui.sh("am force-stop ly.emad.otphost")
     ui.sh("am start -W -n " + HOST, timeout=30)
     time.sleep(1.5)
