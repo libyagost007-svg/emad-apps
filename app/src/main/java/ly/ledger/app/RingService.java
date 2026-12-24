@@ -130,7 +130,7 @@ public class RingService extends Service {
         try {
             if (Build.VERSION.SDK_INT >= 34) startForeground(Notify.id("call", callId), n, ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL);
             else startForeground(Notify.id("call", callId), n);
-        } catch (Exception e) { LedgerApplication.saveCrash(this, e); fallback(this, callId, mode, caller); callId = null; stopSelf(startId); return START_NOT_STICKY; }
+        } catch (Exception e) { android.util.Log.w("RingService", e); fallback(this, callId, mode, caller); callId = null; stopSelf(startId); return START_NOT_STICKY; }
         if (same) return START_NOT_STICKY;                       // already ringing for it
         ringingId = callId; startedAt = System.currentTimeMillis();
         alert();
