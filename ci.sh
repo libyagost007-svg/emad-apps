@@ -1,5 +1,5 @@
 #!/bin/bash
-# يشتغل داخل الهاتف الافتراضي في GitHub Actions. $1 = engine ولا flow
+# يشتغل داخل الهاتف الافتراضي في GitHub Actions. $1 = engine ولا flow ولا word
 set -x
 PART=${1:-engine}; O=$PWD/out; rm -rf $O; mkdir -p $O/shots; adb root; sleep 4; adb wait-for-device; adb logcat -c
 adb shell settings put global hide_error_dialogs 1; adb shell settings put secure anr_show_background 0; adb shell wm size 1080x2340; adb shell wm density 420; sleep 30; adb shell input keyevent 4; adb shell input keyevent 3
@@ -10,6 +10,9 @@ if [ "$PART" = engine ]; then
   timeout 600 adb shell am instrument -w -e debug false -e class ly.emad.khana.DiagTest $R | tee $O/diag_run.txt; adb pull $F/diag $O/
   timeout 2400 adb shell am instrument -w -e debug false -e class ly.emad.khana.EngineTest $R | tee $O/test.txt
   adb pull $F/engine $O/
+elif [ "$PART" = word ]; then
+  timeout 1200 adb shell am instrument -w -e debug false -e class ly.emad.khana.WordRenderTest $R | tee $O/word.txt
+  adb pull $F/word $O/
 else
   timeout 1500 adb shell am instrument -w -e debug false -e class ly.emad.khana.FlowTest $R | tee $O/flow.txt
   adb pull $F/shots $O/; adb pull "/sdcard/Download/خانة" $O/downloads
