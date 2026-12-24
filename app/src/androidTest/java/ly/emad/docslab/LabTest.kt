@@ -70,8 +70,8 @@ class LabTest {
     }
     @Test fun b12_real_keyboard() {
         val pkg = dev.executeShellCommand("ime list -a -s").lines().firstOrNull { it.contains("midad") }; if (pkg == null) { log("MIDAD not installed"); return }
-        dev.executeShellCommand("ime enable $pkg"); dev.executeShellCommand("ime set $pkg"); Thread.sleep(1500)
-        open("ed", 0); val ed = LabActivity.ed!!; ui { LabActivity.focus!!() }; Thread.sleep(3500); shot("midad0"); val w = dev.displayWidth; val h = dev.displayHeight
+        dev.executeShellCommand("ime enable $pkg"); dev.executeShellCommand("ime set $pkg"); Thread.sleep(5000); log("MIDAD default=" + dev.executeShellCommand("settings get secure default_input_method").trim())
+        open("ed", 0); val ed = LabActivity.ed!!; Thread.sleep(1500); dev.click(dev.displayWidth / 2, dev.displayHeight / 4); Thread.sleep(6000); shot("midad0"); val w = dev.displayWidth; val h = dev.displayHeight
         for (y in listOf(.72, .77, .82)) for (x in listOf(.75, .55, .35)) { dev.click((w * x).toInt(), (h * y).toInt()); Thread.sleep(180) }
         dev.click(w / 2, (h * .915).toInt()); Thread.sleep(300); for (x in listOf(.65, .45)) { dev.click((w * x).toInt(), (h * .77).toInt()); Thread.sleep(180) }; Thread.sleep(700)
         log("MIDAD typed «${ed.text}» pars=${ed.pars.size} calls=${lastIc()?.log?.groupingBy { it }?.eachCount()}"); shot("midad1")
@@ -101,7 +101,7 @@ class LabTest {
                 fun mk() = StaticLayout.Builder.obtain(t, 0, t.length, tp, 900).setIncludePad(true).setTextDirection(TextDirectionHeuristics.RTL).setJustificationMode(1).build()
                 val l0 = mk(); for (ln in 0 until l0.lineCount - 1) { val a = l0.getLineStart(ln); val e = l0.getLineVisibleEnd(ln); for (o in (a + 3 until e - 3).filter { t[it] == ' ' }.filterIndexed { i, _ -> i % 3 == 1 }) { if (t[o + 1] !in '\u0600'..'\u06FF' || t[o - 1] !in '\u0600'..'\u06FF') continue
                     t.setSpan(sp, o + 1, o + 2, 33); val l = mk(); if (l.getLineForOffset(o + 1) != ln) { t.removeSpan(sp); continue }; val y = (l.getLineTop(ln) + l.getLineBottom(ln)) / 2; val b = Bitmap.createBitmap(900, l.height, Bitmap.Config.ARGB_8888); l.draw(Canvas(b)); var right = -1; for (yy in listOf(l.getLineTop(ln) + 3, y)) for (x in 899 downTo 0) if (Color.red(b.getPixel(x, yy)) > 200 && Color.alpha(b.getPixel(x, yy)) > 200) { right = maxOf(right, x); break }
-                    t.removeSpan(sp); val lc = mk(); if (right > 0) { err += kotlin.math.abs(xOf(lc, o + 1, true) - (right + 1)); raw += kotlin.math.abs(lc.getPrimaryHorizontal(o + 1) - (right + 1)) }; b.recycle() } } }
+                    t.removeSpan(sp); val lc = mk(); if (right > 0) { err += kotlin.math.abs(xOf(lc, o + 1, true) - (right + 1)).also { if (it > 4 && err.count { e -> e > 4 } < 3) log("JC off $font line=$ln off=$o x=${xOf(lc, o + 1, true)} real=$right «${t.subSequence(o - 6, o + 6)}»") }; raw += kotlin.math.abs(lc.getPrimaryHorizontal(o + 1) - (right + 1)) }; b.recycle() } } }
             err.sort(); raw.sort(); log("JCURSOR $font n=${err.size} android median=${raw[raw.size / 2]} max=${raw.last()} | corrected median=${err[err.size / 2]} p95=${err[err.size * 95 / 100]} max=${err.last()}") }
     }
     /** الهمزة أول سطر: حبر الحروف داخل حدود السطر. */

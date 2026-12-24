@@ -60,7 +60,7 @@ class Table(val rows: Int, val cols: Int, paint: TextPaint) : Obj {
 fun xOf(l: StaticLayout, off: Int, justify: Boolean): Float {
     val x = l.getPrimaryHorizontal(off); val n = l.getLineForOffset(off); if (!justify || n == l.lineCount - 1) return x
     val a = l.getLineStart(n); val b = l.getLineVisibleEnd(n); val t = l.text; var all = 0; for (i in a until b) if (t[i] == ' ') all++; if (all == 0) return x
-    val extra = (l.width - l.getLineMax(n)) / all; val rtl = l.getParagraphDirection(n) < 0
+    val natural = kotlin.math.abs(l.getPrimaryHorizontal(b) - l.getPrimaryHorizontal(a)); val extra = (l.width - natural) / all; val rtl = l.getParagraphDirection(n) < 0
     // عدد المسافات المرسومة بين طرف السطر والحرف، بمكان الرسم مش بترتيب الكتابة
     var before = 0; for (i in a until b) if (t[i] == ' ') { val m = l.getPrimaryHorizontal(i); if (if (rtl) m > x + .5f else m < x - .5f) before++ }
     return if (rtl) x - before * extra else x + before * extra

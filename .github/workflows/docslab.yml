@@ -28,7 +28,7 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 40
-    strategy: { fail-fast: false, matrix: { api: [36, 35, 31] } }
+    strategy: { fail-fast: false, matrix: { api: [36, 34] } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -39,4 +39,4 @@ jobs:
       - uses: reactivecircus/android-emulator-runner@v2
         with: { api-level: "${{ matrix.api }}", target: google_apis, arch: x86_64, profile: pixel_6, cores: 4, ram-size: 4096M, disable-animations: true, emulator-options: "-no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim", script: bash lab/dev.sh }
       - if: always()
-        run: bash lab/push.sh ${{ matrix.api }} dev
+        run: bash lab/push.sh r3-${{ matrix.api }} dev
