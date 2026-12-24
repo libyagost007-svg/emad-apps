@@ -52,7 +52,7 @@ class StatusTest : TestKit("status") {
             note("album: ${album()}")
 
             // الحفظ التلقائي: حالة جديدة، ونفتح جالب من جديد → تتحفظ الجديدة والباقية بس (بلا تكرار)
-            tap("احفظ الجديدة وحدها لما تفتح جالب"); assertTrue(Prefs.statusAuto)
+            tap("احفظ الجديدة وحدها لما تفتح جالب"); until(5000, "الحفظ التلقائي ما تفعّلش") { Prefs.statusAuto }
             sh("cp $dir/s1.jpg $dir/s4-new.jpg"); sh("am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file://$dir/s4-new.jpg")
             dev.pressHome(); Thread.sleep(1000); launch(); see("جالب", 20000)
             until(30000, "الحفظ التلقائي ما خدمش") { album().size == 4 }

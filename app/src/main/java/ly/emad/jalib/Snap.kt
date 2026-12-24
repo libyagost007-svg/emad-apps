@@ -57,7 +57,7 @@ object Snap {
         "var v=document.querySelector('video'),vs=v?(v.currentSrc||v.src||''):'';" +
         "var best=null,ba=0;Array.prototype.forEach.call(document.images,function(i){var s=i.currentSrc||i.src||'';" +
         "if(s.indexOf('sc-cdn')<0||i.naturalWidth<480||i.naturalHeight<i.naturalWidth)return;var a=i.naturalWidth*i.naturalHeight;if(a>ba){ba=a;best=i;}});" +
-        "return JSON.stringify({url:location.href,video:vs,vh:v?v.videoHeight:0,poster:v?(v.poster||''):''," +
+        "return JSON.stringify({url:location.href,hasv:!!v,video:vs,vh:v?v.videoHeight:0,poster:v?(v.poster||''):''," +
         "img:best?(best.currentSrc||best.src):'',iw:best?best.naturalWidth:0,ih:best?best.naturalHeight:0,title:document.title||''});})()"
     // نفتحوا القصة لو الصفحة ما شغلتهاش وحدها، ونمشوا للقطة الجاية (ضغطة في يمين الشاشة زي الصبع)
     private const val OPEN = "(function(){var e=document.querySelector('[data-testid*=\"story\"]');if(e){e.click();return 1}return 0})()"
@@ -80,7 +80,7 @@ object Snap {
         var result: Info? = null; var error: String? = null
         val got = LinkedHashMap<String, Snapshot>()
         var title = ""
-        var retried = false; var refusedAt = 0L
+        var retried = false; var refusedAt = 0L; var imageOnly = 0
         var web: WebView? = null
         val start = System.currentTimeMillis()
 
@@ -157,7 +157,13 @@ object Snap {
                         // بعد آخر لقطة سناب ممكن يفتح قصة حساب ثاني: ما ناخذوهاش
                         val id = idOf(o.optString("url")).takeIf { owner == null || pageUser == null || pageUser == owner }
                         val video = o.optString("video").takeIf { it.startsWith("http") } ?: ""
-                        val img = o.optString("img").takeIf { it.startsWith("http") } ?: ""
+                        var img = o.optString("img").takeIf { it.startsWith("http") } ?: ""
+                        // لقطة الفيديو ترسم صورة قبل ما الفيديو يتحمل: الصورة ما تنحسبش لقطة صورة إلا لو ما فيش فيديو
+                        // في الصفحة 3 مرات ورا بعض (قسناها: من غير هذا لقطة فيديو تحملت صورة)
+                        if (video.isEmpty() && img.isNotEmpty()) {
+                            imageOnly = if (o.optBoolean("hasv")) 0 else imageOnly + 1
+                            if (imageOnly < 3) img = ""
+                        } else imageOnly = 0
                         if (id != null && (video.isNotEmpty() || img.isNotEmpty())) {
                             // رقم اللقطة تغيّر عن اللي في الرابط: سناب يعرض لقطة ثانية لما اللي طلبتها انتهت
                             // (نستنوا 3 ثواني باش ما نغلطوش وهي لسه تتنقل)
