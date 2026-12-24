@@ -25,7 +25,7 @@ android {
         release { signingConfig signingConfigs.debug; minifyEnabled true; shrinkResources true; proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"; testProguardFiles "proguard-test.pro" }
     }
     androidResources { noCompress "onnx", "bin" }
-    packaging { jniLibs { useLegacyPackaging false }; resources { excludes += ["META-INF/{AL2.0,LGPL2.1}", "DebugProbesKt.bin"] } }
+    packaging { jniLibs { useLegacyPackaging true }; resources { excludes += ["META-INF/{AL2.0,LGPL2.1}", "DebugProbesKt.bin"] } }
     buildFeatures { compose true }
     lint { checkReleaseBuilds false; abortOnError false }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }

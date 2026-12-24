@@ -122,7 +122,9 @@ object ShopCard {
         p.shader = android.graphics.LinearGradient(0f, 0f, 0f, h.toFloat(), st.a, st.b, android.graphics.Shader.TileMode.CLAMP); cv.drawRect(0f, 0f, w.toFloat(), h.toFloat(), p); p.shader = null
         val u = min(w, h) / 100f; val wide = w > h; val bold = face(c, R.font.alexandria); val reem = face(c, R.font.reemkufi)
         val tx = if (wide) w * .73f else w / 2f; val tw = if (wide) w * .44f else w * .86f
-        fun text(s: String, y: Float, sz: Float, f: android.graphics.Typeface?, col: Int, max: Float): Float { p.typeface = f; p.textSize = sz; p.textAlign = Paint.Align.CENTER; while (p.measureText(s) > max && p.textSize > 6) p.textSize *= .95f; p.color = col; cv.drawText(s, tx, y, p); return p.textSize }
+        fun text(s: String, y: Float, sz: Float, f: android.graphics.Typeface?, col: Int, max: Float): Float { p.typeface = f; p.textSize = sz
+            val ws = s.split(" "); if (ws.size > 2 && p.measureText(s) > max * 1.25f) { // a long name takes two rows and stays readable
+                val i = (1 until ws.size).minBy { kotlin.math.abs(p.measureText(ws.take(it).joinToString(" ")) - p.measureText(ws.drop(it).joinToString(" "))) }; val q = sz * .8f; text(ws.take(i).joinToString(" "), y - q * .95f, q, f, col, max); return text(ws.drop(i).joinToString(" "), y + q * .35f, q, f, col, max) }; p.textSize = sz; p.textAlign = Paint.Align.CENTER; while (p.measureText(s) > max && p.textSize > 6) p.textSize *= .95f; p.color = col; cv.drawText(s, tx, y, p); return p.textSize }
         val area = if (wide) RectF(w * .04f, h * .1f, w * .5f, h * .9f) else RectF(w * .08f, h * (if (h > w) .2f else .17f), w * .92f, h * (if (h > w) .7f else .69f))
         val k = min(area.width() / item.width, area.height() / item.height); val iw = item.width * k; val ih = item.height * k; val r = RectF(area.centerX() - iw / 2, area.centerY() - ih / 2, area.centerX() + iw / 2, area.centerY() + ih / 2)
         // it stands on something: a soft shade under it
