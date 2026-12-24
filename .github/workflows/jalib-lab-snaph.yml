@@ -1,0 +1,11 @@
+name: Jalib lab snapchat headers
+on:
+  push: { branches: [jalib-lab-img], paths: [lab/snap-headers.py, .github/workflows/jalib-lab-snaph.yml] }
+permissions: { contents: read }
+jobs:
+  snap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q playwright && python3 -m playwright install --with-deps chromium > /dev/null && python3 lab/snap-headers.py
