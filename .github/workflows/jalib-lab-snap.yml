@@ -1,0 +1,11 @@
+name: Jalib lab snapchat
+on:
+  push: { branches: [jalib-lab-img], paths: [lab/snap-lab.py, .github/workflows/jalib-lab-snap.yml] }
+permissions: { contents: read }
+jobs:
+  snap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q yt-dlp==2026.12.12 && python3 lab/snap-lab.py out
