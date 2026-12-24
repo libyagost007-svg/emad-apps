@@ -1,0 +1,6 @@
+LAB gate_pages seen=48/48 missed=[] ms=3056
+LAB gate_pieces seen=192/192 missed=[]
+LAB gate_photos held=20/160 why={خلفيتها تشبه الورق=5, فيها ورقة مكتوبة=3, فيها N أسطر مكتوبة=3, فيها كتابة لا تُقرأ بوضوح=1, فيها ورقة بيضاء=4, فيها جملة مكتوبة=4} files=[112626, 11615, 157601, 171298, 180792, 23023, 256775, 273715, 278006, 304817, 323751, 328117, 338325, 406417, 442463, 444142, 556158, 72852, 76547, 82821]
+LAB wipe_over share=0.544 said=true
+LAB wipe_half share=0.544 said=true
+LAB wipe_wide share=0.046 said=true
