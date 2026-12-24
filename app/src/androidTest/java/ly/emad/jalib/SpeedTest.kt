@@ -91,8 +91,8 @@ open class SpeedTest : TestKit("speed") {
         got.filterKeys { it.startsWith("snap-") && !it.endsWith("cache") }.forEach { (k, m) ->
             if (m.isNotEmpty() && (m["total"] ?: 0) > 0) { assertEquals("سناب بالطريق السريع: $k $m", 1L, m["fast"]); assertEquals("سناب بلا تنقل: $k $m", 0L, m["steps"]) }
         }
-        val ui = Regex("draw≈(-?\\d+)").find(rows)?.groupValues?.get(1)?.toLong() ?: 0
-        assertTrue("الرسم بعد ما توصل البيانات: $ui م.ث", ui < 3000)
+        val draw = Regex("draw≈(-?\\d+)").find(rows)?.groupValues?.get(1)?.toLong() ?: 0
+        assertTrue("الرسم بعد ما توصل البيانات: $draw م.ث", draw < 3000)
         assertTrue("نتائج", rows.isNotEmpty())
     }
 }
