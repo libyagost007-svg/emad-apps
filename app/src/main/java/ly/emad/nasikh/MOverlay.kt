@@ -74,6 +74,16 @@ object Overlay {
         p.title = "مِرسال"
         // الغطاء ما يغطيش شريط الحالة: نافذة إمكانية الوصول فوقه، ولو غطّته تختفي الساعة والبطارية
         if (runCatching { wm.addView(box, p) }.isFailure) { o.stop(); return false }
+        // Compose في نافذة الغطاء ساعات ما يوصلّوش طول شريط الحالة (يرجع صفر) فالعنوان يدخل تحت الشريط:
+        // نقروا الطول من النافذة نفسها ومكانها في الشاشة، والواجهة تزيد الفرق
+        fun measure(v: android.view.View) {
+            val top = if (Build.VERSION.SDK_INT >= 30) v.rootWindowInsets?.getInsets(android.view.WindowInsets.Type.statusBars())?.top ?: 0 else 0
+            val sys = s.resources.getIdentifier("status_bar_height", "dimen", "android").let { if (it > 0) s.resources.getDimensionPixelSize(it) else 0 }
+            val loc = IntArray(2); v.getLocationOnScreen(loc)
+            Mail.barGap = ((if (top > 0) top else sys) - loc[1]).coerceAtLeast(0)
+        }
+        box.setOnApplyWindowInsetsListener { v, ins -> v.post { measure(v) }; ins }
+        box.post { measure(box) }
         root = box; owner = o; host = s
         // الشاشة طفت: نسكّروا كل شي، ما يقعد شي يخدم
         // ومع زر الرئيسية ولا التطبيقات الأخيرة (لو النظام بعت الإشارة؛ والخدمة تراقب التطبيق اللي قدّام زيادة)

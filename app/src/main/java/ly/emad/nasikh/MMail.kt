@@ -72,6 +72,8 @@ object Mail {
     var open by mutableStateOf<MLogic.Row?>(null)
     val lines = mutableStateListOf<String>()
     var head by mutableStateOf(MLogic.Head())
+    /** المسافة بين أعلى نافذة الغطاء وأسفل شريط الحالة (بكسل)، تتقاس من النافذة نفسها. */
+    var barGap by mutableStateOf(0)
     // الكتابة
     var kind by mutableStateOf(Kind.NEW)
     val to = mutableStateListOf<String>(); val cc = mutableStateListOf<String>(); val bcc = mutableStateListOf<String>()
@@ -437,6 +439,13 @@ private fun initials(s: String): String {
     Box(Modifier.size(size.dp).clip(CircleShape).background(avColor(name)), Alignment.Center) { Text(initials(name), color = Color.White, fontWeight = FontWeight.Bold, fontSize = (size * .36f).sp) }
 }
 
+/** نزول تحت شريط الحالة: لو Compose يعرف طوله نستعملوه، وإلا المسافة اللي تقاست من نافذة الغطاء. */
+@Composable private fun barPad(): Modifier {
+    val d = androidx.compose.ui.platform.LocalDensity.current
+    val got = androidx.compose.foundation.layout.WindowInsets.statusBars.getTop(d)
+    return if (got > 0) Modifier.statusBarsPadding() else Modifier.padding(top = with(d) { Mail.barGap.toDp() })
+}
+
 @Composable fun MailRoot() = Ice {
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(IceTop, IceMid, IceLow)))) {
         when (Mail.scr) {
@@ -449,14 +458,14 @@ private fun initials(s: String): String {
         DiscardAsk()
         val n = Mail.note
         LaunchedEffect(n) { if (n != null) { delay(2600); Mail.note = null } }
-        AnimatedVisibility(n != null, Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 8.dp), enter = fadeIn(), exit = fadeOut()) {
+        AnimatedVisibility(n != null, Modifier.align(Alignment.TopCenter).then(barPad()).padding(top = 8.dp), enter = fadeIn(), exit = fadeOut()) {
             Text(n ?: "", Modifier.clip(RoundedCornerShape(16.dp)).background(Ink).padding(horizontal = 20.dp, vertical = 12.dp), color = Color.White, fontWeight = FontWeight.Bold)
         }
     }
 }
 
 @Composable private fun MailHeader(title: String, sub: String, back: (() -> Unit)?, actions: @Composable RowScope.() -> Unit = {}) {
-    Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 20.dp, end = 12.dp, top = 12.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().then(barPad()).padding(start = 20.dp, end = 12.dp, top = 12.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(title, fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (sub.isNotEmpty()) Text(sub, fontSize = 12.5.sp, color = Sub, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -568,7 +577,7 @@ private fun initials(s: String): String {
     AnimatedVisibility(Mail.showFolders, enter = fadeIn(), exit = fadeOut()) {
         val c = LocalContext.current
         Box(Modifier.fillMaxSize().background(Color(0x591E2A38)).clickable(remember { MutableInteractionSource() }, null) { Mail.back(c) }, Alignment.CenterEnd) {
-            Column(Modifier.fillMaxHeight().fillMaxWidth(.82f).background(Card1).clickable(remember { MutableInteractionSource() }, null) {}.statusBarsPadding().navigationBarsPadding().padding(18.dp).verticalScroll(rememberScrollState())) {
+            Column(Modifier.fillMaxHeight().fillMaxWidth(.82f).background(Card1).clickable(remember { MutableInteractionSource() }, null) {}.then(barPad()).navigationBarsPadding().padding(18.dp).verticalScroll(rememberScrollState())) {
                 Text("المجلدات", fontSize = 24.sp, fontWeight = FontWeight.Bold); if (M.account.isNotBlank()) Text(M.account, color = Sub, fontSize = 12.sp)
                 Spacer(Modifier.height(12.dp))
                 Mail.folders.forEach { (f, n) ->
