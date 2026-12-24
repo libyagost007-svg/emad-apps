@@ -96,7 +96,7 @@ class LabTest {
     }
     @Test fun b5_compose_field_clip() {
         open("field", 0); ui { LabActivity.state!!.edit { append("أإآ لأُلُّ") } }; Thread.sleep(500); shot("field_hamza")
-        open("field", 1); ui { LabActivity.state!!.edit { val t = asCharSequence().toString(); val e = t.indexOf('\n'); addStyle(androidx.compose.ui.text.ParagraphStyle(textAlign = androidx.compose.ui.text.style.TextAlign.Justify), androidx.compose.ui.text.TextRange(0, e + 1)); val g = t.indexOf('\n', e + 1); addStyle(androidx.compose.ui.text.ParagraphStyle(textAlign = androidx.compose.ui.text.style.TextAlign.Center), androidx.compose.ui.text.TextRange(e + 1, g + 1)); append("\n$OBJ\nبعد الصورة") } }; Thread.sleep(500); shot("field_styles")
+        open("field", 1); ui { LabActivity.state!!.edit { val t = asCharSequence().toString(); val e = t.indexOf('\n'); addStyle(androidx.compose.ui.text.ParagraphStyle(textAlign = androidx.compose.ui.text.style.TextAlign.Justify), androidx.compose.ui.text.TextRange(0, e + 1), androidx.compose.foundation.text.input.ExpandPolicy.InsideOnly); val g = t.indexOf('\n', e + 1); addStyle(androidx.compose.ui.text.ParagraphStyle(textAlign = androidx.compose.ui.text.style.TextAlign.Center), androidx.compose.ui.text.TextRange(e + 1, g + 1), androidx.compose.foundation.text.input.ExpandPolicy.InsideOnly); append("\n$OBJ\nبعد الصورة") } }; Thread.sleep(500); shot("field_styles")
         log("FIELD styled ok spans=${ui { LabActivity.state!!.text.length }}")
     }
     @Test fun c1_pdf_out() {

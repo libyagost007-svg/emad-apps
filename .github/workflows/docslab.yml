@@ -20,7 +20,7 @@ jobs:
         run: |
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-37.2" > sdk.log 2>&1 || tail -3 sdk.log
           ./gradlew --no-daemon -q assembleDebug assembleDebugAndroidTest assembleRelease 2>&1 | grep -v "^w:" | tee build.log | head -120; C=${PIPESTATUS[0]}
-          mkdir -p o; cp build.log o/; ls -la app/build/outputs/apk/*/*.apk app/build/outputs/apk/androidTest/debug/*.apk > o/apks.txt; unzip -l app/build/outputs/apk/release/*.apk | awk '{print $1,$4}' | sort -rn | head -12 >> o/apks.txt; cat o/apks.txt; bash lab/push.sh build o; test $C = 0
+          mkdir -p o; cp build.log o/; grep -hoE "version=\"[^\"]+" /dev/null || true; ls -la app/build/outputs/apk/*/*.apk app/build/outputs/apk/androidTest/debug/*.apk > o/apks.txt; unzip -l app/build/outputs/apk/release/*.apk | awk '{print $1,$4}' | sort -rn | head -12 >> o/apks.txt; cat o/apks.txt; bash lab/push.sh build o; test $C = 0
       - run: mkdir a && cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk a/ && cp -r corpus a/
       - uses: actions/upload-artifact@v4
         with: { name: a, path: a, retention-days: 2 }
