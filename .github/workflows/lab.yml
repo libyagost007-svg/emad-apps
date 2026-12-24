@@ -1,7 +1,7 @@
 name: marsam-lab
-on: { push: { branches: [marsam-lab2] } }
+on: { push: { branches: [marsam-lab3] } }
 permissions: { contents: write }
-concurrency: { group: marsam-lab2, cancel-in-progress: true }
+concurrency: { group: marsam-lab3, cancel-in-progress: true }
 jobs:
   vision:
     name: ${{ matrix.j }}
@@ -9,7 +9,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { j: segment, need: "coco slim mob mp", os: ubuntu-latest }
           - { j: hires, need: "lama", os: ubuntu-latest }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40

@@ -1,4 +1,4 @@
-import sys, os, json, time, urllib.request, concurrent.futures as cf, numpy as np, cv2, random
+import sys, os, json, time, urllib.request, urllib.error, concurrent.futures as cf, numpy as np, cv2, random
 sys.path.insert(0, 'lab'); import onnxruntime as ort
 def sess(p, n=4): o = ort.SessionOptions(); o.intra_op_num_threads = n; o.log_severity_level = 3; return ort.InferenceSession(p, o)
 class Coco:
@@ -126,18 +126,24 @@ def inpaint():
 def hires():
     # large pictures under CC0 on Wikimedia Commons, for full-resolution behaviour
     os.makedirs('o', exist_ok=True); UA = {'User-Agent': 'image-lab/1.0 (automated test)'}; C = []; src = []; rng = np.random.default_rng(3); found = {}
-    for w in ('street', 'building', 'beach', 'garden', 'landscape', 'market', 'mountain'):
-        for lic in ('haswbstatement:P275=Q6938433', 'incategory:CC-Zero'):
-            q = 'https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6&gsrlimit=20&gsrsearch=' + urllib.request.quote(f'filetype:bitmap {lic} incategory:"Quality images" {w}') + '&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=2880'
-            r = json.load(urllib.request.urlopen(urllib.request.Request(q, headers=UA))); g = r.get('query', {}).get('pages', {}); found.update(g); print(w, lic, len(g), flush=True); time.sleep(.5)
+    def get(u):
+        for k in range(5):
+            try: return urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=60).read()
+            except urllib.error.HTTPError as e:
+                if e.code != 429 or k == 4: raise
+                time.sleep(min(60, int(e.headers.get('Retry-After') or 10 * (k + 1))))
+    for w in ('street', 'beach', 'garden', 'mountain'):
+        for lic in ('haswbstatement:P275=Q6938433',):
+            q = 'https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6&gsrlimit=30&gsrsearch=' + urllib.request.quote(f'filetype:bitmap {lic} incategory:"Quality images" {w}') + '&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=2880'
+            r = json.loads(get(q)); g = r.get('query', {}).get('pages', {}); found.update(g); print(w, lic, len(g), flush=True); time.sleep(3)
     for p in sorted(found.values(), key=lambda p: p['pageid']):
         ii = p['imageinfo'][0]
         if ii['mime'] != 'image/jpeg' or ii['width'] < 2880 or len(C) >= 20: continue
-        try: b = urllib.request.urlopen(urllib.request.Request(ii.get('thumburl') or ii['url'], headers=UA), timeout=60).read()
+        try: b = get(ii.get('thumburl') or ii['url'])
         except Exception as e: print('miss', e); time.sleep(2); continue
         im = cv2.imdecode(np.frombuffer(b, np.uint8), 1)
         if im is None: continue
-        im = im[..., ::-1].copy(); H, W = im.shape[:2]; m = np.zeros((H, W), np.uint8); k = rng.uniform(.07, .12) * W; cx, cy = rng.uniform(.25, .75) * W, rng.uniform(.4, .8) * H; t = np.linspace(0, 2 * np.pi, 80, endpoint=False); rr = k * (1 + .25 * np.sin(3 * t + rng.uniform(0, 6)) + .12 * np.sin(5 * t)); cv2.fillPoly(m, [np.stack([cx + rr * np.cos(t), cy + rr * np.sin(t)], 1).astype(np.int32)], 1); C.append((im, m > 0)); src.append([p['title'], ii['descriptionurl'], ii['extmetadata'].get('LicenseShortName', {}).get('value')]); time.sleep(.5)
+        im = im[..., ::-1].copy(); H, W = im.shape[:2]; m = np.zeros((H, W), np.uint8); k = rng.uniform(.07, .12) * W; cx, cy = rng.uniform(.25, .75) * W, rng.uniform(.4, .8) * H; t = np.linspace(0, 2 * np.pi, 80, endpoint=False); rr = k * (1 + .25 * np.sin(3 * t + rng.uniform(0, 6)) + .12 * np.sin(5 * t)); cv2.fillPoly(m, [np.stack([cx + rr * np.cos(t), cy + rr * np.sin(t)], 1).astype(np.int32)], 1); C.append((im, m > 0)); src.append([p['title'], ii['descriptionurl'], ii['extmetadata'].get('LicenseShortName', {}).get('value')]); time.sleep(3)
     json.dump(src, open('o/sources.json', 'w'), indent=1, ensure_ascii=False); print(len(C), 'pictures'); rate(C, 'hires', 20)
 def speed():
     # one ARM machine, 4 threads: relative cost of each model
