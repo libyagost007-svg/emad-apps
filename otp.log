@@ -1,0 +1,95 @@
+PASS: install Midad-3.1.6.apk
+PASS: install Rasaili.apk
+PASS: install OtpHost.apk
+   device: 0dpi-finger-keysexposed-qwerty-navhidden-nonav-2400x1080-v37 | Android 17
+   autofill 3: no suggestion in the strip (autofill None, views None)
+   state: panel keyboard | otp_field 3 | lang ar | page ar | shift 0 | lens 0 | touch_root 8 911 1898 1 | touch_bar 0 | touch_keys 8 | insets 1168 1080 2146 root 2146 | show 1 kb 2 hkh 1 | slow Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:1783 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:182 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:161 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:154 | timing suggest:92/25 keysDraw:32/26 | otp_next - | otp_auto - | b
+   state file age: 1798134202 1798134211 
+   top: topResumedActivity=ActivityRecord{9118055 u0 ly.emad.otphost/.CodeActivity t12}
+   ime shown: True | active keyboard: ly.emad.midad/.MidadIME
+   window: Window #0 Window{d113fe4 u0 ScreenDecorOverlayBottom}:
+   window: Window #1 Window{830cec6 u0 ScreenDecorOverlay}:
+   window: Window #2 Window{549ac26 u0 DisplayBackGestureHandler 0}:
+   window: Window #3 Window{af40e25 u0 Taskbar}:
+   window: Window #4 Window{4a5d43c u0 NotificationShade}:
+   window: Window #5 Window{16b6ad6 u0 StatusBar}:
+   window: Window #6 Window{3952afe u0 ShellDropTarget}:
+   window: Window #7 Window{3161794 u0 InputMethod}:
+   window: Window #8 Window{e084023 u0 ly.emad.otphost/ly.emad.otphost.CodeActivity}:
+   window: Window #9 Window{98fbcd8 u0 ly.emad.rasaili/ly.emad.rasaili.MainActivity}:
+   probe: keyboard finger-downs 8 → 9 after one tap on the keys
+   probe2: key م at (911, 1898) from keys.tsv (1 s old): finger-downs 9 → 10; screen (1080, 2400)
+   input:  
+   touch: FocusedWindows:
+   touch: displayId=0, name='e084023 ly.emad.otphost/ly.emad.otphost.CodeActivity'
+   touch: FocusRequests:
+   touch: --
+   touch: TouchStatesByDisplay: <no displays touched>
+   touch: CursorStatesByDisplay: <no displays touched by cursor>
+   touch: Display: 0
+   touch: --
+   touch: InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_E, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=CategoryData{mCategory='android.intent.category.APP_EMAIL'}], allowCaptureByFocusedWindow = true }
+   touch: InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_U, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=CategoryData{mCategory='android.intent.category.APP_CALCULATOR'}], allowCaptureByFocusedWindow = t
+   touch: InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_B, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=RoleData{mRole='android.app.role.BROWSER'}], allowCaptureByFocusedWindow = true }
+   touch: InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_C, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=CategoryData{mCategory='android.intent.category.APP_CALENDAR'}], allowCaptureByFocusedWindow = tru
+   touch: InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_P, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=CategoryData{mCategory='android.intent.category.APP_CONTACTS'}], allowCaptureByFocusedWindow = tru
+   touch: InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_M, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=CategoryData{mCategory='android.intent.category.APP_MAPS'}], allowCaptureByFocusedWindow = true }
+   ims: mImeWindowVis=3
+   ims: mCurClient=ClientState{9f4fd2c mUid=10236 mPid=5107 mSelfReportedDisplayId=0}
+   ims: mInputShown=true
+   ims: mDecorViewVisible=true mDecorViewWasVisible=true mWindowVisible=true mInShowWindow=false
+   ims: mInputStarted=true mInputViewStarted=true mCandidatesViewStarted=false
+   ims: mInputEditorInfo:
+   ims: mShowInputRequested=true mLastShowInputRequested=true mShowInputFlags=0x1
+   ims: mCandidatesVisibility=4 mFullscreenApplied=true mIsFullscreen=false mExtractViewHidden=false
+   ims: mIsInputViewShown=true mStatusIcon=0
+   ims: contentTopInsets=1168 visibleTopInsets=1168 touchableInsets=3 touchableRegion=SkRegion((0,1168,1080,2146))
+   cfg: config: mcc310-mnc260-en-rUS-ldltr-sw411dp-w411dp-h914dp-normal-long-notround-nowidecg-lowdr-port-notnight-420dpi-finger-keysexposed-qwerty-navhidden-nonav-2400x1080-v37
+   cfg: abi: x86_64,arm64-v8a
+   cfg: show_ime_with_hard_keyboard=1
+   cfg: release=17
+   ilog: I/AutofillFlagChangeInten( 1517): onHandleIntent() [CONTEXT service_id=177 ]
+   ilog: I/AutofillFlagChangeInten( 1517): onHandleIntent() [CONTEXT service_id=177 ]
+   ilog: I/AutofillFlagChangeInten( 1517): onHandleIntent() [CONTEXT service_id=177 ]
+   ilog: I/AutofillFlagChangeInten( 1517): onHandleIntent() [CONTEXT service_id=177 ]
+   ilog: I/AutofillFlagChangeInten( 1517): onHandleIntent() [CONTEXT service_id=177 ]
+   ilog: I/AutofillFlagChangeInten( 1517): onHandleIntent() [CONTEXT service_id=177 ]
+   ilog: I/AutofillFlagChangeInten( 1517): onHandleIntent() [CONTEXT service_id=177 ]
+   ilog: I/AutofillFlagChangeInten( 1517): onHandleIntent() [CONTEXT service_id=177 ]
+   ilog: I/ImeTracker(  622): system_server:3756f26e: onRequestShow at ORIGIN_SERVER reason CONTROLS_CHANGED fromUser false displayId 0
+   ilog: I/AutofillFlagChangeInten( 1517): onHandleIntent() [CONTEXT service_id=177 ]
+   ilog: I/AutofillFlagChangeInten( 1517): onHandleIntent() [CONTEXT service_id=177 ]
+   ilog: I/AutofillFlagChangeInten( 1517): onHandleIntent() [CONTEXT service_id=177 ]
+   ilog: I/AutofillFlagChangeInten( 1517): onHandleIntent() [CONTEXT service_id=177 ]
+   ilog: I/AutofillFlagChangeInten( 1517): onHandleIntent() [CONTEXT service_id=177 ]
+   ilog: I/adbd    ( 3016): adbd service requested 'shell,v2,raw:logcat -d -t 2000 -v brief | grep -iE 'inline|autofill|InputMethodService|ImeTracker' | tail -15'
+   main: "main" prio=5 tid=1 Native
+   main: | group="main" sCount=1 ucsCount=0 flags=1 obj=0x72396f70 self=0x7f4746e0b380
+   main: | sysTid=3360 nice=-10 cgrp=top-app sched=0/0 handle=0x7f48b6460038
+   main: | state=S schedstat=( 211092399 2225382873 1157 ) utm=14 stm=6 core=0 HZ=100
+   main: | stack=0x7fff6aa35000-0x7fff6aa37000 stackSize=8188KB
+   main: | held mutexes=
+   main: native: #00 pc 0005dfea  /apex/com.android.runtime/lib64/bionic/libc.so (__epoll_pwait+10) (BuildId: aa76614279c09bc4bbbbbec6ba4a811e)
+   main: native: #01 pc 00017780  /system/lib64/libutils.so (android::Looper::pollOnce+352) (BuildId: b7a1c04525d0c043cfcd4ee3f13e4762)
+   main: native: #02 pc 00207056  /system/lib64/libandroid_runtime.so (android::android_os_MessageQueue_nativePollOnce +38) (BuildId: e2564b9361f25203d4d8bb218bfef57e)
+   main: at android.os.MessageQueue.nativePollOnce(Native method)
+   main: at android.os.MessageQueue.nextLegacy(MessageQueue.java:871)
+   main: at android.os.MessageQueue.next(MessageQueue.java:773)
+   main: at android.os.Looper.loopOnce(Looper.java:232)
+   main: at android.os.Looper.loop(Looper.java:397)
+   main: at android.app.ActivityThread.main(ActivityThread.java:9523)
+   main: at java.lang.reflect.Method.invoke(Native method)
+   main: at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:575)
+   main: at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:939)
+   main: DumpLatencyMs: 0.339003
+   main: 
+   main: "ReferenceQueueDaemon" daemon prio=5 tid=6 Waiting
+   main: | group="system" sCount=1 ucsCount=0 flags=1 obj=0x2000290 self=0x7f4746e106f0
+   main: | sysTid=3388 nice=4 cgrp=top-app sched=0/0 handle=0x7f45b641d0c0
+   main: | state=S schedstat=( 40142575 487245565 36 ) utm=3 stm=0 core=1 HZ=100
+   main: | stack=0x7f45b631a000-0x7f45b631c000 stackSize=1036KB
+   main: | held mutexes=
+   main: at java.lang.Object.wait(Native method)
+   main: - waiting on <0x0a31b3f0> (a java.lang.Class<java.lang.ref.ReferenceQueue>)
+FAIL: autofill strip — shown 5/6, keys typed with it up 5/6, suggestion tap filled 5/6, typing after it ok
+TESTS FAILED
