@@ -1,0 +1,8 @@
+LAB cut img=handbag iou=0.92759603 ms=3528
+LAB cut img=watch iou=0.99525636 ms=1226
+LAB cut img=running_shoe iou=0.99715674 ms=1298
+LAB cut img=headphone iou=0.9840048 ms=1406
+LAB erase ms=5053 heapMB=-20
+LAB gl max=8192
+LAB empty covered=0.0
+LAB held MB=-4
