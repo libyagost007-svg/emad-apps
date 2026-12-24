@@ -18,5 +18,6 @@
             android:theme="@android:style/Theme.Material.Light.NoActionBar"/>
         <activity android:name=".FakeUssdActivity" android:exported="false" android:label="رسالة الشبكة"
             android:theme="@android:style/Theme.Material.Light.NoActionBar"/>
+        <receiver android:name=".ProbeReceiver" android:exported="true"><intent-filter><action android:name="ly.emad.roam.PROBE"/></intent-filter></receiver>
     </application>
 </manifest>
