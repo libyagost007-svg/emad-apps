@@ -62,6 +62,8 @@ public class RasedDeviceTest {
     static UiAutomation ui;
     static Context ctx;
     static final Map<String, String> replies = new ConcurrentHashMap<>();
+    /** قائمة *000# الحقيقية في جوال عماد (24 ديسمبر): النقطتين بعد الرقم، والحصة هي الخيار 0. */
+    static final String HIS_000 = "1:باقات\n2:بجوك\n3:نت لغيرك\n4:ترقية 4G\n5:نت في وقته\n6:الإعدادات\n0:الحصة الحالية";
     static final String HIS_121 = "1.الرصيد والصلاحية\n2.الإنترنت\n3.خدمات اخرى\n4.اللغة";
 
     static String date(int plusDays) {
@@ -498,6 +500,33 @@ public class RasedDeviceTest {
         } finally {
             replies.put("*000*0#", keep);
             replies.remove("*000#"); replies.remove("*000*2#");
+            Store.forget(ctx, "s2", Codes.DATA);
+        }
+    }
+
+    /** المدار: الكود المباشر ما ردش، فنمشوا لقائمة *000# ونختاروا 0 «الحصة الحالية» بس (مش ترقية 4G ولا غيرها). */
+    @Test public void t13b_madarMenuOptionZero() throws Exception {
+        Ussd.sent.clear();
+        Store.forget(ctx, "s2", Codes.DATA);
+        replies.put("*000#", HIS_000);
+        Ussd.Fake old = Ussd.fake;
+        java.util.concurrent.atomic.AtomicInteger asked = new java.util.concurrent.atomic.AtomicInteger();
+        Ussd.fake = (sub, code) -> {
+            if (code.equals("*000*0#")) return asked.incrementAndGet() == 1 ? null : "حصتك الحالية: متبقي 5 GB من 20 GB";
+            return old.reply(sub, code);
+        };
+        try {
+            CountDownLatch done = new CountDownLatch(1);
+            ins.runOnMainSync(() -> Refresh.line(ctx, Lines.fake.get(1), done::countDown));
+            assertTrue(done.await(30, TimeUnit.SECONDS));
+            assertTrue("القائمة انطلبت: " + Ussd.sent, sent("2|*000#"));
+            assertEquals("المباشر ثم الخيار 0: " + Ussd.sent, 2, asked.get());
+            for (int i = 1; i <= 6; i++) assertFalse("ما يختارش " + i + ": " + Ussd.sent, sent("2|*000*" + i + "#"));
+            assertEquals(5 * 1024, Store.snap(ctx, "s2").r.dataMb, 1e-6);
+            assertEquals("", Store.snap(ctx, "s2").error);
+        } finally {
+            Ussd.fake = old;
+            replies.remove("*000#");
             Store.forget(ctx, "s2", Codes.DATA);
         }
     }
@@ -1069,11 +1098,11 @@ public class RasedDeviceTest {
     @Test public void t32_madarQuotaFromMenuWindowNeverPicksMoney() {
         String keep = replies.get("*000*0#");
         replies.remove("*000*0#");
-        replies.put("*000#", "1. الباقات\n2. الحصة الحالية\n3. نت لغيرك\n4. نت في وقته");
-        replies.put("*000*2#", "متبقي 3.2 GB من 20 GB، تنتهي في " + date(15));
+        replies.put("*000#", HIS_000);
         Store.forget(ctx, "s2", Codes.DATA);
         try {
             companyWindowOn();
+            ly.emad.roam.FakeUssdActivity.tree.put("*000#|0", "متبقي 3.2 GB من 20 GB، تنتهي في " + date(15));
             try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
                 waitIdle();
                 Ussd.sent.clear();
@@ -1084,9 +1113,9 @@ public class RasedDeviceTest {
                 String d = waitText(s, "line.data.s2", "3.2", 45000);
                 assertTrue(d, d.contains("3.2"));
                 assertTrue(sent("2|*000*0#"));
-                assertTrue(sent("2|*000# > 2"));
-                assertEquals(List.of("2"), typed());
-                for (String x : new String[]{"*000#|1", "*000#|3", "*000#|4"}) assertFalse("ما يختارش " + x, visited(x));
+                assertTrue(sent("2|*000# > 0"));
+                assertEquals("كتب 0 بس", List.of("0"), typed());
+                for (int i = 1; i <= 6; i++) assertFalse("ما يختارش " + i, visited("*000#|" + i));
                 shot("32-madar-window");
             }
         } finally {

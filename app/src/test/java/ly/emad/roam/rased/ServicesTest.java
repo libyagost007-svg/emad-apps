@@ -120,8 +120,7 @@ public class ServicesTest {
         String m1404 = "1.تحويل الرصيد\n2.قيمة الرصيد\n4.عبي لغيرك";
         assertEquals(2, Menu.pick(Menu.options(m1404), Codes.BAL));
         // المدار *000#: «الحصة الحالية» بس، مش الباقات ولا نت لغيرك
-        String m000 = "1. الباقات\n2. الحصة الحالية\n3. نت لغيرك\n4. نت في وقته";
-        assertEquals(2, Menu.pick(Menu.options(m000), Codes.DATA));
+        assertEquals(0, Menu.pick(Menu.options(LogicTest.MADAR_000), Codes.DATA));
         assertEquals(-1, Menu.pick(Menu.options("1. الباقات\n2. نت لغيرك\n3. ترقية 5G"), Codes.DATA));
         assertEquals("*121*1#", Ussd_chained("*121#", "1"));
         // ليبيانا *131# من جوال عماد: «استفسار» ينختار، و«اللغة» لا

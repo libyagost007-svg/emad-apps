@@ -254,15 +254,45 @@ public class LogicTest {
     @Test public void menuPicksInquiryNeverMoney() {
         java.util.List<Menu.Opt> o = Menu.options("1. شحن الرصيد\n2. تحويل رصيد\n3. استعلام عن الرصيد\n4. سلفني");
         assertEquals(3, Menu.pick(o, Codes.BAL));
-        assertEquals(2, Menu.pick(Menu.options("1. العروض\n2. الحصة الحالية\n3. نت لغيرك\n4. نت في وقته"), Codes.DATA));
+        assertEquals(0, Menu.pick(Menu.options(MADAR_000), Codes.DATA));
         assertEquals(-1, Menu.pick(Menu.options("1. شحن\n2. تحويل رصيد\n3. سلفني\n4. اشتراك باقة"), Codes.BAL));
         assertEquals(-1, Menu.pick(Menu.options("1. تفعيل خدمة الرصيد\n2. تمديد الصلاحية"), Codes.BAL));
         // قائمة فيها «استعلام» كمدخل لقائمة ثانية
         assertEquals(2, Menu.pick(Menu.options("1. الباقات\n2. الاستعلامات\n3. شحن"), Codes.BAL));
-        for (String bad : new String[]{"شحن الرصيد", "تحويل رصيد", "سلفني", "رصيد في وقته", "اشتراك نت", "عبي لغيرك", "تمديد الصلاحية", "نت في وقته"})
+        for (String bad : new String[]{"شحن الرصيد", "تحويل رصيد", "سلفني", "رصيد في وقته", "اشتراك نت", "عبي لغيرك", "تمديد الصلاحية", "نت في وقته", "ترقية 4G", "نت لغيرك"})
             assertTrue(bad, Menu.blocked(bad));
         assertFalse(Menu.blocked("استعلام عن الرصيد"));
         assertFalse(Menu.blocked("الحصة الحالية"));
+    }
+
+    /** قائمة *000# كما تطلع في نافذة المدار (24 ديسمبر 2026): «الحصة الحالية» هي الخيار 0. */
+    static final String MADAR_000 = "1:باقات\n2:بجوك\n3:نت لغيرك\n4:ترقية 4G\n5:نت في وقته\n6:الإعدادات\n0:الحصة الحالية";
+
+    @Test public void optionZeroIsAnOptionLikeAnyOther() {
+        java.util.List<Menu.Opt> o = Menu.options(MADAR_000);
+        assertEquals(7, o.size());
+        assertEquals(0, o.get(6).n);
+        assertTrue("قائمة، و«4G» مش حصة", Parser.parse(MADAR_000).menu);
+        assertNull(Parser.parse(MADAR_000).dataMb);
+        assertEquals(0, Menu.pick(o, Codes.DATA));
+        assertEquals("الحصة الحالية", Menu.best(o, Codes.DATA).label);
+        assertEquals(-1, Menu.pick(o, Codes.BAL));
+        assertEquals(-1, Menu.pick(o, Codes.MIN));
+        assertEquals(0, Menu.pick(Menu.options(MADAR_000.replace("0:", "٠:")), Codes.DATA));
+        assertEquals("0", Ussd.num("0|الحصة الحالية"));
+        assertEquals("*000*0#", Menu.chain("*000#", 0));
+        assertEquals("*000*0#", Ussd.chained("*000#", java.util.Collections.singletonList("0|الحصة الحالية")));
+        // بلا خيار الحصة: ولا واحد من الباقي ينختار، و«0» لما يكون رجوع ما ينختارش
+        assertNull(Menu.best(Menu.options(MADAR_000.replace("\n0:الحصة الحالية", "")), Codes.DATA));
+        assertNull(Menu.best(Menu.options(MADAR_000.replace("0:الحصة الحالية", "0:رجوع")), Codes.DATA));
+        for (int i = 0; i < 6; i++) assertEquals(o.get(i).label, 0, Menu.score(o.get(i).label, Codes.DATA));
+        assertTrue("ترقية ما تنختارش حتى لو فيها كلمة حصة", Menu.blocked("ترقية الحصة الحالية"));
+    }
+
+    @Test public void packageScanSkipsBackAndLanguage() {
+        java.util.List<Menu.Opt> o = Menu.inquiries("للاستفسار عن:\n1.نت للكل\n2.نت بلس\n9.اللغة\n0.رجوع");
+        assertEquals("1 نت للكل، 2 نت بلس", Menu.labels(o));
+        assertEquals("0 نت للكل، 1 نت بلس", Menu.labels(Menu.inquiries("للاستفسار عن:\n0.نت للكل\n1.نت بلس")));
     }
 
     @Test public void menuChain() {
