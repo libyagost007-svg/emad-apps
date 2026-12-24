@@ -69,5 +69,3 @@ def match(res,g,M):
     o=[]
     for (t,b),r in zip(g,rows): ltr=t[0].isascii() and t[0].isalpha(); o.append(' '.join(x[1] for x in sorted(r,key=lambda z:z[0] if ltr else -z[0])))
     return o
-def score(outs,g,acc):
-    for (t,b),o in zip(g,outs):
