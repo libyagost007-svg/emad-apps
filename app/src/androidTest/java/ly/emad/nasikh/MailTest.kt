@@ -299,23 +299,101 @@ class MailTest : Base() {
         service(true)
     }
 
-    /** رسالة جديدة: «امسح مستندًا وأرفقه» يفتح ماسح ناسخ، والمستلم والموضوع يمشوا معاه، والـPDF يطلع مرفق من أوتلوك. */
+    /** رسالة جديدة: «امسح مستندًا» يفتح ماسح ناسخ والرسالة تستنى في أوتلوك، وبعد المراجعة نرجعوا لنفس الرسالة ونرفقوا من زر الإرفاق في أوتلوك ومنتقي النظام. */
     @Test fun m12_scanAndAttachFromMail() {
         openMail()
         tap("رسالة جديدة"); until(15000, "رسالة جديدة") { Mail.scr == Mail.S.COMPOSE && Mail.busy == null }
         type("مستلم إلى", "amal"); until(10000, "الاقتراحات") { Mail.sugg.isNotEmpty() }; tap("اختر Amal Example"); until(8000, "إلى") { Mail.picked.isNotEmpty() }
         type("الموضوع", "كشف المقاصة")
         CamTest.slow = 1; CamTest.photo = photo("p1.jpg"); ins.runOnMainSync { Prefs.askEach = true } // نفس ناسخ 2.4: يوقف بعد الصورة ويسأل
-        val old = Store.docs.map { it.id }.toSet(); tap("امسح مستندًا وأرفقه")
-        until(15000, "البريد ما سكّرش") { !Mail.on && !Overlay.shown }
+        val old = Store.docs.map { it.id }.toSet(); Thread.sleep(1700); tap("امسح مستندًا")
+        until(15000, "الغطاء ما تخبّاش والبريد لازم يقعد") { Mail.on && !Overlay.shown && Mail.scanning }
         until(40000, "ما التقطش") { newDoc(old)?.pages?.isNotEmpty() == true }
         val d = newDoc(old)!!; until(300000, "المعالجة") { d.pages.all { it.done } }; Thread.sleep(1200); CamTest.photo = null
-        need("انلقطت الصفحة 1", 20000); shot("ask"); tap("إنهاء وحفظ"); obj("إلى من نرسله؟", 20000); Thread.sleep(800); shot("attach_doc")
-        assertTrue("الموضوع مشى", has("كشف المقاصة"))
-        assertEquals("الإدارة مكتوبة في الإذونات القديمة بس", 1, FakeCompose.discarded)
-        tap("أرسل من أوتلوك"); Thread.sleep(800); tap("أرسل الآن")
-        until(60000, "المرفق ما وصلش") { FakeCompose.last?.file != null }; until(30000, "ما ضغطش إرسال") { FakeCompose.sent == 1 }
-        val g = FakeCompose.last!!
-        assertEquals(listOf("amal.example@alwaha.test"), g.to); assertEquals("كشف المقاصة", g.subject); assertTrue(String(g.file!!.copyOf(5)) == "%PDF-")
+        need("انلقطت الصفحة 1", 20000); shot("ask"); tap("إنهاء وحفظ"); obj("أرفقه في رسالة جديدة", 20000); Thread.sleep(800); shot("attach_doc")
+        assertEquals("الرسالة ما تنجاهلش", 0, FakeCompose.discarded)
+        Thread.sleep(1700); tap("أرفقه في رسالة جديدة")
+        waitAttach("m12")
+        assertTrue("الغطاء رجع على نفس الرسالة", Overlay.shown && Mail.scr == Mail.S.COMPOSE); Thread.sleep(600); shot("attached")
+        assertTrue("الموضوع قعد", Mail.subject == "كشف المقاصة" && Mail.picked.isNotEmpty())
+        Thread.sleep(1700); tap("أرسل الآن")
+        until(30000, "ما ضغطش إرسال") { FakeCompose.sent == 1 }
+        val g = FakeCompose.sentGot!!
+        assertEquals(listOf("amal.example@alwaha.test"), g.to); assertEquals("كشف المقاصة", g.subject); assertEquals(1, g.files.size); assertTrue(String(g.file!!.copyOf(5)) == "%PDF-")
+    }
+
+    private fun pdf(name: String): File = File(Attach.dir(c), name).also { it.writeBytes("%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n".toByteArray()) }
+    /** شكل النوافذ (نوع وتطبيق وأسماء الأزرار) لو الإرفاق ما كملش، باش نعرفوا وين وقف المنتقي. */
+    private fun dump(name: String) {
+        val ua = ins.getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES); val sb = StringBuilder("problem=${Mail.problem}\n")
+        fun walk(n: android.view.accessibility.AccessibilityNodeInfo?, d: Int) { if (n == null || d > 30) return
+            sb.append("  ".repeat(d)).append(n.className?.toString()?.substringAfterLast('.')).append(" id=").append(n.viewIdResourceName?.substringAfter(":id/")).append(" t=").append(n.text).append(" d=").append(n.contentDescription).append(if (n.isClickable) " [c]" else "").append(if (n.isVisibleToUser) "" else " [hidden]").append('\n')
+            for (i in 0 until n.childCount) walk(n.getChild(i), d + 1) }
+        runCatching { ua.windows.forEach { w -> sb.append("W type=${w.type} active=${w.isActive} pkg=${w.root?.packageName}\n"); walk(w.root, 1) } }
+        File(out, name).writeText(sb.toString())
+    }
+    private fun waitAttach(tag: String, n: Int = 1) {
+        try { until(90000, "الملف ما انرفقش في أوتلوك: ${Mail.problem}") { FakeCompose.attached.size == n && Attach.items.size >= n && Mail.busy == null } }
+        catch (e: AssertionError) { dump("${tag}_attach_windows.txt"); throw e }
+        assertNull(Mail.problem)
+    }
+
+    /** الرد في أوتلوك 5.2649 (بلا خانة موضوع): الموضوع يقعد زي ما حطّه أوتلوك، والملف ينرفق في نفس الرد، و✕ يشيله من أوتلوك فعلًا. */
+    @Test fun m30_replyAttachRemoveKeepsSubject() {
+        service(true); fresh(); FakeData.stateSep = "، "; FakeData.collapsedReply = true; tap("البريد")
+        until(25000, "الوارد") { Mail.on && Mail.rows.size >= 5 && Mail.busy == null }
+        tap("رسالة من Amal Example: تخويل الحركات"); until(15000, "الرسالة") { Mail.scr == Mail.S.READ && Mail.busy == null }
+        Thread.sleep(1700); ins.runOnMainSync { Mail.compose(c, Mail.Kind.REPLY_ALL) }
+        until(15000, "الرد على الكل ما انفتحش: ${Mail.problem}") { Mail.scr == Mail.S.COMPOSE && Mail.busy == null }
+        assertTrue("ما فيش خانة موضوع في أوتلوك", Mail.subjectFixed); assertEquals("ما نخترعوش موضوع", "", Mail.subject)
+        need("يبقى موضوع أوتلوك كما هو"); assertTrue(has("امسح مستندًا") && has("ملف أو صورة"))
+        val to0 = Mail.to.toList()
+        val f = pdf("مستند اختبار 1000.pdf")
+        ins.runOnMainSync { Attach.pendingPages = 2; Mail.resume(c, f) }
+        waitAttach("m30")
+        assertTrue(String(FakeCompose.attached[0].bytes.copyOf(5)) == "%PDF-"); assertEquals(f.name, FakeCompose.attached[0].name)
+        assertEquals("المستلمين ما تغيّروش", to0, Mail.to.toList()); assertTrue(Overlay.shown && Mail.scr == Mail.S.COMPOSE)
+        Thread.sleep(600); shot("reply_attached"); need("صفحتان")
+        assertTrue("✕ لأن أوتلوك فيه زر يشيل المرفق", Attach.items[0].removable)
+        Thread.sleep(1700); tap("أزل المرفق ${f.name}")
+        until(15000, "المرفق ما انشالش من أوتلوك: ${Mail.problem}") { FakeCompose.attached.isEmpty() && Attach.items.isEmpty() && Mail.busy == null }
+        assertTrue("الملف يقعد في مِرسال للإرفاق اليدوي", f.exists())
+        Thread.sleep(1700); tap("أرسل الآن"); until(30000, "ما ضغطش إرسال") { FakeCompose.sent == 1 }
+        assertEquals("موضوع أوتلوك زي ما هو", FakeCompose.last!!.subject, FakeCompose.sentGot!!.subject); assertTrue(FakeCompose.sentGot!!.files.isEmpty())
+        ins.runOnMainSync { Mail.end(c, null, quiet = true) }; until(10000, "الغطاء") { !Mail.on && !Overlay.shown }
+    }
+
+    /** أوتلوك بلا زر إرفاق نعرفوه: مِرسال يقول، والرد ومستلموه يقعدوا، والملف محفوظ. */
+    @Test fun m31_noAttachButtonSaysSo() {
+        service(true); fresh(); FakeData.stateSep = "، "; FakeData.collapsedReply = true; FakeCompose.attachButton = false; tap("البريد")
+        until(25000, "الوارد") { Mail.on && Mail.rows.size >= 5 && Mail.busy == null }
+        tap("رسالة من Amal Example: تخويل الحركات"); until(15000, "الرسالة") { Mail.scr == Mail.S.READ && Mail.busy == null }
+        Thread.sleep(1700); ins.runOnMainSync { Mail.compose(c, Mail.Kind.REPLY) }
+        until(15000, "الرد ما انفتحش: ${Mail.problem}") { Mail.scr == Mail.S.COMPOSE && Mail.busy == null }
+        val to0 = Mail.to.toList(); val f = pdf("مستند اختبار 1001.pdf")
+        ins.runOnMainSync { Mail.resume(c, f) }
+        until(20000, "ما قالش إنه ما لقاش زر الإرفاق") { Mail.busy == null && Mail.problem?.contains("لم يجد مِرسال زر الإرفاق") == true }
+        Thread.sleep(500); shot("no_attach_button")
+        assertTrue(Mail.on && Overlay.shown && Mail.scr == Mail.S.COMPOSE); assertEquals(to0, Mail.to.toList()); assertTrue(Attach.items.isEmpty()); assertTrue(f.exists())
+        assertEquals(0, FakeCompose.sent)
+        // «ملف أو صورة» نفس الشي
+        ins.runOnMainSync { Mail.fromPhone() }; until(8000, "ملف الهاتف") { Mail.busy == null && Mail.problem?.contains("زر الإرفاق") == true }; assertTrue(Overlay.shown)
+        ins.runOnMainSync { Mail.end(c, null, quiet = true) }; until(10000, "الغطاء") { !Mail.on && !Overlay.shown }
+    }
+
+    /** لغيت المسح: ترجع لنفس الرد في أوتلوك بلا مرفق. */
+    @Test fun m32_scanCancelReturnsToReply() {
+        service(true); fresh(); FakeData.stateSep = "، "; FakeData.collapsedReply = true; tap("البريد")
+        until(25000, "الوارد") { Mail.on && Mail.rows.size >= 5 && Mail.busy == null }
+        tap("رسالة من Amal Example: تخويل الحركات"); until(15000, "الرسالة") { Mail.scr == Mail.S.READ && Mail.busy == null }
+        Thread.sleep(1700); ins.runOnMainSync { Mail.compose(c, Mail.Kind.REPLY) }
+        until(15000, "الرد ما انفتحش: ${Mail.problem}") { Mail.scr == Mail.S.COMPOSE && Mail.busy == null }
+        val to0 = Mail.to.toList()
+        Thread.sleep(1700); tap("امسح مستندًا")
+        until(15000, "الماسح ما انفتحش") { Mail.scanning && !Overlay.shown && Nav.stack.last() is Scr.Cam }
+        Thread.sleep(1500); dev.pressBack()
+        until(20000, "ما رجعش للرد: ${Mail.problem}") { !Mail.scanning && Overlay.shown && Mail.scr == Mail.S.COMPOSE && Mail.busy == null }
+        assertEquals(to0, Mail.to.toList()); assertTrue(Attach.items.isEmpty()); assertNull(Mail.problem); assertFalse(ScanAttach.active)
+        ins.runOnMainSync { Mail.end(c, null, quiet = true) }; until(10000, "الغطاء") { !Mail.on && !Overlay.shown }
     }
 }

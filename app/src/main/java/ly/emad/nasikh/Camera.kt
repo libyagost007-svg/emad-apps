@@ -156,7 +156,9 @@ private class Fx(val bmp: Bitmap, val quad: List<Offset>)
         if (doc.pages.isEmpty()) return
         val under = Nav.stack.getOrNull(Nav.stack.size - 2)
         // مِرسال: بعد المسح نمشوا لـ«لمن نبعته؟»
-        if ((under is Scr.Docu && under.doc === doc) || (under is Scr.MSendDoc && under.doc === doc)) Nav.pop() else { Store.keep(doc); Nav.swap(Scr.MSendDoc(doc)) }
+        if ((under is Scr.Docu && under.doc === doc) || (under is Scr.MSendDoc && under.doc === doc) || (under is Scr.MAttach && under.doc === doc)) Nav.pop()
+        else if (ScanAttach.active) { Store.keep(doc); Nav.swap(Scr.MAttach(doc)) }
+        else { Store.keep(doc); Nav.swap(Scr.MSendDoc(doc)) }
     }
     /** «صلاحية وثائق» ولا «كَرت»: صورة وحدة تكفي، ونمشوا نقروها. */
     fun snapped(f: File) {

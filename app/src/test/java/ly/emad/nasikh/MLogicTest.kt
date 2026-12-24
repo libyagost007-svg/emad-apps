@@ -109,6 +109,19 @@ class MLogicTest {
         val d = MLogic.parseRow(listOf("Huda Example، طلب تخويل، هناك تفاعل like في هذه المحادثة السادة مدراء الفروع، أمس"))!!
         assertEquals("طلب تخويل", d.subject); assertEquals("السادة مدراء الفروع", d.preview)
     }
+    /** أوتلوك يحط عدد رسايل المحادثة في السطر: مش موضوع (كان يطلع «رد: 4 من الرسائل في المحادثة»). */
+    @Test fun conversationCount() {
+        val a = MLogic.parseRow(listOf("Huda Example، 4 من الرسائل في المحادثة، طلب تخويل، نرجو التخويل، أمس"))!!
+        assertEquals("Huda Example", a.sender); assertEquals("طلب تخويل", a.subject); assertEquals("نرجو التخويل", a.preview)
+        val b = MLogic.parseRow(listOf("Omar Example، تقرير الخزينة 3 رسائل في هذه المحادثة، التفاصيل، أمس"))!!
+        assertEquals("تقرير الخزينة", b.subject)
+        val c = MLogic.parseRow(listOf("Sara Example, 2 messages in conversation, Meeting, details, 9:05 AM"))!!
+        assertEquals("Meeting", c.subject)
+        assertEquals("", MLogic.noCount("4 من الرسائل في المحادثة")); assertEquals("", MLogic.noCount("١٢ رسالة في المحادثة"))
+        val d = MLogic.parseRow(listOf("Huda Example، اجتماع، الساعة 4 من فضلك، أمس"))!!
+        assertEquals("الساعة 4 من فضلك", d.preview)
+        assertEquals(listOf("السادة"), MLogic.bodyLines(listOf("4 من الرسائل في المحادثة", "السادة"), emptyList()))
+    }
     @Test fun outlook526MessageHead() {
         val (h, b) = MLogic.splitHead(listOf("Team Example, team.example@alwaha.test", "Team Example", "1 من تفاعل إعجاب", "1", "السادة / مدراء الفروع", "تحية طيبة"), "Huda Example")
         assertEquals("Team Example", h.to); assertEquals(listOf("السادة / مدراء الفروع", "تحية طيبة"), b)

@@ -51,6 +51,8 @@ sealed interface Scr {
     data class MDept(val id: String?, val forTpl: String?) : Scr
     data class MTpl(val id: String?) : Scr
     data class MSendDoc(val doc: Doc) : Scr
+    /** المسح من رد مفتوح في أوتلوك: نرفقوه في نفس الرسالة. */
+    data class MAttach(val doc: Doc) : Scr
     data object MLogS : Scr
     data object MProbe : Scr
 }
@@ -133,6 +135,9 @@ class MainActivity : ComponentActivity() {
     SideEffect { (view.context as? android.app.Activity)?.window?.let { w -> androidx.core.view.WindowCompat.getInsetsController(w, view).apply { isAppearanceLightStatusBars = light; isAppearanceLightNavigationBars = light } } }
     // انقفلت (طلع من التطبيق): ما تقعدش شاشة مستند خاص مفتوحة
     LaunchedEffect(Vault.unlocked) { if (!Vault.unlocked && Nav.stack.any { s -> (s is Scr.Docu && Vault.owns(s.doc)) || (s is Scr.View && Vault.owns(s.doc)) || (s is Scr.Cam && Vault.owns(s.doc)) }) { Share.close(); Nav.home(); Tabs.cur = 3 } }
+    // المسح من رد أوتلوك: لو رجعت من الكاميرا ولا من شاشة الإرفاق للرئيسية، يعني لغيت ونرجعوا للرد
+    val act = LocalContext.current as? android.app.Activity
+    LaunchedEffect(top) { if (ScanAttach.active && top !is Scr.Cam && top !is Scr.MAttach && top !is Scr.Docu && top !is Scr.View) ScanAttach.cancel(act) }
     Box(Modifier.fillMaxSize().background(if (light) IceMid else Night)) {
         AnimatedContent(top, transitionSpec = {
             if (Nav.back) (fadeIn(tween(260)) + scaleIn(tween(320), 1.06f)) togetherWith (fadeOut(tween(200)) + slideOutVertically(tween(300)) { it / 6 })
@@ -147,6 +152,7 @@ class MainActivity : ComponentActivity() {
                 is Scr.MDept -> MDeptEdit(s.id, s.forTpl)
                 is Scr.MTpl -> MTplEdit(s.id)
                 is Scr.MSendDoc -> MSendDoc(s.doc)
+                is Scr.MAttach -> MAttachScreen(s.doc)
                 is Scr.Library -> LibraryScreen()
                 is Scr.Settings -> SettingsScreen()
                 is Scr.ToPdf -> ImagesToPdfScreen()

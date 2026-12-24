@@ -76,6 +76,10 @@ object Mail {
     var barGap by mutableStateOf(0)
     /** الرد في أوتلوك بلا خانة «إلى»: المستلمون يحددهم أوتلوك، فنعرضوهم بلا حذف ولا إضافة (وإلا يبان إنهم انشالوا وهم لا). */
     var fixedRecips by mutableStateOf(false)
+    /** رسالة أوتلوك بلا خانة موضوع (الرد): الموضوع يقعد زي ما حطّه أوتلوك، ونعرضوه بلا تعديل وبلا ما نخترعوا واحد. */
+    var subjectFixed by mutableStateOf(false)
+    /** الماسح مفتوح من الرد والغطاء مخفي، والرد يستنى في أوتلوك. */
+    @Volatile var scanning = false
     // الكتابة
     var kind by mutableStateOf(Kind.NEW)
     val to = mutableStateListOf<String>(); val cc = mutableStateListOf<String>(); val bcc = mutableStateListOf<String>()
@@ -124,13 +128,14 @@ object Mail {
     private fun clear() {
         rows.clear(); folders.clear(); lines.clear(); to.clear(); cc.clear(); bcc.clear(); picked.clear(); sugg.clear(); suggFor = null
         open = null; subject = ""; body = ""; q = ""; typing = null; problem = null; note = null; showFolders = false; askDiscard = false; searchQ = ""; dir = false
+        subjectFixed = false; scanning = false; Attach.reset()
     }
 
     // ---------- فتح وتسكير ----------
     fun start(c: Context): Boolean {
         val s = SendService.me ?: return false
         if (on) return true
-        clear(); scr = S.INBOX; backTab = MTabs.cur
+        clear(); scr = S.INBOX; backTab = MTabs.cur; runCatching { Attach.clean(c) }
         if (!Overlay.show(s)) return false
         on = true; s.watch(true)
         act("جارٍ فتح أوتلوك…") {
@@ -320,7 +325,7 @@ object Mail {
 
     // ---------- الكتابة ----------
     fun compose(c: Context, k: Kind) = act(if (k == Kind.NEW) "جارٍ فتح رسالة جديدة…" else "جارٍ تجهيز ${k.title}…") {
-        kind = k; to.clear(); cc.clear(); bcc.clear(); picked.clear(); subject = ""; body = ""; q = ""; sugg.clear(); suggFor = null; typing = null; fixedRecips = false
+        kind = k; to.clear(); cc.clear(); bcc.clear(); picked.clear(); subject = ""; body = ""; q = ""; sugg.clear(); suggFor = null; typing = null; fixedRecips = false; subjectFixed = false; Attach.reset()
         val ok = when (k) {
             Kind.NEW -> Bridge.launchCompose(c)
             else -> {
@@ -337,13 +342,15 @@ object Mail {
             problem = "تعذّر فتح ${k.title} في أوتلوك"; return@act
         }
         delay(400); readCompose()
+        // ما فيش خانة موضوع في أوتلوك (الرد): ما نكتبوش موضوع ولا نخترعوه، يقعد موضوع أوتلوك
+        subjectFixed = k != Kind.NEW && Bridge.field(Bridge.F.SUBJECT) == null
+        Attach.names().forEach { n -> Attach.items.add(Attach.Item(n, -1, 0, false)) }
         // الرد بلا خانة «إلى»: المستلمين من ملخص أوتلوك، وإلا من رأس الرسالة
         if (k != Kind.NEW && k != Kind.FORWARD && to.isEmpty() && Bridge.field(Bridge.F.TO) == null) {
             fixedRecips = true
             val sum = Bridge.composeSummary()
             if (sum.isNotEmpty()) to.addAll(sum)
             else open?.let { r -> to.add(r.sender); if (k == Kind.REPLY_ALL) { head.to.split('،', ',').map { it.trim() }.filter { it.isNotEmpty() }.forEach { to.add(it) }; head.cc.split('،', ',').map { it.trim() }.filter { it.isNotEmpty() }.forEach { cc.add(it) } } }
-            if (subject.isBlank()) subject = open?.subject?.let { (if (k == Kind.FORWARD) "إعادة توجيه: " else "رد: ") + it }.orEmpty()
         }
         scr = S.COMPOSE
     }
@@ -437,11 +444,32 @@ object Mail {
     }
     fun pickDone(c: Context) = end(c, null)
 
-    /** «امسح وارفق»: نسكّروا الرسالة هنا ونفتحوا الماسح (نفس ناسخ)، والمستلمين والموضوع يمشوا معاه. */
+    /** «امسح مستندًا وأرفقه»: الماسح يفتح (نفس ناسخ) والرد يستنى في أوتلوك، وبعدين نرجعوا لنفس الرسالة ونرفقوا. */
     fun scanAttach(c: Context) {
-        ScanPrefill.to = picked.map { it.email }; ScanPrefill.subject = subject
-        end(c, 0, then = { Nav.home(); Nav.go(Scr.Cam(Store.create(Mode.COLOR))) })
+        if (!on || kind == Kind.PICK || busy != null) return
+        val s = SendService.me ?: return
+        problem = null; scanning = true; Overlay.hide(s)
+        ScanAttach.start(c)
     }
+    /** رجعنا من الماسح: أوتلوك قدّام على نفس الرسالة، والغطاء يرجع، ونرفقوا لو فيه ملف. */
+    fun resume(c: Context, f: java.io.File?) {
+        scanning = false
+        val s = SendService.me
+        if (!on || s == null) { if (f != null) { lastProblem = "أُغلق البريد قبل الإرفاق. الملف محفوظ باسم «${f.name}» في «مِرسال» داخل منتقي الملفات."; Nav.say("أُغلق البريد قبل الإرفاق", true) }; return }
+        act(if (f != null) "جارٍ الإرفاق في أوتلوك…" else null) {
+            if (!Bridge.until(4000) { Bridge.isCompose() }) {
+                // ما رجعش أوتلوك قدّام وحده: نجيبوه (مهمته زي ما هي بنفس الرسالة)
+                if (Outlook.pkg != c.packageName) runCatching { c.packageManager.getLaunchIntentForPackage(Outlook.pkg)?.let { c.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
+                Bridge.until(4000) { Bridge.isCompose() }
+            }
+            if (!Bridge.isCompose()) { fail(c, if (f != null) "أُغلقت رسالة أوتلوك قبل الإرفاق. الملف محفوظ باسم «${f.name}» في «مِرسال» داخل منتقي الملفات." else "أُغلقت رسالة أوتلوك أثناء المسح."); return@act }
+            Overlay.show(s)
+            if (f != null) { val p = Attach.attach(c, f, Attach.pendingPages); problem = p; if (p == null) note = "أُرفق في أوتلوك ✓" }
+        }
+    }
+    /** «ملف أو صورة من الهاتف»: زر الإرفاق في أوتلوك نفسه، وانت تختار، ونرجعوا لمِرسال لما تخلص. */
+    fun fromPhone() = act(null) { problem = Attach.startHandoff() }
+    fun removeAttach(i: Attach.Item) = act("جارٍ إزالة المرفق من أوتلوك…") { problem = Attach.remove(i) }
 
     fun name(k: Bridge.F) = when (k) { Bridge.F.TO -> "إلى"; Bridge.F.CC -> "نسخة"; Bridge.F.BCC -> "مخفية"; Bridge.F.SUBJECT -> "الموضوع"; Bridge.F.BODY -> "النص" }
 }
@@ -688,22 +716,57 @@ private fun folderIcon(f: String): ImageVector = when {
                     Divider()
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
                         Text("الموضوع", color = Sub, fontSize = 13.sp, modifier = Modifier.width(62.dp))
-                        IceInput(Mail.subject, { Mail.putSubject(it) }, "", Modifier.weight(1f), hint = "الموضوع")
+                        if (Mail.subjectFixed) Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(Card2).semantics { contentDescription = "موضوع أوتلوك" }.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                            Text("يبقى موضوع أوتلوك كما هو", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Ink)
+                            Mail.open?.subject?.takeIf { it.isNotBlank() }?.let { Text("رد على: $it", fontSize = 12.sp, color = Sub, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                        }
+                        else IceInput(Mail.subject, { Mail.putSubject(it) }, "", Modifier.weight(1f), hint = "الموضوع")
                     }
                 }
             }
             SuggList()
             if (!pick) {
                 IceInput(Mail.body, { Mail.body = it }, "", hint = "اكتب رسالتك", lines = 6)
-                if (Mail.kind == Mail.Kind.NEW) Chip("امسح مستندًا وأرفقه", icon = Icons.Rounded.DocumentScanner) { Mail.scanAttach(c) }
                 Text(if (Mail.kind == Mail.Kind.NEW) "يُضاف توقيعك في أوتلوك تلقائيًا في الأسفل" else "تظهر الرسالة الأصلية أسفل ردك كما في أوتلوك", color = GoldInk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                AttachList()
             }
             Spacer(Modifier.height(6.dp))
         }
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 18.dp, vertical = 10.dp)) {
             if (pick) GoldButton(if (Mail.picked.isEmpty()) "رجوع" else "أضفهم (${Mail.picked.size})", Icons.Rounded.Check) { Mail.pickDone(c) }
-            else GoldButton("أرسل الآن", busy = Mail.busy == "جارٍ الإرسال…") { Mail.send(c) }
+            else {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 8.dp)) {
+                    LineButton("امسح مستندًا", Icons.Rounded.DocumentScanner, Modifier.weight(1f), color = Ink, enabled = Mail.busy == null) { Mail.scanAttach(c) }
+                    LineButton("ملف أو صورة", Icons.Rounded.AttachFile, Modifier.weight(1f), color = Ink, enabled = Mail.busy == null) { Mail.fromPhone() }
+                }
+                GoldButton("أرسل الآن", busy = Mail.busy == "جارٍ الإرسال…") { Mail.send(c) }
+            }
         }
+    }
+}
+
+/** المرفقات اللي في رسالة أوتلوك نفسها. ✕ يبان بس لو أوتلوك فيه زر يشيل المرفق. */
+@Composable private fun AttachList() {
+    if (Attach.items.isEmpty() && Mail.busy != "جارٍ الإرفاق في أوتلوك…") return
+    Text("المرفقات", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Ink, modifier = Modifier.padding(top = 4.dp))
+    Attach.items.toList().forEach { i ->
+        IceCard(pad = 10.dp) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                val pdf = i.name.endsWith(".pdf", true)
+                Box(Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(if (pdf) Color(0xFFFDECEC) else Card2), Alignment.Center) { Text(if (pdf) "PDF" else i.name.substringAfterLast('.', "ملف").uppercase().take(4), color = if (pdf) Bad else Sub, fontWeight = FontWeight.Bold, fontSize = 11.sp) }
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(i.name, fontWeight = FontWeight.Bold, fontSize = 13.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    val bits = listOfNotNull(if (i.pages > 0) pagesWord(i.pages) else null, if (i.size >= 0) size(i.size) else null, "مرفق في أوتلوك")
+                    Text(bits.joinToString(" · "), color = Ok, fontSize = 12.sp)
+                }
+                if (i.removable) Box(Modifier.size(36.dp).clip(CircleShape).border(1.dp, Color(0xFFF0C8C8), CircleShape).press { Mail.removeAttach(i) }.semantics { contentDescription = "أزل المرفق " + i.name }, Alignment.Center) { Icon(Icons.Rounded.Close, null, tint = Bad, modifier = Modifier.size(18.dp)) }
+            }
+        }
+    }
+    if (Mail.busy == "جارٍ الإرفاق في أوتلوك…") IceCard(fill = Color(0xFFFFF8EC), pad = 10.dp) {
+        Text("جارٍ الإرفاق من زر الإرفاق في أوتلوك نفسه", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = GoldInk)
+        Text("لا تغلق أوتلوك. الرد ومستلموه لا يتغيرون.", fontSize = 12.sp, color = Sub)
     }
 }
 

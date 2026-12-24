@@ -40,7 +40,8 @@ object Probe {
         (Bridge.L_DRAWER + Bridge.L_UP + Bridge.L_REPLY_ALL + Bridge.L_REPLY + Bridge.L_FORWARD + Bridge.L_MORE + Bridge.L_SEARCH + Bridge.L_DIR +
             Bridge.L_DISCARD + Bridge.L_REMOVE + Bridge.L_CCBCC + Bridge.L_NEW + Bridge.W_TO + Bridge.W_CC + Bridge.W_BCC + Bridge.W_SUBJECT + MLogic.folderNames +
             listOf("إرسال", "send", "المركّز عليه", "المركز عليه", "focused", "أخرى", "other", "تصفية", "filter", "اليوم", "أمس", "today", "yesterday", "البريد", "mail",
-                "التقويم", "calendar", "التطبيقات", "apps", "علبة الوارد", "غير مقروء", "غير مقروءة", "unread", "مرفق", "attachment"))
+                "التقويم", "calendar", "التطبيقات", "apps", "علبة الوارد", "غير مقروء", "غير مقروءة", "unread", "مرفق", "attachment") + Attach.L_ATTACH + Attach.L_FILES +
+            listOf("الصور", "صور", "الكاميرا", "التقاط صورة", "photos", "camera", "take photo", "onedrive", "show roots", "just once", "مرة واحدة", "الأخيرة", "recent", "التنزيلات", "downloads"))
             .map { it.lowercase() }.toSet()
     }
 

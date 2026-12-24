@@ -32,6 +32,7 @@ class FakeCompose : Activity() {
     private lateinit var subject: EditText
     private lateinit var body: EditText
     private var active = "to"
+    private lateinit var atts: LinearLayout
     private var done = false
 
     override fun onCreate(b: Bundle?) {
@@ -93,9 +94,36 @@ class FakeCompose : Activity() {
             root.addView(Button(this).apply { this.text = "المزيد"; contentDescription = "المزيد"; setOnClickListener { moreOpened++; sheet.visibility = View.VISIBLE } })
             root.addView(sheet)
         }
+        // المرفقات وزر الإرفاق تحت (شريط أدوات الكتابة في أوتلوك): «إرفاق» يفتح قايمة (ملف، صور، كاميرا)، و«إرفاق ملف» يفتح منتقي النظام
+        atts = LinearLayout(this).apply { id = R.id.compose_attachments; orientation = LinearLayout.VERTICAL }
+        root.addView(atts)
+        if (attachButton) {
+            val sheet = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE; setBackgroundColor(Color.rgb(235, 238, 245)) }
+            sheet.addView(TextView(this).apply { this.text = "إرفاق ملف"; isClickable = true; setPadding(20, 18, 20, 18); setOnClickListener { sheet.visibility = View.GONE; pick() } })
+            listOf("الصور", "الكاميرا").forEach { t -> sheet.addView(TextView(this).apply { this.text = t; isClickable = true; setPadding(20, 18, 20, 18); setOnClickListener { sheet.visibility = View.GONE } }) }
+            root.addView(ImageButton(this).apply { contentDescription = "إرفاق"; setImageResource(android.R.drawable.ic_menu_add); setOnClickListener { attachOpened++; sheet.visibility = View.VISIBLE } })
+            root.addView(sheet)
+        }
         root.addView(TextView(this).apply { this.text = "Emad Example · توقيع أوتلوك"; setTextColor(Color.GRAY) })
         to.forEach { add("to", FakeData.byMail(it)) }; cc.forEach { add("cc", FakeData.byMail(it)) }
         setContentView(ScrollView(this).apply { addView(root) })
+    }
+
+    @Suppress("DEPRECATION") private fun pick() = startActivityForResult(Intent(Intent.ACTION_GET_CONTENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE), 7)
+    @Deprecated("") override fun onActivityResult(req: Int, res: Int, data: Intent?) {
+        super.onActivityResult(req, res, data)
+        val u = data?.data ?: return
+        if (req != 7 || res != RESULT_OK) return
+        var name = "ملف"; var size = -1L
+        runCatching { contentResolver.query(u, null, null, null, null)?.use { k -> if (k.moveToFirst()) { name = k.getString(k.getColumnIndexOrThrow(android.provider.OpenableColumns.DISPLAY_NAME)); size = k.getLong(k.getColumnIndexOrThrow(android.provider.OpenableColumns.SIZE)) } } }
+        // أوتلوك ينسخ الملف وقت الإرفاق
+        val bytes = runCatching { contentResolver.openInputStream(u)?.use { it.readBytes() } }.getOrNull() ?: return
+        val a = A(name, bytes); attached.add(a)
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(8, 8, 8, 8) }
+        row.addView(TextView(this).apply { text = name }, LinearLayout.LayoutParams(0, -2, 1f))
+        row.addView(TextView(this).apply { text = "${(size + 1023) / 1024} KB"; setTextColor(Color.GRAY) })
+        row.addView(ImageButton(this).apply { contentDescription = "إزالة المرفق"; setImageResource(android.R.drawable.ic_menu_close_clear_cancel); setOnClickListener { attached.remove(a); atts.removeView(row) } })
+        atts.addView(row)
     }
 
     private fun mailto(i: Intent): List<String> = i.data?.takeIf { it.scheme == "mailto" }?.schemeSpecificPart?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() } ?: emptyList()
@@ -125,7 +153,7 @@ class FakeCompose : Activity() {
     private fun send() {
         if (done) return; done = true
         sent++
-        sentGot = Got(mails["to"]!!.map { it.mail }, mails["cc"]!!.map { it.mail }, subject.text.toString(), body.text.toString(), "", null, mails["bcc"]!!.map { it.mail })
+        sentGot = Got(mails["to"]!!.map { it.mail }, mails["cc"]!!.map { it.mail }, subject.text.toString(), body.text.toString(), "", attached.firstOrNull()?.bytes, mails["bcc"]!!.map { it.mail }, attached.map { it.name })
         finish()
     }
 
@@ -146,7 +174,8 @@ class FakeCompose : Activity() {
 
     @Suppress("DEPRECATION") private fun stream(i: Intent): Uri? = if (Build.VERSION.SDK_INT >= 33) i.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java) else i.getParcelableExtra(Intent.EXTRA_STREAM)
 
-    class Got(val to: List<String>, val cc: List<String>, val subject: String, val text: String, val type: String, val file: ByteArray?, val bcc: List<String> = emptyList())
+    class Got(val to: List<String>, val cc: List<String>, val subject: String, val text: String, val type: String, val file: ByteArray?, val bcc: List<String> = emptyList(), val files: List<String> = emptyList())
+    class A(val name: String, val bytes: ByteArray)
     companion object {
         @Volatile var last: Got? = null
         @Volatile var sentGot: Got? = null
@@ -158,6 +187,11 @@ class FakeCompose : Activity() {
         @Volatile var discarded = 0
         @Volatile var from: String? = null
         @Volatile var button = true
-        fun reset() { last = null; sentGot = null; opened = 0; sent = 0; drafts = 0; discarded = 0; from = null; button = true; moreOpened = 0 }
+        /** فيه زر إرفاق (لو لا: مِرسال لازم يقول إنه ما لقاهوش). */
+        @Volatile var attachButton = true
+        @Volatile var attachOpened = 0
+        /** الملفات اللي أوتلوك التجريبي قراها من المنتقي وهي مرفقة توا. */
+        val attached = java.util.Collections.synchronizedList(ArrayList<A>())
+        fun reset() { last = null; sentGot = null; opened = 0; sent = 0; drafts = 0; discarded = 0; from = null; button = true; moreOpened = 0; attachButton = true; attachOpened = 0; attached.clear() }
     }
 }

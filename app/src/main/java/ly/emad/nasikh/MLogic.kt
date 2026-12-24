@@ -136,6 +136,10 @@ object MLogic {
     // أوتلوك 5.2649 يحط حالة السطر أجزاء في نصه («رسالة غير مقروءة»، «يحتوي على مرفق»): علامات، مش موضوع
     private val unreadRx = Regex("^(رسالة )?غير مقروء(ة)?$|^unread( message)?$|^لم تتم قراءت(ه|ها)$", RegexOption.IGNORE_CASE)
     private val attachRx = Regex("^(يحتوي|تحتوي) على مرفق(ات)?$|^مرفق(ات)?$|^(has )?attachments?$", RegexOption.IGNORE_CASE)
+    /** عدد رسايل المحادثة اللي يحطّه أوتلوك («4 من الرسائل في المحادثة»): مش موضوع ولا معاينة. */
+    private val countRx = Regex("(^|[\\s،,])([0-9٠-٩]+)\\s*(من\\s+)?(الرسائل|رسائل|رسالة)\\s+في\\s+(هذه\\s+)?المحادثة|(^|[\\s,])[0-9]+\\s+messages?\\s+in\\s+(this\\s+|the\\s+)?conversation", RegexOption.IGNORE_CASE)
+    /** نشيلوا عدد رسايل المحادثة من النص. */
+    fun noCount(s: String): String = countRx.replace(s, " ").replace(Regex("\\s+"), " ").trim(' ', '،', ',', '-', '·')
     private val stateRx = Regex("^(تم وضع علامة|عليها علامة|مُعلَّمة|معلّمة|معلمة|مثبتة|مثبّتة|flagged|pinned|أهمية عالية|high importance)$", RegexOption.IGNORE_CASE)
     /** «هناك تفاعل like في هذه المحادثة» قبل المقتطف: حالة، مش نص. */
     private val reactRx = Regex("^(هناك تفاعل(ات)?\\s+.{0,20}?\\s*في هذه المحادثة|there('s| is| are) (a )?reactions? .{0,20}?in this conversation)[\\s.،,:]*", RegexOption.IGNORE_CASE)
@@ -171,7 +175,7 @@ object MLogic {
         var parts = raw.map { it.trim() }.filter { it.isNotEmpty() }
         if (parts.size == 1) parts = if (sep != null) splitBy(parts[0], sep).let { if (it.size >= 2) it else splitMerged(parts[0]) } else splitMerged(parts[0])
         if (parts.isEmpty()) return null
-        parts = parts.map { p -> labels.fold(p) { a, l -> if (a.startsWith(l, true)) a.substring(l.length).trim() else a } }.filter { it.isNotEmpty() }
+        parts = parts.map { p -> noCount(labels.fold(p) { a, l -> if (a.startsWith(l, true)) a.substring(l.length).trim() else a }) }.filter { it.isNotEmpty() }
         val low = parts.map { it.lowercase() }
         val unread = low.any { l -> unreadRx.matches(l) || unreadWords.any { l == it || l.startsWith("$it ") } }
         val attach = low.any { l -> attachRx.matches(l) || attachWords.any { l == it } }
@@ -254,7 +258,7 @@ object MLogic {
     fun bodyLines(all: List<String>, drop: Collection<String>): List<String> {
         val d = drop.map { norm(it.trim()) }.filter { it.isNotEmpty() }.toSet()
         val out = ArrayList<String>()
-        for (s in all) { val t = s.trim(); if (t.isEmpty() || norm(t) in d) continue; if (out.lastOrNull() == t) continue; out.add(t) }
+        for (s in all) { val t = s.trim(); if (t.isEmpty() || norm(t) in d || noCount(t).isEmpty()) continue; if (out.lastOrNull() == t) continue; out.add(t) }
         return out
     }
 }
