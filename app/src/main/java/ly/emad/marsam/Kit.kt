@@ -84,8 +84,8 @@ val round = RoundedCornerShape(14.dp)
 /** The main act of a screen. */
 @Composable fun Go(s: String, m: Modifier = Modifier, icon: String? = null, on: Boolean = true, click: () -> Unit) =
     Row(m.height(52.dp).alpha(if (on) 1f else .4f).clip(round).background(Brush.verticalGradient(listOf(Color(0xFF6BE0C0), C.jade))).clickable(on, role = Role.Button, onClick = click).padding(horizontal = 14.dp), Arrangement.Center, Alignment.CenterVertically) { if (icon != null) { Icon(icon, Modifier.size(20.dp), C.onJade); Spacer(Modifier.width(8.dp)) }; T(s, size = 15, color = C.onJade, bold = true) }
-@Composable fun Soft(s: String, m: Modifier = Modifier, icon: String? = null, on: Boolean = true, warn: Boolean = false, h: Dp = 52.dp, click: () -> Unit) =
-    Row(m.height(h).alpha(if (on) 1f else .4f).clip(round).background(C.high).border(1.dp, C.line, round).clickable(on, role = Role.Button, onClick = click).padding(horizontal = 8.dp), Arrangement.Center, Alignment.CenterVertically) { if (icon != null) { Icon(icon, Modifier.size(18.dp), if (warn) C.bad else C.gold); Spacer(Modifier.width(6.dp)) }; T(s, size = 13, color = if (warn) C.bad else C.ink) }
+@Composable fun Soft(s: String, m: Modifier = Modifier, icon: String? = null, on: Boolean = true, warn: Boolean = false, h: Dp = 52.dp, picked: Boolean = false, click: () -> Unit) =
+    Row(m.height(h).alpha(if (on) 1f else .4f).clip(round).background(if (picked) C.gold else C.high).border(1.dp, if (picked) C.gold else C.line, round).clickable(on, role = Role.Button, onClick = click).padding(horizontal = 8.dp), Arrangement.Center, Alignment.CenterVertically) { if (icon != null) { Icon(icon, Modifier.size(18.dp), if (warn) C.bad else C.gold); Spacer(Modifier.width(6.dp)) }; T(s, size = 13, color = if (warn) C.bad else if (picked) C.panel else C.ink, bold = picked) }
 @Composable fun Round(icon: String, name: String, m: Modifier = Modifier, on: Boolean = true, main: Boolean = false, size: Dp = 48.dp, click: () -> Unit) =
     Box(m.size(size).alpha(if (on) 1f else .35f).clip(CircleShape).background(if (main) C.jade else C.high).clickable(on, role = Role.Button, onClick = click).semantics { contentDescription = name }, Alignment.Center) { Icon(icon, Modifier.size(size * .46f), if (main) C.onJade else C.ink) }
 /** One choice out of a few, all in view. */
@@ -112,6 +112,8 @@ val round = RoundedCornerShape(14.dp)
     T(s, Modifier.weight(1f), size = 12, color = Color(0xFFDDEFE0), lines = 4); if (act != null) Soft(act, h = 36.dp, click = click)
 }
 /** A sheet that rises from the bottom, where the thumb is. */
-@Composable fun Sheet(close: () -> Unit, content: @Composable ColumnScope.() -> Unit) = Box(Modifier.fillMaxSize().background(Color(0xB0000000)).pointerInput(Unit) { awaitEachGesture { awaitFirstDown(); close() } }, Alignment.BottomCenter) {
+@Composable fun Sheet(close: () -> Unit, content: @Composable ColumnScope.() -> Unit) { androidx.activity.compose.BackHandler { close() }; DisposableEffect(Unit) { sheets++; onDispose { sheets-- } }; Box(Modifier.fillMaxSize().background(Color(0xB0000000)).pointerInput(Unit) { awaitEachGesture { awaitFirstDown(); close() } }, Alignment.BottomCenter) {
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)).background(C.panel).pointerInput(Unit) { awaitEachGesture { awaitFirstDown().consume() } }.navigationBarsPadding().imePadding().padding(18.dp), Arrangement.spacedBy(12.dp), content = content)
-}
+} }
+/** How many sheets are open now; what lies under one is covered on purpose. */
+var sheets = 0

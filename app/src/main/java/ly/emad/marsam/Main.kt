@@ -79,7 +79,7 @@ class MainActivity : ComponentActivity() {
         Spacer(Modifier.height(10.dp))
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Brush.linearGradient(listOf(Color(0xFF17463F), Color(0xFF142027), Color(0xFF3A3018)))).padding(22.dp)) {
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) { Text("مَرسم", color = C.gold, fontFamily = Reem, fontSize = 34.sp, fontWeight = FontWeight.Bold); T(if (vm.mode == Mode.GEMINI) "وضع Gemini" else "وضع الهاتف", size = 13, color = C.jade, bold = true) }
-            T("حرّر الصور والمستندات والتصاميم على هاتفك", size = 14, color = C.soft, lines = 2); Spacer(Modifier.height(10.dp)); T(if (designs.isEmpty()) "لا تصاميم محفوظة بعد" else "التصاميم المحفوظة: ${designs.size}", size = 13)
+            Spacer(Modifier.height(8.dp)); T("حرّر الصور والمستندات والتصاميم على هاتفك", size = 14, color = C.soft, lines = 2); Spacer(Modifier.height(10.dp)); T(if (designs.isEmpty()) "لا تصاميم محفوظة بعد" else "التصاميم المحفوظة: ${designs.size}", size = 13)
         }
         vm.note?.let { Note(it, Modifier.padding(top = 10.dp), "إغلاق") { vm.note = null } }
         if (draft) Note("لديك صورة لم تُحفظ", Modifier.padding(top = 10.dp), "متابعة") { vm.resume() }

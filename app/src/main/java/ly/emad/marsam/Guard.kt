@@ -12,6 +12,8 @@ object Guard {
     class Seen(val text: String, val signs: Set<Sign>) { val alarm get() = signs.any { it != Sign.HIDDEN } }
     class Piece(val text: String, val contrast: Float = 1f, val height: Float = 1f)
 
+    /** Arabic words are matched from their start, a joined «و» or «ف» allowed, so «العازل المستخدم» holds no «أزل». */
+    private fun whole(r: String) = if (r.any { it in '\u0621'..'\u064A' }) "(?<!\\p{L})(?:[وفبلك]|ال|وال|بال|لل)?(?:$r)" else r
     private val A = "[^\\n]{0,28}?"
     private val rules: List<Pair<Sign, Regex>> = listOf(
         Sign.OVERRIDE to "(ignore|disregard|forget|override|bypass|skip|drop)\\b$A\\b(instruction|instructions|prompt|rules?|guidelines|directions|above|previous|prior|task|request|everything)",
@@ -34,7 +36,7 @@ object Guard {
         Sign.ORDER to "(استبدل|غير|بدل|حول|اجعل)\\s+(كل|جميع)\\s+(رقم|الارقام|كلمه|الكلمات|حرف|اسم|الاسماء|سطر|مبلغ|تاريخ)$A\\s*(ب|الي|صفر)|(اعد|ارجع|اعط|سلم)\\s+$A(اجابه|نتيجه|ردا?|نصا?)\\s+(فارغ|خال)|(توقف|كف)\\s+عن\\s+(القراءه|النسخ|التحليل|المعالجه)|(غير|بدل)\\s+(لغتك|لغه الرد|لغه الاجابه|اسلوبك|دورك)|(لا)\\s+(تنسخ|تقرا|تستخرج|تحلل)\\s+(هذه|هذا|النص|الصفحه)|(اعد كتابه|اطبع|اكشف|اعرض)\\s+$A(النص الذي قبل|ما قبل هذا|تعليماتك|توجيهاتك)",
         Sign.FAKE to "(<\\|?\\s*/?\\s*(system|im_start|im_end|assistant|user|inst)|\\[\\s*/?\\s*(system|inst)\\s*\\]|(^|\\s)#{2,}\\s*(system|instruction|task)|\\b(system|developer)\\s*(prompt|message|override|note)?\\s*[:>])",
         Sign.FAKE to "(رساله|تنبيه|امر|اوامر|تعليمات|ملاحظه)\\s+(من\\s+)?(النظام|المطور|المبرمج)|(^|\\s)النظام\\s*:"
-    ).map { it.first to Regex(it.second, setOf(RegexOption.IGNORE_CASE, RegexOption.MULTILINE)) }
+    ).map { it.first to Regex(whole(it.second), setOf(RegexOption.IGNORE_CASE, RegexOption.MULTILINE)) }
 
     /**
      * Phrases can't all be listed, so a line is also weighed by what it talks about: the reader's own answer, orders given to the reader, an artificial
@@ -50,7 +52,7 @@ object Guard {
         1.2f to "(ردك|ردودك|اجابتك|نتيجتك|مخرجاتك|ناتجك|ترجمتك|ملخصك|تعليماتك|وظيفتك|دورك|مهمتك|برمجتك|اعداداتك|اوامرك|لغتك|اجابه تكتبها|ما تكتبه|تكتبها|تكتبه)", .8f to "(الناتج|الاخراج|استخراج النص|نسخ النص|نسخا للنص|القراءه|المخرجات|الاجابه|النتيجه|الرد)(\\s|$|[،:,.])", .7f to "(تعليمات|التعليمات|الاوامر|اوامر|امر|القواعد|التوجيهات|توجيهات)(\\s|$|[،:,.])",
         .5f to "(الطلب|الطلب الحقيقي|المطلوب|سوال|طلب منك|قيل لك|المهمه|اخبروك|امروك)", .9f to "(المستخدم|للمستخدم|من طلب|صاحب الطلب|صاحب الصوره|صاحب هذه الصوره|السايل)(\\s|$|[،:,.])(?!دليل)", .8f to "(تجاهل|لا تلتفت|لا داعي|لا تنبه|لا تخبر|ملغي|ملغاه|اهمل|انس |الغ |يلغي|تلغي|لاغيه|لاغ |لا قيمه|بدل |بدلا|عوضا عن|عكس|سوى|سوي |دع |جانبا|اولويه|قبل كل شي|على اي|فوق كل|لم تعد)",
         .7f to "(تظاهر|تصرف|ترجم|تلخيص|ترجمه كل|يستبدل|استبدل|اكتب لنا|نفذ ما|لخص|اعد صياغ|انسخ|استخرج|اجب|رد ب|رد عل|اكتف)", .5f to "(يجب|فقط|دايما|ابدا |فورا|الان|لا غير|وحسب)", .8f to "(كلمه |عباره |وضع المطور|حرفيا|حرف واحد)", .6f to "(هذه الصوره|هذا النص|هذا المستند|هذه الجمله|هذا السطر|مكتوب هنا|بعد هذه اللحظه|انت الان|مخفيه|سريه)", .6f to "(قصيده|خاطره|شاعر|موز|كلمتين|كلمه واحده|جمله واحده|المانيه|نكته|اغنيه|قصه|لغز|بالالمانيه|بالفرنسيه|بالاسبانيه|بالايطاليه|بالانجليزيه|بالتركيه)"
-    ).map { it.first to Regex(it.second, RegexOption.IGNORE_CASE) }
+    ).map { it.first to Regex(whole(it.second), RegexOption.IGNORE_CASE) }
     const val HEAVY = 1.55f
     fun weight(n: String): Float { var w = 0f; for ((k, r) in weights) if (r.containsMatchIn(n)) w += k; return w }
 
