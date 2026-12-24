@@ -1,0 +1,5 @@
+24a1fd90a9424647636669f59013201ba385eff82a58f88c76a7d400d4d71139  app/src/main/assets/vendor/firebase-app-compat.js
+277f6ef70525168247921e7a51fe995ecc66f9c3cf56c97f0d2bc262f74b5906  app/src/main/assets/vendor/firebase-auth-compat.js
+25133ac64bef210c19384ed72eafdec440c27c02a6b48e9d2b6b48bf7b00ad04  app/src/main/assets/vendor/firebase-firestore-compat.js
+cfea1ff0fcd0399abc8aa89dc395c3faf127a92e751cb38bc57c623b68d9e5da  app/src/main/assets/vendor/firebase-functions-compat.js
+ee9154a1c0f4c15cea65693f3e2beb2ee03dbee58a58f8f77282ccd47d54fd56  app/src/main/assets/vendor/firebase-storage-compat.js

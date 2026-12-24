@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Firebase values copied from the 1.0.28 build (legal-9ff40). Not secrets; access is controlled by the Firebase rules. -->
+    <string name="google_app_id" translatable="false">1:572574929154:android:02bb14ba233b43bed5721b</string>
+    <string name="gcm_defaultSenderId" translatable="false">572574929154</string>
+    <string name="project_id" translatable="false">legal-9ff40</string>
+    <string name="google_api_key" translatable="false">AIzaSyArtsI8uqmjtPrN1K-i9IV7WuRj6rh9yEE</string>
+    <string name="google_storage_bucket" translatable="false">legal-9ff40.firebasestorage.app</string>
+    <string name="google_crash_reporting_api_key" translatable="false">AIzaSyArtsI8uqmjtPrN1K-i9IV7WuRj6rh9yEE</string>
+</resources>
