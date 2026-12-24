@@ -2,16 +2,23 @@ name: marsam-lab
 on: { push: { branches: [marsam-lab3] } }
 permissions: { contents: write }
 jobs:
-  mob:
-    runs-on: ubuntu-24.04-arm
+  gate:
+    runs-on: ubuntu-latest
     timeout-minutes: 25
-    env: { GH_TOKEN: "${{ github.token }}" }
+    env: { GH_TOKEN: "${{ github.token }}", TH: "1" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: |
-          pip install -q numpy opencv-python-headless onnxruntime onnx pycocotools; bash lab/get.sh coco mob; mkdir -p o; sha256sum m/mob_*.onnx
-          python lab/half.py m/mob_enc.onnx o/mob_enc_h.onnx; python lab/half.py m/mob_dec.onnx o/mob_dec_h.onnx; ls -la m o
-          python lab/mob.py 2>&1 | tee o/log-mob.txt
-          bash lab/push.sh mob o
+          pip install -q numpy opencv-python-headless onnxruntime pillow freetype-py python-bidi rapidfuzz; mkdir -p o; cd gl; g++ -std=c++17 -O3 -ffast-math -shared -fPIC -o libg.so wrap.cpp page.cpp
+          python - <<'P'
+          import json, random, zipfile, urllib.request, concurrent.futures as cf, os
+          urllib.request.urlretrieve('http://images.cocodataset.org/annotations/annotations_trainval2017.zip', 'ann.zip'); J = json.load(zipfile.ZipFile('ann.zip').open('annotations/instances_val2017.json')); os.makedirs('ph'); ids = sorted(i['id'] for i in J['images']); a = random.Random(21).sample(ids, 160); b = random.Random(77).sample(ids, 440); json.dump({'a': a, 'b': b}, open('../o/ids.json', 'w'))
+          def g(i):
+              for _ in range(4):
+                  try: return urllib.request.urlretrieve(f'http://images.cocodataset.org/val2017/{i:012d}.jpg', f'ph/{i}.jpg')
+                  except Exception: pass
+          list(cf.ThreadPoolExecutor(16).map(g, sorted(set(a + b))))
+          P
+          for i in 0 1 2 3; do python feat.py 'ph/*.jpg' $i 4 ../o/c$i.json & done; wait; ls -la ../o; cd ..; bash lab/push.sh gate o
