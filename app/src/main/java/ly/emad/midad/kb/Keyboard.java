@@ -480,6 +480,20 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     private void checkOtpLeft(String typed, int seq) {
         if (seq != startSeq) { trace("C bail s" + startSeq); return; }   // the focus moved on: the rest waits for the next box
         CharSequence bb = editor.before(typed.length() + 4);
+        if (bb == null || bb.length() == 0) {
+            // the box just filled reads empty: the app has already moved its focus on and the old connection answers nothing,
+            // before Android tells the keyboard (seen on Android 17, «5» in six boxes). The rest keeps waiting for the next box.
+            // Asked once more later: still the same field and still empty means the box really took nothing, and then nothing
+            // more is typed, as before.
+            trace("C keep b" + (bb == null ? -1 : 0));
+            h.postDelayed(() -> {
+                if (seq != startSeq) { trace("C2 bail s" + startSeq); return; }
+                CharSequence b2 = editor.before(typed.length() + 4);
+                if (b2 == null || b2.length() == 0) { otpLeft = null; trace("C2 drop"); }
+                else { String l2 = ly.emad.midad.otp.Otp.leftAfter(typed, b2); otpLeft = l2.isEmpty() ? null : l2; trace("C2 L" + len(otpLeft)); }
+            }, 600);
+            return;
+        }
         String left = ly.emad.midad.otp.Otp.leftAfter(typed, bb);
         otpLeft = left.isEmpty() ? null : left;
         trace("C L" + len(otpLeft) + " b" + (bb == null ? -1 : bb.length()));
