@@ -1,0 +1,17 @@
+name: Jalib lab instagram reel page
+on:
+  workflow_dispatch:
+    inputs:
+      extra: { description: "codes", required: false, default: "" }
+  push: { branches: [jalib-lab-img], paths: [lab/ig-reel.py, .github/workflows/jalib-lab-igreel.yml] }
+permissions: { contents: read }
+jobs:
+  reel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - run: echo "::add-mask::${{ github.event.inputs.extra }}"
+        if: github.event.inputs.extra != ''
+      - uses: actions/checkout@v4
+      - run: pip install -q -U yt-dlp playwright && python3 -m playwright install --with-deps chromium > /dev/null && python3 lab/ig-reel.py
+        env: { EXTRA: "${{ github.event.inputs.extra }}" }
