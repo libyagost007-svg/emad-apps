@@ -149,7 +149,8 @@ jobs:
           - { run: afstrip-a16, mode: afstrip, api: 36, apk: new }
           - { run: afstrip-34, mode: afstrip, api: 34, apk: new }
           # the six boxes when the keys start on each box 400 ms after Android moved the keyboard there (the Android 17 race
-          # that dropped the rest of a code), on 17 and 14; and the same with the fix turned off, which should fail (reports only)
+          # that dropped the rest of a code), on 17 and 14; and the same with both parts of the fix turned off (the count of the
+          # move, and keeping the rest when the filled box reads empty), which should fail (reports only)
           - { run: boxes-late-a17, mode: joint, api: 37, apk: new, boxes: "1", bisect: late_start }
           - { run: boxes-late-34, mode: joint, api: 34, apk: new, boxes: "1", bisect: late_start }
           - { run: boxes-late-nofix, mode: joint, api: 37, apk: new, boxes: "1", bisect: "late_start,no_move_count", report: "1" }

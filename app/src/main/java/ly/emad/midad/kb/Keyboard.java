@@ -480,7 +480,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     private void checkOtpLeft(String typed, int seq) {
         if (seq != startSeq) { trace("C bail s" + startSeq); return; }   // the focus moved on: the rest waits for the next box
         CharSequence bb = editor.before(typed.length() + 4);
-        if (bb == null || bb.length() == 0) {
+        if ((bb == null || bb.length() == 0) && !ly.emad.midad.core.TestMode.flag(ctx, "no_move_count")) {
             // the box just filled reads empty: the app has already moved its focus on and the old connection answers nothing,
             // before Android tells the keyboard (seen on Android 17, «5» in six boxes). The rest keeps waiting for the next box.
             // Asked once more later: still the same field and still empty means the box really took nothing, and then nothing
