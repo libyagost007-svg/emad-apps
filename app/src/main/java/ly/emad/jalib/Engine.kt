@@ -99,10 +99,10 @@ object Engine {
         try {
             if (!f.exists()) return false
             // المحرك الدافي ماسك الملف القديم: نسكروه، ويرجع يشتغل بالجديد
-            val wasWarm = Warm.alive; Warm.stop()
+            Warm.stop()
             val dir = File(c.noBackupFilesDir, "youtubedl-android/yt-dlp").apply { mkdirs() }
             if (!f.renameTo(File(dir, "yt-dlp"))) return false
-            if (wasWarm) Thread({ Warm.start(c) }, "warm").start()
+            if (Warm.wanted) Thread({ Warm.start(c) }, "warm").start()
             val sp = c.getSharedPreferences("engine", Context.MODE_PRIVATE)
             sp.edit().putString("ver", sp.getString("pending", null)).remove("pending").apply()
             android.util.Log.i("jalib", "engine updated to ${sp.getString("ver", "?")}")

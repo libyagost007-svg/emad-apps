@@ -84,6 +84,7 @@ class MainActivity : FragmentActivity() {
     override fun onStart() {
         super.onStart()
         // المحرك الدافي: يشتغل وجالب قدامك بس، ويتسكّر في onStop
+        Warm.wanted = true
         kotlin.concurrent.thread(name = "warm") { Warm.start(this) }
         // حفظ الحالات الجديدة لما يتفتح جالب (لو الخيار شغّال): قراءة مجلد وحدة، بلا شغل في الخلفية
         if (Prefs.statusAuto && Prefs.statusTrees.isNotEmpty()) kotlin.concurrent.thread(name = "statuses") {
@@ -106,7 +107,7 @@ class MainActivity : FragmentActivity() {
         if (page == null || page == "player") { page = null; tab = 0 }
     }
 
-    override fun onStop() { super.onStop(); if (!isChangingConfigurations) { unlocked = false; Warm.stop() } }
+    override fun onStop() { super.onStop(); if (!isChangingConfigurations) { unlocked = false; Warm.wanted = false; Warm.stop() } }
 
     /** قفل المكتبة بالبصمة (أو رمز القفل لو ما فيه بصمة). */
     fun unlock(ok: () -> Unit) {

@@ -42,6 +42,8 @@ while True:
     @Volatile private var ready = false
     private val busy = AtomicBoolean(false)
     private val lock = Any()
+    /** جالب قدامك (بين onStart وonStop): المحرك الدافي مطلوب. */
+    @Volatile var wanted = false
     /** للتجربة والسجل: آخر محاولة تشغيل. */
     @Volatile var last = ""
     /** للتجربة: يقفل المحرك الدافي عشان نقيسوا الطريقة القديمة. */
