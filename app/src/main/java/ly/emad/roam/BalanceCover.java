@@ -48,6 +48,8 @@ public final class BalanceCover {
     public static volatile long SLOW_MS = 10_000, STUCK_MS = 180_000;
     /** للاختبار: نشغّلوا الحركة ولا نطفوها بغض النظر عن إعداد الجوال. */
     public static volatile Boolean forceAnim;
+    /** للاختبار: كأن فيه مكالمة ترن. */
+    public static volatile boolean fakeRinging;
     /** للاختبار: كم صورة ترسمت للحلقة (لازم توقف أول ما ينشال الغطاء). */
     public static volatile int frames;
 
@@ -117,6 +119,7 @@ public final class BalanceCover {
         rows();
         body.ring.set(state, 0);
         alive();
+        h.postDelayed(ring, 300);
         return fresh;
     }
 
@@ -214,6 +217,21 @@ public final class BalanceCover {
     };
 
     private final Runnable stuck = () -> { Runnable r = this.onStop; this.hide(); if (r != null) r.run(); };
+
+    /** مكالمة جاية وحارس يقرا: نوقفوا ونشيلوا الغطاء على طول، باش يشوفها ويرد. */
+    private final Runnable ring = new Runnable() {
+        @Override public void run() {
+            if (body == null || state >= OK) return;
+            if (ringing()) { stop(); hide(); return; }
+            h.postDelayed(this, 700);
+        }
+    };
+
+    private boolean ringing() {
+        if (fakeRinging) return true;
+        try { return c.getSystemService(android.media.AudioManager.class).getMode() == android.media.AudioManager.MODE_RINGTONE; }
+        catch (RuntimeException e) { return false; }
+    }
 
     private void alive() { h.removeCallbacks(stuck); h.postDelayed(stuck, STUCK_MS); }
 

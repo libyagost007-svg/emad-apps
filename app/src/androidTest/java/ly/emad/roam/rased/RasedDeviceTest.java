@@ -1740,4 +1740,18 @@ public class RasedDeviceTest {
             assertFalse(sent("3|*222#"));
         });
     }
+
+    /** مكالمة رنت وحارس يقرا: الغطاء ينشال على طول وما ينطلب شي بعدها. */
+    @Test public void t64_incomingCallDropsTheCover() {
+        reading(s -> {
+            Ussd.fakeDelay = 3000;
+            click(s, "line.refresh.s3");
+            waitCover("نطلبوا الرصيد…", 8000);
+            ly.emad.roam.BalanceCover.fakeRinging = true;
+            try { waitCoverGone(2000); } finally { ly.emad.roam.BalanceCover.fakeRinging = false; }
+            waitRefreshDone("s3");
+            assertFalse(sent("3|*222#"));
+            assertFalse(ly.emad.roam.GuardService.self.ussdHeld());
+        });
+    }
 }
