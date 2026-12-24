@@ -327,6 +327,8 @@ public class LogicTest {
         assertEquals(1, a.size());
         assertTrue(a.get(0).title, a.get(0).title.contains("صلاحية الخط") && !a.get(0).title.contains("الباقة"));
         assertTrue(Alerts.check("المدار", r, new Alerts.Limits(), 0, now, tz).get(0).title.contains("الباقة"));
+        assertEquals("تاريخ بعيد: معاه السنة", "28 يناير 2028", Alerts.dayMonthFar("2028-01-28", now));
+        assertEquals("2 يناير", Alerts.dayMonthFar("2027-01-02", now));
     }
 
     @Test public void packageScanSkipsBackAndLanguage() {

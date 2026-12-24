@@ -1866,7 +1866,10 @@ public class RasedDeviceTest {
                 assertNotNull("صلاحية الخط تقعد", n.r.expiry);
                 assertFalse(n.r.expiry.startsWith("2020"));
                 assertEquals("بلا تنبيه", 0, nm.getActiveNotifications().length);
-                click(s, "hero.details");
+                String info = text(s, "line.info.s2");
+                assertTrue(info, info.contains("صلاحية الخط") && info.matches("(?s).*20\\d\\d.*"));
+                click(s, "line.s2");
+                waitText(s, "detail.balance", "31.250");
                 shot("68-no-plan-detail");
                 // اشترك في باقة: الحصة ترجع
                 ly.emad.roam.FakeUssdActivity.tree.put("*000#|0", "حصتك الحالية: متبقي 9 GB من 10 GB، تنتهي في " + date(20));
