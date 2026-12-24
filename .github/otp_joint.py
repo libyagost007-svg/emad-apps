@@ -123,7 +123,7 @@ def diag():
         print("   state file age: " + ui.sh("stat -c %Y " + kb.D + "state.tsv; date +%s").replace("\n", " "), flush=True)
         top = ui.sh("dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | head -2")
         print("   top: " + " ".join(top.split())[:200], flush=True)
-        print("   ime shown: %s" % ui.ime_shown(), flush=True)
+        print("   ime shown: %s | active keyboard: %s" % (ui.ime_shown(), active_ime()), flush=True)
         probe()
         log = ui.sh("logcat -d -t 400 -v brief Midad:W AndroidRuntime:E InputMethodManagerService:W ActivityManager:E InputDispatcher:W *:S",
                     timeout=30)
@@ -151,8 +151,33 @@ def text_is(desc, want, timeout=3.0):
         time.sleep(0.4)
 
 
+IME_SWITCHES = []
+
+
+def active_ime():
+    return ui.sh("settings get secure default_input_method").strip()
+
+
+def ensure_ime(where):
+    """The Android 14 picture showed Gboard on screen while the check thought it was typing on مِداد: Android had the emulator's
+    own keyboard active. Check before each section, put مِداد back and record it, so such a run is never read as مِداد's fault."""
+    cur = active_ime()
+    if cur == IME:
+        return True
+    IME_SWITCHES.append("%s: %s" % (where, cur))
+    print("   the active keyboard was %r at %s; setting مِداد again" % (cur, where), flush=True)
+    for _ in range(5):
+        ui.sh("ime enable " + IME)
+        ui.sh("ime set " + IME)
+        time.sleep(1.5)
+        if active_ime() == IME:
+            return True
+    return False
+
+
 def host(clear=True, extra=""):
     # one keyboard session through every section, as on his phone: no restart between sections
+    ensure_ime("section start")
     ui.sh("am force-stop ly.emad.otphost")
     ui.sh("am start -W -n " + HOST + (" " + extra if extra else ""), timeout=30)
     time.sleep(1.5)
@@ -355,6 +380,8 @@ def main():
     check(crash in ("", "0"), "no crash of مِداد", crash)
 
     print("\n%d failed" % len(FAILS))
+    if IME_SWITCHES:
+        print("   Android switched the active keyboard away from مِداد %d time(s): %s" % (len(IME_SWITCHES), "; ".join(IME_SWITCHES)))
     if os.environ.get("OTP_CARRY"):
         # the build-before-the-fix run only reports: it should fail the slow boxes and nothing else
         print("before the fix: %s" % ("; ".join(FAILS) or "nothing failed"))
@@ -438,6 +465,8 @@ def sentences(name, reps=20, pause=None):
     good, shown = 0, 0
     for i in range(reps):
         want = SENTENCES[i % len(SENTENCES)]
+        if not ensure_ime("sentence %d" % (i + 1)):
+            focus("plain")
         ui.sh("input keycombination 113 29; input keyevent 67")
         time.sleep(0.4)
         kb.type_text(want, pause=pause)
