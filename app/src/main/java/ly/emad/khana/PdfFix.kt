@@ -77,10 +77,10 @@ object PdfFix {
         for ((id, fs) in contents) {
             val t = text(obj(id)) ?: continue; var cur: Int? = null
             for (m in SPAN.findAll(t)) {
-                (m.groupValues[6] + m.groupValues[4]).takeIf { it.isNotEmpty() }?.let { cur = fs[it] }
-                val u = m.groupValues[1].uppercase(); if (u.isEmpty()) continue
-                val k = votes.getOrPut(cur ?: continue) { HashMap() }.getOrPut(m.groupValues[5].uppercase()) { HashMap() }
-                k[u] = (k[u] ?: 0) + 1
+                if (m.groupValues[4].isNotEmpty()) { cur = fs[m.groupValues[4]]; continue }
+                TF.findAll(m.groupValues[3]).lastOrNull()?.let { cur = fs[it.groupValues[1]] }
+                val v = votes.getOrPut(cur ?: continue) { HashMap() }
+                for ((g, u) in pairs(m.groupValues[1], glyphs(m.groupValues[3]))) { val k = v.getOrPut(g) { HashMap() }; k[u] = (k[u] ?: 0) + 1 }
             }
         }
         val maps = HashMap<Int, CMap>()
@@ -141,20 +141,36 @@ object PdfFix {
         i.end(); return bo.toByteArray()
     }
 
-    /** اختيار خط، أو رسم واحد محاط بنصه الفعلي (ActualText). */
-    private val SPAN = Regex("/Span<</ActualText (?:<FEFF([0-9A-Fa-f]+)>|\\((\\\\?.)\\)) >> BDC\\s+((?:/(\\S+) [-\\d.]+ Tf\\s+)?(?:[-\\d. ]+ T[md]\\s+)*)<([0-9A-Fa-f]{2}|[0-9A-Fa-f]{4})> Tj\\s+EMC\\s*|/(\\S+) [-\\d.]+ Tf")
+    /** رسوم محاطة بنصها الفعلي (ActualText)، أو اختيار خط. */
+    private val SPAN = Regex("/Span<</ActualText (?:<FEFF([0-9A-Fa-f]*)>|\\((\\\\?.)\\)) >> BDC\\s+((?:(?!EMC)[^/]|/\\S+ [-\\d.]+ Tf)*?)EMC\\s*|/(\\S+) [-\\d.]+ Tf")
+    private val TF = Regex("/(\\S+) [-\\d.]+ Tf")
     private val ACTUAL = Regex("/ActualText <FEFF([0-9A-Fa-f]{8,})>")
+
+    /** رسوم الخطوط هنا إما بايت واحد (Type 3) أو بايتان. */
+    private fun glyphs(body: String): List<String> {
+        val h = Regex("<([0-9A-Fa-f]+)> Tj").findAll(body).map { it.groupValues[1].uppercase() }.toList()
+        return if (h.any { it.length == 2 }) h.flatMap { it.chunked(2) } else h.flatMap { it.chunked(4) }
+    }
+
+    /** كل رسم وحروفه: رسم واحد يأخذ النص كله، وحرف مع حركته رسمان مرتبان من اليسار، أي بعكس ترتيب النص. */
+    private fun pairs(actual: String, g: List<String>): List<Pair<String, String>> {
+        val u = actual.uppercase()
+        if (g.size == 1) return listOf(g[0] to u)
+        val c = u.chunked(4); if (c.size != g.size || c.none { arabic(it) }) return emptyList()
+        return g.zip(c.reversed())
+    }
 
     /** يحذف ActualText حين يكفي جدول الخط: بعض القارئات (pdfium) تعكس الكلمة التي تتخللها هذه العلامات. */
     private fun spans(t: String, fonts: Map<String, Int>, maps: Map<Int, CMap>): String {
         var cur: CMap? = null
         val out = SPAN.replace(t) { m ->
-            (m.groupValues[6] + m.groupValues[4]).takeIf { it.isNotEmpty() }?.let { n -> cur = fonts[n]?.let { maps[it] } }
-            if (m.groupValues[6].isNotEmpty()) return@replace m.value
-            val g = m.groupValues[5].uppercase(); val has = cur?.map?.get(g)
+            if (m.groupValues[4].isNotEmpty()) { cur = fonts[m.groupValues[4]]?.let { maps[it] }; return@replace m.value }
+            val body = m.groupValues[3]; TF.findAll(body).lastOrNull()?.let { n -> cur = fonts[n.groupValues[1]]?.let { maps[it] } }
+            val map = cur?.map; val g = glyphs(body)
             // قوس معكوس الرسم في سطر عربي: القارئات تعكسه بنفسها
-            val same = if (m.groupValues[2].isNotEmpty()) has != null && has != "0020" && m.groupValues[2].last() in "()[]{}<>" else has == ligature(m.groupValues[1])
-            if (same) "${m.groupValues[3]}<$g> Tj\n" else m.value
+            val same = if (map == null || g.isEmpty()) false else if (m.groupValues[2].isNotEmpty()) g.size == 1 && map[g[0]].let { it != null && it != "0020" } && m.groupValues[2].last() in "()[]{}<>"
+            else g.size == 1 && map[g[0]] == ligature(m.groupValues[1]) // حرف مع حركته يبقى بنصه: مكان الحركة لا يكفي لمعرفة ترتيبها
+            if (same) body else m.value
         }
         return ACTUAL.replace(out) { "/ActualText <FEFF" + ligature(it.groupValues[1]) + ">" }
     }
@@ -182,7 +198,7 @@ object PdfFix {
                 val map = java.util.TreeMap<String, String>()
                 val mid = t.substring(a + 17, e)
                 Regex("beginbfchar(.*?)endbfchar", RegexOption.DOT_MATCHES_ALL).findAll(mid).forEach { b ->
-                    Regex("<([0-9A-Fa-f]+)>\\s*<([0-9A-Fa-f]+)>").findAll(b.groupValues[1]).forEach { map[it.groupValues[1].uppercase()] = it.groupValues[2].uppercase() } }
+                    Regex("<([0-9A-Fa-f]+)>\\s*<([0-9A-Fa-f]+)>").findAll(b.groupValues[1]).forEach { if (it.groupValues[2] != "0000") map[it.groupValues[1].uppercase()] = it.groupValues[2].uppercase() } } // 0000: رسم بلا حرف معروف
                 Regex("beginbfrange(.*?)endbfrange", RegexOption.DOT_MATCHES_ALL).findAll(mid).forEach { b ->
                     Regex("<([0-9A-Fa-f]+)>\\s*<([0-9A-Fa-f]+)>\\s*<([0-9A-Fa-f]+)>").findAll(b.groupValues[1]).forEach { m ->
                         val w = m.groupValues[1].length; val x = m.groupValues[1].toInt(16); val y = m.groupValues[2].toInt(16)

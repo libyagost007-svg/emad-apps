@@ -111,7 +111,7 @@ object WordRender {
     /** يحوّل الملف إلى PDF في out. progress(تم، من 100). الإلغاء يغلق صفحة الويب ويحذف المؤقت. */
     suspend fun toPdf(c: Context, docx: File, out: File, progress: (Int, Int) -> Unit = { _, _ -> }): Result = one.withLock {
         val app = c.applicationContext
-        val raw = File(app.cacheDir, "word_${System.nanoTime()}.pdf")
+        val raw = File(app.cacheDir, "word_${System.nanoTime()}.pdf"); var made = false
         try {
             val main = withContext(Dispatchers.IO) { check(docx); Fonts.init(app); ZipFile(docx).use { mainPart(it)!! } }
             progress(1, 100)
@@ -123,17 +123,18 @@ object WordRender {
                     out.absoluteFile.parentFile?.mkdirs()
                     val pages = PdfFix.fix(raw, tmp, done.sizes)
                     if (pages != done.sizes.size) throw Bad.Failed("pages $pages of ${done.sizes.size}")
+                    coroutineContext.ensureActive(); made = true
                     if (!tmp.renameTo(out)) { tmp.copyTo(out, true) }
                 } finally { tmp.delete() }
             }
             progress(100, 100)
-            Result(done.sizes.size, done.replaced)
+            Result(done.sizes.size, done.replaced).also { made = false }
         } catch (e: TimeoutCancellationException) { throw Bad.Failed("timeout")
         } catch (e: Bad) { throw e
         } catch (e: kotlinx.coroutines.CancellationException) { throw e
         } catch (e: OutOfMemoryError) { throw Bad.Failed("memory")
         } catch (e: Exception) { throw Bad.Failed(e.toString())
-        } finally { raw.delete() }
+        } finally { raw.delete(); if (made) out.delete() } // أُلغي في آخر لحظة: لا يبقى ملف لم يُسلَّم
     }
 
     /** صورة لكل صفحة (قرابة 200 نقطة في البوصة) في dir: p1.png، p2.png… أو jpg. */
