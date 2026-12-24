@@ -77,16 +77,18 @@ class PdfLayout(private val kit: FaceKit, private val uba: Boolean = true) {
         if (gs.none { it.text.length == 1 && it.text[0] in "()[]{}«»" }) return
         for (r in rows(gs)) {
             if (r.g.none { g -> g.text.any { isAr(it) } }) continue
-            val s = r.g.filter { !it.blank && !it.mark }.sortedBy { it.x0 + it.x1 }; var open: Int? = null
-            s.forEachIndexed { i, g ->
-                if (g.text.length != 1) return@forEachIndexed; val c = g.text[0]; val o = OPEN.indexOf(c); val k = CLOSE.indexOf(c); if (o < 0 && k < 0) return@forEachIndexed
-                val p = open
-                if (p == null) open = i else {
-                    val q = s[p].text[0]; val inner = s.subList(p + 1, i)
-                    // زوج فيه عربي ولا حوله عربي
-                    val near = inner.any { x -> x.text.any { isAr(it) } } || (s.getOrNull(i + 1)?.text?.any { isAr(it) } ?: true) || (s.getOrNull(p - 1)?.text?.any { isAr(it) } ?: true)
-                    if (near) { if (OPEN.indexOf(q) >= 0 && OPEN.indexOf(q) == k) { asSeen++; open = null } else if (CLOSE.indexOf(q) >= 0 && CLOSE.indexOf(q) == o) { asMeant++; open = null } else open = i } else open = null
+            val s = r.g.filter { !it.blank && !it.mark }.sortedBy { it.x0 + it.x1 }; var p = -1
+            for (i in s.indices) {
+                val c = s[i].text.singleOrNull() ?: continue; val o = OPEN.indexOf(c); val k = CLOSE.indexOf(c); if (o < 0 && k < 0) continue
+                if (p >= 0 && i > p + 1) {
+                    val q = s[p].text[0]; val qo = OPEN.indexOf(q); val qk = CLOSE.indexOf(q)
+                    // (2024) بعد كلمة لاتينية ما تفيدش: القوس فيها على حاله في الطريقتين. القريبين من بعض أكيد زوج، والبعاد يمكن لا
+                    val inn = s.subList(p + 1, i); val ar = inn.any { x -> x.text.any { isAr(it) } }
+                    val near = ar || qk >= 0 || inn.none { x -> x.text.any { it.isLetter() } } && (s.getOrNull(i + 1)?.text?.any { isAr(it) } ?: true) && (s.getOrNull(p - 1)?.text?.any { isAr(it) } ?: true)
+                    val w = if (s[i].x0 - s[p].x1 < s[i].size * 4) 6 else 1
+                    if (near) { if (qo >= 0 && qo == k) asSeen += w else if (qk >= 0 && qk == o) asMeant += w }
                 }
+                p = i
             }
         }
     }
@@ -273,11 +275,22 @@ class PdfLayout(private val kit: FaceKit, private val uba: Boolean = true) {
             for (j in a..b) out += Rd(j, units[j], true)
             for (j in tail.reversed()) out += Rd(j, flip(units[j]), false)
         }
+        /** قوس على يمين عبارة لاتينية زي Word (2024): منها، مش من الكلام العربي. */
+        fun closes(a: Int, i: Int): Boolean {
+            val k = CLOSE.indexOf(units[i].singleOrNull() ?: return false); if (k < 0) return false
+            var j = i - 1; while (j >= a && !ar(j) && units[j] != OPEN[k].toString()) j--
+            if (j <= a || ar(j) || j >= i - 1) return false
+            j--; while (j >= a && !ar(j)) { if (letter(j)) return true; j-- }
+            return false
+        }
+        /** رقم ومعاه قوس ولا نسبة مئوية من جهة اليسار: ما يلصقش في كلمة لاتينية جنبه. */
+        fun loose(x: Int, y: Int) = (x..y).none { letter(it) } && !(lat(x) && lat(y))
         /** كلام عربي (من اليمين) بين a وb، ومعاه القطع اللاتينية بترتيبها. */
         fun right(a: Int, b: Int) {
             var i = b; var after = false // قبله حرف عربي
             while (i >= a) {
-                if (lat(i) || units[i] in TAIL && i > a && lat(i - 1)) {
+                val phrase = closes(a, i)
+                if (lat(i) || phrase || units[i] in TAIL && i > a && lat(i - 1)) {
                     var s = i; var k = i
                     while (k >= a && !ar(k)) { if (lat(k)) s = k; k-- }
                     if (s > a && units[s - 1] in HEAD && (s == a + 1 || !lat(s - 2))) s--
@@ -288,7 +301,7 @@ class PdfLayout(private val kit: FaceKit, private val uba: Boolean = true) {
                         while (x > s) { // x فراغ
                             var y = x - 1; while (y >= s && sp(y)) y--
                             var z = y; while (z >= s && !sp(z)) z--
-                            if ((x + 1..e).any { letter(it) } || (z + 1..y).any { letter(it) }) x = z else break
+                            if (((x + 1..e).any { letter(it) } || (z + 1..y).any { letter(it) }) && (phrase || !loose(x + 1, e) && !loose(z + 1, y))) x = z else break
                         }
                         val from = max(s, x + 1); left(from, e, after); if ((from..e).any { letter(it) }) after = false
                         e = from - 1; while (e >= s && sp(e)) { out += Rd(e, units[e], false); e-- }

@@ -57,6 +57,10 @@ class PdfPagesTest {
 
     @Test fun typst() { val p = pages("typst").single()!!; sound(p); assertEquals(1, p.tables.size); has(p, "لا تُقبل الطلبات الناقصة، ولا الأولى قبل اكتمال الأوراق؛ والإلغاء خلال 7 أيام مجاني 100% وبعدها يُخصم 15% من") }
 
+    /** عربي ولاتيني وأرقام وأقواس في سطر واحد. */
+    @Test fun mixedDirections() { val p = pages("mix").single()!!; sound(p)
+        assertEquals(listOf("برنامج Word (2024) متوفر الآن.", "كتاب Clean Code (Robert Martin) مفيد جدًا (الطبعة 2).", "راسلنا على info@maktaba.example (3) مرات.", "النسبة 100% في Excel 2021 صحيحة.", "من 10:30 إلى 11:45 يوم 2027/03/09 رقم 091-5550133"), p.lines.sortedBy { it.baseline }.map { bare(it.text) }) }
+
     @Test fun borders() {
         val p = pages("styled").single()!!; sound(p); val t = p.tables.sortedBy { it.ys[0] }; assertEquals(3, t.size)
         assertEquals(listOf(Dash.DOT, Dash.DASH, Dash.DOUBLE), t.map { it.cells[0].top!!.dash }); has(p, "١٢٥٫٥٠٠", "(أ) البند الأول؛ [ملاحظة] {تجربة} - النسبة: 12.5%"); assertTrue(all(p).last { it.text.contains("المائل") }.runs.all { it.italic })
