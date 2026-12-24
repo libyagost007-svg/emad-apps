@@ -71,10 +71,12 @@ class LabTest {
     @Test fun b12_real_keyboard() {
         val pkg = dev.executeShellCommand("ime list -a -s").lines().firstOrNull { it.contains("midad") }; if (pkg == null) { log("MIDAD not installed"); return }
         dev.executeShellCommand("ime enable $pkg"); dev.executeShellCommand("ime set $pkg"); Thread.sleep(5000); log("MIDAD default=" + dev.executeShellCommand("settings get secure default_input_method").trim())
-        open("ed", 0); val ed = LabActivity.ed!!; Thread.sleep(1500); dev.click(dev.displayWidth / 2, dev.displayHeight / 4); Thread.sleep(6000); shot("midad0"); val w = dev.displayWidth; val h = dev.displayHeight
-        for (y in listOf(.72, .77, .82)) for (x in listOf(.75, .55, .35)) { dev.click((w * x).toInt(), (h * y).toInt()); Thread.sleep(180) }
-        dev.click(w / 2, (h * .915).toInt()); Thread.sleep(300); for (x in listOf(.65, .45)) { dev.click((w * x).toInt(), (h * .77).toInt()); Thread.sleep(180) }; Thread.sleep(700)
-        log("MIDAD typed «${ed.text}» pars=${ed.pars.size} calls=${lastIc()?.log?.groupingBy { it }?.eachCount()}"); shot("midad1")
+        val w = dev.displayWidth; val h = dev.displayHeight
+        for (kind in listOf("edit", "ed", "field", "ed")) { open(kind, 0); Thread.sleep(1500); dev.click(w / 2, h / 4); Thread.sleep(1500); ui { LabActivity.focus!!() }; Thread.sleep(5000)
+            val im = dev.executeShellCommand("dumpsys input_method"); log("MIDAD $kind shown=${im.contains("mInputShown=true")} ${Regex("m(InputShown|WindowVisible|DecorViewVisible|IsInputViewShown|ImeWindowVis|CurId|ServedView|CurMethodId|ShowRequested)=\\S+").findAll(im).map { it.value }.distinct().take(12).joinToString(" ")}"); shot("mk_${kind}")
+            for (x in listOf(.75, .55, .35)) { dev.click((w * x).toInt(), (h * .77).toInt()); Thread.sleep(250) }; Thread.sleep(700)
+            log("MIDAD $kind typed «${ui { when (kind) { "edit" -> LabActivity.edit!!.text.toString(); "field" -> LabActivity.state!!.text.toString(); else -> LabActivity.ed!!.text.toString() } }}»"); shot("mk2_${kind}") }
+        dev.executeShellCommand("logcat -d -t 4000").lines().filter { it.contains("midad", true) || it.contains("InputMethod") || it.contains("AndroidRuntime") }.takeLast(80).let { File(out, "midadlog.txt").writeText(it.joinToString("\n")) }
     }
     /** حذف واستبدال عشوائي: طول الفقرات لازم يساوي النص، والتخطيط لازم يساوي تخطيطًا من الصفر. */
     @Test fun b2_fuzz() {
