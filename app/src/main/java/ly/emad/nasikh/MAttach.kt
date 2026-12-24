@@ -84,7 +84,14 @@ object ScanAttach {
     fun cancel(a: Activity?) { if (!active) return; active = false; if (a == null) { Mail.resume(SendService.me ?: return, null); return }; Mail.resume(a, null); back(a) }
     fun done(a: Activity, f: File) { active = false; Mail.resume(a, f); back(a) }
     // الغطاء يرجع قبل ما أوتلوك يرجع قدّام: لو الغطاء انضاف وأوتلوك قدّام، الغطاء ياخذ التركيز ومِرسال ما يشوفش أوتلوك
-    private fun back(a: Activity) { a.moveTaskToBack(true); Nav.home() }
+    private fun back(a: Activity) {
+        // أوتلوك في مهمّته: نرجّعوا مِرسال لورا فيرجع أوتلوك قدّام على نفس الرسالة.
+        // (أوتلوك التجريبي في الاختبار جوّا مهمّة مِرسال: نجيبوا شاشته لقدّام بنفسها)
+        val t = Outlook.activity
+        if (t != null && Outlook.pkg == a.packageName) runCatching { a.startActivity(Intent().setClassName(Outlook.pkg, t).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)) }
+        else a.moveTaskToBack(true)
+        Nav.home()
+    }
 }
 
 object Attach {
@@ -168,11 +175,12 @@ object Attach {
             fun fresh() = Bridge.all().filter { it.isVisibleToUser && key(it) !in pre }
             fun option() = Bridge.find(L_FILES, within = fresh(), exact = true) ?: Bridge.find(L_FILES, within = fresh())
             // قايمة أوتلوك (ملف/صور/كاميرا) ولا المنتقي على طول
-            Bridge.until(4000) { pickerRoots(c).isNotEmpty() || option() != null }
+            Bridge.until(8000, 200) { pickerRoots(c).isNotEmpty() || option() != null }
             if (pickerRoots(c).isEmpty()) {
                 val opt = option()
                 if (opt == null || !Bridge.click(opt)) { closeSheet(); SendService.me?.let { s -> runCatching { Probe.under = Probe.capture(s, "قائمة الإرفاق في أوتلوك") } }; return "فتح أوتلوك الإرفاق، ولم يجد مِرسال خيار الملفات فيه. الملف محفوظ في «مِرسال» داخل منتقي الملفات." }
-                if (!Bridge.until(6000) { pickerRoots(c).isNotEmpty() }) return "لم يُفتح منتقي الملفات من أوتلوك. الملف محفوظ في «مِرسال» داخل منتقي الملفات."
+                // منتقي النظام أول مرة ياخذ وقت ليفتح
+                if (!Bridge.until(15000, 250) { pickerRoots(c).isNotEmpty() }) return "لم يُفتح منتقي الملفات من أوتلوك. الملف محفوظ في «مِرسال» داخل منتقي الملفات."
             }
             delay(500)
             if (!choose(c, f)) { leavePicker(c); return "لم يجد مِرسال الملف في منتقي الملفات. اختره من «مِرسال» في زر الإرفاق بأوتلوك." }
