@@ -79,9 +79,28 @@ class MLogicTest {
         assertEquals("ربط بطاقة الشخصية", c.subject); assertEquals("أمس", c.time); assertFalse(c.unread)
         assertNull(MLogic.parseRow(listOf("", " ")))
     }
+    /** أوتلوك 5.2649 (فحص 1.3 من تلفون عماد): نص السطر كامل في «الحالة»، نص واحد. الأمثلة مخترعة. */
+    @Test fun outlookStateRows() {
+        for (sep in listOf("، ", ", ", "\n", "،", ". ", " · ")) {
+            val s = listOf("غير مقروءة", "Huda Example", "طلب تخويل", "نرجو التخويل اليوم", "10:42 ص").joinToString(sep)
+            val r = MLogic.parseRow(listOf(s), MLogic.bestSep(listOf(s)))!!
+            assertEquals("sep=[$sep]", "Huda Example", r.sender); assertEquals("طلب تخويل", r.subject); assertEquals("10:42 ص", r.time); assertTrue(r.unread)
+        }
+        // فاصلة داخل المعاينة في سطر واحد بس: الفاصل الصحيح يتختار من كل الأسطر مع بعض
+        val rows = listOf("Huda Example\nطلب تخويل\nنص، فيه، فواصل\n9:05 ص", "Omar Example\nتقرير الخزينة\nمرفق التقرير\nأمس", "Sara Example\nاجتماع\nغدًا الساعة العاشرة\n2:10 م")
+        val sep = MLogic.bestSep(rows); assertEquals("\n", sep)
+        val r0 = MLogic.parseRow(listOf(rows[0]), sep)!!; assertEquals("Huda Example", r0.sender); assertEquals("نص، فيه، فواصل", r0.preview); assertEquals("9:05 ص", r0.time)
+        assertEquals("أمس", MLogic.parseRow(listOf(rows[1]), sep)!!.time)
+        // الوقت لاصق في آخر النص
+        val t = MLogic.parseRow(listOf("Omar Example، تقرير الخزينة، مرفق التقرير 11:30 ص"))!!
+        assertEquals("11:30 ص", t.time); assertEquals("مرفق التقرير", t.preview)
+        // بلا ولا فاصل: النص كامل يبان (أول كلمات مرسل والباقي معاينة)
+        val n = MLogic.parseRow(listOf("Omar Example Senior وهذا نص طويل بلا أي فاصل بين أجزائه أبدًا"))!!
+        assertEquals("Omar Example Senior", n.sender); assertTrue(n.preview.startsWith("وهذا نص طويل"))
+    }
     @Test fun outlookSuggestionsAndFolders() {
-        val p = MLogic.parseSuggestion(listOf("Amal Ajal", "Amal.Ajal@alwahabank.ly"))!!
-        assertEquals("Amal Ajal", p.name); assertEquals("amal.ajal@alwahabank.ly", p.email)
+        val p = MLogic.parseSuggestion(listOf("Amal Example", "Amal.Example@alwaha.test"))!!
+        assertEquals("Amal Example", p.name); assertEquals("amal.example@alwaha.test", p.email)
         assertEquals("ayman.x@a.ly", MLogic.parseSuggestion(listOf("ayman x <ayman.x@a.ly>"))!!.email)
         assertNull(MLogic.parseSuggestion(listOf("البحث في الدليل")))
         assertEquals("الوارد" to 67, MLogic.parseFolder(listOf("الوارد", "67")))

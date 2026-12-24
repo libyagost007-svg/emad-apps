@@ -61,6 +61,8 @@ object Bridge {
     }
     fun all(): List<AccessibilityNodeInfo> = roots().flatMap { dfs(it) }
 
+    /** نص «الحالة» للعنصر (أندرويد 11 وفوق). */
+    fun state(n: AccessibilityNodeInfo): String = if (Build.VERSION.SDK_INT >= 30) n.stateDescription?.toString()?.trim().orEmpty() else ""
     fun label(n: AccessibilityNodeInfo): String = ((n.contentDescription ?: n.text) ?: "").toString().trim()
     fun id(n: AccessibilityNodeInfo) = (n.viewIdResourceName ?: "").substringAfter(":id/")
     fun rect(n: AccessibilityNodeInfo) = Rect().also { n.getBoundsInScreen(it) }
@@ -71,6 +73,8 @@ object Bridge {
             val t = x.text?.toString()?.trim().orEmpty(); val d = x.contentDescription?.toString()?.trim().orEmpty()
             if (t.isNotEmpty() && out.lastOrNull() != t) out.add(t)
             if (d.isNotEmpty() && d != t && out.lastOrNull() != d) out.add(d)
+            // أوتلوك 5.26 (Compose) يحط نص سطر الرسالة كامل في «الحالة» (stateDescription) والنص والوصف فاضيين
+            if (t.isEmpty() && d.isEmpty()) state(x).takeIf { it.isNotEmpty() && out.lastOrNull() != it }?.let { out.add(it) }
         }
         return out
     }
@@ -136,17 +140,20 @@ object Bridge {
     /** أسطر الرسايل الظاهرة: كل ولد من القايمة فيه نصين على الأقل سطر (ولو هو غلاف فيه أسطر كثيرة ننزلوا فيه). */
     fun readRows(): List<Seen> {
         val l = listNode() ?: return emptyList()
-        val out = ArrayList<Seen>()
+        val found = ArrayList<Pair<AccessibilityNodeInfo, List<String>>>()
         fun take(n: AccessibilityNodeInfo, depth: Int) {
             val ss = strings(n)
             // سطر Compose ممكن يجي نص واحد مدموج («غير مقروءة، الاسم، الموضوع، …»)
-            val merged = ss.size == 1 && ss[0].split(", ", "، ").count { it.isNotBlank() } >= 3
+            val merged = ss.size == 1 && (ss[0].split(", ", "، ").count { it.isNotBlank() } >= 3 || MLogic.splitMerged(ss[0]).size >= 2 || ss[0].length >= 40)
             if (ss.size < 2 && !merged) return
-            if (ss.size <= 14 || depth >= 3) { MLogic.parseRow(ss)?.let { out.add(Seen(it, n)) }; return }
+            if (ss.size <= 14 || depth >= 3) { found.add(n to ss); return }
             for (i in 0 until n.childCount) n.getChild(i)?.let { take(it, depth + 1) }
         }
         for (i in 0 until l.childCount) l.getChild(i)?.let { take(it, 0) }
-        return out.filter { r -> MLogic.folderNames.none { it.equals(r.row.sender, true) } }
+        // الفاصل نفسه في كل الأسطر: نختاروه من الأسطر الظاهرة كلها مع بعض
+        val sep = MLogic.bestSep(found.filter { it.second.size == 1 }.map { it.second[0] })
+        return found.mapNotNull { (n, ss) -> MLogic.parseRow(ss, sep)?.let { Seen(it, n) } }
+            .filter { r -> MLogic.folderNames.none { it.equals(r.row.sender, true) } }
     }
 
     /**

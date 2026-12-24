@@ -152,8 +152,12 @@ object Mail {
 
     /** أوتلوك يخبّي نص الرسايل: نتذكروها مع رقم نسخة أوتلوك (لو تحدّث نعاودوا نجرّبوا). */
     private fun ov(c: Context) = runCatching { androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(c.packageManager.getPackageInfo(Outlook.pkg, 0)) }.getOrDefault(-1L)
-    fun hidden(c: Context): Boolean { val p = c.getSharedPreferences("mail", Context.MODE_PRIVATE); return p.getLong("hiddenFor", -2L) == ov(c) }
-    fun setHidden(c: Context, on: Boolean) { c.getSharedPreferences("mail", Context.MODE_PRIVATE).edit().putLong("hiddenFor", if (on) ov(c) else -2L).apply() }
+    // الإخفاء مربوط بنسخة أوتلوك ونسخة مِرسال مع بعض: تحديث أيّ واحد منهم يرجّع البريد يحاول من جديد
+    // (مِرسال 1.3 خبّاه على تلفون عماد لأنه ما كانش يقرا نص «الحالة»)
+    private fun av(c: Context) = runCatching { androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(c.packageManager.getPackageInfo(c.packageName, 0)) }.getOrDefault(-1L)
+    private fun hideKey(c: Context) = "${ov(c)}/${av(c)}"
+    fun hidden(c: Context): Boolean = c.getSharedPreferences("mail", Context.MODE_PRIVATE).getString("hiddenFor2", null) == hideKey(c)
+    fun setHidden(c: Context, on: Boolean) { c.getSharedPreferences("mail", Context.MODE_PRIVATE).edit().remove("hiddenFor").putString("hiddenFor2", if (on) hideKey(c) else null).apply() }
 
     /** دليل العمل من نموذج الإذن: نفتحوا رسالة فاضية في أوتلوك ونستعملوا اقتراحاته، وبعدين نتجاهلوها. */
     fun startPick(c: Context, done: (List<MLogic.Person>) -> Unit): Boolean {
@@ -247,7 +251,8 @@ object Mail {
     fun openRow(r: MLogic.Row) = act("جارٍ فتح الرسالة…") {
         val n = locate(r)
         if (n == null || !Bridge.click(n)) { problem = "لم نجد الرسالة في أوتلوك، حدّث القائمة"; return@act }
-        if (!Bridge.until(7000) { Bridge.isMessage() }) { problem = "لم تُفتح الرسالة في أوتلوك"; return@act }
+        // أزرار الرد هي علامة الرسالة المفتوحة؛ ولو أوتلوك سمّاها غير، القايمة اللي اختفت تكفي
+        if (!Bridge.until(7000) { Bridge.isMessage() || (Bridge.listNode() == null && SendService.me?.let { Bridge.roots().isNotEmpty() } == true) }) { problem = "لم تُفتح الرسالة في أوتلوك"; return@act }
         delay(500)
         open = r.copy(unread = false)
         readMessage(r)
@@ -263,9 +268,14 @@ object Mail {
         return see()
     }
     private fun readMessage(r: MLogic.Row) {
-        val all = Bridge.roots().flatMap { root -> Bridge.dfs(root).filter { it.isVisibleToUser && !it.isClickable }.flatMap { n -> listOfNotNull(n.text?.toString(), n.contentDescription?.toString().takeIf { d -> n.text.isNullOrBlank() && !d.isNullOrBlank() }) } }
-        val drop = Bridge.L_REPLY_ALL + Bridge.L_REPLY + Bridge.L_FORWARD + Bridge.L_UP + Bridge.L_MORE + Bridge.L_SEARCH + listOf(r.time)
+        val all = Bridge.roots().flatMap { root -> Bridge.dfs(root).filter { it.isVisibleToUser && !it.isClickable }.flatMap { n ->
+            val d = n.contentDescription?.toString().takeIf { d -> n.text.isNullOrBlank() && !d.isNullOrBlank() }
+            listOfNotNull(n.text?.toString(), d, Bridge.state(n).takeIf { st -> st.isNotEmpty() && n.text.isNullOrBlank() && d == null })
+        } }
+        val drop = Bridge.L_REPLY_ALL + Bridge.L_REPLY + Bridge.L_FORWARD + Bridge.L_UP + Bridge.L_MORE + Bridge.L_SEARCH + listOf(r.time, r.sender, r.subject)
         lines.clear(); lines.addAll(MLogic.bodyLines(all, drop))
+        // أوتلوك ما أظهرش نص الرسالة: نسجلوا شكل الشاشة (بلا أي نص) لـ«افحص أوتلوك»
+        if (lines.isEmpty()) SendService.me?.let { s -> runCatching { Probe.under = Probe.capture(s, "رسالة مفتوحة من مِرسال") } }
         learnFrom(all)
     }
     private fun learnFrom(all: List<String>) {
@@ -593,10 +603,10 @@ private fun folderIcon(f: String): ImageVector = when {
                 Row(verticalAlignment = Alignment.CenterVertically) { Avatar(r.sender, 44); Spacer(Modifier.width(12.dp)); Column { Text(r.sender, fontWeight = FontWeight.Bold, fontSize = 15.sp); Text(r.time, color = Sub, fontSize = 12.sp) } }
             }
             IceCard(fill = Color(0xFFF7FAFD)) {
-                if (Mail.lines.isEmpty()) Text("…", color = Mute)
+                if (Mail.lines.isEmpty()) Text("لم يُظهر أوتلوك نص هذه الرسالة لمِرسال. يمكنك قراءتها في أوتلوك نفسه.", color = Sub, fontSize = 14.sp, lineHeight = 22.sp)
                 Mail.lines.forEach { Text(it, fontSize = 14.5.sp, lineHeight = 24.sp, style = androidx.compose.ui.text.TextStyle(textDirection = TextDirection.Content)) }
             }
-            Text("الصور والتنسيق الكامل والمرفقات في أوتلوك", color = Info, fontSize = 12.sp, modifier = Modifier.press { Mail.end(c, null, outlook = true) }.padding(4.dp))
+            Text(if (Mail.lines.isEmpty()) "افتح الرسالة في أوتلوك ›" else "الصور والتنسيق الكامل والمرفقات في أوتلوك ›", color = Info, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.press { Mail.end(c, null, outlook = true) }.padding(4.dp))
             Spacer(Modifier.height(8.dp))
         }
         Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 18.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

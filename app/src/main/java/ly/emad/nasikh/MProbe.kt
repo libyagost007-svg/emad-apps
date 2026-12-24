@@ -44,6 +44,24 @@ object Probe {
             .map { it.lowercase() }.toSet()
     }
 
+    /** شكل النص بلا محتواه: كل كلمة تتبدّل بنوع حروفها وعددها، الأرقام #، والفواصل والرموز وسطر جديد (⏎) تبان. */
+    fun shape(s: CharSequence?): String {
+        val t = s?.toString() ?: return ""
+        val sb = StringBuilder(); var i = 0
+        while (i < t.length) {
+            val ch = t[i]
+            when {
+                ch.isLetter() -> { var j = i; while (j < t.length && t[j].isLetter()) j++; val w = t.substring(i, j)
+                    sb.append(if (w.lowercase() in known) "«$w»" else (if (w.any { it in '\u0600'..'\u06FF' }) "ع" else "L") + (j - i)); i = j }
+                ch.isDigit() -> { var j = i; while (j < t.length && t[j].isDigit()) j++; sb.append('#'); i = j }
+                ch == '\n' -> { sb.append('⏎'); i++ }
+                else -> { sb.append(ch); i++ }
+            }
+            if (sb.length > 400) { sb.append('…'); break }
+        }
+        return sb.toString()
+    }
+
     /** نص ← طوله ونوع حروفه (ع عربي، L لاتيني، # أرقام، م مخلوط)، إلا الكلمات الثابتة متاع أوتلوك. */
     fun mask(s: CharSequence?): String {
         val t = s?.toString()?.trim().orEmpty()
@@ -119,14 +137,14 @@ object Probe {
         }
         roots.forEach { walk(it, 0) }
         if (count > 2500) out.append("…(توقف عند 2500 عنصر)\n")
-        // تجربة: أول سطر في القايمة، نحطوا عليه تركيز إمكانية الوصول ونعاودوا نقروه
-        Bridge.listNode()?.let { l -> (0 until l.childCount).mapNotNull { l.getChild(it) }.let { k -> k.firstOrNull { it.isClickable } ?: k.firstOrNull { it.collectionItemInfo != null } } }?.let { row ->
-            row.performAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS); Thread.sleep(400); row.refresh()
-            val kids = (0 until row.childCount).mapNotNull { row.getChild(it)?.also { k -> k.refresh() } }
-            out.append("أول سطر بعد التركيز: t=${mask(row.text)} d=${mask(row.contentDescription)}${more(row)} أبناؤه=").append(kids.joinToString(" | ") { "t=${mask(it.text)} d=${mask(it.contentDescription)}${flags(it)}" }).append('\n')
-            row.performAction(AccessibilityNodeInfo.ACTION_CLEAR_ACCESSIBILITY_FOCUS)
-        }
-        out.append("قراءة مِرسال: القائمة=${if (Bridge.listNode() != null) "موجودة" else "غير موجودة"}، الأسطر=${Bridge.readRows().size}\n")
+        Bridge.listNode()?.let { l ->
+            // شكل نص أول 3 أسطر: الحروف تتبدّل بعددها (ع5 = كلمة عربية من 5 حروف)، والفواصل والرموز تبان كيف هي، باش نعرفوا كيف أوتلوك يرتّب السطر
+            val kids = (0 until l.childCount).mapNotNull { l.getChild(it) }.filter { it.isClickable && it.isVisibleToUser }
+            kids.take(3).forEachIndexed { i, k -> out.append("شكل السطر ${i + 1}: ").append(shape(Bridge.strings(k).joinToString(" ‖ "))).append('\n') }
+            val rows = Bridge.readRows()
+            out.append("قراءة مِرسال: القائمة=موجودة، الأسطر=${rows.size}، الأسطر الظاهرة=${kids.size}\n")
+            rows.take(8).forEachIndexed { i, x -> val r = x.row; out.append("  ${i + 1}: مرسل[${r.sender.length}] موضوع[${r.subject.length}] معاينة[${r.preview.length}] وقت=${if (r.time.isNotEmpty()) "نعم" else "لا"}${if (r.unread) " غير مقروءة" else ""}${if (r.attach) " مرفق" else ""}\n") }
+        } ?: out.append("قراءة مِرسال: القائمة=غير موجودة\n")
         return out.toString()
     }
 
@@ -148,18 +166,38 @@ object Probe {
         running = true
         Mail.scope.launch {
             val sb = StringBuilder(header(c))
+            suspend fun front(ms: Long, also: () -> Boolean = { true }) = Bridge.until(ms, 250) { s.fresh(); frontIsOutlook(s) && also() }
+            suspend fun back() { s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK); delay(900); s.fresh() }
             try {
-                s.windowsOn()
+                s.probeMode(true)
                 if (Bridge.launchInbox(c)) {
-                    // نستنوا لين أوتلوك هو اللي قدّام (المرة اللي فاتت سجلنا قبل ما يبان)
-                    Bridge.until(10000) { frontIsOutlook(s) && Bridge.listNode() != null }; delay(2000)
+                    // نستنوا لين أوتلوك هو اللي قدّام، ولو ما جاش نعاودوا نفتحوه مرة
+                    if (!front(8000) { Bridge.listNode() != null }) { Bridge.launchInbox(c); front(8000) { Bridge.listNode() != null } }
+                    delay(1500); s.fresh()
                     sb.append(capture(s, "الوارد، دون غطاء")).append('\n')
+                    // درج المجلدات: نفتحوه ونسجلوه ونسكّروه (ما نغيروش المجلد)
+                    if (Bridge.tap(Bridge.L_DRAWER, listOf("account_button"))) { delay(1500); s.fresh(); sb.append(capture(s, "درج المجلدات")).append('\n'); back() }
+                    // البحث: نفتحوه فاضي ونسجلوه ونرجعوا (ما نكتبوش فيه)
+                    front(3000) { Bridge.listNode() != null }
+                    if (Bridge.tap(Bridge.L_SEARCH)) { delay(1500); s.fresh(); sb.append(capture(s, "شاشة البحث")).append('\n'); back(); if (!front(2000) { Bridge.listNode() != null }) back() }
+                    // رسالة مفتوحة: أول رسالة مقروءة من قبل بس، باش ما تتبدّلش حالة أي رسالة في بريدك
+                    front(3000) { Bridge.listNode() != null }
+                    val seen = Bridge.readRows().firstOrNull { !it.row.unread }
+                    if (seen == null) sb.append("== رسالة مفتوحة\nلم يُفتح شيء: لا توجد رسالة مقروءة ظاهرة\n\n")
+                    else if (Bridge.click(seen.node) && Bridge.until(7000) { Bridge.isMessage() || Bridge.listNode() == null }) {
+                        delay(1500); s.fresh()
+                        sb.append(capture(s, "رسالة مفتوحة (مقروءة من قبل)"))
+                        val body = Bridge.roots().flatMap { r -> Bridge.dfs(r).filter { it.isVisibleToUser && !it.isClickable }.mapNotNull { n -> n.text?.toString()?.takeIf { it.isNotBlank() } ?: n.contentDescription?.toString()?.takeIf { it.isNotBlank() } ?: Bridge.state(n).takeIf { it.isNotBlank() } } }
+                        sb.append("نصوص قرأها مِرسال في الرسالة: ${body.size}، أطولها ${body.maxOfOrNull { it.length } ?: 0} حرفًا\n\n")
+                        if (!Bridge.tap(Bridge.L_UP)) back()
+                        front(4000) { !Bridge.isMessage() && Bridge.listNode() != null }
+                    } else sb.append("== رسالة مفتوحة\nلم تُفتح الرسالة\n\n")
                     if (Bridge.launchCompose(c)) {
-                        Bridge.until(8000) { frontIsOutlook(s) && Bridge.isCompose() }; delay(1500)
+                        front(8000) { Bridge.isCompose() }; delay(1500); s.fresh()
                         sb.append(capture(s, "رسالة جديدة فارغة، دون غطاء")).append('\n')
                         // قايمة اقتراحات المستلمين: نكتبوا حرفين في «إلى»، نسجلوا الشكل، ونمسحوهم
                         Bridge.field(Bridge.F.TO)?.let { f ->
-                            Bridge.setText(f, "al"); delay(2500)
+                            Bridge.setText(f, "al"); delay(2500); s.fresh()
                             sb.append(capture(s, "اقتراحات «إلى» بعد حرفين")).append("اقتراحات قرأها مِرسال: ${Bridge.suggestions(Bridge.field(Bridge.F.TO)).size}\n\n")
                             Bridge.field(Bridge.F.TO)?.let { Bridge.setText(it, "") }; delay(500)
                         }
@@ -169,6 +207,7 @@ object Probe {
                 } else sb.append("تعذّر فتح أوتلوك\n")
                 under?.let { sb.append(it) }
             } catch (e: Throwable) { sb.append("خلل أثناء الفحص: ${e.javaClass.simpleName}\n") }
+            finally { s.probeMode(false) }
             report = sb.toString(); running = false
             runCatching { c.startActivity(Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)) }
             Nav.go(Scr.MProbe)

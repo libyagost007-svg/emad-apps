@@ -165,6 +165,17 @@ class SendService : AccessibilityService() {
     }
     /** الفحص يحتاج يشوف نوافذ أوتلوك كلها. */
     fun windowsOn() { runCatching { serviceInfo = serviceInfo.apply { flags = flags or android.accessibilityservice.AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS } } }
+    /**
+     * وقت الفحص: أحداث تبدّل النوافذ لازم توصل (ما عندهاش اسم تطبيق، فقيد «أوتلوك بس» يحجبها)،
+     * وإلا قايمة النوافذ اللي عند مِرسال تقعد قديمة: الفحص الثاني سجّل مِرسال قدّام وأوتلوك فاتح.
+     */
+    fun probeMode(on: Boolean) {
+        if (watching) return
+        runCatching { serviceInfo = serviceInfo.apply { flags = if (on) flags or android.accessibilityservice.AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS else flags and android.accessibilityservice.AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS.inv(); packageNames = if (on) null else arrayOf(Outlook.pkg) } }
+        fresh()
+    }
+    /** نمسحوا نسخة النوافذ والعناصر المحفوظة عند مِرسال (أندرويد 13 وفوق) باش نقروا اللي في الشاشة توّا. */
+    fun fresh() { if (android.os.Build.VERSION.SDK_INT >= 33) runCatching { clearCache() } }
     /** نافذة تطبيق كاملة (مش كيبورد ولا قايمة اقتراحات ولا نافذة صغيرة فوق أوتلوك). */
     private fun fullApp(id: Int): Boolean {
         val w = runCatching { windows.firstOrNull { it.id == id } }.getOrNull() ?: return true

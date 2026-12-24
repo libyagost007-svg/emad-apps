@@ -191,15 +191,48 @@ class MailTest : Base() {
         ins.runOnMainSync { t = Probe.capture(s, "تجربة: أسطر معلّمة حساسة") + "أسطر قرأها مِرسال: ${Bridge.readRows().size} · بلا نص: ${Bridge.textlessRows()}\n" }
         File(out, "sensitive_rows.txt").writeText(t); shot("sensitive")
     }
-    /** الفحص الجديد: يستنى أوتلوك قدّام، يسجل الوارد والكتابة واقتراحات «إلى»، وبلا نصوص. */
-    @Test fun m23_probeV2() {
-        service(true); fresh(); FakeData.blank = true; ins.runOnMainSync { MTabs.cur = 1; Nav.home(); Mail.lastProblem = "تجربة" }; Thread.sleep(800)
-        tap("افحص أوتلوك"); until(60000, "الفحص ما كملش") { Probe.report != null && !Probe.running }; Thread.sleep(800)
-        val t = Probe.report!!; File(out, "probe_v2.txt").writeText(t)
+    /** الفحص الجديد: أوتلوك قدّام في كل قسم، شكل الأسطر، الدرج، البحث، رسالة مقروءة من قبل، والكتابة؛ وبلا نصوص. */
+    @Test fun m23_probeV3() {
+        service(true); fresh(); FakeData.stateSep = "، "; ins.runOnMainSync { MTabs.cur = 1; Nav.home(); Mail.lastProblem = "تجربة" }; Thread.sleep(800)
+        val unread0 = FakeData.msgs.count { it.unread }
+        tap("افحص أوتلوك"); until(90000, "الفحص ما كملش") { Probe.report != null && !Probe.running }; Thread.sleep(800)
+        val t = Probe.report!!; File(out, "probe_v3.txt").writeText(t)
         assertTrue("الوارد انسجل وأوتلوك قدّام", t.substringAfter("== الوارد، دون غطاء").substringBefore("==").contains("W app أوتلوك"))
-        assertTrue("اقتراحات «إلى»", t.contains("اقتراحات «إلى» بعد حرفين")); assertTrue("تجربة التركيز", t.contains("أول سطر بعد التركيز"))
-        for (bad in listOf("Amal", "Example", "تخويل", "alwaha", "موضوع تجريبي")) assertFalse("الفحص فيه نص: $bad", t.contains(bad))
+        assertTrue("شكل الأسطر", t.contains("شكل السطر 1: ")); assertTrue("مِرسال قرا الأسطر", Regex("الأسطر=(\\d+)").find(t)!!.groupValues[1].toInt() >= 5)
+        assertTrue("الدرج", t.contains("== درج المجلدات")); assertTrue("البحث", t.contains("== شاشة البحث"))
+        assertTrue("رسالة مقروءة من قبل", t.contains("== رسالة مفتوحة (مقروءة من قبل)"))
+        assertTrue("اقتراحات «إلى» وأوتلوك قدّام", t.substringAfter("== اقتراحات «إلى» بعد حرفين").substringBefore("اقتراحات قرأها").contains("W app أوتلوك"))
+        assertEquals("الفحص ما بدّلش حالة ولا رسالة", unread0, FakeData.msgs.count { it.unread })
+        for (bad in listOf("Amal", "Example", "تخويل", "alwaha", "موضوع تجريبي", "فاصلة")) assertFalse("الفحص فيه نص: $bad", t.contains(bad))
         ins.runOnMainSync { Mail.lastProblem = null }
+    }
+
+    /** أوتلوك 5.2649 على تلفون عماد: نص السطر كامل في «الحالة» بس. مِرسال يعرض الوارد ويفتح الرسالة ويقراها. */
+    @Test fun m24_stateRowsArabicComma() {
+        service(true); fresh(); FakeData.stateSep = "، "; tap("البريد")
+        until(25000, "أسطر «الحالة» ما انقراتش") { Mail.on && Mail.rows.size >= 5 && Mail.busy == null }; shot("state_inbox")
+        val r = Mail.rows.first { it.subject == "تخويل الحركات" }; assertEquals("Amal Example", r.sender); assertTrue(r.unread); assertTrue(r.time.isNotEmpty())
+        // سطر في معاينته فواصل: المرسل والموضوع في مكانهم
+        val k = FakeData.msgs.first { it.id == 1 }; val r1 = Mail.rows.first { it.subject == k.subject }; assertEquals(k.from.name, r1.sender); assertTrue(r1.preview.contains("فيه فاصلة"))
+        assertFalse("ما فيش مشكلة", Mail.lastProblem != null || Mail.hidden(c))
+        tap("رسالة من Amal Example: تخويل الحركات"); until(15000, "الرسالة ما انفتحتش") { Mail.scr == Mail.S.READ && Mail.lines.isNotEmpty() }
+        Thread.sleep(500); shot("state_read"); assertTrue(has("نأمل تخويل الحركات قبل نهاية الدوام."))
+        tap("أغلق البريد"); gone("✕")
+    }
+    @Test fun m25_stateRowsNewline() {
+        service(true); fresh(); FakeData.stateSep = "\n"; tap("البريد")
+        until(25000, "أسطر «الحالة» ما انقراتش") { Mail.on && Mail.rows.size >= 5 && Mail.busy == null }
+        val r = Mail.rows.first { it.subject == "موضوع تجريبي رقم 5" }; assertEquals(FakeData.msgs.first { it.id == 4 }.from.name, r.sender); assertFalse(r.unread)
+        tap("أغلق البريد"); gone("✕")
+    }
+    /** أوتلوك ما يعطيش نص الرسالة المفتوحة: نقولوها بوضوح ونفتحوها في أوتلوك بضغطة. */
+    @Test fun m26_bodyHiddenOpensInOutlook() {
+        service(true); fresh(); FakeData.stateSep = "، "; FakeData.blankBody = true; tap("البريد")
+        until(25000, "الوارد") { Mail.on && Mail.rows.size >= 5 && Mail.busy == null }
+        tap("رسالة من Amal Example: تخويل الحركات"); until(15000, "الرسالة ما انفتحتش") { Mail.scr == Mail.S.READ && Mail.busy == null }
+        Thread.sleep(500); shot("body_hidden"); assertFalse("نص الرسالة المرسوم ما ينقراش", has("نأمل تخويل الحركات قبل نهاية الدوام."))
+        tapA11y("افتح الرسالة في أوتلوك ›".takeIf { has(it) } ?: "الصور والتنسيق الكامل والمرفقات في أوتلوك ›")
+        until(10000, "الغطاء ما انشالش") { !Mail.on && !Overlay.shown }
     }
 
     @Test fun m11_serviceOffShowsSetup() {

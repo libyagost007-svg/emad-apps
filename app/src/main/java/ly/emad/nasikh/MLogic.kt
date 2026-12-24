@@ -139,18 +139,51 @@ object MLogic {
 
     /** يفكّ نصوص السطر الواحد (بالترتيب اللي في الشاشة) لمرسل وموضوع ومعاينة ووقت.
      *  أوتلوك ساعات يعطي السطر كله في وصف واحد مفصول بفواصل، وساعات كل جزء وحده. */
-    fun parseRow(raw: List<String>): Row? {
+    /** الفواصل اللي ممكن أوتلوك يفصل بيها أجزاء السطر لما يجيبه نص واحد، بالترتيب. */
+    val SEPS = listOf("\n", "، ", ", ", "،", " · ", " | ", ". ", " - ")
+    fun splitBy(s: String, sep: String) = s.split(sep).map { it.trim() }.filter { it.isNotEmpty() }
+    /** نص سطر واحد مدموج: أول فاصل يقسمه لثلاث أجزاء ولا أكثر (السطر الجديد يكفيه جزئين). */
+    fun splitMerged(s: String): List<String> {
+        splitBy(s, "\n").let { if (it.size >= 2) return it }
+        for (sep in SEPS.drop(1)) splitBy(s, sep).let { if (it.size >= 3) return it }
+        return listOf(s.trim())
+    }
+    /** الفاصل اللي يقسم أغلب الأسطر الظاهرة لثلاث أجزاء ولا أكثر: الفاصلة اللي في نص الرسالة نفسها ما تجيش في كل سطر. */
+    fun bestSep(merged: List<String>): String? {
+        if (merged.isEmpty()) return null
+        val score = SEPS.map { sep -> sep to merged.count { splitBy(it, sep).size >= (if (sep == "\n") 2 else 3) } }
+        val top = score.maxByOrNull { it.second } ?: return null
+        return top.first.takeIf { top.second * 2 >= merged.size }
+    }
+    private val timeTail = Regex("(\\d{1,2}[:٫]\\d{2}\\s?([صمAaPp]\\.?[Mm]?\\.?)?|([صم])\\s?\\d{1,2}:\\d{2}|\\d{1,2}/\\d{1,2}(/\\d{2,4})?|أمس|البارحة|Yesterday)\\s*$")
+    private val labels = listOf("من:", "المرسل:", "From:", "الموضوع:", "Subject:")
+
+    /** يفكّ نصوص السطر الواحد (بالترتيب اللي في الشاشة) لمرسل وموضوع ومعاينة ووقت.
+     *  أوتلوك ساعات يعطي السطر كله في نص واحد مفصول بفواصل، وساعات كل جزء وحده. */
+    fun parseRow(raw: List<String>, sep: String? = null): Row? {
         var parts = raw.map { it.trim() }.filter { it.isNotEmpty() }
-        if (parts.size == 1 && (parts[0].contains(", ") || parts[0].contains("، "))) parts = parts[0].split(", ", "، ").map { it.trim() }.filter { it.isNotEmpty() }
+        if (parts.size == 1) parts = if (sep != null) splitBy(parts[0], sep).let { if (it.size >= 2) it else splitMerged(parts[0]) } else splitMerged(parts[0])
         if (parts.isEmpty()) return null
+        parts = parts.map { p -> labels.fold(p) { a, l -> if (a.startsWith(l, true)) a.substring(l.length).trim() else a } }.filter { it.isNotEmpty() }
         val low = parts.map { it.lowercase() }
         val unread = low.any { l -> unreadWords.any { l == it || l.startsWith("$it ") } }
         val attach = low.any { l -> attachWords.any { l == it } }
-        val rest = parts.filterIndexed { i, _ -> val l = low[i]; unreadWords.none { l == it } && attachWords.none { l == it } && l !in noise && !(l.all { c -> c.isDigit() } && l.length <= 3) }
-        val time = rest.firstOrNull { isTime(it) } ?: ""
-        val text = rest.filter { it != time }.map { t -> unreadWords.fold(t) { a, w -> if (a.lowercase().startsWith("$w ")) a.substring(w.length + 1) else a } }
+        var rest = parts.filterIndexed { i, _ -> val l = low[i]; unreadWords.none { l == it } && attachWords.none { l == it } && l !in noise && !(l.all { c -> c.isDigit() } && l.length <= 3) }
+        var time = rest.firstOrNull { isTime(it) } ?: ""
+        if (time.isEmpty() && rest.isNotEmpty()) {
+            // الوقت لاصق في آخر جزء («… 10:42 ص»)
+            val i = rest.indices.reversed().firstOrNull { timeTail.containsMatchIn(rest[it]) }
+            if (i != null) { val m = timeTail.find(rest[i])!!; time = m.value.trim(); rest = rest.toMutableList().also { l -> l[i] = rest[i].substring(0, m.range.first).trim() }.filter { it.isNotEmpty() } }
+        }
+        val text = rest.filter { it != time }.map { t -> unreadWords.fold(t) { a, w -> if (a.lowercase().startsWith("$w ")) a.substring(w.length + 1) else a } }.filter { it.isNotEmpty() }
         if (text.isEmpty()) return null
-        val sender = text[0]; val subject = text.getOrElse(1) { "" }; val preview = text.drop(2).joinToString(" ")
+        if (text.size == 1 && text[0].length > 40) {
+            // ما لقيناش فاصل: أول كلمات مرسل والباقي معاينة، باش النص كامل يبان
+            val w = text[0].split(' '); val k = minOf(3, w.size - 1)
+            return Row(w.take(k).joinToString(" "), "", w.drop(k).joinToString(" "), time, unread, attach)
+        }
+        val sender = text[0]; val subject = text.getOrElse(1) { "" }
+        val preview = text.drop(2).joinToString(if (sep != null && sep.trim() in listOf("،", ",")) sep else " ")
         return Row(sender, subject, preview, time, unread, attach)
     }
 

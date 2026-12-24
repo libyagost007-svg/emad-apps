@@ -40,14 +40,18 @@ object FakeData {
     @Volatile var blank = false
     /** تجربة: نفس الأسطر العادية بس معلّمة «بيانات حساسة» (أندرويد 14) — هل تختفي نصوصها على مِرسال؟ */
     @Volatile var sensitive = false
+    /** نفس أوتلوك 5.2649 على تلفون عماد (فحص 1.3): السطر بلا نص ولا وصف، ونصه كامل في «الحالة» (stateDescription) مفصول بالفاصل هذا. */
+    @Volatile var stateSep: String? = null
+    /** الرسالة المفتوحة مرسومة بلا نص (لو أوتلوك ما يعطيش نص الرسالة). */
+    @Volatile var blankBody = false
     fun reset() {
-        msgs.clear(); slowMs = 0; merged = false; blank = false; sensitive = false
+        msgs.clear(); slowMs = 0; merged = false; blank = false; sensitive = false; stateSep = null; blankBody = false
         val me = P("Emad Example", "emad.example@alwaha.test")
         for (k in 0 until 30) {
             val f = dir[k % dir.size]
             msgs.add(Msg(k, "الوارد", f, listOf(me, dir[(k + 3) % dir.size]), listOf(dir[(k + 5) % dir.size]),
                 if (k == 0) "تخويل الحركات" else "موضوع تجريبي رقم ${k + 1}",
-                if (k == 0) "السادة مدراء الفروع،\nتحية طيبة،\nنأمل تخويل الحركات قبل نهاية الدوام." else "نص الرسالة التجريبية رقم ${k + 1}.",
+                if (k == 0) "السادة مدراء الفروع،\nتحية طيبة،\nنأمل تخويل الحركات قبل نهاية الدوام." else if (k % 4 == 1) "نص تجريبي، فيه فاصلة، رقم ${k + 1}." else "نص الرسالة التجريبية رقم ${k + 1}.",
                 "${1 + (k % 11)}:${10 + k}", k < 3))
         }
         for (k in 0 until 4) msgs.add(Msg(100 + k, "المرسل", me, listOf(dir[k]), emptyList(), "رد مرسل رقم ${k + 1}", "نص مرسل.", "12:0$k", false))
@@ -77,6 +81,11 @@ class FakeInbox : Activity() {
             val it0 = items[p]
             if (it0 is String) return TextView(this@FakeInbox).apply { text = it0; textSize = 12f; setTextColor(Color.GRAY); setPadding(24, 14, 24, 4) }
             val m = it0 as FakeData.Msg
+            FakeData.stateSep?.let { sep -> return object : View(this@FakeInbox) {
+                val pt = android.graphics.Paint().apply { textSize = 34f; color = Color.BLACK }
+                override fun onDraw(cv: android.graphics.Canvas) { cv.drawText(m.from.name, 24f, 44f, pt); cv.drawText(m.subject, 24f, 90f, pt); cv.drawText(m.time, 24f, 136f, pt) }
+            }.apply { minimumHeight = 200; layoutParams = android.widget.AbsListView.LayoutParams(-1, 200)
+                stateDescription = listOfNotNull(if (m.unread) "غير مقروءة" else null, m.from.name, m.subject, m.body.lines().first(), m.time).joinToString(sep) } }
             if (FakeData.blank) return object : View(this@FakeInbox) {
                 val pt = android.graphics.Paint().apply { textSize = 34f; color = Color.BLACK }
                 override fun onDraw(cv: android.graphics.Canvas) { cv.drawText(m.from.name, 24f, 44f, pt); cv.drawText(m.subject, 24f, 90f, pt); cv.drawText(m.time, 24f, 136f, pt) }
@@ -162,7 +171,11 @@ class FakeMessage : Activity() {
         col.addView(TextView(this).apply { text = m.from.name + " <" + m.from.mail + ">" })
         col.addView(TextView(this).apply { text = "إلى: " + m.to.joinToString("، ") { it.name } })
         if (m.cc.isNotEmpty()) col.addView(TextView(this).apply { text = "نسخة: " + m.cc.joinToString("، ") { it.name } })
-        m.body.lines().forEach { l -> col.addView(TextView(this).apply { text = l; textSize = 15f }) }
+        if (FakeData.blankBody) col.addView(object : View(this) {
+            val pt = android.graphics.Paint().apply { textSize = 40f; color = Color.BLACK }
+            override fun onDraw(cv: android.graphics.Canvas) { m.body.lines().forEachIndexed { i, l -> cv.drawText(l, 24f, 50f + i * 54f, pt) } }
+        }, LinearLayout.LayoutParams(-1, 400))
+        else m.body.lines().forEach { l -> col.addView(TextView(this).apply { text = l; textSize = 15f }) }
         val btns = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         fun go(mode: String) {
             val me = "emad.example@alwaha.test"
