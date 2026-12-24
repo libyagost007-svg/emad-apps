@@ -31,7 +31,7 @@ open class SpeedTest : TestKit("speed") {
 
     @Test fun measure() {
         // 1) تشغيل المحرك أول مرة بعد فتح جالب (App.onCreate يبداه في خيط جانبي)
-        row("BUILD ${BuildConfig.VERSION_NAME}")
+        row("BUILD ${BuildConfigVersion.name}")
         row("INIT ms=${t { Engine.init(c) }}")
         // 2) بايثون وحده: تشغيل المحرك بلا أي موقع
         repeat(2) { k -> row("PYTHON #${k + 1} version ms=${t { Engine.version(c) }}") }
