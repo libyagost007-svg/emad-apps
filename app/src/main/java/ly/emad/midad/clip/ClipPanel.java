@@ -239,7 +239,7 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
 
     // ------------------------------------------------------------------ 3.1.5 swipe between the tabs
     private SwipeFrame pager;
-    private String lastSwipe = "";
+    private String lastSwipe = "", swipeDbg = "";
 
     /** Holds the list and turns the page between «الحافظة» and «الجمل المستخدمة» by a sideways swipe. The page follows the
      *  finger, then lands on the next tab or springs back. It leaves alone: a vertical scroll (the list claims it first),
@@ -250,7 +250,7 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
         private final float flingMin = android.view.ViewConfiguration.get(c).getScaledMinimumFlingVelocity() * 4f;
         private float downX, downY;
         private boolean swiping, blocked;
-        private String target;
+        private String target, pendingTo;
         private android.view.VelocityTracker vt;
 
         SwipeFrame(Context cx) { super(cx); }
@@ -280,8 +280,14 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
             downY = e.getY();
             swiping = false;
             target = null;
+            // a page still sliding ends at once where it was going (the tab changes even if its end call is cut short),
+            // so a quick next swipe is never refused and the page is never left halfway
             scroll.animate().cancel();
-            blocked = onSideScroller(downX, downY) || scroll.getTranslationX() != 0;
+            if (pendingTo != null) { String to = pendingTo; pendingTo = null; if (!to.equals(tab)) selectTab(to); }
+            scroll.setTranslationX(0);
+            boolean side = onSideScroller(downX, downY);
+            blocked = side;
+            swipeDbg = "down " + Math.round(downX) + (side ? " side" : "");
             if (vt != null) vt.recycle();
             vt = android.view.VelocityTracker.obtain();
             vt.addMovement(e);
@@ -292,6 +298,7 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
             float dx = e.getX() - downX, dy = e.getY() - downY;
             if (!TabSwipe.starts(dx, dy, slop)) return false;
             swiping = true;
+            swipeDbg = "drag";
             downX = e.getX();          // count from here, so the page does not jump by the slop
             if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
             return true;
@@ -359,10 +366,13 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
             if (!android.animation.ValueAnimator.areAnimatorsEnabled() || w <= 0) {
                 scroll.setTranslationX(0);
                 selectTab(to);
+                settledLater(0);
                 return;
             }
+            pendingTo = to;
             scroll.animate().translationX(dir * w).setDuration(140)
                     .setInterpolator(new android.view.animation.AccelerateInterpolator()).withEndAction(() -> {
+                        pendingTo = null;
                         selectTab(to);
                         scroll.setTranslationX(-dir * w);
                         scroll.animate().translationX(0).setDuration(180)
@@ -1093,6 +1103,7 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
         if (message != null) sb.append("clip_msg ").append(clean(message)).append('\n');
         sb.append("clip_tab_on ").append(tab).append('\n');
         if (!lastSwipe.isEmpty()) sb.append("clip_swipe ").append(lastSwipe).append('\n');
+        if (!swipeDbg.isEmpty()) sb.append("clip_swipe_dbg ").append(swipeDbg).append('\n');
         sb.append("clip_page_x ").append(Math.round(scroll.getTranslationX())).append('\n');
         if (locked()) sb.append("clip_locked 1\n");
         for (Object[] t : tabViews) {

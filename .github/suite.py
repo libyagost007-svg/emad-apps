@@ -3168,7 +3168,8 @@ def clip_swipe_checks():
     ui.swipe(w * 0.2, y, w * 0.8, y, 350)
     s2 = settle("phrases")
     check(s2 and s2.get("clip_swipe") in ("edge", "back"), "with no tab on that side the page comes back, the tab stays",
-          repr(kb.state().get("clip_tab_on")) + " " + repr(kb.state().get("clip_swipe")) + " x " + repr(kb.state().get("clip_page_x")))
+          repr(kb.state().get("clip_tab_on")) + " " + repr(kb.state().get("clip_swipe")) + " x " + repr(kb.state().get("clip_page_x"))
+          + " dbg " + repr(kb.state().get("clip_swipe_dbg")))
     # finger to the left: back to «الحافظة»
     ui.swipe(w * 0.8, y, w * 0.2, y, 350)
     s3 = settle("clip")
@@ -3345,8 +3346,15 @@ def s_bar_tools():
                   "文A opens the translation strip above the keys and, with an empty field, says to type (%r)"
                   % ((s3 and (s3.panel, s3.get("tr_status"))),))
             check(kb.by_name(kb.keys(), "ب") is not None, "the letters stay on screen under the translation strip")
-            kb.tap(*tools[name])
-            check(kb.wait_state(lambda s: s.get("tr_strip") is None, 3), "文A again closes the strip")
+            # the strip makes the keyboard taller, so the bar (and 文A) moved up: read where 文A is now
+            now = {}
+            for v in kb.state().all("bar_tool"):
+                q = v.split()
+                now[" ".join(q[:-2])] = (int(q[-2]), int(q[-1]))
+            if name in now:
+                kb.tap(*now[name])
+            check(kb.wait_state(lambda s: s.get("tr_strip") is None, 3), "文A again closes the strip", repr(now.get(name)))
+            kb.wait_state(lambda s: len(s.all("bar_tool")) == 5, 3)
             continue
         s2 = kb.wait_state(lambda s: s.panel == panel, 4)
         check(s2, "bar tool «%s» opens the %s panel" % (name, panel), repr(kb.state().panel))
@@ -3827,14 +3835,16 @@ def s_conflicts():
     same("emoji, clipboard and text menu opened and closed")
     # the lens
     c0 = kb.state().cursor
-    held, _ = lens_slide(1.1)
+    # the cursor is at the end of «… ok 5», a left-to-right ending: only a slide to the left has letters to move over
+    # (a slide to the right stays at the end, as it should), so the left slide comes first and the right one is the fallback
+    held, _ = lens_slide(-1.1)
     first = held
     after1 = kb.wait_state(lambda s: s.lens != 1, 2.0, 0.15)
     if after1 is None:
         warn("the lens stayed open after the finger lifted (its end never reached the keyboard; space_last %r)"
              % kb.state().get("space_last"))
     if not (held and held.cursor not in (None, c0)):
-        held, _ = lens_slide(-1.1)
+        held, _ = lens_slide(1.1)
     if not check(held and held.lens == 1 and held.cursor != c0, "conflict: the lens moves the cursor", repr(held)):
         # what the lens had to work with (length of its text, its cursor), the space key and the key width
         sp = space_key(kb.keys())
