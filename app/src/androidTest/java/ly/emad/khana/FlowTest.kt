@@ -55,11 +55,11 @@ class FlowTest {
         shot("01_home_first")
         val t = template("طلب مستلزمات", "form_naskh.png")
         rule.runOnIdle { Nav.home() }
-        waitDesc("عدّل طلب مستلزمات"); shot("02_home")
-        rule.onNodeWithContentDescription("نموذج جديد").performClick(); waitText("من وين تجيبه"); shot("03_sources")
-        rule.onAllNodesWithContentDescription("صوّره بالكاميرا").onFirst().assertExists()
+        waitDesc("تعديل طلب مستلزمات"); shot("02_home")
+        rule.onNodeWithContentDescription("نموذج جديد").performClick(); waitText("اختر المصدر"); shot("03_sources")
+        rule.onAllNodesWithContentDescription("تصوير بالكاميرا").onFirst().assertExists()
         rule.runOnIdle { Pick.open = false }
-        rule.onNodeWithContentDescription("عدّل طلب مستلزمات").performClick()
+        rule.onNodeWithContentDescription("تعديل طلب مستلزمات").performClick()
         waitDesc("صفحة النموذج"); Thread.sleep(1500); shot("04_editor")
         // نلمسوا الرقم 7 على الصفحة
         val seven = t.items.filter { norm(it.text) == "7" }.minByOrNull { it.box.top } ?: t.items.first { it.text.contains("7") }
@@ -68,10 +68,10 @@ class FlowTest {
         val fit = min(sz.width.toFloat() / info.w, sz.height.toFloat() / info.h)
         val ox = (sz.width - info.w * fit) / 2f; val oy = (sz.height - info.h * fit) / 2f
         node.performTouchInput { click(Offset(ox + seven.box.cx() * fit, oy + seven.box.cy() * fit)) }
-        waitText("الموجود"); shot("05_sheet")
+        waitText("الحالي"); shot("05_sheet")
         rule.onNodeWithText("النص الجديد").performTextReplacement("8")
         shot("06_sheet_typed")
-        rule.onNodeWithContentDescription("طبّق").performClick()
+        rule.onNodeWithContentDescription("تطبيق").performClick()
         Thread.sleep(1500); shot("07_editor_after")
         // وضع «كنص»: نغيّروا القسم
         rule.onNodeWithContentDescription("كنص").performClick(); waitText("كل نصوص النموذج"); shot("08_list")
@@ -81,23 +81,23 @@ class FlowTest {
         shot("09_list_edited")
         // نسكّروا الكيبورد ونستنوا الشاشة تهدى قبل ما نضغطوا احفظ
         androidx.test.espresso.Espresso.closeSoftKeyboard(); rule.waitForIdle(); Thread.sleep(1000)
-        rule.onNodeWithContentDescription("احفظ نسخة جديدة").performClick()
+        rule.onNodeWithContentDescription("حفظ نسخة جديدة").performClick()
         // لو الضغطة ضاعت نصوّروا الشاشة (دليل) ونعاودوا مرة
         waitOrDump("save", 40000) { waitDesc("الصفحة الجديدة", 40000) }
         shot("10_result")
         rule.onNodeWithContentDescription("الأصل").performClick(); Thread.sleep(800); shot("11_result_original")
-        rule.onNodeWithContentDescription("احفظ PDF").performClick(); waitText("انحفظ PDF"); shot("12_saved_pdf")
+        rule.onNodeWithContentDescription("حفظ PDF").performClick(); waitText("حُفظ PDF"); shot("12_saved_pdf")
         rule.runOnIdle { Nav.home(1) }; waitText("المخرجات"); shot("13_outputs")
         // التفريغ
         rule.runOnIdle { Nav.home(); Nav.go(Scr.Edit(t.id, blank = true)) }
         waitText("تفريغ النموذج"); Thread.sleep(2000); shot("14_blank")
-        // العدّاد فوق، و«امسح الكل» يسأل قبل ما يمسح
+        // العدّاد فوق، و«مسح الكل» يسأل قبل ما يمسح
         waitDesc("عدّاد التفريغ")
-        rule.onNodeWithContentDescription("امسح الكل").performClick(); Thread.sleep(500)
-        rule.onNodeWithContentDescription("فرّغه", substring = true).performClick()
-        waitText("نمسحوا كل الكلام؟"); shot("14b_confirm_all")
-        rule.onNodeWithContentDescription("لا، نختار", substring = true).performClick(); Thread.sleep(800)
-        rule.onNodeWithContentDescription("رجّع زي الأول").performClick(); Thread.sleep(500)
+        rule.onNodeWithContentDescription("مسح الكل").performClick(); Thread.sleep(500)
+        rule.onNodeWithContentDescription("تفريغ ·", substring = true).performClick()
+        waitText("مسح كل النصوص؟"); shot("14b_confirm_all")
+        rule.onNodeWithContentDescription("لا، سأختار", substring = true).performClick(); Thread.sleep(800)
+        rule.onNodeWithContentDescription("إعادة الضبط").performClick(); Thread.sleep(500)
         // نلمسوا الرقم 7 على الصفحة: يولّي يقعد
         fun counter() = rule.onAllNodesWithContentDescription("عدّاد التفريغ", substring = true).fetchSemanticsNodes().first().config.let { c -> if (c.contains(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription)) c[androidx.compose.ui.semantics.SemanticsProperties.ContentDescription].joinToString() else "" }
         val before = counter()
@@ -109,26 +109,26 @@ class FlowTest {
         Thread.sleep(1500); shot("14c_kept_seven")
         val after = counter()
         File(shots, "blank_counter.txt").writeText("قبل: $before\nبعد: $after\n")
-        org.junit.Assert.assertTrue("العدّاد ما تبدّلش: $before → $after", before != after && after.contains("تقعد"))
-        rule.onNodeWithContentDescription("فرّغه", substring = true).performClick()
-        waitOrDump("blank", 60000) { waitText("(فاضي)", 60000) }; Thread.sleep(1500); shot("15_blank_saved")
+        org.junit.Assert.assertTrue("العدّاد ما تبدّلش: $before → $after", before != after && after.contains("تبقى"))
+        rule.onNodeWithContentDescription("تفريغ ·", substring = true).performClick()
+        waitOrDump("blank", 60000) { waitText("(فارغ)", 60000) }; Thread.sleep(1500); shot("15_blank_saved")
         // خانة جديدة
         rule.runOnIdle { Nav.home(); Nav.go(Scr.Edit(t.id)) }
         // يتفكّر آخر طريقة عرض («كنص»)، نرجعوا للعرض على النموذج
         waitDesc("على النموذج"); rule.onNodeWithContentDescription("على النموذج").performClick()
         waitDesc("صفحة النموذج"); Thread.sleep(1000)
-        rule.onNodeWithContentDescription("زيد نص في خانة فاضية").performClick()
+        rule.onNodeWithContentDescription("إضافة نص في خانة فارغة").performClick()
         val notes = t.items.first { it.text.startsWith("ملاحظات") }
         val n2 = rule.onNodeWithContentDescription("صفحة النموذج")
         n2.performTouchInput { click(Offset(ox + (notes.box.left - notes.box.height() * 2.5f) * fit, oy + notes.box.bottom * fit)) }
-        waitText("خانة جديدة"); rule.onNodeWithText("اكتب اللي يتعبّى هني").performTextInput("مستعجل"); shot("16_add_field")
-        rule.onNodeWithContentDescription("طبّق").performClick(); Thread.sleep(1500); shot("17_added")
+        waitText("خانة جديدة"); rule.onNodeWithText("اكتب النص المطلوب هنا").performTextInput("مستعجل"); shot("16_add_field")
+        rule.onNodeWithContentDescription("تطبيق").performClick(); Thread.sleep(1500); shot("17_added")
         // ملف Word
         val w = template("إجازة وورد", "form.docx")
         rule.runOnIdle { Nav.home(); Nav.go(Scr.Edit(w.id)) }
         waitText("كل نصوص النموذج"); shot("18_word_list")
         rule.onAllNodes(hasSetTextAction() and hasText("الكمية: 7")).onFirst().performTextReplacement("الكمية: 8")
-        rule.onNodeWithContentDescription("احفظ نسخة جديدة").performClick(); waitText("ملف Word جاهز", 20000); shot("19_word_result")
+        rule.onNodeWithContentDescription("حفظ نسخة جديدة").performClick(); waitText("ملف Word جاهز", 20000); shot("19_word_result")
         // PDF متعدد ومحاكاة رجوع
         rule.runOnIdle { Nav.home() }; waitText("نماذجي"); shot("20_home_end")
     }
@@ -139,7 +139,7 @@ class FlowTest {
         rule.runOnIdle { Nav.home(); Nav.go(Scr.Edit(t.id)) }
         runCatching { waitDesc("على النموذج", 8000); rule.onNodeWithContentDescription("على النموذج").performClick() }
         waitDesc("صفحة النموذج"); Thread.sleep(1200)
-        rule.onNodeWithContentDescription("حدد كلمات وبدّلها").performClick(); waitText("المس الكلمات اللي تبي تبدّلها"); Thread.sleep(600)
+        rule.onNodeWithContentDescription("تحديد كلمات واستبدالها").performClick(); waitText("المس الكلمات التي تريد استبدالها"); Thread.sleep(600)
         val dep = t.items.first { norm(it.text).contains(norm("الخزينة")) }
         val node = rule.onNodeWithContentDescription("صفحة النموذج")
         val sz = node.fetchSemanticsNode().size; val info = t.pages[0]
@@ -147,19 +147,19 @@ class FlowTest {
         val ox = (sz.width - info.w * fit) / 2f; val oy = (sz.height - info.h * fit) / 2f
         node.performTouchInput { click(Offset(ox + dep.box.cx() * fit, oy + dep.box.cy() * fit)) }
         waitDesc("عدد الكلمات المحددة: 1", 8000); shot("21_picked")
-        rule.onNodeWithContentDescription("شن يخرج مكانهم", substring = true).performClick()
-        waitDesc("المخرج المباشر"); rule.onNodeWithText("يخرج مكانها").performTextReplacement("المحاسبة")
-        waitOrDump("live", 10000) { waitDesc("المخرج المباشر: المحاسبة", 10000) }
+        rule.onNodeWithContentDescription("كتابة البديل", substring = true).performClick()
+        waitDesc("النتيجة المباشرة"); rule.onNodeWithText("النص البديل").performTextReplacement("المحاسبة")
+        waitOrDump("live", 10000) { waitDesc("النتيجة المباشرة: المحاسبة", 10000) }
         Thread.sleep(800); shot("22_live")
         androidx.test.espresso.Espresso.closeSoftKeyboard(); rule.waitForIdle(); Thread.sleep(600)
         // جيمناي من غير مفتاح: تطلع ورقة المفتاح، والمعاينة تقعد بكتابة خانة
         ApiKey.clear(rule.activity)
-        rule.onNodeWithContentDescription("جيمناي يضبطها · ببلاش").performClick(); waitText("الصق المفتاح هني"); Thread.sleep(600); shot("22b_key_sheet")
+        rule.onNodeWithContentDescription("ضبط بجيمناي · مجانًا").performClick(); waitText("الصق المفتاح هنا"); Thread.sleep(600); shot("22b_key_sheet")
         androidx.test.espresso.Espresso.pressBack(); Thread.sleep(800)
-        rule.onNodeWithContentDescription("ارسمها \$").performClick(); waitText("الصق المفتاح هني"); androidx.test.espresso.Espresso.pressBack(); Thread.sleep(800)
-        waitDesc("المخرج المباشر: المحاسبة")
-        rule.onNodeWithContentDescription("طبّق").performClick(); Thread.sleep(1500); shot("23_swapped")
-        rule.onNodeWithContentDescription("احفظ نسخة جديدة").performClick()
+        rule.onNodeWithContentDescription("رسم \$").performClick(); waitText("الصق المفتاح هنا"); androidx.test.espresso.Espresso.pressBack(); Thread.sleep(800)
+        waitDesc("النتيجة المباشرة: المحاسبة")
+        rule.onNodeWithContentDescription("تطبيق").performClick(); Thread.sleep(1500); shot("23_swapped")
+        rule.onNodeWithContentDescription("حفظ نسخة جديدة").performClick()
         waitOrDump("swapsave", 40000) { waitDesc("الصفحة الجديدة", 40000) }; shot("24_swap_result")
     }
 
@@ -176,7 +176,7 @@ class FlowTest {
             val nw = "قسم $k"; rule.onAllNodes(m).onFirst().performTextReplacement(nw); cur = nw
             androidx.test.espresso.Espresso.closeSoftKeyboard(); rule.waitForIdle(); Thread.sleep(800)
             val t0 = System.currentTimeMillis()
-            rule.onNodeWithContentDescription("احفظ نسخة جديدة").performClick()
+            rule.onNodeWithContentDescription("حفظ نسخة جديدة").performClick()
             val ok = runCatching { waitDesc("الصفحة الجديدة", 20000) }.isSuccess
             log.append("مرة $k: ${if (ok) "تمام" else "علق"} ${System.currentTimeMillis() - t0} ms\n"); File(shots, "loop.txt").writeText(log.toString())
             if (!ok) {

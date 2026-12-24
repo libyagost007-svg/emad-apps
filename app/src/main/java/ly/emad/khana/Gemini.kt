@@ -55,11 +55,11 @@ object Gemini {
 
     /** يجهّز الصورة والطلب. words(page) كلمات الصفحة بمكانها، src(page) صورتها. */
     fun prepare(c: Context, t: Template, swaps: List<Swap>, words: (Int) -> List<BWord>, src: (Int) -> Bitmap): Job {
-        require(swaps.isNotEmpty()) { "ما حددتش كلمات" }
+        require(swaps.isNotEmpty()) { "لم تُحدَّد أي كلمات" }
         dir(c).listFiles()?.forEach { it.delete() }
         val crops = ArrayList<Pair<Swap, RectF>>()
         for (s in swaps) { val r = stripRect(t, s, words(s.page), src(s.page)) ?: continue; crops += s to r }
-        require(crops.isNotEmpty()) { "ما لقيناش مكان الكلمات" }
+        require(crops.isNotEmpty()) { "تعذّر العثور على مكان الكلمات" }
         // الصورة اللي تمشي: الشرائط فوق بعض، وكل وحدة رقمها على اليسار
         val w = EDGE * 2 + NUM + crops.maxOf { it.second.width().toInt() }
         val h = EDGE * 2 + crops.sumOf { it.second.height().toInt() } + GAP * (crops.size - 1)
@@ -97,15 +97,15 @@ object Gemini {
 
     /** الطلب بالعربي، شريط شريط. */
     fun prompt(strips: List<Strip>): String = buildString {
-        append("الصورة فيها شرائط مرقّمة على اليسار. عدّل الكتابة اللي داخل الشرائط بس:\n")
+        append("الصورة فيها شرائط مرقّمة على اليسار. عدّل الكتابة التي داخل الشرائط فقط:\n")
         for (s in strips) {
             val olds = s.old.split(" ").filter { it.isNotBlank() }
             val what = if (olds.size > 1) olds.joinToString(" و") { "«$it»" } else "«${s.old}»"
             append("${s.n}) ")
-            append(if (s.text.isBlank()) "امسح $what وخلّي مكانها فاضي بلون الورقة." else if (olds.size > 1) "شيل $what وحط مكانهم «${s.text}»." else "بدّل $what بـ «${s.text}».")
+            append(if (s.text.isBlank()) "امسح $what واترك مكانها فارغًا بلون الورقة." else if (olds.size > 1) "احذف $what واكتب مكانها «${s.text}»." else "غيّر $what إلى «${s.text}».")
             append('\n')
         }
-        append("اكتب بنفس الخط والحجم واللون والسماكة ونفس مكان الكتابة بالضبط. ما تغيّرش أي حاجة ثانية: الخلفية والخطوط والأرقام اللي على اليسار ومقاس الصورة يقعدوا زي ما هم. رجّع صورة وحدة.")
+        append("اكتب بالخط والحجم واللون والسماكة نفسها، وفي مكان الكتابة نفسه بالضبط. لا تغيّر أي شيء آخر: تبقى الخلفية والخطوط والأرقام التي على اليسار ومقاس الصورة كما هي. أرجع صورة واحدة.")
     }
 
     fun pending(c: Context): Job? = runCatching {
@@ -125,7 +125,7 @@ object Gemini {
         val i = Intent(Intent.ACTION_SEND).setType("image/png").putExtra(Intent.EXTRA_STREAM, u).putExtra(Intent.EXTRA_TEXT, job.prompt)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         i.clipData = ClipData.newRawUri("", u)
-        return if (installed(c)) i.setPackage(PKG) else Intent.createChooser(i, "ابعت الكلمات لـ").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        return if (installed(c)) i.setPackage(PKG) else Intent.createChooser(i, "إرسال الكلمات إلى").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
 
     fun installed(c: Context) = runCatching { c.packageManager.getPackageInfo(PKG, 0); true }.getOrDefault(false)

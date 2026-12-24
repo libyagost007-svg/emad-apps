@@ -26,7 +26,7 @@ object Ocr {
             val f = File(dir, "$l.traineddata")
             if (!f.exists() || f.length() < 1000) { val t = File(dir, "$l.tmp"); c.assets.open("tessdata/$l.traineddata").use { i -> t.outputStream().use { i.copyTo(it) } }; t.renameTo(f) }
         }
-        check(a.init(dir.parentFile!!.path, "ara+eng", TessBaseAPI.OEM_LSTM_ONLY)) { "ما قدرناش نشغّلوا قارئ النصوص" }
+        check(a.init(dir.parentFile!!.path, "ara+eng", TessBaseAPI.OEM_LSTM_ONLY)) { "تعذّر تشغيل قارئ النصوص" }
         a.setVariable("preserve_interword_spaces", "1")
         a.setVariable("user_defined_dpi", "300")
         api = a
@@ -240,16 +240,16 @@ object Ocr {
         val all = (w1 + w2).filter { it.box.width() >= 2 && it.box.height() >= 4 && it.text.any { ch -> ch.isLetterOrDigit() } }
         for (w in all.filter { it.conf >= 30 }.sortedByDescending { it.conf }) if (words.none { overlap(it.box, w.box) > .35f }) words += w
         for (w in all.filter { it.conf in 12f..29.99f }.sortedByDescending { it.conf }) if (words.none { overlap(it.box, w.box) > .1f }) words += w
-        last = "قراية عادية: " + w1.joinToString(" | ") { "${it.text}(${it.conf.toInt()})" } + "\nقراية متفرقة: " + w2.joinToString(" | ") { "${it.text}(${it.conf.toInt()})" }
+        last = "قراءة عادية: " + w1.joinToString(" | ") { "${it.text}(${it.conf.toInt()})" } + "\nقراءة متفرقة: " + w2.joinToString(" | ") { "${it.text}(${it.conf.toInt()})" }
         // قراية سطر سطر: نلقوا صفوف الحبر من الصورة نفسها ونقروا كل صف وحده (ما تفوتش سطور الخانات)
         val (w4, s4) = rows(a, img, k)
         for (w in w4.sortedByDescending { it.conf }) if (w.conf >= 45 && words.none { overlap(it.box, w.box) > .35f }) words += w
-        last += "\nقراية الصفوف: " + w4.joinToString(" | ") { "${it.text}(${it.conf.toInt()})" }
+        last += "\nقراءة الصفوف: " + w4.joinToString(" | ") { "${it.text}(${it.conf.toInt()})" }
         // نصوص باقية ما انقرتش: كل كتلة حبر ما عليهاش كلمة نقروها وحدها
         val (w3, s3) = rescue(a, img, k, words)
         if (img !== prep) img.recycle(); prep.recycle()
         for (w in w3.sortedByDescending { it.conf }) if (w.conf >= 40 && words.none { overlap(it.box, w.box) > .35f }) words += w
-        last += "\nقراية الكتل الباقية: " + w3.joinToString(" | ") { "${it.text}(${it.conf.toInt()})${it.box.toShortString()}" } +
+        last += "\nقراءة الكتل الباقية: " + w3.joinToString(" | ") { "${it.text}(${it.conf.toInt()})${it.box.toShortString()}" } +
             "\nالكلمات: " + words.joinToString(" | ") { "${it.text}${it.box.toShortString()}" }
         val syms = ArrayList<OSym>()
         for (s in (s1 + s2 + s4 + s3).sortedByDescending { it.conf }) if (syms.none { overlap(it.box, s.box) > .5f }) syms += s

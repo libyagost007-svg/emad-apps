@@ -115,13 +115,13 @@ object Store {
 
     /** يدخّل ملف ويقرا نصوصه. progress(صفحة، عدد الصفحات). */
     suspend fun import(c: Context, u: Uri, name: String? = null, progress: (Int, Int) -> Unit = { _, _ -> }): Template = withContext(Dispatchers.IO) {
-        val kind = kindOf(c, u) ?: error("الصيغة هذي ما نقدروش نفتحوها. ابعت صورة ولا PDF ولا Word (docx)")
+        val kind = kindOf(c, u) ?: error("هذه الصيغة غير مدعومة. اختر صورة أو ملف PDF أو Word (docx)")
         val id = newId(); val dir = File(root, "t/$id").apply { mkdirs() }
         val ext = when (kind) { Kind.PDF -> "pdf"; Kind.DOCX -> "docx"; Kind.IMAGE -> if ((c.contentResolver.getType(u) ?: "").contains("png")) "png" else "jpg" }
         val src = File(dir, "src.$ext")
         try {
-            checkNotNull(c.contentResolver.openInputStream(u)) { "ما قدرناش نفتحوا الملف" }.use { i -> src.outputStream().use { i.copyTo(it) } }
-            check(src.length() > 0) { "الملف فاضي" }
+            checkNotNull(c.contentResolver.openInputStream(u)) { "تعذّر فتح الملف" }.use { i -> src.outputStream().use { i.copyTo(it) } }
+            check(src.length() > 0) { "الملف فارغ" }
             build(c, id, name ?: name(c, u), kind, ext, progress)
         } catch (e: Throwable) { dir.deleteRecursively(); throw e }
     }
@@ -134,18 +134,18 @@ object Store {
             Kind.DOCX -> {
                 val ps = Docx.paragraphs(src.readBytes())
                 ps.forEachIndexed { i, t -> if (t.isNotBlank()) items += Item(i, i, t, RectF(), 100f, if (t.trimEnd().endsWith(":")) Role.LABEL else if (t.contains(":")) Role.VALUE else Role.OTHER, "", 0f, 0f, Color.BLACK, hasArabic(t), i) }
-                check(items.isNotEmpty()) { "ملف Word هذا ما فيه نص" }
+                check(items.isNotEmpty()) { "ملف Word هذا لا يحتوي على نص" }
             }
             Kind.IMAGE -> {
-                val b = decode(src, LONG) ?: error("الصورة ما انفتحتش")
-                check(b.width >= 40 && b.height >= 40) { "الصورة صغيرة بزاف" }
+                val b = decode(src, LONG) ?: error("تعذّر فتح الصورة")
+                check(b.width >= 40 && b.height >= 40) { "الصورة صغيرة جدًا" }
                 save(b, File(dir, "p0.png")); pages += PageInfo(b.width, b.height, 595f, 595f * b.height / b.width)
                 progress(0, 1); val (it, g) = Analyze.page(c, b, 0, 0); items += it; glyphs += g; b.recycle()
             }
             Kind.PDF -> {
                 ParcelFileDescriptor.open(src, ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
                     PdfRenderer(fd).use { r ->
-                        check(r.pageCount > 0) { "ملف PDF فاضي" }
+                        check(r.pageCount > 0) { "ملف PDF فارغ" }
                         val n = minOf(r.pageCount, 10)
                         for (i in 0 until n) {
                             progress(i, n)
@@ -180,17 +180,17 @@ object Store {
         val o2 = Bitmap.createBitmap(base.width, base.height, Bitmap.Config.ARGB_8888); o2.eraseColor(Color.WHITE); Canvas(o2).drawBitmap(base, 0f, 0f, null); base.recycle(); return o2
     }
 
-    fun pageBitmap(t: Template, i: Int): Bitmap = BitmapFactory.decodeFile(t.page(i).path, BitmapFactory.Options().apply { inMutable = true }) ?: error("صفحة النموذج ناقصة")
+    fun pageBitmap(t: Template, i: Int): Bitmap = BitmapFactory.decodeFile(t.page(i).path, BitmapFactory.Options().apply { inMutable = true }) ?: error("صفحة النموذج مفقودة")
 
     private fun stamp() = SimpleDateFormat("d/M HH:mm", Locale.US).format(Date())
 
     /** يطلّع نسخة جديدة بالتعديلات. الأصل ما يتلمسش. */
     suspend fun make(t: Template, edits: Map<Int, Edit>, swaps: List<Swap> = emptyList()): Output = withContext(Dispatchers.IO) {
-        check(edits.isNotEmpty() || swaps.isNotEmpty()) { "ما غيّرت شي" }
+        check(edits.isNotEmpty() || swaps.isNotEmpty()) { "لم تُجرِ أي تعديل" }
         val id = newId(); val dir = File(root, "o/$id").apply { mkdirs() }
         val changes = edits.mapNotNull { (k, e) -> val it = t.items.firstOrNull { x -> x.id == k } ?: return@mapNotNull null
-            when { it.added -> "زدت: ${e.text}"; e.text.isBlank() -> "مسحت: ${it.text}"; else -> "${it.text} ← ${e.text}" } } +
-            swaps.map { s -> if (s.text.isBlank()) "مسحت: ${s.old}" else "${s.old} ← ${s.text}" + if (s.patch != null) " (جيمناي)" else "" }
+            when { it.added -> "أُضيف: ${e.text}"; e.text.isBlank() -> "مُسح: ${it.text}"; else -> "${it.text} ← ${e.text}" } } +
+            swaps.map { s -> if (s.text.isBlank()) "مُسح: ${s.old}" else "${s.old} ← ${s.text}" + if (s.patch != null) " (جيمناي)" else "" }
         val n = t.outputsCount() + 1
         try {
             val o = when (t.kind) {
@@ -226,14 +226,14 @@ object Store {
     /** تفريغ كلمة كلمة: erased(نص، رقم الكلمة) = تتمسح. الأصل ما يتلمسش، والنتيجة نموذج جديد «(فاضي)». */
     suspend fun blankWords(t: Template, erased: (Int, Int) -> Boolean): Template = withContext(Dispatchers.IO) {
         val any = t.items.any { it -> Blank.tokens(it.text).indices.any { i -> erased(it.id, i) } }
-        check(any) { "اختار شن يتمسح" }
+        check(any) { "اختر ما تريد مسحه" }
         val id = newId(); val dir = File(root, "t/$id").apply { mkdirs() }
         try {
             when (t.kind) {
                 Kind.DOCX -> {
                     val ed = t.items.mapNotNull { it -> Blank.docxText(it, erased)?.let { s -> it.page to s } }.toMap()
                     File(dir, "src.docx").writeBytes(Docx.edit(t.src.readBytes(), ed))
-                    build(app, id, "${t.name} (فاضي)", Kind.DOCX, "docx") { _, _ -> }
+                    build(app, id, "${t.name} (فارغ)", Kind.DOCX, "docx") { _, _ -> }
                 }
                 else -> {
                     val keep = ArrayList<Item>()
@@ -247,7 +247,7 @@ object Store {
                     t.src.copyTo(File(dir, "src.${t.ext}"), true)
                     val kb = keep.associateBy { it.id }
                     val gl = t.glyphs.filter { g -> kb[g.item]?.let { k -> RectF.intersects(k.box, g.box) } == true }
-                    val nt = Template(id, "${t.name} (فاضي)", t.kind, System.currentTimeMillis(), t.ext, t.pages, keep, gl, System.currentTimeMillis())
+                    val nt = Template(id, "${t.name} (فارغ)", t.kind, System.currentTimeMillis(), t.ext, t.pages, keep, gl, System.currentTimeMillis())
                     save(nt); nt
                 }
             }
@@ -283,7 +283,7 @@ object Store {
     fun word(o: Output): File {
         val f = File(shareDir(), safe(o.name) + ".docx")
         if (o.kind == Kind.DOCX) { o.docx.copyTo(f, true); return f }
-        val t = tpl(o.tpl) ?: error("النموذج الأصلي انمسح")
+        val t = tpl(o.tpl) ?: error("حُذف النموذج الأصلي")
         val edits = editsOf(o)
         val sheets = t.pages.indices.map { i -> sheet(t, i, edits) }
         f.writeBytes(Docx.fromSheets(sheets)); return f
@@ -318,8 +318,8 @@ object Store {
             put(MediaStore.Downloads.DISPLAY_NAME, f.name); put(MediaStore.Downloads.MIME_TYPE, mime)
             put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/خانة"); put(MediaStore.Downloads.IS_PENDING, 1)
         }
-        val r = app.contentResolver; val u = checkNotNull(r.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv)) { "ما قدرناش نحفظوا في التنزيلات" }
-        checkNotNull(r.openOutputStream(u)) { "ما قدرناش نكتبوا الملف" }.use { o -> f.inputStream().use { it.copyTo(o) } }
+        val r = app.contentResolver; val u = checkNotNull(r.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv)) { "تعذّر الحفظ في التنزيلات" }
+        checkNotNull(r.openOutputStream(u)) { "تعذّرت كتابة الملف" }.use { o -> f.inputStream().use { it.copyTo(o) } }
         r.update(u, ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }, null, null)
         return u
     }

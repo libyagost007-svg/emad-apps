@@ -92,12 +92,12 @@ object Pick { var open by mutableStateOf(false) }
     val image = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { u: Uri? -> if (u != null) Nav.go(Scr.Reading(u)) }
     val doc = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u: Uri? -> if (u != null) Nav.go(Scr.Reading(u)) }
     val camFile = remember { File(c.cacheDir, "cam").apply { mkdirs() }.let { File(it, "shot.jpg") } }
-    val photo = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok -> if (ok && camFile.length() > 0) Nav.go(Scr.Reading(Uri.fromFile(camFile), "نموذج متصوّر")) }
+    val photo = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok -> if (ok && camFile.length() > 0) Nav.go(Scr.Reading(Uri.fromFile(camFile), "نموذج مصوّر")) }
     val scan = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { r ->
         if (r.resultCode == Activity.RESULT_OK) {
             val res = GmsDocumentScanningResult.fromActivityResultIntent(r.data)
             val u = res?.pages?.firstOrNull()?.imageUri
-            if (u != null) Nav.go(Scr.Reading(u, "نموذج متصوّر"))
+            if (u != null) Nav.go(Scr.Reading(u, "نموذج مصوّر"))
         }
     }
     fun camera() {
@@ -107,7 +107,7 @@ object Pick { var open by mutableStateOf(false) }
         GmsDocumentScanning.getClient(opts).getStartScanIntent(act)
             .addOnSuccessListener { s -> scan.launch(IntentSenderRequest.Builder(s).build()) }
             .addOnFailureListener { // التلفون ما فيهش ماسح جوجل: نصوروا بالكاميرا العادية
-                runCatching { photo.launch(FileProvider.getUriForFile(c, "ly.emad.khana.files", camFile)) }.onFailure { Nav.say("ما قدرناش نفتحوا الكاميرا", true) }
+                runCatching { photo.launch(FileProvider.getUriForFile(c, "ly.emad.khana.files", camFile)) }.onFailure { Nav.say("تعذّر فتح الكاميرا", true) }
             }
     }
     Box(Modifier.fillMaxSize().appBg()) {

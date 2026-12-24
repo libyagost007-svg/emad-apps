@@ -39,7 +39,7 @@ import kotlinx.coroutines.withContext
     var confirmDel by remember { mutableStateOf(false) }
     fun run(tag: String, f: suspend () -> Unit) {
         if (busy != null) return; busy = tag
-        Nav.scope.launch { try { runCatching { f() }.onFailure { if (it !is kotlinx.coroutines.CancellationException) Nav.say(it.message ?: "صار خطأ", true) } } finally { busy = null } }
+        Nav.scope.launch { try { runCatching { f() }.onFailure { if (it !is kotlinx.coroutines.CancellationException) Nav.say(it.message ?: "حدث خطأ", true) } } finally { busy = null } }
     }
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Row(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -49,7 +49,7 @@ import kotlinx.coroutines.withContext
                 Text(o.name, fontWeight = FontWeight.Bold, fontSize = 19.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text("${kindName(o.kind)} · ${ago(o.created)}", color = Sub, fontSize = 13.sp)
             }
-            RoundIcon(Icons.Rounded.DeleteOutline, "احذف النسخة", Alarm, 38.dp) { confirmDel = true }
+            RoundIcon(Icons.Rounded.DeleteOutline, "حذف النسخة", Alarm, 38.dp) { confirmDel = true }
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (o.kind != Kind.DOCX) {
@@ -65,53 +65,53 @@ import kotlinx.coroutines.withContext
                 val img = remember(f?.path, showOrig) { f?.let { Thumbs.get(it, 1600) } }
                 Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFF070A10)).padding(8.dp).semantics { contentDescription = if (showOrig) "الصفحة الأصلية" else "الصفحة الجديدة" }, Alignment.Center) {
                     if (img != null) Image(img, null, Modifier.fillMaxWidth().aspectRatio(img.width.toFloat() / img.height), contentScale = ContentScale.Fit)
-                    else Text(if (showOrig) "النموذج الأصلي انحذف" else "الصفحة ناقصة", color = Sub, modifier = Modifier.padding(40.dp))
+                    else Text(if (showOrig) "حُذف النموذج الأصلي" else "الصفحة مفقودة", color = Sub, modifier = Modifier.padding(40.dp))
                 }
                 if (o.pages > 1) Row(Modifier.fillMaxWidth(), Arrangement.Center, Alignment.CenterVertically) {
-                    RoundIcon(Icons.Rounded.ChevronRight, "الصفحة اللي قبل", if (page > 0) Gold else Mute, 38.dp) { if (page > 0) page-- }
+                    RoundIcon(Icons.Rounded.ChevronRight, "الصفحة السابقة", if (page > 0) Gold else Mute, 38.dp) { if (page > 0) page-- }
                     Text("صفحة ${page + 1} من ${o.pages}", Modifier.padding(horizontal = 14.dp), color = Sub)
-                    RoundIcon(Icons.Rounded.ChevronLeft, "الصفحة الجاية", if (page < o.pages - 1) Gold else Mute, 38.dp) { if (page < o.pages - 1) page++ }
+                    RoundIcon(Icons.Rounded.ChevronLeft, "الصفحة التالية", if (page < o.pages - 1) Gold else Mute, 38.dp) { if (page < o.pages - 1) page++ }
                 }
             } else {
                 Row(Modifier.fillMaxWidth().panel(20.dp, true).padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
                     DocThumb(null, Kind.DOCX, 54.dp); Spacer(Modifier.width(14.dp))
-                    Column { Text("ملف Word جاهز", fontWeight = FontWeight.Bold, fontSize = 17.sp); Text("بنفس خطوطه وتنسيقه، والنص اللي غيّرته بس اللي تبدّل", color = Sub, fontSize = 13.sp, lineHeight = 19.sp) }
+                    Column { Text("ملف Word جاهز", fontWeight = FontWeight.Bold, fontSize = 17.sp); Text("بخطوطه وتنسيقه الأصليين، ولم يتغيّر إلا النص الذي عدّلته", color = Sub, fontSize = 13.sp, lineHeight = 19.sp) }
                 }
             }
             Column(Modifier.fillMaxWidth().panel(18.dp).padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("اللي تغيّر", color = Sub, fontSize = 13.sp)
+                Text("التغييرات", color = Sub, fontSize = 13.sp)
                 o.changes.take(12).forEach { Text(it, fontWeight = FontWeight.Medium, fontSize = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis) }
-                if (o.changes.size > 12) Text("و${o.changes.size - 12} غيرهم", color = Mute, fontSize = 13.sp)
+                if (o.changes.size > 12) Text("و${o.changes.size - 12} غيرها", color = Mute, fontSize = 13.sp)
             }
             Spacer(Modifier.height(4.dp))
         }
         Column(Modifier.fillMaxWidth().background(Color(0xFF0C111B)).navigationBarsPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (o.kind == Kind.DOCX) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    GoldButton("احفظ Word", Modifier.weight(1f), Icons.Rounded.Download, busy = busy == "sw") { run("sw") { withContext(Dispatchers.IO) { Store.download(Store.word(o), Store.mimeDocx) }; Nav.say("انحفظ في التنزيلات، مجلد «خانة»") } }
-                    GoldButton("ابعت Word", Modifier.weight(1f), Icons.Rounded.Share, busy = busy == "shw") { run("shw") { val f = withContext(Dispatchers.IO) { Store.word(o) }; c.startActivity(Store.shareIntent(listOf(f), Store.mimeDocx, o.name)) } }
+                    GoldButton("حفظ Word", Modifier.weight(1f), Icons.Rounded.Download, busy = busy == "sw") { run("sw") { withContext(Dispatchers.IO) { Store.download(Store.word(o), Store.mimeDocx) }; Nav.say("حُفظ في التنزيلات، مجلد «خانة»") } }
+                    GoldButton("إرسال Word", Modifier.weight(1f), Icons.Rounded.Share, busy = busy == "shw") { run("shw") { val f = withContext(Dispatchers.IO) { Store.word(o) }; c.startActivity(Store.shareIntent(listOf(f), Store.mimeDocx, o.name)) } }
                 }
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    GoldButton("احفظ PDF", Modifier.weight(1f), Icons.Rounded.PictureAsPdf, busy = busy == "pdf") { run("pdf") { withContext(Dispatchers.IO) { Store.download(Store.pdf(o), "application/pdf") }; Nav.say("انحفظ PDF في التنزيلات، مجلد «خانة»") } }
-                    GoldButton("ابعتها صورة", Modifier.weight(1f), Icons.Rounded.Share, busy = busy == "img") {
+                    GoldButton("حفظ PDF", Modifier.weight(1f), Icons.Rounded.PictureAsPdf, busy = busy == "pdf") { run("pdf") { withContext(Dispatchers.IO) { Store.download(Store.pdf(o), "application/pdf") }; Nav.say("حُفظ PDF في التنزيلات، مجلد «خانة»") } }
+                    GoldButton("إرسال كصورة", Modifier.weight(1f), Icons.Rounded.Share, busy = busy == "img") {
                         run("img") { val fs = withContext(Dispatchers.IO) { Store.images(o) }; c.startActivity(Store.shareIntent(fs, if (o.ext == "jpg") "image/jpeg" else "image/png", o.name)) }
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    GhostButton("احفظ صورة", Modifier.weight(1f), Icons.Rounded.Image, busy = busy == "si") {
-                        run("si") { withContext(Dispatchers.IO) { Store.images(o).forEach { Store.download(it, if (o.ext == "jpg") "image/jpeg" else "image/png") } }; Nav.say("انحفظت في التنزيلات، مجلد «خانة»") }
+                    GhostButton("حفظ كصورة", Modifier.weight(1f), Icons.Rounded.Image, busy = busy == "si") {
+                        run("si") { withContext(Dispatchers.IO) { Store.images(o).forEach { Store.download(it, if (o.ext == "jpg") "image/jpeg" else "image/png") } }; Nav.say("حُفظت الصورة في التنزيلات، مجلد «خانة»") }
                     }
-                    GhostButton("Word يتعدّل", Modifier.weight(1f), Icons.Rounded.Article, busy = busy == "w") {
-                        run("w") { val f = withContext(Dispatchers.Default) { Store.word(o) }; withContext(Dispatchers.IO) { Store.download(f, Store.mimeDocx) }; Nav.say("انحفظ Word في التنزيلات، مجلد «خانة»"); c.startActivity(Store.shareIntent(listOf(f), Store.mimeDocx, o.name)) }
+                    GhostButton("Word للتعديل", Modifier.weight(1f), Icons.Rounded.Article, busy = busy == "w") {
+                        run("w") { val f = withContext(Dispatchers.Default) { Store.word(o) }; withContext(Dispatchers.IO) { Store.download(f, Store.mimeDocx) }; Nav.say("حُفظ Word في التنزيلات، مجلد «خانة»"); c.startActivity(Store.shareIntent(listOf(f), Store.mimeDocx, o.name)) }
                     }
                 }
             }
         }
     }
     Sheet(confirmDel, { confirmDel = false }) {
-        Text("تحذف النسخة هذي؟", fontWeight = FontWeight.Bold, fontSize = 19.sp); Text("النموذج الأصلي يقعد زي ما هو", color = Sub, fontSize = 14.sp)
-        GoldButton("أكيد احذفها", Modifier.fillMaxWidth()) { confirmDel = false; Store.delete(o); Nav.back(); Nav.say("انحذفت النسخة") }
-        GhostButton("لا، خليها", Modifier.fillMaxWidth()) { confirmDel = false }
+        Text("حذف هذه النسخة؟", fontWeight = FontWeight.Bold, fontSize = 19.sp); Text("يبقى النموذج الأصلي كما هو", color = Sub, fontSize = 14.sp)
+        GoldButton("تأكيد الحذف", Modifier.fillMaxWidth()) { confirmDel = false; Store.delete(o); Nav.back(); Nav.say("حُذفت النسخة") }
+        GhostButton("لا، إبقاء النسخة", Modifier.fillMaxWidth()) { confirmDel = false }
     }
 }

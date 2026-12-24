@@ -321,10 +321,10 @@ private val states = HashMap<String, EditorState>()
     GeminiInbox(st)
     KeySheet(st); PaySheet(st)
     Sheet(st.confirmAll, { st.confirmAll = false }) {
-        Text("نمسحوا كل الكلام؟", fontWeight = FontWeight.Bold, fontSize = 19.sp)
-        Text("ما اخترتش حتى كلمة تقعد، فالنموذج يطلع بخطوطه وجداوله بس", color = Sub, fontSize = 14.sp)
-        GoldButton("إيه، امسح الكل", Modifier.fillMaxWidth()) { st.confirmAll = false; doAct("blank") }
-        GhostButton("لا، نختار", Modifier.fillMaxWidth()) { st.confirmAll = false }
+        Text("مسح كل النصوص؟", fontWeight = FontWeight.Bold, fontSize = 19.sp)
+        Text("لم تختر أي كلمة لإبقائها، فسيصدر النموذج بخطوطه وجداوله فقط", color = Sub, fontSize = 14.sp)
+        GoldButton("نعم، مسح الكل", Modifier.fillMaxWidth()) { st.confirmAll = false; doAct("blank") }
+        GhostButton("لا، سأختار", Modifier.fillMaxWidth()) { st.confirmAll = false }
     }
     EditSheetAndLeave(st)
 }
@@ -332,10 +332,10 @@ private val states = HashMap<String, EditorState>()
 @Composable private fun EditSheetAndLeave(st: EditorState) {
     EditSheet(st)
     Sheet(st.leaving, { st.leaving = false }) {
-        Text("تطلع من غير ما تحفظ؟", fontWeight = FontWeight.Bold, fontSize = 19.sp)
-        Text("غيّرت ${st.changed()}، والتعديلات تقعد هنا لين تقفل التطبيق", color = Sub, fontSize = 14.sp)
-        GoldButton("كمّل التعديل", Modifier.fillMaxWidth()) { st.leaving = false }
-        GhostButton("اطلع", Modifier.fillMaxWidth()) { st.leaving = false; Nav.back() }
+        Text("الخروج دون حفظ؟", fontWeight = FontWeight.Bold, fontSize = 19.sp)
+        Text("عدد التعديلات: ${st.changed()}، وتبقى هنا حتى إغلاق التطبيق", color = Sub, fontSize = 14.sp)
+        GoldButton("متابعة التعديل", Modifier.fillMaxWidth()) { st.leaving = false }
+        GhostButton("خروج", Modifier.fillMaxWidth()) { st.leaving = false; Nav.back() }
     }
 }
 
@@ -349,11 +349,11 @@ private fun actOf(st: EditorState, id: String, blank: Boolean): (String) -> Unit
             runCatching {
                 if (act == "blank") {
                     val n = Store.blankWords(t) { a, b -> snap[Blank.key(a, b)] == true }
-                    states.remove(id + blank); Nav.replace(Scr.Edit(n.id)); Nav.say("انحفظ «${n.name}» في نماذجك")
+                    states.remove(id + blank); Nav.replace(Scr.Edit(n.id)); Nav.say("حُفظ «${n.name}» في نماذجك")
                 } else {
                     val o = Store.make(t, edits, sw); Nav.go(Scr.Result(o.id))
                 }
-            }.onFailure { if (it !is kotlinx.coroutines.CancellationException) Nav.say(it.message ?: "ما قدرناش نحفظوا", true) }
+            }.onFailure { if (it !is kotlinx.coroutines.CancellationException) Nav.say(it.message ?: "تعذّر الحفظ", true) }
         } finally { st.busy = false } }
     }
 }
@@ -367,24 +367,24 @@ private fun actOf(st: EditorState, id: String, blank: Boolean): (String) -> Unit
             Column(Modifier.weight(1f)) {
                 Text(when (st.mode) { Mode.BLANK -> "تفريغ النموذج"; else -> t.name }, fontWeight = FontWeight.Bold, fontSize = 19.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(when (st.mode) {
-                    Mode.BLANK -> "المس الكلمة اللي تبيها تقعد، والباقي يتمسح"
-                    Mode.LIST -> "كل نصوص النموذج، عدّل اللي تبيه"
-                    Mode.VIEW -> when { st.live -> "فوق الأصل، تحت المخرج وهو يتعدّل"; st.picking -> "المس الكلمات اللي تبي تبدّلها"; st.adding -> "اضغط على كلام ما عليهش إطار، ولا مكان فاضي"; else -> "المس أي نص وغيّره" }
+                    Mode.BLANK -> "المس الكلمات التي تريد إبقاءها، ويُمسح الباقي"
+                    Mode.LIST -> "كل نصوص النموذج، عدّل ما تريد"
+                    Mode.VIEW -> when { st.live -> "الأصل في الأعلى، والنتيجة المباشرة في الأسفل"; st.picking -> "المس الكلمات التي تريد استبدالها"; st.adding -> "اضغط على نص بلا إطار، أو على مكان فارغ"; else -> "المس أي نص لتغييره" }
                 }, color = Sub, fontSize = 13.sp)
             }
             if (t.pages.size > 1 && st.mode != Mode.LIST) {
-                RoundIcon(Icons.Rounded.ChevronRight, "الصفحة اللي قبل", if (st.page > 0) Gold else Mute, 38.dp) { if (st.page > 0) st.page-- }
+                RoundIcon(Icons.Rounded.ChevronRight, "الصفحة السابقة", if (st.page > 0) Gold else Mute, 38.dp) { if (st.page > 0) st.page-- }
                 Text("${st.page + 1}/${t.pages.size}", Modifier.padding(horizontal = 6.dp), color = Sub, fontSize = 13.sp)
-                RoundIcon(Icons.Rounded.ChevronLeft, "الصفحة الجاية", if (st.page < t.pages.size - 1) Gold else Mute, 38.dp) { if (st.page < t.pages.size - 1) st.page++ }
+                RoundIcon(Icons.Rounded.ChevronLeft, "الصفحة التالية", if (st.page < t.pages.size - 1) Gold else Mute, 38.dp) { if (st.page < t.pages.size - 1) st.page++ }
             }
         }
         if (st.mode == Mode.BLANK) {
             // فوق: كم كلمة، كم تقعد، كم تتمسح
             val keys = st.wordKeys(); val er = keys.count { st.wErase[it] == true }
             Spacer(Modifier.height(10.dp))
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Card).padding(10.dp).semantics(mergeDescendants = true) { contentDescription = "عدّاد التفريغ: ${keys.size} كلمة، ${keys.size - er} تقعد، $er تتمسح" },
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Card).padding(10.dp).semantics(mergeDescendants = true) { contentDescription = "عدّاد التفريغ: ${keys.size} كلمة، ${keys.size - er} تبقى، $er تُمسح" },
                 horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Pill("${keys.size} كلمة", Gold); Pill("${keys.size - er} تقعد ✓", Green); Pill("$er تتمسح", Alarm)
+                Pill("${keys.size} كلمة", Gold); Pill("${keys.size - er} تبقى ✓", Green); Pill("$er تُمسح", Alarm)
             }
         }
         if (t.kind != Kind.DOCX && st.mode != Mode.BLANK && !st.picking) {
@@ -493,12 +493,12 @@ private fun actOf(st: EditorState, id: String, blank: Boolean): (String) -> Unit
                 drawRoundRect(col, tl, sz, CornerRadius(4.dp.toPx()), style = Stroke(if (it == st.sel || e != null) 2.2.dp.toPx() else 1.2.dp.toPx()))
             }
         }
-        if (img == null) Box(Modifier.align(Alignment.Center)) { Text("نجهزوا الصفحة…", color = Sub) }
+        if (img == null) Box(Modifier.align(Alignment.Center)) { Text("يجري تجهيز الصفحة…", color = Sub) }
         if (st.mode == Mode.VIEW && !st.picking) {
             Row(Modifier.align(Alignment.BottomStart).padding(12.dp).clip(CircleShape).background(if (st.adding) GoldBrush else androidx.compose.ui.graphics.SolidColor(Card2))
-                .border(1.dp, Gold.copy(alpha = .5f), CircleShape).press(desc = "زيد نص في خانة فاضية") { st.adding = !st.adding }.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                .border(1.dp, Gold.copy(alpha = .5f), CircleShape).press(desc = "إضافة نص في خانة فارغة") { st.adding = !st.adding }.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.Add, null, Modifier.size(20.dp), tint = if (st.adding) Night else Gold); Spacer(Modifier.width(6.dp))
-                Text(if (st.adding) "اضغط المكان" else "زيد نص", color = if (st.adding) Night else Gold, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                Text(if (st.adding) "اضغط على المكان" else "إضافة نص", color = if (st.adding) Night else Gold, fontWeight = FontWeight.Bold, fontSize = 14.sp)
             }
         }
     }
@@ -512,13 +512,13 @@ private fun actOf(st: EditorState, id: String, blank: Boolean): (String) -> Unit
             val v = st.current(it); val edited = st.edits.containsKey(it.id)
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Card).border(1.dp, if (edited) Green.copy(alpha = .6f) else Edge, RoundedCornerShape(16.dp)).padding(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Pill(when { it.added -> "خانة زدتها"; it.role == Role.LABEL -> "عنوان"; it.role == Role.VALUE -> "قيمة"; else -> "نص" }, when { it.added -> Blue; it.role == Role.VALUE -> Gold; else -> Sub })
+                    Pill(when { it.added -> "خانة مضافة"; it.role == Role.LABEL -> "عنوان"; it.role == Role.VALUE -> "قيمة"; else -> "نص" }, when { it.added -> Blue; it.role == Role.VALUE -> Gold; else -> Sub })
                     if (st.tpl.pages.size > 1) { Spacer(Modifier.width(6.dp)); Text("صفحة ${it.page + 1}", color = Mute, fontSize = 12.sp) }
                     Spacer(Modifier.weight(1f))
-                    if (edited) Text("رجّع", Modifier.press(desc = "رجّع ${it.text}") { st.revert(it.id) }.padding(4.dp), color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    if (edited) Text("استعادة", Modifier.press(desc = "استعادة ${it.text}") { st.revert(it.id) }.padding(4.dp), color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     if (st.tpl.kind != Kind.DOCX) { Spacer(Modifier.width(6.dp)); Icon(Icons.Rounded.Tune, "خط وحجم ${it.text}", Modifier.size(22.dp).press { st.sel = it }, tint = Gold) }
                 }
-                if (edited && !it.added) Text("كان: ${it.text}", color = Mute, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (edited && !it.added) Text("السابق: ${it.text}", color = Mute, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Field(v, { nv -> val e = st.edits[it.id]; st.apply(it, nv, e?.font, e?.scale ?: 1f) }, "النص", Modifier.padding(top = 6.dp), single = st.tpl.kind != Kind.DOCX)
             }
         }
@@ -530,29 +530,29 @@ private fun actOf(st: EditorState, id: String, blank: Boolean): (String) -> Unit
     Column(Modifier.fillMaxWidth().background(Color(0xFF0C111B)).navigationBarsPadding().imePadding().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (st.undoN > 0 || st.redoN > 0) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
             GhostButton(if (st.undoN > 0) "تراجع (${st.undoN})" else "تراجع", Modifier.weight(1f), Icons.Rounded.Undo, st.undoN > 0, height = 44.dp) { st.undo() }
-            GhostButton(if (st.redoN > 0) "رجّع (${st.redoN})" else "رجّع", Modifier.weight(1f), Icons.Rounded.Redo, st.redoN > 0, height = 44.dp) { st.redo() }
+            GhostButton(if (st.redoN > 0) "إعادة (${st.redoN})" else "إعادة", Modifier.weight(1f), Icons.Rounded.Redo, st.redoN > 0, height = 44.dp) { st.redo() }
         }
         if (st.mode == Mode.BLANK) {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Choice("خلّي العناوين", st.titlesKept()) { st.keepTitles() }
-                Choice("امسح الكل", st.wordKeys().all { st.wErase[it] == true }) { st.eraseAll() }
-                Choice("رجّع زي الأول", st.isDefault()) { st.resetAll() }
+                Choice("إبقاء العناوين", st.titlesKept()) { st.keepTitles() }
+                Choice("مسح الكل", st.wordKeys().all { st.wErase[it] == true }) { st.eraseAll() }
+                Choice("إعادة الضبط", st.isDefault()) { st.resetAll() }
             }
             val keys = st.wordKeys(); val n = keys.count { st.wErase[it] == true }
-            GoldButton(if (n == 0) "المس الكلمات اللي تتمسح" else "فرّغه · تتمسح ${countWord(n, "كلمة وحدة", "كلمتين", "كلمات", "كلمة")}", Modifier.fillMaxWidth(), Icons.Rounded.CleaningServices, n > 0, st.busy) {
+            GoldButton(if (n == 0) "المس الكلمات المراد مسحها" else "تفريغ · مسح ${countWord(n, "كلمة واحدة", "كلمتين", "كلمات", "كلمة")}", Modifier.fillMaxWidth(), Icons.Rounded.CleaningServices, n > 0, st.busy) {
                 if (n == keys.size) st.confirmAll = true else act("blank")
             }
-            Text("لمسة على الكلمة تخليها تقعد، ولمسة ثانية ترجّعها للمسح", Modifier.fillMaxWidth(), color = Mute, fontSize = 12.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            Text("المس الكلمة لإبقائها، والمسها مجددًا لمسحها", Modifier.fillMaxWidth(), color = Mute, fontSize = 12.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         } else {
             if (st.mode == Mode.VIEW && st.tpl.kind != Kind.DOCX)
-                GhostButton("حدد كلمات وبدّلها", Modifier.fillMaxWidth(), Icons.Rounded.AutoFixHigh, height = 46.dp) { st.startPick() }
+                GhostButton("تحديد كلمات واستبدالها", Modifier.fillMaxWidth(), Icons.Rounded.AutoFixHigh, height = 46.dp) { st.startPick() }
             val n = st.changed()
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(.9f)) {
-                    Text(if (n == 0) "ما غيّرت شي لسه" else "غيّرت ${countWord(n, "نص واحد", "نصين", "نصوص", "نص")}", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = if (n == 0) Sub else Green)
-                    Text("الأصل يقعد زي ما هو", color = Mute, fontSize = 12.sp)
+                    Text(if (n == 0) "لا توجد تعديلات بعد" else "عدّلت ${countWord(n, "نصًا واحدًا", "نصين", "نصوص", "نصًا")}", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = if (n == 0) Sub else Green)
+                    Text("يبقى الأصل كما هو", color = Mute, fontSize = 12.sp)
                 }
-                GoldButton("احفظ نسخة جديدة", Modifier.weight(1.4f), Icons.Rounded.Check, n > 0, st.busy, 52.dp) { act("make") }
+                GoldButton("حفظ نسخة جديدة", Modifier.weight(1.4f), Icons.Rounded.Check, n > 0, st.busy, 52.dp) { act("make") }
             }
         }
     }
@@ -601,45 +601,45 @@ private fun actOf(st: EditorState, id: String, blank: Boolean): (String) -> Unit
     Sheet(it != null, { cancel() }) {
         if (item == null) return@Sheet
         if (picking) { FontPicker(st, item, text.ifEmpty { item.text }, font, { font = it; picking = false }) { picking = false }; return@Sheet }
-        Text(if (item.added) "خانة جديدة" else "عدّل النص", fontWeight = FontWeight.Bold, fontSize = 20.sp)
+        Text(if (item.added) "خانة جديدة" else "تعديل النص", fontWeight = FontWeight.Bold, fontSize = 20.sp)
         if (!item.added) {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
                 Column(Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(Card).border(1.dp, Edge, RoundedCornerShape(16.dp)).padding(12.dp)) {
-                    Text("الموجود", color = Sub, fontSize = 12.sp); Text(item.text, fontSize = 20.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text("الحالي", color = Sub, fontSize = 12.sp); Text(item.text, fontSize = 20.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
                 Icon(Icons.Rounded.ArrowBack, null, tint = Gold)
                 Column(Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(Color(0xFF1F1A10)).border(1.5.dp, Gold, RoundedCornerShape(16.dp)).padding(12.dp)) {
-                    Text("الجديد", color = Gold, fontSize = 12.sp); Text(text.ifEmpty { "(يتمسح)" }, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = if (text.isEmpty()) Alarm else GoldLight, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text("الجديد", color = Gold, fontSize = 12.sp); Text(text.ifEmpty { "(سيُمسح)" }, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = if (text.isEmpty()) Alarm else GoldLight, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
-        Field(text, { text = it }, if (item.added) "اكتب اللي يتعبّى هني" else "النص الجديد", focus = focus, single = st.tpl.kind != Kind.DOCX) { done() }
+        Field(text, { text = it }, if (item.added) "اكتب النص المطلوب هنا" else "النص الجديد", focus = focus, single = st.tpl.kind != Kind.DOCX) { done() }
         LaunchedEffect(item.id) { delay(250); runCatching { focus.requestFocus() } }
         if (st.tpl.kind != Kind.DOCX) {
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Card).border(1.dp, Edge, RoundedCornerShape(14.dp))
-                .press(desc = "غيّر الخط") { picking = true }.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                .press(desc = "تغيير الخط") { picking = true }.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(if (font == null) "الخط · تلقائي" else "الخط", color = Sub, fontSize = 12.sp)
                     Text(Fonts.get(font ?: item.font).label, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Box(Modifier.size(22.dp).clip(RoundedCornerShape(6.dp)).background(Color(item.ink)).border(1.dp, Edge, RoundedCornerShape(6.dp)))
-                Text("نفس اللون", color = Sub, fontSize = 12.sp, modifier = Modifier.padding(start = 6.dp, end = 10.dp))
-                Text("غيّر", color = Gold, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                Text("اللون نفسه", color = Sub, fontSize = 12.sp, modifier = Modifier.padding(start = 6.dp, end = 10.dp))
+                Text("تغيير", color = Gold, fontWeight = FontWeight.Bold, fontSize = 14.sp)
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("الحجم", color = Sub, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                RoundIcon(Icons.Rounded.Remove, "صغّر الخط", Gold, 38.dp) { scale = max(.5f, scale - .05f) }
+                RoundIcon(Icons.Rounded.Remove, "تصغير الخط", Gold, 38.dp) { scale = max(.5f, scale - .05f) }
                 Text("${(scale * 100).roundToInt()}٪", Modifier.width(64.dp), fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                RoundIcon(Icons.Rounded.Add, "كبّر الخط", Gold, 38.dp) { scale = min(2f, scale + .05f) }
+                RoundIcon(Icons.Rounded.Add, "تكبير الخط", Gold, 38.dp) { scale = min(2f, scale + .05f) }
             }
-            Text(if (font == null && scale == 1f && !hasArabic(text)) "الأرقام اللي موجودة في الورقة تتنسخ من نفسها، باش تطلع مطابقة" else "نفس الحجم واللون ومكان الكتابة، بأقرب خط للأصل",
+            Text(if (font == null && scale == 1f && !hasArabic(text)) "تُنسخ الأرقام الموجودة في الورقة نفسها لتظهر مطابقة" else "بالحجم واللون ومكان الكتابة نفسها، وبأقرب خط إلى الأصل",
                 color = Mute, fontSize = 12.sp, lineHeight = 17.sp)
         }
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
-            if (item.added) GhostButton("احذف الخانة", Modifier.weight(1f), Icons.Rounded.DeleteOutline, color = Alarm) { st.removeField(item); st.sel = null }
-            else if (st.edits.containsKey(item.id)) GhostButton("رجّع للأصل", Modifier.weight(1f), Icons.Rounded.Undo) { st.revert(item.id); st.sel = null }
-            else GhostButton("امسحه", Modifier.weight(1f), Icons.Rounded.Backspace, color = Alarm) { text = ""; done() }
-            GoldButton("طبّق", Modifier.weight(1.3f), Icons.Rounded.Check) { done() }
+            if (item.added) GhostButton("حذف الخانة", Modifier.weight(1f), Icons.Rounded.DeleteOutline, color = Alarm) { st.removeField(item); st.sel = null }
+            else if (st.edits.containsKey(item.id)) GhostButton("استعادة الأصل", Modifier.weight(1f), Icons.Rounded.Undo) { st.revert(item.id); st.sel = null }
+            else GhostButton("مسح", Modifier.weight(1f), Icons.Rounded.Backspace, color = Alarm) { text = ""; done() }
+            GoldButton("تطبيق", Modifier.weight(1.3f), Icons.Rounded.Check) { done() }
         }
     }
 }
@@ -659,18 +659,18 @@ private fun actOf(st: EditorState, id: String, blank: Boolean): (String) -> Unit
                 val res = withContext(Dispatchers.IO) { us.map { Fonts.addUser(Store.app, it) } }
                 val ok = res.filterIsInstance<Fonts.Added.Ok>().flatMap { it.faces }
                 val bad = res.filterIsInstance<Fonts.Added.Bad>()
-                if (ok.isEmpty()) { Nav.say(bad.firstOrNull()?.why ?: "ما تزادش شي", true); return@launch }
+                if (ok.isEmpty()) { Nav.say(bad.firstOrNull()?.why ?: "لم يُضف أي خط", true); return@launch }
                 val n = withContext(Dispatchers.Default) { st.rematch(ok) }
-                Nav.say(when { n > 0 -> "تزاد ${countWord(ok.size, "خط واحد", "خطين", "خطوط", "خط")}، وطابق ${countWord(n, "نص واحد", "نصين", "نصوص", "نص")} في الورقة"
-                    else -> "تزاد ${countWord(ok.size, "خط واحد", "خطين", "خطوط", "خط")}. تلقاه فوق في «خطوطك»" })
+                Nav.say(when { n > 0 -> "أُضيف ${countWord(ok.size, "خط واحد", "خطان", "خطوط", "خطًا")}، والمطابق في الورقة: ${countWord(n, "نص واحد", "نصان", "نصوص", "نصًا")}"
+                    else -> "أُضيف ${countWord(ok.size, "خط واحد", "خطان", "خطوط", "خطًا")} إلى «خطوطك» في الأعلى" })
                 if (ok.size == 1 && ok[0].arabic == hasArabic(sample)) pick(ok[0].key)
             } finally { busy = false }
         }
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text("اختار الخط", fontWeight = FontWeight.Bold, fontSize = 20.sp)
-            Text("الحجم واللون والمكان يقعدوا زي الأصل", color = Sub, fontSize = 12.sp)
+            Text("اختيار الخط", fontWeight = FontWeight.Bold, fontSize = 20.sp)
+            Text("يبقى الحجم واللون والمكان كالأصل", color = Sub, fontSize = 12.sp)
         }
         Box(Modifier.size(24.dp).clip(RoundedCornerShape(7.dp)).background(Color(item.ink)).border(1.dp, Edge, RoundedCornerShape(7.dp)))
     }
@@ -679,9 +679,9 @@ private fun actOf(st: EditorState, id: String, blank: Boolean): (String) -> Unit
     LazyColumn(Modifier.fillMaxWidth().heightIn(max = 400.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         item { FontRow(null, "تلقائي · ${Fonts.get(item.font).label}", Fonts.get(item.font), sample, null, cur == null) { pick(null) } }
         val nr = near
-        if (nr == null) item { Text("نقارن الخطوط بالكلام اللي في الورقة…", color = Mute, fontSize = 12.sp, modifier = Modifier.padding(6.dp)) }
+        if (nr == null) item { Text("تجري مقارنة الخطوط بنص الورقة…", color = Mute, fontSize = 12.sp, modifier = Modifier.padding(6.dp)) }
         else if (nr.isNotEmpty()) {
-            item { Text("الأقرب لهالكلام", color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp)) }
+            item { Text("الأقرب إلى هذا النص", color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp)) }
             items(nr, key = { "n" + it.first.key }) { (f, pc) -> FontRow(f.key, f.label, f, sample, pc, cur == f.key) { pick(f.key) } }
         }
         if (mine.isNotEmpty()) {
@@ -692,10 +692,10 @@ private fun actOf(st: EditorState, id: String, blank: Boolean): (String) -> Unit
         items(ok.filter { !it.user }, key = { "a" + it.key }) { f -> FontRow(f.key, f.label, f, sample, null, cur == f.key) { pick(f.key) } }
     }
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
-        GhostButton("زيد خط من هاتفك", Modifier.weight(1.3f), Icons.Rounded.Add, busy = busy) { add.launch(arrayOf("font/*", "application/x-font-ttf", "application/x-font-otf", "application/vnd.ms-opentype", "application/octet-stream")) }
+        GhostButton("إضافة خط من الهاتف", Modifier.weight(1.3f), Icons.Rounded.Add, busy = busy) { add.launch(arrayOf("font/*", "application/x-font-ttf", "application/x-font-otf", "application/vnd.ms-opentype", "application/octet-stream")) }
         GoldButton("رجوع", Modifier.weight(1f), Icons.Rounded.ArrowForward) { back() }
     }
-    Text("خطوط وورد زي Simplified Arabic موجودة في الكمبيوتر (مجلد Fonts). انسخ ملفها للهاتف وزيده مرة وحدة، ويقعد في التطبيق بس", color = Mute, fontSize = 11.sp, lineHeight = 15.sp)
+    Text("خطوط Word مثل Simplified Arabic موجودة في الحاسوب (مجلد Fonts). انسخ ملف الخط إلى الهاتف وأضفه مرة واحدة، ويبقى داخل التطبيق فقط", color = Mute, fontSize = 11.sp, lineHeight = 15.sp)
 }
 
 @Composable private fun FontRow(key: String?, label: String, f: Face, sample: String, pc: Int?, on: Boolean, click: () -> Unit) {

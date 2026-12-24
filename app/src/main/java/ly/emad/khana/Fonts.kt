@@ -116,15 +116,15 @@ object Fonts {
         init(c)
         val name = runCatching { c.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } }.getOrNull() ?: uri.lastPathSegment?.substringAfterLast('/') ?: "font.ttf"
         val ext = name.substringAfterLast('.', "").lowercase()
-        if (ext !in setOf("ttf", "otf", "ttc")) return Added.Bad("هذا مش ملف خط. اختار ملف ينتهي بـ ttf أو otf")
+        if (ext !in setOf("ttf", "otf", "ttc")) return Added.Bad("هذا ليس ملف خط. اختر ملفًا ينتهي بـ ttf أو otf")
         val safe = name.replace(Regex("[^A-Za-z0-9._\\u0600-\\u06FF-]"), "_")
         val dst = java.io.File(userDir(), safe)
         if (all.any { it.user && it.file == dst.path }) return Added.Ok(all.filter { it.user && it.file == dst.path })
         val tmp = java.io.File(userDir(), ".$safe.tmp")
-        runCatching { c.contentResolver.openInputStream(uri)!!.use { i -> tmp.outputStream().use { o -> i.copyTo(o) } } }.onFailure { tmp.delete(); return Added.Bad("ما قدرتش نقرا الملف") }
-        if (tmp.length() < 1000) { tmp.delete(); return Added.Bad("الملف فاضي ولا ناقص") }
+        runCatching { c.contentResolver.openInputStream(uri)!!.use { i -> tmp.outputStream().use { o -> i.copyTo(o) } } }.onFailure { tmp.delete(); return Added.Bad("تعذّرت قراءة الملف") }
+        if (tmp.length() < 1000) { tmp.delete(); return Added.Bad("الملف فارغ أو ناقص") }
         tmp.renameTo(dst)
-        val f = runCatching { userFace(dst) }.getOrNull() ?: run { dst.delete(); return Added.Bad("الملف هذا خربان ولا مش خط") }
+        val f = runCatching { userFace(dst) }.getOrNull() ?: run { dst.delete(); return Added.Bad("هذا الملف تالف أو ليس خطًا") }
         all += f; version++
         return Added.Ok(listOf(f))
     }

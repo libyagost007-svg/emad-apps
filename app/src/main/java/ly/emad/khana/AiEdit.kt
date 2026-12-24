@@ -24,7 +24,7 @@ object AiEdit {
     }
 
     fun free(t: Template, s: Swap, words: List<BWord>, src: Bitmap, key: String?): Done {
-        if (s.text.isBlank()) return Done(s, "تتمسح، ما تحتاجش جيمناي", true)
+        if (s.text.isBlank()) return Done(s, "ستُمسح، ولا حاجة إلى جيمناي", true)
         val r = Gemini.stripRect(t, s, words, src) ?: throw GeminiApi.Fail.Garbled
         val strip = crop(src, r)
         val look = GeminiApi.look(key, strip, s.old)
@@ -35,7 +35,7 @@ object AiEdit {
         // المراجعة: جيمناي يقارن الشريط قبل وبعد، ونصلّحوا مرة وحدة
         fun render(x: Swap) = crop(Render.page(src, t.items.filter { i -> i.page == s.page }, emptyMap(), emptyList(), swaps = listOf(x)), r)
         val rev = runCatching { GeminiApi.review(key, strip, render(sw), s.old, s.text) }.getOrNull()
-        var note = "جيمناي حدد الخط: ${f.label.substringBefore(" ·")}"
+        var note = "حدد جيمناي الخط: ${f.label.substringBefore(" ·")}"
         if (rev != null) {
             var sc = sw.scale
             if (rev.size == "bigger") sc *= 1.07f else if (rev.size == "smaller") sc *= .94f
@@ -43,7 +43,7 @@ object AiEdit {
             val fixed = rev.size != "ok" || rev.weight != "ok"
             sw = sw.copy(font = f.key, scale = sc.coerceIn(.6f, 1.6f))
             note += if (rev.match >= 0) " · مطابق ${rev.match}%" else ""
-            if (fixed) note += " · صلّحنا ${listOfNotNull(if (rev.size != "ok") "الحجم" else null, if (rev.weight != "ok") "السماكة" else null).joinToString(" و")}"
+            if (fixed) note += " · صُحّح ${listOfNotNull(if (rev.size != "ok") "الحجم" else null, if (rev.weight != "ok") "السماكة" else null).joinToString(" و")}"
         }
         return Done(sw, note, true)
     }
@@ -59,6 +59,6 @@ object AiEdit {
         val want = norm(s.text)
         val ok = if (want.isEmpty()) read.all { norm(it).count { ch -> ch.isLetterOrDigit() } <= 1 }
             else read.any { x -> val g = norm(x); g.contains(want) || dist(g, want) <= max(1, want.length / 4) }
-        return Done(s.copy(patch = f.path, rect = r), if (ok) "جيمناي رسمها، وقريناها: «${s.text}»" else "جيمناي رسمها، بس قريناها «${read.firstOrNull { it.isNotBlank() } ?: "فاضية"}». شوفها قبل ما تطبّق", ok)
+        return Done(s.copy(patch = f.path, rect = r), if (ok) "رسمها جيمناي، وقُرئت: «${s.text}»" else "رسمها جيمناي، لكنها قُرئت: «${read.firstOrNull { it.isNotBlank() } ?: "فارغة"}». راجعها قبل التطبيق", ok)
     }
 }

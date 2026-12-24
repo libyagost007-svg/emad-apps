@@ -162,4 +162,5 @@ object Thumbs {
     }
 }
 
-fun countWord(n: Int, one: String, two: String, few: String, many: String) = when { n == 1 -> one; n == 2 -> two; n in 3..10 -> "$n $few"; else -> "$n $many" }
+/** عدد مع معدوده بالفصحى: many منصوب («نصًا») من 11 إلى 99، ومن غير تنوين مع 0 و100. */
+fun countWord(n: Int, one: String, two: String, few: String, many: String) = when { n == 1 -> one; n == 2 -> two; n % 100 in 3..10 -> "$n $few"; n % 100 in 11..99 -> "$n $many"; else -> "$n ${many.removeSuffix("ًا")}" }

@@ -52,7 +52,7 @@ import java.util.Locale
 
 fun ago(t: Long): String {
     val d = (System.currentTimeMillis() - t) / 60000
-    return when { d < 1 -> "توا"; d < 60 -> "قبل $d دقيقة"; d < 24 * 60 -> "اليوم ${SimpleDateFormat("HH:mm", Locale.US).format(Date(t))}"; d < 48 * 60 -> "أمس"; else -> SimpleDateFormat("d/M/yyyy", Locale.US).format(Date(t)) }
+    return when { d < 1 -> "الآن"; d < 60 -> "قبل ${countWord(d.toInt(), "دقيقة واحدة", "دقيقتين", "دقائق", "دقيقة")}"; d < 24 * 60 -> "اليوم ${SimpleDateFormat("HH:mm", Locale.US).format(Date(t))}"; d < 48 * 60 -> "أمس"; else -> SimpleDateFormat("d/M/yyyy", Locale.US).format(Date(t)) }
 }
 
 fun kindName(k: Kind) = when (k) { Kind.IMAGE -> "صورة"; Kind.PDF -> "PDF"; Kind.DOCX -> "Word" }
@@ -82,18 +82,18 @@ fun kindName(k: Kind) = when (k) { Kind.IMAGE -> "صورة"; Kind.PDF -> "PDF"; 
 @Composable private fun Templates() {
     var menu by remember { mutableStateOf<Template?>(null) }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { Title("نماذجي", "نماذجك اللي صممتها، تعبّيها وتعدّلها من التلفون") }
+        item { Title("نماذجي", "نماذجك التي صممتها، املأها وعدّلها من الهاتف") }
         item { NanoCard() }
         item { Spacer(Modifier.height(4.dp)); GoldButton("نموذج جديد", Modifier.fillMaxWidth(), Icons.Rounded.Add) { Pick.open = true } }
-        if (Store.templates.isEmpty()) item { Empty(Icons.Rounded.Description, "ما عندكش نماذج لسه", "صوّر نموذجك ولا اختار صورة ولا PDF ولا Word، ونفككوه لك نص يتعدّل") }
+        if (Store.templates.isEmpty()) item { Empty(Icons.Rounded.Description, "لا توجد نماذج بعد", "صوّر نموذجك أو اختر صورة أو ملف PDF أو Word، وسنحوّله إلى نصوص قابلة للتعديل") }
         else item { Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("النماذج المحفوظة", fontWeight = FontWeight.Bold, fontSize = 17.sp, modifier = Modifier.weight(1f)); Text(countWord(Store.templates.size, "نموذج واحد", "نموذجين", "نماذج", "نموذج"), color = Mute, fontSize = 13.sp)
+            Text("النماذج المحفوظة", fontWeight = FontWeight.Bold, fontSize = 17.sp, modifier = Modifier.weight(1f)); Text(countWord(Store.templates.size, "نموذج واحد", "نموذجان", "نماذج", "نموذجًا"), color = Mute, fontSize = 13.sp)
         } }
         items(Store.templates, key = { it.id }) { t -> TemplateCard(t, { Store.touch(t); Nav.go(Scr.Edit(t.id)) }, { menu = t }) }
         item {
             Row(Modifier.fillMaxWidth().padding(top = 6.dp).panel(18.dp).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.Lock, null, Modifier.size(22.dp), tint = Gold); Spacer(Modifier.width(12.dp))
-                Column { Text("الأصل ما يتغيرش أبدًا", fontWeight = FontWeight.Bold, fontSize = 15.sp); Text("كل تعديل يطلع نسخة جديدة في «المخرجات»، وكل شي داخل تلفونك من غير إنترنت", color = Sub, fontSize = 13.sp, lineHeight = 19.sp) }
+                Column { Text("الأصل لا يتغيّر أبدًا", fontWeight = FontWeight.Bold, fontSize = 15.sp); Text("كل تعديل يُنشئ نسخة جديدة في «المخرجات»، وكل شيء داخل هاتفك دون إنترنت", color = Sub, fontSize = 13.sp, lineHeight = 19.sp) }
             }
         }
     }
@@ -108,11 +108,11 @@ fun kindName(k: Kind) = when (k) { Kind.IMAGE -> "صورة"; Kind.PDF -> "PDF"; 
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(t.name, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text("${kindName(t.kind)} · ${countWord(t.items.size, "نص واحد", "نصين", "نصوص", "نص")} · ${ago(t.used)}", color = Sub, fontSize = 12.5.sp)
+            Text("${kindName(t.kind)} · ${countWord(t.items.size, "نص واحد", "نصان", "نصوص", "نصًا")} · ${ago(t.used)}", color = Sub, fontSize = 12.5.sp)
         }
         RoundIcon(Icons.Rounded.MoreVert, "خيارات ${t.name}", Sub, 36.dp, more)
         Spacer(Modifier.width(8.dp))
-        Box(Modifier.clip(RoundedCornerShape(13.dp)).background(GoldBrush).press(desc = "عدّل ${t.name}", onClick = open).padding(horizontal = 16.dp, vertical = 9.dp)) { Text("عدّل", color = Night, fontWeight = FontWeight.Bold, fontSize = 14.sp) }
+        Box(Modifier.clip(RoundedCornerShape(13.dp)).background(GoldBrush).press(desc = "تعديل ${t.name}", onClick = open).padding(horizontal = 16.dp, vertical = 9.dp)) { Text("تعديل", color = Night, fontWeight = FontWeight.Bold, fontSize = 14.sp) }
     }
 }
 
@@ -133,13 +133,13 @@ fun kindName(k: Kind) = when (k) { Kind.IMAGE -> "صورة"; Kind.PDF -> "PDF"; 
         Text(tt.name, fontWeight = FontWeight.Bold, fontSize = 19.sp)
         if (rename) {
             Field(name, { name = it }, "اسم النموذج")
-            GoldButton("احفظ الاسم", Modifier.fillMaxWidth()) { Store.rename(tt, name); rename = false; close() }
+            GoldButton("حفظ الاسم", Modifier.fillMaxWidth()) { Store.rename(tt, name); rename = false; close() }
         } else {
-            MenuRow(Icons.Rounded.Edit, "عدّل وطلّع نسخة") { close(); Store.touch(tt); Nav.go(Scr.Edit(tt.id)) }
-            MenuRow(Icons.Rounded.CleaningServices, "فرّغه (امسح البيانات وخلّي التصميم)") { close(); Nav.go(Scr.Edit(tt.id, blank = true)) }
-            MenuRow(Icons.Rounded.DriveFileRenameOutline, "غيّر الاسم") { rename = true }
-            if (!confirm) MenuRow(Icons.Rounded.DeleteOutline, "احذف النموذج", Alarm) { confirm = true }
-            else GoldButton("أكيد احذفه (النسخ اللي طلعت منه تقعد)", Modifier.fillMaxWidth()) { Store.delete(tt); close(); Nav.say("انحذف «${tt.name}»") }
+            MenuRow(Icons.Rounded.Edit, "تعديل وإصدار نسخة") { close(); Store.touch(tt); Nav.go(Scr.Edit(tt.id)) }
+            MenuRow(Icons.Rounded.CleaningServices, "تفريغ (مسح البيانات وإبقاء التصميم)") { close(); Nav.go(Scr.Edit(tt.id, blank = true)) }
+            MenuRow(Icons.Rounded.DriveFileRenameOutline, "تغيير الاسم") { rename = true }
+            if (!confirm) MenuRow(Icons.Rounded.DeleteOutline, "حذف النموذج", Alarm) { confirm = true }
+            else GoldButton("تأكيد الحذف (تبقى النسخ الصادرة عنه)", Modifier.fillMaxWidth()) { Store.delete(tt); close(); Nav.say("حُذف «${tt.name}»") }
         }
     }
 }
@@ -177,9 +177,9 @@ fun kindName(k: Kind) = when (k) { Kind.IMAGE -> "صورة"; Kind.PDF -> "PDF"; 
 
 @Composable fun SourceSheet(open: Boolean, close: () -> Unit, pick: (String) -> Unit) {
     Sheet(open, close) {
-        Text("نموذج جديد", fontWeight = FontWeight.Bold, fontSize = 21.sp); Text("من وين تجيبه؟", color = Sub, fontSize = 14.sp)
-        val src = listOf(Triple("cam", "صوّره بالكاميرا", Icons.Rounded.PhotoCamera) to "يقص الحواف ويعدّل الورقة", Triple("img", "صورة من الاستوديو", Icons.Rounded.Image) to "JPG · PNG · سكرين شوت",
-            Triple("pdf", "ملف PDF", Icons.Rounded.PictureAsPdf) to "لين 10 صفحات", Triple("word", "ملف Word", Icons.Rounded.Article) to "DOCX، يتعدّل نصه مباشرة")
+        Text("نموذج جديد", fontWeight = FontWeight.Bold, fontSize = 21.sp); Text("اختر المصدر", color = Sub, fontSize = 14.sp)
+        val src = listOf(Triple("cam", "تصوير بالكاميرا", Icons.Rounded.PhotoCamera) to "مع قص الحواف وتعديل الورقة", Triple("img", "صورة من الاستوديو", Icons.Rounded.Image) to "JPG · PNG · لقطة شاشة",
+            Triple("pdf", "ملف PDF", Icons.Rounded.PictureAsPdf) to "حتى 10 صفحات", Triple("word", "ملف Word", Icons.Rounded.Article) to "DOCX، يُعدَّل نصه مباشرة")
         src.chunked(2).forEach { row ->
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
                 row.forEach { (t, n) -> val (k, title, ic) = t
@@ -191,14 +191,14 @@ fun kindName(k: Kind) = when (k) { Kind.IMAGE -> "صورة"; Kind.PDF -> "PDF"; 
                 }
             }
         }
-        Text("يرجعلك بنفس صيغته: الصورة صورة، والـ PDF ملف PDF، والـ Word ملف Word", color = GoldLight, fontSize = 13.sp, lineHeight = 19.sp, modifier = Modifier.padding(vertical = 4.dp))
+        Text("تصلك النتيجة بالصيغة نفسها: الصورة صورة، وPDF ملف PDF، وWord ملف Word", color = GoldLight, fontSize = 13.sp, lineHeight = 19.sp, modifier = Modifier.padding(vertical = 4.dp))
     }
 }
 
 @Composable private fun Outputs() {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { Title("المخرجات", "كل نسخة عدّلتها، والأصل محفوظ في «نماذجي»") }
-        if (Store.outputs.isEmpty()) item { Empty(Icons.Rounded.Download, "ما فيش نسخ لسه", "افتح نموذج، عدّل اللي تبيه، واضغط «احفظ نسخة جديدة»") }
+        if (Store.outputs.isEmpty()) item { Empty(Icons.Rounded.Download, "لا توجد نسخ بعد", "افتح نموذجًا، وعدّل ما تريد، ثم اضغط «حفظ نسخة جديدة»") }
         items(Store.outputs, key = { it.id }) { o ->
             val thumb = remember(o.id) { if (o.kind == Kind.DOCX) null else Thumbs.get(o.page(0)) }
             Row(Modifier.fillMaxWidth().panel(20.dp, o === Store.outputs.firstOrNull()).press(desc = "نسخة ${o.name}") { Nav.go(Scr.Result(o.id)) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -218,15 +218,15 @@ fun kindName(k: Kind) = when (k) { Kind.IMAGE -> "صورة"; Kind.PDF -> "PDF"; 
 @Composable fun ReadingScreen(s: Scr.Reading) {
     val c = LocalContext.current
     var err by remember { mutableStateOf<String?>(null) }
-    var prog by remember { mutableStateOf("نفتحوا الملف…") }
+    var prog by remember { mutableStateOf("يجري فتح الملف…") }
     val t = rememberInfiniteTransition(label = "scan"); val y by t.animateFloat(0f, 1f, infiniteRepeatable(tween(1600, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "y")
     LaunchedEffect(s) {
         runCatching {
-            Store.import(c, s.uri, s.name) { i, n -> prog = if (n > 1) "نقرا نصوص صفحة ${i + 1} من $n…" else "نقرا نصوص النموذج…" }
+            Store.import(c, s.uri, s.name) { i, n -> prog = if (n > 1) "تجري قراءة الصفحة ${i + 1} من $n…" else "تجري قراءة نصوص النموذج…" }
         }.onSuccess { tpl ->
             Nav.replace(Scr.Edit(tpl.id))
-            Nav.say(if (tpl.items.isEmpty()) "ما لقيناش نصوص واضحة، تقدر تزيد خانات بإيدك" else "لقينا ${countWord(tpl.items.size, "نص واحد", "نصين", "نصوص", "نص")} تتعدّل")
-        }.onFailure { e -> err = if (e is IllegalStateException || e is IllegalArgumentException) e.message ?: "صار خطأ وهو يقرا الملف" else "ما قدرناش نقروا الملف. جرّب تفتحه من «نموذج جديد» في خانة" }
+            Nav.say(if (tpl.items.isEmpty()) "لم نعثر على نصوص واضحة، ويمكنك إضافة الخانات يدويًا" else "جاهز للتعديل: ${countWord(tpl.items.size, "نص واحد", "نصان", "نصوص", "نصًا")}")
+        }.onFailure { e -> err = if (e is IllegalStateException || e is IllegalArgumentException) e.message ?: "حدث خطأ أثناء قراءة الملف" else "تعذّرت قراءة الملف. جرّب فتحه من «نموذج جديد» في خانة" }
     }
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Box(Modifier.width(210.dp).height(280.dp).clip(RoundedCornerShape(10.dp)).background(PaperC)) {
@@ -241,9 +241,9 @@ fun kindName(k: Kind) = when (k) { Kind.IMAGE -> "صورة"; Kind.PDF -> "PDF"; 
         }
         Spacer(Modifier.height(28.dp))
         if (err == null) {
-            Text(prog, fontWeight = FontWeight.Bold, fontSize = 19.sp); Text("كل شي داخل تلفونك، من غير إنترنت", color = Sub, fontSize = 14.sp)
+            Text(prog, fontWeight = FontWeight.Bold, fontSize = 19.sp); Text("كل شيء داخل هاتفك، دون إنترنت", color = Sub, fontSize = 14.sp)
         } else {
-            Text("ما قدرناش نفتحوه", fontWeight = FontWeight.Bold, fontSize = 19.sp, color = Alarm); Text(err!!, color = Sub, fontSize = 15.sp, textAlign = TextAlign.Center)
+            Text("تعذّر فتح الملف", fontWeight = FontWeight.Bold, fontSize = 19.sp, color = Alarm); Text(err!!, color = Sub, fontSize = 15.sp, textAlign = TextAlign.Center)
             Spacer(Modifier.height(20.dp)); GhostButton("رجوع", Modifier.fillMaxWidth()) { Nav.back() }
         }
     }
@@ -261,18 +261,18 @@ fun kindName(k: Kind) = when (k) { Kind.IMAGE -> "صورة"; Kind.PDF -> "PDF"; 
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Icon(Icons.Rounded.AutoAwesome, null, tint = Gold)
         Column(Modifier.weight(1f)) {
-            Text(when (s) { Nano.State.READY -> "جيمناي نانو شغّال"; Nano.State.DOWNLOADING -> "جيمناي نانو يتنزّل"; else -> "جيمناي نانو متاح لهاتفك" }, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            Text(when (s) { Nano.State.READY -> "جيمناي نانو يعمل"; Nano.State.DOWNLOADING -> "جيمناي نانو قيد التنزيل"; else -> "جيمناي نانو متاح لهاتفك" }, fontWeight = FontWeight.Bold, fontSize = 15.sp)
             Text(when (s) {
-                Nano.State.READY -> "يتعرف على نوع الخط من داخل هاتفك، من غير إنترنت ولا سيرفر"
-                Nano.State.DOWNLOADING -> if (got > 0) "نزل ${got / 1_000_000} ميغا، خلّي التطبيق مفتوح" else "يكمل بروحه، وبعدها يخدم من غير إنترنت"
-                else -> "ينزّل مرة وحدة من جوجل، وبعدها يخدم من غير إنترنت. ما يمشي منك أي شي"
+                Nano.State.READY -> "يتعرّف على نوع الخط داخل هاتفك، دون إنترنت أو خادم"
+                Nano.State.DOWNLOADING -> if (got > 0) "نُزّل ${got / 1_000_000} ميغابايت، أبقِ التطبيق مفتوحًا" else "يكتمل تلقائيًا، ثم يعمل دون إنترنت"
+                else -> "يُنزَّل مرة واحدة من جوجل، ثم يعمل دون إنترنت. لا تُرسل أي بيانات من هاتفك"
             }, color = Sub, fontSize = 12.sp, lineHeight = 17.sp)
         }
-        if (s == Nano.State.DOWNLOADABLE) GhostButton("فعّله", Modifier.width(92.dp), height = 40.dp) {
+        if (s == Nano.State.DOWNLOADABLE) GhostButton("تفعيل", Modifier.width(92.dp), height = 40.dp) {
             st = Nano.State.DOWNLOADING
             Nav.scope.launch {
                 val ok = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Nano.download { got = it } }
-                st = Nano.state; Nav.say(if (ok) "جيمناي نانو جاهز" else "ما كملش التنزيل. جرّب ثاني وانت على واي فاي", !ok)
+                st = Nano.state; Nav.say(if (ok) "جيمناي نانو جاهز" else "لم يكتمل التنزيل. أعد المحاولة عبر شبكة واي فاي", !ok)
             }
         }
     }

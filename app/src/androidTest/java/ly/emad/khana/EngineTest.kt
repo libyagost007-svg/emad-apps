@@ -540,7 +540,7 @@ class EngineTest {
         st.undo() // تراجع زيادة: ما يصير شي
         repeat(2) { st.redo() }
         assertEquals("8", st.edits[v.id]?.text); assertTrue(t.items.any { it.added })
-        st.apply(v, "9", null, 1f); assertEquals("تغيير جديد يمسح «رجّع»", 0, st.redoN)
+        st.apply(v, "9", null, 1f); assertEquals("تغيير جديد يمسح «إعادة»", 0, st.redoN)
         // التفريغ: لمسة كلمة تتراجع
         val sb = EditorState(t, true); val k = sb.wErase.keys.first(); val was = sb.wErase[k]
         sb.toggle((k / 1000).toInt(), (k % 1000).toInt()); sb.undo(); assertEquals(was, sb.wErase[k])
@@ -647,7 +647,7 @@ class EngineTest {
         val job = Gemini.prepare(c, t, st.draft(), { st.words(it) }, { st.src(it) })
         note("  الطلب:\n${job.prompt}")
         assertEquals(3, job.strips.size); assertTrue(job.sheet.exists())
-        assertTrue(job.prompt.contains("«الخزينة» بـ «المحاسبة»"))
+        assertTrue(job.prompt.contains("«الخزينة» إلى «المحاسبة»"))
         // جيمناي ما يشوفش الورقة: الصورة اللي تمشي أصغر واجد من الصفحة
         val pg = t.pages[0]; val area = job.w.toLong() * job.h; note("  الصورة اللي تمشي: ${job.w}×${job.h} من صفحة ${pg.w}×${pg.h}")
         assertTrue("الصورة اللي تمشي كبيرة: $area", area < pg.w.toLong() * pg.h / 4)

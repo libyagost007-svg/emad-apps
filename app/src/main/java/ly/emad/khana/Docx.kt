@@ -26,7 +26,7 @@ object Docx {
         ZipInputStream(ByteArrayInputStream(bytes)).use { z ->
             while (true) { val e = z.nextEntry ?: break; if (!e.isDirectory) out[e.name] = z.readBytes() }
         }
-        require(out.containsKey("word/document.xml")) { "الملف هذا مش Word (docx)" }
+        require(out.containsKey("word/document.xml")) { "هذا الملف ليس ملف Word (docx)" }
         return out
     }
 
