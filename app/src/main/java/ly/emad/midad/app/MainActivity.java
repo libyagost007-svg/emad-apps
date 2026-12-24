@@ -74,6 +74,7 @@ public final class MainActivity extends Activity {
         body = new FrameLayout(this);
         column.addView(body, Ui.lp(Ui.MATCH, 0, 1));
         dock = new LiveDock(this, draft);
+        dock.onFold = () -> { if (page != null) page.dockFolded(dock.folded()); };
         column.addView(dock, Ui.lp(Ui.MATCH, Ui.WRAP));
         root.addView(column, new FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH));
         setContentView(root);
@@ -484,6 +485,7 @@ public final class MainActivity extends Activity {
         if ("editor".equals(id)) {
             if (foldedBeforeEditor == null) foldedBeforeEditor = dock.folded();
             dock.setFolded(true);
+            p.dockFolded(true);
         } else if (foldedBeforeEditor != null) {
             dock.setFolded(foldedBeforeEditor);
             foldedBeforeEditor = null;

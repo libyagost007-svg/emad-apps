@@ -76,16 +76,19 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
             pageChips.add(chip);
         }
         hs.addView(chips);
-        col.addView(hs);
+        // 3.1.3 (his pick, the first direction, «كمّل عليه»): the page chips on top, the big keyboard anchored at the bottom
+        // from the start, and between them a fixed area for the hint and the key's card, so nothing moves when a card opens
+        LinearLayout pageBox = Ui.vbox(c);
+        pageBox.addView(hs, Ui.lp(Ui.MATCH, Ui.WRAP));
 
-        col.addView(noteBox("اضغط على زر تطلع بطاقته تحته. اسحبه (ولا اضغط عليه شوية واسحب) لأي مكان في أي صف، "
-                + "ولتحت على «+ صف جديد» يعمل صف جديد. «جرّب الكتابة» تحت يفتح الكيبورد وتكتب بتعديلاتك."));
+        col.addView(noteBox("اضغط على زر تطلع بطاقته فوق الكيبورد. اسحبه (ولا اضغط عليه شوية واسحب) لأي مكان في أي صف، "
+                + "ولتحت على «+ صف جديد» يعمل صف جديد. «جرّب الكتابة» تحت يفتح كيبورد التجربة وتكتب بتعديلاتك."));
 
-        canvas = new EditorCanvas(c, this);
-        // keys stay clear of the screen edges: a drag that starts at the edge would be taken by the phone's «back» gesture
-        // 3.1.3: one big keyboard (the test keyboard folds away on this page; «جرّب الكتابة» opens it), still off the very
-        // edges for the back gesture
-        col.addView(canvas, Ui.lpm(Ui.MATCH, Ui.WRAP, c, 12, 4, 12, 4));
+        warnView = Ui.text(c, "", 13, 600, Ui.WARN);
+        col.addView(warnView, Ui.lpm(Ui.MATCH, Ui.WRAP, c, 18, 6, 18, 0));
+
+        panel = Ui.vbox(c);
+        col.addView(panel, Ui.lpm(Ui.MATCH, Ui.WRAP, c, 14, 8, 14, 8));
 
         Ui.Flow actions = new Ui.Flow(c, Ui.dp(c, 8));
         actions.addView(Ui.secondary(c, "إضافة زر", v -> addKeySheet()));
@@ -94,19 +97,24 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
                 "رجّع الافتراضي", this::resetAll)));
         col.addView(actions, Ui.lpm(Ui.MATCH, Ui.WRAP, c, 14, 8, 14, 4));
 
-        warnView = Ui.text(c, "", 13, 600, Ui.WARN);
-        col.addView(warnView, Ui.lpm(Ui.MATCH, Ui.WRAP, c, 18, 6, 18, 0));
-
-        panel = Ui.vbox(c);
-        col.addView(panel, Ui.lpm(Ui.MATCH, Ui.WRAP, c, 14, 8, 14, 8));
-
         sv = scroll(col);
         sv.setOnScrollChangeListener((v, x, y, ox, oy) -> scheduleOut());
+        pageBox.addView(sv, Ui.lp(Ui.MATCH, 0, 1));
+
+        canvas = new EditorCanvas(c, this);
+        // keys stay clear of the screen edges: a drag that starts at the edge would be taken by the phone's «back» gesture
+        pageBox.addView(canvas, Ui.lpm(Ui.MATCH, Ui.WRAP, c, 12, 4, 12, 8));
         listen(this::scheduleOut);
         canvas.show(work, page, sel, d);
         refreshWarn();
         refreshPanel();
-        return sv;
+        return pageBox;
+    }
+
+    /** «جرّب الكتابة» opened the test keyboard: it takes the big keyboard's place (one keyboard on screen); the card stays. */
+    @Override void dockFolded(boolean folded) {
+        if (canvas != null) canvas.setVisibility(folded ? View.VISIBLE : View.GONE);
+        scheduleOut();
     }
 
     // ================================================================== changes
@@ -784,6 +792,7 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
         for (String w : EditOps.warnings(work)) s.append("warn ").append(w).append('\n');
         if (longRow != null && longRow.isAttachedToWindow() && longItems != null) longRow.testLines(s, longItems);
         s.append("long_sel ").append(longSel).append('\n');
+        s.append("canvas ").append(canvas != null && canvas.getVisibility() == View.VISIBLE ? 1 : 0).append('\n');
         EditorOut.write(c, e.toString(), s.toString());
     }
 

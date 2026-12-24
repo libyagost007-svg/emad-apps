@@ -35,6 +35,9 @@ abstract class Page {
     boolean canUndo() { return false; }
     boolean canRedo() { return false; }
     void undoStep() { }
+
+    /** The docked test keyboard was folded (true) or opened (false). */
+    void dockFolded(boolean folded) { }
     void redoStep() { }
 
     /** Back pressed while this page is open: true = handled here. */

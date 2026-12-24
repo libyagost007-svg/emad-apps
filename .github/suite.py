@@ -274,13 +274,19 @@ def design_key(kid):
 # ====================================================================== device helpers
 def am_start(extra="", clear=True):
     FIELD["opened"] = False
+    if "--es page" not in extra:
+        ED_PAGE[0] = False
     ui.SCROLL_DEPTH[0] = 0
     flags = " -f 0x10008000" if clear else ""
     return ui.sh("am start -W -n %s%s %s" % (MAIN, flags, extra), timeout=40)
 
 
+ED_PAGE = [False]
+
+
 def open_page(pid):
     """Opens a settings page by its deep link; True when its «حفظ» bar shows."""
+    ED_PAGE[0] = pid == "editor"
     am_start("--es page " + pid)
     s, n = ui.wait_any(SAVE + [DOCK], 10)
     return n is not None
@@ -697,6 +703,40 @@ def s_setup(apk):
 def dock_shown(x=None):
     x = x if x is not None else ui.dump()
     return ui.find(DOCK, x) is not None
+
+
+def _editor_canvas_on():
+    e = kb.EditorView(kb.cat("editor.tsv"), kb.cat("editor_state.tsv"))
+    return e.state.get("canvas") != "0"
+
+
+def need_dock():
+    """3.1.3: on the key editor page, a check of the test keyboard opens it first («جرّب الكتابة»: it takes the big keyboard's
+    place)."""
+    if not ED_PAGE[0] or not _editor_canvas_on():
+        return
+    if ui.tap("desc:إظهار كيبورد التجربة", 2, save=False):
+        for _ in range(12):
+            time.sleep(0.25)
+            if not _editor_canvas_on():
+                break
+        time.sleep(0.9)  # the test keyboard starts and writes its keys
+
+
+def need_canvas():
+    """3.1.3: on the key editor page, a check of the editing keyboard folds the test keyboard first."""
+    if not ED_PAGE[0] or _editor_canvas_on():
+        return
+    if ui.tap("desc:إخفاء كيبورد التجربة", 2, save=False):
+        for _ in range(12):
+            time.sleep(0.25)
+            if _editor_canvas_on():
+                break
+        time.sleep(0.5)
+
+
+kb.HOOKS["dock"] = need_dock
+kb.HOOKS["editor"] = need_canvas
 
 
 def unfold_dock():
@@ -1376,7 +1416,6 @@ def ed_open():
     kb.reset_editor()
     if not open_page("editor"):
         return None
-    unfold_dock()
     return kb.wait_editor(lambda e: e.on("ar") and (e.page in (None, "ar")), 8)
 
 
@@ -1602,6 +1641,10 @@ def s_editor_basics():
           "the editor page has its canvas «لوحة تعديل الأزرار» and the page chips («صفحة العربية» …)")
     # 3.1.3: the key card has three tabs (الحرف / المطوّل / الشكل); the test run keeps «الكل» on for its other checks
     if ed_select(DEF["ب"]):
+        x = ui.dump()
+        tab, cv = ui.find("desc:تبويب الشكل", x), ui.find("desc:لوحة تعديل الأزرار", x)
+        check(tab is not None and cv is not None and tab.center[1] < cv.y1,
+              "the key's card opens above the big keyboard (as in the preview he tried)", "%r %r" % (tab, cv))
         if ed_control("desc:تبويب الشكل"):
             x = ui.dump()
             check(find_scrolling("desc:العرض أكبر", 6, ed_avoid()) is not None and ui.find("desc:الرمز في الزاوية") is None,

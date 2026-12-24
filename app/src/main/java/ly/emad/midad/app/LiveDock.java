@@ -95,8 +95,12 @@ final class LiveDock extends LinearLayout {
 
     void reloadSoon() { onDraft.run(); }
 
+    Runnable onFold;
+
     void setFolded(boolean f) {
+        boolean changed = folded != f;
         folded = f;
+        if (changed && onFold != null) onFold.run();
         holder.setVisibility(f ? GONE : VISIBLE);
         fold.setText(f ? "جرّب الكتابة ⌃" : "⌄");
         fold.setContentDescription(f ? "إظهار كيبورد التجربة" : "إخفاء كيبورد التجربة");

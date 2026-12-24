@@ -151,7 +151,26 @@ def parse_keys(text):
     return out
 
 
+# 3.1.3: on the key editor page the big editing keyboard and the docked test keyboard take turns («جرّب الكتابة»):
+# suite.py sets these to bring the one a check needs onto the screen first
+HOOKS = {"dock": None, "editor": None}
+_IN_HOOK = [False]
+
+
+def _hook(name):
+    f = HOOKS.get(name)
+    if f is None or _IN_HOOK[0]:
+        return
+    _IN_HOOK[0] = True
+    try:
+        f()
+    finally:
+        _IN_HOOK[0] = False
+
+
 def keys(dock=False):
+    if dock:
+        _hook("dock")
     return parse_keys(cat(("dock_" if dock else "") + "keys.tsv"))
 
 
@@ -512,6 +531,7 @@ class EditorView:
 
 
 def editor():
+    _hook("editor")
     return EditorView(cat("editor.tsv"), cat("editor_state.tsv"))
 
 
