@@ -473,7 +473,9 @@ fun LoginPage(s: Site, why: String? = null, onDone: (Boolean) -> Unit) {
                 // الصفحة جاهزة لما يكون فيها خانات أو أزرار حقيقية (الشعار الأبيض ما فيه شي)
                 // نعدّوا بس اللي باين فعلاً على الشاشة (الشعار الأبيض فيه عناصر مخفية)
                 web?.evaluateJavascript(READY_JS) { n -> val r = n?.trim('"') ?: ""; LoginProbe.js = r
-                    if ((r.substringBefore("|").toIntOrNull() ?: 0) >= 3 && failed == null) visible = true }
+                    if ((r.substringBefore("|").toIntOrNull() ?: 0) >= 3 && failed == null) visible = true
+                    // إنستقرام كثير يفتح الرئيسية بدل صفحة الدخول (قسناها): نقولولك وين تضغط
+                    val p = r.split("|"); if (visible && s.home != null && hint == null && (p.getOrNull(3)?.toIntOrNull() ?: 0) < 2 && p.getOrNull(4)?.contains("/accounts/login") == false) hint = "اضغط «Log in» تحت وادخل" }
             }
         }
     }
