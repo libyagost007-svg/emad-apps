@@ -7,8 +7,8 @@ android {
         applicationId "ly.emad.mirsal"
         minSdk 26
         targetSdk 35
-        versionCode 2
-        versionName "1.1"
+        versionCode 3
+        versionName "1.2"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         externalNativeBuild { cmake { arguments "-DANDROID_STL=c++_static" } }
         ndk { abiFilters(*(emu ? ["x86_64"] : ["arm64-v8a", "armeabi-v7a"])) }
