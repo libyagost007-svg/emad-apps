@@ -84,8 +84,9 @@ class MainActivity : FragmentActivity() {
     override fun onStart() {
         super.onStart()
         // المحرك الدافي: يشتغل وجالب قدامك بس، ويتسكّر في onStop
+        // بعد ثانيتين: ما يزاحمش فتح الشاشة، ولو سكّرت جالب على طول ما يشتغلش أصلًا
         Warm.wanted = true
-        kotlin.concurrent.thread(name = "warm") { Warm.start(this) }
+        kotlin.concurrent.thread(name = "warm") { Thread.sleep(2000); if (Warm.wanted) Warm.start(this) }
         // حفظ الحالات الجديدة لما يتفتح جالب (لو الخيار شغّال): قراءة مجلد وحدة، بلا شغل في الخلفية
         if (Prefs.statusAuto && Prefs.statusTrees.isNotEmpty()) kotlin.concurrent.thread(name = "statuses") {
             val n = runCatching { Statuses.saveNew(this) }.getOrDefault(0)

@@ -71,6 +71,7 @@ fun MixScreen(a: MainActivity) {
     }
     fun readFile(u: Uri, name: String, title: String, site: String) {
         reading = true; err = null
+        if (Mix.state is Mix.St.Failed || Mix.state is Mix.St.Done) Mix.state = Mix.St.Idle
         scope.launch {
             val s = withContext(Dispatchers.IO) { runCatching {
                 val ext = name.substringAfterLast('.', "m4a").lowercase().take(5).ifBlank { "m4a" }
@@ -126,7 +127,7 @@ fun MixScreen(a: MainActivity) {
             SectionTitle("مصدر الصوت")
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Ice).padding(4.dp)) {
                 listOf("link" to "من رابط", "lib" to "من مكتبة جالب", "phone" to "من الجوال").forEach { (k, t) ->
-                    Box(Modifier.weight(1f).clip(RoundedCornerShape(11.dp)).background(if (src == k) Royal else Ice).press { src = k; err = null }.padding(vertical = 9.dp),
+                    Box(Modifier.weight(1f).clip(RoundedCornerShape(11.dp)).background(if (src == k) Royal else Ice).press { src = k; err = null; if (Mix.state is Mix.St.Failed) Mix.state = Mix.St.Idle }.padding(vertical = 9.dp),
                         contentAlignment = Alignment.Center) { Text(t, color = if (src == k) Snow else Royal, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1) }
                 }
             }

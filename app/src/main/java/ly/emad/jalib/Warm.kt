@@ -84,7 +84,7 @@ while True:
                 }
                 last = "ready=$ready in ${System.currentTimeMillis() - t0}ms alive=${p.isAlive} out=$seen err=${runCatching { File(c.cacheDir, "warm.err").readText().takeLast(400) }.getOrDefault("")}"
                 android.util.Log.i("jalib", "warm engine: $last")
-                if (!ready) stopLocked()
+                if (!ready || !wanted) stopLocked()
             }.onFailure { last = "fail ${it.message}"; android.util.Log.w("jalib", "warm engine: ${it.message}"); stopLocked() }
         }
     }

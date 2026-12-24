@@ -90,8 +90,15 @@ open class SpeedTest : TestKit("speed") {
         assertEquals("المحرك الدافي شغال في الجلب: $clip", 1L, clip["warm"])
         assertTrue("الجلب الدافي (${clip["total"]}) أسرع من تشغيل بايثون من الصفر ($py)", (clip["total"] ?: Long.MAX_VALUE) < py)
         // إنستغرام (ريل وصورة) لازم ينجاب مع المحرك الدافي (سواء من الدافي أو بالرجوع للعادي)
-        for (k in listOf("instagram-reel#2", "instagram-photo#2", "tiktok#2"))
-            assertNotNull("ما انجابش $k: ${Warm.lastErr.takeLast(300)}", got[k]?.get("total"))
+        // لو فشل، نعاودوه من غير المحرك الدافي: لو نجح هكي يبقى الدافي هو السبب (تراجع)، ولو فشل زيه فالموقع رافض شبكة التجربة
+        for ((k, u) in listOf("instagram-reel#2" to "https://www.instagram.com/reel/Chunk8-jurw/", "instagram-photo#2" to "https://www.instagram.com/p/DP861NijuwE/",
+                "tiktok#2" to "https://www.tiktok.com/@scout2015/video/6718335390845095173")) {
+            if (got[k]?.get("total") != null) continue
+            Warm.disabled = true; Engine.forget()
+            val cold = try { runCatching { Engine.info(c, u) } } finally { Warm.disabled = false }
+            row("RECHECK $k without warm: ${cold.exceptionOrNull()?.message?.take(120) ?: "ok"}")
+            assertTrue("$k فشل مع الدافي ونجح من غيره: ${Warm.lastErr.takeLast(300)}", cold.isFailure)
+        }
         val cached = got["local-clip#cache"] ?: emptyMap()
         assertEquals("نفس الرابط مرة ثانية من الذاكرة: $cached", 1L, cached["cache"]); assertTrue("من الذاكرة فوري: $cached", (cached["wall"] ?: 999) < 100)
         val upd = got["local-clip-during-update#1"] ?: emptyMap()
