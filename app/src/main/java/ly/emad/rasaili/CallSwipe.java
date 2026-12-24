@@ -21,8 +21,8 @@ final class CallSwipe {
     private CallSwipe() { }
 
     static final int REQ_CALL = 41;
-    /** لازم الصبع يوصل لآخر 14% من عرض الشاشة، والصف يتسحب على الأقل 35% من عرضه. */
-    static final float EDGE = 0.86f, MIN_DRAG = 0.35f;
+    /** بعد ثلث عرض الشاشة السحبة على مهل تتحول اتصال. أسرع من عرضين الشاشة في الثانية = تبويب. */
+    static final float CALL_AT = 1f / 3f, FLICK = 2.2f;
 
     private static String pendingNumber;
     private static int pendingSub = -1;
@@ -44,9 +44,21 @@ final class CallSwipe {
         return d;
     }
 
-    /** هل الإشارة وصلت لآخر الشاشة؟ (نقية للاختبار) */
-    static boolean armed(float dragPx, float rowWidth, float fingerX, float screenWidth) {
-        return dragPx > rowWidth * MIN_DRAG && fingerX > screenWidth * EDGE;
+    /** الصف متسحب أكثر من ثلث الشاشة: الترك هني = اختيار الخط. */
+    static boolean inCallZone(float dragPx, float width) {
+        return width > 0 && dragPx >= width * CALL_AT;
+    }
+
+    /** السحبة على مهل (مش نفضة سريعة): السريعة ديما تبديل تبويب مهما طالت. */
+    static boolean slowEnough(float velocityX, float width) {
+        return Math.abs(velocityX) < width * FLICK;
+    }
+
+    /** اللي يطلع في الأخضر: الاسم والرقم، أو الرقم بس لو ما فيش اسم غيره. */
+    static String who(String name, String number) {
+        String n = name == null ? "" : name.trim();
+        if (n.isEmpty() || n.replaceAll("[\\s\\-+]", "").equals(number.replace("+", ""))) return "\u2066" + number + "\u2069";
+        return n + " · \u2066" + number + "\u2069";
     }
 
     /** بعد ما توصل لآخر الشاشة وتترك: قائمة الخطوط النظيفة، والضغط برا يلغي. */

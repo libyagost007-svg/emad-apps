@@ -334,12 +334,66 @@ public class MainActivity extends Activity {
         }
     }
 
-    // ---------------- السحب بين التصنيفات (الخيار أ: يمين = التالي، يسار = السابق) ----------------
+    // ---------------- السحب بين التصنيفات (يمين = التالي، يسار = السابق) ----------------
+    // 1.20: التبويب اللي جنبه ينرسم مع الصبع (قائمة «نظرة» فيها أول محادثاته)، باش ما يقعدش فراغ أبيض.
+    private LinearLayout peek;
+    private int peekDir;
+    private View soloRow; // الصف اللي يتسحب بروحه وقت الاتصال
+
     private void setDrag(float dx, boolean moveIndicator) {
         dragX = dx;
         int first = list.getFirstVisiblePosition(), hc = list.getHeaderViewsCount();
-        for (int i = 0; i < list.getChildCount(); i++) if (first + i >= hc) list.getChildAt(i).setTranslationX(dx);
+        for (int i = 0; i < list.getChildCount(); i++) {
+            View c = list.getChildAt(i);
+            if (first + i >= hc && c != soloRow) c.setTranslationX(dx);
+        }
+        if (peek != null) peek.setTranslationX(dx - peekDir * swipe.getWidth());
         if (moveIndicator && swipe.getWidth() > 0) placeIndicators(dx / swipe.getWidth());
+    }
+
+    /** أين تبدأ الصفوف على الشاشة الآن (تحت الرأس لو ظاهر). */
+    private int rowsTop() {
+        int first = list.getFirstVisiblePosition(), hc = list.getHeaderViewsCount();
+        for (int i = 0; i < list.getChildCount(); i++) if (first + i >= hc) return list.getTop() + list.getChildAt(i).getTop();
+        return first < hc && header.getParent() != null ? list.getTop() + header.getBottom() : list.getTop();
+    }
+
+    /** يبني صفوف التبويب اللي جنبه (اللي في اتجاه السحب) قد ما تكفي الشاشة. ما يشتغلش إلا وقت السحب. */
+    private void showPeek(int dir) {
+        if (peek != null && peekDir == dir) return;
+        hidePeek();
+        int idx = tabOrder.indexOf(tab), target = idx + dir;
+        if (target < 0 || target >= tabOrder.size()) return;
+        List<Sms.Thread> ts = threadsFor(tabOrder.get(target));
+        peek = Ui.col(this);
+        peek.setBackgroundColor(Ui.BG);
+        peek.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        int top = rowsTop(), room = Math.max(0, swipe.getHeight() - top), used = 0;
+        int wSpec = View.MeasureSpec.makeMeasureSpec(Math.max(1, swipe.getWidth()), View.MeasureSpec.EXACTLY);
+        int hSpec = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED);
+        for (Sms.Thread t : ts) {
+            if (used >= room) break;
+            View r = Rows.threadRow(this);
+            Rows.bind(this, r, t);
+            r.measure(wSpec, hSpec);
+            used += r.getMeasuredHeight();
+            peek.addView(r, new LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP));
+        }
+        if (ts.isEmpty()) {
+            TextView e = Ui.text(this, "لا توجد محادثات", 15, Ui.SUB, false);
+            e.setGravity(Gravity.CENTER);
+            e.setPadding(Ui.dp(this, 30), Ui.dp(this, 60), Ui.dp(this, 30), Ui.dp(this, 60));
+            peek.addView(e, new LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP));
+        }
+        peekDir = dir;
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(Ui.MATCH, Math.max(1, room), Gravity.TOP);
+        lp.topMargin = top;
+        swipe.addView(peek, lp);
+        peek.setTranslationX(dragX - dir * swipe.getWidth());
+    }
+
+    private void hidePeek() {
+        if (peek != null) { swipe.removeView(peek); peek = null; }
     }
 
     private void animateDrag(float to, long ms, boolean moveIndicator, Runnable end) {
@@ -362,52 +416,49 @@ public class MainActivity extends Activity {
         int target = idx + dir;
         boolean far = Math.abs(dx) > w * 0.25f || (Math.abs(vx) > 900 && Math.signum(vx) == dir);
         if (far && target >= 0 && target < tabOrder.size()) {
-            animateDrag(dir * w, 140, true, () -> {
+            showPeek(dir); // لو السحب كان سريع وما لحقناش نبنوها
+            animateDrag(dir * w, 160, true, () -> {
                 tab = tabOrder.get(target);
                 refreshTabs();
                 filter();
                 list.setSelection(0);
-                setDrag(-dir * w * 0.35f, false);
-                animateDrag(0, 200, false, null);
+                setDrag(0, false);
+                // النظرة تقعد لين القائمة الحقيقية ترسم صفوفها، باش ما يطلعش ولا إطار فاضي
+                list.getViewTreeObserver().addOnPreDrawListener(new android.view.ViewTreeObserver.OnPreDrawListener() {
+                    @Override public boolean onPreDraw() {
+                        list.getViewTreeObserver().removeOnPreDrawListener(this);
+                        list.post(MainActivity.this::hidePeek);
+                        return true;
+                    }
+                });
             });
         } else {
-            animateDrag(0, 180, true, null);
+            animateDrag(0, 180, true, this::hidePeek);
         }
     }
 
+
     /**
      * حاوية القائمة: تلتقط السحب الأفقي فقط، وتترك التمرير العادي والصفوف الأفقية في الرأس.
-     * السحب يمين ويسار يبدّل التبويب زي ما كان. لو السحب يمين بدا على محادثة فيها رقم ووصل الصبع لآخر الشاشة،
-     * الجوال يرجف ويتحول لاتصال، والترك يفتح قائمة الخطوط. الرجوع من الحافة قبل الترك يرجعه سحب تبويب.
+     * سحبة خفيفة يمين أو يسار = تبويب، والتبويب اللي جنبه يبان مع الصبع. السحبة السريعة ديما تبويب.
+     * سحبة طويلة على مهل يمين على محادثة فيها رقم: بعد ثلث الشاشة الصفحة ترجع مكانها، والصف بروحه يكمل مع الصبع
+     * وتحته شريط أخضر فيه الاسم والرقم. الترك بعد الثلث = قائمة الخطوط، والرجوع قبل الترك = ما يصير شي.
      */
     private final class SwipeFrame extends FrameLayout {
         private float sx, sy;
-        private boolean dragging, blocked, armed, atEdge;
-        private float lastDx;
-        /** الصبع لازم يقعد عند الحافة شوية (150ms) قبل ما يتحول لاتصال، باش السحب السريع يقعد تبديل تبويب. */
-        private final Runnable confirmArm = () -> {
-            if (!dragging || !atEdge || armed) return;
-            armed = true;
-            performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
-            setDrag(lastDx, false);
-            invalidate();
-        };
+        private boolean dragging, blocked, calling;
         private View callRow;
+        private android.graphics.drawable.Drawable rowBg;
         private Sms.Thread callThread;
         private String callNumber;
+        private View callBg;
+        private TextView callText;
         private android.view.VelocityTracker vt;
         private final int slop;
-        private final android.graphics.Paint fill = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-        private final android.graphics.Paint ink = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
 
         SwipeFrame(Context c) {
             super(c);
             slop = android.view.ViewConfiguration.get(c).getScaledTouchSlop();
-            setWillNotDraw(false);
-            fill.setColor(0xFF13806E);
-            ink.setColor(0xFFFFFFFF);
-            ink.setTextSize(Ui.dp(c, 15));
-            ink.setFakeBoldText(true);
         }
 
         private boolean inHeader(float y) {
@@ -427,11 +478,82 @@ public class MainActivity extends Activity {
             callNumber = n;
         }
 
+        /** الصفحة ترجع مكانها، والصف بروحه يتبع الصبع وتحته الأخضر بالاسم والرقم. */
+        private void startCalling(float dx) {
+            calling = true;
+            performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+            if (settleAnim != null) settleAnim.cancel();
+            hidePeek();
+            soloRow = callRow;
+            rowBg = callRow.getBackground();
+            callRow.setBackgroundColor(Ui.BG); // الصف مش شفاف، باش الأخضر يبان وراه بس
+            setDrag(0, true);
+            if (callBg == null) {
+                callBg = new View(getContext());
+                callBg.setBackgroundColor(0xFF0E6B5C);
+                callText = Ui.text(getContext(), "", 14.5f, 0xFFFFFFFF, true);
+                callText.setGravity(Gravity.CENTER_VERTICAL | Gravity.LEFT);
+                callText.setTextAlignment(View.TEXT_ALIGNMENT_GRAVITY);
+                callText.setPadding(Ui.dp(getContext(), 16), 0, Ui.dp(getContext(), 8), 0);
+                callText.setMaxLines(3);
+                callText.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            }
+            String who = CallSwipe.who(callThread.name, callNumber);
+            callText.setTag(who);
+            int top = list.getTop() + callRow.getTop(), h = callRow.getHeight(), w = getWidth();
+            if (callBg.getParent() == null) addView(callBg, 0, new FrameLayout.LayoutParams(Ui.MATCH, h, Gravity.TOP));
+            if (callText.getParent() == null) addView(callText, 1, new FrameLayout.LayoutParams((int) (w * CallSwipe.CALL_AT), h, Gravity.TOP | Gravity.LEFT));
+            for (View v : new View[]{callBg, callText}) {
+                FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) v.getLayoutParams();
+                lp.topMargin = top; lp.height = h;
+                if (v == callText) lp.width = (int) (w * CallSwipe.CALL_AT);
+                v.setLayoutParams(lp);
+                v.setVisibility(View.VISIBLE);
+            }
+            moveRow(dx);
+        }
+
+        private void moveRow(float dx) {
+            float d = Math.max(0, dx);
+            callRow.setTranslationX(d);
+            boolean ready = CallSwipe.inCallZone(d, getWidth());
+            String who = (String) callText.getTag();
+            String line = ready ? "اترك لاختيار الخط" : "اترك للإلغاء";
+            if (!line.equals(callText.getContentDescription())) {
+                callText.setText(who + "\n" + line);
+                callText.setContentDescription(line);
+                if (ready) performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
+            }
+        }
+
+        private void stopCalling() {
+            calling = false;
+            View r = soloRow;
+            soloRow = null;
+            if (callBg != null) callBg.setVisibility(View.GONE);
+            if (callText != null) { callText.setVisibility(View.GONE); callText.setContentDescription(null); }
+            if (r != null) {
+                final android.graphics.drawable.Drawable bg = rowBg;
+                r.animate().translationX(0).setDuration(180).withEndAction(() -> { r.setTranslationX(0); r.setBackground(bg); }).start();
+            }
+        }
+
+        /** الصف اللي انضغط ما يقعدش مظلّل ويتحرك مع السحب. */
+        private void clearPressed() {
+            list.setPressed(false);
+            for (int i = 0; i < list.getChildCount(); i++) {
+                View c = list.getChildAt(i);
+                c.setPressed(false);
+                c.jumpDrawablesToCurrentState();
+            }
+            list.cancelLongPress();
+        }
+
         @Override public boolean onInterceptTouchEvent(android.view.MotionEvent e) {
             switch (e.getActionMasked()) {
                 case android.view.MotionEvent.ACTION_DOWN:
-                    sx = e.getX(); sy = e.getY(); dragging = false; armed = false; atEdge = false;
-                    removeCallbacks(confirmArm);
+                    sx = e.getX(); sy = e.getY(); dragging = false;
+                    if (calling) stopCalling();
                     boolean head = inHeader(e.getY());
                     if (head) callRow = null; else findRow(e.getX(), e.getY());
                     blocked = head || (tabOrder.size() < 2 && callRow == null);
@@ -449,6 +571,7 @@ public class MainActivity extends Activity {
                         dragging = true;
                         sx = e.getX() - (dx > 0 ? slop : -slop) * 0.5f;
                         getParent().requestDisallowInterceptTouchEvent(true);
+                        clearPressed();
                         return true;
                     }
                     return false;
@@ -461,57 +584,46 @@ public class MainActivity extends Activity {
             if (!dragging) return super.onTouchEvent(e);
             if (vt != null) vt.addMovement(e);
             float dx = e.getX() - sx;
+            int w = getWidth();
             int idx = tabOrder.indexOf(tab);
             boolean edge = tabOrder.size() < 2 || (dx > 0 && idx >= tabOrder.size() - 1) || (dx < 0 && idx <= 0);
-            // الاتصال: لازم الصبع نفسه يوصل لآخر الشاشة (السرعة وحدها ما تكفيش)
-            boolean a = callRow != null && dx > 0 && callRow.getParent() == list
-                    && CallSwipe.armed(dx, callRow.getWidth(), e.getRawX(), getResources().getDisplayMetrics().widthPixels);
             switch (e.getActionMasked()) {
-                case android.view.MotionEvent.ACTION_MOVE:
-                    lastDx = dx;
-                    if (a && !atEdge) { atEdge = true; postDelayed(confirmArm, 150); }
-                    else if (!a && atEdge) { atEdge = false; armed = false; removeCallbacks(confirmArm); } // رجع من الحافة: سحب تبويب
-                    setDrag(armed ? dx : edge ? dx * 0.25f : dx, !edge && !armed); // وقت الاتصال القائمة تتبع الصبع للآخر
-                    invalidate();
+                case android.view.MotionEvent.ACTION_MOVE: {
+                    if (calling) { moveRow(dx); return true; }
+                    if (callRow != null && callRow.getParent() == list && dx > 0 && CallSwipe.inCallZone(dx, w)) {
+                        float vx = 0;
+                        if (vt != null) { vt.computeCurrentVelocity(1000); vx = vt.getXVelocity(); }
+                        if (CallSwipe.slowEnough(vx, w)) { startCalling(dx); return true; } // على مهل: اتصال
+                        // سريعة: تقعد تبويب
+                    }
+                    if (!edge) showPeek(dx > 0 ? 1 : -1);
+                    setDrag(edge ? dx * 0.25f : dx, !edge);
                     return true;
+                }
                 case android.view.MotionEvent.ACTION_UP:
-                case android.view.MotionEvent.ACTION_CANCEL:
+                case android.view.MotionEvent.ACTION_CANCEL: {
                     float vx = 0;
                     if (vt != null) { vt.computeCurrentVelocity(1000); vx = vt.getXVelocity(); vt.recycle(); vt = null; }
                     dragging = false;
-                    removeCallbacks(confirmArm);
-                    boolean call = armed && atEdge && e.getActionMasked() == android.view.MotionEvent.ACTION_UP;
-                    android.util.Log.i("Rasaili", "swipe up: dx=" + (int) dx + " armed=" + armed + " edge=" + atEdge + " call=" + call + " action=" + e.getActionMasked());
-                    armed = false; atEdge = false;
-                    if (call) {
+                    boolean up = e.getActionMasked() == android.view.MotionEvent.ACTION_UP;
+                    if (calling) {
+                        boolean call = up && CallSwipe.inCallZone(dx, w);
+                        android.util.Log.i("Rasaili", "swipe up: dx=" + (int) dx + " calling=true call=" + call + " action=" + e.getActionMasked());
                         final Sms.Thread t = callThread; final String n = callNumber;
-                        animateDrag(0, 200, true, () -> invalidate());
-                        startCall(t, n);
-                    } else if (e.getActionMasked() == android.view.MotionEvent.ACTION_CANCEL) {
-                        animateDrag(0, 180, true, null);
-                    } else if (edge) {
+                        stopCalling();
+                        if (call) startCall(t, n);
+                        return true;
+                    }
+                    android.util.Log.i("Rasaili", "swipe up: dx=" + (int) dx + " calling=false vx=" + (int) vx + " action=" + e.getActionMasked());
+                    if (!up) animateDrag(0, 180, true, MainActivity.this::hidePeek);
+                    else if (edge) {
                         performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);
-                        animateDrag(0, 220, false, null);
+                        animateDrag(0, 220, false, MainActivity.this::hidePeek);
                     } else settle(dx, vx);
-                    invalidate();
                     return true;
+                }
             }
             return true;
-        }
-
-        /** وقت يتحول السحب لاتصال: شريط أخضر ورا المحادثة فيه «اترك لاختيار الخط». */
-        @Override protected void dispatchDraw(android.graphics.Canvas c) {
-            super.dispatchDraw(c);
-            View r = callRow;
-            if (!armed || r == null || r.getParent() != list || dragX < 1) return;
-            float left = list.getLeft(), top = list.getTop() + r.getTop();
-            float right = left + dragX, bottom = top + r.getHeight();
-            c.save();
-            c.clipRect(left, top, right, bottom);
-            c.drawRect(left, top, right, bottom, fill);
-            float y = top + r.getHeight() / 2f - (ink.descent() + ink.ascent()) / 2f;
-            c.drawText("اترك لاختيار الخط", left + Ui.dp(getContext(), 20), y, ink);
-            c.restore();
         }
     }
 
@@ -631,28 +743,35 @@ public class MainActivity extends Activity {
         });
     }
 
-    private void filter() {
-        shown.clear();
+    /** محادثات تبويب معيّن (نفس قاعدة القائمة). تُستعمل للقائمة نفسها وللتبويب اللي جنبها وقت السحب. */
+    private List<Sms.Thread> threadsFor(String key) {
+        List<Sms.Thread> out = new ArrayList<>();
         // العروض تنشال من صندوق الوارد بس لو تبويبها ظاهر، ولو خفاه ترجع لصندوق الوارد عشان ما تضيعش
         boolean mutePromo = Prefs.on(this, Prefs.MUTE_PROMO, true) && Prefs.on(this, Prefs.CATS, true)
                 && !Tabs.hidden(Prefs.get(this).getString(Tabs.HIDDEN, ""), Tabs.PROMO);
-        int unread = 0;
         for (Sms.Thread t : all) {
             if (t.flags.hidden) continue;
-            unread += t.unread;
             boolean ok;
-            switch (tab) {
+            switch (key) {
                 case "inbox": ok = !(mutePromo && t.category == Parse.PROMO); break;
                 case "bank": ok = t.category == Parse.BANK; break;
                 case "code": ok = t.category == Parse.CODE; break;
                 case "telecom": ok = t.category == Parse.TELECOM; break;
                 case "person": ok = t.category == Parse.PERSON; break;
                 case "promo": ok = t.category == Parse.PROMO; break;
-                default: ok = tab.startsWith("c:") && tab.substring(2).equals(t.flags.cat);
+                default: ok = key.startsWith("c:") && key.substring(2).equals(t.flags.cat);
             }
             if (ok && unreadOnly) ok = t.unread > 0;
-            if (ok) shown.add(t);
+            if (ok) out.add(t);
         }
+        return out;
+    }
+
+    private void filter() {
+        shown.clear();
+        shown.addAll(threadsFor(tab));
+        int unread = 0;
+        for (Sms.Thread t : all) if (!t.flags.hidden) unread += t.unread;
         bigTitle.setText(unread > 0 ? Rows.latinDigits(unread + " رسالة غير مقروءة") : "الرسائل");
         pill.setVisibility(unread > 0 || unreadOnly ? View.VISIBLE : View.INVISIBLE);
         buildExtras();

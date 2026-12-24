@@ -50,10 +50,4 @@ public class V119Test {
         assertNull(CallSwipe.dialable("1234567890123456")); // أطول من رقم دولي
     }
 
-    @Test public void armsOnlyAtTheScreenEnd() {
-        // لازم الصف يتسحب أكثر من 35% والصبع يوصل لآخر 14% من الشاشة
-        assertTrue(CallSwipe.armed(500, 1000, 950, 1080));
-        assertFalse(CallSwipe.armed(500, 1000, 800, 1080)); // وقف قبل الآخر
-        assertFalse(CallSwipe.armed(100, 1000, 1000, 1080)); // بدأ قريب من الحافة وسحب شوية
-    }
 }

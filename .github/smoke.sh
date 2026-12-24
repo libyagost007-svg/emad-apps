@@ -71,48 +71,79 @@ shot 04b-swiped-banks
 adb shell input swipe 300 520 90 520 250; sleep 3
 UI has "See you after Asr" 6 && pass "swipe left goes back to inbox" || fail "swipe left back to inbox"
 
-# 1.19: السحب يمين يقعد تبديل تبويب، إلا لو بدا على محادثة فيها رقم والصبع وصل لآخر الشاشة وقعد شوية: يتحول اتصال.
-# ما فيش مكالمة حقيقية: المحاكي بس
-# «input motionevent» بطيء على المحاكي (كل حركة عملية جديدة)، فالضغطة الطويلة تفتح قائمة المحادثة قبل الحركة الثانية.
-# نطوّل وقت الضغطة الطويلة لين تخلص تجارب السحب، ونرجعه بعدها
+# 1.20: سحبة خفيفة = تبويب، والتبويب اللي جنبه يبان مع الصبع (ما فيش فراغ). النفضة السريعة ديما تبويب.
+# سحبة طويلة على مهل يمين على محادثة فيها رقم: الصفحة تقعد مكانها والصف بروحه يتحرك، وتحته الأخضر بالاسم والرقم.
+# الترك بعد ثلث الشاشة = قائمة الخطوط، والرجوع قبل الترك = ما يصير شي. ما فيش مكالمة حقيقية: المحاكي بس.
+# «input motionevent» بطيء على المحاكي (كل حركة عملية جديدة)، فنطوّل وقت الضغطة الطويلة لين تخلص تجارب السحب
 LPT=$(adb shell settings get secure long_press_timeout | tr -d '\r'); adb shell settings put secure long_press_timeout 6000
 callstate() { adb shell dumpsys telephony.registry | grep -oE "mCallState=[0-9]" | head -1; }
 rowy() { local y; y=$(UI pos "$1" 4 | awk '{print $2}')
   if [ -z "$y" ]; then shot rowy-miss; adb shell input keyevent BACK; sleep 1; adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 2; UI tap "=صندوق الوارد" 3 >/dev/null 2>&1; sleep 2; y=$(UI pos "$1" 4 | awk '{print $2}'); fi
   echo "${y:-$((H/3))}"; }
-# الحركة كلها في أمر واحد على الجهاز (نفس اللمسة)، والصبع يقعد عند الحافة 0.6 ثانية
-toedge() { adb shell "input motionevent DOWN $((W*10/100)) $1; input motionevent MOVE $((W*14/100)) $1; input motionevent MOVE $((W*30/100)) $1; input motionevent MOVE $((W*55/100)) $1; input motionevent MOVE $((W*80/100)) $1; input motionevent MOVE $((W-4)) $1; sleep 0.6; input motionevent UP $((W-4)) $1"; sleep 2; }
+rowx() { UI pos "$1" 3 | awk '{print $1}'; }
+# سحبة على مهل في أمر واحد (نفس اللمسة): من 10% لـ X% وتقعد، والترك عند END% (فاضي = نفس المكان)
+slow() { local y=$1 to=$2 end=${3:-$2}; adb shell "input motionevent DOWN $((W*10/100)) $y; input motionevent MOVE $((W*14/100)) $y; input motionevent MOVE $((W*25/100)) $y; input motionevent MOVE $((W*40/100)) $y; input motionevent MOVE $((W*55/100)) $y; input motionevent MOVE $((W*to/100)) $y; sleep 0.4; input motionevent MOVE $((W*end/100)) $y; input motionevent UP $((W*end/100)) $y"; sleep 2; }
 backinbox() { UI tap "=صندوق الوارد" 4 >/dev/null 2>&1; sleep 2; }
-RY=$(rowy "See you after Asr"); echo "person row y: $RY"
-adb shell input swipe $((W*15/100)) $RY $((W*60/100)) $RY 300; sleep 3
-UI hasnt "اختيار خط الاتصال" 2 && UI has "1,240.500" 5 && pass "swipe call: right swipe let go before the end switches tab" || fail "swipe call: short right swipe did not switch tab"
-backinbox
+
+# وسط السحب: التبويب اللي جنبه (المصارف) لازم يبان في الجهة الفاضية، مش أبيض
+BY=$(rowy "15555"); RY=$(rowy "See you after Asr"); echo "bank row y: $BY, person row y: $RY"
+TOP=$(( (BY < RY ? BY : RY) - 60 ))
+adb shell "input motionevent DOWN $((W*15/100)) $BY; input motionevent MOVE $((W*20/100)) $BY; input motionevent MOVE $((W*30/100)) $BY; input motionevent MOVE $((W*45/100)) $BY"
+sleep 0.5; adb exec-out screencap > mid-drag.raw
+adb shell input motionevent MOVE $((W*16/100)) $BY; adb shell input motionevent UP $((W*16/100)) $BY; sleep 2
+python3 .github/blank.py mid-drag.raw 0 $TOP $((W*25/100)) $((TOP+400)) 0.03 && pass "pager: the next tab shows beside the finger mid-drag (no blank area)" || fail "pager: blank area beside the finger mid-drag"
+adb exec-out screencap -p > shot-04a-mid-drag.png
+UI hasnt "1,240.500" 2 >/dev/null || backinbox
+
+# سحبة خفيفة على مهل يمين على محادثة فيها رقم = تبويب
 RY=$(rowy "See you after Asr")
-adb shell input swipe $((W*8/100)) $RY $((W-4)) $RY 120; sleep 3
-UI hasnt "اختيار خط الاتصال" 2 && UI has "1,240.500" 5 && pass "swipe call: quick flick to the edge stays a tab switch" || fail "swipe call: quick flick became a call"
+adb shell input swipe $((W*15/100)) $RY $((W*45/100)) $RY 400; sleep 3
+UI hasnt "اختيار خط الاتصال" 2 && UI has "1,240.500" 5 && pass "swipe call: light right swipe switches tab" || fail "swipe call: light right swipe did not switch tab"
 backinbox
-BY=$(rowy "15555"); echo "bank row y: $BY"
-[ -n "$BY" ] && toedge $BY
+# نفضة سريعة طويلة = تبويب
+RY=$(rowy "See you after Asr")
+adb shell input swipe $((W*8/100)) $RY $((W*90/100)) $RY 110; sleep 3
+UI hasnt "اختيار خط الاتصال" 2 && UI has "1,240.500" 5 && pass "swipe call: quick long flick stays a tab switch" || fail "swipe call: quick flick became a call"
+backinbox
+# مائلة (فيها نزول كبير) = تمرير عادي، لا تبويب ولا اتصال
+RY=$(rowy "See you after Asr")
+adb shell input swipe $((W*20/100)) $RY $((W*50/100)) $((RY+500)) 500; sleep 2
+UI hasnt "اختيار خط الاتصال" 2 && UI hasnt "1,240.500" 2 && pass "swipe call: diagonal swipe neither calls nor switches tab" || fail "swipe call: diagonal swipe acted"
+adb shell input swipe $((W/2)) $((H/3)) $((W/2)) $((H*3/4)) 300; sleep 1; backinbox
+# من حافة الشاشة (مكان رجوع أندرويد): ما يتصلش وما يطيحش
+RY=$(rowy "See you after Asr")
+adb shell input swipe 2 $RY $((W*60/100)) $RY 500; sleep 2
+UI hasnt "اختيار خط الاتصال" 2 && pass "swipe call: swipe from the screen edge never calls" || fail "swipe call: edge swipe called"
+adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 2; alive "main list after an edge swipe"; backinbox
+# مصرف أو رقم قصير: السحبة الطويلة تبويب بس
+BY=$(rowy "15555"); slow $BY 85
 UI hasnt "اختيار خط الاتصال" 2 && pass "swipe call: bank / short-code sender never calls" || fail "swipe call: bank sender opened the line list"
 backinbox
-RY=$(rowy "See you after Asr"); toedge $RY
-UI has 'content-desc="اختيار خط الاتصال' 5 && pass "swipe call: right swipe held at the screen end shows the line list" || fail "swipe call: no line list at the screen end"
+# السحبة الطويلة على مهل: الصف بروحه يتحرك والصفحة واقفة، والأخضر فيه الاسم والرقم
+RY=$(rowy "See you after Asr"); BX0=$(rowx "15555")
+adb shell "input motionevent DOWN $((W*10/100)) $RY; input motionevent MOVE $((W*14/100)) $RY; input motionevent MOVE $((W*25/100)) $RY; input motionevent MOVE $((W*40/100)) $RY; input motionevent MOVE $((W*55/100)) $RY; input motionevent MOVE $((W*75/100)) $RY"
+sleep 0.5
+UI has "اترك لاختيار الخط" 3 && UI has "0912345678" 2 && pass "swipe call: green area shows the name and number" || fail "swipe call: green area without name and number"
+BX1=$(rowx "15555"); echo "other row x: before $BX0, mid-call $BX1"
+[ -n "$BX0" ] && [ -n "$BX1" ] && [ $(( BX1 > BX0 ? BX1 - BX0 : BX0 - BX1 )) -le 12 ] && UI hasnt "1,240.500" 1 && pass "swipe call: page stays in place, only the row moves" || fail "swipe call: page moved during the call swipe"
+adb exec-out screencap -p > shot-04b-call-swipe.png
+adb shell input motionevent UP $((W*75/100)) $RY; sleep 2
+UI has 'content-desc="اختيار خط الاتصال' 5 && pass "swipe call: letting go past a third shows the line list" || fail "swipe call: no line list after letting go"
 UI has 'content-desc="اتصال بـ' 2 && UI hasnt "الإرسال بأي خط" 2 && UI hasnt "1,240.500" 2 && pass "swipe call: clean list, tab not switched" || fail "swipe call: line list not clean or tab switched"
 shot 04c-call-lines
 adb shell input tap $((W/2)) $((H/12)); sleep 2
 UI hasnt "اختيار خط الاتصال" 3 && [ "$(callstate)" = "mCallState=0" ] && pass "swipe call: tapping outside cancels, no call" || fail "swipe call: cancel did not work"
-# من الحافة ورجع قبل الترك: يرجع سحب تبويب
-RY=$(rowy "See you after Asr")
-adb shell "input motionevent DOWN $((W*10/100)) $RY; input motionevent MOVE $((W*14/100)) $RY; input motionevent MOVE $((W*30/100)) $RY; input motionevent MOVE $((W*55/100)) $RY; input motionevent MOVE $((W*80/100)) $RY; input motionevent MOVE $((W-4)) $RY; sleep 0.6; input motionevent MOVE $((W*75/100)) $RY; input motionevent MOVE $((W*62/100)) $RY; input motionevent UP $((W*62/100)) $RY"; sleep 3
+# طويلة على مهل ورجع قبل الترك: ما يصير شي (لا اتصال ولا تبويب)
+RY=$(rowy "See you after Asr"); slow $RY 80 15
+UI hasnt "اختيار خط الاتصال" 2 && UI hasnt "1,240.500" 2 && pass "swipe call: dragging back before letting go does nothing" || fail "swipe call: dragging back still acted"
 adb logcat -d -s Rasaili:I | grep "swipe up:" | tail -1
-UI hasnt "اختيار خط الاتصال" 2 && UI has "1,240.500" 5 && pass "swipe call: moving back from the edge returns to the tab swipe" || fail "swipe call: moving back from the edge still called"
 backinbox
 # الإذن مرفوض: يفتح الرقم في تطبيق الاتصال من غير مكالمة
 adb shell pm revoke $PKG android.permission.CALL_PHONE >/dev/null 2>&1
 adb shell pm set-permission-flags $PKG android.permission.CALL_PHONE user-fixed >/dev/null 2>&1
 # سحب الإذن يقفل التطبيق (أندرويد يديرها): نفتحوه من جديد
 sleep 1; adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 3; backinbox
-RY=$(rowy "See you after Asr"); echo "person row y after relaunch: $RY"; toedge $RY
+RY=$(rowy "See you after Asr"); echo "person row y after relaunch: $RY"; slow $RY 80
 UI tap "desc:اتصال بـ*" 5; sleep 3
 adb shell dumpsys activity activities | grep -E "topResumedActivity|mResumedActivity" | grep -qiE "dialer|contacts" && [ "$(callstate)" = "mCallState=0" ] && pass "swipe call: permission refused opens the dialer, no call" || fail "swipe call: refused permission path"
 adb shell input keyevent BACK; sleep 1
@@ -123,7 +154,7 @@ backinbox
 adb shell pm clear-permission-flags $PKG android.permission.CALL_PHONE user-fixed >/dev/null 2>&1
 adb shell pm grant $PKG android.permission.CALL_PHONE
 adb logcat -c
-RY=$(rowy "See you after Asr"); toedge $RY
+RY=$(rowy "See you after Asr"); slow $RY 80
 UI tap "desc:اتصال بـ*" 5
 CALLED=no; for i in $(seq 1 10); do [ "$(callstate)" != "mCallState=0" ] && { CALLED=yes; break; }; sleep 1; done
 [ $CALLED = yes ] && pass "swipe call: call placed after picking the line" || fail "swipe call: no call after picking the line"

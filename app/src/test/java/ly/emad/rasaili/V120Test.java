@@ -1,0 +1,28 @@
+package ly.emad.rasaili;
+
+import static org.junit.Assert.*;
+
+import org.junit.Test;
+
+/** اختبارات 1.20: سحبة الاتصال الطويلة على مهل، والنفضة السريعة تقعد تبويب. الأرقام تجريبية. */
+public class V120Test {
+    @Test public void callZoneIsAThirdOfTheWidth() {
+        assertFalse(CallSwipe.inCallZone(300, 1080)); // سحبة خفيفة: تبويب
+        assertTrue(CallSwipe.inCallZone(360, 1080));
+        assertTrue(CallSwipe.inCallZone(900, 1080));
+        assertFalse(CallSwipe.inCallZone(500, 0));
+    }
+
+    @Test public void quickFlickStaysATab() {
+        assertTrue(CallSwipe.slowEnough(800, 1080));   // على مهل
+        assertTrue(CallSwipe.slowEnough(-800, 1080));
+        assertFalse(CallSwipe.slowEnough(4000, 1080)); // نفضة
+    }
+
+    @Test public void greenBarShowsNameAndNumber() {
+        assertEquals("سالم · \u20660912345678\u2069", CallSwipe.who("سالم", "0912345678"));
+        assertEquals("\u20660912345678\u2069", CallSwipe.who("0912345678", "0912345678"));
+        assertEquals("\u2066+218912345678\u2069", CallSwipe.who("+218 912345678", "+218912345678"));
+        assertEquals("\u20660912345678\u2069", CallSwipe.who(null, "0912345678"));
+    }
+}
