@@ -1,0 +1,11 @@
+name: Jalib lab warm engine
+on:
+  push: { branches: [jalib-lab-img], paths: [lab/warm-lab.py, lab/warm_server.py, .github/workflows/jalib-lab-warm.yml] }
+permissions: { contents: read }
+jobs:
+  warm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: curl -sSfL -o /tmp/yt-dlp https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.12/yt-dlp && python3 lab/warm-lab.py /tmp/yt-dlp
