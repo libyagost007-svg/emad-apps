@@ -96,12 +96,6 @@ final class Tabs {
         return order(saved, customs).equals(order("", customs)) && visible(saved, hidden, customs).size() == order(saved, customs).size();
     }
 
-    /** التبويب السابق، ومن الأول يلف للأخير. */
-    static int prevIndex(int idx, int size) {
-        if (size < 2 || idx < 0) return idx;
-        return idx == 0 ? size - 1 : idx - 1;
-    }
-
     /** عدد المخفية بالليبي: تبويب واحد مخفي، تبويبين مخفيين، 3 تبويبات مخفية. */
     static String hiddenCount(int n) {
         if (n == 1) return "تبويب واحد مخفي";

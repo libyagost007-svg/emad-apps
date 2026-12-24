@@ -59,9 +59,7 @@ public class V118Test {
     }
 
     @Test public void lineDialogShowsTheNumberNotTheCount() {
-        assertEquals("\u20660925123456\u2069", Tones.lineSubtitle("0925123456", false));
-        assertEquals("خط التجوال · \u20660925123456\u2069", Tones.lineSubtitle("0925123456", true));
-        assertEquals("خط التجوال", Tones.lineSubtitle("", true));
-        assertEquals("", Tones.lineSubtitle(null, false));
+        assertEquals("\u20660925123456\u2069", Tones.lineSubtitle("0925123456"));
+        assertEquals("", Tones.lineSubtitle(null));
     }
 }

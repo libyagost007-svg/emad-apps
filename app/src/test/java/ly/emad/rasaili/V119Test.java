@@ -56,10 +56,4 @@ public class V119Test {
         assertFalse(CallSwipe.armed(500, 1000, 800, 1080)); // وقف قبل الآخر
         assertFalse(CallSwipe.armed(100, 1000, 1000, 1080)); // بدأ قريب من الحافة وسحب شوية
     }
-
-    @Test public void leftSwipeWrapsTabs() {
-        assertEquals(4, Tabs.prevIndex(0, 5));
-        assertEquals(1, Tabs.prevIndex(2, 5));
-        assertEquals(0, Tabs.prevIndex(0, 1));
-    }
 }

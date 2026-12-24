@@ -64,47 +64,58 @@ UI tap "المصارف" && sleep 3 && UI has "1,240.500" 8 && pass "banks tab sh
 shot 04-banks-tab
 UI tap "صندوق الوارد"; sleep 2
 
-# 1.19: إصبع لليسار = التبويب السابق (ومن الأول يلف للأخير)، واليمين صار للاتصال
-UI tap "المصارف" && sleep 3
-UI has "1,240.500" 6 && shot 04b-banks
+# السحب بين التصنيفات: إصبع لليمين = التالي (المصارف)، لليسار = السابق (صندوق الوارد)
+adb shell input swipe 90 520 300 520 250; sleep 3
+UI has "1,240.500" 6 && pass "swipe right goes to next category (banks)" || fail "swipe right to next category"
+shot 04b-swiped-banks
 adb shell input swipe 300 520 90 520 250; sleep 3
-UI has "See you after Asr" 6 && pass "swipe left goes back to the previous tab (inbox)" || fail "swipe left back to inbox"
-adb shell input swipe 300 520 90 520 250; sleep 3
-UI hasnt "See you after Asr" 4 >/dev/null && pass "swipe left on the first tab wraps to the last tab" || fail "swipe left on the first tab did not wrap"
-UI tap "=صندوق الوارد" 4; sleep 2
+UI has "See you after Asr" 6 && pass "swipe left goes back to inbox" || fail "swipe left back to inbox"
 
-# 1.19: السحب يمين على محادثة لآخر الشاشة = اتصال، بعد ما تختار الخط. ما فيش مكالمة حقيقية: المحاكي بس
+# 1.19: السحب يمين يقعد تبديل تبويب، إلا لو بدا على محادثة فيها رقم والصبع وصل لآخر الشاشة وقعد شوية: يتحول اتصال.
+# ما فيش مكالمة حقيقية: المحاكي بس
 callstate() { adb shell dumpsys telephony.registry | grep -oE "mCallState=[0-9]" | head -1; }
 rowy() { UI pos "$1" 4 | awk '{print $2}'; }
+toedge() { adb shell "input motionevent DOWN $((W*10/100)) $1; input motionevent MOVE $((W*30/100)) $1; input motionevent MOVE $((W*55/100)) $1; input motionevent MOVE $((W*80/100)) $1; input motionevent MOVE $((W-4)) $1"; sleep 0.6; adb shell input motionevent UP $((W-4)) $1; sleep 2; }
+backinbox() { UI tap "=صندوق الوارد" 4 >/dev/null 2>&1; sleep 2; }
 RY=$(rowy "See you after Asr"); echo "person row y: $RY"
-adb shell input swipe $((W*15/100)) $RY $((W/2)) $RY 600; sleep 2
-UI hasnt "اختيار خط الاتصال" 3 && pass "swipe call: stopping before the end does nothing" || fail "swipe call: half swipe opened the line list"
-BY=$(rowy "15555"); echo "bank row y: $BY"
-[ -n "$BY" ] && adb shell input swipe $((W*10/100)) $BY $((W-4)) $BY 700; sleep 2
-UI hasnt "اختيار خط الاتصال" 3 && pass "swipe call: short code / bank sender never calls" || fail "swipe call: bank sender opened the line list"
+adb shell input swipe $((W*15/100)) $RY $((W*60/100)) $RY 300; sleep 3
+UI hasnt "اختيار خط الاتصال" 2 && UI has "1,240.500" 5 && pass "swipe call: right swipe let go before the end switches tab" || fail "swipe call: short right swipe did not switch tab"
+backinbox
 RY=$(rowy "See you after Asr")
-adb shell input swipe $((W*10/100)) $RY $((W-4)) $RY 700; sleep 2
-UI has 'content-desc="اختيار خط الاتصال' 5 && pass "swipe call: full swipe shows the line list" || fail "swipe call: no line list after a full swipe"
-UI has 'content-desc="اتصال بـ' 2 && UI hasnt "الإرسال بأي خط" 2 && pass "swipe call: clean list (lines only, no title)" || fail "swipe call: line list not clean"
+adb shell input swipe $((W*8/100)) $RY $((W-4)) $RY 120; sleep 3
+UI hasnt "اختيار خط الاتصال" 2 && UI has "1,240.500" 5 && pass "swipe call: quick flick to the edge stays a tab switch" || fail "swipe call: quick flick became a call"
+backinbox
+BY=$(rowy "15555"); echo "bank row y: $BY"
+[ -n "$BY" ] && toedge $BY
+UI hasnt "اختيار خط الاتصال" 2 && pass "swipe call: bank / short-code sender never calls" || fail "swipe call: bank sender opened the line list"
+backinbox
+RY=$(rowy "See you after Asr"); toedge $RY
+UI has 'content-desc="اختيار خط الاتصال' 5 && pass "swipe call: right swipe held at the screen end shows the line list" || fail "swipe call: no line list at the screen end"
+UI has 'content-desc="اتصال بـ' 2 && UI hasnt "الإرسال بأي خط" 2 && UI hasnt "1,240.500" 2 && pass "swipe call: clean list, tab not switched" || fail "swipe call: line list not clean or tab switched"
 shot 04c-call-lines
 adb shell input tap $((W/2)) $((H/12)); sleep 2
 UI hasnt "اختيار خط الاتصال" 3 && [ "$(callstate)" = "mCallState=0" ] && pass "swipe call: tapping outside cancels, no call" || fail "swipe call: cancel did not work"
+# من الحافة ورجع قبل الترك: يرجع سحب تبويب
+RY=$(rowy "See you after Asr")
+adb shell "input motionevent DOWN $((W*10/100)) $RY; input motionevent MOVE $((W*55/100)) $RY; input motionevent MOVE $((W-4)) $RY"; sleep 0.6
+adb shell "input motionevent MOVE $((W*60/100)) $RY; input motionevent UP $((W*60/100)) $RY"; sleep 3
+UI hasnt "اختيار خط الاتصال" 2 && UI has "1,240.500" 5 && pass "swipe call: moving back from the edge returns to the tab swipe" || fail "swipe call: moving back from the edge still called"
+backinbox
 # الإذن مرفوض: يفتح الرقم في تطبيق الاتصال من غير مكالمة
 adb shell pm revoke $PKG android.permission.CALL_PHONE >/dev/null 2>&1
 adb shell pm set-permission-flags $PKG android.permission.CALL_PHONE user-fixed >/dev/null 2>&1
-RY=$(rowy "See you after Asr")
-adb shell input swipe $((W*10/100)) $RY $((W-4)) $RY 700; sleep 2
+RY=$(rowy "See you after Asr"); toedge $RY
 UI tap "desc:اتصال بـ*" 5; sleep 3
 adb shell dumpsys activity activities | grep -E "topResumedActivity|mResumedActivity" | grep -qiE "dialer|contacts" && [ "$(callstate)" = "mCallState=0" ] && pass "swipe call: permission refused opens the dialer, no call" || fail "swipe call: refused permission path"
 adb shell input keyevent BACK; sleep 1
 adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 2
 alive "main list after the dialer"
+backinbox
 # الإذن موجود: المكالمة تطلع من الخط المختار (على المحاكي)
 adb shell pm clear-permission-flags $PKG android.permission.CALL_PHONE user-fixed >/dev/null 2>&1
 adb shell pm grant $PKG android.permission.CALL_PHONE
 adb logcat -c
-RY=$(rowy "See you after Asr")
-adb shell input swipe $((W*10/100)) $RY $((W-4)) $RY 700; sleep 2
+RY=$(rowy "See you after Asr"); toedge $RY
 UI tap "desc:اتصال بـ*" 5
 CALLED=no; for i in $(seq 1 10); do [ "$(callstate)" != "mCallState=0" ] && { CALLED=yes; break; }; sleep 1; done
 [ $CALLED = yes ] && pass "swipe call: call placed after picking the line" || fail "swipe call: no call after picking the line"
@@ -112,6 +123,7 @@ adb logcat -d -s Rasaili:I | grep -q "swipe call: sub=[0-9]* account=true" && pa
 adb emu gsm cancel 0912345678 >/dev/null 2>&1; adb shell input keyevent KEYCODE_ENDCALL; sleep 3
 adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 2
 alive "main list after the call"
+backinbox
 UI tap "19564" && sleep 3
 alive "chat opens"
 UI has "نسخ الرمز 482913" 2 && pass "chat shows messages within 2 seconds" || fail "copy-code chip missing"
@@ -409,7 +421,7 @@ UI tap "=حفظ" 4; sleep 3
 UI hasnt "Work line" 3 && UI has "اسمها في الجوال:" 2 && pass "empty name falls back to the SIM name" || fail "empty name did not fall back"
 adb shell input keyevent BACK; sleep 2
 home
-(UI tap "الشركات" 4 || { seek "الشركات"; UI tap "الشركات" 4; }) >/dev/null 2>&1; sleep 4
+(UI tap "الشركات" 4 || { UI tap "الأكواد" 4; sleep 2; adb shell input swipe 90 520 300 520 250; }) >/dev/null 2>&1; sleep 4
 UI has "12.350 د.ل" 8 && pass "telecom tab shows the line balance" || fail "telecom tab line balance"
 shot 15c-telecom-tab
 UI tap "صندوق الوارد" 4 >/dev/null 2>&1; sleep 1
@@ -636,11 +648,11 @@ UI hasnt "العروض" 3 && pass "offers tab hidden" || fail "offers tab still 
 UI tap "=صندوق الوارد" 4; sleep 2
 UI has "17777" 6 && pass "hidden offers tab: its chats show in the inbox" || fail "offers chats lost after hiding the tab"
 shot 20d-offers-hidden
-# السحب بين التبويبات يمشي بالترتيب الجديد: من «صندوق الوارد» (الثاني) إصبع لليسار = السابق «المصارف»
-UI tap "=صندوق الوارد" 4; sleep 2
-UI sel "صندوق الوارد" 4 && pass "inbox tab selected" || fail "inbox tab not selected"
-adb shell input swipe 300 520 90 520 250; sleep 3
-UI sel "المصارف" 5 && pass "swiping goes to the previous tab in the new order" || fail "swiping does not follow the new order"
+# السحب بين التبويبات يمشي بالترتيب الجديد: من «المصارف» (الأول) إصبع لليمين = التالي «صندوق الوارد»
+UI tap "=المصارف" 4; sleep 2
+UI sel "المصارف" 4 && pass "bank tab selected" || fail "bank tab not selected"
+adb shell input swipe 90 520 300 520 250; sleep 3
+UI sel "صندوق الوارد" 5 && pass "swiping goes to the next tab in the new order" || fail "swiping does not follow the new order"
 # صفحة «ترتيب التبويبات» من الضبط
 UI tap "desc:المزيد" && sleep 1 && UI tap "الضبط" && sleep 2
 UI has "يبدأ بـ«المصارف» · تبويب واحد مخفي" 5 && pass "settings summary shows the new order" || fail "settings summary"

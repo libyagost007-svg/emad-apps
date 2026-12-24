@@ -358,10 +358,10 @@ public class MainActivity extends Activity {
     private void settle(float dx, float vx) {
         int w = swipe.getWidth();
         int idx = tabOrder.indexOf(tab);
-        int dir = -1; // السحب يمين صار للاتصال، فالسحب يسار يبدّل التبويب ويلفّ من الأول للأخير
-        int target = Tabs.prevIndex(idx, tabOrder.size());
+        int dir = dx > 0 ? 1 : -1;
+        int target = idx + dir;
         boolean far = Math.abs(dx) > w * 0.25f || (Math.abs(vx) > 900 && Math.signum(vx) == dir);
-        if (far && target >= 0 && target < tabOrder.size() && target != idx) {
+        if (far && target >= 0 && target < tabOrder.size()) {
             animateDrag(dir * w, 140, true, () -> {
                 tab = tabOrder.get(target);
                 refreshTabs();
@@ -377,12 +377,21 @@ public class MainActivity extends Activity {
 
     /**
      * حاوية القائمة: تلتقط السحب الأفقي فقط، وتترك التمرير العادي والصفوف الأفقية في الرأس.
-     * يمين على محادثة = اتصال (لازم يوصل لآخر الشاشة، وبعدها قائمة الخطوط). يسار = التبويب السابق.
+     * السحب يمين ويسار يبدّل التبويب زي ما كان. لو السحب يمين بدا على محادثة فيها رقم ووصل الصبع لآخر الشاشة،
+     * الجوال يرجف ويتحول لاتصال، والترك يفتح قائمة الخطوط. الرجوع من الحافة قبل الترك يرجعه سحب تبويب.
      */
     private final class SwipeFrame extends FrameLayout {
         private float sx, sy;
-        private boolean dragging, inHead, armed;
-        private int mode; // 1 تبويبات، 2 اتصال
+        private boolean dragging, blocked, armed, atEdge;
+        private float lastDx;
+        /** الصبع لازم يقعد عند الحافة شوية (150ms) قبل ما يتحول لاتصال، باش السحب السريع يقعد تبديل تبويب. */
+        private final Runnable confirmArm = () -> {
+            if (!dragging || !atEdge || armed) return;
+            armed = true;
+            performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+            setDrag(lastDx, false);
+            invalidate();
+        };
         private View callRow;
         private Sms.Thread callThread;
         private String callNumber;
@@ -395,6 +404,7 @@ public class MainActivity extends Activity {
             super(c);
             slop = android.view.ViewConfiguration.get(c).getScaledTouchSlop();
             setWillNotDraw(false);
+            fill.setColor(0xFF13806E);
             ink.setColor(0xFFFFFFFF);
             ink.setTextSize(Ui.dp(c, 15));
             ink.setFakeBoldText(true);
@@ -404,25 +414,27 @@ public class MainActivity extends Activity {
             return list.getFirstVisiblePosition() == 0 && header.getParent() != null && y < header.getBottom();
         }
 
-        /** المحادثة اللي تحت الصبع (لو فيه). */
+        /** المحادثة اللي بدا عليها السحب، لو فيها رقم ينفع يتصل بيه. */
         private void findRow(float x, float y) {
             callRow = null; callThread = null; callNumber = null;
             int pos = list.pointToPosition((int) (x - list.getLeft()), (int) (y - list.getTop()));
             int i = pos - list.getHeaderViewsCount();
             if (pos == AbsListView.INVALID_POSITION || i < 0 || i >= shown.size()) return;
-            View v = list.getChildAt(pos - list.getFirstVisiblePosition());
-            if (v == null) return;
-            callRow = v;
+            String n = CallSwipe.dialable(shown.get(i).address);
+            if (n == null) return;
+            callRow = list.getChildAt(pos - list.getFirstVisiblePosition());
             callThread = shown.get(i);
-            callNumber = CallSwipe.dialable(callThread.address);
+            callNumber = n;
         }
 
         @Override public boolean onInterceptTouchEvent(android.view.MotionEvent e) {
             switch (e.getActionMasked()) {
                 case android.view.MotionEvent.ACTION_DOWN:
-                    sx = e.getX(); sy = e.getY(); dragging = false; mode = 0; armed = false;
-                    inHead = inHeader(e.getY());
-                    if (!inHead) findRow(e.getX(), e.getY()); else callRow = null;
+                    sx = e.getX(); sy = e.getY(); dragging = false; armed = false; atEdge = false;
+                    removeCallbacks(confirmArm);
+                    boolean head = inHeader(e.getY());
+                    if (head) callRow = null; else findRow(e.getX(), e.getY());
+                    blocked = head || (tabOrder.size() < 2 && callRow == null);
                     if (vt != null) vt.recycle();
                     vt = android.view.VelocityTracker.obtain();
                     vt.addMovement(e);
@@ -430,12 +442,10 @@ public class MainActivity extends Activity {
                     return false;
                 case android.view.MotionEvent.ACTION_MOVE:
                     if (vt != null) vt.addMovement(e);
-                    if (inHead) return false;
+                    if (blocked) return false;
                     float dx = e.getX() - sx, dy = e.getY() - sy;
                     if (Math.abs(dx) > slop * 1.5f && Math.abs(dx) > Math.abs(dy) * 1.7f) {
-                        if (dx > 0 && callRow != null) mode = 2;
-                        else if (dx < 0 && tabOrder.size() >= 2) mode = 1;
-                        else return false;
+                        if (tabOrder.size() < 2 && dx < 0) return false; // تبويب واحد: بس الاتصال يمين
                         dragging = true;
                         sx = e.getX() - (dx > 0 ? slop : -slop) * 0.5f;
                         getParent().requestDisallowInterceptTouchEvent(true);
@@ -450,77 +460,56 @@ public class MainActivity extends Activity {
         @Override public boolean onTouchEvent(android.view.MotionEvent e) {
             if (!dragging) return super.onTouchEvent(e);
             if (vt != null) vt.addMovement(e);
-            return mode == 2 ? callTouch(e) : tabTouch(e);
-        }
-
-        private boolean tabTouch(android.view.MotionEvent e) {
-            float dx = Math.min(0, e.getX() - sx);
+            float dx = e.getX() - sx;
+            int idx = tabOrder.indexOf(tab);
+            boolean edge = tabOrder.size() < 2 || (dx > 0 && idx >= tabOrder.size() - 1) || (dx < 0 && idx <= 0);
+            // الاتصال: لازم الصبع نفسه يوصل لآخر الشاشة (السرعة وحدها ما تكفيش)
+            boolean a = callRow != null && dx > 0 && callRow.getParent() == list
+                    && CallSwipe.armed(dx, callRow.getWidth(), e.getRawX(), getResources().getDisplayMetrics().widthPixels);
             switch (e.getActionMasked()) {
                 case android.view.MotionEvent.ACTION_MOVE:
-                    setDrag(dx, true);
+                    lastDx = dx;
+                    if (a && !atEdge) { atEdge = true; postDelayed(confirmArm, 150); }
+                    else if (!a && atEdge) { atEdge = false; armed = false; removeCallbacks(confirmArm); } // رجع من الحافة: سحب تبويب
+                    setDrag(armed ? dx : edge ? dx * 0.25f : dx, !edge && !armed); // وقت الاتصال القائمة تتبع الصبع للآخر
+                    invalidate();
                     return true;
                 case android.view.MotionEvent.ACTION_UP:
                 case android.view.MotionEvent.ACTION_CANCEL:
                     float vx = 0;
                     if (vt != null) { vt.computeCurrentVelocity(1000); vx = vt.getXVelocity(); vt.recycle(); vt = null; }
                     dragging = false;
-                    if (e.getActionMasked() == android.view.MotionEvent.ACTION_CANCEL) animateDrag(0, 180, true, null);
-                    else settle(dx, vx);
-                    return true;
-            }
-            return true;
-        }
-
-        private boolean callTouch(android.view.MotionEvent e) {
-            if (callRow == null) { dragging = false; return true; }
-            float d = Math.max(0, e.getX() - sx);
-            int screenW = getResources().getDisplayMetrics().widthPixels;
-            if (callNumber == null) d = Math.min(d * 0.2f, Ui.dp(getContext(), 26)); // مصرف أو شركة أو رقم قصير: ما يتصلش
-            switch (e.getActionMasked()) {
-                case android.view.MotionEvent.ACTION_MOVE: {
-                    callRow.setTranslationX(d);
-                    boolean a = callNumber != null && CallSwipe.armed(d, callRow.getWidth(), e.getRawX(), screenW);
-                    if (a != armed) {
-                        armed = a;
-                        if (a) performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
-                    }
+                    removeCallbacks(confirmArm);
+                    boolean call = armed && atEdge && e.getActionMasked() == android.view.MotionEvent.ACTION_UP;
+                    armed = false; atEdge = false;
+                    if (call) {
+                        final Sms.Thread t = callThread; final String n = callNumber;
+                        animateDrag(0, 200, true, () -> invalidate());
+                        startCall(t, n);
+                    } else if (e.getActionMasked() == android.view.MotionEvent.ACTION_CANCEL) {
+                        animateDrag(0, 180, true, null);
+                    } else if (edge) {
+                        performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);
+                        animateDrag(0, 220, false, null);
+                    } else settle(dx, vx);
                     invalidate();
                     return true;
-                }
-                case android.view.MotionEvent.ACTION_UP:
-                case android.view.MotionEvent.ACTION_CANCEL: {
-                    if (vt != null) { vt.recycle(); vt = null; }
-                    dragging = false;
-                    boolean go = armed && e.getActionMasked() == android.view.MotionEvent.ACTION_UP;
-                    armed = false;
-                    final View row = callRow;
-                    final String number = callNumber;
-                    final Sms.Thread t = callThread;
-                    row.animate().translationX(0).setDuration(200)
-                            .setUpdateListener(a -> invalidate())
-                            .withEndAction(() -> { row.setTranslationX(0); invalidate(); }).start();
-                    if (go) startCall(t, number);
-                    return true;
-                }
             }
             return true;
         }
 
+        /** وقت يتحول السحب لاتصال: شريط أخضر ورا المحادثة فيه «اترك لاختيار الخط». */
         @Override protected void dispatchDraw(android.graphics.Canvas c) {
             super.dispatchDraw(c);
             View r = callRow;
-            if (r == null || r.getTranslationX() < 1 || r.getParent() != list) return;
-            float left = list.getLeft() + r.getLeft(), top = list.getTop() + r.getTop();
-            float right = left + r.getTranslationX(), bottom = top + r.getHeight();
-            fill.setColor(callNumber == null ? (Ui.dark ? 0xFF3A3A3C : 0xFFD9D9DE) : armed ? 0xFF0E6B5C : 0xFF13806E);
+            if (!armed || r == null || r.getParent() != list || dragX < 1) return;
+            float left = list.getLeft(), top = list.getTop() + r.getTop();
+            float right = left + dragX, bottom = top + r.getHeight();
             c.save();
             c.clipRect(left, top, right, bottom);
             c.drawRect(left, top, right, bottom, fill);
-            if (callNumber != null) {
-                String label = armed ? "اترك لاختيار الخط" : "اتصال";
-                float y = top + r.getHeight() / 2f - (ink.descent() + ink.ascent()) / 2f;
-                c.drawText(label, left + Ui.dp(getContext(), 20), y, ink);
-            }
+            float y = top + r.getHeight() / 2f - (ink.descent() + ink.ascent()) / 2f;
+            c.drawText("اترك لاختيار الخط", left + Ui.dp(getContext(), 20), y, ink);
             c.restore();
         }
     }
