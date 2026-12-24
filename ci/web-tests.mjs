@@ -115,6 +115,11 @@ t('everything the app says is Modern Standard Arabic, no dialect (page, notifica
   for (const f of files) fs.readFileSync(f, 'utf8').split('\n').forEach((l, i) => { if (/^\s*(\/\/|\/?\*)/.test(l)) return; for (const m of l.matchAll(/[^'"`<>{}\\|]*[ء-ي][^'"`<>{}\\|]*/g)) if (bad.test(m[0])) hits.push(f.split('/').pop() + ':' + (i + 1) + ' ' + m[0].trim()); });
   assert.deepEqual(hits, []);
 });
+t('Firebase does not read the phone storage every 0.8 s, and its own names still exist', () => {
+  assert.match(all, /setPersistence\(firebase\.auth\.Auth\.Persistence\.LOCAL\)\.catch\(\(\)=>\{\}\)\.then\(\(\)=>\{quietAuth\(\);/);
+  const v = fs.readFileSync('app/src/main/assets/vendor/firebase-auth-compat.js', 'utf8');
+  assert.match(v, /startPolling\(\)\{this\.stopPolling\(\),this\.pollTimer=setInterval\(async\(\)=>this\._poll\(\),800\)\}/); assert.match(v, /persistenceManager/);
+});
 t('login hint matches 2.1.4 (number once, then the password)', () => { assert.doesNotMatch(all, /يفتح بالرمز السري/); assert.match(all, /يُكتب الرقم مرة واحدة فقط، وبعدها تكفي كلمة المرور/); });
 
 

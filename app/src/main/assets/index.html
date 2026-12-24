@@ -1181,7 +1181,7 @@ async function cloudInit(){
   // 2.0.2: sign in once with phone and password; after that the app opens with the 4-digit code only.
   try{ fb.db.enablePersistence({synchronizeTabs:true}).catch(()=>{}); }catch(e){}
   rememberMe=true;localStorage.setItem('ledger_remember','1');
-  fb.auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(()=>{}).then(()=>{
+  fb.auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(()=>{}).then(()=>{quietAuth();
     fb.ready=true; const m=document.getElementById('lMsg'); if(m) m.textContent='';
     fb.auth.onAuthStateChanged(onUser);
   });
@@ -1207,6 +1207,9 @@ async function unregisterFcmToken(uid){
 }
 window.fcmDeleteDone=function(){ };
 let settingUp=false, userGen=0, roleReady=false, currentAdminUid='';
+/* 2.1.4: Firebase reads the saved sign-in from the phone's storage every 0.8 s, all day, to notice other browser tabs.
+   The app is one page: no other tab exists. The reading cost battery, and signed him out at once if the storage was cleaned while open. */
+function quietAuth(){try{const p=fb.auth._delegate.persistenceManager.persistence;if(p&&typeof p.startPolling==='function'&&typeof p.stopPolling==='function'){Object.getPrototypeOf(p).startPolling=function(){};p.stopPolling();return true;}}catch(e){}return false;}
 async function onUser(u){
   if(settingUp) return;
   const my=++userGen;
