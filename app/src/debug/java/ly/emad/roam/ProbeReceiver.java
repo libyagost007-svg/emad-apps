@@ -39,6 +39,7 @@ public class ProbeReceiver extends BroadcastReceiver {
     static void go(GuardService g, String m) {
         Log.i(T, "start " + m + " top=" + top(g));
         if (m.equals("plain")) { open(g, m); return; }
+        if (m.equals("snap")) { snap(g); return; }
         View v = new View(g);
         v.setBackgroundColor(0xFF0B0F1A);
         WindowManager wm = g.getSystemService(WindowManager.class);
@@ -63,6 +64,41 @@ public class ProbeReceiver extends BroadcastReceiver {
         for (AccessibilityWindowInfo w : g.getWindows()) if (w.getType() == AccessibilityWindowInfo.TYPE_APPLICATION)
             b.append(w.getRoot() == null ? "?" : w.getRoot().getPackageName()).append(' ');
         return b.toString();
+    }
+
+    /** نفس الشاشة صورة فوق كل شي، والإعدادات تنفتح وتتسكر وراها. */
+    static void snap(GuardService g) {
+        final long t0 = android.os.SystemClock.elapsedRealtime();
+        g.takeScreenshot(android.view.Display.DEFAULT_DISPLAY, g.getMainExecutor(), new android.accessibilityservice.AccessibilityService.TakeScreenshotCallback() {
+            @Override public void onFailure(int e) { Log.i(T, "RESULT snap failed " + e); }
+            @Override public void onSuccess(android.accessibilityservice.AccessibilityService.ScreenshotResult r) {
+                android.graphics.Bitmap b = android.graphics.Bitmap.wrapHardwareBuffer(r.getHardwareBuffer(), r.getColorSpace());
+                android.widget.ImageView v = new android.widget.ImageView(g);
+                v.setScaleType(android.widget.ImageView.ScaleType.FIT_XY);
+                v.setImageBitmap(b);
+                v.setBackgroundColor(0xFF000000);
+                WindowManager wm = g.getSystemService(WindowManager.class);
+                WindowManager.LayoutParams lp = new WindowManager.LayoutParams(-1, -1, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
+                                | WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED, PixelFormat.OPAQUE);
+                lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
+                lp.setFitInsetsTypes(0);
+                lp.windowAnimations = 0;
+                android.view.WindowMetrics wmx = wm.getMaximumWindowMetrics();
+                lp.width = wmx.getBounds().width(); lp.height = wmx.getBounds().height();
+                lp.gravity = android.view.Gravity.TOP | android.view.Gravity.LEFT;
+                wm.addView(v, lp);
+                Log.i(T, "snap up after " + (android.os.SystemClock.elapsedRealtime() - t0) + " ms, " + b.getWidth() + "x" + b.getHeight());
+                h.postDelayed(() -> {
+                    try {
+                        g.startActivity(new Intent("android.settings.NETWORK_OPERATOR_SETTINGS").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK
+                                | Intent.FLAG_ACTIVITY_NO_ANIMATION | Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS));
+                    } catch (RuntimeException e) { Log.i(T, "threw " + e); }
+                }, 150);
+                h.postDelayed(() -> { Log.i(T, "RESULT snap top=" + top(g)); g.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME); }, 2600);
+                h.postDelayed(() -> { Log.i(T, "snap home top=" + top(g)); wm.removeView(v); r.getHardwareBuffer().close(); Log.i(T, "snap done after " + (android.os.SystemClock.elapsedRealtime() - t0) + " ms"); }, 3800);
+            }
+        });
     }
 
     static void state(Context c) {
