@@ -5,6 +5,7 @@ SMS with a code and hands it to مِداد (contract: /mnt/project-files/shared/
 Every SMS text and sender here is invented (the repo is public). The code itself never appears in مِداد's state file: the
 check reads the fields of the test screen instead. Prints PASS:/FAIL: lines and «ALL TESTS PASSED»."""
 import os
+import re
 import sys
 import time
 
@@ -196,14 +197,20 @@ def dismiss_anr(where):
         return
     ANRS.append("%s: %s" % (where, " ".join(w.split())[:120]))
     print("   system dialog over the screen at %s (%s); pressing «Wait»" % (where, " ".join(w.split())[:120]), flush=True)
-    for label in ("Wait", "انتظار"):
+    # an emulator app that froze (its own launcher, every time so far): close it, never مِداد, رسائلي or the test screen
+    pkgs = set(re.findall(r"Application Not Responding: ([\w.]+)", w))
+    for p in pkgs:
+        if p not in (MIDAD, RAS, "ly.emad.otphost"):
+            ui.sh("am force-stop " + p)
+    for label in ("Close app", "إغلاق التطبيق", "Wait", "انتظار"):
         n = ui.find("text:" + label, windows=True)
         if n:
             ui.tap_xy(*n.center())
-            time.sleep(1.5)
-            return
-    ui.sh("input keyevent 4")
-    time.sleep(1)
+            break
+    time.sleep(1.5)
+    host_up = ui.sh("dumpsys activity activities | grep -c 'topResumedActivity=.*otphost' || true").strip()
+    if host_up in ("", "0"):
+        ui.sh("am start -W -n " + HOST, timeout=30)
 
 
 def host(clear=True, extra=""):
@@ -229,7 +236,7 @@ def focus(desc):
     return True
 
 
-HINT_OF = {"code": "رمز التحقق", "plain": "رسالة"}
+HINT_OF = {"code": "رمز التحقق", "plain": "رسالة", "login": "اسم المستخدم"}
 
 
 def text(desc):
