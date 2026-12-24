@@ -545,7 +545,7 @@ function withRunning(a){
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),1800)}
 function resetCallGuard(reason){callInProgress=false;activeCallId=null;incomingPromptId=null;callIceQueue=[];answerApplied=false;callDebugStep('guard reset ('+reason+')');}
 function resetIdleCallState(){if(!activeCallId&&!callPc&&!incomingPromptId)resetCallGuard('no live pc');}
-/* 2.1.5: a call that is ringing right now belongs to the caller. Opening the app (to answer it!) used to end it as a leftover. */
+/* 2.1.6: a call that is ringing right now belongs to the caller. Opening the app (to answer it!) used to end it as a leftover. */
 let pushedCallId=null;
 function ringingNow(id,d){return !!d&&(d.status==='ringing'||d.status==='preparing')&&(id===pushedCallId||id===incomingPromptId||Math.abs(Date.now()-(+d.created||0))<75000);}
 async function cleanupActiveCallDocs(uid,reason){
@@ -1803,7 +1803,7 @@ function lockTries(){try{return JSON.parse(localStorage.getItem(LOCK_KEY)||'{}')
 /* The wait after 5 wrong passwords runs on the phone's own clock since it started, so changing the date or time neither shortens nor stretches it. */
 function lockClock(){try{const c=String(window.Android?.bootClock?.()||'').split(':');if(c.length===2&&+c[0]>0)return {now:+c[0],boot:c[1]};}catch(e){}return {now:Date.now(),boot:'0'};}
 function lockLeft(){const t=lockTries(),c=lockClock();if(!t.until||t.boot===undefined)return 0;if(t.boot!==c.boot||t.until-c.now>60000){try{localStorage.setItem(LOCK_KEY,JSON.stringify({n:0,until:c.now+60000,boot:c.boot}));}catch(e){}return 60;}return Math.max(0,Math.ceil((t.until-c.now)/1000));}
-/* 2.1.6: which screen: 'new' picks the four digits, 'pin' asks them, 'pass' asks the account's full password. */
+/* 2.1.5: which screen: 'new' picks the four digits, 'pin' asks them, 'pass' asks the account's full password. */
 function lockMode(i){i=i||lockInfo();return lockNew?'new':i.pin&&!lockFull?'pin':'pass';}
 function lockHTML(){lockTyped='';const i=lockInfo(),mode=lockMode(i),text=mode==='pass'&&(lockText||i.digits===false),bio=mode!=='new'&&!!window.Android?.hasBiometric?.();
   const key=k=>`<button class="lk" onclick="lockKey('${k}')">${k}</button>`;

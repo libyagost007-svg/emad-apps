@@ -591,7 +591,7 @@ public class DeviceTest {
         Log.i(TAG, "PROOF phone copy is encrypted; logout keeps only the number");
     }
 
-    // 19b. 2.1.6: the 4-digit code, on the phone's real keystore.
+    // 19b. 2.1.5: the 4-digit code, on the phone's real keystore.
     @Test public void m0_fourDigits() throws Exception {
         String u = "0912223333@ledger-users.app"; Session.clearAll(c);
         assertFalse(Session.lockInfo(c).getBoolean("pin")); assertFalse(Session.pinUnlock(c, "2580").getBoolean("ok"));
