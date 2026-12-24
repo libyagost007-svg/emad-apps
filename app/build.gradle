@@ -39,6 +39,8 @@ dependencies {
     implementation "cz.adaptech.tesseract4android:tesseract4android:4.7.0"
     // تصوير النموذج: يقص الحواف ويعدّل الورقة (من خدمات جوجل في التلفون)
     implementation "com.google.android.gms:play-services-mlkit-document-scanner:16.0.0-beta1"
+    // قراءة محتوى PDF الحقيقي: النص والخطوط والجداول (Apache-2.0)
+    implementation "com.tom-roush:pdfbox-android:2.0.27.0"
     testImplementation "junit:junit:4.13.2"
     androidTestImplementation platform("androidx.compose:compose-bom:2024.12.01")
     androidTestImplementation "androidx.compose.ui:ui-test-junit4"
