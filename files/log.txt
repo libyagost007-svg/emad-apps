@@ -1,0 +1,10 @@
+LAB broken file=words.jpg said=true
+LAB broken file=empty.jpg said=true
+LAB broken file=head.jpg said=true
+LAB broken file=cut.jpg said=تعذّر فتح الصورة، قد يكون الملف تالفًا أو بصيغة غير مدعومة
+LAB odd file=one.png size=1x1 page=true
+LAB odd file=clear.png size=900x700 page=false
+LAB odd file=cmyk.jpg size=800x600 page=false
+LAB odd file=gray.jpg size=800x600 page=true
+LAB odd file=long.jpg size=6000x300 page=false
+LAB long ms=[8736, 8514, 5898, 5655, 5627, 5848, 5557, 4454, 4123, 4078, 4107, 4079, 4077, 4098, 4041] mb=[145, 134, 134, 149, 114, 144, 124, 108, 146, 131, 174, 125, 143, 123, 121] peak=591 kept=93.54
