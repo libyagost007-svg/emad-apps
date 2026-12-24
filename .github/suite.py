@@ -3705,9 +3705,9 @@ def s_conflicts():
     if not check(held and held.lens == 1 and held.cursor != c0, "conflict: the lens moves the cursor", repr(held)):
         # what the lens had to work with (length of its text, its cursor), the space key and the key width
         sp = space_key(kb.keys())
-        say("   lens: c0 %r, 1st %r (text %r), 2nd text %r, space %r, unit %r" % (
-            c0, first and first.cursor, first and first.get("lens_text"), held and held.get("lens_text"),
-            sp and (sp.cx, sp.w), kb.unit_w()))
+        say("   lens: c0 %r, 1st %r (text %r, dbg %r), 2nd text %r dbg %r, space %r, unit %r" % (
+            c0, first and first.cursor, first and first.get("lens_text"), first and first.get("lens_dbg"),
+            held and held.get("lens_text"), held and held.get("lens_dbg"), sp and (sp.cx, sp.w), kb.unit_w()))
     cursor_to_end()
     same("lens (cursor back to the end)")
     # his phrase and a learned pick show, nothing is typed by them

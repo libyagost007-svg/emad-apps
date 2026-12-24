@@ -95,6 +95,8 @@ final class Gestures {
     java.util.function.LongSupplier clock;
 
     private final Map<Integer, Ptr> ptrs = new LinkedHashMap<>();
+    /** For the tests (state line lens_dbg): the lens's last move as the gesture code saw it. */
+    String lensDbg = "";
     private boolean swallow;
 
     Gestures(Keys keys, Out out, Timer timer) {
@@ -292,9 +294,12 @@ final class Gestures {
                     p.edgeDir = edge;
                     if (edge != 0) edgeTick(p);
                 }
-                if (p.edgeDir != 0) return;
                 float dx = x - p.lensBase;
                 int n = words ? KbGeom.steps(dx, step) : (int) (dx * (dx >= 0 ? p.rateR : p.rateL));
+                lensDbg = Math.round(p.lensBase) + " " + Math.round(x) + " " + (words ? 1 : 0) + " " + p.edgeDir + " "
+                        + String.format(java.util.Locale.ROOT, "%.3f %.3f", p.rateL, p.rateR) + " " + n + " " + p.lensSteps
+                        + " " + (p.lensSpan == null ? "-" : Math.round(p.lensSpan[0]) + "," + Math.round(p.lensSpan[1]));
+                if (p.edgeDir != 0) return;
                 if (n != p.lensSteps) {
                     int d = n - p.lensSteps;
                     p.lensSteps = n;

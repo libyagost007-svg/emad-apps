@@ -870,6 +870,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         s.append("design ").append(KeyboardView.clean(design.name)).append('\n');
         s.append("lens ").append(lensActive && popups.lensShown() ? 1 : 0).append('\n');
         if (lensActive) s.append("lens_text ").append(lensText.length()).append(' ').append(lensCur).append('\n');
+        if (lensActive) s.append("lens_dbg ").append(kv.lensDebug()).append('\n');
         if (lensActive && popups.lensShown()) {
             RectF lb = popups.lensBox();
             popups.getLocationOnScreen(loc);

@@ -46,7 +46,7 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
     private final View back;
     /** The tab on show (3.1.1, Keyboard Pro's tabs): clip | phrases | deco | love. */
     private String tab = "clip";
-    private final List<Object[]> tabViews = new ArrayList<>();   // {View tab, String id, View underline}
+    private final List<Object[]> tabViews = new ArrayList<>();   // {TextView tab, String id}
     private final List<Object[]> tools = new ArrayList<>();      // {View, String name}
     private final List<Object[]> lines = new ArrayList<>();      // {View, String text} rows of the other tabs
     private View unlockBtn;
@@ -131,9 +131,20 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
         tabBar.setOrientation(LinearLayout.HORIZONTAL);
         tabBar.setBackgroundColor(cTab);
         String[][] T = {{"clip", "الحافظة"}, {"phrases", "الجمل المستخدمة"}};
+        final int ulH = Math.max(1, Math.round(1.4f * d));
         for (String[] t : T) {
-            FrameLayout tb = new FrameLayout(c);
-            TextView tv = new TextView(c);
+            // the tab is its label, as wide as its text (at least 69 dp); the dark line under the open one is drawn by the
+            // label itself (a separate line view would stretch the first tab over the whole bar)
+            TextView tv = new TextView(c) {
+                private final android.graphics.Paint ulP = new android.graphics.Paint();
+                @Override protected void onDraw(android.graphics.Canvas cv) {
+                    super.onDraw(cv);
+                    if (isSelected()) {
+                        ulP.setColor(cUnder);
+                        cv.drawRect(0, getHeight() - ulH, getWidth(), getHeight(), ulP);
+                    }
+                }
+            };
             tv.setText(t[1]);
             tv.setTextSize(TAB_SP);
             tv.setTextColor(cTabText);
@@ -141,17 +152,13 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
             tv.setSingleLine(true);
             tv.setPadding(dp(14), 0, dp(14), 0);
             tv.setMinWidth(dp(69));
-            tb.addView(tv, new FrameLayout.LayoutParams(-2, -1));
-            View ul = new View(c);
-            ul.setBackgroundColor(cUnder);
-            tb.addView(ul, new FrameLayout.LayoutParams(-1, Math.max(1, Math.round(1.4f * d)), Gravity.BOTTOM));
             final String id = t[0];
-            tb.setContentDescription(t[1]);
-            tb.setClickable(true);
-            tb.setSoundEffectsEnabled(false);
-            tb.setOnClickListener(v -> { if (!id.equals(tab)) { tab = id; openActions = null; paintTabs(); rebuild(); } });
-            tabBar.addView(tb, new LinearLayout.LayoutParams(-2, -1));
-            tabViews.add(new Object[]{tb, id, ul});
+            tv.setContentDescription(t[1]);
+            tv.setClickable(true);
+            tv.setSoundEffectsEnabled(false);
+            tv.setOnClickListener(v -> { if (!id.equals(tab)) { tab = id; openActions = null; paintTabs(); rebuild(); } });
+            tabBar.addView(tv, new LinearLayout.LayoutParams(-2, -1));
+            tabViews.add(new Object[]{tv, id});
         }
         root.addView(tabBar, new LinearLayout.LayoutParams(-1, dp(TAB_H)));
 
@@ -219,7 +226,7 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
     }
 
     private void paintTabs() {
-        for (Object[] t : tabViews) ((View) t[2]).setVisibility(t[1].equals(tab) ? View.VISIBLE : View.INVISIBLE);
+        for (Object[] t : tabViews) { View v = (View) t[0]; v.setSelected(t[1].equals(tab)); v.invalidate(); }
         // the lock: black like his screenshot when off, the accent blue when on
         if (lockBtn != null) lockBtn.setImageDrawable(ClipIcons.of(ClipIcons.LOCK, dp(ICON), lockOn() ? col[3] : cIcon, 0));
     }

@@ -811,6 +811,8 @@ public final class KeyboardView extends View {
     }
 
     float unitWidth() { return unitW; }
+
+    String lensDebug() { return gestures.lensDbg; }
     float baseKey() { return base; }
 
     // ================================================================== touch (rules in Gestures)
