@@ -1,0 +1,137 @@
+== Xenova/slimsam-77-uniform
+apache-2.0 5850ab45f587c112167512ffef949107115e26a0
+  .gitattributes 1519
+  README.md 2987
+  config.json 379
+  onnx/prompt_encoder_mask_decoder.onnx 16557892
+  onnx/prompt_encoder_mask_decoder_fp16.onnx 8550118
+  onnx/prompt_encoder_mask_decoder_quantized.onnx 4903810
+  onnx/vision_encoder.onnx 23276014
+  onnx/vision_encoder_fp16.onnx 12170657
+  onnx/vision_encoder_quantized.onnx 8882165
+  preprocessor_config.json 466
+  quantize_config.json 2017
+== Acly/MobileSAM
+mit 0d3b403339b4674a82493d5e97964dd78089ddc8
+  .gitattributes 1519
+  .gitignore 11
+  README.md 712
+  mobile_sam_encoder_onnx/export_image_encoder.py 6057
+  mobile_sam_encoder_onnx/onnx_image_encoder.py 1732
+  mobile_sam_image_encoder.onnx 28157093
+  sam_mask_decoder_multi.onnx 16496559
+  sam_mask_decoder_single.onnx 16501323
+== onnx-community/dfine_n_coco-ONNX
+None 380d2839c327efaf65dd0fe0c2c10ab7fadd5473
+  .gitattributes 1519
+  README.md 1187
+  config.json 6597
+  onnx/model.onnx 15258358
+  onnx/model_bnb4.onnx 10688459
+  onnx/model_fp16.onnx 7867551
+  onnx/model_int8.onnx 4477908
+  onnx/model_q4.onnx 10776837
+  onnx/model_q4f16.onnx 5966346
+  onnx/model_quantized.onnx 4477982
+  onnx/model_uint8.onnx 4477982
+  preprocessor_config.json 444
+== onnx-community/EdgeTAM-ONNX
+apache-2.0 9c77c7bff7fd0f3079585fa17af7f730ddc531ed
+  .gitattributes 2759
+  README.md 63
+  config.json 38676
+  onnx/prompt_encoder_mask_decoder.onnx 213114
+  onnx/prompt_encoder_mask_decoder.onnx_data 20958208
+  onnx/prompt_encoder_mask_decoder_bnb4.onnx 228219
+  onnx/prompt_encoder_mask_decoder_bnb4.onnx_data 6870016
+  onnx/prompt_encoder_mask_decoder_fp16.onnx 229799
+  onnx/prompt_encoder_mask_decoder_fp16.onnx_data 10454016
+  onnx/prompt_encoder_mask_decoder_int8.onnx 289884
+  onnx/prompt_encoder_mask_decoder_int8.onnx_data 8662016
+  onnx/prompt_encoder_mask_decoder_q4.onnx 226444
+  onnx/prompt_encoder_mask_decoder_q4.onnx_data 7130112
+  onnx/prompt_encoder_mask_decoder_q4f16.onnx 243598
+  onnx/prompt_encoder_mask_decoder_q4f16.onnx_data 4563968
+  onnx/prompt_encoder_mask_decoder_quantized.onnx 290415
+  onnx/prompt_encoder_mask_decoder_quantized.onnx_data 8662016
+  onnx/prompt_encoder_mask_decoder_uint8.onnx 290019
+  onnx/prompt_encoder_mask_decoder_uint8.onnx_data 8662016
+  onnx/vision_encoder.onnx 192225
+  onnx/vision_encoder.onnx_data 19532576
+  onnx/vision_encoder_bnb4.onnx 192964
+  onnx/vision_encoder_bnb4.onnx_data 19532576
+  onnx/vision_encoder_fp16.onnx 167617
+  onnx/vision_encoder_fp16.onnx_data 9739536
+  onnx/vision_encoder_int8.onnx 346480
+  onnx/vision_encoder_int8.onnx_data 4914560
+  onnx/vision_encoder_q4.onnx 192676
+  onnx/vision_encoder_q4.onnx_data 19532576
+  onnx/vision_encoder_q4f16.onnx 167744
+  onnx/vision_encoder_q4f16.onnx_data 9739536
+  onnx/vision_encoder_quantized.onnx 347220
+  onnx/vision_encoder_quantized.onnx_data 4914560
+  onnx/vision_encoder_uint8.onnx 346694
+  onnx/vision_encoder_uint8.onnx_data 4914560
+  preprocessor_config.json 720
+  processor_config.json 94
+== onnx-community/sam2.1-hiera-tiny-ONNX
+apache-2.0 b9034919d2d898944252ac8984061e0efa48ed21
+  .gitattributes 2759
+  README.md 68
+  config.json 5814
+  onnx/prompt_encoder_mask_decoder.onnx 213114
+  onnx/prompt_encoder_mask_decoder.onnx_data 20958208
+  onnx/prompt_encoder_mask_decoder_bnb4.onnx 228219
+  onnx/prompt_encoder_mask_decoder_bnb4.onnx_data 6870016
+  onnx/prompt_encoder_mask_decoder_fp16.onnx 229799
+  onnx/prompt_encoder_mask_decoder_fp16.onnx_data 10454016
+  onnx/prompt_encoder_mask_decoder_int8.onnx 289885
+  onnx/prompt_encoder_mask_decoder_int8.onnx_data 8662016
+  onnx/prompt_encoder_mask_decoder_q4.onnx 226444
+  onnx/prompt_encoder_mask_decoder_q4.onnx_data 7130112
+  onnx/prompt_encoder_mask_decoder_q4f16.onnx 243598
+  onnx/prompt_encoder_mask_decoder_q4f16.onnx_data 4563968
+  onnx/prompt_encoder_mask_decoder_quantized.onnx 290416
+  onnx/prompt_encoder_mask_decoder_quantized.onnx_data 8662016
+  onnx/prompt_encoder_mask_decoder_uint8.onnx 290022
+  onnx/prompt_encoder_mask_decoder_uint8.onnx_data 8662016
+  onnx/vision_encoder.onnx 354238
+  onnx/vision_encoder.onnx_data 134084864
+  onnx/vision_encoder_bnb4.onnx 367275
+  onnx/vision_encoder_bnb4.onnx_data 42085568
+  onnx/vision_encoder_fp16.onnx 314925
+  onnx/vision_encoder_fp16.onnx_data 67005504
+  onnx/vision_encoder_int8.onnx 440423
+  onnx/vision_encoder_int8.onnx_data 52573088
+  onnx/vision_encoder_q4.onnx 366089
+  onnx/vision_encoder_q4.onnx_data 43758848
+  onnx/vision_encoder_q4f16.onnx 327108
+  onnx/vision_encoder_q4f16.onnx_data 28532736
+  onnx/vision_encoder_quantized.onnx 441167
+  onnx/vision_encoder_quantized.onnx_data 52573088
+  onnx/vision_encoder_uint8.onnx 440595
+  onnx/vision_encoder_uint8.onnx_data 52573088
+  preprocessor_config.json 749
+  processor_config.json 932
+== Carve/LaMa-ONNX
+apache-2.0 c3c0c9e468934d62e79c329e35d82dd09ff8c444
+  .gitattributes 1519
+  README.md 2224
+  image.jpg 70518
+  lama.onnx 207479252
+  lama_fp32.onnx 208044816
+  mask.png 39610
+  output_onnx.png 241182
+  output_onnx_fp32.png 241150
+  output_orig.png 315601
+== onnx-community/ISNet-ONNX
+agpl-3.0 3fe6e3db3e32c69aadde61fe388ddb1a0574440c
+  .gitattributes 1519
+  README.md 896
+  config.json 27
+  onnx/model.onnx 176114856
+  onnx/model_fp16.onnx 88116798
+  onnx/model_int8.onnx 44313923
+  onnx/model_quantized.onnx 44348381
+  onnx/model_uint8.onnx 44313990
+  preprocessor_config.json 339

@@ -1,0 +1,66 @@
+[0;93m2026-12-24 10:34:20.584194015 [W:onnxruntime:Default, device_discovery.cc:95 GetPciBusId] Skipping pci_bus_id for PCI path at "/sys/devices/LNXSYSTM:00/LNXSYBUS:00/ACPI0004:00/MSFT1000:00/5620e0c7-8062-4dce-aeb7-520c7ef76171" because filename "5620e0c7-8062-4dce-aeb7-520c7ef76171" did not match expected pattern of [0-9a-f]+:[0-9a-f]+:[0-9a-f]+[.][0-9a-f]+[m
+m/dfine.onnx 15258358
+  in pixel_values ['batch_size', 3, 'height', 'width'] tensor(float)
+  out logits ['batch_size', 300, 80]
+  out pred_boxes ['batch_size', 300, 4]
+  meta {}
+m/lama.onnx 208044816
+  in image ['batch', 3, 512, 512] tensor(float)
+  in mask ['batch', 1, 512, 512] tensor(float)
+  out output ['batch', 3, 512, 512]
+  meta {}
+m/mob_dec.onnx 16496559
+  in image_embeddings [1, 256, 64, 64] tensor(float)
+  in point_coords [1, 'num_points', 2] tensor(float)
+  in point_labels [1, 'num_points'] tensor(float)
+  in mask_input [1, 1, 256, 256] tensor(float)
+  in has_mask_input [1] tensor(float)
+  in orig_im_size [2] tensor(float)
+  out masks ['Resizemasks_dim_0', 'Resizemasks_dim_1', 'Resizemasks_dim_2', 'Resizemasks_dim_3']
+  out iou_predictions ['Gemmiou_predictions_dim_0', 4]
+  out low_res_masks ['Reshapelow_res_masks_dim_0', 'Reshapelow_res_masks_dim_1', 'Reshapelow_res_masks_dim_2', 'Reshapelow_res_masks_dim_3']
+  meta {}
+m/mob_dec1.onnx 16501323
+  in image_embeddings [1, 256, 64, 64] tensor(float)
+  in point_coords [1, 'num_points', 2] tensor(float)
+  in point_labels [1, 'num_points'] tensor(float)
+  in mask_input [1, 1, 256, 256] tensor(float)
+  in has_mask_input [1] tensor(float)
+  in orig_im_size [2] tensor(float)
+  out masks ['Resizemasks_dim_0', 'Resizemasks_dim_1', 'Resizemasks_dim_2', 'Resizemasks_dim_3']
+  out iou_predictions ['Unsqueezeiou_predictions_dim_0', 1]
+  out low_res_masks ['Unsqueezelow_res_masks_dim_0', 1, 'Unsqueezelow_res_masks_dim_2', 'Unsqueezelow_res_masks_dim_3']
+  meta {}
+m/mob_enc.onnx 28157093
+  in input_image ['image_height', 'image_width', 3] tensor(float)
+  out image_embeddings [1, 256, 64, 64]
+  meta {}
+m/slim_dec.onnx 16557892
+  in input_points ['batch_size', 'point_batch_size', 'nb_points_per_image', 2] tensor(float)
+  in input_labels ['batch_size', 'point_batch_size', 'nb_points_per_image'] tensor(int64)
+  in image_embeddings ['batch_size', 256, 64, 64] tensor(float)
+  in image_positional_embeddings ['batch_size', 256, 64, 64] tensor(float)
+  out iou_scores ['batch_size', 'point_batch_size', 3]
+  out pred_masks ['batch_size', 'point_batch_size', 3, 256, 256]
+  meta {}
+m/slim_enc.onnx 23276014
+  in pixel_values ['batch_size', 3, 1024, 1024] tensor(float)
+  out image_embeddings ['batch_size', 256, 64, 64]
+  out image_positional_embeddings ['batch_size', 256, 64, 64]
+  meta {}
+o/lines.onnx 4826590
+  in x ['DynamicDimension.0', 3, 'DynamicDimension.1', 'DynamicDimension.2'] tensor(float)
+  out fetch_name_0 ['ConvTranspose_521_o0__d0', 1, 'ConvTranspose_521_o0__d2', 'ConvTranspose_521_o0__d3']
+  meta {'license': 'Apache-2.0', 'source': 'PaddlePaddle/PP-OCRv5_mobile_det_onnx'}
+o/v1-int8.onnx 14430201
+  in image ['batch', 1, 64, '4*width4'] tensor(float)
+  in widths ['batch'] tensor(int64)
+  out logprobs ['batch', 'floor(floor(4*width4/2 - 1/2)/2) + 1', 224]
+  out lengths ['batch']
+  meta {'alphabet': '[" ", "ا", "ی", "ر", "د", "ن", "ه", "م", "و", "ب", "ت", "ک", "س", "ش", "ل", "ز", "\u200c", ".", "گ", "ف", "خ", "ق", "ع", "،", "ج", "آ", "ح", "پ", "چ", "ط", "ص", ":", "غ", "«", "»", "ذ", "ض", "ظ", "؟", "ث", "ئ", "ِ", "e", "ً", "*", "-", "!", ")", "(", "a", "؛", "i", "n", "o", "ژ", "۱", "ٔ", "r", "t", "1", "َ", "\\"", "s", "ـ", "أ", "l", "2", "ّ", "۲", ",", "0", "ُ", "c", "۰", "۳", "d", "3", "h", "۹", "u", "ؤ", "9", "۵", "m", "۴", "5", "4", "۸", "ْ", "g", "6", "۶", "p", "۷", "8", "7", "y", "f", "S", "A", "ء", "P", "C", "b", "/", "M", "v", "w", "T", "k", "B", "D", "R", "I", "ة", "–", "E", "_", "[", "]", "L", "N", "H", "F", "G", "W", "J", "•", "O", "”", "“", "إ", ";", "K", "x", "z", "…", "V", "U", "—", "\'", "=", "Y", "&", "+", "ٌ", "%", "j", "’", "←", "q", "Q", "Z", "·", "X", "#", "é", "{", "}", "ٍ", "‘", "|", "?", "$", "`", ">", "×", "@", "٬", "٪", "›", "٫", "ü", "‹", "\\\\", "^", "о", "è", "<", "ö', 'version': 'v1-int8', 'line_height': '64', 'max_width': '2048', 'onnx.quant.pre_process': 'onnxruntime.quant', 'onnx.infer': 'onnxruntime.quant'}
+o/v1.onnx 24262301
+  in image ['batch', 1, 64, '4*width4'] tensor(float)
+  in widths ['batch'] tensor(int64)
+  out logprobs ['batch', 's76', 224]
+  out lengths ['batch']
+  meta {'max_width': '2048', 'line_height': '64', 'version': 'v1', 'alphabet': '[" ", "ا", "ی", "ر", "د", "ن", "ه", "م", "و", "ب", "ت", "ک", "س", "ش", "ل", "ز", "\u200c", ".", "گ", "ف", "خ", "ق", "ع", "،", "ج", "آ", "ح", "پ", "چ", "ط", "ص", ":", "غ", "«", "»", "ذ", "ض", "ظ", "؟", "ث", "ئ", "ِ", "e", "ً", "*", "-", "!", ")", "(", "a", "؛", "i", "n", "o", "ژ", "۱", "ٔ", "r", "t", "1", "َ", "\\"", "s", "ـ", "أ", "l", "2", "ّ", "۲", ",", "0", "ُ", "c", "۰", "۳", "d", "3", "h", "۹", "u", "ؤ", "9", "۵", "m", "۴", "5", "4", "۸", "ْ", "g", "6", "۶", "p", "۷", "8", "7", "y", "f", "S", "A", "ء", "P", "C", "b", "/", "M", "v", "w", "T", "k", "B", "D", "R", "I", "ة", "–", "E", "_", "[", "]", "L", "N", "H", "F", "G", "W", "J", "•", "O", "”", "“", "إ", ";", "K", "x", "z", "…", "V", "U", "—", "\'", "=", "Y", "&", "+", "ٌ", "%", "j", "’", "←", "q", "Q", "Z", "·", "X", "#", "é", "{", "}", "ٍ", "‘", "|", "?", "$", "`", ">", "×", "@", "٬", "٪", "›", "٫", "ü", "‹", "\\\\", "^", "о", "è", "<", "ö'}
