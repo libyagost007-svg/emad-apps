@@ -485,13 +485,16 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     /** A new field after a one-digit box: its next character goes in, while the boxes keep moving on. */
     private void otpNextBox() {
         String left = otpLeft;
-        otpLeft = null;
         if (left != null && !left.isEmpty())
             otpNextLine = (System.currentTimeMillis() - (otpLeftUntil - carryMs())) + "ms" + (System.currentTimeMillis() > otpLeftUntil ? " late" : "");
-        if (left == null || left.isEmpty() || System.currentTimeMillis() > otpLeftUntil) return;
-        if (otpKind != ly.emad.midad.otp.Otp.NUMBER && otpKind != ly.emad.midad.otp.Otp.CODE) return;
+        if (left == null || left.isEmpty() || System.currentTimeMillis() > otpLeftUntil) { otpLeft = null; return; }
+        // a field that isn't a code or number box ends the chain
+        if (otpKind != ly.emad.midad.otp.Otp.NUMBER && otpKind != ly.emad.midad.otp.Otp.CODE) { otpLeft = null; return; }
+        // a box that already has its digit (Android can start the same box twice while the app moves the focus on) keeps
+        // the rest waiting for the next empty box, instead of dropping it (seen once on Android 14: «59» then nothing)
         CharSequence b = editor.before(4), a = editor.after(4);
-        if ((b != null && b.length() > 0) || (a != null && a.length() > 0)) return;   // a box with something in it is left alone
+        if ((b != null && b.length() > 0) || (a != null && a.length() > 0)) { otpNextLine += " full"; return; }
+        otpLeft = null;
         typeCodePart(left);
     }
 

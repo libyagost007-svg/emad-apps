@@ -185,8 +185,30 @@ def ensure_ime(where):
     return False
 
 
+ANRS = []
+
+
+def dismiss_anr(where):
+    """The emulator's own apps sometimes freeze (the Android 14 picture showed «Pixel Launcher isn't responding» over the
+    keyboard, taking every tap). Press «Wait» on such a system dialog and record it: it is the emulator, not مِداد."""
+    w = ui.sh("dumpsys window windows | grep -o 'Application Not Responding: [^}]*' | head -3", timeout=30).strip()
+    if not w:
+        return
+    ANRS.append("%s: %s" % (where, " ".join(w.split())[:120]))
+    print("   system dialog over the screen at %s (%s); pressing «Wait»" % (where, " ".join(w.split())[:120]), flush=True)
+    for label in ("Wait", "انتظار"):
+        n = ui.find("text:" + label, windows=True)
+        if n:
+            ui.tap_xy(*n.center())
+            time.sleep(1.5)
+            return
+    ui.sh("input keyevent 4")
+    time.sleep(1)
+
+
 def host(clear=True, extra=""):
     # one keyboard session through every section, as on his phone: no restart between sections
+    dismiss_anr("section start")
     ensure_ime("section start")
     ui.sh("am force-stop ly.emad.otphost")
     ui.sh("am start -W -n " + HOST + (" " + extra if extra else ""), timeout=30)
@@ -395,6 +417,8 @@ def main():
     check(crash in ("", "0"), "no crash of مِداد", crash)
 
     print("\n%d failed" % len(FAILS))
+    if ANRS:
+        print("   the emulator showed «isn't responding» dialogs %d time(s): %s" % (len(ANRS), "; ".join(ANRS)))
     if IME_SWITCHES:
         print("   Android switched the active keyboard away from مِداد %d time(s): %s" % (len(IME_SWITCHES), "; ".join(IME_SWITCHES)))
     if os.environ.get("OTP_CARRY"):
@@ -480,6 +504,7 @@ def sentences(name, reps=20, pause=None):
     good, shown = 0, 0
     for i in range(reps):
         want = SENTENCES[i % len(SENTENCES)]
+        dismiss_anr("sentence %d" % (i + 1))
         if not ensure_ime("sentence %d" % (i + 1)):
             focus("plain")
         ui.sh("input keycombination 113 29; input keyevent 67")
@@ -509,6 +534,7 @@ def afstrip(reps=6):
         host()
         focus("login")
         time.sleep(4)
+        dismiss_anr("autofill list")
         st = kb.state()
         no_strip = not st.get("autofill")
         kb.type_text("سلام", pause=0.10)
@@ -527,6 +553,11 @@ def afstrip(reps=6):
         ensure_ime("autofill %d" % (i + 1))
         focus("login")
         st = kb.wait_state(lambda s: s.get("autofill_box"), 8)
+        if not st:
+            # the test service now and then doesn't answer the first request (once in 6 on Android 17): ask again by focus
+            focus("plain")
+            focus("login")
+            st = kb.wait_state(lambda s: s.get("autofill_box"), 8)
         if st:
             shown += 1
             kb.type_text("سلام", pause=0.10)          # keys with the strip up
