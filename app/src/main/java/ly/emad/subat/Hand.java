@@ -75,10 +75,53 @@ public class Hand {
     private void parkNow() {
         if (!running || parked) return;
         h.removeCallbacks(tick);
-        if (cur != null && phase != 2) { queue.addFirst(cur); t("رجّعت " + cur[0] + " للطابور"); }
+        if (cur != null && phase != 2) {
+            queue.addFirst(cur);
+            t("رجّعت " + cur[0] + " للطابور");
+            // صفحة «معلومات التطبيق» انطلبت توا وممكن تطلع بعد ما خدمة الخط تفتح صفحتها فتغطيها:
+            // نسكّروها (ولا نستنوها تطلع ونسكّروها) قبل ما نقولوا «واقف»
+            closeFrom = phaseAt;
+            sawPage = false;
+        }
         cur = null;
         phase = 2;
         next();
+    }
+
+    /** وقت ما انطلبت صفحة معلومات التطبيق اللي لازم تتسكّر قبل الوقفة (0 = ما فيش). */
+    private long closeFrom;
+    private boolean sawPage;
+    private long lastBack;
+
+    /** true لما صفحة التطبيق ما عادش ممكن تغطي صفحة الخط (تسكّرت، ولا ما طلعتش في وقتها). */
+    private boolean pageClosed() {
+        if (closeFrom == 0) return true;
+        long now = SystemClock.uptimeMillis();
+        String top = null;
+        try {
+            android.view.accessibility.AccessibilityNodeInfo r = svc.getRootInActiveWindow();
+            if (r != null && r.getPackageName() != null) top = r.getPackageName().toString();
+        } catch (RuntimeException ignored) { }
+        boolean settings = top != null && top.equals(settingsPkg());
+        if (settings) {
+            sawPage = true;
+            if (now - lastBack > 350) { svc.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK); lastBack = now; t("سكّرت الصفحة قبل الوقفة"); }
+        }
+        // ما نقولوش «تسكّرت» قبل ما نشوفوها، إلا لو عدّى وقت كافي ما طلعتش فيه (ولا حد أقصى)
+        if ((!settings && (sawPage || now - closeFrom > 1500)) || now - closeFrom > 4000) { closeFrom = 0; return true; }
+        return false;
+    }
+
+    private String settingsPkgC;
+    private String settingsPkg() {
+        if (settingsPkgC == null) {
+            try {
+                android.content.pm.ResolveInfo ri = svc.getPackageManager().resolveActivity(
+                        new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:android")), 0);
+                settingsPkgC = ri != null ? ri.activityInfo.packageName : "com.android.settings";
+            } catch (RuntimeException e) { settingsPkgC = "com.android.settings"; }
+        }
+        return settingsPkgC;
     }
 
     private boolean parked, pauseReq;
@@ -187,12 +230,14 @@ public class Hand {
         h.removeCallbacks(nextR);
         // قفل خط مطلوب ولا شغال: نقفوا هني بين تطبيقين ونعاودوا لما يكمّل
         if (running && holding()) {
+            if (!pageClosed()) { h.postDelayed(nextR, 100); return; }
             if (!parked) t("وقفة: عملية خط");
             parked = true;
             cur = null;
             h.postDelayed(nextR, 300);
             return;
         }
+        closeFrom = 0;
         if (parked) { parked = false; pauseReq = false; t("كمّل بعد عملية الخط"); }
         cur = queue.poll();
         if (cur == null) { finish(); return; }
