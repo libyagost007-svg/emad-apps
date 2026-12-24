@@ -49,6 +49,8 @@ class Vm(a: Application) : AndroidViewModel(a) {
     private var job: Job? = null
     /** One job at a time, away from the screen; every way it can fail ends in words. */
     fun run(what: String, f: suspend () -> Unit) { if (busy != null) return; note = null; busy = what; job = viewModelScope.launch { try { withContext(Dispatchers.Default) { f() } } catch (e: CancellationException) { throw e } catch (e: Say) { note = e.s } catch (e: Stopped) { if (e.refused) refused = e.s else note = e.s } catch (e: OutOfMemoryError) { Models.closeAll(); note = "لا تكفي ذاكرة الهاتف لهذه العملية. أغلق بعض التطبيقات ثم أعد المحاولة" } catch (e: Exception) { android.util.Log.e("MARSAM", what, e); note = "تعذّر إتمام العملية، ولم يتغير شيء في صورتك" } finally { busy = null } } }
+    /** Waits for the job in hand to end; a screen that has just opened starts its own work after it. */
+    suspend fun quiet() { while (busy != null) kotlinx.coroutines.delay(20) }
     fun stop() { job?.cancel(); busy = null }
     fun open(u: Uri, page: Boolean = false) = run("فتح الصورة") { val f = Save.take(c, u); val s = Source.open(f, Save.name(c, u)); val k = Gate.look(c, s.view); if (k.page || page) { val q = k.quad ?: Core.page(s.view).let { if (it[8] > .3f) it.copyOf(8) else null }; scr = Scr.OnPaper(Paper(s, q), k) } else { Draft.drop(c); scr = Scr.OnPhoto(Photo(s, k)) } }
     fun resume() = run("فتح العمل السابق") { val p = Draft.get(c); if (p == null) { Draft.drop(c); throw Say("تعذّر فتح العمل السابق") }; scr = Scr.OnPhoto(p) }

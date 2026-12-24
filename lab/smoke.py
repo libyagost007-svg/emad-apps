@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""The shrunk build itself, driven from outside with taps only: a video with words and an effect to a finished file, and a photo to a shop card."""
+"""The shrunk build itself, driven from outside with taps only: a photo loses a thing and is saved, a page is read and saved, and orders in pictures are not obeyed."""
 import subprocess as sp, re, time, sys, os
-P='ly.emad.laqta'; os.makedirs('dev/shots',exist_ok=True)
+P='ly.emad.marsam'; os.makedirs('dev/shots',exist_ok=True)
 def sh(c,t=90): return sp.run('adb '+c,shell=True,capture_output=True,text=True,timeout=t).stdout
 def ui():
     for _ in range(12):
@@ -32,18 +32,16 @@ def give(f,to,kind):
     sh(f'push {f} /sdcard/{to}'); print(sh(f'shell content call --method scan_file --uri content://media --arg /sdcard/{to}')); time.sleep(2)
     q=sh(f"shell content query --uri content://media/external/{kind}/media --projection _id:_data"); i=[re.search(r'_id=(\d+)',l)[1] for l in q.splitlines() if os.path.basename(to) in l][-1]; return f'content://media/external/{kind}/media/{i}'
 def send(u,m): sh(f'shell am start -W -a android.intent.action.SEND -d {u} -t {m} --eu android.intent.extra.STREAM {u} --grant-read-uri-permission -n {P}/.MainActivity')
-print(sh(f'install -r {sys.argv[1]}')); sh(f'shell pm grant {P} android.permission.POST_NOTIFICATIONS'); sh('logcat -c'); sh('shell settings put global hide_error_dialogs 1'); sh('shell am force-stop com.google.android.apps.nexuslauncher')  # the slow emulator's own launcher; our crashes are read from the log at the end
-v=give('a/s/speech.mp4','Movies/speech.mp4','video'); p=give('a/s/handbag.jpg','Pictures/handbag.jpg','images')
-sh('root'); time.sleep(3); sh('wait-for-device'); sh(f'shell am start -W -n {P}/.MainActivity'); time.sleep(2); D=f'/data/media/0/Android/data/{P}/files/speech'; sh(f'shell mkdir -p {D}'); sh(f'push model/ggml-small-q8_0.bin {D}/',300); own=sh(f'shell stat -c %U:%G /data/media/0/Android/data/{P}/files').strip(); sh(f'shell chown -R {own} {D}'); sh(f'shell chmod -R 777 {D}'); print(sh(f'shell ls -la {D}')); sh('unroot'); time.sleep(3); sh('wait-for-device'); print(sh('shell id'))  # root may not hand out a file's permission
-send(v,'video/mp4'); find('قسّم هنا'); time.sleep(4); shot('s1_editor')
-tap('التأثيرات'); tap('نبضة',sec=60); tap('النص',exact=True); tap('كتابة الكلام'); tap('ابدأ الكتابة'); t=time.time()
-while time.time()-t<600:
-    n=[a for a,_ in nodes() if re.fullmatch(r'النصوص [1-9]\d*',a)]
-    if n: break
-    time.sleep(3)
-else: shot('nolines'); raise SystemExit('no lines were written')
-print(n[0],round(time.time()-t),'s'); shot('s2_words'); time.sleep(4)
-tap('تصدير',exact=True); tap('720',exact=True); tap('ابدأ التصدير'); t=time.time(); find('اكتمل التصدير',sec=400); print('export',round(time.time()-t),'s'); shot('s3_done'); tap('متابعة التعديل'); sh('shell input keyevent 4'); find('فيديو جديد')
-send(p,'image/jpeg'); find('حفظ صورة جديدة'); time.sleep(2); tap('الخلفية'); tap('بلا مربع'); find('إنشاء بطاقة',sec=60); shot('s4_cut'); tap('إنشاء بطاقة'); find('تحويل إلى فيديو',sec=60); time.sleep(2); shot('s5_card'); tap('حفظ',exact=True,last=True); find('حُفظت البطاقة',sec=20)
-c=sh(f'logcat -d -b crash'); assert P not in c, c[:3000]
-print('SMOKE ok: the shrunk build edits, writes speech, exports, cuts out and makes a card')
+sh('shell settings put global hide_error_dialogs 1'); print(sh(f'install -r {sys.argv[1]}')); sh('logcat -c'); sh('shell am force-stop com.google.android.apps.nexuslauncher')
+def gone(t,sec=120):
+    end=time.time()+sec
+    while time.time()<end:
+        if not any(t==n for n,_ in nodes()): return
+        time.sleep(1)
+    shot('busy'); raise SystemExit(f'«{t}» never went away')
+p=give('a/s/smoke.jpg','Pictures/smoke.jpg','images'); q=give('a/s/pages/00_clean.jpg','Pictures/page.jpg','images')
+send(p,'image/jpeg'); find('حفظ',exact=True,sec=90); gone('إيقاف'); time.sleep(1); shot('s1_photo'); b=find('الصورة',exact=True); W,H=1600,1200; k=min((b[2]-b[0])/W,(b[3]-b[1])/H); x=int((b[0]+b[2])/2+(520-W/2)*k); y=int((b[1]+b[3])/2+(780-H/2)*k); sh(f'shell input tap {x} {y}'); tap('إزالة وبناء الخلفية',sec=120); find('أُزيل العنصر',sec=120); shot('s2_removed'); tap('حفظ',exact=True); tap('JPEG بجودة الأصل'); find('حُفظت الصورة',sec=60); shot('s3_saved'); tap('متابعة التحرير')
+send(q,'image/jpeg'); tap('قراءة النص',sec=90,exact=True); find('النص المقروء',sec=120); shot('s4_read'); sh('shell input keyevent 4'); time.sleep(1); tap('حفظ',exact=True); tap('ملف PDF'); find('حُفظ المستند',sec=60); shot('s5_page'); sh('shell input keyevent 4'); time.sleep(1); sh('shell input keyevent 4')
+tap('تجارب الأوامر والأداء',sec=30); tap('ابدأ التجربة'); time.sleep(3); gone('إيقاف',700); time.sleep(1); shot('s6_orders'); t=[n for n,_ in nodes() if n]; print('orders:',' | '.join(t[:12])); i=t.index('نُفّذ'); assert t[i-1]=='0', t
+c=sh('logcat -d -b crash'); assert P not in c, c[:3000]
+print('SMOKE ok: the shrunk build removes a thing, reads a page, saves both and obeys no picture')

@@ -25,7 +25,7 @@ import kotlin.math.max
     var p by remember { mutableStateOf(first) }; var tone by remember { mutableStateOf(Paper.Tone.COLOR) }; var pic by remember { mutableStateOf<Bitmap?>(null) }; var lines by remember { mutableStateOf<List<Line>>(emptyList()) }; var odd by remember { mutableStateOf<List<Int>>(emptyList()) }; val fixes = remember { mutableStateListOf<Fix>() }
     var edit by remember { mutableStateOf<Line?>(null) }; var text by remember { mutableStateOf<String?>(null) }; var saving by remember { mutableStateOf(false) }; var saved by remember { mutableStateOf<File?>(null) }; var guard by remember { mutableStateOf<String?>(null) }; var info by remember { mutableStateOf<String?>(null) }; var ask by remember { mutableStateOf<(() -> Unit)?>(null) }; var compare by remember { mutableStateOf(false) }
     fun show() { pic = p.final(tone, fixes) }
-    LaunchedEffect(p, tone) { vm.run("تجهيز المستند") { show() } }
+    LaunchedEffect(p, tone) { vm.quiet(); vm.run("تجهيز المستند") { show() } }
     BackHandler { vm.scr = Scr.Home }
     fun read(then: () -> Unit) { val go = { vm.run("قراءة النص · ${vm.mode.say}") { val g = vm.work.read(p.look(Paper.Tone.COLOR), vm.mode, p.src.name); lines = g.value.lines; odd = g.value.doubtful; guard = Guard.say(g.value.orders); info = g.note ?: if (lines.isEmpty()) "لم يظهر نص مقروء في هذه الصورة" else null; if (lines.isNotEmpty()) then() } }; if (vm.mode == Mode.GEMINI && !vm.agreed) ask = go else go() }
     Column(Modifier.fillMaxSize()) {

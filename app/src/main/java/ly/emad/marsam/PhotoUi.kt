@@ -85,7 +85,7 @@ private class Rival(val mine: Patch, val other: Patch, val mineBy: Mode, val bef
     fun cropFull(): RectF? = p.now.crop?.let { RectF(it.left * p.src.k, it.top * p.src.k, it.right * p.src.k, it.bottom * p.src.k) }
     /** Gemini sees a part of the picture: said once, before the first time. */
     fun may(f: () -> Unit) { if (vm.mode == Mode.GEMINI && !vm.agreed) ask = f else f() }
-    LaunchedEffect(p) { if (p.changed) fresh(); vm.run("فحص الصورة") { mine = Things.find(vm.c, p.src.view); things = mine } }
+    LaunchedEffect(p) { if (p.changed) fresh(); vm.quiet(); vm.run("فحص الصورة") { mine = Things.find(vm.c, p.src.view); things = mine } }
     BackHandler { when { lift != null -> { lift = null; p.undo(); fresh() }; mask != null -> paint(null); p.changed -> leave = true; else -> vm.scr = Scr.Home } }
     fun rebuild(m: Bitmap, by: Mode) = vm.run(if (by == Mode.GEMINI) "Gemini يعيد بناء الخلفية" else "إعادة بناء الخلفية على الهاتف") { val b = p.now; val g = vm.work.rebuild(p, m, by); p.push(Step(b.patches + g.value, b.look, b.crop, b.pasted)); last = m to g.by; paint(null); fresh(); info = g.note ?: "أُزيل العنصر ${if (g.by == Mode.GEMINI) "بـGemini" else "على الهاتف"}. لم يتغير أي جزء خارج المنطقة" }
     Column(Modifier.fillMaxSize()) {
