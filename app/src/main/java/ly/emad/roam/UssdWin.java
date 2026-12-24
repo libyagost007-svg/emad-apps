@@ -61,6 +61,11 @@ public final class UssdWin {
     /** نستنوا نافذة الشركة: لما تبان نقروها ونرجّعو نصها. picks: أرقام نكتبوها فيها بالترتيب قبل ما نقروا. */
     public static void arm(Got g, List<String> picks) { arm(g, picks, false); }
 
+    /** آخر نافذة قريناها، ولو ما تسكّرتش قبل الكود الجاي: مش رد عليه (24 ديسمبر: قائمة *000*0# انقرت كأنها رد *000#). */
+    private static String lastFinal, stale;
+    private static long stalePress;
+    static final long STALE_MS = 4000;
+
     /** cover: الطلب من الهاتف، نغطّوا من أول ما يبدا (النافذة تطلع فوق أي حاجة). picks: «رقم» ولا «رقم|اسم الخيار». */
     public static void arm(Got g, List<String> picks, boolean cover) { arm(g, picks, cover, null); }
 
@@ -142,11 +147,18 @@ public final class UssdWin {
                 if (w != null) {
                     seen[0] = true;
                     gone[0] = 0;
-                    if (press && w.close != null && now - pressed[0] > 500) { pressed[0] = now; click(s, w.close); closes++; }
+                    // ومع التسكير العادي: لو نافذة الرد قاعدة بعد نص ثانية، الضغطة ما وصلتش، نعاودوها
+                    boolean again = press || now - t0 > 500 && !w.progress && !waiting(w);
+                    if (again && w.close != null && now - pressed[0] > 500) { pressed[0] = now; click(s, w.close); closes++; }
                 } else if (gone[0] == 0) gone[0] = now;
                 // مختفية مرتين ورا بعض: صح تسكّرت (ومع الإيقاف نستنوا شوية، نافذة الشركة ممكن تطلع بعد الإلغاء)
                 boolean done = gone[0] > 0 && (seen[0] ? now - gone[0] >= (press ? 700 : 80) : now - t0 >= grace);
-                if (done || now - t0 >= max || s == null) { closeTick = null; then.run(); return; }
+                if (done || now - t0 >= max || s == null) {
+                    closeTick = null;
+                    stale = !press && w != null ? lastFinal : null;
+                    then.run();
+                    return;
+                }
                 h.postDelayed(this, 40);
             }
         };
@@ -178,9 +190,16 @@ public final class UssdWin {
         if (g == null) return;
         if (SystemClock.elapsedRealtime() - lastAction < 350) return;   // النافذة تتبدّل بعد ضغطة: نستنوا
         Win w = find(s);
-        if (w == null) return;
+        if (w == null) { stale = null; return; }
         String text = String.join("\n", w.lines).trim();
         String sig = text + "|" + (w.input != null);
+        long now = SystemClock.elapsedRealtime();
+        if (sig.equals(stale) && now - armedAt < STALE_MS) {
+            // نافذة الرد اللي قبله مازالت قدامنا: نسكّروها ونستنوا رد الكود الجديد
+            if (w.close != null && now - stalePress > 500) { stalePress = now; click(s, w.close); closes++; }
+            return;
+        }
+        stale = null;
         if (sig.equals(lastSig)) return;
         if (sig.equals(typedSig) && SystemClock.elapsedRealtime() - lastAction < 2500) return;   // مازالت النافذة اللي كتبنا فيها
         typedSig = null;
@@ -219,6 +238,7 @@ public final class UssdWin {
             return;
         }
         if (text.isEmpty()) return;
+        lastFinal = sig;
         reads++;
         pending = null;
         chooser = null;

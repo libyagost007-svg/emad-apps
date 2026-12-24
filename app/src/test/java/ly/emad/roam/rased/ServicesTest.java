@@ -98,8 +98,10 @@ public class ServicesTest {
         }
         assertTrue(Services.byCode(Codes.MADAR, "*000#").money());
         assertFalse(Services.byCode(Codes.MADAR, "*111#").money());
-        assertFalse(Services.byCode(Codes.MADAR, "*000*0#").money());
-        // من المواقع الرسمية اليوم: *626# انشالت صفحته، و*000*0# مكتوب صريح
+        // *000*0# يفتح قائمة شراء الباقات في جوال حقيقي: ما عادش عندنا كاستعلام
+        assertNull(Services.byCode(Codes.MADAR, "*000*0#"));
+        for (String[] r : Codes.ALL[Codes.MADAR]) assertFalse(r[0].equals("*000*0#"));
+        // من المواقع الرسمية: *626# انشالت صفحته
         assertNull(Services.byCode(Codes.LIBYANA, "*626#"));
         assertNull(Services.byCode(Codes.LIBYANA, "*020#"));
         int smsL = 0;

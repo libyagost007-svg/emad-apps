@@ -31,6 +31,16 @@ public class FakeUssdActivity extends Activity {
     public static volatile boolean progressFirst;
     public static volatile int progressCancelled;
 
+    /** نافذة رد الكود هذا ما تتسكّرش إلا بعد stickyMs من ظهورها، مهما انضغط فيها (زي ضغطة ما وصلتش). */
+    public static volatile String stickyCode;
+    public static volatile long stickyMs;
+    private long shownAt;
+
+    private void close() {
+        if (stickyCode != null && path.startsWith(stickyCode) && android.os.SystemClock.elapsedRealtime() - shownAt < stickyMs) return;
+        finish();
+    }
+
     private String path;
 
     @Override protected void onCreate(Bundle b) {
@@ -65,6 +75,7 @@ public class FakeUssdActivity extends Activity {
     }
 
     private void show() {
+        shownAt = android.os.SystemClock.elapsedRealtime();
         boolean again = visited.contains(path);
         visited.add(path);
         String t = again && second.containsKey(path) ? second.get(path) : tree.get(path);
@@ -89,7 +100,7 @@ public class FakeUssdActivity extends Activity {
             root.addView(in);
             Button cancel = new Button(this);
             cancel.setText("إلغاء");
-            cancel.setOnClickListener(v -> finish());
+            cancel.setOnClickListener(v -> close());
             Button send = new Button(this);
             send.setText("إرسال");
             send.setOnClickListener(v -> {
@@ -101,7 +112,7 @@ public class FakeUssdActivity extends Activity {
         } else {
             Button ok = new Button(this);
             ok.setText("موافق");
-            ok.setOnClickListener(v -> finish());
+            ok.setOnClickListener(v -> close());
             btns.addView(ok);
         }
         root.addView(btns);

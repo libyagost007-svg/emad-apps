@@ -477,7 +477,7 @@ public class RasedActivity extends Activity {
         LinearLayout dc = Ui.col(this);
         dc.addView(Ui.text(this, "الإنترنت المتبقي", 12, Ui.med, Ui.SUB));
         double total = total(l, s);
-        TextView dv = Ui.text(this, s.r.dataMb == null ? missing(s) : Alerts.size(s.r.dataMb) + (total > 0 ? " من " + Alerts.size(total) : ""), s.r.dataMb == null ? 15 : 18, Ui.bold, s.r.dataMb == null ? Ui.MUTE : Ui.TXT);
+        TextView dv = Ui.text(this, s.noNet ? Refresh.NO_NET : s.r.dataMb == null ? missing(s) : Alerts.size(s.r.dataMb) + (total > 0 ? " من " + Alerts.size(total) : ""), s.noNet ? 14 : s.r.dataMb == null ? 15 : 18, Ui.bold, s.r.dataMb == null ? s.noNet ? Ui.SUB : Ui.MUTE : Ui.TXT);
         dv.setTag("line.data." + l.key());
         dc.addView(dv);
         vals.addView(dc, Ui.lp(0, -2, 1));
@@ -486,7 +486,7 @@ public class RasedActivity extends Activity {
         else if (s.r.dataMb != null) b.addView(bar(total > 0 ? s.r.dataMb / total : 1), Ui.margins(this, -1, dp(8), 0, 10, 0, 2));
 
         LinearLayout foot = Ui.row(this);
-        String exp = s.r.expiry == null ? null : "تنتهي " + dayMonth(s.r.expiry);
+        String exp = s.r.expiry == null ? null : (s.noNet ? "صلاحية الخط " : "تنتهي ") + dayMonth(s.r.expiry);
         String mins = s.r.minutes == null ? null : s.r.minutes + " دقيقة" + (s.r.sms != null ? " · " + s.r.sms + " رسالة" : "");
         String info = exp != null && mins != null ? exp + " · " + mins : exp != null ? exp : mins != null ? mins : s.at > 0 ? ago(s.at) : "اضغط ↻ للتحديث";
         TextView it = Ui.text(this, info, 12, Ui.reg, Ui.SUB);
@@ -585,7 +585,7 @@ public class RasedActivity extends Activity {
         b.addView(box, Ui.margins(this, -1, -2, 0, 6, 0, 0));
     }
 
-    /** «الرصيد *111# · النت *000*0#»: الأكواد اللي جابت الأرقام (ولا اللي بيطلبها). */
+    /** «الرصيد *111# · النت *000#»: الأكواد اللي جابت الأرقام (ولا اللي بيطلبها). */
     private String codesLine(Lines.Line l) {
         String bal = Store.learned(this, l.key(), Codes.BAL);
         if (bal.isEmpty()) bal = Store.codeFor(this, l, Codes.BAL);
@@ -637,7 +637,15 @@ public class RasedActivity extends Activity {
             b.addView(dl);
             b.addView(bar(total > 0 ? s.r.dataMb / total : 1), Ui.margins(this, -1, dp(8), 0, 8, 0, 6));
         }
-        String exp = expiryLine(s.r.expiry);
+        if (s.noNet) {
+            LinearLayout dl = Ui.row(this);
+            dl.addView(Ui.text(this, "الإنترنت", 14, Ui.med, Ui.TXT), Ui.lp(0, -2, 1));
+            TextView dv = Ui.text(this, Refresh.NO_NET, 14, Ui.bold, Ui.SUB);
+            dv.setTag("hero.data");
+            dl.addView(dv);
+            b.addView(dl, Ui.margins(this, -1, -2, 0, 0, 0, 6));
+        }
+        String exp = expiryLine(s.r.expiry, s.noNet);
         if (exp != null) {
             TextView e = Ui.text(this, exp, 13, Ui.reg, Ui.SUB);
             e.setTag("hero.expiry");
@@ -665,6 +673,7 @@ public class RasedActivity extends Activity {
     }
 
     private double total(Lines.Line l, Store.Snap s) {
+        if (s.noNet) return 0;
         if (s.r.dataTotalMb != null && s.r.dataTotalMb > 0) return s.r.dataTotalMb;
         double m = Math.max(Store.maxSeen(this, l.key()), s.r.dataMb == null ? 0 : s.r.dataMb);
         return m > (s.r.dataMb == null ? 0 : s.r.dataMb) ? m : 0;
@@ -698,7 +707,7 @@ public class RasedActivity extends Activity {
         r1.addView(Ui.text(this, s.r.balance == null ? missing(s) : Ui.ltr(Alerts.money(s.r.balance)) + " د.ل", 16, Ui.bold, Ui.TXT));
         b.addView(r1);
         LinearLayout r2 = Ui.row(this);
-        r2.addView(Ui.text(this, s.r.dataMb == null ? (s.error.isEmpty() ? "اضغط تحديث" : s.error) : "إنترنت: " + Alerts.size(s.r.dataMb), 13, Ui.reg, Ui.SUB), Ui.lp(0, -2, 1));
+        r2.addView(Ui.text(this, s.r.dataMb == null ? (!s.error.isEmpty() ? s.error : s.noNet ? Refresh.NO_NET : "اضغط تحديث") : "إنترنت: " + Alerts.size(s.r.dataMb), 13, Ui.reg, Ui.SUB), Ui.lp(0, -2, 1));
         String e = s.r.expiry == null ? "" : "تنتهي " + dayMonth(s.r.expiry);
         r2.addView(Ui.text(this, e, 13, Ui.reg, Ui.SUB));
         b.addView(r2, Ui.margins(this, -1, -2, 0, 8, 0, 0));
@@ -734,13 +743,13 @@ public class RasedActivity extends Activity {
         br.addView(Ui.text(this, " د.ل", 13, Ui.reg, Ui.SUB), Ui.margins(this, -2, -2, 0, 0, 0, 3));
         info.addView(br, Ui.margins(this, -2, -2, 0, 2, 0, 10));
         info.addView(Ui.text(this, "الباقة", 13, Ui.reg, Ui.SUB));
-        info.addView(Ui.text(this, total > 0 ? Alerts.size(total) : "—", 15, Ui.bold, Ui.TXT));
+        info.addView(Ui.text(this, s.noNet ? Refresh.NO_NET : total > 0 ? Alerts.size(total) : "—", 15, Ui.bold, Ui.TXT));
         top.addView(info, Ui.margins(this, 0, -2, 16, 0, 0, 0));
         ((LinearLayout.LayoutParams) info.getLayoutParams()).weight = 1;
         page.addView(top, Ui.margins(this, -1, -2, 0, 16, 0, 0));
 
         LinearLayout grid = Ui.row(this);
-        grid.addView(tile("انتهاء الباقة", s.r.expiry == null ? "—" : dayName(s.r.expiry) + " " + dayMonth(s.r.expiry), "detail.expiry"), Ui.lp(0, -2, 1));
+        grid.addView(tile(s.noNet ? "صلاحية الخط" : "انتهاء الباقة", s.r.expiry == null ? "—" : dayName(s.r.expiry) + " " + dayMonth(s.r.expiry), "detail.expiry"), Ui.lp(0, -2, 1));
         grid.addView(new View(this), Ui.lp(dp(10), 1));
         grid.addView(tile("الدقائق والرسائل", (s.r.minutes == null ? "—" : s.r.minutes + " دقيقة") + (s.r.sms == null ? "" : " · " + s.r.sms + " رسالة"), "detail.minutes"), Ui.lp(0, -2, 1));
         page.addView(grid, Ui.margins(this, -1, -2, 0, 10, 0, 0));
@@ -1974,6 +1983,7 @@ public class RasedActivity extends Activity {
             if (err != null && err.startsWith(Ussd.NO_REPLY)) return new String[]{"⌛", "لم ترد"};
             return new String[]{"✕", err == null ? "مرفوض" : err};
         }
+        if (Services.noNet(reply)) return new String[]{"✓", Refresh.NO_NET};
         Parser.Reading r = Parser.parse(reply);
         if (!r.empty()) {
             List<String> got = new ArrayList<>();
@@ -2115,7 +2125,7 @@ public class RasedActivity extends Activity {
             if (scratch.raw.isEmpty() && !scratch.error.isEmpty()) { testRaw = null; testText = scratch.error; render(); return; }
             testRaw = scratch.raw.isEmpty() ? null : scratch.raw;
             String path = scratch.rawCode.equals(code) ? "" : "\nعبر القائمة: " + Ui.ltr(scratch.rawCode);
-            testText = (ok ? describe(scratch.r) : scratch.error.isEmpty() ? describe(scratch.r) : scratch.error) + path;
+            testText = (scratch.noNet ? "فهم التطبيق: " + Refresh.NO_NET : ok ? describe(scratch.r) : scratch.error.isEmpty() ? describe(scratch.r) : scratch.error) + path;
             render();
         });
     }
@@ -2164,12 +2174,13 @@ public class RasedActivity extends Activity {
         } catch (Exception e) { return ""; }
     }
 
-    static String expiryLine(String iso) {
+    static String expiryLine(String iso, boolean noNet) {
+        String what = noNet ? "صلاحية الخط " : "الباقة ";
         if (iso == null) return null;
         Long d = Alerts.daysTo(iso, System.currentTimeMillis(), TimeZone.getDefault());
-        String base = "تنتهي الباقة " + dayName(iso) + " " + dayMonth(iso);
+        String base = "تنتهي " + what + dayName(iso) + " " + dayMonth(iso);
         if (d == null) return base;
-        if (d < 0) return "انتهت الباقة " + dayMonth(iso);
+        if (d < 0) return "انتهت " + what + dayMonth(iso);
         return base + " · " + (d == 0 ? "اليوم" : d == 1 ? "غدًا" : "المتبقي " + d + " أيام");
     }
 }
