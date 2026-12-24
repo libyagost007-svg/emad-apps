@@ -1,19 +1,19 @@
 
-ly.emad.nasikh.MailTest:............................
-Error in m29_replyCollapsedCompose(ly.emad.nasikh.MailTest):
-java.lang.AssertionError: الرد ما انفتحش: null
+ly.emad.nasikh.MailTest:.......................
+Error in m24_stateRowsArabicComma(ly.emad.nasikh.MailTest):
+java.lang.AssertionError: «رد» قبل «رد على الكل» من اليمين
 	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.Base.until(Base.kt:84)
-	at ly.emad.nasikh.MailTest.m29_replyCollapsedCompose(MailTest.kt:285)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at ly.emad.nasikh.MailTest.m24_stateRowsArabicComma(MailTest.kt:233)
+.....
 
-
-Time: 419.23
+Time: 438.515
 There was 1 failure:
-1) m29_replyCollapsedCompose(ly.emad.nasikh.MailTest)
-java.lang.AssertionError: الرد ما انفتحش: null
+1) m24_stateRowsArabicComma(ly.emad.nasikh.MailTest)
+java.lang.AssertionError: «رد» قبل «رد على الكل» من اليمين
 	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.Base.until(Base.kt:84)
-	at ly.emad.nasikh.MailTest.m29_replyCollapsedCompose(MailTest.kt:285)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at ly.emad.nasikh.MailTest.m24_stateRowsArabicComma(MailTest.kt:233)
 
 FAILURES!!!
 Tests run: 29,  Failures: 1
