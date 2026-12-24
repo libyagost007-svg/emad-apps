@@ -31,7 +31,7 @@ class Drawn(val mask: Mask, val inkRect: RectF, val baseline: Float)
 object Fonts {
     private fun s(key: String, label: String, word: String, bold: Boolean = false, arabic: Boolean = true) = Face(key, label, "g/$key.ttf", bold, arabic, word)
     /** خط متغيّر: ملف واحد يطلع منه العادي والعريض. */
-    private fun v(key: String, label: String, word: String) = listOf(Face(key, label, "g/$key.ttf", false, true, word, 400), Face(key + "_b", "$label عريض", "g/$key.ttf", true, true, word, 700))
+    private fun v(key: String, label: String, word: String) = listOf(Face(key, label, "g/$key.ttf", false, true, word), Face(key + "_b", "$label عريض", "g/${key}_b.ttf", true, true, word))
     private fun pair(key: String, label: String, word: String) = listOf(s(key, label, word), s(key + "_b", "$label عريض", word, true))
 
     /** الأساسية (أول 13، مفاتيحها ثابتة في النماذج المحفوظة)، وبعدها كل الخطوط العربية المجانية (رخصة OFL). */

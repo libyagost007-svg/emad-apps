@@ -76,7 +76,7 @@ object PdfPages {
     class Broken : Exception("تعذّر فتح الملف، فقد يكون تالفًا")
 
     /** كلمة السر تنفتح بيها الملف بس، ما تنحفظش وما تنكتبش في أي سجل. */
-    fun open(c: Context, f: File, password: String? = null, kit: FaceKit = Kit(c)): Doc {
+    fun open(c: Context, f: File, password: String? = null, kit: FaceKit = FontKit(c)): Doc {
         if (!PDFBoxResourceLoader.isReady()) PDFBoxResourceLoader.init(c.applicationContext ?: c)
         FontMappers.set(Mapper(c.applicationContext ?: c))
         val pd = try {
@@ -121,31 +121,6 @@ object PdfPages {
 
     private fun unit(p: PDPage) = p.userUnit.let { if (it > 0f) it else 1f }
 
-    /** الخطوط المرفقة في التطبيق. */
-    class Kit(private val c: Context) : FaceKit {
-        private val paints = HashMap<String, Paint>(); private val maps = HashMap<String, java.util.BitSet>(); private val widths = HashMap<String, Float>()
-        init { Fonts.init(c) }
-        private fun find(k: String) = Fonts.bundled.firstOrNull { it.key == k }
-        override fun exists(face: String) = find(face) != null
-        // القياس بحجم كبير ثابت باش ما يدخلش تقريب الشاشة
-        override fun measure(text: String, face: String, size: Float) = widths.getOrPut("$face|$text") { if (widths.size > 20000) widths.clear(); paints.getOrPut(face) { Fonts.paint(find(face) ?: Fonts.bundled[0], 200f).apply { isLinearText = true } }.measureText(text) } * size / 200f
-        override fun has(face: String, cp: Int) = maps.getOrPut(face) { runCatching { c.assets.open("fonts/" + find(face)!!.file).use { cmap(it.readBytes()) } }.getOrDefault(java.util.BitSet()) }.get(cp)
-    }
-
-    /** الحروف الموجودة فعلًا في ملف الخط (Paint.hasGlyph يحسب خطوط النظام كذلك). */
-    fun cmap(b: ByteArray): java.util.BitSet {
-        val d = java.nio.ByteBuffer.wrap(b); val r = java.util.BitSet(); fun u16(p: Int) = d.getShort(p).toInt() and 0xFFFF
-        val n = u16(4); val rec = (0 until n).map { 12 + it * 16 }.first { d.getInt(it) == 0x636D6170 }; val base = d.getInt(rec + 8)
-        for (i in 0 until u16(base + 2)) {
-            val t = base + d.getInt(base + 4 + i * 8 + 4)
-            when (u16(t)) {
-                4 -> { val sc = u16(t + 6) / 2; for (s in 0 until sc) { val e = u16(t + 14 + s * 2); val a = u16(t + 16 + sc * 2 + s * 2); if (a <= e && a != 0xFFFF) r.set(a, min(e, 0xFFFE) + 1) } }
-                12 -> for (g in 0 until d.getInt(t + 12)) { val a = d.getInt(t + 16 + g * 12); val e = d.getInt(t + 20 + g * 12); if (a in 0..e && e < 0x110000) r.set(a, e + 1) }
-            }
-        }
-        return r
-    }
-
     // ---------- قراءة محتوى الصفحة ----------
 
     /** رسمة ما هيش خط مستقيم ولا مستطيل: تنرسم صورة. */
@@ -155,7 +130,7 @@ object PdfPages {
     private val COLOR = setOf("g", "G", "rg", "RG", "k", "K", "cs", "CS", "sc", "SC", "scn", "SCN")
 
     private class Engine(private val pd: PDDocument, private val pg: PDPage, val w: Float, val h: Float, turn: Int) : PDFGraphicsStreamEngine(pg) {
-        val glyphs = ArrayList<Glyph>(); val segs = ArrayList<Seg>(); val fills = ArrayList<FillBox>(); val diagonals = ArrayList<Rule>()
+        val glyphs = ArrayList<PGlyph>(); val segs = ArrayList<Seg>(); val fills = ArrayList<FillBox>(); val diagonals = ArrayList<Rule>()
         private val art = ArrayList<Art>(); private val images = ArrayList<Placed>()
         private var order = 0; private var hidden = 0; private val marks = ArrayList<Boolean>()
         private var invisible = 0; private var good = 0; private var bad = 0; private var odd = 0; private var shown = 0
@@ -200,7 +175,7 @@ object PdfPages {
 
         // ---------- النص ----------
 
-        private var actual: String? = null; private var actualBox = RectF(); private var actualFirst: Glyph? = null; private var actualDepth = 0; private var actualRows = 0
+        private var actual: String? = null; private var actualBox = RectF(); private var actualFirst: PGlyph? = null; private var actualDepth = 0; private var actualRows = 0
 
         override fun beginMarkedContentSequence(tag: COSName?, properties: COSDictionary?) {
             var hide = false
@@ -225,9 +200,9 @@ object PdfPages {
             if (t.isBlank() && held.any { !it.blank } || actualRows > 0 || t.trim().contains(' ') && own.none { it == '\uFFFD' }) { glyphs += held; good += held.count { !it.blank }; held.clear(); return }
             if (n == 0) { glyphs += held; held.clear(); return }
             val m = held.maxByOrNull { it.x1 - it.x0 }!!; val wide = held.filter { it.x1 - it.x0 > m.size * .03f }.ifEmpty { held }; val x0 = wide.minOf { it.x0 }; val x1 = wide.maxOf { it.x1 } // الحركة مرفوعة عن السطر، الحرف العريض هو الأساس
-            glyphs += Glyph(x0, x1, m.y, m.size, t.trim(), m.font, m.color, m.bold); good += n; held.clear()
+            glyphs += PGlyph(x0, x1, m.y, m.size, t.trim(), m.font, m.color, m.bold); good += n; held.clear()
         }
-        private val held = ArrayList<Glyph>()
+        private val held = ArrayList<PGlyph>()
 
         private fun off(p: PDPropertyList?): Boolean {
             val oc = pd.documentCatalog.ocProperties ?: return false
@@ -270,12 +245,12 @@ object PdfPages {
             // خط عادي مرسوم مايل = مائل
             val lean = !info(font).italic && abs(a) <= .03f && abs(t.shearX) > abs(t.scaleY) * .12f; val face = if (lean) slanted.getOrPut(info(font)) { info(font).let { PdfFont(it.name, it.bold, true, it.serif) } } else info(font)
             if (actual != null) {
-                val f = actualFirst; if (f == null) actualFirst = Glyph(p.x, q.x, p.y, size, "", face, col) else if (abs(f.y - p.y) > size * .9f) actualRows++
-                held += Glyph(min(p.x, q.x), max(p.x, q.x), p.y, size, if (unusable) "\uFFFD" else clean!!, face, col, mode == RenderingMode.FILL_STROKE); return true
+                val f = actualFirst; if (f == null) actualFirst = PGlyph(p.x, q.x, p.y, size, "", face, col) else if (abs(f.y - p.y) > size * .9f) actualRows++
+                held += PGlyph(min(p.x, q.x), max(p.x, q.x), p.y, size, if (unusable) "\uFFFD" else clean!!, face, col, mode == RenderingMode.FILL_STROKE); return true
             }
             if (unusable && path(m, font, code)?.first?.let { it.height() < size * .17f && abs(it.centerY() - p.y) < size * .16f && it.width() > it.height() * 1.2f } == true && glyphs.lastOrNull()?.font == face ) {
                 // تطويلة زادها البرنامج باش يعبّي السطر، ما لهاش حرف: تمدّد الكلمة بس
-                glyphs += Glyph(min(p.x, q.x), max(p.x, q.x), p.y, size, "", face, col); return true
+                glyphs += PGlyph(min(p.x, q.x), max(p.x, q.x), p.y, size, "", face, col); return true
             }
             if (unusable) { if (shape(m, font, code, col, size, p, q)) bad++; return font !is PDType3Font }
             if (clean!!.any { it in 'À'..'ÿ' && it != '×' && it != '÷' }) odd++
@@ -283,7 +258,7 @@ object PdfPages {
             if (clean.length > 1 && clean.any { PdfLayout.isMark(it) } && (abs(q.x - p.x) < size * .03f || path(m, font, code)?.first?.let { it.height() < size * .42f && (it.bottom < p.y - size * .28f || it.top > p.y + size * .03f) } == true)) clean = clean.filter { PdfLayout.isMark(it) }
             val mark = clean.isNotEmpty() && clean.all { PdfLayout.isMark(it) }
             var mx = cx; if (mark) path(m, font, code)?.let { mx = it.first.centerX() }
-            val g = Glyph(min(p.x, q.x), max(p.x, q.x), p.y, size, clean, face, col, mode == RenderingMode.FILL_STROKE && gs.lineWidth > 0, mark, mx)
+            val g = PGlyph(min(p.x, q.x), max(p.x, q.x), p.y, size, clean, face, col, mode == RenderingMode.FILL_STROKE && gs.lineWidth > 0, mark, mx)
             glyphs += g; if (!g.blank) good++
             return true
         }

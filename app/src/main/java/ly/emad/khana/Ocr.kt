@@ -256,6 +256,27 @@ object Ocr {
         return OPage(words.map { OLine(RectF(it.box), mutableListOf(it)) }, syms)
     }
 
+    /** كلمات سطر واحد بترتيب القراءة (زي ما يرتبهم القارئ: العربي من اليمين واللاتيني داخله من اليسار). */
+    @Synchronized internal fun words(c: Context, line: Bitmap): List<OWord> = pass(api(c), line, 1f, TessBaseAPI.PageSegMode.PSM_SINGLE_LINE).first
+    /** نفس القارئ بطريقة تقسيم ثانية: أحيانًا يرجّع سطر واضح فاضي بالطريقة الأولى. */
+    @Synchronized internal fun raw(c: Context, line: Bitmap): List<OWord> = pass(api(c), line, 1f, 13).first // 13 = سطر خام من غير تحليل
+
+    // قرّاء بلغة وحدة: العربي بروحه ما يحوّلش كلمة عربية لحروف لاتينية، والأرقام بروحها ما تضيعش
+    private var arOnly: TessBaseAPI? = null; private var enOnly: TessBaseAPI? = null
+    private fun one(c: Context, l: String): TessBaseAPI { api(c); return TessBaseAPI().also { a -> check(a.init(File(c.filesDir, "ocr").path, l, TessBaseAPI.OEM_LSTM_ONLY)) { "تعذّر تشغيل قارئ النصوص" }; a.setVariable("preserve_interword_spaces", "1"); a.setVariable("user_defined_dpi", "300") } }
+    @Synchronized internal fun arabic(c: Context, line: Bitmap): List<OWord> = pass(arOnly ?: one(c, "ara").also { arOnly = it }, line, 1f, TessBaseAPI.PageSegMode.PSM_SINGLE_LINE).first
+    /** قارئ عربي ثاني بنموذج مختلف: صوت مستقل لما القرّاء يختلفوا. */
+    @Synchronized internal fun arabic2(c: Context, line: Bitmap): List<OWord> = pass(ar2 ?: run { val f = File(c.filesDir, "ocr/tessdata/ara2.traineddata"); if (!f.exists() || f.length() < 1000) { api(c); val t = File(f.path + ".tmp"); c.assets.open("tessdata/ara2.traineddata").use { i -> t.outputStream().use { i.copyTo(it) } }; t.renameTo(f) }; one(c, "ara2") }.also { ar2 = it }, line, 1f, TessBaseAPI.PageSegMode.PSM_SINGLE_LINE).first
+    private var ar2: TessBaseAPI? = null
+
+    /** digits: أرقام وعلاماتها بس. */
+    @Synchronized internal fun latin(c: Context, line: Bitmap, digits: Boolean): List<OWord> {
+        val a = enOnly ?: one(c, "eng").also { enOnly = it }; a.setVariable("tessedit_char_whitelist", if (digits) "0123456789.,/-:%+()#" else "")
+        return pass(a, line, 1f, TessBaseAPI.PageSegMode.PSM_SINGLE_LINE).first
+    }
+    /** نرجّعوا الذاكرة بعد التحويل. */
+    @Synchronized internal fun release() { arOnly?.recycle(); enOnly?.recycle(); ar2?.recycle(); arOnly = null; enOnly = null; ar2 = null }
+
     /** كل القرايات لنص مستطيل واحد: الرمادي أول، وبعده أبيض وأسود بثلاث حدود (للاختبارات والاختيار). */
     @Synchronized internal fun lineAll(c: Context, b: Bitmap, all: Boolean = true): List<Pair<String, Float>> {
         val a = api(c); val k = if (b.height < 60) 60f / b.height else 1f

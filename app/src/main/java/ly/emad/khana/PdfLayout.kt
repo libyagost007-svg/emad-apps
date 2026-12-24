@@ -15,7 +15,7 @@ import kotlin.math.roundToInt
 class PdfFont(val name: String, val bold: Boolean, val italic: Boolean, val serif: Boolean)
 
 /** حرف (أو مجموعة حروف مرسومة مرة وحدة) في مكانه. text بترتيب القراءة. mark: حركة فوق الحرف اللي قبلها. cx: وسط الحبر (للحركات). */
-class Glyph(val x0: Float, val x1: Float, val y: Float, val size: Float, var text: String, val font: PdfFont, val color: Int,
+class PGlyph(val x0: Float, val x1: Float, val y: Float, val size: Float, var text: String, val font: PdfFont, val color: Int,
             var bold: Boolean = false, val mark: Boolean = false, val cx: Float = (x0 + x1) / 2) {
     /** فاضي = تطويلة بلا حرف: تمدّد كلمتها بس. */
     val blank get() = text.isNotEmpty() && text.isBlank()
@@ -38,7 +38,7 @@ class PdfLayout(private val kit: FaceKit, private val uba: Boolean = true) {
 
     // ---------- الصفحة ----------
 
-    fun page(w: Float, h: Float, glyphs: List<Glyph>, segs: List<Seg>, fills: List<FillBox>, diagonals: List<Rule>, pics: List<Pic>): DPage {
+    fun page(w: Float, h: Float, glyphs: List<PGlyph>, segs: List<Seg>, fills: List<FillBox>, diagonals: List<Rule>, pics: List<Pic>): DPage {
         val gs = dedupe(glyphs)
         val letters = gs.sumOf { g -> g.text.count { isAr(it) } }; val latin = gs.sumOf { g -> g.text.count { it.isLetter() && !isAr(it) } }
         val pageRtl = letters > 0 && letters * 2 >= latin
@@ -46,7 +46,7 @@ class PdfLayout(private val kit: FaceKit, private val uba: Boolean = true) {
         val merged = join(segs)
         brackets(gs)
         val (grids, loose) = grids(merged)
-        val left = ArrayList<Glyph>(); val inCell = HashMap<Grid, HashMap<Int, ArrayList<Glyph>>>()
+        val left = ArrayList<PGlyph>(); val inCell = HashMap<Grid, HashMap<Int, ArrayList<PGlyph>>>()
         for (g in gs) {
             val cx = (g.x0 + g.x1) / 2; val cy = g.y - g.size * .28f
             val t = grids.firstOrNull { cx > it.xs.first() - 1 && cx < it.xs.last() + 1 && cy > it.ys.first() - 1 && cy < it.ys.last() + 1 }
@@ -69,11 +69,29 @@ class PdfLayout(private val kit: FaceKit, private val uba: Boolean = true) {
         return DPage(w, h, lines, tables, rules, fill, pics)
     }
 
+    /**
+     * صفحة من صورة: الخطوط والمستطيلات والصور مكتشفة، والكلام تقراه lines(حدود المكان، جدول ولا برّا الجداول، اتجاه).
+     * برّا الجداول ينادى مرة وحدة بصفحة كاملة ومعاه حدود الجداول اللي ما يلمسهاش.
+     */
+    fun frame(w: Float, h: Float, segs: List<Seg>, fills: List<FillBox>, pics: List<Pic>, read: (box: FloatArray, skip: List<FloatArray>) -> List<TLine>): DPage {
+        val (grids, loose) = grids(join(segs)); val fill = fills.toMutableList()
+        val boxes = grids.map { floatArrayOf(it.xs.first(), it.ys.first(), it.xs.last(), it.ys.last()) }
+        val out = read(floatArrayOf(0f, 0f, w, h), boxes)
+        val texts = grids.map { t -> t.cells.map { c -> read(floatArrayOf(t.xs[c.c], t.ys[c.r], t.xs[c.c + c.cs], t.ys[c.r + c.rs]), emptyList()) } }
+        val all = out + texts.flatten().flatten(); val pageRtl = all.count { it.rtl } * 2 >= all.size
+        val tables = grids.mapIndexed { g, t ->
+            val shade = shade(t, fill, pics); val ls = texts[g].flatten().filter { l -> l.text.any { it.isLetter() } }
+            val rtl = if (ls.isEmpty()) pageRtl else if (pageRtl) ls.any { it.rtl } else ls.count { it.rtl } * 2 > ls.size
+            TTable(t.xs, t.ys, t.cells.mapIndexed { i, c -> TCell(c.r, c.c, c.rs, c.cs, texts[g][i], shade[i], t.side(true, c.r, c.c, c.cs), t.side(false, c.c, c.r, c.rs), t.side(true, c.r + c.rs, c.c, c.cs), t.side(false, c.c + c.cs, c.r, c.rs)) }, rtl)
+        }
+        return DPage(w, h, out, tables, loose.map { s -> if (s.horiz) Rule(s.a, s.pos, s.b, s.pos, s.pen) else Rule(s.pos, s.a, s.pos, s.b, s.pen) }, fill, pics)
+    }
+
     private var spaced = true
 
     /** الأقواس في الكلام العربي: ملفات تكتب شكل القوس (visual) وملفات تكتب معناه. نعرفوها من الأزواج، والحساب يتراكم من صفحة لصفحة. */
     private var asSeen = 0; private var asMeant = 0
-    private fun brackets(gs: List<Glyph>) {
+    private fun brackets(gs: List<PGlyph>) {
         if (gs.none { it.text.length == 1 && it.text[0] in "()[]{}«»" }) return
         for (r in rows(gs)) {
             if (r.g.none { g -> g.text.any { isAr(it) } }) continue
@@ -94,10 +112,10 @@ class PdfLayout(private val kit: FaceKit, private val uba: Boolean = true) {
     }
 
     /** نفس الحرف مرسوم مرتين في نفس المكان تقريبًا: عريض مزيّف. نخلّوا واحد. */
-    private fun dedupe(gs: List<Glyph>): List<Glyph> {
-        val out = ArrayList<Glyph>(gs.size); val seen = HashMap<Long, ArrayList<Glyph>>()
+    private fun dedupe(gs: List<PGlyph>): List<PGlyph> {
+        val out = ArrayList<PGlyph>(gs.size); val seen = HashMap<Long, ArrayList<PGlyph>>()
         for (g in gs) {
-            val kx = (g.x0 / 2).toInt(); val ky = (g.y / 2).toInt(); var dup: Glyph? = null
+            val kx = (g.x0 / 2).toInt(); val ky = (g.y / 2).toInt(); var dup: PGlyph? = null
             loop@ for (dx in -1..1) for (dy in -1..1) for (o in seen[(kx + dx).toLong() * 100003 + ky + dy] ?: continue)
                 if (o.text == g.text && abs(o.x0 - g.x0) < g.size * .08f && abs(o.y - g.y) < g.size * .08f && abs(o.size - g.size) < g.size * .05f) { dup = o; break@loop }
             if (dup != null) { if (!g.blank && (abs(dup.x0 - g.x0) > g.size * .004f || abs(dup.y - g.y) > g.size * .004f)) dup.bold = true; continue }
@@ -108,10 +126,10 @@ class PdfLayout(private val kit: FaceKit, private val uba: Boolean = true) {
 
     // ---------- الأسطر ----------
 
-    private class Row(var base: Float, var size: Float) { val g = ArrayList<Glyph>(); var x0 = 1e9f; var x1 = -1e9f; var track = 0f
-        fun add(x: Glyph) { g += x; x0 = min(x0, x.x0); x1 = max(x1, x.x1) } }
+    private class Row(var base: Float, var size: Float) { val g = ArrayList<PGlyph>(); var x0 = 1e9f; var x1 = -1e9f; var track = 0f
+        fun add(x: PGlyph) { g += x; x0 = min(x0, x.x0); x1 = max(x1, x.x1) } }
 
-    private fun rows(gs: List<Glyph>): MutableList<Row> {
+    private fun rows(gs: List<PGlyph>): MutableList<Row> {
         val rows = ArrayList<Row>()
         // الأسطر: نفس خط الكتابة. الحركات لها خط الحرف اللي تحتها.
         for (g in gs.filter { !it.mark }.sortedBy { it.y }) {
@@ -130,16 +148,16 @@ class PdfLayout(private val kit: FaceKit, private val uba: Boolean = true) {
         return rows.filterTo(ArrayList()) { r -> r.g.any { it.text.isNotBlank() } }
     }
 
-    private class Word(val g: List<Glyph>) { val x0 = g.minOf { it.x0 }; val x1 = g.maxOf { it.x1 } }
+    private class Word(val g: List<PGlyph>) { val x0 = g.minOf { it.x0 }; val x1 = g.maxOf { it.x1 } }
 
-    private fun lines(input: List<Glyph>, pageRtl: Boolean, under: MutableList<Seg>, used: HashSet<Seg>): List<TLine> {
+    private fun lines(input: List<PGlyph>, pageRtl: Boolean, under: MutableList<Seg>, used: HashSet<Seg>): List<TLine> {
         if (input.none { it.text.isNotBlank() }) return emptyList()
         val rows = rows(input)
         for (m in input) if (m.mark) attach(m, rows)
         alefs(rows)
         class L(val row: Row, val words: List<Word>)
         val ls = rows.map { r ->
-            val s = r.g.sortedBy { if (it.blank) it.x0 + min(.01f, it.x1 - it.x0) else (it.x0 + it.x1) / 2 }; val words = ArrayList<Word>(); var cur = ArrayList<Glyph>(); var space = false
+            val s = r.g.sortedBy { if (it.blank) it.x0 + min(.01f, it.x1 - it.x0) else (it.x0 + it.x1) / 2 }; val words = ArrayList<Word>(); var cur = ArrayList<PGlyph>(); var space = false
             val th = if (spaced) .27f else .15f; var end = -1e9f
             // حروف لاتينية متباعدة عمدًا (P A L M): الفراغ بينهم مش فراغ كلمات
             val lg = s.zipWithNext().filter { (a, b) -> !a.blank && !b.blank && a.text.none { isAr(it) } && b.text.none { isAr(it) } }.map { (a, b) -> b.x0 - a.x1 }.sorted()
@@ -184,7 +202,7 @@ class PdfLayout(private val kit: FaceKit, private val uba: Boolean = true) {
             val b = rows.filter { abs(it.base - t.y) < t.size * .9f }.flatMap { it.g }.filter { it !== t && c > it.x0 - t.size * .15f && c < it.x1 + t.size * .15f && it.x1 - it.x0 > t.size * .03f && it.text.filter { x -> !isMark(x) } == l }.minByOrNull { abs((it.x0 + it.x1) / 2 - c) } ?: continue
             for (x in t.text) if (isMark(x) && x !in b.text) b.text += x; r.g.remove(t)
         }
-        fun thin(g: Glyph) = g.x1 - g.x0 < g.size * .12f && g.text.any { it in "اأإآ" } && g.text.count { isAr(it) && !isMark(it) } == 1
+        fun thin(g: PGlyph) = g.x1 - g.x0 < g.size * .12f && g.text.any { it in "اأإآ" } && g.text.count { isAr(it) && !isMark(it) } == 1
         for (r in rows.toList()) for (t in r.g.filter { thin(it) }) {
             val c = (t.x0 + t.x1) / 2
             val l = rows.filter { abs(it.base - t.y) < t.size * .9f }.flatMap { o -> o.g.filter { it !== t && c > it.x0 - t.size * .1f && c < it.x1 - t.size * .04f && it.text.trimEnd { x -> isMark(x) }.endsWith('ل') } }.minByOrNull { abs((it.x0 + it.x1) / 2 - c) } ?: continue
@@ -194,8 +212,8 @@ class PdfLayout(private val kit: FaceKit, private val uba: Boolean = true) {
         rows.removeAll { r -> r.g.none { it.text.isNotBlank() } }
     }
 
-    private fun attach(m: Glyph, rows: List<Row>) {
-        var best: Glyph? = null; var bd = 1e9f
+    private fun attach(m: PGlyph, rows: List<Row>) {
+        var best: PGlyph? = null; var bd = 1e9f
         for (r in rows) { if (abs(r.base - m.y) > m.size * .9f) continue
             for (g in r.g) { if (g.blank || !g.text.any { isAr(it) }) continue
                 val d = (if (m.cx in g.x0..g.x1) 0f else min(abs(m.cx - g.x0), abs(m.cx - g.x1)) + 1) + abs(r.base - m.y) * .5f + abs(m.cx - (g.x0 + g.x1) / 2) * .01f
@@ -222,14 +240,14 @@ class PdfLayout(private val kit: FaceKit, private val uba: Boolean = true) {
         val base = main.map { it.y }.sorted()[main.size / 2]; val size = main[0].size
         val us = under.filter { s -> s.pos > base - size * .02f && s.pos < base + size * .32f && s.pen.width < size * .15f && s.a > x0 - size * .6f && s.b < x1 + size * .6f }
         used += us
-        fun sty(g: Glyph): Sty { val c = (g.x0 + g.x1) / 2; val d = base - g.y
+        fun sty(g: PGlyph): Sty { val c = (g.x0 + g.x1) / 2; val d = base - g.y
             return Sty(g.font, g.font.bold || g.bold, (g.size * 2).roundToInt() / 2f, g.color, us.any { c > it.a - .5f && c < it.b + .5f }, if (abs(d) > size * .08f && g.size < size * .9f) (d * 2).roundToInt() / 2f else 0f) }
         // كل حرف مع الفراغ اللي بعده يسارًا بترتيب العين، وبعدها ترتيب القراءة
-        class U(val g: Glyph?, val gap: Float)
+        class U(val g: PGlyph?, val gap: Float)
         val vis = ArrayList<U>()
         w.forEachIndexed { i, x -> if (i > 0) vis += U(null, x.x0 - w[i - 1].x1); x.g.forEach { vis += U(it, 0f) } }
         val order = marks(logical(vis.map { it.g?.text ?: " " }, rtl), rtl)
-        val bits = ArrayList<Bit>(); var last: Glyph? = null
+        val bits = ArrayList<Bit>(); var last: PGlyph? = null
         for ((i, t, ltr) in order) {
             val u = vis[i]; val g = u.g
             if (g == null) { bits += Bit(" ", last?.let { sty(it) } ?: sty(body[0]), u.gap, ltr); continue }
