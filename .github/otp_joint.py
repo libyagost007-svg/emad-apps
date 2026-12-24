@@ -70,12 +70,26 @@ def probe():
         time.sleep(1.2)
         b = downs()
         print("   probe: keyboard finger-downs %d → %d after one tap on the keys" % (a, b), flush=True)
-        win = ui.sh("dumpsys input | grep -E \"name='|touchableRegion|frame=\" | grep -B1 -A2 -i 'InputMethod' | head -24", timeout=30)
+        win = ui.sh("dumpsys input | grep -i \"name='.*InputMethod\" | head -3", timeout=30)
         for l in win.splitlines():
-            print("   input: " + " ".join(l.split())[:230], flush=True)
+            i = l.find("touchableRegion")
+            print("   input: " + " ".join(l.split())[:120] + " … " + (l[i:i + 120] if i >= 0 else ""), flush=True)
         foc = ui.sh("dumpsys input | grep -E 'FocusedWindow|TouchStatesByDisplay|TouchedWindows|touchedWindow' -A2 | head -14", timeout=30)
         for l in foc.splitlines():
             print("   touch: " + " ".join(l.split())[:230], flush=True)
+        # Android's own record of the keyboard service: was the input view made, started and shown, and the window's frames
+        ims = ui.sh("dumpsys input_method | grep -E 'mInputViewStarted|mIsInputViewShown|mInputShown|mShowRequested|mWindowVisible|"
+                    "mDecorViewVisible|mInputStarted|mCandidatesVisibility|mFullscreenApplied|mExtractViewHidden|mInputEditorInfo|"
+                    "touchableInsets|contentTopInsets|mShowInputRequested|mCurClient|mImeWindowVis|hardKeyboard|mIsInputViewShown'"
+                    " | head -30", timeout=30)
+        for l in ims.splitlines():
+            print("   ims: " + " ".join(l.split())[:230], flush=True)
+        cfg = ui.sh("dumpsys window | grep -E 'mHardKeyboardAvailable|keyboard=|hardKeyboardHidden' | head -3", timeout=30)
+        for l in cfg.splitlines():
+            print("   cfg: " + " ".join(l.split())[:230], flush=True)
+        ilog = ui.sh("logcat -d -t 2000 -v brief | grep -iE 'inline|autofill|InputMethodService|ImeTracker' | tail -15", timeout=30)
+        for l in ilog.splitlines():
+            print("   ilog: " + l.strip()[:220], flush=True)
         pid = ui.sh("pidof " + MIDAD).strip()
         if pid:
             ui.sh("kill -3 " + pid.split()[0])
@@ -436,6 +450,9 @@ def set_auto(on):
 
 
 def main_stress(mode):
+    if os.environ.get("NO_INLINE") == "1":
+        ui.sh("settings put global midad_noinline 1")
+        print("   autofill suggestions in the bar: off for this run", flush=True)
     midad, ras, hostapk = sys.argv[1:4]
     for a in (midad, ras, hostapk):
         out = ui.run(["install", "-r", "-g", a], timeout=120)
@@ -455,7 +472,8 @@ def main_stress(mode):
     if mode == "control":
         control()
     else:
-        ok = stress("3.1.5" if mode == "stress-old" else "this build")
+        name = "this build, autofill request off" if os.environ.get("NO_INLINE") == "1" else "3.1.5" if mode == "stress-old" else "this build"
+        ok = stress(name)
         if mode == "stress":
             print("ALL TESTS PASSED" if ok and not FAILS else "TESTS FAILED")
             return 0 if ok and not FAILS else 1

@@ -119,7 +119,12 @@ jobs:
           - { run: stress-315-2, mode: stress-old, api: 34, apk: old }
           - { run: stress-315-3, mode: stress-old, api: 34, apk: old }
           - { run: control, mode: control, api: 34, apk: new }
-    env: { OTP_MODE: "${{ matrix.mode }}" }
+          - { run: stress-315-a16, mode: stress-old, api: 36, apk: old }
+          - { run: stress-noinline-a16, mode: stress-old, api: 36, apk: new, noinline: "1" }
+          - { run: stress-noinline-1, mode: stress-old, api: 34, apk: new, noinline: "1" }
+          - { run: stress-noinline-2, mode: stress-old, api: 34, apk: new, noinline: "1" }
+          - { run: stress3, mode: stress, api: 34, apk: new }
+    env: { OTP_MODE: "${{ matrix.mode }}", NO_INLINE: "${{ matrix.noinline }}" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4

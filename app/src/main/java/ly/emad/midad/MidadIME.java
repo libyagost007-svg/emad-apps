@@ -80,7 +80,7 @@ public class MidadIME extends InputMethodService {
     /** Android asks the keyboard where it can show the phone's autofill suggestions (passwords, addresses, cards). The
      *  service draws them in its own views; مِداد only places those views in the bar and never sees what they hold. */
     @Override public android.view.inputmethod.InlineSuggestionsRequest onCreateInlineSuggestionsRequest(android.os.Bundle uiExtras) {
-        if (kb == null || !Prefs.real(this).b(Prefs.INLINE_AUTOFILL, true)) return null;
+        if (kb == null || !Prefs.real(this).b(Prefs.INLINE_AUTOFILL, true) || noInlineForTest()) return null;
         float d = getResources().getDisplayMetrics().density;
         int h = Math.round(38 * d), w = getResources().getDisplayMetrics().widthPixels;
         android.os.Bundle style = null;
@@ -97,6 +97,14 @@ public class MidadIME extends InputMethodService {
     }
 
     private int afRound;
+
+    /** Test mode only: «midad_noinline 1» asks the phone for no autofill suggestions, for the comparison run. */
+    private boolean noInlineForTest() {
+        try {
+            return ly.emad.midad.core.TestMode.on(this)
+                    && "1".equals(android.provider.Settings.Global.getString(getContentResolver(), "midad_noinline"));
+        } catch (Throwable t) { return false; }
+    }
 
     @Override public boolean onInlineSuggestionsResponse(android.view.inputmethod.InlineSuggestionsResponse r) {
         final int round = ++afRound;
