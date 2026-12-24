@@ -1,0 +1,12 @@
+ABIs: ['arm64-v8a', 'armeabi-v7a']
+lib/arm64-v8a/libandroidx.graphics.path.so elf64 [16384, 16384, 16384] stored zip16k 
+lib/arm64-v8a/libjpeg.so elf64 [4096, 4096] stored zip16k BAD
+lib/arm64-v8a/libleptonica.so elf64 [4096, 4096, 4096] stored zip16k BAD
+lib/arm64-v8a/libpngx.so elf64 [4096, 4096] stored zip16k BAD
+lib/arm64-v8a/libtesseract.so elf64 [4096, 4096, 4096] stored zip16k BAD
+lib/armeabi-v7a/libandroidx.graphics.path.so elf32 [] stored zip16k 
+lib/armeabi-v7a/libjpeg.so elf32 [] stored zip16k 
+lib/armeabi-v7a/libleptonica.so elf32 [] stored zip16k 
+lib/armeabi-v7a/libpngx.so elf32 [] stored zip16k 
+lib/armeabi-v7a/libtesseract.so elf32 [] stored zip16k 
+PROBLEM

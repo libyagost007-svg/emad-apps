@@ -1,0 +1,26 @@
+android 35, webview 124.0.6367.219
+letter.docx: 7 pages, 7568 ms, 60 KB, replaced []
+table.docx: 1 pages, 681 ms, 30 KB, replaced [(Times New Roman, Liberation Serif)]
+mixed.docx: 1 pages, 818 ms, 41 KB, replaced [(Times New Roman, Liberation Serif)]
+pictures.docx: 2 pages, 1638 ms, 27 KB, replaced []
+landscape.docx: 3 pages, 2848 ms, 34 KB, replaced []
+sizes [(595, 841), (841, 595), (595, 841)]
+lists.docx: 2 pages, 945 ms, 29 KB, replaced []
+shapes.docx: 1 pages, 1574 ms, 27 KB, replaced []
+longtable.docx: 4 pages, 3992 ms, 45 KB, replaced [(Times New Roman, Liberation Serif)]
+fonts.docx: 1 pages, 833 ms, 78 KB, replaced [(Simplified Arabic, Noto Naskh Arabic), (Traditional Arabic, Amiri), (Arial, Noto Sans Arabic), (Calibri, Noto Sans Arabic), (Tahoma, Noto Sans Arabic), (Sakkal Majalla, Lateef), (خط غير معروف, Noto Sans Arabic)]
+inject.docx: 1 pages, 626 ms, 10 KB, replaced [(Times New Roman, Liberation Serif)]
+images jpg=false 2230 ms 1653x2336 [449, 84, 292] KB
+images jpg=true 1323 ms 1653x2336 [350, 104, 240] KB
+old.doc → OldDoc: هذا ملف Word قديم (doc). احفظه بصيغة docx ثم أعد المحاولة
+locked.docx → Locked: الملف محمي بكلمة مرور. أزل الحماية ثم أعد المحاولة
+damaged.docx → Broken: الملف تالف أو ليس ملف Word
+notword.docx → Broken: الملف تالف أو ليس ملف Word
+empty.docx → Empty: المستند فارغ
+big → TooBig: الملف كبير جدًا. الحد الأقصى 50 ميغابايت
+cancel at 5 ms: cancelled
+cancel at 150 ms: cancelled
+cancel at 400 ms: cancelled
+cancel at 800 ms: cancelled
+cancel at 1300 ms: cancelled
+table.docx: 1 pages, 469 ms, 30 KB, replaced [(Times New Roman, Liberation Serif)]
