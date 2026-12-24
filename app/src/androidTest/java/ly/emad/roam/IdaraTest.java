@@ -237,6 +237,7 @@ public class IdaraTest {
 
     /** 1.0 كان السحب يوقف عند «التطبيقات»: شاشة سُبات والمنظف ما فيهمش سحب. توا يمشي الست في الاتجاهين. */
     @Test(timeout = 180000) public void t03_swipeThroughAllSixBothWays() {
+        Tabs.lastGo = "";
         MainActivity a = openMain();
         Instrumentation.ActivityMonitor subat = ins.addMonitor(ly.emad.subat.MainActivity.class.getName(), null, false);
         Instrumentation.ActivityMonitor names = ins.addMonitor(ly.emad.munazzif.MainActivity.class.getName(), null, false);
@@ -270,7 +271,8 @@ public class IdaraTest {
             // ورا: الأزرار ← الأسماء ← التطبيقات ← المراقبة
             swipeOn(b, -1, 0.45f);
             Activity m2 = ins.waitForMonitorWithTimeout(names, 10000);
-            assertNotNull("الأزرار ← الأسماء", m2);
+            assertNotNull("الأزرار ← الأسماء: tab=" + b.tab + " go=" + Tabs.lastGo + " shown=" + (MainActivity.shown == b) + " finishing=" + b.isFinishing()
+                    + " top=" + shell("dumpsys activity activities | grep -E 'topResumedActivity|mResumedActivity' | head -3"), m2);
             SystemClock.sleep(1500);
             swipeOn(m2, -1, 0.5f);
             Activity s2 = ins.waitForMonitorWithTimeout(subat, 10000);
@@ -288,7 +290,8 @@ public class IdaraTest {
             ins.removeMonitor(subat);
             ins.removeMonitor(names);
             ins.runOnMainSync(() -> { if (MainActivity.shown != null) MainActivity.shown.finish(); });
-            SystemClock.sleep(600);
+            shell("input keyevent KEYCODE_HOME");
+            SystemClock.sleep(800);
         }
     }
 
@@ -560,7 +563,9 @@ public class IdaraTest {
         GuardService.self.run("0910000001", GuardService.LOCK, null);
         long end = SystemClock.uptimeMillis() + 45000;
         while (GuardService.lastResult == null && SystemClock.uptimeMillis() < end) SystemClock.sleep(200);
-        assertEquals("القفل وسط الدفعة: " + ly.emad.subat.Hand.trace, "ok:تم قفل الخط", GuardService.lastResult);
+        String gt;
+        synchronized (GuardService.trail) { gt = String.join(" | ", new ArrayList<>(GuardService.trail).subList(Math.max(0, GuardService.trail.size() - 14), GuardService.trail.size())); }
+        assertEquals("القفل وسط الدفعة: " + ly.emad.subat.Hand.trace + " ‖ guard: " + gt, "ok:تم قفل الخط", GuardService.lastResult);
         assertFalse(FakeSimActivity.state.get("0910000001"));
         th.join(90000);
         String r = res.get();

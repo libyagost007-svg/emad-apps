@@ -136,7 +136,11 @@ public final class Tabs {
     }
 
     /** ينقل للتبويب: شاشة حارس للخطوط والشبكة والمراقبة والأزرار، وشاشة سُبات للتطبيقات، والمنظف للأسماء. */
+    /** للتجارب: آخر انتقال (من ← إلى). */
+    public static volatile String lastGo = "";
+
     public static void go(Activity a, int idx, int from) {
+        lastGo += from + ">" + idx + "(" + a.getClass().getName().replace("ly.emad.", "") + ") ";
         if (idx == from) return;
         Ui.buzz(a, false);
         Intent i;
