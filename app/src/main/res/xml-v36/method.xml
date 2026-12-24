@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 16 and up: the autofill strip (inline suggestions from the phone's autofill service). Tested on 16 and 17. -->
+<input-method xmlns:android="http://schemas.android.com/apk/res/android"
+    android:settingsActivity="ly.emad.midad.app.MainActivity" android:supportsSwitchingToNextInputMethod="true"
+    android:supportsInlineSuggestions="true">
+    <subtype android:label="العربية" android:imeSubtypeLocale="ar" android:imeSubtypeMode="keyboard" android:languageTag="ar" />
+    <subtype android:label="English" android:imeSubtypeLocale="en_US" android:imeSubtypeMode="keyboard" android:languageTag="en-US" />
+</input-method>

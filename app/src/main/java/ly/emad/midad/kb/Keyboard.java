@@ -1174,6 +1174,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     /** The views the phone's autofill service made (null = none): shown in the bar's place, in the service's own drawing. */
     public void setAutofill(List<View> views) {
         if (noAfStrip) views = null;
+        h.removeCallbacks(afCheck);
         afRow.removeAllViews();
         afCount = views == null ? 0 : views.size();
         if (afCount == 0 || searching()) {
@@ -1184,15 +1185,41 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         }
         for (View v : views) {
             if (v.getParent() instanceof ViewGroup) ((ViewGroup) v.getParent()).removeView(v);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+            // the system's view arrives sized to what the autofill service drew (it holds a surface, which has no size of its
+            // own): keep that size; plain «wrap content» would measure it as nothing and the strip would look empty
+            ViewGroup.LayoutParams own = v.getLayoutParams();
+            LinearLayout.LayoutParams lp = own != null ? new LinearLayout.LayoutParams(own.width, own.height)
+                    : new LinearLayout.LayoutParams(-2, -2);
             lp.setMarginEnd(Math.round(look.dp(6)));
             afRow.addView(v, lp);
         }
+        // the strip takes the bar's place only once a suggestion has its size (the system sets it when the service's drawing
+        // arrives): until then the bar stays, so the row is never an empty strip. A short check, for 2 s at most.
+        afWait = 0;
+        h.removeCallbacks(afCheck);
+        h.post(afCheck);
+        out.schedule();
+    }
+
+
+    private int afWait;
+    private final Runnable afCheck = new Runnable() {
+        @Override public void run() {
+            if (afCount == 0) return;
+            for (int i = 0; i < afRow.getChildCount(); i++) {
+                ViewGroup.LayoutParams p = afRow.getChildAt(i).getLayoutParams();
+                if (p != null && p.width > 0 && p.height > 0) { showAfStrip(); return; }
+            }
+            if (++afWait < 40) h.postDelayed(this, 50);
+        }
+    };
+
+    private void showAfStrip() {
+        if (afCount == 0 || searching() || afWrap.getVisibility() == View.VISIBLE) return;
         afWrap.setVisibility(View.VISIBLE);
         bar.setVisibility(View.GONE);
         out.schedule();
     }
-
 
     public int[] colorsNow() { return look.colors(); }
 

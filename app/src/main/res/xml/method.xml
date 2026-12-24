@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <input-method xmlns:android="http://schemas.android.com/apk/res/android"
-    android:settingsActivity="ly.emad.midad.app.MainActivity" android:supportsSwitchingToNextInputMethod="true"
-    android:supportsInlineSuggestions="true">
+    android:settingsActivity="ly.emad.midad.app.MainActivity" android:supportsSwitchingToNextInputMethod="true">
+    <!-- 3.1.6: no autofill strip below Android 16. On Android 14 the «supportsInlineSuggestions» declaration alone made some
+         taps never reach the keyboard (3 of 6 runs; 0 of 6 without it, 0 of 3 on 3.1.5). Android 16 and up: xml-v36. -->
     <subtype android:label="العربية" android:imeSubtypeLocale="ar" android:imeSubtypeMode="keyboard" android:languageTag="ar" />
     <subtype android:label="English" android:imeSubtypeLocale="en_US" android:imeSubtypeMode="keyboard" android:languageTag="en-US" />
 </input-method>

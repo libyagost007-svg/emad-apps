@@ -72,10 +72,15 @@ final class Pages {
                     sw(Prefs.SYMBOL_HINTS, true, "الرموز في زوايا الحروف", "تُكتب بالضغط المطوّل والاختيار")));
             // 3.1.6: the new groups go last, so the settings he knows keep their places on the page
             col.addView(Ui.section(c, "في الشريط"));
-            col.addView(group(
-                    sw(Prefs.EMOJI_SUG, true, "الرموز التعبيرية والأعلام في الاقتراحات", "اكتب اسم دولة ليظهر علمها، أو كلمة مثل «حب» ليظهر رمزها"),
-                    sw(Prefs.INLINE_AUTOFILL, true, "اقتراحات الملء التلقائي في الشريط",
-                            "كلمات المرور والعناوين التي تحفظها خدمة الملء في الهاتف. ترسمها الخدمة نفسها، ولا يقرأ مِداد محتواها ولا يحفظه")));
+            // the autofill strip exists from Android 16 only (res/xml-v36/method.xml), so its switch shows there only
+            if (android.os.Build.VERSION.SDK_INT >= 36)
+                col.addView(group(
+                        sw(Prefs.EMOJI_SUG, true, "الرموز التعبيرية والأعلام في الاقتراحات", "اكتب اسم دولة ليظهر علمها، أو كلمة مثل «حب» ليظهر رمزها"),
+                        sw(Prefs.INLINE_AUTOFILL, true, "اقتراحات الملء التلقائي في الشريط",
+                                "كلمات المرور والعناوين التي تحفظها خدمة الملء في الهاتف. ترسمها الخدمة نفسها، ولا يقرأ مِداد محتواها ولا يحفظه")));
+            else
+                col.addView(group(
+                        sw(Prefs.EMOJI_SUG, true, "الرموز التعبيرية والأعلام في الاقتراحات", "اكتب اسم دولة ليظهر علمها، أو كلمة مثل «حب» ليظهر رمزها")));
             col.addView(Ui.section(c, "رموز التحقق"));
             col.addView(group(
                     sw(Prefs.OTP_STRIP, true, "رموز التحقق من «رسائلي» في الشريط",

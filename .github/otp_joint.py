@@ -503,6 +503,22 @@ def afstrip(reps=6):
     """The autofill strip with a real inline-suggestions service (a test one standing in for Samsung's on his phone): with the
     suggestion shown and after it goes, taps on the keys all arrive, and a tap on the suggestion fills the field."""
     ui.sh("settings put secure autofill_service ly.emad.otphost/.TestAutofill")
+    api = int((ui.sh("getprop ro.build.version.sdk").strip() or "0"))
+    if api < 36:
+        # below Android 16 مِداد declares no autofill strip: the bar stays, the service shows its own list, keys all arrive
+        host()
+        focus("login")
+        time.sleep(4)
+        st = kb.state()
+        no_strip = not st.get("autofill")
+        kb.type_text("سلام", pause=0.10)
+        typed = text_is("login", "سلام", 3) == "سلام"
+        ok = no_strip and typed
+        print("%s: Android %d — no autofill strip in the keyboard (%s), keys arrive with the service's own list (%s)" % (
+            "PASS" if ok else "FAIL", api, "none" if no_strip else st.get("autofill"), "ok" if typed else text("login")), flush=True)
+        if not ok:
+            diag()
+        return ok
     ui.sh("ime enable " + IME)
     ui.sh("ime set " + IME)
     shown = typed = picked = 0

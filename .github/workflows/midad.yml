@@ -120,23 +120,26 @@ jobs:
       matrix:
         # bisect for the Android 14 lost taps: the same 20-sentence check, 6 runs each, with the autofill strip never made,
         # with the test-mode touch counter off, and as built; plus the strip with a real inline-suggestions service
+        # 3.1.6 final: 20 sentences ×6 and joint ×3 on 14 (the autofill strip declared from 16 only), joint, sentences, stress
+        # and the autofill strip with a test inline-suggestions service on 16 and 17 (his phone)
         include:
-          - { run: bisect-control-1, mode: sentence, api: 34, apk: new }
-          - { run: bisect-noattr-1, mode: sentence, api: 34, apk: noattr }
-          - { run: bisect-control-2, mode: sentence, api: 34, apk: new }
-          - { run: bisect-noattr-2, mode: sentence, api: 34, apk: noattr }
-          - { run: bisect-control-3, mode: sentence, api: 34, apk: new }
-          - { run: bisect-noattr-3, mode: sentence, api: 34, apk: noattr }
-          - { run: bisect-control-4, mode: sentence, api: 34, apk: new }
-          - { run: bisect-noattr-4, mode: sentence, api: 34, apk: noattr }
-          - { run: bisect-control-5, mode: sentence, api: 34, apk: new }
-          - { run: bisect-noattr-5, mode: sentence, api: 34, apk: noattr }
-          - { run: bisect-control-6, mode: sentence, api: 34, apk: new }
-          - { run: bisect-noattr-6, mode: sentence, api: 34, apk: noattr }
-          - { run: bisect-315-1, mode: sentence-old, api: 34, apk: old }
-          - { run: bisect-315-2, mode: sentence-old, api: 34, apk: old }
-          - { run: bisect-315-3, mode: sentence-old, api: 34, apk: old }
+          - { run: sentence-1, mode: sentence, api: 34, apk: new }
+          - { run: sentence-2, mode: sentence, api: 34, apk: new }
+          - { run: sentence-3, mode: sentence, api: 34, apk: new }
+          - { run: sentence-4, mode: sentence, api: 34, apk: new }
+          - { run: sentence-5, mode: sentence, api: 34, apk: new }
+          - { run: sentence-6, mode: sentence, api: 34, apk: new }
+          - { run: joint1, mode: joint, api: 34, apk: new }
+          - { run: joint2, mode: joint, api: 34, apk: new }
+          - { run: joint3, mode: joint, api: 34, apk: new }
+          - { run: joint-a16, mode: joint, api: 36, apk: new }
+          - { run: joint-a17, mode: joint, api: 37, apk: new }
+          - { run: joint-a17b, mode: joint, api: 37, apk: new }
+          - { run: sentence-a16, mode: sentence, api: 36, apk: new }
+          - { run: sentence-a17, mode: sentence, api: 37, apk: new }
+          - { run: stress-a17, mode: stress, api: 37, apk: new }
           - { run: afstrip-a17, mode: afstrip, api: 37, apk: new }
+          - { run: afstrip-a16, mode: afstrip, api: 36, apk: new }
           - { run: afstrip-34, mode: afstrip, api: 34, apk: new }
     env: { OTP_MODE: "${{ matrix.mode }}", NO_INLINE: "${{ matrix.noinline }}", RUN_NAME: "${{ matrix.run }}", OTP_CARRY: "${{ matrix.carry }}", BISECT: "${{ matrix.bisect }}" }
     steps:
