@@ -4,9 +4,19 @@ import java.io.BufferedReader;
 import java.io.InputStreamReader;
 
 /** Test builds: with "adb shell setprop debug.ledger.lab 1" the app uses the test servers on the computer (adb reverse), never the real ones. */
-final class Lab {
+public final class Lab extends android.content.ContentProvider {
     private static Boolean on;
-    private Lab() {}
+
+    /** Runs before the app itself starts, on every start of the process. */
+    @Override public boolean onCreate() {
+        if (on()) { Session.testUrl = Lab::url; MainActivity.pageStartScript = pageScript(); }
+        return true;
+    }
+    @Override public android.database.Cursor query(android.net.Uri u, String[] p, String s, String[] a, String o) { return null; }
+    @Override public String getType(android.net.Uri u) { return null; }
+    @Override public android.net.Uri insert(android.net.Uri u, android.content.ContentValues v) { return null; }
+    @Override public int delete(android.net.Uri u, String s, String[] a) { return 0; }
+    @Override public int update(android.net.Uri u, android.content.ContentValues v, String s, String[] a) { return 0; }
 
     static synchronized boolean on() {
         if (on == null) {

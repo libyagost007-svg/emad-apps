@@ -38,7 +38,7 @@ const INIT=(cfg)=>{
   let v;Object.defineProperty(window,'firebase',{configurable:true,get:()=>v,set:x=>{v=x;const i=x.initializeApp;x.initializeApp=function(){const a=i.apply(this,arguments);if(arguments.length<2)try{x.firestore().useEmulator('127.0.0.1',8080);}catch(e){console.log('EMU',e.message);}return a;};}});
   const log=[];window.__nat=log;let ringing=null;const off=()=>{if(ringing)log.push(['ringtone-off',Date.now()]);ringing=null;};
   const impl={requestMediaPermissions:cb=>setTimeout(()=>window[cb](true),30),getFcmToken:cb=>setTimeout(()=>window.receiveFcmToken&&receiveFcmToken('tok-'+cfg.num),50),lockInfo:()=>JSON.stringify({number:cfg.num+'@ledger-users.app',hasPass:true,digits:true}),isUnlocked:()=>!!cfg.unlocked,checkPassword:p=>p===cfg.pass,readiness:()=>'{}',appInfo:()=>'{}',driveState:()=>'{}',savedLogin:()=>'{}',hasSavedLogin:()=>false,hasBiometric:()=>false,inNativeCall:()=>false,hasRecordAudioPermission:()=>true,
-    startCallRingtone:id=>{ringing=id;log.push(['ringtone-on',Date.now()])},stopCallRingtone:off,stopRinging:off};
+    startCallRingtone:id=>{ringing=id;log.push(['ringtone-on',Date.now()])},incomingCall:id=>{ringing=id;log.push(['ringtone-on',Date.now()])},stopCallRingtone:off,stopRinging:off};
   window.__ringing=()=>ringing;
   window.Android=new Proxy(impl,{get:(t,k)=>k in t?t[k]:(...a)=>{log.push([String(k),Date.now()]);}});
 };

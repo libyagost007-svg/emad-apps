@@ -72,12 +72,14 @@ public class MainActivity extends FragmentActivity {
 
     WebView web;
     private volatile boolean unlocked;
-    static String pageStartScript;   // only the device test sets this
+    static String pageStartScript;   // only the test build sets this
     private Intent pendingIntent;
     private ValueCallback<Uri[]> fileCallback;
     private PermissionRequest pendingMediaRequest;
     private String mediaPermissionCallback;
     private Ringtone inAppRingtone; private Vibrator inAppVibrator;
+    private String[] inAppCall;            // {id, mode, name} of the call the open page is ringing for
+    private static volatile String pageRang; // last call the page took over by itself
     private WebView printView;
     private SharedPreferences bio;
 
@@ -92,6 +94,26 @@ public class MainActivity extends FragmentActivity {
         return new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP)
                 .setAction("ly.ledger.CALL_" + action + "_" + id)
                 .putExtra("callId", id).putExtra("callMode", mode).putExtra("callerName", name).putExtra("callAction", action);
+    }
+
+    /** A call push while the app is on the screen: the page shows it. If the page cannot (still starting, signed out, no connection), the call service rings. */
+    static void offerCall(Context c, String id, String mode, String name) {
+        MainActivity a = current.get();
+        if (a != null) a.js("window.pushedCall && pushedCall(" + JSONObject.quote(String.valueOf(id)) + "," + JSONObject.quote(String.valueOf(mode)) + "," + JSONObject.quote(String.valueOf(name)) + ")");
+        long until = android.os.SystemClock.elapsedRealtime() + 2500;
+        while (android.os.SystemClock.elapsedRealtime() < until) {
+            if (String.valueOf(id).equals(pageRang)) return;
+            android.os.SystemClock.sleep(100);
+        }
+        RingService.start(c, id, mode, name);
+    }
+
+    /** The page has a ringing call. On the screen it rings by itself; in the background the call service rings (one ringtone, never two). */
+    void pageCall(String id, String mode, String name) {
+        pageRang = id;
+        if (id.equals(RingService.ringingId)) return;
+        if (foreground) { inAppCall = new String[]{id, mode, name}; startInAppRing(); }
+        else RingService.start(getApplicationContext(), id, mode, name);
     }
 
     static void tokenChanged(String token) {
@@ -141,7 +163,6 @@ public class MainActivity extends FragmentActivity {
         ContextCompat.registerReceiver(this, hangUp, new IntentFilter(ActionReceiver.APP_HANG_UP), ContextCompat.RECEIVER_NOT_EXPORTED);
         pendingIntent = getIntent();
         if (pendingIntent != null && pendingIntent.hasExtra("callAction")) RingService.stop(this, pendingIntent.getStringExtra("callId"));
-        if (pageStartScript == null) pageStartScript = Lab.pageScript();
         if (pageStartScript != null) androidx.webkit.WebViewCompat.addDocumentStartJavaScript(web, pageStartScript, java.util.Collections.singleton("https://appassets.androidplatform.net"));
         web.loadUrl("https://appassets.androidplatform.net/assets/index.html");
         showSavedCrashIfAny();
@@ -229,7 +250,12 @@ public class MainActivity extends FragmentActivity {
     @Override protected void onResume() { super.onResume(); foreground = true; current = new WeakReference<>(this); js("window.onAppVisible && onAppVisible(true)"); }
     @Override protected void onPause() { foreground = false; js("window.onAppVisible && onAppVisible(false)"); super.onPause(); }
     /** 2.1: in the background with no call, the page stops drawing (its JavaScript and listeners keep running, so calls and messages still arrive). */
-    @Override protected void onStop() { if (web != null && !CallService.isRunning()) { web.onPause(); webPaused = true; } super.onStop(); }
+    @Override protected void onStop() { if (web != null && !CallService.isRunning()) { web.onPause(); webPaused = true; } ringOutside(); super.onStop(); }
+    /** He left the app while a call rings on its screen: the ringing goes on as a call notification. */
+    private void ringOutside() {
+        String[] call = inAppCall;
+        if (call != null) { stopInAppRing(); RingService.start(getApplicationContext(), call[0], call[1], call[2]); }
+    }
     @Override protected void onStart() { super.onStart(); if (web != null && webPaused) { web.onResume(); webPaused = false; } }
     private boolean webPaused;
 
@@ -331,7 +357,7 @@ public class MainActivity extends FragmentActivity {
 
     // ---------- in-app ring (app open) ----------
     void startInAppRing() {
-        stopInAppRing();
+        String[] call = inAppCall; stopInAppRing(); inAppCall = call;
         AudioManager am = getSystemService(AudioManager.class);
         int mode = am.getRingerMode();
         if (RingService.dndBlocksCalls(getSystemService(NotificationManager.class)) || mode == AudioManager.RINGER_MODE_SILENT) return;
@@ -349,6 +375,7 @@ public class MainActivity extends FragmentActivity {
     }
 
     void stopInAppRing() {
+        inAppCall = null;
         if (inAppRingtone != null) { try { inAppRingtone.stop(); } catch (Exception ignored) { } inAppRingtone = null; }
         if (inAppVibrator != null) { inAppVibrator.cancel(); inAppVibrator = null; }
     }
@@ -393,6 +420,7 @@ public class MainActivity extends FragmentActivity {
         @JavascriptInterface public void callEnded() { runOnUiThread(() -> { CallService.stop(MainActivity.this); setShowWhenLocked(false); }); }
         @JavascriptInterface public void callHeartbeat() { CallService.heartbeat(); }
         @JavascriptInterface public boolean inNativeCall() { return CallService.isRunning(); }
+        @JavascriptInterface public void incomingCall(String id, String mode, String name) { runOnUiThread(() -> pageCall(id, mode, name)); }
         @JavascriptInterface public void startCallRingtone(String id) { runOnUiThread(MainActivity.this::startInAppRing); }
         @JavascriptInterface public void stopCallRingtone() { runOnUiThread(MainActivity.this::stopInAppRing); }
         @JavascriptInterface public void stopRinging() { runOnUiThread(MainActivity.this::stopInAppRing); }
@@ -457,6 +485,8 @@ public class MainActivity extends FragmentActivity {
                         .put("notifications", NotificationManagerCompat.from(MainActivity.this).areNotificationsEnabled() && ringCh)
                         .put("fullScreen", Build.VERSION.SDK_INT < 34 || nm.canUseFullScreenIntent())
                         .put("battery", pm.isIgnoringBatteryOptimizations(getPackageName()))
+                        .put("background", !getSystemService(android.app.ActivityManager.class).isBackgroundRestricted())
+                        .put("push", RingLog.last(MainActivity.this))
                         .put("mic", checkSelfPermission(Manifest.permission.RECORD_AUDIO) == 0)
                         .put("camera", checkSelfPermission(Manifest.permission.CAMERA) == 0).toString();
             } catch (Exception e) { return "{}"; }
