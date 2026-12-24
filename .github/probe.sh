@@ -5,13 +5,7 @@ adb install -r -g app/build/outputs/apk/debug/app-debug.apk
 { adb shell getprop ro.build.version.release; adb shell getprop ro.build.version.sdk; } > $O
 adb logcat -c
 adb shell settings put secure enabled_accessibility_services $P/$P.GuardService; adb shell settings put secure accessibility_enabled 1
-sleep 6; adb shell input keyevent HOME
-for m in plain covernow cover; do adb shell am force-stop com.android.settings; adb shell input keyevent HOME; sleep 1; b $m; sleep 21; adb exec-out screencap -p > shots/probe-$1-$m.png; adb shell input keyevent HOME; done
-# الصورة الثابتة: تسجيل للشاشة كلها، والحركات شغالة زي جوال حقيقي
-for a in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $a 1; done
-adb shell am force-stop com.android.settings; adb shell input keyevent HOME; sleep 2; b snap; sleep 11
-adb shell screenrecord --time-limit 14 --bit-rate 12000000 /sdcard/snap.mp4 & sleep 16; adb pull /sdcard/snap.mp4 shots/snap-$1.mp4
-echo "== recents after snap" >> $O; adb shell dumpsys activity recents | grep -E "Recent #|baseIntent|intent=\{" | head -12 >> $O
+sleep 6
 b watch; sleep 3; b state; sleep 2
 echo "== before" >> $O; adb shell settings list global | grep -i network_mode >> $O; adb shell cmd phone get-allowed-network-types-for-users -s 0 >> $O 2>&1
 # 3G/2G فقط، ثم كل الأنواع
