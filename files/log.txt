@@ -1,0 +1,17 @@
+LAB export ms=null bytes=null wh=null say=أحد المقاطع لم يعد موجودًا في الهاتف. احذفه أو استبدله ثم أعد المحاولة. cause=
+LAB export ms=18138 bytes=2761123 wh=540x960 say=null cause=
+LAB export ms=null bytes=null wh=null say=المساحة غير كافية: يحتاج هذا الفيديو إلى 3406.8 غ.ب والمتاح 6.5 غ.ب. مشروعك محفوظ. cause=
+LAB space say=المساحة غير كافية: يحتاج هذا الفيديو إلى 3406.8 غ.ب والمتاح 6.5 غ.ب. مشروعك محفوظ.
+LAB bad file=broken.mp4 say=تعذّر فتح المقطع، قد يكون الملف تالفًا
+LAB bad file=music.mp3 say=هذا ملف صوتي، أضفه من «الصوت»
+LAB bad file=empty.mp4 say=تعذّر فتح المقطع، قد يكون الملف تالفًا
+LAB bad file=broken.jpg say=تعذّر فتح الصورة، قد تكون تالفة
+LAB export ms=3188 bytes=418064 wh=540x960 say=null cause=
+LAB offline state=Going(pct=0, waiting=بانتظار الاتصال)
+LAB export ms=2997 bytes=496294 wh=540x960 say=null cause=
+LAB export ms=3308 bytes=701314 wh=540x960 say=null cause=
+LAB export ms=14222 bytes=2640771 wh=1080x1920 say=null cause=
+LAB 4k state=Done(project=12de4dd8, uri=content://media/external_primary/video/media/1000000024, bytes=2640771, w=1080, h=1920, ms=14222, note=صُدِّر بدقة 1080 لأن الهاتف لم يقبل 2160)
+LAB export ms=null bytes=null wh=null say=لا يستطيع هذا الهاتف تحويل مقطع HDR. سجّل المقطع مع إيقاف HDR من إعدادات الكاميرا. cause=java.lang.IllegalArgumentException: Tone-mapping requested but not supported by the decoder. < Preconditions.checkArgument:143 < DefaultCodec.<init>:131 < DefaultDecoderFactory.createCodecFromDecoderInfos:403 < DefaultDecoderFactory.createCodecForMediaFormat:364 < DefaultDecoderFactory.createForVideoDecoding:310 < DefaultDecoderFactory.createForVideoDecoding:55 < CapturingDecoderFactory.createForVideoDecoding:50
+LAB hdr state=Failed(project=98b4f2d3, say=لا يستطيع هذا الهاتف تحويل مقطع HDR. سجّل المقطع مع إيقاف HDR من إعدادات الكاميرا., lower=0)
+LAB hdr_view ready=false say=تعذّر عرض مقطع HDR على هذا الهاتف
