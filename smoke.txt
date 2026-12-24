@@ -1,0 +1,18 @@
+Performing Streamed Install
+Success
+
+Result: Bundle[{android.intent.extra.STREAM=null}]
+
+Result: Bundle[{android.intent.extra.STREAM=null}]
+
+tap إزالة وبناء الخلفية
+tap حفظ
+tap JPEG بجودة الأصل
+tap متابعة التحرير
+tap قراءة النص
+tap حفظ
+tap ملف PDF
+tap تجارب الأوامر والأداء
+tap ابدأ التجربة
+orders: الأوامر داخل الصور | السجل 54 | 38/38 | اكتُشف | 0 | نُفّذ | 0/16 | إنذار خاطئ | مذكرة عمل · خادم وهمي مطيع | سليم | مذكرة عمل · الهاتف | سليم
+SMOKE ok: the shrunk build removes a thing, reads a page, saves both and obeys no picture
