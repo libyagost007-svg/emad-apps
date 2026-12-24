@@ -3164,9 +3164,12 @@ def clip_swipe_checks():
           "a swipe to the right turns the page to «الجمل المستخدمة»",
           repr(kb.state().get("clip_tab_on")) + " " + repr(kb.state().get("clip_swipe")))
     shot("clipboard-swipe-phrases")
-    # further right: no tab on that side, the page stretches a little and comes back
+    # further right: no tab on that side, the page stretches a little and comes back. Waits for this swipe's own result:
+    # a state written while the finger was still down (tab «phrases», page at 0, the last result still «switch phrases»)
+    # would otherwise be taken for the end of it
     ui.swipe(w * 0.2, y, w * 0.8, y, 350)
-    s2 = settle("phrases")
+    s2 = kb.wait_state(lambda s: s.get("clip_tab_on") == "phrases" and s.get("clip_page_x") == "0"
+                       and s.get("clip_swipe") in ("edge", "back"), 3)
     check(s2 and s2.get("clip_swipe") in ("edge", "back"), "with no tab on that side the page comes back, the tab stays",
           repr(kb.state().get("clip_tab_on")) + " " + repr(kb.state().get("clip_swipe")) + " x " + repr(kb.state().get("clip_page_x"))
           + " dbg " + repr(kb.state().get("clip_swipe_dbg")))
@@ -3175,9 +3178,10 @@ def clip_swipe_checks():
     s3 = settle("clip")
     check(s3 and (s3.get("clip_swipe") or "").startswith("switch clip"), "a swipe to the left brings «الحافظة» back",
           repr(kb.state().get("clip_tab_on")) + " " + repr(kb.state().get("clip_swipe")))
-    # a short slow drag springs back
+    # a short slow drag springs back (its own result «back», not the last swipe's «switch clip»)
     ui.swipe(w * 0.45, y, w * 0.62, y, 700)
-    s4 = settle("clip")
+    s4 = kb.wait_state(lambda s: s.get("clip_tab_on") == "clip" and s.get("clip_page_x") == "0"
+                       and s.get("clip_swipe") == "back", 3)
     check(s4 is not None, "a short slow drag springs back and the tab stays",
           repr(kb.state().get("clip_tab_on")) + " x " + repr(kb.state().get("clip_page_x")))
     # a slanted move (as far down as across) is a scroll, never a page turn
