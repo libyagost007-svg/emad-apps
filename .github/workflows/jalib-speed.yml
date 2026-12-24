@@ -19,7 +19,7 @@ jobs:
         env: { K: "${{ secrets.SIGNING_KEYSTORE }}" }
         run: |
           printf %s "$K" | tr -d '[:space:]' | base64 -d > app/app.keystore 2>/dev/null || true
-          keytool -list -keystore app/app.keystore -storepass android -alias androiddebugkey > /dev/null 2>&1 || keytool -genkeypair -keystore app/app.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 3650 -dname CN=speed -noprompt
+          keytool -list -keystore app/app.keystore -storepass android -alias androiddebugkey > /dev/null 2>&1 || { rm -f app/app.keystore; keytool -genkeypair -keystore app/app.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 3650 -dname CN=speed -noprompt; }
       - name: Build emulator APKs
         run: for i in 1 2 3; do ./gradlew --no-daemon -Pemu assembleDebug assembleDebugAndroidTest && break; [ $i = 3 ] && exit 1; echo "::warning::gradle retry $i (maven 429?)"; sleep 45; done
       - name: Tools for the test server
