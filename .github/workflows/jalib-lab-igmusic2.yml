@@ -1,0 +1,11 @@
+name: Jalib lab instagram music 2
+on:
+  push: { branches: [jalib-lab-img], paths: [lab/ig-music2.py, .github/workflows/jalib-lab-igmusic2.yml] }
+permissions: { contents: read }
+jobs:
+  ig:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q yt-dlp==2026.12.12 playwright && python3 -m playwright install --with-deps chromium > /dev/null && python3 lab/ig-music2.py
