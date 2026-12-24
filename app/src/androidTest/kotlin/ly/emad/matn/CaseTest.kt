@@ -56,7 +56,7 @@ class CaseTest {
         io { Kit.make("حد", listOf("ا".repeat(5000)) + List(598) { "ب".repeat(5000) }) }; Kit.start(); Kit.tapText("حد"); Kit.openEditor(); val c = Kit.ime(); val t = System.nanoTime(); ui { c.finishComposingText(); c.setSelection(10, 10); c.commitText("ت".repeat(5000), 1) }; Kit.log(Kit.fmt("CASE a 3M document took a paste in %.0f ms", (System.nanoTime() - t) / 1e6)); assertTrue(Kit.hasText(str(R.string.limit_reached))); Kit.waitSaved(20000); assertEquals(3_000_000, Kit.docs()[0].chars + 598); Kit.leave()
     }
     @Test fun j_nothingPrivateLeaks() {
-        val mark = "كلمةسريةجدا77"; val latin = "PRIVATEMARK77"; Kit.start(); Kit.newDoc("$mark $latin"); Kit.waitSaved(); Kit.leave(); Kit.need(By.desc(str(R.string.search_hint))).text = latin; assertTrue(Kit.hasText(mark)); Kit.dev.pressHome(); Thread.sleep(1500)
+        val mark = "كلمةسريةجدا77"; val latin = "PRIVATEMARK77"; Kit.start(); Kit.newDoc("$mark $latin"); Kit.waitSaved(); Kit.leave(); Kit.search.text = latin; assertTrue(Kit.hasText(mark)); Kit.dev.pressHome(); Thread.sleep(1500)
         val log = Kit.sh("logcat -d"); assertFalse("document text in logcat", log.lines().any { (mark in it || latin in it) && "TestRunner" !in it && " UiObject2:" !in it && " UiDevice:" !in it }); val prefs = File(app.dataDir, "shared_prefs").listFiles().orEmpty(); assertTrue(prefs.isNotEmpty()); assertTrue(prefs.none { f -> f.readText().let { mark in it || latin in it } }); assertTrue(app.cacheDir.walk().filter { it.isFile }.none { it.readText(Charsets.ISO_8859_1).contains(latin) }); assertTrue(app.filesDir.walk().filter { it.isFile }.none { it.readText(Charsets.ISO_8859_1).contains(latin) })
         val p = app.packageManager.getPackageInfo(app.packageName, android.content.pm.PackageManager.GET_PERMISSIONS); assertTrue("permissions: ${p.requestedPermissions?.toList()}", p.requestedPermissions.orEmpty().none { !it.startsWith("android.permission.REORDER_TASKS") })
     }
@@ -73,7 +73,7 @@ class CaseTest {
         Kit.waitSaved(); assertTrue(Kit.editor.isEnabled); Kit.leave()
     }
     @Test fun n_openingNeverFails() {
-        Kit.start(); repeat(24) { n -> io { Kit.repo.eraseAll() }; val id = io { Kit.make("فتح $n", listOf("نص $n")) }; Kit.tapText("فتح $n"); Kit.need(By.desc(str(R.string.doc_label)), 5000); Kit.leave(); if (n % 3 == 0) { Kit.dev.pressHome(); Thread.sleep(200); Kit.start() }; assertNotNull(id) }
+        Kit.start(); repeat(24) { n -> io { Kit.repo.eraseAll() }; val id = io { Kit.make("فتح $n", listOf("نص $n")) }; val t = System.nanoTime(); Kit.need(By.text("فتح $n"), 25000); val ms = (System.nanoTime() - t) / 1e6; if (ms > 2000) Kit.log("CASE the list took $ms ms for $n"); Kit.tapText("فتح $n"); Kit.need(By.desc(str(R.string.doc_label)), 5000); Kit.leave(); if (n % 3 == 0) { Kit.dev.pressHome(); Thread.sleep(200); Kit.start() }; assertNotNull(id) }
         assertTrue("faults ${Kit.repo.faults}", Kit.repo.faults.isEmpty())
     }
     @Test fun z_damagedDatabaseSaysSo() {

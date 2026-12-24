@@ -47,7 +47,7 @@ class Clips(private val context: Context, private val engine: EditorEngine) {
 }
 
 /** الوصلة مع لوحة المفاتيح. التركيب والاقتراحات والحذف من أندرويد نفسه، فوق نص المستند مباشرة. */
-class EditorConnection(private val view: View, private val engine: EditorEngine, private val clips: Clips, private val onClip: (Int, ClipResult) -> Unit) : BaseInputConnection(view, true) {
+class EditorConnection(private val view: View, internal val engine: EditorEngine, private val clips: Clips, private val onClip: (Int, ClipResult) -> Unit) : BaseInputConnection(view, true) {
     private var depth = 0
     private val manager = view.context.getSystemService(InputMethodManager::class.java)
     internal fun tell() {
@@ -99,9 +99,9 @@ internal class InputNode(var engine: EditorEngine, var clips: Clips, var onClip:
     private var session: Job? = null; private var focused = false
     override fun onFocusEvent(focusState: FocusState) { if (focusState.isFocused == focused) return; focused = focusState.isFocused; engine.wantsFocus = focused; if (focused) begin() else end() }
     override fun onDetach() { end() }
-    private fun end() { session?.cancel(); session = null; engine.tellKeyboard = null; engine.showKeyboard = null; engine.restartKeyboard = null; last = null }
+    private fun end() { session?.cancel(); session = null; engine.tellKeyboard = null; engine.showKeyboard = null; engine.restartKeyboard = null; if (last?.get()?.engine === engine) last = null }
     private fun begin() {
-        val e = engine
+        val e = engine; e.reveal()   // بعد دوران الشاشة يعود المؤشر إلى مكان ظاهر
         session = coroutineScope.launch { establishTextInputSession {
             val v = view; val m = v.context.getSystemService(InputMethodManager::class.java)
             e.showKeyboard = { m.showSoftInput(v, 0) }; e.restartKeyboard = { m.restartInput(v) }

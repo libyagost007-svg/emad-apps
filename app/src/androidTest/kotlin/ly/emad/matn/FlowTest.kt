@@ -41,7 +41,7 @@ class FlowTest {
         fun order() = Kit.dev.findObjects(By.text(java.util.regex.Pattern.compile("بيانات|أسعار|تقرير"))).sortedBy { it.visibleCenter.y }.map { it.text }
         Kit.need(By.text("بيانات")); assertEquals(listOf("تقرير", "أسعار", "بيانات"), order())
         Kit.tapText(str(R.string.sort_updated)); Kit.shot("f_sort"); Kit.tapText(str(R.string.sort_name)); Kit.back(); Thread.sleep(500); assertEquals(listOf("أسعار", "بيانات", "تقرير"), order()); Kit.tapText(str(R.string.sort_name)); Kit.tapText(str(R.string.za)); Kit.back(); Thread.sleep(500); assertEquals(listOf("تقرير", "بيانات", "أسعار"), order())
-        val f = Kit.need(By.desc(str(R.string.search_hint))); f.click(); f.text = "مراجعه"; assertTrue("still listed", Kit.gone(By.text("بيانات"))); assertEquals(listOf("تقرير"), order()); assertTrue("no snippet", Kit.hasText("تمت مراجعة")); Kit.shot("f_search"); Kit.need(By.desc(str(R.string.search_hint))).text = "شيء غائب"; assertTrue(Kit.hasText(str(R.string.no_results))); Kit.tapDesc(str(R.string.clear)); Kit.need(By.text("بيانات"))
+        val f = Kit.search; f.click(); f.text = "مراجعه"; assertTrue("still listed", Kit.gone(By.text("بيانات"))); assertEquals(listOf("تقرير"), order()); assertTrue("no snippet", Kit.hasText("تمت مراجعة")); Kit.shot("f_search"); Kit.search.text = "شيء غائب"; assertTrue(Kit.hasText(str(R.string.no_results))); Kit.tapDesc(str(R.string.clear)); Kit.need(By.text("بيانات"))
     }
     @Test fun e_selectCopyCutPaste() {
         io { Kit.make("تحديد", listOf("كلمة أولى هنا", "سطر آخر")) }; Kit.start(); Kit.tapText("تحديد"); Kit.openEditor(); val b = Kit.editor.visibleBounds; val x = b.right - (60 * Kit.app.resources.displayMetrics.density).toInt(); val y = b.top + (42 * Kit.app.resources.displayMetrics.density).toInt()
@@ -61,6 +61,6 @@ class FlowTest {
         io { Kit.make("طويل", Kit.paragraphs(80)) }; Kit.start(); Kit.tapText("طويل"); Kit.openEditor(); val c = Kit.ime(); ui { c.performContextMenuAction(android.R.id.selectAll) }; val n = Kit.text(Kit.docs()[0].id)!!.length; ui { c.setSelection(n, n) }; Kit.type("\nالسطر الأخير"); assertTrue("typing went off the screen", Kit.editor.text.contains("السطر الأخير")); Kit.shot("f_end"); Kit.editor.fling(Direction.UP); Thread.sleep(800); Kit.waitSaved(); assertTrue(Kit.text(Kit.docs()[0].id)!!.endsWith("السطر الأخير"))
     }
     @Test fun i_quickTypingInSearchLosesNothing() {
-        io { Kit.make("quarterly report", listOf("numbers")) }; Kit.start(); Kit.need(By.desc(str(R.string.search_hint))).click(); Thread.sleep(700); Kit.sh("input text quarterly"); Thread.sleep(700); assertEquals("quarterly", Kit.need(By.desc(str(R.string.search_hint))).text); assertTrue(Kit.hasText("quarterly report"))
+        io { Kit.make("quarterly report", listOf("numbers")) }; Kit.start(); Kit.search.click(); Thread.sleep(700); Kit.sh("input text quarterly"); Thread.sleep(700); assertEquals("quarterly", Kit.search.text); assertTrue(Kit.hasText("quarterly report"))
     }
 }

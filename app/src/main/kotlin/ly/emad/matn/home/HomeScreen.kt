@@ -39,15 +39,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ly.emad.matn.Format
@@ -178,9 +179,9 @@ private fun order(s: Sort) = if (s.by == SortBy.NAME) (if (s.descending) R.strin
     // النص هنا مباشرة لا عبر ViewModel، وإلا ضاعت حروف مع الكتابة السريعة
     var text by rememberSaveable { mutableStateOf(v) }; LaunchedEffect(v) { if (v.isEmpty()) text = "" }
     Row(modifier.heightIn(min = 52.dp).clip(RoundedCornerShape(16.dp)).background(tones.surface).border(1.dp, tones.line, RoundedCornerShape(16.dp)).padding(start = 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-        Icon(Icons.search, null, Modifier.size(20.dp), tones.mute)
-        BasicTextField(text, { if (it.length <= 100) { text = it; change(it) } }, Modifier.weight(1f).semantics { contentDescription = hint }, singleLine = true, textStyle = Type.body.copy(color = tones.ink, textDirection = TextDirection.Content), cursorBrush = SolidColor(tones.primary), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
-            decorationBox = { inner -> Box(Modifier.heightIn(min = 48.dp), Alignment.CenterStart) { if (text.isEmpty()) Text(hint, color = tones.mute, style = Type.small, maxLines = 1, overflow = TextOverflow.Ellipsis); inner() } })
+        Icon(Icons.search, hint, Modifier.size(20.dp), tones.mute)
+        BasicTextField(text, { if (it.length <= 100) { text = it; change(it) } }, Modifier.weight(1f), singleLine = true, textStyle = Type.body.copy(color = tones.ink, textDirection = TextDirection.Content, textAlign = if (LocalLayoutDirection.current == LayoutDirection.Rtl) TextAlign.Right else TextAlign.Left), cursorBrush = SolidColor(tones.primary), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
+            decorationBox = { inner -> Box(Modifier.fillMaxWidth().heightIn(min = 48.dp), Alignment.CenterStart) { if (text.isEmpty()) Text(hint, color = tones.mute, style = Type.small, maxLines = 1, overflow = TextOverflow.Ellipsis); inner() } })
         if (text.isNotEmpty()) IconBtn(Icons.close, stringResource(R.string.clear), size = 18.dp) { text = ""; change("") }
     }
 }

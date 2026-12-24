@@ -311,6 +311,8 @@ class EditorEngine(source: EditorSource, private val newId: () -> Long, private 
         text.replace(a, selectionEnd, s.toString()); val at = text.length - tail
         select(at)
     }
+    /** لأدوات الوصول التي تستبدل النص الظاهر دفعة واحدة. */
+    fun replaceRange(a: Int, b: Int, s: CharSequence) { endComposing(); val tail = text.length - b; text.replace(a, b, s.toString()); select(text.length - tail) }
     fun delete(a: Int, b: Int) { if (b <= a) return; endComposing(); text.delete(a, b); select(a) }
     /** زر الحذف: التشكيل يُحذف وحده، والرمز التعبيري المركّب يُحذف كاملًا. */
     fun backspace() { if (hasSelection) delete(selectionStart, selectionEnd) else if (caret > 0) delete(before(caret), caret) }

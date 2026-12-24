@@ -63,6 +63,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.pasteText
 import androidx.compose.ui.semantics.scrollBy
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setText
 import androidx.compose.ui.semantics.textSelectionRange
 import androidx.compose.ui.semantics.verticalScrollAxisRange
 import androidx.compose.ui.text.AnnotatedString
@@ -102,17 +103,19 @@ fun EditorView(
     val scroll = rememberScrollableState { d -> -engine.scrollBy(-d) }
     val art = remember(engine) { Art(engine) }
 
-    Box(modifier.clipToBounds()) {
+    // الاسم على الإطار لا على النص، حتى يقرأ قارئ الشاشة المكتوب نفسه
+    Box(modifier.clipToBounds().semantics { contentDescription = labels.document }) {
         Layout(
             modifier = Modifier
                 .semantics {
                     engine.version.intValue
-                    contentDescription = labels.document; isEditable = true
+                    isEditable = true
                     val (a, b) = engine.visibleRange()
                     editableText = AnnotatedString(engine.text.substring(a, b)); textSelectionRange = TextRange((engine.selectionStart - a).coerceIn(0, b - a), (engine.selectionEnd - a).coerceIn(0, b - a))
                     verticalScrollAxisRange = ScrollAxisRange({ engine.progress }, { if (engine.fits) 0f else 1f })
                     scrollBy { _, y -> engine.scrollBy(y) != 0f }
                     onClick { focus.requestFocus(); engine.showKeyboard?.invoke(); true }
+                    setText { engine.replaceRange(a, b, it.text); true }
                     insertTextAtCursor { engine.insert(it.text); true }
                     pasteText { onClip(android.R.id.paste, clips.paste()); true }
                     if (engine.hasSelection) { copyText { onClip(android.R.id.copy, clips.copy()); true }; cutText { onClip(android.R.id.cut, clips.cut()); true } }

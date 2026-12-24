@@ -35,6 +35,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -92,13 +93,14 @@ import ly.emad.matn.ui.tones
     LaunchedEffect(doc?.trashedAt) { if (doc?.trashedAt != null) exit() }
 
     Column(Modifier.fillMaxSize().background(tones.surface)) {
-        Column(Modifier.fillMaxWidth().padding(start = 6.dp, end = 14.dp, top = 4.dp, bottom = 8.dp)) {
+        Column(Modifier.fillMaxWidth().padding(start = 6.dp, end = 14.dp, top = 4.dp, bottom = 6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 IconBtn(Icons.back, stringResource(R.string.back), tones.ink) { leave() }
                 Box(Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp)).clickable(state is EditState.Ready, onClickLabel = stringResource(R.string.rename), role = Role.Button) { naming = true }.padding(horizontal = 4.dp), Alignment.CenterStart) { UserText(title, Type.item, tones.ink, Modifier.fillMaxWidth()) }
                 if (state is EditState.Ready) SaveChip(saving)
             }
-            if (state is EditState.Ready) Banner(Format.plural(context, R.plurals.words_count, counts.words), Format.plural(context, R.plurals.chars_count, counts.chars), plain = true, modifier = Modifier.padding(horizontal = 12.dp))
+            // الهاتف بالعرض ومعه لوحة المفاتيح: السطور القليلة الباقية للكتابة
+            if (state is EditState.Ready && !(WindowInsets.isImeVisible && LocalConfiguration.current.screenHeightDp < 480)) Banner(Format.plural(context, R.plurals.words_count, counts.words), Format.plural(context, R.plurals.chars_count, counts.chars), plain = true, modifier = Modifier.padding(horizontal = 12.dp))
         }
         Box(Modifier.fillMaxWidth().size(1.dp).background(tones.line))
         when (val s = state) {

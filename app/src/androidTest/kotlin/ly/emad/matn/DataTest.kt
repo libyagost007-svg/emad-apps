@@ -5,6 +5,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import ly.emad.matn.Kit.app
 import ly.emad.matn.Kit.io
 import ly.emad.matn.Kit.log
@@ -81,5 +82,9 @@ class DataTest {
     @Test fun l_aThousandDocuments() {
         val t = System.nanoTime(); repeat(1000) { n -> io { Kit.make("مستند $n", listOf("محتوى رقم $n", "سطر مشترك"), r) } }; val ms = (System.nanoTime() - t) / 1e6; val s = System.nanoTime(); assertEquals(1000, find("مشترك").size); val f = (System.nanoTime() - s) / 1e6
         val l = System.nanoTime(); val all = io { r.documents.first() }; val sorted = DocumentList.sorted(all, ly.emad.matn.model.Sort(ly.emad.matn.model.SortBy.NAME, false)); log(Kit.fmt("DATA 1000 documents made in %.0f ms, search in all %.0f ms, list by name %.0f ms", ms, f, (System.nanoTime() - l) / 1e6)); assertEquals(1000, sorted.size); assertTrue(f < 1500)
+    }
+    @Test fun m_theListHearsEveryChange() {
+        val seen = kotlinx.coroutines.flow.MutableStateFlow<List<String>>(emptyList()); val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Default); val job = scope.launch { r.documents.collect { l -> seen.value = l.map { it.title } } }; var slowest = 0.0
+        try { repeat(80) { n -> io { r.eraseAll() }; make("سطر $n"); val t = System.nanoTime(); io { kotlinx.coroutines.withTimeout(5000) { seen.first { it == listOf("سطر $n") } } }; slowest = maxOf(slowest, (System.nanoTime() - t) / 1e6) } } finally { job.cancel() }; log(Kit.fmt("DATA the list followed 80 changes, slowest %.0f ms", slowest))
     }
 }

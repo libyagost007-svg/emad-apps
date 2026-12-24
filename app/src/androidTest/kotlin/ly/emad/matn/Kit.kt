@@ -65,9 +65,10 @@ object Kit {
     fun tap(s: BySelector, ms: Long = 10000) { repeat(4) { try { val c = need(s, ms).visibleCenter; dev.click(c.x, c.y); Thread.sleep(350); return } catch (_: StaleObjectException) { Thread.sleep(150) } }; error("stale $s") }
     fun shot(n: String): Bitmap? { val b = ins.uiAutomation.takeScreenshot() ?: return null; File(out, "$n.png").outputStream().use { b.copy(Bitmap.Config.ARGB_8888, false).compress(Bitmap.CompressFormat.PNG, 90, it) }; return b }
 
-    val editor: UiObject2 get() = need(By.desc(str(R.string.doc_label)))
+    val search: UiObject2 get() = need(By.pkg(app.packageName).clazz("android.widget.EditText"))
+    val editor: UiObject2 get() { repeat(20) { try { need(By.desc(str(R.string.doc_label))).findObject(By.clazz("android.widget.EditText"))?.let { return it } } catch (_: StaleObjectException) { }; Thread.sleep(100) }; error("the document has no text field") }
     /** التركيز بلمسة قارئ الشاشة: لا تنقل المؤشر من مكانه. */
-    fun focusOnly() { fun find(n: AccessibilityNodeInfo?): AccessibilityNodeInfo? { if (n == null) return null; if (n.contentDescription?.toString() == str(R.string.doc_label)) return n; for (i in 0 until n.childCount) find(n.getChild(i))?.let { return it }; return null }; editor; check(find(ins.uiAutomation.rootInActiveWindow)!!.performAction(AccessibilityNodeInfo.ACTION_CLICK)); ime(); Thread.sleep(600) }
+    fun focusOnly() { fun find(n: AccessibilityNodeInfo?): AccessibilityNodeInfo? { if (n == null) return null; if (n.contentDescription?.toString() == str(R.string.doc_label)) return (0 until n.childCount).mapNotNull { n.getChild(it) }.first { it.className == "android.widget.EditText" }; for (i in 0 until n.childCount) find(n.getChild(i))?.let { return it }; return null }; editor; check(find(ins.uiAutomation.rootInActiveWindow)!!.performAction(AccessibilityNodeInfo.ACTION_CLICK)); ime(); Thread.sleep(600) }
     fun openEditor(): UiObject2 { tap(By.desc(str(R.string.doc_label))); ime(); return editor }
     fun ime(): EditorConnection { val end = System.currentTimeMillis() + 10000; while (System.currentTimeMillis() < end) { currentConnection()?.let { return it }; Thread.sleep(50) }; error("no keyboard session") }
     fun type(s: String) { val c = ime(); ui { c.finishComposingText(); c.commitText(s, 1) }; Thread.sleep(60) }
