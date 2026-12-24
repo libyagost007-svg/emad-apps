@@ -1,0 +1,116 @@
+install Midad-3.1.6.apk: Performing Streamed Install
+Success
+PASS: install Midad-3.1.6.apk
+install Rasaili.apk: Performing Streamed Install
+Success
+PASS: install Rasaili.apk
+install OtpHost.apk: Performing Streamed Install
+Success
+PASS: install OtpHost.apk
+   comparison run: late_start
+   device: 0dpi-finger-keysexposed-qwerty-navhidden-nonav-2400x1080-v37 | Android 17
+PASS: رسائلي is the SMS app on the emulator
+PASS: boxes 1: the code shows
+FAIL: boxes 1: the six one-digit boxes get one digit each ('5', otp_next '-')
+   state: panel keyboard | otp_field 2 | lang ar | page numpad | shift 0 | lens 0 | touch_root 1 600 1470 1 | touch_bar 1 | touch_keys 0 | insets 1168 1080 2146 root 2146 | show 1 kb 2 hkh 1 | slow Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:1918 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:440 HandlerCaller$MyHandler/null:_32:254 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:217 | timing startInputView:252/2 | otp_next - | otp_auto kind 2 on 0 money 0 before 0 after 0 seq 5 | bar_box 0 1412
+   state file age: 1798145599 1798145608 
+   top: topResumedActivity=ActivityRecord{247341077 u0 ly.emad.otphost/.CodeActivity t10}
+   ime shown: True | active keyboard: ly.emad.midad/.MidadIME
+   window: Window #0 Window{d7da6f0 u0 ScreenDecorOverlayBottom}:
+   window: Window #1 Window{4d0caf9 u0 ScreenDecorOverlay}:
+   window: Window #2 Window{217664 u0 DisplayBackGestureHandler 0}:
+   window: Window #3 Window{c2d1b29 u0 Taskbar}:
+   window: Window #4 Window{fb940da u0 NotificationShade}:
+   window: Window #5 Window{1f72b0e u0 StatusBar}:
+   window: Window #6 Window{5efe16f u0 ShellDropTarget}:
+   window: Window #7 Window{f9db59b u0 InputMethod}:
+   window: Window #8 Window{7e17d7 u0 ly.emad.otphost/ly.emad.otphost.CodeActivity}:
+   window: Window #9 Window{17f1951 u0 ly.emad.rasaili/ly.emad.rasaili.MainActivity}:
+   probe: keyboard finger-downs 1 → 2 after one tap on the keys
+   probe2: key 7 at (143, 1987) from keys.tsv (1 s old): finger-downs 2 → 3; screen (1080, 2400)
+   input:  
+   touch: FocusedWindows:
+   touch: displayId=0, name='7e17d7 ly.emad.otphost/ly.emad.otphost.CodeActivity'
+   touch: FocusRequests:
+   touch: --
+   touch: TouchStatesByDisplay: <no displays touched>
+   touch: CursorStatesByDisplay: <no displays touched by cursor>
+   touch: Display: 0
+   touch: --
+   touch: InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_E, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=CategoryData{mCategory='android.intent.category.APP_EMAIL'}], allowCaptureByFocusedWindow = true }
+   touch: InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_U, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=CategoryData{mCategory='android.intent.category.APP_CALCULATOR'}], allowCaptureByFocusedWindow = t
+   touch: InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_B, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=RoleData{mRole='android.app.role.BROWSER'}], allowCaptureByFocusedWindow = true }
+   touch: InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_C, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=CategoryData{mCategory='android.intent.category.APP_CALENDAR'}], allowCaptureByFocusedWindow = tru
+   touch: InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_P, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=CategoryData{mCategory='android.intent.category.APP_CONTACTS'}], allowCaptureByFocusedWindow = tru
+   touch: InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_M, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=CategoryData{mCategory='android.intent.category.APP_MAPS'}], allowCaptureByFocusedWindow = true }
+   touch: Failed to write while dumping service input: Broken pipe
+   ims: mImeWindowVis=3
+   ims: mCurClient=ClientState{266c918 mUid=10236 mPid=3818 mSelfReportedDisplayId=0}
+   ims: mInputShown=true
+   ims: mDecorViewVisible=true mDecorViewWasVisible=true mWindowVisible=true mInShowWindow=false
+   ims: mInputStarted=true mInputViewStarted=true mCandidatesViewStarted=false
+   ims: mInputEditorInfo:
+   ims: mShowInputRequested=true mLastShowInputRequested=true mShowInputFlags=0x1
+   ims: mCandidatesVisibility=4 mFullscreenApplied=true mIsFullscreen=false mExtractViewHidden=false
+   ims: mIsInputViewShown=true mStatusIcon=0
+   ims: contentTopInsets=1168 visibleTopInsets=1168 touchableInsets=3 touchableRegion=SkRegion((0,1168,1080,2146))
+   cfg: config: mcc310-mnc260-en-rUS-ldltr-sw411dp-w411dp-h914dp-normal-long-notround-nowidecg-lowdr-port-notnight-420dpi-finger-keysexposed-qwerty-navhidden-nonav-2400x1080-v37
+   cfg: abi: x86_64,arm64-v8a
+   cfg: show_ime_with_hard_keyboard=1
+   cfg: release=17
+   ilog: D/AutofillSession(  620): createPendingIntent for request 304
+   ilog: W/hbox:interactor( 1799): Missing inline cache for int ffsq.a(java.lang.Object)
+   ilog: E/RemoteFillService(  620): 	at com.android.server.autofill.RemoteFillService.cancelCurrentRequest(RemoteFillService.java:165)
+   ilog: E/RemoteFillService(  620): 	at com.android.server.autofill.Session.cancelCurrentRequestLocked(Session.java:1438)
+   ilog: E/RemoteFillService(  620): 	at com.android.server.autofill.Session.requestNewFillResponseLocked(Session.java:1563)
+   ilog: E/RemoteFillService(  620): 	at com.android.server.autofill.Session.requestNewFillResponseOnViewEnteredIfNecessaryLocked(Session.java:5023)
+   ilog: E/RemoteFillService(  620): 	at com.android.server.autofill.Session.updateLocked(Session.java:5381)
+   ilog: E/RemoteFillService(  620): 	at com.android.server.autofill.AutofillManagerServiceImpl.updateSessionLocked(AutofillManagerServiceImpl.java:822)
+   ilog: E/RemoteFillService(  620): 	at com.android.server.autofill.AutofillManagerService$AutoFillManagerServiceStub.updateSession(AutofillManagerService.java:2138)
+   ilog: E/RemoteFillService(  620): 	at android.view.autofill.IAutoFillManager$Stub.onTransact(IAutoFillManager.java:396)
+   ilog: D/AutofillInlineSuggestionsRequestSession(  620): onCreateInlineSuggestionsRequestLocked called: 1073741828@1392174563
+   ilog: D/AutofillInlineSuggestionsRequestSession(  620): onInlineSuggestionsRequest() received: InlineSuggestionsRequest { maxSuggestionCount = 6, inlinePresentationSpecs = [InlinePresentationSpec { minSize = 147x100, maxSize =
+   ilog: D/AutofillInlineSuggestionsRequestSession(  620): onInlineSuggestionsSessionInvalidated() called.
+   ilog: D/AutofillSession(  620): maybeRequestFillLocked(): sending fill request
+   ilog: I/adbd    ( 2856): adbd service requested 'shell,v2,raw:logcat -d -t 2000 -v brief | grep -iE 'inline|autofill|InputMethodService|ImeTracker' | tail -15'
+   main: "main" prio=5 tid=1 Native
+   main: | group="main" sCount=1 ucsCount=0 flags=1 obj=0x71888ca8 self=0x71c91800f7b0
+   main: | sysTid=3298 nice=-10 cgrp=top-app sched=0/0 handle=0x71ca10745038
+   main: | state=S schedstat=( 128378084 1693375413 648 ) utm=7 stm=5 core=0 HZ=100
+   main: | stack=0x7ffe35847000-0x7ffe35849000 stackSize=8188KB
+   main: | held mutexes=
+   main: native: #00 pc 0005dfea  /apex/com.android.runtime/lib64/bionic/libc.so (__epoll_pwait+10) (BuildId: aa76614279c09bc4bbbbbec6ba4a811e)
+   main: native: #01 pc 00017780  /system/lib64/libutils.so (android::Looper::pollOnce+352) (BuildId: b7a1c04525d0c043cfcd4ee3f13e4762)
+   main: native: #02 pc 00207056  /system/lib64/libandroid_runtime.so (android::android_os_MessageQueue_nativePollOnce +38) (BuildId: e2564b9361f25203d4d8bb218bfef57e)
+   main: at android.os.MessageQueue.nativePollOnce(Native method)
+   main: at android.os.MessageQueue.nextLegacy(MessageQueue.java:871)
+   main: at android.os.MessageQueue.next(MessageQueue.java:773)
+   main: at android.os.Looper.loopOnce(Looper.java:232)
+   main: at android.os.Looper.loop(Looper.java:397)
+   main: at android.app.ActivityThread.main(ActivityThread.java:9523)
+   main: at java.lang.reflect.Method.invoke(Native method)
+   main: at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:575)
+   main: at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:939)
+   main: DumpLatencyMs: 0.33066
+   main: 
+   main: "ReferenceQueueDaemon" daemon prio=5 tid=6 Waiting
+   main: | group="system" sCount=1 ucsCount=0 flags=1 obj=0x2000290 self=0x71c91800dbe0
+   main: | sysTid=3303 nice=4 cgrp=top-app sched=0/0 handle=0x71c7161eb0c0
+   main: | state=S schedstat=( 31655020 16177547 14 ) utm=2 stm=0 core=0 HZ=100
+   main: | stack=0x71c7160e8000-0x71c7160ea000 stackSize=1036KB
+   main: | held mutexes=
+   main: at java.lang.Object.wait(Native method)
+   main: - waiting on <0x09dd3fd3> (a java.lang.Class<java.lang.ref.ReferenceQueue>)
+   trace:82776:I0 85183:I0 91504:I0 95774:I-1 95821:V-1 97786:N k2 L0 s5 3409:T k2 L5 s5 3848:C L0 b0 3849:Ff 3849:I-1 3850:V-1 4283:N k2 L0 s7 19783:Ff 19805:I-1 19807:V-1 20208:N k2 L0 s9 21420:Ff 21428:I-1 21428:V-1 21828:N k2 L0 s11
+PASS: boxes 2: the code shows
+PASS: boxes 2: the six one-digit boxes get one digit each ('618204', otp_next '483ms')
+PASS: boxes 3: the code shows
+PASS: boxes 3: the six one-digit boxes get one digit each ('730591', otp_next '425ms')
+PASS: boxes 4: the code shows
+PASS: boxes 4: the six one-digit boxes get one digit each ('842617', otp_next '415ms')
+PASS: boxes 5: the code shows
+PASS: boxes 5: the six one-digit boxes get one digit each ('951378', otp_next '404ms')
+PASS: boxes 6: the code shows
+PASS: boxes 6: the six one-digit boxes get one digit each ('164829', otp_next '405ms')
+
+1 failed
