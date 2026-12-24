@@ -181,11 +181,13 @@ class EditorEngine(source: EditorSource, private val newId: () -> Long, private 
         if (paint.typeface != face || paint.textSize != size || this.gap != gap || this.padTop != padTop || this.padBottom != padBottom)
             keepPlace { paint.typeface = face; paint.textSize = size; this.gap = gap; this.padTop = padTop; this.padBottom = padBottom; forget() }
     }
+    /** هل كان المؤشر ظاهرًا قبل تغيّر المقاس؟ إن كان فيبقى ظاهرًا بعد الدوران وفتح لوحة المفاتيح، وإلا فلا يتحرك المستند إليه. */
+    private var caretShown = false
     fun resize(w: Int, h: Int) {
         if (w == width && h == height) return
-        val shrunk = h < height
+        val shrunk = h < height; if (width > 0 && height > 0) caretShown = caretAt(caret)?.let { it.bottom > 0 && it.top < height } ?: false
         if (w != width) keepPlace { width = w; height = h; forget() } else height = h
-        if (shrunk && wantsFocus) reveal() else scrollBy(0f)
+        if (caretShown || shrunk && wantsFocus) reveal() else scrollBy(0f)
         version.intValue++
     }
     private fun forget() { for (p in paragraphs) { p.layout = null; p.height = 0 } }

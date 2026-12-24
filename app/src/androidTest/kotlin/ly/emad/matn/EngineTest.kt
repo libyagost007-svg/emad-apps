@@ -139,4 +139,14 @@ class EngineTest {
         val e = engine("بلغت النسبة 87.5% في report.txt"); fun w(o: Int) = e.wordAt(o)?.let { e.text.substring(it.first, it.last + 1) }
         assertEquals("بلغت", w(2)); assertEquals("النسبة", w(5)); assertEquals("النسبة", w(8)); assertNull(engine().wordAt(0)); assertNotNull(w(e.text.length)); assertNotNull(w(0))
     }
+    @Test fun a17_theCaretStaysInSightWhenTheScreenTurns() = ui {
+        val e = engine(Kit.paragraphs(300).joinToString("\n")); fun shown() = e.caretAt(e.caret)?.let { it.top >= -1f && it.bottom <= e.height + 1f } ?: false
+        for (at in listOf(0, 3016, 9000, 20000, e.text.length)) for (y in listOf(0f, 500f, -500f)) {
+            e.select(at); e.scrollBy(y); if (!shown()) e.reveal(); assertTrue("before, at $at", shown())
+            for ((w, h) in listOf(2100 to 1700, 2100 to 260, 2100 to 0, 900 to 2100, 900 to 1200, 900 to 2100, 2100 to 180, 900 to 1200)) { e.resize(w, h); if (h > 0) assertTrue("caret at $at lost at $w x $h", shown()) }
+            e.resize(900, 1500)
+        }
+        // من ابتعد عن المؤشر بالتمرير يبقى حيث يقرأ
+        e.select(100); e.scrollBy(30000f); val at = e.offsetAt(450f, 5f); e.resize(2100, 700); e.resize(900, 1500); assertTrue(abs(e.offsetAt(450f, 5f) - at) < 400)
+    }
 }
