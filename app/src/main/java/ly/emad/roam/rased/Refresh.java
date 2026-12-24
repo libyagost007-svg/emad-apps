@@ -240,10 +240,10 @@ final class Refresh {
     }
 
     private static void askPath(Context c, Lines.Line l, Store.Snap s, int kind, String root, List<String> picks, int depth, Ok cb) {
-        String code = picks.isEmpty() ? root : Ussd.chained(root, picks);
+        String code = Codes.path(root, picks);
         Progress p = progress.get(l.key());
         if (p != null && p.running() && !code.equals(p.code)) { p.code = code; tell(); }
-        if (!picks.isEmpty() && Ussd.dialing(c)) {
+        if (!picks.isEmpty() && (Ussd.dialing(c) || Codes.windowOnly(root))) {
             // من الهاتف: نطلبوا الكود الأصلي ونكتبوا الخيارات في نافذة الشركة (نفس اللي تديره بيدك)
             Ussd.inquire(c, l.subId, root, picks, null, (r2, e2) -> handle(c, l, s, kind, root, picks, code, depth, r2, e2, cb));
             return;
@@ -254,7 +254,7 @@ final class Refresh {
             // اخترنا في نفس نافذة القائمة. لو ما نفعش، نعاودوا نطلبوا الكود ونكتبوا نفس الخيارات (الطريقة القديمة)
             boolean bad = reply == null ? !Ussd.stops(err) : Parser.parse(reply).error;
             if (bad) askPath(c, l, s, kind, root, ch, ch.size(), cb);
-            else handle(c, l, s, kind, root, ch, Ussd.chained(root, ch), ch.size(), reply, err, cb);
+            else handle(c, l, s, kind, root, ch, Codes.path(root, ch), ch.size(), reply, err, cb);
         });
     }
 
@@ -275,13 +275,21 @@ final class Refresh {
             return;
         }
         Parser.Reading r = Parser.parse(reply);
+        if (kind == Codes.DATA && Services.noNet(reply)) {
+            s.raw = reply.trim();
+            noNet(s, code);
+            cb.ok(true);
+            return;
+        }
         if (!r.empty()) {
             s.r.merge(r);
+            if (kind == Codes.BAL) s.lineExp = r.expiry;
+            if (r.dataMb != null) s.noNet = false;
             land(l, kind, r);
             s.raw = reply.trim();
             s.rawCode = code;
             s.at = System.currentTimeMillis();
-            if (depth > 0 && !Ussd.dialing(c)) Store.learn(c, l.key(), kind, code);
+            if (depth > 0 && !Ussd.dialing(c) && !Codes.windowOnly(root)) Store.learn(c, l.key(), kind, code);
             s.error = "";
             cb.ok(true);
             return;
@@ -315,6 +323,17 @@ final class Refresh {
         cb.ok(false);
     }
 
+    static final String NO_NET = "لا يوجد اشتراك إنترنت";
+
+    /** الشركة ردت إن الخط ما فيهش باقة: نكتبوها كما هي، والحصة القديمة تتمسح، بلا خطأ وبلا تنبيه. */
+    private static void noNet(Store.Snap s, String code) {
+        s.noNet();
+        s.rawCode = code;
+        s.at = System.currentTimeMillis();
+        s.error = "";
+        ui(g -> g.readValue("الإنترنت", NO_NET));
+    }
+
     /**
      * قائمة «للاستفسار عن: 1.نت للكل 2.نت للصبح…»: نطلبوا كل خيار بالكود المتسلسل (*222*1#…) ونقروا حصته.
      * المرة الجاية نسألوا على الباقات اللي جابت حصة بس، ولو ما جابوش شي نرجعوا نسألوا على الكل.
@@ -331,7 +350,8 @@ final class Refresh {
         List<Store.Pkg> got = new ArrayList<>();
         List<String> none = new ArrayList<>();
         final List<Menu.Opt> list = ask;
-        scanNext(c, l, s, code, list, 0, got, none, () -> {
+        final int[] noOne = {0};
+        scanNext(c, l, s, code, list, 0, got, none, noOne, () -> {
             if (Ussd.stops(s.error)) { cb.ok(false); return; }
             if (got.isEmpty() && partial) {
                 // الباقات اللي كانت عندك خلصوا: نسألوا على الكل
@@ -342,7 +362,15 @@ final class Refresh {
             StringBuilder lo = new StringBuilder();
             for (Menu.Opt o : list) for (Store.Pkg g : got) if (g.name.equals(o.label)) { if (lo.length() > 0) lo.append(','); lo.append(o.n); }
             Store.setPkgOpts(c, l.key(), code, lo.toString());
+            if (got.isEmpty() && noOne[0] == list.size()) {
+                // كل باقة ردت الشركة عليها صراحة «غير مشترك»
+                s.raw = reply.trim();
+                noNet(s, code);
+                cb.ok(true);
+                return;
+            }
             s.pkgs = got;
+            if (!got.isEmpty()) s.noNet = false;
             s.pkgNone = none;
             for (Menu.Opt o : opts) if (!list.contains(o) && !none.contains(o.label)) none.add(o.label);
             double sum = 0, tot = 0;
@@ -368,7 +396,7 @@ final class Refresh {
     }
 
     private static void scanNext(Context c, Lines.Line l, Store.Snap s, String code, List<Menu.Opt> opts, int i,
-                                 List<Store.Pkg> got, List<String> none, Runnable done) {
+                                 List<Store.Pkg> got, List<String> none, int[] noOne, Runnable done) {
         if (i >= opts.size()) { done.run(); return; }
         Menu.Opt o = opts.get(i);
         String sub = Menu.chain(code, o.n);
@@ -382,12 +410,12 @@ final class Refresh {
                 Parser.Reading r = Parser.parse(reply);
                 Store.Pkg g = new Store.Pkg();
                 g.name = o.label;
-                if (Services.notSubscribed(reply) && r.dataMb == null) none.add(o.label);
+                if (Services.notSubscribed(reply) && r.dataMb == null) { none.add(o.label); if (Services.noNet(reply)) noOne[0]++; }
                 else if (r.dataMb != null) { g.mb = r.dataMb; g.total = r.dataTotalMb; g.expiry = r.expiry; got.add(g); }
                 else if (Services.unlimited(o.label, reply) || r.expiry != null) { g.unlimited = Services.unlimited(o.label, reply); g.expiry = r.expiry; got.add(g); }
                 else none.add(o.label);
             }
-            scanNext(c, l, s, code, opts, i + 1, got, none, done);
+            scanNext(c, l, s, code, opts, i + 1, got, none, noOne, done);
         };
         if (Ussd.dialing(c)) {
             List<String> pk = new ArrayList<>();
@@ -402,7 +430,7 @@ final class Refresh {
         if (s.r.dataMb != null && s.at > 0) Store.addHistory(c, l.key(), new Usage.Sample(s.at, s.r.dataMb));
         TimeZone tz = TimeZone.getDefault();
         double avg = Usage.average(Store.history(c, l.key()), now, 7, tz);
-        List<Alerts.Alert> as = Alerts.check(l.title(), s.r, Store.limits(c), avg, now, tz);
+        List<Alerts.Alert> as = Alerts.check(l.title(), s.r, Store.limits(c), avg, now, tz, s.noNet);
         List<String> hit = new ArrayList<>();
         for (Alerts.Alert a : as) {
             String key = l.key() + "." + a.key;
