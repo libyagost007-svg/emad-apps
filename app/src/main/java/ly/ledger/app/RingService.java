@@ -42,10 +42,8 @@ public class RingService extends Service {
     /** Called from the push. Falls back to an insistent notification when Android does not let the service start. */
     public static String start(Context c, String id, String mode, String name) {
         if (id == null || id.isEmpty()) return "none";
-        String now = ringingId;
-        if (id.equals(now)) return "ring";                                         // the page and the push both bring the same call: one ring
-        if (CallService.isRunning() ? !id.equals(CallService.currentId()) : now != null) { markBusy(c, id); return "busy"; }   // in a call, or another call is ringing
-        if (CallService.isRunning()) return "none";                               // this very call is already being answered
+        if (id.equals(ringingId)) return "ring";                                         // the page and the push both bring the same call: one ring
+        if (CallService.isRunning()) { if (id.equals(CallService.currentId())) return "none"; markBusy(c, id); return "busy"; }   // already in a call: the caller hears «busy»
         Intent i = new Intent(c, RingService.class).putExtra(EXTRA_ID, id).putExtra(EXTRA_MODE, mode).putExtra(EXTRA_NAME, name);
         // Not allowed for a normal-priority push (exception), nor when the app is «Restricted» in the battery settings (refused silently: null).
         try { if (!backgroundRestricted(c) && c.startForegroundService(i) != null) return "ring"; } catch (Exception ignored) { }
@@ -116,6 +114,11 @@ public class RingService extends Service {
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent != null && ACTION_STOP.equals(intent.getAction())) { finish(false); return START_NOT_STICKY; }
         if (intent == null) { stopSelf(); return START_NOT_STICKY; }
+        String before = callId;
+        if (before != null) {                                  // the caller hung up and called again at once: the new call takes the place of the old one
+            silence(); getSystemService(NotificationManager.class).cancel(Notify.id("call", before));
+            if (!before.equals(intent.getStringExtra(EXTRA_ID))) sendBroadcast(new Intent(ACTION_RING_ENDED).setPackage(getPackageName()).putExtra(EXTRA_ID, before));
+        }
         callId = intent.getStringExtra(EXTRA_ID); caller = intent.getStringExtra(EXTRA_NAME);
         String mode = intent.getStringExtra(EXTRA_MODE);
         Notification n = builder(this, callId, mode, caller, Notify.CH_RING, false).build();
@@ -175,6 +178,7 @@ public class RingService extends Service {
         try {
             if (Session.has(this)) {
                 JSONObject d = Session.get(this, "calls/" + id);
+                if (!id.equals(callId)) return;                                          // a newer call took over meanwhile, it has its own check
                 String st = d == null ? "missing" : d.optString("status");
                 if (!"ringing".equals(st) && !"preparing".equals(st)) {
                     if (!"active".equals(st) && !"declined".equals(st)) Notify.missed(this, id, caller);
@@ -182,13 +186,17 @@ public class RingService extends Service {
                 }
             }
         } catch (Exception ignored) { }                                                  // no network: keep ringing until the 45 s end
-        if (bg != null) bg.postDelayed(this::poll, POLL_MS);
+        if (bg != null && id.equals(callId)) bg.postDelayed(this::poll, POLL_MS);
     }
 
-    private void finish(boolean tellScreen) {
+    private void silence() {
         if (ringtone != null) { try { ringtone.stop(); } catch (Exception ignored) { } ringtone = null; }
         if (vibrator != null) { vibrator.cancel(); vibrator = null; }
         if (waitTone != null) { waitTone.release(); waitTone = null; }
+    }
+
+    private void finish(boolean tellScreen) {
+        silence();
         if (bg != null) bg.removeCallbacksAndMessages(null);
         String id = callId; ringingId = null; callId = null;
         if (id != null) getSystemService(NotificationManager.class).cancel(Notify.id("call", id));

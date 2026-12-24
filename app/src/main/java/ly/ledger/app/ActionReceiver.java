@@ -22,8 +22,10 @@ public class ActionReceiver extends BroadcastReceiver {
             RingService.stop(c, id);
             PendingResult pr = goAsync();
             new Thread(() -> {
-                try { Session.patch(c, "calls/" + id, new JSONObject().put("status", "declined").put("endedAt", System.currentTimeMillis())); }
-                catch (Exception e) {                                    // no sign-in or no network: open the app to send the decline
+                boolean sent = false;
+                for (int i2 = 0; i2 < 3 && !sent; i2++) try { Session.patch(c, "calls/" + id, new JSONObject().put("status", "declined").put("endedAt", System.currentTimeMillis())); sent = true; }
+                catch (Exception e) { android.os.SystemClock.sleep(700); }
+                if (!sent) {                                    // no sign-in or no network: open the app to send the decline
                     try { c.startActivity(MainActivity.callIntent(c, id, i.getStringExtra(RingService.EXTRA_MODE), i.getStringExtra(RingService.EXTRA_NAME), "reject")); }
                     catch (Exception ignored) { }
                 }

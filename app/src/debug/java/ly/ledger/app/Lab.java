@@ -18,6 +18,15 @@ public final class Lab extends android.content.ContentProvider {
     @Override public int delete(android.net.Uri u, String s, String[] a) { return 0; }
     @Override public int update(android.net.Uri u, android.content.ContentValues v, String s, String[] a) { return 0; }
 
+    /** adb shell content call --uri content://PKG.lab --method ... (the provider is not exported: only the test computer can). */
+    @Override public android.os.Bundle call(String method, String arg, android.os.Bundle x) {
+        android.app.NotificationManager nm = getContext().getSystemService(android.app.NotificationManager.class);
+        if ("clear".equals(method)) nm.cancelAll();
+        if ("dndCallsFromAnyone".equals(method)) nm.setNotificationPolicy(new android.app.NotificationManager.Policy(android.app.NotificationManager.Policy.PRIORITY_CATEGORY_CALLS, android.app.NotificationManager.Policy.PRIORITY_SENDERS_ANY, 0));
+        if ("newToken".equals(method)) MainActivity.tokenArrived(getContext(), arg);
+        return new android.os.Bundle();
+    }
+
     static synchronized boolean on() {
         if (on == null) {
             try (BufferedReader r = new BufferedReader(new InputStreamReader(Runtime.getRuntime().exec(new String[]{"getprop", "debug.ledger.lab"}).getInputStream()))) { on = "1".equals(r.readLine()); }
@@ -28,7 +37,7 @@ public final class Lab extends android.content.ContentProvider {
 
     static String url(String u) {
         if (!on()) return u;
-        return u.replace("https://firestore.googleapis.com/", "http://127.0.0.1:8080/")
+        return u.replace("https://firestore.googleapis.com/", "http://127.0.0.1:8081/")
                 .replace("https://securetoken.googleapis.com/", "http://127.0.0.1:9099/securetoken.googleapis.com/")
                 .replace("https://ledger-notify.emadbkkar85.workers.dev", "http://127.0.0.1:8787/");
     }

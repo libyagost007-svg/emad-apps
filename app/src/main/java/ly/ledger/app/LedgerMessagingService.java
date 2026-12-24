@@ -80,10 +80,5 @@ public class LedgerMessagingService extends FirebaseMessagingService {
 
     static String first(String... v) { for (String s : v) if (s != null && !s.isEmpty()) return s; return ""; }
 
-    @Override public void onNewToken(@NonNull String token) {
-        getSharedPreferences("ledger_fcm", MODE_PRIVATE).edit().putString("token", token).apply();
-        MainActivity.tokenChanged(token);
-        // The app is closed: register the new address ourselves, otherwise calls stop until he opens the app.
-        if (Session.has(this)) new Thread(() -> { try { Session.registerPushToken(this, token); } catch (Exception ignored) { } }).start();
-    }
+    @Override public void onNewToken(@NonNull String token) { MainActivity.tokenArrived(this, token); }
 }

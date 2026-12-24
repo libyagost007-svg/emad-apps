@@ -11,7 +11,8 @@ const adb=(...a)=>{const r=spawnSync('adb',a,{encoding:'utf8',timeout:120000});r
 const API=+sh('getprop ro.build.version.sdk').trim();
 // the notification server of the test: remembers what the app asked, delivers nothing by itself
 const asked=[];http.createServer((q,r)=>{const h={'access-control-allow-origin':'*','access-control-allow-headers':'*','content-type':'application/json'};if(q.method==='OPTIONS'){r.writeHead(204,h);return r.end();}let b='';q.on('data',d=>b+=d);q.on('end',()=>{let j={};try{j=JSON.parse(b);}catch(e){}delete j.idToken;asked.push(j);r.writeHead(200,h);r.end(j.type==='ice'?'{"iceServers":[{"urls":"stun:127.0.0.1:9"}]}':'{"ok":true}');});}).listen(8787);
-const link=()=>{adb('root');sleepSync(1500);adb('wait-for-device');for(const p of [8080,9099,8787])adb('reverse','tcp:'+p,'tcp:'+p);sh('setprop debug.ledger.lab 1');};
+http.createServer((q,r)=>{const h={...q.headers};delete h.host;const m=h['x-http-method-override']||q.method;delete h['x-http-method-override'];const u=http.request({host:'127.0.0.1',port:8080,path:q.url,method:m,headers:h},x=>{r.writeHead(x.statusCode,x.headers);x.pipe(r);});u.on('error',()=>{r.writeHead(502);r.end();});q.pipe(u);}).listen(8081);
+const link=()=>{adb('root');sleepSync(1500);adb('wait-for-device');sh('settings put global heads_up_notifications_enabled 1');for(const p of [8080,8081,9099,8787])adb('reverse','tcp:'+p,'tcp:'+p);sh('setprop debug.ledger.lab 1');};
 function sleepSync(ms){Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,ms);}
 let mid=0;
 function push(data,{priority='high',sent=Date.now(),notification=null}={}){
@@ -20,7 +21,8 @@ function push(data,{priority='high',sent=Date.now(),notification=null}={}){
   for(const [k,v] of Object.entries(data))if(v!==undefined&&v!=='')s(k,v);
   s('from','572574929154');s('google.message_id','lab-'+Date.now()+'-'+(++mid));s('google.delivered_priority',priority);s('google.original_priority',priority);e.push('--el','google.sent_time',String(sent),'--ei','google.ttl','45');
   if(notification){s('gcm.n.e','1');s('gcm.notification.e','1');s('gcm.n.title',notification.title);s('gcm.n.body',notification.body);s('gcm.notification.title',notification.title);s('gcm.notification.body',notification.body);}
-  return sh(`am broadcast -a com.google.android.c2dm.intent.RECEIVE ${priority==='high'?'--receiver-foreground':''} -n ${PKG}/com.google.firebase.iid.FirebaseInstanceIdReceiver ${e.join(' ')}`);
+  // Google Play services never wakes an app that was force stopped
+  return sh(`am broadcast -f ${priority==='high'?'0x10000010':'0x10'} -a com.google.android.c2dm.intent.RECEIVE -n ${PKG}/com.google.firebase.iid.FirebaseInstanceIdReceiver ${e.join(' ')}`);
 }
 const uid=()=>(sh(`cmd package list packages -U ${PKG}`).split('\n').find(l=>l.startsWith('package:'+PKG+' '))||'').match(/uid:(\d+)/)?.[1];
 const pid=()=>sh(`pidof ${PKG}`).trim();
@@ -28,7 +30,8 @@ function look(){
   const au=sh('dumpsys audio');const U=uid();
   const rings=au.split('\n').filter(l=>/AudioPlaybackConfiguration/.test(l)&&/USAGE_NOTIFICATION_RINGTONE/.test(l)&&/state:started/.test(l)&&(l.includes('u/pid:'+U+'/')||true));
   const mine=rings.filter(l=>l.includes('u/pid:'+U+'/')).length;
-  const nt=sh('dumpsys notification --noredact');const recs=nt.split(/NotificationRecord\(/).slice(1).filter(r=>r.includes('pkg='+PKG+' '));
+  const live=sh('cmd notification list').split('\n').map(x=>x.trim()).filter(k=>k.split('|')[1]===PKG);
+  const nt=sh('dumpsys notification --noredact');const recs=nt.split(/NotificationRecord\(/).slice(1).filter(r=>live.some(k=>r.includes(k)));
   const ch=[...new Set(recs.map(r=>(r.match(/channel=([\w-]+)/)||r.match(/mId='([\w-]+)'/)||[])[1]).filter(Boolean))];
   const vib=/mCurrentVibration:\s*(?!null)\S|Current vibration:\s*\n\s*(?!null)\S|CurrentVibration:\s*\n\s*(?!null)\S/.test(sh('dumpsys vibrator_manager'));
   const top=(sh('dumpsys activity activities').match(/(?:topResumedActivity|mTopResumedActivity|ResumedActivity)[=:]\s*ActivityRecord\{\S+ \S+ ([^ }]+)/)||[])[1]||'';
@@ -47,10 +50,16 @@ const launch=()=>sh(`am start -n ${PKG}/ly.ledger.app.MainActivity -a android.in
 const tasks=()=>[...sh('dumpsys activity recents').matchAll(/Task\{\S+ #(\d+)[^\n]*?A=\d+:(\S+)/g)].filter(m=>m[2].startsWith(PKG)||m[2].includes(PKG)).map(m=>m[1]);
 const swipe=async()=>{sh('input keyevent HOME');await sleep(800);for(const t of new Set(tasks()))sh(`am stack remove ${t}`);await sleep(1200);sh(`am kill ${PKG}`);await sleep(600);};
 const PERMS=['POST_NOTIFICATIONS','RECORD_AUDIO','CAMERA'];
-async function normal(){ // everything allowed, app closed, screen on and unlocked
+const labCall=(m,a)=>sh(`content call --uri content://${PKG}.lab --method ${m}${a?` --arg '${a}'`:''}`);
+// the ring switch, through the volume keys' own path; returns what the phone says
+function ringer(want){const get=()=>(sh('dumpsys audio').match(/mode \(internal\) = (\w+)/)||[])[1];sh(`cmd audio set-ringer-mode ${want}`);if(get()===want)return get();
+  if(want==='NORMAL'){for(let i=0;i<4&&get()!=='NORMAL';i++)sh('cmd media_session volume --stream 2 --adj raise');sh('cmd media_session volume --stream 2 --set 5');return get();}
+  for(let i=0;i<20&&get()!==want;i++)sh('cmd media_session volume --stream 2 --adj lower');return get();}
+async function normal(){ // everything allowed, nothing left from the test before, app closed (swiped away), screen on and unlocked
   sh('dumpsys deviceidle unforce');sh('dumpsys battery reset');sh('input keyevent WAKEUP');sh('wm dismiss-keyguard');sh('cmd statusbar collapse');
-  sh(`cmd appops set ${PKG} RUN_ANY_IN_BACKGROUND allow`);sh(`am set-standby-bucket ${PKG} active`);sh('cmd audio set-ringer-mode NORMAL');sh('cmd notification set_dnd off');
+  sh(`cmd appops set ${PKG} RUN_ANY_IN_BACKGROUND allow`);sh(`am set-standby-bucket ${PKG} active`);sh('cmd notification set_dnd off');ringer('NORMAL');sh('settings put global low_power 0');
   for(const p of PERMS)sh(`pm grant ${PKG} android.permission.${p}`);sh(`cmd appops set ${PKG} USE_FULL_SCREEN_INTENT allow`);
+  sh(`am force-stop ${PKG}`);labCall('clear');launch();await sleep(1500);
   await swipe();sh(`cmd deviceidle tempwhitelist -r ${PKG}`);await sleep(300);
 }
 let A,W;const ext={};
@@ -74,17 +83,22 @@ const T={
  'normal-priority push: caller hangs up':async()=>{await ring({priority:'normal'});await hang();await sleep(5000);const l=look();return [!/ring/.test(l.notif)&&l.ringing+l.otherRing===0,l];},
  'battery «Restricted» for the app':async()=>{sh(`cmd appops set ${PKG} RUN_ANY_IN_BACKGROUND ignore`);await sleep(500);await ring();const l=look();shot('restricted');return [/ring/.test(l.notif)&&l.ringing+l.otherRing>0,l];},
  'rarely used app (standby «restricted»)':async()=>{sh(`am set-standby-bucket ${PKG} restricted`);await sleep(500);await ring();const l=look();return [one(l)&&/ring/.test(l.notif),l,sh(`am get-standby-bucket ${PKG}`).trim()];},
- 'phone on silent':async()=>{sh('cmd audio set-ringer-mode SILENT');await sleep(500);await ring();const l=look();return [l.ringing===0&&/ring/.test(l.notif),l,'no sound expected, call shows'];},
- 'phone on vibrate':async()=>{sh('cmd audio set-ringer-mode VIBRATE');await sleep(500);await ring();const l=look();return [l.ringing===0&&/ring/.test(l.notif),l];},
+ 'phone on silent':async()=>{const m=ringer('SILENT');await sleep(500);await ring();const l=look();return [m==='SILENT'&&l.ringing===0&&!l.vib&&/ring/.test(l.notif),l,'mode='+m];},
+ 'phone on vibrate':async()=>{const m=ringer('VIBRATE');await sleep(500);await ring();const l=look();return [m==='VIBRATE'&&l.ringing===0&&l.vib&&/ring/.test(l.notif),l,'mode='+m];},
  'Do Not Disturb, no calls allowed':async()=>{sh('cmd notification set_dnd none');await sleep(500);await ring();const l=look();return [l.ringing===0&&/ring/.test(l.notif),l,'no sound expected'];},
- 'Do Not Disturb, calls from anyone allowed':async()=>{sh('cmd notification set_dnd priority');await sleep(500);const pol=(sh('dumpsys notification --noredact').match(/allowCalls[^\n]{0,60}|mConsolidatedPolicy[^\n]{0,300}/)||[''])[0];await ring();const l=look();return ['info',l,pol.slice(0,300)];},
+ 'Do Not Disturb, calls from anyone allowed':async()=>{sh(`cmd notification allow_dnd ${PKG}`);labCall('dndCallsFromAnyone');sh(`am kill ${PKG}`);sh(`cmd notification disallow_dnd ${PKG}`);sh('cmd notification set_dnd priority');await sleep(700);await ring();const l=look();return [one(l)&&/ring/.test(l.notif),l,(sh('dumpsys notification --noredact').match(/priorityCallSenders=\w+/)||[''])[0]];},
+ 'Battery Saver on':async()=>{sh('dumpsys battery unplug');sh('settings put global low_power 1');await sleep(800);await ring();const l=look();return [one(l)&&/ring/.test(l.notif),l];},
+ 'open, then he leaves the app while it rings':async()=>{launch();await waitJs('!!(me&&me.uid&&roleReady)',40000);await sleep(1500);await ring();const a=look();sh('input keyevent HOME');await sleep(2500);const l=look();return [one(a)&&one(l)&&/ring/.test(l.notif),l,'before='+JSON.stringify(a)];},
+ 'answered on another phone: ring stops, not a missed call':async()=>{const {id}=await ring();const b=look();await fetch(`http://127.0.0.1:8080/v1/projects/legal-9ff40/databases/(default)/documents/calls/${id}?updateMask.fieldPaths=status`,{method:'PATCH',headers:{authorization:'Bearer owner','content-type':'application/json'},body:JSON.stringify({fields:{status:{stringValue:'active'}}})});await sleep(3500);const l=look();return [one(b)&&l.ringing===0&&l.notif==='none',l];},
+ 'caller hangs up and calls again at once':async()=>{await ring({wait:1500});await hang();const {id}=await ring({wait:5000});const l=look();return [one(l)&&/ring/.test(l.notif),l];},
+ 'new push address while closed is registered':async()=>{const t='lab:tok-'+Date.now();const n=asked.length;labCall('newToken',t);await sleep(4000);const d=await fetch(`http://127.0.0.1:8080/v1/projects/legal-9ff40/databases/(default)/documents/fcmTokens/${role==='owner'?W.uo:W.um}`,{headers:{authorization:'Bearer owner'}}).then(r=>r.text());const told=asked.slice(n).some(x=>x.type==='registerToken'&&x.token===t);return [d.includes(t)&&told,null,`saved=${d.includes(t)}, server told=${told}`];},
  'notifications refused':async()=>{sh(`pm revoke ${PKG} android.permission.POST_NOTIFICATIONS`);await sleep(1500);await ring();const l=look();shot('no-notifications');return ['info',l];},
  'full screen refused, screen off':async()=>{sh(`cmd appops set ${PKG} USE_FULL_SCREEN_INTENT ignore`);sh('input keyevent SLEEP');await sleep(1200);await ring();const l=look();shot('no-fullscreen');return [one(l)&&/ring/.test(l.notif),l];},
  'network back late: push of a call that ended':async()=>{const p=await L.call(A,W);await sleep(500);await hang();const d={type:'call',callId:p.callId,mode:p.mode,callerName:p.callerName};push(d,{sent:Date.now()-120000});let max=0;const t=Date.now();while(Date.now()-t<5000){const l=look();max=Math.max(max,l.ringing+l.otherRing);}const l=look();return [max===0&&/missed/.test(l.notif),l,'rang for a dead call='+(max>0)];},
  'network back in time: 15 s late, still ringing':async()=>{const p=await L.call(A,W);await sleep(12000);push({type:'call',callId:p.callId,mode:p.mode,callerName:p.callerName},{sent:Date.now()-12000});await sleep(3000);const l=look();return [one(l),l];},
  'push that carries a ready-made notification':async()=>{const p=await L.call(A,W);push({type:'call',callId:p.callId,mode:p.mode,callerName:p.callerName},{notification:{title:'incoming',body:'call'}});await sleep(3500);const l=look();return [one(l)&&/ring/.test(l.notif),l];},
  'second push of the same call':async()=>{const {d}=await ring();push(d);await sleep(2500);const l=look();return [one(l),l];},
- 'force stopped (Android delivers nothing)':async()=>{sh(`am force-stop ${PKG}`);await sleep(800);await ring();const l=look();return ['info',l,'ringing='+l.ringing];},
+ 'force stopped (Android delivers nothing)':async()=>{sh(`am force-stop ${PKG}`);await sleep(800);const st=/stopped=true/.test(sh(`dumpsys package ${PKG}`));await ring();const l=look();return ['info',l,`stopped=${st}, ringing=${l.ringing}`];},
  'after a restart of the phone, app never opened':async()=>{adb('reboot');await sleep(8000);adb('wait-for-device');for(let i=0;i<90&&sh('getprop sys.boot_completed').trim()!=='1';i++)await sleep(2000);link();await sleep(12000);sh('input keyevent WAKEUP');sh('wm dismiss-keyguard');const dead=!pid();await ring();const l=look();shot('after-restart');return [dead&&one(l)&&/ring/.test(l.notif),l,'app not started by itself='+dead];},
 };
 // ---- start ----

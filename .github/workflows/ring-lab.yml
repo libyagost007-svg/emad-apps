@@ -27,14 +27,14 @@ jobs:
       - run: bash ci/ring/servers.sh
       - run: |
           export PW=/tmp/fb/node_modules/playwright-core
-          for n in "open: rings" "hangs up" "background" "closed: answer" "icon" "dead"; do node ci/ring/page.mjs app/src/main/assets 3 "$n" > "p.$n" 2>&1 & done; wait; cat p.*
+          for n in "open: rings" "hangs up" "background" "closed: answer" "icon" "dead"; do node ci/ring/page.mjs app/src/main/assets 3 "$n" > "p.$n" 2>&1 & done; wait; cat p.*; ! grep -q ^FAIL p.*
   device:
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 50
     strategy:
       fail-fast: false
-      matrix: { flavor: [manager, owner], api: [34, 36] }
+      matrix: { flavor: [manager, owner], api: ['34', '36', '37.0'] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -54,7 +54,7 @@ jobs:
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           script: |
             adb install -r $(find apks -name app-${{ matrix.flavor }}-debug.apk)
-            PW=/tmp/fb/node_modules/playwright-core WSLIB=/tmp/fb/node_modules/ws node ci/ring/device.mjs ${{ matrix.flavor }} app/src/main/assets
+            STRICT=1 PW=/tmp/fb/node_modules/playwright-core WSLIB=/tmp/fb/node_modules/ws node ci/ring/device.mjs ${{ matrix.flavor }} app/src/main/assets
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: "ring-${{ matrix.flavor }}-${{ matrix.api }}", path: ring-out/, retention-days: 3, if-no-files-found: ignore }

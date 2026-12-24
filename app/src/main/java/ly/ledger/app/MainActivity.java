@@ -116,6 +116,16 @@ public class MainActivity extends FragmentActivity {
         else RingService.start(getApplicationContext(), id, mode, name);
     }
 
+    /** Google gave this phone a new push address. The page registers it when it is alive; a closed app registers it here, otherwise calls stop until he opens it. */
+    static void tokenArrived(Context c, String token) {
+        c.getSharedPreferences("ledger_fcm", MODE_PRIVATE).edit().putString("token", token).apply();
+        tokenChanged(token);
+        MainActivity open = current.get();
+        if ((open == null || open.web == null) && Session.has(c)) new Thread(() -> {
+            for (int n = 0; n < 3; n++) try { Session.registerPushToken(c, token); return; } catch (Exception e) { android.os.SystemClock.sleep(2000); }
+        }).start();
+    }
+
     static void tokenChanged(String token) {
         MainActivity a = current.get();
         if (a != null) a.runOnUiThread(() -> a.js("window.onFcmTokenChanged && onFcmTokenChanged(" + JSONObject.quote(token) + ")"));
