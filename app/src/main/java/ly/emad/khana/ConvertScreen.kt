@@ -7,7 +7,6 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
 import android.util.LruCache
-import android.util.Size
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
@@ -284,7 +283,7 @@ private fun about(f: Kind, t: Kind) = when {
     val thumbs = remember { mutableStateMapOf<Uri, ImageBitmap>() }
     LaunchedEffect(list) {
         if (list.isEmpty()) thumbs.clear()
-        for (u in list) if (thumbs[u] == null) withContext(Dispatchers.IO) { runCatching { c.contentResolver.loadThumbnail(u, Size(260, 340), null).asImageBitmap() }.getOrNull() }?.let { thumbs[u] = it }
+        for (u in list) if (thumbs[u] == null) withContext(Dispatchers.IO) { Convert.thumb(c, u)?.asImageBitmap() }?.let { thumbs[u] = it }
     }
     BackHandler(list.isNotEmpty()) { set(emptyList()) }
     Sheet(list.isNotEmpty(), { set(emptyList()) }) {
@@ -304,8 +303,8 @@ private fun about(f: Kind, t: Kind) = when {
                 }
             }
         }
-        GoldButton("بدء التحويل · ${pages(keep.size)}", Modifier.fillMaxWidth(), Icons.Rounded.Check, onClick = go)
         GhostButton("إلغاء", Modifier.fillMaxWidth()) { set(emptyList()) }
+        GoldButton("بدء التحويل · ${pages(keep.size)}", Modifier.fillMaxWidth(), Icons.Rounded.Check, onClick = go)
     }
 }
 

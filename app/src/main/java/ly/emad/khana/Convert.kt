@@ -120,6 +120,14 @@ object Convert {
         }
     }
 
+    /** صورة صغيرة لترتيب الصفحات. من النظام إن وُجدت، وإلا فمن الملف نفسه. */
+    fun thumb(c: Context, u: Uri): Bitmap? = runCatching { c.contentResolver.loadThumbnail(u, android.util.Size(260, 340), null) }.getOrNull() ?: runCatching {
+        fun <T> read(f: (java.io.InputStream) -> T) = c.contentResolver.openInputStream(u)!!.use(f)
+        val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }; read { BitmapFactory.decodeStream(it, null, o) }
+        o.inJustDecodeBounds = false; o.inSampleSize = 1; while (max(o.outWidth, o.outHeight) / (o.inSampleSize * 2) >= 340) o.inSampleSize *= 2
+        read { BitmapFactory.decodeStream(it, null, o) }
+    }.getOrNull()
+
     // ===================== الفتح =====================
 
     private fun space(d: File, need: Long = 0) { if (free(d) < KEEP_FREE + need) throw Bad(NO_SPACE) }
