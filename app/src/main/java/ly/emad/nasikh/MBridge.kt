@@ -155,7 +155,8 @@ object Bridge {
      */
     fun textlessRows(): Boolean {
         val l = listNode() ?: return false
-        val kids = (0 until l.childCount).mapNotNull { l.getChild(it) }.filter { it.isClickable || it.collectionItemInfo != null }
+        // الأسطر اللي تنضغط بس (عناوين التاريخ ما تنضغطش)
+        val kids = (0 until l.childCount).mapNotNull { l.getChild(it) }.filter { it.isClickable && it.isVisibleToUser }
         return kids.size >= 3 && kids.all { strings(it).isEmpty() }
     }
 

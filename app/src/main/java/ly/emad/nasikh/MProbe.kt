@@ -120,7 +120,7 @@ object Probe {
         roots.forEach { walk(it, 0) }
         if (count > 2500) out.append("…(وقفنا عند 2500 عنصر)\n")
         // تجربة: أول سطر في القايمة، نحطوا عليه تركيز إمكانية الوصول ونعاودوا نقروه
-        Bridge.listNode()?.let { l -> (0 until l.childCount).mapNotNull { l.getChild(it) }.firstOrNull { it.isClickable || it.collectionItemInfo != null } }?.let { row ->
+        Bridge.listNode()?.let { l -> (0 until l.childCount).mapNotNull { l.getChild(it) }.let { k -> k.firstOrNull { it.isClickable } ?: k.firstOrNull { it.collectionItemInfo != null } } }?.let { row ->
             row.performAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS); Thread.sleep(400); row.refresh()
             val kids = (0 until row.childCount).mapNotNull { row.getChild(it)?.also { k -> k.refresh() } }
             out.append("أول سطر بعد التركيز: t=${mask(row.text)} d=${mask(row.contentDescription)}${more(row)} أولاده=").append(kids.joinToString(" | ") { "t=${mask(it.text)} d=${mask(it.contentDescription)}${flags(it)}" }).append('\n')
