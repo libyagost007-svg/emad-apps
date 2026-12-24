@@ -1,0 +1,44 @@
+12-24 07:08:56.384  3971  3971 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-24 07:08:56.391  3971  3971 I AndroidRuntime: Using default boot image
+12-24 07:08:56.391  3971  3971 I AndroidRuntime: Leaving lock profiling enabled
+12-24 07:08:56.818  3971  3971 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-24 07:08:58.695  4042  4191 I LAQTA   : LAB gl renderer=Android Emulator OpenGL ES Translator (Google SwiftShader) version=OpenGL ES 3.0 (OpenGL ES 3.0 SwiftShader 4.0.0.1)
+12-24 07:08:59.368  4042  4191 I LAQTA   : LAB fx id=effect_beatshake ms540x960=21.34
+12-24 07:09:00.874  4042  4191 I LAQTA   : LAB fx id=effect_beatzoom ms540x960=94.39
+12-24 07:09:01.341  4042  4191 I LAQTA   : LAB fx id=effect_glitch ms540x960=14.45
+12-24 07:09:01.942  4042  4191 I LAQTA   : LAB fx id=effect_rgb ms540x960=22.68
+12-24 07:09:02.403  4042  4191 I LAQTA   : LAB fx id=effect_oldfilm ms540x960=16.69
+12-24 07:09:02.831  4042  4191 I LAQTA   : LAB fx id=effect_vhs ms540x960=17.87
+12-24 07:09:03.505  4042  4191 I LAQTA   : LAB fx id=effect_neon ms540x960=36.62
+12-24 07:09:03.799  4042  4191 I LAQTA   : LAB fx id=effect_mirror ms540x960=7.62
+12-24 07:09:04.269  4042  4191 I LAQTA   : LAB fx id=effect_kaleido ms540x960=15.25
+12-24 07:09:06.392  4042  4191 I LAQTA   : LAB fx id=effect_glow ms540x960=125.20
+12-24 07:09:06.913  4042  4191 I LAQTA   : LAB fx id=effect_leak ms540x960=18.18
+12-24 07:09:07.252  4042  4191 I LAQTA   : LAB fx id=effect_pixel ms540x960=10.21
+12-24 07:09:08.023  4042  4191 I LAQTA   : LAB fx id=effect_snow ms540x960=38.61
+12-24 07:09:08.437  4042  4191 I LAQTA   : LAB fx id=effect_strobe ms540x960=5.43
+12-24 07:09:08.748  4042  4191 I LAQTA   : LAB fx id=effect_waves ms540x960=10.82
+12-24 07:09:09.974  4042  4191 I LAQTA   : LAB fx id=effect_dream ms540x960=64.73
+12-24 07:09:10.212  4042  4191 I LAQTA   : LAB fx id=filter_warm ms540x960=5.80
+12-24 07:09:10.396  4042  4191 I LAQTA   : LAB fx id=filter_cool ms540x960=5.21
+12-24 07:09:10.582  4042  4191 I LAQTA   : LAB fx id=filter_vivid ms540x960=4.62
+12-24 07:09:10.759  4042  4191 I LAQTA   : LAB fx id=filter_mono ms540x960=4.84
+12-24 07:09:10.952  4042  4191 I LAQTA   : LAB fx id=filter_cinema ms540x960=5.54
+12-24 07:09:11.157  4042  4191 I LAQTA   : LAB fx id=filter_fade ms540x960=5.29
+12-24 07:09:11.358  4042  4191 I LAQTA   : LAB fx id=filter_rose ms540x960=4.30
+12-24 07:09:11.556  4042  4191 I LAQTA   : LAB fx id=filter_night ms540x960=5.08
+12-24 07:09:11.695  4042  4191 I LAQTA   : LAB fx id=filter_gold ms540x960=3.86
+12-24 07:09:11.934  4042  4191 I LAQTA   : LAB fx id=filter_clear ms540x960=6.40
+12-24 07:09:12.118  4042  4191 I LAQTA   : LAB fx id=transition_fade ms540x960=5.72
+12-24 07:09:13.027  4042  4191 I LAQTA   : LAB fx id=transition_zoom ms540x960=44.13
+12-24 07:09:14.352  4042  4191 I LAQTA   : LAB fx id=transition_spin ms540x960=79.75
+12-24 07:09:14.583  4042  4191 I LAQTA   : LAB fx id=transition_slide ms540x960=7.96
+12-24 07:09:15.645  4042  4191 I LAQTA   : LAB fx id=transition_whip ms540x960=61.56
+12-24 07:09:15.889  4042  4191 I LAQTA   : LAB fx id=transition_flash ms540x960=7.95
+12-24 07:09:18.004  4042  4191 I LAQTA   : LAB fx id=transition_blur ms540x960=124.94
+12-24 07:09:18.560  4042  4191 I LAQTA   : LAB fx id=transition_circle ms540x960=12.75
+12-24 07:09:19.298  4042  4191 I LAQTA   : LAB fx id=transition_glitch ms540x960=23.66
+12-24 07:09:19.786  4042  4191 I LAQTA   : LAB fx id=transition_strips ms540x960=24.41
+12-24 07:09:20.398  4042  4191 I LAQTA   : LAB fx id=transition_page ms540x960=18.98
+12-24 07:09:20.736  4042  4191 I LAQTA   : LAB fx id=transition_burn ms540x960=14.88
+12-24 07:09:20.811  3971  3971 I AndroidRuntime: VM exiting with result code 0.
