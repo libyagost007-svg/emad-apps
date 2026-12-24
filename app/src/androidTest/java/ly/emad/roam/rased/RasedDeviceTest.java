@@ -998,7 +998,8 @@ public class RasedDeviceTest {
             // المدار: قائمة خدماته غير
             click(s, "svc.line.s2");
             click(s, "svc.group.0");
-            assertNotNull(find(s, "svc.الحصة الحالية"));
+            assertNotNull(find(s, "svc.قائمة الإنترنت"));
+            assertNull("*000*0# انشال", find(s, "svc.الحصة الحالية"));
             assertNull(find(s, "svc.نقاطي"));
             shot("30-madar-services");
         }

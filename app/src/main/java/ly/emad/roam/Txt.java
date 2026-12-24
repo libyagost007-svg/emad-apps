@@ -1,17 +1,34 @@
 package ly.emad.roam;
 
 import android.content.Context;
+import android.graphics.Paint;
+import android.graphics.Rect;
 import android.widget.TextView;
 
 /**
  * نص بخط تجوال: ارتفاع السطر في الخط 0.64 من الحجم، والهمزة فوق الألف توصل 0.88، وأندرويد يقص اللي يطلع فوق النص
- * («يقرأ» كانت تبان «يقرا»). نزيدوا فراغ فوق أول سطر قد اللي يطلع، والباقي زي ما هو.
+ * («يقرأ» كانت تبان «يقرا»). نزيدوا فراغ فوق أول سطر قد اللي يطلع بالضبط (العريض أكثر من العادي)، والباقي زي ما هو.
  */
 public class Txt extends TextView {
-    /** (878 - 643) / 1000: أعلى همزة في الخط العريض. */
-    static final float RISE = 0.24f;
+    private float size;
+    private Object face;
+    private int rise;
 
     public Txt(Context c) { super(c); setIncludeFontPadding(false); }
 
-    @Override public int getCompoundPaddingTop() { return super.getCompoundPaddingTop() + (getPaint() == null ? 0 : (int) Math.ceil(getTextSize() * RISE)); }
+    /** قداش تطلع الهمزة فوق سطر الخط، بالبكسل. */
+    private int rise() {
+        Paint p = getPaint();
+        if (p == null) return 0;                     // وقت بناء النص نفسه
+        if (p.getTextSize() != size || p.getTypeface() != face) {
+            size = p.getTextSize();
+            face = p.getTypeface();
+            Rect r = new Rect();
+            p.getTextBounds("أ", 0, 1, r);
+            rise = Math.max(0, (int) Math.ceil(p.getFontMetrics().ascent - r.top));
+        }
+        return rise;
+    }
+
+    @Override public int getCompoundPaddingTop() { return super.getCompoundPaddingTop() + rise(); }
 }
