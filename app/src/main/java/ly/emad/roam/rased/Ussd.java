@@ -39,6 +39,7 @@ final class Ussd {
     static final String AIRPLANE = "الجوال في وضع الطيران";
     static final String NO_REPLY = "الشركة ما ردتش";
     static final String LOCKED = "الجوال مقفول · نكملوا لما تفتحه";
+    static final String STOPPED = "وقّفت القراءة";
     static final String CHANGED = "قائمة الشركة تغيّرت، وما كتبتش فيها شي";
     static final String MENU_NEEDS_WIN = "الشركة ردت بقائمة · شغّل إمكانية الوصول لحارس باش يقراها (-1)";
     /** للاختبار: كأن الجوال مقفول (شاشة القفل). */
@@ -46,12 +47,12 @@ final class Ussd {
 
     /** أخطاء تعني إن الطلبات الباقية لنفس الخط بتفشل زيها: نوقفوا ما نعلقوش. */
     static boolean stops(String err) {
-        return err != null && (err.startsWith(NO_NET) || err.startsWith(AIRPLANE) || err.startsWith(NO_REPLY) || err.startsWith(LOCKED));
+        return err != null && (err.startsWith(NO_NET) || err.startsWith(AIRPLANE) || err.startsWith(NO_REPLY) || err.startsWith(LOCKED) || err.startsWith(STOPPED));
     }
 
     /** ما فيش شبكة ولا وضع طيران: باقي أكواد الخط بتفشل زيها. (الشركة ما ردتش على كود: نكملوا الباقي.) */
     static boolean stopsLine(String err) {
-        return err != null && (err.startsWith(NO_NET) || err.startsWith(AIRPLANE) || err.startsWith(LOCKED));
+        return err != null && (err.startsWith(NO_NET) || err.startsWith(AIRPLANE) || err.startsWith(LOCKED) || err.startsWith(STOPPED));
     }
 
     /**
@@ -77,7 +78,44 @@ final class Ussd {
         catch (Exception e) { return false; }
     }
 
-    private static final class Job { Context c; int sub; String code; Cb cb; List<String> picks; }
+    private static final class Job {
+        Context c; int sub; String code; Cb cb; List<String> picks;
+        /** كود استعلام من «تحديث»: ينطلب أول ما نافذة اللي قبله تتسكّر، ويتوقف بـ«إيقاف». */
+        boolean inq, retried;
+        ly.emad.roam.UssdWin.Chooser choose;
+    }
+
+    /** أقصى انتظار لين نافذة الشركة تتسكّر قبل الكود الجاي (كان ثابت قبل 1.28). */
+    static final long GAP_MAX = 1500;
+    /** ضغط «إيقاف»: أي كود استعلام باقي ما ينطلبش. يتمسح مع كل تحديث جديد. */
+    static volatile boolean stopAsked;
+    /** الخيارات اللي اختارها حارس في نافذة آخر كود («1|الرصيد والصلاحية»). */
+    static final List<String> chosen = Collections.synchronizedList(new ArrayList<>());
+    /** للاختبار: نختاروا في نفس النافذة ولا نعاودوا نطلبوا الكود (الطريقة القديمة، وهي البديلة لو الأولى فشلت). */
+    static volatile boolean sameWindow = true;
+    private static Cb current;
+    private static long lastReplyAt;
+
+    /** كود استعلام. choose: لو الرد قائمة، شن نكتبوا فيها على طول. */
+    static void inquire(Context c, int subId, String code, List<String> picks, ly.emad.roam.UssdWin.Chooser choose, Cb cb) {
+        Job j = new Job();
+        j.inq = true;
+        j.choose = sameWindow ? choose : null;
+        add(j, c, subId, code, picks, cb);
+    }
+
+    /** «إيقاف»: الطلب اللي ماشي يوقف توا، والباقي ما ينطلبش. */
+    static void stop() {
+        stopAsked = true;
+        Cb k = current;
+        if (k != null) k.done(null, STOPPED);
+    }
+
+    /** «خطأ في الاتصال أو رمز MMI غير صالح»: ممكن طلبناه قبل ما الشبكة تسكّر الجلسة اللي قبله. */
+    private static boolean mmiError(String t) {
+        String s = t == null ? "" : t.toLowerCase(java.util.Locale.ROOT);
+        return s.contains("mmi") && Parser.parse(t).error;
+    }
     private static final ArrayDeque<Job> queue = new ArrayDeque<>();
     private static boolean busy;
     private static Handler h;
@@ -105,9 +143,10 @@ final class Ussd {
         return r;
     }
 
-    private static void run(Context c, int subId, String code, List<String> picks, Cb cb) {
+    private static void run(Context c, int subId, String code, List<String> picks, Cb cb) { add(new Job(), c, subId, code, picks, cb); }
+
+    private static void add(Job j, Context c, int subId, String code, List<String> picks, Cb cb) {
         if (h == null) h = new Handler(Looper.getMainLooper());
-        Job j = new Job();
         j.c = c.getApplicationContext(); j.sub = subId; j.code = code; j.cb = cb; j.picks = picks;
         synchronized (queue) {
             queue.add(j);
@@ -125,17 +164,34 @@ final class Ussd {
         }
         final boolean[] over = {false};
         final Job job = j;
-        // بعد نافذة الشركة نستنوا شوية زيادة لين سامسونج تسكّرها قبل الكود الجاي
-        Runnable finish = () -> h.postDelayed(Ussd::next, fake != null ? 300 : ly.emad.roam.UssdWin.ready(job.c) ? 1500 : 700);
+        final boolean win = ly.emad.roam.UssdWin.ready(j.c);
+        // كود جا طول ورا اللي قبله (قبل الثانية ونص القديمة)
+        final boolean quick = win && android.os.SystemClock.elapsedRealtime() - lastReplyAt < GAP_MAX;
+        final boolean[] cut = {false};
+        Runnable finish = () -> {
+            if (!win || !job.inq) { h.postDelayed(Ussd::next, fake != null ? 300 : win ? GAP_MAX : 700); return; }
+            // الكود الجاي ينطلب أول ما نافذة الشركة تختفي. ولو وقفنا ولا ما ردتش، نلغوا الطلب ونسكّروا نافذته أول
+            if (cut[0]) ly.emad.roam.UssdWin.drain(() -> h.post(Ussd::next), stopAsked ? 4000 : GAP_MAX, 8000);
+            else ly.emad.roam.UssdWin.whenClosed(() -> h.post(Ussd::next), GAP_MAX);
+        };
+        final Runnable[] late = new Runnable[1];
         Cb once = (reply, err) -> {
             if (over[0]) return;
             over[0] = true;
+            current = null;
+            h.removeCallbacks(late[0]);
+            cut[0] = win && reply == null && ly.emad.roam.UssdWin.waitingReply();
+            ly.emad.roam.UssdWin.answered();
             ly.emad.roam.UssdWin.disarm();
+            lastReplyAt = android.os.SystemClock.elapsedRealtime();
             try { job.cb.done(reply, err); } catch (RuntimeException e) { Log.w(TAG, "cb", e); }
             finish.run();
         };
-        final boolean win = ly.emad.roam.UssdWin.ready(j.c);
-        h.postDelayed(() -> once.done(null, NO_REPLY + " خلال " + (TIMEOUT_MS / 1000) + " ثانية"), TIMEOUT_MS);
+        chosen.clear();
+        late[0] = () -> once.done(null, NO_REPLY + " خلال " + (TIMEOUT_MS / 1000) + " ثانية");
+        if (j.inq) current = once;
+        if (j.inq && stopAsked) { once.done(null, STOPPED); return; }
+        h.postDelayed(late[0], TIMEOUT_MS);
         if (airplane(j.c)) { once.done(null, AIRPLANE); return; }
         // من الهاتف، نافذة الشركة تطلع على شاشة القفل: نستنوا لين تفتح الجوال
         if (win && locked(j.c)) { once.done(null, LOCKED); return; }
@@ -144,12 +200,39 @@ final class Ussd {
         sent.add(j.sub + "|" + j.code + (nums.isEmpty() ? "" : " > " + String.join(" > ", nums)));
         if (win) {
             // من الهاتف: سامسونج تفتح نافذة الشركة، وحارس يقراها (ويكتب الخيارات فيها) تحت الغطاء
+            final long dialAt = android.os.SystemClock.elapsedRealtime();
+            ly.emad.roam.UssdWin.Chooser choose = j.choose == null ? null : menu -> {
+                String p = job.choose.pick(menu);
+                if (p == null) return null;
+                chosen.add(p);
+                List<String> n = new ArrayList<>();
+                for (String x : chosen) n.add(num(x));
+                sent.add(job.sub + "|" + job.code + " > " + String.join(" > ", n));
+                // المهلة لكل رد بروحه: الشركة بدت ترد على الخيار من توا
+                h.removeCallbacks(late[0]);
+                h.postDelayed(late[0], TIMEOUT_MS);
+                return p;
+            };
             ly.emad.roam.UssdWin.arm((text, menu) -> h.post(() -> {
+                if (over[0]) return;
+                if (job.inq && quick && !job.retried && chosen.isEmpty() && mmiError(text)
+                        && android.os.SystemClock.elapsedRealtime() - dialAt < 5000) {
+                    // طلبناه بسرعة والشبكة ما كملتش تسكير الجلسة اللي قبله: مرة وحدة زيادة بالانتظار القديم
+                    over[0] = true;
+                    current = null;
+                    h.removeCallbacks(late[0]);
+                    job.retried = true;
+                    synchronized (queue) { queue.addFirst(job); }
+                    h.postDelayed(Ussd::next, GAP_MAX);
+                    return;
+                }
                 if (ly.emad.roam.UssdWin.CHANGED.equals(text)) once.done(null, CHANGED);
                 else once.done(text, null);
-            }), j.picks, true);
+            }), j.picks, true, choose);
+            ly.emad.roam.UssdWin.asked();
             if (fake != null) {
                 h.postDelayed(() -> {
+                    if (over[0]) return;
                     try {
                         android.content.Intent i = new android.content.Intent().setClassName(job.c.getPackageName(), "ly.emad.roam.FakeUssdActivity")
                                 .putExtra("code", job.code).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -163,6 +246,7 @@ final class Ussd {
             return;
         }
         if (j.picks != null && !j.picks.isEmpty()) { once.done(null, "الشركة ردت بقائمة، وحارس يحتاج إمكانية الوصول باش يختار فيها"); return; }
+        ly.emad.roam.UssdWin.asked();
         Fake f = fake;
         if (f != null) {
             h.postDelayed(() -> {

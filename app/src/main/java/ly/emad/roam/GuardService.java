@@ -102,7 +102,7 @@ public class GuardService extends AccessibilityService {
 
     /** يشغّل الأحداث لو فيه شغل، ويطفيها لو ما فيش (ويعاود يشوف كل ثانية وهي شغالة). */
     public void listen() {
-        boolean need = busy || UssdWin.armed() || SystemClock.elapsedRealtime() < watchUntil;
+        boolean need = busy || UssdWin.armed() || UssdWin.closing() || SystemClock.elapsedRealtime() < watchUntil;
         h.removeCallbacks(relisten);
         if (need != listening) {
             android.accessibilityservice.AccessibilityServiceInfo info = getServiceInfo();
@@ -158,8 +158,8 @@ public class GuardService extends AccessibilityService {
         return !t.isEmpty();
     }
     @Override public void onInterrupt() { }
-    @Override public boolean onUnbind(Intent i) { self = null; return false; }
-    @Override public void onDestroy() { self = null; super.onDestroy(); }
+    @Override public boolean onUnbind(Intent i) { self = null; if (bal != null) bal.hide(); return false; }
+    @Override public void onDestroy() { self = null; if (bal != null) bal.hide(); super.onDestroy(); }
 
     static int bgMode(Context c) { return c.getSharedPreferences("roam", Context.MODE_PRIVATE).getInt("bgmode", LockView.DISP_SNAPSHOT); }
     static void setBgMode(Context c, int m) { c.getSharedPreferences("roam", Context.MODE_PRIVATE).edit().putInt("bgmode", m).apply(); }
@@ -180,6 +180,7 @@ public class GuardService extends AccessibilityService {
     void run(String name, int operation, Class<?> backTo, boolean preOpened) {
         h.post(() -> {
             if (busy || name == null) return;
+            dropRead();
             Lines.Line l = Lines.find(this, name);
             if (operation == TOGGLE && l != null) op = l.on() ? LOCK : UNLOCK; else op = operation;
             if (op == TOGGLE) op = LOCK;
@@ -202,6 +203,7 @@ public class GuardService extends AccessibilityService {
     void scan(Class<?> backTo) {
         h.post(() -> {
             if (busy) return;
+            dropRead();
             h.removeCallbacksAndMessages(null);
             intentIdx = 0; trail.clear();
             busy = true; listen(); scanning = true; selecting = false; back = backTo; target = null;
@@ -220,6 +222,7 @@ public class GuardService extends AccessibilityService {
     void select(String name, int operation, String arg, Class<?> backTo, boolean preOpened) {
         h.post(() -> {
             if (busy || name == null) return;
+            dropRead();
             op = operation; netArg = arg;
             h.removeCallbacksAndMessages(null);
             intentIdx = 0; trail.clear();
@@ -748,6 +751,8 @@ public class GuardService extends AccessibilityService {
             android.widget.FrameLayout v = new android.widget.FrameLayout(this);
             v.setBackgroundColor(0xFF0B0F1A);
             android.widget.TextView t = new android.widget.TextView(this);
+            Ui.init(this);
+            t.setTypeface(Ui.med);
             t.setTextColor(0xFFE8C26A);
             t.setTextSize(16);
             t.setLineSpacing(0, 1.3f);
@@ -767,21 +772,42 @@ public class GuardService extends AccessibilityService {
 
     /** غطاء معتم فوق نافذة قوائم الشركة وحارس يقراها ويكتب فيها. لو التحديث ماسكه (ussdHold) يقعد لين يخلص. */
     void ussdCover(long ms) {
-        if (ussdHeld) return;
+        if (ussdHeld || bal != null && bal.visible()) return;
         ussdShow(ussdText == null || cover == null ? "حارس يقرا رد الشركة…" : null);
         h.postDelayed(uncover, ms);
     }
 
-    /** تحديث الخطوط: غطاء واحد من أول كود لين آخر كود، والنص يقول وين وصل. */
-    public void ussdHold(String text) {
+    // ------------------------------------------------------------------ غطاء قراءة الرصيد
+    private BalanceCover bal;
+
+    public BalanceCover balance() { if (bal == null) bal = new BalanceCover(this); return bal; }
+
+    /** تحديث الخطوط: غطاء واحد من أول كود لين آخر كود. stop ينادى لو ضغط «إيقاف». */
+    public void readLine(String opName, String who, Runnable stop) {
         ussdHeld = true;
-        ussdShow(text);
+        if (balance().line(opName, who, stop)) ussdCovers++;
+        if (cover != null) { h.removeCallbacks(uncover); try { getSystemService(WindowManager.class).removeView(cover); } catch (RuntimeException ignored) { } cover = null; ussdText = null; }
     }
 
-    public void ussdRelease() {
+    public void readStep(String what, int step, int total) { if (ussdHeld) balance().step(what, step, total); }
+    public void readValue(String label, String v) { if (ussdHeld) balance().value(label, v); }
+
+    public void readEnd(boolean ok, String msg) {
+        if (!ussdHeld) return;
         ussdHeld = false;
-        h.removeCallbacks(uncover);
-        h.postDelayed(uncover, 600);
+        balance().end(ok, msg);
+    }
+
+    void readAsked() { if (ussdHeld) balance().asked(); }
+    void readAnswered() { if (ussdHeld) balance().answered(); }
+
+    /** بدت عملية قفل/تفعيل وحارس يقرا الرصيد: القراءة توقف وغطاها ينشال على طول. */
+    private void dropRead() {
+        if (bal == null || !bal.visible()) return;
+        BalanceCover b = bal;
+        b.stop();
+        ussdHeld = false;
+        b.hide();
     }
 
     public boolean ussdHeld() { return ussdHeld; }

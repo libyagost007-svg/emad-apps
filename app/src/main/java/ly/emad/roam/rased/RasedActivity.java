@@ -497,6 +497,12 @@ public class RasedActivity extends Activity {
         uc.setTag("line.codes." + l.key());
         foot.addView(uc);
         b.addView(foot, Ui.margins(this, -1, -2, 0, 8, 0, 0));
+        if (s.tookMs > 0) {
+            // كل قراءة تكتب قداش خذت: منها قداش رد الشركة، وقداش حارس
+            TextView tk = Ui.text(this, Refresh.took(s.tookMs, s.opMs), 11, Ui.reg, Ui.MUTE);
+            tk.setTag("line.took." + l.key());
+            b.addView(tk, Ui.margins(this, -1, -2, 0, 5, 0, 0));
+        }
         if (!s.error.isEmpty()) {
             // الخطأ بكلام واضح، وآخر قراية تقعد بوقتها
             String e = s.error + (s.at > 0 && Ussd.stops(s.error) ? " · آخر قراية " + ago(s.at) : "");
@@ -2103,6 +2109,7 @@ public class RasedActivity extends Activity {
         render();
         final Lines.Line tl = line;
         Store.Snap scratch = new Store.Snap();
+        if (!refreshing) Ussd.stopAsked = false;     // «إيقاف» متاع تحديث قبل ما يوقفش التجربة هذي
         Refresh.ask(this, tl, scratch, k, code, 0, ok -> {
             testing = -1;
             if (scratch.raw.isEmpty() && !scratch.error.isEmpty()) { testRaw = null; testText = scratch.error; render(); return; }

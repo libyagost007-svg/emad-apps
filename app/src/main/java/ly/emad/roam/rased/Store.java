@@ -99,6 +99,8 @@ final class Store {
         Parser.Reading r = new Parser.Reading();
         long at;
         String raw = "", rawCode = "", error = "";
+        /** قداش خذت آخر قراءة، ومنها قداش كان انتظار رد الشركة (0 = ما تقاستش). */
+        long tookMs, opMs;
         /** حصة كل باقة (من قائمة *222# متاع ليبيانا)، والباقات اللي ما عندكش. */
         List<Pkg> pkgs = new ArrayList<>();
         List<String> pkgNone = new ArrayList<>();
@@ -128,6 +130,8 @@ final class Store {
             s.raw = o.optString("raw");
             s.rawCode = o.optString("rc");
             s.error = o.optString("err");
+            s.tookMs = o.optLong("tk");
+            s.opMs = o.optLong("op");
             JSONArray pk = o.optJSONArray("pk");
             if (pk != null) for (int i = 0; i < pk.length(); i++) {
                 JSONObject x = pk.getJSONObject(i);
@@ -155,6 +159,7 @@ final class Store {
             if (s.r.sms != null) o.put("s", s.r.sms);
             if (s.r.expiry != null) o.put("e", s.r.expiry);
             o.put("at", s.at); o.put("raw", s.raw); o.put("rc", s.rawCode); o.put("err", s.error);
+            if (s.tookMs > 0) { o.put("tk", s.tookMs); o.put("op", s.opMs); }
             if (!s.pkgs.isEmpty()) {
                 JSONArray pk = new JSONArray();
                 for (Pkg g : s.pkgs) {

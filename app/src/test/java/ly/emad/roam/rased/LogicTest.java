@@ -270,4 +270,46 @@ public class LogicTest {
         assertEquals("*140*4*2#", Menu.chain("*140*4#", 2));
         assertNull(Menu.chain("120V", 1));
     }
+
+    // 1.28: الوقت المقسوم، الأرقام اللي تنزل في الغطاء، والاختيار في نفس النافذة
+    @Test public void tookSplitsOperatorAndApp() {
+        assertEquals("خذت 9.4 ث · رد الشركة 7.9 ث · حارس 1.5 ث", Refresh.took(9400, 7900));
+        assertEquals("خذت 9.4 ث · رد الشركة 7.9 ث · حارس 1.5 ث", Refresh.took(9444, 7851));
+        assertEquals("خذت 3.0 ث · رد الشركة 3.0 ث · حارس 0.0 ث", Refresh.took(3000, 3049));
+    }
+
+    @Test public void landedValuesNumberThenUnit() {
+        Parser.Reading r = Parser.parse("رصيدك 9.350 د.ل صالح حتى 02/02/2027");
+        List<String[]> v = Refresh.landed(Codes.BAL, r);
+        assertEquals(2, v.size());
+        assertEquals("9.350 د.ل", v.get(0)[1]);
+        assertEquals("الصلاحية", v.get(1)[0]);
+        assertEquals("2027-02-02", v.get(1)[1]);
+        Parser.Reading d = new Parser.Reading();
+        d.dataMb = 1126.4;
+        assertEquals("1.1 ق.ب", Refresh.landed(Codes.DATA, d).get(0)[1]);
+        d.dataMb = 300.0;
+        assertEquals("300 م.ب", Refresh.landed(Codes.DATA, d).get(0)[1]);
+        Parser.Reading m = new Parser.Reading();
+        m.minutes = 40L;
+        assertEquals("40 دقيقة", Refresh.landed(Codes.MIN, m).get(0)[1]);
+    }
+
+    @Test public void chooseOnlyInquiryInTheSameWindow() {
+        Ussd.chosen.clear();
+        assertEquals("1|الرصيد والصلاحية", Refresh.choose("1.الرصيد والصلاحية\n2.الإنترنت\n3.خدمات اخرى\n4.اللغة", Codes.BAL));
+        assertEquals("1|استفسار", Refresh.choose("1.استفسار\n2.اللغة", Codes.MIN));
+        assertNull("فلوس بس: ما يختارش", Refresh.choose("1. شحن\n2. تحويل رصيد\n3. سلفني", Codes.BAL));
+        assertNull("قائمة الباقات تتقرا كلها", Refresh.choose("للاستفسار عن:\n1.نت للكل\n2.نت للصبح\n3.لامحدودة", Codes.DATA));
+        assertNull("رد فيه رقم مش قائمة", Refresh.choose("رصيدك 4.200 د.ل", Codes.BAL));
+        for (int i = 0; i < Menu.MAX_DEPTH; i++) Ussd.chosen.add("1|x");
+        assertNull("3 مستويات بس", Refresh.choose("1.الرصيد\n2.اللغة", Codes.BAL));
+        Ussd.chosen.clear();
+    }
+
+    @Test public void stoppedStopsEverything() {
+        assertTrue(Ussd.stops(Ussd.STOPPED) && Ussd.stopsLine(Ussd.STOPPED));
+        assertTrue(Refresh.shortErr("الشركة ما ردتش خلال 35 ثانية", true).contains("آخر قراية تقعد في الكرت"));
+        assertFalse(Refresh.shortErr("الشركة ما ردتش خلال 35 ثانية", false).contains("آخر"));
+    }
 }

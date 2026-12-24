@@ -25,13 +25,19 @@ public final class UssdWin {
 
     public interface Got { void got(String text, boolean menu); }
 
+    /** قائمة قدامنا: يرجّع «رقم|اسم الخيار» نكتبوه في نفس النافذة، ولا null لو نقروها ونسكّروها زي ما هي. */
+    public interface Chooser { String pick(String menu); }
+
     /** النص اللي يرجع لو القائمة وقت الكتابة مش هي اللي اختار منها (الشركة غيّرتها): ما كتبناش فيها شي. */
     public static final String CHANGED = "\u0001changed";
 
     private static volatile Got pending;
     private static final List<String> replay = Collections.synchronizedList(new ArrayList<>());
+    private static volatile Chooser chooser;
     private static volatile long armedAt;
     private static volatile String lastSig;
+    /** النافذة اللي كتبنا فيها توا: ما نعاودوش نقروها لين تتبدّل (ولا تعدّي 2.5 ثانية). */
+    private static String typedSig;
     private static long lastAction;
     /** للاختبار: نقبلوا نوافذ من تطبيقنا (النافذة المقلّدة). */
     public static volatile boolean allowOwnForTest;
@@ -56,7 +62,12 @@ public final class UssdWin {
     public static void arm(Got g, List<String> picks) { arm(g, picks, false); }
 
     /** cover: الطلب من الهاتف، نغطّوا من أول ما يبدا (النافذة تطلع فوق أي حاجة). picks: «رقم» ولا «رقم|اسم الخيار». */
-    public static void arm(Got g, List<String> picks, boolean cover) {
+    public static void arm(Got g, List<String> picks, boolean cover) { arm(g, picks, cover, null); }
+
+    public static void arm(Got g, List<String> picks, boolean cover, Chooser ch) {
+        stopClosing();
+        chooser = ch;
+        typedSig = null;
         pending = g;
         replay.clear();
         if (picks != null) replay.addAll(picks);
@@ -68,9 +79,81 @@ public final class UssdWin {
         poll();
     }
 
-    public static void disarm() { pending = null; replay.clear(); }
+    public static void disarm() { pending = null; chooser = null; replay.clear(); }
 
     public static boolean armed() { return pending != null; }
+
+    // ------------------------------------------------------------------ قداش ردت الشركة، وقداش وقتنا نحنا
+    private static long askedAt, opMs;
+
+    /** نبدو حساب جديد (قراءة خط). */
+    public static void meterReset() { askedAt = 0; opMs = 0; }
+
+    /** الكود انطلب ولا الخيار انبعت: من توا نستنوا في الشركة. */
+    public static void asked() {
+        askedAt = SystemClock.elapsedRealtime();
+        GuardService s = GuardService.self;
+        if (s != null) s.readAsked();
+    }
+
+    /** الشركة ردت (ولا بطلنا نستنوا). */
+    public static void answered() {
+        if (askedAt == 0) return;
+        opMs += SystemClock.elapsedRealtime() - askedAt;
+        askedAt = 0;
+        GuardService s = GuardService.self;
+        if (s != null) s.readAnswered();
+    }
+
+    /** فيه طلب عند الشركة ما ردتش عليه؟ */
+    public static boolean waitingReply() { return askedAt != 0; }
+
+    /** كم من وقت القراءة كان انتظار رد الشركة. */
+    public static long operatorMs() { return opMs; }
+
+    // ------------------------------------------------------------------ لين تتسكّر نافذة الشركة
+    private static Runnable closeTick;
+
+    public static boolean closing() { return closeTick != null; }
+
+    private static void stopClosing() { Runnable t = closeTick; closeTick = null; if (t != null) h.removeCallbacks(t); }
+
+    /** ينادي then أول ما نافذة الشركة تختفي من الشاشة (بدل انتظار ثابت)، وعلى الأكثر بعد max. */
+    public static void whenClosed(Runnable then, long max) { close(then, max, false, 0); }
+
+    /**
+     * إيقاف وسط الطلب ولا الشركة ما ردتش: نضغطوا «إلغاء» في نافذة «جارٍ تشغيل رمز USSD» (هذا يوقف الطلب)،
+     * ونسكّروا نافذة الشركة لو طلعت بعدها، باش ما تقعدش قدامه. grace: قداش نستنوا نافذة لو ما فيش شي ظاهر.
+     */
+    public static void drain(Runnable then, long grace, long max) { close(then, max, true, grace); }
+
+    private static void close(Runnable then, long max, boolean press, long grace) {
+        stopClosing();
+        final long t0 = SystemClock.elapsedRealtime();
+        final long[] gone = {0};
+        final boolean[] seen = {!press};
+        final long[] pressed = {0};
+        closeTick = new Runnable() {
+            @Override public void run() {
+                if (closeTick != this) return;
+                GuardService s = GuardService.self;
+                long now = SystemClock.elapsedRealtime();
+                Win w = s == null ? null : find(s, true);
+                if (w != null) {
+                    seen[0] = true;
+                    gone[0] = 0;
+                    if (press && w.close != null && now - pressed[0] > 500) { pressed[0] = now; click(s, w.close); closes++; }
+                } else if (gone[0] == 0) gone[0] = now;
+                // مختفية مرتين ورا بعض: صح تسكّرت (ومع الإيقاف نستنوا شوية، نافذة الشركة ممكن تطلع بعد الإلغاء)
+                boolean done = gone[0] > 0 && (seen[0] ? now - gone[0] >= (press ? 700 : 80) : now - t0 >= grace);
+                if (done || now - t0 >= max || s == null) { closeTick = null; then.run(); return; }
+                h.postDelayed(this, 40);
+            }
+        };
+        GuardService s = GuardService.self;
+        if (s != null) s.listen();
+        h.post(closeTick);
+    }
 
     private static final Runnable pollR = UssdWin::poll;
 
@@ -99,8 +182,17 @@ public final class UssdWin {
         String text = String.join("\n", w.lines).trim();
         String sig = text + "|" + (w.input != null);
         if (sig.equals(lastSig)) return;
+        if (sig.equals(typedSig) && SystemClock.elapsedRealtime() - lastAction < 2500) return;   // مازالت النافذة اللي كتبنا فيها
+        typedSig = null;
         lastSig = sig;
+        answered();
         s.ussdCover(900);
+        Chooser ch = chooser;
+        if (w.input != null && w.send != null && replay.isEmpty() && ch != null) {
+            // الخيار اللي نبوه في القائمة اللي قدامنا: نكتبوه فيها على طول، بلا ما نسكّروها ونعاودوا نطلبوا الكود
+            String p = ch.pick(text);
+            if (p != null) replay.add(p);
+        }
         if (w.input != null && w.send != null && !replay.isEmpty()) {
             String p = replay.remove(0);
             int bar = p.indexOf('|');
@@ -109,6 +201,7 @@ public final class UssdWin {
             if (want != null && !hasOption(text, n, want)) {
                 // القائمة تغيّرت عن اللي اخترت منها: ما نكتبوش رقم ممكن يختار حاجة ثانية
                 pending = null;
+                chooser = null;
                 replay.clear();
                 if (w.close != null) { click(s, w.close); closes++; }
                 else s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK);
@@ -121,12 +214,14 @@ public final class UssdWin {
             w.input.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, a);
             typed.add(n);
             lastAction = SystemClock.elapsedRealtime();
-            h.postDelayed(() -> { click(s, w.send); lastAction = SystemClock.elapsedRealtime(); lastSig = null; }, 120);
+            typedSig = sig;
+            h.postDelayed(() -> { if (pending == null) return; click(s, w.send); lastAction = SystemClock.elapsedRealtime(); lastSig = null; asked(); }, 120);
             return;
         }
         if (text.isEmpty()) return;
         reads++;
         pending = null;
+        chooser = null;
         replay.clear();
         // نسكّروا النافذة (إلغاء ولا موافق) باش ما تقعدش قدامك
         if (w.close != null) { click(s, w.close); closes++; }
@@ -135,7 +230,10 @@ public final class UssdWin {
         g.got(text, w.input != null);
     }
 
-    private static Win find(GuardService s) {
+    private static Win find(GuardService s) { return find(s, false); }
+
+    /** waitToo: حتى نافذة «جارٍ تشغيل رمز USSD» تتحسب (وقت نستنوا التسكير ولا نوقفوا). */
+    private static Win find(GuardService s, boolean waitToo) {
         List<AccessibilityWindowInfo> ws;
         try { ws = s.getWindows(); } catch (RuntimeException e) { return null; }
         for (AccessibilityWindowInfo wi : ws) {
@@ -150,7 +248,7 @@ public final class UssdWin {
             Win w = new Win();
             walk(r, w, 0);
             // «جارٍ تشغيل رمز USSD…»: نافذة انتظار بزر إلغاء، ما نلمسوهاش (الإلغاء يوقف الطلب)
-            if (w.progress || waiting(w)) continue;
+            if (w.progress || waiting(w)) { if (waitToo && (phone || own)) return w; continue; }
             // نافذة الشركة: خانة رد وزر إرسال، ولا رسالة من تطبيق الهاتف بزر موافق/إلغاء
             boolean menu = w.input != null && w.send != null;
             boolean msg = (phone || own) && w.close != null && !w.lines.isEmpty();

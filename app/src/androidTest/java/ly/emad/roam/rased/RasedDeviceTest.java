@@ -1104,6 +1104,7 @@ public class RasedDeviceTest {
         replies.put("*000#", "1. الباقات\n2. الحصة الحالية\n3. نت لغيرك");
         ly.emad.roam.FakeUssdActivity.second.put("*000#", "1. الباقات\n2. نت لغيرك\n3. الحصة الحالية");
         Store.forget(ctx, "s2", Codes.DATA);
+        Ussd.sameWindow = false;     // الطريقة البديلة (نعاودوا نطلبوا الكود): هي اللي ممكن القائمة تتغيّر فيها
         try {
             companyWindowOn();
             ly.emad.roam.FakeUssdActivity.second.put("*000#", "1. الباقات\n2. نت لغيرك\n3. الحصة الحالية");
@@ -1120,6 +1121,7 @@ public class RasedDeviceTest {
                 assertFalse(visited("*000#|3"));
             }
         } finally {
+            Ussd.sameWindow = true;
             companyWindowOff();
             replies.put("*000*0#", keep);
             replies.remove("*000#");
@@ -1366,5 +1368,376 @@ public class RasedDeviceTest {
             replies.remove("*140#");
             Store.resetCodes(ctx, Codes.MADAR);
         }
+    }
+
+    // ------------------------------------------------------------------ 1.28: الحلقة الذهبية والقراية الأسرع (كل الأرقام وهمية)
+
+    static ly.emad.roam.BalanceCover cover() { return ly.emad.roam.GuardService.self.balance(); }
+
+    static String coverText() {
+        AtomicReference<String> t = new AtomicReference<>("");
+        ins.runOnMainSync(() -> t.set(cover().textForTest()));
+        return t.get();
+    }
+
+    static boolean coverUp() {
+        AtomicReference<Boolean> t = new AtomicReference<>(false);
+        ins.runOnMainSync(() -> t.set(cover().visible()));
+        return t.get();
+    }
+
+    static String waitCover(String want, long ms) {
+        long end = SystemClock.uptimeMillis() + ms;
+        String t = "";
+        while (SystemClock.uptimeMillis() < end) {
+            t = coverText();
+            if (t.contains(want)) return t;
+            SystemClock.sleep(40);
+        }
+        throw new AssertionError("الغطاء ما كتبش «" + want + "»، فيه: " + t);
+    }
+
+    static void waitCoverGone(long ms) {
+        long end = SystemClock.uptimeMillis() + ms;
+        while (coverUp() && SystemClock.uptimeMillis() < end) SystemClock.sleep(50);
+        assertFalse("الغطاء ما انشالش: " + coverText(), coverUp());
+    }
+
+    /** لمسة حقيقية على زر «إيقاف» (مش performClick): الغطاء لازم يوصل اللمس للزر. */
+    static void tapStop() {
+        int[] p = null;
+        long end = SystemClock.uptimeMillis() + 5000;
+        while (p == null && SystemClock.uptimeMillis() < end) {
+            AtomicReference<int[]> r = new AtomicReference<>();
+            ins.runOnMainSync(() -> r.set(cover().stopCenterForTest()));
+            p = r.get();
+            if (p == null) SystemClock.sleep(50);
+        }
+        assertNotNull("زر «إيقاف» مش ظاهر", p);
+        android.util.DisplayMetrics m = new android.util.DisplayMetrics();
+        ctx.getSystemService(android.view.WindowManager.class).getDefaultDisplay().getRealMetrics(m);
+        assertTrue("«إيقاف» تحت، قريب من الإبهام", p[1] > m.heightPixels * 0.8);
+        long t = SystemClock.uptimeMillis();
+        for (int a : new int[]{android.view.MotionEvent.ACTION_DOWN, android.view.MotionEvent.ACTION_UP}) {
+            android.view.MotionEvent e = android.view.MotionEvent.obtain(t, SystemClock.uptimeMillis(), a, p[0], p[1], 0);
+            e.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
+            assertTrue(ui.injectInputEvent(e, true));
+            e.recycle();
+        }
+    }
+
+    interface Body { void run(ActivityScenario<RasedActivity> s) throws Exception; }
+
+    /** شاشة رصيد مفتوحة ونافذة الشركة شغالة، وما ينطلب شي لين نضغطوا ↻. */
+    static void reading(Body b) {
+        String keep1 = replies.get("*121*1#");
+        replies.put("*121*1#", "رصيدك 9.350 د.ل صالح حتى " + date(40));
+        Store.forget(ctx, "s3", Codes.BAL);
+        RasedActivity.autoOnOpenForTest = false;
+        try {
+            companyWindowOn();
+            waitIdle();
+            try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
+                waitCoverGone(5000);
+                Ussd.sent.clear();
+                ly.emad.roam.UssdWin.typed.clear();
+                ly.emad.roam.FakeUssdActivity.visited.clear();
+                waitView(s, "line.refresh.s3", 8000);
+                b.run(s);
+            }
+        } catch (Exception e) {
+            throw new AssertionError(e);
+        } finally {
+            Ussd.fakeDelay = 250;
+            Ussd.TIMEOUT_MS = 35_000;
+            Ussd.fakeAirplane = false;
+            ly.emad.roam.BalanceCover.SLOW_MS = 10_000;
+            ly.emad.roam.BalanceCover.STUCK_MS = 180_000;
+            ly.emad.roam.BalanceCover.forceAnim = null;
+            RasedActivity.autoOnOpenForTest = true;
+            waitIdle();
+            companyWindowOff();
+            replies.put("*121*1#", keep1);
+            Store.forget(ctx, "s3", Codes.BAL);
+        }
+    }
+
+    static int count(String x) {
+        int n = 0;
+        synchronized (Ussd.sent) { for (String y : Ussd.sent) if (y.equals(x)) n++; }
+        return n;
+    }
+
+    /** الرصيد من قائمة *121#: يكتب 1 في نفس النافذة، والكود ينطلب مرة وحدة بس (كان ينطلب مرتين). */
+    @Test public void t50_menuPickedInTheSameWindow() {
+        reading(s -> {
+            ly.emad.roam.FakeUssdActivity.progressFirst = true;
+            click(s, "line.refresh.s3");
+            waitRefreshDone("s3");
+            waitText(s, "line.balance.s3", "9.350", 8000);
+            assertEquals("*121# مرة وحدة: " + Ussd.sent, 1, count("3|*121#"));
+            assertEquals(List.of("1"), typed());
+            assertTrue(sent("3|*121# > 1"));
+            assertEquals("ما لمسش «جارٍ تشغيل»", 0, ly.emad.roam.FakeUssdActivity.progressCancelled);
+        });
+    }
+
+    /** نفس النافذة ما نفعتش (خطأ شبكة): يعاود يطلب الكود ويكتب نفس الخيار، والرصيد يوصل. */
+    @Test public void t51_sameWindowFailsThenDialsAgain() {
+        reading(s -> {
+            ly.emad.roam.FakeUssdActivity.tree.put("*121#|1", "خطأ في الاتصال أو رمز MMI غير صالح.");
+            ly.emad.roam.FakeUssdActivity.second.put("*121#|1", "رصيدك 9.350 د.ل");
+            click(s, "line.refresh.s3");
+            waitRefreshDone("s3");
+            waitText(s, "line.balance.s3", "9.350", 8000);
+            assertEquals("انطلب مرتين: " + Ussd.sent, 2, count("3|*121#") + count("3|*121# > 1") - 1);
+            assertEquals(List.of("1", "1"), typed());
+        });
+    }
+
+    /** كود انطلب بسرعة ورا اللي قبله والشبكة ردت بخطأ MMI: يعاوده مرة وحدة، والرقم يوصل. */
+    @Test public void t52_tooFastCodeIsRetriedOnce() {
+        reading(s -> {
+            ly.emad.roam.FakeUssdActivity.tree.put("*222#", "خطأ في الاتصال أو رمز MMI غير صالح.");
+            ly.emad.roam.FakeUssdActivity.second.put("*222#", "الرصيد المتبقي من باقتك 1.1GB صالحة حتى " + date(12));
+            click(s, "line.refresh.s3");
+            waitRefreshDone("s3");
+            waitText(s, "line.data.s3", "1.1", 8000);
+            assertEquals(2, count("3|*222#"));
+        });
+    }
+
+    /** الحلقة: اسم الشركة، شن ينطلب، كل رقم ينزل قبل ما يكمل الباقي، وفي الآخر الوقت مقسوم. وبخط تجوال. */
+    @Test public void t53_coverShowsEachValueAsItIsRead() {
+        reading(s -> {
+            Ussd.fakeDelay = 1500;
+            click(s, "line.refresh.s3");
+            String a = waitCover("نطلبوا الرصيد…", 8000);
+            assertTrue(a, a.contains("حارس يقرا رصيد خطوطك") && a.contains("ليبيانا") && a.contains("1 من 3"));
+            assertFalse("الاسم حارس مش إدارة", a.contains("إدارة"));
+            assertFalse("مازال ما انقراش شي", a.contains("9.350"));
+            shot("53-1-start");
+            String m = waitCover("نطلبوا الإنترنت الباقي…", 20000);
+            assertTrue("الرصيد نزل قبل ما يكمل الباقي: " + m, m.contains("الرصيد=9.350 د.ل") && m.contains("الصلاحية=") && m.contains("2 من 3"));
+            assertFalse(m, m.contains("الدقايق="));
+            shot("53-2-landed");
+            AtomicReference<Typeface[]> f = new AtomicReference<>();
+            ins.runOnMainSync(() -> f.set(cover().fontsForTest()));
+            assertEquals("تجوال العريض", ctx.getResources().getFont(ly.emad.roam.R.font.tajawal_bold), f.get()[0]);
+            assertEquals("تجوال", ctx.getResources().getFont(ly.emad.roam.R.font.tajawal_medium), f.get()[1]);
+            String z = waitCover("خذت", 20000);
+            assertTrue(z, z.contains("رد الشركة") && z.contains("· حارس "));
+            assertTrue(z, z.contains("الإنترنت الباقي=1.1 ق.ب") && z.contains("الدقايق=140 دقيقة · 50 رسالة"));
+            Bitmap b = ui.takeScreenshot();
+            save(b, "53-3-done");
+            waitCoverGone(5000);
+            // نفس الوقت مكتوب في الكرت، والمجموع يطلع صح
+            String t = waitText(s, "line.took.s3", "خذت", 5000);
+            java.util.regex.Matcher x = java.util.regex.Pattern.compile("خذت ([\\d.]+) ث · رد الشركة ([\\d.]+) ث · حارس ([\\d.]+) ث").matcher(t);
+            assertTrue(t, x.find());
+            assertEquals(Double.parseDouble(x.group(1)), Double.parseDouble(x.group(2)) + Double.parseDouble(x.group(3)), 0.051);
+            assertTrue("3 أكواد وكل رد 1.5 ث على الأقل: " + t, Double.parseDouble(x.group(2)) >= 4.5);
+        });
+    }
+
+    static void save(Bitmap b, String name) {
+        if (b == null) return;
+        File dir = new File(ctx.getExternalFilesDir(null), "shots");
+        dir.mkdirs();
+        try (FileOutputStream o = new FileOutputStream(new File(dir, name + ".png"))) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
+        catch (Exception e) { Log.w(T, "save", e); }
+    }
+
+    /** وقتنا نحنا (من غير رد الشركة) أقل من 4.5 ثانية اللي كانت ثابتة قبل، في قراءة 3 أكواد فيها قائمة. */
+    @Test public void t54_ourShareIsShorterThanTheOldFixedWaits() {
+        reading(s -> {
+            click(s, "line.refresh.s3");
+            waitRefreshDone("s3");
+            Store.Snap n = Store.snap(ctx, "s3");
+            Log.i(T, "BENCH read took=" + n.tookMs + " operator=" + n.opMs + " app=" + (n.tookMs - n.opMs));
+            assertTrue("انقاس", n.tookMs > 0 && n.opMs > 0 && n.opMs <= n.tookMs);
+            assertTrue("وقت حارس " + (n.tookMs - n.opMs), n.tookMs - n.opMs < 4500);
+        });
+    }
+
+    /** الشركة تأخرت: برتقالي «الشبكة بطيئة»، ولما ترد يرجع ذهبي ويكمل. */
+    @Test public void t55_slowNetworkTurnsOrangeThenRecovers() {
+        reading(s -> {
+            ly.emad.roam.BalanceCover.SLOW_MS = 1200;
+            Ussd.fakeDelay = 3500;
+            click(s, "line.refresh.s3");
+            waitCover("الشبكة بطيئة · نستنوا رد ليبيانا", 8000);
+            assertEquals(1, cover().state());
+            shot("55-slow");
+            Ussd.fakeDelay = 250;
+            waitCover("خذت", 30000);
+            assertEquals(2, cover().state());
+            waitCoverGone(5000);
+        });
+    }
+
+    /** الشركة ما ردتش: علامة حمرا بالسبب، وآخر قراية تقعد في الكرت، وما يعلقش. */
+    @Test public void t56_noReplyIsRedAndKeepsLastReading() {
+        reading(s -> {
+            click(s, "line.refresh.s3");
+            waitRefreshDone("s3");
+            waitCoverGone(5000);
+            long old = Store.snap(ctx, "s3").at;
+            Ussd.TIMEOUT_MS = 2000;
+            Ussd.fakeDelay = 600_000;
+            waitView(s, "line.refresh.s3", 8000);
+            click(s, "line.refresh.s3");
+            String t = waitCover("الشركة ما ردتش", 40000);
+            assertTrue(t, t.contains("آخر قراية تقعد"));
+            assertEquals(3, cover().state());
+            save(ui.takeScreenshot(), "56-no-reply");
+            waitCoverGone(5000);
+            assertEquals("وقت آخر قراية ما تبدلش", old, Store.snap(ctx, "s3").at);
+            assertTrue(waitText(s, "line.balance.s3", "9.350", 8000).contains("9.350"));
+            assertTrue(waitText(s, "line.error.s3", "ما ردتش", 8000).contains("آخر قراية"));
+        });
+    }
+
+    /** «إيقاف» بلمسة حقيقية وسط الطلب: «جارٍ تشغيل» تتلغى، ما ينطلب حتى كود بعدها، والتحديث الجاي يخدم. */
+    @Test public void t57_stopMidwayCancelsAndNothingElseIsDialed() {
+        reading(s -> {
+            ly.emad.roam.FakeUssdActivity.progressFirst = true;
+            click(s, "line.refresh.s3");
+            waitCover("نطلبوا الإنترنت الباقي…", 20000);
+            long end = SystemClock.uptimeMillis() + 5000;
+            while (!sent("3|*222#") && SystemClock.uptimeMillis() < end) SystemClock.sleep(20);
+            SystemClock.sleep(700);          // نافذة «جارٍ تشغيل» قدامنا توا
+            tapStop();
+            waitCover(Ussd.STOPPED, 3000);
+            save(ui.takeScreenshot(), "57-stopped");
+            waitCoverGone(4000);
+            waitIdle();
+            assertTrue("نافذة الشركة تلغت", ly.emad.roam.FakeUssdActivity.progressCancelled >= 1);
+            assertFalse("كود الدقايق ما انطلبش: " + Ussd.sent, sent("3|*131#"));
+            assertTrue(waitText(s, "line.error.s3", Ussd.STOPPED, 5000), true);
+            assertTrue("اللي انقرا قبل الإيقاف يقعد", text(s, "line.balance.s3").contains("9.350"));
+            // نافذة الشركة ما قعدتش قدامه: شاشة رصيد هي اللي فوق
+            assertTrue(shell("dumpsys activity activities").replace("\n", " ").matches(".*(topResumedActivity|mResumedActivity|ResumedActivity)[^}]*RasedActivity.*"));
+            ly.emad.roam.FakeUssdActivity.progressFirst = false;
+            waitView(s, "line.refresh.s3", 8000);
+            click(s, "line.refresh.s3");
+            waitRefreshDone("s3");
+            assertEquals("", Store.snap(ctx, "s3").error);
+        });
+    }
+
+    /** «إيقاف» وسط «تحديث الكل»: الخط الثاني ما ينطلبش. */
+    @Test public void t58_stopInRefreshAllSkipsTheOtherLine() {
+        reading(s -> {
+            Ussd.fakeDelay = 1500;
+            click(s, "btn.refresh");
+            waitCover("نطلبوا الرصيد…", 8000);
+            tapStop();
+            waitCoverGone(6000);
+            waitIdle();
+            SystemClock.sleep(1500);
+            assertFalse("خط المدار ما انطلبش: " + Ussd.sent, sentAny("2|"));
+            assertNotNull("زر التحديث رجع", find(s, "line.refresh.s2"));
+        });
+    }
+
+    /** البطارية: الحلقة ترسم وهي ظاهرة بس، وتوقف أول ما تنشال. ولو الحركة مطفية في الجوال ما تتحركش أصلا. */
+    @Test public void t59_drawsOnlyWhileVisibleAndRespectsMotionSetting() {
+        reading(s -> {
+            Ussd.fakeDelay = 2500;
+            ly.emad.roam.BalanceCover.forceAnim = true;
+            click(s, "line.refresh.s3");
+            waitCover("نطلبوا الرصيد…", 8000);
+            int f0 = ly.emad.roam.BalanceCover.frames;
+            SystemClock.sleep(1500);
+            int f1 = ly.emad.roam.BalanceCover.frames;
+            assertTrue("تتحرك وهي ظاهرة: " + (f1 - f0), f1 - f0 >= 5);
+            waitRefreshDone("s3");
+            waitCoverGone(5000);
+            int f2 = ly.emad.roam.BalanceCover.frames;
+            SystemClock.sleep(2000);
+            assertEquals("بعد ما انشالت: ولا رسمة", f2, ly.emad.roam.BalanceCover.frames);
+            ly.emad.roam.BalanceCover.forceAnim = false;
+            waitView(s, "line.refresh.s3", 8000);
+            click(s, "line.refresh.s3");
+            waitCover("نطلبوا الرصيد…", 8000);
+            SystemClock.sleep(300);
+            int f3 = ly.emad.roam.BalanceCover.frames;
+            SystemClock.sleep(1500);
+            assertTrue("الحركة مطفية: ثابتة " + (ly.emad.roam.BalanceCover.frames - f3), ly.emad.roam.BalanceCover.frames - f3 <= 2);
+            waitRefreshDone("s3");
+        });
+    }
+
+    /** خطين من نفس الشركة: الغطاء يكتب اسم الخط، وكل كود يمشي من شريحته، والخط اللي خلص يقعد في سطر. */
+    @Test public void t60_twoLinesSameOperatorAreNamed() {
+        List<Lines.Line> keep = Lines.fake;
+        Lines.fake = new ArrayList<>(Arrays.asList(
+                line(3, Codes.LIBYANA, "شغل", "0920000002", false),
+                line(4, Codes.LIBYANA, "الحوش", "0920000003", false)));
+        try {
+            reading(s -> {
+                Ussd.fakeDelay = 900;
+                click(s, "btn.refresh");
+                String a = waitCover("شغل", 8000);
+                assertTrue(a, a.contains("ليبيانا"));
+                String b = waitCover("الحوش", 40000);
+                assertTrue("الخط الأول في سطر واحد: " + b, b.contains("شغل=9.350 د.ل · 1.1 ق.ب"));
+                shot("60-two-lines");
+                waitCover("خذت", 40000);
+                waitRefreshDone("s4");
+                for (String c : new String[]{"*121#", "*222#", "*131#"}) { assertEquals(1, count("3|" + c)); assertEquals(1, count("4|" + c)); }
+                waitCoverGone(5000);
+            });
+        } finally { Lines.fake = keep; }
+    }
+
+    /** الغطاء علق بلا أي تحديث: ينشال وحده والقراءة توقف، وما يقعدش فوق الشاشة. */
+    @Test public void t61_stuckCoverRemovesItself() {
+        reading(s -> {
+            ly.emad.roam.BalanceCover.STUCK_MS = 1500;
+            Ussd.fakeDelay = 600_000;
+            click(s, "line.refresh.s3");
+            waitCover("نطلبوا الرصيد…", 8000);
+            waitCoverGone(5000);
+            waitRefreshDone("s3");
+            assertFalse(ly.emad.roam.GuardService.self.ussdHeld());
+            assertFalse(sent("3|*222#"));
+        });
+    }
+
+    /** وضع الطيران والجوال مقفول: السبب يبان في الغطاء على طول، وما ينطلب شي. */
+    @Test public void t62_airplaneAndLockedSayWhyAtOnce() {
+        reading(s -> {
+            Ussd.fakeAirplane = true;
+            click(s, "line.refresh.s3");
+            waitCover(Ussd.AIRPLANE, 5000);
+            waitCoverGone(5000);
+            Ussd.fakeAirplane = false;
+            Ussd.fakeLocked = true;
+            waitView(s, "line.refresh.s3", 8000);
+            click(s, "line.refresh.s3");
+            waitCover("الجوال مقفول", 5000);
+            waitCoverGone(5000);
+            assertTrue("ما انطلبش شي: " + Ussd.sent, Ussd.sent.isEmpty());
+            assertTrue(ly.emad.roam.FakeUssdActivity.visited.isEmpty());
+        });
+    }
+
+    /** بدت عملية قفل وحارس يقرا: القراءة توقف وغطاها ينشال على طول، باش ما يغطيش على شاشة القفل. */
+    @Test public void t63_lockOperationDropsTheReading() {
+        reading(s -> {
+            Ussd.fakeDelay = 2500;
+            click(s, "line.refresh.s3");
+            waitCover("نطلبوا الرصيد…", 8000);
+            java.lang.reflect.Method m = ly.emad.roam.GuardService.class.getDeclaredMethod("dropRead");
+            m.setAccessible(true);
+            AtomicReference<Exception> bad = new AtomicReference<>();
+            ins.runOnMainSync(() -> { try { m.invoke(ly.emad.roam.GuardService.self); } catch (Exception e) { bad.set(e); } });
+            assertNull(bad.get());
+            assertFalse(coverUp());
+            waitRefreshDone("s3");
+            assertFalse(sent("3|*222#"));
+        });
     }
 }

@@ -92,10 +92,11 @@ jobs:
             adb install -r "$(find apks -name app-debug-androidTest.apk)"
             adb logcat -c; (adb logcat -s RoamTest:E RoamTest:I RasedTest:I Rased:W AndroidRuntime:E > logcat.txt &)
             adb shell am instrument -w -r -e numShards 3 -e shardIndex ${{ matrix.shard }} ly.emad.roam.test/androidx.test.runner.AndroidJUnitRunner > inst.txt 2>&1 || true
+            adb pull /sdcard/Android/data/ly.emad.roam/files/shots shots || true
             python3 .github/tools/inst-summary.py inst.txt
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: "device-${{ matrix.shard }}", path: "inst.txt\nlogcat.txt", if-no-files-found: ignore }
+        with: { name: "device-${{ matrix.shard }}", path: "inst.txt\nlogcat.txt\nshots/*.png", if-no-files-found: ignore }
 
   # البطارية: 3 دقايق في الخلفية والشاشة مطفية، ويفشل لو يصرف أكثر من النسخة اللي قبله
   battery:
