@@ -30,6 +30,22 @@ def ytdlp(u):
 def nd(html):
     m = re.search(rb'<script id="__NEXT_DATA__" type="application/json">(.*?)</script>', html, re.S)
     return json.loads(m.group(1)) if m else None
+def rsc(html):
+    """صفحات سناب الجديدة (App Router): البيانات في self.__next_f.push، مش __NEXT_DATA__. نجمعوها ونطلعوا القصة."""
+    parts = re.findall(rb'self\.__next_f\.push\(\[1,"(.*?)"\]\)</script>', html, re.S)
+    txt = "".join(json.loads('"' + p.decode("utf-8", "replace") + '"') for p in parts if True)
+    print(f"  rsc chunks={len(parts)} chars={len(txt)} snapId={txt.count('snapId')} mediaUrl={txt.count('mediaUrl')} snapList={txt.count('snapList')} sc-cdn={txt.count('sc-cdn.net')} video-tags={html.count(b'<video')}")
+    i = txt.find('"snapList"')
+    if i >= 0: print("  around snapList:", txt[i:i+700].replace("\n", " "))
+    # نلقوا كائن فيه "story" ونفكوه
+    for key in ('"story":', '"pageProps":', '"userProfile":'):
+        j = txt.find(key); print(f"  key {key} at {j}")
+    m = re.search(r'"snapList":(\[.*?\])\s*,\s*"', txt, re.S)
+    if m:
+        try:
+            snaps = json.loads(m.group(1)); return {"props": {"pageProps": {"story": {"snapList": snaps}}}}
+        except Exception as e: print("  snapList json fail", e)
+    return None
 def walk(o, path=""):
     if isinstance(o, dict):
         for k, v in o.items(): yield from walk(v, f"{path}.{k}")
@@ -42,6 +58,7 @@ done_add = False
 for u in users:
     st, final, ct, body = get(f"https://www.snapchat.com/@{u}")
     d = nd(body) if st == 200 else None
+    if st == 200 and not d: d = rsc(body)
     print(f"\n=== @{u}: status={st} final={final} next_data={'yes' if d else 'no'} bytes={len(body)} body={body[:60]!r}")
     if not d: continue
     pp = d.get("props", {}).get("pageProps", {})
