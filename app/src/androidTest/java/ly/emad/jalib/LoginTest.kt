@@ -21,13 +21,19 @@ class LoginTest : TestKit("login") {
     private fun airplane(on: Boolean) = sh("cmd connectivity airplane-mode ${if (on) "enable" else "disable"}")
 
     private fun loginLink() = dev.findObject(By.text(java.util.regex.Pattern.compile("(?i)\\s*log ?in\\s*")))
+    // خانات الدخول الحقيقية: من شجرة الشاشة أو من الصفحة نفسها (خانات كتابة باينة)
+    private fun inputs() = LoginProbe.js.split("|").getOrNull(3)?.toIntOrNull() ?: 0
     private fun fieldsAppear(ms: Long, what: String) {
-        val t0 = System.currentTimeMillis(); var tapped = false
-        until(ms, what) {
-            // لو إنستقرام فتح الرئيسية بدل صفحة الدخول: نضغطوا Log in فيها
-            if (!tapped && LoginProbe.visible && webFields() == 0 && System.currentTimeMillis() - t0 > 15000) loginLink()?.let { tapped = true; it.click(); note("home page: tapped Log in") }
-            webFields() >= 2
+        val t0 = System.currentTimeMillis(); var tapped = false; var opened = false; var lastJs = ""
+        until(ms, "$what (js=${LoginProbe.js})") {
+            if (LoginProbe.js != lastJs) { lastJs = LoginProbe.js; note("page: ${lastJs.take(300)}") }
+            val waited = System.currentTimeMillis() - t0
+            // لو إنستقرام فتح الرئيسية بدل صفحة الدخول: نضغطوا Log in فيها، ولو ما لقيناهاش نفتحوا صفحة الدخول نفسها
+            if (!tapped && LoginProbe.visible && inputs() < 2 && waited > 15000) loginLink()?.let { tapped = true; it.click(); note("home page: tapped Log in") }
+            if (!opened && LoginProbe.visible && inputs() < 2 && waited > 40000) { opened = true; LoginProbe.open?.invoke("https://www.instagram.com/accounts/login/"); note("opened the login page directly") }
+            webFields() >= 2 || inputs() >= 2
         }
+        note("fields: tree=${webFields()} page=${inputs()}")
     }
 
     @Test fun slowLogin() {

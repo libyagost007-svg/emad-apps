@@ -425,13 +425,15 @@ object Cookies {
 }
 
 /** للاختبار: حالة صفحة الدخول (تحميل، بانت، نسبة، فشل). */
-object LoginProbe { @Volatile var loading = false; @Volatile var visible = false; @Volatile var progress = 0; @Volatile var failed: String? = null; @Volatile var kb = 0L; @Volatile var js = "" }
+object LoginProbe { @Volatile var loading = false; @Volatile var visible = false; @Volatile var progress = 0; @Volatile var failed: String? = null; @Volatile var kb = 0L; @Volatile var js = ""; @Volatile var open: ((String) -> Unit)? = null }
 
-/** كم عنصر تضغطه باين فعلاً في الصفحة | كم عنصر في الكل | طول النص الباين. */
+/** كم عنصر تضغطه باين فعلاً في الصفحة | كم عنصر في الكل | طول النص | خانات كتابة باينة | الرابط | أسماء أزرار (للاختبار). */
 private const val READY_JS = "(function(){var a=document.querySelectorAll('input,button,a[href],[role=button]'),v=0;" +
     "for(var i=0;i<a.length;i++){var e=a[i],r=e.getBoundingClientRect(),st=getComputedStyle(e);" +
     "if(r.width>8&&r.height>8&&r.bottom>0&&r.top<innerHeight&&st.visibility!='hidden'&&st.display!='none'&&st.opacity!='0')v++}" +
-    "return v+'|'+a.length+'|'+(document.body?document.body.innerText.trim().length:0)})()"
+    "var n=0,q=document.querySelectorAll('input');for(var k=0;k<q.length;k++){var f=q[k],g=f.getBoundingClientRect();if(g.width>8&&g.height>8&&/text|email|password|tel/.test(f.type||'text'))n++}" +
+    "var b=[];for(var j=0;j<a.length&&b.length<10;j++){var t=(a[j].innerText||a[j].getAttribute('aria-label')||'').trim();if(t)b.push(t.slice(0,18))}" +
+    "return v+'|'+a.length+'|'+(document.body?document.body.innerText.trim().length:0)+'|'+n+'|'+location.href.split('?')[0]+'|'+b.join(',')})()"
 
 /**
  * صفحة دخول الموقع داخل جالب. البيانات فوق، والأزرار تحت قريبة من الصبع. ترجع وحدها أول ما الدخول يكمل.
@@ -466,8 +468,8 @@ fun LoginPage(s: Site, why: String? = null, onDone: (Boolean) -> Unit) {
             kotlinx.coroutines.delay(1500)
             if (s.auth != null && Cookies.loggedIn(s) && Cookies.capture(c, s)) finish(true)
             elapsed = ((System.currentTimeMillis() - started) / 1000).toInt()
-            if (!visible && failed == null) {
-                kb = ((android.net.TrafficStats.getUidRxBytes(uid) - rx0) / 1024).coerceAtLeast(0)
+            if (!visible && failed == null) kb = ((android.net.TrafficStats.getUidRxBytes(uid) - rx0) / 1024).coerceAtLeast(0)
+            if (failed == null) {
                 // الصفحة جاهزة لما يكون فيها خانات أو أزرار حقيقية (الشعار الأبيض ما فيه شي)
                 // نعدّوا بس اللي باين فعلاً على الشاشة (الشعار الأبيض فيه عناصر مخفية)
                 web?.evaluateJavascript(READY_JS) { n -> val r = n?.trim('"') ?: ""; LoginProbe.js = r
@@ -523,7 +525,7 @@ fun LoginPage(s: Site, why: String? = null, onDone: (Boolean) -> Unit) {
                     web = null; failed = "crash"; return true
                 }
             }
-            started = System.currentTimeMillis(); loadUrl(s.login); web = this
+            started = System.currentTimeMillis(); loadUrl(s.login); web = this; LoginProbe.open = { u -> post { loadUrl(u) } }
         } }, Modifier.fillMaxSize())
         }
             // التحميل باين (الصفحة الثقيلة على نت بطيء تقعد بيضا)
@@ -568,7 +570,7 @@ fun LoginPage(s: Site, why: String? = null, onDone: (Boolean) -> Unit) {
             }
         }
     }
-    DisposableEffect(Unit) { onDispose { web?.destroy(); LoginProbe.loading = false; LoginProbe.visible = false } }
+    DisposableEffect(Unit) { onDispose { web?.destroy(); LoginProbe.loading = false; LoginProbe.visible = false; LoginProbe.open = null } }
 }
 
 @Composable
