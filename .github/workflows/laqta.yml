@@ -146,3 +146,53 @@ jobs:
           cat dev/files/log.txt || true; grep -E "AndroidRuntime|F DEBUG|F libc" dev/crash.txt | head -40 || true
           gzip -f dev/logcat.txt || true; [ $(stat -c %s dev/logcat.txt.gz) -lt 9000000 ] || rm -f dev/logcat.txt.gz; bash lab/push.sh ${{ matrix.part }} dev
           test "$(cat dev/code)" = 0
+
+  # battery: 3 minutes in the background with the screen off. The first release becomes the mark for the ones after it
+  battery:
+    name: البطارية (الخلفية والشاشة مطفية)
+    needs: emu
+    if: ${{ !contains(github.event.head_commit.message, '[part:') || contains(github.event.head_commit.message, 'battery') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: emu, path: a }
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: python3 .github/tools/battery-check.py measure a/app-shrunk.apk battery.json 180
+      - name: Not more than the previous release
+        env: { COMMIT_MSG: "${{ github.event.head_commit.message }}" }
+        run: |
+          cat battery-raw.txt || true; cat battery.json
+          python3 .github/tools/battery-check.py compare laqta-v battery.json
+      - uses: actions/upload-artifact@v4
+        with: { name: battery-json, path: "battery*.json\nbattery-note.txt", retention-days: 3, if-no-files-found: ignore }
+
+  release:
+    if: ${{ !contains(github.event.head_commit.message, '[part:') }}
+    needs: [build, device, battery]
+    runs-on: ubuntu-latest
+    env: { V: "${{ needs.build.outputs.v }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: phone, path: phone }
+      - uses: actions/download-artifact@v4
+        with: { name: battery-json, path: . }
+      - name: Publish release
+        run: |
+          cp "phone/out/Laqta-$V.apk" . ; KEY=$(cat phone/key-sha256.txt)
+          gh release delete "laqta-v$V" -y --cleanup-tag || true
+          gh release create "laqta-v$V" "Laqta-$V.apk" battery.json --target laqta --title "لقطة $V" --latest=false \
+            --notes "محرر صور وفيديو (ly.emad.laqta) يعمل كله داخل الهاتف. اجتاز اختبارات المنطق، والمحاكي (القص والتصدير، المعاينة، كتابة الكلام، الصور، الشاشات، الحالات الطارئة، النسخة المضغوطة) والبطارية. بصمة مفتاح التوقيع SHA-256: $KEY. ملف التثبيت: Laqta-$V.apk"
+          gh release view "laqta-v$V" --json assets --jq '.assets[]|[.name,.size]|@tsv'
