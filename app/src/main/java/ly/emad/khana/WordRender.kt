@@ -47,8 +47,11 @@ import kotlin.math.sqrt
  * ثم يضبط PdfFix مقاس كل صفحة ونص الحروف المركّبة. الصور تُرسم من ملف PDF نفسه، فالنتيجتان متطابقتان.
  */
 object WordRender {
-    /** pages: عدد الصفحات. replaced: خط غير موجود في الهاتف → الخط الذي حلّ محله. */
-    class Result(val pages: Int, val replaced: List<Pair<String, String>>)
+    /**
+     * pages: عدد الصفحات. replaced: خط غير موجود في الهاتف → الخط الذي حلّ محله.
+     * lost: عدد الصور والرسوم التي لا يعرضها الهاتف (EMF وWMF وTIFF ومخططات Word)، مكانها فارغ في الناتج.
+     */
+    class Result(val pages: Int, val replaced: List<Pair<String, String>>, val lost: Int = 0)
 
     sealed class Bad(msg: String) : Exception(msg) {
         class OldDoc : Bad("هذا ملف Word قديم (doc). احفظه بصيغة docx ثم أعد المحاولة")
@@ -69,6 +72,10 @@ object WordRender {
 
     /** تحويل واحد في كل مرة: صفحة ويب واحدة في الذاكرة. */
     private val one = Mutex()
+
+    /** زمن كل مرحلة، في النسخة التجريبية فقط. */
+    private var t0 = 0L
+    private fun mark(s: String) { if (BuildConfig.DEBUG) { android.util.Log.i("khana", "word $s +${System.currentTimeMillis() - t0} ms"); t0 = System.currentTimeMillis() } }
 
     /** يفحص الملف قبل أي عمل، ويرمي الخطأ المناسب. */
     fun check(docx: File) {
@@ -114,7 +121,7 @@ object WordRender {
         val raw = File(app.cacheDir, "word_${System.nanoTime()}.pdf"); var made = false
         try {
             val main = withContext(Dispatchers.IO) { check(docx); Fonts.init(app); ZipFile(docx).use { mainPart(it)!! } }
-            progress(1, 100)
+            progress(1, 100); t0 = System.currentTimeMillis()
             val zip = withContext(Dispatchers.IO) { ZipFile(docx) }
             val done = try { withContext(Dispatchers.Main) { web(app, zip, main, raw, progress) } } finally { withContext(NonCancellable + Dispatchers.IO) { zip.close() } }
             withContext(Dispatchers.IO) {
@@ -122,13 +129,14 @@ object WordRender {
                 try {
                     out.absoluteFile.parentFile?.mkdirs()
                     val pages = PdfFix.fix(raw, tmp, done.sizes)
+                    mark("fixed")
                     if (pages != done.sizes.size) throw Bad.Failed("pages $pages of ${done.sizes.size}")
                     coroutineContext.ensureActive(); made = true
                     if (!tmp.renameTo(out)) { tmp.copyTo(out, true) }
                 } finally { tmp.delete() }
             }
             progress(100, 100)
-            Result(done.sizes.size, done.replaced).also { made = false }
+            Result(done.sizes.size, done.replaced, done.lost).also { made = false }
         } catch (e: TimeoutCancellationException) { throw Bad.Failed("timeout")
         } catch (e: Bad) { throw e
         } catch (e: kotlinx.coroutines.CancellationException) { throw e
@@ -174,7 +182,7 @@ object WordRender {
     }
 
     /** sizes: عرض كل صفحة وارتفاعها بالنقاط. */
-    private class Laid(val sizes: List<FloatArray>, val replaced: List<Pair<String, String>>)
+    private class Laid(val sizes: List<FloatArray>, val replaced: List<Pair<String, String>>, val lost: Int)
 
     /** ما تناديه صفحة الويب. ينادى من خيط آخر. */
     private class Bridge(val laid: CompletableDeferred<JSONObject>, val step: (Int) -> Unit) {
@@ -220,6 +228,7 @@ object WordRender {
                 }
                 @Suppress("UNREACHABLE_CODE") error("")
             }
+            mark("laid")
             val a = o.getJSONArray("pages")
             val sizes = List(a.length()) { i -> a.getJSONArray(i).let { floatArrayOf(it.getDouble(0).toFloat(), it.getDouble(1).toFloat()) } }
             if (sizes.isEmpty()) throw Bad.Empty()
@@ -237,8 +246,9 @@ object WordRender {
                 })
                 withTimeout(120_000) { printed.await() }
             }
+            mark("printed")
             progress(94, 100)
-            return Laid(sizes, List(rep.length()) { i -> rep.getJSONArray(i).let { it.getString(0) to it.getString(1) } })
+            return Laid(sizes, List(rep.length()) { i -> rep.getJSONArray(i).let { it.getString(0) to it.getString(1) } }, o.optInt("lost"))
         } finally {
             cs.cancel(); w.stopLoading(); w.removeJavascriptInterface("Khana"); w.webViewClient = WebViewClient(); w.destroy()
         }

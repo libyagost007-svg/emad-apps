@@ -13,9 +13,11 @@ const kid = (e, n) => { if (e) for (let c = e.firstElementChild; c; c = c.nextEl
 const path = (e, ...ns) => { for (const n of ns) e = kid(e, n); return e; };
 const at = (e, n) => { if (!e) return null; const v = e.getAttribute('w:' + n); if (v !== null) return v; for (const a of e.attributes) if (a.localName === n) return a.value; return null; };
 const deep = (e, n) => { if (!e) return null; for (const x of e.getElementsByTagNameNS('*', n)) return x; return null; };
-const num = (v, d = 0) => { const f = parseFloat(v); return isNaN(f) ? d : f; };
+const num = (v, d = 0) => { const f = parseFloat(v); return isFinite(f) ? f : d; };
+/** أرقام الملفات التالفة تُحصر في ما يقبله Word. */
+const lim = (v, a, b) => Math.min(b, Math.max(a, v)), count = v => lim(Math.round(num(v)), 0, 63);
 /** قياس: بالعشرين من النقطة، أو بوحدة مكتوبة (12pt، 2cm). */
-const len = v => { if (v == null) return null; const m = /^(-?[\d.]+)(pt|cm|mm|in|pc|pi)$/.exec(v); return m ? m[1] * { pt: 20, cm: 566.929, mm: 56.6929, in: 1440, pc: 240, pi: 240 }[m[2]] * TW : num(v) * TW; };
+const len = v => { if (v == null) return null; const m = /^(-?[\d.]+)(pt|cm|mm|in|pc|pi)$/.exec(v); return lim(m ? num(m[1]) * { pt: 20, cm: 566.929, mm: 56.6929, in: 1440, pc: 240, pi: 240 }[m[2]] : num(v), -31680, 31680) * TW; };
 const on = (e, n) => { const c = kid(e, n); if (!c) return undefined; const v = at(c, 'val'); return !(v === '0' || v === 'false' || v === 'off' || v === 'none'); };
 const val = (e, n) => at(kid(e, n), 'val');
 const el = (t, c, css) => { const e = document.createElement(t); if (c) e.className = c; if (css) Object.assign(e.style, css); return e; };
@@ -175,8 +177,8 @@ const dark = h => { if (!h) return false; const [r, g, b] = rgb(h); return .299 
 const LINE = { single: 'solid', thick: 'solid', double: 'double', triple: 'double', dotted: 'dotted', dashed: 'dashed', dashSmallGap: 'dashed', dotDash: 'dashed', dotDotDash: 'dashed', wave: 'solid', inset: 'inset', outset: 'outset', threeDEmboss: 'ridge', threeDEngrave: 'groove' };
 /** حد واحد: {w,s,c,sp} أو null (بلا حد). */
 function edge(e) {
-  if (!e) return undefined; const v = at(e, 'val'); if (!v || v === 'nil' || v === 'none') return null; const s = LINE[v] || (/(thin|thick).*Gap/.test(v) ? 'double' : 'solid'); let w = Math.max(1, num(at(e, 'sz'), 4));
-  if (s === 'double') w = Math.max(3, /Gap/.test(v) ? w * 1.5 : w * 3); return { w, s, c: hex(at(e, 'color')) || '#000', sp: num(at(e, 'space')) * K };
+  if (!e) return undefined; const v = at(e, 'val'); if (!v || v === 'nil' || v === 'none') return null; const s = LINE[v] || (/(thin|thick).*Gap/.test(v) ? 'double' : 'solid'); let w = lim(num(at(e, 'sz'), 4), 1, 96);
+  if (s === 'double') w = Math.max(3, /Gap/.test(v) ? w * 1.5 : w * 3); return { w, s, c: hex(at(e, 'color')) || '#000', sp: lim(num(at(e, 'space')), 0, 31) * K };
 }
 function edges(e) { if (!e) return undefined; const o = {}; for (const c of kids(e)) { const n = { start: 'left', end: 'right' }[c.localName] || c.localName; o[n] = edge(c); } return o; }
 const css = b => b ? `${b.w}px ${b.s} ${b.c}` : 'none';
@@ -190,7 +192,7 @@ function rPr(e) {
       case 'rStyle': o.style = v; break;
       case 'rFonts': { const f = {}; const g = (k, t) => { const x = themeFont(at(c, t)) || at(c, k); if (x) f[k] = x; }; g('ascii', 'asciiTheme'); g('hAnsi', 'hAnsiTheme'); g('cs', 'cstheme'); o.fonts = f; break; }
       case 'b': case 'bCs': case 'i': case 'iCs': case 'strike': case 'dstrike': case 'caps': case 'smallCaps': case 'vanish': case 'rtl': case 'cs': o[c.localName] = on(e, c.localName); break;
-      case 'sz': case 'szCs': o[c.localName] = /pt$/.test(v) ? parseFloat(v) * 2 : num(v, 20); break;
+      case 'sz': case 'szCs': o[c.localName] = lim(/pt$/.test(v) ? parseFloat(v) * 2 : num(v, 20), 2, 3276); break;
       case 'color': o.color = v === 'auto' ? null : hex(v); break;
       case 'u': o.u = v || 'single'; o.uc = hex(at(c, 'color')); break;
       case 'highlight': o.hl = HL[v] || null; break;
@@ -198,7 +200,7 @@ function rPr(e) {
       case 'vertAlign': o.vert = v; break;
       case 'position': o.pos = num(v) * HP; break;
       case 'spacing': o.sp = len(v); break;
-      case 'w': o.w = num(v, 100) / 100; break;
+      case 'w': o.w = lim(num(v, 100), 1, 600) / 100; break;
       case 'bdr': o.bdr = edge(c); break;
     }
   }
@@ -219,7 +221,7 @@ function pPr(e) {
       case 'spacing': {
         const s = {}; if (at(c, 'before') != null) { s.b = len(at(c, 'before')); s.ba = false; } if (at(c, 'after') != null) { s.a = len(at(c, 'after')); s.aa = false; }
         const t = x => x === '1' || x === 'true' || x === 'on'; if (at(c, 'beforeAutospacing') != null) s.ba = t(at(c, 'beforeAutospacing')); if (at(c, 'afterAutospacing') != null) s.aa = t(at(c, 'afterAutospacing'));
-        if (at(c, 'line') != null) { s.rule = at(c, 'lineRule') || 'auto'; s.line = s.rule === 'auto' ? num(at(c, 'line'), 240) / 240 : Math.abs(len(at(c, 'line'))); } o.sp = s; break;
+        if (at(c, 'line') != null) { s.rule = at(c, 'lineRule') || 'auto'; s.line = s.rule === 'auto' ? lim(num(at(c, 'line'), 240) / 240, .1, 132) : Math.abs(len(at(c, 'line'))); } o.sp = s; break;
       }
       case 'numPr': o.num = { id: val(c, 'numId'), lvl: val(c, 'ilvl') }; break;
       case 'tabs': o.tabs = kids(c, 'tab').map(t => ({ v: at(t, 'val'), p: len(at(t, 'pos')), l: at(t, 'leader') })); break;
@@ -241,19 +243,19 @@ function mix(a, b) {
   return o;
 }
 function tblPr(e) {
-  const o = {}; if (!e) return o; const m = kid(e, 'tblCellMar'); const w = c => { const t = at(c, 'type'), v = at(c, 'w'); if (v == null) return null; if (t === 'pct' || /%$/.test(v)) return { pct: /%$/.test(v) ? parseFloat(v) / 100 : num(v) / 5000 }; return t === 'auto' || t === 'nil' ? null : { px: num(v) * TW }; };
-  if (kid(e, 'tblStyle')) o.style = val(e, 'tblStyle'); if (kid(e, 'tblW')) o.w = w(kid(e, 'tblW')); if (kid(e, 'jc')) o.jc = val(e, 'jc'); if (kid(e, 'tblInd')) o.ind = num(at(kid(e, 'tblInd'), 'w')) * TW;
+  const o = {}; if (!e) return o; const m = kid(e, 'tblCellMar'); const w = c => { const t = at(c, 'type'), v = at(c, 'w'); if (v == null) return null; if (t === 'pct' || /%$/.test(v)) return { pct: /%$/.test(v) ? parseFloat(v) / 100 : num(v) / 5000 }; return t === 'auto' || t === 'nil' ? null : { px: len(v) }; };
+  if (kid(e, 'tblStyle')) o.style = val(e, 'tblStyle'); if (kid(e, 'tblW')) o.w = w(kid(e, 'tblW')); if (kid(e, 'jc')) o.jc = val(e, 'jc'); if (kid(e, 'tblInd')) o.ind = len(at(kid(e, 'tblInd'), 'w')) || 0;
   if (kid(e, 'tblBorders')) o.bdr = edges(kid(e, 'tblBorders')); if (kid(e, 'tblLayout')) o.fixed = at(kid(e, 'tblLayout'), 'type') === 'fixed'; if (kid(e, 'bidiVisual')) o.bidi = on(e, 'bidiVisual');
-  if (m) { o.mar = {}; for (const c of kids(m)) o.mar[{ start: 'left', end: 'right' }[c.localName] || c.localName] = num(at(c, 'w')) * TW; }
-  if (kid(e, 'tblLook')) o.look = kid(e, 'tblLook'); if (kid(e, 'tblpPr')) o.float = kid(e, 'tblpPr'); if (kid(e, 'shd')) o.shd = shade(kid(e, 'shd')); if (kid(e, 'tblStyleRowBandSize')) o.band = num(val(e, 'tblStyleRowBandSize'), 1); if (kid(e, 'tblCellSpacing')) o.gap = num(at(kid(e, 'tblCellSpacing'), 'w')) * TW;
+  if (m) { o.mar = {}; for (const c of kids(m)) o.mar[{ start: 'left', end: 'right' }[c.localName] || c.localName] = lim(num(at(c, 'w')), 0, 31680) * TW; }
+  if (kid(e, 'tblLook')) o.look = kid(e, 'tblLook'); if (kid(e, 'tblpPr')) o.float = kid(e, 'tblpPr'); if (kid(e, 'shd')) o.shd = shade(kid(e, 'shd')); if (kid(e, 'tblStyleRowBandSize')) o.band = Math.max(1, count(val(e, 'tblStyleRowBandSize'))); if (kid(e, 'tblCellSpacing')) o.gap = lim(num(at(kid(e, 'tblCellSpacing'), 'w')), 0, 1440) * TW;
   return o;
 }
 const mixT = (a, b) => { const o = Object.assign({}, a, b); if (a.bdr && b.bdr) o.bdr = Object.assign({}, a.bdr, b.bdr); if (a.mar && b.mar) o.mar = Object.assign({}, a.mar, b.mar); return o; };
 function tcPr(e) {
   const o = {}; if (!e) return o; const m = kid(e, 'tcMar'), w = kid(e, 'tcW');
-  if (w && at(w, 'type') !== 'auto' && at(w, 'type') !== 'nil') o.w = at(w, 'type') === 'pct' || /%$/.test(at(w, 'w')) ? null : num(at(w, 'w')) * TW; o.span = num(val(e, 'gridSpan'), 1); if (kid(e, 'vMerge')) o.vm = val(e, 'vMerge') === 'restart' ? 'restart' : 'continue';
+  if (w && at(w, 'type') !== 'auto' && at(w, 'type') !== 'nil') o.w = at(w, 'type') === 'pct' || /%$/.test(at(w, 'w')) ? null : Math.max(0, len(at(w, 'w')) || 0); o.span = Math.max(1, count(val(e, 'gridSpan'))); if (kid(e, 'vMerge')) o.vm = val(e, 'vMerge') === 'restart' ? 'restart' : 'continue';
   if (kid(e, 'tcBorders')) o.bdr = edges(kid(e, 'tcBorders')); if (kid(e, 'shd')) o.shd = shade(kid(e, 'shd')); if (kid(e, 'vAlign')) o.va = val(e, 'vAlign'); if (kid(e, 'textDirection')) o.dir = val(e, 'textDirection');
-  if (m) { o.mar = {}; for (const c of kids(m)) o.mar[{ start: 'left', end: 'right' }[c.localName] || c.localName] = num(at(c, 'w')) * TW; } return o;
+  if (m) { o.mar = {}; for (const c of kids(m)) o.mar[{ start: 'left', end: 'right' }[c.localName] || c.localName] = lim(num(at(c, 'w')), 0, 31680) * TW; } return o;
 }
 async function loadStyles(rel) {
   const by = t => Object.values(rel).find(r => r.type === t); const get = async t => by(t) ? part(by(t).t) : null;
@@ -272,7 +274,7 @@ async function loadStyles(rel) {
   for (const n of kids(nm, 'num')) { const ov = {}; for (const o of kids(n, 'lvlOverride')) ov[at(o, 'ilvl')] = { start: val(o, 'startOverride'), lvl: kid(o, 'lvl') && level(kid(o, 'lvl')) }; Doc.nums[at(n, 'numId')] = { abs: val(n, 'abstractNumId'), ov, used: {} }; }
   for (const [t, k] of [['footnotes', 'notes'], ['endnotes', 'ends']]) { const r = by(t); if (r) { const x = await part(r.t); Doc[k] = { rel: await rels(r.t), map: {} }; for (const f of kids(x)) if (!at(f, 'type') || at(f, 'type') === 'normal') Doc[k].map[at(f, 'id')] = f; } }
 }
-const level = l => ({ start: num(val(l, 'start'), 1), fmt: val(l, 'numFmt') || at(deep(l, 'numFmt'), 'val') || 'decimal', text: val(l, 'lvlText') || '', jc: val(l, 'lvlJc'), suff: val(l, 'suff') || 'tab', p: pPr(kid(l, 'pPr')), r: rPr(kid(l, 'rPr')), restart: val(l, 'lvlRestart'), pic: !!kid(l, 'lvlPicBulletId'), lgl: on(l, 'isLgl') });
+const level = l => ({ start: Math.round(num(val(l, 'start'), 1)), fmt: val(l, 'numFmt') || at(deep(l, 'numFmt'), 'val') || 'decimal', text: val(l, 'lvlText') || '', jc: val(l, 'lvlJc'), suff: val(l, 'suff') || 'tab', p: pPr(kid(l, 'pPr')), r: rPr(kid(l, 'rPr')), restart: val(l, 'lvlRestart'), pic: !!kid(l, 'lvlPicBulletId'), lgl: on(l, 'isLgl') });
 const memo = {};
 /** سلسلة نمط كاملة (basedOn) مدموجة. */
 function style(id) {
@@ -285,7 +287,7 @@ function style(id) {
 const ROMAN = [[1000, 'm'], [900, 'cm'], [500, 'd'], [400, 'cd'], [100, 'c'], [90, 'xc'], [50, 'l'], [40, 'xl'], [10, 'x'], [9, 'ix'], [5, 'v'], [4, 'iv'], [1, 'i']];
 const ABJAD = 'أ ب ج د هـ و ز ح ط ي ك ل م ن س ع ف ص ق ر ش ت ث خ ذ ض ظ غ'.split(' '), ALPHA = 'أ ب ت ث ج ح خ د ذ ر ز س ش ص ض ط ظ ع غ ف ق ك ل م ن هـ و ي'.split(' ');
 function fmt(n, f) {
-  const letter = (n, s) => s[(n - 1) % s.length].repeat(Math.floor((n - 1) / s.length) + 1);
+  if (!(n >= 1 && n < 32768)) return String(n); const letter = (n, s) => s[(n - 1) % s.length].repeat(Math.floor((n - 1) / s.length) + 1);
   switch (f) {
     case 'lowerLetter': return letter(n, 'abcdefghijklmnopqrstuvwxyz'); case 'upperLetter': return letter(n, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ');
     case 'lowerRoman': case 'upperRoman': { let r = '', x = n; for (const [v, s] of ROMAN) while (x >= v) { r += s; x -= v; } return f === 'upperRoman' ? r.toUpperCase() : r; }
@@ -305,6 +307,7 @@ function label(id, lvl) {
 
 // ───────────── الفقرات ─────────────
 const pics = []; // تحميل الصور
+const lost = new Set(); // صور ورسوم لا يعرضها الهاتف (EMF وWMF وTIFF، والمخططات)
 let hints = 0;
 const cssMemo = {};
 /** قطعة نص بخط واحد. _f: الخط وحجمه، لحساب ارتفاع السطر بعد تحميل الخطوط. */
@@ -534,8 +537,8 @@ function look(e) { const h = parseInt(at(e, 'val') || '04A0', 16), g = (n, b) =>
 function rowsOf(e, n) { const o = []; for (const c of kids(e)) if (c.localName === n) o.push(c); else if (c.localName === 'sdt') o.push(...rowsOf(kid(c, 'sdtContent'), n)); else if (['customXml', 'ins', 'sdtContent'].includes(c.localName)) o.push(...rowsOf(c, n)); return o; }
 function table(e, env) {
   const d = tblPr(kid(e, 'tblPr')), st = style(d.style || Doc.tableDef), T = mixT(mixT(style(Doc.tableDef).t, st.t), d), mar = Object.assign({ left: 0, right: 0, top: 0, bottom: 0 }, T.mar), lk = look(T.look), band = T.band || 1;
-  let grid = kids(kid(e, 'tblGrid'), 'gridCol').map(g => num(at(g, 'w')) * TW);
-  const rows = rowsOf(e, 'tr').filter(r => !kid(kid(r, 'trPr'), 'del')).map(r => { const p = kid(r, 'trPr'), h = kid(p, 'trHeight'); let col = num(val(p, 'gridBefore')); const o = { before: col, after: num(val(p, 'gridAfter')), h: h ? num(at(h, 'val')) * TW : 0, exact: h && at(h, 'hRule') === 'exact', keep: on(p, 'cantSplit'), head: on(p, 'tblHeader') }; o.cells = rowsOf(r, 'tc').map(c => { const x = { e: c, d: tcPr(kid(c, 'tcPr')), col }; col += x.d.span || 1; return x; }); o.end = col; return o; });
+  let grid = kids(kid(e, 'tblGrid'), 'gridCol').map(g => Math.max(0, len(at(g, 'w')) || 0));
+  const rows = rowsOf(e, 'tr').filter(r => !kid(kid(r, 'trPr'), 'del')).map(r => { const p = kid(r, 'trPr'), h = kid(p, 'trHeight'); let col = count(val(p, 'gridBefore')); const o = { before: col, after: count(val(p, 'gridAfter')), h: h ? Math.max(0, len(at(h, 'val')) || 0) : 0, exact: h && at(h, 'hRule') === 'exact', keep: on(p, 'cantSplit'), head: on(p, 'tblHeader') }; o.cells = rowsOf(r, 'tc').map(c => { const x = { e: c, d: tcPr(kid(c, 'tcPr')), col }; col += x.d.span || 1; return x; }); o.end = col; return o; });
   const n = Math.max(grid.length, ...rows.map(r => r.end + r.after), 1); while (grid.length < n) grid.push(0);
   // عرض الأعمدة: شبكة الجدول، فإن خالفتها عروض الخلايا المكتوبة فالخلايا أصدق
   const full = rows.find(r => r.cells.length === n && r.cells.every(c => c.d.w > 0)); if (full) { const s = full.cells.map(c => c.d.w), a = s.reduce((x, y) => x + y, 0), g = grid.reduce((x, y) => x + y, 0); if (!g || grid.some(v => !v) || s.some((v, i) => Math.abs(v - grid[i]) > .05 * a)) grid = s; }
@@ -579,7 +582,7 @@ function table(e, env) {
 function copy(n) { const c = n.cloneNode(true); const a = n.querySelectorAll('*'), b = c.querySelectorAll('*'); const put = (x, y) => { if (x._) y._ = Object.assign({}, x._); for (const k of ['_f', '_lh', '_col', '_r', '_pt', '_fld', '_fmt', '_jc', '_ok', '_h', '_obj', '_note']) if (x[k] !== undefined) y[k] = x[k]; }; put(n, c); a.forEach((x, i) => put(x, b[i])); return c; }
 /** يقسم جدولًا قبل الصف i. */
 function cutTable(w, i, part) {
-  const tb = w.querySelector('table'), body = tb.tBodies[0], w2 = w.cloneNode(false), t2 = tb.cloneNode(false), b2 = body.cloneNode(false); w2._ = Object.assign({}, w._, { cont: true }); w2.append(t2); t2.append(tb.querySelector('colgroup').cloneNode(true), b2); mt(w2, 0);
+  const tb = w.querySelector('table'), body = tb.tBodies[0], w2 = w.cloneNode(false), t2 = tb.cloneNode(false), b2 = body.cloneNode(false); w2._ = Object.assign({}, w._, { cont: true, tries: 0 }); w2.append(t2); t2.append(tb.querySelector('colgroup').cloneNode(true), b2); mt(w2, 0);
   const rs = [...body.rows], mv = rs.slice(i); let head = null;
   for (let r = 0; r < i; r++) for (const td of [...rs[r].cells]) if (td.rowSpan > 1 && r + td.rowSpan > i) { // خلية مدموجة تعبر الفاصل: تكملتها فارغة
     const c = td.cloneNode(false); c._col = td._col; c.rowSpan = r + td.rowSpan - i; td.rowSpan = i - r; if (mv[0]) { const nx = [...mv[0].cells].find(x => x._col > c._col); mv[0].insertBefore(c, nx || null); }
@@ -588,7 +591,7 @@ function cutTable(w, i, part) {
 }
 
 // ───────────── الرسوم والصور ─────────────
-const img = (id, env) => { const r = env.rel[id]; if (!r || r.ext) return null; const i = new Image(); i.src = 'docx/' + encodeURIComponent(r.t); pics.push(i.decode().catch(() => { i._bad = true; i.style.visibility = 'hidden'; })); return i; };
+const img = (id, env) => { const r = env.rel[id]; if (!r || r.ext) return null; const i = new Image(); i.src = 'docx/' + encodeURIComponent(r.t); pics.push(i.decode().catch(() => { lost.add(r.t); i.style.visibility = 'hidden'; })); return i; };
 const clr = (e, env) => { const c = e && e.firstElementChild; if (!c) return null; let h = null; if (c.localName === 'srgbClr') h = '#' + c.getAttribute('val'); else if (c.localName === 'sysClr') h = '#' + (c.getAttribute('lastClr') || '000000'); else if (c.localName === 'prstClr') h = c.getAttribute('val'); else if (c.localName === 'schemeClr') { const v = c.getAttribute('val'); h = Doc.theme['c_' + ({ tx1: 'dk1', bg1: 'lt1', tx2: 'dk2', bg2: 'lt2', phClr: 'accent1' }[v] || v)] || '#000000'; }
   if (!/^#[0-9a-fA-F]{6}$/.test(h || '')) return h; let v = rgb(h); const g = n => { const x = kid(c, n); return x ? num(x.getAttribute('val')) / 1e5 : null; }; const lm = g('lumMod'), lo = g('lumOff'), sh = g('shade'), ti = g('tint'), al = g('alpha');
   if (lm != null || lo != null) { const mx = Math.max(...v) / 255, mn = Math.min(...v) / 255; let L = (mx + mn) / 2, s = mx === mn ? 0 : (mx - mn) / (1 - Math.abs(2 * L - 1)), hh = 0; const [r, gg, b] = v.map(x => x / 255); if (mx !== mn) hh = mx === r ? ((gg - b) / (mx - mn) + 6) % 6 : mx === gg ? (b - r) / (mx - mn) + 2 : (r - gg) / (mx - mn) + 4; L = Math.min(1, L * (lm == null ? 1 : lm) + (lo || 0)); const q = (1 - Math.abs(2 * L - 1)) * s, x = q * (1 - Math.abs(hh % 2 - 1)), m = L - q / 2; v = [[q, x, 0], [x, q, 0], [0, q, x], [0, x, q], [x, 0, q], [q, 0, x]][Math.floor(hh) % 6].map(z => (z + m) * 255); }
@@ -623,7 +626,7 @@ function shape(e, w, h, env) {
   const tx = path(e, 'txbx', 'txbxContent'), bp = kid(e, 'bodyPr'); if (tx) n.append(textBox(tx, w, h, ['lIns', 'tIns', 'rIns', 'bIns'].map((k, i) => (bp && bp.getAttribute(k) != null ? num(bp.getAttribute(k)) : i % 2 ? 45720 : 91440) * EMU), bp && bp.getAttribute('anchor'), bp && bp.getAttribute('vert'), fc && fc !== 'none' && /^#/.test(fc) ? fc : null, env, fr ? kid(st, 'fontRef') : null)); return n;
 }
 function textBox(tx, w, h, pad, anchor, vert, bg, env, fref) {
-  const v = vert && /vert/.test(vert) && vert !== 'horz', W = v ? h : w, H = v ? w : h; const o = el('div', '', { position: 'absolute', left: 0, top: 0, width: px(W), height: px(H), padding: pad.map(px)[1] + ' ' + px(pad[2]) + ' ' + px(pad[3]) + ' ' + px(pad[0]), display: 'flex', flexDirection: 'column', justifyContent: anchor === 'ctr' || anchor === 'middle' ? 'center' : anchor === 'b' || anchor === 'bottom' ? 'flex-end' : 'flex-start' });
+  const v = vert && /vert/.test(vert) && vert !== 'horz', W = v ? h : w, H = v ? w : h; const o = el('div', '', { boxSizing: 'border-box', position: 'absolute', left: 0, top: 0, width: px(W), height: px(H), padding: pad.map(px)[1] + ' ' + px(pad[2]) + ' ' + px(pad[3]) + ' ' + px(pad[0]), display: 'flex', flexDirection: 'column', justifyContent: anchor === 'ctr' || anchor === 'middle' ? 'center' : anchor === 'b' || anchor === 'bottom' ? 'flex-end' : 'flex-start' });
   if (v) { o.style.transformOrigin = '0 0'; o._late = vert === 'vert270' ? `translateY(${h}px) rotate(-90deg)` : `translateX(${w}px) rotate(90deg)`; }
   const f = el('div', 'f', { flexShrink: 0 }); f._tight = true; const c = fref && clr(fref, env); stack(f, build(tx, Object.assign({}, env, { tp: {}, tr: c ? { color: /^rgba/.test(c) ? c.replace(/,[\d.]+\)$/, ')').replace('rgba', 'rgb') : c } : {}, cell: true, bg, w: W - pad[0] - pad[2], fld: [] }))); o.append(f); return o;
 }
@@ -642,7 +645,7 @@ function graphic(e, w, h, env) {
       const n = el('div', 'x', { width: px(w), height: px(h) }), xf = path(e, 'grpSpPr', 'xfrm'), g = (q, a, d) => { const c = kid(xf, q); return c ? num(c.getAttribute(a)) : d; }, ox = g('chOff', 'x', 0), oy = g('chOff', 'y', 0), kx = w / (g('chExt', 'cx', w / EMU) || 1), ky = h / (g('chExt', 'cy', h / EMU) || 1);
       for (const c of kids(e)) { const x = path(c, c.localName === 'grpSp' || c.localName === 'wgp' ? 'grpSpPr' : 'spPr', 'xfrm'); if (!x) continue; const o = kid(x, 'off'), s = kid(x, 'ext'); if (!o || !s) continue; const m = graphic(c, num(s.getAttribute('cx')) * kx, num(s.getAttribute('cy')) * ky, env); if (m) { m.style.position = 'absolute'; m.style.left = px((num(o.getAttribute('x')) - ox) * kx); m.style.top = px((num(o.getAttribute('y')) - oy) * ky); n.append(m); } } return turn(n, xf);
     }
-  } return null;
+  } if (e) lost.add(at(e, 'id') || at(e, 'dm') || e.localName); return null;
 }
 /** wp:inline صورة في السطر، وwp:anchor صورة معلّقة بمكان. */
 function drawing(d, env) {
@@ -704,7 +707,7 @@ function lines(w) {
   return out;
 }
 const deepLast = n => { while (n.lastChild) n = n.lastChild; return n; };
-const shell = w => { const x = w.cloneNode(false), q = w.firstElementChild.cloneNode(false); x.append(q); x._ = Object.assign({}, w._); return x; };
+const shell = w => { const x = w.cloneNode(false), q = w.firstElementChild.cloneNode(false); x.append(q); x._ = Object.assign({}, w._, { tries: 0 }); return x; };
 /** يفصل محتوى الفقرة بعد موضع إلى فقرة تكملة. */
 function cutPara(w, node, off, soft) {
   const q = w.firstElementChild, r = document.createRange(); if (off < 0) r.setStartBefore(node); else r.setStart(node, off); r.setEndAfter(q.lastChild); const f = r.extractContents(), w2 = shell(w), q2 = w2.firstElementChild;
@@ -728,7 +731,8 @@ function splitTable(w, limit, force) {
   const r = rs[i], busy = rs.slice(0, i).some((x, j) => [...x.cells].some(c => c.rowSpan > 1 && j + c.rowSpan > i)), tall = box(r).height > limit * .9;
   if (!r._.fix && (!r._.keep || tall) && ![...r.cells].some(c => c.rowSpan > 1) && (!busy || tall) && limit - box(r).top > 8 * K) {
     const cells = [...r.cells], plan = cells.map(td => { const f = td.firstElementChild; if (!f || f._v) return [f, []]; return [f, splitFlow(f, limit - num(td.style.paddingBottom))]; }); const moved = plan.some(p => p[1].length), kept = plan.every(([f, m]) => !f || !m.length || f.children.length > m.filter(x => x.parentNode === f).length);
-    if (moved && (kept || tall)) { const r2 = r.cloneNode(false); r2._ = Object.assign({}, r._); r2.style.height = r.style.height = ''; cells.forEach((td, j) => { const t2 = td.cloneNode(false); t2._col = td._col; const [f, m] = plan[j]; if (f) { const f2 = f.cloneNode(false); t2.append(f2); f2.append(...m); if (m.length) { f.style.paddingBottom = 0; if (m[0]._ && !m[0]._.cont) mt(m[0], 0); } else f2.style.paddingBottom = 0; } r2.append(t2); }); return cutTable(w, i + 1, r2); }
+    const some = plan.some(([f, m]) => f && [...f.children].some(x => !m.includes(x)));
+    if (moved && some && (kept || tall)) { const r2 = r.cloneNode(false); r2._ = Object.assign({}, r._); r2.style.height = r.style.height = ''; cells.forEach((td, j) => { const t2 = td.cloneNode(false); t2._col = td._col; const [f, m] = plan[j]; if (f) { const f2 = f.cloneNode(false); t2.append(f2); f2.append(...m); if (m.length) { f.style.paddingBottom = 0; if (m[0]._ && !m[0]._.cont) mt(m[0], 0); } else f2.style.paddingBottom = 0; } r2.append(t2); }); return cutTable(w, i + 1, r2); }
     // لم يدخل شيء: تُعاد الأسطر المفصولة إلى مكانها بنقل الصف كله
     plan.forEach(([f, m]) => { for (const x of m) if (x.parentNode !== f) { const p = f.children[f.children.length - 1]; if (x._.k === 'p' && p && p._ && p._.open && x._.cont) { p.firstElementChild.append(...x.firstElementChild.childNodes); p._.open = false; p.firstElementChild.style.textAlignLast = ''; } else f.append(x); } });
   }
@@ -766,7 +770,7 @@ function hang(pg, root) {
 /** يرتّب كل المقاطع في صفحات. */
 class Flow {
   constructor(sects) { this.ss = sects; this.pages = []; this.no = 0; this.q = []; this.skip = 0; }
-  add(sect, first) { if (this.pg) this.seal(this.pg); const pg = new Page(sect, first); pg.no = this.no = first && sect.start != null ? sect.start : this.no + 1; this.pages.push(pg); this.pg = pg; this.fresh = 'auto'; return pg; }
+  add(sect, first) { if (this.pages.length >= 3000) throw new Error('too many pages'); if (this.pg) this.seal(this.pg); const pg = new Page(sect, first); pg.no = this.no = first && sect.start != null ? sect.start : this.no + 1; this.pages.push(pg); this.pg = pg; this.fresh = 'auto'; return pg; }
   /** يحفظ الصفحة بعد امتلائها خارج المستند، فيبقى الترتيب سريعًا. */
   seal(pg) { const s = pg.s; if (s.va && pg.regions.length === 1 && s.cols.length === 1) { const b = pg.box, room = pg.limit - pg.rel(this.end(b)); if (room > 0) b.style.marginTop = px(s.va === 'center' ? room / 2 : s.va === 'bottom' ? room : 0); } this.fields(pg, pg.in); hang(pg, pg.in); if (pg.notes) { pg.notes.style.top = px(pg.bot - pg.noteH); } pg.el.remove(); }
   fields(pg, root) { for (const f of root.querySelectorAll('.fld')) if (f._fld === 'PAGE') { f.firstChild.data = fmt(pg.no, f._fmt || pg.s.fmt); const p = f.closest('.p'); if (p) tabs(p); } }
@@ -811,7 +815,7 @@ class Flow {
     const p2 = this.pg, bx = p2.box, was = this.empty(bx); this.last = b; this.put(b, bx); this.notesOf(b); const lim = () => p2.limit + box(p2.in).top;
     if (bottom(b) <= lim() + EPS || b._.thin) return;
     if (hints && this.squeeze(p2, bx, b, lim)) return;
-    const alone = was && (p2.regions.length === 1 || p2.r.boxes.length > 1 && p2.i > 0); const rest = b._.k === 'p' ? splitPara(b, lim(), alone) : splitTable(b, lim(), alone);
+    const alone = (b._.tries = (b._.tries || 0) + 1) > 3 || was && (p2.regions.length === 1 || p2.r.boxes.length > 1 && p2.i > 0); const rest = b._.k === 'p' ? splitPara(b, lim(), alone) : splitTable(b, lim(), alone);
     if (rest) { this.renote(b, rest); this.q.unshift(rest); this.next('auto'); return; }
     if (alone) return; // أكبر من صفحة كاملة: تبقى كما هي
     // لم يدخل منها شيء: تنتقل، ومعها ما يجب أن يبقى مع ما بعده
@@ -849,15 +853,17 @@ class Flow {
 
 // ───────────── المقاطع ─────────────
 function section(e, prev, rel) {
-  const L = (p, n, d) => { const v = len(at(kid(e, p), n)); return v == null ? d : v; }, W = L('pgSz', 'w', 12240 * TW), H = L('pgSz', 'h', 15840 * TW), gut = L('pgMar', 'gutter', 0), c = kid(e, 'cols'), rtl = on(e, 'bidi');
+  const L = (p, n, d) => { const v = len(at(kid(e, p), n)); return v == null ? d : v; }, side = (n, d) => { const v = L('pgSz', n, d); return v < 1440 * TW ? d : v; }, W = side('w', 12240 * TW), H = side('h', 15840 * TW), gut = L('pgMar', 'gutter', 0), c = kid(e, 'cols'), rtl = on(e, 'bidi');
   const g = { W, H, t: L('pgMar', 'top', 1440 * TW), b: L('pgMar', 'bottom', 1440 * TW), l: L('pgMar', 'left', 1800 * TW) + (on(e, 'rtlGutter') ? 0 : gut), r: L('pgMar', 'right', 1800 * TW) + (on(e, 'rtlGutter') ? gut : 0), hd: L('pgMar', 'header', 720 * TW), ft: L('pgMar', 'footer', 720 * TW) };
+  // هوامش لا تترك مكانًا للنص: ملف تالف، وتُستبدل بهوامش عادية
+  if (g.l + g.r > W - 360 * TW) g.l = g.r = Math.min(1440 * TW, W / 5); if (Math.abs(g.t) + Math.abs(g.b) > H - 360 * TW) g.t = g.b = Math.min(1440 * TW, H / 5); g.hd = lim(g.hd, 0, H / 2); g.ft = lim(g.ft, 0, H / 2);
   const s = { g, type: val(e, 'type') || 'nextPage', items: [], title: on(e, 'titlePg'), va: { center: 'center', bottom: 'bottom' }[val(e, 'vAlign')], hf: {}, h: {}, bdr: kid(e, 'pgBorders') }; const pn = kid(e, 'pgNumType'); s.start = pn && at(pn, 'start') != null ? num(at(pn, 'start')) : null; s.fmt = pn && at(pn, 'fmt') || 'decimal';
-  const inner = W - g.l - g.r; let cs = kids(c, 'col').map(x => ({ w: num(at(x, 'w')) * TW, s: num(at(x, 'space')) * TW })); const n = num(at(c, 'num'), 1); if (at(c, 'equalWidth') !== '0' || !cs.length) { const sp = at(c, 'space') == null ? 720 * TW : num(at(c, 'space')) * TW; cs = Array.from({ length: Math.max(1, n) }, () => ({ w: (inner - sp * (n - 1)) / n, s: sp })); }
+  const inner = W - g.l - g.r; let cs = kids(c, 'col').slice(0, 45).map(x => ({ w: Math.max(8 * K, len(at(x, 'w')) || 0), s: len(at(x, 'space')) || 0 })); const n = lim(count(at(c, 'num') || 1), 1, 45); if (at(c, 'equalWidth') !== '0' || !cs.length) { const sp = at(c, 'space') == null ? 720 * TW : len(at(c, 'space')); cs = Array.from({ length: n }, () => ({ w: Math.max(8 * K, (inner - sp * (n - 1)) / n), s: sp })); }
   let x = 0; s.cols = cs.map(q => { const o = { x: rtl ? inner - x - q.w : x, w: q.w }; x += q.w + q.s; return o; }); s.sep = at(c, 'sep') === '1' && cs.length > 1;
   for (const k of ['header', 'footer']) for (const t of ['default', 'first', 'even']) { const r = kids(e, k + 'Reference').find(q => (at(q, 'type') || 'default') === t), z = r && rel[at(r, 'id')]; s.hf[k + t] = z ? z.t : prev ? prev.hf[k + t] : null; }
   const kind = pg => s.title && pg.first ? 'first' : Doc.set.evenOdd && pg.no % 2 === 0 ? 'even' : 'default'; const high = (k, pg) => { const t = k + kind({ first: pg.first, no: pg.no || flow.no + 1 }); if (s.h[t] == null) { const n = s.make(k, t); if (!n) s.h[t] = 0; else { document.body.append(n); settle(n); s.h[t] = box(n).height; n.remove(); } } return s.h[t]; };
   s.make = (k, t) => { const p = s.hf[t]; if (!p || !Doc.hf[p]) return null; const n = el('div', 'f hf', { left: px(g.l), width: px(inner) }); n._tight = true; n._part = p; stack(n, build(Doc.hf[p].x, { rel: Doc.hf[p].rel, fld: [], hf: true, w: inner })); return n; };
-  s.top = pg => g.t < 0 ? -g.t : Math.max(g.t, high('header', pg) ? g.hd + high('header', pg) : 0); s.bottom = pg => g.b < 0 ? -g.b : Math.max(g.b, high('footer', pg) ? g.ft + high('footer', pg) : 0); s.kind = kind; return s;
+  s.top = pg => g.t < 0 ? -g.t : Math.max(g.t, high('header', pg) ? Math.min(H * .6, g.hd + high('header', pg)) : 0); s.bottom = pg => g.b < 0 ? -g.b : Math.max(g.b, high('footer', pg) ? Math.min(H * .3, g.ft + high('footer', pg)) : 0); s.kind = kind; return s;
 }
 let flow = null;
 /** الرأس والتذييل وحدود الصفحة، بعد معرفة عدد الصفحات. */
@@ -898,7 +904,7 @@ async function main() {
   await Fonts.ready(); await Promise.all(pics); step(5, 100);
   flow.run(); const ps = flow.pages, cnt = new Map(); ps.forEach(p => cnt.set(p.s, (cnt.get(p.s) || 0) + 1)); ps.forEach(p => finish(p, ps.length, cnt.get(p.s))); await Fonts.ready(); await Promise.all(pics);
   document.body.className = 'out'; for (const p of ps) { p.el.style.width = px(p.s.g.W / K * 4 / 3); p.el.style.height = px(p.s.g.H / K * 4 / 3); document.body.append(p.el); }
-  bridge.done(JSON.stringify({ pages: ps.map(p => [p.s.g.W / K, p.s.g.H / K]), replaced: [...Fonts.swaps].map(([a, b]) => [a, b.to]), hints }));
+  bridge.done(JSON.stringify({ pages: ps.map(p => [p.s.g.W / K, p.s.g.H / K]), replaced: [...Fonts.swaps].map(([a, b]) => [a, b.to]), lost: lost.size, hints }));
 }
 const CSS_ = `
 @page{margin:0}
