@@ -181,7 +181,7 @@ object Convert {
         }
     }
 
-    @RequiresApi(35) private object Pdf35 {
+    @RequiresApi(35) internal object Pdf35 {
         fun open(fd: ParcelFileDescriptor, pw: String) = PdfRenderer(fd, android.graphics.pdf.LoadParams.Builder().setPassword(pw).build())
     }
 
@@ -196,7 +196,7 @@ object Convert {
         }
     }
 
-    private fun page(r: PdfRenderer, i: Int, scale: (Int, Int) -> Float): Bitmap = r.openPage(i).use { pg ->
+    internal fun page(r: PdfRenderer, i: Int, scale: (Int, Int) -> Float): Bitmap = r.openPage(i).use { pg ->
         val k = scale(pg.width, pg.height)
         Bitmap.createBitmap(max(1, (pg.width * k).roundToInt()), max(1, (pg.height * k).roundToInt()), Bitmap.Config.ARGB_8888).also { b ->
             b.eraseColor(Color.WHITE); pg.render(b, null, Matrix().apply { setScale(k, k) }, PdfRenderer.Page.RENDER_MODE_FOR_PRINT)

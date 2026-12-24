@@ -81,7 +81,7 @@ class DocxOut(private val fontBytes: (String) -> ByteArray?) {
         if (r.scale != 100) s.append("<w:w w:val=\"${r.scale.coerceIn(10, 600)}\"/>")
         if (r.rise != 0f) s.append("<w:position w:val=\"${(r.rise * 2).roundToInt()}\"/>")
         s.append("<w:sz w:val=\"$hp\"/><w:szCs w:val=\"$hp\"/>")
-        if (r.unsure) s.append("<w:highlight w:val=\"yellow\"/>")
+        if (r.unsure) s.append(if (lum(r.color) > 150) "<w:highlight w:val=\"darkYellow\"/>" else "<w:highlight w:val=\"yellow\"/>")
         if (r.underline) s.append("<w:u w:val=\"single\"/>")
         if (rtl) s.append("<w:rtl/>")
         return s.append("</w:rPr>").toString()

@@ -106,6 +106,8 @@ object PdfPages {
                 val v = e.verdict(); if (v != null) { why = v; null } else { why = null; layout.page(e.w, e.h, e.glyphs, e.segs, e.fills, e.diagonals, e.pictures()) }
             } catch (e: Exception) { why = e.javaClass.simpleName; null } catch (e: OutOfMemoryError) { why = "memory"; null } catch (e: StackOverflowError) { why = "deep"; null }
         }
+        /** رسم الصفحة صورة من المكتبة نفسها: للملف المقفول على الهواتف اللي نظامها ما يفتحوش. */
+        fun draw(i: Int, scale: Float): android.graphics.Bitmap = com.tom_roush.pdfbox.rendering.PDFRenderer(pd).renderImage(i, scale)
         /** سبب آخر صفحة رجعت null، للتجارب. */
         var why: String? = null; private set
         override fun close() { runCatching { pd.close() } }

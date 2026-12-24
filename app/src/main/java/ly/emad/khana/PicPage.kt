@@ -11,6 +11,8 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 internal var DEBUG = false
+/** علامة الكلمة اللي ما انقرتش. */
+const val GAP = "[؟]"
 /** خطوط المستندات العادية: تتقدّم على خطوط الزينة لما يتقاربوا. */
 private val PLAIN = setOf("naskh", "sans", "amiri", "scheherazade", "vazir", "plex", "cairo", "tajawal", "almarai", "lateef", "markazi", "mada", "kufi")
 
@@ -27,7 +29,7 @@ class PicPage(private val c: Context, src: Bitmap, private val ptW: Float? = nul
     /** كلمة مقروية: conf من 0 إلى 100. */
     class Word(var text: String, val box: IntArray, var conf: Float, val rtl: Boolean, var sure: Boolean = true)
     /** سطر كلام في الصورة قبل وبعد القراءة. box: حدود الحبر [يسار، فوق، يمين، تحت]. */
-    class Text(val box: IntArray, val comps: List<Comp>, var words: List<Word> = emptyList()) { var rtl = true; var conf = 0f; var asPic = false; var fromAi = false }
+    class Text(val box: IntArray, val comps: List<Comp>, var words: List<Word> = emptyList()) { var rtl = true; var conf = 0f; var asPic = false; var big = false; var fromAi = false }
     /** كتلة حبر متصلة. */
     class Comp(val id: Int, var l: Int, var t: Int, var r: Int, var b: Int, var n: Int) { val w get() = r - l; val h get() = b - t; val cx get() = (l + r) / 2; val cy get() = (t + b) / 2 }
 
@@ -179,6 +181,8 @@ class PicPage(private val c: Context, src: Bitmap, private val ptW: Float? = nul
             var sum = 0f; var cnt = 0; u = u0; while (u <= u1) { var s = 0f; for (v in max(0, v0 - 2)..min(H - 1, v1 + 2)) s += if (hz) ink(v * w + u) else ink(u * w + v); sum += s; cnt++; u += st }
             var peak = 0f; u = u0; while (u <= u1) { var s = 0; for (v in v0..v1) s = max(s, if (hz) ink(v * w + u) else ink(u * w + v)); peak += s; u += st }
             val t10 = max(5f, sum / max(1f, peak) * 10).roundToInt()
+            // كلام صغير مغبّش يبان شريط سميك، بس حبره يطلع وينزل. الخط المرسوم السميك حبره ثابت على طوله
+            if (hz && len < w / 3 && t10 >= 45) { val iv = ArrayList<Int>(); for (x in u0..u1) { var m = 0; for (v in max(0, v0 - 1)..min(H - 1, v1 + 1)) m = max(m, ink(v * w + x)); iv += m }; iv.sort(); if (DEBUG) println("BAND th=${t10} len=$len p10=${iv[iv.size / 10]} p90=${iv[iv.size * 9 / 10]}"); if (iv[iv.size / 10] < iv[iv.size * 9 / 10] * .75f) continue }
             out += if (hz) intArrayOf(u0, min(a, v0), u1 + 1, max(b, v1), mid, t10) else intArrayOf(min(a, v0), u0, max(b, v1), u1 + 1, mid, t10)
         }
         return out
@@ -438,36 +442,67 @@ class PicPage(private val c: Context, src: Bitmap, private val ptW: Float? = nul
 
     // ================= التشغيل =================
 
+    private val fs = ArrayList<FillBox>(); private lateinit var layout: PdfLayout
+    private val keys = ArrayList<List<Text>>(); private var scanned = false
+
     /** يحلّل الصفحة ويقراها (texts)، ويبني عناصرها. progress: قداش سطر انقرا من قداش. */
-    fun build(progress: (Int, Int) -> Unit = { _, _ -> }): DPage {
+    fun build(progress: (Int, Int) -> Unit = { _, _ -> }): DPage { scan(); var n = 0; for (t in texts) { read(t); progress(++n, texts.size) }; judge(); return compose() }
+
+    /** الخطوط والجداول ومكان كل سطر، من غير قراية. نفس الصورة تعطي نفس الأسطر كل مرة. */
+    fun scan() {
+        if (scanned) return; scanned = true
         background(); check(); rules(); components(); leaders(); pictures(); check()
         picBoxes.forEach { pics += cut(it) }
-        val fs = fills.map { FillBox(it.l * k, it.t * k, (it.r - it.l) * k, (it.b - it.t) * k, it.color) }.toMutableList()
+        fs += fills.map { FillBox(it.l * k, it.t * k, (it.r - it.l) * k, (it.b - it.t) * k, it.color) }
         if (paper.design) pics.clear()
-        val kit = FontKit(c); val layout = PdfLayout(kit); val byBox = HashMap<FloatArray, List<Text>>()
-        val taken = HashSet<Comp>()
-        // مرتين: الأولى نعرفوا وين الخانات ونقروا كلامها، والثانية بعد ما عرفنا خطوط الصفحة كلها
-        fun find(b: FloatArray, skip: List<FloatArray>): List<Text> {
+        layout = PdfLayout(FontKit(c)); val taken = HashSet<Comp>()
+        // مرتين: الأولى نعرفوا وين الخانات وكلامها، والثانية (compose) بعد ما عرفنا خطوط الصفحة كلها
+        layout.frame(wPt, hPt, segs, fs, pics) { b, skip ->
             val cs = comps.filter { c -> val x = c.cx * k; val y = c.cy * k; x > b[0] && x < b[2] && y > b[1] && y < b[3] && skip.none { x > it[0] && x < it[2] && y > it[1] && y < it[3] } && taken.add(c) }
-            return split(cs).also { texts += it } }
-        val keys = ArrayList<Pair<FloatArray, List<Text>>>()
-        layout.frame(wPt, hPt, segs, fs, pics) { b, s -> keys += b to find(b, s); emptyList() }
-        var n = 0; for (t in texts) { read(t); progress(++n, texts.size) }
-        judge()
+            keys += split(cs).also { texts += it }; emptyList() }
+    }
+
+    fun compose(): DPage {
         val style = Style(); var i = 0
-        return layout.frame(wPt, hPt, segs, fs, pics + (if (paper.design) listOf(backdrop()) else emptyList()) + texts.filter { it.asPic }.map { t -> cut(t.box, t.comps.mapTo(HashSet()) { it.id }) }) { _, _ -> keys[i++].second.filter { !it.asPic }.mapNotNull { style.line(it) } }
+        return layout.frame(wPt, hPt, segs, fs, pics + (if (paper.design) listOf(backdrop()) else emptyList()) + texts.filter { it.asPic }.map { t -> cut(t.box, t.comps.mapTo(HashSet()) { it.id }) }) { _, _ -> keys[i++].filter { !it.asPic }.mapNotNull { style.line(it) } }
     }
 
     /** الحكم على كل سطر: مقروء، ولا فيه كلمات مش أكيدة، ولا ما ينقراش فيقعد صورة. */
     private fun judge() {
         for (t in texts) {
             val good = t.words.filter { w -> w.text.any { it.isLetterOrDigit() } }
-            val big = t.box[3] - t.box[1] > em * 2.1f && good.sumOf { it.text.length } <= 3
-            if (good.isEmpty() || big || t.conf < 30f || t.conf < 45f && good.sumOf { it.text.length } <= 3) { t.asPic = true; if (!big && t.box[2] - t.box[0] > em * .8f && t.box[3] - t.box[1] > em * .3f) unread++; continue }
-            for (x in t.words) { x.sure = x.conf >= 62f || x.text.none { it.isLetterOrDigit() }; if (!x.sure) unsure++ } }
-        val v = texts.filter { !it.asPic }; val n = v.sumOf { t -> t.words.sumOf { it.text.length } }
+            t.big = t.box[3] - t.box[1] > em * 2.1f && good.sumOf { it.text.length } <= 3
+            if (good.isEmpty() || t.big || t.conf < 30f || t.conf < 45f && good.sumOf { it.text.length } <= 3) t.asPic = true
+            else for (x in t.words) x.sure = x.conf >= 62f || x.text.none { it.isLetterOrDigit() } }
+        count()
+    }
+    private fun count() {
+        unread = texts.count { t -> t.asPic && !t.big && t.box[2] - t.box[0] > em * .8f && t.box[3] - t.box[1] > em * .3f } + texts.sumOf { t -> if (t.asPic) 0 else t.words.count { it.text == GAP } }
+        val v = texts.filter { !it.asPic }; unsure = v.sumOf { t -> t.words.count { !it.sure && it.text != GAP } }
+        val n = v.sumOf { t -> t.words.sumOf { it.text.length } }
         meanConf = if (n == 0) 0f else (v.sumOf { t -> t.words.sumOf { (it.conf * it.text.length).toDouble() } } / n).toFloat()
     }
+
+    /** الصورة ضعيفة ولا قراءتها مش مضمونة؟ السبب بالفصحى، ولا null لو الصفحة باهية. */
+    fun poor(): String? = when {
+        texts.isEmpty() -> null
+        paper.sharp < .62f && !paper.design -> "الصورة مهزوزة أو منخفضة الدقة"
+        meanConf < 82f -> if (paper.contrast < .4f) "الكتابة باهتة" else "الكتابة غير واضحة"
+        unsure + unread > max(3f, wordCount * .07f) -> "كلمات كثيرة غير مؤكدة"
+        else -> null
+    }
+
+    // ================= قراءة جيمناي فوق قراءة الهاتف =================
+
+    /** اللي انقرا، من غير الصورة: باش ما نشدّوش صفحات كاملة في الذاكرة لين يجي جواب المستخدم. */
+    class Saved(val rows: List<Row>) { class Row(val words: List<Word>, val rtl: Boolean, val conf: Float, val asPic: Boolean, val big: Boolean) }
+    fun save() = Saved(texts.map { Saved.Row(it.words, it.rtl, it.conf, it.asPic, it.big) })
+    /** يرجّع القراءة على نفس الصفحة. false لو الأسطر اختلفت. */
+    fun restore(s: Saved): Boolean { scan(); if (s.rows.size != texts.size) return false; texts.zip(s.rows).forEach { (t, r) -> t.words = r.words; t.rtl = r.rtl; t.conf = r.conf; t.asPic = r.asPic; t.big = r.big }; count(); return true }
+    /** الأسطر اللي نسألوا عليها جيمناي: الرقم وحدوده من 1000 [فوق، يسار، تحت، يمين]. التواقيع والأختام لا. */
+    fun asks(): Map<Int, IntArray> = texts.withIndex().filter { (_, t) -> !t.big && t.box[3] - t.box[1] > em * .3f }.associate { (i, t) -> i + 1 to intArrayOf(t.box[1] * 1000 / h, t.box[0] * 1000 / w, t.box[3] * 1000 / h + 1, t.box[2] * 1000 / w + 1) }
+    /** قراءة جيمناي سطر سطر. ترجّع قداش سطر استفاد منها. */
+    fun merge(a: Map<Int, String>): Int { var n = 0; for ((id, s) in a) { val t = texts.getOrNull(id - 1) ?: continue; if (!t.big && AiMerge.line(c, t, s)) { t.fromAi = true; n++ } }; count(); return n }
 
     /** خلفية التصميم من غير كلامه: صورة ورا الكلام. */
     private fun backdrop(): Pic {
