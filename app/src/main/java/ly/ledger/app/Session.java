@@ -46,6 +46,9 @@ public final class Session {
             boolean sameUser = s.optString("uid").equals(p.getString("uid", ""));
             SharedPreferences.Editor e = p.edit();
             if (rec != null) e.putString("rec", encrypt(rec.toString())); else if (!sameUser) e.remove("rec");
+            // 2.1.4: the number is remembered with every sign-in, so later only the password is asked
+            String mail = rec == null ? "" : rec.optString("email", "");
+            if (!mail.isEmpty() && !mail.equalsIgnoreCase(String.valueOf(decrypt(p.getString("lu", null))))) e.putString("lu", encrypt(mail)).remove("lp").remove("ld");
             e.putString("rt", encrypt(s.getString("refreshToken")))
                 .putString("uid", s.optString("uid"))
                 .putString("apiKey", s.optString("apiKey"))
@@ -57,12 +60,34 @@ public final class Session {
         } catch (Exception e) { LedgerApplication.saveCrash(c, e); }
     }
 
-    public static synchronized void clear(Context c) { prefs(c).edit().clear().commit(); idToken = null; }
+    /** The logout button: everything goes except the number (he asked to type only the password next time). */
+    public static synchronized void clear(Context c) {
+        SharedPreferences p = prefs(c); String number = p.getString("lu", null); boolean known = p.contains("ld"), digits = p.getBoolean("ld", true);
+        SharedPreferences.Editor e = p.edit().clear();
+        if (number != null) { e.putString("lu", number); if (known) e.putBoolean("ld", digits); }
+        e.commit(); idToken = null;
+    }
+    public static synchronized void clearAll(Context c) { prefs(c).edit().clear().commit(); idToken = null; }
+
+    /** For the password screen: the remembered number, whether a password is kept, and whether it is six digits (null when not known). */
+    public static synchronized JSONObject lockInfo(Context c) {
+        JSONObject o = new JSONObject(); SharedPreferences p = prefs(c);
+        try {
+            String u = decrypt(p.getString("lu", null));
+            o.put("number", u == null ? "" : u).put("hasPass", p.contains("lp"));
+            if (p.contains("ld")) o.put("digits", p.getBoolean("ld", true));
+        } catch (Exception ignored) { }
+        return o;
+    }
+    public static synchronized boolean checkPassword(Context c, String typed) {
+        String kept = decrypt(prefs(c).getString("lp", null));
+        return kept != null && typed != null && java.security.MessageDigest.isEqual(kept.getBytes(StandardCharsets.UTF_8), typed.getBytes(StandardCharsets.UTF_8));
+    }
 
     // 2.1.3: the phone's own copy of the sign-in, so the page can sign in again by itself when its storage or Firebase loses it.
-    // Phone number, password and Firebase record are encrypted with the keystore key; the logout button erases them all.
+    // Phone number, password and Firebase record are encrypted with the keystore key; the logout button erases the password and the sign-in, the number stays.
     public static synchronized void saveLogin(Context c, String user, String pass) {
-        try { prefs(c).edit().putString("lu", encrypt(user)).putString("lp", encrypt(pass)).commit(); }
+        try { prefs(c).edit().putString("lu", encrypt(user)).putString("lp", encrypt(pass)).putBoolean("ld", pass.matches("\\d{6}")).commit(); }
         catch (Exception e) { LedgerApplication.saveCrash(c, e); }
     }
     public static boolean hasLogin(Context c) { SharedPreferences p = prefs(c); return p.contains("rt") || p.contains("lp"); }
@@ -77,9 +102,9 @@ public final class Session {
         } catch (Exception ignored) { }
         return o.toString();
     }
-    public static synchronized void forgetPassword(Context c) { prefs(c).edit().remove("lu").remove("lp").commit(); }
-    /** Google says this sign-in is over: nothing of it stays. */
-    public static synchronized void forgetLogin(Context c) { prefs(c).edit().remove("lu").remove("lp").remove("rt").remove("rec").commit(); idToken = null; }
+    public static synchronized void forgetPassword(Context c) { prefs(c).edit().remove("lp").commit(); }
+    /** Google says this sign-in is over: only the number stays. */
+    public static synchronized void forgetLogin(Context c) { prefs(c).edit().remove("lp").remove("rt").remove("rec").commit(); idToken = null; }
     public static boolean has(Context c) { return prefs(c).contains("rt"); }
     public static String uid(Context c) { return prefs(c).getString("uid", ""); }
     public static boolean admin(Context c) { return prefs(c).getBoolean("admin", false); }

@@ -154,6 +154,15 @@
 .fx-chart-on .fx-dot{animation:fxPop .3s ease-out both}
 .fx-pulse{animation:fxPulse 1.6s ease-in-out 4}
 @keyframes fxPulse{0%,100%{transform:scale(1);text-shadow:none}50%{transform:scale(1.04);text-shadow:0 0 14px rgba(248,113,113,.9)}}
+@media (max-height:640px){.lock-screen{padding-top:14px!important}.lock-badge{width:46px!important;height:46px!important;box-shadow:none!important}.lock-badge svg{width:24px;height:24px}.lock-top h1{margin:8px 0 6px!important;font-size:18px!important}.lock-msg{margin-top:6px!important}.lock-links button{padding:6px!important}}
+.lock-screen{position:relative;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;justify-content:space-between;background:radial-gradient(120% 60% at 50% 0,#33496F 0,#17243B 55%,#0B1220 100%);color:#fff;padding:calc(env(safe-area-inset-top) + 5vh) 22px calc(env(safe-area-inset-bottom) + 14px);text-align:center;overflow:hidden}
+.lock-badge{width:72px;height:72px;margin:0 auto;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#17243B;background:linear-gradient(145deg,#F3DDA6,#B98927);box-shadow:0 0 0 7px rgba(215,175,69,.16),0 12px 30px rgba(0,0,0,.35)}
+.lock-top h1{font-size:22px;margin:16px 0 10px;color:#F3DDA6}.lock-num{display:inline-block;font-size:21px;font-weight:800;letter-spacing:1.5px;padding:8px 20px;border-radius:999px;border:1px solid rgba(215,175,69,.45);background:rgba(255,255,255,.06)}
+.lock-msg{min-height:24px;margin-top:14px;font-size:16px;color:#DCE4F2}.lock-msg.bad{color:#FCA5A5;font-weight:700}.lock-diag{font-size:11px;line-height:1.5;color:#FDE68A;opacity:.85;word-break:break-word}
+.lock-dots{display:flex;justify-content:center;gap:15px;margin:4px 0 2.4vh;direction:ltr}.lock-dots i{width:15px;height:15px;border-radius:50%;border:2px solid #D7AF45;transition:background .12s,transform .12s}.lock-dots i.on{background:#D7AF45;transform:scale(1.12)}.lock-dots.shake{animation:fxShake .4s}
+.lock-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:1.5vh 0;justify-items:center;max-width:330px;margin:0 auto}.lk{width:min(74px,9.6vh);height:min(74px,9.6vh);border-radius:50%;border:1px solid rgba(255,255,255,.13);background:rgba(255,255,255,.09);color:#fff;font-size:29px;font-weight:700;font-family:inherit;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent}.lk:active{background:#D7AF45;color:#17243B}.lk.ghost{background:transparent;border-color:transparent;color:#F3DDA6}
+.lock-links{display:flex;justify-content:space-between;margin-top:1.6vh}.lock-links button{background:none;border:none;color:#B7C2D6;font-size:15px;font-weight:600;font-family:inherit;padding:12px 6px}.lock-field{width:100%;padding:16px;border-radius:16px;border:1px solid rgba(215,175,69,.5);background:#fff;font-size:20px;text-align:center;direction:ltr}
+@media (prefers-reduced-motion: reduce){.lock-dots.shake{animation:none!important}}
 @media (prefers-reduced-motion: reduce){#app.page-enter,.fx-rise,.row.fx-new,.msg.fx-pop,.tick.fx-tick,.fx-pulse,.pin-dots i.on,.pin-dots.bad,.card.fx-shine::after,#pinGateOut{animation:none!important}.fx-chart-on .fx-line{stroke-dasharray:none;animation:none}}
 .boot-dots{display:flex;gap:8px;justify-content:center;padding-top:30vh}.boot-dots i{width:9px;height:9px;border-radius:50%;background:#D7AF45;opacity:.35;animation:bootDot 1s infinite ease-in-out}.boot-dots i:nth-child(2){animation-delay:.15s}.boot-dots i:nth-child(3){animation-delay:.3s}@keyframes bootDot{50%{opacity:1;transform:translateY(-4px)}}
 #fScope button.on{background:var(--navy,#17243B);color:#fff}
@@ -188,6 +197,8 @@ let rememberMe=false;
 let db = CLOUD ? {accounts:[]} : load();
   let pendingRequests=[], approvedRequests=[], userRequests=[], requestProgressTimer=null, callPc=null, callDoc=null, callUnsub=null, incomingOverlayUnsub=null;
 let view = {name: CLOUD ? 'login' : 'home', id:null, q:''};
+/* 2.1.4: a closed app opens on the password only (the number is remembered); a reload or coming back from another app does not ask. */
+let locked=CLOUD&&!/^#v=/.test(location.hash)&&!(()=>{try{return !!window.Android?.isUnlocked?.();}catch(e){return false;}})(),lockOther=false,lockBusy=false,lockTyped='',lockText=false,lockNote='',afterUnlock=[];
 let loggingOut=false,healing=false,healRun=0,healMsg='',healOut=false;   // 2.1.3, used by the first frame already
 /* 2.1: while Firebase restores the saved sign-in, show the app's own frame instead of the login card. */
 let booting = CLOUD && (!!localStorage.getItem('ledger_last_uid') || (()=>{try{return !!window.Android?.hasSavedLogin?.();}catch(e){return false;}})());   // 2.1.3: the phone's own encrypted copy counts too
@@ -199,7 +210,7 @@ let callLogExpanded=false,hiddenCallIds=new Set();
 let managerLabels={name:'عماد',subtitle:''},managerLabelUnsub=null;
 function logFirestoreError(path,operation,e){const detail=(e&&e.message)||String(e||'unknown');callDebugError(operation+' '+path+': '+detail);console.error('[Firestore]',operation,path,e);}
 
-const ICON_PATHS={list:'<path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/>',send:'<path d="M22 2 11 13"/><path d="M22 2 15 22 11 13 2 9 22 2z"/>',chat:'<path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 12.5 3 8.5 8.5 0 0 1 21 11.5z"/>',phone:'<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.78.62 2.63a2 2 0 0 1-.45 2.11L8 9.73a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.85.29 1.73.5 2.63.62A2 2 0 0 1 22 16.92z"/>',phoneOff:'<path d="M10.7 5.1A20 20 0 0 1 13 5.7"/><path d="M17.5 14.5 22 19"/><path d="M3 3l18 18"/><path d="M8.3 8.3 5.2 11.4a19.5 19.5 0 0 0 6 6l1.5-1.5"/><path d="M2.1 4.2A2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.5.2 1 .3 1.5"/>',video:'<path d="m22 8-6 4 6 4V8Z"/><rect x="2" y="6" width="14" height="12" rx="2"/>',videoOff:'<path d="m10.7 7.2 1.3.8 4-2v12l-4-2-1.3.8"/><path d="M22 8l-6 4 6 4V8Z"/><path d="m3 3 18 18"/><rect x="2" y="6" width="8" height="12" rx="2"/>',mic:'<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3M8 22h8"/>',micOff:'<path d="m3 3 18 18"/><path d="M9 9v3a3 3 0 0 0 5.1 2.1M15 9V5a3 3 0 0 0-5.8-1"/><path d="M19 10v2a7 7 0 0 1-11.3 5.5M12 19v3M8 22h8"/>',volume:'<path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M19.1 9a5 5 0 0 1 0 6M22 6.8a10 10 0 0 1 0 11.4"/>',ear:'<path d="M20 13a8 8 0 1 0-16 0c0 3 2 4 3 6 1 2 4 2 5 0l1-2"/><path d="M12 13c0-2 3-2 3-5a3 3 0 0 0-6 0"/>',switch:'<path d="m16 3 4 4-4 4"/><path d="M4 7h16M8 21l-4-4 4-4"/><path d="M20 17H4"/>',lock:'<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',history:'<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/>',chevron:'<path d="m6 9 6 6 6-6"/>',chevronUp:'<path d="m18 15-6-6-6 6"/>'};
+const ICON_PATHS={finger:'<path d="M12 11v3a9 9 0 0 1-1.2 4.5"/><path d="M8 11a4 4 0 0 1 8 0v2.5c0 2-.3 3.900-1 5.700"/><path d="M5 14.500V11a7 7 0 0 1 14 0v2"/><path d="M7.500 19c.4-1 .5-2 .5-3.200"/><path d="M18.800 16.500c-.1 1-.3 2-.6 2.900"/>',list:'<path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/>',send:'<path d="M22 2 11 13"/><path d="M22 2 15 22 11 13 2 9 22 2z"/>',chat:'<path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 12.5 3 8.5 8.5 0 0 1 21 11.5z"/>',phone:'<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.78.62 2.63a2 2 0 0 1-.45 2.11L8 9.73a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.85.29 1.73.5 2.63.62A2 2 0 0 1 22 16.92z"/>',phoneOff:'<path d="M10.7 5.1A20 20 0 0 1 13 5.7"/><path d="M17.5 14.5 22 19"/><path d="M3 3l18 18"/><path d="M8.3 8.3 5.2 11.4a19.5 19.5 0 0 0 6 6l1.5-1.5"/><path d="M2.1 4.2A2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.5.2 1 .3 1.5"/>',video:'<path d="m22 8-6 4 6 4V8Z"/><rect x="2" y="6" width="14" height="12" rx="2"/>',videoOff:'<path d="m10.7 7.2 1.3.8 4-2v12l-4-2-1.3.8"/><path d="M22 8l-6 4 6 4V8Z"/><path d="m3 3 18 18"/><rect x="2" y="6" width="8" height="12" rx="2"/>',mic:'<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3M8 22h8"/>',micOff:'<path d="m3 3 18 18"/><path d="M9 9v3a3 3 0 0 0 5.1 2.1M15 9V5a3 3 0 0 0-5.8-1"/><path d="M19 10v2a7 7 0 0 1-11.3 5.5M12 19v3M8 22h8"/>',volume:'<path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M19.1 9a5 5 0 0 1 0 6M22 6.8a10 10 0 0 1 0 11.4"/>',ear:'<path d="M20 13a8 8 0 1 0-16 0c0 3 2 4 3 6 1 2 4 2 5 0l1-2"/><path d="M12 13c0-2 3-2 3-5a3 3 0 0 0-6 0"/>',switch:'<path d="m16 3 4 4-4 4"/><path d="M4 7h16M8 21l-4-4 4-4"/><path d="M20 17H4"/>',lock:'<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',history:'<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/>',chevron:'<path d="m6 9 6 6 6-6"/>',chevronUp:'<path d="m18 15-6-6-6 6"/>'};
 function svgIcon(name,size=24){return `<svg class="svg-icon" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[name]||''}</svg>`;}
 
 function lockHeaderButton(){return '<button class="circle" onclick="openPrivateSection()" title="القسم الخاص">'+svgIcon('lock',24)+'</button>'; }
@@ -280,7 +291,7 @@ function stopRinging(callId,reason){
   try{const id=callId||activeCallId;if(id&&window.Android?.cancelCallNotification)Android.cancelCallNotification(id);}catch(e){}
   if(reason)callDebugStep('ringing stopped ('+reason+')');
 }
-const APP_BUILD_VERSION='2.1.3',APP_BUILD_TIME='2026-12-24';
+const APP_BUILD_VERSION='2.1.4',APP_BUILD_TIME='2026-12-24';
 let callStream=null,callAudioOn=true,callVideoOn=true,callSpeakerOn=true,callModeVideo=false,callConnectedAt=0,mediaPermissionReady=false,callIceQueue=[],activeCallId=null,callDocId='—',callCallerUid='—',callCalleeUid='—',callRole='—',answerApplied=false,callInProgress=false,incomingPromptId=null,callSignalUnsubs=[],callAttemptTimer=null,firstCandidateWriteLogged=false;
 try{['callInProgress','activeCallId','ledger_callInProgress','ledger_activeCallId'].forEach(k=>{localStorage.removeItem(k);sessionStorage.removeItem(k);});}catch(e){}
 const FORCE_RELAY=localStorage.getItem('ledger_force_relay')==='1';
@@ -550,8 +561,11 @@ document.addEventListener('click',touchSession,{passive:true});document.addEvent
 /* ---------- views ---------- */
 function render(){
   const app=document.getElementById('app');
+  if(lockShown()&&(locked||!me||view.name==='login'))return;   // he is typing the password: nothing redraws under his finger
   app.classList.remove('page-enter'); void app.offsetWidth; app.classList.add('page-enter');
-  if(view.name==='login'||(CLOUD&&!me)) { if(booting){app.innerHTML=bootHTML();if(__bootLog.length<8)__bootLog.push('boot');return;} app.innerHTML=loginHTML(); try{diagRender();}catch(e){} if(__bootLog.length<8)__bootLog.push('login'); return; }
+  if(view.name==='login'||(CLOUD&&(!me||locked))) { const num=lockNumber();
+    if(num&&!lockOther&&!(booting&&!locked)){app.innerHTML=lockHTML(num);lockDraw();try{diagRender();}catch(e){}if(__bootLog.length<8)__bootLog.push('lock');return;}
+    if(booting&&!lockOther){app.innerHTML=bootHTML();if(__bootLog.length<8)__bootLog.push('boot');return;} app.innerHTML=loginHTML(); try{diagRender();}catch(e){} if(__bootLog.length<8)__bootLog.push('login'); return; }
   if(__bootLog.length<8)__bootLog.push(view.name);
   if(me&&roleReady&&view.name==='chat'){const ca=acc(view.id);if(ca){app.innerHTML=chatHTML(ca);renderChatMessages();return;}view={name:'home',q:''};}
   if(CLOUD && me && !roleReady) { app.innerHTML='<div class="bar"><span class="circle ghost"></span><h1>دفتر الحسابات</h1><span class="circle ghost"></span></div><div class="empty" style="padding-top:30vh">جاري تحديد صلاحية الدخول…</div>'; return; }
@@ -575,7 +589,7 @@ function showPinSetup(uid){return new Promise(resolve=>{pinGateActive=true;docum
 function showPinEntry(uid){pinGateActive=true;document.body.insertAdjacentHTML('beforeend',pinGateHTML('القسم الخاص '+svgIcon('lock',24),false));}
 async function submitPinGate(setup){const uid=me?.uid;if(!uid)return;const a=document.getElementById('pin1')?.value||'',b=document.getElementById('pin2')?.value||'',msg=document.getElementById('pinMsg');if(!/^\d{4}$/.test(a)){if(msg)msg.textContent='اكتب 4 أرقام بالضبط';return;}if(setup&&a!==b){if(msg)msg.textContent='الرمزان غير متطابقين';return;}if(!setup&&Date.now()<pinLockedUntil){if(msg)msg.textContent='محاولات كثيرة، انتظر قليلاً';return;}if(setup){const salt=crypto.getRandomValues(new Uint8Array(16));const saltText=Array.from(salt).map(x=>x.toString(16).padStart(2,'0')).join('');const hash=await pinHash(uid,a,saltText);localStorage.setItem(pinKey(uid),JSON.stringify({salt:saltText,hash}));closePinGate();privateUnlocked=true;startPrivateLockTimer();toast('تم إنشاء الرمز');if(window._pinResolve)window._pinResolve(true);window._pinResolve=null;privateLanding();return;}const rec=getPinRecord(uid),hash=rec?await pinHash(uid,a,rec.salt):'';if(rec&&hash===rec.hash){pinAttempts=0;closePinGate();privateUnlocked=true;FX.unlocked=true;startPrivateLockTimer();privateLanding();}else{pinAttempts++;if(pinAttempts>=5){pinLockedUntil=Date.now()+60000;pinAttempts=0;if(msg)msg.textContent='تم قفل المحاولة لمدة دقيقة';fxPinBad();}else if(msg)msg.textContent='الرمز غير صحيح';fxPinBad();}}
 function cancelPinGate(){if(window._pinResolve){window._pinResolve(false);window._pinResolve=null;}closePinGate();}
-function openPrivateSection(){if(!me)return;const rec=getPinRecord(me.uid);if(!rec){showPinSetup(me.uid);return;}showPinEntry(me.uid);}
+function openPrivateSection(){if(!me)return;if(locked){afterUnlock.push(openPrivateSection);return;}const rec=getPinRecord(me.uid);if(!rec){showPinSetup(me.uid);return;}showPinEntry(me.uid);}
 function bootHTML(){return `<div class="calls-shell"><div class="bar"><span class="circle ghost"></span><h1>دفتر الحسابات</h1><span class="circle ghost"></span></div><main class="calls-content"><div class="boot-dots"><i></i><i></i><i></i></div><div id="bootMsg" class="hint" style="text-align:center;margin-top:14px">${healMsg}</div>${healOut?'<button class="btn sec" id="healOut" style="margin:18px auto 0;display:block" onclick="healByHand()">ندخل بالرقم وكلمة السر</button>':''}</main></div>`;}
 function lockPrivate(reason){if(privateUnlocked){privateUnlocked=false;const keep=pubOpen();if(!keep){view={name:'home',id:null,q:''};closePrivateSheet();}if(privateLockTimer){clearTimeout(privateLockTimer);privateLockTimer=null;}render();}}
 /* 2.0.1: when the private section locks (screen off, app in background, 2 minutes idle) an open form of it closes,
@@ -1133,10 +1147,11 @@ function loginHTML(){
     <div id="lMsg" class="hint" style="text-align:center;min-height:18px">${fb.ready?'':'جاري الاتصال…'}</div>
     <label>رقم الهاتف</label><input id="lUser" inputmode="tel" autocapitalize="none" autocomplete="username" style="direction:ltr" placeholder="0912345678">
     <label>كلمة المرور</label><input id="lPass" type="password" autocomplete="current-password" style="direction:ltr">
-    <div class="hint" style="color:#DCE4F2;text-align:center">تدخل مرة وحدة بس على هذا الجوال، وبعدها يفتح طول</div>
+    <div class="hint" style="color:#DCE4F2;text-align:center">الرقم تكتبه مرة وحدة بس، وبعدها كلمة السر تكفي</div>
     <div id="diagLine" dir="rtl" style="margin-top:10px;font-size:12px;line-height:1.6;color:#FDE68A;text-align:center;word-break:break-word"></div>
     <button class="btn main" id="lBtn" onclick="login()">دخول</button>
     ${window.Android&&Android.hasBiometric&&Android.hasBiometric()?'<button class="btn sec" onclick="startBiometric()">الدخول بالبصمة</button>':''}
+    ${lockOther&&lockNumber()?`<button class="btn sec" onclick="lockBack()">ارجع لرقمك <span dir="ltr">${esc(lockNumber())}</span></button>`:''}
   </div></div>`;
 }
 const toEmail=u=>{u=u.trim().toLowerCase(); return u.includes('@')?u:u+'@'+USER_DOMAIN;};
@@ -1230,8 +1245,13 @@ async function login(){
   if(!u||!p) return toast('اكتب اسم المستخدم وكلمة المرور');
   const b=document.getElementById('lBtn'); b.disabled=true; b.textContent='…';
   rememberMe=true;localStorage.setItem('ledger_remember','1');diagFresh=true;
-  try{ await fb.auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL); await fb.auth.signInWithEmailAndPassword(toEmail(u),p); keepLogin(toEmail(u),p); }
-  catch(e){ diagFresh=false; toast(authErr(e)); b.disabled=false; b.textContent='دخول'; }
+  try{ const cur=fb.auth.currentUser;
+    if(cur&&cur.email&&cur.email.toLowerCase()!==toEmail(u)){   // another account: check it first, then leave the old one properly (its calls stop here)
+      const sec=firebase.apps.find(x=>x.name==='sec')||firebase.initializeApp(FIREBASE_CONFIG,'sec');
+      await sec.auth().signInWithEmailAndPassword(toEmail(u),p);await sec.auth().signOut();await logout(true);diagFresh=true;
+    }
+    await fb.auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL); await fb.auth.signInWithEmailAndPassword(toEmail(u),p); keepLogin(toEmail(u),p); unlockApp(); }
+  catch(e){ diagFresh=false; toast(authErr(e)); const b2=document.getElementById('lBtn'); if(b2){b2.disabled=false; b2.textContent='دخول';} }
 }
 function startBiometric(){
   if(window.Android&&Android.authenticateBiometric) Android.authenticateBiometric();
@@ -1240,6 +1260,8 @@ function startBiometric(){
 function biometricLogin(u64,p64){
   try{
     const u=decodeURIComponent(escape(atob(u64))),p=decodeURIComponent(escape(atob(p64)));
+    if(lockShown()&&toEmail(u)===toEmail(lockNumber())){lockSubmit(p,true);return;}
+    if(!document.getElementById('lUser')){lockOther=true;document.getElementById('app').innerHTML='';render();}
     document.getElementById('lUser').value=u; document.getElementById('lPass').value=p; login();
   }catch(e){toast('تعذّر استخدام البصمة');}
 }
@@ -1269,9 +1291,9 @@ async function createAdmin(){
   try{ cred=await fb.auth.createUserWithEmailAndPassword(toEmail(u),p); }catch(e){ settingUp=false; return toast(authErr(e)); }
   try{ await fb.db.doc('meta/admin').set({uid:cred.user.uid,at:Date.now()}); }
   catch(e){ try{await cred.user.delete();}catch(_){} settingUp=false; await fb.auth.signOut(); onUser(null); return toast('يوجد مدير بالفعل لهذا التطبيق'); }
-  settingUp=false; closeSheet(); keepLogin(toEmail(u),p); await onUser(cred.user); toast('تم إنشاء حساب المدير');
+  settingUp=false; closeSheet(); keepLogin(toEmail(u),p); await onUser(cred.user); unlockApp(); toast('تم إنشاء حساب المدير');
 }
-async function logout(){if(liveCall())await endCall('logout');loggingOut=true;closeSheet();try{diagSet({logoutAt:Date.now()});}catch(e){}const uid=me&&me.uid;try{if(uid)localStorage.removeItem('ledger_role_'+uid);}catch(e){}stopHeal();try{window.Android?.clearSession?.();}catch(e){}await Promise.race([unregisterFcmToken(uid).catch(()=>{}),new Promise(r=>setTimeout(r,6000))]);await fb.auth.signOut();loggingOut=false;}
+async function logout(switching){if(liveCall())await endCall('logout');loggingOut=true;closeSheet();if(!switching){lockOther=false;}lockNote='';locked=true;try{window.Android?.setUnlocked?.(false);}catch(e){}try{diagSet({logoutAt:Date.now()});}catch(e){}const uid=me&&me.uid;try{if(uid)localStorage.removeItem('ledger_role_'+uid);}catch(e){}stopHeal();try{window.Android?.clearSession?.();}catch(e){}await Promise.race([unregisterFcmToken(uid).catch(()=>{}),new Promise(r=>setTimeout(r,6000))]);await fb.auth.signOut();loggingOut=false;}
 /* Idle lock: back to the login screen, but the phone keeps ringing for calls (push token and call session stay). */
 async function idleLogout(){if(liveCall())return;closeSheet();try{await fb.auth.signOut();}catch(e){}}
 function cloudSync(){
@@ -1407,7 +1429,7 @@ function restore(){
 }
 
 /* Android back button hook */
-window.onBack=function(){ if(isSheetOpen()){if(liveCall()||incomingPromptId)return true;closeSheet();return true;} if(view.name!=='home'){goHome();return true;} return false; };
+window.onBack=function(){ if(isSheetOpen()){if(liveCall()||incomingPromptId)return true;closeSheet();return true;} if(locked||!me){if(lockOther){lockBack();return true;}return false;} if(view.name!=='home'){goHome();return true;} return false; };
 
 if(!viewerMode()) { render(); if(CLOUD) cloudInit(); }
 
@@ -1594,7 +1616,7 @@ function readinessMissing(){const r=readiness();return READY_ROWS.filter(x=>r[x[
 function openReadiness(){if(!window.Android?.readiness)return;const r=readiness();const rows=READY_ROWS.map(([k,t,ok,bad])=>{const good=r[k]!==false;return `<div class="ready-row"><span class="ready-dot ${good?'ok':'bad'}">${good?'✓':'!'}</span><div class="mid"><b>${t}</b><div class="${good?'hint':'neg'}" style="font-size:12px">${good?ok:bad}</div></div>${good?'':`<button class="btn sec" onclick="Android.openFix('${k}')">صلّح</button>`}</div>`;}).join('');
   openSheet(`<h2>جاهزية المكالمات</h2><div class="hint">يفحصها التطبيق بروحه، ويوريك الناقص بس.</div><div class="ready-list">${rows}</div><div class="hint">في سامسونج: تأكد إن التطبيق مش في «التطبيقات النائمة» في إعدادات البطارية.</div>${healLine()?`<div class="hint">${esc(healLine())}</div>`:''}<button class="btn sec" onclick="Android.openFix('app')">إعدادات التطبيق</button><button class="btn sec" onclick="closeSheet()">إغلاق</button>`);}
 window.onReadinessChanged=function(){if(isSheetOpen()&&document.querySelector('.ready-list'))openReadiness();};
-function maybeShowReadiness(){try{if(!window.Android?.readiness||localStorage.getItem('ledger_ready_v2')==='1')return;if(!readinessMissing().length){localStorage.setItem('ledger_ready_v2','1');return;}setTimeout(()=>{if(!isSheetOpen()&&!liveCall()){localStorage.setItem('ledger_ready_v2','1');openReadiness();}},2500);}catch(e){}}
+function maybeShowReadiness(){if(locked){afterUnlock.push(maybeShowReadiness);return;}try{if(!window.Android?.readiness||localStorage.getItem('ledger_ready_v2')==='1')return;if(!readinessMissing().length){localStorage.setItem('ledger_ready_v2','1');return;}setTimeout(()=>{if(!isSheetOpen()&&!liveCall()){localStorage.setItem('ledger_ready_v2','1');openReadiness();}},2500);}catch(e){}}
 const _onAppVisible=window.onAppVisible;window.onAppVisible=function(v){try{_onAppVisible&&_onAppVisible(v);}catch(e){}if(v)window.onReadinessChanged();if(v&&chatState.id)markChatRead();};
 
 /* ===================== chat (WhatsApp style) ===================== */
@@ -1614,7 +1636,7 @@ function openChat(accountId){const a=acc(accountId);if(!a)return toast('الحس
     chatState.msgs=s.docs.map(d=>Object.assign({id:d.id,_pending:d.metadata.hasPendingWrites},d.data())).reverse();renderChatMessages();markChatRead();
   },e=>{const l=document.getElementById('chatList');if(l)l.innerHTML=`<div class="empty">${permDenied(e)?'المحادثة تبيلها تحديث قواعد فايربيس':'تعذّر تحميل المحادثة'}</div>`;});}
 function closeChat(silent){if(chatState.unsub){try{chatState.unsub();}catch(e){}chatState.unsub=null;}if(chatState.rec)cancelVoice();chatState.id=null;try{window.Android?.setChatOpen?.('');}catch(e){}if(!silent&&view.name==='chat'){const a=view.id;view=RO?{name:'home',q:''}:{name:'acc',id:a,q:''};render();}}
-window.openChatFromNotification=function(id){let n=0;const go=()=>{if(!me||!roleReady||!acc(id)){if(n++<60)setTimeout(go,500);return;}if(!privateUnlocked&&RO&&!holderCanCalls()){}openChat(id);};go();};
+window.openChatFromNotification=function(id){if(locked){afterUnlock.push(()=>window.openChatFromNotification(id));return;}let n=0;const go=()=>{if(!me||!roleReady||!acc(id)){if(n++<60)setTimeout(go,500);return;}if(!privateUnlocked&&RO&&!holderCanCalls()){}openChat(id);};go();};
 function markChatRead(){const id=chatState.id;if(!id||!me||document.hidden)return;const unreadDocs=chatState.msgs.filter(m=>m.from!==me.uid&&!m.readAt&&!m._pending);
   if(unreadDocs.length){const b=fb.db.batch(),now=Date.now();unreadDocs.slice(0,400).forEach(m=>b.update(fb.db.collection('chats').doc(id).collection('messages').doc(m.id),{readAt:now,deliveredAt:m.deliveredAt||now}));b.commit().catch(()=>{});}
   if(chatUnread(id))fb.db.collection('chats').doc(id).set({unread:{[me.uid]:0}},{merge:true}).catch(()=>{});}
@@ -1745,6 +1767,55 @@ function fxChat(list){const fresh=FX.chatKey!==chatState.id||!FX.seenMsgs;if(fre
     if(!fresh&&FX.ticks[id]!==undefined&&FX.ticks[id]!==tk&&!fxOff())el.querySelector('.tick')?.classList.add('fx-tick');
     FX.seenMsgs.add(id);FX.ticks[id]=tk;});}
 
+/* ===================== 2.1.4 password only =====================
+   Closed (swiped away, phone restarted) or signed out: the app opens on this screen with his number already there, and asks the password only.
+   Locked with a live sign-in: the password is checked on the phone at once (works with no network); if it does not match, Google is asked,
+   because it may have been changed on another phone. Signed out: Google checks it. Nothing of the accounts is drawn behind this screen.
+   Calls keep ringing: the call sheet opens above it, and after the call this screen is still there. */
+const LOCK_KEY='ledger_lock_tries';
+function lockShown(){return !!document.getElementById('lockScreen');}
+function lockInfo(){try{return JSON.parse(window.Android?.lockInfo?.()||'{}')||{};}catch(e){return {};}}
+function lockNumber(){const n=lockInfo().number||(me&&me.name)||'';return String(n).replace('@'+USER_DOMAIN,'');}
+function lockTries(){try{return JSON.parse(localStorage.getItem(LOCK_KEY)||'{}')||{};}catch(e){return {};}}
+function lockLeft(){return Math.max(0,Math.ceil(((lockTries().until||0)-Date.now())/1000));}
+function lockHTML(num){lockTyped='';const i=lockInfo(),text=lockText||i.digits===false,bio=!!window.Android?.hasBiometric?.();
+  const key=k=>`<button class="lk" onclick="lockKey('${k}')">${k}</button>`;
+  return `<div id="lockScreen" class="lock-screen"><div class="lock-top"><div class="lock-badge">${svgIcon('lock',34)}</div><h1>دفتر الحسابات</h1>
+    <div class="lock-num" dir="ltr">${esc(num)}</div><div id="lockMsg" class="lock-msg" aria-live="polite">${esc(lockNote||'اكتب كلمة السر')}</div>
+    <div id="diagLine" dir="rtl" class="lock-diag"></div></div>
+  <div class="lock-low">${text?`<form onsubmit="event.preventDefault();lockSubmit(document.getElementById('lockPass').value)"><input type="text" autocomplete="username" value="${esc(num)}" readonly hidden><input id="lockPass" class="lock-field" type="password" autocomplete="current-password" placeholder="كلمة السر"><button class="btn main" id="lockGo">دخول</button>${bio?'<button type="button" class="btn sec" onclick="startBiometric()">الدخول بالبصمة</button>':''}</form>`
+    :`<div class="lock-dots" id="lockDots">${'<i></i>'.repeat(6)}</div><div class="lock-pad" dir="ltr">${[1,2,3,4,5,6,7,8,9].map(key).join('')}${bio?`<button class="lk ghost" onclick="startBiometric()" aria-label="البصمة">${svgIcon('finger',30)}</button>`:'<span></span>'}${key(0)}<button class="lk ghost" onclick="lockKey('x')" aria-label="امسح">⌫</button></div>`}
+    <div class="lock-links"><button onclick="lockShowOther()">رقم ثاني</button><button onclick="lockSwap()">${text?'لوحة الأرقام':'كلمة السر فيها حروف'}</button></div></div></div>`;}
+function lockDraw(){document.querySelectorAll('#lockDots i').forEach((e,k)=>e.classList.toggle('on',k<lockTyped.length));}
+function lockSay(m,bad){const e=document.getElementById('lockMsg');if(e){e.textContent=m;e.classList.toggle('bad',!!bad);}if(bad){const d=document.getElementById('lockDots');if(d&&!fxOff()){d.classList.remove('shake');void d.offsetWidth;d.classList.add('shake');}}}
+function lockKey(k){if(lockBusy)return;if(k==='x')lockTyped=lockTyped.slice(0,-1);else if(lockTyped.length<6)lockTyped+=k;lockDraw();if(lockTyped.length===6){const p=lockTyped;setTimeout(()=>lockSubmit(p),90);}}
+function lockClear(){lockTyped='';lockDraw();const f=document.getElementById('lockPass');if(f)f.value='';}
+function lockRedraw(){document.getElementById('app').innerHTML='';render();}
+function lockShowOther(){if(lockBusy)return;lockOther=true;lockRedraw();const m=document.getElementById('lMsg');if(m&&fb.ready)m.textContent='';}
+function lockBack(){lockOther=false;lockRedraw();}
+function lockSwap(){lockText=!(lockText||lockInfo().digits===false);lockRedraw();}
+function lockWrong(m){const t=lockTries(),n=(t.until&&t.until<Date.now()?0:t.n||0)+1;const w=n>=5;try{localStorage.setItem(LOCK_KEY,JSON.stringify(w?{n:0,until:Date.now()+60000}:{n}));}catch(e){}lockClear();lockSay(w?'غلطت 5 مرات، استنى دقيقة وعاود':m,true);}
+async function lockSubmit(p,finger){if(lockBusy||!p)return;const left=lockLeft();if(left){lockClear();lockSay('استنى '+left+' ثانية وعاود',true);return;}
+  lockBusy=true;const email=toEmail(lockNumber());let ok=false;
+  try{
+    const live=()=>hasPhoneLogin()||!!(fb.auth&&fb.auth.currentUser);
+    if(live()&&window.Android?.checkPassword?.(p))ok=true;
+    else{
+      lockSay('نتأكدوا من كلمة السر…');
+      for(let i=0;i<100&&!fb.ready;i++)await new Promise(r=>setTimeout(r,200));
+      if(!fb.ready){lockClear();lockSay('التطبيق ما كملش التشغيل، عاود',true);return;}
+      const had=!!fb.auth.currentUser;if(!had)diagFresh=true;
+      try{await fb.auth.signInWithEmailAndPassword(email,p);keepLogin(email,p);ok=true;}
+      catch(e){if(!had)diagFresh=false;const c=String(e&&e.code||e);
+        if(/wrong-password|invalid-credential|invalid-login|user-not-found/.test(c))lockWrong(finger?'كلمة السر تبدلت، اكتبها بيدك':'كلمة السر غلط');
+        else if(/network/.test(c)){if(live()&&lockInfo().hasPass)lockWrong('كلمة السر غلط. لو بدلتها من جهاز ثاني، افتح النت وعاود');else{lockClear();lockSay('ما فيش نت، افتحه وعاود',true);}}
+        else{lockClear();lockSay(/disabled/.test(c)?'الحساب هذا موقوف':/too-many/.test(c)?'محاولات كثيرة، استنى شوية وعاود':authErr(e),true);}}
+    }
+  }finally{lockBusy=false;}
+  if(ok)unlockApp();}
+function unlockApp(){locked=false;lockOther=false;lockBusy=false;lockText=false;lockNote='';lockTyped='';try{localStorage.removeItem(LOCK_KEY);window.Android?.setUnlocked?.(true);}catch(e){}
+  if(lockShown()||document.getElementById('lUser'))document.getElementById('app').innerHTML='';render();const q=afterUnlock;afterUnlock=[];q.forEach(f=>{try{f();}catch(e){}});}
+
 /* ===================== 2.1.3 the sign-in comes back by itself =====================
    The sign-in used to live only in the page's storage, and Firebase drops it on any odd answer from Google at start.
    Now the phone keeps its own copy (encrypted with a key that never leaves the phone's keystore), written at every sign-in.
@@ -1787,7 +1858,7 @@ async function healSignIn(){if(healing)return;healing=true;const my=++healRun;le
     if(n.user&&n.pass){
       try{await fb.auth.signInWithEmailAndPassword(n.user,n.pass);return done('password');}
       catch(e){const c=String(e&&e.code||e);v=HEAL_FINAL.test(c)?'final':/network/.test(c)?'net':'busy';
-        if(v==='final'){try{Android.forgetPassword();}catch(_){}continue;}}
+        if(v==='final'){lockNote=/disabled/.test(c)?'الحساب هذا موقوف':'كلمة السر تبدلت، اكتب الجديدة';try{Android.forgetPassword();}catch(_){}continue;}}
     }else if(n.refreshToken&&n.uid){
       const c=await diagAskGoogle({refreshToken:n.refreshToken});if(my!==healRun)return;
       if(c==='GOOGLE_OK'){await putSavedSignIn(n);for(let k=0;k<12&&!fb.auth.currentUser;k++)await new Promise(r=>setTimeout(r,250));
@@ -1797,7 +1868,7 @@ async function healSignIn(){if(healing)return;healing=true;const my=++healRun;le
       else v=HEAL_TOKEN_FINAL.test(c)?'final':/^NET_/.test(c)?'net':'busy';
     }
     if(my!==healRun)return;
-    if(v==='final'){stopHeal();try{Android.forgetLogin();}catch(e){}booting=false;try{localStorage.removeItem('ledger_last_uid');}catch(e){}if(!me||!fb.auth.currentUser)onUser(null);return;}
+    if(v==='final'){stopHeal();try{Android.forgetLogin();}catch(e){}booting=false;try{localStorage.removeItem('ledger_last_uid');}catch(e){}if(!me||!fb.auth.currentUser)onUser(null);if(lockShown()&&lockNote&&!lockBusy)lockSay(lockNote,true);return;}
     healSay(v==='net'?'النت ضعيف، ونرجّعوا دخولك بروحنا أول ما يمشي':'جوجل مش راده توا، نعاودوا بروحنا');
     await healWait([1000,3000,8000,20000,40000,60000][Math.min(i,5)]);
   }}
@@ -1836,6 +1907,7 @@ const DIAG_TEXT={FIRST_SIGNIN:'أول دخول على هذا الجوال',NOT_S
   LOGOUT_BUTTON:'طلعت بزر تسجيل الخروج',STORAGE_UNAVAILABLE:'تخزين الجوال مقفول على التطبيق',ORIGIN_CHANGED:'عنوان صفحة التطبيق تغيّر',
   GOOGLE_OK:'جوجل تقبل الدخول، لكن فايربيس طلّعك',CHECKING:'نسأل جوجل…'};
 function diagRender(){const el=document.getElementById('diagLine');if(!el)return;const d=diagGet(),r=d.lastReason||{};if(!r.code){el.textContent='';return;}
+  if(/LOGOUT_BUTTON|FIRST_SIGNIN/.test(r.code)&&(lockShown()||lockOther)){el.textContent='';return;}   // his own logout is no news
   const code=r.code,txt=DIAG_TEXT[code]||(/^(REFRESH|LOOKUP)_/.test(code)?'جوجل رفضت الدخول المحفوظ':/^NET_/.test(code)?'ما قدرناش نسألوا جوجل (النت)':'');
   el.textContent=`السبب: ${code}${txt?' · '+txt:''} · آخر دخول قبل: ${diagAgo(d.lastSignInAt)} · النسخة: ${diagCopy()} · ${r.store||'-'}${d.origin&&d.origin!==location.origin?' · o!':''}`;}
 /* Why the saved sign-in is not in the page's storage. */

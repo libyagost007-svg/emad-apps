@@ -84,12 +84,12 @@ t('effects: the code screen still hides after unlock (id changes at once)', () =
 
 
 // 2.1: the app opens with no code at all; only «القسم الخاص» asks its own code, when its tab is pressed.
-t('opening the app shows no code screen', () => { assert.doesNotMatch(all, /autoGate|lockApp/); const b = fnBody('onUser'); assert.doesNotMatch(b, /ensurePrivatePin/); assert.match(b, /booting=false;try\{diagSignedIn\(\);\}catch\(e\)\{\}render\(\);if\(RO&&!holderCanCalls\(\)&&holderCanPrivate\(\)\)openPrivateSection\(\)/); });
+t('opening the app never asks the private code', () => { assert.doesNotMatch(all, /autoGate|[^n]lockApp/); const b = fnBody('onUser'); assert.doesNotMatch(b, /ensurePrivatePin/); assert.match(b, /booting=false;try\{diagSignedIn\(\);\}catch\(e\)\{\}render\(\);if\(RO&&!holderCanCalls\(\)&&holderCanPrivate\(\)\)openPrivateSection\(\)/); });
 t('the app never locks or signs out by itself', () => { assert.equal(fnBody('startSessionTimer').trim().replace(/\s+/g,''), 'functionstartSessionTimer(){clearInterval(sessionTimer);sessionTimer=null;}'); });
 t('coming back to the app does not ask for a code', () => assert.match(all, /document\.addEventListener\('visibilitychange',\(\)=>\{if\(!document\.hidden\)resetIdleCallState\(\);else lockPrivate\('background'\);\}\);/));
 t('the private code shows only from its tab', () => { const calls = [...all.matchAll(/openPrivateSection\(\)/g)].length; assert.ok(calls <= 6, 'openPrivateSection used ' + calls + ' times'); assert.match(fnBody('bottomNav'), /onclick="openPrivateSection\(\)"/); });
 t('the code screen never covers an incoming or live call', () => { const z = +fnBody('pinGateHTML').match(/z-index:(\d+)/)[1]; const zs = sel => +html.match(new RegExp('\\.' + sel + '\\{[^}]*?z-index:(\\d+)'))[1]; assert.ok(z < zs('shade') && z < 9999 && z > zs('calls-bottom'), 'gate z ' + z); });
-t('cold start: the saved sign-in shows the app frame, never the login card', () => { assert.match(all, /let booting = CLOUD && \(!!localStorage\.getItem\('ledger_last_uid'\) \|\| /); assert.match(fnBody('render'), /if\(booting\)\{app\.innerHTML=bootHTML\(\)/); assert.match(fnBody('onUser'), /if\(!heal\)\{diagExplain\(\)\.catch\(\(\)=>\{\}\);localStorage\.removeItem\('ledger_last_uid'\);\} booting=heal;/); });
+t('cold start: the saved sign-in shows the app frame, never the login card', () => { assert.match(all, /let booting = CLOUD && \(!!localStorage\.getItem\('ledger_last_uid'\) \|\| /); assert.match(fnBody('render'), /if\(booting&&!lockOther\)\{app\.innerHTML=bootHTML\(\)/); assert.match(fnBody('onUser'), /if\(!heal\)\{diagExplain\(\)\.catch\(\(\)=>\{\}\);localStorage\.removeItem\('ledger_last_uid'\);\} booting=heal;/); });
 t('in the background with no call the page stops drawing', () => { const j = fs.readFileSync('app/src/main/java/ly/ledger/app/MainActivity.java','utf8'); assert.match(j, /onStop\(\) \{ if \(web != null && !CallService\.isRunning\(\)\) \{ web\.onPause\(\)/); assert.match(j, /onStart\(\) \{ super\.onStart\(\); if \(web != null && webPaused\) \{ web\.onResume\(\)/); });
 t('no white frame before the page draws', () => assert.match(fs.readFileSync('app/src/main/java/ly/ledger/app/MainActivity.java','utf8'), /web\.setBackgroundColor\(0xFFF5F7FB\)/));
 t('public / private: a choice on every account, old accounts stay private', () => {
@@ -108,7 +108,7 @@ t('Firebase ships inside the app (no download at start)', () => {
   for (const line of sums) { const [h, f] = line.split(/\s+/); const got = crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex'); assert.equal(got, h, f); }
 });
 t('slow start keeps the app frame, never falls back to the login card', () => { const i = all.indexOf('if(booting)setTimeout('); const line = all.slice(i, all.indexOf('\n', i)); assert.doesNotMatch(line, /booting=false/); assert.match(line, /bootMsg/); });
-t('login hint matches 2.1 (no code)', () => { assert.doesNotMatch(all, /يفتح بالرمز السري/); assert.match(all, /تدخل مرة وحدة بس على هذا الجوال، وبعدها يفتح طول/); });
+t('login hint matches 2.1.4 (number once, then the password)', () => { assert.doesNotMatch(all, /يفتح بالرمز السري/); assert.match(all, /الرقم تكتبه مرة وحدة بس، وبعدها كلمة السر تكفي/); });
 
 
 // 2.1.2: the reason line on the login card.
@@ -133,6 +133,14 @@ t('trying again never runs in the background', () => assert.match(fnBody('healWa
 t('the sign-in is never written to the page storage or logs', () => { assert.doesNotMatch(all, /localStorage\.setItem\([^)]*pass/i); assert.doesNotMatch(fnBody('healLog') + fnBody('healLine'), /user|pass|uid|refreshToken/); });
 t('the kept sign-in stays out of Android backup and out of the logs', () => { assert.match(fs.readFileSync('app/src/main/AndroidManifest.xml', 'utf8'), /android:allowBackup="false"/); assert.doesNotMatch(fs.readFileSync('app/src/main/java/ly/ledger/app/Session.java', 'utf8'), /Log\./); });
 t('the release app never points sign-in at a test server', () => { assert.doesNotMatch(html, /useEmulator|127\.0\.0\.1|localhost/); assert.ok(!fs.existsSync('app/src/release')); assert.doesNotMatch(fs.readFileSync('app/src/main/AndroidManifest.xml', 'utf8'), /networkSecurityConfig|usesCleartextTraffic/); });
+
+// 2.1.4: closed or signed out -> the password only, the number is remembered.
+t('nothing of the accounts is drawn before the password', () => { const r = fnBody('render'); const i = r.indexOf('(!me||locked)'); assert.ok(i > 0 && i < r.indexOf('__bootLog.push(view.name)')); });
+t('the password screen has no number box, and a way to another number', () => { const b = fnBody('lockHTML'); assert.doesNotMatch(b, /id="lUser"/); assert.match(b, /lockShowOther\(\)/); });
+t('things that open by themselves wait for the password', () => { for (const f of ['openPrivateSection', 'maybeShowReadiness']) assert.match(fnBody(f), /if\(locked\)\{afterUnlock\.push/, f); assert.match(all, /openChatFromNotification=function\(id\)\{if\(locked\)/); });
+t('signing out locks and keeps only the number', () => { assert.match(fnBody('logout'), /locked=true/); const j = fs.readFileSync('app/src/main/java/ly/ledger/app/Session.java', 'utf8'); const c = j.slice(j.indexOf('void clear(Context c)'), j.indexOf('void clearAll')); assert.match(c, /p\.edit\(\)\.clear\(\)/); assert.match(c, /putString\("lu", number\)/); assert.doesNotMatch(c, /"lp"|"rt"|"rec"/); });
+t('5 wrong passwords wait a minute, also after reopening', () => assert.match(fnBody('lockWrong'), /n>=5;try\{localStorage\.setItem\(LOCK_KEY/));
+t('the page never gets the kept password to compare it', () => { assert.match(fnBody('lockSubmit'), /Android\?\.checkPassword\?\.\(p\)/); assert.doesNotMatch(fnBody('lockSubmit') + fnBody('lockInfo'), /savedLogin/); });
 
 // Pure helpers
 const pureSrc = html.slice(html.indexOf('/*PURE-BEGIN*/'), html.indexOf('/*PURE-END*/'));

@@ -71,6 +71,7 @@ public class MainActivity extends FragmentActivity {
     private static WeakReference<MainActivity> current = new WeakReference<>(null);
 
     WebView web;
+    private volatile boolean unlocked;
     static String pageStartScript;   // only the device test sets this
     private Intent pendingIntent;
     private ValueCallback<Uri[]> fileCallback;
@@ -102,6 +103,7 @@ public class MainActivity extends FragmentActivity {
         super.onCreate(b);
         current = new WeakReference<>(this);
         bio = getSharedPreferences("ledger_biometric", MODE_PRIVATE);
+        unlocked = b != null && b.getBoolean("unlocked");      // Android rebuilt the screen by itself, he did not close it
         applyCallWindow(getIntent());
         web = new WebView(this); web.setBackgroundColor(0xFFF5F7FB);   // no white frame before the page draws
         WebSettings s = web.getSettings();
@@ -143,6 +145,8 @@ public class MainActivity extends FragmentActivity {
         web.loadUrl("https://appassets.androidplatform.net/assets/index.html");
         showSavedCrashIfAny();
     }
+
+    @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); b.putBoolean("unlocked", unlocked); }
 
     private void applyCallWindow(Intent i) {
         boolean call = i != null && i.hasExtra("callId");
@@ -398,7 +402,20 @@ public class MainActivity extends FragmentActivity {
         // 2.1.3: the phone's own encrypted copy of the sign-in
         @JavascriptInterface public boolean hasSavedLogin() { return Session.hasLogin(MainActivity.this); }
         @JavascriptInterface public String savedLogin() { return Session.login(MainActivity.this); }
-        @JavascriptInterface public void saveLogin(String user, String pass) { Session.saveLogin(MainActivity.this, user, pass); }
+        @JavascriptInterface public void saveLogin(String user, String pass) {
+            Session.saveLogin(MainActivity.this, user, pass);
+            String num = user.replaceFirst("@.*", "");                 // the fingerprint keeps working after a password change
+            try { if (num.equals(bio.getString("user", null))) bio.edit().putString("pass", Session.encrypt(pass)).apply(); } catch (Exception ignored) { }
+        }
+        // 2.1.4: password-only screen. "Unlocked" belongs to this open screen: closing the app ends it, a page reload or the system rebuilding the screen does not.
+        @JavascriptInterface public boolean isUnlocked() { return unlocked; }
+        @JavascriptInterface public void setUnlocked(boolean on) { unlocked = on; }
+        @JavascriptInterface public boolean checkPassword(String typed) { return Session.checkPassword(MainActivity.this, typed); }
+        @JavascriptInterface public String lockInfo() {
+            JSONObject o = Session.lockInfo(MainActivity.this);
+            try { if (o.optString("number").isEmpty() && bio.contains("user")) o.put("number", bio.getString("user", "")); } catch (Exception ignored) { }
+            return o.toString();
+        }
         @JavascriptInterface public void forgetPassword() { Session.forgetPassword(MainActivity.this); }
         @JavascriptInterface public void forgetLogin() { Session.forgetLogin(MainActivity.this); }
         @JavascriptInterface public void setChatOpen(String accountId) { chatOpen = accountId == null || accountId.isEmpty() ? null : accountId;

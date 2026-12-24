@@ -23,7 +23,7 @@ if grep -q "Process crashed" "shots/$F/instrument.txt" && grep -q "in dying proc
 fi
 sleep 2; kill $LC 2>/dev/null
 adb pull "/sdcard/Android/data/$PKG/files/shots/." "shots/$F/" > /dev/null 2>&1 || true
-# 2.1.3 proof: a real sign-in inside the app, against a real Firebase Auth server on this machine (both copies).
+# 2.1.3 / 2.1.4 proof: a real sign-in inside the app, and the password-only screen every time it is opened again, against a real Firebase Auth server on this machine (both copies).
 AS=http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1
 adm() { curl -s --noproxy '*' -XPOST "$AS/$1" -H 'authorization: Bearer owner' -H 'content-type: application/json' -d "$2"; }
 UID_=$(adm "accounts:signUp?key=k" '{"email":"0917776655@ledger-users.app","password":"482913"}' | python3 -c 'import json,sys;print(json.load(sys.stdin)["localId"])')
@@ -37,21 +37,20 @@ step() { # name, mode, test, extra
 wipe() { adb shell am force-stop "$PKG"; sleep 1; adb shell run-as "$PKG" rm -rf app_webview; adb shell run-as "$PKG" ls | tr '\n' ' '; echo "<- page storage deleted"; }
 adb shell pm clear "$PKG"; for p in POST_NOTIFICATIONS RECORD_AUDIO CAMERA; do adb shell pm grant "$PKG" android.permission.$p; done
 step typed-sign-in in m1_realSignIn
-step app-closed still m2_stillSignedIn
-wipe; step page-storage-deleted still m2_stillSignedIn
+step app-closed still m2_passwordOnly
+wipe; step page-storage-deleted still m2_passwordOnly
 adm "projects/legal-9ff40/accounts:update" "{\"localId\":\"$UID_\",\"validSince\":\"$(( $(date +%s) + 1 ))\"}" > /dev/null; sleep 3
-step cancelled-on-server still m2_stillSignedIn
+step cancelled-on-server still m2_passwordOnly
 adm "projects/legal-9ff40/accounts:update" "{\"localId\":\"$UID_\",\"validSince\":\"$(( $(date +%s) + 1 ))\"}" > /dev/null; sleep 3
-wipe; step deleted-and-cancelled still m2_stillSignedIn
+wipe; step deleted-and-cancelled still m2_passwordOnly
 step logout-button out m3_logout
-step after-logout card m4_loginCard
-step typed-again in m1_realSignIn
+step after-logout still m2_passwordOnly
 adm "projects/legal-9ff40/accounts:update" "{\"localId\":\"$UID_\",\"password\":\"999999\"}" > /dev/null; sleep 2
-step password-changed-elsewhere card m4_loginCard "-e refuse true"
+step password-changed-elsewhere card m4_refused "-e refuse true"
 adm "projects/legal-9ff40/accounts:update" "{\"localId\":\"$UID_\",\"password\":\"482913\"}" > /dev/null; sleep 2
-step typed-a-third-time in m1_realSignIn
+step password-only-again still m2_passwordOnly
 adm "projects/legal-9ff40/accounts:update" "{\"localId\":\"$UID_\",\"disableUser\":true}" > /dev/null; sleep 1
-step account-disabled card m4_loginCard
+step account-disabled card m4_refused
 adb logcat -d -s LedgerTest:I | grep PROOF | tail -12 | tee "shots/$F/signin-proof.txt"
 adb pull "/sdcard/Android/data/$PKG/files/shots/." "shots/$F/" > /dev/null 2>&1 || true
 adb reverse --remove-all

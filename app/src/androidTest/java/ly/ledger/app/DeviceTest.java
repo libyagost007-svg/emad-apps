@@ -55,7 +55,7 @@ public class DeviceTest {
         for (String p : new String[]{"android.permission.POST_NOTIFICATIONS", "android.permission.RECORD_AUDIO", "android.permission.CAMERA"})
             InstrumentationRegistry.getInstrumentation().getUiAutomation().executeShellCommand("pm grant " + pkg + " " + p).close();
         CallAudio.end(c);
-        if (signinArg() == null) Session.clear(c);              // no saved sign-in left over from another test
+        if (signinArg() == null) Session.clearAll(c);              // no saved sign-in left over from another test
     }
 
     static String signinArg() { return InstrumentationRegistry.getArguments().getString("signin"); }
@@ -243,7 +243,7 @@ public class DeviceTest {
         while (SystemClock.elapsedRealtime() - t0 < 30_000 && !String.valueOf(js(s, "!!document.getElementById('lUser')")).equals("true")) SystemClock.sleep(1000);
         SystemClock.sleep(4000); // let the sign-in check settle (signed out)
         String setup = "(function(){window.__errs=[];addEventListener('error',e=>__errs.push(String(e.message)));"
-            + "me={uid:'test-manager',email:'t@ledger-users.app'};RO=false;roleReady=true;privateUnlocked=true;save=()=>{};"
+            + "locked=false;me={uid:'test-manager',email:'t@ledger-users.app'};RO=false;roleReady=true;privateUnlocked=true;save=()=>{};"
             + "db.accounts=[{id:'a1',name:'معتز',accountName:'معتز',created:1,tx:[{id:'t1',type:'out',amount:2000,note:'طلب سحب كاش',ts:Date.now()-86400000,created:1}]}];"
             + "view={name:'acc',id:'a1',q:''};render();openTxForm('t1');"
             + "return JSON.stringify({sheet:document.getElementById('shade').classList.contains('on'),amt:document.getElementById('fAmt')?.value})})()";
@@ -354,7 +354,7 @@ public class DeviceTest {
         ActivityScenario<MainActivity> s = openPage();
         SystemClock.sleep(4000);
         js(s, STUBS);
-        js(s, "(function(){me={uid:'scope-test',admin:true,email:'t@ledger-users.app'};RO=false;roleReady=true;privateUnlocked=false;"
+        js(s, "(function(){locked=false;me={uid:'scope-test',admin:true,email:'t@ledger-users.app'};RO=false;roleReady=true;privateUnlocked=false;"
             + "db.accounts=[{id:'p1',name:'خاص قديم',accountName:'خاص قديم',created:1,tx:[{id:'x1',type:'in',amount:700,ts:Date.now()-5e6,created:1}]},{id:'g1',name:'عام',accountName:'عام',scope:'public',created:2,tx:[{id:'y1',type:'in',amount:300,ts:Date.now()-4e6,created:2}]}];"
             + "goPublic();return ''})()");
         SystemClock.sleep(400);
@@ -408,7 +408,7 @@ public class DeviceTest {
         assertEquals("true", waitJs(s, "!!document.getElementById('lUser')", 30_000));
         SystemClock.sleep(4000);
         js(s, "(function(){fxOff=function(){return false};window.__errs=[];addEventListener('error',e=>__errs.push(String(e.message)));notifyWorker=()=>Promise.resolve();auditLog=()=>{};localStorage.setItem('ledger_tx_notify','0');"
-            + "me={uid:'fx-test',email:'t@ledger-users.app'};RO=false;roleReady=true;save=()=>{};const D=(m,d)=>new Date(2026,m-1,d,12).getTime();"
+            + "locked=false;me={uid:'fx-test',email:'t@ledger-users.app'};RO=false;roleReady=true;save=()=>{};const D=(m,d)=>new Date(2026,m-1,d,12).getTime();"
             + "db.accounts=[{id:'a1',name:'معتز',accountName:'معتز',created:1,limit:1000,alertPct:80,tx:[{id:'t1',type:'in',amount:1000,ts:D(8,3),created:1},{id:'t2',type:'out',amount:400,ts:D(10,5),created:2},{id:'t3',type:'out',amount:1500,ts:D(12,1),created:3}]},"
             + "{id:'a2',name:'علي',accountName:'علي',created:2,tx:[{id:'u1',type:'in',amount:1450,ts:D(12,2),created:4}]}];"
             + "privateUnlocked=true;FX.unlocked=true;view={name:'home',id:null,q:''};render();return ''})()");
@@ -573,8 +573,19 @@ public class DeviceTest {
         assertTrue("nothing readable on disk", !file.contains("rt-secret") && !file.contains("482913") && !file.contains("0912223333"));
         Session.forgetPassword(c); assertFalse(new JSONObject(Session.login(c)).has("pass")); assertTrue(Session.hasLogin(c));
         Session.forgetLogin(c); assertFalse(Session.hasLogin(c));
-        Session.saveLogin(c, "a", "b"); Session.clear(c); assertFalse("logout erases it", Session.hasLogin(c));
-        Log.i(TAG, "PROOF phone copy of the sign-in is encrypted and erased on logout");
+        assertEquals("the number stays", "0912223333@ledger-users.app", Session.lockInfo(c).getString("number"));
+        Session.saveLogin(c, "0912223333@ledger-users.app", "482913");
+        assertTrue(Session.checkPassword(c, "482913")); assertFalse(Session.checkPassword(c, "482914")); assertFalse(Session.checkPassword(c, "")); assertFalse(Session.checkPassword(c, null));
+        assertTrue(Session.lockInfo(c).getBoolean("digits"));
+        Session.clear(c);                                          // the logout button
+        assertFalse("logout erases the sign-in and the password", Session.hasLogin(c) || Session.checkPassword(c, "482913") || Session.lockInfo(c).getBoolean("hasPass"));
+        assertEquals("only the number stays after logout", "0912223333@ledger-users.app", Session.lockInfo(c).getString("number"));
+        // signing in with another number: the old password does not stay with the new number
+        Session.saveLogin(c, "0912223333@ledger-users.app", "482913");
+        Session.save(c, new JSONObject().put("refreshToken", "rt2").put("uid", "u2").put("record", new JSONObject().put("uid", "u2").put("email", "0914445555@ledger-users.app")));
+        assertEquals("0914445555@ledger-users.app", Session.lockInfo(c).getString("number")); assertFalse(Session.checkPassword(c, "482913"));
+        Session.clearAll(c);
+        Log.i(TAG, "PROOF phone copy is encrypted; logout keeps only the number");
     }
 
     // 20. 2.1.3 proof with a real sign-in: the app's own Firebase against a real Firebase Auth server on the build machine.
@@ -583,7 +594,7 @@ public class DeviceTest {
     static final String TO_TEST_SERVER = "(()=>{const f=window.fetch;window.fetch=function(u,o){const s=String(u&&u.url||u);"
             + "if(/^https:\\/\\/(identitytoolkit|securetoken)\\.googleapis\\.com\\//.test(s)){return f.call(window,'http://127.0.0.1:9099/'+s.slice(8),Object.assign({},o,{referrerPolicy:'no-referrer'}));}"
             + "if(/workers\\.dev/.test(s))return Promise.reject(new TypeError('blocked in test'));return f.apply(window,arguments);};})()";
-    static final String IN = "typeof me!=='undefined'&&!!me&&!!me.uid&&me.admin!==null&&view.name!=='login'&&!!fb.auth.currentUser&&!document.getElementById('lUser')";
+    static final String IN = "typeof me!=='undefined'&&!!me&&!!me.uid&&me.admin!==null&&view.name!=='login'&&!locked&&!!fb.auth.currentUser&&!document.getElementById('lUser')&&!document.getElementById('lockScreen')";
 
     ActivityScenario<MainActivity> openOnTestServer(String mode) throws Exception {
         org.junit.Assume.assumeTrue("only in the real sign-in pass", mode.equals(signinArg()));
@@ -595,7 +606,7 @@ public class DeviceTest {
     }
 
     String signInState(ActivityScenario<MainActivity> s) throws Exception {
-        return js(s, "JSON.stringify({log:__bootLog,me:!!(typeof me!=='undefined'&&me&&me.uid),card:!!document.getElementById('lUser'),heal:diagGet().lastHeal||null,line:(document.getElementById('diagLine')||{}).textContent||'',msg:(document.getElementById('bootMsg')||{}).textContent||''})");
+        return js(s, "JSON.stringify({log:__bootLog,me:!!(typeof me!=='undefined'&&me&&me.uid),card:!!document.getElementById('lUser'),heal:diagGet().lastHeal||null,line:(document.getElementById('diagLine')||{}).textContent||'',msg:(document.getElementById('bootMsg')||{}).textContent||'',lock:(document.getElementById('lockMsg')||{}).textContent||'',num:(document.querySelector('.lock-num')||{}).textContent||''})");
     }
 
     @Test public void m1_realSignIn() throws Exception {
@@ -609,34 +620,72 @@ public class DeviceTest {
         assertTrue("the phone keeps its own copy", new JSONObject(Session.login(c)).has("pass"));
     }
 
-    @Test public void m2_stillSignedIn() throws Exception {
+    /** The closed app was opened: his number is there, only the password is asked, nothing of the accounts is drawn. */
+    void lockAsksPasswordOnly(ActivityScenario<MainActivity> s, String why) throws Exception {
+        assertEquals("password screen after " + why + ": " + signInState(s), "true", waitJs(s, "!!document.getElementById('lockScreen')", 30_000));
+        String st = js(s, "JSON.stringify({num:document.querySelector('.lock-num').textContent,asksNumber:!!document.getElementById('lUser'),behind:/المكالمات|القسم الخاص|جهات/.test(document.getElementById('app').innerText)})");
+        Log.i(TAG, "PROOF lock after " + why + ": " + st);
+        assertTrue("number remembered, not asked, nothing behind: " + st, st.contains("num\\\":\\\"0917776655") && st.contains("asksNumber\\\":false") && st.contains("behind\\\":false"));
+    }
+
+    /** Presses the keypad on the screen, like a finger. */
+    void type(ActivityScenario<MainActivity> s, String digits) throws Exception {
+        for (char d : digits.toCharArray()) { js(s, "[...document.querySelectorAll('.lock-pad .lk')].find(b=>b.textContent==='" + d + "').click();''"); SystemClock.sleep(120); }
+    }
+
+    @Test public void m2_passwordOnly() throws Exception {
         String why = InstrumentationRegistry.getArguments().getString("why", "");
         ActivityScenario<MainActivity> s = openOnTestServer("still");
+        lockAsksPasswordOnly(s, why);
+        shot("19-" + why);
+        if ("app-closed".equals(why)) {
+            type(s, "111111");
+            assertEquals("a wrong password stays locked: " + signInState(s), "true", waitJs(s, "locked&&/غلط/.test(document.getElementById('lockMsg').textContent)", 20_000));
+        }
+        type(s, "482913");
         String in = waitJs(s, IN, 60_000);
         SystemClock.sleep(4000);                               // long enough for Firebase to change its mind
         String st = signInState(s);
         Log.i(TAG, "PROOF after " + why + ": " + st);
-        shot("19-" + why);
-        assertEquals("signed in without typing after " + why + ": " + st, "true", in);
+        assertEquals("in with the password after " + why + ": " + st, "true", in);
         assertEquals("still in after " + why + ": " + st, "true", js(s, IN));
-        assertFalse("the login card never showed after " + why + ": " + st, st.contains("login"));
+        assertFalse("the number was never asked after " + why + ": " + st, st.contains("login"));
+        if ("app-closed".equals(why)) {
+            s.recreate();                                      // Android rebuilds the screen by itself: he did not close it
+            assertEquals("no password when Android rebuilds the screen: " + signInState(s), "true", waitJs(s, IN, 60_000));
+            assertFalse("the lock never showed", js(s, "JSON.stringify(__bootLog)").contains("lock"));
+            dev.pressHome(); SystemClock.sleep(2500);          // another app and back
+            c.startActivity(c.getPackageManager().getLaunchIntentForPackage(c.getPackageName()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            SystemClock.sleep(2500);
+            assertEquals("no password when he comes back from another app", "true", js(s, IN));
+            Log.i(TAG, "PROOF coming back and a rebuilt screen do not ask");
+        }
     }
 
     @Test public void m3_logout() throws Exception {
         ActivityScenario<MainActivity> s = openOnTestServer("out");
+        lockAsksPasswordOnly(s, "before-logout");
+        type(s, "482913");
         assertEquals("true", waitJs(s, IN, 60_000));
         js(s, "logout();''");
-        assertEquals("login card after the logout button", "true", waitJs(s, "!!document.getElementById('lUser')", 30_000));
-        assertFalse("nothing of the sign-in stays on the phone", Session.hasLogin(c));
+        assertEquals("password screen after the logout button", "true", waitJs(s, "!me&&!!document.getElementById('lockScreen')&&!fb.auth.currentUser", 30_000));
+        lockAsksPasswordOnly(s, "logout");
+        assertFalse("the sign-in and the password do not stay on the phone", Session.hasLogin(c) || Session.checkPassword(c, "482913"));
     }
 
-    @Test public void m4_loginCard() throws Exception {
+    /** Google no longer accepts it: he sees why, and stays on the password screen. */
+    @Test public void m4_refused() throws Exception {
         String why = InstrumentationRegistry.getArguments().getString("why", "");
         ActivityScenario<MainActivity> s = openOnTestServer("card");
-        String card = waitJs(s, "!!fb.ready&&!!document.getElementById('lUser')", 60_000);
+        lockAsksPasswordOnly(s, why);
+        type(s, "482913");
+        String say = "account-disabled".equals(why) ? "موقوف" : "تبدلت|غلط";
+        String ok = waitJs(s, "!me&&/" + say + "/.test((document.getElementById('lockMsg')||{}).textContent||'')", 60_000);
         SystemClock.sleep(3000);
         String st = signInState(s);
         Log.i(TAG, "PROOF after " + why + ": " + st);
-        assertTrue("the login card shows and stays after " + why + ": " + st, "true".equals(card) && st.contains("card\\\":true") && !Session.hasLogin(c));
+        shot("20-" + why);
+        assertEquals("says why and stays out after " + why + ": " + st, "true", ok);
+        assertFalse(Session.hasLogin(c));
     }
 }
