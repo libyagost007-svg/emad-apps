@@ -80,7 +80,8 @@ object Trial {
     fun samples(c: Context): List<String> = (c.assets.list("s") ?: emptyArray()).filter { it.endsWith(".jpg") }.sorted()
     class Meter(val c: Context) { @Volatile var peak = 0L; @Volatile private var on = true; private val t = Thread { while (on) { peak = max(peak, Debug.getPss() / 1024); Thread.sleep(150) } }.apply { isDaemon = true; start() }; private val bm = c.getSystemService(Context.BATTERY_SERVICE) as BatteryManager; private val start = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER); private val h0 = heat()
         fun heat(): Float = (c.registerReceiver(null, android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED))?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) ?: 0) / 10f
-        fun used(): Float { val e = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER); return if (start <= 0 || e <= 0) -1f else (start - e) / 1000f }; fun rise() = heat() - h0; fun end() { on = false } }
+        fun used(): Float { val e = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER); return if (start <= 0 || e <= 0) -1f else (start - e) / 1000f }; fun rise() = heat() - h0
+        fun end() { on = false } }
     fun performance(c: Context, say: (String) -> Unit = {}, stop: () -> Boolean = { false }): String {
         val o = StringBuilder(); fun f(x: Double, n: Int = 1) = String.format(Locale.US, "%.${n}f", x)
         fun put(s: String) { o.append(s).append('\n'); say(s) }; val t00 = System.currentTimeMillis(); val m = Meter(c)

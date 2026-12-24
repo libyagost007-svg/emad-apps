@@ -49,7 +49,9 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 /** Where a picture sits on the screen. */
-class Spot(val k: Float, val x: Float, val y: Float) { fun to(p: Offset) = Offset(p.x * k + x, p.y * k + y); fun back(p: Offset) = Offset((p.x - x) / k, (p.y - y) / k); fun rect(r: RectF) = RectF(r.left * k + x, r.top * k + y, r.right * k + x, r.bottom * k + y) }
+class Spot(val k: Float, val x: Float, val y: Float) { fun to(p: Offset) = Offset(p.x * k + x, p.y * k + y)
+    fun back(p: Offset) = Offset((p.x - x) / k, (p.y - y) / k)
+    fun rect(r: RectF) = RectF(r.left * k + x, r.top * k + y, r.right * k + x, r.bottom * k + y) }
 
 /** A picture that two fingers move and enlarge; one finger is given to the tool. */
 @Composable fun Board(im: ImageBitmap, m: Modifier = Modifier, name: String = "الصورة", tap: (Offset) -> Unit = {}, start: ((Offset, Float) -> Unit)? = null, drag: (Offset, Offset) -> Unit = { _, _ -> }, end: () -> Unit = {}, over: DrawScope.(Spot) -> Unit = {}) {
