@@ -562,7 +562,8 @@ fun LoginPage(s: Site, why: String? = null, onDone: (Boolean) -> Unit) {
             Box(Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)).border(1.dp, Line, RoundedCornerShape(16.dp)).press { retry() }.semantics { contentDescription = "تحديث الصفحة" },
                 contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Refresh, null, tint = Royal) }
             // «دخلت» ما يشتغلش لين الصفحة تبان (ما فيش شي تدخل فيه قبلها)
-            BigButton("دخلت", Icons.Rounded.Check, Modifier.weight(1f).semantics { contentDescription = "زر دخلت" }, enabled = visible && failed == null) {
+            val canDone = visible && failed == null
+            BigButton("دخلت", Icons.Rounded.Check, Modifier.weight(1f).semantics { contentDescription = if (canDone) "زر دخلت" else "زر دخلت مقفول" }, enabled = canDone) {
                 if (Cookies.capture(c, s)) finish(true) else Toast.makeText(c, "لسه ما دخلتش لـ${siteName(s.key)}", Toast.LENGTH_SHORT).show()
             }
         }

@@ -16,6 +16,8 @@ import org.junit.runner.RunWith
 class LoginTest : TestKit("login") {
     private fun webFields() = dev.findObjects(By.clazz("android.webkit.WebView")).sumOf { w -> runCatching { w.findObjects(By.clazz("android.widget.EditText")).size }.getOrDefault(0) }
     private fun open() { onMain { it.page = "accounts" }; see("حسابات المواقع"); val b = dev.findObjects(By.text("تسجيل الدخول")).firstOrNull(); assertNotNull(b); b!!.click() }
+    private fun doneOff() = find("زر دخلت مقفول", 1500) != null
+    private fun doneOn() = dev.findObject(By.desc("زر دخلت")) != null
     private fun airplane(on: Boolean) = sh("cmd connectivity airplane-mode ${if (on) "enable" else "disable"}")
 
     private fun loginLink() = dev.findObject(By.text(java.util.regex.Pattern.compile("(?i)\\s*log ?in\\s*")))
@@ -36,13 +38,13 @@ class LoginTest : TestKit("login") {
             open()
             // نت 30 ك.ب في الثانية (part.sh): من أول ثواني شاشة التحميل باينة و«دخلت» مقفول (في 1.3 كانت الصفحة بيضا بلا شي)
             see("يفتح صفحة الدخول", 5000); shot("loading")
-            assertFalse("«دخلت» لازم يكون مقفول قبل ما الصفحة تجهز (js=${LoginProbe.js} ready=${LoginProbe.visible})", see("زر دخلت").isEnabled)
+            assertTrue("«دخلت» لازم يكون مقفول قبل ما الصفحة تجهز (js=${LoginProbe.js} ready=${LoginProbe.visible})", doneOff() && !LoginProbe.visible)
             note("loading shown at ${System.currentTimeMillis() - t0}ms")
             // دقيقة ونص: الصفحة لسه على الشعار الأبيض، فالتحميل لازم يقعد باين بكم نزل، ثم رسالة النت الضعيف وزر الإعادة
             see("ك.ب في الثانية", 30000)
             see("النت ضعيف جداً", 120000); shot("slow")
             assertTrue("شاشة التحميل لازم تقعد والصفحة مش جاهزة", find("يفتح صفحة الدخول", 1000) != null)
-            assertFalse("«دخلت» لازم يقعد مقفول (js=${LoginProbe.js})", see("زر دخلت").isEnabled)
+            assertTrue("«دخلت» لازم يقعد مقفول (js=${LoginProbe.js})", doneOff() && !LoginProbe.visible)
             note("slow note at ${(System.currentTimeMillis() - t0) / 1000}s after ${LoginProbe.kb} KB, ready=${LoginProbe.visible} js=${LoginProbe.js}")
 
             // يرجع النت العادي: «حاول مرة ثانية» تفتح خانات الدخول الحقيقية
@@ -51,13 +53,13 @@ class LoginTest : TestKit("login") {
             fieldsAppear(180000, "خانات دخول إنستقرام ما ظهرتش بعد ما رجع النت")
             note("LOGIN FIELDS ${(System.currentTimeMillis() - t1) / 1000}s after retry on normal network, ${LoginProbe.kb} KB"); shot("fields")
             until(10000, "شاشة التحميل ما راحتش") { find("يفتح صفحة الدخول", 300) == null }
-            assertTrue("«دخلت» لازم يشتغل بعد ما الصفحة جهزت", see("زر دخلت").isEnabled)
+            until(10000, "«دخلت» لازم يشتغل بعد ما الصفحة جهزت") { doneOn() }
             tap("إلغاء"); Thread.sleep(1000)
 
             // بلا نت: رسالة عربية وزر إعادة، ولما يرجع النت تفتح
             airplane(true); Thread.sleep(3000)
             open(); see("صفحة الدخول ما فتحتش", 60000); see("حاول مرة ثانية"); shot("offline")
-            assertFalse(see("زر دخلت").isEnabled)
+            assertTrue("«دخلت» لازم يكون مقفول بلا نت", doneOff())
             airplane(false); Thread.sleep(8000)
             tap("حاول مرة ثانية"); see("يفتح صفحة الدخول", 8000)
             fieldsAppear(180000, "ما فتحتش بعد ما رجع النت")
