@@ -2750,6 +2750,52 @@ def copy_ascii(t):
     time.sleep(0.7)
 
 
+def s_copy_history():
+    """3.1.6 his words «لما نسخ بحرف مخصصه للنسخ زي ن يعطي تم نسخ ومانلقاش ف حافطة … حتي ق قص»: a copy or a cut made by the
+    keyboard's own command (the same command a letter's long press runs) goes into the clipboard history, and pastes."""
+    if not ensure_kb():
+        bad("keyboard for copy into the history")
+        return
+    st = kb.wait_state(lambda s: len(s.named_xy("edit_row")) >= 3, 4)
+    if not check(st, "the select all / copy / paste pills", repr(kb.state().all("edit_row"))):
+        return
+    er = st.named_xy("edit_row")
+    clear_field()
+    ui.text_input("delta4copy")
+    time.sleep(0.4)
+    kb.tap(*er["تحديد_الكل"])
+    time.sleep(0.4)
+    kb.tap(*er["نسخ"])
+    time.sleep(1.2)
+    st = open_clip()
+    texts = [c["text"] for c in (st.clips if st else [])]
+    check("delta4copy" in texts, "a copy made by the keyboard's «نسخ» is in the clipboard history", repr(texts[:5]))
+    shot("copy-history")
+    close_panel()
+    clear_field()
+    ui.text_input("echo5cut")
+    time.sleep(0.4)
+    kb.tap(*er["تحديد_الكل"])
+    time.sleep(0.4)
+    if "الكلمة" in er:
+        kb.tap(*er["الكلمة"])
+        m = kb.wait_state(lambda s: s.panel == "text_menu" and s.named_xy("menu"), 3)
+        mm = m.named_xy("menu") if m else {}
+        if check("قص" in mm, "the text menu has «قص»", repr(list(mm))):
+            kb.tap(*mm["قص"])
+            time.sleep(1.2)
+            check(field_text() == "", "«قص» took the text out (%r)" % field_text())
+            st = open_clip()
+            texts = [c["text"] for c in (st.clips if st else [])]
+            check("echo5cut" in texts, "a cut made by the keyboard's «قص» is in the clipboard history", repr(texts[:5]))
+            close_panel()
+    kb.wait_state(lambda s: s.panel == "keyboard", 3)
+    kb.tap(*er["لصق"])
+    time.sleep(0.8)
+    check(field_text() == "echo5cut", "and it pastes (%r)" % field_text())
+    clear_field()
+
+
 def open_clip(timeout=5):
     close_panel()
     if kb.by_name(kb.keys(), "الحافظة") is None:
@@ -4292,6 +4338,11 @@ def main():
     B = B1 or B2
     if part:
         say("part «%s» of the device tests (the other parts run on other emulators at the same time)" % part)
+    if os.environ.get("MIDAD_ONLY") == "copy":   # a quick look at one fault (commit message «[only-copy]»), never a release run
+        if A and section("install and enable", s_setup, apk):
+            section("3.1.6 copy and cut by the keyboard go into the history", s_copy_history)
+        say("\n%d passed, %d failed" % (NPASS[0], len(FAILS)))
+        return 1 if FAILS else 0
     if A and os.environ.get("MIDAD_PREV_APK"):
         section("the last release with his data, before the update", s_upgrade_prep)
     if not section("install and enable", s_setup, apk):
@@ -4319,6 +4370,7 @@ def main():
         if A:
             section("live dock on a settings page + «تجاهل»", s_live_dock)
             section("3.1.1 the select all / copy / paste pills and their switch", s_edit_row)
+            section("3.1.6 copy and cut by the keyboard go into the history", s_copy_history)
             section("3.1.1 the blue and the font", s_style)
             section("3.1.4 the theme «تمام»", s_tamam)
         if B1:  # with the heavy design: its language-key check needs the heavy design's «تبديل اللغة» key
