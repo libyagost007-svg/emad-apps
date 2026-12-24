@@ -1,5 +1,5 @@
 {
- "url": "https://github.com/libyagost007-svg/emad-apps/raw/rasaili-ci/Rasaili-1.20.apk",
+ "url": "https://github.com/libyagost007-svg/emad-apps/releases/download/rasaili-v1.20/Rasaili-1.20.apk",
  "sha256": "5bcd7e881fe1078708b8923c8ab18a27ec7b81578d7e13ad93498a5590895c67",
  "setup": [
   "pm grant ly.emad.rasaili android.permission.READ_CONTACTS",
@@ -8,6 +8,6 @@
   "pm grant ly.emad.rasaili android.permission.POST_NOTIFICATIONS",
   "cmd role add-role-holder android.app.role.SMS ly.emad.rasaili 0"
  ],
- "_note": "From the رسائلي thread (otp-joint-test.md). Invented senders and texts only.",
- "file_sha256": "ddea31fa50454e569eb44c16623de04291f895d82e1070af15587a3c12594aad"
+ "_note": "From the رسائلي thread (otp-joint-test.md). Invented senders and texts only. Since 24 Dec 22:17 UTC: the published رسائلي 1.20, the build on his phone's next update.",
+ "file_sha256": "a3740b6b865fa152483a667483719c898700371563ef0c0b77842bdbf9027ba3"
 }
