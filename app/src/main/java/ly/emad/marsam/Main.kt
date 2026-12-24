@@ -52,7 +52,7 @@ class Vm(a: Application) : AndroidViewModel(a) {
     /** Waits for the job in hand to end; a screen that has just opened starts its own work after it. */
     suspend fun quiet() { while (busy != null) kotlinx.coroutines.delay(20) }
     fun stop() { job?.cancel(); busy = null }
-    fun open(u: Uri, page: Boolean = false) = run("فتح الصورة") { val f = Save.take(c, u); val s = Source.open(f, Save.name(c, u)); val k = Gate.look(c, s.view); if (k.page || page) { val q = k.quad ?: Core.page(s.view).let { if (it[8] > .3f) it.copyOf(8) else null }; scr = Scr.OnPaper(Paper(s, q), k) } else { Draft.drop(c); scr = Scr.OnPhoto(Photo(s, k)) } }
+    fun open(u: Uri, page: Boolean = false) = run("فتح الصورة") { val f = Save.take(c, u); val s = Source.open(f, Save.name(c, u)); val k = Gate.look(c, s.view); if (k.page || page) { scr = Scr.OnPaper(Paper(s, k.quad), k) } else { Draft.drop(c); scr = Scr.OnPhoto(Photo(s, k)) } }
     fun resume() = run("فتح العمل السابق") { val p = Draft.get(c); if (p == null) { Draft.drop(c); throw Say("تعذّر فتح العمل السابق") }; scr = Scr.OnPhoto(p) }
     override fun onCleared() { Models.closeAll() }
 }

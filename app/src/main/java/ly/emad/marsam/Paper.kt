@@ -29,8 +29,13 @@ class Paper(val src: Source, val quad: FloatArray?) {
     }
     private val done = HashMap<Tone, Bitmap>()
     fun look(t: Tone): Bitmap = if (t == Tone.ORIGINAL) flat else synchronized(done) { done.getOrPut(t) { if (done.size > 1) done.clear(); Pic.like(flat).also { Core.clean(it, t.mode) } } }
+    /** A dark card or a white-on-black sheet: evening out its «paper» would wash the writing away, so it is shown and read as it is. */
+    val dark: Boolean by lazy { val s = Pic.fit(flat, 200); val p = IntArray(s.width * s.height); s.getPixels(p, 0, s.width, 0, 0, s.width, s.height); IntArray(p.size) { ((p[it] shr 16 and 255) * 77 + (p[it] shr 8 and 255) * 150 + (p[it] and 255) * 29) shr 8 }.sortedArray()[p.size / 2] < 90 }
+    val best get() = if (dark) Tone.ORIGINAL else Tone.COLOR
+    /** The look that is read. */
+    fun forReading(): Bitmap = look(best)
     var lines: List<Line>? = null
-    fun read(c: Context, stop: () -> Boolean = { false }, step: (Int, Int) -> Unit = { _, _ -> }): List<Line> = lines ?: Reader.read(c, look(Tone.COLOR), stop = stop, step = step).also { if (!stop()) lines = it }
+    fun read(c: Context, stop: () -> Boolean = { false }, step: (Int, Int) -> Unit = { _, _ -> }): List<Line> = lines ?: Reader.read(c, forReading(), stop = stop, step = step).also { if (!stop()) lines = it }
 
     /** The page as it will be saved. With any change in it, the mark is part of the picture. */
     fun final(t: Tone, fixes: List<Fix>): Bitmap { val b = Pic.like(look(t)); if (fixes.isEmpty()) return b; val c = Canvas(b)

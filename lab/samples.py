@@ -4,7 +4,7 @@ from PIL import Image, ImageDraw, ImageFont
 sys.path.insert(0, os.path.dirname(__file__)); import pages
 O = 's'; [os.makedirs(f'{O}/{d}', exist_ok=True) for d in ('pages', 'photos', 'small')]
 T = {}
-for i, (f, kind, im, g, M) in enumerate(pages.allpages(10)):
+for i, (f, kind, im, g, M) in enumerate(pages.allpages(10, seed=31)):
     n = f'{i:02d}_{kind}.jpg'; Image.fromarray(im).save(f'{O}/pages/{n}', quality=90); T[n] = {'font': f, 'kind': kind, 'lines': [t for t, _ in g]}
 json.dump(T, open(f'{O}/pages/truth.json', 'w'), ensure_ascii=False)
 # harder pages for the question «is it a page»: a card on a table, a corner of a page, one word, a dark page, a pale page, a form, a receipt, a certificate with a seal
@@ -31,7 +31,7 @@ def fetch(u, p):
         except Exception as e: err = e
     print('missed', u, err)
 fetch('http://images.cocodataset.org/annotations/annotations_trainval2017.zip', 'ann.zip'); J = json.load(zipfile.ZipFile('ann.zip').open('annotations/instances_val2017.json')); os.remove('ann.zip')
-R = random.Random(21); ids = sorted(i['id'] for i in J['images']); pick = R.sample(ids, 160); list(cf.ThreadPoolExecutor(16).map(lambda i: fetch(f'http://images.cocodataset.org/val2017/{i:012d}.jpg', f'{O}/photos/{i}.jpg'), pick))
+R = random.Random(2027); ids = sorted(i['id'] for i in J['images']); pick = R.sample(ids, 160); list(cf.ThreadPoolExecutor(16).map(lambda i: fetch(f'http://images.cocodataset.org/val2017/{i:012d}.jpg', f'{O}/photos/{i}.jpg'), pick))
 C = {c['id']: c['name'] for c in J['categories']}; json.dump({str(i): [C[a['category_id']] for a in J['annotations'] if a['image_id'] == i] for i in pick}, open(f'{O}/photos/things.json', 'w'))
 # a photo as large as the phone's biggest (200 megapixels): smooth ground, fine grain, sharp marks at known places
 w, h = 16320, 12240; big = Image.new('RGB', (w, h)); tile = np.clip(nr.normal(0, 14, (512, 512, 3)), -40, 40)

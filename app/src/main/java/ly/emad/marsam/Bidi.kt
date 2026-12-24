@@ -5,11 +5,13 @@ object Order {
     private val mirror = mapOf('(' to ')', ')' to '(', '[' to ']', ']' to '[', '{' to '}', '}' to '{', '<' to '>', '>' to '<', '«' to '»', '»' to '«')
     private fun rtl(c: Char) = c in '\u0590'..'\u065f' || c in '\u066e'..'\u06ef' || c in '\u06fa'..'\u08ff' || c in '\ufb50'..'\ufefc'
     private const val D = "0-9A-Za-z٠-٩۰-۹"
-    private val island = Regex("%?[$D](?:[$D.,:/@%_+\\-٫٬ ×]*[$D%])?")
+    private val island = Regex("[$D](?:[$D.,:/@_+\\-٫٬ ×]*[$D])?")
+    /** Beside Arabic the percent sign is drawn on the left of its number; it is always written after it. */
+    private val percent = Regex("(?<![0-9٠-٩])([%٪])\\s?([0-9٠-٩][0-9٠-٩.,٫٬]*)")
     fun logical(seen: String): String {
         if (seen.none(::rtl)) return seen
         val r = buildString { for (i in seen.indices.reversed()) append(mirror[seen[i]] ?: seen[i]) }
-        return island.replace(r) { m -> val t = m.value; if (' ' !in t || t.any { it in 'A'..'Z' || it in 'a'..'z' }) t.reversed() else t.split(' ').joinToString(" ") { it.reversed() } }
+        return island.replace(r) { m -> val t = m.value; if (' ' !in t || t.any { it in 'A'..'Z' || it in 'a'..'z' }) t.reversed() else t.split(' ').joinToString(" ") { it.reversed() } }.replace(percent) { it.groupValues[2] + it.groupValues[1] }
     }
     /** One spelling for comparing: no marks, one form of yeh and kaf, western digits. */
     fun plain(s: String): String = java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFKC).filter { it !in '\u064b'..'\u065f' && it != '\u0670' && it != '\u0640' && it !in '\u200b'..'\u200f' && it !in '\u202a'..'\u202e' && it !in '\u2066'..'\u2069' }

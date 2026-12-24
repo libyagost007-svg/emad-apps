@@ -58,6 +58,7 @@ jobs:
       - if: always()
         name: Logic test summary
         run: |
+          cat app/build/unseen.txt || true
           python3 - <<'PY'
           import glob, xml.etree.ElementTree as ET
           t = f = 0
@@ -105,7 +106,9 @@ jobs:
           - { part: cloud, cls: CloudTest, api: 34 }
           - { part: orders, cls: OrdersTest, api: 34 }
           - { part: cases, cls: CaseTest, api: 34 }
-          - { part: flow, cls: FlowTest, api: 35 }
+          - { part: flow, cls: "FlowTest#a_home,ly.emad.marsam.FlowTest#b_remove,ly.emad.marsam.FlowTest#c_tools,ly.emad.marsam.FlowTest#d_move,ly.emad.marsam.FlowTest#e_gemini", api: 35 }
+          - { part: flow2, cls: "FlowTest#f_page,ly.emad.marsam.FlowTest#g_design,ly.emad.marsam.FlowTest#i_bigLetters", api: 35 }
+          - { part: flow3, cls: "FlowTest#h_trials", api: 35 }
           - { part: new36, cls: "EngineTest,ly.emad.marsam.CloudTest", api: 36 }
           - { part: old29, cls: "EngineTest,ly.emad.marsam.CaseTest", api: 29 }
           - { part: shrunk, cls: smoke, api: 34 }
