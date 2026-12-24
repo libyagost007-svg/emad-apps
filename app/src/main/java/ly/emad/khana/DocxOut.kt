@@ -72,7 +72,8 @@ class DocxOut(private val fontBytes: (String) -> ByteArray?) {
 
     private fun rpr(r: TRun, rtl: Boolean): String {
         names += r.font
-        if (r.face != null) fonts.getOrPut(r.font + "|" + r.bold + "|" + r.italic) { Emb(r.font, r.bold, r.italic, r.face) }
+        // خطوطنا ما فيهاش ملف مايل: ندمجوا العادي، والبرنامج يميّله. لو انكتب على إنه مايل ما يميلش
+        if (r.face != null) fonts.getOrPut(r.font + "|" + r.bold + "|false") { Emb(r.font, r.bold, false, r.face) }
         val f = esc(r.font); val hp = max(2, (r.size * 2).roundToInt()); val s = StringBuilder("<w:rPr><w:rFonts w:ascii=\"$f\" w:hAnsi=\"$f\" w:eastAsia=\"$f\" w:cs=\"$f\"/>")
         if (r.bold) s.append("<w:b/><w:bCs/>"); if (r.italic) s.append("<w:i/><w:iCs/>")
         s.append("<w:color w:val=\"${hex(r.color)}\"/>")
@@ -211,7 +212,7 @@ class DocxOut(private val fontBytes: (String) -> ByteArray?) {
         private fun after() { out.append(tiny(1f)); y += 1f }
 
         private fun side(n: String, s: Pen?) = if (s == null) "<w:$n w:val=\"nil\"/>" else
-            "<w:$n w:val=\"${when (s.dash) { Dash.SOLID -> "single"; Dash.DASH -> "dashed"; Dash.DOT -> "dotted" }}\" w:sz=\"${(s.width * 8).roundToInt().coerceIn(2, 96)}\" w:space=\"0\" w:color=\"${hex(s.color)}\"/>"
+            "<w:$n w:val=\"${when (s.dash) { Dash.SOLID -> "single"; Dash.DASH -> "dashed"; Dash.DOT -> "dotted"; Dash.DOUBLE -> "double" }}\" w:sz=\"${(s.width * 8).roundToInt().coerceIn(2, 96)}\" w:space=\"0\" w:color=\"${hex(s.color)}\"/>"
 
         fun table(t: TTable) {
             gap(t.ys[0]); y = max(y, t.ys[0]); val drift = y - t.ys[0]
@@ -233,7 +234,7 @@ class DocxOut(private val fontBytes: (String) -> ByteArray?) {
                     out.append("</w:tcPr>")
                     if (c != null && r == c.row && c.lines.isNotEmpty()) {
                         // الحد العلوي ياخذ من ارتفاع الصف في Word: المحتوى يبدا بعده
-                        val f = Flow(t.xs[a], t.xs[e], t.ys[r] + drift + (c.top?.width ?: 0f) / 2, t.rtl, true)
+                        val f = Flow(t.xs[a], t.xs[e], t.ys[r] + drift + (c.top?.full ?: 0f) / 2, t.rtl, true)
                         f.block(c.lines.map { El(it, null) }, t.ys[min(nr, c.row + c.rowSpan)]); out.append(f.closed())
                     } else out.append(tiny(1f))
                     out.append("</w:tc>")
@@ -241,7 +242,7 @@ class DocxOut(private val fontBytes: (String) -> ByteArray?) {
                 }
                 out.append("</w:tr>")
             }
-            out.append("</w:tbl>"); y = t.ys.last() + drift + (t.cells.firstOrNull()?.top?.width ?: 0f); after()
+            out.append("</w:tbl>"); y = t.ys.last() + drift + (t.cells.firstOrNull()?.top?.full ?: 0f); after()
         }
     }
 
@@ -259,7 +260,7 @@ class DocxOut(private val fontBytes: (String) -> ByteArray?) {
 
     private fun shape(x: Float, y: Float, w: Float, h: Float, z: Int, geom: String, flip: Boolean, fill: Int?, st: Pen?): String {
         val f = if (fill != null) "<a:solidFill><a:srgbClr val=\"${hex(fill)}\"/></a:solidFill>" else "<a:noFill/>"
-        val ln = if (st != null) "<a:ln w=\"${emu(st.width)}\"><a:solidFill><a:srgbClr val=\"${hex(st.color)}\"/></a:solidFill><a:prstDash val=\"${when (st.dash) { Dash.SOLID -> "solid"; Dash.DASH -> "dash"; Dash.DOT -> "sysDot" }}\"/></a:ln>" else "<a:ln><a:noFill/></a:ln>"
+        val ln = if (st != null) "<a:ln w=\"${emu(st.width)}\"><a:solidFill><a:srgbClr val=\"${hex(st.color)}\"/></a:solidFill><a:prstDash val=\"${when (st.dash) { Dash.SOLID, Dash.DOUBLE -> "solid"; Dash.DASH -> "dash"; Dash.DOT -> "sysDot" }}\"/></a:ln>" else "<a:ln><a:noFill/></a:ln>"
         val inner = "<a:graphicData uri=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"><wps:wsp>${if (geom == "line") "<wps:cNvCnPr/>" else "<wps:cNvSpPr/>"}<wps:spPr><a:xfrm${if (flip) " flipV=\"1\"" else ""}><a:off x=\"0\" y=\"0\"/><a:ext cx=\"${emu(w)}\" cy=\"${emu(h)}\"/></a:xfrm>" +
             "<a:prstGeom prst=\"$geom\"><a:avLst/></a:prstGeom>$f$ln</wps:spPr><wps:bodyPr/></wps:wsp></a:graphicData>"
         return "<w:r><mc:AlternateContent><mc:Choice Requires=\"wps\"><w:drawing>${anchor(x, y, w, h, z, inner, if (geom == "line") "Line" else "Box")}</w:drawing></mc:Choice></mc:AlternateContent></w:r>"

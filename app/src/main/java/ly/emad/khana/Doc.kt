@@ -22,9 +22,12 @@ class TLine(val x0: Float, val x1: Float, val baseline: Float, val size: Float, 
     val text get() = runs.joinToString("") { it.text }
 }
 
-enum class Dash { SOLID, DASH, DOT }
-/** حد خانة أو سطر مرسوم. */
-data class Pen(val width: Float, val color: Int, val dash: Dash = Dash.SOLID)
+enum class Dash { SOLID, DASH, DOT, DOUBLE }
+/** حد خانة أو سطر مرسوم. DOUBLE: خطين، وwidth سمك الواحد منهم. */
+data class Pen(val width: Float, val color: Int, val dash: Dash = Dash.SOLID) {
+    /** السمك اللي ياخذه الحد كامل. */
+    val full get() = if (dash == Dash.DOUBLE) width * 3 else width
+}
 /** سطر مرسوم أفقي أو عمودي أو مايل (برّا الجداول). */
 class Rule(val x0: Float, val y0: Float, val x1: Float, val y1: Float, val stroke: Pen)
 /** مستطيل ملوّن ورا الكلام. */
