@@ -98,19 +98,24 @@ class Score:
         sh = lambda z: cv2.Laplacian(cv2.cvtColor(z, cv2.COLOR_RGB2GRAY).astype(np.float32), cv2.CV_32F)[M].std()
         return 10 * np.log10(65025 / max(mse, 1e-3)), sm, lp, sh(B) / max(1e-3, sh(A))
 def methods():
-    import inp; core = inp.lib('./core/libcore.so'); mg = sess('m/migan.onnx'); la = sess('m/lama.onnx')
-    return {'Telea (OpenCV)': lambda im, m: cv2.inpaint(im, (m * 255).astype(np.uint8), 5, cv2.INPAINT_TELEA), 'Navier-Stokes (OpenCV)': lambda im, m: cv2.inpaint(im, (m * 255).astype(np.uint8), 5, cv2.INPAINT_NS),
-            'MI-GAN': lambda im, m: inp.fill('migan', mg, core, im, m, False), 'MI-GAN + texture (ours)': lambda im, m: inp.fill('migan', mg, core, im, m, True), 'LaMa': lambda im, m: inp.fill('lama', la, core, im, m, False), 'LaMa + texture (ours)': lambda im, m: inp.fill('lama', la, core, im, m, True)}
+    import inp; core = inp.lib('./core/libcore.so'); mg = sess('m/migan.onnx')
+    f = lambda **k: (lambda im, m: inp.fill('migan', mg, core, im, m, True, **k))
+    return {'one look': f(), 'median of 3': f(looks=3), 'median of 4': f(looks=4), 'nearest of 3': f(looks=3, how='near')}
+def stray(a, b, m):
+    # share of the hole that is far from anything the surroundings hold, seen coarsely
+    k = max(1, max(a.shape[:2]) // 500); A = cv2.GaussianBlur(a, (0, 0), 3 * k).astype(np.float32)[::k, ::k]; B = cv2.GaussianBlur(b, (0, 0), 3 * k).astype(np.float32)[::k, ::k]; M = m[::k, ::k]; r = cv2.dilate(M.astype(np.uint8), np.ones((41, 41))) > 0; o = A[r & ~M]; q = B[M]
+    if len(o) < 10 or len(q) < 1: return 0.
+    o = o[np.random.default_rng(1).permutation(len(o))[:1500]]; q = q[np.random.default_rng(1).permutation(len(q))[:800]]; return float((np.sqrt(((q[:, None] - o[None]) ** 2).sum(-1)).min(1) > 22).mean() * 100)
 def rate(cases, name, keep=0):
     M = methods(); sc = Score(); R = {}; T = {}; bad = 0
     for k, (im, m) in enumerate(cases):
         row = []
         for n, f in M.items():
-            t = time.time(); o = f(im, m); T.setdefault(n, []).append(time.time() - t); R.setdefault(n, []).append(sc(im, o, m)); bad += int((o[~m] != im[~m]).any()); row.append(o)
+            t = time.time(); o = f(im, m); T.setdefault(n, []).append(time.time() - t); R.setdefault(n, []).append((*sc(im, o, m), stray(im, o, m))); bad += int((o[~m] != im[~m]).any()); row.append(o)
         if k < keep:
             v = im.copy(); v[m] = (255, 0, 200); ys, xs = np.where(m); p = max(60, (xs.max() - xs.min()) // 2); y0, y1, x0, x1 = max(0, ys.min() - p), ys.max() + p, max(0, xs.min() - p), xs.max() + p
             s = np.hstack([cv2.resize(z[y0:y1, x0:x1], (420, 420), interpolation=cv2.INTER_AREA) for z in [im, v] + row]); cv2.imwrite(f'o/{name}_{k}.jpg', s[..., ::-1], [1, 88])
-    for n in R: a = np.array(R[n]); OUT[n] = dict(PSNR=round(a[:, 0].mean(), 2), SSIM=round(a[:, 1].mean(), 3), LPIPS=round(a[:, 2].mean(), 4), sharp=round(float(np.median(a[:, 3])), 2), ms=round(1000 * float(np.median(T[n]))))
+    for n in R: a = np.array(R[n]); OUT[n] = dict(PSNR=round(a[:, 0].mean(), 2), SSIM=round(a[:, 1].mean(), 3), LPIPS=round(a[:, 2].mean(), 4), sharp=round(float(np.median(a[:, 3])), 2), stray=round(a[:, 4].mean(), 2), ms=round(1000 * float(np.median(T[n]))))
     OUT['cases'] = len(cases); OUT['pictures with any pixel changed outside the hole'] = bad; save(name)
 def inpaint():
     os.makedirs('o', exist_ok=True); d = Coco(); rng = random.Random(7); shapes = [a for a in d.c.anns.values() if not a['iscrowd'] and .02 < a['area'] / (d.c.imgs[a['image_id']]['width'] * d.c.imgs[a['image_id']]['height']) < .10]; ids = rng.sample(d.ids, 260); d.warm(ids); C = []

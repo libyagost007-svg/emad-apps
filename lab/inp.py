@@ -14,9 +14,14 @@ def net(kind,s,im,m,n=512):
         o=s.run(None,{'image':(a/255).transpose(2,0,1)[None].astype(np.float32),'mask':k[None,None]})[0][0].transpose(1,2,0)
         if o.max()<=2: o=o*255
     return np.clip(o,0,255).round().astype(np.uint8)
+def several(s,I,M,k,how=np.median):
+    f=[lambda a:a,lambda a:a[:,::-1],lambda a:a[::-1],lambda a:a[::-1,::-1]][:k]; o=[g(net('migan',s,g(I).copy(),g(M).copy())) for g in f]
+    if how=='near':
+        d=np.median(o,0); e=[np.abs(a.astype(np.float32)-d).sum() for a in o]; return o[int(np.argmin(e))].copy()
+    return how(o,0).round().astype(np.uint8)
 def grow(m,r): return cv2.dilate(m.astype(np.uint8),cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*r+1,2*r+1)))>0 if r>0 else m
-def fill(kind,s,core,im,m,refine=True,threads=4):
-    H,W=m.shape; l,t,w,h=roi(m,W,H); I=im[t:t+h,l:l+w]; M=m[t:t+h,l:l+w]; o=net(kind,s,I,M); c=cv2.resize(o,(w,h),interpolation=cv2.INTER_CUBIC if w>=512 else cv2.INTER_AREA)
+def fill(kind,s,core,im,m,refine=True,threads=4,looks=1,how=np.median):
+    H,W=m.shape; l,t,w,h=roi(m,W,H); I=im[t:t+h,l:l+w]; M=m[t:t+h,l:l+w]; o=net(kind,s,I,M) if looks==1 else several(s,I,M,looks,how); c=cv2.resize(o,(w,h),interpolation=cv2.INTER_CUBIC if w>=512 else cv2.INTER_AREA)
     sc=max(w,h)/512
     R=np.dstack([I,np.full((h,w),255,np.uint8)]).copy(); C=np.dstack([c,np.full((h,w),255,np.uint8)]).copy(); K=(M*255).astype(np.uint8).copy()
     if refine: core.ms_refine(R.ctypes.data,C.ctypes.data,K.ctypes.data,w,h,max(1.,sc)*refine if refine is not True else max(1.,sc),threads,1)
