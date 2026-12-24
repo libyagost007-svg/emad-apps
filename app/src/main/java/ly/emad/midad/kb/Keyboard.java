@@ -897,6 +897,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         lensCur = bs.length();
         lensAbs0 = start >= 0 ? start - bs.length() : -1;
         lensPos = start;
+        if (ly.emad.midad.core.TestMode.on(ctx)) lensMoveLine = "start sel " + s[0] + "," + s[1] + " b " + bs.length() + " a " + as.length() + " abs " + lensAbs0;
         fb.longPress();
         showLens();
         h.removeCallbacks(sugTask);
@@ -904,7 +905,10 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     }
 
     @Override public void onLensMove(int steps, boolean words) {
-        if (!lensActive || steps == 0) return;
+        if (!lensActive || steps == 0) {
+            if (ly.emad.midad.core.TestMode.on(ctx) && lensMoveLine.length() < 900) lensMoveLine += " | skip " + steps + " active " + (lensActive ? 1 : 0);
+            return;
+        }
         String all = lensText;
         int cur = Math.max(0, Math.min(all.length(), lensCur));
         int dir = TextLogic.rtlAt(all.substring(0, cur), all.substring(cur));
@@ -925,12 +929,19 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
             if (d == 0) break;
         }
         int delta = cur - was;
-        lensMoveLine = steps + " logical " + logical + " rtl " + (rtl ? 1 : 0) + " dir " + dir + " from " + was + " delta " + delta
-                + " len " + all.length();
+        boolean log = ly.emad.midad.core.TestMode.on(ctx) && lensMoveLine.length() < 900;
+        if (log) lensMoveLine += " | " + steps + " rtl " + (rtl ? 1 : 0) + " dir " + dir + " from " + was + " d " + delta;
         if (delta == 0) { out.schedule(); return; }   // at the start or end: the cursor stays, nothing typed
         lensCur = cur;
-        if (lensAbs0 >= 0) { lensPos = lensAbs0 + cur; lensMoveLine += " select " + lensPos + " " + (editor.select(lensPos, lensPos) ? 1 : 0); }
-        else { editor.moveCursor(delta); lensMoveLine += " move"; }
+        if (lensAbs0 >= 0) {
+            lensPos = lensAbs0 + cur;
+            boolean ok = editor.select(lensPos, lensPos);
+            if (log) lensMoveLine += " sel " + lensPos + " " + (ok ? 1 : 0);
+        } else {
+            editor.moveCursor(delta);
+            if (log) lensMoveLine += " move";
+        }
+        if (log) { int[] now = editor.selection(); lensMoveLine += " now " + now[0]; }
         fb.tick();
         showLens();
         out.schedule();

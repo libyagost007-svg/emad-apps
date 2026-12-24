@@ -4216,6 +4216,7 @@ def s_conflicts():
     # (a slide to the right stays at the end, as it should), so the left slide comes first and the right one is the fallback
     held, _ = lens_slide(-1.1)
     first = held
+    first_moves = kb.state().get("lens_move")
     after1 = kb.wait_state(lambda s: s.lens != 1, 2.0, 0.15)
     if after1 is None:
         warn("the lens stayed open after the finger lifted (its end never reached the keyboard; space_last %r)"
@@ -4223,6 +4224,7 @@ def s_conflicts():
     if not (held and held.cursor not in (None, c0)):
         held, _ = lens_slide(1.1)
     if not check(held and held.lens == 1 and held.cursor != c0, "conflict: the lens moves the cursor", repr(held)):
+        say("   lens: moves of the 1st slide %r" % first_moves)
         # what the lens had to work with (length of its text, its cursor), the space key and the key width
         sp = space_key(kb.keys())
         say("   lens: space_last %r, last move %r" % (kb.state().get("space_last"), kb.state().get("lens_move")))
