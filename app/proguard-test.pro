@@ -1,0 +1,3 @@
+-dontwarn **
+-dontobfuscate
+-keep class ly.emad.laqta.** { *; }

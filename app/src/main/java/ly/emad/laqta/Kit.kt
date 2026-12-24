@@ -1,0 +1,118 @@
+package ly.emad.laqta
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.drag
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.Typography
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+/** The darkroom: warm black, ember for the one thing to press, champagne for what is chosen. */
+object C {
+    val bg = Color(0xFF170E11); val panel = Color(0xFF25171B); val high = Color(0xFF33211F); val line = Color(0xFF4A3230); val ink = Color(0xFFF7ECE4); val soft = Color(0xFFC4AAA1)
+    val ember = Color(0xFFFF6A3D); val gold = Color(0xFFECD3AA); val onEmber = Color(0xFF2A0F06); val bad = Color(0xFFFFA48F)
+}
+@OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
+private fun face(res: Int, w: Int) = Font(res, FontWeight(w), variationSettings = FontVariation.Settings(FontVariation.weight(w)))
+val Alex = FontFamily(face(R.font.alexandria, 400), face(R.font.alexandria, 500), face(R.font.alexandria, 700))
+val Reem = FontFamily(face(R.font.reemkufi, 500), face(R.font.reemkufi, 700))
+
+@Composable fun LaqtaTheme(content: @Composable () -> Unit) {
+    val t = TextStyle(fontFamily = Alex, color = C.ink)
+    MaterialTheme(darkColorScheme(primary = C.ember, onPrimary = C.onEmber, background = C.bg, surface = C.panel, onSurface = C.ink, onBackground = C.ink, secondary = C.gold, surfaceContainerHigh = C.panel, outline = C.line),
+        typography = Typography().let { it.copy(bodyLarge = t.copy(fontSize = 15.sp, lineHeight = 23.sp), bodyMedium = t.copy(fontSize = 13.sp, lineHeight = 20.sp), labelLarge = t.copy(fontSize = 14.sp), titleLarge = t.copy(fontFamily = Reem, fontSize = 24.sp)) }) {
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl, content = content)
+    }
+}
+
+@Composable fun T(s: String, m: Modifier = Modifier, size: Int = 13, color: Color = C.ink, bold: Boolean = false, align: TextAlign? = null, lines: Int = 1) =
+    Text(s, m, color = color, fontSize = size.sp, lineHeight = (size * 1.5f).sp, fontFamily = Alex, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal, textAlign = align, maxLines = lines, overflow = TextOverflow.Ellipsis)
+
+private val ICONS = mapOf(
+    "cut" to "M6 4l12 14M18 4L6 18M5 20a2 2 0 100-4 2 2 0 000 4zM19 20a2 2 0 100-4 2 2 0 000 4z", "speed" to "M4 17a8 8 0 1116 0M12 17l4-6", "sound" to "M4 10v4h3l5 4V6l-5 4zM16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11",
+    "text" to "M5 6h14M12 6v13M9 19h6", "fx" to "M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z", "trans" to "M4 6h7v12H4zM20 6l-6 6 6 6z", "size" to "M4 9V4h5M20 15v5h-5M4 15v5h5M20 9V4h-5", "video" to "M4 6h11v12H4zM15 10l5-3v10l-5-3z",
+    "photo" to "M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4", "tag" to "M4 12V4h8l8 8-8 8zM8 8h.01", "undo" to "M9 6L4 11l5 5M4 11h10a5 5 0 010 10h-3", "redo" to "M15 6l5 5-5 5M20 11H10a5 5 0 000 10h3", "plus" to "M12 5v14M5 12h14", "play" to "M8 5v14l11-7z", "pause" to "M8 5v14M16 5v14",
+    "out" to "M12 15V4M8 8l4-4 4 4M5 14v6h14v-6", "bin" to "M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13", "wand" to "M5 19L15 9M14 4v3M19 9h3M18 5l-2 2M12.500 6.500l5 5", "bg" to "M8 8a4 4 0 118 0 4 4 0 01-8 0zM4 20a8 8 0 0116 0", "tune" to "M5 7h9M18 7h1M5 17h2M11 17h8M16 5v4M9 15v4", "crop" to "M7 3v14h14M3 7h14v14",
+    "share" to "M12 14V3M8 7l4-4 4 4M6 11H5v10h14V11h-1", "close" to "M6 6l12 12M18 6L6 18", "check" to "M5 12l5 5L19 7", "turn" to "M19 8a8 8 0 10 1 6M19 3v5h-5", "back" to "M9 5l7 7-7 7", "more" to "M12 6h.01M12 12h.01M12 18h.01", "eye" to "M3 12s3-6 9-6 9 6 9 6-3 6-9 6-9-6-9-6zM12 14a2 2 0 100-4 2 2 0 000 4z", "earlier" to "M15 6l-6 6 6 6", "later" to "M9 6l6 6-6 6", "split" to "M12 3v18M4 7h5v10H4zM15 7h5v10h-5z", "film" to "M4 5h16v14H4zM8 5v14M16 5v14"
+)
+private val drawn = HashMap<String, Path>()
+@Composable fun Icon(n: String, m: Modifier = Modifier.size(22.dp), color: Color = C.ink) = Canvas(m) {
+    val p = drawn.getOrPut(n) { PathParser().parsePathString(ICONS[n]!!).toPath() }
+    scale(size.width / 24f, size.height / 24f, Offset.Zero) { drawPath(p, color, style = Stroke(if (n == "more") 2.8f else 1.8f, cap = StrokeCap.Round, join = StrokeJoin.Round)) }
+}
+
+val round = RoundedCornerShape(14.dp)
+/** The main act of a screen. */
+@Composable fun Go(s: String, m: Modifier = Modifier, icon: String? = null, on: Boolean = true, click: () -> Unit) =
+    Row(m.height(52.dp).alpha(if (on) 1f else .4f).clip(round).background(Brush.verticalGradient(listOf(Color(0xFFFF7D50), C.ember))).clickable(on, role = Role.Button, onClick = click).padding(horizontal = 14.dp), Arrangement.Center, Alignment.CenterVertically) { if (icon != null) { Icon(icon, Modifier.size(20.dp), C.onEmber); Spacer(Modifier.width(8.dp)) }; T(s, size = 15, color = C.onEmber, bold = true) }
+@Composable fun Soft(s: String, m: Modifier = Modifier, icon: String? = null, on: Boolean = true, warn: Boolean = false, h: Dp = 52.dp, click: () -> Unit) =
+    Row(m.height(h).alpha(if (on) 1f else .4f).clip(round).background(C.high).border(1.dp, C.line, round).clickable(on, role = Role.Button, onClick = click).padding(horizontal = 8.dp), Arrangement.Center, Alignment.CenterVertically) { if (icon != null) { Icon(icon, Modifier.size(18.dp), if (warn) C.bad else C.gold); Spacer(Modifier.width(6.dp)) }; T(s, size = 13, color = if (warn) C.bad else C.ink) }
+@Composable fun Round(icon: String, name: String, m: Modifier = Modifier, on: Boolean = true, main: Boolean = false, size: Dp = 48.dp, click: () -> Unit) =
+    Box(m.size(size).alpha(if (on) 1f else .35f).clip(CircleShape).background(if (main) C.ember else C.high).clickable(on, role = Role.Button, onClick = click).semantics { contentDescription = name }, Alignment.Center) { Icon(icon, Modifier.size(size * .46f), if (main) C.onEmber else C.ink) }
+/** One choice out of a few, all in view. */
+@Composable fun <V> Seg(items: List<Pair<V, String>>, cur: V?, m: Modifier = Modifier, h: Dp = 40.dp, pick: (V) -> Unit) = Row(m.fillMaxWidth().height(h).clip(round).background(C.panel).border(1.dp, C.line, round).padding(3.dp), Arrangement.spacedBy(2.dp)) {
+    for ((v, s) in items) Box(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(11.dp)).background(if (v == cur) C.gold else Color.Transparent).clickable(role = Role.Tab) { pick(v) }.semantics { if (v == cur) stateDescription = "محدّد" }, Alignment.Center) { T(s, size = 12, color = if (v == cur) Color(0xFF2A1512) else C.soft, bold = v == cur) }
+}
+/** A thick, easy slider with its name and value written on it. */
+@Composable fun Slide(name: String, v: Float, range: ClosedFloatingPointRange<Float>, m: Modifier = Modifier, show: (Float) -> String = { "${(it * 100).toInt()}٪" }, on: Boolean = true, start: () -> Unit = {}, done: () -> Unit = {}, set: (Float) -> Unit) {
+    val f by rememberUpdatedState(set); val b by rememberUpdatedState(start); val e by rememberUpdatedState(done); val span = range.endInclusive - range.start; val k = ((v - range.start) / span).coerceIn(0f, 1f)
+    Box(m.fillMaxWidth().height(44.dp).alpha(if (on) 1f else .4f).clip(round).background(C.panel).border(1.dp, C.line, round).semantics { contentDescription = name; stateDescription = show(v) }
+        .pointerInput(on, range) { if (on) awaitEachGesture { val d = awaitFirstDown(); b(); fun at(x: Float) = f((range.start + (1 - x / size.width).coerceIn(0f, 1f) * span)); at(d.position.x); d.consume(); drag(d.id) { it.consume(); at(it.position.x) }; e() } }) {
+        val a by animateFloatAsState(k, label = ""); Canvas(Modifier.fillMaxSize()) { val w = size.width * a; drawRect(Brush.horizontalGradient(listOf(Color(0xFF8A3F28), Color(0xFF5B2C22)), size.width - w, size.width), Offset(size.width - w, 0f), Size(w, size.height)); drawRoundRect(C.gold, Offset((size.width - w - 2.dp.toPx()).coerceIn(4.dp.toPx(), size.width - 8.dp.toPx()), size.height * .25f), Size(4.dp.toPx(), size.height * .5f), CornerRadius(4f)) }
+        Row(Modifier.fillMaxSize().padding(horizontal = 14.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { T(name, size = 13); T(show(v), size = 13, color = C.gold, bold = true) }
+    }
+}
+/** The place for information: always at the top. */
+@Composable fun Top(title: String, info: String, m: Modifier = Modifier, warn: String? = null) = Column(m.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+    Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) { Text(title, Modifier.weight(1f), fontFamily = Reem, fontSize = 21.sp, fontWeight = FontWeight.Bold, color = C.ink, maxLines = 1, overflow = TextOverflow.Ellipsis); Spacer(Modifier.width(8.dp)); T(info, size = 13, color = C.gold) }
+    if (warn != null) Note(warn, Modifier.padding(top = 6.dp))
+}
+@Composable fun Note(s: String, m: Modifier = Modifier, act: String? = null, click: () -> Unit = {}) = Row(m.fillMaxWidth().clip(round).background(Color(0xFF43241C)).padding(horizontal = 12.dp, vertical = 9.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+    T(s, Modifier.weight(1f), size = 12, color = Color(0xFFFFD9CB), lines = 4); if (act != null) Soft(act, h = 36.dp, click = click)
+}
+/** A sheet that rises from the bottom, where the thumb is. */
+@Composable fun Sheet(close: () -> Unit, content: @Composable ColumnScope.() -> Unit) = Box(Modifier.fillMaxSize().background(Color(0xB0000000)).pointerInput(Unit) { awaitEachGesture { awaitFirstDown(); close() } }, Alignment.BottomCenter) {
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)).background(C.panel).pointerInput(Unit) { awaitEachGesture { awaitFirstDown().consume() } }.navigationBarsPadding().imePadding().padding(18.dp), Arrangement.spacedBy(12.dp), content = content)
+}

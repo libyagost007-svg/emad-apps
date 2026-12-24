@@ -1,0 +1,6 @@
+.gradle/
+build/
+.cxx/
+*.keystore
+app/src/main/cpp/whisper.cpp/
+local.properties
