@@ -1,21 +1,8 @@
 
-ly.emad.nasikh.MailTest:.......................
-Error in m24_stateRowsArabicComma(ly.emad.nasikh.MailTest):
-java.lang.AssertionError: «رد» قبل «رد على الكل» من اليمين
-	at org.junit.Assert.fail(Assert.java:89)
-	at org.junit.Assert.assertTrue(Assert.java:42)
-	at ly.emad.nasikh.MailTest.m24_stateRowsArabicComma(MailTest.kt:231)
-..
+ly.emad.nasikh.MailTest:..........................
 
-Time: 378.95
-There was 1 failure:
-1) m24_stateRowsArabicComma(ly.emad.nasikh.MailTest)
-java.lang.AssertionError: «رد» قبل «رد على الكل» من اليمين
-	at org.junit.Assert.fail(Assert.java:89)
-	at org.junit.Assert.assertTrue(Assert.java:42)
-	at ly.emad.nasikh.MailTest.m24_stateRowsArabicComma(MailTest.kt:231)
+Time: 483.479
 
-FAILURES!!!
-Tests run: 26,  Failures: 1
+OK (26 tests)
 
 
