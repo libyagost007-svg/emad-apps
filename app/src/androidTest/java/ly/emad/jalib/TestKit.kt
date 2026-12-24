@@ -70,6 +70,13 @@ open class TestKit(dirName: String) {
         clip("بداية الاختبار")
         launch(); see("جالب", 30000); Thread.sleep(1500)
     }
+    /** زر «جلب الفيديو»: الضغطة بعد قفل الكيبورد أحياناً ما توصلش، نتأكدوا إن الجلب بدا (عدّاد في التطبيق) ونعاودوا. */
+    fun fetchTap() {
+        for (i in 0 until 4) { val n = TestHooks.fetches; tap("جلب الفيديو"); val e = System.currentTimeMillis() + 3000
+            while (TestHooks.fetches == n && System.currentTimeMillis() < e) Thread.sleep(150)
+            if (TestHooks.fetches != n) return; note("fetch tap retry $i"); Thread.sleep(500) }
+        fail("زر الجلب ما اشتغلش")
+    }
     fun http(path: String): String = java.net.URL("$srv$path").openStream().use { it.readBytes().decodeToString() }
     fun waitLib(count: Int, ms: Long = 180000) = until(ms, "المكتبة ما وصلتش $count") { Library.items.size >= count }
 }

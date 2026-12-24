@@ -80,7 +80,7 @@ object Snap {
         var result: Info? = null; var error: String? = null
         val got = LinkedHashMap<String, Snapshot>()
         var title = ""
-        var retried = false
+        var retried = false; var refusedAt = 0L
         var web: WebView? = null
         val start = System.currentTimeMillis()
 
@@ -125,10 +125,12 @@ object Snap {
                     last += " http=${e?.statusCode} on ${r.url}"
                     when (e?.statusCode) {
                         404 -> finish(null, "SNAP:nouser")
-                        // رفض: نعاودوا مرة بنسخة كروم حديثة (لو نسخة المتصفح في الجوال قديمة)، وبعدها نقولوا رفض
+                        // رفض: نعاودوا مرة بنسخة كروم حديثة (لو نسخة المتصفح في الجوال قديمة). لو رفض ثاني نقولوا رفض
+                        // (onReceivedHttpError ما يجيش مرتين أحياناً، فالاستطلاع يوقف بعد 12 ثانية من الرفض)
                         403, 429 -> if (!retried) { retried = true; v?.post { v.settings.userAgentString = chromeUa(c, 131); v.loadUrl(url.trim()) } }
                                     else finish(null, "Snapchat: HTTP Error ${e.statusCode}")
                     }
+                    if (e?.statusCode == 403 || e?.statusCode == 429) refusedAt = System.currentTimeMillis()
                 }
                 // روابط تفتح تطبيق سناب: ما نطلعوش
                 override fun shouldOverrideUrlLoading(v: WebView?, r: WebResourceRequest?) = r?.url?.scheme.let { it != "http" && it != "https" }
@@ -144,6 +146,8 @@ object Snap {
                 val w = web ?: return
                 val el = System.currentTimeMillis() - start
                 if (el > timeoutMs) { if (got.isNotEmpty()) finish(build(), null) else finish(null, "SNAP:timeout"); return }
+                // سناب رفض (حتى بعد المحاولة الثانية) وما بان شي: نقولوا رفض بدل ما نستنوا للآخر
+                if (refusedAt > 0 && got.isEmpty() && System.currentTimeMillis() - refusedAt > 12_000) { finish(null, "Snapchat: HTTP Error 403"); return }
                 w.evaluateJavascript(JS) { raw ->
                     if (done.count == 0L) return@evaluateJavascript
                     val o = runCatching { JSONObject(JSONObject("{\"v\":$raw}").getString("v")) }.getOrNull()

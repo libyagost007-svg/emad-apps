@@ -13,7 +13,7 @@ class PlaylistTest : TestKit("playlist") {
             fresh()
             val entries = (1..5).map { Entry("$clipUrl?p=$it", "مقطع تجريبي $it") }
             TestHooks.info = Info("$srv/list", "قائمة تجريبية", null, 0, "youtube", emptyList(), 0, false, true, entries)
-            val f = see("رابط الفيديو"); f.click(); Thread.sleep(300); f.text = "$srv/list"; dev.pressBack(); Thread.sleep(300); tap("جلب الفيديو")
+            val f = see("رابط الفيديو"); f.click(); Thread.sleep(300); f.text = "$srv/list"; dev.pressBack(); Thread.sleep(300); fetchTap()
             see("اخترت 5 من 5", 30000); shot("all")
             seek("مقطع 2").click(); Thread.sleep(300); seek("مقطع 4").click(); Thread.sleep(300); seek("اخترت 3 من 5"); shot("picked")
             seek("اختار الكل").click(); seek("اخترت 5 من 5"); seek("شيل الكل").click(); seek("اخترت 0 من 5"); shot("none")

@@ -50,7 +50,11 @@ class IgGateTest {
         find("مسح", 1500)?.click(); Thread.sleep(400)
         val f = dev.wait(Until.findObject(By.desc("رابط الفيديو")), 10000)
         assertNotNull("حقل الرابط", f); f!!.click(); Thread.sleep(300); f.text = u; Thread.sleep(400); dev.pressBack(); Thread.sleep(300)
-        tap("جلب الفيديو")
+        // الضغطة بعد قفل الكيبورد أحياناً ما توصلش: نتأكدوا إن الجلب بدا (عدّاد في التطبيق) ونعاودوا
+        for (i in 0 until 4) { val n = TestHooks.fetches; tap("جلب الفيديو"); val e = System.currentTimeMillis() + 3000
+            while (TestHooks.fetches == n && System.currentTimeMillis() < e) Thread.sleep(150)
+            if (TestHooks.fetches != n) return; Thread.sleep(500) }
+        fail("زر الجلب ما اشتغلش")
     }
     private fun fakeLogin() = ins.runOnMainSync {
         val cm = CookieManager.getInstance()
