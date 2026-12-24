@@ -39,21 +39,47 @@ public final class Session {
 
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE); }
 
-    public static void save(Context c, JSONObject s) {
+    public static synchronized void save(Context c, JSONObject s) {
         try {
-            prefs(c).edit()
-                .putString("rt", encrypt(s.getString("refreshToken")))
+            JSONObject rec = s.optJSONObject("record");
+            SharedPreferences p = prefs(c);
+            boolean sameUser = s.optString("uid").equals(p.getString("uid", ""));
+            SharedPreferences.Editor e = p.edit();
+            if (rec != null) e.putString("rec", encrypt(rec.toString())); else if (!sameUser) e.remove("rec");
+            e.putString("rt", encrypt(s.getString("refreshToken")))
                 .putString("uid", s.optString("uid"))
                 .putString("apiKey", s.optString("apiKey"))
                 .putString("projectId", s.optString("projectId"))
                 .putBoolean("admin", s.optBoolean("admin"))
                 .putString("name", s.optString("name"))
-                .apply();
+                .commit();                                        // on disk before anything can close the app
             idToken = null;
         } catch (Exception e) { LedgerApplication.saveCrash(c, e); }
     }
 
-    public static void clear(Context c) { prefs(c).edit().clear().apply(); idToken = null; }
+    public static synchronized void clear(Context c) { prefs(c).edit().clear().commit(); idToken = null; }
+
+    // 2.1.3: the phone's own copy of the sign-in, so the page can sign in again by itself when its storage or Firebase loses it.
+    // Phone number, password and Firebase record are encrypted with the keystore key; the logout button erases them all.
+    public static synchronized void saveLogin(Context c, String user, String pass) {
+        try { prefs(c).edit().putString("lu", encrypt(user)).putString("lp", encrypt(pass)).commit(); }
+        catch (Exception e) { LedgerApplication.saveCrash(c, e); }
+    }
+    public static boolean hasLogin(Context c) { SharedPreferences p = prefs(c); return p.contains("rt") || p.contains("lp"); }
+    public static synchronized String login(Context c) {
+        JSONObject o = new JSONObject();
+        try {
+            SharedPreferences p = prefs(c);
+            String rt = decrypt(p.getString("rt", null)), rec = decrypt(p.getString("rec", null)), u = decrypt(p.getString("lu", null)), pw = decrypt(p.getString("lp", null));
+            if (rt != null) o.put("refreshToken", rt).put("uid", p.getString("uid", "")).put("admin", p.getBoolean("admin", false));
+            if (rec != null) o.put("record", new JSONObject(rec));
+            if (u != null && pw != null) o.put("user", u).put("pass", pw);
+        } catch (Exception ignored) { }
+        return o.toString();
+    }
+    public static synchronized void forgetPassword(Context c) { prefs(c).edit().remove("lu").remove("lp").commit(); }
+    /** Google says this sign-in is over: nothing of it stays. */
+    public static synchronized void forgetLogin(Context c) { prefs(c).edit().remove("lu").remove("lp").remove("rt").remove("rec").commit(); idToken = null; }
     public static boolean has(Context c) { return prefs(c).contains("rt"); }
     public static String uid(Context c) { return prefs(c).getString("uid", ""); }
     public static boolean admin(Context c) { return prefs(c).getBoolean("admin", false); }

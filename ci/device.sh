@@ -23,6 +23,34 @@ if grep -q "Process crashed" "shots/$F/instrument.txt" && grep -q "in dying proc
 fi
 sleep 2; kill $LC 2>/dev/null
 adb pull "/sdcard/Android/data/$PKG/files/shots/." "shots/$F/" > /dev/null 2>&1 || true
+# 2.1.3 proof: a real sign-in inside the app, against a real Firebase Auth server on this machine (both copies).
+AS=http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1
+adm() { curl -s --noproxy '*' -XPOST "$AS/$1" -H 'authorization: Bearer owner' -H 'content-type: application/json' -d "$2"; }
+UID_=$(adm "accounts:signUp?key=k" '{"email":"0917776655@ledger-users.app","password":"482913"}' | python3 -c 'import json,sys;print(json.load(sys.stdin)["localId"])')
+adb reverse tcp:9099 tcp:9099
+step() { # name, mode, test
+  adb shell am force-stop "$PKG"; sleep 1
+  adb shell am instrument -w -r -e signin "$2" -e why "$1" -e class "ly.ledger.app.DeviceTest#$3" "$PKG.test/androidx.test.runner.AndroidJUnitRunner" > "shots/$F/signin-$1.txt" 2>&1
+  if grep -q "OK (1 test)" "shots/$F/signin-$1.txt" && ! grep -q "STATUS_CODE: -[34]" "shots/$F/signin-$1.txt"; then echo "PASS sign-in: $1" | tee -a "shots/$F/signin.txt"
+  else echo "::error::sign-in: $1 failed"; echo "FAIL sign-in: $1" >> "shots/$F/signin.txt"; grep -E "stack=|Assert|Error" "shots/$F/signin-$1.txt" | head -5; SFAIL=1; fi
+}
+wipe() { adb shell am force-stop "$PKG"; sleep 1; adb shell run-as "$PKG" rm -rf app_webview; adb shell run-as "$PKG" ls | tr '\n' ' '; echo "<- page storage deleted"; }
+adb shell pm clear "$PKG"; for p in POST_NOTIFICATIONS RECORD_AUDIO CAMERA; do adb shell pm grant "$PKG" android.permission.$p; done
+step typed-sign-in in m1_realSignIn
+step app-closed still m2_stillSignedIn
+wipe; step page-storage-deleted still m2_stillSignedIn
+adm "projects/legal-9ff40/accounts:update" "{\"localId\":\"$UID_\",\"validSince\":\"$(( $(date +%s) + 1 ))\"}" > /dev/null; sleep 3
+step cancelled-on-server still m2_stillSignedIn
+adm "projects/legal-9ff40/accounts:update" "{\"localId\":\"$UID_\",\"validSince\":\"$(( $(date +%s) + 1 ))\"}" > /dev/null; sleep 3
+wipe; step deleted-and-cancelled still m2_stillSignedIn
+step logout-button out m3_logout
+step after-logout card m4_loginCard
+step typed-again in m1_realSignIn
+adm "projects/legal-9ff40/accounts:update" "{\"localId\":\"$UID_\",\"password\":\"999999\"}" > /dev/null; sleep 2
+step password-changed-elsewhere card m4_loginCard
+adb logcat -d -s LedgerTest:I | grep PROOF | tail -12 | tee "shots/$F/signin-proof.txt"
+adb pull "/sdcard/Android/data/$PKG/files/shots/." "shots/$F/" > /dev/null 2>&1 || true
+adb reverse --remove-all
 # 2.1.1 proof, manager copy only: the weak-network test must fail on the published 2.1 and pass on this build.
 if [ "$F" = manager ]; then
   # The emulator's Wi-Fi ignores "network speed", so the weak network is a slow proxy on this machine (ci/slowproxy.py).
@@ -44,7 +72,7 @@ if [ "$F" = manager ]; then
 fi
 grep -E "LedgerTest|FATAL|AndroidRuntime" "shots/$F/logcat.txt" | head -80 > "shots/$F/proof.txt"
 cat "shots/$F/proof.txt"
-K2FAIL=${K2FAIL:-} python3 - "$F" <<'PY'
+K2FAIL=${K2FAIL:-}${SFAIL:-} python3 - "$F" <<'PY'
 import re, sys, os
 f = sys.argv[1]; s = open(f"shots/{f}/instrument.txt", encoding="utf8", errors="replace").read()
 cls = name = None; res = {}

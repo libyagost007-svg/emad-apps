@@ -89,7 +89,7 @@ t('the app never locks or signs out by itself', () => { assert.equal(fnBody('sta
 t('coming back to the app does not ask for a code', () => assert.match(all, /document\.addEventListener\('visibilitychange',\(\)=>\{if\(!document\.hidden\)resetIdleCallState\(\);else lockPrivate\('background'\);\}\);/));
 t('the private code shows only from its tab', () => { const calls = [...all.matchAll(/openPrivateSection\(\)/g)].length; assert.ok(calls <= 6, 'openPrivateSection used ' + calls + ' times'); assert.match(fnBody('bottomNav'), /onclick="openPrivateSection\(\)"/); });
 t('the code screen never covers an incoming or live call', () => { const z = +fnBody('pinGateHTML').match(/z-index:(\d+)/)[1]; const zs = sel => +html.match(new RegExp('\\.' + sel + '\\{[^}]*?z-index:(\\d+)'))[1]; assert.ok(z < zs('shade') && z < 9999 && z > zs('calls-bottom'), 'gate z ' + z); });
-t('cold start: the saved sign-in shows the app frame, never the login card', () => { assert.match(all, /let booting = CLOUD && !!localStorage\.getItem\('ledger_last_uid'\)/); assert.match(fnBody('render'), /if\(booting\)\{app\.innerHTML=bootHTML\(\)/); assert.match(fnBody('onUser'), /if\(!u\)\{ if\(!settingUp\)diagExplain\(\)\.catch\(\(\)=>\{\}\); booting=false;localStorage\.removeItem\('ledger_last_uid'\)/); });
+t('cold start: the saved sign-in shows the app frame, never the login card', () => { assert.match(all, /let booting = CLOUD && \(!!localStorage\.getItem\('ledger_last_uid'\) \|\| /); assert.match(fnBody('render'), /if\(booting\)\{app\.innerHTML=bootHTML\(\)/); assert.match(fnBody('onUser'), /if\(!heal\)\{diagExplain\(\)\.catch\(\(\)=>\{\}\);localStorage\.removeItem\('ledger_last_uid'\);\} booting=heal;/); });
 t('in the background with no call the page stops drawing', () => { const j = fs.readFileSync('app/src/main/java/ly/ledger/app/MainActivity.java','utf8'); assert.match(j, /onStop\(\) \{ if \(web != null && !CallService\.isRunning\(\)\) \{ web\.onPause\(\)/); assert.match(j, /onStart\(\) \{ super\.onStart\(\); if \(web != null && webPaused\) \{ web\.onResume\(\)/); });
 t('no white frame before the page draws', () => assert.match(fs.readFileSync('app/src/main/java/ly/ledger/app/MainActivity.java','utf8'), /web\.setBackgroundColor\(0xFFF5F7FB\)/));
 t('public / private: a choice on every account, old accounts stay private', () => {
@@ -114,7 +114,7 @@ t('login hint matches 2.1 (no code)', () => { assert.doesNotMatch(all, /يفتح
 // 2.1.2: the reason line on the login card.
 t('reason line: every case has its own code and Arabic text', () => {
   for (const c of ['FIRST_SIGNIN', 'NOT_SAVED', 'GONE_BEFORE_START', 'LOGOUT_BUTTON', 'STORAGE_UNAVAILABLE', 'ORIGIN_CHANGED', 'GOOGLE_OK']) assert.ok(all.includes(c + ":'"), c);
-  const e = fnBody('diagExplain'); for (const c of ['STORAGE_UNAVAILABLE', 'ORIGIN_CHANGED', 'LOGOUT_BUTTON', 'FIRST_SIGNIN', 'NOT_SAVED', 'GONE_BEFORE_START']) assert.ok(e.includes("'" + c + "'"), c);
+  const e = fnBody('diagExplain'); for (const c of ['STORAGE_UNAVAILABLE', 'ORIGIN_CHANGED', 'LOGOUT_BUTTON', 'FIRST_SIGNIN', 'NOT_SAVED', 'GONE_BEFORE_START']) assert.ok((e + fnBody('diagMissing')).includes("'" + c + "'"), c);
   assert.match(e, /diagAskGoogle\(pre\.sts\)/);
 });
 t('reason line: the saved sign-in is read before Firebase starts', () => { const c = fnBody('cloudInit'); assert.ok(c.indexOf('diagPre=await diagReadSaved()') > 0 && c.indexOf('diagPre=await diagReadSaved()') < c.indexOf('firebase.initializeApp(FIREBASE_CONFIG)')); });
@@ -124,6 +124,14 @@ t('reason line: no token, phone or user id shown or kept', () => {
   assert.doesNotMatch(fnBody('diagSignedIn') + fnBody('diagExplain'), /uid|refreshToken|email/);
 });
 t('reason line: logout button and fresh sign-in are recorded', () => { assert.match(fnBody('logout'), /diagSet\(\{logoutAt:Date\.now\(\)\}\)/); assert.match(fnBody('login'), /diagFresh=true/); });
+
+// 2.1.3: the sign-in comes back by itself (the real sign-in runs are in ci/signin-e2e.mjs and ci/device.sh).
+t('signed out without the button: the app signs in again, never asks', () => { const b = fnBody('onUser'); assert.match(b, /const heal=!u&&hasPhoneLogin\(\)/); assert.match(b, /if\(heal\)\{healSignIn\(\);if\(liveCall\(\)\)return;\}/); });
+t('the phone copy goes back before Firebase starts', () => { const c = fnBody('cloudInit'); const i = c.indexOf('restoreFromPhone()'); assert.ok(i > 0 && i < c.indexOf('firebase.initializeApp(FIREBASE_CONFIG)')); });
+t('the logout button erases the phone copy first and nothing writes it back', () => { const b = fnBody('logout'); assert.ok(b.indexOf('loggingOut=true') < b.indexOf('clearSession') && b.indexOf('clearSession') < b.indexOf('signOut()')); assert.match(fnBody('shareNativeSession'), /\|\|loggingOut\)return/); });
+t('trying again never runs in the background', () => assert.match(fnBody('healWait'), /if\(!document\.hidden\|\|ms<1500\)t=setTimeout/));
+t('the sign-in is never written to the page storage or logs', () => { assert.doesNotMatch(all, /localStorage\.setItem\([^)]*pass/i); assert.doesNotMatch(fnBody('healLog') + fnBody('healLine'), /user|pass|uid|refreshToken/); });
+t('the release app never points sign-in at a test server', () => { assert.doesNotMatch(html, /useEmulator|127\.0\.0\.1|localhost/); assert.ok(!fs.existsSync('app/src/release')); assert.doesNotMatch(fs.readFileSync('app/src/main/AndroidManifest.xml', 'utf8'), /networkSecurityConfig|usesCleartextTraffic/); });
 
 // Pure helpers
 const pureSrc = html.slice(html.indexOf('/*PURE-BEGIN*/'), html.indexOf('/*PURE-END*/'));

@@ -71,6 +71,7 @@ public class MainActivity extends FragmentActivity {
     private static WeakReference<MainActivity> current = new WeakReference<>(null);
 
     WebView web;
+    static String pageStartScript;   // only the device test sets this
     private Intent pendingIntent;
     private ValueCallback<Uri[]> fileCallback;
     private PermissionRequest pendingMediaRequest;
@@ -138,6 +139,7 @@ public class MainActivity extends FragmentActivity {
         ContextCompat.registerReceiver(this, hangUp, new IntentFilter(ActionReceiver.APP_HANG_UP), ContextCompat.RECEIVER_NOT_EXPORTED);
         pendingIntent = getIntent();
         if (pendingIntent != null && pendingIntent.hasExtra("callAction")) RingService.stop(this, pendingIntent.getStringExtra("callId"));
+        if (pageStartScript != null) androidx.webkit.WebViewCompat.addDocumentStartJavaScript(web, pageStartScript, java.util.Collections.singleton("https://appassets.androidplatform.net"));
         web.loadUrl("https://appassets.androidplatform.net/assets/index.html");
         showSavedCrashIfAny();
     }
@@ -393,6 +395,12 @@ public class MainActivity extends FragmentActivity {
         // session for work done while the app is closed
         @JavascriptInterface public void setSession(String json) { try { Session.save(MainActivity.this, new JSONObject(json)); } catch (Exception ignored) { } }
         @JavascriptInterface public void clearSession() { Session.clear(MainActivity.this); BackupWorker.schedule(MainActivity.this, false); }
+        // 2.1.3: the phone's own encrypted copy of the sign-in
+        @JavascriptInterface public boolean hasSavedLogin() { return Session.hasLogin(MainActivity.this); }
+        @JavascriptInterface public String savedLogin() { return Session.login(MainActivity.this); }
+        @JavascriptInterface public void saveLogin(String user, String pass) { Session.saveLogin(MainActivity.this, user, pass); }
+        @JavascriptInterface public void forgetPassword() { Session.forgetPassword(MainActivity.this); }
+        @JavascriptInterface public void forgetLogin() { Session.forgetLogin(MainActivity.this); }
         @JavascriptInterface public void setChatOpen(String accountId) { chatOpen = accountId == null || accountId.isEmpty() ? null : accountId;
             if (chatOpen != null) getSystemService(NotificationManager.class).cancel(Notify.id("chat", chatOpen)); }
 

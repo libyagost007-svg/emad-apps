@@ -55,7 +55,10 @@ public class DeviceTest {
         for (String p : new String[]{"android.permission.POST_NOTIFICATIONS", "android.permission.RECORD_AUDIO", "android.permission.CAMERA"})
             InstrumentationRegistry.getInstrumentation().getUiAutomation().executeShellCommand("pm grant " + pkg + " " + p).close();
         CallAudio.end(c);
+        if (signinArg() == null) Session.clear(c);              // no saved sign-in left over from another test
     }
+
+    static String signinArg() { return InstrumentationRegistry.getArguments().getString("signin"); }
 
     void shot(String name) {
         try {
@@ -475,7 +478,7 @@ public class DeviceTest {
             shot("16a-offline-saved-sign-in");
         } finally { airplane(false); }
         try { s.close(); } catch (RuntimeException ignored) { }
-        js(openPage(), "localStorage.removeItem('ledger_last_uid');localStorage.removeItem('ledger_role_saved-user');indexedDB.deleteDatabase('firebaseLocalStorageDb');''");
+        js(openPage(), "localStorage.removeItem('ledger_last_uid');localStorage.removeItem('ledger_role_saved-user');indexedDB.deleteDatabase('firebaseLocalStorageDb');Android.clearSession();''");
         assertTrue("never shows the login card while signed in: " + result, !result.contains("login") && result.contains("card\\\":false"));
         assertTrue("signed in from the saved sign-in with no network: " + result, result.contains("me\\\":\\\"saved-user"));
     }
@@ -521,15 +524,15 @@ public class DeviceTest {
         assertEquals("reason line shows: " + line, "true", ok);
         return line;
     }
-    static final String KEEPDB = "window.__async=0;localStorage.removeItem('ledger_diag');localStorage.removeItem('ledger_last_uid');";
-    static final String CLEAN = "window.__async=0;localStorage.removeItem('ledger_diag');localStorage.removeItem('ledger_last_uid');try{indexedDB.deleteDatabase('firebaseLocalStorageDb')}catch(e){};";
+    static final String KEEPDB = "window.__async=0;Android.clearSession();localStorage.removeItem('ledger_diag');localStorage.removeItem('ledger_last_uid');";
+    static final String CLEAN = "window.__async=0;Android.clearSession();localStorage.removeItem('ledger_diag');localStorage.removeItem('ledger_last_uid');try{indexedDB.deleteDatabase('firebaseLocalStorageDb')}catch(e){};";
 
     // 18. 2.1.2 reason line on the login card: each case shows its own code, with version and copy, no personal data,
     //     and the last reason stays after a restart.
     @Test public void l1_signInReasonLine() throws Exception {
         String now = "Date.now()";
         String first = diagCase(CLEAN);
-        assertTrue(first, first.contains("FIRST_SIGNIN") && first.contains("2.1.2") && first.contains("النسخة"));
+        assertTrue(first, first.contains("FIRST_SIGNIN") && first.contains(c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName) && first.contains("النسخة"));
         String notSaved = diagCase(CLEAN + "localStorage.setItem('ledger_diag',JSON.stringify({lastSignInAt:" + now + "-300000,savedAfterLogin:false,origin:location.origin}));");
         assertTrue(notSaved, notSaved.contains("NOT_SAVED") && notSaved.contains("5 دقيقة"));
         String gone = diagCase(CLEAN + "localStorage.setItem('ledger_diag',JSON.stringify({lastSignInAt:" + now + "-120000,savedAfterLogin:true,origin:location.origin}));");
@@ -558,4 +561,79 @@ public class DeviceTest {
         try { s.close(); } catch (RuntimeException ignored) { }
     }
 
+    // 19. 2.1.3: the phone's own copy of the sign-in is encrypted, survives, and the logout button erases it.
+    @Test public void m0_phoneCopyOfSignIn() throws Exception {
+        assertFalse(Session.hasLogin(c));
+        Session.save(c, new JSONObject().put("refreshToken", "rt-secret").put("uid", "u1").put("apiKey", "k").put("projectId", "p").put("admin", true).put("name", "n")
+                .put("record", new JSONObject().put("uid", "u1").put("email", "0912223333@ledger-users.app")));
+        Session.saveLogin(c, "0912223333@ledger-users.app", "482913");
+        JSONObject o = new JSONObject(Session.login(c));
+        assertEquals("rt-secret", o.getString("refreshToken")); assertEquals("482913", o.getString("pass")); assertEquals("u1", o.getJSONObject("record").getString("uid"));
+        String file = new String(java.nio.file.Files.readAllBytes(new File(c.getDataDir(), "shared_prefs/ledger_session.xml").toPath()), "UTF-8");
+        assertTrue("nothing readable on disk", !file.contains("rt-secret") && !file.contains("482913") && !file.contains("0912223333"));
+        Session.forgetPassword(c); assertFalse(new JSONObject(Session.login(c)).has("pass")); assertTrue(Session.hasLogin(c));
+        Session.forgetLogin(c); assertFalse(Session.hasLogin(c));
+        Session.saveLogin(c, "a", "b"); Session.clear(c); assertFalse("logout erases it", Session.hasLogin(c));
+        Log.i(TAG, "PROOF phone copy of the sign-in is encrypted and erased on logout");
+    }
+
+    // 20. 2.1.3 proof with a real sign-in: the app's own Firebase against a real Firebase Auth server on the build machine.
+    //     ci/device.sh runs these one at a time, each in a new process, and between them kills the app, deletes the page's
+    //     storage, or cancels the sign-in on the server. Only Google's sign-in addresses are pointed at that server.
+    static final String TO_TEST_SERVER = "(()=>{const f=window.fetch;window.fetch=function(u,o){const s=String(u&&u.url||u);"
+            + "if(/^https:\\/\\/(identitytoolkit|securetoken)\\.googleapis\\.com\\//.test(s)){return f.call(window,'http://127.0.0.1:9099/'+s.slice(8),Object.assign({},o,{referrerPolicy:'no-referrer'}));}"
+            + "if(/workers\\.dev/.test(s))return Promise.reject(new TypeError('blocked in test'));return f.apply(window,arguments);};})()";
+    static final String IN = "typeof me!=='undefined'&&!!me&&!!me.uid&&me.admin!==null&&view.name!=='login'&&!!fb.auth.currentUser&&!document.getElementById('lUser')";
+
+    ActivityScenario<MainActivity> openOnTestServer(String mode) throws Exception {
+        org.junit.Assume.assumeTrue("only in the real sign-in pass", mode.equals(signinArg()));
+        MainActivity.pageStartScript = TO_TEST_SERVER;
+        return openPage();
+    }
+
+    String signInState(ActivityScenario<MainActivity> s) throws Exception {
+        return js(s, "JSON.stringify({log:__bootLog,me:!!(typeof me!=='undefined'&&me&&me.uid),card:!!document.getElementById('lUser'),heal:diagGet().lastHeal||null,line:(document.getElementById('diagLine')||{}).textContent||'',msg:(document.getElementById('bootMsg')||{}).textContent||''})");
+    }
+
+    @Test public void m1_realSignIn() throws Exception {
+        ActivityScenario<MainActivity> s = openOnTestServer("in");
+        assertEquals("login card on a new phone: " + signInState(s), "true", waitJs(s, "!!fb.ready&&!!document.getElementById('lUser')", 60_000));
+        js(s, "document.getElementById('lUser').value='0917776655';document.getElementById('lPass').value='482913';login();''");
+        String in = waitJs(s, IN, 60_000);
+        SystemClock.sleep(3500);
+        Log.i(TAG, "PROOF real sign-in: " + signInState(s));
+        assertEquals("signed in: " + signInState(s), "true", in);
+        assertTrue("the phone keeps its own copy", new JSONObject(Session.login(c)).has("pass"));
+    }
+
+    @Test public void m2_stillSignedIn() throws Exception {
+        String why = InstrumentationRegistry.getArguments().getString("why", "");
+        ActivityScenario<MainActivity> s = openOnTestServer("still");
+        String in = waitJs(s, IN, 60_000);
+        SystemClock.sleep(4000);                               // long enough for Firebase to change its mind
+        String st = signInState(s);
+        Log.i(TAG, "PROOF after " + why + ": " + st);
+        shot("19-" + why);
+        assertEquals("signed in without typing after " + why + ": " + st, "true", in);
+        assertEquals("still in after " + why + ": " + st, "true", js(s, IN));
+        assertFalse("the login card never showed after " + why + ": " + st, st.contains("login"));
+    }
+
+    @Test public void m3_logout() throws Exception {
+        ActivityScenario<MainActivity> s = openOnTestServer("out");
+        assertEquals("true", waitJs(s, IN, 60_000));
+        js(s, "logout();''");
+        assertEquals("login card after the logout button", "true", waitJs(s, "!!document.getElementById('lUser')", 30_000));
+        assertFalse("nothing of the sign-in stays on the phone", Session.hasLogin(c));
+    }
+
+    @Test public void m4_loginCard() throws Exception {
+        String why = InstrumentationRegistry.getArguments().getString("why", "");
+        ActivityScenario<MainActivity> s = openOnTestServer("card");
+        String card = waitJs(s, "!!fb.ready&&!!document.getElementById('lUser')", 60_000);
+        SystemClock.sleep(3000);
+        String st = signInState(s);
+        Log.i(TAG, "PROOF after " + why + ": " + st);
+        assertTrue("the login card shows and stays after " + why + ": " + st, "true".equals(card) && st.contains("card\\\":true") && !Session.hasLogin(c));
+    }
 }

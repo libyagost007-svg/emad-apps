@@ -19,6 +19,25 @@ jobs:
       - name: Excel opens in a real spreadsheet reader
         run: pip install -q openpyxl && python3 -W error -c "import openpyxl;wb=openpyxl.load_workbook('build-web/test.xlsx');assert all(ws.sheet_view.rightToLeft for ws in wb);print('xlsx OK',wb.sheetnames)"
 
+  signin:
+    name: دخول حقيقي بكل حالات ضياعه
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Test sign-in server (Firebase's own auth emulator)
+        run: |
+          mkdir -p /tmp/fb && cd /tmp/fb && npm i --no-fund --no-audit firebase-tools@13 playwright-core@1.49 > npm.txt 2>&1
+          echo '{"emulators":{"auth":{"port":9099,"host":"127.0.0.1"},"ui":{"enabled":false},"singleProjectMode":false}}' > firebase.json
+          nohup npx firebase emulators:start --only auth --project legal-9ff40 > emu.txt 2>&1 &
+          for i in $(seq 60); do curl -sf http://127.0.0.1:9099/ > /dev/null && break; sleep 1; done; curl -sf http://127.0.0.1:9099/ || { cat /tmp/fb/emu.txt; exit 1; }
+      - name: The app's page signs in for real, then loses the sign-in in every way we know
+        run: |
+          for i in 0 1 2 3; do PW=/tmp/fb/node_modules/playwright-core CH=$(which google-chrome) SHARD=$i OF=4 node ci/signin-e2e.mjs app/src/main/assets > out.$i 2>&1 & done; wait
+          cat out.? | sort -k2; [ "$(cat out.? | grep -c '^PASS')" = "$(cat out.? | grep -cE '^(PASS|FAIL)')" ] && [ "$(cat out.? | grep -c '^PASS')" -ge 22 ]
+
   build:
     name: البناء والتوقيع
     runs-on: ubuntu-latest
@@ -67,6 +86,14 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Test sign-in server (Firebase's own auth emulator)
+        run: |
+          mkdir -p /tmp/fb && cd /tmp/fb && npm i --no-fund --no-audit firebase-tools@13 > npm.txt 2>&1
+          echo '{"emulators":{"auth":{"port":9099,"host":"127.0.0.1"},"ui":{"enabled":false},"singleProjectMode":false}}' > firebase.json
+          nohup npx firebase emulators:start --only auth --project legal-9ff40 > emu.txt 2>&1 &
+          for i in $(seq 60); do curl -sf http://127.0.0.1:9099/ > /dev/null && break; sleep 1; done; curl -sf http://127.0.0.1:9099/ || { cat /tmp/fb/emu.txt; exit 1; }
       - name: Instrumented tests on Android 14
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -166,7 +193,7 @@ jobs:
           git push -fq origin ledger-shots
 
   release:
-    needs: [web, emulator, battery, release-prep]
+    needs: [web, signin, emulator, battery, release-prep]
     if: github.ref == 'refs/heads/ledger' && contains(github.event.head_commit.message, '[release]')
     runs-on: ubuntu-latest
     steps:
