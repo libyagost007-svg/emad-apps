@@ -39,8 +39,16 @@ jobs:
         run: |
           ./gradlew --no-daemon :otphost:assembleDebug || (sleep 60 && ./gradlew --no-daemon :otphost:assembleDebug)
           cp otphost/build/outputs/apk/debug/otphost-debug.apk OtpHost.apk
+      - name: Comparison build without «supportsInlineSuggestions» (test only, never released)
+        if: contains(github.event.head_commit.message, '[bisect-attr]')
+        run: |
+          sed -i 's/android:supportsInlineSuggestions="true"/android:supportsInlineSuggestions="false"/' app/src/main/res/xml/method.xml
+          grep -c 'supportsInlineSuggestions="false"' app/src/main/res/xml/method.xml
+          ./gradlew --no-daemon assembleRelease || (sleep 90 && ./gradlew --no-daemon assembleRelease)
+          cp app/build/outputs/apk/release/app-release.apk Bisect-noattr.apk
+          git checkout app/src/main/res/xml/method.xml
       - uses: actions/upload-artifact@v4
-        with: { name: apk, path: "Midad-*.apk", retention-days: 5 }
+        with: { name: apk, path: "Midad-*.apk\nBisect-*.apk", retention-days: 5, if-no-files-found: error }
       - uses: actions/upload-artifact@v4
         with: { name: otphost, path: "OtpHost.apk", retention-days: 5 }
 
@@ -114,23 +122,20 @@ jobs:
         # with the test-mode touch counter off, and as built; plus the strip with a real inline-suggestions service
         include:
           - { run: bisect-control-1, mode: sentence, api: 34, apk: new }
-          - { run: bisect-noafstrip-1, mode: sentence, api: 34, apk: new, bisect: noafstrip }
-          - { run: bisect-nocount-1, mode: sentence, api: 34, apk: new, bisect: nocount }
+          - { run: bisect-noattr-1, mode: sentence, api: 34, apk: noattr }
           - { run: bisect-control-2, mode: sentence, api: 34, apk: new }
-          - { run: bisect-noafstrip-2, mode: sentence, api: 34, apk: new, bisect: noafstrip }
-          - { run: bisect-nocount-2, mode: sentence, api: 34, apk: new, bisect: nocount }
+          - { run: bisect-noattr-2, mode: sentence, api: 34, apk: noattr }
           - { run: bisect-control-3, mode: sentence, api: 34, apk: new }
-          - { run: bisect-noafstrip-3, mode: sentence, api: 34, apk: new, bisect: noafstrip }
-          - { run: bisect-nocount-3, mode: sentence, api: 34, apk: new, bisect: nocount }
+          - { run: bisect-noattr-3, mode: sentence, api: 34, apk: noattr }
           - { run: bisect-control-4, mode: sentence, api: 34, apk: new }
-          - { run: bisect-noafstrip-4, mode: sentence, api: 34, apk: new, bisect: noafstrip }
-          - { run: bisect-nocount-4, mode: sentence, api: 34, apk: new, bisect: nocount }
+          - { run: bisect-noattr-4, mode: sentence, api: 34, apk: noattr }
           - { run: bisect-control-5, mode: sentence, api: 34, apk: new }
-          - { run: bisect-noafstrip-5, mode: sentence, api: 34, apk: new, bisect: noafstrip }
-          - { run: bisect-nocount-5, mode: sentence, api: 34, apk: new, bisect: nocount }
+          - { run: bisect-noattr-5, mode: sentence, api: 34, apk: noattr }
           - { run: bisect-control-6, mode: sentence, api: 34, apk: new }
-          - { run: bisect-noafstrip-6, mode: sentence, api: 34, apk: new, bisect: noafstrip }
-          - { run: bisect-nocount-6, mode: sentence, api: 34, apk: new, bisect: nocount }
+          - { run: bisect-noattr-6, mode: sentence, api: 34, apk: noattr }
+          - { run: bisect-315-1, mode: sentence-old, api: 34, apk: old }
+          - { run: bisect-315-2, mode: sentence-old, api: 34, apk: old }
+          - { run: bisect-315-3, mode: sentence-old, api: 34, apk: old }
           - { run: afstrip-a17, mode: afstrip, api: 37, apk: new }
           - { run: afstrip-34, mode: afstrip, api: 34, apk: new }
     env: { OTP_MODE: "${{ matrix.mode }}", NO_INLINE: "${{ matrix.noinline }}", RUN_NAME: "${{ matrix.run }}", OTP_CARRY: "${{ matrix.carry }}", BISECT: "${{ matrix.bisect }}" }
@@ -151,6 +156,9 @@ jobs:
           got=$("$signer" verify --print-certs Rasaili.apk | grep -m1 'certificate SHA-256 digest' | sed 's/.*digest: //' | tr -d ' :' | tr 'A-F' 'a-f')
           echo "رسائلي certificate: $got"
           [ "$got" = "$want" ] || { echo "::error::Rasaili.apk is not signed with رسائلي's key"; exit 1; }
+      - name: The comparison build without the inline-suggestions attribute
+        if: matrix.apk == 'noattr'
+        run: cp Bisect-noattr.apk "Midad-${{ needs.build.outputs.v }}.apk" && echo "testing the build without supportsInlineSuggestions"
       - name: The build on his phone (3.1.5), for the comparison
         if: matrix.apk == 'old'
         run: |

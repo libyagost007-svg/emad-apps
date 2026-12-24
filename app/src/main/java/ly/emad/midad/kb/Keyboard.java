@@ -1293,6 +1293,14 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         if (searching()) eSearch.stateLines(s);
         if (afCount > 0 && afWrap.getVisibility() == View.VISIBLE) {
             s.append("autofill ").append(afCount).append('\n');
+            StringBuilder dims = new StringBuilder();
+            for (int i = 0; i < afRow.getChildCount(); i++) {
+                View c = afRow.getChildAt(i);
+                dims.append(c.getClass().getSimpleName()).append(':').append(c.getWidth()).append('x').append(c.getHeight())
+                        .append(c.getVisibility() == View.VISIBLE ? "" : "-hidden").append(' ');
+            }
+            s.append("autofill_views ").append(dims.toString().trim()).append(" row ").append(afRow.getWidth()).append('x')
+                    .append(afRow.getHeight()).append(" wrap ").append(afWrap.getWidth()).append('x').append(afWrap.getHeight()).append('\n');
             if (afRow.getChildCount() > 0 && afRow.getChildAt(0).getWidth() > 0) {
                 View f = afRow.getChildAt(0);
                 f.getLocationOnScreen(loc);

@@ -530,7 +530,10 @@ def afstrip(reps=6):
                     print("   autofill %d: a tap on the suggestion gave %r" % (i + 1, text("login")), flush=True)
                     diag()
         else:
-            print("   autofill %d: no suggestion in the strip (state %r)" % (i + 1, kb.state().get("autofill")), flush=True)
+            st = kb.state()
+            print("   autofill %d: no suggestion in the strip (autofill %r, views %r)" % (i + 1, st.get("autofill"), st.get("autofill_views")),
+                  flush=True)
+            diag()
     host()
     focus("plain")
     kb.type_text("مرحبا يا صديقي", pause=0.10)
