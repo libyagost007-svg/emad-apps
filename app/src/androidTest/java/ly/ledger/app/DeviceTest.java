@@ -536,7 +536,7 @@ public class DeviceTest {
         String first = diagCase(CLEAN);
         assertTrue(first, first.contains("FIRST_SIGNIN") && first.contains(c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName) && first.contains("النسخة"));
         String notSaved = diagCase(CLEAN + "localStorage.setItem('ledger_diag',JSON.stringify({lastSignInAt:" + now + "-300000,savedAfterLogin:false,origin:location.origin}));");
-        assertTrue(notSaved, notSaved.contains("NOT_SAVED") && notSaved.contains("5 دقيقة"));
+        assertTrue(notSaved, notSaved.contains("NOT_SAVED") && notSaved.contains("5 دقائق"));
         String gone = diagCase(CLEAN + "localStorage.setItem('ledger_diag',JSON.stringify({lastSignInAt:" + now + "-120000,savedAfterLogin:true,origin:location.origin}));");
         assertTrue(gone, gone.contains("GONE_BEFORE_START"));
         String logout = diagCase(CLEAN + "localStorage.setItem('ledger_diag',JSON.stringify({lastSignInAt:" + now + "-600000,logoutAt:" + now + "-60000,savedAfterLogin:true,origin:location.origin}));");
