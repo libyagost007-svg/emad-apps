@@ -9,6 +9,7 @@
 
 static std::atomic<bool> stop_now{false};
 static std::atomic<int> done_pct{0};
+extern "C" bool laqta_stop(void *) { return stop_now.load(); } // asked inside the engine's long steps too, see lab/patch-whisper.py
 
 J(jlong, nInit)(JNIEnv *env, jclass, jstring jpath, jboolean turbo) {
     const char *path = env->GetStringUTFChars(jpath, nullptr);

@@ -9,7 +9,14 @@ def ui():
         if '<node' in x: return x
         time.sleep(1)
     return ''
-def nodes(): return [(m[0] or m[1],[int(v) for v in re.findall(r'\d+',m[2])]) for m in re.findall(r'<node[^>]*? text="([^"]*)"[^>]*? content-desc="([^"]*)"[^>]*? bounds="([^"]*)"',ui())]
+def nodes():
+    a=raw()
+    for _ in range(3):
+        w=[b for n,b in a if n=='Wait']
+        if not w: break
+        tap_at(w[0]); a=raw()
+    return a
+def raw(): return [(m[0] or m[1],[int(v) for v in re.findall(r'\d+',m[2])]) for m in re.findall(r'<node[^>]*? text="([^"]*)"[^>]*? content-desc="([^"]*)"[^>]*? bounds="([^"]*)"',ui())]
 def find(t,sec=40,exact=False,last=False):
     end=time.time()+sec
     while time.time()<end:
@@ -25,7 +32,7 @@ def give(f,to,kind):
     sh(f'push {f} /sdcard/{to}'); print(sh(f'shell content call --method scan_file --uri content://media --arg /sdcard/{to}')); time.sleep(2)
     q=sh(f"shell content query --uri content://media/external/{kind}/media --projection _id:_data"); i=[re.search(r'_id=(\d+)',l)[1] for l in q.splitlines() if os.path.basename(to) in l][-1]; return f'content://media/external/{kind}/media/{i}'
 def send(u,m): sh(f'shell am start -W -a android.intent.action.SEND -d {u} -t {m} --eu android.intent.extra.STREAM {u} --grant-read-uri-permission -n {P}/.MainActivity')
-print(sh(f'install -r {sys.argv[1]}')); sh(f'shell pm grant {P} android.permission.POST_NOTIFICATIONS'); sh('logcat -c')
+print(sh(f'install -r {sys.argv[1]}')); sh(f'shell pm grant {P} android.permission.POST_NOTIFICATIONS'); sh('logcat -c'); sh('shell settings put global hide_error_dialogs 1')  # the slow emulator's own launcher; our crashes are read from the log at the end
 v=give('a/s/speech.mp4','Movies/speech.mp4','video'); p=give('a/s/handbag.jpg','Pictures/handbag.jpg','images')
 sh('root'); time.sleep(3); sh('wait-for-device'); sh(f'shell am start -W -n {P}/.MainActivity'); time.sleep(2); D=f'/data/media/0/Android/data/{P}/files/speech'; sh(f'shell mkdir -p {D}'); sh(f'push model/ggml-small-q8_0.bin {D}/',300); own=sh(f'shell stat -c %U:%G /data/media/0/Android/data/{P}/files').strip(); sh(f'shell chown -R {own} {D}'); sh(f'shell chmod -R 777 {D}'); print(sh(f'shell ls -la {D}')); sh('unroot'); time.sleep(3); sh('wait-for-device'); print(sh('shell id'))  # root may not hand out a file's permission
 send(v,'video/mp4'); find('قسّم هنا'); time.sleep(4); shot('s1_editor')

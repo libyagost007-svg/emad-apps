@@ -97,9 +97,9 @@ class Vm(app: Application) : AndroidViewModel(app) {
                     before += len; cues += Lines.group(ws, k.id) { Media.id() } } }
                 if (cues.isEmpty()) tell("لم نجد كلامًا واضحًا في المقاطع") else { val ids = todo.map { it.id }.toSet(); edit { n -> n.copy(cues = n.cues.filter { !(it.auto && it.clip in ids) } + cues) }; tell("كُتب الكلام، راجعه قبل النشر") }
             } catch (e: Captions.Stopped) { } catch (e: CancellationException) { throw e } catch (e: Media.Bad) { tell(e.say) } catch (e: OutOfMemoryError) { tell("الذاكرة غير كافية لهذا المحرك") } finally { hear.value = Hear.Idle }
-        }.also { it.invokeOnCompletion { stopHear = true; runCatching { Whisper.nStop(true) } } }
+        }
     }
-    fun stopCaption() { stopHear = true; viewModelScope.launch(Dispatchers.Default) { runCatching { Whisper.nStop(true) } } }
+    fun stopCaption() { stopHear = true; runCatching { Whisper.nStop(true) } }
     fun newText(s: String) { val t = s.trim(); if (t.isEmpty()) return; val a = pos.coerceAtMost(maxOf(0, tl.total - 500)); val b = minOf(tl.total, a + 3000); edit { it.copy(cues = it.cues + Cue(Media.id(), null, a, b, listOf(Word(t, a, b))).withText(t).let { q -> q.copy(words = q.words.mapIndexed { i, w -> val st = minOf(350L, (b - a) / maxOf(1, q.words.size)); w.copy(a = a + i * st, b = if (i == q.words.lastIndex) b else a + (i + 1) * st) }) }) } }
 
     // ---------- pictures through the same looks ----------
@@ -115,7 +115,7 @@ class Vm(app: Application) : AndroidViewModel(app) {
     var cardMode by mutableStateOf(false)
     val photo = PhotoWork(this)
     fun trim() { viewModelScope.launch(gl) { pic?.close(); pic = null } }
-    override fun onCleared() { preview?.release(); runCatching { Whisper.nStop(true) } }
+    override fun onCleared() { stopHear = true; preview?.release(); runCatching { Whisper.nStop(true) } }
 }
 
 /** One photo being edited: heavy steps make a new base picture, light ones stay adjustable until saving. */

@@ -70,11 +70,16 @@ object Captions {
     private const val SHIFT = 180L // the engine marks a word slightly late
 
     class Stopped : Exception()
+    private val one = java.util.concurrent.locks.ReentrantLock() // a new hearing waits until the stopped one has left the engine
 
     /** Words of one clip, in the clip's own source time. [wait] is asked between pieces so that nothing runs while the app is out of sight. */
     fun hear(c: Context, clip: Clip, model: Model, names: String, stop: () -> Boolean, wait: () -> Unit, progress: (Float) -> Unit): List<Word> {
         Whisper.problem()?.let { throw Media.Bad(it) }
-        Whisper.nStop(false); val ctx = Whisper.nInit(model.at(c).path, model.turbo); if (ctx == 0L) { model.at(c).delete(); throw Media.Bad("ملف المحرك تالف، أعد تنزيله") }
+        while (!one.tryLock(100, java.util.concurrent.TimeUnit.MILLISECONDS)) if (stop()) throw Stopped()
+        try { return listen(c, clip, model, names, stop, wait, progress) } finally { one.unlock() }
+    }
+    private fun listen(c: Context, clip: Clip, model: Model, names: String, stop: () -> Boolean, wait: () -> Unit, progress: (Float) -> Unit): List<Word> {
+        Whisper.nStop(false); if (stop()) throw Stopped(); val ctx = Whisper.nInit(model.at(c).path, model.turbo); if (ctx == 0L) { model.at(c).delete(); throw Media.Bad("ملف المحرك تالف، أعد تنزيله") }
         val old = Process.getThreadPriority(Process.myTid())
         try {
             runCatching { Process.setThreadPriority(Process.THREAD_PRIORITY_DISPLAY) }
@@ -86,7 +91,7 @@ object Captions {
                 if (n < 1600) { if (last) break; at += 28_000; continue }
                 if (!silent(pcm, n)) {
                     val raw = Whisper.nRun(ctx, if (n < 16000) pcm.copyOf(16000) else pcm.copyOf(n), (names.trim() + " " + HINT).trim().take(700), threads, 0)
-                    if (stop()) throw Stopped(); if (raw != null) add(out, words(raw, at, at + n / 16))
+                    if (stop()) throw Stopped(); if (raw == null) throw Media.Bad("توقّف محرك الكتابة قبل أن يكتمل، أعد المحاولة"); add(out, words(raw, at, at + n / 16))
                 }
                 at += max(1000, n / 16); progress(((at - clip.inMs).toFloat() / (clip.outMs - clip.inMs)).coerceIn(0f, 1f))
             }
