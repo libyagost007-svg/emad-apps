@@ -1,4 +1,36 @@
 android 34, webview 113.0.5672.136
-letter.docx: 7 pages, 3820 ms, 59 KB, replaced []
-table.docx: 1 pages, 1330 ms, 30 KB, replaced [(Times New Roman, Liberation Serif)]
-mixed.docx: 1 pages, 808 ms, 40 KB, replaced [(Times New Roman, Liberation Serif)]
+letter.docx: 7 pages, 4730 ms, 59 KB, replaced []
+table.docx: 1 pages, 1337 ms, 30 KB, replaced [(Times New Roman, Liberation Serif)]
+mixed.docx: 1 pages, 1974 ms, 40 KB, replaced [(Times New Roman, Liberation Serif)]
+pictures.docx: 2 pages, 1672 ms, 27 KB, replaced []
+landscape.docx: 3 pages, 1556 ms, 34 KB, replaced []
+sizes [(595, 841), (841, 595), (595, 841)]
+lists.docx: 2 pages, 1248 ms, 29 KB, replaced []
+shapes.docx: 1 pages, 1963 ms, 26 KB, replaced []
+longtable.docx: 4 pages, 2682 ms, 44 KB, replaced [(Times New Roman, Liberation Serif)]
+footnotes.docx: 3 pages, 1318 ms, 28 KB, replaced [(Times New Roman, Liberation Serif)]
+columns.docx: 1 pages, 615 ms, 25 KB, replaced []
+misc.docx: 2 pages, 899 ms, 32 KB, replaced [(Arial, Liberation Sans)]
+english.docx: 2 pages, 1072 ms, 25 KB, replaced [(Calibri, Carlito), (Cambria, Caladea)]
+hints.docx: 4 pages, 1737 ms, 30 KB, replaced [(Simplified Arabic, Noto Naskh Arabic)]
+long.docx: 41 pages, 7874 ms, 260 KB, replaced []
+khana.docx: 2 pages, 1346 ms, 21 KB, replaced [(Simplified Arabic, Noto Naskh Arabic)]
+edge.docx: 5 pages, 1665 ms, 42 KB, replaced []
+tall.docx: 9 pages, 4146 ms, 45 KB, replaced [(Times New Roman, Liberation Serif)]
+lost.docx: 1 pages, 1094 ms, 9 KB, replaced []
+fonts.docx: 1 pages, 1048 ms, 77 KB, replaced [(Simplified Arabic, Noto Naskh Arabic), (Traditional Arabic, Amiri), (Arial, Noto Sans Arabic), (Calibri, Noto Sans Arabic), (Tahoma, Noto Sans Arabic), (Sakkal Majalla, Lateef), (خط غير معروف, Noto Sans Arabic)]
+inject.docx: 1 pages, 508 ms, 10 KB, replaced [(Times New Roman, Liberation Serif)]
+images jpg=false 1285 ms 1653x2336 [452, 83, 295] KB
+images jpg=true 752 ms 1653x2336 [351, 107, 243] KB
+old.doc → OldDoc: هذا ملف Word قديم (doc). احفظه بصيغة docx ثم أعد المحاولة
+locked.docx → Locked: الملف محمي بكلمة مرور. أزل الحماية ثم أعد المحاولة
+damaged.docx → Broken: الملف تالف أو ليس ملف Word
+notword.docx → Broken: الملف تالف أو ليس ملف Word
+empty.docx → Empty: المستند فارغ
+big → TooBig: الملف كبير جدًا. الحد الأقصى 50 ميغابايت
+cancel at 5 ms: cancelled
+cancel at 150 ms: cancelled
+cancel at 400 ms: cancelled
+cancel at 800 ms: cancelled
+cancel at 1300 ms: done
+table.docx: 1 pages, 433 ms, 30 KB, replaced [(Times New Roman, Liberation Serif)]

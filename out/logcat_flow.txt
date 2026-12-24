@@ -1,250 +1,250 @@
-12-24 09:42:31.953  7106  7107 W ziparchive: Unable to open '/data/app/~~d8KHjk2uJi4Uxh4Y-Nx_xQ==/ly.emad.khana-Py-7YJ3H0clf-XfEPzBeaQ==/base.dm': No such file or directory
-12-24 09:42:31.953  7106  7107 W ziparchive: Unable to open '/data/app/~~d8KHjk2uJi4Uxh4Y-Nx_xQ==/ly.emad.khana-Py-7YJ3H0clf-XfEPzBeaQ==/base.dm': No such file or directory
-12-24 09:42:31.955  7106  7107 I artd    : Running dex2oat: /apex/com.android.art/bin/art_exec --drop-capabilities --set-task-profile=Dex2OatBootComplete --set-priority=background --keep-fds=7:8:9:10 -- /apex/com.android.art/bin/dex2oat64 --zip-fd=7 --zip-location=/data/app/~~d8KHjk2uJi4Uxh4Y-Nx_xQ==/ly.emad.khana-Py-7YJ3H0clf-XfEPzBeaQ==/base.apk --oat-fd=8 --oat-location=/data/app/~~d8KHjk2uJi4Uxh4Y-Nx_xQ==/ly.emad.khana-Py-7YJ3H0clf-XfEPzBeaQ==/oat/x86_64/base.odex --output-vdex-fd=9 --swap-fd=10 --class-loader-context=PCL[] --classpath-dir=/data/app/~~d8KHjk2uJi4Uxh4Y-Nx_xQ==/ly.emad.khana-Py-7YJ3H0clf-XfEPzBeaQ== --instruction-set=x86_64 --instruction-set-features=default --instruction-set-variant=x86_64 --compiler-filter=verify --compilation-reason=install --compact-dex-level=none --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --runtime-arg -Xtarget-sdk-version:35 --runtime-arg -Xhidden-api-policy:enabled --runtime-arg -Xms64m --runtime-arg -Xmx512m --comments=app-version-name:1.7,app-version-code:10,art-version:340818082
-12-24 09:42:31.955  7106  7107 I artd    : Opened FDs: 7:/data/app/~~d8KHjk2uJi4Uxh4Y-Nx_xQ==/ly.emad.khana-Py-7YJ3H0clf-XfEPzBeaQ==/base.apk 8:/data/app/~~d8KHjk2uJi4Uxh4Y-Nx_xQ==/ly.emad.khana-Py-7YJ3H0clf-XfEPzBeaQ==/oat/x86_64/base.odex.iHUDgt.tmp 9:/data/app/~~d8KHjk2uJi4Uxh4Y-Nx_xQ==/ly.emad.khana-Py-7YJ3H0clf-XfEPzBeaQ==/oat/x86_64/base.vdex.pFMixn.tmp 10:/data/app/~~d8KHjk2uJi4Uxh4Y-Nx_xQ==/ly.emad.khana-Py-7YJ3H0clf-XfEPzBeaQ==/oat/x86_64/base.odex.swap.Ryp385.tmp 
-12-24 09:42:31.988  7259  7259 W dex2oat64: /apex/com.android.art/bin/dex2oat64 --zip-fd=7 --zip-location=/data/app/~~d8KHjk2uJi4Uxh4Y-Nx_xQ==/ly.emad.khana-Py-7YJ3H0clf-XfEPzBeaQ==/base.apk --oat-fd=8 --oat-location=/data/app/~~d8KHjk2uJi4Uxh4Y-Nx_xQ==/ly.emad.khana-Py-7YJ3H0clf-XfEPzBeaQ==/oat/x86_64/base.odex --output-vdex-fd=9 --swap-fd=10 --class-loader-context=PCL[] --classpath-dir=/data/app/~~d8KHjk2uJi4Uxh4Y-Nx_xQ==/ly.emad.khana-Py-7YJ3H0clf-XfEPzBeaQ== --instruction-set=x86_64 --instruction-set-features=default --instruction-set-variant=x86_64 --compiler-filter=verify --compilation-reason=install --compact-dex-level=none --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --runtime-arg -Xtarget-sdk-version:35 --runtime-arg -Xhidden-api-policy:enabled --runtime-arg -Xms64m --runtime-arg -Xmx512m --comments=app-version-name:1.7,app-version-code:10,art-version:340818082
-12-24 09:42:31.988  7259  7259 I dex2oat64: /apex/com.android.art/bin/dex2oat64 --output-vdex-fd=9 --class-loader-context=PCL[] --classpath-dir=/data/app/~~d8KHjk2uJi4Uxh4Y-Nx_xQ==/ly.emad.khana-Py-7YJ3H0clf-XfEPzBeaQ== --compiler-filter=verify --compilation-reason=install --compact-dex-level=none --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --comments=app-version-name:1.7,app-version-code:10,art-version:340818082
-12-24 09:42:32.170  5451  7141 I ProximityAuth: [RecentAppsMediator] Package added: (user=UserHandle{0}) ly.emad.khana
-12-24 09:42:32.179  5515  7152 W SQLiteLog: (28) double-quoted string literal: "ly.emad.khana"
-12-24 09:42:32.200   533   586 I ArtService: Dexopt result: [packageName = ly.emad.khana] DexContainerFileDexoptResult{dexContainerFile=/data/app/~~d8KHjk2uJi4Uxh4Y-Nx_xQ==/ly.emad.khana-Py-7YJ3H0clf-XfEPzBeaQ==/base.apk, primaryAbi=true, abi=x86_64, actualCompilerFilter=verify, status=PERFORMED, dex2oatWallTimeMillis=252, dex2oatCpuTimeMillis=390, sizeBytes=185104, sizeBeforeBytes=0}
-12-24 09:42:32.207   533   586 I ActivityManager: Force stopping ly.emad.khana appid=10196 user=0: pkg removed
-12-24 09:42:32.221   533   533 I Telecom : CarModeTracker: Package ly.emad.khana is not tracked.: SSH.oR@AXA🔒
-12-24 09:42:32.226   533   649 W PackageConfigPersister: App-specific configuration not found for packageName: ly.emad.khana and userId: 0
-12-24 09:42:32.227   533   533 W AlarmManager: Package ly.emad.khana, uid 10196 lost permission to set exact alarms!
-12-24 09:42:32.231   533   842 I SdkSandboxManager: No SDKs used. Skipping SDK data reconcilation for CallingInfo{mUid=10196, mPackageName='ly.emad.khana, mAppProcessToken='null'}
-12-24 09:42:32.239   533   842 I SdkSandboxManager: No SDKs used. Skipping SDK data reconcilation for CallingInfo{mUid=10196, mPackageName='ly.emad.khana, mAppProcessToken='null'}
-12-24 09:42:32.264   880   880 I SafetyLabelChangedBroadcastReceiver: received broadcast packageName: ly.emad.khana, current user: UserHandle{0}, packageChangeEvent: UPDATE, intent user: UserHandle{0}
-12-24 09:42:32.276  1092  1092 D CarrierSvcBindHelper: onPackageUpdateFinished: ly.emad.khana
-12-24 09:42:32.276  1092  1092 D CarrierSvcBindHelper: onPackageModified: ly.emad.khana
-12-24 09:42:32.313   533   562 I ActivityManager: Force stopping ly.emad.khana appid=10196 user=-1: deletePackageX
-12-24 09:42:32.317   533   586 I PermissionManager: Removing permission ly.emad.khana.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION that used to be declared by ly.emad.khana
-12-24 09:42:32.354  1776  1776 I AiAiEcho: AppFetcherImpl onPackageChanged ly.emad.khana.
-12-24 09:42:32.355  1776  1776 E AiAiEcho: AppFetcherImpl Package Not Found: ly.emad.khana.
-12-24 09:42:32.355  1135  1199 D Launcher.IconCache: android.content.pm.PackageManager$NameNotFoundException: ly.emad.khana
-12-24 09:42:32.357  1776  7178 E AiAiEcho: AppIndexer Package Not Found while checking status: [ly.emad.khana] userId:[0].
-12-24 09:42:32.357  1776  7178 I AiAiEcho: AppIndexer Package:[ly.emad.khana] UserProfile:[0] Enabled:[null].
-12-24 09:42:32.357  1776  7178 I AiAiEcho: AppFetcherImplV2 updateApps package:[ly.emad.khana], userId:[0], reason:[package is updated.].
-12-24 09:42:32.359  1135  1199 D ModelWriter: removing items from db . Reason: [removed because the corresponding package or component is removed. mOp=2 removedPackages=[ly.emad.khana] removedComponents=[{ly.emad.khana/ly.emad.khana.MainActivity}]]
-12-24 09:42:32.361  1092  1384 D ImsResolver: maybeAddedImsService, packageName: ly.emad.khana
-12-24 09:42:32.370   533   561 E MidiService: handlePackageUpdate could not find package ly.emad.khana
-12-24 09:42:32.370   533   561 E MidiService: android.content.pm.PackageManager$NameNotFoundException: ly.emad.khana
-12-24 09:42:32.371   533   586 I ActivityManager: Force stopping ly.emad.khana appid=10196 user=0: pkg removed
-12-24 09:42:32.381  1092  1092 D CarrierSvcBindHelper: onPackageRemoved: ly.emad.khana
-12-24 09:42:32.404   533   796 W WifiService: Couldn't get PackageInfo for package:ly.emad.khana
-12-24 09:42:32.404   533   796 D WifiService: Remove settings for package:ly.emad.khana
-12-24 09:42:32.404   533   796 D WifiConfigManager: Remove all networks for app ApplicationInfo{f77da2a ly.emad.khana}
-12-24 09:42:32.405   533   648 V StorageManagerService: Package ly.emad.khana does not have legacy storage
-12-24 09:42:32.432   533   621 I RollbackManager: broadcast=ACTION_PACKAGE_FULLY_REMOVED pkg=ly.emad.khana
-12-24 09:42:32.434   533   533 I Telecom : CarModeTracker: Package ly.emad.khana is not tracked.: SSH.oR@AXU🔒
-12-24 09:42:32.435   533   533 I ConditionProviders: Disallowing condition provider ly.emad.khana (userSet: true)
-12-24 09:42:32.456  1776  1776 I AiAiEcho: AppFetcherImplV2 onPackageRemoved ly.emad.khana.
-12-24 09:42:32.515  5515  7156 W SQLiteLog: (28) double-quoted string literal: "ly.emad.khana"
-12-24 09:42:32.518  1135  1135 D Launcher.Model: package removed received ly.emad.khana
-12-24 09:42:32.542   533   796 I PasspointManager: No app ops listener found for ly.emad.khana
-12-24 09:42:32.542   533   796 W WifiService: Couldn't get PackageInfo for package:ly.emad.khana
-12-24 09:42:32.542   533   796 D WifiService: Remove settings for package:ly.emad.khana
-12-24 09:42:32.542   533   796 D WifiConfigManager: Remove all networks for app ApplicationInfo{5d5a114 ly.emad.khana}
-12-24 09:42:32.568   533   796 I PasspointManager: No app ops listener found for ly.emad.khana
-12-24 09:42:32.599  5515  7159 W GetAppInfoRunnableTask: Failed to find package ly.emad.khana
-12-24 09:42:32.637  1628  1753 W ziparchive: Unable to open '/data/app/~~d8KHjk2uJi4Uxh4Y-Nx_xQ==/ly.emad.khana-Py-7YJ3H0clf-XfEPzBeaQ==/base.apk': No such file or directory
-12-24 09:42:32.638  1628  1753 E .apps.wellbeing: Failed to open APK '/data/app/~~d8KHjk2uJi4Uxh4Y-Nx_xQ==/ly.emad.khana-Py-7YJ3H0clf-XfEPzBeaQ==/base.apk': I/O error
-12-24 09:42:32.638  1628  1753 W ResourcesManager: failed to preload asset path '/data/app/~~d8KHjk2uJi4Uxh4Y-Nx_xQ==/ly.emad.khana-Py-7YJ3H0clf-XfEPzBeaQ==/base.apk'
-12-24 09:42:32.638  1628  1753 W ResourcesManager: java.io.IOException: Failed to load asset path /data/app/~~d8KHjk2uJi4Uxh4Y-Nx_xQ==/ly.emad.khana-Py-7YJ3H0clf-XfEPzBeaQ==/base.apk
-12-24 09:42:32.642  1628  1753 W ziparchive: Unable to open '/data/app/~~d8KHjk2uJi4Uxh4Y-Nx_xQ==/ly.emad.khana-Py-7YJ3H0clf-XfEPzBeaQ==/base.apk': No such file or directory
-12-24 09:42:32.642  1628  1753 E .apps.wellbeing: Failed to open APK '/data/app/~~d8KHjk2uJi4Uxh4Y-Nx_xQ==/ly.emad.khana-Py-7YJ3H0clf-XfEPzBeaQ==/base.apk': I/O error
-12-24 09:42:32.642  1628  1753 E ResourcesManager: failed to add asset path '/data/app/~~d8KHjk2uJi4Uxh4Y-Nx_xQ==/ly.emad.khana-Py-7YJ3H0clf-XfEPzBeaQ==/base.apk'
-12-24 09:42:32.642  1628  1753 E ResourcesManager: java.io.IOException: Failed to load asset path /data/app/~~d8KHjk2uJi4Uxh4Y-Nx_xQ==/ly.emad.khana-Py-7YJ3H0clf-XfEPzBeaQ==/base.apk
-12-24 09:42:32.642  1628  1753 W PackageManager: Failure retrieving resources for ly.emad.khana
-12-24 09:42:32.643  1628  1753 W AppInfoHelper: <DWB> Application not found: ly.emad.khana
-12-24 09:42:32.643  1628  1753 W AppInfoHelper: android.content.pm.PackageManager$NameNotFoundException: ly.emad.khana
-12-24 09:42:32.698  1743  2456 D MediaProvider: Deleted 0 Android/media items belonging to ly.emad.khana on /data/user/0/com.google.android.providers.media.module/databases/external.db
-12-24 09:42:32.725   880   880 D PersistedStoragePackageUninstalledReceiver: Received android.intent.action.PACKAGE_FULLY_REMOVED for ly.emad.khana for u0
-12-24 09:42:32.726  1743  2456 D MediaGrants: Removed 0 media_grants for 0 user for ly.emad.khana. Reason: Package orphaned
-12-24 09:42:32.747  5515  7159 W GetAppInfoRunnableTask: Failed to find package ly.emad.khana
-12-24 09:42:32.755  1135  1199 D PackageUpdatedTask: Removing app iconly.emad.khana
-12-24 09:42:32.762  5515  7159 W GetAppInfoRunnableTask: Failed to find package ly.emad.khana
-12-24 09:42:32.770  1135  1199 D ModelWriter: removing items from db . Reason: [removed because the corresponding package or component is removed. mOp=3 removedPackages=[ly.emad.khana] removedComponents=[]]
-12-24 09:42:32.873  5515  5640 E Icing   : Package ly.emad.khana not found
-12-24 09:42:32.916  5451  7230 I ProximityAuth: [RecentAppsMediator] Package added: (user=UserHandle{0}) ly.emad.khana
-12-24 09:42:32.917  5451  7230 W ProximityAuth: [AppInfoManager] Cannot find package ly.emad.khana
-12-24 09:42:32.917  5451  7230 W ProximityAuth: android.content.pm.PackageManager$NameNotFoundException: ly.emad.khana
-12-24 09:42:32.924  5515  7139 W zjm     : Couldn't find application info for package ly.emad.khana
-12-24 09:42:32.925  5451  7230 W ProximityAuth: [RecentAppsMediator] Cannot get app info for package (user=UserHandle{0}) ly.emad.khana
-12-24 09:42:32.934  5451  7186 E FontLog : Failed to load meta-data for ly.emad.khana [CONTEXT service_id=132 ]
-12-24 09:42:32.934  5451  7186 E FontLog : android.content.pm.PackageManager$NameNotFoundException: ly.emad.khana
-12-24 09:42:32.935  5451  7229 I ProximityAuth: [RecentAppsMediator] Package removed: (user=UserHandle{0}) ly.emad.khana
-12-24 09:42:32.939  5515  7159 I BlockstoreStorage: Clearing all the Blockstore Data for package ly.emad.khana [CONTEXT service_id=258 ]
-12-24 09:42:32.960  5515  7207 E Icing   : Package ly.emad.khana not found
-12-24 09:42:32.960  5515  7207 I Icing   : doRemovePackageData ly.emad.khana
-12-24 09:42:32.964  5515  7159 W SQLiteLog: (28) double-quoted string literal: "ly.emad.khana"
-12-24 09:42:33.290  7106  7107 W ziparchive: Unable to open '/data/app/~~FBQIXvM5wVQQ9GWKpAUq4Q==/ly.emad.khana-xAaE_b_mpww8VLrgxZqhjg==/base.dm': No such file or directory
-12-24 09:42:33.290  7106  7107 W ziparchive: Unable to open '/data/app/~~FBQIXvM5wVQQ9GWKpAUq4Q==/ly.emad.khana-xAaE_b_mpww8VLrgxZqhjg==/base.dm': No such file or directory
-12-24 09:42:33.293  7106  7107 I artd    : Running dex2oat: /apex/com.android.art/bin/art_exec --drop-capabilities --set-task-profile=Dex2OatBootComplete --set-priority=background --keep-fds=7:8:9:10 -- /apex/com.android.art/bin/dex2oat64 --zip-fd=7 --zip-location=/data/app/~~FBQIXvM5wVQQ9GWKpAUq4Q==/ly.emad.khana-xAaE_b_mpww8VLrgxZqhjg==/base.apk --oat-fd=8 --oat-location=/data/app/~~FBQIXvM5wVQQ9GWKpAUq4Q==/ly.emad.khana-xAaE_b_mpww8VLrgxZqhjg==/oat/x86_64/base.odex --output-vdex-fd=9 --swap-fd=10 --class-loader-context=PCL[] --classpath-dir=/data/app/~~FBQIXvM5wVQQ9GWKpAUq4Q==/ly.emad.khana-xAaE_b_mpww8VLrgxZqhjg== --instruction-set=x86_64 --instruction-set-features=default --instruction-set-variant=x86_64 --compiler-filter=verify --compilation-reason=install --compact-dex-level=none --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --runtime-arg -Xtarget-sdk-version:35 --runtime-arg -Xhidden-api-policy:enabled --runtime-arg -Xms64m --runtime-arg -Xmx512m --comments=app-version-name:1.5.2,app-version-code:8,art-version:340818082
-12-24 09:42:33.293  7106  7107 I artd    : Opened FDs: 7:/data/app/~~FBQIXvM5wVQQ9GWKpAUq4Q==/ly.emad.khana-xAaE_b_mpww8VLrgxZqhjg==/base.apk 8:/data/app/~~FBQIXvM5wVQQ9GWKpAUq4Q==/ly.emad.khana-xAaE_b_mpww8VLrgxZqhjg==/oat/x86_64/base.odex.nPLMHN.tmp 9:/data/app/~~FBQIXvM5wVQQ9GWKpAUq4Q==/ly.emad.khana-xAaE_b_mpww8VLrgxZqhjg==/oat/x86_64/base.vdex.E9ycqa.tmp 10:/data/app/~~FBQIXvM5wVQQ9GWKpAUq4Q==/ly.emad.khana-xAaE_b_mpww8VLrgxZqhjg==/oat/x86_64/base.odex.swap.RPF2Uh.tmp 
-12-24 09:42:33.357  7296  7296 W dex2oat64: /apex/com.android.art/bin/dex2oat64 --zip-fd=7 --zip-location=/data/app/~~FBQIXvM5wVQQ9GWKpAUq4Q==/ly.emad.khana-xAaE_b_mpww8VLrgxZqhjg==/base.apk --oat-fd=8 --oat-location=/data/app/~~FBQIXvM5wVQQ9GWKpAUq4Q==/ly.emad.khana-xAaE_b_mpww8VLrgxZqhjg==/oat/x86_64/base.odex --output-vdex-fd=9 --swap-fd=10 --class-loader-context=PCL[] --classpath-dir=/data/app/~~FBQIXvM5wVQQ9GWKpAUq4Q==/ly.emad.khana-xAaE_b_mpww8VLrgxZqhjg== --instruction-set=x86_64 --instruction-set-features=default --instruction-set-variant=x86_64 --compiler-filter=verify --compilation-reason=install --compact-dex-level=none --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --runtime-arg -Xtarget-sdk-version:35 --runtime-arg -Xhidden-api-policy:enabled --runtime-arg -Xms64m --runtime-arg -Xmx512m --comments=app-version-name:1.5.2,app-version-code:8,art-version:340818082
-12-24 09:42:33.357  7296  7296 I dex2oat64: /apex/com.android.art/bin/dex2oat64 --output-vdex-fd=9 --class-loader-context=PCL[] --classpath-dir=/data/app/~~FBQIXvM5wVQQ9GWKpAUq4Q==/ly.emad.khana-xAaE_b_mpww8VLrgxZqhjg== --compiler-filter=verify --compilation-reason=install --compact-dex-level=none --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --comments=app-version-name:1.5.2,app-version-code:8,art-version:340818082
-12-24 09:42:33.563   533   586 I ArtService: Dexopt result: [packageName = ly.emad.khana] DexContainerFileDexoptResult{dexContainerFile=/data/app/~~FBQIXvM5wVQQ9GWKpAUq4Q==/ly.emad.khana-xAaE_b_mpww8VLrgxZqhjg==/base.apk, primaryAbi=true, abi=x86_64, actualCompilerFilter=verify, status=PERFORMED, dex2oatWallTimeMillis=275, dex2oatCpuTimeMillis=320, sizeBytes=161364, sizeBeforeBytes=0}
-12-24 09:42:33.564   533   586 V BackupManagerService: [UserID:0] restoreAtInstall pkg=ly.emad.khana token=a restoreSet=0
-12-24 09:42:33.578  1092  1092 D CarrierSvcBindHelper: onPackageAdded: ly.emad.khana
-12-24 09:42:33.581   880   880 I SafetyLabelChangedBroadcastReceiver: received broadcast packageName: ly.emad.khana, current user: UserHandle{0}, packageChangeEvent: NEW_INSTALL, intent user: UserHandle{0}
-12-24 09:42:33.582   533   842 I SdkSandboxManager: No SDKs used. Skipping SDK data reconcilation for CallingInfo{mUid=10197, mPackageName='ly.emad.khana, mAppProcessToken='null'}
-12-24 09:42:33.587  1092  1384 D ImsResolver: maybeAddedImsService, packageName: ly.emad.khana
-12-24 09:42:33.600  1092  1092 D CarrierSvcBindHelper: onPackageModified: ly.emad.khana
-12-24 09:42:33.607  1092  1384 D ImsResolver: maybeAddedImsService, packageName: ly.emad.khana
-12-24 09:42:33.622  1776  1776 I AiAiEcho: AppFetcherImplV2 updateApps package:[ly.emad.khana], userId:[0], reason:[package is added.].
-12-24 09:42:33.646  1776  1776 I AiAiEcho: AppFetcherImpl onPackageChanged ly.emad.khana.
-12-24 09:42:33.650  1776  7176 I AiAiEcho: AppIndexer Package:[ly.emad.khana] UserProfile:[0] Enabled:[true].
-12-24 09:42:33.650  1776  7176 I AiAiEcho: AppFetcherImplV2 updateApps package:[ly.emad.khana], userId:[0], reason:[package is updated.].
-12-24 09:42:34.196  5515  7158 I BlockstoreStorage: Clearing Blockstore Data for package ly.emad.khana [CONTEXT service_id=258 ]
-12-24 09:42:34.306  5451  7230 I ProximityAuth: [RecentAppsMediator] Package added: (user=UserHandle{0}) ly.emad.khana
-12-24 09:42:34.496   533   586 I PackageManager: Update package ly.emad.khana code path from /data/app/~~FBQIXvM5wVQQ9GWKpAUq4Q==/ly.emad.khana-xAaE_b_mpww8VLrgxZqhjg== to /data/app/~~EX-HWXgZW6IPVL_5NRSWjw==/ly.emad.khana-VkFF9BA7_IkTGO06WA-7rA==; Retain data and using new
-12-24 09:42:34.498   533   562 I ActivityManager: Force stopping ly.emad.khana appid=10197 user=-1: installPackageLI
-12-24 09:42:34.579  7308  7310 W ziparchive: Unable to open '/data/app/~~EX-HWXgZW6IPVL_5NRSWjw==/ly.emad.khana-VkFF9BA7_IkTGO06WA-7rA==/base.dm': No such file or directory
-12-24 09:42:34.579  7308  7310 W ziparchive: Unable to open '/data/app/~~EX-HWXgZW6IPVL_5NRSWjw==/ly.emad.khana-VkFF9BA7_IkTGO06WA-7rA==/base.dm': No such file or directory
-12-24 09:42:34.583  7308  7310 I artd    : Running dex2oat: /apex/com.android.art/bin/art_exec --drop-capabilities --set-task-profile=Dex2OatBootComplete --set-priority=background --keep-fds=7:8:9:10 -- /apex/com.android.art/bin/dex2oat64 --zip-fd=7 --zip-location=/data/app/~~EX-HWXgZW6IPVL_5NRSWjw==/ly.emad.khana-VkFF9BA7_IkTGO06WA-7rA==/base.apk --oat-fd=8 --oat-location=/data/app/~~EX-HWXgZW6IPVL_5NRSWjw==/ly.emad.khana-VkFF9BA7_IkTGO06WA-7rA==/oat/x86_64/base.odex --output-vdex-fd=9 --swap-fd=10 --class-loader-context=PCL[] --classpath-dir=/data/app/~~EX-HWXgZW6IPVL_5NRSWjw==/ly.emad.khana-VkFF9BA7_IkTGO06WA-7rA== --instruction-set=x86_64 --instruction-set-features=default --instruction-set-variant=x86_64 --compiler-filter=verify --compilation-reason=install --compact-dex-level=none --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --runtime-arg -Xtarget-sdk-version:35 --runtime-arg -Xhidden-api-policy:enabled --runtime-arg -Xms64m --runtime-arg -Xmx512m --comments=app-version-name:1.6,app-version-code:9,art-version:340818082
-12-24 09:42:34.583  7308  7310 I artd    : Opened FDs: 7:/data/app/~~EX-HWXgZW6IPVL_5NRSWjw==/ly.emad.khana-VkFF9BA7_IkTGO06WA-7rA==/base.apk 8:/data/app/~~EX-HWXgZW6IPVL_5NRSWjw==/ly.emad.khana-VkFF9BA7_IkTGO06WA-7rA==/oat/x86_64/base.odex.OAytBg.tmp 9:/data/app/~~EX-HWXgZW6IPVL_5NRSWjw==/ly.emad.khana-VkFF9BA7_IkTGO06WA-7rA==/oat/x86_64/base.vdex.fIogrn.tmp 10:/data/app/~~EX-HWXgZW6IPVL_5NRSWjw==/ly.emad.khana-VkFF9BA7_IkTGO06WA-7rA==/oat/x86_64/base.odex.swap.5D1vr2.tmp 
-12-24 09:42:34.599  7311  7311 W dex2oat64: /apex/com.android.art/bin/dex2oat64 --zip-fd=7 --zip-location=/data/app/~~EX-HWXgZW6IPVL_5NRSWjw==/ly.emad.khana-VkFF9BA7_IkTGO06WA-7rA==/base.apk --oat-fd=8 --oat-location=/data/app/~~EX-HWXgZW6IPVL_5NRSWjw==/ly.emad.khana-VkFF9BA7_IkTGO06WA-7rA==/oat/x86_64/base.odex --output-vdex-fd=9 --swap-fd=10 --class-loader-context=PCL[] --classpath-dir=/data/app/~~EX-HWXgZW6IPVL_5NRSWjw==/ly.emad.khana-VkFF9BA7_IkTGO06WA-7rA== --instruction-set=x86_64 --instruction-set-features=default --instruction-set-variant=x86_64 --compiler-filter=verify --compilation-reason=install --compact-dex-level=none --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --runtime-arg -Xtarget-sdk-version:35 --runtime-arg -Xhidden-api-policy:enabled --runtime-arg -Xms64m --runtime-arg -Xmx512m --comments=app-version-name:1.6,app-version-code:9,art-version:340818082
-12-24 09:42:34.599  7311  7311 I dex2oat64: /apex/com.android.art/bin/dex2oat64 --output-vdex-fd=9 --class-loader-context=PCL[] --classpath-dir=/data/app/~~EX-HWXgZW6IPVL_5NRSWjw==/ly.emad.khana-VkFF9BA7_IkTGO06WA-7rA== --compiler-filter=verify --compilation-reason=install --compact-dex-level=none --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --comments=app-version-name:1.6,app-version-code:9,art-version:340818082
-12-24 09:42:34.729   533   586 I ArtService: Dexopt result: [packageName = ly.emad.khana] DexContainerFileDexoptResult{dexContainerFile=/data/app/~~EX-HWXgZW6IPVL_5NRSWjw==/ly.emad.khana-VkFF9BA7_IkTGO06WA-7rA==/base.apk, primaryAbi=true, abi=x86_64, actualCompilerFilter=verify, status=PERFORMED, dex2oatWallTimeMillis=151, dex2oatCpuTimeMillis=280, sizeBytes=161604, sizeBeforeBytes=0}
-12-24 09:42:34.732   533   586 I ActivityManager: Force stopping ly.emad.khana appid=10197 user=0: pkg removed
-12-24 09:42:34.745   880   880 I SafetyLabelChangedBroadcastReceiver: received broadcast packageName: ly.emad.khana, current user: UserHandle{0}, packageChangeEvent: UPDATE, intent user: UserHandle{0}
-12-24 09:42:34.747   533   649 W PackageConfigPersister: App-specific configuration not found for packageName: ly.emad.khana and userId: 0
-12-24 09:42:34.749   533   842 I SdkSandboxManager: No SDKs used. Skipping SDK data reconcilation for CallingInfo{mUid=10197, mPackageName='ly.emad.khana, mAppProcessToken='null'}
-12-24 09:42:34.750   533   533 I Telecom : CarModeTracker: Package ly.emad.khana is not tracked.: SSH.oR@AX4🔒
-12-24 09:42:34.750   533   842 I SdkSandboxManager: No SDKs used. Skipping SDK data reconcilation for CallingInfo{mUid=10197, mPackageName='ly.emad.khana, mAppProcessToken='null'}
-12-24 09:42:34.762  1092  1092 D CarrierSvcBindHelper: onPackageUpdateFinished: ly.emad.khana
-12-24 09:42:34.766  1092  1092 D CarrierSvcBindHelper: onPackageModified: ly.emad.khana
-12-24 09:42:34.769   533   533 W AlarmManager: Package ly.emad.khana, uid 10197 lost permission to set exact alarms!
-12-24 09:42:34.779  1092  1384 D ImsResolver: maybeAddedImsService, packageName: ly.emad.khana
-12-24 09:42:34.875  1776  1776 I AiAiEcho: AppFetcherImpl onPackageChanged ly.emad.khana.
-12-24 09:42:34.876  1776  7177 I AiAiEcho: AppIndexer Package:[ly.emad.khana] UserProfile:[0] Enabled:[true].
-12-24 09:42:34.876  1776  7177 I AiAiEcho: AppFetcherImplV2 updateApps package:[ly.emad.khana], userId:[0], reason:[package is updated.].
-12-24 09:42:34.970   533   562 I ActivityManager: Force stopping ly.emad.khana appid=10197 user=-1: installPackageLI
-12-24 09:42:34.971   533   586 I PackageManager: Update package ly.emad.khana code path from /data/app/~~EX-HWXgZW6IPVL_5NRSWjw==/ly.emad.khana-VkFF9BA7_IkTGO06WA-7rA== to /data/app/~~SLnZatP6uCxQdJMiVKtFSw==/ly.emad.khana-lw9cdAqIyzIHcaN9YupF4Q==; Retain data and using new
-12-24 09:42:35.008  7308  7310 W ziparchive: Unable to open '/data/app/~~SLnZatP6uCxQdJMiVKtFSw==/ly.emad.khana-lw9cdAqIyzIHcaN9YupF4Q==/base.dm': No such file or directory
-12-24 09:42:35.008  7308  7310 W ziparchive: Unable to open '/data/app/~~SLnZatP6uCxQdJMiVKtFSw==/ly.emad.khana-lw9cdAqIyzIHcaN9YupF4Q==/base.dm': No such file or directory
-12-24 09:42:35.010  7308  7310 I artd    : Running dex2oat: /apex/com.android.art/bin/art_exec --drop-capabilities --set-task-profile=Dex2OatBootComplete --set-priority=background --keep-fds=7:8:9:10 -- /apex/com.android.art/bin/dex2oat64 --zip-fd=7 --zip-location=/data/app/~~SLnZatP6uCxQdJMiVKtFSw==/ly.emad.khana-lw9cdAqIyzIHcaN9YupF4Q==/base.apk --oat-fd=8 --oat-location=/data/app/~~SLnZatP6uCxQdJMiVKtFSw==/ly.emad.khana-lw9cdAqIyzIHcaN9YupF4Q==/oat/x86_64/base.odex --output-vdex-fd=9 --swap-fd=10 --class-loader-context=PCL[] --classpath-dir=/data/app/~~SLnZatP6uCxQdJMiVKtFSw==/ly.emad.khana-lw9cdAqIyzIHcaN9YupF4Q== --instruction-set=x86_64 --instruction-set-features=default --instruction-set-variant=x86_64 --compiler-filter=verify --compilation-reason=install --compact-dex-level=none --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --runtime-arg -Xtarget-sdk-version:35 --runtime-arg -Xhidden-api-policy:enabled --runtime-arg -Xms64m --runtime-arg -Xmx512m --comments=app-version-name:1.7,app-version-code:10,art-version:340818082
-12-24 09:42:35.010  7308  7310 I artd    : Opened FDs: 7:/data/app/~~SLnZatP6uCxQdJMiVKtFSw==/ly.emad.khana-lw9cdAqIyzIHcaN9YupF4Q==/base.apk 8:/data/app/~~SLnZatP6uCxQdJMiVKtFSw==/ly.emad.khana-lw9cdAqIyzIHcaN9YupF4Q==/oat/x86_64/base.odex.jENZrh.tmp 9:/data/app/~~SLnZatP6uCxQdJMiVKtFSw==/ly.emad.khana-lw9cdAqIyzIHcaN9YupF4Q==/oat/x86_64/base.vdex.a2RfBJ.tmp 10:/data/app/~~SLnZatP6uCxQdJMiVKtFSw==/ly.emad.khana-lw9cdAqIyzIHcaN9YupF4Q==/oat/x86_64/base.odex.swap.aS4UG5.tmp 
-12-24 09:42:35.044  7321  7321 W dex2oat64: /apex/com.android.art/bin/dex2oat64 --zip-fd=7 --zip-location=/data/app/~~SLnZatP6uCxQdJMiVKtFSw==/ly.emad.khana-lw9cdAqIyzIHcaN9YupF4Q==/base.apk --oat-fd=8 --oat-location=/data/app/~~SLnZatP6uCxQdJMiVKtFSw==/ly.emad.khana-lw9cdAqIyzIHcaN9YupF4Q==/oat/x86_64/base.odex --output-vdex-fd=9 --swap-fd=10 --class-loader-context=PCL[] --classpath-dir=/data/app/~~SLnZatP6uCxQdJMiVKtFSw==/ly.emad.khana-lw9cdAqIyzIHcaN9YupF4Q== --instruction-set=x86_64 --instruction-set-features=default --instruction-set-variant=x86_64 --compiler-filter=verify --compilation-reason=install --compact-dex-level=none --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --runtime-arg -Xtarget-sdk-version:35 --runtime-arg -Xhidden-api-policy:enabled --runtime-arg -Xms64m --runtime-arg -Xmx512m --comments=app-version-name:1.7,app-version-code:10,art-version:340818082
-12-24 09:42:35.044  7321  7321 I dex2oat64: /apex/com.android.art/bin/dex2oat64 --output-vdex-fd=9 --class-loader-context=PCL[] --classpath-dir=/data/app/~~SLnZatP6uCxQdJMiVKtFSw==/ly.emad.khana-lw9cdAqIyzIHcaN9YupF4Q== --compiler-filter=verify --compilation-reason=install --compact-dex-level=none --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --comments=app-version-name:1.7,app-version-code:10,art-version:340818082
-12-24 09:42:35.206   533   586 I ArtService: Dexopt result: [packageName = ly.emad.khana] DexContainerFileDexoptResult{dexContainerFile=/data/app/~~SLnZatP6uCxQdJMiVKtFSw==/ly.emad.khana-lw9cdAqIyzIHcaN9YupF4Q==/base.apk, primaryAbi=true, abi=x86_64, actualCompilerFilter=verify, status=PERFORMED, dex2oatWallTimeMillis=198, dex2oatCpuTimeMillis=370, sizeBytes=185104, sizeBeforeBytes=0}
-12-24 09:42:35.209   533   586 I ActivityManager: Force stopping ly.emad.khana appid=10197 user=0: pkg removed
-12-24 09:42:35.225   533   533 I Telecom : CarModeTracker: Package ly.emad.khana is not tracked.: SSH.oR@AYM🔒
-12-24 09:42:35.225   880   880 I SafetyLabelChangedBroadcastReceiver: received broadcast packageName: ly.emad.khana, current user: UserHandle{0}, packageChangeEvent: UPDATE, intent user: UserHandle{0}
-12-24 09:42:35.226   533   533 W AlarmManager: Package ly.emad.khana, uid 10197 lost permission to set exact alarms!
-12-24 09:42:35.227   533   649 W PackageConfigPersister: App-specific configuration not found for packageName: ly.emad.khana and userId: 0
-12-24 09:42:35.234  1092  1092 D CarrierSvcBindHelper: onPackageUpdateFinished: ly.emad.khana
-12-24 09:42:35.235  1092  1092 D CarrierSvcBindHelper: onPackageModified: ly.emad.khana
-12-24 09:42:35.243  1092  1384 D ImsResolver: maybeAddedImsService, packageName: ly.emad.khana
-12-24 09:42:35.244   533   842 I SdkSandboxManager: No SDKs used. Skipping SDK data reconcilation for CallingInfo{mUid=10197, mPackageName='ly.emad.khana, mAppProcessToken='null'}
-12-24 09:42:35.255   533   842 I SdkSandboxManager: No SDKs used. Skipping SDK data reconcilation for CallingInfo{mUid=10197, mPackageName='ly.emad.khana, mAppProcessToken='null'}
-12-24 09:42:35.294  5451  7184 I ProximityAuth: [RecentAppsMediator] Package added: (user=UserHandle{0}) ly.emad.khana
-12-24 09:42:35.319   533   586 I PermissionManager: Removing permission ly.emad.khana.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION that used to be declared by ly.emad.khana
-12-24 09:42:35.358   533   562 I ActivityManager: Force stopping ly.emad.khana appid=10197 user=-1: deletePackageX
-12-24 09:42:35.370  5515  7333 W SQLiteLog: (28) double-quoted string literal: "ly.emad.khana"
-12-24 09:42:35.374  5451  7184 E FontLog : Failed to load meta-data for ly.emad.khana [CONTEXT service_id=132 ]
-12-24 09:42:35.374  5451  7184 E FontLog : android.content.pm.PackageManager$NameNotFoundException: ly.emad.khana
-12-24 09:42:35.387  5515  7139 W GetAppInfoRunnableTask: Failed to find package ly.emad.khana
-12-24 09:42:35.387  5515  7139 W GetAppInfoRunnableTask: Failed to find package ly.emad.khana
-12-24 09:42:35.388  5515  7137 W zjm     : Couldn't find application info for package ly.emad.khana
-12-24 09:42:35.392  5515  7150 W SQLiteLog: (28) double-quoted string literal: "ly.emad.khana"
-12-24 09:42:35.397  5515  5640 E Icing   : Package ly.emad.khana not found
-12-24 09:42:35.401  5451  7184 I ProximityAuth: [RecentAppsMediator] Package added: (user=UserHandle{0}) ly.emad.khana
-12-24 09:42:35.409  5451  7184 W ProximityAuth: [AppInfoManager] Cannot find package ly.emad.khana
-12-24 09:42:35.409  5451  7184 W ProximityAuth: android.content.pm.PackageManager$NameNotFoundException: ly.emad.khana
-12-24 09:42:35.410  5451  7184 W ProximityAuth: [RecentAppsMediator] Cannot get app info for package (user=UserHandle{0}) ly.emad.khana
-12-24 09:42:35.411  5515  5640 E Icing   : Package ly.emad.khana not found
-12-24 09:42:35.412   533   586 I ActivityManager: Force stopping ly.emad.khana appid=10197 user=0: pkg removed
-12-24 09:42:35.414  5515  7333 W GetAppInfoRunnableTask: Failed to find package ly.emad.khana
-12-24 09:42:35.414  5451  7185 E FontLog : Failed to load meta-data for ly.emad.khana [CONTEXT service_id=132 ]
-12-24 09:42:35.414  5451  7185 E FontLog : android.content.pm.PackageManager$NameNotFoundException: ly.emad.khana
-12-24 09:42:35.415  5515  7151 W zjm     : Couldn't find application info for package ly.emad.khana
-12-24 09:42:35.433   533   796 W WifiService: Couldn't get PackageInfo for package:ly.emad.khana
-12-24 09:42:35.433   533   796 D WifiService: Remove settings for package:ly.emad.khana
-12-24 09:42:35.433   533   796 D WifiConfigManager: Remove all networks for app ApplicationInfo{2a6b7d2 ly.emad.khana}
-12-24 09:42:35.437  1092  1092 D CarrierSvcBindHelper: onPackageRemoved: ly.emad.khana
-12-24 09:42:35.446   533   533 I ConditionProviders: Disallowing condition provider ly.emad.khana (userSet: true)
-12-24 09:42:35.447   533   648 V StorageManagerService: Package ly.emad.khana does not have legacy storage
-12-24 09:42:35.447   533   621 I RollbackManager: broadcast=ACTION_PACKAGE_FULLY_REMOVED pkg=ly.emad.khana
-12-24 09:42:35.451   533   533 I Telecom : CarModeTracker: Package ly.emad.khana is not tracked.: SSH.oR@AYg🔒
-12-24 09:42:35.452   533   796 I PasspointManager: No app ops listener found for ly.emad.khana
-12-24 09:42:35.452   533   796 W WifiService: Couldn't get PackageInfo for package:ly.emad.khana
-12-24 09:42:35.452   533   796 D WifiService: Remove settings for package:ly.emad.khana
-12-24 09:42:35.457   533   796 D WifiConfigManager: Remove all networks for app ApplicationInfo{3e4fc83 ly.emad.khana}
-12-24 09:42:35.470   533   796 I PasspointManager: No app ops listener found for ly.emad.khana
-12-24 09:42:35.484  5515  7137 W GetAppInfoRunnableTask: Failed to find package ly.emad.khana
-12-24 09:42:35.490  5515  7207 E Icing   : Package ly.emad.khana not found
-12-24 09:42:35.493  1743  2456 D MediaProvider: Deleted 0 Android/media items belonging to ly.emad.khana on /data/user/0/com.google.android.providers.media.module/databases/external.db
-12-24 09:42:35.495  1776  1776 I AiAiEcho: AppFetcherImpl onPackageChanged ly.emad.khana.
-12-24 09:42:35.495  5515  7207 E Icing   : Package ly.emad.khana not found
-12-24 09:42:35.495  1776  7178 E AiAiEcho: AppIndexer Package Not Found while checking status: [ly.emad.khana] userId:[0].
-12-24 09:42:35.495  1776  7178 I AiAiEcho: AppIndexer Package:[ly.emad.khana] UserProfile:[0] Enabled:[null].
-12-24 09:42:35.495  1776  7178 I AiAiEcho: AppFetcherImplV2 updateApps package:[ly.emad.khana], userId:[0], reason:[package is updated.].
-12-24 09:42:35.495  1776  1776 E AiAiEcho: AppFetcherImpl Package Not Found: ly.emad.khana.
-12-24 09:42:35.496   533   561 E MidiService: handlePackageUpdate could not find package ly.emad.khana
-12-24 09:42:35.496   533   561 E MidiService: android.content.pm.PackageManager$NameNotFoundException: ly.emad.khana
-12-24 09:42:35.498  1743  2456 D MediaGrants: Removed 0 media_grants for 0 user for ly.emad.khana. Reason: Package orphaned
-12-24 09:42:35.502  1135  1199 D Launcher.IconCache: android.content.pm.PackageManager$NameNotFoundException: ly.emad.khana
-12-24 09:42:35.509  1135  1199 D ModelWriter: removing items from db . Reason: [removed because the corresponding package or component is removed. mOp=2 removedPackages=[ly.emad.khana] removedComponents=[{ly.emad.khana/ly.emad.khana.MainActivity}]]
-12-24 09:42:35.525   880   880 D PersistedStoragePackageUninstalledReceiver: Received android.intent.action.PACKAGE_FULLY_REMOVED for ly.emad.khana for u0
-12-24 09:42:35.529  5451  7142 I ProximityAuth: [RecentAppsMediator] Package removed: (user=UserHandle{0}) ly.emad.khana
-12-24 09:42:35.532  5515  7137 I BlockstoreStorage: Clearing all the Blockstore Data for package ly.emad.khana [CONTEXT service_id=258 ]
-12-24 09:42:35.555  1135  1135 D Launcher.Model: package removed received ly.emad.khana
-12-24 09:42:35.567  5515  7150 W SQLiteLog: (28) double-quoted string literal: "ly.emad.khana"
-12-24 09:42:35.569  1135  1199 D PackageUpdatedTask: Removing app iconly.emad.khana
-12-24 09:42:35.569  1135  1199 D ModelWriter: removing items from db . Reason: [removed because the corresponding package or component is removed. mOp=3 removedPackages=[ly.emad.khana] removedComponents=[]]
-12-24 09:42:35.603  1776  1776 I AiAiEcho: AppFetcherImplV2 onPackageRemoved ly.emad.khana.
-12-24 09:42:35.799  5515  7207 I Icing   : doRemovePackageData ly.emad.khana
-12-24 09:42:36.100  1628  1748 W ziparchive: Unable to open '/data/app/~~SLnZatP6uCxQdJMiVKtFSw==/ly.emad.khana-lw9cdAqIyzIHcaN9YupF4Q==/base.apk': No such file or directory
-12-24 09:42:36.101  1628  1748 E .apps.wellbeing: Failed to open APK '/data/app/~~SLnZatP6uCxQdJMiVKtFSw==/ly.emad.khana-lw9cdAqIyzIHcaN9YupF4Q==/base.apk': I/O error
-12-24 09:42:36.101  1628  1748 W ResourcesManager: failed to preload asset path '/data/app/~~SLnZatP6uCxQdJMiVKtFSw==/ly.emad.khana-lw9cdAqIyzIHcaN9YupF4Q==/base.apk'
-12-24 09:42:36.101  1628  1748 W ResourcesManager: java.io.IOException: Failed to load asset path /data/app/~~SLnZatP6uCxQdJMiVKtFSw==/ly.emad.khana-lw9cdAqIyzIHcaN9YupF4Q==/base.apk
-12-24 09:42:36.104  1628  1748 W ziparchive: Unable to open '/data/app/~~SLnZatP6uCxQdJMiVKtFSw==/ly.emad.khana-lw9cdAqIyzIHcaN9YupF4Q==/base.apk': No such file or directory
-12-24 09:42:36.104  1628  1748 E .apps.wellbeing: Failed to open APK '/data/app/~~SLnZatP6uCxQdJMiVKtFSw==/ly.emad.khana-lw9cdAqIyzIHcaN9YupF4Q==/base.apk': I/O error
-12-24 09:42:36.104  1628  1748 E ResourcesManager: failed to add asset path '/data/app/~~SLnZatP6uCxQdJMiVKtFSw==/ly.emad.khana-lw9cdAqIyzIHcaN9YupF4Q==/base.apk'
-12-24 09:42:36.104  1628  1748 E ResourcesManager: java.io.IOException: Failed to load asset path /data/app/~~SLnZatP6uCxQdJMiVKtFSw==/ly.emad.khana-lw9cdAqIyzIHcaN9YupF4Q==/base.apk
-12-24 09:42:36.104  1628  1748 W PackageManager: Failure retrieving resources for ly.emad.khana
-12-24 09:42:36.105  1628  1748 W AppInfoHelper: <DWB> Application not found: ly.emad.khana
-12-24 09:42:36.105  1628  1748 W AppInfoHelper: android.content.pm.PackageManager$NameNotFoundException: ly.emad.khana
-12-24 09:42:36.260  7308  7310 W ziparchive: Unable to open '/data/app/~~xRpduF682nsddo0qHCBY9w==/ly.emad.khana-JQ15zEQMBC7dU_iUMJ1hbg==/base.dm': No such file or directory
-12-24 09:42:36.260  7308  7310 W ziparchive: Unable to open '/data/app/~~xRpduF682nsddo0qHCBY9w==/ly.emad.khana-JQ15zEQMBC7dU_iUMJ1hbg==/base.dm': No such file or directory
-12-24 09:42:36.263  7308  7310 I artd    : Running dex2oat: /apex/com.android.art/bin/art_exec --drop-capabilities --set-task-profile=Dex2OatBootComplete --set-priority=background --keep-fds=7:8:9:10 -- /apex/com.android.art/bin/dex2oat64 --zip-fd=7 --zip-location=/data/app/~~xRpduF682nsddo0qHCBY9w==/ly.emad.khana-JQ15zEQMBC7dU_iUMJ1hbg==/base.apk --oat-fd=8 --oat-location=/data/app/~~xRpduF682nsddo0qHCBY9w==/ly.emad.khana-JQ15zEQMBC7dU_iUMJ1hbg==/oat/x86_64/base.odex --output-vdex-fd=9 --swap-fd=10 --class-loader-context=PCL[] --classpath-dir=/data/app/~~xRpduF682nsddo0qHCBY9w==/ly.emad.khana-JQ15zEQMBC7dU_iUMJ1hbg== --instruction-set=x86_64 --instruction-set-features=default --instruction-set-variant=x86_64 --compiler-filter=verify --compilation-reason=install --compact-dex-level=none --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --runtime-arg -Xtarget-sdk-version:35 --runtime-arg -Xhidden-api-policy:enabled --runtime-arg -Xms64m --runtime-arg -Xmx512m --comments=app-version-name:1.6,app-version-code:9,art-version:340818082
-12-24 09:42:36.263  7308  7310 I artd    : Opened FDs: 7:/data/app/~~xRpduF682nsddo0qHCBY9w==/ly.emad.khana-JQ15zEQMBC7dU_iUMJ1hbg==/base.apk 8:/data/app/~~xRpduF682nsddo0qHCBY9w==/ly.emad.khana-JQ15zEQMBC7dU_iUMJ1hbg==/oat/x86_64/base.odex.Q1w6Qp.tmp 9:/data/app/~~xRpduF682nsddo0qHCBY9w==/ly.emad.khana-JQ15zEQMBC7dU_iUMJ1hbg==/oat/x86_64/base.vdex.xAra18.tmp 10:/data/app/~~xRpduF682nsddo0qHCBY9w==/ly.emad.khana-JQ15zEQMBC7dU_iUMJ1hbg==/oat/x86_64/base.odex.swap.VSCOky.tmp 
-12-24 09:42:36.326  7360  7360 W dex2oat64: /apex/com.android.art/bin/dex2oat64 --zip-fd=7 --zip-location=/data/app/~~xRpduF682nsddo0qHCBY9w==/ly.emad.khana-JQ15zEQMBC7dU_iUMJ1hbg==/base.apk --oat-fd=8 --oat-location=/data/app/~~xRpduF682nsddo0qHCBY9w==/ly.emad.khana-JQ15zEQMBC7dU_iUMJ1hbg==/oat/x86_64/base.odex --output-vdex-fd=9 --swap-fd=10 --class-loader-context=PCL[] --classpath-dir=/data/app/~~xRpduF682nsddo0qHCBY9w==/ly.emad.khana-JQ15zEQMBC7dU_iUMJ1hbg== --instruction-set=x86_64 --instruction-set-features=default --instruction-set-variant=x86_64 --compiler-filter=verify --compilation-reason=install --compact-dex-level=none --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --runtime-arg -Xtarget-sdk-version:35 --runtime-arg -Xhidden-api-policy:enabled --runtime-arg -Xms64m --runtime-arg -Xmx512m --comments=app-version-name:1.6,app-version-code:9,art-version:340818082
-12-24 09:42:36.326  7360  7360 I dex2oat64: /apex/com.android.art/bin/dex2oat64 --output-vdex-fd=9 --class-loader-context=PCL[] --classpath-dir=/data/app/~~xRpduF682nsddo0qHCBY9w==/ly.emad.khana-JQ15zEQMBC7dU_iUMJ1hbg== --compiler-filter=verify --compilation-reason=install --compact-dex-level=none --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --comments=app-version-name:1.6,app-version-code:9,art-version:340818082
-12-24 09:42:36.461   533   586 I ArtService: Dexopt result: [packageName = ly.emad.khana] DexContainerFileDexoptResult{dexContainerFile=/data/app/~~xRpduF682nsddo0qHCBY9w==/ly.emad.khana-JQ15zEQMBC7dU_iUMJ1hbg==/base.apk, primaryAbi=true, abi=x86_64, actualCompilerFilter=verify, status=PERFORMED, dex2oatWallTimeMillis=203, dex2oatCpuTimeMillis=290, sizeBytes=161604, sizeBeforeBytes=0}
-12-24 09:42:36.462   533   586 V BackupManagerService: [UserID:0] restoreAtInstall pkg=ly.emad.khana token=d restoreSet=0
-12-24 09:42:36.482   533   842 I SdkSandboxManager: No SDKs used. Skipping SDK data reconcilation for CallingInfo{mUid=10198, mPackageName='ly.emad.khana, mAppProcessToken='null'}
-12-24 09:42:36.483  1092  1092 D CarrierSvcBindHelper: onPackageAdded: ly.emad.khana
-12-24 09:42:36.492  1092  1384 D ImsResolver: maybeAddedImsService, packageName: ly.emad.khana
-12-24 09:42:36.496   880   880 I SafetyLabelChangedBroadcastReceiver: received broadcast packageName: ly.emad.khana, current user: UserHandle{0}, packageChangeEvent: NEW_INSTALL, intent user: UserHandle{0}
-12-24 09:42:36.574  1092  1092 D CarrierSvcBindHelper: onPackageModified: ly.emad.khana
-12-24 09:42:36.595  1092  1384 D ImsResolver: maybeAddedImsService, packageName: ly.emad.khana
-12-24 09:42:36.616  1776  1776 I AiAiEcho: AppFetcherImplV2 updateApps package:[ly.emad.khana], userId:[0], reason:[package is added.].
-12-24 09:42:36.634  1776  1776 I AiAiEcho: AppFetcherImpl onPackageChanged ly.emad.khana.
-12-24 09:42:36.635  1776  7176 I AiAiEcho: AppIndexer Package:[ly.emad.khana] UserProfile:[0] Enabled:[true].
-12-24 09:42:36.635  1776  7176 I AiAiEcho: AppFetcherImplV2 updateApps package:[ly.emad.khana], userId:[0], reason:[package is updated.].
-12-24 09:42:36.944   533   562 I ActivityManager: Force stopping ly.emad.khana appid=10198 user=-1: installPackageLI
-12-24 09:42:36.952   533   586 I PackageManager: Update package ly.emad.khana code path from /data/app/~~xRpduF682nsddo0qHCBY9w==/ly.emad.khana-JQ15zEQMBC7dU_iUMJ1hbg== to /data/app/~~81V92tEhQgUUy1ZK9nCxlQ==/ly.emad.khana-e9uiNzkFVKuwrQTF1vpmHw==; Retain data and using new
-12-24 09:42:37.211  5515  7153 I BlockstoreStorage: Clearing Blockstore Data for package ly.emad.khana [CONTEXT service_id=258 ]
-12-24 09:42:37.227  7308  7310 W ziparchive: Unable to open '/data/app/~~81V92tEhQgUUy1ZK9nCxlQ==/ly.emad.khana-e9uiNzkFVKuwrQTF1vpmHw==/base.dm': No such file or directory
-12-24 09:42:37.227  7308  7310 W ziparchive: Unable to open '/data/app/~~81V92tEhQgUUy1ZK9nCxlQ==/ly.emad.khana-e9uiNzkFVKuwrQTF1vpmHw==/base.dm': No such file or directory
-12-24 09:42:37.230  7308  7310 I artd    : Running dex2oat: /apex/com.android.art/bin/art_exec --drop-capabilities --set-task-profile=Dex2OatBootComplete --set-priority=background --keep-fds=7:8:9:10 -- /apex/com.android.art/bin/dex2oat64 --zip-fd=7 --zip-location=/data/app/~~81V92tEhQgUUy1ZK9nCxlQ==/ly.emad.khana-e9uiNzkFVKuwrQTF1vpmHw==/base.apk --oat-fd=8 --oat-location=/data/app/~~81V92tEhQgUUy1ZK9nCxlQ==/ly.emad.khana-e9uiNzkFVKuwrQTF1vpmHw==/oat/x86_64/base.odex --output-vdex-fd=9 --swap-fd=10 --class-loader-context=PCL[] --classpath-dir=/data/app/~~81V92tEhQgUUy1ZK9nCxlQ==/ly.emad.khana-e9uiNzkFVKuwrQTF1vpmHw== --instruction-set=x86_64 --instruction-set-features=default --instruction-set-variant=x86_64 --compiler-filter=verify --compilation-reason=install --compact-dex-level=none --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --runtime-arg -Xtarget-sdk-version:35 --runtime-arg -Xhidden-api-policy:enabled --runtime-arg -Xms64m --runtime-arg -Xmx512m --comments=app-version-name:1.7,app-version-code:10,art-version:340818082
-12-24 09:42:37.230  7308  7310 I artd    : Opened FDs: 7:/data/app/~~81V92tEhQgUUy1ZK9nCxlQ==/ly.emad.khana-e9uiNzkFVKuwrQTF1vpmHw==/base.apk 8:/data/app/~~81V92tEhQgUUy1ZK9nCxlQ==/ly.emad.khana-e9uiNzkFVKuwrQTF1vpmHw==/oat/x86_64/base.odex.wpduUB.tmp 9:/data/app/~~81V92tEhQgUUy1ZK9nCxlQ==/ly.emad.khana-e9uiNzkFVKuwrQTF1vpmHw==/oat/x86_64/base.vdex.Yu0qNs.tmp 10:/data/app/~~81V92tEhQgUUy1ZK9nCxlQ==/ly.emad.khana-e9uiNzkFVKuwrQTF1vpmHw==/oat/x86_64/base.odex.swap.Yv72GR.tmp 
-12-24 09:42:37.262  5451  7184 I ProximityAuth: [RecentAppsMediator] Package added: (user=UserHandle{0}) ly.emad.khana
-12-24 09:42:37.296  7374  7374 W dex2oat64: /apex/com.android.art/bin/dex2oat64 --zip-fd=7 --zip-location=/data/app/~~81V92tEhQgUUy1ZK9nCxlQ==/ly.emad.khana-e9uiNzkFVKuwrQTF1vpmHw==/base.apk --oat-fd=8 --oat-location=/data/app/~~81V92tEhQgUUy1ZK9nCxlQ==/ly.emad.khana-e9uiNzkFVKuwrQTF1vpmHw==/oat/x86_64/base.odex --output-vdex-fd=9 --swap-fd=10 --class-loader-context=PCL[] --classpath-dir=/data/app/~~81V92tEhQgUUy1ZK9nCxlQ==/ly.emad.khana-e9uiNzkFVKuwrQTF1vpmHw== --instruction-set=x86_64 --instruction-set-features=default --instruction-set-variant=x86_64 --compiler-filter=verify --compilation-reason=install --compact-dex-level=none --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --runtime-arg -Xtarget-sdk-version:35 --runtime-arg -Xhidden-api-policy:enabled --runtime-arg -Xms64m --runtime-arg -Xmx512m --comments=app-version-name:1.7,app-version-code:10,art-version:340818082
-12-24 09:42:37.298  7374  7374 I dex2oat64: /apex/com.android.art/bin/dex2oat64 --output-vdex-fd=9 --class-loader-context=PCL[] --classpath-dir=/data/app/~~81V92tEhQgUUy1ZK9nCxlQ==/ly.emad.khana-e9uiNzkFVKuwrQTF1vpmHw== --compiler-filter=verify --compilation-reason=install --compact-dex-level=none --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --comments=app-version-name:1.7,app-version-code:10,art-version:340818082
-12-24 09:42:37.565   533   586 I ArtService: Dexopt result: [packageName = ly.emad.khana] DexContainerFileDexoptResult{dexContainerFile=/data/app/~~81V92tEhQgUUy1ZK9nCxlQ==/ly.emad.khana-e9uiNzkFVKuwrQTF1vpmHw==/base.apk, primaryAbi=true, abi=x86_64, actualCompilerFilter=verify, status=PERFORMED, dex2oatWallTimeMillis=337, dex2oatCpuTimeMillis=390, sizeBytes=185104, sizeBeforeBytes=0}
-12-24 09:42:37.568   533   586 I ActivityManager: Force stopping ly.emad.khana appid=10198 user=0: pkg removed
-12-24 09:42:37.578   533   533 I Telecom : CarModeTracker: Package ly.emad.khana is not tracked.: SSH.oR@AY8🔒
-12-24 09:42:37.580   533   533 W AlarmManager: Package ly.emad.khana, uid 10198 lost permission to set exact alarms!
-12-24 09:42:37.582   533   649 W PackageConfigPersister: App-specific configuration not found for packageName: ly.emad.khana and userId: 0
-12-24 09:42:37.590   533   842 I SdkSandboxManager: No SDKs used. Skipping SDK data reconcilation for CallingInfo{mUid=10198, mPackageName='ly.emad.khana, mAppProcessToken='null'}
-12-24 09:42:37.590  1092  1092 D CarrierSvcBindHelper: onPackageUpdateFinished: ly.emad.khana
-12-24 09:42:37.591  1092  1092 D CarrierSvcBindHelper: onPackageModified: ly.emad.khana
-12-24 09:42:37.600   880   880 I SafetyLabelChangedBroadcastReceiver: received broadcast packageName: ly.emad.khana, current user: UserHandle{0}, packageChangeEvent: UPDATE, intent user: UserHandle{0}
-12-24 09:42:37.612  1092  1384 D ImsResolver: maybeAddedImsService, packageName: ly.emad.khana
-12-24 09:42:37.615   533   842 I SdkSandboxManager: No SDKs used. Skipping SDK data reconcilation for CallingInfo{mUid=10198, mPackageName='ly.emad.khana, mAppProcessToken='null'}
-12-24 09:42:37.641  1776  1776 I AiAiEcho: AppFetcherImpl onPackageChanged ly.emad.khana.
-12-24 09:42:37.642  1776  7148 I AiAiEcho: AppIndexer Package:[ly.emad.khana] UserProfile:[0] Enabled:[true].
-12-24 09:42:37.642  1776  7148 I AiAiEcho: AppFetcherImplV2 updateApps package:[ly.emad.khana], userId:[0], reason:[package is updated.].
+12-24 10:00:44.867  1758  6752 I AiAiEcho: AppIndexer Package:[ly.emad.khana] UserProfile:[0] Enabled:[true].
+12-24 10:00:44.867  1758  6752 I AiAiEcho: AppFetcherImplV2 updateApps package:[ly.emad.khana], userId:[0], reason:[package is updated.].
+12-24 10:00:45.600  5530  6953 I BlockstoreStorage: Clearing Blockstore Data for package ly.emad.khana [CONTEXT service_id=258 ]
+12-24 10:00:45.607  5444  7012 I ProximityAuth: [RecentAppsMediator] Package added: (user=UserHandle{0}) ly.emad.khana
+12-24 10:00:45.784   534   563 I ActivityManager: Force stopping ly.emad.khana appid=10196 user=-1: installPackageLI
+12-24 10:00:45.786   534   587 I PackageManager: Update package ly.emad.khana code path from /data/app/~~nZTKL_j6W_rKc550gp_Jyw==/ly.emad.khana-qlMzrtDWN6LsC6TXX6vH3A== to /data/app/~~iM23m0yRrkpEBPVRAUkP_g==/ly.emad.khana-pTd7GxOQ7RJM8fmpWnYTPA==; Retain data and using new
+12-24 10:00:45.836  6992  6994 W ziparchive: Unable to open '/data/app/~~iM23m0yRrkpEBPVRAUkP_g==/ly.emad.khana-pTd7GxOQ7RJM8fmpWnYTPA==/base.dm': No such file or directory
+12-24 10:00:45.836  6992  6994 W ziparchive: Unable to open '/data/app/~~iM23m0yRrkpEBPVRAUkP_g==/ly.emad.khana-pTd7GxOQ7RJM8fmpWnYTPA==/base.dm': No such file or directory
+12-24 10:00:45.840  6992  6994 I artd    : Running dex2oat: /apex/com.android.art/bin/art_exec --drop-capabilities --set-task-profile=Dex2OatBootComplete --set-priority=background --keep-fds=7:8:9:10 -- /apex/com.android.art/bin/dex2oat64 --zip-fd=7 --zip-location=/data/app/~~iM23m0yRrkpEBPVRAUkP_g==/ly.emad.khana-pTd7GxOQ7RJM8fmpWnYTPA==/base.apk --oat-fd=8 --oat-location=/data/app/~~iM23m0yRrkpEBPVRAUkP_g==/ly.emad.khana-pTd7GxOQ7RJM8fmpWnYTPA==/oat/x86_64/base.odex --output-vdex-fd=9 --swap-fd=10 --class-loader-context=PCL[] --classpath-dir=/data/app/~~iM23m0yRrkpEBPVRAUkP_g==/ly.emad.khana-pTd7GxOQ7RJM8fmpWnYTPA== --instruction-set=x86_64 --instruction-set-features=default --instruction-set-variant=x86_64 --compiler-filter=verify --compilation-reason=install --compact-dex-level=none --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --runtime-arg -Xtarget-sdk-version:35 --runtime-arg -Xhidden-api-policy:enabled --runtime-arg -Xms64m --runtime-arg -Xmx512m --comments=app-version-name:1.6,app-version-code:9,art-version:340818082
+12-24 10:00:45.840  6992  6994 I artd    : Opened FDs: 7:/data/app/~~iM23m0yRrkpEBPVRAUkP_g==/ly.emad.khana-pTd7GxOQ7RJM8fmpWnYTPA==/base.apk 8:/data/app/~~iM23m0yRrkpEBPVRAUkP_g==/ly.emad.khana-pTd7GxOQ7RJM8fmpWnYTPA==/oat/x86_64/base.odex.PKzEL7.tmp 9:/data/app/~~iM23m0yRrkpEBPVRAUkP_g==/ly.emad.khana-pTd7GxOQ7RJM8fmpWnYTPA==/oat/x86_64/base.vdex.y6YK4n.tmp 10:/data/app/~~iM23m0yRrkpEBPVRAUkP_g==/ly.emad.khana-pTd7GxOQ7RJM8fmpWnYTPA==/oat/x86_64/base.odex.swap.AipVth.tmp 
+12-24 10:00:45.883  7070  7070 W dex2oat64: /apex/com.android.art/bin/dex2oat64 --zip-fd=7 --zip-location=/data/app/~~iM23m0yRrkpEBPVRAUkP_g==/ly.emad.khana-pTd7GxOQ7RJM8fmpWnYTPA==/base.apk --oat-fd=8 --oat-location=/data/app/~~iM23m0yRrkpEBPVRAUkP_g==/ly.emad.khana-pTd7GxOQ7RJM8fmpWnYTPA==/oat/x86_64/base.odex --output-vdex-fd=9 --swap-fd=10 --class-loader-context=PCL[] --classpath-dir=/data/app/~~iM23m0yRrkpEBPVRAUkP_g==/ly.emad.khana-pTd7GxOQ7RJM8fmpWnYTPA== --instruction-set=x86_64 --instruction-set-features=default --instruction-set-variant=x86_64 --compiler-filter=verify --compilation-reason=install --compact-dex-level=none --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --runtime-arg -Xtarget-sdk-version:35 --runtime-arg -Xhidden-api-policy:enabled --runtime-arg -Xms64m --runtime-arg -Xmx512m --comments=app-version-name:1.6,app-version-code:9,art-version:340818082
+12-24 10:00:45.883  7070  7070 I dex2oat64: /apex/com.android.art/bin/dex2oat64 --output-vdex-fd=9 --class-loader-context=PCL[] --classpath-dir=/data/app/~~iM23m0yRrkpEBPVRAUkP_g==/ly.emad.khana-pTd7GxOQ7RJM8fmpWnYTPA== --compiler-filter=verify --compilation-reason=install --compact-dex-level=none --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --comments=app-version-name:1.6,app-version-code:9,art-version:340818082
+12-24 10:00:46.052   534   587 I ArtService: Dexopt result: [packageName = ly.emad.khana] DexContainerFileDexoptResult{dexContainerFile=/data/app/~~iM23m0yRrkpEBPVRAUkP_g==/ly.emad.khana-pTd7GxOQ7RJM8fmpWnYTPA==/base.apk, primaryAbi=true, abi=x86_64, actualCompilerFilter=verify, status=PERFORMED, dex2oatWallTimeMillis=213, dex2oatCpuTimeMillis=390, sizeBytes=161604, sizeBeforeBytes=0}
+12-24 10:00:46.055   534   587 I ActivityManager: Force stopping ly.emad.khana appid=10196 user=0: pkg removed
+12-24 10:00:46.072   534   534 I Telecom : CarModeTracker: Package ly.emad.khana is not tracked.: SSH.oR@AYw🔒
+12-24 10:00:46.088   893   893 I SafetyLabelChangedBroadcastReceiver: received broadcast packageName: ly.emad.khana, current user: UserHandle{0}, packageChangeEvent: UPDATE, intent user: UserHandle{0}
+12-24 10:00:46.095   534   534 W AlarmManager: Package ly.emad.khana, uid 10196 lost permission to set exact alarms!
+12-24 10:00:46.095   534   649 W PackageConfigPersister: App-specific configuration not found for packageName: ly.emad.khana and userId: 0
+12-24 10:00:46.096   534   846 I SdkSandboxManager: No SDKs used. Skipping SDK data reconcilation for CallingInfo{mUid=10196, mPackageName='ly.emad.khana, mAppProcessToken='null'}
+12-24 10:00:46.100  1097  1097 D CarrierSvcBindHelper: onPackageUpdateFinished: ly.emad.khana
+12-24 10:00:46.100  1097  1097 D CarrierSvcBindHelper: onPackageModified: ly.emad.khana
+12-24 10:00:46.115   534   846 I SdkSandboxManager: No SDKs used. Skipping SDK data reconcilation for CallingInfo{mUid=10196, mPackageName='ly.emad.khana, mAppProcessToken='null'}
+12-24 10:00:46.165  1097  1448 D ImsResolver: maybeAddedImsService, packageName: ly.emad.khana
+12-24 10:00:46.273  1758  1758 I AiAiEcho: AppFetcherImpl onPackageChanged ly.emad.khana.
+12-24 10:00:46.273  1758  6962 I AiAiEcho: AppIndexer Package:[ly.emad.khana] UserProfile:[0] Enabled:[true].
+12-24 10:00:46.274  1758  6962 I AiAiEcho: AppFetcherImplV2 updateApps package:[ly.emad.khana], userId:[0], reason:[package is updated.].
+12-24 10:00:46.424   534   563 I ActivityManager: Force stopping ly.emad.khana appid=10196 user=-1: installPackageLI
+12-24 10:00:46.424   534   587 I PackageManager: Update package ly.emad.khana code path from /data/app/~~iM23m0yRrkpEBPVRAUkP_g==/ly.emad.khana-pTd7GxOQ7RJM8fmpWnYTPA== to /data/app/~~_9AF7-E85KCYsC0N0Gw4-w==/ly.emad.khana-PnXoWhbWkUQmUSlXwqyTjA==; Retain data and using new
+12-24 10:00:46.478  6992  6994 W ziparchive: Unable to open '/data/app/~~_9AF7-E85KCYsC0N0Gw4-w==/ly.emad.khana-PnXoWhbWkUQmUSlXwqyTjA==/base.dm': No such file or directory
+12-24 10:00:46.478  6992  6994 W ziparchive: Unable to open '/data/app/~~_9AF7-E85KCYsC0N0Gw4-w==/ly.emad.khana-PnXoWhbWkUQmUSlXwqyTjA==/base.dm': No such file or directory
+12-24 10:00:46.481  6992  6994 I artd    : Running dex2oat: /apex/com.android.art/bin/art_exec --drop-capabilities --set-task-profile=Dex2OatBootComplete --set-priority=background --keep-fds=7:8:9:10 -- /apex/com.android.art/bin/dex2oat64 --zip-fd=7 --zip-location=/data/app/~~_9AF7-E85KCYsC0N0Gw4-w==/ly.emad.khana-PnXoWhbWkUQmUSlXwqyTjA==/base.apk --oat-fd=8 --oat-location=/data/app/~~_9AF7-E85KCYsC0N0Gw4-w==/ly.emad.khana-PnXoWhbWkUQmUSlXwqyTjA==/oat/x86_64/base.odex --output-vdex-fd=9 --swap-fd=10 --class-loader-context=PCL[] --classpath-dir=/data/app/~~_9AF7-E85KCYsC0N0Gw4-w==/ly.emad.khana-PnXoWhbWkUQmUSlXwqyTjA== --instruction-set=x86_64 --instruction-set-features=default --instruction-set-variant=x86_64 --compiler-filter=verify --compilation-reason=install --compact-dex-level=none --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --runtime-arg -Xtarget-sdk-version:35 --runtime-arg -Xhidden-api-policy:enabled --runtime-arg -Xms64m --runtime-arg -Xmx512m --comments=app-version-name:1.7,app-version-code:10,art-version:340818082
+12-24 10:00:46.481  6992  6994 I artd    : Opened FDs: 7:/data/app/~~_9AF7-E85KCYsC0N0Gw4-w==/ly.emad.khana-PnXoWhbWkUQmUSlXwqyTjA==/base.apk 8:/data/app/~~_9AF7-E85KCYsC0N0Gw4-w==/ly.emad.khana-PnXoWhbWkUQmUSlXwqyTjA==/oat/x86_64/base.odex.xXGxG5.tmp 9:/data/app/~~_9AF7-E85KCYsC0N0Gw4-w==/ly.emad.khana-PnXoWhbWkUQmUSlXwqyTjA==/oat/x86_64/base.vdex.siYBul.tmp 10:/data/app/~~_9AF7-E85KCYsC0N0Gw4-w==/ly.emad.khana-PnXoWhbWkUQmUSlXwqyTjA==/oat/x86_64/base.odex.swap.GCiBXm.tmp 
+12-24 10:00:46.518  7081  7081 W dex2oat64: /apex/com.android.art/bin/dex2oat64 --zip-fd=7 --zip-location=/data/app/~~_9AF7-E85KCYsC0N0Gw4-w==/ly.emad.khana-PnXoWhbWkUQmUSlXwqyTjA==/base.apk --oat-fd=8 --oat-location=/data/app/~~_9AF7-E85KCYsC0N0Gw4-w==/ly.emad.khana-PnXoWhbWkUQmUSlXwqyTjA==/oat/x86_64/base.odex --output-vdex-fd=9 --swap-fd=10 --class-loader-context=PCL[] --classpath-dir=/data/app/~~_9AF7-E85KCYsC0N0Gw4-w==/ly.emad.khana-PnXoWhbWkUQmUSlXwqyTjA== --instruction-set=x86_64 --instruction-set-features=default --instruction-set-variant=x86_64 --compiler-filter=verify --compilation-reason=install --compact-dex-level=none --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --runtime-arg -Xtarget-sdk-version:35 --runtime-arg -Xhidden-api-policy:enabled --runtime-arg -Xms64m --runtime-arg -Xmx512m --comments=app-version-name:1.7,app-version-code:10,art-version:340818082
+12-24 10:00:46.518  7081  7081 I dex2oat64: /apex/com.android.art/bin/dex2oat64 --output-vdex-fd=9 --class-loader-context=PCL[] --classpath-dir=/data/app/~~_9AF7-E85KCYsC0N0Gw4-w==/ly.emad.khana-PnXoWhbWkUQmUSlXwqyTjA== --compiler-filter=verify --compilation-reason=install --compact-dex-level=none --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --comments=app-version-name:1.7,app-version-code:10,art-version:340818082
+12-24 10:00:46.609  5444  6933 I ProximityAuth: [RecentAppsMediator] Package added: (user=UserHandle{0}) ly.emad.khana
+12-24 10:00:46.644  5530  6953 W SQLiteLog: (28) double-quoted string literal: "ly.emad.khana"
+12-24 10:00:46.929   534   587 I ArtService: Dexopt result: [packageName = ly.emad.khana] DexContainerFileDexoptResult{dexContainerFile=/data/app/~~_9AF7-E85KCYsC0N0Gw4-w==/ly.emad.khana-PnXoWhbWkUQmUSlXwqyTjA==/base.apk, primaryAbi=true, abi=x86_64, actualCompilerFilter=verify, status=PERFORMED, dex2oatWallTimeMillis=451, dex2oatCpuTimeMillis=560, sizeBytes=185112, sizeBeforeBytes=0}
+12-24 10:00:46.933   534   587 I ActivityManager: Force stopping ly.emad.khana appid=10196 user=0: pkg removed
+12-24 10:00:46.950   534   846 I SdkSandboxManager: No SDKs used. Skipping SDK data reconcilation for CallingInfo{mUid=10196, mPackageName='ly.emad.khana, mAppProcessToken='null'}
+12-24 10:00:46.952   893   893 I SafetyLabelChangedBroadcastReceiver: received broadcast packageName: ly.emad.khana, current user: UserHandle{0}, packageChangeEvent: UPDATE, intent user: UserHandle{0}
+12-24 10:00:46.957   534   649 W PackageConfigPersister: App-specific configuration not found for packageName: ly.emad.khana and userId: 0
+12-24 10:00:46.959   534   534 I Telecom : CarModeTracker: Package ly.emad.khana is not tracked.: SSH.oR@AZE🔒
+12-24 10:00:46.968  1097  1097 D CarrierSvcBindHelper: onPackageUpdateFinished: ly.emad.khana
+12-24 10:00:46.969  1097  1097 D CarrierSvcBindHelper: onPackageModified: ly.emad.khana
+12-24 10:00:46.970   534   534 W AlarmManager: Package ly.emad.khana, uid 10196 lost permission to set exact alarms!
+12-24 10:00:46.973   534   846 I SdkSandboxManager: No SDKs used. Skipping SDK data reconcilation for CallingInfo{mUid=10196, mPackageName='ly.emad.khana, mAppProcessToken='null'}
+12-24 10:00:46.996  1758  1758 I AiAiEcho: AppFetcherImpl onPackageChanged ly.emad.khana.
+12-24 10:00:46.996  1097  1448 D ImsResolver: maybeAddedImsService, packageName: ly.emad.khana
+12-24 10:00:46.997  1758  6683 I AiAiEcho: AppIndexer Package:[ly.emad.khana] UserProfile:[0] Enabled:[true].
+12-24 10:00:46.997  1758  6683 I AiAiEcho: AppFetcherImplV2 updateApps package:[ly.emad.khana], userId:[0], reason:[package is updated.].
+12-24 10:00:47.074   534   563 I ActivityManager: Force stopping ly.emad.khana appid=10196 user=-1: deletePackageX
+12-24 10:00:47.078   534   587 I PermissionManager: Removing permission ly.emad.khana.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION that used to be declared by ly.emad.khana
+12-24 10:00:47.114   534   587 I ActivityManager: Force stopping ly.emad.khana appid=10196 user=0: pkg removed
+12-24 10:00:47.126  1097  1097 D CarrierSvcBindHelper: onPackageRemoved: ly.emad.khana
+12-24 10:00:47.147   534   797 W WifiService: Couldn't get PackageInfo for package:ly.emad.khana
+12-24 10:00:47.147   534   797 D WifiService: Remove settings for package:ly.emad.khana
+12-24 10:00:47.147   534   797 D WifiConfigManager: Remove all networks for app ApplicationInfo{e034df0 ly.emad.khana}
+12-24 10:00:47.148   534   648 V StorageManagerService: Package ly.emad.khana does not have legacy storage
+12-24 10:00:47.157   534   622 I RollbackManager: broadcast=ACTION_PACKAGE_FULLY_REMOVED pkg=ly.emad.khana
+12-24 10:00:47.158   534   797 I PasspointManager: No app ops listener found for ly.emad.khana
+12-24 10:00:47.158   534   797 W WifiService: Couldn't get PackageInfo for package:ly.emad.khana
+12-24 10:00:47.158   534   797 D WifiService: Remove settings for package:ly.emad.khana
+12-24 10:00:47.158   534   797 D WifiConfigManager: Remove all networks for app ApplicationInfo{23e1320 ly.emad.khana}
+12-24 10:00:47.159   534   534 I Telecom : CarModeTracker: Package ly.emad.khana is not tracked.: SSH.oR@AZY🔒
+12-24 10:00:47.165   534   797 I PasspointManager: No app ops listener found for ly.emad.khana
+12-24 10:00:47.175  1137  1137 D Launcher.Model: package removed received ly.emad.khana
+12-24 10:00:47.175  1137  1185 D PackageUpdatedTask: Removing app iconly.emad.khana
+12-24 10:00:47.177  1758  1758 I AiAiEcho: AppFetcherImplV2 onPackageRemoved ly.emad.khana.
+12-24 10:00:47.184  1137  1185 D ModelWriter: removing items from db . Reason: [removed because the corresponding package or component is removed. mOp=3 removedPackages=[ly.emad.khana] removedComponents=[]]
+12-24 10:00:47.188   534   534 I ConditionProviders: Disallowing condition provider ly.emad.khana (userSet: true)
+12-24 10:00:47.195  1765  2529 D MediaProvider: Deleted 0 Android/media items belonging to ly.emad.khana on /data/user/0/com.google.android.providers.media.module/databases/external.db
+12-24 10:00:47.195  1765  2529 D MediaGrants: Removed 0 media_grants for 0 user for ly.emad.khana. Reason: Package orphaned
+12-24 10:00:47.212   893   893 D PersistedStoragePackageUninstalledReceiver: Received android.intent.action.PACKAGE_FULLY_REMOVED for ly.emad.khana for u0
+12-24 10:00:47.213  5530  6951 W GetAppInfoRunnableTask: Failed to find package ly.emad.khana
+12-24 10:00:47.217  5530  6951 W GetAppInfoRunnableTask: Failed to find package ly.emad.khana
+12-24 10:00:47.290  5530  6951 W zjm     : Couldn't find application info for package ly.emad.khana
+12-24 10:00:47.295  5444  6942 I ProximityAuth: [RecentAppsMediator] Package added: (user=UserHandle{0}) ly.emad.khana
+12-24 10:00:47.296  5444  6942 W ProximityAuth: [AppInfoManager] Cannot find package ly.emad.khana
+12-24 10:00:47.296  5444  6942 W ProximityAuth: android.content.pm.PackageManager$NameNotFoundException: ly.emad.khana
+12-24 10:00:47.296  5444  6942 W ProximityAuth: [RecentAppsMediator] Cannot get app info for package (user=UserHandle{0}) ly.emad.khana
+12-24 10:00:47.297  5444  6943 E FontLog : Failed to load meta-data for ly.emad.khana [CONTEXT service_id=132 ]
+12-24 10:00:47.297  5444  6943 E FontLog : android.content.pm.PackageManager$NameNotFoundException: ly.emad.khana
+12-24 10:00:47.308  5530  7011 W SQLiteLog: (28) double-quoted string literal: "ly.emad.khana"
+12-24 10:00:47.332  5530  6931 I BlockstoreStorage: Clearing all the Blockstore Data for package ly.emad.khana [CONTEXT service_id=258 ]
+12-24 10:00:47.345  5444  7107 I ProximityAuth: [RecentAppsMediator] Package removed: (user=UserHandle{0}) ly.emad.khana
+12-24 10:00:47.351  5530  7052 E Icing   : Package ly.emad.khana not found
+12-24 10:00:47.352  5530  7013 W SQLiteLog: (28) double-quoted string literal: "ly.emad.khana"
+12-24 10:00:47.356  5530  7052 E Icing   : Package ly.emad.khana not found
+12-24 10:00:47.361  5530  7052 I Icing   : doRemovePackageData ly.emad.khana
+12-24 10:00:48.067  6992  6994 W ziparchive: Unable to open '/data/app/~~xUQfTrI3QlxsbdHzWltwzQ==/ly.emad.khana-0zE3JoOs7LVVK84B13jujA==/base.dm': No such file or directory
+12-24 10:00:48.067  6992  6994 W ziparchive: Unable to open '/data/app/~~xUQfTrI3QlxsbdHzWltwzQ==/ly.emad.khana-0zE3JoOs7LVVK84B13jujA==/base.dm': No such file or directory
+12-24 10:00:48.070  6992  6994 I artd    : Running dex2oat: /apex/com.android.art/bin/art_exec --drop-capabilities --set-task-profile=Dex2OatBootComplete --set-priority=background --keep-fds=7:8:9:10 -- /apex/com.android.art/bin/dex2oat64 --zip-fd=7 --zip-location=/data/app/~~xUQfTrI3QlxsbdHzWltwzQ==/ly.emad.khana-0zE3JoOs7LVVK84B13jujA==/base.apk --oat-fd=8 --oat-location=/data/app/~~xUQfTrI3QlxsbdHzWltwzQ==/ly.emad.khana-0zE3JoOs7LVVK84B13jujA==/oat/x86_64/base.odex --output-vdex-fd=9 --swap-fd=10 --class-loader-context=PCL[] --classpath-dir=/data/app/~~xUQfTrI3QlxsbdHzWltwzQ==/ly.emad.khana-0zE3JoOs7LVVK84B13jujA== --instruction-set=x86_64 --instruction-set-features=default --instruction-set-variant=x86_64 --compiler-filter=verify --compilation-reason=install --compact-dex-level=none --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --runtime-arg -Xtarget-sdk-version:35 --runtime-arg -Xhidden-api-policy:enabled --runtime-arg -Xms64m --runtime-arg -Xmx512m --comments=app-version-name:1.5.2,app-version-code:8,art-version:340818082
+12-24 10:00:48.070  6992  6994 I artd    : Opened FDs: 7:/data/app/~~xUQfTrI3QlxsbdHzWltwzQ==/ly.emad.khana-0zE3JoOs7LVVK84B13jujA==/base.apk 8:/data/app/~~xUQfTrI3QlxsbdHzWltwzQ==/ly.emad.khana-0zE3JoOs7LVVK84B13jujA==/oat/x86_64/base.odex.bxPQ4V.tmp 9:/data/app/~~xUQfTrI3QlxsbdHzWltwzQ==/ly.emad.khana-0zE3JoOs7LVVK84B13jujA==/oat/x86_64/base.vdex.b41xt3.tmp 10:/data/app/~~xUQfTrI3QlxsbdHzWltwzQ==/ly.emad.khana-0zE3JoOs7LVVK84B13jujA==/oat/x86_64/base.odex.swap.I5uTFa.tmp 
+12-24 10:00:48.130  7115  7115 W dex2oat64: /apex/com.android.art/bin/dex2oat64 --zip-fd=7 --zip-location=/data/app/~~xUQfTrI3QlxsbdHzWltwzQ==/ly.emad.khana-0zE3JoOs7LVVK84B13jujA==/base.apk --oat-fd=8 --oat-location=/data/app/~~xUQfTrI3QlxsbdHzWltwzQ==/ly.emad.khana-0zE3JoOs7LVVK84B13jujA==/oat/x86_64/base.odex --output-vdex-fd=9 --swap-fd=10 --class-loader-context=PCL[] --classpath-dir=/data/app/~~xUQfTrI3QlxsbdHzWltwzQ==/ly.emad.khana-0zE3JoOs7LVVK84B13jujA== --instruction-set=x86_64 --instruction-set-features=default --instruction-set-variant=x86_64 --compiler-filter=verify --compilation-reason=install --compact-dex-level=none --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --runtime-arg -Xtarget-sdk-version:35 --runtime-arg -Xhidden-api-policy:enabled --runtime-arg -Xms64m --runtime-arg -Xmx512m --comments=app-version-name:1.5.2,app-version-code:8,art-version:340818082
+12-24 10:00:48.130  7115  7115 I dex2oat64: /apex/com.android.art/bin/dex2oat64 --output-vdex-fd=9 --class-loader-context=PCL[] --classpath-dir=/data/app/~~xUQfTrI3QlxsbdHzWltwzQ==/ly.emad.khana-0zE3JoOs7LVVK84B13jujA== --compiler-filter=verify --compilation-reason=install --compact-dex-level=none --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --comments=app-version-name:1.5.2,app-version-code:8,art-version:340818082
+12-24 10:00:48.297   534   587 I ArtService: Dexopt result: [packageName = ly.emad.khana] DexContainerFileDexoptResult{dexContainerFile=/data/app/~~xUQfTrI3QlxsbdHzWltwzQ==/ly.emad.khana-0zE3JoOs7LVVK84B13jujA==/base.apk, primaryAbi=true, abi=x86_64, actualCompilerFilter=verify, status=PERFORMED, dex2oatWallTimeMillis=228, dex2oatCpuTimeMillis=380, sizeBytes=161364, sizeBeforeBytes=0}
+12-24 10:00:48.298   534   587 V BackupManagerService: [UserID:0] restoreAtInstall pkg=ly.emad.khana token=a restoreSet=0
+12-24 10:00:48.321   534   846 I SdkSandboxManager: No SDKs used. Skipping SDK data reconcilation for CallingInfo{mUid=10197, mPackageName='ly.emad.khana, mAppProcessToken='null'}
+12-24 10:00:48.325  1097  1097 D CarrierSvcBindHelper: onPackageAdded: ly.emad.khana
+12-24 10:00:48.348   893   893 I SafetyLabelChangedBroadcastReceiver: received broadcast packageName: ly.emad.khana, current user: UserHandle{0}, packageChangeEvent: NEW_INSTALL, intent user: UserHandle{0}
+12-24 10:00:48.351  1097  1448 D ImsResolver: maybeAddedImsService, packageName: ly.emad.khana
+12-24 10:00:48.356  1097  1097 D CarrierSvcBindHelper: onPackageModified: ly.emad.khana
+12-24 10:00:48.364  1097  1448 D ImsResolver: maybeAddedImsService, packageName: ly.emad.khana
+12-24 10:00:48.411  1758  1758 I AiAiEcho: AppFetcherImplV2 updateApps package:[ly.emad.khana], userId:[0], reason:[package is added.].
+12-24 10:00:48.433  1758  1758 I AiAiEcho: AppFetcherImpl onPackageChanged ly.emad.khana.
+12-24 10:00:48.434  1758  6752 I AiAiEcho: AppIndexer Package:[ly.emad.khana] UserProfile:[0] Enabled:[true].
+12-24 10:00:48.434  1758  6752 I AiAiEcho: AppFetcherImplV2 updateApps package:[ly.emad.khana], userId:[0], reason:[package is updated.].
+12-24 10:00:48.957  5530  6952 I BlockstoreStorage: Clearing Blockstore Data for package ly.emad.khana [CONTEXT service_id=258 ]
+12-24 10:00:48.989  5444  7109 I ProximityAuth: [RecentAppsMediator] Package added: (user=UserHandle{0}) ly.emad.khana
+12-24 10:00:49.237   534   563 I ActivityManager: Force stopping ly.emad.khana appid=10197 user=-1: installPackageLI
+12-24 10:00:49.237   534   587 I PackageManager: Update package ly.emad.khana code path from /data/app/~~xUQfTrI3QlxsbdHzWltwzQ==/ly.emad.khana-0zE3JoOs7LVVK84B13jujA== to /data/app/~~MtXv2Ki-IbB8DiIK1hhb5Q==/ly.emad.khana-VxroK_h_CdRHcu6qIPkkCA==; Retain data and using new
+12-24 10:00:49.281  6992  6994 W ziparchive: Unable to open '/data/app/~~MtXv2Ki-IbB8DiIK1hhb5Q==/ly.emad.khana-VxroK_h_CdRHcu6qIPkkCA==/base.dm': No such file or directory
+12-24 10:00:49.281  6992  6994 W ziparchive: Unable to open '/data/app/~~MtXv2Ki-IbB8DiIK1hhb5Q==/ly.emad.khana-VxroK_h_CdRHcu6qIPkkCA==/base.dm': No such file or directory
+12-24 10:00:49.284  6992  6994 I artd    : Running dex2oat: /apex/com.android.art/bin/art_exec --drop-capabilities --set-task-profile=Dex2OatBootComplete --set-priority=background --keep-fds=7:8:9:10 -- /apex/com.android.art/bin/dex2oat64 --zip-fd=7 --zip-location=/data/app/~~MtXv2Ki-IbB8DiIK1hhb5Q==/ly.emad.khana-VxroK_h_CdRHcu6qIPkkCA==/base.apk --oat-fd=8 --oat-location=/data/app/~~MtXv2Ki-IbB8DiIK1hhb5Q==/ly.emad.khana-VxroK_h_CdRHcu6qIPkkCA==/oat/x86_64/base.odex --output-vdex-fd=9 --swap-fd=10 --class-loader-context=PCL[] --classpath-dir=/data/app/~~MtXv2Ki-IbB8DiIK1hhb5Q==/ly.emad.khana-VxroK_h_CdRHcu6qIPkkCA== --instruction-set=x86_64 --instruction-set-features=default --instruction-set-variant=x86_64 --compiler-filter=verify --compilation-reason=install --compact-dex-level=none --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --runtime-arg -Xtarget-sdk-version:35 --runtime-arg -Xhidden-api-policy:enabled --runtime-arg -Xms64m --runtime-arg -Xmx512m --comments=app-version-name:1.6,app-version-code:9,art-version:340818082
+12-24 10:00:49.284  6992  6994 I artd    : Opened FDs: 7:/data/app/~~MtXv2Ki-IbB8DiIK1hhb5Q==/ly.emad.khana-VxroK_h_CdRHcu6qIPkkCA==/base.apk 8:/data/app/~~MtXv2Ki-IbB8DiIK1hhb5Q==/ly.emad.khana-VxroK_h_CdRHcu6qIPkkCA==/oat/x86_64/base.odex.i6m5no.tmp 9:/data/app/~~MtXv2Ki-IbB8DiIK1hhb5Q==/ly.emad.khana-VxroK_h_CdRHcu6qIPkkCA==/oat/x86_64/base.vdex.plPCd0.tmp 10:/data/app/~~MtXv2Ki-IbB8DiIK1hhb5Q==/ly.emad.khana-VxroK_h_CdRHcu6qIPkkCA==/oat/x86_64/base.odex.swap.lcD2Ch.tmp 
+12-24 10:00:49.322  7126  7126 W dex2oat64: /apex/com.android.art/bin/dex2oat64 --zip-fd=7 --zip-location=/data/app/~~MtXv2Ki-IbB8DiIK1hhb5Q==/ly.emad.khana-VxroK_h_CdRHcu6qIPkkCA==/base.apk --oat-fd=8 --oat-location=/data/app/~~MtXv2Ki-IbB8DiIK1hhb5Q==/ly.emad.khana-VxroK_h_CdRHcu6qIPkkCA==/oat/x86_64/base.odex --output-vdex-fd=9 --swap-fd=10 --class-loader-context=PCL[] --classpath-dir=/data/app/~~MtXv2Ki-IbB8DiIK1hhb5Q==/ly.emad.khana-VxroK_h_CdRHcu6qIPkkCA== --instruction-set=x86_64 --instruction-set-features=default --instruction-set-variant=x86_64 --compiler-filter=verify --compilation-reason=install --compact-dex-level=none --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --runtime-arg -Xtarget-sdk-version:35 --runtime-arg -Xhidden-api-policy:enabled --runtime-arg -Xms64m --runtime-arg -Xmx512m --comments=app-version-name:1.6,app-version-code:9,art-version:340818082
+12-24 10:00:49.322  7126  7126 I dex2oat64: /apex/com.android.art/bin/dex2oat64 --output-vdex-fd=9 --class-loader-context=PCL[] --classpath-dir=/data/app/~~MtXv2Ki-IbB8DiIK1hhb5Q==/ly.emad.khana-VxroK_h_CdRHcu6qIPkkCA== --compiler-filter=verify --compilation-reason=install --compact-dex-level=none --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --comments=app-version-name:1.6,app-version-code:9,art-version:340818082
+12-24 10:00:49.515   534   587 I ArtService: Dexopt result: [packageName = ly.emad.khana] DexContainerFileDexoptResult{dexContainerFile=/data/app/~~MtXv2Ki-IbB8DiIK1hhb5Q==/ly.emad.khana-VxroK_h_CdRHcu6qIPkkCA==/base.apk, primaryAbi=true, abi=x86_64, actualCompilerFilter=verify, status=PERFORMED, dex2oatWallTimeMillis=237, dex2oatCpuTimeMillis=380, sizeBytes=161604, sizeBeforeBytes=0}
+12-24 10:00:49.518   534   587 I ActivityManager: Force stopping ly.emad.khana appid=10197 user=0: pkg removed
+12-24 10:00:49.539   893   893 I SafetyLabelChangedBroadcastReceiver: received broadcast packageName: ly.emad.khana, current user: UserHandle{0}, packageChangeEvent: UPDATE, intent user: UserHandle{0}
+12-24 10:00:49.540   534   534 I Telecom : CarModeTracker: Package ly.emad.khana is not tracked.: SSH.oR@AZ0🔒
+12-24 10:00:49.542   534   846 I SdkSandboxManager: No SDKs used. Skipping SDK data reconcilation for CallingInfo{mUid=10197, mPackageName='ly.emad.khana, mAppProcessToken='null'}
+12-24 10:00:49.544   534   846 I SdkSandboxManager: No SDKs used. Skipping SDK data reconcilation for CallingInfo{mUid=10197, mPackageName='ly.emad.khana, mAppProcessToken='null'}
+12-24 10:00:49.546   534   534 W AlarmManager: Package ly.emad.khana, uid 10197 lost permission to set exact alarms!
+12-24 10:00:49.551   534   649 W PackageConfigPersister: App-specific configuration not found for packageName: ly.emad.khana and userId: 0
+12-24 10:00:49.592  1097  1097 D CarrierSvcBindHelper: onPackageUpdateFinished: ly.emad.khana
+12-24 10:00:49.594  1097  1097 D CarrierSvcBindHelper: onPackageModified: ly.emad.khana
+12-24 10:00:49.607  1758  1758 I AiAiEcho: AppFetcherImpl onPackageChanged ly.emad.khana.
+12-24 10:00:49.607  1758  6716 I AiAiEcho: AppIndexer Package:[ly.emad.khana] UserProfile:[0] Enabled:[true].
+12-24 10:00:49.608  1758  6716 I AiAiEcho: AppFetcherImplV2 updateApps package:[ly.emad.khana], userId:[0], reason:[package is updated.].
+12-24 10:00:49.615  1097  1448 D ImsResolver: maybeAddedImsService, packageName: ly.emad.khana
+12-24 10:00:49.814   534   563 I ActivityManager: Force stopping ly.emad.khana appid=10197 user=-1: installPackageLI
+12-24 10:00:49.815   534   587 I PackageManager: Update package ly.emad.khana code path from /data/app/~~MtXv2Ki-IbB8DiIK1hhb5Q==/ly.emad.khana-VxroK_h_CdRHcu6qIPkkCA== to /data/app/~~Z1wIKAWzX8-FCLIHeYPJzQ==/ly.emad.khana-RvWq8SP05Ub_MRbiXjKduw==; Retain data and using new
+12-24 10:00:49.866  6992  6994 W ziparchive: Unable to open '/data/app/~~Z1wIKAWzX8-FCLIHeYPJzQ==/ly.emad.khana-RvWq8SP05Ub_MRbiXjKduw==/base.dm': No such file or directory
+12-24 10:00:49.866  6992  6994 W ziparchive: Unable to open '/data/app/~~Z1wIKAWzX8-FCLIHeYPJzQ==/ly.emad.khana-RvWq8SP05Ub_MRbiXjKduw==/base.dm': No such file or directory
+12-24 10:00:49.868  6992  6994 I artd    : Running dex2oat: /apex/com.android.art/bin/art_exec --drop-capabilities --set-task-profile=Dex2OatBootComplete --set-priority=background --keep-fds=7:8:9:10 -- /apex/com.android.art/bin/dex2oat64 --zip-fd=7 --zip-location=/data/app/~~Z1wIKAWzX8-FCLIHeYPJzQ==/ly.emad.khana-RvWq8SP05Ub_MRbiXjKduw==/base.apk --oat-fd=8 --oat-location=/data/app/~~Z1wIKAWzX8-FCLIHeYPJzQ==/ly.emad.khana-RvWq8SP05Ub_MRbiXjKduw==/oat/x86_64/base.odex --output-vdex-fd=9 --swap-fd=10 --class-loader-context=PCL[] --classpath-dir=/data/app/~~Z1wIKAWzX8-FCLIHeYPJzQ==/ly.emad.khana-RvWq8SP05Ub_MRbiXjKduw== --instruction-set=x86_64 --instruction-set-features=default --instruction-set-variant=x86_64 --compiler-filter=verify --compilation-reason=install --compact-dex-level=none --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --runtime-arg -Xtarget-sdk-version:35 --runtime-arg -Xhidden-api-policy:enabled --runtime-arg -Xms64m --runtime-arg -Xmx512m --comments=app-version-name:1.7,app-version-code:10,art-version:340818082
+12-24 10:00:49.868  6992  6994 I artd    : Opened FDs: 7:/data/app/~~Z1wIKAWzX8-FCLIHeYPJzQ==/ly.emad.khana-RvWq8SP05Ub_MRbiXjKduw==/base.apk 8:/data/app/~~Z1wIKAWzX8-FCLIHeYPJzQ==/ly.emad.khana-RvWq8SP05Ub_MRbiXjKduw==/oat/x86_64/base.odex.Iu30sC.tmp 9:/data/app/~~Z1wIKAWzX8-FCLIHeYPJzQ==/ly.emad.khana-RvWq8SP05Ub_MRbiXjKduw==/oat/x86_64/base.vdex.WAkUkQ.tmp 10:/data/app/~~Z1wIKAWzX8-FCLIHeYPJzQ==/ly.emad.khana-RvWq8SP05Ub_MRbiXjKduw==/oat/x86_64/base.odex.swap.nFG3FU.tmp 
+12-24 10:00:49.902  7136  7136 W dex2oat64: /apex/com.android.art/bin/dex2oat64 --zip-fd=7 --zip-location=/data/app/~~Z1wIKAWzX8-FCLIHeYPJzQ==/ly.emad.khana-RvWq8SP05Ub_MRbiXjKduw==/base.apk --oat-fd=8 --oat-location=/data/app/~~Z1wIKAWzX8-FCLIHeYPJzQ==/ly.emad.khana-RvWq8SP05Ub_MRbiXjKduw==/oat/x86_64/base.odex --output-vdex-fd=9 --swap-fd=10 --class-loader-context=PCL[] --classpath-dir=/data/app/~~Z1wIKAWzX8-FCLIHeYPJzQ==/ly.emad.khana-RvWq8SP05Ub_MRbiXjKduw== --instruction-set=x86_64 --instruction-set-features=default --instruction-set-variant=x86_64 --compiler-filter=verify --compilation-reason=install --compact-dex-level=none --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --runtime-arg -Xtarget-sdk-version:35 --runtime-arg -Xhidden-api-policy:enabled --runtime-arg -Xms64m --runtime-arg -Xmx512m --comments=app-version-name:1.7,app-version-code:10,art-version:340818082
+12-24 10:00:49.903  7136  7136 I dex2oat64: /apex/com.android.art/bin/dex2oat64 --output-vdex-fd=9 --class-loader-context=PCL[] --classpath-dir=/data/app/~~Z1wIKAWzX8-FCLIHeYPJzQ==/ly.emad.khana-RvWq8SP05Ub_MRbiXjKduw== --compiler-filter=verify --compilation-reason=install --compact-dex-level=none --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --comments=app-version-name:1.7,app-version-code:10,art-version:340818082
+12-24 10:00:50.063  5444  7109 I ProximityAuth: [RecentAppsMediator] Package added: (user=UserHandle{0}) ly.emad.khana
+12-24 10:00:50.089  5530  6952 W SQLiteLog: (28) double-quoted string literal: "ly.emad.khana"
+12-24 10:00:50.210   534   587 I ArtService: Dexopt result: [packageName = ly.emad.khana] DexContainerFileDexoptResult{dexContainerFile=/data/app/~~Z1wIKAWzX8-FCLIHeYPJzQ==/ly.emad.khana-RvWq8SP05Ub_MRbiXjKduw==/base.apk, primaryAbi=true, abi=x86_64, actualCompilerFilter=verify, status=PERFORMED, dex2oatWallTimeMillis=342, dex2oatCpuTimeMillis=530, sizeBytes=185112, sizeBeforeBytes=0}
+12-24 10:00:50.214   534   587 I ActivityManager: Force stopping ly.emad.khana appid=10197 user=0: pkg removed
+12-24 10:00:50.232   534   534 I Telecom : CarModeTracker: Package ly.emad.khana is not tracked.: SSH.oR@AaI🔒
+12-24 10:00:50.243  1097  1097 D CarrierSvcBindHelper: onPackageUpdateFinished: ly.emad.khana
+12-24 10:00:50.243  1097  1097 D CarrierSvcBindHelper: onPackageModified: ly.emad.khana
+12-24 10:00:50.246   534   649 W PackageConfigPersister: App-specific configuration not found for packageName: ly.emad.khana and userId: 0
+12-24 10:00:50.249   893   893 I SafetyLabelChangedBroadcastReceiver: received broadcast packageName: ly.emad.khana, current user: UserHandle{0}, packageChangeEvent: UPDATE, intent user: UserHandle{0}
+12-24 10:00:50.253   534   846 I SdkSandboxManager: No SDKs used. Skipping SDK data reconcilation for CallingInfo{mUid=10197, mPackageName='ly.emad.khana, mAppProcessToken='null'}
+12-24 10:00:50.266  1097  1448 D ImsResolver: maybeAddedImsService, packageName: ly.emad.khana
+12-24 10:00:50.287   534   846 I SdkSandboxManager: No SDKs used. Skipping SDK data reconcilation for CallingInfo{mUid=10197, mPackageName='ly.emad.khana, mAppProcessToken='null'}
+12-24 10:00:50.292   534   534 W AlarmManager: Package ly.emad.khana, uid 10197 lost permission to set exact alarms!
+12-24 10:00:50.303   534   563 I ActivityManager: Force stopping ly.emad.khana appid=10197 user=-1: deletePackageX
+12-24 10:00:50.315   534   587 I PermissionManager: Removing permission ly.emad.khana.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION that used to be declared by ly.emad.khana
+12-24 10:00:50.338  1758  1758 I AiAiEcho: AppFetcherImpl onPackageChanged ly.emad.khana.
+12-24 10:00:50.339  1758  1758 E AiAiEcho: AppFetcherImpl Package Not Found: ly.emad.khana.
+12-24 10:00:50.339  1758  6683 E AiAiEcho: AppIndexer Package Not Found while checking status: [ly.emad.khana] userId:[0].
+12-24 10:00:50.340  1758  6683 I AiAiEcho: AppIndexer Package:[ly.emad.khana] UserProfile:[0] Enabled:[null].
+12-24 10:00:50.340  1758  6683 I AiAiEcho: AppFetcherImplV2 updateApps package:[ly.emad.khana], userId:[0], reason:[package is updated.].
+12-24 10:00:50.341   534   562 E MidiService: handlePackageUpdate could not find package ly.emad.khana
+12-24 10:00:50.341   534   562 E MidiService: android.content.pm.PackageManager$NameNotFoundException: ly.emad.khana
+12-24 10:00:50.344  1137  1185 D Launcher.IconCache: android.content.pm.PackageManager$NameNotFoundException: ly.emad.khana
+12-24 10:00:50.350  1137  1185 D ModelWriter: removing items from db . Reason: [removed because the corresponding package or component is removed. mOp=2 removedPackages=[ly.emad.khana] removedComponents=[{ly.emad.khana/ly.emad.khana.MainActivity}]]
+12-24 10:00:50.480  5530  7014 W GetAppInfoRunnableTask: Failed to find package ly.emad.khana
+12-24 10:00:50.587   534   587 I ActivityManager: Force stopping ly.emad.khana appid=10197 user=0: pkg removed
+12-24 10:00:50.623  1097  1097 D CarrierSvcBindHelper: onPackageRemoved: ly.emad.khana
+12-24 10:00:50.741  5444  6933 I ProximityAuth: [RecentAppsMediator] Package added: (user=UserHandle{0}) ly.emad.khana
+12-24 10:00:50.746  5444  6933 W ProximityAuth: [AppInfoManager] Cannot find package ly.emad.khana
+12-24 10:00:50.746  5444  6933 W ProximityAuth: android.content.pm.PackageManager$NameNotFoundException: ly.emad.khana
+12-24 10:00:50.750  5444  6933 W ProximityAuth: [RecentAppsMediator] Cannot get app info for package (user=UserHandle{0}) ly.emad.khana
+12-24 10:00:50.751  5444  7109 E FontLog : Failed to load meta-data for ly.emad.khana [CONTEXT service_id=132 ]
+12-24 10:00:50.751  5444  7109 E FontLog : android.content.pm.PackageManager$NameNotFoundException: ly.emad.khana
+12-24 10:00:50.787  5530  7013 W zjm     : Couldn't find application info for package ly.emad.khana
+12-24 10:00:50.800  5530  6987 E Icing   : Package ly.emad.khana not found
+12-24 10:00:50.804  5530  7141 W GetAppInfoRunnableTask: Failed to find package ly.emad.khana
+12-24 10:00:50.823  5530  7014 W GetAppInfoRunnableTask: Failed to find package ly.emad.khana
+12-24 10:00:50.831   893   893 D PersistedStoragePackageUninstalledReceiver: Received android.intent.action.PACKAGE_FULLY_REMOVED for ly.emad.khana for u0
+12-24 10:00:50.837  5530  6987 E Icing   : Package ly.emad.khana not found
+12-24 10:00:50.878  5530  6931 W SQLiteLog: (28) double-quoted string literal: "ly.emad.khana"
+12-24 10:00:50.891   534   622 I RollbackManager: broadcast=ACTION_PACKAGE_FULLY_REMOVED pkg=ly.emad.khana
+12-24 10:00:50.905   534   648 V StorageManagerService: Package ly.emad.khana does not have legacy storage
+12-24 10:00:50.906   534   797 W WifiService: Couldn't get PackageInfo for package:ly.emad.khana
+12-24 10:00:50.906   534   797 D WifiService: Remove settings for package:ly.emad.khana
+12-24 10:00:50.906   534   797 D WifiConfigManager: Remove all networks for app ApplicationInfo{952a456 ly.emad.khana}
+12-24 10:00:50.911  1765  2529 D MediaProvider: Deleted 0 Android/media items belonging to ly.emad.khana on /data/user/0/com.google.android.providers.media.module/databases/external.db
+12-24 10:00:50.925   534   534 I Telecom : CarModeTracker: Package ly.emad.khana is not tracked.: SSH.oR@Aac🔒
+12-24 10:00:50.969   534   797 I PasspointManager: No app ops listener found for ly.emad.khana
+12-24 10:00:50.969   534   797 W WifiService: Couldn't get PackageInfo for package:ly.emad.khana
+12-24 10:00:50.969   534   797 D WifiService: Remove settings for package:ly.emad.khana
+12-24 10:00:50.969   534   797 D WifiConfigManager: Remove all networks for app ApplicationInfo{37a6074 ly.emad.khana}
+12-24 10:00:50.970  1765  2529 D MediaGrants: Removed 0 media_grants for 0 user for ly.emad.khana. Reason: Package orphaned
+12-24 10:00:50.979   534   534 I ConditionProviders: Disallowing condition provider ly.emad.khana (userSet: true)
+12-24 10:00:50.985  1658  1715 W ziparchive: Unable to open '/data/app/~~Z1wIKAWzX8-FCLIHeYPJzQ==/ly.emad.khana-RvWq8SP05Ub_MRbiXjKduw==/base.apk': No such file or directory
+12-24 10:00:50.985  1658  1715 E .apps.wellbeing: Failed to open APK '/data/app/~~Z1wIKAWzX8-FCLIHeYPJzQ==/ly.emad.khana-RvWq8SP05Ub_MRbiXjKduw==/base.apk': I/O error
+12-24 10:00:50.990   534   797 I PasspointManager: No app ops listener found for ly.emad.khana
+12-24 10:00:51.013  5444  7109 I ProximityAuth: [RecentAppsMediator] Package removed: (user=UserHandle{0}) ly.emad.khana
+12-24 10:00:51.016  5530  7014 I BlockstoreStorage: Clearing all the Blockstore Data for package ly.emad.khana [CONTEXT service_id=258 ]
+12-24 10:00:51.024  5530  6931 W SQLiteLog: (28) double-quoted string literal: "ly.emad.khana"
+12-24 10:00:51.068  5530  6987 I Icing   : doRemovePackageData ly.emad.khana
+12-24 10:00:51.077  1658  1715 W ResourcesManager: failed to preload asset path '/data/app/~~Z1wIKAWzX8-FCLIHeYPJzQ==/ly.emad.khana-RvWq8SP05Ub_MRbiXjKduw==/base.apk'
+12-24 10:00:51.077  1658  1715 W ResourcesManager: java.io.IOException: Failed to load asset path /data/app/~~Z1wIKAWzX8-FCLIHeYPJzQ==/ly.emad.khana-RvWq8SP05Ub_MRbiXjKduw==/base.apk
+12-24 10:00:51.084  1658  1715 W ziparchive: Unable to open '/data/app/~~Z1wIKAWzX8-FCLIHeYPJzQ==/ly.emad.khana-RvWq8SP05Ub_MRbiXjKduw==/base.apk': No such file or directory
+12-24 10:00:51.084  1658  1715 E .apps.wellbeing: Failed to open APK '/data/app/~~Z1wIKAWzX8-FCLIHeYPJzQ==/ly.emad.khana-RvWq8SP05Ub_MRbiXjKduw==/base.apk': I/O error
+12-24 10:00:51.084  1658  1715 E ResourcesManager: failed to add asset path '/data/app/~~Z1wIKAWzX8-FCLIHeYPJzQ==/ly.emad.khana-RvWq8SP05Ub_MRbiXjKduw==/base.apk'
+12-24 10:00:51.084  1658  1715 E ResourcesManager: java.io.IOException: Failed to load asset path /data/app/~~Z1wIKAWzX8-FCLIHeYPJzQ==/ly.emad.khana-RvWq8SP05Ub_MRbiXjKduw==/base.apk
+12-24 10:00:51.084  1658  1715 W PackageManager: Failure retrieving resources for ly.emad.khana
+12-24 10:00:51.102  1658  1715 W AppInfoHelper: <DWB> Application not found: ly.emad.khana
+12-24 10:00:51.102  1658  1715 W AppInfoHelper: android.content.pm.PackageManager$NameNotFoundException: ly.emad.khana
+12-24 10:00:51.175  1758  1758 I AiAiEcho: AppFetcherImplV2 onPackageRemoved ly.emad.khana.
+12-24 10:00:51.291  1137  1137 D Launcher.Model: package removed received ly.emad.khana
+12-24 10:00:51.449  1137  1185 D PackageUpdatedTask: Removing app iconly.emad.khana
+12-24 10:00:51.451  1137  1185 D ModelWriter: removing items from db . Reason: [removed because the corresponding package or component is removed. mOp=3 removedPackages=[ly.emad.khana] removedComponents=[]]
+12-24 10:00:51.650  7184  7184 W ziparchive: Unable to open '/data/app/~~-gynxzfMUXYidGRDGuPUxw==/ly.emad.khana-rLx17pNtm-33eFmAa_V3qQ==/base.dm': No such file or directory
+12-24 10:00:51.650  7184  7184 W ziparchive: Unable to open '/data/app/~~-gynxzfMUXYidGRDGuPUxw==/ly.emad.khana-rLx17pNtm-33eFmAa_V3qQ==/base.dm': No such file or directory
+12-24 10:00:51.655  7184  7184 I artd    : Running dex2oat: /apex/com.android.art/bin/art_exec --drop-capabilities --set-task-profile=Dex2OatBootComplete --set-priority=background --keep-fds=7:8:9:10 -- /apex/com.android.art/bin/dex2oat64 --zip-fd=7 --zip-location=/data/app/~~-gynxzfMUXYidGRDGuPUxw==/ly.emad.khana-rLx17pNtm-33eFmAa_V3qQ==/base.apk --oat-fd=8 --oat-location=/data/app/~~-gynxzfMUXYidGRDGuPUxw==/ly.emad.khana-rLx17pNtm-33eFmAa_V3qQ==/oat/x86_64/base.odex --output-vdex-fd=9 --swap-fd=10 --class-loader-context=PCL[] --classpath-dir=/data/app/~~-gynxzfMUXYidGRDGuPUxw==/ly.emad.khana-rLx17pNtm-33eFmAa_V3qQ== --instruction-set=x86_64 --instruction-set-features=default --instruction-set-variant=x86_64 --compiler-filter=verify --compilation-reason=install --compact-dex-level=none --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --runtime-arg -Xtarget-sdk-version:35 --runtime-arg -Xhidden-api-policy:enabled --runtime-arg -Xms64m --runtime-arg -Xmx512m --comments=app-version-name:1.6,app-version-code:9,art-version:340818082
+12-24 10:00:51.655  7184  7184 I artd    : Opened FDs: 7:/data/app/~~-gynxzfMUXYidGRDGuPUxw==/ly.emad.khana-rLx17pNtm-33eFmAa_V3qQ==/base.apk 8:/data/app/~~-gynxzfMUXYidGRDGuPUxw==/ly.emad.khana-rLx17pNtm-33eFmAa_V3qQ==/oat/x86_64/base.odex.zcfbfv.tmp 9:/data/app/~~-gynxzfMUXYidGRDGuPUxw==/ly.emad.khana-rLx17pNtm-33eFmAa_V3qQ==/oat/x86_64/base.vdex.zkQWjl.tmp 10:/data/app/~~-gynxzfMUXYidGRDGuPUxw==/ly.emad.khana-rLx17pNtm-33eFmAa_V3qQ==/oat/x86_64/base.odex.swap.opPe0X.tmp 
+12-24 10:00:51.673  7187  7187 W dex2oat64: /apex/com.android.art/bin/dex2oat64 --zip-fd=7 --zip-location=/data/app/~~-gynxzfMUXYidGRDGuPUxw==/ly.emad.khana-rLx17pNtm-33eFmAa_V3qQ==/base.apk --oat-fd=8 --oat-location=/data/app/~~-gynxzfMUXYidGRDGuPUxw==/ly.emad.khana-rLx17pNtm-33eFmAa_V3qQ==/oat/x86_64/base.odex --output-vdex-fd=9 --swap-fd=10 --class-loader-context=PCL[] --classpath-dir=/data/app/~~-gynxzfMUXYidGRDGuPUxw==/ly.emad.khana-rLx17pNtm-33eFmAa_V3qQ== --instruction-set=x86_64 --instruction-set-features=default --instruction-set-variant=x86_64 --compiler-filter=verify --compilation-reason=install --compact-dex-level=none --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --runtime-arg -Xtarget-sdk-version:35 --runtime-arg -Xhidden-api-policy:enabled --runtime-arg -Xms64m --runtime-arg -Xmx512m --comments=app-version-name:1.6,app-version-code:9,art-version:340818082
+12-24 10:00:51.673  7187  7187 I dex2oat64: /apex/com.android.art/bin/dex2oat64 --output-vdex-fd=9 --class-loader-context=PCL[] --classpath-dir=/data/app/~~-gynxzfMUXYidGRDGuPUxw==/ly.emad.khana-rLx17pNtm-33eFmAa_V3qQ== --compiler-filter=verify --compilation-reason=install --compact-dex-level=none --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --comments=app-version-name:1.6,app-version-code:9,art-version:340818082
+12-24 10:00:51.838   534   587 I ArtService: Dexopt result: [packageName = ly.emad.khana] DexContainerFileDexoptResult{dexContainerFile=/data/app/~~-gynxzfMUXYidGRDGuPUxw==/ly.emad.khana-rLx17pNtm-33eFmAa_V3qQ==/base.apk, primaryAbi=true, abi=x86_64, actualCompilerFilter=verify, status=PERFORMED, dex2oatWallTimeMillis=190, dex2oatCpuTimeMillis=370, sizeBytes=161604, sizeBeforeBytes=0}
+12-24 10:00:51.839   534   587 V BackupManagerService: [UserID:0] restoreAtInstall pkg=ly.emad.khana token=d restoreSet=0
+12-24 10:00:51.851   534   846 I SdkSandboxManager: No SDKs used. Skipping SDK data reconcilation for CallingInfo{mUid=10198, mPackageName='ly.emad.khana, mAppProcessToken='null'}
+12-24 10:00:51.851  1097  1097 D CarrierSvcBindHelper: onPackageAdded: ly.emad.khana
+12-24 10:00:51.890  1097  1448 D ImsResolver: maybeAddedImsService, packageName: ly.emad.khana
+12-24 10:00:51.890   893   893 I SafetyLabelChangedBroadcastReceiver: received broadcast packageName: ly.emad.khana, current user: UserHandle{0}, packageChangeEvent: NEW_INSTALL, intent user: UserHandle{0}
+12-24 10:00:51.909  1097  1097 D CarrierSvcBindHelper: onPackageModified: ly.emad.khana
+12-24 10:00:51.918  1097  1448 D ImsResolver: maybeAddedImsService, packageName: ly.emad.khana
+12-24 10:00:51.966  1758  1758 I AiAiEcho: AppFetcherImplV2 updateApps package:[ly.emad.khana], userId:[0], reason:[package is added.].
+12-24 10:00:51.982  1758  1758 I AiAiEcho: AppFetcherImpl onPackageChanged ly.emad.khana.
+12-24 10:00:51.982  1758  6752 I AiAiEcho: AppIndexer Package:[ly.emad.khana] UserProfile:[0] Enabled:[true].
+12-24 10:00:51.982  1758  6752 I AiAiEcho: AppFetcherImplV2 updateApps package:[ly.emad.khana], userId:[0], reason:[package is updated.].
+12-24 10:00:52.560  5530  7014 I BlockstoreStorage: Clearing Blockstore Data for package ly.emad.khana [CONTEXT service_id=258 ]
+12-24 10:00:52.617  5444  7107 I ProximityAuth: [RecentAppsMediator] Package added: (user=UserHandle{0}) ly.emad.khana
+12-24 10:00:52.809   534   563 I ActivityManager: Force stopping ly.emad.khana appid=10198 user=-1: installPackageLI
+12-24 10:00:52.814   534   587 I PackageManager: Update package ly.emad.khana code path from /data/app/~~-gynxzfMUXYidGRDGuPUxw==/ly.emad.khana-rLx17pNtm-33eFmAa_V3qQ== to /data/app/~~cjYhVVRk8MYO_tUKnSqm7A==/ly.emad.khana-8LTYjf2y5bFP2_mWQ2VgqA==; Retain data and using new
+12-24 10:00:52.877  7184  7184 W ziparchive: Unable to open '/data/app/~~cjYhVVRk8MYO_tUKnSqm7A==/ly.emad.khana-8LTYjf2y5bFP2_mWQ2VgqA==/base.dm': No such file or directory
+12-24 10:00:52.877  7184  7184 W ziparchive: Unable to open '/data/app/~~cjYhVVRk8MYO_tUKnSqm7A==/ly.emad.khana-8LTYjf2y5bFP2_mWQ2VgqA==/base.dm': No such file or directory
+12-24 10:00:52.880  7184  7184 I artd    : Running dex2oat: /apex/com.android.art/bin/art_exec --drop-capabilities --set-task-profile=Dex2OatBootComplete --set-priority=background --keep-fds=7:8:9:10 -- /apex/com.android.art/bin/dex2oat64 --zip-fd=7 --zip-location=/data/app/~~cjYhVVRk8MYO_tUKnSqm7A==/ly.emad.khana-8LTYjf2y5bFP2_mWQ2VgqA==/base.apk --oat-fd=8 --oat-location=/data/app/~~cjYhVVRk8MYO_tUKnSqm7A==/ly.emad.khana-8LTYjf2y5bFP2_mWQ2VgqA==/oat/x86_64/base.odex --output-vdex-fd=9 --swap-fd=10 --class-loader-context=PCL[] --classpath-dir=/data/app/~~cjYhVVRk8MYO_tUKnSqm7A==/ly.emad.khana-8LTYjf2y5bFP2_mWQ2VgqA== --instruction-set=x86_64 --instruction-set-features=default --instruction-set-variant=x86_64 --compiler-filter=verify --compilation-reason=install --compact-dex-level=none --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --runtime-arg -Xtarget-sdk-version:35 --runtime-arg -Xhidden-api-policy:enabled --runtime-arg -Xms64m --runtime-arg -Xmx512m --comments=app-version-name:1.7,app-version-code:10,art-version:340818082
+12-24 10:00:52.880  7184  7184 I artd    : Opened FDs: 7:/data/app/~~cjYhVVRk8MYO_tUKnSqm7A==/ly.emad.khana-8LTYjf2y5bFP2_mWQ2VgqA==/base.apk 8:/data/app/~~cjYhVVRk8MYO_tUKnSqm7A==/ly.emad.khana-8LTYjf2y5bFP2_mWQ2VgqA==/oat/x86_64/base.odex.p9vWI0.tmp 9:/data/app/~~cjYhVVRk8MYO_tUKnSqm7A==/ly.emad.khana-8LTYjf2y5bFP2_mWQ2VgqA==/oat/x86_64/base.vdex.HihGtb.tmp 10:/data/app/~~cjYhVVRk8MYO_tUKnSqm7A==/ly.emad.khana-8LTYjf2y5bFP2_mWQ2VgqA==/oat/x86_64/base.odex.swap.lkV0Ti.tmp 
+12-24 10:00:52.932  7199  7199 W dex2oat64: /apex/com.android.art/bin/dex2oat64 --zip-fd=7 --zip-location=/data/app/~~cjYhVVRk8MYO_tUKnSqm7A==/ly.emad.khana-8LTYjf2y5bFP2_mWQ2VgqA==/base.apk --oat-fd=8 --oat-location=/data/app/~~cjYhVVRk8MYO_tUKnSqm7A==/ly.emad.khana-8LTYjf2y5bFP2_mWQ2VgqA==/oat/x86_64/base.odex --output-vdex-fd=9 --swap-fd=10 --class-loader-context=PCL[] --classpath-dir=/data/app/~~cjYhVVRk8MYO_tUKnSqm7A==/ly.emad.khana-8LTYjf2y5bFP2_mWQ2VgqA== --instruction-set=x86_64 --instruction-set-features=default --instruction-set-variant=x86_64 --compiler-filter=verify --compilation-reason=install --compact-dex-level=none --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --runtime-arg -Xtarget-sdk-version:35 --runtime-arg -Xhidden-api-policy:enabled --runtime-arg -Xms64m --runtime-arg -Xmx512m --comments=app-version-name:1.7,app-version-code:10,art-version:340818082
+12-24 10:00:52.933  7199  7199 I dex2oat64: /apex/com.android.art/bin/dex2oat64 --output-vdex-fd=9 --class-loader-context=PCL[] --classpath-dir=/data/app/~~cjYhVVRk8MYO_tUKnSqm7A==/ly.emad.khana-8LTYjf2y5bFP2_mWQ2VgqA== --compiler-filter=verify --compilation-reason=install --compact-dex-level=none --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --comments=app-version-name:1.7,app-version-code:10,art-version:340818082
+12-24 10:00:53.150   534   587 I ArtService: Dexopt result: [packageName = ly.emad.khana] DexContainerFileDexoptResult{dexContainerFile=/data/app/~~cjYhVVRk8MYO_tUKnSqm7A==/ly.emad.khana-8LTYjf2y5bFP2_mWQ2VgqA==/base.apk, primaryAbi=true, abi=x86_64, actualCompilerFilter=verify, status=PERFORMED, dex2oatWallTimeMillis=272, dex2oatCpuTimeMillis=510, sizeBytes=185112, sizeBeforeBytes=0}
+12-24 10:00:53.153   534   587 I ActivityManager: Force stopping ly.emad.khana appid=10198 user=0: pkg removed
+12-24 10:00:53.177   534   649 W PackageConfigPersister: App-specific configuration not found for packageName: ly.emad.khana and userId: 0
+12-24 10:00:53.196   534   846 I SdkSandboxManager: No SDKs used. Skipping SDK data reconcilation for CallingInfo{mUid=10198, mPackageName='ly.emad.khana, mAppProcessToken='null'}
+12-24 10:00:53.197  1097  1097 D CarrierSvcBindHelper: onPackageUpdateFinished: ly.emad.khana
+12-24 10:00:53.198  1097  1097 D CarrierSvcBindHelper: onPackageModified: ly.emad.khana
+12-24 10:00:53.199   893   893 I SafetyLabelChangedBroadcastReceiver: received broadcast packageName: ly.emad.khana, current user: UserHandle{0}, packageChangeEvent: UPDATE, intent user: UserHandle{0}
+12-24 10:00:53.200   534   534 I Telecom : CarModeTracker: Package ly.emad.khana is not tracked.: SSH.oR@AbA🔒
+12-24 10:00:53.205   534   534 W AlarmManager: Package ly.emad.khana, uid 10198 lost permission to set exact alarms!
+12-24 10:00:53.218  1097  1448 D ImsResolver: maybeAddedImsService, packageName: ly.emad.khana

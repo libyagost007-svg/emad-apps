@@ -1,3 +1,8 @@
 
-ly.emad.khana.WordRenderTest:...INSTRUMENTATION_RESULT: shortMsg=Process crashed.
-INSTRUMENTATION_CODE: 0
+ly.emad.khana.WordRenderTest:...............
+
+Time: 46.567
+
+OK (15 tests)
+
+

@@ -1,29 +1,30 @@
-[pic/nums.png] ai=false pages=1 unsure=3 unread=0 aiPages=0 note=null 14540ms 828KB
+[pic/nums.png] ai=false pages=1 unsure=3 unread=0 aiPages=0 note=null 17593ms 828KB
   كلام 99% أرقام 97%
-  الأرقام المرسومة: 35/44 ناقص=[555-0142, 7654321-091, 1, م.ش/88-2026, 45, 46-ب, 2026-12-01, 021-4567, 092-111-2233] زايد=[0654321-, 5582, م.ش/2026-88, 46, 45-ب, 0026-12-, 4267, 0922331-]
-[pic/invoice.png] ai=false pages=1 unsure=2 unread=0 aiPages=0 note=null 7108ms 724KB
+  الأرقام المرسومة: 42/44 ناقص=[1, م.ش/88-2026] زايد=[م.ش/2026-88]
+  أسطر فيها أكثر من رقم: 11/11 []
+[pic/invoice.png] ai=false pages=1 unsure=2 unread=0 aiPages=0 note=null 8262ms 724KB
   كلام 100% أرقام 100%
-[pic/letter2_photo.jpg] ai=false pages=1 unsure=0 unread=0 aiPages=0 note=null 9095ms 974KB
+[pic/letter2_photo.jpg] ai=false pages=1 unsure=0 unread=0 aiPages=0 note=null 9857ms 974KB
   كلام 100% أرقام 100%
-[pic/form.png, pic/invoice.png] ai=false pages=2 unsure=2 unread=0 aiPages=0 note=null 11631ms 898KB
-[pic/letter2_bad.jpg] ai=false pages=1 unsure=6 unread=1 aiPages=0 note=null 8969ms 694KB
+[pic/form.png, pic/invoice.png] ai=false pages=2 unsure=2 unread=0 aiPages=0 note=null 13817ms 898KB
+[pic/letter2_bad.jpg] ai=false pages=1 unsure=6 unread=1 aiPages=0 note=null 10776ms 694KB
   كلام 87% أرقام 75%
-[pic/letter2_bad.jpg] ai=true pages=1 unsure=15 unread=0 aiPages=1 note=null 12096ms 1245KB
-  أصفر: [Palm, Purchasing, Department, 1467, /ش.م, بعد, نهديكم, أكثر, نتمكن, نشكر, محمد, مدير, المقتريات, الملف, -, الحسابات]
+[pic/letter2_bad.jpg] ai=true pages=1 unsure=16 unread=0 aiPages=1 note=null 15312ms 1245KB
+  أصفر: [Palm, Purchasing, Department, قسم, 1467, /ش.م, بعد, نهديكم, أكثر, نتمكن, نشكر, محمد, مدير, المقتريات, الملف, -, قسم]
   كلام 98% أرقام 75%
-[pic/letter2_bad.jpg] ai=true pages=1 unsure=6 unread=1 aiPages=0 note=لا يوجد مفتاح جيمناي 9623ms 694KB
-[pic/letter2_bad.jpg] ai=true pages=1 unsure=6 unread=1 aiPages=0 note=انتهى الحد المجاني لجيمناي حاليًا. أكملت خانة العمل بدونه 10466ms 694KB
-[pic/letter2_bad.jpg] ai=true pages=1 unsure=6 unread=1 aiPages=0 note=مفتاح جيمناي غير صحيح أو ملغى 9796ms 694KB
-[pic/letter2_bad.jpg] ai=true pages=1 unsure=6 unread=1 aiPages=0 note=لا يوجد اتصال بالإنترنت. أكملت خانة العمل بدونه 9686ms 694KB
-[pic/letter2_bad.jpg] ai=true pages=1 unsure=6 unread=1 aiPages=0 note=وصل من جيمناي رد غير مفهوم. أكملت خانة العمل بدونه 9744ms 694KB
-[pic/letter2_bad.jpg] ai=true pages=1 unsure=6 unread=1 aiPages=0 note=وصل من جيمناي رد غير مفهوم. أكملت خانة العمل بدونه 9652ms 694KB
-[pic/letter2_bad.jpg] ai=true pages=1 unsure=6 unread=1 aiPages=0 note=وصل من جيمناي رد غير مفهوم. أكملت خانة العمل بدونه 9740ms 694KB
-[pic/letter2_bad.jpg] ai=true pages=1 unsure=6 unread=1 aiPages=0 note=لم يستجب جيمناي (503). أكملت خانة العمل بدونه 9652ms 694KB
-[pic/letter2_bad.jpg] ai=true pages=1 unsure=18 unread=0 aiPages=1 note=null 11426ms 690KB
+[pic/letter2_bad.jpg] ai=true pages=1 unsure=6 unread=1 aiPages=0 note=لا يوجد مفتاح جيمناي 11762ms 694KB
+[pic/letter2_bad.jpg] ai=true pages=1 unsure=6 unread=1 aiPages=0 note=انتهى الحد المجاني لجيمناي حاليًا. أكملت خانة العمل بدونه 11641ms 694KB
+[pic/letter2_bad.jpg] ai=true pages=1 unsure=6 unread=1 aiPages=0 note=مفتاح جيمناي غير صحيح أو ملغى 11672ms 694KB
+[pic/letter2_bad.jpg] ai=true pages=1 unsure=6 unread=1 aiPages=0 note=لا يوجد اتصال بالإنترنت. أكملت خانة العمل بدونه 11505ms 694KB
+[pic/letter2_bad.jpg] ai=true pages=1 unsure=6 unread=1 aiPages=0 note=وصل من جيمناي رد غير مفهوم. أكملت خانة العمل بدونه 11525ms 694KB
+[pic/letter2_bad.jpg] ai=true pages=1 unsure=6 unread=1 aiPages=0 note=وصل من جيمناي رد غير مفهوم. أكملت خانة العمل بدونه 11628ms 694KB
+[pic/letter2_bad.jpg] ai=true pages=1 unsure=6 unread=1 aiPages=0 note=وصل من جيمناي رد غير مفهوم. أكملت خانة العمل بدونه 11548ms 694KB
+[pic/letter2_bad.jpg] ai=true pages=1 unsure=6 unread=1 aiPages=0 note=لم يستجب جيمناي (503). أكملت خانة العمل بدونه 11624ms 694KB
+[pic/letter2_bad.jpg] ai=true pages=1 unsure=18 unread=0 aiPages=1 note=null 13863ms 690KB
   كلام 87% أرقام 75%
-[pdf/scanmix.pdf] ai=false pages=2 unsure=4 unread=0 aiPages=0 note=null 8851ms 1237KB
+[pdf/scanmix.pdf] ai=false pages=2 unsure=4 unread=0 aiPages=0 note=null 10731ms 1237KB
   [الساعة 10:30 صباحًا، علمًا بأن عدد المقاعد لا يتجاوز 25 مقعدًا، وأن الرسوم 1,250.50 دينارًا (تشمل, الأدوات)., لا ُقبل الطلبات الناقصة، ولا الأولى قبل اكتمال الأوراق: والإلغاء خلال 7 أيام مجاني %100 وبعدها يُخصم, %15 من القيمة., أولا: البرنامج (الأسبوع الأول), -1 تعريف بأنواع الخطوط: النسخ والرقعة والثلث., -2 تمارين يومية على الحروف المفردة، ثم المتصلة., -3 قراءة في كتاب «أسرار الحروف» للمؤلف سالم المختار., يُرجى الا الالتزام بالمواعيد المحددة, Contact: Khaled Office, Tel. 555-0142, Fax 555-0143 (ext. 12), للاستفسار عن برنامج 2021 Excel أو Word يرجى الاتصال بالمدرب على الرقم 0142-555, المساحة 25120]
-[pdf/mixed.pdf] ai=false pages=3 unsure=0 unread=0 aiPages=0 note=null 440ms 149KB
-[pdf/nomap.pdf] ai=false pages=3 unsure=10 unread=0 aiPages=0 note=null 14905ms 738KB
-[pdf/userpw.pdf] ai=false pages=1 unsure=0 unread=0 aiPages=0 note=null 748ms 679KB
-  الإلغاء وقف بعد 42ms
+[pdf/mixed.pdf] ai=false pages=3 unsure=0 unread=0 aiPages=0 note=null 588ms 149KB
+[pdf/nomap.pdf] ai=false pages=3 unsure=10 unread=0 aiPages=0 note=null 18295ms 738KB
+[pdf/userpw.pdf] ai=false pages=1 unsure=0 unread=0 aiPages=0 note=null 881ms 679KB
+  الإلغاء وقف بعد 179ms

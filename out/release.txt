@@ -1,7 +1,7 @@
-12-24 09:38:19.710  6029  6050 E W2P     : W2P OK 2 [(Arial, Liberation Sans)]
-12-24 09:38:28.910  6029  6050 E W2P     : W2P PIC 1 unsure=2
-12-24 09:38:29.091  6029  6050 E W2P     : W2P PDF 3
-12-24 09:38:29.091  6029  6050 E W2P     : W2P END
+12-24 09:58:55.020  7123  7145 E W2P     : W2P OK 2 [(Arial, Liberation Sans)]
+12-24 09:59:03.175  7123  7145 E W2P     : W2P PIC 1 unsure=2
+12-24 09:59:03.355  7123  7145 E W2P     : W2P PDF 3
+12-24 09:59:03.355  7123  7145 E W2P     : W2P END
 + echo '== في الخلفية بعد التحويل'
 == في الخلفية بعد التحويل
 + adb shell top -b -n 1 -o %CPU,ARGS
