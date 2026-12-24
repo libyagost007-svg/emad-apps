@@ -1,0 +1,13 @@
+name: marsam-lab
+on: { push: { branches: [marsam-lab] } }
+permissions: { contents: write }
+concurrency: { group: marsam-lab, cancel-in-progress: true }
+jobs:
+  models:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env: { GH_TOKEN: "${{ github.token }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q onnx onnxruntime numpy && bash lab/models.sh
+      - run: bash lab/push.sh models o
