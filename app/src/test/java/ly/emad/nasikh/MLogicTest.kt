@@ -98,6 +98,24 @@ class MLogicTest {
         val n = MLogic.parseRow(listOf("Omar Example Senior وهذا نص طويل بلا أي فاصل بين أجزائه أبدًا"))!!
         assertEquals("Omar Example Senior", n.sender); assertTrue(n.preview.startsWith("وهذا نص طويل"))
     }
+    /** أنماط أوتلوك 5.2649 من فيديو عماد مع 1.4.1 (الأسماء والنصوص مخترعة). */
+    @Test fun outlook526StateWords() {
+        val a = MLogic.parseRow(listOf("Huda Example، رسالة غير مقروءة، طلب تخويل، نرجو التخويل اليوم، أمس"))!!
+        assertEquals("طلب تخويل", a.subject); assertTrue(a.unread); assertEquals("نرجو التخويل اليوم", a.preview); assertEquals("أمس", a.time)
+        val b = MLogic.parseRow(listOf("Omar Example، يحتوي على مرفق، تقرير الخزينة، مرفق التقرير اليومي، أمس"))!!
+        assertEquals("تقرير الخزينة", b.subject); assertTrue(b.attach); assertFalse(b.unread)
+        val c = MLogic.parseRow(listOf("Sara Example، رسالة غير مقروءة، يحتوي على مرفق، اجتماع، التفاصيل في المرفق، 9:05 ص"))!!
+        assertEquals("اجتماع", c.subject); assertTrue(c.unread); assertTrue(c.attach)
+        val d = MLogic.parseRow(listOf("Huda Example، طلب تخويل، هناك تفاعل like في هذه المحادثة السادة مدراء الفروع، أمس"))!!
+        assertEquals("طلب تخويل", d.subject); assertEquals("السادة مدراء الفروع", d.preview)
+    }
+    @Test fun outlook526MessageHead() {
+        val (h, b) = MLogic.splitHead(listOf("Team Example, team.example@alwaha.test", "Team Example", "1 من تفاعل إعجاب", "1", "السادة / مدراء الفروع", "تحية طيبة"), "Huda Example")
+        assertEquals("Team Example", h.to); assertEquals(listOf("السادة / مدراء الفروع", "تحية طيبة"), b)
+        // رقم في النص بعد ما يبدا ما يتشالش
+        val (_, b2) = MLogic.splitHead(listOf("السادة", "1", "شكرًا"), "Huda Example")
+        assertEquals(listOf("السادة", "1", "شكرًا"), b2)
+    }
     @Test fun messageHead() {
         val (h, b) = MLogic.splitHead(listOf("Huda Example <huda.example@alwaha.test>", "إلى: Emad Example، Omar Example", "نسخة: Sara Example", "السادة،", "نرجو التخويل."), "Huda Example")
         assertEquals("huda.example@alwaha.test", h.from); assertEquals("Emad Example، Omar Example", h.to); assertEquals("Sara Example", h.cc)

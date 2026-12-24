@@ -2,6 +2,8 @@
 <!-- نفس معرّفات أوتلوك أندرويد، باش الأوتلوك التجريبي يشبهه -->
 <resources>
     <item name="send" type="id" />
+    <item name="full_compose_send" type="id" />
+    <item name="compose_header" type="id" />
     <item name="snackbar_action" type="id" />
     <item name="account_button" type="id" />
     <item name="fabmenuview_primary_button" type="id" />

@@ -48,8 +48,13 @@ class FakeCompose : Activity() {
         val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         bar.addView(ImageButton(this).apply { contentDescription = "إغلاق"; setImageResource(android.R.drawable.ic_menu_close_clear_cancel); setOnClickListener { leave() } })
         bar.addView(TextView(this).apply { this.text = i.getStringExtra("title") ?: "رسالة جديدة"; textSize = 18f }, LinearLayout.LayoutParams(0, -2, 1f))
-        if (button) bar.addView(Button(this).apply { id = R.id.send; this.text = "إرسال"; contentDescription = "إرسال"; setOnClickListener { send() } })
+        val collapsed = i.getBooleanExtra("collapsed", false)
+        if (button) bar.addView(Button(this).apply { id = if (collapsed) R.id.full_compose_send else R.id.send; this.text = "إرسال"; contentDescription = "إرسال"; setOnClickListener { send() } })
         root.addView(bar)
+        // الرد في أوتلوك 5.2649: ملخص المستلمين بدل الخانات (ينضغط يفتحهم)
+        val summary = TextView(this).apply { id = R.id.compose_header; isClickable = true; visibility = if (collapsed) View.VISIBLE else View.GONE
+            this.text = "إلى: " + (to + cc).joinToString("، ") { FakeData.byMail(it).name } }
+        root.addView(summary)
         from?.let { root.addView(TextView(this).apply { this.text = "من: $it" }) }
 
         val ccBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = if (cc.isEmpty()) View.GONE else View.VISIBLE }
@@ -70,14 +75,24 @@ class FakeCompose : Activity() {
             if (expander) r.addView(ImageButton(this).apply { contentDescription = "إظهار نسخة ونسخة مخفية"; setImageResource(android.R.drawable.arrow_down_float); setOnClickListener { ccBox.visibility = View.VISIBLE } })
             parent.addView(r)
         }
-        row("to", "إلى", root, true)
-        root.addView(ccBox); row("cc", "نسخة", ccBox, false); row("bcc", "مخفية", ccBox, false)
+        val heads = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = if (collapsed) View.GONE else View.VISIBLE }
+        root.addView(heads)
+        row("to", "إلى", heads, true)
+        heads.addView(ccBox); row("cc", "نسخة", ccBox, false); row("bcc", "مخفية", ccBox, false)
+        summary.setOnClickListener { summary.visibility = View.GONE; heads.visibility = View.VISIBLE; subject.visibility = View.VISIBLE }
         edits = es
         sugg = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         root.addView(sugg)
-        subject = EditText(this).apply { hint = "الموضوع"; setText(subj) }; root.addView(subject)
+        subject = EditText(this).apply { hint = "الموضوع"; setText(subj); visibility = if (collapsed) View.GONE else View.VISIBLE }; root.addView(subject)
         body = EditText(this).apply { hint = "النص"; minLines = 4; setText(text) }
         root.addView(body)
+        if (collapsed) {
+            // «المزيد» تحت (كيف شريط أدوات الكتابة في أوتلوك): يفتح قايمة جدولة الإرسال والأهمية…
+            val sheet = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE; setBackgroundColor(Color.rgb(240, 240, 240)) }
+            listOf("إعادة ترتيب", "جدولة الإرسال", "الأهمية", "خيارات الرسائل").forEach { t -> sheet.addView(TextView(this).apply { this.text = t; isClickable = true; setPadding(20, 16, 20, 16) }) }
+            root.addView(Button(this).apply { this.text = "المزيد"; contentDescription = "المزيد"; setOnClickListener { moreOpened++; sheet.visibility = View.VISIBLE } })
+            root.addView(sheet)
+        }
         root.addView(TextView(this).apply { this.text = "Emad Example · توقيع أوتلوك"; setTextColor(Color.GRAY) })
         to.forEach { add("to", FakeData.byMail(it)) }; cc.forEach { add("cc", FakeData.byMail(it)) }
         setContentView(ScrollView(this).apply { addView(root) })
@@ -136,11 +151,13 @@ class FakeCompose : Activity() {
         @Volatile var last: Got? = null
         @Volatile var sentGot: Got? = null
         @Volatile var opened = 0
+        /** مرات فتح «المزيد» في شاشة الكتابة (مِرسال ما لازمش يفتحها). */
+        @Volatile var moreOpened = 0
         @Volatile var sent = 0
         @Volatile var drafts = 0
         @Volatile var discarded = 0
         @Volatile var from: String? = null
         @Volatile var button = true
-        fun reset() { last = null; sentGot = null; opened = 0; sent = 0; drafts = 0; discarded = 0; from = null; button = true }
+        fun reset() { last = null; sentGot = null; opened = 0; sent = 0; drafts = 0; discarded = 0; from = null; button = true; moreOpened = 0 }
     }
 }

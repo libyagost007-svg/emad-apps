@@ -44,8 +44,13 @@ object FakeData {
     @Volatile var stateSep: String? = null
     /** الرسالة المفتوحة مرسومة بلا نص (لو أوتلوك ما يعطيش نص الرسالة). */
     @Volatile var blankBody = false
+    /** أنماط أوتلوك 5.2649 في فيديو عماد (1.4.1): كلمات الحالة («رسالة غير مقروءة»، «يحتوي على مرفق») أجزاء في السطر قبل الموضوع،
+     *  المقتطف ممكن يبدا بـ«هناك تفاعل like في هذه المحادثة»، وأول نص الرسالة المفتوحة: المستلم (اسم، إيميل)، اسمه، «1 من تفاعل إعجاب»، «1». */
+    @Volatile var o526 = false
+    /** الرد في أوتلوك 5.2649: شاشة كتابة بلا خانة «إلى» ولا موضوع (ملخص المستلمين فوق)، وزر الإرسال full_compose_send، و«المزيد» تحت. */
+    @Volatile var collapsedReply = false
     fun reset() {
-        msgs.clear(); slowMs = 0; merged = false; blank = false; sensitive = false; stateSep = null; blankBody = false
+        msgs.clear(); slowMs = 0; merged = false; blank = false; sensitive = false; stateSep = null; blankBody = false; o526 = false; collapsedReply = false
         val me = P("Emad Example", "emad.example@alwaha.test")
         for (k in 0 until 30) {
             val f = dir[k % dir.size]
@@ -85,7 +90,9 @@ class FakeInbox : Activity() {
                 val pt = android.graphics.Paint().apply { textSize = 34f; color = Color.BLACK }
                 override fun onDraw(cv: android.graphics.Canvas) { cv.drawText(m.from.name, 24f, 44f, pt); cv.drawText(m.subject, 24f, 90f, pt); cv.drawText(m.time, 24f, 136f, pt) }
             }.apply { minimumHeight = 200; layoutParams = android.widget.AbsListView.LayoutParams(-1, 200)
-                stateDescription = listOfNotNull(if (m.unread) "غير مقروءة" else null, m.from.name, m.subject, m.body.lines().first(), m.time).joinToString(sep) } }
+                stateDescription = if (FakeData.o526) listOfNotNull(m.from.name, if (m.unread) "رسالة غير مقروءة" else null, if (m.id % 3 == 0) "يحتوي على مرفق" else null, m.subject,
+                        (if (m.id == 0) "هناك تفاعل like في هذه المحادثة " else "") + m.body.lines().first(), m.time).joinToString(sep)
+                    else listOfNotNull(if (m.unread) "غير مقروءة" else null, m.from.name, m.subject, m.body.lines().first(), m.time).joinToString(sep) } }
             if (FakeData.blank) return object : View(this@FakeInbox) {
                 val pt = android.graphics.Paint().apply { textSize = 34f; color = Color.BLACK }
                 override fun onDraw(cv: android.graphics.Canvas) { cv.drawText(m.from.name, 24f, 44f, pt); cv.drawText(m.subject, 24f, 90f, pt); cv.drawText(m.time, 24f, 136f, pt) }
@@ -168,9 +175,15 @@ class FakeMessage : Activity() {
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(24, 80, 24, 24); setBackgroundColor(Color.WHITE) }
         col.addView(ImageButton(this).apply { contentDescription = "الانتقال لأعلى"; setImageResource(android.R.drawable.ic_menu_revert); setOnClickListener { finish() } })
         col.addView(TextView(this).apply { text = m.subject; textSize = 20f })
-        col.addView(TextView(this).apply { text = m.from.name + " <" + m.from.mail + ">" })
-        col.addView(TextView(this).apply { text = "إلى: " + m.to.joinToString("، ") { it.name } })
-        if (m.cc.isNotEmpty()) col.addView(TextView(this).apply { text = "نسخة: " + m.cc.joinToString("، ") { it.name } })
+        if (FakeData.o526) {
+            // كيف تلفون عماد: المستلم «اسم، إيميل» ثم اسمه، وعدد التفاعلات، قبل نص الرسالة
+            val t0 = m.to.first()
+            listOf("${t0.name}, ${t0.mail}", t0.name, "1 من تفاعل إعجاب", "1").forEach { l -> col.addView(TextView(this).apply { text = l }) }
+        } else {
+            col.addView(TextView(this).apply { text = m.from.name + " <" + m.from.mail + ">" })
+            col.addView(TextView(this).apply { text = "إلى: " + m.to.joinToString("، ") { it.name } })
+            if (m.cc.isNotEmpty()) col.addView(TextView(this).apply { text = "نسخة: " + m.cc.joinToString("، ") { it.name } })
+        }
         if (FakeData.blankBody) col.addView(object : View(this) {
             val pt = android.graphics.Paint().apply { textSize = 40f; color = Color.BLACK }
             override fun onDraw(cv: android.graphics.Canvas) { m.body.lines().forEachIndexed { i, l -> cv.drawText(l, 24f, 50f + i * 54f, pt) } }
@@ -183,7 +196,8 @@ class FakeMessage : Activity() {
             val cc = if (mode == "all") (m.to + m.cc).map { it.mail }.filter { it != me && it != m.from.mail } else emptyList()
             val subj = (if (mode == "fwd") "إعادة توجيه: " else "رد: ") + m.subject
             startActivity(Intent(this, FakeCompose::class.java).putExtra(Intent.EXTRA_EMAIL, to.toTypedArray()).putExtra(Intent.EXTRA_CC, cc.toTypedArray())
-                .putExtra(Intent.EXTRA_SUBJECT, subj).putExtra(Intent.EXTRA_TEXT, "\n\n-----\nمن: ${m.from.name}\n${m.body}").putExtra("title", subj))
+                .putExtra(Intent.EXTRA_SUBJECT, subj).putExtra(Intent.EXTRA_TEXT, "\n\n-----\nمن: ${m.from.name}\n${m.body}").putExtra("title", subj)
+                .putExtra("collapsed", FakeData.collapsedReply && mode != "fwd"))
         }
         btns.addView(Button(this).apply { text = "رد"; setOnClickListener { go("one") } })
         btns.addView(Button(this).apply { text = "الرد على الكل"; setOnClickListener { go("all") } })

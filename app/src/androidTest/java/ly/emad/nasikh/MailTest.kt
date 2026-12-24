@@ -249,6 +249,42 @@ class MailTest : Base() {
         until(10000, "الغطاء ما انشالش") { !Mail.on && !Overlay.shown }
     }
 
+    /** أنماط أوتلوك 5.2649 من فيديو عماد مع 1.4.1: كلمات الحالة ما تجيش موضوع، والمقتطف بلا «هناك تفاعل»، والمستلمين والتفاعلات مش في النص. */
+    @Test fun m27_outlook526Patterns() {
+        service(true); fresh(); FakeData.stateSep = "، "; FakeData.o526 = true; tap("البريد")
+        until(25000, "الوارد") { Mail.on && Mail.rows.size >= 5 && Mail.busy == null }; shot("o526_inbox")
+        val bad = listOf("رسالة غير مقروءة", "يحتوي على مرفق", "هناك تفاعل")
+        for (r in Mail.rows) for (b in bad) { assertFalse("«$b» في الموضوع: ${r.subject}", r.subject.contains(b)); assertFalse("«$b» في المقتطف: ${r.preview}", r.preview.contains(b)) }
+        val first = Mail.rows.first { it.subject == "تخويل الحركات" }; assertTrue("غير مقروءة", first.unread); assertTrue("مرفق", first.attach)
+        assertTrue("المقتطف بعد التفاعل", first.preview.startsWith("السادة مدراء الفروع"))
+        assertEquals("عدد غير المقروءة", 3, Mail.rows.count { it.unread })
+        tap("رسالة من Amal Example: تخويل الحركات"); until(15000, "الرسالة ما انفتحتش") { Mail.scr == Mail.S.READ && Mail.lines.isNotEmpty() }
+        Thread.sleep(500); shot("o526_read")
+        assertEquals("أول النص هو نص الرسالة", "السادة مدراء الفروع،", Mail.lines.first())
+        assertTrue("المستلم في البطاقة", Mail.head.to.isNotEmpty())
+        assertTrue("التفاعلات مش في النص", Mail.lines.none { it.contains("تفاعل") || it.trim() == "1" })
+        tap("أغلق البريد"); gone("✕")
+    }
+    /** الرد في أوتلوك 5.2649 يفتح شاشة كتابة بلا «إلى» ولا موضوع: مِرسال يتعرّف عليها، وما يفتحش «المزيد». */
+    @Test fun m28_replyAllCollapsedCompose() {
+        service(true); fresh(); FakeData.stateSep = "، "; FakeData.collapsedReply = true; tap("البريد")
+        until(25000, "الوارد") { Mail.on && Mail.rows.size >= 5 && Mail.busy == null }
+        tap("رسالة من Amal Example: تخويل الحركات"); until(15000, "الرسالة") { Mail.scr == Mail.S.READ && Mail.busy == null }
+        dev.findObject(androidx.test.uiautomator.By.text("رد على الكل").pkg(c.packageName)).click(); until(15000, "الرد على الكل ما انفتحش: ${Mail.problem}") { Mail.scr == Mail.S.COMPOSE && Mail.busy == null }
+        Thread.sleep(500); shot("reply_collapsed")
+        assertEquals("ما يفتحش «المزيد»", 0, FakeCompose.moreOpened); assertNull(Mail.problem)
+        assertTrue("المستلمين من ملخص أوتلوك", Mail.to.isNotEmpty())
+        ins.runOnMainSync { Mail.end(c, null, quiet = true) }; until(10000, "الغطاء") { !Mail.on && !Overlay.shown }
+    }
+    @Test fun m29_replyCollapsedCompose() {
+        service(true); fresh(); FakeData.stateSep = "، "; FakeData.collapsedReply = true; tap("البريد")
+        until(25000, "الوارد") { Mail.on && Mail.rows.size >= 5 && Mail.busy == null }
+        tap("رسالة من Amal Example: تخويل الحركات"); until(15000, "الرسالة") { Mail.scr == Mail.S.READ && Mail.busy == null }
+        dev.findObject(androidx.test.uiautomator.By.text("رد").pkg(c.packageName)).click(); until(15000, "الرد ما انفتحش: ${Mail.problem}") { Mail.scr == Mail.S.COMPOSE && Mail.busy == null }
+        assertEquals("ما يفتحش «المزيد»", 0, FakeCompose.moreOpened); assertNull(Mail.problem)
+        ins.runOnMainSync { Mail.end(c, null, quiet = true) }; until(10000, "الغطاء") { !Mail.on && !Overlay.shown }
+    }
+
     @Test fun m11_serviceOffShowsSetup() {
         service(false); fresh(); tap("البريد"); Thread.sleep(800); shot("setup")
         assertTrue(has("فعّل مِرسال في إمكانية الوصول")); assertFalse(Mail.on)
