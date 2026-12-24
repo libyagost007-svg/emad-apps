@@ -38,13 +38,12 @@ final class Ui {
     static int dpi(Context c, float v) { return Math.round(dp(c, v)); }
 
     static TextView text(Context c, CharSequence s, float sp, Typeface tf, int color) {
-        TextView t = new TextView(c);
+        TextView t = new ly.emad.roam.Txt(c);
         t.setText(s);
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
         t.setTypeface(tf);
         t.setTextColor(color);
         t.setGravity(Gravity.START);
-        t.setIncludeFontPadding(false);
         t.setLineSpacing(0, 1.15f);
         return t;
     }

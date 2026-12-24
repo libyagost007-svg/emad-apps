@@ -1035,7 +1035,8 @@ public class RasedDeviceTest {
             // المدار: قائمة خدماته غير
             click(s, "svc.line.s2");
             click(s, "svc.group.0");
-            assertNotNull(find(s, "svc.الحصة الحالية"));
+            assertNotNull(find(s, "svc.قائمة الإنترنت"));
+            assertNull("*000*0# انشال", find(s, "svc.الحصة الحالية"));
             assertNull(find(s, "svc.نقاطي"));
             shot("30-madar-services");
         }
@@ -1372,6 +1373,16 @@ public class RasedDeviceTest {
     }
 
     /** صورة الشاشة (مصغّرة) تنكتب في ملخص التجارب باش تنقارن بالمعاينة. */
+    /** آخر الطلبات: «قبل/الشركة/بعد» بالملي ثانية لكل كود. */
+    static String stepsText() {
+        StringBuilder b = new StringBuilder();
+        synchronized (Ussd.steps) {
+            int from = Math.max(0, Ussd.steps.size() - 6);
+            for (int i = from; i < Ussd.steps.size(); i++) b.append(i > from ? " ، " : "").append(java.util.Arrays.toString(Ussd.steps.get(i)));
+        }
+        return b.toString();
+    }
+
     static void shotToLog(String name) {
         try {
             android.graphics.Bitmap b = ui.takeScreenshot();
@@ -1427,7 +1438,7 @@ public class RasedDeviceTest {
                 assertTrue(pr.totalMs > 0 && pr.opMs > 0 && pr.opMs <= pr.totalMs);
                 long ours = pr.totalMs - pr.opMs;
                 note("قراءة ليبيانا (3 أكواد، نافذة الشركة المقلّدة): الكل " + pr.totalMs + "ms · الشركة " + pr.opMs + "ms · إدارة " + ours
-                        + "ms · فواصل كل كود " + Ussd.steps);
+                        + "ms · فواصل كل كود " + stepsText());
                 // 1.0 كان يستنى 1.5 ثانية ثابتة بعد كل كود (4.5 ثانية لثلاث أكواد) غير الباقي
                 assertTrue("وقتنا كبير: " + ours + "ms", ours < 3500);
                 SystemClock.sleep(2500);

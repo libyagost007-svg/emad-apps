@@ -401,7 +401,7 @@ public class RasedActivity extends Activity {
         boolean justDone = pr != null && !running && pr.ok && now - pr.doneAt < 3000;
         LinearLayout b = box(Lines.isRoamingPick(this, l));
         b.setTag("line." + l.key());
-        b.setPadding(dp(16), dp(14), dp(16), dp(14));
+        b.setPadding(dp(16), dp(11), dp(16), dp(12));
         LinearLayout top = Ui.row(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout nm = Ui.col(this);
@@ -469,7 +469,7 @@ public class RasedActivity extends Activity {
         LinearLayout bc = Ui.col(this);
         bc.addView(Ui.text(this, "الرصيد", 12, Ui.med, Ui.SUB));
         TextView bal = s.r.balance == null ? Ui.text(this, missing(s), 15, Ui.bold, Ui.MUTE)
-                : Ui.num(this, Alerts.money(s.r.balance) + (l.foreign() ? "" : " د.ل"), 26, Ui.GOLD);
+                : Ui.text(this, (s.r.balance < 0 ? Ui.ltr(Alerts.money(s.r.balance)) : Alerts.money(s.r.balance)) + (l.foreign() ? "" : " د.ل"), 26, Ui.bold, Ui.GOLD);
         bal.setTag("line.balance." + l.key());
         bc.addView(bal);
         vals.addView(bc, Ui.lp(0, -2, 1));
@@ -484,7 +484,7 @@ public class RasedActivity extends Activity {
         dv.setTag("line.data." + l.key());
         dc.addView(dv);
         vals.addView(dc, Ui.lp(0, -2, 1));
-        b.addView(vals, Ui.margins(this, -1, -2, 0, 10, 0, 0));
+        b.addView(vals, Ui.margins(this, -1, -2, 0, 7, 0, 0));
         if (!s.pkgs.isEmpty()) packages(b, l, s);
         else if (s.r.dataMb != null) b.addView(bar(total > 0 ? s.r.dataMb / total : 1), Ui.margins(this, -1, dp(8), 0, 10, 0, 2));
 
@@ -499,7 +499,7 @@ public class RasedActivity extends Activity {
         TextView uc = Ui.text(this, used, 11, Ui.bold, 0xFFC79A3E);
         uc.setTag("line.codes." + l.key());
         foot.addView(uc);
-        b.addView(foot, Ui.margins(this, -1, -2, 0, 8, 0, 0));
+        b.addView(foot, Ui.margins(this, -1, -2, 0, 5, 0, 0));
         if (!s.error.isEmpty()) {
             // الخطأ بكلام واضح، وآخر قراءة تقعد بوقتها
             String e = s.error + (s.at > 0 && Ussd.stops(s.error) ? " · آخر قراءة " + ago(s.at) : "");

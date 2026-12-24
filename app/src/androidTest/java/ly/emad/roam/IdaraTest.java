@@ -649,4 +649,42 @@ public class IdaraTest {
         SystemClock.sleep(2500);
         assertFalse(ly.emad.subat.MonitorService.running);
     }
+
+    /**
+     * الهمزة والنقاط فوق أول سطر ما تنقصش في أي شاشة (خط تجوال أقصر منها، و«يقرأ» كانت تبان «يقرا»):
+     * كل Ui.text في الأجزاء الأربعة يرسم النص كامل، والصف الأول من الصورة فاضي.
+     */
+    @Test(timeout = 60000) public void t47_hamzaNotCutInAnyPart() throws Exception {
+        String[] parts = {"ly.emad.roam.Ui", "ly.emad.roam.rased.Ui", "ly.emad.subat.Ui", "ly.emad.munazzif.Ui"};
+        List<String> bad = new ArrayList<>();
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            try {
+                for (String cn : parts) {
+                    Class<?> k = Class.forName(cn);
+                    java.lang.reflect.Method init = k.getDeclaredMethod("init", Context.class);
+                    init.setAccessible(true);
+                    init.invoke(null, ctx);
+                    for (String fn : new String[]{"bold", "med", "reg"}) {
+                        java.lang.reflect.Field f = k.getDeclaredField(fn);
+                        f.setAccessible(true);
+                        android.graphics.Typeface tf = (android.graphics.Typeface) f.get(null);
+                        java.lang.reflect.Method text = k.getDeclaredMethod("text", Context.class, CharSequence.class, float.class, android.graphics.Typeface.class, int.class);
+                        text.setAccessible(true);
+                        for (float sp : new float[]{12, 20, 30}) {
+                            TextView t = (TextView) text.invoke(null, ctx, "يقرأ أإآ ئؤ ثـ", sp, tf, 0xFF000000);
+                            t.measure(View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+                            t.layout(0, 0, t.getMeasuredWidth(), t.getMeasuredHeight());
+                            android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(Math.max(1, t.getWidth()), Math.max(1, t.getHeight()), android.graphics.Bitmap.Config.ARGB_8888);
+                            t.draw(new android.graphics.Canvas(b));
+                            int top = -1;
+                            for (int y = 0; y < b.getHeight() && top < 0; y++)
+                                for (int x = 0; x < b.getWidth(); x++) if (android.graphics.Color.alpha(b.getPixel(x, y)) > 40) { top = y; break; }
+                            if (top <= 0) bad.add(cn + "." + fn + " " + sp + "sp: أعلى حبر في الصف " + top + " من " + b.getHeight());
+                        }
+                    }
+                }
+            } catch (Exception e) { bad.add(e.toString()); }
+        });
+        assertTrue(String.join("\n", bad), bad.isEmpty());
+    }
 }

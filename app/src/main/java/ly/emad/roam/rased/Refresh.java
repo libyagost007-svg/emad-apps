@@ -244,7 +244,8 @@ final class Refresh {
             return;
         }
         String code = picks.isEmpty() ? root : Ussd.chained(root, picks);
-        if (Codes.forbidden(code)) { s.error = Ussd.MENU_NEEDS_WIN; cb.ok(false); return; }
+        // كود ممنوع ما ينطلبش كرقم واحد أبدًا (في نافذة الشركة نطلبوا الأصل ونكتبوا الخيار)
+        if (Codes.forbidden(code) && !(Ussd.dialing(c) && !picks.isEmpty())) { s.error = Ussd.MENU_NEEDS_WIN; cb.ok(false); return; }
         Progress p = progress.get(l.key());
         if (p != null && p.running() && !code.equals(p.code)) { p.code = code; tell(); }
         if (!picks.isEmpty() && Ussd.dialing(c)) {
