@@ -39,8 +39,8 @@ final class Menu {
             "شحن", "تعبئة", "تعبيه", "عبي", "عبّي", "تحويل", "حول", "حوّل", "سلف", "سلفة", "سلفني", "في وقته",
             "اشتراك", "اشترك", "تفعيل", "فعّل ", "إيقاف", "ايقاف", "الغاء", "إلغاء", "شراء", "اشتري", "شري",
             "تمديد", "مدد", "هدية", "اهدي", "أهدي", "لغيرك", "تبرع", "طوارئ", "ماتوقفش", "سداد", "دفع", "ادفع",
-            "تغيير", "غير ", "تجديد", "جدد", "طلب", "اطلب", "حجز", "كلمني", "رنات", "نغمة",
-            "recharge", "top up", "topup", "transfer", "subscribe", "activate", "buy", "loan", "renew", "cancel"};
+            "تغيير", "غير ", "ترقية", "ترقيه", "تجديد", "جدد", "طلب", "اطلب", "حجز", "كلمني", "رنات", "نغمة",
+            "recharge", "top up", "topup", "transfer", "subscribe", "activate", "buy", "loan", "renew", "upgrade", "cancel"};
 
     /** خيارات ما فيها رقم نبوه أبدًا: اللغة، الرجوع، القائمة الرئيسية. */
     private static final String[] NEVER = {"اللغة", "لغة", "language", "langue", "رجوع", "عودة", "ارجع", "back", "previous",
@@ -81,14 +81,28 @@ final class Menu {
         return p;
     }
 
-    /** رقم الخيار اللي نطلبوه، ولا -1 لو ما فيش خيار استعلام مناسب. */
-    static int pick(List<Opt> opts, int kind) {
-        int best = -1, bestScore = 0;
+    /** الخيار اللي نطلبوه، ولا null لو ما فيش خيار استعلام مناسب. رقمه ممكن يكون 0 (المدار *000#: «0:الحصة الحالية»). */
+    static Opt best(List<Opt> opts, int kind) {
+        Opt best = null;
+        int bestScore = 0;
         for (Opt o : opts) {
             int sc = score(o.label, kind);
-            if (sc > bestScore) { bestScore = sc; best = o.n; }
+            if (sc > bestScore) { bestScore = sc; best = o; }
         }
         return best;
+    }
+
+    /** رقم الخيار اللي نطلبوه، ولا -1 لو ما فيش خيار استعلام مناسب (0 خيار عادي). */
+    static int pick(List<Opt> opts, int kind) {
+        Opt o = best(opts, kind);
+        return o == null ? -1 : o.n;
+    }
+
+    /** خيارات قائمة «للاستفسار عن…» اللي نسألوا عليها: كلها إلا الرجوع واللغة وأمثالهم. */
+    static List<Opt> inquiries(String text) {
+        List<Opt> out = new ArrayList<>();
+        for (Opt o : options(text)) if (!never(o.label)) out.add(o);
+        return out;
     }
 
     /** *121# + 2 = *121*2# ، *140*4# + 2 = *140*4*2#. */

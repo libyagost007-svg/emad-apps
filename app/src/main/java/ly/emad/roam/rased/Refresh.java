@@ -263,10 +263,8 @@ final class Refresh {
         Parser.Reading r = Parser.parse(menu);
         if (!r.menu || Ussd.chosen.size() >= Menu.MAX_DEPTH) return null;
         if (kind == Codes.DATA && Services.inquiryMenu(menu)) return null;
-        List<Menu.Opt> opts = Menu.options(menu);
-        int n = Menu.pick(opts, kind);
-        for (Menu.Opt o : opts) if (n > 0 && o.n == n) return n + "|" + o.label;
-        return null;
+        Menu.Opt o = Menu.best(Menu.options(menu), kind);
+        return o == null ? null : o.n + "|" + o.label;
     }
 
     private static void handle(Context c, Lines.Line l, Store.Snap s, int kind, String root, List<String> picks, String code,
@@ -295,12 +293,10 @@ final class Refresh {
         }
         if (r.menu) {
             List<Menu.Opt> opts = Menu.options(reply);
-            int n = Menu.pick(opts, kind);
-            if (n > 0 && depth < Menu.MAX_DEPTH) {
+            Menu.Opt o = Menu.best(opts, kind);
+            if (o != null && depth < Menu.MAX_DEPTH) {
                 List<String> next = new ArrayList<>(picks);
-                String lab = "";
-                for (Menu.Opt o : opts) if (o.n == n) lab = o.label;
-                next.add(n + "|" + lab);
+                next.add(o.n + "|" + o.label);
                 askPath(c, l, s, kind, root, next, depth + 1, cb);
                 return;
             }
@@ -324,7 +320,7 @@ final class Refresh {
      * المرة الجاية نسألوا على الباقات اللي جابت حصة بس، ولو ما جابوش شي نرجعوا نسألوا على الكل.
      */
     static void scanPackages(Context c, Lines.Line l, Store.Snap s, String code, String reply, Ok cb) {
-        List<Menu.Opt> opts = Menu.options(reply);
+        List<Menu.Opt> opts = Menu.inquiries(reply);
         String learned = Store.pkgOpts(c, l.key(), code);
         List<Menu.Opt> ask = new ArrayList<>();
         if (!learned.isEmpty()) for (Menu.Opt o : opts) if (("," + learned + ",").contains("," + o.n + ",")) ask.add(o);

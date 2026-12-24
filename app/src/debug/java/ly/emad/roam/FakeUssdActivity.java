@@ -60,7 +60,7 @@ public class FakeUssdActivity extends Activity {
 
     private static boolean isMenu(String t) {
         int n = 0;
-        for (String l : t.split("\n")) if (l.trim().matches("^\\d{1,2}\\s*[.\\-)].*")) n++;
+        for (String l : t.split("\n")) if (l.trim().matches("^\\d{1,2}\\s*[.\\-):].*")) n++;
         return n >= 2;
     }
 
