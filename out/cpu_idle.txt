@@ -1,0 +1,1 @@
+  13% 7370/ly.emad.mirsal: 5.7% user + 8.1% kernel / faults: 86079 minor

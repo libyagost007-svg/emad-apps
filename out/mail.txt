@@ -1,0 +1,192 @@
+
+ly.emad.nasikh.MailTest:...........
+Error in m12_scanAndAttachFromMail(ly.emad.nasikh.MailTest):
+java.lang.AssertionError: الملف ما انرفقش في أوتلوك: null
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:84)
+	at ly.emad.nasikh.MailTest.waitAttach(MailTest.kt:336)
+	at ly.emad.nasikh.MailTest.waitAttach$default(MailTest.kt:335)
+	at ly.emad.nasikh.MailTest.m12_scanAndAttachFromMail(MailTest.kt:316)
+.....
+Error in m18_homeFromInboxAndCompose(ly.emad.nasikh.MailTest):
+java.lang.AssertionError: الوارد ما طلعش | آخر تسكير: ما قدرناش: تعذّرت قراءة قائمة الرسائل من أوتلوك على هاتفك، فأُغلق البريد حتى لا يغطي الشاشة.
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:84)
+	at ly.emad.nasikh.MailTest.openMail(MailTest.kt:23)
+	at ly.emad.nasikh.MailTest.m18_homeFromInboxAndCompose(MailTest.kt:151)
+
+Error in m19_mergedRows(ly.emad.nasikh.MailTest):
+java.lang.AssertionError: الأسطر المدموجة ما انقراتش | آخر تسكير: ما قدرناش: تعذّرت قراءة قائمة الرسائل من أوتلوك على هاتفك، فأُغلق البريد حتى لا يغطي الشاشة.
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:84)
+	at ly.emad.nasikh.MailTest.m19_mergedRows(MailTest.kt:160)
+
+Error in m20_probeHidesText(ly.emad.nasikh.MailTest):
+java.lang.AssertionError: فيه أزرار أوتلوك
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at ly.emad.nasikh.MailTest.m20_probeHidesText(MailTest.kt:170)
+
+Error in m21_textlessRowsStayInOutlook(ly.emad.nasikh.MailTest):
+java.lang.AssertionError: ما رجعش لأوتلوك نفسه | آخر تسكير: ما قدرناش: تعذّرت قراءة قائمة الرسائل من أوتلوك على هاتفك، فأُغلق البريد حتى لا يغطي الشاشة.
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:84)
+	at ly.emad.nasikh.MailTest.m21_textlessRowsStayInOutlook(MailTest.kt:179)
+.
+Error in m23_probeV3(ly.emad.nasikh.MailTest):
+java.lang.AssertionError: الوارد انسجل وأوتلوك قدّام
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at ly.emad.nasikh.MailTest.m23_probeV3(MailTest.kt:200)
+
+Error in m24_stateRowsArabicComma(ly.emad.nasikh.MailTest):
+java.lang.AssertionError: أسطر «الحالة» ما انقراتش | آخر تسكير: ما قدرناش: تعذّرت قراءة قائمة الرسائل من أوتلوك على هاتفك، فأُغلق البريد حتى لا يغطي الشاشة.
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:84)
+	at ly.emad.nasikh.MailTest.m24_stateRowsArabicComma(MailTest.kt:213)
+
+Error in m25_stateRowsNewline(ly.emad.nasikh.MailTest):
+java.lang.AssertionError: أسطر «الحالة» ما انقراتش | آخر تسكير: ما قدرناش: تعذّرت قراءة قائمة الرسائل من أوتلوك على هاتفك، فأُغلق البريد حتى لا يغطي الشاشة.
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:84)
+	at ly.emad.nasikh.MailTest.m25_stateRowsNewline(MailTest.kt:237)
+
+Error in m26_bodyHiddenOpensInOutlook(ly.emad.nasikh.MailTest):
+java.lang.AssertionError: الوارد | آخر تسكير: ما قدرناش: تعذّرت قراءة قائمة الرسائل من أوتلوك على هاتفك، فأُغلق البريد حتى لا يغطي الشاشة.
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:84)
+	at ly.emad.nasikh.MailTest.m26_bodyHiddenOpensInOutlook(MailTest.kt:244)
+
+Error in m27_outlook526Patterns(ly.emad.nasikh.MailTest):
+java.lang.AssertionError: الوارد | آخر تسكير: ما قدرناش: تعذّرت قراءة قائمة الرسائل من أوتلوك على هاتفك، فأُغلق البريد حتى لا يغطي الشاشة.
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:84)
+	at ly.emad.nasikh.MailTest.m27_outlook526Patterns(MailTest.kt:254)
+
+Error in m28_replyAllCollapsedCompose(ly.emad.nasikh.MailTest):
+java.lang.AssertionError: الوارد | آخر تسكير: ما قدرناش: تعذّرت قراءة قائمة الرسائل من أوتلوك على هاتفك، فأُغلق البريد حتى لا يغطي الشاشة.
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:84)
+	at ly.emad.nasikh.MailTest.m28_replyAllCollapsedCompose(MailTest.kt:270)
+
+Error in m29_replyCollapsedCompose(ly.emad.nasikh.MailTest):
+java.lang.AssertionError: الوارد | آخر تسكير: ما قدرناش: تعذّرت قراءة قائمة الرسائل من أوتلوك على هاتفك، فأُغلق البريد حتى لا يغطي الشاشة.
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:84)
+	at ly.emad.nasikh.MailTest.m29_replyCollapsedCompose(MailTest.kt:285)
+
+Error in m30_replyAttachRemoveKeepsSubject(ly.emad.nasikh.MailTest):
+java.lang.AssertionError: الوارد | آخر تسكير: ما قدرناش: تعذّرت قراءة قائمة الرسائل من أوتلوك على هاتفك، فأُغلق البريد حتى لا يغطي الشاشة.
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:84)
+	at ly.emad.nasikh.MailTest.m30_replyAttachRemoveKeepsSubject(MailTest.kt:344)
+
+Error in m31_noAttachButtonSaysSo(ly.emad.nasikh.MailTest):
+java.lang.AssertionError: الوارد | آخر تسكير: ما قدرناش: تعذّرت قراءة قائمة الرسائل من أوتلوك على هاتفك، فأُغلق البريد حتى لا يغطي الشاشة.
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:84)
+	at ly.emad.nasikh.MailTest.m31_noAttachButtonSaysSo(MailTest.kt:369)
+
+Error in m32_scanCancelReturnsToReply(ly.emad.nasikh.MailTest):
+java.lang.AssertionError: الوارد | آخر تسكير: ما قدرناش: تعذّرت قراءة قائمة الرسائل من أوتلوك على هاتفك، فأُغلق البريد حتى لا يغطي الشاشة.
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:84)
+	at ly.emad.nasikh.MailTest.m32_scanCancelReturnsToReply(MailTest.kt:387)
+
+Error in m33_phoneFileAttachesToReply(ly.emad.nasikh.MailTest):
+java.lang.AssertionError: الوارد | آخر تسكير: ما قدرناش: تعذّرت قراءة قائمة الرسائل من أوتلوك على هاتفك، فأُغلق البريد حتى لا يغطي الشاشة.
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:84)
+	at ly.emad.nasikh.MailTest.m33_phoneFileAttachesToReply(MailTest.kt:404)
+
+
+Time: 838.395
+There were 16 failures:
+1) m12_scanAndAttachFromMail(ly.emad.nasikh.MailTest)
+java.lang.AssertionError: الملف ما انرفقش في أوتلوك: null
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:84)
+	at ly.emad.nasikh.MailTest.waitAttach(MailTest.kt:336)
+	at ly.emad.nasikh.MailTest.waitAttach$default(MailTest.kt:335)
+	at ly.emad.nasikh.MailTest.m12_scanAndAttachFromMail(MailTest.kt:316)
+2) m18_homeFromInboxAndCompose(ly.emad.nasikh.MailTest)
+java.lang.AssertionError: الوارد ما طلعش | آخر تسكير: ما قدرناش: تعذّرت قراءة قائمة الرسائل من أوتلوك على هاتفك، فأُغلق البريد حتى لا يغطي الشاشة.
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:84)
+	at ly.emad.nasikh.MailTest.openMail(MailTest.kt:23)
+	at ly.emad.nasikh.MailTest.m18_homeFromInboxAndCompose(MailTest.kt:151)
+3) m19_mergedRows(ly.emad.nasikh.MailTest)
+java.lang.AssertionError: الأسطر المدموجة ما انقراتش | آخر تسكير: ما قدرناش: تعذّرت قراءة قائمة الرسائل من أوتلوك على هاتفك، فأُغلق البريد حتى لا يغطي الشاشة.
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:84)
+	at ly.emad.nasikh.MailTest.m19_mergedRows(MailTest.kt:160)
+4) m20_probeHidesText(ly.emad.nasikh.MailTest)
+java.lang.AssertionError: فيه أزرار أوتلوك
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at ly.emad.nasikh.MailTest.m20_probeHidesText(MailTest.kt:170)
+5) m21_textlessRowsStayInOutlook(ly.emad.nasikh.MailTest)
+java.lang.AssertionError: ما رجعش لأوتلوك نفسه | آخر تسكير: ما قدرناش: تعذّرت قراءة قائمة الرسائل من أوتلوك على هاتفك، فأُغلق البريد حتى لا يغطي الشاشة.
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:84)
+	at ly.emad.nasikh.MailTest.m21_textlessRowsStayInOutlook(MailTest.kt:179)
+6) m23_probeV3(ly.emad.nasikh.MailTest)
+java.lang.AssertionError: الوارد انسجل وأوتلوك قدّام
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at ly.emad.nasikh.MailTest.m23_probeV3(MailTest.kt:200)
+7) m24_stateRowsArabicComma(ly.emad.nasikh.MailTest)
+java.lang.AssertionError: أسطر «الحالة» ما انقراتش | آخر تسكير: ما قدرناش: تعذّرت قراءة قائمة الرسائل من أوتلوك على هاتفك، فأُغلق البريد حتى لا يغطي الشاشة.
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:84)
+	at ly.emad.nasikh.MailTest.m24_stateRowsArabicComma(MailTest.kt:213)
+8) m25_stateRowsNewline(ly.emad.nasikh.MailTest)
+java.lang.AssertionError: أسطر «الحالة» ما انقراتش | آخر تسكير: ما قدرناش: تعذّرت قراءة قائمة الرسائل من أوتلوك على هاتفك، فأُغلق البريد حتى لا يغطي الشاشة.
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:84)
+	at ly.emad.nasikh.MailTest.m25_stateRowsNewline(MailTest.kt:237)
+9) m26_bodyHiddenOpensInOutlook(ly.emad.nasikh.MailTest)
+java.lang.AssertionError: الوارد | آخر تسكير: ما قدرناش: تعذّرت قراءة قائمة الرسائل من أوتلوك على هاتفك، فأُغلق البريد حتى لا يغطي الشاشة.
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:84)
+	at ly.emad.nasikh.MailTest.m26_bodyHiddenOpensInOutlook(MailTest.kt:244)
+10) m27_outlook526Patterns(ly.emad.nasikh.MailTest)
+java.lang.AssertionError: الوارد | آخر تسكير: ما قدرناش: تعذّرت قراءة قائمة الرسائل من أوتلوك على هاتفك، فأُغلق البريد حتى لا يغطي الشاشة.
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:84)
+	at ly.emad.nasikh.MailTest.m27_outlook526Patterns(MailTest.kt:254)
+11) m28_replyAllCollapsedCompose(ly.emad.nasikh.MailTest)
+java.lang.AssertionError: الوارد | آخر تسكير: ما قدرناش: تعذّرت قراءة قائمة الرسائل من أوتلوك على هاتفك، فأُغلق البريد حتى لا يغطي الشاشة.
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:84)
+	at ly.emad.nasikh.MailTest.m28_replyAllCollapsedCompose(MailTest.kt:270)
+12) m29_replyCollapsedCompose(ly.emad.nasikh.MailTest)
+java.lang.AssertionError: الوارد | آخر تسكير: ما قدرناش: تعذّرت قراءة قائمة الرسائل من أوتلوك على هاتفك، فأُغلق البريد حتى لا يغطي الشاشة.
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:84)
+	at ly.emad.nasikh.MailTest.m29_replyCollapsedCompose(MailTest.kt:285)
+13) m30_replyAttachRemoveKeepsSubject(ly.emad.nasikh.MailTest)
+java.lang.AssertionError: الوارد | آخر تسكير: ما قدرناش: تعذّرت قراءة قائمة الرسائل من أوتلوك على هاتفك، فأُغلق البريد حتى لا يغطي الشاشة.
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:84)
+	at ly.emad.nasikh.MailTest.m30_replyAttachRemoveKeepsSubject(MailTest.kt:344)
+14) m31_noAttachButtonSaysSo(ly.emad.nasikh.MailTest)
+java.lang.AssertionError: الوارد | آخر تسكير: ما قدرناش: تعذّرت قراءة قائمة الرسائل من أوتلوك على هاتفك، فأُغلق البريد حتى لا يغطي الشاشة.
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:84)
+	at ly.emad.nasikh.MailTest.m31_noAttachButtonSaysSo(MailTest.kt:369)
+15) m32_scanCancelReturnsToReply(ly.emad.nasikh.MailTest)
+java.lang.AssertionError: الوارد | آخر تسكير: ما قدرناش: تعذّرت قراءة قائمة الرسائل من أوتلوك على هاتفك، فأُغلق البريد حتى لا يغطي الشاشة.
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:84)
+	at ly.emad.nasikh.MailTest.m32_scanCancelReturnsToReply(MailTest.kt:387)
+16) m33_phoneFileAttachesToReply(ly.emad.nasikh.MailTest)
+java.lang.AssertionError: الوارد | آخر تسكير: ما قدرناش: تعذّرت قراءة قائمة الرسائل من أوتلوك على هاتفك، فأُغلق البريد حتى لا يغطي الشاشة.
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:84)
+	at ly.emad.nasikh.MailTest.m33_phoneFileAttachesToReply(MailTest.kt:404)
+
+FAILURES!!!
+Tests run: 33,  Failures: 16
+
+

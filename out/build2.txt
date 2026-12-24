@@ -80,15 +80,15 @@ C/C++: 7 warnings generated.
 > Task :app:mergeReleaseNativeDebugMetadata
 > Task :app:packageReleaseResources
 > Task :app:createReleaseCompatibleScreenManifests
-> Task :app:extractDeepLinksRelease
 > Task :app:parseReleaseLocalResources
+> Task :app:extractDeepLinksRelease
 > Task :app:mergeReleaseResources
 > Task :app:processReleaseMainManifest
 > Task :app:processReleaseManifest
-> Task :app:javaPreCompileRelease
-> Task :app:extractProguardFiles
 > Task :app:processReleaseManifestForPackage
+> Task :app:javaPreCompileRelease
 > Task :app:mergeReleaseArtProfile
+> Task :app:extractProguardFiles
 > Task :app:mergeReleaseStartupProfile
 > Task :app:mergeReleaseShaders
 > Task :app:compileReleaseShaders NO-SOURCE
@@ -97,29 +97,29 @@ C/C++: 7 warnings generated.
 > Task :app:compressReleaseAssets
 > Task :app:extractReleaseVersionControlInfo
 > Task :app:collectReleaseDependencies
+> Task :app:processReleaseResources
 > Task :app:sdkReleaseDependencyData
 > Task :app:validateSigningRelease
 > Task :app:writeReleaseAppMetadata
 > Task :app:writeReleaseSigningConfigVersions
 > Task :app:preDebugBuild UP-TO-DATE
 > Task :app:mergeDebugNativeDebugMetadata NO-SOURCE
-> Task :app:processReleaseResources
 > Task :app:generateDebugBuildConfig
 > Task :app:generateDebugResValues
 > Task :app:checkDebugAarMetadata
 > Task :app:mapDebugSourceSetPaths
 > Task :app:generateDebugResources
-> Task :app:packageDebugResources
 > Task :app:convertLinkedResourcesToProtoRelease
+> Task :app:packageDebugResources
 > Task :app:createDebugCompatibleScreenManifests
 > Task :app:extractDeepLinksDebug
 > Task :app:parseDebugLocalResources
 > Task :app:processDebugMainManifest
 > Task :app:processDebugManifest
 > Task :app:mergeDebugResources
-> Task :app:processDebugManifestForPackage
-> Task :app:javaPreCompileDebug
 > Task :app:mergeDebugShaders
+> Task :app:javaPreCompileDebug
+> Task :app:processDebugManifestForPackage
 > Task :app:compileDebugShaders NO-SOURCE
 > Task :app:generateDebugAssets UP-TO-DATE
 > Task :app:mergeDebugAssets
@@ -137,11 +137,11 @@ w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh
 w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/DocScreens.kt:189:36 'val Icons.Rounded.RotateRight: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.RotateRight.
 w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/Home.kt:134:49 'val Icons.Rounded.ArrowForward: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.ArrowForward.
 w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/Home.kt:239:87 'val Icons.Rounded.ArrowForward: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.ArrowForward.
-w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/MMail.kt:561:54 'val Icons.Rounded.Send: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.Send.
-w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/MMail.kt:654:71 'val Icons.Rounded.Send: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.Send.
-w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/MMail.kt:691:44 'val Icons.Rounded.Reply: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.Reply.
-w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/MMail.kt:692:53 'val Icons.Rounded.ReplyAll: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.ReplyAll.
-w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/MMail.kt:693:47 'val Icons.Rounded.Forward: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.Forward.
+w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/MMail.kt:570:54 'val Icons.Rounded.Send: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.Send.
+w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/MMail.kt:663:71 'val Icons.Rounded.Send: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.Send.
+w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/MMail.kt:700:44 'val Icons.Rounded.Reply: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.Reply.
+w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/MMail.kt:701:53 'val Icons.Rounded.ReplyAll: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.ReplyAll.
+w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/MMail.kt:702:47 'val Icons.Rounded.Forward: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.Forward.
 w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/MOverlay.kt:73:54 'static field SOFT_INPUT_ADJUST_RESIZE: Int' is deprecated. Deprecated in Java.
 w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/MScreens.kt:389:56 'val Icons.Rounded.Send: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.Send.
 w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/MScreens.kt:484:104 'val Icons.Rounded.OpenInNew: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.OpenInNew.
@@ -157,9 +157,9 @@ w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh
 > Task :app:compileReleaseJavaWithJavac
 > Task :app:mergeReleaseGeneratedProguardFiles
 > Task :app:processReleaseJavaRes
-> Task :app:expandReleaseArtProfileWildcards
-> Task :app:mergeLibDexDebug
 > Task :app:mergeReleaseJavaResource
+> Task :app:mergeLibDexDebug
+> Task :app:expandReleaseArtProfileWildcards
 
 > Task :app:buildCMakeDebug[x86_64]
 C/C++: ninja: Entering directory `/home/runner/work/emad-apps/emad-apps/app/.cxx/Debug/2f4c6x56/x86_64'
@@ -233,20 +233,17 @@ C/C++: 7 warnings generated.
 > Task :app:compileDebugAndroidTestShaders NO-SOURCE
 > Task :app:generateDebugAndroidTestAssets UP-TO-DATE
 > Task :app:mergeDebugAndroidTestAssets
-> Task :app:compressDebugAndroidTestAssets
-> Task :app:desugarDebugAndroidTestFileDependencies
 > Task :app:processDebugAndroidTestResources
+> Task :app:desugarDebugAndroidTestFileDependencies
+> Task :app:compressDebugAndroidTestAssets
 > Task :app:checkDebugAndroidTestDuplicateClasses
 > Task :app:mergeDebugAndroidTestJniLibFolders
 > Task :app:mergeLibDexDebugAndroidTest
+> Task :app:mergeExtDexDebugAndroidTest
 > Task :app:mergeDebugAndroidTestNativeLibs NO-SOURCE
 > Task :app:stripDebugAndroidTestDebugSymbols NO-SOURCE
 > Task :app:validateSigningDebugAndroidTest
 > Task :app:writeDebugAndroidTestSigningConfigVersions
-> Task :app:mergeExtDexDebugAndroidTest
-> Task :app:compileDebugKotlin
-> Task :app:minifyReleaseWithR8
-
 > Task :app:compileDebugKotlin
 w: file:///home/runner/work/emad-apps/emad-apps/app/src/debug/java/ly/emad/nasikh/FakeOutlook.kt:173:205 'fun onBackPressed(): Unit' is deprecated. Deprecated in Java.
 w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/Camera.kt:271:115 'val Icons.Rounded.NoteAdd: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.NoteAdd.
@@ -254,11 +251,11 @@ w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh
 w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/DocScreens.kt:189:36 'val Icons.Rounded.RotateRight: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.RotateRight.
 w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/Home.kt:134:49 'val Icons.Rounded.ArrowForward: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.ArrowForward.
 w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/Home.kt:239:87 'val Icons.Rounded.ArrowForward: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.ArrowForward.
-w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/MMail.kt:561:54 'val Icons.Rounded.Send: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.Send.
-w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/MMail.kt:654:71 'val Icons.Rounded.Send: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.Send.
-w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/MMail.kt:691:44 'val Icons.Rounded.Reply: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.Reply.
-w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/MMail.kt:692:53 'val Icons.Rounded.ReplyAll: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.ReplyAll.
-w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/MMail.kt:693:47 'val Icons.Rounded.Forward: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.Forward.
+w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/MMail.kt:570:54 'val Icons.Rounded.Send: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.Send.
+w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/MMail.kt:663:71 'val Icons.Rounded.Send: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.Send.
+w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/MMail.kt:700:44 'val Icons.Rounded.Reply: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.Reply.
+w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/MMail.kt:701:53 'val Icons.Rounded.ReplyAll: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.ReplyAll.
+w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/MMail.kt:702:47 'val Icons.Rounded.Forward: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.Forward.
 w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/MOverlay.kt:73:54 'static field SOFT_INPUT_ADJUST_RESIZE: Int' is deprecated. Deprecated in Java.
 w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/MScreens.kt:389:56 'val Icons.Rounded.Send: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.Send.
 w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/MScreens.kt:484:104 'val Icons.Rounded.OpenInNew: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.OpenInNew.
@@ -272,34 +269,36 @@ w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh
 w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/Tools.kt:221:38 'val Icons.Rounded.TextSnippet: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.TextSnippet.
 
 > Task :app:compileDebugJavaWithJavac
+> Task :app:minifyReleaseWithR8
 > Task :app:dexBuilderDebug
 > Task :app:mergeDebugGlobalSynthetics
 > Task :app:processDebugJavaRes
 > Task :app:bundleDebugClassesToCompileJar
-> Task :app:mergeProjectDexDebug
 > Task :app:mergeDebugJavaResource
+> Task :app:mergeProjectDexDebug
 > Task :app:packageDebug
 > Task :app:createDebugApkListingFileRedirect
 > Task :app:assembleDebug
-
-> Task :app:compileDebugAndroidTestKotlin FAILED
-e: file:///home/runner/work/emad-apps/emad-apps/app/src/androidTest/java/ly/emad/nasikh/MailTest.kt:380:43 No value passed for parameter 'c'.
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_5-1798145253753.json
+> Task :app:compileDebugAndroidTestKotlin
+> Task :app:compileDebugAndroidTestJavaWithJavac
+> Task :app:dexBuilderDebugAndroidTest
+> Task :app:mergeDebugAndroidTestGlobalSynthetics
+> Task :app:processDebugAndroidTestJavaRes
+> Task :app:mergeDebugAndroidTestJavaResource
+> Task :app:mergeProjectDexDebugAndroidTest
+> Task :app:packageDebugAndroidTest
+> Task :app:createDebugAndroidTestApkListingFileRedirect
+> Task :app:assembleDebugAndroidTest
+> Task :app:compileReleaseArtProfile
+> Task :app:shrinkReleaseRes
+> Task :app:convertShrunkResourcesToBinaryRelease
+> Task :app:optimizeReleaseResources
+> Task :app:packageRelease
+> Task :app:createReleaseApkListingFileRedirect
+> Task :app:assembleRelease
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_5-1798145776734.json
 
 [Incubating] Problems report is available at: file:///home/runner/work/emad-apps/emad-apps/build/reports/problems/problems-report.html
-
-FAILURE: Build failed with an exception.
-
-* What went wrong:
-Execution failed for task ':app:compileDebugAndroidTestKotlin'.
-> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
-   > Compilation error. See log for more details
-
-* Try:
-> Run with --stacktrace option to get the stack trace.
-> Run with --info or --debug option to get more log output.
-> Run with --scan to get full insights.
-> Get more help at https://help.gradle.org.
 
 Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
 
@@ -307,5 +306,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.14.3/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD FAILED in 4m 56s
-104 actionable tasks: 104 executed
+BUILD SUCCESSFUL in 4m 8s
+118 actionable tasks: 118 executed

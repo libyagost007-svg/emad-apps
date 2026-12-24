@@ -1,0 +1,83 @@
+فحص أوتلوك من مِرسال 1.6
+الجهاز: Google sdk_gphone64_x86_64 · أندرويد 14 (API 34) · أوتلوك 1.6
+قارئ الشاشة (TalkBack وأمثاله): متوقف · مِرسال ليس أداة إمكانية وصول
+الرموز: P محمي (حساس)، n غير مهم، c قابل للضغط، s قابل للتمرير، e خانة كتابة، - غير ظاهر.
+كل نص مستبدل بطوله ونوع حروفه: [12ع] عربي، [8L] لاتيني، [3#] أرقام، [10م] مخلوط، @ يحتوي بريدًا.
+
+== الوارد، دون غطاء
+نوافذ: 2
+W system تطبيق آخر layer=1 [0,0,720,42]
+W app تطبيق آخر layer=0 active focused [0,0,720,1600]
+لا توجد نافذة أوتلوك يمكن قراءتها
+
+== رسالة مفتوحة
+لم يُفتح شيء: لا توجد رسالة مقروءة ظاهرة
+
+== رسالة جديدة فارغة، دون غطاء
+نوافذ: 2
+W system تطبيق آخر layer=1 [0,0,720,42]
+W app أوتلوك layer=0 active focused [0,0,720,1600]
+FrameLayout [0,0,720x1600]  xd=DATA_RENDERING_INFO_KEY act=#16908342 ch=3
+ ViewGroup #decor_content_parent [0,0,720x1558] n xd=DATA_RENDERING_INFO_KEY act=#16908342 ch=2
+  FrameLayout #action_bar_container [0,42,720x98] n xd=DATA_RENDERING_INFO_KEY act=#16908342 ch=1
+   ViewGroup #action_bar [0,42,720x98] n xd=DATA_RENDERING_INFO_KEY act=#16908342 ch=2
+    TextView [28,67,83x47]  t=[6ع] xd=DATA_RENDERING_INFO_KEY,DATA_TEXT_CHARACTER_LOCATION_KEY act=#16908342,#256,#512,#131072 ch=0
+    LinearLayout [720,42,0x98] -n xd=DATA_RENDERING_INFO_KEY act=#16908342 ch=0
+  FrameLayout #content [0,140,720x1418] n xd=DATA_RENDERING_INFO_KEY act=#16908342 ch=1
+   ScrollView [0,140,720x1418] f xd=DATA_RENDERING_INFO_KEY act=#16908342 ch=1
+    LinearLayout [0,140,720x675] n xd=DATA_RENDERING_INFO_KEY act=#16908342 ch=8
+     LinearLayout [24,230,672x88] n xd=DATA_RENDERING_INFO_KEY act=#16908342 ch=3
+      ImageButton [24,230,98x88] cf d=«إغلاق» act=#131072,#256,#512,#16908342 ch=0
+      TextView [122,248,420x43]  t=«رسالة جديدة» xd=DATA_RENDERING_INFO_KEY,DATA_TEXT_CHARACTER_LOCATION_KEY act=#16908342,#256,#512,#131072 ch=0
+      Button #send [542,230,154x84] cf t=«إرسال» d=«إرسال» xd=DATA_RENDERING_INFO_KEY,DATA_TEXT_CHARACTER_LOCATION_KEY act=#16908342,#256,#512,#131072 ch=0
+     LinearLayout [24,318,672x79] n xd=DATA_RENDERING_INFO_KEY act=#16908342 ch=1
+      LinearLayout [24,318,672x79] n xd=DATA_RENDERING_INFO_KEY act=#16908342 ch=4
+       LinearLayout [64,318,0x0] -n xd=DATA_RENDERING_INFO_KEY act=#16908342 ch=0
+       TextView [24,342,40x34]  t=«إلى» xd=DATA_RENDERING_INFO_KEY,DATA_TEXT_CHARACTER_LOCATION_KEY act=#16908342,#256,#512,#131072 ch=0
+       EditText [64,318,563x79] clfe t=«إلى» hint=«إلى» xd=DATA_RENDERING_INFO_KEY act=#16908342,#2097152 ch=0
+       ImageButton [627,318,69x52] cf d=«إظهار نسخة ونسخة مخفية» act=#131072,#256,#512,#16908342 ch=0
+     LinearLayout [24,397,672x0] -n xd=DATA_RENDERING_INFO_KEY act=#16908342 ch=0
+     EditText [24,397,672x79] clfe t=«الموضوع» hint=«الموضوع» xd=DATA_RENDERING_INFO_KEY act=#16908342,#2097152 ch=0
+     EditText [24,476,672x193] clfe t=[4ع] hint=[4ع] xd=DATA_RENDERING_INFO_KEY act=#16908342,#2097152 ch=0
+     LinearLayout #compose_attachments [24,669,672x0] -n xd=DATA_RENDERING_INFO_KEY act=#16908342 ch=0
+     ImageButton [24,669,672x88] cf d=«إرفاق» act=#131072,#256,#512,#16908342 ch=0
+     TextView [24,757,672x34]  t=[27م] xd=DATA_RENDERING_INFO_KEY,DATA_TEXT_CHARACTER_LOCATION_KEY act=#16908342,#256,#512,#131072 ch=0
+ View #statusBarBackground [0,0,720x42] -n act=#16908342 ch=0
+ View #navigationBarBackground [0,1558,720x42] n act=#16908342 ch=0
+قراءة مِرسال: القائمة=غير موجودة
+
+== اقتراحات «إلى» بعد حرفين
+نوافذ: 2
+W system تطبيق آخر layer=1 [0,0,720,42]
+W app أوتلوك layer=0 active focused [0,0,720,1600]
+FrameLayout [0,0,720x1600]  xd=DATA_RENDERING_INFO_KEY act=#16908342 ch=3
+ ViewGroup #decor_content_parent [0,0,720x1558] n xd=DATA_RENDERING_INFO_KEY act=#16908342 ch=2
+  FrameLayout #action_bar_container [0,42,720x98] n xd=DATA_RENDERING_INFO_KEY act=#16908342 ch=1
+   ViewGroup #action_bar [0,42,720x98] n xd=DATA_RENDERING_INFO_KEY act=#16908342 ch=2
+    TextView [28,67,83x47]  t=[6ع] xd=DATA_RENDERING_INFO_KEY,DATA_TEXT_CHARACTER_LOCATION_KEY act=#16908342,#256,#512,#131072 ch=0
+    LinearLayout [720,42,0x98] -n xd=DATA_RENDERING_INFO_KEY act=#16908342 ch=0
+  FrameLayout #content [0,140,720x1418] n xd=DATA_RENDERING_INFO_KEY act=#16908342 ch=1
+   ScrollView [0,140,720x1418] f xd=DATA_RENDERING_INFO_KEY act=#16908342 ch=1
+    LinearLayout [0,140,720x737] n xd=DATA_RENDERING_INFO_KEY act=#16908342 ch=8
+     LinearLayout [24,230,672x88] n xd=DATA_RENDERING_INFO_KEY act=#16908342 ch=3
+      ImageButton [24,230,98x88] cf d=«إغلاق» act=#131072,#256,#512,#16908342 ch=0
+      TextView [122,248,420x43]  t=«رسالة جديدة» xd=DATA_RENDERING_INFO_KEY,DATA_TEXT_CHARACTER_LOCATION_KEY act=#16908342,#256,#512,#131072 ch=0
+      Button #send [542,230,154x84] cf t=«إرسال» d=«إرسال» xd=DATA_RENDERING_INFO_KEY,DATA_TEXT_CHARACTER_LOCATION_KEY act=#16908342,#256,#512,#131072 ch=0
+     LinearLayout [24,318,672x79] n xd=DATA_RENDERING_INFO_KEY act=#16908342 ch=1
+      LinearLayout [24,318,672x79] n xd=DATA_RENDERING_INFO_KEY act=#16908342 ch=4
+       LinearLayout [64,318,0x0] -n xd=DATA_RENDERING_INFO_KEY act=#16908342 ch=0
+       TextView [24,342,40x34]  t=«إلى» xd=DATA_RENDERING_INFO_KEY,DATA_TEXT_CHARACTER_LOCATION_KEY act=#16908342,#256,#512,#131072 ch=0
+       EditText [64,318,563x79] clfe t=[2L] hint=«إلى» xd=DATA_RENDERING_INFO_KEY,DATA_TEXT_CHARACTER_LOCATION_KEY act=#16908342,#2097152,#256,#512,#131072 ch=0
+       ImageButton [627,318,69x52] cf d=«إظهار نسخة ونسخة مخفية» act=#131072,#256,#512,#16908342 ch=0
+     LinearLayout [24,397,672x62] n xd=DATA_RENDERING_INFO_KEY act=#16908342 ch=1
+      TextView [24,397,672x62] cf t=«البحث في الدليل» xd=DATA_RENDERING_INFO_KEY,DATA_TEXT_CHARACTER_LOCATION_KEY act=#16908342,#256,#512,#131072 ch=0
+     EditText [24,459,672x79] clfe t=«الموضوع» hint=«الموضوع» xd=DATA_RENDERING_INFO_KEY act=#16908342,#2097152 ch=0
+     EditText [24,538,672x193] clfe t=[4ع] hint=[4ع] xd=DATA_RENDERING_INFO_KEY act=#16908342,#2097152 ch=0
+     LinearLayout #compose_attachments [24,731,672x0] -n xd=DATA_RENDERING_INFO_KEY act=#16908342 ch=0
+     ImageButton [24,731,672x88] cf d=«إرفاق» act=#131072,#256,#512,#16908342 ch=0
+     TextView [24,819,672x34]  t=[27م] xd=DATA_RENDERING_INFO_KEY,DATA_TEXT_CHARACTER_LOCATION_KEY act=#16908342,#256,#512,#131072 ch=0
+ View #statusBarBackground [0,0,720x42] -n act=#16908342 ch=0
+ View #navigationBarBackground [0,1558,720x42] n act=#16908342 ch=0
+قراءة مِرسال: القائمة=غير موجودة
+اقتراحات قرأها مِرسال: 0
+
