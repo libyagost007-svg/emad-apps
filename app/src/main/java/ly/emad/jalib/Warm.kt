@@ -64,7 +64,7 @@ while True:
                     this["PYTHONHOME"] = "${py}/usr"; this["HOME"] = "${py}/usr"
                     this["TMPDIR"] = c.cacheDir.absolutePath
                 }
-                pb.redirectError(ProcessBuilder.Redirect.DISCARD)
+                pb.redirectError(File(c.cacheDir, "warm.err"))
                 val p = pb.start()
                 proc = p; w = p.outputStream.bufferedWriter(); r = p.inputStream.bufferedReader()
                 ready = false
