@@ -36,7 +36,7 @@ jobs:
       - name: The app's page signs in for real, then loses the sign-in in every way we know
         run: |
           for i in 0 1 2 3 4 5 6 7; do PW=/tmp/fb/node_modules/playwright-core CH=$(which google-chrome) SHARD=$i OF=8 node ci/signin-e2e.mjs app/src/main/assets > out.$i 2>&1 & done; wait
-          cat out.? | sort -k2; [ "$(cat out.? | grep -c '^PASS')" = "$(cat out.? | grep -cE '^(PASS|FAIL)')" ] && [ "$(cat out.? | grep -c '^PASS')" -ge 54 ]
+          cat out.? | sort -k2; [ "$(cat out.? | grep -c '^PASS')" = "$(cat out.? | grep -cE '^(PASS|FAIL)')" ] && [ "$(cat out.? | grep -c '^PASS')" -ge 55 ]
 
   build:
     name: البناء والتوقيع

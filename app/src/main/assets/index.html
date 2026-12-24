@@ -572,7 +572,7 @@ document.addEventListener('click',touchSession,{passive:true});document.addEvent
 /* ---------- views ---------- */
 function render(){
   const app=document.getElementById('app');
-  if(lockOther&&document.getElementById('lUser'))return;
+  if(document.getElementById('lUser')&&(lockOther||(!me&&view.name==='login'&&!booting&&!lockNumber()))){if(!lockOther)try{diagRender();}catch(e){}return;}   // 2.1.6: the card is already there: what he typed while the app was still starting stays
   if(lockShown()&&(locked||!me||view.name==='login'))return;   // he is typing the password: nothing redraws under his finger
   app.classList.remove('page-enter'); void app.offsetWidth; app.classList.add('page-enter');
   if(view.name==='login'||(CLOUD&&(!me||locked))) { const num=lockNumber();

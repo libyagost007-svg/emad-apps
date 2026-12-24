@@ -669,7 +669,8 @@ public class DeviceTest {
         assertEquals("screen " + mode + ": " + signInState(s), "true", waitJs(s, "(document.getElementById('lockScreen')||{dataset:{}}).dataset.mode==='" + mode + "'", 30_000));
     }
     void pick(ActivityScenario<MainActivity> s, String digits) throws Exception {
-        waitMode(s, "new"); shot("18b-pick-4-digits"); type(s, digits); SystemClock.sleep(400); type(s, digits);
+        waitMode(s, "new"); shot("18b-pick-4-digits"); type(s, digits);
+        assertEquals("the first entry was taken", "true", waitJs(s, "!!lockNew&&!!lockNew.first&&lockTyped===''", 15_000)); type(s, digits);
     }
 
     /** Presses the keypad on the screen, like a finger. */
