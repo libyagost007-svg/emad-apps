@@ -89,7 +89,8 @@ def main():
     midad, ras, hostapk = sys.argv[1:4]
     for a in (midad, ras, hostapk):
         out = ui.run(["install", "-r", "-g", a], timeout=120)
-        print("install %s: %s" % (os.path.basename(a), (out or b"").decode("utf-8", "replace").strip()[-60:]), flush=True)
+        print("install %s: %s" % (os.path.basename(a), (out or "").strip()[-60:]), flush=True)
+        check("Success" in (out or ""), "install " + os.path.basename(a), (out or "").strip()[-160:])
     ui.run(["root"], timeout=30)
     time.sleep(4)
     import suite  # noqa: E402
