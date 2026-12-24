@@ -77,9 +77,11 @@ UI has "See you after Asr" 6 && pass "swipe left goes back to inbox" || fail "sw
 # نطوّل وقت الضغطة الطويلة لين تخلص تجارب السحب، ونرجعه بعدها
 LPT=$(adb shell settings get secure long_press_timeout | tr -d '\r'); adb shell settings put secure long_press_timeout 6000
 callstate() { adb shell dumpsys telephony.registry | grep -oE "mCallState=[0-9]" | head -1; }
-rowy() { local y; y=$(UI pos "$1" 4 | awk '{print $2}'); [ -z "$y" ] && { UI tap "=صندوق الوارد" 3 >/dev/null 2>&1; sleep 2; y=$(UI pos "$1" 4 | awk '{print $2}'); }; echo "$y"; }
+rowy() { local y; y=$(UI pos "$1" 4 | awk '{print $2}')
+  if [ -z "$y" ]; then shot rowy-miss; adb shell input keyevent BACK; sleep 1; adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 2; UI tap "=صندوق الوارد" 3 >/dev/null 2>&1; sleep 2; y=$(UI pos "$1" 4 | awk '{print $2}'); fi
+  echo "${y:-$((H/3))}"; }
 # الحركة كلها في أمر واحد على الجهاز (نفس اللمسة)، والصبع يقعد عند الحافة 0.6 ثانية
-toedge() { adb shell "input motionevent DOWN $((W*10/100)) $1; input motionevent MOVE $((W*30/100)) $1; input motionevent MOVE $((W*55/100)) $1; input motionevent MOVE $((W*80/100)) $1; input motionevent MOVE $((W-4)) $1; sleep 0.6; input motionevent UP $((W-4)) $1"; sleep 2; }
+toedge() { adb shell "input motionevent DOWN $((W*10/100)) $1; input motionevent MOVE $((W*14/100)) $1; input motionevent MOVE $((W*30/100)) $1; input motionevent MOVE $((W*55/100)) $1; input motionevent MOVE $((W*80/100)) $1; input motionevent MOVE $((W-4)) $1; sleep 0.6; input motionevent UP $((W-4)) $1"; sleep 2; }
 backinbox() { UI tap "=صندوق الوارد" 4 >/dev/null 2>&1; sleep 2; }
 RY=$(rowy "See you after Asr"); echo "person row y: $RY"
 adb shell input swipe $((W*15/100)) $RY $((W*60/100)) $RY 300; sleep 3
@@ -101,7 +103,7 @@ adb shell input tap $((W/2)) $((H/12)); sleep 2
 UI hasnt "اختيار خط الاتصال" 3 && [ "$(callstate)" = "mCallState=0" ] && pass "swipe call: tapping outside cancels, no call" || fail "swipe call: cancel did not work"
 # من الحافة ورجع قبل الترك: يرجع سحب تبويب
 RY=$(rowy "See you after Asr")
-adb shell "input motionevent DOWN $((W*10/100)) $RY; input motionevent MOVE $((W*55/100)) $RY; input motionevent MOVE $((W-4)) $RY; sleep 0.6; input motionevent MOVE $((W*75/100)) $RY; input motionevent MOVE $((W*60/100)) $RY; input motionevent UP $((W*60/100)) $RY"; sleep 3
+adb shell "input motionevent DOWN $((W*10/100)) $RY; input motionevent MOVE $((W*14/100)) $RY; input motionevent MOVE $((W*30/100)) $RY; input motionevent MOVE $((W*55/100)) $RY; input motionevent MOVE $((W*80/100)) $RY; input motionevent MOVE $((W-4)) $RY; sleep 0.6; input motionevent MOVE $((W*75/100)) $RY; input motionevent MOVE $((W*62/100)) $RY; input motionevent UP $((W*62/100)) $RY"; sleep 3
 adb logcat -d -s Rasaili:I | grep "swipe up:" | tail -1
 UI hasnt "اختيار خط الاتصال" 2 && UI has "1,240.500" 5 && pass "swipe call: moving back from the edge returns to the tab swipe" || fail "swipe call: moving back from the edge still called"
 backinbox

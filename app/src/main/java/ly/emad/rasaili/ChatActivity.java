@@ -68,7 +68,7 @@ public class ChatActivity extends Activity {
     private long flushedAt;
     // تأثير «الفقاعة»: أي رسالة طلعت مرة، وأي رسائل لسه تنبعت (عشان نعرف وقت تتأكد أو تفشل)
     private Sms.Msg risen; private long riseNext; private String riseKey; private boolean riseStarted;
-    private final java.util.Set<Long> sending = new java.util.HashSet<>();
+    private final java.util.Set<Long> sending = new java.util.HashSet<>(), confirmed = new java.util.HashSet<>();
     private TextView sticky, nameView, simBadge;
     private int lineCount = -1;
     private final java.util.Map<Integer, LineIcon> iconCache = new java.util.HashMap<>();
@@ -771,7 +771,8 @@ public class ChatActivity extends Activity {
         View meta = t;
         View mark = showTime ? lineMark(m.sub) : null;
         if (!in && m != pending && (m.type == Sms.OUTBOX || m.type == Sms.QUEUED)) { sending.add(m.id); mark = new SendFx.Spinner(c, Ui.SENT); }
-        else if (!in && m.type == Sms.SENT && sending.remove(m.id)) mark = new SendFx.Check(c, Ui.SENT, true);
+        else if (!in && m.type == Sms.SENT && sending.remove(m.id)) { confirmed.add(m.id); mark = new SendFx.Check(c, Ui.SENT, true); }
+        else if (!in && m.type == Sms.SENT && confirmed.contains(m.id)) mark = new SendFx.Check(c, Ui.SENT, false); // تقعد الصح ظاهرة
         else if (!in && m.type == Sms.FAILED && sending.remove(m.id)) SendFx.shake(bubbleView);
         if (m == pending) { // دائرة العد التنازلي مكان الوقت
             t.setText("");
