@@ -5,6 +5,12 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -105,11 +111,11 @@ fun MixScreen(a: MainActivity) {
                     val pics = if (photos.size == 1) "صورة واحدة" else "${photos.size} صور"
                     Text(pics + (dims?.let { " · \u2066${it.first}×${it.second}\u2069" } ?: ""), fontWeight = FontWeight.Bold, fontSize = 14.sp)
                     Text(sound?.let { "الصوت: ${it.title} · ${clock(it.seconds)}" } ?: "لم يُختر صوت بعد", color = Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (dur != null) Text("الفيديو: $dur ثانية" + if (dur < want) " (بطول الصوت)" else "", color = Good, fontSize = 12.sp, fontWeight = FontWeight.Medium)
                     when {
                         st is Mix.St.Failed -> Text(st.msg, color = Danger, fontSize = 12.sp, lineHeight = 16.sp)
                         err != null -> Text(err!!, color = Danger, fontSize = 12.sp, lineHeight = 16.sp)
-                        st is Mix.St.Done -> Text(if (st.rec.audio) "حُفظ الصوت في ألبوم جالب" else "حُفظ الفيديو في ألبوم جالب", color = Good, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-                        dur != null -> Text("الفيديو: $dur ثانية" + if (dur < want) " (بطول الصوت)" else "", color = Good, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                        st is Mix.St.Done -> Text(if (st.rec.audio) "حُفظ الصوت في ألبوم جالب" else "حُفظ الفيديو في ألبوم جالب", color = Royal, fontSize = 12.sp, fontWeight = FontWeight.Medium)
                     }
                 }
             }
@@ -125,8 +131,17 @@ fun MixScreen(a: MainActivity) {
             }
             when (src) {
                 "link" -> {
-                    OutlinedTextField(url, { url = it.trim() }, Modifier.fillMaxWidth().semantics { contentDescription = "رابط الصوت" }, singleLine = true,
-                        placeholder = { Text("رابط ريل أو فيديو فيه الأغنية", color = Muted, fontSize = 13.sp) }, shape = RoundedCornerShape(14.dp))
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Snow).border(1.dp, if (url.isNotBlank()) Royal.copy(alpha = .5f) else Line, RoundedCornerShape(14.dp))
+                        .padding(horizontal = 12.dp).height(50.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Rounded.Link, null, tint = Royal, modifier = Modifier.size(20.dp)); Spacer(Modifier.width(8.dp))
+                        Box(Modifier.weight(1f)) {
+                            if (url.isEmpty()) Text("رابط ريل أو فيديو فيه الأغنية", color = Muted, fontSize = 13.sp)
+                            BasicTextField(url, { url = it.trim() }, singleLine = true, cursorBrush = SolidColor(Royal),
+                                textStyle = TextStyle(fontFamily = Tajawal, fontSize = 14.sp, color = Ink, textDirection = TextDirection.Ltr),
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                                modifier = Modifier.fillMaxWidth().semantics { contentDescription = "رابط الصوت" })
+                        }
+                    }
                     val fetching = st is Mix.St.Fetching
                     BigButton(if (fetching) "جارٍ جلب الصوت…" else "جلب الصوت", Icons.Rounded.CloudDownload, Modifier.fillMaxWidth(), primary = false,
                         enabled = url.startsWith("http") && !Mix.busy) {
