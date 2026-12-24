@@ -233,9 +233,13 @@ class FlowTest {
         check(saved(pictures, "صفحات عرضية").count { it.first.endsWith(".jpg") && it.second > 1000 } >= 3) { "${saved(pictures, "صفحات")}" }
 
         convert(Kind.PDF, Kind.IMAGE, asset("form_sans.pdf", "نموذج تجريبي.pdf")); done("pdf_image"); shot("36_pdf_image")
-        check(size(Converter.run!!.out!!.files[0]).let { it.first in 1640..1660 && it.second in 2330..2345 }) { "${size(Converter.run!!.out!!.files[0])}" }
+        check(size(Converter.run!!.out!!.files[0]).let { it.first in 2575..2590 && it.second in 3645..3660 }) { "${size(Converter.run!!.out!!.files[0])}" } // صفحته 930×1315 نقطة
 
-        convert(Kind.IMAGE, Kind.PDF, asset("form_naskh.png", "صفحة أولى.png"), asset("form_photo.jpg", "صفحة ثانية.jpg")); done("image_pdf"); shot("37_image_pdf")
+        // أكثر من صورة: لمس الأولى ينقلها إلى الآخر، ثم يبدأ التحويل بالترتيب الجديد
+        val a = asset("form_photo.jpg", "صفحة ثانية.jpg"); val b = asset("form_naskh.png", "صفحة أولى.png")
+        rule.runOnIdle { Nav.home(); Converter.run = null; Converter.from = Kind.IMAGE; Converter.to = Kind.PDF; Nav.go(Scr.Convert); Converter.chosen = listOf(a, b, a.buildUpon().query("x").build()) }
+        waitText("ترتيب الصفحات"); Thread.sleep(600); desc("حذف الصفحة 3").performClick(); desc("الصفحة 1").performClick(); rule.runOnIdle { check(Converter.chosen == listOf(b, a)) }; shot("37a_order")
+        desc("بدء التحويل · صفحتان").performClick(); done("image_pdf"); rule.runOnIdle { check(Converter.run!!.name == "صفحة أولى") }; shot("37_image_pdf")
         val p = Converter.run!!.out!!; check(p.pages == 2 && p.originals.size == 2); keep(p.files[0])
         android.graphics.pdf.PdfRenderer(android.os.ParcelFileDescriptor.open(p.files[0], android.os.ParcelFileDescriptor.MODE_READ_ONLY)).use { r -> check(r.pageCount == 2); r.openPage(0).use { check(it.width in 594..596 && it.height in 840..843) { "${it.width}x${it.height}" } } }
         desc("الأصل").performClick(); waitDesc("الصفحة الأصلية"); shot("38_image_pdf_original")
