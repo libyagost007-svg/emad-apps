@@ -115,6 +115,6 @@ val round = RoundedCornerShape(14.dp)
     T(s, Modifier.weight(1f), size = 12, color = Color(0xFFFFD9CB), lines = 4); if (act != null) Soft(act, h = 36.dp, click = click)
 }
 /** A sheet that rises from the bottom, where the thumb is. */
-@Composable fun Sheet(close: () -> Unit, content: @Composable ColumnScope.() -> Unit) = Box(Modifier.fillMaxSize().background(Color(0xB0000000)).pointerInput(Unit) { awaitEachGesture { awaitFirstDown(); close() } }, Alignment.BottomCenter) {
+@Composable fun Sheet(close: () -> Unit, content: @Composable ColumnScope.() -> Unit) { val now by rememberUpdatedState(close); Box(Modifier.fillMaxSize().background(Color(0xB0000000)).pointerInput(Unit) { awaitEachGesture { awaitFirstDown(); now() } }, Alignment.BottomCenter) {
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)).background(C.panel).pointerInput(Unit) { awaitEachGesture { awaitFirstDown().consume() } }.navigationBarsPadding().imePadding().padding(18.dp), Arrangement.spacedBy(12.dp), content = content)
-}
+} }

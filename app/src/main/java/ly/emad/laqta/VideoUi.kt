@@ -94,7 +94,7 @@ import kotlinx.coroutines.launch
             Go("تصدير", Modifier.weight(1f), "out", on = p.clips.isNotEmpty() && hear is Hear.Idle) { vm.preview?.pause(); if (Exporter.state.value !is ExportState.Running) Exporter.state.value = ExportState.Idle; sheet = "export" }
         }
     }
-    when { ex is ExportState.Running || sheet == "export" -> ExportSheet(vm, ex) { sheet = null }; sheet == "engine" -> EngineSheet(vm) { sheet = null }; sheet == "lines" -> LinesSheet(vm) { sheet = null }; sheet == "new" -> TextSheet("نص جديد", "") { s -> sheet = null; if (s != null) vm.newText(s) } }
+    when { ex is ExportState.Running || sheet == "export" || (ex as? ExportState.Done)?.project == p.id || (ex as? ExportState.Failed)?.project == p.id -> ExportSheet(vm, ex) { sheet = null }; sheet == "engine" -> EngineSheet(vm) { sheet = null }; sheet == "lines" -> LinesSheet(vm) { sheet = null }; sheet == "new" -> TextSheet("نص جديد", "") { s -> sheet = null; if (s != null) vm.newText(s) } }
 }
 
 @Composable fun Bar(k: Float) = Canvas(Modifier.fillMaxWidth().height(8.dp)) { drawRoundRect(C.high, cornerRadius = CornerRadius(20f)); drawRoundRect(C.ember, Offset(size.width * (1 - k), 0f), Size(size.width * k, size.height), CornerRadius(20f)) }
