@@ -455,6 +455,15 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
      *  boxes). Counting the field here makes that check stand aside, and the rest waits for the next box. */
     public void inputMoved() { startSeq++; }
 
+    /** Test mode only: the field starts and the code carry, in order (for the six-box check). */
+    private String otpTrace = "";
+    public void trace(String s) {
+        if (!ly.emad.midad.core.TestMode.on(ctx)) return;
+        String t = otpTrace + " " + (android.os.SystemClock.uptimeMillis() % 100000) + ":" + s;
+        otpTrace = t.length() > 700 ? t.substring(t.length() - 700) : t;
+    }
+    private static int len(String s) { return s == null ? 0 : s.length(); }
+
     /** Commits part of a code. In a number or code field the rest after its first character is kept for a moment, in case
      *  this is a one-digit box and the app moves the focus to the next one (which may happen before the check below). */
     private void typeCodePart(String part) {
@@ -462,15 +471,18 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         boolean boxes = otpKind == ly.emad.midad.otp.Otp.NUMBER || otpKind == ly.emad.midad.otp.Otp.CODE;
         otpLeft = boxes && part.length() > 1 ? part.substring(1) : null;
         otpLeftUntil = System.currentTimeMillis() + carryMs();
+        trace("T k" + otpKind + " L" + len(otpLeft) + " s" + startSeq);
         final int seq = startSeq;
         h.postDelayed(() -> checkOtpLeft(part, seq), 220);
     }
 
     /** Still in the same field: it took the whole part (nothing left) or only its first characters. */
     private void checkOtpLeft(String typed, int seq) {
-        if (seq != startSeq) return;            // the focus moved on: the rest waits for the next box
-        String left = ly.emad.midad.otp.Otp.leftAfter(typed, editor.before(typed.length() + 4));
+        if (seq != startSeq) { trace("C bail s" + startSeq); return; }   // the focus moved on: the rest waits for the next box
+        CharSequence bb = editor.before(typed.length() + 4);
+        String left = ly.emad.midad.otp.Otp.leftAfter(typed, bb);
         otpLeft = left.isEmpty() ? null : left;
+        trace("C L" + len(otpLeft) + " b" + (bb == null ? -1 : bb.length()));
         otpLeftUntil = System.currentTimeMillis() + carryMs();
     }
 
@@ -493,6 +505,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     /** A new field after a one-digit box: its next character goes in, while the boxes keep moving on. */
     private void otpNextBox() {
         String left = otpLeft;
+        trace("N k" + otpKind + " L" + len(left) + " s" + startSeq);
         if (left != null && !left.isEmpty())
             otpNextLine = (System.currentTimeMillis() - (otpLeftUntil - carryMs())) + "ms" + (System.currentTimeMillis() > otpLeftUntil ? " late" : "");
         if (left == null || left.isEmpty() || System.currentTimeMillis() > otpLeftUntil) { otpLeft = null; return; }
@@ -588,6 +601,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
 
     @Override public void onText(KeyDef k, String text) {
         smartUndo = null;
+        if (otpLeft != null) trace("U text");
         otpLeft = null;                         // he types himself: a code still waiting for the next box is dropped
         if (text == null || text.isEmpty()) return;
         acArmed = false;
@@ -600,6 +614,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
 
     @Override public void onCommand(KeyDef k, String cmd, boolean longPress) {
         if (cmd == null) return;
+        if (otpLeft != null) trace("U cmd");
         otpLeft = null;
         if (!Cmd.DELETE.equals(cmd)) smartUndo = null;
         if (longPress) fb.longPress();
@@ -1389,6 +1404,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         s.append("slow ").append(slowLine).append('\n');
         s.append("timing ").append(Timing.line()).append('\n');
         s.append("otp_next ").append(otpNextLine).append('\n');
+        s.append("otp_trace").append(otpTrace).append('\n');
         s.append("otp_auto ").append(otpAutoLine).append('\n');
         s.append("accent ").append(String.format("%06X", look.accent & 0xFFFFFF)).append('\n');
         s.append("font phone\n");

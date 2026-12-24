@@ -307,8 +307,9 @@ def main():
                 while time.time() < end and len(got) < 6:
                     time.sleep(0.5)
                     got = "".join(text("box%d" % i) for i in range(1, 7))
-                check(got == code, "boxes %d: the six one-digit boxes get one digit each (%r, otp_next %r)"
-                      % (n + 1, got, kb.state().get("otp_next")))
+                if not check(got == code, "boxes %d: the six one-digit boxes get one digit each (%r, otp_next %r)"
+                             % (n + 1, got, kb.state().get("otp_next"))):
+                    print("   trace:%s" % (kb.state().get("otp_trace") or ""), flush=True)
         print("\n%d failed" % len(FAILS))
         if os.environ.get("REPORT_ONLY"):
             print("before the fix: %s" % ("; ".join(FAILS) or "nothing failed"))
@@ -346,7 +347,8 @@ def main():
         kb.tap(c[1], c[2])
         time.sleep(2.5)
         got = "".join(text("box%d" % i) for i in range(1, 7))
-        check(got == "593716", "the six one-digit boxes get one digit each (%r)" % got)
+        if not check(got == "593716", "the six one-digit boxes get one digit each (%r)" % got):
+            print("   trace:%s" % (kb.state().get("otp_trace") or ""), flush=True)
     ui.shot("shot-otp-2-boxes.png")
 
     # 2b. a slow app: the boxes move the focus on 2 s after each digit (a busy phone, or an app that animates). 3.1.6's first

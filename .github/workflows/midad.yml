@@ -55,7 +55,7 @@ jobs:
   # اختبارات الجهاز (حوالي 31 دقيقة) مقسومة نصين على محاكيين يخدموا في نفس الوقت؛ كل نص يبدا بالتثبيت والتفعيل وينتهي بمراقبة الانهيارات
   device:
     needs: build
-    if: (github.ref == 'refs/heads/midad' || contains(github.event.head_commit.message, '[test]')) && !contains(github.event.head_commit.message, '[only-upgrade]')
+    if: (github.ref == 'refs/heads/midad' || contains(github.event.head_commit.message, '[test]')) && !contains(github.event.head_commit.message, '[only-upgrade]') && !contains(github.event.head_commit.message, '[only-boxes]')
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -185,10 +185,11 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Code check on Android 17 emulator
-        if: matrix.api == 37
+        # «[only-boxes]»: only the box checks and the two joint runs on 17 (a quick look at the six-box fault)
+        if: matrix.api == 37 && (!contains(github.event.head_commit.message, '[only-boxes]') || matrix.boxes == '1' || startsWith(matrix.run, 'joint-a17'))
         run: bash .github/tools/emu-img.sh 37.0 bash -c 'python3 -u .github/otp_joint.py "Midad-${{ needs.build.outputs.v }}.apk" Rasaili.apk OtpHost.apk 2>&1 | tee otp.log; grep -q "ALL TESTS PASSED" otp.log'
       - name: Code check on Android ${{ matrix.api }} emulator
-        if: matrix.api != 37
+        if: matrix.api != 37 && (!contains(github.event.head_commit.message, '[only-boxes]') || matrix.boxes == '1')
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api }}
@@ -214,7 +215,7 @@ jobs:
   # البطارية: الكيبورد مفعّل ومختار، في الخلفية والشاشة مطفية 3 دقايق؛ يفشل النشر لو يصرف أكثر من النسخة اللي قبله
   battery:
     needs: build
-    if: (github.ref == 'refs/heads/midad' || contains(github.event.head_commit.message, '[test]')) && !contains(github.event.head_commit.message, '[only-upgrade]')
+    if: (github.ref == 'refs/heads/midad' || contains(github.event.head_commit.message, '[test]')) && !contains(github.event.head_commit.message, '[only-upgrade]') && !contains(github.event.head_commit.message, '[only-boxes]')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

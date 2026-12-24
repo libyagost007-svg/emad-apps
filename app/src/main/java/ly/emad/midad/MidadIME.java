@@ -92,6 +92,7 @@ public class MidadIME extends InputMethodService {
 
     @Override public void onStartInput(EditorInfo info, boolean restarting) {
         super.onStartInput(info, restarting);
+        if (kb != null) kb.trace("I" + (info == null ? -1 : info.fieldId) + (restarting ? "r" : ""));
         // a restart of the same field is not a move; «no_move_count» (test mode only) turns the fix off, to show the race
         if (kb != null && !restarting && !ly.emad.midad.core.TestMode.flag(this, "no_move_count")) kb.inputMoved();
     }
@@ -103,6 +104,7 @@ public class MidadIME extends InputMethodService {
 
     private void startInputView(EditorInfo info, boolean restarting) {
         super.onStartInputView(info, restarting);
+        kb.trace("V" + (info == null ? -1 : info.fieldId) + (restarting ? "r" : ""));
         editor.reset(info);
         if (ly.emad.midad.core.TestMode.flag(this, "late_start")) {
             // test mode only: the keys start on the new field 400 ms late, as Android 17 did once (the six-box race)
@@ -182,6 +184,7 @@ public class MidadIME extends InputMethodService {
     }
 
     @Override public void onFinishInputView(boolean finishing) {
+        if (kb != null) kb.trace("F" + (finishing ? "f" : ""));
         otpSource.stop();
         kb.finish();
         super.onFinishInputView(finishing);
