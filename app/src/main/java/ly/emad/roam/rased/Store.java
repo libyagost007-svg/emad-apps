@@ -129,7 +129,8 @@ final class Store {
             s.at = o.optLong("at");
             s.raw = o.optString("raw");
             s.rawCode = o.optString("rc");
-            s.error = o.optString("err");
+            // سبب محفوظ من نسخة قبل 1.28 مكتوب بصياغتها القديمة: ما نعرضوهش، والتحديث الجاي يكتب سببه
+            s.error = o.optInt("w") >= 128 ? o.optString("err") : "";
             s.tookMs = o.optLong("tk");
             s.opMs = o.optLong("op");
             JSONArray pk = o.optJSONArray("pk");
@@ -158,7 +159,7 @@ final class Store {
             if (s.r.minutes != null) o.put("m", s.r.minutes);
             if (s.r.sms != null) o.put("s", s.r.sms);
             if (s.r.expiry != null) o.put("e", s.r.expiry);
-            o.put("at", s.at); o.put("raw", s.raw); o.put("rc", s.rawCode); o.put("err", s.error);
+            o.put("at", s.at); o.put("raw", s.raw); o.put("rc", s.rawCode); o.put("err", s.error); o.put("w", 128);
             if (s.tookMs > 0) { o.put("tk", s.tookMs); o.put("op", s.opMs); }
             if (!s.pkgs.isEmpty()) {
                 JSONArray pk = new JSONArray();

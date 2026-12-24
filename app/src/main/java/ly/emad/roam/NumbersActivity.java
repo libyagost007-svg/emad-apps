@@ -68,7 +68,7 @@ public class NumbersActivity extends Activity {
         body.setOrientation(LinearLayout.VERTICAL);
         col.addView(body);
 
-        TextView note = Ui.text(this, "أندرويد يعطي الرقم فقط إذا كان مسجّلًا على الشريحة نفسها، وكثير من الشرائح ما فيهاش. الخط اللي ما يبانش رقمه أضفه مرة وحدة ويتحفظ.", 12, Ui.reg, 0xFF5D6A87);
+        TextView note = Ui.text(this, "يوفّر أندرويد الرقم فقط إذا كان مسجّلًا على الشريحة نفسها، وكثير من الشرائح بلا رقم مسجّل. أضف رقم الخط الذي لا يظهر رقمه مرة واحدة ليُحفظ.", 12, Ui.reg, 0xFF5D6A87);
         note.setPadding(dp(6), dp(16), dp(6), 0);
         col.addView(note);
     }
@@ -86,7 +86,7 @@ public class NumbersActivity extends Activity {
         body.removeAllViews();
         for (Lines.Line l : ls) body.addView(row(l));
         if (ls.isEmpty()) {
-            TextView e = Ui.text(this, "ما فيش خطوط بعد. افتح «بطاقاتي» واضغط تحديث القائمة.", 14, Ui.reg, Ui.MUTED);
+            TextView e = Ui.text(this, "لا توجد خطوط بعد. افتح «بطاقاتي» واضغط تحديث القائمة.", 14, Ui.reg, Ui.MUTED);
             e.setPadding(dp(6), dp(20), dp(6), dp(20));
             body.addView(e);
         }
@@ -188,7 +188,7 @@ public class NumbersActivity extends Activity {
 
     void copyAll() {
         String all = Numbers.allText(this, Lines.load(this));
-        if (all.isEmpty()) { Toast.makeText(this, "ما فيش أرقام معروفة بعد — أضفها من «أضف»", Toast.LENGTH_SHORT).show(); return; }
+        if (all.isEmpty()) { Toast.makeText(this, "لا توجد أرقام معروفة بعد — أضفها من «أضف»", Toast.LENGTH_SHORT).show(); return; }
         clip(all);
         Toast.makeText(this, "نُسخت كل الأرقام", Toast.LENGTH_SHORT).show();
     }

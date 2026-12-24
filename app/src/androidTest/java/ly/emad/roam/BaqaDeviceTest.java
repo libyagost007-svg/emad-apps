@@ -242,14 +242,14 @@ public class BaqaDeviceTest {
         assertEquals("الخط 3 حمل الصبح بس", 190 * MB, (long) per.get(3));
         assertEquals(970 * MB, (long) per.get(2));
         assertEquals("خط البيانات توا أول سطر", 2, d.lines.get(0).sub);
-        assertEquals("يحمل البيانات توا", d.lines.get(0).sub2);
+        assertEquals("يحمل البيانات الآن", d.lines.get(0).sub2);
         assertNotNull(tag(a, "baqa.banner"));
         assertNotNull(tag(a, "baqa.top"));
         assertEquals(4, d.top.size());
         assertEquals(U2, d.top.get(0).uid);
         assertNotNull("اسم التطبيق", d.top.get(0).name);
         assertEquals("تطبيق عادي مش «النظام»", 0, d.top.get(0).kind);
-        assertEquals("3.00 جيجا", text(tag(a, "baqa.wifi")));
+        assertEquals("3.00 ج.ب", text(tag(a, "baqa.wifi")));
         // البيانات فوق، والأزرار تحت
         int bannerY = onScreen(tag(a, "baqa.banner"))[1], limY = onScreen(tag(a, "baqa.limits"))[1], chipY = onScreen(tag(a, "data.chip.MADAR"))[1];
         assertTrue(limY > bannerY);
@@ -333,7 +333,7 @@ public class BaqaDeviceTest {
         final View[] v = new View[1];
         for (int i = 0; i < 6; i++) { ins.runOnMainSync(() -> v[0] = root.findViewWithTag("lim.day.plus")); click(v[0]); }
         ins.runOnMainSync(() -> v[0] = root.findViewWithTag("lim.day.value"));
-        assertEquals("2.00 جيجا", text(v[0]));
+        assertEquals("2.00 ج.ب", text(v[0]));
         for (int i = 0; i < 10; i++) { ins.runOnMainSync(() -> v[0] = root.findViewWithTag("lim.month.plus")); click(v[0]); }
         ins.runOnMainSync(() -> v[0] = root.findViewWithTag("lim.start.plus")); click(v[0]);
         ins.runOnMainSync(() -> v[0] = root.findViewWithTag("lim.roam.toggle")); click(v[0]);
@@ -381,7 +381,7 @@ public class BaqaDeviceTest {
         f.add(now0 - 1000, U2, BaqaStats.MOBILE, 300 * MB, false);
         r = BaqaCheck.run(ctx, now0, true);
         assertEquals(1, r.fired);
-        assertTrue(BaqaCheck.lastText, BaqaCheck.lastText.contains("وصل حد اليوم"));
+        assertTrue(BaqaCheck.lastText, BaqaCheck.lastText.contains("بلغ حد اليوم"));
         assertFalse("وصل = مش «قريب»", r.nearAny);
         assertEquals(0, BaqaCheck.run(ctx, now0, true).fired);
         SystemClock.sleep(500);
@@ -395,7 +395,7 @@ public class BaqaDeviceTest {
         MainActivity a = openData();
         waitBaqa();
         assertNotNull("كرت وصل الحد", tag(a, "baqa.hit"));
-        assertEquals("حوّل البيانات لـ 0916595174", text(tag(a, "baqa.switch")));
+        assertEquals("حوّل البيانات إلى 0916595174", text(tag(a, "baqa.switch")));
         assertEquals("اقفل خط z900000002", text(tag(a, "baqa.lock")));
         assertNotNull(tag(a, "baqa.later"));
         assertEquals("ما يقطعش بروحه: خط البيانات ما تبدّلش", 2, (int) BaqaStats.testDataSub);
@@ -489,7 +489,7 @@ public class BaqaDeviceTest {
         Map<Integer, BaqaStats.AppRow> byKind = new HashMap<>();
         for (BaqaStats.AppRow r : BaqaAppsActivity.lastRows) byKind.put(r.kind, r);
         assertEquals("نقطة الاتصال", byKind.get(2).name);
-        assertEquals("تطبيقات انمسحت", byKind.get(3).name);
+        assertEquals("تطبيقات محذوفة", byKind.get(3).name);
         assertEquals("تطبيقات النسخة الثانية", byKind.get(4).name);
         assertEquals(120 * MB, byKind.get(4).bytes);
         assertTrue(byKind.get(1).bytes >= 60 * MB);
@@ -501,7 +501,7 @@ public class BaqaDeviceTest {
         View root = a.getWindow().getDecorView();
         final View[] v = new View[1];
         ins.runOnMainSync(() -> v[0] = root.findViewWithTag("apps.sum.1"));
-        assertEquals("640 ميقا", text(v[0]));
+        assertEquals("640 م.ب", text(v[0]));
         // فلتر خط: الخط 3 صرف 190 ميقا بس (تطبيق واحد)
         BaqaAppsActivity.lastRows = null;
         ins.runOnMainSync(() -> v[0] = root.findViewWithTag("apps.line.0916595174"));
@@ -522,7 +522,7 @@ public class BaqaDeviceTest {
         BaqaStore.setLimit(ctx, 2, l);
         BaqaCheck.Result r = BaqaCheck.run(ctx, now0, true);
         assertEquals(1, r.fired);
-        assertTrue(BaqaCheck.lastText, BaqaCheck.lastText.contains("وصل حد التجوال"));
+        assertTrue(BaqaCheck.lastText, BaqaCheck.lastText.contains("بلغ حد التجوال"));
         assertTrue(r.states.get(2).hitRoam);
     }
 

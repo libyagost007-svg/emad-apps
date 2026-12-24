@@ -90,8 +90,8 @@ final class FinderRun {
         r.found.sort((a, b) -> rank(a) - rank(b));
         if (r.found.isEmpty()) {
             r.error = r.site == null
-                    ? "ما لقيتش موقع " + (carrier == null || carrier.isEmpty() ? "الشركة" : carrier) + " ولا أكوادها في ملفنا"
-                    : r.siteOk ? "قريت موقع الشركة وما لقيتش فيه أكواد" : "موقع الشركة ما فتحش";
+                    ? "لم أجد موقع " + (carrier == null || carrier.isEmpty() ? "الشركة" : carrier) + " ولا أكوادها في ملف حارس"
+                    : r.siteOk ? "قرأت موقع الشركة ولم أجد فيه أكوادًا" : "تعذّر فتح موقع الشركة";
         }
         return r;
     }

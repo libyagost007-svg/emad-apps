@@ -47,7 +47,7 @@ public class MonitorLogActivity extends Activity {
         clr.setOnClickListener(v -> { Ui.buzz(this, false); MonitorStore.clear(this); build(); });
         top.addView(clr);
         col.addView(top);
-        TextView sub = Ui.text(this, "كل مرة انقطعت فيها التغطية ورجعت", 14, Ui.reg, Ui.MUTED);
+        TextView sub = Ui.text(this, "كل مرة انقطعت فيها التغطية ثم عادت", 14, Ui.reg, Ui.MUTED);
         sub.setPadding(dp(6), dp(6), dp(6), dp(14));
         col.addView(sub);
         list = new LinearLayout(this);

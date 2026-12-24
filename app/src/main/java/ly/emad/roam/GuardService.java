@@ -773,7 +773,7 @@ public class GuardService extends AccessibilityService {
     /** غطاء معتم فوق نافذة قوائم الشركة وحارس يقراها ويكتب فيها. لو التحديث ماسكه (ussdHold) يقعد لين يخلص. */
     void ussdCover(long ms) {
         if (ussdHeld || bal != null && bal.visible()) return;
-        ussdShow(ussdText == null || cover == null ? "حارس يقرا رد الشركة…" : null);
+        ussdShow(ussdText == null || cover == null ? "حارس يقرأ رد الشركة…" : null);
         h.postDelayed(uncover, ms);
     }
 
@@ -1143,7 +1143,7 @@ public class GuardService extends AccessibilityService {
                 return;
             }
             if (!listOpen && val != null && !want.equals(val) && SystemClock.elapsedRealtime() - modePickedAt > 1500) {
-                finish(false, "ما تبدّلش نوع الشبكة", "الصفحة لسه تقول " + val);
+                finish(false, "لم يتغيّر نوع الشبكة", "ما زالت الصفحة تعرض " + val);
                 return;
             }
             AccessibilityNodeInfo b = confirms < 2 ? findButton(roots) : null;
@@ -1158,7 +1158,7 @@ public class GuardService extends AccessibilityService {
                 if (o == null) {
                     tr("mode options " + opts.keySet() + " lack " + want);
                     performGlobalAction(GLOBAL_ACTION_BACK);
-                    finish(false, "النوع " + want + " مش موجود", "الخيارات في الصفحة: " + String.join("، ", opts.keySet()));
+                    finish(false, "النوع " + want + " غير متاح", "الخيارات في الصفحة: " + String.join("، ", opts.keySet()));
                     return;
                 }
                 tr("mode pick " + want + " from " + opts.keySet());
@@ -1181,16 +1181,16 @@ public class GuardService extends AccessibilityService {
         }
         // الصفحة الصحيحة ظاهرة (فيها صفوف نمط الشبكة لخطوط ثانية) والخط مش فيها: سامسونج تعرضه للخطوط المفعّلة بس
         if (!rows.isEmpty() && (listEnd || scrolls >= 3 || t > 4000)) {
-            finish(false, "«" + target + "» مش في صفحة الشبكة", "سامسونج تعرض نمط الشبكة للخطوط المفعّلة بس. فعّل الخط وعاود");
+            finish(false, "«" + target + "» غير موجود في صفحة الشبكة", "تعرض سامسونج نمط الشبكة للخطوط المفعّلة فقط. فعّل الخط ثم أعد المحاولة");
             return;
         }
         // وصلنا آخر الصفحة وما فيش نمط الشبكة أصلًا
         if (rows.isEmpty() && (listEnd || scrolls >= 6) && t > 2500) {
-            finish(false, "ما لقيتش «نمط الشبكة»", "الصفحة ما فيهاش اختيار نوع الشبكة لهذا الخط");
+            finish(false, "لم أجد «نمط الشبكة»", "لا تحتوي الصفحة على اختيار نوع الشبكة لهذا الخط");
             return;
         }
         if (t > 12000) {
-            finish(false, "ما لقيتش «نمط الشبكة»", "لم أتمكّن من ضبط نوع الشبكة لـ «" + target + "»");
+            finish(false, "لم أجد «نمط الشبكة»", "لم أتمكّن من ضبط نوع الشبكة لـ «" + target + "»");
             return;
         }
         AccessibilityNodeInfo lineRow = targetRow(roots);

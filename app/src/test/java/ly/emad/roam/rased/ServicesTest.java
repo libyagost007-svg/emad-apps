@@ -107,7 +107,7 @@ public class ServicesTest {
         assertTrue(smsL >= 50);
         // أي حاجة تغيّر ولا توصل لحد ثاني فيها تأكيد حتى لو مجانية
         assertTrue(Services.byCode(Codes.LIBYANA, "*135*NUMBER#").money());
-        assertEquals("يغيّر", Services.byCode(Codes.LIBYANA, "##21#").badge());
+        assertEquals("تغيير", Services.byCode(Codes.LIBYANA, "##21#").badge());
     }
 
     @Test public void realMenusPickInquiryOnly() {

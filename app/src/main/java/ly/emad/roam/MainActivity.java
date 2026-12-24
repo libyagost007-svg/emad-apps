@@ -248,7 +248,7 @@ public class MainActivity extends Activity {
         ql.topMargin = dp(12);
         linesCol.addView(quick, ql);
 
-        View bal = quickEntry("رصيد", "رصيدك ونتك لكل خط، وتعبئة الكرت", ly.emad.roam.rased.RasedActivity.class);
+        View bal = quickEntry("رصيد", "رصيد كل خط وبياناته، وشحن البطاقة", ly.emad.roam.rased.RasedActivity.class);
         bal.setTag("entry.rased");
         LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-1, -2);
         rl.topMargin = dp(10);
@@ -387,12 +387,12 @@ public class MainActivity extends Activity {
     private void askForget(Lines.Line l) {
         Ui.buzz(this, false);
         if (l.listed) {
-            Toast.makeText(this, "«" + l.name + "» موجود في الجوال توا، ما ينشالش. تقدر تقفله بس.", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "«" + l.name + "» موجود في الهاتف الآن ولا يمكن إزالته. يمكنك قفله فقط.", Toast.LENGTH_LONG).show();
             return;
         }
         lastDialog = new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
                 .setTitle("إزالة «" + l.name + "» من القائمة؟")
-                .setMessage("الخط مش موجود في الجوال. لو رجعت ركبته يرجع يبان وحده.")
+                .setMessage("هذا الخط غير موجود في الهاتف. إذا أعدت تركيبه فسيظهر من جديد تلقائيًا.")
                 .setPositiveButton("إزالة", (d, w) -> { Lines.forget(this, l.name); refresh(); })
                 .setNegativeButton("لا", null).show();
     }
@@ -459,7 +459,7 @@ public class MainActivity extends Activity {
         final android.content.Context app = getApplicationContext();
         final List<Lines.Line> ls = new ArrayList<>(lines);
         if (lastBaqa != null && lastBaqa.period == period) renderBaqa(lastBaqa);
-        else { TextView w = Ui.text(this, "جاري الحساب…", 13, Ui.reg, Ui.MUTED); w.setPadding(dp(6), dp(20), dp(6), dp(20)); dataCol.addView(w); }
+        else { TextView w = Ui.text(this, "جارٍ الحساب…", 13, Ui.reg, Ui.MUTED); w.setPadding(dp(6), dp(20), dp(6), dp(20)); dataCol.addView(w); }
         new Thread(() -> {
             BaqaUi.Data d = BaqaUi.load(app, ls, period, System.currentTimeMillis());
             runOnUiThread(() -> { if (g == baqaGen && !isFinishing()) { lastBaqa = d; if (tab == 1) renderBaqa(d); } });
@@ -507,7 +507,7 @@ public class MainActivity extends Activity {
     private void buildNetTab() {
         netCol.removeAllViews();
         netCol.addView(sectionTitle("نوع الشبكة لكل خط",
-                "تضغط النوع (زي اللي في قائمة «نمط الشبكة» في جوالك)، ويختاره التطبيق تحت واجهته زي ما تختاره بإيدك."));
+                "اضغط النوع (كما في قائمة «نمط الشبكة» في هاتفك)، ويختاره التطبيق تحت واجهته كما تختاره بيدك."));
         if (lines.isEmpty()) { netCol.addView(empty("اسمح بقراءة الخطوط لعرضها")); return; }
         // صف واحد لكل خط: الاسم، وجنبه 5G / LTE / 3G (عشان التبويب يقعد في الشاشة بدون سكرول)
         for (Lines.Line l : lines) {
@@ -826,7 +826,7 @@ public class MainActivity extends Activity {
         android.appwidget.AppWidgetManager m = android.appwidget.AppWidgetManager.getInstance(this);
         int[] ids = m.getAppWidgetIds(new ComponentName(this, RoamWidget.class));
         if (ids == null || ids.length == 0) {
-            TextView e = Ui.text(this, "ما فيش أيقونة على الشاشة توا. «أيقونة جديدة» تزيدها لك.", 13, Ui.reg, Ui.MUTED);
+            TextView e = Ui.text(this, "لا توجد أيقونة على الشاشة الآن. أضف واحدة من «أيقونة جديدة».", 13, Ui.reg, Ui.MUTED);
             e.setPadding(dp(14), dp(12), dp(14), dp(12));
             e.setBackground(Ui.round(this, 0x0AFFFFFF, 0x14FFFFFF, 1, 18));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
@@ -1178,7 +1178,7 @@ public class MainActivity extends Activity {
         t.setOrientation(LinearLayout.VERTICAL);
         t.setPadding(dp(12), 0, dp(8), 0);
         t.addView(Ui.text(this, "أرقامي", 16, Ui.bold, Ui.GOLD1));
-        TextView s = Ui.text(this, "عرض ونسخ أرقام كل خطوطك، واحد واحد أو كلهم", 12, Ui.reg, Ui.MUTED);
+        TextView s = Ui.text(this, "عرض أرقام كل خطوطك ونسخها، واحدًا واحدًا أو كلها معًا", 12, Ui.reg, Ui.MUTED);
         s.setPadding(0, dp(4), 0, 0);
         t.addView(s);
         c.addView(t, new LinearLayout.LayoutParams(0, -2, 1));

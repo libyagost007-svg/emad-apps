@@ -176,10 +176,10 @@ final class BaqaLogic {
         if (b < 0) b = 0;
         if (b >= GB) {
             double g = b / (double) GB;
-            return (g >= 100 ? String.format(Locale.US, "%.0f", g) : g >= 10 ? String.format(Locale.US, "%.1f", g) : String.format(Locale.US, "%.2f", g)) + " جيجا";
+            return (g >= 100 ? String.format(Locale.US, "%.0f", g) : g >= 10 ? String.format(Locale.US, "%.1f", g) : String.format(Locale.US, "%.2f", g)) + " ج.ب";
         }
-        if (b >= MB) return String.format(Locale.US, "%.0f", b / (double) MB) + " ميقا";
-        if (b >= KB) return String.format(Locale.US, "%.0f", b / (double) KB) + " كيلو";
+        if (b >= MB) return String.format(Locale.US, "%.0f", b / (double) MB) + " م.ب";
+        if (b >= KB) return String.format(Locale.US, "%.0f", b / (double) KB) + " ك.ب";
         return b + " بايت";
     }
 

@@ -230,8 +230,8 @@ public class LogicTest {
         List<Alerts.Alert> a = Alerts.check("المدار · 091", r, new Alerts.Limits(), 1200, day(22, 10), TRIPOLI);
         assertEquals(4, a.size());
         assertEquals("bal", a.get(0).key);
-        assertTrue(a.get(1).body.contains("ما تكملش يوم"));
-        assertTrue(a.get(2).title.contains("بكرة"));
+        assertTrue(a.get(1).body.contains("لا يكفي ليوم"));
+        assertTrue(a.get(2).title.contains("غدًا"));
         assertEquals("min", a.get(3).key);
         assertTrue(a.get(2).body.contains("23 ديسمبر"));
     }
@@ -273,9 +273,9 @@ public class LogicTest {
 
     // 1.28: الوقت المقسوم، الأرقام اللي تنزل في الغطاء، والاختيار في نفس النافذة
     @Test public void tookSplitsOperatorAndApp() {
-        assertEquals("خذت 9.4 ث · رد الشركة 7.9 ث · حارس 1.5 ث", Refresh.took(9400, 7900));
-        assertEquals("خذت 9.4 ث · رد الشركة 7.9 ث · حارس 1.5 ث", Refresh.took(9444, 7851));
-        assertEquals("خذت 3.0 ث · رد الشركة 3.0 ث · حارس 0.0 ث", Refresh.took(3000, 3049));
+        assertEquals("استغرقت 9.4 ث · رد الشركة 7.9 ث · حارس 1.5 ث", Refresh.took(9400, 7900));
+        assertEquals("استغرقت 9.4 ث · رد الشركة 7.9 ث · حارس 1.5 ث", Refresh.took(9444, 7851));
+        assertEquals("استغرقت 3.0 ث · رد الشركة 3.0 ث · حارس 0.0 ث", Refresh.took(3000, 3049));
     }
 
     @Test public void landedValuesNumberThenUnit() {
@@ -287,7 +287,7 @@ public class LogicTest {
         assertEquals("2027-02-02", v.get(1)[1]);
         Parser.Reading d = new Parser.Reading();
         d.dataMb = 1126.4;
-        assertEquals("1.1 ق.ب", Refresh.landed(Codes.DATA, d).get(0)[1]);
+        assertEquals("1.1 ج.ب", Refresh.landed(Codes.DATA, d).get(0)[1]);
         d.dataMb = 300.0;
         assertEquals("300 م.ب", Refresh.landed(Codes.DATA, d).get(0)[1]);
         Parser.Reading m = new Parser.Reading();
@@ -309,7 +309,33 @@ public class LogicTest {
 
     @Test public void stoppedStopsEverything() {
         assertTrue(Ussd.stops(Ussd.STOPPED) && Ussd.stopsLine(Ussd.STOPPED));
-        assertTrue(Refresh.shortErr("الشركة ما ردتش خلال 35 ثانية", true).contains("آخر قراية تقعد في الكرت"));
-        assertFalse(Refresh.shortErr("الشركة ما ردتش خلال 35 ثانية", false).contains("آخر"));
+        assertTrue(Refresh.shortErr("لم ترد الشركة خلال 35 ثانية", true).contains("تبقى آخر قراءة في البطاقة"));
+        assertFalse(Refresh.shortErr("لم ترد الشركة خلال 35 ثانية", false).contains("آخر"));
+    }
+
+    /** كل كلام التطبيق بالعربية الفصحى: أي كلمة عامية في نص ظاهر توقف البناء. (كلمات مطابقة ردود الشركات ونوافذ سامسونج مستثناة.) */
+    @Test public void visibleTextIsStandardArabic() throws Exception {
+        java.nio.file.Path root = java.nio.file.Paths.get("src/main/java");
+        if (!java.nio.file.Files.exists(root)) root = java.nio.file.Paths.get("app/src/main/java");
+        java.util.regex.Pattern lit = java.util.regex.Pattern.compile("\"((?:[^\"\\\\]|\\\\.)*)\"");
+        java.util.regex.Pattern bad = java.util.regex.Pattern.compile("(?<![\\p{L}\\p{M}])(مش|ما فيش|اللي|باش|توا|بكرة|زي|متاع|متاعها|لين|قيقا|ميقا|كرت|الكرت|بكرت|فلوس|هالفترة|بإيدك|وحدنا|نتك|الدقايق|دقايق|رسايل|الرسايل|قراية|يقرا|لما|برا|نستنوا|ما \\p{L}+ش)(?![\\p{L}\\p{M}])");
+        List<String> hits = new ArrayList<>();
+        List<java.nio.file.Path> files;
+        try (java.util.stream.Stream<java.nio.file.Path> w = java.nio.file.Files.walk(root)) { files = w.filter(x -> x.toString().endsWith(".java")).collect(java.util.stream.Collectors.toList()); }
+        assertTrue(files.size() > 30);
+        for (java.nio.file.Path f : files) {
+            String n = f.getFileName().toString();
+            if (n.equals("Menu.java") || n.equals("Parser.java") || n.equals("UssdWin.java") || n.equals("Finder.java") || n.equals("SmsIn.java")) continue;
+            boolean doc = false;
+            for (String l : new String(java.nio.file.Files.readAllBytes(f), java.nio.charset.StandardCharsets.UTF_8).split("\n")) {
+                String t = l.trim();
+                if (doc || t.startsWith("/*")) { doc = !l.contains("*/"); continue; }
+                // «ما تحسبهاش» اسم عرض من المدار
+                if (t.startsWith("//") || l.contains("matches(") || l.contains("ما تحسبهاش")) continue;
+                java.util.regex.Matcher m = lit.matcher(l);
+                while (m.find()) if (bad.matcher(m.group(1)).find()) hits.add(n + ": " + m.group(1));
+            }
+        }
+        assertTrue(hits.toString(), hits.isEmpty());
     }
 }

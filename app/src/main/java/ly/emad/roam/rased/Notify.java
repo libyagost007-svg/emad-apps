@@ -21,7 +21,7 @@ final class Notify {
         NotificationManager nm = c.getSystemService(NotificationManager.class);
         if (nm == null || nm.getNotificationChannel(CH) != null) return;
         NotificationChannel ch = new NotificationChannel(CH, "تنبيهات الرصيد", NotificationManager.IMPORTANCE_HIGH);
-        ch.setDescription("لما الرصيد ولا الإنترنت ولا الدقايق ينزلو تحت الحد، ولا الباقة قربت تخلص");
+        ch.setDescription("عندما ينخفض الرصيد أو الإنترنت أو الدقائق عن الحد، أو تقترب الباقة من الانتهاء");
         Uri sound = Uri.parse(ContentResolver.SCHEME_ANDROID_RESOURCE + "://" + c.getPackageName() + "/" + R.raw.rased_chime);
         ch.setSound(sound, new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
@@ -48,7 +48,7 @@ final class Notify {
                 .setContentText(a.body)
                 .setStyle(new Notification.BigTextStyle().bigText(a.body))
                 .setContentIntent(open)
-                .addAction(new Notification.Action.Builder(null, "اشحن", charge).build())
+                .addAction(new Notification.Action.Builder(null, "شحن", charge).build())
                 .setAutoCancel(true)
                 .setCategory(Notification.CATEGORY_STATUS)
                 .build();

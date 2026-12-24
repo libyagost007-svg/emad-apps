@@ -123,8 +123,8 @@ final class BaqaCheck {
     /** نص التنبيه (منفصل باش ينختبر). */
     static String text(String name, int kind, int level, long used, long lim) {
         String amount = BaqaLogic.fmt(used) + " من " + BaqaLogic.fmt(lim);
-        if (level >= 100) return name + " وصل " + kindWord(kind) + ": " + amount;
-        return name + " وصل " + level + "% من " + kindWord(kind) + ": " + amount;
+        if (level >= 100) return name + " بلغ " + kindWord(kind) + ": " + amount;
+        return name + " بلغ " + level + "% من " + kindWord(kind) + ": " + amount;
     }
 
     static volatile String lastText;
@@ -142,7 +142,7 @@ final class BaqaCheck {
                     .setSmallIcon(Icon.createWithResource(c, R.drawable.ic_tile))
                     .setContentTitle("حارس التجوال · باقتي")
                     .setContentText(body)
-                    .setStyle(new Notification.BigTextStyle().bigText(body + (level >= 100 ? "\nما قطعتش النت. افتح باش تختار شن ندير." : "")))
+                    .setStyle(new Notification.BigTextStyle().bigText(body + (level >= 100 ? "\nلم أقطع الإنترنت. افتح التطبيق لتختار الإجراء." : "")))
                     .setColor(0xFFC79A3E)
                     .setContentIntent(pi)
                     .setAutoCancel(true)

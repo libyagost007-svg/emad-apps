@@ -125,7 +125,7 @@ public final class BalanceCover {
 
     void step(String label, int step, int total) {
         if (body == null || state >= OK) return;
-        what = "نطلبوا " + label + "…";
+        what = "نطلب " + label + "…";
         body.count.setText(step + " من " + total);
         body.ring.set(WORK, total <= 0 ? 0 : Math.max(0, step - 1) / (float) total);
         asked();
@@ -211,7 +211,7 @@ public final class BalanceCover {
     private final Runnable slow = () -> {
         if (this.body == null || this.state != WORK) return;
         this.state = SLOW;
-        this.body.msg.setText("الشبكة بطيئة · نستنوا رد " + this.op);
+        this.body.msg.setText("الشبكة بطيئة · بانتظار رد " + this.op);
         this.body.msg.setTextColor(AMB);
         this.body.ring.set(SLOW, -1);
     };
@@ -337,7 +337,7 @@ public final class BalanceCover {
         Body(Context c) {
             super(c);
             setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xFF101728, 0xFF07090F}));
-            head = text("حارس يقرا رصيد خطوطك", 15, Ui.med, MUTED);
+            head = text("حارس يقرأ رصيد خطوطك", 15, Ui.med, MUTED);
             who = text("", 13, Ui.bold, GOLD2);
             center = text("", 22, Ui.bold, GOLD1);
             count = text("", 13, Ui.med, MUTED);

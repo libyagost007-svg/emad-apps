@@ -28,13 +28,13 @@ final class Views {
             arc.setStyle(Paint.Style.STROKE); arc.setStrokeWidth(w); arc.setStrokeCap(Paint.Cap.ROUND);
             big.setColor(Ui.TXT); big.setTextAlign(Paint.Align.CENTER); big.setTypeface(Ui.bold); big.setTextSize(Ui.dp(c, 24));
             small.setColor(Ui.SUB); small.setTextAlign(Paint.Align.CENTER); small.setTypeface(Ui.reg); small.setTextSize(Ui.dp(c, 12));
-            setContentDescription("الإنترنت الباقي");
+            setContentDescription("الإنترنت المتبقي");
         }
 
         void set(float f, String v, String u) {
             frac = Math.max(0, Math.min(1, f));
             value = v; unit = u;
-            setContentDescription("الإنترنت الباقي " + v + " " + u);
+            setContentDescription("الإنترنت المتبقي " + v + " " + u);
             ValueAnimator a = ValueAnimator.ofFloat(0, frac);
             a.setDuration(900);
             a.setInterpolator(new DecelerateInterpolator());
@@ -67,7 +67,7 @@ final class Views {
 
         void set(double[] values, String[] names) {
             v = values; labels = names;
-            StringBuilder d = new StringBuilder("صرف آخر 7 أيام: ");
+            StringBuilder d = new StringBuilder("استهلاك آخر 7 أيام: ");
             for (int i = 0; i < v.length; i++) d.append(labels[i]).append(' ').append(Alerts.size(v[i])).append("، ");
             setContentDescription(d);
             invalidate();

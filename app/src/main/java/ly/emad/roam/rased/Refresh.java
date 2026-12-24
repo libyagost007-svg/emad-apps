@@ -99,7 +99,7 @@ final class Refresh {
         p.t0 = SystemClock.elapsedRealtime();
         progress.put(l.key(), p);
         if (kinds.isEmpty()) {
-            s.error = l.foreign() ? "ما عندناش أكواد لـ" + l.opName() + " · افتح «كاشف الأكواد»" : "ما فيش كود استعلام محفوظ";
+            s.error = l.foreign() ? "لا توجد أكواد لـ" + l.opName() + " · افتح «كاشف الأكواد»" : "لا يوجد كود استعلام محفوظ";
             p.err = s.error;
         }
         step(c, l, s, kinds, 0, done);
@@ -189,7 +189,7 @@ final class Refresh {
     static String took(long all, long op) {
         // نقرّبوا الكل وحصة الشركة، والباقي بالطرح، باش المجموع يطلع صح
         long a = Math.round(all / 100.0), o = Math.min(a, Math.round(op / 100.0));
-        return "خذت " + sec(a) + " ث · رد الشركة " + sec(o) + " ث · حارس " + sec(a - o) + " ث";
+        return "استغرقت " + sec(a) + " ث · رد الشركة " + sec(o) + " ث · حارس " + sec(a - o) + " ث";
     }
 
     private static String sec(long tenths) { return tenths / 10 + "." + tenths % 10; }
@@ -197,22 +197,22 @@ final class Refresh {
     /** سبب الوقوف في سطر ولا سطرين، ومعاه إن القراءة القديمة ما راحتش. */
     static String shortErr(String e, boolean hasOld) {
         String x = e.length() > 90 ? e.substring(0, 90).trim() + "…" : e;
-        return hasOld && e.contains(Ussd.NO_REPLY) ? x + "\nآخر قراية تقعد في الكرت" : x;
+        return hasOld && e.contains(Ussd.NO_REPLY) ? x + "\nتبقى آخر قراءة في البطاقة" : x;
     }
 
     /** الأرقام اللي في رد واحد، بأسمائها وبوحداتها. */
     static List<String[]> landed(int kind, Parser.Reading r) {
         List<String[]> out = new ArrayList<>();
         if (r.balance != null) out.add(new String[]{"الرصيد", Alerts.money(r.balance) + " د.ل"});
-        if (r.dataMb != null) out.add(new String[]{"الإنترنت الباقي", size(r.dataMb)});
-        if (r.minutes != null) out.add(new String[]{"الدقايق", r.minutes + " دقيقة" + (r.sms != null ? " · " + r.sms + " رسالة" : "")});
-        else if (r.sms != null) out.add(new String[]{"الرسايل", r.sms + " رسالة"});
+        if (r.dataMb != null) out.add(new String[]{"الإنترنت المتبقي", size(r.dataMb)});
+        if (r.minutes != null) out.add(new String[]{"الدقائق", r.minutes + " دقيقة" + (r.sms != null ? " · " + r.sms + " رسالة" : "")});
+        else if (r.sms != null) out.add(new String[]{"الرسائل", r.sms + " رسالة"});
         if (r.expiry != null) out.add(new String[]{kind == Codes.DATA ? "تنتهي الباقة" : "الصلاحية", r.expiry});
         return out;
     }
 
     private static String size(double mb) {
-        if (mb >= 1024) return String.format(java.util.Locale.US, "%.1f", mb / 1024).replace(".0", "") + " ق.ب";
+        if (mb >= 1024) return String.format(java.util.Locale.US, "%.1f", mb / 1024).replace(".0", "") + " ج.ب";
         return Math.round(mb) + " م.ب";
     }
 
@@ -309,13 +309,13 @@ final class Refresh {
             // نكتبوا خيارات القائمة كاملة، باش أي صورة للكرت توري القائمة الحقيقية
             String all = Menu.labels(opts);
             if (all.length() > 140) all = all.substring(0, 140) + "…";
-            s.error = "قائمة " + code + " ما فيهاش خيار «" + Codes.KIND_NAME[kind] + "» للاستعلام: " + all;
+            s.error = "قائمة " + code + " لا تحتوي على خيار «" + Codes.KIND_NAME[kind] + "» للاستعلام: " + all;
             cb.ok(false);
             return;
         }
         s.raw = reply.trim();
         s.rawCode = code;
-        if (r.error) s.error = "الشركة ردت على " + code + " بخطأ";
+        if (r.error) s.error = "ردت الشركة على " + code + " بخطأ";
         cb.ok(false);
     }
 
@@ -365,7 +365,7 @@ final class Refresh {
             s.raw = reply.trim();
             s.rawCode = code;
             s.at = System.currentTimeMillis();
-            if (got.isEmpty()) s.error = "ما لقيتش باقة نت مشترك فيها";
+            if (got.isEmpty()) s.error = "لم أجد باقة إنترنت مشتركًا فيها";
             else s.error = "";
             cb.ok(!got.isEmpty());
         });

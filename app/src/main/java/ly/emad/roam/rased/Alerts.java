@@ -19,8 +19,8 @@ final class Alerts {
     }
 
     static String size(double mb) {
-        if (mb >= 1024) return String.format(Locale.US, "%.1f", mb / 1024).replace(".0", "") + " قيقا";
-        return Math.round(mb) + " ميقا";
+        if (mb >= 1024) return String.format(Locale.US, "%.1f", mb / 1024).replace(".0", "") + " ج.ب";
+        return Math.round(mb) + " م.ب";
     }
 
     static String money(double v) { return String.format(Locale.US, "%.3f", v); }
@@ -50,20 +50,20 @@ final class Alerts {
         List<Alert> out = new ArrayList<>();
         if (r == null) return out;
         if (r.balance != null && l.balance > 0 && r.balance < l.balance)
-            out.add(new Alert("bal", "الرصيد نزل في " + line, "باقي " + money(r.balance) + " د.ل، أقل من " + money(l.balance) + "."));
+            out.add(new Alert("bal", "انخفض الرصيد في " + line, "المتبقي " + money(r.balance) + " د.ل، أقل من " + money(l.balance) + "."));
         if (r.dataMb != null && l.dataMb > 0 && r.dataMb < l.dataMb) {
-            String b = "باقي " + size(r.dataMb) + " من باقتك";
+            String b = "المتبقي " + size(r.dataMb) + " من باقتك";
             Double d = Usage.daysLeft(r.dataMb, avgMbPerDay);
-            if (d != null && d < 1) b += "، وعلى صرفك اليوم ما تكملش يوم";
-            else if (d != null) b += "، وعلى صرفك تكفيك قرابة " + Math.max(1, Math.round(d)) + " يوم";
-            out.add(new Alert("data", "الإنترنت قرب يخلص في " + line, b + "."));
+            if (d != null && d < 1) b += "، وبمعدل استهلاكك لا يكفي ليوم";
+            else if (d != null) b += "، وبمعدل استهلاكك يكفي قرابة " + Math.max(1, Math.round(d)) + " يوم";
+            out.add(new Alert("data", "الإنترنت على وشك النفاد في " + line, b + "."));
         }
         Long days = daysTo(r.expiry, now, tz);
         if (days != null && l.days > 0 && days >= 0 && days <= l.days)
-            out.add(new Alert("exp", "الباقة تخلص " + (days == 0 ? "اليوم" : days == 1 ? "بكرة" : "بعد " + days + " أيام") + " في " + line,
-                    "الباقة تخلص يوم " + dayMonth(r.expiry) + "، جدّدها ولا اشحن قبلها."));
+            out.add(new Alert("exp", "تنتهي الباقة " + (days == 0 ? "اليوم" : days == 1 ? "غدًا" : "بعد " + days + " أيام") + " في " + line,
+                    "تنتهي الباقة يوم " + dayMonth(r.expiry) + "، فجدّدها أو اشحن قبل ذلك."));
         if (r.minutes != null && l.minutes > 0 && r.minutes < l.minutes)
-            out.add(new Alert("min", "الدقايق قربت تخلص في " + line, "باقي " + r.minutes + " دقيقة."));
+            out.add(new Alert("min", "الدقائق على وشك النفاد في " + line, "المتبقي " + r.minutes + " دقيقة."));
         return out;
     }
 }

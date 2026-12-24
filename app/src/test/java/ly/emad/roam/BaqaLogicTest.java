@@ -197,10 +197,10 @@ public class BaqaLogicTest {
     // ===== العرض =====
 
     @Test public void formatsInArabicUnits() {
-        assertEquals("1.42 جيجا", BaqaLogic.fmt((long) (1.42 * BaqaLogic.GB)));
-        assertEquals("18.4 جيجا", BaqaLogic.fmt((long) (18.4 * BaqaLogic.GB)));
-        assertEquals("190 ميقا", BaqaLogic.fmt(190 * BaqaLogic.MB));
-        assertEquals("850 كيلو", BaqaLogic.fmt(850 * BaqaLogic.KB));
+        assertEquals("1.42 ج.ب", BaqaLogic.fmt((long) (1.42 * BaqaLogic.GB)));
+        assertEquals("18.4 ج.ب", BaqaLogic.fmt((long) (18.4 * BaqaLogic.GB)));
+        assertEquals("190 م.ب", BaqaLogic.fmt(190 * BaqaLogic.MB));
+        assertEquals("850 ك.ب", BaqaLogic.fmt(850 * BaqaLogic.KB));
         assertEquals("0 بايت", BaqaLogic.fmt(-5));
         assertEquals("بلا حد", BaqaLogic.limitText(0));
         assertEquals(71, BaqaLogic.percent((long) (1.42 * BaqaLogic.GB), 2 * BaqaLogic.GB));
