@@ -1,3 +1,0 @@
-  TopAppTimer{<0>ly.emad.mirsal} NOT active
-    <0>ly.emad.mirsal: ShrinkableDebits { debit tally: 0, bucket: 0 }
-  10194: {ly.emad.mirsal}
