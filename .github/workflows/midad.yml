@@ -60,7 +60,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [a, b1, b2]
+        # «[only-lens]»: the space-hold check alone, on this build (n1-n3) and on 3.1.5, the build on his phone (o1-o3)
+        part: ${{ fromJSON(contains(github.event.head_commit.message, '[only-lens]') && '["n1","n2","n3","o1","o2","o3"]' || '["a","b1","b2"]') }}
     env: { MIDAD_PART: "${{ matrix.part }}", MIDAD_ONLY: "${{ contains(github.event.head_commit.message, '[only-copy]') && 'copy' || contains(github.event.head_commit.message, '[only-lens]') && 'lens' || '' }}" }
     steps:
       - uses: actions/checkout@v4
@@ -79,6 +80,12 @@ jobs:
           v=${t#midad-v}
           if gh release download "$t" -p "Midad-$v.apk" -O prev.apk -R "${{ github.repository }}"; then echo "MIDAD_PREV_APK=$PWD/prev.apk" >> "$GITHUB_ENV"; fi
           ls -l prev.apk || true
+      - name: 3.1.5 in place of this build (parts o1-o3 of «[only-lens]»)
+        if: startsWith(matrix.part, 'o')
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release download midad-v3.1.5 -p "Midad-3.1.5.apk" -O old.apk -R "${{ github.repository }}"
+          cp old.apk "Midad-${{ needs.build.outputs.v }}.apk"; ls -l Midad-*.apk
       - name: Picture library for the text-from-photo check
         run: python3 -m pip install --quiet --user pillow || pip3 install --quiet --break-system-packages pillow || true
       - name: Device tests on Android 14 emulator (part ${{ matrix.part }} of a, b1, b2)

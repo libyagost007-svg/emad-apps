@@ -1097,6 +1097,9 @@ def long_cells():
     return out
 
 
+LENS_SLOW = [False]
+
+
 def lens_slide(dx_units, up=False, hold_extra=0.45):
     """Space: hold past long_ms, (optionally move up above the row), slide dx_units key widths, read the state while held, lift.
     Returns (state while the finger was down, output of the gesture)."""
@@ -1117,6 +1120,8 @@ def lens_slide(dx_units, up=False, hold_extra=0.45):
     for i in range(1, n + 1):
         steps.append(("MOVE", x + dx_units * uw * i / n, y, 0.07))
     steps.append(("MOVE", x + dx_units * uw, y, 1.2))
+    if LENS_SLOW[0]:   # the slow drag: four times the time on each move
+        steps = [steps[0]] + [(a, b, c, d * 4 if a == "MOVE" and d < 1 else d) for a, b, c, d in steps[1:]]
     steps.append(("UP", x + dx_units * uw, y, 0))
     p = ui.gesture(steps, background=True)
     st = kb.wait_state(lambda s: s.lens == 1, lm + 2.5, 0.15)
@@ -4434,6 +4439,10 @@ def main():
                 section("themes and a key's own colour", s_themes)
                 section("conflicts on the heavy design", s_conflicts, need=90)
                 section("conflicts on the heavy design, again", s_conflicts, need=90)
+                LENS_SLOW[0] = True
+                section("conflicts on the heavy design, a slow drag", s_conflicts, need=90)
+                section("conflicts on the heavy design, a slow drag again", s_conflicts, need=90)
+                LENS_SLOW[0] = False
         say("\n%d passed, %d failed" % (NPASS[0], len(FAILS)))
         if FAILS:
             say("failed: " + " | ".join(FAILS))
