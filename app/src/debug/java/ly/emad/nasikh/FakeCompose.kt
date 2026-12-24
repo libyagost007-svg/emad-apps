@@ -36,7 +36,7 @@ class FakeCompose : Activity() {
     private var done = false
 
     override fun onCreate(b: Bundle?) {
-        super.onCreate(b)
+        super.onCreate(b); Fakes.open.add(this)
         val i = intent; opened++
         val to = (i.getStringArrayExtra(Intent.EXTRA_EMAIL)?.toList() ?: emptyList()) + mailto(i)
         val cc = i.getStringArrayExtra(Intent.EXTRA_CC)?.toList() ?: emptyList()
@@ -171,6 +171,7 @@ class FakeCompose : Activity() {
         Handler(Looper.getMainLooper()).postDelayed({ if (!gone) { gone = true; drafts++; finish() } }, 4000)
     }
     @Deprecated("") override fun onBackPressed() { leave() }
+    override fun onDestroy() { Fakes.open.remove(this); super.onDestroy() }
 
     @Suppress("DEPRECATION") private fun stream(i: Intent): Uri? = if (Build.VERSION.SDK_INT >= 33) i.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java) else i.getParcelableExtra(Intent.EXTRA_STREAM)
 

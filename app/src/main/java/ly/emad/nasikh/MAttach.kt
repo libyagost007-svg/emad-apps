@@ -81,9 +81,10 @@ object ScanAttach {
         Nav.home(); Nav.go(Scr.Cam(Store.create(Mode.COLOR)))
     }
     /** لغيت المسح (رجوع من الكاميرا ولا «إلغاء»): نرجعوا للرد زي ما كان. */
-    fun cancel(a: Activity?) { if (!active) return; active = false; back(a); Mail.resume(a ?: return, null) }
-    fun done(a: Activity, f: File) { active = false; back(a); Mail.resume(a, f) }
-    private fun back(a: Activity?) { a?.moveTaskToBack(true); Nav.home() }
+    fun cancel(a: Activity?) { if (!active) return; active = false; if (a == null) { Mail.resume(SendService.me ?: return, null); return }; Mail.resume(a, null); back(a) }
+    fun done(a: Activity, f: File) { active = false; Mail.resume(a, f); back(a) }
+    // الغطاء يرجع قبل ما أوتلوك يرجع قدّام: لو الغطاء انضاف وأوتلوك قدّام، الغطاء ياخذ التركيز ومِرسال ما يشوفش أوتلوك
+    private fun back(a: Activity) { a.moveTaskToBack(true); Nav.home() }
 }
 
 object Attach {
@@ -92,10 +93,8 @@ object Attach {
     val items = mutableStateListOf<Item>()
     /** منتقي الملفات مفتوح من مِرسال (الحارس يسمح بيه). */
     @Volatile var picking = false
-    /** «ملف أو صورة من الهاتف»: الغطاء مخفي وانت تختار من أوتلوك نفسه. */
-    @Volatile var handoff = false
-    @Volatile var handoffSince = 0L
-    private var before: List<String> = emptyList()
+    /** الماسح ولا منتقي ملفات الهاتف مفتوح من الرسالة (الغطاء مخفي): أي تطبيق مسموح إلا الشاشة الرئيسية. */
+    @Volatile var away = false
     /** عدد صفحات المستند اللي ماشي للإرفاق (يبان تحت اسم الملف). */
     @Volatile var pendingPages = 0
     /** أكبر ملف يقبله البريد في أغلب حسابات Office 365 (25 م.ب للمرفق في أوتلوك للجوال). */
@@ -104,7 +103,7 @@ object Attach {
     fun dir(c: Context) = File(c.filesDir, "attach").apply { mkdirs() }
     /** الملفات اللي فاتت عليها يومين تنمسح (الإرفاق ينسخها لأوتلوك، وما تقعدش مستندات البنك في الهاتف). */
     fun clean(c: Context) { val old = System.currentTimeMillis() - 2 * 86400_000L; dir(c).listFiles()?.filter { it.lastModified() < old }?.forEach { it.delete() } }
-    fun reset() { items.clear(); picking = false; handoff = false }
+    fun reset() { items.clear(); picking = false }
 
     val L_ATTACH = listOf("إرفاق", "إرفاق ملف", "إرفاق ملفات", "أرفق", "أرفق ملفًا", "إضافة مرفق", "إدراج مرفق", "attach", "attach file", "attach files", "add attachment", "insert attachment", "attachment")
     private val ID_ATTACH = listOf("attach", "compose_attach", "action_attach", "attachment_button", "compose_attachment_button", "menu_attach", "toolbar_attach")
@@ -225,28 +224,6 @@ object Attach {
         items.remove(x); return null
     }
 
-    // ---------- «ملف أو صورة من الهاتف»: تختار انت من أوتلوك نفسه ----------
-    fun startHandoff(): String? {
-        val b = attachButton() ?: return "لم يجد مِرسال زر الإرفاق في أوتلوك على هاتفك. أرفق الملف من أوتلوك نفسه."
-        before = names(); handoff = true; handoffSince = System.currentTimeMillis()
-        SendService.me?.let { Overlay.hide(it) }
-        if (!Bridge.click(b)) { handoff = false; SendService.me?.let { Overlay.show(it) }; return "تعذّر الضغط على زر الإرفاق في أوتلوك." }
-        return null
-    }
-    /** كل ثانية من الحارس: رجعت لرسالة أوتلوك والقايمة والمنتقي تسكّروا؟ نرجّعوا شاشة مِرسال ونقروا المرفقات. */
-    fun handoffTick(s: SendService): Boolean {
-        if (!handoff) return false
-        val waited = System.currentTimeMillis() - handoffSince
-        val back = Bridge.isCompose() && pickerRoots(s).isEmpty() && Bridge.find(L_SHEET, exact = true) == null
-        if ((back && waited > 2500) || waited > 180_000) {
-            handoff = false
-            if (!Bridge.isCompose()) { Mail.why = "رسالة أوتلوك أُغلقت أثناء الاختيار"; Mail.leave(s); return true }
-            Overlay.show(s)
-            names().filter { it !in before && items.none { i -> i.name == it } }.forEach { n -> items.add(Item(n, -1, 0, false, removeBtn(n) != null)) }
-            items.forEach { it.removable = removeBtn(it.name) != null }
-        }
-        return true
-    }
 }
 
 /** بعد المسح: راجع الصفحات، وأرفقه في الرسالة المفتوحة في أوتلوك. */
@@ -288,5 +265,42 @@ object Attach {
             Text("كيف يُرفق", fontWeight = FontWeight.Bold)
             Text("يعود مِرسال إلى ${kind} في أوتلوك، ويضغط زر الإرفاق فيه، ويختار الملف من «مِرسال». لا يتغير المستلمون ولا الرسالة الأصلية، ولا يُعرض «أُرفق» إلا بعد ظهوره في أوتلوك.", color = Sub, fontSize = 13.sp)
         }
+    }
+}
+
+/**
+ * «ملف أو صورة»: منتقي ملفات الهاتف من مِرسال، والملف المختار يتنسخ لمجلد «مِرسال» ويتّرفق في رسالة أوتلوك بنفس طريقة المسح.
+ * مهمّة لحالها (بلا شاشة)، باش لما تسكّر يرجع أوتلوك قدّام على نفس الرسالة.
+ */
+class PickActivity : Activity() {
+    override fun onCreate(b: android.os.Bundle?) {
+        super.onCreate(b)
+        if (b != null) return
+        val i = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+            .putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("application/pdf", "image/*", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                "application/vnd.ms-excel", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "text/plain"))
+        @Suppress("DEPRECATION") runCatching { startActivityForResult(i, 1) }.onFailure { back(null) }
+    }
+    @Deprecated("") override fun onActivityResult(req: Int, res: Int, data: Intent?) {
+        @Suppress("DEPRECATION") super.onActivityResult(req, res, data)
+        val u = data?.data
+        if (res != RESULT_OK || u == null) { back(null); return }
+        Thread {
+            val f = runCatching {
+                var name = "ملف"
+                contentResolver.query(u, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { k -> if (k.moveToFirst()) k.getString(0)?.let { name = it } }
+                name = name.replace('/', '_').replace('\\', '_').trim().ifEmpty { "ملف" }
+                var out = File(Attach.dir(this), name)
+                if (out.exists()) out = File(Attach.dir(this), android.text.format.DateFormat.format("HHmmss", System.currentTimeMillis()).toString() + " " + name)
+                contentResolver.openInputStream(u)!!.use { i -> out.outputStream().use { i.copyTo(it) } }
+                out.setLastModified(System.currentTimeMillis()); out
+            }.getOrNull()
+            runOnUiThread { back(f) }
+        }.start()
+    }
+    private fun back(f: File?) {
+        Attach.pendingPages = 0
+        Mail.resume(this, f, picked = true)
+        finish()
     }
 }

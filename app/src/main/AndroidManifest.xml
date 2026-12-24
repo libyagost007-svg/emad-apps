@@ -26,6 +26,8 @@
         <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.files" android:exported="false" android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/paths" />
         </provider>
+        <!-- «ملف أو صورة» من رسالة البريد: منتقي ملفات الهاتف في مهمّة لحالها بلا شاشة -->
+        <activity android:name=".PickActivity" android:exported="false" android:taskAffinity="" android:excludeFromRecents="true" android:noHistory="false" android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <!-- ملفات مِرسال في منتقي الملفات: أوتلوك يقرا منها المستند الممسوح لما مِرسال يرفقه من زر الإرفاق في أوتلوك -->
         <provider android:name=".AttachProvider" android:authorities="${applicationId}.attach" android:exported="true" android:grantUriPermissions="true" android:permission="android.permission.MANAGE_DOCUMENTS">
             <intent-filter><action android:name="android.content.action.DOCUMENTS_PROVIDER" /></intent-filter>

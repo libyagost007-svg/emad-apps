@@ -202,10 +202,10 @@ class SendService : AccessibilityService() {
         val mode = runCatching { (getSystemService(AUDIO_SERVICE) as android.media.AudioManager).mode }.getOrDefault(0)
         if (mode == android.media.AudioManager.MODE_RINGTONE || mode == android.media.AudioManager.MODE_IN_CALL || mode == android.media.AudioManager.MODE_IN_COMMUNICATION) { Mail.why = "مكالمة"; Mail.leave(this@SendService); return }
         val front = front()
-        // تختار ملف من الهاتف من أوتلوك نفسه: أي تطبيق مسموح (المنتقي، الصور…) إلا الشاشة الرئيسية
-        if (Attach.handoff) {
-            if (front != null && front == home()) { Attach.handoff = false; Mail.why = "الرئيسية أثناء اختيار ملف"; Mail.leave(this@SendService); return }
-            Attach.handoffTick(this@SendService); h.postDelayed(this, 1000); return
+        // الماسح ولا منتقي ملفات الهاتف مفتوح من الرسالة: أي تطبيق مسموح إلا الشاشة الرئيسية
+        if (Attach.away) {
+            if (front != null && front == home()) { Attach.away = false; Mail.why = "الرئيسية أثناء المسح أو اختيار ملف"; Mail.leave(this@SendService); return }
+            h.postDelayed(this, 1000); return
         }
         // مرتين ورا بعض (ثانيتين) باش ما نسكّروش في نص حركة انتقال
         if (front != null && !allowed(front)) { if (++away >= 2) { away = 0; Mail.why = "النافذة النشطة: $front"; Mail.leave(this@SendService); return } } else away = 0

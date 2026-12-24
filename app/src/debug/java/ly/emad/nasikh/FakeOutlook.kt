@@ -65,7 +65,14 @@ object FakeData {
 }
 
 /** للاختبار بس: الوارد كيف أوتلوك (عنوان المجلد، درج المجلدات، البحث، القايمة، رسالة جديدة). */
+/** شاشات أوتلوك التجريبي المفتوحة (مهمّة لحالها): الاختبار يسكّرهم كلهم قبل ما يبدا. */
+object Fakes {
+    val open: MutableSet<Activity> = java.util.Collections.newSetFromMap(java.util.WeakHashMap())
+    fun closeAll() { open.toList().forEach { runCatching { it.finish() } }; open.clear() }
+}
+
 class FakeInbox : Activity() {
+    override fun onDestroy() { Fakes.open.remove(this); super.onDestroy() }
     private var folder = "الوارد"
     private var query: String? = null
     private lateinit var list: ListView
@@ -114,7 +121,7 @@ class FakeInbox : Activity() {
     }
 
     override fun onCreate(b: Bundle?) {
-        super.onCreate(b)
+        super.onCreate(b); Fakes.open.add(this)
         opened++
         val root = FrameLayout(this).apply { setBackgroundColor(Color.WHITE) }
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, 80, 0, 0) }
@@ -169,8 +176,9 @@ class FakeInbox : Activity() {
 
 /** للاختبار بس: قراءة رسالة كيف أوتلوك (رجوع فوق، المرسل والمستلمين، النص، رد / رد على الكل / إعادة توجيه). */
 class FakeMessage : Activity() {
+    override fun onDestroy() { Fakes.open.remove(this); super.onDestroy() }
     override fun onCreate(b: Bundle?) {
-        super.onCreate(b)
+        super.onCreate(b); Fakes.open.add(this)
         val m = FakeData.msgs.first { it.id == intent.getIntExtra("id", 0) }
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(24, 80, 24, 24); setBackgroundColor(Color.WHITE) }
         col.addView(ImageButton(this).apply { contentDescription = "الانتقال لأعلى"; setImageResource(android.R.drawable.ic_menu_revert); setOnClickListener { finish() } })

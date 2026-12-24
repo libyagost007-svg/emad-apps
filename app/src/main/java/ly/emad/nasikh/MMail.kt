@@ -448,14 +448,24 @@ object Mail {
     fun scanAttach(c: Context) {
         if (!on || kind == Kind.PICK || busy != null) return
         val s = SendService.me ?: return
-        problem = null; scanning = true; Overlay.hide(s)
+        problem = null; scanning = true; Attach.away = true; Overlay.hide(s)
         ScanAttach.start(c)
     }
+    /** «ملف أو صورة»: منتقي ملفات الهاتف، والملف يتّرفق في نفس رسالة أوتلوك. */
+    fun fromPhone(c: Context) {
+        if (!on || kind == Kind.PICK || busy != null) return
+        val s = SendService.me ?: return
+        problem = null; scanning = true; Attach.away = true; Overlay.hide(s)
+        runCatching { c.startActivity(Intent(c, PickActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.onFailure { resume(c, null) }
+    }
     /** رجعنا من الماسح: أوتلوك قدّام على نفس الرسالة، والغطاء يرجع، ونرفقوا لو فيه ملف. */
-    fun resume(c: Context, f: java.io.File?) {
-        scanning = false
+    fun resume(c: Context, f: java.io.File?, picked: Boolean = false) {
+        scanning = false; Attach.away = false
         val s = SendService.me
         if (!on || s == null) { if (f != null) { lastProblem = "أُغلق البريد قبل الإرفاق. الملف محفوظ باسم «${f.name}» في «مِرسال» داخل منتقي الملفات."; Nav.say("أُغلق البريد قبل الإرفاق", true) }; return }
+        // الغطاء يرجع توا (قبل ما أوتلوك يرجع قدّام)، باش التركيز يقعد مع أوتلوك ونشوفوه
+        Overlay.show(s)
+        if (picked && f == null) return
         act(if (f != null) "جارٍ الإرفاق في أوتلوك…" else null) {
             if (!Bridge.until(4000) { Bridge.isCompose() }) {
                 // ما رجعش أوتلوك قدّام وحده: نجيبوه (مهمته زي ما هي بنفس الرسالة)
@@ -463,12 +473,10 @@ object Mail {
                 Bridge.until(4000) { Bridge.isCompose() }
             }
             if (!Bridge.isCompose()) { fail(c, if (f != null) "أُغلقت رسالة أوتلوك قبل الإرفاق. الملف محفوظ باسم «${f.name}» في «مِرسال» داخل منتقي الملفات." else "أُغلقت رسالة أوتلوك أثناء المسح."); return@act }
-            Overlay.show(s)
             if (f != null) { val p = Attach.attach(c, f, Attach.pendingPages); problem = p; if (p == null) note = "أُرفق في أوتلوك ✓" }
         }
     }
     /** «ملف أو صورة من الهاتف»: زر الإرفاق في أوتلوك نفسه، وانت تختار، ونرجعوا لمِرسال لما تخلص. */
-    fun fromPhone() = act(null) { problem = Attach.startHandoff() }
     fun removeAttach(i: Attach.Item) = act("جارٍ إزالة المرفق من أوتلوك…") { problem = Attach.remove(i) }
 
     fun name(k: Bridge.F) = when (k) { Bridge.F.TO -> "إلى"; Bridge.F.CC -> "نسخة"; Bridge.F.BCC -> "مخفية"; Bridge.F.SUBJECT -> "الموضوع"; Bridge.F.BODY -> "النص" }
@@ -737,7 +745,7 @@ private fun folderIcon(f: String): ImageVector = when {
             else {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 8.dp)) {
                     LineButton("امسح مستندًا", Icons.Rounded.DocumentScanner, Modifier.weight(1f), color = Ink, enabled = Mail.busy == null) { Mail.scanAttach(c) }
-                    LineButton("ملف أو صورة", Icons.Rounded.AttachFile, Modifier.weight(1f), color = Ink, enabled = Mail.busy == null) { Mail.fromPhone() }
+                    LineButton("ملف أو صورة", Icons.Rounded.AttachFile, Modifier.weight(1f), color = Ink, enabled = Mail.busy == null) { Mail.fromPhone(c) }
                 }
                 GoldButton("أرسل الآن", busy = Mail.busy == "جارٍ الإرسال…") { Mail.send(c) }
             }

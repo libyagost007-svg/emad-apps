@@ -394,6 +394,30 @@ class MailTest : Base() {
         Thread.sleep(1500); dev.pressBack()
         until(20000, "ما رجعش للرد: ${Mail.problem}") { !Mail.scanning && Overlay.shown && Mail.scr == Mail.S.COMPOSE && Mail.busy == null }
         assertEquals(to0, Mail.to.toList()); assertTrue(Attach.items.isEmpty()); assertNull(Mail.problem); assertFalse(ScanAttach.active)
+        assertTrue("مِرسال يشوف رسالة أوتلوك بعد الرجعة", Bridge.isCompose())
+        ins.runOnMainSync { Mail.end(c, null, quiet = true) }; until(10000, "الغطاء") { !Mail.on && !Overlay.shown }
+    }
+
+    /** «ملف أو صورة»: منتقي ملفات الهاتف، والملف المختار يتّرفق في نفس الرد في أوتلوك. */
+    @Test fun m33_phoneFileAttachesToReply() {
+        service(true); fresh(); FakeData.stateSep = "، "; FakeData.collapsedReply = true; tap("البريد")
+        until(25000, "الوارد") { Mail.on && Mail.rows.size >= 5 && Mail.busy == null }
+        tap("رسالة من Amal Example: تخويل الحركات"); until(15000, "الرسالة") { Mail.scr == Mail.S.READ && Mail.busy == null }
+        Thread.sleep(1700); ins.runOnMainSync { Mail.compose(c, Mail.Kind.REPLY) }
+        until(15000, "الرد ما انفتحش: ${Mail.problem}") { Mail.scr == Mail.S.COMPOSE && Mail.busy == null }
+        val f = pdf("ملف من الهاتف.pdf")
+        Thread.sleep(1700); tap("ملف أو صورة")
+        until(15000, "المنتقي ما انفتحش") { Mail.scanning && !Overlay.shown }
+        Thread.sleep(2500); shot("phone_picker")
+        // نختاروا الملف من «مِرسال» في منتقي النظام (زي ما تختاره انت)
+        try {
+            var item = find(androidx.test.uiautomator.By.text(f.name), 4000)
+            if (item == null) { (find(androidx.test.uiautomator.By.desc("Show roots"), 4000) ?: find(androidx.test.uiautomator.By.descContains("roots"), 2000))?.click(); Thread.sleep(1200); find(androidx.test.uiautomator.By.text("مِرسال"), 5000)!!.click(); Thread.sleep(1500); item = find(androidx.test.uiautomator.By.text(f.name), 8000) }
+            item!!.click()
+        } catch (e: Throwable) { dump("m33_picker_windows.txt"); throw e }
+        waitAttach("m33")
+        assertTrue("الملف المختار وصل لأوتلوك", FakeCompose.attached[0].name.endsWith(f.name) && String(FakeCompose.attached[0].bytes.copyOf(5)) == "%PDF-")
+        assertTrue(Overlay.shown && Mail.scr == Mail.S.COMPOSE && Bridge.isCompose()); Thread.sleep(500); shot("phone_attached")
         ins.runOnMainSync { Mail.end(c, null, quiet = true) }; until(10000, "الغطاء") { !Mail.on && !Overlay.shown }
     }
 }
