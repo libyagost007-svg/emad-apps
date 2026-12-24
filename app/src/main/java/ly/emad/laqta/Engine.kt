@@ -134,7 +134,7 @@ class Preview(private val ctx: Context, val live: Live, private val short: Int, 
     var player: CompositionPlayer? = null; private set
     var error: String? = null; private set
     var ready = false; private set
-    private var aim = 0L; private val h = android.os.Handler(Looper.getMainLooper()); private var waiting = false; private val coming = Coming(ctx); private var key = ""; private var attach: ((CompositionPlayer) -> Unit)? = null; private var hdr = Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL
+    private var aim = 0L; private var unseen = false; private var quiet = false; private val h = android.os.Handler(Looper.getMainLooper()); private var waiting = false; private val coming = Coming(ctx); private var key = ""; private var attach: ((CompositionPlayer) -> Unit)? = null; private var hdr = Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL
     val playing get() = player?.isPlaying == true
     val posMs get() = player?.currentPosition ?: 0L
 
@@ -144,7 +144,8 @@ class Preview(private val ctx: Context, val live: Live, private val short: Int, 
         val p = CompositionPlayer.Builder(ctx).setLooper(Looper.getMainLooper()).setVideoGraphFactory(SingleInputVideoGraph.Factory(f))
             .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), true).build()
         p.addListener(object : Player.Listener {
-            override fun onEvents(player: Player, events: Player.Events) { ready = p.playbackState == Player.STATE_READY || p.playbackState == Player.STATE_ENDED; onState(this@Preview) }
+            override fun onEvents(player: Player, events: Player.Events) { val st = p.playbackState; if (st != Player.STATE_BUFFERING) quiet = false
+                ready = st == Player.STATE_READY || st == Player.STATE_ENDED || quiet; if (st == Player.STATE_READY && unseen) { unseen = false; h.postDelayed({ redraw() }, 250) }; onState(this@Preview) }
             override fun onPlayerError(e: PlaybackException) {
                 if (hdr == Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL && live.tl.p.clips.any { it.hdr }) { hdr = Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_MEDIACODEC; val at = p.currentPosition; h.post { drop(); load(true, at) }; return }
                 error = if (live.tl.p.clips.any { it.hdr }) "تعذّر عرض مقطع HDR على هذا الهاتف" else "تعذّر عرض أحد المقاطع"; lastCause = e; onState(this@Preview)
@@ -152,6 +153,8 @@ class Preview(private val ctx: Context, val live: Live, private val short: Int, 
         })
         return p
     }
+    /** The screen for the picture is new or changed: a frame drawn before it was there would be lost, so it is drawn once more. */
+    fun shown() { if (player?.playbackState == Player.STATE_READY) h.postDelayed({ redraw() }, 250) else unseen = true }
     /** Puts the project's present shape in the player. Cheap when only looks changed. */
     fun load(force: Boolean = false, atMs: Long = posMs) {
         val tl = live.tl; val k = Engine.shapeKey(tl)
@@ -160,13 +163,13 @@ class Preview(private val ctx: Context, val live: Live, private val short: Int, 
         var p = player; val was = p?.playWhenReady == true && p.playbackState != Player.STATE_ENDED
         if (p == null || error != null) { drop(); p = make(); player = p; attach?.invoke(p) }
         error = null; key = k; ready = false
-        aim = atMs.coerceIn(0, maxOf(0, tl.total - 40)); p.setComposition(Engine.preview(ctx, live, short, coming, hdr), aim); p.prepare(); p.playWhenReady = was; near(atMs); onState(this)
+        aim = atMs.coerceIn(0, maxOf(0, tl.total - 40)); unseen = true; quiet = false; p.setComposition(Engine.preview(ctx, live, short, coming, hdr), aim); p.prepare(); p.playWhenReady = was; near(atMs); onState(this)
     }
     /** Prepares the openings of the clips that come next. */
     fun near(ms: Long = posMs) { coming.ready(live.tl, ms) { h.post { val at = posMs; if (live.tl.slots.any { it.transMs > 0 && at in it.start..it.start + it.transMs }) redraw() } } }
     /** Draws the paused frame again with its present looks. A seek to the very same place does nothing, so it goes one thousandth of a second aside, never into another clip, and back the next time. */
     fun redraw() { val p = player ?: return; if (p.isPlaying || waiting) return; waiting = true
-        h.postDelayed({ waiting = false; val q = player; if (q != null && !q.isPlaying && q.playbackState != Player.STATE_IDLE) { if (Math.abs(q.currentPosition - aim) > 1) aim = q.currentPosition; aim = aim.coerceIn(0, maxOf(0, live.tl.total - 41)); val aside = if ((live.tl.at(aim)?.end ?: Long.MAX_VALUE) > aim + 1) aim + 1 else aim - 1; q.seekTo(if (q.currentPosition == aim) aside else aim) } }, 40) }
+        h.postDelayed({ waiting = false; val q = player; if (q != null && !q.isPlaying && q.playbackState != Player.STATE_IDLE) { if (Math.abs(q.currentPosition - aim) > 1) aim = q.currentPosition; aim = aim.coerceIn(0, maxOf(0, live.tl.total - 41)); val aside = if ((live.tl.at(aim)?.end ?: Long.MAX_VALUE) > aim + 1) aim + 1 else aim - 1; quiet = ready; q.seekTo(if (q.currentPosition == aim) aside else aim) } }, 40) }
     fun play() { val p = player ?: return; if (p.playbackState == Player.STATE_ENDED || p.currentPosition >= live.tl.total - 60) p.seekTo(0); p.play() }
     fun pause() { player?.pause(); aim = posMs }
     fun seek(ms: Long) { near(ms); aim = ms.coerceIn(0, maxOf(0, live.tl.total - 40)); player?.seekTo(aim) }

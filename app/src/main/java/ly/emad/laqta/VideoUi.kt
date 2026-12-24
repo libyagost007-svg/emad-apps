@@ -76,7 +76,7 @@ import kotlinx.coroutines.launch
         Top(p.name, "\u2066${Sums.clock(vm.pos)} / ${Sums.clock(vm.tl.total)}\u2069", warn = when { vm.lost.isNotEmpty() -> "ملف أحد المقاطع لم يعد موجودًا في الهاتف. حدّده ثم استبدله أو احذفه."; vm.viewError != null -> vm.viewError; else -> null })
         Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp), Alignment.Center) {
             Box(Modifier.aspectRatio(p.shape.w.toFloat() / p.shape.h, matchHeightConstraintsFirst = p.shape != Shape.WIDE).clip(RoundedCornerShape(10.dp)).background(Color.Black).clickable { vm.preview?.let { if (it.playing) it.pause() else it.play() } }.semantics { contentDescription = "المعاينة" }) {
-                if (run) key(p.shape) { AndroidView({ SurfaceView(it) }, Modifier.fillMaxSize(), update = { v -> vm.preview?.surface { pl -> pl.setVideoSurfaceView(v) } }) }
+                if (run) key(p.shape) { AndroidView({ SurfaceView(it).also { v -> v.holder.addCallback(object : android.view.SurfaceHolder.Callback { override fun surfaceCreated(h: android.view.SurfaceHolder) {}; override fun surfaceDestroyed(h: android.view.SurfaceHolder) {}; override fun surfaceChanged(h: android.view.SurfaceHolder, f: Int, w: Int, t: Int) { vm.preview?.shown() } }) } }, Modifier.fillMaxSize(), update = { v -> vm.preview?.surface { pl -> pl.setVideoSurfaceView(v) } }) }
                 if (!vm.ready && vm.viewError == null && run) CircularProgressIndicator(Modifier.align(Alignment.Center).size(30.dp), color = C.gold, strokeWidth = 2.dp)
                 if (vm.ready && !vm.playing) Box(Modifier.align(Alignment.Center).size(58.dp).clip(CircleShape).background(Color(0x88170E11)), Alignment.Center) { Icon("play", Modifier.size(26.dp)) }
             }

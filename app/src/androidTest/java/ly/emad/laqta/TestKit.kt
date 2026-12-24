@@ -28,10 +28,10 @@ object Kit {
     fun <T> main(f: () -> T): T { var r: Result<T>? = null; ins.runOnMainSync { r = runCatching(f) }; return r!!.getOrThrow() }
     fun until(sec: Int, what: String, f: () -> Boolean) { val end = SystemClock.elapsedRealtime() + sec * 1000L; while (!f()) { if (SystemClock.elapsedRealtime() > end) throw AssertionError("still waiting after $sec s: $what"); SystemClock.sleep(80) } }
     fun save(b: Bitmap, n: String) = File(shots, "$n.jpg").outputStream().use { b.compress(Bitmap.CompressFormat.JPEG, 82, it) }
-    fun shot(n: String): Bitmap { SystemClock.sleep(350); val b = ins.uiAutomation.takeScreenshot().copy(Bitmap.Config.ARGB_8888, false); save(Bitmap.createScaledBitmap(b, 432, 432 * b.height / b.width, true), n); return b }
+    fun shot(n: String): Bitmap { clear(); SystemClock.sleep(350); val b = ins.uiAutomation.takeScreenshot().copy(Bitmap.Config.ARGB_8888, false); save(Bitmap.createScaledBitmap(b, 432, 432 * b.height / b.width, true), n); return b }
     fun open(i: Intent = Intent(c, MainActivity::class.java)): MainActivity {
         i.setClass(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK); val m = ins.addMonitor(MainActivity::class.java.name, null, false); c.startActivity(i)
-        val a = ins.waitForMonitorWithTimeout(m, 20_000) as? MainActivity ?: throw AssertionError("the app did not open"); ins.removeMonitor(m); dev.wait(Until.hasObject(By.pkg("ly.emad.laqta")), 10_000); return a
+        val a = ins.waitForMonitorWithTimeout(m, 20_000) as? MainActivity ?: throw AssertionError("the app did not open"); ins.removeMonitor(m); dev.wait(Until.hasObject(By.pkg("ly.emad.laqta")), 10_000); clear(); return a
     }
     fun clip(f: String, id: String = f.substringBefore('.')) = Media.clip(c, uri(f), Store.dir(c, "src")).copy(id = id)
     fun project(vararg k: Clip) = Project(Media.id(), "تجربة", clips = k.toList())
@@ -58,8 +58,10 @@ object Kit {
 
     // ---- hands
     /** The test robot keeps old words of the screen in its own memory; ask it to forget them before giving up. */
-    fun fresh() { if (android.os.Build.VERSION.SDK_INT >= 34) runCatching { androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().uiAutomation.clearCache() } }
-    fun find(t: String, sec: Int = 15): UiObject2 = dev.wait(Until.findObject(By.text(t)), minOf(sec, 6) * 1000L) ?: run { fresh(); dev.wait(Until.findObject(By.text(t)), sec * 1000L) } ?: dev.wait(Until.findObject(By.desc(t)), 1500) ?: dev.findObject(By.text(Pattern.compile(".*" + Pattern.quote(t) + ".*"))) ?: throw AssertionError("«$t» is not on the screen").also { shot("missing") }
+    /** The slow emulator's own launcher sometimes says that it is not responding, over our screen. */
+    fun clear() { for (i in 0..2) { val w = dev.findObject(By.text("Wait")) ?: return; runCatching { w.click() }; SystemClock.sleep(500) } }
+    fun fresh() { clear(); if (android.os.Build.VERSION.SDK_INT >= 34) runCatching { androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().uiAutomation.clearCache() } }
+    fun find(t: String, sec: Int = 15): UiObject2 = run { clear(); null } ?: dev.wait(Until.findObject(By.text(t)), minOf(sec, 6) * 1000L) ?: run { fresh(); dev.wait(Until.findObject(By.text(t)), sec * 1000L) } ?: dev.wait(Until.findObject(By.desc(t)), 1500) ?: dev.findObject(By.text(Pattern.compile(".*" + Pattern.quote(t) + ".*"))) ?: throw AssertionError("«$t» is not on the screen").also { shot("missing") }
     fun has(t: String) = dev.hasObject(By.textContains(t)) || dev.hasObject(By.desc(t))
     fun tap(t: String, sec: Int = 15) { find(t, sec).click(); SystemClock.sleep(350) }
     /** Brings a tile into view along its row, then taps it. */
