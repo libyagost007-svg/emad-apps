@@ -2,21 +2,21 @@
 نوافذ: 0
 FrameLayout [0,0,720x1600]  xd=DATA_RENDERING_INFO_KEY act=#16908342 ch=3
  LinearLayout [0,0,720x1558] n xd=DATA_RENDERING_INFO_KEY act=#16908342 ch=1
-  FrameLayout #content [0,42,720x1516] n xd=DATA_RENDERING_INFO_KEY act=#16908342 ch=1
-   FrameLayout [0,42,720x1516] n xd=DATA_RENDERING_INFO_KEY act=#16908342 ch=1
-    LinearLayout [0,42,720x1516] n xd=DATA_RENDERING_INFO_KEY act=#16908342 ch=4
-     LinearLayout [0,122,720x88] n xd=DATA_RENDERING_INFO_KEY act=#16908342 ch=3
-      ImageButton #account_button [16,122,98x88] cf d=«فتح درج التنقل» act=#131072,#256,#512,#16908342 ch=0
-      TextView [114,122,492x47]  t=«الوارد» xd=DATA_RENDERING_INFO_KEY,DATA_TEXT_CHARACTER_LOCATION_KEY act=#16908342,#256,#512,#131072 ch=0
-      ImageButton [606,122,98x88] cf d=«بحث» act=#131072,#256,#512,#16908342 ch=0
-     LinearLayout [0,210,720x66] n xd=DATA_RENDERING_INFO_KEY act=#16908342 ch=2
-      TextView [24,216,136x54] cfS t=«المركّز عليه» xd=DATA_RENDERING_INFO_KEY,DATA_TEXT_CHARACTER_LOCATION_KEY act=#16908342,#256,#512,#131072 ch=0
-      TextView [160,216,87x54] cf t=«أخرى» xd=DATA_RENDERING_INFO_KEY,DATA_TEXT_CHARACTER_LOCATION_KEY act=#16908342,#256,#512,#131072 ch=0
-     ListView [0,276,720x1198] sf list=-1x-1 xd=DATA_RENDERING_INFO_KEY act=#16908342,#4096,#16908346,#16908343 ch=2
-      TextView [0,276,720x47]  item=0 t=«اليوم» xd=DATA_RENDERING_INFO_KEY,DATA_TEXT_CHARACTER_LOCATION_KEY act=#16908342,#256,#512,#131072 ch=0
-      TextView [0,1087,720x47]  item=5 t=«أمس» xd=DATA_RENDERING_INFO_KEY,DATA_TEXT_CHARACTER_LOCATION_KEY act=#16908342,#256,#512,#131072 ch=0
+  FrameLayout #content [0,85,720x1473] n xd=DATA_RENDERING_INFO_KEY act=#16908342 ch=1
+   FrameLayout [0,85,720x1473] n xd=DATA_RENDERING_INFO_KEY act=#16908342 ch=1
+    LinearLayout [0,85,720x1473] n xd=DATA_RENDERING_INFO_KEY act=#16908342 ch=4
+     LinearLayout [0,165,720x88] n xd=DATA_RENDERING_INFO_KEY act=#16908342 ch=3
+      ImageButton #account_button [16,165,98x88] cf d=«فتح درج التنقل» act=#131072,#256,#512,#16908342 ch=0
+      TextView [114,165,492x47]  t=«الوارد» xd=DATA_RENDERING_INFO_KEY,DATA_TEXT_CHARACTER_LOCATION_KEY act=#16908342,#256,#512,#131072 ch=0
+      ImageButton [606,165,98x88] cf d=«بحث» act=#131072,#256,#512,#16908342 ch=0
+     LinearLayout [0,253,720x66] n xd=DATA_RENDERING_INFO_KEY act=#16908342 ch=2
+      TextView [24,259,136x54] cfS t=«المركّز عليه» xd=DATA_RENDERING_INFO_KEY,DATA_TEXT_CHARACTER_LOCATION_KEY act=#16908342,#256,#512,#131072 ch=0
+      TextView [160,259,87x54] cf t=«أخرى» xd=DATA_RENDERING_INFO_KEY,DATA_TEXT_CHARACTER_LOCATION_KEY act=#16908342,#256,#512,#131072 ch=0
+     ListView [0,319,720x1155] sf list=-1x-1 xd=DATA_RENDERING_INFO_KEY act=#16908342,#4096,#16908346,#16908343 ch=2
+      TextView [0,319,720x47]  item=0 t=«اليوم» xd=DATA_RENDERING_INFO_KEY,DATA_TEXT_CHARACTER_LOCATION_KEY act=#16908342,#256,#512,#131072 ch=0
+      TextView [0,1130,720x47]  item=5 t=«أمس» xd=DATA_RENDERING_INFO_KEY,DATA_TEXT_CHARACTER_LOCATION_KEY act=#16908342,#256,#512,#131072 ch=0
      Button #fabmenuview_primary_button [0,1474,720x84] cf t=«رسالة جديدة» d=«New email» xd=DATA_RENDERING_INFO_KEY,DATA_TEXT_CHARACTER_LOCATION_KEY act=#16908342,#256,#512,#131072 ch=0
- View #statusBarBackground [0,0,720x42] -n act=#16908342 ch=0
+ View #statusBarBackground [0,0,720x85] -n act=#16908342 ch=0
  View #navigationBarBackground [0,1558,720x42] n act=#16908342 ch=0
 أول سطر بعد التركيز: t=«اليوم» d= xd=DATA_RENDERING_INFO_KEY,DATA_TEXT_CHARACTER_LOCATION_KEY act=#16908342,#256,#512,#131072 أبناؤه=
 قراءة مِرسال: القائمة=موجودة، الأسطر=0

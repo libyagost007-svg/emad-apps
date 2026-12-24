@@ -1,21 +1,8 @@
 
-ly.emad.nasikh.MailTest:........
-Error in m09_directoryFromPermitForm(ly.emad.nasikh.MailTest):
-java.lang.AssertionError: الدليل ما انفتحش
-	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.Base.until(Base.kt:82)
-	at ly.emad.nasikh.MailTest.m09_directoryFromPermitForm(MailTest.kt:118)
-..............
+ly.emad.nasikh.MailTest:.......................
 
-Time: 345.102
-There was 1 failure:
-1) m09_directoryFromPermitForm(ly.emad.nasikh.MailTest)
-java.lang.AssertionError: الدليل ما انفتحش
-	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.Base.until(Base.kt:82)
-	at ly.emad.nasikh.MailTest.m09_directoryFromPermitForm(MailTest.kt:118)
+Time: 339.18
 
-FAILURES!!!
-Tests run: 23,  Failures: 1
+OK (23 tests)
 
 
