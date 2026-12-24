@@ -125,14 +125,7 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: The version on his phone now
-        env: { GH_TOKEN: "${{ github.token }}" }
-        run: |
-          V=$(grep -oP 'versionName "\K[^"]+' app/build.gradle)
-          P=$(gh api 'repos/${{ github.repository }}/releases?per_page=100' --paginate --jq '.[].tag_name' | grep -oP '^ledger-v\K[0-9.]+$' | grep -vxF "$V" | sort -V | tail -1)
-          echo "previous: $P"; echo "$P" > battery-prev.txt
-          curl -sfL --retry 3 -o prev.apk "https://github.com/${{ github.repository }}/releases/download/ledger-v$P/Ledger-$P.apk"
-      - name: Measure 1.0.28, the released version and the new one (3 minutes each, background, screen off)
+      - name: Measure old 1.0.28 and new (3 minutes each, background, screen off)
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -146,14 +139,54 @@ jobs:
         uses: actions/upload-artifact@v4
         with: { name: "battery-sample-${{ matrix.sample }}", path: "battery*.json\nbattery*.txt", retention-days: 3, if-no-files-found: ignore }
 
+  battery-balanced:
+    name: البطارية ضد النسخة المنشورة (${{ matrix.sample }} من 6)
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix: { sample: [1, 2, 3, 4, 5, 6] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: apks, path: apks }
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: The version on his phone now
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          V=$(grep -oP 'versionName "\K[^"]+' app/build.gradle)
+          P=$(gh api 'repos/${{ github.repository }}/releases?per_page=100' --paginate --jq '.[].tag_name' | grep -oP '^ledger-v\K[0-9.]+$' | grep -vxF "$V" | sort -V | tail -1)
+          echo "previous: $P"
+          curl -sfL --retry 3 -o prev.apk "https://github.com/${{ github.repository }}/releases/download/ledger-v$P/Ledger-$P.apk"
+      - name: Measure the released version and the new one, each twice in mirrored order
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: |
+            bash ci/battery-balanced.sh ${{ matrix.sample }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "balanced-${{ matrix.sample }}", path: "balanced/*.json", retention-days: 3, if-no-files-found: ignore }
+
   battery:
     name: البطارية مقارنة بنسخة مانوس 1.0.28
-    needs: battery-measure
+    needs: [battery-measure, battery-balanced]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { pattern: "battery-sample-*", path: samples }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "balanced-*", path: balanced }
       - run: python3 ci/battery-median.py samples
       - name: Not more than the previous release, and not more than 1.0.28
         env: { GH_TOKEN: "${{ github.token }}", COMMIT_MSG: "${{ github.event.head_commit.message }}" }
@@ -161,7 +194,7 @@ jobs:
           echo "== 1.0.28 (Manus)"; python3 .github/tools/battery-check.py report battery-old.json || true
           python3 .github/tools/battery-check.py compare ledger-v battery.json
           python3 ci/battery-vs-old.py battery-old.json battery.json samples 1.0.28
-          python3 ci/battery-vs-old.py battery-prev.json battery.json samples "$(cat samples/battery-sample-1/battery-prev.txt)"
+          python3 ci/battery-balanced.py balanced "the released version"
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: battery-json, path: "battery*.json\nbattery*.txt", retention-days: 3, if-no-files-found: ignore }
