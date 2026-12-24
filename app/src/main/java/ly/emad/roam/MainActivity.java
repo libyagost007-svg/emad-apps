@@ -592,51 +592,143 @@ public class MainActivity extends Activity {
     private void buildNetTab() {
         netCol.removeAllViews();
         netCol.addView(sectionTitle("نوع الشبكة لكل خط",
-                "اضغط النوع (مثل خيارات «نمط الشبكة» في هاتفك)، ويختاره التطبيق تحت واجهته كما تختاره بيدك."));
+                "اضغط النوع ليُضبط الآن، و«تثبيت» ليعيده إدارة مع كل قفل أو تفعيل أو تبديل لخط البيانات."));
         if (lines.isEmpty()) { netCol.addView(empty("اسمح بقراءة الخطوط لعرضها")); return; }
-        // صف واحد لكل خط: الاسم، وجنبه 5G / LTE / 3G (عشان التبويب يقعد في الشاشة بدون سكرول)
+        boolean top = false;
         for (Lines.Line l : lines) {
-            LinearLayout card = new LinearLayout(this);
-            card.setOrientation(LinearLayout.HORIZONTAL);
-            card.setGravity(Gravity.CENTER_VERTICAL);
-            card.setPadding(dp(14), dp(8), dp(10), dp(8));
-            card.setBackground(Ui.round(this, 0x0AFFFFFF, 0x22C79A3E, 1, 18));
-            LinearLayout nmc = new LinearLayout(this);
-            nmc.setOrientation(LinearLayout.VERTICAL);
-            TextView nm = Ui.text(this, l.name, 15, Ui.bold, Ui.TEXT);
-            nm.setTextDirection(View.TEXT_DIRECTION_LOCALE);
-            nm.setSingleLine(true);
-            nm.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            nmc.addView(nm);
-            String last = Lines.netMode(this, l.name);
-            nmc.addView(Ui.text(this, last != null ? "آخر اختيار: " + last : "اضغط النوع", 11, Ui.med, last != null ? Ui.GOLD1 : Ui.MUTED));
-            card.addView(nmc, new LinearLayout.LayoutParams(0, -2, 1));
-            final String line = l.name;
-            card.addView(modeSegment(line, last), new LinearLayout.LayoutParams(dp(168), -2));
-
-            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-1, -2);
-            cl.bottomMargin = dp(8);
-            netCol.addView(card, cl);
+            netCol.addView(l.on() ? netCard(l) : netOff(l), netLp());
+            if ("5G".equals(Lines.pin(this, l.name))) top = true;
         }
+        TextView note = Ui.text(this, "أندرويد لا يخبر التطبيقات بالنوع المختار، فيقرؤه حارس كلما فتح صفحة الشبكة."
+                + (top ? " والخط المثبّت على 5G لا يُلاحَظ تغيّره من خارج حارس، فيعود مع العملية التالية أو بضغطتك." : ""), 11, Ui.reg, Ui.MUTED);
+        note.setTag("net.note");
+        note.setLineSpacing(0, 1.2f);
+        note.setPadding(dp(8), dp(4), dp(8), 0);
+        netCol.addView(note);
+    }
+
+    private LinearLayout.LayoutParams netLp() {
+        LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-1, -2);
+        cl.bottomMargin = dp(8);
+        return cl;
+    }
+
+    /** خط متوقف: سطر واحد (سامسونج تعرض النوع للخطوط المفعّلة بس)، ومعاه تثبيته لو عنده. */
+    private View netOff(Lines.Line l) {
+        String pin = Lines.pin(this, l.name);
+        LinearLayout r = new LinearLayout(this);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setPadding(dp(14), dp(8), dp(14), dp(8));
+        r.setBackground(Ui.round(this, 0x06FFFFFF, 0x14FFFFFF, 1, 14));
+        TextView nm = Ui.text(this, l.name, 13, Ui.med, Ui.MUTED);
+        nm.setSingleLine(true);
+        nm.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        nm.setGravity(Gravity.RIGHT);
+        r.addView(nm, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView st = Ui.text(this, pin != null ? "متوقف · يُثبَّت على " + pin + " عند تفعيله" : "متوقف", 12, Ui.reg, pin != null ? Ui.GOLD2 : Ui.MUTED);
+        st.setTag("net.off." + l.name);
+        r.addView(st);
+        return r;
+    }
+
+    /** بطاقة خط: الاسم والنوع الحقيقي فوق، والأنواع وزر التثبيت تحت. */
+    private View netCard(Lines.Line l) {
+        final String line = l.name, pin = Lines.pin(this, line), real = Lines.real(this, line);
+        String live = l.id >= 0 ? NetWatch.now(this, l.id) : null;
+        boolean moved = PinLogic.visible(pin) && !l.roaming && PinLogic.rankOf(live) > PinLogic.rankOf(pin);
+
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(14), dp(10), dp(12), dp(10));
+        card.setBackground(Ui.round(this, pin != null ? 0x14C79A3E : 0x0AFFFFFF, moved ? 0x99FFC15A : pin != null ? 0x66C79A3E : 0x22C79A3E, 1, 18));
+        card.setTag("net.card." + line);
+
+        LinearLayout head = new LinearLayout(this);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        TextView nm = Ui.text(this, line, 15, Ui.bold, Ui.TEXT);
+        nm.setTextDirection(View.TEXT_DIRECTION_LOCALE);
+        nm.setSingleLine(true);
+        nm.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        nm.setGravity(Gravity.RIGHT);
+        head.addView(nm, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView lv = Ui.text(this, live == null ? "غير متصل بشبكة" : "متصل الآن بـ" + live, 12, Ui.med, moved ? BaqaUi.AMBER : Ui.MUTED);
+        lv.setTag("net.live." + line);
+        head.addView(lv);
+        card.addView(head);
+
+        TextView st = Ui.text(this, moved ? "تغيّر النوع من خارج حارس · اضغط " + pin + " لإعادته"
+                : real == null ? "لم يُقرأ النوع المختار بعد" : "المختار في الهاتف: " + real + " · قُرئ " + ago(Lines.realAt(this, line)), 11, Ui.med, moved ? BaqaUi.AMBER : real != null ? Ui.GOLD1 : Ui.MUTED);
+        st.setTag("net.real." + line);
+        card.addView(st);
+
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(0, -2, 1);
+        row.addView(modeSegment(line, pin != null ? pin : real), sl);
+        TextView pn = Ui.text(this, pin != null ? "مثبّت" : "تثبيت", 14, Ui.bold, pin != null ? Ui.INK : Ui.GOLD1);
+        pn.setGravity(Gravity.CENTER);
+        pn.setPadding(0, dp(11), 0, dp(11));
+        pn.setBackground(pin != null ? Ui.grad(this, Ui.GOLD1, Ui.GOLD3, 14, GradientDrawable.Orientation.TL_BR) : Ui.round(this, 0x1FC79A3E, 0x66C79A3E, 1, 14));
+        pn.setTag("net.pin." + line);
+        press(pn);
+        pn.setOnClickListener(v -> { Ui.buzz(this, true); togglePin(line); });
+        LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(dp(92), -2);
+        pl.setMarginStart(dp(8));
+        row.addView(pn, pl);
+        LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-1, -2);
+        rl.topMargin = dp(8);
+        card.addView(row, rl);
+        return card;
+    }
+
+    private static String ago(long at) {
+        long m = Math.max(0, (System.currentTimeMillis() - at) / 60000);
+        if (m < 1) return "الآن";
+        if (m < 60) return "قبل " + m + " د";
+        if (m < 1440) return "قبل " + m / 60 + " س";
+        return "قبل " + m / 1440 + " ي";
+    }
+
+    /** «تثبيت»: على النوع المختار توا (اللي انقرا من الهاتف)، ومرة ثانية يشيله. */
+    private void togglePin(String line) {
+        if (Lines.pin(this, line) != null) Lines.setPin(this, line, null);
+        else {
+            String t = Lines.real(this, line);
+            if (t == null || PinLogic.rankOf(t) < 3) { Toast.makeText(this, "اختر النوع أولًا، ثم اضغط «تثبيت»", Toast.LENGTH_SHORT).show(); return; }
+            Lines.setPin(this, line, t);
+        }
+        pinChanged(line);
+    }
+
+    private void pinChanged(String line) {
+        NetWatch.settled(this, line);
+        if (GuardService.self != null) GuardService.self.watch().sync();
+        buildNetTab();
     }
 
     static final String[] MODES = {"5G", "LTE", "3G"};
 
-    /** ثلاث خانات 5G / LTE / 3G؛ الخانة الذهبية آخر اختيار. */
-    private View modeSegment(String line, String last) {
+    /** ثلاث خانات 5G / LTE / 3G؛ الخانة الذهبية النوع المثبّت، ولا اللي انقرا من الهاتف. */
+    private View modeSegment(String line, String cur) {
         LinearLayout seg = new LinearLayout(this);
         seg.setOrientation(LinearLayout.HORIZONTAL);
         seg.setPadding(dp(3), dp(3), dp(3), dp(3));
         seg.setBackground(Ui.round(this, 0xFF0B111D, Ui.LINE, 1, 14));
         for (String m : MODES) {
-            boolean sel = m.equals(last);
+            boolean sel = m.equals(cur);
             TextView t = Ui.text(this, m, 14, Ui.bold, sel ? Ui.INK : Ui.TEXT);
             t.setGravity(Gravity.CENTER);
             t.setPadding(0, dp(8), 0, dp(8));
             if (sel) t.setBackground(Ui.grad(this, Ui.GOLD1, Ui.GOLD3, 11, GradientDrawable.Orientation.TL_BR));
             press(t);
             t.setContentDescription("نوع الشبكة " + m + " " + line);
-            t.setOnClickListener(v -> { Ui.buzz(this, true); setNet(line, "MODE_" + m); });
+            t.setTag("net.mode." + m + "." + line);
+            t.setOnClickListener(v -> {
+                Ui.buzz(this, true);
+                // خط مثبّت واختار له نوع ثاني: التثبيت يتبع اختياره
+                if (Lines.pin(this, line) != null && !m.equals(Lines.pin(this, line))) { Lines.setPin(this, line, m); pinChanged(line); }
+                setNet(line, "MODE_" + m);
+            });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
             lp.setMargins(dp(2), 0, dp(2), 0);
             seg.addView(t, lp);
