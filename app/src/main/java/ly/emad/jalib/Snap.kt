@@ -73,17 +73,22 @@ object Snap {
     private fun listJs(user: String) = """(function(u){try{
 var s=(self.__next_f||[]).map(function(x){return (x&&typeof x[1]==='string')?x[1]:''}).join('');
 if(s.length<1000)return JSON.stringify({err:'nodata'});
+function arr(st){var d=0,i=st,q=false,e=false;for(;i<s.length;i++){var c=s[i];if(q){if(e)e=false;else if(c=='\\')e=true;else if(c=='"')q=false;continue}
+if(c=='"')q=true;else if(c=='['||c=='{')d++;else if(c==']'||c=='}'){d--;if(d==0){i++;break}}}return JSON.parse(s.substring(st,i))}
+function map(it){return it.map(function(x){return {k:x.kind||'',id:x.id||'',src:x.src||'',poster:x.posterSrc||''}})}
+var key='"sequence":{"items":';
+var all=[],p=0;while(true){var a=s.indexOf(key+'[',p);if(a<0)break;try{all=all.concat(map(arr(a+key.length)))}catch(e){}p=a+key.length}
 var b=s.toLowerCase().indexOf('"snappathbase":"/@'+u.toLowerCase()+'"');
-if(b<0)return JSON.stringify({nostory:true});
-var a=s.lastIndexOf('"sequence":{"items":[',b);
-if(a<0)return JSON.stringify({err:'noseq'});
-var st=a+'"sequence":{"items":'.length,d=0,i=st,q=false,e=false;
-for(;i<s.length;i++){var c=s[i];if(q){if(e)e=false;else if(c=='\\')e=true;else if(c=='"')q=false;continue}
-if(c=='"')q=true;else if(c=='['||c=='{')d++;else if(c==']'||c=='}'){d--;if(d==0){i++;break}}}
-var it=JSON.parse(s.substring(st,i));
+if(b<0)return JSON.stringify({nostory:true,all:all});
+var a=s.lastIndexOf(key+'[',b);
+if(a<0)return JSON.stringify({err:'noseq',all:all});
+var it=arr(a+key.length);
 var t=s.substring(Math.max(0,b-300),b),k=t.lastIndexOf('"title":"'),ti=k>=0?t.substring(k+9,t.indexOf('"',k+9)):'';
-return JSON.stringify({title:ti,items:it.map(function(x){return {k:x.kind||'',id:x.id||'',src:x.src||'',poster:x.posterSrc||''}})});
+return JSON.stringify({title:ti,items:map(it),all:all});
 }catch(err){return JSON.stringify({err:String(err)})}})('USER')""".replace("USER", user.replace("'", "").replace("\\", ""))
+
+    /** للاختبار: كل أرقام اللقطات اللي لقاها الطريق السريع في الصفحة (القصة الحالية والقصص المثبتة). */
+    @Volatile var lastAllIds: List<String> = emptyList()
 
     /** للاختبار: يفرض الطريقة القديمة (التنقل لقطة لقطة) عشان نقارنوا الاثنين. */
     @Volatile var forceWalk = false
@@ -146,24 +151,28 @@ return JSON.stringify({title:ti,items:it.map(function(x){return {k:x.kind||'',id
             if (done.count == 0L) return
             val o = runCatching { JSONObject(JSONObject("{\"v\":$raw}").getString("v")) }.getOrNull()
             val items = o?.optJSONArray("items")
-            last += " fast=${o?.let { if (items != null) "items:${items.length()}" else if (it.optBoolean("nostory")) "nostory" else it.optString("err") } ?: "null"}"
+            val all = o?.optJSONArray("all")
+            last += " fast=${o?.let { if (items != null) "items:${items.length()} all:${all?.length()}" else if (it.optBoolean("nostory")) "nostory all:${all?.length()}" else it.optString("err") } ?: "null"}"
+            fun snap(x: JSONObject): Snapshot? {
+                val id = x.optString("id"); val src = x.optString("src")
+                if (id.length < 10 || !src.startsWith("http")) return null
+                val video = x.optString("k") == "video"
+                return Snapshot(id, if (video) src else "", if (video) "" else src, 0, 0, x.optString("poster"))
+            }
+            val allSnaps = LinkedHashMap<String, Snapshot>()
+            if (all != null) for (k in 0 until all.length()) snap(all.getJSONObject(k))?.let { allSnaps.putIfAbsent(it.id, it) }
+            if (items != null) for (k in 0 until items.length()) snap(items.getJSONObject(k))?.let { allSnaps.putIfAbsent(it.id, it) }
+            lastAllIds = allSnaps.keys.toList()
+            title = o?.optString("title") ?: ""
             when {
+                // رابط مشاركة: نلقوه في أي قصة في الصفحة (الحالية أو المثبتة). لو مش موجود، نتأكدوا بالطريقة القديمة قبل ما نقولوا انتهت
+                wanted != null -> allSnaps[wanted]?.let { got[wanted] = it; tFirst = System.currentTimeMillis(); finish(build(), null) } ?: fallback(v)
                 items != null && items.length() > 0 -> {
                     tFirst = System.currentTimeMillis()
-                    for (k in 0 until items.length()) {
-                        val x = items.getJSONObject(k); val id = x.optString("id"); val src = x.optString("src")
-                        if (id.length < 10 || !src.startsWith("http")) continue
-                        val video = x.optString("k") == "video"
-                        got[id] = Snapshot(id, if (video) src else "", if (video) "" else src, 0, 0, x.optString("poster"))
-                    }
-                    title = o?.optString("title") ?: ""
-                    when {
-                        got.isEmpty() -> fallback(v)
-                        wanted != null -> if (wanted in got) { got.keys.retainAll(setOf(wanted)); finish(build(), null) } else finish(null, "SNAP:ended")
-                        else -> finish(build(), null)
-                    }
+                    for (k in 0 until items.length()) snap(items.getJSONObject(k))?.let { got[it.id] = it }
+                    if (got.isEmpty()) fallback(v) else finish(build(), null)
                 }
-                o != null && o.optBoolean("nostory") -> finish(null, if (wanted != null) "SNAP:ended" else "SNAP:nostory")
+                o != null && o.optBoolean("nostory") -> finish(null, "SNAP:nostory")
                 else -> fallback(v)
             }
         }

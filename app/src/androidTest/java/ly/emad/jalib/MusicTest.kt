@@ -21,7 +21,8 @@ class MusicTest : MusicKit("music") {
         addToLibrary(a, b, big, long, short)
 
         // 1) العارض: زر «إضافة موسيقى» تحت الصورة يفتح الشاشة
-        onMain { it.playing = a; it.page = "player" }
+        // الشاشة ممكن تتعاود تنفتح بعد fresh(): نفتحوا العارض لين يبان
+        for (i in 0 until 3) { onMain { it.playing = a; it.page = "player" }; if (find("منشور فيه موسيقى؟", 6000) != null) break; note("viewer retry $i") }
         see("منشور فيه موسيقى؟"); shot("viewer")
         tapExact("إضافة موسيقى"); see("إضافة موسيقى إلى الصورة"); see("صورة واحدة"); see("لم يُختر صوت بعد"); shot("mix-empty")
         assertFalse("الزر معطّل بلا صوت", Mix.busy)

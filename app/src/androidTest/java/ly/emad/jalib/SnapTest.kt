@@ -63,14 +63,17 @@ class SnapTest : TestKit("snap") {
             assertEquals("الطريق السريع (قائمة القصة من الصفحة): ${Speed.last} ${Snap.last}", 1L, Speed.last["fast"])
 
             // 3ب) 1.6: القائمة من بيانات الصفحة لازم تحتوي كل اللي يلقاه التنقل لقطة لقطة (الطريقة القديمة)، وآخر لقطة تنجاب على طول
-            val fastIds = if (s.playlist) s.entries.map { it.url.substringAfterLast('/') } else listOf(id)
+            val fastIds = (if (s.playlist) s.entries.map { it.url.substringAfterLast('/') } else listOf(id)) + Snap.lastAllIds
             Snap.forceWalk = true; Engine.forget()
             val walk = try { runCatching { Engine.info(c, "https://www.snapchat.com/@$user") }.getOrNull() } finally { Snap.forceWalk = false }
             val walkIds = walk?.let { w -> if (w.playlist) w.entries.map { it.url.substringAfterLast('/') } else emptyList() } ?: emptyList()
             note("fast=${fastIds.size} walk=${walkIds.size} missing=${walkIds.filter { it !in fastIds }.size} walkSpeed=${Speed.last}")
             assertTrue("لقطات التنقل كلها في القائمة: ${walkIds.filter { it !in fastIds }}", walkIds.isEmpty() || walkIds.all { it in fastIds })
-            if (fastIds.size > 1) {
-                val lastOne = Engine.info(c, "https://www.snapchat.com/add/$user/${fastIds.last()}?share_id=x")
+            // لقطة من آخر القائمة، ولقطة لقاها التنقل بس (قصة مثبتة) لو فيه: الاثنين ينجابوا بالطريق السريع
+            val walkOnly = walkIds.lastOrNull()
+            for (sid in listOfNotNull(fastIds.lastOrNull().takeIf { fastIds.size > 1 }, walkOnly)) {
+                Engine.forget()
+                val lastOne = Engine.info(c, "https://www.snapchat.com/add/$user/$sid?share_id=x")
                 note("last snap (${fastIds.size}): ${Speed.last}"); assertFalse(lastOne.playlist); assertEquals(1L, Speed.last["fast"])
             }
 
