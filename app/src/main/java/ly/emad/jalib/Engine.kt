@@ -57,7 +57,7 @@ object Engine {
 
     fun update(c: Context, waitSec: Long = 60): String {
         init(c)
-        if (!rw.writeLock().tryLock(waitSec, java.util.concurrent.TimeUnit.SECONDS)) throw IllegalStateException("في تحميل شغال، المحرك يتحدّث بعد ما يكمل")
+        if (!rw.writeLock().tryLock(waitSec, java.util.concurrent.TimeUnit.SECONDS)) throw IllegalStateException("يوجد تحميل جارٍ، وسيُحدَّث المحرك بعد انتهائه")
         try {
             val st = synchronized(lock) { YoutubeDL.getInstance().updateYoutubeDL(c.applicationContext) }
             return st?.name ?: "DONE"
@@ -132,7 +132,7 @@ object Engine {
         if (ig && isImage(j)) {
             val best = bestThumb(j)
             val cap = j.optString("description").lineSequence().firstOrNull { it.isNotBlank() }?.trim()?.take(60)
-            val t = cap?.takeIf { it.isNotBlank() } ?: if (owner.isNotBlank()) "صورة من $owner" else "صورة إنستغرام"
+            val t = cap?.takeIf { it.isNotBlank() } ?: if (owner.isNotBlank()) "صورة من $owner" else "صورة إنستقرام"
             return Info(url, t, best?.first, 0, site, emptyList(), 0, false, image = true, imageUrl = best?.first, imageW = best?.second ?: 0, imageH = best?.third ?: 0)
         }
         val dur = j.optDouble("duration", 0.0).toInt()
@@ -271,30 +271,30 @@ object Engine {
     fun friendly(msg: String?): String {
         val m = msg ?: return "تعذّر التحميل"
         return when {
-            m.contains("not a bot", true) -> "يوتيوب رفض الطلب مؤقتًا. حدّث المحرك من الإعدادات أو جرّب بعد شوي"
+            m.contains("not a bot", true) -> "رفض يوتيوب الطلب مؤقتًا. حدّث المحرك من الإعدادات أو حاول بعد قليل"
             m.contains("Sign in to confirm", true) || m.contains("login required", true) || m.contains("log in", true) || m.contains("registered users", true) ->
-                "الموقع يطلب تسجيل دخول. سجّل من الإعدادات ← حسابات المواقع"
+                "الموقع يطلب تسجيل الدخول. سجّل الدخول من الإعدادات ← حسابات المواقع"
             m.contains("no video in this post", true) || m.contains("No video formats found", true) || m.contains("no video in", true) ->
-                "هالرابط ما فيهش فيديو ولا صور نقدر نحملوها"
-            m.contains("stories", true) && m.contains("instagram", true) -> "قصص إنستقرام تبي دخول. سجّل من الإعدادات ← حسابات المواقع"
-            m.contains("Private", true) || m.contains("only available for registered users who follow", true) -> "المنشور خاص، يتشاف بس للي يتابعوا صاحبه"
-            m.contains("SNAP:ended") -> "القصة هذي انتهت. قصص سناب تقعد 24 ساعة بس"
-            m.contains("SNAP:nostory") -> "هالحساب ما عندهش قصة عامة توا، أو قصته للأصحاب بس"
-            m.contains("SNAP:nouser") -> "الحساب هذا مش موجود في سناب، أو الرابط ناقص"
-            m.contains("SNAP:timeout") -> "سناب ما فتحش القصة في الوقت. جرّب مرة ثانية"
+                "هذا الرابط لا يحتوي على فيديو أو صور قابلة للتحميل"
+            m.contains("stories", true) && m.contains("instagram", true) -> "قصص إنستقرام تتطلب تسجيل الدخول. سجّل الدخول من الإعدادات ← حسابات المواقع"
+            m.contains("Private", true) || m.contains("only available for registered users who follow", true) -> "المنشور خاص، ولا يراه إلا متابعو صاحبه"
+            m.contains("SNAP:ended") -> "انتهت هذه القصة. تبقى قصص سناب 24 ساعة فقط"
+            m.contains("SNAP:nostory") -> "لا توجد لهذا الحساب قصة عامة الآن، أو قصته للأصدقاء فقط"
+            m.contains("SNAP:nouser") -> "هذا الحساب غير موجود في سناب، أو الرابط ناقص"
+            m.contains("SNAP:timeout") -> "لم يفتح سناب القصة في الوقت المحدد. حاول مرة أخرى"
             m.contains("Unsupported URL", true) -> "هذا الرابط غير مدعوم أو لا يحتوي فيديو"
             m.contains("Requested format is not available", true) -> "الجودة المطلوبة غير متوفرة"
             m.contains("HTTP Error 404", true) || m.contains("Video unavailable", true) || m.contains("has been removed", true) || m.contains("does not exist", true) || m.contains("not available", true) ->
-                "المقطع انمسح أو مش متاح توا"
+                "المقطع محذوف أو غير متاح الآن"
             // رفض الموقع (403/429) قبل النت: «Unable to download webpage: HTTP Error 403» مش انقطاع نت (كان يطلع هكي في سناب)
-            m.contains("HTTP Error 403", true) || m.contains("HTTP Error 429", true) || m.contains("rate-limit", true) || m.contains("rate limit", true) -> "الموقع رفض الطلب مؤقتًا. جرّب بعد شوي"
+            m.contains("HTTP Error 403", true) || m.contains("HTTP Error 429", true) || m.contains("rate-limit", true) || m.contains("rate limit", true) -> "رفض الموقع الطلب مؤقتًا. حاول بعد قليل"
             isNetwork(m) -> "انقطع الاتصال بالإنترنت"
             m.contains("DRM", true) -> "المقطع محمي ولا يمكن تحميله"
             m.contains("Unable to extract", true) || m.contains("Failed to parse", true) || m.contains("KeyError", true) || m.contains("Traceback", true) ->
-                "الموقع غيّر طريقته. حدّث المحرك من الإعدادات وجرّب من جديد"
+                "غيّر الموقع طريقته. حدّث المحرك من الإعدادات وحاول من جديد"
             m.contains("لم يُعثر") || m.contains("تعذّر") -> m.trim().lines().last().take(160)
             // أي خطأ ثاني: رسالة عربية واضحة بدل سطر المحرك بالإنجليزي (السطر الأصلي في سجل التطبيق)
-            else -> { android.util.Log.w("jalib", "engine error: ${m.takeLast(400)}"); "ما قدرتش نجيب هالرابط. تأكد إنه يفتح عندك، ولو يفتح حدّث المحرك من الإعدادات" }
+            else -> { android.util.Log.w("jalib", "engine error: ${m.takeLast(400)}"); "تعذّر جلب هذا الرابط. تأكد أنه يفتح لديك، وإن كان يفتح فحدّث المحرك من الإعدادات" }
         }
     }
 

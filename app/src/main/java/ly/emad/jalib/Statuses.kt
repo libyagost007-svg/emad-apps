@@ -155,7 +155,7 @@ fun StatusesScreen(a: MainActivity) {
             val ok = withContext(Dispatchers.IO) { Statuses.add(c, tree) }
             if (!ok) {
                 runCatching { c.contentResolver.releasePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
-                Toast.makeText(c, "هذا مش مجلد حالات واتساب. اختار المجلد اللي يفتحلك أول، واضغط «استخدام هذا المجلد»", Toast.LENGTH_LONG).show()
+                Toast.makeText(c, "هذا ليس مجلد حالات واتساب. اختر المجلد الذي يُفتح لك أولًا، ثم اضغط «استخدام هذا المجلد»", Toast.LENGTH_LONG).show()
             } else reload++
         }
     }
@@ -164,7 +164,7 @@ fun StatusesScreen(a: MainActivity) {
         scope.launch {
             val n = withContext(Dispatchers.IO) { Statuses.save(c, l) }
             busy = false; saved = Prefs.savedStatuses(); picked = emptySet()
-            Toast.makeText(c, if (n == l.size) "حفظت $n في المعرض: ألبوم «جالب حالات»" else "حفظت $n من ${l.size}", Toast.LENGTH_LONG).show()
+            Toast.makeText(c, if (n == l.size) "حُفظت $n في المعرض: ألبوم «جالب حالات»" else "حُفظت $n من ${l.size}", Toast.LENGTH_LONG).show()
         }
     }
     val folders = Statuses.folders()
@@ -176,26 +176,26 @@ fun StatusesScreen(a: MainActivity) {
                 folders.isEmpty() -> Card {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(Ice), contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Forum, null, tint = Royal) }
-                        Spacer(Modifier.width(10.dp)); Text("احفظ الحالات اللي شفتها", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                        Spacer(Modifier.width(10.dp)); Text("احفظ الحالات التي شاهدتها", fontWeight = FontWeight.Bold, fontSize = 16.sp)
                     }
                     Spacer(Modifier.height(8.dp))
-                    Text("واتساب يخلي الحالات اللي تشوفها في مجلد مخفي في جوالك، ويمسحها بعد 24 ساعة. اختار المجلد مرة وحدة: أندرويد يفتحهولك جاهز، وأنت تضغط «استخدام هذا المجلد» وبعدها «سماح».",
+                    Text("يحتفظ واتساب بالحالات التي تشاهدها في مجلد مخفي في جوالك، ويحذفها بعد 24 ساعة. اختر المجلد مرة واحدة: يفتحه أندرويد لك جاهزًا، فتضغط «استخدام هذا المجلد» ثم «سماح».",
                         color = Muted, fontSize = 14.sp, lineHeight = 21.sp)
                     Spacer(Modifier.height(8.dp))
                     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Frost).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Rounded.Shield, null, tint = Good, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(8.dp))
-                        Text("جالب يقرا هالمجلد بس، وما يبعث منه شي لأي مكان.", color = Ink, fontSize = 12.sp)
+                        Text("جالب يقرأ هذا المجلد فقط، ولا يرسل منه شيئًا إلى أي مكان.", color = Ink, fontSize = 12.sp)
                     }
                 }
                 lost.isNotEmpty() -> Card {
-                    Text("جالب ما عادش يقدر يقرا مجلد الحالات", fontWeight = FontWeight.Bold)
-                    Text("الإذن راح (ممكن تعاود تركيب واتساب ولا جالب). اختار المجلد من جديد.", color = Muted, fontSize = 13.sp)
+                    Text("لم يعد جالب قادرًا على قراءة مجلد الحالات", fontWeight = FontWeight.Bold)
+                    Text("فُقد الإذن (ربما أُعيد تثبيت واتساب أو جالب). اختر المجلد من جديد.", color = Muted, fontSize = 13.sp)
                 }
                 else -> Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Frost).border(1.dp, Line, RoundedCornerShape(16.dp)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         val l = files
-                        Text(if (l == null) "يقرا…" else if (l.isEmpty()) "ما فيش حالات توا" else "${l.size} حالة · ${l.count { it.key in saved }} محفوظة", fontWeight = FontWeight.Bold)
-                        Text(if (l?.isEmpty() == true) "افتح واتساب وشوف الحالات، وبعدين ارجع هنا" else "من ${folders.joinToString(" و") { if (it.business) "واتساب أعمال" else "واتساب" }}", color = Muted, fontSize = 12.sp)
+                        Text(if (l == null) "جارٍ القراءة…" else if (l.isEmpty()) "لا توجد حالات الآن" else "${l.size} حالة · ${l.count { it.key in saved }} محفوظة", fontWeight = FontWeight.Bold)
+                        Text(if (l?.isEmpty() == true) "افتح واتساب وشاهد الحالات، ثم ارجع إلى هنا" else "من ${folders.joinToString(" و") { if (it.business) "واتساب أعمال" else "واتساب" }}", color = Muted, fontSize = 12.sp)
                     }
                     IconBtn(Icons.Rounded.Refresh, "تحديث الحالات", Royal) { reload++ }
                 }
@@ -203,8 +203,8 @@ fun StatusesScreen(a: MainActivity) {
             if (folders.isNotEmpty()) Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).border(1.dp, Line, RoundedCornerShape(14.dp)).press { Prefs.saveStatusAuto(!Prefs.statusAuto) }
                 .padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("احفظ الجديدة وحدها لما تفتح جالب", fontWeight = FontWeight.Medium, fontSize = 14.sp)
-                    Text("ما فيش شغل في الخلفية: يشيك بس لما تفتحه", color = Muted, fontSize = 12.sp)
+                    Text("احفظ الجديدة تلقائيًا عند فتح جالب", fontWeight = FontWeight.Medium, fontSize = 14.sp)
+                    Text("لا يعمل في الخلفية: يتحقق فقط عند فتحه", color = Muted, fontSize = 12.sp)
                 }
                 Switch(Prefs.statusAuto, { Prefs.saveStatusAuto(it) }, colors = switchColors(), modifier = Modifier.semantics { contentDescription = "حفظ الحالات تلقائياً" })
             }
@@ -233,16 +233,16 @@ fun StatusesScreen(a: MainActivity) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val l = files.orEmpty()
             if (folders.isEmpty() || lost.isNotEmpty()) {
-                BigButton("اختار مجلد واتساب", Icons.Rounded.FolderOpen, Modifier.fillMaxWidth().height(56.dp)) { lost.forEach { Statuses.remove(c, it) }; pick.launch(Statuses.initialUri(false)) }
+                BigButton("اختر مجلد واتساب", Icons.Rounded.FolderOpen, Modifier.fillMaxWidth().height(56.dp)) { lost.forEach { Statuses.remove(c, it) }; pick.launch(Statuses.initialUri(false)) }
                 BigButton("واتساب أعمال", Icons.Rounded.Business, Modifier.fillMaxWidth(), primary = false) { pick.launch(Statuses.initialUri(true)) }
             } else {
-                BigButton(if (picked.isEmpty()) "اختار حالات من فوق" else "احفظ المختار (${picked.size})", Icons.Rounded.Download, Modifier.fillMaxWidth().height(56.dp).semantics { contentDescription = "زر حفظ المختار" }, enabled = picked.isNotEmpty() && !busy) {
+                BigButton(if (picked.isEmpty()) "اختر حالات من الأعلى" else "احفظ المختار (${picked.size})", Icons.Rounded.Download, Modifier.fillMaxWidth().height(56.dp).semantics { contentDescription = "زر حفظ المختار" }, enabled = picked.isNotEmpty() && !busy) {
                     doSave(l.filter { it.key in picked })
                 }
                 val fresh = l.filter { it.key !in saved }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     BigButton("احفظ الجديدة (${fresh.size})", null, Modifier.weight(1f), primary = false, enabled = fresh.isNotEmpty() && !busy) { doSave(fresh) }
-                    BigButton(if (folders.any { it.business }) "غيّر المجلد" else "زيد واتساب أعمال", null, Modifier.weight(1f), primary = false) {
+                    BigButton(if (folders.any { it.business }) "غيّر المجلد" else "أضف واتساب أعمال", null, Modifier.weight(1f), primary = false) {
                         pick.launch(Statuses.initialUri(!folders.any { it.business }))
                     }
                 }

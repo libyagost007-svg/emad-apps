@@ -69,7 +69,7 @@ class DownloadService : Service() {
         j.kind == Kind.CONVERT -> null
         net == null -> "بانتظار الإنترنت"
         Engine.waitsForWifi(Prefs.wifiOnly, net, Prefs.wifiLimit, j.size) ->
-            if (Prefs.wifiLimit > 0) "بانتظار الواي فاي (أكبر من ${Prefs.wifiLimit} ميقا أو حجمه مش معروف)" else "بانتظار الواي فاي (توفير البيانات)"
+            if (Prefs.wifiLimit > 0) "بانتظار الواي فاي (أكبر من ${Prefs.wifiLimit} م.ب أو حجمه غير معروف)" else "بانتظار الواي فاي (توفير البيانات)"
         else -> null
     }
 
@@ -148,7 +148,7 @@ class DownloadService : Service() {
                         line.contains("[EmbedThumbnail]") -> "إضافة صورة الغلاف…"
                         line.contains("[EmbedSubtitle]") -> "إضافة الترجمة…"
                         p > 0 -> ""
-                        else -> "يجهّز…"
+                        else -> "جارٍ التجهيز…"
                     }
                     Queue.update(j.id, persist = false) { it.copy(progress = p.coerceIn(0f, 100f) / 100f, eta = eta, msg = stage) }
                     val title = Queue.get(j.id)?.title ?: j.title
@@ -177,7 +177,7 @@ class DownloadService : Service() {
             } else if (Engine.isNetwork(m) && (offline || cur.tries < 30)) {
                 // نحتفظ بالجزء المحمّل ونكمل منه لما يرجع النت. لما النت طافي ما تتحسبش محاولة
                 val pct = (cur.progress * 100).toInt()
-                Queue.update(j.id) { it.copy(state = St.WAITING, msg = if (pct > 0) "النت قطع عند $pct%، يكمل وحده" else "انقطع الاتصال، سيكمل تلقائيًا", tries = if (offline) 0 else it.tries) }
+                Queue.update(j.id) { it.copy(state = St.WAITING, msg = if (pct > 0) "انقطع الاتصال عند $pct%، وسيكمل تلقائيًا" else "انقطع الاتصال، سيكمل تلقائيًا", tries = if (offline) 0 else it.tries) }
                 synchronized(netLock) { netLock.wait(if (offline) 30_000 else minOf(60_000L, 5_000L * cur.tries)) }
             } else {
                 Queue.update(j.id) { it.copy(state = St.FAILED, msg = Engine.friendly(m)) }
@@ -192,7 +192,7 @@ class DownloadService : Service() {
      * نجيبوا رابط جديد من نفس المنشور ونعاودوا مرة.
      */
     private fun image(j: Job, dir: File, pos: () -> String, base: String? = null): File {
-        var link = j.imageUrl ?: throw IllegalStateException("الصورة ما عندهاش رابط")
+        var link = j.imageUrl ?: throw IllegalStateException("الصورة بلا رابط")
         repeat(2) { attempt ->
             val c = (java.net.URL(link).openConnection() as java.net.HttpURLConnection).apply {
                 connectTimeout = 20_000; readTimeout = 30_000; instanceFollowRedirects = true
@@ -202,7 +202,7 @@ class DownloadService : Service() {
             try {
                 val code = c.responseCode
                 if (code in listOf(403, 404, 410) && attempt == 0) {
-                    link = freshImage(j) ?: throw IllegalStateException("HTTP Error $code: الصورة انمسحت")
+                    link = freshImage(j) ?: throw IllegalStateException("HTTP Error $code: الصورة حُذفت")
                     Queue.update(j.id) { it.copy(imageUrl = link) }
                     return@repeat
                 }
@@ -222,11 +222,11 @@ class DownloadService : Service() {
                             Queue.update(j.id, persist = false) { it.copy(progress = p, msg = "") }; show(note(j.title, pos() + "${(p * 100).toInt()}%", p, j.id)) }
                     }
                 } }
-                check(got > 0 && (total <= 0 || got == total)) { "Connection reset: الصورة ما كملتش" }
+                check(got > 0 && (total <= 0 || got == total)) { "Connection reset: الصورة لم تكتمل" }
                 return f
             } finally { c.disconnect() }
         }
-        throw IllegalStateException("HTTP Error 403: الصورة ما تحمّلتش")
+        throw IllegalStateException("HTTP Error 403: لم تُحمَّل الصورة")
     }
 
     /** رابط جديد لنفس الصورة من المنشور (الرابط القديم انتهى). */

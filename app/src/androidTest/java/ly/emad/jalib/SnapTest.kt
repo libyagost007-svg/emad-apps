@@ -87,7 +87,7 @@ class SnapTest : TestKit("snap") {
     @Test fun flow() {
         try {
             // الرفض مش انقطاع نت (هذا اللي كان يطلع في سناب)، ورسائل سناب بالعربي
-            assertEquals("الموقع رفض الطلب مؤقتًا. جرّب بعد شوي", Engine.friendly("ERROR: [generic] Unable to download webpage: HTTP Error 403: Forbidden (caused by <HTTPError 403>)"))
+            assertEquals("رفض الموقع الطلب مؤقتًا. حاول بعد قليل", Engine.friendly("ERROR: [generic] Unable to download webpage: HTTP Error 403: Forbidden (caused by <HTTPError 403>)"))
             assertNotEquals("انقطع الاتصال بالإنترنت", Engine.friendly("ERROR: [generic] Unable to download webpage: HTTP Error 404: Not Found"))
             assertEquals("انقطع الاتصال بالإنترنت", Engine.friendly("ERROR: Unable to download webpage: <urlopen error [Errno 7] No address associated with hostname>"))
             assertEquals("انقطع الاتصال بالإنترنت", Engine.friendly("Snapchat: net::ERR_INTERNET_DISCONNECTED"))
@@ -104,7 +104,7 @@ class SnapTest : TestKit("snap") {
             // 2) لقطة صورة: ألبوم الصور
             Snap.hook = { u -> Info(u, "قصة brand", "$srv/photo.jpg", 0, "snapchat", emptyList(), 0, false, image = true, imageUrl = "$srv/photo.jpg?snap=2", imageW = 1440, imageH = 1800) }
             onMain { it.tab = 0 }; Thread.sleep(500); find("مسح", 1500)?.click(); enter(share)
-            see("هالمنشور صورة", 30000); seek("تحميل الصورة").click()
+            see("هذا المنشور صورة", 30000); seek("تحميل الصورة").click()
             waitLib(2); val p = Library.items.first(); note("photo: ${p.name} ${p.mime} ${relPath(p.uri)}"); assertTrue(p.image); assertEquals("Pictures/جالب/", relPath(p.uri))
             // 3) رابط حساب: القصة فيها أكثر من لقطة، تختار منها
             Snap.hook = { u -> Info(u, "قصة brand (3)", null, 0, "snapchat", emptyList(), 0, false, playlist = true, entries = listOf(
@@ -119,7 +119,7 @@ class SnapTest : TestKit("snap") {
             // 4) قصة انتهت: رسالة عربية واضحة
             Snap.hook = { throw RuntimeException("SNAP:ended") }
             onMain { it.tab = 0 }; Thread.sleep(500); find("مسح", 1500)?.click(); enter(share)
-            see("القصة هذي انتهت", 30000); assertTrue(gone("انقطع الاتصال", 1000)); shot("ended")
+            see("انتهت هذه القصة", 30000); assertTrue(gone("انقطع الاتصال", 1000)); shot("ended")
         } finally { Snap.hook = null; shot("end") }
     }
 }

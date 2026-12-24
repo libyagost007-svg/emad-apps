@@ -133,7 +133,7 @@ fun HomeScreen(a: MainActivity) {
                 }
                 ld -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Shimmer(Modifier.fillMaxWidth().height(190.dp)); Shimmer(Modifier.fillMaxWidth(.8f).height(20.dp)); Shimmer(Modifier.fillMaxWidth().height(48.dp))
-                    Text("يجلب المعلومات من الموقع…", color = Muted, fontSize = 13.sp)
+                    Text("جارٍ جلب المعلومات من الموقع…", color = Muted, fontSize = 13.sp)
                 }
                 e != null && gate != Gate.NONE -> GateCard(gate)
                 e != null -> Card {
@@ -144,19 +144,19 @@ fun HomeScreen(a: MainActivity) {
                 inf != null -> Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     if (fixed) Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Good.copy(alpha = .1f)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Rounded.CheckCircle, null, tint = Good); Spacer(Modifier.width(8.dp))
-                        Text("دخلت لإنستقرام، وهذا الريل المقيّد جاهز", color = Good, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        Text("تم الدخول إلى إنستقرام، وهذا الريل المقيّد جاهز", color = Good, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                     }
                     Preview(inf)
                     if (inf.image) Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Frost).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Rounded.Image, null, tint = Royal); Spacer(Modifier.width(8.dp))
                         Column(Modifier.weight(1f)) {
-                            Text("هالمنشور صورة", fontWeight = FontWeight.Bold)
-                            Text(if (inf.imageW > 0) "تتحمل بأعلى دقة (${inf.imageW}×${inf.imageH}) لألبوم جالب" else "تتحمل بأعلى دقة لألبوم جالب في المعرض", color = Muted, fontSize = 13.sp)
+                            Text("هذا المنشور صورة", fontWeight = FontWeight.Bold)
+                            Text(if (inf.imageW > 0) "تُحمَّل بأعلى دقة (${inf.imageW}×${inf.imageH}) إلى ألبوم جالب" else "تُحمَّل بأعلى دقة إلى ألبوم جالب في المعرض", color = Muted, fontSize = 13.sp)
                         }
                     }
                     // فيديو أو صوت (للمنشور المخلوط: يخص الفيديوهات بس، والصور تتحمل صور)
                     if (inf.hasVideo) {
-                    if (inf.playlist && inf.entries.any { it.image }) Text("الفيديوهات اللي في المنشور:", color = Muted, fontSize = 13.sp)
+                    if (inf.playlist && inf.entries.any { it.image }) Text("الفيديوهات الموجودة في المنشور:", color = Muted, fontSize = 13.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Segment("فيديو", Icons.Rounded.Movie, kind == Kind.VIDEO, Modifier.weight(1f)) { kind = Kind.VIDEO }
                         Segment("صوت", Icons.Rounded.MusicNote, kind == Kind.AUDIO, Modifier.weight(1f)) { kind = Kind.AUDIO }
@@ -173,7 +173,7 @@ fun HomeScreen(a: MainActivity) {
                     } else {
                         val ab = if (inf.duration > 0) inf.duration * 40_000L else inf.audioSize
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Option("MP3 · 320", if (ab > 0) "≈ ${size(ab)}" else "يشتغل على كل الأجهزة", afmt == "mp3") { afmt = "mp3" }
+                            Option("MP3 · 320", if (ab > 0) "≈ ${size(ab)}" else "يعمل على كل الأجهزة", afmt == "mp3") { afmt = "mp3" }
                             Option("M4A · الجودة الأصلية", if (inf.audioSize > 0) "≈ ${size(inf.audioSize)}" else "أصغر حجمًا", afmt == "m4a") { afmt = "m4a" }
                         }
                     }
@@ -205,7 +205,7 @@ fun HomeScreen(a: MainActivity) {
     AnimatedVisibility(offer != null && !showGate, Modifier.align(Alignment.BottomCenter), enter = slideInVertically { it } + fadeIn(), exit = fadeOut()) {
         val l = offer ?: emptyList()
         Column(Modifier.fillMaxWidth().background(Snow).padding(horizontal = 18.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            BigButton(if (l.size > 1) "حمّلهم (${l.size})" else "حمّله", Icons.Rounded.Download, Modifier.fillMaxWidth().height(56.dp)) { acceptOffer(l) }
+            BigButton(if (l.size > 1) "نعم، حمّلها (${l.size})" else "نعم، حمّله", Icons.Rounded.Download, Modifier.fillMaxWidth().height(56.dp)) { acceptOffer(l) }
             BigButton("لا، شكراً", null, Modifier.fillMaxWidth(), primary = false) { a.offer = emptyList() }
         }
     }
@@ -213,11 +213,11 @@ fun HomeScreen(a: MainActivity) {
         Column(Modifier.fillMaxWidth().background(Snow).padding(horizontal = 18.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             when (gate) {
                 Gate.IG_BLOCKED -> Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    BigButton("حساب ثاني", Icons.Rounded.SwitchAccount, Modifier.weight(1f), primary = false) { Cookies.remove(c, "instagram"); a.loginSite = "instagram"; a.page = "login" }
+                    BigButton("حساب آخر", Icons.Rounded.SwitchAccount, Modifier.weight(1f), primary = false) { Cookies.remove(c, "instagram"); a.loginSite = "instagram"; a.page = "login" }
                     BigButton("إعادة المحاولة", Icons.Rounded.Refresh, Modifier.weight(1f)) { fetch(url) }
                 }
                 else -> {
-                    BigButton(if (gate == Gate.IG_EXPIRED) "ادخل من جديد وجيبه" else "ادخل لإنستقرام وجيبه", Icons.Rounded.Login, Modifier.fillMaxWidth().height(56.dp)) { a.loginSite = "instagram"; a.page = "login" }
+                    BigButton(if (gate == Gate.IG_EXPIRED) "سجّل الدخول من جديد واجلبه" else "سجّل الدخول إلى إنستقرام واجلبه", Icons.Rounded.Login, Modifier.fillMaxWidth().height(56.dp)) { a.loginSite = "instagram"; a.page = "login" }
                     BigButton("إعادة المحاولة", Icons.Rounded.Refresh, Modifier.fillMaxWidth(), primary = false) { fetch(url) }
                 }
             }
@@ -230,14 +230,14 @@ fun HomeScreen(a: MainActivity) {
 @Composable
 private fun GateCard(g: Gate) {
     val (icon, title, body) = when (g) {
-        Gate.IG_EXPIRED -> Triple(Icons.Rounded.LockClock, "دخولك لإنستقرام انتهى",
-            "إنستقرام طلّعك من الحساب اللي في جالب (تغيّرت كلمة السر أو الجلسة قدمت). ادخل من جديد، وجالب يرجع يجيب الريل وحده.")
-        Gate.IG_BLOCKED -> Triple(Icons.Rounded.Block, "إنستقرام مانع هالريل حتى على حسابك",
-            "حسابك داخل في جالب، لكن إنستقرام ما يخليه يشوف هالريل (ممكن عمر الحساب أو بلده). افتحه في تطبيق إنستقرام بنفس الحساب: لو ما ظهرش، ادخل بحساب ثاني.")
-        Gate.IG_VISITOR_LIMIT -> Triple(Icons.Rounded.Lock, "إنستقرام يبي دخول باش يعطيك هالفيديو",
-            "إنستقرام قافل الجلب كزائر توا (كثرة طلبات من نفس الشبكة، أو المنشور يبي حساب). ادخل لحسابك مرة وحدة من جالب، وبعدها يجيبه عادي.")
-        else -> Triple(Icons.Rounded.Lock, "هالريل مقيّد على الزوار",
-            "صاحبه خلاه يبان بس للحسابات الداخلة (حسب العمر أو البلد)، وجالب يجلب كزائر. ادخل لحسابك في إنستقرام مرة وحدة من جالب، وبعدها يجيب هالريل وأي ريل مقيّد زيه.")
+        Gate.IG_EXPIRED -> Triple(Icons.Rounded.LockClock, "انتهت جلسة دخولك إلى إنستقرام",
+            "أخرجك إنستقرام من الحساب المسجّل في جالب (تغيّرت كلمة المرور أو انتهت الجلسة). سجّل الدخول من جديد، وسيجلب جالب الريل تلقائيًا.")
+        Gate.IG_BLOCKED -> Triple(Icons.Rounded.Block, "إنستقرام يحجب هذا الريل حتى عن حسابك",
+            "حسابك مسجّل في جالب، لكن إنستقرام لا يسمح له بمشاهدة هذا الريل (ربما بسبب عمر الحساب أو بلده). افتحه في تطبيق إنستقرام بالحساب نفسه: إن لم يظهر، فسجّل الدخول بحساب آخر.")
+        Gate.IG_VISITOR_LIMIT -> Triple(Icons.Rounded.Lock, "يتطلب إنستقرام تسجيل الدخول لجلب هذا الفيديو",
+            "يمنع إنستقرام الجلب كزائر الآن (كثرة الطلبات من الشبكة نفسها، أو المنشور يتطلب حسابًا). سجّل الدخول إلى حسابك مرة واحدة من جالب، وبعدها سيجلبه بشكل طبيعي.")
+        else -> Triple(Icons.Rounded.Lock, "هذا الريل مقيّد على الزوار",
+            "جعله صاحبه مرئيًا للحسابات المسجّلة فقط (حسب العمر أو البلد)، وجالب يجلب كزائر. سجّل الدخول إلى حسابك في إنستقرام مرة واحدة من جالب، وبعدها سيجلب هذا الريل وأي ريل مقيّد مثله.")
     }
     Card {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -249,7 +249,7 @@ private fun GateCard(g: Gate) {
             Spacer(Modifier.height(10.dp))
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Frost).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.Shield, null, tint = Good, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(8.dp))
-                Text("كلمة السر تكتبها في صفحة إنستقرام نفسها، والدخول يتحفظ في جوالك بس.", color = Ink, fontSize = 12.sp, lineHeight = 17.sp)
+                Text("تكتب كلمة المرور في صفحة إنستقرام نفسها، ويُحفظ الدخول في جوالك فقط.", color = Ink, fontSize = 12.sp, lineHeight = 17.sp)
             }
         }
     }
@@ -305,7 +305,7 @@ private fun TrimBox(dur: Int, on: Boolean, range: ClosedFloatingPointRange<Float
             Icon(Icons.Rounded.ContentCut, null, tint = Royal); Spacer(Modifier.width(8.dp))
             Column(Modifier.weight(1f)) {
                 Text("قص المقطع", fontWeight = FontWeight.Bold)
-                Text(if (on) "من ${clock((range.start * dur).toInt())} إلى ${clock((range.endInclusive * dur).toInt())}" else "حمّل جزء معيّن بس", color = Muted, fontSize = 13.sp)
+                Text(if (on) "من ${clock((range.start * dur).toInt())} إلى ${clock((range.endInclusive * dur).toInt())}" else "حمّل جزءًا معيّنًا فقط", color = Muted, fontSize = 13.sp)
             }
             Switch(on, setOn, colors = switchColors())
         }
@@ -323,7 +323,7 @@ private fun Hints(a: MainActivity) {
             Icon(Icons.Rounded.Forum, null, tint = Good); Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text("حالات واتساب", fontWeight = FontWeight.Bold)
-                Text("احفظ الحالات اللي شفتها في المعرض", color = Muted, fontSize = 12.sp)
+                Text("احفظ الحالات التي شاهدتها في المعرض", color = Muted, fontSize = 12.sp)
             }
             Icon(Icons.Rounded.ChevronLeft, null, tint = Muted)
         }
@@ -332,7 +332,7 @@ private fun Hints(a: MainActivity) {
         sites.chunked(3).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { row.forEach { s -> Box(Modifier.weight(1f)) { SiteTile(s) } } }
         }
-        Text("وأكثر من ألف موقع غيرها. تقدر كمان تشارك الرابط من أي تطبيق وتختار «جالب».", color = Muted, fontSize = 13.sp)
+        Text("وأكثر من ألف موقع آخر. يمكنك أيضًا مشاركة الرابط من أي تطبيق واختيار «جالب».", color = Muted, fontSize = 13.sp)
     }
 }
 
@@ -348,7 +348,7 @@ private fun Hints(a: MainActivity) {
 private fun ActiveMini(a: MainActivity) {
     val act = Queue.jobs.filter { it.active }
     if (act.isEmpty()) return
-    SectionTitle("جاري التحميل")
+    SectionTitle("جارٍ التحميل")
     act.take(3).forEach { j ->
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Frost).press { a.tab = 1 }.padding(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -365,17 +365,17 @@ private fun ActiveMini(a: MainActivity) {
 @Composable
 private fun OfferCard(l: List<String>) {
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Frost).border(1.5.dp, Royal, RoundedCornerShape(18.dp)).padding(14.dp)
-        .semantics { contentDescription = "لقيت رابط منسوخ" }) {
+        .semantics { contentDescription = "وُجد رابط منسوخ" }) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Rounded.ContentPaste, null, tint = Royal, modifier = Modifier.size(20.dp)); Spacer(Modifier.width(8.dp))
-            Text(if (l.size > 1) "لقيت ${l.size} روابط منسوخة" else "لقيت رابط منسوخ", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text(if (l.size > 1) "وُجدت ${l.size} روابط منسوخة" else "وُجد رابط منسوخ", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             SiteBadge(Engine.siteOf("", l[0]))
         }
         Spacer(Modifier.height(6.dp))
         l.take(3).forEach { Text(it, color = Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(textDirection = TextDirection.Ltr)) }
-        if (l.size > 3) Text("و${l.size - 3} غيرهم", color = Muted, fontSize = 12.sp)
+        if (l.size > 3) Text("و${l.size - 3} غيرها", color = Muted, fontSize = 12.sp)
         Spacer(Modifier.height(4.dp))
-        Text(if (l.size > 1) "نحطهم كلهم في الطابور؟" else "نسخته قبل شوي. نحمله؟", color = Royal, fontWeight = FontWeight.Medium, fontSize = 14.sp)
+        Text(if (l.size > 1) "هل تريد إضافتها كلها إلى الطابور؟" else "نسخته قبل قليل. هل تريد تحميله؟", color = Royal, fontWeight = FontWeight.Medium, fontSize = 14.sp)
     }
 }
 
@@ -386,7 +386,7 @@ private fun ManyCard(l: List<String>, kind: Kind, setKind: (Kind) -> Unit, go: (
         Card {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.PlaylistAdd, null, tint = Royal); Spacer(Modifier.width(8.dp))
-                Text("لقيت ${l.size} روابط", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text("وُجدت ${l.size} روابط", fontWeight = FontWeight.Bold, fontSize = 16.sp)
             }
             Spacer(Modifier.height(8.dp))
             l.take(6).forEachIndexed { i, u ->
@@ -395,15 +395,15 @@ private fun ManyCard(l: List<String>, kind: Kind, setKind: (Kind) -> Unit, go: (
                     Text("${i + 1}. $u", color = Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(textDirection = TextDirection.Ltr))
                 }
             }
-            if (l.size > 6) Text("و${l.size - 6} غيرهم", color = Muted, fontSize = 12.sp)
+            if (l.size > 6) Text("و${l.size - 6} غيرها", color = Muted, fontSize = 12.sp)
             Spacer(Modifier.height(6.dp))
-            Text("يتحملوا وحدة بوحدة في الخلفية، والإشعار يوريك «1 من ${l.size}». الفيديو بجودة 1080 أو أقل.", color = Muted, fontSize = 13.sp, lineHeight = 19.sp)
+            Text("تُحمَّل واحدًا تلو الآخر في الخلفية، ويعرض الإشعار «1 من ${l.size}». الفيديو بجودة 1080 أو أقل.", color = Muted, fontSize = 13.sp, lineHeight = 19.sp)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Segment("فيديو", Icons.Rounded.Movie, kind == Kind.VIDEO, Modifier.weight(1f)) { setKind(Kind.VIDEO) }
             Segment("صوت", Icons.Rounded.MusicNote, kind == Kind.AUDIO, Modifier.weight(1f)) { setKind(Kind.AUDIO) }
         }
-        BigButton("حمّلهم كلهم (${l.size})", Icons.Rounded.Download, Modifier.fillMaxWidth().height(56.dp), onClick = go)
+        BigButton("حمّلها كلها (${l.size})", Icons.Rounded.Download, Modifier.fillMaxWidth().height(56.dp), onClick = go)
     }
 }
 
@@ -414,7 +414,7 @@ private fun EntryPicker(inf: Info, sel: Set<Int>, set: (Set<Int>) -> Unit) {
     Card(pad = 12) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("اخترت ${sel.size} من ${inf.entries.size}", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            Text(if (sel.size == inf.entries.size) "شيل الكل" else "اختار الكل", color = Royal, fontWeight = FontWeight.Bold, fontSize = 14.sp,
+            Text(if (sel.size == inf.entries.size) "إلغاء التحديد" else "تحديد الكل", color = Royal, fontWeight = FontWeight.Bold, fontSize = 14.sp,
                 modifier = Modifier.press { set(if (sel.size == inf.entries.size) emptySet() else inf.entries.indices.toSet()) }.padding(6.dp))
         }
         Spacer(Modifier.height(6.dp))
@@ -437,7 +437,7 @@ private fun EntryPicker(inf: Info, sel: Set<Int>, set: (Set<Int>) -> Unit) {
                 Text(if (e.index > 0) e.title else "${i + 1}. ${e.title}", fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        if (!all) Text("ورّيني الـ${inf.entries.size - 30} الباقيين", color = Royal, fontWeight = FontWeight.Medium, fontSize = 13.sp,
+        if (!all) Text("عرض الـ${inf.entries.size - 30} المتبقية", color = Royal, fontWeight = FontWeight.Medium, fontSize = 13.sp,
             modifier = Modifier.press { all = true }.padding(8.dp))
     }
 }

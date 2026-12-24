@@ -56,7 +56,7 @@ class InstaTest : TestKit("insta") {
             // 3) الشاشة: منشور صورة → «تحميل الصورة» → ألبوم جالب في المعرض بحجمها الكامل
             TestHooks.info = img.copy(imageUrl = "$srv/photo.jpg", thumb = "$srv/photo.jpg")
             enter("https://www.instagram.com/p/DP861NijuwE/")
-            see("هالمنشور صورة", 30000); shot("image-preview"); assertTrue(gone("تحميل الفيديو", 1500))
+            see("هذا المنشور صورة", 30000); shot("image-preview"); assertTrue(gone("تحميل الفيديو", 1500))
             seek("تحميل الصورة").click(); TestHooks.info = null
             waitLib(1); val r = Library.items.first(); val (w, h) = dims(r.uri)
             note("image saved: ${r.name} ${r.mime} ${r.size}B ${w}x$h path=${relPath(r.uri)}")
@@ -68,7 +68,7 @@ class InstaTest : TestKit("insta") {
             TestHooks.info = car.copy(entries = listOf(car.entries[0].copy(imageUrl = "$srv/photo.jpg", thumb = "$srv/photo.jpg"),
                 Entry(clipUrl, "فيديو 2 · tinybaki"), car.entries[2].copy(imageUrl = "$srv/photo.jpg?n=3", thumb = "$srv/photo.jpg")))
             enter("https://www.instagram.com/p/Cuf4s0MNqNr/")
-            seek("اخترت 3 من 3"); shot("mixed"); seek("الفيديوهات اللي في المنشور")
+            seek("اخترت 3 من 3"); shot("mixed"); seek("الفيديوهات الموجودة في المنشور")
             seek("مقطع 3").click(); Thread.sleep(400); seek("اخترت 2 من 3"); seek("زر التحميل").click(); TestHooks.info = null
             until(120000, "المنشور المخلوط ما كملش") { Queue.jobs.count { it.state == St.DONE } >= 3 }
             val kinds = Queue.jobs.filter { it.state == St.DONE }.map { it.kind }; note("mixed done: $kinds")
@@ -83,7 +83,7 @@ class InstaTest : TestKit("insta") {
             // 6) الشاشة تقول بالعربي لو ما فيش شي يتحمل
             TestHooks.err = "ERROR: [Instagram] DP861NijuwE: There is no video in this post"
             onMain { it.tab = 0 }; Thread.sleep(500); find("مسح", 1500)?.click(); Thread.sleep(300); enter("https://www.instagram.com/p/DP861NijuwE/")
-            see("تعذّر جلب الفيديو"); see("هالرابط ما فيهش فيديو ولا صور"); assertTrue(gone("There is no video", 1000)); shot("arabic-error")
+            see("تعذّر جلب الفيديو"); see("هذا الرابط لا يحتوي على فيديو أو صور"); assertTrue(gone("There is no video", 1000)); shot("arabic-error")
             TestHooks.err = null
 
             // 7) إخفاء الفيديوهات ما يخبيش الصور

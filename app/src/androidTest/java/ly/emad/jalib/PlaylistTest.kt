@@ -16,10 +16,10 @@ class PlaylistTest : TestKit("playlist") {
             val f = see("رابط الفيديو"); f.click(); Thread.sleep(300); f.text = "$srv/list"; dev.pressBack(); Thread.sleep(300); fetchTap()
             see("اخترت 5 من 5", 30000); shot("all")
             seek("مقطع 2").click(); Thread.sleep(300); seek("مقطع 4").click(); Thread.sleep(300); seek("اخترت 3 من 5"); shot("picked")
-            seek("اختار الكل").click(); seek("اخترت 5 من 5"); seek("شيل الكل").click(); seek("اخترت 0 من 5"); shot("none")
+            seek("تحديد الكل").click(); seek("اخترت 5 من 5"); seek("إلغاء التحديد").click(); seek("اخترت 0 من 5"); shot("none")
             seek("زر التحميل").click(); Thread.sleep(1200)
             assertTrue("الزر لازم يكون مقفول لما ما فيش مختار", Queue.jobs.isEmpty())
-            seek("اختار الكل").click(); seek("اخترت 5 من 5"); seek("مقطع 2").click(); Thread.sleep(300); seek("مقطع 4").click(); Thread.sleep(300)
+            seek("تحديد الكل").click(); seek("اخترت 5 من 5"); seek("مقطع 2").click(); Thread.sleep(300); seek("مقطع 4").click(); Thread.sleep(300)
             seek("اخترت 3 من 5"); seek("زر التحميل").click()
             TestHooks.info = null
             waitLib(3)

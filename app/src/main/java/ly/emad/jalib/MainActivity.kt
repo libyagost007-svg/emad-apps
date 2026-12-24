@@ -85,7 +85,7 @@ class MainActivity : FragmentActivity() {
         // حفظ الحالات الجديدة لما يتفتح جالب (لو الخيار شغّال): قراءة مجلد وحدة، بلا شغل في الخلفية
         if (Prefs.statusAuto && Prefs.statusTrees.isNotEmpty()) kotlin.concurrent.thread(name = "statuses") {
             val n = runCatching { Statuses.saveNew(this) }.getOrDefault(0)
-            if (n > 0) runOnUiThread { android.widget.Toast.makeText(this, "حفظت $n حالة جديدة في ألبوم «جالب حالات»", android.widget.Toast.LENGTH_LONG).show() }
+            if (n > 0) runOnUiThread { android.widget.Toast.makeText(this, "حُفظت $n حالة جديدة في ألبوم «جالب حالات»", android.widget.Toast.LENGTH_LONG).show() }
         }
     }
 
@@ -113,7 +113,7 @@ class MainActivity : FragmentActivity() {
         val p = BiometricPrompt(this, ContextCompat.getMainExecutor(this), object : BiometricPrompt.AuthenticationCallback() {
             override fun onAuthenticationSucceeded(r: BiometricPrompt.AuthenticationResult) { unlocked = true; ok() }
         })
-        p.authenticate(BiometricPrompt.PromptInfo.Builder().setTitle("فتح مكتبة جالب").setSubtitle("المكتبة مقفولة بالبصمة").setAllowedAuthenticators(strong).build())
+        p.authenticate(BiometricPrompt.PromptInfo.Builder().setTitle("فتح مكتبة جالب").setSubtitle("المكتبة مقفلة بالبصمة").setAllowedAuthenticators(strong).build())
     }
 }
 
@@ -153,7 +153,7 @@ private fun Root(a: MainActivity) {
                     "settings" -> SettingsScreen(a)
                     "accounts" -> AccountsScreen(a)
                     "login" -> sitesList.firstOrNull { it.key == a.loginSite }?.let { st ->
-                        LoginPage(st, "إنستقرام ما يورّي هالريل إلا لحساب داخل. ادخل مرة وحدة، وجالب يرجع وحده ويجيبه. كلمة السر تكتبها في صفحة إنستقرام نفسها.") { ok ->
+                        LoginPage(st, "لا يعرض إنستقرام هذا الريل إلا لحساب مسجّل. سجّل الدخول مرة واحدة، وسيعود جالب تلقائيًا ويجلبه. تكتب كلمة المرور في صفحة إنستقرام نفسها.") { ok ->
                             a.page = null; if (ok) a.afterLogin++
                         }
                     }
@@ -176,7 +176,7 @@ private fun TopBar(a: MainActivity) {
         Spacer(Modifier.width(10.dp))
         Text("جالب", color = Royal, fontSize = 26.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.weight(1f))
-        if (Prefs.lock) Icon(Icons.Rounded.Lock, "المكتبة مقفولة", tint = Muted, modifier = Modifier.padding(end = 14.dp).size(22.dp))
+        if (Prefs.lock) Icon(Icons.Rounded.Lock, "المكتبة مقفلة", tint = Muted, modifier = Modifier.padding(end = 14.dp).size(22.dp))
         Icon(Icons.Rounded.Settings, "الإعدادات", tint = Muted, modifier = Modifier.size(26.dp).press { a.page = "settings" })
     }
 }
@@ -233,7 +233,7 @@ private fun Locked(a: MainActivity) {
     Column(Modifier.fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Box(Modifier.size(84.dp).clip(CircleShape).background(Ice), contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Fingerprint, null, tint = Royal, modifier = Modifier.size(46.dp)) }
         Spacer(Modifier.height(16.dp))
-        Text("المكتبة مقفولة", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Text("المكتبة مقفلة", fontSize = 20.sp, fontWeight = FontWeight.Bold)
         Text("افتحها بالبصمة", color = Muted)
         Spacer(Modifier.height(20.dp))
         BigButton("فتح", Icons.Rounded.LockOpen, Modifier.width(180.dp)) { a.unlock {} }

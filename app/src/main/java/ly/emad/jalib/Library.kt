@@ -136,14 +136,14 @@ object Library {
             val want = runCatching { cr.openFileDescriptor(src, "r")!!.use { it.statSize } }.getOrDefault(-1L)
             check(want <= 0 || dst.length() == want) { "النسخة ناقصة" }
             // لو ما قدرناش نمسحوه من المعرض (مثلاً تحمّل قبل ما يتعاود تركيب جالب)، نرجعوا كيف ما كان
-            check(cr.delete(src, null, null) > 0) { "ما قدرش يمسحه من المعرض" }
+            check(cr.delete(src, null, null) > 0) { "تعذّر حذفه من المعرض" }
         } catch (t: Throwable) { dst.delete(); throw t }
         return r.copy(uri = Uri.fromFile(dst).toString(), size = dst.length(), name = dst.name)
     }
 
     private fun showOne(c: Context, r: Rec): Rec {
         val f = File(Uri.parse(r.uri).path!!)
-        check(f.exists()) { "الملف مش موجود" }
+        check(f.exists()) { "الملف غير موجود" }
         val cr = c.contentResolver
         val cv = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, f.name); put(MediaStore.MediaColumns.MIME_TYPE, r.mime.ifBlank { "video/mp4" })

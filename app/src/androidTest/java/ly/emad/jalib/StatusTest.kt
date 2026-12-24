@@ -32,8 +32,8 @@ class StatusTest : TestKit("status") {
             fresh(); ins.runOnMainSync { Prefs.saveStatusTrees(emptySet()); Prefs.saveStatusAuto(false) }
             c.getSharedPreferences("prefs", 0).edit().remove("ssaved").commit()
             // من الرئيسية
-            seek("حالات واتساب").click(); see("احفظ الحالات اللي شفتها"); shot("intro")
-            tap("اختار مجلد واتساب")
+            seek("حالات واتساب").click(); see("احفظ الحالات التي شاهدتها"); shot("intro")
+            tap("اختر مجلد واتساب")
             // شاشة أندرويد: تفتح على مجلد الحالات جاهز
             Thread.sleep(3000); shot("picker")
             note("picker screen: " + screenText())
@@ -52,7 +52,7 @@ class StatusTest : TestKit("status") {
             note("album: ${album()}")
 
             // الحفظ التلقائي: حالة جديدة، ونفتح جالب من جديد → تتحفظ الجديدة والباقية بس (بلا تكرار)
-            tap("احفظ الجديدة وحدها لما تفتح جالب"); until(5000, "الحفظ التلقائي ما تفعّلش") { Prefs.statusAuto }
+            tap("احفظ الجديدة تلقائيًا عند فتح جالب"); until(5000, "الحفظ التلقائي ما تفعّلش") { Prefs.statusAuto }
             sh("cp $dir/s1.jpg $dir/s4-new.jpg"); sh("am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file://$dir/s4-new.jpg")
             dev.pressHome(); Thread.sleep(1000); launch(); see("جالب", 20000)
             until(30000, "الحفظ التلقائي ما خدمش") { album().size == 4 }
@@ -61,7 +61,7 @@ class StatusTest : TestKit("status") {
 
             // الإذن راح: الشاشة تقول ويطلب يختار من جديد
             c.contentResolver.persistedUriPermissions.forEach { c.contentResolver.releasePersistableUriPermission(it.uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
-            onMain { it.page = "statuses" }; see("ما عادش يقدر يقرا مجلد الحالات"); shot("lost"); see("اختار مجلد واتساب")
+            onMain { it.page = "statuses" }; see("لم يعد جالب قادرًا على قراءة مجلد الحالات"); shot("lost"); see("اختر مجلد واتساب")
             onMain { it.page = null }
         } finally { ins.runOnMainSync { Prefs.saveStatusAuto(false) }; shot("end") }
     }

@@ -33,8 +33,8 @@ class WifiTest : TestKit("wifi") {
             fresh()
             ins.runOnMainSync { Prefs.saveWifi(false); Prefs.saveWifiLimit(0) }
             onMain { it.page = "settings" }; see("التحميل على الواي فاي فقط")
-            assertTrue(gone("فوق 50 ميقا", 1500))
-            tap("التحميل على الواي فاي فقط"); see("فوق 50 ميقا"); tap("فوق 50 ميقا"); Thread.sleep(500); shot("settings-limit")
+            assertTrue(gone("أكبر من 50 م.ب", 1500))
+            tap("التحميل على الواي فاي فقط"); see("أكبر من 50 م.ب"); tap("أكبر من 50 م.ب"); Thread.sleep(500); shot("settings-limit")
             assertTrue(Prefs.wifiOnly); assertEquals(50, Prefs.wifiLimit)
             onMain { it.page = null }; Thread.sleep(800)
 

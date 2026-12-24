@@ -52,7 +52,7 @@ class BubbleService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.getBooleanExtra("stop", false) == true) { stopSelf(); return START_NOT_STICKY }
         val n = Notification.Builder(this, App.CH_BUBBLE).setSmallIcon(R.drawable.ic_note).setColor(0xFF1A47A0.toInt())
-            .setContentTitle("فقاعة جالب شغالة").setContentText("انسخ رابط فيديو ثم المس الفقاعة")
+            .setContentTitle("فقاعة جالب تعمل").setContentText("انسخ رابط فيديو ثم المس الفقاعة")
             .addAction(Notification.Action.Builder(null, "إيقاف الفقاعة",
                 PendingIntent.getService(this, 3, Intent(this, BubbleService::class.java).putExtra("stop", true), PendingIntent.FLAG_IMMUTABLE)).build())
             .build()
@@ -169,17 +169,17 @@ private fun QuickSheet(clip: String?, asked: Boolean, close: () -> Unit) {
             AnimatedContent(Triple(clip, info, err), label = "quick") { (u, inf, e) ->
                 when {
                     u == null -> Box(Modifier.fillMaxWidth().height(60.dp))
-                    u.isBlank() -> Text("ما فيه رابط منسوخ. انسخ رابط الفيديو أولاً ثم المس الفقاعة.", color = Ink)
+                    u.isBlank() -> Text("لا يوجد رابط منسوخ. انسخ رابط الفيديو أولاً ثم المس الفقاعة.", color = Ink)
                     e != null -> Text(e, color = Danger)
                     inf == null -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        CircularProgressIndicator(Modifier.size(22.dp), color = Royal, strokeWidth = 2.5.dp); Text("يجلب المعلومات…", color = Muted)
+                        CircularProgressIndicator(Modifier.size(22.dp), color = Royal, strokeWidth = 2.5.dp); Text("جارٍ جلب المعلومات…", color = Muted)
                     }
                     else -> Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             SiteBadge(inf.site)
                             Text(inf.title, color = Ink, maxLines = 2, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
                         }
-                        if (inf.playlist) Text(if (inf.entries.any { it.image }) "منشور فيه ${inf.entries.size}: ${inf.entries.count { it.image }} صور و${inf.entries.count { !it.image }} فيديو" else "قائمة فيها ${inf.entries.size} مقطع", color = Muted)
+                        if (inf.playlist) Text(if (inf.entries.any { it.image }) "منشور يضم ${inf.entries.size}: ${inf.entries.count { it.image }} صور و${inf.entries.count { !it.image }} فيديو" else "قائمة تضم ${inf.entries.size} مقطع", color = Muted)
                         if (inf.image) BigButton("تحميل الصورة", Icons.Rounded.Image, Modifier.fillMaxWidth()) { enqueue(c, inf, Kind.IMAGE); close() }
                         else Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             BigButton("فيديو", Icons.Rounded.Movie, Modifier.weight(1f)) { enqueue(c, inf, Kind.VIDEO); close() }
@@ -207,7 +207,7 @@ fun enqueue(c: Context, inf: Info, kind: Kind, height: Int = 0, from: Int? = nul
                     imageUrl = e.imageUrl.takeIf { inf.site == "snapchat" })   // لقطة سناب: ملفها المباشر
             }
         }.reversed())
-        Toast.makeText(c, "أُضيف ${chosen.size} للطابور", Toast.LENGTH_SHORT).show()
+        Toast.makeText(c, "أُضيف ${chosen.size} إلى الطابور", Toast.LENGTH_SHORT).show()
     } else {
         Queue.add(c, Job(url = inf.url, title = inf.title, thumb = inf.thumb, site = inf.site, kind = kind, height = height, audioFmt = afmt,
             subs = subs && inf.hasSubs && kind == Kind.VIDEO, from = from, to = to, duration = inf.duration, size = size,
@@ -223,5 +223,5 @@ fun enqueueMany(c: Context, links: List<String>, kind: Kind) {
         Job(url = u, title = host, site = Engine.siteOf("", u), kind = kind, height = if (kind == Kind.VIDEO) 1080 else 0, audioFmt = Prefs.audioFmt, autoTitle = true)
     }
     Queue.addAll(c, jobs.reversed())
-    Toast.makeText(c, "حطيت ${jobs.size} روابط في الطابور", Toast.LENGTH_SHORT).show()
+    Toast.makeText(c, "أُضيفت ${jobs.size} روابط إلى الطابور", Toast.LENGTH_SHORT).show()
 }

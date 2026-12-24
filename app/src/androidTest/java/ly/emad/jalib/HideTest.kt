@@ -29,7 +29,7 @@ class HideTest : TestKit("hide") {
 
             // تشغيل الخيار من الإعدادات (فيه سؤال تأكيد)
             onMain { it.page = "settings" }; seek("إخفاء فيديوهات جالب من المعرض").click()
-            see("نخبي فيديوهات جالب من المعرض؟"); shot("ask"); tap("خبّيهم")
+            see("هل نُخفي فيديوهات جالب من المعرض؟"); shot("ask"); tap("أخفِها")
             until(30000, "ما تخباش") { Library.items.first { it.id == v1.id }.hidden }
             Thread.sleep(1500); shot("hidden-on")
             val h1 = Library.items.first { it.id == v1.id }; note("hidden: ${h1.uri}")

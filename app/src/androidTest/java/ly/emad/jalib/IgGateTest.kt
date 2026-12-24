@@ -99,14 +99,14 @@ class IgGateTest {
             c.startActivity(c.packageManager.getLaunchIntentForPackage(c.packageName)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
             assertNotNull(dev.wait(Until.findObject(By.text("جالب")), 30000)); Thread.sleep(1500)
             enterUrl(reel)
-            val real = find("هالريل مقيّد على الزوار", 120000)
+            val real = find("هذا الريل مقيّد على الزوار", 120000)
             note("real fetch, no account: " + (if (real != null) "restricted card shown" else "card NOT shown"))
-            if (real == null) { diag(); TestHooks.err = restrictedMsg; enterUrl(reel); see("هالريل مقيّد على الزوار") }
+            if (real == null) { diag(); TestHooks.err = restrictedMsg; enterUrl(reel); see("هذا الريل مقيّد على الزوار") }
             Thread.sleep(800); shot("ريل-مقيد-بدون-حساب")
-            see("ادخل لإنستقرام وجيبه")
+            see("سجّل الدخول إلى إنستقرام واجلبه")
 
             // ٢) صفحة الدخول داخل جالب (صفحة إنستقرام الحقيقية)
-            tap("ادخل لإنستقرام وجيبه"); see("ادخل لحسابك في إنستقرام"); Thread.sleep(12000); shot("صفحة-الدخول")
+            tap("سجّل الدخول إلى إنستقرام واجلبه"); see("سجّل الدخول إلى حسابك في إنستقرام"); Thread.sleep(12000); shot("صفحة-الدخول")
 
             // ٣) الدخول كمل: جالب يلقطه وحده ويرجع يجيب الريل بدون ما تضغط شي
             TestHooks.err = null
@@ -126,14 +126,14 @@ class IgGateTest {
 
             // ٤) الدخول انتهى
             TestHooks.info = null; TestHooks.err = expiredMsg; enterUrl(reel)
-            see("دخولك لإنستقرام انتهى"); Thread.sleep(800); shot("الدخول-انتهى")
-            assertFalse("الدخول المنتهي يتمسح", Cookies.has(c, "instagram")); see("ادخل من جديد وجيبه")
+            see("انتهت جلسة دخولك إلى إنستقرام"); Thread.sleep(800); shot("الدخول-انتهى")
+            assertFalse("الدخول المنتهي يتمسح", Cookies.has(c, "instagram")); see("سجّل الدخول من جديد واجلبه")
 
             // ٥) داخل، لكن إنستقرام مانع الريل على الحساب
             fakeLogin(); ins.runOnMainSync { Cookies.capture(c, sitesList.first { it.key == "instagram" }) }
             TestHooks.err = restrictedMsg; enterUrl(reel)
-            see("مانع هالريل حتى على حسابك"); Thread.sleep(800); shot("الحساب-ممنوع")
-            see("حساب ثاني")
+            see("يحجب هذا الريل حتى عن حسابك"); Thread.sleep(800); shot("الحساب-ممنوع")
+            see("حساب آخر")
 
             // ٦) حسابات المواقع
             TestHooks.err = null
@@ -142,11 +142,11 @@ class IgGateTest {
 
             // ٧) ريل عام بدون حساب: ما تغيرش شي
             clearLogin(); enterUrl("https://www.instagram.com/reel/Chunk8-jurw/")
-            val pub = find("تحميل الفيديو", 60000); note("public reel without account: " + (if (pub != null) "preview OK" else "not shown: " + (find("إنستقرام يبي دخول", 1000)?.let { "visitor-limit card" } ?: find("مقيّد", 1000)?.let { "restricted card" } ?: "other")))
+            val pub = find("تحميل الفيديو", 60000); note("public reel without account: " + (if (pub != null) "preview OK" else "not shown: " + (find("يتطلب إنستقرام تسجيل الدخول", 1000)?.let { "visitor-limit card" } ?: find("مقيّد", 1000)?.let { "restricted card" } ?: "other")))
             Thread.sleep(800); shot("ريل-عام")
             // زائر مقفول (كثرة طلبات): نفس الدخول يحلها
             TestHooks.err = "ERROR: [Instagram] X: The webpage request was redirected to the login page. You have exceeded the rate-limit for accessing posts anonymously"
-            enterUrl(reel); see("إنستقرام يبي دخول باش يعطيك هالفيديو"); Thread.sleep(800); shot("زائر-مقفول"); TestHooks.err = null
+            enterUrl(reel); see("يتطلب إنستقرام تسجيل الدخول لجلب هذا الفيديو"); Thread.sleep(800); shot("زائر-مقفول"); TestHooks.err = null
             note("DONE")
         } finally { TestHooks.err = null; TestHooks.info = null; clearLogin() }
     }

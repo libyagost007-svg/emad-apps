@@ -14,9 +14,9 @@ class QueueTest : TestKit("queue") {
             fresh()
             val links = listOf("$srv/slow/clip.mp4?n=1", "$srv/slow/clip.mp4?n=2", "$srv/nothing-here.mp4", "$srv/slow/clip.mp4?n=3")
             dev.pressHome(); Thread.sleep(800); clip("الأول ${links[0]}\nالثاني ${links[1]}\n${links[2]} و ${links[3]}"); launch()
-            see("لقيت 4 روابط منسوخة", 20000); shot("offer-4")
-            tap("حمّلهم (4)"); see("لقيت 4 روابط", 10000); shot("many-card")
-            tap("حمّلهم كلهم (4)")
+            see("وُجدت 4 روابط منسوخة", 20000); shot("offer-4")
+            tap("حمّلها (4)"); see("وُجدت 4 روابط", 10000); shot("many-card")
+            tap("حمّلها كلها (4)")
             until(15000, "ما انضافوش للطابور") { Queue.jobs.size == 4 }
             shot("queue")
             // الإشعار يوري مكان المقطع في الدفعة
