@@ -85,6 +85,13 @@ object Mail {
     val sugg = mutableStateListOf<MLogic.Person>()
     var dir by mutableStateOf(false)
     var busy by mutableStateOf<String?>(null)
+    /** متى بدت الخطوة الشغالة (للحد الأقصى: ما يقعدش البريد مغطّي الشاشة وأوتلوك ما يردّش). */
+    @Volatile var busySince = 0L
+    /** أطول وقت تقعد فيه خطوة مع أوتلوك قبل ما نسكّروا الغطاء. */
+    @Volatile var MAX_WAIT = 15000L
+    /** آخر سبب سكّرنا عليه البريد ورجعنا لمِرسال (يبان فوق في شاشة البريد). */
+    var lastProblem by mutableStateOf<String?>(null)
+    private val jobs = java.util.Collections.synchronizedSet(HashSet<kotlinx.coroutines.Job>())
     var askDiscard by mutableStateOf(false)
     var searchQ by mutableStateOf("")
     private var onPick: ((List<MLogic.Person>) -> Unit)? = null
@@ -95,12 +102,14 @@ object Mail {
 
     /** كل خطوة مع أوتلوك وحدة ورا وحدة، باش ما يتلخبطوش. */
     fun act(label: String?, f: suspend () -> Unit) {
-        scope.launch {
+        val j = scope.launch {
             lock.withLock {
-                busy = label
-                try { f() } catch (e: Throwable) { android.util.Log.e("mirsal", "mail", e); problem = "صار خلل مع أوتلوك. عاود، ولا افتح أوتلوك نفسه." } finally { busy = null }
+                if (!on) return@withLock
+                busy = label; busySince = System.currentTimeMillis()
+                try { f() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Throwable) { android.util.Log.e("mirsal", "mail", e); problem = "صار خلل مع أوتلوك. عاود، ولا افتح أوتلوك نفسه." } finally { busy = null }
             }
         }
+        jobs.add(j); j.invokeOnCompletion { jobs.remove(j) }
     }
 
     fun ready(c: Context) = AutoSend.enabled(c) && SendService.me != null && Outlook.installed(c)
@@ -118,8 +127,15 @@ object Mail {
         if (!Overlay.show(s)) return false
         on = true; s.watch(true)
         act("نفتحوا أوتلوك…") {
-            if (!Bridge.launchInbox(c)) { problem = "ما قدرناش نفتحوا أوتلوك"; return@act }
-            if (!Bridge.until(9000) { Bridge.listNode() != null && Bridge.readRows().isNotEmpty() }) { readList(); if (rows.isEmpty()) problem = "ما قدرناش نقروا قايمة الرسايل من أوتلوك. ممكن أوتلوك تغيّر، ولا مش داخل لحسابك." ; return@act }
+            if (!Bridge.launchInbox(c)) { fail(c, "ما قدرناش نفتحوا أوتلوك"); return@act }
+            if (!Bridge.until(9000) { Bridge.listNode() != null && Bridge.readRows().isNotEmpty() }) {
+                readList()
+                if (rows.isEmpty()) {
+                    // نحفظوا شكل شاشة أوتلوك وهي تحت مِرسال (أنواع ومكان بس، بلا نصوص) للفحص
+                    SendService.me?.let { Probe.under = Probe.capture(it, "تحت غطاء مِرسال") }
+                    fail(c, "ما قدرناش نقروا قايمة الرسايل من أوتلوك على تلفونك. سكّرنا البريد باش ما يغطيش الشاشة."); return@act
+                }
+            }
             readList()
         }
         return true
@@ -133,29 +149,47 @@ object Mail {
         if (!Overlay.show(s)) return false
         on = true; s.watch(true)
         act("نفتحوا دليل أوتلوك…") {
-            if (!Bridge.launchCompose(c) || !Bridge.until(8000) { Bridge.isCompose() }) { problem = "ما قدرناش نفتحوا شاشة الكتابة في أوتلوك"; return@act }
+            if (!Bridge.launchCompose(c) || !Bridge.until(8000) { Bridge.isCompose() }) { Nav.say("ما قدرناش نفتحوا شاشة الكتابة في أوتلوك", true); end(c, null); return@act }
             typing = Bridge.F.TO
         }
         return true
     }
 
     /** نسكّروا: لو فيه رسالة مكتوبة ما انبعتتش نتجاهلوها في أوتلوك، ونرجعوا لمِرسال. */
-    fun end(c: Context, tab: Int?, outlook: Boolean = false, then: (() -> Unit)? = null) {
-        if (!on) return
+    /**
+     * نسكّروا البريد. الغطاء ينشال على طول (حتى لو أوتلوك ما ردّش والخطوة الشغالة لسه ما كملتش).
+     * quiet: طلع هو (الرئيسية، التطبيقات الأخيرة، تطبيق ثاني، مكالمة): ما نفتحوا شي ونخلّوا مسودة أوتلوك زي ما هي.
+     */
+    fun end(c: Context, tab: Int?, outlook: Boolean = false, then: (() -> Unit)? = null, quiet: Boolean = false) {
+        if (!on) { Overlay.hide(c); return }
+        val draft = scr == S.COMPOSE && !quiet && (to.isNotEmpty() || cc.isNotEmpty() || bcc.isNotEmpty() || subject.isNotBlank() || body.isNotBlank() || kind == Kind.PICK)
+        on = false
+        jobs.toList().forEach { it.cancel() }
+        if (!draft) { Overlay.hide(c); SendService.me?.watch(false) }
         scope.launch {
             lock.withLock {
-                if (scr == S.COMPOSE) runCatching { discardNow() }
-                on = false; SendService.me?.watch(false)
-                Overlay.hide(c)
+                // رسالة ما انبعتتش وسكّر من مِرسال: نتجاهلوها في أوتلوك (تحت الغطاء، وبحد أقصى)
+                if (draft) { runCatching { kotlinx.coroutines.withTimeoutOrNull(5000) { discardNow() } }; Overlay.hide(c); SendService.me?.watch(false) }
                 val t = tab ?: backTab
-                if (t >= 0) MTabs.cur = t
+                if (t >= 0 && !quiet) MTabs.cur = t
                 if (onPick != null) { val l = picked.toList(); val f = onPick; onPick = null; f?.invoke(l) }
                 then?.invoke()
-                if (outlook) Bridge.launchInbox(c) else runCatching { c.startActivity(Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)) }
-                clear()
+                if (!quiet) { if (outlook) Bridge.launchInbox(c) else runCatching { c.startActivity(Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)) } }
+                if (!on) { clear(); busy = null }
             }
         }
     }
+    /** طلع من البريد بطريقة النظام (الرئيسية، الأخيرة، تطبيق ثاني، مكالمة، الشاشة طفت). */
+    fun leave(c: Context) = end(c, null, quiet = true)
+    /** ما قدرناش: نسكّروا الغطاء ونرجعوا لشاشة البريد في مِرسال والسبب فوق. */
+    fun fail(c: Context, why: String) { lastProblem = why; end(c, 1) }
+    /** زر ✕: من الرسالة الجديدة اللي فيها كتابة نسألوا قبل، ومن غيرها نسكّروا. */
+    fun close(c: Context) {
+        if (scr == S.COMPOSE && kind != Kind.PICK && (to.isNotEmpty() || cc.isNotEmpty() || bcc.isNotEmpty() || subject.isNotBlank() || body.isNotBlank())) { closeAfter = true; askDiscard = true }
+        else end(c, null)
+    }
+    private var closeAfter = false
+    fun cancelClose() { closeAfter = false }
 
     fun back(c: Context) {
         when {
@@ -347,8 +381,9 @@ object Mail {
         if (Bridge.until(3000) { Bridge.find(Bridge.L_DISCARD, listOf("snackbar_action")) != null }) Bridge.tap(Bridge.L_DISCARD, listOf("snackbar_action"))
         Bridge.until(3000) { !Bridge.isCompose() }
     }
-    fun discard() = act("نتجاهلوا الرسالة…") {
+    fun discard(c: Context? = null) = act("نتجاهلوا الرسالة…") {
         askDiscard = false; discardNow(); delay(300)
+        if (closeAfter && c != null) { closeAfter = false; to.clear(); cc.clear(); bcc.clear(); subject = ""; body = ""; scr = S.INBOX; end(c, null); return@act }
         scr = if (open != null && Bridge.isMessage()) S.READ else S.INBOX
         if (scr == S.INBOX) readList()
     }
@@ -402,6 +437,8 @@ private fun initials(s: String): String {
         }
         actions()
         if (back != null) CircleBtn(Icons.Rounded.ChevronLeft, "رجوع", back)
+        val c = LocalContext.current
+        CircleBtn(Icons.Rounded.Close, "سكّر البريد") { Mail.close(c) }
     }
 }
 
@@ -638,13 +675,14 @@ private fun folderIcon(f: String): ImageVector = when {
 
 @Composable private fun DiscardAsk() {
     if (!Mail.askDiscard) return
-    Box(Modifier.fillMaxSize().background(Color(0x591E2A38)).clickable(remember { MutableInteractionSource() }, null) { Mail.askDiscard = false }, Alignment.Center) {
+    val c = LocalContext.current
+    Box(Modifier.fillMaxSize().background(Color(0x591E2A38)).clickable(remember { MutableInteractionSource() }, null) { Mail.askDiscard = false; Mail.cancelClose() }, Alignment.Center) {
         Column(Modifier.padding(28.dp).clip(RoundedCornerShape(24.dp)).background(Card1).padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("نتجاهلوا الرسالة؟", fontSize = 20.sp, fontWeight = FontWeight.Bold)
             Text("ما انبعتتش. نتجاهلوها في أوتلوك باش ما تقعدش مسودة.", color = Sub)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                LineButton("كمّل الكتابة", modifier = Modifier.weight(1f)) { Mail.askDiscard = false }
-                LineButton("إيه، تجاهلها", modifier = Modifier.weight(1f), color = Bad) { Mail.discard() }
+                LineButton("كمّل الكتابة", modifier = Modifier.weight(1f)) { Mail.askDiscard = false; Mail.cancelClose() }
+                LineButton("إيه، تجاهلها", modifier = Modifier.weight(1f), color = Bad) { Mail.discard(c) }
             }
         }
     }

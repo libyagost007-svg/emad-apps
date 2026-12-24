@@ -32,8 +32,12 @@ object FakeData {
     fun search(q: String): List<P> { val l = q.lowercase(); return dir.filter { p -> p.name.lowercase().split(' ').any { it.startsWith(l) } || p.mail.startsWith(l) } }
 
     val msgs = ArrayList<Msg>()
+    /** أوتلوك بطيء: الرسايل تبان بعد كم ثانية. */
+    @Volatile var slowMs = 0L
+    /** أسطر كيف Compose: كل سطر عنصر واحد بوصف واحد مدموج، بلا نصوص تحته. */
+    @Volatile var merged = false
     fun reset() {
-        msgs.clear()
+        msgs.clear(); slowMs = 0; merged = false
         val me = P("Emad Example", "emad.example@alwaha.test")
         for (k in 0 until 30) {
             val f = dir[k % dir.size]
@@ -57,13 +61,23 @@ class FakeInbox : Activity() {
     private lateinit var search: EditText
     private lateinit var up: ImageButton
     private val shown = ArrayList<FakeData.Msg>()
+    /** القايمة كيف أوتلوك الحقيقي: عنوان تاريخ («اليوم»، «أمس») فوق كل مجموعة. */
+    private val items = ArrayList<Any>()
 
     private val adapter = object : BaseAdapter() {
-        override fun getCount() = shown.size
-        override fun getItem(p: Int) = shown[p]
-        override fun getItemId(p: Int) = shown[p].id.toLong()
+        override fun getCount() = items.size
+        override fun getItem(p: Int) = items[p]
+        override fun getItemId(p: Int) = p.toLong()
+        override fun isEnabled(p: Int) = items[p] is FakeData.Msg
         override fun getView(p: Int, v: View?, parent: ViewGroup?): View {
-            val m = shown[p]
+            val it0 = items[p]
+            if (it0 is String) return TextView(this@FakeInbox).apply { text = it0; textSize = 12f; setTextColor(Color.GRAY); setPadding(24, 14, 24, 4) }
+            val m = it0 as FakeData.Msg
+            if (FakeData.merged) return object : View(this@FakeInbox) {
+                val pt = android.graphics.Paint().apply { textSize = 34f; color = Color.BLACK }
+                override fun onDraw(cv: android.graphics.Canvas) { cv.drawText(m.from.name, 24f, 44f, pt); cv.drawText(m.subject, 24f, 90f, pt); cv.drawText(m.time, 24f, 136f, pt) }
+            }.apply { minimumHeight = 160; layoutParams = android.widget.AbsListView.LayoutParams(-1, 160)
+                contentDescription = (if (m.unread) "غير مقروءة، " else "") + m.from.name + "، " + m.subject + "، " + m.body.lines().first() + "، " + m.time }
             val r = LinearLayout(this@FakeInbox).apply { orientation = LinearLayout.VERTICAL; setPadding(24, 18, 24, 18) }
             if (m.unread) r.addView(TextView(this@FakeInbox).apply { text = "غير مقروءة"; textSize = 9f; setTextColor(Color.BLUE) })
             r.addView(TextView(this@FakeInbox).apply { text = m.from.name; setTypeface(null, if (m.unread) Typeface.BOLD else Typeface.NORMAL) })
@@ -91,7 +105,11 @@ class FakeInbox : Activity() {
         bar.addView(search, LinearLayout.LayoutParams(0, -2, 2f))
         bar.addView(ImageButton(this).apply { contentDescription = "بحث"; setImageResource(android.R.drawable.ic_menu_search); setOnClickListener { search.visibility = View.VISIBLE; up.visibility = View.VISIBLE; title.visibility = View.GONE } })
         col.addView(bar)
-        list = ListView(this).apply { adapter = this@FakeInbox.adapter; setOnItemClickListener { _, _, p, _ -> val m = shown[p]; m.unread = false; this@FakeInbox.adapter.notifyDataSetChanged(); startActivity(Intent(this@FakeInbox, FakeMessage::class.java).putExtra("id", m.id)) } }
+        // تبويبات أوتلوك فوق القايمة
+        val tabs = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(24, 6, 24, 6) }
+        listOf("المركّز عليه", "أخرى").forEachIndexed { i, t -> tabs.addView(TextView(this).apply { text = t; isClickable = true; isSelected = i == 0; setPadding(20, 10, 20, 10); setTextColor(if (i == 0) Color.BLUE else Color.DKGRAY) }) }
+        col.addView(tabs)
+        list = ListView(this).apply { adapter = this@FakeInbox.adapter; setOnItemClickListener { _, _, p, _ -> val m = items[p] as? FakeData.Msg ?: return@setOnItemClickListener; m.unread = false; this@FakeInbox.adapter.notifyDataSetChanged(); startActivity(Intent(this@FakeInbox, FakeMessage::class.java).putExtra("id", m.id)) } }
         col.addView(list, LinearLayout.LayoutParams(-1, 0, 1f))
         col.addView(Button(this).apply { id = R.id.fabmenuview_primary_button; text = "رسالة جديدة"; contentDescription = "New email"; setOnClickListener { startActivity(Intent(this@FakeInbox, FakeCompose::class.java)) } })
         root.addView(col)
@@ -109,9 +127,15 @@ class FakeInbox : Activity() {
     }
     override fun onResume() { super.onResume(); load() }
     private fun endSearch() { query = null; search.setText(""); search.visibility = View.GONE; up.visibility = View.GONE; title.visibility = View.VISIBLE; load() }
+    private var since = 0L
     private fun load() {
+        if (since == 0L) since = System.currentTimeMillis()
+        val wait = FakeData.slowMs - (System.currentTimeMillis() - since)
+        if (wait > 0) { list.postDelayed({ load() }, wait); items.clear(); adapter.notifyDataSetChanged(); return }
         shown.clear()
         shown.addAll(FakeData.msgs.filter { it.folder == folder && (query == null || it.subject.contains(query!!) || it.from.name.contains(query!!, true)) })
+        items.clear()
+        shown.forEachIndexed { i, m -> val h = if (i < 4) "اليوم" else "أمس"; if (i == 0 || (i == 4)) items.add(h); items.add(m) }
         adapter.notifyDataSetChanged()
     }
     @Deprecated("") override fun onBackPressed() { if (drawer.visibility == View.VISIBLE) drawer.visibility = View.GONE else if (query != null || search.visibility == View.VISIBLE) endSearch() else super.onBackPressed() }

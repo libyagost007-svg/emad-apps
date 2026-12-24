@@ -139,7 +139,9 @@ object Bridge {
         val out = ArrayList<Seen>()
         fun take(n: AccessibilityNodeInfo, depth: Int) {
             val ss = strings(n)
-            if (ss.size < 2) return
+            // سطر Compose ممكن يجي نص واحد مدموج («غير مقروءة، الاسم، الموضوع، …»)
+            val merged = ss.size == 1 && ss[0].split(", ", "، ").count { it.isNotBlank() } >= 3
+            if (ss.size < 2 && !merged) return
             if (ss.size <= 14 || depth >= 3) { MLogic.parseRow(ss)?.let { out.add(Seen(it, n)) }; return }
             for (i in 0 until n.childCount) n.getChild(i)?.let { take(it, depth + 1) }
         }

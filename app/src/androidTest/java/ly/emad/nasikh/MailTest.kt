@@ -125,9 +125,50 @@ class MailTest : Base() {
     @Test fun m10_outlookChangedFallsBack() {
         service(true); fresh(); Outlook.inboxActivity = "ly.emad.nasikh.FakeCompose"
         tap("البريد")
-        until(25000, "ما قالش إنه ما قدرش يقرا") { Mail.problem != null && Mail.busy == null }; shot("problem")
-        assertTrue(Mail.problem!!.contains("ما قدرناش نقروا"))
-        tap(Mail.problem!!); until(15000, "ما سكّرش") { !Mail.on }
+        // ما قدرش يقرا: الغطاء ينشال وحده ونرجعوا لشاشة البريد في مِرسال والسبب فوق
+        until(25000, "الغطاء ما انشالش لما ما قدرش يقرا") { !Mail.on && !Overlay.shown && Mail.lastProblem != null }
+        need("البريد ما خدمش على أوتلوك متاعك"); shot("problem")
+        assertTrue(Mail.lastProblem!!.contains("ما قدرناش نقروا"))
+        assertNotNull("شكل الشاشة تحت الغطاء انحفظ للفحص", Probe.under)
+        // الضغطة الجاية على «البريد» ما تفتحش الغطاء مرة ثانية؛ تقعد في شاشة مِرسال
+        tap("البريد"); Thread.sleep(1500); assertFalse(Mail.on); assertFalse(Overlay.shown)
+    }
+
+    /** المخرج من كل مرحلة: الرئيسية، التطبيقات الأخيرة، الرجوع، و✕، حتى وأوتلوك لسه يفتح. */
+    private fun gone(what: String) = until(4000, "الغطاء قعد بعد $what") { !Overlay.shown && !Mail.on }
+    private fun startSlow() { service(true); fresh(); FakeData.slowMs = 20000; tap("البريد"); until(8000, "الغطاء ما بانش") { Overlay.shown && Mail.busy != null }; Thread.sleep(1500) }
+
+    @Test fun m13_homeWhileLoading() { startSlow(); shot("loading"); dev.pressHome(); gone("الرئيسية وقت التحميل"); shot("home") }
+    @Test fun m14_recentsWhileLoading() { startSlow(); dev.pressRecentApps(); gone("التطبيقات الأخيرة وقت التحميل"); dev.pressHome() }
+    @Test fun m15_backWhileLoading() { startSlow(); dev.pressBack(); gone("الرجوع وقت التحميل") }
+    @Test fun m16_closeWhileLoading() { startSlow(); tap("سكّر البريد"); gone("✕ وقت التحميل") }
+    @Test fun m17_outlookNeverAnswers() {
+        service(true); fresh(); FakeData.slowMs = 60000; Mail.MAX_WAIT = 6000
+        try { tap("البريد"); until(30000, "الحد الأقصى ما سكّرش الغطاء") { !Overlay.shown && !Mail.on && Mail.lastProblem != null } } finally { Mail.MAX_WAIT = 15000 }
+    }
+    @Test fun m18_homeFromInboxAndCompose() {
+        openMail(); dev.pressHome(); gone("الرئيسية من الوارد")
+        openMail(); tap("رسالة جديدة"); until(15000, "رسالة جديدة") { Mail.scr == Mail.S.COMPOSE && Mail.busy == null }
+        dev.pressRecentApps(); gone("التطبيقات الأخيرة من الرسالة الجديدة"); dev.pressHome()
+        openMail(); tap("رسالة من Amal Example: تخويل الحركات"); until(15000, "الرسالة") { Mail.scr == Mail.S.READ }
+        tap("سكّر البريد"); gone("✕ من القراية")
+    }
+    /** أوتلوك اللي أسطره كيف Compose (وصف واحد مدموج لكل سطر). */
+    @Test fun m19_mergedRows() {
+        service(true); fresh(); FakeData.merged = true; tap("البريد")
+        until(25000, "الأسطر المدموجة ما انقراتش") { Mail.on && Mail.rows.size >= 5 && Mail.busy == null }; shot("merged")
+        val r = Mail.rows.first { it.subject == "تخويل الحركات" }; assertEquals("Amal Example", r.sender); assertTrue(r.unread)
+        tap("سكّر البريد"); gone("✕")
+    }
+    /** الفحص: يسجّل الشكل بلا أي اسم ولا موضوع. */
+    @Test fun m20_probeHidesText() {
+        service(true); fresh(); ins.runOnMainSync { MTabs.cur = 1; Nav.home() }; Thread.sleep(800)
+        ins.runOnMainSync { Mail.lastProblem = "تجربة" }; Thread.sleep(500)
+        tap("افحص أوتلوك"); until(40000, "الفحص ما كملش") { Probe.report != null && !Probe.running }; Thread.sleep(800); shot("probe")
+        val t = Probe.report!!
+        assertTrue("فيه نوافذ", t.contains("W app أوتلوك")); assertTrue("فيه أزرار أوتلوك", t.contains("account_button"))
+        for (bad in listOf("Amal", "Example", "تخويل", "alwaha", "موضوع تجريبي")) assertFalse("الفحص فيه نص: $bad", t.contains(bad))
+        ins.runOnMainSync { Mail.lastProblem = null }
     }
 
     @Test fun m11_serviceOffShowsSetup() {

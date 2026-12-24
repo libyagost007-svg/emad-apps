@@ -74,8 +74,11 @@ object Overlay {
         if (runCatching { wm.addView(box, p) }.isFailure) { o.stop(); return false }
         root = box; owner = o; host = s
         // الشاشة طفت: نسكّروا كل شي، ما يقعد شي يخدم
-        off = object : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) { Mail.end(c, null) } }
-        ContextCompat.registerReceiver(s, off, IntentFilter(Intent.ACTION_SCREEN_OFF), ContextCompat.RECEIVER_NOT_EXPORTED)
+        // ومع زر الرئيسية ولا التطبيقات الأخيرة (لو النظام بعت الإشارة؛ والخدمة تراقب التطبيق اللي قدّام زيادة)
+        off = object : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) {
+            if (i.action == Intent.ACTION_SCREEN_OFF || i.getStringExtra("reason") in setOf("homekey", "recentapps", "assist")) Mail.leave(c)
+        } }
+        ContextCompat.registerReceiver(s, off, IntentFilter(Intent.ACTION_SCREEN_OFF).apply { @Suppress("DEPRECATION") addAction(Intent.ACTION_CLOSE_SYSTEM_DIALOGS) }, ContextCompat.RECEIVER_NOT_EXPORTED)
         return true
     }
 

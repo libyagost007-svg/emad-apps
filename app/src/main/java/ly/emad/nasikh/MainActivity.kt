@@ -52,6 +52,7 @@ sealed interface Scr {
     data class MTpl(val id: String?) : Scr
     data class MSendDoc(val doc: Doc) : Scr
     data object MLogS : Scr
+    data object MProbe : Scr
 }
 
 object Nav {
@@ -140,6 +141,7 @@ class MainActivity : ComponentActivity() {
             when (s) {
                 is Scr.Home -> when (MTabs.cur) { 1 -> MMailHome(); 2 -> MSetup(); else -> MHome() }
                 is Scr.MLogS -> MLog()
+                is Scr.MProbe -> MProbeScreen()
                 is Scr.MForm -> MForm(s.tplId)
                 is Scr.MDepts -> MDepts()
                 is Scr.MDept -> MDeptEdit(s.id, s.forTpl)

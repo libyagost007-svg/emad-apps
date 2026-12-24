@@ -144,19 +144,43 @@ class SendService : AccessibilityService() {
     override fun onServiceConnected() { me = this; only(AutoSend.job?.pkg ?: Outlook.pkg); if (AutoSend.job != null) kick() }
     /** أندرويد ما يبعتلناش إلا أحداث أوتلوك: صفر شغل وصفر بطارية وقت أي تطبيق ثاني. */
     fun only(pkg: String) { runCatching { serviceInfo = serviceInfo.apply { packageNames = arrayOf(pkg) } } }
-    override fun onDestroy() { if (me === this) me = null; h.removeCallbacks(tick); h.removeCallbacks(changed); if (Mail.on) Mail.end(this, null); super.onDestroy() }
+    override fun onDestroy() { if (me === this) me = null; h.removeCallbacks(tick); h.removeCallbacks(changed); h.removeCallbacks(guard); if (Mail.on) Mail.leave(this); Overlay.hide(this); super.onDestroy() }
     override fun onInterrupt() {}
     override fun onAccessibilityEvent(e: AccessibilityEvent?) {
-        if (watching && e?.packageName?.toString() == Outlook.pkg) { h.removeCallbacks(changed); h.postDelayed(changed, 1200) }
+        val pkg = e?.packageName?.toString()
+        // البريد مفتوح وطلعت لتطبيق ثاني (الرئيسية، التطبيقات الأخيرة، مكالمة…): الغطاء ينشال على طول.
+        // ما نقروش محتوى التطبيقات الثانية: اسم التطبيق اللي قدّام بس.
+        if (watching && e?.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && pkg != null && !allowed(pkg)) { Mail.leave(this); return }
+        if (watching && pkg == Outlook.pkg) { h.removeCallbacks(changed); h.postDelayed(changed, 1200) }
         val j = AutoSend.job ?: return; if (e?.packageName?.toString() == j.pkg) kick()
     }
     /** البريد مفتوح: نسمعوا لتغييرات أوتلوك (رسالة جديدة) ونقروا النوافذ كلها. وقت ما يسكّر نوقفوا. */
     private var watching = false
     private val changed = Runnable { Mail.changed() }
     fun watch(on: Boolean) {
-        watching = on; if (!on) h.removeCallbacks(changed)
-        runCatching { serviceInfo = serviceInfo.apply { flags = if (on) flags or android.accessibilityservice.AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS else flags and android.accessibilityservice.AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS.inv(); packageNames = arrayOf(Outlook.pkg) } }
+        watching = on; h.removeCallbacks(guard); if (!on) h.removeCallbacks(changed) else h.postDelayed(guard, 1000)
+        // وقت البريد بس: نسمعوا لتبدّل التطبيق اللي قدّام من كل التطبيقات (باش نعرفوا لو طلعت)، وبعدها نرجعوا لأوتلوك بس
+        runCatching { serviceInfo = serviceInfo.apply { flags = if (on) flags or android.accessibilityservice.AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS else flags and android.accessibilityservice.AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS.inv(); packageNames = if (on) null else arrayOf(Outlook.pkg) } }
     }
+    /** الفحص يحتاج يشوف نوافذ أوتلوك كلها. */
+    fun windowsOn() { runCatching { serviceInfo = serviceInfo.apply { flags = flags or android.accessibilityservice.AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS } } }
+    /** التطبيقات اللي ما يسكّرش عليها البريد: أوتلوك، مِرسال، الكيبورد، وشريط النظام. */
+    private fun allowed(pkg: String): Boolean {
+        if (pkg == Outlook.pkg || pkg == packageName || pkg == "com.android.systemui") return true
+        val ime = runCatching { android.provider.Settings.Secure.getString(contentResolver, android.provider.Settings.Secure.DEFAULT_INPUT_METHOD) }.getOrNull()?.substringBefore('/')
+        return pkg == ime
+    }
+    /** حارس كل ثانية وقت البريد بس: مكالمة، تطبيق ثاني قدّام، أوتلوك ما يردّش، ولا غطاء بلا بريد. */
+    private val guard = object : Runnable { override fun run() {
+        if (!watching) return
+        if (Overlay.shown && !Mail.on) { Overlay.hide(this@SendService); return }
+        val mode = runCatching { (getSystemService(AUDIO_SERVICE) as android.media.AudioManager).mode }.getOrDefault(0)
+        if (mode == android.media.AudioManager.MODE_RINGTONE || mode == android.media.AudioManager.MODE_IN_CALL || mode == android.media.AudioManager.MODE_IN_COMMUNICATION) { Mail.leave(this@SendService); return }
+        val front = runCatching { windows.firstOrNull { it.isActive && it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION }?.root?.packageName?.toString() }.getOrNull()
+        if (front != null && !allowed(front)) { Mail.leave(this@SendService); return }
+        if (Mail.busy != null && System.currentTimeMillis() - Mail.busySince > Mail.MAX_WAIT) { Mail.fail(this@SendService, "أوتلوك ما ردّش. سكّرنا البريد باش ما يغطيش الشاشة."); return }
+        h.postDelayed(this, 1000)
+    } }
 
     private fun check() {
         val j = AutoSend.job ?: return
