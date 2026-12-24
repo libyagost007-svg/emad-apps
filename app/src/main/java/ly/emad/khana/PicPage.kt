@@ -370,17 +370,24 @@ class PicPage(private val c: Context, src: Bitmap, private val ptW: Float? = nul
             if (q != null && g < lim && g > -em * .3f && arabicIn(q.text) && arabicIn(x.text) && q.text.last().isLetter() && rank(q.text + x.text) == 2) m[m.size - 1] = OWord(q.text + x.text, RectF(q.box).apply { union(x.box) }, max(min(q.conf, x.conf), 70f)) else m += x }; ws = m }
         // بقية حد الخانة على طرف السطر تنقرا «|»: مش من الكلام
         val bars = if (ws.size < 2) emptyList() else listOf(ws.first(), ws.last()).filter { it.text.all { ch -> ch in "|¦" } }
-        if (bars.isNotEmpty()) { ws = ws - bars.toSet(); t.comps = t.comps.filter { q -> bars.none { q.cx >= it.box.left - 2 && q.cx <= it.box.right + 2 && q.w < em * .2f } } }
+        if (bars.isNotEmpty()) { ws = ws - bars.toSet(); t.comps = t.comps.filter { q -> bars.none { q.cx >= it.box.left - 2 && q.cx <= it.box.right + 2 && q.w < em * .2f } }; if (t.comps.isNotEmpty()) boxOf(t.comps).copyInto(t.box) }
         val o = ws.map { Word(it.text, intArrayOf(it.box.left.roundToInt(), it.box.top.roundToInt(), it.box.right.roundToInt(), it.box.bottom.roundToInt()), it.conf, arabicIn(it.text)) }.toMutableList()
         t.rtl = o.any { it.rtl } && o.count { it.rtl } * 2 >= o.count { x -> x.text.any { it.isLetter() } }
         numbers(t, o); if (t.rtl) marks(t, o)
         for (x in o) if (!x.rtl) x.text = x.text.replace(TIMES, "×")
         o.forEach { dots(t, it) }
-        t.words = o.filter { it.text.isNotBlank() }
+        t.words = order(o.filter { it.text.isNotBlank() }, t.rtl)
         if (DEBUG && o.isEmpty()) crop(t).first.compress(Bitmap.CompressFormat.PNG, 100, java.io.File("/tmp/empty_${t.box[0]}_${t.box[1]}.png").outputStream())
         t.conf = if (o.isEmpty()) 0f else (o.sumOf { it.conf.toDouble() * it.text.length } / max(1, o.sumOf { it.text.length })).toFloat()
     }
 
+    /** ترتيب القراءة من مكان الكلمات في الصورة: السطر العربي من اليمين، والعبارة الإنجليزية جوّاه من اليسار (والعكس في السطر الإنجليزي). */
+    private fun order(ws: List<Word>, rtl: Boolean): List<Word> {
+        val s = ws.sortedBy { x -> (x.box[0] + x.box[2]) * if (rtl) -1 else 1 }; val r = ArrayList<Word>(); var i = 0
+        fun odd(x: Word) = if (rtl) latinIn(x.text) && !x.rtl else x.rtl
+        while (i < s.size) { var j = i; if (odd(s[i])) while (j + 1 < s.size && odd(s[j + 1])) j++; r += if (j > i) s.subList(i, j + 1).reversed() else listOf(s[i]); i = j + 1 }
+        return r
+    }
     private fun boxOf(g: List<Comp>) = intArrayOf(g.minOf { it.l }, g.minOf { it.t }, g.maxOf { it.r }, g.maxOf { it.b })
     /** كل قرايات كلمة بروحها. */
     private fun solo(t: Text): List<OWord> = listOf<Pair<Float, (Bitmap) -> List<OWord>>>(58f to { Ocr.arabic(c, it) }, 58f to { Ocr.arabic2(c, it) }, 58f to { Ocr.raw(c, it) }, 44f to { Ocr.raw(c, it) }, 58f to { Ocr.words(c, it) })
