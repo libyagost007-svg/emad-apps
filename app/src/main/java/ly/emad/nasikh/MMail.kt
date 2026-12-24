@@ -323,11 +323,26 @@ object Mail {
             Kind.NEW -> Bridge.launchCompose(c)
             else -> {
                 val labels = when (k) { Kind.REPLY_ALL -> Bridge.L_REPLY_ALL; Kind.FORWARD -> Bridge.L_FORWARD; else -> Bridge.L_REPLY }
-                Bridge.tap(labels) || (Bridge.tap(Bridge.L_MORE) && Bridge.until(2000) { Bridge.find(labels) != null } && Bridge.tap(labels))
+                // «رد» بالضبط (وإلا «الرد» يلقى «الرد على الكل» لأنه يبدا بيه)
+                val exact = k == Kind.REPLY
+                // أوتلوك لازم يكون على الرسالة نفسها؛ «المزيد» نجربوه من شاشة الرسالة بس (من شاشة الكتابة يفتح جدولة الإرسال والأهمية)
+                Bridge.tap(labels, exact = exact) || (Bridge.isMessage() && Bridge.tap(Bridge.L_MORE) && (Bridge.until(2000) { Bridge.find(labels, exact = exact) != null } || run { SendService.me?.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK); false }) && Bridge.tap(labels, exact = exact))
             }
         }
-        if (!ok || !Bridge.until(8000) { Bridge.isCompose() }) { problem = "تعذّر فتح ${k.title} في أوتلوك"; return@act }
-        delay(400); readCompose(); scr = S.COMPOSE
+        if (!ok || !Bridge.until(8000) { Bridge.isCompose() }) {
+            // سجّل شكل الشاشة (بلا نصوص) لـ«افحص أوتلوك»
+            SendService.me?.let { s -> runCatching { Probe.under = Probe.capture(s, "فتح ${k.title} لم يكتمل") } }
+            problem = "تعذّر فتح ${k.title} في أوتلوك"; return@act
+        }
+        delay(400); readCompose()
+        // الرد بلا خانة «إلى»: المستلمين من ملخص أوتلوك، وإلا من رأس الرسالة
+        if (k != Kind.NEW && k != Kind.FORWARD && to.isEmpty()) {
+            val sum = Bridge.composeSummary()
+            if (sum.isNotEmpty()) to.addAll(sum)
+            else open?.let { r -> to.add(r.sender); if (k == Kind.REPLY_ALL) { head.to.split('،', ',').map { it.trim() }.filter { it.isNotEmpty() }.forEach { to.add(it) }; head.cc.split('،', ',').map { it.trim() }.filter { it.isNotEmpty() }.forEach { cc.add(it) } } }
+            if (subject.isBlank()) subject = open?.subject?.let { (if (k == Kind.FORWARD) "إعادة توجيه: " else "رد: ") + it }.orEmpty()
+        }
+        scr = S.COMPOSE
     }
     private fun readCompose() {
         to.clear(); to.addAll(Bridge.recipients(Bridge.F.TO)); cc.clear(); cc.addAll(Bridge.recipients(Bridge.F.CC)); bcc.clear(); bcc.addAll(Bridge.recipients(Bridge.F.BCC))

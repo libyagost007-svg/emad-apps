@@ -133,6 +133,13 @@ object MLogic {
     private val timeRx = Regex("^(\\d{1,2}[:٫.]\\d{2}\\s?([صمAaPp]\\.?[Mm]?\\.?)?|([صم])\\s?\\d{1,2}:\\d{2}|\\d{1,2}/\\d{1,2}(/\\d{2,4})?|\\d{1,2}\\s?\\S{3,9}|أمس|البارحة|Yesterday|Today|اليوم|السبت|الأحد|الاثنين|الإثنين|الثلاثاء|الأربعاء|الخميس|الجمعة|Mon|Tue|Wed|Thu|Fri|Sat|Sun)$")
     private val unreadWords = listOf("غير مقروء", "غير مقروءة", "unread", "لم تتم قراءته", "لم تتم قراءتها")
     private val attachWords = listOf("مرفق", "attachment", "has attachment", "يحتوي على مرفقات")
+    // أوتلوك 5.2649 يحط حالة السطر أجزاء في نصه («رسالة غير مقروءة»، «يحتوي على مرفق»): علامات، مش موضوع
+    private val unreadRx = Regex("^(رسالة )?غير مقروء(ة)?$|^unread( message)?$|^لم تتم قراءت(ه|ها)$", RegexOption.IGNORE_CASE)
+    private val attachRx = Regex("^(يحتوي|تحتوي) على مرفق(ات)?$|^مرفق(ات)?$|^(has )?attachments?$", RegexOption.IGNORE_CASE)
+    private val stateRx = Regex("^(تم وضع علامة|عليها علامة|مُعلَّمة|معلّمة|معلمة|مثبتة|مثبّتة|flagged|pinned|أهمية عالية|high importance)$", RegexOption.IGNORE_CASE)
+    /** «هناك تفاعل like في هذه المحادثة» قبل المقتطف: حالة، مش نص. */
+    private val reactRx = Regex("^(هناك تفاعل(ات)?\\s+.{0,20}?\\s*في هذه المحادثة|there('s| is| are) (a )?reactions? .{0,20}?in this conversation)[\\s.،,:]*", RegexOption.IGNORE_CASE)
+    fun stripReact(s: String) = s.replace(reactRx, "").trim()
     private val noise = setOf("flagged", "مُعلَّمة", "معلمة", "مثبتة", "pinned", "تعليم", "علامة")
 
     fun isTime(s: String) = timeRx.matches(s.trim())
@@ -166,9 +173,10 @@ object MLogic {
         if (parts.isEmpty()) return null
         parts = parts.map { p -> labels.fold(p) { a, l -> if (a.startsWith(l, true)) a.substring(l.length).trim() else a } }.filter { it.isNotEmpty() }
         val low = parts.map { it.lowercase() }
-        val unread = low.any { l -> unreadWords.any { l == it || l.startsWith("$it ") } }
-        val attach = low.any { l -> attachWords.any { l == it } }
-        var rest = parts.filterIndexed { i, _ -> val l = low[i]; unreadWords.none { l == it } && attachWords.none { l == it } && l !in noise && !(l.all { c -> c.isDigit() } && l.length <= 3) }
+        val unread = low.any { l -> unreadRx.matches(l) || unreadWords.any { l == it || l.startsWith("$it ") } }
+        val attach = low.any { l -> attachRx.matches(l) || attachWords.any { l == it } }
+        var rest = parts.filterIndexed { i, _ -> val l = low[i]; !unreadRx.matches(l) && !attachRx.matches(l) && !stateRx.matches(l) && unreadWords.none { l == it } && attachWords.none { l == it } && l !in noise && !(l.all { c -> c.isDigit() } && l.length <= 3) }
+            .map { stripReact(it) }.filter { it.isNotEmpty() }
         var time = rest.firstOrNull { isTime(it) } ?: ""
         if (time.isEmpty() && rest.isNotEmpty()) {
             // الوقت لاصق في آخر جزء («… 10:42 ص»)
@@ -211,17 +219,34 @@ object MLogic {
     /** رأس الرسالة المفتوحة: إيميل المرسل، «إلى»، «نسخة». نشيلوهم من النص ونحطوهم في بطاقة فوق. */
     data class Head(val from: String = "", val to: String = "", val cc: String = "")
     private val headMailRx = Regex("[^\\s<>(),;:]+@[^\\s<>(),;:]+\\.[A-Za-z]{2,}")
+    private val reactLineRx = Regex("^\\d+\\s*(من )?تفاعل(ات)?(\\s+\\S+){0,3}$|^\\d+\\s+reactions?\\b.*$|^هناك تفاعل.*في هذه المحادثة\\.?$", RegexOption.IGNORE_CASE)
+    /**
+     * أول النص في الرسالة المفتوحة ممكن يكون رأس: «من/إلى/نسخة»، أو (أوتلوك 5.2649) المستلم «اسم، إيميل» واسمه وحده،
+     * و«1 من تفاعل إعجاب» ورقم وحده. نطلعوهم للبطاقة ونشيلوا التفاعلات، لين أول سطر من نص الرسالة.
+     */
     fun splitHead(lines: List<String>, sender: String): Pair<Head, List<String>> {
-        var h = Head(); val body = ArrayList<String>()
+        var h = Head(); val body = ArrayList<String>(); val names = HashSet<String>()
         fun after(l: String, ws: List<String>) = ws.firstOrNull { l.startsWith(it, true) }?.let { l.substring(it.length).trim().trimStart(':').trim() }
-        lines.forEachIndexed { i, l ->
-            if (i < 8) {
-                after(l, listOf("إلى:", "إلى ", "To:", "To "))?.let { h = h.copy(to = it); return@forEachIndexed }
+        fun addTo(n: String) { if (n.isNotBlank()) { names.add(norm(n)); h = h.copy(to = if (h.to.isBlank()) n else if (norm(h.to).contains(norm(n))) h.to else h.to + "، " + n) } }
+        var inHead = true
+        lines.forEachIndexed { i, l0 ->
+            val l = l0.trim()
+            if (inHead && i < 10) {
+                after(l, listOf("إلى:", "إلى ", "To:", "To "))?.let { h = h.copy(to = it); names.addAll(it.split(',', '،').map { x -> norm(x.trim()) }); return@forEachIndexed }
                 after(l, listOf("نسخة:", "نسخة ", "Cc:", "Cc "))?.let { h = h.copy(cc = it); return@forEachIndexed }
                 after(l, listOf("من:", "From:"))?.let { h = h.copy(from = headMailRx.find(it)?.value ?: it); return@forEachIndexed }
-                if (h.from.isEmpty() && headMailRx.containsMatchIn(l) && (sender.isBlank() || norm(l).contains(norm(sender)) || l.trim().trim('<', '>') == headMailRx.find(l)?.value)) { h = h.copy(from = headMailRx.find(l)!!.value); return@forEachIndexed }
+                headMailRx.find(l)?.let { m ->
+                    val name = l.replace(m.value, "").trim(' ', ',', '،', '<', '>', '(', ')', ';')
+                    if (h.from.isEmpty() && (sender.isNotBlank() && norm(l).contains(norm(sender)) || name.isEmpty() && l.trim('<', '>') == m.value && h.to.isEmpty())) h = h.copy(from = m.value)
+                    else addTo(name.ifEmpty { m.value })
+                    return@forEachIndexed
+                }
+                if (norm(l) in names || (sender.isNotBlank() && norm(l) == norm(sender))) return@forEachIndexed
+                if (reactLineRx.matches(l) || (l.length <= 3 && l.all { it.isDigit() })) return@forEachIndexed
+                inHead = false
             }
-            body.add(l)
+            if (reactLineRx.matches(l)) return@forEachIndexed
+            body.add(l0)
         }
         return h to body
     }

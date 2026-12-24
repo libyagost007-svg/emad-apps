@@ -97,7 +97,7 @@ object Bridge {
         }
         return null
     }
-    fun tap(labels: List<String>, ids: List<String> = emptyList()) = click(find(labels, ids))
+    fun tap(labels: List<String>, ids: List<String> = emptyList(), exact: Boolean = false) = click(find(labels, ids, exact = exact))
 
     fun edits(): List<AccessibilityNodeInfo> = all().filter { (it.isEditable || it.className?.toString()?.contains("EditText") == true) && it.isVisibleToUser }.sortedBy { rect(it).top }
 
@@ -171,7 +171,20 @@ object Bridge {
     fun scrollTop(): Boolean { var k = 0; while (k < 15 && listNode()?.performAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD) == true) k++; return k > 0 }
 
     fun isMessage(): Boolean = listOf(L_REPLY_ALL, L_REPLY, L_FORWARD).any { l -> find(l, exact = true)?.let { clickable(it) } != null }
-    fun isCompose(): Boolean = find(emptyList(), listOf("send")) != null || all().any { AutoSend.isSend(it) && it.isVisibleToUser } && edits().size >= 2
+    /**
+     * شاشة كتابة: زر إرسال ظاهر وخانة كتابة واحدة على الأقل.
+     * (الرد في أوتلوك 5.2649 يفتح شاشة بلا خانة «إلى» ولا موضوع، فيها نص الرد بس؛ زمان كنا نشرطوا خانتين فما عرفناهاش)
+     */
+    fun isCompose(): Boolean = find(emptyList(), listOf("send")) != null || all().any { AutoSend.isSend(it) && it.isVisibleToUser } && edits().isNotEmpty()
+
+    /** المستلمين من ملخص الرد اللي فوق («إلى: …») لما أوتلوك ما يوريش خانة «إلى». */
+    fun composeSummary(): List<String> {
+        val ns = all().filter { it.isVisibleToUser && !(it.isEditable || it.className?.toString()?.contains("EditText") == true) }
+        val ss = ns.flatMap { n -> listOfNotNull(n.text?.toString(), n.contentDescription?.toString(), state(n).takeIf { it.isNotEmpty() }) }.map { it.trim() }
+        val line = ss.firstOrNull { s -> W_TO.any { w -> s.startsWith("$w:") || s.startsWith("$w ") } } ?: return emptyList()
+        val rest = W_TO.firstOrNull { w -> line.startsWith(w) }?.let { line.substring(it.length).trimStart(':', ' ') } ?: return emptyList()
+        return rest.split(',', '،', ';').map { it.trim() }.filter { it.length > 1 }
+    }
 
     /** المجلد اللي فاتح (عنوان الشاشة). */
     fun folderTitle(): String? = all().firstOrNull { n -> val t = label(n); n.isVisibleToUser && MLogic.folderNames.any { it.equals(t, true) } && rect(n).top < 400 }?.let { label(it) }
@@ -221,7 +234,9 @@ object Bridge {
         val out = ArrayList<Field>(); val used = HashSet<F>()
         for (e in es) {
             val own = listOfNotNull(if (Build.VERSION.SDK_INT >= 26) e.hintText?.toString() else null, e.contentDescription?.toString(), e.viewIdResourceName?.substringAfter(":id/")?.replace('_', ' '))
-            val k = kindOf(own) ?: kindOf(own.flatMap { it.split(' ') }) ?: kindOf(around(e))
+            // محرر نص أوتلوك (WebView: ms-outlook-mobile-rooster-writer) هو النص دايمًا، حتى لو جنبه ملخص «إلى: …» في الرد
+            val idw = (e.viewIdResourceName ?: "").lowercase()
+            val k = (if (listOf("rooster", "writer", "compose_body", "body").any { idw.contains(it) }) F.BODY else null) ?: kindOf(own) ?: kindOf(own.flatMap { it.split(' ') }) ?: kindOf(around(e))
             if (k != null && k !in used) { out.add(Field(k, e)); used.add(k) }
         }
         // اللي ما عرفناهاش: أكبر وحدة تحت هي النص، والباقي بالترتيب إلى/نسخة/مخفية/الموضوع
