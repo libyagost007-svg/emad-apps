@@ -57,7 +57,7 @@ class LabTest {
         ic!!; val n0 = ed.pars.size
         ui { ic.setSelection(0, 0); ic.setComposingText("مر", 1); ic.setComposingText("مرح", 1); ic.setComposingText("مرحبا", 1); ic.commitText("مرحبا ", 1) }
         log("IME compose ok=${ed.text.startsWith("مرحبا ")} composingLeft=${android.view.inputmethod.BaseInputConnection.getComposingSpanStart(ed.text)}")
-        ui { ic.deleteSurroundingText(2, 0) }; log("IME delete ok=${ed.text.startsWith("مرحب") && !ed.text.startsWith("مرحبا")}")
+        ui { ic.deleteSurroundingText(2, 0) }; log("IME delete ok=${ed.text.startsWith("مرحب") && !ed.text.startsWith("مرحبا")} head=«${ed.text.take(14)}» calls=${ic.log.takeLast(12)}")
         ui { ic.commitText("\n", 1) }; val n1 = ed.pars.size; ui { key(ed, android.view.KeyEvent(0, android.view.KeyEvent.KEYCODE_DEL)) }
         log("IME enter+backspace paragraphs $n0 -> $n1 -> ${ed.pars.size} sum=${ed.pars.sumOf { it.len }} text=${ed.text.length}")
         ui { ed.relaid = 0; ic.commitText("ا", 1) }; Thread.sleep(300); log("IME relaid after one letter=${ed.relaid} of ${ed.pars.size}")
@@ -67,6 +67,14 @@ class LabTest {
         ui { var y = 0; for (p in ed.pars) { if (p.st.obj is Table) break; y += p.h }; ed.tap(980f * 0.5f, y + 20f); }
         ui { lastIc()!!.commitText(" نص طويل داخل الخلية يلتف على أكثر من سطر", 1); lastIc()!!.setComposingText("جاري", 1) }; Thread.sleep(400); shot("cell")
         val t = ed.pars.first { it.st.obj is Table }.st.obj as Table; log("CELL typed=${t.cells.any { it.text.contains("داخل الخلية") }} composing=${t.cells.any { it.text.endsWith("جاري") }} calls=${lastIc()!!.log.size}")
+    }
+    @Test fun b12_real_keyboard() {
+        val pkg = dev.executeShellCommand("ime list -a -s").lines().firstOrNull { it.contains("midad") }; if (pkg == null) { log("MIDAD not installed"); return }
+        dev.executeShellCommand("ime enable $pkg"); dev.executeShellCommand("ime set $pkg"); Thread.sleep(1500)
+        open("ed", 0); val ed = LabActivity.ed!!; ui { LabActivity.focus!!() }; Thread.sleep(3500); shot("midad0"); val w = dev.displayWidth; val h = dev.displayHeight
+        for (y in listOf(.72, .77, .82)) for (x in listOf(.75, .55, .35)) { dev.click((w * x).toInt(), (h * y).toInt()); Thread.sleep(180) }
+        dev.click(w / 2, (h * .915).toInt()); Thread.sleep(300); for (x in listOf(.65, .45)) { dev.click((w * x).toInt(), (h * .77).toInt()); Thread.sleep(180) }; Thread.sleep(700)
+        log("MIDAD typed «${ed.text}» pars=${ed.pars.size} calls=${lastIc()?.log?.groupingBy { it }?.eachCount()}"); shot("midad1")
     }
     /** حذف واستبدال عشوائي: طول الفقرات لازم يساوي النص، والتخطيط لازم يساوي تخطيطًا من الصفر. */
     @Test fun b2_fuzz() {
@@ -86,6 +94,16 @@ class LabTest {
             log("JUSTIFY $font line ink ${ink(j, ln)} plain ${ink(p, ln)} cursorStart=%.0f cursorEnd=%.0f plainEnd=%.0f back=${j.getOffsetForHorizontal(ln, j.getPrimaryHorizontal(s + 20)) - (s + 20)}".format(java.util.Locale.US, j.getPrimaryHorizontal(s), j.getPrimaryHorizontal(e), p.getPrimaryHorizontal(e)))
         }
     }
+    /** مكان المؤشر المصحّح في سطر مضبوط، مقابل مكان الحرف المرسوم فعلًا (خلفية ملوّنة تحت حرف واحد). */
+    @Test fun b31_justify_cursor() {
+        for (font in listOf("amiri.ttf", "cairo.ttf", "plex.ttf")) { val tp = TextPaint(1).apply { textSize = 40f; typeface = Typeface.createFromAsset(c.assets, font) }; val err = ArrayList<Float>(); val raw = ArrayList<Float>()
+            for (seed in 0 until 12) { val t = SpannableString(Gen.par(seed, 60)); val sp = android.text.style.BackgroundColorSpan(0xFFFF0000.toInt())
+                fun mk() = StaticLayout.Builder.obtain(t, 0, t.length, tp, 900).setIncludePad(true).setTextDirection(TextDirectionHeuristics.RTL).setJustificationMode(1).build()
+                val l0 = mk(); for (ln in 0 until l0.lineCount - 1) { val a = l0.getLineStart(ln); val e = l0.getLineVisibleEnd(ln); for (o in (a + 3 until e - 3).filter { t[it] == ' ' }.filterIndexed { i, _ -> i % 3 == 1 }) { if (t[o + 1] !in '\u0600'..'\u06FF' || t[o - 1] !in '\u0600'..'\u06FF') continue
+                    t.setSpan(sp, o + 1, o + 2, 33); val l = mk(); if (l.getLineForOffset(o + 1) != ln) { t.removeSpan(sp); continue }; val y = (l.getLineTop(ln) + l.getLineBottom(ln)) / 2; val b = Bitmap.createBitmap(900, l.height, Bitmap.Config.ARGB_8888); l.draw(Canvas(b)); var right = -1; for (yy in listOf(l.getLineTop(ln) + 3, y)) for (x in 899 downTo 0) if (Color.red(b.getPixel(x, yy)) > 200 && Color.alpha(b.getPixel(x, yy)) > 200) { right = maxOf(right, x); break }
+                    t.removeSpan(sp); val lc = mk(); if (right > 0) { err += kotlin.math.abs(xOf(lc, o + 1, true) - (right + 1)); raw += kotlin.math.abs(lc.getPrimaryHorizontal(o + 1) - (right + 1)) }; b.recycle() } } }
+            err.sort(); raw.sort(); log("JCURSOR $font n=${err.size} android median=${raw[raw.size / 2]} max=${raw.last()} | corrected median=${err[err.size / 2]} p95=${err[err.size * 95 / 100]} max=${err.last()}") }
+    }
     /** الهمزة أول سطر: حبر الحروف داخل حدود السطر. */
     @Test fun b4_hamza() {
         for ((n, tf) in listOf("tajawal" to c.resources.getFont(R.font.tajawal), "amiri" to Typeface.createFromAsset(c.assets, "amiri.ttf"), "cairo" to Typeface.createFromAsset(c.assets, "cairo.ttf"), "almarai" to Typeface.createFromAsset(c.assets, "almarai.ttf"), "plex" to Typeface.createFromAsset(c.assets, "plex.ttf"))) {
@@ -102,6 +120,18 @@ class LabTest {
     @Test fun c1_pdf_out() {
         for (font in listOf("amiri.ttf", "almarai.ttf", "plex.ttf")) { val tf = Typeface.createFromAsset(c.assets, font); val e = Ed(SpannableStringBuilder(File(corpus, "truth.txt").readText()), TextPaint()); val r = PdfOut.write(e, tf, File(out, "own_$font.pdf")); log("PDFOUT $font pages=${r.pages} ms=${r.ms} bytes=${r.bytes}") }
         val tf = Typeface.createFromAsset(c.assets, "amiri.ttf"); val e = Ed(SpannableStringBuilder(Gen.pages(100).joinToString("\n")), TextPaint(), Gen.pages(100).indices.map { PStyle(justify = it % 2 == 0) }); val r = PdfOut.write(e, tf, File(out, "own_long.pdf")); File(out, "own_long.txt").writeText(e.text.toString()); log("PDFOUT long pages=${r.pages} ms=${r.ms} bytes=${r.bytes} paragraphsSplitAcrossPages=${r.splitLines}")
+    }
+    /** بعد إصلاح جدول الحروف: النص المنسوخ من الملف. */
+    @Test fun c11_pdf_text() {
+        val fs = if (Build.VERSION.SDK_INT < 31) return else listOf("amiri.ttf", "almarai.ttf", "plex.ttf", "cairo.ttf"); val t = File(corpus, "truth.txt").readText()
+        for (font in fs) { val tf = Typeface.createFromAsset(c.assets, font); val a = File(out, "own_$font.pdf"); PdfOut.write(Ed(SpannableStringBuilder(t), TextPaint()), tf, a); log("PDFFIX $font " + PdfText.fix(c, a, File(out, "fixed_$font.pdf"), t, tf)) }
+        val tf = Typeface.createFromAsset(c.assets, "amiri.ttf"); log("PDFFIX long " + PdfText.fix(c, File(out, "own_long.pdf"), File(out, "fixed_long.pdf"), File(out, "own_long.txt").readText(), tf))
+    }
+    /** قارئ خانة على نفس الملفات. */
+    @Test fun d2_khana_reader() {
+        for (f in (corpus.listFiles()!!.filter { Regex("(cr|lo)_.*pdf|scan.pdf").matches(it.name) } + out.listFiles()!!.filter { it.name.startsWith("fixed_") && "long" !in it.name }).sortedBy { it.name }) { val l = File(c.cacheDir, "k.pdf"); f.copyTo(l, true); val t0 = SystemClock.uptimeMillis()
+            val r = runCatching { ly.emad.khana.PdfPages.open(c, l).use { d -> (0 until d.count).joinToString("\n") { i -> val p = d.page(i); if (p == null) "[picture page: ${d.why}]" else (p.lines + p.tables.flatMap { t -> t.cells.flatMap { it.lines } }).sortedBy { it.baseline }.joinToString("\n") { it.text } } } }.getOrElse { "ERR $it" }
+            File(out, "txt").mkdirs(); File(out, "txt/${f.name}.khana.${Build.VERSION.SDK_INT}.txt").writeText(r); log("KHANA ${f.name} ${SystemClock.uptimeMillis() - t0}ms len=${r.length} ${r.take(60).replace('\n', ' ')}") }
     }
     @Test fun c2_print() {
         val a = open("ed", 1); val f = File(out, "own_long.pdf"); ui { a.getSystemService(android.print.PrintManager::class.java).print("تجربة", object : android.print.PrintDocumentAdapter() {

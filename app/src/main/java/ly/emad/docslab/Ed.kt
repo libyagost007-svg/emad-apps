@@ -56,47 +56,52 @@ class Table(val rows: Int, val cols: Int, paint: TextPaint) : Obj {
     fun origin(i: Int, w: Int): Pair<Int, Int> { val cw = w / cols; return (w - (i % cols + 1) * cw + 8) to (ys[i / cols] + 8) }
 }
 
+/** مكان الحرف على السطر المضبوط: أندرويد يوسّع المسافات عند الرسم وينساها عند حساب المؤشر، فنزيدوا نصيب كل مسافة قبله. */
+fun xOf(l: StaticLayout, off: Int, justify: Boolean): Float {
+    val x = l.getPrimaryHorizontal(off); val n = l.getLineForOffset(off); if (!justify || n == l.lineCount - 1) return x
+    val a = l.getLineStart(n); val b = l.getLineVisibleEnd(n); val t = l.text; var all = 0; for (i in a until b) if (t[i] == ' ') all++; if (all == 0) return x
+    val extra = (l.width - l.getLineMax(n)) / all; val rtl = l.getParagraphDirection(n) < 0
+    // عدد المسافات المرسومة بين طرف السطر والحرف، بمكان الرسم مش بترتيب الكتابة
+    var before = 0; for (i in a until b) if (t[i] == ' ') { val m = l.getPrimaryHorizontal(i); if (if (rtl) m > x + .5f else m < x - .5f) before++ }
+    return if (rtl) x - before * extra else x + before * extra
+}
 class Par(var len: Int, var st: PStyle, var layout: StaticLayout? = null, var h: Int = 0)
 
 class Ed(val text: SpannableStringBuilder, val paint: TextPaint, styles: List<PStyle> = emptyList()) {
     val pars = ArrayList<Par>(); private var w = 0
     var version = mutableIntStateOf(0); var relaid = 0
+    private var inEdit = false
     var active: Ed? = null // خلية جدول
     var onChange: (() -> Unit)? = null
     init {
-        split(0, text.length).forEachIndexed { i, l -> pars += Par(l, styles.getOrNull(i) ?: PStyle()) }
+        split(0, text.length, true).forEachIndexed { i, l -> pars += Par(l, styles.getOrNull(i) ?: PStyle()) }
         if (Selection.getSelectionStart(text) < 0) Selection.setSelection(text, 0)
         text.setSpan(object : TextWatcher, SpanWatcher {
-            override fun beforeTextChanged(s: CharSequence?, st: Int, c: Int, a: Int) {}
+            override fun beforeTextChanged(s: CharSequence?, st: Int, c: Int, a: Int) { inEdit = true }
             override fun onTextChanged(s: CharSequence, st: Int, before: Int, count: Int) = splice(st, before, count)
-            override fun afterTextChanged(s: Editable?) { version.intValue++; onChange?.invoke() }
+            override fun afterTextChanged(s: Editable?) { inEdit = false; version.intValue++; onChange?.invoke() }
             override fun onSpanAdded(t: Spannable?, o: Any?, s: Int, e: Int) { if (o is CharacterStyle || o is LeadingMarginSpan) dirty(s, e) }
             override fun onSpanRemoved(t: Spannable?, o: Any?, s: Int, e: Int) { if (o is CharacterStyle || o is LeadingMarginSpan) dirty(s, e) }
-            override fun onSpanChanged(t: Spannable?, o: Any?, a: Int, b: Int, c: Int, d: Int) { if (o === Selection.SELECTION_START || o === Selection.SELECTION_END) version.intValue++ else if (o is CharacterStyle) { dirty(a, b); dirty(c, d) } }
+            override fun onSpanChanged(t: Spannable?, o: Any?, a: Int, b: Int, c: Int, d: Int) { if (o === Selection.SELECTION_START || o === Selection.SELECTION_END) version.intValue++ else if (o is CharacterStyle && b - a != d - c && !inEdit) { dirty(a, b); dirty(c, d) } }
         }, 0, text.length, Spanned.SPAN_INCLUSIVE_INCLUSIVE)
     }
-    /** أطوال الفقرات، وكل فقرة معاها فاصلها. */
-    private fun split(a: Int, b: Int): List<Int> { val o = ArrayList<Int>(); var s = a; for (i in a until b) if (text[i] == '\n') { o += i + 1 - s; s = i + 1 }; if (s < b || b == text.length) o += b - s; return o }
+    /** أطوال الفقرات، وكل فقرة معاها فاصلها. آخر فقرة في المستند موجودة حتى لو فاضية. */
+    private fun split(a: Int, b: Int, last: Boolean): List<Int> { val o = ArrayList<Int>(); var s = a; for (i in a until b) if (text[i] == '\n') { o += i + 1 - s; s = i + 1 }; if (last) o += b - s; return o }
     fun at(off: Int): Pair<Int, Int> { var s = 0; for (i in pars.indices) { if (off < s + pars[i].len || i == pars.lastIndex) return i to s; s += pars[i].len }; return pars.lastIndex to s }
     private fun splice(st: Int, before: Int, count: Int) {
-        // نص جديد: الفقرات اللي مسها التغيير بس
-        var s = 0; var i = 0
-        while (i < pars.lastIndex && st >= s + pars[i].len) { s += pars[i].len; i++ }
-        var e = s; var j = i
-        while (j < pars.size && (e < st + before || j == i)) { e += pars[j].len; j++ }
-        // لو انمسح فاصل آخر فقرة ملموسة، اللي بعدها تلتحم
-        val ne = e - before + count
-        val end = if (j < pars.size && (ne == s || text[ne - 1] != '\n')) { val x = pars[j].len; j++; ne + x } else ne
-        val lens = split(s, end); val style = pars[i].st
-        val keep = pars.subList(i, j).toList(); pars.subList(i, j).clear()
-        pars.addAll(i, lens.mapIndexed { k, l -> Par(l, keep.getOrNull(k)?.st ?: style) })
+        // من فقرة أول حرف تغيّر لين فقرة آخر حرف كان بعده، والباقي ما يتمسش
+        val (i, s) = at(st); var j = i; var e = s + pars[i].len; while (j < pars.lastIndex && st + before >= e) { j++; e += pars[j].len }
+        val last = j == pars.lastIndex; val lens = split(s, e - before + count, last); val style = pars[i].st
+        val keep = pars.subList(i, j + 1).map { it.st }; pars.subList(i, j + 1).clear()
+        pars.addAll(i, lens.mapIndexed { k, l -> Par(l, keep.getOrNull(k) ?: style) })
     }
     private fun dirty(a: Int, b: Int) { var s = 0; for (p in pars) { if (s > b) break; if (s + p.len >= a) p.layout = null; s += p.len }; version.intValue++ }
     fun width(v: Int) { if (v != w) { w = v; pars.forEach { it.layout = null; it.h = 0 } }; lay() }
     fun lay(p: Paint? = null) { var s = 0; for (q in pars) { val o = q.st.obj; if (o != null) q.h = o.height(w) else if (q.layout == null) { q.layout = make(s, q, w, paint); q.h = q.layout!!.height; relaid++ }; s += q.len } }
     fun make(s: Int, p: Par, w: Int, tp: TextPaint): StaticLayout {
         val e = s + p.len - (if (p.len > 0 && text[s + p.len - 1] == '\n') 1 else 0)
-        return StaticLayout.Builder.obtain(text, s, e, tp, maxOf(1, w - p.st.indent)).setAlignment(p.st.align).setIncludePad(true).setLineSpacing(0f, 1.15f)
+        val own = SpannedString(text.subSequence(s, e))
+        return StaticLayout.Builder.obtain(own, 0, own.length, tp, maxOf(1, w - p.st.indent)).setAlignment(p.st.align).setIncludePad(true).setLineSpacing(0f, 1.15f)
             .setTextDirection(if (p.st.ltr) TextDirectionHeuristics.LTR else TextDirectionHeuristics.FIRSTSTRONG_RTL)
             .setJustificationMode(if (p.st.justify) 1 else 0).build()
     }
@@ -110,10 +115,10 @@ class Ed(val text: SpannableStringBuilder, val paint: TextPaint, styles: List<PS
             if (y + p.h >= top) {
                 c.save(); c.translate(0f, y.toFloat())
                 val o = p.st.obj; val l = p.layout
-                if (hi > lo && lo < s + p.len && hi > s) { if (o != null) c.drawRect(0f, 0f, w.toFloat(), p.h.toFloat(), sel) else l!!.getSelectionPath(maxOf(lo, s), minOf(hi, l.getLineEnd(l.lineCount - 1)), path).let { c.drawPath(path, sel) } }
+                if (hi > lo && lo < s + p.len && hi > s) { if (o != null) c.drawRect(0f, 0f, w.toFloat(), p.h.toFloat(), sel) else l!!.getSelectionPath(maxOf(lo, s) - s, minOf(hi - s, l.text.length), path).let { c.drawPath(path, sel) } }
                 if (o != null) o.draw(c, w) else {
                     l!!.draw(c)
-                    if (lo == hi && lo >= s && (lo < s + p.len || p === pars.last())) { val ln = l.getLineForOffset(lo); val x = l.getPrimaryHorizontal(lo); c.drawLine(x, l.getLineTop(ln).toFloat(), x, l.getLineBottom(ln).toFloat(), cur) }
+                    if (lo == hi && lo >= s && (lo < s + p.len || p === pars.last())) { val ln = l.getLineForOffset(lo - s); val x = xOf(l, lo - s, p.st.justify); c.drawLine(x, l.getLineTop(ln).toFloat(), x, l.getLineBottom(ln).toFloat(), cur) }
                 }
                 c.restore()
             }
@@ -126,7 +131,7 @@ class Ed(val text: SpannableStringBuilder, val paint: TextPaint, styles: List<PS
             if (y < yy + p.h || p === pars.last()) {
                 val t = p.st.obj
                 if (t is Table) { val i = t.cellAt(x, y - yy, w); active = t.cells[i]; val (ox, oy) = t.origin(i, w); active!!.tap(x - ox, y - yy - oy); active!!.onChange = { p.h = t.height(w); version.intValue++ } }
-                else { active = null; p.layout?.let { l -> Selection.setSelection(text, l.getOffsetForHorizontal(l.getLineForVertical((y - yy).toInt().coerceAtLeast(0)), x)) } ?: Selection.setSelection(text, s) }
+                else { active = null; p.layout?.let { l -> Selection.setSelection(text, s + l.getOffsetForHorizontal(l.getLineForVertical((y - yy).toInt().coerceAtLeast(0)), x)) } ?: Selection.setSelection(text, s) }
                 version.intValue++; return
             }
             yy += p.h; s += p.len
