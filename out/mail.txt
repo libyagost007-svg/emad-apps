@@ -1,8 +1,45 @@
 
-ly.emad.nasikh.MailTest:....................
+ly.emad.nasikh.MailTest:..
+Error in m03_readAndReplyAll(ly.emad.nasikh.MailTest):
+java.lang.AssertionError: ما رجعش للرسالة | آخر تسكير: تطبيق قدّام: com.google.android.googlequicksearchbox
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:63)
+	at ly.emad.nasikh.MailTest.m03_readAndReplyAll(MailTest.kt:58)
+.
+Error in m05_removeRecipientAndDiscard(ly.emad.nasikh.MailTest):
+java.lang.AssertionError: الوارد ما طلعش | آخر تسكير: تطبيق قدّام: com.google.android.googlequicksearchbox
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:63)
+	at ly.emad.nasikh.MailTest.openMail(MailTest.kt:22)
+	at ly.emad.nasikh.MailTest.m05_removeRecipientAndDiscard(MailTest.kt:80)
+...
+Error in m09_directoryFromPermitForm(ly.emad.nasikh.MailTest):
+java.lang.AssertionError: الدليل ما انفتحش | آخر تسكير: إشارة النظام: SCREEN_OFF 
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:63)
+	at ly.emad.nasikh.MailTest.m09_directoryFromPermitForm(MailTest.kt:117)
+...........
 
-Time: 366.079
+Time: 311.802
+There were 3 failures:
+1) m03_readAndReplyAll(ly.emad.nasikh.MailTest)
+java.lang.AssertionError: ما رجعش للرسالة | آخر تسكير: تطبيق قدّام: com.google.android.googlequicksearchbox
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:63)
+	at ly.emad.nasikh.MailTest.m03_readAndReplyAll(MailTest.kt:58)
+2) m05_removeRecipientAndDiscard(ly.emad.nasikh.MailTest)
+java.lang.AssertionError: الوارد ما طلعش | آخر تسكير: تطبيق قدّام: com.google.android.googlequicksearchbox
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:63)
+	at ly.emad.nasikh.MailTest.openMail(MailTest.kt:22)
+	at ly.emad.nasikh.MailTest.m05_removeRecipientAndDiscard(MailTest.kt:80)
+3) m09_directoryFromPermitForm(ly.emad.nasikh.MailTest)
+java.lang.AssertionError: الدليل ما انفتحش | آخر تسكير: إشارة النظام: SCREEN_OFF 
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.nasikh.Base.until(Base.kt:63)
+	at ly.emad.nasikh.MailTest.m09_directoryFromPermitForm(MailTest.kt:117)
 
-OK (20 tests)
+FAILURES!!!
+Tests run: 20,  Failures: 3
 
 
