@@ -294,7 +294,7 @@ class FlowTest {
         rule.runOnIdle { Converter.start(rule.activity, emptyList()); check(Converter.run == null && Nav.top is Scr.Convert) }
 
         // كلمة المرور: الفتح نفسه من أندرويد 15، وقبله رسالة
-        val locked = asset("locked.pdf", "محمي.pdf")
+        val locked = asset("pdf/userpw.pdf", "محمي.pdf")
         if (android.os.Build.VERSION.SDK_INT >= 35) {
             convert(Kind.PDF, Kind.IMAGE, locked); waitText("الملف محمي بكلمة مرور"); Thread.sleep(500); shot("60_password")
             rule.onNode(hasSetTextAction()).performTextInput("0000"); shot("61_password_masked"); androidx.test.espresso.Espresso.closeSoftKeyboard(); Thread.sleep(500); desc("فتح الملف").performClick()

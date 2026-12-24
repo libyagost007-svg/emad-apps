@@ -446,7 +446,7 @@ class PicPage(private val c: Context, src: Bitmap, private val ptW: Float? = nul
     private val keys = ArrayList<List<Text>>(); private var scanned = false
 
     /** يحلّل الصفحة ويقراها (texts)، ويبني عناصرها. progress: قداش سطر انقرا من قداش. */
-    fun build(progress: (Int, Int) -> Unit = { _, _ -> }): DPage { scan(); var n = 0; for (t in texts) { read(t); progress(++n, texts.size) }; judge(); return compose() }
+    fun build(said: List<String> = emptyList(), progress: (Int, Int) -> Unit = { _, _ -> }): DPage { scan(); var n = 0; for (t in texts) { read(t); progress(++n, texts.size) }; judge(); if (said.isNotEmpty()) { said.forEach { known(it) }; count() }; return compose() }
 
     /** الخطوط والجداول ومكان كل سطر، من غير قراية. نفس الصورة تعطي نفس الأسطر كل مرة. */
     fun scan() {
@@ -490,6 +490,16 @@ class PicPage(private val c: Context, src: Bitmap, private val ptW: Float? = nul
         meanConf < 82f -> if (paper.contrast < .4f) "الكتابة باهتة" else "الكتابة غير واضحة"
         unsure + unread > max(3f, wordCount * .07f) -> "كلمات كثيرة غير مؤكدة"
         else -> null
+    }
+
+    /** كلام نعرفوه بالضبط (كتبه المستخدم): ياخذ مكان أقرب قراءة ليه في الصفحة. */
+    private fun known(s: String) {
+        val tk = s.split(Regex("\\s+")).filter { it.isNotEmpty() }; val key = tk.joinToString("") { AiMerge.key(it) }; if (key.isEmpty()) return
+        var best = .6f; var at: Triple<Text, Int, Int>? = null
+        for (t in texts) if (!t.asPic) for (i in t.words.indices) { val b = StringBuilder(); for (j in i until min(t.words.size, i + tk.size + 2)) { b.append(AiMerge.key(t.words[j].text)); val v = AiMerge.like(key, b.toString()); if (v > best) { best = v; at = Triple(t, i, j) } } }
+        val (t, i, j) = at ?: return; val g = t.words.subList(i, j + 1); val l = g.minOf { it.box[0] }; val r = g.maxOf { it.box[2] }; val rtl = tk.any { hasArabic(it) }; val n = tk.sumOf { it.length + 1 } - 1f; var c = 0
+        val nw = tk.map { x -> val a = c / n; c += x.length; val z = c / n; c++; Word(x, intArrayOf(if (rtl) (r - (r - l) * z).toInt() else (l + (r - l) * a).toInt(), g[0].box[1], if (rtl) (r - (r - l) * a).toInt() else (l + (r - l) * z).toInt(), g[0].box[3]), 96f, hasArabic(x), true) }
+        t.words = t.words.subList(0, i) + nw + t.words.subList(j + 1, t.words.size)
     }
 
     // ================= قراءة جيمناي فوق قراءة الهاتف =================

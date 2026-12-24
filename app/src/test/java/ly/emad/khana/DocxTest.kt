@@ -38,16 +38,4 @@ class DocxTest {
         assertTrue(xml, Regex("1B2A4A.{0,200}?>8</w:t>").containsMatchIn(xml))
         File("build/test-out").mkdirs(); File("build/test-out/edited.docx").writeBytes(out)
     }
-
-    @Test fun pagesToWord() {
-        val png = ByteArray(10) { it.toByte() }
-        val d = Docx.fromSheets(listOf(Docx.Sheet(595f, 842f, png, listOf(Docx.Text(300f, 100f, 120f, 20f, "الكمية: 8 & <x>", "Simplified Arabic", 14f, 0x1B2A4A, true)))))
-        val f = Docx.unzip(d)
-        val xml = String(f["word/document.xml"]!!)
-        assertTrue(xml.contains("الكمية: 8 &amp; &lt;x&gt;"))
-        assertTrue(f.containsKey("word/media/page1.png"))
-        // XML سليم
-        javax.xml.parsers.DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }.newDocumentBuilder().parse(xml.byteInputStream())
-        File("build/test-out").mkdirs(); File("build/test-out/sheet.docx").writeBytes(d)
-    }
 }

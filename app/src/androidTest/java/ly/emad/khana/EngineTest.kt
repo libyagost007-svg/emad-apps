@@ -244,10 +244,8 @@ class EngineTest {
         val o = runBlocking { Store.make(t, mapOf(seven.id to Edit("8"))) }
         val f = Store.word(o)
         val files = Docx.unzip(f.readBytes()); val xml = String(files["word/document.xml"]!!)
-        assertTrue(xml.contains(">8</w:t>")); assertTrue(xml.contains("الخزينة") || xml.contains("الخزي")); assertTrue(files.keys.any { it.startsWith("word/media/") })
+        assertTrue("الرقم اللي كتبه المستخدم", Regex(">8 ?</w:t>").containsMatchIn(xml)); assertTrue(xml.contains("الخزينة") || xml.contains("الخزي")); assertTrue("نص حقيقي بترتيب الصفحة", xml.contains("<w:tbl>") && xml.length > 8000)
         f.copyTo(File(out, "image_to_word.docx"), true)
-        // الخلفية: النموذج من غير نصوص
-        BitmapFactory.decodeByteArray(files["word/media/page1.png"]!!, 0, files["word/media/page1.png"]!!.size)?.let { save(it, "word_background.png") }
         note("Word من صورة: ${f.length() / 1024} ك.ب")
     }
 

@@ -66,15 +66,58 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: out-build2, path: out/, retention-days: 3 }
+  # نفس الكود مضغوط (R8) ومعاه باب للتجربة: يثبت إن التحويل يخدم في النسخة النهائية كذلك
+  hook-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: actions/cache@v4
+        with: { path: /tmp/fallback.keystore, key: khana-fallback-keystore-v1 }
+      - name: Signing key
+        env: { K: "${{ secrets.KHANA_KEYSTORE }}" }
+        run: |
+          printf %s "$K" | tr -d '[:space:]' | base64 -d > app/app.keystore 2>/dev/null || true
+          if ! keytool -list -keystore app/app.keystore -storepass android -alias androiddebugkey > /dev/null 2>&1; then
+            echo "::warning::KHANA_KEYSTORE missing, using the cached key"
+            [ -s /tmp/fallback.keystore ] || keytool -genkeypair -keystore /tmp/fallback.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 12000 -dname "CN=Khana, O=Emad Bkkar, C=LY"
+            cp /tmp/fallback.keystore app/app.keystore
+          fi
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Release build with a test door
+        run: |
+          chmod +x gradlew; mkdir -p out; set -o pipefail
+          # باب للتجربة في النسخة المضغوطة: في ملف واحد للاختبار، ولا يدخل المستودع ولا النسخة المنشورة
+          python3 - <<'P'
+          p='app/src/main/java/ly/emad/khana/MainActivity.kt'; s=open(p).read(); a='        incoming(intent)\n        setContent'; assert a in s
+          s=s.replace(a,'''        if (intent.getBooleanExtra("w2p", false)) kotlin.concurrent.thread { val d = getExternalFilesDir(null)!!; fun l(x: String) { android.util.Log.e("W2P", x) }; fun u(n: String) = listOf(android.net.Uri.fromFile(java.io.File(d, n)))
+                      try { kotlinx.coroutines.runBlocking { val r = WordRender.toPdf(applicationContext, java.io.File(d, "t.docx"), java.io.File(d, "t.pdf")); l("W2P OK ${r.pages} ${r.replaced}")
+                          val p = ToWord.convert(applicationContext, u("t.png"), Kind.IMAGE, "x", { null }, { false }); l("W2P PIC ${p.pages} unsure=${p.unsure}"); val q = ToWord.convert(applicationContext, u("s.pdf"), Kind.PDF, "x", { null }, { false }); l("W2P PDF ${q.pages}"); l("W2P END") } } catch (e: Throwable) { android.util.Log.e("W2P", "W2P BAD $e", e) } }
+          '''+a); open(p,'w').write(s)
+          P
+          ./gradlew --no-daemon -Pemu assembleRelease 2>&1 | tee out/build3.txt; mkdir -p hook; cp app/build/outputs/apk/release/app-release.apk hook/app-release-hook.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: hook, path: hook/, retention-days: 3 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: out-build3, path: out/, retention-days: 3 }
   test:
-    needs: emu-build
+    needs: [emu-build, hook-build]
     runs-on: ubuntu-latest
     timeout-minutes: 75
-    strategy: { fail-fast: false, matrix: { part: [engine, flow] } }
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(contains(github.event.head_commit.message, '[part:engine]') && '["engine"]' || contains(github.event.head_commit.message, '[part:flow]') && '["flow"]' || contains(github.event.head_commit.message, '[part:word]') && '["word"]' || contains(github.event.head_commit.message, '[part:pic]') && '["pic"]' || '["engine","flow","word","pic"]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { name: apks, path: apks }
+      - uses: actions/download-artifact@v4
+        if: matrix.part == 'word'
+        with: { name: hook, path: apks }
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -86,7 +129,7 @@ jobs:
         with: { name: "out-${{ matrix.part }}", path: out/, retention-days: 3 }
       - name: Passed?
         run: |
-          f=out/test.txt; [ "${{ matrix.part }}" = flow ] && f=out/flow.txt
+          f=out/${{ matrix.part }}.txt; [ "${{ matrix.part }}" = engine ] && f=out/test.txt
           tail -40 $f; grep -q "^OK (" $f && ! grep -q "FAILURES\|RELEASE CRASH" $f || { echo "::error::${{ matrix.part }} tests failed"; exit 1; }
   # البطارية: نفس ملف المحاكي اللي انختبر، في نفس الوقت مع الاختبارات. يوقف النشر لو يصرف أكثر من النسخة اللي قبله
   battery:
@@ -119,7 +162,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: battery-json, path: "battery*.json\nbattery-note.txt", retention-days: 3, if-no-files-found: ignore }
   publish:
-    needs: [build, emu-build, test, battery]
+    needs: [build, emu-build, hook-build, test, battery]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -131,10 +174,10 @@ jobs:
           rm -rf out; mkdir -p out; for d in arts/out-*; do [ -d "$d" ] && cp -r "$d"/. out/; done; ls -R out | head -80
           sudo rm -f /var/lib/man-db/auto-update  # بدون تحديث فهارس man: تثبيت apt من دقايق لثواني
           sudo apt-get install -y -q libreoffice-writer-nogui fonts-noto-core poppler-utils > /dev/null 2>&1 || true
-          mkdir -p out/word; for f in out/engine/*.docx out/unit/*.docx; do [ -f "$f" ] && cp "$f" out/word/; done
+          mkdir -p out/word; for f in out/engine/*.docx out/unit/*.docx out/pic/*.docx; do [ -f "$f" ] && cp "$f" out/word/; done
           (cd out/word && for f in *.docx; do timeout 120 soffice --headless --convert-to pdf "$f" > /dev/null 2>&1; pdftoppm -r 70 -png "${f%.docx}.pdf" "${f%.docx}" || true; done) || true
       - name: Release guard (نفس المفتاح، رقم أعلى)
-        if: needs.build.result == 'success' && needs.test.result == 'success' && needs.battery.result == 'success' && contains(github.event.head_commit.message, '[apk]') && github.ref_name == 'khana'
+        if: needs.build.result == 'success' && needs.test.result == 'success' && needs.battery.result == 'success' && contains(github.event.head_commit.message, '[apk]') && !contains(github.event.head_commit.message, '[part:') && github.ref_name == 'khana'
         env: { GH_TOKEN: "${{ github.token }}", V: "${{ needs.build.outputs.v }}" }
         run: |
           python3 .github/tools/release-guard.py khana-v "arts/apks-phone/Khana-$V.apk"

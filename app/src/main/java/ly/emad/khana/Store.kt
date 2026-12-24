@@ -284,9 +284,9 @@ object Store {
         val f = File(shareDir(), safe(o.name) + ".docx")
         if (o.kind == Kind.DOCX) { o.docx.copyTo(f, true); return f }
         val t = tpl(o.tpl) ?: error("حُذف النموذج الأصلي")
-        val edits = editsOf(o)
-        val sheets = t.pages.indices.map { i -> sheet(t, i, edits) }
-        f.writeBytes(Docx.fromSheets(sheets)); return f
+        val said = editsOf(o).values.mapNotNull { it.text?.trim()?.takeIf { x -> x.isNotEmpty() } }
+        val d = kotlinx.coroutines.runBlocking { ToWord.pages(app, List(o.pages) { o.page(it) }, { i -> t.pages.getOrNull(i)?.ptW }, said) }
+        if (!d.renameTo(f)) { d.copyTo(f, true); d.delete() }; return f
     }
 
     /** التعديلات المحفوظة مع النسخة (باش نقدروا نطلعوا منها Word). */
@@ -295,22 +295,6 @@ object Store {
     }.getOrDefault(emptyMap())
 
     fun keepEdits(o: Output, edits: Map<Int, Edit>) { File(o.dir, "edits.json").writeText(JSONObject().apply { edits.forEach { (k, v) -> put(k.toString(), v.json()) } }.toString()) }
-
-    fun sheet(t: Template, i: Int, edits: Map<Int, Edit>): Docx.Sheet {
-        val src = pageBitmap(t, i); val info = t.pages[i]; val k = info.ptW / info.w
-        val its = t.items.filter { it.page == i }
-        val bg = Render.page(src, its, its.associate { it.id to Edit("") }, emptyList())
-        val png = java.io.ByteArrayOutputStream().also { bg.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray(); bg.recycle(); src.recycle()
-        val texts = its.mapNotNull { it ->
-            val e = edits[it.id]; val text = (e?.text ?: it.text).trim(); if (text.isEmpty()) return@mapNotNull null
-            val face = Fonts.get(e?.font ?: it.font); val size = it.size * (e?.scale ?: 1f)
-            val wPx = Fonts.paint(face, size).measureText(text)
-            val w = wPx * k * 1.3f + 8f; val h = size * k * 1.45f
-            val x = if (it.rtl) it.box.right * k - w + 3f else it.box.left * k - 3f
-            Docx.Text(x.coerceAtLeast(0f), (it.baseline * k - h * .78f).coerceAtLeast(0f), w, h, text, face.word, size * k, it.ink, it.rtl)
-        }
-        return Docx.Sheet(info.ptW, info.ptH, png, texts)
-    }
 
     /** يحفظ ملف في التنزيلات، مجلد «خانة». */
     fun download(f: File, mime: String): Uri {

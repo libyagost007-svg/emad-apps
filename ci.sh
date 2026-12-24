@@ -1,5 +1,5 @@
 #!/bin/bash
-# يشتغل داخل الهاتف الافتراضي في GitHub Actions. $1 = engine ولا flow ولا word ولا ui
+# يشتغل داخل الهاتف الافتراضي في GitHub Actions. $1 = engine ولا flow ولا word ولا pic
 set -x
 PART=${1:-engine}; O=$PWD/out; rm -rf $O; mkdir -p $O/shots; adb root; sleep 4; adb wait-for-device; adb logcat -c
 adb shell settings put global hide_error_dialogs 1; adb shell settings put secure anr_show_background 0; adb shell wm size 1080x2340; adb shell wm density 420; sleep 30; adb shell input keyevent 4; adb shell input keyevent 3
@@ -10,23 +10,23 @@ if [ "$PART" = engine ]; then
   timeout 600 adb shell am instrument -w -e debug false -e class ly.emad.khana.DiagTest $R | tee $O/diag_run.txt; adb pull $F/diag $O/
   timeout 2400 adb shell am instrument -w -e debug false -e class ly.emad.khana.EngineTest $R | tee $O/test.txt
   adb pull $F/engine $O/
+elif [ "$PART" = pic ]; then
+  timeout 2400 adb shell am instrument -w -e debug false -e class ly.emad.khana.PdfPagesTest,ly.emad.khana.ToWordTest $R | tee $O/pic.txt
+  adb pull $F/pic $O/
 elif [ "$PART" = word ]; then
   timeout 1200 adb shell am instrument -w -e debug false -e class ly.emad.khana.WordRenderTest $R | tee $O/word.txt
   adb pull $F/word $O/
-  # النسخة النهائية المضغوطة (R8): khana-word.yml يضيف إليها عند البناء فقط بابًا للتجربة
+  # النسخة النهائية المضغوطة (R8): البناء يضيف إليها بابًا للتجربة في هذا الملف وحده، ولا يدخل النسخة المنشورة
   if [ -f apks/app-release-hook.apk ]; then
     adb uninstall ly.emad.khana.test; adb uninstall ly.emad.khana; adb logcat -c; adb install apks/app-release-hook.apk
     adb shell am start -W -n ly.emad.khana/.MainActivity; sleep 5; adb shell am force-stop ly.emad.khana
-    adb push app/src/androidTest/assets/word/misc.docx $F/t.docx; adb shell chmod 666 $F/t.docx
-    adb shell am start -W -n ly.emad.khana/.MainActivity --ez w2p true; sleep 25
+    adb push app/src/androidTest/assets/word/misc.docx $F/t.docx; adb push app/src/androidTest/assets/pic/invoice.png $F/t.png; adb push app/src/androidTest/assets/pdf/mixed.pdf $F/s.pdf; adb shell chmod 666 $F/t.docx $F/t.png $F/s.pdf
+    adb shell am start -W -n ly.emad.khana/.MainActivity --ez w2p true; for i in $(seq 40); do sleep 5; adb logcat -d | grep -q "W2P \(END\|BAD\)" && break; done
     adb logcat -d | grep W2P > $O/release.txt; adb logcat -d | grep -E "AndroidRuntime|FATAL" | head -30 >> $O/release.txt; cat $O/release.txt; adb pull $F/t.pdf $O/word/release.pdf
     adb shell input keyevent KEYCODE_HOME; sleep 20
     { echo "== في الخلفية بعد التحويل"; adb shell top -b -n 1 -o %CPU,ARGS | grep -iE "ly.emad.khana|sandboxed_process" || echo "مش شغّال"; echo "== wakelock"; adb shell dumpsys power | grep -i "ly.emad.khana" || echo "ما فيش"; echo "== ملفات مؤقتة"; adb shell ls /data/data/ly.emad.khana/cache; } >> $O/release.txt 2>&1
-    grep -q "W2P OK 2" $O/release.txt || echo "RELEASE FAILURES" >> $O/word.txt
+    { grep -q "W2P OK 2" $O/release.txt && grep -q "W2P PIC 1" $O/release.txt && grep -q "W2P PDF 3" $O/release.txt; } || echo "RELEASE FAILURES" >> $O/word.txt
   fi
-elif [ "$PART" = ui ]; then
-  timeout 1500 adb shell am instrument -w -e debug false -e class ${CLS:-ly.emad.khana.FlowTest} $R | tee $O/flow.txt
-  adb pull $F/shots $O/; adb logcat -d | grep -E "khana|AndroidRuntime|FATAL|System.err" | tail -400 > $O/logcat_flowtest.txt
 else
   timeout 1500 adb shell am instrument -w -e debug false -e class ly.emad.khana.FlowTest $R | tee $O/flow.txt
   adb pull $F/shots $O/; adb pull "/sdcard/Download/خانة" $O/downloads
@@ -51,11 +51,11 @@ else
   } > $O/power.txt 2>&1
   # التنزيل فوق النسخ اللي عند المستخدم: ننزّلوا النسخ المنشورة نفسها من GitHub ونركّبوا الجديدة فوقها
   REL=https://github.com/libyagost007-svg/emad-apps/releases/download
-  { for OLD in 1.1 1.3 1.4 1.5.2; do
+  { for OLD in 1.1 1.4 1.5.2 1.6; do
       adb uninstall ly.emad.khana > /dev/null 2>&1
       curl -sfL -o old.apk "$REL/khana-v$OLD/Khana-$OLD.apk" || { echo "$OLD: ما نزلتش"; continue; }
       echo "== القديمة $OLD: $(adb install old.apk 2>&1 | tail -1)"
-      for NEW in 1.6; do curl -sfL -o new.apk "$REL/khana-v$NEW/Khana-$NEW.apk"; echo "   فوقها $NEW المنشورة: $(adb install -r new.apk 2>&1 | tail -1)"; done
+      [ $OLD = 1.6 ] || for NEW in 1.6; do curl -sfL -o new.apk "$REL/khana-v$NEW/Khana-$NEW.apk"; echo "   فوقها $NEW المنشورة: $(adb install -r new.apk 2>&1 | tail -1)"; done
       echo "   فوقها المبنية توا: $(adb install -r apks/app-release.apk 2>&1 | tail -1)"
       adb shell dumpsys package ly.emad.khana | grep -E "versionCode|signatures" | head -3
     done; } > $O/upgrade.txt 2>&1

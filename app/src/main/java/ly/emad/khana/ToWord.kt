@@ -50,24 +50,29 @@ object ToWord {
                         askAi: suspend (Ask) -> Boolean, progress: (Stage, Int, Int) -> Unit = { _, _, _ -> }): Done {
         val job = coroutineContext[Job]; val live = { job?.ensureActive(); Unit }
         try {
-            return if (kind == Kind.PDF) pdf(c, File(uris[0].path!!), name, password, askAi, live, progress) else {
+            return if (kind == Kind.PDF) pdf(c, File(uris[0].path!!), password, askAi, live, progress) else {
                 val fs = uris.map { File(it.path!!) }
-                make(c, fs.size, fs[0].parentFile!!, name, askAi, live, progress, { null }, { i -> Store.decode(fs[i], PX) ?: throw Bad.Broken }, { null }, emptyList(), { emptyList() })
+                make(c, fs.size, fs[0].parentFile!!, askAi, live, progress, { null }, { i -> Store.decode(fs[i], PX) ?: throw Bad.Broken }, { null }, emptyList()) { emptyList() }
             }
         } catch (e: OutOfMemoryError) { throw Bad.TooBig } finally { Ocr.release() }
     }
+
+    /** صور صفحات نموذج معبّى → Word، على الهاتف بس. said: الكلام اللي كتبه المستخدم بنفسه: ينكتب زي ما كتبه، مش زي ما انقرا. */
+    suspend fun pages(c: Context, fs: List<File>, width: (Int) -> Float?, said: List<String>): File = try {
+        make(c, fs.size, c.cacheDir, { false }, {}, { _, _, _ -> }, { null }, { i -> Store.decode(fs[i], PX) ?: throw Bad.Broken }, width, emptyList(), said) { emptyList() }.file
+    } catch (e: OutOfMemoryError) { throw Bad.TooBig } finally { Ocr.release() }
 
     /** أطول ضلع للصورة وقت القراءة: 200 نقطة في البوصة لورقة A4. */
     private const val PX = 2400
     private const val AI_PX = 2000
 
-    private suspend fun pdf(c: Context, f: File, name: String, password: suspend (Boolean) -> String?, askAi: suspend (Ask) -> Boolean, live: () -> Unit, progress: (Stage, Int, Int) -> Unit): Done {
+    private suspend fun pdf(c: Context, f: File, password: suspend (Boolean) -> String?, askAi: suspend (Ask) -> Boolean, live: () -> Unit, progress: (Stage, Int, Int) -> Unit): Done {
         var pw: String? = null; progress(Stage.OPEN, 0, 0)
         val d = run { while (true) { live(); try { return@run PdfPages.open(c, f, pw) } catch (e: PdfPages.NeedPassword) { pw = password(e.wrong) ?: throw Bad.Cancelled } catch (e: PdfPages.Forbidden) { throw Bad.Forbidden } catch (e: PdfPages.Broken) { throw Bad.Broken } }; @Suppress("UNREACHABLE_CODE") error("") }
         d.use { doc -> Drawer(doc, f, pw).use { dr ->
             pw = null; val dir = File(f.parentFile, "orig"); dir.mkdirs()
             val shots = ArrayList<File>()
-            return make(c, doc.count, f.parentFile!!, name, askAi, live, progress, { i ->
+            return make(c, doc.count, f.parentFile!!, askAi, live, progress, { i ->
                 // صورة الأصل للمقارنة
                 runCatching { val b = dr.draw(i, 1200); val o = File(dir, "o${i + 1}.jpg"); try { o.outputStream().use { b.compress(Bitmap.CompressFormat.JPEG, 85, it) } } finally { b.recycle() }; shots += o }
                 doc.page(i) }, { i -> dr.draw(i, PX) }, { i -> doc.size(i).first }, shots) { doc.fonts }
@@ -88,8 +93,8 @@ object ToWord {
      * text: عناصر الصفحة لو نصها حقيقي، وnull = تنقرا من صورتها. shot: صورة الصفحة. width: عرضها بالنقاط لو معروف.
      * صفحة وحدة في الذاكرة كل مرة. الصفحات الضعيفة تنقرا على الهاتف أولًا، وبعدين نسألوا مرة وحدة عليها كلها.
      */
-    private suspend fun make(c: Context, n: Int, dir: File, name: String, askAi: suspend (Ask) -> Boolean, live: () -> Unit, progress: (Stage, Int, Int) -> Unit,
-                             text: (Int) -> DPage?, shot: (Int) -> Bitmap, width: (Int) -> Float?, originals: List<File>, fonts: () -> List<Pair<String, String>>): Done {
+    private suspend fun make(c: Context, n: Int, dir: File, askAi: suspend (Ask) -> Boolean, live: () -> Unit, progress: (Stage, Int, Int) -> Unit,
+                             text: (Int) -> DPage?, shot: (Int) -> Bitmap, width: (Int) -> Float?, originals: List<File>, said: List<String> = emptyList(), fonts: () -> List<Pair<String, String>>): Done {
         Fonts.init(c)
         val out = arrayOfNulls<DPage>(n); val weak = ArrayList<Weak>(); val unsure = IntArray(n); val unread = IntArray(n); var words = 0; var sample: Bitmap? = null; var ai = 0; var note: String? = null
         for (i in 0 until n) {
@@ -97,7 +102,7 @@ object ToWord {
             val t = text(i); if (t != null) { out[i] = t; words++; continue }
             val b = shot(i)
             try {
-                val g = PicPage(c, b, width(i), live); out[i] = g.build(); unsure[i] = g.unsure; unread[i] = g.unread; words += g.wordCount
+                val g = PicPage(c, b, width(i), live); out[i] = g.build(said = said); unsure[i] = g.unsure; unread[i] = g.unread; words += g.wordCount
                 g.poor()?.let { why -> weak += Weak(i, why, g.save()); if (sample == null) sample = small(b, 700) }
             } finally { b.recycle() }
         }
