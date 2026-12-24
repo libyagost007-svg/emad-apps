@@ -38,6 +38,9 @@ abstract class Page {
 
     /** The docked test keyboard was folded (true) or opened (false). */
     void dockFolded(boolean folded) { }
+
+    /** The phone keyboard came up (true) or went down (false) for a field of this page. */
+    void imeUp(boolean up) { }
     void redoStep() { }
 
     /** Back pressed while this page is open: true = handled here. */

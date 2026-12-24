@@ -1100,6 +1100,9 @@ def long_cells():
 def lens_slide(dx_units, up=False, hold_extra=0.45):
     """Space: hold past long_ms, (optionally move up above the row), slide dx_units key widths, read the state while held, lift.
     Returns (state while the finger was down, output of the gesture)."""
+    # the state of a lens just lifted can still read lens 1 for a moment: start from a closed lens, or the wait below takes
+    # that old state (its cursor) for this gesture
+    kb.wait_state(lambda s: s.lens != 1, 2.0, 0.15)
     ks = kb.keys()
     sp = space_key(ks)
     uw = kb.unit_w()
@@ -1119,7 +1122,7 @@ def lens_slide(dx_units, up=False, hold_extra=0.45):
     st = kb.wait_state(lambda s: s.lens == 1, lm + 2.5, 0.15)
     held = None
     if st:
-        held = kb.wait_state(lambda s: s.lens == 1 and s.cursor != st.cursor, 2.0, 0.15) or st
+        held = kb.wait_state(lambda s: s.lens == 1 and s.cursor != st.cursor, 3.0, 0.15) or st
     out = ui.finish(p)
     time.sleep(0.5)
     return held, out
@@ -1434,15 +1437,16 @@ def ed_avoid(e=None):
 
 
 def ed_home():
-    """Back to the top of the editor page (the key canvas). The key card is long in 3.1, so go up until the page chips show
-    rather than only as far as this run counted."""
-    for _ in range(10):
-        x = ui.dump()
-        chip = ui.find("desc:صفحة العربية", x) or ui.find("desc:صفحة English", x)
-        if chip is not None and chip.y2 - chip.y1 >= ui.dp(14):
+    """Back to the top of the editor page. 3.1.3: the page chips and the big keyboard stay on screen and only the middle
+    (hint, card, actions) scrolls, so go up until editor_state says that part is at its top (scroll_y 0)."""
+    for _ in range(12):
+        e = kb.editor()
+        y = e.state.get("scroll_y")
+        if y is not None and y.lstrip("-").isdigit() and int(y) <= 0:
             break
-        if not ui.scroll(False, ed_avoid(), frac=0.7, x=x):
+        if not ui.scroll(False, ed_avoid(e), frac=0.7):
             break
+        time.sleep(0.3)
     ui.SCROLL_DEPTH[0] = 0
     time.sleep(0.5)
 

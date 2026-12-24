@@ -89,11 +89,13 @@ public final class MainActivity extends Activity {
         // no height for a moment, and Android takes the focus off the field he just tapped (his typing went nowhere).
         root.setOnApplyWindowInsetsListener((v, wi) -> {
             dock.setImeUp(wi.isVisible(WindowInsets.Type.ime()));
+            if (page != null) page.imeUp(wi.isVisible(WindowInsets.Type.ime()));
             return v.onApplyWindowInsets(wi);
         });
         root.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
             WindowInsets wi = root.getRootWindowInsets();
             dock.setImeUp(wi != null && wi.isVisible(WindowInsets.Type.ime()));
+            if (page != null) page.imeUp(wi != null && wi.isVisible(WindowInsets.Type.ime()));
         });
         handle(getIntent());
     }

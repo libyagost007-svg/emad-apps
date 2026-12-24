@@ -113,7 +113,25 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
 
     /** «جرّب الكتابة» opened the test keyboard: it takes the big keyboard's place (one keyboard on screen); the card stays. */
     @Override void dockFolded(boolean folded) {
-        if (canvas != null) canvas.setVisibility(folded ? View.VISIBLE : View.GONE);
+        dockFolded = folded;
+        showCanvas();
+    }
+
+    /** The phone keyboard up for a field of the card («حرف جديد للقائمة»…): the big keyboard steps aside while it is up, the
+     *  same way the test keyboard does. Kept on screen, it leaves the card no height, and Android takes the focus off the
+     *  field he just tapped (his typing would go nowhere). */
+    @Override void imeUp(boolean up) {
+        if (imeUp == up) return;
+        imeUp = up;
+        showCanvas();
+    }
+
+    private boolean dockFolded = true, imeUp;
+
+    private void showCanvas() {
+        if (canvas == null) return;
+        int vis = dockFolded && !imeUp ? View.VISIBLE : View.GONE;
+        if (canvas.getVisibility() != vis) canvas.setVisibility(vis);
         scheduleOut();
     }
 
@@ -792,7 +810,11 @@ final class KeyEditor extends Page implements EditorCanvas.Listener {
         for (String w : EditOps.warnings(work)) s.append("warn ").append(w).append('\n');
         if (longRow != null && longRow.isAttachedToWindow() && longItems != null) longRow.testLines(s, longItems);
         s.append("long_sel ").append(longSel).append('\n');
-        s.append("canvas ").append(canvas != null && canvas.getVisibility() == View.VISIBLE ? 1 : 0).append('\n');
+        // canvas: the big keyboard is the one on this page (the test keyboard folded); it steps aside while the phone
+        // keyboard is up (canvas_shown 0 then)
+        s.append("canvas ").append(dockFolded ? 1 : 0).append('\n');
+        s.append("scroll_y ").append(sv == null ? 0 : sv.getScrollY()).append('\n');
+        s.append("canvas_shown ").append(canvas != null && canvas.getVisibility() == View.VISIBLE ? 1 : 0).append('\n');
         EditorOut.write(c, e.toString(), s.toString());
     }
 
