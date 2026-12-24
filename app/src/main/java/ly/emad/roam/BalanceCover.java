@@ -276,12 +276,11 @@ public final class BalanceCover {
 
     /** بخط تجوال، نفس مقاسات المعاينة (dp)، ومن اليمين لليسار: «9.350 د.ل» الرقم أول. */
     private TextView text(CharSequence s, float size, Typeface tf, int color) {
-        TextView t = new TextView(c);
+        TextView t = new Txt(c);
         t.setText(s);
         t.setTypeface(tf);
         t.setTextColor(color);
         t.setTextSize(TypedValue.COMPLEX_UNIT_DIP, size * scale());
-        t.setIncludeFontPadding(false);
         t.setTextDirection(View.TEXT_DIRECTION_RTL);
         return t;
     }

@@ -469,7 +469,7 @@ public class RasedActivity extends Activity {
         LinearLayout bc = Ui.col(this);
         bc.addView(Ui.text(this, "الرصيد", 12, Ui.med, Ui.SUB));
         TextView bal = s.r.balance == null ? Ui.text(this, missing(s), 15, Ui.bold, Ui.MUTE)
-                : Ui.num(this, Alerts.money(s.r.balance) + (l.foreign() ? "" : " د.ل"), 26, Ui.GOLD);
+                : Ui.text(this, (s.r.balance < 0 ? Ui.ltr(Alerts.money(s.r.balance)) : Alerts.money(s.r.balance)) + (l.foreign() ? "" : " د.ل"), 26, Ui.bold, Ui.GOLD);
         bal.setTag("line.balance." + l.key());
         bc.addView(bal);
         vals.addView(bc, Ui.lp(0, -2, 1));
@@ -486,7 +486,7 @@ public class RasedActivity extends Activity {
         else if (s.r.dataMb != null) b.addView(bar(total > 0 ? s.r.dataMb / total : 1), Ui.margins(this, -1, dp(8), 0, 10, 0, 2));
 
         LinearLayout foot = Ui.row(this);
-        String exp = s.r.expiry == null ? null : (s.noNet ? "صلاحية الخط " : "تنتهي ") + dayMonth(s.r.expiry);
+        String exp = s.r.expiry == null ? null : (s.noNet ? "صلاحية الخط " : "تنتهي ") + Alerts.dayMonthFar(s.r.expiry, now);
         String mins = s.r.minutes == null ? null : s.r.minutes + " دقيقة" + (s.r.sms != null ? " · " + s.r.sms + " رسالة" : "");
         String info = exp != null && mins != null ? exp + " · " + mins : exp != null ? exp : mins != null ? mins : s.at > 0 ? ago(s.at) : "اضغط ↻ للتحديث";
         TextView it = Ui.text(this, info, 12, Ui.reg, Ui.SUB);
@@ -749,7 +749,7 @@ public class RasedActivity extends Activity {
         page.addView(top, Ui.margins(this, -1, -2, 0, 16, 0, 0));
 
         LinearLayout grid = Ui.row(this);
-        grid.addView(tile(s.noNet ? "صلاحية الخط" : "انتهاء الباقة", s.r.expiry == null ? "—" : dayName(s.r.expiry) + " " + dayMonth(s.r.expiry), "detail.expiry"), Ui.lp(0, -2, 1));
+        grid.addView(tile(s.noNet ? "صلاحية الخط" : "انتهاء الباقة", s.r.expiry == null ? "—" : dayName(s.r.expiry) + " " + Alerts.dayMonthFar(s.r.expiry, System.currentTimeMillis()), "detail.expiry"), Ui.lp(0, -2, 1));
         grid.addView(new View(this), Ui.lp(dp(10), 1));
         grid.addView(tile("الدقائق والرسائل", (s.r.minutes == null ? "—" : s.r.minutes + " دقيقة") + (s.r.sms == null ? "" : " · " + s.r.sms + " رسالة"), "detail.minutes"), Ui.lp(0, -2, 1));
         page.addView(grid, Ui.margins(this, -1, -2, 0, 10, 0, 0));
@@ -2178,7 +2178,7 @@ public class RasedActivity extends Activity {
         String what = noNet ? "صلاحية الخط " : "الباقة ";
         if (iso == null) return null;
         Long d = Alerts.daysTo(iso, System.currentTimeMillis(), TimeZone.getDefault());
-        String base = "تنتهي " + what + dayName(iso) + " " + dayMonth(iso);
+        String base = "تنتهي " + what + dayName(iso) + " " + Alerts.dayMonthFar(iso, System.currentTimeMillis());
         if (d == null) return base;
         if (d < 0) return "انتهت " + what + dayMonth(iso);
         return base + " · " + (d == 0 ? "اليوم" : d == 1 ? "غدًا" : "المتبقي " + d + " أيام");
